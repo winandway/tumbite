@@ -1,0 +1,4206 @@
+{
+  "artifacts": [],
+  "captures": [],
+  "environments": [
+    {
+      "architecture": "unknown",
+      "id": "Chromium@156.0.8078.4",
+      "isolation": "process",
+      "platform": "unknown"
+    }
+  ],
+  "providers": [
+    {
+      "id": "rea-playwright-browser-scenario",
+      "name": "REA Playwright browser scenario capture provider",
+      "version": "1"
+    }
+  ],
+  "records": [
+    {
+      "analysis_profile": null,
+      "authority": "controlled-replay",
+      "confidence": "observed",
+      "environment": {
+        "architecture": "unknown",
+        "id": "Chromium@156.0.8078.4",
+        "isolation": "process",
+        "platform": "unknown"
+      },
+      "evidence_id": "ev_97660710fece6fbad75efe97b5dd612eadaebd095f8db22b495585a37e613944",
+      "evidence_links": [],
+      "limitations": [
+        "Artifact identity is unavailable for this observation.",
+        "Event sequence records provider receipt order; simultaneous browser causality is not inferred.",
+        "Network content is retained only when selected; Playwright response-body bytes are API results and are not guaranteed to match wire bytes.",
+        "Request bytes are limited to what Playwright exposes; not_exposed does not establish body absence or multipart file coverage.",
+        "Network content reads settle within 5 seconds each and the observer does not request bodies from unfinished responses.",
+        "Playwright scenario events do not expose request initiator stacks; receipt order does not prove causality.",
+        "Storage values are hashed only after declared-secret redaction.",
+        "Browser host platform and architecture were not observed."
+      ],
+      "locations": [],
+      "normalized_result": {
+        "browser": {
+          "cleanup": "terminated-owned-process",
+          "mode": "launch",
+          "process_ownership": "provider-owned",
+          "product": "Chromium",
+          "version": "156.0.8078.4"
+        },
+        "completeness": {
+          "equality_eligible": true,
+          "missing_sections": [],
+          "status": "complete",
+          "truncated_sections": []
+        },
+        "duration_ms": 11936,
+        "events": {
+          "dropped": 0,
+          "items": [
+            {
+              "failure": null,
+              "header_names": [
+                "accept-language",
+                "sec-ch-ua",
+                "sec-ch-ua-mobile",
+                "sec-ch-ua-platform",
+                "upgrade-insecure-requests",
+                "user-agent"
+              ],
+              "kind": "request",
+              "method": "GET",
+              "redirected_from_transaction_id": null,
+              "redirected_from_transaction_state": "root",
+              "resource_type": "document",
+              "sequence": 1,
+              "status": null,
+              "step_index": 0,
+              "transaction_id": "request-1",
+              "url": {
+                "origin": "https://staging.tumbite.com",
+                "query_parameter_names": [],
+                "redacted": false,
+                "url": "https://staging.tumbite.com/driver/"
+              }
+            },
+            {
+              "failure": null,
+              "header_names": [
+                "alt-svc",
+                "cache-control",
+                "cf-cache-status",
+                "cf-ray",
+                "content-encoding",
+                "content-security-policy",
+                "content-type",
+                "date",
+                "nel",
+                "permissions-policy",
+                "priority",
+                "referrer-policy",
+                "report-to",
+                "server",
+                "server-timing",
+                "strict-transport-security",
+                "x-content-type-options",
+                "x-frame-options",
+                "x-robots-tag",
+                "x-yad-cache"
+              ],
+              "kind": "response",
+              "method": "GET",
+              "redirected_from_transaction_id": null,
+              "redirected_from_transaction_state": "root",
+              "resource_type": "document",
+              "sequence": 2,
+              "status": 200,
+              "step_index": 0,
+              "transaction_id": "request-1",
+              "url": {
+                "origin": "https://staging.tumbite.com",
+                "query_parameter_names": [],
+                "redacted": false,
+                "url": "https://staging.tumbite.com/driver/"
+              }
+            },
+            {
+              "body": { "state": "not_requested" },
+              "headers": {
+                "items": [
+                  { "name": ":authority", "redacted": false, "value": "staging.tumbite.com" },
+                  { "name": ":method", "redacted": false, "value": "GET" },
+                  { "name": ":path", "redacted": false, "value": "/driver/" },
+                  { "name": ":scheme", "redacted": false, "value": "https" },
+                  {
+                    "name": "accept",
+                    "redacted": false,
+                    "value": "text/html,application/xhtml+xml,application/xml;q=0.9,image/jxl,image/avif,image/webp,image/apng,*/*;q=0.8,application/signed-exchange;v=b3;q=0.7"
+                  },
+                  {
+                    "name": "accept-encoding",
+                    "redacted": false,
+                    "value": "gzip, deflate, br, zstd"
+                  },
+                  { "name": "accept-language", "redacted": false, "value": "en-US" },
+                  { "name": "priority", "redacted": false, "value": "u=0, i" },
+                  {
+                    "name": "sec-ch-ua",
+                    "redacted": false,
+                    "value": "\"Not:A-Brand\";v=\"8\", \"Chromium\";v=\"156\""
+                  },
+                  { "name": "sec-ch-ua-mobile", "redacted": false, "value": "?0" },
+                  { "name": "sec-ch-ua-platform", "redacted": false, "value": "\"macOS\"" },
+                  { "name": "sec-fetch-dest", "redacted": false, "value": "document" },
+                  { "name": "sec-fetch-mode", "redacted": false, "value": "navigate" },
+                  { "name": "sec-fetch-site", "redacted": false, "value": "none" },
+                  { "name": "sec-fetch-user", "redacted": false, "value": "?1" },
+                  { "name": "upgrade-insecure-requests", "redacted": false, "value": "1" },
+                  {
+                    "name": "user-agent",
+                    "redacted": false,
+                    "value": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/156.0.0.0 Safari/537.36"
+                  }
+                ],
+                "state": "captured"
+              },
+              "kind": "network-content",
+              "phase": "request",
+              "sequence": 3,
+              "source_event_sequence": 1,
+              "step_index": 0,
+              "transaction_id": "request-1"
+            },
+            {
+              "failure": null,
+              "header_names": [
+                "accept-language",
+                "referer",
+                "sec-ch-ua",
+                "sec-ch-ua-mobile",
+                "sec-ch-ua-platform",
+                "user-agent"
+              ],
+              "kind": "request",
+              "method": "GET",
+              "redirected_from_transaction_id": null,
+              "redirected_from_transaction_state": "root",
+              "resource_type": "stylesheet",
+              "sequence": 4,
+              "status": null,
+              "step_index": 0,
+              "transaction_id": "request-2",
+              "url": {
+                "origin": "https://staging.tumbite.com",
+                "query_parameter_names": [],
+                "redacted": false,
+                "url": "https://staging.tumbite.com/driver/_expo/static/css/leaflet-df687fead8c4838a4e6b8bcb2f176a0e.css"
+              }
+            },
+            {
+              "failure": null,
+              "header_names": [
+                "accept-language",
+                "referer",
+                "sec-ch-ua",
+                "sec-ch-ua-mobile",
+                "sec-ch-ua-platform",
+                "user-agent"
+              ],
+              "kind": "request",
+              "method": "GET",
+              "redirected_from_transaction_id": null,
+              "redirected_from_transaction_state": "root",
+              "resource_type": "script",
+              "sequence": 5,
+              "status": null,
+              "step_index": 0,
+              "transaction_id": "request-3",
+              "url": {
+                "origin": "https://staging.tumbite.com",
+                "query_parameter_names": [],
+                "redacted": false,
+                "url": "https://staging.tumbite.com/abrir-app.js"
+              }
+            },
+            {
+              "failure": null,
+              "header_names": [
+                "accept-language",
+                "referer",
+                "sec-ch-ua",
+                "sec-ch-ua-mobile",
+                "sec-ch-ua-platform",
+                "user-agent"
+              ],
+              "kind": "request",
+              "method": "GET",
+              "redirected_from_transaction_id": null,
+              "redirected_from_transaction_state": "root",
+              "resource_type": "script",
+              "sequence": 6,
+              "status": null,
+              "step_index": 0,
+              "transaction_id": "request-4",
+              "url": {
+                "origin": "https://staging.tumbite.com",
+                "query_parameter_names": [],
+                "redacted": false,
+                "url": "https://staging.tumbite.com/medicion.js"
+              }
+            },
+            {
+              "failure": null,
+              "header_names": [
+                "accept-language",
+                "referer",
+                "sec-ch-ua",
+                "sec-ch-ua-mobile",
+                "sec-ch-ua-platform",
+                "user-agent"
+              ],
+              "kind": "request",
+              "method": "GET",
+              "redirected_from_transaction_id": null,
+              "redirected_from_transaction_state": "root",
+              "resource_type": "script",
+              "sequence": 7,
+              "status": null,
+              "step_index": 0,
+              "transaction_id": "request-5",
+              "url": {
+                "origin": "https://staging.tumbite.com",
+                "query_parameter_names": [],
+                "redacted": false,
+                "url": "https://staging.tumbite.com/driver/_expo/static/js/web/index-3b4e9bba7a643ee23a0ecacf57a15184.js"
+              }
+            },
+            {
+              "failure": null,
+              "header_names": [
+                "accept-language",
+                "origin",
+                "referer",
+                "sec-ch-ua",
+                "sec-ch-ua-mobile",
+                "sec-ch-ua-platform",
+                "user-agent"
+              ],
+              "kind": "request",
+              "method": "GET",
+              "redirected_from_transaction_id": null,
+              "redirected_from_transaction_state": "root",
+              "resource_type": "script",
+              "sequence": 8,
+              "status": null,
+              "step_index": 0,
+              "transaction_id": "request-6",
+              "url": {
+                "origin": "https://static.cloudflareinsights.com",
+                "query_parameter_names": [],
+                "redacted": false,
+                "url": "https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092"
+              }
+            },
+            {
+              "failure": null,
+              "header_names": [
+                "accept-language",
+                "sec-ch-ua",
+                "sec-ch-ua-mobile",
+                "sec-ch-ua-platform",
+                "upgrade-insecure-requests",
+                "user-agent"
+              ],
+              "kind": "request-finished",
+              "method": "GET",
+              "redirected_from_transaction_id": null,
+              "redirected_from_transaction_state": "root",
+              "resource_type": "document",
+              "sequence": 9,
+              "status": null,
+              "step_index": 0,
+              "transaction_id": "request-1",
+              "url": {
+                "origin": "https://staging.tumbite.com",
+                "query_parameter_names": [],
+                "redacted": false,
+                "url": "https://staging.tumbite.com/driver/"
+              }
+            },
+            {
+              "failure": null,
+              "header_names": [
+                "accept-language",
+                "referer",
+                "sec-ch-ua",
+                "sec-ch-ua-mobile",
+                "sec-ch-ua-platform",
+                "user-agent"
+              ],
+              "kind": "request",
+              "method": "GET",
+              "redirected_from_transaction_id": null,
+              "redirected_from_transaction_state": "root",
+              "resource_type": "manifest",
+              "sequence": 10,
+              "status": null,
+              "step_index": 0,
+              "transaction_id": "request-7",
+              "url": {
+                "origin": "https://staging.tumbite.com",
+                "query_parameter_names": [],
+                "redacted": false,
+                "url": "https://staging.tumbite.com/driver/manifest.json"
+              }
+            },
+            {
+              "body": { "state": "not_requested" },
+              "headers": {
+                "items": [
+                  { "name": "alt-svc", "redacted": false, "value": "h3=\":443\"; ma=86400" },
+                  {
+                    "name": "cache-control",
+                    "redacted": false,
+                    "value": "public, max-age=0, must-revalidate"
+                  },
+                  { "name": "cf-cache-status", "redacted": false, "value": "HIT" },
+                  { "name": "cf-ray", "redacted": false, "value": "a6b7bbb51c78e9b7-DTW" },
+                  { "name": "content-encoding", "redacted": false, "value": "zstd" },
+                  {
+                    "name": "content-security-policy",
+                    "redacted": false,
+                    "value": "default-src 'self'; script-src 'self' https://js.stripe.com https://connect-js.stripe.com https://challenges.cloudflare.com https://static.cloudflareinsights.com https://maps.googleapis.com https://maps.gstatic.com https://connect.facebook.net 'wasm-unsafe-eval'; frame-src https://js.stripe.com https://connect-js.stripe.com https://challenges.cloudflare.com https://www.youtube-nocookie.com; img-src 'self' data: blob: https:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; connect-src 'self' https://api.stripe.com https://maps.googleapis.com https://maps.gstatic.com https://*.googleapis.com https://*.gstatic.com https://*.google.com https://www.facebook.com https://connect.facebook.net data: blob:; worker-src 'self' blob:; frame-ancestors 'none'"
+                  },
+                  { "name": "content-type", "redacted": false, "value": "text/html" },
+                  { "name": "date", "redacted": false, "value": "Thu, 17 Dec 2026 17:43:59 GMT" },
+                  {
+                    "name": "nel",
+                    "redacted": false,
+                    "value": "{\"report_to\":\"cf-nel\",\"success_fraction\":0.0,\"max_age\":604800}"
+                  },
+                  {
+                    "name": "permissions-policy",
+                    "redacted": false,
+                    "value": "camera=(), microphone=(), geolocation=(self), payment=(self)"
+                  },
+                  { "name": "priority", "redacted": false, "value": "u=0,i" },
+                  {
+                    "name": "referrer-policy",
+                    "redacted": false,
+                    "value": "strict-origin-when-cross-origin"
+                  },
+                  {
+                    "name": "report-to",
+                    "redacted": false,
+                    "value": "{\"group\":\"cf-nel\",\"max_age\":604800,\"endpoints\":[{\"url\":\"https://a.nel.cloudflare.com/report/v4?s=2HOxdrqC7d9%2BBEggDQ8%2FLzebGJLg046PK%2FGegRHwP6urWbvRD%2BUJTcTLk9k4sosKYvtPj8h5iLHmxEDlJwbTVIp%2BH%2FPQPnuoH8TKgxzPYEVYV7I93Oi4OehrfnUIH%2FdhzKvEk9Drod%2FklxsAu5RHxJ7X\"}]}"
+                  },
+                  { "name": "server", "redacted": false, "value": "cloudflare" },
+                  {
+                    "name": "server-timing",
+                    "redacted": false,
+                    "value": "cfCacheStatus;desc=\"HIT\""
+                  },
+                  {
+                    "name": "server-timing",
+                    "redacted": false,
+                    "value": "cfEdge;dur=3,cfOrigin;dur=0,cfWorker;dur=36"
+                  },
+                  { "name": "server-timing", "redacted": false, "value": "cfExtPri" },
+                  {
+                    "name": "strict-transport-security",
+                    "redacted": false,
+                    "value": "max-age=15552000; includeSubDomains"
+                  },
+                  { "name": "x-content-type-options", "redacted": false, "value": "nosniff" },
+                  { "name": "x-frame-options", "redacted": false, "value": "DENY" },
+                  { "name": "x-robots-tag", "redacted": false, "value": "noindex, nofollow" },
+                  { "name": "x-yad-cache", "redacted": false, "value": "BYPASS:sin-s-maxage" }
+                ],
+                "state": "captured"
+              },
+              "kind": "network-content",
+              "phase": "response",
+              "sequence": 11,
+              "source_event_sequence": 2,
+              "step_index": 0,
+              "transaction_id": "request-1"
+            },
+            {
+              "failure": null,
+              "header_names": [
+                "alt-svc",
+                "cache-control",
+                "cf-cache-status",
+                "cf-ray",
+                "content-encoding",
+                "content-type",
+                "date",
+                "etag",
+                "nel",
+                "priority",
+                "report-to",
+                "server",
+                "server-timing",
+                "strict-transport-security",
+                "x-yad-cache"
+              ],
+              "kind": "response",
+              "method": "GET",
+              "redirected_from_transaction_id": null,
+              "redirected_from_transaction_state": "root",
+              "resource_type": "script",
+              "sequence": 12,
+              "status": 200,
+              "step_index": 0,
+              "transaction_id": "request-3",
+              "url": {
+                "origin": "https://staging.tumbite.com",
+                "query_parameter_names": [],
+                "redacted": false,
+                "url": "https://staging.tumbite.com/abrir-app.js"
+              }
+            },
+            {
+              "body": { "state": "not_requested" },
+              "headers": {
+                "items": [
+                  { "name": ":authority", "redacted": false, "value": "staging.tumbite.com" },
+                  { "name": ":method", "redacted": false, "value": "GET" },
+                  { "name": ":path", "redacted": false, "value": "/abrir-app.js" },
+                  { "name": ":scheme", "redacted": false, "value": "https" },
+                  { "name": "accept", "redacted": false, "value": "*/*" },
+                  {
+                    "name": "accept-encoding",
+                    "redacted": false,
+                    "value": "gzip, deflate, br, zstd"
+                  },
+                  { "name": "accept-language", "redacted": false, "value": "en-US" },
+                  {
+                    "name": "referer",
+                    "redacted": false,
+                    "value": "https://staging.tumbite.com/driver/"
+                  },
+                  {
+                    "name": "sec-ch-ua",
+                    "redacted": false,
+                    "value": "\"Not:A-Brand\";v=\"8\", \"Chromium\";v=\"156\""
+                  },
+                  { "name": "sec-ch-ua-mobile", "redacted": false, "value": "?0" },
+                  { "name": "sec-ch-ua-platform", "redacted": false, "value": "\"macOS\"" },
+                  { "name": "sec-fetch-dest", "redacted": false, "value": "script" },
+                  { "name": "sec-fetch-mode", "redacted": false, "value": "no-cors" },
+                  { "name": "sec-fetch-site", "redacted": false, "value": "same-origin" },
+                  {
+                    "name": "user-agent",
+                    "redacted": false,
+                    "value": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/156.0.0.0 Safari/537.36"
+                  }
+                ],
+                "state": "captured"
+              },
+              "kind": "network-content",
+              "phase": "request",
+              "sequence": 13,
+              "source_event_sequence": 5,
+              "step_index": 0,
+              "transaction_id": "request-3"
+            },
+            {
+              "failure": null,
+              "header_names": [
+                "accept-language",
+                "referer",
+                "sec-ch-ua",
+                "sec-ch-ua-mobile",
+                "sec-ch-ua-platform",
+                "user-agent"
+              ],
+              "kind": "request-finished",
+              "method": "GET",
+              "redirected_from_transaction_id": null,
+              "redirected_from_transaction_state": "root",
+              "resource_type": "script",
+              "sequence": 14,
+              "status": null,
+              "step_index": 0,
+              "transaction_id": "request-3",
+              "url": {
+                "origin": "https://staging.tumbite.com",
+                "query_parameter_names": [],
+                "redacted": false,
+                "url": "https://staging.tumbite.com/abrir-app.js"
+              }
+            },
+            {
+              "body": { "state": "not_requested" },
+              "headers": {
+                "items": [
+                  { "name": "alt-svc", "redacted": false, "value": "h3=\":443\"; ma=86400" },
+                  {
+                    "name": "cache-control",
+                    "redacted": false,
+                    "value": "public, max-age=0, must-revalidate"
+                  },
+                  { "name": "cf-cache-status", "redacted": false, "value": "HIT" },
+                  { "name": "cf-ray", "redacted": false, "value": "a6b7bbb58c87e9b7-DTW" },
+                  { "name": "content-encoding", "redacted": false, "value": "zstd" },
+                  { "name": "content-type", "redacted": false, "value": "text/javascript" },
+                  { "name": "date", "redacted": false, "value": "Thu, 17 Dec 2026 17:43:59 GMT" },
+                  {
+                    "name": "etag",
+                    "redacted": false,
+                    "value": "W/\"834ffa7f4b30025af29b49c301af5322\""
+                  },
+                  {
+                    "name": "nel",
+                    "redacted": false,
+                    "value": "{\"report_to\":\"cf-nel\",\"success_fraction\":0.0,\"max_age\":604800}"
+                  },
+                  { "name": "priority", "redacted": false, "value": "u=3,i=?0" },
+                  {
+                    "name": "report-to",
+                    "redacted": false,
+                    "value": "{\"group\":\"cf-nel\",\"max_age\":604800,\"endpoints\":[{\"url\":\"https://a.nel.cloudflare.com/report/v4?s=GSpnSAs1on6qhYfvZDbIPZ16j1sX0j%2B%2FsM4HB6LpeJlDjUEQx5yxoe6RKpT0Xrm7%2Bhx1VINNeXQnuHquaZwteH9UnN3BiKMUH0dttydqticdOztUrHI8PZLE1Pk2x3Gbc8EAKUX%2FRVVnS0BNpcxzq6HV\"}]}"
+                  },
+                  { "name": "server", "redacted": false, "value": "cloudflare" },
+                  { "name": "server-timing", "redacted": false, "value": "cfExtPri" },
+                  {
+                    "name": "strict-transport-security",
+                    "redacted": false,
+                    "value": "max-age=15552000; includeSubDomains"
+                  },
+                  { "name": "x-yad-cache", "redacted": false, "value": "BYPASS:sin-s-maxage" }
+                ],
+                "state": "captured"
+              },
+              "kind": "network-content",
+              "phase": "response",
+              "sequence": 15,
+              "source_event_sequence": 12,
+              "step_index": 0,
+              "transaction_id": "request-3"
+            },
+            {
+              "failure": null,
+              "header_names": [
+                "alt-svc",
+                "cache-control",
+                "cf-cache-status",
+                "cf-ray",
+                "content-encoding",
+                "content-type",
+                "date",
+                "etag",
+                "nel",
+                "priority",
+                "report-to",
+                "server",
+                "server-timing",
+                "strict-transport-security",
+                "x-yad-cache"
+              ],
+              "kind": "response",
+              "method": "GET",
+              "redirected_from_transaction_id": null,
+              "redirected_from_transaction_state": "root",
+              "resource_type": "script",
+              "sequence": 16,
+              "status": 200,
+              "step_index": 0,
+              "transaction_id": "request-4",
+              "url": {
+                "origin": "https://staging.tumbite.com",
+                "query_parameter_names": [],
+                "redacted": false,
+                "url": "https://staging.tumbite.com/medicion.js"
+              }
+            },
+            {
+              "body": { "state": "not_requested" },
+              "headers": {
+                "items": [
+                  { "name": ":authority", "redacted": false, "value": "staging.tumbite.com" },
+                  { "name": ":method", "redacted": false, "value": "GET" },
+                  { "name": ":path", "redacted": false, "value": "/medicion.js" },
+                  { "name": ":scheme", "redacted": false, "value": "https" },
+                  { "name": "accept", "redacted": false, "value": "*/*" },
+                  {
+                    "name": "accept-encoding",
+                    "redacted": false,
+                    "value": "gzip, deflate, br, zstd"
+                  },
+                  { "name": "accept-language", "redacted": false, "value": "en-US" },
+                  {
+                    "name": "referer",
+                    "redacted": false,
+                    "value": "https://staging.tumbite.com/driver/"
+                  },
+                  {
+                    "name": "sec-ch-ua",
+                    "redacted": false,
+                    "value": "\"Not:A-Brand\";v=\"8\", \"Chromium\";v=\"156\""
+                  },
+                  { "name": "sec-ch-ua-mobile", "redacted": false, "value": "?0" },
+                  { "name": "sec-ch-ua-platform", "redacted": false, "value": "\"macOS\"" },
+                  { "name": "sec-fetch-dest", "redacted": false, "value": "script" },
+                  { "name": "sec-fetch-mode", "redacted": false, "value": "no-cors" },
+                  { "name": "sec-fetch-site", "redacted": false, "value": "same-origin" },
+                  {
+                    "name": "user-agent",
+                    "redacted": false,
+                    "value": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/156.0.0.0 Safari/537.36"
+                  }
+                ],
+                "state": "captured"
+              },
+              "kind": "network-content",
+              "phase": "request",
+              "sequence": 17,
+              "source_event_sequence": 6,
+              "step_index": 0,
+              "transaction_id": "request-4"
+            },
+            {
+              "failure": null,
+              "header_names": [
+                "accept-language",
+                "referer",
+                "sec-ch-ua",
+                "sec-ch-ua-mobile",
+                "sec-ch-ua-platform",
+                "user-agent"
+              ],
+              "kind": "request-finished",
+              "method": "GET",
+              "redirected_from_transaction_id": null,
+              "redirected_from_transaction_state": "root",
+              "resource_type": "script",
+              "sequence": 18,
+              "status": null,
+              "step_index": 0,
+              "transaction_id": "request-4",
+              "url": {
+                "origin": "https://staging.tumbite.com",
+                "query_parameter_names": [],
+                "redacted": false,
+                "url": "https://staging.tumbite.com/medicion.js"
+              }
+            },
+            {
+              "body": { "state": "not_requested" },
+              "headers": {
+                "items": [
+                  { "name": "alt-svc", "redacted": false, "value": "h3=\":443\"; ma=86400" },
+                  {
+                    "name": "cache-control",
+                    "redacted": false,
+                    "value": "public, max-age=0, must-revalidate"
+                  },
+                  { "name": "cf-cache-status", "redacted": false, "value": "HIT" },
+                  { "name": "cf-ray", "redacted": false, "value": "a6b7bbb58c89e9b7-DTW" },
+                  { "name": "content-encoding", "redacted": false, "value": "zstd" },
+                  { "name": "content-type", "redacted": false, "value": "text/javascript" },
+                  { "name": "date", "redacted": false, "value": "Thu, 17 Dec 2026 17:43:59 GMT" },
+                  {
+                    "name": "etag",
+                    "redacted": false,
+                    "value": "W/\"7ba0b72fe28ad08ce6808ca35d72d3dc\""
+                  },
+                  {
+                    "name": "nel",
+                    "redacted": false,
+                    "value": "{\"report_to\":\"cf-nel\",\"success_fraction\":0.0,\"max_age\":604800}"
+                  },
+                  { "name": "priority", "redacted": false, "value": "u=3,i=?0" },
+                  {
+                    "name": "report-to",
+                    "redacted": false,
+                    "value": "{\"group\":\"cf-nel\",\"max_age\":604800,\"endpoints\":[{\"url\":\"https://a.nel.cloudflare.com/report/v4?s=5DdNPVsW8b5ormKv3AFAcqXVqKjPfBlL%2FaYLx00v714DIGzmkkcXLAyJqmihTl7hVBEk9aow5Tj0LCwX3ckSYhGo%2BaX4EZpweMyrDcJQ2G5kbdQRqNfKWGrygLTpApRHgRMmEd6honNNtUqI9ObKUazm\"}]}"
+                  },
+                  { "name": "server", "redacted": false, "value": "cloudflare" },
+                  { "name": "server-timing", "redacted": false, "value": "cfExtPri" },
+                  {
+                    "name": "strict-transport-security",
+                    "redacted": false,
+                    "value": "max-age=15552000; includeSubDomains"
+                  },
+                  { "name": "x-yad-cache", "redacted": false, "value": "BYPASS:sin-s-maxage" }
+                ],
+                "state": "captured"
+              },
+              "kind": "network-content",
+              "phase": "response",
+              "sequence": 19,
+              "source_event_sequence": 16,
+              "step_index": 0,
+              "transaction_id": "request-4"
+            },
+            {
+              "failure": null,
+              "header_names": [
+                "alt-svc",
+                "cache-control",
+                "cf-cache-status",
+                "cf-ray",
+                "content-encoding",
+                "content-type",
+                "date",
+                "etag",
+                "nel",
+                "priority",
+                "report-to",
+                "server",
+                "server-timing",
+                "strict-transport-security",
+                "x-yad-cache"
+              ],
+              "kind": "response",
+              "method": "GET",
+              "redirected_from_transaction_id": null,
+              "redirected_from_transaction_state": "root",
+              "resource_type": "stylesheet",
+              "sequence": 20,
+              "status": 200,
+              "step_index": 0,
+              "transaction_id": "request-2",
+              "url": {
+                "origin": "https://staging.tumbite.com",
+                "query_parameter_names": [],
+                "redacted": false,
+                "url": "https://staging.tumbite.com/driver/_expo/static/css/leaflet-df687fead8c4838a4e6b8bcb2f176a0e.css"
+              }
+            },
+            {
+              "body": { "state": "not_requested" },
+              "headers": {
+                "items": [
+                  { "name": ":authority", "redacted": false, "value": "staging.tumbite.com" },
+                  { "name": ":method", "redacted": false, "value": "GET" },
+                  {
+                    "name": ":path",
+                    "redacted": false,
+                    "value": "/driver/_expo/static/css/leaflet-df687fead8c4838a4e6b8bcb2f176a0e.css"
+                  },
+                  { "name": ":scheme", "redacted": false, "value": "https" },
+                  { "name": "accept", "redacted": false, "value": "text/css,*/*;q=0.1" },
+                  {
+                    "name": "accept-encoding",
+                    "redacted": false,
+                    "value": "gzip, deflate, br, zstd"
+                  },
+                  { "name": "accept-language", "redacted": false, "value": "en-US" },
+                  { "name": "priority", "redacted": false, "value": "u=0" },
+                  {
+                    "name": "referer",
+                    "redacted": false,
+                    "value": "https://staging.tumbite.com/driver/"
+                  },
+                  {
+                    "name": "sec-ch-ua",
+                    "redacted": false,
+                    "value": "\"Not:A-Brand\";v=\"8\", \"Chromium\";v=\"156\""
+                  },
+                  { "name": "sec-ch-ua-mobile", "redacted": false, "value": "?0" },
+                  { "name": "sec-ch-ua-platform", "redacted": false, "value": "\"macOS\"" },
+                  { "name": "sec-fetch-dest", "redacted": false, "value": "style" },
+                  { "name": "sec-fetch-mode", "redacted": false, "value": "no-cors" },
+                  { "name": "sec-fetch-site", "redacted": false, "value": "same-origin" },
+                  {
+                    "name": "user-agent",
+                    "redacted": false,
+                    "value": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/156.0.0.0 Safari/537.36"
+                  }
+                ],
+                "state": "captured"
+              },
+              "kind": "network-content",
+              "phase": "request",
+              "sequence": 21,
+              "source_event_sequence": 4,
+              "step_index": 0,
+              "transaction_id": "request-2"
+            },
+            {
+              "failure": null,
+              "header_names": [
+                "accept-language",
+                "referer",
+                "sec-ch-ua",
+                "sec-ch-ua-mobile",
+                "sec-ch-ua-platform",
+                "user-agent"
+              ],
+              "kind": "request-finished",
+              "method": "GET",
+              "redirected_from_transaction_id": null,
+              "redirected_from_transaction_state": "root",
+              "resource_type": "stylesheet",
+              "sequence": 22,
+              "status": null,
+              "step_index": 0,
+              "transaction_id": "request-2",
+              "url": {
+                "origin": "https://staging.tumbite.com",
+                "query_parameter_names": [],
+                "redacted": false,
+                "url": "https://staging.tumbite.com/driver/_expo/static/css/leaflet-df687fead8c4838a4e6b8bcb2f176a0e.css"
+              }
+            },
+            {
+              "body": { "state": "not_requested" },
+              "headers": {
+                "items": [
+                  { "name": "alt-svc", "redacted": false, "value": "h3=\":443\"; ma=86400" },
+                  {
+                    "name": "cache-control",
+                    "redacted": false,
+                    "value": "public, max-age=0, must-revalidate"
+                  },
+                  { "name": "cf-cache-status", "redacted": false, "value": "HIT" },
+                  { "name": "cf-ray", "redacted": false, "value": "a6b7bbb58c86e9b7-DTW" },
+                  { "name": "content-encoding", "redacted": false, "value": "zstd" },
+                  { "name": "content-type", "redacted": false, "value": "text/css" },
+                  { "name": "date", "redacted": false, "value": "Thu, 17 Dec 2026 17:43:59 GMT" },
+                  {
+                    "name": "etag",
+                    "redacted": false,
+                    "value": "W/\"4f47573ae5b62c2b153f0ec9edebdc51\""
+                  },
+                  {
+                    "name": "nel",
+                    "redacted": false,
+                    "value": "{\"report_to\":\"cf-nel\",\"success_fraction\":0.0,\"max_age\":604800}"
+                  },
+                  { "name": "priority", "redacted": false, "value": "u=0,i=?0" },
+                  {
+                    "name": "report-to",
+                    "redacted": false,
+                    "value": "{\"group\":\"cf-nel\",\"max_age\":604800,\"endpoints\":[{\"url\":\"https://a.nel.cloudflare.com/report/v4?s=vvf3%2Ba6U01uYWUlFRhtj1IOrhN07T6TDQ0p8mmxmooRRvZQr%2BnqUt5HYYlFvTxs%2FbR%2FajgwFyyDdt8iXHeyHHC7LzsttXogXGdopZbagFjVE36X85eFHEi0j66RKeq7gSGx0JaX8N%2FPzezY553IezQRO\"}]}"
+                  },
+                  { "name": "server", "redacted": false, "value": "cloudflare" },
+                  { "name": "server-timing", "redacted": false, "value": "cfExtPri" },
+                  {
+                    "name": "strict-transport-security",
+                    "redacted": false,
+                    "value": "max-age=15552000; includeSubDomains"
+                  },
+                  { "name": "x-yad-cache", "redacted": false, "value": "BYPASS:sin-s-maxage" }
+                ],
+                "state": "captured"
+              },
+              "kind": "network-content",
+              "phase": "response",
+              "sequence": 23,
+              "source_event_sequence": 20,
+              "step_index": 0,
+              "transaction_id": "request-2"
+            },
+            {
+              "failure": null,
+              "header_names": [
+                "access-control-allow-origin",
+                "cache-control",
+                "cf-ray",
+                "content-encoding",
+                "content-type",
+                "cross-origin-resource-policy",
+                "date",
+                "etag",
+                "last-modified",
+                "server"
+              ],
+              "kind": "response",
+              "method": "GET",
+              "redirected_from_transaction_id": null,
+              "redirected_from_transaction_state": "root",
+              "resource_type": "script",
+              "sequence": 24,
+              "status": 200,
+              "step_index": 0,
+              "transaction_id": "request-6",
+              "url": {
+                "origin": "https://static.cloudflareinsights.com",
+                "query_parameter_names": [],
+                "redacted": false,
+                "url": "https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092"
+              }
+            },
+            {
+              "body": { "state": "not_requested" },
+              "headers": {
+                "items": [
+                  {
+                    "name": ":authority",
+                    "redacted": false,
+                    "value": "static.cloudflareinsights.com"
+                  },
+                  { "name": ":method", "redacted": false, "value": "GET" },
+                  {
+                    "name": ":path",
+                    "redacted": false,
+                    "value": "/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092"
+                  },
+                  { "name": ":scheme", "redacted": false, "value": "https" },
+                  { "name": "accept", "redacted": false, "value": "*/*" },
+                  {
+                    "name": "accept-encoding",
+                    "redacted": false,
+                    "value": "gzip, deflate, br, zstd"
+                  },
+                  { "name": "accept-language", "redacted": false, "value": "en-US" },
+                  { "name": "origin", "redacted": false, "value": "https://staging.tumbite.com" },
+                  { "name": "priority", "redacted": false, "value": "u=1" },
+                  { "name": "referer", "redacted": false, "value": "https://staging.tumbite.com/" },
+                  {
+                    "name": "sec-ch-ua",
+                    "redacted": false,
+                    "value": "\"Not:A-Brand\";v=\"8\", \"Chromium\";v=\"156\""
+                  },
+                  { "name": "sec-ch-ua-mobile", "redacted": false, "value": "?0" },
+                  { "name": "sec-ch-ua-platform", "redacted": false, "value": "\"macOS\"" },
+                  { "name": "sec-fetch-dest", "redacted": false, "value": "script" },
+                  { "name": "sec-fetch-mode", "redacted": false, "value": "cors" },
+                  { "name": "sec-fetch-site", "redacted": false, "value": "cross-site" },
+                  {
+                    "name": "user-agent",
+                    "redacted": false,
+                    "value": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/156.0.0.0 Safari/537.36"
+                  }
+                ],
+                "state": "captured"
+              },
+              "kind": "network-content",
+              "phase": "request",
+              "sequence": 25,
+              "source_event_sequence": 8,
+              "step_index": 0,
+              "transaction_id": "request-6"
+            },
+            {
+              "failure": null,
+              "header_names": [
+                "accept-language",
+                "origin",
+                "referer",
+                "sec-ch-ua",
+                "sec-ch-ua-mobile",
+                "sec-ch-ua-platform",
+                "user-agent"
+              ],
+              "kind": "request-finished",
+              "method": "GET",
+              "redirected_from_transaction_id": null,
+              "redirected_from_transaction_state": "root",
+              "resource_type": "script",
+              "sequence": 26,
+              "status": null,
+              "step_index": 0,
+              "transaction_id": "request-6",
+              "url": {
+                "origin": "https://static.cloudflareinsights.com",
+                "query_parameter_names": [],
+                "redacted": false,
+                "url": "https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092"
+              }
+            },
+            {
+              "body": { "state": "not_requested" },
+              "headers": {
+                "items": [
+                  { "name": "access-control-allow-origin", "redacted": false, "value": "*" },
+                  { "name": "cache-control", "redacted": false, "value": "public, max-age=86400" },
+                  { "name": "cf-ray", "redacted": false, "value": "a6b7bbb60bfc299c-ORD" },
+                  { "name": "content-encoding", "redacted": false, "value": "gzip" },
+                  {
+                    "name": "content-type",
+                    "redacted": false,
+                    "value": "text/javascript;charset=UTF-8"
+                  },
+                  {
+                    "name": "cross-origin-resource-policy",
+                    "redacted": false,
+                    "value": "cross-origin"
+                  },
+                  { "name": "date", "redacted": false, "value": "Thu, 17 Dec 2026 17:43:59 GMT" },
+                  { "name": "etag", "redacted": false, "value": "W/\"2026.10.1\"" },
+                  {
+                    "name": "last-modified",
+                    "redacted": false,
+                    "value": "Thu, 15 Oct 2026 18:26:54 GMT"
+                  },
+                  { "name": "server", "redacted": false, "value": "cloudflare" }
+                ],
+                "state": "captured"
+              },
+              "kind": "network-content",
+              "phase": "response",
+              "sequence": 27,
+              "source_event_sequence": 24,
+              "step_index": 0,
+              "transaction_id": "request-6"
+            },
+            {
+              "failure": null,
+              "header_names": [
+                "alt-svc",
+                "cache-control",
+                "cf-cache-status",
+                "cf-ray",
+                "content-encoding",
+                "content-type",
+                "date",
+                "etag",
+                "nel",
+                "priority",
+                "report-to",
+                "server",
+                "server-timing",
+                "strict-transport-security",
+                "x-yad-cache"
+              ],
+              "kind": "response",
+              "method": "GET",
+              "redirected_from_transaction_id": null,
+              "redirected_from_transaction_state": "root",
+              "resource_type": "manifest",
+              "sequence": 28,
+              "status": 200,
+              "step_index": 0,
+              "transaction_id": "request-7",
+              "url": {
+                "origin": "https://staging.tumbite.com",
+                "query_parameter_names": [],
+                "redacted": false,
+                "url": "https://staging.tumbite.com/driver/manifest.json"
+              }
+            },
+            {
+              "body": { "state": "not_requested" },
+              "headers": {
+                "items": [
+                  { "name": ":authority", "redacted": false, "value": "staging.tumbite.com" },
+                  { "name": ":method", "redacted": false, "value": "GET" },
+                  { "name": ":path", "redacted": false, "value": "/driver/manifest.json" },
+                  { "name": ":scheme", "redacted": false, "value": "https" },
+                  { "name": "accept", "redacted": false, "value": "*/*" },
+                  {
+                    "name": "accept-encoding",
+                    "redacted": false,
+                    "value": "gzip, deflate, br, zstd"
+                  },
+                  { "name": "accept-language", "redacted": false, "value": "en-US" },
+                  { "name": "priority", "redacted": false, "value": "u=2" },
+                  {
+                    "name": "referer",
+                    "redacted": false,
+                    "value": "https://staging.tumbite.com/driver/"
+                  },
+                  {
+                    "name": "sec-ch-ua",
+                    "redacted": false,
+                    "value": "\"Not:A-Brand\";v=\"8\", \"Chromium\";v=\"156\""
+                  },
+                  { "name": "sec-ch-ua-mobile", "redacted": false, "value": "?0" },
+                  { "name": "sec-ch-ua-platform", "redacted": false, "value": "\"macOS\"" },
+                  { "name": "sec-fetch-dest", "redacted": false, "value": "manifest" },
+                  { "name": "sec-fetch-mode", "redacted": false, "value": "cors" },
+                  { "name": "sec-fetch-site", "redacted": false, "value": "same-origin" },
+                  {
+                    "name": "user-agent",
+                    "redacted": false,
+                    "value": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/156.0.0.0 Safari/537.36"
+                  }
+                ],
+                "state": "captured"
+              },
+              "kind": "network-content",
+              "phase": "request",
+              "sequence": 29,
+              "source_event_sequence": 10,
+              "step_index": 0,
+              "transaction_id": "request-7"
+            },
+            {
+              "failure": null,
+              "header_names": [
+                "accept-language",
+                "referer",
+                "sec-ch-ua",
+                "sec-ch-ua-mobile",
+                "sec-ch-ua-platform",
+                "user-agent"
+              ],
+              "kind": "request-finished",
+              "method": "GET",
+              "redirected_from_transaction_id": null,
+              "redirected_from_transaction_state": "root",
+              "resource_type": "manifest",
+              "sequence": 30,
+              "status": null,
+              "step_index": 0,
+              "transaction_id": "request-7",
+              "url": {
+                "origin": "https://staging.tumbite.com",
+                "query_parameter_names": [],
+                "redacted": false,
+                "url": "https://staging.tumbite.com/driver/manifest.json"
+              }
+            },
+            {
+              "body": { "state": "not_requested" },
+              "headers": {
+                "items": [
+                  { "name": "alt-svc", "redacted": false, "value": "h3=\":443\"; ma=86400" },
+                  {
+                    "name": "cache-control",
+                    "redacted": false,
+                    "value": "public, max-age=0, must-revalidate"
+                  },
+                  { "name": "cf-cache-status", "redacted": false, "value": "HIT" },
+                  { "name": "cf-ray", "redacted": false, "value": "a6b7bbb5ca67e0b3-DTW" },
+                  { "name": "content-encoding", "redacted": false, "value": "zstd" },
+                  { "name": "content-type", "redacted": false, "value": "application/json" },
+                  { "name": "date", "redacted": false, "value": "Thu, 17 Dec 2026 17:43:59 GMT" },
+                  {
+                    "name": "etag",
+                    "redacted": false,
+                    "value": "W/\"3fa2f550acc6be4071bfa2d29be070a2\""
+                  },
+                  {
+                    "name": "nel",
+                    "redacted": false,
+                    "value": "{\"report_to\":\"cf-nel\",\"success_fraction\":0.0,\"max_age\":604800}"
+                  },
+                  { "name": "priority", "redacted": false, "value": "u=2,i=?0" },
+                  {
+                    "name": "report-to",
+                    "redacted": false,
+                    "value": "{\"group\":\"cf-nel\",\"max_age\":604800,\"endpoints\":[{\"url\":\"https://a.nel.cloudflare.com/report/v4?s=YxdfrswgRO1r5eHzs5xJhduwxw30D1VQ4aT9n5jaTplf%2FtzKxBBvYv%2F7s7GCZDfUDuu6Nub3lcS50yBFuahjLz%2BI3Xs5NHvAiRkoUBfkb7A8z0GKlv%2BfhRLQ8aHf8HzJ4kdi2L9Kbma60IWjH%2BCljaek\"}]}"
+                  },
+                  { "name": "server", "redacted": false, "value": "cloudflare" },
+                  { "name": "server-timing", "redacted": false, "value": "cfExtPri" },
+                  {
+                    "name": "strict-transport-security",
+                    "redacted": false,
+                    "value": "max-age=15552000; includeSubDomains"
+                  },
+                  { "name": "x-yad-cache", "redacted": false, "value": "BYPASS:sin-s-maxage" }
+                ],
+                "state": "captured"
+              },
+              "kind": "network-content",
+              "phase": "response",
+              "sequence": 31,
+              "source_event_sequence": 28,
+              "step_index": 0,
+              "transaction_id": "request-7"
+            },
+            {
+              "failure": null,
+              "header_names": [
+                "alt-svc",
+                "cache-control",
+                "cf-cache-status",
+                "cf-ray",
+                "content-encoding",
+                "content-type",
+                "date",
+                "etag",
+                "nel",
+                "priority",
+                "report-to",
+                "server",
+                "server-timing",
+                "strict-transport-security",
+                "x-yad-cache"
+              ],
+              "kind": "response",
+              "method": "GET",
+              "redirected_from_transaction_id": null,
+              "redirected_from_transaction_state": "root",
+              "resource_type": "script",
+              "sequence": 32,
+              "status": 200,
+              "step_index": 0,
+              "transaction_id": "request-5",
+              "url": {
+                "origin": "https://staging.tumbite.com",
+                "query_parameter_names": [],
+                "redacted": false,
+                "url": "https://staging.tumbite.com/driver/_expo/static/js/web/index-3b4e9bba7a643ee23a0ecacf57a15184.js"
+              }
+            },
+            {
+              "body": { "state": "not_requested" },
+              "headers": {
+                "items": [
+                  { "name": ":authority", "redacted": false, "value": "staging.tumbite.com" },
+                  { "name": ":method", "redacted": false, "value": "GET" },
+                  {
+                    "name": ":path",
+                    "redacted": false,
+                    "value": "/driver/_expo/static/js/web/index-3b4e9bba7a643ee23a0ecacf57a15184.js"
+                  },
+                  { "name": ":scheme", "redacted": false, "value": "https" },
+                  { "name": "accept", "redacted": false, "value": "*/*" },
+                  {
+                    "name": "accept-encoding",
+                    "redacted": false,
+                    "value": "gzip, deflate, br, zstd"
+                  },
+                  { "name": "accept-language", "redacted": false, "value": "en-US" },
+                  {
+                    "name": "referer",
+                    "redacted": false,
+                    "value": "https://staging.tumbite.com/driver/"
+                  },
+                  {
+                    "name": "sec-ch-ua",
+                    "redacted": false,
+                    "value": "\"Not:A-Brand\";v=\"8\", \"Chromium\";v=\"156\""
+                  },
+                  { "name": "sec-ch-ua-mobile", "redacted": false, "value": "?0" },
+                  { "name": "sec-ch-ua-platform", "redacted": false, "value": "\"macOS\"" },
+                  { "name": "sec-fetch-dest", "redacted": false, "value": "script" },
+                  { "name": "sec-fetch-mode", "redacted": false, "value": "no-cors" },
+                  { "name": "sec-fetch-site", "redacted": false, "value": "same-origin" },
+                  {
+                    "name": "user-agent",
+                    "redacted": false,
+                    "value": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/156.0.0.0 Safari/537.36"
+                  }
+                ],
+                "state": "captured"
+              },
+              "kind": "network-content",
+              "phase": "request",
+              "sequence": 33,
+              "source_event_sequence": 7,
+              "step_index": 0,
+              "transaction_id": "request-5"
+            },
+            {
+              "failure": null,
+              "header_names": [
+                "accept-language",
+                "referer",
+                "sec-ch-ua",
+                "sec-ch-ua-mobile",
+                "sec-ch-ua-platform",
+                "user-agent"
+              ],
+              "kind": "request-finished",
+              "method": "GET",
+              "redirected_from_transaction_id": null,
+              "redirected_from_transaction_state": "root",
+              "resource_type": "script",
+              "sequence": 34,
+              "status": null,
+              "step_index": 0,
+              "transaction_id": "request-5",
+              "url": {
+                "origin": "https://staging.tumbite.com",
+                "query_parameter_names": [],
+                "redacted": false,
+                "url": "https://staging.tumbite.com/driver/_expo/static/js/web/index-3b4e9bba7a643ee23a0ecacf57a15184.js"
+              }
+            },
+            {
+              "body": { "state": "not_requested" },
+              "headers": {
+                "items": [
+                  { "name": "alt-svc", "redacted": false, "value": "h3=\":443\"; ma=86400" },
+                  {
+                    "name": "cache-control",
+                    "redacted": false,
+                    "value": "public, max-age=0, must-revalidate"
+                  },
+                  { "name": "cf-cache-status", "redacted": false, "value": "HIT" },
+                  { "name": "cf-ray", "redacted": false, "value": "a6b7bbb58c88e9b7-DTW" },
+                  { "name": "content-encoding", "redacted": false, "value": "zstd" },
+                  { "name": "content-type", "redacted": false, "value": "text/javascript" },
+                  { "name": "date", "redacted": false, "value": "Thu, 17 Dec 2026 17:43:59 GMT" },
+                  {
+                    "name": "etag",
+                    "redacted": false,
+                    "value": "W/\"57b84a7b5b9813ac0028e195f0db55b6\""
+                  },
+                  {
+                    "name": "nel",
+                    "redacted": false,
+                    "value": "{\"report_to\":\"cf-nel\",\"success_fraction\":0.0,\"max_age\":604800}"
+                  },
+                  { "name": "priority", "redacted": false, "value": "u=3,i=?0" },
+                  {
+                    "name": "report-to",
+                    "redacted": false,
+                    "value": "{\"group\":\"cf-nel\",\"max_age\":604800,\"endpoints\":[{\"url\":\"https://a.nel.cloudflare.com/report/v4?s=PMaFqQyLvFFE6EYRVAnqwa1r6F14SqA5jW65iyLyaA%2BbGW8WVGoRUZM%2FWBvQTWxecBaIyfyTZIFKNV8APN%2F%2FOp7UvOZw7GtSlDOlJyeFRhZgNR4WI67Fgugzccn16L6PIj4fst2aMeNYoXixOekFfLdi\"}]}"
+                  },
+                  { "name": "server", "redacted": false, "value": "cloudflare" },
+                  { "name": "server-timing", "redacted": false, "value": "cfExtPri" },
+                  {
+                    "name": "strict-transport-security",
+                    "redacted": false,
+                    "value": "max-age=15552000; includeSubDomains"
+                  },
+                  { "name": "x-yad-cache", "redacted": false, "value": "BYPASS:sin-s-maxage" }
+                ],
+                "state": "captured"
+              },
+              "kind": "network-content",
+              "phase": "response",
+              "sequence": 35,
+              "source_event_sequence": 32,
+              "step_index": 0,
+              "transaction_id": "request-5"
+            },
+            {
+              "failure": null,
+              "header_names": [
+                "accept-language",
+                "content-type",
+                "referer",
+                "sec-ch-ua",
+                "sec-ch-ua-mobile",
+                "sec-ch-ua-platform",
+                "user-agent"
+              ],
+              "kind": "request",
+              "method": "POST",
+              "redirected_from_transaction_id": null,
+              "redirected_from_transaction_state": "root",
+              "resource_type": "xhr",
+              "sequence": 36,
+              "status": null,
+              "step_index": 1,
+              "transaction_id": "request-8",
+              "url": {
+                "origin": "https://staging.tumbite.com",
+                "query_parameter_names": [],
+                "redacted": false,
+                "url": "https://staging.tumbite.com/cdn-cgi/rum?"
+              }
+            },
+            {
+              "failure": null,
+              "header_names": [
+                "accept-language",
+                "origin",
+                "referer",
+                "sec-ch-ua",
+                "sec-ch-ua-mobile",
+                "sec-ch-ua-platform",
+                "user-agent"
+              ],
+              "kind": "request",
+              "method": "GET",
+              "redirected_from_transaction_id": null,
+              "redirected_from_transaction_state": "root",
+              "resource_type": "font",
+              "sequence": 37,
+              "status": null,
+              "step_index": 1,
+              "transaction_id": "request-9",
+              "url": {
+                "origin": "https://staging.tumbite.com",
+                "query_parameter_names": [],
+                "redacted": false,
+                "url": "https://staging.tumbite.com/app/assets/__node_modules/_expo-google-fonts/poppins/500Medium/Poppins_500Medium.bf59c687bc6d3a70204d3944082c5cc0.ttf"
+              }
+            },
+            {
+              "failure": null,
+              "header_names": [
+                "accept-language",
+                "origin",
+                "referer",
+                "sec-ch-ua",
+                "sec-ch-ua-mobile",
+                "sec-ch-ua-platform",
+                "user-agent"
+              ],
+              "kind": "request",
+              "method": "GET",
+              "redirected_from_transaction_id": null,
+              "redirected_from_transaction_state": "root",
+              "resource_type": "font",
+              "sequence": 38,
+              "status": null,
+              "step_index": 1,
+              "transaction_id": "request-10",
+              "url": {
+                "origin": "https://staging.tumbite.com",
+                "query_parameter_names": [],
+                "redacted": false,
+                "url": "https://staging.tumbite.com/app/assets/__node_modules/_expo-google-fonts/poppins/600SemiBold/Poppins_600SemiBold.6f1520d107205975713ba09df778f93f.ttf"
+              }
+            },
+            {
+              "failure": null,
+              "header_names": [
+                "accept-language",
+                "origin",
+                "referer",
+                "sec-ch-ua",
+                "sec-ch-ua-mobile",
+                "sec-ch-ua-platform",
+                "user-agent"
+              ],
+              "kind": "request",
+              "method": "GET",
+              "redirected_from_transaction_id": null,
+              "redirected_from_transaction_state": "root",
+              "resource_type": "font",
+              "sequence": 39,
+              "status": null,
+              "step_index": 1,
+              "transaction_id": "request-11",
+              "url": {
+                "origin": "https://staging.tumbite.com",
+                "query_parameter_names": [],
+                "redacted": false,
+                "url": "https://staging.tumbite.com/app/assets/__node_modules/_expo-google-fonts/poppins/700Bold/Poppins_700Bold.08c20a487911694291bd8c5de41315ad.ttf"
+              }
+            },
+            {
+              "failure": null,
+              "header_names": [
+                "accept-language",
+                "origin",
+                "referer",
+                "sec-ch-ua",
+                "sec-ch-ua-mobile",
+                "sec-ch-ua-platform",
+                "user-agent"
+              ],
+              "kind": "request",
+              "method": "GET",
+              "redirected_from_transaction_id": null,
+              "redirected_from_transaction_state": "root",
+              "resource_type": "font",
+              "sequence": 40,
+              "status": null,
+              "step_index": 1,
+              "transaction_id": "request-12",
+              "url": {
+                "origin": "https://staging.tumbite.com",
+                "query_parameter_names": [],
+                "redacted": false,
+                "url": "https://staging.tumbite.com/app/assets/__node_modules/_expo-google-fonts/montserrat/400Regular/Montserrat_400Regular.203d753a80557746c23ce95191fbf013.ttf"
+              }
+            },
+            {
+              "failure": null,
+              "header_names": [
+                "accept-language",
+                "origin",
+                "referer",
+                "sec-ch-ua",
+                "sec-ch-ua-mobile",
+                "sec-ch-ua-platform",
+                "user-agent"
+              ],
+              "kind": "request",
+              "method": "GET",
+              "redirected_from_transaction_id": null,
+              "redirected_from_transaction_state": "root",
+              "resource_type": "font",
+              "sequence": 41,
+              "status": null,
+              "step_index": 1,
+              "transaction_id": "request-13",
+              "url": {
+                "origin": "https://staging.tumbite.com",
+                "query_parameter_names": [],
+                "redacted": false,
+                "url": "https://staging.tumbite.com/app/assets/__node_modules/_expo-google-fonts/montserrat/500Medium/Montserrat_500Medium.9d496514aedf5c9bb3f689de8b094cd8.ttf"
+              }
+            },
+            {
+              "failure": null,
+              "header_names": [
+                "accept-language",
+                "origin",
+                "referer",
+                "sec-ch-ua",
+                "sec-ch-ua-mobile",
+                "sec-ch-ua-platform",
+                "user-agent"
+              ],
+              "kind": "request",
+              "method": "GET",
+              "redirected_from_transaction_id": null,
+              "redirected_from_transaction_state": "root",
+              "resource_type": "font",
+              "sequence": 42,
+              "status": null,
+              "step_index": 1,
+              "transaction_id": "request-14",
+              "url": {
+                "origin": "https://staging.tumbite.com",
+                "query_parameter_names": [],
+                "redacted": false,
+                "url": "https://staging.tumbite.com/app/assets/__node_modules/_expo-google-fonts/montserrat/600SemiBold/Montserrat_600SemiBold.c1bd726715a688ead84c2dbf4c82f88d.ttf"
+              }
+            },
+            {
+              "failure": null,
+              "header_names": [
+                "accept-language",
+                "origin",
+                "referer",
+                "sec-ch-ua",
+                "sec-ch-ua-mobile",
+                "sec-ch-ua-platform",
+                "user-agent"
+              ],
+              "kind": "request",
+              "method": "GET",
+              "redirected_from_transaction_id": null,
+              "redirected_from_transaction_state": "root",
+              "resource_type": "font",
+              "sequence": 43,
+              "status": null,
+              "step_index": 1,
+              "transaction_id": "request-15",
+              "url": {
+                "origin": "https://staging.tumbite.com",
+                "query_parameter_names": [],
+                "redacted": false,
+                "url": "https://staging.tumbite.com/app/assets/__node_modules/_expo-google-fonts/montserrat/700Bold/Montserrat_700Bold.c300fff4e4ae0ca994c58ac9f6639b19.ttf"
+              }
+            },
+            {
+              "failure": null,
+              "header_names": [
+                "accept-language",
+                "origin",
+                "referer",
+                "sec-ch-ua",
+                "sec-ch-ua-mobile",
+                "sec-ch-ua-platform",
+                "user-agent"
+              ],
+              "kind": "request",
+              "method": "GET",
+              "redirected_from_transaction_id": null,
+              "redirected_from_transaction_state": "root",
+              "resource_type": "font",
+              "sequence": 44,
+              "status": null,
+              "step_index": 1,
+              "transaction_id": "request-16",
+              "url": {
+                "origin": "https://staging.tumbite.com",
+                "query_parameter_names": [],
+                "redacted": false,
+                "url": "https://staging.tumbite.com/app/assets/__node_modules/_expo/vector-icons/build/vendor/react-native-vector-icons/Fonts/Ionicons.b4eb097d35f44ed943676fd56f6bdc51.ttf"
+              }
+            },
+            {
+              "failure": null,
+              "header_names": [
+                "accept-language",
+                "referer",
+                "sec-ch-ua",
+                "sec-ch-ua-mobile",
+                "sec-ch-ua-platform",
+                "user-agent"
+              ],
+              "kind": "request",
+              "method": "GET",
+              "redirected_from_transaction_id": null,
+              "redirected_from_transaction_state": "root",
+              "resource_type": "other",
+              "sequence": 45,
+              "status": null,
+              "step_index": 1,
+              "transaction_id": "request-17",
+              "url": {
+                "origin": "https://staging.tumbite.com",
+                "query_parameter_names": [],
+                "redacted": false,
+                "url": "https://staging.tumbite.com/driver/instalable/icono-192.png"
+              }
+            },
+            {
+              "failure": null,
+              "header_names": [
+                "access-control-allow-credentials",
+                "access-control-allow-methods",
+                "access-control-allow-origin",
+                "access-control-max-age",
+                "alt-svc",
+                "cf-ray",
+                "content-type",
+                "date",
+                "nel",
+                "priority",
+                "report-to",
+                "server",
+                "server-timing",
+                "strict-transport-security",
+                "vary"
+              ],
+              "kind": "response",
+              "method": "POST",
+              "redirected_from_transaction_id": null,
+              "redirected_from_transaction_state": "root",
+              "resource_type": "xhr",
+              "sequence": 46,
+              "status": 204,
+              "step_index": 1,
+              "transaction_id": "request-8",
+              "url": {
+                "origin": "https://staging.tumbite.com",
+                "query_parameter_names": [],
+                "redacted": false,
+                "url": "https://staging.tumbite.com/cdn-cgi/rum?"
+              }
+            },
+            {
+              "body": { "state": "not_requested" },
+              "headers": {
+                "items": [
+                  { "name": ":authority", "redacted": false, "value": "staging.tumbite.com" },
+                  { "name": ":method", "redacted": false, "value": "POST" },
+                  { "name": ":path", "redacted": false, "value": "/cdn-cgi/rum?" },
+                  { "name": ":scheme", "redacted": false, "value": "https" },
+                  { "name": "accept", "redacted": false, "value": "*/*" },
+                  {
+                    "name": "accept-encoding",
+                    "redacted": false,
+                    "value": "gzip, deflate, br, zstd"
+                  },
+                  { "name": "accept-language", "redacted": false, "value": "en-US" },
+                  { "name": "content-length", "redacted": false, "value": "847" },
+                  { "name": "content-type", "redacted": false, "value": "application/json" },
+                  { "name": "origin", "redacted": false, "value": "https://staging.tumbite.com" },
+                  { "name": "priority", "redacted": false, "value": "u=1, i" },
+                  {
+                    "name": "referer",
+                    "redacted": false,
+                    "value": "https://staging.tumbite.com/driver/"
+                  },
+                  {
+                    "name": "sec-ch-ua",
+                    "redacted": false,
+                    "value": "\"Not:A-Brand\";v=\"8\", \"Chromium\";v=\"156\""
+                  },
+                  { "name": "sec-ch-ua-mobile", "redacted": false, "value": "?0" },
+                  { "name": "sec-ch-ua-platform", "redacted": false, "value": "\"macOS\"" },
+                  { "name": "sec-fetch-dest", "redacted": false, "value": "empty" },
+                  { "name": "sec-fetch-mode", "redacted": false, "value": "cors" },
+                  { "name": "sec-fetch-site", "redacted": false, "value": "same-origin" },
+                  {
+                    "name": "user-agent",
+                    "redacted": false,
+                    "value": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/156.0.0.0 Safari/537.36"
+                  }
+                ],
+                "state": "captured"
+              },
+              "kind": "network-content",
+              "phase": "request",
+              "sequence": 47,
+              "source_event_sequence": 36,
+              "step_index": 1,
+              "transaction_id": "request-8"
+            },
+            {
+              "failure": null,
+              "header_names": [
+                "accept-language",
+                "content-type",
+                "referer",
+                "sec-ch-ua",
+                "sec-ch-ua-mobile",
+                "sec-ch-ua-platform",
+                "user-agent"
+              ],
+              "kind": "request-finished",
+              "method": "POST",
+              "redirected_from_transaction_id": null,
+              "redirected_from_transaction_state": "root",
+              "resource_type": "xhr",
+              "sequence": 48,
+              "status": null,
+              "step_index": 1,
+              "transaction_id": "request-8",
+              "url": {
+                "origin": "https://staging.tumbite.com",
+                "query_parameter_names": [],
+                "redacted": false,
+                "url": "https://staging.tumbite.com/cdn-cgi/rum?"
+              }
+            },
+            {
+              "body": { "state": "not_requested" },
+              "headers": {
+                "items": [
+                  {
+                    "name": "access-control-allow-credentials",
+                    "redacted": false,
+                    "value": "true"
+                  },
+                  {
+                    "name": "access-control-allow-methods",
+                    "redacted": false,
+                    "value": "POST,OPTIONS"
+                  },
+                  {
+                    "name": "access-control-allow-origin",
+                    "redacted": false,
+                    "value": "https://staging.tumbite.com"
+                  },
+                  { "name": "access-control-max-age", "redacted": false, "value": "86400" },
+                  { "name": "alt-svc", "redacted": false, "value": "h3=\":443\"; ma=86400" },
+                  { "name": "cf-ray", "redacted": false, "value": "a6b7bbb7dcbee9b7-DTW" },
+                  { "name": "content-type", "redacted": false, "value": "text/plain" },
+                  { "name": "date", "redacted": false, "value": "Thu, 17 Dec 2026 17:43:59 GMT" },
+                  {
+                    "name": "nel",
+                    "redacted": false,
+                    "value": "{\"report_to\":\"cf-nel\",\"success_fraction\":0.0,\"max_age\":604800}"
+                  },
+                  { "name": "priority", "redacted": false, "value": "u=1,i" },
+                  {
+                    "name": "report-to",
+                    "redacted": false,
+                    "value": "{\"group\":\"cf-nel\",\"max_age\":604800,\"endpoints\":[{\"url\":\"https://a.nel.cloudflare.com/report/v4?s=Yr8769HTC509PRcxFcVxF4wGlq9AttdKfl98hzjF4Uxa8BfySYs%2Bl7ECUC%2B6X2HPB692Nm8soyXW8NgklVD2qQsRihODPykOWRNSWht0R2SDvxhoY3208D8z6bbRYTXUmCQnfhmZ6I49RRvFB2zCcPE1\"}]}"
+                  },
+                  { "name": "server", "redacted": false, "value": "cloudflare" },
+                  { "name": "server-timing", "redacted": false, "value": "cfExtPri" },
+                  {
+                    "name": "strict-transport-security",
+                    "redacted": false,
+                    "value": "max-age=15552000; includeSubDomains"
+                  },
+                  { "name": "vary", "redacted": false, "value": "Origin" }
+                ],
+                "state": "captured"
+              },
+              "kind": "network-content",
+              "phase": "response",
+              "sequence": 49,
+              "source_event_sequence": 46,
+              "step_index": 1,
+              "transaction_id": "request-8"
+            },
+            {
+              "failure": null,
+              "header_names": [
+                "alt-svc",
+                "cache-control",
+                "cf-cache-status",
+                "cf-ray",
+                "content-encoding",
+                "content-type",
+                "date",
+                "etag",
+                "nel",
+                "priority",
+                "report-to",
+                "server",
+                "server-timing",
+                "strict-transport-security",
+                "x-yad-cache"
+              ],
+              "kind": "response",
+              "method": "GET",
+              "redirected_from_transaction_id": null,
+              "redirected_from_transaction_state": "root",
+              "resource_type": "font",
+              "sequence": 50,
+              "status": 200,
+              "step_index": 1,
+              "transaction_id": "request-15",
+              "url": {
+                "origin": "https://staging.tumbite.com",
+                "query_parameter_names": [],
+                "redacted": false,
+                "url": "https://staging.tumbite.com/app/assets/__node_modules/_expo-google-fonts/montserrat/700Bold/Montserrat_700Bold.c300fff4e4ae0ca994c58ac9f6639b19.ttf"
+              }
+            },
+            {
+              "body": { "state": "not_requested" },
+              "headers": {
+                "items": [
+                  { "name": ":authority", "redacted": false, "value": "staging.tumbite.com" },
+                  { "name": ":method", "redacted": false, "value": "GET" },
+                  {
+                    "name": ":path",
+                    "redacted": false,
+                    "value": "/app/assets/__node_modules/_expo-google-fonts/montserrat/700Bold/Montserrat_700Bold.c300fff4e4ae0ca994c58ac9f6639b19.ttf"
+                  },
+                  { "name": ":scheme", "redacted": false, "value": "https" },
+                  { "name": "accept", "redacted": false, "value": "*/*" },
+                  {
+                    "name": "accept-encoding",
+                    "redacted": false,
+                    "value": "gzip, deflate, br, zstd"
+                  },
+                  { "name": "accept-language", "redacted": false, "value": "en-US" },
+                  { "name": "origin", "redacted": false, "value": "https://staging.tumbite.com" },
+                  { "name": "priority", "redacted": false, "value": "u=0" },
+                  {
+                    "name": "referer",
+                    "redacted": false,
+                    "value": "https://staging.tumbite.com/driver/"
+                  },
+                  {
+                    "name": "sec-ch-ua",
+                    "redacted": false,
+                    "value": "\"Not:A-Brand\";v=\"8\", \"Chromium\";v=\"156\""
+                  },
+                  { "name": "sec-ch-ua-mobile", "redacted": false, "value": "?0" },
+                  { "name": "sec-ch-ua-platform", "redacted": false, "value": "\"macOS\"" },
+                  { "name": "sec-fetch-dest", "redacted": false, "value": "font" },
+                  { "name": "sec-fetch-mode", "redacted": false, "value": "cors" },
+                  { "name": "sec-fetch-site", "redacted": false, "value": "same-origin" },
+                  {
+                    "name": "user-agent",
+                    "redacted": false,
+                    "value": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/156.0.0.0 Safari/537.36"
+                  }
+                ],
+                "state": "captured"
+              },
+              "kind": "network-content",
+              "phase": "request",
+              "sequence": 51,
+              "source_event_sequence": 43,
+              "step_index": 1,
+              "transaction_id": "request-15"
+            },
+            {
+              "failure": null,
+              "header_names": [
+                "accept-language",
+                "origin",
+                "referer",
+                "sec-ch-ua",
+                "sec-ch-ua-mobile",
+                "sec-ch-ua-platform",
+                "user-agent"
+              ],
+              "kind": "request-finished",
+              "method": "GET",
+              "redirected_from_transaction_id": null,
+              "redirected_from_transaction_state": "root",
+              "resource_type": "font",
+              "sequence": 52,
+              "status": null,
+              "step_index": 1,
+              "transaction_id": "request-15",
+              "url": {
+                "origin": "https://staging.tumbite.com",
+                "query_parameter_names": [],
+                "redacted": false,
+                "url": "https://staging.tumbite.com/app/assets/__node_modules/_expo-google-fonts/montserrat/700Bold/Montserrat_700Bold.c300fff4e4ae0ca994c58ac9f6639b19.ttf"
+              }
+            },
+            {
+              "body": { "state": "not_requested" },
+              "headers": {
+                "items": [
+                  { "name": "alt-svc", "redacted": false, "value": "h3=\":443\"; ma=86400" },
+                  {
+                    "name": "cache-control",
+                    "redacted": false,
+                    "value": "public, max-age=0, must-revalidate"
+                  },
+                  { "name": "cf-cache-status", "redacted": false, "value": "HIT" },
+                  { "name": "cf-ray", "redacted": false, "value": "a6b7bbb7eccae9b7-DTW" },
+                  { "name": "content-encoding", "redacted": false, "value": "zstd" },
+                  { "name": "content-type", "redacted": false, "value": "font/ttf" },
+                  { "name": "date", "redacted": false, "value": "Thu, 17 Dec 2026 17:44:00 GMT" },
+                  {
+                    "name": "etag",
+                    "redacted": false,
+                    "value": "W/\"2107efb37519908911110513b79778fe\""
+                  },
+                  {
+                    "name": "nel",
+                    "redacted": false,
+                    "value": "{\"report_to\":\"cf-nel\",\"success_fraction\":0.0,\"max_age\":604800}"
+                  },
+                  { "name": "priority", "redacted": false, "value": "u=0,i=?0" },
+                  {
+                    "name": "report-to",
+                    "redacted": false,
+                    "value": "{\"group\":\"cf-nel\",\"max_age\":604800,\"endpoints\":[{\"url\":\"https://a.nel.cloudflare.com/report/v4?s=krHaM%2B9v29ASlbk44OReKNMh1%2Fqt1ukdZod5dLFVdsuipVXqKxUyfz3k8sbpwjYsoTFCmd1BS%2B4qAJbZRaEPU31q9szCwqVKXK7ndIIn%2Fb9HrNWHz33cUxbPYDymuyHGuGl3ePVeJ2sJ3wAh95feIYn%2B\"}]}"
+                  },
+                  { "name": "server", "redacted": false, "value": "cloudflare" },
+                  { "name": "server-timing", "redacted": false, "value": "cfExtPri" },
+                  {
+                    "name": "strict-transport-security",
+                    "redacted": false,
+                    "value": "max-age=15552000; includeSubDomains"
+                  },
+                  { "name": "x-yad-cache", "redacted": false, "value": "BYPASS:sin-s-maxage" }
+                ],
+                "state": "captured"
+              },
+              "kind": "network-content",
+              "phase": "response",
+              "sequence": 53,
+              "source_event_sequence": 50,
+              "step_index": 1,
+              "transaction_id": "request-15"
+            },
+            {
+              "failure": null,
+              "header_names": [
+                "alt-svc",
+                "cache-control",
+                "cf-cache-status",
+                "cf-ray",
+                "content-encoding",
+                "content-type",
+                "date",
+                "etag",
+                "nel",
+                "priority",
+                "report-to",
+                "server",
+                "server-timing",
+                "strict-transport-security",
+                "x-yad-cache"
+              ],
+              "kind": "response",
+              "method": "GET",
+              "redirected_from_transaction_id": null,
+              "redirected_from_transaction_state": "root",
+              "resource_type": "font",
+              "sequence": 54,
+              "status": 200,
+              "step_index": 1,
+              "transaction_id": "request-14",
+              "url": {
+                "origin": "https://staging.tumbite.com",
+                "query_parameter_names": [],
+                "redacted": false,
+                "url": "https://staging.tumbite.com/app/assets/__node_modules/_expo-google-fonts/montserrat/600SemiBold/Montserrat_600SemiBold.c1bd726715a688ead84c2dbf4c82f88d.ttf"
+              }
+            },
+            {
+              "body": { "state": "not_requested" },
+              "headers": {
+                "items": [
+                  { "name": ":authority", "redacted": false, "value": "staging.tumbite.com" },
+                  { "name": ":method", "redacted": false, "value": "GET" },
+                  {
+                    "name": ":path",
+                    "redacted": false,
+                    "value": "/app/assets/__node_modules/_expo-google-fonts/montserrat/600SemiBold/Montserrat_600SemiBold.c1bd726715a688ead84c2dbf4c82f88d.ttf"
+                  },
+                  { "name": ":scheme", "redacted": false, "value": "https" },
+                  { "name": "accept", "redacted": false, "value": "*/*" },
+                  {
+                    "name": "accept-encoding",
+                    "redacted": false,
+                    "value": "gzip, deflate, br, zstd"
+                  },
+                  { "name": "accept-language", "redacted": false, "value": "en-US" },
+                  { "name": "origin", "redacted": false, "value": "https://staging.tumbite.com" },
+                  { "name": "priority", "redacted": false, "value": "u=0" },
+                  {
+                    "name": "referer",
+                    "redacted": false,
+                    "value": "https://staging.tumbite.com/driver/"
+                  },
+                  {
+                    "name": "sec-ch-ua",
+                    "redacted": false,
+                    "value": "\"Not:A-Brand\";v=\"8\", \"Chromium\";v=\"156\""
+                  },
+                  { "name": "sec-ch-ua-mobile", "redacted": false, "value": "?0" },
+                  { "name": "sec-ch-ua-platform", "redacted": false, "value": "\"macOS\"" },
+                  { "name": "sec-fetch-dest", "redacted": false, "value": "font" },
+                  { "name": "sec-fetch-mode", "redacted": false, "value": "cors" },
+                  { "name": "sec-fetch-site", "redacted": false, "value": "same-origin" },
+                  {
+                    "name": "user-agent",
+                    "redacted": false,
+                    "value": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/156.0.0.0 Safari/537.36"
+                  }
+                ],
+                "state": "captured"
+              },
+              "kind": "network-content",
+              "phase": "request",
+              "sequence": 55,
+              "source_event_sequence": 42,
+              "step_index": 1,
+              "transaction_id": "request-14"
+            },
+            {
+              "failure": null,
+              "header_names": [
+                "accept-language",
+                "origin",
+                "referer",
+                "sec-ch-ua",
+                "sec-ch-ua-mobile",
+                "sec-ch-ua-platform",
+                "user-agent"
+              ],
+              "kind": "request-finished",
+              "method": "GET",
+              "redirected_from_transaction_id": null,
+              "redirected_from_transaction_state": "root",
+              "resource_type": "font",
+              "sequence": 56,
+              "status": null,
+              "step_index": 1,
+              "transaction_id": "request-14",
+              "url": {
+                "origin": "https://staging.tumbite.com",
+                "query_parameter_names": [],
+                "redacted": false,
+                "url": "https://staging.tumbite.com/app/assets/__node_modules/_expo-google-fonts/montserrat/600SemiBold/Montserrat_600SemiBold.c1bd726715a688ead84c2dbf4c82f88d.ttf"
+              }
+            },
+            {
+              "body": { "state": "not_requested" },
+              "headers": {
+                "items": [
+                  { "name": "alt-svc", "redacted": false, "value": "h3=\":443\"; ma=86400" },
+                  {
+                    "name": "cache-control",
+                    "redacted": false,
+                    "value": "public, max-age=0, must-revalidate"
+                  },
+                  { "name": "cf-cache-status", "redacted": false, "value": "HIT" },
+                  { "name": "cf-ray", "redacted": false, "value": "a6b7bbb7ecc8e9b7-DTW" },
+                  { "name": "content-encoding", "redacted": false, "value": "zstd" },
+                  { "name": "content-type", "redacted": false, "value": "font/ttf" },
+                  { "name": "date", "redacted": false, "value": "Thu, 17 Dec 2026 17:44:00 GMT" },
+                  {
+                    "name": "etag",
+                    "redacted": false,
+                    "value": "W/\"f5465fc97577b1cb09aa6ccda4b9ca42\""
+                  },
+                  {
+                    "name": "nel",
+                    "redacted": false,
+                    "value": "{\"report_to\":\"cf-nel\",\"success_fraction\":0.0,\"max_age\":604800}"
+                  },
+                  { "name": "priority", "redacted": false, "value": "u=0,i=?0" },
+                  {
+                    "name": "report-to",
+                    "redacted": false,
+                    "value": "{\"group\":\"cf-nel\",\"max_age\":604800,\"endpoints\":[{\"url\":\"https://a.nel.cloudflare.com/report/v4?s=4u950XPHgd8RrnepBHwb6%2FuUpDVOKo9EOCMv1k8udAawLAFs7kv4or5G9yZNPdcnwHK7r3KH02IzzgDTw12eacwHuUdWQpgUk6NyqIVR7AZ8RhMSDZMoEGANgfu%2F671PQlqbnfLu6BaHLuVli1dJg4%2FW\"}]}"
+                  },
+                  { "name": "server", "redacted": false, "value": "cloudflare" },
+                  { "name": "server-timing", "redacted": false, "value": "cfExtPri" },
+                  {
+                    "name": "strict-transport-security",
+                    "redacted": false,
+                    "value": "max-age=15552000; includeSubDomains"
+                  },
+                  { "name": "x-yad-cache", "redacted": false, "value": "BYPASS:sin-s-maxage" }
+                ],
+                "state": "captured"
+              },
+              "kind": "network-content",
+              "phase": "response",
+              "sequence": 57,
+              "source_event_sequence": 54,
+              "step_index": 1,
+              "transaction_id": "request-14"
+            },
+            {
+              "failure": null,
+              "header_names": [
+                "alt-svc",
+                "cache-control",
+                "cf-cache-status",
+                "cf-ray",
+                "content-encoding",
+                "content-type",
+                "date",
+                "etag",
+                "nel",
+                "priority",
+                "report-to",
+                "server",
+                "server-timing",
+                "strict-transport-security",
+                "x-yad-cache"
+              ],
+              "kind": "response",
+              "method": "GET",
+              "redirected_from_transaction_id": null,
+              "redirected_from_transaction_state": "root",
+              "resource_type": "font",
+              "sequence": 58,
+              "status": 200,
+              "step_index": 1,
+              "transaction_id": "request-16",
+              "url": {
+                "origin": "https://staging.tumbite.com",
+                "query_parameter_names": [],
+                "redacted": false,
+                "url": "https://staging.tumbite.com/app/assets/__node_modules/_expo/vector-icons/build/vendor/react-native-vector-icons/Fonts/Ionicons.b4eb097d35f44ed943676fd56f6bdc51.ttf"
+              }
+            },
+            {
+              "body": { "state": "not_requested" },
+              "headers": {
+                "items": [
+                  { "name": ":authority", "redacted": false, "value": "staging.tumbite.com" },
+                  { "name": ":method", "redacted": false, "value": "GET" },
+                  {
+                    "name": ":path",
+                    "redacted": false,
+                    "value": "/app/assets/__node_modules/_expo/vector-icons/build/vendor/react-native-vector-icons/Fonts/Ionicons.b4eb097d35f44ed943676fd56f6bdc51.ttf"
+                  },
+                  { "name": ":scheme", "redacted": false, "value": "https" },
+                  { "name": "accept", "redacted": false, "value": "*/*" },
+                  {
+                    "name": "accept-encoding",
+                    "redacted": false,
+                    "value": "gzip, deflate, br, zstd"
+                  },
+                  { "name": "accept-language", "redacted": false, "value": "en-US" },
+                  { "name": "origin", "redacted": false, "value": "https://staging.tumbite.com" },
+                  { "name": "priority", "redacted": false, "value": "u=0" },
+                  {
+                    "name": "referer",
+                    "redacted": false,
+                    "value": "https://staging.tumbite.com/driver/"
+                  },
+                  {
+                    "name": "sec-ch-ua",
+                    "redacted": false,
+                    "value": "\"Not:A-Brand\";v=\"8\", \"Chromium\";v=\"156\""
+                  },
+                  { "name": "sec-ch-ua-mobile", "redacted": false, "value": "?0" },
+                  { "name": "sec-ch-ua-platform", "redacted": false, "value": "\"macOS\"" },
+                  { "name": "sec-fetch-dest", "redacted": false, "value": "font" },
+                  { "name": "sec-fetch-mode", "redacted": false, "value": "cors" },
+                  { "name": "sec-fetch-site", "redacted": false, "value": "same-origin" },
+                  {
+                    "name": "user-agent",
+                    "redacted": false,
+                    "value": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/156.0.0.0 Safari/537.36"
+                  }
+                ],
+                "state": "captured"
+              },
+              "kind": "network-content",
+              "phase": "request",
+              "sequence": 59,
+              "source_event_sequence": 44,
+              "step_index": 1,
+              "transaction_id": "request-16"
+            },
+            {
+              "failure": null,
+              "header_names": [
+                "accept-language",
+                "origin",
+                "referer",
+                "sec-ch-ua",
+                "sec-ch-ua-mobile",
+                "sec-ch-ua-platform",
+                "user-agent"
+              ],
+              "kind": "request-finished",
+              "method": "GET",
+              "redirected_from_transaction_id": null,
+              "redirected_from_transaction_state": "root",
+              "resource_type": "font",
+              "sequence": 60,
+              "status": null,
+              "step_index": 1,
+              "transaction_id": "request-16",
+              "url": {
+                "origin": "https://staging.tumbite.com",
+                "query_parameter_names": [],
+                "redacted": false,
+                "url": "https://staging.tumbite.com/app/assets/__node_modules/_expo/vector-icons/build/vendor/react-native-vector-icons/Fonts/Ionicons.b4eb097d35f44ed943676fd56f6bdc51.ttf"
+              }
+            },
+            {
+              "body": { "state": "not_requested" },
+              "headers": {
+                "items": [
+                  { "name": "alt-svc", "redacted": false, "value": "h3=\":443\"; ma=86400" },
+                  {
+                    "name": "cache-control",
+                    "redacted": false,
+                    "value": "public, max-age=0, must-revalidate"
+                  },
+                  { "name": "cf-cache-status", "redacted": false, "value": "HIT" },
+                  { "name": "cf-ray", "redacted": false, "value": "a6b7bbb7eccbe9b7-DTW" },
+                  { "name": "content-encoding", "redacted": false, "value": "zstd" },
+                  { "name": "content-type", "redacted": false, "value": "font/ttf" },
+                  { "name": "date", "redacted": false, "value": "Thu, 17 Dec 2026 17:44:00 GMT" },
+                  {
+                    "name": "etag",
+                    "redacted": false,
+                    "value": "W/\"180ffb8604fb2c8302598741ec325ae6\""
+                  },
+                  {
+                    "name": "nel",
+                    "redacted": false,
+                    "value": "{\"report_to\":\"cf-nel\",\"success_fraction\":0.0,\"max_age\":604800}"
+                  },
+                  { "name": "priority", "redacted": false, "value": "u=0,i=?0" },
+                  {
+                    "name": "report-to",
+                    "redacted": false,
+                    "value": "{\"group\":\"cf-nel\",\"max_age\":604800,\"endpoints\":[{\"url\":\"https://a.nel.cloudflare.com/report/v4?s=waG1zhmAjd1%2BeJIj8kc7Olu7ElH%2BGx7IOx%2FRlt8c0LKyTvrJGw3XpyfLBjRT6cKz9W%2FscbBlxGC3oDf9O9URJqHnBS8vVupMmJUb5n50geKtq7eX6EIVx0R3B10L5BHrbRjXRBUjqGOVcpToS5ddb1U5\"}]}"
+                  },
+                  { "name": "server", "redacted": false, "value": "cloudflare" },
+                  { "name": "server-timing", "redacted": false, "value": "cfExtPri" },
+                  {
+                    "name": "strict-transport-security",
+                    "redacted": false,
+                    "value": "max-age=15552000; includeSubDomains"
+                  },
+                  { "name": "x-yad-cache", "redacted": false, "value": "BYPASS:sin-s-maxage" }
+                ],
+                "state": "captured"
+              },
+              "kind": "network-content",
+              "phase": "response",
+              "sequence": 61,
+              "source_event_sequence": 58,
+              "step_index": 1,
+              "transaction_id": "request-16"
+            },
+            {
+              "failure": null,
+              "header_names": [
+                "alt-svc",
+                "cache-control",
+                "cf-cache-status",
+                "cf-ray",
+                "content-encoding",
+                "content-type",
+                "date",
+                "etag",
+                "nel",
+                "priority",
+                "report-to",
+                "server",
+                "server-timing",
+                "strict-transport-security",
+                "x-yad-cache"
+              ],
+              "kind": "response",
+              "method": "GET",
+              "redirected_from_transaction_id": null,
+              "redirected_from_transaction_state": "root",
+              "resource_type": "font",
+              "sequence": 62,
+              "status": 200,
+              "step_index": 1,
+              "transaction_id": "request-11",
+              "url": {
+                "origin": "https://staging.tumbite.com",
+                "query_parameter_names": [],
+                "redacted": false,
+                "url": "https://staging.tumbite.com/app/assets/__node_modules/_expo-google-fonts/poppins/700Bold/Poppins_700Bold.08c20a487911694291bd8c5de41315ad.ttf"
+              }
+            },
+            {
+              "body": { "state": "not_requested" },
+              "headers": {
+                "items": [
+                  { "name": ":authority", "redacted": false, "value": "staging.tumbite.com" },
+                  { "name": ":method", "redacted": false, "value": "GET" },
+                  {
+                    "name": ":path",
+                    "redacted": false,
+                    "value": "/app/assets/__node_modules/_expo-google-fonts/poppins/700Bold/Poppins_700Bold.08c20a487911694291bd8c5de41315ad.ttf"
+                  },
+                  { "name": ":scheme", "redacted": false, "value": "https" },
+                  { "name": "accept", "redacted": false, "value": "*/*" },
+                  {
+                    "name": "accept-encoding",
+                    "redacted": false,
+                    "value": "gzip, deflate, br, zstd"
+                  },
+                  { "name": "accept-language", "redacted": false, "value": "en-US" },
+                  { "name": "origin", "redacted": false, "value": "https://staging.tumbite.com" },
+                  { "name": "priority", "redacted": false, "value": "u=0" },
+                  {
+                    "name": "referer",
+                    "redacted": false,
+                    "value": "https://staging.tumbite.com/driver/"
+                  },
+                  {
+                    "name": "sec-ch-ua",
+                    "redacted": false,
+                    "value": "\"Not:A-Brand\";v=\"8\", \"Chromium\";v=\"156\""
+                  },
+                  { "name": "sec-ch-ua-mobile", "redacted": false, "value": "?0" },
+                  { "name": "sec-ch-ua-platform", "redacted": false, "value": "\"macOS\"" },
+                  { "name": "sec-fetch-dest", "redacted": false, "value": "font" },
+                  { "name": "sec-fetch-mode", "redacted": false, "value": "cors" },
+                  { "name": "sec-fetch-site", "redacted": false, "value": "same-origin" },
+                  {
+                    "name": "user-agent",
+                    "redacted": false,
+                    "value": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/156.0.0.0 Safari/537.36"
+                  }
+                ],
+                "state": "captured"
+              },
+              "kind": "network-content",
+              "phase": "request",
+              "sequence": 63,
+              "source_event_sequence": 39,
+              "step_index": 1,
+              "transaction_id": "request-11"
+            },
+            {
+              "failure": null,
+              "header_names": [
+                "accept-language",
+                "origin",
+                "referer",
+                "sec-ch-ua",
+                "sec-ch-ua-mobile",
+                "sec-ch-ua-platform",
+                "user-agent"
+              ],
+              "kind": "request-finished",
+              "method": "GET",
+              "redirected_from_transaction_id": null,
+              "redirected_from_transaction_state": "root",
+              "resource_type": "font",
+              "sequence": 64,
+              "status": null,
+              "step_index": 1,
+              "transaction_id": "request-11",
+              "url": {
+                "origin": "https://staging.tumbite.com",
+                "query_parameter_names": [],
+                "redacted": false,
+                "url": "https://staging.tumbite.com/app/assets/__node_modules/_expo-google-fonts/poppins/700Bold/Poppins_700Bold.08c20a487911694291bd8c5de41315ad.ttf"
+              }
+            },
+            {
+              "body": { "state": "not_requested" },
+              "headers": {
+                "items": [
+                  { "name": "alt-svc", "redacted": false, "value": "h3=\":443\"; ma=86400" },
+                  {
+                    "name": "cache-control",
+                    "redacted": false,
+                    "value": "public, max-age=0, must-revalidate"
+                  },
+                  { "name": "cf-cache-status", "redacted": false, "value": "HIT" },
+                  { "name": "cf-ray", "redacted": false, "value": "a6b7bbb7dcc5e9b7-DTW" },
+                  { "name": "content-encoding", "redacted": false, "value": "zstd" },
+                  { "name": "content-type", "redacted": false, "value": "font/ttf" },
+                  { "name": "date", "redacted": false, "value": "Thu, 17 Dec 2026 17:44:00 GMT" },
+                  {
+                    "name": "etag",
+                    "redacted": false,
+                    "value": "W/\"cae44daa6592b78f9f198edf408b1259\""
+                  },
+                  {
+                    "name": "nel",
+                    "redacted": false,
+                    "value": "{\"report_to\":\"cf-nel\",\"success_fraction\":0.0,\"max_age\":604800}"
+                  },
+                  { "name": "priority", "redacted": false, "value": "u=0,i=?0" },
+                  {
+                    "name": "report-to",
+                    "redacted": false,
+                    "value": "{\"group\":\"cf-nel\",\"max_age\":604800,\"endpoints\":[{\"url\":\"https://a.nel.cloudflare.com/report/v4?s=7Xzs%2BzPNqdmEHfVBlVMFk%2Bg7NMV1gZFxTT7lkGipUK23aigGSJYH0l7j9CVcT8dhR8V3kaDjXURZMTSg7ZEVKcWTRF8LfXUy%2FzwKNwpMOy8LpDxSXMbfnPAFvkCdZU38jLguB4wZcnWQYyuYpWY9E%2F8g\"}]}"
+                  },
+                  { "name": "server", "redacted": false, "value": "cloudflare" },
+                  { "name": "server-timing", "redacted": false, "value": "cfExtPri" },
+                  {
+                    "name": "strict-transport-security",
+                    "redacted": false,
+                    "value": "max-age=15552000; includeSubDomains"
+                  },
+                  { "name": "x-yad-cache", "redacted": false, "value": "BYPASS:sin-s-maxage" }
+                ],
+                "state": "captured"
+              },
+              "kind": "network-content",
+              "phase": "response",
+              "sequence": 65,
+              "source_event_sequence": 62,
+              "step_index": 1,
+              "transaction_id": "request-11"
+            },
+            {
+              "failure": null,
+              "header_names": [
+                "alt-svc",
+                "cache-control",
+                "cf-cache-status",
+                "cf-ray",
+                "content-encoding",
+                "content-type",
+                "date",
+                "etag",
+                "nel",
+                "priority",
+                "report-to",
+                "server",
+                "server-timing",
+                "strict-transport-security",
+                "x-yad-cache"
+              ],
+              "kind": "response",
+              "method": "GET",
+              "redirected_from_transaction_id": null,
+              "redirected_from_transaction_state": "root",
+              "resource_type": "font",
+              "sequence": 66,
+              "status": 200,
+              "step_index": 1,
+              "transaction_id": "request-9",
+              "url": {
+                "origin": "https://staging.tumbite.com",
+                "query_parameter_names": [],
+                "redacted": false,
+                "url": "https://staging.tumbite.com/app/assets/__node_modules/_expo-google-fonts/poppins/500Medium/Poppins_500Medium.bf59c687bc6d3a70204d3944082c5cc0.ttf"
+              }
+            },
+            {
+              "body": { "state": "not_requested" },
+              "headers": {
+                "items": [
+                  { "name": ":authority", "redacted": false, "value": "staging.tumbite.com" },
+                  { "name": ":method", "redacted": false, "value": "GET" },
+                  {
+                    "name": ":path",
+                    "redacted": false,
+                    "value": "/app/assets/__node_modules/_expo-google-fonts/poppins/500Medium/Poppins_500Medium.bf59c687bc6d3a70204d3944082c5cc0.ttf"
+                  },
+                  { "name": ":scheme", "redacted": false, "value": "https" },
+                  { "name": "accept", "redacted": false, "value": "*/*" },
+                  {
+                    "name": "accept-encoding",
+                    "redacted": false,
+                    "value": "gzip, deflate, br, zstd"
+                  },
+                  { "name": "accept-language", "redacted": false, "value": "en-US" },
+                  { "name": "origin", "redacted": false, "value": "https://staging.tumbite.com" },
+                  { "name": "priority", "redacted": false, "value": "u=0" },
+                  {
+                    "name": "referer",
+                    "redacted": false,
+                    "value": "https://staging.tumbite.com/driver/"
+                  },
+                  {
+                    "name": "sec-ch-ua",
+                    "redacted": false,
+                    "value": "\"Not:A-Brand\";v=\"8\", \"Chromium\";v=\"156\""
+                  },
+                  { "name": "sec-ch-ua-mobile", "redacted": false, "value": "?0" },
+                  { "name": "sec-ch-ua-platform", "redacted": false, "value": "\"macOS\"" },
+                  { "name": "sec-fetch-dest", "redacted": false, "value": "font" },
+                  { "name": "sec-fetch-mode", "redacted": false, "value": "cors" },
+                  { "name": "sec-fetch-site", "redacted": false, "value": "same-origin" },
+                  {
+                    "name": "user-agent",
+                    "redacted": false,
+                    "value": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/156.0.0.0 Safari/537.36"
+                  }
+                ],
+                "state": "captured"
+              },
+              "kind": "network-content",
+              "phase": "request",
+              "sequence": 67,
+              "source_event_sequence": 37,
+              "step_index": 1,
+              "transaction_id": "request-9"
+            },
+            {
+              "failure": null,
+              "header_names": [
+                "accept-language",
+                "origin",
+                "referer",
+                "sec-ch-ua",
+                "sec-ch-ua-mobile",
+                "sec-ch-ua-platform",
+                "user-agent"
+              ],
+              "kind": "request-finished",
+              "method": "GET",
+              "redirected_from_transaction_id": null,
+              "redirected_from_transaction_state": "root",
+              "resource_type": "font",
+              "sequence": 68,
+              "status": null,
+              "step_index": 1,
+              "transaction_id": "request-9",
+              "url": {
+                "origin": "https://staging.tumbite.com",
+                "query_parameter_names": [],
+                "redacted": false,
+                "url": "https://staging.tumbite.com/app/assets/__node_modules/_expo-google-fonts/poppins/500Medium/Poppins_500Medium.bf59c687bc6d3a70204d3944082c5cc0.ttf"
+              }
+            },
+            {
+              "body": { "state": "not_requested" },
+              "headers": {
+                "items": [
+                  { "name": "alt-svc", "redacted": false, "value": "h3=\":443\"; ma=86400" },
+                  {
+                    "name": "cache-control",
+                    "redacted": false,
+                    "value": "public, max-age=0, must-revalidate"
+                  },
+                  { "name": "cf-cache-status", "redacted": false, "value": "HIT" },
+                  { "name": "cf-ray", "redacted": false, "value": "a6b7bbb7dcc6e9b7-DTW" },
+                  { "name": "content-encoding", "redacted": false, "value": "zstd" },
+                  { "name": "content-type", "redacted": false, "value": "font/ttf" },
+                  { "name": "date", "redacted": false, "value": "Thu, 17 Dec 2026 17:44:00 GMT" },
+                  {
+                    "name": "etag",
+                    "redacted": false,
+                    "value": "W/\"877f214e48f897e7e22661adb7cc21e8\""
+                  },
+                  {
+                    "name": "nel",
+                    "redacted": false,
+                    "value": "{\"report_to\":\"cf-nel\",\"success_fraction\":0.0,\"max_age\":604800}"
+                  },
+                  { "name": "priority", "redacted": false, "value": "u=0,i=?0" },
+                  {
+                    "name": "report-to",
+                    "redacted": false,
+                    "value": "{\"group\":\"cf-nel\",\"max_age\":604800,\"endpoints\":[{\"url\":\"https://a.nel.cloudflare.com/report/v4?s=jRFo0wO4fYncUewgeLBDVlVKzEv3qM1iFsJ0defbekVuHcOpelT6zPAT6P8a0GTR%2B18xnwWVw8wgdPnQ9kCM8Da1E8tMxGyRgbYhNL7RMvEGz0DVUuPlrbHHEIZuaTV6L6v0KJxrs%2FYB7QEHNtKRW0UZ\"}]}"
+                  },
+                  { "name": "server", "redacted": false, "value": "cloudflare" },
+                  { "name": "server-timing", "redacted": false, "value": "cfExtPri" },
+                  {
+                    "name": "strict-transport-security",
+                    "redacted": false,
+                    "value": "max-age=15552000; includeSubDomains"
+                  },
+                  { "name": "x-yad-cache", "redacted": false, "value": "BYPASS:sin-s-maxage" }
+                ],
+                "state": "captured"
+              },
+              "kind": "network-content",
+              "phase": "response",
+              "sequence": 69,
+              "source_event_sequence": 66,
+              "step_index": 1,
+              "transaction_id": "request-9"
+            },
+            {
+              "failure": null,
+              "header_names": [
+                "alt-svc",
+                "cache-control",
+                "cf-cache-status",
+                "cf-ray",
+                "content-encoding",
+                "content-type",
+                "date",
+                "etag",
+                "nel",
+                "priority",
+                "report-to",
+                "server",
+                "server-timing",
+                "strict-transport-security",
+                "x-yad-cache"
+              ],
+              "kind": "response",
+              "method": "GET",
+              "redirected_from_transaction_id": null,
+              "redirected_from_transaction_state": "root",
+              "resource_type": "font",
+              "sequence": 70,
+              "status": 200,
+              "step_index": 1,
+              "transaction_id": "request-10",
+              "url": {
+                "origin": "https://staging.tumbite.com",
+                "query_parameter_names": [],
+                "redacted": false,
+                "url": "https://staging.tumbite.com/app/assets/__node_modules/_expo-google-fonts/poppins/600SemiBold/Poppins_600SemiBold.6f1520d107205975713ba09df778f93f.ttf"
+              }
+            },
+            {
+              "body": { "state": "not_requested" },
+              "headers": {
+                "items": [
+                  { "name": ":authority", "redacted": false, "value": "staging.tumbite.com" },
+                  { "name": ":method", "redacted": false, "value": "GET" },
+                  {
+                    "name": ":path",
+                    "redacted": false,
+                    "value": "/app/assets/__node_modules/_expo-google-fonts/poppins/600SemiBold/Poppins_600SemiBold.6f1520d107205975713ba09df778f93f.ttf"
+                  },
+                  { "name": ":scheme", "redacted": false, "value": "https" },
+                  { "name": "accept", "redacted": false, "value": "*/*" },
+                  {
+                    "name": "accept-encoding",
+                    "redacted": false,
+                    "value": "gzip, deflate, br, zstd"
+                  },
+                  { "name": "accept-language", "redacted": false, "value": "en-US" },
+                  { "name": "origin", "redacted": false, "value": "https://staging.tumbite.com" },
+                  { "name": "priority", "redacted": false, "value": "u=0" },
+                  {
+                    "name": "referer",
+                    "redacted": false,
+                    "value": "https://staging.tumbite.com/driver/"
+                  },
+                  {
+                    "name": "sec-ch-ua",
+                    "redacted": false,
+                    "value": "\"Not:A-Brand\";v=\"8\", \"Chromium\";v=\"156\""
+                  },
+                  { "name": "sec-ch-ua-mobile", "redacted": false, "value": "?0" },
+                  { "name": "sec-ch-ua-platform", "redacted": false, "value": "\"macOS\"" },
+                  { "name": "sec-fetch-dest", "redacted": false, "value": "font" },
+                  { "name": "sec-fetch-mode", "redacted": false, "value": "cors" },
+                  { "name": "sec-fetch-site", "redacted": false, "value": "same-origin" },
+                  {
+                    "name": "user-agent",
+                    "redacted": false,
+                    "value": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/156.0.0.0 Safari/537.36"
+                  }
+                ],
+                "state": "captured"
+              },
+              "kind": "network-content",
+              "phase": "request",
+              "sequence": 71,
+              "source_event_sequence": 38,
+              "step_index": 1,
+              "transaction_id": "request-10"
+            },
+            {
+              "failure": null,
+              "header_names": [
+                "accept-language",
+                "origin",
+                "referer",
+                "sec-ch-ua",
+                "sec-ch-ua-mobile",
+                "sec-ch-ua-platform",
+                "user-agent"
+              ],
+              "kind": "request-finished",
+              "method": "GET",
+              "redirected_from_transaction_id": null,
+              "redirected_from_transaction_state": "root",
+              "resource_type": "font",
+              "sequence": 72,
+              "status": null,
+              "step_index": 1,
+              "transaction_id": "request-10",
+              "url": {
+                "origin": "https://staging.tumbite.com",
+                "query_parameter_names": [],
+                "redacted": false,
+                "url": "https://staging.tumbite.com/app/assets/__node_modules/_expo-google-fonts/poppins/600SemiBold/Poppins_600SemiBold.6f1520d107205975713ba09df778f93f.ttf"
+              }
+            },
+            {
+              "body": { "state": "not_requested" },
+              "headers": {
+                "items": [
+                  { "name": "alt-svc", "redacted": false, "value": "h3=\":443\"; ma=86400" },
+                  {
+                    "name": "cache-control",
+                    "redacted": false,
+                    "value": "public, max-age=0, must-revalidate"
+                  },
+                  { "name": "cf-cache-status", "redacted": false, "value": "HIT" },
+                  { "name": "cf-ray", "redacted": false, "value": "a6b7bbb7dcc7e9b7-DTW" },
+                  { "name": "content-encoding", "redacted": false, "value": "zstd" },
+                  { "name": "content-type", "redacted": false, "value": "font/ttf" },
+                  { "name": "date", "redacted": false, "value": "Thu, 17 Dec 2026 17:44:00 GMT" },
+                  {
+                    "name": "etag",
+                    "redacted": false,
+                    "value": "W/\"eae164233cadca507fcf1766d8553eaf\""
+                  },
+                  {
+                    "name": "nel",
+                    "redacted": false,
+                    "value": "{\"report_to\":\"cf-nel\",\"success_fraction\":0.0,\"max_age\":604800}"
+                  },
+                  { "name": "priority", "redacted": false, "value": "u=0,i=?0" },
+                  {
+                    "name": "report-to",
+                    "redacted": false,
+                    "value": "{\"group\":\"cf-nel\",\"max_age\":604800,\"endpoints\":[{\"url\":\"https://a.nel.cloudflare.com/report/v4?s=pIqE3%2FYY2TI3J370bCZ2wHUmu6whYbdn%2FPU6%2BFGsgAWW6LT%2Fy1bIkbrRdu%2FcdJkFvpmMO024Ucv01MeHLBJ4xV1eSmpOGxze6WYdqFCgv149abflL7%2BrWSQN0AjrtP%2BbYyLALuP8oozBTTyNIvlE1cW0\"}]}"
+                  },
+                  { "name": "server", "redacted": false, "value": "cloudflare" },
+                  { "name": "server-timing", "redacted": false, "value": "cfExtPri" },
+                  {
+                    "name": "strict-transport-security",
+                    "redacted": false,
+                    "value": "max-age=15552000; includeSubDomains"
+                  },
+                  { "name": "x-yad-cache", "redacted": false, "value": "BYPASS:sin-s-maxage" }
+                ],
+                "state": "captured"
+              },
+              "kind": "network-content",
+              "phase": "response",
+              "sequence": 73,
+              "source_event_sequence": 70,
+              "step_index": 1,
+              "transaction_id": "request-10"
+            },
+            {
+              "failure": null,
+              "header_names": [
+                "alt-svc",
+                "cache-control",
+                "cf-cache-status",
+                "cf-ray",
+                "content-encoding",
+                "content-type",
+                "date",
+                "etag",
+                "nel",
+                "priority",
+                "report-to",
+                "server",
+                "server-timing",
+                "strict-transport-security",
+                "x-yad-cache"
+              ],
+              "kind": "response",
+              "method": "GET",
+              "redirected_from_transaction_id": null,
+              "redirected_from_transaction_state": "root",
+              "resource_type": "font",
+              "sequence": 74,
+              "status": 200,
+              "step_index": 1,
+              "transaction_id": "request-12",
+              "url": {
+                "origin": "https://staging.tumbite.com",
+                "query_parameter_names": [],
+                "redacted": false,
+                "url": "https://staging.tumbite.com/app/assets/__node_modules/_expo-google-fonts/montserrat/400Regular/Montserrat_400Regular.203d753a80557746c23ce95191fbf013.ttf"
+              }
+            },
+            {
+              "body": { "state": "not_requested" },
+              "headers": {
+                "items": [
+                  { "name": ":authority", "redacted": false, "value": "staging.tumbite.com" },
+                  { "name": ":method", "redacted": false, "value": "GET" },
+                  {
+                    "name": ":path",
+                    "redacted": false,
+                    "value": "/app/assets/__node_modules/_expo-google-fonts/montserrat/400Regular/Montserrat_400Regular.203d753a80557746c23ce95191fbf013.ttf"
+                  },
+                  { "name": ":scheme", "redacted": false, "value": "https" },
+                  { "name": "accept", "redacted": false, "value": "*/*" },
+                  {
+                    "name": "accept-encoding",
+                    "redacted": false,
+                    "value": "gzip, deflate, br, zstd"
+                  },
+                  { "name": "accept-language", "redacted": false, "value": "en-US" },
+                  { "name": "origin", "redacted": false, "value": "https://staging.tumbite.com" },
+                  { "name": "priority", "redacted": false, "value": "u=0" },
+                  {
+                    "name": "referer",
+                    "redacted": false,
+                    "value": "https://staging.tumbite.com/driver/"
+                  },
+                  {
+                    "name": "sec-ch-ua",
+                    "redacted": false,
+                    "value": "\"Not:A-Brand\";v=\"8\", \"Chromium\";v=\"156\""
+                  },
+                  { "name": "sec-ch-ua-mobile", "redacted": false, "value": "?0" },
+                  { "name": "sec-ch-ua-platform", "redacted": false, "value": "\"macOS\"" },
+                  { "name": "sec-fetch-dest", "redacted": false, "value": "font" },
+                  { "name": "sec-fetch-mode", "redacted": false, "value": "cors" },
+                  { "name": "sec-fetch-site", "redacted": false, "value": "same-origin" },
+                  {
+                    "name": "user-agent",
+                    "redacted": false,
+                    "value": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/156.0.0.0 Safari/537.36"
+                  }
+                ],
+                "state": "captured"
+              },
+              "kind": "network-content",
+              "phase": "request",
+              "sequence": 75,
+              "source_event_sequence": 40,
+              "step_index": 1,
+              "transaction_id": "request-12"
+            },
+            {
+              "failure": null,
+              "header_names": [
+                "accept-language",
+                "origin",
+                "referer",
+                "sec-ch-ua",
+                "sec-ch-ua-mobile",
+                "sec-ch-ua-platform",
+                "user-agent"
+              ],
+              "kind": "request-finished",
+              "method": "GET",
+              "redirected_from_transaction_id": null,
+              "redirected_from_transaction_state": "root",
+              "resource_type": "font",
+              "sequence": 76,
+              "status": null,
+              "step_index": 1,
+              "transaction_id": "request-12",
+              "url": {
+                "origin": "https://staging.tumbite.com",
+                "query_parameter_names": [],
+                "redacted": false,
+                "url": "https://staging.tumbite.com/app/assets/__node_modules/_expo-google-fonts/montserrat/400Regular/Montserrat_400Regular.203d753a80557746c23ce95191fbf013.ttf"
+              }
+            },
+            {
+              "body": { "state": "not_requested" },
+              "headers": {
+                "items": [
+                  { "name": "alt-svc", "redacted": false, "value": "h3=\":443\"; ma=86400" },
+                  {
+                    "name": "cache-control",
+                    "redacted": false,
+                    "value": "public, max-age=0, must-revalidate"
+                  },
+                  { "name": "cf-cache-status", "redacted": false, "value": "HIT" },
+                  { "name": "cf-ray", "redacted": false, "value": "a6b7bbb7dcc4e9b7-DTW" },
+                  { "name": "content-encoding", "redacted": false, "value": "zstd" },
+                  { "name": "content-type", "redacted": false, "value": "font/ttf" },
+                  { "name": "date", "redacted": false, "value": "Thu, 17 Dec 2026 17:44:00 GMT" },
+                  {
+                    "name": "etag",
+                    "redacted": false,
+                    "value": "W/\"38664b9b3406d2b3034e9fadcf10a048\""
+                  },
+                  {
+                    "name": "nel",
+                    "redacted": false,
+                    "value": "{\"report_to\":\"cf-nel\",\"success_fraction\":0.0,\"max_age\":604800}"
+                  },
+                  { "name": "priority", "redacted": false, "value": "u=0,i=?0" },
+                  {
+                    "name": "report-to",
+                    "redacted": false,
+                    "value": "{\"group\":\"cf-nel\",\"max_age\":604800,\"endpoints\":[{\"url\":\"https://a.nel.cloudflare.com/report/v4?s=%2Bwsyu3kjHe3zMAbxlhm6J4sgU5a%2F%2FP%2FzvsqdA4a3qT5%2FiRJO4iR8uQF1niHoWRA5hAbZuaI0bU2YNJ%2F%2FBHn4fSKpcGyWnmZ4BKttvHHCgFJx6Z4P%2F79n6ccUvbptgjjjW10YY84WRBLYbfLsva817fbl\"}]}"
+                  },
+                  { "name": "server", "redacted": false, "value": "cloudflare" },
+                  { "name": "server-timing", "redacted": false, "value": "cfExtPri" },
+                  {
+                    "name": "strict-transport-security",
+                    "redacted": false,
+                    "value": "max-age=15552000; includeSubDomains"
+                  },
+                  { "name": "x-yad-cache", "redacted": false, "value": "BYPASS:sin-s-maxage" }
+                ],
+                "state": "captured"
+              },
+              "kind": "network-content",
+              "phase": "response",
+              "sequence": 77,
+              "source_event_sequence": 74,
+              "step_index": 1,
+              "transaction_id": "request-12"
+            },
+            {
+              "failure": null,
+              "header_names": [
+                "alt-svc",
+                "cache-control",
+                "cf-cache-status",
+                "cf-ray",
+                "content-encoding",
+                "content-type",
+                "date",
+                "etag",
+                "nel",
+                "priority",
+                "report-to",
+                "server",
+                "server-timing",
+                "strict-transport-security",
+                "x-yad-cache"
+              ],
+              "kind": "response",
+              "method": "GET",
+              "redirected_from_transaction_id": null,
+              "redirected_from_transaction_state": "root",
+              "resource_type": "font",
+              "sequence": 78,
+              "status": 200,
+              "step_index": 1,
+              "transaction_id": "request-13",
+              "url": {
+                "origin": "https://staging.tumbite.com",
+                "query_parameter_names": [],
+                "redacted": false,
+                "url": "https://staging.tumbite.com/app/assets/__node_modules/_expo-google-fonts/montserrat/500Medium/Montserrat_500Medium.9d496514aedf5c9bb3f689de8b094cd8.ttf"
+              }
+            },
+            {
+              "body": { "state": "not_requested" },
+              "headers": {
+                "items": [
+                  { "name": ":authority", "redacted": false, "value": "staging.tumbite.com" },
+                  { "name": ":method", "redacted": false, "value": "GET" },
+                  {
+                    "name": ":path",
+                    "redacted": false,
+                    "value": "/app/assets/__node_modules/_expo-google-fonts/montserrat/500Medium/Montserrat_500Medium.9d496514aedf5c9bb3f689de8b094cd8.ttf"
+                  },
+                  { "name": ":scheme", "redacted": false, "value": "https" },
+                  { "name": "accept", "redacted": false, "value": "*/*" },
+                  {
+                    "name": "accept-encoding",
+                    "redacted": false,
+                    "value": "gzip, deflate, br, zstd"
+                  },
+                  { "name": "accept-language", "redacted": false, "value": "en-US" },
+                  { "name": "origin", "redacted": false, "value": "https://staging.tumbite.com" },
+                  { "name": "priority", "redacted": false, "value": "u=0" },
+                  {
+                    "name": "referer",
+                    "redacted": false,
+                    "value": "https://staging.tumbite.com/driver/"
+                  },
+                  {
+                    "name": "sec-ch-ua",
+                    "redacted": false,
+                    "value": "\"Not:A-Brand\";v=\"8\", \"Chromium\";v=\"156\""
+                  },
+                  { "name": "sec-ch-ua-mobile", "redacted": false, "value": "?0" },
+                  { "name": "sec-ch-ua-platform", "redacted": false, "value": "\"macOS\"" },
+                  { "name": "sec-fetch-dest", "redacted": false, "value": "font" },
+                  { "name": "sec-fetch-mode", "redacted": false, "value": "cors" },
+                  { "name": "sec-fetch-site", "redacted": false, "value": "same-origin" },
+                  {
+                    "name": "user-agent",
+                    "redacted": false,
+                    "value": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/156.0.0.0 Safari/537.36"
+                  }
+                ],
+                "state": "captured"
+              },
+              "kind": "network-content",
+              "phase": "request",
+              "sequence": 79,
+              "source_event_sequence": 41,
+              "step_index": 1,
+              "transaction_id": "request-13"
+            },
+            {
+              "failure": null,
+              "header_names": [
+                "accept-language",
+                "origin",
+                "referer",
+                "sec-ch-ua",
+                "sec-ch-ua-mobile",
+                "sec-ch-ua-platform",
+                "user-agent"
+              ],
+              "kind": "request-finished",
+              "method": "GET",
+              "redirected_from_transaction_id": null,
+              "redirected_from_transaction_state": "root",
+              "resource_type": "font",
+              "sequence": 80,
+              "status": null,
+              "step_index": 1,
+              "transaction_id": "request-13",
+              "url": {
+                "origin": "https://staging.tumbite.com",
+                "query_parameter_names": [],
+                "redacted": false,
+                "url": "https://staging.tumbite.com/app/assets/__node_modules/_expo-google-fonts/montserrat/500Medium/Montserrat_500Medium.9d496514aedf5c9bb3f689de8b094cd8.ttf"
+              }
+            },
+            {
+              "body": { "state": "not_requested" },
+              "headers": {
+                "items": [
+                  { "name": "alt-svc", "redacted": false, "value": "h3=\":443\"; ma=86400" },
+                  {
+                    "name": "cache-control",
+                    "redacted": false,
+                    "value": "public, max-age=0, must-revalidate"
+                  },
+                  { "name": "cf-cache-status", "redacted": false, "value": "HIT" },
+                  { "name": "cf-ray", "redacted": false, "value": "a6b7bbb7ecc9e9b7-DTW" },
+                  { "name": "content-encoding", "redacted": false, "value": "zstd" },
+                  { "name": "content-type", "redacted": false, "value": "font/ttf" },
+                  { "name": "date", "redacted": false, "value": "Thu, 17 Dec 2026 17:44:00 GMT" },
+                  {
+                    "name": "etag",
+                    "redacted": false,
+                    "value": "W/\"c8efdec1ceacfd59d4ad58c754aafcb9\""
+                  },
+                  {
+                    "name": "nel",
+                    "redacted": false,
+                    "value": "{\"report_to\":\"cf-nel\",\"success_fraction\":0.0,\"max_age\":604800}"
+                  },
+                  { "name": "priority", "redacted": false, "value": "u=0,i=?0" },
+                  {
+                    "name": "report-to",
+                    "redacted": false,
+                    "value": "{\"group\":\"cf-nel\",\"max_age\":604800,\"endpoints\":[{\"url\":\"https://a.nel.cloudflare.com/report/v4?s=BcVYmWzyW6%2BPp2NJPycvfl28s1EKacvdKowZpKOVmofbAsy1234itNbh7fl4iEDElJwKCjnoRRJW074xAxu5HZqhRuNjdy9uIo4vvTGnNPZ76z1A%2F4yDDRbA8joeZzoYAdb7KcdW1Uw1x3z3c8cs6Gcm\"}]}"
+                  },
+                  { "name": "server", "redacted": false, "value": "cloudflare" },
+                  { "name": "server-timing", "redacted": false, "value": "cfExtPri" },
+                  {
+                    "name": "strict-transport-security",
+                    "redacted": false,
+                    "value": "max-age=15552000; includeSubDomains"
+                  },
+                  { "name": "x-yad-cache", "redacted": false, "value": "BYPASS:sin-s-maxage" }
+                ],
+                "state": "captured"
+              },
+              "kind": "network-content",
+              "phase": "response",
+              "sequence": 81,
+              "source_event_sequence": 78,
+              "step_index": 1,
+              "transaction_id": "request-13"
+            },
+            {
+              "failure": null,
+              "header_names": [
+                "accept-language",
+                "referer",
+                "sec-ch-ua",
+                "sec-ch-ua-mobile",
+                "sec-ch-ua-platform",
+                "user-agent"
+              ],
+              "kind": "request",
+              "method": "GET",
+              "redirected_from_transaction_id": null,
+              "redirected_from_transaction_state": "root",
+              "resource_type": "image",
+              "sequence": 82,
+              "status": null,
+              "step_index": 1,
+              "transaction_id": "request-18",
+              "url": {
+                "origin": "https://staging.tumbite.com",
+                "query_parameter_names": [],
+                "redacted": false,
+                "url": "https://staging.tumbite.com/driver/assets/assets/splash-logo.61d9af6aab8a5b12be32a62d92f74bc4.png"
+              }
+            },
+            {
+              "failure": null,
+              "header_names": [
+                "accept",
+                "accept-language",
+                "referer",
+                "sec-ch-ua",
+                "sec-ch-ua-mobile",
+                "sec-ch-ua-platform",
+                "user-agent",
+                "x-aparato",
+                "x-cuenta-unica",
+                "x-idioma",
+                "x-tumbite-app"
+              ],
+              "kind": "request",
+              "method": "GET",
+              "redirected_from_transaction_id": null,
+              "redirected_from_transaction_state": "root",
+              "resource_type": "fetch",
+              "sequence": 83,
+              "status": null,
+              "step_index": 1,
+              "transaction_id": "request-19",
+              "url": {
+                "origin": "https://staging.tumbite.com",
+                "query_parameter_names": [],
+                "redacted": false,
+                "url": "https://staging.tumbite.com/datos/publico"
+              }
+            },
+            {
+              "failure": null,
+              "header_names": [
+                "accept-language",
+                "referer",
+                "sec-ch-ua",
+                "sec-ch-ua-mobile",
+                "sec-ch-ua-platform",
+                "user-agent"
+              ],
+              "kind": "request",
+              "method": "GET",
+              "redirected_from_transaction_id": null,
+              "redirected_from_transaction_state": "root",
+              "resource_type": "fetch",
+              "sequence": 84,
+              "status": null,
+              "step_index": 1,
+              "transaction_id": "request-20",
+              "url": {
+                "origin": "https://staging.tumbite.com",
+                "query_parameter_names": [],
+                "redacted": false,
+                "url": "https://staging.tumbite.com/datos/cuentas/pais-sugerido"
+              }
+            },
+            {
+              "failure": null,
+              "header_names": [
+                "accept-language",
+                "referer",
+                "sec-ch-ua",
+                "sec-ch-ua-mobile",
+                "sec-ch-ua-platform",
+                "user-agent"
+              ],
+              "kind": "request",
+              "method": "GET",
+              "redirected_from_transaction_id": null,
+              "redirected_from_transaction_state": "root",
+              "resource_type": "image",
+              "sequence": 85,
+              "status": null,
+              "step_index": 1,
+              "transaction_id": "request-21",
+              "url": {
+                "origin": "https://staging.tumbite.com",
+                "query_parameter_names": [],
+                "redacted": false,
+                "url": "https://staging.tumbite.com/driver/assets/assets/driver/logo-oscuro.1b0c552dac350c8db8fe05b700c71e92.png"
+              }
+            },
+            {
+              "failure": null,
+              "header_names": [
+                "alt-svc",
+                "cache-control",
+                "cf-cache-status",
+                "cf-ray",
+                "content-length",
+                "content-type",
+                "date",
+                "etag",
+                "nel",
+                "priority",
+                "report-to",
+                "server",
+                "server-timing",
+                "strict-transport-security",
+                "x-yad-cache"
+              ],
+              "kind": "response",
+              "method": "GET",
+              "redirected_from_transaction_id": null,
+              "redirected_from_transaction_state": "root",
+              "resource_type": "image",
+              "sequence": 86,
+              "status": 200,
+              "step_index": 1,
+              "transaction_id": "request-18",
+              "url": {
+                "origin": "https://staging.tumbite.com",
+                "query_parameter_names": [],
+                "redacted": false,
+                "url": "https://staging.tumbite.com/driver/assets/assets/splash-logo.61d9af6aab8a5b12be32a62d92f74bc4.png"
+              }
+            },
+            {
+              "body": { "state": "not_requested" },
+              "headers": {
+                "items": [
+                  { "name": ":authority", "redacted": false, "value": "staging.tumbite.com" },
+                  { "name": ":method", "redacted": false, "value": "GET" },
+                  {
+                    "name": ":path",
+                    "redacted": false,
+                    "value": "/driver/assets/assets/splash-logo.61d9af6aab8a5b12be32a62d92f74bc4.png"
+                  },
+                  { "name": ":scheme", "redacted": false, "value": "https" },
+                  {
+                    "name": "accept",
+                    "redacted": false,
+                    "value": "image/jxl,image/avif,image/webp,image/apng,image/svg+xml,image/*,*/*;q=0.8"
+                  },
+                  {
+                    "name": "accept-encoding",
+                    "redacted": false,
+                    "value": "gzip, deflate, br, zstd"
+                  },
+                  { "name": "accept-language", "redacted": false, "value": "en-US" },
+                  { "name": "priority", "redacted": false, "value": "i" },
+                  {
+                    "name": "referer",
+                    "redacted": false,
+                    "value": "https://staging.tumbite.com/driver/"
+                  },
+                  {
+                    "name": "sec-ch-ua",
+                    "redacted": false,
+                    "value": "\"Not:A-Brand\";v=\"8\", \"Chromium\";v=\"156\""
+                  },
+                  { "name": "sec-ch-ua-mobile", "redacted": false, "value": "?0" },
+                  { "name": "sec-ch-ua-platform", "redacted": false, "value": "\"macOS\"" },
+                  { "name": "sec-fetch-dest", "redacted": false, "value": "image" },
+                  { "name": "sec-fetch-mode", "redacted": false, "value": "no-cors" },
+                  { "name": "sec-fetch-site", "redacted": false, "value": "same-origin" },
+                  {
+                    "name": "user-agent",
+                    "redacted": false,
+                    "value": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/156.0.0.0 Safari/537.36"
+                  }
+                ],
+                "state": "captured"
+              },
+              "kind": "network-content",
+              "phase": "request",
+              "sequence": 87,
+              "source_event_sequence": 82,
+              "step_index": 1,
+              "transaction_id": "request-18"
+            },
+            {
+              "failure": null,
+              "header_names": [
+                "accept-language",
+                "referer",
+                "sec-ch-ua",
+                "sec-ch-ua-mobile",
+                "sec-ch-ua-platform",
+                "user-agent"
+              ],
+              "kind": "request-finished",
+              "method": "GET",
+              "redirected_from_transaction_id": null,
+              "redirected_from_transaction_state": "root",
+              "resource_type": "image",
+              "sequence": 88,
+              "status": null,
+              "step_index": 1,
+              "transaction_id": "request-18",
+              "url": {
+                "origin": "https://staging.tumbite.com",
+                "query_parameter_names": [],
+                "redacted": false,
+                "url": "https://staging.tumbite.com/driver/assets/assets/splash-logo.61d9af6aab8a5b12be32a62d92f74bc4.png"
+              }
+            },
+            {
+              "body": { "state": "not_requested" },
+              "headers": {
+                "items": [
+                  { "name": "alt-svc", "redacted": false, "value": "h3=\":443\"; ma=86400" },
+                  {
+                    "name": "cache-control",
+                    "redacted": false,
+                    "value": "public, max-age=0, must-revalidate"
+                  },
+                  { "name": "cf-cache-status", "redacted": false, "value": "HIT" },
+                  { "name": "cf-ray", "redacted": false, "value": "a6b7bbb8ed03e9b7-DTW" },
+                  { "name": "content-length", "redacted": false, "value": "29385" },
+                  { "name": "content-type", "redacted": false, "value": "image/png" },
+                  { "name": "date", "redacted": false, "value": "Thu, 17 Dec 2026 17:44:00 GMT" },
+                  {
+                    "name": "etag",
+                    "redacted": false,
+                    "value": "\"2de4f0be5c875814b439fe6900ad0e77\""
+                  },
+                  {
+                    "name": "nel",
+                    "redacted": false,
+                    "value": "{\"report_to\":\"cf-nel\",\"success_fraction\":0.0,\"max_age\":604800}"
+                  },
+                  { "name": "priority", "redacted": false, "value": "u=3,i" },
+                  {
+                    "name": "report-to",
+                    "redacted": false,
+                    "value": "{\"group\":\"cf-nel\",\"max_age\":604800,\"endpoints\":[{\"url\":\"https://a.nel.cloudflare.com/report/v4?s=wcKyIrnXl6mtJK5htAXxZhlVOp2vbHoNmj938uG8etTzukYP%2Bue%2Blk8XeaFuZOwOBWWctU3arR2vKG70bYTGw%2BfSymljHhBA1WNU7LFkK8a6T4Ty0R7%2F4m27k3vyq4v4N17UO2jFPl5AzISQYJwJCXo%2F\"}]}"
+                  },
+                  { "name": "server", "redacted": false, "value": "cloudflare" },
+                  { "name": "server-timing", "redacted": false, "value": "cfExtPri" },
+                  {
+                    "name": "strict-transport-security",
+                    "redacted": false,
+                    "value": "max-age=15552000; includeSubDomains"
+                  },
+                  { "name": "x-yad-cache", "redacted": false, "value": "BYPASS:sin-s-maxage" }
+                ],
+                "state": "captured"
+              },
+              "kind": "network-content",
+              "phase": "response",
+              "sequence": 89,
+              "source_event_sequence": 86,
+              "step_index": 1,
+              "transaction_id": "request-18"
+            },
+            {
+              "failure": null,
+              "header_names": [
+                "access-control-allow-credentials",
+                "alt-svc",
+                "cf-ray",
+                "content-length",
+                "content-security-policy",
+                "content-type",
+                "date",
+                "nel",
+                "permissions-policy",
+                "priority",
+                "referrer-policy",
+                "report-to",
+                "server",
+                "server-timing",
+                "strict-transport-security",
+                "vary",
+                "x-content-type-options",
+                "x-frame-options",
+                "x-robots-tag",
+                "x-yad-cache"
+              ],
+              "kind": "response",
+              "method": "GET",
+              "redirected_from_transaction_id": null,
+              "redirected_from_transaction_state": "root",
+              "resource_type": "fetch",
+              "sequence": 90,
+              "status": 200,
+              "step_index": 1,
+              "transaction_id": "request-20",
+              "url": {
+                "origin": "https://staging.tumbite.com",
+                "query_parameter_names": [],
+                "redacted": false,
+                "url": "https://staging.tumbite.com/datos/cuentas/pais-sugerido"
+              }
+            },
+            {
+              "body": { "state": "not_requested" },
+              "headers": {
+                "items": [
+                  { "name": ":authority", "redacted": false, "value": "staging.tumbite.com" },
+                  { "name": ":method", "redacted": false, "value": "GET" },
+                  { "name": ":path", "redacted": false, "value": "/datos/cuentas/pais-sugerido" },
+                  { "name": ":scheme", "redacted": false, "value": "https" },
+                  { "name": "accept", "redacted": false, "value": "*/*" },
+                  {
+                    "name": "accept-encoding",
+                    "redacted": false,
+                    "value": "gzip, deflate, br, zstd"
+                  },
+                  { "name": "accept-language", "redacted": false, "value": "en-US" },
+                  { "name": "priority", "redacted": false, "value": "u=1, i" },
+                  {
+                    "name": "referer",
+                    "redacted": false,
+                    "value": "https://staging.tumbite.com/driver/"
+                  },
+                  {
+                    "name": "sec-ch-ua",
+                    "redacted": false,
+                    "value": "\"Not:A-Brand\";v=\"8\", \"Chromium\";v=\"156\""
+                  },
+                  { "name": "sec-ch-ua-mobile", "redacted": false, "value": "?0" },
+                  { "name": "sec-ch-ua-platform", "redacted": false, "value": "\"macOS\"" },
+                  { "name": "sec-fetch-dest", "redacted": false, "value": "empty" },
+                  { "name": "sec-fetch-mode", "redacted": false, "value": "cors" },
+                  { "name": "sec-fetch-site", "redacted": false, "value": "same-origin" },
+                  {
+                    "name": "user-agent",
+                    "redacted": false,
+                    "value": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/156.0.0.0 Safari/537.36"
+                  }
+                ],
+                "state": "captured"
+              },
+              "kind": "network-content",
+              "phase": "request",
+              "sequence": 91,
+              "source_event_sequence": 84,
+              "step_index": 1,
+              "transaction_id": "request-20"
+            },
+            {
+              "failure": null,
+              "header_names": [
+                "accept-language",
+                "referer",
+                "sec-ch-ua",
+                "sec-ch-ua-mobile",
+                "sec-ch-ua-platform",
+                "user-agent"
+              ],
+              "kind": "request-finished",
+              "method": "GET",
+              "redirected_from_transaction_id": null,
+              "redirected_from_transaction_state": "root",
+              "resource_type": "fetch",
+              "sequence": 92,
+              "status": null,
+              "step_index": 1,
+              "transaction_id": "request-20",
+              "url": {
+                "origin": "https://staging.tumbite.com",
+                "query_parameter_names": [],
+                "redacted": false,
+                "url": "https://staging.tumbite.com/datos/cuentas/pais-sugerido"
+              }
+            },
+            {
+              "body": { "state": "not_requested" },
+              "headers": {
+                "items": [
+                  {
+                    "name": "access-control-allow-credentials",
+                    "redacted": false,
+                    "value": "true"
+                  },
+                  { "name": "alt-svc", "redacted": false, "value": "h3=\":443\"; ma=86400" },
+                  { "name": "cf-ray", "redacted": false, "value": "a6b7bbb90d0fe9b7-DTW" },
+                  { "name": "content-length", "redacted": false, "value": "13" },
+                  {
+                    "name": "content-security-policy",
+                    "redacted": false,
+                    "value": "default-src 'self'; script-src 'self' https://js.stripe.com https://connect-js.stripe.com https://challenges.cloudflare.com https://static.cloudflareinsights.com https://maps.googleapis.com https://maps.gstatic.com https://connect.facebook.net 'wasm-unsafe-eval'; frame-src https://js.stripe.com https://connect-js.stripe.com https://challenges.cloudflare.com https://www.youtube-nocookie.com; img-src 'self' data: blob: https:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; connect-src 'self' https://api.stripe.com https://maps.googleapis.com https://maps.gstatic.com https://*.googleapis.com https://*.gstatic.com https://*.google.com https://www.facebook.com https://connect.facebook.net data: blob:; worker-src 'self' blob:; frame-ancestors 'none'"
+                  },
+                  { "name": "content-type", "redacted": false, "value": "application/json" },
+                  { "name": "date", "redacted": false, "value": "Thu, 17 Dec 2026 17:44:00 GMT" },
+                  {
+                    "name": "nel",
+                    "redacted": false,
+                    "value": "{\"report_to\":\"cf-nel\",\"success_fraction\":0.0,\"max_age\":604800}"
+                  },
+                  {
+                    "name": "permissions-policy",
+                    "redacted": false,
+                    "value": "camera=(), microphone=(), geolocation=(self), payment=(self)"
+                  },
+                  { "name": "priority", "redacted": false, "value": "u=1,i" },
+                  {
+                    "name": "referrer-policy",
+                    "redacted": false,
+                    "value": "strict-origin-when-cross-origin"
+                  },
+                  {
+                    "name": "report-to",
+                    "redacted": false,
+                    "value": "{\"group\":\"cf-nel\",\"max_age\":604800,\"endpoints\":[{\"url\":\"https://a.nel.cloudflare.com/report/v4?s=aQECgryx9DGg3CB64k2tHEizqsjcD6jyW2fwgdrc6faa8IRPHoEAoEqYAlyMpHWetCaepry960w4d39LIO7WI%2Bq9EenI5gZ7Y9QjGaGTtzIqL%2F7XDPhlNspoVCjrPFHq3bmQ%2BjURI0LLayaCDy76WWx3\"}]}"
+                  },
+                  { "name": "server", "redacted": false, "value": "cloudflare" },
+                  { "name": "server-timing", "redacted": false, "value": "cfExtPri" },
+                  {
+                    "name": "strict-transport-security",
+                    "redacted": false,
+                    "value": "max-age=15552000; includeSubDomains"
+                  },
+                  { "name": "vary", "redacted": false, "value": "Origin" },
+                  { "name": "x-content-type-options", "redacted": false, "value": "nosniff" },
+                  { "name": "x-frame-options", "redacted": false, "value": "DENY" },
+                  { "name": "x-robots-tag", "redacted": false, "value": "noindex, nofollow" },
+                  { "name": "x-yad-cache", "redacted": false, "value": "BYPASS:no-publica" }
+                ],
+                "state": "captured"
+              },
+              "kind": "network-content",
+              "phase": "response",
+              "sequence": 93,
+              "source_event_sequence": 90,
+              "step_index": 1,
+              "transaction_id": "request-20"
+            },
+            {
+              "failure": null,
+              "header_names": [
+                "alt-svc",
+                "cache-control",
+                "cf-cache-status",
+                "cf-ray",
+                "content-length",
+                "content-type",
+                "date",
+                "etag",
+                "nel",
+                "priority",
+                "report-to",
+                "server",
+                "server-timing",
+                "strict-transport-security",
+                "x-yad-cache"
+              ],
+              "kind": "response",
+              "method": "GET",
+              "redirected_from_transaction_id": null,
+              "redirected_from_transaction_state": "root",
+              "resource_type": "image",
+              "sequence": 94,
+              "status": 200,
+              "step_index": 1,
+              "transaction_id": "request-21",
+              "url": {
+                "origin": "https://staging.tumbite.com",
+                "query_parameter_names": [],
+                "redacted": false,
+                "url": "https://staging.tumbite.com/driver/assets/assets/driver/logo-oscuro.1b0c552dac350c8db8fe05b700c71e92.png"
+              }
+            },
+            {
+              "body": { "state": "not_requested" },
+              "headers": {
+                "items": [
+                  { "name": ":authority", "redacted": false, "value": "staging.tumbite.com" },
+                  { "name": ":method", "redacted": false, "value": "GET" },
+                  {
+                    "name": ":path",
+                    "redacted": false,
+                    "value": "/driver/assets/assets/driver/logo-oscuro.1b0c552dac350c8db8fe05b700c71e92.png"
+                  },
+                  { "name": ":scheme", "redacted": false, "value": "https" },
+                  {
+                    "name": "accept",
+                    "redacted": false,
+                    "value": "image/jxl,image/avif,image/webp,image/apng,image/svg+xml,image/*,*/*;q=0.8"
+                  },
+                  {
+                    "name": "accept-encoding",
+                    "redacted": false,
+                    "value": "gzip, deflate, br, zstd"
+                  },
+                  { "name": "accept-language", "redacted": false, "value": "en-US" },
+                  { "name": "priority", "redacted": false, "value": "i" },
+                  {
+                    "name": "referer",
+                    "redacted": false,
+                    "value": "https://staging.tumbite.com/driver/"
+                  },
+                  {
+                    "name": "sec-ch-ua",
+                    "redacted": false,
+                    "value": "\"Not:A-Brand\";v=\"8\", \"Chromium\";v=\"156\""
+                  },
+                  { "name": "sec-ch-ua-mobile", "redacted": false, "value": "?0" },
+                  { "name": "sec-ch-ua-platform", "redacted": false, "value": "\"macOS\"" },
+                  { "name": "sec-fetch-dest", "redacted": false, "value": "image" },
+                  { "name": "sec-fetch-mode", "redacted": false, "value": "no-cors" },
+                  { "name": "sec-fetch-site", "redacted": false, "value": "same-origin" },
+                  {
+                    "name": "user-agent",
+                    "redacted": false,
+                    "value": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/156.0.0.0 Safari/537.36"
+                  }
+                ],
+                "state": "captured"
+              },
+              "kind": "network-content",
+              "phase": "request",
+              "sequence": 95,
+              "source_event_sequence": 85,
+              "step_index": 1,
+              "transaction_id": "request-21"
+            },
+            {
+              "failure": null,
+              "header_names": [
+                "accept-language",
+                "referer",
+                "sec-ch-ua",
+                "sec-ch-ua-mobile",
+                "sec-ch-ua-platform",
+                "user-agent"
+              ],
+              "kind": "request-finished",
+              "method": "GET",
+              "redirected_from_transaction_id": null,
+              "redirected_from_transaction_state": "root",
+              "resource_type": "image",
+              "sequence": 96,
+              "status": null,
+              "step_index": 1,
+              "transaction_id": "request-21",
+              "url": {
+                "origin": "https://staging.tumbite.com",
+                "query_parameter_names": [],
+                "redacted": false,
+                "url": "https://staging.tumbite.com/driver/assets/assets/driver/logo-oscuro.1b0c552dac350c8db8fe05b700c71e92.png"
+              }
+            },
+            {
+              "body": { "state": "not_requested" },
+              "headers": {
+                "items": [
+                  { "name": "alt-svc", "redacted": false, "value": "h3=\":443\"; ma=86400" },
+                  {
+                    "name": "cache-control",
+                    "redacted": false,
+                    "value": "public, max-age=0, must-revalidate"
+                  },
+                  { "name": "cf-cache-status", "redacted": false, "value": "HIT" },
+                  { "name": "cf-ray", "redacted": false, "value": "a6b7bbb91d12e9b7-DTW" },
+                  { "name": "content-length", "redacted": false, "value": "30864" },
+                  { "name": "content-type", "redacted": false, "value": "image/png" },
+                  { "name": "date", "redacted": false, "value": "Thu, 17 Dec 2026 17:44:00 GMT" },
+                  {
+                    "name": "etag",
+                    "redacted": false,
+                    "value": "\"77348c44d300bfce867214b78350b9e5\""
+                  },
+                  {
+                    "name": "nel",
+                    "redacted": false,
+                    "value": "{\"report_to\":\"cf-nel\",\"success_fraction\":0.0,\"max_age\":604800}"
+                  },
+                  { "name": "priority", "redacted": false, "value": "u=3,i" },
+                  {
+                    "name": "report-to",
+                    "redacted": false,
+                    "value": "{\"group\":\"cf-nel\",\"max_age\":604800,\"endpoints\":[{\"url\":\"https://a.nel.cloudflare.com/report/v4?s=SCpuv1M4ieYxjPYCRtYJFmDZ6j8V5XUsjS8MyiPzQXYQwsnjVdt9t4en63FUDyO%2FJLBiXDmNh3d4Z30v6zhAd8srAhK3U85NqZ3DG7He4rYFvBwOtV9ImHDlIukZc0JvHK1oojx%2BMOLmIVlEyIoP53W3\"}]}"
+                  },
+                  { "name": "server", "redacted": false, "value": "cloudflare" },
+                  { "name": "server-timing", "redacted": false, "value": "cfExtPri" },
+                  {
+                    "name": "strict-transport-security",
+                    "redacted": false,
+                    "value": "max-age=15552000; includeSubDomains"
+                  },
+                  { "name": "x-yad-cache", "redacted": false, "value": "BYPASS:sin-s-maxage" }
+                ],
+                "state": "captured"
+              },
+              "kind": "network-content",
+              "phase": "response",
+              "sequence": 97,
+              "source_event_sequence": 94,
+              "step_index": 1,
+              "transaction_id": "request-21"
+            },
+            {
+              "failure": null,
+              "header_names": [
+                "alt-svc",
+                "cache-control",
+                "cf-cache-status",
+                "cf-ray",
+                "content-length",
+                "content-type",
+                "date",
+                "etag",
+                "nel",
+                "priority",
+                "report-to",
+                "server",
+                "server-timing",
+                "strict-transport-security",
+                "x-yad-cache"
+              ],
+              "kind": "response",
+              "method": "GET",
+              "redirected_from_transaction_id": null,
+              "redirected_from_transaction_state": "root",
+              "resource_type": "other",
+              "sequence": 98,
+              "status": 200,
+              "step_index": 1,
+              "transaction_id": "request-17",
+              "url": {
+                "origin": "https://staging.tumbite.com",
+                "query_parameter_names": [],
+                "redacted": false,
+                "url": "https://staging.tumbite.com/driver/instalable/icono-192.png"
+              }
+            },
+            {
+              "body": { "state": "not_requested" },
+              "headers": {
+                "items": [
+                  { "name": ":authority", "redacted": false, "value": "staging.tumbite.com" },
+                  { "name": ":method", "redacted": false, "value": "GET" },
+                  {
+                    "name": ":path",
+                    "redacted": false,
+                    "value": "/driver/instalable/icono-192.png"
+                  },
+                  { "name": ":scheme", "redacted": false, "value": "https" },
+                  {
+                    "name": "accept",
+                    "redacted": false,
+                    "value": "image/jxl,image/avif,image/webp,image/apng,image/svg+xml,image/*,*/*;q=0.8"
+                  },
+                  {
+                    "name": "accept-encoding",
+                    "redacted": false,
+                    "value": "gzip, deflate, br, zstd"
+                  },
+                  { "name": "accept-language", "redacted": false, "value": "en-US" },
+                  { "name": "priority", "redacted": false, "value": "u=1, i" },
+                  {
+                    "name": "referer",
+                    "redacted": false,
+                    "value": "https://staging.tumbite.com/driver/"
+                  },
+                  {
+                    "name": "sec-ch-ua",
+                    "redacted": false,
+                    "value": "\"Not:A-Brand\";v=\"8\", \"Chromium\";v=\"156\""
+                  },
+                  { "name": "sec-ch-ua-mobile", "redacted": false, "value": "?0" },
+                  { "name": "sec-ch-ua-platform", "redacted": false, "value": "\"macOS\"" },
+                  { "name": "sec-fetch-dest", "redacted": false, "value": "image" },
+                  { "name": "sec-fetch-mode", "redacted": false, "value": "no-cors" },
+                  { "name": "sec-fetch-site", "redacted": false, "value": "same-origin" },
+                  {
+                    "name": "user-agent",
+                    "redacted": false,
+                    "value": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/156.0.0.0 Safari/537.36"
+                  }
+                ],
+                "state": "captured"
+              },
+              "kind": "network-content",
+              "phase": "request",
+              "sequence": 99,
+              "source_event_sequence": 45,
+              "step_index": 1,
+              "transaction_id": "request-17"
+            },
+            {
+              "failure": null,
+              "header_names": [
+                "accept-language",
+                "referer",
+                "sec-ch-ua",
+                "sec-ch-ua-mobile",
+                "sec-ch-ua-platform",
+                "user-agent"
+              ],
+              "kind": "request-finished",
+              "method": "GET",
+              "redirected_from_transaction_id": null,
+              "redirected_from_transaction_state": "root",
+              "resource_type": "other",
+              "sequence": 100,
+              "status": null,
+              "step_index": 1,
+              "transaction_id": "request-17",
+              "url": {
+                "origin": "https://staging.tumbite.com",
+                "query_parameter_names": [],
+                "redacted": false,
+                "url": "https://staging.tumbite.com/driver/instalable/icono-192.png"
+              }
+            },
+            {
+              "body": { "state": "not_requested" },
+              "headers": {
+                "items": [
+                  { "name": "alt-svc", "redacted": false, "value": "h3=\":443\"; ma=86400" },
+                  {
+                    "name": "cache-control",
+                    "redacted": false,
+                    "value": "public, max-age=0, must-revalidate"
+                  },
+                  { "name": "cf-cache-status", "redacted": false, "value": "MISS" },
+                  { "name": "cf-ray", "redacted": false, "value": "a6b7bbb7eccce9b7-DTW" },
+                  { "name": "content-length", "redacted": false, "value": "6980" },
+                  { "name": "content-type", "redacted": false, "value": "image/png" },
+                  { "name": "date", "redacted": false, "value": "Thu, 17 Dec 2026 17:44:00 GMT" },
+                  {
+                    "name": "etag",
+                    "redacted": false,
+                    "value": "\"90ff9fdc277371c3cf8805f76c2cd8bd\""
+                  },
+                  {
+                    "name": "nel",
+                    "redacted": false,
+                    "value": "{\"report_to\":\"cf-nel\",\"success_fraction\":0.0,\"max_age\":604800}"
+                  },
+                  { "name": "priority", "redacted": false, "value": "u=1,i" },
+                  {
+                    "name": "report-to",
+                    "redacted": false,
+                    "value": "{\"group\":\"cf-nel\",\"max_age\":604800,\"endpoints\":[{\"url\":\"https://a.nel.cloudflare.com/report/v4?s=tK81A3QmnOC9DlR292C%2Ft%2BtcQwY2zVOWck%2BNnJfiazZyOfUKp%2Fxl8azUJhJ9tMPFiiY644Bbvyhd1EMSTKGC5dS2BHPnmfYJOeeEX1KLtV5ffDxRAXOBEByZuSfL3NzbJGcChj8bC1dlqtJMFF4cDJuH\"}]}"
+                  },
+                  { "name": "server", "redacted": false, "value": "cloudflare" },
+                  { "name": "server-timing", "redacted": false, "value": "cfExtPri" },
+                  {
+                    "name": "strict-transport-security",
+                    "redacted": false,
+                    "value": "max-age=15552000; includeSubDomains"
+                  },
+                  { "name": "x-yad-cache", "redacted": false, "value": "BYPASS:sin-s-maxage" }
+                ],
+                "state": "captured"
+              },
+              "kind": "network-content",
+              "phase": "response",
+              "sequence": 101,
+              "source_event_sequence": 98,
+              "step_index": 1,
+              "transaction_id": "request-17"
+            },
+            {
+              "failure": null,
+              "header_names": [
+                "access-control-allow-credentials",
+                "alt-svc",
+                "cache-control",
+                "cf-ray",
+                "content-encoding",
+                "content-security-policy",
+                "content-type",
+                "date",
+                "nel",
+                "permissions-policy",
+                "priority",
+                "referrer-policy",
+                "report-to",
+                "server",
+                "server-timing",
+                "strict-transport-security",
+                "vary",
+                "x-content-type-options",
+                "x-frame-options",
+                "x-robots-tag",
+                "x-yad-cache"
+              ],
+              "kind": "response",
+              "method": "GET",
+              "redirected_from_transaction_id": null,
+              "redirected_from_transaction_state": "root",
+              "resource_type": "fetch",
+              "sequence": 102,
+              "status": 200,
+              "step_index": 1,
+              "transaction_id": "request-19",
+              "url": {
+                "origin": "https://staging.tumbite.com",
+                "query_parameter_names": [],
+                "redacted": false,
+                "url": "https://staging.tumbite.com/datos/publico"
+              }
+            },
+            {
+              "body": { "state": "not_requested" },
+              "headers": {
+                "items": [
+                  { "name": ":authority", "redacted": false, "value": "staging.tumbite.com" },
+                  { "name": ":method", "redacted": false, "value": "GET" },
+                  { "name": ":path", "redacted": false, "value": "/datos/publico" },
+                  { "name": ":scheme", "redacted": false, "value": "https" },
+                  { "name": "accept", "redacted": false, "value": "application/json" },
+                  {
+                    "name": "accept-encoding",
+                    "redacted": false,
+                    "value": "gzip, deflate, br, zstd"
+                  },
+                  { "name": "accept-language", "redacted": false, "value": "en-US" },
+                  { "name": "priority", "redacted": false, "value": "u=1, i" },
+                  {
+                    "name": "referer",
+                    "redacted": false,
+                    "value": "https://staging.tumbite.com/driver/"
+                  },
+                  {
+                    "name": "sec-ch-ua",
+                    "redacted": false,
+                    "value": "\"Not:A-Brand\";v=\"8\", \"Chromium\";v=\"156\""
+                  },
+                  { "name": "sec-ch-ua-mobile", "redacted": false, "value": "?0" },
+                  { "name": "sec-ch-ua-platform", "redacted": false, "value": "\"macOS\"" },
+                  { "name": "sec-fetch-dest", "redacted": false, "value": "empty" },
+                  { "name": "sec-fetch-mode", "redacted": false, "value": "cors" },
+                  { "name": "sec-fetch-site", "redacted": false, "value": "same-origin" },
+                  {
+                    "name": "user-agent",
+                    "redacted": false,
+                    "value": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/156.0.0.0 Safari/537.36"
+                  },
+                  {
+                    "name": "x-aparato",
+                    "redacted": false,
+                    "value": "web-ed07e4ee86f995707d03dfc832d320d4"
+                  },
+                  { "name": "x-cuenta-unica", "redacted": false, "value": "1" },
+                  { "name": "x-idioma", "redacted": false, "value": "en" },
+                  { "name": "x-tumbite-app", "redacted": false, "value": "repartidor/0.1.0 web" }
+                ],
+                "state": "captured"
+              },
+              "kind": "network-content",
+              "phase": "request",
+              "sequence": 103,
+              "source_event_sequence": 83,
+              "step_index": 1,
+              "transaction_id": "request-19"
+            },
+            {
+              "failure": null,
+              "header_names": [
+                "accept",
+                "accept-language",
+                "referer",
+                "sec-ch-ua",
+                "sec-ch-ua-mobile",
+                "sec-ch-ua-platform",
+                "user-agent",
+                "x-aparato",
+                "x-cuenta-unica",
+                "x-idioma",
+                "x-tumbite-app"
+              ],
+              "kind": "request-finished",
+              "method": "GET",
+              "redirected_from_transaction_id": null,
+              "redirected_from_transaction_state": "root",
+              "resource_type": "fetch",
+              "sequence": 104,
+              "status": null,
+              "step_index": 1,
+              "transaction_id": "request-19",
+              "url": {
+                "origin": "https://staging.tumbite.com",
+                "query_parameter_names": [],
+                "redacted": false,
+                "url": "https://staging.tumbite.com/datos/publico"
+              }
+            },
+            {
+              "body": { "state": "not_requested" },
+              "headers": {
+                "items": [
+                  {
+                    "name": "access-control-allow-credentials",
+                    "redacted": false,
+                    "value": "true"
+                  },
+                  { "name": "alt-svc", "redacted": false, "value": "h3=\":443\"; ma=86400" },
+                  {
+                    "name": "cache-control",
+                    "redacted": false,
+                    "value": "public, max-age=0, s-maxage=60"
+                  },
+                  { "name": "cf-ray", "redacted": false, "value": "a6b7bbb91ad3e0b3-DTW" },
+                  { "name": "content-encoding", "redacted": false, "value": "zstd" },
+                  {
+                    "name": "content-security-policy",
+                    "redacted": false,
+                    "value": "default-src 'self'; script-src 'self' https://js.stripe.com https://connect-js.stripe.com https://challenges.cloudflare.com https://static.cloudflareinsights.com https://maps.googleapis.com https://maps.gstatic.com https://connect.facebook.net 'wasm-unsafe-eval'; frame-src https://js.stripe.com https://connect-js.stripe.com https://challenges.cloudflare.com https://www.youtube-nocookie.com; img-src 'self' data: blob: https:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; connect-src 'self' https://api.stripe.com https://maps.googleapis.com https://maps.gstatic.com https://*.googleapis.com https://*.gstatic.com https://*.google.com https://www.facebook.com https://connect.facebook.net data: blob:; worker-src 'self' blob:; frame-ancestors 'none'"
+                  },
+                  { "name": "content-type", "redacted": false, "value": "application/json" },
+                  { "name": "date", "redacted": false, "value": "Thu, 17 Dec 2026 17:44:00 GMT" },
+                  {
+                    "name": "nel",
+                    "redacted": false,
+                    "value": "{\"report_to\":\"cf-nel\",\"success_fraction\":0.0,\"max_age\":604800}"
+                  },
+                  {
+                    "name": "permissions-policy",
+                    "redacted": false,
+                    "value": "camera=(), microphone=(), geolocation=(self), payment=(self)"
+                  },
+                  { "name": "priority", "redacted": false, "value": "u=1,i" },
+                  {
+                    "name": "referrer-policy",
+                    "redacted": false,
+                    "value": "strict-origin-when-cross-origin"
+                  },
+                  {
+                    "name": "report-to",
+                    "redacted": false,
+                    "value": "{\"group\":\"cf-nel\",\"max_age\":604800,\"endpoints\":[{\"url\":\"https://a.nel.cloudflare.com/report/v4?s=ApJz9BVq7A6NoaHquMgJNPMJsVbcfcJji%2BzKs5fac6HQkvjD6r0%2F6M06LfC3z73oaOy1Ck0Yjq%2Bv%2B9ywxsq2A77coW6745tLYQmXaznv6RdFwmfLa%2Be48RcLg4qmnrR105PP11zV%2FBqWdDBkGd9%2FDAzh\"}]}"
+                  },
+                  { "name": "server", "redacted": false, "value": "cloudflare" },
+                  { "name": "server-timing", "redacted": false, "value": "cfExtPri" },
+                  {
+                    "name": "strict-transport-security",
+                    "redacted": false,
+                    "value": "max-age=15552000; includeSubDomains"
+                  },
+                  { "name": "vary", "redacted": false, "value": "Origin" },
+                  { "name": "x-content-type-options", "redacted": false, "value": "nosniff" },
+                  { "name": "x-frame-options", "redacted": false, "value": "DENY" },
+                  { "name": "x-robots-tag", "redacted": false, "value": "noindex, nofollow" },
+                  { "name": "x-yad-cache", "redacted": false, "value": "MISS" }
+                ],
+                "state": "captured"
+              },
+              "kind": "network-content",
+              "phase": "response",
+              "sequence": 105,
+              "source_event_sequence": 102,
+              "step_index": 1,
+              "transaction_id": "request-19"
+            }
+          ],
+          "retained": 105
+        },
+        "limitations": [
+          "Event sequence records provider receipt order; simultaneous browser causality is not inferred.",
+          "Network content is retained only when selected; Playwright response-body bytes are API results and are not guaranteed to match wire bytes.",
+          "Request bytes are limited to what Playwright exposes; not_exposed does not establish body absence or multipart file coverage.",
+          "Network content reads settle within 5 seconds each and the observer does not request bodies from unfinished responses.",
+          "Playwright scenario events do not expose request initiator stacks; receipt order does not prove causality.",
+          "Storage values are hashed only after declared-secret redaction."
+        ],
+        "scenario": {
+          "action_count": 1,
+          "event_families": ["network"],
+          "network_content": {
+            "header_values": true,
+            "request_body": false,
+            "response_body": false
+          },
+          "secret_references": [],
+          "start_origin": "https://staging.tumbite.com"
+        },
+        "steps": [
+          {
+            "action": "goto_start",
+            "after_url": {
+              "origin": "https://staging.tumbite.com",
+              "query_parameter_names": [],
+              "redacted": false,
+              "url": "https://staging.tumbite.com/driver/"
+            },
+            "artifacts": {
+              "accessibility": { "state": "not_requested" },
+              "dom": { "state": "not_requested" },
+              "history": { "state": "not_requested" },
+              "screenshot": { "state": "not_requested" },
+              "storage": { "state": "not_requested" },
+              "url": { "state": "not_requested" }
+            },
+            "before_url": {
+              "origin": null,
+              "query_parameter_names": [],
+              "redacted": false,
+              "url": "about:blank"
+            },
+            "completeness": {
+              "equality_eligible": true,
+              "missing_sections": [],
+              "status": "complete",
+              "truncated_sections": []
+            },
+            "elapsed_ms": 3787,
+            "error": null,
+            "event_sequence_end": 35,
+            "event_sequence_start": 1,
+            "status": "completed",
+            "step_id": "scenario_start",
+            "step_index": 0
+          },
+          {
+            "action": "wait_for_timeout",
+            "after_url": {
+              "origin": "https://staging.tumbite.com",
+              "query_parameter_names": [],
+              "redacted": false,
+              "url": "https://staging.tumbite.com/driver/"
+            },
+            "artifacts": {
+              "accessibility": { "state": "not_requested" },
+              "dom": { "state": "not_requested" },
+              "history": { "state": "not_requested" },
+              "screenshot": { "state": "not_requested" },
+              "storage": { "state": "not_requested" },
+              "url": {
+                "state": "captured",
+                "value": {
+                  "origin": "https://staging.tumbite.com",
+                  "query_parameter_names": [],
+                  "redacted": false,
+                  "url": "https://staging.tumbite.com/driver/"
+                }
+              }
+            },
+            "before_url": {
+              "origin": "https://staging.tumbite.com",
+              "query_parameter_names": [],
+              "redacted": false,
+              "url": "https://staging.tumbite.com/driver/"
+            },
+            "completeness": {
+              "equality_eligible": true,
+              "missing_sections": [],
+              "status": "complete",
+              "truncated_sections": []
+            },
+            "elapsed_ms": 8001,
+            "error": null,
+            "event_sequence_end": 105,
+            "event_sequence_start": 36,
+            "status": "completed",
+            "step_id": "abrir",
+            "step_index": 1
+          }
+        ]
+      },
+      "operation": "capture_browser_scenario",
+      "parameters": {
+        "actions": [{ "action": "wait_for_timeout", "duration_ms": 8000, "step_id": "abrir" }],
+        "browser": {
+          "executable_path": "/Users/windocellc/Library/Caches/ms-playwright/chromium-1248/chrome-mac-arm64/Google Chrome for Testing.app/Contents/MacOS/Google Chrome for Testing",
+          "headless": true,
+          "mode": "launch"
+        },
+        "capture": {
+          "after_each_step": [],
+          "at_end": ["url"],
+          "events": ["network"],
+          "network": { "header_values": true, "request_body": false, "response_body": false }
+        },
+        "environment": {
+          "color_scheme": "light",
+          "locale": "en-US",
+          "reduced_motion": "reduce",
+          "service_workers": "block",
+          "timezone": "UTC",
+          "viewport": { "device_scale_factor": 1, "height": 720, "width": 1280 }
+        },
+        "scenario_sha256": "b1f65387afdc857501c889f9d3dcf2ecce678a9c6e60762b35b79d629c8eaf50",
+        "secrets": [],
+        "start_url": { "query": [], "url": "https://staging.tumbite.com/driver/" },
+        "storage": { "cookies": [], "local_storage": [], "session_storage": [] }
+      },
+      "predicate_type": "rea.browser-scenario-capture",
+      "provider": {
+        "id": "rea-playwright-browser-scenario",
+        "name": "REA Playwright browser scenario capture provider",
+        "version": "1"
+      },
+      "raw_result": null,
+      "relationship_coverage": null,
+      "subject": null
+    }
+  ],
+  "scenarios": [
+    {
+      "authority": "controlled-replay",
+      "evidence_id": "ev_97660710fece6fbad75efe97b5dd612eadaebd095f8db22b495585a37e613944",
+      "operation": "capture_browser_scenario"
+    }
+  ],
+  "unknowns": []
+}

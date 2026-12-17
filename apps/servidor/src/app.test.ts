@@ -28,6 +28,15 @@ describe('servidor', () => {
     expect(res.status).toBe(503);
   });
 
+  // C-DRIVER-POCOS-MEGAS: una página de verdad (los datos llevan una política corta).
+  const PAGINA = {
+    fetch: async () =>
+      new Response('<html>tumbite</html>', {
+        status: 200,
+        headers: { 'content-type': 'text/html' },
+      }),
+  };
+
   it('pone las cabeceras de seguridad', async () => {
     const res = await app.request('/datos/salud', {}, {});
     expect(res.headers.get('X-Frame-Options')).toBe('DENY');
@@ -39,7 +48,9 @@ describe('servidor', () => {
   // Cloudflare y la política lo bloqueaba (error en consola en /restaurants y /business).
   it('la política deja cargar las estadísticas de Cloudflare y nada más de afuera en scripts', async () => {
     const csp =
-      (await app.request('/datos/salud', {}, {})).headers.get('Content-Security-Policy') ?? '';
+      (await app.request('/terms', {}, { ASSETS: PAGINA })).headers.get(
+        'Content-Security-Policy',
+      ) ?? '';
     const scripts = /script-src ([^;]+)/.exec(csp)?.[1]?.split(' ') ?? [];
     expect(scripts).toEqual([
       "'self'",

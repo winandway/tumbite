@@ -31,6 +31,9 @@ export const PERMISOS_RUTAS_ADMIN: Readonly<Record<string, PermisoRuta>> = {
   'GET /admin/en-vivo': 'monitoreo.ver',
   // C-OPERACION-CIUDAD: la flota de una ciudad ahora (solo lectura).
   'GET /admin/operacion-ciudad': 'monitoreo.ver',
+  // C-PRUEBA-TIMBRE: el resultado de la prueba de timbre de una ciudad, y mandarla (o repetirla).
+  'GET /admin/prueba-timbre': 'monitoreo.ver',
+  'POST /admin/prueba-timbre': 'repartidores.editar',
   // C-CUENTAS-TRABADAS: los conductores aprobados que no pueden trabajar de verdad, con su motivo y
   // la acción que lo arregla (volver a revisar, desconectar, cerrar el viaje trabado).
   'GET /admin/cuentas-trabadas': 'repartidores.ver',
@@ -953,6 +956,8 @@ export const ALCANCE_RUTAS_ADMIN: Readonly<Record<string, AlcanceRuta>> = {
   'PUT /admin/medidor/topes': CONFIG,
   'GET /admin/en-vivo': CONSULTA,
   'GET /admin/operacion-ciudad': CONSULTA,
+  'GET /admin/prueba-timbre': CONSULTA,
+  'POST /admin/prueba-timbre': CONSULTA,
   'GET /admin/cuentas-trabadas': CONSULTA,
   'GET /admin/cuentas-trabadas/comprobacion': CONSULTA,
   'PUT /admin/viajes/trabadas-ajustes': CONFIG,

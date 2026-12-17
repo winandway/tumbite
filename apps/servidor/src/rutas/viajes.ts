@@ -1,4 +1,6 @@
 import { agrupador } from '../agrupador';
+import { etapaDelViaje, rutaParaElMapa } from '../rutaMapaConductor';
+import { limiteIntentos } from '../seguridad';
 import { TEXTO_LIMITE_CREDITO, pagarDeudaAlGanar } from '../creditoConductor';
 import { contarViajePromo } from '../promoCarreras';
 import { contarViajeClienteConductor } from '../clientesConductor';
@@ -19,6 +21,14 @@ import type { Env } from '../env';
 import { CUENTA_TUMBITE } from '../internacional/libro';
 import { acreditarCancelacion, despuesDelCargo } from '../cancelacionCredito';
 import { type Ctx, type Variables, base, exigir } from '../sesion';
+import {
+  esIdPrueba,
+  marcarPruebaVista,
+  ofertaDePrueba,
+  pruebaDisponible,
+  responderPrueba,
+  sqlPruebasAbiertas,
+} from '../pruebaTimbre';
 import {
   cobroEnManoDeViaje,
   fijarTasaViaje,
@@ -359,6 +369,9 @@ viajes.get('/conductor/ofertas/:id/estado', async (c) => {
   const u = exigir(c, 'repartidor');
   const id = c.req.param('id').slice(0, 80);
   const comida = c.req.query('tipo') === 'oferta_pedido';
+  // C-PRUEBA-TIMBRE: la prueba de timbre abierta se muestra como una oferta disponible.
+  if (!comida && esIdPrueba(id) && (await pruebaDisponible(base(c), id, u.id)))
+    return c.json({ disponible: true, tuya: false });
   const leido: EstadoOferta & { segundos?: number } = comida
     ? await leerEstadoOfertaPedido(base(c), u.id, id)
     : await leerEstadoOfertaOperacion(base(c), u.id, id);
@@ -423,11 +436,29 @@ viajes.get('/conductor/operaciones/ofertas', async (c) => {
       .bind(u.id)
       .all<Record<string, unknown>>();
   // En el mismo viaje a la base: «¿hay algo que mover?» y mis ofertas. Solo si movió, se vuelven a leer.
-  const [movio, leidas] = await Promise.all([
+  // C-PRUEBA-TIMBRE: la prueba abierta viaja en el MISMO lote (cero viajes de más a la base).
+  const [movio, leidas, prueba] = await Promise.all([
     moverDespachoSiToca(c, u.id, junta),
     misOfertas(junta),
+    junta
+      .prepare(sqlPruebasAbiertas)
+      .bind(u.id)
+      .first<Parameters<typeof ofertaDePrueba>[0]>()
+      .catch(() => null),
   ]);
   const { results } = movio ? await misOfertas(base(c)) : leidas;
+  // C-PRUEBA-TIMBRE: una oferta REAL siempre manda: la prueba solo sale si no hay ninguna.
+  if (!results.length && prueba) {
+    await marcarPruebaVista(base(c), u.id);
+    return c.json({
+      ofertas: [
+        ofertaDePrueba(
+          prueba,
+          idiomaDeLaPeticion((n) => c.req.header(n)),
+        ),
+      ],
+    });
+  }
   // C-OFERTA-ENTREGA (15 dic 2026, Guayana; todos los países): la oferta que la app trae para mostrar
   // queda «vista» una sola vez (una escritura por oferta, solo la primera vez que se trae).
   if (results.some((f) => f.vista_en == null))
@@ -576,6 +607,58 @@ viajes.get('/conductor/operaciones/ofertas', async (c) => {
     }),
   });
 });
+
+/**
+ * C-RUTA-AL-PASAJERO (17 dic 2026, todos los países): la línea por las calles de la etapa en que va el
+ * conductor (hasta la recogida, la parada que toca o el destino), para dibujarla en su mapa de Google
+ * apenas acepta. Solo del viaje que es suyo. Nunca falla: sin línea, `puntos: null` y la app deja la
+ * línea recta. Ver `rutaMapaConductor.ts` (sin tráfico, tope propio por día, sin guardar nada).
+ */
+viajes.get(
+  '/conductor/operaciones/:id/ruta-mapa',
+  // Memoria del aislado, cero escrituras: 12 consultas cada 10 minutos por conductor.
+  limiteIntentos(12, 600_000, (c) => c.get('usuario')?.id ?? 'sin-sesion'),
+  async (c) => {
+    const u = exigir(c, 'repartidor');
+    const lat = Number(c.req.query('lat'));
+    const lng = Number(c.req.query('lng'));
+    if (!Number.isFinite(lat) || !Number.isFinite(lng) || Math.abs(lat) > 90 || Math.abs(lng) > 180)
+      throw new ErrorDatos('Falta tu ubicación.', undefined, 422);
+    const f = await base(c)
+      .prepare(
+        `SELECT v.estado, v.origen_lat, v.origen_lng, v.destino_lat, v.destino_lng
+           FROM operaciones o JOIN viajes v ON v.operacion_id = o.id
+          WHERE o.id = ? AND o.conductor_id = ? AND o.estado_general IN ('asignada', 'en_curso')`,
+      )
+      .bind(c.req.param('id'), u.id)
+      .first<{
+        estado: string;
+        origen_lat: number;
+        origen_lng: number;
+        destino_lat: number;
+        destino_lng: number;
+      }>();
+    if (!f) throw new ErrorDatos('Ese viaje ya no es tuyo.', undefined, 404);
+    const paradas = f.estado === 'en_curso' ? await paradasDe(base(c), c.req.param('id')) : [];
+    const { etapa, hacia } = etapaDelViaje(
+      {
+        estado: f.estado,
+        origen: { lat: Number(f.origen_lat), lng: Number(f.origen_lng) },
+        destino: { lat: Number(f.destino_lat), lng: Number(f.destino_lng) },
+      },
+      paradas,
+    );
+    const r = await rutaParaElMapa(c.env, base(c), { lat, lng }, hacia, etapa);
+    if (!r.puntos) console.warn(`rutas-mapa: sin línea (${r.motivo})`);
+    c.header('Cache-Control', 'private, no-store');
+    return c.json({
+      etapa: r.etapa,
+      puntos: r.puntos,
+      distanciaM: r.distanciaM,
+      duracionS: r.duracionS,
+    });
+  },
+);
 
 /**
  * El viaje en curso del conductor, con lo que necesita la pantalla (M4): a quién recoge, cuánto
@@ -755,6 +838,12 @@ function avisarNoSeTomo(resultado: 'ocupado' | 'otro_conductor' | 'no_disponible
 viajes.post('/conductor/operaciones/:id/aceptar', async (c) => {
   const u = exigir(c, 'repartidor');
   const id = c.req.param('id');
+  // C-PRUEBA-TIMBRE: tocar Aceptar en una prueba solo cuenta «Me llegó»: ni viaje, ni cobro, ni bono.
+  if (esIdPrueba(id)) {
+    if (await responderPrueba(base(c), id, u.id, 'aceptada'))
+      return c.json({ ok: true, prueba: true });
+    throw new ErrorDatos('Esta oferta ya no está disponible.', undefined, 409);
+  }
   const clave = claveDe(c, 'aceptar', id);
   const oferta = await base(c)
     .prepare(
@@ -914,6 +1003,11 @@ viajes.post('/conductor/operaciones/:id/aceptar', async (c) => {
 
 viajes.post('/conductor/operaciones/:id/rechazar', async (c) => {
   const u = exigir(c, 'repartidor');
+  // C-PRUEBA-TIMBRE: rechazar una prueba también es «la tuve delante»; no mueve el despacho ni cuenta en su contra.
+  if (esIdPrueba(c.req.param('id'))) {
+    await responderPrueba(base(c), c.req.param('id'), u.id, 'rechazada');
+    return c.json({ ok: true, prueba: true });
+  }
   await base(c)
     .prepare(
       "UPDATE ofertas_operacion SET estado = 'rechazada', respondida_en = datetime('now') WHERE operacion_id = ? AND conductor_id = ? AND estado = 'ofrecida'",

@@ -89,6 +89,8 @@ const MAPA: [archivo: string, guia: string][] = [
   ['OfertaSegundos.tsx', 'ride-offer-seconds'],
   // C-RADIO-OFERTA-PRECIO: la tarjeta «Distancia máxima hasta la recogida» de Configuración.
   ['OfertaRadio.tsx', 'ride-offer-radius'],
+  // C-PRUEBA-TIMBRE: la tarjeta «Probar timbre de la zona» de Operación de ciudad.
+  ['PruebaTimbre.tsx', 'ring-test'],
   // C-PREGUNTA-CORTA: la tarjeta «Pregunta corta de las apps» de Configuración.
   ['PreguntaCorta.tsx', 'apps-quick-check'],
 ];

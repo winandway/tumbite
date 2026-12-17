@@ -252,6 +252,9 @@ const LISTAS_DE_NUMEROS = [
   'GET /admin/en-vivo',
   // C-OPERACION-CIUDAD: una ciudad elegida, que pasa por zonaVisible (fuera del alcance: 404).
   'GET /admin/operacion-ciudad',
+  // C-PRUEBA-TIMBRE: igual que Operación de ciudad (pasa por zonaVisible; fuera del alcance: 404).
+  'GET /admin/prueba-timbre',
+  'POST /admin/prueba-timbre',
   // C-CUENTAS-TRABADAS: el alcance va en la consulta (alcanceObjetoSql sobre el conductor); el filtro
   // por ciudad tiene su prueba propia en cuentasTrabadas.test.ts.
   'GET /admin/cuentas-trabadas',

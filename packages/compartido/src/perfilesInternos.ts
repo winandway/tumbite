@@ -15,6 +15,8 @@ const SOPORTE = [
   'clientes',
   'restaurantes',
   'repartidores',
+  // C-PRUEBA-TIMBRE: probar el timbre de una ciudad (una oferta de prueba a sus conductores) es de soporte.
+  'prueba-timbre',
   'kyc',
   'lista-espera',
   'quejas-config',

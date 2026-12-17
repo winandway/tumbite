@@ -505,7 +505,7 @@ describe('C-VERIFICACIONES-SIN-ENVIAR · quien se registró y no mandó sus foto
     expect(r.datos.totales.sin_enviar).toBe(2);
   });
 
-  it('pagina sin repetir ni perder a nadie y el contador se detiene en 100', async () => {
+  it('pagina sin repetir ni perder a nadie y el contador de «Sin enviar» va EXACTO (124, no «100»)', async () => {
     const { m, admin } = await preparar();
     await m.DB.prepare(
       `WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < 120)
@@ -520,7 +520,8 @@ describe('C-VERIFICACIONES-SIN-ENVIAR · quien se registró y no mandó sus foto
         admin.token,
         `estado=sin_enviar${despues ? `&despues=${encodeURIComponent(despues)}` : ''}`,
       );
-      if (vuelta === 0) expect(r.datos.totales.sin_enviar).toBe(100);
+      // C-CONTADOR-EXACTO (17 dic 2026, orden de Richard): el número exacto, no un tope de 100.
+      if (vuelta === 0) expect(r.datos.totales.sin_enviar).toBe(124);
       for (const s of r.datos.solicitudes as { id: string }[]) {
         expect(vistos.has(s.id), s.id).toBe(false);
         vistos.add(s.id);
@@ -625,7 +626,7 @@ describe('C-VERIFICACIONES-BANDEJA · mirar no escribe y lee poco (con el volume
     });
     expect(escrituras, escrituras.join('\n')).toEqual([]);
     expect(conteo.cuenta.escritas - antes.escritas).toBe(0);
-    // C-VERIFICACIONES-SIN-ENVIAR: el contador de «Sin enviar» corta al juntar 100 cuentas (LIMIT).
+    // C-VERIFICACIONES-SIN-ENVIAR: el contador de «Sin enviar» va exacto y solo corta en la cota de seguridad (LIMIT 20000, C-CONTADOR-EXACTO).
     // El medidor estima con el plan y no ve ese corte (cuenta el rol entero), así que ese contador se
     // mide aparte, con lo que de verdad devuelve y con su tope escrito en la consulta.
     const esContador = (sql: string) =>
@@ -640,7 +641,7 @@ describe('C-VERIFICACIONES-BANDEJA · mirar no escribe y lee poco (con el volume
           q: '',
           alcance: { sql: '', valores: [] },
         }).sql,
-      ).toMatch(/LIMIT 100\)$/);
+      ).toMatch(/LIMIT 20000\)$/);
       expect(l.escaneos.join(' '), l.sql).not.toMatch(/^usuarios \(|, usuarios \(/);
     }
     const filas = medida.lecturas

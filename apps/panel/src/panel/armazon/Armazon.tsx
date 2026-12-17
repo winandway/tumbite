@@ -11,6 +11,7 @@ import {
 import { type Idioma, MARCA, type Usuario } from '@tumbite/compartido';
 import { Enlace } from '../../Enlace';
 import { SelectorIdioma } from '../../SelectorIdioma';
+import { cantidadExacta } from './contador';
 import { VersionPublicada } from '../../VersionPublicada';
 import { ir } from '../../ruta';
 import { type GrupoMenu, IconoDe, type ItemMenu } from './menus';
@@ -389,9 +390,7 @@ export function Armazon({
                       title={textoPendiente(i.pendiente)}
                     >
                       <span className="pd-item-punto" aria-hidden="true" />
-                      <span aria-hidden="true">
-                        {i.pendiente.cantidad > 99 ? '99+' : i.pendiente.cantidad}
-                      </span>
+                      <span aria-hidden="true">{cantidadExacta(i.pendiente.cantidad, idioma)}</span>
                     </span>
                   ) : null}
                 </Enlace>
