@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { COMPONENTES_ESTADO } from '@tumbite/compartido';
+import { COMPONENTES_ESTADO, type IncidentePublico } from '@tumbite/compartido';
 import { mundo } from './pruebas/ayuda';
 import {
   UMBRAL_COMPONENTE,
@@ -223,9 +223,9 @@ describe('C-PAGINA-ESTADO: la franja y los componentes', () => {
       'identificado',
       'investigando',
     ]);
-    // La barra de hoy de Pagos queda roja; la de Driver, verde.
+    // La barra de hoy de Pagos queda amarilla (el incidente duró segundos: no es una caída sostenida); la de Driver, verde.
     const pagos = pub.datos.componentes.find((c: { clave: string }) => c.clave === 'pagos');
-    expect(pagos.dias.at(-1).nivel).toBe('caida');
+    expect(pagos.dias.at(-1).nivel).toBe('degradado');
     // Nunca «100 %»: o hay porcentaje con la caída, o (menos de 24 h observadas) no hay porcentaje.
     expect(pagos.disponibilidad).not.toBe(100);
     // Se mide desde el día en que EMPEZÓ el incidente (no «hoy»): entre las 00:00 y las 00:06 UTC el
@@ -278,14 +278,15 @@ describe('C-PAGINA-ESTADO: la franja y los componentes', () => {
     expect(dias.find((d) => d.fecha === '2026-12-17')?.nivel).toBe('sin_datos');
     expect(dias.find((d) => d.fecha === '2026-12-18')?.nivel).toBe('operativo');
     // C-ESTADO-VENTANITA-DIA: el color sale del rango de su disponibilidad (status.claude.com):
-    // 5 caídos + 30 × 0,3 = 14 min perdidos de 1440 → 99,02 % → amarillo; 12 de 700 → rojo.
+    // 5 caídos + 30 × 0,3 = 14 min perdidos de 1440 → 99,02 % → amarillo; 12 caídos de 700 → amarillo
+    // también (C-ESTADO-BARRA-SOSTENIDA: el rojo pide 30 minutos de caída confirmada).
     const d19 = dias.find((d) => d.fecha === '2026-12-19');
     expect(d19?.nivel).toBe('degradado');
     expect(d19?.disponibilidad).toBe(99.02);
     expect([d19?.degradados, d19?.caidos]).toEqual([30, 5]);
     expect(dias.find((d) => d.fecha === '2026-12-18')?.disponibilidad).toBe(100);
     expect(dias.find((d) => d.fecha === '2026-12-17')?.disponibilidad).toBeNull();
-    expect(dias.find((d) => d.fecha === '2026-12-20')?.nivel).toBe('caida');
+    expect(dias.find((d) => d.fecha === '2026-12-20')?.nivel).toBe('degradado');
     expect(dias.find((d) => d.fecha === '2026-12-20')?.medidos).toBe(700);
     expect(dias.at(-1)?.fecha).toBe('2026-12-20');
     // Solo los minutos observados cuentan: 3580 medidos, 17 caídos y 30 × 0,3.
@@ -320,6 +321,42 @@ describe('C-PAGINA-ESTADO: la franja y los componentes', () => {
       disponibilidad: null,
       incidentes: [],
     });
+  });
+
+  it('C-ESTADO-BARRA-SOSTENIDA: rojo solo con una caída confirmada de 30 minutos o más en un servicio central', () => {
+    const ahora = Date.parse('2026-12-20T12:00:00Z');
+    const m = (web: [number, number, number], gps: [number, number, number]) =>
+      new Map([['2026-12-20', { web, gps }]]);
+    const dia = (c: 'web' | 'gps', porDia: ReturnType<typeof m>, incs: IncidentePublico[] = []) =>
+      diasDe(c, incs, ahora, porDia).dias.at(-1);
+    // 21 minutos de caída (el caso del 17 dic): amarillo, no rojo.
+    expect(dia('web', m([700, 0, 21], [700, 0, 0]))?.nivel).toBe('degradado');
+    // Mucha lentitud sin caída (241 minutos degradados el 16 dic): amarillo.
+    expect(dia('web', m([806, 242, 0], [700, 0, 0]))?.nivel).toBe('degradado');
+    // 30 minutos de caída confirmada en un servicio central: rojo.
+    expect(dia('web', m([700, 0, 30], [700, 0, 0]))?.nivel).toBe('caida');
+    // GPS no es un servicio central: aunque pase de 30 minutos, a lo más amarillo.
+    expect(dia('gps', m([700, 0, 0], [700, 0, 90]))?.nivel).toBe('degradado');
+    // Un incidente «mayor» corto no pinta rojo; uno de 30 minutos o más, sí.
+    const inc = (fin: string): IncidentePublico => ({
+      id: 'inc-m',
+      tipo: 'incidente',
+      tituloEs: 'Caída',
+      tituloEn: 'Outage',
+      gravedad: 'mayor',
+      estado: 'resuelto',
+      componentes: ['web'],
+      inicio: '2026-12-20T10:00:00Z',
+      fin,
+      finPrevisto: null,
+      actualizaciones: [],
+    });
+    expect(dia('web', m([700, 0, 0], [0, 0, 0]), [inc('2026-12-20T10:20:00Z')])?.nivel).toBe(
+      'degradado',
+    );
+    expect(dia('web', m([700, 0, 0], [0, 0, 0]), [inc('2026-12-20T10:45:00Z')])?.nivel).toBe(
+      'caida',
+    );
   });
 
   it('C-ESTADO-DISPONIBILIDAD-MEDIDA: con menos de 24 horas medidas no hay porcentaje, solo «desde cuándo»', () => {

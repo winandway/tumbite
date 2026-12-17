@@ -8,7 +8,8 @@ import {
   NOMBRES_COMPONENTES,
   NOMBRES_NIVEL,
   MINUTOS_PARA_DISPONIBILIDAD,
-  nivelDeDisponibilidad,
+  COMPONENTES_CENTRALES,
+  nivelDelDia,
   type ActualizacionPublica,
   type ComponenteEstado,
   type DiaEstado,
@@ -777,7 +778,8 @@ export function diasDe(
     const finDia = Math.min(ini + DIA_MS, ahora);
     const fecha = new Date(ini).toISOString().slice(0, 10);
     const [medidos, degradados, caidos] = porDia.get(fecha)?.[componente] ?? [0, 0, 0];
-    let nivelIncidente: NivelEstado | null = null;
+    let hayIncidenteDia = false;
+    let minutosMayor = 0;
     let minutosIncidente = 0;
     let perdidoIncidente = 0;
     const incidentesDia: string[] = [];
@@ -786,10 +788,11 @@ export function diasDe(
       const b = Math.min(i.fin ? Date.parse(i.fin) : ahora, finDia);
       if (b <= a) continue;
       const n = NIVEL_DE_GRAVEDAD[i.gravedad];
-      nivelIncidente = nivelIncidente ? peorNivel(nivelIncidente, n) : n;
+      hayIncidenteDia = true;
       incidentesDia.push(i.id);
       const m = (b - a) / 60_000;
       minutosIncidente += m;
+      if (n === 'caida') minutosMayor += m;
       perdidoIncidente += n === 'caida' ? m : m * 0.3;
     }
     const perdidoMedido = caidos + degradados * 0.3;
@@ -809,10 +812,13 @@ export function diasDe(
     perdidos += perdDia;
     const dispDia =
       obsDia > 0 ? Math.max(0, Math.floor((1 - perdDia / obsDia) * 10_000) / 100) : null;
-    // El color, por el rango de su disponibilidad; un incidente publicado ese día nunca queda en verde.
-    let nivel: NivelEstado = dispDia === null ? 'sin_datos' : nivelDeDisponibilidad(dispDia);
-    if (nivelIncidente)
-      nivel = nivel === 'sin_datos' ? nivelIncidente : peorNivel(nivel, nivelIncidente);
+    // C-ESTADO-BARRA-SOSTENIDA: rojo solo con una caída confirmada y sostenida de un servicio central.
+    const nivel = nivelDelDia({
+      disponibilidad: dispDia,
+      central: COMPONENTES_CENTRALES.includes(componente),
+      minutosCaida: Math.max(caidos, minutosMayor),
+      hayIncidente: hayIncidenteDia,
+    });
     dias.push({
       fecha,
       nivel,

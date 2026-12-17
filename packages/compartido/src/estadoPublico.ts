@@ -202,12 +202,43 @@ export type DiaEstado = {
  */
 export const ESTADO_POR_REGION_ACTIVO = false;
 
-/** C-ESTADO-VENTANITA-DIA: los rangos de disponibilidad de un día y su color. */
-export const RANGOS_DISPONIBILIDAD = { verde: 99.5, amarillo: 99 } as const;
-export function nivelDeDisponibilidad(p: number): NivelEstado {
-  if (p >= RANGOS_DISPONIBILIDAD.verde) return 'operativo';
-  if (p >= RANGOS_DISPONIBILIDAD.amarillo) return 'degradado';
-  return 'caida';
+/** C-ESTADO-VENTANITA-DIA: la disponibilidad de un día a partir de la cual la barra deja de ser verde. */
+export const RANGOS_DISPONIBILIDAD = { verde: 99.5 } as const;
+
+/**
+ * C-ESTADO-BARRA-SOSTENIDA (17 dic 2026, Richard): el ROJO de una barra diaria es solo para una caída
+ * grave, confirmada y sostenida de un servicio central. Es el estándar de Atlassian Statuspage (GitHub,
+ * Cloudflare): el color del día sale del impacto del peor incidente confirmado, no de sumar minutos
+ * sueltos. Servicios centrales = pedir, pagar, despachar y que las apps respondan.
+ */
+export const COMPONENTES_CENTRALES: readonly ComponenteEstado[] = [
+  'clientes',
+  'driver',
+  'restaurantes',
+  'despacho',
+  'pagos',
+  'web',
+  'base',
+];
+/** Minutos de interrupción confirmada, en un mismo día, para que la barra sea roja (tres mediciones). */
+export const MINUTOS_CAIDA_SOSTENIDA = 30;
+
+/**
+ * El color de la barra de un día. Verde: sin incidente y con 99,5 % o más. Rojo: un servicio central con
+ * {@link MINUTOS_CAIDA_SOSTENIDA} minutos o más de interrupción confirmada (medida o de un incidente
+ * «mayor»). Todo lo demás con algo que contar (lentitud, una caída corta, un servicio no central, un
+ * incidente menor) es amarillo. Sin observación ni incidente, gris.
+ */
+export function nivelDelDia(d: {
+  disponibilidad: number | null;
+  central: boolean;
+  minutosCaida: number;
+  hayIncidente: boolean;
+}): NivelEstado {
+  if (d.central && d.minutosCaida >= MINUTOS_CAIDA_SOSTENIDA) return 'caida';
+  if (d.disponibilidad === null) return d.hayIncidente ? 'degradado' : 'sin_datos';
+  if (d.hayIncidente || d.disponibilidad < RANGOS_DISPONIBILIDAD.verde) return 'degradado';
+  return 'operativo';
 }
 
 export type ActualizacionPublica = {
