@@ -223,8 +223,8 @@ describe('C-PRIVACIDAD-REGALO-LINEAS · la política cuenta el regalo y las lín
   it('la fecha de la política es la del cambio', () => {
     // C-PLACA-CON-PERMISO (6 dic 2026): la placa y el título del vehículo en la lista de la IA.
     // C-CAMILA-DEEPSEEK (10 dic 2026): el proveedor del texto del chat puede guardarlo en China.
-    expect(PRIVACIDAD.es.actualizado).toContain('16 de diciembre de 2026');
-    expect(PRIVACIDAD.en.actualizado).toContain('December 16, 2026');
+    expect(PRIVACIDAD.es.actualizado).toContain('17 de diciembre de 2026');
+    expect(PRIVACIDAD.en.actualizado).toContain('December 17, 2026');
     // C-CARTA-FOTO-PRIVACIDAD (14 dic 2026): la foto de la carta y la traducción al inglés.
     expect(texto(PRIVACIDAD.es)).toMatch(/«Tomar foto de la carta».*traducirse solos al inglés/);
     expect(texto(PRIVACIDAD.en)).toMatch(
@@ -432,8 +432,8 @@ describe('C-PRIVACIDAD-REGRESO: ciudad base y regreso en la política', () => {
     expect(en).toMatch(/home city/);
     expect(en).toMatch(/“Heading home”/);
     expect(en).toMatch(/heading-home setting/);
-    expect(PRIVACIDAD.es.actualizado).toBe('Actualizado: 16 de diciembre de 2026');
-    expect(PRIVACIDAD.en.actualizado).toBe('Last updated: December 16, 2026');
+    expect(PRIVACIDAD.es.actualizado).toBe('Actualizado: 17 de diciembre de 2026');
+    expect(PRIVACIDAD.en.actualizado).toBe('Last updated: December 17, 2026');
   });
 });
 
@@ -779,5 +779,43 @@ describe('privacidad: la llamada por la app, el micrófono y LiveKit', () => {
     expect(p).toContain('“Call in the app”');
     expect(p).toContain('Divoox does not record or store the audio');
     expect(p).toContain('LiveKit (the audio of the in-app call');
+  });
+});
+
+describe('C-PRIVACIDAD-FLEET-PARTNER: la política cuenta qué ve el Fleet Partner de su flota', () => {
+  const seccion = (d: typeof PRIVACIDAD.es, n: string) =>
+    texto({ secciones: d.secciones.filter((x) => x.titulo.startsWith(`${n}.`)) });
+  it('(es) sección 4: qué ve, que recibe una parte de la comisión sin cifras y qué pasa al borrar la cuenta', () => {
+    const t = seccion(PRIVACIDAD.es, '4');
+    expect(t).toMatch(
+      /Fleet Partner y su flota.*tu nombre.*desde cuándo.*tipo de tu vehículo.*aprobada o en verificación/,
+    );
+    expect(t).toMatch(/recibe una parte de la comisión/);
+    expect(t).toMatch(/Si borras tu cuenta, sales de su flota/);
+    expect(t).toMatch(/Si eres Fleet Partner y borras tu cuenta, tu flota queda sin cuenta/);
+    expect(t).toMatch(/Los pasajeros no ven a tu Fleet Partner/);
+    expect(seccion(PRIVACIDAD.es, '5')).toMatch(/Con tu Fleet Partner/);
+  });
+  it('(en) section 4: what it sees, a share of the commission with no figures, and what deleting does', () => {
+    const t = seccion(PRIVACIDAD.en, '4');
+    expect(t).toMatch(
+      /Fleet Partner and its fleet.*your name.*since when.*vehicle type.*approved or under review/,
+    );
+    expect(t).toMatch(/receives a share of the commission/);
+    expect(t).toMatch(/If you delete your account, you leave its fleet/);
+    expect(t).toMatch(
+      /If you are a Fleet Partner and delete your account, your fleet is left without an account/,
+    );
+    expect(t).toMatch(/Passengers do not see your Fleet Partner/);
+    expect(seccion(PRIVACIDAD.en, '5')).toMatch(/Your Fleet Partner/);
+  });
+  it('sin cifras de la comisión en ese párrafo (la parte exacta no se publica)', () => {
+    for (const d of [PRIVACIDAD.es, PRIVACIDAD.en]) {
+      const p = d.secciones
+        .flatMap((x) => x.parrafos)
+        .filter((x) => /Fleet Partner/.test(x))
+        .join(' ');
+      expect(p).not.toMatch(/\d\s?%|por ciento|percent/i);
+    }
   });
 });
