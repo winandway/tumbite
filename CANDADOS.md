@@ -1017,6 +1017,7 @@ commit regenera este índice solo (C-CANDADOS-UN-ARCHIVO).
 - [C-QR-APPS](docs/candados/C-QR-APPS.md) · C-QR-APPS — los QR de las tres apps para camisetas e impresos (8 dic 2026, orden de Richard) — todos los países · web
 - [C-QRBOTT-SYNC](docs/candados/C-QRBOTT-SYNC.md) · C-QRBOTT-SYNC — la tienda con QRBott sincroniza sola con Divoox (29 nov 2026) — todos los países
 - [C-QUEJA-GUIADA](docs/candados/C-QUEJA-GUIADA.md) · C-QUEJA-GUIADA: comentario en la calificación y queja guiada con reembolso parcial (punto 16, 18 oct 2026)
+- [C-QUEJA-SIN-COBRO](docs/candados/C-QUEJA-SIN-COBRO.md) · C-QUEJA-SIN-COBRO · un pedido que nunca se cobró no propone reembolso (17 dic 2026, Gerencia por Richard) — todos los países · servidor
 - [C-QUEJAS](docs/candados/C-QUEJAS.md) · C-QUEJAS, «Mi cuenta», C-BILLETERA-REP, C-TABLERO-REST y burbuja de ayuda (12 oct 2026, noche)
 - [C-QUIEN-LO-VE](docs/candados/C-QUIEN-LO-VE.md) · C-QUIEN-LO-VE: ningún texto dice «solo el equipo» de algo que también lee la asistente (21 nov 2026, décimo dictamen del auditor, bloqueo B1 de Driver 66) — todos los países
 - [C-QUIEN-PAGA-VIAJES](docs/candados/C-QUIEN-PAGA-VIAJES.md) · C-QUIEN-PAGA-VIAJES · Quién paga la comisión de Divoox en los viajes: conductor, cliente o mitad (23 nov 2026) — Venezuela en «cliente»; los demás países, como siempre

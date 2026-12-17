@@ -747,17 +747,32 @@ tickets.post('/quejas', limiteIntentos(10, 60_000), async (c) => {
   if (d.pedidoId) {
     const p = await db
       .prepare(
-        `SELECT p.zona_id, p.cliente_id, p.estado, p.lineas_json FROM pedidos p JOIN restaurantes r ON r.id = p.restaurante_id
+        `SELECT p.zona_id, p.cliente_id, p.estado, p.lineas_json, p.pagado_en FROM pedidos p JOIN restaurantes r ON r.id = p.restaurante_id
          WHERE p.id = ? AND (p.cliente_id = ? OR p.repartidor_id = ? OR r.dueno_id = ?)`,
       )
       .bind(d.pedidoId, u.id, u.id, u.id)
-      .first<{ zona_id: string; cliente_id: string; estado: string; lineas_json: string }>();
+      .first<{
+        zona_id: string;
+        cliente_id: string;
+        estado: string;
+        lineas_json: string;
+        pagado_en: string | null;
+      }>();
     if (!p) throw new ErrorDatos('Ese pedido no existe.', 'pedidoId', 404);
     zonaId = p.zona_id;
     // Queja guiada: con «artículo faltante» se calcula lo que valen esos platos; si el reembolso
     // automático está encendido (Richard) y cabe en el tope, se devuelve ya; si no, va al ticket.
     // C-AYUDA-PEDIDO: como el «Get help» de DoorDash, también el plato equivocado o dañado.
-    if (MOTIVOS_POR_PLATO.has(d.motivo) && d.platoIds.length && p.cliente_id === u.id) {
+    // C-QUEJA-SIN-COBRO (17 dic 2026, caso #C2D7 de la cuenta de revisión): un pedido cancelado que
+    // nunca se pagó no tiene nada que devolver; sin esto la app le decía a la persona «revisaremos
+    // $14» sobre un pedido que no se le cobró. La queja se abre igual, sin monto propuesto.
+    const nuncaSeCobro = p.estado === 'cancelado' && !p.pagado_en;
+    if (
+      MOTIVOS_POR_PLATO.has(d.motivo) &&
+      d.platoIds.length &&
+      p.cliente_id === u.id &&
+      !nuncaSeCobro
+    ) {
       const lineas = JSON.parse(p.lineas_json) as {
         platoId: string;
         precioCentavos: number;
