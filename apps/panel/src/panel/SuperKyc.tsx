@@ -45,7 +45,6 @@ import { usePreferencias } from './usePreferencias';
 import { ControlesAvisos } from './avisosEnVivo';
 import { FlotaVerificaciones } from './FlotaVerificaciones';
 import { EVENTO_CAMBIO } from './sonarEvento';
-import { T_VEHICULOS, VerificacionesVehiculos, useTotalVehiculos } from './VerificacionesVehiculos';
 import { LuzTrabajo, useLuces } from './KycSimple';
 import { AsignarEquipo, textoAsignarEquipo, textosListaEquipo } from './AsignarEquipo';
 import { MenuTresPuntos } from './MenuTresPuntos';
@@ -136,13 +135,17 @@ const ESTADOS = ['por_revisar', 'pueden_trabajar', 'no_pueden', 'rechazado', 'si
 /** El contador de «Sin enviar» se detiene en 100 en el servidor: se muestra «99+». */
 const TOPE_SIN_ENVIAR = 100;
 type Estado = (typeof ESTADOS)[number];
-/** C-VERIFICACIONES-VEHICULOS: la quinta pestaña, los vehículos (otra fuente que las de identidad). */
-const PESTANAS = [...ESTADOS, 'vehiculos'] as const;
+/**
+ * C-POR-REVISAR-UNA-COLA (17 dic 2026): la pestaña «Vehículos» ya no existe: todo documento subido, de la
+ * persona o de su vehículo, entra por «Documentos por revisar». Una preferencia guardada con «vehiculos» cae ahí.
+ */
+const PESTANAS = ESTADOS;
 type Pestana = (typeof PESTANAS)[number];
 /** Una preferencia guardada con el nombre viejo cae en su pestaña nueva. */
 const VIEJAS: Readonly<Record<string, Pestana>> = {
   pendiente: 'por_revisar',
   le_falta_algo: 'por_revisar',
+  vehiculos: 'por_revisar',
   aprobado: 'pueden_trabajar',
 };
 export const leerEstado = (v: string | undefined): Pestana =>
@@ -229,14 +232,8 @@ function Bandeja({ base, idioma }: { base: string; idioma: Idioma }) {
   const puedeEquipo = usePermisosEquipo().puedeVer('repartidores.editar');
   const [asignando, setAsignando] = useState<string[] | null>(null);
   const tipo = pref.valores.tipo === 'negocios' ? 'negocios' : 'conductores';
-  const pestanaGuardada = leerEstado(pref.valores.estado);
-  // Los negocios no tienen vehículos: en Merchant esa pestaña no existe.
-  const pestana =
-    tipo === 'negocios' && pestanaGuardada === 'vehiculos' ? 'por_revisar' : pestanaGuardada;
-  const enVehiculos = pestana === 'vehiculos';
-  // En «Vehículos» la consulta de identidad sigue trayendo los totales de las otras pestañas.
-  const estado: Estado = enVehiculos ? 'por_revisar' : pestana;
-  const tv = enIdioma(T_VEHICULOS, idioma);
+  const pestana = leerEstado(pref.valores.estado);
+  const estado: Estado = pestana;
   const zona = pref.valores.zona ?? '';
   const cuentas = pref.valores.cuentas || 'reales';
   // C-REVISION-AUTOMATICA-A-LA-VISTA: lo que decidió sola o lo que marcó, junto y a la vista.
@@ -472,7 +469,6 @@ function Bandeja({ base, idioma }: { base: string; idioma: Idioma }) {
     }
   }
   const otras = ESTADOS.filter((e) => e !== estado && (totales.get(e) ?? 0) > 0);
-  const totalVehiculos = useTotalVehiculos(cuentas, zona, vuelta);
 
   const zonaElegida = ciudades.find((c) => c.id === zona);
   const nombreLugar =
@@ -495,7 +491,7 @@ function Bandeja({ base, idioma }: { base: string; idioma: Idioma }) {
           : pestana === 'no_pueden'
             ? t.noPuedenDetalle
             : '';
-  const hayConductores = !enVehiculos && lista.some((s) => s.rol === 'repartidor');
+  const hayConductores = lista.some((s) => s.rol === 'repartidor');
 
   return (
     <section className="super kyc-bandeja-pantalla">
@@ -580,7 +576,7 @@ function Bandeja({ base, idioma }: { base: string; idioma: Idioma }) {
             cambiar={(v) => pref.cambiar('cuentas', v)}
             idioma={idioma}
           />
-          {tipo === 'conductores' && !enVehiculos ? (
+          {tipo === 'conductores' ? (
             <select
               value={revision}
               onChange={(e) => pref.cambiar('revision', e.target.value)}
@@ -625,7 +621,14 @@ function Bandeja({ base, idioma }: { base: string; idioma: Idioma }) {
             type="button"
             role="tab"
             aria-selected={pestana === e}
-            className={pestana === e ? 'activa' : undefined}
+            className={
+              [
+                pestana === e ? 'activa' : '',
+                e === 'por_revisar' && totales.get(e) === 0 ? 'al-dia' : '',
+              ]
+                .filter(Boolean)
+                .join(' ') || undefined
+            }
             onClick={() => pref.cambiar('estado', e)}
             data-testid={`pestana-${e}`}
           >
@@ -633,19 +636,6 @@ function Bandeja({ base, idioma }: { base: string; idioma: Idioma }) {
             {totales.has(e) ? ` (${cuantas(e)})` : ''}
           </button>
         ))}
-        {tipo === 'negocios' ? null : (
-          <button
-            type="button"
-            role="tab"
-            aria-selected={enVehiculos}
-            className={enVehiculos ? 'activa' : undefined}
-            onClick={() => pref.cambiar('estado', 'vehiculos')}
-            data-testid="pestana-vehiculos"
-          >
-            {tv.pestana}
-            {totalVehiculos !== null ? ` (${totalVehiculos})` : ''}
-          </button>
-        )}
       </div>
 
       {/* Una sola línea: qué es esta pestaña y, a su lado, las acciones sobre los marcados. */}
@@ -689,7 +679,7 @@ function Bandeja({ base, idioma }: { base: string; idioma: Idioma }) {
           </div>
         ) : null}
       </div>
-      {grupo && !enVehiculos ? (
+      {grupo ? (
         <p className="pista" data-testid="flota-filtro">
           {t.soloGrupo(nombreGrupoFlota(grupo, idioma))}{' '}
           <button type="button" className="enlace" onClick={() => setVehiculo('')}>
@@ -697,7 +687,7 @@ function Bandeja({ base, idioma }: { base: string; idioma: Idioma }) {
           </button>
         </p>
       ) : null}
-      {revision && !enVehiculos ? (
+      {revision ? (
         <p className="pista">
           {revision === 'aprobo' ? t.revisionAproboAyuda : t.revisionDudasAyuda}
         </p>
@@ -728,19 +718,7 @@ function Bandeja({ base, idioma }: { base: string; idioma: Idioma }) {
         restablecer={pref.restablecer}
       />
 
-      {enVehiculos ? (
-        <VerificacionesVehiculos
-          base={base}
-          idioma={idioma}
-          q={q}
-          zona={zona}
-          cuentas={cuentas}
-          lista={pref.valores.lista ?? 'en_revision'}
-          cambiarLista={(l) => pref.cambiar('lista', l)}
-          alCambiar={() => setVuelta((v) => v + 1)}
-        />
-      ) : null}
-      {!enVehiculos && error ? (
+      {error ? (
         <p className="error-general" role="alert">
           {t.error}{' '}
           <button type="button" className="enlace" onClick={() => setVuelta((v) => v + 1)}>
@@ -748,13 +726,13 @@ function Bandeja({ base, idioma }: { base: string; idioma: Idioma }) {
           </button>
         </p>
       ) : null}
-      {!enVehiculos && !r && cargando ? <p role="status">{t.cargando}</p> : null}
-      {!enVehiculos && r && q ? (
+      {!r && cargando ? <p role="status">{t.cargando}</p> : null}
+      {r && q ? (
         <p className="suave" role="status" aria-live="polite">
           {t.resultados(lista.length, Boolean(r.siguiente))}
         </p>
       ) : null}
-      {!enVehiculos && r && lista.length === 0 ? (
+      {r && lista.length === 0 ? (
         <div className="kyc-vacio">
           <p>{q ? t.sinResultados : deTabla(t.vacio, estado)}</p>
           {otras.map((e) => (
@@ -768,8 +746,8 @@ function Bandeja({ base, idioma }: { base: string; idioma: Idioma }) {
         </div>
       ) : null}
 
-      <ul className="kyc-lista" data-testid="kyc-lista" hidden={enVehiculos}>
-        {(enVehiculos ? [] : lista).map((s) => {
+      <ul className="kyc-lista" data-testid="kyc-lista">
+        {lista.map((s) => {
           const ficha = enlaceFicha(base, s);
           const sinEnviar = s.estado === 'sin_enviar';
           // C-KYC-UN-SOLO-LUGAR: en «Por revisar» la espera cuenta desde lo que subió (no desde su identidad).
@@ -992,7 +970,7 @@ function Bandeja({ base, idioma }: { base: string; idioma: Idioma }) {
           );
         })}
       </ul>
-      {!enVehiculos && r?.siguiente ? (
+      {r?.siguiente ? (
         <button type="button" className="boton secundario" onClick={verMas}>
           {t.verMas}
         </button>

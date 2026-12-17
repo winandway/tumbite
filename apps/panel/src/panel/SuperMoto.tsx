@@ -19,6 +19,7 @@ import {
   formatearMonto,
   nombrePapelPais,
   nombreRequisitoPais,
+  papelVence,
   textoAMonto,
   useBorrador,
 } from '@tumbite/compartido';
@@ -1253,10 +1254,12 @@ export function FilaPapel({
       </div>
       {d.estado !== 'aprobado' ? (
         <div className="fila-botones">
-          <label>
-            {t.vence}
-            <input type="date" value={vence} onChange={(e) => setVence(e.target.value)} />
-          </label>
+          {papelVence(d.tipo) ? (
+            <label>
+              {t.vence}
+              <input type="date" value={vence} onChange={(e) => setVence(e.target.value)} />
+            </label>
+          ) : null}
           <button
             type="button"
             className="boton exito"
@@ -2286,17 +2289,20 @@ export function FilaMoto({
             </div>
             {d.estado !== 'aprobado' ? (
               <div className="fila-botones">
-                <label>
-                  {t.vence}
-                  <input
-                    type="date"
-                    value={vences.get(d.id) ?? ''}
-                    onChange={(e) => {
-                      const valor = e.target.value;
-                      setVences((antes) => new Map(antes).set(d.id, valor));
-                    }}
-                  />
-                </label>
+                {/* C-POR-REVISAR-UNA-COLA: «Vence el» solo en los papeles que vencen, nunca en una foto. */}
+                {papelVence(d.tipo) ? (
+                  <label>
+                    {t.vence}
+                    <input
+                      type="date"
+                      value={vences.get(d.id) ?? ''}
+                      onChange={(e) => {
+                        const valor = e.target.value;
+                        setVences((antes) => new Map(antes).set(d.id, valor));
+                      }}
+                    />
+                  </label>
+                ) : null}
                 <button
                   type="button"
                   className="boton exito"

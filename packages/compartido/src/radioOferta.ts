@@ -130,6 +130,15 @@ export function reglaRadioOferta(
 const unDecimal = (n: number) => Math.round(n * 10) / 10;
 
 /**
+ * C-DESPACHO-POR-RONDAS (17 dic 2026, emergencia de El Vigía: un cliente pidió Carro cuatro veces y nadie
+ * respondió con conductores conectados). Como Uber y DiDi, la búsqueda se AMPLÍA por rondas: si en este
+ * tiempo nadie tomó el viaje, el tope del viaje deja de ser el largo del viaje y crece por minuto
+ * (`porMinutoKm`) hasta el techo del servicio. Nunca más allá del techo: el caso de Valencia (doce
+ * conductores, hasta 13,6 km) sigue cerrado.
+ */
+export const MINUTOS_ANTES_DE_AMPLIAR_TOPE = 2;
+
+/**
  * El radio de la oferta de ESTE viaje ahora: `topeKm` (lo más lejos que llegará nunca) y `radioKm`
  * (hasta dónde se ofrece en esta ronda). `kmViaje` null = sin destino: el techo.
  */
@@ -144,9 +153,14 @@ export function radioDeLaOferta(
 ): { radioKm: number; topeKm: number } {
   const r = reglaRadioOferta(cfg, v.servicio, v.pais);
   const largo = v.kmViaje != null && Number.isFinite(v.kmViaje) ? Math.max(0, v.kmViaje) : null;
-  const tope =
-    largo == null ? r.techoKm : Math.min(r.techoKm, Math.max(r.inicialKm, largo * r.kmPorKmViaje));
   const minutos = Number.isFinite(v.minutosBuscando) ? Math.max(0, v.minutosBuscando) : 0;
+  const topeViaje =
+    largo == null ? r.techoKm : Math.min(r.techoKm, Math.max(r.inicialKm, largo * r.kmPorKmViaje));
+  // C-DESPACHO-POR-RONDAS: pasados MINUTOS_ANTES_DE_AMPLIAR_TOPE sin que nadie lo tome, el tope crece.
+  const tope = Math.min(
+    r.techoKm,
+    topeViaje + r.porMinutoKm * Math.max(0, minutos - MINUTOS_ANTES_DE_AMPLIAR_TOPE),
+  );
   const radio = Math.min(tope, r.inicialKm + r.porMinutoKm * minutos);
   return { radioKm: unDecimal(radio), topeKm: unDecimal(tope) };
 }

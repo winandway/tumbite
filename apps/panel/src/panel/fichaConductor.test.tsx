@@ -200,7 +200,6 @@ describe('C-SIN-CODIGOS-CRUDOS: ningún código del servidor sale crudo en la fi
       'SuperMoto.tsx',
       'RevisionConductor.tsx',
       'VehiculoSinEnviar.tsx',
-      'VerificacionesVehiculos.tsx',
       'SuperKycFicha.tsx',
       'SuperPapeles.tsx',
       'SuperFichas.tsx',
