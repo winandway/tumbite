@@ -298,6 +298,7 @@ commit regenera este índice solo (C-CANDADOS-UN-ARCHIVO).
 - [C-CONDUCTOR-CONFIANZA](docs/candados/C-CONDUCTOR-CONFIANZA.md) · C-CONDUCTOR-CONFIANZA y C-VIAJES-FIJOS — conductor de confianza, viajes fijos y viajes de menores (16 nov 2026, todos los países)
 - [C-CONECTADO-REAL](docs/candados/C-CONECTADO-REAL.md) · C-CONECTADO-REAL: «conectado» es la marca Y ubicación de los últimos 5 minutos; el reloj desconecta a los fantasmas (6 dic 2026, Richard vía Gerencia, apertura de Guayana) — todos los países
 - [C-CONECTAR-DESLIZANDO](docs/candados/C-CONECTAR-DESLIZANDO.md) · C-CONECTAR-DESLIZANDO, C-ICONOS-SERVICIO y la invitación entera · En Driver conectarse es deslizar (Richard, 18 nov 2026) — todos los países
+- [C-CONECTAR-TODO](docs/candados/C-CONECTAR-TODO.md) · C-CONECTAR-TODO · Conectarse es un solo golpe: queda en TODOS sus servicios habilitados (Richard, 17 dic 2026) — todos los países · servidor y Driver
 - [C-CONFIANZA-LEIDA](docs/candados/C-CONFIANZA-LEIDA.md) · C-CONFIANZA-LEIDA · La fecha leída llega con su confianza y pasa a la cuenta (producción, 25 nov 2026) — todos los países · servidor
 - [C-CONFIGURACION](docs/candados/C-CONFIGURACION.md) · C-CONFIGURACION — Configuración de la cuenta; borrar nunca a un toque (12 oct 2026)
 - [C-CONNECT-APAGADO](docs/candados/C-CONNECT-APAGADO.md) · C-CONNECT-APAGADO y C-STRIPE-SOLO-PRUEBA — no crear cuentas conectadas con la llave real hasta activar Connect (5 nov 2026) — EE. UU.

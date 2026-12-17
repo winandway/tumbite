@@ -166,6 +166,30 @@ export function franjaPausa(
   };
 }
 
+/**
+ * C-CONECTAR-TODO (Richard, 17 dic 2026): el aviso bajo «Servicios al momento» cuando está conectado.
+ * Conectarse es un solo golpe (lo hace el servidor): queda en TODO lo que hay en su zona. Si no
+ * apagó nada, se lo dice así («Te conectaste a todo lo que hay en tu zona: …»); si apagó alguno a
+ * mano, dice a qué sigue conectado y que lo apagado vuelve a encenderse al conectarse de nuevo.
+ * Sin ningún servicio conectado, la pista de siempre.
+ */
+export function textoConectadoATodo(servicios: ServicioPanel[], idioma: Idioma): string {
+  const t = textosServicios(idioma);
+  const activos = ordenarServicios(
+    servicios.filter(
+      (s) => s.estado === 'conectado' || s.estado === 'en_pausa' || s.estado === 'haciendo',
+    ),
+  );
+  if (!activos.length) return t.pista;
+  const quePuedes = new Map(Object.entries(t.quePuedes));
+  const lista = unirLista(
+    activos.flatMap((s) => quePuedes.get(s.servicioId) ?? [nombreServicio(s, idioma)]),
+    idioma,
+  );
+  const apagados = servicios.some((s) => s.estado === 'desconectado');
+  return apagados ? t.conectadoAAlgo(lista) : t.conectadoATodo(lista);
+}
+
 /** Orden de la lista: lo conectado arriba, después lo que se puede conectar, y al final agregar. */
 const ORDEN: Record<EstadoTarjetaServidor, number> = {
   haciendo: 0,

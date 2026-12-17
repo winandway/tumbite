@@ -127,9 +127,11 @@ import {
 } from '../turnoReparto';
 import {
   SERVICIOS_AL_MOMENTO,
-  encenderTodosSiNinguno,
+  encenderTodosAlConectar,
+  habilitarConElVehiculo,
   estadoDelConductor,
   vehiculosApruebanSolos,
+  versionDeApp,
 } from './servicios';
 import { MENSAJE_SIN_RESTAURANTES, hayRestaurantesDelConductor } from '../servicioSinOferta';
 import { recalcularDinamica } from '../viajesDinamica';
@@ -1869,7 +1871,7 @@ const TEXTO_PAPEL = new Map<FaltaPapel, string>([
 ]);
 
 operacion.post('/repartidor/conectar', async (c) => {
-  const { u, db } = await miFicha(c);
+  const { u, db, ficha } = await miFicha(c);
   const d = await leerCuerpo(
     c,
     z.object({
@@ -1878,6 +1880,8 @@ operacion.post('/repartidor/conectar', async (c) => {
       lng: z.number().nullable().default(null),
     }),
   );
+  // C-CONECTAR-TODO: ¿venía desconectado? Solo una conexión NUEVA lo pone en todo (abajo).
+  const veniaConectado = Number(ficha.conectado) === 1;
   // C-SERVICIOS-CONECTADOS: el encendido general (app vieja) conecta todos los servicios aprobados
   // si ninguno quedó encendido; si el repartidor ya eligió los suyos, se respetan.
   // Solo después de pasar todas las puertas: si una frena, no se escribe nada.
@@ -1885,7 +1889,11 @@ operacion.post('/repartidor/conectar', async (c) => {
   const r = await conectarRepartidor(c, u, db, d).catch(async (e: unknown) => {
     throw d.conectado ? await anotarRechazoConectar(db, u.id, e, origenDePeticion(c.req)) : e;
   });
-  if (d.conectado) await encenderTodosSiNinguno(db, u.id);
+  // C-CONECTAR-TODO (Richard, 17 dic 2026): al conectarse, el conductor queda en TODOS los servicios
+  // para los que está habilitado (lo que apagó a mano en la conexión anterior no cuenta). Es solo
+  // servidor: sirve con las Driver ya instaladas. Si ya estaba conectado (un reintento de la app),
+  // se respeta lo que apagó a mano; solo si no quedó ninguno encendido se enciende todo.
+  if (d.conectado) await conectarEnTodo(c, db, u.id, !veniaConectado);
   // 0.5b-2: si lo llamamos a conectarse hace poco, cuenta como que respondió al aviso.
   if (d.conectado)
     await (
@@ -1932,6 +1940,26 @@ operacion.post('/repartidor/conectar', async (c) => {
     return { ...x, avisoComida: [aviso, x.avisoComida].filter(Boolean).join('\n\n') };
   }
 });
+
+/**
+ * C-CONECTAR-TODO: la conexión nueva entra a todos los servicios activables de su zona. No frena la
+ * conexión si falla (ya pasó todas las puertas): lo peor es que quede como antes, en los suyos.
+ */
+export async function conectarEnTodo(c: Ctx, db: D1Database, conductorId: string, nueva: boolean) {
+  try {
+    // Envíos no pide otra aprobación: con el vehículo aprobado y sus papeles en regla se habilita solo.
+    if (nueva) await habilitarConElVehiculo(db, conductorId);
+    await encenderTodosAlConectar(
+      db,
+      conductorId,
+      versionDeApp(c.req.header('x-tumbite-app'), 'driver'),
+      await hayRestaurantesDelConductor(db, conductorId),
+      nueva,
+    );
+  } catch (e) {
+    console.error('conectar todo: no se pudieron encender todos los servicios', conductorId, e);
+  }
+}
 
 /**
  * El encendido general del repartidor con todas sus comprobaciones (Flex, KYC, papeles, términos,
