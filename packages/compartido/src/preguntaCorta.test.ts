@@ -265,3 +265,60 @@ describe('C-PREGUNTA-CORTA · el tiempo hasta que aparece la oferta, antes y des
     sondeo.detener();
   });
 });
+
+describe('C-DRIVER-POCOS-MEGAS · la vuelta de siempre sin repetir lo pesado cada 5 s (17 dic 2026)', () => {
+  /** Driver: lo crítico cada vuelta; servicios, billetera y Flex solo cada minuto. */
+  function arrancarConPausa(op: ReturnType<typeof servidor>) {
+    const p = crearPreguntaCorta({
+      preguntar: op.preguntar,
+      cargar: op.cargar,
+      comoAntesTodoCadaMs: 60_000,
+    });
+    const sondeo = crearSondeo({ fn: p.vuelta, cadaMs: CADA_MS, topeMs: 20_000 });
+    return { p, sondeo };
+  }
+
+  it('apagada con pausa: lo crítico en cada vuelta y todo una vez por minuto (antes, todo cada 5 s)', async () => {
+    const op = servidor();
+    op.s.activa = false;
+    const { sondeo } = arrancarConPausa(op);
+    await vi.advanceTimersByTimeAsync(0);
+    await vi.advanceTimersByTimeAsync(55_000);
+    // 12 vueltas: la primera carga todo; las otras once, lo crítico.
+    expect(op.s.cargas.todo).toBe(1);
+    expect(op.s.cargas.critico).toBe(11);
+    sondeo.detener();
+  });
+
+  it('a los 60 s la vuelta vuelve a cargar todo', async () => {
+    const op = servidor();
+    op.s.activa = false;
+    const { sondeo } = arrancarConPausa(op);
+    await vi.advanceTimersByTimeAsync(0);
+    await vi.advanceTimersByTimeAsync(60_000);
+    expect(op.s.cargas.todo).toBe(2);
+    sondeo.detener();
+  });
+
+  it('un servidor que no la conoce (404) también lleva la pausa, y la oferta sigue llegando cada vuelta', async () => {
+    const op = servidor();
+    op.s.fallo = new ErrorApi('No existe.', 404);
+    const { sondeo } = arrancarConPausa(op);
+    await vi.advanceTimersByTimeAsync(0);
+    await vi.advanceTimersByTimeAsync(55_000);
+    expect(op.s.cargas.todo + op.s.cargas.critico).toBe(12);
+    expect(op.s.cargas.todo).toBe(1);
+    sondeo.detener();
+  });
+
+  it('sin la opción, la vuelta de siempre sigue cargando todo cada vuelta (restaurante, panel y cliente)', async () => {
+    const op = servidor();
+    op.s.activa = false;
+    const { sondeo } = arrancar(op);
+    await vi.advanceTimersByTimeAsync(0);
+    await vi.advanceTimersByTimeAsync(55_000);
+    expect(op.s.cargas.todo).toBe(12);
+    expect(op.s.cargas.critico).toBe(0);
+    sondeo.detener();
+  });
+});

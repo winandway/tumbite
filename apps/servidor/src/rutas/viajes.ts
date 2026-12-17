@@ -1,4 +1,6 @@
 import { agrupador } from '../agrupador';
+import { etapaDelViaje, rutaParaElMapa } from '../rutaMapaConductor';
+import { limiteIntentos } from '../seguridad';
 import { TEXTO_LIMITE_CREDITO, pagarDeudaAlGanar } from '../creditoConductor';
 import { contarViajePromo } from '../promoCarreras';
 import { contarViajeClienteConductor } from '../clientesConductor';
@@ -576,6 +578,58 @@ viajes.get('/conductor/operaciones/ofertas', async (c) => {
     }),
   });
 });
+
+/**
+ * C-RUTA-AL-PASAJERO (17 dic 2026, todos los países): la línea por las calles de la etapa en que va el
+ * conductor (hasta la recogida, la parada que toca o el destino), para dibujarla en su mapa de Google
+ * apenas acepta. Solo del viaje que es suyo. Nunca falla: sin línea, `puntos: null` y la app deja la
+ * línea recta. Ver `rutaMapaConductor.ts` (sin tráfico, tope propio por día, sin guardar nada).
+ */
+viajes.get(
+  '/conductor/operaciones/:id/ruta-mapa',
+  // Memoria del aislado, cero escrituras: 12 consultas cada 10 minutos por conductor.
+  limiteIntentos(12, 600_000, (c) => c.get('usuario')?.id ?? 'sin-sesion'),
+  async (c) => {
+    const u = exigir(c, 'repartidor');
+    const lat = Number(c.req.query('lat'));
+    const lng = Number(c.req.query('lng'));
+    if (!Number.isFinite(lat) || !Number.isFinite(lng) || Math.abs(lat) > 90 || Math.abs(lng) > 180)
+      throw new ErrorDatos('Falta tu ubicación.', undefined, 422);
+    const f = await base(c)
+      .prepare(
+        `SELECT v.estado, v.origen_lat, v.origen_lng, v.destino_lat, v.destino_lng
+           FROM operaciones o JOIN viajes v ON v.operacion_id = o.id
+          WHERE o.id = ? AND o.conductor_id = ? AND o.estado_general IN ('asignada', 'en_curso')`,
+      )
+      .bind(c.req.param('id'), u.id)
+      .first<{
+        estado: string;
+        origen_lat: number;
+        origen_lng: number;
+        destino_lat: number;
+        destino_lng: number;
+      }>();
+    if (!f) throw new ErrorDatos('Ese viaje ya no es tuyo.', undefined, 404);
+    const paradas = f.estado === 'en_curso' ? await paradasDe(base(c), c.req.param('id')) : [];
+    const { etapa, hacia } = etapaDelViaje(
+      {
+        estado: f.estado,
+        origen: { lat: Number(f.origen_lat), lng: Number(f.origen_lng) },
+        destino: { lat: Number(f.destino_lat), lng: Number(f.destino_lng) },
+      },
+      paradas,
+    );
+    const r = await rutaParaElMapa(c.env, base(c), { lat, lng }, hacia, etapa);
+    if (!r.puntos) console.warn(`rutas-mapa: sin línea (${r.motivo})`);
+    c.header('Cache-Control', 'private, no-store');
+    return c.json({
+      etapa: r.etapa,
+      puntos: r.puntos,
+      distanciaM: r.distanciaM,
+      duracionS: r.duracionS,
+    });
+  },
+);
 
 /**
  * El viaje en curso del conductor, con lo que necesita la pantalla (M4): a quién recoge, cuánto
