@@ -38,3 +38,7 @@ Dueño: investigador (17 dic 2026)
 - Qué se suma: «Grupo de sectores con un mismo precio» (C-GRUPO-SECTORES): la Moto de El Vigía a La Blanca, Caño Seco y sus sectores cobra 3 $ de día y 5 $ desde las 21:00, ida y vuelta, cargado desde el panel. Reemplaza lo de «después de las 12».
 - Riesgo: alto (cambia lo que cobra una zona entera). Se contiene igual: solo rige con la hoja tal cual encendida, no toca comisión ni bono, se deshace desde el panel con otro precio para el grupo y cada guardado deja su auditoría.
 - Puede esperar a la 1.0: no. Los conductores de Luis Villamizar trabajan esa zona esta noche y Richard autorizó cargarlo sin esperar su respuesta.
+
+Aprobado-por: Gerencia (sesión Gerencia de relevo, 17 dic 2026; órdenes de Richard en el chat de Gerencia: «En el día $3 y después de las 12 de la noche 5,25, ponla en 5», «5 por la noche, después de las 9 de la noche y $3 por el día» y «¿Estás autorizada a meter los pueblos y los barrios urgentes?»)
+Cambio: fe743a873e
+Cambio: 9bff44fbf0
