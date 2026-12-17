@@ -129,8 +129,14 @@ describe('C-PAGINA-ESTADO: la franja y los componentes', () => {
     expect(e.desde).not.toBeNull();
 
     await errores(m, UMBRAL_COMPONENTE.caida, '/datos/repartidor/estado');
-    await medida(m);
-    e = await calcularEstadoPublico(m.DB);
+    // C-ESTADO-RAFAGA-CORTA: una sola medición en rojo se muestra como lentitud...
+    const t = Date.now() + 5 * 60_000;
+    await medida(m, t);
+    e = await calcularEstadoPublico(m.DB, t);
+    expect(e.componentes.find((c) => c.clave === 'driver')?.nivel).toBe('degradado');
+    // ...y si se repite diez minutos después, ya es una interrupción.
+    await medida(m, t + 10 * 60_000);
+    e = await calcularEstadoPublico(m.DB, t + 10 * 60_000);
     expect(e.general).toBe('caida');
     expect(e.componentes.find((c) => c.clave === 'driver')?.nivel).toBe('caida');
 
@@ -430,33 +436,62 @@ describe('C-PAGINA-ESTADO: mirar no escribe y no sale nada interno', () => {
 });
 
 describe('C-PAGINA-ESTADO: lo automático', () => {
-  it('el reloj abre el incidente ante una caída, lo pasa a Vigilando y lo resuelve solo', async () => {
+  it('el reloj abre el incidente ante una caída que se repite, lo pasa a Vigilando (en amarillo) y lo resuelve solo', async () => {
     const m = mundo();
     await equipo(m);
-    expect((await vueltaEstadoPublico(m.DB)).cambios).toEqual([]);
+    const t = Date.now();
+    const min = (n: number) => t + n * 60_000;
+    expect((await vueltaEstadoPublico(m.DB, min(0))).cambios).toEqual([]);
     await errores(m, UMBRAL_COMPONENTE.caida, '/datos/conductor/panel-servicios');
-    const v = await vueltaEstadoPublico(m.DB);
+    // C-ESTADO-RAFAGA-CORTA: una sola medición en rojo no abre incidente (puede ser una ráfaga).
+    expect((await vueltaEstadoPublico(m.DB, min(10))).cambios).toEqual([]);
+    // Se repite diez minutos después: ahora sí.
+    const v = await vueltaEstadoPublico(m.DB, min(20));
     expect(v.cambios[0]).toContain('incidente automático abierto');
-    // Una segunda vuelta con la ráfaga no abre otro.
-    expect((await vueltaEstadoPublico(m.DB)).cambios).toEqual([]);
-    // La ráfaga pasa (los errores envejecen).
+    // Una vuelta más con la ráfaga no abre otro.
+    expect((await vueltaEstadoPublico(m.DB, min(30))).cambios).toEqual([]);
+    // La ráfaga pasa (los errores envejecen): Vigilando, y la página baja de «interrupción» a lentitud.
     await m.DB.prepare("UPDATE errores_servidor SET creado_en = datetime('now', '-2 hours')").run();
-    expect((await vueltaEstadoPublico(m.DB)).cambios[0]).toContain('vigilando');
-    await m.DB.prepare(
-      "UPDATE estado_actualizaciones SET creado_en = datetime('now', '-25 minutes') WHERE estado = 'vigilando'",
-    ).run();
-    expect((await vueltaEstadoPublico(m.DB)).cambios[0]).toContain('resuelto');
+    expect((await vueltaEstadoPublico(m.DB, min(40))).cambios[0]).toContain('vigilando');
     olvidarCacheEstado(m.DB);
-    const e = await calcularEstadoPublico(m.DB);
+    const vigilando = await calcularEstadoPublico(m.DB, min(40));
+    expect(vigilando.general).toBe('degradado');
+    await m.DB.prepare(
+      "UPDATE estado_actualizaciones SET creado_en = datetime('now', '-10 minutes') WHERE estado = 'vigilando'",
+    ).run();
+    expect((await vueltaEstadoPublico(m.DB, min(50))).cambios[0]).toContain('resuelto');
+    olvidarCacheEstado(m.DB);
+    const e = await calcularEstadoPublico(m.DB, min(50));
     expect(e.general).toBe('operativo');
     expect(e.historial[0]?.estado).toBe('resuelto');
+  });
+
+  it('C-ESTADO-RAFAGA-CORTA: una ráfaga de segundos que no se repite no abre incidente ni pone la página en «caída»', async () => {
+    const m = mundo();
+    await equipo(m);
+    const t = Date.now();
+    await vueltaEstadoPublico(m.DB, t);
+    await errores(m, UMBRAL_SATURACION.caida, '/datos/admin/resumen', 'D1 DB is overloaded');
+    expect((await vueltaEstadoPublico(m.DB, t + 10 * 60_000)).cambios).toEqual([]);
+    olvidarCacheEstado(m.DB);
+    const e = await calcularEstadoPublico(m.DB, t + 10 * 60_000);
+    expect(e.general).toBe('degradado');
+    expect(e.activos).toHaveLength(0);
+    expect(e.componentes.some((c) => c.nivel === 'caida')).toBe(false);
+    // Pasa la ráfaga: a los diez minutos vuelve a verde, sin que nadie cierre nada.
+    await m.DB.prepare("UPDATE errores_servidor SET creado_en = datetime('now', '-2 hours')").run();
+    await vueltaEstadoPublico(m.DB, t + 20 * 60_000);
+    olvidarCacheEstado(m.DB);
+    expect((await calcularEstadoPublico(m.DB, t + 20 * 60_000)).general).toBe('operativo');
   });
 
   it('si el equipo ya tomó el incidente automático, el reloj no lo cierra', async () => {
     const m = mundo();
     const token = await equipo(m);
+    const t = Date.now();
     await errores(m, UMBRAL_COMPONENTE.caida, '/datos/conductor/panel-servicios');
-    await vueltaEstadoPublico(m.DB);
+    await vueltaEstadoPublico(m.DB, t);
+    await vueltaEstadoPublico(m.DB, t + 10 * 60_000);
     const id = (await m.DB.prepare('SELECT id FROM estado_incidentes').first<{ id: string }>())!.id;
     await m.llamar(
       'POST',
@@ -465,7 +500,7 @@ describe('C-PAGINA-ESTADO: lo automático', () => {
       token,
     );
     await m.DB.prepare("UPDATE errores_servidor SET creado_en = datetime('now', '-2 hours')").run();
-    expect((await vueltaEstadoPublico(m.DB)).cambios).toEqual([]);
+    expect((await vueltaEstadoPublico(m.DB, t + 20 * 60_000)).cambios).toEqual([]);
   });
 });
 
@@ -955,7 +990,8 @@ describe('C-ESTADO-MEDIDO: cada servicio sale de su medición', () => {
     expect(await guardarMedicion(m.DB, await medir(m.DB, en(5)))).toBe(true);
     const fila = await m.DB.prepare('SELECT datos FROM estado_dias').first<{ datos: string }>();
     const dia = JSON.parse(fila!.datos) as { m: Record<string, [number, number, number]> };
-    expect(dia.m.driver).toEqual([5, 0, 1]);
+    // C-ESTADO-RAFAGA-CORTA: una sola medición en rojo cuenta como lentitud, no como interrupción.
+    expect(dia.m.driver).toEqual([5, 1, 0]);
     // A los 10 minutos de la última toca otra vez y se guarda: la comprobación es esa medición, real.
     expect(await medicionLeToca(m.DB, en(15))).toBe(true);
     expect(await guardarMedicion(m.DB, await medir(m.DB, en(15)))).toBe(true);
