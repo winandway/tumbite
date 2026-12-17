@@ -1,4 +1,4 @@
-import { versionMayor, versionMenor } from '@tumbite/compartido';
+import { versionMenor } from '@tumbite/compartido';
 import type { Env } from './env';
 import { versionesDe } from './rutas/versionesApp';
 import { leerCabeceraApp, plataformaDeCabeceraApp } from './versionApp';
@@ -19,6 +19,18 @@ export const MENSAJE_APP_VIEJA =
   'Tu versión de Divoox Driver ya no sirve para conectarse. Actualízala desde Google Play y vuelve a conectarte. Tu cuenta y tu saldo se quedan igual.';
 
 /**
+ * C-VERSION-MINIMA-POR-PLATAFORMA: lo mismo para el iPhone, que no tiene Google Play. En inglés está en
+ * mensajesEn.ts.
+ */
+export const MENSAJE_APP_VIEJA_IOS =
+  'Tu versión de Divoox Driver ya no sirve para conectarse. Actualízala desde la App Store o TestFlight y vuelve a conectarte. Tu cuenta y tu saldo se quedan igual.';
+
+/** El mensaje de «actualiza» que le toca a esta plataforma (iPhone: su tienda, nunca Google Play). */
+export function mensajeAppVieja(plataforma: string | null): string {
+  return plataforma === 'ios' ? MENSAJE_APP_VIEJA_IOS : MENSAJE_APP_VIEJA;
+}
+
+/**
  * ¿La app que hace esta petición (cabecera `x-tumbite-app`) está por debajo de la mínima? Solo
  * Driver; la web nunca (siempre es la última publicada). Devuelve la mínima, o null si sirve.
  */
@@ -30,7 +42,8 @@ export async function appDebajoDeMinima(
   const cab = leerCabeceraApp(cabecera);
   if (!cab || cab.app !== 'repartidor') return null;
   if (plataformaDeCabeceraApp(cabecera) === 'web') return null;
-  const { minima } = await versionesDe(db, env, 'repartidor');
+  // C-VERSION-MINIMA-POR-PLATAFORMA: el mínimo de Android no corta al iPhone.
+  const { minima } = await versionesDe(db, env, 'repartidor', plataformaDeCabeceraApp(cabecera));
   if (!minima) return null;
   return versionMenor(cab.version.join('.'), minima) ? minima : null;
 }
@@ -44,19 +57,29 @@ export async function conductoresConAppVieja(
   db: D1Database,
   env: Pick<Env, 'APP_VERSION_MINIMA'>,
 ): Promise<Set<string>> {
-  const { minima } = await versionesDe(db, env, 'repartidor');
   const viejos = new Set<string>();
-  if (!minima) return viejos;
+  // C-VERSION-MINIMA-POR-PLATAFORMA: cada teléfono se compara con el mínimo de SU plataforma. El
+  // iPhone sin mínimo propio nunca es viejo; quien tiene un teléfono al día no se frena.
+  const [android, ios] = await Promise.all([
+    versionesDe(db, env, 'repartidor', 'android'),
+    versionesDe(db, env, 'repartidor', 'ios'),
+  ]);
+  if (!android.minima && !ios.minima) return viejos;
   const { results } = await db
     .prepare(
-      `SELECT usuario_id, version FROM dispositivos
+      `SELECT usuario_id, version, plataforma FROM dispositivos
         WHERE app = 'repartidor' AND activo = 1 AND version IS NOT NULL`,
     )
-    .all<{ usuario_id: string; version: string }>();
-  const nueva = new Map<string, string | null>();
-  for (const r of results)
-    nueva.set(r.usuario_id, versionMayor(nueva.get(r.usuario_id), r.version));
-  for (const [id, v] of nueva) if (v && versionMenor(v, minima)) viejos.add(id);
+    .all<{ usuario_id: string; version: string; plataforma: string | null }>();
+  const alDia = new Set<string>();
+  const conocidos = new Set<string>();
+  for (const r of results) {
+    conocidos.add(r.usuario_id);
+    const minima =
+      r.plataforma === 'ios' ? ios.minima : r.plataforma === 'web' ? null : android.minima;
+    if (!minima || !versionMenor(r.version, minima)) alDia.add(r.usuario_id);
+  }
+  for (const id of conocidos) if (!alDia.has(id)) viejos.add(id);
   return viejos;
 }
 
