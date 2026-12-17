@@ -24,23 +24,57 @@ import { liberarSiNoEsSuyo, reservaVigente } from './internacional/libro';
 
 /** Cuántas arregla como mucho en una vuelta (cada una son dos filas del libro). */
 export const LOTE_RESERVAS_COLGADAS = 50;
-/** Cuántas filas de lo apartado mira como mucho en una vuelta (la ventana desde el corte). */
-const FILAS_VENTANA = 500;
+/**
+ * C-RESERVA-SIN-VENTANA: cuántos días hacia atrás mira como mucho, aunque el corte sea más viejo. Lo
+ * que siga apartado más tiempo ya estuvo en rojo en la salud todo ese tiempo (`saludReservasColgadas`).
+ */
+export const DIAS_VENTANA_RESERVAS = 30;
+/** La salud avisa lo que la reparación ya tendría que haber arreglado: corre cada media hora. */
+export const MINUTOS_SALUD_RESERVAS = 60;
 
 type Colgada =
   | { tipo: 'viaje'; operacionId: string; conductorId: string }
   | { tipo: 'comida'; pedidoId: string; repartidorId: string };
 
 /**
- * UNA pasada por lo apartado desde el corte y de más de N minutos, por FECHA con el índice parcial
- * `libro_reservado_fecha` (C-LECTURAS-VUELTA-RUTAS: nunca todas las reservas de la historia). De ahí
- * salen las candidatas; cada una se confirma después por su clave (viaje o pedido). Una devolución
- * de los últimos minutos que quede fuera de la ventana solo hace que se pida devolver otra vez, y
- * la devolución es idempotente.
- *
- * C-RESERVA-POR-VUELTA: se leen SIEMPRE las filas más nuevas (el corte es fijo y lo apartado desde
- * entonces solo crece), y de ahí se arregla primero lo que lleva más tiempo. Solo es candidato lo que
- * suma algo apartado, en los viajes y en la comida.
+ * Cada fila de lo apartado desde el corte (`?1`, nunca más de DIAS_VENTANA_RESERVAS días), por FECHA
+ * con el índice parcial `libro_reservado_fecha` (C-LECTURAS-VUELTA-RUTAS: nunca todas las reservas
+ * de la historia), con su viaje o su pedido. El viaje sale de la referencia
+ * «reserva_viaje:<viaje>:<conductor>:…» (por rango, sin LIKE); el pedido, de su columna.
+ */
+const FILAS_APARTADAS = `SELECT
+         CASE WHEN l.referencia >= 'reserva_viaje:' AND l.referencia < 'reserva_viaje;'
+              THEN substr(l.referencia, 15, instr(substr(l.referencia, 15), ':') - 1) END AS op,
+         CASE WHEN l.referencia >= 'reserva_viaje:' AND l.referencia < 'reserva_viaje;'
+              THEN NULL ELSE l.pedido_id END AS pedido,
+         l.cuenta_id, l.monto, l.creado_en
+    FROM libro l INDEXED BY libro_reservado_fecha
+   WHERE l.bolsillo = 'reservado'
+     AND l.creado_en >= max(?1, datetime('now', '-${DIAS_VENTANA_RESERVAS} days'))`;
+
+/**
+ * Fuera lo que sigue siendo suyo y en curso (no hay nada que arreglar todavía): su viaje sin terminar
+ * (ni cancelado, ni sin conductor, ni «no se presentó») o su pedido sin cancelar. Las mismas reglas
+ * que confirman cada una abajo, dentro de la consulta: lo que siguen haciendo, por mucho que sea, no
+ * ocupa el lote de lo que sí hay que arreglar.
+ */
+const NO_SIGUE_EN_CURSO = `NOT EXISTS (
+         SELECT 1 FROM operaciones o JOIN viajes v ON v.operacion_id = o.id
+          WHERE g.op IS NOT NULL AND o.id = g.op AND o.conductor_id = g.cuenta_id
+            AND o.estado_general NOT IN ('terminada', 'cancelada', 'sin_conductor')
+            AND v.estado <> 'no_show')
+     AND NOT EXISTS (
+         SELECT 1 FROM pedidos p
+          WHERE g.pedido IS NOT NULL AND p.id = g.pedido AND p.repartidor_id = g.cuenta_id
+            AND p.estado <> 'cancelado')`;
+
+/**
+ * C-RESERVA-SIN-VENTANA (16 dic 2026, hallazgo del revisor de la F0-1): la vuelta sumaba solo las 500
+ * filas más nuevas y lo colgado más viejo, con unos ciento cincuenta viajes después, quedaba fuera
+ * para siempre. Ahora la base suma cada viaje o pedido de la ventana y devuelve solo lo que sigue
+ * apartado (suma positiva) y ya no está en curso, de lo más viejo a lo más nuevo, hasta el lote.
+ * Cada candidata se confirma después por su clave (viaje o pedido): una devolución de los últimos
+ * minutos que quede fuera de la ventana solo hace que se pida devolver otra vez, y es idempotente.
  */
 export async function candidatasColgadas(
   db: D1Database,
@@ -49,68 +83,54 @@ export async function candidatasColgadas(
 ): Promise<Colgada[]> {
   const { results } = await db
     .prepare(
-      `SELECT l.cuenta_id, l.monto, l.referencia, l.pedido_id FROM libro l INDEXED BY libro_reservado_fecha
-        WHERE l.bolsillo = 'reservado' AND l.creado_en >= ?1 AND l.creado_en < datetime('now', ?2)
-        ORDER BY l.creado_en DESC LIMIT ?3`,
+      `SELECT g.op, g.pedido, g.cuenta_id FROM (
+         SELECT r.op, r.pedido, r.cuenta_id, MIN(r.creado_en) AS primera
+           FROM (${FILAS_APARTADAS} AND l.creado_en < datetime('now', ?2)) r
+          WHERE r.op IS NOT NULL OR r.pedido IS NOT NULL
+          GROUP BY r.op, r.pedido, r.cuenta_id
+         HAVING SUM(r.monto) > 0) g
+        WHERE ${NO_SIGUE_EN_CURSO}
+        ORDER BY g.primera
+        LIMIT ?3`,
     )
-    .bind(desde, `-${minutos} minutes`, FILAS_VENTANA)
-    .all<{
-      cuenta_id: string;
-      monto: number;
-      referencia: string | null;
-      pedido_id: string | null;
-    }>();
-  const sumas = new Map<string, { suma: number; colgada: Colgada }>();
-  // De la más vieja a la más nueva: con más candidatas que el lote, primero lo que más lleva.
-  for (const f of [...results].reverse()) {
-    const ref = f.referencia ?? '';
-    const colgada: Colgada | null = ref.startsWith('reserva_viaje:')
-      ? { tipo: 'viaje', operacionId: ref.split(':')[1] ?? '', conductorId: f.cuenta_id }
-      : f.pedido_id
-        ? { tipo: 'comida', pedidoId: f.pedido_id, repartidorId: f.cuenta_id }
-        : null;
-    if (!colgada) continue;
-    const clave = `${colgada.tipo === 'viaje' ? colgada.operacionId : colgada.pedidoId}|${f.cuenta_id}`;
-    const s = sumas.get(clave) ?? { suma: 0, colgada };
-    s.suma += Number(f.monto);
-    sumas.set(clave, s);
-  }
-  const conSaldo = [...sumas.values()].filter((s) => s.suma > 0).map((s) => s.colgada);
-  // Antes del tope, fuera lo que sigue siendo suyo y en curso: muchos viajes o pedidos en marcha no
-  // tapan a los que sí hay que arreglar.
-  const enCurso = await siguenEnCurso(db, conSaldo);
-  return conSaldo.filter((c) => !enCurso.has(claveColgada(c))).slice(0, LOTE_RESERVAS_COLGADAS);
+    .bind(desde, `-${minutos} minutes`, LOTE_RESERVAS_COLGADAS)
+    .all<{ op: string | null; pedido: string | null; cuenta_id: string }>();
+  return results.map((f): Colgada =>
+    f.op != null
+      ? { tipo: 'viaje', operacionId: f.op, conductorId: f.cuenta_id }
+      : { tipo: 'comida', pedidoId: f.pedido ?? '', repartidorId: f.cuenta_id },
+  );
 }
 
-const claveColgada = (c: Colgada) =>
-  c.tipo === 'viaje' ? `${c.operacionId}|${c.conductorId}` : `${c.pedidoId}|${c.repartidorId}`;
-
 /**
- * C-RESERVA-POR-VUELTA: de esas, cuáles siguen siendo de su conductor y en curso (no hay nada que
- * arreglar todavía). Las mismas reglas que confirman cada una abajo, en UNA llamada para todas.
+ * C-RESERVA-SIN-VENTANA: la pieza `reservasColgadas` de la salud. Rojo si algo sigue apartado de un
+ * viaje o un pedido que ya no está en curso y la reparación no lo arregló en más de una hora (dos
+ * vueltas del reloj): ni se devolvió ni se cobró. Cuenta desde que dejó de ser suyo (el viaje que se
+ * actualizó o el pedido que se canceló hace menos de una hora todavía tiene tiempo). Es pieza de
+ * operación: se ve en rojo y avisa, sin tumbar el sitio. Solo lee (nada escribe por mirar).
  */
-async function siguenEnCurso(db: D1Database, colgadas: Colgada[]): Promise<Set<string>> {
-  const viajes = colgadas.flatMap((c) => (c.tipo === 'viaje' ? [c.operacionId] : []));
-  const pedidos = colgadas.flatMap((c) => (c.tipo === 'comida' ? [c.pedidoId] : []));
-  if (!viajes.length && !pedidos.length) return new Set();
-  const [ops, peds] = await db.batch<{ id: string; cuenta: string }>([
-    db
-      .prepare(
-        `SELECT o.id, o.conductor_id AS cuenta FROM operaciones o JOIN viajes v ON v.operacion_id = o.id
-          WHERE o.id IN (SELECT value FROM json_each(?1)) AND o.conductor_id IS NOT NULL
-            AND o.estado_general NOT IN ('terminada', 'cancelada', 'sin_conductor') AND v.estado <> 'no_show'`,
-      )
-      .bind(JSON.stringify(viajes)),
-    db
-      .prepare(
-        `SELECT id, repartidor_id AS cuenta FROM pedidos
-          WHERE id IN (SELECT value FROM json_each(?1)) AND repartidor_id IS NOT NULL AND estado <> 'cancelado'`,
-      )
-      .bind(JSON.stringify(pedidos)),
-  ]);
-  return new Set(
-    [...(ops?.results ?? []), ...(peds?.results ?? [])].map((f) => `${f.id}|${f.cuenta}`),
-  );
+export async function saludReservasColgadas(db: D1Database): Promise<'ok' | 'error'> {
+  const vieja = await db
+    .prepare(
+      `SELECT 1 FROM (
+         SELECT r.op, r.pedido, r.cuenta_id
+           FROM (${FILAS_APARTADAS}) r
+          WHERE r.op IS NOT NULL OR r.pedido IS NOT NULL
+          GROUP BY r.op, r.pedido, r.cuenta_id
+         HAVING SUM(r.monto) > 0
+            AND MAX(CASE WHEN r.monto > 0 THEN r.creado_en END) < datetime('now', ?2)) g
+        WHERE ${NO_SIGUE_EN_CURSO}
+          AND NOT EXISTS (SELECT 1 FROM operaciones o
+                           WHERE g.op IS NOT NULL AND o.id = g.op
+                             AND o.actualizado_en >= datetime('now', ?2))
+          AND NOT EXISTS (SELECT 1 FROM pedidos p
+                           WHERE g.pedido IS NOT NULL AND p.id = g.pedido
+                             AND p.cancelado_en >= datetime('now', ?2))
+        LIMIT 1`,
+    )
+    .bind(await leerCorteReservas(db), `-${MINUTOS_SALUD_RESERVAS} minutes`)
+    .first();
+  return vieja ? 'error' : 'ok';
 }
 
 /** ¿El pedido ya no es de ese repartidor (o se canceló)? Por su clave. */

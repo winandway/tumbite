@@ -87,6 +87,7 @@ import { enVivo } from './rutas/enVivo';
 import { operacionCiudad } from './rutas/operacionCiudad';
 import { cuentasTrabadasRutas } from './rutas/cuentasTrabadas';
 import { reservasColgadasRutas } from './rutas/reservasColgadas';
+import { saludReservasColgadas } from './reservasColgadas';
 import { rutasCampana } from './campana';
 import { turnos } from './rutas/turnos';
 import { grupos } from './rutas/grupos';
@@ -761,6 +762,13 @@ app.get('/datos/salud', async (c) => {
   if (c.env.DB)
     piezas.viajes = await saludViajes(c.env.DB).catch((e: unknown) => {
       console.error('salud: viajes', e);
+      return 'error' as const;
+    });
+  // C-RESERVA-SIN-VENTANA: lo apartado de un viaje o pedido que ya no está en curso y que la
+  // reparación del reloj no arregló en más de una hora. Pieza de operación: rojo y aviso, el sitio sigue.
+  if (c.env.DB)
+    piezas.reservasColgadas = await saludReservasColgadas(c.env.DB).catch((e: unknown) => {
+      console.error('salud: reservas colgadas', e);
       return 'error' as const;
     });
   // C-TABULADOR-VIGIA: la semilla del tabulador de El Vigía (ok = sembrado; pendiente = sin la zona

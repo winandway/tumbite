@@ -828,7 +828,9 @@ viajes.post('/conductor/operaciones/:id/aceptar', async (c) => {
   });
   if (r.resultado === 'tomada' || r.resultado === 'ya_es_tuya') {
     // C-RESERVA-POR-VUELTA: con el viaje ya suyo, su comisión tiene que estar apartada (otra petición
-    // suya pudo devolverla mientras tanto). Si no alcanza, el viaje sigue y queda para el equipo.
+    // suya pudo devolverla mientras tanto). Si no alcanza, el viaje sigue y queda para el equipo:
+    // al terminarlo sin nada cobrado, la pieza «viajes» de la salud se pone en rojo
+    // (C-RESERVA-SIN-VENTANA lo prueba).
     if (comision && !(await reservaDeViaje(base(c), id, u.id)).apartada) {
       const otra = await reservarComisionViaje(base(c), comision);
       if (!otra.ok)
