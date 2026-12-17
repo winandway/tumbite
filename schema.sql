@@ -1702,6 +1702,8 @@ CREATE TABLE IF NOT EXISTS vehiculo_documentos (
   creado_en TEXT NOT NULL DEFAULT (datetime('now'))
 );
 CREATE INDEX IF NOT EXISTS vehiculo_documentos_vehiculo ON vehiculo_documentos(vehiculo_id, tipo, estado);
+-- C-POR-REVISAR-UNA-COLA: los documentos del vehículo por revisar (la cola, el número del menú y el timbre) por estado y fecha.
+CREATE INDEX IF NOT EXISTS vehiculo_documentos_revision ON vehiculo_documentos(estado, creado_en);
 -- C-FOTO-ES-VEHICULO (7 dic 2026): cuántas veces la IA no dejó entrar una foto del vehículo porque
 -- con seguridad no lo mostraba (una captura de la tienda, otra cosa). A la tercera entra igual, en rojo.
 CREATE TABLE IF NOT EXISTS vehiculo_fotos_frenadas (
