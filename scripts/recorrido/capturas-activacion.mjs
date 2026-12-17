@@ -2,8 +2,7 @@
 // LOCAL propio, las capturas de la ayuda interna «Verificación única y barra de activación»: un
 // conductor real a medio camino (identidad enviada y su moto en revisión) y el superadmin abierto en
 // su Verificación y en la bandeja. NO toca el sitio de pruebas ni producción. Datos neutros.
-//   activacion-barra-<es|en>   → la barra de activación de su ficha en Verificaciones
-//   activacion-bandeja-<es|en> → la pestaña Pendientes, ordenada «Más cerca de activarse»
+//   activacion-bandeja-<es|en> → la pestaña «Documentos por revisar», ordenada «Más cerca de activarse»
 //   → ~/Divoox-privado/ayuda-interna/{originales,capturas} (privadas, fuera del repositorio)
 // En español, una ciudad de habla hispana (El Vigía); en inglés, Estados Unidos (Miami).
 // Antes: npm run build -w @tumbite/panel
@@ -208,25 +207,17 @@ try {
     ]);
     const s = await ctx.newPage();
 
-    await s.goto(`/panel/${ruta}/verifications/${c.usuario.id}`);
-    const barra = s.getByTestId('barra-activacion');
-    await barra.waitFor({ timeout: 60_000 });
-    await espera(800);
-    let png = join(ORIGINALES_PRIVADAS, `activacion-barra-${idioma}.png`);
-    await barra.screenshot({ path: png });
-    guardar(png, `activacion-barra-${idioma}`);
-
+    // La ficha de la persona ya no lleva la barra de activación (la reemplazó la luz de KycSimple, que
+    // saca capturas-kyc-simple.mjs): aquí solo se toma la lista «Documentos por revisar».
     await s.goto(`/panel/${ruta}/verifications`);
     await s.getByTestId('kyc-lista').waitFor({ timeout: 60_000 });
     await s.getByTestId('orden-bandeja').selectOption('cerca');
-    // Solo la ciudad de esta pasada (en inglés, Estados Unidos; en español, El Vigía).
-    await s
-      .locator('select', { has: s.locator(`option[value="${zonaId}"]`) })
-      .first()
-      .selectOption(zonaId);
+    // Solo la persona de esta pasada (en inglés, Estados Unidos; en español, El Vigía): el filtro de
+    // ciudad ya no es una lista nativa, así que se busca por su nombre.
+    await s.locator('main input:not([type=checkbox])').first().fill(nombre);
     await s.getByText(nombre).first().waitFor({ timeout: 30_000 });
     await espera(800);
-    png = join(ORIGINALES_PRIVADAS, `activacion-bandeja-${idioma}.png`);
+    const png = join(ORIGINALES_PRIVADAS, `activacion-bandeja-${idioma}.png`);
     await s.screenshot({ path: png });
     guardar(png, `activacion-bandeja-${idioma}`);
     await ctx.close();

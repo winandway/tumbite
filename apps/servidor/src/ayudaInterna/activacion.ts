@@ -54,7 +54,7 @@ export const verificacionUnica: Record<IdiomaAyuda, GuiaAyuda> = {
       cap(
         'bandeja',
         'es',
-        'La pestaña Por revisar de Verificaciones con la etiqueta «Nuevo», lo que subió cada persona, las casillas «En verde» y el orden «Más cerca de activarse».',
+        'La pestaña «Documentos por revisar» de Verificaciones con la etiqueta «Nuevo», lo que subió cada persona, las casillas «En verde» y el orden «Más cerca de activarse».',
         'Un pendiente por conductor, con lo que espera.',
       ),
     ],
@@ -111,7 +111,7 @@ export const verificacionUnica: Record<IdiomaAyuda, GuiaAyuda> = {
       cap(
         'bandeja',
         'en',
-        'The To review tab in Verifications with the «New» label, what each person uploaded, the «In green» boxes and the «Closest to activation» order.',
+        'The «Documents to review» tab in Verifications with the «New» label, what each person uploaded, the «In green» boxes and the «Closest to activation» order.',
         'One pending item per driver, with what is waiting.',
       ),
     ],
