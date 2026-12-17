@@ -8,6 +8,7 @@ import {
   relojEnPausa,
   saludReloj,
   leerMarcasPeriodicas,
+  MS_TAREA_NUEVA,
   saludRelojHorarias,
   tomarMinuto,
 } from './reloj';
@@ -1040,5 +1041,38 @@ describe('C-RELOJ-HORARIAS · las tareas de cada hora no se pierden si una vuelt
     expect(await saludRelojHorarias(m.DB, tareas, ahora)).toBe('ok');
     await poner('2026-12-12T01');
     expect(await saludRelojHorarias(m.DB, tareas, ahora)).toBe('error');
+  });
+
+  // C-SEMAFORO-TAREA-NUEVA (17 dic 2026): la publicación del tren a57971b quedó marcada como fallida
+  // aunque estaba sana. La copia de la base nació en esa versión, no tenía marca a las 00:57 (la primera
+  // vuelta en la versión nueva llegó después) y el semáforo la leyó como «error».
+  it('C-SEMAFORO-TAREA-NUEVA: una tarea nueva sin marca es «pendiente» en los primeros minutos de la versión, no «error»', async () => {
+    const m = mundo();
+    const tareas = [
+      { nombre: 'vieja', cada: 'hora' as const },
+      { nombre: 'copia_base', cada: 'hora' as const },
+    ];
+    const ahora = new Date('2026-12-17T00:57:00Z');
+    await m.DB.prepare(
+      "INSERT INTO config (clave, valor) VALUES ('reloj_periodicas', ?) ON CONFLICT(clave) DO UPDATE SET valor = excluded.valor",
+    )
+      .bind(JSON.stringify({ vieja: '2026-12-17T00' }))
+      .run();
+    // Instancia de la versión recién publicada (4 minutos): la tarea nueva espera su primera vuelta.
+    expect(await saludRelojHorarias(m.DB, tareas, ahora, 4 * 60_000)).toBe('pendiente');
+    // Pasados los primeros minutos, una tarea que nunca corrió vuelve a ser «error».
+    expect(await saludRelojHorarias(m.DB, tareas, ahora, MS_TAREA_NUEVA + 1)).toBe('error');
+    // Sin la edad (la regla de antes), también «error»: no se esconde nada por defecto.
+    expect(await saludRelojHorarias(m.DB, tareas, ahora)).toBe('error');
+    // Una tarea CON marca vieja es «error» aunque la instancia sea nueva: eso no es «nueva».
+    await m.DB.prepare("UPDATE config SET valor = ? WHERE clave = 'reloj_periodicas'")
+      .bind(JSON.stringify({ vieja: '2026-12-16T20', copia_base: '2026-12-17T00' }))
+      .run();
+    expect(await saludRelojHorarias(m.DB, tareas, ahora, 60_000)).toBe('error');
+    // Con su marca al día, todo en verde.
+    await m.DB.prepare("UPDATE config SET valor = ? WHERE clave = 'reloj_periodicas'")
+      .bind(JSON.stringify({ vieja: '2026-12-17T00', copia_base: '2026-12-17T00' }))
+      .run();
+    expect(await saludRelojHorarias(m.DB, tareas, ahora, 60_000)).toBe('ok');
   });
 });

@@ -145,7 +145,7 @@ import { conEstadoInicial, esPaginaEstado } from './estadoPublico';
 import { repartidorGrandes } from './rutas/repartidorGrandes';
 import { perfilConductor } from './rutas/perfilConductor';
 import { interno, saludTiempoReal } from './rutas/interno';
-import { relojEnPausa, saludReloj, saludRelojHorarias } from './reloj';
+import { ARRANQUE_INSTANCIA, relojEnPausa, saludReloj, saludRelojHorarias } from './reloj';
 import { alertarCanario } from './canario';
 import { contadorDesconexiones } from './historialConexion';
 import { contadorRecargas } from './recargasPagoMovil';
@@ -838,6 +838,9 @@ app.get('/datos/salud', async (c) => {
             ? [{ nombre: t.nombre, cada: 'hora' as const }]
             : [],
       ),
+      new Date(),
+      // C-SEMAFORO-TAREA-NUEVA: una tarea nueva sin marca no es error en los primeros minutos de la versión.
+      Date.now() - ARRANQUE_INSTANCIA,
     ).catch((e: unknown) => {
       console.error('salud: tareas horarias del reloj', e);
       return 'error' as const;
