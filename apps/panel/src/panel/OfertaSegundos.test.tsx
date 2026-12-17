@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { OfertaSegundos } from './OfertaSegundos';
@@ -11,7 +11,12 @@ import { PermisosContexto } from './permisosPanel';
  */
 const json = (d: unknown, status = 200) =>
   new Response(JSON.stringify(d), { status, headers: { 'content-type': 'application/json' } });
-afterEach(() => vi.unstubAllGlobals());
+// El borrador de una prueba se guarda al cerrarla: cada prueba empieza sin borradores.
+beforeEach(() => localStorage.clear());
+afterEach(() => {
+  vi.unstubAllGlobals();
+  localStorage.clear();
+});
 
 function montar(puede = true, idioma: 'es' | 'en' = 'es') {
   const llamadas: { metodo: string; cuerpo: unknown }[] = [];

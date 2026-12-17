@@ -4,11 +4,14 @@ import {
   ErrorApi,
   type Idioma,
   SERVICIOS_VIAJE,
+  almacenNavegador,
   enIdioma,
   nombreServicioMonitoreo,
   servicioDeOperacion,
+  useBorrador,
 } from '@tumbite/compartido';
 import { pedir } from './api';
+import { AvisoBorrador } from './AvisoBorrador';
 import { AyudaAqui } from './AyudaAqui';
 import { MenuTresPuntos } from './MenuTresPuntos';
 import { usePermisos } from './permisosPanel';
@@ -32,6 +35,18 @@ type Estado = {
 };
 /** Lo que se escribe en las casillas (texto, para poder borrar y volver a escribir). */
 type Fila = { servicio: AjusteSegundosOferta['servicio']; pais: string; segundos: string };
+/** Lo que se escribe, con su borrador (reglas-formularios: nada se pierde al salir). */
+type Valores = { general: string; filas: Fila[] };
+const VACIO: Valores = { general: '', filas: [] };
+
+const desdeServidor = (e: { general: number; ajustes: AjusteSegundosOferta[] }): Valores => ({
+  general: String(e.general),
+  filas: e.ajustes.map((a) => ({
+    servicio: a.servicio,
+    pais: a.pais ?? '',
+    segundos: String(a.segundos),
+  })),
+});
 
 const T = {
   es: {
@@ -128,28 +143,28 @@ export function OfertaSegundos({ idioma }: { idioma: Idioma }) {
   const { puedeVer } = usePermisos();
   const puede = puedeVer('config.editar');
   const [estado, setEstado] = useState<Estado | null>(null);
-  const [general, setGeneral] = useState('');
-  const [filas, setFilas] = useState<Fila[]>([]);
   const [enviando, setEnviando] = useState(false);
   const [aviso, setAviso] = useState<{ ok: boolean; texto: string } | null>(null);
+  const b = useBorrador<Valores>({
+    formulario: 'oferta-segundos',
+    inicial: VACIO,
+    almacen: almacenNavegador,
+  });
+  const { cargarBase, cargar: cargarGuardado, cambiar } = b;
+  const { general, filas } = b.valores;
+  const setGeneral = (v: string) => cambiar('general', v);
+  const setFilas = (f: (x: Fila[]) => Fila[]) => cambiar('filas', f(b.valores.filas));
 
   const cargar = useCallback(() => {
     pedir<Estado>('GET', '/datos/admin/oferta-segundos')
       .then((e) => {
         setEstado(e);
-        setGeneral(String(e.general));
-        setFilas(
-          e.ajustes.map((a) => ({
-            servicio: a.servicio,
-            pais: a.pais ?? '',
-            segundos: String(a.segundos),
-          })),
-        );
+        cargarBase(desdeServidor(e));
       })
       .catch((e: unknown) =>
         setAviso({ ok: false, texto: e instanceof ErrorApi ? e.message : t.falla }),
       );
-  }, [t.falla]);
+  }, [cargarBase, t.falla]);
   useEffect(cargar, [cargar]);
 
   const min = estado?.min ?? 15;
@@ -172,14 +187,19 @@ export function OfertaSegundos({ idioma }: { idioma: Idioma }) {
     }
     setEnviando(true);
     try {
-      await pedir('PUT', '/datos/admin/oferta-segundos', {
-        general: Number(general),
-        ajustes: filas.map((f) => ({
-          servicio: f.servicio,
-          pais: f.pais || null,
-          segundos: Number(f.segundos),
-        })),
-      });
+      const nuevo = await pedir<{ general: number; ajustes: AjusteSegundosOferta[] }>(
+        'PUT',
+        '/datos/admin/oferta-segundos',
+        {
+          general: Number(general),
+          ajustes: filas.map((f) => ({
+            servicio: f.servicio,
+            pais: f.pais || null,
+            segundos: Number(f.segundos),
+          })),
+        },
+      );
+      cargarGuardado(desdeServidor(nuevo));
       setAviso({ ok: true, texto: t.guardado });
       cargar();
     } catch (err) {
@@ -202,6 +222,11 @@ export function OfertaSegundos({ idioma }: { idioma: Idioma }) {
       <p className="ficha-nota">{t.ayuda}</p>
       {estado ? (
         <form onSubmit={(e) => void guardar(e)} noValidate>
+          <AvisoBorrador
+            visible={b.recuperado}
+            idioma={idioma}
+            empezar={() => void b.empezarDeNuevo()}
+          />
           <label className="campo">
             <span>{t.general}</span>
             <span className="casilla-fila">
