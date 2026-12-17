@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { SuperKyc } from './SuperKyc';
+import { SuperKyc, leerEstado } from './SuperKyc';
 import { ConfiguracionVerificaciones } from './ConfiguracionVerificaciones';
 import { compararDatos, nombresCoinciden } from './kycComparar';
 import { isValidElement, type ReactElement } from 'react';
@@ -165,7 +165,7 @@ describe('C-VERIFICACIONES-BANDEJA · la bandeja', () => {
     const llamadas = bandeja([fila()], { por_revisar: 1, pueden_trabajar: 4, rechazado: 2 });
     render(<SuperKyc base={BASE} idioma="es" id={null} />);
     expect(await screen.findByRole('tab', { name: 'Pueden trabajar (4)' })).toBeInTheDocument();
-    expect(screen.getByRole('tab', { name: 'Por revisar (1)' })).toHaveAttribute(
+    expect(screen.getByRole('tab', { name: 'Documentos por revisar (1)' })).toHaveAttribute(
       'aria-selected',
       'true',
     );
@@ -179,6 +179,40 @@ describe('C-VERIFICACIONES-BANDEJA · la bandeja', () => {
     );
   });
 
+  it('C-POR-REVISAR-UNA-COLA: «Documentos por revisar» es la única cola (sin pestaña «Vehículos»), verde en cero y con la etiqueta de la foto', async () => {
+    bandeja(
+      [
+        fila({
+          porDecidir: ['vehiculo'],
+          subido: { que: 'doc_vehiculo:foto_placa', en: haceHoras(48), nuevo: false },
+        }),
+      ],
+      {
+        por_revisar: 1,
+        pueden_trabajar: 4,
+      },
+    );
+    const { unmount } = render(<SuperKyc base={BASE} idioma="es" id={null} />);
+    const cola = await screen.findByRole('tab', { name: 'Documentos por revisar (1)' });
+    expect(cola).not.toHaveClass('al-dia');
+    expect(screen.queryByTestId('pestana-vehiculos')).toBeNull();
+    expect(screen.queryByRole('tab', { name: /Vehículos/ })).toBeNull();
+    // Dice qué subió y lo que espera, con las palabras de la foto del vehículo.
+    expect(screen.getByTestId('kyc-subido')).toHaveTextContent('Subió la foto de la placa');
+    expect(screen.getByText('Por decidir: Vehículo y sus fotos')).toBeInTheDocument();
+    unmount();
+    // En cero, la pestaña se pone verde: nada espera al equipo.
+    bandeja([], { por_revisar: 0, pueden_trabajar: 4 });
+    render(<SuperKyc base={BASE} idioma="es" id={null} />);
+    expect(await screen.findByRole('tab', { name: 'Documentos por revisar (0)' })).toHaveClass(
+      'al-dia',
+    );
+  });
+
+  it('una preferencia guardada con la pestaña vieja «vehiculos» abre la cola', () => {
+    expect(leerEstado('vehiculos')).toBe('por_revisar');
+  });
+
   it('C-KYC-UN-SOLO-LUGAR: «Por revisar» va primero; luego «Pueden trabajar» y «No pueden trabajar todavía», cada una con su explicación', async () => {
     const llamadas = bandeja([fila()], { por_revisar: 1, pueden_trabajar: 4, no_pueden: 2 });
     render(<SuperKyc base={BASE} idioma="es" id={null} />);
@@ -188,7 +222,7 @@ describe('C-VERIFICACIONES-BANDEJA · la bandeja', () => {
       .map((t) => t.textContent)
       .filter((x) => !x?.startsWith('Divoox'));
     expect(pestanas.slice(0, 5)).toEqual([
-      'Por revisar (1)',
+      'Documentos por revisar (1)',
       'Pueden trabajar (4)',
       'No pueden trabajar todavía (2)',
       'Rechazadas',
@@ -351,7 +385,7 @@ describe('C-VERIFICACION-UNICA · un pendiente por conductor', () => {
     vi.stubGlobal('confirm', () => true);
     render(<SuperKyc base={BASE} idioma="es" id={null} />);
     const filas = await screen.findAllByTestId('kyc-fila');
-    expect(within(filas[1]!).getByText('Por decidir: Vehículo')).toBeInTheDocument();
+    expect(within(filas[1]!).getByText('Por decidir: Vehículo y sus fotos')).toBeInTheDocument();
     // En «Pendientes», quien solo espera su moto dice cuánto lleva esperando, no «aprobada».
     expect(within(filas[1]!).getByTestId('kyc-espera')).toBeInTheDocument();
     // C-REGALO-ARRANQUE-LOTE: todo conductor se puede marcar (para el regalo), pero marcar a quien no

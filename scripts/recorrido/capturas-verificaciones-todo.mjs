@@ -1,10 +1,9 @@
 /* global document */
-// C-VERIFICACIONES-VEHICULOS y C-MENU-POR-USO (25 nov 2026) — todos los países. Toma, contra un servidor
-// LOCAL propio, las capturas de la ayuda interna: la pestaña «Vehículos» de Verificaciones (una moto
-// que espera revisión, con su conductor, su placa y sus fotos) y el menú del panel ordenado por uso.
-// Además PRUEBA la pantalla: aprueba la moto desde la pestaña y exige que el número de la pestaña baje y
-// que la consola no tenga errores. NO toca el sitio de pruebas ni producción. Datos neutros.
-//   activacion-vehiculos-<es|en> → Verificaciones, pestaña Vehículos, «Esperan revisión»
+// C-POR-REVISAR-UNA-COLA y C-MENU-POR-USO (25 nov y 17 dic 2026) — todos los países. Toma, contra un
+// servidor LOCAL propio, la captura del menú del panel ordenado por uso y PRUEBA la pantalla de
+// Verificaciones: una sola cola «Documentos por revisar» con la moto que espera (sin pestaña «Vehículos»),
+// que la consola no tenga errores y que no se desborde a 375 px. NO toca el sitio de pruebas ni
+// producción. Datos neutros.
 //   menu-por-uso-<es|en>         → el menú lateral del superadmin
 //   → ~/Divoox-privado/ayuda-interna/{originales,capturas} (privadas, fuera del repositorio: C-AYUDA-INTERNA)
 // En español, una ciudad de habla hispana (El Vigía); en inglés, Estados Unidos (Miami).
@@ -243,57 +242,34 @@ try {
     s.on('pageerror', (e) => fallos.push(`${idioma} página: ${e.message}`));
 
     await s.goto(`/panel/${ruta}/verifications`);
-    const pestana = s.getByTestId('pestana-vehiculos');
-    await pestana.waitFor({ timeout: 60_000 });
-    await pestana.click();
+    // C-POR-REVISAR-UNA-COLA: la moto que espera sale en la cola única; la pestaña «Vehículos» ya no existe.
+    const cola = s.getByTestId('pestana-por_revisar');
+    await cola.waitFor({ timeout: 60_000 });
+    await cola.click();
     await s
       .locator('select', { has: s.locator(`option[value="${zonaId}"]`) })
       .first()
       .selectOption(zonaId);
     await s.getByText(T.enRevision[0]).first().waitFor({ timeout: 30_000 });
+    if ((await s.getByTestId('pestana-vehiculos').count()) > 0)
+      fallos.push(`${idioma}: sigue la pestaña «Vehículos» (C-POR-REVISAR-UNA-COLA)`);
     await espera(1200);
-    let png = join(ORIGINALES_PRIVADAS, `activacion-vehiculos-${idioma}.png`);
-    await s.screenshot({ path: png });
-    guardar(png, `activacion-vehiculos-${idioma}`);
 
     // El menú lateral entero, ordenado por uso.
     // Alto de sobra para que el menú quepa entero, sin cortarse al final.
     await s.setViewportSize({ width: 1280, height: 2300 });
     await espera(600);
     const menu = s.locator('nav.panel-menu');
-    png = join(ORIGINALES_PRIVADAS, `menu-por-uso-${idioma}.png`);
+    const png = join(ORIGINALES_PRIVADAS, `menu-por-uso-${idioma}.png`);
     await menu.screenshot({ path: png });
     await s.setViewportSize({ width: 1280, height: 900 });
     guardar(png, `menu-por-uso-${idioma}`);
 
-    // La prueba de verdad: aprobar los papeles y la moto ahí mismo y ver bajar el número.
-    const antes = await pestana.textContent();
-    const fila = s.getByTestId('vehiculo-fila').filter({ hasText: T.enRevision[0] });
-    s.on('dialog', (d) => void d.accept());
-    const aprobarDoc = fila.getByRole('button', { name: /^(Aprobar documento|Approve document)$/ });
-    for (let i = 0; i < 8 && (await aprobarDoc.count()) > 0; i++) {
-      await aprobarDoc.first().click();
-      await espera(900);
-    }
-    await fila.getByRole('button', { name: T.aprobar }).click();
-    await s.waitForFunction(
-      (a) => document.querySelector('[data-testid="pestana-vehiculos"]')?.textContent !== a,
-      antes,
-      { timeout: 20_000 },
-    );
-    console.log(`${idioma}: pestaña antes «${antes}», después «${await pestana.textContent()}»`);
-    // La lista «Sin enviar» trae al que no mandó su moto, sin botón de aprobar.
-    await s.getByTestId('vehiculos-registrado').click();
-    await s.getByText(T.sinEnviar[0]).first().waitFor({ timeout: 20_000 });
-    png = join(ORIGINALES_PRIVADAS, `activacion-vehiculos-sin-enviar-${idioma}.png`);
-    await s.screenshot({ path: png });
     // A 375 px no se desborda.
     await s.setViewportSize({ width: 375, height: 812 });
     await espera(600);
     const ancho = await s.evaluate(() => document.documentElement.scrollWidth);
     if (ancho > 380) fallos.push(`${idioma}: la pestaña se desborda a 375 px (${ancho})`);
-    png = join(ORIGINALES_PRIVADAS, `activacion-vehiculos-celular-${idioma}.png`);
-    await s.screenshot({ path: png, fullPage: false });
     await ctx.close();
   }
 } finally {
