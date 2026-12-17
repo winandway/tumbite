@@ -2,6 +2,7 @@ import {
   FORMATO_FECHA_CORTE,
   PASOS_REVERSO,
   type PoliticaPlazoPapeles,
+  conRequisitosPorHecho,
   diasRestantes,
   hitoQueToca,
   politicaPlazoDeFabrica,
@@ -79,7 +80,10 @@ export function politicaDesdeConfig(pais: string, valor: string | null): Politic
   if (!valor) return fabrica;
   try {
     const r = esquemaGuardado.safeParse(JSON.parse(valor));
-    return r.success && r.data.plazoPapeles ? { ...fabrica, ...r.data.plazoPapeles } : fabrica;
+    // C-CASCO-POR-HECHO: lo que el equipo haya guardado nunca quita los requisitos dados por hecho.
+    return r.success && r.data.plazoPapeles
+      ? conRequisitosPorHecho({ ...fabrica, ...r.data.plazoPapeles })
+      : fabrica;
   } catch {
     return fabrica;
   }

@@ -637,13 +637,6 @@ try {
     'aprobar la moto',
   );
   ok(
-    await equipo('PUT', `/datos/admin/cumplimientos/${ids.conductor}/casco_pasajero`, {
-      estado: 'aprobado',
-      vehiculoId: moto,
-    }),
-    'aprobar el casco',
-  );
-  ok(
     await equipo('PUT', `/datos/admin/habilitaciones/${ids.conductor}/moto`, {
       estado: 'aprobada',
     }),

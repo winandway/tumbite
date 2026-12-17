@@ -271,7 +271,6 @@ function rutasMotoDePais(diagnostico: App, p: PaisDePruebas) {
         ['licencia_moto', '', 'documento_conductor'],
         ['edad_minima_21', '', 'sistema'],
         ['seguro_pasajeros', veh, 'sistema'],
-        ['casco_pasajero', veh, 'sistema'],
       ].map(([req, v, fuente]) =>
         db
           .prepare(

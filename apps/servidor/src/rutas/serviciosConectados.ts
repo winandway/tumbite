@@ -293,7 +293,6 @@ const NOMBRE_REQUISITO: Record<string, [string, string]> = {
   seguro_vehiculo: ['Seguro', 'Insurance'],
   seguro_pasajeros: ['Seguro', 'Insurance'],
   inspeccion_vehiculo: ['Inspección del vehículo', 'Vehicle inspection'],
-  casco_pasajero: ['Casco para el pasajero (foto)', 'Passenger helmet (photo)'],
 };
 
 /**

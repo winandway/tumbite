@@ -2629,7 +2629,6 @@ diagnostico.post('/interno/diagnostico/moto/armar', async (c) => {
       ['licencia_moto', '', 'sistema'],
       ['edad_minima_21', '', 'sistema'],
       ['seguro_pasajeros', veh, 'sistema'],
-      ['casco_pasajero', veh, 'sistema'],
     ].map(([req, v, fuente]) =>
       db
         .prepare(

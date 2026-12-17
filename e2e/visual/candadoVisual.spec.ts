@@ -1582,7 +1582,6 @@ test.describe('C-CANDADO-VISUAL · El PIN mata el mapa (C-PIN-MATA-MAPA)', () =>
     const caja = page.getByTestId('codigo-a-la-vista');
     await expect(caja).toBeVisible({ timeout: 30_000 });
     await page.getByTestId('viaje-pin').fill(PIN_ENTRADA);
-    await page.getByTestId('viaje-casco-pin').click();
     await expect(page.getByTestId('viaje-iniciar-pin')).toBeVisible({ timeout: 30_000 });
     await caja.scrollIntoViewIfNeeded();
     await quieta(page);

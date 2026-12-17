@@ -2381,11 +2381,11 @@ export const DOCS_PUBLICOS: readonly GuiaPublica[] = [
   "pasos": [
    "Conéctate y espera una oferta. Revisa la ganancia y la ruta, y toca «Aceptar».",
    "Ve al punto de recogida y desliza la barra «Desliza al llegar» cuando estés ahí.",
-   "Ofrece el casco al pasajero, confírmalo en la app y escribe su código si la app lo pide.",
+   "Escribe el código del pasajero si la app lo pide. Un consejo amable: lleva un casco para tu pasajero.",
    "Llévalo a su destino y toca «Terminar». En efectivo, cobra el total que muestra la app.",
    "Si el pasajero cancela tarde o no aparece, el cargo es para ti."
   ],
-  "cuerpo": "Cada oferta te muestra antes de aceptar lo que ganas, dónde recoges, a dónde vas, cuánto dura y cómo paga el pasajero. Al llegar, desliza la barra «Desliza al llegar». El pasajero tiene unos minutos de espera incluidos; si no aparece, puedes cerrar el viaje como «no se presentó» y recibes el cargo. Para empezar, confirma que el pasajero lleva casco y, si la ciudad lo usa, escribe el código que te dice. Al llegar al destino, toca «Terminar»."
+  "cuerpo": "Cada oferta te muestra antes de aceptar lo que ganas, dónde recoges, a dónde vas, cuánto dura y cómo paga el pasajero. Al llegar, desliza la barra «Desliza al llegar». El pasajero tiene unos minutos de espera incluidos; si no aparece, puedes cerrar el viaje como «no se presentó» y recibes el cargo. Para empezar, si la ciudad lo usa, escribe el código que te dice el pasajero. Un consejo: lleva un casco para tu pasajero. Al llegar al destino, toca «Terminar»."
  },
  {
   "idioma": "es",
@@ -2658,7 +2658,7 @@ export const DOCS_PUBLICOS: readonly GuiaPublica[] = [
    "Escribe el PIN que te dice el pasajero.",
    "Desliza para iniciar el viaje."
   ],
-  "cuerpo": "Por ejemplo: te piden una moto desde un salón de una universidad de El Vigía y en la puerta no te dejan pasar. No tienes que entrar. En la pantalla del viaje, antes de llegar, toca «¿Ya estás con el pasajero? Empieza con su PIN». Si el GPS dice que estás lejos pero ya llegaste (el punto del pasajero quedó mal marcado), igual puedes deslizar «Desliza al llegar». Al pasajero le llega el aviso con sonido y los dos ven la cuenta regresiva de la espera. Si marcas «Llegué» lejos del punto y el viaje no empieza con el PIN del pasajero, el cobro por espera o por cancelación no se hace solo: lo revisa el equipo. Con el PIN correcto, el viaje empieza normal. Escribe el PIN de 4 números que el pasajero ve en su app. En moto, marca que llevas casco y le ofreciste uno. Luego desliza para iniciar el viaje. Con el PIN correcto el viaje empieza a cualquier distancia del punto. Con un PIN equivocado no empieza y se cuenta el intento: tienes 5. Si empiezan a menos de 1 km del punto, el precio no cambia. Si empiezan más lejos, el pasajero ve en su app el precio desde donde están y lo acepta. Cuando lo acepta, te llega un aviso y vuelves a deslizar para empezar. Cuando el pasajero toca «Estoy afuera» o «Voy a la entrada», te llega un aviso y lo ves en el chat del viaje."
+  "cuerpo": "Por ejemplo: te piden una moto desde un salón de una universidad de El Vigía y en la puerta no te dejan pasar. No tienes que entrar. En la pantalla del viaje, antes de llegar, toca «¿Ya estás con el pasajero? Empieza con su PIN». Si el GPS dice que estás lejos pero ya llegaste (el punto del pasajero quedó mal marcado), igual puedes deslizar «Desliza al llegar». Al pasajero le llega el aviso con sonido y los dos ven la cuenta regresiva de la espera. Si marcas «Llegué» lejos del punto y el viaje no empieza con el PIN del pasajero, el cobro por espera o por cancelación no se hace solo: lo revisa el equipo. Con el PIN correcto, el viaje empieza normal. Escribe el PIN de 4 números que el pasajero ve en su app. Luego desliza para iniciar el viaje. Con el PIN correcto el viaje empieza a cualquier distancia del punto. Con un PIN equivocado no empieza y se cuenta el intento: tienes 5. Si empiezan a menos de 1 km del punto, el precio no cambia. Si empiezan más lejos, el pasajero ve en su app el precio desde donde están y lo acepta. Cuando lo acepta, te llega un aviso y vuelves a deslizar para empezar. Cuando el pasajero toca «Estoy afuera» o «Voy a la entrada», te llega un aviso y lo ves en el chat del viaje."
  },
  {
   "idioma": "es",
@@ -6039,11 +6039,11 @@ export const DOCS_PUBLICOS: readonly GuiaPublica[] = [
   "pasos": [
    "Go online and wait for an offer. Check the earnings and route, and tap “Accept”.",
    "Go to the pickup point and slide the bar “Slide when you arrive” when you’re there.",
-   "Offer the rider a helmet, confirm it in the app and enter their code if the app asks for it.",
+   "Enter the rider’s code if the app asks for it. A friendly tip: bring a helmet for your rider.",
    "Take them to their destination and tap “End”. For cash rides, collect the total the app shows.",
    "If the rider cancels late or doesn’t show up, the fee is yours."
   ],
-  "cuerpo": "Each offer shows you, before you accept, what you earn, where you pick up, where you’re going, how long it takes and how the rider pays. When you arrive, slide the bar “Slide when you arrive”. The rider has a few minutes of included wait time; if they don’t show up, you can close the ride as a no-show and you get the fee. To start, confirm the rider is wearing a helmet and, if the city uses it, enter the code they tell you. When you reach the destination, tap “End”."
+  "cuerpo": "Each offer shows you, before you accept, what you earn, where you pick up, where you’re going, how long it takes and how the rider pays. When you arrive, slide the bar “Slide when you arrive”. The rider has a few minutes of included wait time; if they don’t show up, you can close the ride as a no-show and you get the fee. To start, if the city uses it, enter the code the rider tells you. A tip: bring a helmet for your rider. When you reach the destination, tap “End”."
  },
  {
   "idioma": "en",
@@ -6315,7 +6315,7 @@ export const DOCS_PUBLICOS: readonly GuiaPublica[] = [
    "Type the PIN the rider tells you.",
    "Slide to start the ride."
   ],
-  "cuerpo": "For example: you get a ride request from a classroom on a campus in Michigan and security won’t let you in. You don’t need to go inside. On the ride screen, before you arrive, tap “Already with your rider? Start with their PIN.” If GPS says you’re far but you’ve already arrived (the rider’s pin was set in the wrong spot), you can still use “Slide when you arrive.” The rider gets an alert with sound and you both see the wait countdown. If you mark “Arrived” far from the pickup point and the ride doesn’t start with the rider’s PIN, the wait or cancellation fee isn’t charged automatically: our team reviews it. With the correct PIN, the ride starts as usual. Type the 4-digit PIN the rider sees in their app. On a motorcycle, confirm you’re wearing a helmet and offered one. Then slide to start the ride. With the correct PIN the ride starts at any distance from the pickup point. With a wrong PIN it doesn’t start and the attempt counts: you have 5. If you start less than 1 km (about 0.6 mi) from the pickup point, the price doesn’t change. If you start farther away, the rider sees the price from where you are in their app and accepts it. When they do, you get an alert and slide again to start. When the rider taps “I’m outside” or “Heading to the entrance,” you get an alert and see it in the ride chat."
+  "cuerpo": "For example: you get a ride request from a classroom on a campus in Michigan and security won’t let you in. You don’t need to go inside. On the ride screen, before you arrive, tap “Already with your rider? Start with their PIN.” If GPS says you’re far but you’ve already arrived (the rider’s pin was set in the wrong spot), you can still use “Slide when you arrive.” The rider gets an alert with sound and you both see the wait countdown. If you mark “Arrived” far from the pickup point and the ride doesn’t start with the rider’s PIN, the wait or cancellation fee isn’t charged automatically: our team reviews it. With the correct PIN, the ride starts as usual. Type the 4-digit PIN the rider sees in their app. Then slide to start the ride. With the correct PIN the ride starts at any distance from the pickup point. With a wrong PIN it doesn’t start and the attempt counts: you have 5. If you start less than 1 km (about 0.6 mi) from the pickup point, the price doesn’t change. If you start farther away, the rider sees the price from where you are in their app and accepts it. When they do, you get an alert and slide again to start. When the rider taps “I’m outside” or “Heading to the entrance,” you get an alert and see it in the ride chat."
  },
  {
   "idioma": "en",
