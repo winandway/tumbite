@@ -1212,6 +1212,7 @@ commit regenera este índice solo (C-CANDADOS-UN-ARCHIVO).
 - [C-SIN-CONDUCTORES-CERCA](docs/candados/C-SIN-CONDUCTORES-CERCA.md) · C-SIN-CONDUCTORES-CERCA — el pasajero sabe la verdad y Camila llama a los conductores desconectados más cercanos (6 dic 2026, emergencia de Gerencia) — todos los países
 - [C-SIN-DATOS-REALES](docs/candados/C-SIN-DATOS-REALES.md) · C-SIN-DATOS-REALES · Ejemplos neutros en las casillas, sin Miami (14 nov 2026) — todos los países
 - [C-SIN-EMOJIS](docs/candados/C-SIN-EMOJIS.md) · C-SIN-EMOJIS — Íconos de línea, nunca emojis (10 oct 2026)
+- [C-SIN-EQUIPO-AL-CLIENTE](docs/candados/C-SIN-EQUIPO-AL-CLIENTE.md) · C-SIN-EQUIPO-AL-CLIENTE — lo que ve el cliente nunca nombra el equipo, el Gerente de Zona ni la línea (17 dic 2026, Richard vía Gerencia) — todos los países · servidor, Divoox, Driver
 - [C-SIN-FOTO-AL-CONECTAR](docs/candados/C-SIN-FOTO-AL-CONECTAR.md) · C-SIN-FOTO-AL-CONECTAR · ninguna foto al conectarse, apagada de raíz con una palanca (15 dic 2026) — todos los países · servidor, panel de control
 - [C-SIN-FRANQUICIAS](docs/candados/C-SIN-FRANQUICIAS.md) · C-SIN-FRANQUICIAS — Divoox no vende franquicias; lo público de franquicias va con 301 a Gerente de Zona (30 nov 2026, Richard vía Gerencia) — todos los países
 - [C-SIN-JURISDICCIONES-RESTRINGIDAS](docs/candados/C-SIN-JURISDICCIONES-RESTRINGIDAS.md) · C-SIN-JURISDICCIONES-RESTRINGIDAS · ni Cuba ni ninguna jurisdicción sancionada en el sitio (15 dic 2026) — todos los países · sitio y servidor
