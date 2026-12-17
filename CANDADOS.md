@@ -1026,6 +1026,7 @@ commit regenera este índice solo (C-CANDADOS-UN-ARCHIVO).
 - [C-RECOGER-PUNTA-A-PUNTA](docs/candados/C-RECOGER-PUNTA-A-PUNTA.md) · C-RECOGER-PUNTA-A-PUNTA (2 nov 2026, BRE-7) — todos los países
 - [C-RECOGER-SIN-REPARTIDOR](docs/candados/C-RECOGER-SIN-REPARTIDOR.md) · C-RECOGER-SIN-REPARTIDOR (BRE-7b, 2 nov 2026). Todos los países.
 - [C-RECOGIDA-FOTO](docs/candados/C-RECOGIDA-FOTO.md) · C-RECOGIDA-FOTO y C-ENTREGA-EN-PUERTA: el pedido sale con foto confirmada y se entrega en la puerta (14 oct 2026)
+- [C-RECOGIDA-GPS-FRESCA](docs/candados/C-RECOGIDA-GPS-FRESCA.md) · C-RECOGIDA-GPS-FRESCA · la recogida nunca sale de una ubicación vieja (17 dic 2026, Gerencia) — todos los países · app cliente
 - [C-RECORRIDO-AISLADO](docs/candados/C-RECORRIDO-AISLADO.md) · C-RECORRIDO-AISLADO: el recorrido en pesos y bolívares solo toca lo suyo (20 oct 2026)
 - [C-RECORRIDO-BOTON-RESTAURANTE](docs/candados/C-RECORRIDO-BOTON-RESTAURANTE.md) · C-RECORRIDO-BOTON-RESTAURANTE (29 oct 2026) — pruebas
 - [C-RECORRIDO-CARRO-ENVIOS](docs/candados/C-RECORRIDO-CARRO-ENVIOS.md) · C-RECORRIDO-CARRO-ENVIOS (30 oct 2026) — todos los países
