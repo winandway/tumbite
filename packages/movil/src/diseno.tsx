@@ -4,6 +4,7 @@
  */
 import { createContext, forwardRef, useContext, type ComponentProps, type ReactNode } from 'react';
 import {
+  Platform,
   Pressable,
   StyleSheet,
   Text as TextoNativo,
@@ -68,11 +69,27 @@ export function useFuentesDivoox(): boolean {
  * El texto de las apps. Toma el peso y el tamaño del estilo y elige Poppins (titulares) o
  * Montserrat (texto). Todas las pantallas importan `Text` de @tumbite/movil, no de react-native.
  */
+/**
+ * Cuánto puede crecer un texto con la letra grande del sistema (maxFontSizeMultiplier). Una pieza
+ * puede pedir menos con su propio `maxFontSizeMultiplier` (C-OFERTA-BOTON-FIJO: el título y el aviso
+ * de efectivo de la oferta, 1,3).
+ */
+export const TOPE_LETRA = 1.6;
+
+/**
+ * C-OFERTA-BOTON-FIJO: en la web (Driver web y las pruebas de pantalla) no hay letra del sistema; el
+ * tope queda escrito en `data-tope-letra` para que la prueba imite la letra grande con el mismo tope
+ * que el teléfono. En el teléfono no se agrega nada.
+ */
+const marcaTope = (tope: number) =>
+  Platform.OS === 'web' ? ({ dataSet: { topeLetra: String(tope) } } as object) : null;
+
 /** Un texto dentro de otro hereda la letra del de afuera si no pide un peso o tamaño propio. */
 const DentroDeTexto = createContext(false);
 
 export const Text = forwardRef<TextoNativo, TextProps>(function Texto({ style, ...props }, ref) {
   const anidado = useContext(DentroDeTexto);
+  const tope = props.maxFontSizeMultiplier ?? TOPE_LETRA;
   const plano = (StyleSheet.flatten(style) ?? {}) as TextStyle;
   const propio = plano.fontFamily != null || plano.fontWeight != null || plano.fontSize != null;
   const familia = plano.fontFamily ?? familiaPara(plano.fontWeight, plano.fontSize);
@@ -85,8 +102,10 @@ export const Text = forwardRef<TextoNativo, TextProps>(function Texto({ style, .
     <DentroDeTexto.Provider value>
       <TextoNativo
         ref={ref}
-        maxFontSizeMultiplier={1.6}
         {...props}
+        // Un tope vacío (`maxFontSizeMultiplier={undefined}`) no lo quita: queda el de siempre.
+        {...marcaTope(tope)}
+        maxFontSizeMultiplier={tope}
         style={letra ? [style, letra] : style}
       />
     </DentroDeTexto.Provider>

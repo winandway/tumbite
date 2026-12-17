@@ -22,6 +22,7 @@ import {
   RechazarDriver,
   RelojOfertaDriver,
   RutaDriver,
+  TOPE_LETRA_OFERTA,
   Text,
 } from '@tumbite/movil';
 import { TEXTOS_VIAJE } from './textos';
@@ -206,6 +207,7 @@ export function OfertaViajeModal({
             }}
           >
             <EtiquetaServicioDriver
+              topeLetra={TOPE_LETRA_OFERTA}
               tipo={esEnvio ? 'envio' : rotulo || oferta.viajeFijo ? 'fijo' : 'viaje'}
               icono={
                 oferta.servicioId === 'moto'
@@ -292,6 +294,7 @@ export function OfertaViajeModal({
                   idioma={idioma === 'en' ? 'en' : 'es'}
                   quien="conductor"
                   etiqueta={oferta.metodoPago === 'efectivo' ? t.enEfectivo : t.cobraEnMano}
+                  topeEtiqueta={TOPE_LETRA_OFERTA}
                   color={C.exito}
                   tamano="grande"
                 />
@@ -325,7 +328,12 @@ export function OfertaViajeModal({
               testID="oferta-viaje-efectivo"
               style={{ borderWidth: 1, borderColor: '#2a2a2a', borderRadius: 10, padding: 10 }}
             >
-              <Text style={{ fontWeight: '800', color: C.secundario }}>{t.enEfectivo}</Text>
+              <Text
+                maxFontSizeMultiplier={TOPE_LETRA_OFERTA}
+                style={{ fontWeight: '800', color: C.secundario }}
+              >
+                {t.enEfectivo}
+              </Text>
             </View>
           ) : null}
         </>

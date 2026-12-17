@@ -581,12 +581,15 @@ export function EtiquetaServicioDriver({
   texto,
   icono,
   sobreMapa,
+  topeLetra,
   testID = 'etiqueta-servicio',
 }: {
   tipo: TipoServicioDriver;
   texto: string;
   icono?: NombreIcono;
   sobreMapa?: boolean;
+  /** C-OFERTA-BOTON-FIJO: cuánto puede crecer el texto con la letra grande del sistema. */
+  topeLetra?: number;
   testID?: string;
 }) {
   const petroleo = tipo === 'envio' || tipo === 'flex';
@@ -614,6 +617,7 @@ export function EtiquetaServicioDriver({
         color={petroleo ? DK.petroleo : DK.negro}
       />
       <Text
+        maxFontSizeMultiplier={topeLetra}
         style={{
           fontFamily: FUENTE.textoNegrita,
           fontSize: 13,
