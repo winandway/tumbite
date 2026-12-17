@@ -74,6 +74,11 @@ const T = {
     comision: 'Divoox',
     conductor: 'Le queda al conductor',
     noche: 'De noche',
+    madrugada: 'De madrugada',
+    precioNoche: 'Precio de noche (vacío = el de día más la tarifa nocturna de la ciudad)',
+    precioMadrugada:
+      'Precio de madrugada (vacío = el recargo de madrugada de la ciudad, o el de noche)',
+    franjaMenor: 'El precio de noche o de madrugada no puede ser menor que el de día.',
     rutasEn: (n: number) => (n === 1 ? '1 ruta' : `${n} rutas`),
     porRevisar: (n: number) => (n === 1 ? '1 por revisar' : `${n} por revisar`),
     sinCoincidencias: 'Ninguna ruta coincide con la búsqueda.',
@@ -126,6 +131,10 @@ const T = {
     comision: 'Divoox',
     conductor: 'Driver keeps',
     noche: 'At night',
+    madrugada: 'Late night',
+    precioNoche: 'Night price (empty = the day price plus the city’s night rate)',
+    precioMadrugada: 'Late-night price (empty = the city’s late-night surcharge, or the night one)',
+    franjaMenor: 'The night or late-night price can’t be lower than the day price.',
     rutasEn: (n: number) => (n === 1 ? '1 route' : `${n} routes`),
     porRevisar: (n: number) => (n === 1 ? '1 to review' : `${n} to review`),
     sinCoincidencias: 'No route matches the search.',
@@ -146,11 +155,16 @@ export type RutaPrecio = {
   /** C-TABULADOR-VIGIA: la vía (null = sin grupo) y si el punto es aproximado. */
   grupo?: string | null;
   revisar?: boolean;
+  /** C-LISTA-PRECIOS y C-TARIFA-MADRUGADA: el precio propio de la ruta de noche y de madrugada. */
+  precioNoche?: number | null;
+  precioMadrugada?: number | null;
   reparto?: {
     pasajero: number;
     comision: number;
     conductor: number;
     noche: { pasajero: number; comision: number; conductor: number } | null;
+    /** Solo viene cuando la madrugada cobra más que el día. */
+    madrugada?: { pasajero: number; comision: number; conductor: number };
   };
 };
 
@@ -172,6 +186,8 @@ const VACIO = {
   precio: '',
   idaVuelta: '',
   grupo: '',
+  noche: '',
+  madrugada: '',
 };
 
 /** «8.6219, -71.6506» → el punto, o null si no se entiende. */
@@ -273,6 +289,8 @@ export function PreciosZona({
       precio: montoATexto(r.precio, r.moneda),
       idaVuelta: r.precioIdaVuelta == null ? '' : montoATexto(r.precioIdaVuelta, r.moneda),
       grupo: r.grupo ?? '',
+      noche: r.precioNoche == null ? '' : montoATexto(r.precioNoche, r.moneda),
+      madrugada: r.precioMadrugada == null ? '' : montoATexto(r.precioMadrugada, r.moneda),
     });
   }
 
@@ -328,6 +346,16 @@ export function PreciosZona({
     if (v.zonaEntera !== 'si' && (!v.desdeLat || !v.desdeLng)) return setFalla(t.faltaDesde);
     if (!v.precio.trim()) return setFalla(t.faltaPrecio);
     const m = moneda(v.zona);
+    // Un borrador guardado antes de estos campos no los trae: vacío.
+    const franja = (x: string | undefined) => (x?.trim() ? textoAMonto(x, m) : null);
+    const precioNoche = franja(v.noche);
+    const precioMadrugada = franja(v.madrugada);
+    const precio = textoAMonto(v.precio, m);
+    if (
+      (precioNoche != null && precioNoche < precio) ||
+      (precioMadrugada != null && precioMadrugada < precio)
+    )
+      return setFalla(t.franjaMenor);
     const cuerpo = {
       zona: v.zona.trim().toUpperCase(),
       servicio: v.servicio,
@@ -346,7 +374,9 @@ export function PreciosZona({
         radioKm: numero(v.hastaRadio) || 1,
         nombre: (v.hastaNombre || v.hastaTexto).trim(),
       },
-      precio: textoAMonto(v.precio, m),
+      precio,
+      precioNoche,
+      precioMadrugada,
       precioIdaVuelta:
         v.servicio !== 'envios' && v.servicio !== 'motocarga' && v.idaVuelta.trim()
           ? textoAMonto(v.idaVuelta, m)
@@ -575,6 +605,24 @@ export function PreciosZona({
             onChange={(e) => b.cambiar('grupo', e.target.value)}
           />
         </label>
+        <label className="campo">
+          <span>{t.precioNoche}</span>
+          <input
+            inputMode="decimal"
+            data-testid="precio-zona-noche"
+            value={v.noche ?? ''}
+            onChange={(e) => b.cambiar('noche', e.target.value)}
+          />
+        </label>
+        <label className="campo">
+          <span>{t.precioMadrugada}</span>
+          <input
+            inputMode="decimal"
+            data-testid="precio-zona-madrugada"
+            value={v.madrugada ?? ''}
+            onChange={(e) => b.cambiar('madrugada', e.target.value)}
+          />
+        </label>
         {v.servicio === 'envios' || v.servicio === 'motocarga' ? null : (
           <label className="campo">
             <span>{t.idaVuelta}</span>
@@ -649,6 +697,9 @@ function LineaRuta({
             {t.conductor} <strong>{m(r.reparto.conductor)}</strong>
             {r.reparto.noche
               ? ` · ${t.noche}: ${t.pasajero.toLowerCase()} ${m(r.reparto.noche.pasajero)}, ${t.conductor.toLowerCase()} ${m(r.reparto.noche.conductor)}`
+              : ''}
+            {r.reparto.madrugada
+              ? ` · ${t.madrugada}: ${t.pasajero.toLowerCase()} ${m(r.reparto.madrugada.pasajero)}, ${t.conductor.toLowerCase()} ${m(r.reparto.madrugada.conductor)}`
               : ''}
           </span>
         ) : null}

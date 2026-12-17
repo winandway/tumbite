@@ -1,0 +1,292 @@
+{
+  "artifacts": [],
+  "captures": [],
+  "environments": [
+    {
+      "architecture": "unknown",
+      "id": "Chromium@159.0.8154.59",
+      "isolation": "process",
+      "platform": "unknown"
+    }
+  ],
+  "providers": [
+    {
+      "id": "rea-playwright-browser-scenario",
+      "name": "REA Playwright browser scenario capture provider",
+      "version": "1"
+    }
+  ],
+  "records": [
+    {
+      "analysis_profile": null,
+      "authority": "controlled-replay",
+      "confidence": "observed",
+      "environment": {
+        "architecture": "unknown",
+        "id": "Chromium@159.0.8154.59",
+        "isolation": "process",
+        "platform": "unknown"
+      },
+      "evidence_id": "ev_35edf9ae840ed6dac3d8e6a2cb5f7b1608f7b52f794b14ae1608c8023624c2a8",
+      "evidence_links": [],
+      "limitations": [
+        "Artifact identity is unavailable for this observation.",
+        "Event sequence records provider receipt order; simultaneous browser causality is not inferred.",
+        "Network content is retained only when selected; Playwright response-body bytes are API results and are not guaranteed to match wire bytes.",
+        "Request bytes are limited to what Playwright exposes; not_exposed does not establish body absence or multipart file coverage.",
+        "Network content reads settle within 5 seconds each and the observer does not request bodies from unfinished responses.",
+        "Playwright scenario events do not expose request initiator stacks; receipt order does not prove causality.",
+        "Storage values are hashed only after declared-secret redaction.",
+        "Browser host platform and architecture were not observed."
+      ],
+      "locations": [],
+      "normalized_result": {
+        "browser": {
+          "cleanup": "terminated-owned-process",
+          "mode": "launch",
+          "process_ownership": "provider-owned",
+          "product": "Chromium",
+          "version": "159.0.8154.59"
+        },
+        "completeness": {
+          "equality_eligible": true,
+          "missing_sections": [],
+          "status": "complete",
+          "truncated_sections": []
+        },
+        "duration_ms": 5341,
+        "events": { "dropped": 0, "items": [], "retained": 0 },
+        "limitations": [
+          "Event sequence records provider receipt order; simultaneous browser causality is not inferred.",
+          "Network content is retained only when selected; Playwright response-body bytes are API results and are not guaranteed to match wire bytes.",
+          "Request bytes are limited to what Playwright exposes; not_exposed does not establish body absence or multipart file coverage.",
+          "Network content reads settle within 5 seconds each and the observer does not request bodies from unfinished responses.",
+          "Playwright scenario events do not expose request initiator stacks; receipt order does not prove causality.",
+          "Storage values are hashed only after declared-secret redaction."
+        ],
+        "scenario": {
+          "action_count": 2,
+          "event_families": [],
+          "network_content": {
+            "header_values": false,
+            "request_body": false,
+            "response_body": false
+          },
+          "secret_references": [],
+          "start_origin": "https://www.uber.com"
+        },
+        "steps": [
+          {
+            "action": "goto_start",
+            "after_url": {
+              "origin": "https://www.uber.com",
+              "query_parameter_names": [],
+              "redacted": false,
+              "url": "https://www.uber.com/in/en/newsroom/pricecaps/"
+            },
+            "artifacts": {
+              "accessibility": {
+                "state": "captured",
+                "value": {
+                  "bytes": 9818,
+                  "sha256": "5cac3f4347da9cd4bca8c7ec372b288224a21c516edc139726ceb8f6e95f5dd1",
+                  "text": "- document:\n  - link \"Skip to main content\":\n    - /url: \"#main\"\n  - navigation:\n    - link \"Go to Uber Newsroom\":\n      - /url: https://www.uber.com/in/en/newsroom/\n      - text: Uber Newsroom\n    - list:\n      - listitem:\n        - link \"Go to Uber Newsroom\":\n          - /url: https://www.uber.com/in/en/newsroom/\n          - text: News\n      - listitem:\n        - link \"About us\":\n          - /url: https://www.uber.com/in/en/about/\n      - listitem:\n        - link \"Leadership\":\n          - /url: https://www.uber.com/in/en/about/leadership/\n      - listitem:\n        - link \"Media assets\":\n          - /url: https://assets.uber.com/d/k4nuxdZ8MC7E\n    - list:\n      - listitem:\n        - button \"EN - Change language\": EN\n      - listitem:\n        - link \"Help\":\n          - /url: https://help.uber.com/\n      - listitem:\n        - link \"Log in to your Uber account\":\n          - /url: https://auth.uber.com/login-redirect?next_url=https://www.uber.com\n          - text: Log in\n      - listitem:\n        - button \"Sign up to ride, drive, and get delivery\": Sign up\n  - main:\n    - text: August 24, 2016\n    - heading \"An Update on Price Caps in Delhi NCR\" [level=1]\n    - img \"Lavani\"\n    - text: Lavani Share this article\n    - button \"Facebook\":\n      - img \"Facebook\"\n    - button \"Linkedin\":\n      - img \"Linkedin\"\n    - button \"X social\":\n      - img \"X social\"\n    - button \"Link\":\n      - img \"Link\"\n    - paragraph: \"In pursuance to the order released by the Honourable High Court of New Delhi, dated 25th July 2016, we are introducing certain caps to our prices. This change is effective 22nd August, 2016. We are incorporating the following principles into our pricing structure:\"\n    - list:\n      - listitem: For trips less than 3 kms during normal hours (5 AM – 11 PM), you will be charged a maximum of Rs. 69 [excluding tolls and service tax]\n      - listitem: For trips less than 3kms during night (11PM-5AM), you will be charged a maximum of Rs. 86.25 (Rs. 69 +25% night time charge) [excluding tolls and service tax]\n      - listitem: For trips more than 3kms during normal hours (5 AM – 11 PM), you will be charged a maximum of Rs.23 per km [excluding tolls and service tax]\n      - listitem: For trips more than 3kms during night (11PM-5AM), you will be charged a maximum of Rs. 28.75 per km [excluding tolls and service tax]\n    - paragraph:\n      - strong: FREQUENTLY ASKED QUESTIONS\n    - list:\n      - listitem: What happens if my fare was higher than the stipulated pricing? – Our team is working round the clock to ensure this does not happen. However, if you find an issue with your fare, please write to us from the ‘HELP’ section on your Uber app. You will be reimbursed in Uber credits within 4-5 working days.\n      - listitem: Are tolls & service tax applicable? The stipulated pricing is exclusive of taxes & tolls. They would apply as usual.\n    - paragraph: \"#KeepDelhiMoving\"\n    - paragraph: – Team Uber Delhi\n    - text: Category\n    - link \"Rides\":\n      - /url: /in/en/newsroom/rides/\n    - text: Related Articles 6 articles Rides Safety\n    - link \"Uber Launches Global Coalition to Advance Motorcycle Safety\":\n      - /url: https://www.uber.com/in/en/newsroom/uber-launches-global-motorcycle-safety-coalition/\n    - text: November 12, 2026 Company News Featured Rides\n    - 'link \"GO–GET 2026: One app for everything\"':\n      - /url: https://www.uber.com/in/en/newsroom/go-get-2026/\n    - text: April 29, 2026 Rides\n    - link \"How India Ubered in 2025 – Everyday travel, extraordinary scale\":\n      - /url: https://www.uber.com/in/en/newsroom/how-india-ubered-in-2025-everyday-travel-extraordinary-scale/\n    - text: January 6, 2026 Rides\n    - link \"Uber Intercity expands to 3,000+ routes across India\":\n      - /url: https://www.uber.com/in/en/newsroom/uber-intercity-expands-to-3000-routes-across-india/\n    - text: July 31, 2025 Rides\n    - link \"Uber’s new features to make rides more affordable, accessible and elevated\":\n      - /url: https://www.uber.com/in/en/newsroom/uber-features-make-rides-more-affordable-accessible-elevated/\n    - text: July 11, 2025 Rides\n    - link \"Uber Partners with the LA28 Olympic and Paralympic Games and Team USA as the Official Rideshare and On-Demand Delivery Partner to Help Games Stakeholders Go Anywhere and Get Anything\":\n      - /url: https://www.uber.com/in/en/newsroom/la28/\n    - text: July 9, 2025\n  - contentinfo:\n    - link \"Uber\":\n      - /url: https://www.uber.com/in/en/\n    - link \"Visit Uber's Help Center\":\n      - /url: https://help.uber.com/\n      - paragraph: Visit Help Center\n    - link \"Do not sell or share my personal information\":\n      - /url: https://privacy.uber.com/privacy/us\n      - paragraph: Do not sell or share my personal information\n    - link \"Google Data Policy\":\n      - /url: https://www.uber.com/google-disclosure/\n      - paragraph: Google Data Policy\n    - heading \"Company\" [level=2]\n    - list:\n      - listitem:\n        - link \"About us\":\n          - /url: https://www.uber.com/in/en/about/\n          - paragraph: About us\n      - listitem:\n        - link \"Our offerings, apps, and products\":\n          - /url: https://www.uber.com/in/en/about/uber-offerings/\n          - paragraph: Our offerings\n      - listitem:\n        - link \"Newsroom\":\n          - /url: https://www.uber.com/in/en/newsroom/\n          - paragraph: Newsroom\n      - listitem:\n        - link \"Investors\":\n          - /url: https://investor.uber.com/\n          - paragraph: Investors\n      - listitem:\n        - link \"Blog\":\n          - /url: https://www.uber.com/in/en/blog/\n          - paragraph: Blog\n      - listitem:\n        - link \"Careers\":\n          - /url: https://jobs.uber.com/en/\n          - paragraph: Careers\n    - heading \"Products\" [level=2]\n    - list:\n      - listitem:\n        - link \"Ride\":\n          - /url: https://www.uber.com/in/en/ride/\n          - paragraph: Ride\n      - listitem:\n        - link \"Drive\":\n          - /url: https://www.uber.com/in/en/drive/\n          - paragraph: Drive\n      - listitem:\n        - link \"Eat\":\n          - /url: https://www.ubereats.com/\n          - paragraph: Eat\n      - listitem:\n        - link \"Uber for Business\":\n          - /url: https://www.uber.com/in/en/business/\n          - paragraph: Uber for Business\n      - listitem:\n        - link \"Uber Freight\":\n          - /url: https://www.uberfreight.com/\n          - paragraph: Uber Freight\n      - listitem:\n        - link \"Gift cards to redeem and buy\":\n          - /url: https://www.uber.com/in/en/gift-cards/\n          - paragraph: Gift cards\n      - listitem:\n        - link \"Uber Health\":\n          - /url: https://www.uberhealth.com/in/en/\n          - paragraph: Uber Health\n      - listitem:\n        - link \"Uber Advertising\":\n          - /url: https://www.uber.com/in/en/advertising/\n          - paragraph: Uber Advertising\n    - heading \"Global citizenship\" [level=2]\n    - list:\n      - listitem:\n        - link \"Safety\":\n          - /url: https://www.uber.com/in/en/safety/\n          - paragraph: Safety\n      - listitem:\n        - link \"Sustainability\":\n          - /url: https://www.uber.com/in/en/about/sustainability/\n          - paragraph: Sustainability\n    - heading \"Travel\" [level=2]\n    - list:\n      - listitem:\n        - link \"Reserve\":\n          - /url: https://rides.sng.link/Aw5zn/o42y?_dl=uber%3A%2F%2Freserve&_smtype=3&_forward_params=1&_fallback_redirect=http%3A%2F%2Fm.uber.com%2Freserve&pcn=ubercom-footer&mvid=[marketing-visitor-id]\n          - paragraph: Reserve\n      - listitem:\n        - link \"Airports\":\n          - /url: https://www.uber.com/in/en/airports/\n          - paragraph: Airports\n      - listitem:\n        - link \"Cities\":\n          - /url: https://www.uber.com/in/en/r/cities/\n          - paragraph: Cities\n    - list:\n      - listitem:\n        - link \"linkedin\":\n          - /url: https://www.linkedin.com/company/1815218\n          - img \"linkedin\"\n      - listitem:\n        - link \"youtube\":\n          - /url: https://www.youtube.com/channel/UCgnxoUwDmmyzeigmmcf0hZA\n          - img \"youtube\"\n      - listitem:\n        - link \"instagram\":\n          - /url: https://instagram.com/uber/\n          - img \"instagram\"\n      - listitem:\n        - link \"twitter\":\n          - /url: https://twitter.com/uber\n          - img \"twitter\"\n    - list:\n      - listitem:\n        - 'button \"Current language: English\"': English\n      - listitem:\n        - 'button \"Seeing information for this city: Detroit\"': Detroit\n    - link \"Download the Uber app on Google Play\":\n      - /url: https://rides.sng.link/Bw5zn/vz1k?_dl=uber%3A%2F%2F&pcn=uber-com-footer&mvid=[marketing-visitor-id]\n    - link \"Download the Uber app on the App Store\":\n      - /url: https://rides.sng.link/Cw5zn/564k?_dl=uber%3A%2F%2F&_smtype=3&pcn=uber-com-footer&mvid=[marketing-visitor-id]\n    - paragraph: © 2026 Uber Technologies Inc.\n    - list:\n      - listitem:\n        - link \"Privacy\":\n          - /url: https://www.uber.com/legal/document/?name=privacy-notice\n          - paragraph: Privacy\n      - listitem:\n        - link \"Accessibility\":\n          - /url: https://www.uber.com/in/en/about/accessibility/\n          - paragraph: Accessibility\n      - listitem:\n        - link \"Terms and Conditions\":\n          - /url: https://www.uber.com/legal/document/?name=general-terms-of-use\n          - paragraph: Terms\n  - dialog:\n    - paragraph:\n      - text: This website uses third party cookies to serve you relevant ads and provide personalization by remembering your location. You may opt out from these cookies by selecting the \"Opt out\" button below. If you have an Uber account, you may opt out of the \"sale\" or \"sharing\" of your data\n      - link \"here\":\n        - /url: https://privacy.uber.com/us\n      - text: .\n    - button \"Opt out\"\n    - button \"Got it\""
+                }
+              },
+              "dom": { "state": "not_requested" },
+              "history": { "state": "not_requested" },
+              "screenshot": { "state": "not_requested" },
+              "storage": { "state": "not_requested" },
+              "url": {
+                "state": "captured",
+                "value": {
+                  "origin": "https://www.uber.com",
+                  "query_parameter_names": [],
+                  "redacted": false,
+                  "url": "https://www.uber.com/in/en/newsroom/pricecaps/"
+                }
+              }
+            },
+            "before_url": {
+              "origin": null,
+              "query_parameter_names": [],
+              "redacted": false,
+              "url": "about:blank"
+            },
+            "completeness": {
+              "equality_eligible": true,
+              "missing_sections": [],
+              "status": "complete",
+              "truncated_sections": []
+            },
+            "elapsed_ms": 2061,
+            "error": null,
+            "event_sequence_end": 0,
+            "event_sequence_start": 1,
+            "status": "completed",
+            "step_id": "scenario_start",
+            "step_index": 0
+          },
+          {
+            "action": "wait_for_timeout",
+            "after_url": {
+              "origin": "https://www.uber.com",
+              "query_parameter_names": [],
+              "redacted": false,
+              "url": "https://www.uber.com/in/en/newsroom/pricecaps/"
+            },
+            "artifacts": {
+              "accessibility": {
+                "state": "captured",
+                "value": {
+                  "bytes": 9818,
+                  "sha256": "5cac3f4347da9cd4bca8c7ec372b288224a21c516edc139726ceb8f6e95f5dd1",
+                  "text": "- document:\n  - link \"Skip to main content\":\n    - /url: \"#main\"\n  - navigation:\n    - link \"Go to Uber Newsroom\":\n      - /url: https://www.uber.com/in/en/newsroom/\n      - text: Uber Newsroom\n    - list:\n      - listitem:\n        - link \"Go to Uber Newsroom\":\n          - /url: https://www.uber.com/in/en/newsroom/\n          - text: News\n      - listitem:\n        - link \"About us\":\n          - /url: https://www.uber.com/in/en/about/\n      - listitem:\n        - link \"Leadership\":\n          - /url: https://www.uber.com/in/en/about/leadership/\n      - listitem:\n        - link \"Media assets\":\n          - /url: https://assets.uber.com/d/k4nuxdZ8MC7E\n    - list:\n      - listitem:\n        - button \"EN - Change language\": EN\n      - listitem:\n        - link \"Help\":\n          - /url: https://help.uber.com/\n      - listitem:\n        - link \"Log in to your Uber account\":\n          - /url: https://auth.uber.com/login-redirect?next_url=https://www.uber.com\n          - text: Log in\n      - listitem:\n        - button \"Sign up to ride, drive, and get delivery\": Sign up\n  - main:\n    - text: August 24, 2016\n    - heading \"An Update on Price Caps in Delhi NCR\" [level=1]\n    - img \"Lavani\"\n    - text: Lavani Share this article\n    - button \"Facebook\":\n      - img \"Facebook\"\n    - button \"Linkedin\":\n      - img \"Linkedin\"\n    - button \"X social\":\n      - img \"X social\"\n    - button \"Link\":\n      - img \"Link\"\n    - paragraph: \"In pursuance to the order released by the Honourable High Court of New Delhi, dated 25th July 2016, we are introducing certain caps to our prices. This change is effective 22nd August, 2016. We are incorporating the following principles into our pricing structure:\"\n    - list:\n      - listitem: For trips less than 3 kms during normal hours (5 AM – 11 PM), you will be charged a maximum of Rs. 69 [excluding tolls and service tax]\n      - listitem: For trips less than 3kms during night (11PM-5AM), you will be charged a maximum of Rs. 86.25 (Rs. 69 +25% night time charge) [excluding tolls and service tax]\n      - listitem: For trips more than 3kms during normal hours (5 AM – 11 PM), you will be charged a maximum of Rs.23 per km [excluding tolls and service tax]\n      - listitem: For trips more than 3kms during night (11PM-5AM), you will be charged a maximum of Rs. 28.75 per km [excluding tolls and service tax]\n    - paragraph:\n      - strong: FREQUENTLY ASKED QUESTIONS\n    - list:\n      - listitem: What happens if my fare was higher than the stipulated pricing? – Our team is working round the clock to ensure this does not happen. However, if you find an issue with your fare, please write to us from the ‘HELP’ section on your Uber app. You will be reimbursed in Uber credits within 4-5 working days.\n      - listitem: Are tolls & service tax applicable? The stipulated pricing is exclusive of taxes & tolls. They would apply as usual.\n    - paragraph: \"#KeepDelhiMoving\"\n    - paragraph: – Team Uber Delhi\n    - text: Category\n    - link \"Rides\":\n      - /url: /in/en/newsroom/rides/\n    - text: Related Articles 6 articles Rides Safety\n    - link \"Uber Launches Global Coalition to Advance Motorcycle Safety\":\n      - /url: https://www.uber.com/in/en/newsroom/uber-launches-global-motorcycle-safety-coalition/\n    - text: November 12, 2026 Company News Featured Rides\n    - 'link \"GO–GET 2026: One app for everything\"':\n      - /url: https://www.uber.com/in/en/newsroom/go-get-2026/\n    - text: April 29, 2026 Rides\n    - link \"How India Ubered in 2025 – Everyday travel, extraordinary scale\":\n      - /url: https://www.uber.com/in/en/newsroom/how-india-ubered-in-2025-everyday-travel-extraordinary-scale/\n    - text: January 6, 2026 Rides\n    - link \"Uber Intercity expands to 3,000+ routes across India\":\n      - /url: https://www.uber.com/in/en/newsroom/uber-intercity-expands-to-3000-routes-across-india/\n    - text: July 31, 2025 Rides\n    - link \"Uber’s new features to make rides more affordable, accessible and elevated\":\n      - /url: https://www.uber.com/in/en/newsroom/uber-features-make-rides-more-affordable-accessible-elevated/\n    - text: July 11, 2025 Rides\n    - link \"Uber Partners with the LA28 Olympic and Paralympic Games and Team USA as the Official Rideshare and On-Demand Delivery Partner to Help Games Stakeholders Go Anywhere and Get Anything\":\n      - /url: https://www.uber.com/in/en/newsroom/la28/\n    - text: July 9, 2025\n  - contentinfo:\n    - link \"Uber\":\n      - /url: https://www.uber.com/in/en/\n    - link \"Visit Uber's Help Center\":\n      - /url: https://help.uber.com/\n      - paragraph: Visit Help Center\n    - link \"Do not sell or share my personal information\":\n      - /url: https://privacy.uber.com/privacy/us\n      - paragraph: Do not sell or share my personal information\n    - link \"Google Data Policy\":\n      - /url: https://www.uber.com/google-disclosure/\n      - paragraph: Google Data Policy\n    - heading \"Company\" [level=2]\n    - list:\n      - listitem:\n        - link \"About us\":\n          - /url: https://www.uber.com/in/en/about/\n          - paragraph: About us\n      - listitem:\n        - link \"Our offerings, apps, and products\":\n          - /url: https://www.uber.com/in/en/about/uber-offerings/\n          - paragraph: Our offerings\n      - listitem:\n        - link \"Newsroom\":\n          - /url: https://www.uber.com/in/en/newsroom/\n          - paragraph: Newsroom\n      - listitem:\n        - link \"Investors\":\n          - /url: https://investor.uber.com/\n          - paragraph: Investors\n      - listitem:\n        - link \"Blog\":\n          - /url: https://www.uber.com/in/en/blog/\n          - paragraph: Blog\n      - listitem:\n        - link \"Careers\":\n          - /url: https://jobs.uber.com/en/\n          - paragraph: Careers\n    - heading \"Products\" [level=2]\n    - list:\n      - listitem:\n        - link \"Ride\":\n          - /url: https://www.uber.com/in/en/ride/\n          - paragraph: Ride\n      - listitem:\n        - link \"Drive\":\n          - /url: https://www.uber.com/in/en/drive/\n          - paragraph: Drive\n      - listitem:\n        - link \"Eat\":\n          - /url: https://www.ubereats.com/\n          - paragraph: Eat\n      - listitem:\n        - link \"Uber for Business\":\n          - /url: https://www.uber.com/in/en/business/\n          - paragraph: Uber for Business\n      - listitem:\n        - link \"Uber Freight\":\n          - /url: https://www.uberfreight.com/\n          - paragraph: Uber Freight\n      - listitem:\n        - link \"Gift cards to redeem and buy\":\n          - /url: https://www.uber.com/in/en/gift-cards/\n          - paragraph: Gift cards\n      - listitem:\n        - link \"Uber Health\":\n          - /url: https://www.uberhealth.com/in/en/\n          - paragraph: Uber Health\n      - listitem:\n        - link \"Uber Advertising\":\n          - /url: https://www.uber.com/in/en/advertising/\n          - paragraph: Uber Advertising\n    - heading \"Global citizenship\" [level=2]\n    - list:\n      - listitem:\n        - link \"Safety\":\n          - /url: https://www.uber.com/in/en/safety/\n          - paragraph: Safety\n      - listitem:\n        - link \"Sustainability\":\n          - /url: https://www.uber.com/in/en/about/sustainability/\n          - paragraph: Sustainability\n    - heading \"Travel\" [level=2]\n    - list:\n      - listitem:\n        - link \"Reserve\":\n          - /url: https://rides.sng.link/Aw5zn/o42y?_dl=uber%3A%2F%2Freserve&_smtype=3&_forward_params=1&_fallback_redirect=http%3A%2F%2Fm.uber.com%2Freserve&pcn=ubercom-footer&mvid=[marketing-visitor-id]\n          - paragraph: Reserve\n      - listitem:\n        - link \"Airports\":\n          - /url: https://www.uber.com/in/en/airports/\n          - paragraph: Airports\n      - listitem:\n        - link \"Cities\":\n          - /url: https://www.uber.com/in/en/r/cities/\n          - paragraph: Cities\n    - list:\n      - listitem:\n        - link \"linkedin\":\n          - /url: https://www.linkedin.com/company/1815218\n          - img \"linkedin\"\n      - listitem:\n        - link \"youtube\":\n          - /url: https://www.youtube.com/channel/UCgnxoUwDmmyzeigmmcf0hZA\n          - img \"youtube\"\n      - listitem:\n        - link \"instagram\":\n          - /url: https://instagram.com/uber/\n          - img \"instagram\"\n      - listitem:\n        - link \"twitter\":\n          - /url: https://twitter.com/uber\n          - img \"twitter\"\n    - list:\n      - listitem:\n        - 'button \"Current language: English\"': English\n      - listitem:\n        - 'button \"Seeing information for this city: Detroit\"': Detroit\n    - link \"Download the Uber app on Google Play\":\n      - /url: https://rides.sng.link/Bw5zn/vz1k?_dl=uber%3A%2F%2F&pcn=uber-com-footer&mvid=[marketing-visitor-id]\n    - link \"Download the Uber app on the App Store\":\n      - /url: https://rides.sng.link/Cw5zn/564k?_dl=uber%3A%2F%2F&_smtype=3&pcn=uber-com-footer&mvid=[marketing-visitor-id]\n    - paragraph: © 2026 Uber Technologies Inc.\n    - list:\n      - listitem:\n        - link \"Privacy\":\n          - /url: https://www.uber.com/legal/document/?name=privacy-notice\n          - paragraph: Privacy\n      - listitem:\n        - link \"Accessibility\":\n          - /url: https://www.uber.com/in/en/about/accessibility/\n          - paragraph: Accessibility\n      - listitem:\n        - link \"Terms and Conditions\":\n          - /url: https://www.uber.com/legal/document/?name=general-terms-of-use\n          - paragraph: Terms\n  - dialog:\n    - paragraph:\n      - text: This website uses third party cookies to serve you relevant ads and provide personalization by remembering your location. You may opt out from these cookies by selecting the \"Opt out\" button below. If you have an Uber account, you may opt out of the \"sale\" or \"sharing\" of your data\n      - link \"here\":\n        - /url: https://privacy.uber.com/us\n      - text: .\n    - button \"Opt out\"\n    - button \"Got it\""
+                }
+              },
+              "dom": { "state": "not_requested" },
+              "history": { "state": "not_requested" },
+              "screenshot": { "state": "not_requested" },
+              "storage": { "state": "not_requested" },
+              "url": {
+                "state": "captured",
+                "value": {
+                  "origin": "https://www.uber.com",
+                  "query_parameter_names": [],
+                  "redacted": false,
+                  "url": "https://www.uber.com/in/en/newsroom/pricecaps/"
+                }
+              }
+            },
+            "before_url": {
+              "origin": "https://www.uber.com",
+              "query_parameter_names": [],
+              "redacted": false,
+              "url": "https://www.uber.com/in/en/newsroom/pricecaps/"
+            },
+            "completeness": {
+              "equality_eligible": true,
+              "missing_sections": [],
+              "status": "complete",
+              "truncated_sections": []
+            },
+            "elapsed_ms": 3007,
+            "error": null,
+            "event_sequence_end": 0,
+            "event_sequence_start": 1,
+            "status": "completed",
+            "step_id": "esperar",
+            "step_index": 1
+          },
+          {
+            "action": "goto",
+            "after_url": {
+              "origin": "https://bogota.gov.co",
+              "query_parameter_names": [],
+              "redacted": false,
+              "url": "https://bogota.gov.co/mi-ciudad/movilidad/tarifas-vigentes-para-taxis-en-bogota-carrera-minima-nocturna-y-mas"
+            },
+            "artifacts": {
+              "accessibility": {
+                "state": "captured",
+                "value": {
+                  "bytes": 10,
+                  "sha256": "56866acd9b713f351889ef2731ef171bade4c16f48aa1cda8687f17a1a21be2a",
+                  "text": "- document"
+                }
+              },
+              "dom": { "state": "not_requested" },
+              "history": { "state": "not_requested" },
+              "screenshot": { "state": "not_requested" },
+              "storage": { "state": "not_requested" },
+              "url": {
+                "state": "captured",
+                "value": {
+                  "origin": "https://bogota.gov.co",
+                  "query_parameter_names": [],
+                  "redacted": false,
+                  "url": "https://bogota.gov.co/mi-ciudad/movilidad/tarifas-vigentes-para-taxis-en-bogota-carrera-minima-nocturna-y-mas"
+                }
+              }
+            },
+            "before_url": {
+              "origin": "https://www.uber.com",
+              "query_parameter_names": [],
+              "redacted": false,
+              "url": "https://www.uber.com/in/en/newsroom/pricecaps/"
+            },
+            "completeness": {
+              "equality_eligible": true,
+              "missing_sections": [],
+              "status": "complete",
+              "truncated_sections": []
+            },
+            "elapsed_ms": 143,
+            "error": null,
+            "event_sequence_end": 0,
+            "event_sequence_start": 1,
+            "status": "completed",
+            "step_id": "bogota",
+            "step_index": 2
+          }
+        ]
+      },
+      "operation": "capture_browser_scenario",
+      "parameters": {
+        "actions": [
+          { "action": "wait_for_timeout", "duration_ms": 3000, "step_id": "esperar" },
+          {
+            "action": "goto",
+            "destination": {
+              "query": [],
+              "url": "https://bogota.gov.co/mi-ciudad/movilidad/tarifas-vigentes-para-taxis-en-bogota-carrera-minima-nocturna-y-mas"
+            },
+            "step_id": "bogota",
+            "timeout_ms": 30000,
+            "wait_until": "load"
+          }
+        ],
+        "browser": {
+          "executable_path": "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
+          "headless": true,
+          "mode": "launch"
+        },
+        "capture": {
+          "after_each_step": ["accessibility", "url"],
+          "at_end": ["accessibility", "url"],
+          "events": [],
+          "network": { "header_values": false, "request_body": false, "response_body": false }
+        },
+        "environment": {
+          "color_scheme": "light",
+          "locale": "en-US",
+          "reduced_motion": "reduce",
+          "service_workers": "block",
+          "timezone": "UTC",
+          "viewport": { "device_scale_factor": 1, "height": 720, "width": 1280 }
+        },
+        "scenario_sha256": "dea49b4fb3090e41cf4368c829c22eeef0b1e55c25c1736d42674c341414f295",
+        "secrets": [],
+        "start_url": { "query": [], "url": "https://www.uber.com/in/en/newsroom/pricecaps/" },
+        "storage": { "cookies": [], "local_storage": [], "session_storage": [] }
+      },
+      "predicate_type": "rea.browser-scenario-capture",
+      "provider": {
+        "id": "rea-playwright-browser-scenario",
+        "name": "REA Playwright browser scenario capture provider",
+        "version": "1"
+      },
+      "raw_result": null,
+      "relationship_coverage": null,
+      "subject": null
+    }
+  ],
+  "scenarios": [
+    {
+      "authority": "controlled-replay",
+      "evidence_id": "ev_35edf9ae840ed6dac3d8e6a2cb5f7b1608f7b52f794b14ae1608c8023624c2a8",
+      "operation": "capture_browser_scenario"
+    }
+  ],
+  "unknowns": []
+}

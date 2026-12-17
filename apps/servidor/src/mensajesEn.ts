@@ -3369,6 +3369,23 @@ export const MENSAJES_EN = new Map<string, string>([
     'El precio de ida y vuelta no puede ser menor que el de ida.',
     'The round-trip price can’t be lower than the one-way price.',
   ],
+  // C-TARIFA-MADRUGADA y C-TABULADOR-NUCLEO (17 dic 2026).
+  [
+    'El precio de noche no puede ser menor que el de día.',
+    'The night price can’t be lower than the day price.',
+  ],
+  [
+    'El precio de madrugada no puede ser menor que el de día.',
+    'The late-night price can’t be lower than the day price.',
+  ],
+  [
+    'Ese grupo no tiene rutas encendidas en esta ciudad.',
+    'That group has no routes turned on in this city.',
+  ],
+  [
+    'La madrugada tiene que empezar y terminar a horas distintas.',
+    'Late night has to start and end at different hours.',
+  ],
   [
     'Una parada tiene que estar en el mismo país del viaje.',
     'Each stop has to be in the same country as the pickup.',
