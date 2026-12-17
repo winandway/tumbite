@@ -1005,6 +1005,7 @@ commit regenera este índice solo (C-CANDADOS-UN-ARCHIVO).
 - [C-PRUEBA-AGUANTA-CARGA](docs/candados/C-PRUEBA-AGUANTA-CARGA.md) · C-PRUEBA-AGUANTA-CARGA — las pruebas pasan igual con la Mac cargada (6 dic 2026, Gerencia) — todos los países
 - [C-PRUEBA-DE-VIDA](docs/candados/C-PRUEBA-DE-VIDA.md) · C-PRUEBA-DE-VIDA (31 oct 2026) — todos los países
 - [C-PRUEBA-SIN-CODIGO](docs/candados/C-PRUEBA-SIN-CODIGO.md) · C-PRUEBA-SIN-CODIGO (BRF-4, 2 nov 2026). Todos los países.
+- [C-PRUEBA-TIMBRE](docs/candados/C-PRUEBA-TIMBRE.md) · C-PRUEBA-TIMBRE · «Probar timbre de la zona»: una oferta de PRUEBA a cada conductor de la ciudad que NO es un viaje, llega por el mismo camino que una oferta real y deja verificado a quien responde «Me llegó» (17 dic 2026, Richard por Gerencia) — todos los países · servidor y panel
 - [C-PRUEBAS-NO-SE-FRENAN-POR-EL-DIA](docs/candados/C-PRUEBAS-NO-SE-FRENAN-POR-EL-DIA.md) · C-PRUEBAS-NO-SE-FRENAN-POR-EL-DIA (20 nov 2026, orden de Richard) — todos los países
 - [C-PRUEBAS-SIN-AZAR](docs/candados/C-PRUEBAS-SIN-AZAR.md) · C-PRUEBAS-SIN-AZAR · buscar un dato reservado no tropieza con un identificador al azar (12 dic 2026) — todos los países · pruebas del servidor
 - [C-PRUEBAS-SIN-CARRERA](docs/candados/C-PRUEBAS-SIN-CARRERA.md) · C-PRUEBAS-SIN-CARRERA y C-PRUEBAS-TIEMPO-NUBE (panel) · Dos falsos fallos de la nube (12 dic 2026, plan CI/CD) — todos los países · pruebas

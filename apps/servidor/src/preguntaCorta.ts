@@ -189,6 +189,9 @@ SELECT ${INTERRUPTOR}, yo.negocio, r.zona_id AS zona, r.conectado, r.lat, r.lng,
   (SELECT group_concat(f.operacion_id || ':' || f.expira_en, ',') FROM ofertas_operacion f JOIN operaciones o ON o.id = f.operacion_id
     WHERE f.conductor_id = yo.u AND f.estado = 'ofrecida' AND f.expira_en > datetime('now')
       AND o.estado_general = 'buscando') AS mis_ofertas_viaje,
+  -- C-PRUEBA-TIMBRE: la oferta de prueba abierta también cambia el sello (si no, la app no la pediría).
+  (SELECT group_concat(t.id || ':' || t.expira_en, ',') FROM pruebas_timbre t
+    WHERE t.conductor_id = yo.u AND t.respuesta IS NULL AND t.expira_en > datetime('now')) AS mis_pruebas,
   (SELECT group_concat(x.id || ':' || x.estado, ',') FROM rutas_flex x
     WHERE x.conductor_id = yo.u AND x.estado IN ${RUTA_FLEX_EN_INICIO}) AS mis_rutas_flex,
   ${SQL_HAY_COMIDA_POR_REPARTIR} AS hay_comida,
@@ -268,6 +271,7 @@ function partesDe(app: AppPreguntaCorta, esPedido: boolean, f: Fila): unknown[] 
       f.mis_ofertas,
       f.mi_viaje,
       f.mis_ofertas_viaje,
+      f.mis_pruebas,
       f.mis_rutas_flex,
     ];
   if (app === 'restaurante' || app === 'panel')
