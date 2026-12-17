@@ -1,5 +1,6 @@
 import { revisarCamisaAprobadas } from '../fotoCamisa';
-import { MENSAJE_APP_VIEJA, appDebajoDeMinima, conductoresConAppVieja } from '../appVieja';
+import { appDebajoDeMinima, conductoresConAppVieja, mensajeAppVieja } from '../appVieja';
+import { plataformaDeCabeceraApp } from '../versionApp';
 import { PRESUPUESTO_RETOMA, retomarCasosDeCamila } from '../camila/retomarCasos';
 import { comisionDelComercio } from '../comisionComercio';
 import { repartirPorCiudadUnaVez } from '../ciudadDeSuGerente';
@@ -1946,7 +1947,12 @@ export async function conectarRepartidor(
   // C-ACTUALIZAR-OBLIGATORIO (16 dic 2026): una Driver por debajo de la mínima de Configuración no
   // se conecta (desconectarse sí, siempre). Lo que ya lleva en curso no se toca.
   if (d.conectado && (await appDebajoDeMinima(db, c.env, c.req.header('x-tumbite-app'))))
-    throw new ErrorDatos(MENSAJE_APP_VIEJA, 'version', 426, 'actualizar_app');
+    throw new ErrorDatos(
+      mensajeAppVieja(plataformaDeCabeceraApp(c.req.header('x-tumbite-app'))),
+      'version',
+      426,
+      'actualizar_app',
+    );
   // C-FLEX-EXCLUSIVO (Richard, 16 nov 2026): durante un bloque de Flex no se conecta nada más. La
   // base también lo rechaza (repartidores_no_conecta_en_bloque_flex); aquí se dice en palabras.
   if (d.conectado && (await bloqueFlexDe(db, u.id)))

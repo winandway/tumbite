@@ -8,7 +8,7 @@ import { guardarError } from './errores';
 import { ZONA_REVISION_TIENDAS } from './panicoZona';
 import { type Activacion, barraActivacion } from './activacion';
 import { telefonoE164 } from './sms';
-import { esMenor, minimosDe } from './versionApp';
+import { esMenor, minimoParaPlataforma, minimosDe } from './versionApp';
 import { proveedorWhatsapp, whatsappConfigurado } from './whatsapp';
 import {
   type DefinicionPlantillaFalta,
@@ -468,16 +468,18 @@ export function faltaDeBarra(
 /** ¿Su última entrada fue con un Driver más viejo que el mínimo (APP_VERSION_MINIMA)? */
 export async function appVieja(env: Env, db: D1Database, id: string): Promise<boolean> {
   const minimos = minimosDe(env.APP_VERSION_MINIMA);
-  const minimo = minimos.get('repartidor') ?? minimos.get('*');
-  if (!minimo) return false;
+  if (!minimos.size) return false;
   const f = await db
     .prepare(
-      `SELECT version FROM rastro_cuenta WHERE usuario_id = ? AND app = 'repartidor' AND version IS NOT NULL
+      `SELECT version, plataforma FROM rastro_cuenta WHERE usuario_id = ? AND app = 'repartidor' AND version IS NOT NULL
           AND (plataforma IS NULL OR plataforma NOT LIKE 'web%')
         ORDER BY creado_en DESC LIMIT 1`,
     )
     .bind(id)
-    .first<{ version: string }>();
+    .first<{ version: string; plataforma: string | null }>();
+  // C-VERSION-MINIMA-POR-PLATAFORMA: el mínimo de Android no cuenta para quien entró con un iPhone.
+  const minimo = minimoParaPlataforma(minimos, 'repartidor', f?.plataforma ?? null);
+  if (!minimo) return false;
   const m = /^(\d+)\.(\d+)\.(\d+)/.exec(f?.version ?? '');
   return m ? esMenor([Number(m[1]), Number(m[2]), Number(m[3])], minimo) : false;
 }

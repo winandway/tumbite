@@ -34,6 +34,11 @@ export const MENSAJES_EN = new Map<string, string>([
     'Tu versión de Divoox Driver ya no sirve para conectarse. Actualízala desde Google Play y vuelve a conectarte. Tu cuenta y tu saldo se quedan igual.',
     'Your version of Divoox Driver can no longer go online. Update it from Google Play and go online again. Your account and balance stay the same.',
   ],
+  // C-VERSION-MINIMA-POR-PLATAFORMA: lo mismo en iPhone, con su tienda.
+  [
+    'Tu versión de Divoox Driver ya no sirve para conectarse. Actualízala desde la App Store o TestFlight y vuelve a conectarte. Tu cuenta y tu saldo se quedan igual.',
+    'Your version of Divoox Driver can no longer go online. Update it from the App Store or TestFlight and go online again. Your account and balance stay the same.',
+  ],
   // C-MERCHANT-SIN-DORMIDOS: un tipo de tienda con su servicio apagado en todas partes.
   [TEXTOS_TIPO_COMERCIO_CERRADO.es.error, TEXTOS_TIPO_COMERCIO_CERRADO.en.error],
   // C-LISTA-PRECIOS: subir la lista de precios.
@@ -1666,6 +1671,10 @@ export const MENSAJES_EN = new Map<string, string>([
   [
     'Esta versión de Divoox Driver ya no funciona. Instala la nueva desde Google Play (busca «Divoox Driver») para seguir recibiendo viajes.',
     'This version of Divoox Driver no longer works. Install the new one from Google Play (search “Divoox Driver”) to keep getting requests.',
+  ],
+  [
+    'Hay una versión nueva de la app. Actualízala desde la App Store o TestFlight para seguir.',
+    'There is a new version of the app. Update it from the App Store or TestFlight to continue.',
   ],
   [
     'Hay una versión nueva de la app. Actualízala desde la tienda para seguir.',
