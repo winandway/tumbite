@@ -61,6 +61,7 @@ import { PuntoExacto } from '../PuntoExacto';
 import { Pildora, Tarjeta } from '../comida/piezas';
 import { PagoTarjeta } from '../PagoTarjeta';
 import type { Cobro } from '../pagoTipos';
+import { recogidaDebeRefrescarse, recogidaEsAutomatica } from './recogidaGps';
 import { type Punto, calleDelPunto, miUbicacion, ultimaUbicacionConocida } from '../ubicacion';
 import { TEXTOS_MOTO } from './textos';
 import { AgregarCodigoRegalo, LineaRegalo, TEXTOS_REGALO } from '../RegaloDivoox';
@@ -147,6 +148,8 @@ export function PedirMoto({
       destinoLng: '',
       recogidaLat: '',
       recogidaLng: '',
+      // C-RECOGIDA-GPS-FRESCA: «gps» si la recogida salió sola del teléfono; «manual» si la eligió la persona.
+      recogidaOrigen: '',
       // C-PUNTO-EXACTO: punto de referencia del punto de encuentro y del destino (opcionales).
       recogidaRef: '',
       destinoRef: '',
@@ -314,12 +317,14 @@ export function PedirMoto({
       if (!p || afinada) return;
       cambiar('recogidaLat', String(p.lat));
       cambiar('recogidaLng', String(p.lng));
+      cambiar('recogidaOrigen', 'gps');
     });
     void miUbicacion().then((p) => {
       if (!p) return;
       afinada = true;
       cambiar('recogidaLat', String(p.lat));
       cambiar('recogidaLng', String(p.lng));
+      cambiar('recogidaOrigen', 'gps');
     });
     // Solo al abrir.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -655,7 +660,13 @@ export function PedirMoto({
   const lugares = useLugares(api, Boolean(usuario));
   const [buscando, setBuscando] = useState<'destino' | 'recogida' | null>(null);
   const [claveDestino, setClaveDestino] = useState<string | null>(null);
-  const ponerPunto = (de: 'recogida' | 'destino', p: Punto, direccion: string) => {
+  const ponerPunto = (
+    de: 'recogida' | 'destino',
+    p: Punto,
+    direccion: string,
+    origen: 'gps' | 'manual' = 'manual',
+  ) => {
+    if (de === 'recogida') cambiar('recogidaOrigen', origen);
     cambiar(`${de}Lat`, String(p.lat));
     cambiar(`${de}Lng`, String(p.lng));
     cambiar(de, direccion);
@@ -666,6 +677,23 @@ export function PedirMoto({
     setCotizacion(null);
     setError('');
   };
+  // C-RECOGIDA-GPS-FRESCA: un borrador recuperado con la recogida que salió sola del GPS (no la que la
+  // persona eligió) puede ser de otro sitio (en El Vigía, a 1,6 km): se vuelve a leer una vez y, si
+  // cambió de lugar, se pone la de ahora. El pin se puede mover siempre con «Fijar en el mapa».
+  const recogidaRefrescada = useRef(false);
+  useEffect(() => {
+    if (!b.recuperado || rellenado || recogidaRefrescada.current) return;
+    if (!v.recogidaLat || v.tercero) return;
+    if (!recogidaEsAutomatica(v.recogidaOrigen, v.recogidaRef)) return;
+    recogidaRefrescada.current = true;
+    void miUbicacion().then((p) => {
+      if (!p) return;
+      const guardada = { lat: Number(v.recogidaLat), lng: Number(v.recogidaLng) };
+      if (recogidaDebeRefrescarse(guardada, p)) ponerPunto('recogida', p, '', 'gps');
+    });
+    // Una sola vez al recuperar el borrador.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [b.recuperado, v.recogidaLat]);
   const intentado = useRef('');
   const claveRuta = claveCotizacion(categoria);
   useEffect(() => {
@@ -769,12 +797,12 @@ export function PedirMoto({
               // y después se afina con la lectura nueva (antes tardaba unos 5 s).
               let afinada = false;
               void ultimaUbicacionConocida().then((p) => {
-                if (p && !afinada) ponerPunto('recogida', p, '');
+                if (p && !afinada) ponerPunto('recogida', p, '', 'gps');
               });
               void miUbicacion().then((p) => {
                 if (!p) return;
                 afinada = true;
-                ponerPunto('recogida', p, '');
+                ponerPunto('recogida', p, '', 'gps');
               });
             });
           }}
@@ -1660,7 +1688,7 @@ export function PedirMoto({
             cambiar('recogidaRef', '');
           } else
             void miUbicacion().then((x) => {
-              if (x) ponerPunto('recogida', x, '');
+              if (x) ponerPunto('recogida', x, '', 'gps');
             });
         }}
         cerrar={() => setVerParaQuien(false)}

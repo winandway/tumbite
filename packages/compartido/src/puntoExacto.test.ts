@@ -76,6 +76,9 @@ describe('C-PUNTO-EXACTO', () => {
       expect(t.estoyAqui.toLowerCase()).not.toMatch(/ubicaci|location/);
     }
     expect(textosPuntoExacto('es').confirmar).toBe('Confirmar este punto');
+    // C-RECOGIDA-GPS-FRESCA: el punto de encuentro confirma «la recogida», como Uber y DiDi.
+    expect(textosPuntoExacto('es').confirmarRecogida).toBe('Confirmar recogida');
+    expect(textosPuntoExacto('en').confirmarRecogida).toBe('Confirm pickup');
     expect(textosPuntoExacto('es').estoyAqui).toBe('Estoy aquí');
   });
 });

@@ -131,6 +131,8 @@ const T = {
     apto: 'Casa o apartamento (opcional)',
     aptoEjemplo: 'Casa 12, apto 3B',
     confirmar: 'Confirmar este punto',
+    // C-RECOGIDA-GPS-FRESCA: en el punto de encuentro el botón dice lo mismo que Uber y DiDi.
+    confirmarRecogida: 'Confirmar recogida',
     volver: 'Volver',
     mapa: 'Mapa para marcar el punto exacto',
     marcar: 'Marcar mi puerta en el mapa',
@@ -176,6 +178,7 @@ const T = {
     apto: 'House or apartment (optional)',
     aptoEjemplo: 'House 12, apt 3B',
     confirmar: 'Confirm this spot',
+    confirmarRecogida: 'Confirm pickup',
     volver: 'Back',
     mapa: 'Map to mark the exact spot',
     marcar: 'Mark my door on the map',
