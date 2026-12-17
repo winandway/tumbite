@@ -91,6 +91,15 @@ export async function conductorDeMoto(
       },
       body: JSON.stringify(cuerpo),
     });
+    // C-RADIO-OFERTA-PRECIO: terminó en el destino; vuelve a donde nació, donde las pruebas piden el
+    // siguiente viaje (sin esto, el siguiente viaje corto queda fuera de su radio y no le llega).
+    if (nombre === 'terminar' && r.ok)
+      await q(
+        "UPDATE repartidores SET lat = ?, lng = ?, ubicacion_en = datetime('now') WHERE usuario_id = ?",
+        donde.lat,
+        donde.lng,
+        c.id,
+      );
     return r.status;
   };
   return { ...c, vehiculo: v, paso };

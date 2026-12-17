@@ -677,6 +677,11 @@ describe('C-RESERVA-VIAJE-DEVUELTA: la reparación del reloj y su fecha de corte
     expect((await salud(e)).piezas.reservasColgadas).toBe('ok');
     // Ni lo que un conductor sigue haciendo, por vieja que sea su reserva.
     const tercero = await e.m.cuenta('cliente', 'Cliente Tres');
+    // El primer conductor ya se desconectó: el viaje en curso es del segundo (C-RADIO-OFERTA-PRECIO:
+    // al terminar vuelve a la recogida y, conectado, la oferta le llegaría a él primero).
+    await e.m.DB.prepare('UPDATE repartidores SET conectado = 0 WHERE usuario_id = ?')
+      .bind(cond.id)
+      .run();
     const cond2 = await conductorDeMoto(e.m, ORIGEN);
     await recargar(e, cond2.id, 10_000);
     const enCurso = await pedir(e, tercero.token);

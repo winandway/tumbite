@@ -194,6 +194,13 @@ async function hacerViaje(
     body: '{}',
   });
   expect(r.status).toBe(200);
+  // C-RADIO-OFERTA-PRECIO: vuelve a la recogida de las pruebas; si se queda en el destino, el
+  // siguiente viaje corto queda fuera de su radio y no le llega (el 409 sería por eso, no por el regalo).
+  await e.m.DB.prepare(
+    "UPDATE repartidores SET lat = ?, lng = ?, ubicacion_en = datetime('now') WHERE usuario_id = ?",
+  )
+    .bind(ORIGEN.lat, ORIGEN.lng, cond.id)
+    .run();
   return (await r.json()) as Fin;
 }
 
