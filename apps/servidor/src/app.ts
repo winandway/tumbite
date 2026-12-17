@@ -85,6 +85,7 @@ import { informes } from './rutas/informes';
 import { tableroPanel } from './rutas/tableroPanel';
 import { enVivo } from './rutas/enVivo';
 import { operacionCiudad } from './rutas/operacionCiudad';
+import { pruebaTimbreRutas } from './rutas/pruebaTimbre';
 import { cuentasTrabadasRutas } from './rutas/cuentasTrabadas';
 import { reservasColgadasRutas } from './rutas/reservasColgadas';
 import { saludReservasColgadas } from './reservasColgadas';
@@ -1541,6 +1542,8 @@ app.route('/datos', tableroPanel);
 app.route('/datos', enVivo);
 // C-OPERACION-CIUDAD: la flota de una ciudad ahora (solo lectura).
 app.route('/datos', operacionCiudad);
+// C-PRUEBA-TIMBRE: una oferta de prueba a cada conductor de una ciudad (no es un viaje).
+app.route('/datos', pruebaTimbreRutas);
 // C-CUENTAS-TRABADAS: los conductores aprobados que no pueden trabajar de verdad.
 app.route('/datos', cuentasTrabadasRutas);
 app.route('/datos', reservasColgadasRutas);
