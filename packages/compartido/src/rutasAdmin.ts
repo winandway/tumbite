@@ -23,6 +23,10 @@ export const PERMISOS_RUTAS_ADMIN: Readonly<Record<string, PermisoRuta>> = {
   // ─── Monitoreo, pedidos y buscador
   'GET /admin/resumen': 'monitoreo.ver',
   'GET /admin/tablero': 'monitoreo.ver',
+  // C-MEDIDOR-BASES: cuánto pesa cada base (Resumen) y los topes del medidor (Configuración).
+  'GET /admin/medidor': 'monitoreo.ver',
+  'GET /admin/medidor/topes': 'config.ver',
+  'PUT /admin/medidor/topes': 'config.editar',
   // C-EN-VIVO-ZONA (0.5b-1) y C-PILOTO-TABLERO (P4): el tablero en vivo y la prueba piloto.
   'GET /admin/en-vivo': 'monitoreo.ver',
   // C-OPERACION-CIUDAD: la flota de una ciudad ahora (solo lectura).
@@ -890,6 +894,13 @@ const CENTRAL = sinCiudad(
   'empresa',
   'Programas y prospectos de toda la empresa (pilotos, Rewards, franquicias, errores del servidor).',
 );
+// C-MEDIDOR-BASES: mirar cuánto pesa cada base no da datos de personas ni de una ciudad: la ve
+// cualquiera que vigile, también con ciudades (como ESTADO_PUBLICO_VER). Con la clase `empresa` se le
+// quitaría «monitoreo.ver» entero a quien tiene ciudades limitadas.
+const MEDIDOR = sinCiudad(
+  'configuracion',
+  'Cuánto pesa cada base (conductores en línea, viajes por hora, cuentas, tamaño): solo números, sin personas ni pedidos.',
+);
 const CONFIG = sinCiudad(
   'configuracion',
   'Configuración del negocio (territorio, servicios, tarifas, promociones, plantillas): sin datos de personas ni pedidos.',
@@ -922,6 +933,9 @@ const PROPIO_DINERO = sinCiudad(
 
 export const ALCANCE_RUTAS_ADMIN: Readonly<Record<string, AlcanceRuta>> = {
   'GET /admin/resumen': CONSULTA,
+  'GET /admin/medidor': MEDIDOR,
+  'GET /admin/medidor/topes': CONFIG,
+  'PUT /admin/medidor/topes': CONFIG,
   'GET /admin/en-vivo': CONSULTA,
   'GET /admin/operacion-ciudad': CONSULTA,
   'GET /admin/cuentas-trabadas': CONSULTA,

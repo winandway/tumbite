@@ -75,6 +75,8 @@ const MAPA: [archivo: string, guia: string][] = [
   ['SuperConfiguracion.tsx', 'city-commissions'],
   // C-CONTRATO-FIRMA: la sección «Contratos».
   ['SuperContratos.tsx', 'zone-agreements'],
+  // C-MEDIDOR-BASES: «Capacidad de las bases» (Resumen) y «Topes del medidor» (Configuración).
+  ['MedidorBases.tsx', 'capacity-meter'],
   // C-CAMBIAR-FOTO-PERFIL: las fotos nuevas en Verificaciones.
   ['CambiosFoto.tsx', 'driver-profile-photo'],
   // C-PROMO-CONDUCTOR-FUNDADOR: el bloque «El Aguinaldo Divoox» de Promociones.

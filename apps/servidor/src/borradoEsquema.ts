@@ -123,6 +123,9 @@ export const TABLAS_QUE_SE_CONSERVAN: Record<string, MotivoConservar> = {
   intentos_limite: 'sin_persona',
   llegadas_estimadas: 'sin_persona',
   lotes_ubicacion: 'sin_persona',
+  // C-MEDIDOR-BASES: lo más alto de cada hora en cada base (conductores, viajes, tamaño); sin personas.
+  // En su lugar alfabético, y no junto a las tablas nuevas de arriba, para que la rama se una sola.
+  medidor_bases: 'sin_persona',
   opciones: 'sin_persona',
   peticiones_internas: 'sin_persona',
   plantillas_internas: 'sin_persona',
