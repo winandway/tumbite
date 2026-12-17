@@ -36,10 +36,12 @@ import { abrirIncidencia } from '../internacional/bandeja';
 import { type PasoPasajero, avisarPasoViaje } from '../avisosViaje';
 import {
   calificarViaje,
+  cuerpoRespuestaPanico,
   esquemaCalificacionViaje,
   leerParadas,
   registrarEmergencia,
 } from './viajesPasajero';
+import { responderPanico } from '../panicoCaso';
 import {
   cobrarReservaViaje,
   devolverReservaViaje,
@@ -239,6 +241,22 @@ async function miOperacion(c: Ctx, id: string, conductorId: string) {
 /** C-SIN-PLUS-CODE: una dirección guardada, para mostrar al conductor. */
 const paraMostrar = (x: unknown) => sinPlusCode(String(x ?? '')) || String(x ?? '');
 
+/**
+ * C-TURNO-REPARTO: un viaje que este conductor libre puede recibir y que nadie tiene ofrecido. La usan
+ * el sondeo de sus ofertas (moverDespachoSiToca) y la pregunta corta (C-PREGUNTA-CORTA), con el
+ * conductor como parámetro o como columna de la consulta que la rodea: es la misma pregunta.
+ */
+export const viajePorMoverSql = (conductor: string, columnas: string) =>
+  `SELECT ${columnas}
+     FROM conductores_elegibles e JOIN operaciones o
+       ON o.zona_id = e.zona_id AND o.servicio_id = e.servicio_id
+    WHERE e.conductor_id = ${conductor} AND o.estado_general = 'buscando'
+      AND NOT EXISTS (SELECT 1 FROM conductor_ocupacion x WHERE x.conductor_id = ${conductor})
+      AND NOT EXISTS (SELECT 1 FROM ofertas_operacion a WHERE a.conductor_id = ${conductor} AND a.estado = 'ofrecida' AND a.expira_en > datetime('now'))
+      AND NOT EXISTS (SELECT 1 FROM ofertas_operacion f WHERE f.operacion_id = o.id AND f.estado = 'ofrecida' AND f.expira_en > datetime('now'))
+      AND ${puedeRecibirOferta('o.id', conductor)}
+    LIMIT 1`;
+
 async function moverDespachoSiToca(
   c: Ctx,
   conductorId: string,
@@ -250,15 +268,7 @@ async function moverDespachoSiToca(
   // C-MENOS-LLAMADAS: esta pregunta viaja junta con sus ofertas (`junta`); el despacho usa la base suelta.
   const hay = await junta
     .prepare(
-      `SELECT o.id, e.zona_id AS zona, e.servicio_id AS servicio, e.lat, e.lng
-         FROM conductores_elegibles e JOIN operaciones o
-           ON o.zona_id = e.zona_id AND o.servicio_id = e.servicio_id
-        WHERE e.conductor_id = ?1 AND o.estado_general = 'buscando'
-          AND NOT EXISTS (SELECT 1 FROM conductor_ocupacion x WHERE x.conductor_id = ?1)
-          AND NOT EXISTS (SELECT 1 FROM ofertas_operacion a WHERE a.conductor_id = ?1 AND a.estado = 'ofrecida' AND a.expira_en > datetime('now'))
-          AND NOT EXISTS (SELECT 1 FROM ofertas_operacion f WHERE f.operacion_id = o.id AND f.estado = 'ofrecida' AND f.expira_en > datetime('now'))
-          AND ${puedeRecibirOferta('o.id', '?1')}
-        LIMIT 1`,
+      viajePorMoverSql('?1', 'o.id, e.zona_id AS zona, e.servicio_id AS servicio, e.lat, e.lng'),
     )
     .bind(conductorId)
     .first<{
@@ -1887,6 +1897,15 @@ viajes.post('/conductor/operaciones/:id/emergencia', async (c) => {
   return c.json(
     await registrarEmergencia(c, { operacionId: id, actorId: u.id, rol: 'conductor', ...d }),
   );
+});
+
+/** C-PANICO-PREGUNTA: el conductor también contesta «¿Estás bien?» (o el reloj de 2 minutos). */
+viajes.post('/conductor/operaciones/:id/emergencia/:panico/respuesta', async (c) => {
+  const u = exigir(c, 'repartidor');
+  const id = c.req.param('id');
+  await miOperacion(c, id, u.id);
+  const d = await leerCuerpo(c, cuerpoRespuestaPanico);
+  return c.json(await responderPanico(c.env, base(c), id, c.req.param('panico'), d.respuesta));
 });
 
 /**

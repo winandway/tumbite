@@ -1,4 +1,5 @@
 import { revisarCamisaAprobadas } from '../fotoCamisa';
+import { MENSAJE_APP_VIEJA, appDebajoDeMinima, conductoresConAppVieja } from '../appVieja';
 import { PRESUPUESTO_RETOMA, retomarCasosDeCamila } from '../camila/retomarCasos';
 import { comisionDelComercio } from '../comisionComercio';
 import { repartirPorCiudadUnaVez } from '../ciudadDeSuGerente';
@@ -1941,6 +1942,10 @@ export async function conectarRepartidor(
   db: D1Database,
   d: { conectado: boolean; lat: number | null; lng: number | null },
 ) {
+  // C-ACTUALIZAR-OBLIGATORIO (16 dic 2026): una Driver por debajo de la mínima de Configuración no
+  // se conecta (desconectarse sí, siempre). Lo que ya lleva en curso no se toca.
+  if (d.conectado && (await appDebajoDeMinima(db, c.env, c.req.header('x-tumbite-app'))))
+    throw new ErrorDatos(MENSAJE_APP_VIEJA, 'version', 426, 'actualizar_app');
   // C-FLEX-EXCLUSIVO (Richard, 16 nov 2026): durante un bloque de Flex no se conecta nada más. La
   // base también lo rechaza (repartidores_no_conecta_en_bloque_flex); aquí se dice en palabras.
   if (d.conectado && (await bloqueFlexDe(db, u.id)))
@@ -2579,6 +2584,15 @@ const PEDIDO_SIN_REPARTIDOR = `p.estado IN ('aceptado','listo') AND p.repartidor
       AND NOT EXISTS (SELECT 1 FROM ofertas o WHERE o.pedido_id = p.id AND o.estado = 'ofrecida')`;
 
 /**
+ * C-MENOS-LLAMADAS y C-PREGUNTA-CORTA: «¿hay algo que vencer o repartir?». Son las dos condiciones con
+ * las que repartirOfertas actúa (una oferta vencida o un pedido sin repartidor); sin ninguna, no haría
+ * nada. La usan el atajo de las ofertas de comida y la pregunta corta: si cambia cuándo reparte, cambia
+ * aquí, en un solo lugar.
+ */
+export const SQL_HAY_COMIDA_POR_REPARTIR = `(EXISTS (SELECT 1 FROM ofertas WHERE estado = 'ofrecida' AND creada_en < datetime('now', '-${SEGUNDOS_OFERTA} seconds'))
+             OR EXISTS (SELECT 1 FROM pedidos p WHERE ${PEDIDO_SIN_REPARTIDOR}))`;
+
+/**
  * C-TURNO-REPARTO: qué pedidos mira esta vuelta (los más cercanos al repartidor libre que pregunta, por
  * turnos entre ciudades y una ventana que avanza sola). Dentro de cada ciudad, por orden de pago.
  */
@@ -2663,7 +2677,9 @@ export async function repartirOfertas(
   // C-MODO-DESTINO: quien tiene el modo encendido solo recibe entregas que lo acercan a su destino.
   const destinos = await destinosActivos(db);
   const prioridadNivel = (await leerAjustes(db)).prioridadDespacho;
-  const ocupados = new Set<string>();
+  // C-ACTUALIZAR-OBLIGATORIO: a una Driver por debajo de la mínima no le llega nada nuevo.
+  const appVieja = await conductoresConAppVieja(db, env ?? {});
+  const ocupados = new Set<string>(appVieja);
   const zonasCatalogo = await zonasDespachoCatalogo(db);
   const memoCatalogo = new Map<string, boolean>();
   pedidos: for (const p of pendientes) {
@@ -2994,15 +3010,10 @@ operacion.get('/repartidor/ofertas', async (c) => {
     )
     .bind(u.id);
   // C-MENOS-LLAMADAS: en un solo viaje a la base, «¿hay algo que vencer o repartir?» y sus ofertas. El
-  // reparto corre solo si hay algo: son las mismas dos condiciones con las que repartirOfertas actúa (una
-  // oferta vencida o un pedido sin repartidor); sin ninguna, no haría nada. Si repartió, se vuelve a leer.
+  // reparto corre solo si hay algo (SQL_HAY_COMIDA_POR_REPARTIR); sin nada, no haría nada. Si repartió,
+  // se vuelve a leer.
   const [trabajo, mias] = await db.batch([
-    db
-      .prepare(
-        `SELECT EXISTS (SELECT 1 FROM ofertas WHERE estado = 'ofrecida' AND creada_en < datetime('now', ?))
-             OR EXISTS (SELECT 1 FROM pedidos p WHERE ${PEDIDO_SIN_REPARTIDOR}) AS hay`,
-      )
-      .bind(`-${SEGUNDOS_OFERTA} seconds`),
+    db.prepare(`SELECT ${SQL_HAY_COMIDA_POR_REPARTIR} AS hay`),
     misOfertas,
   ]);
   let results = (mias?.results ?? []) as FilaPedido[];

@@ -6,12 +6,23 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
  * segundos por vuelta. Ahora mira como mucho 10 barras por hora, en turnos que cubren a todos, y
  * quien ya tiene su alerta del día no gasta su barra.
  */
+/** Los conductores cuyo «listo» se miró (antes, una barra entera por cada uno). */
 const barras: string[] = [];
+/** Barras enteras armadas: el canario ya no arma ninguna (C-CANARIO-BONO-SIN-BARRA). */
+const barrasEnteras: string[] = [];
+/** Lecturas de «listo»: una sola por hora, para todos los del turno. */
+let lecturas = 0;
 let listos = new Set<string>();
 vi.mock('./activacion', () => ({
   barraActivacion: vi.fn(async (_db: unknown, id: string) => {
+    barrasEnteras.push(id);
     barras.push(id);
     return { listo: listos.has(id), listoSinSaldo: false };
+  }),
+  listosParaTrabajar: vi.fn(async (_db: unknown, ids: string[]) => {
+    lecturas++;
+    barras.push(...ids);
+    return new Map(ids.map((id) => [id, { listo: listos.has(id), listoSinSaldo: false }]));
   }),
 }));
 vi.mock('./saldoConductores', async (original) => ({
@@ -56,6 +67,8 @@ const hora = (h: number) => new Date(Date.UTC(2026, 11, 15, h, 40));
 
 beforeEach(() => {
   barras.length = 0;
+  barrasEnteras.length = 0;
+  lecturas = 0;
   alertas.length = 0;
   listos = new Set();
 });
@@ -83,5 +96,16 @@ describe('C-RELOJ-LIVIANO · el canario del bono no arma 60 barras por hora', ()
   it('quien ya tiene su alerta del día no gasta su barra', async () => {
     await canarioBonoPendiente(base(ids(5), ['c-001', 'c-002']), undefined, hora(1));
     expect(barras.sort()).toEqual(['c-000', 'c-003', 'c-004']);
+  });
+});
+
+describe('C-CANARIO-BONO-SIN-BARRA · el canario no arma la barra entera de nadie', () => {
+  it('mira «listo» de los 10 del turno en una sola lectura, sin armar ninguna barra (20.160 filas a las 21:40)', async () => {
+    listos = new Set(['c-004']);
+    expect(await canarioBonoPendiente(base(ids(10)), undefined, hora(2))).toEqual(['c-004']);
+    expect(barrasEnteras).toEqual([]);
+    expect(lecturas).toBe(1);
+    expect(barras).toHaveLength(10);
+    expect(alertas).toEqual(['c-004']);
   });
 });

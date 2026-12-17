@@ -113,6 +113,8 @@ export type DocKyc = {
   pedido?: { venceEn: string; bloquea: boolean };
   /** C-PLACA-CRUZADA: la placa leída en la foto de la placa o en el registro, ya cruzada. */
   placa?: { estado: 'igual' | 'distinta' | 'unica'; placa: string; contra: string } | null;
+  /** C-LECTURA-PAPELES: en el título, el dueño leído y si es el mismo conductor. */
+  titular?: { nombre: string; coincide: 'si' | 'no' | 'sin_titular' } | null;
   vehiculo?: {
     id: string;
     tipo: string;
@@ -1211,6 +1213,26 @@ function TarjetaDoc({
             </span>
           ) : null}
         </div>
+      ) : null}
+      {/* C-LECTURA-PAPELES: el dueño que dice el título. Si no es el conductor, lo decide el equipo. */}
+      {d.titular && d.titular.nombre ? (
+        <p className="kyc-doc-ia" data-color={d.titular.coincide === 'no' ? 'amarillo' : 'verde'}>
+          <span className="suave">
+            {idioma === 'es' ? 'Dueño en el título' : 'Owner on the title'}:
+          </span>{' '}
+          <strong data-testid="kyc-titular">{d.titular.nombre}</strong>
+          {d.titular.coincide === 'no' ? (
+            <span className="kyc-doc-motivo" data-testid="kyc-dueno-distinto">
+              {idioma === 'es'
+                ? ' · dueño distinto: puede ser un familiar, lo decides tú'
+                : ' · different owner: it may be a relative, you decide'}
+            </span>
+          ) : idioma === 'es' ? (
+            ' · es el conductor'
+          ) : (
+            ' · is the driver'
+          )}
+        </p>
       ) : null}
       {/* C-PLACA-CRUZADA: la matrícula que leyó la IA en la foto de la placa y en el registro. */}
       {d.placa ? (

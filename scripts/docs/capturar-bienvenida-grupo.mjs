@@ -130,6 +130,8 @@ try {
         x.fulfill({ json: { ok: true } }),
       );
       await page.goto(`${base}/driver`);
+      // C-WHATSAPP-EN-CUENTA (16 dic 2026): en Driver la bienvenida sale al abrir Cuenta.
+      await page.getByRole('tab', { name: en ? /Account/ : /Cuenta/ }).click({ timeout: 90_000 });
       await esperar(page, 'bienvenida-grupo-entrar', `driver-bienvenida-${idioma}`);
       await page.screenshot({ path: join(salida, `bienvenida-grupo-driver-${idioma}.png`) });
       await ctx.close();

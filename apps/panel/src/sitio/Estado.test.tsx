@@ -233,7 +233,7 @@ describe('C-PAGINA-ESTADO · la página pública', () => {
     );
   });
 
-  it('C-ESTADO-PAGINA-CORTA: arriba la actualización más nueva; las demás en «Ver todas (N)», la más nueva primero', async () => {
+  it('C-ESTADO-NACE-ABIERTO: a la vista las tres más nuevas; las demás detrás de «Ver las N anteriores», la más nueva primero', async () => {
     const pasos = ['resuelto', 'vigilando', 'identificado', 'investigando'] as const;
     const actualizaciones = Array.from({ length: 11 }, (_, k) => ({
       estado: pasos[Math.min(k, 3)]!,
@@ -244,10 +244,11 @@ describe('C-PAGINA-ESTADO · la página pública', () => {
     const abierto = incidente({ estado: 'vigilando', actualizaciones: actualizaciones.slice(1) });
     servidor(estado({ general: 'caida', desde: abierto.inicio, activos: [abierto] }));
     render(<Estado idioma="es" />);
-    expect(await screen.findByText('Paso número 10 del incidente.')).toBeVisible();
-    // Las viejas no ocupan la página: van plegadas.
-    expect(screen.getByText('Paso número 1 del incidente.')).not.toBeVisible();
-    const ver = screen.getByText('Ver todas las actualizaciones (10)');
+    for (const n of [10, 9, 8])
+      expect(await screen.findByText(`Paso número ${n} del incidente.`)).toBeVisible();
+    expect(screen.queryByText('Paso número 7 del incidente.')).toBeNull();
+    const ver = screen.getByRole('button', { name: 'Ver las 7 actualizaciones anteriores' });
+    expect(ver).toHaveAttribute('aria-expanded', 'false');
     await userEvent.click(ver);
     expect(screen.getByText('Paso número 1 del incidente.')).toBeVisible();
     const textos = [
@@ -255,14 +256,42 @@ describe('C-PAGINA-ESTADO · la página pública', () => {
     ].map((n) => n.textContent);
     expect(textos[0]).toBe('Paso número 10 del incidente.');
     expect(textos.at(-1)).toBe('Paso número 1 del incidente.');
+    await userEvent.click(screen.getByRole('button', { name: 'Ocultar las anteriores' }));
+    expect(screen.queryByText('Paso número 1 del incidente.')).toBeNull();
   });
 
-  it('C-ESTADO-PAGINA-CORTA: con una sola actualización no hay «Ver todas»', async () => {
+  it('C-ESTADO-NACE-ABIERTO: con tres o menos actualizaciones no hay botón de anteriores', async () => {
     const abierto = incidente();
     servidor(estado({ general: 'caida', desde: abierto.inicio, activos: [abierto] }));
     render(<Estado idioma="en" />);
     expect(await screen.findByText('High demand on the database after an update.')).toBeVisible();
-    expect(screen.queryByText(/See all updates/)).toBeNull();
+    expect(screen.queryByRole('button', { name: /earlier update/ })).toBeNull();
+  });
+
+  it('C-ESTADO-NACE-ABIERTO: un incidente anterior nace abierto y su flecha lo encoge y lo vuelve a abrir', async () => {
+    const viejo = incidente({
+      estado: 'resuelto',
+      fin: new Date(Date.UTC(2026, 11, 15, 5, 0)).toISOString(),
+    });
+    servidor(estado({ historial: [viejo] }));
+    render(<Estado idioma="es" />);
+    // Nace abierto: «Afecta a» y la actualización a la vista, sin tocar nada.
+    expect(await screen.findByText(/Afecta a:/)).toBeVisible();
+    expect(
+      screen.getByText('Alta demanda sobre la base de datos tras una actualización.'),
+    ).toBeVisible();
+    const flecha = screen.getByRole('button', { name: /^Encoger:/ });
+    expect(flecha).toHaveAttribute('aria-expanded', 'true');
+    await userEvent.click(flecha);
+    expect(screen.getByText(/Afecta a:/)).not.toBeVisible();
+    // Cerrada sigue mostrando la flecha, para que se entienda que se abre.
+    const abrir = screen.getByRole('button', { name: /^Abrir:/ });
+    expect(abrir).toHaveAttribute('aria-expanded', 'false');
+    // Con el teclado: foco y Enter.
+    abrir.focus();
+    await userEvent.keyboard('{Enter}');
+    expect(screen.getByText(/Afecta a:/)).toBeVisible();
+    expect(document.querySelector('details')).toBeNull();
   });
 
   it('C-ESTADO-MEDIDO: sin datos recientes la franja es gris y lo dice; nunca «todo funciona»', async () => {

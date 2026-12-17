@@ -43,6 +43,9 @@ import {
   OPCIONES_COCINA_OCUPADA,
   type OpcionMas,
   ESPERA_MAXIMA_CRITICA_MS,
+  type AlcanceCarga,
+  type RespuestaPreguntaCorta,
+  crearPreguntaCorta,
   type VistaPagoComida,
   conMenu,
   palabrasComercio,
@@ -431,31 +434,54 @@ export function Inicio() {
   );
   const [edadLocal, setEdadLocal] = useState(false);
 
-  const cargar = useCallback(async () => {
-    try {
-      const [p, r] = await Promise.all([
-        api.pedir<{ pedidos: Pedido[]; prepSugerida: number; cocinaOcupada: number }>(
-          'GET',
-          '/datos/restaurante/pedidos',
-        ),
-        api.pedir<{ restaurante: Restaurante | null; platos?: Plato[] }>(
-          'GET',
-          '/datos/mi-restaurante',
-        ),
-      ]);
-      setPlatos(r.platos ?? []);
-      setPedidos(p.pedidos);
-      setCocina({ prepSugerida: p.prepSugerida, cocinaOcupada: p.cocinaOcupada });
-      setRest(r.restaurante);
-      setErrorCarga('');
-    } catch (x) {
-      if (x instanceof ErrorApi && x.estado === 404) setRest(null);
-      else {
-        setErrorCarga(x instanceof ErrorApi ? x.message : String(x));
-        return false;
+  // C-PREGUNTA-CORTA (F0-8, 16 dic 2026): cada 5 s va solo la pregunta corta («¿hay algo nuevo para
+  // mí?», una llamada a la base). Los pedidos se cargan cuando algo cambió y cada minuto (esa carga
+  // anota la señal del local); el local y su menú, cada cinco minutos o cuando algo cambió. Con la
+  // pregunta apagada en el servidor (Configuración → «Pregunta corta de las apps» → Merchant), la
+  // vuelta es la de siempre: todo cada 5 s, sin actualizar la app.
+  const [preguntaCorta] = useState(() => crearPreguntaCorta());
+  const cargar = useCallback(
+    async (alcance: AlcanceCarga = 'todo') => {
+      try {
+        const [p, r] = await Promise.all([
+          api.pedir<{ pedidos: Pedido[]; prepSugerida: number; cocinaOcupada: number }>(
+            'GET',
+            '/datos/restaurante/pedidos',
+          ),
+          alcance === 'todo'
+            ? api.pedir<{ restaurante: Restaurante | null; platos?: Plato[] }>(
+                'GET',
+                '/datos/mi-restaurante',
+              )
+            : null,
+        ]);
+        if (r) {
+          setPlatos(r.platos ?? []);
+          setRest(r.restaurante);
+        }
+        setPedidos(p.pedidos);
+        setCocina({ prepSugerida: p.prepSugerida, cocinaOcupada: p.cocinaOcupada });
+        setErrorCarga('');
+        // Una carga hecha por una acción o al volver al frente cuenta como la última.
+        preguntaCorta.cargado(alcance);
+      } catch (x) {
+        if (x instanceof ErrorApi && x.estado === 404) setRest(null);
+        else {
+          setErrorCarga(x instanceof ErrorApi ? x.message : String(x));
+          return false;
+        }
       }
-    }
-  }, [api]);
+    },
+    [api, preguntaCorta],
+  );
+  const preguntar = useCallback(
+    () => api.pedir<RespuestaPreguntaCorta>('GET', '/datos/pregunta-corta?app=restaurante'),
+    [api],
+  );
+  const vuelta = useCallback(
+    () => preguntaCorta.vuelta({ preguntar, cargar }),
+    [preguntaCorta, preguntar, cargar],
+  );
 
   useEffect(() => {
     void setAudioModeAsync({ playsInSilentMode: true });
@@ -463,7 +489,9 @@ export function Inicio() {
   // C-SESION-TERMINADA: los pedidos nuevos cada 5 s con la red bien (no se retrasan); si falla,
   // cada vez más espaciado con tope de 20 s (un pedido nuevo no espera más); con la sesión vencida,
   // la app sale sola y el sondeo se detiene.
-  useSondeo(cargar, 5000, true, true, { topeMs: ESPERA_MAXIMA_CRITICA_MS });
+  // C-PREGUNTA-CORTA: cada vuelta pregunta primero si hay algo nuevo (o carga todo, como antes, si
+  // el servidor la tiene apagada).
+  useSondeo(vuelta, 5000, true, true, { topeMs: ESPERA_MAXIMA_CRITICA_MS });
 
   const nuevos = pedidos.filter((p) => p.estado === 'pagado');
   // La alarma suena sin parar mientras haya un pedido sin aceptar.

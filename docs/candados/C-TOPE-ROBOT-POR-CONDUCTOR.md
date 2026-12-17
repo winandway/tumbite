@@ -1,0 +1,7 @@
+## C-TOPE-ROBOT-POR-CONDUCTOR · el tope del robot cuenta identidades de conductores distintos, no cada papel (16 dic 2026, caso de Isaías Villanueva) — todos los países · servidor
+
+- **Qué se rompió.** El tope por hora y por día del robot de verificación contaba cada fila de `kyc_auto_decisiones`. Las fotos del vehículo, la licencia y el seguro de alguien YA verificado gastaban el tope como si fueran otro conductor. El 16 dic, entre las 15:44 y las 16:44, diez filas eran siete personas: el tope de diez por hora se llenó, y la identidad de Isaías Villanueva (VE-PUE-000243), toda en verde, se quedó «Por decidir: Identidad».
+- **Qué se hizo.** `SQL_TOPE_ROBOT` (`apps/servidor/src/robotIdentidad.ts`) cuenta conductores distintos con la cédula entre lo aprobado. En la vuelta, solo una identidad nueva gasta el tope: los papeles y las fotos del vehículo de quien ya está verificado se deciden aunque el tope esté lleno. La muestra del día («aprobadas en 24 horas») cuenta lo mismo.
+- **Costo en la base.** La misma lectura por el índice `kyc_auto_decisiones_dia`, ninguna nueva.
+- **Cómo comprobar.** `npx vitest run apps/servidor/src/robotIdentidad.test.ts` («el tope cuenta identidades de conductores distintos…»). Vista en ROJO el 16 dic volviendo al `COUNT(*)` de antes.
+- **Qué NO tocar.** No volver a contar filas. El tope sigue siendo un freno de riesgo para identidades: no quitarlo ni saltarlo para identidades.

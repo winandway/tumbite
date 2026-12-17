@@ -21,6 +21,14 @@ import { CONFIANZA_VERDE } from './verificacionIa';
  *
  * Nunca aprueba sin lectura de la IA. Ante la duda, a revisión. Si la identidad no se puede aprobar
  * sola, NADA de ese conductor se aprueba solo: lo mira una persona entero.
+ *
+ * C-LECTURA-PAPELES (16 dic 2026, decisión de Gerencia dentro de la orden de Richard):
+ * - el título del vehículo (`registro`) se aprueba solo si se lee claro, con confianza alta, la placa
+ *   leída en él es IGUAL a la escrita Y a la de la foto de la placa, y el dueño que dice es el mismo
+ *   conductor. Dueño distinto («dueno_distinto»): a una persona, porque puede ser un familiar. Si no
+ *   se lee, se le pide la foto otra vez;
+ * - la licencia del otro vehículo (`licencia_otra`, la que subió por «Tus papeles» sin ser la de su
+ *   servicio) se decide con la misma regla que la licencia. No se pide sola: lo mira una persona.
  */
 
 export const CLAVES_AUTO = [
@@ -31,6 +39,8 @@ export const CLAVES_AUTO = [
   'foto_frente',
   'foto_placa',
   'foto_interior',
+  'registro',
+  'licencia_otra',
 ] as const;
 export type ClaveAuto = (typeof CLAVES_AUTO)[number];
 
@@ -64,6 +74,10 @@ export type DocAuto = {
   fotos: FotoAuto[];
   /** Solo la placa: lo leído cruzado con lo escrito o con el título. */
   placa?: { estado: 'igual' | 'distinta' | 'unica' } | null;
+  /** Solo el título: si el dueño que dice es el conductor (C-LECTURA-PAPELES). */
+  titular?: 'si' | 'no' | 'sin_titular' | null;
+  /** Solo el título: su placa igual a la escrita y a la de la foto de la placa. */
+  placaTitulo?: { escrita: boolean; foto: boolean } | null;
 };
 
 export type EntradaAuto = {
@@ -94,6 +108,8 @@ export const MOTIVOS_AUTO = [
   'foto_mala_otra_vez',
   'identidad_pendiente',
   'sin_enviar',
+  'dueno_distinto',
+  'sin_titular',
 ] as const;
 export type MotivoAuto = (typeof MOTIVOS_AUTO)[number];
 
@@ -122,6 +138,8 @@ const alta = (c: number | null | undefined) => Number(c ?? 0) >= CONFIANZA_VERDE
  * la IA segura. Una foto «de otra foto» o vencida NO se pide sola: eso lo mira una persona.
  */
 export function fotoMala(d: DocAuto): MotivoPedir | null {
+  // La otra licencia no se pide sola: pedirla tocaría la licencia de su servicio.
+  if (d.clave === 'licencia_otra') return null;
   if (d.clave === 'foto_frente' || d.clave === 'foto_interior')
     return d.ia && d.ia.color === 'rojo' && alta(d.ia.confianza) ? 'no_es_vehiculo' : null;
   for (const f of d.fotos) {
@@ -154,6 +172,13 @@ export function dudasDe(d: DocAuto, e: EntradaAuto): MotivoAuto[] {
     return ['sin_lectura'];
   const dudas: MotivoAuto[] = [];
   if (exigidas.some((f) => f.color !== 'verde' || !alta(f.confianza))) dudas.push('no_verde');
+  if (d.clave === 'registro') {
+    // C-LECTURA-PAPELES: la placa del título igual a la escrita Y a la de la foto de la placa.
+    if (!(d.placaTitulo?.escrita && d.placaTitulo.foto)) dudas.push('placa');
+    if (d.titular === 'no') dudas.push('dueno_distinto');
+    else if (d.titular !== 'si') dudas.push('sin_titular');
+    return dudas;
+  }
   if (d.clave === 'cedula') {
     if (!(d.ia.numero ?? '').trim()) dudas.push('sin_numero');
     if (e.cedulaRepetida) dudas.push('cedula_repetida');
@@ -170,7 +195,7 @@ export function dudasDe(d: DocAuto, e: EntradaAuto): MotivoAuto[] {
 export function planAuto(e: EntradaAuto): PlanAuto {
   const plan: PlanAuto = { aprobar: [], pedir: [], motivos: [] };
   const mios = e.documentos.filter((d) => esClaveAuto(d.clave) && !d.opcional);
-  const deVehiculo = (c: string) => c.startsWith('foto_');
+  const deVehiculo = (c: string) => c.startsWith('foto_') || c === 'registro';
   const enRevision = mios.filter(
     (d) => d.estado === 'revision' && (e.conVehiculo || !deVehiculo(d.clave)),
   );
@@ -221,7 +246,10 @@ export function planAuto(e: EntradaAuto): PlanAuto {
     if ((d.clave === 'cedula' || d.clave === 'cara') && !identidadSeAprueba) continue;
     plan.aprobar.push({
       clave: d.clave as ClaveAuto,
-      venceEn: d.clave === 'licencia' || d.clave === 'seguro' ? fechaReal(d.ia?.vence) : null,
+      venceEn:
+        d.clave === 'licencia' || d.clave === 'seguro' || d.clave === 'licencia_otra'
+          ? fechaReal(d.ia?.vence)
+          : null,
     });
   }
   return plan;

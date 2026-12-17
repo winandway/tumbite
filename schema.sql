@@ -4133,9 +4133,48 @@ CREATE TABLE IF NOT EXISTS emergencias_viaje (
   creado_en TEXT NOT NULL DEFAULT (datetime('now')),
   atendida_en TEXT,
   atendida_por TEXT REFERENCES usuarios(id),
-  nota TEXT NOT NULL DEFAULT ''
+  nota TEXT NOT NULL DEFAULT '',
+  -- C-PANICO-PREGUNTA (16 dic 2026): lo que respondió la persona a «¿Estás bien?» ('bien' | 'ayuda'),
+  -- cuántas veces tocó el botón en ese viaje (5 minutos = un caso), cuándo subió a rojo y cómo se cerró.
+  respuesta TEXT,
+  respondida_en TEXT,
+  toques INTEGER NOT NULL DEFAULT 1,
+  ultimo_toque_en TEXT,
+  escalada_en TEXT,
+  cierre TEXT
 );
 CREATE INDEX IF NOT EXISTS emergencias_viaje_abiertas ON emergencias_viaje(atendida_en, creado_en);
+
+-- C-PANICO-ALERTAS-ZONA (16 dic 2026, Richard por Gerencia): las alertas de pánico de la ciudad van a
+-- quien tiene el permiso panico.zona Y las aceptó él mismo desde su panel (nunca un número sin permiso
+-- de su dueño). Una fila por persona: el Gerente de Zona ('gerente', id del agente) o su Gerente de
+-- Operaciones ('operaciones', id de gerentes_operaciones). El correo es opcional (el de Operaciones
+-- no tiene otro). Mirar no escribe: solo el interruptor.
+CREATE TABLE IF NOT EXISTS panico_alertas_zona (
+  sujeto_tipo TEXT NOT NULL CHECK (sujeto_tipo IN ('gerente', 'operaciones')),
+  sujeto_id TEXT NOT NULL,
+  activo INTEGER NOT NULL DEFAULT 0 CHECK (activo IN (0, 1)),
+  correo TEXT,
+  aceptado_en TEXT,
+  cambiado_en TEXT NOT NULL DEFAULT (datetime('now')),
+  PRIMARY KEY (sujeto_tipo, sujeto_id)
+);
+-- A quién se avisó de cada pánico, por qué canal y si llegó (lo ve la tarjeta del caso). El estado
+-- del WhatsApp lo sube el aviso de entrega de Meta (enviado → entregado → leído, o fallido).
+CREATE TABLE IF NOT EXISTS panico_avisos (
+  id TEXT PRIMARY KEY,
+  emergencia_id TEXT NOT NULL,
+  sujeto_tipo TEXT NOT NULL,
+  sujeto_id TEXT NOT NULL,
+  nombre TEXT NOT NULL,
+  canal TEXT NOT NULL CHECK (canal IN ('whatsapp', 'sms', 'correo', 'panel')),
+  estado TEXT NOT NULL CHECK (estado IN ('enviado', 'entregado', 'leido', 'fallido', 'omitido')),
+  motivo TEXT,
+  referencia TEXT,
+  creado_en TEXT NOT NULL DEFAULT (datetime('now'))
+);
+CREATE INDEX IF NOT EXISTS panico_avisos_emergencia ON panico_avisos(emergencia_id);
+CREATE INDEX IF NOT EXISTS panico_avisos_referencia ON panico_avisos(referencia);
 CREATE TABLE IF NOT EXISTS viajes_compartidos (
   huella TEXT PRIMARY KEY,
   operacion_id TEXT NOT NULL REFERENCES operaciones(id),
@@ -6777,6 +6816,27 @@ CREATE TABLE IF NOT EXISTS kyc_auto_decisiones (
 );
 CREATE INDEX IF NOT EXISTS kyc_auto_decisiones_dia ON kyc_auto_decisiones(que, creado_en);
 CREATE INDEX IF NOT EXISTS kyc_auto_decisiones_conductor ON kyc_auto_decisiones(conductor_id, que);
+
+-- C-LECTURA-PAPELES (16 dic 2026, decisión de Gerencia): la lectura automática de lo que el conductor sube
+-- por «Tus papeles» (la licencia y el seguro) y del título del vehículo (con su dueño), hecha en la vuelta
+-- del robot. Tabla aparte: no toca las fotos del asistente (verificacion_fotos) ni su flujo.
+-- doc_id = el id de conductor_documentos o de vehiculo_documentos.
+CREATE TABLE IF NOT EXISTS lecturas_papeles (
+  doc_id TEXT PRIMARY KEY,
+  conductor_id TEXT NOT NULL,
+  tipo TEXT NOT NULL CHECK (tipo IN ('licencia', 'seguro', 'registro')),
+  color TEXT NOT NULL DEFAULT 'sin_ia' CHECK (color IN ('verde', 'amarillo', 'rojo', 'sin_ia')),
+  clase TEXT NOT NULL DEFAULT '',
+  confianza INTEGER,
+  legible INTEGER,
+  -- La lectura entera (fecha de vencimiento, número, nombre) como la dejó la IA.
+  json TEXT NOT NULL DEFAULT '',
+  -- Solo en el título: el dueño que dice el documento, tal como se lee.
+  titular TEXT NOT NULL DEFAULT '',
+  motivo TEXT NOT NULL DEFAULT '',
+  creado_en TEXT NOT NULL DEFAULT (datetime('now'))
+);
+CREATE INDEX IF NOT EXISTS lecturas_papeles_conductor ON lecturas_papeles(conductor_id);
 
 -- C-KYC-AUTO: el aviso de que la licencia o el seguro están por vencer (30 y 7 días antes). Uno solo
 -- por documento y por plazo. Sin REFERENCES a propósito.

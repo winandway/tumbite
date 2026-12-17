@@ -96,6 +96,15 @@ import {
  * Corre una vez por arranque del servidor. Si algo falla, lo dice la salud.
  */
 export const COLUMNAS: [tabla: string, columna: string, definicion: string][] = [
+  // C-PANICO-PREGUNTA (16 dic 2026, Richard por Gerencia): la respuesta a «¿Estás bien?», los toques del
+  // mismo viaje en 5 minutos, la subida a rojo y el cierre con opciones. Sin estas líneas la base que ya
+  // existe no las tiene.
+  ['emergencias_viaje', 'respuesta', 'TEXT'],
+  ['emergencias_viaje', 'respondida_en', 'TEXT'],
+  ['emergencias_viaje', 'toques', 'INTEGER NOT NULL DEFAULT 1'],
+  ['emergencias_viaje', 'ultimo_toque_en', 'TEXT'],
+  ['emergencias_viaje', 'escalada_en', 'TEXT'],
+  ['emergencias_viaje', 'cierre', 'TEXT'],
   // C-CONTACTO-DE-ATENCION (15 dic 2026): quién atiende a los conductores en lugar del Gerente de Zona. Sin valor =
   // lo atiende él mismo. Sin esta línea la columna nunca se agregaba a una base que ya existe.
   ['gerente_contacto', 'atiende_operador_id', 'TEXT'],

@@ -56,8 +56,8 @@ export type AgenteCerca = {
 export const enlaceWhatsApp = (base: string, idioma: Idioma) =>
   `${base}?text=${encodeURIComponent(enIdioma(TEXTOS_AGENTES_CERCA, idioma).mensaje)}`;
 
-export function AgentesCerca({ api, idioma }: { api: Api; idioma: Idioma }) {
-  const t = enIdioma(TEXTOS_AGENTES_CERCA, idioma);
+/** Los Agentes Divoox de su ciudad (vacío si la ciudad no tiene o el servidor no responde). */
+export function useAgentesCerca(api: Api): AgenteCerca[] {
   const [agentes, setAgentes] = useState<AgenteCerca[]>([]);
   useEffect(() => {
     let vivo = true;
@@ -75,6 +75,29 @@ export function AgentesCerca({ api, idioma }: { api: Api; idioma: Idioma }) {
       vivo = false;
     };
   }, [api]);
+  return agentes;
+}
+
+/** «Agentes cerca de ti» en la billetera (pide la lista ella misma). */
+export function AgentesCerca({ api, idioma }: { api: Api; idioma: Idioma }) {
+  const agentes = useAgentesCerca(api);
+  return <ListaAgentesCerca agentes={agentes} idioma={idioma} />;
+}
+
+/**
+ * La tarjeta con los agentes: la usan la billetera y el bloque «Tu zona y soporte» de Cuenta
+ * (C-WHATSAPP-EN-CUENTA). Sin agentes no pinta nada.
+ */
+export function ListaAgentesCerca({
+  agentes,
+  idioma,
+  testID = 'agentes-cerca',
+}: {
+  agentes: AgenteCerca[];
+  idioma: Idioma;
+  testID?: string;
+}) {
+  const t = enIdioma(TEXTOS_AGENTES_CERCA, idioma);
   if (!agentes.length) return null;
   return (
     <View
@@ -86,7 +109,7 @@ export function AgentesCerca({ api, idioma }: { api: Api; idioma: Idioma }) {
         gap: 10,
         backgroundColor: '#fff',
       }}
-      testID="agentes-cerca"
+      testID={testID}
     >
       <Text style={{ fontWeight: '800', color: C.secundario }}>{t.titulo}</Text>
       <Text style={{ color: '#666B73', fontSize: 12 }}>{t.ayuda}</Text>

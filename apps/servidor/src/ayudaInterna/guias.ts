@@ -38,10 +38,12 @@ import { cuentasTrabadas } from './cuentasTrabadas';
 import { flotaVerificaciones } from './flotaVerificaciones';
 import { contratosZona } from './contratosZona';
 import { permisosGerentes } from './permisosGerentes';
+import { panicoCasoAyuda } from './panicoCaso';
 import { grupoZonaAyuda } from './grupoZona';
 import { comisionesCiudad } from './comisionesCiudad';
 import { divooxOneAyuda } from './divooxOne';
 import { embudoTiempos, regaloArranqueLote, robotIdentidad } from './robotRegalos';
+import { preguntaCortaAyuda } from './preguntaCorta';
 import { repartoTurnosAyuda } from './repartoTurnos';
 
 export type IdiomaAyuda = 'es' | 'en';
@@ -4486,6 +4488,8 @@ function secciones(idioma: IdiomaAyuda): SeccionAyuda[] {
       titulo: esp ? 'Monitoreo' : 'Monitoring',
       guias: [
         ...tomar(['search-orders-rides-people', 'monitor-live-orders-rides']),
+        // C-PANICO-PREGUNTA: qué hacer con un pánico, paso a paso (superadmin y Gerente de Zona).
+        de(panicoCasoAyuda),
         de(semaforo),
         ...tomar(['read-order-ride-file']),
         de(rastroActividad),
@@ -4598,6 +4602,8 @@ function secciones(idioma: IdiomaAyuda): SeccionAyuda[] {
         de(anunciosInternosAyuda),
         // C-TURNO-REPARTO: el orden del reparto (viajes y comida), por turnos o por llegada.
         de(repartoTurnosAyuda),
+        // C-PREGUNTA-CORTA: la pregunta corta de las apps, por app y por ciudad.
+        de(preguntaCortaAyuda),
         // C-AVISOS-GENERALES: escribir, programar y mandar avisos a los conductores.
         de(avisosConductores),
         // C-CONTRATO-FIRMA: los contratos de Gerente de Zona que se firman en línea.

@@ -22,6 +22,10 @@ import {
   escposPrueba,
   type VistaPagoComida,
   textosRecarga,
+  ESPERA_MAXIMA_CRITICA_MS,
+  type RespuestaPreguntaCorta,
+  crearPreguntaCorta,
+  crearSondeo,
 } from '@tumbite/compartido';
 import { MenuTresPuntos } from './MenuTresPuntos';
 import { ReportarPanel } from './ReportarPanel';
@@ -368,6 +372,11 @@ export function Pedidos({ idioma }: { idioma: Idioma }) {
   const audio = useRef<HTMLAudioElement | null>(null);
   const tableta = useModoTableta();
 
+  // C-PREGUNTA-CORTA (F0-8, 16 dic 2026): cada 5 s va solo la pregunta corta («¿hay algo nuevo para
+  // mí?», una llamada a la base); los pedidos se cargan cuando algo cambió y cada minuto (esa carga
+  // anota la señal del local). Con la pregunta apagada en el servidor (Configuración → «Pregunta
+  // corta de las apps» → Panel web del restaurante), la vuelta es la de siempre: todo cada 5 s.
+  const [preguntaCorta] = useState(() => crearPreguntaCorta());
   const cargar = useCallback(async () => {
     try {
       const r = await pedir<{ pedidos: Pedido[]; prepSugerida: number; cocinaOcupada: number }>(
@@ -377,19 +386,24 @@ export function Pedidos({ idioma }: { idioma: Idioma }) {
       setPedidos(r.pedidos);
       setCocina({ prepSugerida: r.prepSugerida, cocinaOcupada: r.cocinaOcupada });
       setError('');
+      // Una carga hecha por una acción cuenta como la última.
+      preguntaCorta.cargado('todo');
     } catch (x) {
       setError(x instanceof ErrorApi ? x.message : String(x));
+      return false;
     }
-  }, []);
+  }, [preguntaCorta]);
 
+  // C-SESION-TERMINADA: si falla, cada vez más espaciado, con tope corto (un pedido nuevo no espera).
   useEffect(() => {
-    const primero = setTimeout(() => void cargar(), 0);
-    const reloj = setInterval(() => void cargar(), 5000);
-    return () => {
-      clearTimeout(primero);
-      clearInterval(reloj);
-    };
-  }, [cargar]);
+    const preguntar = () => pedir<RespuestaPreguntaCorta>('GET', '/datos/pregunta-corta?app=panel');
+    const s = crearSondeo({
+      fn: () => preguntaCorta.vuelta({ preguntar, cargar }),
+      cadaMs: 5000,
+      topeMs: ESPERA_MAXIMA_CRITICA_MS,
+    });
+    return () => s.detener();
+  }, [preguntaCorta, cargar]);
 
   useEffect(() => {
     for (const p of pedidos) {

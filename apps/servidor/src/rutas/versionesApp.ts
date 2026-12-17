@@ -16,6 +16,7 @@ import { type MensajeAviso, enviarALosTelefonos } from '../notificaciones';
 import { type Variables, base, exigir } from '../sesion';
 import { ErrorDatos, leerCuerpo } from '../validar';
 import { minimosDe } from '../versionApp';
+import { trabajoEnCurso } from '../appVieja';
 
 /**
  * C-AVISO-ACTUALIZAR (6 dic 2026, orden de Richard por Gerencia). La última versión aprobada en la
@@ -72,6 +73,15 @@ versionesApp.get('/version-app/:app', async (c) => {
   if (!esApp(app)) throw new ErrorDatos('Esa app no existe.', 'app', 404);
   c.header('cache-control', 'public, max-age=300');
   return c.json(await versionesDe(base(c), c.env, app));
+});
+
+/**
+ * C-ACTUALIZAR-OBLIGATORIO: Driver pregunta, antes de mostrar la pantalla de actualizar que no se
+ * cierra, si tiene un viaje, pedido o ruta en curso. Si lo tiene, espera a que termine.
+ */
+versionesApp.get('/conductor/trabajo-en-curso', async (c) => {
+  const u = exigir(c);
+  return c.json({ enCurso: await trabajoEnCurso(base(c), u.id) });
 });
 
 versionesApp.get('/admin/versiones-app', async (c) => {

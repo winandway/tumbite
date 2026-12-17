@@ -2595,7 +2595,33 @@ export const COLUMNAS_DEL_ESQUEMA: Record<string, readonly string[]> = {
     "creado_en",
     "atendida_en",
     "atendida_por",
-    "nota"
+    "nota",
+    "respuesta",
+    "respondida_en",
+    "toques",
+    "ultimo_toque_en",
+    "escalada_en",
+    "cierre"
+  ],
+  "panico_alertas_zona": [
+    "sujeto_tipo",
+    "sujeto_id",
+    "activo",
+    "correo",
+    "aceptado_en",
+    "cambiado_en"
+  ],
+  "panico_avisos": [
+    "id",
+    "emergencia_id",
+    "sujeto_tipo",
+    "sujeto_id",
+    "nombre",
+    "canal",
+    "estado",
+    "motivo",
+    "referencia",
+    "creado_en"
   ],
   "viajes_compartidos": [
     "huella",
@@ -4423,6 +4449,19 @@ export const COLUMNAS_DEL_ESQUEMA: Record<string, readonly string[]> = {
     "que",
     "clave",
     "detalle",
+    "creado_en"
+  ],
+  "lecturas_papeles": [
+    "doc_id",
+    "conductor_id",
+    "tipo",
+    "color",
+    "clase",
+    "confianza",
+    "legible",
+    "json",
+    "titular",
+    "motivo",
     "creado_en"
   ],
   "avisos_vencimiento": [
