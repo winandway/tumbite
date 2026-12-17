@@ -68,7 +68,8 @@ describe('C-MOTO-SOLO-PRUEBAS: Moto existe solo en el sitio de pruebas', () => {
     expect((await ponerTarifa(e)).estado).toBe(201);
     expect((await cotizar(e)).estado).toBe(409);
     const lista = await e.m.llamar('GET', '/datos/admin/servicios', undefined, e.admin.token);
-    expect(lista.datos.implementadosEnEsteCodigo).toEqual(['comida']);
+    // C-AMBULANCIA: el directorio de ambulancias sí se atiende en producción (no despacha ni cobra).
+    expect(lista.datos.implementadosEnEsteCodigo).toEqual(['comida', 'ambulancia']);
   });
 
   it('en el sitio de pruebas Moto se enciende y la salud sigue en verde', async () => {
@@ -77,6 +78,8 @@ describe('C-MOTO-SOLO-PRUEBAS: Moto existe solo en el sitio de pruebas', () => {
     const lista = await e.m.llamar('GET', '/datos/admin/servicios', undefined, e.admin.token);
     expect(lista.datos.implementadosEnEsteCodigo).toEqual([
       'comida',
+      // C-AMBULANCIA (17 dic 2026): el directorio de ambulancias se atiende también en producción.
+      'ambulancia',
       'moto',
       // C-CARRO-PRUEBAS (30 oct 2026): Carro se construye sobre el motor de Moto, solo en pruebas.
       'carro',

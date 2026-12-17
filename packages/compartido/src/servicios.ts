@@ -16,6 +16,8 @@ export const ORDEN_SERVICIOS = [
   'licores',
   // C-AGUA-RECARGA (9 dic 2026): agua en botellón (recarga de ida y vuelta o venta del lleno).
   'agua',
+  // C-AMBULANCIA (17 dic 2026): directorio de ambulancias privadas de la zona (llamar al dueño).
+  'ambulancia',
   'mas',
 ] as const;
 export type IdServicio = (typeof ORDEN_SERVICIOS)[number];

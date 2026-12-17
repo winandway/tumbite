@@ -160,7 +160,14 @@ describe('C-VERIFICACIONES-FLOTA · los grupos (puro)', () => {
   it('cada carrocería cae en un grupo, los camiones son de carga y la consulta usa la misma regla', () => {
     for (const c of CARROCERIAS) expect(TIPOS_FLOTA).toContain(grupoFlota('carro', c));
     expect(carroceriasDeGrupo('auto')).toEqual(['auto']);
-    expect(carroceriasDeGrupo('camioneta')).toEqual(['camioneta', 'van', 'pickup', 'pickup_doble']);
+    expect(carroceriasDeGrupo('camioneta')).toEqual([
+      'camioneta',
+      'van',
+      'pickup',
+      'pickup_doble',
+      // C-AMBULANCIA: la ambulancia se cuenta con las camionetas en la flota.
+      'ambulancia',
+    ]);
     expect(carroceriasDeGrupo('camion')).toEqual([
       'camion_350',
       'camion_cerrado',

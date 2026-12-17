@@ -26,6 +26,7 @@ describe('Carrocerías (C-CAMIONETA)', () => {
       'camion_cerrado',
       'camion_refrigerado',
       'camion_mudanza',
+      'ambulancia',
     ]);
     expect(indice.CARROCERIAS).toBe(CARROCERIAS);
     expect(indice.etiquetaCarroceria).toBe(etiquetaCarroceria);

@@ -50,6 +50,7 @@ import { preguntaCortaAyuda } from './preguntaCorta';
 import { repartoTurnosAyuda } from './repartoTurnos';
 import { ofertaSegundosAyuda } from './ofertaSegundos';
 import { ofertaRadioAyuda } from './ofertaRadio';
+import { ambulanciaAyuda } from './ambulancia';
 import { pruebaTimbreAyuda } from './pruebaTimbre';
 
 export type IdiomaAyuda = 'es' | 'en';
@@ -4618,6 +4619,8 @@ function secciones(idioma: IdiomaAyuda): SeccionAyuda[] {
         de(ofertaSegundosAyuda),
         // C-RADIO-OFERTA-PRECIO: hasta qué distancia de la recogida se ofrece un viaje.
         de(ofertaRadioAyuda),
+        // C-AMBULANCIA: encender la zona, revisar los papeles y leer las solicitudes.
+        de(ambulanciaAyuda),
         // C-PRUEBA-TIMBRE: probar que el timbre de las ofertas suena en una ciudad.
         de(pruebaTimbreAyuda),
         // C-PREGUNTA-CORTA: la pregunta corta de las apps, por app y por ciudad.

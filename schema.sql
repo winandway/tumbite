@@ -1584,6 +1584,8 @@ INSERT OR IGNORE INTO servicios (id, tipo_operacion, nombre_es, nombre_en, descr
   ('farmacia', 'compra_encargo',  'Farmacia', 'Pharmacy', 'Productos de farmacia de venta libre.',        'Over-the-counter pharmacy products.',       'servicio-farmacia', 60, 'proximamente', 0),
   ('licores',  'compra_encargo',  'Licores',  'Liquor',   'Bebidas para mayores de 21 años, con verificación de edad.', 'Drinks for ages 21+, with age verification.', 'servicio-licores', 70, 'proximamente', 0),
   ('agua',     'compra_encargo',  'Agua en botellón', 'Bottled water', 'Recarga tus botellones: los buscamos vacíos y te los traemos llenos.', 'Water jugs delivered to your door, full.', 'servicio-agua', 75, 'proximamente', 0),
+  -- C-AMBULANCIA (17 dic 2026, Richard): directorio de ambulancias privadas de la zona (llamar al dueño).
+  ('ambulancia', 'enlace',         'Ambulancia', 'Ambulance', 'Ambulancias privadas de tu zona: llama al dueño y acuerden el precio.', 'Private ambulances in your area: call the owner and agree on the price.', 'servicio-ambulancia', 58, 'proximamente', 0),
   ('mas',      'enlace',          'Más',      'More',     'Todo lo que viene en Divoox.',                 'Everything coming to Divoox.',             'servicio-mas',      80, 'proximamente', 0);
 
 -- C-MARCA-PUBLICA (30 oct 2026): la marca pública es Divoox. Las bases que ya tenían el texto viejo se
@@ -1605,6 +1607,8 @@ INSERT OR IGNORE INTO servicio_vehiculos (servicio_id, vehiculo_tipo) VALUES
   ('motocarga', 'moto'),
   -- C-MOTOCARRO: el motocarro se guarda como moto (con la marca en `carroceria`).
   ('motocarro', 'moto'),
+  -- C-AMBULANCIA: la ambulancia se guarda como carro (con la marca en `carroceria`); nunca es el vehículo activo.
+  ('ambulancia', 'carro'),
   ('farmacia', 'carro'), ('farmacia', 'moto'), ('farmacia', 'scooter'), ('farmacia', 'bicicleta'),
   ('licores', 'carro'), ('licores', 'moto'), ('licores', 'scooter'), ('licores', 'bicicleta'),
   -- C-AGUA-RECARGA: un botellón de 19 L pesa unos 20 kg; solo en moto (hasta cuatro) o en carro.
@@ -8409,6 +8413,41 @@ CREATE TABLE IF NOT EXISTS medidor_bases (
   rechazos INTEGER NOT NULL DEFAULT 0,
   PRIMARY KEY (hora, base)
 );
+
+-- =====================================================================================
+-- C-AMBULANCIA (17 dic 2026, orden de Richard por Gerencia). Directorio de ambulancias privadas: la ficha
+-- del dueño (celular, zona donde trabaja, si está disponible) y las solicitudes de ubicación que mandan
+-- los clientes. El precio lo acuerdan por teléfono: aquí no hay tarifas ni cobros.
+-- =====================================================================================
+CREATE TABLE IF NOT EXISTS ambulancias (
+  vehiculo_id TEXT PRIMARY KEY REFERENCES vehiculos(id),
+  conductor_id TEXT NOT NULL REFERENCES usuarios(id),
+  zona_id TEXT REFERENCES zonas(id),
+  telefono TEXT NOT NULL DEFAULT '',
+  nota TEXT NOT NULL DEFAULT '',
+  disponible INTEGER NOT NULL DEFAULT 1 CHECK (disponible IN (0, 1)),
+  creado_en TEXT NOT NULL DEFAULT (datetime('now')),
+  actualizado_en TEXT NOT NULL DEFAULT (datetime('now'))
+);
+CREATE INDEX IF NOT EXISTS ambulancias_zona ON ambulancias(zona_id, disponible);
+CREATE INDEX IF NOT EXISTS ambulancias_conductor ON ambulancias(conductor_id);
+
+CREATE TABLE IF NOT EXISTS ambulancia_solicitudes (
+  id TEXT PRIMARY KEY,
+  vehiculo_id TEXT NOT NULL REFERENCES vehiculos(id),
+  conductor_id TEXT NOT NULL REFERENCES usuarios(id),
+  cliente_id TEXT NOT NULL REFERENCES usuarios(id),
+  zona_id TEXT NOT NULL REFERENCES zonas(id),
+  telefono TEXT NOT NULL,
+  lat REAL NOT NULL,
+  lng REAL NOT NULL,
+  direccion TEXT NOT NULL DEFAULT '',
+  nota TEXT NOT NULL DEFAULT '',
+  creado_en TEXT NOT NULL DEFAULT (datetime('now'))
+);
+CREATE INDEX IF NOT EXISTS ambulancia_solicitudes_cliente ON ambulancia_solicitudes(cliente_id, creado_en);
+CREATE INDEX IF NOT EXISTS ambulancia_solicitudes_dueno ON ambulancia_solicitudes(conductor_id, creado_en);
+CREATE INDEX IF NOT EXISTS ambulancia_solicitudes_zona ON ambulancia_solicitudes(zona_id, creado_en);
 
 -- C-BONO-UNA-VEZ (2 dic 2026, Richard: «esto no debería pasar con nadie»): el «Regalo de arranque» que el
 -- equipo dio a mano antes de esta regla pasa a contar como EL bono de bienvenida del conductor, para que

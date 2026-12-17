@@ -21,6 +21,7 @@ import {
   nombrePapelPais,
   faltaPapelesDeCarroceria,
   nombrePapelCarroceria,
+  celularDeAmbulancia,
   papelesDeCarroceria,
   pasoVigente,
   useBorrador,
@@ -148,6 +149,11 @@ const T = {
     color: 'Color',
     placa: 'Placa',
     estadoPlaca: 'Estado de la placa (dos letras)',
+    // C-AMBULANCIA
+    telefonoAmbulancia: 'Celular donde te llaman los clientes',
+    telefonoMal: 'Escribe un celular válido, con código de país si hace falta.',
+    avisoAmbulancia:
+      'Los clientes de tu zona te llaman y acuerdan el precio contigo. Divoox no cobra. Un integrante del equipo revisa tu permiso sanitario y tu seguro antes de mostrarla.',
     escribe: (c: string) => `Escribe ${c}.`,
     deLaMarca: 'la marca',
     delModelo: 'el modelo',
@@ -224,6 +230,11 @@ const T = {
     color: 'Color',
     placa: 'License plate',
     estadoPlaca: 'Plate state (two letters)',
+    // C-AMBULANCIA
+    telefonoAmbulancia: 'Phone where customers call you',
+    telefonoMal: 'Enter a valid phone number, with country code if needed.',
+    avisoAmbulancia:
+      'Customers in your area call you and agree on the price with you. Divoox does not charge. A team member checks your health permit and insurance before it is shown.',
     escribe: (c: string) => `Enter ${c}.`,
     deLaMarca: 'the make',
     delModelo: 'the model',
@@ -263,7 +274,10 @@ const T = {
 
 const PASOS = {
   tipo: { clave: 'tipo', casillas: ['tipo'] },
-  datos: { clave: 'datos', casillas: ['marca', 'modelo', 'anio', 'color', 'placa', 'placaEstado'] },
+  datos: {
+    clave: 'datos',
+    casillas: ['marca', 'modelo', 'anio', 'color', 'placa', 'placaEstado', 'telefono'],
+  },
   fotos: { clave: 'fotos', casillas: ['fotos'] },
 } as const;
 
@@ -330,6 +344,7 @@ export function AgregarVehiculo({
       placa: '',
       placaEstado: '',
       carroceria: (carroceriaInicial ?? 'auto') as string,
+      telefono: '',
       plazas: carroceriaInicial ? String(plazasPorDefecto(carroceriaInicial)) : '',
     },
     almacen: almacenTelefono,
@@ -390,6 +405,8 @@ export function AgregarVehiculo({
   const pais = papeles?.ciudad.pais ?? null;
   const placaNacional = Boolean(papeles?.perfil.placaNacional);
   const carroceria: Carroceria = esCarroceria(v.carroceria) ? v.carroceria : 'auto';
+  // C-AMBULANCIA: el dueño de una ambulancia pone su celular y sube permiso sanitario y seguro.
+  const esAmbulancia = tipo === 'carro' && carroceria === 'ambulancia';
   const anuncioCarga = anuncioVigente('conductores', diaDelAnuncio());
   const pistaCarga = anuncioCarga ? textosAnuncio(anuncioCarga, idioma).pistaRegistro : undefined;
   // C-CAMIONETA: «Datos de tu camioneta de pasajeros», «Your SUV details».
@@ -461,6 +478,8 @@ export function AgregarVehiculo({
     if (placa) f.set('placa', placa);
     if (!placaNacional && !/^[A-Za-z]{2}$/.test(v.placaEstado.trim()))
       f.set('placaEstado', t.estadoMal);
+    // C-AMBULANCIA: el celular donde te llaman los clientes.
+    if (esAmbulancia && !celularDeAmbulancia(v.telefono)) f.set('telefono', t.telefonoMal);
     setFallos(f);
     setPorQue(f.size ? t.revisa : '');
     return !f.size;
@@ -493,15 +512,25 @@ export function AgregarVehiculo({
       // C-MOTOCARGA: la moto de tres ruedas con cajón va como moto con su marca.
       ...(opcion === 'motocarga' ? { carroceria: MOTOCARGA } : {}),
     };
+    // C-AMBULANCIA: el celular (y la zona del conductor) de la ambulancia se guardan en su ficha.
+    const fichaAmbulancia = (id: string) =>
+      esAmbulancia
+        ? api.pedir('PUT', `/datos/conductor/vehiculos/${id}/ambulancia`, {
+            telefono: v.telefono.trim(),
+            disponible: true,
+          })
+        : Promise.resolve(null);
     const editable =
       guardado && (guardado.estado === 'registrado' || guardado.estado === 'rechazado');
     if (editable) {
       await api.pedir('PUT', `/datos/conductor/vehiculos/${guardado.id}`, cuerpo);
+      await fichaAmbulancia(guardado.id);
       return guardado.id;
     }
     // Ya en revisión (llegó solo al subir lo que faltaba): no se edita ni se duplica.
     if (guardado) return guardado.id;
     const r = await api.pedir<{ id: string }>('POST', '/datos/conductor/vehiculos', cuerpo);
+    await fichaAmbulancia(r.id);
     return r.id;
   }
 
@@ -905,9 +934,31 @@ export function AgregarVehiculo({
                 );
               })}
             </View>
-            <Text style={LETRA.secundario}>{t.plazas}</Text>
+            {esAmbulancia ? (
+              <View
+                testID="vehiculo-aviso-ambulancia"
+                style={{
+                  flexDirection: 'row',
+                  alignItems: 'center',
+                  gap: 8,
+                  borderWidth: 1,
+                  borderColor: COLOR.borde,
+                  borderRadius: RADIO.l,
+                  backgroundColor: COLOR.superficie,
+                  padding: 12,
+                }}
+              >
+                <Icono nombre="information-circle-outline" tamano={22} color={COLOR.texto} />
+                <Text style={[LETRA.cuerpo, { flex: 1 }]}>{t.avisoAmbulancia}</Text>
+              </View>
+            ) : (
+              <Text style={LETRA.secundario}>{t.plazas}</Text>
+            )}
             <View
-              style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}
+              style={[
+                { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+                esAmbulancia ? { display: 'none' } : null,
+              ]}
               testID="vehiculo-plazas"
             >
               {[1, 2, 3, 4, 5, 6, 7, 8].map((n) => {
@@ -936,7 +987,9 @@ export function AgregarVehiculo({
                 );
               })}
             </View>
-            {!esDeCarga(carroceria) && (Number(v.plazas) || plazasPorDefecto(carroceria)) >= 6 ? (
+            {!esAmbulancia &&
+            !esDeCarga(carroceria) &&
+            (Number(v.plazas) || plazasPorDefecto(carroceria)) >= 6 ? (
               <Text style={LETRA.secundario}>{t.xl}</Text>
             ) : null}
             {esDeCarga(carroceria) ? (
@@ -1027,6 +1080,17 @@ export function AgregarVehiculo({
           {casilla('color', t.color)}
           {casilla('placa', t.placa)}
           {placaNacional ? null : casilla('placaEstado', t.estadoPlaca)}
+          {esAmbulancia ? (
+            <Campo
+              testID="agregar-telefono"
+              etiqueta={t.telefonoAmbulancia}
+              value={v.telefono}
+              onChangeText={(x) => poner('telefono', x)}
+              placeholder={t.telefonoAmbulancia}
+              keyboardType="phone-pad"
+              error={fallos.get('telefono')}
+            />
+          ) : null}
         </View>
       ),
     });
@@ -1040,7 +1104,9 @@ export function AgregarVehiculo({
       ),
       // C-CARGA-REFRIGERADA: el refrigerado suma la foto de su equipo de frío y su permiso sanitario.
       ...(tipo === 'carro' ? papelesDeCarroceria(carroceria) : []),
-    ];
+      // C-AMBULANCIA: además de su permiso sanitario, el seguro del vehículo es obligatorio.
+      ...(esAmbulancia ? ['seguro'] : []),
+    ].filter((clave, i, todos) => todos.indexOf(clave) === i);
     pasos.push({
       clave: PASOS.fotos.clave,
       casillas: PASOS.fotos.casillas,

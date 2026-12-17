@@ -164,7 +164,7 @@ describe('C-CAMIONETA: carrocería del carro en «Agrega tu vehículo»', () => 
     expect(titulo).not.toContain('numberOfLines={1}');
   });
 
-  it('las nueve carrocerías se ofrecen siempre dentro de Carro, sin quitar las cinco tarjetas', () => {
+  it('las diez carrocerías se ofrecen siempre dentro de Carro, sin quitar las cinco tarjetas', () => {
     expect(carroceriasDelCarro()).toEqual([
       'auto',
       'camioneta',
@@ -175,6 +175,7 @@ describe('C-CAMIONETA: carrocería del carro en «Agrega tu vehículo»', () => 
       'camion_cerrado',
       'camion_refrigerado',
       'camion_mudanza',
+      'ambulancia',
     ]);
     expect(tiposDisponibles()).toEqual(['moto', 'carro', 'scooter', 'bicicleta', 'a_pie']);
   });

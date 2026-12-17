@@ -35,6 +35,7 @@ import { AyudaAqui } from './AyudaAqui';
 import { EtiquetaEstado } from './diseno/EtiquetaEstado';
 import { CrucesDocumento } from './CrucesDocumento';
 import { EdadesPais } from './EdadesPais';
+import { AmbulanciaZonas } from './AmbulanciaZonas';
 import { type DatosDocumentoFicha, FechaNacimientoFicha } from './FechaNacimientoFicha';
 import { lineasTarifaCarga } from './tarifaCarga';
 import {
@@ -2439,6 +2440,8 @@ export function SuperMoto({ base, idioma }: { base: string; idioma: Idioma }) {
       <TasaReferencia idioma={idioma} t={t} />
       {/* C-EDAD-POR-PAIS: la edad mínima de cada servicio en cada país. */}
       <EdadesPais idioma={idioma} />
+      {/* C-AMBULANCIA: el interruptor por zona y el registro de solicitudes. */}
+      <AmbulanciaZonas idioma={idioma} />
       <div className="tarjeta-form" data-testid="revision-se-mudo">
         <h2>{t.motos}</h2>
         <p className="pista">

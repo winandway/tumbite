@@ -29,6 +29,32 @@ import { TEXTOS_TIPO_COMERCIO_CERRADO } from '@tumbite/compartido';
  * mensaje nuevo sin su traducción. Candado C-INGLES-PRINCIPAL.
  */
 export const MENSAJES_EN = new Map<string, string>([
+  // C-AMBULANCIA (17 dic 2026): el directorio de ambulancias por zona.
+  ['Entra a tu cuenta para enviar tu ubicación.', 'Sign in to send your location.'],
+  [
+    'Escribe tu celular para que el dueño te llame.',
+    'Enter your phone number so the owner can call you.',
+  ],
+  ['Esa ambulancia ya no está disponible.', 'That ambulance is no longer available.'],
+  ['Ambulancia no está disponible en esa zona.', 'Ambulance is not available in that zone.'],
+  [
+    'Esa ambulancia trabaja en otra zona. Elige una de tu zona.',
+    'That ambulance works in another zone. Choose one in your zone.',
+  ],
+  [
+    'Ya enviaste varias solicitudes. Llama directamente al dueño.',
+    'You already sent several requests. Call the owner directly.',
+  ],
+  [
+    'Escribe un celular válido para que te llamen.',
+    'Enter a valid phone number so people can call you.',
+  ],
+  ['Ese vehículo no es una ambulancia.', 'That vehicle is not an ambulance.'],
+  ['Elige la zona donde trabajas.', 'Choose the zone where you work.'],
+  [
+    'Una ambulancia no se usa para repartos ni viajes: los clientes te llaman directamente.',
+    'An ambulance is not used for deliveries or rides: customers call you directly.',
+  ],
   // C-ACTUALIZAR-OBLIGATORIO: Driver por debajo de la mínima no se conecta.
   [
     'Tu versión de Divoox Driver ya no sirve para conectarse. Actualízala desde Google Play y vuelve a conectarte. Tu cuenta y tu saldo se quedan igual.',

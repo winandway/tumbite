@@ -344,6 +344,12 @@ export async function borrarCuenta(
     db.prepare('DELETE FROM viajes_directos WHERE conductor_id = ?1').bind(u.id),
     // C-PRUEBA-TIMBRE: las pruebas de timbre de un conductor se van con su cuenta.
     db.prepare('DELETE FROM pruebas_timbre WHERE conductor_id = ?1').bind(u.id),
+    // C-AMBULANCIA (17 dic 2026): el celular de contacto del dueño y las solicitudes de un cliente
+    // (su ubicación y su nota) se van con la cuenta; las del dueño también, no tienen otro uso.
+    db
+      .prepare('DELETE FROM ambulancia_solicitudes WHERE cliente_id = ?1 OR conductor_id = ?1')
+      .bind(u.id),
+    db.prepare('DELETE FROM ambulancias WHERE conductor_id = ?1').bind(u.id),
     db
       .prepare(
         `UPDATE rutinas_viaje SET estado = 'borrada', nombre = '', origen_direccion = '', destino_direccion = '',

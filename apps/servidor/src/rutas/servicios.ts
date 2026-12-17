@@ -1690,7 +1690,8 @@ export async function activarVehiculoAprobadoSolo(
       .prepare(
         `UPDATE repartidores SET vehiculo_activo_id = ?1
           WHERE usuario_id = ?2
-            AND EXISTS (SELECT 1 FROM vehiculos WHERE id = ?1 AND conductor_id = ?2 AND estado = 'aprobado')
+            AND EXISTS (SELECT 1 FROM vehiculos WHERE id = ?1 AND conductor_id = ?2 AND estado = 'aprobado'
+                          AND carroceria != 'ambulancia')
             AND (vehiculo_activo_id IS NULL
                  OR (conectado = 0 AND NOT EXISTS (
                        SELECT 1 FROM vehiculos x WHERE x.id = repartidores.vehiculo_activo_id
@@ -1787,6 +1788,13 @@ servicios.put('/conductor/vehiculo-activo', async (c) => {
   let enPlazo = false;
   if (vehiculoId) {
     const v = await miVehiculo(db, u.id, vehiculoId);
+    // C-AMBULANCIA: una ambulancia es un directorio, nunca el vehículo con que se reparten pedidos ni viajes.
+    if (v.carroceria === 'ambulancia')
+      throw new ErrorDatos(
+        'Una ambulancia no se usa para repartos ni viajes: los clientes te llaman directamente.',
+        'vehiculoId',
+        409,
+      );
     // C-PLAZO-PAPELES: dentro de su plazo usa el vehículo que declaró, sin esperar la aprobación.
     enPlazo = (await graciaDe(db, u.id)).activa && vehiculoEnPlazo(v.estado);
     if (v.estado !== 'aprobado' && !enPlazo)
@@ -2001,7 +2009,7 @@ export async function cambiarServicioEnZona(
   const otrosAbiertos = Boolean(
     await db
       .prepare(
-        "SELECT 1 AS si FROM servicios_zona WHERE zona_id = ? AND estado = 'disponible' AND servicio_id NOT IN ('comida', ?) LIMIT 1",
+        "SELECT 1 AS si FROM servicios_zona WHERE zona_id = ? AND estado = 'disponible' AND servicio_id NOT IN ('comida', 'ambulancia', ?) LIMIT 1",
       )
       .bind(zona, id)
       .first(),
@@ -2722,6 +2730,12 @@ export async function decidirVehiculo(
       .bind(id)
       .all<{ tipo: string; estado: string }>();
     const falta = faltaPapelesDeCarroceria(antes.carroceria, docsFrio);
+    // C-AMBULANCIA: además, el seguro del vehículo (no se aprueba una ambulancia sin él).
+    if (
+      antes.carroceria === 'ambulancia' &&
+      !docsFrio.some((x) => x.tipo === 'seguro' && ['pendiente', 'aprobado'].includes(x.estado))
+    )
+      falta.push('seguro');
     if (falta.length) return { faltaParaAprobar: falta };
   }
   const pais = d.estado === 'aprobado' ? (await paisDelConductor(db, antes.conductor_id)).pais : '';
@@ -2819,13 +2833,14 @@ export async function aprobarVehiculoSiCumple(
       .prepare(
         `SELECT v.id, v.conductor_id, v.tipo, v.estado, v.placa, v.placa_estado,
                 (SELECT k.estado FROM kyc k WHERE k.usuario_id = v.conductor_id) AS kyc
-           FROM vehiculos v WHERE v.id = ?`,
+           , v.carroceria FROM vehiculos v WHERE v.id = ?`,
       )
       .bind(vehiculoId)
       .first<{
         id: string;
         conductor_id: string;
         tipo: string;
+        carroceria: string | null;
         estado: string;
         placa: string | null;
         placa_estado: string | null;
@@ -2833,6 +2848,8 @@ export async function aprobarVehiculoSiCumple(
       }>();
     if (!v || (v.estado !== 'registrado' && v.estado !== 'en_revision') || v.kyc !== 'aprobado')
       return false;
+    // C-AMBULANCIA: una ambulancia la aprueba una persona del equipo viendo su permiso sanitario y su seguro.
+    if (v.carroceria === 'ambulancia') return false;
     const { results: aprobados } = await db
       .prepare(
         "SELECT tipo, estado FROM vehiculo_documentos WHERE vehiculo_id = ? AND estado = 'aprobado'",
@@ -2887,7 +2904,7 @@ export const LOTE_APRUEBA_SOLO = 25;
 export const SQL_CANDIDATOS_APRUEBA_SOLO = `SELECT v.id FROM vehiculos v
   JOIN usuarios u ON u.id = v.conductor_id AND u.rol = 'repartidor' AND u.activo = 1
   JOIN kyc k ON k.usuario_id = v.conductor_id AND k.estado = 'aprobado'
- WHERE v.estado IN ('registrado', 'en_revision')
+ WHERE v.estado IN ('registrado', 'en_revision') AND v.carroceria != 'ambulancia'
    AND EXISTS (SELECT 1 FROM vehiculo_documentos d WHERE d.vehiculo_id = v.id AND d.tipo = 'foto_frente' AND d.estado = 'aprobado')
    AND (v.tipo NOT IN ('carro', 'moto', 'scooter') OR EXISTS (
          SELECT 1 FROM vehiculo_documentos d WHERE d.vehiculo_id = v.id AND d.tipo = 'foto_placa' AND d.estado = 'aprobado'))
