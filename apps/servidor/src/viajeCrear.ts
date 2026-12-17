@@ -150,8 +150,8 @@ export async function crearViajeDeCotizacion(db: D1Database, v: NuevoViaje): Pro
       ? [
           db
             .prepare(
-              `INSERT OR IGNORE INTO envios_persona (operacion_id, descripcion, valor_declarado, destinatario_nombre, destinatario_telefono, pin_entrega, tamano, frio_rango, frio_mercancia)
-               SELECT ?, ?, ?, ?, ?, ?, ?, ?, ? WHERE EXISTS (SELECT 1 FROM operaciones WHERE id = ?)`,
+              `INSERT OR IGNORE INTO envios_persona (operacion_id, descripcion, valor_declarado, destinatario_nombre, destinatario_telefono, pin_entrega, tamano, frio_rango, frio_mercancia, a_nombre_de)
+               SELECT ?, ?, ?, ?, ?, ?, ?, ?, ?, ? WHERE EXISTS (SELECT 1 FROM operaciones WHERE id = ?)`,
             )
             .bind(
               v.op,
@@ -164,6 +164,8 @@ export async function crearViajeDeCotizacion(db: D1Database, v: NuevoViaje): Pro
               // C-CARGA-REFRIGERADA: la temperatura y la mercancía de la carga en frío.
               v.paquete.frio?.rango ?? null,
               v.paquete.frio?.mercancia ?? null,
+              // C-ENVIO-A-NOMBRE-DE: a nombre de quién está la compra (lo que el conductor dice en la tienda).
+              v.paquete.aNombreDe?.trim() || null,
               v.op,
             ),
         ]

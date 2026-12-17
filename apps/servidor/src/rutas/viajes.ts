@@ -599,7 +599,7 @@ viajes.get('/conductor/operaciones/actual', async (c) => {
               ${SQL_TARIFA_SERVICIO} AS tarifa_servicio,
               (SELECT z.pais FROM zonas z WHERE z.id = o.zona_id) AS pais,
               p.nombre AS pasajero,
-              e.descripcion AS paquete_descripcion, e.destinatario_nombre AS paquete_destinatario,
+              e.descripcion AS paquete_descripcion, e.destinatario_nombre AS paquete_destinatario, e.a_nombre_de AS paquete_a_nombre_de,
               e.foto_recogida IS NOT NULL AS paquete_foto, e.foto_entrega IS NOT NULL AS paquete_foto_entrega,
               e.tamano AS paquete_tamano, e.frio_rango, e.frio_mercancia, v.menor_nombre, v.rutina_id IS NOT NULL AS viaje_fijo,
               v.ref_tasa, v.ref_fecha,

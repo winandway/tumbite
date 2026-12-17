@@ -449,6 +449,7 @@ commit regenera este índice solo (C-CANDADOS-UN-ARCHIVO).
 - [C-ENTREGA-PRACTICA](docs/candados/C-ENTREGA-PRACTICA.md) · C-ENTREGA-PRACTICA (3 nov 2026, ordenado por Gerencia para el video de Apple). Todos los países.
 - [C-ENTREGA-REAL](docs/candados/C-ENTREGA-REAL.md) · C-ENTREGA-REAL (29 oct 2026) — todos los países
 - [C-ENTREGA-REINTENTO](docs/candados/C-ENTREGA-REINTENTO.md) · C-ENTREGA-REINTENTO · Reintentar «entregado» no da error ni paga dos veces (28 oct 2026)
+- [C-ENVIO-A-NOMBRE-DE](docs/candados/C-ENVIO-A-NOMBRE-DE.md) · C-ENVIO-A-NOMBRE-DE · el envío guarda y enseña a nombre de quién está la compra (17 dic 2026, Gerencia por Richard) — todos los países · cliente, servidor y Driver
 - [C-ENVIO-FOTO-ENTREGA](docs/candados/C-ENVIO-FOTO-ENTREGA.md) · C-ENVIO-FOTO-ENTREGA · Foto opcional al entregar un envío, además del PIN (14 nov 2026) — todos los países
 - [C-ENVIO-TAMANO](docs/candados/C-ENVIO-TAMANO.md) · C-ENVIO-TAMANO · El paquete dice su tamaño y solo se ofrece a quien lo puede llevar (14 nov 2026) — todos los países
 - [C-ENVIO-TEXTOS](docs/candados/C-ENVIO-TEXTOS.md) · C-ENVIO-TEXTOS · Un envío no se trata como viaje de pasajero (14 nov 2026) — todos los países
