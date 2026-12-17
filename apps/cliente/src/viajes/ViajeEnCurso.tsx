@@ -187,6 +187,8 @@ export type PaqueteCliente = {
   pinEntrega: string | null;
   recogido: boolean;
   entregado: boolean;
+  /** C-ENVIO-PIN-SIN-VENCER: cuándo se entregó (ISO, UTC); el PIN ya no sirve. */
+  entregadoEn?: string | null;
   /** C-ESPERA-VEHICULO: sobre, pequeño, mediano o grande (decide el vehículo de la espera). */
   tamano?: string;
 };
@@ -991,7 +993,26 @@ export function ViajeEnCurso({
                 {paquete.pinEntrega}
               </Text>
               <Text style={{ color: '#666B73', fontSize: 12 }}>{t.pinEntregaAyuda}</Text>
+              <Boton
+                texto={t.compartirPin}
+                tipo="borde"
+                testID="envio-compartir-pin"
+                alTocar={() =>
+                  void Share.share({ message: t.mensajePin(paquete.pinEntrega ?? '') }).catch(
+                    () => undefined,
+                  )
+                }
+              />
             </>
+          ) : paquete.entregadoEn ? (
+            <Text testID="envio-entregado" style={{ marginTop: 6, color: '#666B73' }}>
+              {t.entregadoEl(
+                new Date(paquete.entregadoEn).toLocaleString(idioma === 'en' ? 'en-US' : 'es', {
+                  dateStyle: 'medium',
+                  timeStyle: 'short',
+                }),
+              )}
+            </Text>
           ) : null}
         </Tarjeta>
       ) : null}

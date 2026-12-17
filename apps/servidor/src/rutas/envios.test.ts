@@ -150,6 +150,8 @@ describe('Divoox Envíos (C-ENVIOS)', () => {
       tamano: 'pequeno',
       fotoEntrega: true,
     });
+    // C-ENVIO-PIN-SIN-VENCER: ya entregado, el PIN se apaga y queda la fecha y la hora de la entrega.
+    expect(fin.paquete.entregadoEn).toMatch(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$/);
   });
 
   it('C-ENVIO-TAMANO: un paquete grande solo va en carro; uno mediano, en carro o moto con cajón', async () => {
@@ -206,6 +208,11 @@ describe('Divoox Envíos (C-ENVIOS)', () => {
     const es = textoSmsDestinatario('es', 'Paula', 'https://divoox.com/es/ride/x', '1234');
     expect(es).toContain('te envió un paquete');
     expect(es).toContain('1234');
+    // C-ENVIO-PIN-SIN-VENCER: el PIN lo puede pasar por WhatsApp quien recibe por el dueño.
+    expect(es).toContain('WhatsApp');
+    expect(textoSmsDestinatario('en', 'Paula', 'https://divoox.com/ride/x', '1234')).toContain(
+      'WhatsApp',
+    );
     expect(textoSmsDestinatario('en', 'Paula', 'https://divoox.com/ride/x', '1234')).toContain(
       'sent you a package',
     );
