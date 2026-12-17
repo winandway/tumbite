@@ -11,7 +11,7 @@ import { ErrorApi, esBaseOcupadaRespuesta } from './api';
  * de siempre: carga todo, como antes de este cambio, sin actualizar la app. Así el interruptor del
  * servidor es la vuelta atrás.
  */
-export type AlcanceCarga = 'todo' | 'critico';
+export type AlcanceCarga = 'todo' | 'vivo' | 'critico';
 
 export type RespuestaPreguntaCorta = {
   activa: boolean;
@@ -39,6 +39,13 @@ export type ConexionPreguntaCorta = {
 export type OpcionesPreguntaCorta = Partial<ConexionPreguntaCorta> & {
   /** Cada cuánto se carga todo aunque el sello no cambie (por defecto, cinco minutos). */
   todoCadaMs?: number;
+  /**
+   * C-DRIVER-POCOS-MEGAS (17 dic 2026): con la pregunta apagada, desconocida o fallando, cada cuánto
+   * se carga TODO (incluida la billetera, lo más pesado). Entre una y otra, cada vuelta carga lo «vivo»
+   * (estado, ofertas, viaje, servicios y Flex: lo que el conductor ve cambiar y no puede llegar tarde). Sin este valor, la vuelta de siempre
+   * carga todo en cada vuelta (restaurante, panel y cliente siguen así).
+   */
+  comoAntesTodoCadaMs?: number;
   /** Solo las pruebas: un reloj de mentira. */
   ahora?: () => number;
 };
@@ -74,6 +81,7 @@ export type PreguntaCorta = {
 export function crearPreguntaCorta(op: OpcionesPreguntaCorta = {}): PreguntaCorta {
   const ahora = op.ahora ?? (() => Date.now());
   const todoCadaMs = op.todoCadaMs ?? TODO_CADA_MS;
+  const comoAntesTodoCadaMs = op.comoAntesTodoCadaMs ?? 0;
   /** Hasta cuándo va la vuelta de siempre (pregunta apagada, desconocida o fallando). */
   let comoAntesHasta = -Infinity;
   /** El sello de lo último que se cargó entero (null: todavía nada). */
@@ -99,15 +107,20 @@ export function crearPreguntaCorta(op: OpcionesPreguntaCorta = {}): PreguntaCort
       marcar(alcance);
       return true;
     };
-    /** Vuelve a la vuelta de siempre por un rato y carga todo ahora, como antes. */
+    /** La vuelta de siempre: todo (o, con pausa, lo crítico y todo una vez por pausa). */
+    const vueltaDeSiempre = () =>
+      comoAntesTodoCadaMs > 0 && ahora() - ultimoTodo < comoAntesTodoCadaMs
+        ? cargar('vivo')
+        : cargar('todo');
+    /** Vuelve a la vuelta de siempre por un rato y carga ahora, como antes. */
     const comoAntes = (ms: number) => {
       comoAntesHasta = ahora() + ms;
       sello = null;
-      return cargar('todo');
+      return vueltaDeSiempre();
     };
 
     const t = ahora();
-    if (t < comoAntesHasta) return cargar('todo');
+    if (t < comoAntesHasta) return vueltaDeSiempre();
     // El paso que pide el servidor: si quiere bastante menos preguntas que las vueltas del sondeo,
     // esta vuelta no pregunta (un sondeo de 4 s con el servidor en 5 s sigue preguntando en cada una).
     if (t - ultimaPregunta < cadaMs * PASO_MINIMO) return true;

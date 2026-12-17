@@ -1,6 +1,14 @@
 import type { Context, MiddlewareHandler } from 'hono';
 import { enIdiomaDePeticion, idiomaDeLaPeticion } from './mensajesEn';
 
+/** C-DRIVER-POCOS-MEGAS: la política de una respuesta de datos (JSON): nada se carga y nadie la enmarca. */
+export const CSP_DE_DATOS = "default-src 'none'; frame-ancestors 'none'";
+
+/** ¿Es JSON de la API (`/datos/…`)? Las páginas y los archivos nunca entran aquí. */
+export function esRespuestaDeDatos(ruta: string, tipo: string | null | undefined): boolean {
+  return ruta.startsWith('/datos/') && (tipo ?? '').toLowerCase().startsWith('application/json');
+}
+
 /** Cabeceras de seguridad en TODAS las respuestas. */
 export const cabecerasSeguridad: MiddlewareHandler = async (c, next) => {
   await next();
@@ -15,6 +23,16 @@ export const cabecerasSeguridad: MiddlewareHandler = async (c, next) => {
   h.set('Strict-Transport-Security', 'max-age=63072000; includeSubDomains; preload');
   h.set('X-Content-Type-Options', 'nosniff');
   h.set('X-Frame-Options', 'DENY');
+  // C-DRIVER-POCOS-MEGAS (17 dic 2026, todos los países): una respuesta de DATOS (JSON de /datos) no se
+  // pinta ni se enmarca, así que la política larga de las páginas (más de 1 KB), los permisos y el
+  // referente no le sirven y viajaban en CADA llamada de las apps (medido en el cable con HTTP/2: 480
+  // bytes de cabeceras por llamada, contra 270 de una respuesta del borde sin las nuestras; con la app
+  // sondeando cada 5 s son megas por hora para quien no tiene buen internet). Los datos llevan la política que recomienda OWASP para APIs (nada se carga, nadie
+  // los enmarca) y las páginas conservan la completa.
+  if (esRespuestaDeDatos(c.req.path, h.get('Content-Type'))) {
+    h.set('Content-Security-Policy', CSP_DE_DATOS);
+    return;
+  }
   h.set('Referrer-Policy', 'strict-origin-when-cross-origin');
   h.set('Permissions-Policy', 'camera=(), microphone=(), geolocation=(self), payment=(self)');
   h.set(

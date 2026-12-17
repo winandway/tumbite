@@ -101,6 +101,27 @@ function servidor() {
     llamadas.push({ url: String(url), metodo });
     if (String(url).includes('/datos-personales/'))
       return new Response(JSON.stringify({ valor: '+58 412 000 0001' }), { status: 200 });
+    // C-PRUEBA-TIMBRE: la prueba de timbre también vive en esta pantalla (otra ruta, otra forma).
+    if (String(url).includes('/prueba-timbre'))
+      return new Response(
+        JSON.stringify({
+          servicio: 'moto',
+          ultimoEnvio: null,
+          resumen: {
+            total: 0,
+            verificados: 0,
+            abiertas: 0,
+            sinRespuesta: 0,
+            sinAviso: 0,
+            avisoFallo: 0,
+            ocupados: 0,
+            sinProbar: 0,
+            faltan: 0,
+          },
+          conductores: [],
+        }),
+        { status: 200 },
+      );
     if (String(url).includes('zona=')) return new Response(JSON.stringify(DATOS), { status: 200 });
     return new Response(
       JSON.stringify({

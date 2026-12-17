@@ -32,6 +32,13 @@ import {
   iniciarUbicacionFondo,
 } from './ubicacionFondo';
 import * as ImagePicker from 'expo-image-picker';
+import {
+  type Punto as PuntoApertura,
+  type PuntoGuardado,
+  centroAlAbrir,
+  guardarUltimaPosicion,
+  leerUltimaPosicion,
+} from './mapaAlAbrir';
 import { AsistentePapeles } from './papeles/AsistentePapeles';
 import { QueTeFalta } from './piezas/QueTeFalta';
 import { BajarApp } from './piezas/BajarApp';
@@ -289,6 +296,7 @@ import {
   BienvenidaGrupoZona,
   leerTokenGuardado,
   abrirOtraApp,
+  almacenTelefono,
 } from '@tumbite/movil';
 import {
   AnuncioInterno,
@@ -1183,6 +1191,37 @@ export function Inicio() {
   const ultimaLectura = useRef<Location.LocationObject | null>(null);
   // Dónde está ahora (para saber si ya llegó a la puerta y mostrar el botón de entregar).
   const [aqui, setAqui] = useState<{ lat: number; lng: number } | null>(null);
+  // C-MAPA-AL-ABRIR (17 dic 2026): el mapa del inicio abre en el acto con la última posición conocida
+  // (la que guardó la app y, al instante, la del sistema) mientras el GPS da la lectura de verdad. SOLO
+  // para dibujar el mapa: `aqui` sigue siendo lo que dio el GPS y nada que decida usa estos puntos.
+  const [posGuardada, setPosGuardada] = useState<PuntoApertura | null>(null);
+  const [posSistema, setPosSistema] = useState<PuntoApertura | null>(null);
+  const ultimaGuardada = useRef<PuntoGuardado | null>(null);
+  useEffect(() => {
+    let vivo = true;
+    void (async () => {
+      const g = await leerUltimaPosicion(almacenTelefono);
+      ultimaGuardada.current = g;
+      if (vivo && g) setPosGuardada({ lat: g.lat, lng: g.lng });
+      const permiso = await Location.getForegroundPermissionsAsync().catch(() => null);
+      if (!permiso?.granted) return;
+      const s = await Promise.race([
+        Location.getLastKnownPositionAsync().catch(() => null),
+        new Promise<null>((r) => setTimeout(() => r(null), 1500)),
+      ]);
+      if (vivo && s) setPosSistema({ lat: s.coords.latitude, lng: s.coords.longitude });
+    })();
+    return () => {
+      vivo = false;
+    };
+  }, []);
+  useEffect(() => {
+    if (!aqui) return;
+    void guardarUltimaPosicion(almacenTelefono, aqui, ultimaGuardada.current).then((n) => {
+      ultimaGuardada.current = n;
+    });
+  }, [aqui]);
+  const centroApertura = centroAlAbrir({ aqui, sistema: posSistema, guardada: posGuardada });
   const [aceptoTerminos, setAceptoTerminos] = useState(false);
   // Precisión del GPS en metros (la reporta el celular); se manda con cada ubicación.
   const [precision, setPrecision] = useState<number | null>(null);
@@ -1231,17 +1270,24 @@ export function Inicio() {
       preguntar: () =>
         apiUltima.current.pedir<RespuestaPreguntaCorta>('GET', '/datos/pregunta-corta?app=driver'),
       cargar: (alcance) => cargarUltima.current?.(alcance) ?? false,
+      // C-DRIVER-POCOS-MEGAS: con la pregunta apagada, servicios, billetera y Flex una vez por minuto
+      // (no en cada vuelta de 5 s); estado, ofertas y viaje siguen en cada vuelta.
+      comoAntesTodoCadaMs: 60_000,
     }),
   );
   const cargar = useCallback(
     async (alcance: AlcanceCarga = 'todo') => {
       const todo = alcance === 'todo';
+      // C-DRIVER-POCOS-MEGAS: en la vuelta de siempre, servicios y Flex van cada vuelta (el conductor
+      // los ve cambiar: «llevando…», el bloque que se cierra); solo la billetera, lo más pesado, va
+      // una vez por minuto.
+      const vivo = todo || alcance === 'vivo';
       // C-SERVICIOS-CONECTADOS: el panel de servicios se lee junto con el estado (al cargar todo y
       // tras conectar, aceptar o terminar algo).
-      if (todo) void recargarPanel();
+      if (vivo) void recargarPanel();
       try {
         // C-FLEX-RUTA-EN-INICIO: la ruta de paquetes activa se ve en el inicio, como en Amazon Flex.
-        if (todo)
+        if (vivo)
           api
             .pedir<{ rutas: RutaFlexInicio[] }>('GET', '/datos/v1/flex/conductor/rutas')
             .then((r) =>
@@ -5027,6 +5073,7 @@ export function Inicio() {
           }
           alto={Math.max(alturaMapa, altoInicio)}
           etiquetas={etiquetasMapa}
+          centroInicial={centroApertura}
         />
       </View>
       <View

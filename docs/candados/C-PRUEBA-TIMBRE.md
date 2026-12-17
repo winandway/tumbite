@@ -1,0 +1,24 @@
+## C-PRUEBA-TIMBRE · «Probar timbre de la zona»: una oferta de PRUEBA a cada conductor de la ciudad que NO es un viaje, llega por el mismo camino que una oferta real y deja verificado a quien responde «Me llegó» (17 dic 2026, Richard por Gerencia) — todos los países · servidor y panel
+
+- **Qué se rompió:** en El Vigía había conductores conectados a los que no les llegaban ofertas, o les llegaban sin sonar, y nadie se enteraba hasta que un pasajero se quedaba sin carro. No había forma de saber, antes de un pedido real, si el timbre de cada conductor funciona. Palabras de Richard: «le vamos a pedir una carrera a todas y cada una de ellas va a responder con me llegó… el que ya haya respondido me llegó, no le llega más. Ya queda verificado».
+- **Causa real:** la única forma de probar el timbre era esperar una oferta real. Y la app Driver no se puede actualizar el mismo día, así que la prueba tenía que funcionar con las apps ya instaladas.
+- **Qué se hizo (todo del lado del servidor y el panel; Driver NO cambia):**
+  - Tabla propia `pruebas_timbre` (sin llaves hacia viajes). La prueba NO crea operación, viaje, oferta real, ocupación, cobro, comisión, bono ni cambia la tasa de aceptación: por eso no entra a historial ni a métricas. Su id empieza con `ptb_` y la app lo toma como el id de una oferta.
+  - `apps/servidor/src/pruebaTimbre.ts` es la pieza única: reparte a los conductores de la zona con el servicio activo (conectados o no) con `avisoOfertaOperacion` + `notificar` + `guardarTickets`, la MISMA ruta del aviso de una oferta real (canal «ofertas», sonido, vigencia de la oferta real), con el texto «PRUEBA DE TIMBRE · toca Aceptar para confirmar que te llegó», precio cero.
+  - Cuatro ganchos en `apps/servidor/src/rutas/viajes.ts`: el toque del aviso (`/conductor/ofertas/:id/estado`), la lista de ofertas (la prueba abierta solo sale si no hay ofertas reales), aceptar (= «Me llegó») y rechazar. Ignorar o rechazar no cuenta en su contra. `preguntaCorta.ts` incluye las pruebas abiertas en el sello de Driver.
+  - Rutas `GET` y `POST /datos/admin/prueba-timbre` (`rutas/pruebaTimbre.ts`; permisos `monitoreo.ver` y `repartidores.editar`, alcance por zona; auditoría `conductor.prueba_timbre`). El panel: tarjeta «Probar timbre de la zona» en Operación de ciudad (`apps/panel/src/panel/PruebaTimbre.tsx`), con confirmación antes de mandar, resultado por conductor (me llegó y en cuántos segundos, no respondió, sin aviso registrado, versión de su app) y «Repetir solo a los que faltan».
+  - Cuidados: nunca a quien está en un viaje o tiene una oferta real abierta; una oferta real le gana a la prueba abierta; una prueba por conductor cada 24 horas (salvo «Repetir a los que faltan»); quien confirmó queda verificado y no recibe más ese día. Ayuda interna «?» `ring-test` con capturas de `scripts/recorrido/capturas-prueba-timbre.mjs`.
+  - Límites que se dicen en la pantalla: un conductor DESCONECTADO recibe el aviso y el sonido, pero su app solo trae las ofertas cuando se conecta; el servidor no sabe si el sonido del teléfono está apagado, solo si el teléfono dijo tener el canal de ofertas y si Expo entregó el aviso.
+- **Cómo comprobar (vista en ROJO antes del arreglo):**
+  - `apps/servidor/src/rutas/pruebaTimbre.test.ts` (14 pruebas). Si se quitan los ganchos de `viajes.ts`, fallan ocho de catorce (la lista de ofertas sin la prueba, aceptar, rechazar, el toque del aviso). Una prueba cuenta las tablas `operaciones`, `viajes`, `ofertas_operacion`, `conductor_ocupacion`, `libro` y `movimientos` antes y después de aceptar: tienen que quedar iguales.
+  - `apps/panel/src/panel/PruebaTimbre.test.tsx` (5 pruebas) y `OperacionCiudad.test.tsx`.
+  - `permisosRutas.test.ts` y `alcanceRutas.test.ts` cubren las dos rutas nuevas.
+  - Capturas: `node scripts/recorrido/capturas-prueba-timbre.mjs` (servidor local propio; no manda ningún aviso real).
+  - En producción (solo lectura): `SELECT COUNT(*) FROM pruebas_timbre` y confirmar que `operaciones`, `viajes` y `libro` no crecen por una prueba.
+- **Qué NO tocar:**
+  - Que la prueba cree una operación, viaje, oferta real u ocupación: ahí empiezan los cobros, las comisiones, el bono del conductor (sagrado) y las métricas.
+  - La duración de la oferta (la de una oferta real, 35 s en Configuración) y el despacho real: la prueba nunca se mete en `repartirOperaciones`.
+  - El texto «PRUEBA DE TIMBRE» y el precio cero: es lo que evita que alguien la tome por un viaje.
+  - El tope de una prueba por conductor cada 24 horas y que una oferta real mande sobre la prueba.
+  - Los cuatro ganchos de `viajes.ts` y la columna de pruebas del sello de `preguntaCorta.ts`.
+  - La columna nueva y la tabla viven en `schema.sql` y `esquemaColumnas.ts` (se regenera con `node scripts/generar-columnas.mjs`); `borrarCuenta.ts` las borra con la cuenta.

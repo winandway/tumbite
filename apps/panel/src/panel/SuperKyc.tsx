@@ -6,6 +6,7 @@ import { Settings, SlidersHorizontal } from 'lucide-react';
 import {
   type GrupoFlota,
   type Idioma,
+  TOPE_CONTADOR_SIN_ENVIAR,
   enIdioma,
   nombreGrupoFlota,
   nombrePais,
@@ -16,6 +17,7 @@ import { AvisoFiltrosGuardados } from './AvisoFiltrosGuardados';
 import { EtiquetaPrueba, FiltroCuentas } from './CuentasPrueba';
 import { ChuloGerente } from './ChuloGerente';
 import { EncabezadoPagina } from './armazon/Piezas';
+import { cantidadExacta } from './armazon/contador';
 import { pedir } from './api';
 import { SelectorCiudad, zonasConPais } from './SelectorCiudad';
 import { HORAS_URGENTE, horasDesde } from './diseno/estados';
@@ -132,8 +134,8 @@ type Ciudad = { id: string; nombre: string; pais: string };
 // decide el servidor con la misma regla de la luz de la ficha. «Por revisar» es la cola de trabajo y va
 // primero; «Sin enviar» son las cuentas que todavía no mandan sus fotos (C-VERIFICACIONES-SIN-ENVIAR).
 const ESTADOS = ['por_revisar', 'pueden_trabajar', 'no_pueden', 'rechazado', 'sin_enviar'] as const;
-/** El contador de «Sin enviar» se detiene en 100 en el servidor: se muestra «99+». */
-const TOPE_SIN_ENVIAR = 100;
+// C-CONTADOR-EXACTO: todas las pestañas dicen su número exacto; «Sin enviar» solo se corta en la cota de
+// seguridad del servidor (TOPE_CONTADOR_SIN_ENVIAR, 20.000).
 type Estado = (typeof ESTADOS)[number];
 /**
  * C-POR-REVISAR-UNA-COLA (17 dic 2026): la pestaña «Vehículos» ya no existe: todo documento subido, de la
@@ -403,7 +405,8 @@ function Bandeja({ base, idioma }: { base: string; idioma: Idioma }) {
             : t.sinEnviar;
   const cuantas = (e: Estado) => {
     const n = totales.get(e) ?? 0;
-    return e === 'sin_enviar' && n >= TOPE_SIN_ENVIAR ? `${TOPE_SIN_ENVIAR - 1}+` : String(n);
+    const exacto = cantidadExacta(n, idioma);
+    return e === 'sin_enviar' && n >= TOPE_CONTADOR_SIN_ENVIAR ? `${exacto}+` : exacto;
   };
   const totales = new Map(Object.entries(r?.totales ?? {}));
   const lista = r?.solicitudes ?? [];

@@ -237,6 +237,17 @@ export const esquemaEnv = z.object({
   LABSMOBILE_API_URL: z.string().optional(),
   /** Solo para el recorrido y las pruebas: el proveedor simulado en localhost. */
   SMSMASIVO_API_URL: z.string().optional(),
+  /**
+   * C-BOLIVAR-CONNECT-SOLO-PRUEBAS (17 dic 2026): el adaptador de Bolívar Connect (cobrar y dispersar en
+   * bolívares). Nace APAGADO y SOLO en el ambiente de pruebas de ellos: exige BOLIVAR_CONNECT_ENCENDIDO=si Y una
+   * llave `sk_test_` (una `sk_live_` se rechaza siempre) y nunca corre en producción. Las dos llaves son
+   * SECRETOS de la variable del servidor, jamás del repositorio. BOLIVAR_CONNECT_API_URL: solo localhost, para
+   * el simulador de las pruebas.
+   */
+  BOLIVAR_CONNECT_ENCENDIDO: z.string().optional(),
+  BOLIVAR_CONNECT_API_KEY: z.string().optional(),
+  BOLIVAR_CONNECT_WEBHOOK_SECRET: z.string().optional(),
+  BOLIVAR_CONNECT_API_URL: z.string().optional(),
   /** Prefijos a los que salen SMS y llamadas (C-SMS-PAISES). Sin valor: solo «+1». */
   SMS_PREFIJOS: z.string().optional(),
   /**
