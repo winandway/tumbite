@@ -67,10 +67,47 @@ cancelacionesAdmin.get('/admin/cancelaciones-viaje', async (c) => {
       moneda: string;
       ultima: string;
     }>();
+  // Las deudas una por una (las 50 más recientes): de aquí sale el botón «Anular cargo». Estado
+  // 'perdonada' = ya anulada. Mirar no escribe.
+  const { results: lista } = await db
+    .prepare(
+      `SELECT d.id, d.cliente_id, u.nombre AS cliente, d.motivo, d.monto, d.moneda, d.estado,
+              d.operacion_id, d.creado_en, cu.nombre AS conductor
+         FROM deudas_pasajero d
+         JOIN usuarios u ON u.id = d.cliente_id AND u.es_prueba = 0
+         LEFT JOIN usuarios cu ON cu.id = d.conductor_id
+        WHERE d.creado_en >= datetime('now', ?)
+        ORDER BY d.creado_en DESC LIMIT 50`,
+    )
+    .bind(desde)
+    .all<{
+      id: string;
+      cliente_id: string;
+      cliente: string;
+      motivo: string;
+      monto: number;
+      moneda: string;
+      estado: string;
+      operacion_id: string | null;
+      creado_en: string;
+      conductor: string | null;
+    }>();
   c.header('Cache-Control', 'no-store');
   return c.json({
     dias,
     reglas,
+    deudas: lista.map((x) => ({
+      id: x.id,
+      clienteId: x.cliente_id,
+      cliente: x.cliente,
+      motivo: x.motivo,
+      monto: Number(x.monto),
+      moneda: x.moneda,
+      estado: x.estado,
+      operacionId: x.operacion_id,
+      conductor: x.conductor,
+      creadoEn: x.creado_en,
+    })),
     porMoneda: resumen.results.map((r) => ({
       moneda: r.moneda,
       cuantas: Number(r.cuantas),

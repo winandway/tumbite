@@ -45,6 +45,7 @@
 
 - No quitar el `= ?4` del dueño de `cambiarEstadoViaje`, ni cambiarlo por `IS` (un `null` coincidiría con un viaje sin conductor).
 - No volver a cobrar solo un «no se presentó» cuando `liberaciones > 0`. Si el negocio decide otra regla (por ejemplo, que soltar después de llegar cierre el viaje en vez de reofrecerlo), es decisión de Richard y se prueba aparte.
+- Pantalla: Superadmin → Viajes → «Cancelaciones de viajes» → «Cargos a pasajeros» (`TableroCancelaciones.tsx`; los cargos vienen en `deudas` de `GET /datos/admin/cancelaciones-viaje`). Cada cargo trae «Anular cargo» (pendiente: no hay nada que devolver) o «Anular y devolver» (ya cobrado), con motivo de 10 letras o más y confirmación; solo con el permiso de reembolsos. Pruebas: `TableroCancelaciones.test.tsx` y el listado en `unViajeUnConductorDueno.test.ts`.
 - Nunca escribir a mano en producción para devolver dinero: se usa la ruta de anular, que deja rastro.
 - No cambiar el radio, las rondas, el timbre ni el bono (C-DESPACHO-POR-RONDAS y el bono son sagrados): este ajuste no los toca.
 

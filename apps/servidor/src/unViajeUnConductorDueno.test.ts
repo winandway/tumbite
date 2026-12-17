@@ -378,6 +378,23 @@ describe('C-UN-VIAJE-UN-CONDUCTOR · anular el cargo y devolver el dinero (ruta 
     expect(Number(final?.s) - Number(antesSaldo?.s)).toBe(200);
   });
 
+  it('el tablero lista cada cargo con su estado, de ahí sale el botón; tras anular sale «perdonada»', async () => {
+    const e = await escenario();
+    const { deudaId } = await deudaCobradaEnMano(e);
+    const lista = async () =>
+      (
+        (await e.m.llamar('GET', '/datos/admin/cancelaciones-viaje', undefined, e.admin.token))
+          .datos as { deudas: { id: string; estado: string; monto: number; cliente: string }[] }
+      ).deudas;
+    const antes = (await lista()).find((x) => x.id === deudaId);
+    expect(antes).toMatchObject({ estado: 'cobrada', monto: 200 });
+    await anular(e, deudaId, {
+      motivo: 'Viaje reofrecido tras soltarlo el primer conductor (17 dic)',
+      devolverAlPasajero: true,
+    });
+    expect((await lista()).find((x) => x.id === deudaId)?.estado).toBe('perdonada');
+  });
+
   it('una deuda pendiente solo se perdona: el pasajero ya no la debe ni se suma a su próximo viaje', async () => {
     const e = await escenario();
     const a = await conductorDeMoto(e.m, ORIGEN, ZONA);
