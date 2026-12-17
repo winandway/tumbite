@@ -204,6 +204,8 @@ export const TEXTOS_VIAJE = {
       },
       confirmarEntregar: { pregunta: '¿Entregar el paquete?', si: 'Entregar', no: 'Cancelar' },
       para: 'para',
+      // C-ENVIO-A-NOMBRE-DE: lo que se dice en la tienda al recoger.
+      aNombreDe: 'Recoge a nombre de',
       fotoPaquete: 'Tomar la foto del paquete',
       fotoPaqueteLista: 'Foto del paquete lista · tomar otra',
       pinEntrega: 'PIN de entrega',
@@ -454,6 +456,7 @@ export const TEXTOS_VIAJE = {
       },
       confirmarEntregar: { pregunta: 'Deliver the package?', si: 'Deliver', no: 'Cancel' },
       para: 'for',
+      aNombreDe: 'Pick up under the name',
       fotoPaquete: 'Take a photo of the package',
       fotoPaqueteLista: 'Package photo ready · retake',
       pinEntrega: 'Delivery PIN',

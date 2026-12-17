@@ -332,6 +332,8 @@ export const COLUMNAS: [tabla: string, columna: string, definicion: string][] = 
   ['tarifas_viaje', 'carga_refrigerado_minimo', 'INTEGER'],
   ['envios_persona', 'frio_rango', 'TEXT'],
   ['envios_persona', 'frio_mercancia', 'TEXT'],
+  // C-ENVIO-A-NOMBRE-DE (17 dic 2026): a nombre de quién está la compra o el paquete que se busca.
+  ['envios_persona', 'a_nombre_de', 'TEXT'],
   ['tarifas_viaje', 'cargo_ayudante', 'INTEGER'],
   ['cotizaciones_viaje', 'ayudantes', 'INTEGER NOT NULL DEFAULT 0'],
   ['viajes', 'ayudantes', 'INTEGER NOT NULL DEFAULT 0'],
