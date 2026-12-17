@@ -38,11 +38,10 @@ import { patronLike } from '../limitesD1';
  * allí… muy confuso») — todos los países. Cada persona está en UNA sola pestaña, según su estado real:
  * C-DOS-BANDEJAS (17 dic 2026, Richard: «cuando alguien llama diciendo "verifica a la persona que se
  *   acaba de registrar", no la encuentro»): la cola se parte en dos, y una persona NUNCA sale en las dos.
- * - «cuentas_nuevas» (la de primera, la del día a día): quien se registró, envió su verificación y su
- *   identidad todavía no está decidida. Lo más nuevo arriba.
- * - «por_revisar» («Documentos por revisar»): cuentas con la identidad ya decidida (aprobada, rechazada,
- *   sin poder trabajar) o que nunca la enviaron, que subieron un documento suelto después: inspección,
- *   seguro, la foto nueva de la moto. Lo más nuevo arriba, con su fecha.
+ * - «cuentas_nuevas» (la de primera, la del día a día): quien todavía no ha tenido su primera habilitación
+ *   completa para trabajar (`NUEVA_SQL`); cualquier pendiente suyo está aquí. Lo más nuevo arriba.
+ * - «por_revisar» («Documentos por revisar»): solo quien YA trabajaba y subió un documento suelto
+ *   después: inspección, seguro, la foto nueva de la moto. Lo más nuevo arriba, con su fecha.
  * - «pueden_trabajar»: nada por revisar y la regla única (`quienesPuedenTrabajar`) dice que puede.
  * - «no_pueden»: nada por revisar, identidad aprobada, y todavía no puede (le falta algo suyo).
  * - «rechazado» y «sin_enviar», como antes, sin quien tenga algo por revisar.
@@ -449,12 +448,21 @@ export const NO_PUEDEN_SQL = (kyc = 'k') =>
 const RECHAZADO_SQL = (kyc = 'k') =>
   `(NOT ${POR_DECIDIR_SQL(kyc)} AND ${kyc}.estado = 'rechazado')`;
 /**
- * C-DOS-BANDEJAS: ¿su identidad está enviada y todavía sin decidir? Quien sí, es una «cuenta nueva»; quien
- * tiene algo por revisar con la identidad ya decidida (o nunca enviada), «documentos por revisar». Por la
- * llave de la verificación: una sola búsqueda por persona.
+ * C-DOS-BANDEJAS (17 dic 2026, Richard y Gerencia): ¿es una CUENTA NUEVA? Lo es quien todavía no ha tenido su
+ * primera habilitación completa para trabajar: cualquier pendiente suyo (su identidad, un papel dudoso que
+ * el robot dejó, la inspección) va a «Cuentas nuevas», porque lo que Richard busca cuando lo llaman es «el
+ * que se acaba de registrar». «Documentos por revisar» es solo para quien YA trabajaba y subió un papel
+ * suelto después.
+ *
+ * La marca de la primera habilitación es la del aviso «Tu cuenta fue activada» (`repartidores.activacion_
+ * avisada_en`, una sola vez en la vida: C-BARRA-ACTIVACION); en un comercio, que su negocio ya esté
+ * aprobado. Dos búsquedas por llave por persona. Medido en producción el 17 dic: de las 26 cuentas con
+ * identidad aprobada y sin marca que tenían algo por revisar, 25 se aprobaron entre el 10 y el 17 dic
+ * (de verdad nuevas).
  */
 export const NUEVA_SQL = (col: string) =>
-  `EXISTS (SELECT 1 FROM kyc kn WHERE kn.usuario_id = ${col} AND kn.estado = 'pendiente')`;
+  `(NOT EXISTS (SELECT 1 FROM repartidores dn WHERE dn.usuario_id = ${col} AND dn.activacion_avisada_en IS NOT NULL)
+    AND NOT EXISTS (SELECT 1 FROM restaurantes rn WHERE rn.dueno_id = ${col} AND rn.estado = 'aprobado'))`;
 /** La condición de cada pestaña (sin «Sin enviar», que sale de las cuentas). */
 const CONDICION_PESTANA = new Map<EstadoBandeja, string>([
   ['cuentas_nuevas', POR_REVISAR_SQL()],
