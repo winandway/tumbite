@@ -751,3 +751,33 @@ describe('privacidad: la postulación a Gerente de Zona', () => {
     expect(texto(PRIVACIDAD.en)).toContain('Zone Manager application (optional)');
   });
 });
+
+/**
+ * Candado C-PRIVACIDAD-LLAMADA-APP (16 dic 2026, auditor de tiendas, Google Play datos de usuario):
+ * la llamada por la app usa el micrófono y manda el audio a LiveKit; la política lo dice en los dos
+ * idiomas. Mientras el servidor no pida grabación, «no se graba» es cierto: si alguien la pide,
+ * esta prueba se pone roja y hay que cambiar el texto y la declaración de datos antes de publicar.
+ */
+describe('privacidad: la llamada por la app, el micrófono y LiveKit', () => {
+  const ruta = readFileSync(
+    join(__dirname, '../../../servidor/src/rutas/llamadaApp.ts'),
+    'utf8',
+  ).toLowerCase();
+  it('el servidor no pide grabar la llamada', () => {
+    expect(ruta).not.toMatch(/egress|roomrecord|recording|canrecord|grabar/);
+  });
+  it('en español: micrófono, audio sin grabar y LiveKit como proveedor', () => {
+    const p = texto(PRIVACIDAD.es);
+    expect(p).toContain('Llamada por la app');
+    expect(p).toContain('«Llamar por la app»');
+    expect(p).toContain('Divoox no graba ni guarda el audio');
+    expect(p).toContain('LiveKit (el audio de la llamada por la app');
+  });
+  it('en inglés: micrófono, audio sin grabar y LiveKit como proveedor', () => {
+    const p = texto(PRIVACIDAD.en);
+    expect(p).toContain('In-app call');
+    expect(p).toContain('“Call in the app”');
+    expect(p).toContain('Divoox does not record or store the audio');
+    expect(p).toContain('LiveKit (the audio of the in-app call');
+  });
+});
