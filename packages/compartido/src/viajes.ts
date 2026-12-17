@@ -195,6 +195,12 @@ export const esquemaPaqueteEnvio = z.object({
   }),
   sinProhibidos: z.literal(true),
   /**
+   * C-ENVIO-A-NOMBRE-DE (17 dic 2026): nombre y apellido de la persona a cuyo nombre está la compra o
+   * el paquete que se busca. El conductor lo dice en la tienda y lo ve en Driver. Opcional para que las
+   * apps viejas sigan pidiendo; la app nueva lo exige en su formulario.
+   */
+  aNombreDe: z.string().trim().min(2).max(60).optional(),
+  /**
    * C-CARGA-REFRIGERADA (13 dic 2026): a qué temperatura va la carga y qué es. Obligatorio cuando se
    * pide un camión refrigerado (lo exige el servidor); en lo demás no se manda.
    */

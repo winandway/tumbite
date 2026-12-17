@@ -78,6 +78,8 @@ export const TEXTOS_MOTO = {
     paqueteQue: '¿Qué envías?',
     paqueteQueEjemplo: 'Por ejemplo: llaves, documentos, un regalo',
     paqueteValor: 'Valor aproximado',
+    // C-ENVIO-A-NOMBRE-DE (17 dic 2026): lo que el conductor dice en la tienda.
+    aNombreDe: 'Compra o paquete a nombre de',
     // C-ENVIO-TAMANO (14 nov 2026).
     paqueteTamano: 'Tamaño del paquete',
     tamanos: { sobre: 'Sobre', pequeno: 'Pequeño', mediano: 'Mediano', grande: 'Grande' },
@@ -363,6 +365,7 @@ export const TEXTOS_MOTO = {
     paqueteQue: 'What are you sending?',
     paqueteQueEjemplo: 'For example: keys, documents, a gift',
     paqueteValor: 'Approximate value',
+    aNombreDe: 'Purchase or package is under the name of',
     paqueteTamano: 'Package size',
     tamanos: { sobre: 'Envelope', pequeno: 'Small', mediano: 'Medium', grande: 'Large' },
     tamanoAyuda: {

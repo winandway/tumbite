@@ -177,6 +177,8 @@ export function PedirMoto({
       frioRango: '',
       frioMercancia: '',
       paqueteValor: '',
+      // C-ENVIO-A-NOMBRE-DE: nombre y apellido de la persona a cuyo nombre está la compra.
+      aNombreDe: '',
       destinatarioNombre: '',
       destinatarioTelefono: '',
       sinProhibidos: false,
@@ -520,6 +522,9 @@ export function PedirMoto({
       else if (!destinoFijado) motivo = t.faltaDestino;
     } else if (clave === 'paquete') {
       if (!v.paqueteDescripcion.trim()) f.set('paqueteDescripcion', tp.faltaQue);
+      // C-ENVIO-A-NOMBRE-DE: el conductor dice este nombre en la tienda (nombre y apellido).
+      if (!comoCarga && v.aNombreDe.trim().split(/\s+/).filter(Boolean).length < 2)
+        f.set('aNombreDe', tp.faltaANombreDe);
       if (!v.sinProhibidos) f.set('sinProhibidos', t.faltaProhibidos);
       // C-CARGA-REFRIGERADA: la carga en frío dice a qué temperatura va y qué es.
       if (esCarga && vehiculoCarga === 'camion_refrigerado' && (!v.frioRango || !v.frioMercancia))
@@ -606,6 +611,7 @@ export function PedirMoto({
                 tamano: comoCarga ? 'grande' : v.paqueteTamano || 'pequeno',
                 valorDeclarado: textoAMonto(v.paqueteValor || '0', cotizacion.moneda),
                 destinatario: { nombre: v.destinatarioNombre, telefono: v.destinatarioTelefono },
+                ...(!comoCarga && v.aNombreDe.trim() ? { aNombreDe: v.aNombreDe.trim() } : {}),
                 sinProhibidos: v.sinProhibidos,
                 ...(esCarga &&
                 vehiculoCarga === 'camion_refrigerado' &&
@@ -1543,6 +1549,19 @@ export function PedirMoto({
               error={fallosEnvio.get('paqueteDescripcion')}
               testID="envio-que"
             />
+            {comoCarga ? null : (
+              <Campo
+                tipo="nombre"
+                etiqueta={t.aNombreDe}
+                value={v.aNombreDe}
+                onChangeText={(x) => cambiarEnvio('aNombreDe', x)}
+                returnKeyType="done"
+                autoComplete="name"
+                placeholder={tp.nombreEjemplo}
+                error={fallosEnvio.get('aNombreDe')}
+                testID="envio-a-nombre-de"
+              />
+            )}
             <Campo
               tipo="monto"
               etiqueta={t.paqueteValor}
@@ -1917,7 +1936,10 @@ function textosPedirNuevo(
 /** C-FORMULARIO-POR-PASOS: los pasos de Envíos (A → B), en orden. */
 const PASOS_ENVIO: readonly PasoDeFormulario[] = [
   { clave: 'ruta', casillas: ['recogida', 'destino'] },
-  { clave: 'paquete', casillas: ['paqueteDescripcion', 'paqueteValor', 'sinProhibidos'] },
+  {
+    clave: 'paquete',
+    casillas: ['paqueteDescripcion', 'paqueteValor', 'aNombreDe', 'sinProhibidos'],
+  },
   { clave: 'recibe', casillas: ['destinatarioNombre', 'destinatarioTelefono'] },
   { clave: 'pagar', casillas: ['metodo'] },
 ];
@@ -1931,6 +1953,7 @@ const TEXTOS_PASOS_ENVIO = {
       pagar: 'Precio y pago',
     },
     faltaQue: 'Escribe qué envías.',
+    faltaANombreDe: 'Escribe nombre y apellido de la persona a cuyo nombre está la compra.',
     faltaNombre: 'Escribe el nombre de quien lo recibe.',
     faltaCelular: 'Escribe su número de celular completo.',
     valorEjemplo: 'Opcional',
@@ -1946,6 +1969,7 @@ const TEXTOS_PASOS_ENVIO = {
       pagar: 'Price and payment',
     },
     faltaQue: 'Tell us what you’re sending.',
+    faltaANombreDe: 'Enter the first and last name the purchase or package is under.',
     faltaNombre: 'Enter the name of the person receiving it.',
     faltaCelular: 'Enter their full mobile number.',
     valorEjemplo: 'Optional',

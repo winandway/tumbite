@@ -114,6 +114,8 @@ export type ViajeConductor = {
   /** C-ENVIOS: el paquete de un envío (qué es y para quién) y si ya tiene su foto. */
   paquete_descripcion?: string | null;
   paquete_destinatario?: string | null;
+  /** C-ENVIO-A-NOMBRE-DE: a nombre de quién está la compra (lo que se dice en la tienda). */
+  paquete_a_nombre_de?: string | null;
   paquete_foto?: number | null;
   origen_direccion: string;
   destino_direccion: string;
@@ -1452,6 +1454,13 @@ export function ViajeActivo({
         {esEnvio && viaje.paquete_descripcion ? (
           <Text style={{ color: C.secundario, fontWeight: '700' }}>
             {viaje.paquete_descripcion} · {t.para} {viaje.paquete_destinatario}
+          </Text>
+        ) : null}
+        {esEnvio &&
+        viaje.paquete_a_nombre_de &&
+        (viaje.estado === 'asignado' || viaje.estado === 'conductor_llego') ? (
+          <Text testID="viaje-a-nombre-de" style={{ color: C.secundario, fontWeight: '700' }}>
+            {t.aNombreDe}: {viaje.paquete_a_nombre_de}
           </Text>
         ) : null}
         {esEnvio && viaje.estado === 'conductor_llego' ? (
