@@ -106,13 +106,13 @@ const T = {
     error: 'That did not work. Try again.',
     cargos: 'Rider charges',
     cargosDetalle:
-      'Every penalty, one by one. If it was not the rider’s fault, cancel it here: it is recorded with your name and your reason. A pending charge is removed with nothing to refund; one already collected is cancelled and refunded (to the rider as Divoox balance and to the driver who collected it, their deduction).',
+      'Every penalty, one by one. If it was not the rider’s fault, cancel it here: it is recorded with your name and your reason. A pending charge is removed with nothing to refund; one already collected is canceled and refunded (to the rider as Divoox balance and to the driver who collected it, their deduction).',
     sinCargos: 'No charges in this period.',
     motivoNoShow: 'No-show',
     motivoCancel: 'Cancellation',
     pendienteEstado: 'Pending',
     cobradaEstado: 'Collected',
-    anuladaEstado: 'Cancelled',
+    anuladaEstado: 'Canceled',
     conductor: 'driver',
     anular: 'Cancel charge',
     anularDevolver: 'Cancel and refund',
@@ -120,8 +120,8 @@ const T = {
     confirmarPendiente: 'Confirm: cancel the charge',
     confirmarCobrada: 'Confirm: cancel and refund the money',
     cancelar: 'Back',
-    anulado: 'Charge cancelled.',
-    yaAnulado: 'That charge was already cancelled; nothing was refunded twice.',
+    anulado: 'Charge canceled.',
+    yaAnulado: 'That charge was already canceled; nothing was refunded twice.',
   },
 };
 
