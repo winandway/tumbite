@@ -2209,6 +2209,15 @@ export async function conectarRepartidor(
  */
 export const MOVIDO_MIN_M = 25;
 export const REFRESCO_POSICION_S = 60;
+/**
+ * C-LATIDO-LIBRE-90S (17 dic 2026, Gerencia: el 16 dic la base escribió 175.061 filas y 89.962 eran
+ * `UPDATE repartidores`; 38.431 latidos de conductores LIBRES a 2 filas cada uno, la ficha más su
+ * índice de conectados). Un conductor sin pedido ni viaje y quieto solo avisa que sigue vivo: el
+ * latido pasa de 60 a 90 s. Siguen sirviendo con margen todos los umbrales de ubicación vigente
+ * (2 min para ofrecer viajes, 5 para comida y para despertar al teléfono). Con trabajo activo no
+ * cambia nada: 60 s o 25 m, como siempre.
+ */
+export const REFRESCO_LIBRE_S = 90;
 /** C-GPS-TEMBLOR-SIN-ESCRIBIR: tope del umbral por precisión (Gerencia, 15 dic 2026). */
 export const TEMBLOR_MAX_M = 100;
 
@@ -2224,8 +2233,9 @@ export function hayQueReescribirPosicion(
 ): boolean {
   if (ficha.lat == null || ficha.lng == null || !ficha.ubicacion_en) return true;
   const en = Date.parse(`${String(ficha.ubicacion_en).replace(' ', 'T')}Z`);
-  // El piso de 60 s no cambia: la hora de señal (ubicacion_en) sigue al día igual que hoy.
-  if (!Number.isFinite(en) || ahora - en >= REFRESCO_POSICION_S * 1000) return true;
+  // Con trabajo activo el piso sigue en 60 s; el conductor libre y quieto late cada 90 s.
+  const piso = libre ? REFRESCO_LIBRE_S : REFRESCO_POSICION_S;
+  if (!Number.isFinite(en) || ahora - en >= piso * 1000) return true;
   // Nunca más de TEMBLOR_MAX_M: un celular que dice 2 km de precisión no congela en el mapa a quien se mueve.
   const umbral = libre
     ? Math.min(TEMBLOR_MAX_M, Math.max(MOVIDO_MIN_M, Number(d.precision) || 0))
