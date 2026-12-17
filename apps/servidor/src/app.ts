@@ -263,6 +263,7 @@ import { saludSmsMasivo } from './smsMasivo';
 import { saludCodigo, saludCupoCodigos } from './telefonoVuelta';
 import { saludPagoWhatsapp } from './whatsapp';
 import { whatsappAviso } from './rutas/whatsappAviso';
+import { bolivarConnectAviso } from './rutas/bolivarConnectAviso';
 import { saludWhatsappFalta } from './whatsappFalta';
 import { saludWhatsappEntrante } from './whatsappEntrante';
 import { whatsappFaltaRutas } from './rutas/whatsappFalta';
@@ -1391,6 +1392,7 @@ app.route('/datos/cuentas', cuentas);
 // C-RASTRO: antes de las fichas del superadmin (rutas más específicas primero).
 // C-WHATSAPP-ENTREGA: el aviso de estados de Meta (firmado; sin sesión).
 app.route('/datos', whatsappAviso);
+app.route('/datos', bolivarConnectAviso);
 app.route('/datos', rastroRutas);
 // C-HISTORIAL-COMUNICACIONES: la pestaña «Mensajes» de las fichas (antes de las fichas).
 app.route('/datos', comunicacionesRutas);
