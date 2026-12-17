@@ -240,6 +240,26 @@ export type ResultadoRobot = {
 /** Cuántos conductores mira una vuelta (cada uno, la lectura de su ficha). */
 export const CONDUCTORES_POR_VUELTA = 30;
 
+/**
+ * C-ROBOT-SIN-OLVIDADOS (17 dic 2026, Richard: «el robot no hace nada»): la vuelta miraba siempre a las 30
+ * personas más nuevas. Con 42 en las dos bandejas, las 12 más viejas NUNCA entraban y su seguro en verde, ya
+ * vigente, llevaba cinco días esperando a una persona. Ahora la mitad de la vuelta es lo más nuevo (lo que
+ * acaba de llegar se decide al instante) y la otra mitad ROTA por el resto, una ventana distinta cada hora:
+ * en un par de horas todos pasaron por el robot. Pura: lleva su prueba.
+ */
+export function escogerParaVuelta<T>(filas: readonly T[], cupo: number, vuelta: number): T[] {
+  if (filas.length <= cupo) return [...filas];
+  const fijos = Math.ceil(cupo / 2);
+  const resto = filas.slice(fijos);
+  const giran = cupo - fijos;
+  const desde = (Math.max(0, Math.floor(vuelta)) * giran) % resto.length;
+  const ventana = Array.from(
+    { length: giran },
+    (_, i) => resto.at((desde + i) % resto.length) as T,
+  );
+  return [...filas.slice(0, fijos), ...ventana];
+}
+
 const DECIDIBLE: ReadonlySet<string> = new Set(['identidad', 'papel', 'vehiculo_doc']);
 
 /** La ficha del equipo, pasada a lo que mira la regla (pura; lleva su prueba). */
@@ -416,11 +436,19 @@ export async function correrRobotIdentidad(
         .all<{ id: string; rol: string; pais?: string | null; zona_id?: string | null }>();
     }),
   );
-  const results = resultados.flatMap((r) => r.results);
+  // Una persona sale una sola vez aunque esté en las dos bandejas.
+  const vistos = new Set<string>();
+  const results = resultados
+    .flatMap((r) => r.results)
+    .filter((r) => (vistos.has(r.id) ? false : Boolean(vistos.add(r.id))));
   // Solo conductores de un país o una zona con la aprobación automática encendida.
-  const filas = results
-    .filter((r) => r.rol === 'repartidor' && encendidoPara(cfg, r.pais, r.zona_id))
-    .slice(0, CONDUCTORES_POR_VUELTA);
+  const encendidas = results.filter(
+    (r) => r.rol === 'repartidor' && encendidoPara(cfg, r.pais, r.zona_id),
+  );
+  // Una persona sola (al instante, tras su envío) se mira siempre; la vuelta de la hora rota por todos.
+  const filas = o.soloId
+    ? encendidas.slice(0, CONDUCTORES_POR_VUELTA)
+    : escogerParaVuelta(encendidas, CONDUCTORES_POR_VUELTA, Math.floor(Date.now() / 3_600_000));
   const ids = filas.map((f) => f.id);
   const [cruces, conMarca] = await Promise.all([crucesDePagina(db, ids), marcados(db, ids)]);
   // C-LECTURA-PAPELES: antes de decidir, se leen los papeles de «Tus papeles» y el título que nadie
