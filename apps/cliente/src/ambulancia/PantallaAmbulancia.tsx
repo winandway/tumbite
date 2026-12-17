@@ -83,6 +83,9 @@ export function PantallaAmbulancia() {
         etiquetaVolver={fijos.volver}
       />
       <ScrollView
+        keyboardDismissMode="interactive"
+        automaticallyAdjustKeyboardInsets
+        keyboardShouldPersistTaps="handled"
         contentContainerStyle={{
           paddingHorizontal: MARGEN.pantalla,
           paddingTop: ESPACIO.xl,

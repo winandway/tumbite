@@ -582,7 +582,8 @@ describe('Fase 3 · elegibilidad', () => {
     const imp = await m.DB.prepare('SELECT servicio_id FROM servicios_implementados').all<{
       servicio_id: string;
     }>();
-    expect(imp.results.map((r) => r.servicio_id)).toEqual(['comida']);
+    // C-AMBULANCIA: el directorio de ambulancias es el único otro servicio que el código atiende.
+    expect(imp.results.map((r) => r.servicio_id).sort()).toEqual(['ambulancia', 'comida']);
   });
 });
 

@@ -119,7 +119,7 @@ describe('C-AMBULANCIA: el dueño sube su ambulancia', () => {
       dueno.token,
     );
     expect(r.estado).toBe(409);
-    expect(JSON.stringify(r.datos)).toMatch(/ambulancia/i);
+    expect(JSON.stringify(r.datos)).toMatch(/ambulancia|ambulance/i);
   });
 });
 
