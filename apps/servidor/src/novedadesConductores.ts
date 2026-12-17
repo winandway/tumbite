@@ -5,6 +5,8 @@
 import type { NovedadConductores } from './novedades/tipo';
 import novedad_2026_12_16_whatsapp_en_cuenta from './novedades/novedad-2026-12-16-whatsapp-en-cuenta';
 import novedad_2026_12_16_un_solo_telefono from './novedades/novedad-2026-12-16-un-solo-telefono';
+import novedad_2026_12_16_panico_pregunta from './novedades/novedad-2026-12-16-panico-pregunta';
+import novedad_2026_12_16_actualizar_dentro from './novedades/novedad-2026-12-16-actualizar-dentro';
 import novedad_2026_12_15_ubicacion_todo_el_tiempo from './novedades/novedad-2026-12-15-ubicacion-todo-el-tiempo';
 import novedad_2026_12_15_sin_foto_al_conectar from './novedades/novedad-2026-12-15-sin-foto-al-conectar';
 import novedad_2026_12_15_gerente_de_zona from './novedades/novedad-2026-12-15-gerente-de-zona';
@@ -22,6 +24,8 @@ export type { NovedadConductores } from './novedades/tipo';
 export const NOVEDADES_CONDUCTORES: readonly NovedadConductores[] = [
   novedad_2026_12_16_whatsapp_en_cuenta,
   novedad_2026_12_16_un_solo_telefono,
+  novedad_2026_12_16_panico_pregunta,
+  novedad_2026_12_16_actualizar_dentro,
   novedad_2026_12_15_ubicacion_todo_el_tiempo,
   novedad_2026_12_15_sin_foto_al_conectar,
   novedad_2026_12_15_gerente_de_zona,

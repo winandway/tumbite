@@ -13,6 +13,7 @@ import { nuevoId, nuevoToken, sha256 } from '../cripto';
 import { type Variables, base, exigir } from '../sesion';
 import { ErrorDatos, leerCuerpo } from '../validar';
 import { correosEquipo, smsEquipo } from '../avisosEquipo';
+import { escalarPendientes } from '../panicoCaso';
 import { enviarCorreo } from '../correo';
 
 /**
@@ -200,8 +201,22 @@ seguridadRepartidor.get('/admin/panico/sin-atender', async (c) => {
     // C-PANICO-ANTES-DE-ACTIVAR: las que tienen un responsable copiado de otra zona, por confirmar.
     zonasConResponsableHeredado(db),
   ]);
+  // C-PANICO-PREGUNTA: lo que lleva 2 minutos sin respuesta sube a rojo ahora (una sola vez cada uno),
+  // sin esperar la respuesta: la alarma ya está sonando con lo que esta lectura devuelve.
+  if (abiertos.porSubir > 0) {
+    const subir = escalarPendientes(c.env, db).catch((e: unknown) =>
+      console.error('pánico: subir los que no contestaron', e),
+    );
+    try {
+      c.executionCtx.waitUntil(subir);
+    } catch {
+      await subir;
+    }
+  }
+  const { porSubir, ...resto } = abiertos;
   return c.json({
-    ...abiertos,
+    ...resto,
+    enRojo: resto.enRojo + porSubir,
     zonasResponsableHeredado: heredado,
   });
 });

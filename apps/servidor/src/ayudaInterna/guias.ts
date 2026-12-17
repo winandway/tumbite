@@ -38,6 +38,7 @@ import { cuentasTrabadas } from './cuentasTrabadas';
 import { flotaVerificaciones } from './flotaVerificaciones';
 import { contratosZona } from './contratosZona';
 import { permisosGerentes } from './permisosGerentes';
+import { panicoCasoAyuda } from './panicoCaso';
 import { grupoZonaAyuda } from './grupoZona';
 import { comisionesCiudad } from './comisionesCiudad';
 import { divooxOneAyuda } from './divooxOne';
@@ -4487,6 +4488,8 @@ function secciones(idioma: IdiomaAyuda): SeccionAyuda[] {
       titulo: esp ? 'Monitoreo' : 'Monitoring',
       guias: [
         ...tomar(['search-orders-rides-people', 'monitor-live-orders-rides']),
+        // C-PANICO-PREGUNTA: qué hacer con un pánico, paso a paso (superadmin y Gerente de Zona).
+        de(panicoCasoAyuda),
         de(semaforo),
         ...tomar(['read-order-ride-file']),
         de(rastroActividad),
