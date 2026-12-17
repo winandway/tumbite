@@ -179,6 +179,9 @@ export const TABLAS_QUE_SE_CONSERVAN: Record<string, MotivoConservar> = {
   tabulador_propuestas: 'equipo',
   tabulador_salidas: 'sin_persona',
   rutas_precio_noche: 'sin_persona',
+  rutas_precio_madrugada: 'sin_persona',
+  tarifas_madrugada: 'sin_persona',
+  tabulador_nucleo: 'sin_persona',
   tabulador_cargas: 'equipo',
   // C-TABULADOR-SECTORES: si la ciudad cobra el tabulador exacto (configuración de la ciudad).
   tabulador_ciudades: 'sin_persona',

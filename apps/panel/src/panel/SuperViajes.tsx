@@ -20,6 +20,7 @@ import { CasoPanico, type CasoPanicoDatos } from './CasoPanico';
 import { MarcaVerificado } from './MarcaVerificado';
 import { PestanasViajes } from './SuperViajesFijos';
 import { PreciosZona } from './PreciosZona';
+import { CobroCiudad } from './CobroCiudad';
 import { SubirListaPrecios } from './SubirListaPrecios';
 import { TabuladorPropuestas } from './TabuladorPropuestas';
 import { TableroCancelaciones } from './TableroCancelaciones';
@@ -894,6 +895,15 @@ export function SuperViajes({ base, idioma }: { base: string; idioma: Idioma }) 
       <TabuladorPropuestas idioma={idioma} />
       {/* C-CANCELACION-JUSTA: el tablero de cancelaciones y sus reglas (la suspensión, apagada). */}
       <TableroCancelaciones idioma={idioma} />
+      {/* C-TARIFA-MADRUGADA y C-TABULADOR-NUCLEO: la hoja tal cual, la ciudad y la madrugada, al instante. */}
+      <CobroCiudad
+        idioma={idioma}
+        zonas={[
+          ...new Map(
+            (datos?.tarifas ?? []).map((x) => [x.zona, { id: x.zona, nombre: x.zonaNombre }]),
+          ).values(),
+        ]}
+      />
       <PreciosZona
         idioma={idioma}
         monedaDe={(zona) => datos?.tarifas.find((x) => x.zona === zona)?.moneda ?? 'USD'}
