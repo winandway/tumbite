@@ -131,7 +131,7 @@ export function versionNum(v: string | undefined | null): number {
   if (!m) return versionNum('0.1.0');
   return Number(m[1]) * 1_000_000 + Number(m[2]) * 1_000 + Number(m[3]);
 }
-const versionDeApp = (cabecera: string | undefined, app: 'cliente' | 'driver') => {
+export const versionDeApp = (cabecera: string | undefined, app: 'cliente' | 'driver') => {
   const [nombre, version] = (cabecera ?? '').split('@');
   return versionNum(nombre === app ? version : undefined);
 };
@@ -3374,21 +3374,42 @@ export const UPSERT_PREFERENCIA = `INSERT INTO preferencias_servicio (conductor_
        ON CONFLICT(conductor_id, servicio_id) DO UPDATE SET activa = excluded.activa, actualizado_en = datetime('now')`;
 
 /**
- * El encendido general de una app vieja conecta todos los aprobados si ninguno está encendido.
- * Si el repartidor ya eligió (alguno encendido), no toca nada: no escribe en el caso normal.
+ * C-CONECTAR-TODO (Richard, 17 dic 2026): «Si yo me conecto para trabajar, que me conecte a todos los
+ * servicios que tenga la empresa, de un solo golpe… para desconectarse, uno por uno; para conectarse,
+ * un solo golpe». Al CONECTARSE (de desconectado a conectado) el conductor entra a TODOS los servicios
+ * para los que está habilitado en su zona: los que el servidor da por activables (`puedeActivar`:
+ * servicio abierto en su zona, habilitación aprobada, vehículo compatible, papeles al día, versión de
+ * la app). Lo que apagó a mano en la conexión anterior no cuenta: el apagado vale solo para esa
+ * conexión. Funciona con cualquier Driver ya instalada: es solo servidor. Nunca crea habilitaciones ni
+ * toca el despacho: solo la preferencia, y solo escribe las filas que no estaban encendidas.
+ * Comida solo entra donde hay restaurantes (`conRestaurantes`), igual que su tarjeta y su conexión.
  */
-export async function encenderTodosSiNinguno(db: Db, conductorId: string) {
-  const { servicios: lista } = await estadoDelConductor(
-    db,
-    conductorId,
-    false,
-    Number.MAX_SAFE_INTEGER,
+export async function encenderTodosAlConectar(
+  db: Db,
+  conductorId: string,
+  versionDriver: number,
+  conRestaurantes: boolean,
+  /**
+   * `true` = acaba de conectarse (venía desconectado): entra a todo. `false` = la app repite «conectar»
+   * estando ya conectado: se respeta lo que apagó a mano y solo se enciende todo si no quedó ninguno.
+   */
+  nueva = true,
+): Promise<string[]> {
+  const { servicios: lista } = await estadoDelConductor(db, conductorId, false, versionDriver);
+  // Comida sin restaurantes en su zona no se dibuja ni se conecta: tampoco cuenta como «encendido».
+  const posibles = lista.filter(
+    (s) =>
+      AL_MOMENTO.has(s.servicioId) &&
+      s.puedeActivar &&
+      (s.servicioId !== 'comida' || conRestaurantes),
   );
-  const posibles = lista.filter((s) => AL_MOMENTO.has(s.servicioId) && s.puedeActivar);
-  if (!posibles.length || posibles.some((s) => s.preferencia)) return;
+  if (!nueva && posibles.some((s) => s.preferencia)) return [];
+  const faltan = posibles.filter((s) => !s.preferencia);
+  if (!faltan.length) return [];
   await db.batch(
-    posibles.map((s) => db.prepare(UPSERT_PREFERENCIA).bind(conductorId, s.servicioId, 1)),
+    faltan.map((s) => db.prepare(UPSERT_PREFERENCIA).bind(conductorId, s.servicioId, 1)),
   );
+  return faltan.map((s) => s.servicioId);
 }
 
 /**
