@@ -106,27 +106,53 @@ for (const idioma of ['es', 'en']) {
   // Datos de ejemplo neutros (nunca el correo de la cuenta de prueba).
   await page.getByTestId('candidato-celular').fill(en ? '(248) 555-0100' : '0412-555-0100');
   await page.getByTestId('candidato-correo').fill(en ? 'megan@example.com' : 'mariana@ejemplo.com');
-  await page.getByTestId('candidato-areas-ventas').click();
-  await page.getByTestId('candidato-areas-equipos').click();
+  // C-CANDIDATO-CAPITAL: arriba, qué es el cargo y qué prepara para el lanzamiento.
+  await page.evaluate(() =>
+    document
+      .querySelector('[data-testid="candidato-encabezado"]')
+      ?.scrollIntoView({ block: 'start' }),
+  );
   await quieta();
   await page.screenshot({ path: join(salida, `lleva-divoox-formulario-${idioma}.png`) });
-  await page.getByTestId('candidato-conoce-si').click();
-  await page
-    .getByTestId('candidato-conoce-detalle')
-    .fill(en ? 'I know a group of about 20 drivers.' : 'Conozco un grupo de unos 20 mototaxistas.');
-  await page.getByTestId('candidato-horas-3-4').click();
-  await page.getByTestId('candidato-inversion-100_500').click();
-  await page
-    .getByTestId('candidato-porque')
-    .fill(
-      en
-        ? 'I want my city to have a reliable delivery and ride app.'
-        : 'Quiero que mi ciudad tenga una app de viajes y pedidos confiable.',
-    );
-  await page.getByTestId('candidato-horario-tarde').click();
-  await page.getByTestId('candidato-horario-tarde').scrollIntoViewIfNeeded();
+  // C-CANDIDATO-CAPITAL v2: experiencia, lanzamiento, red, presencia y arranque.
+  for (const id of [
+    'candidato-cargo-dueno_empleados',
+    'candidato-aCargo-11_50',
+    'candidato-anios-mas_3',
+    'candidato-estimado-25000',
+    'candidato-publicidad-ambas',
+    'candidato-publicidadMes-300_1000',
+  ])
+    await page.getByTestId(id).click();
+  await page.evaluate(() =>
+    document.querySelector('[data-testid="candidato-cargo"]')?.scrollIntoView({ block: 'start' }),
+  );
   await quieta();
   await page.screenshot({ path: join(salida, `lleva-divoox-formulario-2-${idioma}.png`) });
+  for (const id of [
+    'candidato-conductores-20_100',
+    'candidato-comercios-10_30',
+    'candidato-lineas-conozco',
+    'candidato-empresa-si',
+    'candidato-local-si',
+    'candidato-lanzar-este_mes',
+    'candidato-horas-3-4',
+    'candidato-horario-tarde',
+  ])
+    await page.getByTestId(id).click();
+  await page
+    .getByTestId('candidato-plan')
+    .fill(
+      en
+        ? 'I start with the driver groups I already know and ten restaurants in my area. In the first month I run ads on social media and on the street, with uniforms for the team and a launch event downtown. After that I add the supermarkets.'
+        : 'Arranco con los grupos de conductores que ya conozco y con diez comercios de mi zona. El primer mes hago publicidad en redes y en la calle, con uniformes para el equipo y un evento de lanzamiento en el centro.',
+    );
+  await page.getByTestId('candidato-aceptaCapital').click();
+  await page.evaluate(() =>
+    document.querySelector('[data-testid="candidato-plan"]')?.scrollIntoView({ block: 'center' }),
+  );
+  await quieta();
+  await page.screenshot({ path: join(salida, `lleva-divoox-capital-${idioma}.png`) });
   await page.getByTestId('candidato-enviar').click();
   await page
     .getByTestId('candidato-listo-cerrar')

@@ -1,3 +1,4 @@
+import { recibirCorreoCandidato } from '../candidatoMensajes';
 import { correoCanonico } from '@tumbite/compartido';
 import { MAX_ADJUNTO_BYTES, tipoAdjunto } from '../adjuntosTicket';
 import { nuevoId } from '../cripto';
@@ -216,6 +217,18 @@ export async function recibirCorreo(
     return { ok: true, atendido: false, motivo: 'vacio' };
   }
   const messageId = idDeCorreo(d.messageId) ?? `<sin-id-${nuevoId()}@divoox>`;
+  // C-CANDIDATO-ESCRIBIRLE: la respuesta a la dirección de la ficha de un candidato a Gerente de Zona
+  // («support+g…») entra al hilo de esa ficha y a la campana; no es un caso de Camila.
+  if (
+    await recibirCorreoCandidato(env, db, {
+      de: d.de,
+      nombre: d.nombre,
+      para: d.para,
+      texto: limpio || '(adjunto)',
+      messageId,
+    })
+  )
+    return { ok: true, atendido: true, motivo: 'candidato' };
   const cuenta = await db
     .prepare(
       `SELECT (SELECT 1 FROM camila_correos WHERE message_id = ?1) AS repetido,

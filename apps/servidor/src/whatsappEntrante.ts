@@ -13,6 +13,7 @@ import { recibirMensaje } from './camila/cerebro';
 import { esRespuestaAutomatica, soloEmojis } from './camila/frecuentes';
 import { cerrarSiEraContestador } from './camila/retomarCasos';
 import { SIN_RESPUESTA, esperarRafaga, llegoOtro } from './camila/rafaga';
+import { recibirWhatsappCandidato } from './candidatoMensajes';
 import { type Persona, personaDeTelefono, sentenciaMensaje } from './camila/memoria';
 import {
   RESPUESTAS_VERIFICAR,
@@ -107,7 +108,7 @@ function textoDe(m: MensajeMeta, idioma: 'es' | 'en'): string {
 
 export type ResultadoEntrante = {
   wamid: string;
-  resultado: 'atendido' | 'repetido' | 'baja' | 'tope' | 'invalido' | 'agotado';
+  resultado: 'atendido' | 'repetido' | 'baja' | 'tope' | 'invalido' | 'agotado' | 'candidato';
   persona?: string;
 };
 
@@ -274,6 +275,10 @@ async function uno(env: Env, db: D1Database, m: MensajeMeta): Promise<ResultadoE
       await enviarPorCanal(env, db, persona, 'whatsapp', confirma);
       return { wamid, resultado: 'baja', persona: persona.id };
     }
+    // C-CANDIDATO-ESCRIBIRLE: si la Gerencia le escribió a este número desde la ficha de un candidato a
+    // Gerente de Zona, su respuesta va al hilo de esa ficha (y a la campana), no a Camila.
+    if (await recibirWhatsappCandidato(db, para, texto, wamid))
+      return { wamid, resultado: 'candidato', persona: persona.id };
     // C-CAMILA-DOCUMENTOS: la foto o el PDF que Camila le pidió (cédula, fotos del vehículo) entra a SU
     // verificación con la misma función de la app. Si no la estaba esperando, no se baja nada.
     const mediaId =
