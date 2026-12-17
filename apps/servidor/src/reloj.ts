@@ -604,21 +604,39 @@ export const lePeriodicaToca = (marca: string | undefined, turno: string) => mar
  * correr (ni en el turno de ahora ni en el anterior). Pendiente sin marcas (la primera vuelta
  * después de publicar las escribe). Solo lee una fila.
  */
+/**
+ * C-SEMAFORO-TAREA-NUEVA (17 dic 2026, publicación del tren a57971b): una tarea que nace en la versión
+ * recién publicada (la copia de la base) todavía no tiene marca: la primera vuelta en la versión nueva
+ * llega unos minutos después del cambio, y el semáforo de la publicación la vio como «error»
+ * (`relojHorarias`) y dejó marcada como fallida una publicación sana. Una tarea SIN marca cuenta como
+ * «pendiente» mientras la instancia que responde es de los primeros 15 minutos de la versión; después,
+ * una tarea que nunca corrió vuelve a ser «error». Una tarea con marca vieja es «error» siempre.
+ */
+export const MS_TAREA_NUEVA = 15 * 60_000;
+/** Cuándo arrancó esta instancia del servidor (una instancia nueva es la versión recién publicada). */
+export const ARRANQUE_INSTANCIA = Date.now();
+
 export async function saludRelojHorarias(
   db: D1Database,
   periodicas: readonly { nombre: string; cada: 'hora' | 'media_hora' }[],
   ahora: Date = new Date(),
+  /** Edad de la instancia que responde; sin ella (pruebas, otros usos) una tarea sin marca es «error». */
+  edadInstanciaMs: number = Number.POSITIVE_INFINITY,
 ): Promise<'ok' | 'error' | 'pendiente'> {
   const marcas = await leerMarcasPeriodicas(db);
   if (!Object.keys(marcas).length) return 'pendiente';
   const ventana = ahora.toISOString().slice(0, 16);
   const antes = (cada: 'hora' | 'media_hora') =>
     new Date(ahora.getTime() - (cada === 'hora' ? 60 : 30) * 60_000).toISOString().slice(0, 16);
+  let nuevas = 0;
   for (const t of periodicas) {
     const m = marcas[t.nombre];
     const actual = turnoDe(t.cada, ventana);
     const previo = turnoDe(t.cada, antes(t.cada));
-    if (m !== actual && m !== previo) return 'error';
+    if (m !== actual && m !== previo) {
+      if (m === undefined && edadInstanciaMs < MS_TAREA_NUEVA) nuevas++;
+      else return 'error';
+    }
   }
-  return 'ok';
+  return nuevas ? 'pendiente' : 'ok';
 }
