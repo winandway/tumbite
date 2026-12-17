@@ -5265,6 +5265,22 @@ CREATE TABLE IF NOT EXISTS conductores_confianza (
 -- La lista de clientes fijos del conductor.
 CREATE INDEX IF NOT EXISTS conductores_confianza_conductor ON conductores_confianza(conductor_id);
 
+-- C-VIAJE-DIRECTO (17 dic 2026, todos los países): el viaje que el pasajero le pidió DIRECTO a un
+-- conductor por su código (la fila de taxis: ya está con él). Va solo a ese conductor por un minuto;
+-- si no lo toma, pasa a los demás y `avisado_en` marca que el pasajero ya lo supo. De aquí salen los
+-- topes (por pasajero al día y por conductor a la hora). Sin REFERENCES a propósito
+-- (C-LECTURAS-VUELTA-RUTAS): cada clave hacia usuarios encarece todo borrado de cuenta; las filas se
+-- borran en borrarCuenta.ts.
+CREATE TABLE IF NOT EXISTS viajes_directos (
+  operacion_id TEXT PRIMARY KEY,
+  cliente_id TEXT NOT NULL,
+  conductor_id TEXT NOT NULL,
+  creado_en TEXT NOT NULL DEFAULT (datetime('now')),
+  avisado_en TEXT
+) WITHOUT ROWID;
+CREATE INDEX IF NOT EXISTS viajes_directos_cliente ON viajes_directos(cliente_id, creado_en);
+CREATE INDEX IF NOT EXISTS viajes_directos_conductor ON viajes_directos(conductor_id, creado_en);
+
 -- C-VIAJES-FIJOS (16 nov 2026, todos los países): los viajes fijos (rutinas) del cliente: días de la
 -- semana, hora de ida y de vuelta en la hora local de la ciudad. Cada salida nace como un viaje
 -- programado 24 horas antes (precio fijo). Se pausan, se saltan días y se borran sin perder la
