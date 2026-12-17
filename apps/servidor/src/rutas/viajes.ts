@@ -169,6 +169,7 @@ import {
 } from '../viajeTercero';
 import { acreditarPuntos } from '../puntos';
 import { conciliarPuntosEspera } from '../esperaPuntos';
+import { sectoresParaApp } from '../sectorPunto';
 import {
   CODIGO_PIN_PARA_INICIAR,
   PIN_PARA_INICIAR,
@@ -404,7 +405,9 @@ viajes.get('/conductor/operaciones/ofertas', async (c) => {
               ${SQL_TARIFA_SERVICIO} AS tarifa_servicio,
               (SELECT z.pais FROM zonas z WHERE z.id = o.zona_id) AS pais,
               (SELECT rg.monto FROM usos_cupon_divoox rg WHERE rg.operacion_id = o.id AND rg.estado <> 'liberado') AS regalo_monto,
-              COALESCE(v.saldo_divoox, 0) AS saldo_divoox, v.pago_movil_parte, v.pasajero_nombre
+              COALESCE(v.saldo_divoox, 0) AS saldo_divoox, v.pago_movil_parte, v.pasajero_nombre,
+              -- C-SECTOR-EN-OFERTA: la ciudad y el sector de cada punto, guardados al nacer el viaje.
+              v.sectores_json, o.zona_id
          FROM ofertas_operacion f JOIN operaciones o ON o.id = f.operacion_id
          JOIN viajes v ON v.operacion_id = o.id
          LEFT JOIN cotizaciones_viaje q ON q.id = v.cotizacion_id
@@ -446,6 +449,16 @@ viajes.get('/conductor/operaciones/ofertas', async (c) => {
       return delDia.get(pais) ?? null;
     }),
   );
+  // C-SECTOR-EN-OFERTA: lo guardado con el viaje; sin guardar, lo que sale sin Google (en memoria).
+  const sectores = await Promise.all(
+    results.map((f) =>
+      sectoresParaApp(
+        base(c),
+        f,
+        leerParadas(f.paradas_json == null ? null : String(f.paradas_json)),
+      ),
+    ),
+  );
   return c.json({
     ofertas: results.map((f, i) => {
       const origen = { lat: Number(f.origen_lat), lng: Number(f.origen_lng) };
@@ -472,6 +485,8 @@ viajes.get('/conductor/operaciones/ofertas', async (c) => {
         destino: paraMostrar(f.destino_direccion),
         origenPunto: origen,
         destinoPunto: { lat: Number(f.destino_lat), lng: Number(f.destino_lng) },
+        // C-SECTOR-EN-OFERTA: «Recoger: San Félix · El Tubo» (campos nuevos; las apps viejas no los leen).
+        ...sectores.at(i),
         recogidaM: yo ? metrosEntre(yo, origen) : null,
         viajeM: f.distancia_m == null ? null : Number(f.distancia_m),
         viajeS: f.duracion_s == null ? null : Number(f.duracion_s),
@@ -585,7 +600,9 @@ viajes.get('/conductor/operaciones/actual', async (c) => {
               COALESCE(v.saldo_divoox, 0) AS saldo_divoox_viaje, v.pago_movil_parte,
               ${SQL_CUBRE_FUNDADOR} AS invitada,
               v.pasajero_nombre AS tercero_nombre, v.efectivo_cobrado_en IS NOT NULL AS efectivo_cobrado,
-              (SELECT pm.estado FROM viajes_pago_movil pm WHERE pm.operacion_id = o.id) AS pago_movil_estado
+              (SELECT pm.estado FROM viajes_pago_movil pm WHERE pm.operacion_id = o.id) AS pago_movil_estado,
+              -- C-SECTOR-EN-OFERTA: la ciudad y el sector de cada punto.
+              v.sectores_json, o.zona_id
          FROM operaciones o JOIN viajes v ON v.operacion_id = o.id
          LEFT JOIN envios_persona e ON e.operacion_id = o.id
          LEFT JOIN cotizaciones_viaje q ON q.id = v.cotizacion_id
@@ -631,6 +648,9 @@ viajes.get('/conductor/operaciones/actual', async (c) => {
     .bind(String(f.id))
     .first<{ pin_recogida: string | null; pin_entrega: string | null }>();
   const antesDeIniciar = f.estado === 'asignado' || f.estado === 'conductor_llego';
+  const paradas = await paradasDe(base(c), String(f.id));
+  // C-SECTOR-EN-OFERTA: lo mismo que en la oferta, para la pantalla del viaje.
+  const sectores = await sectoresParaApp(base(c), f, paradas);
 
   return c.json({
     operacion: {
@@ -685,7 +705,12 @@ viajes.get('/conductor/operaciones/actual', async (c) => {
       efectivo_cobrado: Number(f.efectivo_cobrado ?? 0) === 1,
       pago_movil_estado: str(f.pago_movil_estado),
       // C-VIAJE-PARADAS: las paradas del viaje, en orden, con su estado y su espera.
-      paradas: await paradasDe(base(c), String(f.id)),
+      paradas,
+      // C-SECTOR-EN-OFERTA: «Recoger: San Félix · El Tubo» en la pantalla del viaje.
+      sectores_json: undefined,
+      origen_sector: sectores.origenSector,
+      destino_sector: sectores.destinoSector,
+      paradas_sector: sectores.paradasSector,
       // C-CAMBIAR-DESTINO: el último cambio de destino del pasajero (la franja del aviso).
       destino_cambiado: await ultimoCambioDestino(base(c), String(f.id)),
       // C-MOVER-RECOGIDA: el último cambio de recogida del pasajero (la franja) y si hay «Llamar».

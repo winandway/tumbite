@@ -2374,6 +2374,13 @@ export const COLUMNAS_DEL_ESQUEMA: Record<string, readonly string[]> = {
     "revertida_por",
     "revertida_en"
   ],
+  "sectores_google": [
+    "celda",
+    "zona_id",
+    "sector",
+    "localidad",
+    "creado_en"
+  ],
   "lugares_propios": [
     "id",
     "zona_id",

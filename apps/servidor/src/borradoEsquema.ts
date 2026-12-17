@@ -31,6 +31,8 @@ export type MotivoConservar = keyof typeof MOTIVOS_CONSERVAR;
 export const TABLAS_QUE_SE_CONSERVAN: Record<string, MotivoConservar> = {
   // C-SESION-OTRO-TELEFONO: huella de una sesión cerrada y su motivo, sin persona (30 días).
   sesiones_cerradas: 'sin_persona',
+  // C-SECTOR-EN-OFERTA: el barrio de Google por celda de 110 m (sin persona ni viaje).
+  sectores_google: 'sin_persona',
   // C-PAGINA-ESTADO: la página pública de estado (texto público y quién del equipo lo publicó).
   estado_incidentes: 'equipo',
   estado_actualizaciones: 'equipo',

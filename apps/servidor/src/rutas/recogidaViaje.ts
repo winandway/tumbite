@@ -14,6 +14,7 @@ import { nuevoId } from '../cripto';
 import { notificar } from '../notificaciones';
 import { type Variables, base, exigir } from '../sesion';
 import { ErrorDatos, leerCuerpo } from '../validar';
+import { sectoresEnSegundoPlano } from '../sectorPunto';
 
 /**
  * C-MOVER-RECOGIDA (9 dic 2026, orden de Gerencia tras un viaje en la UNEG de Ciudad Guayana) — todos
@@ -196,6 +197,8 @@ recogidaViaje.post('/viajes/:id/recogida', async (c) => {
   const v = await viajeRecogida(db, c.req.param('id'));
   if (!v || v.cliente_id !== u.id) throw new ErrorDatos('Ese viaje no existe.', undefined, 404);
   const movida = await moverRecogida(db, v, u.id, d.recogida);
+  // C-SECTOR-EN-OFERTA: la recogida nueva con su sector (Google solo si hace falta).
+  if (movida) await sectoresEnSegundoPlano(c.env, db, v.id);
   if (movida && v.conductor_id)
     await notificar(c.env, db, { id: v.conductor_id, app: 'repartidor' }, (i) => ({
       titulo:

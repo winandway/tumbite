@@ -123,6 +123,7 @@ import { conPrecioNocheRuta, conPrecioZona, rutaPrecioPara } from '../precioZona
 import { REUSO_RUTA_MINUTOS, REUSO_RUTA_RADIO_M, rutaParaCotizar } from '../rutaPorCalles';
 import { multiplicadorVigente } from '../viajesDinamica';
 import { paradasDe } from './paradasViaje';
+import { sectoresEnSegundoPlano } from '../sectorPunto';
 import { SQL_TARIFA_SERVICIO, quienPagaViaje, tarifaServicioViaje } from '../finanzas/quienPaga';
 import {
   apartarPuntosEspera,
@@ -1513,6 +1514,8 @@ viajesPasajero.post('/viajes', async (c) => {
   // C-ESPERA-PUNTOS-PROMO: el viaje guarda la regla de su ciudad con que nació (un cambio de la
   // promoción vale solo para las esperas nuevas).
   if (creado && !esEnvio) await fijarReglaDelViaje(db, op, cot.zona_id);
+  // C-SECTOR-EN-OFERTA: la ciudad y el sector de cada punto, una vez, después de responder.
+  if (creado) await sectoresEnSegundoPlano(c.env, db, op);
   if (!creado) {
     if (regalo) await liberarRegalo(db, op, 'no_creado');
     await deshacerSaldo('no_creado');
