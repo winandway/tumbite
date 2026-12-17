@@ -8414,15 +8414,6 @@ CREATE TABLE IF NOT EXISTS medidor_bases (
   PRIMARY KEY (hora, base)
 );
 
--- C-BONO-UNA-VEZ (2 dic 2026, Richard: «esto no debería pasar con nadie»): el «Regalo de arranque» que el
--- equipo dio a mano antes de esta regla pasa a contar como EL bono de bienvenida del conductor, para que
--- ningún camino (el de su ciudad ni el de todas las cuentas) le dé un segundo. Solo a quien todavía no tiene
--- bono; «OR IGNORE» salta a quien ya lo tiene (la regla de la base: uno por conductor). No mueve dinero.
-UPDATE OR IGNORE cargas_saldo_conductor SET tipo = 'regalo_nuevo'
-  WHERE tipo = 'manual' AND motivo IN ('Regalo de arranque', 'Starter gift')
-    AND NOT EXISTS (SELECT 1 FROM cargas_saldo_conductor c2
-                     WHERE c2.conductor_id = cargas_saldo_conductor.conductor_id AND c2.tipo = 'regalo_nuevo');
-
 -- =====================================================================================
 -- C-AMBULANCIA (17 dic 2026, orden de Richard por Gerencia). Directorio de ambulancias privadas: la ficha
 -- del dueño (celular, zona donde trabaja, si está disponible) y las solicitudes de ubicación que mandan
@@ -8457,6 +8448,15 @@ CREATE TABLE IF NOT EXISTS ambulancia_solicitudes (
 CREATE INDEX IF NOT EXISTS ambulancia_solicitudes_cliente ON ambulancia_solicitudes(cliente_id, creado_en);
 CREATE INDEX IF NOT EXISTS ambulancia_solicitudes_dueno ON ambulancia_solicitudes(conductor_id, creado_en);
 CREATE INDEX IF NOT EXISTS ambulancia_solicitudes_zona ON ambulancia_solicitudes(zona_id, creado_en);
+
+-- C-BONO-UNA-VEZ (2 dic 2026, Richard: «esto no debería pasar con nadie»): el «Regalo de arranque» que el
+-- equipo dio a mano antes de esta regla pasa a contar como EL bono de bienvenida del conductor, para que
+-- ningún camino (el de su ciudad ni el de todas las cuentas) le dé un segundo. Solo a quien todavía no tiene
+-- bono; «OR IGNORE» salta a quien ya lo tiene (la regla de la base: uno por conductor). No mueve dinero.
+UPDATE OR IGNORE cargas_saldo_conductor SET tipo = 'regalo_nuevo'
+  WHERE tipo = 'manual' AND motivo IN ('Regalo de arranque', 'Starter gift')
+    AND NOT EXISTS (SELECT 1 FROM cargas_saldo_conductor c2
+                     WHERE c2.conductor_id = cargas_saldo_conductor.conductor_id AND c2.tipo = 'regalo_nuevo');
 
 -- C-EQUIPO-GERENTE-DIRECTO (30 nov 2026, orden de Richard por Gerencia): con el modelo de un solo
 -- Gerente de Zona, el equipo que nació como «línea» es el equipo del Gerente y se entra directo. Las
