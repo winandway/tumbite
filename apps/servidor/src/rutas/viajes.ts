@@ -156,6 +156,7 @@ import {
 } from '../viajeSinSenal';
 import { ultimoCambioDestino } from './destinoViaje';
 import { llamadaOcultaDisponible } from './llamadaViaje';
+import { llamadaAppDelViaje } from './llamadaApp';
 import { ultimoCambioRecogida } from './recogidaViaje';
 import { contarUsoRegreso } from '../modoDestino';
 import { CODIGO_VIAJE_NO_ES_TUYO, viajePerdido } from '../unViajeUnConductor';
@@ -690,6 +691,13 @@ viajes.get('/conductor/operaciones/actual', async (c) => {
       // C-MOVER-RECOGIDA: el último cambio de recogida del pasajero (la franja) y si hay «Llamar».
       recogida_cambiada: await ultimoCambioRecogida(base(c), String(f.id)),
       llamada_oculta: llamadaOcultaDisponible(c.env, str(f.pais), String(f.estado)),
+      // C-LLAMADA-APP: «Llamar por la app» y la llamada del pasajero que está sonando.
+      llamada_app: await llamadaAppDelViaje(c.env, base(c), {
+        operacionId: String(f.id),
+        pais: str(f.pais),
+        estado: String(f.estado),
+        yo: u.id,
+      }),
       espera_parada_gratis_s:
         f.espera_parada_gratis_s == null ? 120 : Number(f.espera_parada_gratis_s),
       espera_gratis_s:

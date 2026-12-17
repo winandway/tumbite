@@ -83,22 +83,22 @@ describe('permisos de las apps para las tiendas', () => {
     expect(e.android.blockedPermissions).toContain('android.permission.RECORD_AUDIO');
   });
 
-  // C-OFERTA-SUENA-EN-BUCLE (18 nov 2026): Driver toca el tono de la oferta con expo-audio sin
-  // sumar permisos: ni micrófono, ni audio en segundo plano, ni cambiar los ajustes de audio.
-  it('el repartidor suena la oferta sin permisos nuevos', () => {
+  // C-OFERTA-SUENA-EN-BUCLE (18 nov 2026): Driver toca el tono de la oferta con expo-audio sin audio
+  // en segundo plano. C-LLAMADA-APP (16 dic 2026, sí de Richard por Gerencia): Driver usa el micrófono
+  // SOLO para la llamada por la app con el pasajero o el cliente, y lo explica igual en todos los
+  // complementos y en los dos idiomas. La ventana encima de otras apps sigue bloqueada.
+  it('el repartidor suena la oferta sin audio de fondo y usa el micrófono solo para la llamada por la app', () => {
     const e = leer('repartidor', 'app.json').expo;
-    expect(plugin(e, 'expo-audio')?.[1]).toMatchObject({
-      microphonePermission: false,
-      recordAudioAndroid: false,
-      enableBackgroundPlayback: false,
-    });
-    expect(e.android.blockedPermissions).toEqual(
-      expect.arrayContaining([
-        'android.permission.RECORD_AUDIO',
-        'android.permission.MODIFY_AUDIO_SETTINGS',
-      ]),
+    const audio = plugin(e, 'expo-audio')?.[1] as Record<string, unknown>;
+    expect(audio.enableBackgroundPlayback).toBe(false);
+    const mic = String(audio.microphonePermission);
+    expect(mic).toMatch(/only during an in-app call.*without sharing phone numbers/);
+    for (const p of ['expo-camera', 'expo-image-picker', '@config-plugins/react-native-webrtc'])
+      expect((plugin(e, p)?.[1] as Record<string, unknown>).microphonePermission).toBe(mic);
+    expect(leer('repartidor', 'idiomas/es.json').ios.NSMicrophoneUsageDescription).toMatch(
+      /micrófono solo durante una llamada por la app.*sin compartir números/,
     );
-    expect(e.android.permissions).not.toContain('MODIFY_AUDIO_SETTINGS');
+    expect(e.android.blockedPermissions).toContain('android.permission.SYSTEM_ALERT_WINDOW');
     expect(e.ios?.infoPlist?.UIBackgroundModes ?? []).not.toContain('audio');
   });
 
@@ -121,12 +121,17 @@ describe('permisos de las apps para las tiendas', () => {
   });
 
   // C-DIVOOX-ONE-MICROFONO (13 dic 2026, Divoox One aprobado por Richard): SOLO la app cliente usa el
-  // micrófono, y solo para la nota de voz de Divoox One. Lo explica en inglés y en español, sin textos
-  // genéricos. Driver y Merchant siguen sin micrófono.
+  // micrófono para la nota de voz de Divoox One (C-LLAMADA-APP, 16 dic: también para la llamada por la
+  // app con el conductor). Lo explica en inglés y en español, sin textos genéricos. Merchant sigue sin
+  // micrófono.
   it('el cliente explica el micrófono y la voz de Divoox One en los dos idiomas', () => {
     const e = leer('cliente', 'app.json').expo;
     const voz = plugin(e, 'expo-speech-recognition')?.[1] as Record<string, unknown>;
-    expect(String(voz.microphonePermission)).toMatch(/Divoox One/);
+    expect(String(voz.microphonePermission)).toMatch(/Divoox One.*in-app call with your driver/);
+    expect(
+      (plugin(e, '@config-plugins/react-native-webrtc')?.[1] as Record<string, unknown>)
+        .microphonePermission,
+    ).toBe(voz.microphonePermission);
     // Auditor de tiendas (13 dic 2026, Apple 5.1.1 y 5.1.2): dice quién pasa la voz a texto y que Divoox no guarda el audio.
     expect(String(voz.speechRecognitionPermission)).toMatch(
       /Apple's speech recognition.*does not save the audio/,
@@ -137,7 +142,9 @@ describe('permisos de las apps para las tiendas', () => {
       );
     expect(e.android.blockedPermissions).not.toContain('android.permission.RECORD_AUDIO');
     const es = leer('cliente', 'idiomas/es.json').ios;
-    expect(es.NSMicrophoneUsageDescription).toMatch(/micrófono.*Divoox One/);
+    expect(es.NSMicrophoneUsageDescription).toMatch(
+      /micrófono.*Divoox One.*llamada por la app con tu conductor/,
+    );
     expect(es.NSSpeechRecognitionUsageDescription).toMatch(
       /reconocimiento de voz de Apple.*no guarda el audio/,
     );

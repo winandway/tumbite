@@ -157,6 +157,7 @@ import {
 import { encenderRegalosDeFabrica } from '../regalosCiudadNueva';
 import { marcasVerificadoSql } from '../marcasVerificado';
 import { llamadaOcultaDisponible } from './llamadaViaje';
+import { llamadaAppDelViaje } from './llamadaApp';
 import { recogidaParaPasajero } from './recogidaViaje';
 
 /**
@@ -2193,6 +2194,13 @@ viajesPasajero.get('/viajes/actual', async (c) => {
         // C-MOVER-RECOGIDA: si puede mover la recogida (y su círculo) y si hay «Llamar».
         recogida: await recogidaParaPasajero(db, f.id),
         llamadaOculta: llamadaOcultaDisponible(c.env, f.pais, f.estado),
+        // C-LLAMADA-APP: «Llamar por la app» y la llamada del conductor que está sonando.
+        llamadaApp: await llamadaAppDelViaje(c.env, db, {
+          operacionId: f.id,
+          pais: f.pais,
+          estado: f.estado,
+          yo: u.id,
+        }),
         // C-PIN-MATA-MAPA: el precio desde el punto real, si espera su respuesta.
         recogidaReal: await recogidaRealParaPasajero(db, f.id),
         // C-ESPERA-PUNTOS: los segundos buscando (del servidor) y los puntos de este viaje.
@@ -2236,6 +2244,12 @@ viajesPasajero.get('/viajes/:id', async (c) => {
     sinConductoresCerca: await sinConductoresTodavia(db, f.id, f.estado),
     recogida: await recogidaParaPasajero(db, f.id),
     llamadaOculta: llamadaOcultaDisponible(c.env, f.pais, f.estado),
+    llamadaApp: await llamadaAppDelViaje(c.env, db, {
+      operacionId: f.id,
+      pais: f.pais,
+      estado: f.estado,
+      yo: u.id,
+    }),
     // C-PIN-MATA-MAPA: también aquí.
     recogidaReal: await recogidaRealParaPasajero(db, f.id),
     // C-ESPERA-PUNTOS: también aquí.
