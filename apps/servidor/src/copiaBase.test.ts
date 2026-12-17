@@ -58,14 +58,16 @@ const PICO_TODO_EL_DIA = [[0, 24]] as const;
 const SEC = 'secreto-del-reloj-de-prueba-123456';
 const HORA = 3_600_000;
 const en = (iso: string) => () => new Date(iso);
+/** La hora de las pruebas que no miden la hora: lejos de la copia de las 08:00 UTC. */
+const HORA_FIJA_PRUEBA = '2026-12-17T15:00:00Z';
 
 type Salud = { piezas: { respaldo: string }; ok: boolean; ultimoRespaldo: string | null };
 const salud = async (DB: D1Database, BUCKET: R2Bucket) =>
   (await (await app.request('/datos/salud', {}, { DB, BUCKET })).json()) as Salud;
 
-/** Una copia completa de mentira (solo su marca y una tabla), terminada hace `horas`. */
-async function copiaHecha(almacen: R2Bucket, horas: number) {
-  const terminada = new Date(Date.now() - horas * HORA);
+/** Una copia completa de mentira (solo su marca y una tabla), terminada `horas` antes de `desde`. */
+async function copiaHecha(almacen: R2Bucket, horas: number, desde = Date.now()) {
+  const terminada = new Date(desde - horas * HORA);
   const dia = terminada.toISOString().slice(0, 10);
   await almacen.put(`respaldos/${dia}/usuarios.json`, '[]');
   await almacen.put(
@@ -408,9 +410,12 @@ describe('por partes, con un solo copiador a la vez (F0-9)', () => {
   });
 
   it('una base restaurada trae un avance viejo: nunca se sigue sobre una copia completa', async () => {
+    // Hora fija (C-COPIA-A-SU-HORA): con la hora real, entre las 08:00 y las 09:01 UTC la copia «de
+    // hace una hora» quedaba antes de la de hoy y la prueba salía «hora_pico» en todas las ramas.
+    const AHORA = Date.parse(HORA_FIJA_PRUEBA);
     const r2 = crearAlmacenPruebas();
     const m = mundo({ BUCKET: r2.bucket });
-    const dia = await copiaHecha(r2.bucket, 1);
+    const dia = await copiaHecha(r2.bucket, 1, AHORA);
     const marcaAntes = r2.datos.get(`respaldos/${dia}/_copia.json`)?.bytes;
     await m.DB.prepare('INSERT INTO config (clave, valor) VALUES (?, ?)')
       .bind(
@@ -418,7 +423,7 @@ describe('por partes, con un solo copiador a la vez (F0-9)', () => {
         JSON.stringify({
           avance: {
             dia,
-            empezada: new Date(Date.now() - 2 * HORA).toISOString(),
+            empezada: new Date(AHORA - 2 * HORA).toISOString(),
             origen: 'reloj',
             siguiente: 'usuarios',
             enPartes: false,
@@ -432,7 +437,9 @@ describe('por partes, con un solo copiador a la vez (F0-9)', () => {
       )
       .run();
     expect(
-      await copiaDelReloj({ BUCKET: r2.bucket, ENTORNO_RELOJ: 'produccion' } as Env, m.DB),
+      await copiaDelReloj({ BUCKET: r2.bucket, ENTORNO_RELOJ: 'produccion' } as Env, m.DB, {
+        ahora: () => new Date(AHORA),
+      }),
     ).toEqual({ saltada: 'hecha' });
     expect(r2.datos.get(`respaldos/${dia}/_copia.json`)?.bytes).toEqual(marcaAntes);
     const estado = await m.DB.prepare('SELECT valor FROM config WHERE clave = ?')
