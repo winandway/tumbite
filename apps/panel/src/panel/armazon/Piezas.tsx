@@ -1,6 +1,7 @@
 import { Inbox, Minus, TrendingDown, TrendingUp } from 'lucide-react';
 import { Enlace } from '../../Enlace';
 import { IconoDe } from './menus';
+import './tarjetaCaso.css';
 
 /**
  * C-PANEL-ARMAZON: las piezas del tablero de cualquier panel web. Reglas que cumplen todas:
@@ -56,6 +57,56 @@ export function Tarjeta({
       ) : null}
       {children}
     </section>
+  );
+}
+
+/**
+ * C-TARJETA-POR-CASO (17 dic 2026): cada caso de una lista con decisión (aprobar, rechazar, pagar…)
+ * va en SU propia tarjeta: arriba la persona y el monto, en medio los datos, y abajo, DENTRO de la
+ * misma tarjeta, los botones. Así nunca se duda si un botón es el de arriba o el de abajo.
+ * `monto` va en verde cuando es ganancia o dinero a favor (`montoTono="exito"`) y en rojo solo si
+ * es gasto o pérdida (`"problema"`). Los botones de `acciones` deben decir a QUIÉN afectan.
+ */
+export function TarjetaCaso({
+  quien,
+  monto,
+  montoTono = 'exito',
+  detalle,
+  children,
+  acciones,
+  testId,
+}: {
+  quien: string;
+  monto?: string;
+  montoTono?: 'exito' | 'problema' | 'neutro';
+  detalle?: React.ReactNode;
+  children?: React.ReactNode;
+  acciones?: React.ReactNode;
+  testId?: string;
+}) {
+  return (
+    <article className="pd-caso" data-caso="" data-testid={testId}>
+      <header className="pd-caso-cabeza">
+        <h4 className="pd-caso-quien">{quien}</h4>
+        {monto ? <span className={`pd-caso-monto pd-caso-monto-${montoTono}`}>{monto}</span> : null}
+      </header>
+      {detalle ? <p className="pd-caso-detalle">{detalle}</p> : null}
+      {children ? <div className="pd-caso-cuerpo">{children}</div> : null}
+      {acciones ? (
+        <footer className="pd-caso-acciones" data-caso-acciones="">
+          {acciones}
+        </footer>
+      ) : null}
+    </article>
+  );
+}
+
+/** Lista de casos: deja espacio claro entre una tarjeta y la siguiente. */
+export function ListaCasos({ children, testId }: { children: React.ReactNode; testId?: string }) {
+  return (
+    <div className="pd-casos" data-testid={testId}>
+      {children}
+    </div>
   );
 }
 

@@ -956,7 +956,12 @@ export function SuperPedido({ base, id, idioma }: { base: string; id: string; id
         />
       ) : null}
       {/* C-CANCELAR-LISTO: la cancelación que pidió el restaurante, para aprobar o rechazar. */}
-      <SolicitudCancelacion pedidoId={id} idioma={idioma} alResolver={() => void cargar()} />
+      <SolicitudCancelacion
+        pedidoId={id}
+        idioma={idioma}
+        cliente={p.cliente?.nombre}
+        alResolver={() => void cargar()}
+      />
       {p.estado === 'entregado' || vivo || p.excepcionUbicacion ? (
         <section className="tarjeta-form">
           {p.estado === 'entregado' ? (

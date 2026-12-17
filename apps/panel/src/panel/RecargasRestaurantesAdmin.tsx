@@ -12,6 +12,7 @@ import { Campo } from './CampoClave';
 import { MenuTresPuntos } from './MenuTresPuntos';
 import { AyudaAqui } from './AyudaAqui';
 import { pedir } from './api';
+import { ListaCasos, TarjetaCaso } from './armazon/Piezas';
 
 /**
  * C-SALDO-RESTAURANTE: el equipo revisa las recargas que declaran los restaurantes (referencia y
@@ -26,10 +27,10 @@ const T = {
     pendientes: 'Recargas por revisar',
     sin: 'No hay recargas por revisar.',
     verFoto: 'Ver comprobante',
-    acreditar: 'Acreditar',
+    acreditar: (quien: string) => `Acreditar a ${quien}`,
     acreditada: 'Recarga acreditada.',
     opciones: 'Más opciones',
-    rechazar: 'Rechazar',
+    rechazar: (quien: string) => `Rechazar la recarga de ${quien}`,
     rechazada: 'Recarga rechazada.',
     motivoRechazo: 'Motivo del rechazo',
     cargaTitulo: 'Cargar saldo a mano',
@@ -50,10 +51,10 @@ const T = {
     pendientes: 'Top-ups to review',
     sin: 'No top-ups to review.',
     verFoto: 'View receipt',
-    acreditar: 'Credit',
+    acreditar: (quien: string) => `Credit ${quien}`,
     acreditada: 'Top-up credited.',
     opciones: 'More options',
-    rechazar: 'Reject',
+    rechazar: (quien: string) => `Reject ${quien}’s top-up`,
     rechazada: 'Top-up rejected.',
     motivoRechazo: 'Reason for rejection',
     cargaTitulo: 'Add balance manually',
@@ -181,49 +182,67 @@ export function RecargasRestaurantesAdmin({ idioma }: { idioma: 'es' | 'en' }) {
       {lista === null ? null : lista.length === 0 ? (
         <p className="pista">{t.sin}</p>
       ) : (
-        <ul className="super-lista">
-          {lista.map((r) => (
-            <li key={r.id}>
-              <strong>{r.restaurante ?? ''}</strong> · {formatearMonto(r.monto, r.moneda, idioma)} ·{' '}
-              {r.referencia}
-              {r.banco ? ` · ${r.banco}` : ''} · {fechaHoraLocal(r.creadoEn, idioma)} ·{' '}
-              <a
-                href={`/datos/admin/finanzas/restaurantes-saldo/recargas/${r.id}/comprobante`}
-                target="_blank"
-                rel="noopener noreferrer"
+        <ListaCasos testId="recargas-restaurantes-pendientes">
+          {lista.map((r) => {
+            const quien = r.restaurante ?? '';
+            return (
+              <TarjetaCaso
+                key={r.id}
+                testId={`recarga-restaurante-${r.id}`}
+                quien={quien}
+                monto={formatearMonto(r.monto, r.moneda, idioma)}
+                montoTono="exito"
+                acciones={
+                  <>
+                    <button type="button" className="boton" onClick={() => void acreditar(r.id)}>
+                      {t.acreditar(quien)}
+                    </button>
+                    <MenuTresPuntos
+                      etiqueta={t.opciones}
+                      opciones={[
+                        {
+                          texto: t.rechazar(quien),
+                          peligro: true,
+                          alTocar: () => setRechazando(r.id),
+                        },
+                      ]}
+                    />
+                  </>
+                }
               >
-                {t.verFoto}
-              </a>{' '}
-              <button type="button" className="boton" onClick={() => void acreditar(r.id)}>
-                {t.acreditar}
-              </button>
-              <MenuTresPuntos
-                etiqueta={t.opciones}
-                opciones={[
-                  { texto: t.rechazar, peligro: true, alTocar: () => setRechazando(r.id) },
-                ]}
-              />
-              {rechazando === r.id ? (
-                <form
-                  className="flex-form flex-inline"
-                  onSubmit={(e) => {
-                    e.preventDefault();
-                    void rechazar(r.id);
-                  }}
-                >
-                  <Campo
-                    etiqueta={t.motivoRechazo}
-                    valor={rb.valores.motivo}
-                    cambiar={(v) => rb.cambiar('motivo', v)}
-                  />
-                  <button type="submit" className="boton peligro">
-                    {t.rechazar}
-                  </button>
-                </form>
-              ) : null}
-            </li>
-          ))}
-        </ul>
+                <p>
+                  {r.referencia}
+                  {r.banco ? ` · ${r.banco}` : ''} · {fechaHoraLocal(r.creadoEn, idioma)} ·{' '}
+                  <a
+                    href={`/datos/admin/finanzas/restaurantes-saldo/recargas/${r.id}/comprobante`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  >
+                    {t.verFoto}
+                  </a>
+                </p>
+                {rechazando === r.id ? (
+                  <form
+                    className="flex-form flex-inline"
+                    onSubmit={(e) => {
+                      e.preventDefault();
+                      void rechazar(r.id);
+                    }}
+                  >
+                    <Campo
+                      etiqueta={t.motivoRechazo}
+                      valor={rb.valores.motivo}
+                      cambiar={(v) => rb.cambiar('motivo', v)}
+                    />
+                    <button type="submit" className="boton peligro">
+                      {t.rechazar(quien)}
+                    </button>
+                  </form>
+                ) : null}
+              </TarjetaCaso>
+            );
+          })}
+        </ListaCasos>
       )}
       <h3>{t.cargaTitulo}</h3>
       <form className="flex-form" noValidate onSubmit={(e) => void cargarSaldo(e)}>

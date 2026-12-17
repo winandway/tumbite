@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { ErrorApi, type Idioma } from '@tumbite/compartido';
 import { api, pedir } from './api';
+import { ListaCasos, TarjetaCaso } from './armazon/Piezas';
 
 /**
  * C-RECARGA-PAGO-MOVIL (13 dic 2026, Richard) — Venezuela. En «Gerentes de Zona» del superadmin:
@@ -41,8 +42,8 @@ export const TEXTOS_RECARGAS_GERENCIA = {
     atrasadas: 'Sin confirmar hace más de una hora',
     ninguna: 'No hay recargas atrasadas.',
     verCaptura: 'Ver la captura',
-    confirmar: 'Sí llegó',
-    noLlego: 'No llegó',
+    confirmar: (c: string) => `Sí llegó el pago de ${c}`,
+    noLlego: (c: string) => `No llegó el pago de ${c}`,
     motivo: 'Motivo para el conductor',
     enviar: 'Avisar al conductor',
     aprobada: 'Listo: el saldo ya está en la cuenta del conductor.',
@@ -60,8 +61,8 @@ export const TEXTOS_RECARGAS_GERENCIA = {
     atrasadas: 'Unconfirmed for over an hour',
     ninguna: 'No late top-ups.',
     verCaptura: 'See the screenshot',
-    confirmar: 'It arrived',
-    noLlego: 'It did not arrive',
+    confirmar: (c: string) => `${c}’s payment arrived`,
+    noLlego: (c: string) => `${c}’s payment did not arrive`,
     motivo: 'Reason for the driver',
     enviar: 'Tell the driver',
     aprobada: 'Done: the balance is already in the driver’s account.',
@@ -118,62 +119,69 @@ function Fila({
     }
   }
   return (
-    <li data-testid={`gerencia-recarga-${r.id}`}>
-      <strong>{t.de(r.conductor, r.responsable, r.ciudad)}</strong>
+    <TarjetaCaso
+      testId={`gerencia-recarga-${r.id}`}
+      quien={r.conductor}
+      monto={dinero(r.monto)}
+      montoTono="exito"
+      detalle={t.de(r.conductor, r.responsable, r.ciudad)}
+      acciones={
+        rechazando ? (
+          <>
+            <label className="campo">
+              {t.motivo}
+              <input
+                type="text"
+                maxLength={200}
+                value={motivo}
+                onChange={(e) => setMotivo(e.target.value)}
+              />
+            </label>
+            <button
+              type="button"
+              className="boton"
+              disabled={ocupado || motivo.trim().length < 3}
+              onClick={() => void hacer('rechazar')}
+            >
+              {t.enviar}
+            </button>
+          </>
+        ) : (
+          <>
+            <button
+              type="button"
+              className="boton exito"
+              disabled={ocupado}
+              data-testid="gerencia-recarga-si"
+              onClick={() => void hacer('aprobar')}
+            >
+              {t.confirmar(r.conductor)}
+            </button>
+            <button
+              type="button"
+              className="boton secundario"
+              disabled={ocupado}
+              onClick={() => setRechazando(true)}
+            >
+              {t.noLlego(r.conductor)}
+            </button>
+          </>
+        )
+      }
+    >
       <p>
-        {dinero(r.monto)}
-        {r.pagadoEn === 'VES' && r.bs != null ? ` · ${bsTexto(r.bs, idioma)}` : ''} · {r.referencia}{' '}
-        · {r.bancoOrigenNombre}
+        {r.pagadoEn === 'VES' && r.bs != null ? `${bsTexto(r.bs, idioma)} · ` : ''}
+        {r.referencia} · {r.bancoOrigenNombre}
       </p>
-      <div className="agente-botones">
-        <button type="button" className="enlace" onClick={() => void verCaptura()}>
-          {t.verCaptura}
-        </button>
-        <button
-          type="button"
-          className="boton exito"
-          disabled={ocupado}
-          data-testid="gerencia-recarga-si"
-          onClick={() => void hacer('aprobar')}
-        >
-          {t.confirmar}
-        </button>
-        <button
-          type="button"
-          className="boton secundario"
-          disabled={ocupado}
-          onClick={() => setRechazando(true)}
-        >
-          {t.noLlego}
-        </button>
-      </div>
-      {rechazando ? (
-        <div className="agente-botones">
-          <label className="campo">
-            {t.motivo}
-            <input
-              type="text"
-              maxLength={200}
-              value={motivo}
-              onChange={(e) => setMotivo(e.target.value)}
-            />
-          </label>
-          <button
-            type="button"
-            className="boton"
-            disabled={ocupado || motivo.trim().length < 3}
-            onClick={() => void hacer('rechazar')}
-          >
-            {t.enviar}
-          </button>
-        </div>
-      ) : null}
+      <button type="button" className="enlace" onClick={() => void verCaptura()}>
+        {t.verCaptura}
+      </button>
       {error ? (
         <p className="error-general" role="alert">
           {error}
         </p>
       ) : null}
-    </li>
+    </TarjetaCaso>
   );
 }
 
@@ -236,7 +244,7 @@ export function RecargasGerencia({
       ) : null}
       <h4>{t.atrasadas}</h4>
       {atrasadas?.length ? (
-        <ul className="agente-recargas-lista">
+        <ListaCasos testId="gerencia-recargas-atrasadas">
           {atrasadas.map((r) => (
             <Fila
               key={r.id}
@@ -249,7 +257,7 @@ export function RecargasGerencia({
               }}
             />
           ))}
-        </ul>
+        </ListaCasos>
       ) : atrasadas ? (
         <p className="pista">{t.ninguna}</p>
       ) : null}

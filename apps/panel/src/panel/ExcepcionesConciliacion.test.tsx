@@ -45,7 +45,7 @@ describe('C-DINERO-30-DIAS en el panel', () => {
     await screen.findByText('2026-10-15');
     await userEvent.type(screen.getByLabelText(/Motivo/), 'Compra de prueba documentada');
     await userEvent.type(screen.getByLabelText('Tu contraseña para pedir la excusa'), 'clave-1');
-    await userEvent.click(screen.getByRole('button', { name: 'Pedir la excusa de este día' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Pedir la excusa del 2026-10-15' }));
     await screen.findByText(/otra cuenta con perfil Total o Finanzas la aprueba/);
     expect(llamadas.find((l) => l.metodo === 'POST')?.cuerpo).toEqual({
       dia: '2026-10-15',
@@ -60,7 +60,7 @@ describe('C-DINERO-30-DIAS en el panel', () => {
     await screen.findByText('2026-10-15');
     await userEvent.type(screen.getByLabelText(/Reason/), 'Documented test purchase');
     await userEvent.click(
-      screen.getByRole('button', { name: 'Request an exception for this day' }),
+      screen.getByRole('button', { name: 'Request an exception for 2026-10-15' }),
     );
     await screen.findByRole('alert');
     expect(screen.getByLabelText(/Reason/)).toHaveValue('Documented test purchase');
@@ -84,7 +84,7 @@ describe('C-DINERO-30-DIAS en el panel', () => {
     render(<ExcepcionesConciliacion idioma="es" />);
     await screen.findByText(/Tu perfil no excusa días/);
     expect(screen.getByText(/Soporte Finanzas/)).toBeTruthy();
-    expect(screen.queryByRole('button', { name: 'Pedir la excusa de este día' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Pedir la excusa del 2026-10-15' })).toBeNull();
   });
 
   it('ETP-3: el detalle va en palabras y un día esperando la firma no se vuelve a pedir', async () => {
@@ -97,7 +97,7 @@ describe('C-DINERO-30-DIAS en el panel', () => {
     expect(screen.getByText('Pagos con tarjeta, en dólares')).toBeTruthy();
     expect(screen.getByText('Cobros directos en VES')).toBeTruthy();
     expect(container.textContent).not.toContain('{');
-    expect(screen.queryByRole('button', { name: 'Pedir la excusa de este día' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Pedir la excusa del 2026-10-15' })).toBeNull();
   });
 
   it('ETP-3 en inglés: el detalle en palabras y quién aprobó', async () => {

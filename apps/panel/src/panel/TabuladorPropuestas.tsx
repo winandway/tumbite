@@ -3,6 +3,7 @@ import { ErrorApi, type Idioma, enIdioma, montoATexto } from '@tumbite/compartid
 import { api } from './api';
 import { CampoDireccion } from '../sitio/CampoDireccion';
 import { usePermisos } from './permisosPanel';
+import { ListaCasos, TarjetaCaso } from './armazon/Piezas';
 
 /** El color de cada estado: verde lo aplicado, ámbar lo que espera, rojo lo no aprobado. */
 const CLASE_ESTADO = new Map<string, string>([
@@ -52,9 +53,9 @@ const T = {
     sinTarifa: 'Sin tarifa para comparar',
     antes: 'antes {p}',
     nuevo: 'sector nuevo',
-    aprobar: 'Aprobar',
-    rechazar: 'No aprobar',
-    deshacer: 'Deshacer',
+    aprobar: (lugar: string) => `Aprobar el precio de ${lugar}`,
+    rechazar: (lugar: string) => `No aprobar el precio de ${lugar}`,
+    deshacer: (lugar: string) => `Deshacer el precio de ${lugar}`,
     ubicar: 'Punto del sector',
     buscar: 'Busca el sector en el mapa',
     error: 'No se pudo hacer. Inténtalo otra vez.',
@@ -84,9 +85,9 @@ const T = {
     sinTarifa: 'No fare to compare',
     antes: 'was {p}',
     nuevo: 'new area',
-    aprobar: 'Approve',
-    rechazar: 'Decline',
-    deshacer: 'Undo',
+    aprobar: (lugar: string) => `Approve the price for ${lugar}`,
+    rechazar: (lugar: string) => `Decline the price for ${lugar}`,
+    deshacer: (lugar: string) => `Undo the price for ${lugar}`,
     ubicar: 'Area point',
     buscar: 'Find the area on the map',
     error: 'That did not work. Try again.',
@@ -250,17 +251,55 @@ export function TabuladorPropuestas({ idioma }: { idioma: Idioma }) {
           </div>
         </div>
       ) : null}
-      <ul className="tabulador-lista">
+      <ListaCasos testId="tabulador-propuestas">
         {(lista ?? []).map((p) => (
-          <li key={p.id} data-testid={`propuesta-${p.estado}`}>
-            <div>
-              <b>{p.lugar}</b> · {p.zona} ·{' '}
-              {p.servicio === 'moto' ? 'Moto' : idioma === 'en' ? 'Car' : 'Carro'} ·{' '}
-              <b>{m(p.precio, p.moneda)}</b>{' '}
+          <TarjetaCaso
+            key={p.id}
+            testId={`propuesta-${p.estado}`}
+            quien={p.lugar}
+            monto={m(p.precio, p.moneda)}
+            montoTono="neutro"
+            acciones={
+              puedeDecidir && (p.estado === 'pendiente' || p.estado === 'revisar') ? (
+                <>
+                  <button
+                    type="button"
+                    className="boton"
+                    disabled={
+                      ocupado === p.id ||
+                      (p.estado === 'revisar' && !p.punto && ubicando[p.id]?.lat == null)
+                    }
+                    onClick={() => void hacer(p, 'aprobar')}
+                  >
+                    {t.aprobar(p.lugar)}
+                  </button>
+                  <button
+                    type="button"
+                    className="boton secundario"
+                    disabled={ocupado === p.id}
+                    onClick={() => void hacer(p, 'rechazar')}
+                  >
+                    {t.rechazar(p.lugar)}
+                  </button>
+                </>
+              ) : puedeDecidir && p.estado === 'aplicada' ? (
+                <button
+                  type="button"
+                  className="boton secundario"
+                  disabled={ocupado === p.id}
+                  onClick={() => void hacer(p, 'deshacer')}
+                >
+                  {t.deshacer(p.lugar)}
+                </button>
+              ) : null
+            }
+          >
+            <p>
+              {p.zona} · {p.servicio === 'moto' ? 'Moto' : idioma === 'en' ? 'Car' : 'Carro'}{' '}
               <span className={`insignia ${CLASE_ESTADO.get(p.estado) ?? ''}`}>
                 {t.estados[p.estado]}
               </span>
-            </div>
+            </p>
             <small>
               {p.calculado != null && p.rango
                 ? `${t.tarifa}: ${m(p.calculado, p.moneda)} · ${t.rango
@@ -286,44 +325,9 @@ export function TabuladorPropuestas({ idioma }: { idioma: Idioma }) {
                 }
               />
             ) : null}
-            <div className="acciones">
-              {puedeDecidir && (p.estado === 'pendiente' || p.estado === 'revisar') ? (
-                <>
-                  <button
-                    type="button"
-                    className="boton"
-                    disabled={
-                      ocupado === p.id ||
-                      (p.estado === 'revisar' && !p.punto && ubicando[p.id]?.lat == null)
-                    }
-                    onClick={() => void hacer(p, 'aprobar')}
-                  >
-                    {t.aprobar}
-                  </button>
-                  <button
-                    type="button"
-                    className="boton secundario"
-                    disabled={ocupado === p.id}
-                    onClick={() => void hacer(p, 'rechazar')}
-                  >
-                    {t.rechazar}
-                  </button>
-                </>
-              ) : null}
-              {puedeDecidir && p.estado === 'aplicada' ? (
-                <button
-                  type="button"
-                  className="boton secundario"
-                  disabled={ocupado === p.id}
-                  onClick={() => void hacer(p, 'deshacer')}
-                >
-                  {t.deshacer}
-                </button>
-              ) : null}
-            </div>
-          </li>
+          </TarjetaCaso>
         ))}
-      </ul>
+      </ListaCasos>
     </section>
   );
 }

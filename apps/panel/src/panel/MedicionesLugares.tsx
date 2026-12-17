@@ -18,6 +18,7 @@ import { MenuTresPuntos } from './MenuTresPuntos';
 import { MapaFicha } from './FichaPiezas';
 import { elegirMapaWeb } from '@tumbite/compartido/src/mapaWebGoogle';
 import { seguirTemaEnLeaflet } from '@tumbite/compartido/src/temaMapa';
+import { TarjetaCaso } from './armazon/Piezas';
 
 /**
  * C-ESTOY-AQUI (27 nov 2026) — todas las ciudades. «Medir lugares en la calle»: el equipo arma una
@@ -51,8 +52,8 @@ const T = {
     opcionesFoto: 'Opciones de la foto',
     seguroQuitar: 'Esta foto deja de verse en la app de clientes y en Driver. ¿Quitarla?',
     quitada: 'Foto quitada de las apps.',
-    aprobar: 'Aprobar',
-    rechazar: 'Rechazar',
+    aprobar: (quien: string) => `Aprobar la medición de ${quien}`,
+    rechazar: (quien: string) => `Rechazar la medición de ${quien}`,
     seguroAprobar: (lugar: string) =>
       `¿Mover «${lugar}» al punto medido? Cambia para todos en unos minutos, y su precio del tabulador se mueve con él.`,
     motivo: 'Motivo del rechazo (opcional)',
@@ -123,8 +124,8 @@ const T = {
     opcionesFoto: 'Photo options',
     seguroQuitar: 'This photo will stop showing in the customer app and in Driver. Remove it?',
     quitada: 'Photo removed from the apps.',
-    aprobar: 'Approve',
-    rechazar: 'Reject',
+    aprobar: (quien: string) => `Approve ${quien}’s measurement`,
+    rechazar: (quien: string) => `Reject ${quien}’s measurement`,
     seguroAprobar: (lugar: string) =>
       `Move «${lugar}» to the measured point? It changes for everyone within minutes, and its fixed price moves with it.`,
     motivo: 'Reason for rejecting (optional)',
@@ -549,25 +550,60 @@ export function MedicionesLugares({
           <h3>{t.porAprobar}</h3>
           {!pendientes.length ? <p>{t.sinPendientes}</p> : null}
           {pendientes.map((m) => (
-            <article
+            <TarjetaCaso
               key={m.id}
-              data-testid="medicion-pendiente"
-              style={{
-                border: '1px solid #2a2a2a',
-                borderRadius: 12,
-                padding: 14,
-                margin: '10px 0',
-                boxShadow: '0 1px 4px rgba(0,0,0,0.06)',
-              }}
+              testId="medicion-pendiente"
+              quien={m.conductor}
+              detalle={t.medicionNueva(m.lugar, distanciaLegible(m.distanciaM, idioma))}
+              acciones={
+                rechazando === m.id ? (
+                  <div className="flex-form">
+                    <label className="campo">
+                      <span>{t.motivo}</span>
+                      <input
+                        value={motivo}
+                        maxLength={300}
+                        onChange={(e) => setMotivo(e.target.value)}
+                      />
+                    </label>
+                    <button type="button" className="boton" onClick={() => rechazar(m)}>
+                      {t.confirmarRechazo}
+                    </button>
+                    <button
+                      type="button"
+                      className="boton secundario"
+                      onClick={() => setRechazando(null)}
+                    >
+                      {t.cancelar}
+                    </button>
+                  </div>
+                ) : (
+                  <>
+                    <button
+                      type="button"
+                      className="boton"
+                      data-testid="medicion-aprobar"
+                      disabled={m.faltanFotos.length > 0}
+                      onClick={() => aprobar(m)}
+                    >
+                      {t.aprobar(m.conductor)}
+                    </button>
+                    <button
+                      type="button"
+                      className="boton secundario"
+                      data-testid="medicion-rechazar"
+                      onClick={() => {
+                        setRechazando(m.id);
+                        setMotivo('');
+                      }}
+                    >
+                      {t.rechazar(m.conductor)}
+                    </button>
+                  </>
+                )
+              }
             >
-              <strong style={{ display: 'block', overflowWrap: 'anywhere' }}>
-                {t.medicionNueva(m.lugar, distanciaLegible(m.distanciaM, idioma))}
-              </strong>
-              <span
-                style={{ display: 'block', color: '#666B73', fontSize: 14, margin: '4px 0 8px' }}
-              >
-                {t.detalle(m.conductor, m.precisionM, horaLocal(m.tomadaEn, idioma))}
-              </span>
+              <p>{t.detalle(m.conductor, m.precisionM, horaLocal(m.tomadaEn, idioma))}</p>
               {elegirMapaWeb({ llave: LLAVE_MAPA }) !== 'google' ? (
                 <MapaDosPuntosLibre
                   antes={m.antes}
@@ -657,52 +693,7 @@ export function MedicionesLugares({
                   )}
                 </p>
               ) : null}
-              {rechazando === m.id ? (
-                <div className="flex-form">
-                  <label className="campo">
-                    <span>{t.motivo}</span>
-                    <input
-                      value={motivo}
-                      maxLength={300}
-                      onChange={(e) => setMotivo(e.target.value)}
-                    />
-                  </label>
-                  <button type="button" className="boton" onClick={() => rechazar(m)}>
-                    {t.confirmarRechazo}
-                  </button>
-                  <button
-                    type="button"
-                    className="boton secundario"
-                    onClick={() => setRechazando(null)}
-                  >
-                    {t.cancelar}
-                  </button>
-                </div>
-              ) : (
-                <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginTop: 8 }}>
-                  <button
-                    type="button"
-                    className="boton"
-                    data-testid="medicion-aprobar"
-                    disabled={m.faltanFotos.length > 0}
-                    onClick={() => aprobar(m)}
-                  >
-                    {t.aprobar}
-                  </button>
-                  <button
-                    type="button"
-                    className="boton secundario"
-                    data-testid="medicion-rechazar"
-                    onClick={() => {
-                      setRechazando(m.id);
-                      setMotivo('');
-                    }}
-                  >
-                    {t.rechazar}
-                  </button>
-                </div>
-              )}
-            </article>
+            </TarjetaCaso>
           ))}
 
           <h3>{t.publicas}</h3>
