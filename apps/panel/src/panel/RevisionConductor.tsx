@@ -477,6 +477,9 @@ export function RevisionConductor({
 }) {
   const t = enIdioma(T_ACTIVACION, idioma);
   const tm = enIdioma(T_MOTO, idioma);
+  // C-GERENTE-FICHA-SIN-ERRORES: habilitar servicios, cumplimientos y categoría son del superadmin; el
+  // Gerente de Zona no los tiene (antes veía un error rojo «esto no es parte de tu ciudad»).
+  const zona = useModoKycZona();
   const [vuelta, setVuelta] = useState(0);
   const [motos, setMotos] = useState<Moto[] | null>(null);
   const [papeles, setPapeles] = useState<Papel[] | null>(null);
@@ -584,17 +587,19 @@ export function RevisionConductor({
     return (
       <>
         <MandarWhatsappFalta id={id} idioma={idioma} alEnviar={alCambiar} />
-        <section id="revision-servicios" data-testid="revision-servicios">
-          <h2>{t.servicios_}</h2>
-          <Conductor
-            key={`${id}-${vuelta}`}
-            id={id}
-            base={base}
-            idioma={idioma}
-            t={tm}
-            conCambiarCiudad={!enFicha}
-          />
-        </section>
+        {zona ? null : (
+          <section id="revision-servicios" data-testid="revision-servicios">
+            <h2>{t.servicios_}</h2>
+            <Conductor
+              key={`${id}-${vuelta}`}
+              id={id}
+              base={base}
+              idioma={idioma}
+              t={tm}
+              conCambiarCiudad={!enFicha}
+            />
+          </section>
+        )}
       </>
     );
   return (

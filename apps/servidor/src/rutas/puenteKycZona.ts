@@ -1,5 +1,10 @@
 import { Hono } from 'hono';
-import { PERMISO_KYC_REVISAR, type PermisoInterno, permisoDeRuta } from '@tumbite/compartido';
+import {
+  PERMISOS_FICHA_GERENTE,
+  PERMISO_KYC_REVISAR,
+  type PermisoInterno,
+  permisoDeRuta,
+} from '@tumbite/compartido';
 import type { Env } from '../env';
 import { type UsuarioSesion, type Variables, base } from '../sesion';
 import { ErrorDatos } from '../validar';
@@ -52,20 +57,19 @@ export const RUTAS_KYC_ZONA: readonly string[] = [
   'GET /admin/vehiculos/:id/documentos/:doc/archivo',
   'PUT /admin/vehiculos/:id',
   'PUT /admin/vehiculos/:id/documentos/:doc',
+  // C-GERENTE-FICHA-SIN-ERRORES (17 dic 2026): «Quitar lo que aprobó el robot» es la misma decisión de
+  // identidad que ya pueden tomar (kyc.decidir, su ciudad): sin esta, el botón de la ficha daba error.
+  'POST /admin/kyc/:id/corregir',
+  // «Envíales lo que falta por WhatsApp»: UN envío a UNA persona de su ciudad (el mismo tope diario,
+  // las 24 horas y la auditoría de siempre). Nunca los ajustes del canal ni el envío por zona.
+  'POST /admin/camila/whatsapp/:id',
 ];
 
-/** Los permisos del equipo que usan esas rutas (la lista de arriba es la que manda). */
-const PERMISOS_PUENTE: PermisoInterno[] = [
-  'kyc.ver',
-  'kyc.decidir',
-  'repartidores.ver',
-  'repartidores.documentos',
-  'repartidores.editar',
-  'repartidores.gestionar',
-];
+/** Los permisos del equipo que usan esas rutas (la lista de arriba es la que manda). Una sola lista con el panel. */
+const PERMISOS_PUENTE: PermisoInterno[] = [...PERMISOS_FICHA_GERENTE];
 
 /** Rutas cuyo `:id` es una persona: tiene que ser un conductor (nunca un comercio ni un cliente). */
-const ID_ES_CONDUCTOR = /^\/admin\/(kyc|conductores|verificacion)\/:id(\/|$)/;
+const ID_ES_CONDUCTOR = /^\/admin\/(kyc|conductores|verificacion|camila\/whatsapp)\/:id(\/|$)/;
 
 type AppPuente = {
   fetch: (req: Request, env: Env, ctx?: ExecutionContext) => Promise<Response> | Response;
@@ -91,7 +95,9 @@ puenteKycZona.all('/agent/admin/*', async (c) => {
       'fuera_de_kyc_zona',
     );
   if (ID_ES_CONDUCTOR.test(declarada.patron)) {
-    const id = decodeURIComponent(ruta.split('/')[4] ?? '');
+    // El lugar del `:id` sale del patrón (`/admin/kyc/:id` y `/admin/camila/whatsapp/:id` no lo tienen igual).
+    const lugar = declarada.patron.split('/').indexOf(':id') + 1; // +1: la ruta real lleva «/datos»
+    const id = decodeURIComponent(ruta.split('/').at(lugar) ?? '');
     const f = await db
       .prepare('SELECT rol FROM usuarios WHERE id = ?')
       .bind(id)
