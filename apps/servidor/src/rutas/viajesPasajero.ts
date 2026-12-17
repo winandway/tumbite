@@ -1676,6 +1676,8 @@ async function paqueteDe(db: D1Database, operacionId: string) {
         pinEntrega: p.entregado_en ? null : p.pin_entrega,
         recogido: Boolean(p.recogido_en),
         entregado: Boolean(p.entregado_en),
+        // C-ENVIO-PIN-SIN-VENCER: la fecha y la hora (UTC) en que se entregó con el PIN.
+        entregadoEn: p.entregado_en ? `${p.entregado_en.replace(' ', 'T')}Z` : null,
         tamano: p.tamano ?? 'pequeno',
         fotoEntrega: Boolean(p.foto_entrega),
         // C-CARGA-REFRIGERADA: la temperatura y la mercancía de la carga en frío.
@@ -1706,8 +1708,8 @@ export function textoSmsDestinatario(
   pin: string,
 ): string {
   return idioma === 'en'
-    ? `Divoox: ${nombre} sent you a package. Follow it live: ${enlace} — Your delivery PIN: ${pin}. Share it only with your driver at delivery.`
-    : `Divoox: ${nombre} te envió un paquete. Síguelo en vivo: ${enlace} — Tu PIN de entrega: ${pin}. Dáselo solo a tu conductor al recibirlo.`;
+    ? `Divoox: ${nombre} sent you a package. Follow it live: ${enlace} — Your delivery PIN: ${pin}. Share it only with your driver at delivery. Not home? Send it on WhatsApp to whoever will receive it for you.`
+    : `Divoox: ${nombre} te envió un paquete. Síguelo en vivo: ${enlace} — Tu PIN de entrega: ${pin}. Dáselo solo a tu conductor al recibirlo. ¿No estás? Pásalo por WhatsApp a quien lo reciba por ti.`;
 }
 
 export async function avisarDestinatario(

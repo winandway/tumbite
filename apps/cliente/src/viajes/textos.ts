@@ -94,7 +94,12 @@ export const TEXTOS_MOTO = {
     sinProhibidos: 'No envío nada prohibido (alcohol, medicinas, armas, dinero en efectivo)',
     pedirEnvio: 'Enviar',
     pinEntrega: 'PIN de entrega',
-    pinEntregaAyuda: 'Le llega a quien recibe. Se lo dice al conductor al recibir el paquete.',
+    pinEntregaAyuda:
+      'Le llega a quien recibe. Si no está, pásalo por WhatsApp a quien reciba por él. No vence y se usa una sola vez.',
+    compartirPin: 'Compartir el PIN',
+    mensajePin: (pin: string) =>
+      `Tu PIN de entrega de Divoox es ${pin}. Díselo al conductor al recibir el paquete.`,
+    entregadoEl: (cuando: string) => `Entregado el ${cuando}. El PIN ya se usó.`,
     paraQuien: 'Para',
     pedirMoto: 'Pedir Moto',
     // C-CARRO-VIAJE-PASAJERO: cada servicio dice lo suyo.
@@ -107,7 +112,7 @@ export const TEXTOS_MOTO = {
     avisoCarro: 'Hasta 4 pasajeros con equipaje de mano. Para 6, elige Camioneta.',
     avisoCarroSinXl: 'Hasta 4 pasajeros con equipaje de mano.',
     avisoEnvio:
-      'Algo que quepa en el maletero de un carro mediano. Quien recibe tendrá un PIN de entrega.',
+      'Algo que quepa en el maletero de un carro mediano. Quien recibe tendrá un PIN de entrega; si no está, otra persona puede recibirlo con él.',
     destino: '¿A dónde vas?',
     destinoAyuda: 'Toca el mapa para marcar el destino y escribe la dirección.',
     buscandoCalle: 'Buscando la dirección…',
@@ -379,7 +384,12 @@ export const TEXTOS_MOTO = {
     sinProhibidos: 'I’m not sending anything prohibited (alcohol, medication, weapons, cash)',
     pedirEnvio: 'Send',
     pinEntrega: 'Delivery PIN',
-    pinEntregaAyuda: 'The recipient gets it by text and tells it to the driver at delivery.',
+    pinEntregaAyuda:
+      'The recipient gets it by text. If they’re away, send it on WhatsApp to whoever receives for them. It never expires and works once.',
+    compartirPin: 'Share the PIN',
+    mensajePin: (pin: string) =>
+      `Your Divoox delivery PIN is ${pin}. Tell it to the driver when you receive the package.`,
+    entregadoEl: (cuando: string) => `Delivered on ${cuando}. The PIN has been used.`,
     paraQuien: 'To',
     pedirMoto: 'Request Moto',
     pedirCarro: 'Request Car',
@@ -391,7 +401,7 @@ export const TEXTOS_MOTO = {
     avisoCarro: 'Up to 4 riders with carry-on bags. For 6, choose SUV.',
     avisoCarroSinXl: 'Up to 4 riders with carry-on bags.',
     avisoEnvio:
-      'Something that fits in the trunk of a midsize car. The recipient gets a delivery PIN.',
+      'Something that fits in the trunk of a midsize car. The recipient gets a delivery PIN; if they’re away, someone else can receive with it.',
     destino: 'Where to?',
     destinoAyuda: 'Tap the map to mark your destination and type the address.',
     buscandoCalle: 'Finding the address…',
