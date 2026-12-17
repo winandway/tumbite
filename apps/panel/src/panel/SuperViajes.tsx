@@ -21,6 +21,7 @@ import { MarcaVerificado } from './MarcaVerificado';
 import { PestanasViajes } from './SuperViajesFijos';
 import { PreciosZona } from './PreciosZona';
 import { CobroCiudad } from './CobroCiudad';
+import { GrupoSectores } from './GrupoSectores';
 import { SubirListaPrecios } from './SubirListaPrecios';
 import { TabuladorPropuestas } from './TabuladorPropuestas';
 import { TableroCancelaciones } from './TableroCancelaciones';
@@ -903,6 +904,16 @@ export function SuperViajes({ base, idioma }: { base: string; idioma: Idioma }) 
             (datos?.tarifas ?? []).map((x) => [x.zona, { id: x.zona, nombre: x.zonaNombre }]),
           ).values(),
         ]}
+      />
+      {/* C-GRUPO-SECTORES: varios sectores con un mismo precio de día y de noche, ida y vuelta, al instante. */}
+      <GrupoSectores
+        idioma={idioma}
+        zonas={[
+          ...new Map(
+            (datos?.tarifas ?? []).map((x) => [x.zona, { id: x.zona, nombre: x.zonaNombre }]),
+          ).values(),
+        ]}
+        monedaDe={(zona) => datos?.tarifas.find((x) => x.zona === zona)?.moneda ?? 'USD'}
       />
       <PreciosZona
         idioma={idioma}

@@ -26,6 +26,7 @@ export const cobroCiudad: Record<IdiomaAyuda, GuiaAyuda> = {
       '«Cobrar la madrugada aparte»: por defecto de 0 a 5, como las plataformas grandes. De madrugada cada ruta cobra su «Precio de madrugada». Si la ruta no lo tiene, cobra el recargo de madrugada de la ciudad (en %); si tampoco hay recargo, la noche de siempre.',
       'El precio de noche y de madrugada de una ruta: en «Precios de la zona», abre la ruta con «Editar» y escribe «Precio de noche» o «Precio de madrugada». Vacío quiere decir que usa la tarifa de la ciudad. Nunca puede ser menor que el de día.',
       'Cada ruta dice lo que paga el pasajero y lo que le queda al conductor de día, de noche y de madrugada.',
+      '«Grupo de sectores con un mismo precio» (debajo): varios sectores que cobran igual, como las zonas de Guayana. Escribe el nombre del grupo, de dónde salen (el casco), el precio de día y el de noche, y pega los sectores, uno por línea: nombre; latitud; longitud; radio en km. Al guardar se crean la ida y la vuelta de cada uno, y todas las rutas del grupo cobran ese precio. Sin sectores, solo cambia el precio del grupo: así se sube o se baja al momento. En El Vigía, «La Blanca y Caño Seco» cobra 3,00 de día y 5,00 desde las 9 de la noche.',
       'Cada cambio queda en la auditoría con tu nombre, lo de antes y lo de después. Las reservas cotizadas en otra franja se vuelven a cotizar solas.',
     ],
     capturas: [
@@ -47,8 +48,15 @@ export const cobroCiudad: Record<IdiomaAyuda, GuiaAyuda> = {
         'Editar la ruta: el precio de ida, el «Precio de noche» vacío y el «Precio de madrugada» en 5,00.',
         'El precio de noche y de madrugada de una ruta.',
       ),
+      cap(
+        'grupo',
+        'es',
+        '«Grupo de sectores con un mismo precio» con El Vigía y Moto: el grupo «La Blanca y Caño Seco», que sale del casco, con 3,00 de día y 5,00 de noche, y la lista de sectores.',
+        'Varios sectores con un mismo precio, de una vez.',
+      ),
     ],
     preguntas: [
+      '¿Cómo cargo varios sectores con el mismo precio?',
       '¿Cómo pongo un precio de madrugada?',
       '¿A qué hora empieza y termina la madrugada?',
       '¿Por qué La Blanca cobraba como carrera corta?',
@@ -76,6 +84,7 @@ export const cobroCiudad: Record<IdiomaAyuda, GuiaAyuda> = {
       '“Charge late night separately”: from 0 to 5 by default, like the large platforms. Late at night each route charges its “Late-night price.” If the route has none, it charges the city’s late-night surcharge (in %); if there is none either, the usual night rate.',
       'A route’s night and late-night price: in “Local fixed prices,” open the route with “Edit” and type the “Night price” or “Late-night price.” Empty means it uses the city’s rate. It can never be lower than the day price.',
       'Each route shows what the rider pays and what the driver keeps by day, at night and late at night.',
+      '“Group of areas with one price” (below): several areas that charge the same, like the Guayana zones. Type the group name, where rides leave from (downtown), the day and night price, and paste the areas, one per line: name; latitude; longitude; radius in km. When you save, the trip there and back is created for each one, and every route in the group charges that price. With no areas, only the group price changes: that is how you raise or lower it on the spot. In El Vigía, “La Blanca y Caño Seco” charges 3.00 by day and 5.00 from 9 at night.',
       'Every change is recorded in the audit log with your name, the before and the after. Bookings quoted in another time band get re-quoted on their own.',
     ],
     capturas: [
@@ -97,8 +106,15 @@ export const cobroCiudad: Record<IdiomaAyuda, GuiaAyuda> = {
         'Editing the route: the one-way price, the “Night price” empty and the “Late-night price” at 5.00.',
         'A route’s night and late-night price.',
       ),
+      cap(
+        'grupo',
+        'en',
+        '“Group of areas with one price” with El Vigía and Moto: the group “La Blanca y Caño Seco,” leaving from downtown, at 3.00 by day and 5.00 at night, and the list of areas.',
+        'Several areas with one price, at once.',
+      ),
     ],
     preguntas: [
+      'How do I load several areas with the same price?',
       'How do I set a late-night price?',
       'When does late night start and end?',
       'Why was La Blanca charged as a short ride?',

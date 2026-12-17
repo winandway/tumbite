@@ -931,3 +931,208 @@ preciosZona.put('/admin/viajes/cobro-ciudad', async (c) => {
   olvidarLugaresDe(zona.id);
   return c.json({ cobro: await cobroDe(db, zona.id, d.servicio) });
 });
+
+/**
+ * C-GRUPO-SECTORES (17 dic 2026, Richard: «Caño Seco 1, 2 y 3, La Blanca, 12 de Octubre, Aroa… vendrían
+ * siendo lo mismo, 5 por la noche, después de las 9, y 3 por el día»; «esto va a pasar cada rato») —
+ * todos los países, todos los servicios. Un grupo de sectores con UN precio, como las zonas del
+ * tabulador de Guayana y las tarifas fijas por zona de Uber: se cargan de una vez (ida desde la salida y,
+ * si se pide, la vuelta), con su precio de día, de noche y de madrugada, y el mismo precio queda en
+ * todas las rutas del grupo. Desde el panel, al instante, sin publicar código. No toca la comisión ni el
+ * bono del conductor: solo el precio de la ruta.
+ */
+const esquemaGrupo = z.object({
+  zona: z.string().trim().min(2).max(40),
+  servicio: z.enum(SERVICIOS_VIAJE),
+  grupo: z.string().trim().min(2).max(60),
+  /** La salida del grupo (el casco de la ciudad). */
+  desde: lugar,
+  precio,
+  precioNoche: precio.nullable().optional(),
+  precioMadrugada: precio.nullable().optional(),
+  /** También la vuelta de cada sector a la salida (como la hoja de El Vigía). */
+  idaYVuelta: z.boolean().default(true),
+  sectores: z.array(lugar).max(150).default([]),
+});
+
+/** Clave de un nombre para encontrar su ruta: sin mayúsculas ni espacios de más. */
+const claveNombre = (s: string | null | undefined) =>
+  (s ?? '').replace(/\s+/g, ' ').trim().toLocaleLowerCase('es');
+
+export type ResumenGrupo = { nuevas: number; cambiadas: number; iguales: number };
+
+/**
+ * Las escrituras del grupo, sin escribir nada (pura sobre las filas que ya hay). Cada sector: su ida
+ * (salida → sector) y su vuelta (sector → salida), buscadas por nombre; las demás rutas del grupo toman
+ * el mismo precio. Una ruta que ya está igual no se escribe (la nube no se come el dinero).
+ */
+export function planGrupo(
+  actuales: readonly FilaRutaPrecio[],
+  d: z.infer<typeof esquemaGrupo>,
+): {
+  nuevas: { desde: z.infer<typeof lugar>; hasta: z.infer<typeof lugar> }[];
+  cambios: { fila: FilaRutaPrecio; desde: z.infer<typeof lugar>; hasta: z.infer<typeof lugar> }[];
+  resumen: ResumenGrupo;
+} {
+  const vivas = actuales.filter((f) => f.activa === 1);
+  const salida = claveNombre(d.desde.nombre);
+  const buscar = (de: string, a: string) =>
+    vivas.find((f) => claveNombre(f.desde_nombre) === de && claveNombre(f.hasta_nombre) === a);
+  const nuevas: ReturnType<typeof planGrupo>['nuevas'] = [];
+  const cambios: ReturnType<typeof planGrupo>['cambios'] = [];
+  const tocadas = new Set<string>();
+  const resumen: ResumenGrupo = { nuevas: 0, cambiadas: 0, iguales: 0 };
+  const igual = (f: FilaRutaPrecio, desde: z.infer<typeof lugar>, hasta: z.infer<typeof lugar>) =>
+    f.precio === d.precio &&
+    (f.grupo ?? null) === d.grupo &&
+    (f.revisar ?? 0) === 0 &&
+    f.desde_lat === desde.lat &&
+    f.desde_lng === desde.lng &&
+    f.desde_radio_km === desde.radioKm &&
+    f.hasta_lat === hasta.lat &&
+    f.hasta_lng === hasta.lng &&
+    f.hasta_radio_km === hasta.radioKm &&
+    (d.precioNoche === undefined || (f.precio_noche ?? null) === d.precioNoche) &&
+    (d.precioMadrugada === undefined || (f.precio_madrugada ?? null) === d.precioMadrugada);
+  const poner = (
+    f: FilaRutaPrecio | undefined,
+    desde: z.infer<typeof lugar>,
+    hasta: z.infer<typeof lugar>,
+  ) => {
+    if (!f) {
+      nuevas.push({ desde, hasta });
+      resumen.nuevas++;
+      return;
+    }
+    tocadas.add(f.id);
+    if (igual(f, desde, hasta)) resumen.iguales++;
+    else {
+      cambios.push({ fila: f, desde, hasta });
+      resumen.cambiadas++;
+    }
+  };
+  const vistos = new Set<string>();
+  for (const s of d.sectores) {
+    const k = claveNombre(s.nombre);
+    if (k === salida || vistos.has(k)) continue;
+    vistos.add(k);
+    poner(buscar(salida, k), d.desde, s);
+    if (d.idaYVuelta) poner(buscar(k, salida), s, d.desde);
+  }
+  // El resto del grupo toma el mismo precio (su lugar no se mueve).
+  for (const f of vivas) {
+    if (tocadas.has(f.id) || f.grupo !== d.grupo || f.desde_lat == null) continue;
+    const desde = {
+      lat: f.desde_lat,
+      lng: Number(f.desde_lng),
+      radioKm: Number(f.desde_radio_km),
+      nombre: f.desde_nombre ?? '',
+    };
+    const hasta = {
+      lat: f.hasta_lat,
+      lng: f.hasta_lng,
+      radioKm: f.hasta_radio_km,
+      nombre: f.hasta_nombre,
+    };
+    poner(f, desde, hasta);
+  }
+  return { nuevas, cambios, resumen };
+}
+
+preciosZona.put('/admin/viajes/grupo-sectores', async (c) => {
+  const admin = exigir(c, 'admin');
+  const db = base(c);
+  const d = await leerCuerpo(c, esquemaGrupo);
+  exigirFranjas(d);
+  const zona = await zonaDe(db, d.zona);
+  const { results: actuales } = await db
+    .prepare(
+      `SELECT r.*, n.precio AS precio_noche, m.precio AS precio_madrugada FROM rutas_precio_zona r
+         LEFT JOIN rutas_precio_noche n ON n.ruta_id = r.id
+         LEFT JOIN rutas_precio_madrugada m ON m.ruta_id = r.id
+        WHERE r.zona_id = ? AND r.servicio_id = ? AND r.activa = 1 LIMIT 1000`,
+    )
+    .bind(zona.id, d.servicio)
+    .all<FilaRutaPrecio>();
+  const { nuevas, cambios, resumen } = planGrupo(actuales, d);
+  const franjas = { precioNoche: d.precioNoche, precioMadrugada: d.precioMadrugada };
+  const escrituras: D1PreparedStatement[] = [];
+  for (const n of nuevas) {
+    const id = nuevoId();
+    escrituras.push(
+      db
+        .prepare(
+          `INSERT INTO rutas_precio_zona (id, zona_id, servicio_id, moneda, desde_lat, desde_lng, desde_radio_km,
+             desde_nombre, hasta_lat, hasta_lng, hasta_radio_km, hasta_nombre, precio, creada_por, actualizada_por,
+             grupo)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        )
+        .bind(
+          id,
+          zona.id,
+          d.servicio,
+          zona.moneda,
+          n.desde.lat,
+          n.desde.lng,
+          n.desde.radioKm,
+          n.desde.nombre,
+          n.hasta.lat,
+          n.hasta.lng,
+          n.hasta.radioKm,
+          n.hasta.nombre,
+          d.precio,
+          admin.id,
+          admin.id,
+          d.grupo,
+        ),
+      ...escribirFranjas(db, id, admin.id, franjas),
+    );
+  }
+  for (const x of cambios) {
+    escrituras.push(
+      db
+        .prepare(
+          `UPDATE rutas_precio_zona SET precio = ?, grupo = ?, revisar = 0, desde_lat = ?, desde_lng = ?,
+             desde_radio_km = ?, desde_nombre = ?, hasta_lat = ?, hasta_lng = ?, hasta_radio_km = ?, hasta_nombre = ?,
+             actualizada_por = ?, actualizada_en = datetime('now')
+           WHERE id = ?`,
+        )
+        .bind(
+          d.precio,
+          d.grupo,
+          x.desde.lat,
+          x.desde.lng,
+          x.desde.radioKm,
+          x.desde.nombre,
+          x.hasta.lat,
+          x.hasta.lng,
+          x.hasta.radioKm,
+          x.hasta.nombre,
+          admin.id,
+          x.fila.id,
+        ),
+      ...escribirFranjas(db, x.fila.id, admin.id, franjas),
+    );
+  }
+  if (escrituras.length) {
+    escrituras.push(
+      auditoria(
+        db,
+        admin.id,
+        'viaje.grupo_sectores.guardar',
+        `${zona.id}:${d.servicio}:${d.grupo}`,
+        {
+          cambiadas: cambios.map((x) => ({
+            id: x.fila.id,
+            precio: x.fila.precio,
+            noche: x.fila.precio_noche ?? null,
+          })),
+        },
+        { ...d, resumen },
+      ),
+    );
+    await db.batch(escrituras);
+    olvidarLugaresDe(zona.id);
+  }
+  return c.json({ resumen });
+});

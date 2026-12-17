@@ -6,6 +6,7 @@
 //   cobro-ciudad-seccion-<es|en>  → «Cómo cobra la ciudad»: hoja tal cual, el grupo que es la ciudad y la madrugada
 //   cobro-ciudad-ruta-<es|en>     → la ruta a Blanca Universidad: lo que paga el pasajero de día, de noche y de madrugada
 //   cobro-ciudad-editar-<es|en>   → editar la ruta: «Precio de noche» y «Precio de madrugada»
+//   cobro-ciudad-grupo-<es|en>    → «Grupo de sectores con un mismo precio» (C-GRUPO-SECTORES): La Blanca y Caño Seco
 //   → ~/Divoox-privado/ayuda-interna/{originales,capturas} (privadas, fuera del repositorio: C-AYUDA-INTERNA)
 // Comprueba: lo guardado en el panel llega al servidor, la ruta carga su 5,00 de madrugada al editar,
 // la consola sin errores y nada crudo en pantalla.
@@ -130,7 +131,7 @@ const L = {
 };
 const ZONA = 'VE-MER-ELVIGIA';
 const CRUDO =
-  /\b(viajes\.ver|viajes\.configurar|rutas_precio_madrugada|tarifas_madrugada|tabulador_nucleo|recargoPb)\b/;
+  /\b(viajes\.ver|viajes\.configurar|grupo-sectores|precioNoche|rutas_precio_madrugada|tarifas_madrugada|tabulador_nucleo|recargoPb)\b/;
 
 let navegador;
 const fallos = [];
@@ -292,6 +293,46 @@ try {
       clip: await clipDePagina(s, cajaP.x, a.y - 40, cajaP.width, b.y + b.height + 16 - (a.y - 40)),
     });
     guardar(png, `cobro-ciudad-editar-${idioma}`);
+
+    // C-GRUPO-SECTORES: el grupo de La Blanca y Caño Seco, 3 de día y 5 de noche, ida y vuelta.
+    const seccionG = s.getByTestId('grupo-sectores');
+    await seccionG.evaluate((el) => el.scrollIntoView({ block: 'start' }));
+    await seccionG.getByTestId('selector-ciudad-ciudad').click();
+    await s.getByRole('option', { name: T.ciudad }).filter({ visible: true }).first().click();
+    await seccionG.getByTestId('grupo-sectores-grupo').waitFor({ timeout: 30_000 });
+    await seccionG.getByTestId('grupo-sectores-grupo').fill('La Blanca y Caño Seco');
+    await seccionG.getByTestId('grupo-sectores-precio').fill('3');
+    await seccionG.getByTestId('grupo-sectores-noche').fill('5');
+    await seccionG
+      .getByTestId('grupo-sectores-lista')
+      .fill(
+        [
+          'Caño Seco II; 8.6350337; -71.6186862; 0.5',
+          '12 de Octubre; 8.6336; -71.6225; 0.5',
+          'La Blanca; 8.6315; -71.621; 1',
+        ].join('\n'),
+      );
+    await seccionG.getByTestId('grupo-sectores-guardar').click();
+    await seccionG.getByRole('status').waitFor({ timeout: 20_000 });
+    // Para la foto, la lista como la deja el equipo (al guardar se vacía).
+    await seccionG
+      .getByTestId('grupo-sectores-lista')
+      .fill('Caño Seco II; 8.6350337; -71.6186862; 0.5\n12 de Octubre; 8.6336; -71.6225; 0.5');
+    await seccionG.getByTestId('grupo-sectores-precio').fill('3');
+    await seccionG.getByTestId('grupo-sectores-noche').fill('5');
+    await s.evaluate(() => window.document.activeElement?.blur?.());
+    await espera(400);
+    texto = await seccionG.innerText();
+    crudo = CRUDO.exec(texto);
+    if (crudo) fallos.push(`${idioma}: código crudo en el grupo: ${crudo[0]}`);
+    const cajaGrupo = await seccionG.boundingBox();
+    png = join(ORIGINALES_PRIVADAS, `cobro-ciudad-grupo-${idioma}.png`);
+    await s.screenshot({
+      path: png,
+      fullPage: true,
+      clip: await clipDePagina(s, cajaGrupo.x, cajaGrupo.y, cajaGrupo.width, cajaGrupo.height),
+    });
+    guardar(png, `cobro-ciudad-grupo-${idioma}`);
     await ctx.close();
   }
 
@@ -305,6 +346,16 @@ try {
       token,
     )
   ).cobro;
+  const delGrupo = (
+    await pedir(
+      'GET',
+      `/datos/admin/viajes/precios-zona?zona=${ZONA}&servicio=moto`,
+      undefined,
+      token,
+    )
+  ).rutas.filter((r) => r.grupo === 'La Blanca y Caño Seco');
+  if (delGrupo.length < 6 || delGrupo.some((r) => r.precio !== 300 || r.precioNoche !== 500))
+    fallos.push(`el grupo no quedó en 3 y 5: ${delGrupo.length} rutas`);
   if (!cobro.exacto || cobro.grupoNucleo !== 'Carreras cortas' || cobro.madrugada?.desdeH !== 0)
     fallos.push(`no quedó guardado lo del panel: ${JSON.stringify(cobro)}`);
 } finally {

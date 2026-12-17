@@ -32,3 +32,9 @@ En el panel, en un minuto y sin publicar: apagar «Cobrar la hoja tal cual», el
 **Puede esperar a la 1.0:** no. Es un cobro mal puesto con la competencia cotizando 5,25 y una orden expresa de Richard, y el cambio es apagable al instante y no afecta a otros módulos.
 
 Dueño: investigador (17 dic 2026)
+
+## Ampliación del mismo día (orden de Richard por Gerencia, 17 dic 2026)
+
+- Qué se suma: «Grupo de sectores con un mismo precio» (C-GRUPO-SECTORES): la Moto de El Vigía a La Blanca, Caño Seco y sus sectores cobra 3 $ de día y 5 $ desde las 21:00, ida y vuelta, cargado desde el panel. Reemplaza lo de «después de las 12».
+- Riesgo: alto (cambia lo que cobra una zona entera). Se contiene igual: solo rige con la hoja tal cual encendida, no toca comisión ni bono, se deshace desde el panel con otro precio para el grupo y cada guardado deja su auditoría.
+- Puede esperar a la 1.0: no. Los conductores de Luis Villamizar trabajan esa zona esta noche y Richard autorizó cargarlo sin esperar su respuesta.

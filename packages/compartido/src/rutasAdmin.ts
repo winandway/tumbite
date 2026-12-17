@@ -114,6 +114,7 @@ export const PERMISOS_RUTAS_ADMIN: Readonly<Record<string, PermisoRuta>> = {
   // C-TARIFA-MADRUGADA y C-TABULADOR-NUCLEO: cómo cobra un servicio en una ciudad (en vivo).
   'GET /admin/viajes/cobro-ciudad': 'viajes.ver',
   'PUT /admin/viajes/cobro-ciudad': 'viajes.configurar',
+  'PUT /admin/viajes/grupo-sectores': 'viajes.configurar',
   // C-TABULADOR-SERVIDOR: las propuestas de precio del tabulador de cada ciudad.
   'GET /admin/tabulador': 'viajes.ver',
   // C-TABULADOR-SECTORES: la tabla de sectores de cada ciudad, importar y calibrar la tarifa.
@@ -1016,6 +1017,7 @@ export const ALCANCE_RUTAS_ADMIN: Readonly<Record<string, AlcanceRuta>> = {
   'POST /admin/viajes/precios-zona/:id/apagar': CONFIG,
   'GET /admin/viajes/cobro-ciudad': CONFIG,
   'PUT /admin/viajes/cobro-ciudad': CONFIG,
+  'PUT /admin/viajes/grupo-sectores': CONFIG,
   'GET /admin/tabulador': CONFIG,
   // C-TABULADOR-SECTORES: el tabulador por sectores de una ciudad (Configuración).
   'GET /admin/tabulador/sectores': CONFIG,
