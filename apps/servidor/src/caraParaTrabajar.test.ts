@@ -201,7 +201,8 @@ describe('C-CARA-PARA-TRABAJAR: sin la foto de la cara no «puede trabajar»', (
 
   it('la política deja su fila «cara» en la base, y una base con la vista vieja se rehace al arrancar', async () => {
     expect(reglasDePolitica('VE', null)).toContainEqual(['cara', 'para_empezar']);
-    expect(reglasDePolitica('US', null)).toEqual([]);
+    // C-CASCO-POR-HECHO: sin plazo ni papeles, lo único que viaja es el casco exento.
+    expect(reglasDePolitica('US', null)).toEqual([['casco_pasajero', 'exento']]);
     const s = await escenario({ cara: false });
     const vista = await s.m.DB.prepare(
       "SELECT sql FROM sqlite_master WHERE name = 'conductores_elegibles'",

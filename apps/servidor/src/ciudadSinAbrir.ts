@@ -38,7 +38,13 @@ export async function avisarSiAbreLaCiudad(
     otrosAbiertos: boolean;
   },
 ): Promise<{ avisados: number }> {
-  if (d.servicioId === 'comida' || d.despues !== 'disponible' || d.antes === 'disponible')
+  // C-AMBULANCIA: abrir Ambulancia no abre la ciudad para repartir.
+  if (
+    d.servicioId === 'comida' ||
+    d.servicioId === 'ambulancia' ||
+    d.despues !== 'disponible' ||
+    d.antes === 'disponible'
+  )
     return { avisados: 0 };
   if (d.otrosAbiertos) return { avisados: 0 };
   const z = await db

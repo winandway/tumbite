@@ -1044,6 +1044,25 @@ export const DOCS_PUBLICOS: readonly GuiaPublica[] = [
  },
  {
   "idioma": "es",
+  "ruta": "ordering/call-an-ambulance",
+  "titulo": "Llamar a una ambulancia",
+  "resumen": "Ves las ambulancias privadas de tu zona, llamas directo a su dueño o le mandas tu ubicación, y acuerdan el precio por teléfono. Divoox no cobra ni pone tarifas.",
+  "preguntas": [
+   "¿Cómo llamo a una ambulancia con Divoox?",
+   "¿Cuánto cuesta una ambulancia en Divoox?",
+   "¿Por qué no veo «Ambulancia» en mi ciudad?",
+   "¿Divoox reemplaza al número de emergencias?"
+  ],
+  "pasos": [
+   "Abre la app Divoox y toca «Ambulancia».",
+   "Elige una ambulancia de la lista.",
+   "Toca «Llamar», o escribe tu celular y toca «Enviar mi ubicación».",
+   "Acuerda el precio y la hora con el dueño por teléfono."
+  ],
+  "cuerpo": "Abre la app Divoox y toca «Ambulancia». Solo aparece en las zonas donde ya hay una ambulancia disponible. Arriba siempre ves el aviso: en emergencias graves llama también al 911/171. Cada ambulancia muestra el nombre de su dueño, el vehículo y una nota. Toca «Llamar» y habla directo con el dueño: ahí acuerdan el precio y la hora. Si prefieres, escribe tu celular y toca «Enviar mi ubicación»: el dueño recibe un aviso con tu número y el lugar donde estás, y te llama. Puedes llamar sin cuenta. Para enviar tu ubicación, entra con tu cuenta. Puedes mandar hasta cinco solicitudes por hora."
+ },
+ {
+  "idioma": "es",
   "ruta": "ordering/order-covered-trike",
   "titulo": "Pedir un Motocarro",
   "resumen": "El Motocarro es una moto de tres ruedas cerrada, con techo: viajas bajo techo y caben varios pasajeros, con sus bolsas o paquetes.",
@@ -2381,11 +2400,11 @@ export const DOCS_PUBLICOS: readonly GuiaPublica[] = [
   "pasos": [
    "Conéctate y espera una oferta. Revisa la ganancia y la ruta, y toca «Aceptar».",
    "Ve al punto de recogida y desliza la barra «Desliza al llegar» cuando estés ahí.",
-   "Ofrece el casco al pasajero, confírmalo en la app y escribe su código si la app lo pide.",
+   "Escribe el código del pasajero si la app lo pide. Un consejo amable: lleva un casco para tu pasajero.",
    "Llévalo a su destino y toca «Terminar». En efectivo, cobra el total que muestra la app.",
    "Si el pasajero cancela tarde o no aparece, el cargo es para ti."
   ],
-  "cuerpo": "Cada oferta te muestra antes de aceptar lo que ganas, dónde recoges, a dónde vas, cuánto dura y cómo paga el pasajero. Al llegar, desliza la barra «Desliza al llegar». El pasajero tiene unos minutos de espera incluidos; si no aparece, puedes cerrar el viaje como «no se presentó» y recibes el cargo. Para empezar, confirma que el pasajero lleva casco y, si la ciudad lo usa, escribe el código que te dice. Al llegar al destino, toca «Terminar»."
+  "cuerpo": "Cada oferta te muestra antes de aceptar lo que ganas, dónde recoges, a dónde vas, cuánto dura y cómo paga el pasajero. Al llegar, desliza la barra «Desliza al llegar». El pasajero tiene unos minutos de espera incluidos; si no aparece, puedes cerrar el viaje como «no se presentó» y recibes el cargo. Para empezar, si la ciudad lo usa, escribe el código que te dice el pasajero. Un consejo: lleva un casco para tu pasajero. Al llegar al destino, toca «Terminar»."
  },
  {
   "idioma": "es",
@@ -2557,6 +2576,25 @@ export const DOCS_PUBLICOS: readonly GuiaPublica[] = [
  },
  {
   "idioma": "es",
+  "ruta": "drivers/list-your-ambulance",
+  "titulo": "Registrar tu ambulancia",
+  "resumen": "Si tienes una ambulancia, súbela a Divoox Driver: los clientes de tu zona te llaman directo y acuerdan el precio contigo. No recibes viajes por la app: te llaman a tu celular.",
+  "preguntas": [
+   "¿Cómo registro mi ambulancia en Divoox?",
+   "¿Qué papeles necesita una ambulancia?",
+   "¿Quién fija el precio?"
+  ],
+  "pasos": [
+   "En Divoox Driver, abre tu cuenta y agrega un vehículo.",
+   "Elige «Carro» y luego «Ambulancia».",
+   "Escribe tus datos y el celular donde te llamarán.",
+   "Sube las fotos, el permiso sanitario y el seguro.",
+   "Envíala a revisión y espera la aprobación."
+  ],
+  "cuerpo": "En Divoox Driver, al agregar un vehículo de cuatro ruedas, elige «Ambulancia» como tipo. Escribe la marca, el modelo, el año, el color y la placa, y el celular donde quieres que te llamen. Sube las fotos y los papeles de siempre y, además, el permiso sanitario y el seguro de la ambulancia. Sin los dos, no se aprueba. Nuestro equipo revisa los papeles. Cuando aprueba la ambulancia, aparece a los clientes de tu zona. Cuando un cliente te manda su ubicación, recibes un aviso con su número y el lugar. Tú lo llamas y acuerdan el precio."
+ },
+ {
+  "idioma": "es",
   "ruta": "drivers/driver-water-refill",
   "titulo": "Llevar una recarga de botellones",
   "resumen": "Una recarga es un solo viaje con tres paradas: recoges los vacíos en la casa del cliente, los dejas en la recargadora y entregas los llenos.",
@@ -2658,7 +2696,7 @@ export const DOCS_PUBLICOS: readonly GuiaPublica[] = [
    "Escribe el PIN que te dice el pasajero.",
    "Desliza para iniciar el viaje."
   ],
-  "cuerpo": "Por ejemplo: te piden una moto desde un salón de una universidad de El Vigía y en la puerta no te dejan pasar. No tienes que entrar. En la pantalla del viaje, antes de llegar, toca «¿Ya estás con el pasajero? Empieza con su PIN». Si el GPS dice que estás lejos pero ya llegaste (el punto del pasajero quedó mal marcado), igual puedes deslizar «Desliza al llegar». Al pasajero le llega el aviso con sonido y los dos ven la cuenta regresiva de la espera. Si marcas «Llegué» lejos del punto y el viaje no empieza con el PIN del pasajero, el cobro por espera o por cancelación no se hace solo: lo revisa el equipo. Con el PIN correcto, el viaje empieza normal. Escribe el PIN de 4 números que el pasajero ve en su app. En moto, marca que llevas casco y le ofreciste uno. Luego desliza para iniciar el viaje. Con el PIN correcto el viaje empieza a cualquier distancia del punto. Con un PIN equivocado no empieza y se cuenta el intento: tienes 5. Si empiezan a menos de 1 km del punto, el precio no cambia. Si empiezan más lejos, el pasajero ve en su app el precio desde donde están y lo acepta. Cuando lo acepta, te llega un aviso y vuelves a deslizar para empezar. Cuando el pasajero toca «Estoy afuera» o «Voy a la entrada», te llega un aviso y lo ves en el chat del viaje."
+  "cuerpo": "Por ejemplo: te piden una moto desde un salón de una universidad de El Vigía y en la puerta no te dejan pasar. No tienes que entrar. En la pantalla del viaje, antes de llegar, toca «¿Ya estás con el pasajero? Empieza con su PIN». Si el GPS dice que estás lejos pero ya llegaste (el punto del pasajero quedó mal marcado), igual puedes deslizar «Desliza al llegar». Al pasajero le llega el aviso con sonido y los dos ven la cuenta regresiva de la espera. Si marcas «Llegué» lejos del punto y el viaje no empieza con el PIN del pasajero, el cobro por espera o por cancelación no se hace solo: lo revisa el equipo. Con el PIN correcto, el viaje empieza normal. Escribe el PIN de 4 números que el pasajero ve en su app. Luego desliza para iniciar el viaje. Con el PIN correcto el viaje empieza a cualquier distancia del punto. Con un PIN equivocado no empieza y se cuenta el intento: tienes 5. Si empiezan a menos de 1 km del punto, el precio no cambia. Si empiezan más lejos, el pasajero ve en su app el precio desde donde están y lo acepta. Cuando lo acepta, te llega un aviso y vuelves a deslizar para empezar. Cuando el pasajero toca «Estoy afuera» o «Voy a la entrada», te llega un aviso y lo ves en el chat del viaje."
  },
  {
   "idioma": "es",
@@ -4712,6 +4750,25 @@ export const DOCS_PUBLICOS: readonly GuiaPublica[] = [
  },
  {
   "idioma": "en",
+  "ruta": "ordering/call-an-ambulance",
+  "titulo": "Call an ambulance",
+  "resumen": "You see the private ambulances in your area, call the owner directly or send your location, and agree on the price by phone. Divoox does not charge or set fares.",
+  "preguntas": [
+   "How do I call an ambulance with Divoox?",
+   "How much does an ambulance cost on Divoox?",
+   "Why don’t I see “Ambulance” in my city?",
+   "Does Divoox replace the emergency number?"
+  ],
+  "pasos": [
+   "Open the Divoox app and tap “Ambulance.”",
+   "Choose an ambulance from the list.",
+   "Tap “Call,” or enter your phone and tap “Send my location.”",
+   "Agree on the price and the time with the owner by phone."
+  ],
+  "cuerpo": "Open the Divoox app and tap “Ambulance.” It only shows in areas where an ambulance is available. The notice is always on top: in a serious emergency, also call 911. Each ambulance shows its owner’s name, the vehicle and a note. Tap “Call” and talk to the owner: you agree on the price and the time there. If you prefer, enter your phone and tap “Send my location”: the owner gets a notice with your number and where you are, and calls you. You can call without an account. To send your location, sign in. You can send up to five requests per hour."
+ },
+ {
+  "idioma": "en",
   "ruta": "ordering/order-covered-trike",
   "titulo": "Order a Covered trike",
   "resumen": "A Covered trike is an enclosed three-wheel motorcycle with a roof: you ride under cover, with room for several riders and their bags. It is offered in some countries.",
@@ -6039,11 +6096,11 @@ export const DOCS_PUBLICOS: readonly GuiaPublica[] = [
   "pasos": [
    "Go online and wait for an offer. Check the earnings and route, and tap “Accept”.",
    "Go to the pickup point and slide the bar “Slide when you arrive” when you’re there.",
-   "Offer the rider a helmet, confirm it in the app and enter their code if the app asks for it.",
+   "Enter the rider’s code if the app asks for it. A friendly tip: bring a helmet for your rider.",
    "Take them to their destination and tap “End”. For cash rides, collect the total the app shows.",
    "If the rider cancels late or doesn’t show up, the fee is yours."
   ],
-  "cuerpo": "Each offer shows you, before you accept, what you earn, where you pick up, where you’re going, how long it takes and how the rider pays. When you arrive, slide the bar “Slide when you arrive”. The rider has a few minutes of included wait time; if they don’t show up, you can close the ride as a no-show and you get the fee. To start, confirm the rider is wearing a helmet and, if the city uses it, enter the code they tell you. When you reach the destination, tap “End”."
+  "cuerpo": "Each offer shows you, before you accept, what you earn, where you pick up, where you’re going, how long it takes and how the rider pays. When you arrive, slide the bar “Slide when you arrive”. The rider has a few minutes of included wait time; if they don’t show up, you can close the ride as a no-show and you get the fee. To start, if the city uses it, enter the code the rider tells you. A tip: bring a helmet for your rider. When you reach the destination, tap “End”."
  },
  {
   "idioma": "en",
@@ -6215,6 +6272,25 @@ export const DOCS_PUBLICOS: readonly GuiaPublica[] = [
  },
  {
   "idioma": "en",
+  "ruta": "drivers/list-your-ambulance",
+  "titulo": "List your ambulance",
+  "resumen": "If you own an ambulance, add it in Divoox Driver: customers in your area call you directly and agree on the price with you. You do not get rides in the app: they call your phone.",
+  "preguntas": [
+   "How do I list my ambulance on Divoox?",
+   "What documents does an ambulance need?",
+   "Who sets the price?"
+  ],
+  "pasos": [
+   "In Divoox Driver, open your account and add a vehicle.",
+   "Choose “Car” and then “Ambulance.”",
+   "Enter your details and the phone where you will be called.",
+   "Upload the photos, the health permit and the insurance.",
+   "Send it for review and wait for approval."
+  ],
+  "cuerpo": "In Divoox Driver, when you add a four-wheel vehicle, choose “Ambulance” as the type. Enter the make, model, year, color and plate, and the phone number where you want to be called. Upload the usual photos and documents and, besides, the ambulance health permit and insurance. Without both, it is not approved. Our team reviews the papers. When the ambulance is approved, it shows to customers in your area. When a customer sends you their location, you get a notice with their number and the place. You call them and agree on the price."
+ },
+ {
+  "idioma": "en",
   "ruta": "drivers/driver-water-refill",
   "titulo": "Deliver water jugs",
   "resumen": "A water jug order is picked up at the store and delivered to the customer’s door, like any other delivery.",
@@ -6315,7 +6391,7 @@ export const DOCS_PUBLICOS: readonly GuiaPublica[] = [
    "Type the PIN the rider tells you.",
    "Slide to start the ride."
   ],
-  "cuerpo": "For example: you get a ride request from a classroom on a campus in Michigan and security won’t let you in. You don’t need to go inside. On the ride screen, before you arrive, tap “Already with your rider? Start with their PIN.” If GPS says you’re far but you’ve already arrived (the rider’s pin was set in the wrong spot), you can still use “Slide when you arrive.” The rider gets an alert with sound and you both see the wait countdown. If you mark “Arrived” far from the pickup point and the ride doesn’t start with the rider’s PIN, the wait or cancellation fee isn’t charged automatically: our team reviews it. With the correct PIN, the ride starts as usual. Type the 4-digit PIN the rider sees in their app. On a motorcycle, confirm you’re wearing a helmet and offered one. Then slide to start the ride. With the correct PIN the ride starts at any distance from the pickup point. With a wrong PIN it doesn’t start and the attempt counts: you have 5. If you start less than 1 km (about 0.6 mi) from the pickup point, the price doesn’t change. If you start farther away, the rider sees the price from where you are in their app and accepts it. When they do, you get an alert and slide again to start. When the rider taps “I’m outside” or “Heading to the entrance,” you get an alert and see it in the ride chat."
+  "cuerpo": "For example: you get a ride request from a classroom on a campus in Michigan and security won’t let you in. You don’t need to go inside. On the ride screen, before you arrive, tap “Already with your rider? Start with their PIN.” If GPS says you’re far but you’ve already arrived (the rider’s pin was set in the wrong spot), you can still use “Slide when you arrive.” The rider gets an alert with sound and you both see the wait countdown. If you mark “Arrived” far from the pickup point and the ride doesn’t start with the rider’s PIN, the wait or cancellation fee isn’t charged automatically: our team reviews it. With the correct PIN, the ride starts as usual. Type the 4-digit PIN the rider sees in their app. Then slide to start the ride. With the correct PIN the ride starts at any distance from the pickup point. With a wrong PIN it doesn’t start and the attempt counts: you have 5. If you start less than 1 km (about 0.6 mi) from the pickup point, the price doesn’t change. If you start farther away, the rider sees the price from where you are in their app and accepts it. When they do, you get an alert and slide again to start. When the rider taps “I’m outside” or “Heading to the entrance,” you get an alert and see it in the ride chat."
  },
  {
   "idioma": "en",

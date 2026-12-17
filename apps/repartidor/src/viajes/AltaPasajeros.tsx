@@ -205,7 +205,6 @@ export const POR_SERVICIO = {
         edad_minima_21: 'Tener la edad mínima de tu país (sale de tu fecha de nacimiento)',
         seguro_pasajeros: 'Seguro aprobado',
         seguro_vehiculo: 'Seguro aprobado',
-        casco_pasajero: 'Casco para el pasajero (lo revisa el equipo)',
       } as Record<string, string>,
       motivos: {
         proximamente: 'Moto todavía no está disponible en tu ciudad.',
@@ -255,7 +254,6 @@ export const POR_SERVICIO = {
         edad_minima_21: 'Meet the minimum age in your country (from your date of birth)',
         seguro_pasajeros: 'Insurance approved',
         seguro_vehiculo: 'Insurance approved',
-        casco_pasajero: 'A helmet for the rider (our team checks it)',
       } as Record<string, string>,
       motivos: {
         proximamente: 'Moto isn’t available in your city yet.',

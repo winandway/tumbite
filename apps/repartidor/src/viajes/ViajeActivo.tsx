@@ -4,7 +4,7 @@ import { comoLlegar } from '../comoLlegar';
 import { AccionFija } from '../piezas/AccionFija';
 import { type CierreViaje, cierreConRespuesta, empezarCierre } from './cierreViaje';
 import { useCallback, useEffect, useState } from 'react';
-import { Image, Linking, Pressable, Switch, TextInput, View } from 'react-native';
+import { Image, Linking, Pressable, TextInput, View } from 'react-native';
 import {
   ErrorApi,
   type Idioma,
@@ -104,7 +104,7 @@ type Api = {
 export type ViajeConductor = {
   id: string;
   estado: 'asignado' | 'conductor_llego' | 'en_curso' | string;
-  /** «moto», «carro», «envios», «carga» o «motocarga»: el casco solo se confirma en Moto. */
+  /** «moto», «carro», «envios», «carga» o «motocarga». */
   servicio_id?: string;
   /** C-CARGA: el vehículo que pidió el cliente (pickup, van, camion_350…) y cuántos ayudantes. */
   categoria?: string | null;
@@ -241,7 +241,7 @@ const reloj = (s: number) =>
 
 /**
  * El viaje de Moto en curso del conductor (M4), paso a paso como Uber Driver: ir a recoger con
- * navegación y «Llegué»; esperar con la cuenta de la espera gratis, casco confirmado y el código
+ * navegación y «Llegué»; esperar con la cuenta de la espera gratis y el código
  * del pasajero para iniciar; llevarlo y terminar; y al final cuánto cobra en efectivo. Cada
  * regla la hace cumplir el servidor (C-VIAJE-PASOS-REALES): aquí se muestra su respuesta.
  */
@@ -288,10 +288,9 @@ export function ViajeActivo({
   const [pin, setPin] = useState('');
   // C-PANICO-PREGUNTA: el caso abierto por el botón, para preguntarle «¿Estás bien?».
   const [panico, setPanico] = useState<{ id: string; numero: string } | null>(null);
-  const [cascoMarcado, setCasco] = useState(false);
   // C-MOVER-RECOGIDA: lo que respondió «Llamar al pasajero».
   const [avisoLlamada, setAvisoLlamada] = useState('');
-  // C-CARRO-PRUEBAS / C-ENVIOS: el casco del pasajero solo se confirma en Moto.
+  // C-CASCO-POR-HECHO (17 dic 2026, Richard): el casco del pasajero se da por hecho; ya no se confirma.
   const enMoto = viaje.servicio_id === 'moto' || !viaje.servicio_id;
   const esEnvio = esServicioConEnvio(viaje.servicio_id);
   const carga = detalleCarga(
@@ -380,7 +379,6 @@ export function ViajeActivo({
       setSubiendoFoto(false);
     }
   }
-  const casco = cascoMarcado || !enMoto;
   // C-MOTO-CIUDAD: en las ciudades (u horas) sin código, no se pide.
   const conCodigo = viaje.pin_requerido !== 0;
   // C-PIN-MATA-MAPA (8 dic 2026): lejos del punto (un campus o una residencia que no deja entrar),
@@ -1276,22 +1274,11 @@ export function ViajeActivo({
             secundario
           />
         ) : null}
-        {viaje.estado === 'asignado' && pinLejos && enMoto ? (
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-            <Switch
-              value={cascoMarcado}
-              onValueChange={setCasco}
-              accessibilityLabel={t.casco}
-              testID="viaje-casco-pin"
-            />
-            <Text style={{ flex: 1, color: C.secundario, fontWeight: '700' }}>{t.casco}</Text>
-          </View>
-        ) : null}
         {viaje.estado === 'asignado' ? (
           <>
             {pinLejos ? (
               // C-PIN-MATA-MAPA: con el PIN del pasajero empieza desde donde están (sin «Llegué»).
-              casco && pin.length === 4 && pagoListoTercero ? (
+              pin.length === 4 && pagoListoTercero ? (
                 <AccionFija testID="accion-fija-viaje-iniciar-pin">
                   <Deslizador
                     variante="accion"
@@ -1369,21 +1356,7 @@ export function ViajeActivo({
                 {quedaGratis > 0 ? reloj(quedaGratis) : reloj(esperando)}
               </Text>
             </View>
-            {enMoto ? (
-              <>
-                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-                  <Switch
-                    value={cascoMarcado}
-                    onValueChange={setCasco}
-                    accessibilityLabel={t.casco}
-                    testID="viaje-casco"
-                  />
-                  <Text style={{ flex: 1, color: C.secundario, fontWeight: '700' }}>{t.casco}</Text>
-                </View>
-                <Text style={{ color: '#666B73', fontSize: 12 }}>{t.cascoAviso}</Text>
-              </>
-            ) : null}
-            {casco && (!pidePin || pin.length === 4) && pagoListoTercero ? (
+            {(!pidePin || pin.length === 4) && pagoListoTercero ? (
               // C-PASOS-DESLIZANDO: iniciar el viaje (o «recogí el paquete») se desliza.
               <AccionFija testID="accion-fija-viaje-iniciar">
                 <Deslizador

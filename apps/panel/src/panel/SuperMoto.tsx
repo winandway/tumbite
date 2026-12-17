@@ -10,6 +10,7 @@ import {
   type Idioma,
   tarifaDeMercado,
   CIUDAD_EL_VIGIA,
+  REQUISITOS_POR_HECHO,
   almacenNavegador,
   enIdioma,
   esMotocarga,
@@ -34,6 +35,7 @@ import { AyudaAqui } from './AyudaAqui';
 import { EtiquetaEstado } from './diseno/EtiquetaEstado';
 import { CrucesDocumento } from './CrucesDocumento';
 import { EdadesPais } from './EdadesPais';
+import { AmbulanciaZonas } from './AmbulanciaZonas';
 import { type DatosDocumentoFicha, FechaNacimientoFicha } from './FechaNacimientoFicha';
 import { lineasTarifaCarga } from './tarifaCarga';
 import {
@@ -229,7 +231,6 @@ const T = {
       'Falta la fecha de nacimiento: se guarda sola al aprobar la identidad si se lee bien en su documento.',
     edadAprobada: 'Edad aprobada',
     edadMinimaDe: (n: number) => `Tener ${n} años o más (la edad mínima de su país)`,
-    cascoAprobado: 'Casco del pasajero aprobado',
     leFalta: 'Le falta',
     nadaFalta: 'No le falta nada para Moto.',
     requisitos: {
@@ -240,15 +241,12 @@ const T = {
       licencia_moto: 'Licencia de moto',
       edad_minima_21: 'Tener la edad mínima de su país',
       seguro_pasajeros: 'Seguro',
-      casco_pasajero: 'Casco para el pasajero',
       seguro_vehiculo: 'Seguro',
       licencia: 'Licencia de conducir (carro)',
       inspeccion_vehiculo: 'Revisión del vehículo',
     } as Record<string, string>,
     aprobarEdad: 'Aprobar la edad',
     aprobarAntecedentesPrueba: 'Aprobar antecedentes (cuenta de prueba)',
-    aprobarCasco: 'Aprobar el casco del pasajero',
-    cascoSinMoto: 'El casco se aprueba sobre su moto activa: primero hay que aprobar la moto.',
     habilitar: 'Habilitar para Moto',
     habilitado: 'Conductor habilitado para Moto.',
     // C-CARRO-PANEL: lo mismo para Carro.
@@ -510,7 +508,6 @@ const T = {
       'Date of birth missing: it is saved automatically when you approve the identity if it reads well on their ID.',
     edadAprobada: 'Age approved',
     edadMinimaDe: (n: number) => `Be ${n} or older (the minimum age in their country)`,
-    cascoAprobado: 'Passenger helmet approved',
     leFalta: 'Missing',
     nadaFalta: 'Nothing missing for Moto.',
     requisitos: {
@@ -521,15 +518,12 @@ const T = {
       licencia_moto: 'Motorcycle license',
       edad_minima_21: 'Meet the minimum age in their country',
       seguro_pasajeros: 'Insurance',
-      casco_pasajero: 'Passenger helmet',
       seguro_vehiculo: 'Insurance',
       licencia: 'Driver’s license (car)',
       inspeccion_vehiculo: 'Vehicle inspection',
     } as Record<string, string>,
     aprobarEdad: 'Approve age',
     aprobarAntecedentesPrueba: 'Approve background check (test account)',
-    aprobarCasco: 'Approve passenger helmet',
-    cascoSinMoto: 'The helmet is approved on the active motorbike: approve the motorbike first.',
     habilitar: 'Approve for Moto',
     habilitado: 'Driver approved for Moto.',
     habilitacionCarro: 'Car approval',
@@ -626,6 +620,10 @@ const mensaje = (x: unknown) => (x instanceof ErrorApi ? x.message : String(x));
 // ---------------------------------------------------------------- 1. abrir en una ciudad
 
 const CODIGO_CIUDAD = /^[A-Z]{2}-[A-Z0-9]{2,3}-[A-Z0-9-]{2,30}$/;
+
+/** C-CASCO-POR-HECHO (17 dic 2026, Richard): el casco del pasajero no se pide ni se muestra. */
+const sinPorHecho = (lista: readonly string[]) =>
+  lista.filter((r) => !REQUISITOS_POR_HECHO.includes(r));
 
 function AbrirCiudad({ idioma, t }: { idioma: Idioma; t: Textos }) {
   const b = useBorrador({
@@ -1702,7 +1700,18 @@ export function Conductor({
   const cargar = useCallback(() => {
     pedir<DetalleConductor>('GET', `/datos/admin/conductores/${id}/pasajeros`)
       // Una respuesta incompleta nunca tumba la ficha donde vive esta pieza (Verificaciones).
-      .then((x) => (Array.isArray(x?.servicios) && x.ciudad ? setD(x) : setD(null)))
+      .then((x) =>
+        Array.isArray(x?.servicios) && x.ciudad
+          ? setD({
+              ...x,
+              // C-CASCO-POR-HECHO: lo que se da por hecho nunca se muestra como pendiente.
+              servicios: x.servicios.map((s) => ({
+                ...s,
+                requisitosFaltantes: sinPorHecho(s.requisitosFaltantes ?? []),
+              })),
+            })
+          : setD(null),
+      )
       .catch((x: unknown) => setError(mensaje(x)));
   }, [id]);
   useEffect(cargar, [cargar]);
@@ -1737,7 +1746,7 @@ export function Conductor({
     } catch (x) {
       const lista =
         x instanceof ErrorApi && Array.isArray(x.datos?.requisitosFaltantes)
-          ? (x.datos.requisitosFaltantes as unknown[]).map(String)
+          ? sinPorHecho((x.datos.requisitosFaltantes as unknown[]).map(String))
           : [];
       if (lista.length) {
         setFaltan(lista);
@@ -1825,7 +1834,6 @@ export function Conductor({
     );
   };
   const faltaEdad = !cumplidos.has('edad_minima_21');
-  const faltaCasco = !cumplidos.has('casco_pasajero');
   const tiposVehiculo = idioma === 'en' ? T_TIPOS_VEHICULO.en : T_TIPOS_VEHICULO.es;
   const estadosVehiculo = idioma === 'en' ? T_ESTADOS_VEHICULO.en : T_ESTADOS_VEHICULO.es;
   return (
@@ -1953,18 +1961,11 @@ export function Conductor({
           {moto ? bloqueServicio(moto, t.habilitacion, t.nadaFalta) : null}
           {carro ? bloqueServicio(carro, t.habilitacionCarro, t.nadaFaltaCarro) : null}
           {carga ? bloqueServicio(carga, t.habilitacionCarga, t.nadaFaltaCarga) : null}
-          {!faltaEdad || ((moto || !carro) && d.vehiculoActivo && !faltaCasco) ? (
+          {!faltaEdad ? (
             <ul className="kyc-comprobaciones">
-              {!faltaEdad ? (
-                <li>
-                  <EtiquetaEstado estado="aprobado">{t.edadAprobada}</EtiquetaEstado>
-                </li>
-              ) : null}
-              {(moto || !carro) && d.vehiculoActivo && !faltaCasco ? (
-                <li>
-                  <EtiquetaEstado estado="aprobado">{t.cascoAprobado}</EtiquetaEstado>
-                </li>
-              ) : null}
+              <li>
+                <EtiquetaEstado estado="aprobado">{t.edadAprobada}</EtiquetaEstado>
+              </li>
             </ul>
           ) : null}
           <div className="fila-botones">
@@ -2004,24 +2005,6 @@ export function Conductor({
                 }
               >
                 {t.aprobarEdad}
-              </button>
-            ) : null}
-            {(moto || !carro) && d.vehiculoActivo && faltaCasco ? (
-              <button
-                type="button"
-                className="boton exito"
-                data-testid="aprobar-casco"
-                onClick={() =>
-                  d.vehiculoActivo &&
-                  void hacer(
-                    'PUT',
-                    `/datos/admin/cumplimientos/${id}/casco_pasajero`,
-                    { estado: 'aprobado', vehiculoId: d.vehiculoActivo.id },
-                    t.hecho,
-                  )
-                }
-              >
-                {t.aprobarCasco}
               </button>
             ) : null}
             {(moto || !carro) && moto?.tieneVehiculo !== false && sirveHabilitar(moto) ? (
@@ -2076,7 +2059,6 @@ export function Conductor({
               </button>
             ) : null}
           </div>
-          {!d.vehiculoActivo && (moto || !carro) ? <p className="pista">{t.cascoSinMoto}</p> : null}
         </>
       ) : null}
       {error ? (
@@ -2458,6 +2440,8 @@ export function SuperMoto({ base, idioma }: { base: string; idioma: Idioma }) {
       <TasaReferencia idioma={idioma} t={t} />
       {/* C-EDAD-POR-PAIS: la edad mínima de cada servicio en cada país. */}
       <EdadesPais idioma={idioma} />
+      {/* C-AMBULANCIA: el interruptor por zona y el registro de solicitudes. */}
+      <AmbulanciaZonas idioma={idioma} />
       <div className="tarjeta-form" data-testid="revision-se-mudo">
         <h2>{t.motos}</h2>
         <p className="pista">

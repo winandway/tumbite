@@ -874,7 +874,12 @@ async function preciosDeFabrica(db: D1Database): Promise<void> {
  * catálogo pero, sin fila aquí, los disparadores de schema.sql no dejan encenderlos. Agregar un
  * servicio a esta lista exige su fase aprobada (V1.2 §11).
  */
-export const SERVICIOS_IMPLEMENTADOS = new Map<string, number>([['comida', 1]]);
+export const SERVICIOS_IMPLEMENTADOS = new Map<string, number>([
+  ['comida', 1],
+  // C-AMBULANCIA (17 dic 2026): directorio de ambulancias privadas (llamar al dueño). No despacha, no
+  // cobra y no lleva pasajeros de Divoox: se puede abrir en producción desde Países y servicios.
+  ['ambulancia', 1],
+]);
 
 /**
  * Divoox Moto · Fase M1 (C-MOTO-SOLO-PRUEBAS): servicios que este código atiende SOLO en el sitio
