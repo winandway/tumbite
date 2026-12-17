@@ -116,7 +116,7 @@ export function PedirDirecto({
         </Text>
         {c.vehiculo?.placa ? (
           <Text
-            style={{ fontSize: 20, fontWeight: '800', letterSpacing: 1.5, color: col.texto }}
+            style={{ fontSize: 20, fontWeight: '700', letterSpacing: 1.5, color: col.texto }}
             testID={`${testID}-placa`}
           >
             {c.vehiculo.placa}

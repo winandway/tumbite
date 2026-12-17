@@ -5233,11 +5233,13 @@ CREATE INDEX IF NOT EXISTS conductores_confianza_conductor ON conductores_confia
 -- C-VIAJE-DIRECTO (17 dic 2026, todos los países): el viaje que el pasajero le pidió DIRECTO a un
 -- conductor por su código (la fila de taxis: ya está con él). Va solo a ese conductor por un minuto;
 -- si no lo toma, pasa a los demás y `avisado_en` marca que el pasajero ya lo supo. De aquí salen los
--- topes (por pasajero al día y por conductor a la hora).
+-- topes (por pasajero al día y por conductor a la hora). Sin REFERENCES a propósito
+-- (C-LECTURAS-VUELTA-RUTAS): cada clave hacia usuarios encarece todo borrado de cuenta; las filas se
+-- borran en borrarCuenta.ts.
 CREATE TABLE IF NOT EXISTS viajes_directos (
-  operacion_id TEXT PRIMARY KEY REFERENCES operaciones(id),
-  cliente_id TEXT NOT NULL REFERENCES usuarios(id),
-  conductor_id TEXT NOT NULL REFERENCES usuarios(id),
+  operacion_id TEXT PRIMARY KEY,
+  cliente_id TEXT NOT NULL,
+  conductor_id TEXT NOT NULL,
   creado_en TEXT NOT NULL DEFAULT (datetime('now')),
   avisado_en TEXT
 ) WITHOUT ROWID;
