@@ -2,6 +2,12 @@
 
 > **Estado vigente:** el registro único es `docs/RECONCILIACION-FASE-2.md` (fallos F5–F20, puntos 1–67, compuerta del MVP y estado por país y método). Si este documento dice otra cosa, manda el registro.
 
+## 🔴 Bolívar Connect: cobrar y pagar en bolívares por API (C-BOLIVAR-CONNECT-SOLO-PRUEBAS, 17 dic 2026) · Venezuela · SOLO el adaptador, APAGADO, solo pruebas · probado SOLO con pruebas automáticas y un `fetch` de mentira · 🔴 NADA con dinero real · 🔴 ninguna llamada a su sandbox todavía
+
+- **Qué hay:** el adaptador del servidor (verificar un pago móvil entrante, cotizar y pedir una dispersión, recibir el aviso con la firma comprobada) y la ruta del aviso. No acredita, no descuenta y no escribe en ninguna base: ninguna pantalla ni ningún saldo lo usa. Nace apagado y una llave real (`sk_live_`) o producción lo apagan siempre.
+- **🔴 Sin probar:** todo contra su sandbox (falta la llave `sk_test_` y el secreto del aviso); la forma de la respuesta de `verificaciones`; que los pagos de otros bancos aparezcan en la consulta del BDV (decide si el cobro sirve); un solo bolívar real.
+- **🔴 Antes de encender nada:** cuenta jurídica del BDV con su afiliación y llave de conciliación, llaves del sandbox, el sí por escrito de Richard y la etapa 2 (avisos guardados una vez, cierre del asiento, conciliación en bolívares). Ficha y lista: `docs/investigaciones-rea/2026-12-17-bolivar-connect.md`.
+
 ## 🔴 «El Aguinaldo Divoox» (C-PROMO-CONDUCTOR-FUNDADOR, 11 dic 2026; desde el 12 dic primero se invita a los conductores y solo participa quien acepta con su chulito, 100 premios Bronce, 20 carreras cada uno) · Venezuela (Ciudad Guayana) · probado SOLO con pruebas automáticas (viaje completo de Moto por la API) · 🔴 NADA con dinero real · 🔴 falta la calle · APAGADO en toda base hasta que el dueño lo encienda
 
 - Divoox no pone dinero: no hay cobro ni pago de Divoox en este circuito. Lo que cambia es lo que el cliente paga en mano (el total menos lo invitado, nunca menos de cero) y la comisión del conductor (solo sobre lo que paga el cliente; en sus días de Bronce, nada).
