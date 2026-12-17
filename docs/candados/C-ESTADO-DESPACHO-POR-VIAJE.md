@@ -1,0 +1,6 @@
+## C-ESTADO-DESPACHO-POR-VIAJE · el despacho cuenta viajes, no ofertas sueltas (17 dic 2026, Gerencia) — todos los países · servidor
+
+- **Qué pasaba:** el 17 dic de 00:40 a 01:00 UTC el despacho marcó 21 minutos de caída con 17 de 21 ofertas vencidas. Casi todas eran de UN solo viaje de Moto en Valencia que se ofreció a doce conductores seguidos sin respuesta. La medición contaba cada oferta, así que un solo viaje sin conductor bastaba para pasar el 80 % y pintar rojo.
+- **Qué se hizo** (`leerSenales` en `apps/servidor/src/estadoPublico.ts`): las ofertas de viajes se agrupan por viaje. Un viaje cuenta como «sin conductor» solo si tuvo ofertas vencidas y NINGUNA aceptada en los últimos 15 minutos. Doce ofertas del mismo viaje son un viaje. El mínimo de diez muestras y los umbrales (40 % y 80 %) no cambian, así que hace falta un patrón de muchos viajes, no uno.
+- **Qué NO cambia:** las ofertas de comida (tabla `ofertas`) siguen contándose por oferta; los avisos de oferta que no salen (notificaciones) siguen contándose por oferta enviada, no por viaje.
+- **Cómo comprobar (vista en ROJO antes del arreglo):** `npx vitest run apps/servidor/src/estadoPublico.test.ts` (fallan «un solo viaje que pasa por doce conductores no es caída» y la prueba de despacho con el texto nuevo).
