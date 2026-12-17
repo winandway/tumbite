@@ -124,8 +124,32 @@ const SERVICIO_FINANCIERO = new Map<string, 'ride' | 'car'>([
 ]);
 /** Cuánto busca conductor un viaje antes de cerrarse como «sin conductor» (M2). */
 export const MINUTOS_SIN_CONDUCTOR = 10;
-/** Ubicación más vieja que esto no cuenta para ofrecer. */
-export const MINUTOS_UBICACION_VIGENTE = 2;
+/**
+ * Ubicación más vieja que esto ya no es «fresca» para ofrecer.
+ * C-DESPACHO-POR-RONDAS (17 dic 2026): era 2 minutos y el latido de 90 s del conductor libre y quieto
+ * (C-LATIDO-LIBRE-90S) dejaba su ubicación guardada con hasta 143 s de edad (medido en El Vigía):
+ * se salía de la ventana una vez por vuelta. Ahora son 3 minutos: el latido más el margen de la
+ * señal que tarda. Un conductor quieto no cambió de sitio, así que su lugar guardado sigue siendo cierto.
+ */
+export const MINUTOS_UBICACION_VIGENTE = 3;
+/**
+ * C-DESPACHO-POR-RONDAS: cuánta edad de ubicación se acepta según cuánto lleva buscando el viaje, como
+ * Uber y DiDi: primero los de ubicación fresca; si nadie lo tomó, también los conectados con la app en
+ * el fondo (su celular no manda ubicación, pero el aviso de la oferta lo despierta), de más cerca a más
+ * lejos y siempre después de los frescos. Más allá de la última ronda es un fantasma (olvidó
+ * desconectarse): nunca se le ofrece (C-CONECTADO-REAL).
+ */
+export const RONDAS_UBICACION: ReadonlyArray<{ desdeMin: number; ubicacionMin: number }> = [
+  { desdeMin: 0, ubicacionMin: MINUTOS_UBICACION_VIGENTE },
+  { desdeMin: 1, ubicacionMin: 10 },
+  { desdeMin: 3, ubicacionMin: 20 },
+];
+export function minutosUbicacionBuscando(minutosBuscando: number): number {
+  const m = Number.isFinite(minutosBuscando) ? Math.max(0, minutosBuscando) : 0;
+  let max = MINUTOS_UBICACION_VIGENTE;
+  for (const r of RONDAS_UBICACION) if (m >= r.desdeMin) max = r.ubicacionMin;
+  return max;
+}
 /**
  * C-RADIO-OFERTA-PRECIO: el techo absoluto de cualquier oferta (y del «¿hay conductores cerca?» sin
  * viaje). El radio de cada viaje sale de `radioDeLaOferta` (largo del viaje, servicio y país) y nunca
@@ -287,6 +311,8 @@ type Candidato = {
   lng: number;
   /** C-REOFERTA-VENCIDA: ya tuvo (y dejó vencer) esta oferta; va después de los que no la vieron. */
   visto?: boolean;
+  /** C-DESPACHO-POR-RONDAS: ubicación fresca (hoy); falso = conectado con la app en el fondo. */
+  fresca?: boolean;
   /**
    * C-CANDIDATOS-JUNTOS: de dónde salió. 'tiempo_real' = lo vio el canal en vivo (app abierta);
    * 'base' = conectado con ubicación fresca en la base (app en el fondo, o sin tiempo real).
@@ -312,13 +338,16 @@ export async function candidatosParaOperacion(
     lng: number;
     /** C-RADIO-OFERTA-PRECIO: hasta dónde se ofrece ESTE viaje ahora (sin dato, el techo absoluto). */
     radioKm?: number;
+    /** C-DESPACHO-POR-RONDAS: cuánto lleva buscando (sin dato, solo la ubicación fresca). */
+    minutosBuscando?: number;
   },
   hacer: typeof fetch = fetch,
 ): Promise<{ candidatos: Candidato[]; fuente: 'tiempo_real' | 'base' }> {
   const { results } = await db
     .prepare(
       `SELECT e.conductor_id, e.vehiculo_id, e.lat, e.lng, e.puntos,
-              EXISTS (SELECT 1 FROM ofertas_operacion w WHERE w.operacion_id = ? AND w.conductor_id = e.conductor_id) AS visto
+              EXISTS (SELECT 1 FROM ofertas_operacion w WHERE w.operacion_id = ? AND w.conductor_id = e.conductor_id) AS visto,
+              (e.ubicacion_en > datetime('now', ?)) AS fresca
          FROM conductores_elegibles e
         WHERE e.servicio_id = ? AND e.zona_id = ? AND e.lat IS NOT NULL
           AND e.ubicacion_en > datetime('now', ?)
@@ -371,9 +400,10 @@ export async function candidatosParaOperacion(
     )
     .bind(
       op.id,
+      `-${MINUTOS_UBICACION_VIGENTE} minutes`,
       op.servicioId,
       op.zonaId,
-      `-${MINUTOS_UBICACION_VIGENTE} minutes`,
+      `-${minutosUbicacionBuscando(op.minutosBuscando ?? 0)} minutes`,
       op.id,
       op.id,
       PLAZAS_XL,
@@ -390,6 +420,7 @@ export async function candidatosParaOperacion(
       lng: number;
       puntos: number;
       visto: number;
+      fresca: number;
     }>();
   const porId = new Map(results.map((r) => [r.conductor_id, r]));
   if (!porId.size) return { candidatos: [], fuente: 'base' };
@@ -414,13 +445,22 @@ export async function candidatosParaOperacion(
         lat: Number(r.lat),
         lng: Number(r.lng),
         visto: r.visto === 1,
+        // C-DESPACHO-POR-RONDAS: «fresco» = ubicación de hoy en la base, o visto por el tiempo real.
+        fresca: km != null || r.fresca === 1,
         fuente: km == null ? ('base' as const) : ('tiempo_real' as const),
       };
     })
     // C-RADIO-OFERTA-PRECIO: nunca más lejos que el radio de este viaje (y nunca que el techo absoluto).
     .filter((c) => c.km <= Math.min(op.radioKm ?? KM_MAXIMO_OFERTA, KM_MAXIMO_OFERTA))
-    // C-REOFERTA-VENCIDA: primero quien no la vio; dentro, por cercanía y luego por puntos.
-    .sort((a, b) => Number(a.visto) - Number(b.visto) || a.km - b.km || b.puntos - a.puntos);
+    // C-REOFERTA-VENCIDA: primero quien no la vio; dentro, los de ubicación fresca antes que los de la
+    // app en el fondo (C-DESPACHO-POR-RONDAS), y después por cercanía y por puntos.
+    .sort(
+      (a, b) =>
+        Number(a.visto) - Number(b.visto) ||
+        Number(b.fresca) - Number(a.fresca) ||
+        a.km - b.km ||
+        b.puntos - a.puntos,
+    );
   return { candidatos: lista, fuente: enVivo.size ? 'tiempo_real' : 'base' };
 }
 
@@ -1046,6 +1086,7 @@ export async function repartirOperaciones(
         lat: op.origen_lat,
         lng: op.origen_lng,
         radioKm: radio.radioKm,
+        minutosBuscando: Number(op.minutos_buscando ?? 0),
       },
       hacer,
     );

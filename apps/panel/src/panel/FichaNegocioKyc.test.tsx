@@ -70,13 +70,13 @@ async function elegirCiudad(nombre: string) {
 }
 
 describe('C-MERCHANT-PESTANA · Divoox Merchant en Verificaciones', () => {
-  it('la pestaña Merchant pide solo negocios y no tiene «Vehículos»', async () => {
+  it('la pestaña Merchant pide solo negocios y ninguna tiene «Vehículos» (C-POR-REVISAR-UNA-COLA)', async () => {
     const llamadas = servidor(ficha());
     render(<SuperKyc base="/panel/x" idioma="es" id={null} />);
     await waitFor(() =>
       expect(llamadas.some((l) => l.url.includes('tipo=conductores'))).toBe(true),
     );
-    expect(screen.getByTestId('pestana-vehiculos')).toBeTruthy();
+    expect(screen.queryByTestId('pestana-vehiculos')).toBeNull();
     await userEvent.click(screen.getByTestId('tipo-negocios'));
     await waitFor(() => expect(llamadas.some((l) => l.url.includes('tipo=negocios'))).toBe(true));
     expect(screen.queryByTestId('pestana-vehiculos')).toBeNull();

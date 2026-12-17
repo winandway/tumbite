@@ -19,3 +19,4 @@
   - El bono del conductor, los 35 segundos de la oferta (C-OFERTA-SEGUNDOS-PANEL) y el conductor de confianza (su propio tope, `CONFIANZA.kmMaximo`).
   - La lectura en memoria: nunca una consulta a la base por cada oferta.
   - Lo de fábrica se cambia solo con orden de Richard; el valor vivo se mueve desde el panel y queda auditado.
+- **Actualización (17 dic 2026, C-DESPACHO-POR-RONDAS, orden de Richard):** el tope de un viaje corto ya no es fijo: pasados 2 minutos sin que nadie lo tome, crece por minuto hasta el techo del servicio (nunca más allá). Ya no vale «si nadie dentro del tope lo toma, no se busca más lejos» hasta el techo.

@@ -365,6 +365,7 @@ commit regenera este índice solo (C-CANDADOS-UN-ARCHIVO).
 - [C-DESPACHO-CATALOGO--3](docs/candados/C-DESPACHO-CATALOGO--3.md) · C-DESPACHO-CATALOGO · arreglos de la revisión (NXT-6y, 3 nov 2026). Todos los países.
 - [C-DESPACHO-CATALOGO](docs/candados/C-DESPACHO-CATALOGO.md) · C-DESPACHO-CATALOGO (NXT-6, 3 nov 2026). Todos los países.
 - [C-DESPACHO-LOTES](docs/candados/C-DESPACHO-LOTES.md) · C-DESPACHO-LOTES (ETP-5, 3 nov 2026). Todos los países.
+- [C-DESPACHO-POR-RONDAS](docs/candados/C-DESPACHO-POR-RONDAS.md) · C-DESPACHO-POR-RONDAS · el reparto no deja sin oferta a un conductor conectado: ubicación vigente de 3 minutos y búsqueda que se amplía por rondas, como Uber y DiDi (17 dic 2026, Richard por Gerencia, emergencia de El Vigía) — todos los países · servidor
 - [C-DESPACHO-SALDO-ETAPAS](docs/candados/C-DESPACHO-SALDO-ETAPAS.md) · C-DESPACHO-SALDO-ETAPAS (ETP-1, 3 nov 2026). Venezuela y Colombia (cobro directo); el resto no cambia.
 - [C-DESTINO-EN-EL-PAIS](docs/candados/C-DESTINO-EN-EL-PAIS.md) · C-DESTINO-EN-EL-PAIS · La recogida en una ciudad abierta; el destino en cualquier punto del mismo país (25 nov 2026) — todos los países · servidor, panel y Docs; las apps NO cambian
 - [C-DESTINO-TABULADOR](docs/candados/C-DESTINO-TABULADOR.md) · C-DESTINO-TABULADOR (26 nov 2026) — al buscar el destino, los lugares del tabulador de su ciudad primero y solo su país — toda ciudad con tabulador
@@ -961,6 +962,7 @@ commit regenera este índice solo (C-CANDADOS-UN-ARCHIVO).
 - [C-PLAZO-SIN-TITULO](docs/candados/C-PLAZO-SIN-TITULO.md) · C-PLAZO-SIN-TITULO y C-VEHICULO-APRUEBA-SOLO · Con cédula, frente y placa aprobados, trabaja; el título y el seguro se piden dentro del plazo (30 nov 2026, EMERGENCIA, caso Amable VE-TUC-000006) — todos los países con plazo (hoy Venezuela, 30 días)
 - [C-PLUS-SOLO-EEUU](docs/candados/C-PLUS-SOLO-EEUU.md) · C-PLUS-SOLO-EEUU · El carrito decide Plus y saldo de regalo por el país, no por la moneda (14 nov 2026) — Venezuela y EE. UU.
 - [C-PLUS](docs/candados/C-PLUS.md) · C-PLUS — Divoox Plus, suscripción tipo DashPass (R-T3, 1 nov 2026, solo EE. UU.)
+- [C-POR-REVISAR-UNA-COLA](docs/candados/C-POR-REVISAR-UNA-COLA.md) · C-POR-REVISAR-UNA-COLA · todo documento subido entra por UNA sola cola, «Documentos por revisar» (17 dic 2026, Richard: «la verificación debe entrar por un solo lado… todo por revisar. Todo el que entre por ahí») — todos los países · servidor y panel del superadmin
 - [C-PORCENTAJE-POR-GERENTE](docs/candados/C-PORCENTAJE-POR-GERENTE.md) · C-PORCENTAJE-POR-GERENTE · cada Gerente de Zona con los porcentajes de SU contrato (9 dic 2026, Richard por Gerencia: «lo firmado manda») — todos los países · servidor y panel
 - [C-PORTADA-CAMPANA](docs/candados/C-PORTADA-CAMPANA.md) · C-PORTADA-CAMPANA, C-PORTADA-LANZAMIENTOS y C-PORTADA-SHORTS · La portada de la campaña (30 nov 2026, orden de Richard por Gerencia: «entramos en campaña») — todos los países · web
 - [C-PORTADA-CLIENTE](docs/candados/C-PORTADA-CLIENTE.md) · C-PORTADA-CLIENTE (POR-1, 2 nov 2026). Todos los países.
