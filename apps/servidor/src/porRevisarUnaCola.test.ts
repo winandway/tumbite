@@ -62,12 +62,23 @@ async function escenario() {
         subirA(e, `/datos/conductor/vehiculos/${id}/documentos?tipo=${tipo}`, rep.token),
     };
   };
+  // C-DOS-BANDEJAS (17 dic 2026): lo que espera al equipo se reparte en dos bandejas, «Cuentas nuevas» y
+  // «Documentos por revisar», sin nadie en las dos. Esta prueba trata de LA COLA entera (cualquiera de las dos).
   const cola = async (extra = '') => {
-    const r = await equipo('GET', `/datos/admin/kyc?estado=por_revisar&cuentas=reales${extra}`);
-    expect(r.estado).toBe(200);
-    return r.datos as {
-      solicitudes: { id: string; porDecidir?: string[]; subido?: { que: string } | null }[];
-      totales: Record<string, number> | null;
+    const pide = async (estado: string) => {
+      const r = await equipo('GET', `/datos/admin/kyc?estado=${estado}&cuentas=reales${extra}`);
+      expect(r.estado).toBe(200);
+      return r.datos as {
+        solicitudes: { id: string; porDecidir?: string[]; subido?: { que: string } | null }[];
+        totales: Record<string, number> | null;
+      };
+    };
+    const [n, d] = [await pide('cuentas_nuevas'), await pide('por_revisar')];
+    return {
+      solicitudes: [...n.solicitudes, ...d.solicitudes],
+      totales: {
+        por_revisar: Number(n.totales?.cuentas_nuevas ?? 0) + Number(n.totales?.por_revisar ?? 0),
+      } as Record<string, number> | null,
     };
   };
   const menu = async () => {

@@ -711,6 +711,7 @@ kyc.get('/admin/kyc', async (c) => {
         ]);
         return {
           // Cada pestaña lleva su número, también en cero (si no, «Por revisar» sale sin contador).
+          cuentas_nuevas: 0,
           por_revisar: 0,
           pueden_trabajar: 0,
           no_pueden: 0,

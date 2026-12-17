@@ -28,9 +28,13 @@ export const T_VERIFICACIONES = {
       tienda: 'Tienda',
     } as Record<string, string>,
     // C-KYC-UN-SOLO-LUGAR: cada persona en una sola pestaña, según su estado real.
+    // C-DOS-BANDEJAS (17 dic 2026, Richard): dos bandejas, y nadie sale en las dos.
+    cuentasNuevas: 'Cuentas nuevas',
+    cuentasNuevasDetalle:
+      'Quien se registró y todavía no ha tenido su primera habilitación completa para trabajar: cualquier pendiente suyo (su identidad, un papel, la inspección) está aquí. Es la bandeja del día a día. Arriba va lo más nuevo. Cuando se le activa la cuenta, sale de aquí; si le queda un documento suelto sin revisar, pasa a «Documentos por revisar».',
     porRevisar: 'Documentos por revisar',
     porRevisarDetalle:
-      'Todo documento que alguien subió y nadie ha revisado: su identidad, su licencia o las fotos y papeles de su vehículo (también si se subieron de nuevo). Arriba va quien lleva más tiempo esperando. Mientras le quede un documento sin revisar, la persona sigue aquí; al revisarlo todo, sale sola y pasa a su lugar.',
+      'Solo quien YA trabajaba (su cuenta ya fue activada) y subió un documento suelto después: la inspección, el seguro, una foto nueva de la moto. Arriba va lo más nuevo, con su fecha. Mientras le quede un documento sin revisar, la persona sigue aquí; al revisarlo todo, sale sola y pasa a su lugar.',
     puedenTrabajar: 'Pueden trabajar',
     puedenTrabajarDetalle:
       'Pueden recibir viajes hoy. Quien trabaja con el plazo de papeles lleva cuántos días le quedan y lo que le falta.',
@@ -127,9 +131,9 @@ export const T_VERIFICACIONES = {
     soloGrupo: (grupo: string) =>
       `Viendo solo a quienes tienen ${grupo.toLowerCase()} con vehículo aprobado.`,
     quitarGrupo: 'Quitar filtro',
-    // C-VERIFICACION-MAS-VIEJA-PRIMERO: la primera opción es la de por defecto.
-    ordenEspera: 'Más tiempo esperando',
+    // C-DOS-BANDEJAS: la primera opción («lo más nuevo primero») es la de por defecto.
     ordenNuevo: 'Lo más nuevo primero',
+    ordenEspera: 'Más tiempo esperando',
     ordenCerca: 'Más cerca de activarse',
     elegir: (n: string) => `Elegir a ${n}`,
     // C-REGALO-ARRANQUE-LOTE: el regalo de arranque a varios conductores marcados.
@@ -253,9 +257,13 @@ export const T_VERIFICACIONES = {
       ferreteria: 'Hardware store',
       tienda: 'Store',
     } as Record<string, string>,
+    // C-DOS-BANDEJAS (Dec 17, 2026, Richard): two inboxes, and nobody shows up in both.
+    cuentasNuevas: 'New accounts',
+    cuentasNuevasDetalle:
+      'Anyone who signed up and has not yet had their first full approval to work: any pending item of theirs (their ID, a document, the inspection) is here. The everyday inbox. Newest on top. Once their account is activated, they leave here; if a loose document is still unreviewed, they move to “Documents to review”.',
     porRevisar: 'Documents to review',
     porRevisarDetalle:
-      'Every document someone uploaded that nobody has reviewed yet: their ID, their license, or their vehicle’s photos and papers (also when re-uploaded). Whoever has waited longest is at the top. As long as one document is left unreviewed, the person stays here; once everything is reviewed, they leave and move to where they belong.',
+      'Only people who were ALREADY working (their account was already activated) and uploaded a loose document afterwards: the inspection, the insurance, a new photo of the bike. Newest on top, with its date. As long as one document is left unreviewed, the person stays here; once everything is reviewed, they leave and move to where they belong.',
     puedenTrabajar: 'Can work',
     puedenTrabajarDetalle:
       'They can get rides today. Anyone working within the document grace period shows how many days are left and what’s missing.',
@@ -349,8 +357,8 @@ export const T_VERIFICACIONES = {
     soloGrupo: (grupo: string) =>
       `Showing only people with an approved vehicle in ${grupo.toLowerCase()}.`,
     quitarGrupo: 'Remove filter',
-    ordenEspera: 'Waiting longest',
     ordenNuevo: 'Newest first',
+    ordenEspera: 'Waiting longest',
     ordenCerca: 'Closest to activation',
     elegir: (n: string) => `Select ${n}`,
     darRegalo: (n: number) =>

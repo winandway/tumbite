@@ -6,3 +6,4 @@
 - **Costo en la base.** Ninguna consulta nueva: la misma de siempre, con ASC en vez de DESC.
 - **Cómo comprobar.** `npx vitest run apps/servidor/src/rutas/kycBandeja.test.ts apps/panel/src/panel/SuperKyc.test.tsx`. Vistas en ROJO el 16 dic volviendo el defecto a «nuevo» en el servidor y en el panel.
 - **Qué NO tocar.** No volver a poner lo más nuevo arriba por defecto. No ordenar por otra fecha distinta de la que muestra «Espera hace…».
+- **Cambio del 17 dic 2026 (orden de Richard):** el orden por defecto de las dos bandejas es ahora «lo más nuevo primero» (C-DOS-BANDEJAS). Este orden queda solo como la opción «Más tiempo esperando» del selector.

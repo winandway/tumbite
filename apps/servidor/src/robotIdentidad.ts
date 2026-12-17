@@ -390,26 +390,33 @@ export async function correrRobotIdentidad(
   if (!cfg.activo) return nada;
   const [enHora, enDia] = await Promise.all([aprobadosDesde(db, 1), aprobadosDesde(db, 24)]);
   let quedan = Math.min(cfg.topeHora - enHora, cfg.topeDia - enDia);
-  const q = consultaPagina(
-    {
-      estado: 'por_revisar',
-      // El robot sigue mirando primero lo último que llegó: lo viejo que quedó en «Por revisar» ya lo
-      // miró y espera a una persona (C-VERIFICACION-MAS-VIEJA-PRIMERO cambia solo lo que ve el equipo).
-      orden: 'nuevo',
-      tipo: 'conductores',
-      zona: '',
-      // Reales y de prueba: la cuenta de prueba pasa por el mismo camino (no gasta nada real).
-      cuentas: 'todas',
-      q: '',
-      alcance: { sql: '', valores: [] },
-      ...(o.soloId ? { soloId: o.soloId } : {}),
-    },
-    '',
+  // C-DOS-BANDEJAS (17 dic 2026): el equipo ve dos bandejas, pero el robot mira las DOS: las cuentas nuevas
+  // primero y luego los documentos sueltos. Mirar una sola lo dejaba sin la mitad del trabajo.
+  const resultados = await Promise.all(
+    (['cuentas_nuevas', 'por_revisar'] as const).map((estado) => {
+      const q = consultaPagina(
+        {
+          estado,
+          // El robot sigue mirando primero lo último que llegó: lo viejo que quedó en la cola ya lo
+          // miró y espera a una persona.
+          orden: 'nuevo',
+          tipo: 'conductores',
+          zona: '',
+          // Reales y de prueba: la cuenta de prueba pasa por el mismo camino (no gasta nada real).
+          cuentas: 'todas',
+          q: '',
+          alcance: { sql: '', valores: [] },
+          ...(o.soloId ? { soloId: o.soloId } : {}),
+        },
+        '',
+      );
+      return db
+        .prepare(q.sql)
+        .bind(...q.valores)
+        .all<{ id: string; rol: string; pais?: string | null; zona_id?: string | null }>();
+    }),
   );
-  const { results } = await db
-    .prepare(q.sql)
-    .bind(...q.valores)
-    .all<{ id: string; rol: string; pais?: string | null; zona_id?: string | null }>();
+  const results = resultados.flatMap((r) => r.results);
   // Solo conductores de un país o una zona con la aprobación automática encendida.
   const filas = results
     .filter((r) => r.rol === 'repartidor' && encendidoPara(cfg, r.pais, r.zona_id))
