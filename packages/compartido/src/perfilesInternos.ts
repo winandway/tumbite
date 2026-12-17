@@ -84,6 +84,8 @@ const FINANZAS = [
   'gerentes-zona',
   // C-SOCIO-FLOTA: los Socios de Flota (su código y su QR), como los equipos.
   'socios-flota',
+  // C-FLOTA-REGIMEN: el interruptor del cobro semanal de las flotas.
+  'flota-cobro-semanal',
   // C-CONTRATO-FIRMA: los contratos de los Gerentes de Zona (su aporte y sus ganancias), como ellos.
   'contratos',
   'comercios-equipo',

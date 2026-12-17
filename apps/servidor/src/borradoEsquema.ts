@@ -38,6 +38,10 @@ export const TABLAS_QUE_SE_CONSERVAN: Record<string, MotivoConservar> = {
   estado_actualizaciones: 'equipo',
   // C-ESTADO-MEDIDO: los minutos medidos de cada servicio por día; números, sin personas.
   estado_dias: 'sin_persona',
+  // C-FLOTA-REGIMEN: cada alta y baja de una flota (quién del equipo la hizo y qué pasó con el
+  // regalo), por número interno; y la deuda de cada semana al corte (importe, sin nombre).
+  flota_altas: 'historial',
+  flota_cortes: 'dinero',
   // C-AVISOS-GENERALES: el aviso que escribió y mandó el equipo (sin la persona que lo recibió; esa
   // fila, `avisos_generales_destinos`, se borra con la cuenta).
   avisos_generales: 'equipo',

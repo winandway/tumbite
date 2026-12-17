@@ -27,8 +27,20 @@ export async function invitacionGerente(
     enEspera: boolean;
     zona: { id: string; nombre: string } | null;
     lugar: { ciudad: string } | null;
+    /** Quién pregunta: al Socio de Flota con su flota activa no se le ofrece ser Gerente. */
+    usuarioId?: string;
   },
 ): Promise<InvitacionGerente | null> {
+  // C-FLOTA-REGIMEN (16 dic 2026, Gerencia): el socio ya tiene su flota; la franja «Puedes ser el
+  // Gerente de Zona» no es para él, en ningún idioma ni app.
+  if (
+    r.usuarioId &&
+    (await db
+      .prepare('SELECT 1 FROM socios_flota WHERE usuario_id = ? AND activo = 1 LIMIT 1')
+      .bind(r.usuarioId)
+      .first())
+  )
+    return null;
   if (r.enEspera && r.lugar?.ciudad) return { motivo: 'sin_servicio', zona: r.lugar.ciudad };
   if (r.zona && !(await zonaConGerente(db, r.zona.id)))
     return { motivo: 'sin_gerente', zona: nombreVisible(r.zona.nombre) };

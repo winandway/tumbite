@@ -98,6 +98,26 @@ describe('candidatos a Gerente de Zona (C-CANDIDATO-GERENTE)', () => {
     expect(await invitacionGerente(m.DB, { enEspera: false, zona, lugar: null })).toBeNull();
   });
 
+  it('al Socio de Flota no se le ofrece ser Gerente de Zona: ya tiene su flota (C-FLOTA-REGIMEN)', async () => {
+    const m = mundo(ENV);
+    const socio = await m.cuenta('cliente');
+    await enEspera(m.DB, socio.id, 'Ciudad Ojeda');
+    const antes = await m.llamar('GET', '/datos/cuentas/lugar', undefined, socio.token);
+    expect(antes.datos.invitarGerente).toEqual({ motivo: 'sin_servicio', zona: 'Ciudad Ojeda' });
+    await m.DB.prepare(
+      "INSERT INTO socios_flota (id, nombre, zona_id, codigo, usuario_id) VALUES ('sf-1', 'Socio Ejemplo', 'Z-X', 'EJEMPLO01', ?)",
+    )
+      .bind(socio.id)
+      .run();
+    const r = await m.llamar('GET', '/datos/cuentas/lugar', undefined, socio.token);
+    expect(r.estado).toBe(200);
+    expect(r.datos.invitarGerente).toBeNull();
+    // Si su flota se apaga, vuelve a ser una cuenta como cualquier otra.
+    await m.DB.prepare("UPDATE socios_flota SET activo = 0 WHERE id = 'sf-1'").run();
+    const apagado = await m.llamar('GET', '/datos/cuentas/lugar', undefined, socio.token);
+    expect(apagado.datos.invitarGerente).toEqual({ motivo: 'sin_servicio', zona: 'Ciudad Ojeda' });
+  });
+
   it('el formulario corto entra a la lista del superadmin, avisa al equipo y filtra por país y ciudad', async () => {
     const enviados = buzon();
     const m = mundo(ENV);

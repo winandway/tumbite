@@ -1,4 +1,5 @@
 import { recordarPorBase } from './recordarPorBase';
+import { sqlEnFlota } from './flotaRegimen';
 import type { BonoBienvenida } from '@tumbite/compartido';
 import type { Env } from './env';
 import { avisarSaldoRecargado } from './avisoSaldo';
@@ -273,6 +274,8 @@ export async function regaloConductorPorDar(db: D1Database, conductorId: string)
       .first<{ monto: number; presupuesto: number; dado: number; desde: string | null }>(),
   );
   if (!ciudad) return 0;
+  // C-FLOTA-REGIMEN: en una flota trabaja sin recargar; el regalo de arranque no le toca.
+  if (await enFlota(db, conductorId)) return 0;
   const yo = await db
     .prepare(
       `SELECT (EXISTS (SELECT 1 FROM cargas_saldo_conductor c WHERE c.conductor_id = ?1 AND c.tipo = 'regalo_nuevo') OR ${cobroComoCliente('?1')}) AS ya,
@@ -328,6 +331,8 @@ export async function darRegaloConductorNuevo(
   } catch {
     return 0;
   }
+  // C-FLOTA-REGIMEN: ni solo ni a mano a quien está en una flota (su regalo se puso en cero al entrar).
+  if (await enFlota(db, conductorId)) return 0;
   const g = await db
     .prepare(
       `SELECT g.monto, g.presupuesto, g.tope_diario, ${SQL_DADO} AS dado, ${SQL_DADO_24H} AS dado_24h,
@@ -724,6 +729,7 @@ export async function regalosASaldo(db: D1Database, conductorId: string, pedido?
  * con el id del conductor y `zona` la de su ciudad (la misma que usa `cuentaDeConductor`).
  */
 export const bonoSql = (usuario: string, zona: string) => `json_object(
+    'flota', ${sqlEnFlota(usuario)},
     'dado', (SELECT c.monto FROM cargas_saldo_conductor c WHERE c.conductor_id = ${usuario} AND c.tipo = 'regalo_nuevo'),
     'dadoEn', (SELECT c.creado_en FROM cargas_saldo_conductor c WHERE c.conductor_id = ${usuario} AND c.tipo = 'regalo_nuevo'),
     'monedaDado', (SELECT c.moneda FROM cargas_saldo_conductor c WHERE c.conductor_id = ${usuario} AND c.tipo = 'regalo_nuevo'),
@@ -745,6 +751,8 @@ type DatosBono = {
   creado?: string | null;
   /** C-BONO-PASA-A-CONDUCTOR: ya cobró y usó (o venció) sus 5 $ como cliente. */
   comoCliente?: number | null;
+  /** C-FLOTA-REGIMEN: está en la flota de un Socio de Flota. */
+  flota?: number | null;
   ciudad: {
     activo: number;
     monto: number;
@@ -776,6 +784,8 @@ export function leerBono(
       fecha: d.dadoEn ?? '',
       manual: /equipo/i.test(d.motivoDado ?? ''),
     };
+  // C-FLOTA-REGIMEN: en una flota no le toca (trabaja sin recargar).
+  if (Number(d?.flota) === 1) return { estado: 'sin_derecho', motivo: 'en_flota' };
   // C-FIN-BONO-12DIC: sin regalo para las cuentas desde el corte (o con el plazo vencido).
   const fin = motivoFinBono(d?.creado, corte);
   if (fin) return { estado: 'sin_derecho', motivo: fin };
@@ -845,4 +855,13 @@ export async function bonosDeVarios(
     salida.set(f.id, leerBono(f.bono, moneda, corte));
   }
   return salida;
+}
+
+/** C-FLOTA-REGIMEN: ¿está en la flota de un Socio de Flota? (una lectura por su llave). */
+async function enFlota(db: D1Database, conductorId: string): Promise<boolean> {
+  const f = await db
+    .prepare(`SELECT ${sqlEnFlota('?1')} AS si`)
+    .bind(conductorId)
+    .first<{ si: number }>();
+  return Number(f?.si) === 1;
 }

@@ -11,6 +11,7 @@ import { ErrorDatos } from '../validar';
 import { politicaVigente } from './politicas';
 import { baseComisionConInvitada, fundadorDeOperacion, sinCobroVigente } from '../fundador';
 import { puntosDeOperacion } from '../esperaPuntos';
+import { conComisionFlota } from '../flotaComision';
 
 /**
  * Divoox · Fase 4: modalidad PREPAGO de conductores, reutilizable por cualquier servicio
@@ -120,7 +121,8 @@ export async function cobrarComisionConductor(
     .prepare('SELECT 1 FROM libro WHERE referencia = ?')
     .bind(`${ref}:prepago`)
     .first();
-  const c = await comisionConductor(db, p);
+  // C-FLOTA-REGIMEN: en una flota, el 15 % (y nada en la gracia antes de la fecha de inicio).
+  const c = await conComisionFlota(db, p.conductorId, p.valor, await comisionConductor(db, p));
   if (!c || c.monto <= 0) return { cobrado: false, monto: 0, motivo: 'sin_politica' };
   if (ya) return { cobrado: true, monto: c.monto, motivo: 'ya_cobrada' };
   await db.batch([
@@ -255,7 +257,8 @@ export async function reservarComisionViaje(
 ): Promise<{ ok: boolean; monto: number; credito: number }> {
   // C-PROMO-CONDUCTOR-FUNDADOR: en sus días sin cobro (Bronce) no se aparta nada: acepta sin recargar.
   if (await sinCobroVigente(db, p.conductorId)) return { ok: true, monto: 0, credito: 0 };
-  const entera = await comisionConductor(db, p);
+  // C-FLOTA-REGIMEN: en una flota, el 15 % (y nada en la gracia antes de la fecha de inicio).
+  const entera = await conComisionFlota(db, p.conductorId, p.valor, await comisionConductor(db, p));
   // C-ESPERA-PUNTOS: lo que pagaron los puntos del pasajero sale de la parte de Divoox. El conductor
   // cobra en mano el total ya rebajado y entrega la comisión rebajada igual: su precio queda entero.
   const c = entera
@@ -327,10 +330,14 @@ export async function reajustarReservaViaje(
   const actual = await reservaDeViaje(db, p.operacionId, p.conductorId);
   if (actual.monto <= 0) return 0;
   // C-PROMO-CONDUCTOR-FUNDADOR: el precio nuevo tampoco paga comisión sobre la parte invitada.
-  const entera = await comisionConductor(db, {
-    ...p,
-    valor: baseComisionConInvitada(p.valor, await fundadorDeOperacion(db, p.operacionId)),
-  });
+  const valor = baseComisionConInvitada(p.valor, await fundadorDeOperacion(db, p.operacionId));
+  // C-FLOTA-REGIMEN: con el precio nuevo, la flota sigue en su 15 %.
+  const entera = await conComisionFlota(
+    db,
+    p.conductorId,
+    valor,
+    await comisionConductor(db, { ...p, valor }),
+  );
   if (!entera) return 0;
   // C-ESPERA-PUNTOS: también con el precio nuevo, lo de los puntos sale de la parte de Divoox.
   const c = {

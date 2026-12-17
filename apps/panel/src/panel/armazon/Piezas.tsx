@@ -109,6 +109,7 @@ export function TarjetaMetrica({
   variacion,
   a,
   tono = 'neutro',
+  dinero,
 }: {
   etiqueta: string;
   valor: React.ReactNode;
@@ -119,6 +120,11 @@ export function TarjetaMetrica({
   variacion?: { texto: string; sentido: 'sube' | 'baja' | 'igual' };
   a?: string;
   tono?: Tono;
+  /**
+   * Regla global de Richard (15 dic 2026): una cifra de ganancia va SIEMPRE en verde, sobre tarjeta de
+   * fondo verde suave; un gasto, una deuda o una pérdida, en rojo.
+   */
+  dinero?: 'ganancia' | 'gasto';
 }) {
   const Flecha =
     variacion?.sentido === 'sube'
@@ -153,7 +159,7 @@ export function TarjetaMetrica({
     </>
   );
   return (
-    <li className="pd-metrica">
+    <li className={dinero ? `pd-metrica pd-metrica-${dinero}` : 'pd-metrica'}>
       {a ? (
         <Enlace a={a} className="pd-metrica-enlace">
           {cuerpo}

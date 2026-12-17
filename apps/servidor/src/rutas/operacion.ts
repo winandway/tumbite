@@ -4096,6 +4096,19 @@ export const TAREAS_RELOJ: readonly TareaReloj[] = [
   // (el aviso de Meta no siempre llega). Una lectura a Meta; escribe una fila solo si algo cambió.
   // C-GERENTE-DEL-ESTADO: la ciudad nueva de un estado con Gerente de todo el estado nace con él. Sin
   // marcas del equipo, una lectura y nada más.
+  // C-FLOTA-REGIMEN: el recordatorio del miércoles y el corte del jueves de las flotas. Cada hora; con
+  // el interruptor «Cobro semanal de las flotas» apagado (de fábrica) lee una fila de config y nada más.
+  // Encendido escribe una fila por conductor con deuda y semana (índice único) y su aviso.
+  {
+    nombre: 'flota_semana',
+    critica: false,
+    cada: 'hora',
+    escriturasEsperadas: 1000,
+    correr: async (env, db) => {
+      const { relojFlota } = await import('../flotaRegimen');
+      return relojFlota(env, db);
+    },
+  },
   {
     nombre: 'gerente_del_estado',
     critica: false,
