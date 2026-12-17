@@ -134,7 +134,7 @@ export function PuntoExacto({
         </>
       ) : null}
       <Boton
-        texto={t.confirmar}
+        texto={tipo === 'encuentro' ? t.confirmarRecogida : t.confirmar}
         testID="punto-exacto-confirmar"
         alTocar={() => {
           if (!punto) return setAviso(t.sinSenal);

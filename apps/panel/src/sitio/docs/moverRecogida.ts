@@ -34,7 +34,7 @@ export const GUIAS_MOVER_RECOGIDA: Record<Idioma, { pasajero: Guia; conductor: G
       explicacion: [
         'Antes de pagar, la app te muestra el mapa con el pin de la recogida para que confirmes que es ahí. En lugares grandes, como una universidad o un centro comercial, mueve el mapa hasta la puerta exacta donde vas a esperar.',
         'Si ya pediste y ves que el pin quedó en el lugar equivocado, toca «Mover el punto de recogida» en la tarjeta de tu viaje. Se puede mientras se busca conductor y mientras viene a recogerte.',
-        'Se abre el mapa con el pin fijo y un círculo gris. Mueve el mapa hasta el punto correcto, dentro del círculo, y toca «Confirmar este punto».',
+        'Se abre el mapa con el pin fijo y un círculo gris. Mueve el mapa hasta el punto correcto, dentro del círculo, y toca «Confirmar recogida».',
         'Tu conductor recibe un aviso al momento y su mapa y su navegación van al punto nuevo. El precio del viaje es el mismo.',
         'Puedes moverlo una vez por viaje. Cuando tu conductor llega al punto, ya no se puede mover: escríbele por el chat del viaje.',
         'Si el lugar donde estás queda fuera del círculo, cancela y pide otro viaje desde ahí. Un envío de paquete no mueve su punto de recogida.',
@@ -62,7 +62,7 @@ export const GUIAS_MOVER_RECOGIDA: Record<Idioma, { pasajero: Guia; conductor: G
       pasos: [
         'En la pantalla de tu viaje, toca «Mover el punto de recogida».',
         'Mueve el mapa hasta el punto correcto, dentro del círculo gris.',
-        'Toca «Confirmar este punto». Tu conductor ya va al punto nuevo.',
+        'Toca «Confirmar recogida». Tu conductor ya va al punto nuevo.',
       ],
       nota: 'Si te arrepientes antes de confirmar, toca la flecha para volver y el viaje sigue igual.',
     },
@@ -105,7 +105,7 @@ export const GUIAS_MOVER_RECOGIDA: Record<Idioma, { pasajero: Guia; conductor: G
       explicacion: [
         'Before you pay, the app shows the map with your pickup pin so you can confirm it’s right. In large places, like a campus or a mall, move the map to the exact entrance where you’ll wait.',
         'If you already requested and the pin is in the wrong place, tap “Move the pickup point” on your ride card. You can do it while we find a driver and while your driver is on the way.',
-        'The map opens with a fixed pin and a gray circle. Move the map to the right spot, inside the circle, and tap “Confirm this point.”',
+        'The map opens with a fixed pin and a gray circle. Move the map to the right spot, inside the circle, and tap “Confirm pickup.”',
         'Your driver gets a notification right away, and their map and navigation go to the new point. The ride price stays the same.',
         'You can move it once per ride. Once your driver arrives at the point, it can’t be moved: message them in the ride chat.',
         'If you’re outside the circle, cancel and request a new ride from where you are. Package deliveries can’t move their pickup point.',
@@ -133,7 +133,7 @@ export const GUIAS_MOVER_RECOGIDA: Record<Idioma, { pasajero: Guia; conductor: G
       pasos: [
         'On your ride screen, tap “Move the pickup point.”',
         'Move the map to the right spot, inside the gray circle.',
-        'Tap “Confirm this point.” Your driver is heading to the new point.',
+        'Tap “Confirm pickup.” Your driver is heading to the new point.',
       ],
       nota: 'If you change your mind before confirming, tap the back arrow and the ride stays the same.',
     },

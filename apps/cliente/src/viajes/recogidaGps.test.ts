@@ -40,6 +40,12 @@ describe('C-RECOGIDA-GPS-FRESCA', () => {
     expect(u).not.toContain('maxAge: 10 * 60_000');
     expect(u).toContain('Location.Accuracy.High');
   });
+  it('antes de pagar se abre el mapa con el pin y el botón dice «Confirmar recogida»', () => {
+    const p = fuente('viajes/PedirMoto.tsx');
+    expect(p).toContain('recogidaConfirmada !== puntoRecogidaClave');
+    for (const f of ['PuntoExacto.tsx', 'PuntoExacto.web.tsx'])
+      expect(fuente(f)).toContain("tipo === 'encuentro' ? t.confirmarRecogida : t.confirmar");
+  });
   it('el formulario marca de dónde salió la recogida y refresca la automática del borrador', () => {
     const p = fuente('viajes/PedirMoto.tsx');
     expect(p).toContain("recogidaOrigen: ''");
