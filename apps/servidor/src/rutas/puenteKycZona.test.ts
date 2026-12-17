@@ -120,6 +120,48 @@ describe('C-KYC-ZONA: verificaciones de la zona para los Gerentes', () => {
     expect(entrar.estado).not.toBe(200);
   });
 
+  it('«Envíales lo que falta por WhatsApp» abre para UNA persona de su ciudad; ajustes, zona, otra ciudad y comercios no (C-GERENTE-FICHA-SIN-ERRORES)', async () => {
+    const { m, a, suyo, ajeno, comercio, encender } = await escenario();
+    // Sin el permiso, nada abre.
+    expect(
+      (await m.como(a.cookie, 'POST', `admin/camila/whatsapp/${suyo.id}`, { soloVista: true }))
+        .estado,
+    ).toBe(403);
+    await encender();
+    // La vista previa de su conductor (lo que hace la ventana «WhatsApp: ¿qué falta?»).
+    const vista = await m.como(a.cookie, 'POST', `admin/camila/whatsapp/${suyo.id}`, {
+      soloVista: true,
+    });
+    expect(vista.estado, JSON.stringify(vista.datos)).toBe(200);
+    expect(vista.datos.vista).toBeTruthy();
+    // Confirmar con el canal sin configurar: no sale nada y lo dice (nunca un error mudo).
+    const mando = await m.como(a.cookie, 'POST', `admin/camila/whatsapp/${suyo.id}`, {
+      confirmar: true,
+    });
+    expect(mando.estado, JSON.stringify(mando.datos)).toBe(200);
+    expect(mando.datos.enviado).toBe(false);
+    // De otra ciudad o de un comercio: como si no existiera.
+    expect(
+      (await m.como(a.cookie, 'POST', `admin/camila/whatsapp/${ajeno.id}`, { soloVista: true }))
+        .estado,
+    ).not.toBe(200);
+    expect(
+      (await m.como(a.cookie, 'POST', `admin/camila/whatsapp/${comercio.id}`, { soloVista: true }))
+        .estado,
+    ).toBe(404);
+    // Nada del canal ni del envío masivo por zona.
+    for (const [metodo, ruta, cuerpo] of [
+      ['GET', 'admin/camila/whatsapp', undefined],
+      ['PUT', 'admin/camila/whatsapp', { activo: true }],
+      ['POST', 'admin/camila/whatsapp/plantillas/sincronizar', {}],
+      ['GET', 'admin/camila/whatsapp/zona/VE-CAR-VALENCIA', undefined],
+      ['POST', 'admin/camila/whatsapp/zona/VE-CAR-VALENCIA', { ids: [suyo.id], confirmar: true }],
+    ] as const) {
+      const r = await m.como(a.cookie, metodo, ruta, cuerpo);
+      expect(r.estado, `${metodo} ${ruta}`).toBe(403);
+    }
+  });
+
   it('al apagar el permiso se cierra de inmediato', async () => {
     const { m, a, encender } = await escenario();
     await encender();

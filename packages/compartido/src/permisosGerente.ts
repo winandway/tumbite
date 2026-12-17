@@ -47,6 +47,22 @@ export const PERMISO_SOPORTE = 'soporte.ver';
 export const PERMISO_AVISOS_CONDUCTORES = 'avisos.conductores';
 /** C-KYC-ZONA: revisar y decidir las verificaciones de SU ciudad (la bandeja del superadmin). */
 export const PERMISO_KYC_REVISAR = 'kyc.revisar';
+/**
+ * C-GERENTE-FICHA-SIN-ERRORES (17 dic 2026): los permisos del equipo con los que el puente de
+ * verificaciones (C-KYC-ZONA) deja actuar al Gerente, y los ÚNICOS que el panel le da a la ficha: lo que
+ * no está aquí (ver el dato personal completo, editar el equipo…) se esconde en su pantalla en vez de
+ * dar un error «esto no es parte de tu ciudad». El servidor y el panel leen esta misma lista.
+ */
+export const PERMISOS_FICHA_GERENTE = [
+  'kyc.ver',
+  'kyc.decidir',
+  'repartidores.ver',
+  'repartidores.documentos',
+  'repartidores.editar',
+  'repartidores.gestionar',
+  // Solo para «Envíales lo que falta por WhatsApp» a UNA persona de su ciudad.
+  'tickets.responder',
+] as const;
 /** C-PANICO-PREGUNTA: atender los pánicos de los viajes de SU ciudad como un caso (respuesta, mapa, chat). */
 export const PERMISO_PANICO_ZONA = 'panico.zona';
 

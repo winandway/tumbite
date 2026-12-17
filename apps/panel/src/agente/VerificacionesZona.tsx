@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react';
 import { ChevronRight, ShieldCheck } from 'lucide-react';
-import { ErrorApi, type Idioma, enIdioma } from '@tumbite/compartido';
+import { ErrorApi, type Idioma, PERMISOS_FICHA_GERENTE, enIdioma } from '@tumbite/compartido';
 import { RevisarKyc } from '../panel/SuperKycFicha';
 import { ModoKycZona, encenderPuenteAdmin, rutaAdmin } from '../panel/puenteAdmin';
+import { PermisosContexto } from '../panel/permisosPanel';
 import { Insignia } from '../panel/diseno/Insignia';
 import { horasDesde } from '../panel/diseno/estados';
 import { pedir } from '../panel/api';
@@ -71,6 +72,15 @@ type Fila = {
 };
 
 /** Mientras está a la vista, la ficha del superadmin habla con la puerta de zona. */
+/** Lo que la ficha puede mostrar al Gerente: solo los permisos de su puente (la misma lista del servidor). */
+const PERMITIDOS_FICHA: ReadonlySet<string> = new Set(PERMISOS_FICHA_GERENTE);
+export const PERMISOS_DE_LA_FICHA = {
+  acceso: null,
+  cargando: false,
+  puedeVer: (permiso: string) => PERMITIDOS_FICHA.has(permiso),
+  recargar: () => undefined,
+};
+
 function usePuenteZona() {
   useEffect(() => {
     const apagar = encenderPuenteAdmin(() => {
@@ -132,9 +142,13 @@ export function VerificacionesZona({
           },
         }}
       >
-        <div className="gerente-kyc-ficha" data-testid="gerente-kyc-ficha">
-          <RevisarKyc base="" idioma={idioma} id={abierto} />
-        </div>
+        {/* C-GERENTE-FICHA-SIN-ERRORES: la ficha del superadmin esconde lo que su permiso no da; aquí el
+            permiso es solo el del puente, así el ojito del dato completo y demás no salen para el Gerente. */}
+        <PermisosContexto.Provider value={PERMISOS_DE_LA_FICHA}>
+          <div className="gerente-kyc-ficha" data-testid="gerente-kyc-ficha">
+            <RevisarKyc base="" idioma={idioma} id={abierto} />
+          </div>
+        </PermisosContexto.Provider>
       </ModoKycZona.Provider>
     );
   return (
