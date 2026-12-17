@@ -1,0 +1,194 @@
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { RADIO_OFERTA_FABRICA, radioDeLaOferta } from '@tumbite/compartido';
+import { mundo } from './pruebas/ayuda';
+import { conductorDeMoto } from './pruebas/conductorMoto';
+import { repartirOperaciones } from './operaciones';
+import { olvidarRadioOferta } from './radioOferta';
+
+/**
+ * C-DESPACHO-POR-RONDAS (17 dic 2026, emergencia de El Vigía, Richard por Gerencia) — todos los países.
+ * Un cliente pidió Carro cuatro veces y nadie le respondió, con conductores conectados.
+ *
+ * Lo medido en producción (solo lectura):
+ * - El pedido de las 15:29 (UTC) no recibió ninguna oferta; el de las 15:53 tardó 143 s en recibir la
+ *   primera, para un conductor a 0,3 km que llevaba 29 minutos con la app en el fondo y sin mandar
+ *   ubicación; el de las 16:08 sí la recibió a los 50 s.
+ * - Con el latido de 90 s (C-LATIDO-LIBRE-90S), un conductor libre y quieto llegaba a tener su
+ *   ubicación guardada de hasta 143 s de edad: se salía de la ventana de 2 minutos del reparto una vez
+ *   por vuelta (medido: 4 de 8 conductores que sí reportaban cruzaron los 120 s en tres minutos).
+ * - 4 de 10 conductores de Carro «conectados» tenían la ubicación de más de 2 minutos (uno de 70): el
+ *   reparto no los veía y nadie los llamaba.
+ * - El radio de la oferta nunca crecía más allá del largo del viaje, por mucho que la búsqueda durara.
+ *
+ * Qué se hizo: la ventana de ubicación vigente sube a 3 minutos (cubre el latido), la búsqueda se amplía
+ * por rondas con el tiempo (la ubicación aceptada y el tope del viaje crecen), primero los de ubicación
+ * fresca, y la oferta le llega a quien tiene la app en el fondo por el aviso al celular.
+ */
+afterEach(() => vi.unstubAllGlobals());
+
+const ORIGEN = { lat: 25.7617, lng: -80.1918, direccion: 'Punto de recogida' };
+/** Unos 2 km al norte: un viaje corto y barato. */
+const CORTO = { lat: ORIGEN.lat + 2 / 111, lng: ORIGEN.lng, direccion: 'Cerca' };
+
+function sinRed() {
+  vi.stubGlobal('fetch', async (url: string, init?: RequestInit) => {
+    if (String(url).includes('exp.host')) {
+      const n = (JSON.parse(String(init?.body)) as unknown[]).length;
+      return Response.json({ data: Array.from({ length: n }, () => ({ status: 'ok' })) });
+    }
+    return new Response('{}', { status: 200 });
+  });
+}
+
+type Servicio = 'moto' | 'carro';
+
+async function escenario(servicio: Servicio = 'moto') {
+  sinRed();
+  const m = mundo({}, { host: 'staging.tumbite.com' });
+  olvidarRadioOferta(m.DB);
+  const admin = await m.cuenta('admin', 'Soporte Divoox');
+  const cliente = await m.cuenta('cliente', 'Paula Pasajera');
+  await m.llamar(
+    'PUT',
+    `/datos/admin/servicios/${servicio}`,
+    { estado: 'disponible' },
+    admin.token,
+  );
+  await m.llamar(
+    'PUT',
+    `/datos/admin/servicios/${servicio}/zonas/US-FL-MIAMI`,
+    { estado: 'disponible' },
+    admin.token,
+  );
+  await m.llamar(
+    'POST',
+    '/datos/admin/viajes/tarifas',
+    {
+      servicio,
+      zona: 'US-FL-MIAMI',
+      tarifa: { base: 100, porKm: 50, porMinuto: 5, minimo: 150 },
+      motivo: 'Tarifa de prueba',
+    },
+    admin.token,
+  );
+  /** Un conductor conectado, con ubicación fresca, a `km` al norte de la recogida. */
+  const conductorA = (km: number) =>
+    conductorDeMoto(m, { lat: ORIGEN.lat + km / 111, lng: ORIGEN.lng }, 'US-FL-MIAMI', servicio);
+  const cotizar = (destino = CORTO) =>
+    m.llamar('POST', '/datos/viajes/cotizar', { servicio, origen: ORIGEN, destino }, cliente.token);
+  const pedir = async (destino = CORTO) => {
+    const cot = await cotizar(destino);
+    expect(cot.estado).toBe(201);
+    const v = await m.llamar(
+      'POST',
+      '/datos/viajes',
+      { cotizacionId: cot.datos.cotizacion.id, metodoPago: 'efectivo' },
+      cliente.token,
+    );
+    expect(v.estado).toBe(201);
+    return v.datos.viaje.id as string;
+  };
+  const ofertas = async (id: string) =>
+    (
+      await m.DB.prepare(
+        'SELECT conductor_id, km FROM ofertas_operacion WHERE operacion_id = ? ORDER BY creada_en',
+      )
+        .bind(id)
+        .all<{ conductor_id: string; km: number }>()
+    ).results;
+  /** Pasa el tiempo: el viaje lleva `min` minutos buscando. */
+  const buscandoHace = async (id: string, min: number) => {
+    await m.DB.prepare('UPDATE operaciones SET creado_en = datetime(creado_en, ?) WHERE id = ?')
+      .bind(`-${min} minutes`, id)
+      .run();
+    await m.DB.prepare(
+      "UPDATE eventos_operacion SET creado_en = datetime(creado_en, ?) WHERE operacion_id = ? AND estado_nuevo = 'buscando'",
+    )
+      .bind(`-${min} minutes`, id)
+      .run();
+  };
+  const repartir = () => repartirOperaciones({ DB: m.DB, ...m.extra } as never, m.DB);
+  return { m, admin, cliente, conductorA, cotizar, pedir, ofertas, buscandoHace, repartir };
+}
+
+/** Hace `seg` segundos que el conductor mandó su ubicación guardada. */
+const ubicadoHace = (m: Awaited<ReturnType<typeof escenario>>['m'], id: string, seg: number) =>
+  m.DB.prepare("UPDATE repartidores SET ubicacion_en = datetime('now', ?) WHERE usuario_id = ?")
+    .bind(`-${seg} seconds`, id)
+    .run();
+
+describe('C-DESPACHO-POR-RONDAS · la ubicación vigente cubre el latido de 90 s', () => {
+  it('el conductor libre y quieto, con su ubicación de 150 s (dentro de su latido), recibe la oferta', async () => {
+    const { m, conductorA, pedir, ofertas, repartir } = await escenario('carro');
+    const quieto = await conductorA(1);
+    await ubicadoHace(m, quieto.id, 150);
+    const id = await pedir(CORTO);
+    await repartir();
+    expect((await ofertas(id)).map((o) => o.conductor_id)).toEqual([quieto.id]);
+  });
+});
+
+describe('C-DESPACHO-POR-RONDAS · el reparto llega al que tiene la app en el fondo', () => {
+  it('al empezar, solo a los de ubicación fresca; a los 2 minutos, también al de 8 minutos de ubicación', async () => {
+    const { m, conductorA, pedir, ofertas, buscandoHace, repartir } = await escenario('carro');
+    const enElFondo = await conductorA(1);
+    await ubicadoHace(m, enElFondo.id, 8 * 60);
+    const id = await pedir(CORTO);
+    await repartir();
+    expect(await ofertas(id)).toEqual([]);
+    await buscandoHace(id, 2);
+    await repartir();
+    expect((await ofertas(id)).map((o) => o.conductor_id)).toEqual([enElFondo.id]);
+  });
+
+  it('el de ubicación fresca va primero aunque el del fondo esté más cerca', async () => {
+    const { m, conductorA, pedir, ofertas, buscandoHace, repartir } = await escenario('carro');
+    const enElFondo = await conductorA(0.5);
+    await ubicadoHace(m, enElFondo.id, 8 * 60);
+    const fresco = await conductorA(2.5);
+    const id = await pedir(CORTO);
+    await buscandoHace(id, 2);
+    await repartir();
+    expect((await ofertas(id)).map((o) => o.conductor_id)[0]).toBe(fresco.id);
+  });
+
+  it('un fantasma de horas (ubicación de 3 horas) nunca recibe la oferta', async () => {
+    const { m, conductorA, pedir, ofertas, buscandoHace, repartir } = await escenario('carro');
+    const fantasma = await conductorA(1);
+    await ubicadoHace(m, fantasma.id, 3 * 3600);
+    const id = await pedir(CORTO);
+    await buscandoHace(id, 9);
+    await repartir();
+    expect(await ofertas(id)).toEqual([]);
+  });
+});
+
+describe('C-DESPACHO-POR-RONDAS · el radio se amplía por rondas hasta el techo', () => {
+  it('la regla: tope del viaje al empezar; pasados 2 minutos crece por minuto; nunca pasa del techo', () => {
+    const v = { servicio: 'carro', pais: 'VE', kmViaje: 1.5 };
+    expect(radioDeLaOferta(RADIO_OFERTA_FABRICA, { ...v, minutosBuscando: 0 })).toEqual({
+      radioKm: 4,
+      topeKm: 4,
+    });
+    expect(radioDeLaOferta(RADIO_OFERTA_FABRICA, { ...v, minutosBuscando: 2 }).topeKm).toBe(4);
+    expect(radioDeLaOferta(RADIO_OFERTA_FABRICA, { ...v, minutosBuscando: 5 }).topeKm).toBe(7);
+    expect(radioDeLaOferta(RADIO_OFERTA_FABRICA, { ...v, minutosBuscando: 60 })).toEqual({
+      radioKm: 10,
+      topeKm: 10,
+    });
+  });
+
+  it('un viaje corto de Carro: a 5,5 km no se ofrece al empezar, sí a los 4 minutos; a 12 km nunca', async () => {
+    const { conductorA, pedir, ofertas, buscandoHace, repartir } = await escenario('carro');
+    const aSeis = await conductorA(5.5);
+    await conductorA(12);
+    const id = await pedir(CORTO);
+    expect(await ofertas(id)).toEqual([]);
+    await buscandoHace(id, 4);
+    await repartir();
+    expect((await ofertas(id)).map((o) => o.conductor_id)).toEqual([aSeis.id]);
+    await buscandoHace(id, 9);
+    await repartir();
+    expect((await ofertas(id)).map((o) => o.conductor_id)).toEqual([aSeis.id]);
+  });
+});
