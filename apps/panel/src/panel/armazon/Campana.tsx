@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Bell } from 'lucide-react';
 import type { Idioma } from '@tumbite/compartido';
+import { cantidadExacta } from './contador';
 import { Enlace } from '../../Enlace';
 import { pedir } from '../api';
 import { AyudaAqui } from '../AyudaAqui';
@@ -144,7 +145,7 @@ export function Campana({ campana, idioma }: { campana: CampanaArmazon; idioma: 
         <Bell size={20} aria-hidden="true" />
         {sinLeer > 0 ? (
           <span className="pd-campana-numero" aria-hidden="true">
-            {sinLeer > 99 ? '99+' : sinLeer}
+            {cantidadExacta(sinLeer, idioma)}
           </span>
         ) : null}
       </button>

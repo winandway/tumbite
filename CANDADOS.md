@@ -305,6 +305,7 @@ commit regenera este índice solo (C-CANDADOS-UN-ARCHIVO).
 - [C-CONTACTO-DE-ATENCION](docs/candados/C-CONTACTO-DE-ATENCION.md) · C-CONTACTO-DE-ATENCION · el Gerente de Zona (o el equipo) elige quién atiende a los conductores (15 dic 2026) — todos los países · servidor, panel, Driver
 - [C-CONTACTO](docs/candados/C-CONTACTO.md) · C-CONTACTO — puerta pública de contacto que abre un caso real (2 nov 2026, pedido de Richard por el gerente de correo, todos los países)
 - [C-CONTACTO2-EDITABLE](docs/candados/C-CONTACTO2-EDITABLE.md) · C-CONTACTO2-EDITABLE: el segundo contacto de emergencia de una línea se corrige desde el panel (21 nov 2026, pedido de Gerencia para El Vigía) — todos los países
+- [C-CONTADOR-EXACTO](docs/candados/C-CONTADOR-EXACTO.md) · C-CONTADOR-EXACTO · todo contador del menú y de la campana dice el número exacto, nunca «99+» (17 dic 2026, orden de Richard) — todos los países · panel
 - [C-CONTADORES-DE-TAREA](docs/candados/C-CONTADORES-DE-TAREA.md) · C-CONTADORES-DE-TAREA · Los números del menú son tareas: no bajan por mirar, bajan al hacerlas, y ninguno se queda pegado (Richard, 23 nov 2026) — todos los países
 - [C-CONTRATO-APPS](docs/candados/C-CONTRATO-APPS.md) · C-CONTRATO-APPS (2 nov 2026, CON-1) — todos los países
 - [C-CONTRATO-FIRMA](docs/candados/C-CONTRATO-FIRMA.md) · C-CONTRATO-FIRMA · los contratos de Gerente de Zona se firman en línea y lo firmado no se toca (6 dic 2026, orden de Richard por Gerencia) — todos los países · servidor, web pública y superadmin
