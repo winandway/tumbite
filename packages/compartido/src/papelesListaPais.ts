@@ -31,6 +31,23 @@ import { NOMBRE_SEGURO, PAPEL_SEGURO_VIEJO } from './seguroUnico';
 export type DondePapel = 'conductor' | 'vehiculo';
 
 /**
+ * C-POR-REVISAR-UNA-COLA (17 dic 2026, Richard): «Vence el» solo se pide en los papeles que vencen
+ * (licencia, certificado médico, seguro, inspección, permiso); nunca en las fotos del vehículo ni en el
+ * registro. Una sola pieza para toda pantalla donde el equipo aprueba un papel.
+ */
+export const PAPELES_QUE_VENCEN: ReadonlySet<string> = new Set([
+  'licencia_moto',
+  'licencia_conducir',
+  'certificado_medico',
+  'antecedentes_penales',
+  'seguro',
+  'seguro_pasajeros',
+  'inspeccion',
+  'permiso_sanitario',
+]);
+export const papelVence = (tipo: string): boolean => PAPELES_QUE_VENCEN.has(tipo);
+
+/**
  * Los tipos de papel del VEHÍCULO que se pueden pedir (los de `vehiculo_documentos`).
  * C-SEGURO-UNICO (12 dic 2026): el seguro de pasajeros ya no se pide; una lista guardada que lo
  * traiga lo pierde al leerse (`normalizarLista`).

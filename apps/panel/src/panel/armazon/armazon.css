@@ -1466,6 +1466,17 @@
   border-color: var(--pd-negro);
   color: #fff;
 }
+/* C-POR-REVISAR-UNA-COLA: «Documentos por revisar» en cero (nada espera al equipo) se pone verde. */
+.pd-contenido .super-filtros button.al-dia {
+  background: #e6f4ea;
+  border-color: #1a7f37;
+  color: #14532d;
+}
+.pd-contenido .super-filtros button.al-dia.activa {
+  background: #1a7f37;
+  border-color: #1a7f37;
+  color: #fff;
+}
 
 /* ───────── Formularios: una etiqueta arriba de cada campo, casillas en su propia línea ───────── */
 .pd-contenido .formulario,

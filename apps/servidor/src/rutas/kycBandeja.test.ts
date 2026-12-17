@@ -654,6 +654,10 @@ describe('C-VERIFICACIONES-BANDEJA · mirar no escribe y lee poco (con el volume
     // Cinco aperturas de la bandeja: unas pocas filas por consulta, nunca una tabla grande entera.
     // C-PENDIENTES-SOLO-NUEVOS (2 dic 2026): +100 por el contador de «Le falta algo» (unas 20 filas por
     // apertura) y la lista corta de «ya pueden trabajar» (una vez, guardada 20 s).
-    expect(filas, detalle).toBeLessThan(700);
+    // C-POR-REVISAR-UNA-COLA (17 dic 2026): +50 (medido: 670 → 704). «Por revisar» ahora cuenta también los
+    // documentos del vehículo subidos y sin revisar (una pata más de la cola, por su índice de estado) y
+    // parte de las personas con algo subido, no de la tabla de verificación. No es un recorrido de tabla
+    // entera: es una pata más del conteo de las cinco aperturas.
+    expect(filas, detalle).toBeLessThan(750);
   });
 });

@@ -187,6 +187,10 @@ export const POR_DECIDIR_PERSONAS = `SELECT id, MIN(desde) AS desde FROM (
     SELECT usuario_id AS id, enviado_en AS desde FROM kyc WHERE estado = 'pendiente'
     UNION ALL SELECT conductor_id, actualizado_en FROM vehiculos WHERE estado = 'en_revision'
     UNION ALL SELECT conductor_id, creado_en FROM conductor_documentos WHERE estado = 'pendiente'
+    -- C-POR-REVISAR-UNA-COLA: cada documento del vehículo subido y sin revisar (foto del frente, de la
+    -- placa, registro, seguro…), aunque el vehículo ya esté aprobado.
+    UNION ALL SELECT v.conductor_id, d.creado_en FROM vehiculo_documentos d JOIN vehiculos v ON v.id = d.vehiculo_id
+      WHERE d.estado = 'pendiente' AND v.estado NOT IN ('retirado', 'suspendido')
   ) GROUP BY id`;
 /** Horas que una verificación enviada puede esperar antes de volverse urgente. */
 export const HORAS_VERIFICACION_URGENTE = 24;
