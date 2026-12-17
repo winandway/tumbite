@@ -34,6 +34,8 @@ export function Mapa({
   etiquetas,
   direccionDestino,
   vistaPrevia = false,
+  centroInicial = null,
+  ruta: rutaDada,
 }: {
   yo: Punto | null;
   restaurante?: Punto | null;
@@ -52,6 +54,16 @@ export function Mapa({
    * siempre encuadrado en la recogida, el destino y el conductor.
    */
   vistaPrevia?: boolean;
+  /**
+   * C-MAPA-AL-ABRIR: dónde abrir el mapa mientras todavía no hay lectura del GPS (la última posición
+   * conocida). Solo centra: no dibuja al conductor ahí.
+   */
+  centroInicial?: Punto | null;
+  /**
+   * C-RUTA-AL-PASAJERO: la línea que se dibuja (por las calles, o recta mientras llega). Sin esto, la
+   * línea de siempre: de la recogida al destino.
+   */
+  ruta?: readonly Punto[] | null;
 }) {
   const mapa = useRef<MapView>(null);
   const puntos = [yo, restaurante ?? null, casa ?? null].filter((p): p is Punto => p != null);
@@ -121,8 +133,9 @@ export function Mapa({
   ]);
   // C-MAPA-ABRE-DONDE-ESTAS: sin ningún punto todavía no hay mapa (nunca una ciudad fija): queda el
   // hueco gris del mismo alto hasta que llega la ubicación.
-  const centro = yo ?? restaurante ?? casa ?? marcadores[0]?.punto ?? zonasDemanda[0] ?? null;
-  const ruta = restaurante && casa ? [restaurante, casa] : null;
+  const centro =
+    yo ?? restaurante ?? casa ?? marcadores[0]?.punto ?? zonasDemanda[0] ?? centroInicial ?? null;
+  const ruta = rutaDada ?? (restaurante && casa ? [restaurante, casa] : null);
   if (!centro)
     return (
       <View testID="mapa-sin-ubicacion" style={{ height: alto, backgroundColor: '#E9EEF5' }} />

@@ -342,6 +342,8 @@ export async function borrarCuenta(
     // C-VIAJE-DIRECTO (17 dic 2026): con quién pidió directo con el código (solo sirve para los topes).
     db.prepare('DELETE FROM viajes_directos WHERE cliente_id = ?1').bind(u.id),
     db.prepare('DELETE FROM viajes_directos WHERE conductor_id = ?1').bind(u.id),
+    // C-PRUEBA-TIMBRE: las pruebas de timbre de un conductor se van con su cuenta.
+    db.prepare('DELETE FROM pruebas_timbre WHERE conductor_id = ?1').bind(u.id),
     db
       .prepare(
         `UPDATE rutinas_viaje SET estado = 'borrada', nombre = '', origen_direccion = '', destino_direccion = '',
