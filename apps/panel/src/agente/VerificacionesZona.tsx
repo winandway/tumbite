@@ -98,7 +98,16 @@ export function VerificacionesZona({
   const [vuelta, setVuelta] = useState(0);
   useEffect(() => {
     let vivo = true;
-    pedir<{ solicitudes: Fila[] }>('GET', `/datos/admin/kyc?estado=${estado}`)
+    // C-DOS-BANDEJAS (17 dic 2026): el Gerente de Zona ve en UNA lista todo lo que espera en su zona: las
+    // cuentas nuevas primero y, después, los documentos sueltos. Cada persona sale en una sola de las dos.
+    const leer = (e: string) =>
+      pedir<{ solicitudes: Fila[] }>('GET', `/datos/admin/kyc?estado=${e}`);
+    (estado === 'por_revisar'
+      ? Promise.all([leer('cuentas_nuevas'), leer('por_revisar')]).then(([n, d]) => ({
+          solicitudes: [...(n.solicitudes ?? []), ...(d.solicitudes ?? [])],
+        }))
+      : leer(estado)
+    )
       .then((r) => {
         if (!vivo) return;
         setError('');

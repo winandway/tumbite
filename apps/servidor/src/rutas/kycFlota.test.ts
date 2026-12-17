@@ -265,7 +265,7 @@ describe('C-VERIFICACIONES-FLOTA · la franja', () => {
     expect(nombres(camion)).toEqual(['Gabi Camion']);
     // Los números de las pestañas siguen al filtro.
     expect(camion.datos.totales.no_pueden).toBe(1);
-    const autos = await bandeja(m, admin.token, `estado=por_revisar&vehiculo=auto`);
+    const autos = await bandeja(m, admin.token, `estado=cuentas_nuevas&vehiculo=auto`);
     expect(nombres(autos)).toEqual(['Dani Auto']);
     // El país y el estado del selector también filtran la lista.
     const merida = await bandeja(m, admin.token, 'estado=no_pueden&zonaPais=VE&zonaEstado=VE-MER');

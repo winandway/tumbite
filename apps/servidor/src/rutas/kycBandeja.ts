@@ -36,14 +36,19 @@ import { patronLike } from '../limitesD1';
 /**
  * C-KYC-UN-SOLO-LUGAR (6 dic 2026, Richard: «cuando yo le dé a ese filtro, todo el tiempo voy a andar
  * allí… muy confuso») — todos los países. Cada persona está en UNA sola pestaña, según su estado real:
- * - «por_revisar»: tiene algo subido y sin revisar (su identidad, su vehículo o un papel), venga de
- *   donde venga. Es la cola de trabajo: quien lleva más tiempo esperando, arriba
- *   (C-VERIFICACION-MAS-VIEJA-PRIMERO).
+ * C-DOS-BANDEJAS (17 dic 2026, Richard: «cuando alguien llama diciendo "verifica a la persona que se
+ *   acaba de registrar", no la encuentro»): la cola se parte en dos, y una persona NUNCA sale en las dos.
+ * - «cuentas_nuevas» (la de primera, la del día a día): quien se registró, envió su verificación y su
+ *   identidad todavía no está decidida. Lo más nuevo arriba.
+ * - «por_revisar» («Documentos por revisar»): cuentas con la identidad ya decidida (aprobada, rechazada,
+ *   sin poder trabajar) o que nunca la enviaron, que subieron un documento suelto después: inspección,
+ *   seguro, la foto nueva de la moto. Lo más nuevo arriba, con su fecha.
  * - «pueden_trabajar»: nada por revisar y la regla única (`quienesPuedenTrabajar`) dice que puede.
  * - «no_pueden»: nada por revisar, identidad aprobada, y todavía no puede (le falta algo suyo).
  * - «rechazado» y «sin_enviar», como antes, sin quien tenga algo por revisar.
  */
 export const ESTADOS_BANDEJA = [
+  'cuentas_nuevas',
   'por_revisar',
   'pueden_trabajar',
   'no_pueden',
@@ -53,14 +58,14 @@ export const ESTADOS_BANDEJA = [
 export type EstadoBandeja = (typeof ESTADOS_BANDEJA)[number];
 /** Los nombres viejos (un enlace o una preferencia guardada) caen en su pestaña nueva. */
 const ESTADOS_VIEJOS: Readonly<Record<string, EstadoBandeja>> = {
-  pendiente: 'por_revisar',
+  pendiente: 'cuentas_nuevas',
   le_falta_algo: 'por_revisar',
   aprobado: 'pueden_trabajar',
 };
 export const leerEstadoBandeja = (v: string | undefined | null): EstadoBandeja =>
   (ESTADOS_BANDEJA as readonly string[]).includes(v ?? '')
     ? (v as EstadoBandeja)
-    : (new Map(Object.entries(ESTADOS_VIEJOS)).get(v ?? '') ?? 'por_revisar');
+    : (new Map(Object.entries(ESTADOS_VIEJOS)).get(v ?? '') ?? 'cuentas_nuevas');
 
 /** Filas por página. */
 export const POR_PAGINA_BANDEJA = 50;
@@ -235,17 +240,17 @@ export function condicionBusqueda(
 
 export const ORDENES_BANDEJA = ['espera', 'nuevo', 'cerca'] as const;
 export type OrdenBandeja = (typeof ORDENES_BANDEJA)[number];
-/** El orden pedido; lo desconocido (o el viejo «llegada», guardado en una preferencia) cae en «espera». */
+/** El orden pedido; lo desconocido cae en «nuevo»: C-DOS-BANDEJAS, lo más nuevo siempre arriba. */
 export const leerOrdenBandeja = (v: string | undefined | null): OrdenBandeja =>
-  v === 'nuevo' || v === 'cerca' ? v : 'espera';
+  v === 'espera' || v === 'cerca' ? v : 'nuevo';
 
 export type FiltrosBandeja = {
   estado: EstadoBandeja;
   /**
-   * Solo en «Por revisar». C-VERIFICACION-MAS-VIEJA-PRIMERO (16 dic 2026, Richard: «el de 14 horas
-   * debe de estar de primero… y el de hace una hora debe estar de último en la fila»): «espera» (por
-   * defecto) = quien lleva más tiempo esperando arriba; «nuevo» = lo último que llegó arriba;
-   * «cerca» = primero quien está más cerca de activarse (C-VERIFICACION-UNICA).
+   * Solo en las dos bandejas de trabajo. C-DOS-BANDEJAS (17 dic 2026, Richard): «nuevo» (por defecto) =
+   * lo último que llegó arriba; «espera» = quien lleva más tiempo esperando arriba (era el orden de
+   * C-VERIFICACION-MAS-VIEJA-PRIMERO, 16 dic, y quedó como opción); «cerca» = primero quien está más
+   * cerca de activarse (C-VERIFICACION-UNICA).
    */
   orden?: OrdenBandeja;
   zona: string;
@@ -443,8 +448,16 @@ export const NO_PUEDEN_SQL = (kyc = 'k') =>
   `(NOT ${POR_DECIDIR_SQL(kyc)} AND ${kyc}.estado = 'aprobado' AND NOT ${PUEDE_SQL(kyc)})`;
 const RECHAZADO_SQL = (kyc = 'k') =>
   `(NOT ${POR_DECIDIR_SQL(kyc)} AND ${kyc}.estado = 'rechazado')`;
+/**
+ * C-DOS-BANDEJAS: ¿su identidad está enviada y todavía sin decidir? Quien sí, es una «cuenta nueva»; quien
+ * tiene algo por revisar con la identidad ya decidida (o nunca enviada), «documentos por revisar». Por la
+ * llave de la verificación: una sola búsqueda por persona.
+ */
+export const NUEVA_SQL = (col: string) =>
+  `EXISTS (SELECT 1 FROM kyc kn WHERE kn.usuario_id = ${col} AND kn.estado = 'pendiente')`;
 /** La condición de cada pestaña (sin «Sin enviar», que sale de las cuentas). */
 const CONDICION_PESTANA = new Map<EstadoBandeja, string>([
+  ['cuentas_nuevas', POR_REVISAR_SQL()],
   ['por_revisar', POR_REVISAR_SQL()],
   ['pueden_trabajar', PUEDEN_SQL()],
   ['no_pueden', NO_PUEDEN_SQL()],
@@ -479,12 +492,14 @@ export function consultaPagina(f: FiltrosBandeja, despues: string) {
   const estado = f.estado === 'sin_enviar' ? 'por_revisar' : f.estado;
   // «Por revisar» es la cola, por la fecha de lo último que subió (la misma de «Espera hace 14 h»):
   // por defecto quien lleva más tiempo esperando arriba (C-VERIFICACION-MAS-VIEJA-PRIMERO).
-  const revisar = estado === 'por_revisar';
+  const revisar = estado === 'por_revisar' || estado === 'cuentas_nuevas';
   // La persona de la fila: en la cola, de quien subió algo (con o sin fila de kyc); en las demás, de la fila de kyc.
   const P = revisar ? 'pr.id' : 'k.usuario_id';
   const comun = condicionesBandeja(f, P);
   const donde = [
-    ...(revisar ? [] : [CONDICION_PESTANA.get(estado) ?? POR_REVISAR_SQL()]),
+    ...(revisar
+      ? [estado === 'cuentas_nuevas' ? NUEVA_SQL(P) : `NOT ${NUEVA_SQL(P)}`]
+      : [CONDICION_PESTANA.get(estado) ?? POR_REVISAR_SQL()]),
     ...comun.sql,
   ];
   const valores: unknown[] = [
@@ -494,6 +509,7 @@ export function consultaPagina(f: FiltrosBandeja, despues: string) {
   // «Más cerca de activarse» ordena de otra forma: una sola página, sin cursor.
   const cerca = revisar && f.orden === 'cerca';
   // Las demás pestañas siguen con lo más reciente arriba (lo último que se decidió).
+  // C-DOS-BANDEJAS: por defecto lo más nuevo arriba; «espera» (el que más lleva esperando) se pide aparte.
   const antiguo = revisar && !cerca && leerOrdenBandeja(f.orden) === 'espera';
   const cursor = cerca ? null : leerCursor(despues);
   const fecha = revisar ? `COALESCE(${ULTIMA_SUBIDA_SQL(P)}, '')` : FECHA_ORDEN;
@@ -559,7 +575,7 @@ export function consultaTotales(f: Omit<FiltrosBandeja, 'estado'>) {
     : DESDE_BANDEJA;
   return {
     sql: `SELECT estado, COUNT(*) AS n FROM (
-        SELECT 'por_revisar' AS estado ${colaSencilla ? DESDE_POR_REVISAR_SENCILLO : DESDE_POR_REVISAR}${cola.sql.length ? ` WHERE ${cola.sql.join(' AND ')}` : ''}
+        SELECT CASE WHEN ${NUEVA_SQL('pr.id')} THEN 'cuentas_nuevas' ELSE 'por_revisar' END AS estado ${colaSencilla ? DESDE_POR_REVISAR_SENCILLO : DESDE_POR_REVISAR}${cola.sql.length ? ` WHERE ${cola.sql.join(' AND ')}` : ''}
         UNION ALL
         SELECT CASE
           WHEN ${POR_DECIDIR_SQL()} THEN NULL

@@ -24,3 +24,4 @@
   - No pedir «Vence el» en una foto.
   - No aprobar ni rechazar nada desde el barrido: eso lo decide una persona en el panel.
 - **Reemplaza a:** la pestaña «Vehículos» de C-VERIFICACIONES-VEHICULOS (el resto de ese candado, el número del menú por persona, sigue en pie).
+- **Cambio del 17 dic 2026 (orden de Richard):** la cola única se partió en dos bandejas, «Cuentas nuevas» y «Documentos por revisar», sin nadie en las dos (C-DOS-BANDEJAS). Todo documento subido sigue entrando por una de las dos.

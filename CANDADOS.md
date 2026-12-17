@@ -412,6 +412,7 @@ commit regenera este índice solo (C-CANDADOS-UN-ARCHIVO).
 - [C-DOCUMENTO-VENCIDO-CLARO](docs/candados/C-DOCUMENTO-VENCIDO-CLARO.md) · C-DOCUMENTO-VENCIDO-CLARO y C-VEHICULO-SIN-ENVIAR · Camila pide el documento vigente y recuerda enviar el vehículo (Richard, 25 nov 2026) — todos los países · servidor y panel
 - [C-DOMINIO-DIVOOX](docs/candados/C-DOMINIO-DIVOOX.md) · C-DOMINIO-DIVOOX: divoox.com es la dirección principal (23 oct 2026)
 - [C-DOMINIO-WEB-APPS](docs/candados/C-DOMINIO-WEB-APPS.md) · C-DOMINIO-WEB-APPS (27 oct 2026)
+- [C-DOS-BANDEJAS](docs/candados/C-DOS-BANDEJAS.md) · C-DOS-BANDEJAS · «Cuentas nuevas» y «Documentos por revisar» son dos bandejas aparte, cada una con su contador exacto, lo más nuevo arriba y una persona nunca en las dos (17 dic 2026, orden de Richard, víspera de la prueba piloto de Valencia) — todos los países · servidor y panel
 - [C-DOS-CAJAS-VISIBLES](docs/candados/C-DOS-CAJAS-VISIBLES.md) · C-DOS-CAJAS-VISIBLES (14 dic 2026, Gerencia por orden de Richard) — Venezuela (todo país con fondo en su moneda) · panel y superadmin
 - [C-DOS-VEHICULOS](docs/candados/C-DOS-VEHICULOS.md) · C-DOS-VEHICULOS · Moto y carro con el mismo protagonismo en la ficha (1 dic 2026, Richard con el primer carro aprobado en San Félix: «hay que darle protagonismo a los dos tipos de vehículos») — todos los países
 - [C-DRIVER-DICE-CONDUCTOR](docs/candados/C-DRIVER-DICE-CONDUCTOR.md) · C-DRIVER-DICE-CONDUCTOR: en Divoox Driver se dice «conductor», no «repartidor» (22 nov 2026, Richard) — todos los países

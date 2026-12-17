@@ -297,7 +297,7 @@ test('el panel del superadmin se ve bien a 375 px en cada pantalla', async ({
         .click({ timeout: 15_000 });
       await revisar('verifications-ficha');
       // C-KYC-UN-SOLO-LUGAR: cada pestaña nueva (con su nombre largo y su explicación) cabe a 375 px.
-      for (const estado of ['por_revisar', 'pueden_trabajar', 'no_pueden']) {
+      for (const estado of ['cuentas_nuevas', 'por_revisar', 'pueden_trabajar', 'no_pueden']) {
         await p.goto(`/panel${ruta ? `/${ruta}` : ''}/verifications`);
         await p.getByTestId(`pestana-${estado}`).click({ timeout: 15_000 });
         await expect(p.getByTestId(`pestana-${estado}`)).toHaveAttribute('aria-selected', 'true');

@@ -271,7 +271,7 @@ describe('C-VERIFICACION-UNICA: un pendiente por conductor en Verificaciones', (
     expect(await s.menu()).toBe(0);
   });
 
-  it('«más cerca de activarse» pone primero a quien le falta menos; por defecto, quien más espera arriba (C-VERIFICACION-MAS-VIEJA-PRIMERO)', async () => {
+  it('«más cerca de activarse» pone primero a quien le falta menos; por defecto, lo más nuevo arriba (C-DOS-BANDEJAS)', async () => {
     const s = await escenario();
     const otro = await s.m.cuenta('repartidor', 'Conductor sin moto');
     // Envió su identidad DESPUÉS de que la moto del primero llegara a revisión.
@@ -280,18 +280,21 @@ describe('C-VERIFICACION-UNICA: un pendiente por conductor en Verificaciones', (
     )
       .bind(otro.id)
       .run();
-    const r = await s.equipo(
-      'GET',
-      '/datos/admin/kyc?estado=por_revisar&cuentas=todas&orden=cerca',
-    );
-    expect(r.datos.solicitudes.map((x: { id: string }) => x.id)).toEqual([s.rep.id, otro.id]);
-    const espera = await s.equipo('GET', '/datos/admin/kyc?estado=por_revisar&cuentas=todas');
-    expect(espera.datos.solicitudes.map((x: { id: string }) => x.id)).toEqual([s.rep.id, otro.id]);
-    const nuevo = await s.equipo(
-      'GET',
-      '/datos/admin/kyc?estado=por_revisar&cuentas=todas&orden=nuevo',
-    );
-    expect(nuevo.datos.solicitudes.map((x: { id: string }) => x.id)).toEqual([otro.id, s.rep.id]);
+    const ids = (r: { datos: { solicitudes: { id: string }[] } }) =>
+      r.datos.solicitudes.map((x) => x.id);
+    // C-DOS-BANDEJAS (17 dic 2026): quien espera su identidad es una cuenta nueva; quien tiene la identidad
+    // decidida y su moto por revisar, un documento por revisar. Nunca los dos en la misma bandeja.
+    const nuevas = await s.equipo('GET', '/datos/admin/kyc?estado=cuentas_nuevas&cuentas=todas');
+    expect(ids(nuevas)).toEqual([otro.id]);
+    const docs = await s.equipo('GET', '/datos/admin/kyc?estado=por_revisar&cuentas=todas');
+    expect(ids(docs)).toEqual([s.rep.id]);
+    // Cada orden devuelve a la misma persona de su bandeja (con una sola fila no cambia el orden).
+    for (const orden of ['cerca', 'nuevo', 'espera'])
+      expect(
+        ids(
+          await s.equipo('GET', `/datos/admin/kyc?estado=por_revisar&cuentas=todas&orden=${orden}`),
+        ),
+      ).toEqual([s.rep.id]);
   });
 });
 
