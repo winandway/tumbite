@@ -365,6 +365,7 @@ commit regenera este índice solo (C-CANDADOS-UN-ARCHIVO).
 - [C-DESPACHO-CATALOGO--3](docs/candados/C-DESPACHO-CATALOGO--3.md) · C-DESPACHO-CATALOGO · arreglos de la revisión (NXT-6y, 3 nov 2026). Todos los países.
 - [C-DESPACHO-CATALOGO](docs/candados/C-DESPACHO-CATALOGO.md) · C-DESPACHO-CATALOGO (NXT-6, 3 nov 2026). Todos los países.
 - [C-DESPACHO-LOTES](docs/candados/C-DESPACHO-LOTES.md) · C-DESPACHO-LOTES (ETP-5, 3 nov 2026). Todos los países.
+- [C-DESPACHO-POR-RONDAS](docs/candados/C-DESPACHO-POR-RONDAS.md) · C-DESPACHO-POR-RONDAS · el reparto no deja sin oferta a un conductor conectado: ubicación vigente de 3 minutos y búsqueda que se amplía por rondas, como Uber y DiDi (17 dic 2026, Richard por Gerencia, emergencia de El Vigía) — todos los países · servidor
 - [C-DESPACHO-SALDO-ETAPAS](docs/candados/C-DESPACHO-SALDO-ETAPAS.md) · C-DESPACHO-SALDO-ETAPAS (ETP-1, 3 nov 2026). Venezuela y Colombia (cobro directo); el resto no cambia.
 - [C-DESTINO-EN-EL-PAIS](docs/candados/C-DESTINO-EN-EL-PAIS.md) · C-DESTINO-EN-EL-PAIS · La recogida en una ciudad abierta; el destino en cualquier punto del mismo país (25 nov 2026) — todos los países · servidor, panel y Docs; las apps NO cambian
 - [C-DESTINO-TABULADOR](docs/candados/C-DESTINO-TABULADOR.md) · C-DESTINO-TABULADOR (26 nov 2026) — al buscar el destino, los lugares del tabulador de su ciudad primero y solo su país — toda ciudad con tabulador
