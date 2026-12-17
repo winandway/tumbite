@@ -3323,6 +3323,29 @@ describe('avisos a 5 y 2 minutos, SMS de respaldo y llamadas con número oculto 
       .first<{ n: number }>();
     expect(anotadas).toMatchObject({ n: 2 });
   });
+
+  it('C-LLAMADA-SOLO-DONDE-HAY-VOZ: con celulares de Venezuela no se llama a Twilio y se manda al chat', async () => {
+    // La voz de Twilio de Divoox es de EE. UU. (como la de los viajes, PAISES_LLAMADA_OCULTA). Antes,
+    // «Llamar» de un pedido de comida en Venezuela intentaba una llamada internacional por Twilio.
+    const { m, rep, id, cliente } = await enCamino(TWILIO);
+    const twilio = espiarTwilio();
+    await m.DB.prepare("UPDATE usuarios SET telefono = '+584141234567' WHERE id = ?")
+      .bind(cliente.id)
+      .run();
+    await m.DB.prepare("UPDATE usuarios SET telefono = '+584247654321' WHERE id = ?")
+      .bind(rep.id)
+      .run();
+    for (const quien of [rep, cliente]) {
+      const r = await m.llamar('POST', `/datos/pedidos/${id}/llamar`, {}, quien.token);
+      expect(r.estado).toBe(409);
+      expect(JSON.stringify(r.datos)).toMatch(/chat/);
+    }
+    expect(twilio.filter((x) => x.url.endsWith('/Calls.json'))).toHaveLength(0);
+    const filas = await m.DB.prepare('SELECT COUNT(*) AS n FROM llamadas WHERE pedido_id = ?')
+      .bind(id)
+      .first<{ n: number }>();
+    expect(filas).toMatchObject({ n: 0 });
+  });
 });
 
 describe('dinero vigilado: conciliación diaria, abono fallido y retención de fotos (C-DINERO-VIGILADO)', () => {

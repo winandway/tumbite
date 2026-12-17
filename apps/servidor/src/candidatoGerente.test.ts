@@ -210,3 +210,36 @@ describe('candidatos a Gerente de Zona (C-CANDIDATO-GERENTE)', () => {
     });
   });
 });
+
+/**
+ * C-CANDIDATO-BORRADO (16 dic 2026, auditor de tiendas): la postulación hecha desde una cuenta se borra
+ * con la cuenta aunque la persona haya escrito otro celular o correo (Google Play, borrado de cuenta).
+ */
+describe('borrar la cuenta borra su postulación aunque escribiera otro contacto', () => {
+  afterEach(() => usarTransporteCorreo(null));
+
+  it('se borra por la cuenta, y la de otra persona se queda', async () => {
+    buzon();
+    const m = mundo(ENV);
+    const cliente = await m.cuenta('cliente');
+    const otro = await m.cuenta('cliente');
+    const enviar = (token: string, celular: string) =>
+      m.llamar(
+        'POST',
+        '/datos/cuentas/candidato-gerente',
+        { ...CANDIDATO, celular, correo: '' },
+        token,
+      );
+    expect((await enviar(cliente.token, '+58 414 111 1111')).estado).toBeLessThan(300);
+    expect((await enviar(otro.token, '+58 416 222 2222')).estado).toBeLessThan(300);
+
+    expect((await m.llamar('DELETE', '/datos/cuentas/yo', undefined, cliente.token)).estado).toBe(
+      200,
+    );
+
+    const { results } = await m.DB.prepare('SELECT cuenta_id FROM postulaciones_gerente').all<{
+      cuenta_id: string;
+    }>();
+    expect(results.map((f) => f.cuenta_id)).toEqual([otro.id]);
+  });
+});

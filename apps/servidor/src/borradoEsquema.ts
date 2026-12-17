@@ -427,6 +427,8 @@ export const TABLAS_QUE_SE_CONSERVAN: Record<string, MotivoConservar> = {
   alertas_viaje: 'seguridad',
   emergencias_linea: 'seguridad',
   emergencias_viaje: 'seguridad',
+  // C-PANICO-ALERTAS-ZONA: a quién del equipo se avisó de cada pánico (registro del hecho).
+  panico_avisos: 'seguridad',
   // Cuentas de agentes
   agente_acciones: 'agente',
   agente_libro: 'agente',
@@ -444,6 +446,8 @@ export const TABLAS_QUE_SE_CONSERVAN: Record<string, MotivoConservar> = {
   recargas_pm_avisos: 'agente',
   // C-GERENTE-OPERACIONES: los Gerentes de Operaciones de un Gerente y la firma de cada movimiento.
   gerentes_operaciones: 'agente',
+  // C-PANICO-ALERTAS-ZONA: el interruptor de alertas de cada Gerente o Gerente de Operaciones.
+  panico_alertas_zona: 'agente',
   operaciones_firmas: 'dinero',
   // C-PALANCAS-GERENTE: qué ve cada gerente (lo decide el superadministrador; no es de un usuario).
   permisos_gerente: 'agente',

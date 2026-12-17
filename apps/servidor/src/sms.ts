@@ -83,6 +83,16 @@ export function destinoPermitido(env: Env, para: string): boolean {
   return prefijos.some((p) => para.startsWith(p));
 }
 
+/**
+ * C-LLAMADA-SOLO-DONDE-HAY-VOZ (16 dic 2026): la llamada con número oculto solo se intenta si los DOS
+ * celulares están en los destinos de Twilio de Divoox (SMS_PREFIJOS, hoy +1). Fuera de ahí (Venezuela,
+ * Perú) Twilio haría una llamada internacional desde el número de EE. UU.: no se intenta y se manda al
+ * chat. Vale para comida y para viajes.
+ */
+export function llamadaPosibleEntre(env: Env, a: string, b: string): boolean {
+  return destinoPermitido(env, a) && destinoPermitido(env, b);
+}
+
 /** C-LLAMADAS-CON-LIMITE: Twilio que no contesta en 10 s cuenta como fallo; nunca cuelga la petición. */
 const TIEMPO_TWILIO_MS = 10_000;
 let tiempoTwilio = TIEMPO_TWILIO_MS;

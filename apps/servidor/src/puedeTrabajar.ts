@@ -85,7 +85,7 @@ export type Veredicto = {
   sinComercios: boolean;
 };
 
-const VACIO: Veredicto = {
+export const VACIO: Veredicto = {
   aptos: [],
   servicios: [],
   sinSaldo: false,

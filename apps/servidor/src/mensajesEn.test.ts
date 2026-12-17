@@ -117,3 +117,14 @@ describe('mensajes con datos variables (Flex)', () => {
     );
   });
 });
+
+// C-COPIA-A-SU-HORA (F0-9, 16 dic 2026): la vuelta dice cuántos archivos tiene la copia y cuántos dice
+// su marca; ese mensaje lleva números y se traduce por patrón.
+describe('mensajes con datos variables (copia de la base)', () => {
+  it('«esa copia no cuadra» sale en inglés con sus dos números', async () => {
+    const { enIdiomaDePeticion } = await import('./mensajesEn');
+    expect(
+      enIdiomaDePeticion('Esa copia no cuadra: tiene 497 archivos y su marca dice 498.', 'en'),
+    ).toBe('That backup doesn’t add up: it has 497 files and its marker says 498.');
+  });
+});

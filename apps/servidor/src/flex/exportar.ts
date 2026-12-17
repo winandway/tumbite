@@ -5,6 +5,7 @@ import { type Variables, base } from '../sesion';
 import { ErrorDatos } from '../validar';
 import { actorDeEmpresa, exigirPermiso } from './autorizacion';
 import { cuentaEmpresa, empresaFinanciera, tipoMovimiento } from '../finanzas/billetera';
+import { patronLike } from '../limitesD1';
 
 /**
  * Divoox Flex · Fase 7 (C-FLEX-EXPORTAR). Todos los países.
@@ -128,7 +129,7 @@ async function envios(db: D1Database, empresaId: string, f: Filtros): Promise<Pa
     cond.push(
       '(e.referencia_externa LIKE ? OR e.destinatario_nombre LIKE ? OR e.direccion LIKE ?)',
     );
-    const like = `%${f.q}%`;
+    const like = patronLike(f.q, 'contiene', { escapar: false });
     vals.push(like, like, like);
   }
   const orden = porFecha('e', f, cond, vals);
@@ -180,7 +181,7 @@ async function paquetes(db: D1Database, empresaId: string, f: Filtros): Promise<
     cond.push(
       '(p.codigo_seguimiento LIKE ? OR p.codigo_etiqueta LIKE ? OR e.referencia_externa LIKE ? OR e.destinatario_nombre LIKE ?)',
     );
-    const like = `%${f.q}%`;
+    const like = patronLike(f.q, 'contiene', { escapar: false });
     vals.push(like, like, like, like);
   }
   if (f.centro) {

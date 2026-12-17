@@ -167,6 +167,7 @@ import { programaReferidos } from './rutas/programaReferidos';
 import { socioFlota } from './rutas/socioFlota';
 import { agentes } from './rutas/agentes';
 import { permisosGerenteRutas } from './rutas/permisosGerente';
+import { panicoGerente } from './rutas/panicoGerente';
 import { ponerAppPuente, puenteKycZona } from './rutas/puenteKycZona';
 import { retirosPagoMovil } from './rutas/retirosPagoMovil';
 import { saludRetirosPagoMovil } from './retirosPagoMovilSalud';
@@ -269,7 +270,14 @@ import { historialDineroRutas } from './rutas/historialDinero';
 import { rezagadosRutas } from './rutas/rezagados';
 import { saludDinero } from './conciliacion';
 import { excepcionesConciliacion } from './rutas/excepcionesConciliacion';
-import { estadoRespaldo, fechaUltimoRespaldo, respaldo, ultimoErrorRespaldo } from './respaldo';
+import { respaldo } from './respaldo';
+import {
+  type CopiaHecha,
+  almacenDeCopias,
+  estadoCopia,
+  falloRecienteDeCopia,
+  ultimaCopiaCompleta,
+} from './copiaBase';
 import { VERSION_SERVIDOR } from './version';
 import { saludTransiciones } from './esquemaPedidos';
 import { saludCobros } from './liquidaciones';
@@ -949,11 +957,27 @@ app.get('/datos/salud', async (c) => {
     return { estado: 'error' as const, calculosHoy: 0, tope: 0 };
   });
   piezas.llegada = llegada.estado;
-  let fechaRespaldo: string | null = null;
-  if (!c.env.BUCKET) piezas.respaldo = 'pendiente';
+  // C-COPIA-A-SU-HORA: la última copia COMPLETA del almacén (no una variable, C-RESPALDO-REAL). Más
+  // de 25 horas sin una es rojo y avisa al equipo; no tumba el sitio (pieza de operación).
+  let copia: CopiaHecha | null = null;
+  const almacenCopias = almacenDeCopias(c.env);
+  if (!almacenCopias) piezas.respaldo = 'pendiente';
   else {
-    fechaRespaldo = await fechaUltimoRespaldo(c.env.BUCKET).catch(() => null);
-    piezas.respaldo = ultimoErrorRespaldo ? 'error' : estadoRespaldo(fechaRespaldo);
+    const leida = await ultimaCopiaCompleta(almacenCopias).catch((e: unknown) => {
+      console.error('salud: copia de la base', e);
+      return undefined;
+    });
+    copia = leida ?? null;
+    const estado = leida === undefined ? 'error' : estadoCopia(copia);
+    // Un fallo de la copia en la última hora, anotado en la base (igual en todas las instancias).
+    const fallo =
+      estado !== 'error' && c.env.DB
+        ? await falloRecienteDeCopia(c.env.DB).catch((e: unknown) => {
+            console.error('salud: fallo de la copia', e);
+            return null;
+          })
+        : null;
+    piezas.respaldo = fallo ? 'error' : estado;
   }
 
   // C-APROBADOS-NO-ELEGIBLES: una pieza de operación (un conductor trabado) se ve en rojo y avisa por
@@ -1000,7 +1024,8 @@ app.get('/datos/salud', async (c) => {
             return null;
           })
         : null,
-      ultimoRespaldo: fechaRespaldo,
+      ultimoRespaldo: copia?.dia ?? null,
+      respaldoTerminado: copia?.terminada ?? null,
       // C-SEMAFORO-DICE-LA-CAUSA (3 dic 2026): con una pieza en rojo, el POR QUÉ (nombres de columnas
       // del esquema público y conteos; nada de personas ni secretos). Antes el semáforo veía un 503 mudo.
       detalles: {
@@ -1513,6 +1538,8 @@ app.route('/datos', socioFlota);
 app.route('/datos', agentes);
 // C-PALANCAS-GERENTE: los permisos por gerente y los registros de su ciudad.
 app.route('/datos', permisosGerenteRutas);
+// C-PANICO-PREGUNTA: la pestaña «Pánico» del Gerente de Zona (permiso `panico.zona`).
+app.route('/datos', panicoGerente);
 // C-KYC-ZONA: la bandeja de Verificaciones del superadmin, recortada a la ciudad del gerente.
 app.route('/datos', puenteKycZona);
 ponerAppPuente(app);

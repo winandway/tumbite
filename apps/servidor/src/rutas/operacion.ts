@@ -268,6 +268,7 @@ import {
 import {
   abrirPase,
   enviarSms,
+  llamadaPosibleEntre,
   llamarConNumeroOculto,
   smsConfigurado,
   telefonoE164,
@@ -4832,6 +4833,30 @@ export const TAREAS_RELOJ: readonly TareaReloj[] = [
   TAREA_AVISO_VERSION,
   // Flex · Fase 4: conciliación y recuperación de las billeteras, recarga automática y alertas.
   ...TAREAS_FINANZAS,
+  // C-COPIA-A-SU-HORA (F0-9): la copia de la base, a las 08:00 UTC en punto y por partes. Va la
+  // última: es de fondo y cada vuelta copia unos segundos y unas filas (lo demás, en la siguiente).
+  // Sin copia que seguir ni por empezar, una lectura y cero escrituras.
+  {
+    nombre: 'copia_base',
+    critica: false,
+    fondo: true,
+    turnoPropio: true,
+    // El turno, el avance de cada paso y soltar el turno.
+    escriturasEsperadas: 40,
+    correr: async (env, db) => {
+      const { anotarErrorCopia, copiaDelReloj } = await import('../copiaBase');
+      try {
+        return await copiaDelReloj(env, db);
+      } catch (e) {
+        // En la base (no en la memoria de esta instancia): la salud lo ve igual desde cualquiera, y
+        // el siguiente paso que sale bien lo borra.
+        await anotarErrorCopia(db, e).catch((x: unknown) =>
+          console.error('copia_base: no se pudo anotar el fallo', x),
+        );
+        throw e;
+      }
+    },
+  },
 ];
 
 export async function correrReloj(
@@ -5169,6 +5194,13 @@ operacion.post('/pedidos/:id/llamar', async (c) => {
   if (!otro)
     throw new ErrorDatos(
       'La otra persona no tiene celular registrado. Escríbele por el chat del pedido.',
+      undefined,
+      409,
+    );
+  // C-LLAMADA-SOLO-DONDE-HAY-VOZ: fuera de los destinos de la voz de Divoox, al chat (nunca internacional).
+  if (!llamadaPosibleEntre(c.env, yo, otro))
+    throw new ErrorDatos(
+      'La llamada no está disponible en este pedido. Escríbele por el chat del pedido.',
       undefined,
       409,
     );

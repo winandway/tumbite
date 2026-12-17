@@ -312,8 +312,9 @@ describe('C-FLEX-RECARGA-LOCAL · recargas con pago local verificadas por Divoox
     expect((await llamar(m, 'GET', A, undefined, lectura.token)).estado).toBe(200);
     expect((await saldo(m, e)).disponible).toBe(0);
     expect((await llamar(m, 'POST', `${A}/${rid}/acreditar`, {}, admin.token)).estado).toBe(200);
+    // C-LIMITES-D1: la ruta exacta con «=»; un LIKE con una ruta de ochenta bytes pasa el tope de D1.
     const acc = await m.DB.prepare(
-      'SELECT usuario_id, metodo, ruta, estado FROM acciones_equipo WHERE ruta LIKE ? ORDER BY id',
+      'SELECT usuario_id, metodo, ruta, estado FROM acciones_equipo WHERE ruta = ? ORDER BY id',
     )
       .bind(`${A}/${rid}/acreditar`)
       .all();

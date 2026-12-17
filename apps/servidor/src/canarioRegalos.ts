@@ -1,6 +1,6 @@
 import { acreditarBienvenida } from './saldoRegalos';
 import { bonosDeVarios, darRegaloConductorNuevo } from './saldoConductores';
-import { barraActivacion } from './activacion';
+import { listosParaTrabajar } from './activacion';
 import type { Env } from './env';
 import { darRegaloComercioNuevo } from './regaloComercio';
 import { alerta } from './regalosDivoox';
@@ -183,8 +183,18 @@ export async function canarioBonoPendiente(
     Math.floor(ahora.getTime() / 3_600_000),
   );
   const atascados: string[] = [];
+  // C-CANARIO-BONO-SIN-BARRA (16 dic 2026, base saturada): de la barra solo hacen falta «listo» y
+  // «listo sin saldo». Salen de la misma pieza que usa la barra (`listosDe`), para los del turno a la
+  // vez, sin armar la barra entera de cada uno (unas 2.800 filas por conductor: 20.160 filas y 12,7 s
+  // en la vuelta de las 21:40 UTC). Si la lectura falla, esta hora no avisa de nadie (como antes, cuando
+  // fallaba la barra de cada uno).
+  const listos = await listosParaTrabajar(
+    db,
+    turno.map((r) => r.id),
+  ).catch(() => null);
+  if (!listos) return atascados;
   for (const r of turno) {
-    const barra = await barraActivacion(db, r.id, env).catch(() => null);
+    const barra = listos.get(r.id);
     if (!barra || !(barra.listo || barra.listoSinSaldo)) continue;
     atascados.push(r.id);
     await alerta(db, {

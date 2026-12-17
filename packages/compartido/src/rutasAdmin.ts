@@ -147,6 +147,10 @@ export const PERMISOS_RUTAS_ADMIN: Readonly<Record<string, PermisoRuta>> = {
   'PUT /admin/viajes/ajustes': 'viajes.configurar',
   'PUT /admin/viajes/dinamica/:servicio/:zona': 'viajes.configurar',
   'POST /admin/viajes/emergencias/:id/atender': 'viajes.emergencias',
+  // C-PANICO-PREGUNTA: el chat del caso de pánico. Leerlo es de quien ve los viajes («Solo lectura» no
+  // cambia nada); escribirle a la persona por el canal oficial, de quien atiende las emergencias.
+  'GET /admin/viajes/emergencias/:id/chat': 'viajes.ver',
+  'POST /admin/viajes/emergencias/:id/chat': 'viajes.emergencias',
   // C-PANICO-PANEL: cuántos pánicos hay sin atender (el panel suena con la pestaña detrás).
   'GET /admin/panico/sin-atender': 'viajes.ver',
   'GET /admin/conductores/:id/pasajeros': 'repartidores.ver',
@@ -165,6 +169,9 @@ export const PERMISOS_RUTAS_ADMIN: Readonly<Record<string, PermisoRuta>> = {
   // C-ANUNCIOS-CON-TOPE: el interruptor de los anuncios internos (Configuración).
   'GET /admin/anuncios-internos': 'config.ver',
   'PUT /admin/anuncios-internos/:id': 'config.editar',
+  // C-COPIA-A-SU-HORA: la copia diaria de la base (la última, la que va en curso y el interruptor).
+  'GET /admin/copia-base': 'config.ver',
+  'PUT /admin/copia-base': 'config.editar',
   'PUT /admin/conductores/:id/ciudad': 'repartidores.gestionar',
   // C-REGISTRO-TODO-EL-PAIS: la lista de espera por ciudad (conteos), quiénes esperan en una ciudad
   // y la ciudad donde vive una cuenta a medias (la pone el equipo).
@@ -971,6 +978,8 @@ export const ALCANCE_RUTAS_ADMIN: Readonly<Record<string, AlcanceRuta>> = {
   'PUT /admin/versiones-app': CONFIG,
   'GET /admin/anuncios-internos': CONFIG,
   'PUT /admin/anuncios-internos/:id': CONFIG,
+  'GET /admin/copia-base': CONFIG,
+  'PUT /admin/copia-base': CONFIG,
   'GET /admin/viajes/dinamica/:servicio/:zona': CONFIG,
   'POST /admin/viajes/tarifas': CONFIG,
   'GET /admin/viajes/precios-zona': CONFIG,
@@ -1014,6 +1023,8 @@ export const ALCANCE_RUTAS_ADMIN: Readonly<Record<string, AlcanceRuta>> = {
   'PUT /admin/viajes/ajustes': CONFIG,
   'PUT /admin/viajes/dinamica/:servicio/:zona': CONFIG,
   'POST /admin/viajes/emergencias/:id/atender': ficha('emergencia'),
+  'GET /admin/viajes/emergencias/:id/chat': ficha('emergencia'),
+  'POST /admin/viajes/emergencias/:id/chat': ficha('emergencia'),
   'GET /admin/panico/sin-atender': sinCiudad(
     'propio',
     'La alarma de quien mira el panel: solo cuántos pánicos siguen sin atender y qué zonas no tienen responsable, sin datos de personas.',
