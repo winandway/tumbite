@@ -1,0 +1,916 @@
+{
+  "ficha": "docs/investigaciones-rea/2026-12-17-radio-oferta-precio.md",
+  "paquete_completo": {
+    "archivo": "~/Divoox-privado/evidencia-rea/evidencia-rea-radio-oferta-2026-12-17.json.gz",
+    "sha256_json": "0f76afa9b001b2d23357b52b7ea9f81bb1fe9065114ab5c79f20cb2ef07a69e6",
+    "sha256_gz": "3986fe08098cbce4dc6f2bb113fb68344b2259f8d77af07abc62362c319477a3",
+    "registros": 5,
+    "desconocidos": 0
+  },
+  "records": [
+    {
+      "analysis_profile": null,
+      "authority": "shipped-artifact",
+      "confidence": "observed",
+      "environment": null,
+      "evidence_id": "ev_669e0575dc0431ed4e320a03439d94410dc40f5adc6e87474c90aca8ea012e39",
+      "evidence_links": [],
+      "limitations": [
+        "Inspects an offline stable file set. Filesystem identity checks detect observed acquisition changes; they do not establish an atomic snapshot of an actively changing database. Supply an application-created backup or quiescent database/WAL pair.",
+        "The source database and WAL are never opened by SQLite or modified. A private copy may acquire its own WAL-index sidecar and is removed after inspection.",
+        "SQLite reports current schema and selected committed rows from its valid database/WAL state. Deleted records, uncommitted or invalid WAL tails, encrypted databases, forensic recovery, and full integrity verification are outside this profile.",
+        "Stored CREATE statements preserve index/view/trigger definitions. Views, triggers, and virtual/shadow table rows are not executed; virtual-table column expansion is unsupported.",
+        "Selected rows have unspecified order and are a bounded sample. Text display may replace invalid sequences; bytes_hex and encoding preserve SQLite's text byte representation, not original on-disk page offsets.",
+        "Resource boundaries: at most two concurrent inspections per provider; combined input 256 MiB per inspection, complete worker JSON 16 MiB, native SQLite value/record and SQL statement lengths 16 MiB, owned-worker JavaScript heap 256 MiB and supervised deadline 30 seconds. These are distinct from total resident memory; an overall native SQLite heap cap is not claimed. Failures return no partial success."
+      ],
+      "locations": [
+        {
+          "kind": "artifact-path",
+          "path": "/private/tmp/claude-501/s/833448849011/scratchpad/rea-runtime/despues.sqlite"
+        }
+      ],
+      "normalized_result": {
+        "artifact": {
+          "bytes": 6615040,
+          "path": "/private/tmp/claude-501/s/833448849011/scratchpad/rea-runtime/despues.sqlite",
+          "sha256": "b64ebafd2975c73439fc8010045e62adf0e8d5ea330552f23e8fa0c7555b9bf1"
+        },
+        "database_encoding": "UTF-8",
+        "engine": {
+          "name": "SQLite",
+          "version": "3.51.3"
+        },
+        "limitations": [
+          "Inspects an offline stable file set. Filesystem identity checks detect observed acquisition changes; they do not establish an atomic snapshot of an actively changing database. Supply an application-created backup or quiescent database/WAL pair.",
+          "The source database and WAL are never opened by SQLite or modified. A private copy may acquire its own WAL-index sidecar and is removed after inspection.",
+          "SQLite reports current schema and selected committed rows from its valid database/WAL state. Deleted records, uncommitted or invalid WAL tails, encrypted databases, forensic recovery, and full integrity verification are outside this profile.",
+          "Stored CREATE statements preserve index/view/trigger definitions. Views, triggers, and virtual/shadow table rows are not executed; virtual-table column expansion is unsupported.",
+          "Selected rows have unspecified order and are a bounded sample. Text display may replace invalid sequences; bytes_hex and encoding preserve SQLite's text byte representation, not original on-disk page offsets.",
+          "Resource boundaries: at most two concurrent inspections per provider; combined input 256 MiB per inspection, complete worker JSON 16 MiB, native SQLite value/record and SQL statement lengths 16 MiB, owned-worker JavaScript heap 256 MiB and supervised deadline 30 seconds. These are distinct from total resident memory; an overall native SQLite heap cap is not claimed. Failures return no partial success."
+        ],
+        "rows": {
+          "columns": ["conductor_id", "estado", "km", "ganancia_centavos", "fuente"],
+          "order": "unspecified",
+          "returned_rows": 0,
+          "row_limit": 20,
+          "table": "ofertas_operacion",
+          "truncated": false,
+          "values": []
+        },
+        "schema": {
+          "completeness": "complete",
+          "indexes": [
+            {
+              "name": "sqlite_autoindex_ofertas_operacion_1",
+              "root_page": 416,
+              "sql": null,
+              "table": "ofertas_operacion"
+            },
+            {
+              "name": "ofertas_operacion_conductor",
+              "root_page": 1219,
+              "sql": "CREATE INDEX ofertas_operacion_conductor ON ofertas_operacion(conductor_id, estado)",
+              "table": "ofertas_operacion"
+            },
+            {
+              "name": "ofertas_operacion_vencer",
+              "root_page": 1220,
+              "sql": "CREATE INDEX ofertas_operacion_vencer ON ofertas_operacion(expira_en) WHERE estado = 'ofrecida'",
+              "table": "ofertas_operacion"
+            }
+          ],
+          "scope": "selected_table",
+          "tables": [
+            {
+              "column_count": 13,
+              "columns": [
+                {
+                  "cid": 0,
+                  "declared_type": "TEXT",
+                  "default_sql": null,
+                  "hidden": 0,
+                  "name": "operacion_id",
+                  "not_null": true,
+                  "primary_key_position": 1
+                },
+                {
+                  "cid": 1,
+                  "declared_type": "TEXT",
+                  "default_sql": null,
+                  "hidden": 0,
+                  "name": "conductor_id",
+                  "not_null": true,
+                  "primary_key_position": 2
+                },
+                {
+                  "cid": 2,
+                  "declared_type": "TEXT",
+                  "default_sql": null,
+                  "hidden": 0,
+                  "name": "vehiculo_id",
+                  "not_null": true,
+                  "primary_key_position": 0
+                },
+                {
+                  "cid": 3,
+                  "declared_type": "TEXT",
+                  "default_sql": null,
+                  "hidden": 0,
+                  "name": "estado",
+                  "not_null": true,
+                  "primary_key_position": 0
+                },
+                {
+                  "cid": 4,
+                  "declared_type": "INTEGER",
+                  "default_sql": "0",
+                  "hidden": 0,
+                  "name": "ganancia_centavos",
+                  "not_null": true,
+                  "primary_key_position": 0
+                },
+                {
+                  "cid": 5,
+                  "declared_type": "TEXT",
+                  "default_sql": "datetime('now')",
+                  "hidden": 0,
+                  "name": "creada_en",
+                  "not_null": true,
+                  "primary_key_position": 0
+                },
+                {
+                  "cid": 6,
+                  "declared_type": "TEXT",
+                  "default_sql": null,
+                  "hidden": 0,
+                  "name": "expira_en",
+                  "not_null": true,
+                  "primary_key_position": 0
+                },
+                {
+                  "cid": 7,
+                  "declared_type": "TEXT",
+                  "default_sql": null,
+                  "hidden": 0,
+                  "name": "respondida_en",
+                  "not_null": false,
+                  "primary_key_position": 0
+                },
+                {
+                  "cid": 8,
+                  "declared_type": "REAL",
+                  "default_sql": null,
+                  "hidden": 0,
+                  "name": "km",
+                  "not_null": false,
+                  "primary_key_position": 0
+                },
+                {
+                  "cid": 9,
+                  "declared_type": "TEXT",
+                  "default_sql": null,
+                  "hidden": 0,
+                  "name": "fuente",
+                  "not_null": false,
+                  "primary_key_position": 0
+                },
+                {
+                  "cid": 10,
+                  "declared_type": "TEXT",
+                  "default_sql": null,
+                  "hidden": 0,
+                  "name": "aviso_estado",
+                  "not_null": false,
+                  "primary_key_position": 0
+                },
+                {
+                  "cid": 11,
+                  "declared_type": "TEXT",
+                  "default_sql": null,
+                  "hidden": 0,
+                  "name": "vista_en",
+                  "not_null": false,
+                  "primary_key_position": 0
+                },
+                {
+                  "cid": 12,
+                  "declared_type": "INTEGER",
+                  "default_sql": "1",
+                  "hidden": 0,
+                  "name": "intentos",
+                  "not_null": true,
+                  "primary_key_position": 0
+                }
+              ],
+              "columns_completeness": "complete",
+              "kind": "table",
+              "name": "ofertas_operacion",
+              "root_page": 415,
+              "sql": "CREATE TABLE ofertas_operacion (\n  operacion_id TEXT NOT NULL REFERENCES operaciones(id),\n  conductor_id TEXT NOT NULL REFERENCES usuarios(id),\n  vehiculo_id TEXT NOT NULL REFERENCES vehiculos(id),\n  estado TEXT NOT NULL CHECK (estado IN ('ofrecida', 'aceptada', 'rechazada', 'vencida', 'retirada')),\n  ganancia_centavos INTEGER NOT NULL DEFAULT 0 CHECK (ganancia_centavos >= 0),\n  creada_en TEXT NOT NULL DEFAULT (datetime('now')),\n  expira_en TEXT NOT NULL,\n  respondida_en TEXT,\n  -- C-TIEMPOS-OPERACION (15 nov 2026): km del conductor a la recogida al ofrecérselo (mismo INSERT).\n  km REAL,\n  -- C-OFERTAS-GUAYANA (15 dic 2026): de dónde salió el candidato ('tiempo_real' = app abierta, 'base' =\n  -- conectado con ubicación fresca), si el aviso salió al celular ('enviado', 'sin_telefono', 'no_enviado')\n  -- y cuándo la app la trajo para mostrarla. El recibo de entrega va en avisos_recibos. También en COLUMNAS.\n  fuente TEXT,\n  aviso_estado TEXT,\n  vista_en TEXT, intentos INTEGER NOT NULL DEFAULT 1,\n  PRIMARY KEY (operacion_id, conductor_id)\n)",
+              "strict": false,
+              "without_rowid": false
+            }
+          ],
+          "triggers": [
+            {
+              "name": "cu_oferta_operacion_no_propia",
+              "sql": "CREATE TRIGGER cu_oferta_operacion_no_propia BEFORE INSERT ON ofertas_operacion\n     WHEN NEW.conductor_id = (SELECT cliente_id FROM operaciones WHERE id = NEW.operacion_id)\n   BEGIN SELECT RAISE(IGNORE); END",
+              "table": "ofertas_operacion"
+            }
+          ],
+          "views": []
+        },
+        "wal": null
+      },
+      "operation": "inspect_sqlite_database",
+      "parameters": {
+        "columns": ["conductor_id", "estado", "km", "ganancia_centavos", "fuente"],
+        "path": "/private/tmp/claude-501/s/833448849011/scratchpad/rea-runtime/despues.sqlite",
+        "table": "ofertas_operacion"
+      },
+      "predicate_type": "rea.analysis",
+      "provider": {
+        "id": "sqlite",
+        "name": "REA SQLite database inspector",
+        "version": "SQLite 3.51.3"
+      },
+      "raw_result": null,
+      "relationship_coverage": null,
+      "subject": {
+        "architecture": null,
+        "digest": {
+          "sha256": "b64ebafd2975c73439fc8010045e62adf0e8d5ea330552f23e8fa0c7555b9bf1"
+        },
+        "format": "file",
+        "local_path": "/private/tmp/claude-501/s/833448849011/scratchpad/rea-runtime/despues.sqlite",
+        "name": "despues.sqlite"
+      }
+    },
+    {
+      "analysis_profile": null,
+      "authority": "shipped-artifact",
+      "confidence": "observed",
+      "environment": null,
+      "evidence_id": "ev_6988fc78c4a9f2c393a512eaaee920ad2570578b76906a042c91632e378417e8",
+      "evidence_links": [],
+      "limitations": [
+        "Inspects an offline stable file set. Filesystem identity checks detect observed acquisition changes; they do not establish an atomic snapshot of an actively changing database. Supply an application-created backup or quiescent database/WAL pair.",
+        "The source database and WAL are never opened by SQLite or modified. A private copy may acquire its own WAL-index sidecar and is removed after inspection.",
+        "SQLite reports current schema and selected committed rows from its valid database/WAL state. Deleted records, uncommitted or invalid WAL tails, encrypted databases, forensic recovery, and full integrity verification are outside this profile.",
+        "Stored CREATE statements preserve index/view/trigger definitions. Views, triggers, and virtual/shadow table rows are not executed; virtual-table column expansion is unsupported.",
+        "Selected rows have unspecified order and are a bounded sample. Text display may replace invalid sequences; bytes_hex and encoding preserve SQLite's text byte representation, not original on-disk page offsets.",
+        "Resource boundaries: at most two concurrent inspections per provider; combined input 256 MiB per inspection, complete worker JSON 16 MiB, native SQLite value/record and SQL statement lengths 16 MiB, owned-worker JavaScript heap 256 MiB and supervised deadline 30 seconds. These are distinct from total resident memory; an overall native SQLite heap cap is not claimed. Failures return no partial success."
+      ],
+      "locations": [
+        {
+          "kind": "artifact-path",
+          "path": "/private/tmp/claude-501/s/833448849011/scratchpad/rea-runtime/antes.sqlite"
+        }
+      ],
+      "normalized_result": {
+        "artifact": {
+          "bytes": 6615040,
+          "path": "/private/tmp/claude-501/s/833448849011/scratchpad/rea-runtime/antes.sqlite",
+          "sha256": "fcfa035201e32439388469c000e1b3a999765835520bcba091bcb55d172a986b"
+        },
+        "database_encoding": "UTF-8",
+        "engine": {
+          "name": "SQLite",
+          "version": "3.51.3"
+        },
+        "limitations": [
+          "Inspects an offline stable file set. Filesystem identity checks detect observed acquisition changes; they do not establish an atomic snapshot of an actively changing database. Supply an application-created backup or quiescent database/WAL pair.",
+          "The source database and WAL are never opened by SQLite or modified. A private copy may acquire its own WAL-index sidecar and is removed after inspection.",
+          "SQLite reports current schema and selected committed rows from its valid database/WAL state. Deleted records, uncommitted or invalid WAL tails, encrypted databases, forensic recovery, and full integrity verification are outside this profile.",
+          "Stored CREATE statements preserve index/view/trigger definitions. Views, triggers, and virtual/shadow table rows are not executed; virtual-table column expansion is unsupported.",
+          "Selected rows have unspecified order and are a bounded sample. Text display may replace invalid sequences; bytes_hex and encoding preserve SQLite's text byte representation, not original on-disk page offsets.",
+          "Resource boundaries: at most two concurrent inspections per provider; combined input 256 MiB per inspection, complete worker JSON 16 MiB, native SQLite value/record and SQL statement lengths 16 MiB, owned-worker JavaScript heap 256 MiB and supervised deadline 30 seconds. These are distinct from total resident memory; an overall native SQLite heap cap is not claimed. Failures return no partial success."
+        ],
+        "rows": {
+          "columns": ["conductor_id", "estado", "km", "ganancia_centavos", "fuente"],
+          "order": "unspecified",
+          "returned_rows": 4,
+          "row_limit": 20,
+          "table": "ofertas_operacion",
+          "truncated": false,
+          "values": [
+            [
+              {
+                "bytes_hex": "64323664663061662d653635612d343231652d613761642d333464373835396137333664",
+                "encoding": "UTF-8",
+                "type": "text",
+                "value": "d26df0af-e65a-421e-a7ad-34d7859a736d"
+              },
+              {
+                "bytes_hex": "72656368617a616461",
+                "encoding": "UTF-8",
+                "type": "text",
+                "value": "rechazada"
+              },
+              {
+                "type": "real",
+                "value": 7.713521938406273
+              },
+              {
+                "type": "integer",
+                "value": "263"
+              },
+              {
+                "bytes_hex": "62617365",
+                "encoding": "UTF-8",
+                "type": "text",
+                "value": "base"
+              }
+            ],
+            [
+              {
+                "bytes_hex": "62383139616361382d313961302d346538332d613162322d613637393935376164303039",
+                "encoding": "UTF-8",
+                "type": "text",
+                "value": "b819aca8-19a0-4e83-a1b2-a679957ad009"
+              },
+              {
+                "bytes_hex": "72656368617a616461",
+                "encoding": "UTF-8",
+                "type": "text",
+                "value": "rechazada"
+              },
+              {
+                "type": "real",
+                "value": 8.615102424713422
+              },
+              {
+                "type": "integer",
+                "value": "263"
+              },
+              {
+                "bytes_hex": "62617365",
+                "encoding": "UTF-8",
+                "type": "text",
+                "value": "base"
+              }
+            ],
+            [
+              {
+                "bytes_hex": "31653530353234352d386439312d343330662d623533392d396662396532373466623664",
+                "encoding": "UTF-8",
+                "type": "text",
+                "value": "1e505245-8d91-430f-b539-9fb9e274fb6d"
+              },
+              {
+                "bytes_hex": "72656368617a616461",
+                "encoding": "UTF-8",
+                "type": "text",
+                "value": "rechazada"
+              },
+              {
+                "type": "real",
+                "value": 11.319843883635265
+              },
+              {
+                "type": "integer",
+                "value": "263"
+              },
+              {
+                "bytes_hex": "62617365",
+                "encoding": "UTF-8",
+                "type": "text",
+                "value": "base"
+              }
+            ],
+            [
+              {
+                "bytes_hex": "63333437653733382d666264622d343964662d396361322d623738643130323634343339",
+                "encoding": "UTF-8",
+                "type": "text",
+                "value": "c347e738-fbdb-49df-9ca2-b78d10264439"
+              },
+              {
+                "bytes_hex": "72656368617a616461",
+                "encoding": "UTF-8",
+                "type": "text",
+                "value": "rechazada"
+              },
+              {
+                "type": "real",
+                "value": 13.623882904198247
+              },
+              {
+                "type": "integer",
+                "value": "263"
+              },
+              {
+                "bytes_hex": "62617365",
+                "encoding": "UTF-8",
+                "type": "text",
+                "value": "base"
+              }
+            ]
+          ]
+        },
+        "schema": {
+          "completeness": "complete",
+          "indexes": [
+            {
+              "name": "sqlite_autoindex_ofertas_operacion_1",
+              "root_page": 416,
+              "sql": null,
+              "table": "ofertas_operacion"
+            },
+            {
+              "name": "ofertas_operacion_conductor",
+              "root_page": 1219,
+              "sql": "CREATE INDEX ofertas_operacion_conductor ON ofertas_operacion(conductor_id, estado)",
+              "table": "ofertas_operacion"
+            },
+            {
+              "name": "ofertas_operacion_vencer",
+              "root_page": 1220,
+              "sql": "CREATE INDEX ofertas_operacion_vencer ON ofertas_operacion(expira_en) WHERE estado = 'ofrecida'",
+              "table": "ofertas_operacion"
+            }
+          ],
+          "scope": "selected_table",
+          "tables": [
+            {
+              "column_count": 13,
+              "columns": [
+                {
+                  "cid": 0,
+                  "declared_type": "TEXT",
+                  "default_sql": null,
+                  "hidden": 0,
+                  "name": "operacion_id",
+                  "not_null": true,
+                  "primary_key_position": 1
+                },
+                {
+                  "cid": 1,
+                  "declared_type": "TEXT",
+                  "default_sql": null,
+                  "hidden": 0,
+                  "name": "conductor_id",
+                  "not_null": true,
+                  "primary_key_position": 2
+                },
+                {
+                  "cid": 2,
+                  "declared_type": "TEXT",
+                  "default_sql": null,
+                  "hidden": 0,
+                  "name": "vehiculo_id",
+                  "not_null": true,
+                  "primary_key_position": 0
+                },
+                {
+                  "cid": 3,
+                  "declared_type": "TEXT",
+                  "default_sql": null,
+                  "hidden": 0,
+                  "name": "estado",
+                  "not_null": true,
+                  "primary_key_position": 0
+                },
+                {
+                  "cid": 4,
+                  "declared_type": "INTEGER",
+                  "default_sql": "0",
+                  "hidden": 0,
+                  "name": "ganancia_centavos",
+                  "not_null": true,
+                  "primary_key_position": 0
+                },
+                {
+                  "cid": 5,
+                  "declared_type": "TEXT",
+                  "default_sql": "datetime('now')",
+                  "hidden": 0,
+                  "name": "creada_en",
+                  "not_null": true,
+                  "primary_key_position": 0
+                },
+                {
+                  "cid": 6,
+                  "declared_type": "TEXT",
+                  "default_sql": null,
+                  "hidden": 0,
+                  "name": "expira_en",
+                  "not_null": true,
+                  "primary_key_position": 0
+                },
+                {
+                  "cid": 7,
+                  "declared_type": "TEXT",
+                  "default_sql": null,
+                  "hidden": 0,
+                  "name": "respondida_en",
+                  "not_null": false,
+                  "primary_key_position": 0
+                },
+                {
+                  "cid": 8,
+                  "declared_type": "REAL",
+                  "default_sql": null,
+                  "hidden": 0,
+                  "name": "km",
+                  "not_null": false,
+                  "primary_key_position": 0
+                },
+                {
+                  "cid": 9,
+                  "declared_type": "TEXT",
+                  "default_sql": null,
+                  "hidden": 0,
+                  "name": "fuente",
+                  "not_null": false,
+                  "primary_key_position": 0
+                },
+                {
+                  "cid": 10,
+                  "declared_type": "TEXT",
+                  "default_sql": null,
+                  "hidden": 0,
+                  "name": "aviso_estado",
+                  "not_null": false,
+                  "primary_key_position": 0
+                },
+                {
+                  "cid": 11,
+                  "declared_type": "TEXT",
+                  "default_sql": null,
+                  "hidden": 0,
+                  "name": "vista_en",
+                  "not_null": false,
+                  "primary_key_position": 0
+                },
+                {
+                  "cid": 12,
+                  "declared_type": "INTEGER",
+                  "default_sql": "1",
+                  "hidden": 0,
+                  "name": "intentos",
+                  "not_null": true,
+                  "primary_key_position": 0
+                }
+              ],
+              "columns_completeness": "complete",
+              "kind": "table",
+              "name": "ofertas_operacion",
+              "root_page": 415,
+              "sql": "CREATE TABLE ofertas_operacion (\n  operacion_id TEXT NOT NULL REFERENCES operaciones(id),\n  conductor_id TEXT NOT NULL REFERENCES usuarios(id),\n  vehiculo_id TEXT NOT NULL REFERENCES vehiculos(id),\n  estado TEXT NOT NULL CHECK (estado IN ('ofrecida', 'aceptada', 'rechazada', 'vencida', 'retirada')),\n  ganancia_centavos INTEGER NOT NULL DEFAULT 0 CHECK (ganancia_centavos >= 0),\n  creada_en TEXT NOT NULL DEFAULT (datetime('now')),\n  expira_en TEXT NOT NULL,\n  respondida_en TEXT,\n  -- C-TIEMPOS-OPERACION (15 nov 2026): km del conductor a la recogida al ofrecérselo (mismo INSERT).\n  km REAL,\n  -- C-OFERTAS-GUAYANA (15 dic 2026): de dónde salió el candidato ('tiempo_real' = app abierta, 'base' =\n  -- conectado con ubicación fresca), si el aviso salió al celular ('enviado', 'sin_telefono', 'no_enviado')\n  -- y cuándo la app la trajo para mostrarla. El recibo de entrega va en avisos_recibos. También en COLUMNAS.\n  fuente TEXT,\n  aviso_estado TEXT,\n  vista_en TEXT, intentos INTEGER NOT NULL DEFAULT 1,\n  PRIMARY KEY (operacion_id, conductor_id)\n)",
+              "strict": false,
+              "without_rowid": false
+            }
+          ],
+          "triggers": [
+            {
+              "name": "cu_oferta_operacion_no_propia",
+              "sql": "CREATE TRIGGER cu_oferta_operacion_no_propia BEFORE INSERT ON ofertas_operacion\n     WHEN NEW.conductor_id = (SELECT cliente_id FROM operaciones WHERE id = NEW.operacion_id)\n   BEGIN SELECT RAISE(IGNORE); END",
+              "table": "ofertas_operacion"
+            }
+          ],
+          "views": []
+        },
+        "wal": null
+      },
+      "operation": "inspect_sqlite_database",
+      "parameters": {
+        "columns": ["conductor_id", "estado", "km", "ganancia_centavos", "fuente"],
+        "path": "/private/tmp/claude-501/s/833448849011/scratchpad/rea-runtime/antes.sqlite",
+        "table": "ofertas_operacion"
+      },
+      "predicate_type": "rea.analysis",
+      "provider": {
+        "id": "sqlite",
+        "name": "REA SQLite database inspector",
+        "version": "SQLite 3.51.3"
+      },
+      "raw_result": null,
+      "relationship_coverage": null,
+      "subject": {
+        "architecture": null,
+        "digest": {
+          "sha256": "fcfa035201e32439388469c000e1b3a999765835520bcba091bcb55d172a986b"
+        },
+        "format": "file",
+        "local_path": "/private/tmp/claude-501/s/833448849011/scratchpad/rea-runtime/antes.sqlite",
+        "name": "antes.sqlite"
+      }
+    },
+    {
+      "analysis_profile": null,
+      "authority": "shipped-artifact",
+      "confidence": "derived",
+      "environment": null,
+      "evidence_id": "ev_8087cc24022c3c4504261b8c9c1153ee32e76408c2a9a1c670669b1323448457",
+      "evidence_links": ["ev_c0dac21c5c71643205e7bc101906d2599aca07bc166d896d1b593c1973a7468f"],
+      "limitations": [
+        "Boundary extraction covers unshadowed JSON/global coercions plus parse and validation method candidates.",
+        "Caller-selected source analysis leaves 1 inventoried files outside analysis scope. Inventory identity covers the complete artifact; relationships through unselected sources remain unknown.",
+        "Child-process extraction covers asynchronous node:child_process creation, literal argv/env/stdio options, exit/error listeners, and kill signals.",
+        "CommonJS and ESM binding relationships were recovered from inert syntax and resolved only within the inventoried artifact container.",
+        "Configuration extraction covers process.env, process.argv, node:fs reads, and direct logical defaults.",
+        "Event extraction covers EventEmitter-style literal registrations, removals, and dispatch candidates; dynamic names remain unknown.",
+        "Function fingerprints are static candidates; equal digests can remain ambiguous and do not prove behavioral equivalence.",
+        "Graph coverage is incomplete; unavailable facts remain explicit and must not be read as absence.",
+        "JavaScript and HTML were parsed as inert text; bundle bootstrap code was never executed.",
+        "Local data flow does not claim control-flow-sensitive reaching definitions or arbitrary dynamic property resolution.",
+        "Promise ownership covers explicit unshadowed Promise construction, static factories, aggregation, chaining, and await syntax only.",
+        "Request extraction covers fetch, WebSocket, node:http/node:https construction, direct option fields, and exact local response consumers.",
+        "Resource extraction covers built-in filesystem/network acquisition and exact local close/destroy/end handles.",
+        "Static imports, entrypoints, workers, endpoints, and storage relationships do not prove runtime execution.",
+        "Static paths and relationships may remain unresolved when expressions are dynamic or obfuscated.",
+        "The semantic graph contains static syntax observations and conservative relationship candidates; it does not claim runtime execution.",
+        "Timer extraction covers global or node:timers scheduling and exact local-handle cancellation.",
+        "Webpack/Rspack factories were recovered from AST literals; REA did not invoke push handlers or bundle bootstrap code."
+      ],
+      "locations": [
+        {
+          "kind": "artifact-path",
+          "path": "/private/tmp/claude-501/s/833448849011/scratchpad/rea-despacho"
+        }
+      ],
+      "normalized_result": {
+        "artifact": {
+          "path": "/private/tmp/claude-501/s/833448849011/scratchpad/rea-despacho",
+          "sha256": "ddcfed926a96a1b386292ae19f2b2e00757d5e9d9d1b276ebf4efa87f5dc020a"
+        },
+        "coverage": {
+          "examined": 891,
+          "exhausted": true,
+          "next_offset": null,
+          "status": "complete-within-view",
+          "total": 2485
+        },
+        "kind": "summary",
+        "limitations": [
+          "Boundary extraction covers unshadowed JSON/global coercions plus parse and validation method candidates.",
+          "Caller-selected source analysis leaves 1 inventoried files outside analysis scope. Inventory identity covers the complete artifact; relationships through unselected sources remain unknown.",
+          "Child-process extraction covers asynchronous node:child_process creation, literal argv/env/stdio options, exit/error listeners, and kill signals.",
+          "CommonJS and ESM binding relationships were recovered from inert syntax and resolved only within the inventoried artifact container.",
+          "Configuration extraction covers process.env, process.argv, node:fs reads, and direct logical defaults.",
+          "Event extraction covers EventEmitter-style literal registrations, removals, and dispatch candidates; dynamic names remain unknown.",
+          "Function fingerprints are static candidates; equal digests can remain ambiguous and do not prove behavioral equivalence.",
+          "Graph coverage is incomplete; unavailable facts remain explicit and must not be read as absence.",
+          "JavaScript and HTML were parsed as inert text; bundle bootstrap code was never executed.",
+          "Local data flow does not claim control-flow-sensitive reaching definitions or arbitrary dynamic property resolution.",
+          "Promise ownership covers explicit unshadowed Promise construction, static factories, aggregation, chaining, and await syntax only.",
+          "Request extraction covers fetch, WebSocket, node:http/node:https construction, direct option fields, and exact local response consumers.",
+          "Resource extraction covers built-in filesystem/network acquisition and exact local close/destroy/end handles.",
+          "Static imports, entrypoints, workers, endpoints, and storage relationships do not prove runtime execution.",
+          "Static paths and relationships may remain unresolved when expressions are dynamic or obfuscated.",
+          "The semantic graph contains static syntax observations and conservative relationship candidates; it does not claim runtime execution.",
+          "Timer extraction covers global or node:timers scheduling and exact local-handle cancellation.",
+          "Webpack/Rspack factories were recovered from AST literals; REA did not invoke push handlers or bundle bootstrap code."
+        ],
+        "parent_digest": "c0dac21c5c71643205e7bc101906d2599aca07bc166d896d1b593c1973a7468f",
+        "parent_evidence_id": "ev_c0dac21c5c71643205e7bc101906d2599aca07bc166d896d1b593c1973a7468f",
+        "parent_operation": "analyze_javascript_application",
+        "summary": {
+          "coverage": {
+            "application": {
+              "limits": [],
+              "omitted_count": null,
+              "status": "partial",
+              "truncated": false
+            },
+            "application_unknowns": 1,
+            "semantic": {
+              "families": [
+                {
+                  "family": "boundary",
+                  "omitted_relations": null,
+                  "retained_relations": 0,
+                  "status": "partial",
+                  "unknown_count": 0
+                },
+                {
+                  "family": "call-flow",
+                  "omitted_relations": null,
+                  "retained_relations": 0,
+                  "status": "partial",
+                  "unknown_count": 45799
+                },
+                {
+                  "family": "child-process",
+                  "omitted_relations": null,
+                  "retained_relations": 0,
+                  "status": "partial",
+                  "unknown_count": 0
+                },
+                {
+                  "family": "closure",
+                  "omitted_relations": null,
+                  "retained_relations": 1128,
+                  "status": "partial",
+                  "unknown_count": 0
+                },
+                {
+                  "family": "configuration",
+                  "omitted_relations": null,
+                  "retained_relations": 0,
+                  "status": "partial",
+                  "unknown_count": 0
+                },
+                {
+                  "family": "data-flow",
+                  "omitted_relations": null,
+                  "retained_relations": 0,
+                  "status": "partial",
+                  "unknown_count": 5939
+                },
+                {
+                  "family": "event",
+                  "omitted_relations": null,
+                  "retained_relations": 0,
+                  "status": "partial",
+                  "unknown_count": 0
+                },
+                {
+                  "family": "object-flow",
+                  "omitted_relations": null,
+                  "retained_relations": 0,
+                  "status": "partial",
+                  "unknown_count": 79513
+                },
+                {
+                  "family": "promise-ownership",
+                  "omitted_relations": null,
+                  "retained_relations": 0,
+                  "status": "partial",
+                  "unknown_count": 0
+                },
+                {
+                  "family": "request",
+                  "omitted_relations": null,
+                  "retained_relations": 0,
+                  "status": "partial",
+                  "unknown_count": 0
+                },
+                {
+                  "family": "resource-lifecycle",
+                  "omitted_relations": null,
+                  "retained_relations": 0,
+                  "status": "partial",
+                  "unknown_count": 0
+                },
+                {
+                  "family": "timer",
+                  "omitted_relations": null,
+                  "retained_relations": 0,
+                  "status": "partial",
+                  "unknown_count": 0
+                }
+              ],
+              "limits": [
+                {
+                  "name": "semantic_graph_file_node_ceiling",
+                  "unit": "items",
+                  "value": 20000
+                },
+                {
+                  "name": "semantic_graph_node_ceiling",
+                  "unit": "items",
+                  "value": 100000
+                }
+              ],
+              "omitted_nodes": null,
+              "omitted_relations": null,
+              "status": "partial",
+              "truncated": true
+            },
+            "semantic_unknowns": 131251
+          },
+          "electron": {
+            "browser_windows": 0,
+            "context_bridge_apis": 0,
+            "explicit_web_preferences": 0,
+            "exposed_api_members": 0,
+            "ipc": {
+              "ambiguous_renderer_transmissions": 0,
+              "dynamic_channel_operations": 0,
+              "literal_channels": 0,
+              "main_handlers": 0,
+              "operations": 0,
+              "paired_renderer_transmissions": 0,
+              "renderer_listeners": 0,
+              "renderer_transmissions": 0,
+              "unpaired_literal_renderer_transmissions": 0
+            },
+            "native_addon_bindings": 0,
+            "preload_entrypoints": 0,
+            "resolved_native_addon_bindings": 0,
+            "resolved_utility_entrypoints": 0,
+            "sender_validation_observations": 0,
+            "utility_processes": 0
+          },
+          "format": "directory",
+          "input_path": "/private/tmp/claude-501/s/833448849011/scratchpad/rea-despacho",
+          "limitation_count": 7,
+          "root_artifact_sha256": "ddcfed926a96a1b386292ae19f2b2e00757d5e9d9d1b276ebf4efa87f5dc020a",
+          "source_selection": {
+            "requested_paths": ["despacho.js"],
+            "unselected_files": 1
+          },
+          "statistics": {
+            "findings": 1769,
+            "invalid_utf8_files": 0,
+            "modules": 862,
+            "nested_asar_containers": 0,
+            "parse_failures": 0,
+            "parsed_javascript_files": 1,
+            "relevant_files": 2,
+            "text_bytes_read": 7673415,
+            "visited_ast_nodes": 825665
+          }
+        },
+        "unknowns": [
+          "1 application graph unknowns remain in the parent Evidence.",
+          "131251 semantic graph unknowns remain in the parent Evidence.",
+          "Boundary extraction covers unshadowed JSON/global coercions plus parse and validation method candidates.",
+          "Caller-selected source analysis leaves 1 inventoried files outside analysis scope. Inventory identity covers the complete artifact; relationships through unselected sources remain unknown.",
+          "Child-process extraction covers asynchronous node:child_process creation, literal argv/env/stdio options, exit/error listeners, and kill signals.",
+          "CommonJS and ESM binding relationships were recovered from inert syntax and resolved only within the inventoried artifact container.",
+          "Configuration extraction covers process.env, process.argv, node:fs reads, and direct logical defaults.",
+          "Event extraction covers EventEmitter-style literal registrations, removals, and dispatch candidates; dynamic names remain unknown.",
+          "Function fingerprints are static candidates; equal digests can remain ambiguous and do not prove behavioral equivalence.",
+          "Graph coverage is incomplete; unavailable facts remain explicit and must not be read as absence.",
+          "JavaScript and HTML were parsed as inert text; bundle bootstrap code was never executed.",
+          "Local data flow does not claim control-flow-sensitive reaching definitions or arbitrary dynamic property resolution.",
+          "Promise ownership covers explicit unshadowed Promise construction, static factories, aggregation, chaining, and await syntax only.",
+          "Request extraction covers fetch, WebSocket, node:http/node:https construction, direct option fields, and exact local response consumers.",
+          "Resource extraction covers built-in filesystem/network acquisition and exact local close/destroy/end handles.",
+          "Static imports, entrypoints, workers, endpoints, and storage relationships do not prove runtime execution.",
+          "Static paths and relationships may remain unresolved when expressions are dynamic or obfuscated.",
+          "The semantic graph contains static syntax observations and conservative relationship candidates; it does not claim runtime execution.",
+          "Timer extraction covers global or node:timers scheduling and exact local-handle cancellation.",
+          "Webpack/Rspack factories were recovered from AST literals; REA did not invoke push handlers or bundle bootstrap code.",
+          "graph.coverage.status is partial",
+          "semantic_graph.coverage.status is partial"
+        ],
+        "view": {
+          "kind": "summary"
+        },
+        "view_digest": "34302e487f54860d5610331a4d18c432c9c392242fdf76647f984968679d2603"
+      },
+      "operation": "inspect_analysis_view",
+      "parameters": {
+        "parent_evidence_id": "ev_c0dac21c5c71643205e7bc101906d2599aca07bc166d896d1b593c1973a7468f",
+        "view": {
+          "kind": "summary"
+        }
+      },
+      "predicate_type": "rea.analysis-view",
+      "provider": {
+        "id": "rea-analysis-view",
+        "name": "REA analysis view projection",
+        "version": "1"
+      },
+      "raw_result": null,
+      "relationship_coverage": null,
+      "subject": {
+        "architecture": null,
+        "digest": {
+          "sha256": "ddcfed926a96a1b386292ae19f2b2e00757d5e9d9d1b276ebf4efa87f5dc020a"
+        },
+        "format": "directory",
+        "local_path": "/private/tmp/claude-501/s/833448849011/scratchpad/rea-despacho",
+        "name": "rea-despacho"
+      }
+    },
+    {
+      "evidence_id": "ev_90291d4f574aad697fe2518b9d8e4dc8f2dc3f810cc5ca1df05f461043f0a198",
+      "operation": "trace_javascript_semantics",
+      "subject": null,
+      "provider": {
+        "id": "rea-javascript-application-workflows",
+        "name": "REA JavaScript application workflows",
+        "version": "1"
+      },
+      "confidence": "inferred",
+      "authority": "analyst-inference",
+      "nota": "Registro completo (más de 40 MB) en ~/Divoox-privado/evidencia-rea/evidencia-rea-radio-oferta-2026-12-17.json.gz"
+    },
+    {
+      "evidence_id": "ev_c0dac21c5c71643205e7bc101906d2599aca07bc166d896d1b593c1973a7468f",
+      "operation": "analyze_javascript_application",
+      "subject": {
+        "architecture": null,
+        "digest": {
+          "sha256": "ddcfed926a96a1b386292ae19f2b2e00757d5e9d9d1b276ebf4efa87f5dc020a"
+        },
+        "format": "directory",
+        "local_path": "/private/tmp/claude-501/s/833448849011/scratchpad/rea-despacho",
+        "name": "rea-despacho"
+      },
+      "provider": {
+        "id": "rea-javascript-application",
+        "name": "REA JavaScript application analyzer",
+        "version": "1"
+      },
+      "confidence": "derived",
+      "authority": "shipped-artifact",
+      "nota": "Registro completo (más de 40 MB) en ~/Divoox-privado/evidencia-rea/evidencia-rea-radio-oferta-2026-12-17.json.gz"
+    }
+  ]
+}

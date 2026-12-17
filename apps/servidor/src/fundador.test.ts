@@ -1,6 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { CIUDAD_PRUEBAS_VENEZUELA as CCS } from '@tumbite/compartido';
-import { abrirCaracas, conductorListoVe, escenarioVe, pedirMotoVe } from './pruebas/motoVe';
+import {
+  ORIGEN_CCS,
+  abrirCaracas,
+  conductorListoVe,
+  escenarioVe,
+  pedirMotoVe,
+} from './pruebas/motoVe';
 import { barrerFundador, cerrarFundador, nombrarBronce } from './fundador';
 import { saldoDeCliente } from './saldoCliente';
 
@@ -117,6 +123,13 @@ async function terminarAceptado(e: E, c: C, id: string, token: string) {
     .run();
   const t = await c.paso(id, 'terminar');
   expect(t.estado, JSON.stringify(t.datos)).toBe(200);
+  // C-RADIO-OFERTA-PRECIO: terminó en el destino, a unos 7 km; vuelve a Plaza Venezuela, donde las
+  // pruebas piden el siguiente (si no, el siguiente viaje corto no le llegaría: está fuera de su radio).
+  await e.m.DB.prepare(
+    "UPDATE repartidores SET lat = ?, lng = ?, ubicacion_en = datetime('now') WHERE usuario_id = ?",
+  )
+    .bind(ORIGEN_CCS.lat, ORIGEN_CCS.lng, c.rep.id)
+    .run();
   return t;
 }
 

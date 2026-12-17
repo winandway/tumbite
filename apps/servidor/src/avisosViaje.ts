@@ -245,14 +245,19 @@ export function textoAvisoViaje(
               'Esperó en el punto de recogida y cerró el viaje. Abre la app para ver el detalle.',
           };
     case 'sin_conductor':
+      // C-RADIO-OFERTA-PRECIO (17 dic 2026): el viaje no se le ofrece a nadie más lejos que su tope; el
+      // aviso dice la verdad, como Uber («No cars available») y como la plantilla de WhatsApp
+      // (divoox_viaje_sin_conductor): no hubo conductores cerca, no se cobró nada, pídelo otra vez.
       return en
         ? {
-            titulo: 'No driver available',
-            cuerpo: 'No driver accepted in time. You can request it again from the app.',
+            titulo: 'No drivers nearby',
+            cuerpo:
+              'We couldn’t find a driver near your pickup point, so you weren’t charged. You can request it again in a few minutes.',
           }
         : {
-            titulo: 'No encontramos conductor',
-            cuerpo: 'Ningún conductor aceptó a tiempo. Puedes pedirlo otra vez desde la app.',
+            titulo: 'No hay conductores cerca',
+            cuerpo:
+              'No encontramos conductores cerca de tu punto de recogida, así que no se te cobró nada. Puedes pedirlo otra vez en unos minutos.',
           };
     case 'cancelado_pasajero':
     case 'otro_conductor_pedido': {

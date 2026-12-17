@@ -65,7 +65,8 @@ async function escenario() {
   );
   // Imeldo, el más cerca (le llega primero); el otro conductor, un poco más lejos.
   const imeldo = await conductorDeMoto(m, { lat: 25.77, lng: -80.19 }, 'US-FL-MIAMI', 'moto');
-  const otro = await conductorDeMoto(m, { lat: 25.8, lng: -80.2 }, 'US-FL-MIAMI', 'moto');
+  // C-RADIO-OFERTA-PRECIO: dentro de la primera ronda (3 km de Moto), a unos 2,6 km.
+  const otro = await conductorDeMoto(m, { lat: 25.785, lng: -80.19 }, 'US-FL-MIAMI', 'moto');
   for (const c of [imeldo, otro])
     await m.DB.prepare(
       "INSERT INTO dispositivos (token, usuario_id, plataforma, app) VALUES (?, ?, 'android', 'repartidor')",
