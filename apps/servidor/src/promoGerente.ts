@@ -502,9 +502,13 @@ async function revisarRepetidas(db: D1Database, a: Agente, personaId: string, ti
   if (n <= PROMO_REPETIDAS_7_DIAS) return;
   const hoy = await db
     .prepare(
-      `SELECT 1 FROM alertas_regalo WHERE tipo = 'promo_gerente_repetido' AND detalle LIKE ? AND creado_en > datetime('now', '-1 day') LIMIT 1`,
+      // C-LIMITES-D1: antes era `detalle LIKE '<agente> %<persona>%'`, un patrón de 75 bytes que D1
+      // rechaza (acepta 50): con la alerta ya escrita, la quinta entrega respondía 500 con el saldo
+      // entregado, y cada reintento volvía a entregar. Lo mismo sin patrón: empieza por el Gerente y
+      // nombra a la persona.
+      `SELECT 1 FROM alertas_regalo WHERE tipo = 'promo_gerente_repetido' AND instr(detalle, ?1) = 1 AND instr(detalle, ?2) > 0 AND creado_en > datetime('now', '-1 day') LIMIT 1`,
     )
-    .bind(`${a.id} %${personaId}%`)
+    .bind(`${a.id} `, personaId)
     .first();
   if (hoy) return;
   try {

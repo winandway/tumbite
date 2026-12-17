@@ -41,6 +41,8 @@ import {
   AsiSeVeElLugar,
   PreguntaPanico,
 } from '@tumbite/movil';
+import { LlamadaPorApp } from '@tumbite/movil/src/LlamadaPorApp';
+import type { LlamadaAppDelViaje } from '@tumbite/movil/src/llamadaApp';
 import { MapaEntrega } from '../MapaEntrega';
 import { Tarjeta } from '../comida/piezas';
 import { miUbicacion } from '../ubicacion';
@@ -93,6 +95,8 @@ export type ViajePasajero = {
   recogida?: { movible: boolean; centro: { lat: number; lng: number }; radioM: number } | null;
   /** C-MOVER-RECOGIDA: «Llamar» con número oculto (solo donde está encendido). */
   llamadaOculta?: boolean;
+  /** C-LLAMADA-APP: «Llamar por la app» (por internet, sin números) y la llamada que está sonando. */
+  llamadaApp?: LlamadaAppDelViaje;
   /** C-FOTO-RECOGIDA: false = salió de un punto suelto (no de una dirección guardada). */
   recogidaGuardada?: boolean;
   destino: { direccion: string; lat: number; lng: number };
@@ -687,8 +691,18 @@ export function ViajeEnCurso({
             alTocar={() => setVerChat((x) => !x)}
           />
           {verChat ? <ChatPedido pedidoId={viaje.id} ruta={`/datos/viajes/${viaje.id}`} /> : null}
-          {/* C-MOVER-RECOGIDA: «Llamar» con número oculto, y la llamada queda en el viaje. */}
-          {viaje.llamadaOculta ? (
+          {/* C-LLAMADA-APP: «Llamar por la app» (por internet, sin números) y la pantalla de llamada,
+              también la entrante. Va montada todo el viaje activo para que la llamada suene. */}
+          <LlamadaPorApp
+            viajeId={viaje.id}
+            llamada={viaje.llamadaApp}
+            soy="cliente"
+            nombreOtro={(viaje.conductor?.nombre ?? '').split(' ')[0] || null}
+            idioma={idioma}
+            alCambiar={alCambiar}
+          />
+          {/* C-MOVER-RECOGIDA: «Llamar» con número oculto donde no hay llamada por la app. */}
+          {viaje.llamadaOculta && !viaje.llamadaApp?.disponible ? (
             <Boton
               tipo="terciario"
               icono="call-outline"

@@ -222,7 +222,9 @@ describe('C-PAGINA-ESTADO: la franja y los componentes', () => {
     expect(pagos.dias.at(-1).nivel).toBe('caida');
     // Nunca «100 %»: o hay porcentaje con la caída, o (menos de 24 h observadas) no hay porcentaje.
     expect(pagos.disponibilidad).not.toBe(100);
-    expect(pagos.medidoDesde).toBe(new Date().toISOString().slice(0, 10));
+    // Se mide desde el día en que EMPEZÓ el incidente (no «hoy»): entre las 00:00 y las 00:06 UTC el
+    // incidente de hace seis minutos cae en el día anterior (falló así el 17 dic a las 00:01 UTC).
+    expect(pagos.medidoDesde).toBe(inicio.slice(0, 10));
     const driver = pub.datos.componentes.find((c: { clave: string }) => c.clave === 'driver');
     expect(driver.dias.at(-1).nivel).toBe('operativo');
   });

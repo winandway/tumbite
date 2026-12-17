@@ -70,18 +70,22 @@ const deArchivosEntrega = async () => {
   return r.canceled ? null : (r.assets[0] ?? null);
 };
 import { TEXTOS_VIAJE } from './textos';
+import { type SectorDelPunto, rotuloDelPunto } from './sectorPunto';
 import {
   DIBUJO_VEHICULO_CARGA,
   detalleCarga,
   esServicioConEnvio,
   etiquetaServicioViaje,
   textosActivoDe,
+  textosOfertaDe,
 } from './carga';
 import { AvisoDestinoCambiado } from './AvisoDestinoCambiado';
 import { AvisoRecogidaCambiada } from './AvisoRecogidaCambiada';
 import { Mapa } from '../piezas/Mapa';
 import { TarjetaRecogida } from '../piezas/FotosPuerta';
 import { AsiSeVeElLugar, PreguntaPanico } from '@tumbite/movil';
+import { LlamadaPorApp } from '@tumbite/movil/src/LlamadaPorApp';
+import type { LlamadaAppDelViaje } from '@tumbite/movil/src/llamadaApp';
 import { textoOfertaConfianza } from './agendaFijos';
 import { COLOR_TEXTO_DE_FONDO } from '@tumbite/movil';
 
@@ -113,6 +117,10 @@ export type ViajeConductor = {
   paquete_foto?: number | null;
   origen_direccion: string;
   destino_direccion: string;
+  /** C-SECTOR-EN-OFERTA: la ciudad y el sector de cada punto (del punto del mapa, por el servidor). */
+  origen_sector?: SectorDelPunto;
+  destino_sector?: SectorDelPunto;
+  paradas_sector?: SectorDelPunto[];
   origen_lat: number;
   origen_lng: number;
   destino_lat: number;
@@ -170,6 +178,8 @@ export type ViajeConductor = {
   /** C-MOVER-RECOGIDA: el último cambio de recogida del pasajero y si hay «Llamar» (número oculto). */
   recogida_cambiada?: RecogidaCambiada | null;
   llamada_oculta?: boolean;
+  /** C-LLAMADA-APP: «Llamar por la app» (por internet, sin números) y la llamada que está sonando. */
+  llamada_app?: LlamadaAppDelViaje;
   /** C-VIAJES-FIJOS: el nombre del menor que se recoge (pide su PIN) y si sale de un viaje fijo. */
   menor_nombre?: string | null;
   viaje_fijo?: number | boolean | null;
@@ -852,6 +862,20 @@ export function ViajeActivo({
     : viaje.estado === 'en_curso'
       ? viaje.destino_direccion
       : viaje.origen_direccion;
+  // C-SECTOR-EN-OFERTA: «Recoger: San Félix · El Tubo» / «Llevar: Puerto Ordaz · Alta Vista».
+  const tOferta = textosOfertaDe(textos, viaje.servicio_id);
+  const zonaDelPaso = parada
+    ? rotuloDelPunto(
+        `${tOferta.rotuloParada} ${parada.orden}`,
+        viaje.paradas_sector?.at(indiceParada),
+      )
+    : viaje.estado === 'en_curso'
+      ? rotuloDelPunto(tOferta.rotuloLlevar, viaje.destino_sector)
+      : rotuloDelPunto(tOferta.rotuloRecoger, viaje.origen_sector);
+  // Con la zona en grande, la calle va debajo, más pequeña.
+  const estiloDireccion = zonaDelPaso
+    ? { fontSize: 13, color: '#666B73' }
+    : { fontWeight: '800' as const, color: C.secundario };
   const punto = parada
     ? { lat: parada.lat, lng: parada.lng }
     : viaje.estado === 'en_curso'
@@ -947,8 +971,21 @@ export function ViajeActivo({
         {viaje.estado === 'asignado' ? (
           <AvisoRecogidaCambiada cambio={viaje.recogida_cambiada} idioma={idioma} />
         ) : null}
-        {/* C-MOVER-RECOGIDA: «Llamar al pasajero» con número oculto; la llamada queda en el viaje. */}
-        {viaje.llamada_oculta ? (
+        {/* C-LLAMADA-APP: «Llamar por la app» (por internet, sin números) y la pantalla de llamada,
+            también la entrante. Va siempre montada para que la llamada del pasajero suene. */}
+        <LlamadaPorApp
+          viajeId={viaje.id}
+          llamada={viaje.llamada_app}
+          soy="conductor"
+          // La llamada va a la cuenta del viaje: en un viaje para otra persona, a quien lo pidió.
+          nombreOtro={
+            ((viaje.paraOtro ? viaje.pide_nombre : viaje.pasajero) ?? '').split(' ')[0] || null
+          }
+          idioma={idioma}
+          alCambiar={alCambiar}
+        />
+        {/* C-MOVER-RECOGIDA: «Llamar al pasajero» con número oculto donde no hay llamada por la app. */}
+        {viaje.llamada_oculta && !viaje.llamada_app?.disponible ? (
           <View style={{ gap: 4 }}>
             <Boton
               texto={t.llamarPasajero}
@@ -1175,8 +1212,22 @@ export function ViajeActivo({
             vistaPrevia
           />
         </Pressable>
-        <View style={{ borderWidth: 1, borderColor: '#2a2a2a', borderRadius: 12, padding: 12 }}>
-          <Text style={{ fontWeight: '800', color: C.secundario }}>{direccion}</Text>
+        <View
+          style={{ borderWidth: 1, borderColor: '#2a2a2a', borderRadius: 12, padding: 12, gap: 2 }}
+        >
+          {zonaDelPaso ? (
+            // C-SECTOR-EN-OFERTA: la zona en grande y en un renglón; la calle debajo, más pequeña.
+            <Text
+              testID="viaje-zona"
+              numberOfLines={1}
+              adjustsFontSizeToFit
+              minimumFontScale={0.7}
+              style={{ fontSize: 19, fontWeight: '900', color: C.secundario }}
+            >
+              {zonaDelPaso}
+            </Text>
+          ) : null}
+          <Text style={estiloDireccion}>{direccion}</Text>
         </View>
         {/* C-FOTOS-PUBLICAS: si el punto al que va es un lugar propio medido, sus fotos aprobadas. */}
         <AsiSeVeElLugar punto={{ lat: punto.lat, lng: punto.lng }} idioma={idioma} />

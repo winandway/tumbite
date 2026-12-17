@@ -1,0 +1,147 @@
+/**
+ * C-LLAMADA-APP (16 dic 2026): la lógica de la llamada por internet de app a app (sin pantalla, para
+ * poder probarla). Las fases, los textos en los dos idiomas y lo que hace cada respuesta del servidor.
+ * Como la «Llamada gratuita» de Uber [REA]: suena en la app del otro, nadie ve números.
+ */
+
+/** Lo que el viaje trae del servidor: si hay llamada por la app y la que está sonando. */
+export type LlamadaAppDelViaje = {
+  disponible: boolean;
+  entrante: { id: string; de: 'cliente' | 'conductor' } | null;
+};
+
+/** Lo que el servidor da para entrar a la sala de una llamada. */
+export type EntradaLlamada = {
+  id: string;
+  estado: 'llamando' | 'en_curso';
+  url: string;
+  sala: string;
+  token: string;
+};
+
+/** Cómo termina una llamada, tal como lo dice el servidor. */
+export type FinLlamada =
+  'rechazada' | 'colgada' | 'sin_respuesta' | 'terminada' | 'sin_microfono' | 'fallo';
+
+export type FaseLlamada =
+  | { tipo: 'nada' }
+  | { tipo: 'saliente'; id: string | null }
+  | { tipo: 'entrante'; id: string }
+  | { tipo: 'en_curso'; id: string; desde: number }
+  | { tipo: 'fin'; motivo: FinLlamada };
+
+/** Lo que suena una llamada sin contestar (igual que el servidor). */
+export const SEGUNDOS_TIMBRE_APP = 45;
+
+const TEXTOS = {
+  es: {
+    llamar: 'Llamar por la app',
+    llamando: 'Llamando…',
+    teLlama: 'Te está llamando por la app',
+    enLlamada: 'En llamada',
+    contestar: 'Contestar',
+    rechazar: 'Rechazar',
+    colgar: 'Colgar',
+    silenciar: 'Silenciar',
+    activarMic: 'Activar micrófono',
+    altavoz: 'Altavoz',
+    sinNumeros: 'Llamada por internet. Nadie ve tu número.',
+    fin: {
+      rechazada: 'No puede contestar ahora. Escríbele por el chat.',
+      colgada: 'Llamada cancelada.',
+      sin_respuesta: 'No contestó. Escríbele por el chat del viaje.',
+      terminada: 'Llamada terminada.',
+      sin_microfono:
+        'Permite el micrófono para Divoox en los ajustes del celular y vuelve a llamar.',
+      fallo: 'No pudimos conectar la llamada. Revisa tu internet o escribe por el chat.',
+    },
+    conductor: 'Tu conductor',
+    pasajero: 'Tu pasajero',
+  },
+  en: {
+    llamar: 'Call in the app',
+    llamando: 'Calling…',
+    teLlama: 'Is calling you in the app',
+    enLlamada: 'On call',
+    contestar: 'Answer',
+    rechazar: 'Decline',
+    colgar: 'Hang up',
+    silenciar: 'Mute',
+    activarMic: 'Unmute',
+    altavoz: 'Speaker',
+    sinNumeros: 'Internet call. Nobody sees your number.',
+    fin: {
+      rechazada: 'They can’t answer right now. Send them a message in the chat.',
+      colgada: 'Call canceled.',
+      sin_respuesta: 'No answer. Send them a message in the ride chat.',
+      terminada: 'Call ended.',
+      sin_microfono: 'Allow microphone access for Divoox in your phone settings and call again.',
+      fallo: 'We couldn’t connect the call. Check your internet or use the chat.',
+    },
+    conductor: 'Your driver',
+    pasajero: 'Your rider',
+  },
+} as const;
+
+export type TextosLlamada = (typeof TEXTOS)['es'] | (typeof TEXTOS)['en'];
+export const textosLlamada = (idioma: string): TextosLlamada =>
+  idioma === 'en' ? TEXTOS.en : TEXTOS.es;
+
+/** «03:07»: lo que lleva la llamada. */
+export function duracionLlamada(desde: number, ahora: number) {
+  const s = Math.max(0, Math.floor((ahora - desde) / 1000));
+  const mm = String(Math.floor(s / 60)).padStart(2, '0');
+  const ss = String(s % 60).padStart(2, '0');
+  return `${mm}:${ss}`;
+}
+
+/** La línea de estado de la pantalla de llamada. */
+export function lineaDeEstado(f: FaseLlamada, t: TextosLlamada, ahora: number) {
+  switch (f.tipo) {
+    case 'saliente':
+      return t.llamando;
+    case 'entrante':
+      return t.teLlama;
+    case 'en_curso':
+      return `${t.enLlamada} · ${duracionLlamada(f.desde, ahora)}`;
+    case 'fin':
+      return t.fin[f.motivo];
+    default:
+      return '';
+  }
+}
+
+/**
+ * Qué hace la pantalla cuando cambia la llamada que trae el viaje (sondeo o aviso al celular): una
+ * llamada nueva suena si no hay otra abierta; si deja de venir (la colgaron o venció el timbre), deja
+ * de sonar. Devuelve la fase nueva, o null si no cambia nada. Cada llamada suena una sola vez.
+ */
+export function faseAlCambiarEntrante(
+  antes: string | null,
+  ahora: LlamadaAppDelViaje['entrante'] | undefined,
+  fase: FaseLlamada,
+): FaseLlamada | null {
+  const id = ahora?.id ?? null;
+  if (id === antes) return null;
+  if (id && (fase.tipo === 'nada' || fase.tipo === 'fin')) return { tipo: 'entrante', id };
+  if (!id && fase.tipo === 'entrante') return { tipo: 'nada' };
+  return null;
+}
+
+/** El estado del servidor que da por terminada la llamada de quien llama (o null si sigue). */
+export function finSegunServidor(estado: string): FinLlamada | null {
+  if (
+    estado === 'rechazada' ||
+    estado === 'colgada' ||
+    estado === 'sin_respuesta' ||
+    estado === 'terminada'
+  )
+    return estado;
+  return null;
+}
+
+/** Un fallo al encender el micrófono es de permiso si el sistema lo dijo así. */
+export function esFalloDeMicrofono(e: unknown) {
+  const n = e instanceof Error ? `${e.name} ${e.message}` : String(e);
+  return /NotAllowed|Permission|denied|permiso/i.test(n);
+}

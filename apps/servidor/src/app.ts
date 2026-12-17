@@ -87,6 +87,7 @@ import { enVivo } from './rutas/enVivo';
 import { operacionCiudad } from './rutas/operacionCiudad';
 import { cuentasTrabadasRutas } from './rutas/cuentasTrabadas';
 import { reservasColgadasRutas } from './rutas/reservasColgadas';
+import { saludReservasColgadas } from './reservasColgadas';
 import { rutasCampana } from './campana';
 import { turnos } from './rutas/turnos';
 import { grupos } from './rutas/grupos';
@@ -216,6 +217,7 @@ import { ayudaInterna } from './rutas/ayudaInterna';
 import { paradasViaje } from './rutas/paradasViaje';
 import { destinoViaje } from './rutas/destinoViaje';
 import { llamadaViaje } from './rutas/llamadaViaje';
+import { llamadaApp } from './rutas/llamadaApp';
 import { recogidaViaje } from './rutas/recogidaViaje';
 import { pinMataMapa } from './rutas/pinMataMapa';
 import { dinamicaViaje } from './rutas/dinamicaViaje';
@@ -271,7 +273,14 @@ import { historialDineroRutas } from './rutas/historialDinero';
 import { rezagadosRutas } from './rutas/rezagados';
 import { saludDinero } from './conciliacion';
 import { excepcionesConciliacion } from './rutas/excepcionesConciliacion';
-import { estadoRespaldo, fechaUltimoRespaldo, respaldo, ultimoErrorRespaldo } from './respaldo';
+import { respaldo } from './respaldo';
+import {
+  type CopiaHecha,
+  almacenDeCopias,
+  estadoCopia,
+  falloRecienteDeCopia,
+  ultimaCopiaCompleta,
+} from './copiaBase';
 import { VERSION_SERVIDOR } from './version';
 import { saludTransiciones } from './esquemaPedidos';
 import { saludCobros } from './liquidaciones';
@@ -756,6 +765,13 @@ app.get('/datos/salud', async (c) => {
       console.error('salud: viajes', e);
       return 'error' as const;
     });
+  // C-RESERVA-SIN-VENTANA: lo apartado de un viaje o pedido que ya no está en curso y que la
+  // reparación del reloj no arregló en más de una hora. Pieza de operación: rojo y aviso, el sitio sigue.
+  if (c.env.DB)
+    piezas.reservasColgadas = await saludReservasColgadas(c.env.DB).catch((e: unknown) => {
+      console.error('salud: reservas colgadas', e);
+      return 'error' as const;
+    });
   // C-TABULADOR-VIGIA: la semilla del tabulador de El Vigía (ok = sembrado; pendiente = sin la zona
   // o corriendo; error = falló o quedó colgada). Una lectura.
   if (c.env.DB)
@@ -951,11 +967,27 @@ app.get('/datos/salud', async (c) => {
     return { estado: 'error' as const, calculosHoy: 0, tope: 0 };
   });
   piezas.llegada = llegada.estado;
-  let fechaRespaldo: string | null = null;
-  if (!c.env.BUCKET) piezas.respaldo = 'pendiente';
+  // C-COPIA-A-SU-HORA: la última copia COMPLETA del almacén (no una variable, C-RESPALDO-REAL). Más
+  // de 25 horas sin una es rojo y avisa al equipo; no tumba el sitio (pieza de operación).
+  let copia: CopiaHecha | null = null;
+  const almacenCopias = almacenDeCopias(c.env);
+  if (!almacenCopias) piezas.respaldo = 'pendiente';
   else {
-    fechaRespaldo = await fechaUltimoRespaldo(c.env.BUCKET).catch(() => null);
-    piezas.respaldo = ultimoErrorRespaldo ? 'error' : estadoRespaldo(fechaRespaldo);
+    const leida = await ultimaCopiaCompleta(almacenCopias).catch((e: unknown) => {
+      console.error('salud: copia de la base', e);
+      return undefined;
+    });
+    copia = leida ?? null;
+    const estado = leida === undefined ? 'error' : estadoCopia(copia);
+    // Un fallo de la copia en la última hora, anotado en la base (igual en todas las instancias).
+    const fallo =
+      estado !== 'error' && c.env.DB
+        ? await falloRecienteDeCopia(c.env.DB).catch((e: unknown) => {
+            console.error('salud: fallo de la copia', e);
+            return null;
+          })
+        : null;
+    piezas.respaldo = fallo ? 'error' : estado;
   }
 
   // C-APROBADOS-NO-ELEGIBLES: una pieza de operación (un conductor trabado) se ve en rojo y avisa por
@@ -1002,7 +1034,8 @@ app.get('/datos/salud', async (c) => {
             return null;
           })
         : null,
-      ultimoRespaldo: fechaRespaldo,
+      ultimoRespaldo: copia?.dia ?? null,
+      respaldoTerminado: copia?.terminada ?? null,
       // C-SEMAFORO-DICE-LA-CAUSA (3 dic 2026): con una pieza en rojo, el POR QUÉ (nombres de columnas
       // del esquema público y conteos; nada de personas ni secretos). Antes el semáforo veía un 503 mudo.
       detalles: {
@@ -1420,6 +1453,7 @@ app.route('/datos', destinoViaje);
 // C-MOVER-RECOGIDA: mover el punto de recogida (una vez, dentro del círculo) y «Llamar» del viaje.
 app.route('/datos', recogidaViaje);
 app.route('/datos', llamadaViaje);
+app.route('/datos', llamadaApp);
 app.route('/datos', pinMataMapa);
 app.route('/datos', dinamicaViaje);
 app.route('/datos', viajesPasajero);

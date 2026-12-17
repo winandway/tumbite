@@ -1,8 +1,18 @@
 import { useEffect, useId, useState } from 'react';
 import {
   ErrorApi,
+  HORARIO_CANDIDATO,
   HORAS_POSTULACION_GERENTE,
+  PLAN_MAXIMO,
+  PLAN_MINIMO,
+  TEXTO_HORARIO,
+  opcionesPerfil,
   type Idioma,
+  type PreguntaPerfil,
+  encabezadoCandidato,
+  textoDe,
+  textoPerfil,
+  textosPerfilCandidato,
   almacenNavegador,
   correoEjemplo,
   enIdioma,
@@ -262,10 +272,7 @@ const F = {
     pais: 'País',
     zona: 'Ciudad o zona',
     zonaEjemplo: 'Ciudad o zona donde quieres trabajar',
-    tieneLocal: '¿Tienes local u oficina propia?',
-    localDireccion: 'Dirección del local u oficina',
-    dedicacion: '¿A qué te dedicas hoy?',
-    experiencia: 'Tu experiencia dirigiendo gente o un negocio',
+    seccionDatos: 'Tus datos',
     horas: 'Horas al día que puedes dedicarle',
     horasOpciones: {
       '1-2': '1 a 2 horas',
@@ -273,13 +280,7 @@ const F = {
       '5-6': '5 a 6 horas',
       completo: 'Tiempo completo',
     } as Record<string, string>,
-    comoConsigue: '¿Cómo conseguirías conductores, negocios y clientes?',
-    conoceLineas: '¿Conoces líneas de taxi o mototaxi en tu zona?',
-    conoceLineasAyuda: 'Solo para invitarlas a unirse a tu equipo.',
-    lineasDetalle: '¿Cuáles? (opcional)',
-    redes: 'Redes o página de tu negocio (opcional)',
-    redesEjemplo: 'Enlace o usuario',
-    porque: '¿Por qué quieres el cargo?',
+    horario: '¿A qué hora es mejor llamarte?',
     acepta: (terminos: React.ReactNode, privacidad: React.ReactNode) => (
       <>
         Acepto los {terminos} y la {privacidad}, y que la Gerencia de Divoox me contacte por
@@ -288,8 +289,6 @@ const F = {
     ),
     terminos: 'Términos',
     privacidad: 'Política de privacidad',
-    si: 'Sí',
-    no: 'No',
     elegir: 'Elige una opción',
     otroPais: 'Otro país',
     enviar: 'Enviar mi postulación',
@@ -311,10 +310,7 @@ const F = {
     pais: 'Country',
     zona: 'City or area',
     zonaEjemplo: 'City or area where you want to work',
-    tieneLocal: 'Do you have your own shop or office?',
-    localDireccion: 'Address of your shop or office',
-    dedicacion: 'What do you do today?',
-    experiencia: 'Your experience leading people or a business',
+    seccionDatos: 'Your details',
     horas: 'Hours a day you can dedicate',
     horasOpciones: {
       '1-2': '1 to 2 hours',
@@ -322,13 +318,7 @@ const F = {
       '5-6': '5 to 6 hours',
       completo: 'Full time',
     } as Record<string, string>,
-    comoConsigue: 'How would you bring in drivers, businesses and customers?',
-    conoceLineas: 'Do you know any taxi or moto-taxi lines in your area?',
-    conoceLineasAyuda: 'Only to invite them to join your team.',
-    lineasDetalle: 'Which ones? (optional)',
-    redes: 'Social media or website for your business (optional)',
-    redesEjemplo: 'Link or username',
-    porque: 'Why do you want the role?',
+    horario: 'What time is best to call you?',
     acepta: (terminos: React.ReactNode, privacidad: React.ReactNode) => (
       <>
         I accept the {terminos} and the {privacidad}, and agree that Divoox Management may contact
@@ -337,8 +327,6 @@ const F = {
     ),
     terminos: 'Terms',
     privacidad: 'Privacy Policy',
-    si: 'Yes',
-    no: 'No',
     elegir: 'Choose an option',
     otroPais: 'Other country',
     enviar: 'Send my application',
@@ -359,16 +347,24 @@ const INICIAL = {
   correo: '',
   pais: '',
   zona: '',
-  tieneLocal: '',
-  localDireccion: '',
-  dedicacion: '',
-  experiencia: '',
+  // C-CANDIDATO-CAPITAL v2 (16 dic 2026, diseño aprobado por Richard): el perfil de emprendedor.
+  cargo: '',
+  aCargo: '',
+  anios: '',
+  estimado: '',
+  publicidad: '',
+  publicidadMes: '',
+  conductores: '',
+  comercios: '',
+  lineas: '',
+  empresa: '',
+  local: '',
+  instagram: '',
+  lanzar: '',
   horas: '',
-  comoConsigue: '',
-  conoceLineas: '',
-  lineasDetalle: '',
-  redes: '',
-  porque: '',
+  horario: '',
+  plan: '',
+  aceptaCapital: '',
   acepta: '',
 };
 type Campo = keyof typeof INICIAL;
@@ -377,6 +373,7 @@ type Campo = keyof typeof INICIAL;
 function errorLocal(campo: Campo, v: typeof INICIAL, idioma: Idioma): string | null {
   const en = idioma === 'en';
   const falta = en ? 'This field is required.' : 'Esta casilla es obligatoria.';
+  const pt = textosPerfilCandidato(idioma);
   switch (campo) {
     case 'nombre':
       return errorCasilla('nombreCompleto', v.nombre, { idioma });
@@ -390,20 +387,20 @@ function errorLocal(campo: Campo, v: typeof INICIAL, idioma: Idioma): string | n
         : en
           ? 'Start with your country code, for example +58 or +1.'
           : 'Empieza con el código de tu país, por ejemplo +58 o +1.';
-    case 'localDireccion':
-      return v.tieneLocal === 'si' && v.localDireccion.trim().length < 6
-        ? en
-          ? 'Enter the address of your shop or office.'
-          : 'Escribe la dirección de tu local u oficina.'
-        : null;
+    case 'publicidadMes':
+      // Quien nunca pagó publicidad no tiene que decir cuánto invirtió.
+      return v.publicidad === 'nunca' || v.publicidadMes ? null : pt.elegir;
+    case 'plan':
+      return v.plan.trim().length >= PLAN_MINIMO ? null : pt.planFalta;
     case 'acepta':
       return v.acepta === 'si'
         ? null
         : en
           ? 'Accept the terms and being contacted to send your application.'
           : 'Acepta los términos y que te contactemos para enviar tu postulación.';
-    case 'lineasDetalle':
-    case 'redes':
+    case 'aceptaCapital':
+      return v.aceptaCapital === 'si' ? null : pt.aceptaCapitalFalta;
+    case 'instagram':
       return null;
     default:
       return new Map(Object.entries(v)).get(campo)?.trim() ? null : falta;
@@ -412,12 +409,14 @@ function errorLocal(campo: Campo, v: typeof INICIAL, idioma: Idioma): string | n
 
 /**
  * «Postúlate como Gerente de Zona»: guarda lo escrito (borrador), revisa cada casilla en su idioma,
- * pasa por Turnstile y solo borra lo escrito cuando el servidor confirma (reglas-formularios).
+ * pasa por Turnstile y solo borra lo escrito cuando el servidor confirma (reglas-formularios). Las
+ * preguntas son las de la página «antes y después» que aprobó Richard (C-CANDIDATO-CAPITAL v2).
  */
 export function FormGerente({ idioma }: { idioma: Idioma }) {
   const t = enIdioma(F, idioma);
+  const pt = textosPerfilCandidato(idioma);
   const b = useBorrador({
-    formulario: 'postulacion-gerente',
+    formulario: 'postulacion-gerente-v2',
     cuenta: 'publico',
     inicial: INICIAL,
     almacen: almacenNavegador,
@@ -477,7 +476,9 @@ export function FormGerente({ idioma }: { idioma: Idioma }) {
     try {
       await api.pedir('POST', '/datos/publico/gerentes/postulaciones', {
         ...v,
+        publicidadMes: v.publicidad === 'nunca' ? '' : v.publicidadMes,
         acepta: v.acepta === 'si',
+        aceptaCapital: v.aceptaCapital === 'si',
         idioma,
       });
       // Solo con la confirmación del servidor se borra lo escrito.
@@ -531,35 +532,46 @@ export function FormGerente({ idioma }: { idioma: Idioma }) {
       {aviso(campo)}
     </div>
   );
-  const largo = (campo: Campo, etiqueta: string) => (
-    <div className="campo">
-      <label htmlFor={`${id}-${campo}`}>{etiqueta}</label>
-      <textarea {...props(campo)} rows={3} onChange={(e) => cambiar(campo, e.target.value)} />
-      {aviso(campo)}
-    </div>
-  );
-  const siNo = (campo: 'tieneLocal' | 'conoceLineas', etiqueta: string, ayuda?: string) => (
-    <fieldset className="campo gerentes-sino" id={`${id}-${campo}`} tabIndex={-1}>
+  /** Una pregunta de pocas opciones: botones para tocar (como en el diseño aprobado). */
+  const botones = (
+    campo: Campo,
+    etiqueta: string,
+    opciones: readonly (readonly [string, string])[],
+    ayuda?: string,
+  ) => (
+    <fieldset
+      className="campo gerentes-sino"
+      id={`${id}-${campo}`}
+      tabIndex={-1}
+      data-testid={`gerente-${campo}`}
+    >
       <legend>{etiqueta}</legend>
       {ayuda && <small>{ayuda}</small>}
       <div>
-        {(['si', 'no'] as const).map((op) => (
-          <label key={op} className="gerentes-opcion">
+        {opciones.map(([valor, texto]) => (
+          <label key={valor} className="gerentes-opcion">
             <input
               type="radio"
               name={`${id}-${campo}`}
-              value={op}
-              checked={valorDe(campo) === op}
-              onChange={() => cambiar(campo, op)}
+              value={valor}
+              checked={valorDe(campo) === valor}
+              onChange={() => cambiar(campo, valor)}
             />
-            {op === 'si' ? t.si : t.no}
+            {texto}
           </label>
         ))}
       </div>
       {aviso(campo)}
     </fieldset>
   );
+  /** Las opciones del perfil con sus textos de compartido (los mismos del servidor y la app). */
+  const delPerfil = (pregunta: PreguntaPerfil) =>
+    opcionesPerfil(pregunta).map((x) => [x, textoPerfil(pregunta, x, idioma)] as const);
+  const perfil = (pregunta: PreguntaPerfil & Campo, etiqueta: string, ayuda?: string) =>
+    botones(pregunta, etiqueta, delPerfil(pregunta), ayuda);
   const sugerencia = sugerirCorreo(v.correo);
+  const [encabezado1, encabezado2] = encabezadoCandidato(v.zona, idioma);
+  const largoPlan = v.plan.trim().length;
 
   return (
     <form className="ld-form form-gerente" onSubmit={enviar} noValidate aria-label={t.enviar}>
@@ -571,6 +583,11 @@ export function FormGerente({ idioma }: { idioma: Idioma }) {
           </button>
         </p>
       )}
+      <div className="gerentes-encabezado" data-testid="gerentes-encabezado">
+        <p>{encabezado1}</p>
+        <p>{encabezado2}</p>
+      </div>
+      <h3 className="gerentes-subtitulo">{t.seccionDatos}</h3>
       {texto('nombre', t.nombre, { autoComplete: 'name' })}
       <div className="ld-dos">
         {texto('documento', t.documento, {
@@ -614,27 +631,93 @@ export function FormGerente({ idioma }: { idioma: Idioma }) {
         </div>
         {texto('zona', t.zona, { autoComplete: 'address-level2', placeholder: t.zonaEjemplo })}
       </div>
-      {siNo('tieneLocal', t.tieneLocal)}
-      {v.tieneLocal === 'si' && texto('localDireccion', t.localDireccion)}
-      {texto('dedicacion', t.dedicacion)}
-      {largo('experiencia', t.experiencia)}
-      <div className="campo">
-        <label htmlFor={`${id}-horas`}>{t.horas}</label>
-        <select {...props('horas')} onChange={(e) => cambiar('horas', e.target.value)}>
-          <option value="">{t.elegir}</option>
-          {HORAS_POSTULACION_GERENTE.map((h) => (
-            <option key={h} value={h}>
-              {new Map(Object.entries(t.horasOpciones)).get(h)}
+
+      <h3 className="gerentes-subtitulo">{pt.seccionExperiencia}</h3>
+      {perfil('cargo', pt.cargo)}
+      {perfil('aCargo', pt.aCargo)}
+      {perfil('anios', pt.anios)}
+
+      <h3 className="gerentes-subtitulo">{pt.seccionLanzamiento}</h3>
+      <div className="campo" data-testid="gerente-estimado">
+        <label htmlFor={`${id}-estimado`}>{pt.estimado}</label>
+        <select {...props('estimado')} onChange={(e) => cambiar('estimado', e.target.value)}>
+          <option value="">{pt.estimadoElegir}</option>
+          {delPerfil('estimado').map(([x, texto]) => (
+            <option key={x} value={x}>
+              {texto}
             </option>
           ))}
         </select>
-        {aviso('horas')}
+        {aviso('estimado')}
       </div>
-      {largo('comoConsigue', t.comoConsigue)}
-      {siNo('conoceLineas', t.conoceLineas, t.conoceLineasAyuda)}
-      {v.conoceLineas === 'si' && texto('lineasDetalle', t.lineasDetalle)}
-      {texto('redes', t.redes, { placeholder: t.redesEjemplo, autoCapitalize: 'none' })}
-      {largo('porque', t.porque)}
+      {perfil('publicidad', pt.publicidad)}
+      {v.publicidad && v.publicidad !== 'nunca' && perfil('publicidadMes', pt.publicidadMes)}
+
+      <h3 className="gerentes-subtitulo">{pt.seccionRed}</h3>
+      {perfil('conductores', pt.conductores)}
+      {perfil('comercios', pt.comercios)}
+      {perfil('lineas', pt.lineas, pt.lineasAyuda)}
+
+      <h3 className="gerentes-subtitulo">{pt.seccionPresencia}</h3>
+      {perfil('empresa', pt.empresa)}
+      {perfil('local', pt.local)}
+      {texto('instagram', pt.instagram, { autoCapitalize: 'none', placeholder: '@' })}
+
+      <h3 className="gerentes-subtitulo">{pt.seccionArranque}</h3>
+      {perfil('lanzar', pt.lanzar)}
+      <div className="ld-dos">
+        <div className="campo">
+          <label htmlFor={`${id}-horas`}>{t.horas}</label>
+          <select {...props('horas')} onChange={(e) => cambiar('horas', e.target.value)}>
+            <option value="">{t.elegir}</option>
+            {HORAS_POSTULACION_GERENTE.map((h) => (
+              <option key={h} value={h}>
+                {new Map(Object.entries(t.horasOpciones)).get(h)}
+              </option>
+            ))}
+          </select>
+          {aviso('horas')}
+        </div>
+        <div className="campo">
+          <label htmlFor={`${id}-horario`}>{t.horario}</label>
+          <select {...props('horario')} onChange={(e) => cambiar('horario', e.target.value)}>
+            <option value="">{t.elegir}</option>
+            {HORARIO_CANDIDATO.map((h) => (
+              <option key={h} value={h}>
+                {textoDe(TEXTO_HORARIO, h, idioma)}
+              </option>
+            ))}
+          </select>
+          {aviso('horario')}
+        </div>
+      </div>
+
+      <div className="campo" data-testid="gerente-plan">
+        <label htmlFor={`${id}-plan`}>{pt.plan}</label>
+        <textarea
+          {...props('plan')}
+          rows={6}
+          maxLength={PLAN_MAXIMO}
+          onChange={(e) => cambiar('plan', e.target.value)}
+        />
+        <small className={largoPlan >= PLAN_MINIMO ? 'gerentes-plan-listo' : undefined}>
+          {pt.planAyuda(largoPlan)}
+        </small>
+        {aviso('plan')}
+      </div>
+      <div className="campo gerentes-acepta">
+        <label>
+          <input
+            type="checkbox"
+            id={`${id}-aceptaCapital`}
+            checked={v.aceptaCapital === 'si'}
+            aria-invalid={Boolean(errores.aceptaCapital)}
+            onChange={(e) => cambiar('aceptaCapital', e.target.checked ? 'si' : '')}
+          />
+          <span>{pt.aceptaCapital}</span>
+        </label>
+        {aviso('aceptaCapital')}
+      </div>
       <div className="campo gerentes-acepta">
         <label>
           <input

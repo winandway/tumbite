@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { LIMITE_PROFUNDIDAD_D1, crearBasePruebas } from './pruebas/d1';
+import { LIMITES_D1 } from './limitesD1';
+import { crearBasePruebas } from './pruebas/d1';
 import { conSeparador, pegarEnArbol } from './sqlEnArbol';
 
 /**
@@ -17,7 +18,7 @@ describe('C-LIMITE-PROFUNDIDAD · la base de pruebas tiene el límite de D1', ()
     const db = crearBasePruebas();
     const partes = piezas(120);
     await expect(db.prepare(`SELECT ${partes.join(' || ')} AS t`).first()).rejects.toThrow(
-      `Expression tree is too large (maximum depth ${LIMITE_PROFUNDIDAD_D1})`,
+      `Expression tree is too large (maximum depth ${LIMITES_D1.exprDepth})`,
     );
     const f = await db.prepare(`SELECT ${pegarEnArbol(partes)} AS t`).first<{ t: string }>();
     expect(f?.t).toBe(partes.map((p) => p.slice(1, -1)).join(''));

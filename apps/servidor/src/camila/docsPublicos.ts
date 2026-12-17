@@ -1659,16 +1659,18 @@ export const DOCS_PUBLICOS: readonly GuiaPublica[] = [
    "¿Cómo llevo Divoox a mi ciudad?",
    "¿Cómo me postulo para Gerente de Zona?",
    "¿Qué pasa si mi ciudad todavía no tiene Divoox?",
-   "¿Tengo que invertir un monto exacto en publicidad?",
+   "¿Le pago algo a Divoox por llevarla a mi ciudad?",
+   "¿Cuánto capital necesito para llevar Divoox a mi ciudad?",
    "¿Cuándo me llaman?"
   ],
   "pasos": [
    "Crea tu cuenta en Divoox con tu ciudad.",
    "En el inicio, toca «Puedes ser el Gerente de Zona →».",
-   "Llena el formulario corto y toca «Enviar».",
-   "Espera la llamada del equipo de Divoox en el horario que elegiste."
+   "Responde con un toque y escribe tu plan de al menos 200 caracteres.",
+   "Toca «Enviar».",
+   "Espera el mensaje o la llamada del equipo de Divoox."
   ],
-  "cuerpo": "Divoox llega a cada ciudad con un Gerente de Zona: un empresario local que organiza a los conductores, atiende a clientes y negocios, y hace crecer Divoox en su ciudad con el respaldo del equipo de Divoox. Cuando creas tu cuenta en una ciudad donde todavía no abrimos, tu cuenta queda guardada con tu ciudad. Te avisamos apenas Divoox llegue ahí. En el inicio de la app ves «¡Gracias por registrarte!» y la invitación «¿Quieres traer Divoox a tu ciudad?». Si tu ciudad ya tiene servicio pero todavía no tiene Gerente de Zona, ves la invitación a hacer crecer Divoox ahí. Toca «Puedes ser el Gerente de Zona →» y llena el formulario corto: tu nombre, tu celular o tu correo, tu país y tu ciudad, tu experiencia, si conoces conductores o grupos de taxi o moto, cuánto tiempo puedes dedicarle, si invertirías en publicidad local y el mejor horario para llamarte. Lo que escribes se guarda solo: si cierras la app a la mitad, lo encuentras al volver. Al enviarlo, el equipo de Divoox lo revisa y te llama en el horario que elegiste. «Ahora no» cierra la invitación y no vuelve a salir. En la web pasa lo mismo: al entrar a tu cuenta ves la invitación, y el botón abre el formulario de Gerente de Zona con tu ciudad ya escrita."
+  "cuerpo": "Divoox llega a cada ciudad con un Gerente de Zona: un empresario local que organiza a los conductores, atiende a clientes y negocios, y hace crecer Divoox en su ciudad con el respaldo del equipo de Divoox. Cuando creas tu cuenta en una ciudad donde todavía no abrimos, tu cuenta queda guardada con tu ciudad. Te avisamos apenas Divoox llegue ahí. En el inicio de la app ves «¡Gracias por registrarte!» y la invitación «¿Quieres traer Divoox a tu ciudad?». Si tu ciudad ya tiene servicio pero todavía no tiene Gerente de Zona, ves la invitación a hacer crecer Divoox ahí. Arriba del formulario te contamos qué es el cargo: el Gerente de Zona lanza Divoox en su ciudad con su propio capital, para uniformes y chaquetas de su equipo, publicidad en redes y en la calle, eventos y su punto de atención. El capital depende del tamaño de la ciudad, y el monto exacto sale de un estudio que hacemos juntos antes de arrancar. Nunca se le paga nada a Divoox. Toca «Puedes ser el Gerente de Zona →» y llena el formulario, casi todo con un toque: tu nombre, tu celular o tu correo, tu país y tu ciudad; tu negocio o cargo más importante, cuántas personas tenías a cargo y por cuántos años; con cuánto crees que se hace el lanzamiento de una app de reparto en tu ciudad; si has pagado publicidad y cuánto en un mes; a cuántos conductores y comercios podrías sumar; si diriges o conoces una línea de taxi o moto; si tienes empresa registrada y local; tu Instagram si quieres; cuándo podrías lanzar, tus horas al día y el mejor horario para llamarte. Al final escribes tu plan para los primeros tres meses, con al…"
  },
  {
   "idioma": "es",
@@ -2701,22 +2703,22 @@ export const DOCS_PUBLICOS: readonly GuiaPublica[] = [
  {
   "idioma": "es",
   "ruta": "drivers/fleet-partner",
-  "titulo": "Socio de Flota: tu código QR y tu flota",
-  "resumen": "Como Socio de Flota tienes tu propio código, tu enlace y tu código QR. Cada conductor que se registra con ellos entra a tu flota, con cualquier vehículo y sin límite, y lo ves en «Mi flota».",
+  "titulo": "Fleet Partner: tu código QR y tu flota",
+  "resumen": "Como Fleet Partner de Divoox tienes tu propio código, tu enlace y tu código QR. Cada conductor que se registra con ellos entra a tu flota, con cualquier vehículo y sin límite, y lo ves en «Fleet Partner».",
   "preguntas": [
-   "¿Qué es un Socio de Flota?",
+   "¿Qué es un Fleet Partner?",
    "¿Cómo inscribo conductores en mi flota?",
    "¿Dónde veo a los conductores de mi flota?",
    "¿Mis conductores también son del Gerente de Zona?"
   ],
   "pasos": [
-   "Pide al equipo de Divoox tu código de Socio de Flota.",
-   "Entra a divoox.com/panel con tu cuenta de Divoox y toca «Mi flota».",
+   "Pide al equipo de Divoox tu código de Fleet Partner.",
+   "Entra a divoox.com/panel con tu cuenta de Divoox y toca «Fleet Partner».",
    "Toca «Descargar mi QR para imprimir» o copia tu enlace.",
    "Comparte el QR o el enlace con los conductores que quieras sumar.",
-   "Cuando se registren, los ves en «Mi flota» con su vehículo y su estado."
+   "Cuando se registren, los ves en «Fleet Partner» con su vehículo y su estado."
   ],
-  "cuerpo": "Divoox te entrega tu código, tu enlace y tu código QR listo para imprimir. Puedes ponerlo en tu local, en tus vehículos o mandarlo por WhatsApp. Quien abre tu enlace o escanea tu QR ve que entra a tu flota y crea su cuenta de conductor con tu código ya puesto. También puede escribirlo en Divoox Driver, en «Código de invitación». Sirve cualquier vehículo: moto, moto de carga, motocarro, carro, camioneta o camión. No hay un número máximo de conductores. Cada conductor de tu flota también forma parte del equipo del Gerente de Zona de su ciudad, que lo atiende en el día a día. Las dos cosas pasan a la vez. En «Mi flota», dentro de tu panel en la web, ves a cada conductor con su vehículo y su estado: registrado, en verificación, aprobado y si está conectado ahora. La verificación de cada conductor la hace el equipo de Divoox. Tú solo ves cómo avanza."
+  "cuerpo": "Divoox te entrega tu código, tu enlace y tu código QR listo para imprimir. Puedes ponerlo en tu local, en tus vehículos o mandarlo por WhatsApp. Quien abre tu enlace o escanea tu QR ve que entra a tu flota y crea su cuenta de conductor con tu código ya puesto. También puede escribirlo en Divoox Driver, en «Código de invitación». Sirve cualquier vehículo: moto, moto de carga, motocarro, carro, camioneta o camión. No hay un número máximo de conductores. Cada conductor de tu flota también forma parte del equipo del Gerente de Zona de su ciudad, que lo atiende en el día a día. Las dos cosas pasan a la vez. En «Fleet Partner», dentro de tu panel en la web, ves a cada conductor con su vehículo y su estado: registrado, en verificación, aprobado y si está conectado ahora. La verificación de cada conductor la hace el equipo de Divoox. Tú solo ves cómo avanza."
  },
  {
   "idioma": "es",
@@ -5278,16 +5280,18 @@ export const DOCS_PUBLICOS: readonly GuiaPublica[] = [
    "How do I bring Divoox to my city?",
    "How do I apply to be a Zone Manager?",
    "What happens if Divoox is not in my city yet?",
-   "Do I have to invest an exact amount in advertising?",
+   "Do I pay Divoox anything to bring it to my city?",
+   "How much capital do I need to bring Divoox to my city?",
    "When will you call me?"
   ],
   "pasos": [
    "Create your Divoox account with your city.",
    "On the home screen, tap “You can be the Zone Manager →”.",
-   "Fill out the short form and tap “Send”.",
-   "Wait for the Divoox team to call you at the time you chose."
+   "Answer with a tap and write your plan of at least 200 characters.",
+   "Tap “Send”.",
+   "Wait for the Divoox team’s message or call."
   ],
-  "cuerpo": "Divoox arrives in each city with a Zone Manager: a local entrepreneur who organizes drivers, looks after customers and businesses, and grows Divoox in their city with the backing of the Divoox team. When you create your account in a city where we have not opened yet, your account is saved with your city. We let you know as soon as Divoox arrives there. On the app home screen you see “Thanks for signing up!” and the invitation “Want to bring Divoox to your city?”. If your city already has service but no Zone Manager yet, you see the invitation to grow Divoox there. Tap “You can be the Zone Manager →” and fill out the short form: your name, your mobile number or email, your country and city, your experience, whether you know drivers or taxi or motorcycle groups, how much time you can dedicate, whether you would invest in local advertising, and the best time to call you. What you type is saved automatically: if you close the app halfway, it is there when you come back. Once you send it, the Divoox team reviews it and calls you at the time you chose. “Not now” closes the invitation and it does not come back. The same happens on the web: when you open your account you see the invitation, and the button opens the Zone Manager form with your city already filled in."
+  "cuerpo": "Divoox arrives in each city with a Zone Manager: a local entrepreneur who organizes drivers, looks after customers and businesses, and grows Divoox in their city with the backing of the Divoox team. When you create your account in a city where we have not opened yet, your account is saved with your city. We let you know as soon as Divoox arrives there. On the app home screen you see “Thanks for signing up!” and the invitation “Want to bring Divoox to your city?”. If your city already has service but no Zone Manager yet, you see the invitation to grow Divoox there. At the top of the form we explain the role: the Zone Manager launches Divoox in their city with their own capital, for their team’s uniforms and jackets, advertising on social media and on the street, events and their service point. The capital depends on the size of the city, and the exact amount comes from a study we do together before starting. Nothing is ever paid to Divoox. Tap “You can be the Zone Manager →” and fill out the form, almost all of it with a tap: your name, your mobile number or email, your country and city; your most important business or role, how many people you managed and for how many years; how much you think it takes to launch a delivery app in your city; whether you have paid for advertising and how much in a month; how many drivers and businesses you could bring; whether you run or know a taxi or motorcycle-taxi line; whether you have a registered company and a shop; your Instagram if you like; when you could launch, your hours a day and the best time to call you. At the end you write…"
  },
  {
   "idioma": "en",
@@ -6319,7 +6323,7 @@ export const DOCS_PUBLICOS: readonly GuiaPublica[] = [
   "idioma": "en",
   "ruta": "drivers/fleet-partner",
   "titulo": "Fleet Partner: your QR code and your fleet",
-  "resumen": "As a Fleet Partner you have your own code, link and QR code. Every driver who signs up with them joins your fleet, with any vehicle and no limit, and you see them in “My fleet.”",
+  "resumen": "As a Fleet Partner you have your own code, link and QR code. Every driver who signs up with them joins your fleet, with any vehicle and no limit, and you see them in “Fleet Partner.”",
   "preguntas": [
    "What is a Fleet Partner?",
    "How do I sign up drivers for my fleet?",
@@ -6328,12 +6332,12 @@ export const DOCS_PUBLICOS: readonly GuiaPublica[] = [
   ],
   "pasos": [
    "Ask the Divoox team for your Fleet Partner code.",
-   "Go to divoox.com/panel with your Divoox account and tap “My fleet.”",
+   "Go to divoox.com/panel with your Divoox account and tap “Fleet Partner.”",
    "Tap “Download my QR to print” or copy your link.",
    "Share the QR or the link with the drivers you want to bring on.",
-   "When they sign up, you see them in “My fleet” with their vehicle and status."
+   "When they sign up, you see them in “Fleet Partner” with their vehicle and status."
   ],
-  "cuerpo": "Divoox gives you your code, your link and a print-ready QR code. Put it up at your shop, on your vehicles, or send it by text message. Anyone who opens your link or scans your QR sees they are joining your fleet and creates a driver account with your code already filled in. They can also type it in Divoox Driver under “Invitation code.” Any vehicle works: motorcycle, cargo motorcycle, motorcycle with cart, car, pickup or truck. There is no maximum number of drivers. Every driver in your fleet is also part of their city’s Zone Manager team, who supports them day to day. Both happen at the same time. In “My fleet,” in your web panel, you see each driver with their vehicle and status: signed up, being verified, approved, and whether they are online now. The Divoox team verifies each driver. You simply see how it’s going."
+  "cuerpo": "Divoox gives you your code, your link and a print-ready QR code. Put it up at your shop, on your vehicles, or send it by text message. Anyone who opens your link or scans your QR sees they are joining your fleet and creates a driver account with your code already filled in. They can also type it in Divoox Driver under “Invitation code.” Any vehicle works: motorcycle, cargo motorcycle, motorcycle with cart, car, pickup or truck. There is no maximum number of drivers. Every driver in your fleet is also part of their city’s Zone Manager team, who supports them day to day. Both happen at the same time. In “Fleet Partner,” in your web panel, you see each driver with their vehicle and status: signed up, being verified, approved, and whether they are online now. The Divoox team verifies each driver. You simply see how it’s going."
  },
  {
   "idioma": "en",

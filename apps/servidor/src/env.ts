@@ -218,6 +218,14 @@ export const esquemaEnv = z.object({
   TWILIO_WHATSAPP_PLANTILLA_ES: z.string().optional(),
   TWILIO_WHATSAPP_PLANTILLA_EN: z.string().optional(),
   /**
+   * C-LLAMADA-APP (16 dic 2026): la llamada por internet de app a app (LiveKit Cloud). La dirección
+   * del proyecto (wss://…) y la llave y el secreto con que el servidor firma el permiso de cada
+   * llamada. Secretos del panel del sitio, nunca en el repositorio. Sin los tres, no hay llamada.
+   */
+  LIVEKIT_URL: z.string().startsWith('wss://').optional(),
+  LIVEKIT_API_KEY: z.string().min(3).optional(),
+  LIVEKIT_API_SECRET: z.string().min(16).optional(),
+  /**
    * C-SMS-PROVEEDOR-POR-PAIS: el proveedor de SMS de cada país («VE:labsmobile,US:twilio»); sin
    * entrada, SMS_PROVEEDOR o Twilio. LabsMobile (API REST con usuario y token) queda listo y apagado
    * hasta tener cuenta: LABSMOBILE_USUARIO, LABSMOBILE_TOKEN (secreto), LABSMOBILE_REMITENTE.

@@ -76,7 +76,8 @@ describe('configuración de las apps móviles', () => {
     expect(canalPedidos(undefined, 7).sound).toBe('default');
   });
 
-  it('el repartidor pide cámara y ubicación; ninguna app pide micrófono', () => {
+  // C-LLAMADA-APP: el micrófono nunca va suelto en la lista: solo lo ponen los complementos que lo explican.
+  it('el repartidor pide cámara y ubicación; ninguna app pone el micrófono suelto en su lista', () => {
     const r = leer('repartidor', 'app.json') as Conf;
     expect(r.expo.android.permissions).toEqual(
       expect.arrayContaining(['ACCESS_FINE_LOCATION', 'CAMERA']),

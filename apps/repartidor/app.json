@@ -48,8 +48,6 @@
       "blockedPermissions": [
         "android.permission.SYSTEM_ALERT_WINDOW",
         "android.permission.READ_EXTERNAL_STORAGE",
-        "android.permission.RECORD_AUDIO",
-        "android.permission.MODIFY_AUDIO_SETTINGS",
         "android.permission.WRITE_EXTERNAL_STORAGE",
         "android.permission.USE_BIOMETRIC",
         "android.permission.USE_FINGERPRINT"
@@ -96,8 +94,8 @@
       [
         "expo-audio",
         {
-          "microphonePermission": false,
-          "recordAudioAndroid": false,
+          "microphonePermission": "Divoox Driver uses the microphone only during an in-app call with your rider or customer, so you can talk without sharing phone numbers.",
+          "recordAudioAndroid": true,
           "enableBackgroundPlayback": false
         }
       ],
@@ -105,7 +103,7 @@
         "expo-camera",
         {
           "cameraPermission": "Divoox uses the camera to scan the order code at the restaurant, to photograph the order when you pick it up and deliver it, and to take a photo of your ID and your face when you verify your identity.",
-          "microphonePermission": false,
+          "microphonePermission": "Divoox Driver uses the microphone only during an in-app call with your rider or customer, so you can talk without sharing phone numbers.",
           "recordAudioAndroid": false
         }
       ],
@@ -114,7 +112,7 @@
         {
           "cameraPermission": "Divoox uses the camera to photograph the order when you pick it up and deliver it, and to take a photo of your ID and your face when you verify your identity.",
           "photosPermission": false,
-          "microphonePermission": false
+          "microphonePermission": "Divoox Driver uses the microphone only during an in-app call with your rider or customer, so you can talk without sharing phone numbers."
         }
       ],
       "../../plugins/escenas-ios",
@@ -148,6 +146,24 @@
         {
           "supportsBackgroundPlayback": false,
           "supportsPictureInPicture": false
+        }
+      ],
+      [
+        "@livekit/react-native-expo-plugin",
+        {
+          "android": {
+            "audioType": "communication"
+          },
+          "ios": {
+            "enableMultitaskingCameraAccess": false
+          }
+        }
+      ],
+      [
+        "@config-plugins/react-native-webrtc",
+        {
+          "cameraPermission": "Divoox uses the camera to photograph the order when you pick it up and deliver it, and to take a photo of your ID and your face when you verify your identity.",
+          "microphonePermission": "Divoox Driver uses the microphone only during an in-app call with your rider or customer, so you can talk without sharing phone numbers."
         }
       ]
     ],

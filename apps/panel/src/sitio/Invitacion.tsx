@@ -19,7 +19,7 @@ const T = {
       `Te unes al equipo de ${n}, Gerente de Zona de Divoox${c ? ` en ${c}` : ''}. Entras directo, sin esperar a que nadie te acepte.`,
     // C-SOCIO-FLOTA: el enlace de un Socio de Flota.
     flota: (n: string, c: string | null) =>
-      `Entras a la flota de ${n}, Socio de Flota de Divoox${c ? ` en ${c}` : ''}. Sirve cualquier vehículo: moto, moto de carga, carro o camión.`,
+      `Entras a la flota de ${n}, Fleet Partner de Divoox${c ? ` en ${c}` : ''}. Sirve cualquier vehículo: moto, moto de carga, carro o camión.`,
     pasos: 'Cómo entrar',
     paso1: 'Baja la app. Si vas a manejar, baja Divoox Driver; si vas a pedir, baja Divoox.',
     paso1Equipo:
@@ -47,7 +47,7 @@ const T = {
     gerente: (n: string, c: string | null) =>
       `You join the team of ${n}, Divoox Zone Manager${c ? ` in ${c}` : ''}. You’re in right away, with no one needing to accept you.`,
     flota: (n: string, c: string | null) =>
-      `You join the fleet of ${n}, Divoox Fleet Partner${c ? ` in ${c}` : ''}. Any vehicle works: motorcycle, cargo motorcycle, car or truck.`,
+      `You join the fleet of ${n}, Fleet Partner of Divoox${c ? ` in ${c}` : ''}. Any vehicle works: motorcycle, cargo motorcycle, car or truck.`,
     pasos: 'How to join',
     paso1: 'Get the app. If you’ll drive, get Divoox Driver; if you’ll order, get Divoox.',
     paso1Equipo:

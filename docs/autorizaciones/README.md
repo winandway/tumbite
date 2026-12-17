@@ -5,6 +5,9 @@ tocarlo se tiene que decir que va a tener consecuencias».
 
 - La lista de módulos congelados está en `docs/MODULOS-CONGELADOS.json`.
 - Riesgo bajo (textos marcados en `bajo` y las guías de Docs): no pide nada.
+- Antes que nada contesta el dueño del módulo, en «## Respuesta del dueño»: qué se gana, qué puede
+  romperse y si puede esperar a la 1.0 (lo pide la verificación desde los papeles del 18 dic). Si
+  puede esperar, va a `docs/DESPUES-DE-LA-1.0.md`. Carta: `docs/DUENOS-DE-MODULO.md`.
 - Riesgo medio (la lógica de un módulo): en el mismo cambio, un archivo
   `AAAA-MM-DD-<modulo>.md` (o `AAAA-MM-DD-<modulo>-<apellido>.md` si hay dos el mismo día) copiado de
   `PLANTILLA.md`, y en un commit aparte la revisión del dueño o el suplente del módulo:

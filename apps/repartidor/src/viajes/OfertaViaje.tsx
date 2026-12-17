@@ -25,6 +25,7 @@ import {
   Text,
 } from '@tumbite/movil';
 import { TEXTOS_VIAJE } from './textos';
+import { type SectorDelPunto, zonaDelPunto } from './sectorPunto';
 import { type TerceroOferta, lineasOfertaTercero } from './tercero';
 import { Mapa } from '../piezas/Mapa';
 import { rotuloClienteFijo, textoOfertaConfianza } from './agendaFijos';
@@ -61,6 +62,13 @@ export type OfertaViaje = {
   /** C-MAPA-VIAJE-DRIVER: los puntos de recogida y destino (los manda el servidor). */
   origenPunto?: { lat: number; lng: number };
   destinoPunto?: { lat: number; lng: number };
+  /**
+   * C-SECTOR-EN-OFERTA: la ciudad y el sector de cada punto, sacados del punto del mapa por el
+   * servidor («San Félix · El Tubo»). Un servidor viejo no los manda: la ruta se ve como antes.
+   */
+  origenSector?: SectorDelPunto;
+  destinoSector?: SectorDelPunto;
+  paradasSector?: SectorDelPunto[];
   /** C-CUPON-DIVOOX: lo que paga Divoox por el regalo del pasajero (0 sin regalo). */
   regaloDivoox?: number;
   /** C-SALDO-CLIENTE: lo que el pasajero paga con su Saldo Divoox (Divoox te lo paga). */
@@ -504,11 +512,30 @@ export function OfertaViajeModal({
             </Text>
           </View>
         ) : null}
+        {/* C-SECTOR-EN-OFERTA: «Recoger: San Félix · El Tubo» en grande y la calle debajo. */}
         <RutaDriver
           puntos={[
-            { etiqueta: t.recoger, lugar: oferta.origen },
-            ...(oferta.paradas ?? []).map((d, i) => ({ etiqueta: `${i + 1}.`, lugar: d })),
-            { etiqueta: t.llevar, lugar: oferta.destino },
+            {
+              etiqueta: oferta.origenSector ? t.rotuloRecoger : t.recoger,
+              lugar: oferta.origen,
+              zona: zonaDelPunto(oferta.origenSector),
+              testID: 'oferta-recoger',
+            },
+            ...(oferta.paradas ?? []).map((d, i) => {
+              const zona = zonaDelPunto(oferta.paradasSector?.at(i));
+              return {
+                etiqueta: zona ? `${t.rotuloParada} ${i + 1}` : `${i + 1}.`,
+                lugar: d,
+                zona,
+                testID: `oferta-parada-${i + 1}`,
+              };
+            }),
+            {
+              etiqueta: oferta.destinoSector ? t.rotuloLlevar : t.llevar,
+              lugar: oferta.destino,
+              zona: zonaDelPunto(oferta.destinoSector),
+              testID: 'oferta-llevar',
+            },
           ]}
         />
       </View>

@@ -2374,6 +2374,13 @@ export const COLUMNAS_DEL_ESQUEMA: Record<string, readonly string[]> = {
     "revertida_por",
     "revertida_en"
   ],
+  "sectores_google": [
+    "celda",
+    "zona_id",
+    "sector",
+    "localidad",
+    "creado_en"
+  ],
   "lugares_propios": [
     "id",
     "zona_id",
@@ -3590,6 +3597,31 @@ export const COLUMNAS_DEL_ESQUEMA: Record<string, readonly string[]> = {
   "flota_socio": [
     "usuario_id",
     "socio_id",
+    "creado_en"
+  ],
+  "flota_altas": [
+    "id",
+    "usuario_id",
+    "socio_id",
+    "accion",
+    "via",
+    "autor_id",
+    "promo_borrado",
+    "saldo_propio",
+    "moneda",
+    "creado_en"
+  ],
+  "flota_cortes": [
+    "id",
+    "semana",
+    "tipo",
+    "conductor_id",
+    "monto",
+    "comision",
+    "socio_id",
+    "pais",
+    "moneda",
+    "participacion_en",
     "creado_en"
   ],
   "lineas": [
@@ -4848,6 +4880,28 @@ export const COLUMNAS_DEL_ESQUEMA: Record<string, readonly string[]> = {
     "revisada_por",
     "creado_en",
     "actualizado_en"
+  ],
+  "postulaciones_gerente_correos": [
+    "postulacion_id",
+    "tipo",
+    "para",
+    "resultado",
+    "enviado_en"
+  ],
+  "postulaciones_gerente_mensajes": [
+    "id",
+    "postulacion_id",
+    "canal",
+    "direccion",
+    "texto",
+    "para",
+    "hilo",
+    "autor_id",
+    "autor_nombre",
+    "resultado",
+    "motivo",
+    "referencia",
+    "creado_en"
   ],
   "llamados_conectarse": [
     "id",

@@ -49,6 +49,7 @@ import {
 } from '../accesoInterno';
 // C-BUSCADOR-INSTANTANEO: la misma pieza de viajes por código que «Pedidos en curso».
 import { viajesPorCodigo } from '../monitoreo';
+import { patronLike } from '../limitesD1';
 
 /**
  * C-BUSCADOR-SERIO (15 nov 2026, pedido de Richard: buscó «407F» y no apareció). Todos los países.
@@ -279,7 +280,7 @@ async function idsDeCuentas(
         db,
         `SELECT id FROM usuarios WHERE ${CON_TELEFONO} AND ${TELEFONO_FINAL} = ? AND ${TELEFONO_DIGITOS} LIKE ? AND +rol = ? AND ${SIN_BORRADAS} LIMIT ?`,
         d.slice(-4),
-        `%${d}`,
+        patronLike(d, 'termina', { escapar: false }),
         rol,
         tope,
       ),

@@ -194,10 +194,16 @@ export const PIEZAS_DE_OPERACION: ReadonlySet<string> = new Set([
   // caída. Un 0 % puesto a propósito (la palanca de Comida, los guiones de pruebas) dejaba la salud en
   // 503 y frenaba la vista previa y la publicación (12 dic 2026).
   'comisionComercios',
+  // C-RESERVA-SIN-VENTANA: una comisión que la reparación del reloj no arregló en una hora es un aviso
+  // de dinero para el equipo, no una caída: no frena la publicación ni la vista previa. Va junto a la
+  // otra pieza de dinero, y no al final, para que la rama se una sola con las que suman piezas al final.
+  'reservasColgadas',
   // C-AVISOS-GENERALES: un aviso a conductores atrasado o trabado se ve en rojo y avisa, sin tumbar el sitio.
   'avisosGenerales',
   // C-PANICO-SIEMPRE-CON-DESTINO: sin nadie del equipo que reciba un pánico, rojo y aviso; el sitio sigue.
   'panicoDestino',
+  // C-COPIA-A-SU-HORA: una copia de la base de más de 25 horas es rojo y avisa, pero el sitio funciona.
+  'respaldo',
 ]);
 
 /** El canario se llama a menudo: el resultado se guarda en memoria unos minutos (sin escribir nada). */

@@ -96,6 +96,12 @@ import {
  * Corre una vez por arranque del servidor. Si algo falla, lo dice la salud.
  */
 export const COLUMNAS: [tabla: string, columna: string, definicion: string][] = [
+  // C-FLOTA-REGIMEN (16 dic 2026): lo que se cobró de la semana, de qué socio, en qué país y cuándo se le pagó
+  // su 3 %. La tabla nace en el mismo cambio; estas líneas cubren la base de una vista previa ya creada.
+  ['flota_cortes', 'comision', 'INTEGER NOT NULL DEFAULT 0'],
+  ['flota_cortes', 'socio_id', 'TEXT'],
+  ['flota_cortes', 'pais', 'TEXT'],
+  ['flota_cortes', 'participacion_en', 'TEXT'],
   // C-PANICO-PREGUNTA (16 dic 2026, Richard por Gerencia): la respuesta a «¿Estás bien?», los toques del
   // mismo viaje en 5 minutos, la subida a rojo y el cierre con opciones. Sin estas líneas la base que ya
   // existe no las tiene.
@@ -670,6 +676,14 @@ export const COLUMNAS: [tabla: string, columna: string, definicion: string][] = 
   ['postulaciones_gerente', 'areas', "TEXT NOT NULL DEFAULT ''"],
   ['postulaciones_gerente', 'inversion', "TEXT NOT NULL DEFAULT ''"],
   ['postulaciones_gerente', 'horario_llamada', "TEXT NOT NULL DEFAULT ''"],
+  // C-CANDIDATO-CAPITAL (16 dic 2026, todos los países): el perfil de emprendedor del candidato. Su
+  // estimado del lanzamiento, la marca de prioridad (solo la ve el equipo; ordena la fila) y lo que el
+  // equipo anota después de la entrevista («¿cuenta con el monto?») van en columnas propias; lo demás
+  // del perfil, en `perfil_json`. Vacío = postulación de antes o app vieja.
+  ['postulaciones_gerente', 'estimado', "TEXT NOT NULL DEFAULT ''"],
+  ['postulaciones_gerente', 'prioridad', 'INTEGER NOT NULL DEFAULT 0'],
+  ['postulaciones_gerente', 'cuenta_monto', "TEXT NOT NULL DEFAULT ''"],
+  ['postulaciones_gerente', 'perfil_json', "TEXT NOT NULL DEFAULT ''"],
   // C-SALDO-CLIENTE (25 nov 2026, Venezuela): cuánto del viaje cubre el Saldo Divoox del pasajero
   // (apartado al pedir, ajustado al terminar, 0 si el viaje no se hizo). Todas las pantallas lo leen.
   ['viajes', 'saldo_divoox', 'INTEGER NOT NULL DEFAULT 0'],
@@ -699,6 +713,9 @@ export const COLUMNAS: [tabla: string, columna: string, definicion: string][] = 
   ['viajes', 'fin_lng', 'REAL'],
   ['viajes', 'fin_distancia_destino_m', 'INTEGER'],
   ['viajes', 'fin_fuera_destino', 'TEXT'],
+  // C-SECTOR-EN-OFERTA (16 dic 2026): la ciudad y el sector de cada punto del viaje, sacados del punto
+  // exacto del mapa al nacer el viaje (sectorPunto.ts). La oferta y el viaje activo solo lo leen.
+  ['viajes', 'sectores_json', 'TEXT'],
   // C-COMISION-10-13 (7 dic 2026): cuándo quedó aprobado el comercio. Desde ahí cuentan sus tres
   // meses al 10 %; después rige el 13 % (los 3 puntos de más van a publicidad).
   ['restaurantes', 'aprobado_en', 'TEXT'],

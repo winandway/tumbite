@@ -65,9 +65,9 @@ describe('C-SOCIO-FLOTA · superadmin', () => {
         zonas={[{ id: 'VE-EJ-UNO', nombre: 'Ciudad Ejemplo', pais: 'VE' }]}
       />,
     );
-    expect(await screen.findByText('Todavía no hay Socios de Flota.')).toBeTruthy();
-    await userEvent.type(screen.getByLabelText('Nombre del socio'), 'Socio Ejemplo');
-    await userEvent.click(screen.getByRole('button', { name: 'Crear el socio' }));
+    expect(await screen.findByText('Todavía no hay Fleet Partners.')).toBeTruthy();
+    await userEvent.type(screen.getByLabelText('Nombre del Fleet Partner'), 'Socio Ejemplo');
+    await userEvent.click(screen.getByRole('button', { name: 'Crear el Fleet Partner' }));
     expect((await screen.findByTestId('socio-flota-codigo')).textContent).toBe('EJEMPLO05');
     expect(screen.getByText('https://divoox.com/join/EJEMPLO05')).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Descargar el QR para imprimir' })).toBeTruthy();
@@ -122,6 +122,8 @@ describe('C-SOCIO-FLOTA · «Mi flota» del socio', () => {
     const tabla = await screen.findByTestId('mi-flota-tabla');
     expect(tabla.textContent).toContain('Truck');
     expect(tabla.textContent).toContain('Being verified');
-    await waitFor(() => expect(screen.getByText('My fleet')).toBeTruthy());
+    await waitFor(() =>
+      expect(screen.getByRole('heading', { name: 'Fleet Partner' })).toBeTruthy(),
+    );
   });
 });

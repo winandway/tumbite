@@ -244,6 +244,7 @@ INVESTIGACIÓN → EVIDENCIA [REA] / [OBS] / [DOC] → DIAGRAMA → COMPARACIÓN
 
 ## Leer antes de trabajar
 
+- `docs/DUENOS-DE-MODULO.md` — desde el 16 dic (orden de Richard): cada módulo tiene un dueño cuyo trabajo es decir que NO. ANTES de programar un cambio se busca el módulo y el dueño contesta qué gana, qué puede romper y si puede esperar a la 1.0. Lo que puede esperar va a `docs/DESPUES-DE-LA-1.0.md`, también las ideas de Richard. Solo pasan sin freno las emergencias y «autorizo romper el congelamiento de <módulo>».
 - `docs/MODELO-GERENTE-DE-ZONA.md` — UN Gerente de Zona por zona, sin líneas con jefe. Se lee ANTES de tocar líderes, equipos o publicidad.
 - `docs/REQUISITOS.md` — documento madre (modelo de dinero, planes, regalos, niveles, fases).
 - `docs/PANTALLAS-Y-PLAN.md` — mapa de pantallas y los 10 pasos de la Fase 1.
