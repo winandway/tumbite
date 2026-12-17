@@ -778,6 +778,7 @@ commit regenera este índice solo (C-CANDADOS-UN-ARCHIVO).
 - [C-MAPA-VERDAD](docs/candados/C-MAPA-VERDAD.md) · C-MAPA-VERDAD — el mapa de la portada no dice «Live» donde no hay restaurantes (4 nov 2026) — todos los países
 - [C-MAPA-VIAJE-DRIVER](docs/candados/C-MAPA-VIAJE-DRIVER.md) · C-MAPA-VIAJE-DRIVER y C-MAPA-PRECIO-PEDIR · Mapa en la oferta, el viaje de Driver y el precio antes de pedir (18 nov 2026) — todos los países
 - [C-MAQUINA-DE-PRUEBAS](docs/candados/C-MAQUINA-DE-PRUEBAS.md) · C-MAQUINA-DE-PRUEBAS, C-IOS-PRUEBAS-NO-A-REVISION, C-S11-CUENTA-RECIEN-CREADA y C-NAVEGADOR-SIN-APT (11 nov 2026, pedido de Richard) — EE. UU. (pagos) y todos los países (apps)
+- [C-MARCA-DE-AGUA](docs/candados/C-MARCA-DE-AGUA.md) · C-MARCA-DE-AGUA — el isotipo tenue en las pantallas que se capturan; nunca se bloquea la captura (17 dic 2026, Richard vía Gerencia) — todos los países · Divoox, Driver, web
 - [C-MARCA-DIVOOX](docs/candados/C-MARCA-DIVOOX.md) · C-MARCA-DIVOOX: el nombre visible es Divoox; lo interno sigue siendo Tumbite (22 oct 2026)
 - [C-MARCA-PUBLICA](docs/candados/C-MARCA-PUBLICA.md) · C-MARCA-PUBLICA (30 oct 2026) — todos los países
 - [C-MARCADOR-ANDROID--2](docs/candados/C-MARCADOR-ANDROID--2.md) · C-MARCADOR-ANDROID · Marcadores con vista propia que no se pintaban en Android (18 nov 2026) — todos los países
@@ -1216,6 +1217,7 @@ commit regenera este índice solo (C-CANDADOS-UN-ARCHIVO).
 - [C-SIN-CONDUCTORES-CERCA](docs/candados/C-SIN-CONDUCTORES-CERCA.md) · C-SIN-CONDUCTORES-CERCA — el pasajero sabe la verdad y Camila llama a los conductores desconectados más cercanos (6 dic 2026, emergencia de Gerencia) — todos los países
 - [C-SIN-DATOS-REALES](docs/candados/C-SIN-DATOS-REALES.md) · C-SIN-DATOS-REALES · Ejemplos neutros en las casillas, sin Miami (14 nov 2026) — todos los países
 - [C-SIN-EMOJIS](docs/candados/C-SIN-EMOJIS.md) · C-SIN-EMOJIS — Íconos de línea, nunca emojis (10 oct 2026)
+- [C-SIN-EQUIPO-AL-CLIENTE](docs/candados/C-SIN-EQUIPO-AL-CLIENTE.md) · C-SIN-EQUIPO-AL-CLIENTE — lo que ve el cliente nunca nombra el equipo, el Gerente de Zona ni la línea (17 dic 2026, Richard vía Gerencia) — todos los países · servidor, Divoox, Driver
 - [C-SIN-FOTO-AL-CONECTAR](docs/candados/C-SIN-FOTO-AL-CONECTAR.md) · C-SIN-FOTO-AL-CONECTAR · ninguna foto al conectarse, apagada de raíz con una palanca (15 dic 2026) — todos los países · servidor, panel de control
 - [C-SIN-FRANQUICIAS](docs/candados/C-SIN-FRANQUICIAS.md) · C-SIN-FRANQUICIAS — Divoox no vende franquicias; lo público de franquicias va con 301 a Gerente de Zona (30 nov 2026, Richard vía Gerencia) — todos los países
 - [C-SIN-JURISDICCIONES-RESTRINGIDAS](docs/candados/C-SIN-JURISDICCIONES-RESTRINGIDAS.md) · C-SIN-JURISDICCIONES-RESTRINGIDAS · ni Cuba ni ninguna jurisdicción sancionada en el sitio (15 dic 2026) — todos los países · sitio y servidor

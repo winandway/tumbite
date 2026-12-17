@@ -68,6 +68,7 @@ export * from './MontoEnMano';
 export * from './CampoFecha';
 export * from './VolverAEntrar';
 export * from './PerfilConductor';
+export * from './MarcaDeAgua';
 export * from './FormularioPorPasos';
 export * from './driverKit';
 export * from './TarjetaChatViaje';

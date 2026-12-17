@@ -42,12 +42,20 @@ type FilaPerfil = {
   operaciones: number | null;
 };
 
-/** El perfil público de un conductor. `vehiculoId` = el del viaje (pasajero) o el activo (propio). */
+/**
+ * El perfil público de un conductor. `vehiculoId` = el del viaje (pasajero) o el activo (propio).
+ *
+ * C-SIN-EQUIPO-AL-CLIENTE (Richard, 17 dic 2026): el equipo del Gerente de Zona (la «línea» de los
+ * datos) solo se lee con `propio` (el conductor mirando su cuenta). Hacia el pasajero o cualquier
+ * tercero, `linea` va null y la consulta ni siquiera lo busca.
+ */
 export async function perfilPublicoConductor(
   db: D1Database,
   conductorId: string,
   vehiculoId?: string | null,
+  op: { propio?: boolean } = {},
 ): Promise<PerfilConductorPublico | null> {
+  const propio = op.propio === true;
   const f = await db
     .prepare(
       `SELECT u.nombre, COALESCE(r.creado_en, u.creado_en) AS desde, r.idiomas_perfil, r.dato_perfil,
@@ -55,11 +63,15 @@ export async function perfilPublicoConductor(
               (SELECT 1 FROM kyc ky WHERE ky.usuario_id = u.id AND ky.estado = 'aprobado') AS identidad,
               (SELECT 1 FROM kyc ky WHERE ky.usuario_id = u.id AND ky.estado = 'aprobado'
                  AND ky.selfie_miniatura IS NOT NULL) AS foto,
-              COALESCE(
+              ${
+                propio
+                  ? `COALESCE(
                 (SELECT e.nombre FROM miembros_equipo m JOIN lineas l ON l.equipo_id = m.equipo_id
                    JOIN equipos e ON e.id = m.equipo_id WHERE m.usuario_id = u.id AND e.activo = 1 LIMIT 1),
                 (SELECT e.nombre FROM equipos e JOIN lineas l ON l.equipo_id = e.id
-                  WHERE e.lider_id = u.id AND e.activo = 1 LIMIT 1)) AS linea,
+                  WHERE e.lider_id = u.id AND e.activo = 1 LIMIT 1))`
+                  : 'NULL'
+              } AS linea,
               (SELECT COUNT(*) FROM pedidos p WHERE p.repartidor_id = u.id AND p.estado = 'entregado') AS pedidos,
               (SELECT COUNT(*) FROM operaciones o WHERE o.conductor_id = u.id
                  AND o.estado_general = 'terminada') AS operaciones
@@ -94,7 +106,7 @@ export async function perfilPublicoConductor(
     identidadVerificada: f.identidad === 1,
     vehiculoVerificado: v?.estado === 'aprobado',
     foto: f.foto === 1,
-    linea: f.linea?.trim() || null,
+    linea: propio ? f.linea?.trim() || null : null,
     idiomas: leerIdiomasGuardados(f.idiomas_perfil),
     dato: limpiarDato(f.dato_perfil) || null,
     // C-PROMO-CONDUCTOR-FUNDADOR: su título del programa, con chulito para los clientes.
@@ -105,7 +117,7 @@ export async function perfilPublicoConductor(
 /** El conductor: su propio perfil, tal como lo ven los pasajeros, y lo que puede editar. */
 perfilConductor.get('/repartidor/perfil', async (c) => {
   const u = exigir(c, 'repartidor');
-  const perfil = await perfilPublicoConductor(base(c), u.id);
+  const perfil = await perfilPublicoConductor(base(c), u.id, null, { propio: true });
   if (!perfil) throw new ErrorDatos('No encontramos tu cuenta.', undefined, 404);
   return c.json({ perfil });
 });
@@ -141,7 +153,10 @@ perfilConductor.put('/repartidor/perfil', async (c) => {
     )
     .bind(u.id, idiomas, dato)
     .run();
-  return c.json({ ok: true, perfil: await perfilPublicoConductor(db, u.id) });
+  return c.json({
+    ok: true,
+    perfil: await perfilPublicoConductor(db, u.id, null, { propio: true }),
+  });
 });
 
 /** Su propia foto (la miniatura de su selfie aprobada), para verse como lo ve el pasajero. */

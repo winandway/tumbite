@@ -1,13 +1,23 @@
-import { useCallback, useEffect, useState } from 'react';
+import { type CSSProperties, useCallback, useEffect, useState } from 'react';
 import {
   ErrorApi,
   type Idioma,
   PANICO_ESCALA_MS,
   TEXTOS_PREGUNTA_PANICO,
   enIdioma,
+  estiloWebMarcaAgua,
 } from '@tumbite/compartido';
 import { api } from '../panel/api';
 import { Enlace } from '../Enlace';
+
+/**
+ * C-MARCA-DE-AGUA (17 dic 2026): esta página se captura y se pasa por WhatsApp. El isotipo tenue,
+ * repetido, va encima de toda la pantalla visible (fijo), sin recibir clics ni leerse en voz alta.
+ */
+const MARCA_DE_AGUA: CSSProperties = { ...estiloWebMarcaAgua(), position: 'fixed' };
+const MarcaDeAguaWeb = () => (
+  <div aria-hidden="true" data-testid="compartido-marca-de-agua" style={MARCA_DE_AGUA} />
+);
 
 const T = {
   es: {
@@ -231,6 +241,7 @@ export function ViajeCompartido({ codigo, idioma }: { codigo: string; idioma: Id
         <Enlace a="/" className="docs-volver">
           {t.volver}
         </Enlace>
+        <MarcaDeAguaWeb />
       </main>
     );
 
@@ -350,6 +361,7 @@ export function ViajeCompartido({ codigo, idioma }: { codigo: string; idioma: Id
         </section>
       ) : null}
       <p className="ticket-estado">{t.actualizado}</p>
+      <MarcaDeAguaWeb />
     </main>
   );
 }

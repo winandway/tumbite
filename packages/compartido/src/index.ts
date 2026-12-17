@@ -88,6 +88,7 @@ export * from './flexTextos';
 export * from './flexNavegacion';
 export * from './calificacionPublica';
 export * from './perfilConductor';
+export * from './marcaDeAgua';
 export * from './aguinaldo';
 export * from './menuPlanilla';
 export * from './opcionesFormulario';

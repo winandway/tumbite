@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import { ScrollView, View } from 'react-native';
+import { MarcaDeAgua } from './MarcaDeAgua';
 import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Modal } from './Hoja';
 
@@ -122,6 +123,8 @@ function Contenido({
           <View style={{ gap: 10, minHeight: ALTO_MINIMO_MEDIO - RELLENO_MEDIO }}>{children}</View>
         </ScrollView>
         <View style={{ gap: 6, paddingTop: 10, flexShrink: 0 }}>{abajo}</View>
+        {/* C-MARCA-DE-AGUA: la oferta se captura y se pasa; toda captura lleva el isotipo. */}
+        <MarcaDeAgua testID={`${testID}-marca-de-agua`} />
       </View>
     </View>
   );

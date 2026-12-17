@@ -15,8 +15,9 @@ import { Icono, type NombreIcono, Text } from './diseno';
  * lo decide `vistaPerfilConductor` (paquete compartido): nuevo sin ceros, opcionales que faltan solo
  * para el propio conductor, sellos solo si de verdad está verificado.
  */
-const ICONO_FILA: Record<'linea' | 'idiomas' | 'dato', NombreIcono> = {
-  linea: 'people-outline',
+// C-SIN-EQUIPO-AL-CLIENTE: no hay fila de equipo ni de línea en la tarjeta (ni al pasajero ni al
+// conductor); su equipo está en «Mi equipo» de Driver.
+const ICONO_FILA: Record<'idiomas' | 'dato', NombreIcono> = {
   idiomas: 'globe-outline',
   dato: 'happy-outline',
 };
