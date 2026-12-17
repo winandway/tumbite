@@ -8303,6 +8303,22 @@ CREATE TABLE IF NOT EXISTS estado_dias (
   actualizado_en TEXT NOT NULL DEFAULT (datetime('now'))
 );
 
+-- C-MEDIDOR-BASES (16 dic 2026, fase cero F0-4): lo que pesa cada base, medido cada minuto por el reloj.
+-- Una fila por base y por hora con lo más alto que se vio en esa hora: conductores en línea, viajes y
+-- pedidos de la última hora, tamaño y rechazos; las cuentas, contadas una vez por hora (NULL hasta que
+-- se cuentan). Escribe solo cuando una cifra sube; vive en la base central, para que una base llena no
+-- tenga que guardar su propia medición. Se guardan 90 días.
+CREATE TABLE IF NOT EXISTS medidor_bases (
+  base TEXT NOT NULL,
+  hora TEXT NOT NULL,
+  conductores INTEGER NOT NULL DEFAULT 0,
+  viajes_hora INTEGER NOT NULL DEFAULT 0,
+  cuentas INTEGER,
+  tamano_mb INTEGER NOT NULL DEFAULT 0,
+  rechazos INTEGER NOT NULL DEFAULT 0,
+  PRIMARY KEY (hora, base)
+);
+
 -- C-BONO-UNA-VEZ (2 dic 2026, Richard: «esto no debería pasar con nadie»): el «Regalo de arranque» que el
 -- equipo dio a mano antes de esta regla pasa a contar como EL bono de bienvenida del conductor, para que
 -- ningún camino (el de su ciudad ni el de todas las cuentas) le dé un segundo. Solo a quien todavía no tiene
