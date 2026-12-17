@@ -82,6 +82,14 @@ const T = {
     cancelar: 'Cancelar',
     anulado: 'Cargo anulado.',
     yaAnulado: 'Ese cargo ya estaba anulado; no se devolvió dos veces.',
+    todosPendientes: 'Quitar todos los cargos pendientes',
+    todosCobrados: 'Anular y devolver todos los cobrados',
+    loteDetalle:
+      'Para todos a la vez: los pendientes quedan en cero (nadie debe nada) y los ya cobrados se devuelven como Saldo Divoox.',
+    confirmarLotePendientes: 'Confirmar: quitar todos los pendientes',
+    confirmarLoteCobrados: 'Confirmar: anular y devolver todos los cobrados',
+    loteListo: 'Listo. Cargos anulados:',
+    loteFallidas: 'No se pudieron anular:',
   },
   en: {
     titulo: 'Ride cancellations',
@@ -122,6 +130,14 @@ const T = {
     cancelar: 'Back',
     anulado: 'Charge canceled.',
     yaAnulado: 'That charge was already canceled; nothing was refunded twice.',
+    todosPendientes: 'Remove all pending charges',
+    todosCobrados: 'Cancel and refund all collected charges',
+    loteDetalle:
+      'For everyone at once: pending charges go to zero (nobody owes anything) and collected ones are refunded as Divoox balance.',
+    confirmarLotePendientes: 'Confirm: remove all pending charges',
+    confirmarLoteCobrados: 'Confirm: cancel and refund all collected charges',
+    loteListo: 'Done. Charges canceled:',
+    loteFallidas: 'Could not cancel:',
   },
 };
 
@@ -145,6 +161,30 @@ function CargosAPasajeros({
   const [motivo, setMotivo] = useState('');
   const [aviso, setAviso] = useState('');
   const [ocupado, setOcupado] = useState(false);
+  const [lote, setLote] = useState<'pendientes' | 'cobradas' | null>(null);
+
+  async function anularLote(alcance: 'pendientes' | 'cobradas') {
+    setAviso('');
+    setOcupado(true);
+    try {
+      const r = await api.pedir<{ anuladas: number; fallidas: { id: string; error: string }[] }>(
+        'POST',
+        '/datos/admin/deudas-pasajero/anular-todas',
+        { alcance, motivo: motivo.trim() },
+      );
+      setAviso(
+        `${t.loteListo} ${r.anuladas}.` +
+          (r.fallidas.length ? ` ${t.loteFallidas} ${r.fallidas.length}.` : ''),
+      );
+      setLote(null);
+      setMotivo('');
+      await alAnular();
+    } catch (x) {
+      setAviso(x instanceof ErrorApi ? x.message : t.error);
+    } finally {
+      setOcupado(false);
+    }
+  }
 
   async function anular(d: Deuda) {
     setAviso('');
@@ -172,6 +212,61 @@ function CargosAPasajeros({
     <>
       <h3>{t.cargos}</h3>
       <p className="pd-detalle">{t.cargosDetalle}</p>
+      {puede ? (
+        <div data-testid="cargos-lote">
+          <p className="pd-detalle">{t.loteDetalle}</p>
+          {lote ? (
+            <div>
+              <label>
+                {t.motivoAnular}
+                <input
+                  type="text"
+                  value={motivo}
+                  maxLength={300}
+                  onChange={(e) => setMotivo(e.target.value)}
+                  data-testid="motivo-lote"
+                />
+              </label>
+              <button
+                type="button"
+                className="boton"
+                disabled={ocupado || motivo.trim().length < 10}
+                onClick={() => void anularLote(lote)}
+              >
+                {lote === 'pendientes' ? t.confirmarLotePendientes : t.confirmarLoteCobrados}
+              </button>{' '}
+              <button type="button" onClick={() => setLote(null)}>
+                {t.cancelar}
+              </button>
+            </div>
+          ) : (
+            <>
+              <button
+                type="button"
+                onClick={() => {
+                  setLote('pendientes');
+                  setAbierta(null);
+                  setMotivo('');
+                  setAviso('');
+                }}
+              >
+                {t.todosPendientes}
+              </button>{' '}
+              <button
+                type="button"
+                onClick={() => {
+                  setLote('cobradas');
+                  setAbierta(null);
+                  setMotivo('');
+                  setAviso('');
+                }}
+              >
+                {t.todosCobrados}
+              </button>
+            </>
+          )}
+        </div>
+      ) : null}
       {deudas.length ? (
         <ul className="tabulador-lista" data-testid="cargos-pasajeros">
           {deudas.map((d) => (

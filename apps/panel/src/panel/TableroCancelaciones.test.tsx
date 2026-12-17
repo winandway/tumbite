@@ -188,6 +188,41 @@ describe('C-CANCELACION-JUSTA · tablero del panel', () => {
       );
     });
 
+    it('«Quitar todos los pendientes» pide motivo y llama a la ruta del lote', async () => {
+      const llamadas = conDeudas();
+      render(<TableroCancelaciones idioma="es" />);
+      await userEvent.click(
+        await screen.findByRole('button', { name: 'Quitar todos los cargos pendientes' }),
+      );
+      const confirmar = screen.getByRole('button', { name: /quitar todos los pendientes/ });
+      expect((confirmar as HTMLButtonElement).disabled).toBe(true);
+      await userEvent.type(screen.getByTestId('motivo-lote'), 'Quitamos las sanciones al empezar');
+      await userEvent.click(confirmar);
+      await waitFor(() => {
+        const post = llamadas.find((l) => l.metodo === 'POST');
+        expect(post?.url).toMatch(/\/datos\/admin\/deudas-pasajero\/anular-todas$/);
+        expect(post?.cuerpo).toMatchObject({
+          alcance: 'pendientes',
+          motivo: 'Quitamos las sanciones al empezar',
+        });
+      });
+    });
+
+    it('«Anular y devolver todos los cobrados» manda el alcance de las cobradas', async () => {
+      const llamadas = conDeudas();
+      render(<TableroCancelaciones idioma="es" />);
+      await userEvent.click(
+        await screen.findByRole('button', { name: 'Anular y devolver todos los cobrados' }),
+      );
+      await userEvent.type(screen.getByTestId('motivo-lote'), 'Quitamos las sanciones al empezar');
+      await userEvent.click(screen.getByRole('button', { name: /devolver todos los cobrados/ }));
+      await waitFor(() =>
+        expect(llamadas.find((l) => l.metodo === 'POST')?.cuerpo).toMatchObject({
+          alcance: 'cobradas',
+        }),
+      );
+    });
+
     it('sin permiso de reembolsos no aparece ningún botón de anular', async () => {
       conDeudas();
       render(

@@ -427,6 +427,90 @@ describe('C-UN-VIAJE-UN-CONDUCTOR · anular el cargo y devolver el dinero (ruta 
     ).toBeNull();
   });
 
+  it('«quitar todos los pendientes» deja a todos en cero, sin strikes, y repetirlo no hace nada más', async () => {
+    const e = await escenario();
+    const a = await conductorDeMoto(e.m, ORIGEN, ZONA);
+    const op = (await e.pedir()).datos.viaje.id as string;
+    await e.ofrecer(op, a);
+    expect(await a.paso(op, 'aceptar')).toBe(200);
+    expect(await a.paso(op, 'llegue')).toBe(200);
+    await e.q(
+      "UPDATE viajes SET llego_en = datetime('now', '-420 seconds') WHERE operacion_id = ?",
+      op,
+    );
+    expect(await a.paso(op, 'no-se-presento')).toBe(200);
+    const strikes = () =>
+      e.uno<{ n: number }>(
+        "SELECT COUNT(*) AS n FROM deudas_pasajero WHERE cliente_id = ? AND estado <> 'perdonada'",
+        e.cliente.id,
+      );
+    expect((await strikes())?.n).toBe(1);
+    const lote = (alcance: string, motivo = 'Quitamos las sanciones, estamos empezando') =>
+      e.m.llamar(
+        'POST',
+        '/datos/admin/deudas-pasajero/anular-todas',
+        { alcance, motivo },
+        e.admin.token,
+      );
+    const r = await lote('pendientes');
+    expect(r.estado).toBe(200);
+    expect(r.datos).toMatchObject({ alcance: 'pendientes', anuladas: 1, fallidas: [] });
+    expect((await strikes())?.n).toBe(0);
+    expect(
+      await e.uno("SELECT 1 AS hay FROM deudas_pasajero WHERE estado = 'pendiente'"),
+    ).toBeNull();
+    expect((await lote('pendientes')).datos).toMatchObject({ anuladas: 0 });
+    // Pide motivo y solo el equipo puede.
+    expect((await lote('pendientes', 'corto')).estado).toBe(400);
+    expect(
+      (
+        await e.m.llamar(
+          'POST',
+          '/datos/admin/deudas-pasajero/anular-todas',
+          { alcance: 'pendientes', motivo: 'Quitamos las sanciones, estamos empezando' },
+          e.cliente.token,
+        )
+      ).estado,
+    ).toBeGreaterThanOrEqual(401);
+  });
+
+  it('«anular y devolver todos los cobrados» devuelve cada uno al pasajero como Saldo Divoox, una sola vez', async () => {
+    const e = await escenario();
+    const { a, deudaId } = await deudaCobradaEnMano(e);
+    const saldo = async () =>
+      Number(
+        (
+          await e.uno<{ s: number }>(
+            'SELECT COALESCE(SUM(monto), 0) AS s FROM saldo_cliente_movimientos WHERE cliente_id = ?',
+            e.cliente.id,
+          )
+        )?.s,
+      );
+    const antes = await saldo();
+    const llamar = () =>
+      e.m.llamar(
+        'POST',
+        '/datos/admin/deudas-pasajero/anular-todas',
+        { alcance: 'cobradas', motivo: 'Quitamos las sanciones, estamos empezando' },
+        e.admin.token,
+      );
+    const r = await llamar();
+    expect(r.datos).toMatchObject({
+      alcance: 'cobradas',
+      anuladas: 1,
+      devueltoAlPasajero: 200,
+      devueltoAlConductor: 200,
+      fallidas: [],
+    });
+    expect(await saldo()).toBe(antes + 200);
+    expect(await neto(e, a.id)).toBe(0);
+    expect(await e.uno('SELECT estado FROM deudas_pasajero WHERE id = ?', deudaId)).toEqual({
+      estado: 'perdonada',
+    });
+    expect((await llamar()).datos).toMatchObject({ anuladas: 0, devueltoAlPasajero: 0 });
+    expect(await saldo()).toBe(antes + 200);
+  });
+
   it('pide un motivo escrito y solo la puede usar el equipo', async () => {
     const e = await escenario();
     const { deudaId } = await deudaCobradaEnMano(e);

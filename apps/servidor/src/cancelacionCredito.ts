@@ -77,12 +77,13 @@ export async function guardarReglasCancelacion(
 /**
  * Los strikes de un cliente: sus cancelaciones y «no se presentó» cobrables desde su último borrón,
  * que llega solo al completar N viajes después del último strike. Se calcula al leer (nada escribe).
+ * Un cargo anulado por el equipo («perdonada») ya no cuenta como strike.
  */
 export async function strikesDe(db: D1Database, clienteId: string, borrarTrasViajes: number) {
   const f = await db
     .prepare(
       `SELECT COUNT(*) AS n, MAX(d.creado_en) AS ultimo FROM deudas_pasajero d
-        WHERE d.cliente_id = ?1 AND d.creado_en > COALESCE((
+        WHERE d.cliente_id = ?1 AND d.estado <> 'perdonada' AND d.creado_en > COALESCE((
           SELECT v.terminado_en FROM viajes v JOIN operaciones o ON o.id = v.operacion_id
            WHERE o.cliente_id = ?1 AND v.estado = 'terminado' AND v.terminado_en IS NOT NULL
            ORDER BY v.terminado_en DESC LIMIT 1 OFFSET ?2), '')`,
@@ -346,4 +347,57 @@ export async function anularDeudaPasajero(
     devueltoAlConductor: alConductor,
     devueltoAlPasajero: alPasajero,
   };
+}
+
+export type ResultadoAnularEnLote = {
+  alcance: 'pendientes' | 'cobradas';
+  anuladas: number;
+  /** Lo devuelto a los pasajeros como Saldo Divoox (centavos), solo en «cobradas». */
+  devueltoAlPasajero: number;
+  /** Lo devuelto a las ganancias de los conductores que cobraron en mano (centavos). */
+  devueltoAlConductor: number;
+  /** Las que no se pudieron anular, con su razón (nunca se callan). */
+  fallidas: { id: string; error: string }[];
+};
+
+/**
+ * C-UN-VIAJE-UN-CONDUCTOR (17 dic 2026, orden de Richard: «ser más amigables con los usuarios»): quitar
+ * de una vez las sanciones que ya existen. `pendientes`: nadie les debe nada a Divoox (no hay dinero que
+ * devolver). `cobradas`: cada una se anula y el monto vuelve al pasajero como Saldo Divoox (y el
+ * descuento a su conductor, si lo cobró en mano). Cada deuda pasa por `anularDeudaPasajero`: una vez,
+ * con motivo y en la auditoría. Tope de 500 por vez.
+ */
+export async function anularCargosEnLote(
+  env: Env | undefined,
+  db: D1Database,
+  p: { alcance: 'pendientes' | 'cobradas'; motivo: string; autorId: string },
+): Promise<ResultadoAnularEnLote> {
+  const estado = p.alcance === 'pendientes' ? 'pendiente' : 'cobrada';
+  const { results } = await db
+    .prepare(`SELECT id FROM deudas_pasajero WHERE estado = ? ORDER BY creado_en LIMIT 500`)
+    .bind(estado)
+    .all<{ id: string }>();
+  const r: ResultadoAnularEnLote = {
+    alcance: p.alcance,
+    anuladas: 0,
+    devueltoAlPasajero: 0,
+    devueltoAlConductor: 0,
+    fallidas: [],
+  };
+  for (const { id } of results) {
+    try {
+      const x = await anularDeudaPasajero(env, db, {
+        deudaId: id,
+        motivo: p.motivo,
+        devolverAlPasajero: p.alcance === 'cobradas',
+        autorId: p.autorId,
+      });
+      if (!x.repetida) r.anuladas += 1;
+      r.devueltoAlPasajero += x.devueltoAlPasajero;
+      r.devueltoAlConductor += x.devueltoAlConductor;
+    } catch (e) {
+      r.fallidas.push({ id, error: e instanceof Error ? e.message : String(e) });
+    }
+  }
+  return r;
 }
