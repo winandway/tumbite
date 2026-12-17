@@ -248,9 +248,18 @@ test.describe('Envíos y Flex por pasos', () => {
         p.getByText(en ? 'Tell us what you’re sending.' : 'Escribe qué envías.'),
       ).toBeVisible();
       await expect(p.getByTestId('envio-prohibidos-error')).toBeVisible();
+      // C-ENVIO-A-NOMBRE-DE: «a nombre de quién está la compra» también es obligatorio (nombre y apellido).
+      await expect(
+        p.getByText(
+          en
+            ? 'Enter the first and last name the purchase or package is under.'
+            : 'Escribe nombre y apellido de la persona a cuyo nombre está la compra.',
+        ),
+      ).toBeVisible();
       await sinDesbordes(p, 'envío paso 2 con error', caja);
       await foto(p, `pasos-envio-error-${idioma}`);
       await p.getByTestId('envio-que').fill(en ? 'A set of keys' : 'Unas llaves');
+      await p.getByTestId('envio-a-nombre-de').fill(en ? 'Maria Molina' : 'María Molina');
       await p.getByTestId('envio-prohibidos').click();
       await expect(p.getByTestId('envio-por-que')).toHaveCount(0);
       await sinDesbordes(p, 'envío paso 2', caja);
