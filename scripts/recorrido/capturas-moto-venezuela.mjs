@@ -235,7 +235,6 @@ async function cuentasUs(M) {
     ['licencia_moto', '', 'checkr'],
     ['edad_minima_21', '', 'sistema'],
     ['seguro_pasajeros', veh, 'sistema'],
-    ['casco_pasajero', veh, 'sistema'],
   ])
     await sql(
       `INSERT INTO cumplimientos (conductor_id, vehiculo_id, requisito, estado, fuente, vence_en, aprobado_por)

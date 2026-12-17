@@ -254,14 +254,18 @@ describe('C-PLAZO-PAPELES: de crear la cuenta a llevar un pasajero, y de la paus
         ).all<{ pais: string; requisito: string; regla: string }>()
       ).results.map((f) => `${f.pais}:${f.requisito}:${f.regla}`);
     expect(await filas()).toEqual([
+      // C-CASCO-POR-HECHO: el casco del pasajero está exento en todo país con zona.
+      'PE:casco_pasajero:exento',
       // C-CARA-PARA-TRABAJAR: la cara también viaja a la base (la vista del reparto la exige).
       'PE:cara:para_empezar',
       'PE:licencia:para_empezar',
       'PE:licencia_moto:para_empezar',
       'PE:seguro_pasajeros:para_empezar',
       'PE:seguro_vehiculo:para_empezar',
+      'US:casco_pasajero:exento',
       'VE:antecedentes:exento',
       'VE:antecedentes_pasajeros:exento',
+      'VE:casco_pasajero:exento',
       'VE:cara:para_empezar',
     ]);
     // Sin cambios, sincronizar no escribe nada.

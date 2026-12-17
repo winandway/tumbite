@@ -199,14 +199,6 @@ async function aprobarTodo(c: Awaited<ReturnType<typeof conductorVenezolano>>) {
     (await c.equipo('PUT', `/datos/admin/vehiculos/${c.vehiculo}`, { estado: 'aprobado' })).estado,
   ).toBe(200);
   expect(
-    (
-      await c.equipo('PUT', `/datos/admin/cumplimientos/${c.rep.id}/casco_pasajero`, {
-        estado: 'aprobado',
-        vehiculoId: c.vehiculo,
-      })
-    ).estado,
-  ).toBe(200);
-  expect(
     (await c.equipo('PUT', `/datos/admin/habilitaciones/${c.rep.id}/moto`, { estado: 'aprobada' }))
       .estado,
   ).toBe(200);

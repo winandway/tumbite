@@ -50,7 +50,7 @@ export async function subirA(e: EscenarioVe, ruta: string, token: string) {
 
 /**
  * Lo que el equipo revisa y aprueba de un Motodriver (papeles de la moto, licencia, identidad,
- * edad, casco y la habilitación de Moto). Sirve para el conductor que nace aprobado y para el que
+ * edad y la habilitación de Moto; el casco del pasajero no se aprueba: C-CASCO-POR-HECHO). Sirve para el conductor que nace aprobado y para el que
  * completa sus papeles después (C-PLAZO-PAPELES).
  */
 export async function aprobarConductorMoto(
@@ -87,10 +87,6 @@ export async function aprobarConductorMoto(
       venceEn: '2030-01-01',
     });
   await equipo('PUT', `/datos/admin/vehiculos/${vehiculo}`, { estado: 'aprobado' });
-  await equipo('PUT', `/datos/admin/cumplimientos/${rep.id}/casco_pasajero`, {
-    estado: 'aprobado',
-    vehiculoId: vehiculo,
-  });
   expect(
     (await equipo('PUT', `/datos/admin/habilitaciones/${rep.id}/moto`, { estado: 'aprobada' }))
       .estado,

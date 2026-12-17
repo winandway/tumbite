@@ -78,7 +78,6 @@ const REQUISITOS: Record<string, [string, string]> = {
   seguro_vehiculo: ['tu seguro', 'your insurance'],
   seguro_pasajeros: ['tu seguro', 'your insurance'],
   inspeccion_vehiculo: ['la inspección del vehículo', 'the vehicle inspection'],
-  casco_pasajero: ['el casco para el pasajero', 'the rider helmet'],
 };
 export const requisito = (r: string, i: IdiomaCamila) => {
   const par = new Map(Object.entries(REQUISITOS)).get(r);

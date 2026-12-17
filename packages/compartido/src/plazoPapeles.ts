@@ -110,12 +110,28 @@ const DE_FABRICA = new Map<string, PoliticaPlazoPapeles>([
 /** Los países que traen política de fábrica (los demás, sin plazo y sin exentos). */
 export const PAISES_CON_PLAZO: readonly string[] = [...DE_FABRICA.keys()];
 
+/**
+ * C-CASCO-POR-HECHO (17 dic 2026, decisión de Richard): el casco del pasajero se da por cumplido en
+ * TODOS los países. Sus palabras: «que nadie le vaya a pedir el casco, porque entonces va a empezar a
+ * suspender cuentas… dar por hecho que la persona tiene casco… no es un filtro realmente que pueda
+ * solucionar un problema». Un requisito de esta lista no tiene plazo, no suspende, no se pide en
+ * Driver, no sale como botón en la ficha y no cuenta en ninguna cola. Vive aquí, y no en la política
+ * de cada país, para que ninguna configuración guardada (ni un plazo por persona) lo pueda volver a
+ * encender: se suma siempre a los exentos del país. Volver a exigirlo solo con orden escrita de Richard.
+ */
+export const REQUISITOS_POR_HECHO: readonly string[] = ['casco_pasajero'];
+
+/** La política con los requisitos dados por hecho sumados a los exentos del país (sin repetir). */
+export function conRequisitosPorHecho<T extends Pick<PoliticaPlazoPapeles, 'exentos'>>(p: T): T {
+  return { ...p, exentos: [...new Set([...(p.exentos ?? []), ...REQUISITOS_POR_HECHO])] };
+}
+
 export function politicaPlazoDeFabrica(pais: string | null | undefined): PoliticaPlazoPapeles {
   const p = DE_FABRICA.get((pais ?? '').toUpperCase()) ?? SIN_PLAZO;
   return {
     ...p,
     paraEmpezar: [...p.paraEmpezar],
-    exentos: [...p.exentos],
+    exentos: [...new Set([...p.exentos, ...REQUISITOS_POR_HECHO])],
     sinReverso: [...(p.sinReverso ?? [])],
     reversoOpcional: [...(p.reversoOpcional ?? [])],
   };

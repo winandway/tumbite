@@ -224,14 +224,6 @@ async function conductorListo(ctx: Ctx, m: Moto) {
     );
     exigirOk(
       ctx,
-      await equipo.put(`/datos/admin/cumplimientos/${k}/casco_pasajero`, {
-        estado: 'aprobado',
-        vehiculoId: moto.id,
-      }),
-      'casco',
-    );
-    exigirOk(
-      ctx,
       await equipo.put(`/datos/admin/habilitaciones/${k}/moto`, { estado: 'aprobada' }),
       'habilitar',
     );
