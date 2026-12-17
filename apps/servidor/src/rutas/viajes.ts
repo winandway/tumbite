@@ -71,6 +71,7 @@ import {
   sinPlusCode,
 } from '@tumbite/compartido';
 import {
+  type ResultadoAceptar,
   aceptarOperacion,
   cambiarEstadoViaje,
   liberarViaje,
@@ -170,6 +171,7 @@ import { llamadaOcultaDisponible } from './llamadaViaje';
 import { llamadaAppDelViaje } from './llamadaApp';
 import { ultimoCambioRecogida } from './recogidaViaje';
 import { contarUsoRegreso } from '../modoDestino';
+import { decidirAceptacion } from '../aceptacionVentana';
 import { CODIGO_VIAJE_NO_ES_TUYO, viajePerdido, viajeReofrecido } from '../unViajeUnConductor';
 import {
   avisarPasajeroTercero,
@@ -943,12 +945,19 @@ viajes.post('/conductor/operaciones/:id/aceptar', async (c) => {
       porOperacion: reserva.monto,
     });
   }
-  const r = await aceptarOperacion(base(c), {
-    operacionId: id,
-    conductorId: u.id,
-    vehiculoId: oferta.vehiculo_id,
-    clave,
-  });
+  // C-UN-VIAJE-UN-CONDUCTOR (17 dic 2026): si dos aceptan casi a la vez, gana el que está a menos
+  // minutos de la recogida, luego el de menos carreras hoy, luego el azar (ventana corta; sin
+  // competencia no espera). La sentencia atómica de abajo sigue siendo la que entrega el viaje.
+  const duelo = await decidirAceptacion(base(c), { operacionId: id, conductorId: u.id });
+  const r: ResultadoAceptar =
+    duelo === 'pierde'
+      ? { resultado: 'otro_conductor' }
+      : await aceptarOperacion(base(c), {
+          operacionId: id,
+          conductorId: u.id,
+          vehiculoId: oferta.vehiculo_id,
+          clave,
+        });
   if (r.resultado === 'tomada' || r.resultado === 'ya_es_tuya') {
     // C-RESERVA-POR-VUELTA: con el viaje ya suyo, su comisión tiene que estar apartada (otra petición
     // suya pudo devolverla mientras tanto). Si no alcanza, el viaje sigue y queda para el equipo:

@@ -1,4 +1,11 @@
 import { describe, expect, it } from 'vitest';
+import {
+  type Intento,
+  TIPO_INTENTO_ACEPTAR,
+  VENTANA_ACEPTACION_MS,
+  elegirGanador,
+  minutosHastaRecogida,
+} from './aceptacionVentana';
 import { cambiarEstadoViaje } from './operaciones';
 import { mundo } from './pruebas/ayuda';
 import { conductorDeMoto } from './pruebas/conductorMoto';
@@ -417,5 +424,102 @@ describe('C-UN-VIAJE-UN-CONDUCTOR · anular el cargo y devolver el dinero (ruta 
     expect(await e.uno('SELECT estado FROM deudas_pasajero WHERE id = ?', deudaId)).toEqual({
       estado: 'cobrada',
     });
+  });
+});
+
+describe('C-UN-VIAJE-UN-CONDUCTOR · si dos aceptan casi a la vez, no gana a ciegas el más rápido', () => {
+  // Regla de Richard (17 dic 2026): 1) el que está a menos minutos de la recogida; 2) si llegan igual,
+  // el de menos carreras hoy; 3) si siguen empatados, el azar. Ventana corta; sin competencia no espera.
+  const ponerEn = (e: Awaited<ReturnType<typeof escenario>>, id: string, km: number) =>
+    e.q(
+      "UPDATE repartidores SET lat = ?, lng = ?, ubicacion_en = datetime('now') WHERE usuario_id = ?",
+      ORIGEN.lat + km / 111,
+      ORIGEN.lng,
+      id,
+    );
+
+  it('gana el más cercano aunque toque Aceptar después; el que pierde queda «retirada», no «rechazada»', async () => {
+    const e = await escenario();
+    const lejos = await conductorDeMoto(e.m, ORIGEN, ZONA);
+    const cerca = await conductorDeMoto(e.m, ORIGEN, ZONA);
+    const op = (await e.pedir()).datos.viaje.id as string;
+    await ponerEn(e, lejos.id, 4);
+    await ponerEn(e, cerca.id, 0.4);
+    await e.ofrecer(op, lejos);
+    await e.ofrecer(op, cerca);
+    // El lejano toca primero (por milisegundos): no le sirve.
+    const lejano = lejos.paso(op, 'aceptar');
+    await new Promise((r) => setTimeout(r, 60));
+    const cercano = cerca.paso(op, 'aceptar');
+    expect(await Promise.all([lejano, cercano])).toEqual([409, 200]);
+    expect(await e.estadoViaje(op)).toEqual({ estado: 'asignado', conductor_id: cerca.id });
+    expect(
+      await e.uno(
+        'SELECT estado FROM ofertas_operacion WHERE operacion_id = ? AND conductor_id = ?',
+        op,
+        lejos.id,
+      ),
+    ).toEqual({ estado: 'retirada' });
+  });
+
+  it('con la misma distancia gana el que lleva menos carreras hoy (aunque toque después)', async () => {
+    const e = await escenario();
+    const ocupado = await conductorDeMoto(e.m, ORIGEN, ZONA);
+    const libre = await conductorDeMoto(e.m, ORIGEN, ZONA);
+    const op = (await e.pedir()).datos.viaje.id as string;
+    for (const c of [ocupado, libre]) await ponerEn(e, c.id, 1);
+    // `ocupado` ya hizo una carrera hoy.
+    await e.q(
+      `INSERT INTO asignaciones_operacion (operacion_id, conductor_id, vehiculo_id, clave, inicio, fin, resultado)
+       VALUES (?, ?, ?, 'carrera-de-hoy', datetime('now', '-1 seconds'), datetime('now'), 'completada')`,
+      op,
+      ocupado.id,
+      ocupado.vehiculo,
+    );
+    await e.ofrecer(op, ocupado);
+    await e.ofrecer(op, libre);
+    const a = ocupado.paso(op, 'aceptar');
+    await new Promise((r) => setTimeout(r, 60));
+    const b = libre.paso(op, 'aceptar');
+    expect(await Promise.all([a, b])).toEqual([409, 200]);
+    expect(await e.estadoViaje(op)).toEqual({ estado: 'asignado', conductor_id: libre.id });
+  });
+
+  it('sin competencia no hay espera ni duelo: acepta al instante y no deja marca de intento', async () => {
+    const e = await escenario();
+    const solo = await conductorDeMoto(e.m, ORIGEN, ZONA);
+    const op = (await e.pedir()).datos.viaje.id as string;
+    await e.ofrecer(op, solo);
+    const antes = Date.now();
+    expect(await solo.paso(op, 'aceptar')).toBe(200);
+    expect(Date.now() - antes).toBeLessThan(VENTANA_ACEPTACION_MS);
+    expect(
+      await e.uno(
+        'SELECT COUNT(*) AS n FROM eventos_operacion WHERE tipo = ?',
+        TIPO_INTENTO_ACEPTAR,
+      ),
+    ).toEqual({ n: 0 });
+  });
+
+  it('el orden de desempate: minutos, luego carreras de hoy, luego azar (fijo, nunca a ciegas por el reloj)', () => {
+    const base = { ts: 1, etaMin: 5, hoy: 2, azar: 0.5 };
+    const i = (conductorId: string, p: Partial<Intento>): Intento => ({
+      ...base,
+      conductorId,
+      ...p,
+    });
+    // Más cerca gana aunque tenga más carreras y haya tocado último.
+    expect(
+      elegirGanador([i('a', { etaMin: 9, hoy: 0, ts: 1 }), i('b', { etaMin: 4, hoy: 9, ts: 999 })]),
+    ).toBe('b');
+    // Misma distancia: menos carreras.
+    expect(elegirGanador([i('a', { hoy: 3 }), i('b', { hoy: 1 })])).toBe('b');
+    // Mismo todo: el azar guardado de cada uno decide, igual para todos los que lo lean.
+    expect(elegirGanador([i('a', { azar: 0.9 }), i('b', { azar: 0.1 })])).toBe('b');
+    expect(elegirGanador([i('b', { azar: 0.1 }), i('a', { azar: 0.9 })])).toBe('b');
+    expect(elegirGanador([])).toBeNull();
+    expect(minutosHastaRecogida(0.4)).toBe(1);
+    expect(minutosHastaRecogida(2.8)).toBe(7);
+    expect(minutosHastaRecogida(Number.NaN)).toBeGreaterThan(1000);
   });
 });
