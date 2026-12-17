@@ -11,7 +11,7 @@ import { ErrorApi, esBaseOcupadaRespuesta } from './api';
  * de siempre: carga todo, como antes de este cambio, sin actualizar la app. Así el interruptor del
  * servidor es la vuelta atrás.
  */
-export type AlcanceCarga = 'todo' | 'critico';
+export type AlcanceCarga = 'todo' | 'vivo' | 'critico';
 
 export type RespuestaPreguntaCorta = {
   activa: boolean;
@@ -41,8 +41,8 @@ export type OpcionesPreguntaCorta = Partial<ConexionPreguntaCorta> & {
   todoCadaMs?: number;
   /**
    * C-DRIVER-POCOS-MEGAS (17 dic 2026): con la pregunta apagada, desconocida o fallando, cada cuánto
-   * se carga TODO (servicios, billetera, Flex). Entre una y otra, cada vuelta carga solo lo crítico
-   * (estado, ofertas y viaje: lo que no puede llegar tarde). Sin este valor, la vuelta de siempre
+   * se carga TODO (incluida la billetera, lo más pesado). Entre una y otra, cada vuelta carga lo «vivo»
+   * (estado, ofertas, viaje, servicios y Flex: lo que el conductor ve cambiar y no puede llegar tarde). Sin este valor, la vuelta de siempre
    * carga todo en cada vuelta (restaurante, panel y cliente siguen así).
    */
   comoAntesTodoCadaMs?: number;
@@ -110,7 +110,7 @@ export function crearPreguntaCorta(op: OpcionesPreguntaCorta = {}): PreguntaCort
     /** La vuelta de siempre: todo (o, con pausa, lo crítico y todo una vez por pausa). */
     const vueltaDeSiempre = () =>
       comoAntesTodoCadaMs > 0 && ahora() - ultimoTodo < comoAntesTodoCadaMs
-        ? cargar('critico')
+        ? cargar('vivo')
         : cargar('todo');
     /** Vuelve a la vuelta de siempre por un rato y carga ahora, como antes. */
     const comoAntes = (ms: number) => {

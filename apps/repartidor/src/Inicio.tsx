@@ -1278,12 +1278,16 @@ export function Inicio() {
   const cargar = useCallback(
     async (alcance: AlcanceCarga = 'todo') => {
       const todo = alcance === 'todo';
+      // C-DRIVER-POCOS-MEGAS: en la vuelta de siempre, servicios y Flex van cada vuelta (el conductor
+      // los ve cambiar: «llevando…», el bloque que se cierra); solo la billetera, lo más pesado, va
+      // una vez por minuto.
+      const vivo = todo || alcance === 'vivo';
       // C-SERVICIOS-CONECTADOS: el panel de servicios se lee junto con el estado (al cargar todo y
       // tras conectar, aceptar o terminar algo).
-      if (todo) void recargarPanel();
+      if (vivo) void recargarPanel();
       try {
         // C-FLEX-RUTA-EN-INICIO: la ruta de paquetes activa se ve en el inicio, como en Amazon Flex.
-        if (todo)
+        if (vivo)
           api
             .pedir<{ rutas: RutaFlexInicio[] }>('GET', '/datos/v1/flex/conductor/rutas')
             .then((r) =>

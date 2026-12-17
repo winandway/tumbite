@@ -2757,6 +2757,8 @@ export const MENSAJES_EN = new Map<string, string>([
     'The route changed in the meantime. Reload it.',
   ],
   ['Falta la ubicación.', 'Location is missing.'],
+  ['Falta tu ubicación.', 'Your location is missing.'],
+  ['Ese viaje ya no es tuyo.', 'That trip is no longer yours.'],
   ['Esa parada no es de tu ruta.', 'That stop isn’t on your route.'],
   ['Algún paquete no es de esta parada.', 'A package isn’t from this stop.'],
   ['Tipo de prueba desconocido.', 'Unknown proof type.'],

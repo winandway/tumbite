@@ -34,7 +34,7 @@ Bytes reales en el cable, 12 llamadas seguidas, HTTP/2 con TLS, cuenta demo de s
 
 ## Qué se hizo y cuánto baja — [INF] calculado con los bytes medidos
 
-1. Vuelta de siempre más lista: lo crítico (estado, ofertas, viaje, ofertas de viaje) cada 5 s; billetera, panel de servicios y Flex una vez por minuto. ≈ 1,95 MB/h → **≈ −58 %**.
+1. Vuelta de siempre más liviana: todo menos la billetera (estado, ofertas, viaje, ofertas de viaje, panel de servicios, Flex) cada 5 s; la billetera, una vez por minuto. ≈ 4,6 → 2,8 MB/h → **≈ −39 %**. Primer intento (servicios y Flex también por minuto): −58 %, pero rompió los recorridos `flexBloque` y `serviciosConectados` porque el conductor ve esos cambios en segundos; se descartó.
 2. Cabeceras cortas en las respuestas de datos: ≈ −225 B por llamada (≈ −0,7 a −1,5 MB/h en la vuelta de siempre).
 3. **Palanca principal, ya construida y apagada:** el interruptor «Pregunta corta de las apps» en Configuración. Encendido: ≈ 0,6 MB/h → **≈ −87 %**. Es decisión de configuración de Gerencia; esta rama no la toca.
 4. Mapa al abrir y ruta al pasajero: no ahorran megas por sí solos; la ruta cuesta una consulta por etapa, con tope.

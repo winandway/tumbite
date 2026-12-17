@@ -32,7 +32,7 @@ function servidor() {
     fallo: null as ErrorApi | null,
     cargaFalla: false,
     preguntas: 0,
-    cargas: { todo: 0, critico: 0 } as Record<AlcanceCarga, number>,
+    cargas: { todo: 0, vivo: 0, critico: 0 } as Record<AlcanceCarga, number>,
   };
   const preguntar = async (): Promise<RespuestaPreguntaCorta> => {
     s.preguntas++;
@@ -278,15 +278,15 @@ describe('C-DRIVER-POCOS-MEGAS · la vuelta de siempre sin repetir lo pesado cad
     return { p, sondeo };
   }
 
-  it('apagada con pausa: lo crítico en cada vuelta y todo una vez por minuto (antes, todo cada 5 s)', async () => {
+  it('apagada con pausa: lo vivo en cada vuelta y todo una vez por minuto (antes, todo cada 5 s)', async () => {
     const op = servidor();
     op.s.activa = false;
     const { sondeo } = arrancarConPausa(op);
     await vi.advanceTimersByTimeAsync(0);
     await vi.advanceTimersByTimeAsync(55_000);
-    // 12 vueltas: la primera carga todo; las otras once, lo crítico.
+    // 12 vueltas: la primera carga todo; las otras once, lo vivo.
     expect(op.s.cargas.todo).toBe(1);
-    expect(op.s.cargas.critico).toBe(11);
+    expect(op.s.cargas.vivo).toBe(11);
     sondeo.detener();
   });
 
@@ -306,7 +306,7 @@ describe('C-DRIVER-POCOS-MEGAS · la vuelta de siempre sin repetir lo pesado cad
     const { sondeo } = arrancarConPausa(op);
     await vi.advanceTimersByTimeAsync(0);
     await vi.advanceTimersByTimeAsync(55_000);
-    expect(op.s.cargas.todo + op.s.cargas.critico).toBe(12);
+    expect(op.s.cargas.todo + op.s.cargas.vivo).toBe(12);
     expect(op.s.cargas.todo).toBe(1);
     sondeo.detener();
   });
@@ -318,7 +318,7 @@ describe('C-DRIVER-POCOS-MEGAS · la vuelta de siempre sin repetir lo pesado cad
     await vi.advanceTimersByTimeAsync(0);
     await vi.advanceTimersByTimeAsync(55_000);
     expect(op.s.cargas.todo).toBe(12);
-    expect(op.s.cargas.critico).toBe(0);
+    expect(op.s.cargas.vivo).toBe(0);
     sondeo.detener();
   });
 });
