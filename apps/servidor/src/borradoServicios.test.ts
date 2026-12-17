@@ -81,8 +81,8 @@ describe('borrar la cuenta borra los datos de viajes, envíos y fotos de entrega
     await almacen.bucket.put('envios/op-e/entrega-1', new Uint8Array([2]));
     await sql(
       `INSERT INTO envios_persona (operacion_id, descripcion, valor_declarado, destinatario_nombre,
-         destinatario_telefono, pin_entrega, foto_recogida, foto_entrega)
-       VALUES ('op-e', 'Llaves', 0, 'Luis Pérez', '+584141111111', '5678', 'envios/op-e/recogida-1', 'envios/op-e/entrega-1')`,
+         destinatario_telefono, pin_entrega, foto_recogida, foto_entrega, a_nombre_de)
+       VALUES ('op-e', 'Llaves', 0, 'Luis Pérez', '+584141111111', '5678', 'envios/op-e/recogida-1', 'envios/op-e/entrega-1', 'María Molina')`,
     );
     await sql(
       "INSERT INTO fotos_gps (clave, lat, lng) VALUES ('envios/op-e/entrega-1', 8.61, -71.61)",
@@ -118,12 +118,14 @@ describe('borrar la cuenta borra los datos de viajes, envíos y fotos de entrega
       [],
     );
     const [e] = await filas(
-      "SELECT descripcion, destinatario_nombre, destinatario_telefono, foto_recogida, foto_entrega FROM envios_persona WHERE operacion_id = 'op-e'",
+      "SELECT descripcion, destinatario_nombre, destinatario_telefono, a_nombre_de, foto_recogida, foto_entrega FROM envios_persona WHERE operacion_id = 'op-e'",
     );
     expect(e).toEqual({
       descripcion: '',
       destinatario_nombre: '',
       destinatario_telefono: '',
+      // C-ENVIO-A-NOMBRE-DE: el nombre de la compra también se borra con la cuenta.
+      a_nombre_de: '',
       foto_recogida: null,
       foto_entrega: null,
     });
