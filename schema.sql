@@ -249,6 +249,17 @@ CREATE TABLE IF NOT EXISTS sesiones_en_celda (
   celda TEXT NOT NULL,
   creada_en TEXT NOT NULL DEFAULT (datetime('now'))
 );
+-- C-MODO-VISITANTE · regla de calma (18 dic 2026, Gerencia): la última vez que una cuenta se mudó de
+-- base, solo en la central. La cuenta de un conductor se muda como mucho una vez cada
+-- `mudanza_calma_horas` (config, 12 por defecto): quien trabaja en un estado y duerme en otro no va y
+-- viene. Solo números internos.
+CREATE TABLE IF NOT EXISTS mudanzas_cuenta (
+  usuario_id TEXT PRIMARY KEY,
+  desde TEXT NOT NULL,
+  hacia TEXT NOT NULL,
+  veces INTEGER NOT NULL DEFAULT 1,
+  ultima_en TEXT NOT NULL DEFAULT (datetime('now'))
+);
 -- C-BASE-POR-PAIS fase 3 (15 dic 2026): filas de OTRA base que viven aquí solo para que las llaves
 -- foráneas cuadren (el conductor de otro estado de un viaje de aquí, la cuenta que se mudó y que una
 -- fila de aquí aún nombra). Nunca se muestran como propias; la mudanza de vuelta no las copia.
@@ -258,6 +269,20 @@ CREATE TABLE IF NOT EXISTS filas_reflejo (
   creado_en TEXT NOT NULL DEFAULT (datetime('now')),
   PRIMARY KEY (tabla, llave)
 );
+-- C-DESPACHO-VISITANTE (18 dic 2026): el conductor que se conecta en una zona de OTRO estado (otra base)
+-- sin mudarse. Una fila por conductor: dónde vive su cuenta (`celda_casa`, 'CENTRAL' = la central) y dónde
+-- está ahora (`celda_lugar` y `zona_id`). El despacho de ese lugar lo suma a sus candidatos y su app ve
+-- las ofertas de allí. Solo en la central; sin llave a usuarios (la cuenta vive en la base de su celda).
+-- Se escribe al conectarse o al cambiar de lugar y se borra al desconectarse o volver a su estado.
+CREATE TABLE IF NOT EXISTS visitas_conductor (
+  usuario_id TEXT PRIMARY KEY,
+  celda_casa TEXT NOT NULL,
+  celda_lugar TEXT NOT NULL,
+  zona_id TEXT NOT NULL,
+  desde TEXT NOT NULL DEFAULT (datetime('now')),
+  actualizado_en TEXT NOT NULL DEFAULT (datetime('now'))
+);
+CREATE INDEX IF NOT EXISTS visitas_conductor_lugar ON visitas_conductor(celda_lugar, zona_id);
 -- C-PUENTE-PANEL (2 nov 2026): código de un solo uso para abrir el panel dentro de la app con la sesión.
 CREATE TABLE IF NOT EXISTS puentes_sesion (
   id TEXT PRIMARY KEY,
