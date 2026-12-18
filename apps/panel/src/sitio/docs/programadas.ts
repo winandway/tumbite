@@ -12,7 +12,7 @@ import type { Captura, Guia } from './guias';
  * `scripts/docs/capturas-programadas.mjs` las convierte a
  * `apps/panel/public/docs/recorrido-programadas-<nombre>-<es|en>.webp`.
  */
-export const PROGRAMADAS_PUBLICADA = false;
+export const PROGRAMADAS_PUBLICADA = true;
 
 export const CAPTURAS_PROGRAMADAS = {
   pasajero: ['conductor'],
@@ -114,7 +114,7 @@ export const GUIAS_PROGRAMADAS: Record<Idioma, { pasajero: Guia; conductor: Guia
       resumen:
         'When you schedule a Moto or Car ride, we offer it ahead of time to drivers in your city. As soon as one takes it, you see who is picking you up.',
       explicacion: [
-        'Schedule your ride as usual: choose the pickup, the destination, the day and the time, and tap “Schedule.” The price is fixed from that moment.',
+        'Schedule your ride as usual: choose the pickup, the destination, the day and the time, and tap “Schedule.” The price is set from that moment and won’t change.',
         'Ahead of time, we offer your ride to verified drivers in your city with the vehicle you requested. The first one to accept it keeps it.',
         '“My scheduled rides” shows who is picking you up: their photo, name, vehicle and plate. That way you recognize them when they arrive.',
         'If nobody took it earlier, we look for a driver 30 minutes before the time, as with any scheduled ride.',
@@ -146,9 +146,9 @@ export const GUIAS_PROGRAMADAS: Record<Idioma, { pasajero: Guia; conductor: Guia
       id: 'drive-scheduled-rides',
       titulo: 'Scheduled rides',
       resumen:
-        'Riders in your city book rides ahead of time. They reach you as a large offer with the day, the time, from where to where and the fixed price. If you take it, it’s yours.',
+        'Riders in your city book rides ahead of time. They reach you as a large offer with the day, the time, from where to where and a price that won’t change. If you take it, it’s yours.',
       explicacion: [
-        'When a rider schedules a Moto or Car ride, you may get a large offer: the day, the time, from which area to which area and the fixed price. You have one minute to check your schedule and decide.',
+        'When a rider schedules a Moto or Car ride, you may get a large offer: the day, the time, from which area to which area and the price, which won’t change. You have one minute to check your schedule and decide.',
         'The first one to accept keeps it. If another driver took it first, the app tells you “Another driver already took it.”',
         'If you don’t accept it within that minute, that’s fine: it stays in “Scheduled rides,” under Account, and you can take it later while it’s still open.',
         '“Scheduled rides” shows your schedule by day, with your scheduled rides and your regular rides, and below it the rides available in your city.',
@@ -162,8 +162,8 @@ export const GUIAS_PROGRAMADAS: Record<Idioma, { pasajero: Guia; conductor: Guia
         foto(
           'oferta',
           'en',
-          'A scheduled ride offer in Divoox Driver: Scheduled ride, the day and time in large type, from which area to which area, the fixed price and what you earn, with the Accept button.',
-          'The large offer: day, time, from where to where and fixed price.',
+          'A scheduled ride offer in Divoox Driver: Scheduled ride, the day and time in large type, from which area to which area, the price (it won’t change) and what you earn, with the Accept button.',
+          'The large offer: day, time, from where to where and the price, which won’t change.',
         ),
         foto(
           'lista',
