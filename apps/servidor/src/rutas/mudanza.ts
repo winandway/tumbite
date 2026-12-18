@@ -32,18 +32,41 @@ export async function volcarBase(db: D1Database, almacen: R2Bucket, prefijo: str
       "SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%' AND name NOT LIKE '_cf_%' ORDER BY name",
     )
     .all<{ name: string }>();
+  const lista = tablas
+    .map((t) => t.name)
+    .filter((name) => !NO_SE_RESPALDAN.has(name) && /^[a-z_0-9]+$/.test(name));
   let filas = 0;
-  let n = 0;
-  for (const { name } of tablas) {
-    if (NO_SE_RESPALDAN.has(name) || !/^[a-z_0-9]+$/.test(name)) continue;
-    const { results } = await db.prepare(`SELECT * FROM "${name}"`).all<Record<string, unknown>>();
-    await almacen.put(`${prefijo}/${name}.json`, JSON.stringify(results), {
-      httpMetadata: { contentType: 'application/json' },
-    });
-    filas += results.length;
-    n++;
+  // Medido el 17 dic: tabla por tabla, 513 tablas tardaban cuatro minutos (lo caro es guardar cada
+  // archivo, no leer). Por tandas de ocho: la base lee una a una igual, el almacén guarda a la vez.
+  for (let i = 0; i < lista.length; i += TANDA_VOLCADO) {
+    const tanda = lista.slice(i, i + TANDA_VOLCADO);
+    const leidas = await Promise.all(
+      tanda.map(async (name) => ({
+        name,
+        filas: (await db.prepare(`SELECT * FROM "${name}"`).all<Record<string, unknown>>()).results,
+      })),
+    );
+    await Promise.all(
+      leidas.map((t) => guardarConReintento(almacen, `${prefijo}/${t.name}.json`, t.filas)),
+    );
+    for (const t of leidas) filas += t.filas.length;
   }
-  return { tablas: n, filas };
+  return { tablas: lista.length, filas };
+}
+
+const TANDA_VOLCADO = 8;
+
+/** El almacén a veces rechaza un archivo suelto (error 10043 de Cloudflare): hasta tres intentos. */
+async function guardarConReintento(almacen: R2Bucket, clave: string, filas: unknown[]) {
+  const cuerpo = JSON.stringify(filas);
+  for (let intento = 1; ; intento++)
+    try {
+      await almacen.put(clave, cuerpo, { httpMetadata: { contentType: 'application/json' } });
+      return;
+    } catch (e) {
+      if (intento >= 3) throw new Error(`volcado de ${clave}: ${String(e)}`, { cause: e });
+      await new Promise((r) => setTimeout(r, 500 * intento));
+    }
 }
 
 const pedido = z.object({
