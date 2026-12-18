@@ -998,6 +998,9 @@ describe('C-RELOJ-HORARIAS · las tareas de cada hora no se pierden si una vuelt
       'despertar_sin_senal',
       'metas_bono',
       'llamado_conectarse',
+      // C-AGENTE-OFERTA: sin viajes buscando es UNA lectura por índice; sus ventanas son de 45 y 90
+      // segundos: en el fondo se aplazaría y el aviso a los desconectados llegaría tarde.
+      'agente_oferta',
       'avisame_conductor',
       'manager',
       'panico',

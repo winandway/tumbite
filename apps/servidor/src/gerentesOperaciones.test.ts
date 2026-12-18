@@ -410,6 +410,9 @@ describe('C-GERENTE-OPERACIONES: ninguna ruta del Gerente le muestra su dinero',
       const r = await revisar(metodo, `/agent/${ruta}`, ruta, cuerpo);
       expect(r.estado, JSON.stringify(r.datos)).toBeLessThan(500);
     }
+    // C-AGENTE-OFERTA: los viajes esperando y los avisos de su ciudad; solo cuentas, nada del Gerente.
+    const oferta = await revisar('GET', '/agent/oferta', 'oferta');
+    expect(oferta.estado, JSON.stringify(oferta.datos)).toBeLessThan(500);
     // C-RECARGA-PAGO-MOVIL: la bandeja de recargas por confirmar (datos del conductor, nada del Gerente).
     for (const [metodo, patron, ruta, cuerpo] of [
       ['GET', '/agent/recharges', 'recharges', undefined],

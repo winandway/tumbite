@@ -4985,6 +4985,39 @@ export const COLUMNAS_DEL_ESQUEMA: Record<string, readonly string[]> = {
     "vence_en",
     "avisado_en"
   ],
+  "agente_oferta_avisos": [
+    "operacion_id",
+    "conductor_id",
+    "zona_id",
+    "servicio_id",
+    "motivo",
+    "km",
+    "canal",
+    "creado_en",
+    "conectado_en",
+    "escalado_en",
+    "escalado_canal",
+    "viajes_esperando",
+    "conectados_cerca",
+    "minimo",
+    "segundos_viaje",
+    "texto"
+  ],
+  "agente_oferta_gerentes": [
+    "id",
+    "zona_id",
+    "servicio_id",
+    "viajes",
+    "creado_en"
+  ],
+  "agente_oferta_resumen": [
+    "zona_id",
+    "dia",
+    "horas_json",
+    "texto_es",
+    "texto_en",
+    "creado_en"
+  ],
   "llamados_bajas": [
     "usuario_id",
     "creado_en"

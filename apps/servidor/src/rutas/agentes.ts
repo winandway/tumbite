@@ -841,6 +841,16 @@ agentes.get('/agent/zone-tasks', async (c) => {
   return c.json(await tareasDeZona(base(c), a));
 });
 
+/**
+ * C-AGENTE-OFERTA: los viajes que esperan conductor ahora en la ciudad del Gerente, cuántos avisos
+ * mandó el agente y el último resumen de las horas en que falta oferta. Solo SU ciudad, solo lee.
+ */
+agentes.get('/agent/oferta', async (c) => {
+  const a = await exigirAgente(c);
+  const { ofertaDeZona } = await import('../agenteOferta');
+  return c.json(await ofertaDeZona(base(c), a.zona_id));
+});
+
 /** C-AVISOS-ZONA-LOCALES: «Ser yo el contacto de pánico de mi zona», con su casilla y su número. */
 agentes.post('/agent/zone-tasks/panic-contact', limiteIntentos(10, 60_000), async (c) => {
   const a = await exigirAgente(c);
