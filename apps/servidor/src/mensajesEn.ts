@@ -3387,6 +3387,7 @@ export const MENSAJES_EN = new Map<string, string>([
     'The ride changed while you were confirming. Try again.',
   ],
   ['Tu conductor todavía no está en camino.', 'Your driver isn’t on the way yet.'],
+  ['Tu conductor todavía no marcó que llegó.', 'Your driver hasn’t marked that they arrived yet.'],
   ['Ese aviso no existe.', 'That alert doesn’t exist.'],
   [
     'Desde aquí el viaje es demasiado largo para este servicio.',

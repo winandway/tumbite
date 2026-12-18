@@ -223,6 +223,17 @@ export const TEXTOS_MOTO = {
     esperaAyuda: (porMinuto: string) =>
       `Cuando termine la espera gratis, cada minuto cuesta ${porMinuto}.`,
     esperaAyudaSinCosto: 'Sal a encontrarte con tu conductor.',
+    // C-LLEGUE-LEJOS-HONESTO (17 dic 2026): el conductor tocó «Llegué» pero el mapa lo pone lejos. No
+    // se dice que llegó ni que corre la espera: se dice a cuánto está y se deja confirmar.
+    llegoLejos: 'Tu conductor dice que llegó',
+    llegoLejosDistancia: (d: string) => `Está a ${d} de tu punto de recogida.`,
+    llegoLejosSinDato: 'Todavía no vemos su ubicación en el mapa.',
+    llegoLejosAyuda: 'La espera todavía no corre. Si ya lo ves, avísanos y empieza.',
+    yaLoVeo: 'Ya lo veo',
+    // C-VOZ-DEL-CLIENTE: qué falta, con el mapa del conductor.
+    llegando: 'Tu conductor está llegando',
+    aDistanciaRecogida: (d: string) => `A ${d} de tu punto de recogida`,
+    aDistanciaDestino: (d: string) => `A ${d} de tu destino`,
     pinLejosAyuda:
       'Si no dejan entrar a tu conductor (universidad, residencia o conjunto), sal a la entrada y dale este PIN: con él empieza el viaje desde ahí.',
     estoyAfuera: 'Estoy afuera',
@@ -502,6 +513,14 @@ export const TEXTOS_MOTO = {
     esperaCobrando: 'Waiting time is being charged',
     esperaAyuda: (porMinuto: string) => `After the free wait, each minute costs ${porMinuto}.`,
     esperaAyudaSinCosto: 'Head out to meet your driver.',
+    llegoLejos: 'Your driver says they arrived',
+    llegoLejosDistancia: (d: string) => `They are ${d} from your pickup point.`,
+    llegoLejosSinDato: 'We can’t see their location on the map yet.',
+    llegoLejosAyuda: 'The wait time hasn’t started. If you can see them, tell us and it starts.',
+    yaLoVeo: 'I see them',
+    llegando: 'Your driver is almost there',
+    aDistanciaRecogida: (d: string) => `${d} from your pickup point`,
+    aDistanciaDestino: (d: string) => `${d} from your destination`,
     pinLejosAyuda:
       'If your driver can’t get in (campus, dorm or gated community), go to the entrance and give them this PIN: with it, the ride starts from there.',
     estoyAfuera: 'I’m outside',

@@ -27,6 +27,9 @@ import {
   metrosDeLectura,
   radioConPrecision,
   textoPasoGuardado,
+  METROS_LLEGUE_LEJOS,
+  metrosEntre,
+  textoDistanciaLlegada,
 } from '@tumbite/compartido';
 import { guardarPaso } from './pasosSinSenal';
 import { TEXTOS_FUNDADOR } from '../fundador/textos';
@@ -38,6 +41,7 @@ import {
   ChatPedido,
   COLOR,
   Deslizador,
+  confirmarConSistema,
   MontoEnMano,
   AnchoDriver,
   BarraPasosDriver,
@@ -652,6 +656,8 @@ export function ViajeActivo({
   const tt = textosTercero(idioma);
   const pide = viaje.pide_nombre ?? '';
   const [cobre, setCobre] = useState(Boolean(viaje.efectivo_cobrado));
+  // C-MAPA-DENTRO-DE-LA-APP: el mapa del viaje se agranda aquí mismo, sin salir a otra app.
+  const [mapaGrande, setMapaGrande] = useState(false);
   const antesDeSubir = viaje.estado === 'asignado' || viaje.estado === 'conductor_llego';
   // C-RUTA-AL-PASAJERO (17 dic 2026): la línea por las calles hasta donde va, lista al aceptar. Va
   // antes de cualquier salida anticipada de este componente (es un gancho).
@@ -894,6 +900,10 @@ export function ViajeActivo({
     : viaje.estado === 'en_curso'
       ? { lat: viaje.destino_lat, lng: viaje.destino_lng }
       : { lat: viaje.origen_lat, lng: viaje.origen_lng };
+  // C-LLEGUE-LEJOS-HONESTO: a cuántos metros está del punto de recogida (solo viajes de pasajeros).
+  const metrosAlPunto = yo && !esEnvio ? metrosEntre(yo, punto) : null;
+  const llegueLejosM =
+    metrosAlPunto != null && metrosAlPunto > METROS_LLEGUE_LEJOS ? metrosAlPunto : null;
   // C-RUTA-AL-PASAJERO: «de una vez»: mientras llega la ruta por las calles (o si no llega), la línea
   // recta del conductor a donde va, no la de la recogida al destino.
   const rutaMapa = rutaCalles ?? (yo ? [yo, punto] : null);
@@ -1211,11 +1221,14 @@ export function ViajeActivo({
           (el precio sigue siendo lo primero). La cámara se mueve solo cuando cambia un punto. */}
         {/* C-MAPA-VISTA-PREVIA: como Uber Driver, el mapa pequeño no se arrastra (el dedo desplaza la
           pantalla hasta el deslizador) y tocarlo abre la navegación. */}
+        {/* C-MAPA-DENTRO-DE-LA-APP (17 dic 2026, voz del cliente: «el mapa no debería redirigirse fuera
+          de la aplicación»): tocar el mapa lo AGRANDA aquí mismo (se puede mover y acercar); solo el
+          botón «Abrir navegación» saca a Waze o Google Maps. */}
         <Pressable
           testID="viaje-mapa"
-          onPress={() => void comoLlegar({ lat: punto.lat, lng: punto.lng }, idioma)}
+          onPress={() => setMapaGrande((x) => !x)}
           accessibilityRole="button"
-          accessibilityLabel={t.navegar}
+          accessibilityLabel={mapaGrande ? t.mapaReducir : t.mapaAmpliar}
           style={{ borderRadius: 16, overflow: 'hidden', borderWidth: 1, borderColor: '#2a2a2a' }}
         >
           <Mapa
@@ -1223,9 +1236,9 @@ export function ViajeActivo({
             restaurante={{ lat: viaje.origen_lat, lng: viaje.origen_lng }}
             casa={{ lat: viaje.destino_lat, lng: viaje.destino_lng }}
             direccionDestino={direccion}
-            alto={200}
+            alto={mapaGrande ? 380 : 200}
             etiquetas={{ yo: t.mapaYo, restaurante: t.mapaRecogida, casa: t.mapaDestino }}
-            vistaPrevia
+            vistaPrevia={!mapaGrande}
             ruta={rutaMapa}
           />
         </Pressable>
@@ -1307,8 +1320,22 @@ export function ViajeActivo({
                   texto={t.deslizarLlegue}
                   accionLector={t.llegue}
                   ocupado={enviando}
-                  confirmar={t.confirmarLlegue}
-                  alConfirmar={() => paso('llegue')}
+                  confirmar={
+                    // C-LLEGUE-LEJOS-HONESTO: a más de 300 m del punto, antes de avisarle al pasajero
+                    // se le pregunta («Estás a 450 m del punto. ¿Llegaste?»). Se acepta igual (C-LLEGUE-LEJOS).
+                    llegueLejosM != null
+                      ? t.confirmarLlegueLejos(textoDistanciaLlegada(llegueLejosM, idioma))
+                      : t.confirmarLlegue
+                  }
+                  alConfirmar={async () => {
+                    // El deslizador solo usa `confirmar` con el lector de pantalla: con el gesto, la
+                    // pregunta se hace aquí (C-LLEGUE-LEJOS-HONESTO). Se acepta igual (C-LLEGUE-LEJOS).
+                    if (llegueLejosM != null) {
+                      const q = t.confirmarLlegueLejos(textoDistanciaLlegada(llegueLejosM, idioma));
+                      if (!(await confirmarConSistema(q.pregunta, q.si, q.no))) return;
+                    }
+                    await paso('llegue');
+                  }}
                 />
               </AccionFija>
             )}

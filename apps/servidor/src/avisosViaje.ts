@@ -66,7 +66,41 @@ export type DatosAvisoViaje = {
   tercero?: string;
   /** C-CANCELACION-TIEMPO-Y-DISTANCIA: lo que se le acreditó al conductor por la cancelación. */
   pago?: { monto: number; moneda: string } | null;
+  /**
+   * C-LLEGUE-LEJOS-HONESTO: el conductor tocó «Llegué» pero el mapa lo pone lejos del punto. El aviso
+   * NO dice que llegó ni que corre la espera: dice a cuántos metros está (null = sin ubicación).
+   */
+  lejos?: { metros: number | null } | null;
 };
+
+/** C-LLEGUE-LEJOS-HONESTO: el aviso de «Llegué» cuando el conductor está lejos del punto. */
+function textoLlegueLejos(d: DatosAvisoViaje, i: Idioma): { titulo: string; cuerpo: string } {
+  const en = i === 'en';
+  const m = d.lejos?.metros ?? null;
+  const rosa = d.tercero ?? '';
+  const quien = d.conductor || (en ? 'Your driver' : 'Tu conductor');
+  const donde =
+    m == null
+      ? en
+        ? 'He may still be far from your pickup point.'
+        : 'Puede que todavía esté lejos de tu punto.'
+      : en
+        ? `He is ${m} m from your pickup point.`
+        : `Está a ${m} m de tu punto.`;
+  const titulo = rosa
+    ? en
+      ? `${quien} says they arrived for ${rosa}`
+      : `${quien} dice que llegó por ${rosa}`
+    : en
+      ? 'Your driver says they arrived'
+      : 'Tu conductor dice que llegó';
+  return {
+    titulo,
+    cuerpo: en
+      ? `${donde} If you can see them, confirm it in the app. The wait time has not started.`
+      : `${donde} Si ya lo ves, confírmalo en la app. Todavía no corre la espera.`,
+  };
+}
 
 /**
  * C-VIAJE-TERCERO: los pasos de un viaje para otra persona, con su nombre («José va por Rosa»). Al
@@ -159,6 +193,7 @@ export function textoAvisoViaje(
   d: DatosAvisoViaje,
   i: Idioma,
 ): { titulo: string; cuerpo: string } {
+  if (paso === 'llego' && d.lejos && !d.envio) return textoLlegueLejos(d, i);
   const otro = d.tercero ? textoTercero(paso, d, i) : null;
   if (otro) return otro;
   const quien = d.conductor;
@@ -324,6 +359,8 @@ export async function avisarPasoViaje(
     conductorId?: string | null;
     /** C-CANCELACION-TIEMPO-Y-DISTANCIA: lo acreditado al conductor por la cancelación. */
     pago?: { monto: number; moneda: string } | null;
+    /** C-LLEGUE-LEJOS-HONESTO: «Llegué» tocado lejos del punto (metros, o null sin ubicación). */
+    lejos?: { metros: number | null } | null;
   } = {},
 ): Promise<void> {
   if (!env) return;
@@ -353,6 +390,7 @@ export async function avisarPasoViaje(
       placa: f.placa ?? '',
       ...(f.pasajero_nombre ? { tercero: primerNombre(f.pasajero_nombre) } : {}),
       ...(opciones.pago ? { pago: opciones.pago } : {}),
+      ...(paso === 'llego' && opciones.lejos ? { lejos: opciones.lejos } : {}),
     };
     const entregado = await notificar(
       env,
@@ -372,6 +410,7 @@ export async function avisarPasoViaje(
         pasajeroId: destino,
         motivo: 'llego',
         avisosEntregados: entregado.enviados,
+        lejos: Boolean(opciones.lejos),
       });
     // C-UN-VIAJE-UN-CONDUCTOR: al conductor que no tiene avisos de Driver en el celular, el mismo
     // aviso por WhatsApp de respaldo (nunca debe ir a una recogida que ya no es suya).

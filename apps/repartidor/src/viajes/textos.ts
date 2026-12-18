@@ -128,12 +128,20 @@ export const TEXTOS_VIAJE = {
       navegar: 'Abrir navegación',
       // C-MAPA-VIAJE-DRIVER: los puntos del mapa del viaje y de la oferta.
       mapaYo: 'Tú',
+      mapaAmpliar: 'Agrandar el mapa',
+      mapaReducir: 'Achicar el mapa',
       mapaRecogida: 'Recogida',
       mapaDestino: 'Destino',
       llegue: 'Llegué',
       // C-PASOS-DESLIZANDO: los pasos del viaje se deslizan (como Uber Driver).
       deslizarLlegue: 'Desliza al llegar',
       confirmarLlegue: { pregunta: '¿Llegaste a la recogida?', si: 'Llegué', no: 'Cancelar' },
+      // C-LLEGUE-LEJOS-HONESTO (17 dic 2026): lejos del punto, se pregunta antes de avisarle al pasajero.
+      confirmarLlegueLejos: (d: string) => ({
+        pregunta: `Estás a ${d} del punto. ¿Llegaste?`,
+        si: 'Sí, llegué',
+        no: 'No',
+      }),
       // C-VIAJE-PARADAS (14 nov 2026).
       irAParada: (n: number, de: number) => `Ve a la parada ${n} de ${de}`,
       enParada: (n: number) => `Esperando en la parada ${n}`,
@@ -385,11 +393,18 @@ export const TEXTOS_VIAJE = {
       pasajero: 'your rider',
       navegar: 'Open navigation',
       mapaYo: 'You',
+      mapaAmpliar: 'Enlarge the map',
+      mapaReducir: 'Shrink the map',
       mapaRecogida: 'Pickup',
       mapaDestino: 'Drop-off',
       llegue: 'I’ve arrived',
       deslizarLlegue: 'Slide when you arrive',
       confirmarLlegue: { pregunta: 'Are you at the pickup?', si: 'I’m here', no: 'Cancel' },
+      confirmarLlegueLejos: (d: string) => ({
+        pregunta: `You’re ${d} from the pickup point. Did you arrive?`,
+        si: 'Yes, I’m here',
+        no: 'No',
+      }),
       // C-VIAJE-PARADAS (Nov 14, 2026).
       irAParada: (n: number, de: number) => `Go to stop ${n} of ${de}`,
       enParada: (n: number) => `Waiting at stop ${n}`,
