@@ -113,7 +113,7 @@ export function celdasEncendidas(variable) {
 }
 
 /** La configuración del worker de la vista previa (wrangler.json). Sin variables de producción. */
-export function configWorker({ nombre, idBase, paquete, commit, celdas = {} }) {
+export function configWorker({ nombre, idBase, paquete, commit, celdas = {}, encendidas }) {
   validarBaseVistaPrevia({ nombre, id: idBase });
   const extra = Object.entries(celdas).map(([pais, id]) => {
     const binding = CELDAS_VISTA_PREVIA.get(pais);
@@ -138,7 +138,18 @@ export function configWorker({ nombre, idBase, paquete, commit, celdas = {} }) {
       SITIO_URL: urlVistaPrevia(nombre),
       VISTA_PREVIA_BASE: nombre,
       VISTA_PREVIA_COMMIT: commit,
-      ...(extra.length ? { CELDAS_ENCENDIDAS: Object.keys(celdas).join(',') } : {}),
+      // C-BASE-POR-PAIS: de fábrica, todas las celdas abiertas quedan encendidas. Para ensayar una
+      // mudanza (V4), `encendidas` elige cuáles: '' las deja conectadas pero apagadas (todo en la central).
+      ...(extra.length
+        ? {
+            CELDAS_ENCENDIDAS:
+              typeof encendidas === 'string'
+                ? celdasEncendidas(encendidas)
+                    .filter((c) => Object.hasOwn(celdas, c))
+                    .join(',')
+                : Object.keys(celdas).join(','),
+          }
+        : {}),
       // Sin envíos reales: los guiones usan números y correos ficticios.
       WHATSAPP_PRESUPUESTO_DIA_USD: '0',
       RETIROS_APAGADOS: '1',

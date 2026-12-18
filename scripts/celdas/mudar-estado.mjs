@@ -20,6 +20,7 @@ import { randomBytes } from 'node:crypto';
 import { chmodSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
+import { nombreVistaPrevia, urlVistaPrevia } from '../vista-previa/reglas.mjs';
 
 const SITIOS = {
   pruebas: {
@@ -64,11 +65,20 @@ const CELDAS = [
 const API = 'https://yapanel.yadominios.com/api/sitio/v1';
 
 const [quien, celda, orden] = process.argv.slice(2);
-const sitio = SITIOS[quien];
+// V4 (17 dic 2026): el ensayo completo corre en la vista previa de una rama («vista:<rama>»), con sus
+// propias bases por estado (VISTA_PREVIA_CELDAS) y nunca con datos reales. «preparar» la abre con
+// todas las celdas conectadas y apagadas.
+const RAMA_VISTA = quien?.startsWith('vista:') ? quien.slice('vista:'.length) : null;
+const sitio = RAMA_VISTA
+  ? (() => {
+      const nombre = nombreVistaPrevia(RAMA_VISTA);
+      return { nombre, host: urlVistaPrevia(nombre), vista: true };
+    })()
+  : SITIOS[quien];
 if (
   !sitio ||
   !CELDAS.includes(celda) ||
-  !['ensayo', 'encender', 'vuelta', 'estado'].includes(orden)
+  !['ensayo', 'encender', 'vuelta', 'estado', ...(RAMA_VISTA ? ['preparar'] : [])].includes(orden)
 ) {
   console.error(
     'Uso: node scripts/celdas/mudar-estado.mjs <pruebas|produccion> <VE-MER|VE-CAR|…> <ensayo|encender|vuelta|estado>',
@@ -87,10 +97,58 @@ const llavero = (s) => {
     }
   return '';
 };
-const LLAVE = llavero(sitio.llavero);
-if (!LLAVE) throw new Error(`Falta la llave del sitio ${sitio.nombre} en el llavero.`);
+const LLAVE = sitio.vista ? '' : llavero(sitio.llavero);
+if (!sitio.vista && !LLAVE)
+  throw new Error(`Falta la llave del sitio ${sitio.nombre} en el llavero.`);
+
+// La vista previa no tiene panel de YaDominios: sus «variables» viven en un archivo de la Mac y
+// «republicar» es volver a abrirla con la lista de celdas encendidas.
+const archivoVista = join(homedir(), '.config', 'tumbite', `vista-celdas-${sitio.nombre}.json`);
+function leerVista() {
+  if (!existsSync(archivoVista)) {
+    mkdirSync(join(homedir(), '.config', 'tumbite'), { recursive: true, mode: 0o700 });
+    writeFileSync(
+      archivoVista,
+      JSON.stringify({ CELDAS_ENCENDIDAS: '', RELOJ: randomBytes(24).toString('hex') }),
+      { mode: 0o600 },
+    );
+  }
+  return JSON.parse(readFileSync(archivoVista, 'utf8'));
+}
+async function apiVista(herramienta, cuerpo) {
+  const v = leerVista();
+  if (herramienta === 'estado_del_sitio') return { nombre: sitio.nombre };
+  if (herramienta === 'listar_variables')
+    return [
+      { clave: 'CELDAS_ENCENDIDAS', valor: v.CELDAS_ENCENDIDAS },
+      { clave: 'MUDANZA_SECRETO', valor: '(en la vista previa)' },
+    ];
+  if (herramienta === 'guardar_variable') {
+    if (cuerpo.clave !== 'CELDAS_ENCENDIDAS') return {};
+    writeFileSync(archivoVista, JSON.stringify({ ...v, CELDAS_ENCENDIDAS: cuerpo.valor }), {
+      mode: 0o600,
+    });
+    return {};
+  }
+  if (herramienta === 'republicar') {
+    if (!process.env.VISTA_PREVIA_CELDAS)
+      throw new Error('Falta VISTA_PREVIA_CELDAS (p. ej. VE-CAR,VE-MER).');
+    execFileSync('node', ['scripts/vista-previa/vista-previa.mjs', 'abrir', RAMA_VISTA], {
+      stdio: 'inherit',
+      env: {
+        ...process.env,
+        VISTA_PREVIA_ENCENDIDAS: v.CELDAS_ENCENDIDAS,
+        RELOJ_SECRETO_VISTA: v.RELOJ,
+        MUDANZA_SECRETO_VISTA: SECRETO,
+      },
+    });
+    return {};
+  }
+  throw new Error(`La vista previa no tiene «${herramienta}».`);
+}
 
 async function api(herramienta, cuerpo = {}) {
+  if (sitio.vista) return apiVista(herramienta, cuerpo);
   const r = await fetch(`${API}/${herramienta}`, {
     method: 'POST',
     headers: { authorization: `Bearer ${LLAVE}`, 'content-type': 'application/json' },
@@ -142,7 +200,7 @@ if (!existsSync(archivo)) {
 }
 const SECRETO = readFileSync(archivo, 'utf8').trim();
 const vars = await variables();
-if (!vars.has('MUDANZA_SECRETO')) {
+if (!sitio.vista && !vars.has('MUDANZA_SECRETO')) {
   await api('guardar_variable', { clave: 'MUDANZA_SECRETO', valor: SECRETO, secreto: true });
   decir('secreto de la mudanza cargado en el sitio');
   await api('republicar');
@@ -191,7 +249,12 @@ const resumen = (p) => {
     decir(`filas sin dueño (se quedan en la central): ${JSON.stringify(p.plan.sinDueno)}`);
 };
 
-if (orden === 'estado') {
+if (orden === 'preparar') {
+  // La vista previa con las celdas conectadas y apagadas: todo vive en la central, como hoy en producción.
+  await api('guardar_variable', { clave: 'CELDAS_ENCENDIDAS', valor: '', secreto: false });
+  await republicarYEsperar([]);
+  decir(`vista previa lista en ${sitio.host} (reloj en ${archivoVista})`);
+} else if (orden === 'estado') {
   console.log(JSON.stringify(await paso('estado', 'ida'), null, 2));
 } else if (orden === 'ensayo') {
   const r = await paso('respaldo', 'ida');
