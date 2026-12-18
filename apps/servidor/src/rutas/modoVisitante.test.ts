@@ -76,7 +76,7 @@ async function escenario(op: { comida?: boolean } = {}) {
     nombre: 'Conductor Aragua',
   });
   // Comida en Valencia: un restaurante aprobado, abierto y con su plato (antes de la mudanza).
-  let comida: { rid: string; platoId: string } | null = null;
+  let comida: { rid: string; platoId: string; dueno: string } | null = null;
   if (op.comida) {
     const abierta = await abrirComida(e, {
       zona: {
@@ -120,7 +120,7 @@ async function escenario(op: { comida?: boolean } = {}) {
     );
     expect(plato.estado).toBe(201);
     await m.abrir(dueno.token);
-    comida = { rid, platoId: plato.datos.plato.id as string };
+    comida = { rid, platoId: plato.datos.plato.id as string, dueno: dueno.token };
   }
   // Carabobo se muda a su base (la mudanza ensayada) y se enciende.
   for (const paso of ['plan', 'copiar', 'verificar', 'directorio', 'sesiones', 'quitar'] as const)
@@ -296,7 +296,7 @@ describe(
       ).toBe(200);
     });
 
-    it('un conductor de Aragua conectado en Valencia recibe la oferta sin mudarse; su cuenta viaja cada vez que acepta en otro estado', async () => {
+    it('un conductor de Aragua trabaja el mismo día en Maracay, Valencia y Maracay: acepta en los tres, su cuenta viaja cada vez y el dinero cuadra en cada base', async () => {
       const s = await escenario();
       const real = (db: D1Database) =>
         s.contar(
@@ -313,7 +313,57 @@ describe(
           })
         ).estado,
       ).toBe(200);
-      const antes = (await s.aragua.yo('GET', '/datos/repartidor/saldo-prepago')).datos.disponible;
+      const saldoDe = async () =>
+        (await s.aragua.yo('GET', '/datos/repartidor/saldo-prepago')).datos.disponible as number;
+      const libroDe = (db: D1Database) =>
+        s.contar(
+          db,
+          "SELECT COALESCE(SUM(monto), 0) AS n FROM libro WHERE cuenta_id = ? AND bolsillo IN ('prepago', 'reservado')",
+          s.aragua.rep.id,
+        );
+      /** Llega, inicia con el PIN del pasajero y termina, en la base donde vive el viaje. */
+      const hacerViaje = async (
+        db: D1Database,
+        id: string,
+        pasajero: { token: string },
+      ): Promise<void> => {
+        expect((await s.paso(s.aragua, db, id, 'llegue')).estado).toBe(200);
+        const pin = (await s.m.llamar('GET', `/datos/viajes/${id}`, undefined, pasajero.token))
+          .datos.viaje.pin;
+        expect((await s.paso(s.aragua, db, id, 'iniciar', { pin })).estado).toBe(200);
+        expect((await s.paso(s.aragua, db, id, 'terminar')).estado).toBe(200);
+      };
+      // 1) La mañana en su estado: un viaje en Maracay, sin mudanza.
+      const inicial = await saldoDe();
+      expect(
+        (await s.aragua.yo('POST', '/datos/repartidor/conectar', { conectado: true, ...MARACAY }))
+          .estado,
+      ).toBe(200);
+      await s.aragua.yo('POST', '/datos/repartidor/ubicacion', {
+        lat: MARACAY.lat,
+        lng: MARACAY.lng,
+      });
+      const manana = await s.pedir(s.ana, MARACAY, MARACAY_DESTINO);
+      const tomaManana = await s.paso(s.aragua, s.m.DB, manana.id, 'aceptar');
+      expect(tomaManana.estado, JSON.stringify(tomaManana.datos)).toBe(200);
+      await hacerViaje(s.m.DB, manana.id, s.ana);
+      expect(await real(s.m.DB)).toBe(1);
+      expect(
+        await s.contar(
+          s.m.DB,
+          'SELECT COUNT(*) AS n FROM mudanzas_cuenta WHERE usuario_id = ?',
+          s.aragua.rep.id,
+        ),
+      ).toBe(0);
+      const antes = inicial - Math.round(manana.total / 10);
+      expect(await saldoDe()).toBe(antes);
+      expect(await libroDe(s.m.DB)).toBe(antes);
+      // 2) Al mediodía maneja a Valencia (otro estado, otra base).
+      await s.m.DB.prepare(
+        "UPDATE repartidores SET ubicacion_en = datetime('now', '-90 minutes') WHERE usuario_id = ?",
+      )
+        .bind(s.aragua.rep.id)
+        .run();
       const con = await s.aragua.yo('POST', '/datos/repartidor/conectar', {
         conectado: true,
         ...VALENCIA,
@@ -372,18 +422,14 @@ describe(
       expect(await dineroAjeno(s.m.DB)).toEqual({});
       expect(await dineroAjeno(s.CAR)).toEqual({});
       // Termina el viaje: la comisión sale una vez, en Carabobo, donde ahora vive su saldo.
-      expect((await s.paso(s.aragua, s.CAR, v.id, 'llegue')).estado).toBe(200);
-      const pin = (await s.m.llamar('GET', `/datos/viajes/${v.id}`, undefined, s.rosa.token)).datos
-        .viaje.pin;
-      expect((await s.paso(s.aragua, s.CAR, v.id, 'iniciar', { pin })).estado).toBe(200);
-      expect((await s.paso(s.aragua, s.CAR, v.id, 'terminar')).estado).toBe(200);
-      const comision = Math.round(v.total / 10);
-      expect((await s.aragua.yo('GET', '/datos/repartidor/saldo-prepago')).datos.disponible).toBe(
-        antes - comision,
-      );
+      await hacerViaje(s.CAR, v.id, s.rosa);
+      const tarde = antes - Math.round(v.total / 10);
+      expect(await saldoDe()).toBe(tarde);
+      expect(await libroDe(s.CAR)).toBe(tarde);
+      expect(await libroDe(s.m.DB)).toBe(0);
+      expect(await dineroAjeno(s.CAR)).toEqual({});
 
-      // Regla de calma: de vuelta en Maracay esa misma noche, no se muda otra vez.
-      // Maneja de vuelta a Maracay con la app encendida: su última ubicación (en Carabobo, donde ahora
+      // 3) Esa noche, de vuelta en Maracay: maneja de vuelta a Maracay con la app encendida: su última ubicación (en Carabobo, donde ahora
       // vive) es de hace hora y media y llega la nueva, ya en Aragua.
       await s.CAR.prepare(
         "UPDATE repartidores SET ubicacion_en = datetime('now', '-90 minutes') WHERE usuario_id = ?",
@@ -412,6 +458,18 @@ describe(
           .first(),
       ).toEqual({ desde: 'VE-CAR', hacia: 'CENTRAL', veces: 2 });
       expect(await real(s.m.DB)).toBe(1);
+      await hacerViaje(s.m.DB, noche.id, s.ana);
+      // El dinero del día cuadra: tres comisiones, una vez cada una, y todo su saldo en la central.
+      const final = tarde - Math.round(noche.total / 10);
+      expect(final).toBe(
+        inicial -
+          Math.round(manana.total / 10) -
+          Math.round(v.total / 10) -
+          Math.round(noche.total / 10),
+      );
+      expect(await saldoDe()).toBe(final);
+      expect(await libroDe(s.m.DB)).toBe(final);
+      expect(await libroDe(s.CAR)).toBe(0);
       expect(await dineroAjeno(s.m.DB)).toEqual({});
       expect(await dineroAjeno(s.CAR)).toEqual({});
     });
@@ -492,6 +550,61 @@ describe(
           s.aragua.rep.id,
         ),
       ).toBe(1);
+      expect(await dineroAjeno(s.CAR)).toEqual({});
+    });
+
+    it('la entrega de comida de otro estado no le llega al conductor visitante y nada falla', async () => {
+      const s = await escenario({ comida: true });
+      const { rid, platoId, dueno } = s.comida!;
+      // El conductor de Aragua (vive en la central) se conecta en Valencia.
+      await s.aragua.yo('POST', '/datos/repartidor/conectar', { conectado: true, ...VALENCIA });
+      const pedido = await s.m.llamar(
+        'POST',
+        '/datos/pedidos',
+        {
+          restauranteId: rid,
+          lineas: [{ platoId, cantidad: 1 }],
+          propinaCentavos: 0,
+          direccion: 'Calle Colombia, Valencia',
+          lat: VALENCIA.lat + 0.002,
+          lng: VALENCIA.lng,
+          metodoPago: 'efectivo',
+        },
+        s.rosa.token,
+      );
+      expect(pedido.estado, JSON.stringify(pedido.datos)).toBe(201);
+      const pid = pedido.datos.pedidoId as string;
+      // El restaurante lo acepta: el reparto de la comida corre en Carabobo, con los de Carabobo.
+      const acepta = await s.m.llamar(
+        'POST',
+        `/datos/restaurante/pedidos/${pid}/aceptar`,
+        { minutos: 5 },
+        dueno,
+      );
+      expect(acepta.estado, JSON.stringify(acepta.datos)).toBe(200);
+      const suyas = await s.aragua.yo('GET', '/datos/repartidor/ofertas');
+      expect(suyas.estado).toBe(200);
+      expect(JSON.stringify(suyas.datos)).not.toContain(pid);
+      expect(
+        await s.contar(
+          s.CAR,
+          'SELECT COUNT(*) AS n FROM ofertas WHERE pedido_id = ? AND repartidor_id = ?',
+          pid,
+          s.aragua.rep.id,
+        ),
+      ).toBe(0);
+      // Aunque toque «aceptar» con el id, no es un error del servidor ni lo muda.
+      const intento = await s.aragua.yo('POST', `/datos/repartidor/ofertas/${pid}/aceptar`, {});
+      expect(intento.estado).toBeGreaterThanOrEqual(400);
+      expect(intento.estado).toBeLessThan(500);
+      expect(
+        await s.contar(
+          s.m.DB,
+          "SELECT COUNT(*) AS n FROM usuarios WHERE id = ? AND clave_hash <> '!reflejo'",
+          s.aragua.rep.id,
+        ),
+      ).toBe(1);
+      expect(await dineroAjeno(s.m.DB)).toEqual({});
       expect(await dineroAjeno(s.CAR)).toEqual({});
     });
 

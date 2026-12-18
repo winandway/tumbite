@@ -19,6 +19,8 @@
     1. Una clienta de Bolívar pide en Valencia: el viaje nace en la base de Carabobo, lo ve y lo hace el conductor de Valencia, la comisión sale una sola vez y ningún dinero queda partido.
     2. Una clienta de Carabobo pide en Maracay (Aragua, en la central): su cuenta vuelve a la central y el viaje nace allí.
     3. Un conductor de Aragua se conecta en Valencia: recibe la oferta SIN mudarse; al aceptar viajan su cuenta, su identidad, su vehículo y su saldo, y la comisión sale una vez. Esa noche vuelve a Maracay solo mandando su ubicación, le llega la oferta de allá y, al aceptarla, su cuenta vuelve a la central en el acto (`mudanzas_cuenta.veces` = 2). En ROJO con la calma vieja (409 `cuenta_en_calma`).
+       3a. El mismo día, Maracay → Valencia → Maracay, aceptando y terminando los tres: tres comisiones, una vez cada una; tras cada viaje el saldo de la app es igual a su libro en la base donde vive, y la otra base queda en cero.
+       3c. La entrega de comida de otro estado no le llega al conductor visitante (el reparto de comida corre solo con los que viven en la base del pedido): no la ve en sus ofertas, aceptar con el id responde 4xx sin mudarlo y nada falla.
        3b. Con un retiro por confirmar en su base, aceptar la oferta de otro estado responde `oferta_paso_a_otro`; su oferta queda `retirada` y el viaje ya está ofrecido al siguiente conductor. En ROJO sin soltar la oferta (seguía `ofrecida`).
     4. La comida del visitante (C-COMIDA-DEL-VISITANTE).
   - `mudanzaCuenta.test.ts`: «nada abierto en el origen» (cada caso retiene la cuenta y, cerrado, la suelta) y el registro de la calma.
