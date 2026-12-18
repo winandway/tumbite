@@ -19,6 +19,7 @@ import { anularAutorizacionProgramada, autorizarViajeProgramado } from '../viaje
 import { pinParaViajeNuevo } from './ajustesViaje';
 import { estadoServicioEnZona } from './servicios';
 import { avisarDestinatario } from './viajesPasajero';
+import { reservaCanceladaPorCliente } from '../programadasAnticipadas';
 import type { TareaReloj } from '../reloj';
 
 /**
@@ -63,6 +64,27 @@ const COLUMNAS = `p.id, p.cliente_id, p.cotizacion_id, p.servicio_id, p.zona_id,
 const FROM = `FROM viajes_programados p JOIN cotizaciones_viaje q ON q.id = p.cotizacion_id
   LEFT JOIN zonas z ON z.id = p.zona_id LEFT JOIN rutinas_viaje r ON r.id = p.rutina_id`;
 
+/**
+ * C-PROGRAMADA-ANTICIPADA: el conductor que tomó la reserva (nombre, vehículo, placa y si tiene foto
+ * aprobada). Solo en la lista del pasajero; nunca su teléfono.
+ */
+const CONDUCTOR_RESERVA = `, rp.conductor_id AS reserva_conductor, cu.nombre AS conductor_nombre,
+  cv.marca AS conductor_marca, cv.modelo AS conductor_modelo, cv.color AS conductor_color, cv.placa AS conductor_placa,
+  EXISTS (SELECT 1 FROM kyc ky WHERE ky.usuario_id = rp.conductor_id AND ky.estado = 'aprobado'
+            AND ky.selfie_miniatura IS NOT NULL) AS conductor_foto`;
+const FROM_RESERVA = `LEFT JOIN reservas_programadas rp ON rp.programado_id = p.id AND rp.estado = 'activa'
+  LEFT JOIN usuarios cu ON cu.id = rp.conductor_id LEFT JOIN vehiculos cv ON cv.id = rp.vehiculo_id`;
+
+type ConductorReserva = {
+  reserva_conductor?: string | null;
+  conductor_nombre?: string | null;
+  conductor_marca?: string | null;
+  conductor_modelo?: string | null;
+  conductor_color?: string | null;
+  conductor_placa?: string | null;
+  conductor_foto?: number | null;
+};
+
 /** «2026-11-14 15:30:00» (UTC) → Date. */
 const deSql = (s: string) => new Date(`${s.replace(' ', 'T')}Z`);
 
@@ -79,7 +101,7 @@ function horaLocal(sql: string, zona: string | null, idioma: string) {
   }
 }
 
-function publico(f: FilaProgramado) {
+function publico(f: FilaProgramado & ConductorReserva) {
   const hora = deSql(f.programado_para);
   return {
     id: f.id,
@@ -98,6 +120,17 @@ function publico(f: FilaProgramado) {
     // C-VIAJES-FIJOS: de qué viaje fijo nace (null si se reservó a mano).
     rutina: f.rutina_id ? { id: f.rutina_id, nombre: f.rutina_nombre ?? '' } : null,
     menor: f.menor_nombre,
+    // C-PROGRAMADA-ANTICIPADA: quién la tomó (null mientras nadie la toma).
+    conductor: f.reserva_conductor
+      ? {
+          nombre: (f.conductor_nombre ?? '').trim().split(/\s+/)[0] ?? '',
+          vehiculo: [f.conductor_marca, f.conductor_modelo, f.conductor_color]
+            .filter(Boolean)
+            .join(' '),
+          placa: f.conductor_placa ?? null,
+          foto: f.conductor_foto === 1,
+        }
+      : null,
   };
 }
 
@@ -106,11 +139,11 @@ viajesProgramados.get('/viajes/programados', async (c) => {
   const u = exigir(c, 'cliente');
   const { results } = await base(c)
     .prepare(
-      `SELECT ${COLUMNAS} ${FROM} WHERE p.cliente_id = ? AND p.estado = 'programado'
-        ORDER BY p.programado_para LIMIT 20`,
+      `SELECT ${COLUMNAS}${CONDUCTOR_RESERVA} ${FROM} ${FROM_RESERVA}
+        WHERE p.cliente_id = ? AND p.estado = 'programado' ORDER BY p.programado_para LIMIT 20`,
     )
     .bind(u.id)
-    .all<FilaProgramado>();
+    .all<FilaProgramado & ConductorReserva>();
   return c.json({ programados: results.map(publico) });
 });
 
@@ -177,6 +210,10 @@ viajesProgramados.post('/viajes/programados/:id/cancelar', async (c) => {
     cancelada = Boolean((await cancelar.run()).meta.changes);
   }
   if (!cancelada) throw new ErrorDatos('La reserva cambió. Actualiza la pantalla.', undefined, 409);
+  // C-PROGRAMADA-ANTICIPADA: si un conductor la había tomado, su comisión vuelve y él lo sabe.
+  await reservaCanceladaPorCliente(c.env, db, f.id).catch((e: unknown) =>
+    console.error('viajes programados: cerrar la reserva del conductor', f.id, e),
+  );
   return c.json({ ok: true, cargo });
 });
 

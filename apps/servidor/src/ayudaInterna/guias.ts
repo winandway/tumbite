@@ -49,6 +49,7 @@ import { embudoTiempos, regaloArranqueLote, robotIdentidad } from './robotRegalo
 import { preguntaCortaAyuda } from './preguntaCorta';
 import { repartoTurnosAyuda } from './repartoTurnos';
 import { ofertaSegundosAyuda } from './ofertaSegundos';
+import { programadasAyuda } from './programadas';
 import { ofertaRadioAyuda } from './ofertaRadio';
 import { ambulanciaAyuda } from './ambulancia';
 import { pruebaTimbreAyuda } from './pruebaTimbre';
@@ -4617,6 +4618,8 @@ function secciones(idioma: IdiomaAyuda): SeccionAyuda[] {
         de(repartoTurnosAyuda),
         // C-OFERTA-SEGUNDOS-PANEL: los segundos para aceptar un viaje o envío.
         de(ofertaSegundosAyuda),
+        // C-PROGRAMADA-ANTICIPADA: las carreras programadas con aceptación anticipada.
+        de(programadasAyuda),
         // C-RADIO-OFERTA-PRECIO: hasta qué distancia de la recogida se ofrece un viaje.
         de(ofertaRadioAyuda),
         // C-AMBULANCIA: encender la zona, revisar los papeles y leer las solicitudes.

@@ -807,35 +807,18 @@ viajesFijos.put('/rutinas/:id/pin', async (c) => {
 
 // ======================================================================= conductor
 
-/** Los clientes fijos del conductor (lo eligieron de confianza) y su agenda de los próximos 7 días. */
-viajesFijos.get('/conductor/clientes-fijos', async (c) => {
-  const u = exigir(c, 'repartidor');
-  const db = base(c);
-  const [clientes, rutinas] = await Promise.all([
-    db
-      .prepare(
-        `SELECT k.cliente_id, k.creado_en, us.nombre,
-                (SELECT COUNT(*) FROM rutinas_viaje r WHERE r.cliente_id = k.cliente_id AND r.conductor_id = k.conductor_id
-                    AND r.estado != 'borrada') AS fijos
-           FROM conductores_confianza k JOIN usuarios us ON us.id = k.cliente_id
-          WHERE k.conductor_id = ? ORDER BY k.creado_en DESC LIMIT 100`,
-      )
-      .bind(u.id)
-      .all<{ cliente_id: string; creado_en: string; nombre: string; fijos: number }>(),
-    db
-      .prepare(
-        `${SELECT_RUTINA} WHERE r.conductor_id = ? AND r.estado != 'borrada' ORDER BY r.hora_ida LIMIT 50`,
-      )
-      .bind(u.id)
-      .all<FilaRutina>(),
-  ]);
+/**
+ * La agenda de los próximos 7 días del conductor de confianza (sus viajes fijos). Una sola pieza: la
+ * usan «Clientes fijos» y las carreras programadas (C-PROGRAMADA-ANTICIPADA: una programada no se
+ * toma si choca con un viaje fijo suyo).
+ */
+async function agendaDeRutinas(db: D1Database, rutinas: FilaRutina[], ahora = new Date()) {
   const salidas = await salidasDe(
     db,
-    rutinas.results.map((r) => r.id),
+    rutinas.map((r) => r.id),
   );
-  const ahora = new Date();
   const hasta = new Date(ahora.getTime() + 7 * 86_400_000);
-  const agenda = rutinas.results.flatMap((r) => {
+  const agenda = rutinas.flatMap((r) => {
     const tz = r.zona_horaria ?? 'UTC';
     const creadas = salidas.get(r.id) ?? [];
     return proximasSalidas(reglas(r), tz, new Date(ahora.getTime() - 60 * 60_000), hasta)
@@ -866,6 +849,44 @@ viajesFijos.get('/conductor/clientes-fijos', async (c) => {
       });
   });
   agenda.sort((a, b) => a.hora.localeCompare(b.hora));
+  return agenda;
+}
+
+/** Las horas de los viajes fijos que el conductor tiene en los próximos 7 días. */
+export async function horasDeViajesFijos(db: D1Database, conductorId: string) {
+  const rutinas = await db
+    .prepare(
+      `${SELECT_RUTINA} WHERE r.conductor_id = ? AND r.estado != 'borrada' ORDER BY r.hora_ida LIMIT 50`,
+    )
+    .bind(conductorId)
+    .all<FilaRutina>();
+  if (!rutinas.results.length) return [];
+  return (await agendaDeRutinas(db, rutinas.results)).map((s) => new Date(s.hora));
+}
+
+/** Los clientes fijos del conductor (lo eligieron de confianza) y su agenda de los próximos 7 días. */
+viajesFijos.get('/conductor/clientes-fijos', async (c) => {
+  const u = exigir(c, 'repartidor');
+  const db = base(c);
+  const [clientes, rutinas] = await Promise.all([
+    db
+      .prepare(
+        `SELECT k.cliente_id, k.creado_en, us.nombre,
+                (SELECT COUNT(*) FROM rutinas_viaje r WHERE r.cliente_id = k.cliente_id AND r.conductor_id = k.conductor_id
+                    AND r.estado != 'borrada') AS fijos
+           FROM conductores_confianza k JOIN usuarios us ON us.id = k.cliente_id
+          WHERE k.conductor_id = ? ORDER BY k.creado_en DESC LIMIT 100`,
+      )
+      .bind(u.id)
+      .all<{ cliente_id: string; creado_en: string; nombre: string; fijos: number }>(),
+    db
+      .prepare(
+        `${SELECT_RUTINA} WHERE r.conductor_id = ? AND r.estado != 'borrada' ORDER BY r.hora_ida LIMIT 50`,
+      )
+      .bind(u.id)
+      .all<FilaRutina>(),
+  ]);
+  const agenda = await agendaDeRutinas(db, rutinas.results);
   return c.json({
     clientes: clientes.results.map((k) => ({
       nombre: nombrePila(k.nombre),

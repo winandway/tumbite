@@ -28,6 +28,7 @@ import { LlamadaAppConfig } from './LlamadaAppConfig';
 import { FlotaCobroSemanal } from './FlotaCobroSemanal';
 import { RepartoTurnos } from './RepartoTurnos';
 import { OfertaSegundos } from './OfertaSegundos';
+import { ProgramadasAjustes } from './ProgramadasAjustes';
 import { OfertaRadio } from './OfertaRadio';
 import { WhatsappFaltaAjustes } from './WhatsappFalta';
 import { LlamadoConectarse, WhatsappAvisos } from './WhatsappAvisos';
@@ -243,6 +244,8 @@ export function SuperConfiguracion({
       {base && puedeVer('config.ver') ? <RepartoTurnos idioma={idioma} /> : null}
       {/* C-OFERTA-SEGUNDOS-PANEL: los segundos para aceptar un viaje o envío (de fábrica 35). */}
       {base && puedeVer('config.ver') ? <OfertaSegundos idioma={idioma} /> : null}
+      {/* C-PROGRAMADA-ANTICIPADA: las carreras programadas con aceptación anticipada. */}
+      {base && puedeVer('config.ver') ? <ProgramadasAjustes idioma={idioma} /> : null}
       {/* C-RADIO-OFERTA-PRECIO: hasta qué distancia se ofrece un viaje, junto a sus segundos. */}
       {base && puedeVer('config.ver') ? <OfertaRadio idioma={idioma} /> : null}
       {/* C-PREGUNTA-CORTA: «¿hay algo nuevo?» por app y por ciudad (apagada de fábrica). */}

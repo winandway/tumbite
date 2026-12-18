@@ -87,6 +87,8 @@ const MAPA: [archivo: string, guia: string][] = [
   ['RepartoTurnos.tsx', 'dispatch-order'],
   // C-OFERTA-SEGUNDOS-PANEL
   ['OfertaSegundos.tsx', 'ride-offer-seconds'],
+  // C-PROGRAMADA-ANTICIPADA: la tarjeta «Carreras programadas» de Configuración.
+  ['ProgramadasAjustes.tsx', 'scheduled-rides'],
   // C-RADIO-OFERTA-PRECIO: la tarjeta «Distancia máxima hasta la recogida» de Configuración.
   ['OfertaRadio.tsx', 'ride-offer-radius'],
   // C-PRUEBA-TIMBRE: la tarjeta «Probar timbre de la zona» de Operación de ciudad.

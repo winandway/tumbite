@@ -30,6 +30,17 @@ import {
   sqlPruebasAbiertas,
 } from '../pruebaTimbre';
 import {
+  type OfertaProgramadaAbierta,
+  estadoOfertaProgramada,
+  marcarOfertaProgramadaVista,
+  ofertaProgramadaParaApp,
+  rechazarOfertaProgramada,
+  soltarProgramada,
+  sqlOfertaProgramadaAbierta,
+  tomarProgramada,
+} from '../programadasAnticipadas';
+import { esReservaActiva, leerAjustesProgramadas } from '../programadasAjustes';
+import {
   cobroEnManoDeViaje,
   fijarTasaViaje,
   tasaDeOperacion,
@@ -69,6 +80,8 @@ import {
   esquemaTarifaViaje,
   recargoNocheDe,
   sinPlusCode,
+  esIdOfertaProgramada,
+  programadoDeOferta,
 } from '@tumbite/compartido';
 import {
   type ResultadoAceptar,
@@ -375,6 +388,21 @@ viajes.get('/conductor/ofertas/:id/estado', async (c) => {
   // C-PRUEBA-TIMBRE: la prueba de timbre abierta se muestra como una oferta disponible.
   if (!comida && esIdPrueba(id) && (await pruebaDisponible(base(c), id, u.id)))
     return c.json({ disponible: true, tuya: false });
+  // C-PROGRAMADA-ANTICIPADA: la oferta de una programada se pregunta en su propia tabla.
+  if (!comida && esIdOfertaProgramada(id)) {
+    const e = await estadoOfertaProgramada(base(c), programadoDeOferta(id), u.id);
+    if (e.disponible) return c.json(e);
+    return c.json({
+      ...e,
+      ...textoNoDisponible(
+        e.motivo,
+        idiomaDeLaPeticion((n) => c.req.header(n)),
+        {
+          segundos: (await leerAjustesProgramadas(base(c))).segundosOferta,
+        },
+      ),
+    });
+  }
   const leido: EstadoOferta & { segundos?: number } = comida
     ? await leerEstadoOfertaPedido(base(c), u.id, id)
     : await leerEstadoOfertaOperacion(base(c), u.id, id);
@@ -420,6 +448,9 @@ viajes.get('/conductor/operaciones/ofertas', async (c) => {
               CASE WHEN v.conductor_preferido_id = f.conductor_id
                    THEN (SELECT c.nombre FROM usuarios c WHERE c.id = o.cliente_id) END AS cliente_nombre,
               EXISTS (SELECT 1 FROM viajes_directos vd WHERE vd.operacion_id = o.id AND vd.conductor_id = f.conductor_id) AS directo,
+              -- C-PROGRAMADA-ANTICIPADA: es la programada que él tomó con tiempo (confirma que va).
+              EXISTS (SELECT 1 FROM reservas_programadas rp WHERE rp.programado_id = o.id
+                        AND rp.conductor_id = f.conductor_id AND rp.estado = 'activa') AS reservada,
               -- C-VIAJE-TERCERO: en efectivo, a quién se le cobra (quien pidió, estará en el punto).
               CASE WHEN v.pasajero_nombre IS NOT NULL
                    THEN (SELECT c.nombre FROM usuarios c WHERE c.id = o.cliente_id) END AS pide_nombre,
@@ -440,7 +471,8 @@ viajes.get('/conductor/operaciones/ofertas', async (c) => {
       .all<Record<string, unknown>>();
   // En el mismo viaje a la base: «¿hay algo que mover?» y mis ofertas. Solo si movió, se vuelven a leer.
   // C-PRUEBA-TIMBRE: la prueba abierta viaja en el MISMO lote (cero viajes de más a la base).
-  const [movio, leidas, prueba] = await Promise.all([
+  // C-PROGRAMADA-ANTICIPADA: la oferta abierta de una programada, también en el MISMO lote.
+  const [movio, leidas, prueba, programada] = await Promise.all([
     moverDespachoSiToca(c, u.id, junta),
     misOfertas(junta),
     junta
@@ -448,8 +480,34 @@ viajes.get('/conductor/operaciones/ofertas', async (c) => {
       .bind(u.id)
       .first<Parameters<typeof ofertaDePrueba>[0]>()
       .catch(() => null),
+    junta
+      .prepare(sqlOfertaProgramadaAbierta)
+      .bind(u.id)
+      .first<OfertaProgramadaAbierta>()
+      .catch(() => null),
   ]);
   const { results } = movio ? await misOfertas(base(c)) : leidas;
+  // C-PROGRAMADA-ANTICIPADA: una oferta REAL siempre manda; la programada sale si no hay ninguna.
+  if (!results.length && programada) {
+    if (programada.vista_en == null)
+      await marcarOfertaProgramadaVista(base(c), programada.programado_id, u.id);
+    return c.json({
+      ofertas: [
+        ofertaProgramadaParaApp(
+          programada,
+          await sectoresParaApp(base(c), {
+            sectores_json: null,
+            zona_id: programada.zona_id,
+            origen_lat: programada.origen_lat,
+            origen_lng: programada.origen_lng,
+            destino_lat: programada.destino_lat,
+            destino_lng: programada.destino_lng,
+          }),
+          paraMostrar,
+        ),
+      ],
+    });
+  }
   // C-PRUEBA-TIMBRE: una oferta REAL siempre manda: la prueba solo sale si no hay ninguna.
   if (!results.length && prueba) {
     await marcarPruebaVista(base(c), u.id);
@@ -589,10 +647,12 @@ viajes.get('/conductor/operaciones/ofertas', async (c) => {
             : new Date(`${String(f.programado_para).replace(' ', 'T')}Z`).toISOString(),
         // C-CONDUCTOR-CONFIANZA y C-VIAJES-FIJOS: la oferta dice que es de un cliente que lo eligió de
         // confianza (solo para él, por un minuto), si es un viaje fijo y si lleva a un menor.
-        deConfianza: f.conductor_preferido_id === u.id,
+        deConfianza: f.conductor_preferido_id === u.id && f.reservada !== 1,
         // C-CLIENTE-FIJO-ROTULO: solo en la exclusiva, el primer nombre de su cliente fijo.
         clienteNombre:
           f.conductor_preferido_id === u.id ? primerNombre(str(f.cliente_nombre)) || null : null,
+        // C-PROGRAMADA-ANTICIPADA: el viaje de su programada reservada («Tu carrera programada»).
+        programadaTuya: f.reservada === 1,
         // C-VIAJE-DIRECTO: el pasajero que tiene al lado lo pidió con su código (rótulo propio).
         directo: f.directo === 1,
         viajeFijo: f.rutina_id != null,
@@ -847,6 +907,16 @@ viajes.post('/conductor/operaciones/:id/aceptar', async (c) => {
       return c.json({ ok: true, prueba: true });
     throw new ErrorDatos('Esta oferta ya no está disponible.', undefined, 409);
   }
+  // C-PROGRAMADA-ANTICIPADA: aceptar la oferta de una programada solo toma la reserva (sin viaje
+  // todavía). Funciona también desde las Driver ya instaladas.
+  if (esIdOfertaProgramada(id)) {
+    const r = await tomarProgramada(c.env, base(c), {
+      programadoId: programadoDeOferta(id),
+      conductorId: u.id,
+      desde: 'oferta',
+    });
+    return c.json({ ok: true, programada: true, ...r });
+  }
   const clave = claveDe(c, 'aceptar', id);
   const oferta = await base(c)
     .prepare(
@@ -1017,6 +1087,17 @@ viajes.post('/conductor/operaciones/:id/rechazar', async (c) => {
   if (esIdPrueba(c.req.param('id'))) {
     await responderPrueba(base(c), c.req.param('id'), u.id, 'rechazada');
     return c.json({ ok: true, prueba: true });
+  }
+  // C-PROGRAMADA-ANTICIPADA: rechazar la oferta de una programada no castiga (Uber y Lyft [DOC]).
+  if (esIdOfertaProgramada(c.req.param('id'))) {
+    await rechazarOfertaProgramada(base(c), programadoDeOferta(c.req.param('id')), u.id);
+    return c.json({ ok: true, programada: true });
+  }
+  // C-PROGRAMADA-ANTICIPADA: rechazar el viaje de SU programada reservada es soltarla (con la regla
+  // de la falta si es tarde); sin esto, quedaba «suya» y la reserva seguía activa.
+  if (await esReservaActiva(base(c), c.req.param('id'), u.id)) {
+    await soltarProgramada(c.env, base(c), { programadoId: c.req.param('id'), conductorId: u.id });
+    return c.json({ ok: true, programada: true });
   }
   await base(c)
     .prepare(

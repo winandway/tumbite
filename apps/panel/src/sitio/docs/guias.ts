@@ -22,6 +22,7 @@ import { GUIAS_TARIFA_SERVICIO, TARIFA_SERVICIO_PUBLICADA } from './tarifaServic
 import { ESPERA_PUNTOS_PUBLICADA, GUIA_ESPERA_PUNTOS } from './esperaPuntos';
 import { GUIA_PRECIO_ZONA, PRECIO_ZONA_PUBLICADA } from './precioZona';
 import { CAMBIAR_DESTINO_PUBLICADA, GUIAS_CAMBIAR_DESTINO } from './cambiarDestino';
+import { GUIAS_PROGRAMADAS, PROGRAMADAS_PUBLICADA } from './programadas';
 import { GUIAS_MOVER_RECOGIDA, MOVER_RECOGIDA_PUBLICADA } from './moverRecogida';
 import { GUIAS_PIN_MATA_MAPA, PIN_MATA_MAPA_PUBLICADA } from './pinMataMapa';
 import { GUIA_VIAJE_TERCERO, VIAJE_TERCERO_PUBLICADA } from './viajeTercero';
@@ -13855,6 +13856,10 @@ function conExtras(secciones: SeccionDocs[], idioma: Idioma): SeccionDocs[] {
   const cd = idioma === 'es' ? GUIAS_CAMBIAR_DESTINO.es : GUIAS_CAMBIAR_DESTINO.en;
   const destinoPasajero = CAMBIAR_DESTINO_PUBLICADA ? [cd.pasajero] : [];
   const destinoConductor = CAMBIAR_DESTINO_PUBLICADA ? [cd.conductor] : [];
+  // C-PROGRAMADA-ANTICIPADA: quién te busca (pasajero) y las carreras programadas (conductor).
+  const prg = idioma === 'es' ? GUIAS_PROGRAMADAS.es : GUIAS_PROGRAMADAS.en;
+  const programadasPasajero = PROGRAMADAS_PUBLICADA ? [prg.pasajero] : [];
+  const programadasConductor = PROGRAMADAS_PUBLICADA ? [prg.conductor] : [];
   // C-MOVER-RECOGIDA: mover el punto de recogida (pasajero) y el aviso (conductor).
   const mr = idioma === 'es' ? GUIAS_MOVER_RECOGIDA.es : GUIAS_MOVER_RECOGIDA.en;
   const recogidaPasajero = MOVER_RECOGIDA_PUBLICADA ? [mr.pasajero] : [];
@@ -13916,6 +13921,7 @@ function conExtras(secciones: SeccionDocs[], idioma: Idioma): SeccionDocs[] {
           ...motocarroCliente,
           ...motocargaCliente,
           ...destinoPasajero,
+          ...programadasPasajero,
           ...recogidaPasajero,
           ...pinPasajero,
           ...paraOtraPersona,
@@ -13957,6 +13963,7 @@ function conExtras(secciones: SeccionDocs[], idioma: Idioma): SeccionDocs[] {
           ...motocarroConductor,
           ...motocargaConductor,
           ...destinoConductor,
+          ...programadasConductor,
           ...recogidaConductor,
           ...pinConductor,
           ...mapaSinSenal,

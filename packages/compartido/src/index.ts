@@ -140,6 +140,7 @@ export * from './preguntaCorta';
 export * from './plural';
 export * from './comidaVenezuela';
 export * from './viajesProgramados';
+export * from './programadasAnticipadas';
 export * from './formaDePago';
 export * from './fotoPuerta';
 export * from './busquedaInterna';

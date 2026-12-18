@@ -11,6 +11,7 @@ import { Boton, C, Pildora as Etiqueta, useSesion, Text } from '@tumbite/movil';
 import { Pildora, Tarjeta } from '../comida/piezas';
 import { TEXTOS_MOTO } from './textos';
 import { TEXTOS_FIJOS } from './textosFijos';
+import { FotoRepartidor } from '../FotoRepartidor';
 
 /**
  * C-VIAJE-PROGRAMADO (14 nov 2026, todos los países): elegir «Ahora» o «Programar» con día y hora
@@ -122,6 +123,8 @@ type Programado = {
   /** C-VIAJES-FIJOS: el viaje fijo del que nace y el menor que lleva. */
   rutina?: { id: string; nombre: string } | null;
   menor?: string | null;
+  /** C-PROGRAMADA-ANTICIPADA: el conductor que la tomó (nombre de pila, vehículo, placa y si hay foto). */
+  conductor?: { nombre: string; vehiculo: string; placa: string | null; foto: boolean } | null;
 };
 
 /** «Mis viajes programados»: solo aparece si hay alguno. */
@@ -198,6 +201,36 @@ export function MisProgramados({ recargar }: { recargar?: number }) {
             <Text style={{ color: '#666B73' }} numberOfLines={1}>
               {p.origen} → {p.destino}
             </Text>
+            {p.conductor ? (
+              // C-PROGRAMADA-ANTICIPADA: como Uber Reserve, el pasajero ve quién lo busca apenas un
+              // conductor la toma: foto verificada, nombre de pila, vehículo y placa (nunca su número).
+              <View
+                testID={`programado-conductor-${p.id}`}
+                style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 4 }}
+              >
+                <FotoRepartidor
+                  ruta={
+                    p.conductor.foto ? `/datos/viajes/programados/${p.id}/conductor/foto` : null
+                  }
+                  nombre={p.conductor.nombre}
+                />
+                <View style={{ flex: 1, gap: 2 }}>
+                  <Text style={{ fontWeight: '700', color: C.secundario }}>
+                    {t.teBusca}: {p.conductor.nombre}
+                  </Text>
+                  {p.conductor.vehiculo ? (
+                    <Text style={{ color: '#666B73' }} numberOfLines={1}>
+                      {p.conductor.vehiculo}
+                    </Text>
+                  ) : null}
+                  {p.conductor.placa ? (
+                    <Text style={{ color: C.secundario, fontWeight: '700' }}>
+                      {t.placa}: {p.conductor.placa}
+                    </Text>
+                  ) : null}
+                </View>
+              </View>
+            ) : null}
             <Text style={{ color: C.secundario }}>
               {t.precioReservado}: {formatearMonto(p.total, p.moneda, idioma)}
             </Text>

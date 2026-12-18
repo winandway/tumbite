@@ -367,6 +367,15 @@ export async function borrarCuenta(
         "UPDATE viajes_programados SET estado = 'cancelado', motivo = 'cuenta_borrada', resuelto_en = datetime('now') WHERE cliente_id = ? AND estado = 'programado'",
       )
       .bind(u.id),
+    // C-PROGRAMADA-ANTICIPADA (17 dic 2026): las carreras programadas que un conductor había tomado
+    // vuelven a quedar libres para los demás; sus ofertas y reservas se van con su cuenta.
+    db
+      .prepare(
+        "UPDATE viajes_programados SET conductor_preferido_id = NULL WHERE conductor_preferido_id = ? AND estado = 'programado'",
+      )
+      .bind(u.id),
+    db.prepare('DELETE FROM ofertas_programadas WHERE conductor_id = ?1').bind(u.id),
+    db.prepare('DELETE FROM reservas_programadas WHERE conductor_id = ?1').bind(u.id),
     db
       .prepare(
         'UPDATE viajes SET menor_nombre = NULL WHERE menor_nombre IS NOT NULL AND operacion_id IN (SELECT id FROM operaciones WHERE cliente_id = ?)',

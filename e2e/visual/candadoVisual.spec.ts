@@ -839,6 +839,180 @@ function viajeEjemplo() {
   };
 }
 
+/**
+ * C-PROGRAMADA-ANTICIPADA (17 dic 2026): las carreras programadas con aceptación anticipada. La oferta
+ * grande de Driver (día, hora, de dónde a dónde y precio fijo), la lista «Carreras programadas» y lo que
+ * ve el pasajero cuando un conductor la toma. Datos de ejemplo neutros; de aquí salen las capturas de
+ * Docs (scripts/docs/capturas-programadas.mjs).
+ */
+const PROGRAMADA_PARA = '2026-12-02T14:30:00.000Z';
+const zonaProgramada = () => (en() ? 'America/Detroit' : 'America/Caracas');
+function programadaEjemplo(id: string, mia: boolean) {
+  return {
+    id,
+    servicio: 'carro',
+    categoria: 'estandar',
+    programadoPara: PROGRAMADA_PARA,
+    zonaHoraria: zonaProgramada(),
+    origen: lugar('Calle Ejemplo 100', '100 Sample Street'),
+    destino: lugar('Avenida Ejemplo 200', '200 Example Avenue'),
+    origenSector: { ciudad: lugar('Centro', 'Downtown'), sector: null },
+    destinoSector: { ciudad: lugar('Aeropuerto', 'Airport'), sector: null },
+    precio: 1800,
+    comisionDivoox: 270,
+    ganancia: 1530,
+    moneda: 'USD',
+    metodoPago: 'efectivo',
+    distanciaM: 14_200,
+    duracionS: 1500,
+    menor: false,
+    ...(mia ? { soltarEsFalta: false } : {}),
+  };
+}
+
+test.describe('C-CANDADO-VISUAL · Carreras programadas (C-PROGRAMADA-ANTICIPADA)', () => {
+  test('driver-programada-oferta', async ({ page, request }) => {
+    const c = await cuenta(request, 'repartidor');
+    await preparar(page, c);
+    await page.route('**/datos/repartidor/estado', async (r) => {
+      const real = await r.fetch();
+      const json = (await real.json()) as Record<string, unknown>;
+      return r.fulfill({ json: { ...json, conectado: true, activo: null } });
+    });
+    await page.route('**/datos/repartidor/ofertas', (r) => r.fulfill({ json: { ofertas: [] } }));
+    await page.route('**/datos/conductor/operaciones/actual', (r) =>
+      r.fulfill({ json: { operacion: null } }),
+    );
+    const p = programadaEjemplo('prog-ejemplo-1', false);
+    await page.route('**/datos/conductor/operaciones/ofertas', (r) =>
+      r.fulfill({
+        json: {
+          ofertas: [
+            {
+              operacionId: 'prg_prog-ejemplo-1',
+              gananciaCentavos: p.ganancia,
+              comisionDivoox: p.comisionDivoox,
+              moneda: 'USD',
+              expiraEn: '2026-12-01T20:11:00.000Z',
+              segundosRestantes: 60,
+              segundosTotales: 60,
+              origen: p.origen,
+              destino: p.destino,
+              origenSector: p.origenSector,
+              destinoSector: p.destinoSector,
+              recogidaM: null,
+              viajeM: p.distanciaM,
+              viajeS: p.duracionS,
+              metodoPago: 'efectivo',
+              servicioId: 'carro',
+              categoria: 'estandar',
+              regaloDivoox: 0,
+              saldoDivoox: 0,
+              enMano: null,
+              partes: null,
+              programadoPara: PROGRAMADA_PARA,
+              programada: {
+                id: p.id,
+                programadoPara: PROGRAMADA_PARA,
+                zonaHoraria: p.zonaHoraria,
+                precio: p.precio,
+              },
+            },
+          ],
+        },
+      }),
+    );
+    await page.goto('/driver');
+    await expect(page.getByTestId('oferta-programada')).toBeVisible({ timeout: 45_000 });
+    await quieta(page);
+    await expect(page.getByTestId('oferta-viaje')).toHaveScreenshot(
+      'driver-programada-oferta.png',
+      {
+        mask: tapar(page),
+      },
+    );
+  });
+
+  test('driver-programadas-lista', async ({ page, request }) => {
+    const c = await cuenta(request, 'repartidor');
+    await preparar(page, c);
+    await page.route('**/datos/conductor/programadas', (r) =>
+      r.fulfill({
+        json: {
+          encendido: true,
+          acceso: { ok: true, faltas: 0, limite: 3, vuelveEn: null },
+          topeDia: 3,
+          horasSoltarSinFalta: 2,
+          minutosSinConexion: 15,
+          mias: [programadaEjemplo('prog-ejemplo-1', true)],
+          disponibles: [
+            {
+              ...programadaEjemplo('prog-ejemplo-2', false),
+              programadoPara: '2026-12-03T22:00:00.000Z',
+              servicio: 'moto',
+              precio: 900,
+              comisionDivoox: 135,
+              ganancia: 765,
+              distanciaM: 6100,
+              duracionS: 900,
+              destinoSector: { ciudad: lugar('Universidad', 'University'), sector: null },
+            },
+          ],
+        },
+      }),
+    );
+    await page.goto('/driver');
+    await page.getByTestId('pestana-cuenta').click({ timeout: 45_000 });
+    await page.getByTestId('cuenta-programadas').click({ timeout: 30_000 });
+    const pantalla = page.getByTestId('programadas');
+    await expect(page.getByTestId('programada-tomar-prog-ejemplo-2')).toBeVisible({
+      timeout: 30_000,
+    });
+    await quieta(page);
+    await expect(pantalla).toHaveScreenshot('driver-programadas-lista.png', { mask: tapar(page) });
+  });
+
+  test('cliente-programada-conductor', async ({ page, request }) => {
+    const c = await cuenta(request, 'cliente');
+    await preparar(page, c);
+    await page.route('**/datos/viajes/programados', (r) =>
+      r.request().method() !== 'GET'
+        ? r.continue()
+        : r.fulfill({
+            json: {
+              programados: [
+                {
+                  id: 'prog-ejemplo-1',
+                  servicio: 'carro',
+                  programadoPara: PROGRAMADA_PARA,
+                  cancelacionGratisHasta: '2026-12-02T13:30:00.000Z',
+                  total: 1800,
+                  moneda: 'USD',
+                  origen: lugar('Calle Ejemplo 100', '100 Sample Street'),
+                  destino: lugar('Avenida Ejemplo 200', '200 Example Avenue'),
+                  rutina: null,
+                  menor: null,
+                  conductor: {
+                    nombre: lugar('Carlos', 'Alex'),
+                    vehiculo: lugar('Toyota Corolla gris', 'Gray Toyota Corolla'),
+                    placa: 'EJM0001',
+                    foto: false,
+                  },
+                },
+              ],
+            },
+          }),
+    );
+    await page.goto('/app/ride?servicio=carro');
+    const tarjeta = page.getByTestId('programado-conductor-prog-ejemplo-1');
+    await expect(tarjeta).toBeVisible({ timeout: 45_000 });
+    const lista = page.getByTestId('mis-programados');
+    await lista.scrollIntoViewIfNeeded();
+    await quieta(page);
+    await expect(lista).toHaveScreenshot('cliente-programada-conductor.png', { mask: tapar(page) });
+  });
+});
+
 test.describe('C-CANDADO-VISUAL · Cambiar el destino (C-CAMBIAR-DESTINO)', () => {
   test('cliente-cambiar-destino', async ({ page, request }) => {
     const c = await cuenta(request, 'cliente');

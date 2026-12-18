@@ -30,6 +30,12 @@ import { type SectorDelPunto, zonaDelPunto } from './sectorPunto';
 import { type TerceroOferta, lineasOfertaTercero } from './tercero';
 import { Mapa } from '../piezas/Mapa';
 import { rotuloClienteFijo, textoOfertaConfianza } from './agendaFijos';
+import {
+  type OfertaProgramadaInfo,
+  TEXTOS_PROGRAMADAS,
+  cuandoProgramada,
+  lugarDe,
+} from './agendaProgramadas';
 import { useAlarmaOferta } from '../sonidoOferta';
 import { totalDeLaOferta, venceOferta } from './ofertaTiempo';
 import { CuentaTarifa } from './CuentaTarifa';
@@ -106,6 +112,10 @@ export type OfertaViaje = {
   menor?: string | null;
   /** C-VIAJE-TERCERO: el viaje es para otra persona (y, en efectivo, el nombre de quien paga). */
   paraOtro?: (TerceroOferta & { pide?: string | null }) | null;
+  /** C-PROGRAMADA-ANTICIPADA: la oferta de una carrera programada (se muestra en grande). */
+  programada?: OfertaProgramadaInfo | null;
+  /** C-PROGRAMADA-ANTICIPADA: la confirmación de SU carrera programada al nacer el viaje. */
+  programadaTuya?: boolean;
 };
 
 const distancia = (m: number, i: Idioma) =>
@@ -197,6 +207,24 @@ export function OfertaViajeModal({
             >
               {rotulo}
             </Text>
+          ) : null}
+          {oferta.programada ? (
+            // C-PROGRAMADA-ANTICIPADA: el anuncio grande (Richard): de dónde a dónde, qué día, la
+            // fecha, la hora y el precio fijo, para que revise su agenda antes de aceptar.
+            <OfertaProgramadaGrande oferta={oferta} info={oferta.programada} idioma={idioma} />
+          ) : null}
+          {oferta.programadaTuya ? (
+            <View
+              testID="oferta-programada-tuya"
+              style={{ borderWidth: 1, borderColor: '#2a2a2a', borderRadius: 12, padding: 12 }}
+            >
+              <Text style={{ fontSize: 22, fontWeight: '900', color: C.secundario }}>
+                {enIdioma(TEXTOS_PROGRAMADAS, idioma).ofertaTuya}
+              </Text>
+              <Text style={{ fontSize: 16, fontWeight: '700', color: C.secundario }}>
+                {enIdioma(TEXTOS_PROGRAMADAS, idioma).ofertaTuyaAyuda}
+              </Text>
+            </View>
           ) : null}
           {/* C-REDISENO-DRIVER: la etiqueta del servicio (envíos en azul petróleo), el reloj y la
               barra que se vacía; en los últimos 10 s, en rojo. */}
@@ -455,7 +483,7 @@ export function OfertaViajeModal({
           ))}
         </View>
       ) : null}
-      {oferta.programadoPara ? (
+      {oferta.programadoPara && !oferta.programada ? (
         <View
           testID="oferta-viaje-programado"
           style={{ borderWidth: 1, borderColor: '#2a2a2a', borderRadius: 10, padding: 10 }}
@@ -591,5 +619,65 @@ export function OfertaViajeModal({
         />
       ) : null}
     </HojaOferta>
+  );
+}
+
+/**
+ * C-PROGRAMADA-ANTICIPADA: el anuncio grande de la oferta de una carrera programada. El día y la
+ * hora van en la hora de la ciudad de la carrera, de sector a sector, y el precio fijo.
+ */
+function OfertaProgramadaGrande({
+  oferta,
+  info,
+  idioma,
+}: {
+  oferta: OfertaViaje;
+  info: OfertaProgramadaInfo;
+  idioma: Idioma;
+}) {
+  const t = enIdioma(TEXTOS_PROGRAMADAS, idioma);
+  const lengua = idioma === 'en' ? 'en' : 'es';
+  const cuando = cuandoProgramada(info.programadoPara, info.zonaHoraria, lengua);
+  return (
+    <View
+      testID="oferta-programada"
+      accessibilityRole="summary"
+      style={{ borderWidth: 1, borderColor: '#2a2a2a', borderRadius: 12, padding: 14, gap: 4 }}
+    >
+      <Text style={{ fontSize: 15, fontWeight: '800', color: DK.gris }}>{t.ofertaTitulo}</Text>
+      <Text
+        testID="oferta-programada-dia"
+        maxFontSizeMultiplier={TOPE_LETRA_OFERTA}
+        style={{ fontSize: 24, fontWeight: '900', color: C.secundario }}
+      >
+        {cuando.dia}
+      </Text>
+      <Text
+        testID="oferta-programada-hora"
+        maxFontSizeMultiplier={TOPE_LETRA_OFERTA}
+        style={{ fontSize: 34, fontWeight: '900', color: C.secundario }}
+      >
+        {cuando.hora}
+      </Text>
+      <Text
+        numberOfLines={2}
+        maxFontSizeMultiplier={TOPE_LETRA_OFERTA}
+        style={{ fontSize: 19, fontWeight: '800', color: C.secundario }}
+      >
+        {lugarDe(oferta.origenSector, oferta.origen)}
+      </Text>
+      <Text style={{ fontSize: 16, color: DK.gris }}>↓</Text>
+      <Text
+        numberOfLines={2}
+        maxFontSizeMultiplier={TOPE_LETRA_OFERTA}
+        style={{ fontSize: 19, fontWeight: '800', color: C.secundario }}
+      >
+        {lugarDe(oferta.destinoSector, oferta.destino)}
+      </Text>
+      <Text style={{ fontSize: 16, fontWeight: '700', color: C.secundario, marginTop: 4 }}>
+        {t.precioFijo}: {formatearMonto(info.precio, oferta.moneda ?? 'USD', idioma)}
+      </Text>
+      <Text style={{ fontSize: 14, color: DK.gris }}>{t.ofertaRevisa}</Text>
+    </View>
   );
 }

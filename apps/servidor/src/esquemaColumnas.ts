@@ -2820,6 +2820,30 @@ export const COLUMNAS_DEL_ESQUEMA: Record<string, readonly string[]> = {
     "creado_en",
     "resuelto_en"
   ],
+  "reservas_programadas": [
+    "id",
+    "programado_id",
+    "conductor_id",
+    "vehiculo_id",
+    "estado",
+    "desde",
+    "recordatorio",
+    "motivo",
+    "creada_en",
+    "cerrada_en"
+  ],
+  "ofertas_programadas": [
+    "programado_id",
+    "conductor_id",
+    "vehiculo_id",
+    "estado",
+    "ganancia_centavos",
+    "creada_en",
+    "expira_en",
+    "respondida_en",
+    "aviso_estado",
+    "vista_en"
+  ],
   "mensajes_viaje": [
     "id",
     "operacion_id",

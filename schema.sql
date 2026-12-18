@@ -4471,6 +4471,51 @@ CREATE TABLE IF NOT EXISTS viajes_programados (
 );
 CREATE INDEX IF NOT EXISTS viajes_programados_vencen ON viajes_programados(programado_para) WHERE estado = 'programado';
 CREATE INDEX IF NOT EXISTS viajes_programados_cliente ON viajes_programados(cliente_id, estado);
+-- C-PROGRAMADA-ANTICIPADA (17 dic 2026): la pestaña «Programadas» de Driver lee por ciudad y hora.
+CREATE INDEX IF NOT EXISTS viajes_programados_tablero ON viajes_programados(zona_id, programado_para) WHERE estado = 'programado';
+
+-- C-PROGRAMADA-ANTICIPADA (17 dic 2026, Richard; todos los países, Moto y Carro): el conductor que
+-- toma una carrera programada con tiempo, como Uber Reserve. Una sola reserva activa por programada
+-- (el índice único parcial: el primero que acepta se la queda; el segundo no entra). Al tomarla, la
+-- programada queda con conductor_preferido_id = él y el reloj se la ofrece primero a él al nacer el
+-- viaje (C-CONDUCTOR-CONFIANZA). estado: activa (es suya), cumplida (tomó el viaje), soltada (la soltó
+-- con tiempo), falta (la soltó tarde, no estaba conectado o no la tomó), cancelada (el cliente
+-- canceló o el viaje no se hizo). recordatorio: el último que se le mandó (1 = un día, 2 = una hora,
+-- 3 = 30 minutos). Las faltas se cuentan aquí mismo (estado 'falta' con su fecha de cierre).
+CREATE TABLE IF NOT EXISTS reservas_programadas (
+  id TEXT PRIMARY KEY,
+  programado_id TEXT NOT NULL REFERENCES viajes_programados(id),
+  conductor_id TEXT NOT NULL REFERENCES usuarios(id),
+  vehiculo_id TEXT,
+  estado TEXT NOT NULL DEFAULT 'activa' CHECK (estado IN ('activa', 'cumplida', 'soltada', 'falta', 'cancelada')),
+  desde TEXT NOT NULL DEFAULT 'oferta' CHECK (desde IN ('oferta', 'pestana')),
+  recordatorio INTEGER NOT NULL DEFAULT 0,
+  motivo TEXT,
+  creada_en TEXT NOT NULL DEFAULT (datetime('now')),
+  cerrada_en TEXT
+);
+CREATE UNIQUE INDEX IF NOT EXISTS reservas_programadas_una ON reservas_programadas(programado_id) WHERE estado = 'activa';
+CREATE INDEX IF NOT EXISTS reservas_programadas_conductor ON reservas_programadas(conductor_id, estado);
+CREATE INDEX IF NOT EXISTS reservas_programadas_faltas ON reservas_programadas(conductor_id, cerrada_en) WHERE estado = 'falta';
+
+-- C-PROGRAMADA-ANTICIPADA: cada oferta de una programada a un conductor (sale en tandas lentas desde
+-- el reloj; dura los segundos de Configuración, 60 de fábrica). Ninguna oferta crea viaje ni ocupa al
+-- conductor: aceptar solo toma la reserva. 'tomada' = otro conductor la tomó primero.
+CREATE TABLE IF NOT EXISTS ofertas_programadas (
+  programado_id TEXT NOT NULL REFERENCES viajes_programados(id),
+  conductor_id TEXT NOT NULL REFERENCES usuarios(id),
+  vehiculo_id TEXT NOT NULL,
+  estado TEXT NOT NULL CHECK (estado IN ('ofrecida', 'aceptada', 'rechazada', 'vencida', 'tomada')),
+  ganancia_centavos INTEGER NOT NULL DEFAULT 0 CHECK (ganancia_centavos >= 0),
+  creada_en TEXT NOT NULL DEFAULT (datetime('now')),
+  expira_en TEXT NOT NULL,
+  respondida_en TEXT,
+  aviso_estado TEXT,
+  vista_en TEXT,
+  PRIMARY KEY (programado_id, conductor_id)
+) WITHOUT ROWID;
+CREATE INDEX IF NOT EXISTS ofertas_programadas_conductor ON ofertas_programadas(conductor_id, estado);
+CREATE INDEX IF NOT EXISTS ofertas_programadas_vencer ON ofertas_programadas(expira_en) WHERE estado = 'ofrecida';
 
 -- C-CHAT-VIAJE (14 nov 2026, todos los países): mensajes entre pasajero y conductor durante el viaje,
 -- con el mismo patrón que el chat del pedido de Comida. Sin teléfonos ni enlaces; al terminar el viaje

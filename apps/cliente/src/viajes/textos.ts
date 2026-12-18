@@ -301,6 +301,8 @@ export const TEXTOS_MOTO = {
     cancelada: 'Reserva cancelada',
     canceladaCargo: 'Reserva cancelada. Cargo por cancelación tardía:',
     precioReservado: 'Precio reservado',
+    // C-PROGRAMADA-ANTICIPADA (17 dic 2026): quién te busca, apenas un conductor la toma.
+    teBusca: 'Te busca',
     // C-CHAT-VIAJE (14 nov 2026).
     mensajesConductor: 'Escribirle al conductor',
     ocultarMensajes: 'Ocultar mensajes',
@@ -586,6 +588,7 @@ export const TEXTOS_MOTO = {
     cancelada: 'Reservation canceled',
     canceladaCargo: 'Reservation canceled. Late cancellation fee:',
     precioReservado: 'Reserved price',
+    teBusca: 'Your driver',
     mensajesConductor: 'Message your driver',
     ocultarMensajes: 'Hide messages',
   },

@@ -125,6 +125,8 @@ import { CalificarCliente } from './grandes/CalificarCliente';
 import { MisViajesConductor } from './viajes/MisViajesConductor';
 import { type CierreViaje, cierreVigente, pantallaViaje } from './viajes/cierreViaje';
 import { ClientesFijos } from './viajes/ClientesFijos';
+import { Programadas } from './viajes/Programadas';
+import { TEXTOS_PROGRAMADAS } from './viajes/agendaProgramadas';
 import { ConfirmarTelefono } from './ConfirmarTelefono';
 import { InvitacionesEmpresa } from './flex/InvitacionesEmpresa';
 import { InvitacionesFlota } from './InvitacionesFlota';
@@ -891,6 +893,7 @@ export function Inicio() {
     | 'seguridad'
     | 'agregar'
     | 'clientesFijos'
+    | 'programadas'
     | 'miEquipo'
     | 'invitaClientes'
     | 'miCodigo'
@@ -1088,6 +1091,12 @@ export function Inicio() {
             else Alert.alert(r.titulo, r.cuerpo ?? '');
           })
           .catch((e: unknown) => console.warn('oferta: no se pudo saber si sigue disponible', e));
+        return;
+      }
+      // C-PROGRAMADA-ANTICIPADA: un recordatorio o la confirmación abren «Carreras programadas».
+      if (d.tipo === 'programadas') {
+        setUltimaPestana('cuenta');
+        setVista('programadas');
         return;
       }
       if (d.tipo === 'aviso_general' && typeof d.avisoId === 'string') {
@@ -2286,7 +2295,7 @@ export function Inicio() {
   async function accionViaje(ruta: string) {
     setError('');
     try {
-      await api.pedir(
+      const r = await api.pedir<{ programada?: boolean } | null>(
         'POST',
         ruta,
         {},
@@ -2296,6 +2305,9 @@ export function Inicio() {
           },
         },
       );
+      // C-PROGRAMADA-ANTICIPADA: aceptar la oferta de una programada la deja en su agenda.
+      if (r?.programada && ruta.endsWith('/aceptar'))
+        setAviso(enIdioma(TEXTOS_PROGRAMADAS, idioma).tomadaOk);
       // C-META-MEDICION: el primer viaje aceptado = conductor activo (una vez por cuenta).
       if (ruta.endsWith('/aceptar') && usuario?.id) void medirConductorActivo(usuario.id);
     } catch (x) {
@@ -3293,6 +3305,8 @@ export function Inicio() {
   // C-CONDUCTOR-CONFIANZA y C-VIAJES-FIJOS: la agenda de sus clientes fijos y «No puedo».
   if (vista === 'clientesFijos')
     return lienzo('inicio', <ClientesFijos api={api} idioma={idioma} />);
+  // C-PROGRAMADA-ANTICIPADA: las carreras programadas (disponibles y su agenda).
+  if (vista === 'programadas') return lienzo('inicio', <Programadas api={api} idioma={idioma} />);
   // C-SEGURIDAD-REPARTIDOR: emergencia, recorrido compartido e incidentes.
   if (vista === 'seguridad') return lienzo('inicio', <Seguridad api={api} idioma={idioma} />);
   if (vista === 'ayuda')

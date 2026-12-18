@@ -238,6 +238,7 @@ import { ajustesViaje } from './rutas/ajustesViaje';
 import { versionesApp } from './rutas/versionesApp';
 import { anunciosInternosRutas } from './rutas/anunciosInternos';
 import { ofertaSegundosRutas } from './rutas/ofertaSegundos';
+import { programadasRutas } from './rutas/programadas';
 import { ofertaRadioRutas } from './rutas/ofertaRadio';
 import { lugares } from './rutas/lugares';
 import { agua } from './rutas/agua';
@@ -1509,6 +1510,7 @@ app.route('/datos', versionesApp);
 app.route('/datos', anunciosInternosRutas);
 // C-OFERTA-SEGUNDOS-PANEL: los segundos para aceptar un viaje o envío, en Configuración.
 app.route('/datos', ofertaSegundosRutas);
+app.route('/datos', programadasRutas);
 app.route('/datos', ofertaRadioRutas);
 app.route('/datos', lugares);
 app.route('/datos', tiendas);

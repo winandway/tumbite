@@ -14,6 +14,7 @@ import {
   useRegaloCuenta,
   useSesion,
 } from '@tumbite/movil';
+import { TEXTOS_PROGRAMADAS } from '../viajes/agendaProgramadas';
 
 export type DestinoCuenta =
   | 'datos'
@@ -21,6 +22,7 @@ export type DestinoCuenta =
   | 'miRuta'
   | 'turnos'
   | 'clientesFijos'
+  | 'programadas'
   | 'miEquipo'
   | 'invitaClientes'
   | 'miCodigo'
@@ -49,6 +51,8 @@ const T = {
     miCodigoDetalle: 'Tu número y tu QR: el viaje te llega directo',
     fijos: 'Clientes fijos',
     fijosDetalle: 'Quién te eligió y tus viajes fijos',
+    programadas: TEXTOS_PROGRAMADAS.es.entrada,
+    programadasDetalle: TEXTOS_PROGRAMADAS.es.entradaDetalle,
     invitaClientes: 'Invita a tus clientes',
     invitaClientesDetalle: 'Gana con cada viaje de los pasajeros que traes',
     equipo: 'Mi equipo e invitaciones',
@@ -85,6 +89,8 @@ const T = {
     miCodigoDetalle: 'Your number and QR: the ride comes straight to you',
     fijos: 'Regular riders',
     fijosDetalle: 'Who picked you and your regular rides',
+    programadas: TEXTOS_PROGRAMADAS.en.entrada,
+    programadasDetalle: TEXTOS_PROGRAMADAS.en.entradaDetalle,
     invitaClientes: 'Invite your riders',
     invitaClientesDetalle: 'Earn on every ride of the riders you bring',
     equipo: 'My team and invitations',
@@ -266,6 +272,14 @@ export function CuentaDriver({
             detalle={t.miCodigoDetalle}
             alTocar={() => alIr('miCodigo')}
             testID="cuenta-mi-codigo"
+          />
+          {/* C-PROGRAMADA-ANTICIPADA: las carreras reservadas con tiempo (como las reservas de Uber). */}
+          <FilaDriver
+            icono="time-outline"
+            titulo={t.programadas}
+            detalle={t.programadasDetalle}
+            alTocar={() => alIr('programadas')}
+            testID="cuenta-programadas"
           />
           <FilaDriver
             icono="repeat-outline"

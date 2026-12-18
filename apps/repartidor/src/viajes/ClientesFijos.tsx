@@ -156,7 +156,7 @@ function tituloDia(
   );
 }
 
-function Hoja({
+export function Hoja({
   abierta,
   alCerrar,
   etiqueta,

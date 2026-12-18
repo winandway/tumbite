@@ -1,0 +1,13 @@
+{
+  "ficha": "docs/investigaciones-rea/2026-12-17-programadas-aceptacion-anticipada.md",
+  "herramienta": "REA inspect_web_page sobre Chrome sin cabeza, perfil nuevo, sin cuenta, solo uber.com",
+  "pagina": "https://www.uber.com/au/en/ride/how-it-works/reserve/",
+  "evidence_id": "ev_2585eb29151b37225fd6111dd5a85eecabd7a7f7ed6f598646a8ea1af90551bb",
+  "confianza": "observed",
+  "cobertura": "policy_filtered",
+  "sha256_json_completo": "b19b0c9a832f9868f81fb746c14b17ba6fb94a2b9e59a16d93d2853b82a1c01a",
+  "paquete_completo": "evidencia-rea-programadas-2026-12-17.json.gz (501.436 bytes sin comprimir)",
+  "limites": [
+    "El texto de la pagina no se aprobo en el filtro de politica de REA; el contenido de la pagina se leyo con WebFetch [DOC]. REA confirma solo que la pagina publica cargo y su estructura (DOM, red, recursos del propio origen)."
+  ]
+}

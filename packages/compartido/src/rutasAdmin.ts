@@ -755,6 +755,9 @@ export const PERMISOS_RUTAS_ADMIN: Readonly<Record<string, PermisoRuta>> = {
   'PUT /admin/oferta-segundos': 'config.editar',
   'GET /admin/oferta-radio': 'config.ver',
   'PUT /admin/oferta-radio': 'config.editar',
+  // C-PROGRAMADA-ANTICIPADA: las carreras programadas con aceptación anticipada.
+  'GET /admin/programadas-ajustes': 'config.ver',
+  'PUT /admin/programadas-ajustes': 'config.editar',
   // C-AMBULANCIA: el registro de solicitudes y el interruptor por zona.
   'GET /admin/ambulancias': 'config.ver',
   'PUT /admin/ambulancias/zonas/:zona': 'config.editar',
@@ -1550,6 +1553,8 @@ export const ALCANCE_RUTAS_ADMIN: Readonly<Record<string, AlcanceRuta>> = {
   'PUT /admin/oferta-segundos': CONFIG,
   'GET /admin/oferta-radio': CONFIG,
   'PUT /admin/oferta-radio': CONFIG,
+  'GET /admin/programadas-ajustes': CONFIG,
+  'PUT /admin/programadas-ajustes': CONFIG,
   'GET /admin/ambulancias': CONFIG,
   'PUT /admin/ambulancias/zonas/:zona': CONFIG,
   'GET /admin/pregunta-corta': CONFIG,

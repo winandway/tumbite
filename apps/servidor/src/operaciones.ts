@@ -11,6 +11,7 @@ import { cuantosHay } from './canarioLecturas';
 import { avisarPasoViaje } from './avisosViaje';
 import { avisarSiguesEnCamino, viajesPorAvisarSiguesEnCamino } from './unViajeUnConductor';
 import { liberarRegalo } from './regalosDivoox';
+import { esReservaActiva, leerAjustesProgramadas } from './programadasAjustes';
 import { conductoresParaInvitada } from './fundador';
 import { comisionFlota, conComisionFlota } from './flotaComision';
 import { liberarSaldoViaje } from './saldoCliente';
@@ -674,14 +675,20 @@ async function turnoExclusivo(
 ): Promise<'ofrecida' | 'esperar' | 'libre'> {
   const pref = op.conductor_preferido_id;
   if (!pref) return 'libre';
+  // C-PROGRAMADA-ANTICIPADA: si es la programada que él tomó con tiempo, se le guarda hasta
+  // `minutosSinConexion` antes (15 de fábrica), se le vuelve a ofrecer si dejó vencer el aviso y no se
+  // le pide saldo otra vez (la comisión ya está apartada desde que la tomó).
+  const reservada = op.programado_para != null && (await esReservaActiva(db, op.id, pref));
   const ya = await db
-    .prepare('SELECT 1 FROM ofertas_operacion WHERE operacion_id = ? AND conductor_id = ?')
+    .prepare('SELECT estado FROM ofertas_operacion WHERE operacion_id = ? AND conductor_id = ?')
     .bind(op.id, pref)
-    .first();
-  if (ya) return 'libre';
+    .first<{ estado: string }>();
   const hora = op.programado_para ? new Date(`${op.programado_para.replace(' ', 'T')}Z`) : null;
-  const guardar =
-    hora != null && hora.getTime() - Date.now() > CONFIANZA.guardarHastaMinAntes * 60_000;
+  const guardarMin = reservada
+    ? (await leerAjustesProgramadas(db)).minutosSinConexion
+    : CONFIANZA.guardarHastaMinAntes;
+  const guardar = hora != null && hora.getTime() - Date.now() > guardarMin * 60_000;
+  if (ya && !(reservada && guardar && ya.estado === 'vencida')) return 'libre';
   const noEsta = guardar ? 'esperar' : 'libre';
   if (yaOfrecidos.has(pref) || bloqueadas.get(op.cliente_id)?.has(pref)) return noEsta;
   // Elegible para este servicio y ciudad, con señal reciente y libre (sin ocupación ni oferta abierta).
@@ -733,7 +740,7 @@ async function turnoExclusivo(
       : 0;
   // C-ESPERA-PUNTOS: lo que pagaron los puntos del pasajero sale de la comisión de Divoox.
   const comision = Math.max(0, comisionEntera - Number(op.puntos_monto ?? 0));
-  if (comision > 0 && op.pais && op.moneda) {
+  if (comision > 0 && op.pais && op.moneda && !reservada) {
     const sin = await sinSaldoPara(db, [pref], op.pais, op.moneda, comision);
     if (sin.has(pref)) return noEsta;
   }
@@ -749,7 +756,10 @@ async function turnoExclusivo(
           AND NOT EXISTS (SELECT 1 FROM ofertas_operacion WHERE conductor_id = ?2 AND estado = 'ofrecida')
           AND NOT EXISTS (SELECT 1 FROM ofertas_operacion WHERE operacion_id = ?1 AND estado = 'ofrecida')
           AND EXISTS (SELECT 1 FROM operaciones WHERE id = ?1 AND estado_general = 'buscando')
-       ON CONFLICT(operacion_id, conductor_id) DO NOTHING`,
+       -- C-PROGRAMADA-ANTICIPADA: solo su programada reservada vuelve a «ofrecida» tras vencer.
+       ON CONFLICT(operacion_id, conductor_id) DO UPDATE SET estado = 'ofrecida', creada_en = datetime('now'),
+          expira_en = excluded.expira_en, respondida_en = NULL, vista_en = NULL
+        WHERE ofertas_operacion.estado = 'vencida' AND ?7 = 1`,
     )
     .bind(
       op.id,
@@ -758,6 +768,7 @@ async function turnoExclusivo(
       `+${CONFIANZA.segundosOfertaExclusiva} seconds`,
       Math.max(0, (op.total ?? 0) - comision),
       Number.isFinite(km) ? km : null,
+      reservada ? 1 : 0,
     )
     .run();
   if (!r.meta.changes) return noEsta;
@@ -790,7 +801,11 @@ async function turnoExclusivo(
     const nombre = primerNombre(cliente?.nombre);
     await notificar(env, db, { id: pref, app: 'repartidor' }, (i) => ({
       // C-VIAJE-DIRECTO: el pasajero que tiene al lado lo pidió con su código.
-      ...(op.directo != null ? avisoViajeDirecto(i, nombre) : avisoClienteFijo(i, nombre)),
+      ...(reservada
+        ? avisoProgramadaTuya(i)
+        : op.directo != null
+          ? avisoViajeDirecto(i, nombre)
+          : avisoClienteFijo(i, nombre)),
       sonido: 'oferta.wav',
       oferta: true,
       // C-OFERTA-NO-DISPONIBLE: pasado su minuto, el aviso ya no se entrega.
@@ -819,6 +834,22 @@ export function avisoClienteFijo(idioma: string, nombre: string) {
     : {
         titulo: nombre ? `Cliente fijo: ${nombre}` : 'Tu cliente fijo te pidió un viaje',
         cuerpo: 'Tienes 1 minuto para aceptarlo antes de que pase a otros conductores.',
+      };
+}
+
+/**
+ * C-PROGRAMADA-ANTICIPADA (17 dic 2026, todos los países): el aviso de la carrera programada que él
+ * tomó con tiempo, cuando el viaje nace: que confirme que va.
+ */
+export function avisoProgramadaTuya(idioma: string) {
+  return idioma === 'en'
+    ? {
+        titulo: 'Your scheduled ride is starting',
+        cuerpo: 'Tap Accept to confirm you’re on your way. It’s saved for you.',
+      }
+    : {
+        titulo: 'Tu carrera programada ya empieza',
+        cuerpo: 'Toca Aceptar para confirmar que vas. Está guardada para ti.',
       };
 }
 

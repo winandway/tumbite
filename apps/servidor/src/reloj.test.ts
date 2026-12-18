@@ -1013,6 +1013,9 @@ describe('C-RELOJ-HORARIAS · las tareas de cada hora no se pierden si una vuelt
       'conciliacion_directa',
       'pausa_sin_senal',
       'viajes_programados',
+      // C-PROGRAMADA-ANTICIPADA: la oferta dura 60 s y las tandas van al minuto; sin programadas
+      // abiertas son dos lecturas por índice que vuelven vacías. En el fondo la oferta llegaría tarde.
+      'programadas_anticipadas',
       'viajes_fijos',
       'regalos_divoox',
       'saldo_clientes',

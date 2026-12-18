@@ -31,6 +31,7 @@ import { actualizarLlegadas, leerLlegada, listoMsDe, llegadaParaMostrar } from '
 import { avisarAutorizacionesPorVencer } from '../autorizacionVencida';
 import { flotasActivas } from './flota';
 import { TAREA_VIAJES_PROGRAMADOS } from './viajesProgramados';
+import { TAREA_PROGRAMADAS_ANTICIPADAS } from '../programadasAnticipadas';
 import { TAREA_VIAJES_FIJOS } from './viajesFijos';
 import { TAREA_REGALOS, regaloDeOperacion, tomarRegaloConductor } from '../regalosDivoox';
 import { aparatoDe } from './regalosDivoox';
@@ -4875,6 +4876,10 @@ export const TAREAS_RELOJ: readonly TareaReloj[] = [
   // C-VIAJE-PROGRAMADO (todos los países): los viajes reservados empiezan a buscar conductor unos
   // minutos antes de su hora. Lee solo el índice de pendientes; sin ninguna que venza, no escribe.
   TAREA_VIAJES_PROGRAMADOS,
+  // C-PROGRAMADA-ANTICIPADA (todos los países, Moto y Carro): la oferta de las programadas en tandas
+  // lentas, los recordatorios al conductor que la tomó y sus faltas. Sin programadas abiertas ni
+  // reservas en las próximas 24 horas, solo lee dos índices parciales.
+  TAREA_PROGRAMADAS_ANTICIPADAS,
   // C-VIAJES-FIJOS (todos los países): cada salida de un viaje fijo nace 24 horas antes y el conductor
   // de confianza recibe su aviso 30 minutos antes. Lee solo los índices parciales de lo que vence.
   TAREA_VIAJES_FIJOS,
