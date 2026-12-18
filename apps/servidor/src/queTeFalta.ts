@@ -134,8 +134,8 @@ export async function queTeFalta(
         .prepare(
           `SELECT d.conectado, d.vehiculo_activo_id AS activo, z.pais, z.moneda, d.zona_id AS zona,
              (d.ubicacion_en IS NOT NULL AND d.ubicacion_en > datetime('now', '-${MINUTOS_UBICACION_VIGENTE} minutes')) AS ubicacion,
-             EXISTS (SELECT 1 FROM conductores_elegibles e WHERE e.conductor_id = d.usuario_id) AS elegible,
-             EXISTS (SELECT 1 FROM conductores_elegibles e WHERE e.conductor_id = d.usuario_id AND e.servicio_id != 'comida') AS elegible_sin_comida,
+             (SELECT MAX(CASE WHEN e.servicio_id != 'comida' THEN 2 ELSE 1 END) FROM conductores_elegibles e
+               WHERE e.conductor_id = d.usuario_id) AS nivel_elegible,
              EXISTS (SELECT 1 FROM restaurantes r WHERE r.zona_id = d.zona_id AND r.estado = 'aprobado') AS restaurantes,
              EXISTS (SELECT 1 FROM kyc k WHERE k.usuario_id = d.usuario_id AND k.selfie IS NOT NULL) AS cara,
              (SELECT k.estado FROM kyc k WHERE k.usuario_id = d.usuario_id) AS identidad,
@@ -173,7 +173,16 @@ export async function queTeFalta(
       db.prepare(`SELECT ${esGerenteSql('?')} AS g`).bind(id),
     ]),
   ]);
-  const f = filas[0]?.results.at(0) as
+  // C-SONDEO-LIVIANO: la vista de elegibles se prepara UNA vez (antes iba dos veces en la misma
+  // consulta, unos 3,4 ms por lectura en D1). Nivel 1: solo comida; 2: algún otro servicio.
+  const leida = filas[0]?.results.at(0) as
+    (Record<string, unknown> & { nivel_elegible: number | null }) | undefined;
+  const nivel = Number(leida?.nivel_elegible ?? 0);
+  const f = (leida && {
+    ...leida,
+    elegible: nivel >= 1 ? 1 : 0,
+    elegible_sin_comida: nivel === 2 ? 1 : 0,
+  }) as
     | {
         conectado: number;
         activo: string | null;

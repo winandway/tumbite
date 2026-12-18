@@ -14,3 +14,4 @@
   - Preparar la pregunta de Driver baja de 1.638 a 842 instrucciones.
   - Prueba: «la pregunta de Driver se prepara liviana: sin la vista de elegibles adentro» (`preguntaCorta.test.ts`). En ROJO con la versión anterior. «Un viaje que busca conductor se le ofrece al conductor libre que pregunta» falla si el viaje deja de moverse.
   - Qué NO tocar: no volver a meter `viajePorMoverSql` ni la vista de elegibles dentro de la pregunta corta.
+- **«Qué te falta» pregunta una vez a la vista de elegibles (18 dic 2026).** Antes la preguntaba dos veces en la misma consulta («¿recibe algo?» y «¿recibe algo que no sea Comida?»), unos 3,4 ms de la base por lectura. Ahora sale un nivel (`nivel_elegible`: 1, solo Comida; 2, algún otro servicio) y de ahí las dos respuestas. Prueba: `queTeFaltaElegible.test.ts`, que compara las dos reglas en cada conductor y mira «recibe viajes». En ROJO si cualquiera de las dos respuestas se rompe.
