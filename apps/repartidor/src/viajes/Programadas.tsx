@@ -134,7 +134,7 @@ export function Programadas({ api, idioma }: { api: Api; idioma: Idioma }) {
   useEffect(() => {
     let vivo = true;
     api
-      .pedir<DatosProgramadas>('GET', '/datos/conductor/agendaProgramadas')
+      .pedir<DatosProgramadas>('GET', '/datos/conductor/programadas')
       .then((r) => vivo && setDatos(r))
       .catch((x: unknown) => vivo && setError(x instanceof ErrorApi ? x.message : String(x)));
     // La misma agenda de «Clientes fijos» (un servidor viejo o sin viajes fijos: lista vacía).

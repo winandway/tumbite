@@ -78,3 +78,40 @@ describe('C-PROGRAMADA-ANTICIPADA · Driver', () => {
     );
   });
 });
+
+/**
+ * C-PROGRAMADA-ANTICIPADA: cada dirección que pide «Carreras programadas» existe en el servidor. El
+ * 17 dic, al renombrar el archivo de la lógica, un buscar-y-reemplazar cambió la dirección de la lista
+ * por una que no existe y la pantalla quedaba vacía; lo atrapó el candado visual en la nube.
+ */
+describe('C-PROGRAMADA-ANTICIPADA: las direcciones de la pantalla existen en el servidor', () => {
+  it('cada /datos/… de Programadas.tsx tiene su ruta declarada', async () => {
+    const { readFileSync, readdirSync } = await import('node:fs');
+    const { join } = await import('node:path');
+    const pantalla = readFileSync(join(import.meta.dirname, 'Programadas.tsx'), 'utf8');
+    const pedidas = [...pantalla.matchAll(/['`]\/datos(\/[^'`]+)['`]/g)].map((m) =>
+      (m[1] ?? '').replace(/\$\{[^}]+\}/g, ':x'),
+    );
+    expect(pedidas.length).toBeGreaterThanOrEqual(4);
+    const dirRutas = join(import.meta.dirname, '..', '..', '..', 'servidor', 'src', 'rutas');
+    const declaradas = readdirSync(dirRutas)
+      .filter((f) => f.endsWith('.ts') && !f.endsWith('.test.ts'))
+      .flatMap((f) =>
+        [
+          ...readFileSync(join(dirRutas, f), 'utf8').matchAll(
+            /\.(?:get|post|put|delete)\(\s*'([^']+)'/g,
+          ),
+        ].map((m) => m[1] ?? ''),
+      );
+    const coincide = (pedida: string, ruta: string) => {
+      const a = pedida.split('/');
+      const b = ruta.split('/');
+      return a.length === b.length && a.every((s, i) => s === b[i] || b[i]?.startsWith(':'));
+    };
+    for (const p of pedidas)
+      expect(
+        declaradas.some((r) => coincide(p, r)),
+        `la pantalla pide ${p} y el servidor no la tiene`,
+      ).toBe(true);
+  });
+});
