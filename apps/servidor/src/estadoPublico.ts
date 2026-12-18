@@ -1,4 +1,5 @@
 /* eslint-disable security/detect-object-injection -- las claves son componentes, niveles, gravedades y estados de las listas cerradas de la página de estado (validadas con zod en el servidor) */
+import { baseReal } from './agrupador';
 import {
   COMPONENTES_ESTADO,
   DIAS_HISTORIAL_ESTADO,
@@ -927,16 +928,16 @@ const cache = new WeakMap<D1Database, { hasta: number; datos: EstadoPublico }>()
 
 /** El estado público, leído como mucho una vez cada 45 segundos por servidor. */
 export async function estadoPublicoConCache(db: D1Database): Promise<EstadoPublico> {
-  const guardado = cache.get(db);
+  const guardado = cache.get(baseReal(db));
   const ahora = Date.now();
   if (guardado && guardado.hasta > ahora) return guardado.datos;
   const datos = await calcularEstadoPublico(db, ahora);
-  cache.set(db, { hasta: ahora + CACHE_ESTADO_MS, datos });
+  cache.set(baseReal(db), { hasta: ahora + CACHE_ESTADO_MS, datos });
   return datos;
 }
 
 /** Después de que el equipo publica algo, esta copia del servidor lo muestra de inmediato. */
-export const olvidarCacheEstado = (db: D1Database) => cache.delete(db);
+export const olvidarCacheEstado = (db: D1Database) => cache.delete(baseReal(db));
 
 // ─────────────────────────────── La página llega con sus datos
 

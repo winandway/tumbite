@@ -1,3 +1,4 @@
+import { consultaArranque, crearPrecarga } from './precarga';
 import { avisarRed } from './sondeo';
 import { avisarRegionNoDisponible, esRegionNoDisponible } from './geobloqueo';
 import type { DatosEntrar, DatosRegistro, RespuestaSesion, Usuario } from './esquemas';
@@ -143,6 +144,8 @@ export function crearApi(op: OpcionesApi) {
   // (/app, /repartidor) y el panel comparten sitio, y la cookie del panel cambiaba de persona a
   // la app (el cliente veía «Ese pedido no existe»). El panel, sin token, sigue con la cookie.
   const credenciales: 'omit' | 'include' = op.token ? 'omit' : 'include';
+  // C-BASE-CARGA: lo que trajo la llamada de arranque (Driver), unos segundos (precarga.ts).
+  const precarga = crearPrecarga();
 
   async function pedir<T>(
     metodo: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE',
@@ -155,6 +158,11 @@ export function crearApi(op: OpcionesApi) {
       senal?: AbortSignal;
     },
   ): Promise<T> {
+    // C-BASE-CARGA: una lectura que ya trajo el arranque sale de aquí; un envío borra lo guardado.
+    if (metodo === 'GET') {
+      const guardada = precarga.tomar(ruta);
+      if (guardada) return guardada.datos as T;
+    } else precarga.olvidar();
     const headers: Record<string, string> = { accept: 'application/json', ...extra?.cabeceras };
     if (cuerpo !== undefined) headers['content-type'] = 'application/json';
     // El servidor contesta los avisos y errores en este idioma (el inglés es el principal).
@@ -435,8 +443,22 @@ export function crearApi(op: OpcionesApi) {
     });
   }
 
+  /**
+   * C-BASE-CARGA: pide todo lo del arranque en UNA petición y lo guarda para las pantallas. Nunca rompe:
+   * con un servidor viejo o sin red, devuelve 0 y cada pantalla pide lo suyo como antes.
+   */
+  async function precargar(rutas: string[]): Promise<number> {
+    try {
+      const r = await pedir<unknown>('GET', consultaArranque(rutas));
+      return precarga.guardar(r);
+    } catch {
+      return 0;
+    }
+  }
+
   return {
     pedir,
+    precargar,
     subirFoto,
     subirFotoCon,
     subirArchivo,

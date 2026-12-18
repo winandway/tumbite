@@ -1,7 +1,13 @@
 import { type ReactNode, useCallback, useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Linking, Pressable, ScrollView, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { ErrorApi, datosPais, enIdioma, useBorrador } from '@tumbite/compartido';
+import {
+  ESPERA_MAXIMA_PRECARGA_MS,
+  ErrorApi,
+  datosPais,
+  enIdioma,
+  useBorrador,
+} from '@tumbite/compartido';
 import { Text } from './diseno';
 import { alSalirTelefono, almacenTelefono } from './almacen';
 import { AvisoBorrador } from './AvisoBorrador';
@@ -131,7 +137,17 @@ const abre = (p: Puerta | null | undefined) =>
 /** Llave de la franja cerrada, por cuenta (en este teléfono). */
 const llaveFranja = (id: string) => `franja-celular:${id}`;
 
-export function PuertaTelefono({ children }: { children: ReactNode }) {
+export function PuertaTelefono({
+  children,
+  precargar,
+}: {
+  children: ReactNode;
+  /**
+   * C-BASE-CARGA (Driver): lo que la pantalla de inicio va a pedir, en una sola petición, mientras se
+   * mira el celular. La pantalla se monta cuando llega (o a los pocos segundos, si tarda).
+   */
+  precargar?: () => Promise<unknown>;
+}) {
   const { api, usuario } = useSesion();
   const yaSabido = usuario && recordado.has(usuario.id) ? recordado.get(usuario.id) : undefined;
   const [estado, setEstado] = useState<'mirando' | 'puerta' | 'listo' | 'dentro' | 'sinRed'>(
@@ -141,9 +157,25 @@ export function PuertaTelefono({ children }: { children: ReactNode }) {
   const [franjaCerrada, setFranjaCerrada] = useState(true);
   const [abiertaPorFranja, setAbiertaPorFranja] = useState(false);
 
+  // En una referencia: la función llega nueva en cada pintada y no debe volver a disparar la mirada.
+  // Solo la primera vez (la puerta todavía no se sabe y la pantalla espera): si ya se sabía, Inicio se
+  // monta enseguida y pide lo suyo, y una precarga a la vez sería pedirlo todo dos veces.
+  const precargarRef = useRef(yaSabido === undefined ? precargar : undefined);
+  useEffect(() => {
+    if (precargarRef.current) precargarRef.current = precargar;
+  }, [precargar]);
   const mirar = useCallback(async () => {
+    const pedirPrecarga = precargarRef.current;
+    precargarRef.current = undefined;
+    const precarga = pedirPrecarga
+      ? Promise.race([
+          pedirPrecarga().catch(() => undefined),
+          new Promise((ok) => setTimeout(ok, ESPERA_MAXIMA_PRECARGA_MS)),
+        ])
+      : null;
     try {
       const r = await api.pedir<{ puerta: Puerta | null }>('GET', '/datos/cuentas/telefono');
+      if (precarga) await precarga;
       setPuerta(r.puerta);
       if (usuario) recordado.set(usuario.id, r.puerta);
       // Driver: la vuelta tras 14 días tiene su tarjeta en Inicio (no bloquea la app).

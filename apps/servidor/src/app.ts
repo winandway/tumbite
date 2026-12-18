@@ -57,6 +57,7 @@ import {
 } from './seguridad';
 import { SESION_TERMINADA, type Variables, cargarSesion } from './sesion';
 import { olvidarConductor } from './memoriaCorta';
+import { esDeAdentro, responderArranque } from './arranqueConductor';
 import { ErrorDatos } from './validar';
 import {
   asegurarEsquema,
@@ -296,7 +297,7 @@ import { saludAutorizaciones } from './autorizacionVencida';
 import { saludRutas } from './rutaPorCalles';
 import { saludLlegada } from './llegadaEstimada';
 
-import { candadoVistaPrevia } from './vistaPrevia';
+import { candadoVistaPrevia, esCargaDeVistaPrevia } from './vistaPrevia';
 import { geobloqueo, geobloqueoRutas } from './geobloqueo';
 
 export const app = new Hono<{ Bindings: Env; Variables: Variables }>();
@@ -473,7 +474,13 @@ export const RUTAS_PRIVADAS = [
 const limiteGeneral = limiteIntentos(120, 60_000);
 // Los avisos de Stripe llegan de sus servidores y ya vienen firmados: no se frenan por IP.
 app.use('/datos/*', (c, next) =>
-  c.req.path === '/datos/stripe/aviso' || c.req.path === '/datos/whatsapp/aviso'
+  c.req.path === '/datos/stripe/aviso' ||
+  c.req.path === '/datos/whatsapp/aviso' ||
+  // C-BASE-CARGA: las rutas que corre el arranque de Driver por dentro (la de afuera ya pasó el freno).
+  esDeAdentro(c.req.raw) ||
+  // C-BASE-CARGA: la prueba de carga (miles de teléfonos desde una computadora), solo en una vista
+  // previa y con su secreto. Los teléfonos reales tienen cada uno su IP.
+  esCargaDeVistaPrevia(c.req.url, c.req.header('x-carga-sondeo'), c.env.RELOJ_SECRETO)
     ? next()
     : limiteGeneral(c, next),
 );
@@ -568,6 +575,16 @@ app.use('/datos/repartidor/*', frenoConductor);
 app.use('/datos/conductor/*', frenoConductor);
 // C-ROLES-INTERNOS: el perfil del equipo frena lo que no le toca y queda anotado quién cambió qué.
 app.use('/datos/admin/*', permisosInternos);
+// C-BASE-CARGA: lo que Driver pide al abrir, en una sola petición y en lotes (arranqueConductor.ts).
+app.get('/datos/conductor/arranque', (c) => {
+  let ctx: ExecutionContext | undefined;
+  try {
+    ctx = c.executionCtx as ExecutionContext;
+  } catch {
+    ctx = undefined; // en las pruebas no hay contexto de ejecución
+  }
+  return responderArranque(c, async (req, env) => app.fetch(req, env, ctx));
+});
 
 /**
  * Canario de salud. Cada pieza dice ok / error / pendiente. Nada falla en silencio:

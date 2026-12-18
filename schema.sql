@@ -5455,6 +5455,9 @@ CREATE TABLE IF NOT EXISTS alertas_regalo (
   creado_en TEXT NOT NULL DEFAULT (datetime('now'))
 );
 CREATE INDEX IF NOT EXISTS alertas_regalo_fecha ON alertas_regalo(creado_en);
+-- C-BASE-CARGA (18 dic 2026): el saldo del conductor pregunta «¿tuvo una alerta de regalo en 30 días?»
+-- en cada apertura de Driver; sin este índice leía todas las alertas del mes (317 filas por vez).
+CREATE INDEX IF NOT EXISTS alertas_regalo_conductor ON alertas_regalo(conductor_id, creado_en);
 
 -- C-SALDO-CONDUCTOR (17 nov 2026, piloto de El Vigía y Tucaní): el equipo le carga saldo prepago a un
 -- conductor a mano (regalo de arranque, pagó por pago móvil) y el saldo de regalo para conductores

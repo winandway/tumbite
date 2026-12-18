@@ -1,4 +1,5 @@
 import { avisarPasoComida } from '../avisosComida';
+import { agrupador } from '../agrupador';
 import { fotoAlConectarEncendida, sqlFotoQueFrena } from '../fotoAlConectar';
 import { CONCEPTOS_RECARGA } from '../avisoSaldo';
 import { recargaDe } from '../agua';
@@ -32,7 +33,7 @@ import type { Env } from '../env';
 import { type Variables, base, exigir } from '../sesion';
 import { ErrorDatos, leerCuerpo } from '../validar';
 import { AVISOS, notificar } from '../notificaciones';
-import { campanaDe } from '../campana';
+import { conLeidos, leerVisto } from '../campana';
 import { anotarEvento } from '../manager';
 
 /**
@@ -461,7 +462,10 @@ repartidorGrandes.get('/repartidor/avisos', async (c) => {
     ['direccion_cambiada', 'direccion_cambiada'],
     ['ubicacion_autorizada', 'excepcion_autorizada'],
   ]);
-  const eventos = await db
+  // C-BASE-CARGA (18 dic 2026): eran 11 llamadas a la base una detrás de otra. Lo que no depende de
+  // otra cosa se pide a la vez y sale junto (agrupador.ts); se arma la lista en el mismo orden de antes.
+  const lote = agrupador(db);
+  const eventosP = lote
     .prepare(
       `SELECT b.evento, b.detalle, b.creado_en, p.id, r.nombre FROM bitacora_pedidos b
          JOIN pedidos p ON p.id = b.pedido_id JOIN restaurantes r ON r.id = p.restaurante_id
@@ -472,17 +476,7 @@ repartidorGrandes.get('/repartidor/avisos', async (c) => {
     )
     .bind(u.id, u.id)
     .all<{ evento: string; detalle: string; creado_en: string; id: string; nombre: string }>();
-  for (const e of eventos.results)
-    lista.push({
-      tipo: TIPOS.get(e.evento) ?? e.evento,
-      pedidoId: e.id,
-      codigo: e.id.slice(0, 4).toUpperCase(),
-      restaurante: e.nombre,
-      detalle: e.detalle,
-      centavos: null,
-      en: e.creado_en,
-    });
-  const propinas = await db
+  const propinasP = lote
     .prepare(
       `SELECT m.monto, m.creado_en, substr(m.referencia, 15) AS pedido_id, r.nombre, p.moneda FROM movimientos m
          LEFT JOIN pedidos p ON p.id = substr(m.referencia, 15) LEFT JOIN restaurantes r ON r.id = p.restaurante_id
@@ -497,6 +491,59 @@ repartidorGrandes.get('/repartidor/avisos', async (c) => {
       nombre: string | null;
       moneda: string | null;
     }>();
+  // Tramo 1 (orden de Richard, 23 nov 2026): cada recarga de saldo, por cualquier vía, en la campana.
+  const recargasP = lote
+    .prepare(
+      `SELECT monto, moneda, creado_en FROM libro
+        WHERE cuenta_id = ? AND bolsillo = 'prepago' AND monto > 0
+          AND concepto IN (${CONCEPTOS_RECARGA.map((x) => `'${x}'`).join(',')})
+          AND creado_en > datetime('now','-7 days') ORDER BY creado_en DESC LIMIT 20`,
+    )
+    .bind(u.id)
+    .all<{ monto: number; moneda: string; creado_en: string }>();
+  const listoP = lote
+    .prepare(
+      `SELECT p.id, p.listo_en, r.nombre FROM pedidos p JOIN restaurantes r ON r.id = p.restaurante_id
+        WHERE p.repartidor_id = ? AND p.estado = 'listo' AND p.listo_en IS NOT NULL`,
+    )
+    .bind(u.id)
+    .all<{ id: string; listo_en: string; nombre: string }>();
+  const vencidasP = lote
+    .prepare(
+      "SELECT COUNT(*) AS n, MAX(creada_en) AS ultima FROM ofertas WHERE repartidor_id = ? AND estado = 'vencida' AND creada_en > datetime('now','-1 day')",
+    )
+    .bind(u.id)
+    .first<{ n: number; ultima: string | null }>();
+  const selfieP = fotoAlConectarEncendida(lote, u.id).then((encendida) =>
+    lote
+      .prepare(
+        `SELECT pedida_en FROM selfies_control WHERE usuario_id = ? AND tomada_en IS NULL${sqlFotoQueFrena(encendida)}`,
+      )
+      .bind(u.id)
+      .first<{ pedida_en: string }>(),
+  );
+  const [eventos, propinas, recargas, guardados, listo, vencidas, selfie, bandeja, visto] =
+    await Promise.all([
+      eventosP,
+      propinasP,
+      recargasP,
+      leerAvisosGuardados(lote, u.id),
+      listoP,
+      vencidasP,
+      selfieP,
+      bandejaConductor(lote, u.id, idiomaCampana),
+      leerVisto(lote, u.id, 'repartidor'),
+    ]);
+  for (const e of eventos.results)
+    lista.push({
+      tipo: TIPOS.get(e.evento) ?? e.evento,
+      pedidoId: e.id,
+      codigo: e.id.slice(0, 4).toUpperCase(),
+      restaurante: e.nombre,
+      detalle: e.detalle,
+      centavos: null,
+      en: e.creado_en,
+    });
   for (const p of propinas.results)
     lista.push({
       tipo: 'propina_posterior',
@@ -508,19 +555,8 @@ repartidorGrandes.get('/repartidor/avisos', async (c) => {
       moneda: p.moneda ?? 'USD',
       en: p.creado_en,
     });
-  // Tramo 1 (orden de Richard, 23 nov 2026): cada recarga de saldo, por cualquier vía, en la campana.
-  const recargas = await db
-    .prepare(
-      `SELECT monto, moneda, creado_en FROM libro
-        WHERE cuenta_id = ? AND bolsillo = 'prepago' AND monto > 0
-          AND concepto IN (${CONCEPTOS_RECARGA.map((x) => `'${x}'`).join(',')})
-          AND creado_en > datetime('now','-7 days') ORDER BY creado_en DESC LIMIT 20`,
-    )
-    .bind(u.id)
-    .all<{ monto: number; moneda: string; creado_en: string }>();
   // C-CAMPANA-RECARGA-UNA-VEZ: la recarga que ya tiene su aviso guardado (con su texto) sale una
   // sola vez; la del libro queda para las que no lo tienen (las de antes de guardarse los avisos).
-  const guardados = await leerAvisosGuardados(db, u.id);
   const horasAvisadas = guardados
     .filter((g) => g.tipo === 'saldo_recargado')
     .map((g) => Date.parse(`${g.creado_en.replace(' ', 'T')}Z`));
@@ -539,13 +575,6 @@ repartidorGrandes.get('/repartidor/avisos', async (c) => {
       moneda: r.moneda,
       en: r.creado_en,
     });
-  const listo = await db
-    .prepare(
-      `SELECT p.id, p.listo_en, r.nombre FROM pedidos p JOIN restaurantes r ON r.id = p.restaurante_id
-        WHERE p.repartidor_id = ? AND p.estado = 'listo' AND p.listo_en IS NOT NULL`,
-    )
-    .bind(u.id)
-    .all<{ id: string; listo_en: string; nombre: string }>();
   for (const p of listo.results)
     lista.push({
       tipo: 'pedido_listo',
@@ -572,24 +601,18 @@ repartidorGrandes.get('/repartidor/avisos', async (c) => {
     ...(hayOfertas
       ? marcarOfertasEnCampana(
           historial,
-          await leerOfertasRecientes(db, u.id, DIAS_AVISOS_GUARDADOS, SEGUNDOS_OFERTA_COMIDA),
+          await leerOfertasRecientes(lote, u.id, DIAS_AVISOS_GUARDADOS, SEGUNDOS_OFERTA_COMIDA),
           u.id,
           idiomaCampana,
           {
             // C-OFERTA-SEGUNDOS-PANEL: sin la oferta a mano, el general de Configuración.
-            viaje: (await leerSegundosOferta(db)).general,
+            viaje: (await leerSegundosOferta(lote)).general,
             comida: SEGUNDOS_OFERTA_COMIDA,
             clienteFijo: CONFIANZA.segundosOfertaExclusiva,
           },
         )
       : historial),
   );
-  const vencidas = await db
-    .prepare(
-      "SELECT COUNT(*) AS n, MAX(creada_en) AS ultima FROM ofertas WHERE repartidor_id = ? AND estado = 'vencida' AND creada_en > datetime('now','-1 day')",
-    )
-    .bind(u.id)
-    .first<{ n: number; ultima: string | null }>();
   if (Number(vencidas?.n ?? 0) > 0)
     lista.push({
       tipo: 'ofertas_vencidas',
@@ -601,12 +624,6 @@ repartidorGrandes.get('/repartidor/avisos', async (c) => {
       // C-CAMPANA-SE-VACIA: cuándo se venció la última (antes «ahora»: salía nueva en cada vistazo).
       en: vencidas?.ultima ?? '',
     });
-  const selfie = await db
-    .prepare(
-      `SELECT pedida_en FROM selfies_control WHERE usuario_id = ? AND tomada_en IS NULL${sqlFotoQueFrena(await fotoAlConectarEncendida(db, u.id))}`,
-    )
-    .bind(u.id)
-    .first<{ pedida_en: string }>();
   if (selfie)
     lista.push({
       tipo: 'foto_control',
@@ -620,7 +637,7 @@ repartidorGrandes.get('/repartidor/avisos', async (c) => {
   // C-AVISOS-GENERALES: los avisos de Divoox a todos los conductores (novedades, cambios de la app),
   // con su imagen y su botón. Entran a la misma campana: su punto se vacía al abrir «Avisos».
   const origen = new URL(c.req.url).origin;
-  for (const g of await bandejaConductor(db, u.id, idiomaCampana))
+  for (const g of bandeja)
     lista.push({
       tipo: 'aviso_general',
       pedidoId: null,
@@ -634,7 +651,7 @@ repartidorGrandes.get('/repartidor/avisos', async (c) => {
   lista.sort((a, b) => b.en.localeCompare(a.en));
   // C-CAMPANA-SE-VACIA: cada aviso dice si ya lo vio, y `sinLeer` es el punto de la campana (baja a
   // cero al abrirla). `pendientes` se queda igual para las versiones de la app ya publicadas.
-  const campana = await campanaDe(db, u.id, 'repartidor', lista);
+  const campana = conLeidos(lista, visto);
   return c.json({
     avisos: campana.avisos,
     sinLeer: campana.sinLeer,

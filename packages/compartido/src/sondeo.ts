@@ -62,6 +62,10 @@ let azarSondeo = () => Math.random();
 export function _azarSondeo(f: () => number) {
   azarSondeo = f;
 }
+/** C-BASE-CARGA: la espera de una vuelta buena, entre el 90 % y el 100 % (nunca más de lo prometido). */
+export function conAzarLeve(ms: number, azar = azarSondeo()): number {
+  return Math.round(ms * (0.9 + 0.1 * azar));
+}
 /** La espera tras un fallo, repartida al azar entre la mitad y la entera. */
 export function conAzarSondeo(ms: number, azar = azarSondeo()): number {
   return Math.round(ms / 2 + (ms / 2) * azar);
@@ -121,7 +125,10 @@ export function crearSondeo(op: OpcionesSondeo): Sondeo {
       // C-BASE-OCUPADA: después de un fallo cada teléfono espera su propio rato (entre la mitad y
       // la espera entera): tras una caída o una publicación, cientos de teléfonos ya no vuelven a
       // preguntar en el mismo segundo y no saturan la base.
-      programar(fallos > 0 ? conAzarSondeo(ms) : ms);
+      // C-BASE-CARGA: sin fallos, también un poco de azar (entre el 90 % y el 100 % de la espera, nunca
+      // más): los teléfonos que abrieron juntos (un aviso masivo, una prueba de timbre) no siguen
+      // preguntando todos en el mismo segundo para siempre.
+      programar(fallos > 0 ? conAzarSondeo(ms) : conAzarLeve(ms));
     }
   };
   const s: Sondeo = {

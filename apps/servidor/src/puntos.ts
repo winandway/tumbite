@@ -1,3 +1,4 @@
+import { baseReal } from './agrupador';
 import {
   HITOS_PUNTOS,
   type HitoPuntos,
@@ -39,14 +40,14 @@ const CONDICION_COMISION = `l.bolsillo = 'reservado' AND l.monto < 0
 
 /** Los hitos leídos por base, un minuto (Driver pregunta su estado cada pocos segundos). */
 const CACHE_HITOS = new WeakMap<D1Database, { en: number; hitos: HitoPuntos[] }>();
-export const olvidarHitos = (db: D1Database) => CACHE_HITOS.delete(db);
+export const olvidarHitos = (db: D1Database) => CACHE_HITOS.delete(baseReal(db));
 
 /** Los ocho hitos con los montos de la tabla de configuración (si el equipo ya los cambió). */
 export async function hitosConfig(db: D1Database): Promise<HitoPuntos[]> {
-  const guardado = CACHE_HITOS.get(db);
+  const guardado = CACHE_HITOS.get(baseReal(db));
   if (guardado && Date.now() - guardado.en < 60_000) return guardado.hitos;
   const hitos = await leerHitos(db);
-  CACHE_HITOS.set(db, { en: Date.now(), hitos });
+  CACHE_HITOS.set(baseReal(db), { en: Date.now(), hitos });
   return hitos;
 }
 
