@@ -1,3 +1,4 @@
+import { SQL_PRUEBA_SIN_REALES } from './pruebaSinReales';
 import {
   SEGUNDOS_OFERTA_OPERACION,
   leerSegundosOferta,
@@ -407,7 +408,9 @@ export async function candidatosParaOperacion(
                    AND h.tipo = 'moto' AND h.carroceria = '${MOTOCARRO}'))
           AND (e.servicio_id <> 'moto' OR NOT EXISTS (
                 SELECT 1 FROM vehiculos h WHERE h.id = e.vehiculo_id
-                   AND h.tipo = 'moto' AND h.carroceria IN ('${MOTOCARGA}', '${MOTOCARRO}')))`,
+                   AND h.tipo = 'moto' AND h.carroceria IN ('${MOTOCARGA}', '${MOTOCARRO}')))
+          -- C-CONDUCTOR-PRUEBA-ZONA-PRUEBA: una cuenta de prueba en zona de prueba nunca recibe un viaje real.
+          AND ${SQL_PRUEBA_SIN_REALES}`,
     )
     .bind(
       op.id,
@@ -422,6 +425,8 @@ export async function candidatosParaOperacion(
       op.id,
       op.id,
       // C-CARGA-REFRIGERADA
+      op.id,
+      // C-CONDUCTOR-PRUEBA-ZONA-PRUEBA
       op.id,
     )
     .all<{

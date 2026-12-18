@@ -277,6 +277,7 @@ describe('el equipo cambia la ciudad de un conductor desde su ficha', { timeout:
       { zonaId: 'US-MI-PRUEBAS', motivo: 'Prueba en producción' },
       admin.token,
     );
-    expect(r.estado).toBe(404);
+    // C-CONDUCTOR-PRUEBA-ZONA-PRUEBA: a una cuenta real, 403 (solo las cuentas de prueba entran ahí).
+    expect(r.estado).toBe(403);
   });
 });
