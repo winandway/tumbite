@@ -95,6 +95,7 @@ import {
   resumenComprobacion,
   ZONA_BANDEJA_SQL,
   SUBIDAS_SQL,
+  listaQues,
   documentoDeSubida,
 } from './kycBandeja';
 
@@ -717,6 +718,7 @@ kyc.get('/admin/kyc', async (c) => {
           // Cada pestaña lleva su número, también en cero (si no, «Por revisar» sale sin contador).
           cuentas_nuevas: 0,
           por_revisar: 0,
+          esperando_conductor: 0,
           pueden_trabajar: 0,
           no_pueden: 0,
           rechazado: 0,
@@ -773,6 +775,10 @@ kyc.get('/admin/kyc', async (c) => {
     solicitudes: pagina
       .map((r) => ({
         ...filaDeBandeja(r, DISTANCIA_MAXIMA_M),
+        // C-ESPERANDO-AL-CONDUCTOR: lo que espera al conductor, nombrado en cada tarjeta de esa cola.
+        ...(filtros.estado === 'esperando_conductor'
+          ? { esperaConductor: listaQues(r.ques), porDecidir: [], enVerde: false }
+          : { esperaConductor: [] }),
         cruces: cruces.get(r.id) ?? [],
         esGerente: gerentes.has(r.id),
         bono: bonos.get(r.id) ?? null,

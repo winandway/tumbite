@@ -9,6 +9,7 @@ import {
 } from '../pendientesUnicos';
 import { type Variables, base, exigir } from '../sesion';
 import { SQL_TRABADA_NECESITA_PERSONA } from '../trabadasAuto';
+import { SUBIDAS_SQL } from './kycBandeja';
 import { correosRevisorExtra, sqlRetiroAtrasado } from '../retirosPagoMovil';
 import {
   accesoDe,
@@ -182,16 +183,10 @@ export type PendienteMenu = {
 /**
  * Las personas con algo por decidir y desde cuándo espera lo más viejo: su identidad enviada, un
  * vehículo en revisión o un papel suyo pendiente. Cada parte va por su índice de estado.
+ * C-ESPERANDO-AL-CONDUCTOR (18 dic 2026, Richard): SOLO cuenta lo que espera una decisión del EQUIPO (un
+ * botón verde por tocar). Lo que ya se pidió de nuevo y espera al conductor no suma al número del menú.
  */
-export const POR_DECIDIR_PERSONAS = `SELECT id, MIN(desde) AS desde FROM (
-    SELECT usuario_id AS id, enviado_en AS desde FROM kyc WHERE estado = 'pendiente'
-    UNION ALL SELECT conductor_id, actualizado_en FROM vehiculos WHERE estado = 'en_revision'
-    UNION ALL SELECT conductor_id, creado_en FROM conductor_documentos WHERE estado = 'pendiente'
-    -- C-POR-REVISAR-UNA-COLA: cada documento del vehículo subido y sin revisar (foto del frente, de la
-    -- placa, registro, seguro…), aunque el vehículo ya esté aprobado.
-    UNION ALL SELECT v.conductor_id, d.creado_en FROM vehiculo_documentos d JOIN vehiculos v ON v.id = d.vehiculo_id
-      WHERE d.estado = 'pendiente' AND v.estado NOT IN ('retirado', 'suspendido')
-  ) GROUP BY id`;
+export const POR_DECIDIR_PERSONAS = `SELECT id, MIN(en) AS desde FROM (${SUBIDAS_SQL}) GROUP BY id`;
 /** Horas que una verificación enviada puede esperar antes de volverse urgente. */
 export const HORAS_VERIFICACION_URGENTE = 24;
 export async function pendientesDelMenu(

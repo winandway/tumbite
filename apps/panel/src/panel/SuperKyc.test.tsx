@@ -219,6 +219,28 @@ describe('C-VERIFICACIONES-BANDEJA · la bandeja', () => {
     );
   });
 
+  it('C-ESPERANDO-AL-CONDUCTOR: la tarjeta de «Esperando al conductor» dice en gris qué espera, sin «Nuevo», sin «Por decidir» y sin aprobar en bloque', async () => {
+    bandeja(
+      [
+        fila({
+          porDecidir: [],
+          esperaConductor: ['doc_vehiculo:seguro'],
+          subido: { que: 'doc_vehiculo:seguro', en: haceHoras(23), nuevo: false },
+        }),
+      ],
+      { esperando_conductor: 1 },
+    );
+    render(<SuperKyc base={BASE} idioma="es" id={null} />);
+    await userEvent.click(await screen.findByRole('tab', { name: /Esperando al conductor/ }));
+    expect(await screen.findByTestId('kyc-esperando-conductor')).toHaveTextContent(
+      'Esperando al conductor: el seguro del vehículo',
+    );
+    expect(screen.queryByTestId('kyc-nuevo')).toBeNull();
+    expect(screen.queryByTestId('kyc-subido')).toBeNull();
+    expect(screen.queryByText(/Por decidir/)).toBeNull();
+    expect(screen.queryByTestId('aprobar-verdes')).toBeNull();
+  });
+
   it('una preferencia guardada con la pestaña vieja «vehiculos» abre la cola', () => {
     expect(leerEstado('vehiculos')).toBe('por_revisar');
   });
@@ -227,6 +249,7 @@ describe('C-VERIFICACIONES-BANDEJA · la bandeja', () => {
     const llamadas = bandeja([fila()], {
       cuentas_nuevas: 12,
       por_revisar: 1250,
+      esperando_conductor: 3,
       pueden_trabajar: 4,
       no_pueden: 2,
     });
@@ -237,9 +260,11 @@ describe('C-VERIFICACIONES-BANDEJA · la bandeja', () => {
       .map((t) => t.textContent)
       .filter((x) => !x?.startsWith('Divoox'));
     // Cada bandeja con su contador EXACTO (1.250, nunca «99+»).
-    expect(pestanas.slice(0, 6)).toEqual([
+    expect(pestanas.slice(0, 7)).toEqual([
       'Cuentas nuevas (12)',
       'Documentos por revisar (1.250)',
+      // C-ESPERANDO-AL-CONDUCTOR: lo ya pedido de nuevo va aparte, después de las dos de trabajo.
+      'Esperando al conductor (3)',
       'Pueden trabajar (4)',
       'No pueden trabajar todavía (2)',
       'Rechazadas',

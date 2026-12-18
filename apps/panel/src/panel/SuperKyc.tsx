@@ -120,6 +120,8 @@ type Solicitud = {
   cruces?: CruceDocumento[];
   /** C-KYC-UN-SOLO-LUGAR: lo último que subió y si es «Nuevo» (solo en «Por revisar»). */
   subido?: { que: string; en: string; nuevo: boolean } | null;
+  /** C-ESPERANDO-AL-CONDUCTOR: qué documentos esperan al conductor (solo en esa cola). */
+  esperaConductor?: string[];
   /** C-BANDEJAS-ORDEN-REGISTRO: cuándo se registró la persona (solo en las dos bandejas de trabajo). */
   registrado?: string | null;
   /** El estado de su comercio (negocios). */
@@ -138,6 +140,7 @@ type Ciudad = { id: string; nombre: string; pais: string };
 const ESTADOS = [
   'cuentas_nuevas',
   'por_revisar',
+  'esperando_conductor',
   'pueden_trabajar',
   'no_pueden',
   'rechazado',
@@ -167,7 +170,10 @@ export const leerEstado = (v: string | undefined): Pestana =>
  * C-DOS-BANDEJAS (17 dic 2026): las dos bandejas de trabajo. «Cuentas nuevas» (la de primera, por defecto)
  * y «Documentos por revisar»: quien está en una nunca está en la otra.
  */
-const esCola = (e: Estado) => e === 'cuentas_nuevas' || e === 'por_revisar';
+const esCola = (e: Estado) =>
+  e === 'cuentas_nuevas' || e === 'por_revisar' || e === 'esperando_conductor';
+/** C-ESPERANDO-AL-CONDUCTOR: la cola de lo que ya se pidió de nuevo (nada que decidir; va aparte). */
+const esEspera = (e: Estado) => e === 'esperando_conductor';
 
 /** El nombre con lo que coincidió con la búsqueda resaltado. */
 function Resaltado({ texto, q }: { texto: string; q: string }) {
@@ -415,13 +421,15 @@ function Bandeja({ base, idioma }: { base: string; idioma: Idioma }) {
       ? t.cuentasNuevas
       : e === 'por_revisar'
         ? t.porRevisar
-        : e === 'pueden_trabajar'
-          ? t.puedenTrabajar
-          : e === 'no_pueden'
-            ? t.noPueden
-            : e === 'rechazado'
-              ? t.rechazadas
-              : t.sinEnviar;
+        : e === 'esperando_conductor'
+          ? t.esperandoConductor
+          : e === 'pueden_trabajar'
+            ? t.puedenTrabajar
+            : e === 'no_pueden'
+              ? t.noPueden
+              : e === 'rechazado'
+                ? t.rechazadas
+                : t.sinEnviar;
   const cuantas = (e: Estado) => {
     const n = totales.get(e) ?? 0;
     const exacto = cantidadExacta(n, idioma);
@@ -510,11 +518,13 @@ function Bandeja({ base, idioma }: { base: string; idioma: Idioma }) {
         ? t.cuentasNuevasDetalle
         : pestana === 'por_revisar'
           ? t.porRevisarDetalle
-          : pestana === 'pueden_trabajar'
-            ? t.puedenTrabajarDetalle
-            : pestana === 'no_pueden'
-              ? t.noPuedenDetalle
-              : '';
+          : pestana === 'esperando_conductor'
+            ? t.esperandoConductorDetalle
+            : pestana === 'pueden_trabajar'
+              ? t.puedenTrabajarDetalle
+              : pestana === 'no_pueden'
+                ? t.noPuedenDetalle
+                : '';
   const hayConductores = lista.some((s) => s.rol === 'repartidor');
 
   return (
@@ -664,7 +674,10 @@ function Bandeja({ base, idioma }: { base: string; idioma: Idioma }) {
             role="tab"
             aria-selected={pestana === e}
             className={
-              [pestana === e ? 'activa' : '', esCola(e) && totales.get(e) === 0 ? 'al-dia' : '']
+              [
+                pestana === e ? 'activa' : '',
+                esCola(e) && !esEspera(e) && totales.get(e) === 0 ? 'al-dia' : '',
+              ]
                 .filter(Boolean)
                 .join(' ') || undefined
             }
@@ -682,7 +695,7 @@ function Bandeja({ base, idioma }: { base: string; idioma: Idioma }) {
         {detallePestana ? <p className="suave">{detallePestana}</p> : null}
         {esCola(pestana) || hayConductores ? (
           <div className="fila-botones kyc-verdes">
-            {esCola(pestana) ? (
+            {esCola(pestana) && !esEspera(pestana) ? (
               <button
                 type="button"
                 className="boton exito chico"
@@ -855,7 +868,21 @@ function Bandeja({ base, idioma }: { base: string; idioma: Idioma }) {
                 </span>
               )}
               <div className="kyc-fila-cuerpo">
-                {esCola(estado) && s.subido ? (
+                {esEspera(estado) ? (
+                  <p
+                    className="kyc-subido kyc-espera-conductor"
+                    data-testid="kyc-esperando-conductor"
+                  >
+                    <Insignia tono="apagado">
+                      {t.esperandoDe(
+                        [...new Set((s.esperaConductor ?? []).map((q) => queSubio(t, q)))].join(
+                          ', ',
+                        ),
+                      )}
+                    </Insignia>
+                  </p>
+                ) : null}
+                {esCola(estado) && !esEspera(estado) && s.subido ? (
                   <p className="kyc-subido" data-testid="kyc-subido">
                     {s.subido.nuevo ? (
                       <Insignia tono="pendiente" testId="kyc-nuevo">
@@ -934,7 +961,7 @@ function Bandeja({ base, idioma }: { base: string; idioma: Idioma }) {
                   cara={s.cara ?? null}
                   idioma={idioma}
                 />
-                {esCola(estado) && s.porDecidir?.length ? (
+                {esCola(estado) && !esEspera(estado) && s.porDecidir?.length ? (
                   <ul className="kyc-comprobaciones" aria-label={t.porDecidir}>
                     {s.porDecidir.map((x) => (
                       <li key={x}>
@@ -981,7 +1008,13 @@ function Bandeja({ base, idioma }: { base: string; idioma: Idioma }) {
                   </Insignia>
                 ) : s.estado === 'pendiente' || esCola(estado) ? (
                   <Insignia
-                    tono={horas >= HORAS_URGENTE ? 'problema' : 'pendiente'}
+                    tono={
+                      esEspera(estado)
+                        ? 'apagado'
+                        : horas >= HORAS_URGENTE
+                          ? 'problema'
+                          : 'pendiente'
+                    }
                     testId="kyc-espera"
                   >
                     {t.espera(horas)}
