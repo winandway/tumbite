@@ -195,11 +195,11 @@ export function textoAvisoConductor(
   return idioma === 'en'
     ? {
         titulo: `${n} ${s} ${n === 1 ? 'ride is' : 'rides are'} waiting in ${zona} right now`,
-        cuerpo: `${n === 1 ? 'A rider is' : `${n} riders are`} waiting for a ${s} driver in ${zona}. Open Divoox Driver and go online if you can take ${n === 1 ? 'it' : 'them'}.`,
+        cuerpo: `${n === 1 ? 'A rider is' : `${n} riders are`} waiting for a ${s} ride in ${zona}. Open Divoox Driver and go online if you can take ${n === 1 ? 'it' : 'them'}.`,
       }
     : {
         titulo: `Hay ${n} ${n === 1 ? 'viaje' : 'viajes'} de ${s} esperando en ${zona} ahora`,
-        cuerpo: `${n === 1 ? 'Hay un cliente esperando' : `Hay ${n} clientes esperando`} un conductor de ${s} en ${zona}. Abre Divoox Driver y conéctate si puedes tomarlo${n === 1 ? '' : 's'}.`,
+        cuerpo: `${n === 1 ? 'Hay un cliente esperando' : `Hay ${n} clientes esperando`} un viaje de ${s} en ${zona}. Abre Divoox Driver y conéctate si puedes tomarlo${n === 1 ? '' : 's'}.`,
       };
 }
 

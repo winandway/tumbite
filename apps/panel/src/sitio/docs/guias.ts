@@ -3216,7 +3216,7 @@ const es: SeccionDocs[] = [
         capturas: [
           {
             src: '/docs/driver-aviso-viajes-cerca-es.webp',
-            alt: 'El aviso de Divoox Driver en el celular: «Hay 3 viajes de Carro esperando en Ciudad Ejemplo ahora. Hay 3 clientes esperando un conductor de Carro en Ciudad Ejemplo. Abre Divoox Driver y conéctate si puedes tomarlos.»',
+            alt: 'El aviso de Divoox Driver en el celular: «Hay 3 viajes de Carro esperando en Ciudad Ejemplo ahora. Hay 3 clientes esperando un viaje de Carro en Ciudad Ejemplo. Abre Divoox Driver y conéctate si puedes tomarlos.»',
             pie: 'Así llega el aviso de viajes cerca. La ciudad de la imagen es de ejemplo.',
           },
           {
@@ -10057,7 +10057,7 @@ const en: SeccionDocs[] = [
         capturas: [
           {
             src: '/docs/driver-aviso-viajes-cerca-en.webp',
-            alt: 'The Divoox Driver alert on the phone: “3 Car rides are waiting in Example City right now. 3 riders are waiting for a Car driver in Example City. Open Divoox Driver and go online if you can take them.”',
+            alt: 'The Divoox Driver alert on the phone: “3 Car rides are waiting in Example City right now. 3 riders are waiting for a Car ride in Example City. Open Divoox Driver and go online if you can take them.”',
             pie: 'This is how the rides-nearby alert arrives. The city in the image is an example.',
           },
           {
