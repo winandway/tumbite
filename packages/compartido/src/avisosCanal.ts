@@ -17,6 +17,13 @@ export const CANAL_OFERTAS = 'ofertas';
 export const SONIDO_OFERTAS = 'oferta_larga.wav';
 export const CAPACIDAD_OFERTAS_BUCLE = 'ofertas-bucle';
 
+/**
+ * C-TIMBRE-BIENVENIDA (18 dic 2026): la app Driver que trae la tarjeta «Vamos a probar que te lleguen
+ * los viajes» se lo dice al servidor con esta capacidad. Así el aviso de «tu cuenta está lista» solo
+ * habla de la prueba a quien tiene una app que la sabe hacer.
+ */
+export const CAPACIDAD_TIMBRE_BIENVENIDA = 'timbre-bienvenida';
+
 export function canalOfertas(
   extra: Record<string, unknown> | null | undefined,
   importanciaMax: number,
@@ -75,6 +82,7 @@ export const capacidadCanal = (canal: CanalExtra) => `canal-${canal.replace('_',
 /** Todas las capacidades que el servidor entiende (lo demás que mande una app se ignora). */
 export const CAPACIDADES_AVISOS: readonly string[] = [
   CAPACIDAD_OFERTAS_BUCLE,
+  CAPACIDAD_TIMBRE_BIENVENIDA,
   ...CANALES_EXTRA.map(capacidadCanal),
 ];
 

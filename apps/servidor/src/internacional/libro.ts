@@ -1,4 +1,5 @@
 import { ErrorDatos } from '../validar';
+import { baseReal } from '../agrupador';
 import { sentenciaVencerRegaloConductor } from '../regaloConductorVence';
 
 export type Bolsillo =
@@ -473,7 +474,7 @@ export async function saludLibro(db: D1Database): Promise<'ok' | 'error'> {
     return conc.libroNegativos > 0 ? 'error' : 'ok';
   // Sin reloj: la suma se hace aquí. Un «ok» se recuerda 60 segundos en este aislado (varias
   // llamadas seguidas no vuelven a sumar); un «error» nunca se recuerda.
-  const recordado = libroOkHasta.get(db);
+  const recordado = libroOkHasta.get(baseReal(db));
   if (recordado && recordado > Date.now()) return 'ok';
   const f = await db
     .prepare(
@@ -481,10 +482,10 @@ export async function saludLibro(db: D1Database): Promise<'ok' | 'error'> {
     )
     .first<{ n: number }>();
   if (Number(f?.n ?? 0) > 0) {
-    libroOkHasta.delete(db);
+    libroOkHasta.delete(baseReal(db));
     return 'error';
   }
-  libroOkHasta.set(db, Date.now() + LIBRO_OK_RECORDADO_MS);
+  libroOkHasta.set(baseReal(db), Date.now() + LIBRO_OK_RECORDADO_MS);
   return 'ok';
 }
 

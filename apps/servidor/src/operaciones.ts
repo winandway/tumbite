@@ -1,3 +1,4 @@
+import { sqlPruebaSinRealesDeCliente } from './pruebaSinReales';
 import {
   SEGUNDOS_OFERTA_OPERACION,
   leerSegundosOferta,
@@ -408,6 +409,8 @@ export async function candidatosParaOperacion(
     zonaId: string;
     lat: number;
     lng: number;
+    /** C-CONDUCTOR-PRUEBA-ZONA-PRUEBA: quién pidió (si es cuenta de prueba, el conductor de prueba sí recibe). */
+    clienteId?: string | null;
     /** C-RADIO-OFERTA-PRECIO: hasta dónde se ofrece ESTE viaje ahora (sin dato, el techo absoluto). */
     radioKm?: number;
     /** C-DESPACHO-POR-RONDAS: cuánto lleva buscando (sin dato, solo la ubicación fresca). */
@@ -428,7 +431,9 @@ export async function candidatosParaOperacion(
           AND NOT EXISTS (SELECT 1 FROM ofertas f WHERE f.repartidor_id = e.conductor_id AND f.estado = 'ofrecida')
           -- C-REOFERTA-VENCIDA: fuera quien la rechazó o la tiene; vuelve quien la dejó vencer.
           AND ${puedeRecibirOferta('?', 'e.conductor_id')}
-          ${reglasDeVehiculo(CATEGORIA_DEL_VIAJE)}`,
+          ${reglasDeVehiculo(CATEGORIA_DEL_VIAJE)}
+          -- C-CONDUCTOR-PRUEBA-ZONA-PRUEBA: una cuenta de prueba en zona de prueba nunca recibe un viaje real.
+          AND ${sqlPruebaSinRealesDeCliente('?')}`,
     )
     .bind(
       op.id,
@@ -444,6 +449,8 @@ export async function candidatosParaOperacion(
       op.id,
       // C-CARGA-REFRIGERADA
       op.id,
+      // C-CONDUCTOR-PRUEBA-ZONA-PRUEBA: el cliente del viaje (sin dato, se trata como cliente real)
+      op.clienteId ?? null,
     )
     .all<{
       conductor_id: string;
@@ -517,6 +524,7 @@ async function candidatosVisitantes(
     zonaId: string;
     lat: number;
     lng: number;
+    clienteId?: string | null;
     minutosBuscando?: number;
   },
 ): Promise<Candidato[]> {
@@ -542,7 +550,10 @@ async function candidatosVisitantes(
               AND NOT EXISTS (SELECT 1 FROM conductor_ocupacion c WHERE c.conductor_id = e.conductor_id)
               AND NOT EXISTS (SELECT 1 FROM ofertas_operacion o WHERE o.conductor_id = e.conductor_id AND o.estado = 'ofrecida')
               AND NOT EXISTS (SELECT 1 FROM ofertas f WHERE f.repartidor_id = e.conductor_id AND f.estado = 'ofrecida')
-              ${reglasDeVehiculo('(SELECT categoria FROM viaje_x)')}`,
+              ${reglasDeVehiculo('(SELECT categoria FROM viaje_x)')}
+              -- C-CONDUCTOR-PRUEBA-ZONA-PRUEBA: tampoco un visitante de prueba recibe un viaje real (el
+              -- cliente vive en la base del viaje: aquí no aparece, y se trata como cliente real).
+              AND ${sqlPruebaSinRealesDeCliente('?')}`,
         )
         .bind(
           viaje?.categoria ?? null,
@@ -552,6 +563,7 @@ async function candidatosVisitantes(
           op.zonaId,
           `-${minutosUbicacionBuscando(op.minutosBuscando ?? 0)} minutes`,
           PLAZAS_XL,
+          op.clienteId ?? null,
         )
         .all<{
           conductor_id: string;
@@ -839,9 +851,16 @@ async function turnoExclusivo(
           AND NOT EXISTS (SELECT 1 FROM conductor_ocupacion c WHERE c.conductor_id = ?1)
           AND NOT EXISTS (SELECT 1 FROM ofertas_operacion o WHERE o.conductor_id = ?1 AND o.estado = 'ofrecida')
           AND NOT EXISTS (SELECT 1 FROM ofertas f WHERE f.repartidor_id = ?1 AND f.estado = 'ofrecida')
+          AND ${sqlPruebaSinRealesDeCliente('?5')}
         LIMIT 1`,
     )
-    .bind(pref, op.servicio_id, op.zona_id, `-${MINUTOS_UBICACION_CONFIANZA} minutes`)
+    .bind(
+      pref,
+      op.servicio_id,
+      op.zona_id,
+      `-${MINUTOS_UBICACION_CONFIANZA} minutes`,
+      op.cliente_id,
+    )
     .first<{
       conductor_id: string;
       vehiculo_id: string;
@@ -1243,6 +1262,7 @@ export async function repartirOperaciones(
       db,
       {
         id: op.id,
+        clienteId: op.cliente_id,
         servicioId: op.servicio_id,
         zonaId: op.zona_id,
         lat: op.origen_lat,

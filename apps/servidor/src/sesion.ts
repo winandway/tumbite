@@ -127,6 +127,26 @@ export function rolDeSesion(
   return fila.rol;
 }
 
+/**
+ * C-ESCUDO-BASE (plan V4, etapa 0): en una LECTURA, la persona de una sesión que no es del equipo interno
+ * sale de esta memoria (15 s, por copia del servidor) en vez de leerse en la base en cada petición. Toda
+ * escritura la vuelve a leer en la base (los permisos y el saldo se verifican al autorizar cada
+ * operación) y borra la copia. Apagada en las pruebas, salvo en las del escudo.
+ */
+export const MS_SESION_EN_MEMORIA = 15_000;
+const sesionesEnMemoria = new Map<string, { hasta: number; usuario: UsuarioSesion }>();
+let sesionMemoriaForzada: boolean | null = null;
+export function _forzarSesionEnMemoria(v: boolean | null) {
+  sesionMemoriaForzada = v;
+  sesionesEnMemoria.clear();
+}
+const sesionMemoriaEncendida = () =>
+  sesionMemoriaForzada ??
+  !(
+    typeof process !== 'undefined' &&
+    Boolean((process as { env?: Record<string, string> }).env?.VITEST)
+  );
+
 /** Carga la persona de la sesión (si hay). No bloquea: eso lo hace exigir(). */
 export const cargarSesion: MiddlewareHandler<{ Bindings: Env; Variables: Variables }> = async (
   c,
@@ -143,8 +163,31 @@ export const cargarSesion: MiddlewareHandler<{ Bindings: Env; Variables: Variabl
   // C-BASE-POR-PAIS (fase 2): la sesión se lee en la base de SU celda (la de su token), aunque los
   // datos de la petición vengan de otra (la mirada del equipo).
   const db = baseDeSesion(c.env);
+  // C-BASE-POR-PAIS (fase 2): la mirada a otra celda es solo del equipo interno y de los Gerentes de
+  // una zona de esa celda. Cualquier otra petición que la pida (o sin sesión válida): 403, sin leer
+  // ni escribir nada en la base que pidió. Vale IGUAL para la sesión que sale de la memoria
+  // (C-ESCUDO-BASE): por eso las dos salidas pasan por aquí.
+  // C-COMIDA-DEL-VISITANTE: leer el catálogo de otro estado no es una mirada (solo rutas de lectura).
+  const seguir = async () => {
+    if (esMirada(c.env) && !c.env.LECTURA_DEL_LUGAR) {
+      const u = c.get('usuario');
+      if (!u || !(await puedeMirar(c.env, u)))
+        return c.json({ error: 'No tienes acceso a esa región.' }, 403);
+      await reflejarEnCelda(c.env.DB, u);
+    }
+    await next();
+  };
   if (token && db) {
     const sesionId = await sha256(token);
+    const lectura = c.req.method === 'GET' || c.req.method === 'HEAD';
+    if (sesionMemoriaEncendida()) {
+      const guardada = sesionesEnMemoria.get(sesionId);
+      if (lectura && guardada && guardada.hasta > Date.now()) {
+        c.set('usuario', { ...guardada.usuario });
+        return seguir();
+      }
+      if (!lectura) sesionesEnMemoria.delete(sesionId);
+    }
     const fila = await consultaSesion(db, sesionId).first<FilaSesion>();
     // C-SESION-OTRO-TELEFONO: la llave ya no abre ninguna sesión. Si el servidor la cerró (el conductor
     // entró en otro teléfono), se dice el motivo en el 401 para que la app lo explique. Solo se lee
@@ -170,7 +213,7 @@ export const cargarSesion: MiddlewareHandler<{ Bindings: Env; Variables: Variabl
       } = fila;
       // C-CUENTA-UNICA-SUSPENSION y C-CUENTA-UNICA: el papel con que actúa (rolDeSesion).
       const rol = rolDeSesion({ rol: usuario.rol, papel, estado_papel });
-      if (!rol) return next();
+      if (!rol) return seguir();
       usuario.rol = rol;
       // C-SESION-SE-RENUEVA: una escritura al día como mucho (la condición se repite en el UPDATE
       // para que dos peticiones a la vez no escriban dos veces). El equipo interno no se renueva.
@@ -208,15 +251,20 @@ export const cargarSesion: MiddlewareHandler<{ Bindings: Env; Variables: Variabl
               .bind(actua_como, usuario.id)
               .first<Usuario>()
           : null;
-        c.set(
-          'usuario',
-          negocio
-            ? {
-                ...negocio,
-                persona: { id: usuario.id, nombre: usuario.nombre, correo: usuario.correo },
-              }
-            : usuario,
-        );
+        const quien: UsuarioSesion = negocio
+          ? {
+              ...negocio,
+              persona: { id: usuario.id, nombre: usuario.nombre, correo: usuario.correo },
+            }
+          : usuario;
+        c.set('usuario', quien);
+        if (lectura && sesionMemoriaEncendida()) {
+          if (sesionesEnMemoria.size >= 5_000) sesionesEnMemoria.clear();
+          sesionesEnMemoria.set(sesionId, {
+            hasta: Date.now() + MS_SESION_EN_MEMORIA,
+            usuario: quien,
+          });
+        }
       } else {
         // C-PERMISOS-FINOS: el cálculo vive en la sesión; solo se rehace si falta o cambió algo.
         let interno = accesoGuardado(permisos_json);
@@ -246,17 +294,7 @@ export const cargarSesion: MiddlewareHandler<{ Bindings: Env; Variables: Variabl
       }
     }
   }
-  // C-BASE-POR-PAIS (fase 2): la mirada a otra celda es solo del equipo interno y de los Gerentes de
-  // una zona de esa celda. Cualquier otra petición que la pida (o sin sesión válida): 403, sin leer
-  // ni escribir nada en la base que pidió.
-  // C-COMIDA-DEL-VISITANTE: leer el catálogo de otro estado no es una mirada (solo rutas de lectura).
-  if (esMirada(c.env) && !c.env.LECTURA_DEL_LUGAR) {
-    const u = c.get('usuario');
-    if (!u || !(await puedeMirar(c.env, u)))
-      return c.json({ error: 'No tienes acceso a esa región.' }, 403);
-    await reflejarEnCelda(c.env.DB, u);
-  }
-  await next();
+  return seguir();
 };
 
 /** ¿Puede esta sesión mirar la celda de la petición? El equipo, siempre; un Gerente, la de sus zonas. */

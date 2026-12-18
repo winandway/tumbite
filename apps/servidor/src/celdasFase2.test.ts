@@ -10,7 +10,7 @@ import {
 } from './celdas';
 import type { Env } from './env';
 import { crearBasePruebas } from './pruebas/d1';
-import { CLAVE_REFLEJO } from './sesion';
+import { CLAVE_REFLEJO, _forzarSesionEnMemoria } from './sesion';
 import { claveMarca } from './reloj';
 
 /**
@@ -18,7 +18,10 @@ import { claveMarca } from './reloj';
  * equipo mira las demás celdas (una o todas a la vez) sin mudarse. Ficha:
  * docs/investigaciones-rea/2026-12-09-base-por-pais.md §8.
  */
-afterEach(() => vi.unstubAllGlobals());
+afterEach(() => {
+  vi.unstubAllGlobals();
+  _forzarSesionEnMemoria(null);
+});
 
 const PRUEBAS = 'https://staging.tumbite.com';
 const ejecucion = {
@@ -150,6 +153,35 @@ describe('C-BASE-POR-PAIS fase 2: la mirada del equipo', { timeout: 30_000 }, ()
         })
       ).estado,
     ).toBe(403);
+  });
+
+  it('con la sesión en memoria (C-ESCUDO-BASE) la mirada a otra celda sigue cerrada: 403', async () => {
+    _forzarSesionEnMemoria(true);
+    const m = mundoCeldas();
+    const luis = await m.cuenta('VE-CAR-VALENCIA');
+    // Su lectura normal guarda la sesión en la memoria del servidor.
+    expect((await m.llamar('GET', '/datos/cuentas/yo', undefined, luis.token)).estado).toBe(200);
+    const r = await m.llamar('GET', '/datos/cuentas/yo', undefined, luis.token, {
+      [CABECERA_CELDA]: 'VE-ARA',
+    });
+    expect(r.estado).toBe(403);
+    expect(await contar(m.DB_VE_ARAGUA, luis.correo)).toBe(0);
+  });
+
+  it('una sesión de un papel suspendido tampoco mira otra celda: 403 (ni en rutas públicas)', async () => {
+    const m = mundoCeldas();
+    const luis = await m.cuenta('VE-CAR-VALENCIA');
+    for (const db of [m.DB, m.DB_VE_CARABOBO])
+      await db
+        .prepare(
+          "INSERT OR REPLACE INTO usuario_papeles (usuario_id, papel, estado) VALUES (?, 'cliente', 'suspendido')",
+        )
+        .bind(luis.id)
+        .run();
+    const r = await m.llamar('GET', '/datos/version', undefined, luis.token, {
+      [CABECERA_CELDA]: 'VE-ARA',
+    });
+    expect(r.estado).toBe(403);
   });
 
   it('un Gerente con dos estados (vive en Carabobo) mira Aragua, donde tiene zona', async () => {

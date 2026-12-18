@@ -4,6 +4,7 @@
 // apps/servidor/src/novedades/tipo.ts (C-AVISOS-GENERALES, C-NOVEDADES-UN-ARCHIVO).
 import type { NovedadConductores } from './novedades/tipo';
 import novedad_2026_12_18_trabaja_en_otro_estado from './novedades/novedad-2026-12-18-trabaja-en-otro-estado';
+import novedad_2026_12_18_prueba_timbre from './novedades/novedad-2026-12-18-prueba-timbre';
 import novedad_2026_12_17_viajes_cerca from './novedades/novedad-2026-12-17-viajes-cerca';
 import novedad_2026_12_17_tu_flota from './novedades/novedad-2026-12-17-tu-flota';
 import novedad_2026_12_17_oferta_boton_fijo from './novedades/novedad-2026-12-17-oferta-boton-fijo';
@@ -39,6 +40,7 @@ export type { NovedadConductores } from './novedades/tipo';
 // prettier-ignore
 export const NOVEDADES_CONDUCTORES: readonly NovedadConductores[] = [
   novedad_2026_12_18_trabaja_en_otro_estado,
+  novedad_2026_12_18_prueba_timbre,
   novedad_2026_12_17_viajes_cerca,
   novedad_2026_12_17_tu_flota,
   novedad_2026_12_17_oferta_boton_fijo,

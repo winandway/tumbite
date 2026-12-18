@@ -44,6 +44,11 @@ import { QueTeFalta } from './piezas/QueTeFalta';
 import { BajarApp } from './piezas/BajarApp';
 import { PedirBateria, usePedirBateria } from './piezas/PedirBateria';
 import {
+  HojaTimbreBienvenida,
+  TarjetaTimbreBienvenida,
+  useTimbreBienvenida,
+} from './timbreBienvenida/TimbreBienvenida';
+import {
   AvisoDesconectado,
   AvisoWebSegundoPlano,
   usePantallaEncendidaWeb,
@@ -308,7 +313,7 @@ import {
   useEnlaceEntrante,
   useRegaloCuenta,
 } from '@tumbite/movil';
-import { pantallaDeEnlaceDriver } from '@tumbite/compartido';
+import { desdeGananciasInicio, pantallaDeEnlaceDriver } from '@tumbite/compartido';
 
 /** C-CAMARA-EN-TODA-SUBIDA: la cámara del teléfono, para la pieza común «Tomar foto». */
 const CAMARA = {
@@ -1414,6 +1419,14 @@ export function Inicio() {
   const ofertaComida = ofertaComidaParaMostrar(ofertas, vencidasAqui);
   // C-AVISOS-PARA-TODOS: conectado sin avisos, la hoja que lo dice (con descanso; la oferta va primero).
   const hojaSinAvisos = useHojaSinAvisos(Boolean(ofertaViaje || ofertaComida));
+  // C-TIMBRE-BIENVENIDA (18 dic 2026, Richard): «Vamos a probar que te lleguen los viajes». La tarjeta sale
+  // con la cuenta aprobada y estando conectado; la oferta de prueba manda sobre la hoja (la oferta va primero).
+  const timbre = useTimbreBienvenida({
+    api,
+    idioma,
+    conectado: !!estado?.conectado,
+    ocupado: Boolean(ofertaViaje || ofertaComida || viajeActivo),
+  });
 
   // C-FLEX-EXCLUSIVO (Richard, 16 nov 2026): con un bloque de Flex, el inicio cambia entero al modo
   // bloque (la ruta, con la banda «todo lo demás está desconectado»). Comida, envíos y viajes no se
@@ -2154,12 +2167,8 @@ export function Inicio() {
   const viajeActivoId = viajeActivo?.id ?? null;
   useEffect(() => {
     let vivo = true;
-    const ahora = new Date();
-    const inicioMes = new Date(ahora.getFullYear(), ahora.getMonth(), 1);
-    const inicioSemana = new Date(ahora);
-    inicioSemana.setDate(ahora.getDate() - ((ahora.getDay() + 6) % 7));
-    // Un día de margen: el servidor filtra en UTC y aquí se filtra con la fecha local.
-    const desde = new Date(Math.min(inicioMes.getTime(), inicioSemana.getTime()) - 86_400_000);
+    // C-BASE-CARGA: la misma fecha que pide el arranque (así sale de lo que ya trajo).
+    const desde = desdeGananciasInicio();
     api
       .pedir<{
         pedidos: {
@@ -2176,7 +2185,7 @@ export function Inicio() {
           moneda: string;
           montoLocal: number | null;
         }[];
-      }>('GET', `/datos/repartidor/ganancias?desde=${desde.toISOString().slice(0, 10)}`)
+      }>('GET', `/datos/repartidor/ganancias?desde=${desde}`)
       .then((g) => {
         if (!vivo) return;
         setCobrosEnMano([
@@ -2711,6 +2720,7 @@ export function Inicio() {
           alIrAAjustes={bateria.alIrAAjustes}
           alListo={bateria.comprobar}
         />
+        <HojaTimbreBienvenida timbre={timbre} idioma={idioma} conectado={!!estado?.conectado} />
         <View style={{ flex: 1 }}>
           {sinScroll ? (
             <View style={{ flex: 1 }}>{cuerpo}</View>
@@ -3530,6 +3540,11 @@ export function Inicio() {
             miGerente={miGerente}
             alVerEquipo={() => setVista('miEquipo')}
           />
+        }
+        timbre={
+          timbre.estado?.puede || timbre.estado?.motivoNo === 'desconectado'
+            ? { conectado: !!estado?.conectado, alTocar: timbre.abrir }
+            : null
         }
         alIr={(v) => {
           if (v === 'ayuda') setAyudaEnChat(false);
@@ -4787,6 +4802,7 @@ export function Inicio() {
           (antes, los primeros días): está en Cuenta › «Tu zona y soporte». */}
       {/* C-REGISTRO-TODO-EL-PAIS: su ciudad, y si espera que abramos ahí, dicho con claridad. */}
       <AvisoLugarCuenta rol="repartidor" />
+      <TarjetaTimbreBienvenida timbre={timbre} idioma={idioma} />
       <QueTeFalta
         api={api}
         idioma={idioma}

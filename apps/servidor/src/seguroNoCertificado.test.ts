@@ -7,7 +7,9 @@
  * reconoce, se lo dice al conductor amable (es una confusión, no una trampa) y nunca lo aprueba.
  */
 import { afterEach, describe, expect, it } from 'vitest';
-import { casillaSeguro } from '@tumbite/compartido';
+import { readFileSync, readdirSync, statSync } from 'node:fs';
+import { join } from 'node:path';
+import { casillaSeguro, filaSeguro } from '@tumbite/compartido';
 import { mundo } from './pruebas/ayuda';
 import { comoMotivo } from './robotIdentidad';
 import { guardar, lecturasDePapeles, papelesPorLeer } from './lecturaPapeles';
@@ -253,3 +255,52 @@ describe('C-SEGURO-NO-CERTIFICADO: los seguros leídos antes de la marca se leen
     expect((await papelesPorLeer(db, [c.id])).length).toBe(0);
   });
 });
+
+describe('C-SEGURO-NO-CERTIFICADO: toda lista de papeles del vehículo en Driver dice qué seguro va', () => {
+  it('la fila del seguro: nombre claro; la ayuda se quita cuando ya está aprobado o en revisión', () => {
+    expect(filaSeguro('registro', 'VE', false)).toBeNull();
+    expect(filaSeguro('seguro', 'VE', false)).toEqual({
+      nombre: 'Póliza de seguro del vehículo (RCV)',
+      ayuda: 'La que te dio tu aseguradora. No el certificado médico ni la licencia.',
+    });
+    expect(filaSeguro('seguro', 'VE', false, 'rechazado')?.ayuda).toMatch(
+      /No el certificado médico/,
+    );
+    expect(filaSeguro('seguro', 'VE', false, 'aprobado')?.ayuda).toBeUndefined();
+    expect(filaSeguro('seguro', 'VE', false, 'pendiente')?.ayuda).toBeUndefined();
+    // Sin subir: la ayuda va (el 18 dic la tapaba «Sin subir» en la pantalla real).
+    expect(filaSeguro('seguro', 'VE', false, undefined)?.ayuda).toMatch(/No el certificado médico/);
+    expect(filaSeguro('seguro', 'US', true)?.nombre).toBe('Vehicle insurance policy');
+  });
+
+  it('las tres pantallas que suben papeles del vehículo usan la misma pieza (el 18 dic dos decían «Seguro»)', () => {
+    const repartidor = join(__dirname, '..', '..', 'repartidor', 'src');
+    // Toda pantalla de Driver que sube papeles del vehículo entra en esta lista (una nueva la rompe).
+    const conSubida = archivosTsx(repartidor).filter((f) =>
+      readFileSync(join(repartidor, f), 'utf8').includes('documentos?tipo='),
+    );
+    expect(conSubida.sort()).toEqual([
+      'servicios/PerfilAcordeon.tsx',
+      'vehiculo/AgregarVehiculo.tsx',
+      'viajes/AltaPasajeros.tsx',
+    ]);
+    for (const archivo of conSubida) {
+      const codigo = readFileSync(join(repartidor, archivo), 'utf8');
+      expect(codigo, archivo).toMatch(/filaSeguro\(/);
+      expect(codigo, archivo).toMatch(/(filaSeguro\([^)]*\)|seguro)\?\.nombre/);
+      // La ayuda va ANTES que el texto del estado («Sin subir» la tapaba en la pantalla real).
+      expect(codigo, archivo).toMatch(
+        /(filaSeguro\([^)]*\)|seguro)\?\.ayuda\s*\?\?\s*\(dice\.texto/,
+      );
+    }
+  });
+});
+
+/** Los .tsx de una carpeta, con su ruta relativa (sin pruebas). */
+function archivosTsx(raiz: string, dentro = ''): string[] {
+  return readdirSync(join(raiz, dentro)).flatMap((n) => {
+    const rel = dentro ? `${dentro}/${n}` : n;
+    if (statSync(join(raiz, rel)).isDirectory()) return archivosTsx(raiz, rel);
+    return n.endsWith('.tsx') && !n.includes('.test.') ? [rel] : [];
+  });
+}

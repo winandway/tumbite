@@ -1,4 +1,5 @@
 import { bonoBienvenidaDe } from '../saldoConductores';
+import { timbreDeConductor } from '../timbreBienvenida';
 import { Hono } from 'hono';
 import { barraActivacion } from '../activacion';
 import type { Env } from '../env';
@@ -44,7 +45,13 @@ activacion.get('/admin/conductores/:id/kyc', async (c) => {
   await esConductor(db, id);
   c.header('cache-control', 'private, no-store');
   // C-BONO-VISIBLE: donde se aprueba se ve si le llegó el bono de bienvenida (o por qué todavía no).
-  return c.json({ ...(await fichaKyc(db, id, c.env)), bono: await bonoBienvenidaDe(db, id) });
+  // C-TIMBRE-BIENVENIDA: y si el timbre de su teléfono ya se probó («Timbre: probado ✓ / falló»).
+  const [ficha, bono, timbre] = await Promise.all([
+    fichaKyc(db, id, c.env),
+    bonoBienvenidaDe(db, id),
+    timbreDeConductor(db, id),
+  ]);
+  return c.json({ ...ficha, bono, timbre });
 });
 
 /** La luz de una página de las listas (Verificaciones y Repartidores), de una sola vez. */

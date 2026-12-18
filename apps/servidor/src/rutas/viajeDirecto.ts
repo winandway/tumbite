@@ -13,6 +13,7 @@ import { type Variables, base, exigir } from '../sesion';
 import { ErrorDatos } from '../validar';
 import { asegurarCodigoRepartidor } from '../cuentaPais';
 import { TEXTO_DIRECTO } from '../viajeDirectoTextos';
+import { sqlPruebaSinRealesDeCliente } from '../pruebaSinReales';
 
 export { TEXTO_DIRECTO };
 
@@ -123,7 +124,8 @@ export async function buscarConductorDirecto(
         WHERE e.servicio_id = ?1 AND e.zona_id = ?2 AND e.lat IS NOT NULL
           AND e.ubicacion_en > datetime('now', ?3)
           AND (r.codigo = ?4 OR (?5 <> '' AND substr(r.codigo, -6) = ?5))
-          AND e.conductor_id <> ?6`,
+          AND e.conductor_id <> ?6
+          AND ${sqlPruebaSinRealesDeCliente('?6')}`,
     )
     .bind(
       cot.servicio_id,

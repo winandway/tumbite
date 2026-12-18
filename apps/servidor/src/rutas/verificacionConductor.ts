@@ -1,3 +1,4 @@
+import { agrupador } from '../agrupador';
 import { anotarCamisa } from '../fotoCamisa';
 import { VERSION_AVISO_IA, VERSION_AVISO_IA_ANTERIOR } from '../avisoIaVersion';
 import { Hono } from 'hono';
@@ -447,7 +448,14 @@ verificacionConductor.get('/conductor/verificacion', async (c) => {
   const db = base(c);
   // La cuenta nueva de un país con plazo nace con él (una sola escritura, la primera vez).
   await empezarPlazo(c.env, db, u.id, 'registro');
-  const [g, e] = await Promise.all([graciaDe(db, u.id), estadoVerificacion(db, u.id)]);
+  // C-BASE-CARGA: las cuatro lecturas a la vez, en un lote (eran dos tandas y dos lecturas sueltas).
+  const lote = agrupador(db);
+  const [g, e, permiso, avisoPendiente] = await Promise.all([
+    graciaDe(lote, u.id),
+    estadoVerificacion(lote, u.id),
+    permisoIa(lote, u.id),
+    avisoIaPendiente(lote, u.id, c.req.query('aviso')),
+  ]);
   // C-FOTO-CARA-A-LA-VISTA: Driver le pide la cara para empezar (la tarjeta del inicio le toca). Una
   // fila la primera vez; solo mientras falte (después ya no se intenta escribir).
   if (
@@ -469,9 +477,9 @@ verificacionConductor.get('/conductor/verificacion', async (c) => {
     },
     perfil: { nombre: u.nombre, tieneCara: e.tieneCara },
     consentimiento: e.consentimiento,
-    permisoIa: await permisoIa(db, u.id),
+    permisoIa: permiso,
     // C-AVISO-IA-UNICO: la app muestra la pantalla del aviso (una vez) mientras esto sea verdadero.
-    avisoIaPendiente: await avisoIaPendiente(db, u.id, c.req.query('aviso')),
+    avisoIaPendiente: avisoPendiente,
     // C-LICENCIA-REVERSO-OPCIONAL: los pasos opcionales solo van a la app que sabe saltarlos (la pide
     // con `?opcionales=1`); la ya publicada sigue viendo solo lo que se exige.
     pasos: [...e.pasos, ...(c.req.query('opcionales') === '1' ? e.opcionales : [])].map((paso) => {

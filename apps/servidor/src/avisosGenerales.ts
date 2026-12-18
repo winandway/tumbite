@@ -1,3 +1,4 @@
+import { TOPE_DESPERTAR_POR_MINUTO } from './despertarConTope';
 import {
   BOTONES_AVISO_GENERAL,
   type AvisoGeneralConductor,
@@ -298,8 +299,12 @@ export async function ponerASalir(db: D1Database, aviso: FilaAviso, quien: strin
 /** Reintentos: el segundo a los 2 minutos, el tercero a los 10; después queda fallido. */
 export const REINTENTOS_AVISO_MIN = [2, 10] as const;
 export const INTENTOS_AVISO = REINTENTOS_AVISO_MIN.length + 1;
-/** Cuántos conductores atiende el reloj por vuelta (cada minuto): mil en diez minutos, sin apuros. */
-export const CONDUCTORES_POR_VUELTA = 300;
+/**
+ * Cuántos conductores atiende el reloj por vuelta (cada minuto). C-BASE-CARGA: antes 300 (y 100 en el
+ * mismo segundo al mandarlo): cada aviso despierta teléfonos que abren Driver juntos. Ahora el tope
+ * común de las tareas que despiertan conductores: mil en media hora.
+ */
+export const CONDUCTORES_POR_VUELTA = TOPE_DESPERTAR_POR_MINUTO;
 
 export type VueltaAvisos = {
   programadosSalieron: number;

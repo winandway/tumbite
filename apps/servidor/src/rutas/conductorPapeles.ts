@@ -290,6 +290,16 @@ conductorPapeles.get('/admin/conductores/:id/ciudades-destino', async (c) => {
   const db = base(c);
   const id = c.req.param('id');
   const actual = await paisDelConductor(db, id);
+  // C-CONDUCTOR-PRUEBA-ZONA-PRUEBA: las zonas internas de pruebas solo se ofrecen para una cuenta MARCADA
+  // como de prueba (el equipo la pasa ahí para grabar el video que pide Apple).
+  const esPrueba = Number(
+    (
+      await db
+        .prepare("SELECT es_prueba FROM usuarios WHERE id = ? AND rol = 'repartidor'")
+        .bind(id)
+        .first<{ es_prueba: number }>()
+    )?.es_prueba ?? 0,
+  );
   const { results } = await db
     .prepare('SELECT id, nombre, pais FROM zonas WHERE activa = 1 ORDER BY pais, nombre')
     .all<{
@@ -300,7 +310,7 @@ conductorPapeles.get('/admin/conductores/:id/ciudades-destino', async (c) => {
   const acceso = accesoDe(c);
   const ciudades = results
     .filter((z) => z.id !== actual.zona_id)
-    .filter((z) => !(enProduccion(c) && ZONA_DE_PRUEBA.test(z.nombre)))
+    .filter((z) => !(enProduccion(c) && ZONA_DE_PRUEBA.test(z.nombre) && esPrueba !== 1))
     .filter(
       (z) =>
         !acceso ||
@@ -339,7 +349,7 @@ conductorPapeles.put('/admin/conductores/:id/ciudad', async (c) => {
       .first<{ id: string; pais: string | null; nombre: string; codigo_ciudad: string | null }>(),
     db
       .prepare(
-        `SELECT u.id, u.telefono, u.lugar_pais, r.conectado, r.codigo, r.zona_id AS zona_fila,
+        `SELECT u.id, u.telefono, u.lugar_pais, u.es_prueba, r.conectado, r.codigo, r.zona_id AS zona_fila,
                 ${zonaRealSql('r', 'u')} AS zona_real
            FROM usuarios u LEFT JOIN repartidores r ON r.usuario_id = u.id
           WHERE u.id = ? AND u.rol = 'repartidor'`,
@@ -349,6 +359,7 @@ conductorPapeles.put('/admin/conductores/:id/ciudad', async (c) => {
         id: string;
         telefono: string | null;
         lugar_pais: string | null;
+        es_prueba: number | null;
         conectado: number | null;
         codigo: string | null;
         zona_fila: string | null;
@@ -356,8 +367,12 @@ conductorPapeles.put('/admin/conductores/:id/ciudad', async (c) => {
       }>(),
   ]);
   if (!persona) throw new ErrorDatos('No encontramos a esa persona.', undefined, 404);
-  if (!zona || (enProduccion(c) && ZONA_DE_PRUEBA.test(zona.nombre)))
-    throw new ErrorDatos('Esa ciudad no está disponible.', 'zonaId', 404);
+  if (!zona) throw new ErrorDatos('Esa ciudad no está disponible.', 'zonaId', 404);
+  // C-CONDUCTOR-PRUEBA-ZONA-PRUEBA (18 dic 2026): una zona interna de pruebas, en producción, solo recibe
+  // cuentas ya MARCADAS como de prueba (herramienta del equipo para el video de Apple: un conductor que
+  // trabaja). A una cuenta real, 403; el cambio de una cuenta de prueba queda en la auditoría de abajo.
+  if (enProduccion(c) && ZONA_DE_PRUEBA.test(zona.nombre) && Number(persona.es_prueba) !== 1)
+    throw new ErrorDatos('Esa ciudad es solo para cuentas de prueba.', 'zonaId', 403);
   // C-PERMISOS-FINOS: nadie manda a un conductor a una ciudad fuera de su propia zona de trabajo
   // (la ficha de origen ya la comprueba el intermedio).
   const acceso = accesoDe(c);

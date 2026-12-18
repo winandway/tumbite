@@ -116,8 +116,12 @@ describe('C-OPERACIONES-PERFIL en el panel', () => {
     await u.selectOptions(screen.getByTestId('agente-op-vehiculo'), 'moto');
     await u.type(screen.getByLabelText(/PIN/), '2580');
     await u.click(screen.getByTestId('agente-op-guardar'));
+    // Se busca el POST de guardar por su ruta: la revisión del celular (sale sola 400 ms después de
+    // la última tecla) también es un POST, y en una máquina lenta llega antes (18 dic 2026).
+    const guardados = () =>
+      pedidos.filter((p) => p.metodo === 'POST' && p.ruta === '/datos/agent/operations');
     await waitFor(() =>
-      expect(pedidos.find((p) => p.metodo === 'POST')?.cuerpo).toEqual({
+      expect(guardados()[0]?.cuerpo).toEqual({
         nombre: 'Ana Pérez',
         telefono: expect.stringMatching(/555/),
         zonaId: 'zona1',
@@ -126,6 +130,7 @@ describe('C-OPERACIONES-PERFIL en el panel', () => {
         pin: '2580',
       }),
     );
+    expect(guardados()).toHaveLength(1);
   });
 
   it('el Gerente ve «Perfil 3 de 7» en la tarjeta y lo que le falta en la ficha', async () => {

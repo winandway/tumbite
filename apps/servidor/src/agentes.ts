@@ -1,3 +1,4 @@
+import { baseReal } from './agrupador';
 import { conductorDelTipo } from './tipoOperador';
 import { equivalenteLocal, telefonoCanonico } from '@tumbite/compartido';
 import { correosEquipo } from './avisosEquipo';
@@ -1546,7 +1547,7 @@ export async function saludAgentes(
   presentes?: Set<string>,
 ): Promise<'ok' | 'error' | 'pendiente'> {
   // C-LECTURAS-SALUD: un «ok» se recuerda un minuto en el aislado; un «error» nunca.
-  if ((agentesOkHasta.get(db) ?? 0) > Date.now()) return 'ok';
+  if ((agentesOkHasta.get(baseReal(db)) ?? 0) > Date.now()) return 'ok';
   const f = await db
     .prepare(
       `SELECT (SELECT COUNT(*) FROM agentes) AS agentes,
@@ -1574,9 +1575,9 @@ export async function saludAgentes(
     Number(f.vendido) !== Number(f.debido) ||
     Number(f.anulado) !== Number(f.desanotado)
   ) {
-    agentesOkHasta.delete(db);
+    agentesOkHasta.delete(baseReal(db));
     return 'error';
   }
-  agentesOkHasta.set(db, Date.now() + 60_000);
+  agentesOkHasta.set(baseReal(db), Date.now() + 60_000);
   return 'ok';
 }

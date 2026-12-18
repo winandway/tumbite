@@ -1,4 +1,5 @@
 import { type ComercioEquipo, comerciosDelEquipo } from './comerciosEquipo';
+import { baseReal } from './agrupador';
 import { barraActivacion } from './activacion';
 import { agrupador } from './agrupador';
 import { esBaseOcupada } from './baseOcupada';
@@ -205,8 +206,8 @@ const memoria = new WeakMap<
   Map<string, { hasta: number; vista: VistaEquipoLider; armada: number }>
 >();
 function guardadas(db: D1Database) {
-  let m = memoria.get(db);
-  if (!m) memoria.set(db, (m = new Map()));
+  let m = memoria.get(baseReal(db));
+  if (!m) memoria.set(baseReal(db), (m = new Map()));
   return m;
 }
 
@@ -215,7 +216,7 @@ function guardadas(db: D1Database) {
  * hace él mismo, para que lo vea al instante).
  */
 export function olvidarVistaEquipo(db: D1Database, equipoId: string) {
-  memoria.get(db)?.delete(equipoId);
+  memoria.get(baseReal(db))?.delete(equipoId);
   void borrarCompartida(equipoId);
 }
 
@@ -271,7 +272,7 @@ async function borrarCompartida(equipoId: string) {
 
 /** Olvida todas las vistas guardadas de una base (lo usan las pruebas). */
 export function olvidarVistasEquipo(db: D1Database) {
-  memoria.delete(db);
+  memoria.delete(baseReal(db));
 }
 
 async function armarVista(

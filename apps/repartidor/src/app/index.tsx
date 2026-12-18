@@ -8,6 +8,7 @@ import {
   useSesion,
   Text,
 } from '@tumbite/movil';
+import { VERSION_AVISO_IA, rutasArranqueDriver } from '@tumbite/compartido';
 import { Inicio } from '../Inicio';
 import { IMG } from '../piezas/recursos';
 
@@ -47,12 +48,16 @@ function Portada() {
 }
 
 export default function Entrada() {
-  const { cargando, usuario } = useSesion();
+  const { api, cargando, usuario } = useSesion();
   // C-ARRANQUE-CON-MARCA: la pantalla de carga con la marca de la app mientras se lee la sesión.
   if (cargando) return <PantallaCarga />;
   // C-TELEFONO-AL-REGISTRARSE: la cuenta nueva confirma su celular por SMS antes de entrar.
   return usuario ? (
-    <PuertaTelefono key={usuario.id}>
+    // C-BASE-CARGA: todo lo que Inicio pide al abrir llega en una sola petición, en lotes.
+    <PuertaTelefono
+      key={usuario.id}
+      precargar={() => api.precargar(rutasArranqueDriver({ avisoIa: VERSION_AVISO_IA }))}
+    >
       <Inicio />
       {/* C-REGISTRO-TODO-EL-PAIS: la cuenta vieja sin ciudad la elige una vez, sin perder nada. */}
       <PreguntaLugar rol="repartidor" />
