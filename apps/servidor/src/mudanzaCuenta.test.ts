@@ -1,0 +1,262 @@
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { app } from './app';
+import { crearEntrada } from './celdas';
+import type { Env } from './env';
+import { dineroAjeno } from './mudanza';
+import { mudarCuenta, puedeViajar } from './mudanzaCuenta';
+import { asegurarEsquema } from './esquema';
+import { copiarEsquemaDeLaCentral } from './esquemaCelda';
+import { crearBasePruebas } from './pruebas/d1';
+import { crearAlmacenPruebas } from './pruebas/r2';
+
+/**
+ * C-MODO-VISITANTE (18 dic 2026) — Venezuela y todos. La cuenta viaja con la persona: una cuenta se muda
+ * sola, con su sesión y su dinero, a la base del estado donde pide; su dinero queda una sola vez y en una
+ * sola base (C-DINERO-SIGUE-A-LA-CUENTA), y lo del lugar (sus viajes viejos) se queda donde pasó.
+ */
+afterEach(() => vi.unstubAllGlobals());
+
+const ejecucion = {
+  waitUntil: () => undefined,
+  passThroughOnException: () => undefined,
+  props: {},
+} as unknown as ExecutionContext;
+
+function mundo() {
+  vi.stubGlobal('fetch', async () => new Response('{}', { status: 200 }));
+  const DB = crearBasePruebas();
+  const DB_VE_CARABOBO = crearBasePruebas();
+  const { bucket } = crearAlmacenPruebas();
+  const env = { DB, DB_VE_CARABOBO, BUCKET: bucket, CELDAS_ENCENDIDAS: '' } as Env;
+  const entrada = crearEntrada(app);
+  let ip = 0;
+  async function llamar(metodo: string, ruta: string, cuerpo?: unknown, token?: string) {
+    ip++;
+    const res = await entrada.fetch(
+      new Request(`https://staging.tumbite.com${ruta}`, {
+        method: metodo,
+        headers: {
+          'content-type': 'application/json',
+          'cf-connecting-ip': `10.77.0.${ip}`,
+          ...(token ? { authorization: `Bearer ${token}` } : {}),
+        },
+        body: cuerpo === undefined ? undefined : JSON.stringify(cuerpo),
+      }),
+      env,
+      ejecucion,
+    );
+    return { estado: res.status, datos: (await res.json().catch(() => ({}))) as any };
+  }
+  async function cuenta(zona: string, rol: 'cliente' | 'repartidor' = 'cliente') {
+    const correo = `v-${Math.random().toString(36).slice(2)}@ejemplo.com`;
+    const r = await llamar('POST', '/datos/cuentas/registro', {
+      nombre: 'Persona Ejemplo',
+      correo,
+      clave: 'clave-segura-1',
+      rol,
+    });
+    expect(r.estado, JSON.stringify(r.datos)).toBe(201);
+    const id = r.datos.usuario.id as string;
+    for (const db of [DB, DB_VE_CARABOBO])
+      await db
+        .prepare(
+          `INSERT OR IGNORE INTO zonas (id, nombre, pais, moneda, zona_horaria, lat, lng, radio_km, activa)
+           VALUES (?, ?, 'VE', 'VES', 'America/Caracas', 10, -68, 20, 1)`,
+        )
+        .bind(zona, zona)
+        .run();
+    await DB.prepare('UPDATE usuarios SET zona_id = ?, rol = ? WHERE id = ?')
+      .bind(zona, rol, id)
+      .run();
+    return { id, correo, token: r.datos.token as string };
+  }
+  const contar = async (db: D1Database, sql: string, ...v: unknown[]) =>
+    Number(
+      (
+        await db
+          .prepare(sql)
+          .bind(...v)
+          .first<{ n: number | null }>()
+      )?.n ?? 0,
+    );
+  /** La base del estado lista, como la deja la mudanza de un estado al encenderse. */
+  async function prepararCarabobo() {
+    await asegurarEsquema(DB, null, 'DB');
+    await copiarEsquemaDeLaCentral(DB, DB_VE_CARABOBO, ['table']);
+    await asegurarEsquema(DB_VE_CARABOBO, null, 'VE-CAR');
+    await copiarEsquemaDeLaCentral(DB, DB_VE_CARABOBO, ['index', 'trigger']);
+  }
+  return { env, DB, DB_VE_CARABOBO, llamar, cuenta, contar, prepararCarabobo };
+}
+
+describe('la cuenta viaja con la persona (C-MODO-VISITANTE)', { timeout: 60_000 }, () => {
+  it('una clienta de Bolívar se muda a Carabobo y vuelve: su dinero una sola vez, sus viajes viejos donde pasaron', async () => {
+    const m = mundo();
+    await m.prepararCarabobo();
+    const rosa = await m.cuenta('VE-BOL-CIUDADGUAYANA');
+    const otra = await m.cuenta('VE-BOL-CIUDADGUAYANA');
+    // Su dinero: dos asientos del libro, un lote de saldo cargado en Bolívar.
+    for (const [id, monto] of [
+      ['l-1', 1500],
+      ['l-2', -400],
+    ] as const)
+      await m.DB.prepare(
+        `INSERT INTO libro (id, cuenta_id, bolsillo, pais, moneda, monto, concepto) VALUES (?, ?, 'prepago', 'VE', 'USD', ?, 'carga')`,
+      )
+        .bind(id, rosa.id, monto)
+        .run();
+    await m.DB.prepare(
+      `INSERT INTO saldo_cliente_lotes (id, cliente_id, moneda, tipo, origen, zona_id, monto_inicial, restante, movimiento_ref)
+       VALUES ('lote-rosa', ?, 'USD', 'prepago', 'prepago', 'VE-BOL-CIUDADGUAYANA', 800, 800, 'ref-lote-rosa')`,
+    )
+      .bind(rosa.id)
+      .run();
+    // Un viaje viejo suyo en Bolívar: es del lugar, se queda.
+    await m.DB.prepare(
+      `INSERT INTO operaciones (id, servicio_id, tipo_operacion, cliente_id, zona_id, estado_general)
+       VALUES ('op-vieja', 'moto', 'viaje_pasajero', ?, 'VE-BOL-CIUDADGUAYANA', 'terminada')`,
+    )
+      .bind(rosa.id)
+      .run();
+    expect(await puedeViajar(m.DB, rosa.id)).toBe(true);
+
+    const ida = await mudarCuenta(
+      { central: m.DB, origen: m.DB, destino: m.DB_VE_CARABOBO },
+      rosa.id,
+      'VE-CAR',
+    );
+    expect(ida.sesiones).toBeGreaterThan(0);
+    // El dinero viaja en la copia misma; el barrido final es solo la red para lo que entre a la vez.
+    expect(ida.barrido).toBe(0);
+    // En Carabobo: la cuenta de verdad (con su clave) y todo su dinero, una vez.
+    expect(
+      await m.contar(
+        m.DB_VE_CARABOBO,
+        "SELECT COUNT(*) AS n FROM usuarios WHERE id = ? AND clave_hash <> '!reflejo'",
+        rosa.id,
+      ),
+    ).toBe(1);
+    expect(
+      await m.contar(
+        m.DB_VE_CARABOBO,
+        'SELECT SUM(monto) AS n FROM libro WHERE cuenta_id = ?',
+        rosa.id,
+      ),
+    ).toBe(1100);
+    expect(
+      await m.contar(
+        m.DB_VE_CARABOBO,
+        'SELECT SUM(restante) AS n FROM saldo_cliente_lotes WHERE cliente_id = ?',
+        rosa.id,
+      ),
+    ).toBe(800);
+    // En la central: ni un céntimo suyo; la cuenta queda como reflejo para su viaje viejo, que se queda.
+    expect(
+      await m.contar(m.DB, 'SELECT COUNT(*) AS n FROM libro WHERE cuenta_id = ?', rosa.id),
+    ).toBe(0);
+    expect(
+      await m.contar(
+        m.DB,
+        'SELECT COUNT(*) AS n FROM saldo_cliente_lotes WHERE cliente_id = ?',
+        rosa.id,
+      ),
+    ).toBe(0);
+    expect(
+      await m.contar(
+        m.DB,
+        "SELECT COUNT(*) AS n FROM usuarios WHERE id = ? AND clave_hash = '!reflejo'",
+        rosa.id,
+      ),
+    ).toBe(1);
+    expect(
+      await m.contar(m.DB, "SELECT COUNT(*) AS n FROM operaciones WHERE id = 'op-vieja'"),
+    ).toBe(1);
+    expect(
+      await m.contar(
+        m.DB_VE_CARABOBO,
+        "SELECT COUNT(*) AS n FROM operaciones WHERE id = 'op-vieja'",
+      ),
+    ).toBe(0);
+    // Nadie más se mudó, y ningún dinero quedó partido en ninguna de las dos bases.
+    expect(
+      await m.contar(m.DB_VE_CARABOBO, 'SELECT COUNT(*) AS n FROM usuarios WHERE id = ?', otra.id),
+    ).toBe(0);
+    expect(await dineroAjeno(m.DB)).toEqual({});
+    expect(await dineroAjeno(m.DB_VE_CARABOBO)).toEqual({});
+    // La central sabe dónde vive ahora: el directorio y su sesión.
+    expect(
+      await m.contar(
+        m.DB,
+        "SELECT COUNT(*) AS n FROM directorio_cuentas WHERE usuario_id = ? AND celda = 'VE-CAR'",
+        rosa.id,
+      ),
+    ).toBe(1);
+    expect(
+      await m.contar(m.DB, "SELECT COUNT(*) AS n FROM sesiones_en_celda WHERE celda = 'VE-CAR'"),
+    ).toBe(ida.sesiones);
+
+    // Y vuelve a casa: todo regresa, una sola vez.
+    const vuelta = await mudarCuenta(
+      { central: m.DB, origen: m.DB_VE_CARABOBO, destino: m.DB },
+      rosa.id,
+      null,
+    );
+    expect(vuelta.sesiones).toBe(ida.sesiones);
+    expect(
+      await m.contar(
+        m.DB,
+        "SELECT COUNT(*) AS n FROM usuarios WHERE id = ? AND clave_hash <> '!reflejo'",
+        rosa.id,
+      ),
+    ).toBe(1);
+    expect(
+      await m.contar(m.DB, 'SELECT SUM(monto) AS n FROM libro WHERE cuenta_id = ?', rosa.id),
+    ).toBe(1100);
+    expect(
+      await m.contar(
+        m.DB,
+        'SELECT SUM(restante) AS n FROM saldo_cliente_lotes WHERE cliente_id = ?',
+        rosa.id,
+      ),
+    ).toBe(800);
+    expect(
+      await m.contar(
+        m.DB_VE_CARABOBO,
+        'SELECT COUNT(*) AS n FROM libro WHERE cuenta_id = ?',
+        rosa.id,
+      ),
+    ).toBe(0);
+    expect(await dineroAjeno(m.DB)).toEqual({});
+    expect(await dineroAjeno(m.DB_VE_CARABOBO)).toEqual({});
+    expect(
+      await m.contar(
+        m.DB,
+        'SELECT COUNT(*) AS n FROM directorio_cuentas WHERE usuario_id = ?',
+        rosa.id,
+      ),
+    ).toBe(0);
+  });
+
+  it('una cuenta con un viaje en curso, o que maneja algo del lugar, no se muda', async () => {
+    const m = mundo();
+    const luis = await m.cuenta('VE-BOL-CIUDADGUAYANA');
+    await m.DB.prepare(
+      `INSERT INTO operaciones (id, servicio_id, tipo_operacion, cliente_id, zona_id, estado_general)
+       VALUES ('op-activa', 'moto', 'viaje_pasajero', ?, 'VE-BOL-CIUDADGUAYANA', 'buscando')`,
+    )
+      .bind(luis.id)
+      .run();
+    expect(await puedeViajar(m.DB, luis.id)).toBe(false);
+    const gerente = await m.cuenta('VE-BOL-CIUDADGUAYANA', 'repartidor');
+    expect(await puedeViajar(m.DB, gerente.id)).toBe(true);
+    // Un Gerente de Zona maneja algo del lugar: su cuenta no viaja.
+    await m.DB.prepare('PRAGMA foreign_keys = OFF').run();
+    await m.DB.prepare(
+      `INSERT INTO gerentes_zona (id, usuario_id, zona_id, equipo_id, inicio_en)
+       VALUES ('gz-1', ?, 'VE-BOL-CIUDADGUAYANA', 'eq-1', datetime('now'))`,
+    )
+      .bind(gerente.id)
+      .run();
+    expect(await puedeViajar(m.DB, gerente.id)).toBe(false);
+  });
+});

@@ -251,7 +251,7 @@ export function ordenDeCopia(tablas: Map<string, Tabla>): string[] {
 const campo = <T>(o: Record<string, T>, k: string): T | undefined =>
   Object.hasOwn(o, k) ? (Reflect.get(o, k) as T) : undefined;
 
-const llaveFila = (t: Tabla, f: Record<string, unknown>) =>
+export const llaveFila = (t: Tabla, f: Record<string, unknown>) =>
   t.llave.length === 1
     ? String(campo(f, t.llave[0]!))
     : JSON.stringify(t.llave.map((k) => campo(f, k)));
@@ -516,11 +516,11 @@ export async function planDeMudanza(
 
 // ─────────────────────────────── La copia ───────────────────────────────
 
-const comillas = (c: string) => `"${c.replace(/"/g, '""')}"`;
+export const comillas = (c: string) => `"${c.replace(/"/g, '""')}"`;
 /** Cuántas filas viajan por tanda: el JSON de una sentencia no pasa de unos 90 KB. */
 export const FILAS_POR_TANDA = 200;
 
-async function disparadores(db: D1Database) {
+export async function disparadores(db: D1Database) {
   const r = await db
     .prepare(`SELECT name, sql FROM sqlite_master WHERE type = 'trigger' AND sql IS NOT NULL`)
     .all<{ name: string; sql: string }>();
@@ -528,7 +528,7 @@ async function disparadores(db: D1Database) {
 }
 
 /** Filtro de llaves con UN solo parámetro (D1 admite cien por sentencia). */
-function dondeLlaves(t: Tabla) {
+export function dondeLlaves(t: Tabla) {
   if (t.llave.length === 1) {
     const k = t.llave[0] === 'rowid' ? 'rowid' : comillas(t.llave[0]!);
     return `${k} IN (SELECT value FROM json_each(?))`;
@@ -536,7 +536,7 @@ function dondeLlaves(t: Tabla) {
   const lista = t.llave.map(comillas).join(', ');
   return `json_array(${lista}) IN (SELECT value FROM json_each(?))`;
 }
-const valorLlaves = (t: Tabla, llaves: string[]) =>
+export const valorLlaves = (t: Tabla, llaves: string[]) =>
   JSON.stringify(
     t.llave.length === 1 ? llaves.map((k) => (t.llave[0] === 'rowid' ? Number(k) : k)) : llaves,
   );
