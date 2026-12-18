@@ -95,6 +95,15 @@ describe('C-ESCUDO-BASE · lo que Driver lee y no cambia en segundos no toca la 
     expect(despues.llamadas.length).toBeGreaterThan(0);
   }, 120_000);
 
+  it('el saldo con la base tranquila sale siempre fresco: la recarga del Gerente se ve en el acto', async () => {
+    const { m, rep } = await escenario();
+    const ruta = '/datos/repartidor/saldo-prepago';
+    expect(CLASE_DE_RUTA.get(ruta)).toBe('resumen');
+    await m.llamar('GET', ruta, undefined, rep.token);
+    const otra = await m.llamar('GET', ruta, undefined, rep.token);
+    expect(otra.res.headers.get('x-memoria')).toBeNull();
+  }, 120_000);
+
   it('el perfil nunca sale de la memoria: el correo confirmado desde el enlace se ve en el acto', async () => {
     const { m, rep } = await escenario();
     const ruta = '/datos/cuentas/perfil';

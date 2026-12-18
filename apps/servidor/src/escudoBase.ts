@@ -224,8 +224,12 @@ export function escudoLecturas(
         status: x.estado,
         headers: { 'content-type': x.tipo, 'cache-control': 'private, no-store', 'x-memoria': de },
       });
-    if (copia && copia.hasta > ahora) return servir(copia, 'si');
     const caliente = baseCaliente();
+    // «resumen» (saldo, ganancias, verificación, lo que falta) lo cambia también otra persona: la recarga
+    // del Gerente, la aprobación del robot. Con la base tranquila sale SIEMPRE fresco; la copia solo se
+    // sirve con la base saturada (recorrido del Agente Divoox, 18 dic: el conductor veía el saldo viejo).
+    if (copia && copia.hasta > ahora && (clase !== 'resumen' || caliente))
+      return servir(copia, 'si');
     if (caliente && copia && copia.viejaHasta > ahora) return servir(copia, 'vieja');
     if (caliente && (clase === 'secundaria' || clase === 'perfil')) {
       // Lo secundario espera a que la base se enfríe: ni una lectura mientras está saturada.
