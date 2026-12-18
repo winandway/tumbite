@@ -1460,10 +1460,14 @@ export async function subirDocumentoVehiculo(
   // la matrícula; así el panel las puede cruzar. Si la IA no está o el archivo es PDF, no pasa nada:
   // las revisa una persona como siempre. C-PLACA-CON-PERMISO: solo con el permiso de la IA vigente.
   if ((tipoDoc === 'foto_placa' || tipoDoc === 'registro') && tipo[1] !== 'pdf') {
-    const lectura = await leerPlacaDeVehiculo(env, db, conductorId, {
-      bytes,
-      mime: tipo[0],
-    }).catch(() => null);
+    // C-LECTOR-PAPELES: con la placa escrita, para volver a mirar si la primera lectura no la da.
+    const lectura = await leerPlacaDeVehiculo(
+      env,
+      db,
+      conductorId,
+      { bytes, mime: tipo[0] },
+      v.placa,
+    ).catch(() => null);
     if (lectura)
       await db
         .prepare(
@@ -3494,11 +3498,11 @@ servicios.post('/admin/vehiculos/:id/documentos/:doc/leer-placa', async (c) => {
   const db = base(c);
   const d = await db
     .prepare(
-      `SELECT d.tipo, d.clave, v.conductor_id AS conductorId FROM vehiculo_documentos d
+      `SELECT d.tipo, d.clave, v.conductor_id AS conductorId, v.placa FROM vehiculo_documentos d
          JOIN vehiculos v ON v.id = d.vehiculo_id WHERE d.id = ? AND d.vehiculo_id = ?`,
     )
     .bind(c.req.param('doc'), c.req.param('id'))
-    .first<{ tipo: string; clave: string; conductorId: string }>();
+    .first<{ tipo: string; clave: string; conductorId: string; placa: string | null }>();
   if (!d) throw new ErrorDatos('Ese documento no existe.', undefined, 404);
   // C-LECTURA-SIN-CASILLA: el equipo tampoco la manda a leer si el conductor eligió revisión solo por una persona.
   // C-IPHONE-ESPERA-EL-SI: ni la del conductor de iPhone que todavía no dio su «sí» en el aviso.
@@ -3520,10 +3524,14 @@ servicios.post('/admin/vehiculos/:id/documentos/:doc/leer-placa', async (c) => {
   const obj = await c.env.BUCKET?.get(d.clave);
   if (!obj) throw new ErrorDatos('No encontramos el archivo.', undefined, 404);
   const bytes = new Uint8Array(await obj.arrayBuffer());
-  const lectura = await leerPlacaDeVehiculo(c.env, db, d.conductorId, {
-    bytes,
-    mime: obj.httpMetadata?.contentType ?? 'image/jpeg',
-  });
+  // C-LECTOR-PAPELES: el archivo original completo, con la placa escrita para volver a mirar.
+  const lectura = await leerPlacaDeVehiculo(
+    c.env,
+    db,
+    d.conductorId,
+    { bytes, mime: obj.httpMetadata?.contentType ?? 'image/jpeg' },
+    d.placa,
+  );
   if (!lectura)
     throw new ErrorDatos(
       'La lectura automática no está disponible en este momento; la revisa una persona.',

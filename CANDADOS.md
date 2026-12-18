@@ -738,6 +738,7 @@ commit regenera este índice solo (C-CANDADOS-UN-ARCHIVO).
 - [C-KYC-ZONA](docs/candados/C-KYC-ZONA.md) · C-KYC-ZONA · los Gerentes revisan la verificación de los conductores de su ciudad (15 dic 2026) — todos los países · servidor y panel del gerente
 - [C-LAMINA-PLAY-COLOR-APP](docs/candados/C-LAMINA-PLAY-COLOR-APP.md) · C-LAMINA-PLAY-COLOR-APP (26 nov 2026) — todos los países
 - [C-LATIDO-LIBRE-90S](docs/candados/C-LATIDO-LIBRE-90S.md) · C-LATIDO-LIBRE-90S · El conductor libre y quieto late cada 90 s, no cada 60 (17 dic 2026, Gerencia por orden de Richard) — todos los países · servidor
+- [C-LECTOR-PAPELES](docs/candados/C-LECTOR-PAPELES.md) · C-LECTOR-PAPELES · el lector de placas vuelve a mirar el original antes de decir «no coincide», y ninguna foto de papel baja de la calidad de documento (17 dic 2026, Richard por Gerencia) — todos los países · servidor, panel y Driver
 - [C-LECTURA-PAPELES](docs/candados/C-LECTURA-PAPELES.md) · C-LECTURA-PAPELES · el robot decide el título del vehículo y lee lo de «Tus papeles» (16 dic 2026, decisión de Gerencia dentro de la orden de Richard) — todos los países · servidor y panel
 - [C-LECTURA-REINTENTO](docs/candados/C-LECTURA-REINTENTO.md) · C-LECTURA-REINTENTO (30 oct 2026) — todos los países
 - [C-LECTURA-SIN-CASILLA](docs/candados/C-LECTURA-SIN-CASILLA.md) · C-LECTURA-SIN-CASILLA · La lectura automática de los documentos de verificación ya no depende de la casilla del aviso (12 dic 2026, decisión de negocio de Richard por Gerencia) — todos los países · servidor, panel, política y términos

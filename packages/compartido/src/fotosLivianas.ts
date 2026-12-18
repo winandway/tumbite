@@ -80,3 +80,11 @@ export function medidasWebp(b: Uint8Array): { ancho: number; alto: number } | nu
  * abre siempre ese original (con lupa).
  */
 export const CALIDAD_FOTO_DOCUMENTO = 0.9;
+
+/**
+ * C-LECTOR-PAPELES (17 dic 2026, Richard por Gerencia: «ninguna foto que se lee se comprime por debajo
+ * de la calidad de documento»). El lado mayor de una foto de papel tomada con el asistente (cámara con
+ * marco y cámara del navegador). Antes se achicaba a 1400 px y se comprimía al 72 %: la letra chica del
+ * título y de la placa llegaba borrosa al lector y al equipo.
+ */
+export const LADO_FOTO_DOCUMENTO = 2400;

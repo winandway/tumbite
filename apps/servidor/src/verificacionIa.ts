@@ -8,7 +8,7 @@ import {
   confianzaDe,
 } from '@tumbite/compartido';
 import { z } from 'zod';
-import { normalizarPlaca } from './placaCruzada';
+import { normalizarPlaca, placaConFormato } from './placaCruzada';
 import type { Env } from './env';
 
 /**
@@ -57,7 +57,11 @@ export function topeVerificacionMicro(env: Pick<Env, 'TOPE_VERIFICACION_IA_CENTA
   return Math.min(Math.max(0, centavos), TOPE_VERIFICACION_MAXIMO_CENTAVOS) * 10_000;
 }
 
-export type Imagen = { bytes: Uint8Array; mime: string };
+/**
+ * `detalle`: C-LECTOR-PAPELES. «low» pide al proveedor la imagen entera en menos fichas; la segunda
+ * mirada del lector de placas lo usa para ver la placa de otra forma. Sin él, la imagen va como siempre.
+ */
+export type Imagen = { bytes: Uint8Array; mime: string; detalle?: 'low' | 'high' };
 export type PedidoIa = {
   sistema: string;
   texto: string;
@@ -128,7 +132,10 @@ export function cuerpoIa(p: PedidoIa) {
         content: [
           ...p.imagenes.map((i) => ({
             type: 'image_url',
-            image_url: { url: `data:${i.mime};base64,${aBase64(i.bytes)}` },
+            image_url: {
+              url: `data:${i.mime};base64,${aBase64(i.bytes)}`,
+              ...(i.detalle ? { detail: i.detalle } : {}),
+            },
           })),
           { type: 'text', text: p.texto },
         ],
@@ -768,22 +775,42 @@ export async function estadoPermisoIa(
 }
 
 /**
- * Lee la matrícula de la foto de la placa o del registro. Sin el permiso vigente del conductor
- * (C-PLACA-CON-PERMISO), sin IA o sin tope, devuelve null sin llamar a nadie: la revisa una persona.
+ * C-LECTOR-PAPELES (17 dic 2026, Richard por Gerencia, caso de VE-PUE-000257): la guía de formatos que
+ * lleva la SEGUNDA mirada. El proveedor achica toda imagen grande a unas mil fichas, así que la placa
+ * de una foto de 4000 px se ve chica; en una placa sucia o con cinta el modelo se comía una letra
+ * («AA483H» por «AA4X83W») o confundía un número («AA4X93W»). Con el formato a la vista y leyendo
+ * carácter por carácter, la segunda mirada recupera la mayoría.
  */
-export async function leerPlacaDeVehiculo(
+export const GUIA_FORMATO_PLACA = `Cómo leer la placa, con cuidado, carácter por carácter de izquierda a derecha:
+- Lee CADA carácter; no te saltes ninguno aunque esté sucio, tapado con cinta, rayado o con reflejo. Una «X» entre dos números o letras es un carácter.
+- Las placas de Venezuela tienen formatos fijos. Moto: 2 letras, 1 número, 1 letra, 2 números, 1 letra (ejemplo AB1C23D, 7 caracteres). Carro: 2 letras, 3 números, 2 letras (AB123CD) o, en las viejas, 3 letras, 2 números, 1 letra (ABC12D). Carga: 1 letra, 2 números, 2 letras, 1 número, 1 letra (A12BC3D).
+- Si lo que leíste no tiene uno de esos formatos, vuelve a mirar: casi siempre te faltó o te sobró un carácter.
+- Confusiones típicas: 8 y 9 y B; 0 y O y D y Q; 1 e I; 5 y S; 2 y Z; H y W y M y N; V y W; X y K. Fíjate bien en la parte de abajo de cada letra.
+- confianza baja (menos de 60) si algún carácter queda en duda.`;
+
+/**
+ * Las miradas del lector de placas, en orden: la de siempre; con la guía de formatos; y con la guía y
+ * la imagen en menos fichas. Se para en la primera que da la placa escrita por el conductor (o, si no
+ * escribió ninguna, una placa con el formato de su país). Cada mirada pasa por el tope de gasto del día.
+ */
+export const MIRADAS_PLACA: readonly { guia: boolean; detalle?: 'low' }[] = [
+  { guia: false },
+  { guia: true },
+  { guia: true, detalle: 'low' },
+];
+
+async function unaMiradaPlaca(
   env: Env,
   db: D1Database,
-  conductorId: string,
   imagen: Imagen,
+  m: (typeof MIRADAS_PLACA)[number],
 ): Promise<LecturaPlaca | null> {
-  if (!(await permisoIaVigente(db, conductorId))) return null;
   const r = esquemaPlaca.safeParse(
     (
       await preguntar(env, db, {
-        sistema: SISTEMA_PLACA,
+        sistema: m.guia ? `${SISTEMA_PLACA}\n\n${GUIA_FORMATO_PLACA}` : SISTEMA_PLACA,
         texto: 'Contesta el JSON.',
-        imagenes: [imagen],
+        imagenes: [m.detalle ? { ...imagen, detalle: m.detalle } : imagen],
         json: JSON_PLACA,
       })
     ).dato,
@@ -796,6 +823,43 @@ export async function leerPlacaDeVehiculo(
     confianza: Math.round(r.data.confianza),
     titular: (r.data.titular ?? '').trim(),
   };
+}
+
+/**
+ * Lee la matrícula de la foto de la placa o del registro. Sin el permiso vigente del conductor
+ * (C-PLACA-CON-PERMISO), sin IA o sin tope, devuelve null sin llamar a nadie: la revisa una persona.
+ *
+ * C-LECTOR-PAPELES: si la primera mirada no da la placa escrita (o no tiene el formato del país), se
+ * vuelve a mirar la imagen original completa (MIRADAS_PLACA). Una mirada que da EXACTAMENTE la placa
+ * escrita sin conocerla es una lectura clara. Si ninguna la da, queda la primera con formato válido (o
+ * la primera, si ninguna lo tiene): el cruce la marca «dudosa» o «distinta» y la decide una persona.
+ * Nunca se le dice al modelo la placa escrita: le daría la razón (medido: decía «igual» a placas que
+ * no eran).
+ */
+export async function leerPlacaDeVehiculo(
+  env: Env,
+  db: D1Database,
+  conductorId: string,
+  imagen: Imagen,
+  escrita?: string | null,
+  pais = 'VE',
+): Promise<LecturaPlaca | null> {
+  if (!(await permisoIaVigente(db, conductorId))) return null;
+  const objetivo = normalizarPlaca(escrita);
+  const vistas: LecturaPlaca[] = [];
+  for (const m of MIRADAS_PLACA) {
+    const l = await unaMiradaPlaca(env, db, imagen, m);
+    if (!l) {
+      // Sin respuesta (tope, llave, fallo): no se insiste; lo leído hasta aquí es lo que hay.
+      if (!vistas.length) return null;
+      break;
+    }
+    vistas.push(l);
+    if (objetivo ? l.placa === objetivo : placaConFormato(l.placa, pais)) return l;
+    // Una foto que no es placa ni registro no mejora mirándola otra vez.
+    if (l.clase === 'otra_cosa') return l;
+  }
+  return vistas.find((v) => placaConFormato(v.placa, pais)) ?? vistas[0] ?? null;
 }
 
 // ─────────────────── Lo que muestra cada foto del vehículo ───────────────────

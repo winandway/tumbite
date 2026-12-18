@@ -117,7 +117,11 @@ export type DocKyc = {
   /** C-PEDIDO-A-LA-VISTA: pedido de nuevo y todavía sin mandar; hasta cuándo y si ya lo frena. */
   pedido?: { venceEn: string; bloquea: boolean };
   /** C-PLACA-CRUZADA: la placa leída en la foto de la placa o en el registro, ya cruzada. */
-  placa?: { estado: 'igual' | 'distinta' | 'unica'; placa: string; contra: string } | null;
+  placa?: {
+    estado: 'igual' | 'dudosa' | 'distinta' | 'unica';
+    placa: string;
+    contra: string;
+  } | null;
   /** C-LECTURA-PAPELES: en el título, el dueño leído y si es el mismo conductor. */
   titular?: { nombre: string; coincide: 'si' | 'no' | 'sin_titular' } | null;
   vehiculo?: {
@@ -1315,7 +1319,12 @@ function TarjetaDoc({
       ) : null}
       {/* C-PLACA-CRUZADA: la matrícula que leyó la IA en la foto de la placa y en el registro. */}
       {d.placa ? (
-        <p className="kyc-doc-ia" data-color={d.placa.estado === 'distinta' ? 'rojo' : 'verde'}>
+        <p
+          className="kyc-doc-ia"
+          data-color={
+            d.placa.estado === 'distinta' ? 'rojo' : d.placa.estado === 'dudosa' ? 'ambar' : 'verde'
+          }
+        >
           <span className="suave">{idioma === 'es' ? 'Placa leída' : 'Plate read'}:</span>{' '}
           <strong data-testid={`placa-${d.clave}`}>{d.placa.placa}</strong>
           {d.placa.estado === 'igual'
@@ -1326,7 +1335,11 @@ function TarjetaDoc({
               ? idioma === 'es'
                 ? ` · no coincide con ${d.placa.contra}`
                 : ` · does not match ${d.placa.contra}`
-              : ''}
+              : d.placa.estado === 'dudosa'
+                ? idioma === 'es'
+                  ? ` · lectura dudosa: compárala con ${d.placa.contra}`
+                  : ` · unclear reading: compare it with ${d.placa.contra}`
+                : ''}
         </p>
       ) : d.clave === 'foto_placa' || d.clave === 'registro' ? (
         <p className="kyc-doc-ia">

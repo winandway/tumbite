@@ -195,6 +195,7 @@ import { fotoAlConectarEncendida, sqlFotoQueFrena } from '../fotoAlConectar';
 import { rellenarDatosDocumento } from '../edadYDocumento';
 import { compararCarasPendientes } from '../caraPendiente';
 import { releerAtrasadas } from '../relecturaAtrasadas';
+import { releerPlacas } from '../relecturaPlacas';
 import { ponerAlDiaIdentidad, releerCedula, revisarPendientesConIa } from './verificacionConductor';
 import { alSaberseLaCiudad, fijarZonaPorUbicacion } from '../ciudadConductor';
 import { darRegaloConductorNuevo } from '../saldoConductores';
@@ -4540,6 +4541,17 @@ export const TAREAS_RELOJ: readonly TareaReloj[] = [
     fondo: true,
     escriturasEsperadas: 40,
     correr: (env, db) => releerAtrasadas(env, db, revisarPendientesConIa),
+  },
+  // C-LECTOR-PAPELES: las fotos de la placa y los títulos ya subidos cuya placa leída no es la escrita
+  // se vuelven a leer una vez con el lector nuevo (2 por vuelta, con el tope de gasto del día). Al
+  // terminar se apaga sola: una lectura por vuelta y cero escrituras.
+  {
+    nombre: 'relectura_placas',
+    critica: false,
+    // C-RELOJ-FONDO: hasta seis llamadas a la IA (varios segundos); va al final de la vuelta.
+    fondo: true,
+    escriturasEsperadas: 10,
+    correr: (env, db) => releerPlacas(env, db),
   },
   // C-CARA-PENDIENTE: la comparación de la cara que quedó sin hacer (sin permiso en su momento, tope
   // del día o fallo del lector) se rehace sola, un conductor por vuelta, y la aprobación automática
