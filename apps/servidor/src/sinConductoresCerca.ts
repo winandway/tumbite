@@ -290,7 +290,9 @@ export function esVersionViejaDriver(
 }
 
 /** Cuentas reales: ni de prueba, ni de ejemplo, ni de revisión de las tiendas, ni del equipo interno. */
-const CUENTA_REAL = (u: string) => `${u}.es_prueba = 0 AND ${correoNoDePruebaSql(`${u}.correo`)}
+export const CUENTA_REAL = (
+  u: string,
+) => `${u}.es_prueba = 0 AND ${correoNoDePruebaSql(`${u}.correo`)}
           AND NOT EXISTS (SELECT 1 FROM revisores rv WHERE rv.correo = ${u}.correo)
           AND NOT EXISTS (SELECT 1 FROM asignaciones_internas ai WHERE ai.usuario_id = ${u}.id)`;
 
@@ -351,6 +353,9 @@ export async function llamarConductoresCerca(
                 AND (l.operacion_id = ?2 OR l.creado_en > datetime('now', ?3)))
           AND NOT EXISTS (SELECT 1 FROM llamados_conectarse c WHERE c.conductor_id = d.usuario_id
                 AND c.creado_en > datetime('now', ?3))
+          -- C-AGENTE-OFERTA: a quien el agente de oferta ya avisó hace poco no se le repite el aviso.
+          AND NOT EXISTS (SELECT 1 FROM agente_oferta_avisos g WHERE g.conductor_id = d.usuario_id
+                AND g.creado_en > datetime('now', ?3))
         ORDER BY (d.lat - ?4) * (d.lat - ?4) + (d.lng - ?5) * (d.lng - ?5), d.usuario_id
         LIMIT ?6`,
     )
@@ -383,6 +388,8 @@ export async function llamarConductoresCerca(
                 AND (l.operacion_id = ?3 OR l.creado_en > datetime('now', ?4)))
           AND NOT EXISTS (SELECT 1 FROM llamados_conectarse c WHERE c.conductor_id = a.conductor_id
                 AND c.creado_en > datetime('now', ?4))
+          AND NOT EXISTS (SELECT 1 FROM agente_oferta_avisos g WHERE g.conductor_id = a.conductor_id
+                AND g.creado_en > datetime('now', ?4))
         LIMIT 200`,
     )
     .bind(

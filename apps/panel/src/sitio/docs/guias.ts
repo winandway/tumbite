@@ -3210,8 +3210,15 @@ const es: SeccionDocs[] = [
           'Cada meta tiene un presupuesto. Si se reparte completo antes de que la cumplas, la meta lo dice en su tarjeta: nunca se promete un bono que ya no hay.',
           'Avisos de mucha demanda: cuando en tu zona hay muchos pedidos esperando y pocos conductores conectados, te avisamos para que te conectes, como mucho una vez al día y solo en horario. Para no recibirlos, abre tu perfil y toca «Avisos de mucha demanda».',
           'Un cliente espera cerca de ti: si un pasajero pide un viaje y no hay ningún conductor conectado cerca, Camila, del equipo Divoox, les avisa a los conductores desconectados más cercanos a la recogida, de cinco en cinco, con un mensaje como «Camila de Divoox: hay un cliente esperando un viaje cerca de ti, a unos 2 km. Abre Divoox Driver y conéctate para recibirlo.». Te llega en la app; si no tienes los avisos de Divoox Driver activados, por WhatsApp. Solo te avisamos si podrías recibir ese viaje (tu vehículo aprobado, tu saldo para la comisión y tu ciudad), y como mucho una vez cada 30 minutos. El mismo interruptor «Avisos de mucha demanda» los apaga.',
+          'Por qué te llega un aviso de viajes cerca: cuando un cliente lleva casi un minuto buscando conductor y no hay ninguno conectado cerca, Divoox avisa a los conductores desconectados que podrían tomar ese viaje, del más cercano al más lejano, para que se conecten. El aviso dice «Hay carreras de Carro esperando en tu ciudad. Abre Divoox Driver y conéctate.» y solo llega si tu vehículo está aprobado para ese servicio en tu ciudad y tienes saldo para la comisión. Si pasan un par de minutos y sigue haciendo falta gente, a unos pocos les llega también un mensaje de texto o de WhatsApp (solo a quien aceptó recibir mensajes de texto).',
+          'Para no molestarte: como mucho tres avisos al día, nunca dos seguidos con menos de dos horas de diferencia y nunca entre las 10 de la noche y las 6 de la mañana, salvo que trabajes a esa hora. Si ya te conectaste o ya tienes un viaje, no te llega. Para no recibirlos, abre tu perfil y apaga «Avisos de mucha demanda».',
         ],
         capturas: [
+          {
+            src: '/docs/driver-aviso-viajes-cerca-es.webp',
+            alt: 'El aviso de Divoox Driver en el celular: «Hay carreras de Carro esperando en Ciudad Ejemplo. Hay clientes esperando un conductor de Carro cerca de ti. Abre Divoox Driver y conéctate.»',
+            pie: 'Así llega el aviso de viajes cerca. La ciudad de la imagen es de ejemplo.',
+          },
           {
             src: '/docs/driver-metas-bono-es.webp',
             alt: 'Ganancias en Divoox Driver con la tarjeta «Metas con bono»: el nombre de la meta, el bono, la barra de avance y cuántos viajes faltan.',
@@ -3228,6 +3235,7 @@ const es: SeccionDocs[] = [
           '¿Cuándo me pagan el bono de una meta?',
           '¿Cómo dejo de recibir los avisos de mucha demanda?',
           '¿Por qué me avisan que hay un cliente esperando cerca de mí?',
+          '¿Por qué me llega un aviso de viajes cerca si tengo la app apagada?',
         ],
         pasos: [
           'Abre Ganancias: tus metas con bono están arriba.',
@@ -10043,8 +10051,15 @@ const en: SeccionDocs[] = [
           'Each goal has a budget. If it is fully given out before you reach it, the goal says so on its card: we never promise a bonus that is no longer available.',
           'High-demand alerts: when many requests are waiting in your area and few drivers are online, we let you know so you can go online, at most once a day and only during set hours. To stop them, open your profile and tap “High-demand alerts.”',
           'A rider is waiting near you: if a rider requests a trip and no driver is online nearby, Camila from the Divoox team lets the closest offline drivers know, five at a time, with a message like “Camila from Divoox: a rider is waiting for a trip near you, about 2 km away. Open Divoox Driver and go online to get it.” It arrives in the app; if Divoox Driver notifications are off, by WhatsApp. We only let you know if you could take that trip (your approved vehicle, your balance for the commission, and your city), and at most once every 30 minutes. The same “High-demand alerts” switch turns them off.',
+          'Why you get a rides-nearby alert: when a rider has been searching for almost a minute and no driver is online nearby, Divoox alerts the offline drivers who could take that ride, nearest first, so they go online. The alert says “Car requests are waiting in your city. Open Divoox Driver and go online.” and it only reaches you if your vehicle is approved for that service in your city and you have balance for the commission. If a couple of minutes pass and drivers are still needed, a few people also get a text message or a WhatsApp (only people who agreed to receive text messages).',
+          'So it doesn’t bother you: at most three alerts a day, never two less than two hours apart and never between 10 pm and 6 am, unless you work at that hour. If you are already online or already on a ride, it doesn’t reach you. To stop them, open your profile and turn off “High-demand alerts.”',
         ],
         capturas: [
+          {
+            src: '/docs/driver-aviso-viajes-cerca-en.webp',
+            alt: 'The Divoox Driver alert on the phone: “Car requests are waiting in Example City. Riders are waiting for a Car driver near you. Open Divoox Driver and go online.”',
+            pie: 'This is how the rides-nearby alert arrives. The city in the image is an example.',
+          },
           {
             src: '/docs/driver-metas-bono-en.webp',
             alt: 'Earnings in Divoox Driver with the “Goals with a bonus” card: the goal’s name, the bonus, the progress bar and how many trips are left.',
@@ -10061,6 +10076,7 @@ const en: SeccionDocs[] = [
           'When do I get paid a goal bonus?',
           'How do I stop high-demand alerts?',
           'Why am I told a rider is waiting near me?',
+          'Why do I get a rides-nearby alert when my app is off?',
         ],
         pasos: [
           'Open Earnings: your goals with a bonus are at the top.',

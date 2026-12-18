@@ -185,6 +185,14 @@ export async function anotarConexionPorLlamado(db: D1Database, conductorId: stri
     )
     .bind(conductorId, `-${MINUTOS_CUENTA_CONEXION} minutes`)
     .run();
+  // C-AGENTE-OFERTA: también el aviso del agente de oferta cuenta como respondido (antes no se medía).
+  await db
+    .prepare(
+      `UPDATE agente_oferta_avisos SET conectado_en = datetime('now')
+        WHERE conductor_id = ?1 AND conectado_en IS NULL AND creado_en > datetime('now', ?2)`,
+    )
+    .bind(conductorId, `-${MINUTOS_CUENTA_CONEXION} minutes`)
+    .run();
 }
 
 /** Lo que ve el equipo: llamados y cuántos se conectaron por el aviso (hoy y 7 días). */

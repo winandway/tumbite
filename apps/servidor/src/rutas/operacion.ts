@@ -4691,6 +4691,30 @@ export const TAREAS_RELOJ: readonly TareaReloj[] = [
       await vueltaLlamadoConectarse(env, db);
     },
   },
+  // C-AGENTE-OFERTA: el agente de oferta. Si un viaje lleva 45 segundos buscando sin conductores
+  // conectados cerca (o 90 con ofertas sin respuesta), llama a conectarse a los desconectados de ese
+  // servicio y ciudad, en escalera (app, después WhatsApp o SMS a pocos). Mirar no escribe; escribe una
+  // fila por persona avisada y una por aviso al Gerente.
+  {
+    nombre: 'agente_oferta',
+    critica: false,
+    escriturasEsperadas: 60,
+    correr: async (env, db) => {
+      const { vueltaAgenteOferta } = await import('../agenteOferta');
+      await vueltaAgenteOferta(env, db);
+    },
+  },
+  // C-AGENTE-OFERTA: el resumen diario por ciudad de las horas en que falta oferta (una vez por día).
+  {
+    nombre: 'agente_oferta_resumen',
+    critica: false,
+    cada: 'hora',
+    escriturasEsperadas: 20,
+    correr: async (env, db) => {
+      const { resumenDiarioOferta } = await import('../agenteOferta');
+      await resumenDiarioOferta(env, db);
+    },
+  },
   // C-SIN-CONDUCTORES-CERCA: «Avísame cuando haya uno» del pasajero. Mirar no escribe (índice parcial
   // de las peticiones vigentes); escribe una marca por pasajero avisado, una sola vez.
   {
