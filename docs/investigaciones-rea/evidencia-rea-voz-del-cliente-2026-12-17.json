@@ -1,0 +1,16 @@
+{
+  "ficha": "docs/investigaciones-rea/2026-12-17-voz-del-cliente.md",
+  "cobertura": "PARCIAL: los hechos por archivo excedieron el presupuesto de transferencia; solo se afirma que el paquete se analizó",
+  "antes": {
+    "evidence_id": "ev_7707356e65f3522f8812ffb66690b2bf3d64e6e7bcbb30a21cdfeb4eb5812dc5",
+    "evidence_id_padre": "ev_5c5436b3dca77cb9e6106f25f9b88606115f152b53b43ea57d93fd76cf3d86f4",
+    "sha256_paquete": "6d99c01cb9e9e6bb4411d10627a5bc3af1bd0f73e07d14ae7f34e3fafc63b8e6",
+    "sha256_carpeta": "e57e56270c117c680edfed334576f1f1d92036f98d9beea51f47c4dec05be6b8",
+    "modulos": 881,
+    "nodos_ast": 847118
+  },
+  "despues": {
+    "sha256_paquete": "e6db9368468b4557c064267184a61c48976544275f4e691bf198211429d1d387",
+    "analizado_con_rea": false
+  }
+}

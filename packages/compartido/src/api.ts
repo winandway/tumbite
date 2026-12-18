@@ -62,6 +62,18 @@ export class ErrorApi extends Error {
   get sinConexion() {
     return this.estado === 0;
   }
+  /** C-BASE-OCUPADA-AMABLE: el servidor está con mucho movimiento (503 `base_ocupada`): pasa solo. */
+  get baseOcupada() {
+    return this.estado === 503 && this.datos?.codigo === CODIGO_BASE_OCUPADA;
+  }
+}
+
+/**
+ * C-BASE-OCUPADA-AMABLE: ¿es este error el aviso pasajero de «mucho movimiento»? Las pantallas lo
+ * pintan en gris (no en rojo) y no lo cuentan como falla: el reintento lo resuelve solo.
+ */
+export function esErrorBaseOcupada(e: unknown): boolean {
+  return e instanceof ErrorApi && e.baseOcupada;
 }
 
 export type OpcionesApi = {

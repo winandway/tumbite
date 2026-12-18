@@ -1223,6 +1223,25 @@ export const DOCS_PUBLICOS: readonly GuiaPublica[] = [
  },
  {
   "idioma": "es",
+  "ruta": "ordering/ride-driver-says-arrived",
+  "titulo": "Tu conductor dice que llegó, pero se ve lejos",
+  "resumen": "A veces el conductor marca «Llegué» sin estar todavía en tu punto. Te lo decimos con claridad, te mostramos a cuántos metros está y la espera no corre hasta que de verdad esté contigo.",
+  "preguntas": [
+   "¿Por qué dice «Tu conductor dice que llegó» y no «llegó»?",
+   "¿Me cobran espera si el conductor marcó «Llegué» lejos?",
+   "¿Qué hago si ya veo al conductor?",
+   "¿Puedo ver a qué distancia viene mi conductor?"
+  ],
+  "pasos": [
+   "Mira el título de tu viaje: si dice «Tu conductor dice que llegó», todavía no está en tu punto.",
+   "Revisa a cuántos metros está y mira el mapa.",
+   "Si ya lo ves, toca «Ya lo veo»: empieza tu espera gratis.",
+   "Si no lo ves, espera: no se cobra nada hasta que de verdad esté contigo. Puedes escribirle desde el chat del viaje."
+  ],
+  "cuerpo": "En una calle con mala señal, en un conjunto cerrado o en una universidad, el conductor a veces marca «Llegué» desde la entrada o desde la cuadra de al lado. Cuando está a más de 300 metros de tu punto, la pantalla no dice «Tu conductor llegó»: dice «Tu conductor dice que llegó» y debajo te muestra a cuántos metros está. Mientras no esté en tu punto, no se cuenta la espera ni se cobra nada por esperar. Si lo ves llegar, toca «Ya lo veo»: desde ese momento empieza tu espera gratis, igual que siempre. Si su ubicación confirma que ya está a menos de 300 metros, empieza sola, sin que toques nada. Del lado del conductor, si desliza «Llegué» y está lejos del punto, la app le pregunta «Estás a 450 m del punto. ¿Llegaste?» antes de avisarte. Puede decir Sí o No. Mientras el conductor viene, también ves cuántos minutos y a cuántos kilómetros está, y cuando ya está cerca la pantalla dice «Tu conductor está llegando». El mapa se queda dentro de la app: tocarlo no te saca a otra aplicación."
+ },
+ {
+  "idioma": "es",
   "ruta": "ordering/cancel-a-ride",
   "titulo": "Cancelar un viaje: cuándo es gratis y cuándo pagas",
   "resumen": "Cancelar es gratis en los primeros minutos o si tu conductor todavía no avanzó hacia ti. Si ya hizo camino para buscarte, pagas lo que recorrió, y ese monto va completo a tu conductor.",
@@ -1617,14 +1636,15 @@ export const DOCS_PUBLICOS: readonly GuiaPublica[] = [
    "¿Cómo gano un bono por meta?",
    "¿Cuándo me pagan el bono de una meta?",
    "¿Cómo dejo de recibir los avisos de mucha demanda?",
-   "¿Por qué me avisan que hay un cliente esperando cerca de mí?"
+   "¿Por qué me avisan que hay un cliente esperando cerca de mí?",
+   "¿Por qué me llega un aviso de viajes cerca si tengo la app apagada?"
   ],
   "pasos": [
    "Abre Ganancias: tus metas con bono están arriba.",
    "Completa los viajes o entregas que pide la meta antes de que termine.",
    "El bono entra solo a tu saldo y te llega el aviso."
   ],
-  "cuerpo": "Abre Ganancias en Divoox Driver. Si tu ciudad tiene metas con bono, salen arriba: el nombre de la meta, el bono, una barra con tu avance, cuántos viajes o entregas te faltan y hasta cuándo vale. Cuentan los viajes y entregas terminados dentro de las fechas de la meta y de los servicios que dice la meta. Al cumplirla, el bono entra solo a tu saldo de Divoox, sin hacer nada más, y te llega un aviso en la app y por WhatsApp. Cada meta se cobra una sola vez. Cada meta tiene un presupuesto. Si se reparte completo antes de que la cumplas, la meta lo dice en su tarjeta: nunca se promete un bono que ya no hay. Avisos de mucha demanda: cuando en tu zona hay muchos pedidos esperando y pocos conductores conectados, te avisamos para que te conectes, como mucho una vez al día y solo en horario. Para no recibirlos, abre tu perfil y toca «Avisos de mucha demanda». Un cliente espera cerca de ti: si un pasajero pide un viaje y no hay ningún conductor conectado cerca, Camila, del equipo Divoox, les avisa a los conductores desconectados más cercanos a la recogida, de cinco en cinco, con un mensaje como «Camila de Divoox: hay un cliente esperando un viaje cerca de ti, a unos 2 km. Abre Divoox Driver y conéctate para recibirlo.». Te llega en la app; si no tienes los avisos de Divoox Driver activados, por WhatsApp. Solo te avisamos si podrías recibir ese viaje (tu vehículo aprobado, tu saldo para la comisión y tu ciudad), y como mucho una vez cada 30 minutos. El mismo interruptor «Avisos de mucha demanda» los apaga."
+  "cuerpo": "Abre Ganancias en Divoox Driver. Si tu ciudad tiene metas con bono, salen arriba: el nombre de la meta, el bono, una barra con tu avance, cuántos viajes o entregas te faltan y hasta cuándo vale. Cuentan los viajes y entregas terminados dentro de las fechas de la meta y de los servicios que dice la meta. Al cumplirla, el bono entra solo a tu saldo de Divoox, sin hacer nada más, y te llega un aviso en la app y por WhatsApp. Cada meta se cobra una sola vez. Cada meta tiene un presupuesto. Si se reparte completo antes de que la cumplas, la meta lo dice en su tarjeta: nunca se promete un bono que ya no hay. Avisos de mucha demanda: cuando en tu zona hay muchos pedidos esperando y pocos conductores conectados, te avisamos para que te conectes, como mucho una vez al día y solo en horario. Para no recibirlos, abre tu perfil y toca «Avisos de mucha demanda». Un cliente espera cerca de ti: si un pasajero pide un viaje y no hay ningún conductor conectado cerca, Camila, del equipo Divoox, les avisa a los conductores desconectados más cercanos a la recogida, de cinco en cinco, con un mensaje como «Camila de Divoox: hay un cliente esperando un viaje cerca de ti, a unos 2 km. Abre Divoox Driver y conéctate para recibirlo.». Te llega en la app; si no tienes los avisos de Divoox Driver activados, por WhatsApp. Solo te avisamos si podrías recibir ese viaje (tu vehículo aprobado, tu saldo para la comisión y tu ciudad), y como mucho una vez cada 30 minutos. El mismo interruptor «Avisos de mucha demanda» los apaga. Por qué te llega un aviso de viajes cerca: solo cuando de verdad hay clientes e…"
  },
  {
   "idioma": "es",
@@ -4929,6 +4949,25 @@ export const DOCS_PUBLICOS: readonly GuiaPublica[] = [
  },
  {
   "idioma": "en",
+  "ruta": "ordering/ride-driver-says-arrived",
+  "titulo": "Your driver says they arrived, but they look far",
+  "resumen": "Sometimes a driver taps “Arrived” before reaching your pickup. We tell you plainly, show you how far they are, and the wait doesn’t start until they’re really with you.",
+  "preguntas": [
+   "Why does it say “Your driver says they arrived” instead of “arrived”?",
+   "Am I charged for waiting if the driver tapped “Arrived” from far away?",
+   "What do I do if I can already see my driver?",
+   "Can I see how far my driver is?"
+  ],
+  "pasos": [
+   "Look at the title of your ride: if it says “Your driver says they arrived,” they aren’t at your pickup yet.",
+   "Check how many meters away they are and look at the map.",
+   "If you can see them, tap “I see them”: your free wait starts.",
+   "If you can’t see them, hold on: nothing is charged until they’re really with you. You can message them from the ride chat."
+  ],
+  "cuerpo": "On a street with weak signal, inside a gated community or on a campus, a driver sometimes taps “Arrived” from the gate or the next block. When they’re more than 300 meters from your pickup, the screen doesn’t say “Your driver has arrived”: it says “Your driver says they arrived” and shows how many meters away they are. Until they’re at your pickup, the wait doesn’t count and nothing is charged for waiting. If you see them arrive, tap “I see them”: your free wait starts right then, just like always. If their location confirms they’re within 300 meters, it starts by itself, without you tapping anything. On the driver’s side, if they slide “Arrived” while far from the pickup, the app asks “You’re 450 m from the pickup. Did you arrive?” before telling you. They can answer Yes or No. While your driver is on the way you also see how many minutes and how far away they are, and when they’re close the screen says “Your driver is arriving.” The map stays inside the app: tapping it doesn’t take you to another app."
+ },
+ {
+  "idioma": "en",
   "ruta": "ordering/cancel-a-ride",
   "titulo": "Canceling a ride: when it’s free and when you pay",
   "resumen": "Canceling is free in the first few minutes or if your driver hasn’t started heading your way. If they already drove toward you, you pay for the distance they covered, and that amount goes entirely to your driver.",
@@ -5314,14 +5353,15 @@ export const DOCS_PUBLICOS: readonly GuiaPublica[] = [
    "How do I earn a goal bonus?",
    "When do I get paid a goal bonus?",
    "How do I stop high-demand alerts?",
-   "Why am I told a rider is waiting near me?"
+   "Why am I told a rider is waiting near me?",
+   "Why do I get a rides-nearby alert when my app is off?"
   ],
   "pasos": [
    "Open Earnings: your goals with a bonus are at the top.",
    "Finish the trips or deliveries the goal asks for before it ends.",
    "The bonus goes into your balance on its own and you get the notification."
   ],
-  "cuerpo": "Open Earnings in Divoox Driver. If your city has goals with a bonus, they show at the top: the goal’s name, the bonus, a bar with your progress, how many trips or deliveries you have left and until when it runs. Finished trips and deliveries count when they happen within the goal’s dates and for the services the goal names. When you reach it, the bonus goes into your Divoox balance on its own, with nothing else to do, and you get a notification in the app and on WhatsApp. Each goal pays once. Each goal has a budget. If it is fully given out before you reach it, the goal says so on its card: we never promise a bonus that is no longer available. High-demand alerts: when many requests are waiting in your area and few drivers are online, we let you know so you can go online, at most once a day and only during set hours. To stop them, open your profile and tap “High-demand alerts.” A rider is waiting near you: if a rider requests a trip and no driver is online nearby, Camila from the Divoox team lets the closest offline drivers know, five at a time, with a message like “Camila from Divoox: a rider is waiting for a trip near you, about 2 km away. Open Divoox Driver and go online to get it.” It arrives in the app; if Divoox Driver notifications are off, by WhatsApp. We only let you know if you could take that trip (your approved vehicle, your balance for the commission, and your city), and at most once every 30 minutes. The same “High-demand alerts” switch turns them off."
+  "cuerpo": "Open Earnings in Divoox Driver. If your city has goals with a bonus, they show at the top: the goal’s name, the bonus, a bar with your progress, how many trips or deliveries you have left and until when it runs. Finished trips and deliveries count when they happen within the goal’s dates and for the services the goal names. When you reach it, the bonus goes into your Divoox balance on its own, with nothing else to do, and you get a notification in the app and on WhatsApp. Each goal pays once. Each goal has a budget. If it is fully given out before you reach it, the goal says so on its card: we never promise a bonus that is no longer available. High-demand alerts: when many requests are waiting in your area and few drivers are online, we let you know so you can go online, at most once a day and only during set hours. To stop them, open your profile and tap “High-demand alerts.” A rider is waiting near you: if a rider requests a trip and no driver is online nearby, Camila from the Divoox team lets the closest offline drivers know, five at a time, with a message like “Camila from Divoox: a rider is waiting for a trip near you, about 2 km away. Open Divoox Driver and go online to get it.” It arrives in the app; if Divoox Driver notifications are off, by WhatsApp. We only let you know if you could take that trip (your approved vehicle, your balance for the commission, and your city), and at most once every 30 minutes. The same “High-demand alerts” switch turns them off. Why you get a rides-nearby alert: only when riders are really waiting. If riders have been searching for almo…"
  },
  {
   "idioma": "en",

@@ -12,6 +12,7 @@ const PRUEBA_TIMBRE_EJEMPLO = {
   zona: { id: 'US-EJEMPLO', nombre: 'Ciudad de Ejemplo', pais: 'US' },
   servicio: 'moto',
   ultimoEnvio: null,
+  trabajando: false,
   resumen: {
     total: 2,
     verificados: 0,
@@ -21,6 +22,7 @@ const PRUEBA_TIMBRE_EJEMPLO = {
     avisoFallo: 0,
     ocupados: 0,
     sinProbar: 2,
+    enCola: 0,
     faltan: 2,
   },
   conductores: [

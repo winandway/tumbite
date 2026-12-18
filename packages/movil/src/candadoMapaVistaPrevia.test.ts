@@ -59,11 +59,13 @@ describe('C-MAPA-VISTA-PREVIA: el mapa pequeño no se toca', () => {
       expect(s).not.toMatch(/vistaPrevia \? null/);
     });
 
-  it('la oferta y el viaje de Driver usan la vista previa; el viaje abre la navegación al tocar', () => {
+  it('la oferta y el viaje de Driver usan la vista previa; el viaje agranda el mapa al tocar (C-MAPA-DENTRO-DE-LA-APP: no sale a otra app)', () => {
     const o = leer('apps/repartidor/src/viajes/OfertaViaje.tsx');
     expect(o).toMatch(/testID="oferta-viaje-mapa"[\s\S]{0,300}<Mapa[^>]*vistaPrevia/);
     const v = leer('apps/repartidor/src/viajes/ViajeActivo.tsx');
-    expect(v).toMatch(/testID="viaje-mapa"[\s\S]{0,400}onPress=\{\(\) => (?:void )?comoLlegar\(/);
+    expect(v).toMatch(/testID="viaje-mapa"[\s\S]{0,400}onPress=\{\(\) => setMapaGrande\(/);
+    // Tocar el mapa NO abre Waze ni Google Maps: solo el botón «Abrir navegación» lo hace.
+    expect(v).not.toMatch(/testID="viaje-mapa"[\s\S]{0,200}comoLlegar\(/);
     expect(v).toMatch(/<Mapa[^>]*vistaPrevia/);
   });
 

@@ -67,6 +67,7 @@ import { SoporteGerente, TEXTOS_SOPORTE, useSoporte } from './Soporte';
 import { Recargas, TEXTOS_RECARGAS, useRecargasPendientes } from './Recargas';
 import { AvisosConductores } from '../panel/AvisosConductores';
 import './agente.css';
+import { OfertaZona } from './OfertaZona';
 import { TareasZona } from './TareasZona';
 
 /**
@@ -860,6 +861,7 @@ function Dentro({
                 idioma={idioma}
                 alVerificar={equipo.vista?.zona && puedeKyc ? verificar : undefined}
               />
+              <OfertaZona idioma={idioma} />
               <TarjetaPerfil
                 idioma={idioma}
                 avance={op.perfil}
@@ -1039,6 +1041,7 @@ function Inicio({
     <section data-testid="agente-inicio">
       {/* C-AVISOS-ZONA-LOCALES: lo que la zona necesita, arriba de todo. */}
       <TareasZona idioma={idioma} alVerificar={alVerificar} />
+      <OfertaZona idioma={idioma} />
       <TarjetaEnVivo
         idioma={idioma}
         vista={equipo}

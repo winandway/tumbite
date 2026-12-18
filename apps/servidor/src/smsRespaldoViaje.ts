@@ -30,7 +30,17 @@ export const enlaceRespaldo = (env: Pick<Env, 'SITIO_URL'>, id: string, motivo: 
   `${sitio(env)}/app/ride?viaje=${id}${motivo === 'mensaje' ? '&chat=1' : ''}`;
 
 /** Texto corto, sin acentos ni montos, en un solo SMS (el enlace va al final). */
-export function textoRespaldo(motivo: MotivoRespaldo, idioma: 'es' | 'en', enlace: string) {
+export function textoRespaldo(
+  motivo: MotivoRespaldo,
+  idioma: 'es' | 'en',
+  enlace: string,
+  /** C-LLEGUE-LEJOS-HONESTO: «Llegué» tocado lejos del punto: no se dice que llegó. */
+  lejos = false,
+) {
+  if (motivo === 'llego' && lejos)
+    return idioma === 'en'
+      ? `Divoox: your driver says they arrived but looks far from your pickup point. Open your ride: ${enlace}`
+      : `Divoox: tu conductor dice que llego pero se ve lejos de tu punto. Abre tu viaje: ${enlace}`;
   if (idioma === 'en')
     return motivo === 'mensaje'
       ? `Divoox: your driver sent you a message. Open your ride: ${enlace}`
@@ -66,6 +76,7 @@ export async function smsDeRespaldoViaje(
     pasajeroId: string;
     motivo: MotivoRespaldo;
     avisosEntregados: number;
+    lejos?: boolean;
   },
 ): Promise<boolean> {
   try {
@@ -98,7 +109,12 @@ export async function smsDeRespaldoViaje(
       pedidoId: null,
       tipo: `viaje_respaldo_${a.motivo}`,
       telefono: u.telefono,
-      texto: textoRespaldo(a.motivo, idioma, enlaceRespaldo(env, a.operacionId, a.motivo)),
+      texto: textoRespaldo(
+        a.motivo,
+        idioma,
+        enlaceRespaldo(env, a.operacionId, a.motivo),
+        a.lejos === true,
+      ),
     });
     if (salio)
       await db

@@ -301,15 +301,41 @@ describe(
         .bind(e.id)
         .run();
 
-    it('a 600 m del punto «Llegué» pasa; el pasajero recibe el aviso y ve la cuenta regresiva', async () => {
+    it('a 600 m del punto «Llegué» pasa, pero al pasajero NO se le dice que llegó ni que corre la espera', async () => {
       const e = await ciudad('carro');
       await e.ir(A_600_M);
       const r = await e.paso('llegue');
       expect(r.estado, JSON.stringify(r.datos)).toBe(200);
       expect(await e.estado()).toBe('conductor_llego');
       const v = (await e.m.llamar('GET', `/datos/viajes/${e.id}`, undefined, e.cliente.token)).datos
+        .viaje as {
+        espera: unknown;
+        llegadaLejos: { metros: number | null; enVivo: boolean } | null;
+      };
+      // C-LLEGUE-LEJOS-HONESTO: sin cuenta de la espera; en su lugar, a cuántos metros está.
+      expect(v.espera).toBeNull();
+      expect(v.llegadaLejos?.enVivo).toBe(true);
+      expect(v.llegadaLejos?.metros).toBeGreaterThan(500);
+      expect(v.llegadaLejos?.metros).toBeLessThan(700);
+      const aviso = await e.m.DB.prepare(
+        `SELECT titulo_es, cuerpo_es FROM avisos_enviados WHERE usuario_id = ?
+          AND json_extract(datos_json, '$.paso') = 'llego'`,
+      )
+        .bind(e.cliente.id)
+        .first<{ titulo_es: string; cuerpo_es: string }>();
+      expect(aviso?.titulo_es).toBe('Tu conductor dice que llegó');
+      expect(aviso?.cuerpo_es).toMatch(/Está a \d+ m de tu punto/);
+      expect(aviso?.cuerpo_es).not.toContain('se cobra la espera');
+    });
+
+    it('«Llegué» en el punto: el pasajero sí ve «llegó» y la cuenta de la espera', async () => {
+      const e = await ciudad('carro');
+      await e.ir(ORIGEN);
+      expect((await e.paso('llegue')).estado).toBe(200);
+      const v = (await e.m.llamar('GET', `/datos/viajes/${e.id}`, undefined, e.cliente.token)).datos
         .viaje as { espera: { segundos: number; gratisS: number; porMinuto: number } | null };
       expect(v.espera).toEqual({ segundos: expect.any(Number), gratisS: 300, porMinuto: 50 });
+      expect((v as { llegadaLejos?: unknown }).llegadaLejos).toBeNull();
       const aviso = await e.m.DB.prepare(
         `SELECT titulo_es, cuerpo_es FROM avisos_enviados WHERE usuario_id = ?
           AND json_extract(datos_json, '$.paso') = 'llego'`,
@@ -318,6 +344,79 @@ describe(
         .first<{ titulo_es: string; cuerpo_es: string }>();
       expect(aviso?.titulo_es).toBe('Tu conductor ya llegó');
       expect(aviso?.cuerpo_es).toContain('se cobra la espera');
+    });
+
+    it('C-LLEGUE-LEJOS-HONESTO: «Ya lo veo» hace correr la espera desde ese momento, y el cobro sale normal', async () => {
+      const e = await ciudad('carro');
+      await e.ir(A_600_M);
+      expect((await e.paso('llegue')).estado).toBe(200);
+      // Pasaron 10 minutos desde el «Llegué» lejos: la cuenta NO los suma.
+      await esperarDiezMinutos(e);
+      const antes = (await e.m.llamar('GET', `/datos/viajes/${e.id}`, undefined, e.cliente.token))
+        .datos.viaje as { espera: unknown; llegadaLejos: unknown };
+      expect(antes.espera).toBeNull();
+      expect(antes.llegadaLejos).not.toBeNull();
+      const ok = await e.m.llamar(
+        'POST',
+        `/datos/viajes/${e.id}/confirmar-llegada`,
+        {},
+        e.cliente.token,
+      );
+      expect(ok.estado, JSON.stringify(ok.datos)).toBe(200);
+      const despues = (await e.m.llamar('GET', `/datos/viajes/${e.id}`, undefined, e.cliente.token))
+        .datos.viaje as {
+        espera: { segundos: number } | null;
+        llegadaLejos: unknown;
+      };
+      expect(despues.llegadaLejos).toBeNull();
+      expect(despues.espera?.segundos).toBeLessThan(30);
+      // Segunda vez: no reinicia la cuenta.
+      const otra = await e.m.llamar(
+        'POST',
+        `/datos/viajes/${e.id}/confirmar-llegada`,
+        {},
+        e.cliente.token,
+      );
+      expect(otra.datos.empezo).toBe(false);
+      // El pasajero dijo que lo ve: si después no sale, «no se presentó» cobra como siempre.
+      await e.ir(ORIGEN);
+      await e.m.DB.prepare(
+        "UPDATE llegadas_viaje SET en_punto_en = datetime('now', '-10 minutes') WHERE operacion_id = ?",
+      )
+        .bind(e.id)
+        .run();
+      expect((await e.paso('no-se-presento')).estado).toBe(200);
+      expect(await deudas(e)).toBe(1);
+    });
+
+    it('C-LLEGUE-LEJOS-HONESTO: si el GPS del conductor ya lo pone en el punto, la espera corre sola', async () => {
+      const e = await ciudad('carro');
+      await e.ir(A_600_M);
+      expect((await e.paso('llegue')).estado).toBe(200);
+      await e.ir(ORIGEN);
+      const v = (await e.m.llamar('GET', `/datos/viajes/${e.id}`, undefined, e.cliente.token)).datos
+        .viaje as { espera: { segundos: number } | null; llegadaLejos: unknown };
+      expect(v.llegadaLejos).toBeNull();
+      expect(v.espera?.segundos).toBeLessThan(30);
+    });
+
+    it('«Ya lo veo» solo con el conductor ya marcado como llegado, y solo el dueño del viaje', async () => {
+      const e = await ciudad('carro');
+      const antes = await e.m.llamar(
+        'POST',
+        `/datos/viajes/${e.id}/confirmar-llegada`,
+        {},
+        e.cliente.token,
+      );
+      expect(antes.estado).toBe(409);
+      const otro = await e.m.cuenta('cliente', 'Otra Persona');
+      const ajeno = await e.m.llamar(
+        'POST',
+        `/datos/viajes/${e.id}/confirmar-llegada`,
+        {},
+        otro.token,
+      );
+      expect(ajeno.estado).toBe(404);
     });
 
     it('«Llegué» lejos y sin PIN: «no se presentó» no cobra solo, queda en revisión', async () => {

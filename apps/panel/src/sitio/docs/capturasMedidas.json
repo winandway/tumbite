@@ -1,4 +1,7 @@
 {
+  "recorrido-llegue-lejos-confirmada-es": [480, 1631, 1082, 3675, "f1831216"],
+  "recorrido-llegue-lejos-pasajero-en": [480, 1631, 1082, 3675, "3244e3b3"],
+  "recorrido-llegue-lejos-pasajero-es": [480, 1631, 1082, 3675, "4794d366"],
   "lista-precios-confirmar-en": [1200, 211],
   "lista-precios-confirmar-es": [1200, 211],
   "lista-precios-historial-en": [1200, 597],
@@ -1552,5 +1555,7 @@
   "recorrido-viaje-directo-pasajero-confirmar-en": [540, 1099],
   "recorrido-viaje-directo-pasajero-elegido-en": [540, 1099],
   "recorrido-viaje-directo-driver-codigo-en": [540, 1099],
-  "recorrido-viaje-directo-driver-oferta-en": [540, 1099]
+  "recorrido-viaje-directo-driver-oferta-en": [540, 1099],
+  "driver-aviso-viajes-cerca-es": [732, 220],
+  "driver-aviso-viajes-cerca-en": [732, 188]
 }

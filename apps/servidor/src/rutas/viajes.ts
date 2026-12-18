@@ -190,6 +190,7 @@ import {
   guardarInicioViaje,
   guardarLlegada,
   llegadaLejosSinPin,
+  SQL_ESPERA_DESDE,
   precioDesdePuntoReal,
 } from './pinMataMapa';
 
@@ -212,7 +213,7 @@ async function miOperacion(c: Ctx, id: string, conductorId: string) {
     .prepare(
       `SELECT o.id, o.estado_general, o.tipo_operacion, v.estado, v.pin_recogida, v.pin_requerido, v.intentos_pin,
               v.origen_lat, v.origen_lng, v.destino_lat, v.destino_lng,
-              CAST((julianday('now') - julianday(v.llego_en)) * 86400 AS INTEGER) AS espera_s,
+              CAST((julianday('now') - julianday(${SQL_ESPERA_DESDE})) * 86400 AS INTEGER) AS espera_s,
               (SELECT q.tarifa_json FROM cotizaciones_viaje q WHERE q.operacion_id = o.id) AS tarifa_json,
               v.pasajero_nombre, v.metodo_pago, v.pago_movil_parte,
               (SELECT pm.estado FROM viajes_pago_movil pm WHERE pm.operacion_id = o.id) AS pago_movil_estado,
@@ -679,7 +680,7 @@ viajes.get('/conductor/operaciones/actual', async (c) => {
               v.origen_lat, v.origen_lng, v.destino_lat, v.destino_lng, v.pasajeros, v.metodo_pago,
               v.intentos_pin, v.pin_requerido, v.llego_en, v.categoria, v.ayudantes, q.multiplicador_pb,
               json_extract(q.tarifa_json, '$.esperaParadaGratisS') AS espera_parada_gratis_s,
-              CAST((julianday('now') - julianday(v.llego_en)) * 86400 AS INTEGER) AS segundos_esperando,
+              CAST((julianday('now') - julianday(${SQL_ESPERA_DESDE})) * 86400 AS INTEGER) AS segundos_esperando,
               q.total, q.moneda, json_extract(q.tarifa_json, '$.esperaGratisS') AS espera_gratis_s,
               ${SQL_TARIFA_SERVICIO} AS tarifa_servicio,
               (SELECT z.pais FROM zonas z WHERE z.id = o.zona_id) AS pais,
@@ -1299,6 +1300,15 @@ viajes.post(
             : undefined,
         );
     }
+    // C-LLEGUE-LEJOS-HONESTO: con «Llegué» lejos, el aviso al pasajero dice a cuántos metros está.
+    const avisoLejos =
+      nombre === 'llegue' && llegadaLejos
+        ? {
+            lejos: {
+              metros: llegadaLejos.distanciaM == null ? null : Math.round(llegadaLejos.distanciaM),
+            },
+          }
+        : {};
     // C-PIN-MATA-MAPA (8 dic 2026, orden de Richard): el PIN del pasajero se comprueba ANTES de
     // mirar el mapa. Con el PIN correcto el viaje empieza a cualquier distancia del punto, también
     // sin haber marcado «Llegué» (un campus o una residencia que no deja entrar al conductor). En las
@@ -1503,7 +1513,7 @@ viajes.post(
     if (momento) await avisarResponsableMenor(c.env, db, id, momento);
     // C-AVISOS-VIAJE: el pasajero recibe el paso (una vez: solo cuando el viaje de verdad cambió).
     const avisoPaso = AVISO_DEL_PASO.get(nombre);
-    if (avisoPaso) await avisarPasoViaje(c.env, db, id, avisoPaso);
+    if (avisoPaso) await avisarPasoViaje(c.env, db, id, avisoPaso, avisoLejos);
     // C-VIAJE-SEGURIDAD-2: al empezar, los contactos de confianza reciben el viaje (nunca frena).
     if (nombre === 'iniciar')
       await avisarContactos(c, id).catch((e: unknown) =>
@@ -2100,7 +2110,7 @@ async function cerrarCuentaViaje(c: Ctx, operacionId: string, conductorId: strin
     .prepare(
       `SELECT o.cliente_id, v.total_final_centavos, q.total, q.moneda, q.tarifa_json,
               json_extract(q.desglose_json, '$.recargoNochePb') AS recargo_noche_pb,
-              CAST((julianday(v.iniciado_en) - julianday(v.llego_en)) * 86400 AS INTEGER) AS espera_s
+              CAST((julianday(v.iniciado_en) - julianday(${SQL_ESPERA_DESDE})) * 86400 AS INTEGER) AS espera_s
          FROM operaciones o JOIN viajes v ON v.operacion_id = o.id
          LEFT JOIN cotizaciones_viaje q ON q.id = v.cotizacion_id WHERE o.id = ?`,
     )

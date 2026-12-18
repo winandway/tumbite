@@ -3,7 +3,6 @@ import type { Env } from './env';
 import { nuevoId } from './cripto';
 import { notificar } from './notificaciones';
 import { avisoOfertaOperacion } from './operaciones';
-import { guardarTickets } from './recibosAvisos';
 import { leerSegundosOferta, segundosOfertaOperacion } from './tiempoOferta';
 
 /**
@@ -37,6 +36,31 @@ export const HORAS_ENTRE_PRUEBAS = 24;
 export const TOPE_CONDUCTORES_PRUEBA = 1000;
 /** «Repetir» no manda otra a quien recibió una hace menos de esto: el timbre no es spam. */
 export const SEGUNDOS_MINIMOS_ENTRE_REPETICIONES = 60;
+
+/**
+ * C-PRUEBA-TIMBRE-TANDAS (17 dic 2026, emergencia): la prueba sale en TANDAS PEQUEÑAS Y ESPACIADAS.
+ * El 17 dic una prueba a 84 conductores en un solo golpe dio 128 «D1 DB is overloaded»: cada aviso
+ * hace despertar a la app del conductor (ubicación, saldo, dispositivo) y los 84 celulares pegaron en el
+ * mismo segundo. Ahora salen `TANDA_PRUEBA` cada `PAUSA_ENTRE_TANDAS_MS` (30 por minuto), y cada fila se escribe y se
+ * avisa recién cuando le toca su tanda.
+ */
+export const TANDA_PRUEBA = 3;
+export const PAUSA_ENTRE_TANDAS_MS = 6000;
+/**
+ * C-BASE-CARGA (18 dic 2026, sesión «base que se cae»): lo que la base aguanta de teléfonos que abren Driver
+ * a la vez es unos 30 por minuto (tres tandas de 15 cada 3 s tumbaron la base 30 a 40 segundos). Este es
+ * el tope de ESTA pieza (3 cada 6 s = 30 por minuto); si el tope único de `despertarConTope.ts` llega a
+ * main, esta constante se reemplaza por esa.
+ */
+export const TOPE_DESPERTAR_POR_MINUTO = Math.round(
+  (TANDA_PRUEBA * 60_000) / PAUSA_ENTRE_TANDAS_MS,
+);
+/** Cuánto trabaja una petición en segundo plano (waitUntil aguanta unos 30 s): lo que falte sigue en la siguiente. */
+export const PRESUPUESTO_DRENAJE_MS = 25_000;
+/** Una prueba que no alcanzó su turno en tanto tiempo se da por no enviada (nadie recibe un timbre viejo). */
+export const MINUTOS_MAXIMOS_EN_COLA = 40;
+/** La pantalla no relee la lista pesada de conductores más seguido que esto (la pregunta sale de memoria). */
+export const SEGUNDOS_CACHE_LISTA = 30;
 
 export const SERVICIOS_PRUEBA = ['moto', 'carro'] as const;
 export type ServicioPrueba = (typeof SERVICIOS_PRUEBA)[number];
@@ -162,6 +186,7 @@ export type EstadoPrueba =
   | 'sin_respuesta'
   | 'aviso_fallo'
   | 'sin_aviso'
+  | 'en_cola'
   | 'ocupado';
 
 export type FilaResultado = {
@@ -196,10 +221,32 @@ export type FilaResultado = {
 const haceMin = (f: string | null) =>
   f ? Math.max(0, Math.round((Date.now() - Date.parse(`${f.replace(' ', 'T')}Z`)) / 60_000)) : null;
 
+type Lista = Awaited<ReturnType<typeof conductoresDeLaCiudad>>;
+const cacheLista = new Map<string, { en: number; gente: Lista }>();
+/** C-PRUEBA-TIMBRE-TANDAS: la lista de conductores es la lectura pesada; la pantalla la pide con calma. */
+async function listaConCache(db: D1Database, zonaId: string, servicio: string, ligero: boolean) {
+  const clave = `${zonaId}|${servicio}`;
+  const ahora = Date.now();
+  const guardada = cacheLista.get(clave);
+  if (ligero && guardada && ahora - guardada.en < SEGUNDOS_CACHE_LISTA * 1000)
+    return guardada.gente;
+  const gente = await conductoresDeLaCiudad(db, zonaId, servicio);
+  if (cacheLista.size > 50) cacheLista.clear();
+  cacheLista.set(clave, { en: ahora, gente });
+  return gente;
+}
+export const olvidarListaPruebaTimbre = () => cacheLista.clear();
+
 /** Lo que muestra la pantalla: cada conductor con el resultado de su prueba más reciente (24 h). */
-export async function resultadoPruebaTimbre(db: D1Database, zonaId: string, servicio: string) {
+export async function resultadoPruebaTimbre(
+  db: D1Database,
+  zonaId: string,
+  servicio: string,
+  /** `ligero`: la lista pesada de conductores sale de memoria si tiene menos de `SEGUNDOS_CACHE_LISTA`. */
+  opciones: { ligero?: boolean } = {},
+) {
   const [gente, { ultima, confirmaron }] = await Promise.all([
-    conductoresDeLaCiudad(db, zonaId, servicio),
+    listaConCache(db, zonaId, servicio, Boolean(opciones.ligero)),
     ultimasPruebas(db, zonaId, servicio),
   ]);
   const filas: FilaResultado[] = gente.map((g) => {
@@ -209,6 +256,7 @@ export async function resultadoPruebaTimbre(db: D1Database, zonaId: string, serv
     if (!p) estado = g.ocupado || g.con_oferta_real ? 'ocupado' : 'sin_probar';
     else if (p.respuesta) estado = 'verificado';
     else if (verificadoHoy) estado = 'verificado';
+    else if (p.aviso_estado === 'pendiente') estado = 'en_cola';
     else if (p.aviso_estado === 'sin_telefono' || p.aviso_estado === 'no_enviado')
       estado = p.aviso_estado === 'sin_telefono' ? 'sin_aviso' : 'aviso_fallo';
     else if (p.recibo === 'fallo') estado = 'aviso_fallo';
@@ -244,6 +292,14 @@ export async function resultadoPruebaTimbre(db: D1Database, zonaId: string, serv
     generadoEn: new Date().toISOString(),
     ultimaTanda: tanda?.tanda ?? null,
     ultimoEnvio: tanda?.creada_en ?? null,
+    // ¿Hay una tanda saliendo ahora mismo? (una fila reclamada o enviada hace segundos). Si hay gente en
+    // cola y nadie está mandando, la pantalla pide seguir.
+    trabajando: Object.values(ultima).some(
+      (f) =>
+        f.aviso_estado === 'enviando' ||
+        (f.aviso_estado !== 'pendiente' &&
+          Date.now() - Date.parse(`${f.creada_en.replace(' ', 'T')}Z`) < 15_000),
+    ),
     resumen: {
       total: filas.length,
       verificados: cuenta('verificado'),
@@ -253,6 +309,7 @@ export async function resultadoPruebaTimbre(db: D1Database, zonaId: string, serv
       avisoFallo: cuenta('aviso_fallo'),
       ocupados: cuenta('ocupado'),
       sinProbar: cuenta('sin_probar'),
+      enCola: cuenta('en_cola'),
       faltan: filas.filter((f) => f.estado !== 'verificado' && f.estado !== 'ocupado').length,
     },
     conductores: filas,
@@ -271,22 +328,19 @@ export type EnvioPrueba = {
 };
 
 /**
- * Manda la prueba. `todos`: a cada conductor de la ciudad que no tuvo una en 24 horas. `faltan`: a
+ * ANOTA la prueba (los avisos salen después, en tandas: `drenarPruebasTimbre`). `todos`: a cada conductor de la ciudad que no tuvo una en 24 horas. `faltan`: a
  * quienes ya tuvieron una y no confirmaron (nunca a quien ya confirmó ese día ni a quien tiene una
  * abierta o recibió una hace menos de un minuto). En los dos, nunca a quien está en un viaje u oferta
  * real. Nunca lanza por un aviso que no sale: queda escrito en la prueba.
  */
 export async function lanzarPruebaTimbre(
-  env: Env,
   db: D1Database,
-  a: { zonaId: string; servicio: ServicioPrueba; pais: string; modo: ModoPrueba; porId: string },
+  a: { zonaId: string; servicio: ServicioPrueba; modo: ModoPrueba; porId: string },
 ): Promise<EnvioPrueba> {
-  const [gente, { ultima, confirmaron }, ajustes] = await Promise.all([
+  const [gente, { ultima, confirmaron }] = await Promise.all([
     conductoresDeLaCiudad(db, a.zonaId, a.servicio),
     ultimasPruebas(db, a.zonaId, a.servicio),
-    leerSegundosOferta(db),
   ]);
-  const segundos = segundosOfertaOperacion(a.servicio, a.pais, ajustes);
   const tanda = nuevoId();
   const omitidos: EnvioPrueba['omitidos'] = [];
   const elegidos: typeof gente = [];
@@ -306,7 +360,12 @@ export async function lanzarPruebaTimbre(
       continue;
     }
     if (a.modo === 'faltan' && !p) continue; // «Los que faltan» son los que ya la tuvieron y no respondieron.
-    if (p && Date.parse(`${p.expira_en.replace(' ', 'T')}Z`) > ahora) {
+    if (
+      p &&
+      (p.aviso_estado === 'pendiente' ||
+        p.aviso_estado === 'enviando' ||
+        Date.parse(`${p.expira_en.replace(' ', 'T')}Z`) > ahora)
+    ) {
       omitidos.push({ conductorId: g.id, motivo: 'abierta' });
       continue;
     }
@@ -321,61 +380,151 @@ export async function lanzarPruebaTimbre(
     elegidos.push(g);
   }
   if (!elegidos.length) return { tanda, enviadas: 0, omitidos };
-  const ids = elegidos.map(() => `${PREFIJO_PRUEBA}${nuevoId()}`);
-  // Primero queda escrita (con su vencimiento), después sale el aviso: la app puede pedirla enseguida.
-  await db.batch(
-    elegidos.map((g, i) =>
-      db
-        .prepare(
-          `INSERT INTO pruebas_timbre (id, tanda, zona_id, servicio_id, conductor_id, expira_en, creada_por,
-                                       repeticion, version_app, canal_ofertas)
-           VALUES (?1, ?2, ?3, ?4, ?5, datetime('now', ?6), ?7, ?8, ?9, ?10)`,
-        )
-        .bind(
-          // eslint-disable-next-line security/detect-object-injection -- `i` es el índice del propio recorrido
-          ids[i],
-          tanda,
-          a.zonaId,
-          a.servicio,
-          g.id,
-          `+${segundos} seconds`,
-          a.porId,
-          a.modo === 'faltan' ? 1 : 0,
-          g.version_app,
-          g.con_canal > 0 ? 1 : 0,
-        ),
-    ),
-  );
-  for (const [i, g] of elegidos.entries()) {
-    // eslint-disable-next-line security/detect-object-injection -- `i` es el índice del propio recorrido
-    const id = ids[i]!;
-    try {
-      // EL mismo camino que una oferta real (operaciones.ts · avisarOferta): `notificar` con el aviso
-      // de oferta, y el ticket de Expo guardado con la misma clave «oferta:<viaje>:<conductor>:<vuelta>».
-      const r = await notificar(env, db, { id: g.id, app: 'repartidor' }, (idioma) =>
-        avisoPrueba(idioma, a.servicio, id, segundos),
-      );
-      const estado =
-        r.tickets.length || r.enviados ? 'enviado' : r.telefonos ? 'no_enviado' : 'sin_telefono';
-      await db
-        .prepare('UPDATE pruebas_timbre SET aviso_estado = ? WHERE id = ?')
-        .bind(estado, id)
-        .run();
-      await guardarTickets(
-        db,
-        `oferta:${id}:${g.id}:1`,
-        r.tickets.map((t) => ({ ...t, usuarioId: g.id })),
-      );
-    } catch (x) {
-      console.error('prueba de timbre: aviso', x);
-      await db
-        .prepare("UPDATE pruebas_timbre SET aviso_estado = 'no_enviado' WHERE id = ?")
-        .bind(id)
-        .run()
-        .catch(() => undefined);
-    }
+  // C-PRUEBA-TIMBRE-TANDAS: aquí solo se ANOTA quién va (en tandas de `TANDA_PRUEBA`, una tras otra) con
+  // estado «pendiente» y ya vencida: ninguna app la ve todavía. El aviso y su vigencia salen después, en
+  // `drenarPruebasTimbre`, tanda por tanda.
+  for (let i = 0; i < elegidos.length; i += TANDA_PRUEBA) {
+    await db.batch(
+      elegidos.slice(i, i + TANDA_PRUEBA).map((g) =>
+        db
+          .prepare(
+            `INSERT INTO pruebas_timbre (id, tanda, zona_id, servicio_id, conductor_id, expira_en, creada_por,
+                                         repeticion, version_app, canal_ofertas, aviso_estado)
+             VALUES (?1, ?2, ?3, ?4, ?5, datetime('now', '-1 seconds'), ?6, ?7, ?8, ?9, 'pendiente')`,
+          )
+          .bind(
+            `${PREFIJO_PRUEBA}${nuevoId()}`,
+            tanda,
+            a.zonaId,
+            a.servicio,
+            g.id,
+            a.porId,
+            a.modo === 'faltan' ? 1 : 0,
+            g.version_app,
+            g.con_canal > 0 ? 1 : 0,
+          ),
+      ),
+    );
   }
+  cacheLista.delete(`${a.zonaId}|${a.servicio}`);
   return { tanda, enviadas: elegidos.length, omitidos };
+}
+
+export type ResultadoDrenaje = { enviadas: number; tandas: number; restantes: number };
+
+/**
+ * C-PRUEBA-TIMBRE-TANDAS: manda las pruebas «pendientes» de una ciudad y un servicio, `tamano` cada vez y
+ * con `pausaMs` entre tandas, hasta acabar o hasta gastar el `presupuestoMs` (lo que falte lo sigue otra
+ * petición: la pantalla pide seguir mientras haya gente en cola). Cada tanda:
+ * - RECLAMA sus filas con un solo UPDATE (así dos peticiones nunca mandan la misma) y les pone la hora de
+ *   su aviso y su vigencia (la de una oferta real);
+ * - manda sus avisos de uno en uno, por el mismo camino de una oferta real;
+ * - anota el resultado y los recibos de Expo en UN solo lote.
+ * - GUARDIA: si CUALQUIER prueba (de cualquier ciudad) salió hace menos de `guardiaMs`, nadie reclama:
+ *   dos pantallas abiertas o dos pasadas a la vez no duplican el ritmo (C-BASE-CARGA: 30 por minuto).
+ * Nunca más de `2 × tamano` escrituras en una misma sentencia o lote.
+ */
+export async function drenarPruebasTimbre(
+  env: Env,
+  db: D1Database,
+  a: {
+    zonaId: string;
+    servicio: ServicioPrueba;
+    pais: string;
+    tamano?: number;
+    pausaMs?: number;
+    presupuestoMs?: number;
+    /** Nadie reclama una tanda si CUALQUIER prueba salió hace menos de esto (dos pantallas abiertas no duplican el ritmo). */
+    guardiaMs?: number;
+    esperar?: (ms: number) => Promise<void>;
+    ahora?: () => number;
+  },
+): Promise<ResultadoDrenaje> {
+  const tamano = a.tamano ?? TANDA_PRUEBA;
+  const pausaMs = a.pausaMs ?? PAUSA_ENTRE_TANDAS_MS;
+  const presupuestoMs = a.presupuestoMs ?? PRESUPUESTO_DRENAJE_MS;
+  const esperar = a.esperar ?? ((ms: number) => new Promise<void>((r) => setTimeout(r, ms)));
+  const ahora = a.ahora ?? Date.now;
+  const guardiaSeg = Math.max(0, Math.floor((a.guardiaMs ?? pausaMs - 1000) / 1000));
+  const inicio = ahora();
+  const ajustes = await leerSegundosOferta(db);
+  const segundos = segundosOfertaOperacion(a.servicio, a.pais, ajustes);
+  // Una prueba que esperó demasiado en la cola ya no se manda (nadie recibe un timbre viejo).
+  await db
+    .prepare(
+      `UPDATE pruebas_timbre SET aviso_estado = 'no_enviado'
+        WHERE zona_id = ?1 AND servicio_id = ?2 AND aviso_estado = 'pendiente' AND creada_en < datetime('now', ?3)`,
+    )
+    .bind(a.zonaId, a.servicio, `-${MINUTOS_MAXIMOS_EN_COLA} minutes`)
+    .run();
+  let enviadas = 0;
+  let tandas = 0;
+  for (;;) {
+    const { results } = await db
+      .prepare(
+        `UPDATE pruebas_timbre SET aviso_estado = 'enviando', creada_en = datetime('now'), expira_en = datetime('now', ?4)
+          WHERE id IN (SELECT id FROM pruebas_timbre
+                        WHERE zona_id = ?1 AND servicio_id = ?2 AND aviso_estado = 'pendiente'
+                          AND (?5 = 0 OR NOT EXISTS (SELECT 1 FROM pruebas_timbre
+                                WHERE aviso_estado IN ('enviando', 'enviado', 'no_enviado', 'sin_telefono')
+                                  AND creada_en > datetime('now', '-' || ?5 || ' seconds')))
+                        ORDER BY creada_en, id LIMIT ?3)
+          RETURNING id, conductor_id`,
+      )
+      .bind(a.zonaId, a.servicio, tamano, `+${segundos} seconds`, guardiaSeg)
+      .all<{ id: string; conductor_id: string }>();
+    const tanda = results ?? [];
+    if (!tanda.length) break;
+    const escrituras: D1PreparedStatement[] = [];
+    for (const f of tanda) {
+      let estado = 'no_enviado';
+      try {
+        // EL mismo camino que una oferta real (operaciones.ts · avisarOferta): `notificar` con el aviso
+        // de oferta, y el ticket de Expo guardado con la misma clave «oferta:<viaje>:<conductor>:<vuelta>».
+        const r = await notificar(env, db, { id: f.conductor_id, app: 'repartidor' }, (idioma) =>
+          avisoPrueba(idioma, a.servicio, f.id, segundos),
+        );
+        estado =
+          r.tickets.length || r.enviados ? 'enviado' : r.telefonos ? 'no_enviado' : 'sin_telefono';
+        // Los mismos recibos que `guardarTickets`, pero en el lote de la tanda (no uno por conductor).
+        for (const t of r.tickets)
+          if (t.id)
+            escrituras.push(
+              db
+                .prepare(
+                  'INSERT OR IGNORE INTO avisos_recibos (ticket_id, aviso_id, usuario_id, token) VALUES (?, ?, ?, ?)',
+                )
+                .bind(t.id, `oferta:${f.id}:${f.conductor_id}:1`, f.conductor_id, t.token),
+            );
+      } catch (x) {
+        console.error('prueba de timbre: aviso', x);
+      }
+      escrituras.push(
+        db.prepare('UPDATE pruebas_timbre SET aviso_estado = ? WHERE id = ?').bind(estado, f.id),
+      );
+    }
+    await db.batch(escrituras).catch((x: unknown) => console.error('prueba de timbre: lote', x));
+    enviadas += tanda.length;
+    tandas++;
+    if (ahora() - inicio + pausaMs > presupuestoMs) break; // el resto lo sigue otra petición
+    // ¿Queda alguien en cola? (si no, no hay pausa que esperar)
+    const quedan = await db
+      .prepare(
+        `SELECT 1 AS x FROM pruebas_timbre WHERE zona_id = ?1 AND servicio_id = ?2 AND aviso_estado = 'pendiente' LIMIT 1`,
+      )
+      .bind(a.zonaId, a.servicio)
+      .first<{ x: number }>();
+    if (!quedan) break;
+    await esperar(pausaMs);
+  }
+  const { results: faltan } = await db
+    .prepare(
+      `SELECT COUNT(*) AS n FROM pruebas_timbre WHERE zona_id = ?1 AND servicio_id = ?2 AND aviso_estado = 'pendiente'`,
+    )
+    .bind(a.zonaId, a.servicio)
+    .all<{ n: number }>();
+  cacheLista.delete(`${a.zonaId}|${a.servicio}`);
+  return { enviadas, tandas, restantes: Number(faltan?.[0]?.n ?? 0) };
 }
 
 /** La sentencia que lee las pruebas abiertas de un conductor (viaja en el mismo lote que sus ofertas). */

@@ -322,6 +322,7 @@ export async function borrarCuenta(
     db.prepare('DELETE FROM llamados_conectarse WHERE conductor_id = ?').bind(u.id),
     db.prepare('DELETE FROM llamados_bajas WHERE usuario_id = ?').bind(u.id),
     db.prepare('DELETE FROM llamados_cliente_cerca WHERE conductor_id = ?').bind(u.id),
+    db.prepare('DELETE FROM agente_oferta_avisos WHERE conductor_id = ?').bind(u.id),
     db.prepare('DELETE FROM avisame_conductor WHERE cliente_id = ?').bind(u.id),
     // C-OCHO-ICONOS-SIEMPRE: sus «Avísame cuando llegue» (llevan su zona y su punto aproximado).
     db.prepare('DELETE FROM avisos_servicio WHERE usuario_id = ?').bind(u.id),

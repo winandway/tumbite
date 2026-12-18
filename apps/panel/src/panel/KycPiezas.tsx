@@ -31,10 +31,10 @@ export const T_VERIFICACIONES = {
     // C-DOS-BANDEJAS (17 dic 2026, Richard): dos bandejas, y nadie sale en las dos.
     cuentasNuevas: 'Cuentas nuevas',
     cuentasNuevasDetalle:
-      'Quien se registró y todavía no ha tenido su primera habilitación completa para trabajar: cualquier pendiente suyo (su identidad, un papel, la inspección) está aquí. Es la bandeja del día a día. Arriba va lo más nuevo. Cuando se le activa la cuenta, sale de aquí; si le queda un documento suelto sin revisar, pasa a «Documentos por revisar».',
+      'Quien se registró y todavía no ha tenido su primera habilitación completa para trabajar: cualquier pendiente suyo (su identidad, un papel, la inspección) está aquí. Es la bandeja del día a día. Arriba va quien se registró más recientemente, y cada tarjeta dice cuándo se registró. Cuando se le activa la cuenta, sale de aquí; si le queda un documento suelto sin revisar, pasa a «Documentos por revisar».',
     porRevisar: 'Documentos por revisar',
     porRevisarDetalle:
-      'Solo quien YA trabajaba (su cuenta ya fue activada) y subió un documento suelto después: la inspección, el seguro, una foto nueva de la moto. Arriba va lo más nuevo, con su fecha. Mientras le quede un documento sin revisar, la persona sigue aquí; al revisarlo todo, sale sola y pasa a su lugar.',
+      'Solo quien YA trabajaba (su cuenta ya fue activada) y subió un documento suelto después: la inspección, el seguro, una foto nueva de la moto. Arriba va lo último que subieron, con su fecha, y el filtro «Subió algo» deja ver solo a quien subió en los últimos 1, 3, 10 o 30 días. Mientras le quede un documento sin revisar, la persona sigue aquí; al revisarlo todo, sale sola y pasa a su lugar.',
     puedenTrabajar: 'Pueden trabajar',
     puedenTrabajarDetalle:
       'Pueden recibir viajes hoy. Quien trabaja con el plazo de papeles lleva cuántos días le quedan y lo que le falta.',
@@ -133,6 +133,18 @@ export const T_VERIFICACIONES = {
     quitarGrupo: 'Quitar filtro',
     // C-DOS-BANDEJAS: la primera opción («lo más nuevo primero») es la de por defecto.
     ordenNuevo: 'Lo más nuevo primero',
+    // C-BANDEJAS-ORDEN-REGISTRO: en cada pestaña «lo más nuevo» significa algo distinto, y se dice.
+    ordenNuevoCuentas: 'Registrados más recientes primero',
+    ordenNuevoDocumentos: 'Último documento subido primero',
+    registroEl: (fecha: string, cuando: string) => `Se registró ${cuando} · ${fecha}`,
+    subioFiltro: 'Subió algo',
+    subioCualquiera: 'en cualquier fecha',
+    subioDias: (n: number) => (n === 1 ? 'en el último día' : `en los últimos ${n} días`),
+    soloSubio: (n: number) =>
+      n === 1
+        ? 'Viendo solo a quien subió un documento en el último día.'
+        : `Viendo solo a quien subió un documento en los últimos ${n} días.`,
+    quitarSubio: 'Ver todos',
     ordenEspera: 'Más tiempo esperando',
     ordenCerca: 'Más cerca de activarse',
     elegir: (n: string) => `Elegir a ${n}`,
@@ -260,10 +272,10 @@ export const T_VERIFICACIONES = {
     // C-DOS-BANDEJAS (Dec 17, 2026, Richard): two inboxes, and nobody shows up in both.
     cuentasNuevas: 'New accounts',
     cuentasNuevasDetalle:
-      'Anyone who signed up and has not yet had their first full approval to work: any pending item of theirs (their ID, a document, the inspection) is here. The everyday inbox. Newest on top. Once their account is activated, they leave here; if a loose document is still unreviewed, they move to “Documents to review”.',
+      'Anyone who signed up and has not yet had their first full approval to work: any pending item of theirs (their ID, a document, the inspection) is here. The everyday inbox. The most recent sign-ups are on top, and each card says when the person signed up. Once their account is activated, they leave here; if a loose document is still unreviewed, they move to “Documents to review”.',
     porRevisar: 'Documents to review',
     porRevisarDetalle:
-      'Only people who were ALREADY working (their account was already activated) and uploaded a loose document afterwards: the inspection, the insurance, a new photo of the bike. Newest on top, with its date. As long as one document is left unreviewed, the person stays here; once everything is reviewed, they leave and move to where they belong.',
+      'Only people who were ALREADY working (their account was already activated) and uploaded a loose document afterwards: the inspection, the insurance, a new photo of the bike. The latest upload is on top, with its date, and the “Uploaded something” filter shows only people who uploaded in the last 1, 3, 10 or 30 days. As long as one document is left unreviewed, the person stays here; once everything is reviewed, they leave and move to where they belong.',
     puedenTrabajar: 'Can work',
     puedenTrabajarDetalle:
       'They can get rides today. Anyone working within the document grace period shows how many days are left and what’s missing.',
@@ -358,6 +370,17 @@ export const T_VERIFICACIONES = {
       `Showing only people with an approved vehicle in ${grupo.toLowerCase()}.`,
     quitarGrupo: 'Remove filter',
     ordenNuevo: 'Newest first',
+    ordenNuevoCuentas: 'Most recently signed up first',
+    ordenNuevoDocumentos: 'Latest document uploaded first',
+    registroEl: (fecha: string, cuando: string) => `Signed up ${cuando} · ${fecha}`,
+    subioFiltro: 'Uploaded something',
+    subioCualquiera: 'any time',
+    subioDias: (n: number) => (n === 1 ? 'in the last day' : `in the last ${n} days`),
+    soloSubio: (n: number) =>
+      n === 1
+        ? 'Showing only people who uploaded a document in the last day.'
+        : `Showing only people who uploaded a document in the last ${n} days.`,
+    quitarSubio: 'Show everyone',
     ordenEspera: 'Waiting longest',
     ordenCerca: 'Closest to activation',
     elegir: (n: string) => `Select ${n}`,

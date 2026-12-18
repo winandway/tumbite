@@ -56,12 +56,11 @@ async function conductor(m: Mundo, p: Persona) {
   const c = await m.cuenta('repartidor', p.nombre);
   const zona = p.zona ?? ZONA_NORTE;
   await m.DB.batch([
-    m.DB.prepare('UPDATE usuarios SET zona_id = ?, telefono = ?, es_prueba = ? WHERE id = ?').bind(
-      zona,
-      p.telefono ?? null,
-      p.prueba ? 1 : 0,
-      c.id,
-    ),
+    // C-BANDEJAS-ORDEN-REGISTRO: «Cuentas nuevas» ordena por el día de registro: se registró una hora antes
+    // de enviar (sin esto, dos cuentas creadas en el mismo segundo empatan y el orden sería azar).
+    m.DB.prepare(
+      "UPDATE usuarios SET zona_id = ?, telefono = ?, es_prueba = ?, creado_en = datetime('now', ?) WHERE id = ?",
+    ).bind(zona, p.telefono ?? null, p.prueba ? 1 : 0, `-${(p.horas ?? 1) + 1} hours`, c.id),
     m.DB.prepare(
       `INSERT INTO repartidores (usuario_id, zona_id, ubicacion_en, codigo) VALUES (?, ?, datetime('now'), ?)
        ON CONFLICT(usuario_id) DO UPDATE SET zona_id = excluded.zona_id, ubicacion_en = excluded.ubicacion_en, codigo = excluded.codigo`,

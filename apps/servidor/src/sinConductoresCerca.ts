@@ -73,16 +73,35 @@ export async function hayConductorCerca(
     kmTope?: number;
   },
 ): Promise<boolean> {
+  return (await conductoresConectadosCerca(db, p, 20)).length > 0;
+}
+
+/**
+ * C-AGENTE-OFERTA: los conductores elegibles de ese servicio, conectados con ubicación reciente, a no
+ * más del radio de la recogida (hasta `tope`). Es la misma lectura de `hayConductorCerca`, pero dice
+ * CUÁNTOS y cuáles: con eso el agente calcula si la demanda es real frente a los conectados.
+ */
+export async function conductoresConectadosCerca(
+  db: D1Database,
+  p: {
+    servicioId: string;
+    zonaId: string;
+    lat: number;
+    lng: number;
+    kmTope?: number;
+  },
+  tope = 60,
+): Promise<string[]> {
   const km = Math.min(p.kmTope ?? KM_MAXIMO_OFERTA, KM_MAXIMO_OFERTA);
   const dLat = km / 111;
   const dLng = km / (111 * Math.max(0.1, Math.cos((p.lat * Math.PI) / 180)));
   const { results } = await db
     .prepare(
-      `SELECT e.lat, e.lng FROM conductores_elegibles e
+      `SELECT e.conductor_id, e.lat, e.lng FROM conductores_elegibles e
         WHERE e.servicio_id = ? AND e.zona_id = ? AND e.lat IS NOT NULL
           AND e.ubicacion_en > datetime('now', ?)
           AND e.lat BETWEEN ? AND ? AND e.lng BETWEEN ? AND ?
-        LIMIT 20`,
+        LIMIT ${Math.max(1, Math.floor(tope))}`,
     )
     .bind(
       p.servicioId,
@@ -93,11 +112,13 @@ export async function hayConductorCerca(
       p.lng - dLng,
       p.lng + dLng,
     )
-    .all<{ lat: number; lng: number }>();
-  return results.some(
-    (r) =>
-      distanciaKm({ lat: Number(r.lat), lng: Number(r.lng) }, { lat: p.lat, lng: p.lng }) <= km,
-  );
+    .all<{ conductor_id: string; lat: number; lng: number }>();
+  return results
+    .filter(
+      (r) =>
+        distanciaKm({ lat: Number(r.lat), lng: Number(r.lng) }, { lat: p.lat, lng: p.lng }) <= km,
+    )
+    .map((r) => r.conductor_id);
 }
 
 export type DisponibilidadCerca = {
@@ -290,7 +311,9 @@ export function esVersionViejaDriver(
 }
 
 /** Cuentas reales: ni de prueba, ni de ejemplo, ni de revisión de las tiendas, ni del equipo interno. */
-const CUENTA_REAL = (u: string) => `${u}.es_prueba = 0 AND ${correoNoDePruebaSql(`${u}.correo`)}
+export const CUENTA_REAL = (
+  u: string,
+) => `${u}.es_prueba = 0 AND ${correoNoDePruebaSql(`${u}.correo`)}
           AND NOT EXISTS (SELECT 1 FROM revisores rv WHERE rv.correo = ${u}.correo)
           AND NOT EXISTS (SELECT 1 FROM asignaciones_internas ai WHERE ai.usuario_id = ${u}.id)`;
 
@@ -351,6 +374,9 @@ export async function llamarConductoresCerca(
                 AND (l.operacion_id = ?2 OR l.creado_en > datetime('now', ?3)))
           AND NOT EXISTS (SELECT 1 FROM llamados_conectarse c WHERE c.conductor_id = d.usuario_id
                 AND c.creado_en > datetime('now', ?3))
+          -- C-AGENTE-OFERTA: a quien el agente de oferta ya avisó hace poco no se le repite el aviso.
+          AND NOT EXISTS (SELECT 1 FROM agente_oferta_avisos g WHERE g.conductor_id = d.usuario_id
+                AND g.creado_en > datetime('now', ?3))
         ORDER BY (d.lat - ?4) * (d.lat - ?4) + (d.lng - ?5) * (d.lng - ?5), d.usuario_id
         LIMIT ?6`,
     )
@@ -383,6 +409,8 @@ export async function llamarConductoresCerca(
                 AND (l.operacion_id = ?3 OR l.creado_en > datetime('now', ?4)))
           AND NOT EXISTS (SELECT 1 FROM llamados_conectarse c WHERE c.conductor_id = a.conductor_id
                 AND c.creado_en > datetime('now', ?4))
+          AND NOT EXISTS (SELECT 1 FROM agente_oferta_avisos g WHERE g.conductor_id = a.conductor_id
+                AND g.creado_en > datetime('now', ?4))
         LIMIT 200`,
     )
     .bind(
