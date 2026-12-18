@@ -81,6 +81,52 @@ type Pendiente = {
 /** Lecturas puras: lo que empieza con SELECT o WITH (y no escribe). */
 const ES_LECTURA = /^\s*(SELECT|WITH)\b/i;
 const ESCRIBE = /\b(INSERT|UPDATE|DELETE|REPLACE)\b/i;
+/**
+ * C-OLA-EN-FRIO: lo que empieza con SELECT nunca escribe (la función replace() o una palabra «update»
+ * dentro de un texto no la vuelven escritura). Un WITH puede terminar en INSERT, UPDATE o DELETE: ese
+ * se mira entero.
+ */
+export const esSoloLectura = (sql: string) =>
+  /^\s*SELECT\b/i.test(sql) || (ES_LECTURA.test(sql) && !ESCRIBE.test(sql));
+
+/**
+ * C-OLA-EN-FRIO: tablas SIN disparadores (lo comprueba agrupador.test.ts contra el esquema entero). Una
+ * escritura en una de ellas olvida solo lo leído que la nombra; cualquier otra escritura (o una con
+ * disparadores, que pueden cambiar otras tablas) olvida todo lo leído en la petición.
+ */
+export const TABLAS_SIN_DISPARADORES = new Set(['codigos_referido', 'codigos_telefono']);
+/** La tabla en la que escribe una sentencia (INSERT, REPLACE, UPDATE o DELETE), o nada. */
+function tablaEscrita(sql: string): string | undefined {
+  const p = sql
+    .trim()
+    .split(/\s+/, 6)
+    .map((x) => x.toLowerCase());
+  const tras = (marca: string) => {
+    const k = p.indexOf(marca);
+    return k >= 0 ? p[k + 1] : undefined;
+  };
+  const t =
+    p[0] === 'insert' || p[0] === 'replace'
+      ? tras('into')
+      : p[0] === 'update'
+        ? p[1] === 'or'
+          ? p[3]
+          : p[1]
+        : p[0] === 'delete'
+          ? tras('from')
+          : undefined;
+  return t && /^[a-z_][a-z0-9_]*$/.test(t) ? t : undefined;
+}
+const PALABRA = /[a-z0-9_]/i;
+/** ¿El texto nombra la tabla como palabra entera? */
+function nombraTabla(texto: string, tabla: string) {
+  const bajo = texto.toLowerCase();
+  for (let i = bajo.indexOf(tabla); i >= 0; i = bajo.indexOf(tabla, i + 1))
+    if (!PALABRA.test(bajo[i - 1] ?? '') && !PALABRA.test(bajo[i + tabla.length] ?? ''))
+      return true;
+  return false;
+}
+const TEXTO = new WeakMap<object, string>();
 
 /** Cuántas lecturas caben en una tanda (las demás salen en la siguiente). */
 export const TOPE_POR_TANDA = 200;
@@ -97,6 +143,12 @@ export function agrupador(
   let programado = false;
   /** C-OLA-EN-FRIO: lo ya leído en esta petición (se comparte dentro de ELLA, nunca entre peticiones). */
   const leidas = new Map<string, Promise<D1Result>>();
+  /** Lo que una escritura deja sin valor de lo leído en la petición (ver TABLAS_SIN_DISPARADORES). */
+  const olvidar = (sql: string | undefined) => {
+    const t = sql ? tablaEscrita(sql) : undefined;
+    if (!t || !TABLAS_SIN_DISPARADORES.has(t)) return leidas.clear();
+    for (const k of [...leidas.keys()]) if (nombraTabla(k, t)) leidas.delete(k);
+  };
   const deLaBase = () => {
     const real = baseReal(db);
     let m = comunes.get(real);
@@ -170,8 +222,7 @@ export function agrupador(
     });
 
   const huellaDe = (sql: string, valores: unknown[]) => {
-    if (!(opciones.unirIguales || opciones.memoria) || !ES_LECTURA.test(sql) || ESCRIBE.test(sql))
-      return undefined;
+    if (!(opciones.unirIguales || opciones.memoria) || !esSoloLectura(sql)) return undefined;
     try {
       return `${sql}\u0000${JSON.stringify(valores)}`;
     } catch {
@@ -185,7 +236,11 @@ export function agrupador(
   ): D1PreparedStatement => {
     const huella = huellaDe(sql, valores);
     const leer = (): Promise<D1Result> => {
-      if (!opciones.memoria || !huella) return encolar(st, huella);
+      if (!opciones.memoria || !huella) {
+        // Una escritura que sale por .first() o .all() (con RETURNING) también olvida lo leído.
+        if (opciones.memoria && !huella) olvidar(sql);
+        return encolar(st, huella);
+      }
       const comun = esLecturaComun(sql);
       const clave = `${vueltaComunes}\u0000${huella}`;
       if (comun) {
@@ -212,7 +267,7 @@ export function agrupador(
       bind: (...nuevos: unknown[]) => envolver(st.bind(...nuevos), sql, nuevos),
       all: () => leer(),
       run: () => {
-        leidas.clear();
+        olvidar(sql);
         return encolar(st);
       },
       raw: (...a: unknown[]) => (st.raw as (...x: unknown[]) => unknown)(...a),
@@ -223,6 +278,7 @@ export function agrupador(
       },
     };
     REAL.set(w, st);
+    TEXTO.set(w, sql);
     if (huella) LECTURA.set(w, leer);
     return w as unknown as D1PreparedStatement;
   };
@@ -235,7 +291,7 @@ export function agrupador(
       const lecturas = sts.map((s) => LECTURA.get(s));
       if (opciones.memoria && lecturas.every(Boolean))
         return Promise.all(lecturas.map((l) => l!()));
-      leidas.clear();
+      for (const s of sts) if (!LECTURA.get(s)) olvidar(TEXTO.get(s));
       return Promise.all(sts.map((s) => encolar(REAL.get(s) ?? s)));
     },
     exec: (sql: string) => db.exec(sql),

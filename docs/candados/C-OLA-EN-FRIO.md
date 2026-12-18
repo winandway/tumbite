@@ -7,8 +7,15 @@
   - Lo que solo toca tablas de `TABLAS_COMUNES` se guarda `MS_COMUNES` (30 s) por base, para todas las aperturas. Toda escritura del equipo en `/datos/admin` lo olvida al instante (`olvidarLecturasComunes`, en `app.ts`).
   - Un lote de solo lecturas, el de otra base agrupada encima, también pasa por la memoria.
   - Medido con la batería de pruebas: la primera apertura de la zona baja de 145 a 133 sentencias, y las siguientes a 112, unas 23 % menos.
+- **Escrituras dentro de la apertura (18 dic 2026, segunda vuelta):**
+  - La apertura escribe dos veces: el código de referido, si falta, y el respaldo del código por WhatsApp. Antes, cada escritura olvidaba todo lo leído.
+  - Ahora una escritura en una tabla de `TABLAS_SIN_DISPARADORES` olvida solo lo que nombra esa tabla. Cualquier otra escritura olvida todo, porque un disparador puede cambiar otras tablas.
+  - Una escritura que sale por `.first()` o `.all()`, con RETURNING, también olvida.
+  - Lo que empieza con SELECT nunca cuenta como escritura (`esSoloLectura`): antes, el `replace()` de la lista de cargas hacía que se olvidara todo.
+  - Resultado: la apertura completa pasa de 112 a 104 sentencias, y lo esencial queda en 67.
 - **Cómo comprobar (vista en ROJO antes del arreglo):** `apps/servidor/src/olaEnFrio.test.ts`. Con `memoria: false` en el arranque, «la segunda apertura de la zona contesta lo mismo con al menos un 15 % menos de sentencias» falla (147 → 145). La misma prueba compara cada respuesta con la de la ruta suelta.
 - **Qué NO tocar:**
+  - Nunca agregar a `TABLAS_SIN_DISPARADORES` una tabla con disparadores. La prueba «las tablas que se olvidan por separado no tienen disparadores en el esquema entero» lo impide. La de «olvida solo lo que la nombra» falla (9 sentencias en vez de 8) si se vuelve a olvidar todo.
   - Nunca agregar a `TABLAS_COMUNES` una tabla de la persona, de dinero, de cupos o de despacho: libro, movimientos, campana_cupos, ofertas, operaciones, repartidores, usuarios.
   - Nunca usar `memoria: true` fuera del arranque: lo que cobra o despacha lee siempre la base.
   - Nunca compartir entre peticiones una promesa (C-SIN-PROMESA-COMPARTIDA): entre peticiones se guarda el resultado.

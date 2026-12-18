@@ -1,6 +1,11 @@
 import { CIUDAD_PRUEBAS_VENEZUELA as CCS, rutasArranqueDriver } from '@tumbite/compartido';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { agrupador, esLecturaComun, olvidarLecturasComunes } from './agrupador';
+import {
+  TABLAS_SIN_DISPARADORES,
+  agrupador,
+  esLecturaComun,
+  olvidarLecturasComunes,
+} from './agrupador';
 import { mundo } from './pruebas/ayuda';
 import { crearBasePruebas } from './pruebas/d1';
 import { sembrarVolumen } from './pruebas/lecturas';
@@ -83,6 +88,55 @@ describe('C-OLA-EN-FRIO · lo común de la zona se lee una vez para todas las ap
     });
     expect(r).toEqual([1, 1, 2]);
     expect(sentencias(llamadas)).toBe(3);
+  });
+
+  it('una escritura en una tabla sin disparadores olvida solo lo que la nombra; otra, todo', async () => {
+    const DB = crearBasePruebas();
+    await DB.exec(
+      "PRAGMA foreign_keys = OFF; CREATE TABLE gente (id TEXT PRIMARY KEY, n INTEGER); INSERT INTO gente VALUES ('a', 1)",
+    );
+    const contador = contadorDeLlamadas(DB);
+    const { r, llamadas } = await contador.medir(async () => {
+      const db = agrupador(contador.db, { memoria: true });
+      const gente = () =>
+        db.prepare('SELECT n FROM gente WHERE id = ?').bind('a').first<{ n: number }>();
+      const codigo = () =>
+        db.prepare('SELECT codigo FROM codigos_referido WHERE usuario_id = ?').bind('u').first();
+      await gente();
+      await codigo();
+      // Escribe en codigos_referido: gente sigue en la memoria, el código se vuelve a leer.
+      await db
+        .prepare('INSERT OR IGNORE INTO codigos_referido (usuario_id, codigo) VALUES (?, ?)')
+        .bind('u', 'CONDUCABCDE')
+        .run();
+      const g1 = await gente();
+      const c1 = await codigo();
+      // Escribe en otra tabla (podría tener disparadores): se olvida todo.
+      await db.prepare("UPDATE gente SET n = 2 WHERE id = 'a'").run();
+      const g2 = await gente();
+      // Una escritura con RETURNING que sale por first() también olvida.
+      await db.prepare("UPDATE gente SET n = 3 WHERE id = 'a' RETURNING n").first();
+      const g3 = await gente();
+      return [g1?.n, (c1 as { codigo?: string } | null)?.codigo, g2?.n, g3?.n];
+    });
+    expect(r).toEqual([1, 'CONDUCABCDE', 2, 3]);
+    // gente, código, insert, código otra vez, update, gente, update con RETURNING, gente.
+    expect(sentencias(llamadas)).toBe(8);
+  });
+
+  it('las tablas que se olvidan por separado no tienen disparadores en el esquema entero', async () => {
+    const m = mundo();
+    await m.llamar('GET', '/datos/version'); // arma el esquema completo, con sus disparadores
+    const { results } = await m.DB.prepare(
+      `SELECT name, tbl_name FROM sqlite_master WHERE type = 'trigger' AND lower(tbl_name) IN (${[
+        ...TABLAS_SIN_DISPARADORES,
+      ]
+        .map(() => '?')
+        .join(', ')})`,
+    )
+      .bind(...TABLAS_SIN_DISPARADORES)
+      .all();
+    expect(results).toEqual([]);
   });
 
   it('la segunda apertura de la zona contesta lo mismo con al menos un 15 % menos de sentencias', async () => {
