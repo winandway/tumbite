@@ -112,16 +112,17 @@ const EN_ARRANQUE = [
   '/datos/repartidor/destino',
   '/datos/repartidor/regreso',
   '/datos/conductor/operaciones/actual',
+  '/datos/cuentas/telefono',
+  '/datos/anuncios-internos',
 ];
 /** La puerta del teléfono (antes de la pantalla de inicio). */
-const PUERTA = ['/datos/cuentas/yo', '/datos/cuentas/telefono', '/datos/version-app/repartidor'];
+const PUERTA = ['/datos/cuentas/yo', '/datos/version-app/repartidor'];
 /** Lo que se sigue pidiendo aparte (cambia a cada segundo o escribe). */
 const APARTE = [
   ['GET', '/datos/pregunta-corta?app=driver'],
   ['GET', '/datos/repartidor/ofertas'],
   ['GET', '/datos/conductor/operaciones/ofertas'],
   ['GET', '/datos/repartidor/demanda'],
-  ['GET', '/datos/anuncios-internos?app=driver'],
   ['GET', '/datos/banners?lugar=promociones&app=conductor'],
   ['GET', '/datos/cuentas/pais-sugerido'],
   ['POST', '/datos/repartidor/ubicacion', { lat: 8.6, lng: -71.65, precision: 10 }],
@@ -147,6 +148,7 @@ function contador() {
     aperturas: [],
     errores: new Map(),
     pausas: new Map(),
+    seguidas: new Map(),
     finales: { bien: 0, mal: 0 },
     modo: 'viejo',
   };
@@ -197,17 +199,28 @@ const esperaOcupada = () => 1000 + Math.floor(Math.random() * 3000);
  * `m.finales` cuenta lo que la persona termina viendo: bien, o error después del reintento.
  */
 async function pedir(m, i, metodo, ruta, cuerpo) {
+  const nuevo = m.modo === 'nuevo';
+  /** Como api.ts: cada «ocupada» seguida duplica la pausa del teléfono (hasta 30 s). */
+  const pausar = () => {
+    const n = (m.seguidas.get(i) ?? 0) + 1;
+    m.seguidas.set(i, n);
+    const espera = Math.min(30_000, esperaOcupada() * 2 ** (n - 1));
+    m.pausas.set(i, Math.max(m.pausas.get(i) ?? 0, Date.now() + espera));
+  };
+  const anotar = (r) => {
+    if (!nuevo) return;
+    if (esOcupada(r)) pausar();
+    else if (r.estado >= 200 && r.estado < 300) m.seguidas.set(i, 0);
+  };
   const pausa = m.pausas.get(i) ?? 0;
-  if (m.modo === 'nuevo' && metodo === 'GET' && pausa > Date.now())
+  if (nuevo && metodo === 'GET' && pausa > Date.now())
     await esperar(pausa - Date.now() + Math.random() * 1000);
   let r = await enviar(m, i, metodo, ruta, cuerpo);
+  anotar(r);
   if (esOcupada(r) && metodo === 'GET') {
-    const espera = esperaOcupada();
-    if (m.modo === 'nuevo') m.pausas.set(i, Math.max(m.pausas.get(i) ?? 0, Date.now() + espera));
-    await esperar(
-      m.modo === 'nuevo' ? Math.max(1000, (m.pausas.get(i) ?? 0) - Date.now()) : espera,
-    );
+    await esperar(nuevo ? Math.max(1000, (m.pausas.get(i) ?? 0) - Date.now()) : esperaOcupada());
     r = await enviar(m, i, metodo, ruta, cuerpo);
+    anotar(r);
   }
   m.finales[r.estado >= 200 && r.estado < 400 ? 'bien' : 'mal']++;
   return r;
@@ -261,16 +274,27 @@ async function abrirNuevo(m, i) {
     ...PUERTA.map((r) => pedir(m, i, 'GET', r)),
   ]);
   let { ocupadas, fallidas } = leer(arr, EN_ARRANQUE);
-  // Como api.ts: lo que la base no alcanzó se repite UNA vez en un solo arranque, tras la pausa.
-  if (ocupadas.length) {
-    m.pausas.set(i, Math.max(m.pausas.get(i) ?? 0, Date.now() + esperaOcupada()));
-    const otra = leer(await arranque(ocupadas), ocupadas);
-    fallidas = [...fallidas, ...otra.ocupadas, ...otra.fallidas];
+  if (arr.estado !== 200 && esOcupada(arr)) {
+    ocupadas = EN_ARRANQUE;
+    fallidas = [];
   }
+  // Como api.ts: lo que la base no alcanzó se repite en UN solo arranque, tras una pausa que se
+  // duplica en cada ronda, hasta tres rondas en total.
+  for (let ronda = 1; ronda < 3 && ocupadas.length; ronda++) {
+    const espera = Math.min(30_000, esperaOcupada() * 2 ** (ronda - 1));
+    m.pausas.set(i, Math.max(m.pausas.get(i) ?? 0, Date.now() + espera));
+    const otra = await arranque(ocupadas);
+    const leido = esOcupada(otra) ? { ocupadas, fallidas: [] } : leer(otra, ocupadas);
+    ocupadas = leido.ocupadas;
+    fallidas = [...fallidas, ...leido.fallidas];
+  }
+  fallidas = [...fallidas, ...ocupadas];
   // Lo que ni así llegó, Inicio lo pide suelto (la precarga solo guarda lo bueno).
+  // La precarga sirve una sola vez: lo que la pantalla pide dos veces (el remontaje) va al servidor.
   await Promise.all([
     ...APARTE.map(([mt, r, c]) => pedir(m, i, mt, r, c)),
     ...fallidas.map((r) => pedir(m, i, 'GET', r)),
+    ...REPETIDAS.map((r) => pedir(m, i, 'GET', r)),
   ]);
 }
 
