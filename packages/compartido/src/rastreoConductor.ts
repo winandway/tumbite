@@ -1,4 +1,4 @@
-import { LATIDO_UBICACION_MS, MOVIDO_LATIDO_M } from './latidoUbicacion';
+import { EDAD_ABSURDA_MS, LATIDO_UBICACION_MS, MOVIDO_LATIDO_M } from './latidoUbicacion';
 import { metrosEntre, type Punto } from './llegada';
 
 /**
@@ -132,12 +132,15 @@ export type CuerpoUbicacion = {
   recibidaEn?: number;
 };
 
-/** Marca una lectura con la hora (reloj del celular) en que la app la recibió. */
+/** Conserva la captura de una lectura diferida. Ante relojes incompatibles usa la recepción. */
 export function marcarRecibida<T extends object>(
   l: T,
   ahora = Date.now(),
 ): T & { recibidaEn: number } {
-  return { ...l, recibidaEn: ahora };
+  const t = 'timestamp' in l ? l.timestamp : null;
+  const recibidaEn =
+    typeof t === 'number' && t > 0 && t <= ahora && ahora - t <= EDAD_ABSURDA_MS ? t : ahora;
+  return { ...l, recibidaEn };
 }
 
 /**
