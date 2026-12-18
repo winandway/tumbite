@@ -916,7 +916,8 @@ export function AltaPasajeros({ servicio }: { servicio: ServicioPasajeros | 'mot
                 estado={estadoPapel(d?.estado ?? 'sin_subir')}
                 textoEstado={dice.pildora ?? undefined}
                 detalle={
-                  dice.texto || filaSeguro(tipo, paisCiudad, idioma === 'en', d?.estado)?.ayuda
+                  filaSeguro(tipo, paisCiudad, idioma === 'en', d?.estado)?.ayuda ??
+                  (dice.texto || undefined)
                 }
                 motivo={d?.motivo}
                 idioma={idioma}

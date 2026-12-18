@@ -268,6 +268,8 @@ describe('C-SEGURO-NO-CERTIFICADO: toda lista de papeles del vehículo en Driver
     );
     expect(filaSeguro('seguro', 'VE', false, 'aprobado')?.ayuda).toBeUndefined();
     expect(filaSeguro('seguro', 'VE', false, 'pendiente')?.ayuda).toBeUndefined();
+    // Sin subir: la ayuda va (el 18 dic la tapaba «Sin subir» en la pantalla real).
+    expect(filaSeguro('seguro', 'VE', false, undefined)?.ayuda).toMatch(/No el certificado médico/);
     expect(filaSeguro('seguro', 'US', true)?.nombre).toBe('Vehicle insurance policy');
   });
 
@@ -286,7 +288,10 @@ describe('C-SEGURO-NO-CERTIFICADO: toda lista de papeles del vehículo en Driver
       const codigo = readFileSync(join(repartidor, archivo), 'utf8');
       expect(codigo, archivo).toMatch(/filaSeguro\(/);
       expect(codigo, archivo).toMatch(/(filaSeguro\([^)]*\)|seguro)\?\.nombre/);
-      expect(codigo, archivo).toMatch(/(filaSeguro\([^)]*\)|seguro)\?\.ayuda/);
+      // La ayuda va ANTES que el texto del estado («Sin subir» la tapaba en la pantalla real).
+      expect(codigo, archivo).toMatch(
+        /(filaSeguro\([^)]*\)|seguro)\?\.ayuda\s*\?\?\s*\(dice\.texto/,
+      );
     }
   });
 });

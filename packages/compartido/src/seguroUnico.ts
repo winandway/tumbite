@@ -60,8 +60,9 @@ export function casillaSeguro(
 
 /**
  * C-SEGURO-NO-CERTIFICADO: la fila del seguro en cualquier lista de papeles del vehículo (alta de Moto
- * y Carro, «Agrega tu vehículo», el perfil). `null` si el papel no es el seguro. La línea de ayuda se
- * quita cuando el seguro ya está aprobado o en revisión (ahí manda lo que dice su estado).
+ * y Carro, «Agrega tu vehículo», el perfil). `null` si el papel no es el seguro. La línea de ayuda va
+ * cuando todavía no se subió o se pidió de nuevo, y en esos casos va ANTES que el texto del estado (la
+ * píldora «Falta» ya lo dice); subido, en revisión o aprobado, manda lo que dice su estado.
  */
 export function filaSeguro(
   tipo: string,
@@ -71,8 +72,5 @@ export function filaSeguro(
 ): { nombre: string; ayuda: string | undefined } | null {
   if (tipo !== PAPEL_SEGURO) return null;
   const c = casillaSeguro(pais, ingles);
-  return {
-    nombre: c.nombre,
-    ayuda: estado === 'aprobado' || estado === 'pendiente' ? undefined : c.ayuda,
-  };
+  return { nombre: c.nombre, ayuda: !estado || estado === 'rechazado' ? c.ayuda : undefined };
 }

@@ -542,7 +542,7 @@ export function PerfilAcordeon({
         detalle:
           d?.venceEn && !dice.sinEnviar
             ? t.vence(fechaCorta(d.venceEn, idioma))
-            : dice.texto || seguro?.ayuda,
+            : (seguro?.ayuda ?? (dice.texto || undefined)),
       };
     });
   };

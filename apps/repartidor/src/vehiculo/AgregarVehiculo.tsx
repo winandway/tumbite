@@ -1145,7 +1145,10 @@ export function AgregarVehiculo({
                 }
                 estado={estadoPapel(d?.estado ?? 'sin_subir')}
                 textoEstado={dice.pildora ?? undefined}
-                detalle={dice.texto || filaSeguro(clave, pais, idioma === 'en', d?.estado)?.ayuda}
+                detalle={
+                  filaSeguro(clave, pais, idioma === 'en', d?.estado)?.ayuda ??
+                  (dice.texto || undefined)
+                }
                 motivo={d?.motivo}
                 idioma={idioma}
                 subiendo={subiendo === clave}
