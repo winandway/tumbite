@@ -111,6 +111,8 @@ export type DocKyc = {
     confianza: number | null;
     /** C-FOTO-CON-CAMISA: la lectura vio a la persona sin camisa o tiene la duda. */
     sinCamisa?: 'si' | 'duda';
+    /** C-SEGURO-NO-CERTIFICADO: en la casilla del seguro subió su certificado médico vial. */
+    certificadoMedico?: boolean;
   } | null;
   motivo: string;
   accion: AccionDoc | null;
@@ -418,6 +420,7 @@ export const T_KYC = {
     subidoAntes: (fecha: string) => `Antes: subido el ${fecha}`,
     vencido: 'Parece vencido',
     sinCamisa: 'Sin camisa: el pasajero ve esta foto',
+    certificadoMedico: 'Es su certificado médico vial, no la póliza de seguro',
     posibleSinCamisa: 'Posible sin camisa: míralo antes de aprobar',
     sinFoto: 'Todavía no hay foto',
     ampliar: (n: string) => `Ver en grande: ${n}`,
@@ -607,6 +610,7 @@ export const T_KYC = {
     subidoAntes: (fecha: string) => `Before: uploaded ${fecha}`,
     vencido: 'Looks expired',
     sinCamisa: 'No shirt: riders see this photo',
+    certificadoMedico: 'This is their medical certificate, not the insurance policy',
     posibleSinCamisa: 'Possibly no shirt: check before approving',
     sinFoto: 'No photo yet',
     ampliar: (n: string) => `View larger: ${n}`,
@@ -1293,6 +1297,13 @@ function TarjetaDoc({
             <span className="kyc-doc-motivo" role="alert" data-testid="kyc-sin-camisa">
               {' '}
               · {d.ia.sinCamisa === 'si' ? t.sinCamisa : t.posibleSinCamisa}
+            </span>
+          ) : null}
+          {/* C-SEGURO-NO-CERTIFICADO: el certificado médico subido como seguro, a la vista. */}
+          {d.ia.certificadoMedico ? (
+            <span className="kyc-doc-motivo" data-testid="kyc-certificado-medico">
+              {' '}
+              · {t.certificadoMedico}
             </span>
           ) : null}
         </div>
