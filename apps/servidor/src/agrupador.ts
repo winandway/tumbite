@@ -26,19 +26,58 @@ type Pendiente = {
   st: D1PreparedStatement;
   ok: (r: D1Result) => void;
   mal: (e: unknown) => void;
+  /** C-BASE-CARGA: la huella de una LECTURA (texto y valores), para leerla una sola vez por turno. */
+  huella?: string;
 };
+
+/** Lecturas puras: lo que empieza con SELECT o WITH (y no escribe). */
+const ES_LECTURA = /^\s*(SELECT|WITH)\b/i;
+const ESCRIBE = /\b(INSERT|UPDATE|DELETE|REPLACE)\b/i;
 
 /** Cuántas lecturas caben en una tanda (las demás salen en la siguiente). */
 export const TOPE_POR_TANDA = 200;
 
-export function agrupador(db: D1Database): D1Database {
+export function agrupador(
+  db: D1Database,
+  /**
+   * C-BASE-CARGA (arranque de Driver): la MISMA lectura (mismo texto y mismos valores) pedida varias
+   * veces en el mismo turno sale una sola vez en la tanda y todas reciben su copia. Solo lecturas.
+   */
+  opciones: { unirIguales?: boolean } = {},
+): D1Database {
   let cola: Pendiente[] = [];
   let programado = false;
 
   const vaciar = async () => {
     programado = false;
-    const tanda = cola;
+    let tanda = cola;
     cola = [];
+    if (opciones.unirIguales) {
+      const primera = new Map<string, Pendiente>();
+      const copias: { de: Pendiente; a: Pendiente }[] = [];
+      tanda = tanda.filter((p) => {
+        if (!p.huella) return true;
+        const ya = primera.get(p.huella);
+        if (!ya) {
+          primera.set(p.huella, p);
+          return true;
+        }
+        copias.push({ de: ya, a: p });
+        return false;
+      });
+      for (const { de, a } of copias) {
+        const okDe = de.ok;
+        const malDe = de.mal;
+        de.ok = (r) => {
+          okDe(r);
+          a.ok(structuredClone(r));
+        };
+        de.mal = (e) => {
+          malDe(e);
+          a.mal(e);
+        };
+      }
+    }
     for (let i = 0; i < tanda.length; i += TOPE_POR_TANDA) {
       const parte = tanda.slice(i, i + TOPE_POR_TANDA);
       try {
@@ -65,23 +104,39 @@ export function agrupador(db: D1Database): D1Database {
     }
   };
 
-  const encolar = (st: D1PreparedStatement) =>
+  const encolar = (st: D1PreparedStatement, huella?: string) =>
     new Promise<D1Result>((ok, mal) => {
-      cola.push({ st, ok, mal });
+      cola.push({ st, ok, mal, huella });
       if (!programado) {
         programado = true;
         setTimeout(() => void vaciar(), 0);
       }
     });
 
-  const envolver = (st: D1PreparedStatement): D1PreparedStatement => {
+  const huellaDe = (sql: string, valores: unknown[]) => {
+    if (!opciones.unirIguales || !ES_LECTURA.test(sql) || ESCRIBE.test(sql)) return undefined;
+    try {
+      return `${sql}\u0000${JSON.stringify(valores)}`;
+    } catch {
+      return undefined;
+    }
+  };
+  const envolver = (
+    st: D1PreparedStatement,
+    sql: string,
+    valores: unknown[] = [],
+  ): D1PreparedStatement => {
+    const huella = huellaDe(sql, valores);
     const w = {
-      bind: (...valores: unknown[]) => envolver(st.bind(...valores)),
-      all: () => encolar(st),
+      bind: (...nuevos: unknown[]) => envolver(st.bind(...nuevos), sql, nuevos),
+      all: () => encolar(st, huella),
       run: () => encolar(st),
       raw: (...a: unknown[]) => (st.raw as (...x: unknown[]) => unknown)(...a),
       first: async (columna?: string) => {
-        const fila = ((await encolar(st)).results?.[0] ?? null) as Record<string, unknown> | null;
+        const fila = ((await encolar(st, huella)).results?.[0] ?? null) as Record<
+          string,
+          unknown
+        > | null;
         if (!columna) return fila;
         return fila ? (new Map(Object.entries(fila)).get(columna) ?? null) : null;
       },
@@ -91,7 +146,7 @@ export function agrupador(db: D1Database): D1Database {
   };
 
   const agrupada = {
-    prepare: (sql: string) => envolver(db.prepare(sql)),
+    prepare: (sql: string) => envolver(db.prepare(sql), sql),
     batch: (sts: D1PreparedStatement[]) => Promise.all(sts.map((s) => encolar(REAL.get(s) ?? s))),
     exec: (sql: string) => db.exec(sql),
     dump: () => (db as unknown as { dump: () => Promise<ArrayBuffer> }).dump(),

@@ -1,3 +1,5 @@
+import { baseReal } from './agrupador';
+
 /**
  * C-RECORDAR-POR-BASE (14 dic 2026, orden de Gerencia) — todos los países. Lo que se lee en CADA carga
  * de pantalla y es igual para todos durante un rato (lo de una ciudad, el gasto del día para decidir
@@ -20,10 +22,10 @@ export async function recordarPorBase<T>(
   ahora: number = Date.now(),
   ms: number = RECORDAR_MS,
 ): Promise<T> {
-  let deLaBase = recordados.get(db);
+  let deLaBase = recordados.get(baseReal(db));
   if (!deLaBase) {
     deLaBase = new Map();
-    recordados.set(db, deLaBase);
+    recordados.set(baseReal(db), deLaBase);
   }
   const g = deLaBase.get(clave);
   if (g && g.hasta > ahora) return g.valor as T;
@@ -35,5 +37,5 @@ export async function recordarPorBase<T>(
 
 /** Olvida lo recordado de esta base (al cambiar algo a mano, o en las pruebas «pasado el minuto»). */
 export function olvidarPorBase(db: D1Database) {
-  recordados.delete(db);
+  recordados.delete(baseReal(db));
 }

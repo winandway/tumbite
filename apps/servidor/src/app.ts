@@ -12,7 +12,8 @@ import { CARPETA_PAGINAS, DOMINIO_PRINCIPAL, esDominioViejo, redireccionDominio 
 import { armarTrozos, RUTA_TROZOS, tieneTrozos } from './trozosPagina';
 import { rewardsSombra } from './rewards/rutas';
 import { puntosAdmin } from './rutas/puntos';
-import { guardarError, saludErrores } from './errores';
+import { guardarError, guardarResumenSaturaciones, saludErrores } from './errores';
+import { contarSaturacion, escudoLecturas, reintentarEnSegundos } from './escudoBase';
 import { saludBandeja } from './internacional/bandeja';
 import { finanzasAdmin } from './finanzas/rutasAdmin';
 import { comidaQuienPaga } from './finanzas/comidaQuienPaga';
@@ -55,8 +56,9 @@ import {
   limiteIntentos,
   limiteIntentosPersistente,
 } from './seguridad';
-import { SESION_TERMINADA, type Variables, cargarSesion } from './sesion';
+import { type Ctx, SESION_TERMINADA, type Variables, cargarSesion } from './sesion';
 import { olvidarConductor } from './memoriaCorta';
+import { esDeAdentro, responderArranque } from './arranqueConductor';
 import { ErrorDatos } from './validar';
 import {
   asegurarEsquema,
@@ -300,7 +302,7 @@ import { saludAutorizaciones } from './autorizacionVencida';
 import { saludRutas } from './rutaPorCalles';
 import { saludLlegada } from './llegadaEstimada';
 
-import { candadoVistaPrevia } from './vistaPrevia';
+import { candadoVistaPrevia, esCargaDeVistaPrevia } from './vistaPrevia';
 import { geobloqueo, geobloqueoRutas } from './geobloqueo';
 
 export const app = new Hono<{ Bindings: Env; Variables: Variables }>();
@@ -350,6 +352,8 @@ app.use('/datos/*', async (c, next) => {
   const trabajo = next();
   ejecucion.waitUntil(trabajo.catch(() => undefined));
   await trabajo;
+  // C-ESCUDO-BASE: las saturaciones contadas en memoria salen en UNA fila por minuto, con la base fría.
+  if (c.env.DB) ejecucion.waitUntil(guardarResumenSaturaciones(c.env.DB).catch(() => undefined));
 });
 // C-PRESUPUESTO-VUELTA-PRUEBAS: las pruebas automáticas contra el sitio de pruebas tienen tope
 // de filas por vuelta y por día; en producción no hace nada.
@@ -477,7 +481,13 @@ export const RUTAS_PRIVADAS = [
 const limiteGeneral = limiteIntentos(120, 60_000);
 // Los avisos de Stripe llegan de sus servidores y ya vienen firmados: no se frenan por IP.
 app.use('/datos/*', (c, next) =>
-  c.req.path === '/datos/stripe/aviso' || c.req.path === '/datos/whatsapp/aviso'
+  c.req.path === '/datos/stripe/aviso' ||
+  c.req.path === '/datos/whatsapp/aviso' ||
+  // C-BASE-CARGA: las rutas que corre el arranque de Driver por dentro (la de afuera ya pasó el freno).
+  esDeAdentro(c.req.raw) ||
+  // C-BASE-CARGA: la prueba de carga (miles de teléfonos desde una computadora), solo en una vista
+  // previa y con su secreto. Los teléfonos reales tienen cada uno su IP.
+  esCargaDeVistaPrevia(c.req.url, c.req.header('x-carga-sondeo'), c.env.RELOJ_SECRETO)
     ? next()
     : limiteGeneral(c, next),
 );
@@ -540,6 +550,13 @@ app.use('/datos/*', (c, next) =>
     ? next()
     : instaladorViejo(c, next),
 );
+// C-ESCUDO-BASE (plan V4, etapa 0): lo que Driver lee y no cambia en segundos sale de la memoria por
+// identidad sin tocar la base; con la base saturada, lo secundario espera (503 con Retry-After). Va antes
+// del esquema y de la sesión: una copia válida no hace ninguna llamada a D1.
+app.use(
+  '/datos/*',
+  escudoLecturas((c) => (c.env as Env).CELDA),
+);
 app.use('/datos/*', async (c, next) => {
   if (c.env.DB)
     await asegurarEsquema(
@@ -572,6 +589,20 @@ app.use('/datos/repartidor/*', frenoConductor);
 app.use('/datos/conductor/*', frenoConductor);
 // C-ROLES-INTERNOS: el perfil del equipo frena lo que no le toca y queda anotado quién cambió qué.
 app.use('/datos/admin/*', permisosInternos);
+// C-BASE-CARGA: lo que Driver pide al abrir, en una sola petición y en lotes (arranqueConductor.ts).
+// C-ESCUDO-BASE: también con el nombre del plan V4 (`/datos/driver/arranque`); las dos son la misma.
+const arranqueDriver = (c: Ctx) => {
+  let ctx: ExecutionContext | undefined;
+  try {
+    ctx = c.executionCtx as ExecutionContext;
+  } catch {
+    ctx = undefined; // en las pruebas no hay contexto de ejecución
+  }
+  return responderArranque(c, async (req, env) => app.fetch(req, env, ctx));
+};
+app.get('/datos/conductor/arranque', arranqueDriver);
+app.use('/datos/driver/*', frenoConductor);
+app.get('/datos/driver/arranque', arranqueDriver);
 
 /**
  * Canario de salud. Cada pieza dice ok / error / pendiente. Nada falla en silencio:
@@ -1670,8 +1701,11 @@ app.onError(async (err, c) => {
     );
   }
   console.error('error no controlado', err);
+  // C-ESCUDO-BASE: una saturación no se escribe en la base saturada (cada fila la hundía más): se cuenta
+  // en memoria y sale en una fila de resumen por minuto. Los demás errores quedan escritos como siempre.
+  if (esBaseOcupada(err)) contarSaturacion(c.req.method, c.req.path);
   // C-ERRORES-VISIBLES: queda escrito para poder diagnosticarlo después (si la base responde).
-  if (c.env.DB)
+  else if (c.env.DB)
     await guardarError(
       c.env.DB,
       c.req.method,
@@ -1682,7 +1716,8 @@ app.onError(async (err, c) => {
   // C-BASE-OCUPADA: la base saturada es pasajera. Se dice así (no «algo salió mal») y con 503: el
   // panel y las apps repiten la lectura una vez, con su propia espera al azar.
   if (esBaseOcupada(err)) {
-    c.header('retry-after', '2');
+    // C-ESCUDO-BASE: la espera, al azar entre 2 y 8 s, para que los teléfonos no vuelvan todos juntos.
+    c.header('retry-after', reintentarEnSegundos());
     return c.json(
       { error: enIdiomaDePeticion(MENSAJE_BASE_OCUPADA, idioma), codigo: CODIGO_BASE_OCUPADA },
       503,

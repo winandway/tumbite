@@ -26,6 +26,24 @@ export function esHostDePruebasInternas(fijos: ReadonlySet<string>, host: string
   return fijos.has(host) || esHostVistaPrevia(host);
 }
 
+/**
+ * C-BASE-CARGA (18 dic 2026): la prueba de carga (`scripts/escala/carga-arranque.mjs`) manda cientos o
+ * miles de teléfonos desde UNA computadora y el freno general por IP la cortaría antes de llegar a la
+ * base. Solo en una vista previa (nunca producción ni el sitio compartido) y con su secreto del reloj.
+ */
+export function esCargaDeVistaPrevia(
+  url: string,
+  cabecera: string | undefined,
+  secreto: string | undefined,
+): boolean {
+  if (!secreto || !cabecera || cabecera.length !== secreto.length) return false;
+  if (!esHostVistaPrevia(new URL(url).hostname)) return false;
+  let distinto = 0;
+  for (let i = 0; i < secreto.length; i++)
+    distinto |= secreto.charCodeAt(i) ^ cabecera.charCodeAt(i);
+  return distinto === 0;
+}
+
 // C-BASE-POR-PAIS: una marca confirmada por base (cada celda tiene la suya: «…-us»).
 const confirmadas = new Set<string>();
 
