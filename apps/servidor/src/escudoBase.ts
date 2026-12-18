@@ -65,11 +65,15 @@ export const baseCaliente = () => reloj() - ultimaSaturacion < MS_BASE_CALIENTE;
 
 export type ClaseLectura = 'resumen' | 'avisos' | 'perfil' | 'secundaria' | 'vivoViejo';
 
-/** Cuánto vale la copia de cada clase (plan V4: resumen 10 a 20 s, avisos 15 s, perfil 5 min). */
+/**
+ * Cuánto vale la copia de cada clase (plan V4: resumen 10 a 20 s, avisos 15 s). «perfil» quedó en 1 min,
+ * no 5: lo cambia también otra persona (el Gerente que asignan, la flota, el grupo de la zona) y esa
+ * escritura no borra la copia de quien lo mira.
+ */
 export const MS_CLASE: ReadonlyMap<ClaseLectura, number> = new Map([
   ['resumen', 15_000],
   ['avisos', 15_000],
-  ['perfil', 300_000],
+  ['perfil', 60_000],
   ['secundaria', 60_000],
   ['vivoViejo', 10_000],
 ]);
@@ -112,7 +116,9 @@ export const CLASE_DE_RUTA: ReadonlyMap<string, ClaseLectura> = new Map([
   ['/datos/conductor/verificacion', 'resumen'],
   ['/datos/repartidor/ganancias', 'resumen'],
   ['/datos/repartidor/avisos', 'avisos'],
-  ['/datos/cuentas/perfil', 'perfil'],
+  // `/datos/cuentas/perfil` NUNCA va aquí: las puertas del correo y del celular lo miran cada pocos
+  // segundos esperando la confirmación, que llega desde el enlace del correo (otra sesión). Con copia, el
+  // cliente que ya confirmó se quedaba esperando (recorrido «sin canal para el código», 18 dic).
   ['/datos/cuentas/lugar', 'perfil'],
   ['/datos/cuentas/grupo-zona', 'perfil'],
   ['/datos/repartidor/mi-gerente', 'perfil'],

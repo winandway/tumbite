@@ -131,11 +131,19 @@ async function avisoIaContestado(c: BrowserContext) {
  * como antes, y cada prueba sigue mandando en sus rutas. El arranque mismo lo cuidan sus pruebas
  * (`precarga.test.ts`, `escudoBase.test.ts`, `arranqueConductor.test.ts`).
  */
+const CON_ARRANQUE_DE_VERDAD = new WeakSet<BrowserContext>();
+/** La prueba que mira el arranque de verdad (`arranqueDeVerdad.spec.ts`) lo deja pasar al servidor. */
+export function conArranqueDeVerdad(c: BrowserContext) {
+  CON_ARRANQUE_DE_VERDAD.add(c);
+}
 async function arranqueComoServidorViejo(c: BrowserContext) {
   await c.route(
     (u) => /\/datos\/(conductor|driver)\/arranque$/.test(u.pathname),
     (ruta) =>
-      ruta.fulfill({ status: 404, json: { error: 'Ruta no encontrada.' } }).catch(() => undefined),
+      (CON_ARRANQUE_DE_VERDAD.has(c)
+        ? ruta.fallback()
+        : ruta.fulfill({ status: 404, json: { error: 'Ruta no encontrada.' } })
+      ).catch(() => undefined),
   );
 }
 /**

@@ -76,8 +76,8 @@ describe('C-ESCUDO-BASE · lo que Driver lee y no cambia en segundos no toca la 
     const ajena = await contador.medir(() => m.llamar('GET', ruta, undefined, otro.token));
     expect(ajena.r.res.headers.get('x-memoria')).toBeNull();
     expect(ajena.llamadas.length).toBeGreaterThan(0);
-    // Vencida la copia (perfil: 5 minutos), se vuelve a leer.
-    ahora += 300_001;
+    // Vencida la copia (perfil: 1 minuto), se vuelve a leer.
+    ahora += 60_001;
     const vencida = await contador.medir(() => m.llamar('GET', ruta, undefined, rep.token));
     expect(vencida.r.res.headers.get('x-memoria')).toBeNull();
   }, 120_000);
@@ -93,6 +93,20 @@ describe('C-ESCUDO-BASE · lo que Driver lee y no cambia en segundos no toca la 
     const despues = await contador.medir(() => m.llamar('GET', ruta, undefined, rep.token));
     expect(despues.r.res.headers.get('x-memoria')).toBeNull();
     expect(despues.llamadas.length).toBeGreaterThan(0);
+  }, 120_000);
+
+  it('el perfil nunca sale de la memoria: el correo confirmado desde el enlace se ve en el acto', async () => {
+    const { m, rep } = await escenario();
+    const ruta = '/datos/cuentas/perfil';
+    expect(CLASE_DE_RUTA.has(ruta)).toBe(false);
+    await m.llamar('GET', ruta, undefined, rep.token);
+    // La confirmación llega por el enlace del correo, sin la sesión de quien espera en la app.
+    await m.DB.prepare("UPDATE usuarios SET nombre = 'Conductor Confirmado' WHERE id = ?")
+      .bind(rep.id)
+      .run();
+    const r = await m.llamar('GET', ruta, undefined, rep.token);
+    expect(r.res.headers.get('x-memoria')).toBeNull();
+    expect(JSON.stringify(r.datos)).toContain('Conductor Confirmado');
   }, 120_000);
 
   it('lo que decide viajes, ofertas y dinero nunca sale de la memoria', async () => {
