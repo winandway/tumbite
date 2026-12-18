@@ -1,6 +1,13 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { app } from './app';
-import { CABECERA_CELDA, CABECERA_ZONA, TODAS, crearEntrada, unirRespuestas } from './celdas';
+import {
+  CABECERA_CELDA,
+  CABECERA_ZONA,
+  TODAS,
+  crearEntrada,
+  sinReflejos,
+  unirRespuestas,
+} from './celdas';
 import type { Env } from './env';
 import { crearBasePruebas } from './pruebas/d1';
 import { CLAVE_REFLEJO } from './sesion';
@@ -204,12 +211,40 @@ describe('C-BASE-POR-PAIS fase 2: juntar respuestas', { timeout: 30_000 }, () =>
     });
   });
 
-  it('una misma fila en la central y en su celda (la copia tras mudar): queda la de la celda', () => {
+  it('una misma fila de un catálogo en la central y en su celda: manda la central y lo vacío lo completa la otra', () => {
+    // C-COLAS-DE-TODOS-LOS-ESTADOS: la copia de un catálogo en el estado no guarda quién del equipo lo
+    // editó (null); la copia vieja de una fila mudada no llega aquí: `sinReflejos` la quita de la central.
     const r = unirRespuestas([
-      { celda: 'CENTRAL', cuerpo: [{ id: 'x', saldo: 1 }] },
-      { celda: 'VE-CAR', cuerpo: [{ id: 'x', saldo: 9 }] },
+      {
+        celda: 'CENTRAL',
+        cuerpo: [{ id: 'x', nombre: 'Moto', editadoPor: 'u-equipo', notas: null }],
+      },
+      {
+        celda: 'VE-CAR',
+        cuerpo: [{ id: 'x', nombre: 'Moto', editadoPor: null, notas: 'de la celda' }],
+      },
     ]);
-    expect(r).toEqual([{ id: 'x', saldo: 9, _celda: 'VE-CAR' }]);
+    expect(r).toEqual([
+      { id: 'x', nombre: 'Moto', editadoPor: 'u-equipo', notas: 'de la celda', _celda: 'CENTRAL' },
+    ]);
+  });
+  it('la copia vieja de una fila mudada (reflejo) sale de la central antes de juntar', async () => {
+    const central = crearBasePruebas(':memory:');
+    // Las dos tablas que mira (en producción vienen del esquema).
+    await central.batch([
+      central.prepare('CREATE TABLE usuarios (id TEXT PRIMARY KEY, clave_hash TEXT)'),
+      central.prepare(
+        'CREATE TABLE filas_reflejo (tabla TEXT, llave TEXT, PRIMARY KEY (tabla, llave))',
+      ),
+      central.prepare("INSERT INTO filas_reflejo (tabla, llave) VALUES ('vehiculos', 'v-mudado')"),
+    ]);
+    const cuerpo = await sinReflejos({ DB: central } as unknown as Env, {
+      vehiculos: [
+        { id: 'v-mudado', placa: 'VIEJA' },
+        { id: 'v-central', placa: 'AB123CD' },
+      ],
+    });
+    expect(cuerpo).toEqual({ vehiculos: [{ id: 'v-central', placa: 'AB123CD' }] });
   });
 });
 

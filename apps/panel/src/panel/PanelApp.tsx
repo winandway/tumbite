@@ -125,6 +125,7 @@ import { ProveedorHorario } from './horario';
 import { SuperMoto } from './SuperMoto';
 import { SuperCiudad } from './SuperCiudad';
 import { pedir } from './api';
+import { CABECERA_CELDA } from './celdasPanel';
 import { BuscadorSuper } from './BuscadorSuper';
 import {
   FranjaSegundoFactor,
@@ -473,9 +474,12 @@ export function PanelApp({ ruta }: { ruta: string }) {
       // Al cambiar de sección se vuelve a mirar (así el número baja al hacer la tarea), como mucho cada 10 s.
       if (Date.now() - ultimaLectura.current < 10_000) return;
       ultimaLectura.current = Date.now();
+      // C-COLAS-DE-TODOS-LOS-ESTADOS: el equipo cuenta lo de la central y lo de cada estado encendido.
       void pedir<{ campana?: { avisos: AvisoServidor[] }; menu?: PendienteMenu[] }>(
         'GET',
         '/datos/panel/avisos',
+        undefined,
+        esAdmin ? { cabeceras: { [CABECERA_CELDA]: 'TODAS' } } : undefined,
       )
         .then((r) => {
           setCampanaCruda(r.campana?.avisos ?? []);

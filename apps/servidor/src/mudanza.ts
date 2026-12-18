@@ -119,7 +119,37 @@ export const TABLAS_GLOBALES: readonly string[] = [
  * Claves de `config` que son de toda la plataforma (la central manda; la réplica las copia). Las
  * demás claves son marcas de la base que las escribió (el reloj, las semillas, las reparaciones).
  */
+/**
+ * C-COLAS-DE-TODOS-LOS-ESTADOS (18 dic 2026): el reflejo que queda de una cuenta mudada (solo para que lo
+ * que la nombra no se rompa) no entra en ninguna cuenta de personas de esa base: no entra (su clave), no
+ * está activo y se cuenta como de prueba. Su cuenta de verdad, la de su estado, es la que suma.
+ */
+export const COLUMNAS_DEL_REFLEJO = {
+  clave_hash: `'!reflejo'`,
+  activo: '0',
+  es_prueba: '1',
+} as const;
+
 export const CONFIG_GLOBAL: readonly RegExp[] = [
+  // C-COLAS-DE-TODOS-LOS-ESTADOS (18 dic 2026): lo que el equipo decide en Configuración (los segundos y
+  // el radio de la oferta, el agente de oferta, las llamadas por la app, los topes del piloto, el pago
+  // pico…) vale igual en Carabobo que en la central: antes cada estado se quedaba con lo de fábrica.
+  /^agente_oferta$/,
+  /^anuncios$/,
+  /^dinero$/,
+  /^edad_minima_por_pais$/,
+  /^flota_cobro_semanal$/,
+  /^ganar_por_tiempo$/,
+  /^llamada_app_paises$/,
+  /^oferta_radio$/,
+  /^oferta_segundos$/,
+  /^pago_pico$/,
+  /^piloto_tope_(dia|pedido)$/,
+  /^promociones_restaurante$/,
+  /^puntos_pagos$/,
+  /^reparto_turnos$/,
+  /^telefono_codigo_paises$/,
+  /^videos_ayuda$/,
   /^bono_bienvenida_/,
   /^cedula-para-empezar:/,
   /^edad_repartidor_por_estado$/,
@@ -562,8 +592,8 @@ export async function escribirFilas(
   const cols = conRowid ? ['rowid', ...t.columnas] : t.columnas;
   const extraer = cols
     .map((c) =>
-      reflejo && t.nombre === 'usuarios' && c === 'clave_hash'
-        ? `'!reflejo'`
+      reflejo && t.nombre === 'usuarios' && c in COLUMNAS_DEL_REFLEJO
+        ? COLUMNAS_DEL_REFLEJO[c as keyof typeof COLUMNAS_DEL_REFLEJO]
         : `json_extract(value, '${`$.${JSON.stringify(c)}`.replace(/'/g, "''")}')`,
     )
     .join(', ');
@@ -984,7 +1014,9 @@ export async function pasoDeMudanza(
         if (nombre === 'usuarios')
           await origen
             .prepare(
-              `UPDATE usuarios SET clave_hash = '!reflejo' WHERE id IN (SELECT value FROM json_each(?))`,
+              `UPDATE usuarios SET ${Object.entries(COLUMNAS_DEL_REFLEJO)
+                .map(([c, v]) => `${c} = ${v}`)
+                .join(', ')} WHERE id IN (SELECT value FROM json_each(?))`,
             )
             .bind(JSON.stringify(reflejar))
             .run();

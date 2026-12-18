@@ -174,6 +174,15 @@ describe('la cuenta viaja con la persona (C-MODO-VISITANTE)', { timeout: 60_000 
         rosa.id,
       ),
     ).toBe(1);
+    // C-COLAS-DE-TODOS-LOS-ESTADOS: el reflejo no cuenta como persona de la base vieja (los conteos del
+    // equipo la toman de su estado): no está activo y es «de prueba».
+    expect(
+      await m.contar(
+        m.DB,
+        'SELECT COUNT(*) AS n FROM usuarios WHERE id = ? AND activo = 0 AND es_prueba = 1',
+        rosa.id,
+      ),
+    ).toBe(1);
     expect(
       await m.contar(m.DB, "SELECT COUNT(*) AS n FROM operaciones WHERE id = 'op-vieja'"),
     ).toBe(1);

@@ -497,8 +497,41 @@ type AppFetch = {
 const noDisponible = () =>
   Response.json({ error: 'El servicio no está disponible en este momento.' }, { status: 503 });
 
-/** Las claves numéricas que se SUMAN al juntar las celdas (cuentas de cosas); las demás, la primera. */
-const SE_SUMA = /(^n$|total|cantidad|pendientes|conteo|cuantos|cuantas|^num|count|_n$)/i;
+/**
+ * Las claves numéricas que se SUMAN al juntar las celdas (cuentas de cosas). Distinguen mayúsculas a
+ * propósito: «minimoSubtotal» es un ajuste, no un conteo.
+ */
+const SE_SUMA =
+  /^(n|total|totales|cantidad|pendientes|conteo|cuantos|cuantas|count|urgentes|enRojo|faltan|abiertos|vivos|problemas|conductores|clientes|repartidores|restaurantes|personas|cuentas|registros|directo|aprobados|primerViaje|clientesPrimerViaje|conCelular|celulares|pedidos|viajes|seQuedan|vehiculos|conectados|entregados|enCurso|cancelados|terminan)$|^(total|cantidad|num|conteo|sin|repartidores|restaurantes)[A-Z0-9_]|_n$/;
+/** En una fila de conteo (una por día, por paso, por ciudad), también: cuántos llegaron por Meta o por código. */
+const SE_SUMA_EN_FILA = /^(meta|codigo)$/;
+/**
+ * C-COLAS-DE-TODOS-LOS-ESTADOS (18 dic 2026): dentro de estos objetos todo número es un conteo (las
+ * bandejas de Verificaciones, los contadores de Pedidos, los tickets abiertos por grupo, las personas del
+ * tablero) y se suma.
+ */
+const CONTENEDOR_DE_CONTEOS =
+  /^(totales|total|contadores|conteos|abiertosPorGrupo|personas|conductores|clientes)$/;
+/**
+ * Filas sin id que cuentan algo por una dimensión (el menú por clave, el resumen por moneda, el embudo
+ * por paso, el tablero por día, la flota por grupo): la misma fila de cada base se junta sumando.
+ */
+const LLAVES_DE_CONTEO = [
+  'clave',
+  'moneda',
+  'paso',
+  'dia',
+  'grupo',
+  'pais',
+  'zonaId',
+  'ciudad',
+] as const;
+/** Una zona (el tablero por ciudad sale del catálogo global, que está en todas las bases). */
+const ES_ZONA = /^([A-Z]{2}-[A-Z]{2,4})-[A-Z0-9][A-Z0-9_-]*$/;
+/** Una fecha con hora (lo de un registro, no una dimensión de conteo como el día). */
+const ES_FECHA = /^\d{4}-\d{2}-\d{2}[ T]\d{2}:\d{2}/;
+/** Las marcas de cambio de una cola (el panel solo las compara): se juntan las de cada base. */
+const ES_MARCA = /^(firma|marca|huella)$/;
 
 const esObjeto = (v: unknown): v is Record<string, unknown> =>
   typeof v === 'object' && v !== null && !Array.isArray(v);
@@ -514,28 +547,201 @@ function etiquetarObjeto(o: Record<string, unknown>, celda: string): Record<stri
   return Object.fromEntries(Object.entries(o).map(([k, x]) => [k, etiquetar(x, celda)]));
 }
 
+/** El id de una fila. Solo el de texto: un número (de una tabla con autoincremento) se repite entre bases. */
 function llaveDe(x: unknown): string | null {
   if (!esObjeto(x)) return null;
-  const id = x.id;
-  return typeof id === 'string' || typeof id === 'number' ? String(id) : null;
+  const id = x.id ?? (x.id === undefined ? (x.zona_id ?? x.zonaId) : undefined);
+  return typeof id === 'string' ? id : null;
+}
+/** Lo último de cada base (la última verificación enviada, lo más nuevo de cada clase): lo más nuevo. */
+const ES_LO_ULTIMO = /^(ultim[a-zA-Z]*|eventos)$/;
+const fechaDe = (o: Record<string, unknown>) =>
+  [o.en, o.creadoEn, o.creado_en, o.fecha].find((v): v is string => typeof v === 'string') ?? '';
+function llaveDeConteo(x: unknown): string | null {
+  if (!esObjeto(x) || x.id !== undefined) return null;
+  // Una fila de conteo trae números y, aparte de su dimensión, a lo más una etiqueta corta (el tono del
+  // menú): nunca una fecha ni un texto largo (eso es un registro, como un intento de acceso).
+  // Sus números son todos conteos (un ajuste por clave, como los hitos de puntos, no es una fila de conteo).
+  const valores = Object.entries(x).filter(([k]) => k !== '_celda');
+  const numeros = valores.filter(([, v]) => typeof v === 'number');
+  if (!numeros.length || !numeros.every(([k]) => SE_SUMA.test(k) || SE_SUMA_EN_FILA.test(k)))
+    return null;
+  if (valores.some(([, v]) => typeof v === 'string' && (v.length > 40 || ES_FECHA.test(v))))
+    return null;
+  // La dimensión: la primera que trae (las de ciudad pueden venir vacías: «sin ciudad»).
+  const dims = LLAVES_DE_CONTEO.filter((k) => Object.hasOwn(x, k));
+  const v = dims.length ? Reflect.get(x, dims[0]!) : undefined;
+  if (typeof v === 'string' || (v === null && dims[0] !== 'clave'))
+    return dims.map((k) => `${k}:${String(Reflect.get(x, k))}`).join('|');
+  return null;
+}
+/** Una fila tal cual, sin la base de donde salió (para reconocer la misma fila en dos bases). */
+function sinCelda(v: unknown): string {
+  return JSON.stringify(v, (k, x: unknown) => (k === '_celda' ? undefined : x));
+}
+/** La base que manda en la fila de una zona: la de su estado si está encendido; si no, la central. */
+function duenoDeZona(id: string): string | null {
+  const m = ES_ZONA.exec(id);
+  if (!m) return null;
+  return tieneCelda(m[1]!) ? m[1]! : CENTRAL;
 }
 
-function unirDos(a: unknown, b: unknown, clave: string, mandaB = false): unknown {
-  if (Array.isArray(a) && Array.isArray(b)) {
-    // Una misma fila en dos bases (la copia que la central conserva tras mudar un estado): manda la
-    // de la celda, que es la viva.
-    const fuera = new Set(b.map(llaveDe).filter((k): k is string => k !== null));
-    return [...a.filter((x) => !fuera.has(llaveDe(x) ?? '\u0000')), ...b];
+/**
+ * La misma fila en dos bases. Manda la del dueño (la del estado en una zona; la de la cuenta en su
+ * ficha; si no, la central, que es la que el equipo edita) y lo que ella no trae (un null: la copia de
+ * un catálogo en el estado no guarda quién del equipo lo cambió) lo completa la otra.
+ */
+function laMismaFila(
+  y: Record<string, unknown>,
+  x: Record<string, unknown>,
+  mandaX: boolean,
+): Record<string, unknown> {
+  const id = llaveDe(x) ?? '';
+  const dueno = duenoDeZona(id);
+  const xManda =
+    dueno !== null
+      ? x._celda === dueno || (y._celda !== dueno && mandaX)
+      : mandaX || (y._celda !== CENTRAL && x._celda === CENTRAL);
+  const [manda, otra] = xManda ? [x, y] : [y, x];
+  const r = new Map(Object.entries(otra));
+  for (const [k, v] of Object.entries(manda)) {
+    const o = r.get(k);
+    // Lo de adentro (las habilitaciones de un servicio, por estado) se junta como todo lo demás.
+    if (Array.isArray(v) && Array.isArray(o)) r.set(k, unirListas(v, o, false));
+    else if (esObjeto(v) && esObjeto(o)) r.set(k, unirDos(v, o, k));
+    else if ((v !== null && v !== undefined) || !r.has(k)) r.set(k, v);
   }
+  return Object.fromEntries(r);
+}
+
+function unirListas(a: unknown[], b: unknown[], mandaB: boolean): unknown[] {
+  // La misma lista en las dos bases (un catálogo, los ajustes): una sola vez. Una lista de conteos nunca:
+  // que las dos bases tengan un registro el mismo día son dos registros.
+  if (
+    a.length === b.length &&
+    !a.some((x) => llaveDeConteo(x) !== null) &&
+    sinCelda(a) === sinCelda(b)
+  )
+    return a;
+  const r = [...a];
+  const porId = new Map<string, number>();
+  const porConteo = new Map<string, number>();
+  const iguales = new Set<string>();
+  r.forEach((x, i) => {
+    const id = llaveDe(x);
+    if (id !== null) porId.set(id, i);
+    const k = llaveDeConteo(x);
+    if (k !== null) porConteo.set(k, i);
+    if (id === null && k === null)
+      iguales.add(typeof x === 'object' ? sinCelda(x) : `${typeof x}:${String(x)}`);
+  });
+  for (const x of b) {
+    const id = llaveDe(x);
+    if (id !== null) {
+      const i = porId.get(id);
+      const y = i === undefined ? undefined : r.at(i);
+      if (i === undefined || !esObjeto(y) || !esObjeto(x)) {
+        porId.set(id, r.length);
+        r.push(x);
+      } else r.splice(i, 1, laMismaFila(y, x, mandaB));
+      continue;
+    }
+    const k = llaveDeConteo(x);
+    if (k !== null) {
+      const j = porConteo.get(k);
+      if (j === undefined) {
+        porConteo.set(k, r.length);
+        r.push(x);
+      } else r.splice(j, 1, sumarFila(r.at(j), x));
+      continue;
+    }
+    // Una fila sin id que ya está igual en la otra base (un catálogo, una lista de países): una sola vez.
+    if (iguales.has(typeof x === 'object' ? sinCelda(x) : `${typeof x}:${String(x)}`)) continue;
+    r.push(x);
+  }
+  return r;
+}
+
+/** Dos filas de conteo de la misma dimensión: sus conteos se suman; lo demás, el de la primera. */
+function sumarFila(a: unknown, b: unknown): unknown {
+  if (!esObjeto(a) || !esObjeto(b)) return a;
+  const r = new Map(Object.entries(a));
+  for (const [k, v] of Object.entries(b)) {
+    const o = r.get(k);
+    if (typeof o === 'number' && typeof v === 'number') r.set(k, o + v);
+    else if (o === undefined || o === null) r.set(k, v);
+  }
+  return Object.fromEntries(r);
+}
+
+function unirDos(
+  a: unknown,
+  b: unknown,
+  clave: string,
+  mandaB = false,
+  sumar = false,
+  ultimo = false,
+): unknown {
+  if (Array.isArray(a) && Array.isArray(b)) return unirListas(a, b, mandaB);
   if (esObjeto(a) && esObjeto(b)) {
+    // Dos cosas distintas en el mismo lugar (quién subió lo último en cada base): la más nueva entera,
+    // nunca una mezcla de las dos.
+    if (typeof a.id === 'string' && typeof b.id === 'string' && a.id !== b.id)
+      return mandaB || fechaDe(b) > fechaDe(a) ? b : a;
     const r = new Map(Object.entries(a));
     for (const [k, v] of Object.entries(b))
-      r.set(k, r.has(k) ? unirDos(r.get(k), v, k, mandaB) : v);
+      r.set(
+        k,
+        r.has(k)
+          ? unirDos(
+              r.get(k),
+              v,
+              k,
+              mandaB,
+              sumar || CONTENEDOR_DE_CONTEOS.test(k),
+              ultimo || ES_LO_ULTIMO.test(k),
+            )
+          : v,
+      );
     return Object.fromEntries(r);
   }
-  if (typeof a === 'number' && typeof b === 'number')
-    return SE_SUMA.test(clave) ? a + b : mandaB ? b : a;
+  if (typeof a === 'number' && typeof b === 'number') {
+    if (sumar || SE_SUMA.test(clave)) return a + b;
+    // Lo que es de toda la plataforma (un ajuste, un catálogo) está igual en cada base: una vez. Lo que
+    // cambia de una base a otra es de cada una (lo que pasó allí): se suma. La ficha de una cuenta
+    // muestra lo de SU base.
+    if (a === b) return a;
+    return mandaB ? b : a + b;
+  }
+  if (typeof a === 'string' && typeof b === 'string' && a !== b) {
+    if (ES_MARCA.test(clave)) return `${a}·${b}`;
+    if ((ultimo || ES_LO_ULTIMO.test(clave)) && ES_FECHA.test(a) && ES_FECHA.test(b))
+      return a > b ? a : b;
+  }
   return mandaB ? (b ?? a) : (a ?? b);
+}
+
+/**
+ * C-COLAS-DE-TODOS-LOS-ESTADOS: una lista paginada de varias bases. El cursor que vuelve al panel guarda
+ * el de CADA base («celdas~…»); en la página siguiente cada una sigue donde se quedó y la que terminó ya
+ * no se consulta. Así ninguna fila se salta ni se repite, sin importar cómo arma su cursor cada ruta.
+ */
+const PREFIJO_CURSOR = 'celdas~';
+function cursorDeCeldas(porCelda: Record<string, string>): string {
+  return PREFIJO_CURSOR + btoa(JSON.stringify(porCelda)).replace(/\+/g, '-').replace(/\//g, '_');
+}
+function leerCursorDeCeldas(v: string): Record<string, string> | null {
+  if (!v.startsWith(PREFIJO_CURSOR)) return null;
+  try {
+    const t = v.slice(PREFIJO_CURSOR.length).replace(/-/g, '+').replace(/_/g, '/');
+    const o = JSON.parse(atob(t)) as unknown;
+    if (!esObjeto(o)) return null;
+    return Object.fromEntries(
+      Object.entries(o).filter((e): e is [string, string] => typeof e[1] === 'string'),
+    );
+  } catch {
+    return null;
+  }
 }
 
 /**
@@ -558,11 +764,74 @@ export function unirRespuestas(
     const marcado = etiquetar(p.cuerpo, p.celda);
     r = r === undefined ? marcado : unirDos(r, marcado, '', p.celda === casa);
   }
+  // El cursor de cada base, en uno solo.
+  const cursores = Object.fromEntries(
+    partes.flatMap((p) =>
+      esObjeto(p.cuerpo) && typeof p.cuerpo.siguiente === 'string'
+        ? [[p.celda, p.cuerpo.siguiente]]
+        : [],
+    ),
+  );
+  if (esObjeto(r) && partes.some((p) => esObjeto(p.cuerpo) && 'siguiente' in p.cuerpo))
+    r.siguiente = Object.keys(cursores).length ? cursorDeCeldas(cursores) : null;
   return r;
+}
+
+/**
+ * C-COLAS-DE-TODOS-LOS-ESTADOS: de la central, sin las filas que viven en un estado: las cuentas reflejo y
+ * toda fila que la mudanza dejó como reflejo (un vehículo, un comercio que algo viejo sigue nombrando).
+ * Así, la misma fila en dos bases es solo un catálogo, y ese lo manda la central.
+ */
+export async function sinReflejos(env: Env, cuerpo: unknown): Promise<unknown> {
+  const ids = new Set<string>();
+  const juntar = (v: unknown, hondo: number) => {
+    if (hondo > 4 || ids.size >= 1000) return;
+    if (Array.isArray(v)) {
+      for (const x of v) {
+        const id = llaveDe(x);
+        if (id !== null && !ES_ZONA.test(id)) ids.add(id);
+        if (esObjeto(x)) juntar(x, hondo + 1);
+      }
+    } else if (esObjeto(v)) for (const x of Object.values(v)) juntar(x, hondo + 1);
+  };
+  juntar(cuerpo, 0);
+  if (!ids.size || !env.DB) return cuerpo;
+  const central = env.DB;
+  const reflejos = await Promise.resolve()
+    .then(() =>
+      central
+        .prepare(
+          `SELECT id FROM usuarios WHERE clave_hash = '!reflejo' AND id IN (SELECT value FROM json_each(?1))
+           UNION SELECT llave FROM filas_reflejo WHERE llave IN (SELECT value FROM json_each(?1))`,
+        )
+        .bind(JSON.stringify([...ids]))
+        .all<{ id: string }>(),
+    )
+    .then((r) => new Set(r.results.map((f) => f.id)))
+    .catch((e: unknown) => {
+      console.error('celdas: no se pudieron mirar los reflejos de la lista', e);
+      return new Set<string>();
+    });
+  if (!reflejos.size) return cuerpo;
+  const quitar = (v: unknown, hondo: number): unknown => {
+    if (hondo > 4) return v;
+    if (Array.isArray(v))
+      return v
+        .filter((x) => !reflejos.has(llaveDe(x) ?? '\u0000'))
+        .map((x) => quitar(x, hondo + 1));
+    if (esObjeto(v))
+      return Object.fromEntries(Object.entries(v).map(([k, x]) => [k, quitar(x, hondo + 1)]));
+    return v;
+  };
+  return quitar(cuerpo, 0);
 }
 
 /** Las lecturas del equipo que juntan todas las celdas. Solo su panel: nunca las apps. */
 const RUTAS_QUE_SE_JUNTAN = /^\/datos\/(admin|gerente|lider|equipo|operaciones|superadmin)\b/;
+/** C-COLAS-DE-TODOS-LOS-ESTADOS: las fotos de un pedido (entrega, recarga). */
+const EVIDENCIA_DE_PEDIDO = /^\/datos\/pedidos\/[^/]+\/(evidencia\/[^/]+|recarga\/foto\/[^/]+)$/;
+/** C-COLAS-DE-TODOS-LOS-ESTADOS: el menú y la campana del panel (cada base cuenta lo suyo). */
+const AVISOS_DEL_PANEL = '/datos/panel/avisos';
 
 async function juntarCeldas(
   app: AppFetch,
@@ -576,11 +845,26 @@ async function juntarCeldas(
     null,
     ...listaEncendidas(env).filter((c) => baseDeCelda(env, c)),
   ];
+  // La página siguiente de una lista: cada base con su propio cursor; la que terminó no se consulta.
+  const url = new URL(req.url);
+  const cursor = [...url.searchParams.entries()]
+    .map(([k, v]) => ({ k, mapa: leerCursorDeCeldas(v) }))
+    .find((x) => x.mapa !== null);
+  const consultadas = cursor
+    ? lista.filter((c) => Object.hasOwn(cursor.mapa!, c ?? CENTRAL))
+    : lista;
+  if (!consultadas.length) return Response.json({ siguiente: null }, { status: 200 });
   const respuestas = await Promise.all(
-    lista.map(async (celda) => {
+    consultadas.map(async (celda) => {
       const r = envDeDestino(env, { sesion, datos: celda });
       if ('error' in r) return { celda, res: noDisponible() };
-      return { celda, res: await app.fetch(req.clone(), conBasesConReintento(r.env), ctx) };
+      let pedido = req.clone();
+      if (cursor) {
+        const u = new URL(req.url);
+        u.searchParams.set(cursor.k, Reflect.get(cursor.mapa!, celda ?? CENTRAL) as string);
+        pedido = new Request(u, pedido);
+      }
+      return { celda, res: await app.fetch(pedido, conBasesConReintento(r.env), ctx) };
     }),
   );
   const deLaCuenta = cuenta === undefined ? undefined : respuestas.find((x) => x.celda === cuenta);
@@ -595,7 +879,13 @@ async function juntarCeldas(
   if (mala && !deLaCuenta) return mala.res;
   if (!/json/.test(casa.res.headers.get('content-type') ?? '')) return casa.res;
   const partes = await Promise.all(
-    buenas.map(async (x) => ({ celda: x.celda ?? CENTRAL, cuerpo: await x.res.json() })),
+    buenas.map(async (x) => {
+      const cuerpo: unknown = await x.res.json();
+      return {
+        celda: x.celda ?? CENTRAL,
+        cuerpo: x.celda ? cuerpo : await sinReflejos(env, cuerpo),
+      };
+    }),
   );
   const cabeceras = new Headers(casa.res.headers);
   cabeceras.delete('content-length');
@@ -604,6 +894,22 @@ async function juntarCeldas(
     JSON.stringify(unirRespuestas(partes, cuenta === undefined ? undefined : (cuenta ?? CENTRAL))),
     { status: 200, headers: cabeceras },
   );
+}
+
+/** La base de una zona nombrada en la consulta o en la dirección (Repartidores de Valencia). */
+async function baseDeLaZonaNombrada(
+  env: Env,
+  ruta: string,
+  url: URL,
+): Promise<Celda | null | undefined> {
+  const zona = [
+    url.searchParams.get('zona'),
+    url.searchParams.get('zonaId'),
+    ...idsDelCamino(ruta),
+  ].find((z): z is string => !!z && ES_ZONA.test(z));
+  if (!zona) return undefined;
+  const celda = await celdaDeZonaConCatalogo(env, zona);
+  return celda && celdasEncendidas(env).has(celda) ? celda : null;
 }
 
 /**
@@ -1279,6 +1585,20 @@ export function crearEntrada(app: AppFetch) {
             destino.lugar = true;
           }
         }
+        // C-COLAS-DE-TODOS-LOS-ESTADOS: la foto de entrega o de la recarga de un pedido que el equipo abre
+        // desde la central vive en la base donde se hizo el pedido: si la central no la tiene, se busca
+        // en cada estado (la ruta revisa el permiso; un 404 no lee nada).
+        if (
+          req.method === 'GET' &&
+          !destino.datos &&
+          !req.headers.get(CABECERA_CELDA) &&
+          EVIDENCIA_DE_PEDIDO.test(ruta)
+        )
+          destino.buscarEnLosEstados = true;
+        // C-COLAS-DE-TODOS-LOS-ESTADOS: el menú y la campana suman lo de cada estado. Manda la base de la
+        // sesión: a quien no es del equipo, otra base no le contesta y solo ve lo suyo.
+        if (destino.todas && req.method === 'GET' && ruta === AVISOS_DEL_PANEL)
+          return juntarCeldas(app, req, env, ctx, destino.sesion, destino.sesion);
         if (RUTAS_QUE_SE_JUNTAN.test(ruta)) {
           const url = new URL(req.url);
           // La cuenta que nombra la dirección manda; la del cuerpo, solo si el panel no dijo la base de
@@ -1287,7 +1607,15 @@ export function crearEntrada(app: AppFetch) {
             ...idsDelCamino(ruta),
             ...idsDeLaConsulta(url),
           ]);
-          if (destino.todas) return juntarCeldas(app, req, env, ctx, destino.sesion, delCamino);
+          if (destino.todas)
+            return juntarCeldas(
+              app,
+              req,
+              env,
+              ctx,
+              destino.sesion,
+              delCamino !== undefined ? delCamino : await baseDeLaZonaNombrada(env, ruta, url),
+            );
           // El regalo masivo a clientes se hace en la base de la ciudad elegida: allí viven sus cuentas.
           if (req.method === 'POST' && REGALO_MASIVO.test(ruta)) {
             const zona = await zonaDelRegaloMasivo(req);

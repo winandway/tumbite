@@ -1,5 +1,6 @@
 import type { Celda } from './celdas';
 import {
+  COLUMNAS_DEL_REFLEJO,
   DINERO_DE_LA_CUENTA,
   NO_SE_MUDAN,
   TABLAS_GLOBALES,
@@ -381,8 +382,8 @@ function escribir(
   const cols = conRowid ? ['rowid', ...t.columnas] : t.columnas;
   const extraer = cols
     .map((c) =>
-      reflejo && t.nombre === 'usuarios' && c === 'clave_hash'
-        ? `'!reflejo'`
+      reflejo && t.nombre === 'usuarios' && c in COLUMNAS_DEL_REFLEJO
+        ? COLUMNAS_DEL_REFLEJO[c as keyof typeof COLUMNAS_DEL_REFLEJO]
         : `json_extract(value, '${`$.${JSON.stringify(c)}`.replace(/'/g, "''")}')`,
     )
     .join(', ');
@@ -557,7 +558,9 @@ export async function mudarCuenta(
       quitar.push(
         origen
           .prepare(
-            `UPDATE usuarios SET clave_hash = '!reflejo' WHERE id IN (SELECT value FROM json_each(?))`,
+            `UPDATE usuarios SET ${Object.entries(COLUMNAS_DEL_REFLEJO)
+              .map(([c, v]) => `${c} = ${v}`)
+              .join(', ')} WHERE id IN (SELECT value FROM json_each(?))`,
           )
           .bind(JSON.stringify(reflejar)),
       );

@@ -98,7 +98,24 @@ type Conductor = { id: string; idioma: string; zonaId: string; ciudad: string; p
 type Telefono = { token: string; usuarioId: string; idioma: string | null; version: string | null };
 
 /** Los conductores activos con su ciudad real (la de su ficha o su cuenta) y su país. */
-async function conductores(db: D1Database): Promise<Conductor[]> {
+/**
+ * C-COLAS-DE-TODOS-LOS-ESTADOS (18 dic 2026): un aviso del equipo vive en la central, pero sus
+ * conductores y sus celulares viven en la base de su estado. En la central (con estados encendidos) se
+ * leen también las bases de cada estado encendido; un reflejo nunca cuenta (su cuenta vive en otra base).
+ */
+async function basesDelAviso(db: D1Database, env?: Env): Promise<D1Database[]> {
+  if (!env || env.CELDA || env.DB !== db) return [db];
+  const { baseDeCelda, listaEncendidas } = await import('./celdas');
+  return [db, ...listaEncendidas(env).flatMap((c) => baseDeCelda(env, c) ?? [])];
+}
+
+async function conductores(bases: D1Database[]): Promise<Conductor[]> {
+  const vistos = new Set<string>();
+  const todos = (await Promise.all(bases.map(conductoresDe))).flat();
+  return todos.filter((c) => (vistos.has(c.id) ? false : (vistos.add(c.id), true)));
+}
+
+async function conductoresDe(db: D1Database): Promise<Conductor[]> {
   const { results } = await db
     .prepare(
       `SELECT u.id, COALESCE(u.idioma, '') AS idioma, COALESCE(z.id, '') AS zonaId,
@@ -106,21 +123,25 @@ async function conductores(db: D1Database): Promise<Conductor[]> {
          FROM usuarios u
          LEFT JOIN repartidores r ON r.usuario_id = u.id
          LEFT JOIN zonas z ON z.id = ${ZONA_REAL_SQL}
-        WHERE u.rol = 'repartidor' AND u.activo = 1`,
+        WHERE u.rol = 'repartidor' AND u.activo = 1 AND u.clave_hash IS NOT '!reflejo'`,
     )
     .all<Conductor>();
   return results;
 }
 
 /** Los teléfonos con Driver (o sin app anotada, los de antes) de los conductores activos. */
-async function telefonosDriver(db: D1Database, ids?: string[]): Promise<Telefono[]> {
+async function telefonosDriver(bases: D1Database[], ids?: string[]): Promise<Telefono[]> {
+  return (await Promise.all(bases.map((db) => telefonosDriverDe(db, ids)))).flat();
+}
+
+async function telefonosDriverDe(db: D1Database, ids?: string[]): Promise<Telefono[]> {
   if (ids && !ids.length) return [];
   const sql = `SELECT d.token, d.usuario_id AS usuarioId, d.idioma, d.version FROM dispositivos d
       WHERE d.activo = 1 AND (d.app IS NULL OR d.app = 'repartidor')`;
   if (!ids) {
     const { results } = await db
       .prepare(
-        `${sql} AND d.usuario_id IN (SELECT id FROM usuarios WHERE rol = 'repartidor' AND activo = 1)`,
+        `${sql} AND d.usuario_id IN (SELECT id FROM usuarios WHERE rol = 'repartidor' AND activo = 1 AND clave_hash IS NOT '!reflejo')`,
       )
       .all<Telefono>();
     return results;
@@ -162,8 +183,9 @@ function entra(c: Conductor, tel: Telefono[] | undefined, f: FiltroAviso): boole
 
 export type AlcanceAviso = { conductores: number; conCelular: number; celulares: number };
 
-export async function destinatariosAviso(db: D1Database, f: FiltroAviso) {
-  const [gente, tel] = await Promise.all([conductores(db), telefonosDriver(db)]);
+export async function destinatariosAviso(db: D1Database, f: FiltroAviso, env?: Env) {
+  const bases = await basesDelAviso(db, env);
+  const [gente, tel] = await Promise.all([conductores(bases), telefonosDriver(bases)]);
   const suyos = porPersona(tel);
   return gente
     .filter((c) => entra(c, suyos.get(c.id), f))
@@ -171,8 +193,12 @@ export async function destinatariosAviso(db: D1Database, f: FiltroAviso) {
 }
 
 /** Cuántos conductores y celulares alcanza un aviso, antes de mandarlo. Solo lee. */
-export async function alcanceAviso(db: D1Database, f: FiltroAviso): Promise<AlcanceAviso> {
-  const lista = await destinatariosAviso(db, f);
+export async function alcanceAviso(
+  db: D1Database,
+  f: FiltroAviso,
+  env?: Env,
+): Promise<AlcanceAviso> {
+  const lista = await destinatariosAviso(db, f, env);
   return {
     conductores: lista.length,
     conCelular: lista.filter((c) => c.telefonos.length > 0).length,
@@ -230,7 +256,7 @@ export async function leerAviso(db: D1Database, id: string) {
  * Anota a quién le toca (una fila por conductor, en tandas de 45) y lo pone a salir. Si el aviso ya
  * no estaba esperando (alguien lo canceló o ya salió), no hace nada.
  */
-export async function ponerASalir(db: D1Database, aviso: FilaAviso, quien: string) {
+export async function ponerASalir(db: D1Database, aviso: FilaAviso, quien: string, env?: Env) {
   const tomado = await db
     .prepare(
       `UPDATE avisos_generales SET estado = 'enviando', enviado_en = datetime('now'),
@@ -240,7 +266,7 @@ export async function ponerASalir(db: D1Database, aviso: FilaAviso, quien: strin
     .bind(quien, quien, aviso.id)
     .run();
   if (!tomado.meta?.changes) return 0;
-  const lista = await destinatariosAviso(db, filtroDe(aviso));
+  const lista = await destinatariosAviso(db, filtroDe(aviso), env);
   const sentencias: D1PreparedStatement[] = [];
   for (let i = 0; i < lista.length; i += 45) {
     const parte = lista.slice(i, i + 45);
@@ -325,7 +351,7 @@ export async function procesarAvisosGenerales(
   const ahora = new Date().toISOString().slice(0, 19).replace('T', ' ');
   for (const a of vivos.results)
     if (a.estado === 'programado' && a.programado_para && a.programado_para <= ahora) {
-      await ponerASalir(db, a, '');
+      await ponerASalir(db, a, '', env);
       r.programadosSalieron++;
     }
   const { results: pendientes } = await db
@@ -380,7 +406,7 @@ async function mandarPendientes(
       .all<{ usuario_id: string; n: number }>();
     for (const f of results) recibidos.set(f.usuario_id, Number(f.n));
   }
-  const telefonos = porPersona(await telefonosDriver(db, ids));
+  const telefonos = porPersona(await telefonosDriver(await basesDelAviso(db, env), ids));
   type Decision = {
     p: Pendiente;
     estado: 'enviado' | 'tope' | 'sin_telefono' | 'pendiente' | 'fallido';

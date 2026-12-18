@@ -1,0 +1,30 @@
+## C-COLAS-DE-TODOS-LOS-ESTADOS · el equipo ve TODO lo de cada estado encendido en cada lista, cola y contador, igual que antes de mudarlo (18 dic 2026, Gerencia antes de mudar Carabobo) — Venezuela y todos · servidor y panel
+
+- **Qué se rompió:** al juntar la central con la base de Carabobo, el superadmin veía mal casi cincuenta lecturas. Las listas de catálogo salían dobles: países, permisos, plantillas y servicios. Los conteos que no se llamaban «total» no se sumaban: personas del tablero, campaña, flota de Verificaciones y alcance de los avisos. Los ajustes que la central guarda una vez salían sumados: el pedido mínimo de Plus y los hitos de puntos. La copia del catálogo en el estado borraba quién lo editó. El menú y la campana solo contaban la central. Los avisos a conductores solo llegaban a los conductores de la central. Los ajustes de Configuración (los segundos y el radio de la oferta, el agente de oferta, las llamadas por la app, los topes del piloto, el pago pico y otros) se quedaban en la central: Carabobo trabajaba con los de fábrica. La foto de entrega de un pedido de Carabobo daba 404. La alarma de Verificaciones no sonaba con lo nuevo de Carabobo. Y en la central el reflejo de una cuenta mudada contaba como una persona más.
+- **Causa real:** la unión de respuestas era genérica. Juntaba listas sin mirar si eran el mismo catálogo y solo sumaba números con nombres como «total». Nadie había comparado lo que el equipo ve antes y después de mudar.
+- **Qué se hizo (en el archivo de celdas, la pieza de unión):**
+  - Una lista igual en todas las bases sale una sola vez, salvo que sea de conteos.
+  - Las filas de conteo sin id (menú por clave, resumen por moneda, embudo por paso, tablero por día, flota por grupo, por país o por ciudad) se juntan sumando.
+  - Los conteos se reconocen por nombre (conductores, clientes, pedidos, registros, sin…) o por estar dentro de totales, contadores o personas.
+  - Un número igual en todas las bases es un ajuste y sale una vez. Uno distinto es de cada base y se suma.
+  - La misma fila en dos bases: manda la central (o la base de la zona en el tablero por ciudad, o la de la cuenta en su ficha), y lo vacío lo completa la otra copia.
+  - Lo último (la última verificación, lo más nuevo de cada clase) es lo más nuevo de todas las bases.
+  - La firma de cambios junta la de cada base.
+  - De la central se quitan las filas de cuentas que son reflejo.
+  - Las listas paginadas guardan el cursor de cada base («celdas~…»), así ninguna fila se salta ni se repite.
+  - El menú y la campana se piden a todos los estados (el panel manda TODAS si es del equipo).
+  - El envío de avisos a conductores lee los conductores y celulares de cada estado encendido.
+  - Los ajustes de Configuración entran en la configuración global, que se copia a cada estado.
+  - Las fotos de un pedido se buscan en cada estado si la central no las tiene.
+  - El reflejo nace inactivo y como «de prueba» en los cuatro lugares donde nace, para que ningún conteo de su base vieja lo cuente.
+- **Cómo comprobar (vista en ROJO antes del arreglo):** la prueba colasDeTodosLosEstados, en las pruebas de rutas del servidor:
+  - Recorre todas las lecturas sin parámetros de /datos/admin, el menú y la campana, y las de Repartidores y alcance con filtro.
+  - Escenario: un papel nuevo de Valencia, una deuda, dos tickets, un conductor y una clienta de Carabobo, y un cliente y un conductor de la central.
+  - Exige la misma respuesta antes y después de mudar Carabobo, sin filas repetidas, y que el menú cuente los dos tickets.
+  - Con la unión vieja falla en más de cuarenta lecturas: Verificaciones, la campaña, el alcance, el menú y más.
+  - La prueba de mudanza de cuentas exige el reflejo inactivo y de prueba.
+- **Qué NO tocar:**
+  - No quitar «una lista igual, una vez» ni «número igual, una vez»: los catálogos y ajustes se duplicarían.
+  - No convertir en fila de conteo una fila con fecha o con texto largo (un registro).
+  - Una lectura nueva que se vea distinta después de mudar se arregla en la unión o en su ruta, nunca agregándola a la lista de exentas de la prueba sin un motivo que no sea una cola.
+  - Pendiente (riesgo futuro, hoy no pasa): un Gerente con zonas en dos estados vería solo el estado donde vive su cuenta. Hoy el Gerente de Carabobo solo tiene zonas de Carabobo (comprobado en producción).

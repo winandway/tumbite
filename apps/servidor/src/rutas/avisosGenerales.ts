@@ -306,6 +306,8 @@ async function cancelar(c: C, quien: Quien) {
   return c.json({ id: a.id, estado: 'borrador' });
 }
 
+// C-COLAS-DE-TODOS-LOS-ESTADOS: el alcance que mira el equipo lo junta la entrada (cada base cuenta los
+// suyos); el envío, que corre solo en la central, lee los conductores de cada estado encendido.
 async function enviar(c: C, quien: Quien) {
   const db = base(c);
   const a = await avisoDe(db, quien, c.req.param('id') ?? '');
@@ -315,7 +317,7 @@ async function enviar(c: C, quien: Quien) {
   // Lo de un borrador del tren también pasa la revisión antes de salir.
   const problemas = revisarAvisoGeneral(textosDe(a));
   if (problemas.length) throw new ErrorDatos(problemas[0] ?? 'Revisa el aviso.', undefined, 422);
-  const cuantos = await alcanceAviso(db, filtroDe(a));
+  const cuantos = await alcanceAviso(db, filtroDe(a), c.env);
   if (!cuantos.conductores)
     throw new ErrorDatos(
       'Ningún conductor cumple lo que elegiste. Revisa el país, la ciudad o la versión.',
@@ -364,7 +366,7 @@ async function enviar(c: C, quien: Quien) {
     if (!r.meta?.changes) throw new ErrorDatos('Ese aviso ya salió.', undefined, 409);
     return c.json({ estado: 'programado', programadoPara: utc, conductores: cuantos.conductores });
   }
-  const anotados = await ponerASalir(db, a, quienManda);
+  const anotados = await ponerASalir(db, a, quienManda, c.env);
   // La primera tanda sale ya; el resto la manda el reloj cada minuto.
   await procesarAvisosGenerales(c.env, db, 100).catch((e: unknown) =>
     console.error('avisos generales: la primera tanda no salió; sigue el reloj', e),

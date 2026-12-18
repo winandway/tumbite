@@ -270,6 +270,7 @@ commit regenera este índice solo (C-CANDADOS-UN-ARCHIVO).
 - [C-COLA-DE-INTEGRACION](docs/candados/C-COLA-DE-INTEGRACION.md) · C-COLA-DE-INTEGRACION · Las ramas entran solas a main, y solo en verde (12 dic 2026, plan CI/CD) — todos los países · GitHub Actions
 - [C-COLA-ENSAYO-16DIC](docs/candados/C-COLA-ENSAYO-16DIC.md) · C-COLA-ENSAYO-16DIC · la cola no da por integrada una rama que recibió un empuje nuevo, ni confunde un rechazo de la regla con «el destino se movió» (16 dic 2026, ensayo de la fase 2) — todos los países · cola de integración
 - [C-COLA-ERROR-PASAJERO](docs/candados/C-COLA-ERROR-PASAJERO.md) · C-COLA-ERROR-PASAJERO · Un error pasajero del servidor no bota una entrega (28 oct 2026)
+- [C-COLAS-DE-TODOS-LOS-ESTADOS](docs/candados/C-COLAS-DE-TODOS-LOS-ESTADOS.md) · C-COLAS-DE-TODOS-LOS-ESTADOS · el equipo ve TODO lo de cada estado encendido en cada lista, cola y contador, igual que antes de mudarlo (18 dic 2026, Gerencia antes de mudar Carabobo) — Venezuela y todos · servidor y panel
 - [C-COLOR-LOGISTICA](docs/candados/C-COLOR-LOGISTICA.md) · C-COLOR-LOGISTICA (30 oct 2026) — todos los países
 - [C-COLORES-DRIVER](docs/candados/C-COLORES-DRIVER.md) · C-COLORES-DRIVER (30 oct 2026) — todos los países
 - [C-COLUMNA-NUEVA-MIGRADA](docs/candados/C-COLUMNA-NUEVA-MIGRADA.md) · C-COLUMNA-NUEVA-MIGRADA y C-SEMAFORO-DICE-LA-CAUSA · el sitio de pruebas en 503 frenó todas las publicaciones (3 dic 2026, Gerencia) — todos los países
