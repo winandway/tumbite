@@ -115,24 +115,27 @@ export function EstadoOficialZonas({ idioma }: { idioma: Idioma }) {
       <p className="ficha-nota">{t.ayuda}</p>
       {plan.cambios.length ? (
         <>
-          <table className="tabla">
-            <thead>
-              <tr>
-                <th>{t.ciudad}</th>
-                <th>{t.antes}</th>
-                <th>{t.despues}</th>
-              </tr>
-            </thead>
-            <tbody>
-              {plan.cambios.map((x) => (
-                <tr key={x.id} data-testid={`estado-oficial-${x.id}`}>
-                  <td>{x.nombre}</td>
-                  <td>{x.antes || t.vacio}</td>
-                  <td>{estado(x.despues)}</td>
+          {/* A 375 px la tabla se desliza dentro de su caja, sin sacar la página de ancho. */}
+          <div className="tabla-ancha">
+            <table className="tabla">
+              <thead>
+                <tr>
+                  <th>{t.ciudad}</th>
+                  <th>{t.antes}</th>
+                  <th>{t.despues}</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody>
+                {plan.cambios.map((x) => (
+                  <tr key={x.id} data-testid={`estado-oficial-${x.id}`}>
+                    <td>{x.nombre}</td>
+                    <td>{x.antes || t.vacio}</td>
+                    <td>{estado(x.despues)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
           <button
             type="button"
             className="boton"
