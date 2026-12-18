@@ -19,4 +19,8 @@ export const MENSAJES_EN_VISITANTE: [string, string][] = [
     'Estamos preparando tu cuenta en esta ciudad. Intenta de nuevo en unos segundos.',
     'We are getting your account ready in this city. Try again in a few seconds.',
   ],
+  [
+    'Esta cuenta acaba de cambiar de ciudad. Vuelve a cargar la pantalla e inténtalo otra vez.',
+    'This account just changed cities. Reload the screen and try again.',
+  ],
 ];

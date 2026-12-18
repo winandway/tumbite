@@ -388,6 +388,7 @@ commit regenera este índice solo (C-CANDADOS-UN-ARCHIVO).
 - [C-DINERO-30-DIAS](docs/candados/C-DINERO-30-DIAS.md) · C-DINERO-30-DIAS (NXT-1, 3 nov 2026). Todos los países.
 - [C-DINERO-REGALOS](docs/candados/C-DINERO-REGALOS.md) · C-DINERO-REGALOS (7 dic 2026, Richard) — el equipo ve cuánto dinero de regalos hay sin pasar
 - [C-DINERO-SIGUE-A-LA-CUENTA](docs/candados/C-DINERO-SIGUE-A-LA-CUENTA.md) · C-DINERO-SIGUE-A-LA-CUENTA · el dinero de una persona vive siempre en la base de su cuenta (18 dic 2026, Gerencia por orden de Richard: saldo de una sola fuente) — Venezuela y todos · servidor (mudanza) y guion de la mudanza
+- [C-DINERO-SIN-REFLEJOS](docs/candados/C-DINERO-SIN-REFLEJOS.md) · C-DINERO-SIN-REFLEJOS · ninguna base acepta dinero nuevo a nombre de una cuenta que se mudó a otra (18 dic 2026, requisito 4 de la orden del modo visitante: «una sola fuente de verdad para el saldo») — Venezuela y todos · servidor
 - [C-DIRECCION-APTO](docs/candados/C-DIRECCION-APTO.md) · C-DIRECCION-APTO (30 oct 2026) — todos los países
 - [C-DIRECCION-CERCA](docs/candados/C-DIRECCION-CERCA.md) · C-DIRECCION-CERCA (29 oct 2026) — todos los países
 - [C-DIRECCION-OTRO-PAIS](docs/candados/C-DIRECCION-OTRO-PAIS.md) · C-DIRECCION-OTRO-PAIS · una dirección de otro país se encuentra escribiendo el país (1 dic 2026, revisión de Apple 5.6) — todos los países · servidor

@@ -1,4 +1,5 @@
 import { SQL_PALANCA_KYC_INICIAL, sembrarPalancaKyc } from './palancaKyc';
+import { disparadoresDineroSinReflejos } from './dineroDeLaCuenta';
 import { CONFIG_DINERO_ANTERIOR, CONFIG_DINERO_INICIAL, type Entorno } from '@tumbite/compartido';
 import { COLUMNAS_DEL_ESQUEMA } from './esquemaColumnas';
 import { aperturasVigentes } from './pasajerosPais';
@@ -1373,6 +1374,16 @@ async function migrarCompleto(
   );
   await sincronizarPoliticaRequisitos(db);
   await preciosDeFabrica(db);
+  // C-DINERO-SIN-REFLEJOS: ningún dinero nuevo a nombre de una cuenta que se mudó a otra base.
+  const tablasHoy = new Set(
+    (
+      await db
+        .prepare("SELECT name FROM sqlite_master WHERE type = 'table'")
+        .all<{ name: string }>()
+    ).results.map((t) => t.name),
+  );
+  if (tablasHoy.has('usuarios'))
+    await db.batch(disparadoresDineroSinReflejos(tablasHoy).map((sql) => db.prepare(sql)));
   // C-SERVICIOS-DESDE-LA-CENTRAL: solo la central decide qué servicios se atienden (y suspende los que
   // no); cada estado los recibe por la réplica de lo global y nunca suspende nada por su cuenta.
   if (celda === 'DB') await sincronizarServicios(db, entorno);

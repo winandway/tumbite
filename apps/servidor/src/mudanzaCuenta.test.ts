@@ -183,6 +183,16 @@ describe('la cuenta viaja con la persona (C-MODO-VISITANTE)', { timeout: 60_000 
     ).toBe(0);
     expect(await dineroAjeno(m.DB)).toEqual({});
     expect(await dineroAjeno(m.DB_VE_CARABOBO)).toEqual({});
+    // C-DINERO-SIN-REFLEJOS: la central ya no acepta dinero nuevo a su nombre (nada puede partirle el
+    // saldo); el que sí aceptaba antes quedaba en la base equivocada sin que nadie lo notara.
+    await expect(
+      m.DB.prepare(
+        `INSERT INTO libro (id, cuenta_id, bolsillo, pais, moneda, monto, concepto)
+         VALUES ('tarde-central', ?, 'prepago', 'VE', 'USD', 100, 'carga')`,
+      )
+        .bind(rosa.id)
+        .run(),
+    ).rejects.toThrow(/cuenta_vive_en_otra_base/);
     // La central sabe dónde vive ahora: el directorio y su sesión.
     expect(
       await m.contar(

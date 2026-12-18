@@ -57,35 +57,8 @@ export const NO_SE_MUDAN: ReadonlySet<string> = new Set([
   'contadores',
 ]);
 
-/**
- * C-DINERO-SIGUE-A-LA-CUENTA (18 dic 2026): el dinero de una persona vive SIEMPRE en la base de su
- * cuenta, nunca en la de la zona donde se movió ni en la del viaje o pedido que lo causó. Si no, al mudar
- * un estado el saldo de una cuenta de otro estado (una clienta de Mérida que recargó en Valencia, un
- * conductor de Aragua que cobró un viaje en Valencia) quedaría partido entre dos bases. Tabla → la
- * columna de la cuenta dueña del dinero. El plan decide el dueño de estas filas SOLO por esa columna.
- */
-export const DINERO_DE_LA_CUENTA: ReadonlyMap<string, string> = new Map([
-  ['libro', 'cuenta_id'],
-  ['movimientos', 'usuario_id'],
-  ['saldo_cliente_movimientos', 'cliente_id'],
-  ['saldo_cliente_lotes', 'cliente_id'],
-  ['saldo_cliente_consumos', 'cliente_id'],
-  ['promo_gerente_libro', 'persona_id'],
-  ['cargas_saldo_conductor', 'conductor_id'],
-  ['pagos_regalo_conductor', 'conductor_id'],
-  ['metas_bono_premios', 'conductor_id'],
-  ['rewards_reservas', 'repartidor_id'],
-  ['retiros_pago_movil', 'conductor_id'],
-  ['recargas_pago_movil', 'conductor_id'],
-  ['deudas_pasajero', 'cliente_id'],
-  ['usos_saldo_divoox', 'cliente_id'],
-  ['usos_cupon_divoox', 'cliente_id'],
-  ['regalos_en_revision', 'cliente_id'],
-  ['creditos_regalo', 'usuario_id'],
-  ['premios_referido', 'beneficiario_id'],
-  ['retiros', 'usuario_id'],
-  ['recargas', 'usuario_id'],
-]);
+import { DINERO_DE_LA_CUENTA } from './dineroDeLaCuenta';
+export { DINERO_DE_LA_CUENTA };
 
 /**
  * Catálogos de toda la plataforma: viven en la central y cada celda tiene una copia exacta que la

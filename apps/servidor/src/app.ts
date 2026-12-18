@@ -1,4 +1,5 @@
 import { bonoClientesPublico } from './promocionesPanel';
+import { CUENTA_EN_OTRA_BASE, MENSAJE_CUENTA_EN_OTRA_BASE } from './dineroDeLaCuenta';
 import { CODIGO_BASE_OCUPADA, MENSAJE_BASE_OCUPADA, esBaseOcupada } from './baseOcupada';
 import { bienvenidasAbiertas } from './bienvenidaZona';
 import { creditoConductor } from './rutas/creditoConductor';
@@ -1679,6 +1680,15 @@ app.onError(async (err, c) => {
       err,
       (c.get('usuario') as { id?: string } | null | undefined)?.id ?? null,
     ).catch((e: unknown) => console.error('no se pudo guardar el error', e));
+  // C-DINERO-SIN-REFLEJOS: la cuenta se mudó a otra base hace un momento; nada se escribió aquí.
+  if (String((err as { message?: unknown } | null)?.message ?? err).includes(CUENTA_EN_OTRA_BASE))
+    return c.json(
+      {
+        error: enIdiomaDePeticion(MENSAJE_CUENTA_EN_OTRA_BASE, idioma),
+        codigo: CUENTA_EN_OTRA_BASE,
+      },
+      409,
+    );
   // C-BASE-OCUPADA: la base saturada es pasajera. Se dice así (no «algo salió mal») y con 503: el
   // panel y las apps repiten la lectura una vez, con su propia espera al azar.
   if (esBaseOcupada(err)) {
