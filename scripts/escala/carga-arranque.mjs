@@ -15,6 +15,10 @@
 //   RELOJ_SECRETO=… node scripts/escala/carga-arranque.mjs sembrar <url> <cuantos>
 //   RELOJ_SECRETO=… node scripts/escala/carga-arranque.mjs correr  <url> <viejo|nuevo> 300,1000 [ventana=1] > salida.json
 //   (ventana: en cuántos segundos abren; 1 = el mismo segundo, 60 = repartidos en un minuto)
+//   RELOJ_SECRETO=… node scripts/escala/carga-arranque.mjs fondo <url> <conectados> <minutos> [viejos=0.1] > salida.json
+//   (C-ESCUDO-BASE, plan V4: conductores conectados durante el tiempo pedido, con lo que pide cada versión
+//   de fondo, más las aperturas: todos abren en el primer minuto con la memoria fría y cada uno vuelve a
+//   abrir cada 10 a 20 minutos. «viejos» es la parte de teléfonos con la versión sin pregunta corta.)
 import { createHash } from 'node:crypto';
 import { performance } from 'node:perf_hooks';
 
@@ -115,6 +119,23 @@ const EN_ARRANQUE = [
   '/datos/cuentas/telefono',
   '/datos/anuncios-internos',
 ];
+/** C-ESCUDO-BASE: lo secundario del arranque (RUTAS_ARRANQUE_DESPUES en packages/compartido/src/precarga.ts). */
+const DESPUES = new Set([
+  '/datos/cuentas/yo/regalo',
+  '/datos/repartidor/clientes',
+  '/datos/repartidor/llamados',
+  '/datos/repartidor/accesibilidad',
+  '/datos/conductor/mediciones',
+  '/datos/v1/flex/conductor/invitaciones',
+  '/datos/repartidor/destino',
+  '/datos/repartidor/regreso',
+  '/datos/cuentas/grupo-zona',
+  '/datos/cuentas/lugar',
+  '/datos/repartidor/mi-gerente',
+  '/datos/conductor/fundador',
+  '/datos/repartidor/flota',
+  '/datos/anuncios-internos',
+]);
 /** La puerta del teléfono (antes de la pantalla de inicio). */
 const PUERTA = ['/datos/cuentas/yo', '/datos/version-app/repartidor'];
 /** Lo que se sigue pidiendo aparte (cambia a cada segundo o escribe). */
@@ -141,6 +162,8 @@ function contador() {
     peticiones: 0,
     estados: new Map(),
     ocupada: 0,
+    // C-ESCUDO-BASE: lo que el servidor mandó a esperar sin tocar la base (no es una saturación).
+    escudo: 0,
     otros5xx: 0,
     agotadas: 0,
     adentro: { rutas: 0, ocupada: 0, otros5xx: 0 },
@@ -149,9 +172,13 @@ function contador() {
     errores: new Map(),
     pausas: new Map(),
     seguidas: new Map(),
+    rutaEspera: new Map(),
+    esperoSinPreguntar: 0,
     finales: { bien: 0, mal: 0 },
     // Cada dato que una pantalla necesita al abrir: si al final lo vio o vio un error.
     pantallas: { bien: 0, mal: 0 },
+    // C-ESCUDO-BASE: cuánto tarda lo esencial del arranque (la pantalla de inicio con su saldo y su viaje).
+    esenciales: [],
     modo: 'viejo',
   };
 }
@@ -176,14 +203,15 @@ async function enviar(m, i, metodo, ruta, cuerpo) {
     m.ms.push(performance.now() - t0);
     m.estados.set(r.status, (m.estados.get(r.status) ?? 0) + 1);
     if (r.status >= 500) {
-      if (/overloaded|base_ocupada/i.test(texto)) m.ocupada++;
+      if (/"escudo":true/.test(texto)) m.escudo++;
+      else if (/overloaded|base_ocupada/i.test(texto)) m.ocupada++;
       else {
         m.otros5xx++;
         const k = `${r.status} ${ruta.split('?')[0]}: ${texto.slice(0, 90)}`;
         m.errores.set(k, (m.errores.get(k) ?? 0) + 1);
       }
     }
-    return { estado: r.status, texto };
+    return { estado: r.status, texto, retryAfter: Number(r.headers.get('retry-after')) || 0 };
   } catch (e) {
     m.agotadas++;
     const k = `cliente: ${String(e?.name ?? e)}`;
@@ -193,7 +221,14 @@ async function enviar(m, i, metodo, ruta, cuerpo) {
 }
 
 const esOcupada = (r) => r.estado === 503 && /overloaded|base_ocupada/i.test(r.texto);
+/** Driver de antes del 18 dic: 1 a 4 s al azar. */
 const esperaOcupada = () => 1000 + Math.floor(Math.random() * 3000);
+/** C-ESCUDO-BASE (api.ts): escalones de 2, 4, 8 y 16 s, al azar entre la mitad y el escalón. */
+const ESCALONES = [2000, 4000, 8000, 16000];
+const esperaEscalon = (vez) => {
+  const e = ESCALONES[Math.min(Math.max(vez, 1), ESCALONES.length) - 1];
+  return e / 2 + Math.floor((Math.random() * e) / 2);
+};
 
 /**
  * Como la app: una lectura con la base ocupada se repite UNA vez, a los 1–4 s al azar (C-BASE-OCUPADA).
@@ -202,24 +237,37 @@ const esperaOcupada = () => 1000 + Math.floor(Math.random() * 3000);
  */
 async function pedir(m, i, metodo, ruta, cuerpo, esPantalla = true) {
   const nuevo = m.modo === 'nuevo';
-  /** Como api.ts: cada «ocupada» seguida duplica la pausa del teléfono (hasta 30 s). */
-  const pausar = () => {
+  const sola = ruta.split('?')[0];
+  /** Como api.ts: escalones de 2, 4, 8 y 16 s; el Retry-After manda (más de 8 s: solo esa ruta). */
+  const pausar = (r) => {
     const n = (m.seguidas.get(i) ?? 0) + 1;
     m.seguidas.set(i, n);
-    const espera = Math.min(30_000, esperaOcupada() * 2 ** (n - 1));
+    const pide = (r.retryAfter ?? 0) * 1000;
+    if (pide > 8000) m.rutaEspera.set(`${i} ${sola}`, Date.now() + pide);
+    const espera = Math.min(16_000, Math.max(esperaEscalon(n), Math.min(pide, 8000)));
     m.pausas.set(i, Math.max(m.pausas.get(i) ?? 0, Date.now() + espera));
   };
   const anotar = (r) => {
     if (!nuevo) return;
-    if (esOcupada(r)) pausar();
+    if (esOcupada(r)) pausar(r);
     else if (r.estado >= 200 && r.estado < 300) m.seguidas.set(i, 0);
   };
-  const pausa = m.pausas.get(i) ?? 0;
-  if (nuevo && metodo === 'GET' && pausa > Date.now())
-    await esperar(pausa - Date.now() + Math.random() * 1000);
+  if (nuevo && metodo === 'GET') {
+    const hasta = m.rutaEspera.get(`${i} ${sola}`) ?? 0;
+    if (hasta > Date.now()) {
+      // La tarjeta se queda con lo que tenía: el teléfono no pregunta hasta que el servidor dijo.
+      m.finales.mal++;
+      if (esPantalla) m.pantallas.mal++;
+      m.esperoSinPreguntar++;
+      return { estado: 503, texto: '{"codigo":"base_ocupada","escudo":true}' };
+    }
+    const pausa = m.pausas.get(i) ?? 0;
+    if (pausa > Date.now()) await esperar(pausa - Date.now() + Math.random() * 1000);
+  }
   let r = await enviar(m, i, metodo, ruta, cuerpo);
   anotar(r);
-  if (esOcupada(r) && metodo === 'GET') {
+  const esArranque = sola.endsWith('/arranque');
+  if (esOcupada(r) && metodo === 'GET' && (!nuevo || (!esArranque && (r.retryAfter ?? 0) <= 8))) {
     await esperar(nuevo ? Math.max(1000, (m.pausas.get(i) ?? 0) - Date.now()) : esperaOcupada());
     r = await enviar(m, i, metodo, ruta, cuerpo);
     anotar(r);
@@ -281,22 +329,37 @@ async function abrirNuevo(m, i) {
     }
   };
   const vistas = new Set();
-  const [arr] = await Promise.all([
-    arranque(EN_ARRANQUE),
+  // Como api.ts (C-ESCUDO-BASE): lo esencial ya; lo secundario en otro arranque de 2 a 5 s después.
+  const ahora = EN_ARRANQUE.filter((r) => !DESPUES.has(r.split('?')[0]));
+  const despues = EN_ARRANQUE.filter((r) => DESPUES.has(r.split('?')[0]));
+  /** Hasta cuatro intentos del arranque, con los escalones de 2, 4 y 8 s entre uno y otro. */
+  const rondas = async (lista, primero) => {
+    let { buenas, ocupadas, fallidas } = leer(await primero, lista);
+    for (const r of buenas) vistas.add(r);
+    for (let ronda = 1; ronda < 4 && ocupadas.length; ronda++) {
+      m.pausas.set(i, Math.max(m.pausas.get(i) ?? 0, Date.now() + esperaEscalon(ronda)));
+      const leido = leer(await arranque(ocupadas), ocupadas);
+      for (const r of leido.buenas) vistas.add(r);
+      ocupadas = leido.ocupadas;
+      fallidas = [...fallidas, ...leido.fallidas];
+    }
+    return { ocupadas, fallidas };
+  };
+  const t0 = performance.now();
+  const [esencial] = await Promise.all([
+    rondas(ahora, arranque(ahora)),
     ...PUERTA.map((r) => pedir(m, i, 'GET', r)),
   ]);
-  let { buenas, ocupadas, fallidas } = leer(arr, EN_ARRANQUE);
-  for (const r of buenas) vistas.add(r);
-  // Como api.ts: lo que la base no alcanzó se repite en UN solo arranque, tras una pausa que se
-  // duplica en cada ronda, hasta tres rondas en total.
-  for (let ronda = 1; ronda < 3 && ocupadas.length; ronda++) {
-    const espera = Math.min(30_000, esperaOcupada() * 2 ** (ronda - 1));
-    m.pausas.set(i, Math.max(m.pausas.get(i) ?? 0, Date.now() + espera));
-    const leido = leer(await arranque(ocupadas), ocupadas);
-    for (const r of leido.buenas) vistas.add(r);
-    ocupadas = leido.ocupadas;
-    fallidas = [...fallidas, ...leido.fallidas];
-  }
+  m.esenciales.push(performance.now() - t0);
+  const segundo = (async () => {
+    await esperar(2000 + Math.random() * 3000);
+    return rondas(despues, arranque(despues));
+  })();
+  let ocupadas = esencial.ocupadas;
+  let fallidas = esencial.fallidas;
+  const tarde = await segundo;
+  ocupadas = [...ocupadas, ...tarde.ocupadas];
+  fallidas = [...fallidas, ...tarde.fallidas];
   // Como api.ts: si la base sigue ocupada, las pantallas que montan Inicio no salen sueltas: lo que
   // falta va en UN arranque más, al terminar la pausa del teléfono. Las tarjetas que se montan dos
   // veces (REPETIDAS) reciben la misma respuesta. Lo que falló por otra causa se pide suelto.
@@ -347,6 +410,8 @@ async function escalon(modo, telefonos, ventana = 1) {
     peticiones: m.peticiones,
     estados: Object.fromEntries(m.estados),
     baseOcupada: m.ocupada,
+    escudoEspera: m.escudo,
+    esperoSinPreguntar: m.esperoSinPreguntar,
     otros5xx: m.otros5xx,
     agotadas: m.agotadas,
     rutasDeAdentro: m.adentro,
@@ -354,7 +419,164 @@ async function escalon(modo, telefonos, ventana = 1) {
     datosEnPantalla: m.pantallas,
     latenciaMs: { p50: pct(ms, 50), p95: pct(ms, 95), p99: pct(ms, 99) },
     aperturaMs: { p50: pct(ap, 50), p95: pct(ap, 95), max: pct(ap, 100) },
+    esencialMs: (() => {
+      const e = m.esenciales.sort((x, y) => x - y);
+      return { p50: pct(e, 50), p95: pct(e, 95), max: pct(e, 100) };
+    })(),
     errores: Object.fromEntries(m.errores),
+  };
+}
+
+/**
+ * C-ESCUDO-BASE (plan V4): lo que un conductor conectado pide DE FONDO.
+ *  - Versión nueva (con pregunta corta, desde el 16 dic): la pregunta cada `cadaMs` (la dice el
+ *    servidor); lo vivo (estado, ofertas, viaje, ofertas de operaciones y rutas de Flex) cada
+ *    `completoCadaMs`; billetera y servicios cada 5 min; la demanda cada minuto; la ubicación cada 2 min
+ *    (el latido) y cada 30 s si se mueve (un tercio de los conductores).
+ *  - Versión vieja (sin pregunta corta): todo lo vivo, la billetera y los servicios cada 5 s.
+ */
+const VIVO = [
+  '/datos/repartidor/estado',
+  '/datos/repartidor/ofertas',
+  '/datos/conductor/operaciones/actual',
+  '/datos/conductor/operaciones/ofertas',
+  '/datos/v1/flex/conductor/rutas',
+];
+const CADA5MIN = ['/datos/billetera', '/datos/conductor/panel-servicios'];
+async function conductorDeFondo(m, i, hastaMs, viejo) {
+  const reloj = { pregunta: 0, vivo: 0, cinco: 0, demanda: 0, ubicacion: 0, abrir: 0 };
+  let cadaMs = 5000;
+  let completoMs = 60_000;
+  const seMueve = i % 3 === 0;
+  // Todos abren en el primer minuto (memoria fría); después cada uno vuelve a abrir cada 10 a 20 min.
+  reloj.abrir = Date.now() + Math.random() * 60_000;
+  let abrio = false;
+  while (Date.now() < hastaMs) {
+    const t = Date.now();
+    const tareas = [];
+    if (t >= reloj.abrir) {
+      reloj.abrir = t + 600_000 + Math.random() * 600_000;
+      const a = performance.now();
+      await (viejo ? abrirViejo(m, i) : abrirNuevo(m, i));
+      m.aperturas.push(performance.now() - a);
+      abrio = true;
+      reloj.vivo = reloj.cinco = Date.now() + (viejo ? 5000 : completoMs);
+      continue;
+    }
+    if (!abrio) {
+      await esperar(Math.min(1000, reloj.abrir - t));
+      continue;
+    }
+    if (viejo) {
+      if (t >= reloj.vivo) {
+        reloj.vivo = t + 5000;
+        for (const r of [...VIVO, ...CADA5MIN])
+          tareas.push(pedir(m, i, 'GET', r, undefined, false));
+      }
+    } else {
+      if (t >= reloj.pregunta) {
+        reloj.pregunta = t + cadaMs;
+        tareas.push(
+          pedir(m, i, 'GET', '/datos/pregunta-corta?app=driver', undefined, false).then((r) => {
+            try {
+              const d = JSON.parse(r.texto);
+              if (Number(d.cadaMs) > 0) cadaMs = Number(d.cadaMs);
+              if (Number(d.completoCadaMs) > 0) completoMs = Number(d.completoCadaMs);
+            } catch {
+              /* sin respuesta: el reloj de siempre */
+            }
+          }),
+        );
+      }
+      if (t >= reloj.vivo) {
+        reloj.vivo = t + completoMs;
+        for (const r of VIVO) tareas.push(pedir(m, i, 'GET', r, undefined, false));
+      }
+      if (t >= reloj.cinco) {
+        reloj.cinco = t + 300_000;
+        for (const r of CADA5MIN) tareas.push(pedir(m, i, 'GET', r, undefined, false));
+      }
+    }
+    if (t >= reloj.demanda) {
+      reloj.demanda = t + 60_000;
+      tareas.push(pedir(m, i, 'GET', '/datos/repartidor/demanda', undefined, false));
+    }
+    if (t >= reloj.ubicacion) {
+      reloj.ubicacion = t + (seMueve ? 30_000 : 120_000);
+      tareas.push(
+        pedir(
+          m,
+          i,
+          'POST',
+          '/datos/repartidor/ubicacion',
+          {
+            lat: 8.6 + (i % 50) / 1000 + Math.random() / 1000,
+            lng: -71.65 - (i % 40) / 1000,
+            precision: 10,
+          },
+          undefined,
+          false,
+        ),
+      );
+    }
+    await Promise.all(tareas);
+    await esperar(250);
+  }
+}
+
+async function fondo(conectados, minutos, parteVieja) {
+  const viejos = Math.round(conectados * parteVieja);
+  const hasta = Date.now() + minutos * 60_000;
+  const t0 = performance.now();
+  const desde = new Date().toISOString();
+  const nuevo = contador();
+  nuevo.modo = 'nuevo';
+  const viejo = contador();
+  viejo.modo = 'viejo';
+  // Un informe por minuto (en la salida de errores), para ver si en algún momento la base se satura.
+  const informe = setInterval(() => {
+    const min = ((performance.now() - t0) / 60_000).toFixed(0);
+    console.error(
+      `min ${min}: nuevo ${nuevo.peticiones} pet · sat ${nuevo.ocupada}+${nuevo.adentro.ocupada} · escudo ${nuevo.escudo} · 5xx ${nuevo.otros5xx} · agot ${nuevo.agotadas} | viejo ${viejo.peticiones} pet · sat ${viejo.ocupada} · 5xx ${viejo.otros5xx}`,
+    );
+  }, 60_000);
+  await Promise.all(
+    Array.from({ length: conectados }, (_, k) =>
+      conductorDeFondo(k < viejos ? viejo : nuevo, k + 1, hasta, k < viejos),
+    ),
+  );
+  clearInterval(informe);
+  const resumen = (m) => {
+    const ms = m.ms.sort((x, y) => x - y);
+    const ap = m.aperturas.sort((x, y) => x - y);
+    const es = m.esenciales.sort((x, y) => x - y);
+    const total = m.peticiones || 1;
+    return {
+      peticiones: m.peticiones,
+      porSegundo: +(m.peticiones / ((performance.now() - t0) / 1000)).toFixed(1),
+      estados: Object.fromEntries(m.estados),
+      saturaciones: m.ocupada + m.adentro.ocupada,
+      escudoEspera: m.escudo,
+      esperoSinPreguntar: m.esperoSinPreguntar,
+      otros5xx: m.otros5xx + m.adentro.otros5xx,
+      agotadas: m.agotadas,
+      errorPorCiento: +((100 * (m.ocupada + m.otros5xx + m.agotadas)) / total).toFixed(3),
+      latenciaMs: { p50: pct(ms, 50), p95: pct(ms, 95), p99: pct(ms, 99) },
+      aperturas: m.aperturas.length,
+      aperturaMs: { p50: pct(ap, 50), p95: pct(ap, 95), max: pct(ap, 100) },
+      esencialMs: { p50: pct(es, 50), p95: pct(es, 95), max: pct(es, 100) },
+      datosEnPantalla: m.pantallas,
+      errores: Object.fromEntries(m.errores),
+    };
+  };
+  return {
+    modo: 'fondo',
+    conectados,
+    viejos,
+    minutos,
+    desde,
+    nuevo: resumen(nuevo),
+    viejo: resumen(viejo),
   };
 }
 
@@ -374,7 +596,12 @@ else if (orden === 'correr') {
     await esperar(15_000); // que la ventana de 10 s de la base se vacíe antes del siguiente escalón
   }
   console.log(JSON.stringify(salida, null, 2));
+} else if (orden === 'fondo') {
+  const r = await fondo(Number(a3 ?? 300), Number(a4 ?? 60), Number(a5 ?? 0.1));
+  console.log(JSON.stringify(r, null, 2));
 } else {
-  console.error('Uso: sembrar <url> <cuantos> | correr <url> <viejo|nuevo> 300,1000');
+  console.error(
+    'Uso: sembrar <url> <cuantos> | correr <url> <viejo|nuevo> 300,1000 | fondo <url> <conectados> <minutos> [viejos]',
+  );
   process.exit(2);
 }

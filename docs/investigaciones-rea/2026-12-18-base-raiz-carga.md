@@ -90,10 +90,9 @@ Lectura:
 - El camino para mil es repartir la carga en varias bases: las bases por estado (decisión de Richard del
   16 dic, celda = estado, ya programadas y apagadas). Cuatro bases dan unas 1.200 aperturas por minuto
   limpias si la gente se reparte entre los estados.
-- Las bases las crea Richard en el panel de YaDominios Cloud, primero en `tumbite-pruebas` y luego en
-  `tumbite`, con estos nombres exactos: `DB_VE_BOLIVAR`, `DB_VE_MERIDA`, `DB_VE_CARABOBO`, `DB_VE_ARAGUA`
-  (nunca `DB_US`). Plan completo: `docs/investigaciones-rea/2026-12-16-plan-por-estado.md` (rama de las
-  bases por estado).
+- Las 25 bases por estado YA EXISTEN en pruebas y en producción (las creó YaPanel; corrección de Gerencia
+  del 18 dic). Mover Carabobo y los demás estados es trabajo de la sesión «Bases por estado V4», no de
+  Richard. Plan completo: `docs/investigaciones-rea/2026-12-16-plan-por-estado.md`.
 
 ## Pendiente de medir aparte
 
