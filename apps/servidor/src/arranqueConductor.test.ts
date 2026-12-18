@@ -1,6 +1,13 @@
-import { CIUDAD_PRUEBAS_VENEZUELA as CCS, rutasArranqueDriver } from '@tumbite/compartido';
+import {
+  CIUDAD_PRUEBAS_VENEZUELA as CCS,
+  ESCALONAR_CORTO,
+  ESCALONAR_LARGO,
+  RUTAS_ARRANQUE_DESPUES,
+  RUTAS_ARRANQUE_PRONTO,
+  rutasArranqueDriver,
+} from '@tumbite/compartido';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { RUTAS_ARRANQUE, TOPE_RUTAS } from './arranqueConductor';
+import { RUTAS_ARRANQUE, TOPE_RUTAS, escalonarPara } from './arranqueConductor';
 import { CONDUCTORES_POR_VUELTA } from './avisosGenerales';
 import { TOPE_DESPERTAR_POR_MINUTO } from './despertarConTope';
 import { asegurarEsquema } from './esquema';
@@ -125,6 +132,44 @@ describe('C-BASE-CARGA · el arranque de Driver en una sola petición', () => {
       porRuta.get('/datos/conductor/verificacion?opcionales=1&aviso=1'),
       JSON.stringify(pesadas),
     ).toBeLessThanOrEqual(5);
+  });
+
+  it('C-OLA-EN-FRIO · dice cuándo pedir lo de después, y las Driver de antes siguen recibiendo todo', async () => {
+    const { m, rep } = await escenario();
+    // Una Driver de antes (0.1.115 a 0.1.125) pide sus dos arranques como siempre: lo esencial con la
+    // campana y los cobros en mano, y las tarjetas aparte. Todo le llega, igual que ayer.
+    const camino = (r: string) => r.split('?')[0] ?? r;
+    const viejaPrimero = ARRANQUE_DRIVER.filter((r) => !RUTAS_ARRANQUE_DESPUES.has(camino(r)));
+    const viejaDespues = ARRANQUE_DRIVER.filter((r) => RUTAS_ARRANQUE_DESPUES.has(camino(r)));
+    expect(viejaPrimero.some((r) => RUTAS_ARRANQUE_PRONTO.has(camino(r)))).toBe(true);
+    for (const lista of [viejaPrimero, viejaDespues, ARRANQUE_DRIVER]) {
+      const r = await m.llamar('GET', consulta(lista), undefined, rep.token);
+      expect(r.estado).toBe(200);
+      const rutas = r.datos.rutas as Record<string, { estado: number }>;
+      expect(Object.keys(rutas).sort()).toEqual([...lista].sort());
+      for (const x of lista) expect(rutas[x]?.estado, x).toBeLessThan(400);
+      // El sitio de pruebas contesta el escalón corto (las pruebas de pantallas no esperan 90 s).
+      expect(r.datos.escalonar).toEqual(ESCALONAR_CORTO);
+    }
+    // Y cada ruta suelta también, para la Driver más vieja que no conoce el arranque.
+    for (const x of ARRANQUE_DRIVER)
+      expect((await m.llamar('GET', x, undefined, rep.token)).estado, x).toBeLessThan(400);
+  });
+
+  it('C-OLA-EN-FRIO · solo producción reparte lo de después entre 20 y 90 s', () => {
+    for (const host of ['divoox.com', 'www.divoox.com', 'tumbite.com', 'www.tumbite.com'])
+      expect(escalonarPara(`https://${host}/datos/conductor/arranque`), host).toEqual(
+        ESCALONAR_LARGO,
+      );
+    for (const host of [
+      'staging.tumbite.com',
+      'divoox-preview-fase-x.windoce1.workers.dev',
+      'localhost',
+      'divoox.com.evil.test',
+    ])
+      expect(escalonarPara(`https://${host}/datos/conductor/arranque`), host).toEqual(
+        ESCALONAR_CORTO,
+      );
   });
 
   it('solo rutas de lectura de la lista, de a lo más treinta, y solo para el conductor', async () => {

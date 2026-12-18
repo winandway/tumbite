@@ -1,8 +1,12 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { crearApi, esperaBaseOcupada } from './api';
 import {
+  ESCALONAR_CORTO,
+  ESCALONAR_LARGO,
   MS_PRECARGA,
   RUTAS_ARRANQUE_DESPUES,
+  RUTAS_ARRANQUE_PRONTO,
+  leerEscalonar,
   RUTA_ARRANQUE,
   consultaArranque,
   crearPrecarga,
@@ -343,7 +347,7 @@ describe('C-BASE-CARGA · la precarga del arranque de Driver', () => {
     vi.restoreAllMocks();
   });
 
-  it('C-ESCUDO-BASE · lo secundario del arranque va en un segundo arranque, de 2 a 5 s después', async () => {
+  it('C-ESCUDO-BASE · con el escalón corto (sitio de pruebas) lo secundario va de 2 a 5 s después', async () => {
     vi.useFakeTimers();
     vi.spyOn(Math, 'random').mockReturnValue(0.5);
     const pedidos: { rutas: string[]; en: number }[] = [];
@@ -357,6 +361,7 @@ describe('C-BASE-CARGA · la precarga del arranque de Driver', () => {
         return new Response(
           JSON.stringify({
             rutas: Object.fromEntries(rutas.map((r) => [r, { estado: 200, datos: { r } }])),
+            escalonar: ESCALONAR_CORTO,
           }),
           { status: 200 },
         );
@@ -377,5 +382,141 @@ describe('C-BASE-CARGA · la precarga del arranque de Driver', () => {
     for (const r of RUTAS_ARRANQUE_DESPUES)
       expect(rutasArranqueDriver({ avisoIa: 1 }).map((x) => x.split('?')[0])).toContain(r);
     vi.restoreAllMocks();
+  });
+
+  /** Un servidor de mentira que contesta cada arranque y anota cuándo llegó. */
+  function servidorDeArranque(escalonar?: unknown) {
+    const pedidos: { rutas: string[]; en: number }[] = [];
+    const inicio = Date.now();
+    const api = crearApi({
+      base: '',
+      fetch: async (u) => {
+        const url = new URL(String(u), 'https://x.test');
+        const rutas = url.searchParams.getAll('r');
+        pedidos.push({ rutas: rutas.length ? rutas : [url.pathname], en: Date.now() - inicio });
+        return new Response(
+          JSON.stringify(
+            rutas.length
+              ? {
+                  rutas: Object.fromEntries(rutas.map((r) => [r, { estado: 200, datos: { r } }])),
+                  ...(escalonar ? { escalonar } : {}),
+                }
+              : { suelta: url.pathname },
+          ),
+          { status: 200 },
+        );
+      },
+    });
+    return { api, pedidos };
+  }
+  const ARRANQUE_DE_PRUEBA = [
+    '/datos/billetera',
+    '/datos/repartidor/avisos',
+    '/datos/repartidor/clientes',
+    '/datos/cuentas/yo/regalo',
+  ];
+
+  it('C-OLA-EN-FRIO · en producción: lo esencial ya, la campana de 3 a 10 s y las tarjetas de 20 a 90 s', async () => {
+    vi.useFakeTimers();
+    vi.spyOn(Math, 'random').mockReturnValue(0.5);
+    // Sin «escalonar» (un servidor de antes) vale el de producción.
+    const { api, pedidos } = servidorDeArranque();
+    const arranque = api.precargar(ARRANQUE_DE_PRUEBA);
+    // Las tarjetas y la campana se montan enseguida: esperan su escalón, no salen solas.
+    const campana = api.pedir('GET', '/datos/repartidor/avisos');
+    const regalo = api.pedir('GET', '/datos/cuentas/yo/regalo');
+    expect(await arranque).toBe(1);
+    await vi.advanceTimersByTimeAsync(100_000);
+    expect(await campana).toEqual({ r: '/datos/repartidor/avisos' });
+    expect(await regalo).toEqual({ r: '/datos/cuentas/yo/regalo' });
+    expect(pedidos.map((p) => p.rutas)).toEqual([
+      ['/datos/billetera'],
+      ['/datos/repartidor/avisos'],
+      ['/datos/repartidor/clientes', '/datos/cuentas/yo/regalo'],
+    ]);
+    expect(pedidos[1]?.en).toBeGreaterThanOrEqual(3_000);
+    expect(pedidos[1]?.en).toBeLessThanOrEqual(10_000);
+    expect(pedidos[2]?.en).toBeGreaterThanOrEqual(20_000);
+    expect(pedidos[2]?.en).toBeLessThanOrEqual(90_000);
+    vi.restoreAllMocks();
+  });
+
+  it('C-OLA-EN-FRIO · con el escalón corto, la campana sale justo después de lo esencial', async () => {
+    vi.useFakeTimers();
+    vi.spyOn(Math, 'random').mockReturnValue(0.5);
+    const { api, pedidos } = servidorDeArranque(ESCALONAR_CORTO);
+    expect(await api.precargar(ARRANQUE_DE_PRUEBA)).toBe(1);
+    await vi.advanceTimersByTimeAsync(10);
+    expect(pedidos.map((p) => p.rutas)).toEqual([
+      ['/datos/billetera'],
+      ['/datos/repartidor/avisos'],
+    ]);
+    expect(pedidos[1]?.en).toBeLessThan(1_000);
+    await vi.advanceTimersByTimeAsync(6_000);
+    expect(pedidos).toHaveLength(3);
+    vi.restoreAllMocks();
+  });
+
+  it('C-OLA-EN-FRIO · una pantalla que el conductor abre después no espera los 90 s: adelanta su escalón', async () => {
+    vi.useFakeTimers();
+    vi.spyOn(Math, 'random').mockReturnValue(0.99);
+    const { api, pedidos } = servidorDeArranque();
+    expect(await api.precargar(ARRANQUE_DE_PRUEBA)).toBe(1);
+    // Lo esencial llegó; el conductor abre «Invita clientes» a los 5 s.
+    await vi.advanceTimersByTimeAsync(5_000);
+    const t0 = Date.now();
+    const clientes = await api.pedir('GET', '/datos/repartidor/clientes');
+    expect(clientes).toEqual({ r: '/datos/repartidor/clientes' });
+    expect(Date.now() - t0).toBeLessThan(1_000);
+    // Salió su escalón entero (con el regalo), en UN arranque.
+    expect(pedidos.at(-1)?.rutas).toEqual([
+      '/datos/repartidor/clientes',
+      '/datos/cuentas/yo/regalo',
+    ]);
+    const cuantos = pedidos.length;
+    await vi.advanceTimersByTimeAsync(100_000);
+    expect(pedidos.filter((p) => p.rutas.includes('/datos/repartidor/clientes'))).toHaveLength(1);
+    // Después solo salió la campana, en su propio escalón.
+    expect(pedidos.slice(cuantos).map((p) => p.rutas)).toEqual([['/datos/repartidor/avisos']]);
+    vi.restoreAllMocks();
+  });
+
+  it('C-OLA-EN-FRIO · si entra otra cuenta, el escalón pendiente de la anterior no sale', async () => {
+    vi.useFakeTimers();
+    vi.spyOn(Math, 'random').mockReturnValue(0.5);
+    const { api, pedidos } = servidorDeArranque();
+    await api.precargar(ARRANQUE_DE_PRUEBA);
+    await api.precargar(['/datos/billetera']);
+    await vi.advanceTimersByTimeAsync(100_000);
+    expect(pedidos.map((p) => p.rutas)).toEqual([['/datos/billetera'], ['/datos/billetera']]);
+    vi.restoreAllMocks();
+  });
+
+  it('C-OLA-EN-FRIO · lo que dice el servidor se revisa: nada negativo, nada de más de dos minutos', () => {
+    expect(leerEscalonar(ESCALONAR_LARGO)).toEqual(ESCALONAR_LARGO);
+    expect(leerEscalonar(undefined)).toBeNull();
+    expect(leerEscalonar({ prontoMs: [1, 2] })).toBeNull();
+    expect(leerEscalonar({ prontoMs: ['a', 2], despuesMs: [1, 2] })).toBeNull();
+    expect(leerEscalonar({ prontoMs: [-5, 9e9], despuesMs: [50, 10] })).toEqual({
+      prontoMs: [0, 120_000],
+      despuesMs: [50, 50],
+    });
+    // Cada ruta de los escalones es del arranque de Driver, y ninguna está en dos escalones.
+    const todas = rutasArranqueDriver({ avisoIa: 1 }).map((x) => x.split('?')[0]);
+    for (const r of RUTAS_ARRANQUE_PRONTO) {
+      expect(todas).toContain(r);
+      expect(RUTAS_ARRANQUE_DESPUES.has(r)).toBe(false);
+    }
+    // Lo que decide si el conductor puede conectarse nunca espera: saldo, estado, verificación.
+    for (const r of [
+      '/datos/repartidor/saldo-prepago',
+      '/datos/repartidor/estado',
+      '/datos/conductor/verificacion',
+      '/datos/conductor/que-te-falta',
+      '/datos/conductor/panel-servicios',
+      '/datos/conductor/operaciones/actual',
+    ]) {
+      expect(RUTAS_ARRANQUE_PRONTO.has(r) || RUTAS_ARRANQUE_DESPUES.has(r)).toBe(false);
+    }
   });
 });
