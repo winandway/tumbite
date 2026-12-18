@@ -54,7 +54,13 @@ const TREINTA: [string, 'es' | 'en', 'cliente' | 'conductor', string[]][] = [
   ['¿cómo comparto mi viaje?', 'es', 'cliente', ['ordering/ride-seguridad']],
   ['¿cómo califico al conductor?', 'es', 'cliente', ['ordering/rate']],
   ['¿cómo agrego una parada?', 'es', 'cliente', ['ordering/ride-car-stops']],
-  ['¿cómo programo un viaje?', 'es', 'cliente', ['ordering/regular-rides']],
+  // C-PROGRAMADA-ANTICIPADA: un viaje programado suelto lo explica su guía; el que se repite, la de fijos.
+  [
+    '¿cómo programo un viaje?',
+    'es',
+    'cliente',
+    ['ordering/scheduled-ride-driver', 'ordering/regular-rides'],
+  ],
   ['¿cómo borro mi cuenta?', 'es', 'cliente', ['account/delete']],
   ['¿cómo invito a un amigo?', 'es', 'cliente', ['ordering/invite-a-friend']],
   ['¿es seguro viajar en moto?', 'es', 'cliente', ['ordering/ride-seguridad']],
