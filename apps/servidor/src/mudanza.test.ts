@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { app } from './app';
-import { crearEntrada } from './celdas';
+import { crearEntrada, olvidarSesionesMudadas } from './celdas';
 import type { Env } from './env';
 import { type Paso, type Sentido, pasoDeMudanza } from './mudanza';
 import { crearBasePruebas } from './pruebas/d1';
@@ -229,6 +229,52 @@ describe('la mudanza de un estado (C-BASE-POR-PAIS fase 3)', { timeout: 60_000 }
     });
     expect(r.estado, JSON.stringify(r.datos)).toBe(200);
     expect(String(r.datos.token)).not.toMatch(/^vecar\./);
+  });
+
+  it('C-SESION-VIAJA-CON-LA-CUENTA: el token viejo sigue entrando después de mudar y de volver', async () => {
+    olvidarSesionesMudadas();
+    const m = mundo();
+    const ana = await m.cuenta('VE-CAR-VALENCIA');
+    await m.asiento(ana.id, 1200);
+    const entrada = crearEntrada(app);
+    const entrar = await m.llamar('POST', '/datos/cuentas/entrar', {
+      correo: ana.correo,
+      clave: 'clave-segura-1',
+    });
+    const token = String(entrar.datos.token);
+    expect(token).not.toMatch(/\./);
+    const yo = async () => {
+      const r = await entrada.fetch(
+        new Request(`${PRUEBAS}/datos/cuentas/yo`, {
+          headers: { authorization: `Bearer ${token}`, 'cf-connecting-ip': '10.88.1.1' },
+        }),
+        m.env,
+        ejecucion,
+      );
+      return r.status;
+    };
+    expect(await yo()).toBe(200);
+    for (const p of ['plan', 'copiar', 'verificar', 'directorio'] as Paso[])
+      await m.correr('ida', p);
+    m.env.CELDAS_ENCENDIDAS = 'VE-CAR';
+    const s = await m.correr('ida', 'sesiones');
+    expect(s.cuentas.sesionesQueViajan).toBeGreaterThanOrEqual(1);
+    await m.correr('ida', 'quitar');
+    // La sesión ya no está en la central, pero el token viejo entra: va a la base de Carabobo.
+    expect(
+      await m.contar(m.DB, 'SELECT COUNT(*) AS n FROM sesiones WHERE usuario_id = ?', ana.id),
+    ).toBe(0);
+    olvidarSesionesMudadas();
+    expect(await yo()).toBe(200);
+    // Y en la vuelta atrás, la sesión regresa a la central.
+    for (const p of ['plan', 'copiar', 'verificar', 'directorio', 'sesiones'] as Paso[])
+      await m.correr('vuelta', p);
+    m.env.CELDAS_ENCENDIDAS = '';
+    expect(
+      await m.contar(m.DB, "SELECT COUNT(*) AS n FROM sesiones_en_celda WHERE celda = 'VE-CAR'"),
+    ).toBe(0);
+    olvidarSesionesMudadas();
+    expect(await yo()).toBe(200);
   });
 
   it('la ruta de la mudanza no existe sin su secreto y con él corre paso a paso', async () => {

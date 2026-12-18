@@ -241,6 +241,14 @@ CREATE TABLE IF NOT EXISTS directorio_cuentas (
 );
 CREATE INDEX IF NOT EXISTS directorio_cuentas_correo ON directorio_cuentas(correo);
 CREATE INDEX IF NOT EXISTS directorio_cuentas_telefono ON directorio_cuentas(telefono) WHERE telefono IS NOT NULL;
+-- C-SESION-VIAJA-CON-LA-CUENTA (V4, 17 dic 2026): al mudar un estado, la sesión abierta de cada cuenta
+-- pasa a la base del estado y aquí queda a dónde va su token viejo (sin prefijo). Así nadie tiene que
+-- volver a entrar por la mudanza. Solo en la central; la entrada lo lee con memoria por instancia.
+CREATE TABLE IF NOT EXISTS sesiones_en_celda (
+  id TEXT PRIMARY KEY,
+  celda TEXT NOT NULL,
+  creada_en TEXT NOT NULL DEFAULT (datetime('now'))
+);
 -- C-BASE-POR-PAIS fase 3 (15 dic 2026): filas de OTRA base que viven aquí solo para que las llaves
 -- foráneas cuadren (el conductor de otro estado de un viaje de aquí, la cuenta que se mudó y que una
 -- fila de aquí aún nombra). Nunca se muestran como propias; la mudanza de vuelta no las copia.

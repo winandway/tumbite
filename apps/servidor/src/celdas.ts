@@ -634,6 +634,66 @@ export function conBasesConReintento(env: Env): Env {
   return r;
 }
 
+/**
+ * C-SESION-VIAJA-CON-LA-CUENTA (V4, 17 dic 2026): el token viejo (sin prefijo) de una cuenta que se mudó
+ * con su estado va a la base de ese estado, donde la mudanza dejó su sesión. Una lectura en la central
+ * por token y por instancia (con memoria: 10 minutos si se mudó, 20 segundos si no); y ninguna mientras
+ * no haya ninguna sesión mudada (eso se mira cada 15 segundos).
+ */
+const SESIONES_MUDADAS = new Map<string, { celda: Celda | null; hasta: number }>();
+let haySesionesMudadas: { si: boolean; hasta: number } | null = null;
+const MS_SESION_MUDADA = 600_000;
+const MS_SESION_NO_MUDADA = 20_000;
+const MS_HAY_MUDADAS = 15_000;
+
+export function olvidarSesionesMudadas() {
+  SESIONES_MUDADAS.clear();
+  haySesionesMudadas = null;
+}
+
+async function celdaDeSesionMudada(env: Env, token: string): Promise<Celda | null> {
+  try {
+    const celda = await buscarSesionMudada(env, token);
+    // Un estado apagado no recibe a nadie: el token cae en la central y la persona vuelve a entrar.
+    return celda && celdasEncendidas(env).has(celda) ? celda : null;
+  } catch (e) {
+    console.error('celdas: no se pudo mirar la sesión mudada', e);
+    return null;
+  }
+}
+
+async function buscarSesionMudada(env: Env, token: string): Promise<Celda | null> {
+  const db = env.DB;
+  if (!db) return null;
+  const ahora = Date.now();
+  if (!haySesionesMudadas || haySesionesMudadas.hasta < ahora) {
+    const f = await db
+      .prepare('SELECT EXISTS(SELECT 1 FROM sesiones_en_celda) AS si')
+      .first<{ si: number }>()
+      .catch(() => null);
+    haySesionesMudadas = { si: Boolean(f?.si), hasta: ahora + MS_HAY_MUDADAS };
+  }
+  if (!haySesionesMudadas.si) return null;
+  const id = Array.from(
+    new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(token))),
+    (b) => b.toString(16).padStart(2, '0'),
+  ).join('');
+  const guardada = SESIONES_MUDADAS.get(id);
+  if (guardada && guardada.hasta > ahora) return guardada.celda;
+  const f = await db
+    .prepare('SELECT celda FROM sesiones_en_celda WHERE id = ?')
+    .bind(id)
+    .first<{ celda: string }>()
+    .catch(() => null);
+  const celda = f && tieneCelda(f.celda) ? f.celda : null;
+  if (SESIONES_MUDADAS.size > 50_000) SESIONES_MUDADAS.clear();
+  SESIONES_MUDADAS.set(id, {
+    celda,
+    hasta: ahora + (celda ? MS_SESION_MUDADA : MS_SESION_NO_MUDADA),
+  });
+  return celda;
+}
+
 /** La entrada del Worker: elige la celda y le pasa la petición a la app. */
 export function crearEntrada(app: AppFetch) {
   return {
@@ -657,8 +717,18 @@ export function crearEntrada(app: AppFetch) {
           (await celdaDelDirectorio(req, env)) ??
           (destino.datos ? null : await celdaDelRegistro(req, env));
         if (otra) destino.sesion = destino.datos = otra;
-      } else if (destino.todas && RUTAS_QUE_SE_JUNTAN.test(ruta)) {
-        return juntarCeldas(app, req, env, ctx, destino.sesion);
+      } else {
+        // C-SESION-VIAJA-CON-LA-CUENTA: un token viejo de una cuenta mudada va a su estado.
+        const token = tokenDe(req);
+        if (token && !destino.sesion && !celdaDelToken(token)) {
+          const mudada = await celdaDeSesionMudada(env, token);
+          if (mudada) {
+            destino.sesion = mudada;
+            if (!req.headers.get(CABECERA_CELDA)) destino.datos = mudada;
+          }
+        }
+        if (destino.todas && RUTAS_QUE_SE_JUNTAN.test(ruta))
+          return juntarCeldas(app, req, env, ctx, destino.sesion);
       }
       // C-PAUSA-POR-ESTADO: quien vive en un estado en pausa recibe el aviso amable; el equipo (con su
       // sesión en la central) sigue mirándolo para arreglarlo.

@@ -11,6 +11,8 @@
 //       Copia y verifica otra vez, anota el directorio, enciende el estado en CELDAS_ENCENDIDAS,
 //       republica, espera a verlo en /datos/salud, copia lo de última hora, cierra las sesiones de
 //       las cuentas mudadas y las quita de la central (lo que otra fila nombra queda como reflejo).
+//   node scripts/celdas/mudar-estado.mjs <sitio> <celda> terminar
+//       Si «encender» paró antes de quitar (la central cambió), verifica otra vez y quita.
 //   node scripts/celdas/mudar-estado.mjs <sitio> <celda> vuelta
 //       La vuelta atrás: copia todo el estado de regreso a la central, verifica, borra su directorio
 //       y apaga el estado en la variable.
@@ -78,7 +80,14 @@ const sitio = RAMA_VISTA
 if (
   !sitio ||
   !CELDAS.includes(celda) ||
-  !['ensayo', 'encender', 'vuelta', 'estado', ...(RAMA_VISTA ? ['preparar'] : [])].includes(orden)
+  ![
+    'ensayo',
+    'encender',
+    'terminar',
+    'vuelta',
+    'estado',
+    ...(RAMA_VISTA ? ['preparar'] : []),
+  ].includes(orden)
 ) {
   console.error(
     'Uso: node scripts/celdas/mudar-estado.mjs <pruebas|produccion> <VE-MER|VE-CAR|…> <ensayo|encender|vuelta|estado>',
@@ -290,9 +299,11 @@ if (orden === 'preparar') {
   await paso('copiar', 'ida');
   revisar(await paso('verificar', 'ida'), 'copia final');
   await paso('directorio', 'ida');
-  await paso('sesiones', 'ida');
-  await paso('quitar', 'ida');
-  decir(`${celda} encendido y mudado. Vigilar /datos/salud y errores_servidor treinta minutos.`);
+  const s = await paso('sesiones', 'ida');
+  decir(`sesiones que viajan con su cuenta: ${s.avance.cuentas?.sesionesQueViajan ?? 0}`);
+  await terminar();
+} else if (orden === 'terminar') {
+  await terminar();
 } else if (orden === 'vuelta') {
   const r = await paso('respaldo', 'vuelta');
   decir(`respaldo de las dos bases en ${r.respaldo}`);
@@ -300,6 +311,9 @@ if (orden === 'preparar') {
   await paso('copiar', 'vuelta');
   revisar(await paso('verificar', 'vuelta'), 'vuelta');
   await paso('directorio', 'vuelta');
+  // C-SESION-VIAJA-CON-LA-CUENTA: las sesiones regresan a la central; nadie vuelve a entrar.
+  const sv = await paso('sesiones', 'vuelta');
+  decir(`sesiones que regresan con su cuenta: ${sv.avance.cuentas?.sesionesQueViajan ?? 0}`);
   const ahora = (await variables()).get('CELDAS_ENCENDIDAS') ?? '';
   const lista = ahora
     .split(',')
@@ -312,4 +326,17 @@ if (orden === 'preparar') {
   });
   await republicarYEsperar(lista);
   decir(`${celda} apagado: todo volvió a la central.`);
+}
+
+/**
+ * C-SESION-VIAJA-CON-LA-CUENTA: antes de quitar se espera a que cada instancia vea las sesiones
+ * mudadas (su memoria corta vence en 20 s) y se verifica otra vez que la central no cambió. Si cambió,
+ * se para sin quitar nada: el estado ya atiende y la central guarda su copia; se repite con «terminar».
+ */
+async function terminar() {
+  decir('esperando 40 s a que todas las instancias vean las sesiones mudadas…');
+  await new Promise((r) => setTimeout(r, 40_000));
+  revisar(await paso('verificar', 'ida'), 'antes de quitar');
+  await paso('quitar', 'ida');
+  decir(`${celda} encendido y mudado. Vigilar /datos/salud y errores_servidor treinta minutos.`);
 }

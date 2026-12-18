@@ -31,6 +31,7 @@ export const NO_SE_MUDAN: ReadonlySet<string> = new Set([
   'sesiones',
   'config',
   'directorio_cuentas',
+  'sesiones_en_celda',
   'filas_reflejo',
   'mudanzas',
   'errores_servidor',
@@ -705,6 +706,16 @@ async function guardarAvance(almacen: R2Bucket, a: Avance) {
   await almacen.put(llaveAvance(a.celda, a.sentido), JSON.stringify(a));
 }
 
+/** Las columnas de una tabla que existen en las dos bases (en el orden del origen). */
+async function columnasComunes(origen: D1Database, destino: D1Database, tabla: string) {
+  const leer = async (db: D1Database) =>
+    (
+      await db.prepare(`SELECT name FROM pragma_table_info(?)`).bind(tabla).all<{ name: string }>()
+    ).results.map((r) => r.name);
+  const [a, b] = await Promise.all([leer(origen), leer(destino)]);
+  return a.filter((c) => b.includes(c) && /^[a-z_0-9]+$/.test(c));
+}
+
 /** Corre UN paso corto y devuelve el avance (el guion de la Mac llama hasta que `hecho`). */
 export async function pasoDeMudanza(
   bases: { central: D1Database; celda: D1Database },
@@ -787,12 +798,51 @@ export async function pasoDeMudanza(
   }
 
   if (paso === 'sesiones') {
+    // C-SESION-VIAJA-CON-LA-CUENTA: la sesión abierta de cada cuenta mudada pasa al destino, y la
+    // central anota a qué estado va su token viejo (sin prefijo): nadie tiene que volver a entrar por la
+    // mudanza. Las del origen se borran al final de «quitar», cuando la entrada ya conoce el camino.
     const cuentas = plan.mudar.usuarios ?? [];
-    for (let i = 0; i < cuentas.length; i += 500)
-      await origen
-        .prepare('DELETE FROM sesiones WHERE usuario_id IN (SELECT value FROM json_each(?))')
-        .bind(JSON.stringify(cuentas.slice(i, i + 500)))
+    const comun = await columnasComunes(origen, destino, 'sesiones');
+    let n = 0;
+    for (let i = 0; i < cuentas.length; i += 200) {
+      const lote = JSON.stringify(cuentas.slice(i, i + 200));
+      const { results } = await origen
+        .prepare(
+          `SELECT ${comun.map((c) => `"${c}"`).join(', ')} FROM sesiones WHERE usuario_id IN (SELECT value FROM json_each(?))`,
+        )
+        .bind(lote)
+        .all<Record<string, unknown>>();
+      const filas = results ?? [];
+      if (!filas.length) continue;
+      await destino.batch(
+        filas.map((f) =>
+          destino
+            .prepare(
+              `INSERT OR REPLACE INTO sesiones (${comun.map((c) => `"${c}"`).join(', ')}) VALUES (${comun.map(() => '?').join(', ')})`,
+            )
+            .bind(...comun.map((c) => (Reflect.get(f, c) as unknown) ?? null)),
+        ),
+      );
+      const ids = JSON.stringify(filas.map((f) => String(f.id)));
+      await (
+        sentido === 'ida'
+          ? bases.central
+              .prepare(
+                `INSERT OR REPLACE INTO sesiones_en_celda (id, celda) SELECT value, ? FROM json_each(?)`,
+              )
+              .bind(celda, ids)
+          : bases.central
+              .prepare('DELETE FROM sesiones_en_celda WHERE id IN (SELECT value FROM json_each(?))')
+              .bind(ids)
+      ).run();
+      n += filas.length;
+    }
+    if (sentido === 'vuelta')
+      await bases.central
+        .prepare('DELETE FROM sesiones_en_celda WHERE celda = ?')
+        .bind(celda)
         .run();
+    a.cuentas = { ...a.cuentas, sesionesQueViajan: n };
     a.hecho = true;
     await guardarAvance(almacen, a);
     return a;
@@ -800,6 +850,16 @@ export async function pasoDeMudanza(
 
   // Copiar y verificar van en el orden de las llaves; quitar, al revés (hijos primero).
   const orden = paso === 'quitar' ? [...plan.orden].reverse() : plan.orden;
+  // C-SESION-VIAJA-CON-LA-CUENTA: al empezar «quitar», las sesiones del origen (ya copiadas al
+  // destino y anotadas en la central en el paso «sesiones») se borran antes que sus cuentas.
+  if (paso === 'quitar' && a.tabla === 0 && a.desde === 0) {
+    const cuentas = plan.mudar.usuarios ?? [];
+    for (let i = 0; i < cuentas.length; i += 500)
+      await origen
+        .prepare('DELETE FROM sesiones WHERE usuario_id IN (SELECT value FROM json_each(?))')
+        .bind(JSON.stringify(cuentas.slice(i, i + 500)))
+        .run();
+  }
   let presupuesto = FILAS_POR_PASO;
   while (a.tabla < orden.length && presupuesto > 0) {
     const nombre = orden[a.tabla]!;
