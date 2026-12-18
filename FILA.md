@@ -14,6 +14,10 @@
 >   (`docs/DUENOS-DE-MODULO.md`). Lo que puede esperar pasa a `docs/DESPUES-DE-LA-1.0.md` y no se toma.
 > - El orden sale de `docs/ROADMAP-DIVOOX.md` (plan maestro del 29 oct). Al vaciarse una etapa, se pasa a la siguiente de ese plan.
 
+## Canario: un fallo suelto no es caída, también en SMS y en «te falta» (18 dic 2026, hallazgo de C-CANARIO-WHATSAPP-UN-FALLO) — todos los países · rama nueva desde main
+
+- [ ] [para: desarrollador] El mismo fallo de un solo envío vive en otras dos piezas del canario: `piezas.sms` (`apps/servidor/src/app.ts`, rojo con `ultimoErrorSms`) y `whatsappFalta` (`saludWhatsappFalta` en `apps/servidor/src/whatsappFalta.ts`, rojo con `ultimoErrorWhatsappFalta`). Las dos se ponen en rojo con UN rechazo pasajero del proveedor. Aplicarles el criterio de C-CANARIO-WHATSAPP-UN-FALLO (varias personas distintas seguidas), con prueba en rojo; antes, el dueño del módulo «avisos» contesta si puede esperar a la 1.0.
+
 ## Gerente de Zona con zonas en dos estados (18 dic 2026, Gerencia) — Venezuela y todos · rama nueva desde main
 
 - [ ] [para: desarrollador] Un Gerente con zonas en dos estados encendidos ve hoy solo el estado donde vive su cuenta (su panel lee esa base). Hacer que su panel lea cada estado donde tiene zona (equipo, verificaciones, caja, tareas), con la misma prueba de antes y después de mudar (candado C-COLAS-DE-TODOS-LOS-ESTADOS). Hoy no frena nada: el Gerente de Carabobo solo tiene zonas de Carabobo; comprobarlo con una lectura antes de encender cada estado nuevo.

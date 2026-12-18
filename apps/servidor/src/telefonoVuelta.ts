@@ -22,10 +22,10 @@ import {
   numeroWhatsappVivo,
   SEGUNDOS_ENTREGA_WHATSAPP,
   presupuestoWhatsappDia,
-  ultimoErrorWhatsapp,
   whatsappConAveria,
   whatsappDestinoPermitido,
   whatsappEncendido,
+  whatsappRechazaSeguido,
 } from './whatsapp';
 
 export { paisDeE164 };
@@ -228,7 +228,8 @@ const colorDe = (usd: number, tope: number) =>
  * C-SMS-GASTO y C-CODIGO-CANALES: las dos piezas del canario, con UNA lectura. «ok» por debajo del 80 %
  * del presupuesto de su canal; «atrasado» del 80 % al 100 % (aviso amarillo); «tope» al llegar: ese
  * canal deja de usarse para los códigos (y si no queda ninguno, no se exige). WhatsApp: «pendiente»
- * mientras esté apagado, «error» si su último envío falló.
+ * mientras esté apagado, «error» con avería real (varias personas seguidas sin recibir, o el número de
+ * Meta que no responde), nunca por un fallo suelto (C-CANARIO-WHATSAPP-UN-FALLO).
  */
 export async function saludCodigo(
   env: Env,
@@ -243,7 +244,8 @@ export async function saludCodigo(
     smsGasto: !smsEncendido ? 'pendiente' : g ? colorDe(g.smsUsd, presupuestoSmsDia(env)) : 'ok',
     whatsapp: !whatsappEncendido(env)
       ? 'pendiente'
-      : ultimoErrorWhatsapp ||
+      : // C-CANARIO-WHATSAPP-UN-FALLO: rojo con FALLOS_SEGUIDOS_AVERIA personas seguidas, nunca por un fallo suelto.
+        whatsappRechazaSeguido() ||
           !(await numeroWhatsappVivo(env)).ok ||
           (db ? await whatsappConAveria(db) : false)
         ? 'error'

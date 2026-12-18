@@ -30,9 +30,19 @@ export const PRESUPUESTO_WHATSAPP_DIA_USD = 10;
 export const PROVEEDORES_WHATSAPP = ['whatsapp_meta', 'whatsapp_twilio'] as const;
 
 export let ultimoErrorWhatsapp: { cuando: string; motivo: string } | null = null;
+/**
+ * C-CANARIO-WHATSAPP-UN-FALLO (18 dic 2026): las personas distintas cuyo envío Meta rechazó SEGUIDO
+ * en este proceso, sin un envío aceptado en medio. Un rechazo suelto («Something went wrong», fallo
+ * pasajero de Meta) no pone la pieza en rojo: hacen falta FALLOS_SEGUIDOS_AVERIA personas.
+ * `ultimoErrorWhatsapp` queda solo como diagnóstico (cuándo y por qué fue el último).
+ */
+const personasConEnvioRechazado = new Set<string>();
+export const whatsappRechazaSeguido = () =>
+  personasConEnvioRechazado.size >= FALLOS_SEGUIDOS_AVERIA;
 /** Solo para pruebas. */
 export function olvidarErrorWhatsapp() {
   ultimoErrorWhatsapp = null;
+  personasConEnvioRechazado.clear();
 }
 
 export const proveedorWhatsapp = (env: Env): 'meta' | 'twilio' =>
@@ -166,10 +176,12 @@ export async function enviarCodigoWhatsapp(
       .bind(id, a.usuarioId, nombre, referencia, TEXTO_CODIGO_WHATSAPP, prefijoDestino(a.para))
       .run();
     ultimoErrorWhatsapp = null;
+    personasConEnvioRechazado.clear();
     return referencia;
   } catch (e) {
     const motivo = String(e);
     ultimoErrorWhatsapp = { cuando: new Date().toISOString(), motivo };
+    personasConEnvioRechazado.add(a.usuarioId);
     console.error('whatsapp:', motivo);
     await db
       .prepare(
@@ -204,12 +216,18 @@ export const SEGUNDOS_ENTREGA_WHATSAPP = 30;
  * pusieron la salud en 503 y frenaron toda publicación. Ahora, mirando los WhatsApp de la última media
  * hora del más nuevo al más viejo:
  * - una entrega vista («delivered» o «read») dice que el canal anda: no hay avería;
- * - un error del lado nuestro o de Meta (el proveedor rechazó el envío, o «failed» con un código que no
- *   es del destinatario: credenciales, plantilla, cuota, caída de Meta) es avería enseguida;
- * - un fallo del destinatario (`CODIGOS_META_DEL_DESTINATARIO`) o un «sent» sin entregar pasados
- *   SEGUNDOS_ENTREGA_WHATSAPP solo cuenta si se repite SEGUIDO con FALLOS_SEGUIDOS_AVERIA personas
- *   distintas (así también se ve un webhook caído: nada llega a «delivered»);
+ * - un envío rechazado (estado «error»), un «failed» (del destinatario o del canal) o un «sent» sin
+ *   entregar pasados SEGUNDOS_ENTREGA_WHATSAPP cuentan como UNA persona fallida; la avería se declara
+ *   solo con FALLOS_SEGUIDOS_AVERIA personas distintas seguidas (así también se ve un webhook caído:
+ *   nada llega a «delivered»);
  * - lo que todavía está dentro de su espera no dice nada.
+ *
+ * C-CANARIO-WHATSAPP-UN-FALLO (18 dic 2026, 14:19 UTC en producción) — todos los países. Antes, la
+ * primera fila «error» (y todo «failed» que no fuera del destinatario) era avería enseguida: un solo
+ * «Something went wrong» pasajero de Meta, con el mismo código ya entregado por SMS un segundo después,
+ * puso la pieza `whatsapp` en rojo y la página pública de estado en «Rendimiento degradado» hasta el
+ * siguiente WhatsApp entregado. Una caída real sigue en rojo: varias personas seguidas, o el número que
+ * no responde en Meta (numeroWhatsappVivo, credenciales vencidas).
  * El código de esa persona igual sale por SMS de respaldo (anotarEstadosWhatsapp y el reloj); lo que
  * cambia es que los demás siguen recibiendo por WhatsApp.
  */
@@ -246,10 +264,8 @@ export function averiaEnEntregas(filas: FilaEntrega[]): boolean {
   const personas = new Set<string>();
   for (const f of filas) {
     if (f.entrega === 'delivered' || f.entrega === 'read') return false;
-    if (f.estado === 'error') return true;
-    if (f.entrega === 'failed') {
-      if (!fallaDelDestinatario(f.entrega_error)) return true;
-    } else if (Number(f.viejo) !== 1) continue;
+    // C-CANARIO-WHATSAPP-UN-FALLO: un rechazo o un «failed» es UNA persona más, nunca avería sola.
+    if (f.estado !== 'error' && f.entrega !== 'failed' && Number(f.viejo) !== 1) continue;
     personas.add(f.quien);
     if (personas.size >= FALLOS_SEGUIDOS_AVERIA) return true;
   }
