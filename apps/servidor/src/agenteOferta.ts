@@ -1,7 +1,6 @@
 import { distanciaKm } from '@tumbite/compartido';
 import { z } from 'zod';
 import { sqlAptos } from './aprobadosNoElegibles';
-import { correoNoDePruebaSql } from './correosDePrueba';
 import { zonaRealSql } from './cuentaPais';
 import { nuevoId } from './cripto';
 import type { Env } from './env';
@@ -12,7 +11,11 @@ import { horaDeCiudad } from './llamadoConectarse';
 import { notificar } from './notificaciones';
 import { sinSaldoPara } from './operaciones';
 import { enviarSms, telefonoE164 } from './sms';
-import { avisarClienteCercaPorWhatsapp, hayConductorCerca } from './sinConductoresCerca';
+import {
+  CUENTA_REAL,
+  avisarClienteCercaPorWhatsapp,
+  hayConductorCerca,
+} from './sinConductoresCerca';
 
 /**
  * C-AGENTE-OFERTA (17 dic 2026, orden de Richard por Gerencia: «coloque un agente… que si ve que están
@@ -204,10 +207,6 @@ export function textoAvisoGerente(idioma: 'es' | 'en', servicio: string, zona: s
         cuerpo: `Hay clientes esperando conductor de ${s} en ${zona}. Llama a tu gente para que se conecte.`,
       };
 }
-
-const CUENTA_REAL = (u: string) => `${u}.es_prueba = 0 AND ${correoNoDePruebaSql(`${u}.correo`)}
-          AND NOT EXISTS (SELECT 1 FROM revisores rv WHERE rv.correo = ${u}.correo)
-          AND NOT EXISTS (SELECT 1 FROM asignaciones_internas ai WHERE ai.usuario_id = ${u}.id)`;
 
 const SERVICIO_FINANCIERO = new Map<string, 'ride' | 'car'>([
   ['moto', 'ride'],

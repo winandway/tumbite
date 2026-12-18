@@ -87,8 +87,8 @@ function guardar(png, nombre) {
 }
 
 const L = {
-  es: { locale: 'es-US', titulo: 'Agente de oferta' },
-  en: { locale: 'en-US', titulo: 'Supply agent' },
+  es: { locale: 'es-US', titulo: 'Avisos de oferta' },
+  en: { locale: 'en-US', titulo: 'Supply alerts' },
 };
 const CRUDO = /\b(agente_oferta|config\.ver|config\.editar|zonasApagadas|undefined|null|NaN)\b/;
 
