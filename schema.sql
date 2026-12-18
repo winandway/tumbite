@@ -269,6 +269,20 @@ CREATE TABLE IF NOT EXISTS filas_reflejo (
   creado_en TEXT NOT NULL DEFAULT (datetime('now')),
   PRIMARY KEY (tabla, llave)
 );
+-- C-DESPACHO-VISITANTE (18 dic 2026): el conductor que se conecta en una zona de OTRO estado (otra base)
+-- sin mudarse. Una fila por conductor: dónde vive su cuenta (`celda_casa`, 'CENTRAL' = la central) y dónde
+-- está ahora (`celda_lugar` y `zona_id`). El despacho de ese lugar lo suma a sus candidatos y su app ve
+-- las ofertas de allí. Solo en la central; sin llave a usuarios (la cuenta vive en la base de su celda).
+-- Se escribe al conectarse o al cambiar de lugar y se borra al desconectarse o volver a su estado.
+CREATE TABLE IF NOT EXISTS visitas_conductor (
+  usuario_id TEXT PRIMARY KEY,
+  celda_casa TEXT NOT NULL,
+  celda_lugar TEXT NOT NULL,
+  zona_id TEXT NOT NULL,
+  desde TEXT NOT NULL DEFAULT (datetime('now')),
+  actualizado_en TEXT NOT NULL DEFAULT (datetime('now'))
+);
+CREATE INDEX IF NOT EXISTS visitas_conductor_lugar ON visitas_conductor(celda_lugar, zona_id);
 -- C-PUENTE-PANEL (2 nov 2026): código de un solo uso para abrir el panel dentro de la app con la sesión.
 CREATE TABLE IF NOT EXISTS puentes_sesion (
   id TEXT PRIMARY KEY,

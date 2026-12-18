@@ -806,6 +806,11 @@ export async function borrarCuenta(
     ?.prepare('DELETE FROM directorio_cuentas WHERE usuario_id = ?')
     .bind(u.id)
     .run();
+  // C-DESPACHO-VISITANTE: y su visita a otro estado (dónde está conectado ahora), si tenía.
+  await baseCentral(env)
+    ?.prepare('DELETE FROM visitas_conductor WHERE usuario_id = ?')
+    .bind(u.id)
+    .run();
 }
 
 /** El lote del borrado se cayó porque el saldo cambió en medio: 409 en palabras, nunca un 500. */
