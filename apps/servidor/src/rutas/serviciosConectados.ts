@@ -200,6 +200,7 @@ serviciosConectados.post('/conductor/servicios/:id/conexion', async (c) => {
     c,
     z.object({
       conectado: z.boolean(),
+      edadMs: z.number().int().nonnegative().optional(),
       lat: z.number().nullable().default(null),
       lng: z.number().nullable().default(null),
     }),

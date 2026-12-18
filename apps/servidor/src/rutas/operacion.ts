@@ -1879,6 +1879,7 @@ operacion.post('/repartidor/conectar', async (c) => {
     c,
     z.object({
       conectado: z.boolean(),
+      edadMs: z.number().int().nonnegative().optional(),
       lat: z.number().nullable().default(null),
       lng: z.number().nullable().default(null),
     }),
@@ -1973,8 +1974,12 @@ export async function conectarRepartidor(
   c: Ctx,
   u: { id: string; correo: string },
   db: D1Database,
-  d: { conectado: boolean; lat: number | null; lng: number | null },
+  d: { conectado: boolean; lat: number | null; lng: number | null; edadMs?: number },
 ) {
+  // La desconexión nunca aporta una muestra GPS. Compatibilidad con versiones sin edad.
+  if (!d.conectado) d = { ...d, lat: null, lng: null };
+  if (d.conectado && (d.edadMs ?? 0) > LECTURA_VIEJA_MS)
+    throw new ErrorDatos('Actualiza tu ubicación para conectarte.', 'ubicacion', 409);
   // C-ACTUALIZAR-OBLIGATORIO (16 dic 2026): una Driver por debajo de la mínima de Configuración no
   // se conecta (desconectarse sí, siempre). Lo que ya lleva en curso no se toca.
   if (d.conectado && (await appDebajoDeMinima(db, c.env, c.req.header('x-tumbite-app'))))
@@ -2188,7 +2193,11 @@ export async function conectarRepartidor(
       // C-REGRESO-PASAJERO: la ciudad base se llena sola la primera vez, en la misma escritura: la
       // ciudad que eligió (su cuenta) o, si no eligió, la ciudad donde se conecta. Nunca la de por
       // defecto (Miami) de la fila.
-      `UPDATE repartidores SET conectado = ?1, lat = COALESCE(?2, lat), lng = COALESCE(?3, lng), zona_id = COALESCE(?4, zona_id), area_id = COALESCE(?5, area_id), geohash = COALESCE(?6, geohash), ubicacion_en = datetime('now'),
+      `UPDATE repartidores SET conectado = ?1, (lat,lng,zona_id,area_id,geohash,ubicacion_en) = (
+          SELECT ?2,?3,COALESCE(?4,zona_id),COALESCE(?5,area_id),COALESCE(?6,geohash),datetime('now',?8)
+          WHERE ?2 IS NOT NULL AND ?3 IS NOT NULL AND (ubicacion_en IS NULL OR ubicacion_en <= datetime('now',?8))
+          UNION ALL SELECT lat,lng,zona_id,area_id,geohash,ubicacion_en LIMIT 1
+         ),
          zona_base_id = COALESCE(zona_base_id, (SELECT u.zona_id FROM usuarios u WHERE u.id = ?7), ?4)
        WHERE usuario_id = ?7`,
     )
@@ -2200,6 +2209,7 @@ export async function conectarRepartidor(
       aqui.area?.id ?? null,
       d.lat != null && d.lng != null ? geohash(d.lat, d.lng) : null,
       u.id,
+      `-${Math.floor((d.edadMs ?? 0) / 1000)} seconds`,
     )
     .run()
     .catch((e: unknown) => {
@@ -2448,7 +2458,20 @@ async function recibirUbicacion(
   }
   // C-LATIDO-UBICACION: una lectura vieja (el celular reenvía la última que tenía) no es señal
   // nueva. No se guarda ni refresca «última señal»: el cliente ve «señal perdida».
-  if (edadLecturaMs(d) > LECTURA_VIEJA_MS) return { ok: true, lecturaVieja: true };
+  const edad = edadLecturaMs(d);
+  const segundos = Math.floor(edad / 1000);
+  const desfase = `-${segundos} seconds`;
+  // No retroceder la ficha al vaciar una cola anterior a la última señal.
+  if (edad > LECTURA_VIEJA_MS) return { ok: true, lecturaVieja: true };
+  if (
+    segundos > 0 &&
+    Math.floor(Date.now() / 1000) - segundos < (msDeBase(ficha.ubicacion_en) ?? 0) / 1000
+  ) {
+    // Repetición del mismo punto: confirmar sin renovar la señal.
+    return ficha.lat === d.lat && ficha.lng === d.lng
+      ? { ok: true }
+      : { ok: true, lecturaVieja: true };
+  }
   const { muestras, salto, libre } = await guardarMuestra(db, u.id, d, ficha);
   if (salto) {
     // No se mueve la ficha ni cuenta para los hitos; queda anotado en el pedido activo.
@@ -2474,14 +2497,14 @@ async function recibirUbicacion(
       soloPosicion(ficha, zona, area, celda)
         ? db
             .prepare(
-              "UPDATE repartidores SET lat = ?, lng = ?, ubicacion_en = datetime('now') WHERE usuario_id = ?",
+              "UPDATE repartidores SET lat = ?, lng = ?, ubicacion_en = datetime('now', ?4) WHERE usuario_id = ?3 AND (ubicacion_en IS NULL OR ubicacion_en <= datetime('now', ?4))",
             )
-            .bind(d.lat, d.lng, u.id)
+            .bind(d.lat, d.lng, u.id, desfase)
         : db
             .prepare(
-              "UPDATE repartidores SET lat = ?, lng = ?, zona_id = COALESCE(?, zona_id), area_id = COALESCE(?, area_id), geohash = ?, ubicacion_en = datetime('now') WHERE usuario_id = ?",
+              "UPDATE repartidores SET lat = ?, lng = ?, zona_id = COALESCE(?, zona_id), area_id = COALESCE(?, area_id), geohash = ?, ubicacion_en = datetime('now', ?7) WHERE usuario_id = ?6 AND (ubicacion_en IS NULL OR ubicacion_en <= datetime('now', ?7))",
             )
-            .bind(d.lat, d.lng, zona, area, celda, u.id),
+            .bind(d.lat, d.lng, zona, area, celda, u.id, desfase),
       // C-REGALO-VIAJE-REAL: si tiene un viaje en curso, el tramo se suma a su recorrido real. Sin
       // viaje en curso no escribe nada (cero filas).
       ...(tramo > 0 ? [sumarRecorrido(db, u.id, tramo)] : []),
