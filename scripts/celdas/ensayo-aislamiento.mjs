@@ -35,9 +35,7 @@ const CLAVE = readFileSync(
   'utf8',
 ).trim();
 
-let ip = 0;
 async function pedir(metodo, ruta, { token, cuerpo } = {}) {
-  ip = (ip + 1) % 250;
   const t0 = performance.now();
   try {
     const r = await fetch(`${URL}${ruta}`, {
@@ -45,7 +43,6 @@ async function pedir(metodo, ruta, { token, cuerpo } = {}) {
       headers: {
         'content-type': 'application/json',
         'x-idioma': 'es',
-        'cf-connecting-ip': `10.77.${Math.floor(ip / 250)}.${ip + 1}`,
         ...(token ? { authorization: `Bearer ${token}` } : {}),
       },
       body: cuerpo === undefined ? undefined : JSON.stringify(cuerpo),
@@ -58,12 +55,15 @@ async function pedir(metodo, ruta, { token, cuerpo } = {}) {
 }
 
 async function entrar(correo) {
-  for (let i = 0; i < 5; i++) {
+  let ultimo = '';
+  for (let i = 0; i < 8; i++) {
     const r = await pedir('POST', '/datos/cuentas/entrar', { cuerpo: { correo, clave: CLAVE } });
     if (r.estado === 200) return JSON.parse(r.texto).token;
-    await new Promise((x) => setTimeout(x, 1500));
+    ultimo = `${r.estado} ${r.texto.slice(0, 160)}`;
+    // El freno de intentos por dirección (429) pide esperar; los demás fallos, un respiro corto.
+    await new Promise((x) => setTimeout(x, r.estado === 429 ? 15_000 : 1500 * (i + 1)));
   }
-  throw new Error(`no pude entrar con ${correo}`);
+  throw new Error(`no pude entrar con ${correo}: ${ultimo}`);
 }
 
 const pct = (xs, p) => {
