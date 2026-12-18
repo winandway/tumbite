@@ -129,16 +129,34 @@ describe('C-DESPACHO-POR-RONDAS · la ubicación vigente cubre el latido de 90 s
 });
 
 describe('C-DESPACHO-POR-RONDAS · el reparto llega al que tiene la app en el fondo', () => {
-  it('al empezar, solo a los de ubicación fresca; a los 2 minutos, también al de 8 minutos de ubicación', async () => {
+  it('C-DESPACHO-DIEZ-MINUTOS: ya el primer intento toma al de 8 minutos de ubicación; el de 15 espera a los 3 minutos', async () => {
     const { m, conductorA, pedir, ofertas, buscandoHace, repartir } = await escenario('carro');
     const enElFondo = await conductorA(1);
     await ubicadoHace(m, enElFondo.id, 8 * 60);
+    const muyViejo = await conductorA(2);
+    await ubicadoHace(m, muyViejo.id, 15 * 60);
     const id = await pedir(CORTO);
     await repartir();
-    expect(await ofertas(id)).toEqual([]);
-    await buscandoHace(id, 2);
-    await repartir();
     expect((await ofertas(id)).map((o) => o.conductor_id)).toEqual([enElFondo.id]);
+    // La oferta al primero vence sin respuesta; a los 3 minutos ya cuenta también el de 15.
+    await m.DB.prepare(
+      "UPDATE ofertas_operacion SET estado = 'vencida', expira_en = datetime('now', '-60 seconds') WHERE operacion_id = ?",
+    )
+      .bind(id)
+      .run();
+    await buscandoHace(id, 3);
+    await repartir();
+    expect((await ofertas(id)).map((o) => o.conductor_id)).toContain(muyViejo.id);
+  });
+
+  it('C-DESPACHO-DIEZ-MINUTOS: en el primer intento el fresco va primero aunque el de 8 minutos esté más cerca', async () => {
+    const { m, conductorA, pedir, ofertas, repartir } = await escenario('carro');
+    const enElFondo = await conductorA(0.5);
+    await ubicadoHace(m, enElFondo.id, 8 * 60);
+    const fresco = await conductorA(2.5);
+    const id = await pedir(CORTO);
+    await repartir();
+    expect((await ofertas(id)).map((o) => o.conductor_id)[0]).toBe(fresco.id);
   });
 
   it('el de ubicación fresca va primero aunque el del fondo esté más cerca', async () => {
@@ -191,5 +209,66 @@ describe('C-DESPACHO-POR-RONDAS · el radio se amplía por rondas hasta el techo
     await buscandoHace(id, 9);
     await repartir();
     expect((await ofertas(id)).map((o) => o.conductor_id)).toEqual([aSeis.id]);
+  });
+});
+
+describe('C-SIN-OFERTA-MOTIVO · queda guardado por qué un pedido no tiene oferta', () => {
+  const motivos = (m: Awaited<ReturnType<typeof escenario>>['m'], id: string) =>
+    m.DB.prepare(
+      "SELECT json_extract(datos_json, '$.motivo') AS motivo, json_extract(datos_json, '$.fueraDelRadio') AS fuera, json_extract(datos_json, '$.candidatos') AS candidatos FROM eventos_operacion WHERE operacion_id = ? AND tipo = 'sin_oferta' ORDER BY id",
+    )
+      .bind(id)
+      .all<{ motivo: string; fuera: number; candidatos: number }>()
+      .then((r) => r.results);
+
+  it('sin nadie conectado: «nadie_en_el_radio», una sola vez aunque el reloj pase otra vez', async () => {
+    const { m, pedir, repartir } = await escenario('moto');
+    const id = await pedir(CORTO);
+    await repartir();
+    await repartir();
+    expect(await motivos(m, id)).toEqual([
+      { motivo: 'nadie_en_el_radio', fuera: 0, candidatos: 0 },
+    ]);
+  });
+
+  it('con un conductor libre pero más lejos que el radio: dice cuántos quedaron fuera', async () => {
+    const { m, conductorA, pedir, repartir } = await escenario('moto');
+    await conductorA(6);
+    const id = await pedir(CORTO);
+    await repartir();
+    expect(await motivos(m, id)).toEqual([
+      { motivo: 'nadie_en_el_radio', fuera: 1, candidatos: 0 },
+    ]);
+  });
+
+  it('cuando el motivo cambia se guarda el nuevo; cuando hay oferta no se escribe nada', async () => {
+    const { m, conductorA, pedir, ofertas, repartir } = await escenario('moto');
+    const id = await pedir(CORTO);
+    await repartir();
+    await conductorA(1);
+    await repartir();
+    expect((await ofertas(id)).length).toBe(1);
+    expect((await motivos(m, id)).map((x) => x.motivo)).toEqual(['nadie_en_el_radio']);
+  });
+
+  it('con candidatos que no pueden recibirla (el pasajero bloqueó al conductor): «bloqueado» con la cuenta', async () => {
+    const { m, conductorA, pedir, cliente, repartir } = await escenario('moto');
+    const c = await conductorA(1);
+    await m.DB.prepare('INSERT INTO bloqueos_usuario (usuario_id, bloqueado_id) VALUES (?, ?)')
+      .bind(cliente.id, c.id)
+      .run();
+    const id = await pedir(CORTO);
+    await repartir();
+    const r = await m.DB.prepare(
+      "SELECT datos_json FROM eventos_operacion WHERE operacion_id = ? AND tipo = 'sin_oferta'",
+    )
+      .bind(id)
+      .first<{ datos_json: string }>();
+    const d = JSON.parse(r?.datos_json ?? '{}') as {
+      motivo: string;
+      descartes: Record<string, number>;
+    };
+    expect(d.motivo).toBe('bloqueado');
+    expect(d.descartes).toMatchObject({ bloqueado: 1 });
   });
 });

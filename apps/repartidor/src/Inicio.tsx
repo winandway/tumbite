@@ -231,6 +231,7 @@ import {
   ofertaComidaParaMostrar,
   ofertaParaMostrar,
 } from './viajes/ofertaTiempo';
+import { cargaViva } from './cargaViva';
 import { pararAlarmaOferta } from './sonidoOferta';
 import { type SaldoEnRevision, textoSaldoEnRevision } from './billetera/saldoEnRevision';
 import { type RespuestaCierre, type ViajeConductor, ViajeActivo } from './viajes/ViajeActivo';
@@ -1280,6 +1281,8 @@ export function Inicio() {
       comoAntesTodoCadaMs: 60_000,
     }),
   );
+  // C-OFERTA-PRIMERO: ¿en la carga anterior estaba conectado y libre para un viaje?
+  const libreAntes = useRef(false);
   const cargar = useCallback(
     async (alcance: AlcanceCarga = 'todo') => {
       const todo = alcance === 'todo';
@@ -1299,48 +1302,59 @@ export function Inicio() {
               setRutaFlex(r.rutas.find((x) => RUTA_FLEX_ACTIVA.includes(x.estado)) ?? null),
             )
             .catch(() => undefined);
-        const s = await api.pedir<Estado>('GET', '/datos/repartidor/estado');
-        setEstado(s);
-        // C-FLEX-EXCLUSIVO: con un bloque de Flex, el inicio y «Pedidos» pasan a la ruta y se quedan
-        // ahí también al cerrarlo, hasta que el conductor toque «Volver al inicio» (así ve su pago).
-        if (s.bloqueFlex) setVista((v) => (v === 'inicio' || v === 'pedidos' ? 'miRuta' : v));
-        if (s.conectado) setConectadoDesde((d) => d ?? Date.now());
-        else setConectadoDesde(null);
-        if (s.conectado && !s.activo)
-          setOfertas(
+        // C-OFERTA-PRIMERO: si en la carga anterior estaba libre, las ofertas de viaje salen a la vez
+        // que el estado y se ven apenas llegan (antes, al final de la fila: 2 a 4 s más en Venezuela).
+        await cargaViva({
+          libreAntes: libreAntes.current,
+          estado: () => api.pedir<Estado>('GET', '/datos/repartidor/estado'),
+          comida: async () =>
             (await api.pedir<{ ofertas: Pedido[] }>('GET', '/datos/repartidor/ofertas')).ofertas,
-          );
-        else setOfertas([]);
-        // Viajes de Moto: el viaje en curso manda; si no hay, las ofertas (el servidor nunca da las dos).
-        const v = await api
-          .pedir<{
-            operacion: ViajeConductor | null;
-            perdido?: ViajePerdido | null;
-          }>('GET', '/datos/conductor/operaciones/actual')
-          .catch((x: unknown) => {
-            // C-VIAJE-SIN-SENAL: sin conexión el viaje NO desaparece de la pantalla (antes un corte
-            // de señal justo aquí lo borraba); se queda lo último que dijo el servidor.
-            if (x instanceof ErrorApi && x.sinConexion) throw x;
-            return { operacion: null, perdido: null };
-          });
-        servidorRespondio.current = true;
-        void guardarViajeLocal(v.operacion);
-        setViajeActivo(v.operacion);
-        // C-UN-VIAJE-UN-CONDUCTOR: lo que diga el servidor; sin viaje en curso, la pantalla roja que ya
-        // estaba se queda hasta «Entendido».
-        setViajePerdido((antes) => v.perdido ?? (v.operacion ? null : antes));
-        // C-CIERRE-VIAJE-QUEDA: un viaje NUEVO en curso, o un pedido de comida aceptado, suelta el
-        // cierre del anterior.
-        setCierreViaje((c) => cierreVigente(c, v.operacion, Boolean(s.activo)));
-        setOfertasViaje(
-          s.conectado && !s.activo && !v.operacion
-            ? (
-                await api
-                  .pedir<{ ofertas: OfertaViaje[] }>('GET', '/datos/conductor/operaciones/ofertas')
-                  .catch(() => ({ ofertas: [] }))
-              ).ofertas
-            : [],
-        );
+          // Viajes de Moto: el viaje en curso manda; si no hay, las ofertas (el servidor nunca da las dos).
+          viaje: () =>
+            api
+              .pedir<{
+                operacion: ViajeConductor | null;
+                perdido?: ViajePerdido | null;
+              }>('GET', '/datos/conductor/operaciones/actual')
+              .catch((x: unknown) => {
+                // C-VIAJE-SIN-SENAL: sin conexión el viaje NO desaparece de la pantalla (antes un corte
+                // de señal justo aquí lo borraba); se queda lo último que dijo el servidor.
+                if (x instanceof ErrorApi && x.sinConexion) throw x;
+                return { operacion: null, perdido: null };
+              }),
+          ofertasViaje: async () =>
+            (
+              await api.pedir<{ ofertas: OfertaViaje[] }>(
+                'GET',
+                '/datos/conductor/operaciones/ofertas',
+              )
+            ).ofertas,
+          alEstado: (e) => {
+            setEstado(e);
+            // C-FLEX-EXCLUSIVO: con un bloque de Flex, el inicio y «Pedidos» pasan a la ruta y se quedan
+            // ahí también al cerrarlo, hasta que el conductor toque «Volver al inicio» (así ve su pago).
+            if (e.bloqueFlex) setVista((x) => (x === 'inicio' || x === 'pedidos' ? 'miRuta' : x));
+            if (e.conectado) setConectadoDesde((d) => d ?? Date.now());
+            else setConectadoDesde(null);
+          },
+          alComida: setOfertas,
+          alViaje: (v) => {
+            servidorRespondio.current = true;
+            void guardarViajeLocal(v.operacion);
+            setViajeActivo(v.operacion);
+            // C-UN-VIAJE-UN-CONDUCTOR: lo que diga el servidor; sin viaje en curso, la pantalla roja que
+            // ya estaba se queda hasta «Entendido».
+            setViajePerdido((antes) => v.perdido ?? (v.operacion ? null : antes));
+          },
+          alOfertasViaje: setOfertasViaje,
+        }).then((r) => {
+          const { estado: s, viaje: v } = r;
+          libreAntes.current = r.libre;
+          // C-CIERRE-VIAJE-QUEDA: un viaje NUEVO en curso, o un pedido de comida aceptado, suelta el
+          // cierre del anterior.
+          setCierreViaje((c) => cierreVigente(c, v.operacion, Boolean(s.activo)));
+          return r;
+        });
         if (todo) setBilletera(await api.pedir<Billetera>('GET', '/datos/billetera'));
         setErrorCarga('');
         // Una carga hecha por una acción, un aviso o al volver al frente cuenta como la última.

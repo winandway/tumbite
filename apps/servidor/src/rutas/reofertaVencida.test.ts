@@ -178,7 +178,7 @@ describe('C-OFERTA-AVISO: la oferta de viaje llega al celular del conductor', ()
 });
 
 describe('C-REOFERTA-TOPE (revisor, 18 nov 2026): con un conductor que ignora, no se insiste sin fin', () => {
-  it('como mucho tres ofertas por viaje y conductor, y aviso al celular solo en la primera y la primera vuelta', async () => {
+  it('como mucho tres ofertas por viaje y conductor, y aviso al celular en todas las vueltas (C-AVISO-EN-TODAS-LAS-VUELTAS)', async () => {
     const avisos: { to: string }[] = [];
     vi.stubGlobal('fetch', async (url: string, init?: RequestInit) => {
       if (String(url).includes('exp.host')) {
@@ -204,7 +204,7 @@ describe('C-REOFERTA-TOPE (revisor, 18 nov 2026): con un conductor que ignora, n
       if ((await ofertas(e, a.token)).length) vistas++;
     }
     expect(vistas).toBe(3);
-    expect(avisos.filter((x) => x.to === 'ExponentPushToken[ignora]')).toHaveLength(2);
+    expect(avisos.filter((x) => x.to === 'ExponentPushToken[ignora]')).toHaveLength(3);
   });
 });
 
