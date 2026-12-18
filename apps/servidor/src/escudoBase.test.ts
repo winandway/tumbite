@@ -169,6 +169,15 @@ describe('C-ESCUDO-BASE · con la base saturada', () => {
     ahora += 81_000;
     const r3 = await m.llamar('GET', '/datos/pregunta-corta?app=driver', undefined, rep.token);
     expect(r3.datos.cadaMs).toBe(5000);
+    // Recaída: con 5 s se vuelve a saturar al minuto. La calma media dura ahora 20 min, no 10.
+    ahora += 60_000;
+    anotarSaturacion();
+    ahora += 900_000;
+    const r4 = await m.llamar('GET', '/datos/pregunta-corta?app=driver', undefined, rep.token);
+    expect(r4.datos.cadaMs).toBe(10_000);
+    ahora += 301_000;
+    const r5 = await m.llamar('GET', '/datos/pregunta-corta?app=driver', undefined, rep.token);
+    expect(r5.datos.cadaMs).toBe(5000);
   }, 120_000);
 
   it('una saturación no se escribe en la base saturada: sale una fila de resumen por minuto, ya fría', () => {

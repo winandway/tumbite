@@ -37,6 +37,7 @@ export function _probarEscudo(op: { reloj?: () => number; enfriar?: boolean; enc
   if (op.reloj) reloj = op.reloj;
   if (op.enfriar) {
     ultimaSaturacion = -Infinity;
+    msCalmaMedia = MS_CALMA_MEDIA;
     memoria.clear();
     pendientes.clear();
     ultimoResumen = -Infinity;
@@ -45,7 +46,16 @@ export function _probarEscudo(op: { reloj?: () => number; enfriar?: boolean; enc
 }
 
 export function anotarSaturacion() {
-  ultimaSaturacion = reloj();
+  const ahora = reloj();
+  const hace = ahora - ultimaSaturacion;
+  // Recaída: la base se volvió a saturar al poco de soltar la calma (con 5 s no da abasto). La próxima
+  // calma dura el doble, hasta una hora. Si pasó un buen rato limpia en el ritmo normal, vuelve a 10 min.
+  if (hace >= msCalmaMedia && hace < msCalmaMedia + MS_RECAIDA) {
+    msCalmaMedia = Math.min(msCalmaMedia * 2, MS_CALMA_MEDIA_TOPE);
+  } else if (hace >= msCalmaMedia + MS_RECAIDA) {
+    msCalmaMedia = MS_CALMA_MEDIA;
+  }
+  ultimaSaturacion = ahora;
 }
 export const baseCaliente = () => reloj() - ultimaSaturacion < MS_BASE_CALIENTE;
 
@@ -295,17 +305,22 @@ export const COMPLETO_CALIENTE_MS = 300_000;
  * La calma dura más que el calor y se suelta de a poco (prueba de carga del 18 dic: con la calma de solo
  * 20 s, los 300 teléfonos volvían juntos a preguntar cada 5 s y la base se saturaba otra vez, una y otra
  * vez). Hasta 90 s después de la última saturación: cada 15 s; hasta 10 min: cada 10 s (con 300 teléfonos,
- * cada 10 s la base quedó limpia y cada 5 s volvía a saturarse); después, normal. Sin saturaciones, nada cambia.
+ * cada 10 s la base quedó limpia y cada 5 s volvía a saturarse); después, normal. Si al volver a 5 s
+ * se satura otra vez (recaída), la próxima calma media dura el doble, hasta una hora. Sin saturaciones, nada cambia.
  */
 export const MS_CALMA = 90_000;
 export const MS_CALMA_MEDIA = 600_000;
+/** Una saturación hasta 15 min después de soltar la calma es una recaída: la próxima calma, el doble. */
+export const MS_RECAIDA = 900_000;
+export const MS_CALMA_MEDIA_TOPE = 3_600_000;
+let msCalmaMedia = MS_CALMA_MEDIA;
 export const CADA_MS_MEDIA = 10_000;
 export const COMPLETO_MEDIA_MS = 120_000;
 /** El ritmo de la pregunta corta según cuánto hace de la última saturación; null = el de siempre. */
 export function ritmoDeCalma(): { cadaMs: number; completoCadaMs: number } | null {
   const hace = reloj() - ultimaSaturacion;
   if (hace < MS_CALMA) return { cadaMs: CADA_MS_CALIENTE, completoCadaMs: COMPLETO_CALIENTE_MS };
-  if (hace < MS_CALMA_MEDIA) return { cadaMs: CADA_MS_MEDIA, completoCadaMs: COMPLETO_MEDIA_MS };
+  if (hace < msCalmaMedia) return { cadaMs: CADA_MS_MEDIA, completoCadaMs: COMPLETO_MEDIA_MS };
   return null;
 }
 
