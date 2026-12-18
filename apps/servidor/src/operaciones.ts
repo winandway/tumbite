@@ -94,11 +94,14 @@ export const SEGUNDOS_RESPIRO_REOFERTA = 30;
 /**
  * C-REOFERTA-TOPE (revisor, 18 nov 2026): como mucho tres ofertas del mismo viaje al mismo
  * conductor (la primera y dos vueltas). Sin tope, un conductor que ignora la oferta la recibía cada
- * minuto durante los 10 minutos de búsqueda, con sonido. El aviso al celular va solo en la primera
- * y en la primera vuelta (`AVISOS_POR_CONDUCTOR`).
+ * minuto durante los 10 minutos de búsqueda, con sonido.
+ * C-AVISO-EN-TODAS-LAS-VUELTAS (18 dic 2026): antes el aviso al celular iba solo en las dos primeras;
+ * en la tercera vuelta la oferta vencía sin que el conductor con la app en el fondo se enterara (11
+ * conductores se desconectaron por tres ofertas vencidas seguidas). Ahora suena en cada una de las tres
+ * (el tope de tres ofertas ya evita la insistencia sin fin).
  */
 export const OFERTAS_POR_CONDUCTOR = 3;
-export const AVISOS_POR_CONDUCTOR = 2;
+export const AVISOS_POR_CONDUCTOR = OFERTAS_POR_CONDUCTOR;
 /**
  * SQL: «este conductor puede recibir (otra vez) la oferta de esta operación». Una «ofrecida» ya
  * vencida cuenta como vencida: sin reloj, nadie la marcó todavía.
