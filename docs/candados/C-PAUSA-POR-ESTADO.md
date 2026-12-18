@@ -1,0 +1,7 @@
+## C-PAUSA-POR-ESTADO · el interruptor de cada estado en Configuración (16 dic 2026, Richard por Gerencia: «uno falla, quedan otros trabajando») — Venezuela · servidor y panel
+
+- **Qué hace:** Configuración → «Estados» (`apps/panel/src/panel/EstadosPausaConfig.tsx`) muestra cada estado con su base encendida y su interruptor. Pausarlo, en segundos y sin publicar: sus apps reciben «Estamos haciendo mantenimiento en tu zona. Vuelve en unos minutos.» (503, código `estado_en_pausa`) y su reloj no corre (nada se cobra ni se reparte a medias). Los demás estados no se enteran; el equipo, con su sesión en la central, sigue mirando ese estado para arreglarlo. La salud y la versión siguen respondiendo.
+- **Dónde vive:** la lista en la central (`config`, clave `celdas_en_pausa`), leída por `apps/servidor/src/pausaEstados.ts` como mucho una vez cada 20 segundos por proceso y solo con algún estado encendido. Rutas `GET /datos/admin/estados-pausa` (`config.ver`) y `PUT /datos/admin/estados-pausa/:celda` (`config.editar`), siempre sobre la central aunque el panel pida la vista de todos los estados.
+- **Para qué:** una base que falla, una mudanza (`scripts/celdas/mudar-estado.mjs`) o una restauración. Es la vuelta atrás rápida de cada estado.
+- **Cómo comprobar:** `apps/servidor/src/celdasFase2.test.ts` («C-PAUSA-POR-ESTADO», en ROJO sin la pausa en la entrada y en el reloj).
+- **No tocar:** si la central no responde, se sigue con la última lista conocida: nunca pausar a todos por una lectura fallida; nunca pausar la salud.

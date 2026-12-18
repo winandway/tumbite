@@ -11,10 +11,18 @@ import {
   poligonosSeSolapan,
   validarPoligono,
 } from '@tumbite/compartido';
-import { type Disponibilidad, aE164, nombrePais, zonaDeFabrica } from '@tumbite/compartido';
+import {
+  type Disponibilidad,
+  type ZonaDelCatalogo,
+  aE164,
+  nombrePais,
+  planEstadosOficiales,
+  zonaDeFabrica,
+} from '@tumbite/compartido';
 import { nuevoId } from '../cripto';
 import { abrirZonasDeConductores } from '../zonasAutomaticas';
 import { cobertura, leerPoligono, recalcularAreasCiudad } from '../territorio';
+import { baseCentral, olvidarCatalogoZonas } from '../celdas';
 import type { Env } from '../env';
 import { type Variables, base, exigir } from '../sesion';
 import { ErrorDatos, leerCuerpo } from '../validar';
@@ -119,7 +127,7 @@ zonas.get('/admin/zonas', async (c) => {
   exigir(c, 'admin');
   // C-ZONA-SE-ABRE-SOLA: antes de listar, crea y enciende la ciudad de cada repartidor que esté en un
   // lugar sin zona (Caja Seca, Nueva Bolivia…). Nunca queda una ciudad apagada con gente adentro.
-  await abrirZonasDeConductores(base(c)).catch((e: unknown) =>
+  await abrirZonasDeConductores(base(c), baseCentral(c.env) ?? base(c)).catch((e: unknown) =>
     console.error('zonas automáticas:', e instanceof Error ? e.message : e),
   );
   // C-CUENTA-PRUEBA: los conteos por ciudad dejan fuera las cuentas de prueba (?cuentas=prueba|todas).
@@ -223,6 +231,64 @@ zonas.put('/admin/zonas', async (c) => {
   if (!existia) await encenderRegalosDeFabrica(c.env, base(c), d.id, yo.id);
   const espera = d.activa ? await pasarLosQueEsperan(c, base(c), d.id) : null;
   return c.json({ ok: true, espera });
+});
+
+/**
+ * C-TERRITORIOS-VE (16 dic 2026, plan territorial V4.1) — Venezuela. El estado OFICIAL de cada zona
+ * (`zonas.region` con la letra ISO), que decide la base de sus cuentas. GET: el plan (qué cambia y qué
+ * solo puede resolver una persona). POST: lo escribe, zona por zona, solo si su `region` sigue igual a
+ * lo leído, y deja la foto de antes y después en la auditoría. Nunca adivina: sale del `region` que ya
+ * tiene o del estado del id. Siempre en la central (el catálogo es de todo el país).
+ */
+async function catalogoVenezuela(db: D1Database) {
+  const { results } = await db
+    .prepare("SELECT id, nombre, region, activa FROM zonas WHERE id LIKE 'VE-%' ORDER BY id")
+    .all<ZonaDelCatalogo>();
+  return results;
+}
+
+zonas.get('/admin/zonas/estados-oficiales', async (c) => {
+  exigir(c, 'admin');
+  const db = baseCentral(c.env) ?? base(c);
+  const zonasVe = await catalogoVenezuela(db);
+  return c.json({ zonas: zonasVe.length, ...planEstadosOficiales(zonasVe) });
+});
+
+zonas.post('/admin/zonas/estados-oficiales', async (c) => {
+  const yo = exigir(c, 'admin');
+  const d = await leerCuerpo(
+    c,
+    z.object({ ids: z.array(z.string().trim().max(60)).min(1).max(200) }),
+  );
+  const db = baseCentral(c.env) ?? base(c);
+  const { cambios } = planEstadosOficiales(await catalogoVenezuela(db));
+  const pedidos = new Set(d.ids);
+  const aplicar = cambios.filter((x) => pedidos.has(x.id));
+  if (!aplicar.length) throw new ErrorDatos('Esas zonas ya tienen su estado oficial.', 'ids', 409);
+  const r = await db.batch(
+    aplicar.flatMap((x) => [
+      db
+        .prepare("UPDATE zonas SET region = ? WHERE id = ? AND coalesce(region, '') = ?")
+        .bind(x.despues, x.id, x.antes),
+      db
+        .prepare(
+          `INSERT INTO auditoria_admin (actor_id, accion, objeto, antes_json, despues_json)
+           SELECT ?, 'zonas.estado_oficial', ?, ?, ? WHERE changes() > 0`,
+        )
+        .bind(
+          yo.id,
+          `zona:${x.id}`,
+          JSON.stringify({ region: x.antes }),
+          JSON.stringify({ region: x.despues, fuente: x.fuente }),
+        ),
+    ]),
+  );
+  const aplicados = aplicar.filter((_, i) => Number(r[i * 2]?.meta?.changes ?? 0) > 0);
+  olvidarCatalogoZonas();
+  return c.json({
+    aplicados: aplicados.map((x) => ({ id: x.id, antes: x.antes, despues: x.despues })),
+    sinCambio: aplicar.length - aplicados.length,
+  });
 });
 
 zonas.patch('/admin/zonas/:id', async (c) => {

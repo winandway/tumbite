@@ -1,4 +1,5 @@
 import { CARROCERIAS, carroceriaHaceCarga } from '@tumbite/compartido';
+import { baseReal } from './agrupador';
 import type { Env } from './env';
 import { sqlAptos } from './aprobadosNoElegibles';
 import { recordar } from './memoriaCorta';
@@ -113,10 +114,10 @@ export async function hayQuienLoTome(
   servicioId: string,
   ahora: number = Date.now(),
 ): Promise<boolean> {
-  let deLaBase = recordados.get(db);
+  let deLaBase = recordados.get(baseReal(db));
   if (!deLaBase) {
     deLaBase = new Map();
-    recordados.set(db, deLaBase);
+    recordados.set(baseReal(db), deLaBase);
   }
   const clave = `${zonaId}|${servicioId}`;
   const g = deLaBase.get(clave);
@@ -130,7 +131,7 @@ export async function hayQuienLoTome(
 
 /** Olvida lo recordado (al aprobar o apagar a alguien, o en las pruebas). */
 export function olvidarQuienLoTome(db: D1Database) {
-  recordados.delete(db);
+  recordados.delete(baseReal(db));
 }
 
 async function consultarQuienLoTome(db: D1Database, zonaId: string, servicioId: string) {

@@ -1,3 +1,4 @@
+import { baseDeSesion } from '../celdas';
 import { correoSinErrata, ERRATA_CORREO } from '@tumbite/compartido';
 import { Hono } from 'hono';
 import { z } from 'zod';
@@ -226,7 +227,7 @@ function auditoria(
 equipoInterno.get('/admin/equipo/yo', async (c) => {
   const u = exigir(c, 'admin');
   const a = mio(c);
-  const activo = await segundoFactorActivo(base(c));
+  const activo = await segundoFactorActivo(baseDeSesion(c.env) ?? base(c));
   return c.json({
     id: u.id,
     permisos: a.permisos,

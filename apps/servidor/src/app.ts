@@ -57,6 +57,7 @@ import {
 } from './seguridad';
 import { SESION_TERMINADA, type Variables, cargarSesion } from './sesion';
 import { olvidarConductor } from './memoriaCorta';
+import { esDeAdentro, responderArranque } from './arranqueConductor';
 import { ErrorDatos } from './validar';
 import {
   asegurarEsquema,
@@ -148,6 +149,7 @@ import { conEstadoInicial, esPaginaEstado } from './estadoPublico';
 import { repartidorGrandes } from './rutas/repartidorGrandes';
 import { perfilConductor } from './rutas/perfilConductor';
 import { interno, saludTiempoReal } from './rutas/interno';
+import { mudanza } from './rutas/mudanza';
 import { ARRANQUE_INSTANCIA, relojEnPausa, saludReloj, saludRelojHorarias } from './reloj';
 import { alertarCanario } from './canario';
 import { saludCapacidad } from './medidorBases';
@@ -238,6 +240,7 @@ import { seguridadViaje } from './rutas/seguridadViaje';
 import { ajustesViaje } from './rutas/ajustesViaje';
 import { versionesApp } from './rutas/versionesApp';
 import { anunciosInternosRutas } from './rutas/anunciosInternos';
+import { pausaEstadosRutas } from './rutas/pausaEstados';
 import { ofertaSegundosRutas } from './rutas/ofertaSegundos';
 import { ofertaRadioRutas } from './rutas/ofertaRadio';
 import { lugares } from './rutas/lugares';
@@ -290,6 +293,7 @@ import {
   falloRecienteDeCopia,
   ultimaCopiaCompleta,
 } from './copiaBase';
+import { saludDeCeldas } from './saludCeldas';
 import { VERSION_SERVIDOR } from './version';
 import { saludTransiciones } from './esquemaPedidos';
 import { saludCobros } from './liquidaciones';
@@ -297,7 +301,7 @@ import { saludAutorizaciones } from './autorizacionVencida';
 import { saludRutas } from './rutaPorCalles';
 import { saludLlegada } from './llegadaEstimada';
 
-import { candadoVistaPrevia } from './vistaPrevia';
+import { candadoVistaPrevia, esCargaDeVistaPrevia } from './vistaPrevia';
 import { geobloqueo, geobloqueoRutas } from './geobloqueo';
 
 export const app = new Hono<{ Bindings: Env; Variables: Variables }>();
@@ -474,7 +478,13 @@ export const RUTAS_PRIVADAS = [
 const limiteGeneral = limiteIntentos(120, 60_000);
 // Los avisos de Stripe llegan de sus servidores y ya vienen firmados: no se frenan por IP.
 app.use('/datos/*', (c, next) =>
-  c.req.path === '/datos/stripe/aviso' || c.req.path === '/datos/whatsapp/aviso'
+  c.req.path === '/datos/stripe/aviso' ||
+  c.req.path === '/datos/whatsapp/aviso' ||
+  // C-BASE-CARGA: las rutas que corre el arranque de Driver por dentro (la de afuera ya pasó el freno).
+  esDeAdentro(c.req.raw) ||
+  // C-BASE-CARGA: la prueba de carga (miles de teléfonos desde una computadora), solo en una vista
+  // previa y con su secreto. Los teléfonos reales tienen cada uno su IP.
+  esCargaDeVistaPrevia(c.req.url, c.req.header('x-carga-sondeo'), c.env.RELOJ_SECRETO)
     ? next()
     : limiteGeneral(c, next),
 );
@@ -569,6 +579,16 @@ app.use('/datos/repartidor/*', frenoConductor);
 app.use('/datos/conductor/*', frenoConductor);
 // C-ROLES-INTERNOS: el perfil del equipo frena lo que no le toca y queda anotado quién cambió qué.
 app.use('/datos/admin/*', permisosInternos);
+// C-BASE-CARGA: lo que Driver pide al abrir, en una sola petición y en lotes (arranqueConductor.ts).
+app.get('/datos/conductor/arranque', (c) => {
+  let ctx: ExecutionContext | undefined;
+  try {
+    ctx = c.executionCtx as ExecutionContext;
+  } catch {
+    ctx = undefined; // en las pruebas no hay contexto de ejecución
+  }
+  return responderArranque(c, async (req, env) => app.fetch(req, env, ctx));
+});
 
 /**
  * Canario de salud. Cada pieza dice ok / error / pendiente. Nada falla en silencio:
@@ -1008,6 +1028,13 @@ app.get('/datos/salud', async (c) => {
         : null;
     piezas.respaldo = fallo ? 'error' : estado;
   }
+  // C-BASE-POR-PAIS (fase 2): cada base encendida responde, tiene el esquema entero, su respaldo al
+  // día y ninguna zona de otro estado. Sin celdas encendidas no lee nada.
+  const celdas = await saludDeCeldas(c.env).catch((e: unknown) => {
+    console.error('salud: celdas', e);
+    return { estado: 'error' as const, celdas: [] };
+  });
+  if (celdas) piezas.celdas = celdas.estado;
 
   // C-APROBADOS-NO-ELEGIBLES: una pieza de operación (un conductor trabado) se ve en rojo y avisa por
   // correo, pero no tumba la salud del sitio (no es una caída: el sitio y el dinero siguen bien).
@@ -1058,6 +1085,7 @@ app.get('/datos/salud', async (c) => {
         : null,
       ultimoRespaldo: copia?.dia ?? null,
       respaldoTerminado: copia?.terminada ?? null,
+      celdas: celdas?.celdas ?? null,
       // C-SEMAFORO-DICE-LA-CAUSA (3 dic 2026): con una pieza en rojo, el POR QUÉ (nombres de columnas
       // del esquema público y conteos; nada de personas ni secretos). Antes el semáforo veía un 503 mudo.
       detalles: {
@@ -1509,6 +1537,7 @@ app.route('/datos', ajustesViaje);
 app.route('/datos', versionesApp);
 // C-ANUNCIOS-CON-TOPE: qué anuncios internos siguen vivos, su alcance y su interruptor.
 app.route('/datos', anunciosInternosRutas);
+app.route('/datos', pausaEstadosRutas);
 // C-OFERTA-SEGUNDOS-PANEL: los segundos para aceptar un viaje o envío, en Configuración.
 app.route('/datos', ofertaSegundosRutas);
 app.route('/datos', ofertaRadioRutas);
@@ -1518,6 +1547,8 @@ app.route('/datos', tiendas);
 app.route('/datos', agua);
 app.route('/datos', tiendasPeso);
 app.route('/datos', interno);
+// C-BASE-POR-PAIS fase 3: la mudanza de un estado a su base, paso a paso (solo con MUDANZA_SECRETO).
+app.route('/datos', mudanza);
 app.route('/datos', pagoComidaRutas);
 app.route('/datos', pedidos);
 app.route('/datos', operacion);

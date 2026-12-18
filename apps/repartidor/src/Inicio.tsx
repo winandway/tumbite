@@ -308,7 +308,7 @@ import {
   useEnlaceEntrante,
   useRegaloCuenta,
 } from '@tumbite/movil';
-import { pantallaDeEnlaceDriver } from '@tumbite/compartido';
+import { desdeGananciasInicio, pantallaDeEnlaceDriver } from '@tumbite/compartido';
 
 /** C-CAMARA-EN-TODA-SUBIDA: la cámara del teléfono, para la pieza común «Tomar foto». */
 const CAMARA = {
@@ -2154,12 +2154,8 @@ export function Inicio() {
   const viajeActivoId = viajeActivo?.id ?? null;
   useEffect(() => {
     let vivo = true;
-    const ahora = new Date();
-    const inicioMes = new Date(ahora.getFullYear(), ahora.getMonth(), 1);
-    const inicioSemana = new Date(ahora);
-    inicioSemana.setDate(ahora.getDate() - ((ahora.getDay() + 6) % 7));
-    // Un día de margen: el servidor filtra en UTC y aquí se filtra con la fecha local.
-    const desde = new Date(Math.min(inicioMes.getTime(), inicioSemana.getTime()) - 86_400_000);
+    // C-BASE-CARGA: la misma fecha que pide el arranque (así sale de lo que ya trajo).
+    const desde = desdeGananciasInicio();
     api
       .pedir<{
         pedidos: {
@@ -2176,7 +2172,7 @@ export function Inicio() {
           moneda: string;
           montoLocal: number | null;
         }[];
-      }>('GET', `/datos/repartidor/ganancias?desde=${desde.toISOString().slice(0, 10)}`)
+      }>('GET', `/datos/repartidor/ganancias?desde=${desde}`)
       .then((g) => {
         if (!vivo) return;
         setCobrosEnMano([

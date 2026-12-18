@@ -1,0 +1,357 @@
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { app } from './app';
+import { CABECERA_CELDA, CABECERA_ZONA, TODAS, crearEntrada, unirRespuestas } from './celdas';
+import type { Env } from './env';
+import { crearBasePruebas } from './pruebas/d1';
+import { CLAVE_REFLEJO } from './sesion';
+import { claveMarca } from './reloj';
+
+/**
+ * C-BASE-POR-PAIS, fase 2 (15 dic 2026) — Venezuela. La sesión vive en la base de su token y el
+ * equipo mira las demás celdas (una o todas a la vez) sin mudarse. Ficha:
+ * docs/investigaciones-rea/2026-12-09-base-por-pais.md §8.
+ */
+afterEach(() => vi.unstubAllGlobals());
+
+const PRUEBAS = 'https://staging.tumbite.com';
+const ejecucion = {
+  waitUntil: () => undefined,
+  passThroughOnException: () => undefined,
+  props: {},
+} as unknown as ExecutionContext;
+
+function mundoCeldas() {
+  vi.stubGlobal('fetch', async () => new Response('{}', { status: 200 }));
+  const DB = crearBasePruebas();
+  const DB_VE_CARABOBO = crearBasePruebas();
+  const DB_VE_ARAGUA = crearBasePruebas();
+  const env = {
+    DB,
+    DB_VE_CARABOBO,
+    DB_VE_ARAGUA,
+    CELDAS_ENCENDIDAS: 'VE-CAR,VE-ARA',
+    RELOJ_SECRETO: 'secreto-del-reloj-de-pruebas-1234',
+  } as Env;
+  const entrada = crearEntrada(app);
+  let ip = 0;
+  async function llamar(
+    metodo: string,
+    ruta: string,
+    cuerpo?: unknown,
+    token?: string,
+    cabeceras: Record<string, string> = {},
+    host = PRUEBAS,
+  ) {
+    ip++;
+    const headers: Record<string, string> = {
+      'content-type': 'application/json',
+      'cf-connecting-ip': `10.77.${Math.floor(ip / 250)}.${ip % 250}`,
+      ...cabeceras,
+    };
+    if (token) headers.authorization = `Bearer ${token}`;
+    const res = await entrada.fetch(
+      new Request(`${host}${ruta}`, {
+        method: metodo,
+        headers,
+        body: cuerpo === undefined ? undefined : JSON.stringify(cuerpo),
+      }),
+      env,
+      ejecucion,
+    );
+    const texto = await res.text();
+    let datos: any;
+    try {
+      datos = JSON.parse(texto);
+    } catch {
+      datos = { texto };
+    }
+    return { res, datos, estado: res.status };
+  }
+  async function cuenta(zona: string | null, rol: 'cliente' | 'repartidor' = 'cliente') {
+    const correo = `p-${Math.random().toString(36).slice(2)}@ejemplo.com`;
+    const r = await llamar(
+      'POST',
+      '/datos/cuentas/registro',
+      { nombre: 'Persona Ejemplo', correo, clave: 'clave-segura-1', rol },
+      undefined,
+      zona ? { [CABECERA_ZONA]: zona } : {},
+    );
+    expect(r.estado, JSON.stringify(r.datos)).toBe(201);
+    return { token: r.datos.token as string, id: r.datos.usuario.id as string, correo };
+  }
+  async function admin() {
+    const a = await cuenta(null);
+    await DB.prepare("UPDATE usuarios SET rol = 'admin' WHERE id = ?").bind(a.id).run();
+    return a;
+  }
+  return { DB, DB_VE_CARABOBO, DB_VE_ARAGUA, env, llamar, cuenta, admin };
+}
+
+const contar = async (db: D1Database, correo: string) =>
+  (await db
+    .prepare('SELECT count(*) AS n FROM usuarios WHERE correo = ?')
+    .bind(correo)
+    .first<{ n: number }>())!.n;
+
+describe('C-BASE-POR-PAIS fase 2: la mirada del equipo', { timeout: 30_000 }, () => {
+  it('el superadmin (sesión en la central) mira Carabobo con la cabecera de celda', async () => {
+    const m = mundoCeldas();
+    const jefe = await m.admin();
+    const valencia = await m.cuenta('VE-CAR-VALENCIA');
+    expect(valencia.token.startsWith('vecar.')).toBe(true);
+    // Sin mirada, la lista sale de su casa (la central): la cuenta de Valencia no está.
+    const casa = await m.llamar('GET', '/datos/admin/clientes-nuevos', undefined, jefe.token);
+    expect(casa.estado).toBe(200);
+    expect(JSON.stringify(casa.datos)).not.toContain(valencia.id);
+    const vista = await m.llamar('GET', '/datos/admin/clientes-nuevos', undefined, jefe.token, {
+      [CABECERA_CELDA]: 'VE-CAR',
+    });
+    expect(vista.estado, JSON.stringify(vista.datos)).toBe(200);
+    expect(JSON.stringify(vista.datos)).toContain(valencia.id);
+    // Su fila quedó REFLEJADA en Carabobo (para las llaves foráneas), sin clave con la que entrar.
+    const reflejo = await m.DB_VE_CARABOBO.prepare(
+      'SELECT clave_hash, rol FROM usuarios WHERE id = ?',
+    )
+      .bind(jefe.id)
+      .first<{ clave_hash: string; rol: string }>();
+    expect(reflejo).toEqual({ clave_hash: CLAVE_REFLEJO, rol: 'admin' });
+  });
+
+  it('una cuenta que no es del equipo NO puede mirar otra celda: 403 y nada escrito allí', async () => {
+    const m = mundoCeldas();
+    const ana = await m.cuenta(null);
+    const r = await m.llamar('GET', '/datos/cuentas/yo', undefined, ana.token, {
+      [CABECERA_CELDA]: 'VE-CAR',
+    });
+    expect(r.estado).toBe(403);
+    expect(await contar(m.DB_VE_CARABOBO, ana.correo)).toBe(0);
+    // Un cliente de Valencia tampoco puede mirar Aragua ni la central.
+    const luis = await m.cuenta('VE-CAR-VALENCIA');
+    for (const otra of ['VE-ARA', 'CENTRAL'])
+      expect(
+        (
+          await m.llamar('GET', '/datos/cuentas/yo', undefined, luis.token, {
+            [CABECERA_CELDA]: otra,
+          })
+        ).estado,
+      ).toBe(403);
+    // Sin sesión válida, tampoco.
+    expect(
+      (
+        await m.llamar('GET', '/datos/cuentas/yo', undefined, 'vecar.tokenfalso123', {
+          [CABECERA_CELDA]: 'VE-ARA',
+        })
+      ).estado,
+    ).toBe(403);
+  });
+
+  it('un Gerente con dos estados (vive en Carabobo) mira Aragua, donde tiene zona', async () => {
+    const m = mundoCeldas();
+    const jose = await m.cuenta('VE-CAR-VALENCIA', 'repartidor');
+    const sinZona = await m.llamar('GET', '/datos/cuentas/yo', undefined, jose.token, {
+      [CABECERA_CELDA]: 'VE-ARA',
+    });
+    expect(sinZona.estado).toBe(403);
+    await m.DB_VE_ARAGUA.prepare(
+      "INSERT INTO gerentes_zona (id, usuario_id, zona_id, equipo_id, cargo, inicio_en) VALUES ('gz1', ?, 'VE-ARA-MARACAY', 'eq1', 'gerente', datetime('now'))",
+    )
+      .bind(jose.id)
+      .run();
+    const conZona = await m.llamar('GET', '/datos/cuentas/yo', undefined, jose.token, {
+      [CABECERA_CELDA]: 'VE-ARA',
+    });
+    expect(conZona.estado, JSON.stringify(conZona.datos)).toBe(200);
+    expect(conZona.datos.usuario?.id ?? conZona.datos.id).toBe(jose.id);
+  });
+
+  it('TODAS: una lectura del equipo junta la central y cada celda, y marca de dónde salió cada fila', async () => {
+    const m = mundoCeldas();
+    const jefe = await m.admin();
+    const valencia = await m.cuenta('VE-CAR-VALENCIA');
+    const maracay = await m.cuenta('VE-ARA-MARACAY');
+    const central = await m.cuenta(null);
+    const r = await m.llamar('GET', '/datos/admin/clientes-nuevos', undefined, jefe.token, {
+      [CABECERA_CELDA]: TODAS,
+    });
+    expect(r.estado, JSON.stringify(r.datos)).toBe(200);
+    expect(r.res.headers.get('x-divoox-celdas')).toBe('CENTRAL,VE-ARA,VE-CAR');
+    const texto = JSON.stringify(r.datos);
+    for (const c of [valencia, maracay, central]) expect(texto).toContain(c.id);
+    expect(texto).toContain('"_celda":"VE-CAR"');
+    expect(texto).toContain('"_celda":"VE-ARA"');
+    // Un cliente que pide TODAS: 403 (nunca media vista).
+    const cli = await m.llamar('GET', '/datos/admin/clientes-nuevos', undefined, central.token, {
+      [CABECERA_CELDA]: TODAS,
+    });
+    expect(cli.estado).toBe(403);
+  });
+});
+
+describe('C-BASE-POR-PAIS fase 2: juntar respuestas', { timeout: 30_000 }, () => {
+  it('las listas se unen con su celda, los conteos se suman y lo demás queda de la central', () => {
+    const r = unirRespuestas([
+      { celda: 'CENTRAL', cuerpo: { filas: [{ id: 'a' }], total: 1, tasa: 36.5, pagina: 1 } },
+      { celda: 'VE-CAR', cuerpo: { filas: [{ id: 'b' }], total: 2, tasa: 36.5, pagina: 1 } },
+    ]);
+    expect(r).toEqual({
+      filas: [
+        { id: 'a', _celda: 'CENTRAL' },
+        { id: 'b', _celda: 'VE-CAR' },
+      ],
+      total: 3,
+      tasa: 36.5,
+      pagina: 1,
+    });
+  });
+
+  it('una misma fila en la central y en su celda (la copia tras mudar): queda la de la celda', () => {
+    const r = unirRespuestas([
+      { celda: 'CENTRAL', cuerpo: [{ id: 'x', saldo: 1 }] },
+      { celda: 'VE-CAR', cuerpo: [{ id: 'x', saldo: 9 }] },
+    ]);
+    expect(r).toEqual([{ id: 'x', saldo: 9, _celda: 'VE-CAR' }]);
+  });
+});
+
+describe('C-BASE-POR-PAIS fase 2: el reloj y el tiempo real por celda', { timeout: 30_000 }, () => {
+  it('el reloj corre en la central y en cada celda encendida, cada uno sobre SU base', async () => {
+    const m = mundoCeldas();
+    // En la computadora (en el sitio de pruebas el reloj está en pausa por código).
+    const r = await m.llamar(
+      'POST',
+      '/datos/reloj',
+      undefined,
+      undefined,
+      { 'x-reloj-secreto': m.env.RELOJ_SECRETO! },
+      'http://localhost:8787',
+    );
+    expect(r.estado, JSON.stringify(r.datos)).toBe(200);
+    expect(r.res.headers.get('x-divoox-celdas')).toBe('VE-ARA:200,VE-CAR:200');
+    for (const db of [m.DB, m.DB_VE_CARABOBO, m.DB_VE_ARAGUA]) {
+      const marca = await db
+        .prepare('SELECT count(*) AS n FROM config WHERE clave = ?')
+        .bind(claveMarca('reloj'))
+        .first<{ n: number }>()
+        .catch(() => ({ n: -1 }));
+      expect(marca?.n).toBeGreaterThan(0);
+    }
+  });
+});
+
+describe('C-BASE-POR-PAIS fase 2: el directorio al día', { timeout: 30_000 }, () => {
+  it('el directorio se pone al día al cambiar el correo, y entrar con el correo nuevo encuentra Carabobo', async () => {
+    const m = mundoCeldas();
+    const luis = await m.cuenta('VE-CAR-VALENCIA');
+    const nuevo = `nuevo-${luis.correo}`;
+    const cambio = await m.llamar(
+      'POST',
+      '/datos/cuentas/correo',
+      { correo: nuevo, clave: 'clave-segura-1' },
+      luis.token,
+    );
+    expect(cambio.estado, JSON.stringify(cambio.datos)).toBeLessThan(300);
+    const dir = await m.DB.prepare(
+      'SELECT celda, correo FROM directorio_cuentas WHERE usuario_id = ?',
+    )
+      .bind(luis.id)
+      .first<{ celda: string; correo: string }>();
+    expect(dir).toEqual({ celda: 'VE-CAR', correo: nuevo });
+    const entrar = await m.llamar('POST', '/datos/cuentas/entrar', {
+      correo: nuevo,
+      clave: 'clave-segura-1',
+    });
+    expect(entrar.estado, JSON.stringify(entrar.datos)).toBe(200);
+    expect(String(entrar.datos.token).startsWith('vecar.')).toBe(true);
+  });
+
+  it('el correo de una cuenta de la central no abre una segunda cuenta en un estado', async () => {
+    const m = mundoCeldas();
+    const ana = await m.cuenta(null);
+    const r = await m.llamar(
+      'POST',
+      '/datos/cuentas/registro',
+      { nombre: 'Ana Otra', correo: ana.correo, clave: 'clave-segura-1', rol: 'cliente' },
+      undefined,
+      { [CABECERA_ZONA]: 'VE-CAR-VALENCIA' },
+    );
+    expect(r.estado).toBe(409);
+    expect(await contar(m.DB_VE_CARABOBO, ana.correo)).toBe(0);
+  });
+});
+
+/**
+ * C-PAUSA-POR-ESTADO (16 dic 2026, Richard por Gerencia: «uno falla, quedan otros trabajando»). El
+ * interruptor de Configuración pausa UN estado en segundos, sin publicar: sus apps reciben el aviso
+ * amable y su reloj no corre; los demás estados y el equipo siguen igual.
+ * Comprobado en ROJO: sin la pausa en la entrada, Carabobo seguía atendiendo y su reloj corría.
+ */
+describe('C-PAUSA-POR-ESTADO: el interruptor de cada estado', { timeout: 30_000 }, () => {
+  it('pausar Carabobo: sus apps reciben el aviso, Aragua sigue, el equipo lo ve y su reloj no corre', async () => {
+    const { olvidarPausa } = await import('./pausaEstados');
+    olvidarPausa();
+    const m = mundoCeldas();
+    const jefe = await m.admin();
+    const valencia = await m.cuenta('VE-CAR-VALENCIA');
+    const maracay = await m.cuenta('VE-ARA-MARACAY');
+    const lista = await m.llamar('GET', '/datos/admin/estados-pausa', undefined, jefe.token);
+    expect(lista.estado, JSON.stringify(lista.datos)).toBe(200);
+    expect(lista.datos.estados).toEqual([
+      { id: 'VE-ARA', celda: 'VE-ARA', nombre: 'Aragua', pausa: false },
+      { id: 'VE-CAR', celda: 'VE-CAR', nombre: 'Carabobo', pausa: false },
+    ]);
+    // La vista de todos los estados (la que pide el panel) da la misma lista, sin repetir.
+    const todas = await m.llamar('GET', '/datos/admin/estados-pausa', undefined, jefe.token, {
+      [CABECERA_CELDA]: TODAS,
+    });
+    expect(todas.estado, JSON.stringify(todas.datos)).toBe(200);
+    expect(todas.datos.estados.map((e: { celda: string }) => e.celda)).toEqual([
+      'VE-ARA',
+      'VE-CAR',
+    ]);
+    // Una cuenta que no es del equipo no puede pausar nada.
+    const ajena = await m.llamar(
+      'PUT',
+      '/datos/admin/estados-pausa/VE-CAR',
+      { pausa: true },
+      maracay.token,
+    );
+    expect(ajena.estado).toBe(403);
+    const p = await m.llamar(
+      'PUT',
+      '/datos/admin/estados-pausa/VE-CAR',
+      { pausa: true },
+      jefe.token,
+    );
+    expect(p.estado, JSON.stringify(p.datos)).toBe(200);
+
+    const enPausa = await m.llamar('GET', '/datos/cuentas/yo', undefined, valencia.token);
+    expect(enPausa.estado).toBe(503);
+    expect(enPausa.datos.codigo).toBe('estado_en_pausa');
+    expect(enPausa.datos.error).toContain('mantenimiento');
+    // La salud sigue respondiendo en el estado en pausa.
+    expect((await m.llamar('GET', '/datos/salud', undefined, valencia.token)).estado).not.toBe(503);
+    // Aragua no se entera.
+    expect((await m.llamar('GET', '/datos/cuentas/yo', undefined, maracay.token)).estado).toBe(200);
+    // El equipo (sesión en la central) sigue mirando Carabobo para arreglarlo.
+    const vista = await m.llamar('GET', '/datos/admin/clientes-nuevos', undefined, jefe.token, {
+      [CABECERA_CELDA]: 'VE-CAR',
+    });
+    expect(vista.estado).toBe(200);
+    // El reloj de Carabobo no corre; el de Aragua sí.
+    const r = await m.llamar(
+      'POST',
+      '/datos/reloj',
+      undefined,
+      undefined,
+      { 'x-reloj-secreto': m.env.RELOJ_SECRETO! },
+      'http://localhost:8787',
+    );
+    expect(r.res.headers.get('x-divoox-celdas')).toBe('VE-ARA:200,VE-CAR:pausa');
+
+    // Reanudar: vuelve a atender.
+    await m.llamar('PUT', '/datos/admin/estados-pausa/VE-CAR', { pausa: false }, jefe.token);
+    expect((await m.llamar('GET', '/datos/cuentas/yo', undefined, valencia.token)).estado).toBe(
+      200,
+    );
+  });
+});

@@ -1,3 +1,4 @@
+import { baseReal } from './agrupador';
 import {
   SEGUNDOS_OFERTA_DE_FABRICA,
   SEGUNDOS_OFERTA_FABRICA,
@@ -66,18 +67,18 @@ export async function leerSegundosOferta(
   db: D1Database,
   ahora = Date.now(),
 ): Promise<SegundosOferta> {
-  const guardado = memoria.get(db);
+  const guardado = memoria.get(baseReal(db));
   if (guardado && guardado.hasta > ahora) return guardado.ajustes;
   const f = await db
     .prepare('SELECT valor FROM config WHERE clave = ?')
     .bind(CLAVE_SEGUNDOS_OFERTA)
     .first<{ valor: string }>();
   const ajustes = ajustesDeValor(f?.valor);
-  memoria.set(db, { hasta: ahora + CACHE_SEGUNDOS_OFERTA_MS, ajustes });
+  memoria.set(baseReal(db), { hasta: ahora + CACHE_SEGUNDOS_OFERTA_MS, ajustes });
   return ajustes;
 }
 
 /** Al guardar desde el panel: la siguiente oferta ya lee lo nuevo. */
 export function olvidarSegundosOferta(db: D1Database) {
-  memoria.delete(db);
+  memoria.delete(baseReal(db));
 }

@@ -1,3 +1,4 @@
+import { memoriaPorBase } from './memoriaPorBase';
 import { Hono } from 'hono';
 import { z } from 'zod';
 import {
@@ -224,15 +225,18 @@ export function armarCiudad(
 
 // C-SIN-PROMESA-COMPARTIDA (1 dic 2026): se guarda el RESULTADO, nunca la promesa. Una promesa creada
 // en una petición no puede terminar en otra (Cloudflare la deja colgada y la petición da 500).
-const cache = new Map<string, { hasta: number; datos: DatosCiudad }>();
+// C-BASE-POR-PAIS: por base (la central puede guardar la copia vieja de una ciudad ya mudada).
+const memoria = memoriaPorBase<string, { hasta: number; datos: DatosCiudad }>();
+const zonasOlvidadas = new Map<string, number>();
 
 /** Al cambiar algo en el panel, este servidor vuelve a leer la ciudad en la próxima búsqueda. */
 export function olvidarLugaresDe(zona: string): void {
-  cache.delete(zona);
+  zonasOlvidadas.set(zona, Date.now());
 }
 /** Solo para las pruebas. */
 export function vaciarCacheLugares(): void {
-  cache.clear();
+  memoria.olvidar();
+  zonasOlvidadas.clear();
 }
 
 /** Los lugares de la ciudad: una lectura (un viaje a la base) cada CACHE_LUGARES_MS por servidor. */
@@ -241,8 +245,10 @@ export async function lugaresDeLaCiudad(
   zona: string,
   ahora = Date.now(),
 ): Promise<DatosCiudad> {
+  const cache = memoria.de(db);
   const g = cache.get(zona);
-  if (g && g.hasta > ahora) return g.datos;
+  const olvidada = zonasOlvidadas.get(zona) ?? 0;
+  if (g && g.hasta > ahora && g.hasta - CACHE_LUGARES_MS > olvidada) return g.datos;
   const datos = db
     .batch([
       db

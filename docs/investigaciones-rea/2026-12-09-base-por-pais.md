@@ -462,3 +462,107 @@ fase 2) → cabecera de pruebas. Entrar sin sesión con correo o celular busca l
 central, y solo si hay alguna celda encendida (apagadas, cero lecturas de más). Al borrar la cuenta,
 su fila del directorio también se va. Pendiente de la fase 2: actualizar el directorio cuando la
 persona cambia su correo o su celular, y las demás rutas sin sesión (recuperar la clave, enlaces).
+
+## 8. Fases 2 y 3 en código (15 dic 2026, orden de Richard por Gerencia: «Sí, créalas») — Venezuela
+
+Richard autorizó crear las cuatro bases por estado en `tumbite` y en `tumbite-pruebas` y encenderlas una
+por una. `DB_US` NO está autorizada. Todo lo de abajo queda APAGADO mientras `CELDAS_ENCENDIDAS` esté vacía.
+
+### 8.1 Sesión y mirada del equipo
+
+- La sesión vive en la base de su token y se lee SIEMPRE ahí (`baseDeSesion`). La cabecera
+  `x-divoox-celda` ya no muda a nadie: es una MIRADA. Solo el equipo activo y el Gerente con fila en
+  `gerentes_zona` de la base mirada pueden mirar; cualquier otro recibe 403 sin escribir nada.
+- Con `x-divoox-celda: TODAS` (solo GET de rutas del equipo) la entrada pregunta a la central y a cada
+  estado encendido y junta las respuestas: listas unidas con `_celda` en cada fila, totales sumados.
+- Al mirar, la cuenta del equipo queda como reflejo en esa base (`clave_hash = '!reflejo'`), solo para
+  que sus llaves foráneas cuadren; con esa clave nadie entra.
+
+### 8.2 Reloj, respaldo, salud y avisos
+
+- El reloj corre en la central y luego en cada estado encendido (cabecera `x-divoox-celdas` con el
+  resultado de cada uno). Antes de la vuelta de cada estado llega lo global (§8.4).
+- Respaldo por base en `respaldos-celdas/<celda>/` del almacén; la central sigue en `respaldos/`.
+- `/datos/salud` trae `celdas`: por estado, si responde, sus tablas frente a la central, sus cuentas,
+  su último respaldo y cuántas cuentas tienen la zona en otro estado (aviso, no error: una persona
+  que se muda de ciudad sigue en su base de origen).
+- Los avisos al equipo (pánico, verificaciones, correos y SMS del equipo) leen los aparatos y
+  contactos del equipo en la central, aunque el hecho pase en un estado.
+
+### 8.3 Directorio y cuentas
+
+- Cambiar el correo o el celular pone al día `directorio_cuentas` (también cuando lo corrige el equipo).
+- Un correo o un celular que ya tiene cuenta en otra base no abre una segunda (409).
+- Las memorias del proceso (banners, tarifas de la web, lugares propios) van por base.
+
+### 8.4 Lo global manda la central
+
+Catálogos (servicios, requisitos, tasas, banners, cupones…) y la configuración por zona (zonas, áreas,
+tarifas, servicios por zona, precios por ruta, ciudades…) se editan en la central y cada estado tiene
+una copia exacta que se pone al día en cada vuelta de su reloj (`replicaGlobal.ts`, lista
+`TABLAS_GLOBALES` y `CONFIG_GLOBAL` en `mudanza.ts`). Solo escribe si algo cambió. Lo que un estado
+sembró de más en esas tablas se quita. La apertura automática de una ciudad crea la zona en la central
+y la copia al estado al momento. Las marcas propias de cada base (reloj, semillas, reparaciones,
+populares) no se copian.
+
+### 8.5 La mudanza de un estado
+
+`mudanza.ts` + ruta `POST /datos/interno/mudanza` (solo con `MUDANZA_SECRETO`) + guion
+`scripts/celdas/mudar-estado.mjs`:
+
+1. **Plan:** cada fila tiene dueño por su zona o, si no tiene, por la fila que nombra (la cuenta, el
+   pedido, el viaje…), por pasadas. Las cuentas sin zona son del estado de su conductor, comercio o
+   zona de Gerente. El equipo (administradores y `equipo_cuentas`) se queda SIEMPRE en la central.
+   Lo de otro estado que una fila mudada nombra viaja como reflejo (`filas_reflejo`).
+2. **Respaldo** de las dos bases en `respaldos-mudanza/<celda>-<hora>/` antes de tocar nada.
+3. **Copia** tabla por tabla en el orden de sus llaves, por tandas, con «insertar o poner al día»
+   (se puede repetir). Cada tanda quita los disparadores de la base, escribe y los vuelve a poner
+   en la MISMA transacción: un disparador de saldo no acredita dos veces lo que solo se copia.
+4. **Verificación** fila por fila (tipo y valor de cada columna) y saldo por saldo de los libros de
+   dinero (`libro`, `movimientos`, `saldo_cliente_movimientos`, `agente_libro`, `promo_gerente_libro`).
+   Una diferencia para todo.
+5. **Encendido:** directorio, estado en `CELDAS_ENCENDIDAS`, republicar, esperar verlo en la salud,
+   copia final de lo de última hora y su verificación, cierre de las sesiones de las cuentas mudadas
+   (vuelven a entrar una vez) y salida de la central (lo que otra fila de la central nombra queda allí
+   como reflejo).
+6. **Vuelta atrás:** la misma copia al revés (el estado → la central, con lo que pasó allá), su
+   verificación, borrar el directorio del estado y quitarlo de la variable. Quitarlo de la variable
+   sin copiar de vuelta perdería lo que pasó en el estado: por eso la vuelta es copia + variable.
+   Los respaldos de la mudanza se guardan treinta días en el almacén.
+
+**Por qué la central no conserva las filas activas:** si se quedaran, el reloj de la central seguiría
+operando sobre ellas (retiros, regalos, avisos) a la vez que el estado: doble pago. Se conservan en el
+respaldo de la mudanza, no en la base viva.
+
+### 8.6 Lo que sigue abierto
+
+- El panel no manda todavía `x-divoox-celda` en sus escrituras: el equipo edita lo de un estado
+  mirándolo (cabecera de la celda) o desde la lista `TODAS`, que marca `_celda` en cada fila.
+- El cruce de un viaje entre dos estados (§7.3) se queda en la base de la zona de origen; el destino
+  solo es un punto del mapa. Una retención de saldo entre bases no hace falta mientras cada cuenta
+  pague y cobre en su base.
+- Nota de la sesión del plan de escala (15 dic): que una celda admita número (`VE-CAR-1`) y que la
+  celda de una cuenta la diga solo el directorio. No cambia nada de esta fase.
+
+## 9. CONGELADO (15 dic 2026, orden de Richard por Gerencia)
+
+El código de celdas y bases queda congelado hasta aprobar el diseño nuevo. No se crean bases, no se
+enciende nada y no se sigue el enrutado ni el directorio. Lo de las secciones 8.1 a 8.6 queda en la
+rama sin entregar.
+
+**Error encontrado por la revisión externa, sin arreglar a propósito:** un nombre de celda con número
+(`VE-CAR-1`) rompe el token. `celdaDelToken` exige `^([a-z]{2,5})\.` y `prefijoDeCelda` solo quita el
+primer guion, así que el prefijo saldría `vecar-1`, no se reconocería y la sesión caería en la
+central. Además, sin sesión la cabecera de zona que manda el cliente decide la base de una cuenta
+nueva: el servidor no debe confiar en la celda que manda el cliente.
+
+Auditoría completa y propuesta de diseño (celdas opacas por capacidad, asignadas por el directorio
+central): `2026-12-15-celdas-auditoria-y-adr.md`.
+
+## 10. DESCONGELADO: una base por estado (16 dic 2026, orden de Richard)
+
+Richard, en la sesión de plan-escala: «La base de datos debe ser por estado… uno falla, quedan otros trabajando… el mismo
+plan, pero por estado… Lo que quiero es dividir las celdas. Entonces, trabajemos en eso.» La celda opaca por capacidad del
+ADR del 15 dic queda descartada: celda = estado. Los dos errores de la sección 9 quedan arreglados: el prefijo de la sesión
+admite números (`[a-z0-9]{2,8}`) y la base de una cuenta nueva la decide el servidor (C-CELDA-LA-DECIDE-EL-SERVIDOR). Se
+sumó el interruptor por estado (C-PAUSA-POR-ESTADO). Plan completo: `2026-12-16-adr-bases-por-estado.md`.

@@ -32,6 +32,14 @@ seguridad. Está escrito para que otra persona del equipo, u otra IA sin memoria
   variable (candado C-RESPALDO-REAL).
 - **Cuánto tarda:** copiar de una vez, entre 30 y 34 segundos, y restaurar, entre 36 y 44, con unas
   150.000 filas (medido en una vista previa, sección 3).
+- **Bases por estado (C-BASE-POR-PAIS, C-COPIA-A-SU-HORA):** cada estado encendido tiene su propia
+  copia diaria, con las mismas reglas de arriba, en `respaldos-celdas/<celda>/respaldos/<carpeta>/`
+  (la central sigue en `respaldos/`); la carpeta la decide solo `almacenDeCopias`. `/datos/salud` →
+  `celdas` dice la última copia completa de cada uno. Antes de mudar un estado, el guion de la
+  mudanza vuelca las dos bases en `respaldos-mudanza/<celda>-<hora>/central/` y `…/celda/`. Para
+  devolver un estado a la central no se restaura una copia: se usa la vuelta atrás del guion
+  (`node scripts/celdas/mudar-estado.mjs <sitio> <celda> vuelta`), que trae también lo que pasó en
+  el estado después de mudarlo.
 
 ## 2. La prueba automática (en cada corrida, sin tocar nada real)
 

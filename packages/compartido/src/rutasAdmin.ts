@@ -180,6 +180,9 @@ export const PERMISOS_RUTAS_ADMIN: Readonly<Record<string, PermisoRuta>> = {
   // C-ANUNCIOS-CON-TOPE: el interruptor de los anuncios internos (Configuración).
   'GET /admin/anuncios-internos': 'config.ver',
   'PUT /admin/anuncios-internos/:id': 'config.editar',
+  // C-PAUSA-POR-ESTADO: el interruptor de cada estado.
+  'GET /admin/estados-pausa': 'config.ver',
+  'PUT /admin/estados-pausa/:celda': 'config.editar',
   // C-COPIA-A-SU-HORA: la copia diaria de la base (la última, la que va en curso y el interruptor).
   'GET /admin/copia-base': 'config.ver',
   'PUT /admin/copia-base': 'config.editar',
@@ -721,6 +724,8 @@ export const PERMISOS_RUTAS_ADMIN: Readonly<Record<string, PermisoRuta>> = {
   'PUT /admin/ciudades-catalogo/:id': 'config.editar',
   'DELETE /admin/ciudades-catalogo/:id': 'config.editar',
   'PUT /admin/zonas': 'config.editar',
+  'GET /admin/zonas/estados-oficiales': 'config.ver',
+  'POST /admin/zonas/estados-oficiales': 'config.editar',
   'PATCH /admin/zonas/:id': 'config.editar',
   'GET /admin/zonas/:id/areas': 'config.ver',
   'POST /admin/zonas/:id/areas': 'config.editar',
@@ -1024,6 +1029,8 @@ export const ALCANCE_RUTAS_ADMIN: Readonly<Record<string, AlcanceRuta>> = {
   'PUT /admin/versiones-app': CONFIG,
   'GET /admin/anuncios-internos': CONFIG,
   'PUT /admin/anuncios-internos/:id': CONFIG,
+  'GET /admin/estados-pausa': CONFIG,
+  'PUT /admin/estados-pausa/:celda': CONFIG,
   'GET /admin/copia-base': CONFIG,
   'PUT /admin/copia-base': CONFIG,
   'GET /admin/viajes/dinamica/:servicio/:zona': CONFIG,
@@ -1526,6 +1533,8 @@ export const ALCANCE_RUTAS_ADMIN: Readonly<Record<string, AlcanceRuta>> = {
   'PUT /admin/ciudades-catalogo/:id': CONFIG,
   'DELETE /admin/ciudades-catalogo/:id': CONFIG,
   'PUT /admin/zonas': CONFIG,
+  'GET /admin/zonas/estados-oficiales': CONFIG,
+  'POST /admin/zonas/estados-oficiales': CONFIG,
   'PATCH /admin/zonas/:id': CONFIG,
   'GET /admin/zonas/:id/areas': CONFIG,
   'POST /admin/zonas/:id/areas': CONFIG,

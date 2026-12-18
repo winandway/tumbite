@@ -178,7 +178,9 @@ describe('C-BASE-POR-PAIS: en Venezuela la celda es el ESTADO (orden del 9 dic, 
   } as Env;
 
   it('cada estado tiene su base con el nombre que va en el panel', () => {
-    expect(CELDAS).toEqual({
+    // C-TERRITORIOS-VE: EE. UU. y los 25 territorios de Venezuela (territorios.test.ts los recorre).
+    expect(Object.keys(CELDAS)).toHaveLength(26);
+    expect(CELDAS).toMatchObject({
       US: 'DB_US',
       'VE-MER': 'DB_VE_MERIDA',
       'VE-BOL': 'DB_VE_BOLIVAR',
@@ -197,9 +199,19 @@ describe('C-BASE-POR-PAIS: en Venezuela la celda es el ESTADO (orden del 9 dic, 
     expect(celdaDeZona('VE-ARA-MARACAY')).toBe('VE-ARA');
     expect(celdaDeZona('VE-CAR-VALENCIA')).toBe('VE-CAR');
     expect(celdaDeZona('US-NOVI')).toBe('US');
-    // Sin base todavía (Portuguesa, Zulia) o de revisión: la central.
-    expect(celdaDeZona('VE-AGUABLANCA')).toBeNull();
+    // Las zonas viejas sin estado en el id, por su estado en `zonas.region` (producción, 15 dic):
+    // Agua Blanca, Guachizón y Mérida son de Mérida (L); Guacara, Bejuma, Mariara y Miranda, de
+    // Carabobo (G). Antes Guacara y compañía quedaban en la central: sus 66 cuentas se habrían
+    // quedado fuera de la base de Carabobo.
+    expect(celdaDeZona('VE-AGUABLANCA')).toBe('VE-MER');
+    expect(celdaDeZona('VE-GUACHIZON')).toBe('VE-MER');
+    expect(celdaDeZona('VE-MERIDA')).toBe('VE-MER');
+    for (const z of ['VE-GUACARA', 'VE-BEJUMA', 'VE-MARIARA', 'VE-MIRANDA'])
+      expect(celdaDeZona(z)).toBe('VE-CAR');
+    // Sin su estado oficial a la mano (Zulia, Táchira) o de revisión: la central. Con `zonas.region`,
+    // su territorio (C-TERRITORIOS-VE, territorios.test.ts).
     expect(celdaDeZona('VE-CAJASECA')).toBeNull();
+    expect(celdaDeZona('VE-UMUQUENA')).toBeNull();
     expect(celdaDeZona('VE-ZZ-REVIEW')).toBeNull();
     expect(celdaDeZona('')).toBeNull();
   });
