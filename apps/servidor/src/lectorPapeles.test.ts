@@ -168,3 +168,57 @@ describe('C-LECTOR-PAPELES: las placas ya subidas que no coinciden se vuelven a 
     expect(pedidas).toHaveLength(1);
   });
 });
+
+describe('C-LECTOR-PAPELES (revisor): sin respuesta del lector, la placa no se pierde de la relectura', () => {
+  afterEach(() => usarModeloVerificacion(null));
+
+  it('con el proveedor caído no avanza el cursor; cuando vuelve, la lee', async () => {
+    const db = crearBasePruebas();
+    await db
+      .prepare(
+        "INSERT INTO usuarios (id, nombre, correo, clave_hash, rol) VALUES ('c-tope', 'Conductor Prueba', 'c-tope@prueba.test', 'x', 'repartidor')",
+      )
+      .run();
+    await db
+      .prepare(
+        "INSERT INTO vehiculos (id, conductor_id, tipo, placa) VALUES ('v-tope', 'c-tope', 'moto', 'AA4X83W')",
+      )
+      .run();
+    await db
+      .prepare(
+        `INSERT INTO vehiculo_documentos (id, vehiculo_id, tipo, clave, placa_leida, creado_en)
+         VALUES ('d-tope', 'v-tope', 'foto_placa', 'vehiculos/c-tope/v-tope/d-tope.jpg', 'AA483H', '2026-12-17 17:58:45')`,
+      )
+      .run();
+    const env = {
+      DEEPSEEK_API_KEY: 'llave-de-prueba',
+      BUCKET: {
+        get: () =>
+          Promise.resolve({
+            httpMetadata: { contentType: 'image/jpeg' },
+            arrayBuffer: () => Promise.resolve(new Uint8Array([1, 2, 3]).buffer),
+          }),
+      },
+    } as unknown as Env;
+    const { releerPlacas } = await import('./relecturaPlacas');
+    usarModeloVerificacion(() => Promise.reject(new Error('proveedor caído')));
+    expect(await releerPlacas(env, db)).toEqual({ leidas: 0, corregidas: 0, estado: 'sigue' });
+    expect(await releerPlacas(env, db)).toEqual({ leidas: 0, corregidas: 0, estado: 'sigue' });
+    usarModeloVerificacion(async () => ({
+      texto: JSON.stringify({
+        clase: 'placa',
+        legible: true,
+        placa: 'AA4X83W',
+        confianza: 88,
+        titular: '',
+      }),
+      entrada: 1300,
+      salida: 30,
+    }));
+    expect(await releerPlacas(env, db)).toEqual({ leidas: 1, corregidas: 1, estado: 'sigue' });
+    const f = await db
+      .prepare("SELECT placa_leida FROM vehiculo_documentos WHERE id = 'd-tope'")
+      .first<{ placa_leida: string }>();
+    expect(f?.placa_leida).toBe('AA4X83W');
+  });
+});

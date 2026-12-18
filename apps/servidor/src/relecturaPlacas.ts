@@ -1,6 +1,6 @@
 import type { Env } from './env';
 import { normalizarPlaca } from './placaCruzada';
-import { leerPlacaDeVehiculo } from './verificacionIa';
+import { leerPlacaDeVehiculo, permisoIaVigente } from './verificacionIa';
 
 /**
  * C-LECTOR-PAPELES (17 dic 2026, Richard por Gerencia, caso de VE-PUE-000257) — todos los países. Las
@@ -70,11 +70,17 @@ export async function releerPlacas(
       continue;
     }
     if (leidas >= PLACAS_POR_VUELTA) break;
-    ultima = f;
-    leidas += 1;
+    // Sin permiso (eligió revisión solo por una persona, o el iPhone espera su «sí»): se salta.
+    if (!(await permisoIaVigente(db, f.conductor))) {
+      ultima = f;
+      continue;
+    }
     const obj = await env.BUCKET.get(f.clave);
     const mime = obj?.httpMetadata?.contentType ?? 'image/jpeg';
-    if (!obj || !mime.startsWith('image/')) continue;
+    if (!obj || !mime.startsWith('image/')) {
+      ultima = f;
+      continue;
+    }
     const l = await leerPlacaDeVehiculo(
       env,
       db,
@@ -82,7 +88,12 @@ export async function releerPlacas(
       { bytes: new Uint8Array(await obj.arrayBuffer()), mime },
       f.placa,
     ).catch(() => null);
-    if (!l?.placa) continue;
+    // Revisor: sin respuesta (tope del día, sin llave, fallo del proveedor) la fila NO se da por
+    // leída: el cursor se queda antes de ella y se reintenta en otra vuelta, sin escribir nada.
+    if (!l) break;
+    ultima = f;
+    leidas += 1;
+    if (!l.placa) continue;
     if (l.placa !== normalizarPlaca(f.leida)) corregidas += 1;
     await db
       .prepare(
