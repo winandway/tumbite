@@ -1,0 +1,14 @@
+## C-DINERO-SIGUE-A-LA-CUENTA · el dinero de una persona vive siempre en la base de su cuenta (18 dic 2026, Gerencia por orden de Richard: saldo de una sola fuente) — Venezuela y todos · servidor (mudanza) y guion de la mudanza
+
+- **Qué se rompió:** el plan de la mudanza de un estado decidía de quién era cada fila de dinero por la ZONA donde se movió o por el VIAJE o PEDIDO que la causó, no por la cuenta. Al mudar Carabobo, el saldo cargado en Valencia por una clienta de Mérida, o la carga de un conductor de Aragua hecha en Valencia, se habría ido a la base de Carabobo, y su cuenta se habría quedado en la central. El saldo de esa persona quedaba partido entre dos bases: en su base vería menos dinero del que tiene. La verificación de la mudanza no lo veía, porque solo comparaba los saldos de las cuentas que se mudaban.
+- **Causa real:** en el paso 0 del plan, toda fila con `zona_id` se decidía por su zona, y eso incluía `saldo_cliente_lotes`, `cargas_saldo_conductor`, `recargas_pago_movil`, `retiros_pago_movil` y `usos_cupon_divoox`. En las pasadas, una fila heredaba el dueño de la PRIMERA referencia decidida: en `libro` y `movimientos` va primero el pedido; en `deudas_pasajero`, `usos_saldo_divoox` y `regalos_en_revision`, la operación. Dentro de un mismo estado da igual. Con personas de otro estado (visitantes, conductores que cruzan) se parte el saldo.
+- **Qué se hizo:**
+  - `DINERO_DE_LA_CUENTA` en `apps/servidor/src/mudanza.ts`: cada tabla de dinero con la columna de su cuenta dueña. El plan decide esas filas solo por esa columna, nunca por la zona, el viaje o el pedido.
+  - Detector nuevo `dineroAjeno` en el paso «verificar»: cuenta las filas de dinero que quedaron en el destino a nombre de una cuenta que allí es solo reflejo. Tiene que dar cero.
+  - El guion `scripts/celdas/mudar-estado.mjs` se para si `dineroAjeno` no está vacío, o si el servidor no lo informa.
+  - Es la base del modo visitante (C-MODO-VISITANTE): una cuenta y su dinero viven juntos, en una sola base.
+- **Cómo comprobar (vista en ROJO antes del arreglo):** `mudanza.test.ts` → «C-DINERO-SIGUE-A-LA-CUENTA». Sin el arreglo, el lote de María (Mérida) cargado en Valencia termina en la base de Carabobo: falla con `expected +0 to be 1`. Si además se apaga solo el arreglo del plan, el detector marca `{ cargas_saldo_conductor: 1, saldo_cliente_lotes: 1 }`. Ambas cosas se vieron en rojo el 18 dic 2026.
+- **Qué NO tocar:**
+  - No quitar una tabla de `DINERO_DE_LA_CUENTA` ni cambiar su columna sin mirar de qué columna suma su saldo el código.
+  - Una tabla de dinero nueva entra en el mapa en el mismo cambio que la crea.
+  - Las tablas del dinero de los agentes y de los comercios (`ventas_saldo_agente`, `cobros_efectivo`, `ventas_saldo_comercio`) se quedan con su zona a propósito: el agente es un negocio local del estado.

@@ -58,6 +58,36 @@ export const NO_SE_MUDAN: ReadonlySet<string> = new Set([
 ]);
 
 /**
+ * C-DINERO-SIGUE-A-LA-CUENTA (18 dic 2026): el dinero de una persona vive SIEMPRE en la base de su
+ * cuenta, nunca en la de la zona donde se movió ni en la del viaje o pedido que lo causó. Si no, al mudar
+ * un estado el saldo de una cuenta de otro estado (una clienta de Mérida que recargó en Valencia, un
+ * conductor de Aragua que cobró un viaje en Valencia) quedaría partido entre dos bases. Tabla → la
+ * columna de la cuenta dueña del dinero. El plan decide el dueño de estas filas SOLO por esa columna.
+ */
+export const DINERO_DE_LA_CUENTA: ReadonlyMap<string, string> = new Map([
+  ['libro', 'cuenta_id'],
+  ['movimientos', 'usuario_id'],
+  ['saldo_cliente_movimientos', 'cliente_id'],
+  ['saldo_cliente_lotes', 'cliente_id'],
+  ['saldo_cliente_consumos', 'cliente_id'],
+  ['promo_gerente_libro', 'persona_id'],
+  ['cargas_saldo_conductor', 'conductor_id'],
+  ['pagos_regalo_conductor', 'conductor_id'],
+  ['metas_bono_premios', 'conductor_id'],
+  ['rewards_reservas', 'repartidor_id'],
+  ['retiros_pago_movil', 'conductor_id'],
+  ['recargas_pago_movil', 'conductor_id'],
+  ['deudas_pasajero', 'cliente_id'],
+  ['usos_saldo_divoox', 'cliente_id'],
+  ['usos_cupon_divoox', 'cliente_id'],
+  ['regalos_en_revision', 'cliente_id'],
+  ['creditos_regalo', 'usuario_id'],
+  ['premios_referido', 'beneficiario_id'],
+  ['retiros', 'usuario_id'],
+  ['recargas', 'usuario_id'],
+]);
+
+/**
  * Catálogos de toda la plataforma: viven en la central y cada celda tiene una copia exacta que la
  * réplica mantiene al día (`replicarGlobales`). Nunca se escriben en una celda.
  */
@@ -322,6 +352,8 @@ export async function planDeMudanza(
         d.set(k, 'fuera');
         continue;
       }
+      // C-DINERO-SIGUE-A-LA-CUENTA: la zona donde se movió el dinero no decide nada.
+      if (DINERO_DE_LA_CUENTA.has(n)) continue;
       const zona = n === 'zonas' ? f.id : f.zona_id;
       if (zona !== null && zona !== undefined && String(zona) !== '')
         d.set(
@@ -347,8 +379,11 @@ export async function planDeMudanza(
         for (const f of filas.get(n) ?? []) {
           const k = llaveFila(t, f);
           if (d.has(k)) continue;
+          const deLaCuenta = DINERO_DE_LA_CUENTA.get(n);
           for (const r of t.referencias) {
             if (!r.dueno) continue;
+            // C-DINERO-SIGUE-A-LA-CUENTA: el dinero solo hereda el dueño de su cuenta.
+            if (deLaCuenta && r.columna !== deLaCuenta) continue;
             const destino = llaveDestino(r.tabla, r.columnaDestino, f[r.columna]);
             const suyo = destino ? dueno.get(r.tabla)?.get(destino) : undefined;
             if (suyo) {
@@ -636,6 +671,31 @@ export async function saldos(db: D1Database, cuentas: string[]) {
 }
 
 /** Quita del origen las filas mudadas (hijos primero), en una transacción por tanda y sin disparadores. */
+/** C-DINERO-SIGUE-A-LA-CUENTA: dinero de una base a nombre de cuentas que allí son solo reflejo. */
+export async function dineroAjeno(db: D1Database): Promise<Record<string, number>> {
+  // Solo las tablas que existen en esa base (una base vieja puede no tener alguna todavía).
+  const { results } = await db
+    .prepare("SELECT name FROM sqlite_master WHERE type = 'table'")
+    .all<{ name: string }>();
+  const hay = new Set(results.map((x) => x.name));
+  const tablas = [...DINERO_DE_LA_CUENTA].filter(([t]) => hay.has(t));
+  const ajeno: Record<string, number> = {};
+  if (!tablas.length || !hay.has('usuarios')) return ajeno;
+  const r = await db.batch(
+    tablas.map(([tabla, cuenta]) =>
+      db.prepare(
+        `SELECT COUNT(*) AS n FROM ${comillas(tabla)}
+          WHERE ${comillas(cuenta)} IN (SELECT id FROM usuarios WHERE clave_hash = '!reflejo')`,
+      ),
+    ),
+  );
+  tablas.forEach(([tabla], i) => {
+    const n = Number((r.at(i)?.results?.[0] as { n?: number } | undefined)?.n ?? 0);
+    if (n) Reflect.set(ajeno, tabla, n);
+  });
+  return ajeno;
+}
+
 export async function quitarFilas(origen: D1Database, t: Tabla, llaves: string[]) {
   if (!llaves.length) return 0;
   const disp = await disparadores(origen);
@@ -686,6 +746,11 @@ export type Avance = {
   /** Filas que no quedaron iguales (tabla → llaves). Vacío = todo igual. */
   diferencias: Record<string, string[]>;
   saldosIguales?: boolean;
+  /**
+   * C-DINERO-SIGUE-A-LA-CUENTA: filas de dinero que quedaron en el destino a nombre de una cuenta que
+   * allí es solo un reflejo (vive en otra base). Tiene que ser cero: si no, ese saldo quedó partido.
+   */
+  dineroAjeno?: Record<string, number>;
   plan?: Plan;
 };
 
@@ -952,6 +1017,7 @@ export async function pasoDeMudanza(
       const cuentas = plan.mudar.usuarios ?? [];
       const [s1, s2] = await Promise.all([saldos(origen, cuentas), saldos(destino, cuentas)]);
       a.saldosIguales = s1.size === s2.size && [...s1].every(([k, v]) => s2.get(k) === v);
+      a.dineroAjeno = await dineroAjeno(destino);
     }
   }
   await guardarAvance(almacen, a);

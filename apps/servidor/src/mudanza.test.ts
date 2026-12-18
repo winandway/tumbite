@@ -196,6 +196,66 @@ describe('la mudanza de un estado (C-BASE-POR-PAIS fase 3)', { timeout: 60_000 }
     expect(String(r.datos.token)).toMatch(/^vecar\./);
   });
 
+  it('C-DINERO-SIGUE-A-LA-CUENTA: el saldo de una cuenta de otro estado no se muda con la zona donde se movió', async () => {
+    const m = mundo();
+    const ana = await m.cuenta('VE-CAR-VALENCIA');
+    const maria = await m.cuenta('VE-MER-ELVIGIA');
+    const pedro = await m.cuenta('VE-MER-ELVIGIA', 'repartidor');
+    await m.cuenta('VE-CAR-VALENCIA', 'repartidor');
+    // María (de Mérida) recibió un saldo en Valencia; Pedro (de Mérida) cargó saldo trabajando en Valencia.
+    await m.DB.prepare(
+      `INSERT INTO saldo_cliente_lotes (id, cliente_id, moneda, tipo, origen, zona_id, monto_inicial, restante, movimiento_ref)
+       VALUES ('lote-maria', ?, 'USD', 'prepago', 'prepago', 'VE-CAR-VALENCIA', 500, 500, 'ref-lote-maria')`,
+    )
+      .bind(maria.id)
+      .run();
+    await m.DB.prepare(
+      `INSERT INTO cargas_saldo_conductor (id, conductor_id, zona_id, pais, moneda, monto, tipo)
+       VALUES ('carga-pedro', ?, 'VE-CAR-VALENCIA', 'VE', 'USD', 300, 'manual')`,
+    )
+      .bind(pedro.id)
+      .run();
+    // Y Ana (de Carabobo) recibió el suyo en El Vigía: se va con ella.
+    await m.DB.prepare(
+      `INSERT INTO saldo_cliente_lotes (id, cliente_id, moneda, tipo, origen, zona_id, monto_inicial, restante, movimiento_ref)
+       VALUES ('lote-ana', ?, 'USD', 'prepago', 'prepago', 'VE-MER-ELVIGIA', 200, 200, 'ref-lote-ana')`,
+    )
+      .bind(ana.id)
+      .run();
+    for (const paso of ['plan', 'copiar'] as const) await m.correr('ida', paso);
+    const v = await m.correr('ida', 'verificar');
+    expect(v.diferencias).toEqual({});
+    expect(v.saldosIguales).toBe(true);
+    expect(v.dineroAjeno).toEqual({});
+    for (const paso of ['directorio', 'sesiones', 'quitar'] as const) await m.correr('ida', paso);
+    // El dinero de María y de Pedro sigue en la central, donde viven sus cuentas.
+    expect(
+      await m.contar(m.DB, "SELECT COUNT(*) AS n FROM saldo_cliente_lotes WHERE id = 'lote-maria'"),
+    ).toBe(1);
+    expect(
+      await m.contar(
+        m.DB,
+        "SELECT COUNT(*) AS n FROM cargas_saldo_conductor WHERE id = 'carga-pedro'",
+      ),
+    ).toBe(1);
+    expect(
+      await m.contar(
+        m.DB_VE_CARABOBO,
+        "SELECT COUNT(*) AS n FROM saldo_cliente_lotes WHERE id = 'lote-maria'",
+      ),
+    ).toBe(0);
+    // El de Ana se fue con ella a Carabobo.
+    expect(
+      await m.contar(
+        m.DB_VE_CARABOBO,
+        "SELECT COUNT(*) AS n FROM saldo_cliente_lotes WHERE id = 'lote-ana'",
+      ),
+    ).toBe(1);
+    expect(
+      await m.contar(m.DB, "SELECT COUNT(*) AS n FROM saldo_cliente_lotes WHERE id = 'lote-ana'"),
+    ).toBe(0);
+  });
+
   it('la vuelta atrás devuelve todo a la central y las cuentas vuelven a entrar allí', async () => {
     const m = mundo();
     const ana = await m.cuenta('VE-CAR-VALENCIA');

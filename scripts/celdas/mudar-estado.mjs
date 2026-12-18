@@ -241,13 +241,20 @@ async function paso(nombre, sentido) {
 
 function revisar(v, etapa) {
   const malas = Object.entries(v.avance.diferencias ?? {});
-  if (malas.length || v.avance.saldosIguales !== true) {
-    console.error(JSON.stringify(v.avance.diferencias, null, 2));
+  // C-DINERO-SIGUE-A-LA-CUENTA: dinero a nombre de una cuenta que en el destino es solo reflejo.
+  // Un servidor viejo no lo informa (undefined): entonces la parada es igual, porque no se puede saber.
+  const ajeno = v.avance.dineroAjeno;
+  const conAjeno = !ajeno || Object.keys(ajeno).length > 0;
+  if (malas.length || v.avance.saldosIguales !== true || conAjeno) {
+    console.error(
+      JSON.stringify({ diferencias: v.avance.diferencias, dineroAjeno: ajeno }, null, 2),
+    );
     throw new Error(
-      `PARADA en ${etapa}: ${malas.length} tablas con diferencias; saldos iguales: ${v.avance.saldosIguales}. No se sigue.`,
+      `PARADA en ${etapa}: ${malas.length} tablas con diferencias; saldos iguales: ${v.avance.saldosIguales}; ` +
+        `dinero ajeno: ${ajeno ? JSON.stringify(ajeno) : 'el servidor no lo informa'}. No se sigue.`,
     );
   }
-  decir(`${etapa}: todas las filas iguales y los saldos del libro iguales`);
+  decir(`${etapa}: todas las filas iguales, los saldos del libro iguales y ningún dinero partido`);
 }
 
 const resumen = (p) => {
