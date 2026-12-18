@@ -375,6 +375,7 @@ commit regenera este índice solo (C-CANDADOS-UN-ARCHIVO).
 - [C-DESPACHO-CATALOGO--2](docs/candados/C-DESPACHO-CATALOGO--2.md) · C-DESPACHO-CATALOGO · arreglos de la revisión (NXT-6x, 3 nov 2026). Todos los países.
 - [C-DESPACHO-CATALOGO--3](docs/candados/C-DESPACHO-CATALOGO--3.md) · C-DESPACHO-CATALOGO · arreglos de la revisión (NXT-6y, 3 nov 2026). Todos los países.
 - [C-DESPACHO-CATALOGO](docs/candados/C-DESPACHO-CATALOGO.md) · C-DESPACHO-CATALOGO (NXT-6, 3 nov 2026). Todos los países.
+- [C-DESPACHO-LIVIANO](docs/candados/C-DESPACHO-LIVIANO.md) · C-DESPACHO-LIVIANO · preguntar por las ofertas no prepara la vista de elegibles si no hay viaje (18 dic 2026, Gerencia) — todos los países · servidor
 - [C-DESPACHO-LOTES](docs/candados/C-DESPACHO-LOTES.md) · C-DESPACHO-LOTES (ETP-5, 3 nov 2026). Todos los países.
 - [C-DESPACHO-POR-RONDAS](docs/candados/C-DESPACHO-POR-RONDAS.md) · C-DESPACHO-POR-RONDAS · el reparto no deja sin oferta a un conductor conectado: ubicación vigente de 3 minutos y búsqueda que se amplía por rondas, como Uber y DiDi (17 dic 2026, Richard por Gerencia, emergencia de El Vigía) — todos los países · servidor
 - [C-DESPACHO-SALDO-ETAPAS](docs/candados/C-DESPACHO-SALDO-ETAPAS.md) · C-DESPACHO-SALDO-ETAPAS (ETP-1, 3 nov 2026). Venezuela y Colombia (cobro directo); el resto no cambia.
