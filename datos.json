@@ -1,55 +1,43 @@
 {
-  "actualizado": "2026-12-08 09:30",
+  "actualizado": "2026-12-18 13:30",
   "version": "fe71f3f",
-  "ahora": "7 dic: publicado el control de la ubicación del equipo, el aviso de versión nueva y «Operación de ciudad». La app de conductores noventa y cuatro está enviada a Google. El contrato de José, con Valencia y Maracay, está listo para firmar. Se prepara la pantalla para elegir vehículo.",
-  "proximo": [
-    {
-      "quien": "ia",
-      "titulo": "Subir el cliente de Android y las imágenes nuevas de las fichas",
-      "detalle": "El cliente sube a Google Play en cuanto la ficha declare las fotos de la puerta. Las imágenes nuevas de las tres fichas (ya hechas con el diseño nuevo) se suben cuando Google termine las revisiones en curso, para no cancelarlas."
-    },
-    {
-      "quien": "ia",
-      "titulo": "Compilación nueva de las apps con Carro fase 2",
-      "detalle": "Las pantallas de categorías, paradas y tarifa dinámica ya están en el código; llegan a las tiendas con la próxima compilación (con permiso de Gerencia y cuando Google termine su revisión)."
-    },
-    {
-      "quien": "ia",
-      "titulo": "Carrusel de bienvenida en las tres apps",
-      "detalle": "Cuatro o cinco láminas con capturas reales al abrir la app por primera vez, como los grandes. Primero el estudio, después la construcción y la compilación nueva."
-    },
-    {
-      "quien": "richard",
-      "titulo": "Confirmar el prepago de conductores",
-      "detalle": "País y porcentaje (la propuesta es Venezuela y Colombia al 10 %). Está listo y frenado hasta tu sí."
-    },
-    {
-      "quien": "richard",
-      "titulo": "Compra real de 1 dólar y prueba en la calle",
-      "detalle": "Es lo único que falta para encender Comida en Miami."
-    },
-    {
-      "quien": "ia",
-      "titulo": "Seguir puliendo pantallas",
-      "detalle": "Repaso continuo de las tres apps en los dos idiomas con cada cambio."
-    }
-  ],
+  "ahora": "18 dic, lanzamiento de Valencia: búsqueda de conductores más amplia en Venezuela, campaña de clientes de Valencia subiendo a 85 dólares al día, 100 dólares más de saldo para vender al Gerente de Valencia y Driver 0.1.125 anunciada como la más nueva.",
+  "proximo": "Arreglo de las ofertas en el servidor (emergencia), mudanza de Carabobo a su propia base a las 3:15 de la tarde, corte de versiones viejas de Driver a las 10 de la noche.",
   "esperando": [
     {
-      "id": "recargar-sms-masivo",
+      "prioridad": "alta",
+      "titulo": "Pedirle al Gerente de Valencia que conecte carros hoy (solo hay 4 disponibles)",
+      "para": "Valencia, Carro",
+      "destraba": "Que los pedidos de carro reciban oferta en el lanzamiento",
+      "hecho": false,
+      "numero": 47,
+      "id": "gerente-valencia-carros"
+    },
+    {
+      "prioridad": "alta",
+      "titulo": "Registrarte en Driver con la cuenta de conductor de prueba para el video de Apple (el resto lo hago yo)",
+      "para": "Apple, Driver iPhone",
+      "destraba": "Grabar el video que pide Apple y mandar Driver a revisión",
+      "hecho": false,
+      "numero": 46,
+      "id": "cuenta-prueba-driver-novi"
+    },
+    {
+      "id": "bono-quitar-corte",
       "numero": 45,
       "prioridad": "alta",
-      "titulo": "Recargar saldo en SMS Masivo Venezuela",
-      "para": "Entra a tu cuenta de SMS Masivo Venezuela y recarga saldo. Desde el 3 de diciembre los mensajes de texto de respaldo no salen: quien no tiene WhatsApp en ese número no recibe el código para confirmar su celular.",
-      "destraba": "Que las personas sin WhatsApp reciban el código y confirmen su celular.",
+      "titulo": "Quitar la fecha de corte de la bienvenida de clientes",
+      "para": "Solo el dueño puede hacerlo. Recarga el panel de operaciones y entra a Configuración, luego «Regalos automáticos de Saldo Divoox», luego «Corte de la bienvenida de clientes». En «Motivo del cambio» escribe: orden de Richard 9 dic. Toca «Quitar la fecha» en la primera fila. No toques la segunda (el vencimiento del saldo).",
+      "destraba": "Que los clientes nuevos vuelvan a recibir el saldo de bienvenida, dentro del cupo de cada ciudad. Hasta entonces no lo reciben.",
       "hecho": false
     },
     {
+      "id": "recargar-sms-masivo",
       "numero": 44,
-      "id": "apple-videos-iphone",
       "prioridad": "alta",
-      "titulo": "Graba en tu iPhone los tres videos para Apple",
-      "para": "Con tus videos se envían las tres apps a revisión. La guía paso a paso está en tu carpeta de entregas.",
+      "titulo": "Recargar saldo en SMS Masivo Venezuela",
+      "para": "Entra a tu cuenta de SMS Masivo Venezuela y recarga saldo. Desde el 3 de diciembre los mensajes de texto de respaldo no salen («saldo insuficiente»): quien no tiene WhatsApp en ese número no recibe el código para confirmar su celular. Avísame al recargar y compruebo que vuelvan a salir.",
+      "destraba": "Que las personas sin WhatsApp reciban el código por mensaje de texto y confirmen su celular.",
       "hecho": false
     },
     {
@@ -406,14 +394,6 @@
       "para": "Con tu cuenta de Google (la que verificó los dos dominios), en Search Console, propiedad tumbite.com, Ajustes, Cambio de dirección: elegir divoox.com, tocar Validar y actualizar, y Confirmar el cambio. Las páginas de tumbite.com ya llevan a divoox.com; esto hace que Google pase los resultados más rápido.",
       "numero": 42,
       "destraba": "Que Google cambie más rápido los resultados de tumbite.com por divoox.com."
-    },
-    {
-      "id": "devolver-no-show-7f6c43",
-      "prioridad": "media",
-      "titulo": "¿Devolver 0,75 dólares al pasajero del viaje 7F6C43 de Guayana?",
-      "para": "Decir sí o no. El conductor marcó «no se presentó» a 1,4 km del punto y el cargo ya se cobró. El fallo ya está arreglado para todos.",
-      "numero": 46,
-      "destraba": "Cerrar el caso del cobro injusto."
     }
   ],
   "terceros": [
@@ -594,54 +574,69 @@
   ],
   "bitacora": [
     {
-      "fecha": "2026-12-08",
-      "titulo": "Retiro por pago móvil con el Gerente de Zona, en vivo",
-      "texto": "Venezuela y países sin Stripe. En Driver, «Retirar a mi banco» pide banco, cédula y celular y el monto, y el retiro queda «En proceso». El Gerente de Zona lo ve en «Retiros», transfiere y sube la captura; sin captura no se marca pagado. El conductor recibe «Tu retiro fue pagado». Solo se retiran las ganancias de las carreras: el bono y el saldo promocional no salen. También se puede cobrar en la oficina del Gerente. Guías en español y en inglés. La app Driver va a Google Play con el visto bueno del auditor."
+      "fecha": "2026-12-18",
+      "titulo": "Valencia: más conductores para cada pedido y más saldo para vender",
+      "texto": "Venezuela, Moto y Carro. Por orden de Richard. La búsqueda de conductores empieza más lejos (5 km en moto, 6 en carro) y se abre 6 km por minuto, con los mismos topes. El Gerente de Valencia recibió 100 dólares más de saldo para vender (ahora 200). Driver 0.1.125 quedó anunciada como la más nueva. La campaña de clientes de Valencia sube de 35 a 85 dólares al día en tres saltos. El candado de partes estables pasa a bloqueo en el próximo tren. Hecho y comprobado en el panel."
     },
     {
-      "fecha": "2026-12-08",
-      "titulo": "Promoción de cinco carreras programada y el regalo viejo vence el 17",
-      "texto": "Venezuela. Del 12 al 31 de diciembre, quien complete cinco carreras pagadas recibe 5 dólares de saldo, válido 30 días. Tope de cien personas, así que lo máximo son 500 dólares; se cambia en el panel, en Regalos Divoox. El regalo de bienvenida que los clientes no han usado vence al terminar el 17. En el mismo panel se ve el dinero de regalos de los conductores. Publicado y en vivo."
+      "fecha": "2026-12-17",
+      "titulo": "La Blanca y Caño Seco: 3 dólares de día y 5 desde las 9 de la noche",
+      "texto": "Venezuela, El Vigía, Moto. Por orden de Richard. Diecinueve sectores entre El Vigía y La Blanca cobran igual: 3 dólares de día y 5 desde las 9 de la noche hasta las 5 de la mañana, de ida y de vuelta. Se cargan de una vez en Viajes, en «Grupo de sectores con un mismo precio», y el precio se sube o se baja al momento, sin publicar nada. Sirve para cualquier ciudad. Publicado y comprobado en vivo: 38 rutas activas a 3 y 5 dólares, y la noche de El Vigía va de 9 de la noche a 5 de la mañana."
     },
     {
-      "fecha": "2026-12-08",
-      "titulo": "La foto del vehículo tiene que mostrar el vehículo",
-      "texto": "Todos los países. Al subir la foto del frente, del lado o del interior del vehículo, la revisión automática mira qué muestra. Si es una captura de pantalla, la foto de una pantalla u otra cosa, la foto no entra y al conductor le sale en el momento qué pasó y cómo tomarla bien. Una moto vieja, oscura o un poco borrosa sí pasa. A la tercera vez la foto entra igual, marcada en rojo para que la decida el equipo, y en la ficha se ve lo que vio la revisión. Vale en la app Driver y por WhatsApp. Publicado y comprobado en vivo."
+      "fecha": "2026-12-17",
+      "titulo": "Viaje directo con el código del conductor",
+      "texto": "Todos los países; nace para la fila de taxis de El Vigía. Cuando el pasajero ya está con su conductor, toca «¿Ya estás con tu conductor?», escribe su código de cuatro números o escanea su QR, y el viaje le llega solo a ese conductor por 60 segundos. Si no lo toma, pasa al más cercano y se le avisa al pasajero. El conductor tiene que estar conectado y a 200 metros o menos; hay topes para que nadie se salte la fila. El precio, la comisión y el bono no cambian. Guías en Docs con capturas reales en español y en inglés. Espera su tren para llegar a la web; las apps van en su próximo paquete."
+    },
+    {
+      "fecha": "2026-12-16",
+      "titulo": "Una base de datos por estado y los dos primeros arreglos de la fase cero",
+      "texto": "Venezuela (las bases por estado) y todos los países (la fase cero). Sin publicar todavía: en verificación. Por decisión de Richard, cada estado de Venezuela con movimiento tendrá su propia base de datos: si una falla, los demás estados siguen trabajando. Dentro de cada estado va la fase cero entera. El primer arreglo, la comisión del conductor que se aparta y se cobra una sola vez en cada vuelta, pasó la verificación completa y espera su tren. El segundo, el orden del reparto con un turno para cada ciudad y su interruptor en Configuración, está en verificación."
+    },
+    {
+      "fecha": "2026-12-15",
+      "titulo": "Panel nuevo para los Gerentes y verificaciones de su ciudad",
+      "texto": "Todos los países, arranca en Venezuela. Sin publicar todavía: está en verificación. El panel de los Gerentes de Zona y de Operaciones ahora tiene el mismo menú lateral negro del panel de control, ordenado por uso. Cada Gerente puede revisar y decidir la verificación de los conductores de su ciudad, después del robot, con un permiso que se enciende por persona. Suma En vivo con mapa, Pánico, Quejas y Grupos de WhatsApp, cada uno con su permiso. En Soporte, los chats resueltos ya no vuelven a pendientes. En Driver, la billetera muestra a todo el equipo de la ciudad con su WhatsApp, y la tarjeta del saldo explica cómo recargar de verdad."
+    },
+    {
+      "fecha": "2026-12-13",
+      "titulo": "El reloj de las tareas de cada hora vuelve a correr completo",
+      "texto": "Todos los países. En vivo. Desde las ocho de la mañana, hora universal, dieciocho tareas de cada hora no corrían: la tasa del Banco Central, las cuentas trabadas, los regalos atrasados, los recordatorios de documentos y los resúmenes de Camila. La causa fue la relectura de fotos de verificación, que corría cada minuto y se comía el tiempo del reloj. Ahora el trabajo lento va al final y nunca les quita el turno a las demás, y la salud avisa si algo se queda sin correr. A las once y veintitrés todas habían corrido. La tasa del Banco Central no se vio afectada. No se movió dinero."
+    },
+    {
+      "fecha": "2026-12-13",
+      "titulo": "El regalo de bienvenida a comercios se da una sola vez por celular, y los comercios que parecen repetidos los revisa una persona",
+      "texto": "Todos los países. En vivo. El regalo de bienvenida de un comercio nuevo se da una sola vez por celular: cuentan el del dueño y el del negocio, aunque estén escritos distinto. Si ese celular ya lo recibió con otro comercio, el segundo no lo recibe y su ficha dice por qué. En Comercios por aprobar sale el aviso «Parece repetido» cuando hay otro con el mismo celular o con el mismo nombre en la ciudad, y se pide confirmar antes de aprobar. El aprobador automático ya no aprueba solo a esos comercios: los manda a una persona. Lo que ya se había dado no se tocó."
+    },
+    {
+      "fecha": "2026-12-13",
+      "titulo": "Comisión de comercios en Venezuela, regalo a tiendas nuevas y reloj más firme",
+      "texto": "Venezuela. En vivo. Los comercios de Venezuela pagan la comisión de 15 % por defecto, salvo Ciudad Guayana, y si una ciudad queda sin comisión el equipo recibe aviso sin que el sitio se caiga. Cada tienda nueva en Venezuela recibe su regalo de 5 dólares. Todos los países: el reloj ya no marca error al publicar una tarea nueva y las tareas de media hora corren primero. En la ficha del conductor, la fecha ya no se parte en el celular y la nota del historial sale en el idioma de la pantalla."
+    },
+    {
+      "fecha": "2026-12-10",
+      "titulo": "El conductor puede marcar «Llegué» aunque el GPS diga que está lejos",
+      "texto": "Todos los países. En vivo. Si el GPS del pasajero lo pone donde no es, el conductor marca «Llegué», el pasajero recibe «Tu conductor ya llegó» y ve el tiempo de espera. Con el PIN el viaje empieza. Si «Llegué» fue lejos y el viaje no empieza con PIN, el cobro no sale solo: queda para revisión. Las apps nuevas se compilan y quedan listas: Google está revisando la versión anterior."
+    },
+    {
+      "fecha": "2026-12-10",
+      "titulo": "Los conductores ya no se desconectan solos sin aviso",
+      "texto": "Todos los países. Antes, con la pantalla apagada o sin señal, el sistema desconectaba al conductor a los cinco minutos, sin avisar y sin dejar registro del motivo. Ahora, a los diez minutos sin señal le pregunta «¿Sigues conectado?» y solo lo desconecta si pasan otros diez minutos sin respuesta. Cada desconexión queda anotada con su motivo, quién la hizo y la versión de la app. El superadmin lo ve en «Cuentas trabadas» y el Gerente de Zona en «Mi equipo», solo su ciudad. Está en vivo; no hace falta actualizar la app."
+    },
+    {
+      "fecha": "2026-12-10",
+      "titulo": "La pantalla del equipo del Gerente ya no sobrecarga el sistema, y el corte del bono se cambia desde el panel",
+      "texto": "En vivo. La vista del equipo se arma en pocas lecturas y se guarda un minuto, así que abrirla ya no frena al resto. La bienvenida de clientes se corta exacto en el cupo de cada ciudad y se apaga sola. El dueño cambia la fecha de corte desde Configuración, con su motivo anotado. Venezuela hoy; el arreglo vale para todos los países."
+    },
+    {
+      "fecha": "2026-12-09",
+      "titulo": "Ciudades y municipios de Aragua y Carabobo, listos para las campañas",
+      "texto": "Venezuela. En el panel de operaciones hay una pantalla nueva, «Ciudades y municipios». Muestra cada ciudad con sus habitantes estimados, su prioridad, su eje de campaña y su zona, y cuántos clientes, conductores y comercios viven ahí. Ya están cargadas las dieciocho ciudades de Aragua y las catorce de Carabobo, cada una con su eje. La tabla se ordena por habitantes o por prioridad, suma los habitantes de cada eje y baja en un archivo para Excel. En Verificaciones hay un filtro nuevo, «Dónde vive». El Gerente de Zona ve la misma tabla, solo con sus ciudades. Al registrarse, cada persona elige su estado y su ciudad, y la ciudad trae su municipio. Comprobado en vivo con los treinta y dos municipios."
     },
     {
       "fecha": "2026-12-07",
-      "titulo": "La carrera cancelada se paga por tiempo y distancia, y se avisa claro",
-      "texto": "Todos los países. Cuando el pasajero cancela después de que el conductor ya avanzó, el conductor cobra lo mayor entre el cargo fijo y su tiempo y kilómetros hasta la recogida, con tope en el precio del viaje, como Uber. El aviso dice cuánto se le pagó. La pantalla de Driver ya no es roja: fondo blanco, el logo, el pago en verde (saldo para trabajar, no se retira) y los datos de la carrera: recogida, hora, distancia (millas en EE. UU.) y minutos. A Raúl, de Guayana, se le completó lo de su carrera. En vivo en la web; Driver 0.1.95 va a Google Play junto con Camioneta."
-    },
-    {
-      "fecha": "2026-12-07",
-      "titulo": "Lo que se pide de nuevo sale en amarillo y el conductor lo ve por corregir",
-      "texto": "Todos los países. Cuando el equipo pide de nuevo un documento ya aprobado, la ficha del conductor lo marca «Pedido de nuevo» en amarillo, con el motivo y el plazo, y arriba avisa «Le pedimos de nuevo». En la app Driver ese documento aparece por corregir con el botón para mandarlo otra vez. El conductor sigue trabajando mientras corre el plazo."
-    },
-    {
-      "fecha": "2026-12-07",
-      "titulo": "Cada carrera dice qué pasó, y «no se presentó» solo desde el punto",
-      "texto": "Todos los países. «Pedidos en curso» tiene Vivos, Completados, Cancelados y Todos, y arriba el cuadro «Qué pasó con los viajes» con lo completado en verde y cada causa de cierre con qué hacer. «No se presentó» ya no se puede marcar lejos del punto de recogida. Diagnóstico de Guayana: casi todas las cancelaciones fueron del pasajero esperando conductor; faltan conductores conectados."
-    },
-    {
-      "fecha": "2026-12-07",
-      "titulo": "Celular sin confirmar: respuestas enviadas",
-      "texto": "Todos los países. Se contestó a las personas que escribieron. En camino: respuesta automática para quien no puede confirmar su celular y un correo al equipo cuando se acabe el saldo de mensajes de texto."
-    },
-    {
-      "fecha": "2026-12-07",
-      "titulo": "Dos publicaciones, contrato de José y app de conductores a Google",
-      "texto": "En vivo: aviso de versión nueva, «Operación de ciudad», permiso para que el Gerente vea al conductor en el mapa y política de privacidad al día. Contrato de Valencia y Maracay listo para firmar. App de conductores enviada a revisión de Google."
-    },
-    {
-      "fecha": "2026-12-07",
-      "titulo": "Apple: falta solo tu video en iPhone",
-      "texto": "Se corrigió la dirección de revisión, se encendió el restaurante de revisión y se pusieron al día las notas. Apple pide el video en un teléfono de verdad."
-    },
-    {
-      "fecha": "2026-12-03",
-      "titulo": "Mensajes y Gastos en el panel",
-      "texto": "En la ficha de cada persona hay una pestaña «Mensajes» con todo lo que se le envió y lo conversado (correo, SMS, WhatsApp, avisos, soporte, tickets y chat del pedido). En Configuración hay «Gastos»: cuánto cuestan los envíos hoy, en la semana, el mes y el periodo de factura, con la tarifa oficial de Meta y el cuadre contra la factura de WhatsApp. Publicado y comprobado en vivo."
+      "titulo": "Por qué algunas personas no confirman su celular",
+      "texto": "Venezuela. El código sale primero por WhatsApp y casi siempre llega. Falla en dos casos: el número no tiene WhatsApp, y entonces el mensaje de texto de respaldo tampoco sale porque la cuenta de SMS Masivo se quedó sin saldo desde el 3 de diciembre; o la persona tiene una versión vieja de la app. De ocho reportes, cinco ya confirmaron. Falta recargar SMS Masivo (Progreso 44)."
     },
     {
       "fecha": "2026-12-02",
@@ -1738,5 +1733,5 @@
       ]
     }
   ],
-  "siguienteProgreso": 47
+  "siguienteProgreso": 48
 }
