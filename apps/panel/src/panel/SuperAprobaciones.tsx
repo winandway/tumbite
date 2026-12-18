@@ -16,6 +16,7 @@ import { pedir } from './api';
 import { detalleEnPalabras } from './detalleConciliacion';
 import { AyudaAqui } from './AyudaAqui';
 import { Enlace } from '../Enlace';
+import { ListaCasos, TarjetaCaso } from './armazon/Piezas';
 
 /**
  * C-CONTROL-DUAL (SIG-4, 2 nov 2026): la bandeja «Para aprobar». El dinero hecho a mano por encima
@@ -34,9 +35,9 @@ const T = {
     clave: 'Tu contraseña para aprobar',
     ver: 'Ver la contraseña',
     ocultar: 'Ocultar la contraseña',
-    aprobar: 'Aprobar',
+    aprobar: (quien: string) => `Aprobar la solicitud de ${quien}`,
     nota: 'Motivo del rechazo',
-    rechazar: 'Rechazar',
+    rechazar: (quien: string) => `Rechazar la solicitud de ${quien}`,
     retirar: 'Retirar mi solicitud',
     tuya: 'Es tuya: la aprueba otra persona.',
     aprobada: 'Aprobado: el movimiento ya se hizo.',
@@ -83,9 +84,9 @@ const T = {
     clave: 'Your password to approve',
     ver: 'Show password',
     ocultar: 'Hide password',
-    aprobar: 'Approve',
+    aprobar: (quien: string) => `Approve ${quien}’s request`,
     nota: 'Reason for rejecting',
-    rechazar: 'Reject',
+    rechazar: (quien: string) => `Reject ${quien}’s request`,
     retirar: 'Withdraw my request',
     tuya: 'It’s yours: someone else approves it.',
     aprobada: 'Approved: the money movement is done.',
@@ -340,27 +341,20 @@ export function SuperAprobaciones({
               />
             </div>
           )}
-          <ul className="lista">
+          <ListaCasos testId="aprobaciones-pendientes">
             {d.pendientes.map((s) => {
               const mia = s.pedidoPor === miId;
               return (
-                <li key={s.id} className="tarjeta-form">
-                  <strong>{tipo(s)}</strong> · {formatearMonto(s.monto, s.moneda, idioma)}
-                  {s.tipo === 'excusa_conciliacion' ? ` ${t.vendido}` : ''}
-                  <p className="suave">
-                    {t.pidio}: {s.pedidoPorNombre ?? '—'} ·{' '}
-                    <Hora fecha={s.creadoEn} idioma={idioma} />
-                  </p>
-                  {s.motivo && (
-                    <p>
-                      {t.motivo}: {s.motivo}
-                    </p>
-                  )}
-                  {s.tipo === 'excusa_conciliacion' && (
-                    <DiaExcusa datos={s.datos} idioma={idioma} />
-                  )}
-                  <div className="fila-botones">
-                    {mia ? (
+                <TarjetaCaso
+                  key={s.id}
+                  testId={`aprobacion-${s.id}`}
+                  quien={tipo(s)}
+                  monto={`${formatearMonto(s.monto, s.moneda, idioma)}${
+                    s.tipo === 'excusa_conciliacion' ? ` ${t.vendido}` : ''
+                  }`}
+                  montoTono="neutro"
+                  acciones={
+                    mia ? (
                       <>
                         <span className="suave">{t.tuya}</span>
                         <button
@@ -374,22 +368,35 @@ export function SuperAprobaciones({
                     ) : d.puedoAprobar ? (
                       <>
                         <button type="button" className="boton" onClick={() => void aprobar(s)}>
-                          {t.aprobar}
+                          {t.aprobar(s.pedidoPorNombre ?? '—')}
                         </button>
                         <button
                           type="button"
                           className="boton secundario"
                           onClick={() => void rechazar(s)}
                         >
-                          {t.rechazar}
+                          {t.rechazar(s.pedidoPorNombre ?? '—')}
                         </button>
                       </>
-                    ) : null}
-                  </div>
-                </li>
+                    ) : null
+                  }
+                >
+                  <p className="suave">
+                    {t.pidio}: {s.pedidoPorNombre ?? '—'} ·{' '}
+                    <Hora fecha={s.creadoEn} idioma={idioma} />
+                  </p>
+                  {s.motivo && (
+                    <p>
+                      {t.motivo}: {s.motivo}
+                    </p>
+                  )}
+                  {s.tipo === 'excusa_conciliacion' && (
+                    <DiaExcusa datos={s.datos} idioma={idioma} />
+                  )}
+                </TarjetaCaso>
               );
             })}
-          </ul>
+          </ListaCasos>
         </>
       )}
 

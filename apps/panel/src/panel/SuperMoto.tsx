@@ -2107,7 +2107,11 @@ export type Moto = {
     estado: string;
     venceEn: string | null;
     /** C-PLACA-CRUZADA: lo que la IA leyó en la foto de la placa o en el registro. */
-    cruce?: { estado: 'igual' | 'distinta' | 'unica'; placa: string; contra: string } | null;
+    cruce?: {
+      estado: 'igual' | 'dudosa' | 'distinta' | 'unica';
+      placa: string;
+      contra: string;
+    } | null;
   }[];
   /** C-SEGURO-EN-PLAZO: la póliza puede llegar dentro del plazo de papeles del conductor. */
   seguroEnPlazo?: { venceEn: string | null } | null;
@@ -2250,7 +2254,11 @@ export function FilaMoto({
                       ? idioma === 'es'
                         ? ` · no coincide con ${d.cruce.contra}`
                         : ` · does not match ${d.cruce.contra}`
-                      : ''}
+                      : d.cruce.estado === 'dudosa'
+                        ? idioma === 'es'
+                          ? ` · lectura dudosa: compárala con ${d.cruce.contra}`
+                          : ` · unclear reading: compare it with ${d.cruce.contra}`
+                        : ''}
                 </span>
               ) : null}
               {/* C-FICHA-VEHICULO-SIEMPRE: las fotos del vehículo se ven ahí mismo. */}

@@ -473,12 +473,17 @@ tabuladorZona.get('/admin/tabulador', async (c) => {
     .parse(c.req.query());
   const { results } = await db
     .prepare(
-      `SELECT * FROM tabulador_propuestas WHERE (?1 IS NULL OR zona_id = ?1) AND (?2 IS NULL OR estado = ?2)
-        ORDER BY CASE estado WHEN 'pendiente' THEN 0 WHEN 'revisar' THEN 1 ELSE 2 END, creada_en DESC LIMIT 200`,
+      `SELECT p.*, z.nombre AS ciudad FROM tabulador_propuestas p LEFT JOIN zonas z ON z.id = p.zona_id
+        WHERE (?1 IS NULL OR p.zona_id = ?1) AND (?2 IS NULL OR p.estado = ?2)
+        ORDER BY CASE p.estado WHEN 'pendiente' THEN 0 WHEN 'revisar' THEN 1 ELSE 2 END, p.creada_en DESC LIMIT 200`,
     )
     .bind(q.zona?.toUpperCase() ?? null, q.estado ?? null)
-    .all<FilaPropuesta>();
-  return c.json({ propuestas: results.map(propuestaPublica), rango: RANGO_TABULADOR });
+    .all<FilaPropuesta & { ciudad: string | null }>();
+  // La ciudad va en cada tarjeta del superadmin (C-TARJETA-POR-CASO): el nombre de la zona del precio.
+  return c.json({
+    propuestas: results.map((p) => ({ ...propuestaPublica(p), ciudad: p.ciudad ?? null })),
+    rango: RANGO_TABULADOR,
+  });
 });
 
 tabuladorZona.post('/admin/tabulador/propuestas', async (c) => {

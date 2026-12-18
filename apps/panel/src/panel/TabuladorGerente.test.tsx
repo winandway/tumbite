@@ -220,8 +220,10 @@ describe('C-TABULADOR-SERVIDOR · panel', () => {
       ],
     );
     render(<TabuladorPropuestas idioma="es" />);
-    await userEvent.click(await screen.findByRole('button', { name: 'Aprobar' }));
-    await userEvent.click(screen.getByRole('button', { name: 'Deshacer' }));
+    await userEvent.click(
+      await screen.findByRole('button', { name: 'Aprobar el precio de Unare' }),
+    );
+    await userEvent.click(screen.getByRole('button', { name: 'Deshacer el precio de Castillito' }));
     await waitFor(() =>
       expect(llamadas.filter((l) => l.metodo === 'POST').map((l) => l.url)).toEqual([
         expect.stringContaining('/datos/admin/tabulador/propuestas/a/aprobar'),
@@ -300,8 +302,8 @@ describe('C-TABULADOR-SERVIDOR · panel', () => {
       </PermisosContexto.Provider>,
     );
     expect(await screen.findByText('Unare')).toBeTruthy();
-    expect(screen.queryByRole('button', { name: 'Aprobar' })).toBeNull();
-    expect(screen.queryByRole('button', { name: 'Deshacer' })).toBeNull();
+    expect(screen.queryByRole('button', { name: /Aprobar el precio/ })).toBeNull();
+    expect(screen.queryByRole('button', { name: /Deshacer el precio/ })).toBeNull();
     expect(screen.queryByTestId('aprobar-todas-VE-BOL-GUAYANA')).toBeNull();
   });
 });

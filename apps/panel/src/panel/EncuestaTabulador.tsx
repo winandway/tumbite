@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { type Idioma, enIdioma, montoATexto } from '@tumbite/compartido';
 import { api } from './api';
+import { ListaCasos, TarjetaCaso } from './armazon/Piezas';
 
 /**
  * C-TABULADOR-ENCUESTA (5 dic 2026, Richard: «el Gerente pone los precios, su equipo vota y él aprueba;
@@ -58,7 +59,7 @@ const T = {
     aFavor: 'a favor',
     enContra: 'en contra',
     sugieren: 'Sugieren',
-    aprobar: 'Aprobar',
+    aprobar: (lugar: string) => `Aprobar el precio de ${lugar}`,
     aprobarTodo: 'Aprobar todos los precios',
     aprobando: 'Aprobando…',
     aprobado: 'Aprobado',
@@ -89,7 +90,7 @@ const T = {
     aFavor: 'for',
     enContra: 'against',
     sugieren: 'They suggest',
-    aprobar: 'Approve',
+    aprobar: (lugar: string) => `Approve the price for ${lugar}`,
     aprobarTodo: 'Approve all prices',
     aprobando: 'Approving…',
     aprobado: 'Approved',
@@ -115,11 +116,14 @@ const aCentavos = (x: string) => {
 
 export function EncuestaTabulador({
   zonaId,
+  ciudad,
   moneda,
   idioma,
   alAprobar,
 }: {
   zonaId: string;
+  /** El nombre de la ciudad: va en cada tarjeta (C-TARJETA-POR-CASO). */
+  ciudad?: string | null;
   moneda: string;
   idioma: Idioma;
   alAprobar: () => void;
@@ -304,62 +308,48 @@ export function EncuestaTabulador({
             </button>
           )}
 
-          <ul className="tabulador-lista" style={{ marginTop: 14 }}>
+          <ListaCasos testId="encuesta-tabulador-filas">
             {encuesta.filas.map((f) => (
-              <li key={f.id} style={{ display: 'block', paddingTop: 10, paddingBottom: 10 }}>
-                <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8 }}>
-                  <span>
-                    <b>{f.lugar}</b>
-                    <small>
-                      {' '}
-                      · Moto {precio(f.moto)} · Carro {precio(f.carro)}
-                    </small>
-                  </span>
-                  <span
-                    className={`insignia ${f.aplicada ? 'insignia-aprobado' : 'insignia-pendiente'}`}
-                  >
-                    {f.aplicada ? t.aprobado : t.pendiente}
-                  </span>
-                </div>
-                <div
-                  style={{
-                    display: 'flex',
-                    justifyContent: 'space-between',
-                    alignItems: 'center',
-                    gap: 8,
-                    marginTop: 6,
-                    flexWrap: 'wrap',
-                    fontSize: 14,
-                    color: '#444',
-                  }}
-                >
-                  <span>
-                    {f.votos ? (
-                      <>
-                        {f.aFavor} {t.aFavor} · {f.enContra} {t.enContra}
-                        {f.enContra && (f.sugierenMoto || f.sugierenCarro) ? (
-                          <>
-                            {' '}
-                            · {t.sugieren} Moto {precio(f.sugierenMoto)} · Carro{' '}
-                            {precio(f.sugierenCarro)}
-                          </>
-                        ) : null}
-                      </>
-                    ) : (
-                      t.nadie
-                    )}
-                  </span>
-                  {!f.aplicada ? (
+              <TarjetaCaso
+                key={f.id}
+                testId={`encuesta-fila-${f.id}`}
+                quien={f.lugar}
+                ciudad={ciudad}
+                detalle={`Moto ${precio(f.moto)} · Carro ${precio(f.carro)}`}
+                acciones={
+                  !f.aplicada ? (
                     <button
                       type="button"
                       className="boton secundario"
                       disabled={cargando}
                       onClick={() => void aprobar([f.id])}
                     >
-                      {t.aprobar}
+                      {t.aprobar(f.lugar)}
                     </button>
-                  ) : null}
-                </div>
+                  ) : null
+                }
+              >
+                <p>
+                  <span
+                    className={`insignia ${f.aplicada ? 'insignia-aprobado' : 'insignia-pendiente'}`}
+                  >
+                    {f.aplicada ? t.aprobado : t.pendiente}
+                  </span>{' '}
+                  {f.votos ? (
+                    <>
+                      {f.aFavor} {t.aFavor} · {f.enContra} {t.enContra}
+                      {f.enContra && (f.sugierenMoto || f.sugierenCarro) ? (
+                        <>
+                          {' '}
+                          · {t.sugieren} Moto {precio(f.sugierenMoto)} · Carro{' '}
+                          {precio(f.sugierenCarro)}
+                        </>
+                      ) : null}
+                    </>
+                  ) : (
+                    t.nadie
+                  )}
+                </p>
                 {f.votos ? (
                   <details style={{ marginTop: 6, fontSize: 13, color: '#555' }}>
                     <summary>{t.verVotantes}</summary>
@@ -375,9 +365,9 @@ export function EncuestaTabulador({
                     </ul>
                   </details>
                 ) : null}
-              </li>
+              </TarjetaCaso>
             ))}
-          </ul>
+          </ListaCasos>
           <button type="button" className="boton secundario" onClick={() => void nueva()}>
             {t.volver}
           </button>

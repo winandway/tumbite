@@ -13,6 +13,7 @@ import {
 } from '@tumbite/compartido';
 import { AvisoBorrador } from './AvisoBorrador';
 import { AyudaAqui } from './AyudaAqui';
+import { ListaCasos, TarjetaCaso, useFiltroCiudad } from './armazon/Piezas';
 import { pedir } from './api';
 import { SaldoCargaMasiva } from './SaldoCargaMasiva';
 
@@ -90,8 +91,25 @@ const T = {
       'El viaje no parece real (no se pudo comprobar el recorrido). Aprobado: Divoox le paga al conductor. Rechazado: el saldo vuelve al cliente.',
     sinRevisiones: 'No hay nada en revisión.',
     notaRevision: 'Nota de la revisión',
-    aprobar: 'Aprobar y pagar al conductor',
-    rechazar: 'Rechazar y devolver al cliente',
+    aprobar: (conductor: string) => `Aprobar y pagar a ${conductor}`,
+    rechazar: (cliente: string) => `Rechazar y devolver a ${cliente}`,
+    confirmarAprobar: (monto: string, conductor: string) =>
+      `¿Aprobar y pagar ${monto} a ${conductor}? Divoox le paga el viaje al conductor.`,
+    confirmarRechazar: (monto: string, cliente: string) =>
+      `¿Rechazar y devolver ${monto} a ${cliente}? El saldo vuelve al cliente.`,
+    origenEtiqueta: 'De dónde salió el saldo',
+    origenSin: 'No se puede saber (viaje de antes de los lotes de saldo)',
+    origenTipos: {
+      recarga: 'Una recarga del cliente',
+      bienvenida: 'Un bono de bienvenida',
+      promocion: 'Una promoción',
+      regalo: 'Un regalo del equipo',
+      otro: 'Otro origen',
+    } as Record<string, string>,
+    conductorEtiqueta: 'Conductor',
+    clienteEtiqueta: 'Cliente',
+    confirmarSi: 'Sí, confirmar',
+    confirmarNo: 'No, volver',
     cargando: 'Cargando…',
   },
   en: {
@@ -159,8 +177,25 @@ const T = {
       'The ride doesn’t look real (the route couldn’t be confirmed). Approved: Divoox pays the driver. Declined: the balance goes back to the customer.',
     sinRevisiones: 'Nothing under review.',
     notaRevision: 'Review note',
-    aprobar: 'Approve and pay the driver',
-    rechazar: 'Decline and refund the customer',
+    aprobar: (conductor: string) => `Approve and pay ${conductor}`,
+    rechazar: (cliente: string) => `Decline and refund ${cliente}`,
+    confirmarAprobar: (monto: string, conductor: string) =>
+      `Approve and pay ${monto} to ${conductor}? Divoox pays the driver for the ride.`,
+    confirmarRechazar: (monto: string, cliente: string) =>
+      `Decline and refund ${monto} to ${cliente}? The balance goes back to the customer.`,
+    origenEtiqueta: 'Where the balance came from',
+    origenSin: 'Can’t be known (a ride from before balance lots)',
+    origenTipos: {
+      recarga: 'A customer top-up',
+      bienvenida: 'A welcome bonus',
+      promocion: 'A promotion',
+      regalo: 'A gift from the team',
+      otro: 'Another source',
+    } as Record<string, string>,
+    conductorEtiqueta: 'Driver',
+    clienteEtiqueta: 'Customer',
+    confirmarSi: 'Yes, confirm',
+    confirmarNo: 'No, go back',
     cargando: 'Loading…',
   },
 };
@@ -185,6 +220,8 @@ type Datos = {
     cliente: string;
     conductor: string;
     creadoEn: string;
+    ciudad: string | null;
+    origenes: { tipo: string; nombre: string | null; monto: number }[];
   }[];
   topes: Topes;
   maximos: Topes;
@@ -330,7 +367,7 @@ export function SuperSaldoClientes({ idioma }: { idioma: Idioma }) {
           ) : null}
           {/* C-SALDO-MASIVO: regalar a muchos clientes de una vez, con vista previa y tandas. */}
           <SaldoCargaMasiva idioma={idioma} />
-          <Revisiones datos={datos} t={t} dinero={dinero} alResolver={recargar} />
+          <Revisiones datos={datos} t={t} dinero={dinero} alResolver={recargar} idioma={idioma} />
           <FormTopes
             key={JSON.stringify(datos.topes)}
             topes={datos.topes}
@@ -660,68 +697,136 @@ function Revisiones({
   t,
   dinero,
   alResolver,
+  idioma,
 }: {
   datos: Datos;
   t: Textos;
   dinero: (n: number) => string;
   alResolver: () => void;
+  idioma: Idioma;
 }) {
-  const [nota, setNota] = useState<Map<string, string>>(new Map());
-  const [error, setError] = useState('');
-  async function resolver(op: string, aprobar: boolean) {
-    setError('');
-    try {
-      await pedir('POST', `/datos/admin/saldo-clientes/revisiones/${encodeURIComponent(op)}`, {
-        aprobar,
-        nota: nota.get(op) ?? '',
-      });
-      alResolver();
-    } catch (x) {
-      setError(x instanceof ErrorApi ? x.message : String(x));
-    }
-  }
+  const { visibles, selector } = useFiltroCiudad(datos.revisiones, idioma);
   return (
     <div className="flex-tarjeta" data-testid="saldo-clientes-revisiones">
       <h3>{t.revisionesTitulo}</h3>
       <p className="pista">{t.revisionesAyuda}</p>
       {datos.revisiones.length === 0 ? <p className="pista">{t.sinRevisiones}</p> : null}
-      {datos.revisiones.map((r) => (
-        <div key={r.operacionId} className="formulario">
-          <p>
-            <strong>{dinero(r.monto)}</strong> · {r.cliente} → {r.conductor} · {r.creadoEn}
-          </p>
-          <p className="pista">{r.detalle}</p>
-          <label className="campo">
-            {t.notaRevision}
-            <input
-              value={nota.get(r.operacionId) ?? ''}
-              onChange={(e) => setNota((n) => new Map(n).set(r.operacionId, e.target.value))}
-            />
-          </label>
-          <div className="fila-botones">
+      {selector}
+      <ListaCasos>
+        {visibles.map((r) => (
+          <CasoRevision key={r.operacionId} r={r} t={t} dinero={dinero} alResolver={alResolver} />
+        ))}
+      </ListaCasos>
+    </div>
+  );
+}
+
+/**
+ * C-TARJETA-POR-CASO: un viaje en revisión = una tarjeta con el conductor y el monto arriba, el
+ * cliente, la fecha, el motivo y la nota en medio, y sus dos botones DENTRO, cada uno con el nombre
+ * de a quién afecta. Antes de decidir, la tarjeta repite el nombre y el monto.
+ */
+function CasoRevision({
+  r,
+  t,
+  dinero,
+  alResolver,
+}: {
+  r: Datos['revisiones'][number];
+  t: Textos;
+  dinero: (n: number) => string;
+  alResolver: () => void;
+}) {
+  const [nota, setNota] = useState('');
+  const [error, setError] = useState('');
+  const [pendiente, setPendiente] = useState<boolean | null>(null);
+  const [enviando, setEnviando] = useState(false);
+  async function resolver(aprobar: boolean) {
+    setError('');
+    setEnviando(true);
+    try {
+      await pedir(
+        'POST',
+        `/datos/admin/saldo-clientes/revisiones/${encodeURIComponent(r.operacionId)}`,
+        { aprobar, nota },
+      );
+      alResolver();
+    } catch (x) {
+      setPendiente(null);
+      setError(x instanceof ErrorApi ? x.message : String(x));
+    } finally {
+      setEnviando(false);
+    }
+  }
+  return (
+    <TarjetaCaso
+      testId={`saldo-revision-${r.operacionId}`}
+      quien={r.conductor}
+      ciudad={r.ciudad}
+      monto={dinero(r.monto)}
+      montoTono="exito"
+      acciones={
+        pendiente === null ? (
+          <>
+            <button type="button" className="boton exito" onClick={() => setPendiente(true)}>
+              {t.aprobar(r.conductor)}
+            </button>
+            <button type="button" className="boton secundario" onClick={() => setPendiente(false)}>
+              {t.rechazar(r.cliente)}
+            </button>
+          </>
+        ) : (
+          <>
+            <p className="pd-caso-confirmar" data-testid="saldo-revision-confirmar">
+              {pendiente
+                ? t.confirmarAprobar(dinero(r.monto), r.conductor)
+                : t.confirmarRechazar(dinero(r.monto), r.cliente)}
+            </p>
             <button
               type="button"
-              className="boton exito"
-              onClick={() => void resolver(r.operacionId, true)}
+              className={pendiente ? 'boton exito' : 'boton secundario'}
+              disabled={enviando}
+              onClick={() => void resolver(pendiente)}
             >
-              {t.aprobar}
+              {t.confirmarSi}
             </button>
             <button
               type="button"
               className="boton secundario"
-              onClick={() => void resolver(r.operacionId, false)}
+              disabled={enviando}
+              onClick={() => setPendiente(null)}
             >
-              {t.rechazar}
+              {t.confirmarNo}
             </button>
-          </div>
-        </div>
-      ))}
+          </>
+        )
+      }
+    >
+      <p>
+        <strong>{t.clienteEtiqueta}:</strong> {r.cliente} · {r.creadoEn}
+      </p>
+      <p>{r.detalle}</p>
+      <p className="pd-caso-origen" data-testid="saldo-revision-origen">
+        {t.origenEtiqueta}:{' '}
+        {r.origenes.length
+          ? r.origenes
+              .map(
+                (o) =>
+                  `${t.origenTipos[o.tipo] ?? t.origenTipos.otro}${o.nombre ? ` «${o.nombre}»` : ''}`,
+              )
+              .join(' · ')
+          : t.origenSin}
+      </p>
+      <label className="campo">
+        {t.notaRevision}
+        <input value={nota} onChange={(e) => setNota(e.target.value)} />
+      </label>
       {error ? (
         <p className="error-general" role="alert">
           {error}
         </p>
       ) : null}
-    </div>
+    </TarjetaCaso>
   );
 }
 

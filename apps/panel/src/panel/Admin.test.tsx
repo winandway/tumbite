@@ -57,7 +57,7 @@ describe('administración de restaurantes', () => {
       };
     });
     render(<AdminRestaurantes idioma="es" />);
-    await userEvent.click(await screen.findByRole('button', { name: 'Aprobar' }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Aprobar a Sabor' }));
     expect(await screen.findByText(/Aprobado/)).toBeInTheDocument();
     // Ya no hay planes que elegir: la comisión la pone el sistema y solo se muestra.
     expect(screen.queryByRole('combobox', { name: 'Plan' })).toBeNull();
@@ -89,14 +89,14 @@ describe('administración de restaurantes', () => {
     expect(aviso).toHaveTextContent(
       'Parece repetido: Sabor Centro (mismo celular) · SABOR (mismo nombre en la ciudad). Revísalo antes de aprobar.',
     );
-    await userEvent.click(screen.getByRole('button', { name: 'Aprobar' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Aprobar a Sabor' }));
     expect(confirmar).toHaveBeenCalledWith(
       'Este comercio parece repetido (Sabor Centro: mismo celular; SABOR: mismo nombre en la ciudad). ¿Aprobarlo igual?',
     );
     // Dijo que no: no se aprobó.
     expect(llamadas.some((l) => l.metodo === 'PATCH')).toBe(false);
     confirmar.mockReturnValue(true);
-    await userEvent.click(screen.getByRole('button', { name: 'Aprobar' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Aprobar a Sabor' }));
     expect(await screen.findByText(/Aprobado/)).toBeInTheDocument();
     expect(llamadas.filter((l) => l.metodo === 'PATCH')).toHaveLength(1);
   });
@@ -114,7 +114,7 @@ describe('administración de restaurantes', () => {
     const confirmar = vi.fn(() => false);
     vi.stubGlobal('confirm', confirmar);
     render(<AdminRestaurantes idioma="en" />);
-    await userEvent.click(await screen.findByRole('button', { name: 'Approve' }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Approve Sabor' }));
     expect(confirmar).not.toHaveBeenCalled();
     expect(screen.queryByTestId('comercio-repetido-r1')).toBeNull();
   });

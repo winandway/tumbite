@@ -61,7 +61,9 @@ describe('C-CONTROL-DUAL en el panel', () => {
     expect(await screen.findAllByText(/Ajuste de billetera/)).toHaveLength(2);
     expect(screen.getByText(/Soporte Pide/, { selector: 'p' })).toBeTruthy();
     await userEvent.type(screen.getByLabelText('Tu contraseña para aprobar'), 'clave-segura-1');
-    await userEvent.click(screen.getByRole('button', { name: 'Aprobar' }));
+    await userEvent.click(
+      screen.getByRole('button', { name: 'Aprobar la solicitud de Soporte Pide' }),
+    );
     await waitFor(() => expect(llamadas.some((l) => l.url.endsWith('/a1/aprobar'))).toBe(true));
     expect(llamadas.find((l) => l.url.endsWith('/a1/aprobar'))!.cuerpo).toEqual({
       clave: 'clave-segura-1',
@@ -92,7 +94,7 @@ describe('C-CONTROL-DUAL en el panel', () => {
     render(<SuperAprobaciones idioma="en" miId="yo" />);
     await screen.findByText('It’s yours: someone else approves it.');
     await userEvent.type(screen.getByLabelText('Reason for rejecting'), 'Not agreed');
-    await userEvent.click(screen.getByRole('button', { name: 'Reject' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Reject Soporte Pide’s request' }));
     await waitFor(() => expect(llamadas.some((l) => l.url.endsWith('/a1/rechazar'))).toBe(true));
     expect(llamadas.find((l) => l.url.endsWith('/a1/rechazar'))!.cuerpo).toEqual({
       nota: 'Not agreed',

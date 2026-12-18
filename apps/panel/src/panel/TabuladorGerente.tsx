@@ -396,6 +396,7 @@ export function TabuladorGerente({ idioma }: { idioma: Idioma }) {
       {z0 ? (
         <EncuestaTabulador
           zonaId={z0.zona.id}
+          ciudad={z0.zona.nombre}
           moneda={z0.zona.moneda}
           idioma={idioma}
           alAprobar={() => void cargar()}
