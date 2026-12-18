@@ -56,6 +56,20 @@ const CIUDADES_VE = {
     origen: { lat: 8.6219, lng: -71.6506, direccion: 'Plaza Bolívar de El Vigía' },
     destino: { lat: 8.624, lng: -71.672, direccion: 'Aeropuerto de El Vigía' },
   },
+  // C-MODO-VISITANTE (18 dic 2026): Valencia, para el ensayo de cuentas cruzadas en la vista previa de
+  // una rama con Carabobo en su base (el pasajero y el conductor viven en otro estado y viajan aquí).
+  valencia: {
+    ciudad: {
+      id: 'VE-CAR-VALENCIA',
+      nombre: 'Valencia',
+      lat: 10.162,
+      lng: -68.0077,
+      radioKm: 20,
+      zonaHoraria: 'America/Caracas',
+    },
+    origen: { lat: 10.162, lng: -68.0077, direccion: 'Plaza Bolívar de Valencia' },
+    destino: { lat: 10.19, lng: -68.0, direccion: 'Centro de Valencia' },
+  },
   caracas: {
     ciudad: {
       id: 'VE-CCS-PRUEBAS',
@@ -71,7 +85,7 @@ const CIUDADES_VE = {
 };
 const ELEGIDA = CIUDADES_VE[process.env.CIUDAD_VE ?? 'el-vigia'];
 if (!ELEGIDA) {
-  console.error('CIUDAD_VE debe ser el-vigia o caracas.');
+  console.error('CIUDAD_VE debe ser el-vigia, valencia o caracas.');
   process.exit(1);
 }
 const CIUDAD = ELEGIDA.ciudad;
