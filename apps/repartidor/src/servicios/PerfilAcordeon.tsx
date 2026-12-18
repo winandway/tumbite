@@ -9,6 +9,7 @@ import {
   esMotocarga,
   esMotocarro,
   etiquetaCarroceria,
+  filaSeguro,
   type Idioma,
 } from '@tumbite/compartido';
 import {
@@ -69,6 +70,8 @@ type Vehiculo = {
   documentos: Doc[];
 };
 type Papeles = {
+  /** C-SEGURO-NO-CERTIFICADO: el país de su ciudad, para nombrar el seguro como allá. */
+  ciudad?: { pais: string } | null;
   perfil: { documentosVehiculo?: Partial<Record<string, string[]>>; placaNacional?: boolean };
   documentos: Doc[];
 };
@@ -528,16 +531,18 @@ export function PerfilAcordeon({
         { docEstado: d?.estado, vehiculoEstado: v.estado, vehiculoTipo: v.tipo },
         idioma,
       );
+      // C-SEGURO-NO-CERTIFICADO: el seguro dice qué papel va (la póliza) y cuál no.
+      const seguro = filaSeguro(tipo, papeles?.ciudad?.pais, idioma === 'en', d?.estado);
       return {
         tipo,
-        nombre: de(nombres, tipo) ?? tipo,
+        nombre: seguro?.nombre ?? de(nombres, tipo) ?? tipo,
         estado: estadoPapel(d?.estado ?? 'falta'),
         motivo: d?.motivo ?? '',
         textoEstado: dice.pildora ?? undefined,
         detalle:
           d?.venceEn && !dice.sinEnviar
             ? t.vence(fechaCorta(d.venceEn, idioma))
-            : dice.texto || undefined,
+            : (seguro?.ayuda ?? (dice.texto || undefined)),
       };
     });
   };
