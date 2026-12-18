@@ -10,14 +10,15 @@
  * Ahora:
  * - Una LECTURA que choca con la saturación se repite UNA sola vez, tras una espera corta con azar
  *   (para que las peticiones no vuelvan todas juntas). Una escritura nunca se repite aquí.
- * - Si vuelve a chocar, el servidor responde 503 con el código `base_ocupada` y el mensaje «La base
- *   está ocupada, reintentando» (app.ts), y el panel y las apps repiten la lectura una vez más con su
+ * - Si vuelve a chocar, el servidor responde 503 con el código `base_ocupada` y el mensaje «Estamos con
+ *   mucho movimiento. Reintentando…» (app.ts), y el panel y las apps repiten la lectura una vez más con su
  *   propio azar (packages/compartido/src/api.ts).
  */
 
 /** El código que lleva la respuesta 503 de una base saturada. */
 export const CODIGO_BASE_OCUPADA = 'base_ocupada';
-export const MENSAJE_BASE_OCUPADA = 'La base está ocupada, reintentando.';
+// C-BASE-OCUPADA-AMABLE: lo que ve la persona. Nada técnico (nada de «base»), nunca en rojo en las apps.
+export const MENSAJE_BASE_OCUPADA = 'Estamos con mucho movimiento. Reintentando…';
 
 /** Espera antes del único reintento: entre `min` y `min + azar` milisegundos. */
 export const ESPERA_REINTENTO_MS = { min: 250, azar: 750 } as const;
