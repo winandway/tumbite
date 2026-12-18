@@ -23,6 +23,7 @@ export const MENSAJES_EN_PROGRAMADAS: [string, string][] = [
   [T.saldo, 'Your prepaid balance doesn’t cover the commission for this ride. Top up to take it.'],
   [T.menor, 'This ride carries a minor: your vehicle must be marked as able to carry minors.'],
   [T.noEsTuya, 'That scheduled ride is no longer yours.'],
+  [T.yaRechazada, 'You declined or released it before: it’s now for another driver.'],
   [T.tope(1), 'You already have 1 scheduled ride that day, the maximum.'],
   // Las del guion de pruebas (solo sitio de pruebas o local).
   ['Falta la ciudad de pruebas de Venezuela.', 'The Venezuela test city is missing.'],

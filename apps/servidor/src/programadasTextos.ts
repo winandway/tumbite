@@ -24,4 +24,5 @@ export const TEXTOS_ERROR_PROGRAMADAS = {
   saldo: 'Tu saldo prepago no alcanza para la comisión de esta carrera. Recarga para tomarla.',
   menor: 'Esta carrera lleva a un menor: tu vehículo tiene que estar marcado para llevar menores.',
   noEsTuya: 'Esa carrera programada ya no es tuya.',
+  yaRechazada: 'La rechazaste o la soltaste antes: ahora es para otro conductor.',
 };

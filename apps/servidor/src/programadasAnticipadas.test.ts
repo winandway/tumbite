@@ -313,6 +313,36 @@ describe('C-PROGRAMADA-ANTICIPADA', () => {
     expect(p.datos.disponibles.map((x: { id: string }) => x.id)).toContain(lejos.id);
     const propia = await c.yo('GET', '/datos/conductor/programadas');
     expect(propia.datos.disponibles.map((x: { id: string }) => x.id)).not.toContain(lejos.id);
+    // Y tampoco la vuelve a tomar por la oferta vieja o el aviso: ahora es para otro.
+    const otraVez = await c.yo('POST', `/datos/conductor/programadas/${lejos.id}/aceptar`);
+    expect(otraVez.estado).toBe(409);
+    expect(String(otraVez.datos.error)).toContain('it’s now for another driver');
+    expect((await otro.yo('POST', `/datos/conductor/programadas/${lejos.id}/aceptar`)).estado).toBe(
+      200,
+    );
+  });
+
+  it('rechazar la oferta la saca de su lista; dejarla vencer no', async () => {
+    const { e } = await escenario();
+    const a = await conductorListoVe(e, 1000, 'Conductor Rechaza');
+    const b = await conductorListoVe(e, 1000, 'Conductor Deja');
+    const x = await reservar(e, 300);
+    expect((await ofrecerProgramadas(envDe(e), e.m.DB)).ofrecidas).toBe(2);
+    expect((await a.yo('POST', `/datos/conductor/programadas/${x.id}/rechazar`)).estado).toBe(200);
+    // B no toca nada y la oferta vence.
+    await e.m.DB.prepare(
+      "UPDATE ofertas_programadas SET expira_en = datetime('now', '-1 second') WHERE programado_id = ?",
+    )
+      .bind(x.id)
+      .run();
+    const ids = async (c: typeof a) =>
+      (await c.yo('GET', '/datos/conductor/programadas')).datos.disponibles.map(
+        (y: { id: string }) => y.id,
+      );
+    expect(await ids(a)).not.toContain(x.id);
+    expect(await ids(b)).toContain(x.id);
+    expect((await a.yo('POST', `/datos/conductor/programadas/${x.id}/aceptar`)).estado).toBe(409);
+    expect((await b.yo('POST', `/datos/conductor/programadas/${x.id}/aceptar`)).estado).toBe(200);
   });
 
   it('con las faltas de Configuración pierde el acceso a las programadas', async () => {

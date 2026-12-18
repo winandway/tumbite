@@ -5,9 +5,9 @@
 //   el pasajero programa una Moto para dentro de tres horas → la tarea del reloj la ofrece → el
 //   conductor ve la oferta de 60 s con el día, la hora y el precio fijo → el conductor SIN saldo no
 //   puede tomarla → el conductor la toma y su comisión queda apartada → el otro ya no puede → el
-//   pasajero ve quién lo busca (nombre, vehículo, placa) → la carrera sale en «Tu agenda» → la suelta
-//   con tiempo (sin falta) y la comisión vuelve → la toma de nuevo desde «Carreras programadas» → el
-//   pasajero cancela gratis y la comisión vuelve otra vez.
+//   pasajero ve quién lo busca (nombre, vehículo, placa) → la carrera sale en «Tu agenda» → el
+//   pasajero cancela gratis y la comisión vuelve → otra programada: la toma desde «Carreras
+//   programadas», la suelta con tiempo (sin falta, comisión devuelta) y ya no puede volver a tomarla.
 // Usa las cuentas fijas de Moto en Venezuela: corre DESPUÉS de probar-moto-venezuela.mjs, que deja la
 // ciudad abierta y al conductor aprobado y con saldo. Nunca escribe en producción.
 // Uso:
@@ -82,6 +82,7 @@ const saldo = async (quien = yo) =>
 const clave = (que) => ({ 'idempotency-key': `prg-${que}-${++n}-${VUELTA}`.slice(0, 80) });
 
 let programadoId = null;
+let segundaId = null;
 try {
   // 0. Encendida en Configuración (lo de fábrica), y los dos conductores conectados en la ciudad.
   const ajustes = ok(await equipo('GET', '/datos/admin/programadas-ajustes'), 'leer los ajustes');
@@ -180,51 +181,76 @@ try {
   exigir(enAgenda.soltarEsFalta === false, 'a tres horas, soltarla no debería ser falta');
   casos.push('sale en «Tu agenda» y soltarla con tiempo no es falta');
 
-  // 5. La suelta con tiempo: sin falta y la comisión vuelve. La toma otra vez desde la lista.
-  ok(
-    await yo('POST', `/datos/conductor/programadas/${programadoId}/soltar`, {}, clave('soltar')),
-    'soltar',
-  );
-  const suelta = await saldo();
-  exigir(
-    suelta.disponible === antes.disponible,
-    `al soltarla la comisión no volvió (${antes.disponible} → ${suelta.disponible})`,
-  );
-  const tab2 = ok(await yo('GET', '/datos/conductor/programadas'), 'carreras programadas');
-  exigir(tab2.acceso?.faltas === tab.acceso?.faltas, 'soltarla con tiempo sumó una falta');
-  exigir(
-    tab2.disponibles.some((p) => p.id === programadoId),
-    'al soltarla debería volver a «Disponibles en tu ciudad»',
-  );
-  casos.push('la soltó con tiempo: sin falta, comisión devuelta y vuelve a estar disponible');
-  ok(
-    await yo('POST', `/datos/conductor/programadas/${programadoId}/aceptar`, {}, clave('otra-vez')),
-    'tomarla desde la lista',
-  );
-  exigir(
-    (await saldo()).disponible === tomada.disponible,
-    'al tomarla otra vez no se apartó igual',
-  );
-  casos.push('la tomó otra vez desde «Carreras programadas»');
-
-  // 6. El pasajero cancela gratis (faltan más de una hora) y la comisión vuelve.
+  // 5. El pasajero cancela gratis (faltan más de una hora) y la comisión vuelve al conductor.
   const cancela = ok(
     await pasajero('POST', `/datos/viajes/programados/${programadoId}/cancelar`, {}),
     'cancelar',
   );
   exigir(!cancela.cargo, `cancelar con tres horas debería ser gratis (cargo ${cancela.cargo})`);
   programadoId = null;
-  const fin = await saldo();
+  const tras = await saldo();
   exigir(
-    fin.disponible === antes.disponible && fin.reservado === antes.reservado,
-    `al cancelar el pasajero la comisión no volvió (${antes.disponible} → ${fin.disponible})`,
+    tras.disponible === antes.disponible && tras.reservado === antes.reservado,
+    `al cancelar el pasajero la comisión no volvió (${antes.disponible} → ${tras.disponible})`,
   );
   casos.push('el pasajero canceló gratis y la comisión volvió al conductor');
+
+  // 6. Otra programada: el conductor la toma desde «Carreras programadas» (sin esperar la oferta), la
+  //    suelta con tiempo (sin falta, comisión devuelta) y ya no es para él: pasa a otros.
+  const cot2 = ok(
+    await pasajero('POST', '/datos/viajes/cotizar', {
+      servicio: 'moto',
+      origen: ORIGEN,
+      destino: DESTINO,
+    }),
+    'cotizar la segunda',
+  ).cotizacion;
+  const pedido2 = ok(
+    await pasajero('POST', '/datos/viajes', {
+      cotizacionId: cot2.id,
+      metodoPago: 'efectivo',
+      programadoPara: new Date(Date.now() + 5 * 3600_000).toISOString(),
+    }),
+    'programar la segunda',
+  );
+  segundaId = pedido2.viaje?.id;
+  exigir(segundaId, `programar la segunda no devolvió el viaje: ${JSON.stringify(pedido2)}`);
+  const lista = ok(await yo('GET', '/datos/conductor/programadas'), 'carreras programadas');
+  exigir(
+    lista.disponibles.some((p) => p.id === segundaId),
+    'la segunda debería salir en «Disponibles en tu ciudad»',
+  );
+  ok(
+    await yo('POST', `/datos/conductor/programadas/${segundaId}/aceptar`, {}, clave('lista')),
+    'tomarla desde la lista',
+  );
+  exigir((await saldo()).disponible < antes.disponible, 'al tomarla de la lista no se apartó');
+  casos.push('tomó la segunda desde «Carreras programadas»');
+  const suelta = ok(
+    await yo('POST', `/datos/conductor/programadas/${segundaId}/soltar`, {}, clave('soltar')),
+    'soltar',
+  );
+  exigir(suelta.falta === false, 'soltarla con cinco horas no debería ser falta');
+  exigir((await saldo()).disponible === antes.disponible, 'al soltarla la comisión no volvió');
+  const lista2 = ok(await yo('GET', '/datos/conductor/programadas'), 'carreras programadas');
+  exigir(lista2.acceso?.faltas === tab.acceso?.faltas, 'soltarla con tiempo sumó una falta');
+  exigir(
+    !lista2.disponibles.some((p) => p.id === segundaId),
+    'la que soltó no debería volver a su lista: es para otro conductor',
+  );
+  const otraVez = await yo(
+    'POST',
+    `/datos/conductor/programadas/${segundaId}/aceptar`,
+    {},
+    clave('otra-vez'),
+  );
+  exigir(otraVez.estado === 409, `no debería poder tomarla otra vez (${otraVez.estado})`);
+  casos.push(
+    `la soltó con tiempo: sin falta, comisión devuelta y pasa a otros («${otraVez.d.error}»)`,
+  );
 } finally {
-  if (programadoId)
-    await pasajero('POST', `/datos/viajes/programados/${programadoId}/cancelar`, {}).catch(
-      () => null,
-    );
+  for (const id of [programadoId, segundaId].filter(Boolean))
+    await pasajero('POST', `/datos/viajes/programados/${id}/cancelar`, {}).catch(() => null);
   const l = await interno('moto-ve/limpiar');
   casos.push(l.d.ok ? 'nadie quedó conectado ni con sesión' : 'LA LIMPIEZA FALLÓ');
 }

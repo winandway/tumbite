@@ -409,6 +409,15 @@ export async function tomarProgramada(
   if (p.estado !== 'programado')
     throw new ErrorDatos(TEXTOS_ERROR_PROGRAMADAS.noDisponible, undefined, 409);
   if (p.conductor_preferido_id) throw new ErrorDatos(TEXTOS_ERROR_PROGRAMADAS.otro, undefined, 409);
+  // La que rechazó o soltó ya no es para él (la lista tampoco se la muestra): pasa a otros. Dejar
+  // vencer la oferta sin tocar nada no cuenta: esa sigue en su lista.
+  const rechazada = await db
+    .prepare(
+      "SELECT 1 FROM ofertas_programadas WHERE programado_id = ? AND conductor_id = ? AND estado = 'rechazada'",
+    )
+    .bind(p.id, q.conductorId)
+    .first();
+  if (rechazada) throw new ErrorDatos(TEXTOS_ERROR_PROGRAMADAS.yaRechazada, undefined, 409);
   if (!ajustes.encendido) throw new ErrorDatos(TEXTOS_ERROR_PROGRAMADAS.apagadas, undefined, 409);
   if (!programadaAbierta(deSql(p.programado_para), ajustes))
     throw new ErrorDatos(TEXTOS_ERROR_PROGRAMADAS.cerrada, undefined, 409);
