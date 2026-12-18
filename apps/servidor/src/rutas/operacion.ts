@@ -229,6 +229,7 @@ import { guardarError } from '../errores';
 import { avanzarPrueba, crearPedidoPrueba, esPedidoPrueba, pedidosPrueba } from '../pedidoPrueba';
 import { type Ctx, type Variables, base, exigir } from '../sesion';
 import { ErrorDatos, leerCuerpo } from '../validar';
+import { quitarPruebaConReales } from '../pruebaSinReales';
 import { CODIGO_VIAJE_NO_ES_TUYO } from '../unViajeUnConductor';
 import {
   CON_AJUSTE,
@@ -2883,6 +2884,8 @@ export async function repartirOfertas(
             memoCatalogo,
           );
       }
+      // C-CONDUCTOR-PRUEBA-ZONA-PRUEBA: una cuenta de prueba en zona de prueba nunca recibe un pedido real.
+      candidatos = await quitarPruebaConReales(db, String(p.zona_id), p.cliente_id, candidatos);
       if (candidatos.length) break;
     }
     if (!candidatos.length) continue;
