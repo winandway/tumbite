@@ -541,6 +541,7 @@ export const MENSAJES_EN = new Map<string, string>([
   ['Ese país no tiene ciudades.', 'That country has no cities.'],
   // C-QUIEN-PAGA-VIAJES
   ['Esa ciudad no es de ese país.', 'That city is not in that country.'],
+  ['Esa ciudad es solo para cuentas de prueba.', 'That city is only for test accounts.'],
   // C-ESPERA-PUNTOS-PROMO
   ['Los minutos sin puntos van de 0 a 30.', 'Minutes with no points go from 0 to 30.'],
   ['Los puntos por minuto van de 1 a 10.', 'Points per minute go from 1 to 10.'],

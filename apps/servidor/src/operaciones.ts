@@ -1,4 +1,4 @@
-import { SQL_PRUEBA_SIN_REALES, sqlPruebaSinRealesDeCliente } from './pruebaSinReales';
+import { sqlPruebaSinRealesDeCliente } from './pruebaSinReales';
 import {
   SEGUNDOS_OFERTA_OPERACION,
   leerSegundosOferta,
@@ -348,6 +348,8 @@ export async function candidatosParaOperacion(
     zonaId: string;
     lat: number;
     lng: number;
+    /** C-CONDUCTOR-PRUEBA-ZONA-PRUEBA: quién pidió (si es cuenta de prueba, el conductor de prueba sí recibe). */
+    clienteId?: string | null;
     /** C-RADIO-OFERTA-PRECIO: hasta dónde se ofrece ESTE viaje ahora (sin dato, el techo absoluto). */
     radioKm?: number;
     /** C-DESPACHO-POR-RONDAS: cuánto lleva buscando (sin dato, solo la ubicación fresca). */
@@ -410,7 +412,7 @@ export async function candidatosParaOperacion(
                 SELECT 1 FROM vehiculos h WHERE h.id = e.vehiculo_id
                    AND h.tipo = 'moto' AND h.carroceria IN ('${MOTOCARGA}', '${MOTOCARRO}')))
           -- C-CONDUCTOR-PRUEBA-ZONA-PRUEBA: una cuenta de prueba en zona de prueba nunca recibe un viaje real.
-          AND ${SQL_PRUEBA_SIN_REALES}`,
+          AND ${sqlPruebaSinRealesDeCliente('?')}`,
     )
     .bind(
       op.id,
@@ -426,8 +428,8 @@ export async function candidatosParaOperacion(
       op.id,
       // C-CARGA-REFRIGERADA
       op.id,
-      // C-CONDUCTOR-PRUEBA-ZONA-PRUEBA
-      op.id,
+      // C-CONDUCTOR-PRUEBA-ZONA-PRUEBA: el cliente del viaje (sin dato, se trata como cliente real)
+      op.clienteId ?? null,
     )
     .all<{
       conductor_id: string;
@@ -1104,6 +1106,7 @@ export async function repartirOperaciones(
       db,
       {
         id: op.id,
+        clienteId: op.cliente_id,
         servicioId: op.servicio_id,
         zonaId: op.zona_id,
         lat: op.origen_lat,

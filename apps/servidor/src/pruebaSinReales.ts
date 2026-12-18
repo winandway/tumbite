@@ -15,17 +15,6 @@ export const SQL_ZONA_INTERNA_DE_PRUEBA = (alias: string) =>
   `(${alias}.nombre LIKE '%(pruebas)%' OR ${alias}.nombre LIKE '%(test)%')`;
 
 /**
- * Condición SQL para el reparto de viajes: `e.conductor_id` es el conductor candidato, `e.zona_id` su zona
- * y `?` el id de la operación. Pasa si el conductor NO es de prueba en zona de prueba, o si el cliente del
- * viaje es también de prueba.
- */
-export const SQL_PRUEBA_SIN_REALES = `
-  (NOT EXISTS (SELECT 1 FROM usuarios d JOIN zonas zp ON zp.id = e.zona_id
-                WHERE d.id = e.conductor_id AND d.es_prueba = 1 AND ${SQL_ZONA_INTERNA_DE_PRUEBA('zp')})
-   OR EXISTS (SELECT 1 FROM operaciones q JOIN usuarios cq ON cq.id = q.cliente_id
-               WHERE q.id = ? AND cq.es_prueba = 1))`;
-
-/**
  * La misma regla cuando el cliente ya es conocido (viaje directo con código, conductor preferido):
  * `param` es el marcador del id del CLIENTE en esa consulta (por ejemplo `?7`). `e.conductor_id` y
  * `e.zona_id` vienen de `conductores_elegibles`.
