@@ -280,7 +280,7 @@ export async function candidatosCercanos(
   lng: number,
   limite = 10,
   hacer: typeof fetch = fetch,
-): Promise<{ c: string; km: number }[] | null> {
+): Promise<{ c: string; km: number; t?: number }[] | null> {
   if (!env.TIEMPO_REAL_URL || !env.AVISOS_LLAVE_ID || !env.AVISOS_SECRETO) return null;
   const ruta = `/v1/interno/zona/${encodeURIComponent(zona)}/candidatos`;
   const cuerpo = JSON.stringify({ lat, lng, limite });
@@ -298,7 +298,7 @@ export async function candidatosCercanos(
       signal: AbortSignal.timeout(3000),
     });
     if (!r.ok) return null;
-    const d = (await r.json()) as { candidatos?: { c: string; km: number }[] };
+    const d = (await r.json()) as { candidatos?: { c: string; km: number; t?: number }[] };
     return Array.isArray(d.candidatos) ? d.candidatos : null;
   } catch (e) {
     console.error('tiempo real: candidatos', e);

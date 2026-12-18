@@ -5,7 +5,11 @@
  * robot de Android vio «Buscando tu ubicación…» unos 3 minutos en el primer arranque. Sin React ni
  * Expo, para probarla en node.
  */
-type Lectura = { coords: { latitude: number; longitude: number } };
+type Lectura = {
+  coords: { latitude: number; longitude: number; accuracy?: number | null };
+  timestamp?: number;
+  mocked?: boolean;
+};
 
 export const VIGENCIA_LECTURA_MS = 60_000;
 export const TOPE_GPS_MS = 10_000;
@@ -22,14 +26,30 @@ const conTope = <T>(p: Promise<T>, ms: number): Promise<T | null> =>
 export async function ubicacionParaConectar(o: {
   reciente: (Lectura & { recibidaEn?: number }) | null;
   ahora: number;
+  reloj?: () => number;
   leer: () => Promise<Lectura | null>;
   ultimaConocida: () => Promise<Lectura | null>;
-}): Promise<{ lat: number; lng: number } | null> {
-  const punto = (l: Lectura) => ({ lat: l.coords.latitude, lng: l.coords.longitude });
-  if (o.reciente?.recibidaEn != null && o.ahora - o.reciente.recibidaEn < VIGENCIA_LECTURA_MS)
-    return punto(o.reciente);
-  const nueva = await conTope(o.leer(), TOPE_GPS_MS);
-  if (nueva) return punto(nueva);
-  const ultima = await conTope(o.ultimaConocida(), TOPE_ULTIMA_MS);
-  return ultima ? punto(ultima) : null;
+}): Promise<{ lat: number; lng: number; edadMs: number } | null> {
+  const punto = (l: Lectura | null, ahora: number) => {
+    if (!l || l.mocked || !Number.isFinite(l.timestamp) || !l.timestamp) return null;
+    const { latitude: lat, longitude: lng, accuracy } = l.coords;
+    const edadMs = Math.round(ahora - l.timestamp);
+    if (
+      !Number.isFinite(lat) ||
+      !Number.isFinite(lng) ||
+      Math.abs(lat) > 90 ||
+      Math.abs(lng) > 180 ||
+      edadMs < -5000 ||
+      edadMs >= VIGENCIA_LECTURA_MS ||
+      (accuracy != null && (!Number.isFinite(accuracy) || accuracy < 0 || accuracy > 100))
+    )
+      return null;
+    return { lat, lng, edadMs: Math.max(0, edadMs) };
+  };
+  const reciente = punto(o.reciente, o.ahora);
+  if (reciente) return reciente;
+  const reloj = o.reloj ?? Date.now;
+  const nueva = punto(await conTope(o.leer(), TOPE_GPS_MS), reloj());
+  if (nueva) return nueva;
+  return punto(await conTope(o.ultimaConocida(), TOPE_ULTIMA_MS), reloj());
 }

@@ -1864,7 +1864,14 @@ for (const idioma of ['en', 'es'] as const) {
 
     // 17. Rechazar una oferta no castiga: la oferta se va y el repartidor sigue buscando.
     await rep.goto('/driver/');
+    // El GPS simulado quedó fijo desde el viaje anterior. Emitir una captura actual al reconectar.
+    await repCtx.setGeolocation(MIAMI);
     await deslizar(rep, 'conectarme');
+    await expect(
+      rep
+        .getByText(/Online for \d+ services?|Conectado a \d+ servicios?/)
+        .filter({ visible: true }),
+    ).toBeVisible({ timeout: 20_000 });
     const otro = await pedirYPagar([plato.pizza]);
     await panel.getByRole('link', { name: enlacePedidos(L.pedidos) }).click();
     await panel

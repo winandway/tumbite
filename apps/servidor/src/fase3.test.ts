@@ -594,6 +594,27 @@ describe('Fase 3 · despacho con tiempo real y recuperación', () => {
     AVISOS_SECRETO: 'secreto-de-prueba-con-largo-suficiente-123',
   } as never;
 
+  it('GPS: el de enfrente no pierde frente a 300 m por un dato en vivo viejo de 2 km', async () => {
+    const { m, cliente } = await escenario();
+    const a = await conductor(m, 'Enfrente Prueba'),
+      b = await conductor(m, 'Segundo Prueba');
+    await q(m, 'UPDATE repartidores SET lat=lat+0.0027 WHERE usuario_id=?', b.id);
+    const datos = {
+      id: await operacion(m, cliente.id),
+      servicioId: 'moto',
+      zonaId: ZONA,
+      ...PUNTO,
+    };
+    const r = await candidatosParaOperacion(envTR, m.DB, datos, async () =>
+      Response.json({
+        candidatos: [
+          { c: a.id, km: 2, t: Date.now() - 100000 },
+          { c: b.id, km: 0.3, t: Date.now() },
+        ],
+      }),
+    );
+    expect(r.candidatos[0]?.conductorId).toBe(a.id);
+  });
   it('pregunta al tiempo real por los más cercanos y, si falla, usa la base', async () => {
     const { m, cliente } = await escenario();
     const lejos = await conductor(m, 'Lejos Prueba');

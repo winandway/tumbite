@@ -472,7 +472,7 @@ async function ubicacionConLimite(): Promise<Location.LocationObject | null> {
   if (p) return p;
   // C-UBICACION-AL-CONECTAR: la última conocida también con tope (en Android puede colgarse).
   return Promise.race([
-    Location.getLastKnownPositionAsync().catch(() => null),
+    Location.getLastKnownPositionAsync({ maxAge: 60000, requiredAccuracy: 100 }).catch(() => null),
     new Promise<null>((r) => setTimeout(() => r(null), 3000)),
   ]);
 }
@@ -1212,7 +1212,9 @@ export function Inicio() {
       const permiso = await Location.getForegroundPermissionsAsync().catch(() => null);
       if (!permiso?.granted) return;
       const s = await Promise.race([
-        Location.getLastKnownPositionAsync().catch(() => null),
+        Location.getLastKnownPositionAsync({ maxAge: 60000, requiredAccuracy: 100 }).catch(
+          () => null,
+        ),
         new Promise<null>((r) => setTimeout(() => r(null), 1500)),
       ]);
       if (vivo && s) setPosSistema({ lat: s.coords.latitude, lng: s.coords.longitude });
@@ -1591,7 +1593,7 @@ export function Inicio() {
     void Location.watchPositionAsync(
       { accuracy: Location.Accuracy.High, distanceInterval: 30, timeInterval: 10_000 },
       (p) => {
-        // Revisión 2 (C-LATIDO-UBICACION): marcada con el reloj del celular al recibirla.
+        // Descontar también el tiempo en caché del sistema.
         ultimaLectura.current = marcarRecibida(p);
         setAqui({ lat: p.coords.latitude, lng: p.coords.longitude });
         setPrecision(p.coords.accuracy ?? null);
@@ -1607,12 +1609,13 @@ export function Inicio() {
     // quite un pedido aceptado. El servidor escribe como mucho una vez por latido.
     const latido = setInterval(() => {
       void (async () => {
-        // Se pide una lectura NUEVA (quieto, el GPS no avisa nada). Si el GPS no da, se manda la
-        // última con su hora real y el servidor no la toma por señal viva (C-LATIDO-UBICACION).
+        // Si falla el GPS, conservar la hora de captura.
         const p =
           (await ubicacionConLimite().then((x) => x && marcarRecibida(x))) ??
           ultimaLectura.current ??
-          (await Location.getLastKnownPositionAsync().catch(() => null));
+          (await Location.getLastKnownPositionAsync({ maxAge: 60000, requiredAccuracy: 100 }).catch(
+            () => null,
+          ));
         if (!vivo || !p) return;
         ultimaLectura.current = p;
         await mandar(p, true);
@@ -1893,7 +1896,8 @@ export function Inicio() {
         Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.High }).catch(() =>
           Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced }),
         ),
-      ultimaConocida: () => Location.getLastKnownPositionAsync(),
+      ultimaConocida: () =>
+        Location.getLastKnownPositionAsync({ maxAge: 60000, requiredAccuracy: 100 }),
     });
     if (p) setAqui(p);
     return p;
@@ -1926,7 +1930,7 @@ export function Inicio() {
       const r = await api.pedir<{ conectado: boolean; cobertura?: string; avisoComida?: string }>(
         'POST',
         '/datos/repartidor/conectar',
-        { conectado: true, lat: p.lat, lng: p.lng },
+        { conectado: true, lat: p.lat, lng: p.lng, edadMs: p.edadMs },
       );
       if (r.cobertura && r.cobertura !== 'dentro') setAviso(tg.pausa.fueraZona);
       // C-DESPACHO-CATALOGO (NXT-6y): conectado para otros servicios, pero sin Comida: el porqué.
@@ -1967,7 +1971,7 @@ export function Inicio() {
       const r = await api.pedir<{ cobertura?: string; avisoComida?: string }>(
         'POST',
         `/datos/conductor/servicios/${id}/conexion`,
-        { conectado: true, lat: p.lat, lng: p.lng },
+        { conectado: true, lat: p.lat, lng: p.lng, edadMs: p.edadMs },
       );
       if (r.cobertura && r.cobertura !== 'dentro') setAviso(tg.pausa.fueraZona);
       void bateria.revisar();

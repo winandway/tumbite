@@ -354,3 +354,36 @@ describe('C-CONECTAR-TODO · Envíos no pide otra aprobación (Richard por Geren
     expect(elegible.results.map((f) => f.servicio_id)).toEqual(['carro', 'envios']);
   });
 });
+
+it('GPS: desconectar no renueva la posición ni reemplaza las coordenadas', async () => {
+  const { m, cond } = await guayana();
+  await m.DB.prepare(
+    "UPDATE repartidores SET ubicacion_en = datetime('now','-12 minutes') WHERE usuario_id=?",
+  )
+    .bind(cond.id)
+    .run();
+  const leer = () =>
+    m.DB.prepare('SELECT lat,lng,ubicacion_en FROM repartidores WHERE usuario_id=?')
+      .bind(cond.id)
+      .first();
+  const antes = await leer();
+  expect(
+    (await m.llamar('POST', '/datos/repartidor/conectar', { conectado: false }, cond.token)).estado,
+  ).toBe(200);
+  expect(await leer()).toEqual(antes);
+});
+it('GPS: una lectura retrasada no desplaza la posición más nueva', async () => {
+  const { m, cond } = await guayana();
+  await m.DB.prepare(
+    "UPDATE repartidores SET ubicacion_en=datetime('now','-10 seconds') WHERE usuario_id=?",
+  )
+    .bind(cond.id)
+    .run();
+  const r = await m.llamar(
+    'POST',
+    '/datos/repartidor/ubicacion',
+    { ...AQUI, lat: AQUI.lat + 0.001, edadMs: 45000 },
+    cond.token,
+  );
+  expect(r.datos.lecturaVieja).toBe(true);
+});

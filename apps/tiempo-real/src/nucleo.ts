@@ -284,11 +284,15 @@ export class NucleoZona {
   }
 
   /** Los repartidores más cercanos a un punto (solo id y distancia), para el despacho futuro. */
-  candidatos(lat: number, lng: number, limite = 10): { c: string; km: number }[] {
+  candidatos(lat: number, lng: number, limite = 10): { c: string; km: number; t: number }[] {
     const vigente = this.ahora() - 2 * 60_000;
     return [...this.posiciones]
       .filter(([, p]) => p.t >= vigente)
-      .map(([c, p]) => ({ c, km: Math.round(distanciaM({ lat, lng, t: 0 }, p) / 10) / 100 }))
+      .map(([c, p]) => ({
+        c,
+        t: p.t,
+        km: Math.round(distanciaM({ lat, lng, t: 0 }, p) / 10) / 100,
+      }))
       .sort((a, b) => a.km - b.km)
       .slice(0, Math.min(50, Math.max(1, limite)));
   }
