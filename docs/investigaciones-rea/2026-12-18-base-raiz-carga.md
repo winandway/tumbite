@@ -56,10 +56,10 @@ Orden de Richard por Gerencia: «Tenemos tres días con las bases de datos cayé
 ## Después del arreglo (llamadas a la base, misma prueba en local)
 
 - Las 24 rutas del arranque, sueltas: 117 llamadas. Juntas en `/datos/conductor/arranque`: 10 llamadas (lotes de lecturas).
-- Saldo prepago: de 20 a 7. Campana (avisos): de 11 a 3.
+- Saldo prepago: de 20 a 7. Campana (avisos): de 11 a 3. Tu verificación: de 11 a 4.
 - La consulta de alertas de regalo del saldo: de 317 filas a las del conductor (índice `alertas_regalo_conductor`).
 - Avisos masivos: como mucho 30 conductores despertados por minuto.
 
 ## Pendiente de medir aparte
 
-- «Lo que te falta» (14 llamadas) y «Tu verificación» (11) siguen secuenciales para las apps viejas; dentro del arranque ya salen en lotes.
+- «Lo que te falta» (14 llamadas) sigue secuencial para las apps viejas; dentro del arranque ya sale en lotes.

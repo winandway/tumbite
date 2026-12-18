@@ -112,13 +112,17 @@ describe('C-BASE-CARGA · el arranque de Driver en una sola petición', () => {
     expect(sueltas).toBeGreaterThan(100);
     expect(junta.llamadas.length, `${junta.llamadas.length} llamadas`).toBeLessThanOrEqual(22);
     // Las dos más pesadas, también para las apps viejas que las piden sueltas: el saldo eran 20
-    // llamadas una detrás de otra y la campana 11.
+    // llamadas una detrás de otra, la campana 11 y la verificación 11.
     const pesadas = Object.fromEntries(porRuta);
     expect(
       porRuta.get('/datos/repartidor/saldo-prepago'),
       JSON.stringify(pesadas),
     ).toBeLessThanOrEqual(8);
     expect(porRuta.get('/datos/repartidor/avisos'), JSON.stringify(pesadas)).toBeLessThanOrEqual(4);
+    expect(
+      porRuta.get('/datos/conductor/verificacion?opcionales=1&aviso=1'),
+      JSON.stringify(pesadas),
+    ).toBeLessThanOrEqual(5);
   });
 
   it('solo rutas de lectura de la lista, de a lo más treinta, y solo para el conductor', async () => {

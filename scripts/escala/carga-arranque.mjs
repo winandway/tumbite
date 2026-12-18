@@ -13,12 +13,13 @@
 // Se niega con cualquier otro host, y con una base que no tenga la marca de ESA vista previa.
 //
 //   RELOJ_SECRETO=… node scripts/escala/carga-arranque.mjs sembrar <url> <cuantos>
-//   RELOJ_SECRETO=… node scripts/escala/carga-arranque.mjs correr  <url> <viejo|nuevo> 300,1000 > salida.json
+//   RELOJ_SECRETO=… node scripts/escala/carga-arranque.mjs correr  <url> <viejo|nuevo> 300,1000 [ventana=1] > salida.json
+//   (ventana: en cuántos segundos abren; 1 = el mismo segundo, 60 = repartidos en un minuto)
 import { createHash } from 'node:crypto';
 import { performance } from 'node:perf_hooks';
 
 const HOST_PROPIO = /^(divoox-preview-[a-z0-9-]+)\.windoce1\.workers\.dev$/;
-const [orden, url, a3, a4] = process.argv.slice(2);
+const [orden, url, a3, a4, a5] = process.argv.slice(2);
 const SECRETO = process.env.RELOJ_SECRETO ?? '';
 const ZONA = 'VE-MER-ELVIGIA';
 const APP = 'repartidor/99.0.0';
@@ -145,10 +146,13 @@ function contador() {
     ms: [],
     aperturas: [],
     errores: new Map(),
+    pausas: new Map(),
+    finales: { bien: 0, mal: 0 },
+    modo: 'viejo',
   };
 }
 
-async function pedir(m, i, metodo, ruta, cuerpo) {
+async function enviar(m, i, metodo, ruta, cuerpo) {
   const t0 = performance.now();
   m.peticiones++;
   try {
@@ -184,6 +188,31 @@ async function pedir(m, i, metodo, ruta, cuerpo) {
   }
 }
 
+const esOcupada = (r) => r.estado === 503 && /overloaded|base_ocupada/i.test(r.texto);
+const esperaOcupada = () => 1000 + Math.floor(Math.random() * 3000);
+
+/**
+ * Como la app: una lectura con la base ocupada se repite UNA vez, a los 1–4 s al azar (C-BASE-OCUPADA).
+ * El Driver nuevo, además, calla al teléfono entero durante esa pausa (api.ts, C-BASE-CARGA).
+ * `m.finales` cuenta lo que la persona termina viendo: bien, o error después del reintento.
+ */
+async function pedir(m, i, metodo, ruta, cuerpo) {
+  const pausa = m.pausas.get(i) ?? 0;
+  if (m.modo === 'nuevo' && metodo === 'GET' && pausa > Date.now())
+    await esperar(pausa - Date.now() + Math.random() * 1000);
+  let r = await enviar(m, i, metodo, ruta, cuerpo);
+  if (esOcupada(r) && metodo === 'GET') {
+    const espera = esperaOcupada();
+    if (m.modo === 'nuevo') m.pausas.set(i, Math.max(m.pausas.get(i) ?? 0, Date.now() + espera));
+    await esperar(
+      m.modo === 'nuevo' ? Math.max(1000, (m.pausas.get(i) ?? 0) - Date.now()) : espera,
+    );
+    r = await enviar(m, i, metodo, ruta, cuerpo);
+  }
+  m.finales[r.estado >= 200 && r.estado < 400 ? 'bien' : 'mal']++;
+  return r;
+}
+
 /** Driver de antes: la puerta, y después todo suelto en tres tandas (como se montaba la pantalla). */
 async function abrirViejo(m, i) {
   await Promise.all(PUERTA.map((r) => pedir(m, i, 'GET', r)));
@@ -199,36 +228,62 @@ async function abrirViejo(m, i) {
 
 /** Driver de ahora: la puerta junto con la llamada de arranque, y después lo que va aparte. */
 async function abrirNuevo(m, i) {
-  const q = `/datos/conductor/arranque?${EN_ARRANQUE.map((r) => `r=${encodeURIComponent(r)}`).join('&')}`;
-  const [arr] = await Promise.all([
-    pedir(m, i, 'GET', q),
-    ...PUERTA.map((r) => pedir(m, i, 'GET', r)),
-  ]);
-  if (arr.estado === 200) {
+  const arranque = (lista) =>
+    pedir(
+      m,
+      i,
+      'GET',
+      `/datos/conductor/arranque?${lista.map((r) => `r=${encodeURIComponent(r)}`).join('&')}`,
+    );
+  /** Lee la respuesta del arranque: qué volvió con la base ocupada y qué falló por otra cosa. */
+  const leer = (arr, lista) => {
+    if (arr.estado !== 200) return { ocupadas: [], fallidas: lista };
     try {
-      for (const x of Object.values(JSON.parse(arr.texto).rutas ?? {})) {
+      const ocupadas = [];
+      const fallidas = [];
+      for (const [ruta, x] of Object.entries(JSON.parse(arr.texto).rutas ?? {})) {
         m.adentro.rutas++;
-        if (x.estado >= 500) {
-          if (/overloaded|base_ocupada/i.test(JSON.stringify(x.datos ?? ''))) m.adentro.ocupada++;
-          else m.adentro.otros5xx++;
-        }
+        const ocupada =
+          x.estado === 503 && /base_ocupada|overloaded/i.test(JSON.stringify(x.datos ?? ''));
+        if (ocupada) m.adentro.ocupada++;
+        else if (x.estado >= 500) m.adentro.otros5xx++;
+        if (ocupada) ocupadas.push(ruta);
+        else if (!(x.estado >= 200 && x.estado < 300)) fallidas.push(ruta);
       }
+      return { ocupadas, fallidas };
     } catch {
       m.otros5xx++;
+      return { ocupadas: [], fallidas: lista };
     }
+  };
+  const [arr] = await Promise.all([
+    arranque(EN_ARRANQUE),
+    ...PUERTA.map((r) => pedir(m, i, 'GET', r)),
+  ]);
+  let { ocupadas, fallidas } = leer(arr, EN_ARRANQUE);
+  // Como api.ts: lo que la base no alcanzó se repite UNA vez en un solo arranque, tras la pausa.
+  if (ocupadas.length) {
+    m.pausas.set(i, Math.max(m.pausas.get(i) ?? 0, Date.now() + esperaOcupada()));
+    const otra = leer(await arranque(ocupadas), ocupadas);
+    fallidas = [...fallidas, ...otra.ocupadas, ...otra.fallidas];
   }
-  await Promise.all(APARTE.map(([mt, r, c]) => pedir(m, i, mt, r, c)));
+  // Lo que ni así llegó, Inicio lo pide suelto (la precarga solo guarda lo bueno).
+  await Promise.all([
+    ...APARTE.map(([mt, r, c]) => pedir(m, i, mt, r, c)),
+    ...fallidas.map((r) => pedir(m, i, 'GET', r)),
+  ]);
 }
 
-async function escalon(modo, telefonos) {
+async function escalon(modo, telefonos, ventana = 1) {
   const m = contador();
+  m.modo = modo;
   const abrir = modo === 'nuevo' ? abrirNuevo : abrirViejo;
   const desde = new Date().toISOString();
   const t0 = performance.now();
-  // Todos dentro del MISMO segundo (cada uno en su milisegundo, como un aviso que llega a todos).
+  // Todos dentro de la misma ventana (1 s por omisión: como un aviso que llega a todos a la vez).
   await Promise.all(
     Array.from({ length: telefonos }, async (_, k) => {
-      await esperar(Math.random() * 1000);
+      await esperar(Math.random() * ventana * 1000);
       const a = performance.now();
       await abrir(m, k + 1);
       m.aperturas.push(performance.now() - a);
@@ -239,6 +294,7 @@ async function escalon(modo, telefonos) {
   return {
     modo,
     telefonos,
+    ventanaSegundos: ventana,
     desde,
     segundos: +((performance.now() - t0) / 1000).toFixed(1),
     peticiones: m.peticiones,
@@ -247,6 +303,7 @@ async function escalon(modo, telefonos) {
     otros5xx: m.otros5xx,
     agotadas: m.agotadas,
     rutasDeAdentro: m.adentro,
+    loQueVeLaPersona: m.finales,
     latenciaMs: { p50: pct(ms, 50), p95: pct(ms, 95), p99: pct(ms, 99) },
     aperturaMs: { p50: pct(ap, 50), p95: pct(ap, 95), max: pct(ap, 100) },
     errores: Object.fromEntries(m.errores),
@@ -261,9 +318,9 @@ else if (orden === 'correr') {
   for (const n of String(a4 ?? '300')
     .split(',')
     .map(Number)) {
-    const r = await escalon(modo, n);
+    const r = await escalon(modo, n, Number(a5 ?? 1));
     console.error(
-      `${modo} ${n}: ${r.peticiones} peticiones · base ocupada ${r.baseOcupada}+${r.rutasDeAdentro.ocupada} · otros 5xx ${r.otros5xx}+${r.rutasDeAdentro.otros5xx} · agotadas ${r.agotadas} · p95 ${r.latenciaMs.p95} ms · apertura p95 ${r.aperturaMs.p95} ms`,
+      `${modo} ${n}: ${r.peticiones} peticiones · base ocupada ${r.baseOcupada}+${r.rutasDeAdentro.ocupada} · otros 5xx ${r.otros5xx}+${r.rutasDeAdentro.otros5xx} · agotadas ${r.agotadas} · al final bien ${r.loQueVeLaPersona.bien} mal ${r.loQueVeLaPersona.mal} · p95 ${r.latenciaMs.p95} ms · apertura p95 ${r.aperturaMs.p95} ms`,
     );
     salida.push(r);
     await esperar(15_000); // que la ventana de 10 s de la base se vacíe antes del siguiente escalón

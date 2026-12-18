@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { crearApi } from './api';
 import {
   MS_PRECARGA,
@@ -83,5 +83,99 @@ describe('C-BASE-CARGA · la precarga del arranque de Driver', () => {
       fetch: async () => new Response('{"error":"No existe."}', { status: 404 }),
     });
     expect(await vieja.precargar(['/datos/billetera'])).toBe(0);
+  });
+
+  afterEach(() => vi.useRealTimers());
+
+  it('mientras el arranque viaja, la pantalla que pide una de sus rutas lo espera (no la pide otra vez)', async () => {
+    const pedidos: string[] = [];
+    let soltar!: () => void;
+    const listo = new Promise<void>((r) => (soltar = r));
+    const api = crearApi({
+      base: '',
+      fetch: async (u) => {
+        const ruta = String(u).split('?')[0] ?? '';
+        pedidos.push(ruta);
+        if (ruta === RUTA_ARRANQUE) await listo;
+        const cuerpo =
+          ruta === RUTA_ARRANQUE
+            ? { rutas: { '/datos/billetera': { estado: 200, datos: { saldo: 3 } } } }
+            : { saldo: 1 };
+        return new Response(JSON.stringify(cuerpo), { status: 200 });
+      },
+    });
+    const arranque = api.precargar(['/datos/billetera']);
+    const pantalla = api.pedir('GET', '/datos/billetera');
+    await Promise.resolve();
+    soltar();
+    expect(await pantalla).toEqual({ saldo: 3 });
+    expect(await arranque).toBe(1);
+    expect(pedidos).toEqual([RUTA_ARRANQUE]);
+  });
+
+  it('con la base ocupada, TODO el teléfono espera la pausa antes de volver a leer', async () => {
+    vi.useFakeTimers();
+    const pedidos: { ruta: string; en: number }[] = [];
+    let primera = true;
+    const api = crearApi({
+      base: '',
+      fetch: async (u) => {
+        const ruta = String(u);
+        pedidos.push({ ruta, en: Date.now() });
+        if (primera) {
+          primera = false;
+          return new Response(JSON.stringify({ codigo: 'base_ocupada', error: 'ocupada' }), {
+            status: 503,
+          });
+        }
+        return new Response('{}', { status: 200 });
+      },
+    });
+    const inicio = Date.now();
+    const a = api.pedir('GET', '/datos/billetera');
+    await vi.advanceTimersByTimeAsync(10);
+    const b = api.pedir('GET', '/datos/repartidor/estado');
+    await vi.advanceTimersByTimeAsync(10);
+    // La segunda lectura no salió: espera la misma pausa que la que chocó.
+    expect(pedidos.map((p) => p.ruta)).toEqual(['/datos/billetera']);
+    await vi.advanceTimersByTimeAsync(6000);
+    await Promise.all([a, b]);
+    const estado = pedidos.find((p) => p.ruta === '/datos/repartidor/estado');
+    expect(estado && estado.en - inicio).toBeGreaterThanOrEqual(1000);
+  });
+
+  it('lo que la base no alcanzó dentro del arranque se repite en UN arranque, no ruta por ruta', async () => {
+    vi.useFakeTimers();
+    const pedidos: string[] = [];
+    let vez = 0;
+    const api = crearApi({
+      base: '',
+      fetch: async (u) => {
+        const url = new URL(String(u), 'https://x.test');
+        pedidos.push(`${url.pathname} ${url.searchParams.getAll('r').join(',')}`);
+        vez++;
+        const billetera =
+          vez === 1
+            ? { estado: 503, datos: { codigo: 'base_ocupada', error: 'ocupada' } }
+            : { estado: 200, datos: { saldo: 9 } };
+        const rutas =
+          vez === 1
+            ? {
+                '/datos/billetera': billetera,
+                '/datos/repartidor/estado': { estado: 200, datos: {} },
+              }
+            : { '/datos/billetera': billetera };
+        return new Response(JSON.stringify({ rutas }), { status: 200 });
+      },
+    });
+    const arranque = api.precargar(['/datos/billetera', '/datos/repartidor/estado']);
+    const pantalla = api.pedir('GET', '/datos/billetera');
+    await vi.advanceTimersByTimeAsync(6000);
+    expect(await arranque).toBe(2);
+    expect(await pantalla).toEqual({ saldo: 9 });
+    expect(pedidos).toEqual([
+      `${RUTA_ARRANQUE} /datos/billetera,/datos/repartidor/estado`,
+      `${RUTA_ARRANQUE} /datos/billetera`,
+    ]);
   });
 });
