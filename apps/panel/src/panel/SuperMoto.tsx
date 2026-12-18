@@ -1,3 +1,4 @@
+import { MotoZonaExistente } from './MotoZonaExistente';
 import { FotoConLupa } from './KycPiezas';
 import { Insignia } from './diseno/Insignia';
 import { useCallback, useEffect, useState } from 'react';
@@ -2444,6 +2445,7 @@ export function SuperMoto({ base, idioma }: { base: string; idioma: Idioma }) {
       <h1>{t.titulo}</h1>
       <p className="pista">{t.intro}</p>
       <AbrirCiudad idioma={idioma} t={t} />
+      <MotoZonaExistente idioma={idioma} />
       <CompuertaPais t={t} idioma={idioma} />
       <TasaReferencia idioma={idioma} t={t} />
       {/* C-EDAD-POR-PAIS: la edad mínima de cada servicio en cada país. */}
