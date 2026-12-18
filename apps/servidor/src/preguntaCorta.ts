@@ -105,10 +105,16 @@ export function activaPara(i: InterruptorPreguntaCorta, app: AppPreguntaCorta, z
  * sus restaurantes es ese restaurante (C-CUENTA-UNICA-RESTAURANTE). La sesión la valida la otra
  * consulta del lote; si no sirve, lo que lea esta se descarta.
  */
-const YO = `WITH s AS (SELECT usuario_id, actua_como FROM sesiones WHERE id = ?1),
-neg AS (SELECT d.negocio_id AS id FROM s JOIN duenos_negocio d ON d.negocio_id = s.actua_como AND d.persona_id = s.usuario_id
-          JOIN usuarios n ON n.id = d.negocio_id WHERE n.activo = 1 AND n.rol = 'restaurante'),
-yo AS (SELECT COALESCE((SELECT id FROM neg), s.usuario_id) AS u, (SELECT id FROM neg) AS negocio FROM s)`;
+// C-SONDEO-LIVIANO (18 dic 2026): `yo` se arma UNA vez (MATERIALIZED) y lee la sesión una sola vez.
+// Antes SQLite copiaba `yo` dentro de cada subconsulta y cada pregunta corta del Driver buscaba la sesión
+// trece veces (era el 59 % del tiempo de la base con 300 conductores). El negocio del que actúa como
+// dueño va en la misma lectura, por la sesión (nunca recorriendo los restaurantes). No quitarlo.
+const YO = `WITH yo AS MATERIALIZED (
+  SELECT COALESCE(d.negocio_id, s.usuario_id) AS u, d.negocio_id AS negocio
+    FROM sesiones s LEFT JOIN duenos_negocio d
+      ON d.negocio_id = s.actua_como AND d.persona_id = s.usuario_id
+     AND EXISTS (SELECT 1 FROM usuarios n WHERE n.id = d.negocio_id AND n.activo = 1 AND n.rol = 'restaurante')
+   WHERE s.id = ?1)`;
 
 const INTERRUPTOR = `(SELECT valor FROM config WHERE clave = '${CLAVE_PREGUNTA_CORTA}') AS interruptor`;
 /** Segundos desde la última ubicación del repartidor o conductor `d`. */

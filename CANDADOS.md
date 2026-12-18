@@ -1272,6 +1272,7 @@ commit regenera este índice solo (C-CANDADOS-UN-ARCHIVO).
 - [C-SOCIO-FLOTA](docs/candados/C-SOCIO-FLOTA.md) · C-SOCIO-FLOTA · el código del Socio de Flota: su flota Y el Gerente de su ciudad, a la vez (16 dic 2026) — todos los países (arranca en Venezuela) · servidor, superadmin, web y panel
 - [C-SOLO-EFECTIVO](docs/candados/C-SOLO-EFECTIVO.md) · C-SOLO-EFECTIVO · Franja «Solo recibes carreras en efectivo» en Driver (Richard, conductor real de Tucaní, 23 nov 2026) — países con pago a celular (Venezuela, Perú)
 - [C-SOLO-LO-TERMINADO](docs/candados/C-SOLO-LO-TERMINADO.md) · C-SOLO-LO-TERMINADO y C-LOGO-PORTADA (3 nov 2026, Richard). Todos los países.
+- [C-SONDEO-LIVIANO](docs/candados/C-SONDEO-LIVIANO.md) · C-SONDEO-LIVIANO · la pregunta corta de cada app lee la sesión una sola vez (18 dic 2026, Gerencia) — todos los países · servidor
 - [C-SOPORTE-GERENTE](docs/candados/C-SOPORTE-GERENTE.md) · C-SOPORTE-GERENTE · la bandeja de soporte del gerente y las franjas de lo automático (13 dic 2026, Richard por Gerencia) — todos los países · servidor y panel del gerente
 - [C-SOPORTE-RESUELTO-QUEDA](docs/candados/C-SOPORTE-RESUELTO-QUEDA.md) · C-SOPORTE-RESUELTO-QUEDA · un chat resuelto no vuelve a pendientes si la persona solo dice «gracias» antes (15 dic 2026) — todos los países · servidor
 - [C-SOPORTE-UN-BUZON](docs/candados/C-SOPORTE-UN-BUZON.md) · C-SOPORTE-UN-BUZON — el correo de soporte de cada app (1 nov 2026, orden de Richard, todos los países)

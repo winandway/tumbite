@@ -649,6 +649,21 @@ describe('C-LIMITE-PROFUNDIDAD · cada consulta de la pregunta corta cabe en los
     }
   });
 
+  // C-SONDEO-LIVIANO (18 dic 2026): sin MATERIALIZED, SQLite copiaba la sesión dentro de cada
+  // subconsulta y la pregunta del Driver la buscaba trece veces; era el 59 % del tiempo de la base.
+  it('cada consulta busca la sesión una sola vez', async () => {
+    const m = mundo();
+    await m.llamar('GET', '/datos/version');
+    for (const [app, sql] of Object.entries(CONSULTAS_PREGUNTA_CORTA)) {
+      const st = m.DB.prepare(`EXPLAIN QUERY PLAN ${sql}`);
+      const plan = await (
+        app === 'pedido' || app === 'viaje' ? st.bind('sesion', 'id') : st.bind('sesion')
+      ).all<{ detail: string }>();
+      const veces = plan.results.filter((r) => /sesiones/.test(r.detail)).length;
+      expect(veces, app).toBe(1);
+    }
+  });
+
   it('la huella del pedido pegada en árbol da el mismo texto que pegada en fila (el sello no cambia)', async () => {
     const { p, m } = await comida();
     const id = (await p.pedir()).datos.pedidoId as string;
