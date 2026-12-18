@@ -18,6 +18,7 @@ import {
   plazasPorDefecto,
   type Carroceria,
   errorCasilla,
+  filaSeguro,
   nombrePapelPais,
   faltaPapelesDeCarroceria,
   nombrePapelCarroceria,
@@ -1135,6 +1136,8 @@ export function AgregarVehiculo({
                 testID={`papel-${clave}`}
                 primera={i === 0}
                 nombre={
+                  // C-SEGURO-NO-CERTIFICADO: el seguro dice qué papel va (la póliza) y cuál no.
+                  filaSeguro(clave, pais, idioma === 'en')?.nombre ??
                   nombrePapelCarroceria(clave, idioma === 'en' ? 'en' : 'es') ??
                   nombrePapelPais(pais, delServicio, clave, idioma) ??
                   de(textosServicio.docs, clave) ??
@@ -1142,7 +1145,7 @@ export function AgregarVehiculo({
                 }
                 estado={estadoPapel(d?.estado ?? 'sin_subir')}
                 textoEstado={dice.pildora ?? undefined}
-                detalle={dice.texto || undefined}
+                detalle={dice.texto || filaSeguro(clave, pais, idioma === 'en', d?.estado)?.ayuda}
                 motivo={d?.motivo}
                 idioma={idioma}
                 subiendo={subiendo === clave}
