@@ -149,7 +149,11 @@ export type DocKyc = {
    * C-PLACA-CRUZADA: en la foto de la placa y en el registro, la matrícula que leyó la IA cruzada con
    * la del otro papel y con la escrita. null = todavía sin leer (el equipo puede pedir la lectura).
    */
-  placa?: { estado: 'igual' | 'distinta' | 'unica'; placa: string; contra: string } | null;
+  placa?: {
+    estado: 'igual' | 'dudosa' | 'distinta' | 'unica';
+    placa: string;
+    contra: string;
+  } | null;
   /**
    * C-LECTURA-PAPELES: en el título del vehículo, el dueño que leyó la IA y si es el mismo conductor.
    * `no` = «dueño distinto»: lo decide el equipo (puede ser un familiar), nunca el robot.

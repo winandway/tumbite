@@ -359,24 +359,32 @@ export async function bandejaRecargas(db: D1Database, agenteId: string) {
   const [pendientes, atendidas] = await db.batch([
     db
       .prepare(
-        `SELECT r.*, u.nombre AS conductor, u.telefono FROM recargas_pago_movil r JOIN usuarios u ON u.id = r.conductor_id
+        `SELECT r.*, u.nombre AS conductor, u.telefono,
+                (SELECT z.nombre FROM agentes a JOIN zonas z ON z.id = a.zona_id WHERE a.id = r.agente_id) AS ciudad
+           FROM recargas_pago_movil r JOIN usuarios u ON u.id = r.conductor_id
           WHERE r.agente_id = ? AND r.estado = 'pendiente' ORDER BY r.creado_en LIMIT 100`,
       )
       .bind(agenteId),
     db
       .prepare(
-        `SELECT r.*, u.nombre AS conductor, u.telefono FROM recargas_pago_movil r JOIN usuarios u ON u.id = r.conductor_id
+        `SELECT r.*, u.nombre AS conductor, u.telefono,
+                (SELECT z.nombre FROM agentes a JOIN zonas z ON z.id = a.zona_id WHERE a.id = r.agente_id) AS ciudad
+           FROM recargas_pago_movil r JOIN usuarios u ON u.id = r.conductor_id
           WHERE r.agente_id = ? AND r.estado <> 'pendiente' ORDER BY r.atendida_en DESC LIMIT 30`,
       )
       .bind(agenteId),
   ]);
-  const conPersona = (r: FilaRecarga & { conductor: string; telefono: string | null }) => ({
+  const conPersona = (
+    r: FilaRecarga & { conductor: string; telefono: string | null; ciudad?: string | null },
+  ) => ({
     ...vista(r),
     conductor: r.conductor,
     conductorId: r.conductor_id,
     telefonoFinal: (r.telefono ?? '').replace(/\D/g, '').slice(-4),
+    // C-TARJETA-POR-CASO: la ciudad de este agente (cada agente atiende una).
+    ciudad: r.ciudad ?? null,
   });
-  type Con = FilaRecarga & { conductor: string; telefono: string | null };
+  type Con = FilaRecarga & { conductor: string; telefono: string | null; ciudad?: string | null };
   return {
     pendientes: ((pendientes?.results ?? []) as Con[]).map(conPersona),
     atendidas: ((atendidas?.results ?? []) as Con[]).map(conPersona),

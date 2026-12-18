@@ -73,7 +73,7 @@ export type DocAuto = {
   } | null;
   fotos: FotoAuto[];
   /** Solo la placa: lo leído cruzado con lo escrito o con el título. */
-  placa?: { estado: 'igual' | 'distinta' | 'unica' } | null;
+  placa?: { estado: 'igual' | 'dudosa' | 'distinta' | 'unica' } | null;
   /** Solo el título: si el dueño que dice es el conductor (C-LECTURA-PAPELES). */
   titular?: 'si' | 'no' | 'sin_titular' | null;
   /** Solo el título: su placa igual a la escrita y a la de la foto de la placa. */

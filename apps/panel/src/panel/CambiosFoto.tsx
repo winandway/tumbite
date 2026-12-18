@@ -8,6 +8,7 @@ import { miniaturaWebp } from './SubirFoto';
 import { fechaSuper } from './horario';
 import { avisarDecision } from './sonarEvento';
 import './verificaciones.css';
+import { ListaCasos, TarjetaCaso, useFiltroCiudad } from './armazon/Piezas';
 
 /**
  * C-CAMBIAR-FOTO-PERFIL (10 dic 2026, Richard) — todos los países. Las fotos de perfil nuevas que
@@ -22,8 +23,8 @@ const T = {
     hoy: 'Foto de hoy',
     nueva: 'Foto nueva',
     pedida: 'Pedida',
-    aprobar: 'Aprobar',
-    rechazar: 'Rechazar',
+    aprobar: (quien: string) => `Aprobar la foto de ${quien}`,
+    rechazar: (quien: string) => `Rechazar la foto de ${quien}`,
     motivo: 'Motivo',
     confirmar: 'Confirmar rechazo',
     cancelar: 'Cancelar',
@@ -39,8 +40,8 @@ const T = {
     hoy: 'Current photo',
     nueva: 'New photo',
     pedida: 'Requested',
-    aprobar: 'Approve',
-    rechazar: 'Reject',
+    aprobar: (quien: string) => `Approve ${quien}’s photo`,
+    rechazar: (quien: string) => `Reject ${quien}’s photo`,
     motivo: 'Reason',
     confirmar: 'Confirm rejection',
     cancelar: 'Cancel',
@@ -73,6 +74,8 @@ type Cambio = {
   nombre: string;
   codigo: string | null;
   idioma: string | null;
+  /** C-TARJETA-POR-CASO: la ciudad del conductor. */
+  ciudad?: string | null;
   pedidaEn: string;
   esPrueba: boolean;
   /** C-FOTO-CON-CAMISA: la lectura tiene la duda de que salió sin camisa. */
@@ -139,22 +142,75 @@ function Tarjeta({
   };
 
   return (
-    <li className="cambio-foto">
-      <div className="cambio-foto-quien">
-        <strong>{cambio.nombre}</strong>
-        {cambio.codigo ? <span className="suave">{cambio.codigo}</span> : null}
-        {cambio.esPrueba ? <EtiquetaPrueba idioma={idioma} /> : null}
-        <span className="suave">
-          {t.pedida}: {fechaSuper(cambio.pedidaEn, idioma)}
+    <TarjetaCaso
+      testId={`cambio-foto-${cambio.id}`}
+      quien={cambio.nombre}
+      ciudad={cambio.ciudad}
+      detalle={[cambio.codigo, `${t.pedida}: ${fechaSuper(cambio.pedidaEn, idioma)}`]
+        .filter(Boolean)
+        .join(' · ')}
+      acciones={
+        rechazando ? (
+          <div className="cambio-foto-rechazo">
+            <div className="fila-botones">
+              {MOTIVOS[cambio.idioma === 'en' ? 'en' : 'es'].map((m) => (
+                <button
+                  key={m}
+                  type="button"
+                  className="boton terciario chico"
+                  onClick={() => setMotivo(m)}
+                >
+                  {m}
+                </button>
+              ))}
+            </div>
+            <label>
+              {t.motivo}
+              <input value={motivo} maxLength={300} onChange={(e) => setMotivo(e.target.value)} />
+            </label>
+            <div className="fila-botones">
+              <button type="button" className="boton chico" onClick={rechazar} disabled={ocupado}>
+                {t.confirmar}
+              </button>
+              <button
+                type="button"
+                className="boton secundario chico"
+                onClick={() => setRechazando(false)}
+              >
+                {t.cancelar}
+              </button>
+            </div>
+          </div>
+        ) : (
+          <>
+            <button
+              type="button"
+              className="boton chico"
+              onClick={() => void aprobar()}
+              disabled={ocupado}
+            >
+              {t.aprobar(cambio.nombre)}
+            </button>
+            <button
+              type="button"
+              className="boton secundario chico"
+              onClick={() => setRechazando(true)}
+              disabled={ocupado}
+            >
+              {t.rechazar(cambio.nombre)}
+            </button>
+          </>
+        )
+      }
+    >
+      {cambio.esPrueba ? <EtiquetaPrueba idioma={idioma} /> : null}
+      {cambio.posibleSinCamisa ? (
+        <span className="kyc-doc-motivo" role="alert" data-testid={`sin-camisa-${cambio.id}`}>
+          {idioma === 'es'
+            ? 'Posible sin camisa: míralo antes de aprobar'
+            : 'Possibly no shirt: check before approving'}
         </span>
-        {cambio.posibleSinCamisa ? (
-          <span className="kyc-doc-motivo" role="alert" data-testid={`sin-camisa-${cambio.id}`}>
-            {idioma === 'es'
-              ? 'Posible sin camisa: míralo antes de aprobar'
-              : 'Possibly no shirt: check before approving'}
-          </span>
-        ) : null}
-      </div>
+      ) : null}
       <div className="cambio-foto-par">
         {(['anterior', 'nueva'] as const).map((cual) => (
           <figure key={cual}>
@@ -168,63 +224,12 @@ function Tarjeta({
           </figure>
         ))}
       </div>
-      {rechazando ? (
-        <div className="cambio-foto-rechazo">
-          <div className="fila-botones">
-            {MOTIVOS[cambio.idioma === 'en' ? 'en' : 'es'].map((m) => (
-              <button
-                key={m}
-                type="button"
-                className="boton terciario chico"
-                onClick={() => setMotivo(m)}
-              >
-                {m}
-              </button>
-            ))}
-          </div>
-          <label>
-            {t.motivo}
-            <input value={motivo} maxLength={300} onChange={(e) => setMotivo(e.target.value)} />
-          </label>
-          <div className="fila-botones">
-            <button type="button" className="boton chico" onClick={rechazar} disabled={ocupado}>
-              {t.confirmar}
-            </button>
-            <button
-              type="button"
-              className="boton secundario chico"
-              onClick={() => setRechazando(false)}
-            >
-              {t.cancelar}
-            </button>
-          </div>
-        </div>
-      ) : (
-        <div className="fila-botones">
-          <button
-            type="button"
-            className="boton chico"
-            onClick={() => void aprobar()}
-            disabled={ocupado}
-          >
-            {t.aprobar}
-          </button>
-          <button
-            type="button"
-            className="boton secundario chico"
-            onClick={() => setRechazando(true)}
-            disabled={ocupado}
-          >
-            {t.rechazar}
-          </button>
-        </div>
-      )}
       {error ? (
         <p className="error-general" role="alert">
           {error}
         </p>
       ) : null}
-    </li>
+    </TarjetaCaso>
   );
 }
 
@@ -240,6 +245,7 @@ export function CambiosFoto({
   const t = enIdioma(T, idioma);
   const [cambios, setCambios] = useState<Cambio[]>([]);
   const [fallo, setFallo] = useState(false);
+  const { visibles, selector: filtroCiudad } = useFiltroCiudad(cambios, idioma);
 
   const cargar = useCallback(() => {
     pedir<{ cambios: Cambio[] }>('GET', '/datos/admin/cambios-foto')
@@ -267,8 +273,9 @@ export function CambiosFoto({
         {t.titulo} ({cambios.length}) <AyudaAqui guia="driver-profile-photo" idioma={idioma} />
       </h2>
       <p className="suave">{t.detalle}</p>
-      <ul>
-        {cambios.map((c) => (
+      {filtroCiudad}
+      <ListaCasos testId="cambios-foto">
+        {visibles.map((c) => (
           <Tarjeta
             key={c.cambioId}
             cambio={c}
@@ -279,7 +286,7 @@ export function CambiosFoto({
             }}
           />
         ))}
-      </ul>
+      </ListaCasos>
     </section>
   );
 }

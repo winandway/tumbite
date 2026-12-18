@@ -11,6 +11,7 @@ import { AvisoBorrador } from './AvisoBorrador';
 import { AyudaAqui } from './AyudaAqui';
 import { pedir } from './api';
 import { PromocionesDivoox } from './PromocionesDivoox';
+import { ListaCasos, TarjetaCaso, useFiltroCiudad } from './armazon/Piezas';
 
 /**
  * C-CUPON-DIVOOX (17 nov 2026): los regalos que paga Divoox. El equipo crea el cupón (nace apagado),
@@ -142,8 +143,8 @@ const T = {
     nota: 'Nota de la revisión',
     notaPista: 'Qué comprobaste (obligatoria para rechazar)',
     bloquear: 'Si rechazo, esta cuenta no vuelve a usar este cupón',
-    aprobar: 'Aprobar y acreditar',
-    rechazar: 'Rechazar',
+    aprobar: (conductor: string) => `Aprobar y acreditar a ${conductor || 'el conductor'}`,
+    rechazar: (conductor: string) => `Rechazar el regalo de ${conductor || 'el conductor'}`,
     estadosRevision: {
       pendiente: 'Por revisar',
       aprobado: 'Aprobado',
@@ -277,8 +278,8 @@ const T = {
     nota: 'Review note',
     notaPista: 'What you checked (required to reject)',
     bloquear: 'If I reject, this account can’t use this code again',
-    aprobar: 'Approve and credit',
-    rechazar: 'Reject',
+    aprobar: (conductor: string) => `Approve and credit ${conductor || 'the driver'}`,
+    rechazar: (conductor: string) => `Reject the gift for ${conductor || 'the driver'}`,
     estadosRevision: {
       pendiente: 'To review',
       aprobado: 'Approved',
@@ -369,6 +370,7 @@ type Revision = {
   nota: string;
   creadoEn: string;
   resolvio: string | null;
+  ciudad: string | null;
 };
 type Datos = {
   cupones: Cupon[];
@@ -421,6 +423,10 @@ export function SuperRegalosDivoox({ idioma }: { idioma: Idioma }) {
   const [datos, setDatos] = useState<Datos | null>(null);
   const [error, setError] = useState('');
   const [ok, setOk] = useState('');
+  const { visibles: pendientesVisibles, selector: filtroCiudad } = useFiltroCiudad(
+    (datos?.revisiones ?? []).filter((r) => r.estado === 'pendiente'),
+    idioma,
+  );
   const b = useBorrador({
     formulario: 'regalos-divoox',
     cuenta: 'superadmin',
@@ -775,19 +781,22 @@ export function SuperRegalosDivoox({ idioma }: { idioma: Idioma }) {
       {pendientes.length === 0 ? (
         <p className="pista">{t.sinRevisiones}</p>
       ) : (
-        <ul className="flex-lista-tarjetas" data-testid="regalos-revisiones">
-          {pendientes.map((r) => (
-            <TarjetaRevision
-              key={r.id}
-              r={r}
-              t={t}
-              dinero={dinero}
-              alResolver={cargar}
-              setError={setError}
-              setOk={setOk}
-            />
-          ))}
-        </ul>
+        <>
+          {filtroCiudad}
+          <ListaCasos testId="regalos-revisiones">
+            {pendientesVisibles.map((r) => (
+              <TarjetaRevision
+                key={r.id}
+                r={r}
+                t={t}
+                dinero={dinero}
+                alResolver={cargar}
+                setError={setError}
+                setOk={setOk}
+              />
+            ))}
+          </ListaCasos>
+        </>
       )}
       {resueltas.length > 0 ? (
         <details>
@@ -880,13 +889,39 @@ function TarjetaRevision({
     }
   }
   return (
-    <li className="flex-tarjeta" data-testid="regalo-revision">
-      <strong>{r.motivos.map((m) => de(t.tiposAlerta, m)).join(' · ')}</strong>
-      {` · ${r.codigo} · ${dinero(r.monto, r.moneda)}`}
-      <p>{r.detalle}</p>
-      <p className="pista">
-        {[r.cliente, r.conductor].filter(Boolean).join(' → ')} · {r.creadoEn}
+    <TarjetaCaso
+      testId="regalo-revision"
+      quien={r.conductor || r.codigo}
+      ciudad={r.ciudad}
+      monto={dinero(r.monto, r.moneda)}
+      montoTono="exito"
+      detalle={r.motivos.map((m) => de(t.tiposAlerta, m)).join(' · ')}
+      acciones={
+        <>
+          <button
+            type="button"
+            className="boton exito"
+            disabled={enviando}
+            onClick={() => void resolver(true)}
+          >
+            {t.aprobar(r.conductor)}
+          </button>
+          <button
+            type="button"
+            className="boton secundario"
+            disabled={enviando}
+            onClick={() => void resolver(false)}
+          >
+            {t.rechazar(r.conductor)}
+          </button>
+        </>
+      }
+    >
+      <p>
+        {r.codigo}
+        {r.cliente ? ` · ${r.cliente}` : ''} · {r.creadoEn}
       </p>
+      <p>{r.detalle}</p>
       <label className="campo">
         {t.nota}
         <input
@@ -904,30 +939,12 @@ function TarjetaRevision({
         />
         {t.bloquear}
       </label>
-      <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginTop: 8 }}>
-        <button
-          type="button"
-          className="boton exito"
-          disabled={enviando}
-          onClick={() => void resolver(true)}
-        >
-          {t.aprobar}
-        </button>
-        <button
-          type="button"
-          className="boton secundario"
-          disabled={enviando}
-          onClick={() => void resolver(false)}
-        >
-          {t.rechazar}
-        </button>
-      </div>
       {fallo ? (
         <p className="error-general" role="alert">
           {fallo}
         </p>
       ) : null}
-    </li>
+    </TarjetaCaso>
   );
 }
 

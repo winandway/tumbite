@@ -176,12 +176,14 @@ export async function recargaRestaurante(db: D1Database, id: string) {
 export async function recargasRestaurantePorRevisar(db: D1Database, estado: string) {
   const { results } = await db
     .prepare(
-      `SELECT rr.*, r.nombre AS restaurante FROM recargas_restaurante rr JOIN restaurantes r ON r.id = rr.restaurante_id
+      `SELECT rr.*, r.nombre AS restaurante, z.nombre AS ciudad FROM recargas_restaurante rr
+         JOIN restaurantes r ON r.id = rr.restaurante_id LEFT JOIN zonas z ON z.id = r.zona_id
         WHERE rr.estado = ? ORDER BY rr.creado_en DESC LIMIT 100`,
     )
     .bind(estado)
-    .all<FilaRecarga>();
-  return results.map(recargaPublica);
+    .all<FilaRecarga & { ciudad: string | null }>();
+  // C-TARJETA-POR-CASO: la ciudad del comercio va en la tarjeta de cada recarga.
+  return results.map((f) => ({ ...recargaPublica(f), ciudad: f.ciudad ?? null }));
 }
 
 /**

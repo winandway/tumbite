@@ -739,6 +739,7 @@ commit regenera este índice solo (C-CANDADOS-UN-ARCHIVO).
 - [C-KYC-ZONA](docs/candados/C-KYC-ZONA.md) · C-KYC-ZONA · los Gerentes revisan la verificación de los conductores de su ciudad (15 dic 2026) — todos los países · servidor y panel del gerente
 - [C-LAMINA-PLAY-COLOR-APP](docs/candados/C-LAMINA-PLAY-COLOR-APP.md) · C-LAMINA-PLAY-COLOR-APP (26 nov 2026) — todos los países
 - [C-LATIDO-LIBRE-90S](docs/candados/C-LATIDO-LIBRE-90S.md) · C-LATIDO-LIBRE-90S · El conductor libre y quieto late cada 90 s, no cada 60 (17 dic 2026, Gerencia por orden de Richard) — todos los países · servidor
+- [C-LECTOR-PAPELES](docs/candados/C-LECTOR-PAPELES.md) · C-LECTOR-PAPELES · el lector de placas vuelve a mirar el original antes de decir «no coincide», y ninguna foto de papel baja de la calidad de documento (17 dic 2026, Richard por Gerencia) — todos los países · servidor, panel y Driver
 - [C-LECTURA-PAPELES](docs/candados/C-LECTURA-PAPELES.md) · C-LECTURA-PAPELES · el robot decide el título del vehículo y lee lo de «Tus papeles» (16 dic 2026, decisión de Gerencia dentro de la orden de Richard) — todos los países · servidor y panel
 - [C-LECTURA-REINTENTO](docs/candados/C-LECTURA-REINTENTO.md) · C-LECTURA-REINTENTO (30 oct 2026) — todos los países
 - [C-LECTURA-SIN-CASILLA](docs/candados/C-LECTURA-SIN-CASILLA.md) · C-LECTURA-SIN-CASILLA · La lectura automática de los documentos de verificación ya no depende de la casilla del aviso (12 dic 2026, decisión de negocio de Richard por Gerencia) — todos los países · servidor, panel, política y términos
@@ -1288,6 +1289,7 @@ commit regenera este índice solo (C-CANDADOS-UN-ARCHIVO).
 - [C-TARIFAS-EXPLICADAS](docs/candados/C-TARIFAS-EXPLICADAS.md) · C-TARIFAS-EXPLICADAS (2 nov 2026) — todos los países
 - [C-TARIFAS-PAIS](docs/candados/C-TARIFAS-PAIS.md) · C-TARIFAS-PAIS: tarifas y moneda del país en cada pedido (19 oct 2026)
 - [C-TARIFAS-PUBLICAS](docs/candados/C-TARIFAS-PUBLICAS.md) · C-TARIFAS-PUBLICAS · «Tarifas de mototaxi en El Vigía» sale de los datos que cobra el sistema (25 nov 2026, encargo de Richard) — Venezuela, El Vigía · servidor y web
+- [C-TARJETA-POR-CASO](docs/candados/C-TARJETA-POR-CASO.md) · C-TARJETA-POR-CASO · cada caso de una lista con decisión va en su propia tarjeta, con sus botones dentro y el nombre de a quién afectan (17 dic 2026, Richard) — todos los países · panel del superadmin, panel del Gerente y panel de negocios
 - [C-TARJETA-VIRTUAL](docs/candados/C-TARJETA-VIRTUAL.md) · C-TARJETA-VIRTUAL y C-REGALO-PAGA-TRANSPORTE · la tarjeta regalo es una tarjeta de verdad y nunca dice que paga la comida (1 dic 2026, corrección de Richard por Gerencia) — todos los países · compartido, apps y panel
 - [C-TARJETAS-REGALO](docs/candados/C-TARJETAS-REGALO.md) · C-TARJETAS-REGALO — tarjetas de regalo y saldo de regalo (R-T4, 1 nov 2026, solo EE. UU.)
 - [C-TASA-BCV-AUTO](docs/candados/C-TASA-BCV-AUTO.md) · C-TASA-BCV-AUTO (14 nov 2026) — Venezuela

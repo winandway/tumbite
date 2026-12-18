@@ -1,3 +1,4 @@
+import { ListaCasos, TarjetaCaso } from '../panel/armazon/Piezas';
 import { useCallback, useEffect, useState } from 'react';
 import { CircleCheck } from 'lucide-react';
 import { ErrorApi, type Idioma } from '@tumbite/compartido';
@@ -26,6 +27,8 @@ export type Recarga = {
   conductor: string;
   conductorId: string;
   telefonoFinal: string;
+  /** C-TARJETA-POR-CASO: la ciudad de este agente. */
+  ciudad?: string | null;
 };
 
 export const TEXTOS_RECARGAS = {
@@ -44,8 +47,8 @@ export const TEXTOS_RECARGAS = {
     hace: (m: number) =>
       m < 1 ? 'Recién' : m < 60 ? `Hace ${m} min` : `Hace ${Math.floor(m / 60)} h`,
     verCaptura: 'Ver la captura',
-    siLlego: 'Sí llegó',
-    noLlego: 'No llegó',
+    siLlego: (c: string) => `Sí llegó el pago de ${c}`,
+    noLlego: (c: string) => `No llegó el pago de ${c}`,
     confirmar: (m: string, n: string) => `Vas a acreditar ${m} de saldo a ${n}.`,
     pin: 'Escribe tu PIN para confirmar',
     acreditar: 'Acreditar el saldo',
@@ -82,8 +85,8 @@ export const TEXTOS_RECARGAS = {
     hace: (m: number) =>
       m < 1 ? 'Just now' : m < 60 ? `${m} min ago` : `${Math.floor(m / 60)} h ago`,
     verCaptura: 'See the screenshot',
-    siLlego: 'It arrived',
-    noLlego: 'It did not arrive',
+    siLlego: (c: string) => `${c}’s payment arrived`,
+    noLlego: (c: string) => `${c}’s payment did not arrive`,
     confirmar: (m: string, n: string) => `You are about to credit ${m} of balance to ${n}.`,
     pin: 'Enter your PIN to confirm',
     acreditar: 'Credit the balance',
@@ -202,36 +205,23 @@ function Tarjeta({
     }
   }
   return (
-    <li className="agente-recarga" data-testid={`recarga-${r.id}`}>
-      <Captura id={r.id} texto={t.verCaptura} />
-      <div className="agente-recarga-datos">
-        <strong>{r.conductor}</strong>
-        <small>
-          {t.telefono(r.telefonoFinal)} · {t.hace(minutosDesde(r.creadoEn))}
-        </small>
-        <dl>
-          <dt>{t.saldo}</dt>
-          <dd>{dinero(r.monto)}</dd>
-          <dt>{t.pago}</dt>
-          <dd>
-            {r.pagadoEn === 'VES' && r.bs != null
-              ? `${bsTexto(r.bs, idioma)}${r.tasa ? ` (${t.tasa(r.tasa.toLocaleString(idioma === 'en' ? 'en-US' : 'es-VE'))})` : ''}`
-              : dinero(r.monto)}
-          </dd>
-          <dt>{t.referencia}</dt>
-          <dd data-testid="recarga-referencia">{r.referencia}</dd>
-          <dt>{t.banco}</dt>
-          <dd>{r.bancoOrigenNombre}</dd>
-        </dl>
-        {modo === 'ver' ? (
-          <div className="agente-botones">
+    <TarjetaCaso
+      testId={`recarga-${r.id}`}
+      quien={r.conductor}
+      ciudad={r.ciudad}
+      monto={dinero(r.monto)}
+      montoTono="exito"
+      detalle={`${t.telefono(r.telefonoFinal)} · ${t.hace(minutosDesde(r.creadoEn))}`}
+      acciones={
+        modo === 'ver' ? (
+          <>
             <button
               type="button"
               className="boton exito"
               data-testid="recarga-si"
               onClick={() => setModo('si')}
             >
-              {t.siLlego}
+              {t.siLlego(r.conductor)}
             </button>
             <button
               type="button"
@@ -239,88 +229,103 @@ function Tarjeta({
               data-testid="recarga-no"
               onClick={() => setModo('no')}
             >
-              {t.noLlego}
+              {t.noLlego(r.conductor)}
+            </button>
+          </>
+        ) : null
+      }
+    >
+      <Captura id={r.id} texto={t.verCaptura} />
+      <dl>
+        <dt>{t.pago}</dt>
+        <dd>
+          {r.pagadoEn === 'VES' && r.bs != null
+            ? `${bsTexto(r.bs, idioma)}${r.tasa ? ` (${t.tasa(r.tasa.toLocaleString(idioma === 'en' ? 'en-US' : 'es-VE'))})` : ''}`
+            : dinero(r.monto)}
+        </dd>
+        <dt>{t.referencia}</dt>
+        <dd data-testid="recarga-referencia">{r.referencia}</dd>
+        <dt>{t.banco}</dt>
+        <dd>{r.bancoOrigenNombre}</dd>
+      </dl>
+      {modo === 'si' ? (
+        <div className="agente-confirmar">
+          <p>{t.confirmar(dinero(r.monto), r.conductor)}</p>
+          <CampoPin
+            id={`recarga-pin-${r.id}`}
+            etiqueta={t.pin}
+            valor={pin}
+            cambiar={setPin}
+            autoFocus
+          />
+          {error ? (
+            <p className="error-general" role="alert">
+              {error}
+            </p>
+          ) : null}
+          <div className="agente-botones">
+            <button
+              type="button"
+              className="boton exito"
+              data-testid="recarga-acreditar"
+              disabled={ocupado || pin.length !== 4}
+              onClick={() => void aprobar()}
+            >
+              {ocupado ? t.trabajando : t.acreditar}
+            </button>
+            <button type="button" className="enlace" onClick={() => setModo('ver')}>
+              {t.cancelar}
             </button>
           </div>
-        ) : modo === 'si' ? (
-          <div className="agente-confirmar">
-            <p>{t.confirmar(dinero(r.monto), r.conductor)}</p>
-            <CampoPin
-              id={`recarga-pin-${r.id}`}
-              etiqueta={t.pin}
-              valor={pin}
-              cambiar={setPin}
-              autoFocus
+        </div>
+      ) : (
+        <div className="agente-confirmar">
+          <fieldset className="agente-medio">
+            <legend>{t.motivo}</legend>
+            {t.motivos.map((m) => (
+              <label key={m}>
+                <input
+                  type="radio"
+                  name={`motivo-${r.id}`}
+                  checked={motivo === m}
+                  onChange={() => setMotivo(m)}
+                />
+                {m}
+              </label>
+            ))}
+          </fieldset>
+          <label className="campo">
+            {t.otro}
+            <input
+              type="text"
+              maxLength={200}
+              value={t.motivos.includes(motivo) ? '' : motivo}
+              data-testid="recarga-motivo"
+              onChange={(e) => setMotivo(e.target.value)}
             />
-            {error ? (
-              <p className="error-general" role="alert">
-                {error}
-              </p>
-            ) : null}
-            <div className="agente-botones">
-              <button
-                type="button"
-                className="boton exito"
-                data-testid="recarga-acreditar"
-                disabled={ocupado || pin.length !== 4}
-                onClick={() => void aprobar()}
-              >
-                {ocupado ? t.trabajando : t.acreditar}
-              </button>
-              <button type="button" className="enlace" onClick={() => setModo('ver')}>
-                {t.cancelar}
-              </button>
-            </div>
+          </label>
+          {error ? (
+            <p className="error-general" role="alert">
+              {error}
+            </p>
+          ) : null}
+          <div className="agente-botones">
+            <button
+              type="button"
+              className="boton"
+              data-testid="recarga-enviar-motivo"
+              disabled={ocupado || !motivo.trim()}
+              onClick={() => void rechazar()}
+            >
+              {ocupado ? t.trabajando : t.enviarMotivo}
+            </button>
+            <button type="button" className="enlace" onClick={() => setModo('ver')}>
+              {t.cancelar}
+            </button>
           </div>
-        ) : (
-          <div className="agente-confirmar">
-            <fieldset className="agente-medio">
-              <legend>{t.motivo}</legend>
-              {t.motivos.map((m) => (
-                <label key={m}>
-                  <input
-                    type="radio"
-                    name={`motivo-${r.id}`}
-                    checked={motivo === m}
-                    onChange={() => setMotivo(m)}
-                  />
-                  {m}
-                </label>
-              ))}
-            </fieldset>
-            <label className="campo">
-              {t.otro}
-              <input
-                type="text"
-                maxLength={200}
-                value={t.motivos.includes(motivo) ? '' : motivo}
-                data-testid="recarga-motivo"
-                onChange={(e) => setMotivo(e.target.value)}
-              />
-            </label>
-            {error ? (
-              <p className="error-general" role="alert">
-                {error}
-              </p>
-            ) : null}
-            <div className="agente-botones">
-              <button
-                type="button"
-                className="boton"
-                data-testid="recarga-enviar-motivo"
-                disabled={ocupado || !motivo.trim()}
-                onClick={() => void rechazar()}
-              >
-                {ocupado ? t.trabajando : t.enviarMotivo}
-              </button>
-              <button type="button" className="enlace" onClick={() => setModo('ver')}>
-                {t.cancelar}
-              </button>
-            </div>
-          </div>
-        )}
-      </div>
-    </li>
+        </div>
+      )}
+    </TarjetaCaso>
   );
 }
 
@@ -367,7 +372,7 @@ export function Recargas({
           <p className="pista">…</p>
         )
       ) : datos.pendientes.length ? (
-        <ul className="agente-recargas-lista">
+        <ListaCasos testId="agente-recargas-pendientes">
           {datos.pendientes.map((r) => (
             <Tarjeta
               key={r.id}
@@ -381,7 +386,7 @@ export function Recargas({
               }}
             />
           ))}
-        </ul>
+        </ListaCasos>
       ) : (
         <p className="pista" data-testid="recargas-vacio">
           {t.vacio}

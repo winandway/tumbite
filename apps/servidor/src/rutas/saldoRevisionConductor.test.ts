@@ -166,3 +166,29 @@ describe('C-REGALO-EN-REVISION-VISIBLE: el conductor lo ve y recibe el aviso', (
     );
   });
 });
+
+describe('C-TARJETA-POR-CASO: la tarjeta del superadmin dice la ciudad y de dónde salió el saldo', () => {
+  it('trae la ciudad del viaje y el origen del saldo (un regalo del equipo, sin inventar)', async () => {
+    const p = await preparar();
+    const lista = await p.e.m.llamar(
+      'GET',
+      '/datos/admin/saldo-clientes',
+      undefined,
+      p.e.admin.token,
+    );
+    expect(lista.estado).toBe(200);
+    const r = lista.datos.revisiones.find((x: { operacionId: string }) => x.operacionId === p.id);
+    expect(r).toBeTruthy();
+    const zona = await p.e.m.DB.prepare(
+      'SELECT z.id, z.nombre FROM operaciones o JOIN zonas z ON z.id = o.zona_id WHERE o.id = ?',
+    )
+      .bind(p.id)
+      .first<{ id: string; nombre: string }>();
+    expect(r.zonaId).toBe(zona?.id);
+    expect(r.ciudad).toBe(zona?.nombre);
+    expect(r.ciudad).toBeTruthy();
+    // Carga a mano del equipo = regalo; el monto del origen es lo que pagó del viaje.
+    expect(r.origenes.length).toBeGreaterThan(0);
+    expect(r.origenes[0]).toMatchObject({ tipo: 'regalo', nombre: null });
+  });
+});

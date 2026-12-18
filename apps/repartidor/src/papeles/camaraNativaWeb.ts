@@ -1,4 +1,8 @@
-import type { PasoVerificacion } from '@tumbite/compartido';
+import {
+  CALIDAD_FOTO_DOCUMENTO,
+  LADO_FOTO_DOCUMENTO,
+  type PasoVerificacion,
+} from '@tumbite/compartido';
 
 /**
  * C-CAMARA-WEB-NATIVA (29 nov 2026, orden de Richard, caso de un conductor del piloto el 28 nov) —
@@ -49,7 +53,8 @@ export function usaCamaraNativaWeb(): boolean {
   return toque || sistemaWeb() !== 'otro';
 }
 
-const LADO_MAXIMO = 1400;
+// C-LECTOR-PAPELES: la foto de un papel nunca baja de la calidad de documento.
+const LADO_MAXIMO = LADO_FOTO_DOCUMENTO;
 
 /** Achica la foto y la pasa a JPEG (las del teléfono pesan varios megas). Si no se puede, la original. */
 async function achicar(archivo: File): Promise<string> {
@@ -71,7 +76,9 @@ async function achicar(archivo: File): Promise<string> {
     const ctx = lienzo.getContext('2d');
     if (!ctx) return original;
     ctx.drawImage(img, 0, 0, lienzo.width, lienzo.height);
-    const blob = await new Promise<Blob | null>((ok) => lienzo.toBlob(ok, 'image/jpeg', 0.8));
+    const blob = await new Promise<Blob | null>((ok) =>
+      lienzo.toBlob(ok, 'image/jpeg', CALIDAD_FOTO_DOCUMENTO),
+    );
     if (!blob) return original;
     URL.revokeObjectURL(original);
     return URL.createObjectURL(blob);

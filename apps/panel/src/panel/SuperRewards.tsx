@@ -16,6 +16,7 @@ import { SuperPromociones } from './SuperPromociones';
 import { SuperPlus } from './SuperPlus';
 import { SuperTarjetasRegalo } from './SuperTarjetasRegalo';
 import { SuperPuntos } from './SuperPuntos';
+import { ListaCasos, TarjetaCaso, useFiltroCiudad } from './armazon/Piezas';
 
 /**
  * C-REWARDS-AJUSTES (30 oct 2026, R3): el equipo ajusta Divoox Rewards sin publicar de nuevo:
@@ -45,8 +46,8 @@ const T = {
     vigentes: 'Presupuestos guardados',
     apelaciones: 'Apelaciones de repartidores',
     sinApelaciones: 'No hay apelaciones abiertas.',
-    aceptar: 'Aceptar (deja de contar)',
-    rechazar: 'No aceptar',
+    aceptar: (quien: string) => `Aceptar la apelación de ${quien} (deja de contar)`,
+    rechazar: (quien: string) => `No aceptar la apelación de ${quien}`,
   },
   en: {
     titulo: 'Rewards',
@@ -70,8 +71,8 @@ const T = {
     vigentes: 'Saved budgets',
     apelaciones: 'Driver appeals',
     sinApelaciones: 'No open appeals.',
-    aceptar: 'Accept (stops counting)',
-    rechazar: 'Don’t accept',
+    aceptar: (quien: string) => `Accept ${quien}’s appeal (stops counting)`,
+    rechazar: (quien: string) => `Don’t accept ${quien}’s appeal`,
   },
 };
 
@@ -88,6 +89,7 @@ type Apelacion = {
   unidadId: string;
   motivo: string;
   creadoEn: string;
+  ciudad?: string | null;
 };
 type Presupuesto = { zona: string; mes: string; programa: string; centavos: number };
 
@@ -99,6 +101,10 @@ export function SuperRewards({ idioma }: { idioma: Idioma }) {
   const [ok, setOk] = useState('');
   const [presupuestos, setPresupuestos] = useState<Presupuesto[]>([]);
   const [apelaciones, setApelaciones] = useState<Apelacion[]>([]);
+  const { visibles: apelacionesVisibles, selector: filtroCiudad } = useFiltroCiudad(
+    apelaciones,
+    idioma,
+  );
   const b = useBorrador({
     formulario: 'rewards-ajustes',
     cuenta: 'superadmin',
@@ -241,28 +247,39 @@ export function SuperRewards({ idioma }: { idioma: Idioma }) {
       ) : null}
       <h2>{t.apelaciones}</h2>
       {apelaciones.length === 0 ? <p className="pista">{t.sinApelaciones}</p> : null}
-      <ul className="lista">
-        {apelaciones.map((a) => (
-          <li key={a.id}>
-            <div className="lista-texto">
-              <strong>{a.nombre ?? a.unidadId}</strong>
-              <span>
-                <Hora fecha={a.creadoEn} idioma={idioma} /> · {a.motivo}
-              </span>
-            </div>
-            <button type="button" className="boton" onClick={() => void resolver(a.id, 'aceptada')}>
-              {t.aceptar}
-            </button>
-            <button
-              type="button"
-              className="boton secundario"
-              onClick={() => void resolver(a.id, 'rechazada')}
-            >
-              {t.rechazar}
-            </button>
-          </li>
+      {filtroCiudad}
+      <ListaCasos testId="rewards-apelaciones">
+        {apelacionesVisibles.map((a) => (
+          <TarjetaCaso
+            key={a.id}
+            testId={`apelacion-${a.id}`}
+            quien={a.nombre ?? a.unidadId}
+            ciudad={a.ciudad}
+            acciones={
+              <>
+                <button
+                  type="button"
+                  className="boton"
+                  onClick={() => void resolver(a.id, 'aceptada')}
+                >
+                  {t.aceptar(a.nombre ?? a.unidadId)}
+                </button>
+                <button
+                  type="button"
+                  className="boton secundario"
+                  onClick={() => void resolver(a.id, 'rechazada')}
+                >
+                  {t.rechazar(a.nombre ?? a.unidadId)}
+                </button>
+              </>
+            }
+          >
+            <p>
+              <Hora fecha={a.creadoEn} idioma={idioma} /> · {a.motivo}
+            </p>
+          </TarjetaCaso>
         ))}
-      </ul>
+      </ListaCasos>
       {presupuestos.length ? (
         <>
           <h2>{t.vigentes}</h2>
