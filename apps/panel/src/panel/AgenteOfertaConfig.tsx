@@ -37,7 +37,7 @@ const T = {
   es: {
     titulo: 'Avisos de oferta',
     ayuda:
-      'Solo cuando hay demanda real: si varios viajes llevan unos 45 segundos buscando y hay más viajes que conductores conectados cerca, avisa a los conductores desconectados de ese servicio y de esa ciudad, del más cercano al más lejos. Primero la notificación de la app; si a los 2 minutos sigue faltando, SMS o WhatsApp a pocos. También le dice al Gerente cuántos viajes esperan. Nunca de madrugada, salvo a quien trabaja a esa hora.',
+      'Solo cuando hay demanda real: si hay viajes que llevan unos 45 segundos buscando y hay más viajes que conductores conectados cerca, avisa a los conductores desconectados de ese servicio y de esa ciudad, del más cercano al más lejos. Primero la notificación de la app; si a los 2 minutos sigue faltando, SMS o WhatsApp a pocos. También le dice al Gerente cuántos viajes esperan. Nunca de madrugada, salvo a quien trabaja a esa hora.',
     general: 'Encendido',
     paises: 'Países encendidos',
     ciudades: 'Ciudades',
@@ -58,7 +58,7 @@ const T = {
   en: {
     titulo: 'Supply alerts',
     ayuda:
-      'Only when demand is real: if several rides have been searching for about 45 seconds and there are more rides than drivers online nearby, it alerts offline drivers of that service and city, nearest first. App notification first; if it is still short after 2 minutes, SMS or WhatsApp to a few. It also tells the city manager how many rides are waiting. Never at night, except to people who work at that hour.',
+      'Only when demand is real: if rides have been searching for about 45 seconds and there are more rides than drivers online nearby, it alerts offline drivers of that service and city, nearest first. App notification first; if it is still short after 2 minutes, SMS or WhatsApp to a few. It also tells the city manager how many rides are waiting. Never at night, except to people who work at that hour.',
     general: 'On',
     paises: 'Countries on',
     ciudades: 'Cities',

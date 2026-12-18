@@ -105,7 +105,7 @@ export const AJUSTES_AGENTE_DE_FABRICA: AjustesAgente = {
   zonasApagadas: [],
   segundosBusqueda: 45,
   segundosSinRespuesta: 90,
-  minViajes: 2,
+  minViajes: 1,
   porTanda: 6,
   segundosEntreTandas: 45,
   maxPorViaje: 24,
@@ -281,7 +281,7 @@ async function viajesBuscando(db: D1Database, a: AjustesAgente): Promise<ViajeBu
           AND v.programado_para IS NULL AND v.conductor_preferido_id IS NULL
           AND o.creado_en > datetime('now', '-${MINUTOS_MAXIMOS_BUSCANDO + 40} minutes')
         ORDER BY o.creado_en
-        LIMIT 60`,
+        LIMIT 40`,
     )
     .bind(...SERVICIOS_AGENTE)
     .all<ViajeBuscando>();
@@ -335,6 +335,29 @@ export function cifrasDeDemanda(
 }
 /** ¿La demanda es real? Más viajes sin atender que conectados cerca, y al menos `minViajes`. Pura. */
 export const hayDemandaReal = (c: CifrasDemanda) => c.viajes >= c.minimo;
+
+/**
+ * C-AGENTE-OFERTA · RITMO (17 dic 2026, Gerencia: «Probar timbre de la zona» saturó la base de producción
+ * con 84 conductores de un golpe, 111 errores «overloaded» en un minuto; ver C-BASE-OCUPADA y
+ * C-RELOJ-LIVIANO). El agente nunca avisa «a todos de una»: cada vuelta del reloj (cada minuto) manda
+ * como mucho `maxAvisosPorVuelta` avisos y `maxEscaladosPorVuelta` SMS/WhatsApp, de UNO en UNO (nunca
+ * dos escrituras a la vez), con una pausa entre uno y otro, y mira candidatos de como mucho
+ * `maxViajesConTanda` viajes. Lo que no cabe espera a la vuelta siguiente (cada aviso se aparta antes de
+ * mandarse, así que nadie recibe dos). Si la vuelta pasa de `presupuestoMs`, corta y sigue en la próxima.
+ * La petición del reloj va entera bajo waitUntil (app.ts), así que una vuelta lenta no se corta a medias.
+ */
+export const RITMO_AGENTE = {
+  maxViajesConTanda: 3,
+  maxAvisosPorVuelta: 12,
+  maxEscaladosPorVuelta: 4,
+  pausaMs: 150,
+  presupuestoMs: 6000,
+};
+
+type Turno = { avisos: number; escalados: number; tandas: number; inicio: number };
+const pausa = (ms: number) =>
+  ms > 0 ? new Promise<void>((ok) => setTimeout(ok, ms)) : Promise.resolve();
+const sinTiempo = (t: Turno) => Date.now() - t.inicio > RITMO_AGENTE.presupuestoMs;
 
 type Candidato = { id: string; km: number; habitual: boolean };
 
@@ -479,6 +502,7 @@ export async function vueltaAgenteOferta(
   const r: ResultadoAgente = { viajes: 0, conCobertura: 0, avisados: 0, escalados: 0, gerentes: 0 };
   const a = await leerAjustesAgente(db);
   if (!a.encendido) return r;
+  const turno: Turno = { avisos: 0, escalados: 0, tandas: 0, inicio: Date.now() };
   const viajes = await viajesBuscando(db, a);
   // Primero se mira TODO lo que espera: la demanda es de la ciudad y el servicio, no de un viaje suelto.
   const piscinas = new Map<
@@ -512,8 +536,13 @@ export async function vueltaAgenteOferta(
       const tocaTanda =
         Number(v.avisados) < a.maxPorViaje &&
         ahora.getTime() - ultimo >= a.segundosEntreTandas * 1000;
-      if (tocaTanda) r.avisados += await avisarTanda(env, db, a, v, motivo, cifras, ahora);
-      r.escalados += await escalarViaje(env, db, a, v, cifras, ahora);
+      if (tocaTanda && turno.tandas < RITMO_AGENTE.maxViajesConTanda && !sinTiempo(turno)) {
+        turno.tandas++;
+        r.avisados += await avisarTanda(env, db, a, v, motivo, cifras, ahora, turno);
+      }
+      // Sin avisos previos no hay nada que escalar: ahorra dos lecturas por viaje y por minuto.
+      if (Number(v.avisados) > 0)
+        r.escalados += await escalarViaje(env, db, a, v, cifras, ahora, turno);
     }
     r.gerentes += await avisarGerentes(env, db, a, p.v, cifras.viajes);
   }
@@ -529,11 +558,20 @@ async function avisarTanda(
   motivo: string,
   cifras: CifrasDemanda,
   ahora: Date,
+  turno: Turno,
 ): Promise<number> {
   const quedan = a.maxPorViaje - Number(v.avisados);
-  const elegidos = (await candidatosAgente(db, a, v, ahora)).slice(0, Math.min(a.porTanda, quedan));
+  const cupoVuelta = RITMO_AGENTE.maxAvisosPorVuelta - turno.avisos;
+  if (cupoVuelta <= 0) return 0;
+  const elegidos = (await candidatosAgente(db, a, v, ahora)).slice(
+    0,
+    Math.min(a.porTanda, quedan, cupoVuelta),
+  );
   let n = 0;
   for (const c of elegidos) {
+    if (sinTiempo(turno)) break;
+    // Uno por uno y con pausa: nunca una ráfaga de escrituras (C-BASE-OCUPADA).
+    if (n > 0) await pausa(RITMO_AGENTE.pausaMs);
     // Apartar ANTES de avisar: la clave (viaje, conductor) no deja avisar dos veces por el mismo viaje.
     const ap = await db
       .prepare(
@@ -559,6 +597,7 @@ async function avisarTanda(
       .run();
     if (!ap.meta.changes) continue;
     n++;
+    turno.avisos++;
     if (!env) continue;
     const enviados = await notificar(env, db, { id: c.id, app: 'repartidor' }, (i) => ({
       ...textoAvisoConductor(i === 'en' ? 'en' : 'es', v.servicio_id, v.zona, cifras.viajes),
@@ -590,8 +629,10 @@ async function escalarViaje(
   v: ViajeBuscando,
   cifras: CifrasDemanda,
   ahora: Date,
+  turno: Turno,
 ): Promise<number> {
   if (!env || a.extrasPorViaje === 0) return 0;
+  if (turno.escalados >= RITMO_AGENTE.maxEscaladosPorVuelta || sinTiempo(turno)) return 0;
   const f = await db
     .prepare(
       `SELECT MIN(creado_en) AS primero, SUM(escalado_en IS NOT NULL) AS extras
@@ -610,7 +651,11 @@ async function escalarViaje(
     )
     .bind(v.zona_id)
     .first<{ n: number }>();
-  const cupo = Math.min(faltan, a.extrasPorZonaDia - Number(dia?.n ?? 0));
+  const cupo = Math.min(
+    faltan,
+    a.extrasPorZonaDia - Number(dia?.n ?? 0),
+    RITMO_AGENTE.maxEscaladosPorVuelta - turno.escalados,
+  );
   if (cupo <= 0) return 0;
   const { results } = await db
     .prepare(
@@ -624,6 +669,8 @@ async function escalarViaje(
     .all<{ conductor_id: string; km: number; telefono: string | null; idioma: string | null }>();
   let n = 0;
   for (const c of results) {
+    if (sinTiempo(turno)) break;
+    if (n > 0) await pausa(RITMO_AGENTE.pausaMs);
     // Apartar antes de mandar: una persona, una escalada por viaje.
     const ap = await db
       .prepare(
@@ -634,6 +681,7 @@ async function escalarViaje(
       .run();
     if (!ap.meta.changes) continue;
     n++;
+    turno.escalados++;
     let canal: string;
     const w = await avisarClienteCercaPorWhatsapp(env, db, {
       usuarioId: c.conductor_id,

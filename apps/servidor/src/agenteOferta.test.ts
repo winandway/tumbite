@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   AJUSTES_AGENTE_DE_FABRICA,
   type AjustesAgente,
@@ -15,6 +15,7 @@ import {
   textoResumen,
   textoSmsAgente,
   tramos,
+  RITMO_AGENTE,
   vueltaAgenteOferta,
 } from './agenteOferta';
 import {
@@ -33,7 +34,15 @@ import { llamarConductoresCerca } from './sinConductoresCerca';
  * Comprobado en ROJO: sin el agente, sin su escalera de 45 s, sin el tope por persona, sin el horario de
  * silencio, sin el interruptor por ciudad, sin el aviso al Gerente y sin el resumen, estas pruebas fallan.
  */
-afterEach(() => vi.unstubAllGlobals());
+const RITMO_ORIGINAL = { ...RITMO_AGENTE };
+// Las pruebas no esperan la pausa entre avisos (la del ritmo tiene su propia prueba).
+beforeEach(() => {
+  RITMO_AGENTE.pausaMs = 0;
+});
+afterEach(() => {
+  Object.assign(RITMO_AGENTE, RITMO_ORIGINAL);
+  vi.unstubAllGlobals();
+});
 
 const ORIGEN = { lat: 25.7617, lng: -80.1918, direccion: 'Punto de recogida' };
 const DESTINO = { lat: 25.79, lng: -80.13, direccion: 'Destino del viaje' };
@@ -865,7 +874,7 @@ describe('C-AGENTE-OFERTA · solo con demanda real (Richard: «prohibido mandar 
     expect(hayDemandaReal(cifrasDeDemanda(a, 4, 3))).toBe(true);
   });
 
-  it('un solo viaje buscando, con el mínimo de fábrica (2), NO manda ningún aviso: ni a conductores ni al Gerente', async () => {
+  it('un solo viaje buscando, con el mínimo en 2, NO manda ningún aviso: ni a conductores ni al Gerente', async () => {
     const { m, pedir, buscandoDesde, avisados, vuelta } = await escenario({ minViajes: 2 });
     for (const km of [1, 2, 3]) await desconectado(m, km);
     const id = await pedir();
@@ -1006,5 +1015,155 @@ describe('C-AGENTE-OFERTA · solo con demanda real (Richard: «prohibido mandar 
       admin.token,
     );
     expect(mal.estado).toBe(400);
+  });
+});
+
+/** La base de la vuelta, medida: cuántas sentencias hay en vuelo a la vez y cuántas escrituras se hacen. */
+function baseMedida(db: D1Database) {
+  const e = {
+    enVuelo: 0,
+    maxEnVuelo: 0,
+    escrituras: 0,
+    escriturasEnVuelo: 0,
+    maxEscriturasEnVuelo: 0,
+  };
+  const envolver = (st: D1PreparedStatement, sql: string): D1PreparedStatement =>
+    new Proxy(st, {
+      get(t, k, rec) {
+        if (k === 'bind') return (...a: unknown[]) => envolver(t.bind(...a), sql);
+        if (k === 'run' || k === 'first' || k === 'all' || k === 'raw') {
+          return async (...a: unknown[]) => {
+            const esc = /^\s*(INSERT|UPDATE|DELETE|REPLACE)/i.test(sql);
+            e.enVuelo++;
+            e.maxEnVuelo = Math.max(e.maxEnVuelo, e.enVuelo);
+            if (esc) {
+              e.escrituras++;
+              e.escriturasEnVuelo++;
+              e.maxEscriturasEnVuelo = Math.max(e.maxEscriturasEnVuelo, e.escriturasEnVuelo);
+            }
+            try {
+              return await (t as never as Record<string, (...x: unknown[]) => unknown>)[
+                k as string
+              ]!(...a);
+            } finally {
+              e.enVuelo--;
+              if (esc) e.escriturasEnVuelo--;
+            }
+          };
+        }
+        const v = Reflect.get(t, k, rec);
+        return typeof v === 'function' ? v.bind(t) : v;
+      },
+    });
+  const proxy = new Proxy(db, {
+    get(t, k, rec) {
+      if (k === 'prepare') return (sql: string) => envolver(t.prepare(sql), sql);
+      const v = Reflect.get(t, k, rec);
+      return typeof v === 'function' ? v.bind(t) : v;
+    },
+  });
+  return { db: proxy, e };
+}
+
+describe('C-AGENTE-OFERTA · ritmo: nunca una ráfaga contra la base (Gerencia, 17 dic: «Probar timbre» saturó la base con 84 de golpe)', () => {
+  it('de fábrica avisa desde UN viaje solo, sin conductores conectados cerca (Gerencia: es demanda real)', async () => {
+    expect(AJUSTES_AGENTE_DE_FABRICA.minViajes).toBe(1);
+    const { m, pedir, buscandoDesde, vuelta } = await escenario({
+      minViajes: AJUSTES_AGENTE_DE_FABRICA.minViajes,
+    });
+    await desconectado(m, 1);
+    await buscandoDesde(await pedir(), 60);
+    expect((await vuelta()).avisados).toBe(1);
+  });
+
+  it('con 4 viajes y 16 desconectados, una vuelta avisa como mucho el tope, de uno en uno, y la siguiente sigue sin repetir a nadie', async () => {
+    const { m, pedir, buscandoDesde, vuelta, atras } = await escenario();
+    for (let km = 1; km <= 16; km++) await desconectado(m, km / 4);
+    const ids: string[] = [];
+    for (let i = 0; i < 4; i++) {
+      const otra = await m.cuenta('cliente', `Pasajera ${['Alfa', 'Beta', 'Gamma', 'Delta'][i]}`);
+      const id = await pedir(otra);
+      await buscandoDesde(id, 60 + i);
+      ids.push(id);
+    }
+    const medida = baseMedida(m.DB);
+    const r1 = await vueltaAgenteOferta({ DB: m.DB, ...m.extra } as never, medida.db);
+    expect(r1.avisados).toBeGreaterThan(0);
+    expect(r1.avisados).toBeLessThanOrEqual(RITMO_AGENTE.maxAvisosPorVuelta);
+    // Nunca dos escrituras a la vez (ni dos sentencias del agente a la vez).
+    expect(medida.e.maxEscriturasEnVuelo).toBeLessThanOrEqual(1);
+    // (leer sí puede ir en paralelo dentro del aviso a la app; escribir, no.)
+    expect(medida.e.maxEnVuelo).toBeLessThanOrEqual(3);
+    // Las escrituras son proporcionales a lo avisado, no a todos los conductores.
+    expect(medida.e.escrituras).toBeLessThanOrEqual(RITMO_AGENTE.maxAvisosPorVuelta * 5 + 10);
+    const total1 = (await m.DB.prepare('SELECT COUNT(*) AS n FROM agente_oferta_avisos').first<{
+      n: number;
+    }>())!.n;
+    expect(total1).toBe(r1.avisados);
+    // Una tanda de ≤ 3 viajes por vuelta: el cuarto viaje espera su turno.
+    const conTanda = (await m.DB.prepare(
+      'SELECT COUNT(DISTINCT operacion_id) AS n FROM agente_oferta_avisos',
+    ).first<{
+      n: number;
+    }>())!.n;
+    expect(conTanda).toBeLessThanOrEqual(RITMO_AGENTE.maxViajesConTanda);
+    // La vuelta siguiente (pasados 45 s) sigue donde quedó y no repite a nadie.
+    await atras(60);
+    const r2 = await vuelta();
+    expect(r2.avisados).toBeGreaterThan(0);
+    const dup = await m.DB.prepare(
+      'SELECT conductor_id FROM agente_oferta_avisos GROUP BY conductor_id, operacion_id HAVING COUNT(*) > 1',
+    ).all();
+    expect(dup.results).toHaveLength(0);
+  });
+
+  it('con muchos viajes, tampoco manda más SMS o WhatsApp por vuelta que el tope', async () => {
+    const { m, pedir, buscandoDesde, vuelta } = await escenario({ minutosEscalada: 1 }, true);
+    for (let km = 1; km <= 8; km++) await desconectado(m, km / 4);
+    for (let i = 0; i < 2; i++) {
+      const otra = await m.cuenta('cliente', `Pasajera ${['Alfa', 'Beta', 'Gamma', 'Delta'][i]}`);
+      await buscandoDesde(await pedir(otra), 300);
+    }
+    await vuelta();
+    await m.DB.prepare(
+      "UPDATE agente_oferta_avisos SET creado_en = datetime('now', '-300 seconds')",
+    ).run();
+    const r = await vuelta();
+    expect(r.escalados).toBeLessThanOrEqual(RITMO_AGENTE.maxEscaladosPorVuelta);
+  });
+
+  it('entre un aviso y el siguiente hay una pausa (no salen todos en el mismo instante)', async () => {
+    const { m, pedir, buscandoDesde, vuelta } = await escenario();
+    for (let km = 1; km <= 4; km++) await desconectado(m, km);
+    await buscandoDesde(await pedir(), 60);
+    RITMO_AGENTE.pausaMs = 40;
+    const t0 = Date.now();
+    const r = await vuelta();
+    expect(r.avisados).toBe(4);
+    // 4 avisos → 3 pausas de 40 ms como mínimo.
+    expect(Date.now() - t0).toBeGreaterThanOrEqual(3 * 40 - 5);
+  });
+
+  it('si la vuelta se pasa de su presupuesto de tiempo, corta sin marcar a nadie y sigue en la próxima', async () => {
+    const { m, pedir, buscandoDesde, vuelta } = await escenario();
+    for (let km = 1; km <= 3; km++) await desconectado(m, km);
+    await buscandoDesde(await pedir(), 60);
+    RITMO_AGENTE.presupuestoMs = -1;
+    expect((await vuelta()).avisados).toBe(0);
+    expect(
+      (await m.DB.prepare('SELECT COUNT(*) AS n FROM agente_oferta_avisos').first<{ n: number }>())!
+        .n,
+    ).toBe(0);
+    RITMO_AGENTE.presupuestoMs = RITMO_ORIGINAL.presupuestoMs;
+    expect((await vuelta()).avisados).toBe(3);
+  });
+
+  it('una vuelta sin viajes buscando es liviana: ni una escritura y pocas lecturas', async () => {
+    const { m } = await escenario();
+    await desconectado(m, 1);
+    const medida = baseMedida(m.DB);
+    const r = await vueltaAgenteOferta({ DB: m.DB, ...m.extra } as never, medida.db);
+    expect(r.viajes).toBe(0);
+    expect(medida.e.escrituras).toBe(0);
   });
 });
