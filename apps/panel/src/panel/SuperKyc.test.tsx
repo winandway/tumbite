@@ -248,10 +248,10 @@ describe('C-VERIFICACIONES-BANDEJA · la bandeja', () => {
     // Ya no existen «Pendientes», «Le falta algo» ni «Aprobadas».
     expect(screen.queryByRole('tab', { name: /Le falta algo|Aprobadas|Pendientes/ })).toBeNull();
     // C-DOS-BANDEJAS: lo más nuevo arriba, y el orden arranca así (el de «más tiempo esperando» se elige).
-    expect(screen.getByText(/Arriba va lo más nuevo/)).toBeInTheDocument();
+    expect(screen.getByText(/Arriba va quien se registró más recientemente/)).toBeInTheDocument();
     const orden = screen.getByTestId('orden-bandeja') as HTMLSelectElement;
     expect(orden.value).toBe('nuevo');
-    expect(orden.options[0]?.textContent).toBe('Orden: Lo más nuevo primero');
+    expect(orden.options[0]?.textContent).toBe('Orden: Registrados más recientes primero');
     expect(orden.options[1]?.textContent).toBe('Orden: Más tiempo esperando');
     // La pregunta al servidor es la de «Cuentas nuevas» y no lleva orden: el servidor ya ordena así.
     expect(
@@ -266,6 +266,10 @@ describe('C-VERIFICACIONES-BANDEJA · la bandeja', () => {
       expect(llamadas.some((l) => l.url.includes('/datos/admin/kyc?estado=por_revisar'))).toBe(
         true,
       ),
+    );
+    // C-BANDEJAS-ORDEN-REGISTRO: en «Documentos por revisar» «lo más nuevo» es el último documento subido.
+    expect((screen.getByTestId('orden-bandeja') as HTMLSelectElement).options[0]?.textContent).toBe(
+      'Orden: Último documento subido primero',
     );
     await userEvent.selectOptions(screen.getByTestId('orden-bandeja'), 'espera');
     await waitFor(() =>
@@ -300,6 +304,47 @@ describe('C-VERIFICACIONES-BANDEJA · la bandeja', () => {
     expect(subido).toHaveTextContent('Subió licencia de conducir · hace 2 min');
     // La espera cuenta desde lo que subió, no desde su identidad aprobada hace días.
     expect(screen.getByTestId('kyc-espera')).not.toHaveClass('insignia-problema');
+  });
+
+  it('C-BANDEJAS-ORDEN-REGISTRO: cada tarjeta dice cuándo se registró la persona', async () => {
+    const hace3h = haceHoras(3);
+    bandeja(
+      [
+        fila({
+          registrado: hace3h,
+          subido: { que: 'licencia_conducir', en: haceHoras(1), nuevo: true },
+        }),
+      ],
+      { cuentas_nuevas: 1 },
+    );
+    render(<SuperKyc base={BASE} idioma="es" id={null} />);
+    const registro = await screen.findByTestId('kyc-registrado');
+    expect(registro.textContent).toMatch(/^Se registró hace 3 h · /);
+  });
+
+  it('C-BANDEJAS-ORDEN-REGISTRO: «Documentos por revisar» se acota a quien subió algo en los últimos 10 días, y se puede quitar', async () => {
+    const llamadas = bandeja([fila()], { por_revisar: 1 });
+    render(<SuperKyc base={BASE} idioma="es" id={null} />);
+    await userEvent.click(await screen.findByRole('tab', { name: /^Documentos por revisar/ }));
+    // En «Cuentas nuevas» el filtro no existe; aquí sí.
+    const filtro = (await screen.findByTestId('filtro-subio')) as HTMLSelectElement;
+    expect(filtro.options[0]?.textContent).toBe('Subió algo: en cualquier fecha');
+    await userEvent.selectOptions(filtro, '10');
+    await waitFor(() =>
+      expect(
+        llamadas.some(
+          (l) => l.url.includes('estado=por_revisar') && l.url.includes('subioDias=10'),
+        ),
+      ).toBe(true),
+    );
+    expect(screen.getByTestId('subio-filtro')).toHaveTextContent(
+      'Viendo solo a quien subió un documento en los últimos 10 días.',
+    );
+    await userEvent.click(screen.getByRole('button', { name: 'Ver todos' }));
+    expect(screen.queryByTestId('subio-filtro')).toBeNull();
+    // Al volver a «Cuentas nuevas» no queda ningún filtro escondido.
+    await userEvent.click(screen.getByRole('tab', { name: /^Cuentas nuevas/ }));
+    expect(screen.queryByTestId('filtro-subio')).toBeNull();
   });
 
   it('C-KYC-UN-SOLO-LUGAR: una preferencia guardada con el nombre viejo abre su pestaña nueva', async () => {
