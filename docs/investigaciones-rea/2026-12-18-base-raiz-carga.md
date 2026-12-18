@@ -97,3 +97,29 @@ Lectura:
 ## Pendiente de medir aparte
 
 - «Lo que te falta» (14 llamadas) sigue secuencial para las apps viejas; dentro del arranque ya sale en lotes.
+
+## La hora obligatoria (18 dic 2026, vista previa con su propia base, commit f289786)
+
+300 conductores conectados en una sola base durante 60 minutos, 5 de cada 100 con la versión vieja
+(Android 0.1.115, sin pregunta corta), todos abriendo Driver en el primer minuto y volviendo a abrirla
+cada 10 a 20 minutos. Copia fría al empezar.
+
+| Medida                                  | Versión nueva   | Versión vieja |
+| --------------------------------------- | --------------- | ------------- |
+| Peticiones (por segundo)                | 172.503 (47,9)  | 77.518 (21,5) |
+| Saturaciones de primer nivel            | 1.718           | 679           |
+| Saturaciones dentro del arranque        | 16.628          | —             |
+| Peticiones perdidas tras los reintentos | 0               | 0             |
+| Otros errores del servidor              | 2               | 0             |
+| Latencia p50 / p95                      | 107 / 587 ms    | 176 / 594 ms  |
+| Arranque esencial p50 / p95             | 362 ms / 16,5 s | —             |
+
+- Casi todo es la ola de apertura en frío: en los minutos 1 y 2, 300 aperturas en un minuto sumaron unas
+  13.400 de las 18.346 saturaciones. Es el techo medido de una base (unas 300 aperturas por minuto).
+- Después, golpes chicos: minuto 7–8 y 12–13 (al soltar la calma de 10 minutos), 23, 46, 51–52 y 58.
+  De ahí salió la «recaída» (la calma siguiente dura el doble, hasta una hora), commit 63eea35.
+- Criterios del plan V4: cero saturaciones, menos de 0,1 % de errores y arranque p95 de 1,5 s. **No se
+  cumplen** con 300 en una sola base y la ola fría de apertura: errores 1 % (ninguna petición perdida,
+  todas salieron tras el reintento) y p95 del arranque 16,5 s, por la ola del primer minuto.
+- Lo que sí se cumple: con la copia caliente, la carga de fondo de 300 teléfonos cabe en una base, y
+  la versión vieja dejó de saturar sola.
