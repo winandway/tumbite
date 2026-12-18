@@ -212,7 +212,7 @@ export const cargarSesion: MiddlewareHandler<{ Bindings: Env; Variables: Variabl
       } = fila;
       // C-CUENTA-UNICA-SUSPENSION y C-CUENTA-UNICA: el papel con que actúa (rolDeSesion).
       const rol = rolDeSesion({ rol: usuario.rol, papel, estado_papel });
-      if (!rol) return next();
+      if (!rol) return seguir();
       usuario.rol = rol;
       // C-SESION-SE-RENUEVA: una escritura al día como mucho (la condición se repite en el UPDATE
       // para que dos peticiones a la vez no escriban dos veces). El equipo interno no se renueva.

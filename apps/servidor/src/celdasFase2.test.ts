@@ -161,6 +161,22 @@ describe('C-BASE-POR-PAIS fase 2: la mirada del equipo', { timeout: 30_000 }, ()
     expect(await contar(m.DB_VE_ARAGUA, luis.correo)).toBe(0);
   });
 
+  it('una sesión de un papel suspendido tampoco mira otra celda: 403 (ni en rutas públicas)', async () => {
+    const m = mundoCeldas();
+    const luis = await m.cuenta('VE-CAR-VALENCIA');
+    for (const db of [m.DB, m.DB_VE_CARABOBO])
+      await db
+        .prepare(
+          "INSERT OR REPLACE INTO usuario_papeles (usuario_id, papel, estado) VALUES (?, 'cliente', 'suspendido')",
+        )
+        .bind(luis.id)
+        .run();
+    const r = await m.llamar('GET', '/datos/version', undefined, luis.token, {
+      [CABECERA_CELDA]: 'VE-ARA',
+    });
+    expect(r.estado).toBe(403);
+  });
+
   it('un Gerente con dos estados (vive en Carabobo) mira Aragua, donde tiene zona', async () => {
     const m = mundoCeldas();
     const jose = await m.cuenta('VE-CAR-VALENCIA', 'repartidor');
