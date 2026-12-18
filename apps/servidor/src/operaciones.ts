@@ -94,11 +94,14 @@ export const SEGUNDOS_RESPIRO_REOFERTA = 30;
 /**
  * C-REOFERTA-TOPE (revisor, 18 nov 2026): como mucho tres ofertas del mismo viaje al mismo
  * conductor (la primera y dos vueltas). Sin tope, un conductor que ignora la oferta la recibía cada
- * minuto durante los 10 minutos de búsqueda, con sonido. El aviso al celular va solo en la primera
- * y en la primera vuelta (`AVISOS_POR_CONDUCTOR`).
+ * minuto durante los 10 minutos de búsqueda, con sonido.
+ * C-AVISO-EN-TODAS-LAS-VUELTAS (18 dic 2026): antes el aviso al celular iba solo en las dos primeras;
+ * en la tercera vuelta la oferta vencía sin que el conductor con la app en el fondo se enterara (11
+ * conductores se desconectaron por tres ofertas vencidas seguidas). Ahora suena en cada una de las tres
+ * (el tope de tres ofertas ya evita la insistencia sin fin).
  */
 export const OFERTAS_POR_CONDUCTOR = 3;
-export const AVISOS_POR_CONDUCTOR = 2;
+export const AVISOS_POR_CONDUCTOR = OFERTAS_POR_CONDUCTOR;
 /**
  * SQL: «este conductor puede recibir (otra vez) la oferta de esta operación». Una «ofrecida» ya
  * vencida cuenta como vencida: sin reloj, nadie la marcó todavía.
@@ -143,8 +146,11 @@ export const MINUTOS_UBICACION_VIGENTE = 3;
  * desconectarse): nunca se le ofrece (C-CONECTADO-REAL).
  */
 export const RONDAS_UBICACION: ReadonlyArray<{ desdeMin: number; ubicacionMin: number }> = [
-  { desdeMin: 0, ubicacionMin: MINUTOS_UBICACION_VIGENTE },
-  { desdeMin: 1, ubicacionMin: 10 },
+  // C-DESPACHO-DIEZ-MINUTOS (18 dic 2026, lanzamiento de Valencia): el primer intento ya toma a quien
+  // mandó su ubicación hace menos de 10 minutos (24 de 50 motos estaban en ese grupo y no recibían
+  // nada hasta el minuto 1: el pasajero se iba antes). Los de ubicación fresca (menos de 3 minutos)
+  // siguen yendo primero por el orden de la lista.
+  { desdeMin: 0, ubicacionMin: 10 },
   { desdeMin: 3, ubicacionMin: 20 },
 ];
 export function minutosUbicacionBuscando(minutosBuscando: number): number {
@@ -417,7 +423,12 @@ export async function candidatosParaOperacion(
     minutosBuscando?: number;
   },
   hacer: typeof fetch = fetch,
-): Promise<{ candidatos: Candidato[]; fuente: 'tiempo_real' | 'base' }> {
+): Promise<{
+  candidatos: Candidato[];
+  fuente: 'tiempo_real' | 'base';
+  /** C-SIN-OFERTA-MOTIVO: cuántos conductores libres y elegibles quedaron más lejos que el radio. */
+  fueraDelRadio: number;
+}> {
   const { results } = await db
     .prepare(
       `SELECT e.conductor_id, e.vehiculo_id, e.lat, e.lng, e.puntos,
@@ -464,7 +475,8 @@ export async function candidatosParaOperacion(
   const porId = new Map(results.map((r) => [r.conductor_id, r]));
   // C-DESPACHO-VISITANTE: los conductores de otro estado conectados en esta zona (sin celdas, nada).
   const visitantes = env ? await candidatosVisitantes(env, db, op) : [];
-  if (!porId.size && !visitantes.length) return { candidatos: [], fuente: 'base' };
+  if (!porId.size && !visitantes.length)
+    return { candidatos: [], fuente: 'base', fueraDelRadio: 0 };
 
   const cercanos =
     env && porId.size ? await candidatosCercanos(env, op.zonaId, op.lat, op.lng, 50, hacer) : null;
@@ -476,7 +488,7 @@ export async function candidatosParaOperacion(
   const enVivo = new Map(
     (cercanos ?? []).filter((c) => porId.has(c.c)).map((c) => [c.c, c.km] as const),
   );
-  const lista: Candidato[] = results
+  const todos: Candidato[] = results
     .map((r): Candidato => {
       const km = enVivo.get(r.conductor_id);
       return {
@@ -492,9 +504,11 @@ export async function candidatosParaOperacion(
         fuente: km == null ? ('base' as const) : ('tiempo_real' as const),
       };
     })
-    .concat(visitantes)
+    .concat(visitantes);
+  const alcance = Math.min(op.radioKm ?? KM_MAXIMO_OFERTA, KM_MAXIMO_OFERTA);
+  const lista = todos
     // C-RADIO-OFERTA-PRECIO: nunca más lejos que el radio de este viaje (y nunca que el techo absoluto).
-    .filter((c) => c.km <= Math.min(op.radioKm ?? KM_MAXIMO_OFERTA, KM_MAXIMO_OFERTA))
+    .filter((c) => c.km <= alcance)
     // C-REOFERTA-VENCIDA: primero quien no la vio; dentro, los de ubicación fresca antes que los de la
     // app en el fondo (C-DESPACHO-POR-RONDAS), y después por cercanía y por puntos.
     .sort(
@@ -504,7 +518,11 @@ export async function candidatosParaOperacion(
         a.km - b.km ||
         b.puntos - a.puntos,
     );
-  return { candidatos: lista, fuente: enVivo.size ? 'tiempo_real' : 'base' };
+  return {
+    candidatos: lista,
+    fuente: enVivo.size ? 'tiempo_real' : 'base',
+    fueraDelRadio: todos.length - lista.length,
+  };
 }
 
 /**
@@ -608,6 +626,49 @@ async function candidatosVisitantes(
   } catch (e) {
     console.error('operaciones: candidatos de visita', op.id, e);
     return [];
+  }
+}
+
+/**
+ * C-SIN-OFERTA-MOTIVO (18 dic 2026, lanzamiento de Valencia: 12 de 17 pedidos los canceló el pasajero y
+ * nadie sabía si no había conductores cerca, si no tenían saldo, si tenían la app vieja o si estaban
+ * bloqueados). Guarda en el rastro del viaje (`eventos_operacion`, tipo `sin_oferta`) el motivo por el
+ * que una vuelta del reparto no le ofreció el viaje a nadie. Solo escribe CUANDO EL MOTIVO CAMBIA (una
+ * sola sentencia compara con el último), nunca una fila por minuto: mirar no escribe. Nunca lanza.
+ * Motivos: `nadie_en_el_radio` (ningún conductor elegible, libre y con ubicación vigente dentro del
+ * radio; `fueraDelRadio` dice cuántos había más lejos) o la razón que más descartó: `sin_saldo`,
+ * `app_vieja`, `bloqueado`, `ya_ofrecido`, `vehiculo`, `sin_pago_movil`, `no_apuntado`, `modo_destino`.
+ */
+export async function guardarMotivoSinOferta(
+  db: D1Database,
+  operacionId: string,
+  d: {
+    candidatos: number;
+    fueraDelRadio: number;
+    descartes: Record<string, number>;
+    radioKm: number;
+    topeKm: number;
+    minutos: number;
+    ubicacionMin: number;
+  },
+): Promise<void> {
+  const motivo =
+    d.candidatos === 0
+      ? 'nadie_en_el_radio'
+      : (Object.entries(d.descartes).sort((a, b) => b[1] - a[1])[0]?.[0] ?? 'sin_motivo');
+  try {
+    await db
+      .prepare(
+        `INSERT INTO eventos_operacion (operacion_id, tipo, actor_rol, datos_json)
+         SELECT ?1, 'sin_oferta', 'sistema', ?2
+          WHERE COALESCE((SELECT json_extract(e.datos_json, '$.motivo') FROM eventos_operacion e
+                           WHERE e.operacion_id = ?1 AND e.tipo = 'sin_oferta'
+                           ORDER BY e.id DESC LIMIT 1), '') <> ?3`,
+      )
+      .bind(operacionId, JSON.stringify({ motivo, ...d }), motivo)
+      .run();
+  } catch (e) {
+    console.error('operaciones: motivo sin oferta', operacionId, e);
   }
 }
 
@@ -1257,7 +1318,7 @@ export async function repartirOperaciones(
       continue;
     }
     if (confianza === 'esperar') continue;
-    const { candidatos, fuente } = await candidatosParaOperacion(
+    const { candidatos, fuente, fueraDelRadio } = await candidatosParaOperacion(
       env,
       db,
       {
@@ -1405,23 +1466,32 @@ export async function repartirOperaciones(
         rumboHaciaCasa(c, recogida, destinoViaje, d, d.ajustes)
       );
     };
+    // C-SIN-OFERTA-MOTIVO: cada descartado se cuenta con la PRIMERA razón por la que quedó fuera.
+    const cuentaDescartes = new Map<string, number>();
+    const descartar = (razon: string) => {
+      cuentaDescartes.set(razon, (cuentaDescartes.get(razon) ?? 0) + 1);
+      return false;
+    };
     const aptos = candidatos.filter((c) => {
-      if (yaOfrecidos.has(c.conductorId)) return false;
-      if (appVieja.has(c.conductorId)) return false;
-      if (conMenores && !conMenores.has(c.vehiculoId)) return false;
-      if (bloqueadas.get(op.cliente_id)?.has(c.conductorId)) return false;
+      if (yaOfrecidos.has(c.conductorId)) return descartar('ya_ofrecido');
+      if (appVieja.has(c.conductorId)) return descartar('app_vieja');
+      if (conMenores && !conMenores.has(c.vehiculoId)) return descartar('vehiculo');
+      if (bloqueadas.get(op.cliente_id)?.has(c.conductorId)) return descartar('bloqueado');
       if (vehiculos && op.tamano) {
         const v = vehiculos.get(c.conductorId);
-        if (!v || !vehiculoLlevaPaquete(op.tamano, v)) return false;
+        if (!v || !vehiculoLlevaPaquete(op.tamano, v)) return descartar('vehiculo');
       }
-      if (sinSaldo.has(c.conductorId)) return false;
-      if (paraInvitada && !paraInvitada.has(c.conductorId)) return false;
-      if (conPagoMovil && !conPagoMovil.has(c.conductorId)) return false;
+      if (sinSaldo.has(c.conductorId)) return descartar('sin_saldo');
+      if (paraInvitada && !paraInvitada.has(c.conductorId)) return descartar('no_apuntado');
+      if (conPagoMovil && !conPagoMovil.has(c.conductorId)) return descartar('sin_pago_movil');
       const destino = destinos.get(c.conductorId);
       if (!destino) return true;
       // C-REGRESO-PASAJERO: con el regreso encendido, solo viajes que lo llevan hacia su ciudad.
-      if (destino.tipo === 'regreso') return vaDeRegreso(c);
-      return destinoViaje != null && acercaAlDestino(c, destinoViaje, destino);
+      const va =
+        destino.tipo === 'regreso'
+          ? vaDeRegreso(c)
+          : destinoViaje != null && acercaAlDestino(c, destinoViaje, destino);
+      return va || descartar('modo_destino');
     });
     // C-PROMO-CONDUCTOR-FUNDADOR: entre los apuntados cercanos va primero al que le faltan menos
     // invitadas para completar las suyas (así cierran y nadie queda a medias); a igual cuenta, el
@@ -1437,6 +1507,17 @@ export async function repartirOperaciones(
       vaDeRegreso,
       (c) => destinos.get(c.conductorId)?.ajustes.extraRecogidaKm ?? 0,
     );
+    // C-SIN-OFERTA-MOTIVO (18 dic 2026): si nadie recibe la oferta en esta vuelta, queda escrito por qué.
+    if (!elegido)
+      await guardarMotivoSinOferta(db, op.id, {
+        candidatos: candidatos.length,
+        fueraDelRadio,
+        descartes: Object.fromEntries(cuentaDescartes),
+        radioKm: radio.radioKm,
+        topeKm: radio.topeKm,
+        minutos: Number(op.minutos_buscando ?? 0),
+        ubicacionMin: minutosUbicacionBuscando(op.minutos_buscando ?? 0),
+      });
     // C-PROMO-CONDUCTOR-FUNDADOR: una carrera invitada nunca se le ofrece ni se le pide a un
     // conductor no apuntado; si ninguno la toma, el viaje se cierra sin conductor y la invitación
     // vuelve al cliente (no la pierde).
