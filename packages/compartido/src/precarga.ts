@@ -8,7 +8,7 @@
  * de esas rutas, la recibe de aquí sin ir al servidor. Las pantallas no cambian.
  *
  * - Solo respuestas buenas (2xx). Una ruta que falló dentro del arranque se pide sola, como siempre.
- * - Cada respuesta vale `MS_PRECARGA`: lo justo para el arranque y el remontaje de las tarjetas.
+ * - Cada respuesta sirve UNA vez y vale `MS_PRECARGA`: lo justo para el arranque.
  * - Cualquier envío (POST, PUT, PATCH, DELETE) borra todo: lo que la persona hace se ve en el acto.
  * - Un servidor viejo (sin la ruta) contesta 404 y la app sigue como antes.
  */
@@ -29,7 +29,7 @@ export function desdeGananciasInicio(ahora = new Date()): string {
   return desde.toISOString().slice(0, 10);
 }
 
-/** Lo que Driver pide al abrir (Inicio.tsx y lo que se monta con él). Lista cerrada en el servidor. */
+/** Lo que Driver pide al abrir (Inicio.tsx, la puerta del celular y lo que se monta con él). Lista cerrada en el servidor. */
 export function rutasArranqueDriver(p: { avisoIa: string | number; desde?: string }): string[] {
   return [
     '/datos/repartidor/saldo-prepago',
@@ -56,6 +56,9 @@ export function rutasArranqueDriver(p: { avisoIa: string | number; desde?: strin
     '/datos/repartidor/destino',
     '/datos/repartidor/regreso',
     '/datos/conductor/operaciones/actual',
+    // La puerta del celular y los anuncios emergentes, que se piden al mismo tiempo que el arranque.
+    '/datos/cuentas/telefono',
+    '/datos/anuncios-internos',
   ];
 }
 
@@ -83,16 +86,17 @@ export function crearPrecarga(reloj: () => number = Date.now) {
       }
       return n;
     },
-    /** La respuesta guardada de esa ruta, si todavía vale; si no, `undefined`. */
+    /**
+     * La respuesta guardada de esa ruta, si todavía vale; si no, `undefined`. Sirve UNA vez: la pantalla
+     * que vuelve a preguntar (el viaje actual tras un aviso, la puerta del celular) va al servidor y
+     * nunca recibe una copia de hace unos segundos.
+     */
     tomar(ruta: string): { datos: unknown } | undefined {
       const g = guardadas.get(ruta);
       if (!g) return undefined;
-      if (g.hasta <= reloj()) {
-        guardadas.delete(ruta);
-        return undefined;
-      }
-      // Una copia para cada pantalla: ninguna toca lo que recibe la otra (como dos respuestas de red).
-      return { datos: JSON.parse(JSON.stringify(g.datos ?? null)) as unknown };
+      guardadas.delete(ruta);
+      if (g.hasta <= reloj()) return undefined;
+      return { datos: g.datos };
     },
     olvidar() {
       guardadas.clear();

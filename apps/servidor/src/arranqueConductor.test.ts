@@ -48,6 +48,8 @@ export const ARRANQUE_DRIVER = [
   '/datos/repartidor/destino',
   '/datos/repartidor/regreso',
   '/datos/conductor/operaciones/actual',
+  '/datos/cuentas/telefono',
+  '/datos/anuncios-internos',
 ];
 const consulta = (rutas: string[]) =>
   `/datos/conductor/arranque?${rutas.map((r) => `r=${encodeURIComponent(r)}`).join('&')}`;

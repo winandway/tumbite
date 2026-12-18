@@ -11,31 +11,32 @@ import {
 
 /** C-BASE-CARGA (18 dic 2026): Driver pide su arranque en una petición y lo reparte a sus pantallas. */
 describe('C-BASE-CARGA · la precarga del arranque de Driver', () => {
-  it('guarda solo lo que salió bien, da una copia a cada pantalla y vence a los diez segundos', () => {
+  it('guarda solo lo que salió bien, sirve UNA vez a la primera pantalla y vence a los diez segundos', () => {
     let ahora = 1_000;
     const p = crearPrecarga(() => ahora);
     expect(
       p.guardar({
         rutas: {
           '/datos/billetera': { estado: 200, datos: { saldo: 5 } },
+          '/datos/repartidor/estado': { estado: 200, datos: { conectado: true } },
           '/datos/repartidor/avisos': { estado: 503, datos: { codigo: 'base_ocupada' } },
         },
       }),
-    ).toBe(1);
+    ).toBe(2);
     expect(p.tomar('/datos/repartidor/avisos')).toBeUndefined();
-    const una = p.tomar('/datos/billetera') as { datos: { saldo: number } };
-    una.datos.saldo = 99;
     expect(p.tomar('/datos/billetera')).toEqual({ datos: { saldo: 5 } });
-    ahora += MS_PRECARGA;
+    // La segunda vez va al servidor: nunca una copia de hace unos segundos.
     expect(p.tomar('/datos/billetera')).toBeUndefined();
+    ahora += MS_PRECARGA;
+    expect(p.tomar('/datos/repartidor/estado')).toBeUndefined();
     expect(p.cuantas).toBe(0);
     expect(p.guardar(null)).toBe(0);
     expect(p.guardar({ rutas: 'x' })).toBe(0);
   });
 
-  it('la lista de Driver: veinticuatro rutas, con su aviso y sus fechas, en una sola consulta', () => {
+  it('la lista de Driver: veintiséis rutas, con su aviso y sus fechas, en una sola consulta', () => {
     const rutas = rutasArranqueDriver({ avisoIa: 3, desde: '2026-12-01' });
-    expect(rutas).toHaveLength(24);
+    expect(rutas).toHaveLength(26);
     expect(rutas).toContain('/datos/conductor/verificacion?opcionales=1&aviso=3');
     expect(rutas).toContain('/datos/repartidor/ganancias?desde=2026-12-01');
     const q = consultaArranque(rutas);

@@ -50,6 +50,8 @@ export const RUTAS_ARRANQUE = new Set([
   '/datos/repartidor/destino',
   '/datos/repartidor/regreso',
   '/datos/conductor/operaciones/actual',
+  '/datos/cuentas/telefono',
+  '/datos/anuncios-internos',
 ]);
 export const TOPE_RUTAS = 30;
 
