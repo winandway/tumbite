@@ -109,8 +109,30 @@ async function escenario(servicio: Servicio = 'moto') {
       .bind(`-${min} minutes`, id)
       .run();
   };
+  /** Lo mismo, en segundos: el pasajero no espera minutos (C-RADIO-RAPIDO). */
+  const buscandoHaceSeg = async (id: string, seg: number) => {
+    await m.DB.prepare('UPDATE operaciones SET creado_en = datetime(creado_en, ?) WHERE id = ?')
+      .bind(`-${seg} seconds`, id)
+      .run();
+    await m.DB.prepare(
+      "UPDATE eventos_operacion SET creado_en = datetime(creado_en, ?) WHERE operacion_id = ? AND estado_nuevo = 'buscando'",
+    )
+      .bind(`-${seg} seconds`, id)
+      .run();
+  };
   const repartir = () => repartirOperaciones({ DB: m.DB, ...m.extra } as never, m.DB);
-  return { m, admin, cliente, conductorA, cotizar, pedir, ofertas, buscandoHace, repartir };
+  return {
+    m,
+    admin,
+    cliente,
+    conductorA,
+    cotizar,
+    pedir,
+    ofertas,
+    buscandoHace,
+    buscandoHaceSeg,
+    repartir,
+  };
 }
 
 describe('C-RADIO-OFERTA-PRECIO · la regla (una sola pieza)', () => {
@@ -131,7 +153,9 @@ describe('C-RADIO-OFERTA-PRECIO · la regla (una sola pieza)', () => {
     // Un viaje largo: el radio crece por minuto hasta el techo del servicio.
     const largo = { servicio: 'moto', pais: 'VE', kmViaje: 20 };
     expect(radioDeLaOferta(cfg, { ...largo, minutosBuscando: 0 }).radioKm).toBe(3);
-    expect(radioDeLaOferta(cfg, { ...largo, minutosBuscando: 2 }).radioKm).toBe(5);
+    // C-RADIO-RAPIDO: el radio llega a su tope en menos de un minuto (el pasajero se va a los 30 o 50 s).
+    expect(radioDeLaOferta(cfg, { ...largo, minutosBuscando: 0.5 }).radioKm).toBe(6);
+    expect(radioDeLaOferta(cfg, { ...largo, minutosBuscando: 2 }).radioKm).toBe(7);
     expect(radioDeLaOferta(cfg, { ...largo, minutosBuscando: 60 })).toEqual({
       radioKm: 7,
       topeKm: 7,
@@ -144,6 +168,22 @@ describe('C-RADIO-OFERTA-PRECIO · la regla (una sola pieza)', () => {
     // Ningún servicio de fábrica llega a los 15 km de antes, salvo Carga.
     for (const [s, r] of Object.entries(RADIO_OFERTA_DE_FABRICA))
       expect(r.techoKm, s).toBeLessThanOrEqual(s === 'carga' ? 15 : 10);
+  });
+
+  it('C-RADIO-RAPIDO: de fábrica, ningún servicio tarda más de un minuto en llegar a su tope', () => {
+    // Valencia, día del lanzamiento (18 dic 2026): con 1 km por minuto, la primera oferta de Carro llegó a los
+    // 4, 6 y 7 minutos y 4 viajes de Moto se cancelaron a los 12-50 s sin ninguna oferta.
+    for (const [s, r] of Object.entries(RADIO_OFERTA_DE_FABRICA))
+      expect((r.techoKm - r.inicialKm) / r.porMinutoKm, s).toBeLessThanOrEqual(1);
+    const largo = { pais: 'VE', kmViaje: 20 };
+    expect(
+      radioDeLaOferta(RADIO_OFERTA_FABRICA, { ...largo, servicio: 'moto', minutosBuscando: 0.5 })
+        .radioKm,
+    ).toBe(6);
+    expect(
+      radioDeLaOferta(RADIO_OFERTA_FABRICA, { ...largo, servicio: 'carro', minutosBuscando: 1 })
+        .radioKm,
+    ).toBe(10);
   });
 
   it('manda el ajuste del país, luego el del servicio, luego fábrica; el panel valida', () => {
@@ -208,6 +248,26 @@ describe('C-RADIO-OFERTA-PRECIO · el despacho', () => {
     expect(await ofertas(id)).toEqual([]);
     // A los 4 minutos el radio ya es 7 km (el techo de Moto): ahora sí.
     await buscandoHace(id, 4);
+    await repartir();
+    expect((await ofertas(id)).map((o) => o.conductor_id)).toEqual([aSeis.id]);
+  });
+
+  it('C-RADIO-RAPIDO: Moto de 6,5 km con el conductor a 5 km — la oferta sale a los 30 segundos, no a los 2 minutos', async () => {
+    const { conductorA, pedir, ofertas, buscandoHaceSeg, repartir } = await escenario('moto');
+    const aCinco = await conductorA(5);
+    const id = await pedir({ lat: ORIGEN.lat + 6.5 / 111, lng: ORIGEN.lng, direccion: 'Lejos' });
+    expect(await ofertas(id)).toEqual([]);
+    await buscandoHaceSeg(id, 30);
+    await repartir();
+    expect((await ofertas(id)).map((o) => o.conductor_id)).toEqual([aCinco.id]);
+  });
+
+  it('C-RADIO-RAPIDO: Carro de 7 km con el conductor a 6,5 km — la oferta sale a los 30 segundos (antes, a los 3 minutos)', async () => {
+    const { conductorA, pedir, ofertas, buscandoHaceSeg, repartir } = await escenario('carro');
+    const aSeis = await conductorA(6.5);
+    const id = await pedir({ lat: ORIGEN.lat + 7 / 111, lng: ORIGEN.lng, direccion: 'Lejos' });
+    expect(await ofertas(id)).toEqual([]);
+    await buscandoHaceSeg(id, 30);
     await repartir();
     expect((await ofertas(id)).map((o) => o.conductor_id)).toEqual([aSeis.id]);
   });

@@ -73,7 +73,7 @@ describe('C-RADIO-OFERTA-PRECIO: la distancia máxima hasta la recogida en Confi
           servicio: 'moto',
           pais: 'VE',
           inicialKm: 2.5,
-          porMinutoKm: 1,
+          porMinutoKm: 6,
           kmPorKmViaje: 1,
           techoKm: 7,
         },

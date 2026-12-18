@@ -74,7 +74,7 @@ Pasajero pide ─► cotización ──► ¿hay conductor dentro del TOPE de es
 
 - La regla vive en UNA pieza: `packages/compartido/src/radioOferta.ts` (`radioDeLaOferta`). La usan el despacho (`operaciones.ts`), la cotización y el «Avísame» (`sinConductoresCerca.ts`) y el llamado de Camila.
 - Se ata al **largo del viaje** y no a la ganancia en centavos: el precio sale del largo (base + por km + por minuto, con mínimo), y así la misma regla vale en dólares, bolívares o soles sin tabla por moneda [INF apoyada en el modelo de Duan et al., DOC].
-- De fábrica: Moto empieza en 3 km, crece 1 km por minuto, 1 km de recogida por km de viaje, techo 7 km. Carro: 4, 1, 1 y 10. Envíos, Motocarga y Motocarro: 3, 1, 1 y 8. Carga: 5, 2, 1 y 15. Sin destino, el techo. Ninguno pasa de los 15 km de antes.
+- De fábrica (hasta el 18 dic; ver la corrección al final): Moto empieza en 3 km, crece 1 km por minuto, 1 km de recogida por km de viaje, techo 7 km. Carro: 4, 1, 1 y 10. Envíos, Motocarga y Motocarro: 3, 1, 1 y 8. Carga: 5, 2, 1 y 15. Sin destino, el techo. Ninguno pasa de los 15 km de antes.
 - [INF] Los números de fábrica no son de ninguna plataforma (no son públicos): salen de la regla proporcional y de tiempos de llegada de 7 a 15 minutos en ciudad. Se mueven por país en Configuración y se miden una semana.
 - Caso Valencia con lo de fábrica: viaje de unos 2 km → tope 3 km → los conductores a 7,7 km o más nunca lo reciben. Caso Guayana: Unare → centro de Puerto Ordaz en Carro, unos 6 km → tope 6 km → San Félix queda fuera.
 - No se toca: el bono del conductor, los 35 segundos de la oferta, el conductor de confianza (su propio tope, `CONFIANZA.kmMaximo`), la Comida.
@@ -90,3 +90,7 @@ Pasajero pide ─► cotización ──► ¿hay conductor dentro del TOPE de es
 - Pagar la recogida larga cuando el conductor acepta ir lejos (como el Long Pickup Premium de Uber).
 - Medir con datos propios: kilómetros hasta la recogida de los viajes aceptados por servicio y país, para afinar los números de fábrica.
 - Que la página de estado distinga «sin conductor porque no había nadie cerca» de una falla del despacho.
+
+## Corrección del 18 dic 2026 (C-RADIO-RAPIDO)
+
+[OBS] Producción, solo lectura, 14 pedidos de Valencia desde el lanzamiento: la primera oferta de Carro llegó a los 4, 6 y 7 minutos y cuatro viajes de Moto se cancelaron a los 12-50 s sin oferta. [INF] Causa: el crecimiento de 1 km por minuto de fábrica es de minutos y el pasajero espera segundos. Decisión: 6 km por minuto (10 en Carga); los techos no cambian. Pendiente después de la 1.0: medir con una tabla de ubicaciones históricas cuántos conductores había de verdad cerca de cada pedido (hoy la base solo guarda la última ubicación).

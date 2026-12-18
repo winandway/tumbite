@@ -26,7 +26,8 @@ import { SERVICIOS_VIAJE, type ServicioViaje } from './viajes';
  * - tope = el largo del viaje × `kmPorKmViaje`, nunca menos que `inicialKm` ni más que `techoKm`.
  *   Sin destino (no hay largo ni precio), el techo.
  * - radio de ahora = `inicialKm` + `porMinutoKm` por cada minuto que lleva buscando, sin pasar del tope.
- *   Primero los cercanos; el radio crece por rondas mientras el viaje sigue buscando (como DiDi y Bolt).
+ *   Primero los cercanos; el radio crece por rondas mientras el viaje sigue buscando (como DiDi y Bolt), en segundos y no en
+ *   minutos (C-RADIO-RAPIDO).
  * - Si nadie dentro del tope lo toma, no se le ofrece a nadie más lejos: el pasajero ve «no hay
  *   conductores cerca» al minuto (C-SIN-CONDUCTORES-CERCA) y, a los 10 minutos, el viaje se cierra sin
  *   cobrarle nada.
@@ -92,17 +93,23 @@ export type AjusteRadioOferta = z.infer<typeof esquemaAjusteRadioOferta>;
 export type RadioOferta = z.infer<typeof esquemaRadioOferta>;
 
 /**
- * De fábrica, por servicio. Moto y Carro: unos 3 y 4 km de primera ronda (unos 7 a 10 minutos en
- * ciudad), un km de recogida por km de viaje y techos de 7 y 10 km. Carga va más lejos (vale más y hay
- * menos vehículos). Se cambian por país en Configuración sin publicar nada.
+ * De fábrica, por servicio. Moto y Carro: 3 y 4 km de primera ronda, un km de recogida por km de viaje y
+ * techos de 7 y 10 km. Carga va más lejos (vale más y hay menos vehículos). Se cambian por país en
+ * Configuración sin publicar nada.
+ *
+ * C-RADIO-RAPIDO (18 dic 2026, lanzamiento de Valencia): el radio crece 6 km por minuto (8 en Carga) y
+ * llega a su tope en menos de un minuto. Con 1 km por minuto, la primera oferta de Carro tardó 4, 6 y 7
+ * minutos (justo cuando el radio alcanzó al conductor más cercano, a 6 o 7 km) y 4 viajes de Moto se
+ * cancelaron a los 12-50 segundos sin ninguna oferta: el pasajero no espera minutos. Lo que protege al
+ * conductor y al viaje barato es el TECHO (7 y 10 km) y el tope por precio, no la lentitud.
  */
 export const RADIO_OFERTA_DE_FABRICA: Record<ServicioViaje, ReglaRadioOferta> = {
-  moto: { inicialKm: 3, porMinutoKm: 1, kmPorKmViaje: 1, techoKm: 7 },
-  carro: { inicialKm: 4, porMinutoKm: 1, kmPorKmViaje: 1, techoKm: 10 },
-  envios: { inicialKm: 3, porMinutoKm: 1, kmPorKmViaje: 1, techoKm: 8 },
-  motocarga: { inicialKm: 3, porMinutoKm: 1, kmPorKmViaje: 1, techoKm: 8 },
-  motocarro: { inicialKm: 3, porMinutoKm: 1, kmPorKmViaje: 1, techoKm: 8 },
-  carga: { inicialKm: 5, porMinutoKm: 2, kmPorKmViaje: 1, techoKm: 15 },
+  moto: { inicialKm: 3, porMinutoKm: 6, kmPorKmViaje: 1, techoKm: 7 },
+  carro: { inicialKm: 4, porMinutoKm: 6, kmPorKmViaje: 1, techoKm: 10 },
+  envios: { inicialKm: 3, porMinutoKm: 6, kmPorKmViaje: 1, techoKm: 8 },
+  motocarga: { inicialKm: 3, porMinutoKm: 6, kmPorKmViaje: 1, techoKm: 8 },
+  motocarro: { inicialKm: 3, porMinutoKm: 6, kmPorKmViaje: 1, techoKm: 8 },
+  carga: { inicialKm: 5, porMinutoKm: 10, kmPorKmViaje: 1, techoKm: 15 },
 };
 
 /** Para un servicio fuera del catálogo de viajes: lo de Carro. */

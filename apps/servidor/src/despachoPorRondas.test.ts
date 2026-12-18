@@ -171,7 +171,8 @@ describe('C-DESPACHO-POR-RONDAS · el radio se amplía por rondas hasta el techo
       topeKm: 4,
     });
     expect(radioDeLaOferta(RADIO_OFERTA_FABRICA, { ...v, minutosBuscando: 2 }).topeKm).toBe(4);
-    expect(radioDeLaOferta(RADIO_OFERTA_FABRICA, { ...v, minutosBuscando: 5 }).topeKm).toBe(7);
+    // C-RADIO-RAPIDO: crece 6 km por minuto (antes 1): a los 2,5 minutos, 4 + 6 × 0,5 = 7.
+    expect(radioDeLaOferta(RADIO_OFERTA_FABRICA, { ...v, minutosBuscando: 2.5 }).topeKm).toBe(7);
     expect(radioDeLaOferta(RADIO_OFERTA_FABRICA, { ...v, minutosBuscando: 60 })).toEqual({
       radioKm: 10,
       topeKm: 10,
