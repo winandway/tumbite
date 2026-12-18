@@ -40,6 +40,7 @@ Las reglas globales de Richard aplican; estas se suman.
 
 - En toda lista donde hay que decidir algo (aprobar, rechazar, acreditar, pagar, firmar…) cada caso es UNA tarjeta (`TarjetaCaso` dentro de `ListaCasos`, `apps/panel/src/panel/armazon/Piezas.tsx`): arriba la persona y el monto (verde si es ganancia, rojo solo gasto o pérdida), en medio los datos, y abajo, DENTRO de la tarjeta, los botones. Espacio claro entre tarjetas; borde fino, sin franjas de color.
 - Los botones dicen a quién afectan («Aprobar y pagar a Edduin RODRIGUEZ», «Rechazar y devolver a Valentina»); donde se mueve dinero, la confirmación repite el nombre y el monto. Nunca «Aprobar» a secas en una lista de casos.
+- Cada tarjeta dice la CIUDAD donde pasó el caso, arriba y junto al nombre (`ciudad=`; la del viaje o comercio, y si no, la del conductor), y toda lista con más de una ciudad lleva su filtro por ciudad (`useFiltroCiudad`). En «Viajes pagados con saldo en revisión» también dice de dónde salió el saldo (recarga, bienvenida, promoción con su nombre, regalo). Pedido de Richard, 17 dic 2026.
 - Una pantalla nueva con una lista de decisiones usa la pieza. Candado C-TARJETA-POR-CASO (el barrido de `armazon/tarjetaPorCaso.test.tsx` lo exige; las exentas llevan su motivo escrito en el propio test).
 
 ## EL MENÚ DEL PANEL VA POR USO: LO DIARIO ARRIBA, LA CONFIGURACIÓN ADENTRO (REGLA PRINCIPAL, Richard, 25 nov 2026)

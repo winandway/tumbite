@@ -16,7 +16,7 @@ import { SuperPromociones } from './SuperPromociones';
 import { SuperPlus } from './SuperPlus';
 import { SuperTarjetasRegalo } from './SuperTarjetasRegalo';
 import { SuperPuntos } from './SuperPuntos';
-import { ListaCasos, TarjetaCaso } from './armazon/Piezas';
+import { ListaCasos, TarjetaCaso, useFiltroCiudad } from './armazon/Piezas';
 
 /**
  * C-REWARDS-AJUSTES (30 oct 2026, R3): el equipo ajusta Divoox Rewards sin publicar de nuevo:
@@ -89,6 +89,7 @@ type Apelacion = {
   unidadId: string;
   motivo: string;
   creadoEn: string;
+  ciudad?: string | null;
 };
 type Presupuesto = { zona: string; mes: string; programa: string; centavos: number };
 
@@ -100,6 +101,10 @@ export function SuperRewards({ idioma }: { idioma: Idioma }) {
   const [ok, setOk] = useState('');
   const [presupuestos, setPresupuestos] = useState<Presupuesto[]>([]);
   const [apelaciones, setApelaciones] = useState<Apelacion[]>([]);
+  const { visibles: apelacionesVisibles, selector: filtroCiudad } = useFiltroCiudad(
+    apelaciones,
+    idioma,
+  );
   const b = useBorrador({
     formulario: 'rewards-ajustes',
     cuenta: 'superadmin',
@@ -242,12 +247,14 @@ export function SuperRewards({ idioma }: { idioma: Idioma }) {
       ) : null}
       <h2>{t.apelaciones}</h2>
       {apelaciones.length === 0 ? <p className="pista">{t.sinApelaciones}</p> : null}
+      {filtroCiudad}
       <ListaCasos testId="rewards-apelaciones">
-        {apelaciones.map((a) => (
+        {apelacionesVisibles.map((a) => (
           <TarjetaCaso
             key={a.id}
             testId={`apelacion-${a.id}`}
             quien={a.nombre ?? a.unidadId}
+            ciudad={a.ciudad}
             acciones={
               <>
                 <button

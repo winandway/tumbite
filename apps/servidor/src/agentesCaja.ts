@@ -752,8 +752,9 @@ export async function fondosPorFirmar(db: D1Database) {
   const { results } = await db
     .prepare(
       `SELECT f.id, f.agente_id, a.nombre, f.monto, f.comprobante, f.motivo, f.pedido_por, f.creado_en,
-              f.caja, f.bolivares
+              f.caja, f.bolivares, z.nombre AS ciudad
          FROM agente_fondos_por_firmar f JOIN agentes a ON a.id = f.agente_id
+         LEFT JOIN zonas z ON z.id = a.zona_id
         WHERE f.estado = 'pendiente' ORDER BY f.creado_en LIMIT 50`,
     )
     .all<Record<string, string | number>>();
@@ -768,6 +769,8 @@ export async function fondosPorFirmar(db: D1Database) {
     creadoEn: String(r.creado_en),
     caja: r.caja === 'pagar' ? ('pagar' as const) : ('vender' as const),
     bolivares: r.bolivares == null ? null : Number(r.bolivares),
+    /** C-TARJETA-POR-CASO: la ciudad del agente, para la tarjeta y el filtro. */
+    ciudad: r.ciudad == null ? null : String(r.ciudad),
   }));
 }
 

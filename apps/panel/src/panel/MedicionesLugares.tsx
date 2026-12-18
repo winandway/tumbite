@@ -554,6 +554,7 @@ export function MedicionesLugares({
               key={m.id}
               testId="medicion-pendiente"
               quien={m.conductor}
+              ciudad={zonas.find((z) => z.id === zona)?.nombre}
               detalle={t.medicionNueva(m.lugar, distanciaLegible(m.distanciaM, idioma))}
               acciones={
                 rechazando === m.id ? (

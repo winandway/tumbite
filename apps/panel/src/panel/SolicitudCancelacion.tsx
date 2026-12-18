@@ -64,12 +64,15 @@ export function SolicitudCancelacion({
   idioma,
   alResolver,
   cliente,
+  ciudad,
 }: {
   pedidoId: string;
   idioma: Idioma;
   alResolver: () => void;
   /** Nombre del cliente del pedido: los botones dicen a quién afectan (C-TARJETA-POR-CASO). */
   cliente?: string | null;
+  /** La ciudad del pedido: va en la tarjeta (C-TARJETA-POR-CASO). */
+  ciudad?: string | null;
 }) {
   const t = enIdioma(T, idioma);
   const [s, setS] = useState<Solicitud | null>(null);
@@ -116,6 +119,7 @@ export function SolicitudCancelacion({
     <TarjetaCaso
       testId="solicitud-cancelacion"
       quien={nombre}
+      ciudad={ciudad}
       detalle={t.titulo}
       acciones={
         <>

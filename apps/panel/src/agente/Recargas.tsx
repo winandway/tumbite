@@ -27,6 +27,8 @@ export type Recarga = {
   conductor: string;
   conductorId: string;
   telefonoFinal: string;
+  /** C-TARJETA-POR-CASO: la ciudad de este agente. */
+  ciudad?: string | null;
 };
 
 export const TEXTOS_RECARGAS = {
@@ -206,6 +208,7 @@ function Tarjeta({
     <TarjetaCaso
       testId={`recarga-${r.id}`}
       quien={r.conductor}
+      ciudad={r.ciudad}
       monto={dinero(r.monto)}
       montoTono="exito"
       detalle={`${t.telefono(r.telefonoFinal)} · ${t.hace(minutosDesde(r.creadoEn))}`}

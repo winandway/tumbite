@@ -5,12 +5,14 @@ import { Enlace } from '../Enlace';
 import { EtiquetaPrueba, FiltroCuentas, opcionMarcarPrueba } from './CuentasPrueba';
 import { MenuTresPuntos } from './MenuTresPuntos';
 import { usePreferencias } from './usePreferencias';
-import { ListaCasos, TarjetaCaso } from './armazon/Piezas';
+import { ListaCasos, TarjetaCaso, useFiltroCiudad } from './armazon/Piezas';
 
 type Fila = Restaurante & {
   duenoCorreo: string;
   duenoNombre: string;
   duenoId?: string;
+  /** C-TARJETA-POR-CASO: la ciudad (zona) del comercio. */
+  ciudad?: string | null;
   /** C-CUENTA-PRUEBA: el dueño es cuenta de prueba. */
   esPrueba?: boolean;
   /** C-COMISION-10-13: la comisión que el sistema le aplica hoy. */
@@ -235,10 +237,13 @@ export function AdminRestaurantes({ idioma, base }: { idioma: Idioma; base?: str
     }
   }
 
-  if (!lista) return error ? <p className="error-general">{error}</p> : null;
-  const porAprobar = lista.filter((r) => r.estado === 'pendiente');
+  const porAprobar = (lista ?? []).filter((r) => r.estado === 'pendiente');
   const mirando = vista ?? (porAprobar.length ? 'aprobar' : 'todos');
-  const visibles = mirando === 'aprobar' ? porAprobar : lista;
+  const { visibles, selector: filtroCiudad } = useFiltroCiudad(
+    mirando === 'aprobar' ? porAprobar : (lista ?? []),
+    idioma,
+  );
+  if (!lista) return error ? <p className="error-general">{error}</p> : null;
   return (
     <section>
       <h1>{t.titulo}</h1>
@@ -278,12 +283,14 @@ export function AdminRestaurantes({ idioma, base }: { idioma: Idioma; base?: str
       {lista.length > 0 && mirando === 'aprobar' && porAprobar.length === 0 ? (
         <p>{t.nadaPorAprobar}</p>
       ) : null}
+      {filtroCiudad}
       <ListaCasos testId="comercios-lista">
         {visibles.map((r) => (
           <TarjetaCaso
             key={r.id}
             testId={`comercio-${r.id}`}
             quien={r.nombre}
+            ciudad={r.ciudad}
             acciones={
               <>
                 {r.estado !== 'aprobado' && (

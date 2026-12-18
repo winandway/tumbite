@@ -137,7 +137,9 @@ cambioFoto.get('/admin/cambios-foto', async (c) => {
       `SELECT f.id AS cambioId, f.usuario_id AS id, u.nombre, u.es_prueba AS esPrueba,
               d.codigo, f.pedida_en AS pedidaEn, u.idioma AS idioma,
               -- C-FOTO-CON-CAMISA: lo que vio la lectura en la foto nueva (duda = marcada).
-              (SELECT resultado FROM fotos_camisa x WHERE x.clave = f.clave) AS camisa
+              (SELECT resultado FROM fotos_camisa x WHERE x.clave = f.clave) AS camisa,
+              -- C-TARJETA-POR-CASO: la ciudad del conductor, para la tarjeta y el filtro.
+              COALESCE((SELECT nombre FROM zonas WHERE id = d.zona_base_id), (SELECT nombre FROM zonas WHERE id = d.zona_id)) AS ciudad
          FROM cambios_foto f JOIN usuarios u ON u.id = f.usuario_id
          LEFT JOIN repartidores d ON d.usuario_id = f.usuario_id
         WHERE f.estado = 'pendiente'${alcance.sql}

@@ -3,7 +3,7 @@ import { ErrorApi, type Idioma, enIdioma, montoATexto } from '@tumbite/compartid
 import { api } from './api';
 import { CampoDireccion } from '../sitio/CampoDireccion';
 import { usePermisos } from './permisosPanel';
-import { ListaCasos, TarjetaCaso } from './armazon/Piezas';
+import { ListaCasos, TarjetaCaso, useFiltroCiudad } from './armazon/Piezas';
 
 /** El color de cada estado: verde lo aplicado, ámbar lo que espera, rojo lo no aprobado. */
 const CLASE_ESTADO = new Map<string, string>([
@@ -21,6 +21,7 @@ const CLASE_ESTADO = new Map<string, string>([
 type Propuesta = {
   id: string;
   zona: string;
+  ciudad?: string | null;
   servicio: 'moto' | 'carro';
   moneda: string;
   lugar: string;
@@ -158,6 +159,10 @@ export function TabuladorPropuestas({ idioma }: { idioma: Idioma }) {
   }
 
   const m = (n: number, moneda: string) => montoATexto(n, moneda);
+  const { visibles: propuestasVisibles, selector: filtroCiudad } = useFiltroCiudad(
+    lista ?? [],
+    idioma,
+  );
 
   // C-TABULADOR-APROBAR-TODAS: primero se ve viejo → nuevo de cada sector; aplica solo al confirmar.
   const [vista, setVista] = useState<VistaTodas | null>(null);
@@ -251,12 +256,14 @@ export function TabuladorPropuestas({ idioma }: { idioma: Idioma }) {
           </div>
         </div>
       ) : null}
+      {filtroCiudad}
       <ListaCasos testId="tabulador-propuestas">
-        {(lista ?? []).map((p) => (
+        {propuestasVisibles.map((p) => (
           <TarjetaCaso
             key={p.id}
             testId={`propuesta-${p.estado}`}
             quien={p.lugar}
+            ciudad={p.ciudad}
             monto={m(p.precio, p.moneda)}
             montoTono="neutro"
             acciones={

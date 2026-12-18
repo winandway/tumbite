@@ -8,7 +8,7 @@ import { miniaturaWebp } from './SubirFoto';
 import { fechaSuper } from './horario';
 import { avisarDecision } from './sonarEvento';
 import './verificaciones.css';
-import { ListaCasos, TarjetaCaso } from './armazon/Piezas';
+import { ListaCasos, TarjetaCaso, useFiltroCiudad } from './armazon/Piezas';
 
 /**
  * C-CAMBIAR-FOTO-PERFIL (10 dic 2026, Richard) — todos los países. Las fotos de perfil nuevas que
@@ -74,6 +74,8 @@ type Cambio = {
   nombre: string;
   codigo: string | null;
   idioma: string | null;
+  /** C-TARJETA-POR-CASO: la ciudad del conductor. */
+  ciudad?: string | null;
   pedidaEn: string;
   esPrueba: boolean;
   /** C-FOTO-CON-CAMISA: la lectura tiene la duda de que salió sin camisa. */
@@ -143,6 +145,7 @@ function Tarjeta({
     <TarjetaCaso
       testId={`cambio-foto-${cambio.id}`}
       quien={cambio.nombre}
+      ciudad={cambio.ciudad}
       detalle={[cambio.codigo, `${t.pedida}: ${fechaSuper(cambio.pedidaEn, idioma)}`]
         .filter(Boolean)
         .join(' · ')}
@@ -242,6 +245,7 @@ export function CambiosFoto({
   const t = enIdioma(T, idioma);
   const [cambios, setCambios] = useState<Cambio[]>([]);
   const [fallo, setFallo] = useState(false);
+  const { visibles, selector: filtroCiudad } = useFiltroCiudad(cambios, idioma);
 
   const cargar = useCallback(() => {
     pedir<{ cambios: Cambio[] }>('GET', '/datos/admin/cambios-foto')
@@ -269,8 +273,9 @@ export function CambiosFoto({
         {t.titulo} ({cambios.length}) <AyudaAqui guia="driver-profile-photo" idioma={idioma} />
       </h2>
       <p className="suave">{t.detalle}</p>
+      {filtroCiudad}
       <ListaCasos testId="cambios-foto">
-        {cambios.map((c) => (
+        {visibles.map((c) => (
           <Tarjeta
             key={c.cambioId}
             cambio={c}

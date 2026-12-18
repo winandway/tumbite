@@ -13,7 +13,7 @@ import {
 } from '@tumbite/compartido';
 import { AvisoBorrador } from './AvisoBorrador';
 import { AyudaAqui } from './AyudaAqui';
-import { ListaCasos, TarjetaCaso } from './armazon/Piezas';
+import { ListaCasos, TarjetaCaso, useFiltroCiudad } from './armazon/Piezas';
 import { pedir } from './api';
 import { SaldoCargaMasiva } from './SaldoCargaMasiva';
 
@@ -97,6 +97,15 @@ const T = {
       `¿Aprobar y pagar ${monto} a ${conductor}? Divoox le paga el viaje al conductor.`,
     confirmarRechazar: (monto: string, cliente: string) =>
       `¿Rechazar y devolver ${monto} a ${cliente}? El saldo vuelve al cliente.`,
+    origenEtiqueta: 'De dónde salió el saldo',
+    origenSin: 'No se puede saber (viaje de antes de los lotes de saldo)',
+    origenTipos: {
+      recarga: 'Una recarga del cliente',
+      bienvenida: 'Un bono de bienvenida',
+      promocion: 'Una promoción',
+      regalo: 'Un regalo del equipo',
+      otro: 'Otro origen',
+    } as Record<string, string>,
     conductorEtiqueta: 'Conductor',
     clienteEtiqueta: 'Cliente',
     confirmarSi: 'Sí, confirmar',
@@ -174,6 +183,15 @@ const T = {
       `Approve and pay ${monto} to ${conductor}? Divoox pays the driver for the ride.`,
     confirmarRechazar: (monto: string, cliente: string) =>
       `Decline and refund ${monto} to ${cliente}? The balance goes back to the customer.`,
+    origenEtiqueta: 'Where the balance came from',
+    origenSin: 'Can’t be known (a ride from before balance lots)',
+    origenTipos: {
+      recarga: 'A customer top-up',
+      bienvenida: 'A welcome bonus',
+      promocion: 'A promotion',
+      regalo: 'A gift from the team',
+      otro: 'Another source',
+    } as Record<string, string>,
     conductorEtiqueta: 'Driver',
     clienteEtiqueta: 'Customer',
     confirmarSi: 'Yes, confirm',
@@ -202,6 +220,8 @@ type Datos = {
     cliente: string;
     conductor: string;
     creadoEn: string;
+    ciudad: string | null;
+    origenes: { tipo: string; nombre: string | null; monto: number }[];
   }[];
   topes: Topes;
   maximos: Topes;
@@ -347,7 +367,7 @@ export function SuperSaldoClientes({ idioma }: { idioma: Idioma }) {
           ) : null}
           {/* C-SALDO-MASIVO: regalar a muchos clientes de una vez, con vista previa y tandas. */}
           <SaldoCargaMasiva idioma={idioma} />
-          <Revisiones datos={datos} t={t} dinero={dinero} alResolver={recargar} />
+          <Revisiones datos={datos} t={t} dinero={dinero} alResolver={recargar} idioma={idioma} />
           <FormTopes
             key={JSON.stringify(datos.topes)}
             topes={datos.topes}
@@ -677,19 +697,23 @@ function Revisiones({
   t,
   dinero,
   alResolver,
+  idioma,
 }: {
   datos: Datos;
   t: Textos;
   dinero: (n: number) => string;
   alResolver: () => void;
+  idioma: Idioma;
 }) {
+  const { visibles, selector } = useFiltroCiudad(datos.revisiones, idioma);
   return (
     <div className="flex-tarjeta" data-testid="saldo-clientes-revisiones">
       <h3>{t.revisionesTitulo}</h3>
       <p className="pista">{t.revisionesAyuda}</p>
       {datos.revisiones.length === 0 ? <p className="pista">{t.sinRevisiones}</p> : null}
+      {selector}
       <ListaCasos>
-        {datos.revisiones.map((r) => (
+        {visibles.map((r) => (
           <CasoRevision key={r.operacionId} r={r} t={t} dinero={dinero} alResolver={alResolver} />
         ))}
       </ListaCasos>
@@ -738,6 +762,7 @@ function CasoRevision({
     <TarjetaCaso
       testId={`saldo-revision-${r.operacionId}`}
       quien={r.conductor}
+      ciudad={r.ciudad}
       monto={dinero(r.monto)}
       montoTono="exito"
       acciones={
@@ -781,6 +806,17 @@ function CasoRevision({
         <strong>{t.clienteEtiqueta}:</strong> {r.cliente} · {r.creadoEn}
       </p>
       <p>{r.detalle}</p>
+      <p className="pd-caso-origen" data-testid="saldo-revision-origen">
+        {t.origenEtiqueta}:{' '}
+        {r.origenes.length
+          ? r.origenes
+              .map(
+                (o) =>
+                  `${t.origenTipos[o.tipo] ?? t.origenTipos.otro}${o.nombre ? ` «${o.nombre}»` : ''}`,
+              )
+              .join(' · ')
+          : t.origenSin}
+      </p>
       <label className="campo">
         {t.notaRevision}
         <input value={nota} onChange={(e) => setNota(e.target.value)} />

@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { Inbox, Minus, TrendingDown, TrendingUp } from 'lucide-react';
 import { Enlace } from '../../Enlace';
 import { IconoDe } from './menus';
@@ -69,6 +70,7 @@ export function Tarjeta({
  */
 export function TarjetaCaso({
   quien,
+  ciudad,
   monto,
   montoTono = 'exito',
   detalle,
@@ -77,6 +79,8 @@ export function TarjetaCaso({
   testId,
 }: {
   quien: string;
+  /** La ciudad donde pasó el caso (la del viaje; si no hay, la del conductor): arriba, junto al nombre. */
+  ciudad?: string | null;
   monto?: string;
   montoTono?: 'exito' | 'problema' | 'neutro';
   detalle?: React.ReactNode;
@@ -87,7 +91,14 @@ export function TarjetaCaso({
   return (
     <article className="pd-caso" data-caso="" data-testid={testId}>
       <header className="pd-caso-cabeza">
-        <h4 className="pd-caso-quien">{quien}</h4>
+        <h4 className="pd-caso-quien">
+          {quien}
+          {ciudad ? (
+            <span className="pd-caso-ciudad" data-testid="caso-ciudad">
+              {ciudad}
+            </span>
+          ) : null}
+        </h4>
         {monto ? <span className={`pd-caso-monto pd-caso-monto-${montoTono}`}>{monto}</span> : null}
       </header>
       {detalle ? <p className="pd-caso-detalle">{detalle}</p> : null}
@@ -108,6 +119,39 @@ export function ListaCasos({ children, testId }: { children: React.ReactNode; te
       {children}
     </div>
   );
+}
+
+/**
+ * C-TARJETA-POR-CASO: el filtro por ciudad de una lista de casos. `ciudad` es el nombre de la ciudad
+ * de cada caso (sin ciudad queda siempre visible). Devuelve los casos que se ven y el selector, que
+ * solo aparece si hay más de una ciudad.
+ */
+export function useFiltroCiudad<T extends { ciudad?: string | null }>(
+  casos: T[],
+  idioma: 'es' | 'en',
+) {
+  const [elegida, setElegida] = useState('');
+  const ciudades = [...new Set(casos.map((c) => c.ciudad).filter((c): c is string => !!c))].sort(
+    (a, b) => a.localeCompare(b),
+  );
+  const activa = ciudades.includes(elegida) ? elegida : '';
+  const visibles = activa ? casos.filter((c) => c.ciudad === activa) : casos;
+  const etiqueta = idioma === 'en' ? 'City' : 'Ciudad';
+  const selector =
+    ciudades.length > 1 ? (
+      <label className="pd-caso-filtro" data-testid="filtro-ciudad">
+        <span>{etiqueta}</span>
+        <select value={activa} onChange={(e) => setElegida(e.target.value)}>
+          <option value="">{idioma === 'en' ? 'All cities' : 'Todas las ciudades'}</option>
+          {ciudades.map((c) => (
+            <option key={c} value={c}>
+              {c}
+            </option>
+          ))}
+        </select>
+      </label>
+    ) : null;
+  return { visibles, selector, ciudadActiva: activa };
 }
 
 /** Rejilla de tarjetas de métrica. */

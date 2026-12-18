@@ -9,7 +9,7 @@ import {
 import { pedir } from './api';
 import type { Bienvenida } from './BienvenidaAgente';
 import { useHora } from './horario';
-import { ListaCasos, TarjetaCaso } from './armazon/Piezas';
+import { ListaCasos, TarjetaCaso, useFiltroCiudad } from './armazon/Piezas';
 
 /**
  * Paquete E (30 nov 2026): lo nuevo de Dinero → Agentes para el equipo.
@@ -188,6 +188,7 @@ export type FondoPorFirmar = {
   monto: number;
   comprobante: string;
   motivo: string;
+  ciudad?: string | null;
 };
 
 /** La bandeja del equipo: alertas y fondos por firmar. */
@@ -208,6 +209,10 @@ export function BandejaAgentes({
   const diaCorto = useDiaCorto(idioma);
   const [error, setError] = useState('');
   const [ocupado, setOcupado] = useState('');
+  const { visibles: porFirmarVisibles, selector: filtroCiudad } = useFiltroCiudad(
+    porFirmar,
+    idioma,
+  );
   async function hacer(id: string, metodo: () => Promise<unknown>) {
     setError('');
     setOcupado(id);
@@ -235,12 +240,14 @@ export function BandejaAgentes({
         <>
           <h4>{t.porFirmar}</h4>
           <p className="pista">{t.porFirmarAyuda}</p>
+          {filtroCiudad}
           <ListaCasos testId="agentes-por-firmar">
-            {porFirmar.map((f) => (
+            {porFirmarVisibles.map((f) => (
               <TarjetaCaso
                 key={f.id}
                 testId={`agente-fondo-${f.id}`}
                 quien={f.agente}
+                ciudad={f.ciudad}
                 monto={dinero(f.monto)}
                 montoTono="exito"
                 acciones={

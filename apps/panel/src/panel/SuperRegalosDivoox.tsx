@@ -11,7 +11,7 @@ import { AvisoBorrador } from './AvisoBorrador';
 import { AyudaAqui } from './AyudaAqui';
 import { pedir } from './api';
 import { PromocionesDivoox } from './PromocionesDivoox';
-import { ListaCasos, TarjetaCaso } from './armazon/Piezas';
+import { ListaCasos, TarjetaCaso, useFiltroCiudad } from './armazon/Piezas';
 
 /**
  * C-CUPON-DIVOOX (17 nov 2026): los regalos que paga Divoox. El equipo crea el cupón (nace apagado),
@@ -370,6 +370,7 @@ type Revision = {
   nota: string;
   creadoEn: string;
   resolvio: string | null;
+  ciudad: string | null;
 };
 type Datos = {
   cupones: Cupon[];
@@ -422,6 +423,10 @@ export function SuperRegalosDivoox({ idioma }: { idioma: Idioma }) {
   const [datos, setDatos] = useState<Datos | null>(null);
   const [error, setError] = useState('');
   const [ok, setOk] = useState('');
+  const { visibles: pendientesVisibles, selector: filtroCiudad } = useFiltroCiudad(
+    (datos?.revisiones ?? []).filter((r) => r.estado === 'pendiente'),
+    idioma,
+  );
   const b = useBorrador({
     formulario: 'regalos-divoox',
     cuenta: 'superadmin',
@@ -776,19 +781,22 @@ export function SuperRegalosDivoox({ idioma }: { idioma: Idioma }) {
       {pendientes.length === 0 ? (
         <p className="pista">{t.sinRevisiones}</p>
       ) : (
-        <ListaCasos testId="regalos-revisiones">
-          {pendientes.map((r) => (
-            <TarjetaRevision
-              key={r.id}
-              r={r}
-              t={t}
-              dinero={dinero}
-              alResolver={cargar}
-              setError={setError}
-              setOk={setOk}
-            />
-          ))}
-        </ListaCasos>
+        <>
+          {filtroCiudad}
+          <ListaCasos testId="regalos-revisiones">
+            {pendientesVisibles.map((r) => (
+              <TarjetaRevision
+                key={r.id}
+                r={r}
+                t={t}
+                dinero={dinero}
+                alResolver={cargar}
+                setError={setError}
+                setOk={setOk}
+              />
+            ))}
+          </ListaCasos>
+        </>
       )}
       {resueltas.length > 0 ? (
         <details>
@@ -884,6 +892,7 @@ function TarjetaRevision({
     <TarjetaCaso
       testId="regalo-revision"
       quien={r.conductor || r.codigo}
+      ciudad={r.ciudad}
       monto={dinero(r.monto, r.moneda)}
       montoTono="exito"
       detalle={r.motivos.map((m) => de(t.tiposAlerta, m)).join(' · ')}

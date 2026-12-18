@@ -25,6 +25,8 @@ const REVISIONES = [
     cliente: 'Valentina',
     conductor: 'Edduin RODRIGUEZ',
     creadoEn: '2026-12-09 17:31:48',
+    ciudad: 'Valencia',
+    origenes: [{ tipo: 'promocion', nombre: 'Bienvenida Valencia', monto: 372 }],
   },
   {
     operacionId: 'op2',
@@ -34,6 +36,8 @@ const REVISIONES = [
     cliente: 'Rubén',
     conductor: 'Gabriel García',
     creadoEn: '2026-12-09 16:36:15',
+    ciudad: 'Guayana',
+    origenes: [],
   },
 ];
 const TOPES_MASIVA = {
@@ -117,7 +121,7 @@ describe('C-TARJETA-POR-CASO: Saldo de clientes → viajes en revisión', () => 
     expect(uno).not.toBe(dos);
     expect(uno.contains(dos)).toBe(false);
     // Arriba: el conductor y el monto (en verde).
-    expect(within(uno).getByRole('heading', { name: 'Edduin RODRIGUEZ' })).toBeTruthy();
+    expect(within(uno).getByRole('heading', { name: /^Edduin RODRIGUEZ/ })).toBeTruthy();
     expect(within(uno).getByText('$3.72').className).toContain('pd-caso-monto-exito');
     // Debajo: el cliente, la fecha, el motivo y la nota.
     expect(uno.textContent).toContain('Valentina');
@@ -175,6 +179,37 @@ describe('C-TARJETA-POR-CASO: Saldo de clientes → viajes en revisión', () => 
     expect(llamadas.some((l) => l.metodo === 'POST')).toBe(false);
     expect(within(dos).getByRole('button', { name: 'Rechazar y devolver a Rubén' })).toBeTruthy();
   });
+
+  it('cada tarjeta dice la CIUDAD arriba, junto al nombre, y de dónde salió el saldo', async () => {
+    montarSaldo();
+    const uno = await screen.findByTestId('saldo-revision-op1');
+    const dos = screen.getByTestId('saldo-revision-op2');
+    const encabezado = within(uno).getByRole('heading', { name: /Edduin RODRIGUEZ/ });
+    expect(within(encabezado).getByTestId('caso-ciudad').textContent).toBe('Valencia');
+    expect(
+      within(within(dos).getByRole('heading', { name: /Gabriel García/ })).getByTestId(
+        'caso-ciudad',
+      ).textContent,
+    ).toBe('Guayana');
+    // De dónde salió el saldo: la promoción con su nombre; sin lotes, no se inventa.
+    expect(within(uno).getByTestId('saldo-revision-origen').textContent).toContain(
+      'Una promoción «Bienvenida Valencia»',
+    );
+    expect(within(dos).getByTestId('saldo-revision-origen').textContent).toContain(
+      'No se puede saber',
+    );
+  });
+
+  it('el filtro por ciudad deja solo los casos de esa ciudad', async () => {
+    montarSaldo();
+    await screen.findByTestId('saldo-revision-op1');
+    const filtro = within(screen.getByTestId('filtro-ciudad')).getByRole('combobox');
+    await userEvent.selectOptions(filtro, 'Valencia');
+    expect(screen.queryByTestId('saldo-revision-op2')).toBeNull();
+    expect(screen.getByTestId('saldo-revision-op1')).toBeTruthy();
+    await userEvent.selectOptions(filtro, '');
+    expect(screen.getByTestId('saldo-revision-op2')).toBeTruthy();
+  });
 });
 
 /** Todo el código del panel y del Gerente, para el barrido. */
@@ -207,6 +242,18 @@ const EXENTAS: Record<string, string> = {
   'flex/PanelEmpresa.tsx': 'aceptar los términos: un solo botón',
 };
 
+/**
+ * Listas de casos cuya ciudad NO se puede saber (el dato no existe en su tabla), cada una con su
+ * motivo. Toda otra lista pasa `ciudad=` a su tarjeta; si no, esta prueba la frena.
+ */
+const SIN_CIUDAD: Record<string, string> = {
+  'SuperAprobaciones.tsx':
+    'decisiones del equipo sobre límites y montos generales: no son de una ciudad',
+  'ExcepcionesConciliacion.tsx':
+    'la conciliación es de toda la plataforma por día, no de una ciudad',
+  'flex/RecargaLocal.tsx': 'las empresas de Flex se registran por país, no por ciudad',
+};
+
 describe('C-TARJETA-POR-CASO: barrido de todo el panel', () => {
   const RAIZ = join(__dirname, '..', '..');
   const archivos = [...fuentes(join(RAIZ, 'panel')), ...fuentes(join(RAIZ, 'agente'))];
@@ -237,9 +284,23 @@ describe('C-TARJETA-POR-CASO: barrido de todo el panel', () => {
     expect(sinNombre).toEqual([]);
   });
 
+  it('cada tarjeta de caso dice su ciudad (ciudad=), o la lista está en SIN_CIUDAD con su motivo', () => {
+    const sinCiudad: string[] = [];
+    for (const f of archivos) {
+      const rel = (f.split('/panel/src/')[1] ?? f).replace(/^panel\//, '');
+      if (rel === 'panel/armazon/Piezas.tsx' || rel.startsWith('armazon/')) continue;
+      const texto = readFileSync(f, 'utf8');
+      if (!/<TarjetaCaso/.test(texto)) continue;
+      if (SIN_CIUDAD[rel]) continue;
+      if (!/<TarjetaCaso[^>]*\bciudad=/s.test(texto) && !/\bciudad=\{/.test(texto))
+        sinCiudad.push(rel);
+    }
+    expect(sinCiudad).toEqual([]);
+  });
+
   it('las exenciones siguen existiendo (si un archivo desaparece, se quita de la lista)', () => {
     const RAIZ_PANEL = join(RAIZ, 'panel');
-    for (const rel of Object.keys(EXENTAS)) {
+    for (const rel of [...Object.keys(EXENTAS), ...Object.keys(SIN_CIUDAD)]) {
       expect(() => statSync(join(RAIZ_PANEL, rel))).not.toThrow();
     }
   });

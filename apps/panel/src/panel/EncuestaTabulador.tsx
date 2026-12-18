@@ -116,11 +116,14 @@ const aCentavos = (x: string) => {
 
 export function EncuestaTabulador({
   zonaId,
+  ciudad,
   moneda,
   idioma,
   alAprobar,
 }: {
   zonaId: string;
+  /** El nombre de la ciudad: va en cada tarjeta (C-TARJETA-POR-CASO). */
+  ciudad?: string | null;
   moneda: string;
   idioma: Idioma;
   alAprobar: () => void;
@@ -311,6 +314,7 @@ export function EncuestaTabulador({
                 key={f.id}
                 testId={`encuesta-fila-${f.id}`}
                 quien={f.lugar}
+                ciudad={ciudad}
                 detalle={`Moto ${precio(f.moto)} · Carro ${precio(f.carro)}`}
                 acciones={
                   !f.aplicada ? (

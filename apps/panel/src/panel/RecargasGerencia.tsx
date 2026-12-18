@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { ErrorApi, type Idioma } from '@tumbite/compartido';
 import { api, pedir } from './api';
-import { ListaCasos, TarjetaCaso } from './armazon/Piezas';
+import { ListaCasos, TarjetaCaso, useFiltroCiudad } from './armazon/Piezas';
 
 /**
  * C-RECARGA-PAGO-MOVIL (13 dic 2026, Richard) — Venezuela. En «Gerentes de Zona» del superadmin:
@@ -122,6 +122,7 @@ function Fila({
     <TarjetaCaso
       testId={`gerencia-recarga-${r.id}`}
       quien={r.conductor}
+      ciudad={r.ciudad}
       monto={dinero(r.monto)}
       montoTono="exito"
       detalle={t.de(r.conductor, r.responsable, r.ciudad)}
@@ -200,6 +201,10 @@ export function RecargasGerencia({
 }) {
   const t = TEXTOS_RECARGAS_GERENCIA[idioma === 'en' ? 'en' : 'es'];
   const [atrasadas, setAtrasadas] = useState<RecargaG[] | null>(null);
+  const { visibles: atrasadasVisibles, selector: filtroCiudad } = useFiltroCiudad(
+    atrasadas ?? [],
+    idioma,
+  );
   const [elegido, setElegido] = useState<Map<string, string>>(new Map());
   const [ok, setOk] = useState('');
   const [error, setError] = useState('');
@@ -244,20 +249,23 @@ export function RecargasGerencia({
       ) : null}
       <h4>{t.atrasadas}</h4>
       {atrasadas?.length ? (
-        <ListaCasos testId="gerencia-recargas-atrasadas">
-          {atrasadas.map((r) => (
-            <Fila
-              key={r.id}
-              r={r}
-              idioma={idioma}
-              dinero={dinero}
-              alTerminar={(texto) => {
-                setOk(texto);
-                void cargar();
-              }}
-            />
-          ))}
-        </ListaCasos>
+        <>
+          {filtroCiudad}
+          <ListaCasos testId="gerencia-recargas-atrasadas">
+            {atrasadasVisibles.map((r) => (
+              <Fila
+                key={r.id}
+                r={r}
+                idioma={idioma}
+                dinero={dinero}
+                alTerminar={(texto) => {
+                  setOk(texto);
+                  void cargar();
+                }}
+              />
+            ))}
+          </ListaCasos>
+        </>
       ) : atrasadas ? (
         <p className="pista">{t.ninguna}</p>
       ) : null}

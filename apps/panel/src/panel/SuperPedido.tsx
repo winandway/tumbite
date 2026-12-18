@@ -960,6 +960,7 @@ export function SuperPedido({ base, id, idioma }: { base: string; id: string; id
         pedidoId={id}
         idioma={idioma}
         cliente={p.cliente?.nombre}
+        ciudad={p.ciudad}
         alResolver={() => void cargar()}
       />
       {p.estado === 'entregado' || vivo || p.excepcionUbicacion ? (
