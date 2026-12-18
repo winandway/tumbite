@@ -1173,3 +1173,42 @@ describe('C-AGENTE-OFERTA · ritmo: nunca una ráfaga contra la base (Gerencia, 
     expect(medida.e.escrituras).toBe(0);
   });
 });
+
+describe('C-AGENTE-OFERTA · el silencio cuenta con la hora LOCAL de cada zona (Gerencia, 17 dic)', () => {
+  // La zona con la hora de Venezuela (UTC-4, sin horario de verano). Ni la de Miami ni UTC mandan.
+  const casos: [string, string, number][] = [
+    [
+      '02:30 UTC = 22:30 en Caracas (silencio) aunque en Miami sean las 21:30',
+      '2026-12-18T02:30:00Z',
+      0,
+    ],
+    [
+      '10:30 UTC = 06:30 en Caracas (ya no hay silencio) aunque en Miami sean las 05:30',
+      '2026-12-18T10:30:00Z',
+      1,
+    ],
+    [
+      '23:00 UTC = 19:00 en Caracas (no hay silencio) aunque en UTC sean las 23:00',
+      '2026-12-17T23:00:00Z',
+      1,
+    ],
+    [
+      '08:00 UTC = 04:00 en Caracas (silencio) aunque en UTC sean las 08:00',
+      '2026-12-18T08:00:00Z',
+      0,
+    ],
+  ];
+  for (const [nombre, cuando, esperados] of casos)
+    it(nombre, async () => {
+      const { m, pedir, buscandoDesde, vuelta } = await escenario({
+        silencioDesde: 22,
+        silencioHasta: 6,
+      });
+      await m.DB.prepare("UPDATE zonas SET zona_horaria = 'America/Caracas' WHERE id = ?")
+        .bind(MIAMI)
+        .run();
+      await desconectado(m, 1);
+      await buscandoDesde(await pedir(), 60);
+      expect((await vuelta(new Date(cuando))).avisados).toBe(esperados);
+    });
+});
