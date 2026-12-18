@@ -52,9 +52,12 @@
   min-width: 0;
 }
 
+/* El valor («15 %», «Su equipo») va entero y el nombre del dato se parte en renglones: con «auto 1fr»,
+   a 375 px un nombre largo se llevaba todo el ancho y el valor salía aplastado en una columna de una
+   letra (recorrido panelCelular, 18 dic 2026). Con espacio de sobra se ve igual que antes. */
 .gz-datos {
   display: grid;
-  grid-template-columns: auto 1fr;
+  grid-template-columns: minmax(0, 1fr) auto;
   gap: 4px 12px;
   margin: 10px 0;
 }
