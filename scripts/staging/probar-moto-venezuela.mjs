@@ -70,6 +70,19 @@ const CIUDADES_VE = {
     origen: { lat: 10.162, lng: -68.0077, direccion: 'Plaza Bolívar de Valencia' },
     destino: { lat: 10.19, lng: -68.0, direccion: 'Centro de Valencia' },
   },
+  // C-MODO-VISITANTE: Ciudad Guayana (estado Bolívar), el tercer estado del ensayo de cuentas cruzadas.
+  guayana: {
+    ciudad: {
+      id: 'VE-BOL-CIUDADGUAYANA',
+      nombre: 'Ciudad Guayana',
+      lat: 8.2967,
+      lng: -62.7311,
+      radioKm: 25,
+      zonaHoraria: 'America/Caracas',
+    },
+    origen: { lat: 8.2967, lng: -62.7311, direccion: 'Centro Comercial Alta Vista' },
+    destino: { lat: 8.3052, lng: -62.7176, direccion: 'Parque La Llovizna' },
+  },
   caracas: {
     ciudad: {
       id: 'VE-CCS-PRUEBAS',
@@ -85,7 +98,7 @@ const CIUDADES_VE = {
 };
 const ELEGIDA = CIUDADES_VE[process.env.CIUDAD_VE ?? 'el-vigia'];
 if (!ELEGIDA) {
-  console.error('CIUDAD_VE debe ser el-vigia, valencia o caracas.');
+  console.error('CIUDAD_VE debe ser el-vigia, valencia, guayana o caracas.');
   process.exit(1);
 }
 const CIUDAD = ELEGIDA.ciudad;

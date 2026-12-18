@@ -429,7 +429,10 @@ describe('C-LECTURAS-VUELTA-RUTAS · las rutas de probar-staging.mjs con tope de
     const topes: [string, number, unknown?][] = [
       // +1 (17 dic 2026, C-AMBULANCIA): las dos tablas nuevas (`ambulancias` y
       // `ambulancia_solicitudes`) apuntan a usuarios y el borrado de una cuenta comprueba cada una.
-      ['s2', 57 + clavesAUsuarios],
+      // +5 (18 dic 2026, C-DINERO-SIN-REFLEJOS): cada movimiento de dinero nuevo de S2 (retiro y
+      // movimientos) pasa por el disparador que mira en `usuarios` que la cuenta no sea un reflejo de
+      // otra base. Visto: sin esos disparadores, S2 vuelve a 246.
+      ['s2', 62 + clavesAUsuarios],
       ['s4', 1_600], // 20 × «LIMIT 50» (el medidor nuevo respeta el LIMIT)
       ['s11', 200],
       ['s12', 13_700],
