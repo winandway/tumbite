@@ -1,7 +1,12 @@
 import { Hono } from 'hono';
 import { z } from 'zod';
 import type { Env } from '../env';
-import { SERVICIOS_PRUEBA, lanzarPruebaTimbre, resultadoPruebaTimbre } from '../pruebaTimbre';
+import {
+  SERVICIOS_PRUEBA,
+  drenarPruebasTimbre,
+  lanzarPruebaTimbre,
+  resultadoPruebaTimbre,
+} from '../pruebaTimbre';
 import { type Variables, base, exigir } from '../sesion';
 import { leerCuerpo } from '../validar';
 import { zonaVisible } from './enVivo';
@@ -30,14 +35,17 @@ pruebaTimbreRutas.get('/admin/prueba-timbre', async (c) => {
   return c.json({
     zona: { id: zona.id, nombre: zona.nombre, pais: zona.pais },
     servicio: s.data,
-    ...(await resultadoPruebaTimbre(base(c), zona.id, s.data)),
+    ...(await resultadoPruebaTimbre(base(c), zona.id, s.data, {
+      ligero: c.req.query('ligero') === '1',
+    })),
   });
 });
 
 const cuerpoPrueba = z.object({
   zona: z.string().min(1).max(60),
   servicio,
-  modo: z.enum(['todos', 'faltan']).default('todos'),
+  // `continuar`: no anota a nadie nuevo; sigue mandando a los que quedaron en cola (lo pide la pantalla).
+  modo: z.enum(['todos', 'faltan', 'continuar']).default('todos'),
 });
 
 pruebaTimbreRutas.post('/admin/prueba-timbre', async (c) => {
@@ -45,32 +53,44 @@ pruebaTimbreRutas.post('/admin/prueba-timbre', async (c) => {
   const cuerpo = await leerCuerpo(c, cuerpoPrueba);
   const zona = await zonaVisible(c, cuerpo.zona);
   const db = base(c);
-  const envio = await lanzarPruebaTimbre(c.env, db, {
+  const envio =
+    cuerpo.modo === 'continuar'
+      ? { tanda: '', enviadas: 0, omitidos: [] }
+      : await lanzarPruebaTimbre(db, {
+          zonaId: zona.id,
+          servicio: cuerpo.servicio,
+          modo: cuerpo.modo,
+          porId: u.id,
+        });
+  if (cuerpo.modo !== 'continuar')
+    await db
+      .prepare(
+        'INSERT INTO auditoria_admin (actor_id, accion, objeto, antes_json, despues_json) VALUES (?, ?, ?, ?, ?)',
+      )
+      .bind(
+        u.id,
+        'conductor.prueba_timbre',
+        `zona:${zona.id}`,
+        '{}',
+        JSON.stringify({
+          servicio: cuerpo.servicio,
+          modo: cuerpo.modo,
+          tanda: envio.tanda,
+          enviadas: envio.enviadas,
+          omitidos: envio.omitidos.length,
+        }),
+      )
+      .run()
+      .catch((e: unknown) => console.error('prueba de timbre: auditoría', e));
+  // C-PRUEBA-TIMBRE-TANDAS: los avisos salen en tandas de 15 cada 3 s, en segundo plano (waitUntil);
+  // la petición responde enseguida con lo que quedó en cola. Sin contexto de ejecución (las pruebas) se espera.
+  const trabajo = drenarPruebasTimbre(c.env, db, {
     zonaId: zona.id,
-    pais: zona.pais,
     servicio: cuerpo.servicio,
-    modo: cuerpo.modo,
-    porId: u.id,
-  });
-  await db
-    .prepare(
-      'INSERT INTO auditoria_admin (actor_id, accion, objeto, antes_json, despues_json) VALUES (?, ?, ?, ?, ?)',
-    )
-    .bind(
-      u.id,
-      'conductor.prueba_timbre',
-      `zona:${zona.id}`,
-      '{}',
-      JSON.stringify({
-        servicio: cuerpo.servicio,
-        modo: cuerpo.modo,
-        tanda: envio.tanda,
-        enviadas: envio.enviadas,
-        omitidos: envio.omitidos.length,
-      }),
-    )
-    .run()
-    .catch((e: unknown) => console.error('prueba de timbre: auditoría', e));
+    pais: zona.pais,
+  }).catch((e: unknown) => console.error('prueba de timbre: tandas', e));
+  if (c.env.ESPERAR_DESPUES) c.env.ESPERAR_DESPUES(trabajo);
+  else await trabajo;
   return c.json({
     ok: true,
     tanda: envio.tanda,
