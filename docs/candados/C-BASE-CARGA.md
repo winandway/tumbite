@@ -14,3 +14,11 @@
 - **Qué NO tocar:** no sacar una ruta de `RUTAS_ARRANQUE` sin sacarla también de `rutasArranqueDriver` (la prueba exige que sean iguales); no poner rutas que escriben dinero, ofertas o despacho en el arranque; no guardar en memoria del servidor el saldo ni el despacho; no subir `TOPE_DESPERTAR_POR_MINUTO` sin una prueba de carga que lo respalde. No toca el texto «La base está ocupada» (C-BASE-OCUPADA) ni la desconexión del conductor.
 - **Prueba de carga (vista previa, 18 dic):** 300 conductores abriendo Driver en un minuto: el viejo, 4.884 de 12.000 datos con error; el nuevo, cero. 80 en el mismo segundo: de 593 errores a 6. Mil en el mismo segundo o en un minuto no caben en una sola base con ningún arreglo de la app: hacen falta las bases por estado (ya existen las 25; la mudanza es de la sesión «Bases por estado V4»).
 - **Las apps** reciben la precarga en su próxima compilación de Driver; mientras tanto, las rutas aligeradas y el índice ya bajan la carga de las apps instaladas.
+
+## El arnés de pantallas y el arranque (18 dic 2026)
+
+- **Qué se rompió:** el tren con la base raíz salió rojo en las pantallas: Driver quedaba en «Revisamos tus documentos» y el recorrido no encontraba la pestaña de cuenta.
+- **Causa real:** Driver junta lo que pide al abrir en UN arranque. El arnés de las pruebas (`e2e/recorrido/fixtures.ts`) contestaba el aviso de IA mirando `/datos/conductor/verificacion` suelta, y cada prueba fija sus datos (regalo, Gerente, viaje en curso) en su ruta suelta: dentro del arranque no veía nada. Las pantallas solo corren en los trenes (C-VERIFY-PANTALLAS-EN-TRENES), por eso la rama pasó verde.
+- **Qué se hizo:** en el arnés el arranque responde 404, como un servidor sin esa ruta. Driver vuelve a pedir cada cosa por separado (el camino que ya existe para los servidores viejos) y cada prueba manda en sus rutas.
+- **Cómo comprobar:** las pantallas de Driver del candado visual y las tandas del recorrido en verde en la nube.
+- **Qué NO tocar:** no quitar `arranqueComoServidorViejo` del arnés mientras haya pruebas que fijen rutas sueltas que van dentro del arranque. El arranque lo cuidan `precarga.test.ts`, `escudoBase.test.ts` y `arranqueConductor.test.ts`.

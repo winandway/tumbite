@@ -123,6 +123,22 @@ async function avisoIaContestado(c: BrowserContext) {
   );
 }
 /**
+ * C-BASE-CARGA (18 dic 2026): Driver junta lo que pide al abrir en UN arranque
+ * (`/datos/conductor/arranque`). Dentro de esa llamada las pruebas no alcanzan a cambiar ni a mirar cada
+ * ruta: el aviso de IA de arriba no se contestaba (Driver quedaba en «Revisamos tus documentos») y los
+ * datos fijos de cada prueba (el regalo, el Gerente, el viaje en curso) no llegaban. En el arnés el
+ * arranque responde como un servidor sin esa ruta (404): Driver vuelve a pedir cada cosa por separado,
+ * como antes, y cada prueba sigue mandando en sus rutas. El arranque mismo lo cuidan sus pruebas
+ * (`precarga.test.ts`, `escudoBase.test.ts`, `arranqueConductor.test.ts`).
+ */
+async function arranqueComoServidorViejo(c: BrowserContext) {
+  await c.route(
+    (u) => /\/datos\/(conductor|driver)\/arranque$/.test(u.pathname),
+    (ruta) =>
+      ruta.fulfill({ status: 404, json: { error: 'Ruta no encontrada.' } }).catch(() => undefined),
+  );
+}
+/**
  * C-RECORRIDO-PREGUNTA-LUGAR (26 nov 2026): las cuentas que los guiones crean por la API no dicen dónde
  * viven, y al abrir la app les sale «¿Dónde vives?» (PreguntaLugar) encima de todo: tumbaba cada
  * recorrido que no era del registro. En el arnés esa pregunta cuenta como ya hecha (la marca
@@ -153,6 +169,7 @@ export const test = base.extend<object, { browser: Browser }>({
   },
   page: async ({ page }, usar) => {
     await avisoIaContestado(page.context());
+    await arranqueComoServidorViejo(page.context());
     await preguntaLugarHecha(page.context());
     await anunciosVistos(page.context());
     await usar(conNavegacionReintentada(page));
@@ -163,6 +180,7 @@ export const test = base.extend<object, { browser: Browser }>({
       browser.newContext = async (opciones) => {
         const c = await nuevo(opciones);
         await avisoIaContestado(c);
+        await arranqueComoServidorViejo(c);
         await preguntaLugarHecha(c);
         await anunciosVistos(c);
         return contextoReintentado(c);
