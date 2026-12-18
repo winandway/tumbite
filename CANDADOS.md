@@ -18,6 +18,7 @@ commit regenera este índice solo (C-CANDADOS-UN-ARCHIVO).
 - [C-ACUERDO-FUNDADOR](docs/candados/C-ACUERDO-FUNDADOR.md) · C-ACUERDO-FUNDADOR · El acuerdo del Gerente de Zona no vence ni echa a nadie (1 dic 2026, orden directa de Richard) — todos los países
 - [C-AGENTE-CODIGO-WHATSAPP](docs/candados/C-AGENTE-CODIGO-WHATSAPP.md) · C-AGENTE-CODIGO-WHATSAPP y C-AGENTE-INSTALABLE · El agente entra con código por WhatsApp e instala su panel en el celular (30 nov 2026, Gerencia, entrega de la venta de saldo) — todos los países · servidor y panel
 - [C-AGENTE-DIVOOX](docs/candados/C-AGENTE-DIVOOX.md) · C-AGENTE-DIVOOX — el Agente Divoox paga ganancias en efectivo y vende saldo (18 nov 2026) — todos los países con prepago, apagado por ciudad
+- [C-AGENTE-OFERTA](docs/candados/C-AGENTE-OFERTA.md) · C-AGENTE-OFERTA · avisar a los conductores desconectados cuando hay viajes sin conductor (17 dic 2026, Richard por Gerencia) — Venezuela encendido · Moto, Carro y Envíos · el interruptor sirve para cualquier país
 - [C-AGENTE-PIN-GUION](docs/candados/C-AGENTE-PIN-GUION.md) · C-AGENTE-PIN-GUION · El guion del Agente Divoox crea el PIN como la pantalla (30 nov 2026, Gerencia) — todos los países · guiones y servidor de pruebas
 - [C-AGENTE-SOLO-CELULAR](docs/candados/C-AGENTE-SOLO-CELULAR.md) · C-AGENTE-SOLO-CELULAR y C-AGENTE-COMISION-10 · El agente entra solo con su celular y gana el 10 % (30 nov 2026, Richard por Gerencia) — todos los países · servidor, panel y guiones
 - [C-AGOTADO-HOY](docs/candados/C-AGOTADO-HOY.md) · C-AGOTADO-HOY (30 oct 2026) — todos los países

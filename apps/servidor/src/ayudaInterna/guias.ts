@@ -51,6 +51,7 @@ import { repartoTurnosAyuda } from './repartoTurnos';
 import { ofertaSegundosAyuda } from './ofertaSegundos';
 import { ofertaRadioAyuda } from './ofertaRadio';
 import { ambulanciaAyuda } from './ambulancia';
+import { agenteOfertaAyuda } from './agenteOferta';
 import { pruebaTimbreAyuda } from './pruebaTimbre';
 
 export type IdiomaAyuda = 'es' | 'en';
@@ -4623,6 +4624,8 @@ function secciones(idioma: IdiomaAyuda): SeccionAyuda[] {
         de(ambulanciaAyuda),
         // C-PRUEBA-TIMBRE: probar que el timbre de las ofertas suena en una ciudad.
         de(pruebaTimbreAyuda),
+        // C-AGENTE-OFERTA: avisar a los conductores desconectados cuando hay viajes sin conductor.
+        de(agenteOfertaAyuda),
         // C-PREGUNTA-CORTA: la pregunta corta de las apps, por app y por ciudad.
         de(preguntaCortaAyuda),
         // C-AVISOS-GENERALES: escribir, programar y mandar avisos a los conductores.

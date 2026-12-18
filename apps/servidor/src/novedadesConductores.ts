@@ -12,6 +12,7 @@ import novedad_2026_12_17_driver_mapa_y_pocos_megas from './novedades/novedad-20
 import novedad_2026_12_17_conectar_todo from './novedades/novedad-2026-12-17-conectar-todo';
 import novedad_2026_12_17_codigo_pasajeros from './novedades/novedad-2026-12-17-codigo-pasajeros';
 import novedad_2026_12_17_casco_no_se_pide from './novedades/novedad-2026-12-17-casco-no-se-pide';
+import novedad_2026_12_17_avisos_viajes_cerca from './novedades/novedad-2026-12-17-avisos-viajes-cerca';
 import novedad_2026_12_17_ambulancia from './novedades/novedad-2026-12-17-ambulancia';
 import novedad_2026_12_16_whatsapp_en_cuenta from './novedades/novedad-2026-12-16-whatsapp-en-cuenta';
 import novedad_2026_12_16_un_solo_telefono from './novedades/novedad-2026-12-16-un-solo-telefono';
@@ -45,6 +46,7 @@ export const NOVEDADES_CONDUCTORES: readonly NovedadConductores[] = [
   novedad_2026_12_17_conectar_todo,
   novedad_2026_12_17_codigo_pasajeros,
   novedad_2026_12_17_casco_no_se_pide,
+  novedad_2026_12_17_avisos_viajes_cerca,
   novedad_2026_12_17_ambulancia,
   novedad_2026_12_16_whatsapp_en_cuenta,
   novedad_2026_12_16_un_solo_telefono,

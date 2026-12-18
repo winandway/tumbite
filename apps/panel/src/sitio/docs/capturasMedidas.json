@@ -1555,5 +1555,7 @@
   "recorrido-viaje-directo-pasajero-confirmar-en": [540, 1099],
   "recorrido-viaje-directo-pasajero-elegido-en": [540, 1099],
   "recorrido-viaje-directo-driver-codigo-en": [540, 1099],
-  "recorrido-viaje-directo-driver-oferta-en": [540, 1099]
+  "recorrido-viaje-directo-driver-oferta-en": [540, 1099],
+  "driver-aviso-viajes-cerca-es": [732, 220],
+  "driver-aviso-viajes-cerca-en": [732, 188]
 }
