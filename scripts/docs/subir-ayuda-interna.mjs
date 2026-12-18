@@ -109,6 +109,12 @@ const carpetaAyuda = join(raiz, 'apps', 'servidor', 'src', 'ayudaInterna');
 for (const f of readdirSync(carpetaAyuda)) {
   if (!f.endsWith('.ts') || f.endsWith('.test.ts') || f === 'guias.ts') continue;
   const texto = readFileSync(join(carpetaAyuda, f), 'utf8');
+  // Una guía con su propia captura nombrada solo con el idioma (archivo: `algo-${idioma}.webp`), como
+  // «Avisos de oferta»: sin esta regla nunca se pedía ni se subía (17 dic 2026).
+  for (const [, antes, despues] of texto.matchAll(
+    /archivo: `([a-z0-9-]*)\$\{idioma\}([a-z0-9-]*\.webp)`/g,
+  ))
+    for (const idioma of ['es', 'en']) archivos.add(`${antes}${idioma}${despues}`);
   const prefijo = /archivo: `([a-z0-9-]+)-\$\{nombre\}-\$\{idioma\}\.webp`/.exec(texto)?.[1];
   if (!prefijo) continue;
   for (const [, nombre, idioma] of texto.matchAll(/\bcap\(\s*'([a-z0-9-]+)',\s*'(es|en)'/g))
