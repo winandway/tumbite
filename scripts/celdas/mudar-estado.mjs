@@ -12,7 +12,7 @@
 //       republica, espera a verlo en /datos/salud, copia lo de última hora, cierra las sesiones de
 //       las cuentas mudadas y las quita de la central (lo que otra fila nombra queda como reflejo).
 //   node scripts/celdas/mudar-estado.mjs <sitio> <celda> terminar
-//       Si «encender» paró antes de quitar (la central cambió), verifica otra vez y quita.
+//       Si «encender» paró después de publicar, hace la copia final, mueve las sesiones, verifica y quita.
 //   node scripts/celdas/mudar-estado.mjs <sitio> <celda> vuelta
 //       La vuelta atrás: copia todo el estado de regreso a la central, verifica, borra su directorio
 //       y apaga el estado en la variable.
@@ -191,7 +191,9 @@ async function republicarYEsperar(quiere) {
     const s = await fetch(`${sitio.host}/datos/salud`)
       .then((r) => r.json())
       .catch(() => null);
-    const hay = (s?.celdas?.celdas ?? []).map((x) => x.celda).sort();
+    // La salud da la lista de estados encendidos en «celdas» (antes venía dentro de «celdas.celdas»).
+    const lista = Array.isArray(s?.celdas) ? s.celdas : (s?.celdas?.celdas ?? []);
+    const hay = lista.map((x) => x.celda).sort();
     if (JSON.stringify(hay) === JSON.stringify([...quiere].sort())) {
       decir('el sitio ya corre con esa lista');
       return s;
@@ -294,13 +296,6 @@ if (orden === 'preparar') {
     secreto: false,
   });
   await republicarYEsperar(lista);
-  // Lo que pasó en la central mientras se publicaba también se muda.
-  resumen(await paso('plan', 'ida'));
-  await paso('copiar', 'ida');
-  revisar(await paso('verificar', 'ida'), 'copia final');
-  await paso('directorio', 'ida');
-  const s = await paso('sesiones', 'ida');
-  decir(`sesiones que viajan con su cuenta: ${s.avance.cuentas?.sesionesQueViajan ?? 0}`);
   await terminar();
 } else if (orden === 'terminar') {
   await terminar();
@@ -334,6 +329,13 @@ if (orden === 'preparar') {
  * se para sin quitar nada: el estado ya atiende y la central guarda su copia; se repite con «terminar».
  */
 async function terminar() {
+  // Lo que pasó en la central mientras se publicaba también se muda.
+  resumen(await paso('plan', 'ida'));
+  await paso('copiar', 'ida');
+  revisar(await paso('verificar', 'ida'), 'copia final');
+  await paso('directorio', 'ida');
+  const s = await paso('sesiones', 'ida');
+  decir(`sesiones que viajan con su cuenta: ${s.avance.cuentas?.sesionesQueViajan ?? 0}`);
   decir('esperando 40 s a que todas las instancias vean las sesiones mudadas…');
   await new Promise((r) => setTimeout(r, 40_000));
   revisar(await paso('verificar', 'ida'), 'antes de quitar');
