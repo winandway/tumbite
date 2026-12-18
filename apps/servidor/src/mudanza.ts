@@ -924,6 +924,25 @@ export async function pasoDeMudanza(
       ).run();
       n += filas.length;
     }
+    // C-COLAS-DE-TODOS-LOS-ESTADOS: también la sesión abierta del panel de cada Gerente mudado (y de su
+    // Gerente de Operaciones): su huella es la misma que la de cualquier sesión.
+    const delGerente = plan.mudar.agentes_sesiones ?? [];
+    for (let i = 0; i < delGerente.length; i += 200) {
+      const lote = delGerente.slice(i, i + 200);
+      const ids = JSON.stringify(lote);
+      await (
+        sentido === 'ida'
+          ? bases.central
+              .prepare(
+                `INSERT OR REPLACE INTO sesiones_en_celda (id, celda) SELECT value, ? FROM json_each(?)`,
+              )
+              .bind(celda, ids)
+          : bases.central
+              .prepare('DELETE FROM sesiones_en_celda WHERE id IN (SELECT value FROM json_each(?))')
+              .bind(ids)
+      ).run();
+      n += lote.length;
+    }
     if (sentido === 'vuelta')
       await bases.central
         .prepare('DELETE FROM sesiones_en_celda WHERE celda = ?')

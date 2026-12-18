@@ -163,15 +163,50 @@ export async function celdaDeZonaConCatalogo(
   return celdaDeZona(id, catalogo?.mapa.get(id) ?? null);
 }
 
-function tokenDe(req: Request): string | null {
-  const auth = req.headers.get('authorization');
-  if (auth?.startsWith('Bearer ')) return auth.slice(7).trim() || null;
-  const nombre = `${COOKIE_SESION}=`;
+/**
+ * C-COLAS-DE-TODOS-LOS-ESTADOS (18 dic 2026): la galleta del panel del Gerente de Zona (y de su Gerente
+ * de Operaciones). La entrada la lee como cualquier sesión: así el Gerente de un estado encendido sigue
+ * en SU base. Es la misma que `COOKIE_AGENTE` de las rutas del Gerente (lo cuida una prueba).
+ */
+export const COOKIE_GERENTE = 'divoox_agente';
+
+function galletaDe(req: Request, nombre: string): string | null {
   const trozo = (req.headers.get('cookie') ?? '')
     .split(';')
     .map((t) => t.trim())
-    .find((t) => t.startsWith(nombre));
-  return trozo ? trozo.slice(nombre.length) || null : null;
+    .find((t) => t.startsWith(`${nombre}=`));
+  return trozo ? trozo.slice(nombre.length + 1) || null : null;
+}
+
+function tokenDe(req: Request): string | null {
+  const auth = req.headers.get('authorization');
+  if (auth?.startsWith('Bearer ')) return auth.slice(7).trim() || null;
+  return galletaDe(req, COOKIE_SESION) ?? galletaDe(req, COOKIE_GERENTE);
+}
+
+/** La entrada del Gerente por su celular: se atiende en la base donde vive su panel. */
+const ENTRADA_GERENTE = '/datos/agent/login/phone';
+async function baseDelGerentePorCelular(env: Env, req: Request): Promise<Celda | null | undefined> {
+  const encendidas = listaEncendidas(env).filter((c) => baseDeCelda(env, c));
+  if (!encendidas.length || !env.DB) return undefined;
+  const cuerpo = (await req
+    .clone()
+    .json()
+    .catch(() => null)) as { telefono?: unknown } | null;
+  const telefono = typeof cuerpo?.telefono === 'string' ? cuerpo.telefono : '';
+  if (telefono.replace(/\D/g, '').length < 7) return undefined;
+  const [{ agentePorCelular }, { operadorPorCelular }] = await Promise.all([
+    import('./gerentePanel'),
+    import('./gerentesOperaciones'),
+  ]);
+  const esta = async (db: D1Database) =>
+    Boolean(
+      (await agentePorCelular(db, telefono, 'id, telefono').catch(() => null)) ??
+      (await operadorPorCelular(db, telefono).catch(() => null)),
+    );
+  if (await esta(env.DB)) return null;
+  for (const c of encendidas) if (await esta(baseDeCelda(env, c)!)) return c;
+  return undefined;
 }
 
 const SUBDOMINIO_PAIS = /^([a-z]{2})\.(?:divoox\.com|tumbite\.com)$/;
@@ -1641,6 +1676,12 @@ export function crearEntrada(app: AppFetch) {
             else destino.buscarEnLosEstados = true;
           }
         }
+      }
+      // C-COLAS-DE-TODOS-LOS-ESTADOS: el Gerente de un estado encendido entra en la base de su estado
+      // (allí vive su panel); la sesión nace con el prefijo de ese estado.
+      if (req.method === 'POST' && ruta === ENTRADA_GERENTE && !tokenDe(req)?.includes('.')) {
+        const suya = await baseDelGerentePorCelular(env, req);
+        if (suya !== undefined) destino.sesion = destino.datos = suya;
       }
       // C-PAUSA-POR-ESTADO: quien vive en un estado en pausa recibe el aviso amable; el equipo (con su
       // sesión en la central) sigue mirándolo para arreglarlo.

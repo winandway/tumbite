@@ -142,6 +142,7 @@ import { bienvenidaOperador, sugerenciaCelular } from '../operacionesBienvenida'
 import { canalesPara } from '../telefonoVuelta';
 import { enviarCodigoWhatsapp } from '../whatsapp';
 import { hashClave, nuevoId, nuevoToken, sha256, verificarClave } from '../cripto';
+import { prefijoDeSesion } from '../celdas';
 import { entornoDe } from '../entorno';
 import type { Env } from '../env';
 import { limiteIntentos, limiteIntentosPersistente } from '../seguridad';
@@ -326,7 +327,9 @@ async function abrirConCodigo(
   porCelular = false,
   operadorId: string | null = null,
 ) {
-  const token = nuevoToken();
+  // C-COLAS-DE-TODOS-LOS-ESTADOS: abierta en la base de un estado, la sesión lleva su prefijo (la entrada
+  // la manda allí sin preguntarle a la central).
+  const token = `${prefijoDeSesion(c.env)}${nuevoToken()}`;
   const codigo = String(100_000 + ((crypto.getRandomValues(new Uint32Array(1))[0] ?? 0) % 900_000));
   await db
     .prepare(
