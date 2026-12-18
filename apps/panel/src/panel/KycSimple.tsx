@@ -3,6 +3,7 @@ import { Bike, Car, Check, X } from 'lucide-react';
 import { type BonoBienvenida, ErrorApi, type Idioma, enIdioma } from '@tumbite/compartido';
 import { pedir } from './api';
 import { BonoBienvenidaLinea } from './BonoBienvenida';
+import { type TimbreConductor, TimbreBienvenidaLinea } from './TimbreBienvenida';
 import { Insignia } from './diseno/Insignia';
 import { palabra } from './diseno/palabras';
 import { fechaSuper } from './horario';
@@ -140,6 +141,8 @@ export type FichaKyc = {
   luz: Luz;
   /** C-BONO-VISIBLE: el bono de bienvenida de su ciudad. */
   bono?: BonoBienvenida | null;
+  /** C-TIMBRE-BIENVENIDA: si el timbre de su teléfono ya se probó. */
+  timbre?: TimbreConductor | null;
   plazo: { estado: string; venceEn: string | null };
   documentos: DocKyc[];
   /** C-DOS-VEHICULOS: moto y carro, con el activo en verde y lo que le falta al otro. */
@@ -1040,6 +1043,7 @@ export function FichaKycSimple({
       <LuzTrabajo luz={f.luz} idioma={idioma} />
       <VehiculosFicha vehiculos={f.vehiculos} idioma={idioma} />
       {sinBono ? null : <BonoBienvenidaLinea bono={f.bono} idioma={idioma} />}
+      <TimbreBienvenidaLinea timbre={f.timbre} idioma={idioma} />
       {aviso ? (
         <p className="texto-exito" role="status">
           {aviso}

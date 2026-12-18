@@ -2,6 +2,7 @@ import { sqlAptos } from './aprobadosNoElegibles';
 import { type Veredicto, VACIO, veredictoTrabajo, veredictosTrabajo } from './puedeTrabajar';
 import type { Env } from './env';
 import { enviarCorreo } from './correo';
+import { tieneTarjetaDeTimbre } from './timbreBienvenida';
 import { correoYaPuedesTrabajar } from './correoYaPuedesTrabajar';
 import { notificar } from './notificaciones';
 import { avisarActivadoPorWhatsapp } from './whatsappFalta';
@@ -547,15 +548,30 @@ export async function avisarSiQuedoActivo(env: Env, db: D1Database, id: string):
     if (!Number(marca.meta?.changes ?? 0)) return false;
     const soloEfectivo = barra.pasos.some((p) => p.clave === 'pago_movil' && p.estado !== 'hecho');
     // C-KYC-ACTIVADO (28 nov 2026, Richard): «Tu cuenta fue activada, ya puedes trabajar».
+    // C-TIMBRE-BIENVENIDA (18 dic 2026, Richard): «Tu cuenta está lista. Abre Divoox Driver para hacer la
+    // prueba de timbre». Solo a quien tiene una app que la sabe hacer (lo dice con su capacidad); a los
+    // demás les llega el aviso de siempre. La prueba sale estando conectado.
+    const conTimbre = await tieneTarjetaDeTimbre(db, id);
     await notificar(env, db, { id: id, app: 'repartidor' }, (i) => ({
-      titulo: i === 'en' ? 'Your account is active' : 'Tu cuenta fue activada',
-      cuerpo: soloEfectivo
+      titulo:
+        conTimbre && i === 'en'
+          ? 'Your account is ready'
+          : conTimbre
+            ? 'Tu cuenta está lista'
+            : i === 'en'
+              ? 'Your account is active'
+              : 'Tu cuenta fue activada',
+      cuerpo: conTimbre
         ? i === 'en'
-          ? 'You can start working now. Open Divoox Driver and swipe to go online. For now you only get cash trips: add your mobile payment account to get more.'
-          : 'Ya puedes trabajar. Abre Divoox Driver y desliza para conectarte. Por ahora solo recibes carreras en efectivo: agrega tu pago móvil para recibir más.'
-        : i === 'en'
-          ? 'You can start working now. Open Divoox Driver and swipe to go online.'
-          : 'Ya puedes trabajar. Abre Divoox Driver y desliza para conectarte.',
+          ? `You can start working now. Open Divoox Driver, go online and do the ring test: that is how you know trips reach you.${soloEfectivo ? ' For now you only get cash trips: add your mobile payment account to get more.' : ''}`
+          : `Ya puedes trabajar. Abre Divoox Driver, conéctate y haz la prueba de timbre: así sabes que te llegan los viajes.${soloEfectivo ? ' Por ahora solo recibes carreras en efectivo: agrega tu pago móvil para recibir más.' : ''}`
+        : soloEfectivo
+          ? i === 'en'
+            ? 'You can start working now. Open Divoox Driver and swipe to go online. For now you only get cash trips: add your mobile payment account to get more.'
+            : 'Ya puedes trabajar. Abre Divoox Driver y desliza para conectarte. Por ahora solo recibes carreras en efectivo: agrega tu pago móvil para recibir más.'
+          : i === 'en'
+            ? 'You can start working now. Open Divoox Driver and swipe to go online.'
+            : 'Ya puedes trabajar. Abre Divoox Driver y desliza para conectarte.',
       datos: { tipo: 'conductor_activado' },
     }));
     await avisarActivadoPorWhatsapp(env, db, id, barra.servicios);

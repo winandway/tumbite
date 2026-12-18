@@ -3,6 +3,7 @@ import { AppState, Linking, Platform } from 'react-native';
 import {
   CANAL_AVISOS,
   CANAL_OFERTAS,
+  CAPACIDAD_TIMBRE_BIENVENIDA,
   canalOfertas,
   capacidadesDeCanales,
   canalPedidos,
@@ -187,7 +188,10 @@ export function useAvisosCelular(
           console.warn('avisos: falta el proyecto de EAS; los avisos al celular esperan.');
           return;
         }
-        const capacidades = [...(ofertas ? ['ofertas-bucle'] : []), ...canales.capacidades];
+        const capacidades = [
+          ...(ofertas ? ['ofertas-bucle', CAPACIDAD_TIMBRE_BIENVENIDA] : []),
+          ...canales.capacidades,
+        ];
         // El freno va ANTES de pedir el token (cada pedido del token va a los servidores de Expo).
         const firma = `${idioma ?? ''}|${capacidades.join(',')}`;
         if (!debeRegistrar(registro.current, firma, Date.now())) return;

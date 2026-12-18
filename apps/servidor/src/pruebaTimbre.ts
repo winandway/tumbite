@@ -163,6 +163,7 @@ async function ultimasPruebas(db: D1Database, zonaId: string, servicio: string) 
                   AND ar.estado = 'fallo' LIMIT 1) AS recibo_error
          FROM pruebas_timbre t
         WHERE t.zona_id = ?1 AND t.servicio_id = ?2 AND t.creada_en > datetime('now', ?3)
+          AND COALESCE(t.aviso_estado, '') NOT IN ('programada', 'abandonada')
         ORDER BY t.creada_en DESC, t.id DESC
         LIMIT 5000`,
     )
@@ -410,6 +411,47 @@ export async function lanzarPruebaTimbre(
   return { tanda, enviadas: elegidos.length, omitidos };
 }
 
+/**
+ * Manda el aviso de UNA prueba ya reclamada y devuelve las escrituras que la cierran (el estado final y
+ * los recibos de Expo), para que quien llama las junte en UN solo lote. EL mismo camino que una oferta
+ * real (operaciones.ts · avisarOferta): `notificar` con el aviso de oferta, y el ticket de Expo guardado
+ * con la misma clave «oferta:<viaje>:<conductor>:<vuelta>». Nunca lanza: un fallo queda como `no_enviado`.
+ * La usan la prueba de la ciudad (`drenarPruebasTimbre`) y el timbre de bienvenida.
+ */
+export async function avisarUnaPrueba(
+  env: Env,
+  db: D1Database,
+  f: { id: string; conductor_id: string },
+  servicio: ServicioPrueba,
+  segundos: number,
+): Promise<D1PreparedStatement[]> {
+  const escrituras: D1PreparedStatement[] = [];
+  let estado = 'no_enviado';
+  try {
+    const r = await notificar(env, db, { id: f.conductor_id, app: 'repartidor' }, (idioma) =>
+      avisoPrueba(idioma, servicio, f.id, segundos),
+    );
+    estado =
+      r.tickets.length || r.enviados ? 'enviado' : r.telefonos ? 'no_enviado' : 'sin_telefono';
+    // Los mismos recibos que `guardarTickets`, pero en el lote de quien llama (no uno por conductor).
+    for (const t of r.tickets)
+      if (t.id)
+        escrituras.push(
+          db
+            .prepare(
+              'INSERT OR IGNORE INTO avisos_recibos (ticket_id, aviso_id, usuario_id, token) VALUES (?, ?, ?, ?)',
+            )
+            .bind(t.id, `oferta:${f.id}:${f.conductor_id}:1`, f.conductor_id, t.token),
+        );
+  } catch (x) {
+    console.error('prueba de timbre: aviso', x);
+  }
+  escrituras.push(
+    db.prepare('UPDATE pruebas_timbre SET aviso_estado = ? WHERE id = ?').bind(estado, f.id),
+  );
+  return escrituras;
+}
+
 export type ResultadoDrenaje = { enviadas: number; tandas: number; restantes: number };
 
 /**
@@ -476,33 +518,8 @@ export async function drenarPruebasTimbre(
     const tanda = results ?? [];
     if (!tanda.length) break;
     const escrituras: D1PreparedStatement[] = [];
-    for (const f of tanda) {
-      let estado = 'no_enviado';
-      try {
-        // EL mismo camino que una oferta real (operaciones.ts · avisarOferta): `notificar` con el aviso
-        // de oferta, y el ticket de Expo guardado con la misma clave «oferta:<viaje>:<conductor>:<vuelta>».
-        const r = await notificar(env, db, { id: f.conductor_id, app: 'repartidor' }, (idioma) =>
-          avisoPrueba(idioma, a.servicio, f.id, segundos),
-        );
-        estado =
-          r.tickets.length || r.enviados ? 'enviado' : r.telefonos ? 'no_enviado' : 'sin_telefono';
-        // Los mismos recibos que `guardarTickets`, pero en el lote de la tanda (no uno por conductor).
-        for (const t of r.tickets)
-          if (t.id)
-            escrituras.push(
-              db
-                .prepare(
-                  'INSERT OR IGNORE INTO avisos_recibos (ticket_id, aviso_id, usuario_id, token) VALUES (?, ?, ?, ?)',
-                )
-                .bind(t.id, `oferta:${f.id}:${f.conductor_id}:1`, f.conductor_id, t.token),
-            );
-      } catch (x) {
-        console.error('prueba de timbre: aviso', x);
-      }
-      escrituras.push(
-        db.prepare('UPDATE pruebas_timbre SET aviso_estado = ? WHERE id = ?').bind(estado, f.id),
-      );
-    }
+    for (const f of tanda)
+      escrituras.push(...(await avisarUnaPrueba(env, db, f, a.servicio, segundos)));
     await db.batch(escrituras).catch((x: unknown) => console.error('prueba de timbre: lote', x));
     enviadas += tanda.length;
     tandas++;
