@@ -44,6 +44,11 @@ import { QueTeFalta } from './piezas/QueTeFalta';
 import { BajarApp } from './piezas/BajarApp';
 import { PedirBateria, usePedirBateria } from './piezas/PedirBateria';
 import {
+  HojaTimbreBienvenida,
+  TarjetaTimbreBienvenida,
+  useTimbreBienvenida,
+} from './timbreBienvenida/TimbreBienvenida';
+import {
   AvisoDesconectado,
   AvisoWebSegundoPlano,
   usePantallaEncendidaWeb,
@@ -1414,6 +1419,14 @@ export function Inicio() {
   const ofertaComida = ofertaComidaParaMostrar(ofertas, vencidasAqui);
   // C-AVISOS-PARA-TODOS: conectado sin avisos, la hoja que lo dice (con descanso; la oferta va primero).
   const hojaSinAvisos = useHojaSinAvisos(Boolean(ofertaViaje || ofertaComida));
+  // C-TIMBRE-BIENVENIDA (18 dic 2026, Richard): «Vamos a probar que te lleguen los viajes». La tarjeta sale
+  // con la cuenta aprobada y estando conectado; la oferta de prueba manda sobre la hoja (la oferta va primero).
+  const timbre = useTimbreBienvenida({
+    api,
+    idioma,
+    conectado: !!estado?.conectado,
+    ocupado: Boolean(ofertaViaje || ofertaComida || viajeActivo),
+  });
 
   // C-FLEX-EXCLUSIVO (Richard, 16 nov 2026): con un bloque de Flex, el inicio cambia entero al modo
   // bloque (la ruta, con la banda «todo lo demás está desconectado»). Comida, envíos y viajes no se
@@ -2707,6 +2720,7 @@ export function Inicio() {
           alIrAAjustes={bateria.alIrAAjustes}
           alListo={bateria.comprobar}
         />
+        <HojaTimbreBienvenida timbre={timbre} idioma={idioma} conectado={!!estado?.conectado} />
         <View style={{ flex: 1 }}>
           {sinScroll ? (
             <View style={{ flex: 1 }}>{cuerpo}</View>
@@ -3526,6 +3540,11 @@ export function Inicio() {
             miGerente={miGerente}
             alVerEquipo={() => setVista('miEquipo')}
           />
+        }
+        timbre={
+          timbre.estado?.puede || timbre.estado?.motivoNo === 'desconectado'
+            ? { conectado: !!estado?.conectado, alTocar: timbre.abrir }
+            : null
         }
         alIr={(v) => {
           if (v === 'ayuda') setAyudaEnChat(false);
@@ -4783,6 +4802,7 @@ export function Inicio() {
           (antes, los primeros días): está en Cuenta › «Tu zona y soporte». */}
       {/* C-REGISTRO-TODO-EL-PAIS: su ciudad, y si espera que abramos ahí, dicho con claridad. */}
       <AvisoLugarCuenta rol="repartidor" />
+      <TarjetaTimbreBienvenida timbre={timbre} idioma={idioma} />
       <QueTeFalta
         api={api}
         idioma={idioma}

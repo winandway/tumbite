@@ -63,6 +63,9 @@ const T = {
     seguridadDetalle: 'Contactos de confianza y emergencias',
     ayuda: 'Ayuda',
     ayudaDetalle: 'Habla con el equipo de soporte',
+    timbre: 'Probar el timbre',
+    timbreDetalle: 'Comprueba que te llegan las ofertas',
+    timbreDesconectado: 'Conéctate para hacer la prueba',
     idioma: 'Idioma',
     salir: 'Cerrar sesión',
     nivel: 'Nivel',
@@ -99,6 +102,9 @@ const T = {
     seguridadDetalle: 'Trusted contacts and emergencies',
     ayuda: 'Help',
     ayudaDetalle: 'Talk to our support team',
+    timbre: 'Test the ring',
+    timbreDetalle: 'Check that offers reach you',
+    timbreDesconectado: 'Go online to do the test',
     idioma: 'Language',
     salir: 'Sign out',
     nivel: 'Level',
@@ -125,6 +131,7 @@ export function CuentaDriver({
   gerente = false,
   invitaClientes = false,
   zonaYSoporte = null,
+  timbre = null,
 }: {
   idioma: Idioma;
   cambiarIdioma: (i: Idioma) => void;
@@ -149,6 +156,11 @@ export function CuentaDriver({
    * grupo de su zona, quien lo atiende y los agentes cerca. Lo arma el inicio, que tiene la sesión.
    */
   zonaYSoporte?: ReactNode;
+  /**
+   * C-TIMBRE-BIENVENIDA: la fila «Probar el timbre» (repetir la prueba cuando quiera). `null` = no hay
+   * prueba en esta cuenta (todavía no está aprobada). Sin conexión, la fila lo dice y no hace nada.
+   */
+  timbre?: { conectado: boolean; alTocar: () => void } | null;
 }) {
   const t = idioma === 'en' ? T.en : T.es;
   const { salir } = useSesion();
@@ -300,8 +312,18 @@ export function CuentaDriver({
           ) : null}
         </ListaDriver>
         <ListaDriver testID="cuenta-lista-ayuda">
+          {timbre ? (
+            <FilaDriver
+              primera
+              icono="notifications-outline"
+              titulo={t.timbre}
+              detalle={timbre.conectado ? t.timbreDetalle : t.timbreDesconectado}
+              alTocar={timbre.conectado ? timbre.alTocar : undefined}
+              testID="cuenta-timbre"
+            />
+          ) : null}
           <FilaDriver
-            primera
+            primera={!timbre}
             icono="shield-outline"
             titulo={t.seguridad}
             detalle={t.seguridadDetalle}
