@@ -171,6 +171,8 @@ for (const s of ESTADOS) {
       ganancia: 150,
       plan: 'inicial',
       direccion: `Calle ${n}, ${s.nombre}`,
+      // Como el pedido real (rutas/pedidos.ts): la zona del comercio. Sin ella queda la de fábrica.
+      zona_id: s.zona,
     });
 }
 
