@@ -15,6 +15,7 @@ import {
   plazasPorDefecto,
   enIdioma,
   errorCasilla,
+  casillaSeguro,
   nombrePapelPais,
   nombreRequisitoPais,
   useBorrador,
@@ -606,7 +607,10 @@ export function AltaPasajeros({ servicio }: { servicio: ServicioPasajeros | 'mot
     const n = new Map(Object.entries(delServicio(papeles?.perfil.nombres) ?? {})).get(tipo);
     return n ? (idioma === 'en' ? n.en : n.es) : null;
   };
+  // C-SEGURO-NO-CERTIFICADO: la casilla del seguro dice qué papel va (la póliza) y cuál no.
+  const casillaDelSeguro = casillaSeguro(paisCiudad, idioma === 'en');
   const nombreDoc = (tipo: string) =>
+    (tipo === 'seguro' ? casillaDelSeguro.nombre : null) ??
     delServidor(tipo) ??
     nombrePapelPais(paisCiudad, familia, tipo, idioma) ??
     de(t.docs, tipo) ??
@@ -912,7 +916,12 @@ export function AltaPasajeros({ servicio }: { servicio: ServicioPasajeros | 'mot
                 nombre={nombreDoc(tipo)}
                 estado={estadoPapel(d?.estado ?? 'sin_subir')}
                 textoEstado={dice.pildora ?? undefined}
-                detalle={dice.texto || undefined}
+                detalle={
+                  dice.texto ||
+                  (tipo === 'seguro' && !['aprobado', 'pendiente'].includes(d?.estado ?? '')
+                    ? casillaDelSeguro.ayuda
+                    : undefined)
+                }
                 motivo={d?.motivo}
                 idioma={idioma}
                 subiendo={subiendo === tipo}

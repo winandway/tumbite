@@ -43,3 +43,15 @@ describe('C-ZONA-MUNICIPIO · municipios sugeridos por país', () => {
     expect(claveMunicipio('Rivas Dávila')).toBe('rivas-davila');
   });
 });
+
+describe('C-TERRITORIOS-VE: la letra oficial del estado ordena las sugerencias', () => {
+  it('«L» pone primero los municipios de Mérida, igual que «MER»', () => {
+    const conLetra = sugerenciasMunicipio('VE', 'L');
+    const conCodigo = sugerenciasMunicipio('VE', 'MER');
+    expect(conLetra[0]?.entidad).toBe('Mérida');
+    expect(conLetra.slice(0, 5).map((s) => s.entidad)).toEqual(
+      conCodigo.slice(0, 5).map((s) => s.entidad),
+    );
+    expect(sugerenciasMunicipio('VE', 'F')[0]?.entidad).toBe('Bolívar');
+  });
+});

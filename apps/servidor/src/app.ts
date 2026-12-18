@@ -150,6 +150,7 @@ import { conEstadoInicial, esPaginaEstado } from './estadoPublico';
 import { repartidorGrandes } from './rutas/repartidorGrandes';
 import { perfilConductor } from './rutas/perfilConductor';
 import { interno, saludTiempoReal } from './rutas/interno';
+import { mudanza } from './rutas/mudanza';
 import { ARRANQUE_INSTANCIA, relojEnPausa, saludReloj, saludRelojHorarias } from './reloj';
 import { alertarCanario } from './canario';
 import { saludCapacidad } from './medidorBases';
@@ -240,6 +241,7 @@ import { seguridadViaje } from './rutas/seguridadViaje';
 import { ajustesViaje } from './rutas/ajustesViaje';
 import { versionesApp } from './rutas/versionesApp';
 import { anunciosInternosRutas } from './rutas/anunciosInternos';
+import { pausaEstadosRutas } from './rutas/pausaEstados';
 import { ofertaSegundosRutas } from './rutas/ofertaSegundos';
 import { ofertaRadioRutas } from './rutas/ofertaRadio';
 import { lugares } from './rutas/lugares';
@@ -292,6 +294,7 @@ import {
   falloRecienteDeCopia,
   ultimaCopiaCompleta,
 } from './copiaBase';
+import { saludDeCeldas } from './saludCeldas';
 import { VERSION_SERVIDOR } from './version';
 import { saludTransiciones } from './esquemaPedidos';
 import { saludCobros } from './liquidaciones';
@@ -1039,6 +1042,13 @@ app.get('/datos/salud', async (c) => {
         : null;
     piezas.respaldo = fallo ? 'error' : estado;
   }
+  // C-BASE-POR-PAIS (fase 2): cada base encendida responde, tiene el esquema entero, su respaldo al
+  // día y ninguna zona de otro estado. Sin celdas encendidas no lee nada.
+  const celdas = await saludDeCeldas(c.env).catch((e: unknown) => {
+    console.error('salud: celdas', e);
+    return { estado: 'error' as const, celdas: [] };
+  });
+  if (celdas) piezas.celdas = celdas.estado;
 
   // C-APROBADOS-NO-ELEGIBLES: una pieza de operación (un conductor trabado) se ve en rojo y avisa por
   // correo, pero no tumba la salud del sitio (no es una caída: el sitio y el dinero siguen bien).
@@ -1089,6 +1099,7 @@ app.get('/datos/salud', async (c) => {
         : null,
       ultimoRespaldo: copia?.dia ?? null,
       respaldoTerminado: copia?.terminada ?? null,
+      celdas: celdas?.celdas ?? null,
       // C-SEMAFORO-DICE-LA-CAUSA (3 dic 2026): con una pieza en rojo, el POR QUÉ (nombres de columnas
       // del esquema público y conteos; nada de personas ni secretos). Antes el semáforo veía un 503 mudo.
       detalles: {
@@ -1540,6 +1551,7 @@ app.route('/datos', ajustesViaje);
 app.route('/datos', versionesApp);
 // C-ANUNCIOS-CON-TOPE: qué anuncios internos siguen vivos, su alcance y su interruptor.
 app.route('/datos', anunciosInternosRutas);
+app.route('/datos', pausaEstadosRutas);
 // C-OFERTA-SEGUNDOS-PANEL: los segundos para aceptar un viaje o envío, en Configuración.
 app.route('/datos', ofertaSegundosRutas);
 app.route('/datos', ofertaRadioRutas);
@@ -1549,6 +1561,8 @@ app.route('/datos', tiendas);
 app.route('/datos', agua);
 app.route('/datos', tiendasPeso);
 app.route('/datos', interno);
+// C-BASE-POR-PAIS fase 3: la mudanza de un estado a su base, paso a paso (solo con MUDANZA_SECRETO).
+app.route('/datos', mudanza);
 app.route('/datos', pagoComidaRutas);
 app.route('/datos', pedidos);
 app.route('/datos', operacion);

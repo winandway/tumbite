@@ -1,3 +1,4 @@
+import { memoriaPorBase } from './memoriaPorBase';
 import { DESTINOS_BANNER, DESTINOS_NUEVOS, type AppTutorial } from '@tumbite/compartido';
 import type { Env } from './env';
 import { nuevoId } from './cripto';
@@ -244,7 +245,8 @@ export function ordenarPromociones<T extends { orden: number; peso: number; id: 
 // ───────────────────────────── Lectura pública con caché en memoria ─────────────────────────────
 
 export const CACHE_BANNERS_MS = 60_000;
-const cachePublicos = new Map<Lugar, { hasta: number; banners: Banner[] }>();
+// C-BASE-POR-PAIS: los publicados de un lugar, por base (cada estado tiene los suyos).
+const cachePublicos = memoriaPorBase<Lugar, { hasta: number; banners: Banner[] }>();
 const cacheZonas = new Map<string, { hasta: number; pais: string | null }>();
 const cacheServicios = new Map<string, { hasta: number; abiertos: Set<string> }>();
 
@@ -264,13 +266,13 @@ export async function abiertosDeZona(
 
 /** Al aprobar, pausar o borrar se olvida lo guardado en ESTE aislado (los demás esperan su minuto). */
 export function olvidarCacheBanners() {
-  cachePublicos.clear();
+  cachePublicos.olvidar();
   cacheServicios.clear();
 }
 
 /** Los publicados de un lugar, con una lectura por minuto como mucho. */
 export async function publicadosDe(db: D1Database, lugar: Lugar, ahoraMs: number) {
-  const guardado = cachePublicos.get(lugar);
+  const guardado = cachePublicos.de(db).get(lugar);
   if (guardado && guardado.hasta > ahoraMs) return guardado.banners;
   const { results } = await db
     .prepare(
@@ -281,7 +283,7 @@ export async function publicadosDe(db: D1Database, lugar: Lugar, ahoraMs: number
     .bind(lugar)
     .all<Record<string, unknown>>();
   const banners = results.map(filaABanner);
-  cachePublicos.set(lugar, { hasta: ahoraMs + CACHE_BANNERS_MS, banners });
+  cachePublicos.de(db).set(lugar, { hasta: ahoraMs + CACHE_BANNERS_MS, banners });
   return banners;
 }
 

@@ -168,6 +168,16 @@ export const COLUMNAS_DEL_ESQUEMA: Record<string, readonly string[]> = {
     "telefono",
     "creado_en"
   ],
+  "sesiones_en_celda": [
+    "id",
+    "celda",
+    "creada_en"
+  ],
+  "filas_reflejo": [
+    "tabla",
+    "llave",
+    "creado_en"
+  ],
   "puentes_sesion": [
     "id",
     "usuario_id",

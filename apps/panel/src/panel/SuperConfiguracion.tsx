@@ -21,6 +21,7 @@ import { RegalosPorZona } from './RegalosPorZona';
 import { MetasBono } from './MetasBono';
 import { VersionesApps } from './VersionesApps';
 import { AnunciosInternosConfig } from './AnunciosInternosConfig';
+import { EstadosPausaConfig } from './EstadosPausaConfig';
 import { SmsRespaldoViaje } from './SmsRespaldoViaje';
 import { CopiaBase } from './CopiaBase';
 import { PreguntaCorta } from './PreguntaCorta';
@@ -235,6 +236,7 @@ export function SuperConfiguracion({
       {/* C-AVISO-ACTUALIZAR: la última versión de cada app en la tienda y la mínima que sirve. */}
       {base && puedeVer('config.ver') ? <VersionesApps idioma={idioma} /> : null}
       {/* C-ANUNCIOS-CON-TOPE: el interruptor de los anuncios emergentes de la web y las apps. */}
+      {base && puedeVer('config.ver') ? <EstadosPausaConfig idioma={idioma} /> : null}
       {base && puedeVer('config.ver') ? <AnunciosInternosConfig idioma={idioma} /> : null}
       {/* C-SMS-RESPALDO-VIAJE: el SMS al pasajero que no tiene avisos (interruptor y lo de hoy). */}
       {base && puedeVer('config.ver') ? <SmsRespaldoViaje idioma={idioma} /> : null}

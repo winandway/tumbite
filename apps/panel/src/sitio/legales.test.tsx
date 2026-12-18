@@ -819,3 +819,38 @@ describe('C-PRIVACIDAD-FLEET-PARTNER: la política cuenta qué ve el Fleet Partn
     }
   });
 });
+
+describe('C-PRIVACIDAD-AMBULANCIA: la política cuenta qué recibe el dueño de una ambulancia y qué guardamos', () => {
+  const seccion = (d: typeof PRIVACIDAD.es, n: string) =>
+    texto({ secciones: d.secciones.filter((x) => x.titulo.startsWith(`${n}.`)) });
+  it('(es) secciones 2, 4 y 5: lo que registra el dueño, lo que se envía y que Divoox no cobra', () => {
+    expect(seccion(PRIVACIDAD.es, '2')).toMatch(
+      /Ambulancia \(donde está disponible\).*placa.*fotos.*permiso sanitario.*seguro.*celular de contacto.*clientes de tu zona.*Todo se borra cuando borras tu cuenta/,
+    );
+    expect(seccion(PRIVACIDAD.es, '4')).toMatch(
+      /Ambulancia \(clientes.*tu ubicación en ese momento.*tu celular.*dueño de esa ambulancia.*Divoox no despacha ambulancias/,
+    );
+    const s5 = seccion(PRIVACIDAD.es, '5');
+    expect(s5).toMatch(
+      /proveedor independiente y no Divoox, tu celular y tu ubicación para que te llame.*Divoox no cobra ni fija el precio.*Se borra con tu cuenta/,
+    );
+    expect(s5).toMatch(
+      /Si eres dueño de una ambulancia.*clientes de tu zona.*placa, fotos, permiso sanitario, seguro y celular/,
+    );
+  });
+  it('(en) sections 2, 4 and 5: what the owner registers, what is sent, and that Divoox does not charge', () => {
+    expect(seccion(PRIVACIDAD.en, '2')).toMatch(
+      /Ambulance \(where available\).*license plate.*photos.*health permit.*insurance.*contact phone number.*Customers in your zone.*deleted when you delete your account/,
+    );
+    expect(seccion(PRIVACIDAD.en, '4')).toMatch(
+      /Ambulance \(customers.*your location at that moment.*your phone number.*owner of that ambulance.*Divoox does not dispatch ambulances.*911/,
+    );
+    const s5 = seccion(PRIVACIDAD.en, '5');
+    expect(s5).toMatch(
+      /independent provider and not Divoox, so they can call you.*does not charge for it or set the price.*deleted with your account/,
+    );
+    expect(s5).toMatch(
+      /If you own an ambulance.*customers in your zone.*license plate, photos, health permit, insurance, and phone number/,
+    );
+  });
+});

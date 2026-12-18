@@ -152,12 +152,27 @@ export type OpcionesCopia = {
  * nunca borre ni se mezcle con la de otra. Producción y el sitio de pruebas usan el suyo tal cual.
  */
 export function almacenDeCopias(
-  env: Pick<Env, 'BUCKET' | 'VISTA_PREVIA_BASE'>,
+  env: Pick<Env, 'BUCKET' | 'VISTA_PREVIA_BASE' | 'CELDA'>,
 ): R2Bucket | undefined {
   const b = env.BUCKET;
+  if (!b) return b;
   const vista = env.VISTA_PREVIA_BASE;
-  if (!b || !vista) return b;
-  const pre = `vistas-previas/${vista}/`;
+  // C-BASE-POR-PAIS: cada estado guarda sus copias aparte (`respaldos-celdas/<CELDA>/…`), con las
+  // mismas claves de adentro; así la copia, la vuelta, la salud y el panel quedan por estado y la
+  // copia de un estado nunca cae en `respaldos/` de la central.
+  const celda =
+    env.CELDA && (/^[A-Z]{2}$/.test(env.CELDA) || /^[A-Z]{2}-[A-Z]{3}$/.test(env.CELDA))
+      ? env.CELDA
+      : null;
+  if (!vista && !celda) return b;
+  return almacenConPrefijo(
+    b,
+    `${vista ? `vistas-previas/${vista}/` : ''}${celda ? `respaldos-celdas/${celda}/` : ''}`,
+  );
+}
+
+/** El almacén visto desde una carpeta: las claves de adentro no llevan el prefijo. */
+export function almacenConPrefijo(b: R2Bucket, pre: string): R2Bucket {
   const quitar = (k: string) => (k.startsWith(pre) ? k.slice(pre.length) : k);
   const vistaDelAlmacen = {
     put: (k: string, v: string, o?: R2PutOptions) => b.put(pre + k, v, o),

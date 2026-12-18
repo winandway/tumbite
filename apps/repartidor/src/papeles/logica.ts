@@ -3,6 +3,7 @@ import {
   type Idioma,
   type PapelDelConductor,
   type PasoVerificacion,
+  casillaSeguro,
   hormaDePaso,
   textosDePaso,
 } from '@tumbite/compartido';
@@ -162,7 +163,7 @@ const TITULOS = {
       ['Tu licencia, por el frente', 'Vigente y con todos los datos a la vista.'],
     ],
     ['licencia_reverso', ['Tu licencia, por el reverso', 'Dale la vuelta y tómala completa.']],
-    ['seguro', ['Tu seguro', 'Vigente y con las fechas a la vista.']],
+    ['seguro', ['', 'Vigente y con las fechas a la vista.']],
   ]),
   en: new Map<PasoVerificacion, [string, string]>([
     ['cara', ['Your face', 'Facing the camera, in good light. It becomes your profile photo.']],
@@ -170,7 +171,7 @@ const TITULOS = {
     ['doc_reverso', ['Your ID, back', 'Flip it over and capture the whole card.']],
     ['licencia_frente', ['Your license, front', 'Valid, with every detail visible.']],
     ['licencia_reverso', ['Your license, back', 'Flip it over and capture the whole card.']],
-    ['seguro', ['Your insurance', 'Valid, with the dates visible.']],
+    ['seguro', ['', 'Valid, with the dates visible.']],
   ]),
 };
 
@@ -178,7 +179,11 @@ const TITULOS = {
 export function textosDelPaso(paso: PasoVerificacion, pais: string | null, idioma: Idioma) {
   const ingles = idioma === 'en';
   const base = textosDePaso(paso, pais, ingles);
-  const [titulo, ayuda] = (ingles ? TITULOS.en : TITULOS.es).get(paso) ?? [base.nombre, ''];
+  const [tituloFijo, ayudaFija] = (ingles ? TITULOS.en : TITULOS.es).get(paso) ?? [base.nombre, ''];
+  // C-SEGURO-NO-CERTIFICADO: el seguro dice qué papel va y cuál no, con el nombre de su país.
+  const casilla = paso === 'seguro' ? casillaSeguro(pais, ingles) : null;
+  const titulo = casilla ? casilla.nombre : tituloFijo;
+  const ayuda = casilla ? `${casilla.ayuda} ${ayudaFija}` : ayudaFija;
   const lado =
     paso === 'doc_frente' || paso === 'licencia_frente'
       ? ingles

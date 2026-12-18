@@ -20,6 +20,8 @@
  * Una sola pieza para el servidor, Driver y el panel. Nada de esto vive en condiciones sueltas.
  */
 
+import { casillaSeguro } from './seguroUnico';
+
 /** Lo que se puede exigir para empezar. «cara» es la foto de la cara (seguridad del pasajero). */
 export const PAPELES_PARA_EMPEZAR = ['cara', 'identidad', 'licencia', 'seguro'] as const;
 export type PapelParaEmpezar = (typeof PAPELES_PARA_EMPEZAR)[number];
@@ -295,9 +297,6 @@ export function textosDePaso(
   const us = (pais ?? '').toUpperCase() === 'US';
   const doc = ingles ? 'ID' : pe ? 'DNI' : us ? 'identificación' : 'cédula';
   const Doc = `${doc.charAt(0).toUpperCase()}${doc.slice(1)}`;
-  // C-SEGURO-UNICO: «Seguro» a secas, en todos los países.
-  const seguro = ingles ? 'insurance' : 'seguro';
-  const Seguro = `${seguro.charAt(0).toUpperCase()}${seguro.slice(1)}`;
   const t = (titulo: string, nombre: string, frase: string, cola = '') => ({
     titulo,
     nombre,
@@ -321,10 +320,23 @@ export function textosDePaso(
       return ingles
         ? t('LICENSE · BACK', 'License (back)', 'the back of your license')
         : t('LICENCIA · REVERSO', 'Licencia (reverso)', 'el reverso de tu licencia');
-    case 'seguro':
+    case 'seguro': {
+      // C-SEGURO-NO-CERTIFICADO: la casilla dice qué papel va (la póliza) y cuál no (el certificado médico).
+      const casilla = casillaSeguro(pais, ingles);
       return ingles
-        ? t('INSURANCE', Seguro, `your ${seguro}`, ', with the dates visible')
-        : t('SEGURO', Seguro, `tu ${seguro}`, ', con las fechas a la vista');
+        ? t(
+            'INSURANCE',
+            casilla.nombre,
+            'your vehicle insurance policy',
+            ', with the dates visible',
+          )
+        : t(
+            'SEGURO',
+            casilla.nombre,
+            'la póliza de seguro de tu vehículo',
+            ', con las fechas a la vista',
+          );
+    }
     case 'cara':
       return ingles
         ? {

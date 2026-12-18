@@ -2,6 +2,7 @@ import { PAUSA_SIN_SENAL_MINUTOS } from '@tumbite/compartido';
 import { Hono } from 'hono';
 import { z } from 'zod';
 import { sha256 } from './cripto';
+import { baseDeSesion } from './celdas';
 import type { Env } from './env';
 import { repartirOperaciones } from './operaciones';
 import { SQL_HAY_COMIDA_POR_REPARTIR, repartirOfertas } from './rutas/operacion';
@@ -308,12 +309,17 @@ export async function responderPreguntaCorta(c: Ctx) {
   const sesionId = await sha256(token);
   const recurso = pedido ? `p:${pedido}` : viaje ? `v:${viaje}` : undefined;
   const leerApp = () => consultaDe(db, sesionId, app, recurso);
-  // Una sola llamada: la sesión y lo de la app, juntas.
-  const [rs, ra] = await db.batch([consultaSesion(db, sesionId), leerApp()]);
+  // Una sola llamada: la sesión y lo de la app, juntas. C-BASE-POR-PAIS: si la sesión vive en otra
+  // base que los datos (la mirada del equipo a un estado), van en dos llamadas, cada una a la suya.
+  const dbSesion = baseDeSesion(c.env) ?? db;
+  const [rs, ra] =
+    dbSesion === db
+      ? await db.batch([consultaSesion(db, sesionId), leerApp()])
+      : [await consultaSesion(dbSesion, sesionId).all(), await leerApp().all()];
   const sesion = rs?.results[0] as FilaSesion | undefined;
   if (!sesion) {
     // Como la sesión normal (C-SESION-OTRO-TELEFONO): si el servidor la cerró, el 401 dice por qué.
-    const cerrada = await db
+    const cerrada = await dbSesion
       .prepare('SELECT motivo FROM sesiones_cerradas WHERE id = ?')
       .bind(sesionId)
       .first<{ motivo: string }>()

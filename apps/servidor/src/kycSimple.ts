@@ -94,6 +94,8 @@ export type LecturaDoc = {
   confianza: number | null;
   /** C-FOTO-CON-CAMISA: en la cara, si la lectura vio a la persona sin camisa (`si`) o con duda. */
   sinCamisa?: 'si' | 'duda';
+  /** C-SEGURO-NO-CERTIFICADO: en la casilla del seguro, la lectura vio el certificado médico vial. */
+  certificadoMedico?: boolean;
   /**
    * C-SIN-LECTURA-CON-MOTIVO: en una foto sin lectura, por qué (para decirlo en la ficha en vez de
    * «sin lectura automática»): `aviso_anterior`, `sin_permiso`, `espera_si`, `tope_dia` o `proveedor`.
@@ -291,6 +293,8 @@ type Lectura = {
   numero?: string;
   vence?: string;
   vencido?: string;
+  /** C-SEGURO-NO-CERTIFICADO: en la casilla del seguro, la lectura vio el certificado médico vial. */
+  certificadoMedico?: boolean;
 };
 
 function leer(texto: string | undefined): Lectura | null {
@@ -507,6 +511,9 @@ export async function fichaKyc(db: D1Database, id: string, env?: Env): Promise<F
         : paso === 'cara' && camisa
           ? { sinCamisa: camisa.sinCamisa }
           : {}),
+      ...(paso === 'seguro' && cruda?.certificadoMedico === true
+        ? { certificadoMedico: true }
+        : {}),
     };
   };
   const pedidaDe = (pasos: readonly PasoVerificacion[]) =>
@@ -526,6 +533,8 @@ export async function fichaKyc(db: D1Database, id: string, env?: Env): Promise<F
           legible: typeof cruda?.legible === 'boolean' ? cruda.legible : null,
           otraClase: Boolean(f.ia_clase) && f.ia_clase !== claseDePaso(paso),
           opcional: e.opcionales.includes(paso),
+          certificadoMedico: cruda?.certificadoMedico === true,
+          conMarcaCertificado: typeof cruda?.certificadoMedico === 'boolean',
         },
       ];
     });
@@ -885,6 +894,7 @@ export function lecturaDocDePapel(
     vence: l.vence,
     vencido: Boolean(l.vence && l.vence <= hoy),
     confianza: l.confianza,
+    ...(l.tipo === 'seguro' && l.certificadoMedico ? { certificadoMedico: true } : {}),
   };
 }
 

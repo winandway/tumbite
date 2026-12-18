@@ -1,4 +1,9 @@
-import { anotarEnDirectorio, prefijoDeSesion } from '../celdas';
+import {
+  anotarEnDirectorio,
+  prefijoDeSesion,
+  refrescarDirectorio,
+  tomadoEnOtraBase,
+} from '../celdas';
 import { codigoDeEquipoParaComercio, ligarComercio } from '../comerciosEquipo';
 import { anotarComercioDeGerente, esCodigoDeGerente } from '../ciudadDeSuGerente';
 import { anotarClienteDeGerente } from '../clientesGerente';
@@ -123,7 +128,8 @@ import {
 } from '../cuentaPais';
 import { unirLineaQueEspera } from '../lineas';
 import { asignarCiudadElegida } from '../ciudadConductor';
-import { leerLugarDeFuera, zonaSegunRol } from '../lugarEspera';
+import { leerLugarDeFuera } from '../lugarEspera';
+import { zonaDelRegistro } from '../zonaDelRegistro';
 import { invitacionGerente } from '../invitacionGerente';
 import { ciudadDelNegocio } from '../negocioCiudad';
 import {
@@ -477,6 +483,15 @@ cuentas.post('/registro', async (c) => {
       409,
       'correo_con_cuenta',
     );
+  // C-BASE-POR-PAIS (fase 2): el correo de una cuenta que vive en OTRA base (otro estado o la
+  // central) tampoco abre una segunda cuenta. Sin celdas encendidas no lee nada.
+  if (await tomadoEnOtraBase(c.env, { correo: d.correo }))
+    throw new ErrorDatos(
+      'Ya existe una cuenta con ese correo. Entra con tu contraseña.',
+      'correo',
+      409,
+      'correo_con_cuenta',
+    );
   // El mismo teléfono no abre dos cuentas del mismo tipo (un repartidor puede pedir como cliente).
   // C-CUENTA-UNICA-CELULAR (27 nov 2026): en las apps de la cuenta única, tampoco una de cliente y otra
   // de conductor: el celular de una cuenta de persona lleva a entrar con ella (nunca a una duplicada).
@@ -544,28 +559,13 @@ cuentas.post('/registro', async (c) => {
   // ubicación de la red ya no decide (la persona dijo dónde vive).
   const produccion = entornoDeHost(new URL(c.req.url).host) === 'produccion';
   // C-LUGAR-CLIENTE-CON-SERVICIO: el cliente, con la regla de su inicio; el conductor, con la suya.
-  const zonaLugar = lugar ? await zonaSegunRol(db, rol, lugar, produccion) : null;
-  const zonaCuenta =
-    rol === 'repartidor'
-      ? (invitacion?.zonaId ??
-        (lugar
-          ? (zonaLugar?.id ?? null)
-          : // C-SIN-ZONA-VISIBLE: sin invitación, la ciudad de la ubicación del registro (solo si cae
-            // en una zona). Si no, «sin zona»: nunca una ciudad por defecto.
-            await zonaPorUbicacionDelRegistro(
-              db,
-              (c.req.raw as { cf?: { latitude?: unknown; longitude?: unknown } }).cf,
-            )))
-      : // C-SIN-CIUDAD-NO-EXISTE: el cliente y el negocio también nacen con la zona de su ciudad (la
-        // de su lugar; sin lugar, la de la ubicación del registro). Sin ninguna, la app y la web se la
-        // piden al entrar y no lo dejan pasar sin elegirla.
-        (zonaLugar?.id ??
-        (lugar
-          ? null
-          : await zonaPorUbicacionDelRegistro(
-              db,
-              (c.req.raw as { cf?: { latitude?: unknown; longitude?: unknown } }).cf,
-            )));
+  // C-BASE-POR-ESTADO: la misma pieza decide en la entrada la base del estado donde nace la cuenta.
+  const { zonaId: zonaCuenta, zonaLugar } = await zonaDelRegistro(
+    db,
+    { rol, lugar, invitacion },
+    (c.req.raw as { cf?: { latitude?: unknown; longitude?: unknown } }).cf,
+    produccion,
+  );
   // C-EQUIPO-CODIGO-NO-SE-PIERDE (29 nov 2026, el equipo de Yuswaldo en cero): el código de una
   // línea solo vale en su ciudad, y eso se comprobaba DESPUÉS de crear la cuenta, dentro de un
   // `catch` que solo escribía en la consola: la cuenta quedaba sin equipo y el líder nunca se
@@ -1952,6 +1952,8 @@ cuentas.put('/telefono', async (c) => {
     .prepare('UPDATE usuarios SET telefono = ?, telefono_canonico = ? WHERE id = ?')
     .bind(tel.telefono, tel.canonico, u.id)
     .run();
+  // C-BASE-POR-PAIS: el directorio central sigue al celular nuevo (entrar con él lo encuentra).
+  await refrescarDirectorio(c.env, u.id);
   await anularCodigoAnterior(db, u.id);
   const p = await puertaTelefono(c.env, db, u.id);
   return c.json({ puerta: p });
@@ -2166,13 +2168,16 @@ cuentas.post('/correo', async (c) => {
   if (d.correo === u.correo.toLowerCase()) return c.json({ usuario: usuarioPublico(u) });
   await exigirCorreoQueRecibe(c.req.url, d.correo);
   const existe = await db.prepare('SELECT 1 FROM usuarios WHERE correo = ?').bind(d.correo).first();
-  if (existe) throw new ErrorDatos('Ya existe una cuenta con ese correo.', 'correo', 409);
+  if (existe || (await tomadoEnOtraBase(c.env, { correo: d.correo })))
+    throw new ErrorDatos('Ya existe una cuenta con ese correo.', 'correo', 409);
   // C-CORREO-HONESTO: una dirección que ya rebotó no se acepta (no recibiría el enlace).
   if (await correoRebotado(c.env, d.correo)) throw new ErrorDatos(CORREO_NO_EXISTE, 'correo', 422);
   await db
     .prepare('UPDATE usuarios SET correo = ?, correo_confirmado_en = NULL WHERE id = ?')
     .bind(d.correo, u.id)
     .run();
+  // C-BASE-POR-PAIS: el directorio central sigue al correo nuevo.
+  await refrescarDirectorio(c.env, u.id);
   exigirEnvio(
     await mandarConfirmacion(c.env, db, {
       id: u.id,
