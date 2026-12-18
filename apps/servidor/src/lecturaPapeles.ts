@@ -45,6 +45,8 @@ export type LecturaPapel = {
   /** Solo en el título: el dueño leído y si es el mismo conductor. */
   titular: string;
   coincide: TitularCoincide;
+  /** C-SEGURO-NO-CERTIFICADO: en la casilla del seguro subió su certificado médico vial. */
+  certificadoMedico?: boolean;
 };
 
 export type TitularCoincide = 'si' | 'no' | 'sin_titular';
@@ -319,6 +321,7 @@ export async function lecturasDePapeles(
       nombre: texto('nombre'),
       titular: r.titular,
       coincide: coincide === 'si' || coincide === 'no' ? coincide : 'sin_titular',
+      certificadoMedico: j.certificadoMedico === true,
     });
   }
   return salida;
@@ -336,5 +339,6 @@ export function fotoAutoDePapel(l: LecturaPapel, paso: string, esperada: string)
     legible: l.legible,
     otraClase: Boolean(l.clase) && l.clase !== esperada,
     opcional: false,
+    certificadoMedico: l.certificadoMedico === true,
   };
 }

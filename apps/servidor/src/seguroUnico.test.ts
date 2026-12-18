@@ -5,6 +5,7 @@ import {
   CIUDAD_PRUEBAS_VENEZUELA as CCS,
   DOCUMENTOS_VEHICULO_PASAJEROS,
   NOMBRE_SEGURO,
+  casillaSeguro,
   listaPapelesDeFabrica,
   nombreDePapel,
   normalizarLista,
@@ -37,8 +38,11 @@ describe('C-SEGURO-UNICO: un solo papel, «Seguro»', () => {
         expect(p.vence, pais).toBe(true);
       }
       for (const ingles of [false, true]) {
+        // C-SEGURO-NO-CERTIFICADO (18 dic 2026): el paso de la cámara dice qué papel va (la póliza
+        // del vehículo, con el nombre de su país) y nunca habla de pasajeros ni de coberturas.
         const t = textosDePaso('seguro', pais, ingles);
-        expect(t.nombre, pais).toBe(ingles ? 'Insurance' : 'Seguro');
+        expect(t.nombre, pais).toBe(casillaSeguro(pais, ingles).nombre);
+        expect(t.nombre, pais).not.toMatch(/pasajer|passenger|cubre|cover/i);
       }
     }
     expect(nombreDePapel('seguro', 'es')).toBe('Seguro');

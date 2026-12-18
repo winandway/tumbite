@@ -55,6 +55,8 @@ export type FotoAuto = {
   otraClase: boolean;
   /** Su país no la exige (el reverso de Venezuela). */
   opcional: boolean;
+  /** C-SEGURO-NO-CERTIFICADO: en la casilla del seguro subió su certificado médico vial. */
+  certificadoMedico?: boolean;
 };
 
 export type DocAuto = {
@@ -113,7 +115,7 @@ export const MOTIVOS_AUTO = [
 ] as const;
 export type MotivoAuto = (typeof MOTIVOS_AUTO)[number];
 
-export type MotivoPedir = 'ilegible' | 'otro_documento' | 'no_es_vehiculo';
+export type MotivoPedir = 'ilegible' | 'otro_documento' | 'no_es_vehiculo' | 'certificado_medico';
 
 export type PlanAuto = {
   aprobar: { clave: ClaveAuto; venceEn: string | null }[];
@@ -142,6 +144,10 @@ export function fotoMala(d: DocAuto): MotivoPedir | null {
   if (d.clave === 'licencia_otra') return null;
   if (d.clave === 'foto_frente' || d.clave === 'foto_interior')
     return d.ia && d.ia.color === 'rojo' && alta(d.ia.confianza) ? 'no_es_vehiculo' : null;
+  // C-SEGURO-NO-CERTIFICADO: el certificado médico en la casilla del seguro se pide otra vez con su
+  // motivo propio, amable (es una confusión, no una trampa). Nunca se aprueba.
+  if (d.clave === 'seguro' && d.fotos.some((f) => f.certificadoMedico && !f.opcional))
+    return 'certificado_medico';
   for (const f of d.fotos) {
     if (f.opcional || f.color === 'sin_ia' || f.color === 'verde') continue;
     if (f.otraClase && alta(f.confianza)) return 'otro_documento';
@@ -268,5 +274,10 @@ export const TEXTO_PEDIR: Record<MotivoPedir, { es: string; en: string }> = {
   no_es_vehiculo: {
     es: 'en la foto no se ve tu vehículo. Tómale la foto al vehículo de verdad, completo y de cerca',
     en: 'the photo doesn’t show your vehicle. Take a photo of the real vehicle, whole and up close',
+  },
+  // C-SEGURO-NO-CERTIFICADO: la de su país (con el nombre de allá) sale de `avisoCertificadoMedico`.
+  certificado_medico: {
+    es: 'ese es tu certificado médico. Aquí va la póliza de seguro de tu vehículo, la que te dio tu aseguradora',
+    en: 'that’s your medical certificate for your driver’s license. Here we need your vehicle’s insurance policy, the one your insurance company gave you',
   },
 };
