@@ -68,7 +68,14 @@ export function titularCoincide(titular: string, nombres: readonly string[]): Ti
   return t.length >= 2 && t.every((p) => suyas.has(p)) ? 'si' : 'no';
 }
 
-type PorLeer = { id: string; conductor: string; tipo: TipoPapelLeido; clave: string };
+type PorLeer = {
+  id: string;
+  conductor: string;
+  tipo: TipoPapelLeido;
+  clave: string;
+  /** C-LECTOR-PAPELES: la placa escrita del vehículo (solo en sus papeles). */
+  placa?: string | null;
+};
 
 /**
  * Los papeles pendientes de estos conductores que nadie leyó. UNA consulta para toda la vuelta, sobre
@@ -88,13 +95,13 @@ export async function papelesPorLeer(
         AND f.paso = '${paso}' AND f.estado = 'vigente' AND f.ia_color != 'sin_ia')`;
   const { results } = await db
     .prepare(
-      `SELECT d.id, d.conductor_id AS conductor, 'licencia' AS tipo, d.clave
+      `SELECT d.id, d.conductor_id AS conductor, 'licencia' AS tipo, d.clave, NULL AS placa
          FROM conductor_documentos d
         WHERE d.conductor_id IN (${en}) AND d.estado = 'pendiente'
           AND d.tipo IN ('licencia_moto', 'licencia_conducir')
           AND ${yaLeida('d.id')} AND ${delAsistente('licencia_frente', 'd.conductor_id')}
        UNION ALL
-       SELECT vd.id, v.conductor_id AS conductor, vd.tipo, vd.clave
+       SELECT vd.id, v.conductor_id AS conductor, vd.tipo, vd.clave, v.placa
          FROM vehiculo_documentos vd JOIN vehiculos v ON v.id = vd.vehiculo_id
         WHERE v.conductor_id IN (${en}) AND vd.estado = 'pendiente' AND vd.tipo IN ('seguro', 'registro')
           AND ${yaLeida('vd.id')}
@@ -198,7 +205,7 @@ export async function leerPapelesPendientes(
       }
       const imagen = { bytes: new Uint8Array(await obj.arrayBuffer()), mime };
       if (p.tipo === 'registro') {
-        const l = await leerPlacaDeVehiculo(env, db, p.conductor, imagen);
+        const l = await leerPlacaDeVehiculo(env, db, p.conductor, imagen, p.placa);
         if (!l) {
           await guardar(db, p, {
             color: 'sin_ia',
