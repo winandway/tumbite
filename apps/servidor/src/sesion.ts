@@ -163,6 +163,19 @@ export const cargarSesion: MiddlewareHandler<{ Bindings: Env; Variables: Variabl
   // C-BASE-POR-PAIS (fase 2): la sesión se lee en la base de SU celda (la de su token), aunque los
   // datos de la petición vengan de otra (la mirada del equipo).
   const db = baseDeSesion(c.env);
+  // C-BASE-POR-PAIS (fase 2): la mirada a otra celda es solo del equipo interno y de los Gerentes de
+  // una zona de esa celda. Cualquier otra petición que la pida (o sin sesión válida): 403, sin leer
+  // ni escribir nada en la base que pidió. Vale IGUAL para la sesión que sale de la memoria
+  // (C-ESCUDO-BASE): por eso las dos salidas pasan por aquí.
+  const seguir = async () => {
+    if (esMirada(c.env)) {
+      const u = c.get('usuario');
+      if (!u || !(await puedeMirar(c.env, u)))
+        return c.json({ error: 'No tienes acceso a esa región.' }, 403);
+      await reflejarEnCelda(c.env.DB, u);
+    }
+    await next();
+  };
   if (token && db) {
     const sesionId = await sha256(token);
     const lectura = c.req.method === 'GET' || c.req.method === 'HEAD';
@@ -170,7 +183,7 @@ export const cargarSesion: MiddlewareHandler<{ Bindings: Env; Variables: Variabl
       const guardada = sesionesEnMemoria.get(sesionId);
       if (lectura && guardada && guardada.hasta > Date.now()) {
         c.set('usuario', { ...guardada.usuario });
-        return next();
+        return seguir();
       }
       if (!lectura) sesionesEnMemoria.delete(sesionId);
     }
@@ -280,16 +293,7 @@ export const cargarSesion: MiddlewareHandler<{ Bindings: Env; Variables: Variabl
       }
     }
   }
-  // C-BASE-POR-PAIS (fase 2): la mirada a otra celda es solo del equipo interno y de los Gerentes de
-  // una zona de esa celda. Cualquier otra petición que la pida (o sin sesión válida): 403, sin leer
-  // ni escribir nada en la base que pidió.
-  if (esMirada(c.env)) {
-    const u = c.get('usuario');
-    if (!u || !(await puedeMirar(c.env, u)))
-      return c.json({ error: 'No tienes acceso a esa región.' }, 403);
-    await reflejarEnCelda(c.env.DB, u);
-  }
-  await next();
+  return seguir();
 };
 
 /** ¿Puede esta sesión mirar la celda de la petición? El equipo, siempre; un Gerente, la de sus zonas. */
