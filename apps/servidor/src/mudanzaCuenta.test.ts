@@ -199,6 +199,21 @@ describe('la cuenta viaja con la persona (C-MODO-VISITANTE)', { timeout: 60_000 
         .bind(rosa.id)
         .run(),
     ).rejects.toThrow(/cuenta_vive_en_otra_base/);
+    // C-REFLEJO-NO-REVIVE: tampoco se le puede devolver una clave aquí (cambiarla en la base equivocada,
+    // un guion que rearma sus cuentas): la cuenta viviría en dos bases y su dinero se partiría.
+    await expect(
+      m.DB.prepare("UPDATE usuarios SET clave_hash = 'otra-clave' WHERE id = ?")
+        .bind(rosa.id)
+        .run(),
+    ).rejects.toThrow(/cuenta_vive_en_otra_base/);
+    await expect(
+      m.DB.prepare(
+        `INSERT INTO usuarios (id, correo, nombre, rol, clave_hash) VALUES (?, 'x@prueba.invalid', 'X', 'cliente', 'otra')
+         ON CONFLICT(id) DO UPDATE SET clave_hash = excluded.clave_hash`,
+      )
+        .bind(rosa.id)
+        .run(),
+    ).rejects.toThrow(/cuenta_vive_en_otra_base/);
     // La central sabe dónde vive ahora: el directorio y su sesión.
     expect(
       await m.contar(

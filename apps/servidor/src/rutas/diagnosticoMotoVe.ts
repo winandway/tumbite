@@ -95,6 +95,43 @@ export function rutasMotoVenezuela(diagnostico: App) {
   });
 }
 
+/**
+ * C-REFLEJO-NO-REVIVE: si una vuelta anterior dejó una cuenta del guion viviendo en otro estado (el
+ * conductor aceptó allá y su cuenta viajó), vuelve a casa con una mudanza de verdad antes de rearmarla.
+ * Rearmarla encima del reflejo la dejaría viva en dos bases (y la base ya no lo permite).
+ */
+async function traerACasa(env: Env, central: D1Database, ids: string[]): Promise<void> {
+  const { celdasEncendidas, baseDeCelda } = await import('../celdas');
+  if (!celdasEncendidas(env).size) return;
+  const { results } = await central
+    .prepare(
+      `SELECT d.usuario_id, d.celda FROM directorio_cuentas d
+        JOIN usuarios u ON u.id = d.usuario_id AND u.clave_hash = '!reflejo'
+       WHERE d.usuario_id IN (SELECT value FROM json_each(?))`,
+    )
+    .bind(JSON.stringify(ids))
+    .all<{ usuario_id: string; celda: string }>();
+  if (!results.length) return;
+  const { mudarCuenta, porQueNoViaja } = await import('../mudanzaCuenta');
+  for (const f of results) {
+    const celda = f.celda as Parameters<typeof baseDeCelda>[1];
+    const origen = baseDeCelda(env, celda);
+    if (!origen) throw new ErrorDatos(`La base de ${f.celda} no está conectada.`, undefined, 409);
+    const motivo = await porQueNoViaja(origen, f.usuario_id);
+    if (motivo)
+      throw new ErrorDatos(
+        `La cuenta de pruebas ${f.usuario_id} sigue en ${f.celda} (${motivo}): ciérralo primero.`,
+        undefined,
+        409,
+      );
+    await mudarCuenta(
+      { central, origen, destino: central, celdaOrigen: celda },
+      f.usuario_id,
+      null,
+    );
+  }
+}
+
 function rutasMotoDePais(diagnostico: App, p: PaisDePruebas) {
   const CUENTAS = p.cuentas;
   const marca = CUENTAS.conductor.slice(0, 7);
@@ -104,6 +141,7 @@ function rutasMotoDePais(diagnostico: App, p: PaisDePruebas) {
     const clave = `${p.pais === 'VE' ? 'Ve' : 'Pe'}-${nuevoToken().slice(0, 16)}-9`;
     const hash = await hashClave(clave);
     const ids = [cliente, conductor, sinSaldo, equipo];
+    await traerACasa(c.env, db, ids);
     const tokens = ids.map(() => nuevoToken());
     const huellas = await Promise.all(tokens.map((t) => sha256(t)));
     const usuario = (id: string, rol: string, nombre: string) =>

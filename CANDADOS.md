@@ -1093,6 +1093,7 @@ commit regenera este índice solo (C-CANDADOS-UN-ARCHIVO).
 - [C-REFERIDOS-EQUIPOS](docs/candados/C-REFERIDOS-EQUIPOS.md) · C-REFERIDOS-EQUIPOS · Referidos de conductores y clientes, y equipos con su líder (17 nov 2026) — todos los países, piloto Venezuela
 - [C-REFERIDOS-SIN-TRAMPA](docs/candados/C-REFERIDOS-SIN-TRAMPA.md) · C-REFERIDOS-SIN-TRAMPA · Arreglos del dictamen del revisor a referidos y regalos (18 nov 2026) — todos los países
 - [C-REFERIDOS](docs/candados/C-REFERIDOS.md) · C-REFERIDOS — «Invita a un amigo» (CLI-7, 2 nov 2026) — todos los países (crédito en dólares)
+- [C-REFLEJO-NO-REVIVE](docs/candados/C-REFLEJO-NO-REVIVE.md) · C-REFLEJO-NO-REVIVE · una cuenta mudada nunca vuelve a vivir en la base vieja fuera de una mudanza (18 dic 2026, hallado en el ensayo de cuentas cruzadas de Gerencia) — Venezuela y todos · servidor
 - [C-REGALAR-PEDIDO](docs/candados/C-REGALAR-PEDIDO.md) · C-REGALAR-PEDIDO (2 nov 2026) — todos los países
 - [C-REGALO-AL-APROBAR](docs/candados/C-REGALO-AL-APROBAR.md) · C-REGALO-AL-APROBAR · El saldo de arranque llega al quedar aprobado, sin cargarlo a mano (10 dic 2026, reclamos de El Vigía) — todos los países · servidor
 - [C-REGALO-AL-MIRAR](docs/candados/C-REGALO-AL-MIRAR.md) · C-REGALO-AL-MIRAR · El conductor que termina lo suyo recibe el regalo de arranque al abrir Driver (30 nov 2026) — todos los países · servidor

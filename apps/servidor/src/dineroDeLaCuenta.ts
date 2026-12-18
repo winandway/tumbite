@@ -40,6 +40,24 @@ export const CUENTA_EN_OTRA_BASE = 'cuenta_vive_en_otra_base';
 export const MENSAJE_CUENTA_EN_OTRA_BASE =
   'Esta cuenta acaba de cambiar de ciudad. Vuelve a cargar la pantalla e inténtalo otra vez.';
 export function disparadoresDineroSinReflejos(tablas: ReadonlySet<string>): string[] {
+  // C-REFLEJO-NO-REVIVE (18 dic 2026): un reflejo solo vuelve a ser la cuenta de verdad dentro de una
+  // mudanza (que copia sin disparadores). Si algo le pusiera una clave aquí (cambiar la clave desde el
+  // panel en la base equivocada, un guion que rearma sus cuentas), la cuenta viviría en dos bases y su
+  // dinero se partiría: la base lo rechaza.
+  const revive = tablas.has('usuarios')
+    ? [
+        `CREATE TRIGGER IF NOT EXISTS usuarios_reflejo_no_revive
+BEFORE UPDATE OF clave_hash ON usuarios
+WHEN OLD.clave_hash = '!reflejo' AND NEW.clave_hash IS NOT '!reflejo'
+BEGIN
+  SELECT RAISE(ABORT, '${CUENTA_EN_OTRA_BASE}');
+END`,
+      ]
+    : [];
+  return [...revive, ...dineroSinReflejos(tablas)];
+}
+
+function dineroSinReflejos(tablas: ReadonlySet<string>): string[] {
   return [...DINERO_DE_LA_CUENTA]
     .filter(([t]) => tablas.has(t))
     .map(
