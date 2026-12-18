@@ -273,6 +273,22 @@ export const viajePorMoverSql = (conductor: string, columnas: string) =>
       AND ${puedeRecibirOferta('o.id', conductor)}
     LIMIT 1`;
 
+/**
+ * C-DESPACHO-LIVIANO (18 dic 2026) — todos los países · servidor. Las condiciones de `viajePorMoverSql`
+ * que no necesitan la vista de conductores elegibles: el conductor sin ocupación ni oferta abierta, y en
+ * su zona (la de la vista es `d.zona_id`, la del conductor) un viaje que busca sin oferta abierta. Si una
+ * falla, aquella consulta no hallaría nada. Preparar la vista en D1 cuesta unos 2 ms y pasaba en cada
+ * sondeo de ofertas de las Driver de antes de la pregunta corta, aunque no hubiera ningún viaje.
+ */
+export const HAY_VIAJE_POR_MOVER_SQL = `SELECT 1 AS hay FROM repartidores r
+  WHERE r.usuario_id = ?1
+    AND NOT EXISTS (SELECT 1 FROM conductor_ocupacion x WHERE x.conductor_id = ?1)
+    AND NOT EXISTS (SELECT 1 FROM ofertas_operacion a WHERE a.conductor_id = ?1 AND a.estado = 'ofrecida'
+                      AND a.expira_en > datetime('now'))
+    AND EXISTS (SELECT 1 FROM operaciones o WHERE o.zona_id = r.zona_id AND o.estado_general = 'buscando'
+                  AND NOT EXISTS (SELECT 1 FROM ofertas_operacion f WHERE f.operacion_id = o.id
+                                    AND f.estado = 'ofrecida' AND f.expira_en > datetime('now')))`;
+
 async function moverDespachoSiToca(
   c: Ctx,
   conductorId: string,
@@ -282,7 +298,18 @@ async function moverDespachoSiToca(
   // C-TURNO-REPARTO: si hay un viaje que puede recibir, va primero en la vuelta, y la vuelta suma los
   // de su ciudad más cercanos a él (la cercanía se calcula en memoria: aquí basta uno, como antes).
   // C-MENOS-LLAMADAS: esta pregunta viaja junta con sus ofertas (`junta`); el despacho usa la base suelta.
-  const hay = await junta
+  // C-DESPACHO-LIVIANO: primero lo que no prepara la vista (viaja junto con las ofertas); la vista, solo
+  // si puede haber un viaje que mover.
+  const puede = await junta
+    .prepare(HAY_VIAJE_POR_MOVER_SQL)
+    .bind(conductorId)
+    .first<{ hay: number }>()
+    .catch((e: unknown) => {
+      console.error('viajes: ¿puede haber un viaje que mover?', e);
+      return null;
+    });
+  if (!puede) return false;
+  const hay = await db
     .prepare(
       viajePorMoverSql('?1', 'o.id, e.zona_id AS zona, e.servicio_id AS servicio, e.lat, e.lng'),
     )
