@@ -1165,7 +1165,8 @@ export const MENSAJES_EN = new Map<string, string>([
     'Algo salió mal de nuestro lado. Ya lo estamos revisando.',
     'Something went wrong on our end. We’re already looking into it.',
   ],
-  ['La base está ocupada, reintentando.', 'The system is busy. Retrying.'],
+  ['La base está ocupada, reintentando.', 'We’re very busy right now. Retrying…'],
+  ['Estamos con mucho movimiento. Reintentando…', 'We’re very busy right now. Retrying…'],
   [
     'Antes de conectarte, verifica tu identidad en «Mis datos y vehículo».',
     'Before going online, verify your identity in “My details and vehicle.”',

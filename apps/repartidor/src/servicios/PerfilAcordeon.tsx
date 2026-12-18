@@ -5,6 +5,7 @@ import {
   CALIDAD_FOTO_DOCUMENTO,
   DOCUMENTOS_VEHICULO_PASAJEROS,
   ErrorApi,
+  esErrorBaseOcupada,
   esMotocarga,
   esMotocarro,
   etiquetaCarroceria,
@@ -273,6 +274,8 @@ export function PerfilAcordeon({
   const [seguroEnPlazo, setSeguroEnPlazo] = useState(false);
   const [subiendo, setSubiendo] = useState('');
   const [error, setError] = useState('');
+  // C-BASE-OCUPADA-AMABLE: el aviso de «mucho movimiento» va en gris, nunca en rojo.
+  const [errorPasajero, setErrorPasajero] = useState(false);
   const ids = servicios.map((s) => s.servicioId).join(',');
   useEffect(() => {
     if (!abrirAgregar) return;
@@ -319,7 +322,10 @@ export function PerfilAcordeon({
       );
       setError('');
     } catch (x) {
-      setError(x instanceof ErrorApi ? x.message : String(x));
+      {
+        setErrorPasajero(esErrorBaseOcupada(x));
+        setError(x instanceof ErrorApi ? x.message : String(x));
+      }
     }
   }, [api, ids]);
   useEffect(() => {
@@ -349,7 +355,10 @@ export function PerfilAcordeon({
       await api.subirFoto(blob, ruta);
       await cargar();
     } catch (x) {
-      setError(x instanceof ErrorApi ? x.message : String(x));
+      {
+        setErrorPasajero(esErrorBaseOcupada(x));
+        setError(x instanceof ErrorApi ? x.message : String(x));
+      }
     } finally {
       setSubiendo('');
     }
@@ -362,7 +371,10 @@ export function PerfilAcordeon({
       await cargar();
       alCambiarVehiculo?.();
     } catch (x) {
-      setError(x instanceof ErrorApi ? x.message : String(x));
+      {
+        setErrorPasajero(esErrorBaseOcupada(x));
+        setError(x instanceof ErrorApi ? x.message : String(x));
+      }
     }
   }
 
@@ -373,7 +385,10 @@ export function PerfilAcordeon({
       await api.pedir('POST', `/datos/conductor/vehiculos/${id}/enviar`, {});
       await cargar();
     } catch (x) {
-      setError(x instanceof ErrorApi ? x.message : String(x));
+      {
+        setErrorPasajero(esErrorBaseOcupada(x));
+        setError(x instanceof ErrorApi ? x.message : String(x));
+      }
     }
   }
 
@@ -384,7 +399,10 @@ export function PerfilAcordeon({
       await api.pedir('POST', `/datos/conductor/vehiculos/${id}/retirar`, {});
       await cargar();
     } catch (x) {
-      setError(x instanceof ErrorApi ? x.message : String(x));
+      {
+        setErrorPasajero(esErrorBaseOcupada(x));
+        setError(x instanceof ErrorApi ? x.message : String(x));
+      }
     }
   }
 
@@ -645,7 +663,10 @@ export function PerfilAcordeon({
       {/* C-CAMBIAR-FOTO-PERFIL: junto a su foto verificada, en todos los países. */}
       {identidadOk ? <CambiarFotoPerfil /> : null}
       {error ? (
-        <Text style={{ color: COLOR.error, marginBottom: 8 }} accessibilityRole="alert">
+        <Text
+          style={{ color: errorPasajero ? COLOR.textoSuave : COLOR.error, marginBottom: 8 }}
+          accessibilityRole={errorPasajero ? undefined : 'alert'}
+        >
           {error}
         </Text>
       ) : null}
