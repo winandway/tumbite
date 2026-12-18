@@ -8,6 +8,7 @@ import { MENSAJES_EN_RETIROS_PAGO_MOVIL } from './mensajesEnRetirosPagoMovil';
 import { MENSAJES_EN_CREDITO } from './mensajesEnCredito';
 import { MENSAJES_EN_BANNERS } from './mensajesEnBanners';
 import { MENSAJES_EN_PANICO } from './mensajesEnPanico';
+import { MENSAJES_EN_PATRONES_PROGRAMADAS, MENSAJES_EN_PROGRAMADAS } from './mensajesEnProgramadas';
 import { MENSAJES_EN_CONTRATOS } from './mensajesEnContratos';
 import { MENSAJES_EN_CAMILA } from './mensajesEnCamila';
 import { MENSAJES_EN_PAPELES } from './mensajesEnPapeles';
@@ -624,6 +625,8 @@ export const MENSAJES_EN = new Map<string, string>([
   ...MENSAJES_EN_COPIA_BASE,
   ...MENSAJES_EN_PREGUNTA_CORTA,
   ...MENSAJES_EN_VIAJE_DIRECTO,
+  // C-PROGRAMADA-ANTICIPADA: las carreras programadas con aceptación anticipada.
+  ...MENSAJES_EN_PROGRAMADAS,
   // C-CAMBIAR-DESTINO (2 dic 2026): cambiar el destino con el viaje en curso.
   [
     'Este viaje ya no admite cambiar el destino.',
@@ -3576,6 +3579,7 @@ const dolaresEn = (s = '') =>
 export const MENSAJES_EN_PATRONES: [RegExp, (m: RegExpExecArray) => string][] = [
   ...MENSAJES_EN_PATRONES_COPIA_BASE,
   ...MENSAJES_EN_PATRONES_VIAJE_DIRECTO,
+  ...MENSAJES_EN_PATRONES_PROGRAMADAS,
   // C-GERENTE-DEL-ESTADO (13 dic 2026)
   [
     /^(.+) ya tiene su Gerente de todo el estado\.$/,

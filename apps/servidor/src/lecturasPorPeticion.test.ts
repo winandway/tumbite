@@ -489,7 +489,10 @@ describe('C-LECTURAS-VUELTA-RUTAS · las rutas de probar-staging.mjs con tope de
       // +24 (17 dic 2026, C-AMBULANCIA): un servicio más en el catálogo (la ruta lo recorre en seis
       // consultas, ya lo sumaba cada servicio nuevo) y tres claves nuevas hacia `usuarios` que el
       // borrado de las dos cuentas comprueba (dos lecturas por clave y por cuenta).
-      ['f1', 635 + 2 * objetosEsquema],
+      // +5 (17 dic 2026, C-PROGRAMADA-ANTICIPADA): borrar las dos cuentas de la ruta suelta también sus
+      // carreras programadas tomadas y borra sus ofertas y reservas (`ofertas_programadas` y
+      // `reservas_programadas`, por el índice del conductor).
+      ['f1', 640 + 2 * objetosEsquema],
       ['migraciones', 6_000, { paso: 'verificar' }],
       // +20 (19 nov 2026, C-PLAZO-PAPELES): el disparador de las habilitaciones lee la política del país.
       // +11 (22 nov 2026, C-RASTRO): cada vehículo nuevo deja el paso «vehículo» del registro (una lectura).
@@ -517,7 +520,9 @@ describe('C-LECTURAS-VUELTA-RUTAS · las rutas de probar-staging.mjs con tope de
       // borrado de las siete cuentas de la prueba comprueba su clave (una lectura por cuenta).
       // +38 (17 dic 2026, C-AMBULANCIA): un servicio más (Ambulancia, 14, como Carga) y sus dos tablas
       // nuevas que apuntan a usuarios (tres claves: el borrado de las siete cuentas comprueba cada una).
-      ['migraciones-prueba', 3_212],
+      // +14 (17 dic 2026, C-PROGRAMADA-ANTICIPADA): las dos tablas nuevas (`reservas_programadas` y
+      // `ofertas_programadas`) apuntan a usuarios; el borrado de las siete cuentas comprueba cada una.
+      ['migraciones-prueba', 3_226],
       // +600 (9 dic 2026, C-AVISO-ANTES-DE-DESCONECTAR): la vuelta real del reloj da el aviso
       // «¿Sigues conectado?» a los conductores de volumen sin señal (cada uno mira si tiene trabajo y
       // anota su aviso con la versión de su app). En producción es una vez por conductor sin señal.

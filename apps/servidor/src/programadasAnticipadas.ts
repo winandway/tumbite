@@ -1,4 +1,5 @@
 import { horasDeViajesFijos } from './rutas/viajesFijos';
+import { TEXTOS_ERROR_PROGRAMADAS } from './programadasTextos';
 import {
   type AjustesProgramadas,
   CARROCERIAS_PASAJEROS,
@@ -381,28 +382,6 @@ export async function ofrecerProgramadas(env: Env, db: D1Database) {
 
 export type ResultadoTomar = { resultado: 'tomada' | 'ya_es_tuya'; programadoId: string };
 
-const TEXTOS_ERROR = {
-  noDisponible: 'Esta carrera programada ya no está disponible.',
-  otro: 'Ya la tomó otro conductor.',
-  cerrada:
-    'Esta carrera ya está por empezar: se ofrece a los conductores conectados cerca de la hora.',
-  apagadas: 'Las carreras programadas no están disponibles en este momento.',
-  noElegible:
-    'Para tomar carreras programadas tienes que estar conectado, en esta ciudad, con un vehículo aprobado para este servicio.',
-  propia: 'No puedes tomar una carrera que pediste tú.',
-  choque: 'Ya tienes otra carrera programada muy cerca de esa hora.',
-  tope: (n: number) =>
-    n === 1
-      ? 'Ya tienes 1 carrera programada ese día, el máximo.'
-      : `Ya tienes ${n} carreras programadas ese día, el máximo.`,
-  sinAcceso: (n: number) =>
-    `Por ${n} faltas en carreras programadas perdiste el acceso a ellas por un tiempo.`,
-  pagoMovil:
-    'Esta carrera se paga por Pago Móvil: agrega tu cuenta para recibirlo antes de tomarla.',
-  saldo: 'Tu saldo prepago no alcanza para la comisión de esta carrera. Recarga para tomarla.',
-  menor: 'Esta carrera lleva a un menor: tu vehículo tiene que estar marcado para llevar menores.',
-};
-
 /**
  * Tomar una programada (desde la oferta o la pestaña). Una sola transición disponible → asignada:
  * el INSERT de la reserva entra solo si la programada sigue sin conductor (y el índice único parcial
@@ -419,7 +398,7 @@ export async function tomarProgramada(
     .bind(q.programadoId)
     .first<FilaProgramada>();
   if (!p || !(SERVICIOS_PROGRAMADA_ANTICIPADA as readonly string[]).includes(p.servicio_id))
-    throw new ErrorDatos(TEXTOS_ERROR.noDisponible, undefined, 404);
+    throw new ErrorDatos(TEXTOS_ERROR_PROGRAMADAS.noDisponible, undefined, 404);
   const mia = await db
     .prepare(
       "SELECT 1 FROM reservas_programadas WHERE programado_id = ? AND conductor_id = ? AND estado = 'activa'",
@@ -427,12 +406,14 @@ export async function tomarProgramada(
     .bind(p.id, q.conductorId)
     .first();
   if (mia) return { resultado: 'ya_es_tuya', programadoId: p.id };
-  if (p.estado !== 'programado') throw new ErrorDatos(TEXTOS_ERROR.noDisponible, undefined, 409);
-  if (p.conductor_preferido_id) throw new ErrorDatos(TEXTOS_ERROR.otro, undefined, 409);
-  if (!ajustes.encendido) throw new ErrorDatos(TEXTOS_ERROR.apagadas, undefined, 409);
+  if (p.estado !== 'programado')
+    throw new ErrorDatos(TEXTOS_ERROR_PROGRAMADAS.noDisponible, undefined, 409);
+  if (p.conductor_preferido_id) throw new ErrorDatos(TEXTOS_ERROR_PROGRAMADAS.otro, undefined, 409);
+  if (!ajustes.encendido) throw new ErrorDatos(TEXTOS_ERROR_PROGRAMADAS.apagadas, undefined, 409);
   if (!programadaAbierta(deSql(p.programado_para), ajustes))
-    throw new ErrorDatos(TEXTOS_ERROR.cerrada, undefined, 409);
-  if (p.cliente_id === q.conductorId) throw new ErrorDatos(TEXTOS_ERROR.propia, undefined, 409);
+    throw new ErrorDatos(TEXTOS_ERROR_PROGRAMADAS.cerrada, undefined, 409);
+  if (p.cliente_id === q.conductorId)
+    throw new ErrorDatos(TEXTOS_ERROR_PROGRAMADAS.propia, undefined, 409);
   const elegible = await db
     .prepare(
       `SELECT e.vehiculo_id, h.lleva_menores FROM conductores_elegibles e JOIN vehiculos h ON h.id = e.vehiculo_id
@@ -441,11 +422,12 @@ export async function tomarProgramada(
     )
     .bind(q.conductorId, p.servicio_id, p.zona_id, p.categoria ?? 'estandar')
     .first<{ vehiculo_id: string; lleva_menores: number }>();
-  if (!elegible) throw new ErrorDatos(TEXTOS_ERROR.noElegible, undefined, 409);
+  if (!elegible) throw new ErrorDatos(TEXTOS_ERROR_PROGRAMADAS.noElegible, undefined, 409);
   if (p.menor_nombre && elegible.lleva_menores !== 1)
-    throw new ErrorDatos(TEXTOS_ERROR.menor, undefined, 409);
+    throw new ErrorDatos(TEXTOS_ERROR_PROGRAMADAS.menor, undefined, 409);
   const acceso = await accesoProgramadas(db, q.conductorId, ajustes);
-  if (!acceso.ok) throw new ErrorDatos(TEXTOS_ERROR.sinAcceso(acceso.faltas), undefined, 409);
+  if (!acceso.ok)
+    throw new ErrorDatos(TEXTOS_ERROR_PROGRAMADAS.sinAcceso(acceso.faltas), undefined, 409);
   const suyas = await horasSuyas(db, q.conductorId);
   const puede = puedeTomarProgramada(
     deSql(p.programado_para),
@@ -456,13 +438,16 @@ export async function tomarProgramada(
   );
   if (!puede.ok)
     throw new ErrorDatos(
-      puede.motivo === 'choque' ? TEXTOS_ERROR.choque : TEXTOS_ERROR.tope(ajustes.topeDia),
+      puede.motivo === 'choque'
+        ? TEXTOS_ERROR_PROGRAMADAS.choque
+        : TEXTOS_ERROR_PROGRAMADAS.tope(ajustes.topeDia),
       undefined,
       409,
     );
   if (esPagoACelular(p.metodo_pago)) {
     const con = await conductoresConPagoMovil(db, [q.conductorId], p.pais, p.metodo_pago);
-    if (!con.has(q.conductorId)) throw new ErrorDatos(TEXTOS_ERROR.pagoMovil, undefined, 409);
+    if (!con.has(q.conductorId))
+      throw new ErrorDatos(TEXTOS_ERROR_PROGRAMADAS.pagoMovil, undefined, 409);
   }
   // M7 (C-VIAJE-COMISION): la comisión se aparta ANTES de quedársela, con el id de la operación que
   // nacerá. Al nacer el viaje y aceptarlo, la misma vuelta ya está apartada: no se cobra dos veces.
@@ -475,7 +460,7 @@ export async function tomarProgramada(
     conductorId: q.conductorId,
     valor: Number(p.total) - Number(p.tarifa_servicio ?? 0),
   });
-  if (!reserva.ok) throw new ErrorDatos(TEXTOS_ERROR.saldo, undefined, 409);
+  if (!reserva.ok) throw new ErrorDatos(TEXTOS_ERROR_PROGRAMADAS.saldo, undefined, 409);
   const [insertada] = await db.batch([
     db
       .prepare(
@@ -503,7 +488,7 @@ export async function tomarProgramada(
   if (!insertada?.meta.changes) {
     // Otro la tomó en el mismo instante: lo apartado vuelve a su prepago.
     await devolverReservaViaje(db, p.id, q.conductorId, 'programada_no_tomada');
-    throw new ErrorDatos(TEXTOS_ERROR.otro, undefined, 409);
+    throw new ErrorDatos(TEXTOS_ERROR_PROGRAMADAS.otro, undefined, 409);
   }
   await avisarClienteConductor(env, db, p, q.conductorId);
   // La confirmación queda en su campana (y en las Driver viejas, que no tienen la pestaña, es lo
@@ -663,7 +648,7 @@ export async function soltarProgramada(
     )
     .bind(q.programadoId, q.conductorId)
     .first();
-  if (!p || !activa) throw new ErrorDatos('Esa carrera programada ya no es tuya.', undefined, 404);
+  if (!p || !activa) throw new ErrorDatos(TEXTOS_ERROR_PROGRAMADAS.noEsTuya, undefined, 404);
   const falta = soltarEsFalta(deSql(p.programado_para), ajustes);
   await cerrarReserva(env, db, {
     programadoId: p.id,

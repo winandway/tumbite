@@ -154,7 +154,7 @@ describe('C-PROGRAMADA-ANTICIPADA', () => {
     expect(r1.datos).toMatchObject({ programada: true, resultado: 'tomada' });
     const r2 = await b.paso(idOfertaProgramada(id), 'aceptar');
     expect(r2.estado).toBe(409);
-    expect(String(r2.datos.error)).toContain('Ya la tomó otro conductor');
+    expect(String(r2.datos.error)).toContain('Another driver already took it');
     expect((await reservaActiva(e, id))?.conductor_id).toBe(a.rep.id);
     const vp = await e.m.DB.prepare(
       'SELECT conductor_preferido_id FROM viajes_programados WHERE id = ?',
@@ -253,13 +253,13 @@ describe('C-PROGRAMADA-ANTICIPADA', () => {
     expect((await c.yo('POST', `/datos/conductor/programadas/${a.id}/aceptar`)).estado).toBe(200);
     const r = await c.yo('POST', `/datos/conductor/programadas/${choque.id}/aceptar`);
     expect(r.estado).toBe(409);
-    expect(String(r.datos.error)).toContain('muy cerca de esa hora');
+    expect(String(r.datos.error)).toContain('too close to that time');
     // Para el tope, dos más separadas (mismo día local o no, el tope solo cuenta las del mismo día).
     await ajustar(e, { topeDia: 1, minutosEntre: 30 });
     const r2 = await c.yo('POST', `/datos/conductor/programadas/${choque.id}/aceptar`);
     // Si 3 h y 3 h 40 caen el mismo día de Caracas, frena el tope; si no, entra.
     expect([200, 409]).toContain(r2.estado);
-    if (r2.estado === 409) expect(String(r2.datos.error)).toContain('el máximo');
+    if (r2.estado === 409) expect(String(r2.datos.error)).toContain('the maximum');
   });
 
   it('tampoco choca con un viaje fijo de su agenda de confianza (la misma agenda, sin duplicarla)', async () => {
@@ -285,7 +285,7 @@ describe('C-PROGRAMADA-ANTICIPADA', () => {
       .run();
     const r = await c.yo('POST', `/datos/conductor/programadas/${id}/aceptar`);
     expect(r.estado).toBe(409);
-    expect(String(r.datos.error)).toContain('muy cerca de esa hora');
+    expect(String(r.datos.error)).toContain('too close to that time');
     // Y el viaje fijo no gasta el tope de programadas del día: otra lejos de esa hora sí entra.
     await ajustar(e, { topeDia: 1, minutosEntre: 30 });
     const lejos = await reservar(e, 300 + 120);
@@ -329,7 +329,7 @@ describe('C-PROGRAMADA-ANTICIPADA', () => {
     const x = await reservar(e, 300);
     const r = await c.yo('POST', `/datos/conductor/programadas/${x.id}/aceptar`);
     expect(r.estado).toBe(409);
-    expect(String(r.datos.error)).toContain('perdiste el acceso');
+    expect(String(r.datos.error)).toContain('you lost access');
     const p = await c.yo('GET', '/datos/conductor/programadas');
     expect(p.datos.acceso).toMatchObject({ ok: false, faltas: 2 });
     expect(p.datos.disponibles).toEqual([]);
