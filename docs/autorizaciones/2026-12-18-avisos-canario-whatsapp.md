@@ -25,7 +25,7 @@ Revertir el commit de la rama (git revert) y publicar: tarda lo que una publicac
 
 ## Respuesta del dueño
 
-Contesta:
-Qué gana:
-Qué puede romper:
-¿Puede esperar a la 1.0?:
+Contesta: Sí, con dos condiciones: verificación completa verde en la nube antes de main, y que la rama no mezcle nada más de avisos.
+Qué gana: Un rechazo pasajero de Meta a una sola persona (el caso de las 14:19 UTC) ya no pone la página pública de estado en «degradado» ni manda a todos los demás directo a SMS. La persona afectada igual recibe su código por SMS al instante. Una caída real sigue en rojo: tres personas distintas seguidas sin entrega buena en medio, o el número de Meta que no responde.
+Qué puede romper: En una caída real, las dos primeras personas intentan WhatsApp antes de que la avería se vea; a cada una le llega el mismo código por SMS de respaldo, así que nadie se queda sin código. Con poco tráfico el rojo tarda hasta que lleguen tres personas distintas en 30 minutos (antes era con la primera); lo cubre la consulta del número a Meta para credenciales vencidas, pero una plantilla borrada con poco tráfico se verá más tarde. El canal de cada persona no cambia: el cambio solo toca cuándo se declara la avería. Menor: el conjunto en memoria de personas rechazadas no tiene tope, pero se vacía con cualquier envío aceptado. El mismo fallo de un solo envío sigue en sms y whatsappFalta (anotado en FILA).
+¿Puede esperar a la 1.0?: No. Ya dio un falso «degradado» en producción y apaga WhatsApp para todos hasta el siguiente entregado; el arreglo es pequeño, con prueba en rojo, sin dinero ni tablas.
