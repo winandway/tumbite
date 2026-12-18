@@ -186,7 +186,13 @@ export const CENTRAL = 'CENTRAL';
  * la base que pide la mirada del equipo, o en la misma de la sesión. `todas`: una lectura del equipo
  * que recorre la central y cada celda encendida y junta las respuestas.
  */
-export type Destino = { sesion: Celda | null; datos: Celda | null; todas: boolean };
+export type Destino = {
+  sesion: Celda | null;
+  datos: Celda | null;
+  todas: boolean;
+  /** C-COMIDA-DEL-VISITANTE: los datos son los del lugar que se mira (el catálogo), no una mirada del equipo. */
+  lugar?: boolean;
+};
 
 /**
  * Sin sesión: subdominio del país; la zona de la cabecera solo para LEER (mirar los comercios de una
@@ -282,7 +288,7 @@ export type Eleccion = { env: Env } | { error: string };
  * El env de un destino. Nunca cambia el env original (lo comparten todas las peticiones). Con las dos
  * celdas apagadas (o en la central), el env de siempre: producción idéntica a hoy.
  */
-export function envDeDestino(env: Env, d: Pick<Destino, 'sesion' | 'datos'>): Eleccion {
+export function envDeDestino(env: Env, d: Pick<Destino, 'sesion' | 'datos' | 'lugar'>): Eleccion {
   const on = celdasEncendidas(env);
   const datos = d.datos && on.has(d.datos) ? d.datos : null;
   const sesion = d.sesion && on.has(d.sesion) ? d.sesion : null;
@@ -301,6 +307,7 @@ export function envDeDestino(env: Env, d: Pick<Destino, 'sesion' | 'datos'>): El
       DB_SESION: baseSesion,
       CELDA: datos ?? undefined,
       CELDA_SESION: sesion ?? undefined,
+      LECTURA_DEL_LUGAR: d.lugar && datos !== sesion ? '1' : undefined,
       // C-VISTA-PREVIA-RAMA: en la vista previa, cada celda tiene su base con su propia marca.
       ...(env.VISTA_PREVIA_BASE && datos
         ? { VISTA_PREVIA_BASE: `${env.VISTA_PREVIA_BASE}-${prefijoDeCelda(datos)}` }
@@ -724,10 +731,11 @@ async function buscarSesionMudada(
 }
 
 /**
- * C-MODO-VISITANTE (18 dic 2026, orden de Richard): rutas donde la persona dice DÓNDE está (el punto de
- * recogida de un viaje, la ubicación del conductor al conectarse). Si es otro estado, su cuenta viaja
- * allí antes de atenderla: el viaje nace en la base del estado donde empieza y lo ven sus conductores; el
- * conductor recibe las ofertas del estado donde se conecta. Su dinero viaja con ella (una sola base).
+ * C-MODO-VISITANTE (18 dic 2026, orden de Richard): rutas donde la persona dice DÓNDE pide (el punto de
+ * recogida de un viaje). Si es otro estado, su cuenta viaja allí antes de atenderla: el viaje nace en la
+ * base del estado donde empieza y lo ven sus conductores. Su dinero viaja con ella (una sola base).
+ * El conductor NO se muda al conectarse (Gerencia, 18 dic): recibe las ofertas del estado donde está sin
+ * mudarse (C-DESPACHO-VISITANTE) y su cuenta viaja al ACEPTAR, con la regla de calma.
  */
 const RUTAS_QUE_LLEVAN_LA_CUENTA: ReadonlyMap<string, (c: unknown) => [unknown, unknown]> = new Map(
   [
@@ -738,16 +746,151 @@ const RUTAS_QUE_LLEVAN_LA_CUENTA: ReadonlyMap<string, (c: unknown) => [unknown, 
         return [o?.lat, o?.lng];
       },
     ],
-    [
-      '/datos/repartidor/conectar',
-      (c: unknown) => [(c as { lat?: unknown } | null)?.lat, (c as { lng?: unknown } | null)?.lng],
-    ],
   ],
 );
 
+/**
+ * C-COMIDA-DEL-VISITANTE (18 dic 2026, Gerencia): el catálogo se LEE en la base del lugar que se mira, sin
+ * mudar a nadie. Con Carabobo encendido, los restaurantes de Valencia viven en su base: quien mira sin
+ * sesión o vive en otro estado tiene que verlos igual (nunca un menú vacío ni un error). Al pedir, la
+ * cuenta viaja como en un viaje (POST /datos/pedidos y /datos/grupos, con el restaurante del cuerpo).
+ */
+const CATALOGO_POR_PUNTO = new Set([
+  '/datos/restaurantes',
+  '/datos/tiendas',
+  '/datos/tiendas-buscar',
+]);
+const CATALOGO_POR_COMERCIO = [
+  /^\/datos\/restaurantes\/([^/]+)(?:\/(?:resenas|franjas))?$/,
+  /^\/datos\/tiendas\/([^/]+)(?:\/productos)?$/,
+];
+/** Lecturas por POST (no escriben nada): los regalos que tocan a un carrito. */
+const CATALOGO_POR_COMERCIO_POST = /^\/datos\/restaurantes\/([^/]+)\/mis-regalos$/;
+const CATALOGO_POR_CONSULTA = new Set(['/datos/pais', '/datos/config-dinero']);
+const PIDEN_EN_EL_COMERCIO = new Set(['/datos/pedidos', '/datos/grupos']);
+
+const COMERCIOS = new Map<string, { celda: Celda | null | undefined; hasta: number }>();
+const MS_COMERCIO = 600_000;
+
+export function olvidarComercios() {
+  COMERCIOS.clear();
+}
+
+/** La base (encendida o `null` = la central) donde vive un comercio; `undefined` si no se halla. */
+async function celdaDelComercio(env: Env, id: string): Promise<Celda | null | undefined> {
+  const ahora = Date.now();
+  const guardada = COMERCIOS.get(id);
+  if (guardada && guardada.hasta > ahora) return guardada.celda;
+  const bases: [Celda | null, D1Database | undefined][] = [
+    [null, env.DB],
+    ...listaEncendidas(env).map((c): [Celda, D1Database | undefined] => [c, baseDeCelda(env, c)]),
+  ];
+  const vistas = await Promise.all(
+    bases.map(async ([celda, db]) => {
+      if (!db) return undefined;
+      // Un reflejo (la copia que solo sostiene una llave) no es el comercio.
+      const f = await db
+        .prepare(
+          `SELECT 1 AS si FROM restaurantes WHERE id = ?1
+             AND NOT EXISTS (SELECT 1 FROM filas_reflejo WHERE tabla = 'restaurantes' AND llave = ?1)`,
+        )
+        .bind(id)
+        .first<{ si: number }>()
+        .catch((e: unknown) => {
+          console.error(`celdas: no se pudo buscar el comercio en ${celda ?? EN_LA_CENTRAL}`, e);
+          return null;
+        });
+      return f ? celda : undefined;
+    }),
+  );
+  const celda = vistas.find((v) => v !== undefined);
+  if (COMERCIOS.size > 20_000) COMERCIOS.clear();
+  if (celda !== undefined) COMERCIOS.set(id, { celda, hasta: ahora + MS_COMERCIO });
+  return celda;
+}
+
+/** La base del punto que se mira (zona por código o por coordenadas); `undefined` sin punto. */
+async function celdaDelPunto(env: Env, url: URL): Promise<Celda | null | undefined> {
+  const zonaPedida = url.searchParams.get('zona');
+  let zona: string | null = zonaPedida;
+  if (!zona) {
+    const lat = Number(url.searchParams.get('lat'));
+    const lng = Number(url.searchParams.get('lng'));
+    if (!url.searchParams.get('lat') || !Number.isFinite(lat) || !Number.isFinite(lng))
+      return undefined;
+    const { zonaPara } = await import('./rutas/zonas');
+    zona =
+      (
+        await zonaPara(env.DB!, lat, lng).catch((e: unknown) => {
+          console.error('celdas: no se pudo ubicar el punto del catálogo', e);
+          return null;
+        })
+      )?.id ?? null;
+  }
+  if (!zona) return undefined;
+  const celda = await celdaDeZonaConCatalogo(env, zona);
+  return celda && celdasEncendidas(env).has(celda) ? celda : null;
+}
+
+/** C-COMIDA-DEL-VISITANTE: la base que tiene lo que esta lectura del catálogo mira; `undefined` si no aplica. */
+async function lecturaDelLugar(req: Request, env: Env): Promise<Celda | null | undefined> {
+  if (!env.DB) return undefined;
+  const url = new URL(req.url);
+  const ruta = url.pathname;
+  const leer = req.method === 'GET' || req.method === 'HEAD';
+  if (leer && CATALOGO_POR_PUNTO.has(ruta)) return celdaDelPunto(env, url);
+  if (leer && CATALOGO_POR_CONSULTA.has(ruta)) {
+    const id = url.searchParams.get('restauranteId');
+    return id ? celdaDelComercio(env, id) : undefined;
+  }
+  const id = leer
+    ? CATALOGO_POR_COMERCIO.map((r) => r.exec(ruta)?.[1]).find(Boolean)
+    : req.method === 'POST'
+      ? CATALOGO_POR_COMERCIO_POST.exec(ruta)?.[1]
+      : undefined;
+  return id ? celdaDelComercio(env, decodeURIComponent(id)) : undefined;
+}
+
+/** El conductor acepta una oferta: su cuenta va a la base donde vive esa operación. */
+const ACEPTAR_OPERACION = /^\/datos\/conductor\/operaciones\/([^/]+)\/aceptar$/;
+
+/** La base (encendida o `null` = la central) donde vive una operación; `undefined` si no se halla. */
+async function celdaDeLaOperacion(env: Env, id: string): Promise<Celda | null | undefined> {
+  const bases: [Celda | null, D1Database | undefined][] = [
+    [null, env.DB],
+    ...listaEncendidas(env).map((c): [Celda, D1Database | undefined] => [c, baseDeCelda(env, c)]),
+  ];
+  const vistas = await Promise.all(
+    bases.map(async ([celda, db]) => {
+      if (!db) return undefined;
+      const f = await db
+        .prepare('SELECT 1 AS si FROM operaciones WHERE id = ?')
+        .bind(id)
+        .first<{ si: number }>()
+        .catch((e: unknown) => {
+          console.error(`celdas: no se pudo buscar la operación en ${celda ?? EN_LA_CENTRAL}`, e);
+          return null;
+        });
+      return f ? celda : undefined;
+    }),
+  );
+  return vistas.find((v) => v !== undefined);
+}
+
 /** La base (celda encendida o `null` = la central) del lugar que dice el cuerpo; `undefined` sin lugar. */
 async function celdaDelLugar(req: Request, env: Env): Promise<Celda | null | undefined> {
-  const leer = RUTAS_QUE_LLEVAN_LA_CUENTA.get(new URL(req.url).pathname);
+  const ruta = new URL(req.url).pathname;
+  const aceptar = req.method === 'POST' ? ACEPTAR_OPERACION.exec(ruta)?.[1] : undefined;
+  if (aceptar) return celdaDeLaOperacion(env, decodeURIComponent(aceptar));
+  if (req.method === 'POST' && PIDEN_EN_EL_COMERCIO.has(ruta)) {
+    const cuerpo = (await req
+      .clone()
+      .json()
+      .catch(() => null)) as { restauranteId?: unknown } | null;
+    const id = cuerpo?.restauranteId;
+    return typeof id === 'string' && id ? celdaDelComercio(env, id) : undefined;
+  }
+  const leer = RUTAS_QUE_LLEVAN_LA_CUENTA.get(ruta);
   if (req.method !== 'POST' || !leer || !env.DB) return undefined;
   const [lat, lng] = leer(
     await req
@@ -781,6 +924,18 @@ const NO_VIAJA = new Map<string, string>([
     'papel',
     'Esta cuenta es de un comercio o del equipo de Divoox y no pide viajes. Para pedir aquí, usa una cuenta de cliente.',
   ],
+  [
+    'pendiente',
+    'Tienes un pago, una recarga o un retiro por confirmar en otra ciudad. Apenas se confirme, podrás seguir aquí.',
+  ],
+  [
+    'deuda',
+    'Tienes un saldo pendiente de un viaje anterior en otra ciudad. Págalo desde tu cuenta y vuelve a pedir aquí.',
+  ],
+  [
+    'calma',
+    'Tu cuenta ya cambió de estado hace poco. Por ahora sigue con los viajes del estado donde está tu cuenta; aquí podrás aceptar más tarde.',
+  ],
 ]);
 
 /**
@@ -792,6 +947,7 @@ async function llevarLaCuenta(
   token: string,
   desde: Celda | null,
   hacia: Celda | null,
+  conCalma = false,
 ): Promise<{ celda: Celda | null } | { error: string; codigo: string } | null> {
   const origen = desde ? baseDeCelda(env, desde) : env.DB;
   const destino = hacia ? baseDeCelda(env, hacia) : env.DB;
@@ -803,12 +959,19 @@ async function llevarLaCuenta(
     .first<{ usuario_id: string }>();
   // Sin sesión aquí: la app responde 401 y, si vive en otra base, el reintento de abajo la encuentra.
   if (!fila) return null;
-  const { mudarCuenta, porQueNoViaja } = await import('./mudanzaCuenta');
+  const { minutosDeCalma, mudarCuenta, porQueNoViaja } = await import('./mudanzaCuenta');
   const motivo = await porQueNoViaja(origen, fila.usuario_id);
   if (motivo === 'reflejo' || motivo === 'no_existe') return null;
   if (motivo)
     return { error: NO_VIAJA.get(motivo) ?? NO_VIAJA.get('papel')!, codigo: 'cuenta_no_viaja' };
-  const r = await mudarCuenta({ central: env.DB, origen, destino }, fila.usuario_id, hacia);
+  // C-MODO-VISITANTE · regla de calma: el conductor no va y viene entre dos estados el mismo día.
+  if (conCalma && (await minutosDeCalma(env.DB, fila.usuario_id)) > 0)
+    return { error: NO_VIAJA.get('calma')!, codigo: 'cuenta_en_calma' };
+  const r = await mudarCuenta(
+    { central: env.DB, origen, destino, celdaOrigen: desde },
+    fila.usuario_id,
+    hacia,
+  );
   console.warn(
     `celdas: la cuenta viajó de ${desde ?? EN_LA_CENTRAL} a ${hacia ?? EN_LA_CENTRAL} (${r.filas} filas, ${r.sesiones} sesiones, ${r.ms} ms)`,
   );
@@ -840,6 +1003,9 @@ export function crearEntrada(app: AppFetch) {
           (await celdaDelDirectorio(req, env)) ??
           (destino.datos ? null : await celdaDelRegistro(req, env));
         if (otra) destino.sesion = destino.datos = otra;
+        // C-COMIDA-DEL-VISITANTE: el catálogo de un lugar se lee en su base.
+        const delLugar = await lecturaDelLugar(req, env);
+        if (delLugar !== undefined) destino.sesion = destino.datos = delLugar;
       } else {
         // C-SESION-VIAJA-CON-LA-CUENTA y C-MODO-VISITANTE: la central sabe dónde vive la sesión de una
         // cuenta mudada (por la mudanza de su estado o porque viajó); manda antes que el prefijo.
@@ -849,17 +1015,21 @@ export function crearEntrada(app: AppFetch) {
           destino.sesion = mudada;
           if (!req.headers.get(CABECERA_CELDA)) destino.datos = mudada;
         }
-        // C-MODO-VISITANTE: pide o se conecta en otro estado → su cuenta viaja allí primero.
+        // C-MODO-VISITANTE: pide en otro estado, o el conductor acepta una oferta de otro estado → su
+        // cuenta viaja allí primero (el conductor, con la regla de calma).
         if (!req.headers.get(CABECERA_CELDA)) {
           const lugar = await celdaDelLugar(req, env);
           const aqui =
             destino.sesion && celdasEncendidas(env).has(destino.sesion) ? destino.sesion : null;
           if (lugar !== undefined && lugar !== aqui) {
-            const r = await llevarLaCuenta(env, token, aqui, lugar).catch((e: unknown) => {
-              // Si la mudanza falla, nada se quitó del origen: se atiende donde vive (como hoy).
-              console.error('celdas: la cuenta no pudo viajar; se atiende donde vive', e);
-              return null;
-            });
+            const conCalma = ACEPTAR_OPERACION.test(ruta);
+            const r = await llevarLaCuenta(env, token, aqui, lugar, conCalma).catch(
+              (e: unknown) => {
+                // Si la mudanza falla, nada se quitó del origen: se atiende donde vive (como hoy).
+                console.error('celdas: la cuenta no pudo viajar; se atiende donde vive', e);
+                return null;
+              },
+            );
             if (r && 'error' in r)
               return new Response(
                 JSON.stringify({
@@ -876,6 +1046,14 @@ export function crearEntrada(app: AppFetch) {
                 },
               );
             if (r) destino.sesion = destino.datos = r.celda;
+          }
+        }
+        // C-COMIDA-DEL-VISITANTE: mirar el catálogo de otro estado lo lee en su base, sin mudar a nadie.
+        if (!req.headers.get(CABECERA_CELDA)) {
+          const delLugar = await lecturaDelLugar(req, env);
+          if (delLugar !== undefined && delLugar !== destino.datos) {
+            destino.datos = delLugar;
+            destino.lugar = true;
           }
         }
         if (destino.todas && RUTAS_QUE_SE_JUNTAN.test(ruta))
@@ -902,7 +1080,8 @@ export function crearEntrada(app: AppFetch) {
       if (ahora === undefined || ahora === destino.sesion) return res;
       const otra = envDeDestino(env, {
         sesion: ahora,
-        datos: req.headers.get(CABECERA_CELDA) ? destino.datos : ahora,
+        datos: req.headers.get(CABECERA_CELDA) || destino.lugar ? destino.datos : ahora,
+        lugar: destino.lugar,
       });
       if ('error' in otra) return res;
       return app.fetch(copia, conBasesConReintento(otra.env), ctx);

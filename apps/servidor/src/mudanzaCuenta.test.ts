@@ -3,7 +3,7 @@ import { app } from './app';
 import { crearEntrada } from './celdas';
 import type { Env } from './env';
 import { dineroAjeno } from './mudanza';
-import { mudarCuenta, puedeViajar } from './mudanzaCuenta';
+import { minutosDeCalma, mudarCuenta, porQueNoViaja, puedeViajar } from './mudanzaCuenta';
 import { asegurarEsquema } from './esquema';
 import { copiarEsquemaDeLaCentral } from './esquemaCelda';
 import { crearBasePruebas } from './pruebas/d1';
@@ -119,6 +119,7 @@ describe('la cuenta viaja con la persona (C-MODO-VISITANTE)', { timeout: 60_000 
       .bind(rosa.id)
       .run();
     expect(await puedeViajar(m.DB, rosa.id)).toBe(true);
+    expect(await minutosDeCalma(m.DB, rosa.id)).toBe(0);
 
     const ida = await mudarCuenta(
       { central: m.DB, origen: m.DB, destino: m.DB_VE_CARABOBO },
@@ -126,6 +127,15 @@ describe('la cuenta viaja con la persona (C-MODO-VISITANTE)', { timeout: 60_000 
       'VE-CAR',
     );
     expect(ida.sesiones).toBeGreaterThan(0);
+    // Regla de calma: la central anota la mudanza; faltan unas 12 horas para la siguiente.
+    const calma = await minutosDeCalma(m.DB, rosa.id);
+    expect(calma).toBeGreaterThan(11 * 60);
+    expect(calma).toBeLessThanOrEqual(12 * 60);
+    await m.DB.prepare(
+      "INSERT OR REPLACE INTO config (clave, valor) VALUES ('mudanza_calma_horas', '2')",
+    ).run();
+    expect(await minutosDeCalma(m.DB, rosa.id)).toBeLessThanOrEqual(120);
+    await m.DB.prepare("DELETE FROM config WHERE clave = 'mudanza_calma_horas'").run();
     // El dinero viaja en la copia misma; el barrido final es solo la red para lo que entre a la vez.
     expect(ida.barrido).toBe(0);
     // En Carabobo: la cuenta de verdad (con su clave) y todo su dinero, una vez.
@@ -207,11 +217,16 @@ describe('la cuenta viaja con la persona (C-MODO-VISITANTE)', { timeout: 60_000 
 
     // Y vuelve a casa: todo regresa, una sola vez.
     const vuelta = await mudarCuenta(
-      { central: m.DB, origen: m.DB_VE_CARABOBO, destino: m.DB },
+      { central: m.DB, origen: m.DB_VE_CARABOBO, destino: m.DB, celdaOrigen: 'VE-CAR' },
       rosa.id,
       null,
     );
     expect(vuelta.sesiones).toBe(ida.sesiones);
+    expect(
+      await m.DB.prepare('SELECT desde, hacia, veces FROM mudanzas_cuenta WHERE usuario_id = ?')
+        .bind(rosa.id)
+        .first(),
+    ).toEqual({ desde: 'VE-CAR', hacia: 'CENTRAL', veces: 2 });
     expect(
       await m.contar(
         m.DB,
@@ -268,5 +283,84 @@ describe('la cuenta viaja con la persona (C-MODO-VISITANTE)', { timeout: 60_000 
       .bind(gerente.id)
       .run();
     expect(await puedeViajar(m.DB, gerente.id)).toBe(false);
+  });
+  it('nada abierto en el origen: con un cobro retenido, una recarga o un retiro por confirmar, una liquidación o una deuda, la cuenta espera', async () => {
+    const m = mundo();
+    const ana = await m.cuenta('VE-BOL-CIUDADGUAYANA');
+    const pepe = await m.cuenta('VE-BOL-CIUDADGUAYANA', 'repartidor');
+    await m.DB.prepare('PRAGMA foreign_keys = OFF').run();
+    // Un viaje ya terminado, con su cobro todavía retenido en la tarjeta.
+    await m.DB.prepare(
+      `INSERT INTO operaciones (id, servicio_id, tipo_operacion, cliente_id, conductor_id, zona_id, estado_general)
+       VALUES ('op-hecha', 'moto', 'viaje_pasajero', ?, ?, 'VE-BOL-CIUDADGUAYANA', 'terminada')`,
+    )
+      .bind(ana.id, pepe.id)
+      .run();
+    expect(await porQueNoViaja(m.DB, ana.id)).toBeNull();
+    expect(await porQueNoViaja(m.DB, pepe.id)).toBeNull();
+    // [tabla, cuenta, alta, cierre, motivo]
+    const casos: [string, string, string, string, string][] = [
+      [
+        'cobro retenido',
+        ana.id,
+        `INSERT INTO cobros_viaje (operacion_id, stripe_pago, autorizado, estado) VALUES ('op-hecha', 'pi_x', 500, 'autorizado')`,
+        `UPDATE cobros_viaje SET estado = 'capturado', capturado = 500 WHERE operacion_id = 'op-hecha'`,
+        'pendiente',
+      ],
+      [
+        'deuda del pasajero',
+        ana.id,
+        `INSERT INTO deudas_pasajero (id, cliente_id, operacion_id, motivo, monto, moneda) VALUES ('d-1', '${ana.id}', 'op-hecha', 'cancelacion', 100, 'USD')`,
+        `UPDATE deudas_pasajero SET estado = 'cobrada' WHERE id = 'd-1'`,
+        'deuda',
+      ],
+      [
+        'recarga por confirmar',
+        ana.id,
+        `INSERT INTO recargas (id, usuario_id, pais, moneda, monto, canal) VALUES ('rc-1', '${ana.id}', 'VE', 'USD', 500, 'codigo')`,
+        `UPDATE recargas SET estado = 'acreditada' WHERE id = 'rc-1'`,
+        'pendiente',
+      ],
+      [
+        'retiro por pagar',
+        pepe.id,
+        `INSERT INTO retiros_pago_movil (id, conductor_id, zona_id, pais, moneda, monto, banco, cedula, telefono)
+         VALUES ('rp-1', '${pepe.id}', 'VE-BOL-CIUDADGUAYANA', 'VE', 'USD', 500, '0102', 'V1', '0414')`,
+        `UPDATE retiros_pago_movil SET estado = 'anulado' WHERE id = 'rp-1'`,
+        'pendiente',
+      ],
+      [
+        'recarga de saldo por aprobar',
+        pepe.id,
+        `INSERT INTO recargas_pago_movil (id, conductor_id, zona_id, agente_id, monto, pagado_en, referencia, banco_origen, captura)
+         VALUES ('rpm-1', '${pepe.id}', 'VE-BOL-CIUDADGUAYANA', 'ag-1', 500, 'USD', 'ref', '0102', 'cap')`,
+        `UPDATE recargas_pago_movil SET estado = 'rechazada' WHERE id = 'rpm-1'`,
+        'pendiente',
+      ],
+    ];
+    for (const [nombre, id, alta, cierre, motivo] of casos) {
+      await m.DB.prepare(alta).run();
+      expect(await porQueNoViaja(m.DB, id), nombre).toBe(motivo);
+      await m.DB.prepare(cierre).run();
+      expect(await porQueNoViaja(m.DB, id), `${nombre}, ya cerrado`).toBeNull();
+    }
+    // Un pedido de comida sin entregar (con su liquidación pendiente) también la retiene.
+    await m.DB.prepare(
+      `INSERT INTO pedidos (id, cliente_id, restaurante_id, estado, lineas_json, subtotal, envio, servicio, cargo_pequeno, propina, total,
+         comision, pago_restaurante, pago_repartidor, complemento, ganancia, plan, direccion)
+       VALUES ('pe-1', ?, 'rest-x', 'en_camino', '[]', 1000, 200, 0, 0, 0, 1200, 100, 900, 200, 0, 100, 'basico', 'Calle 1')`,
+    )
+      .bind(ana.id)
+      .run();
+    expect(await porQueNoViaja(m.DB, ana.id)).toBe('en_curso');
+    await m.DB.prepare(`UPDATE pedidos SET estado = 'entregado' WHERE id = 'pe-1'`).run();
+    await m.DB.prepare(
+      `INSERT INTO liquidaciones (pedido_id, estado, monto) VALUES ('pe-1', 'reintentar', 1200)`,
+    ).run();
+    expect(await porQueNoViaja(m.DB, ana.id)).toBe('pendiente');
+    await m.DB.prepare(
+      `UPDATE liquidaciones SET estado = 'capturada' WHERE pedido_id = 'pe-1'`,
+    ).run();
+    expect(await porQueNoViaja(m.DB, ana.id)).toBeNull();
   });
 });

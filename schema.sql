@@ -249,6 +249,17 @@ CREATE TABLE IF NOT EXISTS sesiones_en_celda (
   celda TEXT NOT NULL,
   creada_en TEXT NOT NULL DEFAULT (datetime('now'))
 );
+-- C-MODO-VISITANTE · regla de calma (18 dic 2026, Gerencia): la última vez que una cuenta se mudó de
+-- base, solo en la central. La cuenta de un conductor se muda como mucho una vez cada
+-- `mudanza_calma_horas` (config, 12 por defecto): quien trabaja en un estado y duerme en otro no va y
+-- viene. Solo números internos.
+CREATE TABLE IF NOT EXISTS mudanzas_cuenta (
+  usuario_id TEXT PRIMARY KEY,
+  desde TEXT NOT NULL,
+  hacia TEXT NOT NULL,
+  veces INTEGER NOT NULL DEFAULT 1,
+  ultima_en TEXT NOT NULL DEFAULT (datetime('now'))
+);
 -- C-BASE-POR-PAIS fase 3 (15 dic 2026): filas de OTRA base que viven aquí solo para que las llaves
 -- foráneas cuadren (el conductor de otro estado de un viaje de aquí, la cuenta que se mudó y que una
 -- fila de aquí aún nombra). Nunca se muestran como propias; la mudanza de vuelta no las copia.

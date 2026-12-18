@@ -1,0 +1,11 @@
+## C-COMIDA-DEL-VISITANTE · con un estado en su propia base, nadie ve el menú vacío: el catálogo se lee en la base del lugar y, al pedir, la cuenta viaja (18 dic 2026, Gerencia por orden de Richard: «una persona de Bolívar que pide comida en Valencia no puede recibir un error ni un menú vacío») — Venezuela y todos · servidor
+
+- **Qué se rompía:** con Carabobo encendido, los restaurantes de Valencia viven en la base de Carabobo. Quien miraba sin sesión, o vivía en otro estado, leía la central: la lista de Valencia salía VACÍA («restaurantes: []») y pedir daba 404 «Este restaurante no está disponible». No solo al visitante: a cualquiera que mirara sin entrar a su cuenta.
+- **Causa real:** el catálogo lo atendía la base de la sesión (o la central sin sesión), no la del lugar que se mira.
+- **Qué se hizo:**
+  - La entrada (`lecturaDelLugar` en `celdas.ts`) lleva cada LECTURA del catálogo a la base del lugar: la lista por punto (`/datos/restaurantes`, `/datos/tiendas`, `/datos/tiendas-buscar`, por zona o por coordenadas), el menú y lo del carrito por comercio (`/datos/restaurantes/:id`, sus franjas y reseñas, `/datos/tiendas/:id` y sus productos, `/datos/pais` y `/datos/config-dinero` con `restauranteId`, y los regalos del carrito). La sesión sigue en su base: mirar no muda a nadie.
+  - Esa lectura no es una mirada del equipo (`LECTURA_DEL_LUGAR`): la sesión no la frena con 403.
+  - Dónde vive un comercio se busca en la central y en cada estado encendido (sin contar los reflejos), con memoria de diez minutos.
+  - Al PEDIR (`/datos/pedidos` y `/datos/grupos`, con el restaurante del cuerpo), la cuenta viaja a la base del restaurante como en un viaje (C-MODO-VISITANTE, con «nada abierto en el origen»). El pedido nace donde está el restaurante.
+- **Cómo comprobar (vista en ROJO antes del arreglo):** `npx vitest run apps/servidor/src/rutas/modoVisitante.test.ts -t comida`. En ROJO, sin el arreglo, la lista de Valencia salía vacía, y sin el viaje de la cuenta el pedido daba 404 «This restaurant isn’t available».
+- **Qué NO tocar:** una pantalla nueva del catálogo que lea por punto o por comercio entra a las listas de `lecturaDelLugar`. Solo LECTURAS van por ahí: una ruta que escribe nunca usa `LECTURA_DEL_LUGAR`. Para escribir en el estado del comercio, la cuenta viaja.

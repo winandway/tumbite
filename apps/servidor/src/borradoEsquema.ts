@@ -39,6 +39,8 @@ export const TABLAS_QUE_SE_CONSERVAN: Record<string, MotivoConservar> = {
   // C-SESION-VIAJA-CON-LA-CUENTA: huella de un token y el estado al que va; sin cuenta ni datos de la
   // persona (la sesión misma se borra con la cuenta, y la huella sola ya no abre nada).
   sesiones_en_celda: 'sin_persona',
+  // C-MODO-VISITANTE: cuándo y entre qué bases se mudó una cuenta, por número interno.
+  mudanzas_cuenta: 'historial',
   // C-SECTOR-EN-OFERTA: el barrio de Google por celda de 110 m (sin persona ni viaje).
   sectores_google: 'sin_persona',
   // C-PAGINA-ESTADO: la página pública de estado (texto público y quién del equipo lo publicó).

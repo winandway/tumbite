@@ -89,7 +89,42 @@ const poner = (m: Filas, n: string, k: string, f: Record<string, unknown>) => {
 };
 
 /** Por qué una cuenta no viaja (null = puede viajar). */
-export type NoViaja = 'no_existe' | 'reflejo' | 'papel' | 'maneja_un_lugar' | 'en_curso';
+export type NoViaja =
+  'no_existe' | 'reflejo' | 'papel' | 'maneja_un_lugar' | 'en_curso' | 'pendiente' | 'deuda';
+
+/**
+ * C-MODO-VISITANTE · nada abierto en el origen (Gerencia, 18 dic 2026): una cuenta no se muda mientras en
+ * su base quede algo a medias que se cierra allí: un pedido sin entregar, un cobro retenido en la tarjeta,
+ * una liquidación por capturar, una recarga o un retiro por confirmar, o una deuda por cobrar. La operación
+ * nueva espera con un mensaje amable y la cuenta se muda cuando eso se cierre. [tabla, motivo, condición
+ * con ?1 = la cuenta].
+ */
+const ABIERTO_EN_EL_ORIGEN: readonly (readonly [string, NoViaja, string])[] = [
+  [
+    'pedidos',
+    'en_curso',
+    "(cliente_id = ?1 OR repartidor_id = ?1) AND estado NOT IN ('entregado', 'cancelado')",
+  ],
+  [
+    'cobros_viaje',
+    'pendiente',
+    "estado IN ('pendiente', 'autorizado') AND operacion_id IN (SELECT id FROM operaciones WHERE cliente_id = ?1)",
+  ],
+  [
+    'liquidaciones',
+    'pendiente',
+    "estado IN ('pendiente', 'capturando', 'reintentar', 'revision') AND pedido_id IN (SELECT id FROM pedidos WHERE cliente_id = ?1 OR repartidor_id = ?1)",
+  ],
+  ['recargas', 'pendiente', "usuario_id = ?1 AND estado = 'pendiente'"],
+  [
+    'retiros',
+    'pendiente',
+    "usuario_id = ?1 AND estado IN ('pendiente', 'enviando', 'reintentar', 'revision')",
+  ],
+  ['retiros_pago_movil', 'pendiente', "conductor_id = ?1 AND estado = 'pendiente'"],
+  ['recargas_pago_movil', 'pendiente', "conductor_id = ?1 AND estado = 'pendiente'"],
+  ['deudas_pasajero', 'deuda', "cliente_id = ?1 AND estado = 'pendiente'"],
+];
 
 /** ¿Esta cuenta puede viajar? (no maneja nada del lugar, no es del equipo y no tiene nada en curso). */
 export async function porQueNoViaja(db: D1Database, cuentaId: string): Promise<NoViaja | null> {
@@ -101,6 +136,7 @@ export async function porQueNoViaja(db: D1Database, cuentaId: string): Promise<N
     ).results.map((r) => r.name),
   );
   const anclas = ANCLAS_DE_LA_CUENTA.filter(([t]) => hay.has(t));
+  const abiertos = ABIERTO_EN_EL_ORIGEN.filter(([t]) => hay.has(t));
   const r = await db.batch([
     db.prepare('SELECT rol, clave_hash FROM usuarios WHERE id = ?').bind(cuentaId),
     // Con un viaje o pedido en curso no se muda: termina donde empezó.
@@ -115,14 +151,19 @@ export async function porQueNoViaja(db: D1Database, cuentaId: string): Promise<N
         .prepare(`SELECT 1 AS si FROM ${comillas(t)} WHERE ${comillas(c)} = ? LIMIT 1`)
         .bind(cuentaId),
     ),
+    ...abiertos.map(([t, , donde]) =>
+      db.prepare(`SELECT 1 AS si FROM ${comillas(t)} WHERE ${donde} LIMIT 1`).bind(cuentaId),
+    ),
   ]);
   const u = r.at(0)?.results?.[0] as { rol?: string; clave_hash?: string } | undefined;
   if (!u) return 'no_existe';
   if (u.clave_hash === '!reflejo') return 'reflejo';
   if (u.rol !== 'cliente' && u.rol !== 'repartidor') return 'papel';
-  if (!r.slice(2).every((x) => !x.results?.length)) return 'maneja_un_lugar';
+  const deAnclas = r.slice(2, 2 + anclas.length);
+  if (!deAnclas.every((x) => !x.results?.length)) return 'maneja_un_lugar';
   if (r.at(1)?.results?.length) return 'en_curso';
-  return null;
+  const abierto = abiertos.find((_, i) => r.at(2 + anclas.length + i)?.results?.length);
+  return abierto ? abierto[1] : null;
 }
 
 export async function puedeViajar(db: D1Database, cuentaId: string): Promise<boolean> {
@@ -374,7 +415,34 @@ async function sinDisparadores(db: D1Database, sentencias: D1PreparedStatement[]
   ]);
 }
 
-export type Bases = { central: D1Database; origen: D1Database; destino: D1Database };
+export type Bases = {
+  central: D1Database;
+  origen: D1Database;
+  destino: D1Database;
+  /** La celda del origen (sin dato: la central), para el registro de la regla de calma. */
+  celdaOrigen?: Celda | null;
+};
+
+/**
+ * C-MODO-VISITANTE · regla de calma (Gerencia, 18 dic 2026). Uber no deja trabajar en dos mercados a la
+ * vez y su cambio de ciudad tarda días; aquí la cuenta del conductor se muda sola al aceptar su primer
+ * viaje en otro estado, pero como mucho una vez cada `mudanza_calma_horas` (config de la central, 12 por
+ * defecto, de 0 a 168). Devuelve cuántos minutos le faltan (0 = puede mudarse ya).
+ */
+export const HORAS_CALMA_POR_DEFECTO = 12;
+
+export async function minutosDeCalma(central: D1Database, cuentaId: string): Promise<number> {
+  const f = await central
+    .prepare(
+      `SELECT CAST(ROUND((julianday(m.ultima_en) - julianday('now')) * 1440
+                + 60 * COALESCE((SELECT CAST(valor AS REAL) FROM config WHERE clave = 'mudanza_calma_horas'), ?2)) AS INTEGER) AS faltan
+         FROM mudanzas_cuenta m WHERE m.usuario_id = ?1`,
+    )
+    .bind(cuentaId, HORAS_CALMA_POR_DEFECTO)
+    .first<{ faltan: number | null }>();
+  const faltan = Number(f?.faltan ?? 0);
+  return Math.max(0, Math.min(faltan, 168 * 60));
+}
 export type ResultadoCuenta = {
   filas: number;
   tablas: number;
@@ -470,6 +538,16 @@ export async function mudarCuenta(
           )
       : central.prepare('DELETE FROM directorio_cuentas WHERE usuario_id = ?').bind(cuentaId)
   ).run();
+
+  // C-MODO-VISITANTE · regla de calma: la central anota cuándo se mudó y entre qué bases.
+  await central
+    .prepare(
+      `INSERT INTO mudanzas_cuenta (usuario_id, desde, hacia) VALUES (?, ?, ?)
+       ON CONFLICT(usuario_id) DO UPDATE SET desde = excluded.desde, hacia = excluded.hacia,
+         veces = veces + 1, ultima_en = datetime('now')`,
+    )
+    .bind(cuentaId, bases.celdaOrigen ?? 'CENTRAL', celdaDestino ?? 'CENTRAL')
+    .run();
 
   // 5. Quitar del origen, hijos primero; lo que se queda nombrando a algo mudado, como reflejo.
   const quitar: D1PreparedStatement[] = [

@@ -173,6 +173,13 @@ export const COLUMNAS_DEL_ESQUEMA: Record<string, readonly string[]> = {
     "celda",
     "creada_en"
   ],
+  "mudanzas_cuenta": [
+    "usuario_id",
+    "desde",
+    "hacia",
+    "veces",
+    "ultima_en"
+  ],
   "filas_reflejo": [
     "tabla",
     "llave",

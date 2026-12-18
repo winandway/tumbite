@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { olvidarSesionesMudadas } from '../celdas';
 import { dineroAjeno, pasoDeMudanza } from '../mudanza';
 import { olvidarFormaDeTablas } from '../mudanzaCuenta';
-import { mundo } from '../pruebas/ayuda';
+import { RESTAURANTE_BASE, mundo } from '../pruebas/ayuda';
+import { abrirComida } from '../pruebas/comidaVe';
 import { crearBasePruebas } from '../pruebas/d1';
 import { conductorListoEn } from '../pruebas/motoVe';
 
@@ -14,8 +15,10 @@ import { conductorListoEn } from '../pruebas/motoVe';
  * 1. una clienta de Bolívar pide en Valencia: su cuenta viaja a Carabobo, el viaje nace allí, lo ve el
  *    conductor de Valencia y la comisión se cobra una sola vez, en una sola base;
  * 2. una clienta de Carabobo pide en Maracay: su cuenta viaja a la central y el viaje nace allí;
- * 3. un conductor de Aragua se conecta en Valencia: su cuenta (y su saldo) viaja a Carabobo y recibe la
- *    oferta de Valencia.
+ * 3. un conductor de Aragua se conecta en Valencia: recibe la oferta de Valencia SIN mudarse; su cuenta
+ *    (y su saldo) viaja a Carabobo al ACEPTAR, y por la regla de calma no vuelve a mudarse el mismo día;
+ * 4. la comida: quien vive en Bolívar (o mira sin sesión) ve los restaurantes de Valencia y pide; nunca un
+ *    menú vacío ni un error (Gerencia, 18 dic 2026).
  */
 const VALENCIA = { lat: 10.162, lng: -68.0077, direccion: 'Plaza Bolívar de Valencia' };
 const VALENCIA_DESTINO = { lat: 10.19, lng: -68.0, direccion: 'Destino Valencia' };
@@ -23,7 +26,7 @@ const MARACAY = { lat: 10.2469, lng: -67.5958, direccion: 'Plaza Bolívar de Mar
 const MARACAY_DESTINO = { lat: 10.27, lng: -67.58, direccion: 'Destino Maracay' };
 const GUAYANA = { lat: 8.35, lng: -62.641, direccion: 'Plaza Bolívar de Ciudad Guayana' };
 
-async function escenario() {
+async function escenario(op: { comida?: boolean } = {}) {
   // Vacía, como nace la base de un estado en producción: la mudanza le copia el esquema de la central.
   const CAR = crearBasePruebas(':memory:');
   const m = mundo(
@@ -72,6 +75,53 @@ async function escenario() {
     saldo: 300,
     nombre: 'Conductor Aragua',
   });
+  // Comida en Valencia: un restaurante aprobado, abierto y con su plato (antes de la mudanza).
+  let comida: { rid: string; platoId: string } | null = null;
+  if (op.comida) {
+    const abierta = await abrirComida(e, {
+      zona: {
+        id: 'VE-CAR-VALENCIA',
+        nombre: 'Valencia',
+        lat: VALENCIA.lat,
+        lng: VALENCIA.lng,
+        radioKm: 20,
+        zonaHoraria: 'America/Caracas',
+      },
+    });
+    expect(abierta.estado, JSON.stringify(abierta.datos)).toBe(201);
+    const dueno = await m.cuenta('restaurante', 'Dueño Arepera Valencia');
+    const r = await m.llamar(
+      'PUT',
+      '/datos/mi-restaurante',
+      {
+        ...RESTAURANTE_BASE,
+        nombre: 'Arepera Valencia',
+        direccion: 'Avenida Bolívar Norte, Valencia, Carabobo',
+        lat: VALENCIA.lat + 0.001,
+        lng: VALENCIA.lng,
+        categoria: 'Venezolana',
+        telefono: '+584141234568',
+      },
+      dueno.token,
+    );
+    expect(r.estado, JSON.stringify(r.datos)).toBe(201);
+    const rid = r.datos.restaurante.id as string;
+    await m.llamar(
+      'PATCH',
+      `/datos/admin/restaurantes/${rid}`,
+      { estado: 'aprobado' },
+      admin.token,
+    );
+    const plato = await m.llamar(
+      'POST',
+      '/datos/mi-restaurante/platos',
+      { nombreEs: 'Arepa de pabellón', nombreEn: 'Pabellón arepa', precioCentavos: 600 },
+      dueno.token,
+    );
+    expect(plato.estado).toBe(201);
+    await m.abrir(dueno.token);
+    comida = { rid, platoId: plato.datos.plato.id as string };
+  }
   // Carabobo se muda a su base (la mudanza ensayada) y se enciende.
   for (const paso of ['plan', 'copiar', 'verificar', 'directorio', 'sesiones', 'quitar'] as const)
     for (let i = 0; i < 50; i++) {
@@ -158,7 +208,7 @@ async function escenario() {
     expect(v.estado, JSON.stringify(v.datos)).toBe(201);
     return { id: v.datos.viaje.id as string, total: cot.datos.cotizacion.total as number };
   };
-  return { m, CAR, admin, rosa, ana, valencia, aragua, contar, paso, pedir };
+  return { m, CAR, admin, rosa, ana, valencia, aragua, contar, paso, pedir, comida };
 }
 
 describe(
@@ -246,8 +296,14 @@ describe(
       ).toBe(200);
     });
 
-    it('un conductor de Aragua se conecta en Valencia: su cuenta y su saldo viajan y recibe la oferta de Valencia', async () => {
+    it('un conductor de Aragua conectado en Valencia recibe la oferta sin mudarse; su cuenta viaja al aceptar y no vuelve el mismo día', async () => {
       const s = await escenario();
+      const real = (db: D1Database) =>
+        s.contar(
+          db,
+          "SELECT COUNT(*) AS n FROM usuarios WHERE id = ? AND clave_hash <> '!reflejo'",
+          s.aragua.rep.id,
+        );
       // Solo él en Valencia, para que la oferta sea suya.
       expect(
         (
@@ -267,14 +323,21 @@ describe(
         lat: VALENCIA.lat,
         lng: VALENCIA.lng,
       });
+      // Conectarse no lo muda: su cuenta y su saldo siguen en la central.
+      expect(await real(s.m.DB)).toBe(1);
+      expect(await real(s.CAR)).toBe(0);
+      // La oferta de Valencia le llega antes de mudarse.
+      const v = await s.pedir(s.rosa, VALENCIA, VALENCIA_DESTINO);
+      const ofertas = await s.aragua.yo('GET', '/datos/conductor/operaciones/ofertas');
       expect(
-        await s.contar(
-          s.CAR,
-          "SELECT COUNT(*) AS n FROM usuarios WHERE id = ? AND clave_hash <> '!reflejo'",
-          s.aragua.rep.id,
-        ),
-      ).toBe(1);
-      // Con él viajaron su identidad y su vehículo (sin ellos no podría conectarse donde llega).
+        ofertas.datos.ofertas.some((o: { operacionId: string }) => o.operacionId === v.id),
+        JSON.stringify(ofertas.datos),
+      ).toBe(true);
+      expect(await real(s.CAR)).toBe(0);
+      // Al aceptar, su cuenta viaja a Carabobo con su identidad, su vehículo y su saldo.
+      const acepta = await s.paso(s.aragua, s.CAR, v.id, 'aceptar');
+      expect(acepta.estado, JSON.stringify(acepta.datos)).toBe(200);
+      expect(await real(s.CAR)).toBe(1);
       expect(
         await s.contar(
           s.CAR,
@@ -289,18 +352,129 @@ describe(
           s.aragua.rep.id,
         ),
       ).toBe(1);
-      // Su saldo es el mismo y vive en una sola base.
       expect((await s.aragua.yo('GET', '/datos/repartidor/saldo-prepago')).datos.disponible).toBe(
         antes,
       );
       expect(await dineroAjeno(s.m.DB)).toEqual({});
       expect(await dineroAjeno(s.CAR)).toEqual({});
-      const v = await s.pedir(s.rosa, VALENCIA, VALENCIA_DESTINO);
-      const ofertas = await s.aragua.yo('GET', '/datos/conductor/operaciones/ofertas');
+      // Termina el viaje: la comisión sale una vez, en Carabobo, donde ahora vive su saldo.
+      expect((await s.paso(s.aragua, s.CAR, v.id, 'llegue')).estado).toBe(200);
+      const pin = (await s.m.llamar('GET', `/datos/viajes/${v.id}`, undefined, s.rosa.token)).datos
+        .viaje.pin;
+      expect((await s.paso(s.aragua, s.CAR, v.id, 'iniciar', { pin })).estado).toBe(200);
+      expect((await s.paso(s.aragua, s.CAR, v.id, 'terminar')).estado).toBe(200);
+      const comision = Math.round(v.total / 10);
+      expect((await s.aragua.yo('GET', '/datos/repartidor/saldo-prepago')).datos.disponible).toBe(
+        antes - comision,
+      );
+
+      // Regla de calma: de vuelta en Maracay esa misma noche, no se muda otra vez.
+      await s.CAR.prepare(
+        "UPDATE repartidores SET lat = ?, lng = ?, ubicacion_en = datetime('now') WHERE usuario_id = ?",
+      )
+        .bind(MARACAY.lat, MARACAY.lng, s.aragua.rep.id)
+        .run();
+      await s.aragua.yo('POST', '/datos/repartidor/ubicacion', {
+        lat: MARACAY.lat,
+        lng: MARACAY.lng,
+      });
+      const noche = await s.pedir(s.ana, MARACAY, MARACAY_DESTINO);
+      const enCalma = await s.paso(s.aragua, s.m.DB, noche.id, 'aceptar');
+      expect(enCalma.estado, JSON.stringify(enCalma.datos)).toBe(409);
+      expect(enCalma.datos.codigo).toBe('cuenta_en_calma');
+      expect(String(enCalma.datos.error)).toMatch(/cambió de estado hace poco/);
+      expect(await real(s.CAR)).toBe(1);
+      expect(await real(s.m.DB)).toBe(0);
+      // Pasadas las horas de calma, sí puede.
+      await s.m.DB.prepare(
+        "UPDATE mudanzas_cuenta SET ultima_en = datetime('now', '-13 hours') WHERE usuario_id = ?",
+      )
+        .bind(s.aragua.rep.id)
+        .run();
+      const otra = await s.pedir(s.ana, MARACAY, MARACAY_DESTINO);
+      const luego = await s.paso(s.aragua, s.m.DB, otra.id, 'aceptar');
+      expect(luego.estado, JSON.stringify(luego.datos)).toBe(200);
+      expect(await real(s.m.DB)).toBe(1);
+      expect(await dineroAjeno(s.m.DB)).toEqual({});
+      expect(await dineroAjeno(s.CAR)).toEqual({});
+    });
+
+    it('la comida del visitante: con Carabobo encendido, quien vive en Bolívar (o mira sin sesión) ve los restaurantes de Valencia y pide', async () => {
+      const s = await escenario({ comida: true });
+      const { rid, platoId } = s.comida!;
+      // El restaurante vive en la base de Carabobo.
       expect(
-        ofertas.datos.ofertas.some((o: { operacionId: string }) => o.operacionId === v.id),
-        JSON.stringify(ofertas.datos),
-      ).toBe(true);
+        await s.contar(s.CAR, 'SELECT COUNT(*) AS n FROM restaurantes WHERE id = ?', rid),
+      ).toBe(1);
+      const lista = `/datos/restaurantes?lat=${VALENCIA.lat}&lng=${VALENCIA.lng}`;
+      const tiene = (d: { restaurantes?: { id: string }[] }) =>
+        (d.restaurantes ?? []).some((r) => r.id === rid);
+      // Sin sesión.
+      const anonimo = await s.m.llamar('GET', lista);
+      expect(anonimo.estado).toBe(200);
+      expect(tiene(anonimo.datos), JSON.stringify(anonimo.datos)).toBe(true);
+      // Con la sesión de Rosa, que vive en Bolívar (la central): la lista, el menú y lo del carrito.
+      const deRosa = await s.m.llamar('GET', lista, undefined, s.rosa.token);
+      expect(deRosa.estado).toBe(200);
+      expect(tiene(deRosa.datos), JSON.stringify(deRosa.datos)).toBe(true);
+      const menu = await s.m.llamar('GET', `/datos/restaurantes/${rid}`, undefined, s.rosa.token);
+      expect(menu.estado, JSON.stringify(menu.datos)).toBe(200);
+      expect(JSON.stringify(menu.datos)).toContain(platoId);
+      for (const ruta of [
+        `/datos/restaurantes/${rid}/franjas`,
+        `/datos/restaurantes/${rid}/resenas`,
+        `/datos/config-dinero?restauranteId=${rid}`,
+        `/datos/pais?restauranteId=${rid}`,
+      ]) {
+        const r = await s.m.llamar('GET', ruta, undefined, s.rosa.token);
+        expect(r.estado, `${ruta}: ${JSON.stringify(r.datos)}`).toBe(200);
+      }
+      const dinero = await s.m.llamar(
+        'GET',
+        `/datos/config-dinero?restauranteId=${rid}`,
+        undefined,
+        s.rosa.token,
+      );
+      expect(dinero.datos.pais).toBe('VE');
+      const regalos = await s.m.llamar(
+        'POST',
+        `/datos/restaurantes/${rid}/mis-regalos`,
+        { lineas: [{ platoId, cantidad: 2 }] },
+        s.rosa.token,
+      );
+      expect(regalos.estado, JSON.stringify(regalos.datos)).toBe(200);
+      // Mirar no la muda.
+      expect(
+        await s.contar(
+          s.m.DB,
+          "SELECT COUNT(*) AS n FROM usuarios WHERE id = ? AND clave_hash <> '!reflejo'",
+          s.rosa.id,
+        ),
+      ).toBe(1);
+      // Pide: el pedido nace en Carabobo, donde está el restaurante, y su cuenta viaja con él.
+      const pedido = await s.m.llamar(
+        'POST',
+        '/datos/pedidos',
+        {
+          restauranteId: rid,
+          lineas: [{ platoId, cantidad: 2 }],
+          propinaCentavos: 0,
+          direccion: 'Calle Colombia, Valencia',
+          lat: VALENCIA.lat + 0.002,
+          lng: VALENCIA.lng,
+          metodoPago: 'efectivo',
+        },
+        s.rosa.token,
+      );
+      expect(pedido.estado, JSON.stringify(pedido.datos)).toBe(201);
+      const pid = pedido.datos.pedidoId as string;
+      expect(await s.contar(s.CAR, 'SELECT COUNT(*) AS n FROM pedidos WHERE id = ?', pid)).toBe(1);
+      expect(await s.contar(s.m.DB, 'SELECT COUNT(*) AS n FROM pedidos WHERE id = ?', pid)).toBe(0);
+      expect(
+        (await s.m.llamar('GET', `/datos/pedidos/${pid}`, undefined, s.rosa.token)).estado,
+      ).toBe(200);
+      expect(await dineroAjeno(s.m.DB)).toEqual({});
+      expect(await dineroAjeno(s.CAR)).toEqual({});
     });
   },
 );

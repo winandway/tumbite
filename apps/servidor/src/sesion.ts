@@ -249,7 +249,8 @@ export const cargarSesion: MiddlewareHandler<{ Bindings: Env; Variables: Variabl
   // C-BASE-POR-PAIS (fase 2): la mirada a otra celda es solo del equipo interno y de los Gerentes de
   // una zona de esa celda. Cualquier otra petición que la pida (o sin sesión válida): 403, sin leer
   // ni escribir nada en la base que pidió.
-  if (esMirada(c.env)) {
+  // C-COMIDA-DEL-VISITANTE: leer el catálogo de otro estado no es una mirada (solo rutas de lectura).
+  if (esMirada(c.env) && !c.env.LECTURA_DEL_LUGAR) {
     const u = c.get('usuario');
     if (!u || !(await puedeMirar(c.env, u)))
       return c.json({ error: 'No tienes acceso a esa región.' }, 403);

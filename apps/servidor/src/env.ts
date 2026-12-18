@@ -395,6 +395,11 @@ export interface Env extends Variables {
   DB_SESION?: D1Database;
   CELDA_SESION?: string;
   /**
+   * C-COMIDA-DEL-VISITANTE: '1' cuando la petición LEE el catálogo de otro estado (la sesión vive en una
+   * base y los comercios que mira, en otra). No es una mirada del equipo: solo rutas de lectura.
+   */
+  LECTURA_DEL_LUGAR?: string;
+  /**
    * C-AVISOS-WEB: el waitUntil del contexto de ejecución de la petición (lo pone app.ts). Con él,
    * el trabajo que no hace falta para responder (los avisos web) va después de la respuesta.
    */
