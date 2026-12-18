@@ -877,6 +877,7 @@ commit regenera este índice solo (C-CANDADOS-UN-ARCHIVO).
 - [C-OFERTA-VENCIDA-SE-CIERRA--2](docs/candados/C-OFERTA-VENCIDA-SE-CIERRA--2.md) · C-OFERTA-VENCIDA-SE-CIERRA en comida (16 dic 2026, todos los países · Driver)
 - [C-OFERTA-VENCIDA-SE-CIERRA](docs/candados/C-OFERTA-VENCIDA-SE-CIERRA.md) · C-OFERTA-VENCIDA-SE-CIERRA, C-GANANCIAS-CARRERAS (regalo), «Enviado», Mi equipo, C-CAMBIAR-VEHICULO y C-CERRAR-DESLIZANDO · Cuarta vuelta del robot de Android (18 nov 2026) — todos los países
 - [C-OFERTAS-SIN-RESPUESTA](docs/candados/C-OFERTAS-SIN-RESPUESTA.md) · C-OFERTAS-SIN-RESPUESTA · tres ofertas seguidas sin respuesta desconectan al conductor y le avisan (8 dic 2026, emergencia de Richard con un conductor de Carro en Guayana) — todos los países · servidor
+- [C-OLA-EN-FRIO](docs/candados/C-OLA-EN-FRIO.md) · C-OLA-EN-FRIO · lo que es igual para toda la zona se lee una vez para todas las aperturas de Driver (18 dic 2026, Gerencia) — todos los países · servidor
 - [C-OLVIDE-ALGO-UNA-VEZ](docs/candados/C-OLVIDE-ALGO-UNA-VEZ.md) · C-OLVIDE-ALGO-UNA-VEZ · «Olvidé algo» no duplica tickets y el conductor ve un texto limpio (14 nov 2026) — todos los países
 - [C-OPCIONES-ANIDADAS](docs/candados/C-OPCIONES-ANIDADAS.md) · C-OPCIONES-ANIDADAS (30 oct 2026) — todos los países
 - [C-OPERACION-1](docs/candados/C-OPERACION-1.md) · C-OPERACION-1 · Ciclo del pedido, reparto justo y billetera sin carreras

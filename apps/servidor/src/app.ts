@@ -119,6 +119,7 @@ import { diagnostico } from './rutas/diagnostico';
 import { ciudadPruebas } from './rutas/ciudadPruebas';
 import { fijarAppCiudad } from './ciudadJuego';
 import { olvidarCatalogos, saludServicios, saludTarifas, servicios } from './rutas/servicios';
+import { olvidarLecturasComunes } from './agrupador';
 import { preguntaCortaRutas, responderPreguntaCorta } from './preguntaCorta';
 import { smsRespaldoRutas } from './smsRespaldoViaje';
 import { avisameServicio } from './rutas/avisameServicio';
@@ -366,6 +367,7 @@ app.use('/datos/admin/*', async (c, next) => {
   if (c.req.method !== 'GET') {
     olvidarQuienesPuedenTrabajar();
     olvidarCatalogos();
+    olvidarLecturasComunes();
   }
 });
 // C-PRUEBAS-SIN-INDEXAR: nada del sitio de pruebas sale en los buscadores (duplicaría divoox.com).
