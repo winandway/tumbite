@@ -422,30 +422,10 @@ export type Bases = {
   central: D1Database;
   origen: D1Database;
   destino: D1Database;
-  /** La celda del origen (sin dato: la central), para el registro de la regla de calma. */
+  /** La celda del origen (sin dato: la central), para el registro de mudanzas. */
   celdaOrigen?: Celda | null;
 };
 
-/**
- * C-MODO-VISITANTE · regla de calma (Gerencia, 18 dic 2026). Uber no deja trabajar en dos mercados a la
- * vez y su cambio de ciudad tarda días; aquí la cuenta del conductor se muda sola al aceptar su primer
- * viaje en otro estado, pero como mucho una vez cada `mudanza_calma_horas` (config de la central, 12 por
- * defecto, de 0 a 168). Devuelve cuántos minutos le faltan (0 = puede mudarse ya).
- */
-export const HORAS_CALMA_POR_DEFECTO = 12;
-
-export async function minutosDeCalma(central: D1Database, cuentaId: string): Promise<number> {
-  const f = await central
-    .prepare(
-      `SELECT CAST(ROUND((julianday(m.ultima_en) - julianday('now')) * 1440
-                + 60 * COALESCE((SELECT CAST(valor AS REAL) FROM config WHERE clave = 'mudanza_calma_horas'), ?2)) AS INTEGER) AS faltan
-         FROM mudanzas_cuenta m WHERE m.usuario_id = ?1`,
-    )
-    .bind(cuentaId, HORAS_CALMA_POR_DEFECTO)
-    .first<{ faltan: number | null }>();
-  const faltan = Number(f?.faltan ?? 0);
-  return Math.max(0, Math.min(faltan, 168 * 60));
-}
 export type ResultadoCuenta = {
   filas: number;
   tablas: number;
@@ -544,7 +524,8 @@ export async function mudarCuenta(
 
   // C-DESPACHO-VISITANTE: la visita era de la base vieja; la próxima ubicación la anota de nuevo si hace falta.
   await central.prepare('DELETE FROM visitas_conductor WHERE usuario_id = ?').bind(cuentaId).run();
-  // C-MODO-VISITANTE · regla de calma: la central anota cuándo se mudó y entre qué bases.
+  // C-MODO-VISITANTE: la central anota cuándo se mudó, entre qué bases y cuántas veces (para medir;
+  // nunca frena una mudanza: Gerencia, 18 dic 2026, la calma no puede costarle una oferta al conductor).
   await central
     .prepare(
       `INSERT INTO mudanzas_cuenta (usuario_id, desde, hacia) VALUES (?, ?, ?)

@@ -3,7 +3,7 @@ import { app } from './app';
 import { crearEntrada } from './celdas';
 import type { Env } from './env';
 import { dineroAjeno } from './mudanza';
-import { minutosDeCalma, mudarCuenta, porQueNoViaja, puedeViajar } from './mudanzaCuenta';
+import { mudarCuenta, porQueNoViaja, puedeViajar } from './mudanzaCuenta';
 import { asegurarEsquema } from './esquema';
 import { copiarEsquemaDeLaCentral } from './esquemaCelda';
 import { crearBasePruebas } from './pruebas/d1';
@@ -119,7 +119,6 @@ describe('la cuenta viaja con la persona (C-MODO-VISITANTE)', { timeout: 60_000 
       .bind(rosa.id)
       .run();
     expect(await puedeViajar(m.DB, rosa.id)).toBe(true);
-    expect(await minutosDeCalma(m.DB, rosa.id)).toBe(0);
 
     const ida = await mudarCuenta(
       { central: m.DB, origen: m.DB, destino: m.DB_VE_CARABOBO },
@@ -127,15 +126,12 @@ describe('la cuenta viaja con la persona (C-MODO-VISITANTE)', { timeout: 60_000 
       'VE-CAR',
     );
     expect(ida.sesiones).toBeGreaterThan(0);
-    // Regla de calma: la central anota la mudanza; faltan unas 12 horas para la siguiente.
-    const calma = await minutosDeCalma(m.DB, rosa.id);
-    expect(calma).toBeGreaterThan(11 * 60);
-    expect(calma).toBeLessThanOrEqual(12 * 60);
-    await m.DB.prepare(
-      "INSERT OR REPLACE INTO config (clave, valor) VALUES ('mudanza_calma_horas', '2')",
-    ).run();
-    expect(await minutosDeCalma(m.DB, rosa.id)).toBeLessThanOrEqual(120);
-    await m.DB.prepare("DELETE FROM config WHERE clave = 'mudanza_calma_horas'").run();
+    // La central anota la mudanza (para medir cuántas hace; nunca la frena).
+    expect(
+      await m.DB.prepare('SELECT desde, hacia, veces FROM mudanzas_cuenta WHERE usuario_id = ?')
+        .bind(rosa.id)
+        .first(),
+    ).toEqual({ desde: 'CENTRAL', hacia: 'VE-CAR', veces: 1 });
     // El dinero viaja en la copia misma; el barrido final es solo la red para lo que entre a la vez.
     expect(ida.barrido).toBe(0);
     // En Carabobo: la cuenta de verdad (con su clave) y todo su dinero, una vez.

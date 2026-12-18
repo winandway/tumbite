@@ -296,7 +296,7 @@ describe(
       ).toBe(200);
     });
 
-    it('un conductor de Aragua conectado en Valencia recibe la oferta sin mudarse; su cuenta viaja al aceptar y no vuelve el mismo día', async () => {
+    it('un conductor de Aragua conectado en Valencia recibe la oferta sin mudarse; su cuenta viaja cada vez que acepta en otro estado', async () => {
       const s = await escenario();
       const real = (db: D1Database) =>
         s.contar(
@@ -401,24 +401,69 @@ describe(
         deNoche.datos.ofertas.some((o: { operacionId: string }) => o.operacionId === noche.id),
         JSON.stringify(deNoche.datos),
       ).toBe(true);
-      const enCalma = await s.paso(s.aragua, s.m.DB, noche.id, 'aceptar');
-      expect(enCalma.estado, JSON.stringify(enCalma.datos)).toBe(409);
-      expect(enCalma.datos.codigo).toBe('cuenta_en_calma');
-      expect(String(enCalma.datos.error)).toMatch(
-        /cambió de estado hace poco|changed states a short while ago/,
-      );
-      expect(await real(s.CAR)).toBe(1);
-      expect(await real(s.m.DB)).toBe(0);
+      // Sin regla de calma (Gerencia): el siguiente pasajero en Maracay no se pierde; acepta y su cuenta
+      // vuelve a la central en el acto.
+      const luego = await s.paso(s.aragua, s.m.DB, noche.id, 'aceptar');
+      expect(luego.estado, JSON.stringify(luego.datos)).toBe(200);
+      expect(await real(s.CAR)).toBe(0);
+      expect(
+        await s.m.DB.prepare('SELECT desde, hacia, veces FROM mudanzas_cuenta WHERE usuario_id = ?')
+          .bind(s.aragua.rep.id)
+          .first(),
+      ).toEqual({ desde: 'VE-CAR', hacia: 'CENTRAL', veces: 2 });
+      expect(await real(s.m.DB)).toBe(1);
+      expect(await dineroAjeno(s.m.DB)).toEqual({});
+      expect(await dineroAjeno(s.CAR)).toEqual({});
+    });
+
+    it('con algo abierto en su base, la oferta del otro estado pasa al siguiente sin castigo y con un aviso claro', async () => {
+      const s = await escenario();
+      await s.aragua.yo('POST', '/datos/repartidor/conectar', { conectado: true, ...VALENCIA });
+      // El conductor de Valencia queda fuera de la primera ronda: el de Aragua es el único avisado.
+      await s.valencia.yo('POST', '/datos/repartidor/conectar', { conectado: false, ...VALENCIA });
+      const v = await s.pedir(s.rosa, VALENCIA, VALENCIA_DESTINO);
+      const ofertas = await s.aragua.yo('GET', '/datos/conductor/operaciones/ofertas');
+      expect(
+        ofertas.datos.ofertas.some((o: { operacionId: string }) => o.operacionId === v.id),
+        JSON.stringify(ofertas.datos),
+      ).toBe(true);
+      // Tiene un retiro por confirmar en su base: no se puede mudar ahora.
       await s.m.DB.prepare(
-        "UPDATE mudanzas_cuenta SET ultima_en = datetime('now', '-13 hours') WHERE usuario_id = ?",
+        `INSERT INTO retiros_pago_movil (id, conductor_id, zona_id, pais, moneda, monto, banco, cedula, telefono)
+         VALUES ('rp-abierto', ?, 'VE-ARA-MARACAY', 'VE', 'USD', 500, '0102', 'V1', '0414')`,
       )
         .bind(s.aragua.rep.id)
         .run();
-      // Pasadas las horas de calma, el mismo viaje sí lo puede tomar.
-      const luego = await s.paso(s.aragua, s.m.DB, noche.id, 'aceptar');
-      expect(luego.estado, JSON.stringify(luego.datos)).toBe(200);
-      expect(await real(s.m.DB)).toBe(1);
-      expect(await dineroAjeno(s.m.DB)).toEqual({});
+      // Vuelve el de Valencia: es el siguiente.
+      await s.valencia.yo('POST', '/datos/repartidor/conectar', { conectado: true, ...VALENCIA });
+      const r = await s.paso(s.aragua, s.CAR, v.id, 'aceptar');
+      expect(r.estado, JSON.stringify(r.datos)).toBe(409);
+      expect(r.datos.codigo).toBe('oferta_paso_a_otro');
+      expect(String(r.datos.error)).toMatch(/does not count against you|no cuenta en tu contra/);
+      const suya = await s.CAR.prepare(
+        'SELECT estado FROM ofertas_operacion WHERE operacion_id = ? AND conductor_id = ?',
+      )
+        .bind(v.id, s.aragua.rep.id)
+        .first<{ estado: string }>();
+      // 'retirada' no cuenta como rechazo ni como vencida.
+      expect(suya?.estado).toBe('retirada');
+      // El viaje ya le llegó al siguiente, sin esperar a que venza.
+      expect(
+        await s.contar(
+          s.CAR,
+          "SELECT COUNT(*) AS n FROM ofertas_operacion WHERE operacion_id = ? AND conductor_id = ? AND estado = 'ofrecida'",
+          v.id,
+          s.valencia.rep.id,
+        ),
+      ).toBe(1);
+      // Sigue entero donde vivía.
+      expect(
+        await s.contar(
+          s.m.DB,
+          "SELECT COUNT(*) AS n FROM usuarios WHERE id = ? AND clave_hash <> '!reflejo'",
+          s.aragua.rep.id,
+        ),
+      ).toBe(1);
       expect(await dineroAjeno(s.CAR)).toEqual({});
     });
 

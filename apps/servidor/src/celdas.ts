@@ -735,7 +735,7 @@ async function buscarSesionMudada(
  * recogida de un viaje). Si es otro estado, su cuenta viaja allí antes de atenderla: el viaje nace en la
  * base del estado donde empieza y lo ven sus conductores. Su dinero viaja con ella (una sola base).
  * El conductor NO se muda al conectarse (Gerencia, 18 dic): recibe las ofertas del estado donde está sin
- * mudarse (C-DESPACHO-VISITANTE) y su cuenta viaja al ACEPTAR, con la regla de calma.
+ * mudarse (C-DESPACHO-VISITANTE) y su cuenta viaja al ACEPTAR, cada vez que acepta en otro estado.
  */
 const RUTAS_QUE_LLEVAN_LA_CUENTA: ReadonlyMap<string, (c: unknown) => [unknown, unknown]> = new Map(
   [
@@ -942,10 +942,14 @@ const NO_VIAJA = new Map<string, string>([
     'Tienes un saldo pendiente de un viaje anterior en otra ciudad. Págalo desde tu cuenta y vuelve a pedir aquí.',
   ],
   [
-    'calma',
-    'Tu cuenta ya cambió de estado hace poco. Por ahora sigue con los viajes del estado donde está tu cuenta; aquí podrás aceptar más tarde.',
+    'fallo',
+    'No pudimos pasar tu cuenta a esta ciudad en este momento. Inténtalo de nuevo en unos segundos.',
   ],
 ]);
+
+/** C-MODO-VISITANTE: lo que se suma al aviso cuando el conductor no pudo tomar la oferta de otro estado. */
+export const OFERTA_PASO_SIN_CASTIGO =
+  'Esta oferta pasó a otro conductor y no cuenta en tu contra. Te llegarán las próximas.';
 
 /**
  * Lleva la cuenta del token de una base a otra. Devuelve la base donde queda la sesión, o un error para
@@ -956,8 +960,7 @@ async function llevarLaCuenta(
   token: string,
   desde: Celda | null,
   hacia: Celda | null,
-  conCalma = false,
-): Promise<{ celda: Celda | null } | { error: string; codigo: string } | null> {
+): Promise<{ celda: Celda | null } | { error: string; codigo: string; usuarioId: string } | null> {
   const origen = desde ? baseDeCelda(env, desde) : env.DB;
   const destino = hacia ? baseDeCelda(env, hacia) : env.DB;
   if (!origen || !destino || !env.DB) return null;
@@ -968,25 +971,64 @@ async function llevarLaCuenta(
     .first<{ usuario_id: string }>();
   // Sin sesión aquí: la app responde 401 y, si vive en otra base, el reintento de abajo la encuentra.
   if (!fila) return null;
-  const { minutosDeCalma, mudarCuenta, porQueNoViaja } = await import('./mudanzaCuenta');
-  const motivo = await porQueNoViaja(origen, fila.usuario_id);
+  const usuarioId = fila.usuario_id;
+  const { mudarCuenta, porQueNoViaja } = await import('./mudanzaCuenta');
+  const motivo = await porQueNoViaja(origen, usuarioId);
   if (motivo === 'reflejo' || motivo === 'no_existe') return null;
   if (motivo)
-    return { error: NO_VIAJA.get(motivo) ?? NO_VIAJA.get('papel')!, codigo: 'cuenta_no_viaja' };
-  // C-MODO-VISITANTE · regla de calma: el conductor no va y viene entre dos estados el mismo día.
-  if (conCalma && (await minutosDeCalma(env.DB, fila.usuario_id)) > 0)
-    return { error: NO_VIAJA.get('calma')!, codigo: 'cuenta_en_calma' };
-  const r = await mudarCuenta(
-    { central: env.DB, origen, destino, celdaOrigen: desde },
-    fila.usuario_id,
-    hacia,
-  );
+    return {
+      error: NO_VIAJA.get(motivo) ?? NO_VIAJA.get('papel')!,
+      codigo: 'cuenta_no_viaja',
+      usuarioId,
+    };
+  // C-MODO-VISITANTE (Gerencia, 18 dic 2026): sin regla de calma. Mudarse al aceptar, sin nada abierto,
+  // es seguro y corto; el ir y venir que se evita es el de conectarse (que nunca muda la cuenta).
+  let r: Awaited<ReturnType<typeof mudarCuenta>>;
+  try {
+    r = await mudarCuenta(
+      { central: env.DB, origen, destino, celdaOrigen: desde },
+      usuarioId,
+      hacia,
+    );
+  } catch (e) {
+    // Si la mudanza falla, nada se quitó del origen: la cuenta sigue entera donde vivía.
+    console.error('celdas: la cuenta no pudo viajar', usuarioId, e);
+    return { error: NO_VIAJA.get('fallo')!, codigo: 'cuenta_no_viajo', usuarioId };
+  }
   console.warn(
     `celdas: la cuenta viajó de ${desde ?? EN_LA_CENTRAL} a ${hacia ?? EN_LA_CENTRAL} (${r.filas} filas, ${r.sesiones} sesiones, ${r.ms} ms)`,
   );
   SESIONES_MUDADAS.set(id, { celda: hacia, hasta: Date.now() + MS_SESION_MUDADA });
   haySesionesMudadas = { si: true, hasta: Date.now() + MS_HAY_MUDADAS };
   return { celda: hacia };
+}
+
+/**
+ * C-MODO-VISITANTE (Gerencia, 18 dic 2026): el conductor no pudo tomar la oferta de otro estado (algo
+ * abierto en su base o la mudanza falló). La oferta se retira SIN castigo ('retirada' no cuenta como
+ * rechazo ni como vencida) y el viaje pasa enseguida al siguiente conductor, en la base del viaje.
+ */
+async function soltarOfertaSinCastigo(
+  env: Env,
+  lugar: Celda | null,
+  operacionId: string,
+  conductorId: string,
+): Promise<void> {
+  const e = envDeDestino(env, { sesion: lugar, datos: lugar });
+  const db = 'error' in e ? undefined : e.env.DB;
+  if ('error' in e || !db) return;
+  try {
+    await db
+      .prepare(
+        "UPDATE ofertas_operacion SET estado = 'retirada', respondida_en = datetime('now') WHERE operacion_id = ? AND conductor_id = ? AND estado = 'ofrecida'",
+      )
+      .bind(operacionId, conductorId)
+      .run();
+    const { repartirOperaciones } = await import('./operaciones');
+    await repartirOperaciones(e.env, db, undefined, { primero: [operacionId] });
+  } catch (x) {
+    console.error('celdas: no se pudo pasar la oferta al siguiente conductor', operacionId, x);
+  }
 }
 
 /** La entrada del Worker: elige la celda y le pasa la petición a la app. */
@@ -1025,27 +1067,35 @@ export function crearEntrada(app: AppFetch) {
           if (!req.headers.get(CABECERA_CELDA)) destino.datos = mudada;
         }
         // C-MODO-VISITANTE: pide en otro estado, o el conductor acepta una oferta de otro estado → su
-        // cuenta viaja allí primero (el conductor, con la regla de calma).
+        // cuenta viaja allí primero (el conductor, al aceptar).
         if (!req.headers.get(CABECERA_CELDA)) {
           const lugar = await celdaDelLugar(req, env);
           const aqui =
             destino.sesion && celdasEncendidas(env).has(destino.sesion) ? destino.sesion : null;
           if (lugar !== undefined && lugar !== aqui) {
-            const conCalma = ACEPTAR_OPERACION.test(ruta);
-            const r = await llevarLaCuenta(env, token, aqui, lugar, conCalma).catch(
-              (e: unknown) => {
-                // Si la mudanza falla, nada se quitó del origen: se atiende donde vive (como hoy).
-                console.error('celdas: la cuenta no pudo viajar; se atiende donde vive', e);
-                return null;
-              },
-            );
-            if (r && 'error' in r)
+            const r = await llevarLaCuenta(env, token, aqui, lugar).catch((e: unknown) => {
+              console.error('celdas: la cuenta no pudo viajar; se atiende donde vive', e);
+              return null;
+            });
+            const acepta = ACEPTAR_OPERACION.exec(ruta)?.[1];
+            const idioma = idiomaDeLaPeticion((n) => req.headers.get(n) ?? undefined);
+            // Al aceptar, cualquier tropiezo suelta la oferta sin castigo y el viaje sigue su camino.
+            if (r && 'error' in r && acepta) {
+              await soltarOfertaSinCastigo(env, lugar, decodeURIComponent(acepta), r.usuarioId);
               return new Response(
                 JSON.stringify({
-                  error: enIdiomaDePeticion(
-                    r.error,
-                    idiomaDeLaPeticion((n) => req.headers.get(n) ?? undefined),
-                  ),
+                  error: `${enIdiomaDePeticion(r.error, idioma)} ${enIdiomaDePeticion(OFERTA_PASO_SIN_CASTIGO, idioma)}`,
+                  codigo: 'oferta_paso_a_otro',
+                  campo: null,
+                }),
+                { status: 409, headers: { 'content-type': 'application/json; charset=utf-8' } },
+              );
+            }
+            // Pedir: si la mudanza falló, se atiende donde vive (como hoy).
+            if (r && 'error' in r && r.codigo !== 'cuenta_no_viajo')
+              return new Response(
+                JSON.stringify({
+                  error: enIdiomaDePeticion(r.error, idioma),
                   codigo: r.codigo,
                   campo: null,
                 }),
@@ -1054,7 +1104,7 @@ export function crearEntrada(app: AppFetch) {
                   headers: { 'content-type': 'application/json; charset=utf-8' },
                 },
               );
-            if (r) destino.sesion = destino.datos = r.celda;
+            if (r && !('error' in r)) destino.sesion = destino.datos = r.celda;
           }
         }
         // C-COMIDA-DEL-VISITANTE: mirar el catálogo de otro estado lo lee en su base, sin mudar a nadie.

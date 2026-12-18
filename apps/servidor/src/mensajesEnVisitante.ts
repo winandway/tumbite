@@ -32,7 +32,11 @@ export const MENSAJES_EN_VISITANTE: [string, string][] = [
     'You have a balance due from an earlier ride in another city. Pay it from your account and then order here.',
   ],
   [
-    'Tu cuenta ya cambió de estado hace poco. Por ahora sigue con los viajes del estado donde está tu cuenta; aquí podrás aceptar más tarde.',
-    'Your account changed states a short while ago. For now, keep taking rides in the state where your account is; you can accept here later.',
+    'No pudimos pasar tu cuenta a esta ciudad en este momento. Inténtalo de nuevo en unos segundos.',
+    'We could not move your account to this city right now. Try again in a few seconds.',
+  ],
+  [
+    'Esta oferta pasó a otro conductor y no cuenta en tu contra. Te llegarán las próximas.',
+    'This offer went to another driver and does not count against you. You will get the next ones.',
   ],
 ];
