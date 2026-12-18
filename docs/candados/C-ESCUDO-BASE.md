@@ -6,7 +6,7 @@
   - Termómetro por copia del servidor: cada «overloaded» calienta la base 20 s.
   - Memoria de lecturas por identidad (huella de la sesión, ruta, app y versión, idioma, celda): resumen 15 s, avisos 15 s, perfil 5 min, lo secundario 1 min (lista cerrada `CLASE_DE_RUTA`). Una escritura de la persona borra lo suyo, antes y después. Va antes del esquema y de la sesión: una copia válida hace cero llamadas.
   - Con la base caliente: lo secundario y el perfil sin copia contestan 503 `base_ocupada` con Retry-After de 10 a 30 s sin tocar la base; el resumen y los avisos sirven su última copia (hasta 5 min).
-  - La pregunta corta, con la base caliente, pide `cadaMs` 15 s y `completoCadaMs` 5 min a todas las apps que la usan (las versiones instaladas lo obedecen). En frío no cambia nada.
+  - La pregunta corta, tras una saturación, pide `cadaMs` 15 s y `completoCadaMs` 5 min durante 90 s, después 10 s y 2 min hasta los 3 min, y después vuelve a lo de siempre (`ritmoDeCalma`), a todas las apps que la usan (las versiones instaladas lo obedecen). Motivo: con la calma de solo 20 s, en la prueba de carga los 300 teléfonos volvían juntos a preguntar cada 5 s y la base se volvía a saturar en un vaivén. Sin saturaciones no cambia nada.
   - La sesión de una LECTURA (no del equipo interno) sale de una memoria de 15 s (`sesion.ts`); toda escritura la vuelve a leer en la base.
   - Las saturaciones se cuentan en memoria y salen en UNA fila de resumen por minuto con la base fría (`metodo = 'ESCUDO'`, `mensaje` con «D1 DB is overloaded (resumen del escudo: N …)»).
   - El 503 de base ocupada lleva Retry-After al azar entre 2 y 8 s.

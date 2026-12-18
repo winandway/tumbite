@@ -18,7 +18,7 @@ import {
   rolDeSesion,
 } from './sesion';
 import { conSeparador, pegarEnArbol } from './sqlEnArbol';
-import { CADA_MS_CALIENTE, COMPLETO_CALIENTE_MS, baseCaliente } from './escudoBase';
+import { ritmoDeCalma } from './escudoBase';
 import { ErrorDatos, leerCuerpo } from './validar';
 
 /**
@@ -331,11 +331,9 @@ export async function responderPreguntaCorta(c: Ctx) {
     throw new ErrorDatos(pedido ? 'Ese pedido no existe.' : 'Ese viaje no existe.', undefined, 404);
   const fila = f ?? {};
   // C-ESCUDO-BASE: con la base saturada, menos preguntas y menos cargas completas (todas las versiones).
-  const caliente = baseCaliente();
-  const respuesta = {
-    cadaMs: caliente ? CADA_MS_CALIENTE : CADA_MS,
-    completoCadaMs: caliente ? COMPLETO_CALIENTE_MS : completoDe(app, f ?? {}),
-  };
+  // Con la base saturada hace poco, el ritmo de calma (se suelta de a poco, ritmoDeCalma).
+  const calma = ritmoDeCalma();
+  const respuesta = calma ?? { cadaMs: CADA_MS, completoCadaMs: completoDe(app, f ?? {}) };
   if (!activaPara(leerInterruptor(fila.interruptor as string | null), app, fila.zona))
     return c.json({ activa: false, sello: null, ...respuesta });
 

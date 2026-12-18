@@ -260,6 +260,22 @@ export function resumenSaturaciones(): { mensaje: string; pila: string; total: n
  */
 export const CADA_MS_CALIENTE = 15_000;
 export const COMPLETO_CALIENTE_MS = 300_000;
+/**
+ * La calma dura más que el calor y se suelta de a poco (prueba de carga del 18 dic: con la calma de solo
+ * 20 s, los 300 teléfonos volvían juntos a preguntar cada 5 s y la base se saturaba otra vez, una y otra
+ * vez). Hasta 90 s después de la última saturación: cada 15 s; hasta 3 min: cada 10 s; después, normal.
+ */
+export const MS_CALMA = 90_000;
+export const MS_CALMA_MEDIA = 180_000;
+export const CADA_MS_MEDIA = 10_000;
+export const COMPLETO_MEDIA_MS = 120_000;
+/** El ritmo de la pregunta corta según cuánto hace de la última saturación; null = el de siempre. */
+export function ritmoDeCalma(): { cadaMs: number; completoCadaMs: number } | null {
+  const hace = reloj() - ultimaSaturacion;
+  if (hace < MS_CALMA) return { cadaMs: CADA_MS_CALIENTE, completoCadaMs: COMPLETO_CALIENTE_MS };
+  if (hace < MS_CALMA_MEDIA) return { cadaMs: CADA_MS_MEDIA, completoCadaMs: COMPLETO_MEDIA_MS };
+  return null;
+}
 
 /** Los segundos del Retry-After de una base ocupada: al azar, para que no vuelvan todos juntos. */
 export const reintentarEnSegundos = () => segundosAlAzar(2, 8);

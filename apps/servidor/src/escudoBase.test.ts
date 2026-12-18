@@ -153,6 +153,18 @@ describe('C-ESCUDO-BASE · con la base saturada', () => {
     );
     expect(caliente.datos.cadaMs).toBe(CADA_MS_CALIENTE);
     expect(caliente.datos.completoCadaMs).toBe(300_000);
+    // La calma se suelta de a poco: pasado el calor (20 s) sigue en 15 s hasta los 90 s…
+    ahora += 60_000;
+    const r1 = await m.llamar('GET', '/datos/pregunta-corta?app=driver', undefined, rep.token);
+    expect(r1.datos.cadaMs).toBe(15_000);
+    // …después cada 10 s hasta los 3 minutos…
+    ahora += 60_000;
+    const r2 = await m.llamar('GET', '/datos/pregunta-corta?app=driver', undefined, rep.token);
+    expect(r2.datos).toMatchObject({ cadaMs: 10_000, completoCadaMs: 120_000 });
+    // …y después, el ritmo de siempre.
+    ahora += 61_000;
+    const r3 = await m.llamar('GET', '/datos/pregunta-corta?app=driver', undefined, rep.token);
+    expect(r3.datos.cadaMs).toBe(5000);
   }, 120_000);
 
   it('una saturación no se escribe en la base saturada: sale una fila de resumen por minuto, ya fría', () => {
