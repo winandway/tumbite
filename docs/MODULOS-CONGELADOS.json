@@ -2,7 +2,7 @@
   "candado": "C-MODULOS-CONGELADOS",
   "version": "1.2",
   "regla": "Cada módulo tiene dueño y suplente (puestos) cuyo trabajo es decir que NO: docs/DUENOS-DE-MODULO.md. Un módulo de esta lista no se toca sin su papel en docs/autorizaciones/AAAA-MM-DD-<modulo>[-<apellido>].md (plantilla: docs/autorizaciones/PLANTILLA.md). Riesgo bajo (textos marcados): nada. Medio: papel y «Revisado-por: <dueño|suplente>» en un commit aparte. Alto: papel y «Aprobado-por: Gerencia|Richard» en un commit aparte. Las dependencias (librerías, tablas, configuración, permisos) cuentan como el módulo. Emergencia: «[emergencia: motivo]» pasa siempre; sin papel en 24 horas se frenan solo los cambios ordinarios de ese módulo. Lo revisa scripts/verify/modulosCongelados.mjs. Papeles desde el 18 dic: el dueño contesta en «## Respuesta del dueño»; si puede esperar a la 1.0, va a docs/DESPUES-DE-LA-1.0.md, salvo que Richard escriba «autorizo romper el congelamiento de <módulo>».",
-  "modo": "auditoria",
+  "modo": "bloqueo",
   "modoDesde": "2026-12-15",
   "pasoABloqueo": "El 18 dic 2026, con los pasos de «Paso a bloqueo» de docs/DUENOS-DE-MODULO.md: cambiar solo «modo» a «bloqueo». Lo cambia Gerencia (endurecer no pide papel).",
   "actualizado": "2026-12-16",
