@@ -396,7 +396,8 @@ export interface Env extends Variables {
   CELDA_SESION?: string;
   /**
    * C-COMIDA-DEL-VISITANTE: '1' cuando la petición LEE el catálogo de otro estado (la sesión vive en una
-   * base y los comercios que mira, en otra). No es una mirada del equipo: solo rutas de lectura.
+   * base y los comercios que mira, en otra). No es una mirada del equipo: solo rutas de lectura, y el
+   * «rechazar» de una oferta de otra base (C-DESPACHO-VISITANTE), que no mueve dinero.
    */
   LECTURA_DEL_LUGAR?: string;
   /**

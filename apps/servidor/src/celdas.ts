@@ -832,11 +832,20 @@ async function celdaDelPunto(env: Env, url: URL): Promise<Celda | null | undefin
   return celda && celdasEncendidas(env).has(celda) ? celda : null;
 }
 
-/** C-COMIDA-DEL-VISITANTE: la base que tiene lo que esta lectura del catálogo mira; `undefined` si no aplica. */
+/** C-DESPACHO-VISITANTE: el conductor de visita rechaza una oferta que vive en la base del lugar. */
+const RECHAZAR_OPERACION = /^\/datos\/conductor\/operaciones\/([^/]+)\/rechazar$/;
+
+/**
+ * C-COMIDA-DEL-VISITANTE: la base que tiene lo que esta lectura del catálogo mira; `undefined` si no aplica.
+ * C-DESPACHO-VISITANTE: también el «rechazar» de una oferta de otra base, que solo marca esa oferta y
+ * pasa el viaje al siguiente (nunca dinero: la base lo rechazaría, C-DINERO-SIN-REFLEJOS) y no muda a nadie.
+ */
 async function lecturaDelLugar(req: Request, env: Env): Promise<Celda | null | undefined> {
   if (!env.DB) return undefined;
   const url = new URL(req.url);
   const ruta = url.pathname;
+  const rechazar = req.method === 'POST' ? RECHAZAR_OPERACION.exec(ruta)?.[1] : undefined;
+  if (rechazar) return celdaDeLaOperacion(env, decodeURIComponent(rechazar));
   const leer = req.method === 'GET' || req.method === 'HEAD';
   if (leer && CATALOGO_POR_PUNTO.has(ruta)) return celdaDelPunto(env, url);
   if (leer && CATALOGO_POR_CONSULTA.has(ruta)) {

@@ -21,3 +21,5 @@
   - `visitas_conductor` vive y se lee SOLO en la central. Nunca se usa la zona que diga el teléfono: la celda sale de `celdaDeZonaConCatalogo`.
   - La mudanza de la cuenta al aceptar es de la entrada (`crearEntrada` en `celdas.ts`), no de este candado.
   - Pendiente anotado: `visitas_conductor` tiene columna `usuario_id`, así que la mudanza de una cuenta la arrastra como fila suya; conviene sumarla a `NO_SE_MUDAN` en `mudanza.ts` (no se tocó en este cambio). Rechazar una oferta que vive en otra base tiene que ir por la entrada igual que el «aceptar». El sondeo del visitante no mueve el despacho de la base de su visita: lo mueven la creación del viaje y el reloj de esa base.
+- **Rechazar (18 dic 2026):** el «rechazar» de una oferta de otra base lo lleva la entrada a la base de esa oferta, sin mudar a nadie (`RECHAZAR_OPERACION` en `celdas.ts`). Prueba: «el conductor visitante rechaza la oferta del otro estado» en `modoVisitante.test.ts`; en ROJO la oferta seguía «ofrecida».
+- **La mudanza borra la visita:** `visitas_conductor` no se muda (`NO_SE_MUDAN`) y `mudarCuenta` la borra de la central; la próxima ubicación la anota otra vez si sigue de visita.

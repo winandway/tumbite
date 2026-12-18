@@ -209,6 +209,9 @@ export async function planDeCuenta(origen: D1Database, cuentaId: string): Promis
     }
     for (const r of t.referencias) {
       if (!r.dueno) continue;
+      // Un catálogo fijo (el servicio, la zona) o una tabla que nunca se muda no dice de quién es la
+      // fila: la habilitación de Moto es del conductor, no del catálogo de servicios.
+      if (TABLAS_GLOBALES.includes(r.tabla) || NO_SE_MUDAN.has(r.tabla)) continue;
       const v = f[r.columna];
       if (v === null || v === undefined || v === '') continue;
       const destino = tablas.get(r.tabla);
@@ -539,6 +542,8 @@ export async function mudarCuenta(
       : central.prepare('DELETE FROM directorio_cuentas WHERE usuario_id = ?').bind(cuentaId)
   ).run();
 
+  // C-DESPACHO-VISITANTE: la visita era de la base vieja; la próxima ubicación la anota de nuevo si hace falta.
+  await central.prepare('DELETE FROM visitas_conductor WHERE usuario_id = ?').bind(cuentaId).run();
   // C-MODO-VISITANTE · regla de calma: la central anota cuándo se mudó y entre qué bases.
   await central
     .prepare(

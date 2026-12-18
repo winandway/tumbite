@@ -352,9 +352,23 @@ describe(
           s.aragua.rep.id,
         ),
       ).toBe(1);
-      expect((await s.aragua.yo('GET', '/datos/repartidor/saldo-prepago')).datos.disponible).toBe(
-        antes,
-      );
+      // Su saldo viajó entero: lo que tiene disponible más la comisión apartada al aceptar.
+      const recien = (await s.aragua.yo('GET', '/datos/repartidor/saldo-prepago')).datos;
+      expect(recien.disponible).toBeLessThan(antes);
+      expect(
+        await s.contar(
+          s.CAR,
+          "SELECT COALESCE(SUM(monto), 0) AS n FROM libro WHERE cuenta_id = ? AND bolsillo IN ('prepago', 'reservado')",
+          s.aragua.rep.id,
+        ),
+      ).toBe(antes);
+      expect(
+        await s.contar(
+          s.m.DB,
+          'SELECT COUNT(*) AS n FROM libro WHERE cuenta_id = ?',
+          s.aragua.rep.id,
+        ),
+      ).toBe(0);
       expect(await dineroAjeno(s.m.DB)).toEqual({});
       expect(await dineroAjeno(s.CAR)).toEqual({});
       // Termina el viaje: la comisión sale una vez, en Carabobo, donde ahora vive su saldo.
@@ -369,33 +383,70 @@ describe(
       );
 
       // Regla de calma: de vuelta en Maracay esa misma noche, no se muda otra vez.
+      // Maneja de vuelta a Maracay con la app encendida: su última ubicación (en Carabobo, donde ahora
+      // vive) es de hace hora y media y llega la nueva, ya en Aragua.
       await s.CAR.prepare(
-        "UPDATE repartidores SET lat = ?, lng = ?, ubicacion_en = datetime('now') WHERE usuario_id = ?",
+        "UPDATE repartidores SET ubicacion_en = datetime('now', '-90 minutes') WHERE usuario_id = ?",
       )
-        .bind(MARACAY.lat, MARACAY.lng, s.aragua.rep.id)
+        .bind(s.aragua.rep.id)
         .run();
       await s.aragua.yo('POST', '/datos/repartidor/ubicacion', {
         lat: MARACAY.lat,
         lng: MARACAY.lng,
       });
       const noche = await s.pedir(s.ana, MARACAY, MARACAY_DESTINO);
+      // De vuelta en Aragua, la oferta de Maracay le llega (es visitante de la central).
+      const deNoche = await s.aragua.yo('GET', '/datos/conductor/operaciones/ofertas');
+      expect(
+        deNoche.datos.ofertas.some((o: { operacionId: string }) => o.operacionId === noche.id),
+        JSON.stringify(deNoche.datos),
+      ).toBe(true);
       const enCalma = await s.paso(s.aragua, s.m.DB, noche.id, 'aceptar');
       expect(enCalma.estado, JSON.stringify(enCalma.datos)).toBe(409);
       expect(enCalma.datos.codigo).toBe('cuenta_en_calma');
-      expect(String(enCalma.datos.error)).toMatch(/cambió de estado hace poco/);
+      expect(String(enCalma.datos.error)).toMatch(
+        /cambió de estado hace poco|changed states a short while ago/,
+      );
       expect(await real(s.CAR)).toBe(1);
       expect(await real(s.m.DB)).toBe(0);
-      // Pasadas las horas de calma, sí puede.
       await s.m.DB.prepare(
         "UPDATE mudanzas_cuenta SET ultima_en = datetime('now', '-13 hours') WHERE usuario_id = ?",
       )
         .bind(s.aragua.rep.id)
         .run();
-      const otra = await s.pedir(s.ana, MARACAY, MARACAY_DESTINO);
-      const luego = await s.paso(s.aragua, s.m.DB, otra.id, 'aceptar');
+      // Pasadas las horas de calma, el mismo viaje sí lo puede tomar.
+      const luego = await s.paso(s.aragua, s.m.DB, noche.id, 'aceptar');
       expect(luego.estado, JSON.stringify(luego.datos)).toBe(200);
       expect(await real(s.m.DB)).toBe(1);
       expect(await dineroAjeno(s.m.DB)).toEqual({});
+      expect(await dineroAjeno(s.CAR)).toEqual({});
+    });
+
+    it('el conductor visitante rechaza la oferta del otro estado: se marca allí y no se muda', async () => {
+      const s = await escenario();
+      await s.valencia.yo('POST', '/datos/repartidor/conectar', { conectado: false, ...VALENCIA });
+      await s.aragua.yo('POST', '/datos/repartidor/conectar', { conectado: true, ...VALENCIA });
+      const v = await s.pedir(s.rosa, VALENCIA, VALENCIA_DESTINO);
+      const ofertas = await s.aragua.yo('GET', '/datos/conductor/operaciones/ofertas');
+      expect(
+        ofertas.datos.ofertas.some((o: { operacionId: string }) => o.operacionId === v.id),
+        JSON.stringify(ofertas.datos),
+      ).toBe(true);
+      expect((await s.paso(s.aragua, s.CAR, v.id, 'rechazar')).estado).toBe(200);
+      const fila = await s.CAR.prepare(
+        'SELECT estado FROM ofertas_operacion WHERE operacion_id = ? AND conductor_id = ?',
+      )
+        .bind(v.id, s.aragua.rep.id)
+        .first<{ estado: string }>();
+      expect(fila?.estado).toBe('rechazada');
+      // Rechazar no lo muda: sigue viviendo en la central.
+      expect(
+        await s.contar(
+          s.m.DB,
+          "SELECT COUNT(*) AS n FROM usuarios WHERE id = ? AND clave_hash <> '!reflejo'",
+          s.aragua.rep.id,
+        ),
+      ).toBe(1);
       expect(await dineroAjeno(s.CAR)).toEqual({});
     });
 

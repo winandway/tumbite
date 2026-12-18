@@ -33,6 +33,7 @@ export const NO_SE_MUDAN: ReadonlySet<string> = new Set([
   'directorio_cuentas',
   'sesiones_en_celda',
   'mudanzas_cuenta',
+  'visitas_conductor',
   'filas_reflejo',
   'mudanzas',
   'errores_servidor',
