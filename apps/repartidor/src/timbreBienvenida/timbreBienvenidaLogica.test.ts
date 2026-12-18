@@ -6,6 +6,7 @@ import {
   type EstadoServidor,
   esFinal,
   motivoLegible,
+  resultadoListo,
   resumenFallo,
   segundosQueFaltan,
   tarjetaVisible,
@@ -60,6 +61,12 @@ describe('C-TIMBRE-BIENVENIDA (Driver): cuenta regresiva y resultado', () => {
       'sin_senal',
     ] as const)
       expect(esFinal(d)).toBe(true);
+  });
+  it('con la oferta abierta no se adelanta un fallo; con «ok» o con la oferta cerrada sí', () => {
+    expect(resultadoListo({ diagnostico: 'sin_aviso', abierta: true })).toBe(false);
+    expect(resultadoListo({ diagnostico: 'ok', abierta: true })).toBe(true);
+    expect(resultadoListo({ diagnostico: 'sin_aviso', abierta: false })).toBe(true);
+    expect(resultadoListo({ diagnostico: 'esperando', abierta: false })).toBe(false);
   });
   it('un fallo dice por qué y qué revisar, en español y en inglés', () => {
     const es = resumenFallo('sin_aviso', ['notificaciones', 'bateria'], 'es');

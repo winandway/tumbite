@@ -5,9 +5,9 @@ import type { Captura, Guia } from './guias';
  * C-TIMBRE-BIENVENIDA (18 dic 2026, Richard por Gerencia) — todos los países. Guía pública para el
  * conductor (sección «Conductores»), en español e inglés: la prueba de timbre al quedar aprobado.
  *
- * Las capturas son MAQUETAS fieles (`scripts/recorrido/maquetas-timbre-bienvenida.mjs`) mientras la app
- * nueva llega a la tienda; al publicarse se reemplazan por las reales de Divoox Driver, tomadas con el
- * mismo nombre de archivo (`apps/panel/public/docs/recorrido-timbre-bienvenida-<nombre>-<es|en>.webp`).
+ * Las capturas son REALES de Divoox Driver (web) contra el servidor local, tomadas con
+ * `scripts/recorrido/capturas-driver-timbre-bienvenida.mjs` (español en El Vigía, inglés en Novi, Michigan)
+ * y guardadas en `apps/panel/public/docs/recorrido-timbre-bienvenida-<nombre>-<es|en>.webp`.
  * Datos neutros; nada del panel del equipo.
  */
 export const TIMBRE_BIENVENIDA_PUBLICADA = true;
@@ -28,7 +28,7 @@ export const GUIA_TIMBRE_BIENVENIDA: Record<Idioma, Guia> = {
     explicacion: [
       'Cuando aprobamos tu cuenta te avisamos: «Tu cuenta está lista». Abre Divoox Driver y conéctate. Arriba del inicio aparece la tarjeta «Vamos a probar que te lleguen los viajes». La prueba solo se hace cuando estás conectado: si no, no podemos saber si te suena.',
       'Toca «Hacer la prueba». La app dice: «Te mandamos una oferta de prueba en 20 segundos. Deja la app abierta y el volumen alto». Toca «Empezar la cuenta» y verás una cuenta regresiva grande, 3, 2, 1. Cuando llega a cero te mandamos la oferta.',
-      'La oferta de prueba llega igual que una real: con su aviso, su sonido y su pantalla de oferta, que dice «PRUEBA DE TIMBRE». Toca «Aceptar» para confirmar que te llegó. No es un viaje: no se crea ningún cobro, comisión ni bono, y no cuenta en tu contra si la ignoras.',
+      'La oferta de prueba llega igual que una real: con su aviso, su sonido y su pantalla de oferta, que dice «PRUEBA DE TIMBRE». Toca «Aceptar viaje» para confirmar que te llegó. No es un viaje real: no se crea ningún cobro, comisión ni bono, y no cuenta en tu contra si la ignoras.',
       'Si todo salió bien, la app dice «¡Te llegó!» y en cuántos segundos respondiste. Tu cuenta queda marcada como probada.',
       'Si algo falló, la app te dice qué pasó y qué revisar: activar las notificaciones de Divoox Driver, subir el volumen y quitar el modo silencio o «No molestar», dejar la app «sin restricciones» en la batería, o comprobar que tienes internet. Cuando lo arregles, toca «Probar otra vez».',
       'Si ahora no puedes, toca «Ahora no»: la tarjeta vuelve unas horas después. Puedes repetir la prueba cuando quieras desde Cuenta, en «Probar el timbre». Hasta 8 veces al día, con 20 segundos de espera entre una y otra.',
@@ -44,25 +44,25 @@ export const GUIA_TIMBRE_BIENVENIDA: Record<Idioma, Guia> = {
       foto(
         'cuenta',
         'es',
-        'La hoja de la prueba con una cuenta regresiva grande en rojo, el número 3, y el texto Te mandamos una oferta de prueba en 3 segundos.',
+        'La hoja de la prueba con la cuenta regresiva grande en rojo, el número 3, y el texto Te mandamos una oferta de prueba en 3 segundos. Deja la app abierta y el volumen alto.',
         'Una cuenta regresiva, 3, 2, 1: deja la app abierta y el volumen alto.',
       ),
       foto(
         'oferta',
         'es',
-        'La pantalla de oferta con la etiqueta PRUEBA DE TIMBRE, el texto Toca Aceptar para confirmar que te llegó y los botones Aceptar y Rechazar.',
-        'La oferta de prueba suena como una real. Toca «Aceptar».',
+        'La pantalla de oferta de Divoox Driver con el texto PRUEBA DE TIMBRE: toca Aceptar para confirmar que te llegó, el aviso No es un viaje real: no cobras ni pagas nada y los botones Aceptar viaje y Rechazar.',
+        'La oferta de prueba suena como una real. Toca «Aceptar viaje».',
       ),
       foto(
         'ok',
         'es',
-        'La hoja de resultado con el título verde ¡Te llegó! y el texto Respondiste en 4 segundos.',
+        'La hoja de resultado con el título verde ¡Te llegó!, los segundos que tardaste en responder y el botón Listo.',
         'Si llegó bien, la app te lo dice y en cuántos segundos.',
       ),
       foto(
         'fallo',
         'es',
-        'La hoja de resultado con el título rojo No te llegó bien, el motivo, tres cosas para revisar y los botones Probar otra vez y Cerrar.',
+        'La hoja de resultado con el título rojo No te llegó bien, el motivo, qué revisar y los botones Probar otra vez y Cerrar.',
         'Si falló, te dice qué revisar y puedes probar otra vez.',
       ),
     ],
@@ -77,7 +77,7 @@ export const GUIA_TIMBRE_BIENVENIDA: Record<Idioma, Guia> = {
       'Abre Divoox Driver y conéctate.',
       'En la tarjeta «Vamos a probar que te lleguen los viajes», toca «Hacer la prueba».',
       'Toca «Empezar la cuenta», deja la app abierta y el volumen alto.',
-      'Cuando llegue la oferta de prueba, toca «Aceptar».',
+      'Cuando llegue la oferta de prueba, toca «Aceptar viaje».',
       'Si falló, sigue lo que dice la app y toca «Probar otra vez».',
     ],
     nota: 'La prueba no es un viaje: no cobra, no paga, no suma comisión ni bono, y no cambia tu calificación ni tu tasa de aceptación.',
@@ -90,7 +90,7 @@ export const GUIA_TIMBRE_BIENVENIDA: Record<Idioma, Guia> = {
     explicacion: [
       'When we approve your account we let you know: “Your account is ready.” Open Divoox Driver and go online. At the top of the home screen you see the card “Let’s test that trips reach you.” The test only runs while you are online: otherwise we cannot know whether your phone rings.',
       'Tap “Do the test.” The app says: “We send you a test offer in 20 seconds. Keep the app open and the volume up.” Tap “Start the countdown” and you see a big countdown, 3, 2, 1. When it reaches zero we send you the offer.',
-      'The test offer arrives just like a real one: with its alert, its sound and its offer screen, which says “RING TEST.” Tap “Accept” to confirm it reached you. It is not a trip: no charge, commission or bonus is created, and it does not count against you if you ignore it.',
+      'The test offer arrives just like a real one: with its alert, its sound and its offer screen, which says “RING TEST.” Tap “Accept ride” to confirm it reached you. It is not a real trip: no charge, commission or bonus is created, and it does not count against you if you ignore it.',
       'If everything went well, the app says “It reached you!” and how many seconds you took to answer. Your account is marked as tested.',
       'If something failed, the app tells you what happened and what to check: turn on Divoox Driver notifications, turn the volume up and turn off silent mode or “Do not disturb,” set the app to “Unrestricted” in your battery settings, or check that you have internet. When you have fixed it, tap “Try again.”',
       'If you cannot do it right now, tap “Not now”: the card comes back a few hours later. You can repeat the test any time from Account, in “Test the ring.” Up to 8 times a day, with 20 seconds between tries.',
@@ -106,25 +106,25 @@ export const GUIA_TIMBRE_BIENVENIDA: Record<Idioma, Guia> = {
       foto(
         'cuenta',
         'en',
-        'The test sheet with a big red countdown, the number 3, and the text We send you a test offer in 3 seconds.',
+        'The test sheet with the big red countdown, the number 3, and the text We send you a test offer in 3 seconds. Keep the app open and the volume up.',
         'A countdown, 3, 2, 1: keep the app open and the volume up.',
       ),
       foto(
         'oferta',
         'en',
-        'The offer screen with the RING TEST label, the text Tap Accept to confirm it reached you and the Accept and Decline buttons.',
-        'The test offer rings like a real one. Tap “Accept.”',
+        'The Divoox Driver offer screen with the text RING TEST: tap Accept to confirm it reached you, the notice This is not a real ride: you are not paid or charged and the Accept ride and Decline buttons.',
+        'The test offer rings like a real one. Tap “Accept ride.”',
       ),
       foto(
         'ok',
         'en',
-        'The result sheet with the green title It reached you! and the text You answered in 4 seconds.',
+        'The result sheet with the green title It reached you!, how many seconds you took to answer and the Done button.',
         'If it arrived well, the app tells you and how many seconds you took.',
       ),
       foto(
         'fallo',
         'en',
-        'The result sheet with the red title It did not reach you well, the reason, three things to check and the Try again and Close buttons.',
+        'The result sheet with the red title It did not reach you well, the reason, what to check and the Try again and Close buttons.',
         'If it failed, it tells you what to check and you can try again.',
       ),
     ],
@@ -139,7 +139,7 @@ export const GUIA_TIMBRE_BIENVENIDA: Record<Idioma, Guia> = {
       'Open Divoox Driver and go online.',
       'On the “Let’s test that trips reach you” card, tap “Do the test.”',
       'Tap “Start the countdown,” keep the app open and the volume up.',
-      'When the test offer arrives, tap “Accept.”',
+      'When the test offer arrives, tap “Accept ride.”',
       'If it failed, follow what the app says and tap “Try again.”',
     ],
     nota: 'The test is not a trip: it does not charge, pay, add commission or a bonus, and it does not change your rating or your acceptance rate.',

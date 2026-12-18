@@ -8,7 +8,7 @@ import {
   type EstadoServidor,
   type IntentoServidor,
   LLAVE_TIMBRE_AHORA_NO,
-  esFinal,
+  resultadoListo,
   resumenFallo,
   segundosQueFaltan,
   tarjetaVisible,
@@ -186,7 +186,7 @@ export function useTimbreBienvenida({
         const i = e?.intento;
         const p = prueba.current;
         if (!vivo.current || !i || !p || i.id !== p.id) return;
-        if (esFinal(i.diagnostico) || Date.now() - inicio > ESPERA_RESULTADO_MS) {
+        if (resultadoListo(i) || Date.now() - inicio > ESPERA_RESULTADO_MS) {
           setIntento(i);
           setFase('resultado');
           clearInterval(id);

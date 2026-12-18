@@ -64,6 +64,14 @@ export function segundosQueFaltan(finEn: number, ahora: number): number {
 /** ¿Ya terminó la prueba (bien o mal)? Mientras no, la hoja sigue esperando. */
 export const esFinal = (d: Diagnostico) => d !== 'esperando' && d !== 'en_curso';
 
+/**
+ * ¿Se puede dar ya el resultado? Con la oferta de prueba todavía abierta solo vale «ok» (tocó Aceptar):
+ * aunque el aviso no haya salido, la oferta puede llegar por la app y aceptarse, y el resultado de
+ * fallo no debe adelantarse. Con la oferta cerrada vale cualquier resultado final.
+ */
+export const resultadoListo = (i: Pick<IntentoServidor, 'diagnostico' | 'abierta'>) =>
+  esFinal(i.diagnostico) && (i.diagnostico === 'ok' || !i.abierta);
+
 /** Cuánto espera la hoja a que llegue la oferta antes de dar el resultado que diga el servidor. */
 export const ESPERA_RESULTADO_MS = 60_000;
 
