@@ -1,3 +1,4 @@
+import { marcarRecibida } from '@tumbite/compartido';
 import { describe, expect, it, vi } from 'vitest';
 import { ubicacionParaConectar } from './ubicacionParaConectar';
 
@@ -13,12 +14,12 @@ describe('ubicacionParaConectar', () => {
   it('con una lectura de hace menos de un minuto, conecta al instante sin leer el GPS', async () => {
     const leer = vi.fn(nunca);
     const r = await ubicacionParaConectar({
-      reciente: { ...punto, recibidaEn: 1_000_000 - 20_000 },
+      reciente: { ...punto, timestamp: 980000, recibidaEn: 1_000_000 - 20_000 },
       ahora: 1_000_000,
       leer,
       ultimaConocida: nunca,
     });
-    expect(r).toEqual({ lat: 8.62, lng: -71.65 });
+    expect(r).toEqual({ lat: 8.62, lng: -71.65, edadMs: 20000 });
     expect(leer).not.toHaveBeenCalled();
   });
 
@@ -29,10 +30,10 @@ describe('ubicacionParaConectar', () => {
         reciente: null,
         ahora: Date.now(),
         leer: nunca,
-        ultimaConocida: async () => punto,
+        ultimaConocida: async () => ({ ...punto, timestamp: Date.now() }),
       });
       await vi.advanceTimersByTimeAsync(10_000);
-      expect(await p).toEqual({ lat: 8.62, lng: -71.65 });
+      expect(await p).toEqual({ lat: 8.62, lng: -71.65, edadMs: 0 });
     } finally {
       vi.useRealTimers();
     }
@@ -58,9 +59,40 @@ describe('ubicacionParaConectar', () => {
     const r = await ubicacionParaConectar({
       reciente: { coords: { latitude: 1, longitude: 1 }, recibidaEn: 0 },
       ahora: 10 * 60_000,
-      leer: async () => punto,
+      leer: async () => ({ ...punto, timestamp: 600000 }),
+      reloj: () => 600000,
       ultimaConocida: nunca,
     });
-    expect(r).toEqual({ lat: 8.62, lng: -71.65 });
+    expect(r).toEqual({ lat: 8.62, lng: -71.65, edadMs: 0 });
   });
+});
+it('GPS: una ubicación de hace diez minutos recibida ahora no sirve ni como respaldo', async () => {
+  const ahora = Date.now();
+  const vieja = { ...punto, timestamp: ahora - 600000, recibidaEn: ahora };
+  expect(
+    await ubicacionParaConectar({
+      ahora,
+      reciente: vieja,
+      leer: async () => vieja,
+      ultimaConocida: async () => vieja,
+    }),
+  ).toBeNull();
+});
+
+it('GPS: no conecta con una simulación ni con un punto impreciso', async () => {
+  const ahora = Date.now();
+  const p = { ...punto, timestamp: ahora };
+  expect(
+    await ubicacionParaConectar({
+      ahora,
+      reciente: null,
+      leer: async () => ({ ...p, mocked: true }),
+      ultimaConocida: async () => ({ ...p, coords: { ...p.coords, accuracy: 400 } }),
+    }),
+  ).toBeNull();
+});
+
+it('GPS: un lote diferido conserva la hora original y no inventa tiempo futuro', () => {
+  expect(marcarRecibida({ timestamp: 100000 }, 700000).recibidaEn).toBe(100000);
+  expect(marcarRecibida({ timestamp: 800000 }, 700000).recibidaEn).toBe(700000);
 });

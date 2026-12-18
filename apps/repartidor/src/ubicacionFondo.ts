@@ -128,7 +128,7 @@ TaskManager.defineTask(TAREA_UBICACION, async ({ data, error }) => {
   const { locations } = data as { locations: Location.LocationObject[] };
   const ultima = locations.at(-1);
   if (!ultima) return;
-  // Revisión 2: la edad se mide con el reloj del celular desde que llega aquí, no con la hora del GPS.
+  // El sistema puede entregar el lote tarde. Conservar la edad del último punto.
   await enviarUbicacionConCola(cuerpoUbicacion(marcarRecibida(ultima)), modo);
 });
 
@@ -442,8 +442,11 @@ export async function rearmarDesdeFondo(): Promise<boolean> {
     console.warn('despertar: no se pudo rearmar el servicio', e);
   }
   // La posición YA, sin esperar la primera lectura del servicio.
-  const p = await Location.getLastKnownPositionAsync().catch(() => null);
-  if (p) await enviarUbicacionConCola(cuerpoUbicacion(marcarRecibida(p)), modo, true);
+  const p = await Location.getLastKnownPositionAsync({
+    maxAge: 60000,
+    requiredAccuracy: 100,
+  }).catch(() => null);
+  if (p && !p.mocked) await enviarUbicacionConCola(cuerpoUbicacion(p), modo, true);
   return true;
 }
 
