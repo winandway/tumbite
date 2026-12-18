@@ -1031,6 +1031,34 @@ async function soltarOfertaSinCastigo(
   }
 }
 
+/**
+ * C-REPLICA-AL-INSTANTE (18 dic 2026): ¿esta petición del equipo puede cambiar algo global (catálogos,
+ * zonas, servicios por ciudad, tarifas, quién paga, configuración)? Todo eso se edita en el panel del
+ * equipo, bajo `/datos/admin/`, y siempre en la central.
+ */
+export function cambiaLoGlobal(metodo: string, ruta: string): boolean {
+  return metodo !== 'GET' && metodo !== 'HEAD' && ruta.startsWith('/datos/admin/');
+}
+
+/**
+ * Copia lo global de la central a cada estado encendido (la misma réplica del reloj: compara una huella
+ * y solo escribe lo que cambió). Nunca tumba la respuesta: si falla, lo pone al día la vuelta del reloj.
+ */
+async function replicarAlInstante(env: Env): Promise<void> {
+  const central = env.DB;
+  if (!central) return;
+  const { replicarGlobales } = await import('./replicaGlobal');
+  await Promise.all(
+    [...celdasEncendidas(env)].map(async (c) => {
+      const db = baseDeCelda(env, c as Celda);
+      if (!db) return;
+      await replicarGlobales(central, db).catch((e: unknown) =>
+        console.error(`celdas: réplica al instante de ${c}:`, e),
+      );
+    }),
+  );
+}
+
 /** La entrada del Worker: elige la celda y le pasa la petición a la app. */
 export function crearEntrada(app: AppFetch) {
   return {
@@ -1132,6 +1160,9 @@ export function crearEntrada(app: AppFetch) {
       const token = tokenDe(req);
       const copia = token ? req.clone() : null;
       const res = await app.fetch(req, conBasesConReintento(r.env), ctx);
+      // C-REPLICA-AL-INSTANTE: lo que el equipo cambia en la central llega a cada estado encendido en el
+      // acto, no en la siguiente vuelta del reloj (un minuto con la tarifa o el servicio viejos).
+      if (res.ok && !r.env.CELDA && cambiaLoGlobal(req.method, ruta)) await replicarAlInstante(env);
       // C-MODO-VISITANTE: la cuenta pudo viajar hace un momento y esta instancia recordaba la base vieja.
       // Un 401 con token mira la central sin memoria y, si la sesión vive en otra base, repite allí.
       if (res.status !== 401 || !copia || !token) return res;

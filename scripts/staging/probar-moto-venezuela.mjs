@@ -572,6 +572,13 @@ try {
       r = await abrir();
     }
     ok(r, `abrir ${CIUDAD.nombre}`);
+    // C-MODO-VISITANTE: con su estado en su propia base, lo que abre el equipo (en la central) le llega
+    // en la siguiente vuelta del reloj (cada minuto en producción). La vista previa no tiene reloj
+    // propio: el guion da esa vuelta.
+    const vuelta = await pedir('POST', '/datos/reloj', {}, undefined, {
+      'x-reloj-secreto': SECRETO,
+    });
+    exigir(vuelta.estado === 200, `vuelta del reloj tras abrir: ${vuelta.estado}`);
     casos.push(`el equipo abrió ${CIUDAD.nombre} con un paso del panel`);
   } else casos.push(`${CIUDAD.nombre} ya estaba abierta`);
   const pais = ok(await equipo('GET', '/datos/admin/paises/VE'), 'configuración de Venezuela');

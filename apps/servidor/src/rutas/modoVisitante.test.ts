@@ -553,6 +553,37 @@ describe(
       expect(await dineroAjeno(s.CAR)).toEqual({});
     });
 
+    it('C-REPLICA-AL-INSTANTE: lo que el equipo cambia en la central se cobra en Valencia en el acto', async () => {
+      const s = await escenario();
+      const cotizar = async () =>
+        (
+          await s.m.llamar(
+            'POST',
+            '/datos/viajes/cotizar',
+            { servicio: 'moto', origen: VALENCIA, destino: VALENCIA_DESTINO, tarifaServicio: true },
+            s.rosa.token,
+          )
+        ).datos.cotizacion as { quienPaga: string; tarifaServicio: number };
+      const antes = await cotizar();
+      const nuevo = antes.quienPaga === 'cliente' ? 'conductor' : 'cliente';
+      const palanca = await s.m.llamar(
+        'PUT',
+        '/datos/admin/finanzas/quien-paga',
+        { pais: 'VE', ciudad: 'VE-CAR-VALENCIA', servicio: 'moto', valor: nuevo },
+        s.admin.token,
+      );
+      expect(palanca.estado, JSON.stringify(palanca.datos)).toBe(200);
+      // Sin esperar la vuelta del reloj: la siguiente cotización en Valencia ya usa la regla nueva.
+      expect((await cotizar()).quienPaga).toBe(nuevo);
+      expect(
+        await s.contar(
+          s.CAR,
+          "SELECT COUNT(*) AS n FROM quien_paga_viajes WHERE ciudad = 'VE-CAR-VALENCIA' AND valor = ?",
+          nuevo,
+        ),
+      ).toBe(1);
+    });
+
     it('la entrega de comida de otro estado no le llega al conductor visitante y nada falla', async () => {
       const s = await escenario({ comida: true });
       const { rid, platoId, dueno } = s.comida!;

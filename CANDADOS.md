@@ -1148,6 +1148,7 @@ commit regenera este índice solo (C-CANDADOS-UN-ARCHIVO).
 - [C-REPARTIDOR-UN-TELEFONO](docs/candados/C-REPARTIDOR-UN-TELEFONO.md) · C-REPARTIDOR-UN-TELEFONO: un repartidor, un solo teléfono (8 nov 2026, Richard) — todos los países
 - [C-REPARTIDOR-WEB](docs/candados/C-REPARTIDOR-WEB.md) · C-REPARTIDOR-WEB — la app del repartidor en tumbite.com/driver (12 oct 2026)
 - [C-REPARTO-ZONA](docs/candados/C-REPARTO-ZONA.md) · C-REPARTO-ZONA · el reparto de la comisión de una zona entre sus Gerentes, en puntos de cada viaje o en %, de su equipo o de toda la zona (9 dic 2026, Richard por Gerencia; caso El Vigía) — todos los países · servidor, panel y Driver
+- [C-REPLICA-AL-INSTANTE](docs/candados/C-REPLICA-AL-INSTANTE.md) · C-REPLICA-AL-INSTANTE · lo que el equipo cambia en la central llega a cada estado encendido en el acto (18 dic 2026, hallado en el ensayo de cuentas cruzadas de Gerencia) — Venezuela y todos · servidor
 - [C-REPLICA-SIN-EQUIPO](docs/candados/C-REPLICA-SIN-EQUIPO.md) · C-REPLICA-SIN-EQUIPO · un catálogo editado por el equipo llega igual a cada estado (18 dic 2026, hallado al probar C-MODO-VISITANTE) — Venezuela y todos · servidor
 - [C-REQUISITOS-RECORRIDO](docs/candados/C-REQUISITOS-RECORRIDO.md) · C-REQUISITOS-RECORRIDO · Moto y Carro recuperan sus requisitos de fábrica antes de encenderse en el recorrido (30 nov 2026, Gerencia) — guiones
 - [C-REQUISITOS-VEHICULO](docs/candados/C-REQUISITOS-VEHICULO.md) · C-REQUISITOS-VEHICULO (2 nov 2026, bloque G, punto G4) — todos los países
