@@ -269,6 +269,7 @@ export const MENSAJES_EN = new Map<string, string>([
     'That address is in another state. For now, rides and orders are requested in the state of your account.',
   ],
   ['La configuración no está disponible.', 'Settings are not available.'],
+  ['Rutas de arranque no válidas.', 'Invalid startup routes.'],
   // C-OFERTA-SEGUNDOS-PANEL: dos tiempos propios para el mismo servicio y país.
   [
     'Hay dos ajustes para el mismo servicio y país.',

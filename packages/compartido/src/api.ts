@@ -1,3 +1,4 @@
+import { consultaArranque, crearPrecarga } from './precarga';
 import { avisarRed } from './sondeo';
 import { avisarRegionNoDisponible, esRegionNoDisponible } from './geobloqueo';
 import type { DatosEntrar, DatosRegistro, RespuestaSesion, Usuario } from './esquemas';
@@ -156,6 +157,19 @@ export function esBaseOcupadaRespuesta(estado: number, datos: unknown): boolean 
 }
 /** Espera antes de repetir una lectura con la base ocupada: entre 1 y 4 segundos, al azar. */
 export const esperaBaseOcupada = (azar = Math.random()) => 1000 + Math.floor(azar * 3000);
+/** C-BASE-CARGA: la pausa más larga del teléfono con la base ocupada, y las rondas del arranque. */
+export const PAUSA_MAXIMA_MS = 30_000;
+export const RONDAS_ARRANQUE = 3;
+
+/** C-BASE-CARGA: las rutas del arranque que volvieron con la base ocupada (se piden una vez más). */
+function rutasOcupadas(respuesta: unknown): string[] {
+  const rutas = (respuesta as { rutas?: Record<string, { estado?: unknown; datos?: unknown }> })
+    ?.rutas;
+  if (!rutas || typeof rutas !== 'object') return [];
+  return Object.entries(rutas)
+    .filter(([, r]) => esBaseOcupadaRespuesta(Number(r?.estado), r?.datos))
+    .map(([ruta]) => ruta);
+}
 
 /** Cliente del servidor de Divoox. Lo usan las tres apps y el panel. */
 export function crearApi(op: OpcionesApi) {
@@ -164,6 +178,86 @@ export function crearApi(op: OpcionesApi) {
   // (/app, /repartidor) y el panel comparten sitio, y la cookie del panel cambiaba de persona a
   // la app (el cliente veía «Ese pedido no existe»). El panel, sin token, sigue con la cookie.
   const credenciales: 'omit' | 'include' = op.token ? 'omit' : 'include';
+  // C-BASE-CARGA: lo que trajo la llamada de arranque (Driver), unos segundos (precarga.ts).
+  const precarga = crearPrecarga();
+  // C-BASE-CARGA: mientras el arranque viaja, sus rutas lo esperan en vez de salir solas (si la
+  // pantalla se monta antes, no se pide todo dos veces).
+  let enVuelo: { rutas: Set<string>; promesa: Promise<unknown> } | null = null;
+  // C-BASE-CARGA: cuando la base dice «ocupada», TODO el teléfono espera la misma pausa al azar antes de
+  // volver a leer (antes solo esperaba la lectura que chocó y las otras veinte salían igual).
+  let pausaHasta = 0;
+  // Cuántas veces seguidas dijo «ocupada»: cada vez la pausa se duplica (hasta 30 s) y vuelve a cero
+  // con la primera respuesta buena. Espera creciente con azar: el estándar para no hundir más una base
+  // saturada cuando cientos de teléfonos insisten a la vez.
+  let ocupadasSeguidas = 0;
+  // C-BASE-CARGA: las rutas que este teléfono pide por el arranque (solo Driver llama a `precargar`).
+  let rutasDelArranque = new Set<string>();
+  // Con la base ocupada, las pantallas que piden rutas del arranque no salen sueltas: se juntan hasta
+  // que termina la pausa del teléfono y van en UN arranque (antes, veinte pedidos sueltos por teléfono
+  // justo cuando la base estaba hundida).
+  let juntas: Map<string, { ok: (d: unknown) => void; mal: (e: unknown) => void }[]> | null = null;
+  const juntarEnArranque = (ruta: string) =>
+    new Promise<unknown>((ok, mal) => {
+      if (!juntas) {
+        const estas = new Map<string, { ok: (d: unknown) => void; mal: (e: unknown) => void }[]>();
+        juntas = estas;
+        const espera = Math.max(50, pausaHasta - Date.now() + Math.floor(Math.random() * 1000));
+        setTimeout(() => {
+          if (juntas === estas) juntas = null;
+          void salirJuntas(estas);
+        }, espera);
+      }
+      const lista = juntas.get(ruta) ?? [];
+      lista.push({ ok, mal });
+      juntas.set(ruta, lista);
+    });
+  async function salirJuntas(
+    estas: Map<string, { ok: (d: unknown) => void; mal: (e: unknown) => void }[]>,
+  ) {
+    let respuesta: unknown;
+    try {
+      respuesta = await pedir<unknown>('GET', consultaArranque([...estas.keys()]));
+    } catch (e) {
+      // Un servidor sin la ruta: cada pantalla vuelve a pedir lo suyo, como antes.
+      if (e instanceof ErrorApi && e.estado === 404) {
+        rutasDelArranque = new Set();
+        for (const [ruta, l] of estas)
+          for (const w of l) pedir<unknown>('GET', ruta).then(w.ok, w.mal);
+      } else for (const l of estas.values()) for (const w of l) w.mal(e);
+      return;
+    }
+    const rutas = new Map(
+      Object.entries(
+        (respuesta as { rutas?: Record<string, { estado?: unknown; datos?: unknown }> })?.rutas ??
+          {},
+      ),
+    );
+    for (const [ruta, l] of estas) {
+      const r = rutas.get(ruta);
+      const estado = Number(r?.estado);
+      if (esBaseOcupadaRespuesta(estado, r?.datos)) pausar();
+      for (const w of l) {
+        if (estado >= 200 && estado < 300)
+          w.ok(JSON.parse(JSON.stringify(r?.datos ?? null)) as unknown);
+        else {
+          const d = (r?.datos ?? {}) as { error?: string; campo?: string };
+          w.mal(
+            new ErrorApi(
+              d.error ?? 'Error',
+              estado || 0,
+              d.campo,
+              r?.datos as Record<string, unknown>,
+            ),
+          );
+        }
+      }
+    }
+  }
+  const pausar = () => {
+    ocupadasSeguidas++;
+    const espera = Math.min(PAUSA_MAXIMA_MS, esperaBaseOcupada() * 2 ** (ocupadasSeguidas - 1));
+    pausaHasta = Math.max(pausaHasta, Date.now() + espera);
+  };
 
   async function pedir<T>(
     metodo: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE',
@@ -176,6 +270,21 @@ export function crearApi(op: OpcionesApi) {
       senal?: AbortSignal;
     },
   ): Promise<T> {
+    // C-BASE-CARGA: una lectura que ya trajo el arranque sale de aquí; un envío borra lo guardado.
+    if (metodo === 'GET') {
+      const guardada = precarga.tomar(ruta);
+      if (guardada) return guardada.datos as T;
+      if (enVuelo?.rutas.has(ruta)) {
+        await enVuelo.promesa.catch(() => undefined);
+        const llego = precarga.tomar(ruta);
+        if (llego) return llego.datos as T;
+      }
+      if (ocupadasSeguidas > 0 && rutasDelArranque.has(ruta) && !extra?.senal)
+        return (await juntarEnArranque(ruta)) as T;
+      const pausa = pausaHasta - Date.now();
+      if (pausa > 0 && !extra?.senal?.aborted)
+        await new Promise((r) => setTimeout(r, pausa + Math.floor(Math.random() * 1000)));
+    } else precarga.olvidar();
     const headers: Record<string, string> = { accept: 'application/json', ...extra?.cabeceras };
     if (cuerpo !== undefined) headers['content-type'] = 'application/json';
     // El servidor contesta los avisos y errores en este idioma (el inglés es el principal).
@@ -240,12 +349,16 @@ export function crearApi(op: OpcionesApi) {
     if (reloj) clearTimeout(reloj);
     // C-BASE-OCUPADA: la base del servidor saturada es cosa de segundos. Una lectura se repite UNA vez,
     // con una espera al azar (cada teléfono a su hora: nunca todos juntos contra la misma base).
+    if (esBaseOcupadaRespuesta(res.status, datos)) pausar();
+    else if (res.ok) ocupadasSeguidas = 0;
     if (metodo === 'GET' && esBaseOcupadaRespuesta(res.status, datos) && !extra?.senal?.aborted) {
-      await new Promise((r) => setTimeout(r, esperaBaseOcupada()));
+      await new Promise((r) => setTimeout(r, Math.max(1000, pausaHasta - Date.now())));
       try {
         ({ r: res, reloj } = await intento(op.tiempoMs ?? TIEMPO_LECTURA_MS));
         datos = await res.json().catch(() => null);
         if (reloj) clearTimeout(reloj);
+        if (esBaseOcupadaRespuesta(res.status, datos)) pausar();
+        else if (res.ok) ocupadasSeguidas = 0;
       } catch {
         // Sin respuesta al repetir: queda el aviso de la base ocupada que ya llegó.
       }
@@ -459,8 +572,56 @@ export function crearApi(op: OpcionesApi) {
     });
   }
 
+  /**
+   * C-BASE-CARGA: pide todo lo del arranque en UNA petición y lo guarda para las pantallas. Nunca rompe:
+   * con un servidor viejo o sin red, devuelve 0 y cada pantalla pide lo suyo como antes.
+   */
+  async function precargar(rutas: string[]): Promise<number> {
+    rutasDelArranque = new Set(rutas);
+    const una = async (lista: string[]) => {
+      const r = await pedir<unknown>('GET', consultaArranque(lista));
+      return { guardadas: precarga.guardar(r), ocupadas: rutasOcupadas(r) };
+    };
+    // Lo que la base no alcanzó a leer (ocupada) se vuelve a pedir en UN solo arranque, tras la pausa
+    // del teléfono (que crece cada vez), hasta tres rondas. Mientras tanto las pantallas lo esperan.
+    // Antes cada pantalla salía a pedirlo suelto: veinte peticiones en vez de una, y la base se hundía.
+    const promesa = (async () => {
+      let guardadas = 0;
+      let faltan = rutas;
+      for (let ronda = 0; ronda < RONDAS_ARRANQUE && faltan.length; ronda++) {
+        if (ronda > 0) {
+          const espera = Math.min(PAUSA_MAXIMA_MS, esperaBaseOcupada() * 2 ** (ronda - 1));
+          pausaHasta = Math.max(pausaHasta, Date.now() + espera);
+        }
+        try {
+          const r = await una(faltan);
+          guardadas += r.guardadas;
+          faltan = r.ocupadas;
+        } catch (e) {
+          // El arranque entero volvió ocupado: se repite todo en la ronda siguiente.
+          if (!(e instanceof ErrorApi && esBaseOcupadaRespuesta(e.estado, e.datos))) {
+            // Un servidor viejo (sin la ruta): nada se junta, cada pantalla pide lo suyo.
+            if (e instanceof ErrorApi && e.estado === 404) rutasDelArranque = new Set();
+            break;
+          }
+        }
+      }
+      return guardadas;
+    })();
+    const propio = { rutas: new Set(rutas), promesa };
+    enVuelo = propio;
+    try {
+      return await promesa;
+    } catch {
+      return 0;
+    } finally {
+      if (enVuelo === propio) enVuelo = null;
+    }
+  }
+
   return {
     pedir,
+    precargar,
     subirFoto,
     subirFotoCon,
     subirArchivo,

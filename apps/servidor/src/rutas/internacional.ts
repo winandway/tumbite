@@ -1,4 +1,5 @@
 import { estadoCredito } from '../creditoConductor';
+import { agrupador } from '../agrupador';
 import { avisarSaldoRecargado } from '../avisoSaldo';
 import { regaloVigenteConductor, vencerRegaloConductor } from '../regaloConductorVence';
 import { avisoVenceDeCuenta } from '../promoVenceZona';
@@ -328,33 +329,65 @@ internacional.post('/admin/codigos-recarga/:id/anular', async (c) => {
 internacional.get('/repartidor/saldo-prepago', async (c) => {
   const u = exigir(c, 'repartidor');
   const db = base(c);
-  const { pais, moneda } = await paisDelRepartidor(db, u.id);
-  const cfg = await leerConfigPais(db, pais);
-  const { results } = await db
-    .prepare(
-      'SELECT monto, canal, estado, creado_en FROM recargas WHERE usuario_id = ? ORDER BY creado_en DESC LIMIT 20',
-    )
-    .bind(u.id)
-    .all<Record<string, unknown>>();
-  // C-REGALO-CONDUCTOR-TOPE-VENCE: el regalo de arranque vencido sale antes de mostrar el saldo.
+  // C-BASE-CARGA (18 dic 2026): eran 20 llamadas a la base una detrás de otra; lo que no depende de
+  // otra cosa se pide a la vez y sale junto (agrupador.ts). Mismas piezas, misma respuesta.
+  const lote = agrupador(db);
+  const [{ pais, moneda }, zona] = await Promise.all([
+    paisDelRepartidor(lote, u.id),
+    lote
+      .prepare(
+        'SELECT COALESCE(r.zona_id, u.zona_id) AS id FROM usuarios u LEFT JOIN repartidores r ON r.usuario_id = u.id WHERE u.id = ?',
+      )
+      .bind(u.id)
+      .first<{ id: string | null }>(),
+  ]);
+  // C-REGALO-CONDUCTOR-TOPE-VENCE: el regalo de arranque vencido sale antes de mostrar el saldo
+  // (la escritura va sola y primero: todo lo que sigue ya la ve).
   await vencerRegaloConductor(db, u.id);
-  const disponible = await saldoLibro(db, u.id, 'prepago', pais, moneda);
+  const [
+    cfg,
+    { results },
+    disponible,
+    credito,
+    reservado,
+    regaloArranque,
+    avisoVence,
+    cargas,
+    porCobrar,
+    enRevision,
+    saldoDivoox,
+  ] = await Promise.all([
+    leerConfigPais(lote, pais),
+    lote
+      .prepare(
+        'SELECT monto, canal, estado, creado_en FROM recargas WHERE usuario_id = ? ORDER BY creado_en DESC LIMIT 20',
+      )
+      .bind(u.id)
+      .all<Record<string, unknown>>(),
+    saldoLibro(lote, u.id, 'prepago', pais, moneda),
+    // C-CREDITO-CONDUCTOR: lo que debe a Divoox, su límite y lo que puede usar para una comisión.
+    estadoCredito(lote, u.id, pais, moneda),
+    saldoLibro(lote, u.id, 'reservado', pais, moneda),
+    regaloVigenteConductor(lote, u.id),
+    avisoVenceDeCuenta(
+      lote,
+      { id: u.id, rol: 'repartidor' },
+      idiomaDeLaPeticion((n) => c.req.header(n)),
+    ),
+    cargasDeConductor(lote, u.id),
+    porCobrarRegalos(lote, u.id),
+    regalosEnRevision(lote, u.id),
+    saldoEnRevisionDeConductor(lote, u.id),
+  ]);
   // C-SALDO-CARRERAS: «te alcanza para unas N carreras» (saldo ÷ comisión de un viaje típico).
-  const zona = await db
-    .prepare(
-      'SELECT COALESCE(r.zona_id, u.zona_id) AS id FROM usuarios u LEFT JOIN repartidores r ON r.usuario_id = u.id WHERE u.id = ?',
-    )
-    .bind(u.id)
-    .first<{ id: string | null }>();
-  const comisionTipica = zona?.id ? await comisionTipicaMoto(db, { id: zona.id, pais, moneda }) : 0;
-  const carreras = carrerasQueAlcanzan(disponible, comisionTipica);
-  const comisionTipicaComida =
+  const [comisionTipica, comisionTipicaComida] = await Promise.all([
+    zona?.id ? comisionTipicaMoto(lote, { id: zona.id, pais, moneda }) : 0,
     cfg.efectivoActivo || cfg.transferenciaRepartidorActiva
-      ? await comisionTipicaComidaDe(db, pais, moneda)
-      : 0;
-  // C-CREDITO-CONDUCTOR: lo que debe a Divoox, su límite y lo que puede usar para una comisión (saldo,
-  // ganancias y crédito). «Sin saldo» solo cuando ni con eso le alcanza.
-  const credito = await estadoCredito(db, u.id, pais, moneda);
+      ? comisionTipicaComidaDe(lote, pais, moneda)
+      : 0,
+  ]);
+  const carreras = carrerasQueAlcanzan(disponible, comisionTipica);
+  // «Sin saldo» solo cuando ni con saldo, ganancias y crédito le alcanza.
   const puede = Math.max(0, disponible) + credito.ganancias + credito.disponible;
   return c.json({
     credito,
@@ -362,15 +395,11 @@ internacional.get('/repartidor/saldo-prepago', async (c) => {
     moneda,
     decimales: cfg.decimales,
     disponible,
-    reservado: await saldoLibro(db, u.id, 'reservado', pais, moneda),
+    reservado,
     // C-REGALO-CONDUCTOR-TOPE-VENCE: cuánto del saldo es regalo de arranque y cuándo vence.
-    regaloArranque: await regaloVigenteConductor(db, u.id),
+    regaloArranque,
     // C-PROMO-VENCE-ZONA: el aviso de que su regalo de promoción vence (con los días que faltan).
-    avisoVence: await avisoVenceDeCuenta(
-      db,
-      { id: u.id, rol: 'repartidor' },
-      idiomaDeLaPeticion((n) => c.req.header(n)),
-    ),
+    avisoVence,
     comisionTipica,
     carrerasAlcanzan: carreras,
     saldoBajo: carreras != null && carreras < CARRERAS_SALDO_BAJO,
@@ -402,13 +431,13 @@ internacional.get('/repartidor/saldo-prepago', async (c) => {
     })),
     // C-SALDO-CONDUCTOR: las cargas del equipo y los regalos de saldo; y lo que Divoox le debe por
     // los regalos de sus pasajeros (en ganancias), que puede pasar a su saldo con un toque.
-    cargas: await cargasDeConductor(db, u.id),
-    regalosPorCobrar: (await porCobrarRegalos(db, u.id))?.monto ?? 0,
+    cargas,
+    regalosPorCobrar: porCobrar?.monto ?? 0,
     // C-REGALO-VIAJE-REAL: lo que Divoox todavía está revisando (no se puede cobrar ni pasar al saldo).
-    regalosEnRevision: await regalosEnRevision(db, u.id),
+    regalosEnRevision: enRevision,
     // C-REGALO-EN-REVISION-VISIBLE: el Saldo Divoox de sus pasajeros que el equipo está revisando,
     // carrera por carrera y con el motivo (Ganancias lo muestra con «Te avisamos al aprobarlo»).
-    saldoDivooxEnRevision: await saldoEnRevisionDeConductor(db, u.id),
+    saldoDivooxEnRevision: saldoDivoox,
   });
 });
 
