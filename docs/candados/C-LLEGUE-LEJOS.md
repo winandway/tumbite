@@ -10,3 +10,5 @@
 - **Pruebas:** `apps/servidor/src/rutas/pinMataMapa.test.ts` (bloque C-LLEGUE-LEJOS, comprobado en ROJO apagando `llegadaLejosSinPin`), `fase3.test.ts` («Llegué» lejos se acepta y queda guardado), `avisosViaje.test.ts` y `apps/cliente/src/viajes/pinMataMapa.test.ts`.
 - **Cómo comprobar:** «Llegué» a 600 m responde 200; `SELECT * FROM llegadas_viaje WHERE operacion_id = ?` muestra `lejos = 1`; un «no se presentó» después no crea fila en `deudas_pasajero`.
 - **Qué NO tocar:** no volver a exigir el punto para «Llegué» en viajes de pasajeros; no cobrar solo un cargo con «Llegué» lejos y sin PIN. La app Driver de la tienda ya funciona con este cambio del servidor.
+
+> **Ajuste del 17 dic 2026 (ver C-LLEGUE-LEJOS-HONESTO):** «Llegué» lejos se sigue aceptando igual. Lo que cambió es lo que ve el pasajero: ya no recibe «Tu conductor ya llegó» ni «Se está cobrando la espera» cuando el conductor está a más de 300 m. Ve «Tu conductor dice que llegó» con la distancia, y la espera corre solo cuando el conductor está de verdad en el punto o cuando el pasajero toca «Ya lo veo». Driver pregunta «¿Llegaste?» antes de avisar.

@@ -1,6 +1,11 @@
 import { Hono } from 'hono';
 import { z } from 'zod';
-import { esServicioDeEnvio, metrosEntre, referenciaConTasa } from '@tumbite/compartido';
+import {
+  METROS_LLEGUE_LEJOS,
+  esServicioDeEnvio,
+  metrosEntre,
+  referenciaConTasa,
+} from '@tumbite/compartido';
 import type { DesgloseViaje } from '@tumbite/compartido';
 import type { Env } from '../env';
 import { nuevoId } from '../cripto';
@@ -99,7 +104,7 @@ export async function guardarInicioViaje(
  * «no se presentó» no sale solo: queda en revisión del equipo. Con el PIN correcto, el viaje empieza
  * y no pasa nada más.
  */
-export const METROS_LLEGUE_LEJOS = 300;
+export { METROS_LLEGUE_LEJOS };
 
 /** Dónde tocó «Llegué» el conductor (una fila por viaje; nunca frena el paso). */
 export async function guardarLlegada(
@@ -143,12 +148,43 @@ export async function llegadaLejosSinPin(
   const f = await db
     .prepare(
       `SELECT l.distancia_m, (SELECT i.con_pin FROM inicios_viaje i WHERE i.operacion_id = l.operacion_id) AS con_pin
-         FROM llegadas_viaje l WHERE l.operacion_id = ? AND l.lejos = 1`,
+         FROM llegadas_viaje l WHERE l.operacion_id = ? AND l.lejos = 1 AND l.en_punto_en IS NULL`,
     )
     .bind(id)
     .first<{ distancia_m: number | null; con_pin: number | null }>();
   if (!f || Number(f.con_pin ?? 0) === 1) return undefined;
   return { distanciaM: f.distancia_m };
+}
+
+/**
+ * C-LLEGUE-LEJOS-HONESTO (17 dic 2026, orden de Richard: un pasajero de Guayana vio «Tu conductor
+ * llegó» y «Se está cobrando la espera» con el conductor a varias cuadras). La espera corre de verdad
+ * desde `llego_en`, salvo que «Llegué» se haya tocado lejos: entonces corre desde `en_punto_en` (el
+ * pasajero confirmó que lo ve, o el GPS del conductor ya lo puso a 300 m o menos del punto) y, hasta
+ * entonces, no corre ni se muestra ni se cobra. Una sola pieza de SQL para el conductor, el pasajero
+ * y el cierre de la cuenta (`v` es la tabla `viajes`).
+ */
+export const SQL_ESPERA_DESDE = `COALESCE(
+  (SELECT l.en_punto_en FROM llegadas_viaje l WHERE l.operacion_id = v.operacion_id AND l.lejos = 1 AND l.en_punto_en IS NOT NULL),
+  v.llego_en)`;
+
+/** ¿La espera de este viaje todavía no empezó porque «Llegué» fue lejos y nadie lo confirmó? */
+export const SQL_LLEGADA_SIN_CONFIRMAR = `EXISTS (SELECT 1 FROM llegadas_viaje l WHERE l.operacion_id = v.operacion_id AND l.lejos = 1 AND l.en_punto_en IS NULL)`;
+
+/**
+ * Marca desde cuándo corre la espera de un viaje que quedó con «Llegué» lejos. Idempotente: solo la
+ * primera vez escribe. Devuelve true si la espera ya corría o empezó ahora.
+ */
+export async function ponerEnPunto(db: D1Database, id: string): Promise<boolean> {
+  const r = await db
+    .prepare(
+      `UPDATE llegadas_viaje SET en_punto_en = datetime('now'), actualizado_en = datetime('now')
+        WHERE operacion_id = ? AND lejos = 1 AND en_punto_en IS NULL
+          AND EXISTS (SELECT 1 FROM viajes v WHERE v.operacion_id = llegadas_viaje.operacion_id AND v.estado = 'conductor_llego')`,
+    )
+    .bind(id)
+    .run();
+  return (r.meta?.changes ?? 0) > 0;
 }
 
 /** Guarda el cobro que NO salió solo porque «Llegué» fue lejos: lo resuelve el equipo. */
@@ -466,4 +502,27 @@ pinMataMapa.post('/viajes/:id/aviso-conductor', limiteIntentos(6, 60_000), async
     datos: { tipo: 'viaje', viajeId: id, mensaje: '1' },
   })).catch((e: unknown) => console.error('pin-mata-mapa: aviso «estoy afuera»', id, e));
   return c.json({ ok: true });
+});
+
+/**
+ * C-LLEGUE-LEJOS-HONESTO: «Ya lo veo». Con «Llegué» marcado lejos, el pasajero le confirma a la app que
+ * su conductor ya está con él; desde ese momento corre la espera (y, si tarda, se cobra normal: el
+ * pasajero mismo dijo que lo ve). Idempotente y solo con el conductor ya marcado como llegado.
+ */
+pinMataMapa.post('/viajes/:id/confirmar-llegada', limiteIntentos(10, 60_000), async (c) => {
+  const u = exigir(c, 'cliente');
+  const db = base(c);
+  const id = c.req.param('id');
+  const v = await db
+    .prepare(
+      `SELECT o.cliente_id, v.estado FROM operaciones o
+         JOIN viajes v ON v.operacion_id = o.id WHERE o.id = ?`,
+    )
+    .bind(id)
+    .first<{ cliente_id: string; estado: string }>();
+  if (!v || v.cliente_id !== u.id) throw new ErrorDatos('Ese viaje no existe.', undefined, 404);
+  if (v.estado !== 'conductor_llego')
+    throw new ErrorDatos('Tu conductor todavía no marcó que llegó.', undefined, 409);
+  const empezo = await ponerEnPunto(db, id);
+  return c.json({ ok: true, empezo });
 });

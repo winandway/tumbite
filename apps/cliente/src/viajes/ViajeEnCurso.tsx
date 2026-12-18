@@ -60,6 +60,7 @@ import { TEXTOS_SIN_CONDUCTORES } from './textosSinConductores';
 import { GuardarPuntoDeRecogida } from './FotoEntradaViaje';
 import { PrecioCompacto, PrecioDelViaje, type RegaloDelViaje } from './PrecioDelViaje';
 import { pila, textosParaOtro } from './paraOtro';
+import { conductorLlegando, textoDistancia } from './distanciaConductor';
 import {
   CancelarDiscreto,
   RelojDeEspera,
@@ -88,6 +89,11 @@ export type ViajePasajero = {
   recogidaReal?: { totalActual: number; totalNuevo: number; distanciaM: number } | null;
   /** C-LLEGUE-LEJOS: con el conductor en el punto, la espera (gratis y lo que cuesta cada minuto). */
   espera?: { segundos: number; gratisS: number; porMinuto: number } | null;
+  /**
+   * C-LLEGUE-LEJOS-HONESTO: el conductor tocó «Llegué» pero el mapa lo pone lejos del punto: a cuántos
+   * metros está (`enVivo` = de ahora; si no, de cuando tocó). Mientras esté, no hay espera ni cobro.
+   */
+  llegadaLejos?: { metros: number | null; enVivo: boolean } | null;
   metodoPago: string;
   /** C-VIAJE-TERCERO: el viaje es para otra persona (quien pide lo sigue y paga). */
   paraOtro?: { nombre: string; conCelular: boolean } | null;
@@ -123,6 +129,8 @@ export type ViajePasajero = {
     };
     /** Minutos estimados hasta la recogida (viene en camino) o hasta el destino (en curso). */
     llegadaMin?: number | null;
+    /** C-VOZ-DEL-CLIENTE: metros en línea recta hasta la recogida (viene) o el destino (en curso). */
+    distanciaM?: number | null;
     /** Hay foto verificada del conductor (su selfie aprobada). */
     foto?: boolean;
     /** C-UN-VIAJE-UN-CONDUCTOR: «señal débil» después de 2 minutos sin ubicación. */
@@ -523,7 +531,15 @@ export function ViajeEnCurso({
     ['sin_conductor', t.sinConductor],
     ['no_show', t.noShow],
   ]).get(viaje.estado);
-  const titulo = tituloTercero ?? tituloBase;
+  // C-LLEGUE-LEJOS-HONESTO: con «Llegué» lejos, el título NO dice que llegó. C-VOZ-DEL-CLIENTE: a 300 m
+  // o menos, «está llegando».
+  const llegadaLejos = viaje.estado === 'conductor_llego' ? (viaje.llegadaLejos ?? null) : null;
+  const llegando = conductorLlegando(viaje.estado, viaje.conductor?.distanciaM) && !tercero;
+  const titulo = llegadaLejos
+    ? t.llegoLejos
+    : llegando
+      ? t.llegando
+      : (tituloTercero ?? tituloBase);
   const monto = (m: number) => formatearMonto(m, viaje.moneda ?? 'USD', idioma);
   const moto = viaje.conductor?.vehiculo;
   // C-CARRO-VIAJE-PASAJERO: cada servicio rotula su vehículo (Moto, Carro, Camioneta, Envío).
@@ -563,6 +579,21 @@ export function ViajeEnCurso({
       setAvisoListo(true);
     } catch (x) {
       setError(x instanceof ErrorApi ? x.message : String(x));
+    }
+  }
+  // C-LLEGUE-LEJOS-HONESTO: «Ya lo veo»: desde aquí corre la espera.
+  const [confirmando, setConfirmando] = useState(false);
+  async function confirmarLlegada() {
+    setError('');
+    setConfirmando(true);
+    try {
+      await api.pedir('POST', `/datos/viajes/${viaje.id}/confirmar-llegada`, {});
+      alCambiar();
+    } catch (x) {
+      setError(x instanceof ErrorApi ? x.message : String(x));
+      alCambiar();
+    } finally {
+      setConfirmando(false);
     }
   }
   async function responderRecogidaReal(aceptar: boolean) {
@@ -661,6 +692,16 @@ export function ViajeEnCurso({
   const perfilConductor = usePerfilConductor(viaje.id, conConductor && Boolean(viaje.conductor));
   const tp = enIdioma(TEXTOS_PERFIL_CONDUCTOR, idioma);
   // La hora de llegada, la misma en la tarjeta básica y en el perfil.
+  // C-VOZ-DEL-CLIENTE: a cuánto está, con la distancia en línea recta (junto a la hora de llegada).
+  const metrosConductor = viaje.conductor?.distanciaM;
+  const lineaDistancia = (enOscuro: boolean) =>
+    metrosConductor != null && (viaje.estado === 'asignado' || viaje.estado === 'en_curso') ? (
+      <Text testID="viaje-distancia" style={{ color: enOscuro ? '#D0D3D8' : '#666B73' }}>
+        {(viaje.estado === 'asignado' ? t.aDistanciaRecogida : t.aDistanciaDestino)(
+          textoDistancia(metrosConductor, idioma),
+        )}
+      </Text>
+    ) : null;
   const lineaLlegada = (enOscuro: boolean) =>
     viaje.llegadaEnVivo && (viaje.estado === 'asignado' || viaje.estado === 'en_curso') ? (
       <Text
@@ -922,6 +963,7 @@ export function ViajeEnCurso({
             debajoDelNombre={
               <View style={{ alignItems: 'center', marginTop: 2 }}>
                 {lineaLlegada(true)}
+                {lineaDistancia(true)}
                 {(viaje.servicio === 'carro' || viaje.servicio === 'motocarro') && moto?.plazas ? (
                   <Text style={{ color: '#FFFFFF', opacity: 0.78, fontSize: 13 }}>
                     {nombreVehiculo} · {t.plazas(moto.plazas)}
@@ -945,6 +987,7 @@ export function ViajeEnCurso({
                   {viaje.conductor.nombre}
                 </Text>
                 {lineaLlegada(false)}
+                {lineaDistancia(false)}
               </View>
             </View>
             <Text style={{ color: '#666B73' }}>
@@ -1016,8 +1059,27 @@ export function ViajeEnCurso({
           ) : null}
         </Tarjeta>
       ) : null}
-      {viaje.espera && viaje.estado === 'conductor_llego' ? (
+      {viaje.espera && viaje.estado === 'conductor_llego' && !llegadaLejos ? (
         <CuentaEspera espera={viaje.espera} t={t} monto={monto} />
+      ) : null}
+      {llegadaLejos ? (
+        // C-LLEGUE-LEJOS-HONESTO: ni «llegó» ni «se está cobrando la espera» con el conductor lejos.
+        <Tarjeta>
+          <View testID="viaje-llegada-lejos" style={{ gap: 8, alignItems: 'center' }}>
+            <Text style={{ fontWeight: '700', fontSize: 16, color: C.secundario }}>
+              {llegadaLejos.metros != null
+                ? t.llegoLejosDistancia(textoDistancia(llegadaLejos.metros, idioma))
+                : t.llegoLejosSinDato}
+            </Text>
+            <Text style={{ color: '#666B73', textAlign: 'center' }}>{t.llegoLejosAyuda}</Text>
+            <Boton
+              texto={t.yaLoVeo}
+              alTocar={() => void confirmarLlegada()}
+              cargando={confirmando}
+              testID="viaje-ya-lo-veo"
+            />
+          </View>
+        </Tarjeta>
       ) : null}
       {viaje.recogidaReal && ['asignado', 'conductor_llego'].includes(viaje.estado) ? (
         // C-PIN-MATA-MAPA: el conductor está con el pasajero a más de 1 km del punto: el precio

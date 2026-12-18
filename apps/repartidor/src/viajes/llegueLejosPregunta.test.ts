@@ -1,0 +1,47 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { describe, expect, it } from 'vitest';
+import { TEXTOS_VIAJE } from './textos';
+
+/**
+ * C-LLEGUE-LEJOS-HONESTO y C-MAPA-DENTRO-DE-LA-APP (17 dic 2026). En Driver, «Llegué» lejos del punto
+ * pregunta «Estás a 450 m del punto. ¿Llegaste?» (Sí o No) antes de avisarle al pasajero; y tocar el
+ * mapa del viaje lo agranda en la app (solo «Abrir navegación» sale a otra app).
+ */
+const pantalla = readFileSync(join(__dirname, 'ViajeActivo.tsx'), 'utf8');
+
+describe('Driver: «Llegué» lejos pregunta y el mapa no saca de la app', () => {
+  it('a más de 300 m del punto el deslizador pregunta con la distancia', () => {
+    expect(pantalla).toMatch(/metrosEntre\(yo, punto\)/);
+    expect(pantalla).toMatch(/> METROS_LLEGUE_LEJOS/);
+    const d = pantalla.indexOf('testID="viaje-llegue"');
+    const bloque = pantalla.slice(d, d + 700);
+    expect(bloque).toContain('t.confirmarLlegueLejos(');
+    expect(bloque).toContain('t.confirmarLlegue');
+  });
+
+  it('con el gesto (no solo con el lector de pantalla) la pregunta se hace antes de avisar', () => {
+    const d = pantalla.indexOf('testID="viaje-llegue"');
+    const bloque = pantalla.slice(d, d + 1500);
+    expect(bloque).toContain('confirmarConSistema(');
+    expect(bloque.indexOf('confirmarConSistema(')).toBeLessThan(bloque.indexOf("paso('llegue')"));
+  });
+
+  it('la pregunta existe en español e inglés con Sí y No', () => {
+    for (const idioma of ['es', 'en'] as const) {
+      const f = TEXTOS_VIAJE[idioma].activo.confirmarLlegueLejos;
+      expect(f, `confirmarLlegueLejos en ${idioma}`).toBeTypeOf('function');
+      const r = f('450 m');
+      expect(r.pregunta).toContain('450 m');
+      expect(r.si).toBeTruthy();
+      expect(r.no).toBeTruthy();
+    }
+  });
+
+  it('tocar el mapa del viaje lo agranda y NO abre otra app', () => {
+    const i = pantalla.indexOf('testID="viaje-mapa"');
+    const bloque = pantalla.slice(i, i + 500);
+    expect(bloque).toContain('setMapaGrande');
+    expect(bloque).not.toContain('comoLlegar');
+  });
+});

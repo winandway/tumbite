@@ -5,7 +5,14 @@ import {
   type ReglaEsperaPuntos,
   entornoDeHost,
 } from '@tumbite/compartido';
-import { cargoARevision, llegadaLejosSinPin, recogidaRealParaPasajero } from './pinMataMapa';
+import {
+  METROS_LLEGUE_LEJOS,
+  SQL_ESPERA_DESDE,
+  cargoARevision,
+  llegadaLejosSinPin,
+  ponerEnPunto,
+  recogidaRealParaPasajero,
+} from './pinMataMapa';
 import { pasarEsperaAlAbrir } from '../lugarEspera';
 import { frenarSinCelularConfirmado } from '../telefonoVuelta';
 import { exigirPuntoEnElPais } from '../destinoEnElPais';
@@ -1782,6 +1789,10 @@ type FilaViajeCliente = FilaRegaloPasajero & {
   destino_lng: number;
   segundos_asignado: number | null;
   segundos_esperando: number | null;
+  /** C-LLEGUE-LEJOS-HONESTO: «Llegué» tocado lejos del punto (1), a qué distancia y desde cuándo corre la espera. */
+  llegada_lejos?: number | null;
+  llegada_distancia_m?: number | null;
+  llegada_en_punto_en?: string | null;
   total: number | null;
   moneda: string | null;
   tarifa_json: string | null;
@@ -1818,7 +1829,38 @@ type FilaViajeCliente = FilaRegaloPasajero & {
   cobradas_hoy?: number | null;
 };
 
+/**
+ * El viaje del cliente, al día. C-LLEGUE-LEJOS-HONESTO: si el conductor tocó «Llegué» lejos y su GPS
+ * (de hace menos de 2 minutos) ya lo pone a 300 m o menos del punto, desde ese momento corre la espera
+ * (una sola escritura por viaje, la primera vez que el pasajero mira).
+ */
 async function viajeDelCliente(
+  db: D1Database,
+  clienteId: string,
+  id: string | null,
+  tipo: 'viaje_pasajero' | 'envio_paquete' = 'viaje_pasajero',
+) {
+  const f = await consultaViajeDelCliente(db, clienteId, id, tipo);
+  if (
+    f &&
+    f.estado === 'conductor_llego' &&
+    Number(f.llegada_lejos ?? 0) === 1 &&
+    f.llegada_en_punto_en == null &&
+    Number(f.conductor_gps_fresco ?? 0) === 1 &&
+    f.conductor_lat != null &&
+    f.conductor_lng != null &&
+    metrosEntrePuntos(
+      { lat: f.conductor_lat, lng: f.conductor_lng },
+      { lat: f.origen_lat, lng: f.origen_lng },
+    ) <= METROS_LLEGUE_LEJOS
+  ) {
+    if (await ponerEnPunto(db, f.id).catch(() => false))
+      return consultaViajeDelCliente(db, clienteId, id, tipo);
+  }
+  return f;
+}
+
+async function consultaViajeDelCliente(
   db: D1Database,
   clienteId: string,
   id: string | null,
@@ -1829,7 +1871,10 @@ async function viajeDelCliente(
       `SELECT o.id, o.servicio_id, v.estado, v.pin_recogida, v.pin_requerido, v.metodo_pago, v.origen_direccion,
               v.destino_direccion, v.origen_lat, v.origen_lng, v.destino_lat, v.destino_lng,
               CAST((julianday('now') - julianday(v.asignado_en)) * 86400 AS INTEGER) AS segundos_asignado,
-              CAST((julianday('now') - julianday(v.llego_en)) * 86400 AS INTEGER) AS segundos_esperando,
+              CAST((julianday('now') - julianday(${SQL_ESPERA_DESDE})) * 86400 AS INTEGER) AS segundos_esperando,
+              (SELECT l.lejos FROM llegadas_viaje l WHERE l.operacion_id = o.id) AS llegada_lejos,
+              (SELECT l.distancia_m FROM llegadas_viaje l WHERE l.operacion_id = o.id) AS llegada_distancia_m,
+              (SELECT l.en_punto_en FROM llegadas_viaje l WHERE l.operacion_id = o.id) AS llegada_en_punto_en,
               q.total, q.moneda, q.tarifa_json, q.multiplicador_pb,
               json_extract(q.desglose_json, '$.precioZona') AS precio_zona,
               ${SQL_TARIFA_SERVICIO} AS tarifa_servicio,
@@ -1940,6 +1985,24 @@ function viajePublico(f: FilaViajeCliente) {
   const justo = cancelacionDe(f);
   const cargo = justo ? justo.cargo : null;
   const conConductor = ['asignado', 'conductor_llego', 'en_curso'].includes(f.estado);
+  // C-LLEGUE-LEJOS-HONESTO: el conductor tocó «Llegué» pero el mapa lo pone lejos y nadie lo confirmó.
+  // Hasta entonces no se dice «llegó», no corre la espera y no se muestra «se está cobrando».
+  const llegadaSinConfirmar =
+    f.estado === 'conductor_llego' &&
+    Number(f.llegada_lejos ?? 0) === 1 &&
+    f.llegada_en_punto_en == null;
+  const gpsFresco =
+    Number(f.conductor_gps_fresco ?? 0) === 1 && f.conductor_lat != null && f.conductor_lng != null;
+  const hacia =
+    f.estado === 'en_curso'
+      ? { lat: f.destino_lat, lng: f.destino_lng }
+      : { lat: f.origen_lat, lng: f.origen_lng };
+  /** Metros en línea recta del conductor al punto al que va (null sin ubicación reciente). */
+  const distanciaConductorM = gpsFresco
+    ? Math.round(
+        metrosEntrePuntos({ lat: Number(f.conductor_lat), lng: Number(f.conductor_lng) }, hacia),
+      )
+    : null;
   return {
     id: f.id,
     servicio: f.servicio_id,
@@ -1965,13 +2028,24 @@ function viajePublico(f: FilaViajeCliente) {
     // C-LLEGUE-LEJOS: con el conductor en el punto, la cuenta regresiva de la espera gratis (como
     // Uber y DiDi): cuánto lleva esperando, cuánto es gratis y cuánto cuesta cada minuto de más.
     espera:
-      f.estado === 'conductor_llego' && t
+      f.estado === 'conductor_llego' && t && !llegadaSinConfirmar
         ? {
             segundos: Math.max(0, Number(f.segundos_esperando ?? 0)),
             gratisS: t.esperaGratisS,
             porMinuto: t.porMinutoEspera,
           }
         : null,
+    // C-LLEGUE-LEJOS-HONESTO: «Tu conductor dice que llegó · está a N m». `metros` es la distancia de
+    // ahora si su ubicación es reciente (`enVivo`), o la de cuando tocó «Llegué». El pasajero puede
+    // confirmar «Ya lo veo» (`/viajes/:id/confirmar-llegada`) y entonces corre la espera.
+    llegadaLejos: llegadaSinConfirmar
+      ? {
+          metros:
+            distanciaConductorM ??
+            (f.llegada_distancia_m == null ? null : Number(f.llegada_distancia_m)),
+          enVivo: distanciaConductorM != null,
+        }
+      : null,
     metodoPago: f.metodo_pago,
     // C-VIAJE-TERCERO: para quién es el viaje (el celular no se devuelve: solo si lo tiene).
     paraOtro: f.pasajero_nombre
@@ -2007,6 +2081,8 @@ function viajePublico(f: FilaViajeCliente) {
               plazas: f.plazas,
             },
             llegadaMin: minutosEstimados(f, t),
+            // C-VOZ-DEL-CLIENTE: a cuántos metros está del punto al que va (recogida o destino).
+            distanciaM: f.estado === 'conductor_llego' ? null : distanciaConductorM,
             foto: f.conductor_foto === 1,
             // C-UN-VIAJE-UN-CONDUCTOR: «señal débil» después de 2 minutos sin ubicación, con los
             // minutos y la hora del último punto (el mapa lo deja donde se vio por última vez).

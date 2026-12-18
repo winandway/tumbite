@@ -193,3 +193,14 @@ describe('C-SMS-RESPALDO-VIAJE', () => {
     expect(sms).toHaveLength(3);
   });
 });
+
+describe('C-LLEGUE-LEJOS-HONESTO: el SMS de «llegó» no miente con el conductor lejos', () => {
+  it('lejos: dice que «dice que llegó» y se ve lejos; en el punto, el de siempre', async () => {
+    const { textoRespaldo } = await import('./smsRespaldoViaje');
+    const enlace = 'https://divoox.com/app/ride?viaje=x';
+    expect(textoRespaldo('llego', 'es', enlace, true)).toContain('dice que llego');
+    expect(textoRespaldo('llego', 'es', enlace, true)).not.toContain('llego al punto');
+    expect(textoRespaldo('llego', 'en', enlace, true)).toContain('says they arrived');
+    expect(textoRespaldo('llego', 'es', enlace)).toContain('llego al punto de recogida');
+  });
+});
