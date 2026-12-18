@@ -178,6 +178,14 @@ export const COLUMNAS_DEL_ESQUEMA: Record<string, readonly string[]> = {
     "llave",
     "creado_en"
   ],
+  "visitas_conductor": [
+    "usuario_id",
+    "celda_casa",
+    "celda_lugar",
+    "zona_id",
+    "desde",
+    "actualizado_en"
+  ],
   "puentes_sesion": [
     "id",
     "usuario_id",

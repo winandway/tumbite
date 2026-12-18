@@ -41,6 +41,8 @@ import {
   radioDeLaOferta,
 } from '@tumbite/compartido';
 import { type DestinoActivo, destinosActivos } from './modoDestino';
+import type { Celda } from './celdas';
+import { reflejarConductor, visitantesDeLaZona } from './visitasConductor';
 import { comisionConductor } from './finanzas/conductor';
 import { SQL_TARIFA_SERVICIO } from './finanzas/quienPaga';
 import { SQL_PUNTOS_ESPERA_MONTO } from './esperaPuntos';
@@ -329,7 +331,66 @@ type Candidato = {
    * 'base' = conectado con ubicación fresca en la base (app en el fondo, o sin tiempo real).
    */
   fuente?: 'tiempo_real' | 'base';
+  /**
+   * C-DESPACHO-VISITANTE: el conductor está de visita (vive en otra base). Su elegibilidad, su saldo, su
+   * vehículo y su celular se miran en `db`, la base donde vive; la oferta nace en la base del viaje.
+   */
+  visitante?: { celda: Celda | null; db: D1Database };
 };
+
+/** La categoría del viaje en la base del viaje (la consulta de siempre; su `?` es el id del viaje). */
+const CATEGORIA_DEL_VIAJE = '(SELECT x.categoria FROM viajes x WHERE x.operacion_id = ?)';
+
+/**
+ * Las reglas de vehículo y categoría del despacho, con la categoría del viaje como expresión SQL `cat`
+ * (C-CARRO-XL, C-CAMIONETA, C-CARRO-CATEGORIAS, C-CARGA, C-CARGA-REFRIGERADA, C-MOTOCARGA y C-MOTOCARRO).
+ * En la base del viaje es la subconsulta de siempre; para un conductor de visita (C-DESPACHO-VISITANTE)
+ * la consulta corre en SU base, donde el viaje no está, y la categoría llega como dato. Lleva un `?`
+ * para PLAZAS_XL entre la primera y la segunda categoría.
+ */
+function reglasDeVehiculo(cat: string): string {
+  return `-- C-CARRO-XL: un viaje XL solo va a un carro de 6 plazas o más.
+          AND (COALESCE(${cat}, 'estandar') <> 'xl'
+               OR (SELECT h.plazas FROM vehiculos h WHERE h.id = e.vehiculo_id) >= ?)
+          -- C-CAMIONETA: un viaje de pasajeros (Carro) nunca va a un vehículo de carga (pick-up o camión).
+          AND (e.servicio_id <> 'carro' OR EXISTS (
+                SELECT 1 FROM vehiculos h WHERE h.id = e.vehiculo_id
+                   AND COALESCE(h.carroceria, 'auto') IN (${CARROCERIAS_PASAJEROS.map((x) => `'${x}'`).join(', ')})))
+          -- C-CARRO-CATEGORIAS: un viaje Comfort o Premium solo va a un carro de esa categoría o de una
+          -- mejor; un carro mejor recibe los viajes de abajo solo si su conductor no lo apagó.
+          AND (e.servicio_id <> 'carro' OR EXISTS (
+                SELECT 1 FROM vehiculos h, (SELECT CASE COALESCE(${cat}, 'estandar')
+                                                     WHEN 'premium' THEN 2 WHEN 'comfort' THEN 1 ELSE 0 END AS pedido) p
+                 WHERE h.id = e.vehiculo_id
+                   AND ((CASE h.categoria WHEN 'premium' THEN 2 WHEN 'comfort' THEN 1 ELSE 0 END) = p.pedido
+                     OR ((CASE h.categoria WHEN 'premium' THEN 2 WHEN 'comfort' THEN 1 ELSE 0 END) > p.pedido
+                         AND h.acepta_menores = 1))))
+          -- C-CARGA: un pedido de Carga va a un vehículo de carga del tamaño pedido; uno más grande
+          -- también, si su conductor no lo apagó. Nunca a uno más chico ni a un auto de pasajeros.
+          AND (e.servicio_id <> 'carga' OR EXISTS (
+                SELECT 1 FROM vehiculos h WHERE h.id = e.vehiculo_id
+                   AND ${sqlRangoCarga('h.carroceria')} > 0
+                   AND (${sqlRangoCarga('h.carroceria')} = ${sqlRangoCarga(`COALESCE(${cat}, 'pickup')`)}
+                     OR (${sqlRangoCarga('h.carroceria')} > ${sqlRangoCarga(`COALESCE(${cat}, 'pickup')`)}
+                         AND h.acepta_menores = 1))))
+          -- C-CARGA-REFRIGERADA: la carga refrigerada solo va en un camión refrigerado (aprobado, como
+          -- todo vehículo elegible); la cava seca del mismo tamaño no la recibe nunca.
+          AND (e.servicio_id <> 'carga'
+               OR COALESCE(${cat}, '') <> 'camion_refrigerado'
+               OR EXISTS (SELECT 1 FROM vehiculos h WHERE h.id = e.vehiculo_id AND h.carroceria = 'camion_refrigerado'))
+          -- C-MOTOCARGA y C-MOTOCARRO: un pedido de Motocarga va a una motocarga o a un motocarro; un
+          -- viaje de Motocarro, solo a un motocarro; y ninguna de las dos de tres ruedas recibe viajes
+          -- de pasajeros de Moto (la misma regla que motocargaPermite, compartido).
+          AND (e.servicio_id <> '${SERVICIO_MOTOCARGA}' OR EXISTS (
+                SELECT 1 FROM vehiculos h WHERE h.id = e.vehiculo_id
+                   AND h.tipo = 'moto' AND h.carroceria IN ('${MOTOCARGA}', '${MOTOCARRO}')))
+          AND (e.servicio_id <> '${SERVICIO_MOTOCARRO}' OR EXISTS (
+                SELECT 1 FROM vehiculos h WHERE h.id = e.vehiculo_id
+                   AND h.tipo = 'moto' AND h.carroceria = '${MOTOCARRO}'))
+          AND (e.servicio_id <> 'moto' OR NOT EXISTS (
+                SELECT 1 FROM vehiculos h WHERE h.id = e.vehiculo_id
+                   AND h.tipo = 'moto' AND h.carroceria IN ('${MOTOCARGA}', '${MOTOCARRO}')))`;
+}
 
 /**
  * Conductores a quienes ofrecer una operación, del más cercano al más lejano. Primero pregunta al
@@ -367,47 +428,7 @@ export async function candidatosParaOperacion(
           AND NOT EXISTS (SELECT 1 FROM ofertas f WHERE f.repartidor_id = e.conductor_id AND f.estado = 'ofrecida')
           -- C-REOFERTA-VENCIDA: fuera quien la rechazó o la tiene; vuelve quien la dejó vencer.
           AND ${puedeRecibirOferta('?', 'e.conductor_id')}
-          -- C-CARRO-XL: un viaje XL solo va a un carro de 6 plazas o más.
-          AND (COALESCE((SELECT x.categoria FROM viajes x WHERE x.operacion_id = ?), 'estandar') <> 'xl'
-               OR (SELECT h.plazas FROM vehiculos h WHERE h.id = e.vehiculo_id) >= ?)
-          -- C-CAMIONETA: un viaje de pasajeros (Carro) nunca va a un vehículo de carga (pick-up o camión).
-          AND (e.servicio_id <> 'carro' OR EXISTS (
-                SELECT 1 FROM vehiculos h WHERE h.id = e.vehiculo_id
-                   AND COALESCE(h.carroceria, 'auto') IN (${CARROCERIAS_PASAJEROS.map((x) => `'${x}'`).join(', ')})))
-          -- C-CARRO-CATEGORIAS: un viaje Comfort o Premium solo va a un carro de esa categoría o de una
-          -- mejor; un carro mejor recibe los viajes de abajo solo si su conductor no lo apagó.
-          AND (e.servicio_id <> 'carro' OR EXISTS (
-                SELECT 1 FROM vehiculos h, (SELECT CASE COALESCE((SELECT x.categoria FROM viajes x WHERE x.operacion_id = ?), 'estandar')
-                                                     WHEN 'premium' THEN 2 WHEN 'comfort' THEN 1 ELSE 0 END AS pedido) p
-                 WHERE h.id = e.vehiculo_id
-                   AND ((CASE h.categoria WHEN 'premium' THEN 2 WHEN 'comfort' THEN 1 ELSE 0 END) = p.pedido
-                     OR ((CASE h.categoria WHEN 'premium' THEN 2 WHEN 'comfort' THEN 1 ELSE 0 END) > p.pedido
-                         AND h.acepta_menores = 1))))
-          -- C-CARGA: un pedido de Carga va a un vehículo de carga del tamaño pedido; uno más grande
-          -- también, si su conductor no lo apagó. Nunca a uno más chico ni a un auto de pasajeros.
-          AND (e.servicio_id <> 'carga' OR EXISTS (
-                SELECT 1 FROM vehiculos h WHERE h.id = e.vehiculo_id
-                   AND ${sqlRangoCarga('h.carroceria')} > 0
-                   AND (${sqlRangoCarga('h.carroceria')} = ${sqlRangoCarga("COALESCE((SELECT x.categoria FROM viajes x WHERE x.operacion_id = ?), 'pickup')")}
-                     OR (${sqlRangoCarga('h.carroceria')} > ${sqlRangoCarga("COALESCE((SELECT x.categoria FROM viajes x WHERE x.operacion_id = ?), 'pickup')")}
-                         AND h.acepta_menores = 1))))
-          -- C-CARGA-REFRIGERADA: la carga refrigerada solo va en un camión refrigerado (aprobado, como
-          -- todo vehículo elegible); la cava seca del mismo tamaño no la recibe nunca.
-          AND (e.servicio_id <> 'carga'
-               OR COALESCE((SELECT x.categoria FROM viajes x WHERE x.operacion_id = ?), '') <> 'camion_refrigerado'
-               OR EXISTS (SELECT 1 FROM vehiculos h WHERE h.id = e.vehiculo_id AND h.carroceria = 'camion_refrigerado'))
-          -- C-MOTOCARGA y C-MOTOCARRO: un pedido de Motocarga va a una motocarga o a un motocarro; un
-          -- viaje de Motocarro, solo a un motocarro; y ninguna de las dos de tres ruedas recibe viajes
-          -- de pasajeros de Moto (la misma regla que motocargaPermite, compartido).
-          AND (e.servicio_id <> '${SERVICIO_MOTOCARGA}' OR EXISTS (
-                SELECT 1 FROM vehiculos h WHERE h.id = e.vehiculo_id
-                   AND h.tipo = 'moto' AND h.carroceria IN ('${MOTOCARGA}', '${MOTOCARRO}')))
-          AND (e.servicio_id <> '${SERVICIO_MOTOCARRO}' OR EXISTS (
-                SELECT 1 FROM vehiculos h WHERE h.id = e.vehiculo_id
-                   AND h.tipo = 'moto' AND h.carroceria = '${MOTOCARRO}'))
-          AND (e.servicio_id <> 'moto' OR NOT EXISTS (
-                SELECT 1 FROM vehiculos h WHERE h.id = e.vehiculo_id
-                   AND h.tipo = 'moto' AND h.carroceria IN ('${MOTOCARGA}', '${MOTOCARRO}')))`,
+          ${reglasDeVehiculo(CATEGORIA_DEL_VIAJE)}`,
     )
     .bind(
       op.id,
@@ -434,9 +455,12 @@ export async function candidatosParaOperacion(
       fresca: number;
     }>();
   const porId = new Map(results.map((r) => [r.conductor_id, r]));
-  if (!porId.size) return { candidatos: [], fuente: 'base' };
+  // C-DESPACHO-VISITANTE: los conductores de otro estado conectados en esta zona (sin celdas, nada).
+  const visitantes = env ? await candidatosVisitantes(env, db, op) : [];
+  if (!porId.size && !visitantes.length) return { candidatos: [], fuente: 'base' };
 
-  const cercanos = env ? await candidatosCercanos(env, op.zonaId, op.lat, op.lng, 50, hacer) : null;
+  const cercanos =
+    env && porId.size ? await candidatosCercanos(env, op.zonaId, op.lat, op.lng, 50, hacer) : null;
   // C-CANDIDATOS-JUNTOS (15 dic 2026, Guayana; todos los países): el tiempo real solo ve a quien tiene
   // la app ABIERTA. Antes, si veía a alguien, la lista salía solo de ahí y quedaban fuera los
   // conectados con la app en el fondo (ubicación fresca en la base): en Guayana un viaje iba siempre
@@ -446,7 +470,7 @@ export async function candidatosParaOperacion(
     (cercanos ?? []).filter((c) => porId.has(c.c)).map((c) => [c.c, c.km] as const),
   );
   const lista: Candidato[] = results
-    .map((r) => {
+    .map((r): Candidato => {
       const km = enVivo.get(r.conductor_id);
       return {
         conductorId: r.conductor_id,
@@ -461,6 +485,7 @@ export async function candidatosParaOperacion(
         fuente: km == null ? ('base' as const) : ('tiempo_real' as const),
       };
     })
+    .concat(visitantes)
     // C-RADIO-OFERTA-PRECIO: nunca más lejos que el radio de este viaje (y nunca que el techo absoluto).
     .filter((c) => c.km <= Math.min(op.radioKm ?? KM_MAXIMO_OFERTA, KM_MAXIMO_OFERTA))
     // C-REOFERTA-VENCIDA: primero quien no la vio; dentro, los de ubicación fresca antes que los de la
@@ -474,6 +499,126 @@ export async function candidatosParaOperacion(
     );
   return { candidatos: lista, fuente: enVivo.size ? 'tiempo_real' : 'base' };
 }
+
+/**
+ * C-DESPACHO-VISITANTE (18 dic 2026) — Venezuela y todos. Los conductores que viven en otra base y están
+ * conectados en la zona de esta operación (la visita anotada en la central). Cada uno se mira en SU base
+ * con la misma vista de elegibilidad y las mismas reglas (libre, ubicación fresca, servicio, vehículo y
+ * categoría); la categoría del viaje va como dato porque allí el viaje no existe. Y en la base del viaje,
+ * que no esté ocupado ni con otra oferta abierta, y que pueda recibir esta (C-REOFERTA-VENCIDA). Sin
+ * celdas encendidas no lee nada; si algo falla, el despacho sigue con los del lugar.
+ */
+async function candidatosVisitantes(
+  env: Env,
+  db: D1Database,
+  op: {
+    id: string;
+    servicioId: string;
+    zonaId: string;
+    lat: number;
+    lng: number;
+    minutosBuscando?: number;
+  },
+): Promise<Candidato[]> {
+  try {
+    const grupos = await visitantesDeLaZona(env, op.zonaId);
+    if (!grupos.length) return [];
+    const viaje = await db
+      .prepare('SELECT categoria FROM viajes WHERE operacion_id = ?')
+      .bind(op.id)
+      .first<{ categoria: string | null }>();
+    const fuera: Candidato[] = [];
+    for (const g of grupos) {
+      const { results } = await g.db
+        .prepare(
+          `WITH viaje_x AS (SELECT ? AS categoria)
+           SELECT e.conductor_id, e.vehiculo_id, e.lat, e.lng, e.puntos,
+                  (e.ubicacion_en > datetime('now', ?)) AS fresca
+             FROM conductores_elegibles e
+            WHERE e.conductor_id IN (SELECT value FROM json_each(?))
+              AND e.servicio_id = ? AND e.zona_id = ? AND e.lat IS NOT NULL
+              AND e.ubicacion_en > datetime('now', ?)
+              AND EXISTS (SELECT 1 FROM usuarios r WHERE r.id = e.conductor_id AND r.clave_hash <> '!reflejo')
+              AND NOT EXISTS (SELECT 1 FROM conductor_ocupacion c WHERE c.conductor_id = e.conductor_id)
+              AND NOT EXISTS (SELECT 1 FROM ofertas_operacion o WHERE o.conductor_id = e.conductor_id AND o.estado = 'ofrecida')
+              AND NOT EXISTS (SELECT 1 FROM ofertas f WHERE f.repartidor_id = e.conductor_id AND f.estado = 'ofrecida')
+              ${reglasDeVehiculo('(SELECT categoria FROM viaje_x)')}`,
+        )
+        .bind(
+          viaje?.categoria ?? null,
+          `-${MINUTOS_UBICACION_VIGENTE} minutes`,
+          JSON.stringify(g.ids),
+          op.servicioId,
+          op.zonaId,
+          `-${minutosUbicacionBuscando(op.minutosBuscando ?? 0)} minutes`,
+          PLAZAS_XL,
+        )
+        .all<{
+          conductor_id: string;
+          vehiculo_id: string;
+          lat: number;
+          lng: number;
+          puntos: number;
+          fresca: number;
+        }>();
+      if (!results.length) continue;
+      // En la base del viaje: libre aquí también, y que pueda recibir esta oferta.
+      const { results: aqui } = await db
+        .prepare(
+          `SELECT j.value AS id,
+                  EXISTS (SELECT 1 FROM ofertas_operacion w WHERE w.operacion_id = ?1 AND w.conductor_id = j.value) AS visto
+             FROM json_each(?2) j
+            WHERE NOT EXISTS (SELECT 1 FROM conductor_ocupacion c WHERE c.conductor_id = j.value)
+              AND NOT EXISTS (SELECT 1 FROM ofertas_operacion o WHERE o.conductor_id = j.value AND o.estado = 'ofrecida')
+              AND ${puedeRecibirOferta('?1', 'j.value')}`,
+        )
+        .bind(op.id, JSON.stringify(results.map((r) => r.conductor_id)))
+        .all<{ id: string; visto: number }>();
+      const libres = new Map(aqui.map((r) => [r.id, r.visto === 1]));
+      for (const r of results) {
+        const visto = libres.get(r.conductor_id);
+        if (visto === undefined) continue;
+        fuera.push({
+          conductorId: r.conductor_id,
+          vehiculoId: r.vehiculo_id,
+          km: distanciaKm({ lat: r.lat, lng: r.lng }, { lat: op.lat, lng: op.lng }),
+          puntos: r.puntos,
+          lat: Number(r.lat),
+          lng: Number(r.lng),
+          visto,
+          fresca: r.fresca === 1,
+          fuente: 'base',
+          visitante: { celda: g.casa, db: g.db },
+        });
+      }
+    }
+    return fuera;
+  } catch (e) {
+    console.error('operaciones: candidatos de visita', op.id, e);
+    return [];
+  }
+}
+
+/**
+ * C-DESPACHO-VISITANTE: corre `pedir` en la base donde vive cada candidato (la del viaje, o la suya si
+ * está de visita) y junta lo que devuelve. Sin visitantes es una sola llamada, la de siempre.
+ */
+async function enSuBase<R>(
+  db: D1Database,
+  candidatos: Candidato[],
+  pedir: (db: D1Database, cs: Candidato[]) => Promise<R>,
+  juntar: (partes: R[]) => R,
+): Promise<R> {
+  if (!candidatos.some((c) => c.visitante)) return pedir(db, candidatos);
+  const grupos = new Map<D1Database, Candidato[]>();
+  for (const c of candidatos) {
+    const b = c.visitante?.db ?? db;
+    grupos.set(b, [...(grupos.get(b) ?? []), c]);
+  }
+  return juntar(await Promise.all([...grupos].map(([b, cs]) => pedir(b, cs))));
+}
+const unirConjuntos = <T>(partes: Set<T>[]) => new Set(partes.flatMap((p) => [...p]));
+const unirMapas = <K, V>(partes: Map<K, V>[]) => new Map(partes.flatMap((p) => [...p]));
 
 /**
  * De estos conductores, los que NO pueden pagar `comision` (una sola consulta). C-CREDITO-CONDUCTOR:
@@ -1060,6 +1205,12 @@ export async function repartirOperaciones(
   const segundosPanel = buscando.length ? await leerSegundosOferta(db) : undefined;
   // C-RADIO-OFERTA-PRECIO: la regla del radio, de Configuración (en memoria, una lectura por minuto).
   const radioPanel = buscando.length ? await leerRadioOferta(db) : RADIO_OFERTA_FABRICA;
+  // C-DESPACHO-VISITANTE: la versión de la app y el modo destino de los conductores de visita, leídos en
+  // la base donde viven (una vez por base y por vuelta, solo si hay alguno).
+  const deOtraBase = new Map<
+    D1Database,
+    Promise<{ viejas: Set<string>; destinos: Map<string, DestinoActivo> }>
+  >();
   for (const op of buscando) {
     // C-RADIO-OFERTA-PRECIO (17 dic 2026, todos los países): hasta dónde se ofrece este viaje ahora.
     // Un viaje corto y barato no va lejos; uno largo empieza cerca y el radio crece por minuto.
@@ -1126,50 +1277,100 @@ export async function repartirOperaciones(
     const ganancia = op.total != null ? op.total - comision : 0;
     // C-SALDO-OFERTAS (13 nov 2026): donde rige el prepago, no se le ofrece el viaje a quien no le
     // alcanza el saldo para la comisión (igual no podría aceptarlo); en su app ve por qué.
+    // C-DESPACHO-VISITANTE: el saldo de un conductor de visita está en SU base (nunca se copia aquí).
+    const { pais, moneda, zona_id: zonaOp, metodo_pago: metodoPago } = op;
     const sinSaldo =
-      comision > 0 && op.pais && op.moneda
-        ? await sinSaldoPara(
+      comision > 0 && pais && moneda
+        ? await enSuBase(
             db,
-            candidatos.map((c) => c.conductorId),
-            op.pais,
-            op.moneda,
-            comision,
+            candidatos,
+            (b, cs) =>
+              sinSaldoPara(
+                b,
+                cs.map((c) => c.conductorId),
+                pais,
+                moneda,
+                comision,
+              ),
+            unirConjuntos,
           )
         : new Set<string>();
     // C-PROMO-CONDUCTOR-FUNDADOR: la carrera invitada SOLO va a conductores apuntados y por debajo de
     // su tope del día (la oferta llega sin marca). A los demás nunca les llega.
     const paraInvitada = op.invitada
-      ? await conductoresParaInvitada(
+      ? await enSuBase(
           db,
-          candidatos.map((c) => c.conductorId),
-          op.zona_id,
+          candidatos,
+          (b, cs) =>
+            conductoresParaInvitada(
+              b,
+              cs.map((c) => c.conductorId),
+              zonaOp,
+            ),
+          unirMapas,
         )
       : null;
     // C-PAGO-MOVIL-VIAJE: un viaje con pago móvil va a quien tiene su pago móvil cargado.
     const conPagoMovil =
-      esPagoACelular(op.metodo_pago) && op.pais
-        ? await conductoresConPagoMovil(
+      esPagoACelular(metodoPago) && pais
+        ? await enSuBase(
             db,
-            candidatos.map((c) => c.conductorId),
-            op.pais,
-            op.metodo_pago,
+            candidatos,
+            (b, cs) =>
+              conductoresConPagoMovil(
+                b,
+                cs.map((c) => c.conductorId),
+                pais,
+                metodoPago ?? undefined,
+              ),
+            unirConjuntos,
           )
         : null;
     // C-ENVIO-TAMANO: un paquete mediano o grande solo va a quien lo puede llevar en su vehículo.
     const vehiculos =
       op.tamano === 'mediano' || op.tamano === 'grande'
-        ? await vehiculosActivos(
+        ? await enSuBase(
             db,
-            candidatos.map((c) => c.conductorId),
+            candidatos,
+            (b, cs) =>
+              vehiculosActivos(
+                b,
+                cs.map((c) => c.conductorId),
+              ),
+            unirMapas,
           )
         : null;
     // C-VIAJES-FIJOS: el viaje de un menor solo va a un vehículo que acepta menores.
     const conMenores = op.menor_nombre
-      ? await vehiculosConMenores(
+      ? await enSuBase(
           db,
-          candidatos.map((c) => c.vehiculoId),
+          candidatos,
+          (b, cs) =>
+            vehiculosConMenores(
+              b,
+              cs.map((c) => c.vehiculoId),
+            ),
+          unirConjuntos,
         )
       : null;
+    for (const c of candidatos) {
+      if (!c.visitante) continue;
+      const b = c.visitante.db;
+      if (!deOtraBase.has(b))
+        deOtraBase.set(
+          b,
+          Promise.all([conductoresConAppVieja(b, env ?? {}), destinosActivos(b, true)])
+            .then(([viejas, destinos]) => ({ viejas, destinos }))
+            .catch((e: unknown) => {
+              console.error('operaciones: app y destino de los conductores de visita', e);
+              return { viejas: new Set<string>(), destinos: new Map<string, DestinoActivo>() };
+            }),
+        );
+      const deSuBase = await deOtraBase.get(b)!;
+      if (deSuBase.viejas.has(c.conductorId)) appVieja.add(c.conductorId);
+      const suDestino = deSuBase.destinos.get(c.conductorId);
+      if (suDestino) destinos.set(c.conductorId, suDestino);
+    }
     const destinoViaje =
       op.destino_lat != null && op.destino_lng != null
         ? { lat: Number(op.destino_lat), lng: Number(op.destino_lng) }
@@ -1242,7 +1443,7 @@ export async function repartirOperaciones(
     const flota =
       comisionEntera > 0 && op.total != null
         ? await comisionFlota(
-            db,
+            elegido.visitante?.db ?? db,
             elegido.conductorId,
             op.total - Number(op.tarifa_servicio ?? 0),
           ).catch(() => null)
@@ -1253,6 +1454,15 @@ export async function repartirOperaciones(
         : op.total - Math.max(0, flota - Number(op.puntos_monto ?? 0));
     // C-OFERTA-SEGUNDOS-PANEL: lo que dura la oferta sale de su servicio y su país (tiempoOferta.ts).
     const segundos = segundosOfertaOperacion(op.servicio_id, op.pais, segundosPanel);
+    // C-DESPACHO-VISITANTE: la oferta nombra al conductor de visita y a su vehículo; aquí van como
+    // reflejo (sin clave y sin dinero). Si no se pudo, esta vuelta no se le ofrece.
+    if (elegido.visitante)
+      try {
+        await reflejarConductor(db, elegido.visitante.db, elegido.conductorId, elegido.vehiculoId);
+      } catch (e) {
+        console.error('operaciones: reflejo del conductor de visita', elegido.conductorId, e);
+        continue;
+      }
     // La condición repite la regla de «libre» en la MISMA sentencia: si entre la consulta y aquí
     // el conductor tomó otra cosa, la oferta no se crea.
     const r = await db
@@ -1311,6 +1521,8 @@ export async function repartirOperaciones(
       await avisarOferta(env, db, {
         operacionId: op.id,
         conductorId: elegido.conductorId,
+        // C-DESPACHO-VISITANTE: sus teléfonos están en la base donde vive.
+        baseCelular: elegido.visitante?.db,
         intentos: Number(intentos),
         aviso: (i) =>
           avisoOfertaOperacion(
@@ -1341,13 +1553,20 @@ async function avisarOferta(
   a: {
     operacionId: string;
     conductorId: string;
+    /** La base donde están sus teléfonos, si no es la del viaje (C-DESPACHO-VISITANTE). */
+    baseCelular?: D1Database;
     intentos: number;
     /** El aviso en el idioma de cada teléfono (C-AVISOS-IDIOMA). */
     aviso: (idioma: string) => ReturnType<typeof avisoOfertaOperacion>;
   },
 ) {
   try {
-    const r = await notificar(env, db, { id: a.conductorId, app: 'repartidor' }, (i) => a.aviso(i));
+    const r = await notificar(
+      env,
+      a.baseCelular ?? db,
+      { id: a.conductorId, app: 'repartidor' },
+      (i) => a.aviso(i),
+    );
     const estado =
       r.tickets.length || r.enviados ? 'enviado' : r.telefonos ? 'no_enviado' : 'sin_telefono';
     await db

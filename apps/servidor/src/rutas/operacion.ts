@@ -1,3 +1,4 @@
+import { anotarVisita } from '../visitasConductor';
 import { revisarCamisaAprobadas } from '../fotoCamisa';
 import { appDebajoDeMinima, conductoresConAppVieja, mensajeAppVieja } from '../appVieja';
 import { plataformaDeCabeceraApp } from '../versionApp';
@@ -2208,6 +2209,15 @@ export async function conectarRepartidor(
     });
   // C-HISTORIAL-DESCONEXIONES: se desconectó él mismo (el botón de Driver o apagó su último servicio).
   if (!d.conectado) await etiquetarDesconexion(db, u.id, 'conductor', 'conductor').run();
+  // C-DESPACHO-VISITANTE: conectado en una zona de OTRO estado, entra a su despacho sin mudarse (la
+  // visita se anota en la central); al desconectarse o volver a su estado, se borra. Sin ubicación en la
+  // petición, la visita que tenía se queda. Con las celdas apagadas no hace nada.
+  if (!d.conectado || d.lat != null)
+    await anotarVisita(c.env, u.id, {
+      conectado: d.conectado,
+      zonaId: aqui.estado === 'dentro' ? (aqui.zona?.id ?? null) : null,
+      nueva: true,
+    });
   // Al conectarse se sale de la pausa; y si está fuera de cobertura, se le dice (como «no puedes
   // conectarte en esta zona» de Dasher): queda conectado en su ciudad de siempre, sin ofertas aquí.
   if (d.conectado)
@@ -2467,6 +2477,10 @@ async function recibirUbicacion(
       // viaje en curso no escribe nada (cero filas).
       ...(tramo > 0 ? [sumarRecorrido(db, u.id, tramo)] : []),
     ]);
+    // C-DESPACHO-VISITANTE: si cruzó a una zona de otro estado (o volvió al suyo), la visita se pone al
+    // día; la misma zona no escribe nada (memoria por instancia).
+    if (zona && Number(ficha.conectado) === 1)
+      await anotarVisita(c.env, u.id, { conectado: true, zonaId: zona, nueva: false });
   }
   await registrarHitos(c.env, db, u.id, d, muestras).catch((e: unknown) =>
     console.error('hitos', e),

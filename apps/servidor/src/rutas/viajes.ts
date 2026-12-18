@@ -1,4 +1,6 @@
 import { agrupador } from '../agrupador';
+import { type Celda, celdasEncendidas } from '../celdas';
+import { baseDeLaCelda, celdaQueAtiende, visitaDe } from '../visitasConductor';
 import { etapaDelViaje, rutaParaElMapa } from '../rutaMapaConductor';
 import { limiteIntentos } from '../seguridad';
 import { TEXTO_LIMITE_CREDITO, pagarDeudaAlGanar } from '../creditoConductor';
@@ -375,9 +377,27 @@ viajes.get('/conductor/ofertas/:id/estado', async (c) => {
   // C-PRUEBA-TIMBRE: la prueba de timbre abierta se muestra como una oferta disponible.
   if (!comida && esIdPrueba(id) && (await pruebaDisponible(base(c), id, u.id)))
     return c.json({ disponible: true, tuya: false });
-  const leido: EstadoOferta & { segundos?: number } = comida
+  let leido: EstadoOferta & { segundos?: number; celda?: Celda | null } = comida
     ? await leerEstadoOfertaPedido(base(c), u.id, id)
     : await leerEstadoOfertaOperacion(base(c), u.id, id);
+  // C-DESPACHO-VISITANTE: la oferta de un viaje del estado donde está de visita vive en la base de allí.
+  if (!comida && !leido.disponible && celdasEncendidas(c.env).size) {
+    const visita = await visitaDe(c.env, u.id);
+    const otra =
+      visita && visita.casa === celdaQueAtiende(c.env)
+        ? baseDeLaCelda(c.env, visita.lugar)
+        : undefined;
+    const aqui = otra
+      ? await base(c)
+          .prepare('SELECT 1 FROM ofertas_operacion WHERE operacion_id = ? AND conductor_id = ?')
+          .bind(id, u.id)
+          .first()
+      : null;
+    if (visita && otra && !aqui) {
+      const alla = await leerEstadoOfertaOperacion(otra, u.id, id);
+      leido = alla.disponible ? { ...alla, celda: visita.lugar } : alla;
+    }
+  }
   // C-OFERTA-30-SEGUNDOS: lo que duró ESTA oferta solo sirve para el texto; la respuesta no cambia.
   const { segundos: duro, ...estado } = leido;
   if (estado.disponible) return c.json(estado);
@@ -449,7 +469,47 @@ viajes.get('/conductor/operaciones/ofertas', async (c) => {
       .first<Parameters<typeof ofertaDePrueba>[0]>()
       .catch(() => null),
   ]);
-  const { results } = movio ? await misOfertas(base(c)) : leidas;
+  const { results: deAqui } = movio ? await misOfertas(base(c)) : leidas;
+  // C-DESPACHO-VISITANTE: conectado en otro estado sin mudarse, también ve las ofertas de allí (nacen en
+  // la base del lugar). Cada oferta dice su celda para que la entrada lleve el «aceptar» a esa base. Con
+  // las celdas apagadas no lee nada más.
+  const conCelda = celdasEncendidas(c.env).size > 0;
+  const aqui = celdaQueAtiende(c.env);
+  const filas: { f: Record<string, unknown>; db: D1Database; celda: Celda | null }[] = deAqui.map(
+    (f) => ({ f, db: base(c), celda: aqui }),
+  );
+  const visita = conCelda ? await visitaDe(c.env, u.id) : null;
+  const baseVisita =
+    visita && visita.casa === aqui && visita.lugar !== aqui
+      ? baseDeLaCelda(c.env, visita.lugar)
+      : undefined;
+  if (visita && baseVisita) {
+    const { results: deVisita } = await misOfertas(baseVisita);
+    if (deVisita.length) {
+      // Su posición vive aquí, en su base (allá no tiene ficha): con ella se dice cuánto le falta.
+      const yo = await base(c)
+        .prepare('SELECT lat, lng FROM repartidores WHERE usuario_id = ?')
+        .bind(u.id)
+        .first<{ lat: number | null; lng: number | null }>();
+      for (const f of deVisita)
+        filas.push({
+          f: { ...f, yo_lat: yo?.lat ?? null, yo_lng: yo?.lng ?? null },
+          db: baseVisita,
+          celda: visita.lugar,
+        });
+      if (deVisita.some((f) => f.vista_en == null))
+        await baseVisita
+          .prepare(
+            "UPDATE ofertas_operacion SET vista_en = datetime('now') WHERE conductor_id = ? AND estado = 'ofrecida' AND vista_en IS NULL",
+          )
+          .bind(u.id)
+          .run()
+          .catch((e: unknown) =>
+            console.error('ofertas: no se pudo marcar como vista (visita)', e),
+          );
+    }
+  }
+  const results = filas.map((x) => x.f);
   // C-PRUEBA-TIMBRE: una oferta REAL siempre manda: la prueba solo sale si no hay ninguna.
   if (!results.length && prueba) {
     await marcarPruebaVista(base(c), u.id);
@@ -464,7 +524,7 @@ viajes.get('/conductor/operaciones/ofertas', async (c) => {
   }
   // C-OFERTA-ENTREGA (15 dic 2026, Guayana; todos los países): la oferta que la app trae para mostrar
   // queda «vista» una sola vez (una escritura por oferta, solo la primera vez que se trae).
-  if (results.some((f) => f.vista_en == null))
+  if (deAqui.some((f) => f.vista_en == null))
     await base(c)
       .prepare(
         "UPDATE ofertas_operacion SET vista_en = datetime('now') WHERE conductor_id = ? AND estado = 'ofrecida' AND vista_en IS NULL",
@@ -490,9 +550,9 @@ viajes.get('/conductor/operaciones/ofertas', async (c) => {
   );
   // C-SECTOR-EN-OFERTA: lo guardado con el viaje; sin guardar, lo que sale sin Google (en memoria).
   const sectores = await Promise.all(
-    results.map((f) =>
+    results.map((f, i) =>
       sectoresParaApp(
-        base(c),
+        filas.at(i)?.db ?? base(c),
         f,
         leerParadas(f.paradas_json == null ? null : String(f.paradas_json)),
       ),
@@ -507,6 +567,8 @@ viajes.get('/conductor/operaciones/ofertas', async (c) => {
           : null;
       return {
         operacionId: String(f.operacion_id),
+        // C-DESPACHO-VISITANTE: la base donde vive la oferta (null = la central). Solo con celdas.
+        ...(conCelda ? { celda: filas.at(i)?.celda ?? null } : {}),
         vehiculoId: String(f.vehiculo_id),
         servicioId: String(f.servicio_id),
         gananciaCentavos: Number(f.ganancia_centavos),
