@@ -34,6 +34,15 @@ Las reglas globales de Richard aplican; estas se suman.
 - En cada zona manda UN Gerente de Zona con un solo código. No existen «presidentes» ni «dueños de línea» con su código, su QR, aceptar o rechazar, sacar gente ni avisos de pánico. Las líneas de taxi solo se INVITAN a unirse al equipo del Gerente. Palabras: «equipo», «Gerente de Zona», «únete al equipo de …».
 - Lo que quedó del modelo viejo está apagado con la bandera `LINEAS_CON_JEFE_ACTIVAS` (`packages/compartido/src/modeloZona.ts`, candado C-MODELO-GERENTE-ZONA). Solo se enciende con orden escrita de Richard. En los datos el equipo del Gerente sigue guardado como «línea»: eso nunca se muestra.
 
+## CADA CASO CON DECISIÓN VA EN SU PROPIA TARJETA, CON SUS BOTONES DENTRO (REGLA PRINCIPAL, Richard, 17 dic 2026)
+
+> Sus palabras: _«Siempre tengo que preguntar porque no recuerdo si es el de abajo o el de arriba. Es muy confuso este panel»_.
+
+- En toda lista donde hay que decidir algo (aprobar, rechazar, acreditar, pagar, firmar…) cada caso es UNA tarjeta (`TarjetaCaso` dentro de `ListaCasos`, `apps/panel/src/panel/armazon/Piezas.tsx`): arriba la persona y el monto (verde si es ganancia, rojo solo gasto o pérdida), en medio los datos, y abajo, DENTRO de la tarjeta, los botones. Espacio claro entre tarjetas; borde fino, sin franjas de color.
+- Los botones dicen a quién afectan («Aprobar y pagar a Edduin RODRIGUEZ», «Rechazar y devolver a Valentina»); donde se mueve dinero, la confirmación repite el nombre y el monto. Nunca «Aprobar» a secas en una lista de casos.
+- Cada tarjeta dice la CIUDAD donde pasó el caso, arriba y junto al nombre (`ciudad=`; la del viaje o comercio, y si no, la del conductor), y toda lista con más de una ciudad lleva su filtro por ciudad (`useFiltroCiudad`). En «Viajes pagados con saldo en revisión» también dice de dónde salió el saldo (recarga, bienvenida, promoción con su nombre, regalo). Pedido de Richard, 17 dic 2026.
+- Una pantalla nueva con una lista de decisiones usa la pieza. Candado C-TARJETA-POR-CASO (el barrido de `armazon/tarjetaPorCaso.test.tsx` lo exige; las exentas llevan su motivo escrito en el propio test).
+
 ## EL MENÚ DEL PANEL VA POR USO: LO DIARIO ARRIBA, LA CONFIGURACIÓN ADENTRO (REGLA PRINCIPAL, Richard, 25 nov 2026)
 
 > Sus palabras: _«todo lo que se usa del día a día debe estar allí… todo lo que sea configuración, metido en configuración… verificación debería estar abajo de resumen porque es el botón que uno más usa. Dale prioridad a lo que tiene prioridad»_.

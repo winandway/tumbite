@@ -884,17 +884,64 @@ export async function cerrarSaldoDeViaje(
   return { monto, enRevision: true };
 }
 
+/**
+ * De dónde salió el saldo de un viaje en revisión (C-TARJETA-POR-CASO, 17 dic 2026, Richard): un regalo
+ * o una promoción (con su nombre), una recarga o un bono de bienvenida. Sale de los lotes que pagaron el
+ * viaje (consumos «uso» de esa operación). Si el viaje es anterior a los lotes, no se inventa: lista vacía.
+ */
+export type OrigenSaldoRevision = {
+  tipo: 'recarga' | 'bienvenida' | 'promocion' | 'regalo' | 'otro';
+  /** El nombre de la promoción (el motivo de la carga masiva); sin nombre, null. */
+  nombre: string | null;
+  monto: number;
+};
+const TIPO_ORIGEN_LOTE: Record<string, OrigenSaldoRevision['tipo']> = {
+  prepago: 'recarga',
+  bienvenida: 'bienvenida',
+  masiva: 'promocion',
+  fidelidad: 'promocion',
+  regalo_manual: 'regalo',
+};
+
 /** Lo que el saldo de clientes tiene en revisión (lo pendiente primero). */
 export async function revisionesSaldo(db: D1Database) {
   const { results } = await db
     .prepare(
       `SELECT u.operacion_id, u.monto, u.moneda, u.motivos, u.detalle, u.estado, u.creado_en, u.cerrado_en,
-              cli.nombre AS cliente, con.nombre AS conductor
+              cli.nombre AS cliente, con.nombre AS conductor,
+              COALESCE(o.zona_id, r.zona_base_id, r.zona_id) AS zona_id,
+              COALESCE(zo.nombre, zr.nombre, zb.nombre) AS ciudad
          FROM usos_saldo_divoox u
          LEFT JOIN usuarios cli ON cli.id = u.cliente_id LEFT JOIN usuarios con ON con.id = u.conductor_id
+         LEFT JOIN operaciones o ON o.id = u.operacion_id
+         LEFT JOIN zonas zo ON zo.id = o.zona_id
+         LEFT JOIN repartidores r ON r.usuario_id = u.conductor_id
+         LEFT JOIN zonas zr ON zr.id = r.zona_id
+         LEFT JOIN zonas zb ON zb.id = r.zona_base_id
         WHERE u.estado = 'en_revision' ORDER BY u.creado_en DESC LIMIT 100`,
     )
     .all<Record<string, unknown>>();
+  const { results: lotes } = await db
+    .prepare(
+      `SELECT c.operacion_id AS op, l.origen, m.motivo AS carga, SUM(c.monto) AS monto
+         FROM usos_saldo_divoox u
+         JOIN saldo_cliente_consumos c ON c.operacion_id = u.operacion_id AND c.tipo = 'uso'
+         JOIN saldo_cliente_lotes l ON l.id = c.lote_id
+         LEFT JOIN saldo_cargas_masivas m ON m.id = l.regla_id AND l.origen = 'masiva'
+        WHERE u.estado = 'en_revision'
+        GROUP BY c.operacion_id, l.origen, l.regla_id`,
+    )
+    .all<{ op: string; origen: string; carga: string | null; monto: number }>();
+  const origenes = new Map<string, OrigenSaldoRevision[]>();
+  for (const l of lotes) {
+    const lista = origenes.get(l.op) ?? [];
+    lista.push({
+      tipo: TIPO_ORIGEN_LOTE[l.origen] ?? 'otro',
+      nombre: l.carga ? String(l.carga) : null,
+      monto: Number(l.monto),
+    });
+    origenes.set(l.op, lista);
+  }
   return results.map((r) => ({
     operacionId: String(r.operacion_id),
     monto: Number(r.monto),
@@ -904,6 +951,10 @@ export async function revisionesSaldo(db: D1Database) {
     cliente: String(r.cliente ?? '').split(' ')[0] ?? '',
     conductor: String(r.conductor ?? ''),
     creadoEn: String(r.creado_en),
+    /** La ciudad del viaje; si no la hay, la del conductor. */
+    zonaId: r.zona_id ? String(r.zona_id) : null,
+    ciudad: r.ciudad ? String(r.ciudad) : null,
+    origenes: origenes.get(String(r.operacion_id)) ?? [],
   }));
 }
 

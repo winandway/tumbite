@@ -1287,6 +1287,7 @@ commit regenera este índice solo (C-CANDADOS-UN-ARCHIVO).
 - [C-TARIFAS-EXPLICADAS](docs/candados/C-TARIFAS-EXPLICADAS.md) · C-TARIFAS-EXPLICADAS (2 nov 2026) — todos los países
 - [C-TARIFAS-PAIS](docs/candados/C-TARIFAS-PAIS.md) · C-TARIFAS-PAIS: tarifas y moneda del país en cada pedido (19 oct 2026)
 - [C-TARIFAS-PUBLICAS](docs/candados/C-TARIFAS-PUBLICAS.md) · C-TARIFAS-PUBLICAS · «Tarifas de mototaxi en El Vigía» sale de los datos que cobra el sistema (25 nov 2026, encargo de Richard) — Venezuela, El Vigía · servidor y web
+- [C-TARJETA-POR-CASO](docs/candados/C-TARJETA-POR-CASO.md) · C-TARJETA-POR-CASO · cada caso de una lista con decisión va en su propia tarjeta, con sus botones dentro y el nombre de a quién afectan (17 dic 2026, Richard) — todos los países · panel del superadmin, panel del Gerente y panel de negocios
 - [C-TARJETA-VIRTUAL](docs/candados/C-TARJETA-VIRTUAL.md) · C-TARJETA-VIRTUAL y C-REGALO-PAGA-TRANSPORTE · la tarjeta regalo es una tarjeta de verdad y nunca dice que paga la comida (1 dic 2026, corrección de Richard por Gerencia) — todos los países · compartido, apps y panel
 - [C-TARJETAS-REGALO](docs/candados/C-TARJETAS-REGALO.md) · C-TARJETAS-REGALO — tarjetas de regalo y saldo de regalo (R-T4, 1 nov 2026, solo EE. UU.)
 - [C-TASA-BCV-AUTO](docs/candados/C-TASA-BCV-AUTO.md) · C-TASA-BCV-AUTO (14 nov 2026) — Venezuela

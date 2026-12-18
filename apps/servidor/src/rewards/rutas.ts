@@ -249,8 +249,11 @@ rewardsSombra.get('/admin/rewards/apelaciones', async (c) => {
   const { results: apelaciones } = await base(c)
     .prepare(
       `SELECT a.id, a.repartidor_id AS repartidorId, u.nombre, a.unidad_tipo AS unidadTipo, a.unidad_id AS unidadId,
-              a.motivo, a.estado, a.creado_en AS creadoEn
+              a.motivo, a.estado, a.creado_en AS creadoEn,
+              -- C-TARJETA-POR-CASO: la ciudad del repartidor, para la tarjeta y el filtro.
+              COALESCE((SELECT nombre FROM zonas WHERE id = d.zona_base_id), (SELECT nombre FROM zonas WHERE id = d.zona_id)) AS ciudad
          FROM apelaciones_repartidor a LEFT JOIN usuarios u ON u.id = a.repartidor_id
+         LEFT JOIN repartidores d ON d.usuario_id = a.repartidor_id
         WHERE a.estado = 'abierta' ORDER BY a.creado_en LIMIT 100`,
     )
     .all();

@@ -12,6 +12,7 @@ import { Campo, CampoClave } from './CampoClave';
 import { pedir } from './api';
 import { detalleEnPalabras } from './detalleConciliacion';
 import { textoPendiente } from './SuperAprobaciones';
+import { ListaCasos, TarjetaCaso } from './armazon/Piezas';
 
 /**
  * C-DINERO-30-DIAS (NXT-1, 3 nov 2026): la bandeja de los días de los últimos 30 que no cuadraron.
@@ -35,7 +36,7 @@ const T = {
     clave: 'Tu contraseña para pedir la excusa',
     ver: 'Ver la contraseña',
     ocultar: 'Ocultar la contraseña',
-    excusar: 'Pedir la excusa de este día',
+    excusar: (dia: string) => `Pedir la excusa del ${dia}`,
     esperando: 'Esperando la segunda firma en «Para aprobar».',
     esperandoMia: 'La pediste tú: la aprueba otra cuenta Total o Finanzas en «Para aprobar».',
     aprobo: 'aprobó',
@@ -55,7 +56,7 @@ const T = {
     clave: 'Your password to request the exception',
     ver: 'Show password',
     ocultar: 'Hide password',
-    excusar: 'Request an exception for this day',
+    excusar: (dia: string) => `Request an exception for ${dia}`,
     esperando: 'Waiting for the second signature in «Approvals».',
     esperandoMia: 'You requested it: another Full or Finance account approves it in «Approvals».',
     aprobo: 'approved',
@@ -152,11 +153,23 @@ export function ExcepcionesConciliacion({ idioma }: { idioma: Idioma }) {
         </div>
       ) : null}
       {d?.sinCuadrar.length ? (
-        <ul className="lista">
+        <ListaCasos testId="excepciones-sin-cuadrar">
           {d.sinCuadrar.map((x) => (
-            <li key={x.dia} className="tarjeta-form">
-              <strong>{x.dia}</strong> · {x.pedidos} {t.pedidos} ·{' '}
-              {formatearMonto(x.vendido, 'USD', idioma)} {t.vendido}
+            <TarjetaCaso
+              key={x.dia}
+              testId={`excepcion-${x.dia}`}
+              quien={x.dia}
+              monto={formatearMonto(x.vendido, 'USD', idioma)}
+              montoTono="neutro"
+              detalle={`${x.pedidos} ${t.pedidos} · ${t.vendido}`}
+              acciones={
+                x.excusado || x.esperandoFirma || !d.puedoExcusar ? null : (
+                  <button type="button" className="boton" onClick={() => void excusar(x.dia)}>
+                    {t.excusar(x.dia)}
+                  </button>
+                )
+              }
+            >
               <details>
                 <summary className="suave">{t.detalle}</summary>
                 {detalleEnPalabras(x.detalle, idioma).map((g) => (
@@ -178,14 +191,10 @@ export function ExcepcionesConciliacion({ idioma }: { idioma: Idioma }) {
                 </p>
               ) : x.esperandoFirma ? (
                 <p className="aviso">{x.pedidoPorMi ? t.esperandoMia : t.esperando}</p>
-              ) : d.puedoExcusar ? (
-                <button type="button" className="boton" onClick={() => void excusar(x.dia)}>
-                  {t.excusar}
-                </button>
               ) : null}
-            </li>
+            </TarjetaCaso>
           ))}
-        </ul>
+        </ListaCasos>
       ) : null}
     </section>
   );

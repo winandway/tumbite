@@ -1345,6 +1345,7 @@ catalogo.get('/admin/restaurantes', async (c) => {
   const { results } = await base(c)
     .prepare(
       `SELECT r.*, u.correo AS dueno_correo, u.nombre AS dueno_nombre, u.es_prueba AS dueno_prueba, u.id AS dueno_usuario, (SELECT moneda FROM zonas WHERE id = r.zona_id) AS zona_moneda,
+         (SELECT nombre FROM zonas WHERE id = r.zona_id) AS zona_nombre,
          rc.resultado AS rev_resultado, rc.faltan_json AS rev_faltan, rc.dudas_json AS rev_dudas, rc.avisado_en AS rev_avisado, rc.canal AS rev_canal,
          CASE WHEN ${SQL_COMERCIO_PARA_PERSONA} THEN 1 ELSE 0 END AS rev_persona
        FROM restaurantes r JOIN usuarios u ON u.id = r.dueno_id LEFT JOIN revision_comercios rc ON rc.restaurante_id = r.id
@@ -1369,6 +1370,9 @@ catalogo.get('/admin/restaurantes', async (c) => {
       duenoCorreo: String(f.dueno_correo),
       duenoNombre: String(f.dueno_nombre),
       duenoId: String((f as FilaRest & { dueno_usuario?: string }).dueno_usuario ?? ''),
+      // C-TARJETA-POR-CASO: la ciudad del comercio va en su tarjeta y alimenta el filtro por ciudad.
+      ciudad:
+        ((f as FilaRest & { zona_nombre?: string | null }).zona_nombre as string | null) ?? null,
       esPrueba: Number((f as FilaRest & { dueno_prueba?: number }).dueno_prueba) === 1,
       // C-COMISION-10-13: la comisión que el sistema le aplica hoy (10 % o 13 %) y cuándo cambia.
       comision: comisionRestaurante(

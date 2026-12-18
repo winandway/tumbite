@@ -5,11 +5,14 @@ import { Enlace } from '../Enlace';
 import { EtiquetaPrueba, FiltroCuentas, opcionMarcarPrueba } from './CuentasPrueba';
 import { MenuTresPuntos } from './MenuTresPuntos';
 import { usePreferencias } from './usePreferencias';
+import { ListaCasos, TarjetaCaso, useFiltroCiudad } from './armazon/Piezas';
 
 type Fila = Restaurante & {
   duenoCorreo: string;
   duenoNombre: string;
   duenoId?: string;
+  /** C-TARJETA-POR-CASO: la ciudad (zona) del comercio. */
+  ciudad?: string | null;
   /** C-CUENTA-PRUEBA: el dueño es cuenta de prueba. */
   esPrueba?: boolean;
   /** C-COMISION-10-13: la comisión que el sistema le aplica hoy. */
@@ -129,16 +132,16 @@ const T = {
   es: {
     titulo: 'Comercios',
     vacio: 'Todavía no hay comercios registrados.',
-    aprobar: 'Aprobar',
+    aprobar: (n: string) => `Aprobar a ${n}`,
     repetido: 'Parece repetido',
     repetidoPor: { celular: 'mismo celular', nombre: 'mismo nombre en la ciudad' },
     repetidoMira: 'Revísalo antes de aprobar.',
     repetidoConfirmar: (otros: string) =>
       `Este comercio parece repetido (${otros}). ¿Aprobarlo igual?`,
-    pausar: 'Pausar',
-    rechazar: 'No aprobar',
+    pausar: (n: string) => `Pausar a ${n}`,
+    rechazar: (n: string) => `No aprobar a ${n}`,
     opciones: 'Más opciones',
-    reactivar: 'Reactivar',
+    reactivar: (n: string) => `Reactivar a ${n}`,
     plan: 'Comisión',
     comision: (pct: string, fecha: string | null) =>
       fecha ? `${pct} hasta el ${fecha}, luego 13 %` : `${pct} (3 % va a publicidad)`,
@@ -165,16 +168,16 @@ const T = {
   en: {
     titulo: 'Merchants',
     vacio: 'No merchants have signed up yet.',
-    aprobar: 'Approve',
+    aprobar: (n: string) => `Approve ${n}`,
     repetido: 'Looks like a duplicate',
     repetidoPor: { celular: 'same phone', nombre: 'same name in the city' },
     repetidoMira: 'Check it before approving.',
     repetidoConfirmar: (otros: string) =>
       `This business looks like a duplicate (${otros}). Approve it anyway?`,
-    pausar: 'Pause',
-    rechazar: 'Decline',
+    pausar: (n: string) => `Pause ${n}`,
+    rechazar: (n: string) => `Decline ${n}`,
     opciones: 'More options',
-    reactivar: 'Reactivate',
+    reactivar: (n: string) => `Reactivate ${n}`,
     plan: 'Commission',
     comision: (pct: string, fecha: string | null) =>
       fecha ? `${pct} until ${fecha}, then 13%` : `${pct} (3% goes to advertising)`,
@@ -234,10 +237,13 @@ export function AdminRestaurantes({ idioma, base }: { idioma: Idioma; base?: str
     }
   }
 
-  if (!lista) return error ? <p className="error-general">{error}</p> : null;
-  const porAprobar = lista.filter((r) => r.estado === 'pendiente');
+  const porAprobar = (lista ?? []).filter((r) => r.estado === 'pendiente');
   const mirando = vista ?? (porAprobar.length ? 'aprobar' : 'todos');
-  const visibles = mirando === 'aprobar' ? porAprobar : lista;
+  const { visibles, selector: filtroCiudad } = useFiltroCiudad(
+    mirando === 'aprobar' ? porAprobar : (lista ?? []),
+    idioma,
+  );
+  if (!lista) return error ? <p className="error-general">{error}</p> : null;
   return (
     <section>
       <h1>{t.titulo}</h1>
@@ -277,12 +283,78 @@ export function AdminRestaurantes({ idioma, base }: { idioma: Idioma; base?: str
       {lista.length > 0 && mirando === 'aprobar' && porAprobar.length === 0 ? (
         <p>{t.nadaPorAprobar}</p>
       ) : null}
-      <ul className="lista">
+      {filtroCiudad}
+      <ListaCasos testId="comercios-lista">
         {visibles.map((r) => (
-          <li key={r.id}>
+          <TarjetaCaso
+            key={r.id}
+            testId={`comercio-${r.id}`}
+            quien={r.nombre}
+            ciudad={r.ciudad}
+            acciones={
+              <>
+                {r.estado !== 'aprobado' && (
+                  <button
+                    type="button"
+                    className="boton"
+                    onClick={() => {
+                      // C-COMERCIO-PARECE-REPETIDO: el que parece repetido se confirma antes de aprobar.
+                      if (
+                        r.estado === 'pendiente' &&
+                        r.repetido?.length &&
+                        !window.confirm(
+                          t.repetidoConfirmar(
+                            r.repetido
+                              .map((o) => `${o.nombre}: ${t.repetidoPor[o.motivo]}`)
+                              .join('; '),
+                          ),
+                        )
+                      )
+                        return;
+                      void cambiar(r, { estado: 'aprobado' });
+                    }}
+                  >
+                    {r.estado === 'pendiente' ? t.aprobar(r.nombre) : t.reactivar(r.nombre)}
+                  </button>
+                )}
+                {r.estado === 'aprobado' && (
+                  <button
+                    type="button"
+                    className="boton secundario"
+                    onClick={() => void cambiar(r, { estado: 'pausado' })}
+                  >
+                    {t.pausar(r.nombre)}
+                  </button>
+                )}
+                {r.estado === 'pendiente' && (
+                  <button
+                    type="button"
+                    className="boton secundario"
+                    onClick={() => void cambiar(r, { estado: 'rechazado' })}
+                  >
+                    {t.rechazar(r.nombre)}
+                  </button>
+                )}
+                {r.duenoId ? (
+                  <MenuTresPuntos
+                    etiqueta={t.opciones}
+                    opciones={[
+                      opcionMarcarPrueba(
+                        r.duenoId,
+                        r.esPrueba === true,
+                        idioma,
+                        () => setVuelta((n) => n + 1),
+                        setError,
+                      ),
+                    ]}
+                  />
+                ) : null}
+              </>
+            }
+          >
             <div className="lista-texto">
               <strong>
-                {base ? <Enlace a={`${base}/restaurants/${r.id}`}>{r.nombre}</Enlace> : r.nombre}
+                {base ? <Enlace a={`${base}/restaurants/${r.id}`}>{r.nombre}</Enlace> : null}
               </strong>{' '}
               <EtiquetaPrueba si={r.esPrueba} idioma={idioma} />
               <span>
@@ -321,7 +393,6 @@ export function AdminRestaurantes({ idioma, base }: { idioma: Idioma; base?: str
                 </p>
               ) : null}
             </div>
-            {/* C-COMISION-10-13: la comisión la pone el sistema solo; aquí solo se muestra. */}
             {r.comision ? (
               <span className="campo-compacto" data-testid={`comision-${r.id}`}>
                 {t.plan}:{' '}
@@ -340,67 +411,9 @@ export function AdminRestaurantes({ idioma, base }: { idioma: Idioma; base?: str
                     )}
               </span>
             ) : null}
-            <div className="fila-botones">
-              {r.estado !== 'aprobado' && (
-                <button
-                  type="button"
-                  className="boton"
-                  onClick={() => {
-                    // C-COMERCIO-PARECE-REPETIDO: el que parece repetido se confirma antes de aprobar.
-                    if (
-                      r.estado === 'pendiente' &&
-                      r.repetido?.length &&
-                      !window.confirm(
-                        t.repetidoConfirmar(
-                          r.repetido
-                            .map((o) => `${o.nombre}: ${t.repetidoPor[o.motivo]}`)
-                            .join('; '),
-                        ),
-                      )
-                    )
-                      return;
-                    void cambiar(r, { estado: 'aprobado' });
-                  }}
-                >
-                  {r.estado === 'pendiente' ? t.aprobar : t.reactivar}
-                </button>
-              )}
-              {r.estado === 'aprobado' && (
-                <button
-                  type="button"
-                  className="boton secundario"
-                  onClick={() => void cambiar(r, { estado: 'pausado' })}
-                >
-                  {t.pausar}
-                </button>
-              )}
-              {r.estado === 'pendiente' && (
-                <button
-                  type="button"
-                  className="boton secundario"
-                  onClick={() => void cambiar(r, { estado: 'rechazado' })}
-                >
-                  {t.rechazar}
-                </button>
-              )}
-              {r.duenoId ? (
-                <MenuTresPuntos
-                  etiqueta={t.opciones}
-                  opciones={[
-                    opcionMarcarPrueba(
-                      r.duenoId,
-                      r.esPrueba === true,
-                      idioma,
-                      () => setVuelta((n) => n + 1),
-                      setError,
-                    ),
-                  ]}
-                />
-              ) : null}
-            </div>
-          </li>
+          </TarjetaCaso>
         ))}
-      </ul>
+      </ListaCasos>
     </section>
   );
 }
