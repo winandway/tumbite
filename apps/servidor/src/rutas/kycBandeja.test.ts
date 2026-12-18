@@ -188,6 +188,7 @@ describe('C-VERIFICACIONES-BANDEJA · la bandeja del superadmin', () => {
     expect(r.datos.totales).toEqual({
       cuentas_nuevas: 2,
       por_revisar: 0,
+      esperando_conductor: 0,
       pueden_trabajar: 0,
       no_pueden: 1,
       rechazado: 1,
@@ -267,6 +268,7 @@ describe('C-VERIFICACIONES-BANDEJA · la bandeja del superadmin', () => {
     expect(r.datos.totales).toEqual({
       cuentas_nuevas: 0,
       por_revisar: 0,
+      esperando_conductor: 0,
       pueden_trabajar: 0,
       no_pueden: 1,
       rechazado: 0,
@@ -378,6 +380,7 @@ describe('C-VERIFICACIONES-BANDEJA · la bandeja del superadmin', () => {
     expect(r.datos.totales).toEqual({
       cuentas_nuevas: 1,
       por_revisar: 0,
+      esperando_conductor: 0,
       pueden_trabajar: 0,
       no_pueden: 0,
       rechazado: 0,
@@ -469,6 +472,7 @@ describe('C-VERIFICACIONES-SIN-ENVIAR · quien se registró y no mandó sus foto
     expect((await bandeja(m, admin.token)).datos.totales).toEqual({
       cuentas_nuevas: 1,
       por_revisar: 0,
+      esperando_conductor: 0,
       pueden_trabajar: 0,
       no_pueden: 1,
       rechazado: 0,
@@ -487,6 +491,7 @@ describe('C-VERIFICACIONES-SIN-ENVIAR · quien se registró y no mandó sus foto
     expect((await bandeja(m, admin.token, 'q=penalver')).datos.totales).toEqual({
       cuentas_nuevas: 0,
       por_revisar: 0,
+      esperando_conductor: 0,
       pueden_trabajar: 0,
       no_pueden: 0,
       rechazado: 0,
@@ -578,6 +583,7 @@ describe('C-VERIFICACIONES-SIN-ENVIAR · quien se registró y no mandó sus foto
     expect(r.datos.totales).toEqual({
       cuentas_nuevas: 0,
       por_revisar: 0,
+      esperando_conductor: 0,
       pueden_trabajar: 0,
       no_pueden: 0,
       rechazado: 0,
@@ -664,6 +670,10 @@ describe('C-VERIFICACIONES-BANDEJA · mirar no escribe y lee poco (con el volume
     // documentos del vehículo subidos y sin revisar (una pata más de la cola, por su índice de estado) y
     // parte de las personas con algo subido, no de la tabla de verificación. No es un recorrido de tabla
     // entera: es una pata más del conteo de las cinco aperturas.
-    expect(filas, detalle).toBeLessThan(750);
+    // C-ESPERANDO-AL-CONDUCTOR (18 dic 2026): +100 (medido: 704 → 834). Cada pieza subida y sin decidir lleva
+    // ahora su comprobación de «¿ya se pidió de nuevo?» (una búsqueda por su índice de pedidos o de fotos
+    // pedidas, por persona) y la cola cuenta en la misma pasada a quien espera al conductor. Siguen siendo
+    // búsquedas por índice sobre las personas con algo pendiente, nunca una tabla entera.
+    expect(filas, detalle).toBeLessThan(850);
   });
 });

@@ -35,6 +35,11 @@ export const T_VERIFICACIONES = {
     porRevisar: 'Documentos por revisar',
     porRevisarDetalle:
       'Solo quien YA trabajaba (su cuenta ya fue activada) y subió un documento suelto después: la inspección, el seguro, una foto nueva de la moto. Arriba va lo último que subieron, con su fecha, y el filtro «Subió algo» deja ver solo a quien subió en los últimos 1, 3, 10 o 30 días. Mientras le quede un documento sin revisar, la persona sigue aquí; al revisarlo todo, sale sola y pasa a su lugar.',
+    // C-ESPERANDO-AL-CONDUCTOR (18 dic 2026, Richard): lo que ya se pidió de nuevo no es del equipo.
+    esperandoConductor: 'Esperando al conductor',
+    esperandoConductorDetalle:
+      'Documentos que ya se pidieron de nuevo: no hay ningún botón verde por tocar, así que no cuentan en el número del menú ni salen en las bandejas de trabajo. Cuando el conductor sube el documento nuevo, la tarjeta vuelve sola a su bandeja con «Nuevo».',
+    esperandoDe: (lista: string) => `Esperando al conductor: ${lista}`,
     puedenTrabajar: 'Pueden trabajar',
     puedenTrabajarDetalle:
       'Pueden recibir viajes hoy. Quien trabaja con el plazo de papeles lleva cuántos días le quedan y lo que le falta.',
@@ -103,6 +108,7 @@ export const T_VERIFICACIONES = {
     todasZonas: 'Todas las zonas',
     vacio: {
       por_revisar: 'No hay nada por revisar.',
+      esperando_conductor: 'Ningún documento espera al conductor.',
       pueden_trabajar: 'Nadie puede trabajar todavía con estos filtros.',
       no_pueden: 'Nadie está frenado: todos pueden trabajar o tienen algo por revisar.',
       rechazado: 'No hay verificaciones rechazadas.',
@@ -276,6 +282,11 @@ export const T_VERIFICACIONES = {
     porRevisar: 'Documents to review',
     porRevisarDetalle:
       'Only people who were ALREADY working (their account was already activated) and uploaded a loose document afterwards: the inspection, the insurance, a new photo of the bike. The latest upload is on top, with its date, and the “Uploaded something” filter shows only people who uploaded in the last 1, 3, 10 or 30 days. As long as one document is left unreviewed, the person stays here; once everything is reviewed, they leave and move to where they belong.',
+    // C-ESPERANDO-AL-CONDUCTOR (Dec 18, 2026, Richard): what was already asked again is not the team's.
+    esperandoConductor: 'Waiting on the driver',
+    esperandoConductorDetalle:
+      'Documents that were already asked for again: there is no green button to press, so they do not count in the menu number and do not show in the work inboxes. When the driver uploads the new document, the card goes back to its inbox on its own with “New”.',
+    esperandoDe: (lista: string) => `Waiting on the driver: ${lista}`,
     puedenTrabajar: 'Can work',
     puedenTrabajarDetalle:
       'They can get rides today. Anyone working within the document grace period shows how many days are left and what’s missing.',
@@ -344,6 +355,7 @@ export const T_VERIFICACIONES = {
     todasZonas: 'All areas',
     vacio: {
       por_revisar: 'Nothing to review.',
+      esperando_conductor: 'No document is waiting on a driver.',
       pueden_trabajar: 'No one can work yet with these filters.',
       no_pueden: 'No one is held back: everyone can work or has something to review.',
       rechazado: 'No rejected verifications.',

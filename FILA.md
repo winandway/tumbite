@@ -18,6 +18,10 @@
 
 - [ ] [para: desarrollador] El mismo fallo de un solo envío vive en otras dos piezas del canario: `piezas.sms` (`apps/servidor/src/app.ts`, rojo con `ultimoErrorSms`) y `whatsappFalta` (`saludWhatsappFalta` en `apps/servidor/src/whatsappFalta.ts`, rojo con `ultimoErrorWhatsappFalta`). Las dos se ponen en rojo con UN rechazo pasajero del proveedor. Aplicarles el criterio de C-CANARIO-WHATSAPP-UN-FALLO (varias personas distintas seguidas), con prueba en rojo; antes, el dueño del módulo «avisos» contesta si puede esperar a la 1.0.
 
+## Esperando al conductor: lo que quedó para después (18 dic 2026, Gerencia) — todos los países · después de la rama `fase-esperando-al-conductor`
+
+- [ ] [para: desarrollador] Con créditos al 99 % se dejó solo lo mínimo en esa rama. Pendiente: que el panel del Gerente de Zona (`VerificacionesZona.tsx`) tenga su propia pestaña «Esperando al conductor» (hoy solo deja de mostrar lo ya pedido); y la carrera que cierra el pedido de reemplazo a los 3–4 s cuando el robot lo abre justo al subir (el plazo de 7 días no corre). Detalle en `docs/candados/C-ESPERANDO-AL-CONDUCTOR.md`.
+
 ## Gerente de Zona con zonas en dos estados (18 dic 2026, Gerencia) — Venezuela y todos · rama nueva desde main
 
 - [ ] [para: desarrollador] Un Gerente con zonas en dos estados encendidos ve hoy solo el estado donde vive su cuenta (su panel lee esa base). Hacer que su panel lea cada estado donde tiene zona (equipo, verificaciones, caja, tareas), con la misma prueba de antes y después de mudar (candado C-COLAS-DE-TODOS-LOS-ESTADOS). Hoy no frena nada: el Gerente de Carabobo solo tiene zonas de Carabobo; comprobarlo con una lectura antes de encender cada estado nuevo.

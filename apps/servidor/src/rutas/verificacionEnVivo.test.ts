@@ -273,6 +273,9 @@ describe('C-VERIFICACIONES-EN-VIVO · lo que lee el panel abierto', () => {
         `  ${l.filas} (${l.escaneos.join(', ')}): ${l.sql.replace(/\s+/g, ' ').slice(0, 160)}`,
       );
     expect(marca.resultado.estado).toBe(200);
-    expect(marca.total).toBeLessThanOrEqual(40);
+    // C-ESPERANDO-AL-CONDUCTOR (18 dic 2026): +20 (medido: 40 → 57). La franja «Nuevo: …» del timbre solo
+    // nombra lo que decide el equipo: cada subida lleva su comprobación de «¿ya se pidió de nuevo?» (una
+    // búsqueda por índice por pieza). Son pocas filas pendientes; no es un recorrido de tabla entera.
+    expect(marca.total).toBeLessThanOrEqual(60);
   });
 });

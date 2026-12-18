@@ -49,6 +49,7 @@ import { patronLike } from '../limitesD1';
 export const ESTADOS_BANDEJA = [
   'cuentas_nuevas',
   'por_revisar',
+  'esperando_conductor',
   'pueden_trabajar',
   'no_pueden',
   'rechazado',
@@ -421,16 +422,86 @@ export const PAPEL_POR_DECIDIR = (col: string) =>
   `EXISTS (SELECT 1 FROM conductor_documentos cd WHERE cd.conductor_id = ${col} AND cd.estado = 'pendiente')`;
 export const POR_DECIDIR_SQL = (kyc = 'k') =>
   `(${kyc}.estado = 'pendiente' OR ${VEHICULO_POR_DECIDIR(`${kyc}.usuario_id`)} OR ${PAPEL_POR_DECIDIR(`${kyc}.usuario_id`)})`;
+// La versión «para el equipo» de las tres piezas se declara más abajo (necesita los pedidos abiertos).
 /**
  * C-KYC-UN-SOLO-LUGAR: lo que se subió y espera revisión, con su fecha: la identidad enviada, el
  * vehículo en revisión y cada papel pendiente. La pieza ÚNICA de «qué subió y cuándo» (la fila de
  * «Por revisar» y el aviso del timbre).
  */
-export const SUBIDAS_SQL = `SELECT usuario_id AS id, 'identidad' AS que, enviado_en AS en FROM kyc WHERE estado = 'pendiente'
-    UNION ALL SELECT conductor_id, 'vehiculo:' || tipo, actualizado_en FROM vehiculos WHERE estado = 'en_revision'
-    UNION ALL SELECT conductor_id, tipo, creado_en FROM conductor_documentos WHERE estado = 'pendiente'
-    UNION ALL SELECT v.conductor_id, 'doc_vehiculo:' || d.tipo, d.creado_en FROM vehiculo_documentos d
+/**
+ * C-ESPERANDO-AL-CONDUCTOR (18 dic 2026, Richard: «cuando yo entro y acepto el documento… y salgo, sigue
+ * diciendo nuevo… los que tengan un documento para aceptar, que yo tenga que hundir un botón verde») —
+ * todos los países. Un documento subido y sin decidir solo espera al EQUIPO (un botón verde por tocar) si
+ * la última palabra no fue nuestra. Si se PIDIÓ DE NUEVO después de que se subió, no hay nada que decidir:
+ * le toca al conductor, y la tarjeta se va a «Esperando al conductor» hasta que suba lo nuevo.
+ *
+ * Las señales son las mismas que lee la ficha, una por pieza (así cada consulta lleva pocas búsquedas):
+ * - Identidad, licencia y seguro: la foto del asistente marcada «repetir» (`verificacion_fotos`). Es la que
+ *   pone el robot y la que NO se cierra sola: el pedido de reemplazo de Jesús se cerró a los 4 s y la foto
+ *   siguió en «repetir». La licencia y el seguro también entran por «Tus papeles»: ahí se compara con la
+ *   FECHA de lo subido, y lo que el conductor sube DESPUÉS de lo pedido vuelve a esperar al equipo.
+ * - El vehículo y sus demás documentos (fotos, registro…): el pedido abierto de reemplazo
+ *   (`pedidos_reemplazo`, C-PEDIR-NO-QUITA-VERDE), también comparado con la fecha de lo subido.
+ * Caso real: Jesús Rodríguez (VE-VAL-000159): el robot pidió el seguro de nuevo (el lector vio un
+ * certificado médico); la tarjeta seguía diciendo «Nuevo · Subió el seguro» y «Por decidir: Vehículo y sus
+ * fotos» con el carro ya aprobado.
+ */
+const FOTO_PEDIDA = (conductor: string, pasos: string, desde?: string) =>
+  `EXISTS (SELECT 1 FROM verificacion_fotos pf WHERE pf.conductor_id = ${conductor} AND pf.estado = 'repetir'
+      AND pf.paso IN (${pasos})${desde ? ` AND pf.creado_en >= datetime(${desde}, '-2 minutes')` : ''})`;
+const PEDIDO_ABIERTO = (conductor: string, claves: string, desde: string) =>
+  `EXISTS (SELECT 1 FROM pedidos_reemplazo pq WHERE pq.conductor_id = ${conductor} AND pq.resuelto_en IS NULL
+      AND pq.clave IN (${claves}) AND pq.creado_en >= ${desde})`;
+// Sin el reverso: lo pide la cédula entera (también marca el frente) y un reverso sobrante en «repetir»
+// (el país que no lo pide, C-DOCUMENTO-SIN-REVERSO) no es un pedido. Lo mismo con el de la licencia.
+const PEDIDO_DE_IDENTIDAD = (conductor: string) => FOTO_PEDIDA(conductor, `'doc_frente', 'cara'`);
+const CLAVES_VEHICULO = `'vehiculo', 'foto_frente', 'foto_placa', 'foto_interior', 'foto_equipo_frio', 'permiso_sanitario', 'registro', 'seguro'`;
+/** El vehículo en revisión: se pidió alguna de sus piezas después de que entró a revisión. */
+const PEDIDO_DE_VEHICULO = (conductor: string, desde: string) =>
+  PEDIDO_ABIERTO(conductor, CLAVES_VEHICULO, desde);
+/** Un papel suelto (`doc` es su alias): solo la licencia se pide de nuevo por la foto del asistente. */
+const PEDIDO_DE_PAPEL = (conductor: string, doc: string) =>
+  `(${doc}.tipo IN ('licencia_moto', 'licencia_conducir') AND ${FOTO_PEDIDA(conductor, `'licencia_frente'`, `${doc}.creado_en`)})`;
+/** Un documento del vehículo (`doc` es su alias): su pedido abierto o, en el seguro, la foto del asistente en «repetir». */
+const PEDIDO_DE_DOC_VEHICULO = (conductor: string, doc: string) =>
+  `(EXISTS (SELECT 1 FROM pedidos_reemplazo pq WHERE pq.conductor_id = ${conductor} AND pq.resuelto_en IS NULL
+      AND pq.creado_en >= ${doc}.creado_en AND (pq.clave = ${doc}.tipo OR (pq.clave = 'vehiculo' AND ${doc}.tipo IN ('foto_frente', 'foto_placa'))))
+    OR (${doc}.tipo = 'seguro' AND ${FOTO_PEDIDA(conductor, `'seguro'`, `${doc}.creado_en`)}))`;
+
+/**
+ * Todo lo subido y sin decidir, con su fecha y `eq`: 1 si lo decide el EQUIPO (un botón verde por tocar), 0
+ * si ya se pidió de nuevo y le toca al conductor. UNA sola pasada: cada pieza va por su índice de estado y
+ * lleva sus comprobaciones de pedido una vez.
+ */
+export const SUBIDAS_CON_ESTADO_SQL = `SELECT usuario_id AS id, 'identidad' AS que, enviado_en AS en,
+      NOT ${PEDIDO_DE_IDENTIDAD('kq.usuario_id')} AS eq FROM kyc kq WHERE estado = 'pendiente'
+    UNION ALL SELECT conductor_id, 'vehiculo:' || tipo, actualizado_en,
+      NOT ${PEDIDO_DE_VEHICULO('vq.conductor_id', 'vq.actualizado_en')} FROM vehiculos vq WHERE estado = 'en_revision'
+    UNION ALL SELECT conductor_id, tipo, creado_en,
+      NOT ${PEDIDO_DE_PAPEL('cq.conductor_id', 'cq')} FROM conductor_documentos cq WHERE estado = 'pendiente'
+    UNION ALL SELECT v.conductor_id, 'doc_vehiculo:' || d.tipo, d.creado_en,
+      NOT ${PEDIDO_DE_DOC_VEHICULO('v.conductor_id', 'd')} FROM vehiculo_documentos d
       JOIN vehiculos v ON v.id = d.vehiculo_id WHERE d.estado = 'pendiente' AND v.estado NOT IN ${VEHICULOS_SIN_COLA}`;
+/** Lo que espera una decisión del EQUIPO, con su fecha (el aviso del timbre y el número del menú). */
+export const SUBIDAS_SQL = `SELECT id, que, en FROM (${SUBIDAS_CON_ESTADO_SQL}) WHERE eq = 1`;
+/**
+ * Una fila por persona con algo subido y sin decidir: `eq` = 1 si algo lo decide el equipo (va a «Cuentas
+ * nuevas» o «Documentos por revisar»), 0 si todo está pedido de nuevo (va a «Esperando al conductor»);
+ * `subida` es lo último que subió («fecha|qué») entre lo que decide el equipo (o, si no hay nada, entre lo
+ * pedido); `ques_eq` y `ques_todas` son la lista de lo subido (lo del equipo, y todo).
+ */
+const PERSONAS_CON_SUBIDA = `SELECT id, MAX(eq) AS eq,
+    COALESCE(MAX(CASE WHEN eq = 1 THEN en || '|' || que END), MAX(en || '|' || que)) AS subida,
+    group_concat(CASE WHEN eq = 1 THEN que END) AS ques_eq, group_concat(que) AS ques_todas
+  FROM (${SUBIDAS_CON_ESTADO_SQL}) GROUP BY id`;
+
+/** La lista de lo subido de una persona (la columna `ques`: «identidad,doc_vehiculo:seguro»). */
+export const listaQues = (ques: string | null | undefined): string[] =>
+  String(ques ?? '')
+    .split(',')
+    .filter(Boolean);
+const esDeVehiculo = (que: string) => que.startsWith('vehiculo') || que.startsWith('doc_vehiculo');
+
 /** La tarjeta de la ficha donde se revisa cada subida (el ancla `#doc-…` del botón «Revisar»). */
 export function documentoDeSubida(que: string): string {
   if (que === 'identidad') return 'cedula';
@@ -438,14 +509,6 @@ export function documentoDeSubida(que: string): string {
   // Las licencias llevan su tipo (la ficha puede tener la de moto y la de carro a la vez).
   return que;
 }
-/** Lo último que subió esa persona (fecha|qué), por sus índices de estado. */
-const ULTIMA_SUBIDA_SQL = (col: string) => `(SELECT en || '|' || que FROM (
-    SELECT 'identidad' AS que, k2.enviado_en AS en FROM kyc k2 WHERE k2.usuario_id = ${col} AND k2.estado = 'pendiente'
-    UNION ALL SELECT 'vehiculo:' || v2.tipo, v2.actualizado_en FROM vehiculos v2 WHERE v2.conductor_id = ${col} AND v2.estado = 'en_revision'
-    UNION ALL SELECT c2.tipo, c2.creado_en FROM conductor_documentos c2 WHERE c2.conductor_id = ${col} AND c2.estado = 'pendiente'
-    UNION ALL SELECT 'doc_vehiculo:' || d2.tipo, d2.creado_en FROM vehiculos v3 JOIN vehiculo_documentos d2 ON d2.vehiculo_id = v3.id
-      WHERE v3.conductor_id = ${col} AND v3.estado NOT IN ${VEHICULOS_SIN_COLA} AND +d2.estado = 'pendiente'
-  ) ORDER BY en DESC LIMIT 1)`;
 /** Horas que una subida lleva la etiqueta «Nuevo». */
 export const HORAS_NUEVO = 24;
 
@@ -493,11 +556,12 @@ const LEJANIA_SQL = (p: string) => `((COALESCE(k.estado, 'sin_enviar') != 'aprob
   + ${PAPEL_POR_DECIDIR(p)})`;
 
 /**
- * C-POR-REVISAR-UNA-COLA: la base de «Por revisar». Parte de LAS PERSONAS que tienen algo subido y sin
- * revisar (`SUBIDAS_SQL`, cada parte por su índice de estado), no de la tabla de verificaciones: quien
- * subió la foto de su moto sin haber enviado nunca su identidad no tiene fila de kyc y también entra.
+ * C-POR-REVISAR-UNA-COLA: la base de las tres colas de trabajo («Cuentas nuevas», «Documentos por revisar» y
+ * «Esperando al conductor»). Parte de LAS PERSONAS que tienen algo subido y sin revisar
+ * (`PERSONAS_CON_SUBIDA`, cada parte por su índice de estado), no de la tabla de verificaciones: quien subió
+ * la foto de su moto sin haber enviado nunca su identidad no tiene fila de kyc y también entra.
  */
-export const DESDE_POR_REVISAR = `FROM (SELECT DISTINCT id FROM (${SUBIDAS_SQL})) pr
+export const DESDE_POR_REVISAR = `FROM (${PERSONAS_CON_SUBIDA}) pr
   JOIN usuarios u ON u.id = pr.id
   LEFT JOIN kyc k ON k.usuario_id = pr.id
   LEFT JOIN repartidores d ON d.usuario_id = pr.id
@@ -505,21 +569,24 @@ export const DESDE_POR_REVISAR = `FROM (SELECT DISTINCT id FROM (${SUBIDAS_SQL})
   LEFT JOIN zonas z ON z.id = ${ZONA_BANDEJA_SQL}`;
 
 /** Lo mismo para contar sin búsqueda, zona ni alcance: solo hace falta la cuenta (real o de prueba). */
-const DESDE_POR_REVISAR_SENCILLO = `FROM (SELECT DISTINCT id FROM (${SUBIDAS_SQL})) pr JOIN usuarios u ON u.id = pr.id`;
+const DESDE_POR_REVISAR_SENCILLO = `FROM (${PERSONAS_CON_SUBIDA}) pr JOIN usuarios u ON u.id = pr.id`;
 
 /** La consulta de UNA página de la bandeja. */
 export function consultaPagina(f: FiltrosBandeja, despues: string) {
   const estado = f.estado === 'sin_enviar' ? 'por_revisar' : f.estado;
   // «Por revisar» es la cola, por la fecha de lo último que subió (la misma de «Espera hace 14 h»):
   // por defecto quien lleva más tiempo esperando arriba (C-VERIFICACION-MAS-VIEJA-PRIMERO).
-  const revisar = estado === 'por_revisar' || estado === 'cuentas_nuevas';
+  const esperando = estado === 'esperando_conductor';
+  const revisar = estado === 'por_revisar' || estado === 'cuentas_nuevas' || esperando;
   // La persona de la fila: en la cola, de quien subió algo (con o sin fila de kyc); en las demás, de la fila de kyc.
   const P = revisar ? 'pr.id' : 'k.usuario_id';
   const comun = condicionesBandeja(f, P);
   const donde = [
-    ...(revisar
-      ? [estado === 'cuentas_nuevas' ? NUEVA_SQL(P) : `NOT ${NUEVA_SQL(P)}`]
-      : [CONDICION_PESTANA.get(estado) ?? POR_REVISAR_SQL()]),
+    ...(esperando
+      ? ['pr.eq = 0']
+      : revisar
+        ? ['pr.eq = 1', estado === 'cuentas_nuevas' ? NUEVA_SQL(P) : `NOT ${NUEVA_SQL(P)}`]
+        : [CONDICION_PESTANA.get(estado) ?? POR_REVISAR_SQL()]),
     ...comun.sql,
   ];
   const valores: unknown[] = [
@@ -540,10 +607,10 @@ export function consultaPagina(f: FiltrosBandeja, despues: string) {
   const fecha = revisar
     ? porRegistro
       ? `COALESCE(u.creado_en, '')`
-      : `COALESCE(${ULTIMA_SUBIDA_SQL(P)}, '')`
+      : `COALESCE(pr.subida, '')`
     : FECHA_ORDEN;
   const dias = revisar ? leerDiasSubio(f.subioDias) : undefined;
-  if (dias) donde.push(`COALESCE(${ULTIMA_SUBIDA_SQL(P)}, '') >= datetime('now', '-${dias} days')`);
+  if (dias) donde.push(`COALESCE(pr.subida, '') >= datetime('now', '-${dias} days')`);
   if (cursor) {
     const c = antiguo ? '>' : '<';
     donde.push(`(${fecha} ${c} ? OR (${fecha} = ? AND ${P} ${c} ?))`);
@@ -565,7 +632,6 @@ export function consultaPagina(f: FiltrosBandeja, despues: string) {
       d.codigo, rs.id AS restaurante_id, rs.nombre AS restaurante, rs.tipo_comercio, ${ZONA_BANDEJA_SQL} AS zona_id, z.nombre AS zona_nombre,
       z.pais AS pais, (SELECT valor FROM config WHERE clave = 'pais:' || z.pais) AS cfg_pais,
       vc.resultado AS cara,
-      ${VEHICULO_POR_DECIDIR(P)} AS por_vehiculo, ${PAPEL_POR_DECIDIR(P)} AS por_papeles,
       (SELECT json_group_array(json_object('paso', f.paso, 'clave', f.clave, 'estado', f.estado,
                 'color', f.ia_color, 'clase', f.ia_clase, 'lectura', f.ia_json))
          FROM verificacion_fotos f
@@ -573,8 +639,8 @@ export function consultaPagina(f: FiltrosBandeja, despues: string) {
           AND f.clave IN (k.doc_frente, k.doc_reverso, k.selfie)) AS fotos,
       (SELECT json_group_object(kp.pieza, kp.estado) FROM kyc_piezas kp WHERE kp.usuario_id = ${P}) AS piezas_negocio,
       rs.estado AS estado_comercio,
-      ${revisar ? `${ULTIMA_SUBIDA_SQL(P)} AS subida, u.creado_en AS registrado,` : ''}
-      datetime('now', '-${HORAS_NUEVO} hours') AS desde_nuevo
+      ${revisar ? `pr.subida AS subida, ${esperando ? 'pr.ques_todas' : 'pr.ques_eq'} AS ques, u.creado_en AS registrado,` : ''}
+      ${esperando ? 'NULL' : `datetime('now', '-${HORAS_NUEVO} hours')`} AS desde_nuevo
     ${revisar ? DESDE_POR_REVISAR : DESDE_BANDEJA}
     LEFT JOIN verificacion_caras vc ON vc.conductor_id = ${P}
     ${donde.length ? `WHERE ${donde.join(' AND ')}` : ''}
@@ -607,7 +673,7 @@ export function consultaTotales(f: Omit<FiltrosBandeja, 'estado'>) {
     : DESDE_BANDEJA;
   return {
     sql: `SELECT estado, COUNT(*) AS n FROM (
-        SELECT CASE WHEN ${NUEVA_SQL('pr.id')} THEN 'cuentas_nuevas' ELSE 'por_revisar' END AS estado ${colaSencilla ? DESDE_POR_REVISAR_SENCILLO : DESDE_POR_REVISAR}${cola.sql.length ? ` WHERE ${cola.sql.join(' AND ')}` : ''}
+        SELECT CASE WHEN pr.eq = 0 THEN 'esperando_conductor' WHEN ${NUEVA_SQL('pr.id')} THEN 'cuentas_nuevas' ELSE 'por_revisar' END AS estado ${colaSencilla ? DESDE_POR_REVISAR_SENCILLO : DESDE_POR_REVISAR}${cola.sql.length ? ` WHERE ${cola.sql.join(' AND ')}` : ''}
         UNION ALL
         SELECT CASE
           WHEN ${POR_DECIDIR_SQL()} THEN NULL
@@ -823,8 +889,8 @@ export type FilaBandeja = {
   zona_nombre: string | null;
   cara: string | null;
   fotos: string | null;
-  por_vehiculo?: number;
-  por_papeles?: number;
+  /** C-ESPERANDO-AL-CONDUCTOR: lo subido y sin decidir de esa persona, separado por comas («identidad,doc_vehiculo:seguro»). */
+  ques?: string | null;
   /** C-DOCUMENTO-SIN-REVERSO: el país de la zona y su configuración (de ahí, si pide el reverso). */
   pais?: string | null;
   cfg_pais?: string | null;
@@ -989,11 +1055,12 @@ function porDecidirDe(
   comprobaciones: { tono: string }[],
   cara: { tono: string } | null,
 ): { porDecidir: string[]; enVerde: boolean } {
+  const ques = listaQues(r.ques);
   const porDecidir = [
     // El orden de siempre: cédula y cara (la identidad), licencia (papeles) y vehículo.
-    ...(r.estado === 'pendiente' ? ['identidad'] : []),
-    ...(Number(r.por_papeles) === 1 ? ['papeles'] : []),
-    ...(Number(r.por_vehiculo) === 1 ? ['vehiculo'] : []),
+    ...(ques.includes('identidad') ? ['identidad'] : []),
+    ...(ques.some((q) => q !== 'identidad' && !esDeVehiculo(q)) ? ['papeles'] : []),
+    ...(ques.some(esDeVehiculo) ? ['vehiculo'] : []),
   ];
   const enVerde =
     porDecidir.length === 1 &&
