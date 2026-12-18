@@ -1,4 +1,4 @@
-import { SQL_PRUEBA_SIN_REALES } from './pruebaSinReales';
+import { SQL_PRUEBA_SIN_REALES, sqlPruebaSinRealesDeCliente } from './pruebaSinReales';
 import {
   SEGUNDOS_OFERTA_OPERACION,
   leerSegundosOferta,
@@ -699,9 +699,16 @@ async function turnoExclusivo(
           AND NOT EXISTS (SELECT 1 FROM conductor_ocupacion c WHERE c.conductor_id = ?1)
           AND NOT EXISTS (SELECT 1 FROM ofertas_operacion o WHERE o.conductor_id = ?1 AND o.estado = 'ofrecida')
           AND NOT EXISTS (SELECT 1 FROM ofertas f WHERE f.repartidor_id = ?1 AND f.estado = 'ofrecida')
+          AND ${sqlPruebaSinRealesDeCliente('?5')}
         LIMIT 1`,
     )
-    .bind(pref, op.servicio_id, op.zona_id, `-${MINUTOS_UBICACION_CONFIANZA} minutes`)
+    .bind(
+      pref,
+      op.servicio_id,
+      op.zona_id,
+      `-${MINUTOS_UBICACION_CONFIANZA} minutes`,
+      op.cliente_id,
+    )
     .first<{
       conductor_id: string;
       vehiculo_id: string;

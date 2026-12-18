@@ -161,7 +161,7 @@ describe('C-CONDUCTOR-PRUEBA-ZONA-PRUEBA · una cuenta de prueba en zona de prue
         .first<{ n: number }>();
       return Number(f?.n) > 0;
     };
-    return { m, cond, viaje, recibio };
+    return { m, cond, viaje, recibio, cliente, cot };
   }
 
   it('conductor de prueba en zona de prueba + cliente REAL: no es candidato', async () => {
@@ -190,5 +190,31 @@ describe('C-CONDUCTOR-PRUEBA-ZONA-PRUEBA · una cuenta de prueba en zona de prue
     expect(await quitarPruebaConReales(e.m.DB, ZONA, real.id, lista)).toEqual([{ id: otro.id }]);
     expect(await quitarPruebaConReales(e.m.DB, ZONA, prueba.id, lista)).toEqual(lista);
     expect(await quitarPruebaConReales(e.m.DB, 'US-FL-ORLANDO', real.id, lista)).toEqual(lista);
+  });
+
+  it('el viaje directo con código no lo salta: a un cliente real no le sale el conductor de prueba', async () => {
+    const e = await escenario(false, true);
+    await e.m.DB.prepare("UPDATE repartidores SET codigo = 'US-MIA-000428' WHERE usuario_id = ?")
+      .bind(e.cond.id)
+      .run();
+    const buscar = (token: string, cotId: string) =>
+      e.m.llamar(
+        'GET',
+        `/datos/viajes/conductor-directo?codigo=0428&cotizacionId=${cotId}`,
+        undefined,
+        token,
+      );
+    expect((await buscar(e.cliente.token, e.cot.id)).estado).toBe(404);
+    // Con un cliente de prueba sí aparece (el video de Apple).
+    await e.m.DB.prepare('UPDATE usuarios SET es_prueba = 1 WHERE id = ?').bind(e.cliente.id).run();
+    expect((await buscar(e.cliente.token, e.cot.id)).estado).toBe(200);
+  });
+
+  it('el conductor de confianza (preferido) tampoco lo salta: un cliente real no le abre oferta exclusiva', async () => {
+    const e = await escenario(false, true);
+    await e.m.DB.prepare('UPDATE viajes SET conductor_preferido_id = ? WHERE operacion_id = ?')
+      .bind(e.cond.id, e.viaje)
+      .run();
+    expect(await e.recibio()).toBe(false);
   });
 });

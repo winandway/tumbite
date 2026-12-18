@@ -26,6 +26,16 @@ export const SQL_PRUEBA_SIN_REALES = `
                WHERE q.id = ? AND cq.es_prueba = 1))`;
 
 /**
+ * La misma regla cuando el cliente ya es conocido (viaje directo con código, conductor preferido):
+ * `param` es el marcador del id del CLIENTE en esa consulta (por ejemplo `?7`). `e.conductor_id` y
+ * `e.zona_id` vienen de `conductores_elegibles`.
+ */
+export const sqlPruebaSinRealesDeCliente = (param: string) => `
+  (NOT EXISTS (SELECT 1 FROM usuarios d JOIN zonas zp ON zp.id = e.zona_id
+                WHERE d.id = e.conductor_id AND d.es_prueba = 1 AND ${SQL_ZONA_INTERNA_DE_PRUEBA('zp')})
+   OR EXISTS (SELECT 1 FROM usuarios cq WHERE cq.id = ${param} AND cq.es_prueba = 1))`;
+
+/**
  * Reparto de comida: de estos repartidores, quita a los de prueba en zona de prueba cuando el cliente del
  * pedido no es de prueba. Una consulta, y solo si hay candidatos.
  */
