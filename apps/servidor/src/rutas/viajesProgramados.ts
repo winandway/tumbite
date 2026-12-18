@@ -14,6 +14,7 @@ import { cambiarEstadoViaje, repartirOperaciones } from '../operaciones';
 import { type Variables, base, exigir } from '../sesion';
 import { ErrorDatos } from '../validar';
 import { crearViajeDeCotizacion, pinNuevo } from '../viajeCrear';
+import { guardarSectoresDelViaje } from '../sectorPunto';
 import { anularAutorizacionProgramada, autorizarViajeProgramado } from '../viajesCobro';
 import { pinParaViajeNuevo } from './ajustesViaje';
 import { estadoServicioEnZona } from './servicios';
@@ -283,6 +284,8 @@ async function activarUna(env: Env, db: D1Database, f: FilaProgramado): Promise<
     },
   });
   if (!tomada) return false;
+  // C-SECTOR-EN-OFERTA: la ciudad y el sector de cada punto (el reloj ya va en segundo plano).
+  await guardarSectoresDelViaje(env, db, f.id);
   // C-VIAJES-FIJOS: el viaje de un menor SIEMPRE lleva PIN, aunque la ciudad no lo pida.
   // C-REGALO-VIAJE-REAL: y el viaje con regalo de Divoox también.
   if (

@@ -1044,6 +1044,25 @@ export const DOCS_PUBLICOS: readonly GuiaPublica[] = [
  },
  {
   "idioma": "es",
+  "ruta": "ordering/call-an-ambulance",
+  "titulo": "Llamar a una ambulancia",
+  "resumen": "Ves las ambulancias privadas de tu zona, llamas directo a su dueño o le mandas tu ubicación, y acuerdan el precio por teléfono. Divoox no cobra ni pone tarifas.",
+  "preguntas": [
+   "¿Cómo llamo a una ambulancia con Divoox?",
+   "¿Cuánto cuesta una ambulancia en Divoox?",
+   "¿Por qué no veo «Ambulancia» en mi ciudad?",
+   "¿Divoox reemplaza al número de emergencias?"
+  ],
+  "pasos": [
+   "Abre la app Divoox y toca «Ambulancia».",
+   "Elige una ambulancia de la lista.",
+   "Toca «Llamar», o escribe tu celular y toca «Enviar mi ubicación».",
+   "Acuerda el precio y la hora con el dueño por teléfono."
+  ],
+  "cuerpo": "Abre la app Divoox y toca «Ambulancia». Solo aparece en las zonas donde ya hay una ambulancia disponible. Arriba siempre ves el aviso: en emergencias graves llama también al 911/171. Cada ambulancia muestra el nombre de su dueño, el vehículo y una nota. Toca «Llamar» y habla directo con el dueño: ahí acuerdan el precio y la hora. Si prefieres, escribe tu celular y toca «Enviar mi ubicación»: el dueño recibe un aviso con tu número y el lugar donde estás, y te llama. Puedes llamar sin cuenta. Para enviar tu ubicación, entra con tu cuenta. Puedes mandar hasta cinco solicitudes por hora."
+ },
+ {
+  "idioma": "es",
   "ruta": "ordering/order-covered-trike",
   "titulo": "Pedir un Motocarro",
   "resumen": "El Motocarro es una moto de tres ruedas cerrada, con techo: viajas bajo techo y caben varios pasajeros, con sus bolsas o paquetes.",
@@ -1112,9 +1131,9 @@ export const DOCS_PUBLICOS: readonly GuiaPublica[] = [
   "pasos": [
    "En la pantalla de tu viaje, toca «Mover el punto de recogida».",
    "Mueve el mapa hasta el punto correcto, dentro del círculo gris.",
-   "Toca «Confirmar este punto». Tu conductor ya va al punto nuevo."
+   "Toca «Confirmar recogida». Tu conductor ya va al punto nuevo."
   ],
-  "cuerpo": "Antes de pagar, la app te muestra el mapa con el pin de la recogida para que confirmes que es ahí. En lugares grandes, como una universidad o un centro comercial, mueve el mapa hasta la puerta exacta donde vas a esperar. Si ya pediste y ves que el pin quedó en el lugar equivocado, toca «Mover el punto de recogida» en la tarjeta de tu viaje. Se puede mientras se busca conductor y mientras viene a recogerte. Se abre el mapa con el pin fijo y un círculo gris. Mueve el mapa hasta el punto correcto, dentro del círculo, y toca «Confirmar este punto». Tu conductor recibe un aviso al momento y su mapa y su navegación van al punto nuevo. El precio del viaje es el mismo. Puedes moverlo una vez por viaje. Cuando tu conductor llega al punto, ya no se puede mover: escríbele por el chat del viaje. Si el lugar donde estás queda fuera del círculo, cancela y pide otro viaje desde ahí. Un envío de paquete no mueve su punto de recogida."
+  "cuerpo": "Antes de pagar, la app te muestra el mapa con el pin de la recogida para que confirmes que es ahí. En lugares grandes, como una universidad o un centro comercial, mueve el mapa hasta la puerta exacta donde vas a esperar. Si ya pediste y ves que el pin quedó en el lugar equivocado, toca «Mover el punto de recogida» en la tarjeta de tu viaje. Se puede mientras se busca conductor y mientras viene a recogerte. Se abre el mapa con el pin fijo y un círculo gris. Mueve el mapa hasta el punto correcto, dentro del círculo, y toca «Confirmar recogida». Tu conductor recibe un aviso al momento y su mapa y su navegación van al punto nuevo. El precio del viaje es el mismo. Puedes moverlo una vez por viaje. Cuando tu conductor llega al punto, ya no se puede mover: escríbele por el chat del viaje. Si el lugar donde estás queda fuera del círculo, cancela y pide otro viaje desde ahí. Un envío de paquete no mueve su punto de recogida."
  },
  {
   "idioma": "es",
@@ -1201,6 +1220,25 @@ export const DOCS_PUBLICOS: readonly GuiaPublica[] = [
    "Al terminar, toca el aviso «Viaje terminado» para calificar a tu conductor."
   ],
   "cuerpo": "Apenas un conductor acepta tu viaje te avisamos con su nombre, su vehículo y su placa, para que lo reconozcas en la calle. Cuando llega a tu punto de recogida te llega «Tu conductor llegó»; cuando arranca, «Empezó tu viaje»; y al llegar a tu destino, «Viaje terminado», con la invitación a calificar a tu conductor. Si tu conductor cancela, te avisamos que ya estamos buscando otro: no tienes que hacer nada. Si ningún conductor acepta a tiempo, también te lo decimos, para que lo pidas otra vez. Si tu conductor pierde la señal, sigue siendo tu conductor: en la pantalla de tu viaje ves «Tu conductor tiene señal débil. Sigue en camino» con hace cuántos minutos se vio por última vez y su último punto en el mapa. Si prefieres no esperar, toca «Buscar otro conductor»: es gratis y te buscamos otro de una vez. Si ya tienes una carrera en camino y vuelves a pedir, la app te muestra primero «Ya tienes una carrera en camino» con el nombre de tu conductor y su placa, y el botón «Ver mi carrera». Así nunca pides dos veces por error. En un envío los avisos hablan de tu paquete: «Tu conductor llegó por tu paquete», «Tu paquete va en camino» y «Paquete entregado». Cada aviso queda guardado en la campana de la app con su hora. El número rojo de la campana cuenta solo lo que todavía no viste y se va a cero al abrirla. Al tocar un aviso de viaje, en la bandeja del celular o en la campana, se abre ese viaje. Si tú cancelas un viaje que ya tenía conductor, a él también le llega un aviso, para que quede libre de una vez."
+ },
+ {
+  "idioma": "es",
+  "ruta": "ordering/ride-driver-says-arrived",
+  "titulo": "Tu conductor dice que llegó, pero se ve lejos",
+  "resumen": "A veces el conductor marca «Llegué» sin estar todavía en tu punto. Te lo decimos con claridad, te mostramos a cuántos metros está y la espera no corre hasta que de verdad esté contigo.",
+  "preguntas": [
+   "¿Por qué dice «Tu conductor dice que llegó» y no «llegó»?",
+   "¿Me cobran espera si el conductor marcó «Llegué» lejos?",
+   "¿Qué hago si ya veo al conductor?",
+   "¿Puedo ver a qué distancia viene mi conductor?"
+  ],
+  "pasos": [
+   "Mira el título de tu viaje: si dice «Tu conductor dice que llegó», todavía no está en tu punto.",
+   "Revisa a cuántos metros está y mira el mapa.",
+   "Si ya lo ves, toca «Ya lo veo»: empieza tu espera gratis.",
+   "Si no lo ves, espera: no se cobra nada hasta que de verdad esté contigo. Puedes escribirle desde el chat del viaje."
+  ],
+  "cuerpo": "En una calle con mala señal, en un conjunto cerrado o en una universidad, el conductor a veces marca «Llegué» desde la entrada o desde la cuadra de al lado. Cuando está a más de 300 metros de tu punto, la pantalla no dice «Tu conductor llegó»: dice «Tu conductor dice que llegó» y debajo te muestra a cuántos metros está. Mientras no esté en tu punto, no se cuenta la espera ni se cobra nada por esperar. Si lo ves llegar, toca «Ya lo veo»: desde ese momento empieza tu espera gratis, igual que siempre. Si su ubicación confirma que ya está a menos de 300 metros, empieza sola, sin que toques nada. Del lado del conductor, si desliza «Llegué» y está lejos del punto, la app le pregunta «Estás a 450 m del punto. ¿Llegaste?» antes de avisarte. Puede decir Sí o No. Mientras el conductor viene, también ves cuántos minutos y a cuántos kilómetros está, y cuando ya está cerca la pantalla dice «Tu conductor está llegando». El mapa se queda dentro de la app: tocarlo no te saca a otra aplicación."
  },
  {
   "idioma": "es",
@@ -1380,6 +1418,26 @@ export const DOCS_PUBLICOS: readonly GuiaPublica[] = [
    "Toca «Guardar». Cada viaje aparecerá en tus viajes programados un día antes."
   ],
   "cuerpo": "Un viaje fijo es un viaje que se repite: eliges de dónde a dónde, los días de la semana, la hora de ida y, si quieres, la hora de vuelta. Sirve para Moto, Carro y envíos. Cada viaje se reserva solo un día antes, con el precio fijo de ese momento, y aparece en tus viajes programados. Puedes cancelar sin cargo hasta 1 hora antes, como cualquier viaje programado. Si eliges a tu conductor de confianza, él recibe tu viaje fijo en su agenda, un aviso 30 minutos antes y la oferta antes que nadie. Si un día no puede, te avisamos y el viaje lo hace otro conductor. Viajes de un menor: activa «Es para un menor», escribe su nombre y un PIN de 4 números que tú le enseñas. El conductor tiene que escribir ese PIN para empezar el viaje, y tú recibes un aviso cuando el conductor acepta, cuando llega, cuando lo recoge y cuando lo deja, con la hora. Estos viajes solo los hacen conductores que aceptan llevar menores. ¿Vacaciones o un día sin clases? Pausa el viaje fijo (con fecha de regreso o hasta que lo reanudes) o salta solo un día."
+ },
+ {
+  "idioma": "es",
+  "ruta": "ordering/direct-ride",
+  "titulo": "Pide el viaje directo a tu conductor",
+  "resumen": "¿Ya estás con tu conductor, por ejemplo en la parada? Escribe su código o escanea su QR y el viaje le llega solo a él.",
+  "preguntas": [
+   "¿Cómo le pido el viaje al conductor que ya está conmigo?",
+   "¿Dónde está el código del conductor?",
+   "¿Qué pasa si el conductor no acepta?",
+   "¿Cuesta más pedir directo?"
+  ],
+  "pasos": [
+   "Pide al conductor su código, o escanea su QR con la cámara.",
+   "En Divoox, elige a dónde vas y revisa el precio.",
+   "Toca «¿Ya estás con tu conductor?», escribe el código y toca «Buscar».",
+   "Revisa la foto, el nombre, el vehículo y la placa, y toca «Sí, pedir a» con su nombre.",
+   "Pide el viaje como siempre: le llega solo a él."
+  ],
+  "cuerpo": "Pasa mucho en las paradas: subes al carro o a la moto y el conductor te dice que pidas el viaje por Divoox. Con el código del conductor, ese viaje le llega a él y no a otro conductor que esté cerca. Cada conductor tiene su código, que son unos pocos números (por ejemplo, 0428). Lo ve en Divoox Driver, en grande y con un QR. Si escaneas el QR con la cámara, Divoox se abre con su código ya puesto. Antes de pedir ves su foto, su primer nombre, su vehículo y su placa, para que confirmes que es la persona que tienes al lado. Nada más: su teléfono y sus datos siguen protegidos. El viaje le llega solo a él durante 1 minuto. Si no lo acepta, te avisamos y buscamos enseguida al conductor más cercano. El precio es el mismo de siempre y lo ves antes de pedir. Funciona cuando el conductor está conectado y junto a tu punto de recogida. Es para salir ya: no sirve para reservar. Cuando acepta tu viaje, queda como tu conductor de confianza para las próximas veces."
  },
  {
   "idioma": "es",
@@ -1648,7 +1706,7 @@ export const DOCS_PUBLICOS: readonly GuiaPublica[] = [
    "Toca «Unirme al grupo de WhatsApp del equipo».",
    "Para recargar, ve a su punto de venta o págale por pago móvil con «Copiar»."
   ],
-  "cuerpo": "Tu Gerente de Zona es la persona de Divoox en tu ciudad: te ayuda a empezar, organiza a tu equipo y te vende saldo. Lo ves en Cuenta → «Mi equipo e invitaciones», arriba de todo, siempre. Los primeros días, la tarjeta de tu Gerente también sale arriba en el Inicio, con Llamar y WhatsApp a un toque. «Ver todo en Mi equipo» abre el resto. «Unirme al grupo de WhatsApp del equipo» te lleva al grupo de los conductores de tu ciudad. Ese botón solo lo ven los conductores de la ciudad del Gerente: si te mudas de ciudad, sigues viendo a tu Gerente, pero no el grupo. «Dónde comprar saldo» muestra la dirección o el punto de referencia de tu Gerente, su horario y el botón «Cómo llegar», que abre tu app de mapas. En Venezuela ves el pago móvil de tu Gerente: banco, teléfono y cédula o RIF, cada uno con su botón «Copiar» para pegarlo en la app de tu banco. Le pagas y el saldo te llega al instante. En los países sin pago móvil ves cómo le pagas en persona en su punto de venta: efectivo, tarjeta o transferencia, según lo que acepte. Si tu ciudad todavía no tiene Gerente de Zona, ves a Soporte Divoox: «Escribir a Soporte», las guías de ayuda y «Recargar saldo» en la app con las formas de pago de tu país. Nunca te queda una tarjeta vacía. La primera vez, Divoox Driver te pregunta si tu Gerente puede ver dónde estás. Toca «Permitir» o «Ahora no». Si lo permites, te ve en su mapa solo mientras estás conectado y sin viaje, para pasarte carreras de sus clientes. Desconectado no se comparte. Puedes cambiarlo cuando quieras en «Mi equipo», con «Mi Gerente ve mi ubicación». Si dices que no, sigues…"
+  "cuerpo": "Tu Gerente de Zona es la persona de Divoox en tu ciudad: te ayuda a empezar, organiza a tu equipo y te vende saldo. Lo ves en Cuenta → «Mi equipo e invitaciones», arriba de todo, siempre. La tarjeta de tu Gerente también está en Cuenta, arriba, en «Tu zona y soporte», con Llamar y WhatsApp a un toque. «Ver todo en Mi equipo» abre el resto. El Inicio queda libre para tus ofertas. «Unirme al grupo de WhatsApp del equipo» te lleva al grupo de los conductores de tu ciudad. Ese botón solo lo ven los conductores de la ciudad del Gerente: si te mudas de ciudad, sigues viendo a tu Gerente, pero no el grupo. «Dónde comprar saldo» muestra la dirección o el punto de referencia de tu Gerente, su horario y el botón «Cómo llegar», que abre tu app de mapas. En Venezuela ves el pago móvil de tu Gerente: banco, teléfono y cédula o RIF, cada uno con su botón «Copiar» para pegarlo en la app de tu banco. Le pagas y el saldo te llega al instante. En los países sin pago móvil ves cómo le pagas en persona en su punto de venta: efectivo, tarjeta o transferencia, según lo que acepte. Si tu ciudad todavía no tiene Gerente de Zona, ves a Soporte Divoox: «Escribir a Soporte», las guías de ayuda y «Recargar saldo» en la app con las formas de pago de tu país. Nunca te queda una tarjeta vacía. La primera vez, Divoox Driver te pregunta si tu Gerente puede ver dónde estás. Toca «Permitir» o «Ahora no». Si lo permites, te ve en su mapa solo mientras estás conectado y sin viaje, para pasarte carreras de sus clientes. Desconectado no se comparte. Puedes cambiarlo cuando quieras en «Mi equipo», con «Mi Gerent…"
  },
  {
   "idioma": "es",
@@ -1659,22 +1717,24 @@ export const DOCS_PUBLICOS: readonly GuiaPublica[] = [
    "¿Cómo llevo Divoox a mi ciudad?",
    "¿Cómo me postulo para Gerente de Zona?",
    "¿Qué pasa si mi ciudad todavía no tiene Divoox?",
-   "¿Tengo que invertir un monto exacto en publicidad?",
+   "¿Le pago algo a Divoox por llevarla a mi ciudad?",
+   "¿Cuánto capital necesito para llevar Divoox a mi ciudad?",
    "¿Cuándo me llaman?"
   ],
   "pasos": [
    "Crea tu cuenta en Divoox con tu ciudad.",
    "En el inicio, toca «Puedes ser el Gerente de Zona →».",
-   "Llena el formulario corto y toca «Enviar».",
-   "Espera la llamada del equipo de Divoox en el horario que elegiste."
+   "Responde con un toque y escribe tu plan de al menos 200 caracteres.",
+   "Toca «Enviar».",
+   "Espera el mensaje o la llamada del equipo de Divoox."
   ],
-  "cuerpo": "Divoox llega a cada ciudad con un Gerente de Zona: un empresario local que organiza a los conductores, atiende a clientes y negocios, y hace crecer Divoox en su ciudad con el respaldo del equipo de Divoox. Cuando creas tu cuenta en una ciudad donde todavía no abrimos, tu cuenta queda guardada con tu ciudad. Te avisamos apenas Divoox llegue ahí. En el inicio de la app ves «¡Gracias por registrarte!» y la invitación «¿Quieres traer Divoox a tu ciudad?». Si tu ciudad ya tiene servicio pero todavía no tiene Gerente de Zona, ves la invitación a hacer crecer Divoox ahí. Toca «Puedes ser el Gerente de Zona →» y llena el formulario corto: tu nombre, tu celular o tu correo, tu país y tu ciudad, tu experiencia, si conoces conductores o grupos de taxi o moto, cuánto tiempo puedes dedicarle, si invertirías en publicidad local y el mejor horario para llamarte. Lo que escribes se guarda solo: si cierras la app a la mitad, lo encuentras al volver. Al enviarlo, el equipo de Divoox lo revisa y te llama en el horario que elegiste. «Ahora no» cierra la invitación y no vuelve a salir. En la web pasa lo mismo: al entrar a tu cuenta ves la invitación, y el botón abre el formulario de Gerente de Zona con tu ciudad ya escrita."
+  "cuerpo": "Divoox llega a cada ciudad con un Gerente de Zona: un empresario local que organiza a los conductores, atiende a clientes y negocios, y hace crecer Divoox en su ciudad con el respaldo del equipo de Divoox. Cuando creas tu cuenta en una ciudad donde todavía no abrimos, tu cuenta queda guardada con tu ciudad. Te avisamos apenas Divoox llegue ahí. En el inicio de la app ves «¡Gracias por registrarte!» y la invitación «¿Quieres traer Divoox a tu ciudad?». Si tu ciudad ya tiene servicio pero todavía no tiene Gerente de Zona, ves la invitación a hacer crecer Divoox ahí. Arriba del formulario te contamos qué es el cargo: el Gerente de Zona lanza Divoox en su ciudad con su propio capital, para uniformes y chaquetas de su equipo, publicidad en redes y en la calle, eventos y su punto de atención. El capital depende del tamaño de la ciudad, y el monto exacto sale de un estudio que hacemos juntos antes de arrancar. Nunca se le paga nada a Divoox. Toca «Puedes ser el Gerente de Zona →» y llena el formulario, casi todo con un toque: tu nombre, tu celular o tu correo, tu país y tu ciudad; tu negocio o cargo más importante, cuántas personas tenías a cargo y por cuántos años; con cuánto crees que se hace el lanzamiento de una app de reparto en tu ciudad; si has pagado publicidad y cuánto en un mes; a cuántos conductores y comercios podrías sumar; si diriges o conoces una línea de taxi o moto; si tienes empresa registrada y local; tu Instagram si quieres; cuándo podrías lanzar, tus horas al día y el mejor horario para llamarte. Al final escribes tu plan para los primeros tres meses, con al…"
  },
  {
   "idioma": "es",
   "ruta": "drivers/zone-group",
   "titulo": "Grupo de tu zona: la bienvenida al registrarte en Divoox Driver",
-  "resumen": "Al terminar tu registro en Divoox Driver, te damos la bienvenida a Divoox en tu ciudad y te invitamos al grupo de WhatsApp de tu zona, donde el Gerente de Zona te explica cómo empezar. Después lo tienes siempre en Cuenta, en «Grupo de tu zona».",
+  "resumen": "Después de tu registro en Divoox Driver, al abrir Cuenta te damos la bienvenida a Divoox en tu ciudad y te invitamos al grupo de WhatsApp de tu zona, donde el Gerente de Zona te explica cómo empezar. Después lo tienes siempre en Cuenta, en «Tu zona y soporte».",
   "preguntas": [
    "¿Cómo entro al grupo de WhatsApp de mi zona?",
    "¿Dónde está el grupo de mi ciudad?",
@@ -1683,11 +1743,12 @@ export const DOCS_PUBLICOS: readonly GuiaPublica[] = [
   ],
   "pasos": [
    "Termina tu registro en Divoox Driver.",
+   "Toca «Cuenta», abajo a la derecha.",
    "En la bienvenida, toca «Entrar al grupo».",
    "En WhatsApp, únete al grupo y lee cómo empezar.",
    "Para volver al grupo: Cuenta → «Grupo de tu zona»."
   ],
-  "cuerpo": "Cuando terminas de crear tu cuenta, el Inicio te muestra una sola vez «Te damos la bienvenida a Divoox en» y el nombre de tu ciudad. Te cuenta que Divoox está abriendo en tu ciudad y sumando conductores a su equipo. Toca «Entrar al grupo»: se abre WhatsApp con el grupo de tu zona. Ahí el Gerente de Zona explica cómo empezar a recibir viajes, qué papeles subir y dónde comprar saldo. Si prefieres entrar después, toca «Ahora no». La ventana no vuelve a salir, ni en tu teléfono ni en otro. El grupo queda siempre a mano: abre Cuenta y toca «Grupo de tu zona», arriba de todo. La ventana solo sale si tu zona tiene su grupo de WhatsApp. Si tu ciudad todavía no lo tiene, no ves nada: te atiende tu Gerente de Zona o Soporte Divoox desde «Mi equipo»."
+  "cuerpo": "Cuando terminas de crear tu cuenta, toca «Cuenta», abajo a la derecha. Ahí ves una sola vez «Te damos la bienvenida a Divoox en» y el nombre de tu ciudad. Te cuenta que Divoox está abriendo en tu ciudad y sumando conductores a su equipo. El Inicio queda libre para tus ofertas. Toca «Entrar al grupo»: se abre WhatsApp con el grupo de tu zona. Ahí el Gerente de Zona explica cómo empezar a recibir viajes, qué papeles subir y dónde comprar saldo. Si prefieres entrar después, toca «Ahora no». La ventana no vuelve a salir, ni en tu teléfono ni en otro. El grupo queda siempre a mano: abre Cuenta y toca «Grupo de tu zona», arriba, en «Tu zona y soporte». Ahí también están tu Gerente de Zona con Llamar y WhatsApp y los Gerentes de Zona cerca de ti. La ventana solo sale si tu zona tiene su grupo de WhatsApp. Si tu ciudad todavía no lo tiene, no ves nada: te atiende tu Gerente de Zona o Soporte Divoox desde «Mi equipo»."
  },
  {
   "idioma": "es",
@@ -1836,7 +1897,7 @@ export const DOCS_PUBLICOS: readonly GuiaPublica[] = [
    "Paga en efectivo. El Gerente de Zona confirma.",
    "Revisa el aviso en tu app: el saldo ya está."
   ],
-  "cuerpo": "Tu saldo es el dinero con el que pagas la comisión de Divoox en cada carrera. Sin saldo no recibes carreras. Con tu Gerente de Zona lo recargas en efectivo, sin transferencias ni códigos. Ve al local del Gerente de Zona y dile cuánto quieres recargar. El Gerente de Zona te busca por tu número de teléfono completo o por tu código de invitación (está en Perfil, «Mi equipo e invitaciones»). El Gerente de Zona comprueba tu nombre, tú le pagas en efectivo y él confirma. Si en tu ciudad se paga en bolívares, el Gerente de Zona te dice cuánto es a la tasa del día. El saldo entra a tu cuenta en el momento. Te llega un aviso con el número de recibo y la recarga aparece en Ganancias, en «Saldo para comisiones». Paga solo el monto que vas a recargar. El Gerente de Zona no te cobra nada extra por la recarga. Si alguien te pide más, escríbenos por Ayuda. En Ganancias, en tu billetera, «Gerentes de Zona cerca de ti» te muestra al Gerente de Zona de tu ciudad, del más cercano al más lejano, con su dirección, su horario y un botón para escribirles por WhatsApp antes de ir. Si el Gerente de Zona se equivocó, puede anular la recarga en sus primeros 10 minutos, siempre que no hayas usado ese saldo. Te llega un aviso y él te devuelve tu dinero en la mano."
+  "cuerpo": "Tu saldo es el dinero con el que pagas la comisión de Divoox en cada carrera. Sin saldo no recibes carreras. Con tu Gerente de Zona lo recargas en efectivo, sin transferencias ni códigos. Ve al local del Gerente de Zona y dile cuánto quieres recargar. El Gerente de Zona te busca por tu número de teléfono completo o por tu código de invitación (está en Perfil, «Mi equipo e invitaciones»). El Gerente de Zona comprueba tu nombre, tú le pagas en efectivo y él confirma. Si en tu ciudad se paga en bolívares, el Gerente de Zona te dice cuánto es a la tasa del día. El saldo entra a tu cuenta en el momento. Te llega un aviso con el número de recibo y la recarga aparece en Ganancias, en «Saldo para comisiones». Paga solo el monto que vas a recargar. El Gerente de Zona no te cobra nada extra por la recarga. Si alguien te pide más, escríbenos por Ayuda. En Ganancias, en tu billetera, «Equipo Divoox de tu ciudad» te muestra al Gerente de Zona y a los Gerentes de Operaciones de tu ciudad que atienden tu vehículo, con su dirección, su horario y un botón para escribirles por WhatsApp antes de ir. También los tienes en Cuenta, en «Tu zona y soporte». Si el Gerente de Zona se equivocó, puede anular la recarga en sus primeros 10 minutos, siempre que no hayas usado ese saldo. Te llega un aviso y él te devuelve tu dinero en la mano."
  },
  {
   "idioma": "es",
@@ -2358,11 +2419,11 @@ export const DOCS_PUBLICOS: readonly GuiaPublica[] = [
   "pasos": [
    "Conéctate y espera una oferta. Revisa la ganancia y la ruta, y toca «Aceptar».",
    "Ve al punto de recogida y desliza la barra «Desliza al llegar» cuando estés ahí.",
-   "Ofrece el casco al pasajero, confírmalo en la app y escribe su código si la app lo pide.",
+   "Escribe el código del pasajero si la app lo pide. Un consejo amable: lleva un casco para tu pasajero.",
    "Llévalo a su destino y toca «Terminar». En efectivo, cobra el total que muestra la app.",
    "Si el pasajero cancela tarde o no aparece, el cargo es para ti."
   ],
-  "cuerpo": "Cada oferta te muestra antes de aceptar lo que ganas, dónde recoges, a dónde vas, cuánto dura y cómo paga el pasajero. Al llegar, desliza la barra «Desliza al llegar». El pasajero tiene unos minutos de espera incluidos; si no aparece, puedes cerrar el viaje como «no se presentó» y recibes el cargo. Para empezar, confirma que el pasajero lleva casco y, si la ciudad lo usa, escribe el código que te dice. Al llegar al destino, toca «Terminar»."
+  "cuerpo": "Cada oferta te muestra antes de aceptar lo que ganas, dónde recoges, a dónde vas, cuánto dura y cómo paga el pasajero. Al llegar, desliza la barra «Desliza al llegar». El pasajero tiene unos minutos de espera incluidos; si no aparece, puedes cerrar el viaje como «no se presentó» y recibes el cargo. Para empezar, si la ciudad lo usa, escribe el código que te dice el pasajero. Un consejo: lleva un casco para tu pasajero. Al llegar al destino, toca «Terminar»."
  },
  {
   "idioma": "es",
@@ -2534,6 +2595,25 @@ export const DOCS_PUBLICOS: readonly GuiaPublica[] = [
  },
  {
   "idioma": "es",
+  "ruta": "drivers/list-your-ambulance",
+  "titulo": "Registrar tu ambulancia",
+  "resumen": "Si tienes una ambulancia, súbela a Divoox Driver: los clientes de tu zona te llaman directo y acuerdan el precio contigo. No recibes viajes por la app: te llaman a tu celular.",
+  "preguntas": [
+   "¿Cómo registro mi ambulancia en Divoox?",
+   "¿Qué papeles necesita una ambulancia?",
+   "¿Quién fija el precio?"
+  ],
+  "pasos": [
+   "En Divoox Driver, abre tu cuenta y agrega un vehículo.",
+   "Elige «Carro» y luego «Ambulancia».",
+   "Escribe tus datos y el celular donde te llamarán.",
+   "Sube las fotos, el permiso sanitario y el seguro.",
+   "Envíala a revisión y espera la aprobación."
+  ],
+  "cuerpo": "En Divoox Driver, al agregar un vehículo de cuatro ruedas, elige «Ambulancia» como tipo. Escribe la marca, el modelo, el año, el color y la placa, y el celular donde quieres que te llamen. Sube las fotos y los papeles de siempre y, además, el permiso sanitario y el seguro de la ambulancia. Sin los dos, no se aprueba. Nuestro equipo revisa los papeles. Cuando aprueba la ambulancia, aparece a los clientes de tu zona. Cuando un cliente te manda su ubicación, recibes un aviso con su número y el lugar. Tú lo llamas y acuerdan el precio."
+ },
+ {
+  "idioma": "es",
   "ruta": "drivers/driver-water-refill",
   "titulo": "Llevar una recarga de botellones",
   "resumen": "Una recarga es un solo viaje con tres paradas: recoges los vacíos en la casa del cliente, los dejas en la recargadora y entregas los llenos.",
@@ -2635,7 +2715,7 @@ export const DOCS_PUBLICOS: readonly GuiaPublica[] = [
    "Escribe el PIN que te dice el pasajero.",
    "Desliza para iniciar el viaje."
   ],
-  "cuerpo": "Por ejemplo: te piden una moto desde un salón de una universidad de El Vigía y en la puerta no te dejan pasar. No tienes que entrar. En la pantalla del viaje, antes de llegar, toca «¿Ya estás con el pasajero? Empieza con su PIN». Si el GPS dice que estás lejos pero ya llegaste (el punto del pasajero quedó mal marcado), igual puedes deslizar «Desliza al llegar». Al pasajero le llega el aviso con sonido y los dos ven la cuenta regresiva de la espera. Si marcas «Llegué» lejos del punto y el viaje no empieza con el PIN del pasajero, el cobro por espera o por cancelación no se hace solo: lo revisa el equipo. Con el PIN correcto, el viaje empieza normal. Escribe el PIN de 4 números que el pasajero ve en su app. En moto, marca que llevas casco y le ofreciste uno. Luego desliza para iniciar el viaje. Con el PIN correcto el viaje empieza a cualquier distancia del punto. Con un PIN equivocado no empieza y se cuenta el intento: tienes 5. Si empiezan a menos de 1 km del punto, el precio no cambia. Si empiezan más lejos, el pasajero ve en su app el precio desde donde están y lo acepta. Cuando lo acepta, te llega un aviso y vuelves a deslizar para empezar. Cuando el pasajero toca «Estoy afuera» o «Voy a la entrada», te llega un aviso y lo ves en el chat del viaje."
+  "cuerpo": "Por ejemplo: te piden una moto desde un salón de una universidad de El Vigía y en la puerta no te dejan pasar. No tienes que entrar. En la pantalla del viaje, antes de llegar, toca «¿Ya estás con el pasajero? Empieza con su PIN». Si el GPS dice que estás lejos pero ya llegaste (el punto del pasajero quedó mal marcado), igual puedes deslizar «Desliza al llegar». Al pasajero le llega el aviso con sonido y los dos ven la cuenta regresiva de la espera. Si marcas «Llegué» lejos del punto y el viaje no empieza con el PIN del pasajero, el cobro por espera o por cancelación no se hace solo: lo revisa el equipo. Con el PIN correcto, el viaje empieza normal. Escribe el PIN de 4 números que el pasajero ve en su app. Luego desliza para iniciar el viaje. Con el PIN correcto el viaje empieza a cualquier distancia del punto. Con un PIN equivocado no empieza y se cuenta el intento: tienes 5. Si empiezan a menos de 1 km del punto, el precio no cambia. Si empiezan más lejos, el pasajero ve en su app el precio desde donde están y lo acepta. Cuando lo acepta, te llega un aviso y vuelves a deslizar para empezar. Cuando el pasajero toca «Estoy afuera» o «Voy a la entrada», te llega un aviso y lo ves en el chat del viaje."
  },
  {
   "idioma": "es",
@@ -2699,23 +2779,41 @@ export const DOCS_PUBLICOS: readonly GuiaPublica[] = [
  },
  {
   "idioma": "es",
-  "ruta": "drivers/fleet-partner",
-  "titulo": "Socio de Flota: tu código QR y tu flota",
-  "resumen": "Como Socio de Flota tienes tu propio código, tu enlace y tu código QR. Cada conductor que se registra con ellos entra a tu flota, con cualquier vehículo y sin límite, y lo ves en «Mi flota».",
+  "ruta": "drivers/rider-code",
+  "titulo": "Tu código para pasajeros",
+  "resumen": "Cuando el pasajero ya está contigo, dile tu código: pide el viaje en Divoox y te llega solo a ti.",
   "preguntas": [
-   "¿Qué es un Socio de Flota?",
+   "¿Dónde veo mi código para pasajeros?",
+   "¿Qué pasa si no acepto un viaje directo?",
+   "¿Gano lo mismo en un viaje directo?"
+  ],
+  "pasos": [
+   "Conéctate en Divoox Driver.",
+   "Abre «Cuenta» y toca «Mi código para pasajeros».",
+   "Dile tu código al pasajero o deja que escanee tu QR.",
+   "Acepta la oferta «Viaje directo» y haz el viaje como siempre."
+  ],
+  "cuerpo": "En las paradas pasa todo el tiempo: el pasajero sube contigo y le pides que pida el viaje por Divoox. Con tu código, ese viaje te llega a ti y no a otro conductor que esté cerca. Tu código está en Divoox Driver, en «Cuenta», en «Mi código para pasajeros». Lo ves en grande, para dictarlo, y con un QR que el pasajero puede escanear con la cámara. También puedes mandarlo por WhatsApp. Cuando el pasajero lo pide con tu código, la oferta te llega solo a ti durante 1 minuto y dice en grande «Viaje directo» con su nombre. Si no la aceptas, pasa al conductor más cercano; no pierdes nada por eso. Para recibirlo tienes que estar conectado, libre y junto al punto de recogida. Cada conductor recibe unos pocos viajes directos por hora, para que nadie se salte el turno de los demás. El precio, la comisión y tu bono son los de siempre. Cobra solo el precio que marca Divoox. Cuando aceptas, quedas como conductor de confianza de ese pasajero."
+ },
+ {
+  "idioma": "es",
+  "ruta": "drivers/fleet-partner",
+  "titulo": "Fleet Partner: tu código QR y tu flota",
+  "resumen": "Como Fleet Partner de Divoox tienes tu propio código, tu enlace y tu código QR. Cada conductor que se registra con ellos entra a tu flota, con cualquier vehículo y sin límite, y lo ves en «Fleet Partner».",
+  "preguntas": [
+   "¿Qué es un Fleet Partner?",
    "¿Cómo inscribo conductores en mi flota?",
    "¿Dónde veo a los conductores de mi flota?",
    "¿Mis conductores también son del Gerente de Zona?"
   ],
   "pasos": [
-   "Pide al equipo de Divoox tu código de Socio de Flota.",
-   "Entra a divoox.com/panel con tu cuenta de Divoox y toca «Mi flota».",
+   "Pide al equipo de Divoox tu código de Fleet Partner.",
+   "Entra a divoox.com/panel con tu cuenta de Divoox y toca «Fleet Partner».",
    "Toca «Descargar mi QR para imprimir» o copia tu enlace.",
    "Comparte el QR o el enlace con los conductores que quieras sumar.",
-   "Cuando se registren, los ves en «Mi flota» con su vehículo y su estado."
+   "Cuando se registren, los ves en «Fleet Partner» con su vehículo y su estado."
   ],
-  "cuerpo": "Divoox te entrega tu código, tu enlace y tu código QR listo para imprimir. Puedes ponerlo en tu local, en tus vehículos o mandarlo por WhatsApp. Quien abre tu enlace o escanea tu QR ve que entra a tu flota y crea su cuenta de conductor con tu código ya puesto. También puede escribirlo en Divoox Driver, en «Código de invitación». Sirve cualquier vehículo: moto, moto de carga, motocarro, carro, camioneta o camión. No hay un número máximo de conductores. Cada conductor de tu flota también forma parte del equipo del Gerente de Zona de su ciudad, que lo atiende en el día a día. Las dos cosas pasan a la vez. En «Mi flota», dentro de tu panel en la web, ves a cada conductor con su vehículo y su estado: registrado, en verificación, aprobado y si está conectado ahora. La verificación de cada conductor la hace el equipo de Divoox. Tú solo ves cómo avanza."
+  "cuerpo": "Divoox te entrega tu código, tu enlace y tu código QR listo para imprimir. Puedes ponerlo en tu local, en tus vehículos o mandarlo por WhatsApp. Quien abre tu enlace o escanea tu QR ve que entra a tu flota y crea su cuenta de conductor con tu código ya puesto. También puede escribirlo en Divoox Driver, en «Código de invitación». Sirve cualquier vehículo: moto, moto de carga, motocarro, carro, camioneta o camión. No hay un número máximo de conductores. Cada conductor de tu flota también forma parte del equipo del Gerente de Zona de su ciudad, que lo atiende en el día a día. Las dos cosas pasan a la vez. Cada conductor de tu flota ve tu nombre en su app de Divoox Driver, en «Cuenta»: «Tu flota: tu nombre · Fleet Partner». Tus pasajeros nunca lo ven. En «Fleet Partner», dentro de tu panel en la web, ves a cada conductor con su vehículo y su estado: registrado, en verificación, aprobado y si está conectado ahora. La verificación de cada conductor la hace el equipo de Divoox. Tú solo ves cómo avanza."
  },
  {
   "idioma": "es",
@@ -2735,7 +2833,7 @@ export const DOCS_PUBLICOS: readonly GuiaPublica[] = [
    "Si fue sin querer, vuelve a deslizar la tarjeta de ese servicio.",
    "Para terminar el día, desliza «Desliza para desconectarte»."
   ],
-  "cuerpo": "Más servicios conectados es menos tiempo esperando. Por eso, cuando te conectas, quedas disponible para todos los servicios que tienes aprobados en tu ciudad, como en las apps de reparto y de viajes más grandes. Arriba ves una tarjeta oscura con una luz verde que late: «Conectado a 3 servicios. Esperando la próxima oferta». Debajo, tus ganancias de hoy y la lista de tus servicios. Cada servicio conectado va en verde, con su luz y tres flechas que te indican hacia dónde deslizar. Para conectar un servicio, desliza su tarjeta de izquierda a derecha hasta el final («Desliza → para conectar»). La primera vez de la sesión la app te pide tu ubicación. Si quieres conectarte a todo de una, desliza «Desliza para conectarte». Un toque no te conecta y, si sueltas a medio camino, el círculo vuelve al inicio: así no te conectas sin querer con el teléfono en el bolsillo. Para desconectar un servicio, arrastra su ícono hacia la derecha hasta el final y suéltalo. Si lo sueltas antes, la tarjeta vuelve a su lugar y sigues conectado: así un toque sin querer, con el teléfono en el bolsillo o en el soporte de la moto, no te desconecta. Al desconectarlo aparece abajo un aviso por unos segundos: «Comida desconectada. Lo demás sigue conectado. Para volver, desliza su tarjeta.» Si fue sin querer, vuelve a deslizar la tarjeta de ese servicio. Cuando aceptas una oferta, los demás servicios quedan en pausa: no te llega nada más hasta que entregues. Arriba lo dice siempre («Estás llevando una comida») y una franja gris te muestra qué está en pausa. Al terminar, todo vuelve solo, sin tocar nada. Los s…"
+  "cuerpo": "Más servicios conectados es menos tiempo esperando. Por eso, cuando te conectas, quedas disponible para todos los servicios que tienes aprobados en tu ciudad, como en las apps de reparto y de viajes más grandes. Arriba ves una tarjeta oscura con una luz verde que late: «Conectado a 3 servicios. Esperando la próxima oferta». Debajo, tus ganancias de hoy y la lista de tus servicios. Cada servicio conectado va en verde, con su luz y tres flechas que te indican hacia dónde deslizar. Para conectar un servicio, desliza su tarjeta de izquierda a derecha hasta el final («Desliza → para conectar»). La primera vez de la sesión la app te pide tu ubicación. Para conectarte a todo de una, desliza «Desliza para conectarte»: entras de un solo golpe a todo lo que hay en tu zona y tienes aprobado (viajes en moto, comida, envíos de A a B y compras en negocios). Un toque no te conecta y, si sueltas a medio camino, el círculo vuelve al inicio: así no te conectas sin querer con el teléfono en el bolsillo. Si no quieres alguno, apágalo: arrastra su ícono hacia la derecha hasta el final y suéltalo. Lo que apagas vale solo hasta que te desconectes: la próxima vez que te conectes, vuelves a entrar a todo. Si lo sueltas antes, la tarjeta vuelve a su lugar y sigues conectado: así un toque sin querer, con el teléfono en el bolsillo o en el soporte de la moto, no te desconecta. Al desconectarlo aparece abajo un aviso por unos segundos: «Comida desconectada. Lo demás sigue conectado. Para volver, desliza su tarjeta.» Si fue sin querer, vuelve a deslizar la tarjeta de ese servicio. Cuando aceptas una of…"
  },
  {
   "idioma": "es",
@@ -4671,6 +4769,25 @@ export const DOCS_PUBLICOS: readonly GuiaPublica[] = [
  },
  {
   "idioma": "en",
+  "ruta": "ordering/call-an-ambulance",
+  "titulo": "Call an ambulance",
+  "resumen": "You see the private ambulances in your area, call the owner directly or send your location, and agree on the price by phone. Divoox does not charge or set fares.",
+  "preguntas": [
+   "How do I call an ambulance with Divoox?",
+   "How much does an ambulance cost on Divoox?",
+   "Why don’t I see “Ambulance” in my city?",
+   "Does Divoox replace the emergency number?"
+  ],
+  "pasos": [
+   "Open the Divoox app and tap “Ambulance.”",
+   "Choose an ambulance from the list.",
+   "Tap “Call,” or enter your phone and tap “Send my location.”",
+   "Agree on the price and the time with the owner by phone."
+  ],
+  "cuerpo": "Open the Divoox app and tap “Ambulance.” It only shows in areas where an ambulance is available. The notice is always on top: in a serious emergency, also call 911. Each ambulance shows its owner’s name, the vehicle and a note. Tap “Call” and talk to the owner: you agree on the price and the time there. If you prefer, enter your phone and tap “Send my location”: the owner gets a notice with your number and where you are, and calls you. You can call without an account. To send your location, sign in. You can send up to five requests per hour."
+ },
+ {
+  "idioma": "en",
   "ruta": "ordering/order-covered-trike",
   "titulo": "Order a Covered trike",
   "resumen": "A Covered trike is an enclosed three-wheel motorcycle with a roof: you ride under cover, with room for several riders and their bags. It is offered in some countries.",
@@ -4739,9 +4856,9 @@ export const DOCS_PUBLICOS: readonly GuiaPublica[] = [
   "pasos": [
    "On your ride screen, tap “Move the pickup point.”",
    "Move the map to the right spot, inside the gray circle.",
-   "Tap “Confirm this point.” Your driver is heading to the new point."
+   "Tap “Confirm pickup.” Your driver is heading to the new point."
   ],
-  "cuerpo": "Before you pay, the app shows the map with your pickup pin so you can confirm it’s right. In large places, like a campus or a mall, move the map to the exact entrance where you’ll wait. If you already requested and the pin is in the wrong place, tap “Move the pickup point” on your ride card. You can do it while we find a driver and while your driver is on the way. The map opens with a fixed pin and a gray circle. Move the map to the right spot, inside the circle, and tap “Confirm this point.” Your driver gets a notification right away, and their map and navigation go to the new point. The ride price stays the same. You can move it once per ride. Once your driver arrives at the point, it can’t be moved: message them in the ride chat. If you’re outside the circle, cancel and request a new ride from where you are. Package deliveries can’t move their pickup point."
+  "cuerpo": "Before you pay, the app shows the map with your pickup pin so you can confirm it’s right. In large places, like a campus or a mall, move the map to the exact entrance where you’ll wait. If you already requested and the pin is in the wrong place, tap “Move the pickup point” on your ride card. You can do it while we find a driver and while your driver is on the way. The map opens with a fixed pin and a gray circle. Move the map to the right spot, inside the circle, and tap “Confirm pickup.” Your driver gets a notification right away, and their map and navigation go to the new point. The ride price stays the same. You can move it once per ride. Once your driver arrives at the point, it can’t be moved: message them in the ride chat. If you’re outside the circle, cancel and request a new ride from where you are. Package deliveries can’t move their pickup point."
  },
  {
   "idioma": "en",
@@ -4828,6 +4945,25 @@ export const DOCS_PUBLICOS: readonly GuiaPublica[] = [
    "When you arrive, tap the “Ride complete” notification to rate your driver."
   ],
   "cuerpo": "As soon as a driver accepts your ride, we let you know their name, vehicle, and plate so you can spot them on the street. When they reach your pickup spot you get “Your driver has arrived”; when you set off, “Your ride has started”; and when you reach your destination, “Ride complete,” with an invitation to rate your driver. If your driver cancels, we let you know we’re already finding another one: there’s nothing you need to do. If no driver accepts in time, we tell you that too, so you can request it again. If your driver loses signal, they’re still your driver: on your ride screen you see “Your driver has a weak signal. Still on the way” with how many minutes ago they were last seen and their last spot on the map. If you’d rather not wait, tap “Find another driver”: it’s free and we find you another one right away. If you already have a ride on the way and request again, the app first shows “You already have a ride on the way” with your driver’s name and plate, and a “View my ride” button. That way you never request twice by mistake. On a delivery, the notifications are about your package: “Your driver is here for your package,” “Your package is on its way,” and “Package delivered.” Every notification is saved in the app’s bell with its time. The red number on the bell counts only what you haven’t seen yet and goes back to zero when you open it. Tapping a ride notification, in your phone’s notification tray or in the bell, opens that ride. If you cancel a ride that already had a driver, they get a notification too, so they’re free right away."
+ },
+ {
+  "idioma": "en",
+  "ruta": "ordering/ride-driver-says-arrived",
+  "titulo": "Your driver says they arrived, but they look far",
+  "resumen": "Sometimes a driver taps “Arrived” before reaching your pickup. We tell you plainly, show you how far they are, and the wait doesn’t start until they’re really with you.",
+  "preguntas": [
+   "Why does it say “Your driver says they arrived” instead of “arrived”?",
+   "Am I charged for waiting if the driver tapped “Arrived” from far away?",
+   "What do I do if I can already see my driver?",
+   "Can I see how far my driver is?"
+  ],
+  "pasos": [
+   "Look at the title of your ride: if it says “Your driver says they arrived,” they aren’t at your pickup yet.",
+   "Check how many meters away they are and look at the map.",
+   "If you can see them, tap “I see them”: your free wait starts.",
+   "If you can’t see them, hold on: nothing is charged until they’re really with you. You can message them from the ride chat."
+  ],
+  "cuerpo": "On a street with weak signal, inside a gated community or on a campus, a driver sometimes taps “Arrived” from the gate or the next block. When they’re more than 300 meters from your pickup, the screen doesn’t say “Your driver has arrived”: it says “Your driver says they arrived” and shows how many meters away they are. Until they’re at your pickup, the wait doesn’t count and nothing is charged for waiting. If you see them arrive, tap “I see them”: your free wait starts right then, just like always. If their location confirms they’re within 300 meters, it starts by itself, without you tapping anything. On the driver’s side, if they slide “Arrived” while far from the pickup, the app asks “You’re 450 m from the pickup. Did you arrive?” before telling you. They can answer Yes or No. While your driver is on the way you also see how many minutes and how far away they are, and when they’re close the screen says “Your driver is arriving.” The map stays inside the app: tapping it doesn’t take you to another app."
  },
  {
   "idioma": "en",
@@ -5007,6 +5143,26 @@ export const DOCS_PUBLICOS: readonly GuiaPublica[] = [
    "Tap “Save.” Each ride shows up in your scheduled rides one day ahead."
   ],
   "cuerpo": "A regular ride is a ride that repeats: you choose where from and where to, the days of the week, the outbound time, and, if you want, the return time. It works for Moto, Car, and deliveries. Each ride is booked automatically one day ahead, at that moment’s upfront price, and shows up in your scheduled rides. You can cancel at no charge up to 1 hour before, like any scheduled ride. If you choose your trusted driver, they get your regular ride in their schedule, a reminder 30 minutes before, and the request before anyone else. If they can’t make it one day, we let you know and another driver takes the ride. Rides for a minor: turn on “It’s for a minor,” enter their name and a 4-digit PIN that you teach them. The driver has to enter that PIN to start the ride, and you get a notification when the driver accepts, arrives, picks them up, and drops them off, with the time. Only drivers who accept minors take these rides. Vacation or a day off from school? Pause the regular ride (until a date or until you resume it) or skip just one day."
+ },
+ {
+  "idioma": "en",
+  "ruta": "ordering/direct-ride",
+  "titulo": "Request the ride directly from your driver",
+  "resumen": "Already with your driver, for example at a taxi stand? Enter their code or scan their QR and the ride goes only to them.",
+  "preguntas": [
+   "How do I request a ride from the driver who’s already with me?",
+   "Where is the driver’s code?",
+   "What happens if the driver doesn’t accept?",
+   "Does a direct request cost more?"
+  ],
+  "pasos": [
+   "Ask the driver for their code, or scan their QR with your camera.",
+   "In Divoox, choose where you’re going and check the price.",
+   "Tap “Already with your driver?”, enter the code, and tap “Search.”",
+   "Check the photo, name, vehicle, and plate, and tap “Yes, request” with their name.",
+   "Request the ride as usual: it goes only to them."
+  ],
+  "cuerpo": "It happens a lot at taxi stands: you get in and the driver asks you to request the ride on Divoox. With the driver’s code, that ride goes to them, not to another driver nearby. Every driver has a code of a few numbers (for example, 0428). They see it in Divoox Driver, in large numbers and with a QR. If you scan the QR with your camera, Divoox opens with their code already filled in. Before requesting, you see their photo, first name, vehicle, and license plate, so you can confirm it’s the person next to you. Nothing else: their phone number and details stay protected. The ride goes only to them for 1 minute. If they don’t accept, we let you know and find you the nearest driver right away. The price is the usual one and you see it before you request. It works when the driver is online and right by your pickup point. It’s for leaving now: you can’t use it to book ahead. Once they accept your ride, they become your trusted driver for next time."
  },
  {
   "idioma": "en",
@@ -5266,7 +5422,7 @@ export const DOCS_PUBLICOS: readonly GuiaPublica[] = [
    "Tap \"Join the team WhatsApp group\".",
    "To top up, go to their sales point and pay them in person."
   ],
-  "cuerpo": "Your Zone Manager is the Divoox person in your city: they help you get started, organize your team and sell you balance. You see them under Account → \"My team and invitations\", at the top, always. For your first days, your Manager's card also shows at the top of Home, with Call and WhatsApp one tap away. \"See all in My team\" opens the rest. \"Join the team WhatsApp group\" takes you to the group for drivers in your city. Only drivers in the Manager's city see that button: if you move to another city, you still see your Manager, but not the group. \"Where to buy balance\" shows your Manager's address or landmark, their hours and the \"Directions\" button, which opens your maps app. You see how to pay your Manager in person at their sales point: cash, card or bank transfer, depending on what they accept. You pay them and the balance arrives instantly. If your city does not have a Zone Manager yet, you see Divoox Support: \"Message Support\", the help guides and \"Top up balance\" in the app with the payment methods of your country. You never get an empty card. The first time, Divoox Driver asks whether your Zone Manager can see where you are. Tap “Allow” or “Not now”. If you allow it, they see you on their map only while you are online and not on a trip, so they can send you ride requests from their customers. Nothing is shared while you are offline. You can change it any time under “My team” with “My Zone Manager sees my location”. If you say no, you keep working as usual. As on any team, your Zone Manager sees your name, phone, vehicle with its plate, and whether you are online or o…"
+  "cuerpo": "Your Zone Manager is the Divoox person in your city: they help you get started, organize your team and sell you balance. You see them under Account → \"My team and invitations\", at the top, always. Your Manager's card is also in Account, at the top, under \"Your zone and support\", with Call and WhatsApp one tap away. \"See all in My team\" opens the rest. Home stays clear for your offers. \"Join the team WhatsApp group\" takes you to the group for drivers in your city. Only drivers in the Manager's city see that button: if you move to another city, you still see your Manager, but not the group. \"Where to buy balance\" shows your Manager's address or landmark, their hours and the \"Directions\" button, which opens your maps app. You see how to pay your Manager in person at their sales point: cash, card or bank transfer, depending on what they accept. You pay them and the balance arrives instantly. If your city does not have a Zone Manager yet, you see Divoox Support: \"Message Support\", the help guides and \"Top up balance\" in the app with the payment methods of your country. You never get an empty card. The first time, Divoox Driver asks whether your Zone Manager can see where you are. Tap “Allow” or “Not now”. If you allow it, they see you on their map only while you are online and not on a trip, so they can send you ride requests from their customers. Nothing is shared while you are offline. You can change it any time under “My team” with “My Zone Manager sees my location”. If you say no, you keep working as usual. As on any team, your Zone Manager sees your name, phone, vehicle wi…"
  },
  {
   "idioma": "en",
@@ -5277,22 +5433,24 @@ export const DOCS_PUBLICOS: readonly GuiaPublica[] = [
    "How do I bring Divoox to my city?",
    "How do I apply to be a Zone Manager?",
    "What happens if Divoox is not in my city yet?",
-   "Do I have to invest an exact amount in advertising?",
+   "Do I pay Divoox anything to bring it to my city?",
+   "How much capital do I need to bring Divoox to my city?",
    "When will you call me?"
   ],
   "pasos": [
    "Create your Divoox account with your city.",
    "On the home screen, tap “You can be the Zone Manager →”.",
-   "Fill out the short form and tap “Send”.",
-   "Wait for the Divoox team to call you at the time you chose."
+   "Answer with a tap and write your plan of at least 200 characters.",
+   "Tap “Send”.",
+   "Wait for the Divoox team’s message or call."
   ],
-  "cuerpo": "Divoox arrives in each city with a Zone Manager: a local entrepreneur who organizes drivers, looks after customers and businesses, and grows Divoox in their city with the backing of the Divoox team. When you create your account in a city where we have not opened yet, your account is saved with your city. We let you know as soon as Divoox arrives there. On the app home screen you see “Thanks for signing up!” and the invitation “Want to bring Divoox to your city?”. If your city already has service but no Zone Manager yet, you see the invitation to grow Divoox there. Tap “You can be the Zone Manager →” and fill out the short form: your name, your mobile number or email, your country and city, your experience, whether you know drivers or taxi or motorcycle groups, how much time you can dedicate, whether you would invest in local advertising, and the best time to call you. What you type is saved automatically: if you close the app halfway, it is there when you come back. Once you send it, the Divoox team reviews it and calls you at the time you chose. “Not now” closes the invitation and it does not come back. The same happens on the web: when you open your account you see the invitation, and the button opens the Zone Manager form with your city already filled in."
+  "cuerpo": "Divoox arrives in each city with a Zone Manager: a local entrepreneur who organizes drivers, looks after customers and businesses, and grows Divoox in their city with the backing of the Divoox team. When you create your account in a city where we have not opened yet, your account is saved with your city. We let you know as soon as Divoox arrives there. On the app home screen you see “Thanks for signing up!” and the invitation “Want to bring Divoox to your city?”. If your city already has service but no Zone Manager yet, you see the invitation to grow Divoox there. At the top of the form we explain the role: the Zone Manager launches Divoox in their city with their own capital, for their team’s uniforms and jackets, advertising on social media and on the street, events and their service point. The capital depends on the size of the city, and the exact amount comes from a study we do together before starting. Nothing is ever paid to Divoox. Tap “You can be the Zone Manager →” and fill out the form, almost all of it with a tap: your name, your mobile number or email, your country and city; your most important business or role, how many people you managed and for how many years; how much you think it takes to launch a delivery app in your city; whether you have paid for advertising and how much in a month; how many drivers and businesses you could bring; whether you run or know a taxi or motorcycle-taxi line; whether you have a registered company and a shop; your Instagram if you like; when you could launch, your hours a day and the best time to call you. At the end you write…"
  },
  {
   "idioma": "en",
   "ruta": "drivers/zone-group",
   "titulo": "Your zone group: the welcome when you sign up for Divoox Driver",
-  "resumen": "When you finish signing up for Divoox Driver, we welcome you to Divoox in your city and invite you to your zone WhatsApp group, where the Zone Manager explains how to get started. After that it is always under Account, in \"Your zone group\".",
+  "resumen": "After you sign up for Divoox Driver, when you open Account we welcome you to Divoox in your city and invite you to your zone WhatsApp group, where the Zone Manager explains how to get started. After that it is always under Account, in \"Your zone and support\".",
   "preguntas": [
    "How do I join my zone WhatsApp group?",
    "Where is the group for my city?",
@@ -5301,11 +5459,12 @@ export const DOCS_PUBLICOS: readonly GuiaPublica[] = [
   ],
   "pasos": [
    "Finish signing up in Divoox Driver.",
+   "Tap \"Account\" at the bottom right.",
    "On the welcome screen, tap \"Join the group\".",
    "In WhatsApp, join the group and read how to get started.",
    "To go back to the group: Account → \"Your zone group\"."
   ],
-  "cuerpo": "When you finish creating your account, Home shows \"Welcome to Divoox in\" and your city name, once. It tells you Divoox is opening in your city and adding drivers to its team. Tap \"Join the group\": WhatsApp opens with your zone group. There the Zone Manager explains how to start getting trips, which documents to upload and where to buy balance. If you would rather join later, tap \"Not now\". The screen does not show again, on your phone or any other. The group is always at hand: open Account and tap \"Your zone group\", at the top. The screen only shows if your zone has its WhatsApp group. If your city does not have one yet, you see nothing: your Zone Manager or Divoox Support helps you from \"My team\"."
+  "cuerpo": "When you finish creating your account, tap \"Account\" at the bottom right. There you see \"Welcome to Divoox in\" and your city name, once. It tells you Divoox is opening in your city and adding drivers to its team. Home stays clear for your offers. Tap \"Join the group\": WhatsApp opens with your zone group. There the Zone Manager explains how to start getting trips, which documents to upload and where to buy balance. If you would rather join later, tap \"Not now\". The screen does not show again, on your phone or any other. The group is always at hand: open Account and tap \"Your zone group\", at the top, under \"Your zone and support\". Your Zone Manager with Call and WhatsApp and the Zone Managers near you are there too. The screen only shows if your zone has its WhatsApp group. If your city does not have one yet, you see nothing: your Zone Manager or Divoox Support helps you from \"My team\"."
  },
  {
   "idioma": "en",
@@ -5454,7 +5613,7 @@ export const DOCS_PUBLICOS: readonly GuiaPublica[] = [
    "Pay in cash. The Zone Manager confirms.",
    "Check the notification in your app: the balance is already there."
   ],
-  "cuerpo": "Your balance is the money that covers the Divoox commission on each trip. Without balance, you don’t get trips. With your Zone Manager you top it up in cash, with no transfers or codes. Go to the Zone Manager’s location and tell them how much you want to add. The Zone Manager looks you up by your full phone number or your invite code (it’s under Profile, “My team and invitations”). The Zone Manager checks your name, you pay in cash, and they confirm. If your city pays in local currency, the Zone Manager tells you the amount at the day’s rate. The balance reaches your account right away. You get a notification with the receipt number, and the top-up shows under Earnings, in “Balance for fees.” Pay only the amount you’re adding. The Zone Manager doesn’t charge you anything extra for the top-up. If someone asks for more, message us through Help. Under Earnings, in your wallet, “Zone Managers near you” shows the Zone Manager in your city from nearest to farthest, with their address, hours and a button to message them on WhatsApp before you go. If the Zone Manager made a mistake, they can reverse the top-up within its first 10 minutes, as long as you haven’t used that balance. You get a notification and they hand your money back."
+  "cuerpo": "Your balance is the money that covers the Divoox commission on each trip. Without balance, you don’t get trips. With your Zone Manager you top it up in cash, with no transfers or codes. Go to the Zone Manager’s location and tell them how much you want to add. The Zone Manager looks you up by your full phone number or your invite code (it’s under Profile, “My team and invitations”). The Zone Manager checks your name, you pay in cash, and they confirm. If your city pays in local currency, the Zone Manager tells you the amount at the day’s rate. The balance reaches your account right away. You get a notification with the receipt number, and the top-up shows under Earnings, in “Balance for fees.” Pay only the amount you’re adding. The Zone Manager doesn’t charge you anything extra for the top-up. If someone asks for more, message us through Help. Under Earnings, in your wallet, “Divoox team in your city” shows the Zone Manager and the Operations Managers in your city who serve your vehicle, with their address, hours and a button to message them on WhatsApp before you go. They are also in Account, under “Your zone and support”. If the Zone Manager made a mistake, they can reverse the top-up within its first 10 minutes, as long as you haven’t used that balance. You get a notification and they hand your money back."
  },
  {
   "idioma": "en",
@@ -5975,11 +6134,11 @@ export const DOCS_PUBLICOS: readonly GuiaPublica[] = [
   "pasos": [
    "Go online and wait for an offer. Check the earnings and route, and tap “Accept”.",
    "Go to the pickup point and slide the bar “Slide when you arrive” when you’re there.",
-   "Offer the rider a helmet, confirm it in the app and enter their code if the app asks for it.",
+   "Enter the rider’s code if the app asks for it. A friendly tip: bring a helmet for your rider.",
    "Take them to their destination and tap “End”. For cash rides, collect the total the app shows.",
    "If the rider cancels late or doesn’t show up, the fee is yours."
   ],
-  "cuerpo": "Each offer shows you, before you accept, what you earn, where you pick up, where you’re going, how long it takes and how the rider pays. When you arrive, slide the bar “Slide when you arrive”. The rider has a few minutes of included wait time; if they don’t show up, you can close the ride as a no-show and you get the fee. To start, confirm the rider is wearing a helmet and, if the city uses it, enter the code they tell you. When you reach the destination, tap “End”."
+  "cuerpo": "Each offer shows you, before you accept, what you earn, where you pick up, where you’re going, how long it takes and how the rider pays. When you arrive, slide the bar “Slide when you arrive”. The rider has a few minutes of included wait time; if they don’t show up, you can close the ride as a no-show and you get the fee. To start, if the city uses it, enter the code the rider tells you. A tip: bring a helmet for your rider. When you reach the destination, tap “End”."
  },
  {
   "idioma": "en",
@@ -6151,6 +6310,25 @@ export const DOCS_PUBLICOS: readonly GuiaPublica[] = [
  },
  {
   "idioma": "en",
+  "ruta": "drivers/list-your-ambulance",
+  "titulo": "List your ambulance",
+  "resumen": "If you own an ambulance, add it in Divoox Driver: customers in your area call you directly and agree on the price with you. You do not get rides in the app: they call your phone.",
+  "preguntas": [
+   "How do I list my ambulance on Divoox?",
+   "What documents does an ambulance need?",
+   "Who sets the price?"
+  ],
+  "pasos": [
+   "In Divoox Driver, open your account and add a vehicle.",
+   "Choose “Car” and then “Ambulance.”",
+   "Enter your details and the phone where you will be called.",
+   "Upload the photos, the health permit and the insurance.",
+   "Send it for review and wait for approval."
+  ],
+  "cuerpo": "In Divoox Driver, when you add a four-wheel vehicle, choose “Ambulance” as the type. Enter the make, model, year, color and plate, and the phone number where you want to be called. Upload the usual photos and documents and, besides, the ambulance health permit and insurance. Without both, it is not approved. Our team reviews the papers. When the ambulance is approved, it shows to customers in your area. When a customer sends you their location, you get a notice with their number and the place. You call them and agree on the price."
+ },
+ {
+  "idioma": "en",
   "ruta": "drivers/driver-water-refill",
   "titulo": "Deliver water jugs",
   "resumen": "A water jug order is picked up at the store and delivered to the customer’s door, like any other delivery.",
@@ -6251,7 +6429,7 @@ export const DOCS_PUBLICOS: readonly GuiaPublica[] = [
    "Type the PIN the rider tells you.",
    "Slide to start the ride."
   ],
-  "cuerpo": "For example: you get a ride request from a classroom on a campus in Michigan and security won’t let you in. You don’t need to go inside. On the ride screen, before you arrive, tap “Already with your rider? Start with their PIN.” If GPS says you’re far but you’ve already arrived (the rider’s pin was set in the wrong spot), you can still use “Slide when you arrive.” The rider gets an alert with sound and you both see the wait countdown. If you mark “Arrived” far from the pickup point and the ride doesn’t start with the rider’s PIN, the wait or cancellation fee isn’t charged automatically: our team reviews it. With the correct PIN, the ride starts as usual. Type the 4-digit PIN the rider sees in their app. On a motorcycle, confirm you’re wearing a helmet and offered one. Then slide to start the ride. With the correct PIN the ride starts at any distance from the pickup point. With a wrong PIN it doesn’t start and the attempt counts: you have 5. If you start less than 1 km (about 0.6 mi) from the pickup point, the price doesn’t change. If you start farther away, the rider sees the price from where you are in their app and accepts it. When they do, you get an alert and slide again to start. When the rider taps “I’m outside” or “Heading to the entrance,” you get an alert and see it in the ride chat."
+  "cuerpo": "For example: you get a ride request from a classroom on a campus in Michigan and security won’t let you in. You don’t need to go inside. On the ride screen, before you arrive, tap “Already with your rider? Start with their PIN.” If GPS says you’re far but you’ve already arrived (the rider’s pin was set in the wrong spot), you can still use “Slide when you arrive.” The rider gets an alert with sound and you both see the wait countdown. If you mark “Arrived” far from the pickup point and the ride doesn’t start with the rider’s PIN, the wait or cancellation fee isn’t charged automatically: our team reviews it. With the correct PIN, the ride starts as usual. Type the 4-digit PIN the rider sees in their app. Then slide to start the ride. With the correct PIN the ride starts at any distance from the pickup point. With a wrong PIN it doesn’t start and the attempt counts: you have 5. If you start less than 1 km (about 0.6 mi) from the pickup point, the price doesn’t change. If you start farther away, the rider sees the price from where you are in their app and accepts it. When they do, you get an alert and slide again to start. When the rider taps “I’m outside” or “Heading to the entrance,” you get an alert and see it in the ride chat."
  },
  {
   "idioma": "en",
@@ -6315,9 +6493,27 @@ export const DOCS_PUBLICOS: readonly GuiaPublica[] = [
  },
  {
   "idioma": "en",
+  "ruta": "drivers/rider-code",
+  "titulo": "Your rider code",
+  "resumen": "When the rider is already with you, tell them your code: they request the ride on Divoox and it comes only to you.",
+  "preguntas": [
+   "Where do I see my rider code?",
+   "What happens if I don’t accept a direct ride?",
+   "Do I earn the same on a direct ride?"
+  ],
+  "pasos": [
+   "Go online in Divoox Driver.",
+   "Open “Account” and tap “My rider code.”",
+   "Tell the rider your code or let them scan your QR.",
+   "Accept the “Direct ride” offer and do the ride as usual."
+  ],
+  "cuerpo": "It happens all the time at taxi stands: the rider gets in and you ask them to request the ride on Divoox. With your code, that ride comes to you, not to another driver nearby. Your code is in Divoox Driver, under “Account,” in “My rider code.” You see it in large numbers, to read it out, and with a QR the rider can scan with their camera. You can also send it on WhatsApp. When the rider requests with your code, the offer comes only to you for 1 minute and says “Direct ride” in large letters with their name. If you don’t accept, it goes to the nearest driver; you don’t lose anything for that. To receive it you must be online, free, and right by the pickup point. Each driver receives a few direct rides per hour, so nobody skips the line of the other drivers. The price, the fee, and your bonus are the usual ones. Charge only the price Divoox shows. When you accept, you become that rider’s trusted driver."
+ },
+ {
+  "idioma": "en",
   "ruta": "drivers/fleet-partner",
   "titulo": "Fleet Partner: your QR code and your fleet",
-  "resumen": "As a Fleet Partner you have your own code, link and QR code. Every driver who signs up with them joins your fleet, with any vehicle and no limit, and you see them in “My fleet.”",
+  "resumen": "As a Fleet Partner you have your own code, link and QR code. Every driver who signs up with them joins your fleet, with any vehicle and no limit, and you see them in “Fleet Partner.”",
   "preguntas": [
    "What is a Fleet Partner?",
    "How do I sign up drivers for my fleet?",
@@ -6326,12 +6522,12 @@ export const DOCS_PUBLICOS: readonly GuiaPublica[] = [
   ],
   "pasos": [
    "Ask the Divoox team for your Fleet Partner code.",
-   "Go to divoox.com/panel with your Divoox account and tap “My fleet.”",
+   "Go to divoox.com/panel with your Divoox account and tap “Fleet Partner.”",
    "Tap “Download my QR to print” or copy your link.",
    "Share the QR or the link with the drivers you want to bring on.",
-   "When they sign up, you see them in “My fleet” with their vehicle and status."
+   "When they sign up, you see them in “Fleet Partner” with their vehicle and status."
   ],
-  "cuerpo": "Divoox gives you your code, your link and a print-ready QR code. Put it up at your shop, on your vehicles, or send it by text message. Anyone who opens your link or scans your QR sees they are joining your fleet and creates a driver account with your code already filled in. They can also type it in Divoox Driver under “Invitation code.” Any vehicle works: motorcycle, cargo motorcycle, motorcycle with cart, car, pickup or truck. There is no maximum number of drivers. Every driver in your fleet is also part of their city’s Zone Manager team, who supports them day to day. Both happen at the same time. In “My fleet,” in your web panel, you see each driver with their vehicle and status: signed up, being verified, approved, and whether they are online now. The Divoox team verifies each driver. You simply see how it’s going."
+  "cuerpo": "Divoox gives you your code, your link and a print-ready QR code. Put it up at your shop, on your vehicles, or send it by text message. Anyone who opens your link or scans your QR sees they are joining your fleet and creates a driver account with your code already filled in. They can also type it in Divoox Driver under “Invitation code.” Any vehicle works: motorcycle, cargo motorcycle, motorcycle with cart, car, pickup or truck. There is no maximum number of drivers. Every driver in your fleet is also part of their city’s Zone Manager team, who supports them day to day. Both happen at the same time. Every driver in your fleet sees your name in their Divoox Driver app, under “Account”: “Your fleet: your name · Fleet Partner.” Your riders never see it. In “Fleet Partner,” in your web panel, you see each driver with their vehicle and status: signed up, being verified, approved, and whether they are online now. The Divoox team verifies each driver. You simply see how it’s going."
  },
  {
   "idioma": "en",
@@ -6351,7 +6547,7 @@ export const DOCS_PUBLICOS: readonly GuiaPublica[] = [
    "If it was an accident, slide that service’s card again.",
    "To end your day, slide “Slide to go offline.”"
   ],
-  "cuerpo": "More services online means less time waiting. When you go online, you’re available for every service you’re approved for in your city, just like the biggest delivery and rideshare apps. At the top you see a dark card with a pulsing green light: “Online for 3 services. Waiting for your next offer.” Below it are today’s earnings and your list of services. Each service that’s online shows in green, with its light and three arrows that point the way to swipe. To turn a service on, slide its card from left to right all the way (“Slide → to go online”). The first time in a session, the app asks for your location. To turn everything on at once, slide “Slide to go online.” A tap won’t take you online, and if you let go halfway the circle slides back, so your phone can’t go online from your pocket. To turn a service off, drag its icon all the way to the right and let go. If you let go early, the card slides back and you stay online, so an accidental tap with the phone in your pocket or on the bike mount won’t take you offline. When it goes offline, a notice shows at the bottom for a few seconds: “Food is offline. Everything else is still on. To go back online, slide its card.” If it was an accident, slide that service’s card again. When you accept an offer, your other services pause: nothing else comes in until you drop off. The top of the screen always says so (“You’re delivering a food order”), and a gray strip shows what’s paused. When you finish, everything comes back on by itself. Services you don’t have yet show “Add this service,” and the ones under review tell you what’s mi…"
+  "cuerpo": "More services online means less time waiting. When you go online, you’re available for every service you’re approved for in your city, just like the biggest delivery and rideshare apps. At the top you see a dark card with a pulsing green light: “Online for 3 services. Waiting for your next offer.” Below it are today’s earnings and your list of services. Each service that’s online shows in green, with its light and three arrows that point the way to swipe. To turn a service on, slide its card from left to right all the way (“Slide → to go online”). The first time in a session, the app asks for your location. To turn everything on at once, slide “Slide to go online”: you go online in one swipe for everything in your area that you’re approved for (motorcycle rides, food, A-to-B deliveries and store shopping). A tap won’t take you online, and if you let go halfway the circle slides back, so your phone can’t go online from your pocket. If you don’t want one, turn it off: drag its icon all the way to the right and let go. What you turn off lasts only until you go offline: the next time you go online, you’re back on for everything. If you let go early, the card slides back and you stay online, so an accidental tap with the phone in your pocket or on the bike mount won’t take you offline. When it goes offline, a notice shows at the bottom for a few seconds: “Food is offline. Everything else is still on. To go back online, slide its card.” If it was an accident, slide that service’s card again. When you accept an offer, your other services pause: nothing else comes in until you dro…"
  },
  {
   "idioma": "en",

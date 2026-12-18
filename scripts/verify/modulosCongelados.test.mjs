@@ -411,8 +411,8 @@ describe('C-MODULOS-CONGELADOS: la lista real del repositorio', () => {
   );
   const raiz = new URL('../../', import.meta.url);
 
-  it('arranca en modo auditoría', () => {
-    expect(real.modo).toBe('auditoria');
+  it('está en auditoría o ya en bloqueo (el paso del 18 dic no rompe la verificación)', () => {
+    expect(['auditoria', 'bloqueo']).toContain(real.modo);
   });
 
   it('cada módulo tiene dueño, suplente, riesgo, semáforo doble, dependencias, candados y pruebas reales', () => {
@@ -436,11 +436,9 @@ describe('C-MODULOS-CONGELADOS: la lista real del repositorio', () => {
     }
   });
 
-  it('la billetera es de riesgo alto, y ella y Camila esperan su parte operacional por la base', () => {
+  it('la billetera y el propio candado son de riesgo alto', () => {
     const por = Object.fromEntries(real.modulos.map((m) => [m.id, m]));
     expect(por.billetera.riesgo).toBe('alto');
-    expect(por.billetera.operacional).toBe('pendiente');
-    expect(por.camila.operacional).toBe('pendiente');
     expect(por.candado.riesgo).toBe('alto');
   });
 

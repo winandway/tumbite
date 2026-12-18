@@ -27,6 +27,19 @@ type Tablero = {
     pendiente: number;
   }[];
   masStrikes: { id: string; nombre: string; strikes: number; debe: number; moneda: string }[];
+  deudas?: Deuda[];
+};
+type Deuda = {
+  id: string;
+  clienteId: string;
+  cliente: string;
+  motivo: 'cancelacion' | 'no_se_presento';
+  monto: number;
+  moneda: string;
+  estado: 'pendiente' | 'cobrada' | 'perdonada';
+  operacionId: string | null;
+  conductor: string | null;
+  creadoEn: string;
 };
 
 const T = {
@@ -51,6 +64,32 @@ const T = {
     guardar: 'Guardar reglas',
     guardado: 'Reglas guardadas.',
     error: 'No se pudo hacer. Inténtalo otra vez.',
+    cargos: 'Cargos a pasajeros',
+    cargosDetalle:
+      'Cada penalización, una por una. Si no le correspondía al pasajero, anúlala aquí: queda registrada con tu nombre y tu motivo. Un cargo pendiente se quita sin devolver nada; uno ya cobrado se anula y se devuelve (al pasajero como Saldo Divoox y al conductor que lo cobró, su descuento).',
+    sinCargos: 'No hay cargos en este período.',
+    motivoNoShow: 'No se presentó',
+    motivoCancel: 'Cancelación',
+    pendienteEstado: 'Pendiente',
+    cobradaEstado: 'Cobrada',
+    anuladaEstado: 'Anulada',
+    conductor: 'conductor',
+    anular: 'Anular cargo',
+    anularDevolver: 'Anular y devolver',
+    motivoAnular: 'Motivo (queda en el registro, mínimo 10 letras)',
+    confirmarPendiente: 'Confirmar: anular el cargo',
+    confirmarCobrada: 'Confirmar: anular y devolver el dinero',
+    cancelar: 'Cancelar',
+    anulado: 'Cargo anulado.',
+    yaAnulado: 'Ese cargo ya estaba anulado; no se devolvió dos veces.',
+    todosPendientes: 'Quitar todos los cargos pendientes',
+    todosCobrados: 'Anular y devolver todos los cobrados',
+    loteDetalle:
+      'Para todos a la vez: los pendientes quedan en cero (nadie debe nada) y los ya cobrados se devuelven como Saldo Divoox.',
+    confirmarLotePendientes: 'Confirmar: quitar todos los pendientes',
+    confirmarLoteCobrados: 'Confirmar: anular y devolver todos los cobrados',
+    loteListo: 'Listo. Cargos anulados:',
+    loteFallidas: 'No se pudieron anular:',
   },
   en: {
     titulo: 'Ride cancellations',
@@ -73,8 +112,219 @@ const T = {
     guardar: 'Save rules',
     guardado: 'Rules saved.',
     error: 'That did not work. Try again.',
+    cargos: 'Rider charges',
+    cargosDetalle:
+      'Every penalty, one by one. If it was not the rider’s fault, cancel it here: it is recorded with your name and your reason. A pending charge is removed with nothing to refund; one already collected is canceled and refunded (to the rider as Divoox balance and to the driver who collected it, their deduction).',
+    sinCargos: 'No charges in this period.',
+    motivoNoShow: 'No-show',
+    motivoCancel: 'Cancellation',
+    pendienteEstado: 'Pending',
+    cobradaEstado: 'Collected',
+    anuladaEstado: 'Canceled',
+    conductor: 'driver',
+    anular: 'Cancel charge',
+    anularDevolver: 'Cancel and refund',
+    motivoAnular: 'Reason (kept in the record, at least 10 letters)',
+    confirmarPendiente: 'Confirm: cancel the charge',
+    confirmarCobrada: 'Confirm: cancel and refund the money',
+    cancelar: 'Back',
+    anulado: 'Charge canceled.',
+    yaAnulado: 'That charge was already canceled; nothing was refunded twice.',
+    todosPendientes: 'Remove all pending charges',
+    todosCobrados: 'Cancel and refund all collected charges',
+    loteDetalle:
+      'For everyone at once: pending charges go to zero (nobody owes anything) and collected ones are refunded as Divoox balance.',
+    confirmarLotePendientes: 'Confirm: remove all pending charges',
+    confirmarLoteCobrados: 'Confirm: cancel and refund all collected charges',
+    loteListo: 'Done. Charges canceled:',
+    loteFallidas: 'Could not cancel:',
   },
 };
+
+/**
+ * C-UN-VIAJE-UN-CONDUCTOR (17 dic 2026) — todos los países. Lista de cargos a pasajeros con el botón
+ * «Anular cargo» (pendiente: no hay nada que devolver) o «Anular y devolver» (ya cobrado). Pide motivo
+ * y confirmación; lo hace una persona con permiso de reembolsos, nunca una ruta suelta.
+ */
+function CargosAPasajeros({
+  idioma,
+  deudas,
+  alAnular,
+}: {
+  idioma: Idioma;
+  deudas: Deuda[];
+  alAnular: () => Promise<unknown>;
+}) {
+  const t = enIdioma(T, idioma);
+  const puede = usePermisos().puedeVer('dinero.reembolsar');
+  const [abierta, setAbierta] = useState<string | null>(null);
+  const [motivo, setMotivo] = useState('');
+  const [aviso, setAviso] = useState('');
+  const [ocupado, setOcupado] = useState(false);
+  const [lote, setLote] = useState<'pendientes' | 'cobradas' | null>(null);
+
+  async function anularLote(alcance: 'pendientes' | 'cobradas') {
+    setAviso('');
+    setOcupado(true);
+    try {
+      const r = await api.pedir<{ anuladas: number; fallidas: { id: string; error: string }[] }>(
+        'POST',
+        '/datos/admin/deudas-pasajero/anular-todas',
+        { alcance, motivo: motivo.trim() },
+      );
+      setAviso(
+        `${t.loteListo} ${r.anuladas}.` +
+          (r.fallidas.length ? ` ${t.loteFallidas} ${r.fallidas.length}.` : ''),
+      );
+      setLote(null);
+      setMotivo('');
+      await alAnular();
+    } catch (x) {
+      setAviso(x instanceof ErrorApi ? x.message : t.error);
+    } finally {
+      setOcupado(false);
+    }
+  }
+
+  async function anular(d: Deuda) {
+    setAviso('');
+    setOcupado(true);
+    try {
+      const r = await api.pedir<{ repetida: boolean }>(
+        'POST',
+        `/datos/admin/deudas-pasajero/${d.id}/anular`,
+        { motivo: motivo.trim(), devolverAlPasajero: d.estado === 'cobrada' },
+      );
+      setAviso(r.repetida ? t.yaAnulado : t.anulado);
+      setAbierta(null);
+      setMotivo('');
+      await alAnular();
+    } catch (x) {
+      setAviso(x instanceof ErrorApi ? x.message : t.error);
+    } finally {
+      setOcupado(false);
+    }
+  }
+
+  const estadoTexto = (e: Deuda['estado']) =>
+    e === 'pendiente' ? t.pendienteEstado : e === 'cobrada' ? t.cobradaEstado : t.anuladaEstado;
+  return (
+    <>
+      <h3>{t.cargos}</h3>
+      <p className="pd-detalle">{t.cargosDetalle}</p>
+      {puede ? (
+        <div data-testid="cargos-lote">
+          <p className="pd-detalle">{t.loteDetalle}</p>
+          {lote ? (
+            <div>
+              <label>
+                {t.motivoAnular}
+                <input
+                  type="text"
+                  value={motivo}
+                  maxLength={300}
+                  onChange={(e) => setMotivo(e.target.value)}
+                  data-testid="motivo-lote"
+                />
+              </label>
+              <button
+                type="button"
+                className="boton"
+                disabled={ocupado || motivo.trim().length < 10}
+                onClick={() => void anularLote(lote)}
+              >
+                {lote === 'pendientes' ? t.confirmarLotePendientes : t.confirmarLoteCobrados}
+              </button>{' '}
+              <button type="button" onClick={() => setLote(null)}>
+                {t.cancelar}
+              </button>
+            </div>
+          ) : (
+            <>
+              <button
+                type="button"
+                onClick={() => {
+                  setLote('pendientes');
+                  setAbierta(null);
+                  setMotivo('');
+                  setAviso('');
+                }}
+              >
+                {t.todosPendientes}
+              </button>{' '}
+              <button
+                type="button"
+                onClick={() => {
+                  setLote('cobradas');
+                  setAbierta(null);
+                  setMotivo('');
+                  setAviso('');
+                }}
+              >
+                {t.todosCobrados}
+              </button>
+            </>
+          )}
+        </div>
+      ) : null}
+      {deudas.length ? (
+        <ul className="tabulador-lista" data-testid="cargos-pasajeros">
+          {deudas.map((d) => (
+            <li key={d.id} data-testid={`cargo-${d.id}`}>
+              <b>{d.cliente}</b> · {d.motivo === 'no_se_presento' ? t.motivoNoShow : t.motivoCancel}{' '}
+              · <b>{montoATexto(d.monto, d.moneda)}</b> · {estadoTexto(d.estado)}
+              {d.conductor ? ` · ${t.conductor}: ${d.conductor}` : ''} · {d.creadoEn.slice(0, 10)}
+              {puede && d.estado !== 'perdonada' ? (
+                abierta === d.id ? (
+                  <div>
+                    <label>
+                      {t.motivoAnular}
+                      <input
+                        type="text"
+                        value={motivo}
+                        maxLength={300}
+                        onChange={(e) => setMotivo(e.target.value)}
+                        data-testid={`motivo-${d.id}`}
+                      />
+                    </label>
+                    <button
+                      type="button"
+                      className="boton"
+                      disabled={ocupado || motivo.trim().length < 10}
+                      onClick={() => void anular(d)}
+                    >
+                      {d.estado === 'cobrada' ? t.confirmarCobrada : t.confirmarPendiente}
+                    </button>{' '}
+                    <button type="button" onClick={() => setAbierta(null)}>
+                      {t.cancelar}
+                    </button>
+                  </div>
+                ) : (
+                  <>
+                    {' '}
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setAbierta(d.id);
+                        setMotivo('');
+                        setAviso('');
+                      }}
+                    >
+                      {d.estado === 'cobrada' ? t.anularDevolver : t.anular}
+                    </button>
+                  </>
+                )
+              ) : null}
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p>{t.sinCargos}</p>
+      )}
+      {aviso ? <p role="status">{aviso}</p> : null}
+    </>
+  );
+}
 
 export function TableroCancelaciones({ idioma }: { idioma: Idioma }) {
   const t = enIdioma(T, idioma);
@@ -143,6 +393,7 @@ export function TableroCancelaciones({ idioma }: { idioma: Idioma }) {
       ) : (
         <p>{t.nadie}</p>
       )}
+      <CargosAPasajeros idioma={idioma} deudas={d.deudas ?? []} alAnular={cargar} />
       <h3>{t.reglas}</h3>
       <label>
         {t.aviso}

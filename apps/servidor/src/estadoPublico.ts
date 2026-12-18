@@ -2,11 +2,14 @@
 import {
   COMPONENTES_ESTADO,
   DIAS_HISTORIAL_ESTADO,
+  MINUTOS_ENTRE_MEDICIONES,
   MS_MEDICION_VIGENTE,
   NIVEL_DE_GRAVEDAD,
   NOMBRES_COMPONENTES,
   NOMBRES_NIVEL,
   MINUTOS_PARA_DISPONIBILIDAD,
+  COMPONENTES_CENTRALES,
+  nivelDelDia,
   type ActualizacionPublica,
   type ComponenteEstado,
   type DiaEstado,
@@ -19,6 +22,7 @@ import {
   peorNivel,
 } from '@tumbite/compartido';
 import { nuevoId } from './cripto';
+import type { Env } from './env';
 import { VERSION_SERVIDOR } from './version';
 
 /**
@@ -47,7 +51,7 @@ export const UMBRAL_SATURACION = { degradado: 15, caida: 60 } as const;
 export const UMBRAL_BASE_DEGRADADA = 1;
 /** Minutos sin errores para pasar un incidente automático a «Vigilando» y luego a «Resuelto». */
 export const MINUTOS_PARA_VIGILAR = 10;
-export const MINUTOS_PARA_RESOLVER = 30;
+export const MINUTOS_PARA_RESOLVER = 15;
 /** Cuánto vive la respuesta pública en memoria (y en el borde). */
 export const CACHE_ESTADO_MS = 45_000;
 /** Un mantenimiento de publicación dura como mucho esto si nadie lo cierra. */
@@ -62,7 +66,7 @@ export const MINUTOS_SIN_ESTADO_PUBLICO: readonly number[] = [20, 30, 40];
 export const estadoPublicoToca = (ahora: Date = new Date()) =>
   !MINUTOS_SIN_ESTADO_PUBLICO.includes(ahora.getUTCMinutes());
 
-const SATURACION =
+export const SATURACION =
   /overloaded|too many requests|database is locked|D1_ERROR|storage operation exceeded|Network connection lost|exceeded its CPU/i;
 
 /** A qué componente público pertenece una ruta del servidor (solo para contar; nunca se publica). */
@@ -232,7 +236,29 @@ export type Medicion = {
   niveles: Record<ComponenteEstado, NivelEstado>;
   /** Solo para el superadmin: qué se midió, en números (nunca sale al público). */
   detalle: Record<ComponenteEstado, string>;
+  /**
+   * C-ESTADO-AVISA-EQUIPO: el nivel del que ya se avisó al equipo (amarillo o rojo), o null. Viaja
+   * dentro de la medición guardada: comparar no escribe ninguna fila más.
+   */
+  aviso?: 'degradado' | 'caida' | null;
+  /**
+   * C-ESTADO-RAFAGA-CORTA: los servicios en «interrupción» en esta medición Y en la anterior. Una
+   * ráfaga de segundos que no se repite no es una caída: en público sale como «lentitud».
+   */
+  confirmada?: ComponenteEstado[];
 };
+
+/**
+ * C-ESTADO-RAFAGA-CORTA (16 dic 2026, Richard por Gerencia): lo que ve el público de una medición.
+ * «Interrupción» solo si se repitió en dos mediciones seguidas (diez minutos); una sola es «lentitud».
+ * El equipo sí se entera de la primera (C-ESTADO-AVISA-EQUIPO usa los niveles sin tocar).
+ */
+export function nivelesPublicos(m: Medicion): Medicion['niveles'] {
+  const firmes = new Set(m.confirmada ?? []);
+  const n = { ...m.niveles };
+  for (const c of COMPONENTES_ESTADO) if (n[c] === 'caida' && !firmes.has(c)) n[c] = 'degradado';
+  return n;
+}
 
 const proporcion = (parte: number, total: number) => (total > 0 ? parte / total : 0);
 const nivelPorProporcion = (
@@ -267,12 +293,17 @@ async function leerSenales(db: D1Database): Promise<Lecturas> {
           AND estado IN ('aceptada', 'rechazada', 'vencida') AND creada_en > datetime('now', '-15 minutes')`,
     ),
     db.prepare(
-      `SELECT COUNT(*) AS total, COALESCE(SUM(estado = 'vencida'), 0) AS vencidas,
-              COALESCE(SUM(aviso_estado IS NOT NULL), 0) AS avisos,
-              COALESCE(SUM(aviso_estado = 'no_enviado'), 0) AS sin_aviso
-         FROM ofertas_operacion
-        WHERE rowid > (SELECT COALESCE(MAX(rowid), 0) - 500 FROM ofertas_operacion)
-          AND estado IN ('aceptada', 'rechazada', 'vencida') AND creada_en > datetime('now', '-15 minutes')`,
+      `SELECT COUNT(*) AS total,
+              COALESCE(SUM(CASE WHEN aceptadas = 0 AND vencidas > 0 THEN 1 ELSE 0 END), 0) AS vencidas,
+              COALESCE(SUM(avisos), 0) AS avisos, COALESCE(SUM(sin_aviso), 0) AS sin_aviso
+         FROM (SELECT operacion_id, COALESCE(SUM(estado = 'aceptada'), 0) AS aceptadas,
+                      COALESCE(SUM(estado = 'vencida'), 0) AS vencidas,
+                      COALESCE(SUM(aviso_estado IS NOT NULL), 0) AS avisos,
+                      COALESCE(SUM(aviso_estado = 'no_enviado'), 0) AS sin_aviso
+                 FROM ofertas_operacion
+                WHERE rowid > (SELECT COALESCE(MAX(rowid), 0) - 500 FROM ofertas_operacion)
+                  AND estado IN ('aceptada', 'rechazada', 'vencida') AND creada_en > datetime('now', '-15 minutes')
+                GROUP BY operacion_id)`,
     ),
     db.prepare(
       `SELECT COUNT(*) AS n FROM ofertas_operacion
@@ -355,7 +386,7 @@ export async function medir(db: D1Database, ahora = Date.now()): Promise<Medicio
     sube(
       'despacho',
       nivelPorProporcion(vencidas, total, U.despacho),
-      `${vencidas} de ${total} ofertas vencidas en 15 min (${pct(vencidas, total)})`,
+      `${vencidas} de ${total} pedidos o viajes sin conductor en 15 min (${pct(vencidas, total)})`,
     );
     sube(
       'despacho',
@@ -410,9 +441,6 @@ export async function medir(db: D1Database, ahora = Date.now()): Promise<Medicio
   return { en: new Date(ahora).toISOString(), niveles, detalle };
 }
 
-/** Cuántos minutos de problema hacen falta para pintar el día de amarillo o rojo. */
-export const MINUTOS_PARA_PINTAR_DIA = 5;
-
 /** El día guardado: minutos medidos, degradados y caídos por servicio, y la última medición. */
 type DiaGuardado = {
   m: Partial<Record<ComponenteEstado, [number, number, number]>>;
@@ -428,8 +456,11 @@ const leerDia = (json: string | null | undefined): DiaGuardado => {
   }
 };
 
-/** Un hueco más largo que esto entre dos mediciones guardadas no se da por medido. */
-const MINUTOS_HUECO_MEDIDO = 65;
+/**
+ * Un hueco más largo que esto entre dos mediciones guardadas no se da por medido (el mismo plazo
+ * después del cual la página pasa a gris: C-ESTADO-MEDICION-10-MIN).
+ */
+const MINUTOS_HUECO_MEDIDO = MS_MEDICION_VIGENTE / 60_000;
 const minutoDe = (iso: string) => Math.floor(Date.parse(iso) / 60_000);
 const mismosNiveles = (a: Medicion, b: Medicion) =>
   COMPONENTES_ESTADO.every((c) => a.niveles[c] === b.niveles[c]);
@@ -447,12 +478,91 @@ function sumarMinutos(m: DiaGuardado['m'], niveles: Medicion['niveles'], n: numb
 }
 
 /**
- * Guarda la medición, como la conciliación de billeteras (C-RELOJ-OCIOSO-SIN-ESCRITURAS): UNA
- * escritura solo si algo cambió de nivel, o una vez por hora; un minuto sin cambios no escribe. Los
- * minutos entre dos guardadas tenían los niveles de la anterior (si hubieran cambiado, se habría
- * guardado), y así se cuentan. Devuelve si escribió.
+ * C-ESTADO-MEDICION-10-MIN: ¿toca medir? Una sola lectura (la fila más reciente): sí si no hay
+ * medición o la última tiene 10 minutos o más. Si falla la lectura, mide (mejor medir de más).
+ */
+export async function medicionLeToca(db: D1Database, ahora = Date.now()): Promise<boolean> {
+  const fila = await db
+    .prepare('SELECT datos FROM estado_dias ORDER BY fecha DESC LIMIT 1')
+    .first<{ datos: string }>()
+    .catch(() => null);
+  const u = leerDia(fila?.datos).u;
+  if (!u) return true;
+  return Math.floor(ahora / 60_000) - minutoDe(u.en) >= MINUTOS_ENTRE_MEDICIONES;
+}
+
+/**
+ * Guarda la medición (C-RELOJ-OCIOSO-SIN-ESCRITURAS): una escritura por medición, y se mide cada
+ * 10 minutos (C-ESTADO-MEDICION-10-MIN), así que son seis por hora como mucho. Cada medición vale
+ * por los minutos hasta la siguiente, como un monitor que comprueba cada pocos minutos; un hueco de
+ * más de 30 minutos no se da por medido. Devuelve si escribió.
  */
 export async function guardarMedicion(db: D1Database, med: Medicion): Promise<boolean> {
+  return (await guardarMedicionConAviso(db, med)).escribio;
+}
+
+/**
+ * C-ESTADO-AVISA-EQUIPO: lo que cambió para el equipo con esta medición. Entra en amarillo con dos
+ * mediciones seguidas en amarillo; en rojo con una sola; vuelve cuando el estado general es verde.
+ * Un aviso al entrar y otro al volver, nunca uno por medición.
+ */
+export type TransicionEstado = {
+  tipo: 'entra' | 'vuelve';
+  nivel: 'degradado' | 'caida';
+  /** Desde cuándo dura el problema (la primera medición no verde seguida). */
+  desde: string;
+  en: string;
+  /** Los servicios que no están en verde, con lo que se midió (solo para el equipo). */
+  culpables: { componente: ComponenteEstado; nivel: NivelEstado; detalle: string }[];
+};
+
+/** El estado general de una medición: el peor de los servicios medidos (sin «sin datos»). */
+export function generalDeMedicion(m: Medicion): NivelEstado {
+  const medidos: NivelEstado[] = COMPONENTES_ESTADO.map((c) => m.niveles[c]).filter(
+    (n) => n !== 'sin_datos',
+  );
+  return medidos.reduce<NivelEstado>((a, b) => peorNivel(a, b), medidos[0] ?? 'sin_datos');
+}
+
+/** Decide el aviso con la medición anterior (si es seguida) y la de ahora. Pura: no lee ni escribe. */
+export function decidirAviso(
+  previa: Medicion | undefined,
+  seguida: boolean,
+  med: Medicion,
+): { aviso: 'degradado' | 'caida' | null; transicion: TransicionEstado | null } {
+  const yaAvisado = previa?.aviso ?? null;
+  const ahora = generalDeMedicion(med);
+  const antes = previa && seguida ? generalDeMedicion(previa) : null;
+  const culpables = COMPONENTES_ESTADO.filter(
+    (c) => med.niveles[c] === 'degradado' || med.niveles[c] === 'caida',
+  ).map((c) => ({ componente: c, nivel: med.niveles[c], detalle: med.detalle[c] ?? '' }));
+  const t = (tipo: 'entra' | 'vuelve', nivel: 'degradado' | 'caida'): TransicionEstado => ({
+    tipo,
+    nivel,
+    desde: med.desde ?? previa?.desde ?? med.en,
+    en: med.en,
+    culpables,
+  });
+  if (ahora === 'caida' && yaAvisado !== 'caida')
+    return { aviso: 'caida', transicion: t('entra', 'caida') };
+  if (ahora === 'degradado' && antes === 'degradado' && !yaAvisado)
+    return { aviso: 'degradado', transicion: t('entra', 'degradado') };
+  if (ahora === 'operativo' && yaAvisado)
+    return {
+      aviso: null,
+      transicion: { ...t('vuelve', yaAvisado), desde: previa?.desde ?? med.en },
+    };
+  return { aviso: yaAvisado, transicion: null };
+}
+
+export async function guardarMedicionConAviso(
+  db: D1Database,
+  med: Medicion,
+): Promise<{
+  escribio: boolean;
+  transicion: TransicionEstado | null;
+  confirmada: ComponenteEstado[];
+}> {
   const fecha = med.en.slice(0, 10);
   // La fila más reciente: la de hoy, o la de ayer para seguir el «desde» pasada la medianoche.
   const fila = await db
@@ -462,19 +572,28 @@ export async function guardarMedicion(db: D1Database, med: Medicion): Promise<bo
   const u = previo.u;
   const hueco = u ? minutoDe(med.en) - minutoDe(u.en) : Infinity;
   const seguido = hueco >= 0 && hueco <= MINUTOS_HUECO_MEDIDO;
-  const cambio =
-    !u || !seguido || !mismosNiveles(u, med) || u.en.slice(0, 13) !== med.en.slice(0, 13);
-  if (!cambio) return false;
+  // C-ESTADO-RAFAGA-CORTA: «interrupción» firme solo si ya lo era en la medición anterior (otro minuto).
+  med.confirmada =
+    u && seguido && hueco >= 1
+      ? COMPONENTES_ESTADO.filter((c) => med.niveles[c] === 'caida' && u.niveles[c] === 'caida')
+      : [];
+  const confirmada = med.confirmada;
+  // C-ESTADO-MEDICION-10-MIN: cada medición (una cada 10 minutos) queda guardada; dos en el mismo
+  // minuto, solo si cambió algo.
+  const cambio = !u || !seguido || !mismosNiveles(u, med) || hueco >= MINUTOS_ENTRE_MEDICIONES;
+  if (!cambio) return { escribio: false, transicion: null, confirmada };
   const mal = (m: Medicion) => COMPONENTES_ESTADO.some((c) => m.niveles[c] !== 'operativo');
   med.desde = mal(med) ? (u && seguido && mal(u) ? (u.desde ?? u.en) : med.en) : null;
+  const { aviso, transicion } = decidirAviso(u, seguido, med);
+  med.aviso = aviso;
   const dia: DiaGuardado = fila?.fecha === fecha ? previo : { m: {} };
   if (u && seguido && hueco > 0) {
     // Los minutos de en medio (de hoy) con los niveles de antes, y este con los de ahora.
     const medianoche = minutoDe(`${fecha}T00:00:00Z`);
     const desdeMinuto = Math.max(minutoDe(u.en) + 1, medianoche);
-    sumarMinutos(dia.m, u.niveles, minutoDe(med.en) - desdeMinuto);
-    sumarMinutos(dia.m, med.niveles, 1);
-  } else if (hueco !== 0) sumarMinutos(dia.m, med.niveles, 1);
+    sumarMinutos(dia.m, nivelesPublicos(u), minutoDe(med.en) - desdeMinuto);
+    sumarMinutos(dia.m, nivelesPublicos(med), 1);
+  } else if (hueco !== 0) sumarMinutos(dia.m, nivelesPublicos(med), 1);
   dia.u = med;
   // Día nuevo: se borran los de hace más de 120 días (las barras muestran 90). Una vez al día.
   if (fila?.fecha !== fecha)
@@ -486,51 +605,33 @@ export async function guardarMedicion(db: D1Database, med: Medicion): Promise<bo
     )
     .bind(fecha, JSON.stringify(dia))
     .run();
-  return true;
+  return { escribio: true, transicion, confirmada };
 }
 
 /**
  * Los días medidos de los últimos 90, la medición guardada más reciente y la hora de la última
- * comprobación: la última vuelta del reloj (su marca de cada minuto, que ya existe) si llegó después
- * de la guardada y dentro de su hora; si no, la de la guardada. Los minutos entre la guardada y la
- * última vuelta se cuentan aquí, en memoria (mirar no escribe).
+ * comprobación, que es la de esa medición (C-ESTADO-MEDICION-10-MIN: se guarda cada una, así que la
+ * hora es real; antes se tomaba la marca del reloj, que corre aunque la medición no corra).
  */
 export async function leerMediciones(db: D1Database): Promise<{
   porDia: Map<string, DiaGuardado['m']>;
   ultima: Medicion | null;
   comprobado: string | null;
 }> {
-  const [dias, marca] = await db.batch([
-    db.prepare(
+  const dias = await db
+    .prepare(
       `SELECT fecha, datos FROM estado_dias WHERE fecha >= date('now', '-${DIAS_HISTORIAL_ESTADO} days')
        ORDER BY fecha`,
-    ),
-    db.prepare("SELECT valor FROM config WHERE clave = 'reloj_marca'"),
-  ]);
+    )
+    .all<{ fecha: string; datos: string }>();
   const porDia = new Map<string, DiaGuardado['m']>();
   let ultima: Medicion | null = null;
-  for (const f of (dias?.results ?? []) as { fecha: string; datos: string }[]) {
+  for (const f of dias.results ?? []) {
     const d = leerDia(f.datos);
     porDia.set(f.fecha, d.m);
     if (d.u && (!ultima || d.u.en > ultima.en)) ultima = d.u;
   }
-  if (!ultima) return { porDia, ultima, comprobado: null };
-  const vuelta = String((marca?.results?.[0] as { valor?: string } | undefined)?.valor ?? '')
-    .split(' ')
-    .map((x) => x.slice(0, 16))
-    .filter((x) => /^\d{4}-\d\d-\d\dT\d\d:\d\d$/.test(x))
-    .sort()
-    .at(-1);
-  const enVuelta = vuelta ? `${vuelta}:00.000Z` : null;
-  const hueco = enVuelta ? minutoDe(enVuelta) - minutoDe(ultima.en) : -1;
-  if (!enVuelta || hueco <= 0 || hueco > MINUTOS_HUECO_MEDIDO)
-    return { porDia, ultima, comprobado: ultima.en };
-  const hoy = enVuelta.slice(0, 10);
-  const m = { ...(porDia.get(hoy) ?? {}) };
-  const desdeMinuto = Math.max(minutoDe(ultima.en) + 1, minutoDe(`${hoy}T00:00:00Z`));
-  sumarMinutos(m, ultima.niveles, minutoDe(enVuelta) + 1 - desdeMinuto);
-  porDia.set(hoy, m);
-  return { porDia, ultima, comprobado: enVuelta };
+  return { porDia, ultima, comprobado: ultima?.en ?? null };
 }
 
 // ─────────────────────────────── Incidentes guardados
@@ -677,36 +778,56 @@ export function diasDe(
     const finDia = Math.min(ini + DIA_MS, ahora);
     const fecha = new Date(ini).toISOString().slice(0, 10);
     const [medidos, degradados, caidos] = porDia.get(fecha)?.[componente] ?? [0, 0, 0];
-    let nivel: NivelEstado = medidos > 0 ? 'operativo' : 'sin_datos';
-    if (caidos >= MINUTOS_PARA_PINTAR_DIA) nivel = 'caida';
-    else if (caidos + degradados >= MINUTOS_PARA_PINTAR_DIA) nivel = 'degradado';
+    let hayIncidenteDia = false;
+    let minutosMayor = 0;
     let minutosIncidente = 0;
     let perdidoIncidente = 0;
+    const incidentesDia: string[] = [];
     for (const i of propios) {
       const a = Math.max(Date.parse(i.inicio), ini);
       const b = Math.min(i.fin ? Date.parse(i.fin) : ahora, finDia);
       if (b <= a) continue;
       const n = NIVEL_DE_GRAVEDAD[i.gravedad];
-      nivel = nivel === 'sin_datos' ? n : peorNivel(nivel, n);
+      hayIncidenteDia = true;
+      incidentesDia.push(i.id);
       const m = (b - a) / 60_000;
       minutosIncidente += m;
+      if (n === 'caida') minutosMayor += m;
       perdidoIncidente += n === 'caida' ? m : m * 0.3;
     }
     const perdidoMedido = caidos + degradados * 0.3;
     if (!medidoDesde && (medidos > 0 || minutosIncidente > 0)) medidoDesde = fecha;
+    // C-ESTADO-VENTANITA-DIA: lo observado y lo perdido de ESE día.
+    let obsDia = 0;
+    let perdDia = 0;
     if (medidos > 0) {
-      observados += medidos;
-      perdidos += Math.min(medidos, Math.max(perdidoMedido, perdidoIncidente));
+      obsDia = medidos;
+      perdDia = Math.min(medidos, Math.max(perdidoMedido, perdidoIncidente));
     } else if (minutosIncidente > 0) {
       // Sin medición ese día, pero el equipo registró el incidente: se observa el día entero.
-      observados += Math.max(0, (finDia - ini) / 60_000);
-      perdidos += perdidoIncidente;
+      obsDia = Math.max(0, (finDia - ini) / 60_000);
+      perdDia = Math.min(obsDia, perdidoIncidente);
     }
+    observados += obsDia;
+    perdidos += perdDia;
+    const dispDia =
+      obsDia > 0 ? Math.max(0, Math.floor((1 - perdDia / obsDia) * 10_000) / 100) : null;
+    // C-ESTADO-BARRA-SOSTENIDA: rojo solo con una caída confirmada y sostenida de un servicio central.
+    const nivel = nivelDelDia({
+      disponibilidad: dispDia,
+      central: COMPONENTES_CENTRALES.includes(componente),
+      minutosCaida: Math.max(caidos, minutosMayor),
+      hayIncidente: hayIncidenteDia,
+    });
     dias.push({
       fecha,
       nivel,
       minutos: Math.round(Math.max(minutosIncidente, caidos + degradados)),
       medidos,
+      disponibilidad: dispDia,
+      degradados,
+      caidos,
+      incidentes: incidentesDia,
     });
   }
   // C-ESTADO-DISPONIBILIDAD-MEDIDA: sin 24 horas observadas no hay porcentaje (sería presumir).
@@ -765,7 +886,7 @@ export async function calcularEstadoPublico(
   const ultima = mediciones.ultima;
   const comprobado = mediciones.comprobado;
   const vigente = !!ultima && !!comprobado && ahora - Date.parse(comprobado) <= MS_MEDICION_VIGENTE;
-  const niveles = vigente ? { ...ultima.niveles } : nivelesEn('sin_datos');
+  const niveles = vigente ? nivelesPublicos(ultima) : nivelesEn('sin_datos');
   let desde: string | null = null;
   for (const i of activos) {
     const n: NivelEstado =
@@ -964,6 +1085,20 @@ export async function crearIncidente(db: D1Database, n: NuevoIncidente): Promise
  * hora en que pasó (`en`), aunque se cargue después y en otro orden. El paso del incidente queda SIEMPRE
  * en el de su actualización más nueva; si esa cierra, el fin es su hora (o el `fin` dado).
  */
+/**
+ * C-ESTADO-RAFAGA-CORTA: cuando los errores pararon y el incidente automático pasa a «Vigilando», su
+ * gravedad baja a «menor»: la página marca lentitud (amarillo), no interrupción, hasta que se resuelva.
+ */
+async function bajarAGravedadMenor(db: D1Database, id: string): Promise<void> {
+  await db
+    .prepare(
+      "UPDATE estado_incidentes SET gravedad = 'menor', actualizado_en = datetime('now') WHERE id = ? AND gravedad <> 'menor'",
+    )
+    .bind(id)
+    .run();
+  olvidarCacheEstado(db);
+}
+
 export async function actualizarIncidente(
   db: D1Database,
   id: string,
@@ -1082,12 +1217,14 @@ export async function vueltaEstadoPublico(
   db: D1Database,
   ahora = Date.now(),
   version = VERSION_SERVIDOR.commit,
+  /** C-ESTADO-AVISA-EQUIPO: con el entorno, el equipo se entera al entrar en amarillo o rojo. */
+  env?: Env,
 ): Promise<{ abiertos: number; cambios: string[] }> {
   const cambios: string[] = [];
   const abiertos = (
     await db
       .prepare(
-        `SELECT i.id, i.tipo, i.origen, i.clave, i.estado, i.fin_previsto,
+        `SELECT i.id, i.tipo, i.origen, i.clave, i.estado, i.gravedad, i.fin_previsto,
                 (SELECT COUNT(*) FROM estado_actualizaciones a WHERE a.incidente_id = i.id AND a.creado_por != '') AS del_equipo,
                 (SELECT MAX(a.creado_en) FROM estado_actualizaciones a WHERE a.incidente_id = i.id AND a.estado = i.estado) AS ultima
          FROM estado_incidentes i WHERE i.estado NOT IN ('resuelto', 'completado')`,
@@ -1098,6 +1235,7 @@ export async function vueltaEstadoPublico(
         origen: string;
         clave: string | null;
         estado: EstadoIncidente;
+        gravedad: string;
         fin_previsto: string | null;
         del_equipo: number;
         ultima: string | null;
@@ -1125,11 +1263,19 @@ export async function vueltaEstadoPublico(
   const automatico = incidentesAbiertos.find((a) => a.origen === 'automatico' && !a.del_equipo);
   // C-ESTADO-MEDIDO: la medición del minuto queda guardada (una escritura) para la página y las barras.
   const med = await medir(db, ahora);
-  await guardarMedicion(db, med).catch((e: unknown) => {
+  const guardada = await guardarMedicionConAviso(db, med).catch((e: unknown) => {
     console.error('estado público: no se pudo guardar la medición', e);
+    return null;
   });
+  // C-ESTADO-AVISA-EQUIPO: solo al entrar en amarillo o rojo y al volver a verde.
+  if (guardada?.transicion && env) {
+    const { avisarEstadoEquipo } = await import('./estadoAvisos');
+    await avisarEstadoEquipo(env, db, guardada.transicion);
+    cambios.push(`aviso al equipo: ${guardada.transicion.tipo} ${guardada.transicion.nivel}`);
+  }
   const det = { sinDatos: false, desde: med.desde ?? med.en };
-  const caidos = COMPONENTES_ESTADO.filter((c) => med.niveles[c] === 'caida');
+  // C-ESTADO-RAFAGA-CORTA: el sistema abre un incidente solo con una interrupción que se repitió.
+  const caidos = guardada?.confirmada ?? [];
 
   // 2. Un componente cayó y nadie abrió un incidente: lo abre el sistema.
   if (caidos.length && !incidentesAbiertos.length) {
@@ -1164,9 +1310,12 @@ export async function vueltaEstadoPublico(
           textoEn: TEXTOS_AUTO.vigilandoEn,
           creadoPor: '',
         });
+        await bajarAGravedadMenor(db, automatico.id);
         cambios.push(`automático vigilando ${automatico.id}`);
       }
     } else if (automatico.estado === 'vigilando' && automatico.ultima) {
+      // Ya vigilando (los errores pararon): deja de pintar «interrupción» en la página.
+      if (automatico.gravedad !== 'menor') await bajarAGravedadMenor(db, automatico.id);
       const desdeVigilando = ahora - Date.parse(aIso(automatico.ultima));
       const quedan = MINUTOS_PARA_RESOLVER - MINUTOS_PARA_VIGILAR;
       if (desdeVigilando >= quedan * 60_000) {

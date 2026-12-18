@@ -15,7 +15,8 @@ import type { Env } from '../env';
 import { type MensajeAviso, enviarALosTelefonos } from '../notificaciones';
 import { type Variables, base, exigir } from '../sesion';
 import { ErrorDatos, leerCuerpo } from '../validar';
-import { minimosDe } from '../versionApp';
+import { minimoParaPlataforma, minimosDe, plataformaDeCabeceraApp } from '../versionApp';
+import { trabajoEnCurso } from '../appVieja';
 
 /**
  * C-AVISO-ACTUALIZAR (6 dic 2026, orden de Richard por Gerencia). La última versión aprobada en la
@@ -45,23 +46,35 @@ function appStoreDe(app: AppConVersion): string | null {
 
 type FilaVersion = { app: AppConVersion; ultima: string | null; minima: string | null };
 
+/**
+ * C-VERSION-MINIMA-POR-PLATAFORMA (17 dic 2026): lo que sirve para ESTA plataforma.
+ * - Sin plataforma (una app vieja que no la dice) o `android`: como siempre. La «mínima» de
+ *   Configuración y la variable son las de Google Play.
+ * - `ios`: la «mínima» de Configuración NO rige (es del número de Google Play; el iPhone manda «0.1.0»
+ *   en TestFlight). Solo vale la de la variable (`repartidor@ios=…`); sin ella, el iPhone no se corta.
+ *   Tampoco hay «última»: la de Google Play no dice nada de TestFlight ni del App Store.
+ * - `web`: ninguna.
+ */
 export async function versionesDe(
   db: D1Database,
   env: Pick<Env, 'APP_VERSION_MINIMA'>,
   app: AppConVersion,
+  plataforma: string | null = null,
 ): Promise<VersionesTienda> {
+  const tienda = { android: playDeApp(app), ios: appStoreDe(app) };
+  const variable = minimosDe(env.APP_VERSION_MINIMA);
+  if (plataforma === 'web') return { ultima: null, minima: null, tienda };
+  if (plataforma === 'ios') {
+    const deIos = minimoParaPlataforma(variable, app, 'ios');
+    return { ultima: null, minima: deIos ? deIos.join('.') : null, tienda };
+  }
   const f = await db
     .prepare('SELECT ultima, minima FROM versiones_app WHERE app = ?')
     .bind(app)
     .first<{ ultima: string | null; minima: string | null }>();
-  const variable = minimosDe(env.APP_VERSION_MINIMA);
-  const deVariable = variable.get(app) ?? variable.get('*');
+  const deVariable = minimoParaPlataforma(variable, app, plataforma);
   const minima = versionMayor(f?.minima ?? null, deVariable ? deVariable.join('.') : null);
-  return {
-    ultima: f?.ultima ?? null,
-    minima,
-    tienda: { android: playDeApp(app), ios: appStoreDe(app) },
-  };
+  return { ultima: f?.ultima ?? null, minima, tienda };
 }
 
 const esApp = (x: string): x is AppConVersion =>
@@ -71,7 +84,22 @@ versionesApp.get('/version-app/:app', async (c) => {
   const app = c.req.param('app');
   if (!esApp(app)) throw new ErrorDatos('Esa app no existe.', 'app', 404);
   c.header('cache-control', 'public, max-age=300');
-  return c.json(await versionesDe(base(c), c.env, app));
+  // La plataforma sale de la cabecera de la app o de «?plataforma=». El caché público lo separa.
+  const q = c.req.query('plataforma');
+  const plataforma =
+    plataformaDeCabeceraApp(c.req.header('x-tumbite-app')) ??
+    (q && /^(android|ios|web)$/.test(q) ? q : null);
+  c.header('vary', 'x-tumbite-app');
+  return c.json(await versionesDe(base(c), c.env, app, plataforma));
+});
+
+/**
+ * C-ACTUALIZAR-OBLIGATORIO: Driver pregunta, antes de mostrar la pantalla de actualizar que no se
+ * cierra, si tiene un viaje, pedido o ruta en curso. Si lo tiene, espera a que termine.
+ */
+versionesApp.get('/conductor/trabajo-en-curso', async (c) => {
+  const u = exigir(c);
+  return c.json({ enCurso: await trabajoEnCurso(base(c), u.id) });
 });
 
 versionesApp.get('/admin/versiones-app', async (c) => {
@@ -146,6 +174,7 @@ export async function avisarVersionNueva(env: Env, db: D1Database) {
       .prepare(
         `SELECT token, version, idioma FROM dispositivos
          WHERE app = ? AND activo = 1 AND version IS NOT NULL
+           AND plataforma <> 'ios' AND plataforma <> 'web'
            AND (aviso_version IS NULL OR aviso_version <> ?)
          LIMIT ${LOTE_AVISO_VERSION}`,
       )
@@ -180,6 +209,7 @@ export const TAREA_AVISO_VERSION = {
   nombre: 'aviso_version',
   critica: false,
   cada: 'media_hora' as const,
+  minuto: 26, // C-RELOJ-MEDIA-HORA-ESCALONADA
   // Hasta un lote por app: marcar los 100 teléfonos revisados de cada una.
   escriturasEsperadas: LOTE_AVISO_VERSION * APPS_CON_VERSION.length,
   correr: (env: Env, db: D1Database) => avisarVersionNueva(env, db),

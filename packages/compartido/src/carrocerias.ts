@@ -27,6 +27,8 @@ export const CARROCERIAS = [
   // C-CARGA-REFRIGERADA (13 dic 2026): camión con equipo de frío (cava fría).
   'camion_refrigerado',
   'camion_mudanza',
+  // C-AMBULANCIA (17 dic 2026): ambulancia privada. Ni pasajeros ni carga: solo directorio de la zona.
+  'ambulancia',
 ] as const;
 export type Carroceria = (typeof CARROCERIAS)[number];
 
@@ -65,6 +67,7 @@ const ETIQUETAS: Record<Carroceria, { es: string; en: string }> = {
   camion_cerrado: { es: 'Camión cerrado', en: 'Box truck' },
   camion_refrigerado: { es: 'Camión refrigerado', en: 'Refrigerated truck' },
   camion_mudanza: { es: 'Camión de mudanza', en: 'Moving truck' },
+  ambulancia: { es: 'Ambulancia', en: 'Ambulance' },
 };
 
 /** Una línea de ayuda debajo de cada opción al registrar el vehículo. */
@@ -81,6 +84,10 @@ const AYUDAS: Record<Carroceria, { es: string; en: string }> = {
   camion_cerrado: { es: 'Carga en caja cerrada', en: 'Cargo in a closed box' },
   camion_refrigerado: { es: 'Cava con equipo de frío', en: 'Box with a cooling unit' },
   camion_mudanza: { es: 'Mudanzas completas', en: 'Full moves' },
+  ambulancia: {
+    es: 'Traslado de pacientes: el cliente te llama',
+    en: 'Patient transport: customers call you',
+  },
 };
 
 export const esCarroceria = (x: unknown): x is Carroceria =>
@@ -298,6 +305,8 @@ export function plazasDelModelo(marca: string, modelo: string): number | null {
  */
 export const PAPELES_DE_CARROCERIA: Readonly<Partial<Record<Carroceria, readonly string[]>>> = {
   camion_refrigerado: ['foto_equipo_frio', 'permiso_sanitario'],
+  // C-AMBULANCIA: el permiso sanitario de la ambulancia (el seguro es un papel común del vehículo).
+  ambulancia: ['permiso_sanitario'],
 };
 
 export function papelesDeCarroceria(carroceria: string | null | undefined): readonly string[] {

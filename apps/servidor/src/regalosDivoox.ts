@@ -825,6 +825,7 @@ type FilaRevision = {
   cliente: string | null;
   conductor: string | null;
   resolvio: string | null;
+  ciudad: string | null;
 };
 
 /** Los regalos en revisión (lo pendiente primero) y lo resuelto en los últimos 30 días. */
@@ -832,10 +833,16 @@ export async function revisionesRegalo(db: D1Database) {
   const { results } = await db
     .prepare(
       `SELECT r.uso_id, r.operacion_id, r.codigo, r.conductor_id, r.monto, r.moneda, r.motivos, r.detalle, r.estado, r.nota,
-              r.creado_en, r.resuelto_en, cli.nombre AS cliente, con.nombre AS conductor, eq.nombre AS resolvio
+              r.creado_en, r.resuelto_en, cli.nombre AS cliente, con.nombre AS conductor, eq.nombre AS resolvio,
+              COALESCE(zo.nombre, zr.nombre, zb.nombre) AS ciudad
          FROM regalos_en_revision r
          LEFT JOIN usuarios cli ON cli.id = r.cliente_id LEFT JOIN usuarios con ON con.id = r.conductor_id
          LEFT JOIN usuarios eq ON eq.id = r.resuelto_por
+         LEFT JOIN operaciones o ON o.id = r.operacion_id
+         LEFT JOIN zonas zo ON zo.id = o.zona_id
+         LEFT JOIN repartidores rp ON rp.usuario_id = r.conductor_id
+         LEFT JOIN zonas zr ON zr.id = rp.zona_id
+         LEFT JOIN zonas zb ON zb.id = rp.zona_base_id
         WHERE r.estado = 'pendiente' OR r.creado_en > datetime('now', '-30 days')
         ORDER BY (r.estado = 'pendiente') DESC, r.creado_en DESC LIMIT 100`,
     )
@@ -856,6 +863,8 @@ export async function revisionesRegalo(db: D1Database) {
     creadoEn: r.creado_en,
     resueltoEn: r.resuelto_en,
     resolvio: r.resolvio,
+    /** La ciudad del viaje; si no la hay, la del conductor (C-TARJETA-POR-CASO). */
+    ciudad: r.ciudad,
   }));
 }
 

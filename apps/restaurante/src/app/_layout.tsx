@@ -6,6 +6,7 @@ import {
   fijarPantallaCarga,
   SesionProvider,
   AvisoVersion,
+  RegionNoDisponible,
   SobreLosBotones,
   PantallaConFallo,
   registrarAtrapaFallos,
@@ -57,6 +58,8 @@ export default function Raiz() {
           <Stack screenOptions={{ headerShown: false }} />
           {/* C-AVISO-ACTUALIZAR: versión nueva en la tienda o instalada sin la tienda. */}
           <AvisoVersion app="restaurante" />
+          {/* C-GEOBLOQUEO-SANCIONES: «Divoox no está disponible en tu región» tapa la app entera. */}
+          <RegionNoDisponible />
           {/* Tramo 1: la hoja propia de «Tomar foto / Subir desde archivos». */}
           <HojaFoto />
           {/* C-AVISOS-PARA-TODOS: para qué son los avisos, antes de la ventana del sistema. */}

@@ -96,6 +96,21 @@ import {
  * Corre una vez por arranque del servidor. Si algo falla, lo dice la salud.
  */
 export const COLUMNAS: [tabla: string, columna: string, definicion: string][] = [
+  // C-FLOTA-REGIMEN (16 dic 2026): lo que se cobró de la semana, de qué socio, en qué país y cuándo se le pagó
+  // su 3 %. La tabla nace en el mismo cambio; estas líneas cubren la base de una vista previa ya creada.
+  ['flota_cortes', 'comision', 'INTEGER NOT NULL DEFAULT 0'],
+  ['flota_cortes', 'socio_id', 'TEXT'],
+  ['flota_cortes', 'pais', 'TEXT'],
+  ['flota_cortes', 'participacion_en', 'TEXT'],
+  // C-PANICO-PREGUNTA (16 dic 2026, Richard por Gerencia): la respuesta a «¿Estás bien?», los toques del
+  // mismo viaje en 5 minutos, la subida a rojo y el cierre con opciones. Sin estas líneas la base que ya
+  // existe no las tiene.
+  ['emergencias_viaje', 'respuesta', 'TEXT'],
+  ['emergencias_viaje', 'respondida_en', 'TEXT'],
+  ['emergencias_viaje', 'toques', 'INTEGER NOT NULL DEFAULT 1'],
+  ['emergencias_viaje', 'ultimo_toque_en', 'TEXT'],
+  ['emergencias_viaje', 'escalada_en', 'TEXT'],
+  ['emergencias_viaje', 'cierre', 'TEXT'],
   // C-CONTACTO-DE-ATENCION (15 dic 2026): quién atiende a los conductores en lugar del Gerente de Zona. Sin valor =
   // lo atiende él mismo. Sin esta línea la columna nunca se agregaba a una base que ya existe.
   ['gerente_contacto', 'atiende_operador_id', 'TEXT'],
@@ -292,6 +307,8 @@ export const COLUMNAS: [tabla: string, columna: string, definicion: string][] = 
   // C-ESPERA-APERTURA (2 dic 2026): cuándo se le avisó al anotado que abrió su ciudad. Faltaba aquí y
   // la salud de las dos bases quedó en «esquema: error» (C-COLUMNA-NUEVA-MIGRADA, 3 dic 2026).
   ['lista_espera', 'avisado_en', 'TEXT'],
+  // C-LLEGUE-LEJOS-HONESTO (17 dic 2026): desde cuándo corre la espera cuando «Llegué» fue lejos.
+  ['llegadas_viaje', 'en_punto_en', 'TEXT'],
   // C-PLACA-CRUZADA (5 dic 2026): la placa que la IA lee en la foto de la placa y en el registro del
   // vehículo. Va aquí porque la tabla ya existe en producción y schema.sql no toca tablas viejas.
   ['vehiculo_documentos', 'placa_leida', "TEXT NOT NULL DEFAULT ''"],
@@ -317,6 +334,8 @@ export const COLUMNAS: [tabla: string, columna: string, definicion: string][] = 
   ['tarifas_viaje', 'carga_refrigerado_minimo', 'INTEGER'],
   ['envios_persona', 'frio_rango', 'TEXT'],
   ['envios_persona', 'frio_mercancia', 'TEXT'],
+  // C-ENVIO-A-NOMBRE-DE (17 dic 2026): a nombre de quién está la compra o el paquete que se busca.
+  ['envios_persona', 'a_nombre_de', 'TEXT'],
   ['tarifas_viaje', 'cargo_ayudante', 'INTEGER'],
   ['cotizaciones_viaje', 'ayudantes', 'INTEGER NOT NULL DEFAULT 0'],
   ['viajes', 'ayudantes', 'INTEGER NOT NULL DEFAULT 0'],
@@ -661,6 +680,14 @@ export const COLUMNAS: [tabla: string, columna: string, definicion: string][] = 
   ['postulaciones_gerente', 'areas', "TEXT NOT NULL DEFAULT ''"],
   ['postulaciones_gerente', 'inversion', "TEXT NOT NULL DEFAULT ''"],
   ['postulaciones_gerente', 'horario_llamada', "TEXT NOT NULL DEFAULT ''"],
+  // C-CANDIDATO-CAPITAL (16 dic 2026, todos los países): el perfil de emprendedor del candidato. Su
+  // estimado del lanzamiento, la marca de prioridad (solo la ve el equipo; ordena la fila) y lo que el
+  // equipo anota después de la entrevista («¿cuenta con el monto?») van en columnas propias; lo demás
+  // del perfil, en `perfil_json`. Vacío = postulación de antes o app vieja.
+  ['postulaciones_gerente', 'estimado', "TEXT NOT NULL DEFAULT ''"],
+  ['postulaciones_gerente', 'prioridad', 'INTEGER NOT NULL DEFAULT 0'],
+  ['postulaciones_gerente', 'cuenta_monto', "TEXT NOT NULL DEFAULT ''"],
+  ['postulaciones_gerente', 'perfil_json', "TEXT NOT NULL DEFAULT ''"],
   // C-SALDO-CLIENTE (25 nov 2026, Venezuela): cuánto del viaje cubre el Saldo Divoox del pasajero
   // (apartado al pedir, ajustado al terminar, 0 si el viaje no se hizo). Todas las pantallas lo leen.
   ['viajes', 'saldo_divoox', 'INTEGER NOT NULL DEFAULT 0'],
@@ -690,6 +717,9 @@ export const COLUMNAS: [tabla: string, columna: string, definicion: string][] = 
   ['viajes', 'fin_lng', 'REAL'],
   ['viajes', 'fin_distancia_destino_m', 'INTEGER'],
   ['viajes', 'fin_fuera_destino', 'TEXT'],
+  // C-SECTOR-EN-OFERTA (16 dic 2026): la ciudad y el sector de cada punto del viaje, sacados del punto
+  // exacto del mapa al nacer el viaje (sectorPunto.ts). La oferta y el viaje activo solo lo leen.
+  ['viajes', 'sectores_json', 'TEXT'],
   // C-COMISION-10-13 (7 dic 2026): cuándo quedó aprobado el comercio. Desde ahí cuentan sus tres
   // meses al 10 %; después rige el 13 % (los 3 puntos de más van a publicidad).
   ['restaurantes', 'aprobado_en', 'TEXT'],
@@ -734,6 +764,8 @@ const INDICES = [
   'CREATE INDEX IF NOT EXISTS restaurantes_zona_celda ON restaurantes(zona_id, geohash)',
   'CREATE INDEX IF NOT EXISTS repartidores_zona_celda ON repartidores(zona_id, conectado, geohash)',
   'CREATE INDEX IF NOT EXISTS pedidos_zona_estado ON pedidos(zona_id, estado, creado_en)',
+  // C-SOPORTE-RESUELTO-QUEDA: la última vez que se resolvió la conversación de cada persona.
+  'CREATE INDEX IF NOT EXISTS camila_casos_persona_estado ON camila_casos(persona_id, estado, cerrado_en)',
   'CREATE INDEX IF NOT EXISTS pedidos_repartidor_estado ON pedidos(repartidor_id, estado)',
   'CREATE INDEX IF NOT EXISTS lista_espera_zona ON lista_espera(zona_id, tipo, creado_en)',
   // C-ESPERA-LUGAR-REAL: los anotados de cada ciudad del catálogo.
@@ -758,6 +790,12 @@ const INDICES = [
   // estos dos índices recorría las tablas enteras en cada carga.
   'CREATE INDEX IF NOT EXISTS pedidos_creado ON pedidos(creado_en)',
   'CREATE INDEX IF NOT EXISTS operaciones_viaje_creado ON operaciones(tipo_operacion, creado_en)',
+  // C-ATENDER-SIN-HISTORIAL (F0-3, 16 dic 2026): atender a una persona no lee los viajes de las
+  // demás. Los viajes de una persona por tipo (pedir un viaje, los puntos por esperar) y los viajes
+  // vivos que el reparto revisa (por empezar y con el pago sin terminar): una fila más por viaje.
+  'CREATE INDEX IF NOT EXISTS operaciones_cliente_tipo ON operaciones(cliente_id, tipo_operacion, creado_en)',
+  "CREATE INDEX IF NOT EXISTS viajes_por_empezar ON viajes(asignado_en) WHERE estado IN ('asignado', 'conductor_llego')",
+  "CREATE INDEX IF NOT EXISTS viajes_pago_pendiente ON viajes(operacion_id) WHERE estado = 'pago_pendiente'",
   // C-LECTURAS-POR-PETICION (13 nov 2026): el registro buscaba el correo y el teléfono únicos
   // recorriendo TODAS las cuentas (5.600 filas con el volumen del sitio de pruebas, y crece con
   // cada cliente). Una fila por cuenta nueva en cada índice; el registro pasa a leer unas pocas.
@@ -838,7 +876,12 @@ async function preciosDeFabrica(db: D1Database): Promise<void> {
  * catálogo pero, sin fila aquí, los disparadores de schema.sql no dejan encenderlos. Agregar un
  * servicio a esta lista exige su fase aprobada (V1.2 §11).
  */
-export const SERVICIOS_IMPLEMENTADOS = new Map<string, number>([['comida', 1]]);
+export const SERVICIOS_IMPLEMENTADOS = new Map<string, number>([
+  ['comida', 1],
+  // C-AMBULANCIA (17 dic 2026): directorio de ambulancias privadas (llamar al dueño). No despacha, no
+  // cobra y no lleva pasajeros de Divoox: se puede abrir en producción desde Países y servicios.
+  ['ambulancia', 1],
+]);
 
 /**
  * Divoox Moto · Fase M1 (C-MOTO-SOLO-PRUEBAS): servicios que este código atiende SOLO en el sitio

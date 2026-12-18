@@ -188,3 +188,11 @@ Uber Eats / Uber Direct
 - [REA] En Estados Unidos, Culligan reparte botellones de 5 galones (18,9 L) con canje: deja los llenos y se lleva los vacíos en la misma visita. El mínimo típico es de tres por pedido. Evidencia: `investigaciones-rea/evidencia-rea-2026-12-09-agua-botellon.json.gz`.
 - [OBS] En Venezuela el cliente es dueño de su botellón y la recargadora llena ese mismo botellón. El pedido de comida de siempre (una recogida, una entrega) no alcanza.
 - Divoox lo resuelve con UNA operación de tres paradas encima del mismo pedido: recoger los vacíos, recargadora y entrega. Envío y pago al repartidor por dos tramos. Ficha y decisión: `investigaciones-rea/2026-12-09-agua-botellon-recarga.md` (candado C-AGUA-RECARGA).
+
+## Hasta qué distancia se ofrece un viaje (17 dic 2026, C-RADIO-OFERTA-PRECIO)
+
+- **Brecha:** el radio de la oferta era fijo, 15 km para todo. Un viaje de Moto de Valencia que pagaba 1,58 se ofreció hasta a 13,6 km y nadie lo tomó.
+- **Los estudios de Richard:** el de DoorDash, Uber Eats y Rappi pide «limitar búsquedas geográficas» y, si no hay candidato viable, «comunicar retraso; no seguir prometiendo» (págs. 11 y 12). El de Delivery Tumbite muestra que Rappi paga aparte por distancia después de 4 km (pág. 4).
+- **Los grandes:** DiDi liga el radio máximo al largo del viaje (Duan et al., 2019); Uber paga aparte la recogida larga; Bolt marca los pedidos fuera del radio; MATSim rechaza la solicitud si nadie llega dentro de la espera máxima.
+- **Cerrado:** el tope depende del largo del viaje (de él sale el precio), del servicio y del país; empieza cerca y crece cada minuto; se cambia en Configuración. Ficha: `docs/investigaciones-rea/2026-12-17-radio-oferta-precio.md`.
+- **Queda para después de la 1.0:** pagar la recogida larga cuando el conductor acepta ir lejos.

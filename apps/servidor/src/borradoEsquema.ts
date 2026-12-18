@@ -31,11 +31,17 @@ export type MotivoConservar = keyof typeof MOTIVOS_CONSERVAR;
 export const TABLAS_QUE_SE_CONSERVAN: Record<string, MotivoConservar> = {
   // C-SESION-OTRO-TELEFONO: huella de una sesión cerrada y su motivo, sin persona (30 días).
   sesiones_cerradas: 'sin_persona',
+  // C-SECTOR-EN-OFERTA: el barrio de Google por celda de 110 m (sin persona ni viaje).
+  sectores_google: 'sin_persona',
   // C-PAGINA-ESTADO: la página pública de estado (texto público y quién del equipo lo publicó).
   estado_incidentes: 'equipo',
   estado_actualizaciones: 'equipo',
   // C-ESTADO-MEDIDO: los minutos medidos de cada servicio por día; números, sin personas.
   estado_dias: 'sin_persona',
+  // C-FLOTA-REGIMEN: cada alta y baja de una flota (quién del equipo la hizo y qué pasó con el
+  // regalo), por número interno; y la deuda de cada semana al corte (importe, sin nombre).
+  flota_altas: 'historial',
+  flota_cortes: 'dinero',
   // C-AVISOS-GENERALES: el aviso que escribió y mandó el equipo (sin la persona que lo recibió; esa
   // fila, `avisos_generales_destinos`, se borra con la cuenta).
   avisos_generales: 'equipo',
@@ -56,6 +62,8 @@ export const TABLAS_QUE_SE_CONSERVAN: Record<string, MotivoConservar> = {
   // C-MOVER-RECOGIDA: cada llamada del viaje (quién llamó, cuándo y en qué estado), por número
   // interno y sin teléfonos ni audio.
   llamadas_viaje: 'historial',
+  // C-SMS-RESPALDO-VIAJE: qué SMS de respaldo se mandó por viaje y motivo, sin teléfonos ni texto.
+  sms_respaldo_viaje: 'historial',
   // C-AVISO-ACTUALIZAR: las versiones de las apps las fija el equipo en Configuración.
   versiones_app: 'equipo',
   // C-ANUNCIOS-CON-TOPE: el interruptor y el contador de cada anuncio, y el alcance por un número al
@@ -119,6 +127,9 @@ export const TABLAS_QUE_SE_CONSERVAN: Record<string, MotivoConservar> = {
   intentos_limite: 'sin_persona',
   llegadas_estimadas: 'sin_persona',
   lotes_ubicacion: 'sin_persona',
+  // C-MEDIDOR-BASES: lo más alto de cada hora en cada base (conductores, viajes, tamaño); sin personas.
+  // En su lugar alfabético, y no junto a las tablas nuevas de arriba, para que la rama se una sola.
+  medidor_bases: 'sin_persona',
   opciones: 'sin_persona',
   peticiones_internas: 'sin_persona',
   plantillas_internas: 'sin_persona',
@@ -170,6 +181,9 @@ export const TABLAS_QUE_SE_CONSERVAN: Record<string, MotivoConservar> = {
   tabulador_propuestas: 'equipo',
   tabulador_salidas: 'sin_persona',
   rutas_precio_noche: 'sin_persona',
+  rutas_precio_madrugada: 'sin_persona',
+  tarifas_madrugada: 'sin_persona',
+  tabulador_nucleo: 'sin_persona',
   tabulador_cargas: 'equipo',
   // C-TABULADOR-SECTORES: si la ciudad cobra el tabulador exacto (configuración de la ciudad).
   tabulador_ciudades: 'sin_persona',
@@ -425,6 +439,8 @@ export const TABLAS_QUE_SE_CONSERVAN: Record<string, MotivoConservar> = {
   alertas_viaje: 'seguridad',
   emergencias_linea: 'seguridad',
   emergencias_viaje: 'seguridad',
+  // C-PANICO-ALERTAS-ZONA: a quién del equipo se avisó de cada pánico (registro del hecho).
+  panico_avisos: 'seguridad',
   // Cuentas de agentes
   agente_acciones: 'agente',
   agente_libro: 'agente',
@@ -442,6 +458,8 @@ export const TABLAS_QUE_SE_CONSERVAN: Record<string, MotivoConservar> = {
   recargas_pm_avisos: 'agente',
   // C-GERENTE-OPERACIONES: los Gerentes de Operaciones de un Gerente y la firma de cada movimiento.
   gerentes_operaciones: 'agente',
+  // C-PANICO-ALERTAS-ZONA: el interruptor de alertas de cada Gerente o Gerente de Operaciones.
+  panico_alertas_zona: 'agente',
   operaciones_firmas: 'dinero',
   // C-PALANCAS-GERENTE: qué ve cada gerente (lo decide el superadministrador; no es de un usuario).
   permisos_gerente: 'agente',

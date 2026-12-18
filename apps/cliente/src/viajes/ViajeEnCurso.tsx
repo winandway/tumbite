@@ -37,9 +37,13 @@ import {
   Icono,
   InicialConductor,
   LETRA,
+  MarcaDeAgua,
   PerfilConductor,
   AsiSeVeElLugar,
+  PreguntaPanico,
 } from '@tumbite/movil';
+import { LlamadaPorApp } from '@tumbite/movil/src/LlamadaPorApp';
+import type { LlamadaAppDelViaje } from '@tumbite/movil/src/llamadaApp';
 import { MapaEntrega } from '../MapaEntrega';
 import { Tarjeta } from '../comida/piezas';
 import { miUbicacion } from '../ubicacion';
@@ -56,6 +60,7 @@ import { TEXTOS_SIN_CONDUCTORES } from './textosSinConductores';
 import { GuardarPuntoDeRecogida } from './FotoEntradaViaje';
 import { PrecioCompacto, PrecioDelViaje, type RegaloDelViaje } from './PrecioDelViaje';
 import { pila, textosParaOtro } from './paraOtro';
+import { conductorLlegando, textoDistancia } from './distanciaConductor';
 import {
   CancelarDiscreto,
   RelojDeEspera,
@@ -84,6 +89,11 @@ export type ViajePasajero = {
   recogidaReal?: { totalActual: number; totalNuevo: number; distanciaM: number } | null;
   /** C-LLEGUE-LEJOS: con el conductor en el punto, la espera (gratis y lo que cuesta cada minuto). */
   espera?: { segundos: number; gratisS: number; porMinuto: number } | null;
+  /**
+   * C-LLEGUE-LEJOS-HONESTO: el conductor tocó «Llegué» pero el mapa lo pone lejos del punto: a cuántos
+   * metros está (`enVivo` = de ahora; si no, de cuando tocó). Mientras esté, no hay espera ni cobro.
+   */
+  llegadaLejos?: { metros: number | null; enVivo: boolean } | null;
   metodoPago: string;
   /** C-VIAJE-TERCERO: el viaje es para otra persona (quien pide lo sigue y paga). */
   paraOtro?: { nombre: string; conCelular: boolean } | null;
@@ -92,6 +102,8 @@ export type ViajePasajero = {
   recogida?: { movible: boolean; centro: { lat: number; lng: number }; radioM: number } | null;
   /** C-MOVER-RECOGIDA: «Llamar» con número oculto (solo donde está encendido). */
   llamadaOculta?: boolean;
+  /** C-LLAMADA-APP: «Llamar por la app» (por internet, sin números) y la llamada que está sonando. */
+  llamadaApp?: LlamadaAppDelViaje;
   /** C-FOTO-RECOGIDA: false = salió de un punto suelto (no de una dirección guardada). */
   recogidaGuardada?: boolean;
   destino: { direccion: string; lat: number; lng: number };
@@ -117,6 +129,8 @@ export type ViajePasajero = {
     };
     /** Minutos estimados hasta la recogida (viene en camino) o hasta el destino (en curso). */
     llegadaMin?: number | null;
+    /** C-VOZ-DEL-CLIENTE: metros en línea recta hasta la recogida (viene) o el destino (en curso). */
+    distanciaM?: number | null;
     /** Hay foto verificada del conductor (su selfie aprobada). */
     foto?: boolean;
     /** C-UN-VIAJE-UN-CONDUCTOR: «señal débil» después de 2 minutos sin ubicación. */
@@ -181,6 +195,8 @@ export type PaqueteCliente = {
   pinEntrega: string | null;
   recogido: boolean;
   entregado: boolean;
+  /** C-ENVIO-PIN-SIN-VENCER: cuándo se entregó (ISO, UTC); el PIN ya no sirve. */
+  entregadoEn?: string | null;
   /** C-ESPERA-VEHICULO: sobre, pequeño, mediano o grande (decide el vehículo de la espera). */
   tamano?: string;
 };
@@ -515,7 +531,15 @@ export function ViajeEnCurso({
     ['sin_conductor', t.sinConductor],
     ['no_show', t.noShow],
   ]).get(viaje.estado);
-  const titulo = tituloTercero ?? tituloBase;
+  // C-LLEGUE-LEJOS-HONESTO: con «Llegué» lejos, el título NO dice que llegó. C-VOZ-DEL-CLIENTE: a 300 m
+  // o menos, «está llegando».
+  const llegadaLejos = viaje.estado === 'conductor_llego' ? (viaje.llegadaLejos ?? null) : null;
+  const llegando = conductorLlegando(viaje.estado, viaje.conductor?.distanciaM) && !tercero;
+  const titulo = llegadaLejos
+    ? t.llegoLejos
+    : llegando
+      ? t.llegando
+      : (tituloTercero ?? tituloBase);
   const monto = (m: number) => formatearMonto(m, viaje.moneda ?? 'USD', idioma);
   const moto = viaje.conductor?.vehiculo;
   // C-CARRO-VIAJE-PASAJERO: cada servicio rotula su vehículo (Moto, Carro, Camioneta, Envío).
@@ -555,6 +579,21 @@ export function ViajeEnCurso({
       setAvisoListo(true);
     } catch (x) {
       setError(x instanceof ErrorApi ? x.message : String(x));
+    }
+  }
+  // C-LLEGUE-LEJOS-HONESTO: «Ya lo veo»: desde aquí corre la espera.
+  const [confirmando, setConfirmando] = useState(false);
+  async function confirmarLlegada() {
+    setError('');
+    setConfirmando(true);
+    try {
+      await api.pedir('POST', `/datos/viajes/${viaje.id}/confirmar-llegada`, {});
+      alCambiar();
+    } catch (x) {
+      setError(x instanceof ErrorApi ? x.message : String(x));
+      alCambiar();
+    } finally {
+      setConfirmando(false);
     }
   }
   async function responderRecogidaReal(aceptar: boolean) {
@@ -633,18 +672,36 @@ export function ViajeEnCurso({
     }
   }
 
+  // C-PANICO-PREGUNTA: el caso abierto por el botón, para preguntarle «¿Estás bien?».
+  const [panico, setPanico] = useState<{ id: string; numero: string } | null>(null);
   /** Emergencia: primero la llamada (aunque falle el aviso), después el aviso al equipo. */
   async function emergencia() {
     const p = await miUbicacion({ aMano: true }).catch(() => null);
     const r = await api
-      .pedir<{ numero: string }>('POST', `/datos/viajes/${viaje.id}/emergencia`, p ?? {})
-      .catch(() => ({ numero: '911' }));
+      .pedir<{ numero: string; panicoId?: string }>(
+        'POST',
+        `/datos/viajes/${viaje.id}/emergencia`,
+        p ?? {},
+      )
+      .catch((): { numero: string; panicoId?: string } => ({ numero: '911' }));
+    // La ventana queda lista ANTES de marcar: al volver de la llamada, ahí está la pregunta.
+    if (r.panicoId) setPanico({ id: r.panicoId, numero: r.numero });
     void Linking.openURL(`tel:${r.numero}`);
   }
   const conConductor = ['asignado', 'conductor_llego', 'en_curso'].includes(viaje.estado);
   const perfilConductor = usePerfilConductor(viaje.id, conConductor && Boolean(viaje.conductor));
   const tp = enIdioma(TEXTOS_PERFIL_CONDUCTOR, idioma);
   // La hora de llegada, la misma en la tarjeta básica y en el perfil.
+  // C-VOZ-DEL-CLIENTE: a cuánto está, con la distancia en línea recta (junto a la hora de llegada).
+  const metrosConductor = viaje.conductor?.distanciaM;
+  const lineaDistancia = (enOscuro: boolean) =>
+    metrosConductor != null && (viaje.estado === 'asignado' || viaje.estado === 'en_curso') ? (
+      <Text testID="viaje-distancia" style={{ color: enOscuro ? '#D0D3D8' : '#666B73' }}>
+        {(viaje.estado === 'asignado' ? t.aDistanciaRecogida : t.aDistanciaDestino)(
+          textoDistancia(metrosConductor, idioma),
+        )}
+      </Text>
+    ) : null;
   const lineaLlegada = (enOscuro: boolean) =>
     viaje.llegadaEnVivo && (viaje.estado === 'asignado' || viaje.estado === 'en_curso') ? (
       <Text
@@ -678,8 +735,18 @@ export function ViajeEnCurso({
             alTocar={() => setVerChat((x) => !x)}
           />
           {verChat ? <ChatPedido pedidoId={viaje.id} ruta={`/datos/viajes/${viaje.id}`} /> : null}
-          {/* C-MOVER-RECOGIDA: «Llamar» con número oculto, y la llamada queda en el viaje. */}
-          {viaje.llamadaOculta ? (
+          {/* C-LLAMADA-APP: «Llamar por la app» (por internet, sin números) y la pantalla de llamada,
+              también la entrante. Va montada todo el viaje activo para que la llamada suene. */}
+          <LlamadaPorApp
+            viajeId={viaje.id}
+            llamada={viaje.llamadaApp}
+            soy="cliente"
+            nombreOtro={(viaje.conductor?.nombre ?? '').split(' ')[0] || null}
+            idioma={idioma}
+            alCambiar={alCambiar}
+          />
+          {/* C-MOVER-RECOGIDA: «Llamar» con número oculto donde no hay llamada por la app. */}
+          {viaje.llamadaOculta && !viaje.llamadaApp?.disponible ? (
             <Boton
               tipo="terciario"
               icono="call-outline"
@@ -896,6 +963,7 @@ export function ViajeEnCurso({
             debajoDelNombre={
               <View style={{ alignItems: 'center', marginTop: 2 }}>
                 {lineaLlegada(true)}
+                {lineaDistancia(true)}
                 {(viaje.servicio === 'carro' || viaje.servicio === 'motocarro') && moto?.plazas ? (
                   <Text style={{ color: '#FFFFFF', opacity: 0.78, fontSize: 13 }}>
                     {nombreVehiculo} · {t.plazas(moto.plazas)}
@@ -919,6 +987,7 @@ export function ViajeEnCurso({
                   {viaje.conductor.nombre}
                 </Text>
                 {lineaLlegada(false)}
+                {lineaDistancia(false)}
               </View>
             </View>
             <Text style={{ color: '#666B73' }}>
@@ -967,12 +1036,50 @@ export function ViajeEnCurso({
                 {paquete.pinEntrega}
               </Text>
               <Text style={{ color: '#666B73', fontSize: 12 }}>{t.pinEntregaAyuda}</Text>
+              <Boton
+                texto={t.compartirPin}
+                tipo="borde"
+                testID="envio-compartir-pin"
+                alTocar={() =>
+                  void Share.share({ message: t.mensajePin(paquete.pinEntrega ?? '') }).catch(
+                    () => undefined,
+                  )
+                }
+              />
             </>
+          ) : paquete.entregadoEn ? (
+            <Text testID="envio-entregado" style={{ marginTop: 6, color: '#666B73' }}>
+              {t.entregadoEl(
+                new Date(paquete.entregadoEn).toLocaleString(idioma === 'en' ? 'en-US' : 'es', {
+                  dateStyle: 'medium',
+                  timeStyle: 'short',
+                }),
+              )}
+            </Text>
           ) : null}
         </Tarjeta>
       ) : null}
-      {viaje.espera && viaje.estado === 'conductor_llego' ? (
+      {viaje.espera && viaje.estado === 'conductor_llego' && !llegadaLejos ? (
         <CuentaEspera espera={viaje.espera} t={t} monto={monto} />
+      ) : null}
+      {llegadaLejos ? (
+        // C-LLEGUE-LEJOS-HONESTO: ni «llegó» ni «se está cobrando la espera» con el conductor lejos.
+        <Tarjeta>
+          <View testID="viaje-llegada-lejos" style={{ gap: 8, alignItems: 'center' }}>
+            <Text style={{ fontWeight: '700', fontSize: 16, color: C.secundario }}>
+              {llegadaLejos.metros != null
+                ? t.llegoLejosDistancia(textoDistancia(llegadaLejos.metros, idioma))
+                : t.llegoLejosSinDato}
+            </Text>
+            <Text style={{ color: '#666B73', textAlign: 'center' }}>{t.llegoLejosAyuda}</Text>
+            <Boton
+              texto={t.yaLoVeo}
+              alTocar={() => void confirmarLlegada()}
+              cargando={confirmando}
+              testID="viaje-ya-lo-veo"
+            />
+          </View>
+        </Tarjeta>
       ) : null}
       {viaje.recogidaReal && ['asignado', 'conductor_llego'].includes(viaje.estado) ? (
         // C-PIN-MATA-MAPA: el conductor está con el pasajero a más de 1 km del punto: el precio
@@ -1261,6 +1368,18 @@ export function ViajeEnCurso({
           <Text style={{ color: '#666B73', fontSize: 12, textAlign: 'center' }}>
             {t.emergenciaAyuda}
           </Text>
+          {panico ? (
+            <PreguntaPanico
+              idioma={idioma}
+              numero={panico.numero}
+              responder={(respuesta) =>
+                api.pedir('POST', `/datos/viajes/${viaje.id}/emergencia/${panico.id}/respuesta`, {
+                  respuesta,
+                })
+              }
+              alCerrar={() => setPanico(null)}
+            />
+          ) : null}
         </View>
       ) : null}
       {cargoCobrado ? (
@@ -1411,6 +1530,8 @@ export function ViajeEnCurso({
           {error}
         </Text>
       ) : null}
+      {/* C-MARCA-DE-AGUA: esta pantalla se captura y se pasa; toda captura lleva el isotipo. */}
+      <MarcaDeAgua testID="viaje-marca-de-agua" />
     </View>
   );
 }

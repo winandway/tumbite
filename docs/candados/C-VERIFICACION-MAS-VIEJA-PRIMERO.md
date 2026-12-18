@@ -1,0 +1,9 @@
+## C-VERIFICACION-MAS-VIEJA-PRIMERO · en «Por revisar», quien lleva más tiempo esperando va arriba (16 dic 2026, Richard por Gerencia: «el de 14 horas debe de estar de primero… y el de hace una hora debe estar de último en la fila») — todos los países · servidor y panel
+
+- **Qué se rompió.** «Por revisar» ordenaba lo más nuevo arriba. El conductor que esperaba catorce horas quedaba al fondo, y el equipo tenía que bajar toda la lista para darle prioridad.
+- **Qué se hizo.** `consultaPagina` (`apps/servidor/src/rutas/kycBandeja.ts`) ordena por defecto («espera») por la fecha de lo último que subió, de la más vieja a la más nueva, con su cursor hacia adelante. Es la misma fecha de «Espera hace 14 h», así que el orden y la etiqueta nunca se contradicen. El selector «Orden» del panel (`SuperKyc.tsx`) se queda: «Más tiempo esperando» primero y por defecto, «Lo más nuevo primero» y «Más cerca de activarse». Una preferencia o un enlace viejo («llegada») cae en «espera» (`leerOrdenBandeja`). Las demás pestañas no cambian. Textos de ayuda en español e inglés (panel y ayuda interna).
+- **El robot no cambia.** `correrRobotIdentidad` pide `orden: 'nuevo'`: sigue mirando primero lo último que llegó (lo viejo ya lo miró y espera a una persona).
+- **Costo en la base.** Ninguna consulta nueva: la misma de siempre, con ASC en vez de DESC.
+- **Cómo comprobar.** `npx vitest run apps/servidor/src/rutas/kycBandeja.test.ts apps/panel/src/panel/SuperKyc.test.tsx`. Vistas en ROJO el 16 dic volviendo el defecto a «nuevo» en el servidor y en el panel.
+- **Qué NO tocar.** No volver a poner lo más nuevo arriba por defecto. No ordenar por otra fecha distinta de la que muestra «Espera hace…».
+- **Cambio del 17 dic 2026 (orden de Richard):** el orden por defecto de las dos bandejas es ahora «lo más nuevo primero» (C-DOS-BANDEJAS). Este orden queda solo como la opción «Más tiempo esperando» del selector.

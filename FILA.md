@@ -10,6 +10,8 @@
 > - Lo que depende de Richard vive en `PENDIENTES.md` (los 👤), no aquí.
 > - Cada punto dice a qué país aplica.
 > - Freno manual: crear el archivo `.fabrica-pausa` en la raíz (o que Richard diga «para»).
+> - **Congelamiento (16 dic):** antes de tomar un punto, su dueño contesta si puede esperar a la 1.0
+>   (`docs/DUENOS-DE-MODULO.md`). Lo que puede esperar pasa a `docs/DESPUES-DE-LA-1.0.md` y no se toma.
 > - El orden sale de `docs/ROADMAP-DIVOOX.md` (plan maestro del 29 oct). Al vaciarse una etapa, se pasa a la siguiente de ese plan.
 
 ## Buscador de Docs en todo el sitio (12 dic 2026, orden de Richard por Gerencia) — todos los países · rama `claude/fase-buscador-docs-0ba512`

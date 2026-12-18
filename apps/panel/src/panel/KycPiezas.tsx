@@ -28,9 +28,13 @@ export const T_VERIFICACIONES = {
       tienda: 'Tienda',
     } as Record<string, string>,
     // C-KYC-UN-SOLO-LUGAR: cada persona en una sola pestaña, según su estado real.
-    porRevisar: 'Por revisar',
+    // C-DOS-BANDEJAS (17 dic 2026, Richard): dos bandejas, y nadie sale en las dos.
+    cuentasNuevas: 'Cuentas nuevas',
+    cuentasNuevasDetalle:
+      'Quien se registró y todavía no ha tenido su primera habilitación completa para trabajar: cualquier pendiente suyo (su identidad, un papel, la inspección) está aquí. Es la bandeja del día a día. Arriba va quien se registró más recientemente, y cada tarjeta dice cuándo se registró. Cuando se le activa la cuenta, sale de aquí; si le queda un documento suelto sin revisar, pasa a «Documentos por revisar».',
+    porRevisar: 'Documentos por revisar',
     porRevisarDetalle:
-      'Todo lo que alguien subió y nadie ha revisado, lo más nuevo arriba. Al revisarlo todo, la persona sale sola de aquí y pasa a su lugar.',
+      'Solo quien YA trabajaba (su cuenta ya fue activada) y subió un documento suelto después: la inspección, el seguro, una foto nueva de la moto. Arriba va lo último que subieron, con su fecha, y el filtro «Subió algo» deja ver solo a quien subió en los últimos 1, 3, 10 o 30 días. Mientras le quede un documento sin revisar, la persona sigue aquí; al revisarlo todo, sale sola y pasa a su lugar.',
     puedenTrabajar: 'Pueden trabajar',
     puedenTrabajarDetalle:
       'Pueden recibir viajes hoy. Quien trabaja con el plazo de papeles lleva cuántos días le quedan y lo que le falta.',
@@ -57,6 +61,16 @@ export const T_VERIFICACIONES = {
       licencia_conducir: 'licencia de conducir',
       antecedentes_penales: 'antecedentes penales',
       certificado_medico: 'certificado médico',
+      'doc_vehiculo:foto_frente': 'la foto del frente del vehículo',
+      'doc_vehiculo:foto_placa': 'la foto de la placa',
+      'doc_vehiculo:foto_lado': 'la foto del lado del vehículo',
+      'doc_vehiculo:foto_interior': 'la foto del interior del vehículo',
+      'doc_vehiculo:foto_equipo_frio': 'la foto del equipo de frío',
+      'doc_vehiculo:registro': 'el registro del vehículo',
+      'doc_vehiculo:seguro': 'el seguro del vehículo',
+      'doc_vehiculo:seguro_pasajeros': 'el seguro del vehículo',
+      'doc_vehiculo:inspeccion': 'la inspección del vehículo',
+      'doc_vehiculo:permiso_sanitario': 'el permiso sanitario',
     } as Record<string, string>,
     otroPapel: 'un papel',
     comercioSinAprobar: 'Su comercio todavía no está aprobado',
@@ -106,17 +120,32 @@ export const T_VERIFICACIONES = {
     verMas: 'Ver más',
     // C-VERIFICACION-UNICA: un pendiente por conductor, lo que espera de él y aprobar en verde.
     porDecidir: 'Por decidir',
-    decidir: { identidad: 'Identidad', vehiculo: 'Vehículo', papeles: 'Papeles' } as Record<
-      string,
-      string
-    >,
+    decidir: {
+      identidad: 'Cédula y cara',
+      papeles: 'Licencia y papeles',
+      vehiculo: 'Vehículo y sus fotos',
+    } as Record<string, string>,
     orden: 'Orden',
     // C-VERIFICACIONES-FLOTA: la franja de filtros (en el celular se pliega) y el filtro por vehículo.
     filtros: (n: number) => (n ? `Filtros (${n})` : 'Filtros'),
     soloGrupo: (grupo: string) =>
       `Viendo solo a quienes tienen ${grupo.toLowerCase()} con vehículo aprobado.`,
     quitarGrupo: 'Quitar filtro',
-    ordenLlegada: 'Por llegada',
+    // C-DOS-BANDEJAS: la primera opción («lo más nuevo primero») es la de por defecto.
+    ordenNuevo: 'Lo más nuevo primero',
+    // C-BANDEJAS-ORDEN-REGISTRO: en cada pestaña «lo más nuevo» significa algo distinto, y se dice.
+    ordenNuevoCuentas: 'Registrados más recientes primero',
+    ordenNuevoDocumentos: 'Último documento subido primero',
+    registroEl: (fecha: string, cuando: string) => `Se registró ${cuando} · ${fecha}`,
+    subioFiltro: 'Subió algo',
+    subioCualquiera: 'en cualquier fecha',
+    subioDias: (n: number) => (n === 1 ? 'en el último día' : `en los últimos ${n} días`),
+    soloSubio: (n: number) =>
+      n === 1
+        ? 'Viendo solo a quien subió un documento en el último día.'
+        : `Viendo solo a quien subió un documento en los últimos ${n} días.`,
+    quitarSubio: 'Ver todos',
+    ordenEspera: 'Más tiempo esperando',
     ordenCerca: 'Más cerca de activarse',
     elegir: (n: string) => `Elegir a ${n}`,
     // C-REGALO-ARRANQUE-LOTE: el regalo de arranque a varios conductores marcados.
@@ -240,9 +269,13 @@ export const T_VERIFICACIONES = {
       ferreteria: 'Hardware store',
       tienda: 'Store',
     } as Record<string, string>,
-    porRevisar: 'To review',
+    // C-DOS-BANDEJAS (Dec 17, 2026, Richard): two inboxes, and nobody shows up in both.
+    cuentasNuevas: 'New accounts',
+    cuentasNuevasDetalle:
+      'Anyone who signed up and has not yet had their first full approval to work: any pending item of theirs (their ID, a document, the inspection) is here. The everyday inbox. The most recent sign-ups are on top, and each card says when the person signed up. Once their account is activated, they leave here; if a loose document is still unreviewed, they move to “Documents to review”.',
+    porRevisar: 'Documents to review',
     porRevisarDetalle:
-      'Everything someone uploaded that nobody has reviewed yet, newest first. Once everything is reviewed, the person leaves this tab and moves to where they belong.',
+      'Only people who were ALREADY working (their account was already activated) and uploaded a loose document afterwards: the inspection, the insurance, a new photo of the bike. The latest upload is on top, with its date, and the “Uploaded something” filter shows only people who uploaded in the last 1, 3, 10 or 30 days. As long as one document is left unreviewed, the person stays here; once everything is reviewed, they leave and move to where they belong.',
     puedenTrabajar: 'Can work',
     puedenTrabajarDetalle:
       'They can get rides today. Anyone working within the document grace period shows how many days are left and what’s missing.',
@@ -268,6 +301,16 @@ export const T_VERIFICACIONES = {
       licencia_conducir: 'driver’s license',
       antecedentes_penales: 'criminal background check',
       certificado_medico: 'medical certificate',
+      'doc_vehiculo:foto_frente': 'the vehicle’s front photo',
+      'doc_vehiculo:foto_placa': 'the license plate photo',
+      'doc_vehiculo:foto_lado': 'the vehicle’s side photo',
+      'doc_vehiculo:foto_interior': 'the vehicle’s interior photo',
+      'doc_vehiculo:foto_equipo_frio': 'the cooling equipment photo',
+      'doc_vehiculo:registro': 'the vehicle registration',
+      'doc_vehiculo:seguro': 'the vehicle insurance',
+      'doc_vehiculo:seguro_pasajeros': 'the vehicle insurance',
+      'doc_vehiculo:inspeccion': 'the vehicle inspection',
+      'doc_vehiculo:permiso_sanitario': 'the health permit',
     } as Record<string, string>,
     otroPapel: 'a document',
     comercioSinAprobar: 'Their business isn’t approved yet',
@@ -316,16 +359,29 @@ export const T_VERIFICACIONES = {
     reintentar: 'Try again',
     verMas: 'Show more',
     porDecidir: 'To decide',
-    decidir: { identidad: 'Identity', vehiculo: 'Vehicle', papeles: 'Documents' } as Record<
-      string,
-      string
-    >,
+    decidir: {
+      identidad: 'ID and face',
+      papeles: 'License and documents',
+      vehiculo: 'Vehicle and its photos',
+    } as Record<string, string>,
     orden: 'Order',
     filtros: (n: number) => (n ? `Filters (${n})` : 'Filters'),
     soloGrupo: (grupo: string) =>
       `Showing only people with an approved vehicle in ${grupo.toLowerCase()}.`,
     quitarGrupo: 'Remove filter',
-    ordenLlegada: 'By arrival',
+    ordenNuevo: 'Newest first',
+    ordenNuevoCuentas: 'Most recently signed up first',
+    ordenNuevoDocumentos: 'Latest document uploaded first',
+    registroEl: (fecha: string, cuando: string) => `Signed up ${cuando} · ${fecha}`,
+    subioFiltro: 'Uploaded something',
+    subioCualquiera: 'any time',
+    subioDias: (n: number) => (n === 1 ? 'in the last day' : `in the last ${n} days`),
+    soloSubio: (n: number) =>
+      n === 1
+        ? 'Showing only people who uploaded a document in the last day.'
+        : `Showing only people who uploaded a document in the last ${n} days.`,
+    quitarSubio: 'Show everyone',
+    ordenEspera: 'Waiting longest',
     ordenCerca: 'Closest to activation',
     elegir: (n: string) => `Select ${n}`,
     darRegalo: (n: number) =>

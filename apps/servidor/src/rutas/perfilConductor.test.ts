@@ -154,6 +154,45 @@ describe('C-PERFIL-CONDUCTOR · perfil del conductor', () => {
     expect(todo).not.toMatch(/doc_|selfie|correo|telefono/);
   });
 
+  it('C-SIN-EQUIPO-AL-CLIENTE: el pasajero nunca recibe el equipo, la línea ni el Gerente', async () => {
+    const { m, cond, pedirViaje } = await preparar();
+    // El conductor está en el equipo de un Gerente de Zona (guardado como «línea» en los datos).
+    const gerente = await m.cuenta('repartidor', 'Gerardo Zonal');
+    await m.DB.prepare(
+      "INSERT INTO equipos (id, nombre, zona_id, lider_id, codigo) VALUES ('eq-sin', 'Equipo Gerardo', 'US-FL-MIAMI', ?, 'SINEQ1')",
+    )
+      .bind(gerente.id)
+      .run();
+    await m.DB.prepare("INSERT INTO lineas (equipo_id) VALUES ('eq-sin')").run();
+    await m.DB.prepare("INSERT INTO miembros_equipo (usuario_id, equipo_id) VALUES (?, 'eq-sin')")
+      .bind(cond.id)
+      .run();
+    const pasajero = await m.cuenta('cliente', 'Paula Pasajera');
+    const id = await pedirViaje(pasajero.token);
+    expect(await cond.paso(id, 'aceptar')).toBe(200);
+    const r = await m.llamar(
+      'GET',
+      `/datos/viajes/${id}/conductor/perfil`,
+      undefined,
+      pasajero.token,
+    );
+    expect(r.estado).toBe(200);
+    // La clave sigue (null) para que las apps viejas no se rompan; el dato no sale nunca.
+    expect(r.datos.perfil.linea).toBeNull();
+    const todo = JSON.stringify(r.datos);
+    expect(todo).not.toContain('Equipo Gerardo');
+    expect(todo).not.toContain('Gerardo');
+    expect(todo).not.toMatch(/equipo|gerente|l[ií]nea de/i);
+    // El viaje que ve el pasajero tampoco lo trae.
+    const actual = JSON.stringify(
+      (await m.llamar('GET', '/datos/viajes/actual', undefined, pasajero.token)).datos,
+    );
+    expect(actual).not.toContain('Gerardo');
+    // El propio conductor sí sabe cuál es su equipo (su cuenta, en Driver).
+    const propio = await m.llamar('GET', '/datos/repartidor/perfil', undefined, cond.token);
+    expect(propio.datos.perfil.linea).toBe('Equipo Gerardo');
+  });
+
   it('el pasajero de OTRO viaje no puede leer el perfil (404)', async () => {
     const { m, cond, pedirViaje } = await preparar();
     const duena = await m.cuenta('cliente', 'Paula Pasajera');

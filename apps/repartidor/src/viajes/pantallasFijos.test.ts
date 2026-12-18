@@ -17,7 +17,10 @@ describe('Driver: clientes fijos, oferta y viaje en curso', () => {
   it('la oferta dice confianza, viaje fijo y menor, y dura un minuto si es de confianza', () => {
     const o = leer('OfertaViaje.tsx');
     expect(o).toContain('textoOfertaConfianza(oferta');
-    expect(o).toMatch(/oferta\.deConfianza \? 60 : 30/);
+    // C-OFERTA-SEGUNDOS-PANEL: la barra dura lo que manda el servidor; sin ese dato, un minuto si es
+    // de confianza y 30 s si no (ofertaTiempo.ts).
+    expect(o).toContain('totalDeLaOferta(oferta)');
+    expect(leer('ofertaTiempo.ts')).toMatch(/o\.deConfianza \? 60 : 30/);
   });
   it('en el viaje en curso se recuerda al menor', () => {
     expect(leer('ViajeActivo.tsx')).toContain('viaje.menor_nombre');

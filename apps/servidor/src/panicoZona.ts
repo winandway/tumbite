@@ -454,6 +454,14 @@ export async function panicosSinAtender(db: D1Database) {
       `SELECT
          (SELECT COUNT(*) FROM emergencias_viaje WHERE atendida_en IS NULL
             AND creado_en >= datetime('now', '-1 day')) AS viajes,
+         -- C-PANICO-PREGUNTA: en la MISMA lectura (sin consultas nuevas por minuto), los que llevan
+         -- 2 minutos sin respuesta y no han subido, y los que están en rojo («Llamar ya»).
+         (SELECT COUNT(*) FROM emergencias_viaje WHERE atendida_en IS NULL
+            AND creado_en >= datetime('now', '-1 day') AND creado_en <= datetime('now', '-2 minutes')
+            AND respuesta IS NULL AND escalada_en IS NULL) AS por_subir,
+         (SELECT COUNT(*) FROM emergencias_viaje WHERE atendida_en IS NULL
+            AND creado_en >= datetime('now', '-1 day')
+            AND (respuesta = 'ayuda' OR (escalada_en IS NOT NULL AND COALESCE(respuesta, '') <> 'bien'))) AS en_rojo,
          (SELECT COUNT(*) FROM incidentes_repartidor i WHERE i.tipo = 'emergencia'
             AND i.creado_en >= datetime('now', '-30 minutes')
             AND NOT EXISTS (SELECT 1 FROM flex_avisos f WHERE f.clave = 'panico:' || i.id || ':visto')) AS repartidores,
@@ -464,10 +472,18 @@ export async function panicosSinAtender(db: D1Database) {
               AND i.creado_en >= datetime('now', '-30 minutes')
               AND NOT EXISTS (SELECT 1 FROM flex_avisos f WHERE f.clave = 'panico:' || i.id || ':visto'))) AS ultimo`,
     )
-    .first<{ viajes: number; repartidores: number; ultimo: string | null }>();
+    .first<{
+      viajes: number;
+      repartidores: number;
+      ultimo: string | null;
+      por_subir: number;
+      en_rojo: number;
+    }>();
   return {
     cantidad: Number(f?.viajes ?? 0) + Number(f?.repartidores ?? 0),
     ultimo: f?.ultimo ?? null,
+    porSubir: Number(f?.por_subir ?? 0),
+    enRojo: Number(f?.en_rojo ?? 0),
   };
 }
 

@@ -32,6 +32,13 @@ import {
   iniciarUbicacionFondo,
 } from './ubicacionFondo';
 import * as ImagePicker from 'expo-image-picker';
+import {
+  type Punto as PuntoApertura,
+  type PuntoGuardado,
+  centroAlAbrir,
+  guardarUltimaPosicion,
+  leerUltimaPosicion,
+} from './mapaAlAbrir';
 import { AsistentePapeles } from './papeles/AsistentePapeles';
 import { QueTeFalta } from './piezas/QueTeFalta';
 import { BajarApp } from './piezas/BajarApp';
@@ -94,6 +101,9 @@ import {
   type MontoEnMano as MontoEnManoTipo,
   type Referencia,
   ESPERA_MAXIMA_CRITICA_MS,
+  type AlcanceCarga,
+  type RespuestaPreguntaCorta,
+  crearPreguntaCorta,
   type VistaPagoComida,
   errorCasilla,
   tecladoDe,
@@ -136,6 +146,7 @@ import {
 import { accionDelPedido } from './piezas/accionFijaLogica';
 import { BotonRedondo } from './piezas/BotonRedondo';
 import { CuentaDriver } from './rediseno/CuentaDriver';
+import { ZonaYSoporteDriver } from './rediseno/ZonaYSoporte';
 import { tituloDeVista } from './rediseno/titulos';
 import { Mapa } from './piezas/Mapa';
 import type { ZonaDemanda } from './piezas/mapaWeb';
@@ -153,7 +164,8 @@ import { Oferta } from './grandes/Oferta';
 import { Calificaciones } from './grandes/Calificaciones';
 import { MiEquipo } from './grandes/MiEquipo';
 import { InvitaClientes, useInvitaClientesActivo } from './grandes/InvitaClientes';
-import { TarjetaGerenteInicio, TuGerente, useMiGerente } from './grandes/TuGerente';
+import { MiCodigoPasajeros } from './grandes/MiCodigoPasajeros';
+import { TuGerente, useMiGerente } from './grandes/TuGerente';
 import {
   InterruptorUbicacionLider,
   PreguntaUbicacionLider,
@@ -282,9 +294,9 @@ import {
   useAvisoActivarVisible,
   useHojaLugar,
   BienvenidaGrupoZona,
-  useGrupoZona,
   leerTokenGuardado,
   abrirOtraApp,
+  almacenTelefono,
 } from '@tumbite/movil';
 import {
   AnuncioInterno,
@@ -881,6 +893,7 @@ export function Inicio() {
     | 'clientesFijos'
     | 'miEquipo'
     | 'invitaClientes'
+    | 'miCodigo'
     | 'miLinea'
     | 'puntosPorMedir'
     | 'asiTeVen'
@@ -1109,9 +1122,6 @@ export function Inicio() {
   const miGerente = useMiGerente(api);
   // C-GERENTE-VE-CON-PERMISO: su líder no lo ve en el mapa hasta que lo acepte aquí.
   const ubicacionLider = useUbicacionLider(api, miGerente?.ubicacionLider);
-  // C-BIENVENIDA-GRUPO-ZONA: el grupo de WhatsApp de su zona (la bienvenida sale una vez; la fila, siempre).
-  const grupoZona = useGrupoZona();
-  const bienvenidaGrupoPendiente = Boolean(grupoZona.datos?.bienvenida && grupoZona.datos.grupoUrl);
   const [ayudaAbierta, setAyudaAbierta] = useState(false);
   // C-CAMILA-CHAT: «Habla con soporte» del perfil abre Ayuda directo en el chat.
   const [ayudaEnChat, setAyudaEnChat] = useState(false);
@@ -1181,6 +1191,37 @@ export function Inicio() {
   const ultimaLectura = useRef<Location.LocationObject | null>(null);
   // Dónde está ahora (para saber si ya llegó a la puerta y mostrar el botón de entregar).
   const [aqui, setAqui] = useState<{ lat: number; lng: number } | null>(null);
+  // C-MAPA-AL-ABRIR (17 dic 2026): el mapa del inicio abre en el acto con la última posición conocida
+  // (la que guardó la app y, al instante, la del sistema) mientras el GPS da la lectura de verdad. SOLO
+  // para dibujar el mapa: `aqui` sigue siendo lo que dio el GPS y nada que decida usa estos puntos.
+  const [posGuardada, setPosGuardada] = useState<PuntoApertura | null>(null);
+  const [posSistema, setPosSistema] = useState<PuntoApertura | null>(null);
+  const ultimaGuardada = useRef<PuntoGuardado | null>(null);
+  useEffect(() => {
+    let vivo = true;
+    void (async () => {
+      const g = await leerUltimaPosicion(almacenTelefono);
+      ultimaGuardada.current = g;
+      if (vivo && g) setPosGuardada({ lat: g.lat, lng: g.lng });
+      const permiso = await Location.getForegroundPermissionsAsync().catch(() => null);
+      if (!permiso?.granted) return;
+      const s = await Promise.race([
+        Location.getLastKnownPositionAsync().catch(() => null),
+        new Promise<null>((r) => setTimeout(() => r(null), 1500)),
+      ]);
+      if (vivo && s) setPosSistema({ lat: s.coords.latitude, lng: s.coords.longitude });
+    })();
+    return () => {
+      vivo = false;
+    };
+  }, []);
+  useEffect(() => {
+    if (!aqui) return;
+    void guardarUltimaPosicion(almacenTelefono, aqui, ultimaGuardada.current).then((n) => {
+      ultimaGuardada.current = n;
+    });
+  }, [aqui]);
+  const centroApertura = centroAlAbrir({ aqui, sistema: posSistema, guardada: posGuardada });
   const [aceptoTerminos, setAceptoTerminos] = useState(false);
   // Precisión del GPS en metros (la reporta el celular); se manda con cada ubicación.
   const [precision, setPrecision] = useState<number | null>(null);
@@ -1217,65 +1258,99 @@ export function Inicio() {
   }, [api]);
 
   const recargarPanel = servicios.cargar;
-  const cargar = useCallback(async () => {
-    // C-SERVICIOS-CONECTADOS: el panel de servicios se lee junto con el estado (cada 5 s y tras
-    // conectar, aceptar o terminar algo).
-    void recargarPanel();
-    try {
-      // C-FLEX-RUTA-EN-INICIO: la ruta de paquetes activa se ve en el inicio, como en Amazon Flex.
-      api
-        .pedir<{ rutas: RutaFlexInicio[] }>('GET', '/datos/v1/flex/conductor/rutas')
-        .then((r) => setRutaFlex(r.rutas.find((x) => RUTA_FLEX_ACTIVA.includes(x.estado)) ?? null))
-        .catch(() => undefined);
-      const s = await api.pedir<Estado>('GET', '/datos/repartidor/estado');
-      setEstado(s);
-      // C-FLEX-EXCLUSIVO: con un bloque de Flex, el inicio y «Pedidos» pasan a la ruta y se quedan
-      // ahí también al cerrarlo, hasta que el conductor toque «Volver al inicio» (así ve su pago).
-      if (s.bloqueFlex) setVista((v) => (v === 'inicio' || v === 'pedidos' ? 'miRuta' : v));
-      if (s.conectado) setConectadoDesde((d) => d ?? Date.now());
-      else setConectadoDesde(null);
-      if (s.conectado && !s.activo)
-        setOfertas(
-          (await api.pedir<{ ofertas: Pedido[] }>('GET', '/datos/repartidor/ofertas')).ofertas,
+  // C-PREGUNTA-CORTA (F0-7, 16 dic 2026): cada 5 s va solo la pregunta corta («¿hay algo nuevo para
+  // mí?», una llamada a la base). El estado y las ofertas, cada minuto o cuando hay algo nuevo; los
+  // servicios, la billetera y Flex, cada cinco minutos, cuando hay algo nuevo o al abrir su
+  // pantalla. Con la pregunta apagada en el servidor (Configuración → «Pregunta corta de las
+  // apps»), la vuelta es la de siempre: todo cada 5 s, sin actualizar la app.
+  const cargarUltima = useRef<((alcance: AlcanceCarga) => Promise<unknown>) | null>(null);
+  const apiUltima = useRef(api);
+  const [preguntaCorta] = useState(() =>
+    crearPreguntaCorta({
+      preguntar: () =>
+        apiUltima.current.pedir<RespuestaPreguntaCorta>('GET', '/datos/pregunta-corta?app=driver'),
+      cargar: (alcance) => cargarUltima.current?.(alcance) ?? false,
+      // C-DRIVER-POCOS-MEGAS: con la pregunta apagada, servicios, billetera y Flex una vez por minuto
+      // (no en cada vuelta de 5 s); estado, ofertas y viaje siguen en cada vuelta.
+      comoAntesTodoCadaMs: 60_000,
+    }),
+  );
+  const cargar = useCallback(
+    async (alcance: AlcanceCarga = 'todo') => {
+      const todo = alcance === 'todo';
+      // C-DRIVER-POCOS-MEGAS: en la vuelta de siempre, servicios y Flex van cada vuelta (el conductor
+      // los ve cambiar: «llevando…», el bloque que se cierra); solo la billetera, lo más pesado, va
+      // una vez por minuto.
+      const vivo = todo || alcance === 'vivo';
+      // C-SERVICIOS-CONECTADOS: el panel de servicios se lee junto con el estado (al cargar todo y
+      // tras conectar, aceptar o terminar algo).
+      if (vivo) void recargarPanel();
+      try {
+        // C-FLEX-RUTA-EN-INICIO: la ruta de paquetes activa se ve en el inicio, como en Amazon Flex.
+        if (vivo)
+          api
+            .pedir<{ rutas: RutaFlexInicio[] }>('GET', '/datos/v1/flex/conductor/rutas')
+            .then((r) =>
+              setRutaFlex(r.rutas.find((x) => RUTA_FLEX_ACTIVA.includes(x.estado)) ?? null),
+            )
+            .catch(() => undefined);
+        const s = await api.pedir<Estado>('GET', '/datos/repartidor/estado');
+        setEstado(s);
+        // C-FLEX-EXCLUSIVO: con un bloque de Flex, el inicio y «Pedidos» pasan a la ruta y se quedan
+        // ahí también al cerrarlo, hasta que el conductor toque «Volver al inicio» (así ve su pago).
+        if (s.bloqueFlex) setVista((v) => (v === 'inicio' || v === 'pedidos' ? 'miRuta' : v));
+        if (s.conectado) setConectadoDesde((d) => d ?? Date.now());
+        else setConectadoDesde(null);
+        if (s.conectado && !s.activo)
+          setOfertas(
+            (await api.pedir<{ ofertas: Pedido[] }>('GET', '/datos/repartidor/ofertas')).ofertas,
+          );
+        else setOfertas([]);
+        // Viajes de Moto: el viaje en curso manda; si no hay, las ofertas (el servidor nunca da las dos).
+        const v = await api
+          .pedir<{
+            operacion: ViajeConductor | null;
+            perdido?: ViajePerdido | null;
+          }>('GET', '/datos/conductor/operaciones/actual')
+          .catch((x: unknown) => {
+            // C-VIAJE-SIN-SENAL: sin conexión el viaje NO desaparece de la pantalla (antes un corte
+            // de señal justo aquí lo borraba); se queda lo último que dijo el servidor.
+            if (x instanceof ErrorApi && x.sinConexion) throw x;
+            return { operacion: null, perdido: null };
+          });
+        servidorRespondio.current = true;
+        void guardarViajeLocal(v.operacion);
+        setViajeActivo(v.operacion);
+        // C-UN-VIAJE-UN-CONDUCTOR: lo que diga el servidor; sin viaje en curso, la pantalla roja que ya
+        // estaba se queda hasta «Entendido».
+        setViajePerdido((antes) => v.perdido ?? (v.operacion ? null : antes));
+        // C-CIERRE-VIAJE-QUEDA: un viaje NUEVO en curso, o un pedido de comida aceptado, suelta el
+        // cierre del anterior.
+        setCierreViaje((c) => cierreVigente(c, v.operacion, Boolean(s.activo)));
+        setOfertasViaje(
+          s.conectado && !s.activo && !v.operacion
+            ? (
+                await api
+                  .pedir<{ ofertas: OfertaViaje[] }>('GET', '/datos/conductor/operaciones/ofertas')
+                  .catch(() => ({ ofertas: [] }))
+              ).ofertas
+            : [],
         );
-      else setOfertas([]);
-      // Viajes de Moto: el viaje en curso manda; si no hay, las ofertas (el servidor nunca da las dos).
-      const v = await api
-        .pedir<{
-          operacion: ViajeConductor | null;
-          perdido?: ViajePerdido | null;
-        }>('GET', '/datos/conductor/operaciones/actual')
-        .catch((x: unknown) => {
-          // C-VIAJE-SIN-SENAL: sin conexión el viaje NO desaparece de la pantalla (antes un corte
-          // de señal justo aquí lo borraba); se queda lo último que dijo el servidor.
-          if (x instanceof ErrorApi && x.sinConexion) throw x;
-          return { operacion: null, perdido: null };
-        });
-      servidorRespondio.current = true;
-      void guardarViajeLocal(v.operacion);
-      setViajeActivo(v.operacion);
-      // C-UN-VIAJE-UN-CONDUCTOR: lo que diga el servidor; sin viaje en curso, la pantalla roja que ya
-      // estaba se queda hasta «Entendido».
-      setViajePerdido((antes) => v.perdido ?? (v.operacion ? null : antes));
-      // C-CIERRE-VIAJE-QUEDA: un viaje NUEVO en curso, o un pedido de comida aceptado, suelta el
-      // cierre del anterior.
-      setCierreViaje((c) => cierreVigente(c, v.operacion, Boolean(s.activo)));
-      setOfertasViaje(
-        s.conectado && !s.activo && !v.operacion
-          ? (
-              await api
-                .pedir<{ ofertas: OfertaViaje[] }>('GET', '/datos/conductor/operaciones/ofertas')
-                .catch(() => ({ ofertas: [] }))
-            ).ofertas
-          : [],
-      );
-      setBilletera(await api.pedir<Billetera>('GET', '/datos/billetera'));
-      setErrorCarga('');
-    } catch (x) {
-      setErrorCarga(x instanceof ErrorApi ? x.message : String(x));
-      return false;
-    }
-  }, [api, recargarPanel]);
+        if (todo) setBilletera(await api.pedir<Billetera>('GET', '/datos/billetera'));
+        setErrorCarga('');
+        // Una carga hecha por una acción, un aviso o al volver al frente cuenta como la última.
+        preguntaCorta.cargado(alcance);
+      } catch (x) {
+        setErrorCarga(x instanceof ErrorApi ? x.message : String(x));
+        return false;
+      }
+    },
+    [api, recargarPanel, preguntaCorta],
+  );
+  useEffect(() => {
+    cargarUltima.current = cargar;
+    apiUltima.current = api;
+  }, [cargar, api]);
 
   // C-VIAJE-SIN-SENAL: cuando la fila guardada sale, se relee el estado; si el servidor devolvió un
   // paso, se le dice al conductor con las palabras del servidor (una vez).
@@ -1294,7 +1369,9 @@ export function Inicio() {
   // C-SESION-TERMINADA: el estado cada 5 s; si falla, cada vez más espaciado (antes cada 5 s pasara
   // lo que pasara, también con la sesión vencida).
   // Estado y ofertas no pueden llegar tarde: con fallos, como mucho cada 20 s.
-  useSondeo(cargar, 5000, true, true, { topeMs: ESPERA_MAXIMA_CRITICA_MS });
+  // C-PREGUNTA-CORTA: cada vuelta pregunta primero si hay algo nuevo (o carga todo, como antes, si
+  // el servidor la tiene apagada).
+  useSondeo(preguntaCorta.vuelta, 5000, true, true, { topeMs: ESPERA_MAXIMA_CRITICA_MS });
   // C-AVISOS-PRIMER-PLANO: con la app abierta ningún aviso se descarta en silencio; el de una oferta
   // trae la oferta YA (su hoja y su alarma salen en cualquier pantalla), sin esperar el sondeo.
   useAvisosPrimerPlano('repartidor', () => void cargar());
@@ -2154,6 +2231,14 @@ export function Inicio() {
   useEffect(() => {
     if (vista !== 'billetera') return;
     let vivo = true;
+    // C-PREGUNTA-CORTA: la billetera se lee al abrir su pantalla (en el sondeo va cada cinco minutos
+    // o cuando hay algo nuevo).
+    api
+      .pedir<Billetera>('GET', '/datos/billetera')
+      .then((b) => {
+        if (vivo) setBilletera(b);
+      })
+      .catch((x: unknown) => console.warn('billetera: no se pudo leer', x));
     void (async () => {
       try {
         const s = await api.pedir<typeof prepago>('GET', '/datos/repartidor/saldo-prepago');
@@ -2657,12 +2742,13 @@ export function Inicio() {
           />
           {/* C-AVISOS-PARA-TODOS: conectado sin avisos. Una hoja a la vez: la oferta va primero. */}
           <HojaAvisosApagados visible={hojaSinAvisos.abierta} alCerrar={hojaSinAvisos.cerrar} />
-          {/* C-BIENVENIDA-GRUPO-ZONA: al terminar el registro, una sola vez, el grupo de su zona. Va antes
-            que la pregunta de la ubicación (una hoja a la vez). */}
+          {/* C-BIENVENIDA-GRUPO-ZONA: después del registro, una sola vez, el grupo de su zona.
+            C-WHATSAPP-EN-CUENTA (16 dic 2026, Richard: «quiero quitar de la pantalla principal… eso se
+            iba para cuenta»): sale al abrir Cuenta, nunca encima del inicio. Una hoja a la vez. */}
           <BienvenidaGrupoZona
             rol="repartidor"
             visible={
-              vista === 'inicio' &&
+              vista === 'cuenta' &&
               !estado?.activo &&
               !viajeActivo &&
               !ofertaViaje &&
@@ -2682,8 +2768,7 @@ export function Inicio() {
               !ofertaViaje &&
               !ofertaComida &&
               !hojaSinAvisos.abierta &&
-              !bateria.ver &&
-              !bienvenidaGrupoPendiente
+              !bateria.ver
             }
           />
           {/* C-OFERTA-EN-CUALQUIER-PANTALLA: la oferta (hoja con su alarma) sobre cualquier pantalla. */}
@@ -3188,6 +3273,9 @@ export function Inicio() {
         <MiEquipo api={api} idioma={idioma} moneda={prepago?.moneda ?? 'USD'} />
       </View>,
     );
+  // C-VIAJE-DIRECTO: el número que dicta al pasajero que ya está con él, y su QR.
+  if (vista === 'miCodigo')
+    return lienzo('perfil', <MiCodigoPasajeros api={api} idioma={idioma} />);
   // C-REFERIDOS-CLIENTES-CONDUCTOR: su enlace y su QR para los pasajeros, y lo que lleva ganado.
   if (vista === 'invitaClientes')
     return lienzo('perfil', <InvitaClientes api={api} idioma={idioma} />);
@@ -3435,6 +3523,14 @@ export function Inicio() {
         puntosPorMedir={medicion.tareas > 0 ? medicion.faltan : null}
         gerente={Boolean(estado?.lideraEquipo)}
         invitaClientes={invitaClientesActivo}
+        zonaYSoporte={
+          <ZonaYSoporteDriver
+            api={api}
+            idioma={idioma}
+            miGerente={miGerente}
+            alVerEquipo={() => setVista('miEquipo')}
+          />
+        }
         alIr={(v) => {
           if (v === 'ayuda') setAyudaEnChat(false);
           setVista(v);
@@ -4687,15 +4783,8 @@ export function Inicio() {
       {avisoWebSegundoPlano({ plataforma: Platform.OS, conectado: !!estado?.conectado }) ? (
         <AvisoWebSegundoPlano idioma={idioma} />
       ) : null}
-      {/* C-GERENTE-CONTACTO: el conductor nuevo ve a su Gerente de Zona arriba de todo los primeros días (como en el borrador aprobado). */}
-      <TarjetaGerenteInicio
-        datos={miGerente}
-        idioma={idioma}
-        alVerTodo={() => {
-          setUltimaPestana('cuenta');
-          setVista('miEquipo');
-        }}
-      />
+      {/* C-WHATSAPP-EN-CUENTA (16 dic 2026, Richard): la tarjeta de quien lo atiende ya no va aquí
+          (antes, los primeros días): está en Cuenta › «Tu zona y soporte». */}
       {/* C-REGISTRO-TODO-EL-PAIS: su ciudad, y si espera que abramos ahí, dicho con claridad. */}
       <AvisoLugarCuenta rol="repartidor" />
       <QueTeFalta
@@ -4984,6 +5073,7 @@ export function Inicio() {
           }
           alto={Math.max(alturaMapa, altoInicio)}
           etiquetas={etiquetasMapa}
+          centroInicial={centroApertura}
         />
       </View>
       <View

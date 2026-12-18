@@ -1,3 +1,4 @@
+import { sqlEnFlota, sqlPausaCorte, sqlTopeFlota } from './flotaRegimen';
 import { saldoLibro } from './internacional/libro';
 import { porCobrarRegalos } from './regalosDivoox';
 import { sqlGanancias } from './retirable';
@@ -22,11 +23,15 @@ export const LIMITE_CREDITO_FABRICA = 1_000;
  * 0 si tiene un retiro pendiente, alertas antifraude de los últimos 30 días, un regalo en revisión o
  * si nunca tuvo saldo (una cuenta recién creada no arranca a crédito: es para seguir trabajando cuando
  * se le acaba el saldo, como en Puerto Ordaz).
+ * C-FLOTA-REGIMEN: en la flota de un Socio de Flota trabaja sin recargar: su límite es el tope de la
+ * flota (50 USD por carro) aunque nunca haya tenido saldo, y 0 mientras esté pausado por el corte del
+ * jueves (solo con el cobro semanal encendido). Los frenos antifraude de arriba valen igual.
  */
 export const sqlLimiteCredito = (u: string) => `COALESCE((SELECT CASE
     WHEN EXISTS (SELECT 1 FROM retiros_pago_movil cr_r WHERE cr_r.conductor_id = ${u} AND cr_r.estado = 'pendiente') THEN 0
     WHEN EXISTS (SELECT 1 FROM alertas_regalo cr_a WHERE cr_a.conductor_id = ${u} AND cr_a.creado_en > datetime('now', '-30 days')) THEN 0
     WHEN EXISTS (SELECT 1 FROM regalos_en_revision cr_v WHERE cr_v.conductor_id = ${u} AND cr_v.estado = 'pendiente') THEN 0
+    WHEN ${sqlEnFlota(u)} THEN CASE WHEN ${sqlPausaCorte(u)} THEN 0 ELSE ${sqlTopeFlota('cr_z.moneda')} END
     WHEN NOT EXISTS (SELECT 1 FROM libro cr_l WHERE cr_l.cuenta_id = ${u} AND cr_l.bolsillo = 'prepago' AND cr_l.monto > 0) THEN 0
     ELSE COALESCE(cr_c.limite, CASE WHEN cr_z.moneda = 'USD' THEN ${LIMITE_CREDITO_FABRICA} ELSE 0 END) END
     FROM repartidores cr_d JOIN zonas cr_z ON cr_z.id = cr_d.zona_id

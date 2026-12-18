@@ -339,6 +339,17 @@ export async function borrarCuenta(
     db
       .prepare('DELETE FROM conductores_confianza WHERE cliente_id = ?1 OR conductor_id = ?1')
       .bind(u.id),
+    // C-VIAJE-DIRECTO (17 dic 2026): con quién pidió directo con el código (solo sirve para los topes).
+    db.prepare('DELETE FROM viajes_directos WHERE cliente_id = ?1').bind(u.id),
+    db.prepare('DELETE FROM viajes_directos WHERE conductor_id = ?1').bind(u.id),
+    // C-PRUEBA-TIMBRE: las pruebas de timbre de un conductor se van con su cuenta.
+    db.prepare('DELETE FROM pruebas_timbre WHERE conductor_id = ?1').bind(u.id),
+    // C-AMBULANCIA (17 dic 2026): el celular de contacto del dueño y las solicitudes de un cliente
+    // (su ubicación y su nota) se van con la cuenta; las del dueño también, no tienen otro uso.
+    db
+      .prepare('DELETE FROM ambulancia_solicitudes WHERE cliente_id = ?1 OR conductor_id = ?1')
+      .bind(u.id),
+    db.prepare('DELETE FROM ambulancias WHERE conductor_id = ?1').bind(u.id),
     db
       .prepare(
         `UPDATE rutinas_viaje SET estado = 'borrada', nombre = '', origen_direccion = '', destino_direccion = '',
@@ -388,7 +399,7 @@ export async function borrarCuenta(
     db
       .prepare(
         `UPDATE viajes SET origen_direccion = 'Dirección borrada', destino_direccion = 'Dirección borrada',
-         origen_lat = 0, origen_lng = 0, destino_lat = 0, destino_lng = 0 WHERE operacion_id IN (${comoPasajero})`,
+         origen_lat = 0, origen_lng = 0, destino_lat = 0, destino_lng = 0, sectores_json = NULL WHERE operacion_id IN (${comoPasajero})`,
       )
       .bind(u.id),
     db
@@ -422,10 +433,10 @@ export async function borrarCuenta(
     db.prepare('DELETE FROM viajes_compartidos WHERE creado_por = ?').bind(u.id),
     db.prepare('DELETE FROM contactos_confianza WHERE cliente_id = ?').bind(u.id),
     db.prepare('DELETE FROM ubicaciones_recientes WHERE usuario_id = ?').bind(u.id),
-    // Envíos de persona a persona que mandó: qué era y quién lo recibía (nombre y teléfono).
+    // Envíos de persona a persona que mandó: qué era, quién lo recibía (nombre y teléfono) y a nombre de quién estaba la compra.
     db
       .prepare(
-        `UPDATE envios_persona SET descripcion = '', destinatario_nombre = '', destinatario_telefono = ''
+        `UPDATE envios_persona SET descripcion = '', destinatario_nombre = '', destinatario_telefono = '', a_nombre_de = ''
        WHERE operacion_id IN (${comoPasajero})`,
       )
       .bind(u.id),
@@ -597,6 +608,8 @@ export async function borrarCuenta(
     db.prepare('DELETE FROM verificacion_permiso_ia WHERE conductor_id = ?').bind(u.id),
     // C-KYC-AUTO: lo que la verificación automática anotó de esta persona se va con su cuenta.
     db.prepare('DELETE FROM kyc_auto_decisiones WHERE conductor_id = ?').bind(u.id),
+    // C-LECTURA-PAPELES: lo que la IA leyó de sus papeles y del título (con el dueño) se va también.
+    db.prepare('DELETE FROM lecturas_papeles WHERE conductor_id = ?').bind(u.id),
     db.prepare('DELETE FROM avisos_vencimiento WHERE conductor_id = ?').bind(u.id),
     db.prepare('DELETE FROM permisos_ubicacion_equipo WHERE conductor_id = ?').bind(u.id),
     db.prepare('DELETE FROM plazo_papeles WHERE conductor_id = ?').bind(u.id),
@@ -673,13 +686,33 @@ export async function borrarCuenta(
           OR (?2 <> '' AND lider_telefono = ?2) OR (?3 <> '' AND lider_telefono = ?3)`,
       )
       .bind(u.id, canon?.telefono ?? '', canon?.telefono_canonico ?? ''),
+    // C-CANDIDATO-CAPITAL: el registro de los correos de su postulación (antes de borrarla).
+    db
+      .prepare(
+        `DELETE FROM postulaciones_gerente_correos WHERE postulacion_id IN (
+           SELECT id FROM postulaciones_gerente
+            WHERE lower(correo) = lower(?1) OR (?2 <> '' AND celular = ?2) OR (?3 <> '' AND celular = ?3)
+               OR cuenta_id = ?4)`,
+      )
+      .bind(u.correo, canon?.telefono ?? '', canon?.telefono_canonico ?? '', u.id),
+    // C-CANDIDATO-ESCRIBIRLE: la conversación de la ficha de su postulación (antes de borrarla).
+    db
+      .prepare(
+        `DELETE FROM postulaciones_gerente_mensajes WHERE postulacion_id IN (
+           SELECT id FROM postulaciones_gerente
+            WHERE lower(correo) = lower(?1) OR (?2 <> '' AND celular = ?2) OR (?3 <> '' AND celular = ?3)
+               OR cuenta_id = ?4)`,
+      )
+      .bind(u.correo, canon?.telefono ?? '', canon?.telefono_canonico ?? '', u.id),
     // C-POSTULACION-GERENTE: su postulación de Gerente de Zona (por su correo o su celular).
+    // C-CANDIDATO-BORRADO: y la que mandó desde su cuenta aunque escribiera otro contacto.
     db
       .prepare(
         `DELETE FROM postulaciones_gerente
-       WHERE lower(correo) = lower(?1) OR (?2 <> '' AND celular = ?2) OR (?3 <> '' AND celular = ?3)`,
+       WHERE lower(correo) = lower(?1) OR (?2 <> '' AND celular = ?2) OR (?3 <> '' AND celular = ?3)
+          OR cuenta_id = ?4`,
       )
-      .bind(u.correo, canon?.telefono ?? '', canon?.telefono_canonico ?? ''),
+      .bind(u.correo, canon?.telefono ?? '', canon?.telefono_canonico ?? '', u.id),
     // Su vehículo: se retira y se le quitan placa, marca, modelo y color. Primero el estado (un
     // vehículo aprobado no puede quedar sin placa) y después los datos; así la placa queda libre.
     db

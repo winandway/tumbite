@@ -187,6 +187,9 @@
   align-items: center;
   gap: 6px;
   min-width: 26px;
+  /* C-CONTADOR-EXACTO: el número entero (hasta cinco cifras) cabe en la pastilla: no se parte ni se corta. */
+  flex-shrink: 0;
+  white-space: nowrap;
   padding: 2px 8px;
   border-radius: 999px;
   font-size: 0.75rem;
@@ -473,6 +476,8 @@
   font-weight: 800;
   line-height: 18px;
   text-align: center;
+  /* C-CONTADOR-EXACTO: el número exacto, sin partirse. */
+  white-space: nowrap;
 }
 .pd-campana-caja {
   right: 0;
@@ -920,6 +925,20 @@
   font-size: 1.5rem;
   line-height: 1.15;
   overflow-wrap: break-word;
+}
+/* Regla global (Richard, 15 dic 2026): ganancia en verde sobre fondo verde suave; gasto o deuda en rojo. */
+.pd-contenido .pd-metrica.pd-metrica-ganancia,
+.pd-contenido .pd-metrica-ganancia .pd-metrica-enlace {
+  background: var(--pd-exito-suave);
+}
+.pd-contenido .pd-metrica-ganancia {
+  border-color: #bfe5cd;
+}
+.pd-metrica-ganancia .pd-metrica-valor {
+  color: var(--pd-exito);
+}
+.pd-metrica-gasto .pd-metrica-valor {
+  color: var(--pd-problema);
 }
 .pd-metrica-valor.pd-metrica-valor-texto {
   font-size: 1.05rem;
@@ -1450,6 +1469,17 @@
 .pd-contenido .super-filtros button.activa {
   background: var(--pd-negro);
   border-color: var(--pd-negro);
+  color: #fff;
+}
+/* C-POR-REVISAR-UNA-COLA: «Documentos por revisar» en cero (nada espera al equipo) se pone verde. */
+.pd-contenido .super-filtros button.al-dia {
+  background: #e6f4ea;
+  border-color: #1a7f37;
+  color: #14532d;
+}
+.pd-contenido .super-filtros button.al-dia.activa {
+  background: #1a7f37;
+  border-color: #1a7f37;
   color: #fff;
 }
 

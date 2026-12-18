@@ -276,8 +276,17 @@ describe('C-AVISOS-WEB · suscripción y envío', () => {
 
 describe('C-AVISOS-WEB · cabeceras', () => {
   it('la política de contenido deja registrar el trabajador de avisos solo desde el mismo sitio', async () => {
+    const pagina = {
+      fetch: async () =>
+        new Response('<html>tumbite</html>', {
+          status: 200,
+          headers: { 'content-type': 'text/html' },
+        }),
+    };
     const csp =
-      (await app.request('/datos/salud', {}, {})).headers.get('Content-Security-Policy') ?? '';
+      (await app.request('/terms', {}, { ASSETS: pagina })).headers.get(
+        'Content-Security-Policy',
+      ) ?? '';
     // C-MAPA-GOOGLE-WEB (14 nov 2026) suma `blob:` para los trabajadores del mapa vectorial de
     // Google. Un service worker no se puede registrar desde blob: (solo desde una dirección http(s)
     // del mismo sitio), así que el trabajador de avisos sigue saliendo solo de 'self'. Ningún

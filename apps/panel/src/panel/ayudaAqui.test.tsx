@@ -49,6 +49,8 @@ const MAPA: [archivo: string, guia: string][] = [
   ['SuperAgentes.tsx', 'divoox-agents'],
   ['SuperMoto.tsx', 'bolivar-reference-rate'],
   ['SuperMoto.tsx', 'open-peru-city'],
+  // C-AMBULANCIA
+  ['AmbulanciaZonas.tsx', 'ambulance-service'],
   ['SuperReferidosEquipos.tsx', 'referrals-and-teams'],
   ['SuperGerentesZona.tsx', 'driver-lines'],
   ['SuperBanners.tsx', 'app-banners'],
@@ -75,10 +77,22 @@ const MAPA: [archivo: string, guia: string][] = [
   ['SuperConfiguracion.tsx', 'city-commissions'],
   // C-CONTRATO-FIRMA: la sección «Contratos».
   ['SuperContratos.tsx', 'zone-agreements'],
+  // C-MEDIDOR-BASES: «Capacidad de las bases» (Resumen) y «Topes del medidor» (Configuración).
+  ['MedidorBases.tsx', 'capacity-meter'],
   // C-CAMBIAR-FOTO-PERFIL: las fotos nuevas en Verificaciones.
   ['CambiosFoto.tsx', 'driver-profile-photo'],
   // C-PROMO-CONDUCTOR-FUNDADOR: el bloque «El Aguinaldo Divoox» de Promociones.
   ['ConductorFundador.tsx', 'divoox-aguinaldo'],
+  // C-TURNO-REPARTO: la tarjeta «Orden del reparto» de Configuración.
+  ['RepartoTurnos.tsx', 'dispatch-order'],
+  // C-OFERTA-SEGUNDOS-PANEL
+  ['OfertaSegundos.tsx', 'ride-offer-seconds'],
+  // C-RADIO-OFERTA-PRECIO: la tarjeta «Distancia máxima hasta la recogida» de Configuración.
+  ['OfertaRadio.tsx', 'ride-offer-radius'],
+  // C-PRUEBA-TIMBRE: la tarjeta «Probar timbre de la zona» de Operación de ciudad.
+  ['PruebaTimbre.tsx', 'ring-test'],
+  // C-PREGUNTA-CORTA: la tarjeta «Pregunta corta de las apps» de Configuración.
+  ['PreguntaCorta.tsx', 'apps-quick-check'],
 ];
 const fuente = (archivo: string) => readFileSync(join(AQUI, archivo), 'utf8');
 

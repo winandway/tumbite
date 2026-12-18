@@ -1,4 +1,5 @@
 import { avisarRed } from './sondeo';
+import { avisarRegionNoDisponible, esRegionNoDisponible } from './geobloqueo';
 import type { DatosEntrar, DatosRegistro, RespuestaSesion, Usuario } from './esquemas';
 import type { HitoDesdeApp } from './rastro';
 import type { LugarCuenta } from './lugarCuenta';
@@ -54,6 +55,18 @@ export class ErrorApi extends Error {
   get sinConexion() {
     return this.estado === 0;
   }
+  /** C-BASE-OCUPADA-AMABLE: el servidor está con mucho movimiento (503 `base_ocupada`): pasa solo. */
+  get baseOcupada() {
+    return this.estado === 503 && this.datos?.codigo === CODIGO_BASE_OCUPADA;
+  }
+}
+
+/**
+ * C-BASE-OCUPADA-AMABLE: ¿es este error el aviso pasajero de «mucho movimiento»? Las pantallas lo
+ * pintan en gris (no en rojo) y no lo cuentan como falla: el reintento lo resuelve solo.
+ */
+export function esErrorBaseOcupada(e: unknown): boolean {
+  return e instanceof ErrorApi && e.baseOcupada;
 }
 
 export type OpcionesApi = {
@@ -240,6 +253,9 @@ export function crearApi(op: OpcionesApi) {
     // Hubo respuesta: si venía de un rato sin red, los sondeos que esperaban preguntan ya.
     avisarRed(true);
     if (!res.ok) {
+      // C-GEOBLOQUEO-SANCIONES: el servidor dijo «Divoox no está disponible en tu región» (451): la
+      // app y la web tapan todo con esa pantalla; ningún pedido ni pago sigue.
+      if (esRegionNoDisponible(res.status, datos)) avisarRegionNoDisponible();
       if (token && esSesionTerminada(res, datos))
         op.alSesionTerminada?.(token, motivoCierre(datos));
       const d = (datos ?? {}) as { error?: string; campo?: string };
@@ -294,6 +310,7 @@ export function crearApi(op: OpcionesApi) {
     const datos = (await res.json().catch(() => null)) as
       (T & { error?: string; campo?: string }) | null;
     if (token && esSesionTerminada(res, datos)) op.alSesionTerminada?.(token, motivoCierre(datos));
+    if (esRegionNoDisponible(res.status, datos)) avisarRegionNoDisponible();
     if (!res.ok)
       throw new ErrorApi(
         datos?.error ??
@@ -464,6 +481,8 @@ export function crearApi(op: OpcionesApi) {
     entrar: (d: DatosEntrar) => pedir<RespuestaSesion>('POST', '/datos/cuentas/entrar', d),
     salir: () => pedir<{ ok: true }>('POST', '/datos/cuentas/salir', {}),
     yo: () => pedir<{ usuario: Usuario }>('GET', '/datos/cuentas/yo'),
+    /** C-ACTUALIZAR-OBLIGATORIO: ¿el conductor tiene un viaje, pedido o ruta en curso? */
+    trabajoEnCurso: () => pedir<{ enCurso: boolean }>('GET', '/datos/conductor/trabajo-en-curso'),
     borrarCuenta: () => pedir<{ ok: true }>('DELETE', '/datos/cuentas/yo'),
     /** C-REGISTRO-TODO-EL-PAIS: dónde vive la cuenta, su zona (si la hay) y si espera que abramos. */
     lugarCuenta: () => pedir<RespuestaLugarCuenta>('GET', '/datos/cuentas/lugar'),

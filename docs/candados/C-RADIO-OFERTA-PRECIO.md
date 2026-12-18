@@ -1,0 +1,22 @@
+## C-RADIO-OFERTA-PRECIO · un viaje corto y barato no se le ofrece a un conductor lejos: el radio depende del largo del viaje, del servicio y del país, y crece por minuto hasta su tope (17 dic 2026, Richard por Gerencia) — todos los países · servidor y panel
+
+- **Qué se rompió:** el 17 dic un viaje de Moto en Valencia que le dejaba 1,58 al conductor se ofreció en cadena a doce conductores, los últimos a 7,7, 8,6, 11,3 y 13,6 km; nadie lo tomó, quedó «sin conductor» y la página de estado puso el despacho en rojo unos veinte minutos. En Guayana, un viaje de Unare al centro de Puerto Ordaz de dos o tres dólares les llegaba a conductores en San Félix.
+- **Causa real:** el radio de la oferta era un número fijo, `KM_MAXIMO_OFERTA = 15`, igual para todo: no miraba el precio, el largo del viaje, el servicio, el país ni cuánto llevaba buscando. La cotización («¿hay conductores cerca?») usaba los mismos 15 km y el llamado de Camila a los desconectados no tenía ningún tope. Ficha con REA: `docs/investigaciones-rea/2026-12-17-radio-oferta-precio.md`.
+- **Qué se hizo:**
+  - La regla vive en una sola pieza: `packages/compartido/src/radioOferta.ts` (`radioDeLaOferta`). Tope = largo del viaje × «por km de viaje», nunca menos que «empieza en» ni más que «nunca más de»; sin destino, el techo. Radio de ahora = «empieza en» + «por minuto» × minutos buscando, sin pasar del tope. Como DiDi (radio proporcional al largo del viaje) y como MATSim (si nadie llega dentro del tope, no se busca más lejos).
+  - De fábrica: Moto 3 / 1 / 1 / 7 km, Carro 4 / 1 / 1 / 10, Envíos, Motocarga y Motocarro 3 / 1 / 1 / 8, Carga 5 / 2 / 1 / 15. `KM_MAXIMO_OFERTA` (15) queda como techo absoluto.
+  - `operaciones.ts`: el reparto lee el largo del viaje (`distancia_m` de su cotización) y los minutos que lleva buscando (la misma cuenta que «sin conductor») y pasa `radioKm` a `candidatosParaOperacion`, y `kmTope` al llamado de Camila.
+  - `sinConductoresCerca.ts`: la cotización usa el tope de ESE viaje; el «Avísame» usa el techo del servicio en su país; Camila no llama a nadie más lejos que el tope.
+  - Configuración del superadmin, tarjeta «Distancia máxima hasta la recogida» (`apps/panel/src/panel/OfertaRadio.tsx`), debajo de los segundos de la oferta: distancias propias por servicio o por servicio y país. Ruta `rutas/ofertaRadio.ts` (GET y PUT `/datos/admin/oferta-radio`, permisos `config.ver` y `config.editar`), fila `oferta_radio` de `config`, auditoría `oferta_radio.cambiar`, lectura en memoria un minuto por servidor (`apps/servidor/src/radioOferta.ts`). Ayuda interna «?» `ride-offer-radius` con capturas de `scripts/recorrido/capturas-oferta-radio.mjs`.
+  - El aviso al pasajero al cerrarse sin conductor dice la verdad, como la plantilla de WhatsApp: «No hay conductores cerca… no se te cobró nada. Puedes pedirlo otra vez en unos minutos».
+- **Cómo comprobar (vista en ROJO antes del arreglo):**
+  - `apps/servidor/src/radioOferta.test.ts`: seis de nueve en rojo con el radio fijo (oferta a 7,7 km, cotización «hay» con uno a 8 km, Camila llamando a uno a 9 km, la ruta del panel). Si se vuelve a filtrar con `KM_MAXIMO_OFERTA` en `candidatosParaOperacion`, vuelve a fallar el caso Valencia.
+  - `apps/panel/src/panel/OfertaRadio.test.tsx`.
+  - REA: el caso Valencia reproducido deja cuatro ofertas (7,7 a 13,6 km) con el radio fijo y ninguna con la regla (`docs/investigaciones-rea/evidencia-rea-radio-oferta-2026-12-17.json`).
+  - En producción (solo lectura): `SELECT MAX(km) FROM ofertas_operacion f JOIN operaciones o ON o.id = f.operacion_id WHERE o.servicio_id = 'moto' AND f.creada_en >= <hora en vivo>` nunca pasa de 7 sin ajuste en el panel.
+- **Qué NO tocar:**
+  - Volver a un radio fijo, o filtrar en el despacho, la cotización o el llamado con otra cosa que `radioDeLaOferta`.
+  - El bono del conductor, los 35 segundos de la oferta (C-OFERTA-SEGUNDOS-PANEL) y el conductor de confianza (su propio tope, `CONFIANZA.kmMaximo`).
+  - La lectura en memoria: nunca una consulta a la base por cada oferta.
+  - Lo de fábrica se cambia solo con orden de Richard; el valor vivo se mueve desde el panel y queda auditado.
+- **Actualización (17 dic 2026, C-DESPACHO-POR-RONDAS, orden de Richard):** el tope de un viaje corto ya no es fijo: pasados 2 minutos sin que nadie lo tome, crece por minuto hasta el techo del servicio (nunca más allá). Ya no vale «si nadie dentro del tope lo toma, no se busca más lejos» hasta el techo.

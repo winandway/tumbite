@@ -224,7 +224,9 @@ describe('C-SIN-CONDUCTORES-CERCA · el pasajero sabe antes de pedir', () => {
 describe('C-SIN-CONDUCTORES-CERCA · Camila llama a los desconectados más cercanos', () => {
   it('de 5 en 5 por cercanía; cada 60 segundos los 5 siguientes; para al cancelarse', async () => {
     const { m, pedir, llamados, atras, cancelar } = await escenario();
-    const kms = [9, 1, 7, 3, 11, 5, 2, 8, 4, 6, 10, 12];
+    // C-RADIO-OFERTA-PRECIO: todos dentro del tope del viaje (unos 7 km de largo, Carro): Camila no
+    // llama a nadie más lejos (lo prueba radioOferta.test.ts).
+    const kms = [4.5, 1, 3.5, 1.5, 5.5, 2.5, 1.2, 4, 2, 3, 5, 6];
     const cond = [];
     for (const km of kms) cond.push(await desconectado(m, km));
     const porKm = [...cond].sort((a, b) => a.km - b.km).map((c) => c.id);
@@ -431,6 +433,69 @@ describe('C-SIN-CONDUCTORES-CERCA · lee poco con el volumen de un sitio con uso
       .filter((x) => x.filas > TOPE_FILAS)
       .map((x) => `${x.filas} filas (${x.escaneos.join(', ')}): ${x.sql}`);
     expect(grandes, grandes.join('\n')).toEqual([]);
+  });
+});
+
+describe('C-LLAMADO-SOLO-LOS-CERCANOS', () => {
+  it('la tanda solo mira si el reparto tomaría a los 40 desconectados más cercanos, nunca a toda la ciudad', async () => {
+    const { sembrarVolumen } = await import('./pruebas/lecturas');
+    const { CERCANOS_POR_LLAMADO } = await import('./sinConductoresCerca');
+    sinExpo();
+    // Cada consulta del llamado que pregunta «¿lo tomaría el reparto?» (la vista del reparto, decenas de
+    // lecturas por conductor), con los conductores sobre los que corre.
+    const aptos: unknown[][] = [];
+    let espiada!: D1Database;
+    const m = mundo(
+      {},
+      {
+        host: 'staging.tumbite.com',
+        envolver: (db) =>
+          (espiada = new Proxy(db, {
+            get(t, prop) {
+              if (prop !== 'prepare') return Reflect.get(t, prop, t) as unknown;
+              return (sql: string) => {
+                const st = t.prepare(sql);
+                if (!sql.includes('de_la_zona')) return st;
+                return new Proxy(st, {
+                  get(x, q) {
+                    if (q !== 'bind') return Reflect.get(x, q, x) as unknown;
+                    return (...b: unknown[]) => {
+                      aptos.push(b);
+                      return x.bind(...b);
+                    };
+                  },
+                });
+              };
+            },
+          })),
+      },
+    );
+    await sembrarVolumen(m.DB);
+    await m.llamar('GET', '/datos/version');
+    // Cuentas reales (las de ejemplo nunca se llaman): así la tanda llega a mirar a quién llamar.
+    await m.DB.prepare(
+      "UPDATE usuarios SET correo = replace(correo, '@ejemplo.com', '@correo-real.com') WHERE rol = 'repartidor' AND id LIKE 'vol-u-%'",
+    ).run();
+    const enLaCiudad = await m.DB.prepare(
+      "SELECT COUNT(*) AS n FROM repartidores WHERE zona_id = 'US-FL-MIAMI' AND conectado = 0 AND lat IS NOT NULL",
+    ).first<{ n: number }>();
+    expect(Number(enLaCiudad?.n)).toBeGreaterThan(3 * CERCANOS_POR_LLAMADO);
+    await llamarConductoresCerca(undefined, espiada, {
+      id: 'op-volumen',
+      servicioId: 'carro',
+      zonaId: 'US-FL-MIAMI',
+      lat: ORIGEN.lat,
+      lng: ORIGEN.lng,
+      pais: 'US',
+      moneda: 'USD',
+      comision: 0,
+    });
+    expect(aptos).toHaveLength(1);
+    const lista = aptos[0]!.find((b) => typeof b === 'string' && b.startsWith('['));
+    expect(lista, 'la vista del reparto corre sobre toda la ciudad').toBeDefined();
+    const ids = JSON.parse(String(lista)) as string[];
+    expect(ids.length).toBeGreaterThan(0);
+    expect(ids.length).toBeLessThanOrEqual(CERCANOS_POR_LLAMADO);
   });
 });
 

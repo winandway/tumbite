@@ -10,7 +10,12 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { CameraView, useCameraPermissions } from 'expo-camera';
 import { SaveFormat, manipulateAsync } from 'expo-image-manipulator';
-import type { Idioma, PasoVerificacion } from '@tumbite/compartido';
+import {
+  CALIDAD_FOTO_DOCUMENTO,
+  type Idioma,
+  LADO_FOTO_DOCUMENTO,
+  type PasoVerificacion,
+} from '@tumbite/compartido';
 import { Boton, FUENTE, Icono, Text, avisarFalloApp } from '@tumbite/movil';
 import { DibujoHorma } from './Horma';
 import {
@@ -64,7 +69,8 @@ const T = {
   },
 };
 
-const LADO_MAXIMO = 1400;
+// C-LECTOR-PAPELES: la foto de un papel nunca baja de la calidad de documento.
+const LADO_MAXIMO = LADO_FOTO_DOCUMENTO;
 /** C-FOTO-CARA-A-LA-VISTA: si la cámara no avisa que está lista en este tiempo, se dice y se reintenta. */
 export const ESPERA_CAMARA_MS = 8_000;
 const SOMBRA = 1200;
@@ -138,7 +144,10 @@ export function CamaraConMarco({
     setTomando(true);
     setError('');
     try {
-      const foto = await camara.current.takePictureAsync({ quality: 0.8, skipProcessing: false });
+      const foto = await camara.current.takePictureAsync({
+        quality: CALIDAD_FOTO_DOCUMENTO,
+        skipProcessing: false,
+      });
       if (!foto?.uri) throw new Error('sin foto');
       // Dónde quedó el marco en la pantalla (la ventana de la cámara ocupa toda la pantalla).
       const m = await new Promise<{ x: number; y: number; width: number; height: number } | null>(
@@ -156,7 +165,7 @@ export function CamaraConMarco({
           ...(recorte ? [{ crop: recorte }] : []),
           ...(ancho > LADO_MAXIMO ? [{ resize: { width: LADO_MAXIMO } }] : []),
         ],
-        { compress: 0.72, format: SaveFormat.JPEG },
+        { compress: CALIDAD_FOTO_DOCUMENTO, format: SaveFormat.JPEG },
       );
       alTomar({ uri: r.uri });
     } catch (x) {

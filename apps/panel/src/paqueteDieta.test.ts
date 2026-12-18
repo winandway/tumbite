@@ -33,7 +33,11 @@ const PUBLICO = join(process.cwd(), 'apps', 'panel', 'public');
 // muy por debajo del límite de la plataforma (C-PAQUETE-TOPE). Lo próximo grande va al almacén.
 // 14 dic 2026 (C-CARGA-REFRIGERADA): las diez capturas del camión refrigerado van al almacén
 // (C-CAPTURAS-ALMACEN), fuera del paquete.
-const TOPE_PUBLICO_MB = 49.5;
+// 17 dic 2026 (C-LLEGUE-LEJOS-HONESTO): main estaba en 49,49 MB y la guía «Tu conductor dice que llegó»
+// suma 3 capturas de 0,08 MB en total (ya a calidad 55 y 480 de ancho; las 12 más pesadas de Docs ya
+// están comprimidas, recomprimirlas no ahorra nada). Sube a 49,7; sigue muy por debajo del límite de la
+// plataforma (C-PAQUETE-TOPE).
+const TOPE_PUBLICO_MB = 49.7;
 const TOPE_ARCHIVO_KB = 400;
 const PROHIBIDAS = /\.(pdf|mp4|mov|webm|zip|psd|ai|wav\.bak)$/i;
 

@@ -9,6 +9,7 @@ import {
 import { pedir } from './api';
 import type { Bienvenida } from './BienvenidaAgente';
 import { useHora } from './horario';
+import { ListaCasos, TarjetaCaso, useFiltroCiudad } from './armazon/Piezas';
 
 /**
  * Paquete E (30 nov 2026): lo nuevo de Dinero → Agentes para el equipo.
@@ -33,8 +34,8 @@ export const T_EXTRA = {
     porFirmar: 'Fondos que esperan la segunda firma',
     porFirmarAyuda:
       'Un fondo grande lo anota una persona y lo firma OTRA. Revisa el comprobante en el banco antes de firmar.',
-    firmar: 'Firmar',
-    rechazar: 'Rechazar',
+    firmar: (quien: string) => `Firmar el fondo de ${quien}`,
+    rechazar: (quien: string) => `Rechazar el fondo de ${quien}`,
     comprobante: 'Comprobante',
     esperaFirma: 'Quedó esperando la segunda firma de otra persona del equipo.',
     nombrar: 'Nombrar al Gerente de Zona para vender saldo',
@@ -48,7 +49,7 @@ export const T_EXTRA = {
     ciudad: 'Ciudad donde atiende',
     direccion: 'Dirección del local',
     horario: 'Horario',
-    lat: 'Latitud (para «Gerentes de Zona cerca de ti»)',
+    lat: 'Latitud (para «Equipo Divoox de tu ciudad»)',
     lng: 'Longitud',
     nombrarBoton: 'Nombrar',
     nombrado: (n: string) => `${n} ya vende saldo como Gerente de Zona. Entra con su celular.`,
@@ -103,8 +104,8 @@ export const T_EXTRA = {
     porFirmar: 'Floats waiting for a second signature',
     porFirmarAyuda:
       'A large float is entered by one person and signed by ANOTHER. Check the receipt at the bank before signing.',
-    firmar: 'Sign',
-    rechazar: 'Reject',
+    firmar: (quien: string) => `Sign ${quien}’s funding`,
+    rechazar: (quien: string) => `Reject ${quien}’s funding`,
     comprobante: 'Receipt',
     esperaFirma: 'It is waiting for a second signature from another team member.',
     nombrar: 'Name the Zone Manager to sell balance',
@@ -118,7 +119,7 @@ export const T_EXTRA = {
     ciudad: 'City where they serve',
     direccion: 'Store address',
     horario: 'Hours',
-    lat: 'Latitude (for “Zone Managers near you”)',
+    lat: 'Latitude (for “Divoox team in your city”)',
     lng: 'Longitude',
     nombrarBoton: 'Name',
     nombrado: (n: string) =>
@@ -187,6 +188,7 @@ export type FondoPorFirmar = {
   monto: number;
   comprobante: string;
   motivo: string;
+  ciudad?: string | null;
 };
 
 /** La bandeja del equipo: alertas y fondos por firmar. */
@@ -207,6 +209,10 @@ export function BandejaAgentes({
   const diaCorto = useDiaCorto(idioma);
   const [error, setError] = useState('');
   const [ocupado, setOcupado] = useState('');
+  const { visibles: porFirmarVisibles, selector: filtroCiudad } = useFiltroCiudad(
+    porFirmar,
+    idioma,
+  );
   async function hacer(id: string, metodo: () => Promise<unknown>) {
     setError('');
     setOcupado(id);
@@ -234,44 +240,56 @@ export function BandejaAgentes({
         <>
           <h4>{t.porFirmar}</h4>
           <p className="pista">{t.porFirmarAyuda}</p>
-          <ul className="lista-simple" data-testid="agentes-por-firmar">
-            {porFirmar.map((f) => (
-              <li key={f.id}>
-                <strong>{f.agente}</strong> · {dinero(f.monto)} · {t.comprobante} {f.comprobante}
-                {f.motivo ? ` · ${f.motivo}` : ''}
-                <span className="fila-botones">
-                  <button
-                    type="button"
-                    className="boton exito"
-                    disabled={Boolean(ocupado)}
-                    onClick={() =>
-                      void hacer(f.id, () =>
-                        pedir('POST', `/datos/admin/agentes/fondos/${f.id}/firmar`, {
-                          aprobar: true,
-                        }),
-                      )
-                    }
-                  >
-                    {t.firmar}
-                  </button>
-                  <button
-                    type="button"
-                    className="boton secundario"
-                    disabled={Boolean(ocupado)}
-                    onClick={() =>
-                      void hacer(f.id, () =>
-                        pedir('POST', `/datos/admin/agentes/fondos/${f.id}/firmar`, {
-                          aprobar: false,
-                        }),
-                      )
-                    }
-                  >
-                    {t.rechazar}
-                  </button>
-                </span>
-              </li>
+          {filtroCiudad}
+          <ListaCasos testId="agentes-por-firmar">
+            {porFirmarVisibles.map((f) => (
+              <TarjetaCaso
+                key={f.id}
+                testId={`agente-fondo-${f.id}`}
+                quien={f.agente}
+                ciudad={f.ciudad}
+                monto={dinero(f.monto)}
+                montoTono="exito"
+                acciones={
+                  <>
+                    <button
+                      type="button"
+                      className="boton exito"
+                      disabled={Boolean(ocupado)}
+                      onClick={() =>
+                        void hacer(f.id, () =>
+                          pedir('POST', `/datos/admin/agentes/fondos/${f.id}/firmar`, {
+                            aprobar: true,
+                          }),
+                        )
+                      }
+                    >
+                      {t.firmar(f.agente)}
+                    </button>
+                    <button
+                      type="button"
+                      className="boton secundario"
+                      disabled={Boolean(ocupado)}
+                      onClick={() =>
+                        void hacer(f.id, () =>
+                          pedir('POST', `/datos/admin/agentes/fondos/${f.id}/firmar`, {
+                            aprobar: false,
+                          }),
+                        )
+                      }
+                    >
+                      {t.rechazar(f.agente)}
+                    </button>
+                  </>
+                }
+              >
+                <p>
+                  {t.comprobante} {f.comprobante}
+                  {f.motivo ? ` · ${f.motivo}` : ''}
+                </p>
+              </TarjetaCaso>
             ))}
-          </ul>
+          </ListaCasos>
         </>
       ) : null}
       {alertas.length ? (

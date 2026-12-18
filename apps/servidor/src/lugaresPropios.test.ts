@@ -128,6 +128,27 @@ describe('C-LUGARES-PROPIOS: cada destino del tabulador de El Vigía se encuentr
     expect(lejos.precio).toBeUndefined();
   });
 
+  it('C-TARIFA-MADRUGADA: después de las 12 la sugerencia dice el precio de madrugada de la ruta, como la cotización', () => {
+    const { rutas: r0, lugares: l0 } = filasVigia();
+    const conMadrugada = r0.map((r) =>
+      r.hasta_nombre === 'Blanca Universidad' ? { ...r, precio_madrugada: 500 } : r,
+    );
+    const { lista: l } = armarCiudad(l0, conMadrugada);
+    const bu = buscarEnCiudad(l, 'Blanca Universidad')[0]!;
+    const noche = new Map([
+      ['moto', { redondeo: 1, recargoNochePb: 3000, nocheDesdeH: 21, nocheHastaH: 6 }],
+    ]);
+    const ciudad = { nombre: 'El Vigía', zonaHoraria: 'America/Caracas' };
+    const a = (iso: string) =>
+      sugerenciaDeLugar(bu, ciudad, noche, { idioma: 'es', ahora: new Date(iso) });
+    // 14:00, 22:00 y 01:00 en Venezuela (UTC-4).
+    expect(a('2026-12-17T18:00:00Z').precio).toBe(300);
+    expect(a('2026-12-18T02:00:00Z').precio).toBe(390);
+    const madrugada = a('2026-12-18T05:00:00Z');
+    expect(madrugada.precio).toBe(500);
+    expect(madrugada.secundario).toContain('de madrugada');
+  });
+
   it('buscar no escribe y lee la ciudad una sola vez con su caché', async () => {
     vaciarCacheLugares();
     const batch = vi.fn(async () => [{ results: lugares }, { results: rutas }, { results: [] }]);

@@ -1,5 +1,5 @@
 import { sqlAptos } from './aprobadosNoElegibles';
-import { veredictoTrabajo } from './puedeTrabajar';
+import { type Veredicto, VACIO, veredictoTrabajo, veredictosTrabajo } from './puedeTrabajar';
 import type { Env } from './env';
 import { enviarCorreo } from './correo';
 import { correoYaPuedesTrabajar } from './correoYaPuedesTrabajar';
@@ -217,6 +217,52 @@ export { SERVICIOS_CON_SALDO } from './puedeTrabajar';
 
 const bloquea = (p: Paso) => !p.opcional && p.clave !== 'conectado';
 
+/**
+ * C-CANARIO-BONO-SIN-BARRA (16 dic 2026, base saturada): «listo» y «listo sin saldo» de la barra salen
+ * SOLO de la regla única (`veredictoTrabajo`) y de los servicios que tiene encendidos. Esta pieza es
+ * la única que los calcula: la usan la barra y quien solo necesita esas dos respuestas.
+ */
+export const listosDe = (veredicto: Veredicto, encendidos: ReadonlySet<string>) => ({
+  listo: veredicto.servicios.length > 0,
+  // El regalo de arranque (regaloAlAprobar) mira lo mismo que antes de C-APTO-SIN-CONECTAR.
+  listoSinSaldo: veredicto.aptos.some((sv) => encendidos.has(sv)),
+});
+
+/**
+ * C-CANARIO-BONO-SIN-BARRA: «listo» y «listo sin saldo» de varios conductores a la vez, iguales a los
+ * de su barra (`barraActivacion`), sin armar la barra entera (unas 2.800 filas por conductor en
+ * producción): dos consultas en total, la regla única para todos y sus servicios encendidos.
+ */
+export async function listosParaTrabajar(
+  db: D1Database,
+  ids: readonly string[],
+): Promise<Map<string, { listo: boolean; listoSinSaldo: boolean }>> {
+  const lista = [...new Set(ids)];
+  if (!lista.length) return new Map();
+  const [veredictos, prefs] = await Promise.all([
+    veredictosTrabajo(db, lista),
+    db
+      .prepare(
+        `SELECT conductor_id, servicio_id FROM preferencias_servicio
+          WHERE conductor_id IN (SELECT value FROM json_each(?)) AND activa = 1`,
+      )
+      .bind(JSON.stringify(lista))
+      .all<{ conductor_id: string; servicio_id: string }>(),
+  ]);
+  const encendidos = new Map<string, Set<string>>();
+  for (const f of prefs.results) {
+    const e = encendidos.get(f.conductor_id) ?? new Set<string>();
+    e.add(f.servicio_id);
+    encendidos.set(f.conductor_id, e);
+  }
+  return new Map(
+    lista.map((id) => [
+      id,
+      listosDe(veredictos.get(id) ?? VACIO, encendidos.get(id) ?? new Set<string>()),
+    ]),
+  );
+}
+
 export async function barraActivacion(db: D1Database, id: string, env?: Env): Promise<Activacion> {
   const [q, kyc, veredicto, delPais, encendidos] = await Promise.all([
     queTeFalta(db, id, env),
@@ -251,9 +297,8 @@ export async function barraActivacion(db: D1Database, id: string, env?: Env): Pr
   // salta a quien no le alcanza el saldo para la comisión (C-SALDO-OFERTAS, en operaciones.ts). La
   // vista no lo sabe: sin esto la barra decía «Ya puede recibir carreras» y «Saldo · No lo frena».
   // C-KYC-UN-SOLO-LUGAR: la comisión y el saldo salen de la regla única (`veredictoTrabajo`).
-  const aptos = veredicto.aptos;
   const aptosDeVerdad = veredicto.servicios;
-  const listo = aptosDeVerdad.length > 0;
+  const { listo, listoSinSaldo } = listosDe(veredicto, encendidos);
   const recibiendo = q.recibeViajes && listo;
   const porPaso = new Map<ClavePaso, Paso>();
   const poner = (p: Paso) => {
@@ -398,7 +443,7 @@ export async function barraActivacion(db: D1Database, id: string, env?: Env): Pr
     vehiculo: q.vehiculo,
     enEspera: q.enEspera,
     // El regalo de arranque (regaloAlAprobar) mira lo mismo que antes de C-APTO-SIN-CONECTAR.
-    listoSinSaldo: aptos.some((sv) => encendidos.has(sv)),
+    listoSinSaldo,
     ...(q.gerente ? { gerente: true } : {}),
   };
 }

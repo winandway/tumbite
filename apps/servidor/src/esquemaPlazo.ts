@@ -193,16 +193,25 @@ export async function sincronizarPoliticaRequisitos(
   db: D1Database,
   soloPais?: string,
 ): Promise<number> {
-  const [cfg, hay] = await db.batch<{ a: string; b: string; c: string }>([
+  const [cfg, hay, zonas] = await db.batch<{ a: string; b: string; c: string }>([
     db.prepare(
       "SELECT substr(clave, 6) AS a, valor AS b, '' AS c FROM config WHERE clave LIKE 'pais:%'",
     ),
     db.prepare('SELECT pais AS a, requisito AS b, regla AS c FROM politica_requisitos'),
+    // C-CASCO-POR-HECHO: todo país con una zona queda con sus exentos escritos, aunque nunca haya
+    // tenido política ni configuración (el casco del pasajero se da por hecho en todos).
+    db.prepare("SELECT DISTINCT pais AS a, '' AS b, '' AS c FROM zonas WHERE pais IS NOT NULL"),
   ]);
   const guardado = new Map((cfg?.results ?? []).map((f) => [f.a.toUpperCase(), f.b]));
   const paises = soloPais
     ? [soloPais.toUpperCase()]
-    : [...new Set([...PAISES_CON_PLAZO, ...guardado.keys()])];
+    : [
+        ...new Set([
+          ...PAISES_CON_PLAZO,
+          ...guardado.keys(),
+          ...(zonas?.results ?? []).map((f) => String(f.a).toUpperCase()),
+        ]),
+      ];
   const quiero = new Set<string>();
   for (const pais of paises)
     for (const [req, regla] of reglasDePolitica(pais, guardado.get(pais) ?? null))

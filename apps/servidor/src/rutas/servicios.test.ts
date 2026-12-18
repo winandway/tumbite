@@ -110,10 +110,12 @@ describe('catálogo de servicios (GET /datos/servicios)', () => {
       'farmacia',
       'licores',
       'agua',
+      // C-AMBULANCIA: sin una ambulancia aprobada en la zona no se ofrece.
+      'ambulancia',
       'mas',
     ])
       expect(por.get(id)?.accion).toBe('muy_pronto');
-    expect(r.datos.servicios).toHaveLength(12);
+    expect(r.datos.servicios).toHaveLength(13);
   });
 
   it('fuera de una zona activa nada se abre', async () => {
@@ -188,7 +190,7 @@ describe('C-SERVICIOS-IMPLEMENTADOS: Moto y Carro no se pueden encender', () => 
     ).all<{
       servicio_id: string;
     }>();
-    expect(implementados.results.map((r) => r.servicio_id)).toEqual(['comida']);
+    expect(implementados.results.map((r) => r.servicio_id)).toEqual(['ambulancia', 'comida']);
   });
 
   it('el panel sí puede pausar y volver a abrir Comida, y queda en la auditoría', async () => {

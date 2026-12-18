@@ -13,6 +13,8 @@ export async function alertarCanario(
   env: Env,
   db: D1Database,
   piezas: Record<string, Estado>,
+  /** C-MEDIDOR-BASES: el detalle de una pieza (qué base y qué cifra), al final del correo. */
+  detalles: Partial<Record<string, string>> = {},
 ): Promise<void> {
   const previas = await db
     .prepare('SELECT pieza, estado FROM alertas_canario')
@@ -54,13 +56,14 @@ export async function alertarCanario(
     const texto = rojo
       ? `La pieza «${pieza}» de /datos/salud pasó a error. Revisa el sitio y el registro de errores en YaDominios Cloud. Este aviso se manda una sola vez; llegará otro cuando se recupere.`
       : `La pieza «${pieza}» de /datos/salud volvió a «${estado}».`;
+    const detalle = new Map(Object.entries(detalles)).get(pieza);
     destinos ??= await correosEquipo(env, 'sistema');
     for (const para of destinos)
       await enviarCorreo(env, {
         de: 'avisos',
         para,
         asunto,
-        texto,
+        texto: detalle ? `${texto}\n\n${detalle}` : texto,
         prioridad: 'indispensable',
       }).catch((e: unknown) => console.error('canario: correo al equipo', e));
     // C-SMS-EQUIPO: la caída también por SMS (la recuperación basta con el correo).

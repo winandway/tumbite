@@ -68,7 +68,8 @@ describe('C-MOTO-SOLO-PRUEBAS: Moto existe solo en el sitio de pruebas', () => {
     expect((await ponerTarifa(e)).estado).toBe(201);
     expect((await cotizar(e)).estado).toBe(409);
     const lista = await e.m.llamar('GET', '/datos/admin/servicios', undefined, e.admin.token);
-    expect(lista.datos.implementadosEnEsteCodigo).toEqual(['comida']);
+    // C-AMBULANCIA: el directorio de ambulancias sí se atiende en producción (no despacha ni cobra).
+    expect(lista.datos.implementadosEnEsteCodigo).toEqual(['comida', 'ambulancia']);
   });
 
   it('en el sitio de pruebas Moto se enciende y la salud sigue en verde', async () => {
@@ -77,6 +78,8 @@ describe('C-MOTO-SOLO-PRUEBAS: Moto existe solo en el sitio de pruebas', () => {
     const lista = await e.m.llamar('GET', '/datos/admin/servicios', undefined, e.admin.token);
     expect(lista.datos.implementadosEnEsteCodigo).toEqual([
       'comida',
+      // C-AMBULANCIA (17 dic 2026): el directorio de ambulancias se atiende también en producción.
+      'ambulancia',
       'moto',
       // C-CARRO-PRUEBAS (30 oct 2026): Carro se construye sobre el motor de Moto, solo en pruebas.
       'carro',
@@ -1077,5 +1080,148 @@ describe('M9: lo que vigila el superadmin', () => {
     expect(
       (await e.m.llamar('GET', '/datos/admin/viajes', undefined, e.admin.token)).datos.emergencias,
     ).toHaveLength(0);
+  });
+});
+
+/**
+ * C-PANICO-PREGUNTA (16 dic 2026, Richard por Gerencia): el pánico como caso. La persona contesta
+ * «¿Estás bien?», dos toques suyos del mismo viaje en 5 minutos son un caso, sin respuesta en 2 minutos
+ * (o con «Necesito ayuda») sube a rojo una sola vez, y se cierra con opciones.
+ */
+describe('C-PANICO-PREGUNTA: el pánico como caso', () => {
+  async function conPanico() {
+    const e = await enPruebas();
+    await encenderMoto(e);
+    await ponerTarifa(e);
+    const c = (await cotizar(e)).datos.cotizacion;
+    const id = (
+      await e.m.llamar(
+        'POST',
+        '/datos/viajes',
+        { cotizacionId: c.id, metodoPago: 'efectivo' },
+        e.cliente.token,
+      )
+    ).datos.viaje.id as string;
+    const r = await e.m.llamar(
+      'POST',
+      `/datos/viajes/${id}/emergencia`,
+      { lat: 25.76, lng: -80.19 },
+      e.cliente.token,
+    );
+    expect(r.estado).toBe(200);
+    return { e, id, panico: String(r.datos.panicoId) };
+  }
+  const fila = (e: Awaited<ReturnType<typeof escenario>>, panico: string) =>
+    e.m.DB.prepare(
+      'SELECT toques, respuesta, escalada_en, atendida_en, cierre, nota FROM emergencias_viaje WHERE id = ?',
+    )
+      .bind(panico)
+      .first<Record<string, unknown>>();
+  const contestar = (
+    e: Awaited<ReturnType<typeof escenario>>,
+    id: string,
+    panico: string,
+    respuesta: string,
+    token = e.cliente.token,
+  ) =>
+    e.m.llamar('POST', `/datos/viajes/${id}/emergencia/${panico}/respuesta`, { respuesta }, token);
+  const cerrar = (
+    e: Awaited<ReturnType<typeof escenario>>,
+    panico: string,
+    cuerpo: Record<string, unknown>,
+  ) =>
+    e.m.llamar('POST', `/datos/admin/viajes/emergencias/${panico}/atender`, cuerpo, e.admin.token);
+
+  it('dos toques de la misma persona en el mismo viaje son UN caso que dice «tocó 2 veces»', async () => {
+    const { e, id, panico } = await conPanico();
+    const r = await e.m.llamar('POST', `/datos/viajes/${id}/emergencia`, {}, e.cliente.token);
+    expect(r.datos).toMatchObject({ numero: '911', panicoId: panico, toques: 2 });
+    const n = await e.m.DB.prepare(
+      'SELECT COUNT(*) AS n FROM emergencias_viaje WHERE operacion_id = ?',
+    )
+      .bind(id)
+      .first<{ n: number }>();
+    expect(n?.n).toBe(1);
+    expect((await fila(e, panico))?.toques).toBe(2);
+    const lista = await e.m.llamar('GET', '/datos/admin/viajes?lista=0', undefined, e.admin.token);
+    expect(lista.datos.emergencias).toHaveLength(1);
+    expect(lista.datos.emergencias[0]).toMatchObject({ id: panico, toques: 2 });
+  });
+
+  it('«Fue sin querer» lo deja en verde y abierto; se cierra con un clic como «sin querer»', async () => {
+    const { e, id, panico } = await conPanico();
+    expect((await contestar(e, id, panico, 'bien')).estado).toBe(200);
+    expect(await fila(e, panico)).toMatchObject({
+      respuesta: 'bien',
+      escalada_en: null,
+      atendida_en: null,
+    });
+    const s = await e.m.llamar('GET', '/datos/admin/panico/sin-atender', undefined, e.admin.token);
+    expect(s.datos).toMatchObject({ cantidad: 1, enRojo: 0 });
+    expect((await cerrar(e, panico, { cierre: 'sin_querer' })).estado).toBe(200);
+    expect(await fila(e, panico)).toMatchObject({ cierre: 'sin_querer', nota: '' });
+  });
+
+  it('«Necesito ayuda» sube a rojo una sola vez y no deja cerrar como «sin querer»', async () => {
+    const { e, id, panico } = await conPanico();
+    expect((await contestar(e, id, panico, 'ayuda')).estado).toBe(200);
+    const antes = (await fila(e, panico))?.escalada_en;
+    expect(antes).toBeTruthy();
+    await contestar(e, id, panico, 'ayuda');
+    expect((await fila(e, panico))?.escalada_en).toBe(antes);
+    const s = await e.m.llamar('GET', '/datos/admin/panico/sin-atender', undefined, e.admin.token);
+    expect(s.datos.enRojo).toBe(1);
+    expect((await cerrar(e, panico, { cierre: 'sin_querer' })).estado).toBe(409);
+    // «Otro» exige escribir qué pasó; «Se avisó a la policía» no.
+    expect((await cerrar(e, panico, { cierre: 'otro' })).estado).toBe(400);
+    expect((await cerrar(e, panico, { cierre: 'inventado' })).estado).toBe(400);
+    expect((await cerrar(e, panico, { cierre: 'policia' })).estado).toBe(200);
+    expect(await fila(e, panico)).toMatchObject({ cierre: 'policia' });
+  });
+
+  it('sin respuesta en 2 minutos sube a rojo al leer la alarma y le pregunta por su canal oficial', async () => {
+    const { e, panico } = await conPanico();
+    // Recién tocado: todavía espera su respuesta.
+    let s = await e.m.llamar('GET', '/datos/admin/panico/sin-atender', undefined, e.admin.token);
+    expect(s.datos.enRojo).toBe(0);
+    expect((await fila(e, panico))?.escalada_en).toBeNull();
+    await e.m.DB.prepare(
+      "UPDATE emergencias_viaje SET creado_en = datetime('now', '-3 minutes') WHERE id = ?",
+    )
+      .bind(panico)
+      .run();
+    s = await e.m.llamar('GET', '/datos/admin/panico/sin-atender', undefined, e.admin.token);
+    expect(s.datos.enRojo).toBe(1);
+    expect((await fila(e, panico))?.escalada_en).toBeTruthy();
+    // La pregunta quedó en su conversación oficial (el chat del caso), firmada por el equipo, en su
+    // idioma (esta cuenta de Miami está en inglés).
+    const chat = await e.m.llamar(
+      'GET',
+      `/datos/admin/viajes/emergencias/${panico}/chat`,
+      undefined,
+      e.admin.token,
+    );
+    expect(chat.estado, JSON.stringify(chat.datos)).toBe(200);
+    expect(
+      (chat.datos.mensajes as { autor: string; texto: string }[]).some(
+        (m) => m.autor === 'equipo' && /¿Estás bien\?|Are you OK\?/.test(m.texto),
+      ),
+    ).toBe(true);
+    // Y el equipo le escribe por el mismo chat.
+    const w = await e.m.llamar(
+      'POST',
+      `/datos/admin/viajes/emergencias/${panico}/chat`,
+      { texto: '¿Dónde estás ahora?' },
+      e.admin.token,
+    );
+    expect(w.estado).toBe(200);
+  });
+
+  it('solo contesta quien es del viaje; un panel viejo que manda solo la nota cierra como «Otro»', async () => {
+    const { e, id, panico } = await conPanico();
+    const otro = await e.m.cuenta('cliente', 'Otro Prueba');
+    expect((await contestar(e, id, panico, 'bien', otro.token)).estado).toBe(404);
+    expect((await cerrar(e, panico, { nota: 'Llamamos al pasajero' })).estado).toBe(200);
+    expect(await fila(e, panico)).toMatchObject({ cierre: 'otro', nota: 'Llamamos al pasajero' });
   });
 });

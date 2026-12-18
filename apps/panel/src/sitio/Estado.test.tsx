@@ -20,6 +20,10 @@ const dias = (nivel: NivelEstado = 'operativo') =>
     nivel,
     minutos: 0,
     medidos: nivel === 'sin_datos' ? 0 : 1440,
+    disponibilidad: nivel === 'sin_datos' ? null : 100,
+    degradados: 0,
+    caidos: 0,
+    incidentes: [] as string[],
   }));
 
 const incidente = (extra: Partial<IncidentePublico> = {}): IncidentePublico => ({
@@ -164,6 +168,57 @@ describe('C-PAGINA-ESTADO · la página pública', () => {
     expect(barras[0]?.getAttribute('aria-label')).toMatch(/No data/);
   });
 
+  it('C-ESTADO-VENTANITA-DIA: al pasar el mouse sale la ventanita con el día, su % y el detalle', async () => {
+    const e = estado({
+      historial: [incidente({ id: 'inc-9', estado: 'resuelto', fin: '2026-12-15T21:42:00.000Z' })],
+    });
+    const d = e.componentes[0]!.dias;
+    d[88] = {
+      ...d[88]!,
+      nivel: 'degradado',
+      disponibilidad: 99.12,
+      degradados: 30,
+      caidos: 4,
+      incidentes: ['inc-9'],
+    };
+    d[10] = { ...d[10]!, nivel: 'sin_datos', disponibilidad: null, medidos: 0 };
+    servidor(e);
+    render(<Estado idioma="en" />);
+    await screen.findByText('All systems operational');
+    const barras = document.querySelectorAll<HTMLButtonElement>(
+      '.est-componente:first-child .est-barra',
+    );
+    expect(barras[88]?.className).toContain('est-b-degradado');
+    await userEvent.hover(barras[88]!);
+    const v = screen.getByRole('tooltip');
+    expect(v.querySelector('strong')?.textContent).toBe('99.12 %');
+    expect(v.textContent).toMatch(/4 min of outage/);
+    expect(v.textContent).toMatch(/30 min with errors or slow responses/);
+    const enlace = v.querySelector('a');
+    expect(enlace?.getAttribute('href')).toBe('#incidente-inc-9');
+    expect(document.getElementById('incidente-inc-9')).not.toBeNull();
+    // Un día sin medición: «No data yet», nunca un porcentaje.
+    await userEvent.hover(barras[10]!);
+    const v2 = screen.getByRole('tooltip');
+    expect(v2.textContent).toMatch(/No data yet/);
+    expect(v2.textContent).not.toMatch(/%/);
+  });
+
+  it('C-ESTADO-VENTANITA-DIA: en el celular se abre al tocar y se cierra con «Cerrar»', async () => {
+    servidor(estado({}));
+    render(<Estado idioma="es" />);
+    await screen.findByText('Todos los sistemas funcionan');
+    const barra = document.querySelectorAll<HTMLButtonElement>(
+      '.est-componente:first-child .est-barra',
+    )[80]!;
+    await userEvent.click(barra);
+    const v = screen.getByRole('tooltip');
+    expect(v.textContent).toMatch(/100 % disponible/);
+    expect(v.textContent).toMatch(/Sin fallas medidas/);
+    await userEvent.click(screen.getByRole('button', { name: 'Cerrar' }));
+    expect(screen.queryByRole('tooltip')).toBeNull();
+  });
+
   it('si no carga, lo dice y deja reintentar (nunca dice que todo funciona)', async () => {
     vi.stubGlobal('fetch', async () => new Response('{}', { status: 503 }));
     render(<Estado idioma="es" />);
@@ -178,7 +233,7 @@ describe('C-PAGINA-ESTADO · la página pública', () => {
     );
   });
 
-  it('C-ESTADO-PAGINA-CORTA: arriba la actualización más nueva; las demás en «Ver todas (N)», la más nueva primero', async () => {
+  it('C-ESTADO-NACE-ABIERTO: a la vista las tres más nuevas; las demás detrás de «Ver las N anteriores», la más nueva primero', async () => {
     const pasos = ['resuelto', 'vigilando', 'identificado', 'investigando'] as const;
     const actualizaciones = Array.from({ length: 11 }, (_, k) => ({
       estado: pasos[Math.min(k, 3)]!,
@@ -189,10 +244,11 @@ describe('C-PAGINA-ESTADO · la página pública', () => {
     const abierto = incidente({ estado: 'vigilando', actualizaciones: actualizaciones.slice(1) });
     servidor(estado({ general: 'caida', desde: abierto.inicio, activos: [abierto] }));
     render(<Estado idioma="es" />);
-    expect(await screen.findByText('Paso número 10 del incidente.')).toBeVisible();
-    // Las viejas no ocupan la página: van plegadas.
-    expect(screen.getByText('Paso número 1 del incidente.')).not.toBeVisible();
-    const ver = screen.getByText('Ver todas las actualizaciones (10)');
+    for (const n of [10, 9, 8])
+      expect(await screen.findByText(`Paso número ${n} del incidente.`)).toBeVisible();
+    expect(screen.queryByText('Paso número 7 del incidente.')).toBeNull();
+    const ver = screen.getByRole('button', { name: 'Ver las 7 actualizaciones anteriores' });
+    expect(ver).toHaveAttribute('aria-expanded', 'false');
     await userEvent.click(ver);
     expect(screen.getByText('Paso número 1 del incidente.')).toBeVisible();
     const textos = [
@@ -200,14 +256,42 @@ describe('C-PAGINA-ESTADO · la página pública', () => {
     ].map((n) => n.textContent);
     expect(textos[0]).toBe('Paso número 10 del incidente.');
     expect(textos.at(-1)).toBe('Paso número 1 del incidente.');
+    await userEvent.click(screen.getByRole('button', { name: 'Ocultar las anteriores' }));
+    expect(screen.queryByText('Paso número 1 del incidente.')).toBeNull();
   });
 
-  it('C-ESTADO-PAGINA-CORTA: con una sola actualización no hay «Ver todas»', async () => {
+  it('C-ESTADO-NACE-ABIERTO: con tres o menos actualizaciones no hay botón de anteriores', async () => {
     const abierto = incidente();
     servidor(estado({ general: 'caida', desde: abierto.inicio, activos: [abierto] }));
     render(<Estado idioma="en" />);
     expect(await screen.findByText('High demand on the database after an update.')).toBeVisible();
-    expect(screen.queryByText(/See all updates/)).toBeNull();
+    expect(screen.queryByRole('button', { name: /earlier update/ })).toBeNull();
+  });
+
+  it('C-ESTADO-NACE-ABIERTO: un incidente anterior nace abierto y su flecha lo encoge y lo vuelve a abrir', async () => {
+    const viejo = incidente({
+      estado: 'resuelto',
+      fin: new Date(Date.UTC(2026, 11, 15, 5, 0)).toISOString(),
+    });
+    servidor(estado({ historial: [viejo] }));
+    render(<Estado idioma="es" />);
+    // Nace abierto: «Afecta a» y la actualización a la vista, sin tocar nada.
+    expect(await screen.findByText(/Afecta a:/)).toBeVisible();
+    expect(
+      screen.getByText('Alta demanda sobre la base de datos tras una actualización.'),
+    ).toBeVisible();
+    const flecha = screen.getByRole('button', { name: /^Encoger:/ });
+    expect(flecha).toHaveAttribute('aria-expanded', 'true');
+    await userEvent.click(flecha);
+    expect(screen.getByText(/Afecta a:/)).not.toBeVisible();
+    // Cerrada sigue mostrando la flecha, para que se entienda que se abre.
+    const abrir = screen.getByRole('button', { name: /^Abrir:/ });
+    expect(abrir).toHaveAttribute('aria-expanded', 'false');
+    // Con el teclado: foco y Enter.
+    abrir.focus();
+    await userEvent.keyboard('{Enter}');
+    expect(screen.getByText(/Afecta a:/)).toBeVisible();
+    expect(document.querySelector('details')).toBeNull();
   });
 
   it('C-ESTADO-MEDIDO: sin datos recientes la franja es gris y lo dice; nunca «todo funciona»', async () => {

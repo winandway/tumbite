@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
   ErrorApi,
   type Idioma,
@@ -8,6 +8,7 @@ import {
   textoMotivoCancelacion,
 } from '@tumbite/compartido';
 import { pedir } from './api';
+import { TarjetaCaso } from './armazon/Piezas';
 
 /**
  * C-CANCELAR-LISTO (10 nov 2026) — todos los países. Soporte ve, en la ficha del pedido, la
@@ -26,8 +27,8 @@ const T = {
     },
     elige: 'Elige quién la asume',
     nota: 'Nota para la bitácora y para el restaurante',
-    aprobar: 'Aprobar y devolver el dinero al cliente',
-    rechazar: 'No aprobar: el pedido sigue',
+    aprobar: (c: string) => `Aprobar y devolver el dinero a ${c}`,
+    rechazar: (c: string) => `No aprobar: el pedido de ${c} sigue`,
     aprobada: 'Cancelación aprobada. El cliente recibe su dinero.',
     rechazada: 'Solicitud rechazada. El pedido sigue en curso.',
   },
@@ -43,8 +44,8 @@ const T = {
     },
     elige: 'Choose who covers it',
     nota: 'Note for the log and for the restaurant',
-    aprobar: 'Approve and refund the customer',
-    rechazar: 'Don’t approve: the order continues',
+    aprobar: (c: string) => `Approve and refund ${c}`,
+    rechazar: (c: string) => `Don’t approve: ${c}’s order continues`,
     aprobada: 'Cancellation approved. The customer gets their money back.',
     rechazada: 'Request rejected. The order stays in progress.',
   },
@@ -62,10 +63,16 @@ export function SolicitudCancelacion({
   pedidoId,
   idioma,
   alResolver,
+  cliente,
+  ciudad,
 }: {
   pedidoId: string;
   idioma: Idioma;
   alResolver: () => void;
+  /** Nombre del cliente del pedido: los botones dicen a quién afectan (C-TARJETA-POR-CASO). */
+  cliente?: string | null;
+  /** La ciudad del pedido: va en la tarjeta (C-TARJETA-POR-CASO). */
+  ciudad?: string | null;
 }) {
   const t = enIdioma(T, idioma);
   const [s, setS] = useState<Solicitud | null>(null);
@@ -73,7 +80,7 @@ export function SolicitudCancelacion({
   const [nota, setNota] = useState('');
   const [error, setError] = useState('');
   const [aviso, setAviso] = useState('');
-  const cargar = useCallback(() => {
+  useEffect(() => {
     pedir<{ solicitudes: Solicitud[] }>('GET', `/datos/admin/cancelaciones?pedido=${pedidoId}`)
       .then((r) => {
         const pendiente = r.solicitudes?.find((x) => x.estado === 'pendiente') ?? null;
@@ -82,7 +89,6 @@ export function SolicitudCancelacion({
       })
       .catch(() => undefined);
   }, [pedidoId]);
-  useEffect(cargar, [cargar]);
 
   async function resolver(decision: 'aprobar' | 'rechazar') {
     if (!s) return;
@@ -108,9 +114,28 @@ export function SolicitudCancelacion({
     );
   if (!s) return null;
   const sugerida = TEXTO_PAGA_COMIDA[s.pagaComida];
+  const nombre = cliente?.trim() || (idioma === 'en' ? 'the customer' : 'el cliente');
   return (
-    <div className="tarjeta-form" data-testid="solicitud-cancelacion">
-      <h2>{t.titulo}</h2>
+    <TarjetaCaso
+      testId="solicitud-cancelacion"
+      quien={nombre}
+      ciudad={ciudad}
+      detalle={t.titulo}
+      acciones={
+        <>
+          <button type="button" className="boton" onClick={() => void resolver('aprobar')}>
+            {t.aprobar(nombre)}
+          </button>
+          <button
+            type="button"
+            className="boton secundario"
+            onClick={() => void resolver('rechazar')}
+          >
+            {t.rechazar(nombre)}
+          </button>
+        </>
+      }
+    >
       <p>
         <strong>{t.motivo}:</strong> {textoMotivoCancelacion(s.motivo, idioma)}
       </p>
@@ -140,18 +165,6 @@ export function SolicitudCancelacion({
           {error}
         </p>
       )}
-      <div className="fila-botones">
-        <button type="button" className="boton" onClick={() => void resolver('aprobar')}>
-          {t.aprobar}
-        </button>
-        <button
-          type="button"
-          className="boton secundario"
-          onClick={() => void resolver('rechazar')}
-        >
-          {t.rechazar}
-        </button>
-      </div>
-    </div>
+    </TarjetaCaso>
   );
 }

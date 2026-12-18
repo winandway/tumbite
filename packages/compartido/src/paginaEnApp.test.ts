@@ -55,6 +55,8 @@ describe('las páginas legales se abren dentro de la app', () => {
       'apps/repartidor/src/grandes/TuGerente.tsx',
       // C-MAPA-SIN-SENAL: «Abrir Google Maps» lleva a la app de mapas para descargar el mapa de su zona.
       'apps/repartidor/src/mapaSinSenal/TarjetaMapaSinSenal.tsx',
+      // C-AMBULANCIA: «Llamar» al dueño de la ambulancia abre el marcador del celular (tel:).
+      'apps/cliente/src/ambulancia/PantallaAmbulancia.tsx',
     ]);
     const malos = [
       'apps/cliente/src',

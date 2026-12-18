@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { type Idioma, enIdioma } from '@tumbite/compartido';
 import { Enlace } from '../Enlace';
 import { pedir } from './api';
+import { useModoKycZona } from './puenteAdmin';
 import { Insignia } from './diseno/Insignia';
 import { Conductor, FilaMoto, FilaPapel, type Moto, type Papel, T_MOTO } from './SuperMoto';
 import { EVENTO_CAMBIO, avisarDecision } from './sonarEvento';
@@ -260,6 +261,8 @@ export function BarraActivacion({
   idioma: Idioma;
   vuelta?: number;
 }) {
+  // C-KYC-ZONA: abrir zonas es del superadmin.
+  const zona = useModoKycZona();
   const t = enIdioma(T_ACTIVACION, idioma);
   const [a, setA] = useState<Activacion | null>(null);
   const [error, setError] = useState(false);
@@ -347,7 +350,7 @@ export function BarraActivacion({
                   {t.hacerlo}
                 </a>
               ) : null}
-              {p.estado !== 'hecho' && p.clave === 'zona' ? (
+              {p.estado !== 'hecho' && p.clave === 'zona' && !zona ? (
                 <Enlace a={`${base}/moto`} className="boton secundario chico">
                   {t.abrirZona}
                 </Enlace>
@@ -474,6 +477,9 @@ export function RevisionConductor({
 }) {
   const t = enIdioma(T_ACTIVACION, idioma);
   const tm = enIdioma(T_MOTO, idioma);
+  // C-GERENTE-FICHA-SIN-ERRORES: habilitar servicios, cumplimientos y categoría son del superadmin; el
+  // Gerente de Zona no los tiene (antes veía un error rojo «esto no es parte de tu ciudad»).
+  const zona = useModoKycZona();
   const [vuelta, setVuelta] = useState(0);
   const [motos, setMotos] = useState<Moto[] | null>(null);
   const [papeles, setPapeles] = useState<Papel[] | null>(null);
@@ -581,17 +587,19 @@ export function RevisionConductor({
     return (
       <>
         <MandarWhatsappFalta id={id} idioma={idioma} alEnviar={alCambiar} />
-        <section id="revision-servicios" data-testid="revision-servicios">
-          <h2>{t.servicios_}</h2>
-          <Conductor
-            key={`${id}-${vuelta}`}
-            id={id}
-            base={base}
-            idioma={idioma}
-            t={tm}
-            conCambiarCiudad={!enFicha}
-          />
-        </section>
+        {zona ? null : (
+          <section id="revision-servicios" data-testid="revision-servicios">
+            <h2>{t.servicios_}</h2>
+            <Conductor
+              key={`${id}-${vuelta}`}
+              id={id}
+              base={base}
+              idioma={idioma}
+              t={tm}
+              conCambiarCiudad={!enFicha}
+            />
+          </section>
+        )}
       </>
     );
   return (

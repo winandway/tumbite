@@ -183,7 +183,7 @@ const TODAS_MOTO: Record<Idioma, { pasajero: Guia[]; conductor: Guia[] }> = {
         explicacion: [
           'Cada oferta te muestra antes de aceptar lo que ganas, dónde recoges, a dónde vas, cuánto dura y cómo paga el pasajero.',
           'Al llegar, desliza la barra «Desliza al llegar». El pasajero tiene unos minutos de espera incluidos; si no aparece, puedes cerrar el viaje como «no se presentó» y recibes el cargo.',
-          'Para empezar, confirma que el pasajero lleva casco y, si la ciudad lo usa, escribe el código que te dice. Al llegar al destino, toca «Terminar».',
+          'Para empezar, si la ciudad lo usa, escribe el código que te dice el pasajero. Un consejo: lleva un casco para tu pasajero. Al llegar al destino, toca «Terminar».',
         ],
         preguntas: [
           '¿Cómo acepto un viaje en moto?',
@@ -193,7 +193,7 @@ const TODAS_MOTO: Record<Idioma, { pasajero: Guia[]; conductor: Guia[] }> = {
         pasos: [
           'Conéctate y espera una oferta. Revisa la ganancia y la ruta, y toca «Aceptar».',
           'Ve al punto de recogida y desliza la barra «Desliza al llegar» cuando estés ahí.',
-          'Ofrece el casco al pasajero, confírmalo en la app y escribe su código si la app lo pide.',
+          'Escribe el código del pasajero si la app lo pide. Un consejo amable: lleva un casco para tu pasajero.',
           'Llévalo a su destino y toca «Terminar». En efectivo, cobra el total que muestra la app.',
           'Si el pasajero cancela tarde o no aparece, el cargo es para ti.',
         ],
@@ -417,7 +417,7 @@ const TODAS_MOTO: Record<Idioma, { pasajero: Guia[]; conductor: Guia[] }> = {
         explicacion: [
           'Each offer shows you, before you accept, what you earn, where you pick up, where you’re going, how long it takes and how the rider pays.',
           'When you arrive, slide the bar “Slide when you arrive”. The rider has a few minutes of included wait time; if they don’t show up, you can close the ride as a no-show and you get the fee.',
-          'To start, confirm the rider is wearing a helmet and, if the city uses it, enter the code they tell you. When you reach the destination, tap “End”.',
+          'To start, if the city uses it, enter the code the rider tells you. A tip: bring a helmet for your rider. When you reach the destination, tap “End”.',
         ],
         preguntas: [
           'How do I accept a motorcycle ride?',
@@ -427,7 +427,7 @@ const TODAS_MOTO: Record<Idioma, { pasajero: Guia[]; conductor: Guia[] }> = {
         pasos: [
           'Go online and wait for an offer. Check the earnings and route, and tap “Accept”.',
           'Go to the pickup point and slide the bar “Slide when you arrive” when you’re there.',
-          'Offer the rider a helmet, confirm it in the app and enter their code if the app asks for it.',
+          'Enter the rider’s code if the app asks for it. A friendly tip: bring a helmet for your rider.',
           'Take them to their destination and tap “End”. For cash rides, collect the total the app shows.',
           'If the rider cancels late or doesn’t show up, the fee is yours.',
         ],

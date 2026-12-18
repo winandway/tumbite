@@ -44,6 +44,7 @@ export function MontoEnMano({
   soloLocal = false,
   copiable = false,
   centrado = false,
+  topeEtiqueta,
   testID,
 }: {
   monto: Monto | null | undefined;
@@ -58,6 +59,8 @@ export function MontoEnMano({
   copiable?: boolean;
   /** Centrado bajo una cifra centrada (la pantalla «Método de pago»). */
   centrado?: boolean;
+  /** C-OFERTA-BOTON-FIJO: cuánto puede crecer la etiqueta con la letra grande del sistema. */
+  topeEtiqueta?: number;
   testID?: string;
 }) {
   const [copiado, setCopiado] = useState(false);
@@ -73,7 +76,12 @@ export function MontoEnMano({
       style={{ gap: 2, ...(centrado ? { alignItems: 'center' as const } : {}) }}
     >
       {etiqueta ? (
-        <Text style={{ color: COLOR.textoSuave, fontWeight: '700' }}>{etiqueta}</Text>
+        <Text
+          maxFontSizeMultiplier={topeEtiqueta}
+          style={{ color: COLOR.textoSuave, fontWeight: '700' }}
+        >
+          {etiqueta}
+        </Text>
       ) : null}
       {soloLocal ? null : (
         <Text

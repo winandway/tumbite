@@ -155,6 +155,30 @@ CREATE TABLE IF NOT EXISTS avisos_recibos (
 );
 CREATE INDEX IF NOT EXISTS avisos_recibos_pendientes ON avisos_recibos(estado, creado_en);
 CREATE INDEX IF NOT EXISTS avisos_recibos_persona ON avisos_recibos(usuario_id, aviso_id);
+-- C-PRUEBA-TIMBRE (17 dic 2026, Richard por Gerencia, El Vigía): una oferta de PRUEBA a cada conductor de
+-- una ciudad y un servicio, para verificar que el timbre le llega. NO es un viaje: no hay operación,
+-- ni oferta real, ni cobro, ni comisión, ni bono; por eso no entra al historial ni a las métricas.
+-- `id` es lo que la app ve como id del viaje («ptb_…»). Sin claves foráneas; se borra con la cuenta.
+CREATE TABLE IF NOT EXISTS pruebas_timbre (
+  id TEXT PRIMARY KEY,
+  tanda TEXT NOT NULL,
+  zona_id TEXT NOT NULL,
+  servicio_id TEXT NOT NULL,
+  conductor_id TEXT NOT NULL,
+  creada_en TEXT NOT NULL DEFAULT (datetime('now')),
+  expira_en TEXT NOT NULL,
+  creada_por TEXT,
+  repeticion INTEGER NOT NULL DEFAULT 0,
+  aviso_estado TEXT,
+  version_app TEXT,
+  canal_ofertas INTEGER NOT NULL DEFAULT 0,
+  vista_en TEXT,
+  respuesta TEXT CHECK (respuesta IS NULL OR respuesta IN ('aceptada', 'rechazada')),
+  respondida_en TEXT,
+  segundos INTEGER
+);
+CREATE INDEX IF NOT EXISTS pruebas_timbre_conductor ON pruebas_timbre(conductor_id, creada_en);
+CREATE INDEX IF NOT EXISTS pruebas_timbre_zona ON pruebas_timbre(zona_id, servicio_id, creada_en);
 -- C-AVISOS-WEB (13 nov 2026, todos los países): suscripciones Web Push de las apps instaladas desde el
 -- navegador (/app, /driver, /restaurant y el panel). Una fila por navegador; se borra al cerrar sesión
 -- o cuando el servicio de avisos responde 404/410.
@@ -1569,6 +1593,8 @@ INSERT OR IGNORE INTO servicios (id, tipo_operacion, nombre_es, nombre_en, descr
   ('farmacia', 'compra_encargo',  'Farmacia', 'Pharmacy', 'Productos de farmacia de venta libre.',        'Over-the-counter pharmacy products.',       'servicio-farmacia', 60, 'proximamente', 0),
   ('licores',  'compra_encargo',  'Licores',  'Liquor',   'Bebidas para mayores de 21 años, con verificación de edad.', 'Drinks for ages 21+, with age verification.', 'servicio-licores', 70, 'proximamente', 0),
   ('agua',     'compra_encargo',  'Agua en botellón', 'Bottled water', 'Recarga tus botellones: los buscamos vacíos y te los traemos llenos.', 'Water jugs delivered to your door, full.', 'servicio-agua', 75, 'proximamente', 0),
+  -- C-AMBULANCIA (17 dic 2026, Richard): directorio de ambulancias privadas de la zona (llamar al dueño).
+  ('ambulancia', 'enlace',         'Ambulancia', 'Ambulance', 'Ambulancias privadas de tu zona: llama al dueño y acuerden el precio.', 'Private ambulances in your area: call the owner and agree on the price.', 'servicio-ambulancia', 58, 'proximamente', 0),
   ('mas',      'enlace',          'Más',      'More',     'Todo lo que viene en Divoox.',                 'Everything coming to Divoox.',             'servicio-mas',      80, 'proximamente', 0);
 
 -- C-MARCA-PUBLICA (30 oct 2026): la marca pública es Divoox. Las bases que ya tenían el texto viejo se
@@ -1590,6 +1616,8 @@ INSERT OR IGNORE INTO servicio_vehiculos (servicio_id, vehiculo_tipo) VALUES
   ('motocarga', 'moto'),
   -- C-MOTOCARRO: el motocarro se guarda como moto (con la marca en `carroceria`).
   ('motocarro', 'moto'),
+  -- C-AMBULANCIA: la ambulancia se guarda como carro (con la marca en `carroceria`); nunca es el vehículo activo.
+  ('ambulancia', 'carro'),
   ('farmacia', 'carro'), ('farmacia', 'moto'), ('farmacia', 'scooter'), ('farmacia', 'bicicleta'),
   ('licores', 'carro'), ('licores', 'moto'), ('licores', 'scooter'), ('licores', 'bicicleta'),
   -- C-AGUA-RECARGA: un botellón de 19 L pesa unos 20 kg; solo en moto (hasta cuatro) o en carro.
@@ -1711,6 +1739,8 @@ CREATE TABLE IF NOT EXISTS vehiculo_documentos (
   creado_en TEXT NOT NULL DEFAULT (datetime('now'))
 );
 CREATE INDEX IF NOT EXISTS vehiculo_documentos_vehiculo ON vehiculo_documentos(vehiculo_id, tipo, estado);
+-- C-POR-REVISAR-UNA-COLA: los documentos del vehículo por revisar (la cola, el número del menú y el timbre) por estado y fecha.
+CREATE INDEX IF NOT EXISTS vehiculo_documentos_revision ON vehiculo_documentos(estado, creado_en);
 -- C-FOTO-ES-VEHICULO (7 dic 2026): cuántas veces la IA no dejó entrar una foto del vehículo porque
 -- con seguridad no lo mostraba (una captura de la tienda, otra cosa). A la tercera entra igual, en rojo.
 CREATE TABLE IF NOT EXISTS vehiculo_fotos_frenadas (
@@ -3818,6 +3848,41 @@ CREATE TABLE IF NOT EXISTS rutas_precio_noche (
   actualizado_en TEXT NOT NULL DEFAULT (datetime('now'))
 );
 
+-- C-TARIFA-MADRUGADA (17 dic 2026, Richard: «en el día 3 dólares y después de las 12 de la noche 5… que se
+-- actualice en tiempo real»): el precio de MADRUGADA de una ruta fija. En la madrugada de la ciudad esa
+-- ruta cobra este precio (en vez del de noche o del recargo). Se cambia en el panel, sin publicar código.
+CREATE TABLE IF NOT EXISTS rutas_precio_madrugada (
+  ruta_id TEXT PRIMARY KEY,
+  precio INTEGER NOT NULL CHECK (precio > 0),
+  actualizado_por TEXT,
+  actualizado_en TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
+-- C-TARIFA-MADRUGADA: la madrugada de una ciudad y un servicio: sus horas (de 0 a 5 por defecto) y su
+-- recargo en puntos básicos (NULL = en la madrugada cobra la noche de siempre). Fuera de la tarifa
+-- versionada a propósito: una tarifa nueva nunca la borra. Sin fila: la noche de siempre.
+CREATE TABLE IF NOT EXISTS tarifas_madrugada (
+  zona_id TEXT NOT NULL,
+  servicio_id TEXT NOT NULL,
+  recargo_pb INTEGER CHECK (recargo_pb IS NULL OR recargo_pb BETWEEN 0 AND 20000),
+  desde_h INTEGER NOT NULL DEFAULT 0 CHECK (desde_h BETWEEN 0 AND 23),
+  hasta_h INTEGER NOT NULL DEFAULT 5 CHECK (hasta_h BETWEEN 0 AND 23),
+  actualizado_por TEXT,
+  actualizado_en TEXT NOT NULL DEFAULT (datetime('now')),
+  PRIMARY KEY (zona_id, servicio_id)
+);
+
+-- C-TABULADOR-NUCLEO (17 dic 2026): con el tabulador exacto, el grupo de la hoja que es la ciudad misma
+-- («Carreras cortas» en El Vigía): sus lugares cuentan como el núcleo. Sin fila: solo el centro.
+CREATE TABLE IF NOT EXISTS tabulador_nucleo (
+  zona_id TEXT NOT NULL,
+  servicio_id TEXT NOT NULL,
+  grupo TEXT NOT NULL,
+  actualizado_por TEXT,
+  actualizado_en TEXT NOT NULL DEFAULT (datetime('now')),
+  PRIMARY KEY (zona_id, servicio_id)
+);
+
 -- C-LISTA-PRECIOS: cada lista subida y aplicada (quién, cuándo, el antes y el después de cada ruta y la
 -- tarifa de antes), para el historial y el botón de volver a la anterior. Nunca se borra.
 CREATE TABLE IF NOT EXISTS tabulador_cargas (
@@ -3840,6 +3905,18 @@ CREATE INDEX IF NOT EXISTS tabulador_cargas_zona ON tabulador_cargas(zona_id, se
 -- no tiene o pone mal («KM 9», «Pedeca»). El equipo los carga en el panel: nombre, otros nombres (JSON,
 -- «km9», «kilómetro 9»), el punto puesto a mano en el mapa y, si tiene, la ruta del tabulador que da su
 -- precio. El buscador de destino los pone primero, solo en su ciudad. Nunca se borran: se apagan.
+-- C-SECTOR-EN-OFERTA (16 dic 2026): el barrio que dio Google para una celda de unos 110 m (lat y lng
+-- con tres decimales), para no pagarlo dos veces. Sin personas: solo el punto redondeado y el barrio.
+-- También cuenta las llamadas del día (tope en sectorPunto.ts).
+CREATE TABLE IF NOT EXISTS sectores_google (
+  celda TEXT PRIMARY KEY,
+  zona_id TEXT,
+  sector TEXT,
+  localidad TEXT,
+  creado_en TEXT NOT NULL DEFAULT (datetime('now'))
+);
+CREATE INDEX IF NOT EXISTS sectores_google_dia ON sectores_google(creado_en);
+
 CREATE TABLE IF NOT EXISTS lugares_propios (
   id TEXT PRIMARY KEY,
   zona_id TEXT NOT NULL,
@@ -4002,6 +4079,20 @@ CREATE TABLE IF NOT EXISTS llamadas_viaje (
 );
 CREATE INDEX IF NOT EXISTS llamadas_viaje_operacion ON llamadas_viaje(operacion_id);
 
+-- C-SMS-RESPALDO-VIAJE (16 dic 2026, Richard por Gerencia): el SMS de respaldo al pasajero que no tiene
+-- avisos activos (el conductor le escribió o marcó «Llegué» y el aviso no llegó a ningún teléfono). Una
+-- fila por viaje y motivo: la llave reserva el envío ANTES de mandarlo (nunca dos por el mismo motivo)
+-- y la cuenta por persona en 24 h es el freno diario. El texto y el resultado van en sms_enviados.
+CREATE TABLE IF NOT EXISTS sms_respaldo_viaje (
+  operacion_id TEXT NOT NULL REFERENCES operaciones(id),
+  motivo TEXT NOT NULL CHECK (motivo IN ('mensaje', 'llego')),
+  usuario_id TEXT NOT NULL REFERENCES usuarios(id),
+  enviado INTEGER NOT NULL DEFAULT 0,
+  creado_en TEXT NOT NULL DEFAULT (datetime('now')),
+  PRIMARY KEY (operacion_id, motivo)
+);
+CREATE INDEX IF NOT EXISTS sms_respaldo_viaje_persona ON sms_respaldo_viaje(usuario_id, creado_en);
+
 -- C-PIN-MATA-MAPA (8 dic 2026, orden de Richard, todos los países): dónde empezó de verdad un viaje
 -- de pasajeros y a qué distancia del punto marcado. Con el PIN correcto del pasajero el viaje
 -- empieza a cualquier distancia (el PIN prueba que el conductor está con la persona correcta). Si
@@ -4044,6 +4135,9 @@ CREATE TABLE IF NOT EXISTS llegadas_viaje (
   cargo_monto INTEGER,
   cargo_moneda TEXT,
   cargo_estado TEXT CHECK (cargo_estado IN ('revision', 'cobrado', 'perdonado')),
+  -- C-LLEGUE-LEJOS-HONESTO: desde cuándo corre la espera de verdad cuando «Llegué» fue lejos (el
+  -- pasajero confirmó que lo ve, o el GPS del conductor ya lo puso en el punto). NULL = todavía no.
+  en_punto_en TEXT,
   creado_en TEXT NOT NULL DEFAULT (datetime('now')),
   actualizado_en TEXT NOT NULL DEFAULT (datetime('now'))
 );
@@ -4142,9 +4236,48 @@ CREATE TABLE IF NOT EXISTS emergencias_viaje (
   creado_en TEXT NOT NULL DEFAULT (datetime('now')),
   atendida_en TEXT,
   atendida_por TEXT REFERENCES usuarios(id),
-  nota TEXT NOT NULL DEFAULT ''
+  nota TEXT NOT NULL DEFAULT '',
+  -- C-PANICO-PREGUNTA (16 dic 2026): lo que respondió la persona a «¿Estás bien?» ('bien' | 'ayuda'),
+  -- cuántas veces tocó el botón en ese viaje (5 minutos = un caso), cuándo subió a rojo y cómo se cerró.
+  respuesta TEXT,
+  respondida_en TEXT,
+  toques INTEGER NOT NULL DEFAULT 1,
+  ultimo_toque_en TEXT,
+  escalada_en TEXT,
+  cierre TEXT
 );
 CREATE INDEX IF NOT EXISTS emergencias_viaje_abiertas ON emergencias_viaje(atendida_en, creado_en);
+
+-- C-PANICO-ALERTAS-ZONA (16 dic 2026, Richard por Gerencia): las alertas de pánico de la ciudad van a
+-- quien tiene el permiso panico.zona Y las aceptó él mismo desde su panel (nunca un número sin permiso
+-- de su dueño). Una fila por persona: el Gerente de Zona ('gerente', id del agente) o su Gerente de
+-- Operaciones ('operaciones', id de gerentes_operaciones). El correo es opcional (el de Operaciones
+-- no tiene otro). Mirar no escribe: solo el interruptor.
+CREATE TABLE IF NOT EXISTS panico_alertas_zona (
+  sujeto_tipo TEXT NOT NULL CHECK (sujeto_tipo IN ('gerente', 'operaciones')),
+  sujeto_id TEXT NOT NULL,
+  activo INTEGER NOT NULL DEFAULT 0 CHECK (activo IN (0, 1)),
+  correo TEXT,
+  aceptado_en TEXT,
+  cambiado_en TEXT NOT NULL DEFAULT (datetime('now')),
+  PRIMARY KEY (sujeto_tipo, sujeto_id)
+);
+-- A quién se avisó de cada pánico, por qué canal y si llegó (lo ve la tarjeta del caso). El estado
+-- del WhatsApp lo sube el aviso de entrega de Meta (enviado → entregado → leído, o fallido).
+CREATE TABLE IF NOT EXISTS panico_avisos (
+  id TEXT PRIMARY KEY,
+  emergencia_id TEXT NOT NULL,
+  sujeto_tipo TEXT NOT NULL,
+  sujeto_id TEXT NOT NULL,
+  nombre TEXT NOT NULL,
+  canal TEXT NOT NULL CHECK (canal IN ('whatsapp', 'sms', 'correo', 'panel')),
+  estado TEXT NOT NULL CHECK (estado IN ('enviado', 'entregado', 'leido', 'fallido', 'omitido')),
+  motivo TEXT,
+  referencia TEXT,
+  creado_en TEXT NOT NULL DEFAULT (datetime('now'))
+);
+CREATE INDEX IF NOT EXISTS panico_avisos_emergencia ON panico_avisos(emergencia_id);
+CREATE INDEX IF NOT EXISTS panico_avisos_referencia ON panico_avisos(referencia);
 CREATE TABLE IF NOT EXISTS viajes_compartidos (
   huella TEXT PRIMARY KEY,
   operacion_id TEXT NOT NULL REFERENCES operaciones(id),
@@ -5174,6 +5307,22 @@ CREATE TABLE IF NOT EXISTS conductores_confianza (
 -- La lista de clientes fijos del conductor.
 CREATE INDEX IF NOT EXISTS conductores_confianza_conductor ON conductores_confianza(conductor_id);
 
+-- C-VIAJE-DIRECTO (17 dic 2026, todos los países): el viaje que el pasajero le pidió DIRECTO a un
+-- conductor por su código (la fila de taxis: ya está con él). Va solo a ese conductor por un minuto;
+-- si no lo toma, pasa a los demás y `avisado_en` marca que el pasajero ya lo supo. De aquí salen los
+-- topes (por pasajero al día y por conductor a la hora). Sin REFERENCES a propósito
+-- (C-LECTURAS-VUELTA-RUTAS): cada clave hacia usuarios encarece todo borrado de cuenta; las filas se
+-- borran en borrarCuenta.ts.
+CREATE TABLE IF NOT EXISTS viajes_directos (
+  operacion_id TEXT PRIMARY KEY,
+  cliente_id TEXT NOT NULL,
+  conductor_id TEXT NOT NULL,
+  creado_en TEXT NOT NULL DEFAULT (datetime('now')),
+  avisado_en TEXT
+) WITHOUT ROWID;
+CREATE INDEX IF NOT EXISTS viajes_directos_cliente ON viajes_directos(cliente_id, creado_en);
+CREATE INDEX IF NOT EXISTS viajes_directos_conductor ON viajes_directos(conductor_id, creado_en);
+
 -- C-VIAJES-FIJOS (16 nov 2026, todos los países): los viajes fijos (rutinas) del cliente: días de la
 -- semana, hora de ida y de vuelta en la hora local de la ciudad. Cada salida nace como un viaje
 -- programado 24 horas antes (precio fijo). Se pausan, se saltan días y se borran sin perder la
@@ -5520,6 +5669,48 @@ CREATE TABLE IF NOT EXISTS flota_socio (
   creado_en TEXT NOT NULL DEFAULT (datetime('now'))
 );
 CREATE INDEX IF NOT EXISTS flota_socio_socio ON flota_socio(socio_id, creado_en);
+-- C-FLOTA-REGIMEN (16 dic 2026, Richard por Gerencia): cada alta y baja de la flota, con quién la hizo, cuándo,
+-- por dónde (su código o el superadmin) y lo que pasó con su saldo al entrar (el regalo que se puso en cero y
+-- lo suyo, que queda a su favor). Nunca se borra: es el historial.
+CREATE TABLE IF NOT EXISTS flota_altas (
+  id TEXT PRIMARY KEY,
+  usuario_id TEXT NOT NULL,
+  socio_id TEXT NOT NULL,
+  accion TEXT NOT NULL CHECK (accion IN ('alta', 'baja')),
+  via TEXT NOT NULL CHECK (via IN ('codigo', 'admin')),
+  autor_id TEXT,
+  promo_borrado INTEGER NOT NULL DEFAULT 0,
+  saldo_propio INTEGER NOT NULL DEFAULT 0,
+  moneda TEXT,
+  creado_en TEXT NOT NULL DEFAULT (datetime('now'))
+);
+CREATE INDEX IF NOT EXISTS flota_altas_socio ON flota_altas(socio_id, creado_en);
+CREATE INDEX IF NOT EXISTS flota_altas_usuario ON flota_altas(usuario_id, creado_en);
+-- C-FLOTA-REGIMEN: el recordatorio del miércoles y el corte del jueves, UNA fila por conductor y semana (con el
+-- interruptor flota_cobro_semanal encendido). Un «corte» con deuda pausa al conductor hasta que lo que entre como
+-- pago desde ese momento la cubra. La semana es el viernes que la abre (hora de Venezuela).
+-- Decisiones de Richard (16 dic 2026): el corte cuenta solo lo trabajado desde la fecha de inicio
+-- (config flota_cobro_desde) y desde que entró a la flota; «comision» es eso, «monto» lo que falta pagar
+-- (su dinero a favor paga primero). El 3 % del socio sale de «comision» cuando el corte quedó pagado, el
+-- jueves siguiente, como saldo a su favor (participacion_en = cuándo se le pagó).
+CREATE TABLE IF NOT EXISTS flota_cortes (
+  id TEXT PRIMARY KEY,
+  semana TEXT NOT NULL,
+  tipo TEXT NOT NULL CHECK (tipo IN ('recordatorio', 'corte')),
+  conductor_id TEXT NOT NULL,
+  monto INTEGER NOT NULL CHECK (monto >= 0),
+  comision INTEGER NOT NULL DEFAULT 0 CHECK (comision >= 0),
+  socio_id TEXT,
+  pais TEXT,
+  moneda TEXT NOT NULL,
+  participacion_en TEXT,
+  creado_en TEXT NOT NULL DEFAULT (datetime('now'))
+);
+CREATE UNIQUE INDEX IF NOT EXISTS flota_cortes_una_vez ON flota_cortes(conductor_id, semana, tipo);
+CREATE INDEX IF NOT EXISTS flota_cortes_por_pagar ON flota_cortes(tipo, participacion_en);
+-- C-FLOTA-REGIMEN: la fecha de inicio del cobro de las flotas (UTC), editable en Configuración. De fábrica, el
+-- viernes 18 dic 2026 a las 00:00 de Venezuela (orden de Richard: lo de antes es de gracia).
+INSERT OR IGNORE INTO config (clave, valor) VALUES ('flota_cobro_desde', '2026-12-18 04:00:00');
 -- C-LINEAS-TAXI (19 nov 2026): una LÍNEA de taxi o mototaxi es un equipo con líder (equipos) más estos datos.
 -- Separada de los referidos: entrar a una línea no da premios. Un conductor, una sola línea (miembros_equipo).
 CREATE TABLE IF NOT EXISTS lineas (
@@ -6787,6 +6978,27 @@ CREATE TABLE IF NOT EXISTS kyc_auto_decisiones (
 CREATE INDEX IF NOT EXISTS kyc_auto_decisiones_dia ON kyc_auto_decisiones(que, creado_en);
 CREATE INDEX IF NOT EXISTS kyc_auto_decisiones_conductor ON kyc_auto_decisiones(conductor_id, que);
 
+-- C-LECTURA-PAPELES (16 dic 2026, decisión de Gerencia): la lectura automática de lo que el conductor sube
+-- por «Tus papeles» (la licencia y el seguro) y del título del vehículo (con su dueño), hecha en la vuelta
+-- del robot. Tabla aparte: no toca las fotos del asistente (verificacion_fotos) ni su flujo.
+-- doc_id = el id de conductor_documentos o de vehiculo_documentos.
+CREATE TABLE IF NOT EXISTS lecturas_papeles (
+  doc_id TEXT PRIMARY KEY,
+  conductor_id TEXT NOT NULL,
+  tipo TEXT NOT NULL CHECK (tipo IN ('licencia', 'seguro', 'registro')),
+  color TEXT NOT NULL DEFAULT 'sin_ia' CHECK (color IN ('verde', 'amarillo', 'rojo', 'sin_ia')),
+  clase TEXT NOT NULL DEFAULT '',
+  confianza INTEGER,
+  legible INTEGER,
+  -- La lectura entera (fecha de vencimiento, número, nombre) como la dejó la IA.
+  json TEXT NOT NULL DEFAULT '',
+  -- Solo en el título: el dueño que dice el documento, tal como se lee.
+  titular TEXT NOT NULL DEFAULT '',
+  motivo TEXT NOT NULL DEFAULT '',
+  creado_en TEXT NOT NULL DEFAULT (datetime('now'))
+);
+CREATE INDEX IF NOT EXISTS lecturas_papeles_conductor ON lecturas_papeles(conductor_id);
+
 -- C-KYC-AUTO: el aviso de que la licencia o el seguro están por vencer (30 y 7 días antes). Uno solo
 -- por documento y por plazo. Sin REFERENCES a propósito.
 CREATE TABLE IF NOT EXISTS avisos_vencimiento (
@@ -7347,6 +7559,47 @@ CREATE TABLE IF NOT EXISTS postulaciones_gerente (
   actualizado_en TEXT NOT NULL DEFAULT (datetime('now'))
 );
 CREATE INDEX IF NOT EXISTS postulaciones_gerente_estado ON postulaciones_gerente(estado, creado_en);
+-- C-CANDIDATO-CAPITAL (16 dic 2026): los correos automáticos al candidato (al llegar, «Entrevista»,
+-- «Descartado»). Uno de cada tipo por postulación, nunca dos (la llave lo asegura), y queda en su ficha.
+CREATE TABLE IF NOT EXISTS postulaciones_gerente_correos (
+  postulacion_id TEXT NOT NULL,
+  tipo TEXT NOT NULL CHECK (tipo IN ('recibida', 'entrevista', 'descartada')),
+  para TEXT NOT NULL DEFAULT '',
+  resultado TEXT NOT NULL DEFAULT 'enviado' CHECK (resultado IN ('enviado', 'sin_correo', 'fallo')),
+  enviado_en TEXT NOT NULL DEFAULT (datetime('now')),
+  PRIMARY KEY (postulacion_id, tipo)
+);
+-- C-CANDIDATO-ESCRIBIRLE (16 dic 2026, pedido de Richard por Gerencia): la conversación de la ficha de
+-- un candidato a Gerente de Zona. El equipo le escribe por el WhatsApp oficial de Divoox (con su
+-- plantilla fuera de la ventana de 24 h) o por el correo de Divoox, y la respuesta del candidato vuelve
+-- aquí, con fecha. `para`: su celular (E.164) o su correo, para reconocer la respuesta. `hilo`: la
+-- clave de la dirección de respuesta del correo. `referencia`: el id del mensaje de Meta o del correo
+-- (una respuesta repetida no entra dos veces).
+CREATE TABLE IF NOT EXISTS postulaciones_gerente_mensajes (
+  id TEXT PRIMARY KEY,
+  postulacion_id TEXT NOT NULL,
+  canal TEXT NOT NULL CHECK (canal IN ('whatsapp', 'correo')),
+  direccion TEXT NOT NULL CHECK (direccion IN ('salida', 'entrada')),
+  texto TEXT NOT NULL,
+  para TEXT NOT NULL DEFAULT '',
+  hilo TEXT NOT NULL DEFAULT '',
+  autor_id TEXT,
+  autor_nombre TEXT NOT NULL DEFAULT '',
+  resultado TEXT NOT NULL CHECK (resultado IN ('enviado', 'plantilla', 'fallo', 'recibido')),
+  motivo TEXT NOT NULL DEFAULT '',
+  referencia TEXT,
+  creado_en TEXT NOT NULL DEFAULT (datetime('now'))
+);
+CREATE INDEX IF NOT EXISTS postulaciones_gerente_mensajes_ficha
+  ON postulaciones_gerente_mensajes(postulacion_id, creado_en);
+CREATE INDEX IF NOT EXISTS postulaciones_gerente_mensajes_para
+  ON postulaciones_gerente_mensajes(canal, para, creado_en);
+CREATE INDEX IF NOT EXISTS postulaciones_gerente_mensajes_hilo
+  ON postulaciones_gerente_mensajes(hilo) WHERE hilo <> '';
+CREATE UNIQUE INDEX IF NOT EXISTS postulaciones_gerente_mensajes_ref
+  ON postulaciones_gerente_mensajes(canal, referencia) WHERE referencia IS NOT NULL;
+CREATE INDEX IF NOT EXISTS postulaciones_gerente_entradas
+  ON postulaciones_gerente_mensajes(direccion, creado_en);
 
 -- 0.5b-2 (30 nov 2026): el llamado a conectarse cuando la ciudad está en rojo. Una fila por llamado
 -- (los topes por persona se cuentan aquí) y `conectado_en` si se conectó por el aviso.
@@ -8156,6 +8409,57 @@ CREATE TABLE IF NOT EXISTS estado_dias (
   datos TEXT NOT NULL DEFAULT '{}',
   actualizado_en TEXT NOT NULL DEFAULT (datetime('now'))
 );
+
+-- C-MEDIDOR-BASES (16 dic 2026, fase cero F0-4): lo que pesa cada base, medido cada minuto por el reloj.
+-- Una fila por base y por hora con lo más alto que se vio en esa hora: conductores en línea, viajes y
+-- pedidos de la última hora, tamaño y rechazos; las cuentas, contadas una vez por hora (NULL hasta que
+-- se cuentan). Escribe solo cuando una cifra sube; vive en la base central, para que una base llena no
+-- tenga que guardar su propia medición. Se guardan 90 días.
+CREATE TABLE IF NOT EXISTS medidor_bases (
+  base TEXT NOT NULL,
+  hora TEXT NOT NULL,
+  conductores INTEGER NOT NULL DEFAULT 0,
+  viajes_hora INTEGER NOT NULL DEFAULT 0,
+  cuentas INTEGER,
+  tamano_mb INTEGER NOT NULL DEFAULT 0,
+  rechazos INTEGER NOT NULL DEFAULT 0,
+  PRIMARY KEY (hora, base)
+);
+
+-- =====================================================================================
+-- C-AMBULANCIA (17 dic 2026, orden de Richard por Gerencia). Directorio de ambulancias privadas: la ficha
+-- del dueño (celular, zona donde trabaja, si está disponible) y las solicitudes de ubicación que mandan
+-- los clientes. El precio lo acuerdan por teléfono: aquí no hay tarifas ni cobros.
+-- =====================================================================================
+CREATE TABLE IF NOT EXISTS ambulancias (
+  vehiculo_id TEXT PRIMARY KEY REFERENCES vehiculos(id),
+  conductor_id TEXT NOT NULL REFERENCES usuarios(id),
+  zona_id TEXT REFERENCES zonas(id),
+  telefono TEXT NOT NULL DEFAULT '',
+  nota TEXT NOT NULL DEFAULT '',
+  disponible INTEGER NOT NULL DEFAULT 1 CHECK (disponible IN (0, 1)),
+  creado_en TEXT NOT NULL DEFAULT (datetime('now')),
+  actualizado_en TEXT NOT NULL DEFAULT (datetime('now'))
+);
+CREATE INDEX IF NOT EXISTS ambulancias_zona ON ambulancias(zona_id, disponible);
+CREATE INDEX IF NOT EXISTS ambulancias_conductor ON ambulancias(conductor_id);
+
+CREATE TABLE IF NOT EXISTS ambulancia_solicitudes (
+  id TEXT PRIMARY KEY,
+  vehiculo_id TEXT NOT NULL REFERENCES vehiculos(id),
+  conductor_id TEXT NOT NULL REFERENCES usuarios(id),
+  cliente_id TEXT NOT NULL REFERENCES usuarios(id),
+  zona_id TEXT NOT NULL REFERENCES zonas(id),
+  telefono TEXT NOT NULL,
+  lat REAL NOT NULL,
+  lng REAL NOT NULL,
+  direccion TEXT NOT NULL DEFAULT '',
+  nota TEXT NOT NULL DEFAULT '',
+  creado_en TEXT NOT NULL DEFAULT (datetime('now'))
+);
+CREATE INDEX IF NOT EXISTS ambulancia_solicitudes_cliente ON ambulancia_solicitudes(cliente_id, creado_en);
+CREATE INDEX IF NOT EXISTS ambulancia_solicitudes_dueno ON ambulancia_solicitudes(conductor_id, creado_en);
+CREATE INDEX IF NOT EXISTS ambulancia_solicitudes_zona ON ambulancia_solicitudes(zona_id, creado_en);
 
 -- C-BONO-UNA-VEZ (2 dic 2026, Richard: «esto no debería pasar con nadie»): el «Regalo de arranque» que el
 -- equipo dio a mano antes de esta regla pasa a contar como EL bono de bienvenida del conductor, para que

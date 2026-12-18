@@ -1,11 +1,11 @@
 {
   "candado": "C-MODULOS-CONGELADOS",
-  "version": "1.1",
-  "regla": "Un módulo de esta lista no se toca sin su papel en docs/autorizaciones/AAAA-MM-DD-<modulo>[-<apellido>].md (plantilla: docs/autorizaciones/PLANTILLA.md). Riesgo bajo (textos marcados): nada. Medio: papel y «Revisado-por: <dueño|suplente>» en un commit aparte. Alto: papel y «Aprobado-por: Gerencia|Richard» en un commit aparte. Las dependencias (librerías, tablas, configuración, permisos) cuentan como el módulo. Emergencia: «[emergencia: motivo]» pasa siempre; sin papel en 24 horas se frenan solo los cambios ordinarios de ese módulo. Lo revisa scripts/verify/modulosCongelados.mjs.",
+  "version": "1.2",
+  "regla": "Cada módulo tiene dueño y suplente (puestos) cuyo trabajo es decir que NO: docs/DUENOS-DE-MODULO.md. Un módulo de esta lista no se toca sin su papel en docs/autorizaciones/AAAA-MM-DD-<modulo>[-<apellido>].md (plantilla: docs/autorizaciones/PLANTILLA.md). Riesgo bajo (textos marcados): nada. Medio: papel y «Revisado-por: <dueño|suplente>» en un commit aparte. Alto: papel y «Aprobado-por: Gerencia|Richard» en un commit aparte. Las dependencias (librerías, tablas, configuración, permisos) cuentan como el módulo. Emergencia: «[emergencia: motivo]» pasa siempre; sin papel en 24 horas se frenan solo los cambios ordinarios de ese módulo. Lo revisa scripts/verify/modulosCongelados.mjs. Papeles desde el 18 dic: el dueño contesta en «## Respuesta del dueño»; si puede esperar a la 1.0, va a docs/DESPUES-DE-LA-1.0.md, salvo que Richard escriba «autorizo romper el congelamiento de <módulo>».",
   "modo": "auditoria",
   "modoDesde": "2026-12-15",
-  "pasoABloqueo": "Cuando trenes reales confirmen que una emergencia pasa sin freno; a más tardar el 18 dic 2026. Lo cambia Gerencia (endurecer no pide papel).",
-  "actualizado": "2026-12-15",
+  "pasoABloqueo": "El 18 dic 2026, con los pasos de «Paso a bloqueo» de docs/DUENOS-DE-MODULO.md: cambiar solo «modo» a «bloqueo». Lo cambia Gerencia (endurecer no pide papel).",
+  "actualizado": "2026-12-16",
   "fuente": "docs/VERSION-ESTABLE-DIVOOX.md",
   "modulos": [
     {
@@ -98,7 +98,9 @@
         "apps/servidor/src/conciliacionViajes.test.ts",
         "apps/servidor/src/retirosPagoMovil.test.ts",
         "apps/servidor/src/rutas/saldoConductores.test.ts"
-      ]
+      ],
+      "critico": true,
+      "dependeDe": ["base", "registro"]
     },
     {
       "id": "camila",
@@ -116,7 +118,9 @@
         "apps/servidor/src/camila/**",
         "apps/servidor/src/mensajesEnCamila*.ts",
         "apps/panel/src/panel/SuperCamila*.tsx",
-        "apps/panel/src/panel/ticketCuenta*.tsx"
+        "apps/panel/src/panel/ticketCuenta*.tsx",
+        "apps/servidor/src/rutas/camila*.ts",
+        "apps/servidor/src/rutas/tickets*.ts"
       ],
       "excluir": ["apps/servidor/src/camila/docsPublicos.ts"],
       "dependencias": {
@@ -142,7 +146,9 @@
         "apps/servidor/src/camila/correoEntrante.test.ts",
         "apps/servidor/src/camila/formatoChat.test.ts",
         "apps/panel/src/panel/SuperCamila.test.tsx"
-      ]
+      ],
+      "critico": true,
+      "dependeDe": ["base", "avisos"]
     },
     {
       "id": "superadmin-armazon",
@@ -176,7 +182,9 @@
         "apps/panel/src/panel/armazon/menuPorUso.test.ts",
         "apps/panel/src/panel/armazon/campana.test.tsx",
         "apps/panel/src/panel/armazon/candado.test.tsx"
-      ]
+      ],
+      "critico": false,
+      "dependeDe": ["comun"]
     },
     {
       "id": "web",
@@ -221,7 +229,41 @@
         "apps/panel/src/sitio/Landing.test.tsx",
         "apps/panel/src/sitio/Pie.test.tsx",
         "apps/panel/src/sitio/textosPublicos.test.ts"
-      ]
+      ],
+      "critico": false,
+      "dependeDe": ["comun"]
+    },
+    {
+      "id": "respaldo",
+      "nombre": "Copia de seguridad y restauración de la base",
+      "estado": "VERDE",
+      "riesgo": "alto",
+      "dueño": "guardia-produccion",
+      "suplente": "jefe-operaciones",
+      "funcional": "verde",
+      "operacional": "verde",
+      "motivoOperacional": "La salud del 16 dic marca el respaldo en orden y con copia de ese día.",
+      "congeladoDesde": "2026-12-16",
+      "evidencia": "Ensayo de recuperación en verde el 16 dic (cero diferencias, 495 tablas) y respaldo real del día.",
+      "rutas": [
+        "apps/servidor/src/respaldo.ts",
+        "apps/servidor/src/pruebas/restauracion.ts",
+        "scripts/estable/ensayo-recuperacion.mjs",
+        "scripts/estable/ensayo-recuperacion.test.mjs"
+      ],
+      "dependencias": {
+        "rutas": [],
+        "tablas": []
+      },
+      "candados": ["C-RESPALDO-REAL", "C-ENSAYO-RECUPERACION"],
+      "pruebas": [
+        "apps/servidor/src/respaldo.test.ts",
+        "apps/servidor/src/respaldoRestaurar.test.ts",
+        "apps/servidor/src/restauracionAislada.test.ts",
+        "scripts/estable/ensayo-recuperacion.test.mjs"
+      ],
+      "critico": false,
+      "dependeDe": ["base"]
     },
     {
       "id": "candado",
@@ -239,14 +281,611 @@
         "scripts/verify/modulosCongelados.mjs",
         "scripts/verify/modulosCongelados.test.mjs",
         "scripts/verify/listo.mjs",
-        ".github/workflows/verify.yml"
+        ".github/workflows/verify.yml",
+        "scripts/verify/duenosDeModulo.test.mjs"
       ],
       "dependencias": {
         "rutas": ["scripts/verify/previo.mjs"],
         "tablas": []
       },
       "candados": ["C-MODULOS-CONGELADOS", "C-MAIN-SOLO-VERDE"],
-      "pruebas": ["scripts/verify/modulosCongelados.test.mjs", "scripts/verify/cicd.test.mjs"]
+      "pruebas": ["scripts/verify/modulosCongelados.test.mjs", "scripts/verify/cicd.test.mjs"],
+      "critico": false,
+      "dependeDe": []
+    }
+  ],
+  "porEstabilizar": [
+    {
+      "id": "base",
+      "nombre": "Base de datos y escala (esquema, migraciones, consultas, capacidad)",
+      "estado": "ROJO",
+      "critico": true,
+      "riesgo": "alto",
+      "dueño": "guardia-produccion",
+      "suplente": "revisor-calidad",
+      "funcional": "verde",
+      "operacional": "rojo",
+      "evidencia": "El 15 dic hubo 985 errores, todos de base saturada. El 16 dic volvió a saturarse a media mañana (54 errores entre las 16:10 y las 16:24, hora universal).",
+      "rutas": [
+        "schema.sql",
+        "apps/servidor/src/esquema*",
+        "apps/servidor/src/migraciones/**",
+        "apps/servidor/src/{baseOcupada,presupuestoFilas,memoriaCorta,recordarPorBase,celdas,indicesRetirados,borradoEsquema,buscadorSql,relecturaAtrasadas,trozos,trozosPagina,erroresDb,errores}.ts",
+        "apps/servidor/src/reparacion*.ts",
+        "apps/servidor/src/semilla*.ts",
+        "apps/servidor/src/agrupador.ts"
+      ],
+      "dependencias": {
+        "rutas": ["apps/servidor/src/app.ts"],
+        "tablas": ["errores_servidor", "tareas_programadas", "contadores"]
+      },
+      "dependeDe": ["reloj"]
+    },
+    {
+      "id": "reloj",
+      "nombre": "Reloj, tareas automáticas, tiempo real, salud y vigilancia",
+      "estado": "ROJO",
+      "critico": false,
+      "riesgo": "alto",
+      "dueño": "guardia-produccion",
+      "suplente": "jefe-operaciones",
+      "funcional": "verde",
+      "operacional": "rojo",
+      "evidencia": "El 16 dic la salud respondió error por el reloj durante la saturación y se subieron varios arreglos del reloj el mismo día; faltan tres días en verde.",
+      "rutas": [
+        "apps/servidor/src/{reloj,canario,canarioLecturas,monitoreo,vueltaPruebas,oidcGithub,despliegue}*.ts",
+        "apps/tiempo-real/**",
+        "scripts/vigilancia/**",
+        ".github/workflows/{reloj,canario,alarma-tiendas}.yml"
+      ],
+      "dependencias": {
+        "rutas": ["apps/servidor/src/app.ts", "apps/servidor/wrangler.jsonc"],
+        "tablas": ["reloj_tareas", "vueltas_pruebas*", "alertas_canario", "peticiones_internas"]
+      },
+      "dependeDe": ["base", "avisos"]
+    },
+    {
+      "id": "despacho",
+      "nombre": "Despacho y ofertas (quién recibe cada viaje, conexión, trabadas)",
+      "estado": "ROJO",
+      "critico": true,
+      "riesgo": "alto",
+      "dueño": "jefe-operaciones",
+      "suplente": "investigador",
+      "funcional": "amarillo",
+      "operacional": "rojo",
+      "evidencia": "Semana al 15 dic: 183 de 538 ofertas vencieron sin respuesta (una de cada tres) y 29 viajes terminaron sin conductor.",
+      "rutas": [
+        "apps/servidor/src/{despacho,operaciones,oferta,ofertas,llamadoConectarse,despertarSinSenal,pausa,sinConductoresCerca,tiempoOferta,unViajeUnConductor,conectadosReales,turnoReparto,vehiculoQueSirve,vehiculoDeReparto,puedeTrabajar,trabadas,cuentasTrabadas,modoDestino,rezagados,servicioSinOferta,historialConexion,pendientesUnicos}*.ts",
+        "apps/servidor/src/rutas/{operacion,demanda,serviciosConectados,servicios,turnos,cuentasTrabadas,rezagados}*.ts",
+        "apps/servidor/src/permisoUbicacionEquipo.ts",
+        "packages/compartido/src/{despacho,senal,latidoUbicacion,ubicacionFresca,tiemposOperacion,turnos}.ts"
+      ],
+      "dependencias": {
+        "rutas": ["apps/servidor/src/app.ts"],
+        "tablas": [
+          "ofertas",
+          "ofertas_operacion",
+          "asignaciones_operacion",
+          "conductor_ocupacion",
+          "conductor_desconexiones",
+          "historial_conexion",
+          "despacho_catalogo_zonas",
+          "llamados_*",
+          "cuentas_trabadas*"
+        ]
+      },
+      "dependeDe": ["base", "reloj", "viajes", "app-driver", "avisos"]
+    },
+    {
+      "id": "viajes",
+      "nombre": "Viajes Moto y Carro de punta a punta, seguridad del viaje y botón de pánico",
+      "estado": "AMARILLO",
+      "critico": true,
+      "riesgo": "alto",
+      "dueño": "jefe-operaciones",
+      "suplente": "guardia-produccion",
+      "funcional": "amarillo",
+      "operacional": "amarillo",
+      "evidencia": "Semana al 15 dic: 351 viajes pedidos y 68 terminados; 179 los canceló el pasajero antes de que alguien aceptara.",
+      "rutas": [
+        "apps/servidor/src/{viaje,seguridad,panico,pasajeros,motocarga,destinoEnElPais,llegadaEstimada,rutaPorCalles,espera,esperaPuntos,esperaPedida,cancelacion,autorizacionVencida,reservasColgadas,pagoDividido,pagoPico,carga}*.ts",
+        "apps/servidor/src/rutas/{viaje,seguridad,chatViaje,paradas,recogida,destino,dinamica,llamada,ajustesViaje,ficha,pinMataMapa,moverRecogida,rastreo,rastro,reservasColgadas,enVivo,cancelaciones,espera,carro,motoPeru,motoVenezuela}*.ts",
+        "apps/servidor/src/rastro.ts",
+        "apps/cliente/src/viajes/**",
+        "apps/repartidor/src/viajes/**"
+      ],
+      "dependencias": {
+        "rutas": ["packages/compartido/src/viajes.ts"],
+        "tablas": [
+          "operaciones",
+          "viajes*",
+          "viaje*",
+          "paradas_viaje",
+          "cambios_viaje",
+          "emergencias_viaje",
+          "mensajes_viaje",
+          "cotizaciones_viaje",
+          "transiciones_viaje"
+        ]
+      },
+      "dependeDe": ["despacho", "billetera", "zonas-precios", "avisos"]
+    },
+    {
+      "id": "comida",
+      "nombre": "Comida y comercios (catálogo, pedidos, tiendas, recarga de agua, Divoox One)",
+      "estado": "AMARILLO",
+      "critico": false,
+      "riesgo": "medio",
+      "dueño": "jefe-operaciones",
+      "suplente": "revisor-calidad",
+      "funcional": "amarillo",
+      "operacional": "amarillo",
+      "evidencia": "Cero pedidos en la semana al 15 dic: sin uso no se puede decir que está bien.",
+      "rutas": [
+        "apps/servidor/src/{comercio,comida,pedido,pedidos,agua,negocio,revisorComercios,prioridadComercio,ventaComercio,disponibilidadEntrega,saludComisionComercios,descuentosPedido,cuerpoPedido,disputas,devoluciones,listaPrecios,resumenCatalogo,plus,tiendas,despachoCatalogo,entrega,manager,liquidacion,traduccionMenu,caloriasPlato,alergias,filtro}*.ts",
+        "apps/servidor/src/rutas/{agua,pedido,pedidos,catalogo,tiendas,restauranteMas,comidaCiudad,comida,favoritos,grupos,menuRapido,perfilTienda,cupones,buscar}*.ts",
+        "apps/servidor/src/one/**",
+        "apps/cliente/src/{comida,tiendas,one}/**"
+      ],
+      "dependencias": {
+        "rutas": ["packages/compartido/src/catalogo.ts"],
+        "tablas": [
+          "pedidos*",
+          "platos",
+          "restaurantes",
+          "movimientos",
+          "catalogo_*",
+          "agua_comercios",
+          "one_*"
+        ]
+      },
+      "dependeDe": ["billetera", "despacho", "avisos"]
+    },
+    {
+      "id": "flex",
+      "nombre": "Divoox Flex y envíos (paquetes para empresas)",
+      "estado": "AMARILLO",
+      "critico": false,
+      "riesgo": "medio",
+      "dueño": "revisor-calidad",
+      "suplente": "jefe-operaciones",
+      "funcional": "amarillo",
+      "operacional": "amarillo",
+      "evidencia": "No tiene medición de uso real: no se puede certificar.",
+      "rutas": [
+        "apps/servidor/src/flex/**",
+        "apps/servidor/src/rutas/envios*.ts",
+        "apps/panel/src/panel/flex/**",
+        "apps/repartidor/src/flex/**",
+        "apps/panel/src/sitio/Flex.tsx",
+        "packages/compartido/src/flex*.ts"
+      ],
+      "dependencias": {
+        "rutas": [],
+        "tablas": ["flex_*", "rutas_flex*", "envios", "paquetes", "empresa*", "lotes", "clasif_*"]
+      },
+      "dependeDe": ["billetera", "despacho", "base"]
+    },
+    {
+      "id": "verificaciones",
+      "nombre": "Verificación de conductores y comercios, y su robot",
+      "estado": "AMARILLO",
+      "critico": true,
+      "riesgo": "alto",
+      "dueño": "revisor-calidad",
+      "suplente": "guardia-produccion",
+      "funcional": "amarillo",
+      "operacional": "amarillo",
+      "evidencia": "El arreglo de la comparación de caras «dudoso» con la cédula venezolana todavía no está en la rama principal.",
+      "rutas": [
+        "apps/servidor/src/{kyc,verificacion,robotIdentidad,caraPendiente,foto,antecedentes,papeles,plazoPapeles,placaCruzada,seguroUnico,palancaKyc,marcasVerificado,edadYDocumento,queTeFalta,aprobadosNoElegibles,flotaVerificaciones,revisionAislada,tipoOperador,perfilOperador}*.ts",
+        "apps/servidor/src/rutas/{fotoAlConectar,fotos,kyc,verificacion,cambioFoto,conductorPapeles,fotoPuerta,robotIdentidad,negocioKyc,activacion,altaEquipo,documento}*.ts",
+        "apps/verificador/**"
+      ],
+      "dependencias": {
+        "rutas": ["packages/compartido/src/papelesPorPais.ts"],
+        "tablas": [
+          "kyc*",
+          "verificacion_*",
+          "vehiculos",
+          "vehiculo_*",
+          "conductor_documentos",
+          "habilitaciones*",
+          "huellas_caras",
+          "revision_comercios"
+        ]
+      },
+      "dependeDe": ["registro", "avisos"]
+    },
+    {
+      "id": "gerentes",
+      "nombre": "Gerentes de Zona, equipos, contratos y Socio de Flota",
+      "estado": "AMARILLO",
+      "critico": false,
+      "riesgo": "medio",
+      "dueño": "jefe-operaciones",
+      "suplente": "tesorero",
+      "funcional": "amarillo",
+      "operacional": "amarillo",
+      "evidencia": "El panel del Gerente con verificación salió el 16 dic: menos de tres días en la calle.",
+      "rutas": [
+        "apps/servidor/src/{gerente,gerentes,delegacionGerente,candidatoGerente,soporteGerente,cuentaSistemaGerente,billeteraGerente,socioFlota,zonaActivacion,grupoZona,bienvenidaZona,equipo,lineas,ciudadDeSuGerente,invitacionGerente,invitacionLider,permisosGerente,promoGerente,contrato,registrosCiudad,aperturaZona,clientesGerente}*.ts",
+        "apps/servidor/src/rutas/{gerente,gerentes,contratos,postulaciones,socioFlota,socios,franquicias,lineas,equipo,permisosGerente,puente,flota}*.ts",
+        "packages/compartido/src/{gerenteZona,panelGerente,modeloZona,postulacionGerente,candidatoGerente,contratoZona,flota,permisosGerente}.ts"
+      ],
+      "dependencias": {
+        "rutas": ["packages/compartido/src/modeloZona.ts"],
+        "tablas": [
+          "gerente*",
+          "gerentes_*",
+          "equipos",
+          "miembros_equipo",
+          "lineas",
+          "socios_flota",
+          "flota_socio",
+          "franquicias",
+          "contratos",
+          "postulaciones_gerente"
+        ]
+      },
+      "dependeDe": ["billetera", "registro"]
+    },
+    {
+      "id": "app-driver",
+      "nombre": "App Divoox Driver (incluye la conexión y la ubicación del conductor)",
+      "estado": "ROJO",
+      "critico": true,
+      "riesgo": "alto",
+      "dueño": "tiendas-lanzamientos",
+      "suplente": "auditor-tiendas",
+      "funcional": "amarillo",
+      "operacional": "rojo",
+      "evidencia": "Salud del 16 dic: 110 desconexiones sin que el conductor lo pidiera en 24 horas. La versión con el arreglo la aprobó Google ese día; faltan tres días de medición.",
+      "rutas": ["apps/repartidor/**", "apps/servidor/src/rutas/repartidorGrandes*.ts"],
+      "dependencias": {
+        "rutas": [],
+        "tablas": ["dispositivos", "versiones_app"]
+      },
+      "dependeDe": ["despacho", "viajes", "verificaciones", "comun"]
+    },
+    {
+      "id": "app-divoox",
+      "nombre": "App Divoox (cliente y pasajero), en las tiendas y en la web",
+      "estado": "AMARILLO",
+      "critico": false,
+      "riesgo": "medio",
+      "dueño": "tiendas-lanzamientos",
+      "suplente": "auditor-tiendas",
+      "funcional": "amarillo",
+      "operacional": "amarillo",
+      "evidencia": "La versión 0.1.94 sigue en revisión de Google desde el 14 dic: lo último no está en los teléfonos.",
+      "rutas": ["apps/cliente/**"],
+      "dependencias": {
+        "rutas": [],
+        "tablas": ["dispositivos", "versiones_app"]
+      },
+      "dependeDe": ["viajes", "comida", "registro", "comun"]
+    },
+    {
+      "id": "app-merchant",
+      "nombre": "App Divoox Merchant (restaurantes y comercios)",
+      "estado": "AMARILLO",
+      "critico": false,
+      "riesgo": "medio",
+      "dueño": "auditor-tiendas",
+      "suplente": "tiendas-lanzamientos",
+      "funcional": "amarillo",
+      "operacional": "amarillo",
+      "evidencia": "Sin pedidos en la semana: sin uso real que la certifique.",
+      "rutas": ["apps/restaurante/**"],
+      "dependencias": {
+        "rutas": [],
+        "tablas": ["versiones_app"]
+      },
+      "dependeDe": ["comida", "registro", "comun"]
+    },
+    {
+      "id": "avisos",
+      "nombre": "Avisos al celular, SMS, WhatsApp y correo",
+      "estado": "AMARILLO",
+      "critico": true,
+      "riesgo": "medio",
+      "dueño": "guardia-produccion",
+      "suplente": "tesorero",
+      "funcional": "amarillo",
+      "operacional": "amarillo",
+      "evidencia": "Los avisos por WhatsApp llegan a su tope del día y la salud del 16 dic marca «atrasada» la pieza de avisos de WhatsApp pendientes.",
+      "rutas": [
+        "apps/servidor/src/{aviso,avisos,correo,correos,sms,whatsapp,verificarWhatsapp,notificaciones,campana,recibosAvisos,comunicaciones,plantillaUtility,plantillaPalabras,contactoAtencion,sinResponder,ofertasSinRespuesta,anuncioAviso,mejorarRedaccion,dominioCorreo,reboteTemporal}*.ts",
+        "apps/servidor/src/rutas/{aviso,avisos,avisameServicio,whatsapp,comunicaciones,campana}*.ts",
+        "apps/servidor/src/novedades/**",
+        "apps/servidor/src/novedadesConductores.ts"
+      ],
+      "dependencias": {
+        "rutas": [],
+        "tablas": [
+          "avisos_*",
+          "sms_enviados",
+          "correo*",
+          "whatsapp_entrantes",
+          "comunicaciones",
+          "suscripciones_web"
+        ]
+      },
+      "dependeDe": ["base", "reloj"]
+    },
+    {
+      "id": "registro",
+      "nombre": "Registro, acceso y cuentas",
+      "estado": "AMARILLO",
+      "critico": true,
+      "riesgo": "alto",
+      "dueño": "revisor-calidad",
+      "suplente": "guardia-produccion",
+      "funcional": "amarillo",
+      "operacional": "amarillo",
+      "evidencia": "Semana al 15 dic: 1.541 intentos de registro con algún dato mal puesto y 1.367 intentos de entrar con un correo sin cuenta.",
+      "rutas": [
+        "apps/servidor/src/{acceso,accesoInterno,accesoIntentos,sesion,segundoFactor,turnstile,cuenta,cuentaUnica,cuentaPais,recuperarCodigo,codigo,celular,telefono,borrarCuenta,pin,puenteSesion,validar,verificarCelular,cripto,activacion}*.ts",
+        "apps/servidor/src/rutas/{cuenta,cuentas,recuperar,codigo,telefono,terminos,borrarCuenta,verificarCelular,lugarCuenta,perfilConductor,llaves}*.ts"
+      ],
+      "dependencias": {
+        "rutas": [],
+        "tablas": [
+          "usuarios",
+          "sesiones*",
+          "codigos_*",
+          "recuperacion*",
+          "intentos_*",
+          "directorio_cuentas",
+          "segundo_factor_codigos"
+        ]
+      },
+      "dependeDe": ["avisos", "base"]
+    },
+    {
+      "id": "superadmin-pantallas",
+      "nombre": "Paneles web por dentro (superadmin, restaurante, Gerente), fuera del armazón",
+      "estado": "AMARILLO",
+      "critico": false,
+      "riesgo": "medio",
+      "dueño": "jefe-operaciones",
+      "suplente": "disenador",
+      "funcional": "amarillo",
+      "operacional": "amarillo",
+      "evidencia": "Cambian casi a diario; el 15 dic dieron error con la base saturada.",
+      "rutas": [
+        "apps/panel/src/panel/**",
+        "apps/servidor/src/superadmin*.ts",
+        "apps/servidor/src/{fichaOperacion,gastos}.ts",
+        "apps/servidor/src/rutas/{superadmin,buscadorInterno,buscadorCuentas,equipoInterno,ayudaInterna,informes,gastos,interno,piloto,diagnostico,preferenciasInternas,tableroPanel,resumenRapido,moderacion,tutoriales}*.ts",
+        "apps/servidor/src/ayudaInterna/**"
+      ],
+      "excluir": [
+        "apps/panel/src/panel/armazon/**",
+        "apps/panel/src/panel/SuperCamila*.tsx",
+        "apps/panel/src/panel/ticketCuenta*.tsx"
+      ],
+      "dependencias": {
+        "rutas": [],
+        "tablas": ["auditoria_admin", "permisos_*", "equipo_cuentas"]
+      },
+      "dependeDe": ["superadmin-armazon", "comun"]
+    },
+    {
+      "id": "docs",
+      "nombre": "Docs: guías públicas, sus capturas y su buscador (libres por diseño)",
+      "estado": "AMARILLO",
+      "critico": false,
+      "riesgo": "medio",
+      "dueño": "disenador",
+      "suplente": "revisor-calidad",
+      "funcional": "amarillo",
+      "operacional": "verde",
+      "evidencia": "La fila tiene capturas pendientes por idioma y guías por rehacer.",
+      "rutas": [
+        "apps/panel/src/sitio/docs/**",
+        "apps/servidor/src/camila/docsPublicos.ts",
+        "apps/servidor/src/{tutoriales,docsBusquedas}.ts",
+        "apps/servidor/src/rutas/docsBusquedas.ts",
+        "scripts/docs/**",
+        "apps/panel/public/docs/**"
+      ],
+      "dependencias": {
+        "rutas": [],
+        "tablas": ["docs_busquedas_sin_resultado"]
+      },
+      "dependeDe": ["web"]
+    },
+    {
+      "id": "estado",
+      "nombre": "Página de estado pública y su medición",
+      "estado": "AMARILLO",
+      "critico": false,
+      "riesgo": "medio",
+      "dueño": "guardia-produccion",
+      "suplente": "disenador",
+      "funcional": "amarillo",
+      "operacional": "amarillo",
+      "evidencia": "La medición real salió el 16 dic: menos de tres días en la calle.",
+      "rutas": [
+        "apps/servidor/src/estado*.ts",
+        "apps/servidor/src/rutas/estadoPublico*.ts",
+        "apps/panel/src/sitio/Estado*",
+        "apps/panel/src/sitio/estado*",
+        "apps/panel/src/panel/SuperEstadoPublico.tsx",
+        "packages/compartido/src/{estadoPublico,semaforo}.ts"
+      ],
+      "dependencias": {
+        "rutas": [],
+        "tablas": ["estado_*"]
+      },
+      "dependeDe": ["reloj", "web"]
+    },
+    {
+      "id": "zonas-precios",
+      "nombre": "Zonas, precios, tabuladores, direcciones, mapas y países",
+      "estado": "AMARILLO",
+      "critico": false,
+      "riesgo": "alto",
+      "dueño": "investigador",
+      "suplente": "tesorero",
+      "funcional": "amarillo",
+      "operacional": "amarillo",
+      "evidencia": "El tabulador de Guayana tiene un sector por revisar (Cuchivero) y hay tarifas y zonas cambiando esta semana.",
+      "rutas": [
+        "apps/servidor/src/{zona,zonas,tabulador,precioZona,lugar,lugares,lugarEspera,territorio,municipioDeZona,paisConductor,ciudad,pais,medicionesLugares,dominio}*.ts",
+        "apps/servidor/src/zonas/**",
+        "apps/servidor/src/rutas/{zona,zonas,lugares,direcciones,tarifas,tasa,tasas,ciudad,ciudades,paises,internacional,franjas}*.ts",
+        "apps/servidor/src/internacional/{paises,tarifas}.ts",
+        "packages/compartido/src/pais/**",
+        "packages/compartido/src/{lugares,catalogoLugares,ciudadesCatalogo,territorio,tasaReferencia}.ts"
+      ],
+      "dependencias": {
+        "rutas": [],
+        "tablas": [
+          "zonas",
+          "tarifas_viaje",
+          "tabulador_*",
+          "rutas_precio_*",
+          "lugares_propios",
+          "tasas_*"
+        ]
+      },
+      "dependeDe": ["base"]
+    },
+    {
+      "id": "recargas",
+      "nombre": "Cobros fuera de la billetera: recargas, agentes de efectivo, Stripe e historial de dinero",
+      "estado": "AMARILLO",
+      "critico": false,
+      "riesgo": "alto",
+      "dueño": "tesorero",
+      "suplente": "revisor-calidad",
+      "funcional": "amarillo",
+      "operacional": "amarillo",
+      "evidencia": "Cero recargas por pago móvil en la semana al 15 dic: sin uso no se certifican.",
+      "rutas": [
+        "apps/servidor/src/{recargas,agentes,agente,stripe,connect,reembolso,historial,historialDinero,dineroConductor}*.ts",
+        "apps/servidor/src/internacional/**",
+        "apps/servidor/src/rutas/{agentes,pagoComida,stripeAvisos,apiPos,excepcionesConciliacion,historialDinero,creditoConductor,fundador}*.ts",
+        "apps/panel/src/agente/**"
+      ],
+      "dependencias": {
+        "rutas": ["apps/servidor/src/app.ts"],
+        "tablas": ["recargas*", "agentes*", "agente_*", "cobros*", "cuentas_cobro*", "pagos_local"]
+      },
+      "dependeDe": ["billetera", "registro"]
+    },
+    {
+      "id": "promociones",
+      "nombre": "Regalos, bonos, promociones, puntos y referidos",
+      "estado": "AMARILLO",
+      "critico": false,
+      "riesgo": "alto",
+      "dueño": "tesorero",
+      "suplente": "jefe-operaciones",
+      "funcional": "amarillo",
+      "operacional": "amarillo",
+      "evidencia": "Campañas y comisiones cambiando esta semana; el bono del conductor tiene candado propio.",
+      "rutas": [
+        "apps/servidor/src/{regalo,regalos,promo,promocion,promociones,bono,finBono,corteBono,metasBono,puntos,referidos,programaReferidos,tarjetasRegalo,cupos,fundador,ganarPorTiempo,canarioRegalos,clientesNuevos,clientesConductor}*.ts",
+        "apps/servidor/src/rewards/**",
+        "apps/servidor/src/rutas/{regalo,regalos,regaloTodas,regalosDivoox,promociones,puntos,programaReferidos,cuposCampana,clientes,prioridad}*.ts"
+      ],
+      "dependencias": {
+        "rutas": [],
+        "tablas": [
+          "cupones*",
+          "regalo*",
+          "puntos_*",
+          "referidos*",
+          "saldo_*",
+          "metas_bono*",
+          "rewards_*",
+          "fundador_*"
+        ]
+      },
+      "dependeDe": ["billetera"]
+    },
+    {
+      "id": "publicidad",
+      "nombre": "Publicidad: banners, anuncios emergentes y medición de campañas",
+      "estado": "AMARILLO",
+      "critico": false,
+      "riesgo": "medio",
+      "dueño": "disenador",
+      "suplente": "tesorero",
+      "funcional": "amarillo",
+      "operacional": "amarillo",
+      "evidencia": "El tope de anuncios emergentes se publicó el 16 dic: menos de tres días en la calle.",
+      "rutas": [
+        "apps/servidor/src/{banners,anuncios,marketing,medicionMeta,gastosMeta,gastosTarifasMeta,encuestasPrecios}*.ts",
+        "apps/servidor/src/rutas/{banners,anuncios,anunciosInternos,marketing,videosAyuda}*.ts",
+        "packages/compartido/src/anunciosInternos.ts",
+        "packages/meta-eventos/**",
+        "scripts/{marca,banners,meta}/**"
+      ],
+      "dependencias": {
+        "rutas": [],
+        "tablas": ["anuncios_*", "banners", "campanas_anuncio", "pedidos_anuncio"]
+      },
+      "dependeDe": ["web", "comun"]
+    },
+    {
+      "id": "publicacion",
+      "nombre": "Cómo se publica: verificación, trenes, vistas previas y tiendas",
+      "estado": "AMARILLO",
+      "critico": false,
+      "riesgo": "medio",
+      "dueño": "guardia-produccion",
+      "suplente": "jefe-operaciones",
+      "funcional": "amarillo",
+      "operacional": "amarillo",
+      "evidencia": "El 16 dic cambiaron los ganchos, la verificación de pantallas y el semáforo de publicar; publicar tarda unos 20 minutos por tren.",
+      "rutas": [
+        ".github/**",
+        "scripts/{devex,vista-previa,staging,tiendas,produccion,verify,pruebas,recorrido,candado-visual}/**",
+        "e2e/**",
+        "package.json",
+        "vitest.config.mts",
+        "apps/servidor/src/{version,vistaPrevia,entorno,env}*.ts",
+        "apps/servidor/src/pruebas/**",
+        "apps/servidor/src/rutas/pruebasComidaVe*.ts"
+      ],
+      "dependencias": {
+        "rutas": [],
+        "tablas": []
+      },
+      "dependeDe": ["candado"]
+    },
+    {
+      "id": "comun",
+      "nombre": "Piezas comunes: lo que usan a la vez las apps, la web y el servidor",
+      "estado": "AMARILLO",
+      "critico": false,
+      "riesgo": "alto",
+      "dueño": "revisor-calidad",
+      "suplente": "disenador",
+      "funcional": "amarillo",
+      "operacional": "amarillo",
+      "evidencia": "Todo lo de arriba depende de estas piezas y el paquete de la web está casi en su tope de peso.",
+      "rutas": [
+        "packages/movil/**",
+        "packages/compartido/**",
+        "apps/servidor/src/{app,index}.ts",
+        "apps/servidor/src/mensajesEn*.ts",
+        "apps/servidor/src/mensajesYaTienesCuenta.ts",
+        "apps/servidor/src/{abrirEnApp,instaladorViejo,loQuePinta,modeloGuard,adjuntosTicket}.ts",
+        "apps/servidor/src/rutas/{erroresApp,versionesApp}*.ts",
+        "apps/panel/src/*"
+      ],
+      "dependencias": {
+        "rutas": [],
+        "tablas": []
+      },
+      "dependeDe": []
     }
   ]
 }

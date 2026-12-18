@@ -1,4 +1,5 @@
 import { avisarSiAbreLaCiudad } from '../ciudadSinAbrir';
+import { recordar } from '../memoriaCorta';
 import { asegurarMarcaIphone } from '../rastro';
 import {
   COMERCIOS_DE_SERVICIO,
@@ -60,6 +61,7 @@ import {
 } from '../edadYDocumento';
 import { heredarResponsablesPanico } from '../panicoZona';
 import { ErrorDatos, leerCuerpo } from '../validar';
+import { baseReal } from '../agrupador';
 import { ZONA_INICIAL, sinZonasDePrueba, zonaPara } from './zonas';
 import { exigirComisionEnMoneda } from '../finanzas/conductor';
 import { cumpleSeguro } from '../seguroUnico';
@@ -116,6 +118,8 @@ import {
   seguroEnPlazo,
 } from '../plazoPapeles';
 import { anotarDecisionHumana } from './verificacionConductor';
+import { CLAVE_REPARTO_TURNOS, modoDeReparto } from '../turnoReparto';
+import { textoParaLike } from '../limitesD1';
 export const servicios = new Hono<{ Bindings: Env; Variables: Variables }>();
 type Db = D1Database;
 
@@ -127,7 +131,7 @@ export function versionNum(v: string | undefined | null): number {
   if (!m) return versionNum('0.1.0');
   return Number(m[1]) * 1_000_000 + Number(m[2]) * 1_000 + Number(m[3]);
 }
-const versionDeApp = (cabecera: string | undefined, app: 'cliente' | 'driver') => {
+export const versionDeApp = (cabecera: string | undefined, app: 'cliente' | 'driver') => {
   const [nombre, version] = (cabecera ?? '').split('@');
   return versionNum(nombre === app ? version : undefined);
 };
@@ -235,6 +239,35 @@ export async function catalogo(db: Db, zonaId: string | null): Promise<Servicio[
     .bind(zonaId ?? '', zonaId ?? '', zonaId ?? '', zonaId ?? '')
     .all<Servicio>();
   return results;
+}
+
+/**
+ * C-PREGUNTA-CORTA (F0-6, 16 dic 2026): la lista de servicios de una ciudad se guarda un minuto por base,
+ * solo donde se MUESTRA (el panel de servicios de Driver y el inicio del cliente, que se piden solos).
+ * El despacho, las cotizaciones y las altas leen siempre la base (`catalogo`). Un cambio del equipo
+ * la olvida en el acto (`olvidarCatalogos`, después de cada escritura en /datos/admin); en los demás
+ * servidores vale como mucho un minuto.
+ */
+const MEMORIA_CATALOGO = new WeakMap<D1Database, Map<string, { en: number; filas: Servicio[] }>>();
+const MS_CATALOGO = 60_000;
+let vueltaCatalogo = 0;
+export const olvidarCatalogos = () => {
+  vueltaCatalogo += 1;
+};
+
+export async function catalogoGuardado(db: Db, zonaId: string | null): Promise<Servicio[]> {
+  const real = baseReal(db);
+  const clave = `${vueltaCatalogo}:${zonaId ?? ''}`;
+  const porZona =
+    MEMORIA_CATALOGO.get(real) ?? new Map<string, { en: number; filas: Servicio[] }>();
+  const guardado = porZona.get(clave);
+  if (guardado && Date.now() - guardado.en < MS_CATALOGO) return guardado.filas;
+  const filas = await catalogo(db, zonaId);
+  // Solo la vuelta vigente: las claves de una vuelta ya olvidada no se guardan más.
+  for (const k of porZona.keys()) if (!k.startsWith(`${vueltaCatalogo}:`)) porZona.delete(k);
+  porZona.set(clave, { en: Date.now(), filas });
+  MEMORIA_CATALOGO.set(real, porZona);
+  return filas;
 }
 
 /** Estado efectivo de un servicio en una zona, sin mirar la versión de la app. */
@@ -463,7 +496,8 @@ servicios.get('/servicios', async (c) => {
   const ahora = ahoraSql();
   const participante = u ? await esParticipante(db, u.id) : false;
   const prueba = u ? await esCuentaPrueba(db, u.id) : false;
-  const filas = await catalogo(db, zona?.id ?? null);
+  // C-PREGUNTA-CORTA: el inicio del cliente muestra la lista; un minuto de memoria por ciudad.
+  const filas = await catalogoGuardado(db, zona?.id ?? null);
   const sinQuien = await sinQuienLoTome(db, zona?.id ?? null, filas, ahora);
   const lista = filas.map((s) => {
     let estado: string = estadoEfectivo(s, ahora, participante, prueba);
@@ -605,8 +639,12 @@ export async function estadoDelConductor(
   conductorId: string,
   ingles: boolean,
   versionDriver: number,
-  /** C-PLAZO-PAPELES: `sinPlazo` = la regla entera, como si su plazo ya hubiera vencido. */
-  op: { sinPlazo?: boolean } = {},
+  /**
+   * C-PLAZO-PAPELES: `sinPlazo` = la regla entera, como si su plazo ya hubiera vencido.
+   * C-PREGUNTA-CORTA: `memoriaCatalogo` = la lista de servicios de su ciudad con un minuto de memoria
+   * (solo el panel que Driver pide solo; lo que decide algo lee la base).
+   */
+  op: { sinPlazo?: boolean; memoriaCatalogo?: boolean } = {},
 ): Promise<{
   vehiculoActivo: {
     id: string;
@@ -620,36 +658,43 @@ export async function estadoDelConductor(
 }> {
   // La fila de repartidores nace la primera vez que usa la app; antes, su zona es la de su cuenta
   // (y si no tiene, la misma de fábrica que usa la tabla de repartidores).
-  const rep = await db
-    .prepare(
-      `SELECT ${ZONA_CONDUCTOR_SQL} AS zona_id, r.vehiculo_activo_id
-         FROM usuarios u LEFT JOIN repartidores r ON r.usuario_id = u.id WHERE u.id = ?`,
-    )
-    .bind(conductorId)
-    .first<{ zona_id: string; vehiculo_activo_id: string | null }>();
-  const vehiculo = rep?.vehiculo_activo_id
-    ? await db
-        .prepare(
-          'SELECT id, tipo, estado, categoria, anio, plazas, carroceria FROM vehiculos WHERE id = ? AND conductor_id = ?',
-        )
-        .bind(rep.vehiculo_activo_id, conductorId)
-        .first<{
-          id: string;
-          tipo: string;
-          estado: string;
-          categoria: string;
-          anio: number | null;
-          plazas: number | null;
-          carroceria: string | null;
-        }>()
-    : null;
-  // C-PLAZO-PAPELES: una lectura más (política del país y su plazo).
-  const leida = await graciaDe(db, conductorId);
-  const gracia: Gracia = op.sinPlazo ? { ...leida, activa: false } : leida;
-  const vale = (v: { estado: string } | null) =>
-    Boolean(v && (v.estado === 'aprobado' || (gracia.activa && vehiculoEnPlazo(v.estado))));
-  const [lista, habs, prefs, compat, faltan] = await Promise.all([
-    catalogo(db, rep?.zona_id ?? null),
+  // C-MENOS-LLAMADAS: lo que no depende de otra cosa se pide a la vez (con la base del panel de
+  // servicios, `agrupador.ts`, sale en pocas tandas). El vehículo activo se lee unido a su ficha.
+  const edadesDe = serviciosQuePidenEdad(db).then(async (piden) => ({
+    piden,
+    edades: piden.length
+      ? await edadPorServicio(db, conductorId, piden)
+      : new Map<string, { falta: string | null }>(),
+  }));
+  // Si lo de abajo falla primero, este error no queda suelto (se espera más abajo).
+  edadesDe.catch(() => undefined);
+  const [rep, vehiculo, leida, prueba, habs, prefs, compat] = await Promise.all([
+    db
+      .prepare(
+        `SELECT ${ZONA_CONDUCTOR_SQL} AS zona_id, r.vehiculo_activo_id
+           FROM usuarios u LEFT JOIN repartidores r ON r.usuario_id = u.id WHERE u.id = ?`,
+      )
+      .bind(conductorId)
+      .first<{ zona_id: string; vehiculo_activo_id: string | null }>(),
+    db
+      .prepare(
+        `SELECT v.id, v.tipo, v.estado, v.categoria, v.anio, v.plazas, v.carroceria
+           FROM repartidores r JOIN vehiculos v ON v.id = r.vehiculo_activo_id AND v.conductor_id = r.usuario_id
+          WHERE r.usuario_id = ?`,
+      )
+      .bind(conductorId)
+      .first<{
+        id: string;
+        tipo: string;
+        estado: string;
+        categoria: string;
+        anio: number | null;
+        plazas: number | null;
+        carroceria: string | null;
+      }>(),
+    // C-PLAZO-PAPELES: una lectura más (política del país y su plazo).
+    graciaDe(db, conductorId),
+    esCuentaPrueba(db, conductorId),
     db
       .prepare('SELECT servicio_id, estado, vence_en FROM habilitaciones WHERE conductor_id = ?')
       .bind(conductorId)
@@ -658,9 +703,23 @@ export async function estadoDelConductor(
       .prepare('SELECT servicio_id, activa FROM preferencias_servicio WHERE conductor_id = ?')
       .bind(conductorId)
       .all<{ servicio_id: string; activa: number }>(),
-    db
-      .prepare('SELECT servicio_id, vehiculo_tipo, anio_minimo FROM servicio_vehiculos')
-      .all<{ servicio_id: string; vehiculo_tipo: string; anio_minimo: number | null }>(),
+    // C-DRIVER-LIVIANO: los vehículos de cada servicio (tabla de configuración), de la memoria corta.
+    recordar('servicio_vehiculos', () =>
+      db
+        .prepare('SELECT servicio_id, vehiculo_tipo, anio_minimo FROM servicio_vehiculos')
+        .all<{ servicio_id: string; vehiculo_tipo: string; anio_minimo: number | null }>(),
+    ),
+  ]);
+  const gracia: Gracia = op.sinPlazo ? { ...leida, activa: false } : leida;
+  const vale = (v: { estado: string } | null) =>
+    Boolean(v && (v.estado === 'aprobado' || (gracia.activa && vehiculoEnPlazo(v.estado))));
+  // El catálogo de la zona se lee siempre: el equipo abre o pausa un servicio y el conductor lo ve
+  // (y se conecta) en el acto.
+  const [lista, { piden: pidenEdad, edades }, faltan] = await Promise.all([
+    op.memoriaCatalogo
+      ? catalogoGuardado(db, rep?.zona_id ?? null)
+      : catalogo(db, rep?.zona_id ?? null),
+    edadesDe,
     db
       .prepare(
         `SELECT sr.servicio_id, sr.requisito FROM servicio_requisitos sr
@@ -692,10 +751,6 @@ export async function estadoDelConductor(
   ]);
   // C-EDAD-POR-PAIS: la edad de CADA servicio se mira con la fecha guardada y la edad de su país (no con
   // el requisito suelto, que es uno para todos): falta si no hay fecha o no llega a la de ese servicio.
-  const pidenEdad = await serviciosQuePidenEdad(db);
-  const edades = pidenEdad.length
-    ? await edadPorServicio(db, conductorId, pidenEdad)
-    : new Map<string, { falta: string | null }>();
   const faltanConEdad = [
     ...faltan.results.filter((f) => f.requisito !== REQUISITO_EDAD),
     ...pidenEdad
@@ -705,7 +760,6 @@ export async function estadoDelConductor(
   const hab = new Map(habs.results.map((h) => [h.servicio_id, h]));
   const pref = new Map(prefs.results.map((p) => [p.servicio_id, p.activa === 1]));
   const ahora = ahoraSql();
-  const prueba = await esCuentaPrueba(db, conductorId);
   const serviciosConductor = lista.map((s) =>
     evaluarServicio({
       s,
@@ -1406,10 +1460,14 @@ export async function subirDocumentoVehiculo(
   // la matrícula; así el panel las puede cruzar. Si la IA no está o el archivo es PDF, no pasa nada:
   // las revisa una persona como siempre. C-PLACA-CON-PERMISO: solo con el permiso de la IA vigente.
   if ((tipoDoc === 'foto_placa' || tipoDoc === 'registro') && tipo[1] !== 'pdf') {
-    const lectura = await leerPlacaDeVehiculo(env, db, conductorId, {
-      bytes,
-      mime: tipo[0],
-    }).catch(() => null);
+    // C-LECTOR-PAPELES: con la placa escrita, para volver a mirar si la primera lectura no la da.
+    const lectura = await leerPlacaDeVehiculo(
+      env,
+      db,
+      conductorId,
+      { bytes, mime: tipo[0] },
+      v.placa,
+    ).catch(() => null);
     if (lectura)
       await db
         .prepare(
@@ -1636,7 +1694,8 @@ export async function activarVehiculoAprobadoSolo(
       .prepare(
         `UPDATE repartidores SET vehiculo_activo_id = ?1
           WHERE usuario_id = ?2
-            AND EXISTS (SELECT 1 FROM vehiculos WHERE id = ?1 AND conductor_id = ?2 AND estado = 'aprobado')
+            AND EXISTS (SELECT 1 FROM vehiculos WHERE id = ?1 AND conductor_id = ?2 AND estado = 'aprobado'
+                          AND carroceria != 'ambulancia')
             AND (vehiculo_activo_id IS NULL
                  OR (conectado = 0 AND NOT EXISTS (
                        SELECT 1 FROM vehiculos x WHERE x.id = repartidores.vehiculo_activo_id
@@ -1733,6 +1792,13 @@ servicios.put('/conductor/vehiculo-activo', async (c) => {
   let enPlazo = false;
   if (vehiculoId) {
     const v = await miVehiculo(db, u.id, vehiculoId);
+    // C-AMBULANCIA: una ambulancia es un directorio, nunca el vehículo con que se reparten pedidos ni viajes.
+    if (v.carroceria === 'ambulancia')
+      throw new ErrorDatos(
+        'Una ambulancia no se usa para repartos ni viajes: los clientes te llaman directamente.',
+        'vehiculoId',
+        409,
+      );
     // C-PLAZO-PAPELES: dentro de su plazo usa el vehículo que declaró, sin esperar la aprobación.
     enPlazo = (await graciaDe(db, u.id)).activa && vehiculoEnPlazo(v.estado);
     if (v.estado !== 'aprobado' && !enPlazo)
@@ -1947,7 +2013,7 @@ export async function cambiarServicioEnZona(
   const otrosAbiertos = Boolean(
     await db
       .prepare(
-        "SELECT 1 AS si FROM servicios_zona WHERE zona_id = ? AND estado = 'disponible' AND servicio_id NOT IN ('comida', ?) LIMIT 1",
+        "SELECT 1 AS si FROM servicios_zona WHERE zona_id = ? AND estado = 'disponible' AND servicio_id NOT IN ('comida', 'ambulancia', ?) LIMIT 1",
       )
       .bind(zona, id)
       .first(),
@@ -2074,6 +2140,49 @@ servicios.put('/admin/despacho-catalogo/:zona', async (c) => {
   return c.json({ zonaId: zona, activo });
 });
 
+/**
+ * C-TURNO-REPARTO (F0-2, 16 dic 2026): el interruptor del orden del reparto, viajes y comida.
+ * Encendido (sin valor guardado también): por turnos entre ciudades y cercanía. Apagado: por orden
+ * de llegada, como antes. Cada vuelta lo lee en su misma consulta: vale en la siguiente.
+ */
+servicios.get('/admin/reparto-turnos', async (c) => {
+  exigir(c, 'admin');
+  const f = await base(c)
+    .prepare('SELECT valor, actualizado_en FROM config WHERE clave = ?')
+    .bind(CLAVE_REPARTO_TURNOS)
+    .first<{ valor: string; actualizado_en: string | null }>();
+  return c.json({
+    encendido: modoDeReparto(f?.valor) === 'turnos',
+    actualizadoEn: f?.actualizado_en ?? null,
+  });
+});
+
+servicios.put('/admin/reparto-turnos', async (c) => {
+  const admin = exigir(c, 'admin');
+  const db = base(c);
+  const { encendido } = await leerCuerpo(c, z.object({ encendido: z.boolean() }));
+  const antes = await db
+    .prepare('SELECT valor FROM config WHERE clave = ?')
+    .bind(CLAVE_REPARTO_TURNOS)
+    .first<{ valor: string }>();
+  await db
+    .prepare(
+      `INSERT INTO config (clave, valor) VALUES (?, ?)
+       ON CONFLICT(clave) DO UPDATE SET valor = excluded.valor, actualizado_en = datetime('now')`,
+    )
+    .bind(CLAVE_REPARTO_TURNOS, encendido ? '1' : '0')
+    .run();
+  await auditar(
+    db,
+    admin.id,
+    'reparto_turnos.cambiar',
+    `config:${CLAVE_REPARTO_TURNOS}`,
+    { encendido: modoDeReparto(antes?.valor) === 'turnos' },
+    { encendido },
+  );
+  return c.json({ encendido });
+});
+
 servicios.get('/admin/vehiculos', async (c) => {
   exigir(c, 'admin');
   const estadoPedido = z
@@ -2103,6 +2212,8 @@ servicios.get('/admin/vehiculos', async (c) => {
     .parse(c.req.query('cuentas') ?? 'todas');
   const zona = (c.req.query('zona') ?? '').slice(0, 60);
   const q = textoPlano((c.req.query('q') ?? '').slice(0, 60)).replace(/^#/, '');
+  // C-LIMITES-D1: lo que va entre los «%», a la medida de los 50 bytes de D1 (60 letras respondían 500).
+  const qLike = textoParaLike(q, 'contiene', { escapar: false });
   const db = base(c);
   // C-PERMISOS-FINOS: los vehículos de los conductores de su alcance.
   const alc = alcanceObjetoSql(accesoDe(c), 'repartidor', 'v.conductor_id');
@@ -2120,10 +2231,10 @@ servicios.get('/admin/vehiculos', async (c) => {
     zona,
     zona,
     q,
-    q,
-    q,
-    q,
-    q,
+    qLike,
+    qLike,
+    qLike,
+    qLike,
     ...alc.valores,
   ];
   const [{ results }, totales] = await Promise.all([
@@ -2623,6 +2734,12 @@ export async function decidirVehiculo(
       .bind(id)
       .all<{ tipo: string; estado: string }>();
     const falta = faltaPapelesDeCarroceria(antes.carroceria, docsFrio);
+    // C-AMBULANCIA: además, el seguro del vehículo (no se aprueba una ambulancia sin él).
+    if (
+      antes.carroceria === 'ambulancia' &&
+      !docsFrio.some((x) => x.tipo === 'seguro' && ['pendiente', 'aprobado'].includes(x.estado))
+    )
+      falta.push('seguro');
     if (falta.length) return { faltaParaAprobar: falta };
   }
   const pais = d.estado === 'aprobado' ? (await paisDelConductor(db, antes.conductor_id)).pais : '';
@@ -2720,13 +2837,14 @@ export async function aprobarVehiculoSiCumple(
       .prepare(
         `SELECT v.id, v.conductor_id, v.tipo, v.estado, v.placa, v.placa_estado,
                 (SELECT k.estado FROM kyc k WHERE k.usuario_id = v.conductor_id) AS kyc
-           FROM vehiculos v WHERE v.id = ?`,
+           , v.carroceria FROM vehiculos v WHERE v.id = ?`,
       )
       .bind(vehiculoId)
       .first<{
         id: string;
         conductor_id: string;
         tipo: string;
+        carroceria: string | null;
         estado: string;
         placa: string | null;
         placa_estado: string | null;
@@ -2734,6 +2852,8 @@ export async function aprobarVehiculoSiCumple(
       }>();
     if (!v || (v.estado !== 'registrado' && v.estado !== 'en_revision') || v.kyc !== 'aprobado')
       return false;
+    // C-AMBULANCIA: una ambulancia la aprueba una persona del equipo viendo su permiso sanitario y su seguro.
+    if (v.carroceria === 'ambulancia') return false;
     const { results: aprobados } = await db
       .prepare(
         "SELECT tipo, estado FROM vehiculo_documentos WHERE vehiculo_id = ? AND estado = 'aprobado'",
@@ -2788,7 +2908,7 @@ export const LOTE_APRUEBA_SOLO = 25;
 export const SQL_CANDIDATOS_APRUEBA_SOLO = `SELECT v.id FROM vehiculos v
   JOIN usuarios u ON u.id = v.conductor_id AND u.rol = 'repartidor' AND u.activo = 1
   JOIN kyc k ON k.usuario_id = v.conductor_id AND k.estado = 'aprobado'
- WHERE v.estado IN ('registrado', 'en_revision')
+ WHERE v.estado IN ('registrado', 'en_revision') AND v.carroceria != 'ambulancia'
    AND EXISTS (SELECT 1 FROM vehiculo_documentos d WHERE d.vehiculo_id = v.id AND d.tipo = 'foto_frente' AND d.estado = 'aprobado')
    AND (v.tipo NOT IN ('carro', 'moto', 'scooter') OR EXISTS (
          SELECT 1 FROM vehiculo_documentos d WHERE d.vehiculo_id = v.id AND d.tipo = 'foto_placa' AND d.estado = 'aprobado'))
@@ -3048,7 +3168,8 @@ servicios.get('/admin/auditoria', async (c) => {
     .prepare(
       "SELECT * FROM auditoria_admin WHERE (? = '' OR objeto LIKE ? || '%') ORDER BY id DESC LIMIT 100",
     )
-    .bind(objeto, objeto)
+    // C-LIMITES-D1: el comienzo buscado, a la medida de los 50 bytes de D1 (120 letras respondían 500).
+    .bind(objeto, textoParaLike(objeto, 'empieza', { escapar: false }))
     .all();
   return c.json({ auditoria: results });
 });
@@ -3274,21 +3395,98 @@ export const UPSERT_PREFERENCIA = `INSERT INTO preferencias_servicio (conductor_
        ON CONFLICT(conductor_id, servicio_id) DO UPDATE SET activa = excluded.activa, actualizado_en = datetime('now')`;
 
 /**
- * El encendido general de una app vieja conecta todos los aprobados si ninguno está encendido.
- * Si el repartidor ya eligió (alguno encendido), no toca nada: no escribe en el caso normal.
+ * C-CONECTAR-TODO (Richard por Gerencia, 17 dic 2026): Envíos no pide una aprobación aparte de una
+ * persona. Un conductor con Moto o Carro aprobado y los papeles de ESE vehículo en regla (la regla
+ * entera, sin el plazo de papeles) ya puede hacer Envíos con el mismo vehículo: su habilitación se
+ * aprueba sola, igual que el robot de vehículos (`aprobarVehiculoSiCumple`, con el primer admin como
+ * actor y el motivo escrito). Lo que el equipo decidió (rechazada, suspendida, vencida) no se toca; una
+ * solicitud pendiente sí se aprueba. Solo Envíos: carga, motocarga y motocarro piden su vehículo propio.
+ * Devuelve los servicios que habilitó. Se llama al CONECTARSE: no escribe si no hay nada que habilitar.
  */
-export async function encenderTodosSiNinguno(db: Db, conductorId: string) {
+export const SERVICIOS_SE_HABILITAN_CON_EL_VEHICULO = ['envios'] as const;
+export async function habilitarConElVehiculo(db: Db, conductorId: string): Promise<string[]> {
   const { servicios: lista } = await estadoDelConductor(
     db,
     conductorId,
     false,
     Number.MAX_SAFE_INTEGER,
+    { sinPlazo: true },
   );
-  const posibles = lista.filter((s) => AL_MOMENTO.has(s.servicioId) && s.puedeActivar);
-  if (!posibles.length || posibles.some((s) => s.preferencia)) return;
+  const listos = lista.filter(
+    (s) =>
+      (SERVICIOS_SE_HABILITAN_CON_EL_VEHICULO as readonly string[]).includes(s.servicioId) &&
+      (s.habilitacion === 'sin_solicitar' || s.habilitacion === 'pendiente') &&
+      s.estadoServicio === 'disponible' &&
+      s.vehiculoCompatible &&
+      s.requisitosFaltantes.length === 0,
+  );
+  if (!listos.length) return [];
+  const actor = (
+    await db
+      .prepare("SELECT id FROM usuarios WHERE rol = 'admin' ORDER BY creado_en LIMIT 1")
+      .first<{ id: string }>()
+  )?.id;
+  if (!actor) return [];
+  const hechos: string[] = [];
+  for (const s of listos) {
+    try {
+      await db
+        .prepare(
+          `INSERT INTO habilitaciones (conductor_id, servicio_id, estado, motivo, aprobado_por, aprobado_en)
+           VALUES (?1, ?2, 'aprobada', 'Aprobada sola: mismo vehículo aprobado y papeles en regla', ?3, datetime('now'))
+           ON CONFLICT(conductor_id, servicio_id) DO UPDATE SET estado = 'aprobada',
+             motivo = excluded.motivo, aprobado_por = excluded.aprobado_por, aprobado_en = excluded.aprobado_en,
+             actualizado_en = datetime('now')
+             WHERE habilitaciones.estado = 'pendiente'`,
+        )
+        .bind(conductorId, s.servicioId, actor)
+        .run();
+      hechos.push(s.servicioId);
+    } catch (e) {
+      // La base la frena si le falta un papel del conductor que el estado no vio: se queda como estaba.
+      console.error('habilitar con el vehículo: no se pudo', conductorId, s.servicioId, e);
+    }
+  }
+  return hechos;
+}
+
+/**
+ * C-CONECTAR-TODO (Richard, 17 dic 2026): «Si yo me conecto para trabajar, que me conecte a todos los
+ * servicios que tenga la empresa, de un solo golpe… para desconectarse, uno por uno; para conectarse,
+ * un solo golpe». Al CONECTARSE (de desconectado a conectado) el conductor entra a TODOS los servicios
+ * para los que está habilitado en su zona: los que el servidor da por activables (`puedeActivar`:
+ * servicio abierto en su zona, habilitación aprobada, vehículo compatible, papeles al día, versión de
+ * la app). Lo que apagó a mano en la conexión anterior no cuenta: el apagado vale solo para esa
+ * conexión. Funciona con cualquier Driver ya instalada: es solo servidor. Nunca crea habilitaciones ni
+ * toca el despacho: solo la preferencia, y solo escribe las filas que no estaban encendidas.
+ * Comida solo entra donde hay restaurantes (`conRestaurantes`), igual que su tarjeta y su conexión.
+ */
+export async function encenderTodosAlConectar(
+  db: Db,
+  conductorId: string,
+  versionDriver: number,
+  conRestaurantes: boolean,
+  /**
+   * `true` = acaba de conectarse (venía desconectado): entra a todo. `false` = la app repite «conectar»
+   * estando ya conectado: se respeta lo que apagó a mano y solo se enciende todo si no quedó ninguno.
+   */
+  nueva = true,
+): Promise<string[]> {
+  const { servicios: lista } = await estadoDelConductor(db, conductorId, false, versionDriver);
+  // Comida sin restaurantes en su zona no se dibuja ni se conecta: tampoco cuenta como «encendido».
+  const posibles = lista.filter(
+    (s) =>
+      AL_MOMENTO.has(s.servicioId) &&
+      s.puedeActivar &&
+      (s.servicioId !== 'comida' || conRestaurantes),
+  );
+  if (!nueva && posibles.some((s) => s.preferencia)) return [];
+  const faltan = posibles.filter((s) => !s.preferencia);
+  if (!faltan.length) return [];
   await db.batch(
-    posibles.map((s) => db.prepare(UPSERT_PREFERENCIA).bind(conductorId, s.servicioId, 1)),
+    faltan.map((s) => db.prepare(UPSERT_PREFERENCIA).bind(conductorId, s.servicioId, 1)),
   );
+  return faltan.map((s) => s.servicioId);
 }
 
 /**
@@ -3300,11 +3498,11 @@ servicios.post('/admin/vehiculos/:id/documentos/:doc/leer-placa', async (c) => {
   const db = base(c);
   const d = await db
     .prepare(
-      `SELECT d.tipo, d.clave, v.conductor_id AS conductorId FROM vehiculo_documentos d
+      `SELECT d.tipo, d.clave, v.conductor_id AS conductorId, v.placa FROM vehiculo_documentos d
          JOIN vehiculos v ON v.id = d.vehiculo_id WHERE d.id = ? AND d.vehiculo_id = ?`,
     )
     .bind(c.req.param('doc'), c.req.param('id'))
-    .first<{ tipo: string; clave: string; conductorId: string }>();
+    .first<{ tipo: string; clave: string; conductorId: string; placa: string | null }>();
   if (!d) throw new ErrorDatos('Ese documento no existe.', undefined, 404);
   // C-LECTURA-SIN-CASILLA: el equipo tampoco la manda a leer si el conductor eligió revisión solo por una persona.
   // C-IPHONE-ESPERA-EL-SI: ni la del conductor de iPhone que todavía no dio su «sí» en el aviso.
@@ -3326,10 +3524,14 @@ servicios.post('/admin/vehiculos/:id/documentos/:doc/leer-placa', async (c) => {
   const obj = await c.env.BUCKET?.get(d.clave);
   if (!obj) throw new ErrorDatos('No encontramos el archivo.', undefined, 404);
   const bytes = new Uint8Array(await obj.arrayBuffer());
-  const lectura = await leerPlacaDeVehiculo(c.env, db, d.conductorId, {
-    bytes,
-    mime: obj.httpMetadata?.contentType ?? 'image/jpeg',
-  });
+  // C-LECTOR-PAPELES: el archivo original completo, con la placa escrita para volver a mirar.
+  const lectura = await leerPlacaDeVehiculo(
+    c.env,
+    db,
+    d.conductorId,
+    { bytes, mime: obj.httpMetadata?.contentType ?? 'image/jpeg' },
+    d.placa,
+  );
   if (!lectura)
     throw new ErrorDatos(
       'La lectura automática no está disponible en este momento; la revisa una persona.',

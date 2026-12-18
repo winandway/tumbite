@@ -26,8 +26,15 @@ creditoConductor.get('/repartidor/credito', async (c) => {
   const u = exigir(c, 'repartidor');
   const db = base(c);
   const z = await monedaDeConductor(db, u.id);
-  if (!z) return c.json({ limite: 0, debe: 0, disponible: 0, ganancias: 0, moneda: 'USD' });
-  return c.json({ ...(await estadoCredito(db, u.id, z.pais, z.moneda)), moneda: z.moneda });
+  if (!z)
+    return c.json({ limite: 0, debe: 0, disponible: 0, ganancias: 0, moneda: 'USD', flota: null });
+  // C-FLOTA-REGIMEN: si es de una flota, su estado de cuenta de la semana y el día de pago.
+  const { estadoCuentaConductor } = await import('../flotaRegimen');
+  const [credito, flota] = await Promise.all([
+    estadoCredito(db, u.id, z.pais, z.moneda),
+    estadoCuentaConductor(db, u.id),
+  ]);
+  return c.json({ ...credito, moneda: z.moneda, flota });
 });
 
 /** «Pagar con mis ganancias»: lo que debe sale de sus ganancias (nunca de más). */

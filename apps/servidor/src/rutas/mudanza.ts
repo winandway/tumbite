@@ -3,7 +3,7 @@ import { z } from 'zod';
 import { LISTA_CELDAS, baseDeCelda, tieneCelda } from '../celdas';
 import type { Env } from '../env';
 import { leerAvance, pasoDeMudanza } from '../mudanza';
-import { respaldarBase } from '../respaldo';
+import { NO_SE_RESPALDAN } from '../copiaBase';
 import type { Variables } from '../sesion';
 import { ErrorDatos } from '../validar';
 
@@ -19,6 +19,31 @@ async function igualesSeguro(a: string, b: string): Promise<boolean> {
     new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(x)));
   const [ha, hb] = await Promise.all([h(a), h(b)]);
   return ha.every((v, i) => v === hb.at(i));
+}
+
+/**
+ * El volcado de una base entera a una carpeta propia (`<prefijo>/<tabla>.json`), antes de mudar. No usa
+ * la copia diaria (C-COPIA-A-SU-HORA): esa lleva su turno y su «última copia» en la base, y un volcado
+ * de la mudanza no puede hacerle creer que el día ya tiene su copia. Las sesiones no se vuelcan.
+ */
+export async function volcarBase(db: D1Database, almacen: R2Bucket, prefijo: string) {
+  const { results: tablas } = await db
+    .prepare(
+      "SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%' AND name NOT LIKE '_cf_%' ORDER BY name",
+    )
+    .all<{ name: string }>();
+  let filas = 0;
+  let n = 0;
+  for (const { name } of tablas) {
+    if (NO_SE_RESPALDAN.has(name) || !/^[a-z_0-9]+$/.test(name)) continue;
+    const { results } = await db.prepare(`SELECT * FROM "${name}"`).all<Record<string, unknown>>();
+    await almacen.put(`${prefijo}/${name}.json`, JSON.stringify(results), {
+      httpMetadata: { contentType: 'application/json' },
+    });
+    filas += results.length;
+    n++;
+  }
+  return { tablas: n, filas };
 }
 
 const pedido = z.object({
@@ -56,12 +81,12 @@ mudanza.post('/interno/mudanza', async (c) => {
   if (d.paso === 'respaldo') {
     // Respaldo completo de las DOS bases antes de tocar nada, con su propio nombre (no pisa el diario).
     const hora = new Date().toISOString().slice(0, 16).replace(':', '');
-    const deCentral = await respaldarBase(
+    const deCentral = await volcarBase(
       central,
       almacen,
       `respaldos-mudanza/${celda}-${hora}/central`,
     );
-    const deCelda = await respaldarBase(base, almacen, `respaldos-mudanza/${celda}-${hora}/celda`);
+    const deCelda = await volcarBase(base, almacen, `respaldos-mudanza/${celda}-${hora}/celda`);
     return c.json({
       respaldo: `respaldos-mudanza/${celda}-${hora}`,
       central: deCentral,

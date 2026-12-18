@@ -323,22 +323,17 @@ describe('C-VERIFICACION-UNICA: todo lo de un conductor se decide en una sola pi
     await screen.findByTestId('papel-doc1');
     const detalle = await screen.findByTestId('detalle-conductor');
     expect(await within(detalle).findByText('Identidad verificada')).toBeTruthy();
-    expect(within(detalle).getByText('Casco para el pasajero')).toBeTruthy();
+    // C-CASCO-POR-HECHO (17 dic 2026, Richard): aunque el servidor lo mande como faltante (una versión
+    // vieja), la ficha no lo muestra, no ofrece aprobarlo y no lo llama.
+    expect(within(detalle).queryByText(/casco/i)).toBeNull();
+    expect(within(detalle).queryByRole('button', { name: /casco/i })).toBeNull();
     expect(
       within(detalle).getByRole('link', { name: 'Ir a Verificaciones' }).getAttribute('href'),
     ).toBe('/panel/control-x/verifications');
-    await userEvent.click(
-      within(detalle).getByRole('button', { name: 'Aprobar el casco del pasajero' }),
-    );
-    await waitFor(() =>
-      expect(llamadas.find((l) => l.url.endsWith('/casco_pasajero'))?.cuerpo).toEqual({
-        estado: 'aprobado',
-        vehiculoId: 'v1',
-      }),
-    );
     await userEvent.click(within(detalle).getByRole('button', { name: 'Habilitar para Moto' }));
     const alerta = await within(detalle).findByRole('alert');
     expect(within(alerta).getByText('Licencia de moto')).toBeTruthy();
+    expect(llamadas.some((l) => l.url.endsWith('/casco_pasajero'))).toBe(false);
   });
 
   it('C-CARRO-PANEL: la cola muestra carros con sus papeles e inspección y se habilita para Carro', async () => {
@@ -569,5 +564,43 @@ describe('C-VERIFICACION-UNICA: todo lo de un conductor se decide en una sola pi
       ).toBe(true),
     );
     expect(screen.queryByText('No tiene ningún vehículo registrado.')).toBeNull();
+  });
+  it('C-POR-REVISAR-UNA-COLA: «Vence el» solo sale en los papeles que vencen, nunca en la foto del frente ni en la de la placa', async () => {
+    const llamadas: Llamada[] = [];
+    servidor(llamadas, {
+      todos: [
+        {
+          id: 'v1',
+          conductor: 'Angel Aguiar',
+          conductor_id: 'c1',
+          tipo: 'moto',
+          marca: 'Motos Ejemplo',
+          modelo: 'M150',
+          anio: 2022,
+          color: 'Rojo',
+          placa: 'AP3F65D',
+          placa_estado: 'CAR',
+          estado: 'aprobado',
+          pais: 'VE',
+          documentos: [
+            { id: 'f1', tipo: 'foto_frente', estado: 'pendiente', venceEn: null },
+            { id: 'p1', tipo: 'foto_placa', estado: 'pendiente', venceEn: null },
+            { id: 's1', tipo: 'seguro', estado: 'pendiente', venceEn: null },
+          ],
+        },
+      ],
+    });
+    render(<RevisionConductor id="c1" base="/panel/control-x" idioma="es" />);
+    const fila = await screen.findByTestId('moto-v1');
+    // Tres documentos por revisar, pero solo el seguro pide fecha de vencimiento.
+    expect(within(fila).getAllByRole('button', { name: 'Aprobar documento' })).toHaveLength(3);
+    expect(within(fila).getAllByText(/Vence el/)).toHaveLength(1);
+    // Aprobar la foto no manda ninguna fecha.
+    await userEvent.click(within(fila).getAllByRole('button', { name: 'Aprobar documento' })[0]!);
+    await waitFor(() =>
+      expect(
+        llamadas.some((l) => l.metodo === 'PUT' && l.url.endsWith('/vehiculos/v1/documentos/f1')),
+      ).toBe(true),
+    );
   });
 });

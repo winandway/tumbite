@@ -224,7 +224,12 @@ for (const idioma of ['es', 'en'] as const)
     for (const s of ['comida', 'envios', 'moto'])
       await expect(p.getByTestId(`servicio-${s}`)).toBeVisible();
     await expect(p.getByTestId('servicio-carro')).toContainText(t.agregar);
-    await expect(p.getByText(t.pista)).toBeVisible();
+    // C-CONECTAR-TODO: conectado a todo lo de su zona (Comida, Envíos y Moto; Carro sin agregar).
+    await expect(p.getByTestId('servicios-pista')).toContainText(
+      idioma === 'es'
+        ? 'Te conectaste a todo lo que hay en tu zona'
+        : 'You’re online for everything in your area',
+    );
     await p.waitForTimeout(700);
     await foto('conectados');
 

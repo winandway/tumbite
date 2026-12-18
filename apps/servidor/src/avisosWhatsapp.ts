@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import type { Env } from './env';
+import { anotarEntregaAlertas } from './panicoAlertasZona';
 import { nuevoId } from './cripto';
 import {
   type NombreAviso,
@@ -115,6 +116,8 @@ export function encendidoEn(a: AjustesAvisos, servicio: Servicio, zonaId: string
   if (servicio === 'cuenta') return false;
   // C-RESPUESTA-FUERA-DE-VENTANA: la persona nos preguntó; su respuesta no se apaga por servicio ni ciudad.
   if (servicio === 'soporte') return true;
+  // C-PANICO-ALERTAS-ZONA: la alerta de pánico sale por su propio camino (consentimiento de la persona).
+  if (servicio === 'seguridad') return true;
   if (!new Map(Object.entries(a.servicios)).get(servicio)) return false;
   return !(
     zonaId && (new Map(Object.entries(a.apagadosPorZona)).get(zonaId) ?? []).includes(servicio)
@@ -284,6 +287,8 @@ export async function anotarEstadosAvisos(
       )
       .bind(estado, s.id)
       .run();
+    // C-PANICO-ALERTAS-ZONA: el WhatsApp de la alerta de pánico también sube (entregado, leído).
+    await anotarEntregaAlertas(db, s.id, estado);
   }
 }
 

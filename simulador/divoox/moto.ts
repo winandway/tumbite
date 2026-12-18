@@ -152,8 +152,9 @@ async function conductorListo(ctx: Ctx, m: Moto) {
       );
       const papeles = exigirOk(ctx, await yo.get('/datos/conductor/papeles'), 'qué papeles pide');
       ctx.e.comprobar(
-        papeles.perfil?.documentos?.join(',') === 'licencia_moto,antecedentes_penales',
-        'Venezuela pide licencia de moto y antecedentes penales',
+        // C-PAPELES-POR-PAIS: la lista de papeles sale del país; la licencia de moto siempre va.
+        papeles.perfil?.documentos?.includes('licencia_moto') === true,
+        'Venezuela pide la licencia de moto',
         papeles.perfil,
       );
       const id = exigirOk(
@@ -220,14 +221,6 @@ async function conductorListo(ctx: Ctx, m: Moto) {
       ctx,
       await equipo.put(`/datos/admin/vehiculos/${moto.id}`, { estado: 'aprobado' }),
       'moto',
-    );
-    exigirOk(
-      ctx,
-      await equipo.put(`/datos/admin/cumplimientos/${k}/casco_pasajero`, {
-        estado: 'aprobado',
-        vehiculoId: moto.id,
-      }),
-      'casco',
     );
     exigirOk(
       ctx,

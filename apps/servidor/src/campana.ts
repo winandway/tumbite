@@ -4,6 +4,7 @@ import type { Env } from './env';
 import { type Variables, base, exigir } from './sesion';
 import { ErrorDatos, leerCuerpo } from './validar';
 import { zonaRealSql } from './cuentaPais';
+import { alcanceEsTotal } from '@tumbite/compartido';
 import { alcanceObjetoSql } from './accesoInterno';
 
 /**
@@ -130,7 +131,9 @@ export type AvisoSuper = {
     | 'tabulador'
     | 'regalo'
     | 'foto'
-    | 'caja';
+    | 'caja'
+    | 'estado'
+    | 'candidato';
   id: string;
   /** Un dato corto para reconocerlo (el asunto, el nombre). */
   titulo: string;
@@ -282,6 +285,37 @@ export async function avisosSuperadmin(
       [],
     ],
   ];
+  // C-ESTADO-AVISA-EQUIPO: la página de estado entró en amarillo o rojo, o volvió a verde. Sale de una
+  // sola fila de configuración (`estado_avisos`), que se escribe solo cuando el estado cambia.
+  partes.push([
+    `SELECT 'estado' AS tipo, json_extract(j.value, '$.id') AS id,
+      json_extract(j.value, '$.titulo') AS titulo,
+      replace(substr(json_extract(j.value, '$.en'), 1, 19), 'T', ' ') AS en,
+      json_extract(j.value, '$.resuelto') AS resuelto
+     FROM config c, json_each(c.valor) j
+     WHERE c.clave = 'estado_avisos' AND json_valid(c.valor)
+       AND replace(substr(json_extract(j.value, '$.en'), 1, 19), 'T', ' ') >= ${desde}
+     LIMIT ${POR_TIPO}`,
+    [],
+  ]);
+  // C-CANDIDATO-ESCRIBIRLE: un candidato a Gerente de Zona respondió (WhatsApp o correo) a lo que el
+  // equipo le escribió desde su ficha. Uno por candidato, con su última respuesta; resuelto cuando el
+  // equipo le volvió a escribir (después, por orden de llegada). Lleva a su ficha. Solo para el equipo con alcance total (los
+  // candidatos no son de ninguna zona todavía).
+  if (!acceso || alcanceEsTotal(acceso.alcance))
+    partes.push([
+      `SELECT 'candidato' AS tipo, x.id, x.titulo, x.en,
+      EXISTS (SELECT 1 FROM postulaciones_gerente_mensajes s
+               WHERE s.postulacion_id = x.id AND s.direccion = 'salida'
+                 AND s.rowid > x.ultima) AS resuelto
+     FROM (SELECT p.id, p.nombre AS titulo, MAX(m.creado_en) AS en, MAX(m.rowid) AS ultima
+             FROM postulaciones_gerente_mensajes m
+             JOIN postulaciones_gerente p ON p.id = m.postulacion_id
+            WHERE m.direccion = 'entrada' AND m.creado_en >= ${desde}
+            GROUP BY p.id) x
+     ORDER BY x.en DESC LIMIT ${POR_TIPO}`,
+      [],
+    ]);
   // C-CAMBIAR-FOTO-PERFIL: un conductor pidió cambiar su foto de perfil.
   partes.push([
     `SELECT 'foto' AS tipo, k.usuario_id AS id, COALESCE(u.nombre, '') AS titulo,

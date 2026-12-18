@@ -22,14 +22,16 @@ import {
   RechazarDriver,
   RelojOfertaDriver,
   RutaDriver,
+  TOPE_LETRA_OFERTA,
   Text,
 } from '@tumbite/movil';
 import { TEXTOS_VIAJE } from './textos';
+import { type SectorDelPunto, zonaDelPunto } from './sectorPunto';
 import { type TerceroOferta, lineasOfertaTercero } from './tercero';
 import { Mapa } from '../piezas/Mapa';
 import { rotuloClienteFijo, textoOfertaConfianza } from './agendaFijos';
 import { useAlarmaOferta } from '../sonidoOferta';
-import { venceOferta } from './ofertaTiempo';
+import { totalDeLaOferta, venceOferta } from './ofertaTiempo';
 import { CuentaTarifa } from './CuentaTarifa';
 import {
   DIBUJO_VEHICULO_CARGA,
@@ -50,6 +52,8 @@ export type OfertaViaje = {
   expiraEn: string;
   /** C-OFERTA-TIEMPO-REAL: los segundos que le quedan, contados por el servidor. */
   segundosRestantes?: number;
+  /** C-OFERTA-SEGUNDOS-PANEL: lo que dura la oferta entera (Configuración del panel). */
+  segundosTotales?: number;
   origen: string;
   destino: string;
   recogidaM: number | null;
@@ -59,6 +63,13 @@ export type OfertaViaje = {
   /** C-MAPA-VIAJE-DRIVER: los puntos de recogida y destino (los manda el servidor). */
   origenPunto?: { lat: number; lng: number };
   destinoPunto?: { lat: number; lng: number };
+  /**
+   * C-SECTOR-EN-OFERTA: la ciudad y el sector de cada punto, sacados del punto del mapa por el
+   * servidor («San Félix · El Tubo»). Un servidor viejo no los manda: la ruta se ve como antes.
+   */
+  origenSector?: SectorDelPunto;
+  destinoSector?: SectorDelPunto;
+  paradasSector?: SectorDelPunto[];
   /** C-CUPON-DIVOOX: lo que paga Divoox por el regalo del pasajero (0 sin regalo). */
   regaloDivoox?: number;
   /** C-SALDO-CLIENTE: lo que el pasajero paga con su Saldo Divoox (Divoox te lo paga). */
@@ -86,6 +97,8 @@ export type OfertaViaje = {
   paradas?: string[];
   /** C-CONDUCTOR-CONFIANZA: el cliente lo eligió de confianza (solo para él, por un minuto). */
   deConfianza?: boolean;
+  /** C-VIAJE-DIRECTO: el pasajero que tiene al lado lo pidió con su código. */
+  directo?: boolean;
   /** C-CLIENTE-FIJO-ROTULO: el primer nombre de su cliente fijo (solo en la oferta exclusiva). */
   clienteNombre?: string | null;
   /** C-VIAJES-FIJOS: sale de un viaje fijo, y el nombre del menor si lleva a uno. */
@@ -164,8 +177,8 @@ export function OfertaViajeModal({
     if (quedan === 0) alVencer();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [quedan]);
-  // C-CONDUCTOR-CONFIANZA: la oferta exclusiva al conductor de confianza dura un minuto.
-  const total = oferta.deConfianza ? 60 : 30;
+  // C-OFERTA-SEGUNDOS-PANEL: la barra se vacía en lo que dura ESTA oferta (lo manda el servidor).
+  const total = totalDeLaOferta(oferta);
   const lineas = textoOfertaConfianza(oferta, idioma === 'en' ? 'en' : 'es');
   const rotulo = rotuloClienteFijo(oferta, idioma === 'en' ? 'en' : 'es');
   return (
@@ -196,6 +209,7 @@ export function OfertaViajeModal({
             }}
           >
             <EtiquetaServicioDriver
+              topeLetra={TOPE_LETRA_OFERTA}
               tipo={esEnvio ? 'envio' : rotulo || oferta.viajeFijo ? 'fijo' : 'viaje'}
               icono={
                 oferta.servicioId === 'moto'
@@ -282,6 +296,7 @@ export function OfertaViajeModal({
                   idioma={idioma === 'en' ? 'en' : 'es'}
                   quien="conductor"
                   etiqueta={oferta.metodoPago === 'efectivo' ? t.enEfectivo : t.cobraEnMano}
+                  topeEtiqueta={TOPE_LETRA_OFERTA}
                   color={C.exito}
                   tamano="grande"
                 />
@@ -315,7 +330,12 @@ export function OfertaViajeModal({
               testID="oferta-viaje-efectivo"
               style={{ borderWidth: 1, borderColor: '#2a2a2a', borderRadius: 10, padding: 10 }}
             >
-              <Text style={{ fontWeight: '800', color: C.secundario }}>{t.enEfectivo}</Text>
+              <Text
+                maxFontSizeMultiplier={TOPE_LETRA_OFERTA}
+                style={{ fontWeight: '800', color: C.secundario }}
+              >
+                {t.enEfectivo}
+              </Text>
             </View>
           ) : null}
         </>
@@ -502,11 +522,30 @@ export function OfertaViajeModal({
             </Text>
           </View>
         ) : null}
+        {/* C-SECTOR-EN-OFERTA: «Recoger: San Félix · El Tubo» en grande y la calle debajo. */}
         <RutaDriver
           puntos={[
-            { etiqueta: t.recoger, lugar: oferta.origen },
-            ...(oferta.paradas ?? []).map((d, i) => ({ etiqueta: `${i + 1}.`, lugar: d })),
-            { etiqueta: t.llevar, lugar: oferta.destino },
+            {
+              etiqueta: oferta.origenSector ? t.rotuloRecoger : t.recoger,
+              lugar: oferta.origen,
+              zona: zonaDelPunto(oferta.origenSector),
+              testID: 'oferta-recoger',
+            },
+            ...(oferta.paradas ?? []).map((d, i) => {
+              const zona = zonaDelPunto(oferta.paradasSector?.at(i));
+              return {
+                etiqueta: zona ? `${t.rotuloParada} ${i + 1}` : `${i + 1}.`,
+                lugar: d,
+                zona,
+                testID: `oferta-parada-${i + 1}`,
+              };
+            }),
+            {
+              etiqueta: oferta.destinoSector ? t.rotuloLlevar : t.llevar,
+              lugar: oferta.destino,
+              zona: zonaDelPunto(oferta.destinoSector),
+              testID: 'oferta-llevar',
+            },
           ]}
         />
       </View>

@@ -50,7 +50,7 @@ export async function subirA(e: EscenarioVe, ruta: string, token: string) {
 
 /**
  * Lo que el equipo revisa y aprueba de un Motodriver (papeles de la moto, licencia, identidad,
- * edad, casco y la habilitación de Moto). Sirve para el conductor que nace aprobado y para el que
+ * edad y la habilitación de Moto; el casco del pasajero no se aprueba: C-CASCO-POR-HECHO). Sirve para el conductor que nace aprobado y para el que
  * completa sus papeles después (C-PLAZO-PAPELES).
  */
 export async function aprobarConductorMoto(
@@ -87,10 +87,6 @@ export async function aprobarConductorMoto(
       venceEn: '2030-01-01',
     });
   await equipo('PUT', `/datos/admin/vehiculos/${vehiculo}`, { estado: 'aprobado' });
-  await equipo('PUT', `/datos/admin/cumplimientos/${rep.id}/casco_pasajero`, {
-    estado: 'aprobado',
-    vehiculoId: vehiculo,
-  });
   expect(
     (await equipo('PUT', `/datos/admin/habilitaciones/${rep.id}/moto`, { estado: 'aprobada' }))
       .estado,
@@ -198,6 +194,15 @@ export async function conductorListoEn(
       },
       body: JSON.stringify(cuerpo),
     });
+    // C-RADIO-OFERTA-PRECIO: terminó en el destino; vuelve a su punto de partida, donde las pruebas
+    // piden el siguiente viaje (como el conductor real, que regresa a su zona). Sin esto, el siguiente
+    // viaje corto ya no le llega: queda fuera del radio, que depende del largo del viaje.
+    if (nombre === 'terminar' && r.ok)
+      await e.m.DB.prepare(
+        "UPDATE repartidores SET lat = ?, lng = ?, ubicacion_en = datetime('now') WHERE usuario_id = ?",
+      )
+        .bind(ORIGEN.lat, ORIGEN.lng, rep.id)
+        .run();
     return { estado: r.status, datos: (await r.json()) as Record<string, unknown> };
   };
   return { rep, vehiculo, yo, equipo, paso };

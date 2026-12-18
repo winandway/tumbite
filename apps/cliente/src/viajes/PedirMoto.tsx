@@ -61,9 +61,11 @@ import { PuntoExacto } from '../PuntoExacto';
 import { Pildora, Tarjeta } from '../comida/piezas';
 import { PagoTarjeta } from '../PagoTarjeta';
 import type { Cobro } from '../pagoTipos';
+import { recogidaDebeRefrescarse, recogidaEsAutomatica } from './recogidaGps';
 import { type Punto, calleDelPunto, miUbicacion, ultimaUbicacionConocida } from '../ubicacion';
 import { TEXTOS_MOTO } from './textos';
 import { AgregarCodigoRegalo, LineaRegalo, TEXTOS_REGALO } from '../RegaloDivoox';
+import { PedirDirecto } from './PedirDirecto';
 import { PedirPrimeroA } from './ConductoresConfianza';
 import { marcarRelleno, tomarRelleno } from './relleno';
 import { AvisoSinConductores } from './AvisoSinConductores';
@@ -112,7 +114,10 @@ export function PedirMoto({
   vehiculoInicial,
   extras,
   arriba,
+  conductorInicial,
 }: {
+  /** C-VIAJE-DIRECTO: el código del conductor que trajo su QR (se busca al llegar a pagar). */
+  conductorInicial?: string;
   /** Lo que va debajo del formulario (viajes anteriores…), dentro del mismo scroll. */
   extras?: ReactNode;
   /** C-DIVOOX-ONE: lo que va arriba de la ruta, debajo del dibujo del servicio (la entrada de Divoox One). */
@@ -147,6 +152,8 @@ export function PedirMoto({
       destinoLng: '',
       recogidaLat: '',
       recogidaLng: '',
+      // C-RECOGIDA-GPS-FRESCA: «gps» si la recogida salió sola del teléfono; «manual» si la eligió la persona.
+      recogidaOrigen: '',
       // C-PUNTO-EXACTO: punto de referencia del punto de encuentro y del destino (opcionales).
       recogidaRef: '',
       destinoRef: '',
@@ -170,6 +177,8 @@ export function PedirMoto({
       frioRango: '',
       frioMercancia: '',
       paqueteValor: '',
+      // C-ENVIO-A-NOMBRE-DE: nombre y apellido de la persona a cuyo nombre está la compra.
+      aNombreDe: '',
       destinatarioNombre: '',
       destinatarioTelefono: '',
       sinProhibidos: false,
@@ -299,6 +308,10 @@ export function PedirMoto({
   // C-METODO-PAGO-PANTALLA: la pantalla «Método de pago» (entre el precio y la solicitud) y su error.
   const [verPago, setVerPago] = useState(false);
   const [errorPago, setErrorPago] = useState('');
+  // C-VIAJE-DIRECTO: el código del conductor con quien ya está ('' = como siempre). Fuera del
+  // borrador a propósito: un código de anoche no se queda puesto para el viaje de mañana.
+  const [directo, setDirecto] = useState('');
+  const [errorDirecto, setErrorDirecto] = useState('');
   // C-VIAJE-PROGRAMADO: la reserva hecha (para el aviso verde) y la lista que se refresca.
   const [reservado, setReservado] = useState<string | null>(null);
   const [vueltaLista, setVueltaLista] = useState(0);
@@ -314,12 +327,14 @@ export function PedirMoto({
       if (!p || afinada) return;
       cambiar('recogidaLat', String(p.lat));
       cambiar('recogidaLng', String(p.lng));
+      cambiar('recogidaOrigen', 'gps');
     });
     void miUbicacion().then((p) => {
       if (!p) return;
       afinada = true;
       cambiar('recogidaLat', String(p.lat));
       cambiar('recogidaLng', String(p.lng));
+      cambiar('recogidaOrigen', 'gps');
     });
     // Solo al abrir.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -507,6 +522,9 @@ export function PedirMoto({
       else if (!destinoFijado) motivo = t.faltaDestino;
     } else if (clave === 'paquete') {
       if (!v.paqueteDescripcion.trim()) f.set('paqueteDescripcion', tp.faltaQue);
+      // C-ENVIO-A-NOMBRE-DE: el conductor dice este nombre en la tienda (nombre y apellido).
+      if (!comoCarga && v.aNombreDe.trim().split(/\s+/).filter(Boolean).length < 2)
+        f.set('aNombreDe', tp.faltaANombreDe);
       if (!v.sinProhibidos) f.set('sinProhibidos', t.faltaProhibidos);
       // C-CARGA-REFRIGERADA: la carga en frío dice a qué temperatura va y qué es.
       if (esCarga && vehiculoCarga === 'camion_refrigerado' && (!v.frioRango || !v.frioMercancia))
@@ -593,6 +611,7 @@ export function PedirMoto({
                 tamano: comoCarga ? 'grande' : v.paqueteTamano || 'pequeno',
                 valorDeclarado: textoAMonto(v.paqueteValor || '0', cotizacion.moneda),
                 destinatario: { nombre: v.destinatarioNombre, telefono: v.destinatarioTelefono },
+                ...(!comoCarga && v.aNombreDe.trim() ? { aNombreDe: v.aNombreDe.trim() } : {}),
                 sinProhibidos: v.sinProhibidos,
                 ...(esCarga &&
                 vehiculoCarga === 'camion_refrigerado' &&
@@ -605,8 +624,10 @@ export function PedirMoto({
           : {}),
         ...(cuando ? { programadoPara: cuando } : {}),
         ...(paraOtro ? { paraOtro } : {}),
+        // C-VIAJE-DIRECTO: con el código de su conductor, el viaje va solo a él (nunca en reserva).
+        ...(directo && !cuando ? { directo } : {}),
         // C-CONDUCTOR-CONFIANZA: solo si la persona eligió («Pedir primero a»).
-        ...(v.confianza ? { confianza: v.confianza } : {}),
+        ...(v.confianza && !(directo && !cuando) ? { confianza: v.confianza } : {}),
         // C-CUPON-DIVOOX: el regalo que vio; si ya no está, el servidor avisa en vez de pedir a ciegas.
         ...(cotizacion.regalo && pago.metodoPago !== 'tarjeta'
           ? { regalo: cotizacion.regalo.codigo }
@@ -642,6 +663,12 @@ export function PedirMoto({
       setErrorPago(x instanceof ErrorApi ? x.message : String(x));
       // C-CONDUCTOR-CONFIANZA: si lo quitó en otra pantalla, vuelve a «que elija el servidor».
       if (x instanceof ErrorApi && x.campo === 'confianza') cambiar('confianza', '');
+      // C-VIAJE-DIRECTO: ya no se pudo directo (se alejó, se ocupó, tope): vuelve a «como siempre»
+      // y el motivo se dice junto a la fila, para que pida normal con un toque.
+      if (x instanceof ErrorApi && x.campo === 'directo') {
+        setDirecto('');
+        setErrorDirecto(x.message);
+      }
       // Si el precio venció entre medio, se trae uno nuevo.
       void cotizar();
     } finally {
@@ -655,7 +682,13 @@ export function PedirMoto({
   const lugares = useLugares(api, Boolean(usuario));
   const [buscando, setBuscando] = useState<'destino' | 'recogida' | null>(null);
   const [claveDestino, setClaveDestino] = useState<string | null>(null);
-  const ponerPunto = (de: 'recogida' | 'destino', p: Punto, direccion: string) => {
+  const ponerPunto = (
+    de: 'recogida' | 'destino',
+    p: Punto,
+    direccion: string,
+    origen: 'gps' | 'manual' = 'manual',
+  ) => {
+    if (de === 'recogida') cambiar('recogidaOrigen', origen);
     cambiar(`${de}Lat`, String(p.lat));
     cambiar(`${de}Lng`, String(p.lng));
     cambiar(de, direccion);
@@ -666,6 +699,23 @@ export function PedirMoto({
     setCotizacion(null);
     setError('');
   };
+  // C-RECOGIDA-GPS-FRESCA: un borrador recuperado con la recogida que salió sola del GPS (no la que la
+  // persona eligió) puede ser de otro sitio (en El Vigía, a 1,6 km): se vuelve a leer una vez y, si
+  // cambió de lugar, se pone la de ahora. El pin se puede mover siempre con «Fijar en el mapa».
+  const recogidaRefrescada = useRef(false);
+  useEffect(() => {
+    if (!b.recuperado || rellenado || recogidaRefrescada.current) return;
+    if (!v.recogidaLat || v.tercero) return;
+    if (!recogidaEsAutomatica(v.recogidaOrigen, v.recogidaRef)) return;
+    recogidaRefrescada.current = true;
+    void miUbicacion().then((p) => {
+      if (!p) return;
+      const guardada = { lat: Number(v.recogidaLat), lng: Number(v.recogidaLng) };
+      if (recogidaDebeRefrescarse(guardada, p)) ponerPunto('recogida', p, '', 'gps');
+    });
+    // Una sola vez al recuperar el borrador.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [b.recuperado, v.recogidaLat]);
   const intentado = useRef('');
   const claveRuta = claveCotizacion(categoria);
   useEffect(() => {
@@ -769,12 +819,12 @@ export function PedirMoto({
               // y después se afina con la lectura nueva (antes tardaba unos 5 s).
               let afinada = false;
               void ultimaUbicacionConocida().then((p) => {
-                if (p && !afinada) ponerPunto('recogida', p, '');
+                if (p && !afinada) ponerPunto('recogida', p, '', 'gps');
               });
               void miUbicacion().then((p) => {
                 if (!p) return;
                 afinada = true;
-                ponerPunto('recogida', p, '');
+                ponerPunto('recogida', p, '', 'gps');
               });
             });
           }}
@@ -1499,6 +1549,19 @@ export function PedirMoto({
               error={fallosEnvio.get('paqueteDescripcion')}
               testID="envio-que"
             />
+            {comoCarga ? null : (
+              <Campo
+                tipo="nombre"
+                etiqueta={t.aNombreDe}
+                value={v.aNombreDe}
+                onChangeText={(x) => cambiarEnvio('aNombreDe', x)}
+                returnKeyType="done"
+                autoComplete="name"
+                placeholder={tp.nombreEjemplo}
+                error={fallosEnvio.get('aNombreDe')}
+                testID="envio-a-nombre-de"
+              />
+            )}
             <Campo
               tipo="monto"
               etiqueta={t.paqueteValor}
@@ -1583,7 +1646,19 @@ export function PedirMoto({
           </Pressable>
         ) : null}
 
-        {ver('pagar') ? (
+        {ver('pagar') && !cuando && (servicio === 'moto' || servicio === 'carro') ? (
+          <PedirDirecto
+            cotizacionId={cotizacion?.id ?? null}
+            valor={directo}
+            cambiar={(c) => {
+              setDirecto(c);
+              setErrorDirecto('');
+            }}
+            inicial={conductorInicial}
+            error={errorDirecto}
+          />
+        ) : null}
+        {ver('pagar') && !(directo && !cuando) ? (
           <PedirPrimeroA
             servicio={servicio}
             valor={v.confianza}
@@ -1660,7 +1735,7 @@ export function PedirMoto({
             cambiar('recogidaRef', '');
           } else
             void miUbicacion().then((x) => {
-              if (x) ponerPunto('recogida', x, '');
+              if (x) ponerPunto('recogida', x, '', 'gps');
             });
         }}
         cerrar={() => setVerParaQuien(false)}
@@ -1861,7 +1936,10 @@ function textosPedirNuevo(
 /** C-FORMULARIO-POR-PASOS: los pasos de Envíos (A → B), en orden. */
 const PASOS_ENVIO: readonly PasoDeFormulario[] = [
   { clave: 'ruta', casillas: ['recogida', 'destino'] },
-  { clave: 'paquete', casillas: ['paqueteDescripcion', 'paqueteValor', 'sinProhibidos'] },
+  {
+    clave: 'paquete',
+    casillas: ['paqueteDescripcion', 'paqueteValor', 'aNombreDe', 'sinProhibidos'],
+  },
   { clave: 'recibe', casillas: ['destinatarioNombre', 'destinatarioTelefono'] },
   { clave: 'pagar', casillas: ['metodo'] },
 ];
@@ -1875,6 +1953,7 @@ const TEXTOS_PASOS_ENVIO = {
       pagar: 'Precio y pago',
     },
     faltaQue: 'Escribe qué envías.',
+    faltaANombreDe: 'Escribe nombre y apellido de la persona a cuyo nombre está la compra.',
     faltaNombre: 'Escribe el nombre de quien lo recibe.',
     faltaCelular: 'Escribe su número de celular completo.',
     valorEjemplo: 'Opcional',
@@ -1890,6 +1969,7 @@ const TEXTOS_PASOS_ENVIO = {
       pagar: 'Price and payment',
     },
     faltaQue: 'Tell us what you’re sending.',
+    faltaANombreDe: 'Enter the first and last name the purchase or package is under.',
     faltaNombre: 'Enter the name of the person receiving it.',
     faltaCelular: 'Enter their full mobile number.',
     valorEjemplo: 'Optional',

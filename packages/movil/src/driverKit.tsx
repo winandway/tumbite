@@ -581,12 +581,15 @@ export function EtiquetaServicioDriver({
   texto,
   icono,
   sobreMapa,
+  topeLetra,
   testID = 'etiqueta-servicio',
 }: {
   tipo: TipoServicioDriver;
   texto: string;
   icono?: NombreIcono;
   sobreMapa?: boolean;
+  /** C-OFERTA-BOTON-FIJO: cuánto puede crecer el texto con la letra grande del sistema. */
+  topeLetra?: number;
   testID?: string;
 }) {
   const petroleo = tipo === 'envio' || tipo === 'flex';
@@ -614,6 +617,7 @@ export function EtiquetaServicioDriver({
         color={petroleo ? DK.petroleo : DK.negro}
       />
       <Text
+        maxFontSizeMultiplier={topeLetra}
         style={{
           fontFamily: FUENTE.textoNegrita,
           fontSize: 13,
@@ -701,8 +705,18 @@ export function DatosTresDriver({ datos }: { datos: { valor: string; nombre: str
 export function RutaDriver({
   puntos,
 }: {
-  /** `detalle`: una línea gris debajo del lugar (la dirección del restaurante, por ejemplo). */
-  puntos: { etiqueta: string; lugar: string; detalle?: string; testID?: string }[];
+  /**
+   * `detalle`: una línea gris debajo del lugar (la dirección del restaurante, por ejemplo).
+   * `zona` (C-SECTOR-EN-OFERTA): «San Félix · El Tubo». Con zona, el punto dice en grande
+   * «Recoger: San Félix · El Tubo», en un solo renglón, y el lugar (la calle) va debajo, más pequeño.
+   */
+  puntos: {
+    etiqueta: string;
+    lugar: string;
+    detalle?: string;
+    testID?: string;
+    zona?: string | null;
+  }[];
 }) {
   return (
     <View testID="ruta-driver">
@@ -710,7 +724,7 @@ export function RutaDriver({
         const ultimo = i === puntos.length - 1;
         return (
           <View key={`${p.etiqueta}-${i}`} style={{ flexDirection: 'row', gap: 10 }}>
-            <View style={{ width: 18, alignItems: 'center', paddingTop: 5 }}>
+            <View style={{ width: 18, alignItems: 'center', paddingTop: p.zona ? 8 : 5 }}>
               <View
                 style={{
                   width: 10,
@@ -732,10 +746,27 @@ export function RutaDriver({
               )}
             </View>
             <View style={{ flex: 1, minWidth: 0, paddingBottom: ultimo ? 0 : 10 }}>
-              <Text style={{ fontSize: 12, color: DK.gris }}>{p.etiqueta}</Text>
+              {p.zona ? (
+                <Text
+                  testID={p.testID ? `${p.testID}-zona` : undefined}
+                  numberOfLines={1}
+                  adjustsFontSizeToFit
+                  minimumFontScale={0.7}
+                  style={{ fontFamily: FUENTE.titulo, fontSize: 19, color: DK.negro }}
+                >
+                  {`${p.etiqueta}: ${p.zona}`}
+                </Text>
+              ) : (
+                <Text style={{ fontSize: 12, color: DK.gris }}>{p.etiqueta}</Text>
+              )}
               <Text
                 testID={p.testID}
-                style={{ fontFamily: FUENTE.textoFuerte, fontSize: 14.5, color: DK.negro }}
+                numberOfLines={p.zona ? 2 : undefined}
+                style={
+                  p.zona
+                    ? { fontSize: 13, color: DK.gris }
+                    : { fontFamily: FUENTE.textoFuerte, fontSize: 14.5, color: DK.negro }
+                }
               >
                 {p.lugar}
               </Text>

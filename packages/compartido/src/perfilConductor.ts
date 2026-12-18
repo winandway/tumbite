@@ -10,8 +10,12 @@ import type { Idioma } from './idiomas';
  * pasajero:
  * - Sin trayectoria (menos de MIN_CALIFICACIONES_PERFIL calificaciones o ningún viaje) sale
  *   «Nuevo en Divoox»: NUNCA ceros, «0 viajes» ni una calificación vacía.
- * - Lo opcional que falta (línea, idiomas, dato) no se le muestra al pasajero; al conductor sí, como
+ * - Lo opcional que falta (idiomas, dato) no se le muestra al pasajero; al conductor sí, como
  *   invitación a agregarlo.
+ * - C-SIN-EQUIPO-AL-CLIENTE (Richard, 17 dic 2026): la tarjeta NUNCA nombra el equipo, el Gerente de
+ *   Zona ni la «línea» de los datos, ni al pasajero ni en la vista previa del conductor. Suena a
+ *   multinivel y estas pantallas se capturan y se pasan. El equipo vive en «Mi equipo» de Driver y
+ *   en los paneles.
  * - Los sellos («Identidad verificada», «Vehículo verificado») solo salen al pasajero si de verdad
  *   lo están; al conductor le salen los dos, apagados si todavía no.
  * - Las cifras con el formato de cada idioma: 1.240 y 4,9 en español; 1,240 y 4.9 en inglés.
@@ -44,6 +48,11 @@ export type PerfilConductorPublico = {
   vehiculoVerificado: boolean;
   /** Hay foto verificada (la miniatura de su selfie aprobada). */
   foto: boolean;
+  /**
+   * C-SIN-EQUIPO-AL-CLIENTE: hacia el pasajero llega SIEMPRE null (la clave se queda para que las
+   * apps viejas no se rompan). Solo en el perfil propio del conductor trae el nombre de su equipo, y
+   * ninguna pantalla lo dibuja en la tarjeta.
+   */
   linea: string | null;
   idiomas: IdiomaPerfil[];
   dato: string | null;
@@ -172,7 +181,6 @@ export const TEXTOS_PERFIL_CONDUCTOR = {
     vehiculo: 'Vehículo verificado',
     fundadorInicio: 'Conductor Fundador · Inicio',
     fundadorBronce: 'Conductor Fundador Bronce',
-    linea: 'Línea',
     idiomas: 'Habla',
     dato: 'Un dato suyo',
     agrega: 'Sin agregar todavía',
@@ -208,7 +216,6 @@ export const TEXTOS_PERFIL_CONDUCTOR = {
     vehiculo: 'Vehicle verified',
     fundadorInicio: 'Founding Driver · Starter',
     fundadorBronce: 'Founding Driver Bronze',
-    linea: 'Fleet',
     idiomas: 'Speaks',
     dato: 'About them',
     agrega: 'Not added yet',
@@ -233,7 +240,7 @@ export const TEXTOS_PERFIL_CONDUCTOR = {
 };
 
 export type FilaPerfil = {
-  clave: 'linea' | 'idiomas' | 'dato';
+  clave: 'idiomas' | 'dato';
   etiqueta: string;
   /** null = falta (solo llega así al propio conductor, como invitación). */
   valor: string | null;
@@ -301,7 +308,6 @@ export function vistaPerfilConductor(
   const idiomas = listaIdiomas(p.idiomas ?? [], idioma);
   const dato = limpiarDato(p.dato);
   const filas: FilaPerfil[] = [
-    { clave: 'linea' as const, etiqueta: t.linea, valor: (p.linea ?? '').trim() || null },
     { clave: 'idiomas' as const, etiqueta: t.idiomas, valor: idiomas || null },
     { clave: 'dato' as const, etiqueta: t.dato, valor: dato || null },
   ].filter((f) => f.valor != null || propio);

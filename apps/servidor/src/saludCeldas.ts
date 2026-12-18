@@ -1,6 +1,6 @@
-import { type Celda, baseDeCelda, celdaDeZona, listaEncendidas } from './celdas';
+import { type Celda, baseDeCelda, celdaDeZona, envDeDestino, listaEncendidas } from './celdas';
 import type { Env } from './env';
-import { estadoRespaldo, fechaUltimoRespaldo, prefijoRespaldo } from './respaldo';
+import { almacenDeCopias, estadoCopia, ultimaCopiaCompleta } from './copiaBase';
 
 /**
  * C-BASE-POR-PAIS (fase 2, 15 dic 2026): la salud de CADA base encendida, en `/datos/salud`. Por base:
@@ -57,9 +57,15 @@ export async function saludDeCeldas(
               WHERE u.clave_hash <> '!reflejo' AND u.zona_id IS NOT NULL GROUP BY u.zona_id LIMIT 500`,
           ),
         ]);
-        const ultimo = env.BUCKET
-          ? await fechaUltimoRespaldo(env.BUCKET, prefijoRespaldo(celda)).catch(() => null)
-          : null;
+        // C-COPIA-A-SU-HORA por estado: la última copia COMPLETA en la carpeta del estado (la decide
+        // `almacenDeCopias`). Sin ninguna todavía (recién mudado) es «pendiente», no rojo; más de 25
+        // horas sin una, «atrasado».
+        const destino = envDeDestino(env, { sesion: null, datos: celda });
+        const almacen = 'env' in destino ? almacenDeCopias(destino.env) : undefined;
+        const copia = almacen ? await ultimaCopiaCompleta(almacen).catch(() => null) : null;
+        const ultimo = copia?.terminada ?? null;
+        const respaldo: SaludCelda['respaldo'] =
+          !almacen || !copia ? 'pendiente' : estadoCopia(copia) === 'ok' ? 'ok' : 'atrasado';
         const zonas = (z?.results ?? []) as { id: string; region: string | null; n: number }[];
         return {
           celda,
@@ -67,7 +73,7 @@ export async function saludDeCeldas(
           tablas: Number((t?.results?.[0] as { n?: number } | undefined)?.n ?? 0),
           cuentas: Number((u?.results?.[0] as { n?: number } | undefined)?.n ?? 0),
           ultimoRespaldo: ultimo,
-          respaldo: env.BUCKET ? estadoRespaldo(ultimo) : 'pendiente',
+          respaldo,
           cuentasDeOtroEstado: zonas
             .filter((x) => celdaDeZona(x.id, x.region) !== celda)
             .reduce((s, x) => s + Number(x.n), 0),

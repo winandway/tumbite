@@ -78,6 +78,8 @@ export const TEXTOS_MOTO = {
     paqueteQue: '¿Qué envías?',
     paqueteQueEjemplo: 'Por ejemplo: llaves, documentos, un regalo',
     paqueteValor: 'Valor aproximado',
+    // C-ENVIO-A-NOMBRE-DE (17 dic 2026): lo que el conductor dice en la tienda.
+    aNombreDe: 'Compra o paquete a nombre de',
     // C-ENVIO-TAMANO (14 nov 2026).
     paqueteTamano: 'Tamaño del paquete',
     tamanos: { sobre: 'Sobre', pequeno: 'Pequeño', mediano: 'Mediano', grande: 'Grande' },
@@ -92,7 +94,12 @@ export const TEXTOS_MOTO = {
     sinProhibidos: 'No envío nada prohibido (alcohol, medicinas, armas, dinero en efectivo)',
     pedirEnvio: 'Enviar',
     pinEntrega: 'PIN de entrega',
-    pinEntregaAyuda: 'Le llega a quien recibe. Se lo dice al conductor al recibir el paquete.',
+    pinEntregaAyuda:
+      'Le llega a quien recibe. Si no está, pásalo por WhatsApp a quien reciba por él. No vence y se usa una sola vez.',
+    compartirPin: 'Compartir el PIN',
+    mensajePin: (pin: string) =>
+      `Tu PIN de entrega de Divoox es ${pin}. Díselo al conductor al recibir el paquete.`,
+    entregadoEl: (cuando: string) => `Entregado el ${cuando}. El PIN ya se usó.`,
     paraQuien: 'Para',
     pedirMoto: 'Pedir Moto',
     // C-CARRO-VIAJE-PASAJERO: cada servicio dice lo suyo.
@@ -105,7 +112,7 @@ export const TEXTOS_MOTO = {
     avisoCarro: 'Hasta 4 pasajeros con equipaje de mano. Para 6, elige Camioneta.',
     avisoCarroSinXl: 'Hasta 4 pasajeros con equipaje de mano.',
     avisoEnvio:
-      'Algo que quepa en el maletero de un carro mediano. Quien recibe tendrá un PIN de entrega.',
+      'Algo que quepa en el maletero de un carro mediano. Quien recibe tendrá un PIN de entrega; si no está, otra persona puede recibirlo con él.',
     destino: '¿A dónde vas?',
     destinoAyuda: 'Toca el mapa para marcar el destino y escribe la dirección.',
     buscandoCalle: 'Buscando la dirección…',
@@ -216,6 +223,17 @@ export const TEXTOS_MOTO = {
     esperaAyuda: (porMinuto: string) =>
       `Cuando termine la espera gratis, cada minuto cuesta ${porMinuto}.`,
     esperaAyudaSinCosto: 'Sal a encontrarte con tu conductor.',
+    // C-LLEGUE-LEJOS-HONESTO (17 dic 2026): el conductor tocó «Llegué» pero el mapa lo pone lejos. No
+    // se dice que llegó ni que corre la espera: se dice a cuánto está y se deja confirmar.
+    llegoLejos: 'Tu conductor dice que llegó',
+    llegoLejosDistancia: (d: string) => `Está a ${d} de tu punto de recogida.`,
+    llegoLejosSinDato: 'Todavía no vemos su ubicación en el mapa.',
+    llegoLejosAyuda: 'La espera todavía no corre. Si ya lo ves, avísanos y empieza.',
+    yaLoVeo: 'Ya lo veo',
+    // C-VOZ-DEL-CLIENTE: qué falta, con el mapa del conductor.
+    llegando: 'Tu conductor está llegando',
+    aDistanciaRecogida: (d: string) => `A ${d} de tu punto de recogida`,
+    aDistanciaDestino: (d: string) => `A ${d} de tu destino`,
     pinLejosAyuda:
       'Si no dejan entrar a tu conductor (universidad, residencia o conjunto), sal a la entrada y dale este PIN: con él empieza el viaje desde ahí.',
     estoyAfuera: 'Estoy afuera',
@@ -363,6 +381,7 @@ export const TEXTOS_MOTO = {
     paqueteQue: 'What are you sending?',
     paqueteQueEjemplo: 'For example: keys, documents, a gift',
     paqueteValor: 'Approximate value',
+    aNombreDe: 'Purchase or package is under the name of',
     paqueteTamano: 'Package size',
     tamanos: { sobre: 'Envelope', pequeno: 'Small', mediano: 'Medium', grande: 'Large' },
     tamanoAyuda: {
@@ -376,7 +395,12 @@ export const TEXTOS_MOTO = {
     sinProhibidos: 'I’m not sending anything prohibited (alcohol, medication, weapons, cash)',
     pedirEnvio: 'Send',
     pinEntrega: 'Delivery PIN',
-    pinEntregaAyuda: 'The recipient gets it by text and tells it to the driver at delivery.',
+    pinEntregaAyuda:
+      'The recipient gets it by text. If they’re away, send it on WhatsApp to whoever receives for them. It never expires and works once.',
+    compartirPin: 'Share the PIN',
+    mensajePin: (pin: string) =>
+      `Your Divoox delivery PIN is ${pin}. Tell it to the driver when you receive the package.`,
+    entregadoEl: (cuando: string) => `Delivered on ${cuando}. The PIN has been used.`,
     paraQuien: 'To',
     pedirMoto: 'Request Moto',
     pedirCarro: 'Request Car',
@@ -388,7 +412,7 @@ export const TEXTOS_MOTO = {
     avisoCarro: 'Up to 4 riders with carry-on bags. For 6, choose SUV.',
     avisoCarroSinXl: 'Up to 4 riders with carry-on bags.',
     avisoEnvio:
-      'Something that fits in the trunk of a midsize car. The recipient gets a delivery PIN.',
+      'Something that fits in the trunk of a midsize car. The recipient gets a delivery PIN; if they’re away, someone else can receive with it.',
     destino: 'Where to?',
     destinoAyuda: 'Tap the map to mark your destination and type the address.',
     buscandoCalle: 'Finding the address…',
@@ -489,6 +513,14 @@ export const TEXTOS_MOTO = {
     esperaCobrando: 'Waiting time is being charged',
     esperaAyuda: (porMinuto: string) => `After the free wait, each minute costs ${porMinuto}.`,
     esperaAyudaSinCosto: 'Head out to meet your driver.',
+    llegoLejos: 'Your driver says they arrived',
+    llegoLejosDistancia: (d: string) => `They are ${d} from your pickup point.`,
+    llegoLejosSinDato: 'We can’t see their location on the map yet.',
+    llegoLejosAyuda: 'The wait time hasn’t started. If you can see them, tell us and it starts.',
+    yaLoVeo: 'I see them',
+    llegando: 'Your driver is almost there',
+    aDistanciaRecogida: (d: string) => `${d} from your pickup point`,
+    aDistanciaDestino: (d: string) => `${d} from your destination`,
     pinLejosAyuda:
       'If your driver can’t get in (campus, dorm or gated community), go to the entrance and give them this PIN: with it, the ride starts from there.',
     estoyAfuera: 'I’m outside',

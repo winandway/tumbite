@@ -1,0 +1,38 @@
+# Después de la 1.0
+
+Lo que puede esperar se anota aquí. No se pierde. No se programa hasta declarar «Divoox estable 1.0».
+Se retoma **en orden**, de arriba hacia abajo. Carta: [Dueños de módulo](DUENOS-DE-MODULO.md).
+
+## Cómo se anota
+
+- Se agrega **al final**. No se reordena ni se borra.
+- Cada punto lleva: fecha, módulo, qué es, quién lo pidió y dónde está el detalle.
+- Cuando se retoma, se marca `[x]`.
+- Solo sube antes si Richard escribe «autorizo romper el congelamiento de `<módulo>`».
+
+## La lista
+
+Los primeros puntos salen de la fila de trabajo del 16 de diciembre. Son cosas nuevas, no arreglos. El dueño
+de cada módulo puede sacar de aquí lo que resulte ser una emergencia.
+
+1. [ ] 16 dic · `estado` · Página de estado en su propia dirección, fuera de Divoox. Falta la decisión de
+       Richard. Detalle: `docs/CENTRO-TRANSPARENCIA-MATRIZ.md`, punto ocho.
+2. [ ] 16 dic · `app-divoox`, `app-driver`, `app-merchant` · Láminas de bienvenida al abrir cada app. Pedido de
+       Richard del 14 nov. Detalle: `FILA.md`, «BIENVENIDA-1» a «BIENVENIDA-3».
+3. [ ] 16 dic · `viajes` · Camioneta de pasajeros, van y camiones: fusionar, publicar y compilar. Orden de
+       Richard del 6 dic. Detalle: `FILA.md`, «Camioneta de pasajeros».
+4. [ ] 16 dic · `viajes` · Pedir otra carrera para otra persona mientras hay una activa. Detalle: `FILA.md`,
+       «Un viaje, un conductor».
+5. [ ] 16 dic · `viajes` · Llamar con número oculto fuera de Estados Unidos. Detalle: `FILA.md`, «Radio de
+       despacho por tiempo».
+6. [ ] 16 dic · `despacho` · Radio por minutos de manejo y pago de la recogida larga. Detalle: `FILA.md`,
+       «Radio de despacho por tiempo».
+7. [ ] 16 dic · `app-driver` · Partes del rediseño de Driver que la app todavía no tiene. Detalle: `FILA.md`,
+       «Rediseño de Divoox Driver».
+8. [ ] 16 dic · `app-divoox` · El «Viaje fijo» armado por pasos. Detalle: `FILA.md`, «Formularios por pasos».
+9. [ ] 16 dic · `avisos` · Sumar un segundo proveedor de SMS para Venezuela. Detalle: `FILA.md`, «SMS-VE-1».
+10. [ ] 16 dic · `flex` · Servicio de logística completo: pagos a conductores de la red, WhatsApp automático y
+        conexión con tiendas en línea. Detalle: `FILA.md`, «Divoox Flex, Fase 7».
+11. [ ] 16 dic · `publicacion` · Simulador con las pantallas de las apps. Detalle: `FILA.md`, «SIM-5» y «SIM-6».
+12. [ ] 17 dic · `despacho` · Viaje directo por código: interruptor por ciudad y por horario, y avisar al
+        conductor que tenía el turno de la fila. Detalle: `docs/investigaciones-rea/2026-12-17-viaje-directo-por-codigo.md`, sección 5.1.

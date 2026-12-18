@@ -8940,7 +8940,17 @@ body.modo-tableta .cabecera {
 }
 .form-gerente .gerentes-sino > div {
   display: flex;
-  gap: 12px;
+  flex-wrap: wrap;
+  gap: 8px 10px;
+}
+/* C-CANDIDATO-CAPITAL v2: la opción elegida se ve marcada (borde negro, fondo gris muy suave). */
+.form-gerente .gerentes-opcion:has(input:checked) {
+  border-color: #101010;
+  background: #f4f4f5;
+}
+/* El plan ya llegó a su mínimo: verde (lo que salió bien). */
+.form-gerente .gerentes-plan-listo {
+  color: #0d7a3a;
 }
 .form-gerente .gerentes-opcion {
   display: inline-flex;
@@ -8951,6 +8961,25 @@ body.modo-tableta .cabecera {
   border: 1px solid #d7d8db;
   border-radius: 10px;
   cursor: pointer;
+}
+/* C-CANDIDATO-CAPITAL: el círculo de cada opción conserva su tamaño; el estilo general de las casillas
+   del sitio lo estiraba a todo el ancho y en celular partía «1 a 10» en tres renglones. */
+.form-gerente .gerentes-opcion input[type='radio'] {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+}
+@media (max-width: 480px) {
+  .form-gerente .gerentes-opcion {
+    padding: 0 12px;
+  }
+  /* En celular, País, Cédula y Celular van uno debajo del otro: lado a lado se cortaban. */
+  .form-gerente .ld-dos {
+    grid-template-columns: 1fr;
+  }
 }
 .form-gerente .gerentes-acepta label {
   display: flex;
@@ -8963,6 +8992,135 @@ body.modo-tableta .cabecera {
   height: 20px;
   margin-top: 2px;
   flex: none;
+}
+/* C-CANDIDATO-CAPITAL: capital, origen e inicio de cada candidato en la lista del superadmin. */
+.candidato-etiquetas {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-left: 10px;
+  vertical-align: middle;
+}
+/* C-CANDIDATO-CAPITAL v2: el estimado del candidato arriba de su ficha, con la nota para la entrevista. */
+.candidato-estimado {
+  border: 1px solid #2a2a2a;
+  border-radius: 12px;
+  padding: 16px 18px;
+  margin: 12px 0 18px;
+  background: #fff;
+  box-shadow: 0 1px 3px rgba(16, 16, 16, 0.06);
+}
+.candidato-estimado p {
+  margin: 0;
+}
+.candidato-estimado-pregunta {
+  color: #666b73;
+  font-size: 0.9rem;
+}
+.candidato-estimado-monto {
+  font-family: Poppins, system-ui, sans-serif;
+  font-size: 1.6rem;
+  font-weight: 700;
+  margin: 2px 0 8px !important;
+}
+.candidato-estimado-nota {
+  font-weight: 600;
+  margin-bottom: 10px !important;
+}
+.candidato-estimado small {
+  display: block;
+  color: #666b73;
+  margin-top: 8px;
+}
+/* C-CANDIDATO-ESCRIBIRLE: la conversación con el candidato dentro de su ficha. */
+.candidato-escribirle {
+  border: 1px solid #2a2a2a;
+  border-radius: 12px;
+  padding: 16px 18px;
+  margin: 18px 0;
+  background: #fff;
+  box-shadow: 0 1px 3px rgba(16, 16, 16, 0.06);
+}
+.candidato-escribirle h2 {
+  margin-top: 0;
+}
+.candidato-escribirle > small {
+  display: block;
+  color: #666b73;
+  margin: 6px 0 10px;
+}
+.candidato-hilo {
+  list-style: none;
+  margin: 0 0 14px;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.candidato-hilo li {
+  max-width: 80%;
+  border: 1px solid #d7d8db;
+  border-radius: 10px;
+  padding: 8px 12px;
+}
+.candidato-hilo li p {
+  margin: 4px 0 0;
+  white-space: pre-wrap;
+}
+.candidato-hilo li small {
+  color: #666b73;
+}
+.candidato-hilo-sale {
+  align-self: flex-end;
+  background: #f4f4f5;
+}
+.candidato-hilo-entra {
+  align-self: flex-start;
+  background: #fff;
+}
+.candidato-hilo-vacio {
+  color: #666b73;
+}
+.candidato-mas {
+  display: inline-block;
+}
+.candidato-mas summary {
+  cursor: pointer;
+  color: #666b73;
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+}
+.candidato-mas small {
+  display: block;
+  color: #666b73;
+  margin-top: 6px;
+  max-width: 320px;
+}
+/* C-CANDIDATO-CAPITAL: qué es el cargo y qué prepara para el lanzamiento, arriba del formulario. */
+.form-gerente .gerentes-encabezado {
+  border: 1px solid #2a2a2a;
+  border-radius: 12px;
+  padding: 16px 18px;
+  background: #fff;
+  box-shadow: 0 1px 3px rgba(16, 16, 16, 0.06);
+}
+.form-gerente .gerentes-encabezado p {
+  margin: 0;
+  line-height: 1.55;
+}
+.form-gerente .gerentes-encabezado p + p {
+  margin-top: 10px;
+  color: #3d4046;
+}
+.form-gerente .gerentes-subtitulo {
+  margin: 12px 0 0;
+  font-size: 1.05rem;
+}
+.form-gerente .campo > small {
+  display: block;
+  color: #666b73;
+  margin-bottom: 6px;
 }
 /* Verde para lo que salió bien (regla de Richard): la postulación enviada. */
 .form-gerente-listo svg {
@@ -11010,4 +11168,43 @@ body.modo-tableta .cabecera {
 .fila-propuestas small {
   flex-basis: 100%;
   color: #666b73;
+}
+
+/* C-ESTADO-PIE-EN-VIVO: el punto del estado en el pie (verde, amarillo, rojo o gris). */
+.pie-estado {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  /* En computadora va en la fila del pie: nunca partido en dos renglones. */
+  white-space: nowrap;
+  /* Y separado del texto de derechos que va a su derecha (16 dic: salía pegado, «lentosreservados»). */
+  margin: 4px 24px 10px 0;
+  color: #e6e6e6;
+  text-decoration: none;
+  font-size: 0.85rem;
+}
+.pie-estado:hover {
+  text-decoration: underline;
+}
+.pie-estado-punto {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: #9a9a9a;
+  flex: none;
+}
+.pie-estado-operativo .pie-estado-punto {
+  background: #22c55e;
+  box-shadow: 0 0 0 3px rgba(34, 197, 94, 0.2);
+}
+.pie-estado-degradado .pie-estado-punto {
+  background: #f2b705;
+  box-shadow: 0 0 0 3px rgba(242, 183, 5, 0.2);
+}
+.pie-estado-caida .pie-estado-punto {
+  background: #f20d20;
+  box-shadow: 0 0 0 3px rgba(242, 13, 32, 0.25);
+}
+.pie-estado-mantenimiento .pie-estado-punto {
+  background: #666b73;
 }

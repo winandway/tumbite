@@ -15,6 +15,8 @@ const SOPORTE = [
   'clientes',
   'restaurantes',
   'repartidores',
+  // C-PRUEBA-TIMBRE: probar el timbre de una ciudad (una oferta de prueba a sus conductores) es de soporte.
+  'prueba-timbre',
   'kyc',
   'lista-espera',
   'quejas-config',
@@ -67,6 +69,8 @@ const FINANZAS = [
   'conductores-ciudad',
   // C-SALDO-CLIENTE: el Saldo Divoox de los clientes.
   'saldo-clientes',
+  // C-UN-VIAJE-UN-CONDUCTOR: anular una penalización injusta y devolver el dinero (con el saldo).
+  'deudas-pasajero',
   // C-SALDO-BIENVENIDA / C-SALDO-MASIVO: los regalos automáticos del Saldo Divoox.
   'saldo-regalos',
   // C-CUPOS-REGALO-ZONA: los cupos de regalo de campaña por zona.
@@ -84,6 +88,8 @@ const FINANZAS = [
   'gerentes-zona',
   // C-SOCIO-FLOTA: los Socios de Flota (su código y su QR), como los equipos.
   'socios-flota',
+  // C-FLOTA-REGIMEN: el interruptor del cobro semanal de las flotas.
+  'flota-cobro-semanal',
   // C-CONTRATO-FIRMA: los contratos de los Gerentes de Zona (su aporte y sus ganancias), como ellos.
   'contratos',
   'comercios-equipo',

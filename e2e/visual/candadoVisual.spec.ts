@@ -610,17 +610,22 @@ test.describe('C-CANDADO-VISUAL · Driver', () => {
     await expect(tarjeta).toHaveScreenshot('driver-tu-gerente.png');
   });
 
-  test('driver-inicio-tu-gerente', async ({ page, request }) => {
+  // C-WHATSAPP-EN-CUENTA (16 dic 2026, Richard): quien lo atiende, con Llamar y WhatsApp, vive en
+  // Cuenta › «Tu zona y soporte» (antes, arriba del inicio los primeros días). Se ve siempre.
+  test('driver-cuenta-tu-gerente', async ({ page, request }) => {
     const c = await cuenta(request, 'repartidor');
     await preparar(page, c);
     await page.route('**/datos/repartidor/mi-gerente', (r) =>
-      r.fulfill({ json: miGerenteEjemplo(true) }),
+      r.fulfill({ json: miGerenteEjemplo(false) }),
     );
     await page.goto('/driver');
-    const tarjeta = page.getByTestId('inicio-tu-gerente');
+    await expect(page.getByTestId('inicio-driver')).toBeVisible({ timeout: 45_000 });
+    await expect(page.getByTestId('cuenta-tu-gerente')).toHaveCount(0);
+    await page.getByRole('tab', { name: en() ? /Account/ : /Cuenta/ }).click({ timeout: 45_000 });
+    const tarjeta = page.getByTestId('cuenta-tu-gerente');
     await expect(tarjeta).toBeVisible({ timeout: 45_000 });
     await quieta(page);
-    await expect(tarjeta).toHaveScreenshot('driver-inicio-tu-gerente.png');
+    await expect(tarjeta).toHaveScreenshot('driver-cuenta-tu-gerente.png');
   });
 
   test('driver-tu-gerente-soporte', async ({ page, request }) => {
@@ -672,6 +677,15 @@ test.describe('C-CANDADO-VISUAL · Driver', () => {
         }),
       );
       await page.goto(ruta);
+      // C-WHATSAPP-EN-CUENTA (16 dic 2026, Richard): en Driver la bienvenida sale en Cuenta, nunca
+      // encima del inicio.
+      if (app === 'driver') {
+        await expect(page.getByTestId('inicio-driver')).toBeVisible({ timeout: 45_000 });
+        await expect(page.getByTestId('bienvenida-grupo-hoja')).toHaveCount(0);
+        await page
+          .getByRole('tab', { name: en() ? /Account/ : /Cuenta/ })
+          .click({ timeout: 45_000 });
+      }
       const hoja = page.getByTestId('bienvenida-grupo-hoja');
       await expect(hoja).toBeVisible({ timeout: 45_000 });
       await quieta(page);
@@ -743,8 +757,18 @@ test.describe('C-CANDADO-VISUAL · Driver', () => {
   test('driver-inicio y «Agrega tu vehículo»', async ({ page, request }) => {
     const c = await cuenta(request, 'repartidor');
     await preparar(page, c);
+    // C-CANDADO-VISUAL (17 dic 2026): la barra «Activa tu cuenta» sale cuando el servidor contesta qué
+    // le falta. Con la nube cargada esa respuesta pasó de los 10 s de `quieta` y la foto salió sin la
+    // barra (sin cambio de diseño) en dos trenes: se espera la respuesta antes de la foto.
+    const queTeFalta = page.waitForResponse(
+      (r) => r.url().includes('/datos/conductor/que-te-falta'),
+      {
+        timeout: 45_000,
+      },
+    );
     await page.goto('/driver');
     await expect(page.getByTestId('inicio-driver')).toBeVisible({ timeout: 45_000 });
+    await queTeFalta;
     await quieta(page);
     await expect(page).toHaveScreenshot('driver-inicio.png', { mask: tapar(page) });
 
@@ -1558,7 +1582,6 @@ test.describe('C-CANDADO-VISUAL · El PIN mata el mapa (C-PIN-MATA-MAPA)', () =>
     const caja = page.getByTestId('codigo-a-la-vista');
     await expect(caja).toBeVisible({ timeout: 30_000 });
     await page.getByTestId('viaje-pin').fill(PIN_ENTRADA);
-    await page.getByTestId('viaje-casco-pin').click();
     await expect(page.getByTestId('viaje-iniciar-pin')).toBeVisible({ timeout: 30_000 });
     await caja.scrollIntoViewIfNeeded();
     await quieta(page);

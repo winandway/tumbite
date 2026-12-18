@@ -10,11 +10,13 @@ import { GUIAS_MOTOCARGA, MOTOCARGA_PUBLICADA } from './motocarga';
 import { GUIAS_MOTOCARRO, MOTOCARRO_PUBLICADA } from './motocarro';
 import { GUIA_CARGA } from './carga';
 import { GUIAS_REFRIGERADO, REFRIGERADO_PUBLICADA } from './cargaRefrigerada';
+import { AMBULANCIA_PUBLICADA, GUIAS_AMBULANCIA } from './ambulancia';
 import { GUIA_MISMA_RUTA, MISMA_RUTA_PUBLICADA } from './mismaRuta';
 import { GUIAS_LINEAS, LINEAS_PUBLICADA } from './lineas';
 import { GUIAS_SOCIO_FLOTA, SOCIO_FLOTA_PUBLICADA } from './socioFlota';
 import { GUIAS_PERU, PERU_PUBLICADA } from './peru';
 import { GUIAS_VIAJES_FIJOS, VIAJES_FIJOS_PUBLICADA } from './viajesFijos';
+import { GUIAS_VIAJE_DIRECTO, VIAJE_DIRECTO_PUBLICADA } from './viajeDirecto';
 import { GUIA_VERIFICAR_CELULAR, VERIFICAR_CELULAR_PUBLICADA } from './verificarCelular';
 import { GUIAS_TARIFA_SERVICIO, TARIFA_SERVICIO_PUBLICADA } from './tarifaServicio';
 import { ESPERA_PUNTOS_PUBLICADA, GUIA_ESPERA_PUNTOS } from './esperaPuntos';
@@ -25,6 +27,7 @@ import { GUIAS_PIN_MATA_MAPA, PIN_MATA_MAPA_PUBLICADA } from './pinMataMapa';
 import { GUIA_VIAJE_TERCERO, VIAJE_TERCERO_PUBLICADA } from './viajeTercero';
 import { GUIA_MAPA_SIN_SENAL, MAPA_SIN_SENAL_PUBLICADA } from './mapaSinSenal';
 import { GUIA_ESPERA } from './esperaViaje';
+import { GUIA_LLEGUE_LEJOS } from './llegueLejos';
 import { GUIAS_AGUINALDO } from './aguinaldo';
 import { GUIA_AVISOS_VIAJE } from './avisosViaje';
 import { GUIAS_CANCELACION } from './cancelacionJusta';
@@ -3343,7 +3346,7 @@ const es: SeccionDocs[] = [
           'En Divoox Driver ves a tu Gerente de Zona desde que te registras: su nombre, Llamar y WhatsApp, el grupo de WhatsApp de tu equipo, dónde comprar saldo con su horario y cómo pagarle. Donde no hay Gerente, te atiende Soporte Divoox.',
         explicacion: [
           'Tu Gerente de Zona es la persona de Divoox en tu ciudad: te ayuda a empezar, organiza a tu equipo y te vende saldo. Lo ves en Cuenta → «Mi equipo e invitaciones», arriba de todo, siempre.',
-          'Los primeros días, la tarjeta de tu Gerente también sale arriba en el Inicio, con Llamar y WhatsApp a un toque. «Ver todo en Mi equipo» abre el resto.',
+          'La tarjeta de tu Gerente también está en Cuenta, arriba, en «Tu zona y soporte», con Llamar y WhatsApp a un toque. «Ver todo en Mi equipo» abre el resto. El Inicio queda libre para tus ofertas.',
           '«Unirme al grupo de WhatsApp del equipo» te lleva al grupo de los conductores de tu ciudad. Ese botón solo lo ven los conductores de la ciudad del Gerente: si te mudas de ciudad, sigues viendo a tu Gerente, pero no el grupo.',
           '«Dónde comprar saldo» muestra la dirección o el punto de referencia de tu Gerente, su horario y el botón «Cómo llegar», que abre tu app de mapas.',
           'En Venezuela ves el pago móvil de tu Gerente: banco, teléfono y cédula o RIF, cada uno con su botón «Copiar» para pegarlo en la app de tu banco. Le pagas y el saldo te llega al instante.',
@@ -3354,9 +3357,9 @@ const es: SeccionDocs[] = [
         ],
         capturas: [
           {
-            src: '/docs/tu-gerente-inicio-es.webp',
-            alt: 'Inicio de Divoox Driver con la tarjeta Tu Gerente de Zona arriba: las iniciales, el nombre, los botones Llamar y WhatsApp y el enlace Ver todo en Mi equipo.',
-            pie: 'Los primeros días, tu Gerente sale arriba en el Inicio. Los datos de la imagen son de ejemplo.',
+            src: '/docs/tu-gerente-cuenta-es.webp',
+            alt: 'Cuenta de Divoox Driver con el bloque «Tu zona y soporte»: el grupo de tu zona, la tarjeta Tu Gerente de Zona con las iniciales, el nombre, los botones Llamar y WhatsApp y el enlace Ver todo en Mi equipo, y los Gerentes de Zona cerca de ti.',
+            pie: 'En Cuenta, en «Tu zona y soporte», tu Gerente con Llamar y WhatsApp. Los datos de la imagen son de ejemplo.',
           },
           {
             src: '/docs/tu-gerente-mi-equipo-es.webp',
@@ -3408,9 +3411,11 @@ const es: SeccionDocs[] = [
           'Divoox llega a cada ciudad con un Gerente de Zona: un empresario local que organiza a los conductores, atiende a clientes y negocios, y hace crecer Divoox en su ciudad con el respaldo del equipo de Divoox.',
           'Cuando creas tu cuenta en una ciudad donde todavía no abrimos, tu cuenta queda guardada con tu ciudad. Te avisamos apenas Divoox llegue ahí.',
           'En el inicio de la app ves «¡Gracias por registrarte!» y la invitación «¿Quieres traer Divoox a tu ciudad?». Si tu ciudad ya tiene servicio pero todavía no tiene Gerente de Zona, ves la invitación a hacer crecer Divoox ahí.',
-          'Toca «Puedes ser el Gerente de Zona →» y llena el formulario corto: tu nombre, tu celular o tu correo, tu país y tu ciudad, tu experiencia, si conoces conductores o grupos de taxi o moto, cuánto tiempo puedes dedicarle, si invertirías en publicidad local y el mejor horario para llamarte.',
+          'Arriba del formulario te contamos qué es el cargo: el Gerente de Zona lanza Divoox en su ciudad con su propio capital, para uniformes y chaquetas de su equipo, publicidad en redes y en la calle, eventos y su punto de atención. El capital depende del tamaño de la ciudad, y el monto exacto sale de un estudio que hacemos juntos antes de arrancar. Nunca se le paga nada a Divoox.',
+          'Toca «Puedes ser el Gerente de Zona →» y llena el formulario, casi todo con un toque: tu nombre, tu celular o tu correo, tu país y tu ciudad; tu negocio o cargo más importante, cuántas personas tenías a cargo y por cuántos años; con cuánto crees que se hace el lanzamiento de una app de reparto en tu ciudad; si has pagado publicidad y cuánto en un mes; a cuántos conductores y comercios podrías sumar; si diriges o conoces una línea de taxi o moto; si tienes empresa registrada y local; tu Instagram si quieres; cuándo podrías lanzar, tus horas al día y el mejor horario para llamarte.',
+          'Al final escribes tu plan para los primeros tres meses, con al menos 200 caracteres, y marcas que entiendes que el capital es tuyo.',
           'Lo que escribes se guarda solo: si cierras la app a la mitad, lo encuentras al volver.',
-          'Al enviarlo, el equipo de Divoox lo revisa y te llama en el horario que elegiste. «Ahora no» cierra la invitación y no vuelve a salir.',
+          'Al enviarlo, si dejaste tu correo te llega «Recibimos tu postulación». El equipo de Divoox la revisa con atención y te escribe por el WhatsApp oficial de Divoox o por correo, o te llama en el horario que elegiste. «Ahora no» cierra la invitación y no vuelve a salir.',
           'En la web pasa lo mismo: al entrar a tu cuenta ves la invitación, y el botón abre el formulario de Gerente de Zona con tu ciudad ya escrita.',
         ],
         capturas: [
@@ -3421,13 +3426,18 @@ const es: SeccionDocs[] = [
           },
           {
             src: '/docs/lleva-divoox-formulario-es.webp',
-            alt: 'El formulario Sé el Gerente de Zona de Ciudad de ejemplo, con el nombre, el celular, el correo, el país, la ciudad y la experiencia elegida.',
-            pie: 'El formulario corto, con tu nombre y tu ciudad ya escritos.',
+            alt: 'El formulario Sé el Gerente de Zona de Ciudad de ejemplo, con el texto de arriba sobre el capital propio del lanzamiento, el nombre, el celular y el correo.',
+            pie: 'El formulario, con tu nombre y tu ciudad ya escritos.',
           },
           {
             src: '/docs/lleva-divoox-formulario-2-es.webp',
-            alt: 'La segunda parte del formulario: si conoces conductores, el tiempo que puedes dedicarle, la publicidad local, por qué te interesa y el mejor horario para llamarte.',
-            pie: 'Eliges con un toque; la publicidad va por rangos, sin montos exactos.',
+            alt: 'Tu experiencia y El lanzamiento: el cargo más importante, las personas a cargo, los años, el estimado del lanzamiento en dólares y la publicidad que has pagado.',
+            pie: 'Eliges con un toque; el estimado va en dólares.',
+          },
+          {
+            src: '/docs/lleva-divoox-capital-es.webp',
+            alt: 'El final del formulario: tu plan para los primeros tres meses con el contador de caracteres, y la casilla Entiendo que el capital de lanzamiento es mío.',
+            pie: 'Tu plan en al menos 200 caracteres. Los datos de la imagen son de ejemplo.',
           },
           {
             src: '/docs/lleva-divoox-listo-es.webp',
@@ -3439,38 +3449,40 @@ const es: SeccionDocs[] = [
           '¿Cómo llevo Divoox a mi ciudad?',
           '¿Cómo me postulo para Gerente de Zona?',
           '¿Qué pasa si mi ciudad todavía no tiene Divoox?',
-          '¿Tengo que invertir un monto exacto en publicidad?',
+          '¿Le pago algo a Divoox por llevarla a mi ciudad?',
+          '¿Cuánto capital necesito para llevar Divoox a mi ciudad?',
           '¿Cuándo me llaman?',
         ],
         pasos: [
           'Crea tu cuenta en Divoox con tu ciudad.',
           'En el inicio, toca «Puedes ser el Gerente de Zona →».',
-          'Llena el formulario corto y toca «Enviar».',
-          'Espera la llamada del equipo de Divoox en el horario que elegiste.',
+          'Responde con un toque y escribe tu plan de al menos 200 caracteres.',
+          'Toca «Enviar».',
+          'Espera el mensaje o la llamada del equipo de Divoox.',
         ],
       },
       {
         id: 'zone-group',
         titulo: 'Grupo de tu zona: la bienvenida al registrarte en Divoox Driver',
         resumen:
-          'Al terminar tu registro en Divoox Driver, te damos la bienvenida a Divoox en tu ciudad y te invitamos al grupo de WhatsApp de tu zona, donde el Gerente de Zona te explica cómo empezar. Después lo tienes siempre en Cuenta, en «Grupo de tu zona».',
+          'Después de tu registro en Divoox Driver, al abrir Cuenta te damos la bienvenida a Divoox en tu ciudad y te invitamos al grupo de WhatsApp de tu zona, donde el Gerente de Zona te explica cómo empezar. Después lo tienes siempre en Cuenta, en «Tu zona y soporte».',
         explicacion: [
-          'Cuando terminas de crear tu cuenta, el Inicio te muestra una sola vez «Te damos la bienvenida a Divoox en» y el nombre de tu ciudad. Te cuenta que Divoox está abriendo en tu ciudad y sumando conductores a su equipo.',
+          'Cuando terminas de crear tu cuenta, toca «Cuenta», abajo a la derecha. Ahí ves una sola vez «Te damos la bienvenida a Divoox en» y el nombre de tu ciudad. Te cuenta que Divoox está abriendo en tu ciudad y sumando conductores a su equipo. El Inicio queda libre para tus ofertas.',
           'Toca «Entrar al grupo»: se abre WhatsApp con el grupo de tu zona. Ahí el Gerente de Zona explica cómo empezar a recibir viajes, qué papeles subir y dónde comprar saldo.',
           'Si prefieres entrar después, toca «Ahora no». La ventana no vuelve a salir, ni en tu teléfono ni en otro.',
-          'El grupo queda siempre a mano: abre Cuenta y toca «Grupo de tu zona», arriba de todo.',
+          'El grupo queda siempre a mano: abre Cuenta y toca «Grupo de tu zona», arriba, en «Tu zona y soporte». Ahí también están tu Gerente de Zona con Llamar y WhatsApp y los Gerentes de Zona cerca de ti.',
           'La ventana solo sale si tu zona tiene su grupo de WhatsApp. Si tu ciudad todavía no lo tiene, no ves nada: te atiende tu Gerente de Zona o Soporte Divoox desde «Mi equipo».',
         ],
         capturas: [
           {
             src: '/docs/bienvenida-grupo-driver-es.webp',
-            alt: 'La bienvenida en Divoox Driver al terminar el registro: el ícono de WhatsApp, «Te damos la bienvenida a Divoox en Ciudad Ejemplo», el texto que invita al grupo de la zona y los botones «Entrar al grupo» y «Ahora no».',
-            pie: 'Sale una sola vez, al terminar tu registro. Los datos de la imagen son de ejemplo.',
+            alt: 'La bienvenida en Divoox Driver al abrir Cuenta después del registro: el ícono de WhatsApp, «Te damos la bienvenida a Divoox en Ciudad Ejemplo», el texto que invita al grupo de la zona y los botones «Entrar al grupo» y «Ahora no».',
+            pie: 'Sale una sola vez, al abrir Cuenta después de tu registro. Los datos de la imagen son de ejemplo.',
           },
           {
             src: '/docs/bienvenida-grupo-driver-cuenta-es.webp',
-            alt: 'La pantalla Cuenta de Divoox Driver con «Grupo de tu zona» arriba de todo, con el ícono de WhatsApp y «Divoox en Ciudad Ejemplo, en WhatsApp».',
-            pie: 'Siempre en Cuenta: «Grupo de tu zona».',
+            alt: 'La pantalla Cuenta de Divoox Driver con el bloque «Tu zona y soporte»: «Grupo de tu zona» con el ícono de WhatsApp y «Divoox en Ciudad Ejemplo, en WhatsApp», la tarjeta de tu Gerente de Zona con Llamar y WhatsApp y los Gerentes de Zona cerca de ti.',
+            pie: 'Siempre en Cuenta, en «Tu zona y soporte».',
           },
         ],
         preguntas: [
@@ -3481,6 +3493,7 @@ const es: SeccionDocs[] = [
         ],
         pasos: [
           'Termina tu registro en Divoox Driver.',
+          'Toca «Cuenta», abajo a la derecha.',
           'En la bienvenida, toca «Entrar al grupo».',
           'En WhatsApp, únete al grupo y lee cómo empezar.',
           'Para volver al grupo: Cuenta → «Grupo de tu zona».',
@@ -3849,7 +3862,7 @@ const es: SeccionDocs[] = [
           'El Gerente de Zona comprueba tu nombre, tú le pagas en efectivo y él confirma. Si en tu ciudad se paga en bolívares, el Gerente de Zona te dice cuánto es a la tasa del día.',
           'El saldo entra a tu cuenta en el momento. Te llega un aviso con el número de recibo y la recarga aparece en Ganancias, en «Saldo para comisiones».',
           'Paga solo el monto que vas a recargar. El Gerente de Zona no te cobra nada extra por la recarga. Si alguien te pide más, escríbenos por Ayuda.',
-          'En Ganancias, en tu billetera, «Gerentes de Zona cerca de ti» te muestra al Gerente de Zona de tu ciudad, del más cercano al más lejano, con su dirección, su horario y un botón para escribirles por WhatsApp antes de ir.',
+          'En Ganancias, en tu billetera, «Equipo Divoox de tu ciudad» te muestra al Gerente de Zona y a los Gerentes de Operaciones de tu ciudad que atienden tu vehículo, con su dirección, su horario y un botón para escribirles por WhatsApp antes de ir. También los tienes en Cuenta, en «Tu zona y soporte».',
           'Si el Gerente de Zona se equivocó, puede anular la recarga en sus primeros 10 minutos, siempre que no hayas usado ese saldo. Te llega un aviso y él te devuelve tu dinero en la mano.',
         ],
         capturas: [
@@ -3865,7 +3878,7 @@ const es: SeccionDocs[] = [
           },
           {
             src: '/docs/agente-cerca-es.webp',
-            alt: 'Tarjeta «Gerentes de Zona cerca de ti» en la billetera de Divoox Driver con un Gerente de Zona de ejemplo, su dirección, su horario y el botón de WhatsApp.',
+            alt: 'Tarjeta «Equipo Divoox de tu ciudad» en la billetera de Divoox Driver con un Gerente de Zona de ejemplo, su dirección, su horario y el botón de WhatsApp.',
             pie: 'El Gerente de Zona de tu ciudad, con su WhatsApp.',
           },
         ],
@@ -5606,7 +5619,11 @@ const es: SeccionDocs[] = [
           'Los comercios también: un restaurante, un supermercado, una tienda de repuestos o cualquier negocio que se registre en Divoox Merchant con su código entra a «Mis comercios», dentro de «Mi equipo». Ahí el Gerente de Zona ve cada comercio con su teléfono, si ya está aprobado, si subió sus productos, su saldo y si recibió su primer pedido, con lo que le falta y los botones de WhatsApp y Llamar con el mensaje listo.',
           'El Gerente de Zona es un empresario: invierte su tiempo y sus propios recursos en su operación, su movilidad, su local u oficina, las reuniones con su gente y la publicidad local con la que mueve a su equipo. Cuanto más mueve a su equipo, más personas trabajan con él y más crece lo que gana.',
           'El Gerente de Zona gana el 10 % del saldo que vende y el 15 % de lo que Divoox gana con los conductores de su equipo, mientras sea Gerente de Zona y sin fecha de vencimiento. Todo lo que hace está en el «Manual del Gerente de Zona», en Docs.',
-          'La postulación se hace en un formulario: tus datos, tu zona, si tienes local, tu experiencia y por qué quieres el cargo. Lo que escribes se guarda solo, por si se cierra la página. Al enviarla te llega un correo de confirmación y la Gerencia de Divoox te contacta si tu perfil encaja.',
+          'El Gerente de Zona lanza Divoox en su ciudad con su propio capital: uniformes y chaquetas para su equipo, publicidad en redes y en la calle, eventos y su punto de atención. El capital depende del tamaño de la ciudad: en una ciudad grande es mayor y en una pequeña es menor. El monto exacto sale de un estudio que hacemos juntos antes de arrancar. Ese capital es tuyo, lo inviertes en tu propia operación y nunca se le paga a Divoox: entrar no cuesta nada.',
+          'La postulación se hace en un formulario por partes, casi todo con un toque. Tus datos y tu ciudad. Tu experiencia: tu negocio o cargo más importante, cuántas personas tenías a cargo y por cuántos años. El lanzamiento: con cuánto crees que se hace el lanzamiento de una app de reparto en tu ciudad, y si has pagado publicidad para un negocio y cuánto llegaste a invertir en un mes.',
+          'Después, tu red: a cuántos conductores y a cuántos comercios podrías sumar el primer mes, y si diriges o conoces a algún dueño de línea de taxi o moto (las líneas se invitan a unirse a tu equipo). Tu presencia: si tienes empresa registrada y local u oficina, y tu Instagram si quieres. Y el arranque: cuándo podrías lanzar, cuántas horas al día le dedicas y a qué hora es mejor llamarte.',
+          'Al final cuentas tu plan en pocas líneas: cómo harías que tu ciudad conozca Divoox en los primeros tres meses. Hacen falta al menos 200 caracteres, y el contador debajo te dice cuántos llevas. Marcas que entiendes que el capital es tuyo y envías.',
+          'Lo que escribes se guarda solo, por si se cierra la página. Al enviarla te llega un correo: «Recibimos tu postulación». Revisamos cada una con atención; si tu perfil encaja con tu ciudad, la Gerencia de Divoox te escribe por el WhatsApp oficial de Divoox o por correo para invitarte a una llamada. Puedes responder ahí mismo.',
         ],
         capturas: [
           {
@@ -5620,6 +5637,16 @@ const es: SeccionDocs[] = [
             pie: 'El formulario de postulación, con cada casilla revisada en tu idioma.',
           },
           {
+            src: '/docs/recorrido-web-gerentes-capital-es.webp',
+            alt: 'La parte El lanzamiento del formulario: la pregunta con cuánto crees que se hace el lanzamiento de una app de reparto en tu ciudad, con un monto elegido, y si has pagado publicidad para un negocio.',
+            pie: 'Tu estimado del lanzamiento y la publicidad que has pagado. Los datos son de ejemplo.',
+          },
+          {
+            src: '/docs/recorrido-web-gerentes-plan-es.webp',
+            alt: 'El final del formulario: tu plan para los primeros tres meses con el contador de caracteres en verde, la casilla Entiendo que el capital de lanzamiento es mío y el botón Enviar mi postulación.',
+            pie: 'Tu plan en al menos 200 caracteres, con el contador debajo.',
+          },
+          {
             src: '/docs/recorrido-web-gerentes-enviado-es.webp',
             alt: 'El aviso verde que confirma que Divoox recibió la postulación y envió un correo de confirmación.',
             pie: 'Al enviarla, ves la confirmación y te llega un correo.',
@@ -5630,12 +5657,17 @@ const es: SeccionDocs[] = [
           '¿Cómo me postulo como Gerente de Zona?',
           '¿Necesito vehículo para ser Gerente de Zona?',
           '¿Cómo gana un Gerente de Zona?',
+          '¿Cuánto capital necesito para ser Gerente de Zona?',
+          '¿Le pago algo a Divoox para ser Gerente de Zona?',
+          '¿Qué pongo en el plan de la postulación?',
         ],
         pasos: [
           'Abre divoox.com/gerentes y lee qué hace el cargo.',
-          'Toca «Postularme» y llena el formulario con tus datos y tu zona.',
-          'Marca la casilla de los términos y toca «Enviar mi postulación».',
-          'Revisa tu correo: llega la confirmación. La Gerencia de Divoox te contacta si tu perfil encaja.',
+          'Toca «Postularme» y llena tus datos y tu ciudad.',
+          'Responde con un toque tu experiencia, el lanzamiento, tu red, tu presencia y cuándo podrías lanzar.',
+          'Escribe tu plan para los primeros tres meses, con al menos 200 caracteres.',
+          'Marca las dos casillas y toca «Enviar mi postulación».',
+          'Revisa tu correo: llega la confirmación. Si tu perfil encaja, la Gerencia de Divoox te escribe por WhatsApp o por correo.',
         ],
       },
       {
@@ -10148,7 +10180,7 @@ const en: SeccionDocs[] = [
           'In Divoox Driver you see your Zone Manager from the moment you sign up: their name, Call and WhatsApp, your team WhatsApp group, where to buy balance with their hours, and how to pay them. Where there is no Manager, Divoox Support helps you.',
         explicacion: [
           'Your Zone Manager is the Divoox person in your city: they help you get started, organize your team and sell you balance. You see them under Account → "My team and invitations", at the top, always.',
-          'For your first days, your Manager\'s card also shows at the top of Home, with Call and WhatsApp one tap away. "See all in My team" opens the rest.',
+          'Your Manager\'s card is also in Account, at the top, under "Your zone and support", with Call and WhatsApp one tap away. "See all in My team" opens the rest. Home stays clear for your offers.',
           '"Join the team WhatsApp group" takes you to the group for drivers in your city. Only drivers in the Manager\'s city see that button: if you move to another city, you still see your Manager, but not the group.',
           '"Where to buy balance" shows your Manager\'s address or landmark, their hours and the "Directions" button, which opens your maps app.',
           'You see how to pay your Manager in person at their sales point: cash, card or bank transfer, depending on what they accept. You pay them and the balance arrives instantly.',
@@ -10158,9 +10190,9 @@ const en: SeccionDocs[] = [
         ],
         capturas: [
           {
-            src: '/docs/tu-gerente-inicio-en.webp',
-            alt: 'Divoox Driver home with the Your Zone Manager card at the top: initials, name, Call and WhatsApp buttons and the See all in My team link.',
-            pie: 'For your first days, your Manager shows at the top of Home. Sample data.',
+            src: '/docs/tu-gerente-cuenta-en.webp',
+            alt: 'Divoox Driver Account with the Your zone and support section: your zone group, the Your Zone Manager card with initials, name, Call and WhatsApp buttons and the See all in My team link, and the Zone Managers near you.',
+            pie: 'In Account, under "Your zone and support": your Manager with Call and WhatsApp. Sample data.',
           },
           {
             src: '/docs/tu-gerente-mi-equipo-en.webp',
@@ -10212,9 +10244,11 @@ const en: SeccionDocs[] = [
           'Divoox arrives in each city with a Zone Manager: a local entrepreneur who organizes drivers, looks after customers and businesses, and grows Divoox in their city with the backing of the Divoox team.',
           'When you create your account in a city where we have not opened yet, your account is saved with your city. We let you know as soon as Divoox arrives there.',
           'On the app home screen you see “Thanks for signing up!” and the invitation “Want to bring Divoox to your city?”. If your city already has service but no Zone Manager yet, you see the invitation to grow Divoox there.',
-          'Tap “You can be the Zone Manager →” and fill out the short form: your name, your mobile number or email, your country and city, your experience, whether you know drivers or taxi or motorcycle groups, how much time you can dedicate, whether you would invest in local advertising, and the best time to call you.',
+          'At the top of the form we explain the role: the Zone Manager launches Divoox in their city with their own capital, for their team’s uniforms and jackets, advertising on social media and on the street, events and their service point. The capital depends on the size of the city, and the exact amount comes from a study we do together before starting. Nothing is ever paid to Divoox.',
+          'Tap “You can be the Zone Manager →” and fill out the form, almost all of it with a tap: your name, your mobile number or email, your country and city; your most important business or role, how many people you managed and for how many years; how much you think it takes to launch a delivery app in your city; whether you have paid for advertising and how much in a month; how many drivers and businesses you could bring; whether you run or know a taxi or motorcycle-taxi line; whether you have a registered company and a shop; your Instagram if you like; when you could launch, your hours a day and the best time to call you.',
+          'At the end you write your plan for the first three months, with at least 200 characters, and check that you understand the capital is yours.',
           'What you type is saved automatically: if you close the app halfway, it is there when you come back.',
-          'Once you send it, the Divoox team reviews it and calls you at the time you chose. “Not now” closes the invitation and it does not come back.',
+          'Once you send it, if you left your email you get “We received your application.” The Divoox team reviews it carefully and writes to you on the official Divoox WhatsApp or by email, or calls you at the time you chose. “Not now” closes the invitation and it does not come back.',
           'The same happens on the web: when you open your account you see the invitation, and the button opens the Zone Manager form with your city already filled in.',
         ],
         capturas: [
@@ -10225,13 +10259,18 @@ const en: SeccionDocs[] = [
           },
           {
             src: '/docs/lleva-divoox-formulario-en.webp',
-            alt: 'The Be the Zone Manager for Sample City form, with name, mobile number, email, country, city and the chosen experience.',
-            pie: 'The short form, with your name and city already filled in.',
+            alt: 'The Be the Zone Manager for Sample City form, with the text at the top about the launch capital of their own, name, mobile number and email.',
+            pie: 'The form, with your name and city already filled in.',
           },
           {
             src: '/docs/lleva-divoox-formulario-2-en.webp',
-            alt: 'The second part of the form: whether you know drivers, the time you can dedicate, local advertising, why you are interested and the best time to call you.',
-            pie: 'You choose with a tap; advertising goes by ranges, with no exact amounts.',
+            alt: 'Your experience and The launch: most important role, people managed, years, the launch estimate in US dollars and the advertising you have paid for.',
+            pie: 'You choose with a tap; the estimate is in US dollars.',
+          },
+          {
+            src: '/docs/lleva-divoox-capital-en.webp',
+            alt: 'The end of the form: your plan for the first three months with the character counter, and the box I understand the launch capital is mine.',
+            pie: 'Your plan in at least 200 characters. The data in the image is sample data.',
           },
           {
             src: '/docs/lleva-divoox-listo-en.webp',
@@ -10243,38 +10282,40 @@ const en: SeccionDocs[] = [
           'How do I bring Divoox to my city?',
           'How do I apply to be a Zone Manager?',
           'What happens if Divoox is not in my city yet?',
-          'Do I have to invest an exact amount in advertising?',
+          'Do I pay Divoox anything to bring it to my city?',
+          'How much capital do I need to bring Divoox to my city?',
           'When will you call me?',
         ],
         pasos: [
           'Create your Divoox account with your city.',
           'On the home screen, tap “You can be the Zone Manager →”.',
-          'Fill out the short form and tap “Send”.',
-          'Wait for the Divoox team to call you at the time you chose.',
+          'Answer with a tap and write your plan of at least 200 characters.',
+          'Tap “Send”.',
+          'Wait for the Divoox team’s message or call.',
         ],
       },
       {
         id: 'zone-group',
         titulo: 'Your zone group: the welcome when you sign up for Divoox Driver',
         resumen:
-          'When you finish signing up for Divoox Driver, we welcome you to Divoox in your city and invite you to your zone WhatsApp group, where the Zone Manager explains how to get started. After that it is always under Account, in "Your zone group".',
+          'After you sign up for Divoox Driver, when you open Account we welcome you to Divoox in your city and invite you to your zone WhatsApp group, where the Zone Manager explains how to get started. After that it is always under Account, in "Your zone and support".',
         explicacion: [
-          'When you finish creating your account, Home shows "Welcome to Divoox in" and your city name, once. It tells you Divoox is opening in your city and adding drivers to its team.',
+          'When you finish creating your account, tap "Account" at the bottom right. There you see "Welcome to Divoox in" and your city name, once. It tells you Divoox is opening in your city and adding drivers to its team. Home stays clear for your offers.',
           'Tap "Join the group": WhatsApp opens with your zone group. There the Zone Manager explains how to start getting trips, which documents to upload and where to buy balance.',
           'If you would rather join later, tap "Not now". The screen does not show again, on your phone or any other.',
-          'The group is always at hand: open Account and tap "Your zone group", at the top.',
+          'The group is always at hand: open Account and tap "Your zone group", at the top, under "Your zone and support". Your Zone Manager with Call and WhatsApp and the Zone Managers near you are there too.',
           'The screen only shows if your zone has its WhatsApp group. If your city does not have one yet, you see nothing: your Zone Manager or Divoox Support helps you from "My team".',
         ],
         capturas: [
           {
             src: '/docs/bienvenida-grupo-driver-en.webp',
-            alt: 'The welcome in Divoox Driver after sign-up: the WhatsApp icon, "Welcome to Divoox in Sample City", the text inviting you to the zone group and the "Join the group" and "Not now" buttons.',
-            pie: 'It shows once, when you finish signing up. The data in the image is sample data.',
+            alt: 'The welcome in Divoox Driver when you open Account after sign-up: the WhatsApp icon, "Welcome to Divoox in Sample City", the text inviting you to the zone group and the "Join the group" and "Not now" buttons.',
+            pie: 'It shows once, when you open Account after signing up. The data in the image is sample data.',
           },
           {
             src: '/docs/bienvenida-grupo-driver-cuenta-en.webp',
-            alt: 'The Account screen in Divoox Driver with "Your zone group" at the top, with the WhatsApp icon and "Divoox Sample City, on WhatsApp".',
-            pie: 'Always under Account: "Your zone group".',
+            alt: 'The Account screen in Divoox Driver with the Your zone and support section: "Your zone group" with the WhatsApp icon and "Divoox Sample City, on WhatsApp", your Zone Manager card with Call and WhatsApp, and the Zone Managers near you.',
+            pie: 'Always under Account, in "Your zone and support".',
           },
         ],
         preguntas: [
@@ -10285,6 +10326,7 @@ const en: SeccionDocs[] = [
         ],
         pasos: [
           'Finish signing up in Divoox Driver.',
+          'Tap "Account" at the bottom right.',
           'On the welcome screen, tap "Join the group".',
           'In WhatsApp, join the group and read how to get started.',
           'To go back to the group: Account → "Your zone group".',
@@ -10653,7 +10695,7 @@ const en: SeccionDocs[] = [
           'The Zone Manager checks your name, you pay in cash, and they confirm. If your city pays in local currency, the Zone Manager tells you the amount at the day’s rate.',
           'The balance reaches your account right away. You get a notification with the receipt number, and the top-up shows under Earnings, in “Balance for fees.”',
           'Pay only the amount you’re adding. The Zone Manager doesn’t charge you anything extra for the top-up. If someone asks for more, message us through Help.',
-          'Under Earnings, in your wallet, “Zone Managers near you” shows the Zone Manager in your city from nearest to farthest, with their address, hours and a button to message them on WhatsApp before you go.',
+          'Under Earnings, in your wallet, “Divoox team in your city” shows the Zone Manager and the Operations Managers in your city who serve your vehicle, with their address, hours and a button to message them on WhatsApp before you go. They are also in Account, under “Your zone and support”.',
           'If the Zone Manager made a mistake, they can reverse the top-up within its first 10 minutes, as long as you haven’t used that balance. You get a notification and they hand your money back.',
         ],
         capturas: [
@@ -10669,7 +10711,7 @@ const en: SeccionDocs[] = [
           },
           {
             src: '/docs/agente-cerca-en.webp',
-            alt: 'The “Zone Managers near you” card in the Divoox Driver wallet with a sample Zone Manager, their address, hours and the WhatsApp button.',
+            alt: 'The “Divoox team in your city” card in the Divoox Driver wallet with a sample Zone Manager, their address, hours and the WhatsApp button.',
             pie: 'The Zone Manager in your city, with their WhatsApp.',
           },
         ],
@@ -12408,7 +12450,11 @@ const en: SeccionDocs[] = [
           'Businesses too: a restaurant, a supermarket, an auto parts store or any business that signs up in Divoox Merchant with their code joins “My businesses,” inside “My team.” There the Zone Manager sees each business with its phone number, whether it’s approved, whether it uploaded its products, its balance and whether it got its first order, with what’s missing and WhatsApp and Call buttons with the message ready.',
           'A Zone Manager is an entrepreneur: they invest their own time and resources in their operation, from getting around and their shop or office to meetings with their people and the local advertising that keeps their team moving. The more they move their team, the more people work with them and the more their earnings grow.',
           'A Zone Manager earns 10% of the balance they sell and 15% of what Divoox earns from the drivers on their team, for as long as they are Zone Manager and with no end date. Everything they do is in the “Zone Manager handbook,” in Docs.',
-          'You apply with a form: your details, your area, whether you have a shop, your experience and why you want the role. What you type is saved automatically in case the page closes. When you send it, you get a confirmation email, and Divoox Management contacts you if your profile is a fit.',
+          'The Zone Manager launches Divoox in their city with their own capital: uniforms and jackets for their team, advertising on social media and on the street, events and their service point. The capital depends on the size of the city: in a large city it is higher and in a small one it is lower. The exact amount comes from a study we do together before starting. That capital is yours, you invest it in your own operation and it is never paid to Divoox: joining costs nothing.',
+          'You apply with a form in parts, almost all of it with a tap. Your details and your city. Your experience: your most important business or role, how many people you managed and for how many years. The launch: how much you think it takes to launch a delivery app in your city, and whether you have paid for advertising for a business and how much you invested in one month, at most.',
+          'Then your network: how many drivers and how many businesses you could bring in the first month, and whether you run, or know the owner of, a taxi or motorcycle-taxi line (lines are invited to join your team). Your presence: whether you have a registered company and a shop or office, and your Instagram if you like. And getting started: when you could launch, how many hours a day you can dedicate and the best time to call you.',
+          'At the end you share your plan in a few lines: how you would make your city know Divoox in the first three months. It takes at least 200 characters, and the counter below tells you how many you have. You check that you understand the capital is yours and send it.',
+          'What you type is saved automatically in case the page closes. When you send it, you get an email: “We received your application.” We review each one carefully; if your profile is a fit for your city, Divoox Management writes to you on the official Divoox WhatsApp or by email to invite you to a call. You can reply right there.',
         ],
         capturas: [
           {
@@ -12422,6 +12468,16 @@ const en: SeccionDocs[] = [
             pie: 'The application form, with every field checked in your language.',
           },
           {
+            src: '/docs/recorrido-web-gerentes-capital-en.webp',
+            alt: 'The launch part of the form: the question how much do you think it takes to launch a delivery app in your city, with an amount chosen, and whether you have paid for advertising for a business.',
+            pie: 'Your launch estimate and the advertising you have paid for. The data is sample data.',
+          },
+          {
+            src: '/docs/recorrido-web-gerentes-plan-en.webp',
+            alt: 'The end of the form: your plan for the first three months with the character counter in green, the box I understand the launch capital is mine and the Send my application button.',
+            pie: 'Your plan in at least 200 characters, with the counter below.',
+          },
+          {
             src: '/docs/recorrido-web-gerentes-enviado-en.webp',
             alt: 'The green notice confirming that Divoox received the application and sent a confirmation email.',
             pie: 'Once you send it, you see the confirmation and get an email.',
@@ -12432,12 +12488,17 @@ const en: SeccionDocs[] = [
           'How do I apply to be a Zone Manager?',
           'Do I need a vehicle to be a Zone Manager?',
           'How does a Zone Manager earn?',
+          'How much capital do I need to be a Zone Manager?',
+          'Do I pay Divoox anything to be a Zone Manager?',
+          'What do I write in the application plan?',
         ],
         pasos: [
           'Open divoox.com/zone-managers and read what the role involves.',
-          'Tap “Apply now” and fill out the form with your details and your area.',
-          'Check the terms box and tap “Send my application.”',
-          'Check your email for the confirmation. Divoox Management will contact you if your profile is a fit.',
+          'Tap “Apply now” and fill in your details and your city.',
+          'Answer with a tap: your experience, the launch, your network, your presence and when you could launch.',
+          'Write your plan for the first three months, with at least 200 characters.',
+          'Check both boxes and tap “Send my application.”',
+          'Check your email for the confirmation. If your profile is a fit, Divoox Management writes to you on WhatsApp or by email.',
         ],
       },
       {
@@ -13744,6 +13805,10 @@ function conExtras(secciones: SeccionDocs[], idioma: Idioma): SeccionDocs[] {
   const vf = idioma === 'es' ? GUIAS_VIAJES_FIJOS.es : GUIAS_VIAJES_FIJOS.en;
   const fijosPasajero = VIAJES_FIJOS_PUBLICADA ? [vf.confianza, vf.fijos] : [];
   const fijosConductor = VIAJES_FIJOS_PUBLICADA ? [vf.conductor] : [];
+  // C-VIAJE-DIRECTO: pedir directo con el código del conductor (pasajero) y «Tu código» (conductor).
+  const vd = idioma === 'es' ? GUIAS_VIAJE_DIRECTO.es : GUIAS_VIAJE_DIRECTO.en;
+  const directoPasajero = VIAJE_DIRECTO_PUBLICADA ? [vd.pasajero] : [];
+  const directoConductor = VIAJE_DIRECTO_PUBLICADA ? [vd.conductor] : [];
   // C-LINEAS-TAXI: «Registra tu línea» y «Tu línea en Divoox Driver», con capturas reales (ver lineas.ts).
   const lin = idioma === 'es' ? GUIAS_LINEAS.es : GUIAS_LINEAS.en;
   const lineasDocs = LINEAS_PUBLICADA ? [lin.registro, lin.conductor] : [];
@@ -13761,6 +13826,8 @@ function conExtras(secciones: SeccionDocs[], idioma: Idioma): SeccionDocs[] {
   const aguinaldo = idioma === 'es' ? GUIAS_AGUINALDO.es : GUIAS_AGUINALDO.en;
   // C-AVISOS-VIAJE: qué avisos recibe el pasajero en cada paso de su viaje.
   const avisosViaje = idioma === 'es' ? GUIA_AVISOS_VIAJE.es : GUIA_AVISOS_VIAJE.en;
+  // C-LLEGUE-LEJOS-HONESTO: «Tu conductor dice que llegó, pero se ve lejos» (pasajero).
+  const llegueLejos = idioma === 'es' ? GUIA_LLEGUE_LEJOS.es : GUIA_LLEGUE_LEJOS.en;
   // C-CANCELACION-JUSTA: cuándo es gratis cancelar y cómo cobra el conductor las cancelaciones.
   const cancelacion = idioma === 'es' ? GUIAS_CANCELACION.es : GUIAS_CANCELACION.en;
   // C-AVISOS-COMIDA y C-SALDO-BAJO: «Qué avisos recibes», una guía por actor.
@@ -13821,6 +13888,10 @@ function conExtras(secciones: SeccionDocs[], idioma: Idioma): SeccionDocs[] {
   const rf = idioma === 'es' ? GUIAS_REFRIGERADO.es : GUIAS_REFRIGERADO.en;
   const refrigeradoCliente = REFRIGERADO_PUBLICADA ? [rf.cliente] : [];
   const refrigeradoConductor = REFRIGERADO_PUBLICADA ? [rf.conductor] : [];
+  // C-AMBULANCIA: llamar a una ambulancia y registrar la ambulancia en Driver, con capturas reales.
+  const amb = idioma === 'es' ? GUIAS_AMBULANCIA.es : GUIAS_AMBULANCIA.en;
+  const ambulanciaCliente = AMBULANCIA_PUBLICADA ? [amb.cliente] : [];
+  const ambulanciaConductor = AMBULANCIA_PUBLICADA ? [amb.conductor] : [];
   // C-VIAJE-TERCERO: «Pide un viaje para otra persona» (quien pide, la persona sin app y Driver).
   const paraOtraPersona = VIAJE_TERCERO_PUBLICADA
     ? [idioma === 'es' ? GUIA_VIAJE_TERCERO.es : GUIA_VIAJE_TERCERO.en]
@@ -13841,6 +13912,7 @@ function conExtras(secciones: SeccionDocs[], idioma: Idioma): SeccionDocs[] {
           ...aguaCliente,
           idioma === 'es' ? GUIA_CARGA.es : GUIA_CARGA.en,
           ...refrigeradoCliente,
+          ...ambulanciaCliente,
           ...motocarroCliente,
           ...motocargaCliente,
           ...destinoPasajero,
@@ -13849,6 +13921,7 @@ function conExtras(secciones: SeccionDocs[], idioma: Idioma): SeccionDocs[] {
           ...paraOtraPersona,
           espera,
           avisosViaje,
+          llegueLejos,
           cancelacion.pasajero,
           avisosActor.cliente,
           ...tarifaPasajero,
@@ -13857,6 +13930,7 @@ function conExtras(secciones: SeccionDocs[], idioma: Idioma): SeccionDocs[] {
           ...precioZona,
           ...mismaRuta,
           ...fijosPasajero,
+          ...directoPasajero,
           ...peruPasajero,
           ...de(s.id),
         ],
@@ -13877,6 +13951,7 @@ function conExtras(secciones: SeccionDocs[], idioma: Idioma): SeccionDocs[] {
           ...carro.conductor,
           ...camionetaConductor,
           ...refrigeradoConductor,
+          ...ambulanciaConductor,
           ...aguaDriver,
           ...anuncioFlota,
           ...motocarroConductor,
@@ -13888,6 +13963,7 @@ function conExtras(secciones: SeccionDocs[], idioma: Idioma): SeccionDocs[] {
           ...tarifaConductor,
           aguinaldo.conductor,
           ...fijosConductor,
+          ...directoConductor,
           ...lineasDocs,
           ...socioFlotaDocs,
           ...peruConductor,

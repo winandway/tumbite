@@ -19,6 +19,7 @@ import {
   FilaLista,
   Icono,
   LETRA,
+  MarcaDeAgua,
   RADIO,
   SOMBRA,
   alSalirTelefono,
@@ -288,6 +289,8 @@ function Detalle({ id, alVolver }: { id: string; alVolver: () => void }) {
         </Tarjeta>
       ) : null}
       {!r && error ? <Text style={{ color: C.primario }}>{error}</Text> : null}
+      {/* C-MARCA-DE-AGUA: el recibo se captura y se pasa; toda captura lleva el isotipo. */}
+      <MarcaDeAgua testID="recibo-marca-de-agua" />
     </View>
   );
 }

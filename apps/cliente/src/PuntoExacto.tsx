@@ -347,7 +347,7 @@ export function PuntoExacto({
           </>
         ) : null}
         <Boton
-          texto={t.confirmar}
+          texto={tipo === 'encuentro' ? t.confirmarRecogida : t.confirmar}
           testID="punto-exacto-confirmar"
           alTocar={() => {
             const p = centro ?? abre;

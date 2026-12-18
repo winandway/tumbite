@@ -9,10 +9,10 @@ import { describe, expect, it } from 'vitest';
  * la acción; la consulta de fondo solo borra el suyo.
  */
 const fuente = readFileSync(join(__dirname, 'Inicio.tsx'), 'utf8');
-const cargar = fuente.slice(
-  fuente.indexOf('const cargar = useCallback('),
-  fuente.indexOf('}, [api]);', fuente.indexOf('const cargar = useCallback(')),
-);
+// Hasta el cierre del useCallback (en una línea o, con varias dependencias, en la suya).
+const desde = fuente.indexOf('const cargar = useCallback(');
+const fin = /\n {2}\);\n|\}, \[api\]\);/.exec(fuente.slice(desde));
+const cargar = desde < 0 || !fin ? '' : fuente.slice(desde, desde + fin.index);
 
 describe('el error de una acción no lo borra la consulta de fondo', () => {
   it('cargar no toca el error de las acciones', () => {

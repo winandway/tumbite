@@ -64,11 +64,13 @@ export function puedeDecirNoPuedo(s: SalidaAgenda, ahora = new Date()): boolean 
 const TEXTOS = {
   es: {
     confianza: 'Cliente de confianza · solo para ti',
+    directo: 'Te pidió con tu código · solo para ti · cobra solo el precio de Divoox',
     fijo: 'Viaje fijo',
     menor: (n: string) => `Recoges a un menor: ${n}. Pide su PIN`,
   },
   en: {
     confianza: 'Trusted rider · just for you',
+    directo: 'Requested with your code · just for you · charge only the Divoox price',
     fijo: 'Regular ride',
     menor: (n: string) => `You’re picking up a minor: ${n}. Ask for their PIN`,
   },
@@ -76,12 +78,13 @@ const TEXTOS = {
 
 /** Las líneas que la oferta y el viaje en curso muestran arriba, en este orden. */
 export function textoOfertaConfianza(
-  o: { deConfianza?: boolean; viajeFijo?: boolean; menor?: string | null },
+  o: { deConfianza?: boolean; directo?: boolean; viajeFijo?: boolean; menor?: string | null },
   idioma: 'es' | 'en',
 ): string[] {
   const t = idioma === 'en' ? TEXTOS.en : TEXTOS.es;
   return [
-    o.deConfianza ? t.confianza : '',
+    // C-VIAJE-DIRECTO: el pasajero que tiene al lado lo pidió con su código.
+    o.deConfianza ? (o.directo ? t.directo : t.confianza) : '',
     o.viajeFijo ? t.fijo : '',
     o.menor ? t.menor(o.menor) : '',
   ].filter(Boolean);
@@ -92,10 +95,17 @@ export function textoOfertaConfianza(
  * oferta exclusiva, para que el conductor le dé prioridad de un vistazo. Nada si no es de confianza.
  */
 export function rotuloClienteFijo(
-  o: { deConfianza?: boolean; clienteNombre?: string | null },
+  o: { deConfianza?: boolean; directo?: boolean; clienteNombre?: string | null },
   idioma: 'es' | 'en',
 ): string | null {
   if (!o.deConfianza) return null;
-  const base = idioma === 'en' ? 'Regular rider' : 'Cliente fijo';
+  // C-VIAJE-DIRECTO (17 dic 2026): «Viaje directo: Marta» cuando lo pidió con su código.
+  const base = o.directo
+    ? idioma === 'en'
+      ? 'Direct ride'
+      : 'Viaje directo'
+    : idioma === 'en'
+      ? 'Regular rider'
+      : 'Cliente fijo';
   return o.clienteNombre ? `${base}: ${o.clienteNombre}` : base;
 }

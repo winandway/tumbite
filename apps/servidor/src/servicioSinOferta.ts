@@ -1,6 +1,7 @@
 import { CARROCERIAS, carroceriaHaceCarga } from '@tumbite/compartido';
 import type { Env } from './env';
 import { sqlAptos } from './aprobadosNoElegibles';
+import { recordar } from './memoriaCorta';
 import { notificar } from './notificaciones';
 
 /**
@@ -14,14 +15,22 @@ export const MENSAJE_SIN_RESTAURANTES =
 
 /** ¿Hay algún restaurante aprobado en la zona del conductor? (una lectura por índice). */
 export async function hayRestaurantesDelConductor(db: D1Database, conductorId: string) {
-  return Boolean(
-    await db
-      .prepare(
-        `SELECT 1 FROM restaurantes r JOIN repartidores d ON d.usuario_id = ?
+  // C-DRIVER-LIVIANO: el «sí» sale de la memoria corta; el «no» se lee siempre, para que el primer
+  // restaurante aprobado de la zona deje conectarse a Comida en el acto (nunca un minuto después).
+  return recordar(
+    `hay_restaurantes:${conductorId}`,
+    async () =>
+      Boolean(
+        await db
+          .prepare(
+            `SELECT 1 FROM restaurantes r JOIN repartidores d ON d.usuario_id = ?
           WHERE r.zona_id = d.zona_id AND r.estado = 'aprobado' LIMIT 1`,
-      )
-      .bind(conductorId)
-      .first(),
+          )
+          .bind(conductorId)
+          .first(),
+      ),
+    undefined,
+    (hay) => hay,
   );
 }
 
@@ -64,7 +73,19 @@ export async function avisarComidaAbierta(env: Env, db: D1Database, zonaId: stri
  * que el cliente solo puede pedir si en la zona hay quien los tome: Envíos estaba abierto y con tarifa
  * en Tucaní, nadie lo tomaba y la app de clientes lo ofrecía igual (el pedido quedaba «buscando»).
  */
-export const SERVICIOS_CON_CONDUCTOR = new Set(['envios', 'carga', 'motocarga', 'motocarro']);
+export const SERVICIOS_CON_CONDUCTOR = new Set([
+  'envios',
+  'carga',
+  'motocarga',
+  'motocarro',
+  // C-AMBULANCIA (17 dic 2026): se ofrece solo donde hay una ambulancia aprobada y disponible.
+  'ambulancia',
+]);
+
+/** C-AMBULANCIA: ¿hay en la zona una ambulancia aprobada, disponible y con celular? */
+export const SQL_HAY_AMBULANCIA = `SELECT 1 FROM ambulancias a JOIN vehiculos v ON v.id = a.vehiculo_id
+   WHERE a.zona_id = ? AND a.disponible = 1 AND a.telefono != '' AND v.estado = 'aprobado'
+     AND v.carroceria = 'ambulancia' LIMIT 1`;
 
 /**
  * ¿Hay en la zona al menos un conductor que el reparto tomaría para ese servicio con solo abrir
@@ -113,6 +134,8 @@ export function olvidarQuienLoTome(db: D1Database) {
 }
 
 async function consultarQuienLoTome(db: D1Database, zonaId: string, servicioId: string) {
+  if (servicioId === 'ambulancia')
+    return Boolean(await db.prepare(SQL_HAY_AMBULANCIA).bind(zonaId).first());
   const aptos = sqlAptos(undefined, 'dz');
   // C-MOTOCARGA: en Motocarga hace falta una motocarga o un motocarro (la vista solo mira el tipo
   // «moto»). C-MOTOCARRO: en Motocarro, un motocarro.

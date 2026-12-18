@@ -4,7 +4,12 @@ import { abrirCaracas } from './pruebas/motoVe';
 import { mundo } from './pruebas/ayuda';
 import { VERSION_AVISO_IA } from './avisoIaVersion';
 import type { Env } from './env';
-import { ROBOT_ID, correrRobotIdentidad } from './robotIdentidad';
+import {
+  CONDUCTORES_POR_VUELTA,
+  ROBOT_ID,
+  correrRobotIdentidad,
+  escogerParaVuelta,
+} from './robotIdentidad';
 
 /**
  * C-ROBOT-IDENTIDAD (30 nov 2026, roadmap 0.5): el robot aprueba la identidad SOLO cuando todo está en
@@ -182,6 +187,37 @@ describe('C-ROBOT-IDENTIDAD', () => {
     expect(estados).toEqual(['aprobado', 'pendiente']);
   });
 
+  // C-TOPE-ROBOT-POR-CONDUCTOR (16 dic 2026, caso de Isaías Villanueva): las fotos del vehículo y los
+  // papeles de quien YA está verificado no gastan el tope de identidades.
+  it('el tope cuenta identidades de conductores distintos, no cada papel aprobado', async () => {
+    const e = await escenario();
+    const nuevo = await e.conductor('Identidad Nueva');
+    await e.equipo('PUT', '/datos/admin/robot-identidad', {
+      activo: false,
+      topeHora: 1,
+      muestraDia: 5,
+    });
+    // En la última hora el robot aprobó dos papeles de otra persona ya verificada.
+    for (const detalle of ['foto_frente,foto_placa', 'licencia'])
+      await e.m.DB.prepare(
+        "INSERT INTO kyc_auto_decisiones (id, conductor_id, que, clave, detalle) VALUES (?, 'ya-verificado', 'aprobo', '', ?)",
+      )
+        .bind(crypto.randomUUID(), detalle)
+        .run();
+    await e.m.DB.prepare(
+      `UPDATE config SET valor = '{"activo":true,"topeHora":1,"muestraDia":5}' WHERE clave = 'robot_identidad'`,
+    ).run();
+    const r = await correrRobotIdentidad({ DB: e.m.DB, ...e.m.extra } as unknown as Env, e.m.DB);
+    expect(r.tope).toBe(false);
+    expect(r.aprobadas).toEqual([nuevo.id]);
+    expect((await e.kyc(nuevo.id))?.estado).toBe('aprobado');
+    // Y esa identidad sí gasta el tope de una por hora: la siguiente espera.
+    const otra = await e.conductor('Identidad Siguiente');
+    const r2 = await correrRobotIdentidad({ DB: e.m.DB, ...e.m.extra } as unknown as Env, e.m.DB);
+    expect(r2.tope).toBe(true);
+    expect((await e.kyc(otra.id))?.estado).toBe('pendiente');
+  });
+
   it('al instante: solo mira a la persona que acaba de enviar', async () => {
     const e = await escenario();
     const a = await e.conductor('Conductor Uno');
@@ -268,12 +304,61 @@ describe('C-ROBOT-IDENTIDAD', () => {
         .map((x: { id: string }) => x.id)
         .sort();
     expect(await ids('estado=no_pueden&revision=aprobo')).toEqual([verde.id]);
-    expect(await ids('estado=por_revisar&revision=aprobo')).toEqual([]);
-    expect(await ids('estado=por_revisar&revision=dudas')).toEqual([duda.id, otraCara.id].sort());
+    // C-DOS-BANDEJAS: quien espera su identidad (con dudas) está en «Cuentas nuevas».
+    expect(await ids('estado=cuentas_nuevas&revision=aprobo')).toEqual([]);
+    expect(await ids('estado=cuentas_nuevas&revision=dudas')).toEqual(
+      [duda.id, otraCara.id].sort(),
+    );
     expect(await ids('estado=sin_enviar&revision=aprobo')).toEqual([]);
     const totales = (await e.equipo('GET', '/datos/admin/kyc?cuentas=todas&revision=aprobo')).datos
       .totales;
     expect(totales.no_pueden).toBe(1);
+    expect(totales.cuentas_nuevas).toBe(0);
     expect(totales.por_revisar).toBe(0);
+  });
+});
+
+/**
+ * C-ROBOT-SIN-OLVIDADOS (17 dic 2026, Richard: «el robot no hace nada, tengo que aceptar a mano licencias y
+ * documentos»): el robot SÍ aprobaba licencias, seguros y fotos del vehículo (en un día: 60 identidades, 49
+ * licencias, 23 seguros), pero cada hora solo miraba a las 30 personas más nuevas. Con 42 en las dos
+ * bandejas, las 12 más viejas nunca entraban: un seguro en verde y vigente llevaba cinco días esperando. Ahora
+ * la mitad de la vuelta es lo más nuevo y la otra mitad rota por el resto.
+ */
+describe('C-ROBOT-SIN-OLVIDADOS: nadie queda sin que el robot lo mire', () => {
+  const gente = (n: number) =>
+    Array.from({ length: n }, (_, i) => `p${String(i + 1).padStart(2, '0')}`);
+
+  it('con más gente que el cupo, lo más nuevo siempre entra y en pocas vueltas pasan TODOS', () => {
+    const filas = gente(42);
+    const vistos = new Set<string>();
+    for (let vuelta = 0; vuelta < 4; vuelta++) {
+      const v = escogerParaVuelta(filas, CONDUCTORES_POR_VUELTA, vuelta);
+      expect(v).toHaveLength(CONDUCTORES_POR_VUELTA);
+      expect(new Set(v).size).toBe(v.length);
+      // Lo que acaba de llegar (las 15 más nuevas) se mira en TODAS las vueltas.
+      expect(v.slice(0, 15)).toEqual(filas.slice(0, 15));
+      for (const p of v) vistos.add(p);
+    }
+    expect([...vistos].sort()).toEqual(filas);
+  });
+
+  it('la más vieja de 42 se alcanza en la segunda vuelta (antes, nunca)', () => {
+    const filas = gente(42);
+    const alcanzada = [0, 1, 2].some((v) =>
+      escogerParaVuelta(filas, CONDUCTORES_POR_VUELTA, v).includes('p42'),
+    );
+    expect(alcanzada).toBe(true);
+    // El corte viejo (los primeros 30) jamás la incluía.
+    expect(filas.slice(0, CONDUCTORES_POR_VUELTA)).not.toContain('p42');
+  });
+
+  it('con gente de sobra o justo el cupo, mira a todos tal cual; sin nadie, no falla', () => {
+    expect(escogerParaVuelta(gente(10), CONDUCTORES_POR_VUELTA, 5)).toEqual(gente(10));
+    expect(escogerParaVuelta(gente(30), CONDUCTORES_POR_VUELTA, 9)).toEqual(gente(30));
+    expect(escogerParaVuelta([], CONDUCTORES_POR_VUELTA, 3)).toEqual([]);
+    // Una vuelta rara (negativa o con decimales) no rompe nada.
+    expect(escogerParaVuelta(gente(40), 30, -3)).toHaveLength(30);
+    expect(escogerParaVuelta(gente(40), 30, 2.7)).toHaveLength(30);
   });
 });

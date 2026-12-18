@@ -1,4 +1,5 @@
 /* eslint-disable security/detect-object-injection -- índices sobre los textos fijos de la pantalla */
+import { ListaCasos, TarjetaCaso } from '../armazon/Piezas';
 import { Insignia } from '../diseno/Insignia';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
@@ -366,8 +367,8 @@ const TA = {
     pendientes: 'Pendientes de revisar',
     sin: 'No hay recargas pendientes.',
     verFoto: 'Ver comprobante',
-    acreditar: 'Acreditar',
-    rechazar: 'Rechazar',
+    acreditar: (quien: string) => `Acreditar a ${quien}`,
+    rechazar: (quien: string) => `Rechazar la recarga de ${quien}`,
     motivoRechazo: 'Motivo del rechazo',
     opciones: 'Más opciones',
     acreditada: 'Acreditada.',
@@ -390,8 +391,8 @@ const TA = {
     pendientes: 'Waiting for review',
     sin: 'No top-ups waiting.',
     verFoto: 'View receipt',
-    acreditar: 'Credit',
-    rechazar: 'Decline',
+    acreditar: (quien: string) => `Credit ${quien}`,
+    rechazar: (quien: string) => `Decline ${quien}’s top-up`,
     motivoRechazo: 'Reason for declining',
     opciones: 'More options',
     acreditada: 'Credited.',
@@ -521,28 +522,43 @@ export function RecargasLocalesAdmin({ idioma }: { idioma: 'es' | 'en' }) {
       {lista === null ? null : lista.length === 0 ? (
         <p className="pista">{t.sin}</p>
       ) : (
-        <ul className="super-lista">
+        <ListaCasos testId="recargas-locales-pendientes">
           {lista.map((r) => (
-            <li key={r.id}>
-              <strong>{r.empresa}</strong> · {r.pais} · {formatearMonto(r.monto, r.moneda, idioma)}{' '}
-              · {TEXTOS_RECARGA_LOCAL[idioma].metodos[r.metodo] ?? r.metodo} · {r.referencia} ·{' '}
-              {fechaHoraLocal(r.creadoEn, idioma)} ·{' '}
-              <a
-                href={`/datos/admin/finanzas/recargas-locales/${r.id}/comprobante`}
-                target="_blank"
-                rel="noopener noreferrer"
-              >
-                {t.verFoto}
-              </a>{' '}
-              <button type="button" className="boton" onClick={() => void acreditar(r.id)}>
-                {t.acreditar}
-              </button>
-              <MenuTresPuntos
-                etiqueta={t.opciones}
-                opciones={[
-                  { texto: t.rechazar, peligro: true, alTocar: () => setRechazando(r.id) },
-                ]}
-              />
+            <TarjetaCaso
+              key={r.id}
+              testId={`recarga-local-${r.id}`}
+              quien={r.empresa}
+              monto={formatearMonto(r.monto, r.moneda, idioma)}
+              montoTono="exito"
+              acciones={
+                <>
+                  <button type="button" className="boton" onClick={() => void acreditar(r.id)}>
+                    {t.acreditar(r.empresa)}
+                  </button>
+                  <MenuTresPuntos
+                    etiqueta={t.opciones}
+                    opciones={[
+                      {
+                        texto: t.rechazar(r.empresa),
+                        peligro: true,
+                        alTocar: () => setRechazando(r.id),
+                      },
+                    ]}
+                  />
+                </>
+              }
+            >
+              <p>
+                {r.pais} · {TEXTOS_RECARGA_LOCAL[idioma].metodos[r.metodo] ?? r.metodo} ·{' '}
+                {r.referencia} · {fechaHoraLocal(r.creadoEn, idioma)} ·{' '}
+                <a
+                  href={`/datos/admin/finanzas/recargas-locales/${r.id}/comprobante`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  {t.verFoto}
+                </a>
+              </p>
               {rechazando === r.id ? (
                 <form
                   className="flex-form flex-inline"
@@ -553,13 +569,13 @@ export function RecargasLocalesAdmin({ idioma }: { idioma: 'es' | 'en' }) {
                 >
                   <Campo etiqueta={t.motivoRechazo} valor={motivo} cambiar={setMotivo} />
                   <button type="submit" className="boton peligro">
-                    {t.rechazar}
+                    {t.rechazar(r.empresa)}
                   </button>
                 </form>
               ) : null}
-            </li>
+            </TarjetaCaso>
           ))}
-        </ul>
+        </ListaCasos>
       )}
       <h3>{t.config}</h3>
       <form className="flex-form" noValidate onSubmit={(e) => void guardarConfig(e)}>

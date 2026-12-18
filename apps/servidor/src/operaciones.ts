@@ -1,11 +1,18 @@
-import { SEGUNDOS_OFERTA_OPERACION, segundosOfertaOperacion } from './tiempoOferta';
+import {
+  SEGUNDOS_OFERTA_OPERACION,
+  leerSegundosOferta,
+  segundosOfertaOperacion,
+} from './tiempoOferta';
+import { leerRadioOferta } from './radioOferta';
 import { guardarTickets } from './recibosAvisos';
+import { conductoresConAppVieja } from './appVieja';
 import { poderParaComision } from './creditoConductor';
 import { cuantosHay } from './canarioLecturas';
 import { avisarPasoViaje } from './avisosViaje';
 import { avisarSiguesEnCamino, viajesPorAvisarSiguesEnCamino } from './unViajeUnConductor';
 import { liberarRegalo } from './regalosDivoox';
 import { conductoresParaInvitada } from './fundador';
+import { comisionFlota, conComisionFlota } from './flotaComision';
 import { liberarSaldoViaje } from './saldoCliente';
 import type { Env } from './env';
 import { candidatosCercanos, avisarTiempoReal } from './rutas/interno';
@@ -30,6 +37,8 @@ import {
   SERVICIO_MOTOCARRO,
   MOTOCARRO,
   esServicioDeEnvio,
+  RADIO_OFERTA_FABRICA,
+  radioDeLaOferta,
 } from '@tumbite/compartido';
 import { type DestinoActivo, destinosActivos } from './modoDestino';
 import { comisionConductor } from './finanzas/conductor';
@@ -38,9 +47,17 @@ import { SQL_PUNTOS_ESPERA_MONTO } from './esperaPuntos';
 import { soltarCobroViaje } from './viajesCobro';
 import { parejasBloqueadas } from './rutas/moderacion';
 import { notificar } from './notificaciones';
+import { avisarDirectoNoTomado } from './rutas/viajeDirecto';
 import { MINUTOS_CONECTADO_SIN_UBICACION } from './conectadosReales';
 import { desconectarSinRespuesta } from './ofertasSinRespuesta';
 import { cuentaCobroVigenteSql } from './internacional/cuentasCobro';
+import {
+  CLAVE_REPARTO_TURNOS,
+  type EnEspera,
+  type Turno,
+  elegirTurno,
+  modoDeReparto,
+} from './turnoReparto';
 
 /**
  * Fase 3 · Exclusividad y asignación (docs/FASE-3-EXCLUSIVIDAD-ASIGNACION.md; V1.2 §3 y §5).
@@ -107,8 +124,38 @@ const SERVICIO_FINANCIERO = new Map<string, 'ride' | 'car'>([
 ]);
 /** Cuánto busca conductor un viaje antes de cerrarse como «sin conductor» (M2). */
 export const MINUTOS_SIN_CONDUCTOR = 10;
-/** Ubicación más vieja que esto no cuenta para ofrecer. */
-export const MINUTOS_UBICACION_VIGENTE = 2;
+/**
+ * Ubicación más vieja que esto ya no es «fresca» para ofrecer.
+ * C-DESPACHO-POR-RONDAS (17 dic 2026): era 2 minutos y el latido de 90 s del conductor libre y quieto
+ * (C-LATIDO-LIBRE-90S) dejaba su ubicación guardada con hasta 143 s de edad (medido en El Vigía):
+ * se salía de la ventana una vez por vuelta. Ahora son 3 minutos: el latido más el margen de la
+ * señal que tarda. Un conductor quieto no cambió de sitio, así que su lugar guardado sigue siendo cierto.
+ */
+export const MINUTOS_UBICACION_VIGENTE = 3;
+/**
+ * C-DESPACHO-POR-RONDAS: cuánta edad de ubicación se acepta según cuánto lleva buscando el viaje, como
+ * Uber y DiDi: primero los de ubicación fresca; si nadie lo tomó, también los conectados con la app en
+ * el fondo (su celular no manda ubicación, pero el aviso de la oferta lo despierta), de más cerca a más
+ * lejos y siempre después de los frescos. Más allá de la última ronda es un fantasma (olvidó
+ * desconectarse): nunca se le ofrece (C-CONECTADO-REAL).
+ */
+export const RONDAS_UBICACION: ReadonlyArray<{ desdeMin: number; ubicacionMin: number }> = [
+  { desdeMin: 0, ubicacionMin: MINUTOS_UBICACION_VIGENTE },
+  { desdeMin: 1, ubicacionMin: 10 },
+  { desdeMin: 3, ubicacionMin: 20 },
+];
+export function minutosUbicacionBuscando(minutosBuscando: number): number {
+  const m = Number.isFinite(minutosBuscando) ? Math.max(0, minutosBuscando) : 0;
+  let max = MINUTOS_UBICACION_VIGENTE;
+  for (const r of RONDAS_UBICACION) if (m >= r.desdeMin) max = r.ubicacionMin;
+  return max;
+}
+/**
+ * C-RADIO-OFERTA-PRECIO: el techo absoluto de cualquier oferta (y del «¿hay conductores cerca?» sin
+ * viaje). El radio de cada viaje sale de `radioDeLaOferta` (largo del viaje, servicio y país) y nunca
+ * pasa de aquí. Antes del 17 dic 2026 este era EL radio, igual para todo: un viaje de Moto de 1,58 en
+ * Valencia se ofreció hasta a 13,6 km.
+ */
 export const KM_MAXIMO_OFERTA = 15;
 
 /** El error de la base que significa «ese conductor ya está ocupado». */
@@ -154,6 +201,19 @@ export async function aceptarOperacion(
     throw e;
   }
   if (fila) return { resultado: 'tomada', operacionId: fila.id, version: Number(fila.version) };
+  return porQueNoSeTomo(db, a.operacionId, a.conductorId);
+}
+
+/**
+ * Por qué ese conductor no se queda con el viaje (o si ya es suyo). Solo lee. La usan `aceptarOperacion`
+ * después de intentarlo y la ruta de aceptar antes de apartar nada, cuando la oferta ya cerró
+ * (C-RESERVA-POR-VUELTA).
+ */
+export async function porQueNoSeTomo(
+  db: D1Database,
+  operacionId: string,
+  conductorId: string,
+): Promise<ResultadoAceptar> {
   const r = await db
     .prepare(
       `SELECT CASE
@@ -162,16 +222,16 @@ export async function aceptarOperacion(
                 ELSE 'no_disponible' END AS resultado, o.version
          FROM operaciones o WHERE o.id = ?1`,
     )
-    .bind(a.operacionId, a.conductorId)
+    .bind(operacionId, conductorId)
     .first<{ resultado: 'ya_es_tuya' | 'otro_conductor' | 'no_disponible'; version: number }>();
   if (!r) return { resultado: 'no_disponible' };
   if (r.resultado === 'ya_es_tuya')
-    return { resultado: 'ya_es_tuya', operacionId: a.operacionId, version: Number(r.version) };
+    return { resultado: 'ya_es_tuya', operacionId, version: Number(r.version) };
   // Si no la tomó porque ya está ocupado con otra cosa, se le dice eso (no «otro la tomó»).
   if (r.resultado === 'no_disponible') {
     const ocupado = await db
       .prepare('SELECT 1 FROM conductor_ocupacion WHERE conductor_id = ?')
-      .bind(a.conductorId)
+      .bind(conductorId)
       .first();
     if (ocupado) return { resultado: 'ocupado' };
   }
@@ -222,11 +282,22 @@ export async function cambiarEstadoViaje(
   const sinParadas = a.sinParadasPendientes
     ? ` AND NOT EXISTS (SELECT 1 FROM paradas_viaje p WHERE p.operacion_id = ?1 AND p.estado IN ('pendiente', 'en_parada'))`
     : '';
+  // C-UN-VIAJE-UN-CONDUCTOR (17 dic 2026): solo el conductor ASIGNADO de ese viaje mueve sus pasos
+  // (llegué, inicié, terminé, no se presentó) y solo el cliente DUEÑO lo cancela o pide otro. Se
+  // comprueba en la MISMA sentencia que cambia el estado, no antes: un paso viejo de quien ya soltó
+  // el viaje (guardado sin señal, reintentado tarde) no puede mover el viaje del conductor nuevo.
+  // El sistema y soporte no tienen dueño que comprobar.
+  const dueno =
+    a.actor === 'conductor'
+      ? ` AND (SELECT o.conductor_id FROM operaciones o WHERE o.id = ?1) = ?4`
+      : a.actor === 'cliente'
+        ? ` AND (SELECT o.cliente_id FROM operaciones o WHERE o.id = ?1) = ?4`
+        : '';
   const r = await db
     .prepare(
       `UPDATE viajes
           SET estado = ?2, ultimo_actor = ?3, ultimo_actor_id = ?4, ultima_clave = ?5, motivo_transicion = ?6
-        WHERE operacion_id = ?1 AND estado = ?7${sinParadas}`,
+        WHERE operacion_id = ?1 AND estado = ?7${sinParadas}${dueno}`,
     )
     .bind(
       a.operacionId,
@@ -251,6 +322,8 @@ type Candidato = {
   lng: number;
   /** C-REOFERTA-VENCIDA: ya tuvo (y dejó vencer) esta oferta; va después de los que no la vieron. */
   visto?: boolean;
+  /** C-DESPACHO-POR-RONDAS: ubicación fresca (hoy); falso = conectado con la app en el fondo. */
+  fresca?: boolean;
   /**
    * C-CANDIDATOS-JUNTOS: de dónde salió. 'tiempo_real' = lo vio el canal en vivo (app abierta);
    * 'base' = conectado con ubicación fresca en la base (app en el fondo, o sin tiempo real).
@@ -268,13 +341,24 @@ type Candidato = {
 export async function candidatosParaOperacion(
   env: Env | undefined,
   db: D1Database,
-  op: { id: string; servicioId: string; zonaId: string; lat: number; lng: number },
+  op: {
+    id: string;
+    servicioId: string;
+    zonaId: string;
+    lat: number;
+    lng: number;
+    /** C-RADIO-OFERTA-PRECIO: hasta dónde se ofrece ESTE viaje ahora (sin dato, el techo absoluto). */
+    radioKm?: number;
+    /** C-DESPACHO-POR-RONDAS: cuánto lleva buscando (sin dato, solo la ubicación fresca). */
+    minutosBuscando?: number;
+  },
   hacer: typeof fetch = fetch,
 ): Promise<{ candidatos: Candidato[]; fuente: 'tiempo_real' | 'base' }> {
   const { results } = await db
     .prepare(
       `SELECT e.conductor_id, e.vehiculo_id, e.lat, e.lng, e.puntos,
-              EXISTS (SELECT 1 FROM ofertas_operacion w WHERE w.operacion_id = ? AND w.conductor_id = e.conductor_id) AS visto
+              EXISTS (SELECT 1 FROM ofertas_operacion w WHERE w.operacion_id = ? AND w.conductor_id = e.conductor_id) AS visto,
+              (e.ubicacion_en > datetime('now', ?)) AS fresca
          FROM conductores_elegibles e
         WHERE e.servicio_id = ? AND e.zona_id = ? AND e.lat IS NOT NULL
           AND e.ubicacion_en > datetime('now', ?)
@@ -327,9 +411,10 @@ export async function candidatosParaOperacion(
     )
     .bind(
       op.id,
+      `-${MINUTOS_UBICACION_VIGENTE} minutes`,
       op.servicioId,
       op.zonaId,
-      `-${MINUTOS_UBICACION_VIGENTE} minutes`,
+      `-${minutosUbicacionBuscando(op.minutosBuscando ?? 0)} minutes`,
       op.id,
       op.id,
       PLAZAS_XL,
@@ -346,6 +431,7 @@ export async function candidatosParaOperacion(
       lng: number;
       puntos: number;
       visto: number;
+      fresca: number;
     }>();
   const porId = new Map(results.map((r) => [r.conductor_id, r]));
   if (!porId.size) return { candidatos: [], fuente: 'base' };
@@ -370,12 +456,22 @@ export async function candidatosParaOperacion(
         lat: Number(r.lat),
         lng: Number(r.lng),
         visto: r.visto === 1,
+        // C-DESPACHO-POR-RONDAS: «fresco» = ubicación de hoy en la base, o visto por el tiempo real.
+        fresca: km != null || r.fresca === 1,
         fuente: km == null ? ('base' as const) : ('tiempo_real' as const),
       };
     })
-    .filter((c) => c.km <= KM_MAXIMO_OFERTA)
-    // C-REOFERTA-VENCIDA: primero quien no la vio; dentro, por cercanía y luego por puntos.
-    .sort((a, b) => Number(a.visto) - Number(b.visto) || a.km - b.km || b.puntos - a.puntos);
+    // C-RADIO-OFERTA-PRECIO: nunca más lejos que el radio de este viaje (y nunca que el techo absoluto).
+    .filter((c) => c.km <= Math.min(op.radioKm ?? KM_MAXIMO_OFERTA, KM_MAXIMO_OFERTA))
+    // C-REOFERTA-VENCIDA: primero quien no la vio; dentro, los de ubicación fresca antes que los de la
+    // app en el fondo (C-DESPACHO-POR-RONDAS), y después por cercanía y por puntos.
+    .sort(
+      (a, b) =>
+        Number(a.visto) - Number(b.visto) ||
+        Number(b.fresca) - Number(a.fresca) ||
+        a.km - b.km ||
+        b.puntos - a.puntos,
+    );
   return { candidatos: lista, fuente: enVivo.size ? 'tiempo_real' : 'base' };
 }
 
@@ -535,6 +631,11 @@ type OpConfianza = {
   conductor_preferido_id: string | null;
   programado_para: string | null;
   menor_nombre: string | null;
+  /**
+   * C-VIAJE-DIRECTO: 1 = pedido directo por código, el pasajero todavía no sabe que pasó a otros;
+   * 0 = directo ya avisado; null = no es directo.
+   */
+  directo?: number | null;
 };
 
 /**
@@ -552,6 +653,24 @@ export async function turnoDeConfianza(
   bloqueadas: Map<string, Set<string>>,
   yaOfrecidos: Set<string>,
   hacer: typeof fetch = fetch,
+): Promise<'ofrecida' | 'esperar' | 'libre'> {
+  const turno = await turnoExclusivo(env, db, op, bloqueadas, yaOfrecidos, hacer);
+  // C-VIAJE-DIRECTO: el conductor elegido por su código no lo tomó (o ya no estaba libre): pasa a
+  // los demás y el pasajero lo sabe, una vez.
+  if (turno === 'libre' && op.directo === 1)
+    await avisarDirectoNoTomado(env, db, op.id, op.cliente_id).catch((e: unknown) =>
+      console.error('viaje directo: aviso al pasar a otros', op.id, e),
+    );
+  return turno;
+}
+
+async function turnoExclusivo(
+  env: Env | undefined,
+  db: D1Database,
+  op: OpConfianza,
+  bloqueadas: Map<string, Set<string>>,
+  yaOfrecidos: Set<string>,
+  hacer: typeof fetch,
 ): Promise<'ofrecida' | 'esperar' | 'libre'> {
   const pref = op.conductor_preferido_id;
   if (!pref) return 'libre';
@@ -596,14 +715,20 @@ export async function turnoDeConfianza(
   const comisionEntera =
     op.total != null && op.moneda && op.pais
       ? ((
-          await comisionConductor(db, {
-            servicio: SERVICIO_FINANCIERO.get(op.servicio_id) ?? 'ride',
-            pais: op.pais,
-            ciudad: op.zona_id,
-            moneda: op.moneda,
-            // C-QUIEN-PAGA-VIAJES: la comisión, sobre el precio del viaje (sin la tarifa de servicio).
-            valor: op.total - Number(op.tarifa_servicio ?? 0),
-          }).catch(() => null)
+          await conComisionFlota(
+            db,
+            pref,
+            op.total - Number(op.tarifa_servicio ?? 0),
+            // C-FLOTA-REGIMEN: si es de una flota, lo que ve es con su 15 %.
+            await comisionConductor(db, {
+              servicio: SERVICIO_FINANCIERO.get(op.servicio_id) ?? 'ride',
+              pais: op.pais,
+              ciudad: op.zona_id,
+              moneda: op.moneda,
+              // C-QUIEN-PAGA-VIAJES: la comisión, sobre el precio del viaje (sin la tarifa de servicio).
+              valor: op.total - Number(op.tarifa_servicio ?? 0),
+            }).catch(() => null),
+          ).catch(() => null)
         )?.monto ?? 0)
       : 0;
   // C-ESPERA-PUNTOS: lo que pagaron los puntos del pasajero sale de la comisión de Divoox.
@@ -645,7 +770,12 @@ export async function turnoDeConfianza(
         {
           id: `oferta-op:${op.id}:${pref}`,
           para: { usuarios: [pref] },
-          datos: { tipo: 'oferta_operacion', operacionId: op.id, km, fuente: 'confianza' },
+          datos: {
+            tipo: 'oferta_operacion',
+            operacionId: op.id,
+            km,
+            fuente: op.directo != null ? 'directo' : 'confianza',
+          },
         },
       ],
       hacer,
@@ -659,7 +789,8 @@ export async function turnoDeConfianza(
       .catch(() => null);
     const nombre = primerNombre(cliente?.nombre);
     await notificar(env, db, { id: pref, app: 'repartidor' }, (i) => ({
-      ...avisoClienteFijo(i, nombre),
+      // C-VIAJE-DIRECTO: el pasajero que tiene al lado lo pidió con su código.
+      ...(op.directo != null ? avisoViajeDirecto(i, nombre) : avisoClienteFijo(i, nombre)),
       sonido: 'oferta.wav',
       oferta: true,
       // C-OFERTA-NO-DISPONIBLE: pasado su minuto, el aviso ya no se entrega.
@@ -691,6 +822,24 @@ export function avisoClienteFijo(idioma: string, nombre: string) {
       };
 }
 
+/**
+ * C-VIAJE-DIRECTO (17 dic 2026, todos los países): el aviso de la oferta que el pasajero le pidió
+ * directo con su código (lo tiene al lado: la fila de taxis).
+ */
+export function avisoViajeDirecto(idioma: string, nombre: string) {
+  return idioma === 'en'
+    ? {
+        titulo: nombre ? `Direct ride: ${nombre}` : 'A rider requested you with your code',
+        cuerpo:
+          'They chose you with your code. You have 1 minute to accept before it goes to other drivers.',
+      }
+    : {
+        titulo: nombre ? `Viaje directo: ${nombre}` : 'Un pasajero te pidió con tu código',
+        cuerpo:
+          'Te eligió con tu código. Tienes 1 minuto para aceptarlo antes de que pase a otros conductores.',
+      };
+}
+
 /** C-OFERTA-AVISO: el aviso al celular de una oferta de viaje o envío, en el idioma del conductor. */
 export function avisoOfertaOperacion(
   idioma: string,
@@ -699,7 +848,7 @@ export function avisoOfertaOperacion(
   moneda: string,
   km: number,
   operacionId = '',
-  /** C-OFERTA-30-SEGUNDOS: lo que dura ESTA oferta (tiempoOferta.ts). */
+  /** C-OFERTA-SEGUNDOS-PANEL: lo que dura ESTA oferta (tiempoOferta.ts, Configuración). */
   segundos: number = SEGUNDOS_OFERTA_OPERACION,
 ) {
   const en = idioma === 'en';
@@ -724,10 +873,32 @@ export function avisoOfertaOperacion(
   };
 }
 
+/**
+ * C-TURNO-REPARTO: qué viajes en espera mira esta vuelta (los que la dispararon, por turnos entre
+ * ciudades y una ventana que avanza sola). Solo lee el índice de los que buscan, con su punto de
+ * recogida para la cercanía, y el interruptor en la misma consulta (cero llamadas de más).
+ */
+export async function viajesDeLaVuelta(db: D1Database, turno: Turno = {}): Promise<string[]> {
+  const { results } = await db
+    .prepare(
+      `SELECT o.id, o.zona_id AS zona, o.servicio_id AS servicio, o.creado_en AS desde,
+              v.origen_lat AS lat, v.origen_lng AS lng,
+              (SELECT valor FROM config WHERE clave = ?1) AS turnos
+         FROM operaciones o JOIN viajes v ON v.operacion_id = o.id
+        WHERE o.estado_general = 'buscando'
+          AND NOT EXISTS (SELECT 1 FROM ofertas_operacion f WHERE f.operacion_id = o.id AND f.estado = 'ofrecida')`,
+    )
+    .bind(CLAVE_REPARTO_TURNOS)
+    .all<EnEspera & { turnos: string | null }>();
+  return elegirTurno(results, { ...turno, modo: modoDeReparto(results[0]?.turnos) });
+}
+
 export async function repartirOperaciones(
   env: Env | undefined,
   db: D1Database,
   hacer: typeof fetch = fetch,
+  /** C-TURNO-REPARTO: los viajes que dispararon esta vuelta van primero. */
+  turno: Turno = {},
 ) {
   const { results: vencieron } = await db
     .prepare(
@@ -819,20 +990,28 @@ export async function repartirOperaciones(
       await (env ? soltarCobroViaje(env, db, v.id, 0) : Promise.resolve(0)).catch((e: unknown) =>
         console.error('viajes: anular cobro sin pago', v.id, e),
       );
+  // C-TURNO-REPARTO: solo los que le tocan a esta vuelta, en su orden.
+  const tocan = await viajesDeLaVuelta(db, turno);
   const { results: buscando } = await db
     .prepare(
       `SELECT o.id, o.servicio_id, o.zona_id, o.cliente_id, v.origen_lat, v.origen_lng, v.destino_lat, v.destino_lng, q.total, q.moneda, z.pais,
               ${SQL_TARIFA_SERVICIO} AS tarifa_servicio, ${SQL_PUNTOS_ESPERA_MONTO} AS puntos_monto, v.metodo_pago, (SELECT p.tamano FROM envios_persona p WHERE p.operacion_id = o.id) AS tamano,
               v.conductor_preferido_id, v.programado_para, v.menor_nombre,
-              EXISTS (SELECT 1 FROM fundador_viajes fv WHERE fv.operacion_id = o.id AND fv.estado = 'apartado') AS invitada
+              (SELECT d.avisado_en IS NULL FROM viajes_directos d WHERE d.operacion_id = o.id) AS directo,
+              EXISTS (SELECT 1 FROM fundador_viajes fv WHERE fv.operacion_id = o.id AND fv.estado = 'apartado') AS invitada,
+              -- C-RADIO-OFERTA-PRECIO: el largo del viaje (de él sale su precio) y cuánto lleva buscando
+              -- (desde que empezó a buscar, también tras una liberación: la MISMA cuenta que «sin conductor»).
+              q.distancia_m,
+              (julianday('now') - julianday(COALESCE((SELECT MAX(e.creado_en) FROM eventos_operacion e
+                 WHERE e.operacion_id = o.id AND e.estado_nuevo = 'buscando'), o.creado_en))) * 1440 AS minutos_buscando
          FROM operaciones o
          JOIN viajes v ON v.operacion_id = o.id
          LEFT JOIN cotizaciones_viaje q ON q.id = v.cotizacion_id
          LEFT JOIN zonas z ON z.id = o.zona_id
-        WHERE o.estado_general = 'buscando'
-          AND NOT EXISTS (SELECT 1 FROM ofertas_operacion f WHERE f.operacion_id = o.id AND f.estado = 'ofrecida')
-        ORDER BY o.creado_en LIMIT 20`,
+        WHERE o.id IN (SELECT value FROM json_each(?1)) AND o.estado_general = 'buscando'
+          AND NOT EXISTS (SELECT 1 FROM ofertas_operacion f WHERE f.operacion_id = o.id AND f.estado = 'ofrecida')`,
     )
+    .bind(JSON.stringify(tocan))
     .all<{
       id: string;
       servicio_id: string;
@@ -852,9 +1031,15 @@ export async function repartirOperaciones(
       conductor_preferido_id: string | null;
       programado_para: string | null;
       menor_nombre: string | null;
+      directo: number | null;
       invitada: number;
+      distancia_m: number | null;
+      minutos_buscando: number | null;
     }>();
+  buscando.sort((a, b) => tocan.indexOf(a.id) - tocan.indexOf(b.id));
   let ofrecidas = 0;
+  // C-ACTUALIZAR-OBLIGATORIO: a una Driver por debajo de la mínima no le llega ningún viaje nuevo.
+  const appVieja = await conductoresConAppVieja(db, env ?? {});
   const yaOfrecidos = new Set<string>();
   // C-MODERACION: un viaje nunca se le ofrece a un conductor que el pasajero bloqueó (ni a uno que
   // bloqueó al pasajero). Una consulta por vuelta.
@@ -870,7 +1055,20 @@ export async function repartirOperaciones(
   const destinos = buscando.length
     ? await destinosActivos(db, true)
     : new Map<string, DestinoActivo>();
+  // C-OFERTA-SEGUNDOS-PANEL: los segundos para aceptar salen de Configuración, leídos en memoria (una
+  // lectura por minuto y servidor, nunca una por oferta).
+  const segundosPanel = buscando.length ? await leerSegundosOferta(db) : undefined;
+  // C-RADIO-OFERTA-PRECIO: la regla del radio, de Configuración (en memoria, una lectura por minuto).
+  const radioPanel = buscando.length ? await leerRadioOferta(db) : RADIO_OFERTA_FABRICA;
   for (const op of buscando) {
+    // C-RADIO-OFERTA-PRECIO (17 dic 2026, todos los países): hasta dónde se ofrece este viaje ahora.
+    // Un viaje corto y barato no va lejos; uno largo empieza cerca y el radio crece por minuto.
+    const radio = radioDeLaOferta(radioPanel, {
+      servicio: op.servicio_id,
+      pais: op.pais,
+      kmViaje: op.distancia_m == null ? null : Number(op.distancia_m) / 1000,
+      minutosBuscando: Number(op.minutos_buscando ?? 0),
+    });
     // C-PROMO-CONDUCTOR-FUNDADOR: una carrera invitada nunca va al conductor de confianza si él no
     // está apuntado (o ya llegó a su tope del día): pasa directo al reparto entre apuntados.
     const confianzaInvitada =
@@ -881,7 +1079,7 @@ export async function repartirOperaciones(
       );
     // C-CONDUCTOR-CONFIANZA: primero, y solo a él, el conductor de confianza del cliente.
     const confianza =
-      op.conductor_preferido_id && confianzaInvitada
+      op.conductor_preferido_id && confianzaInvitada && !appVieja.has(op.conductor_preferido_id)
         ? await turnoDeConfianza(env, db, op, bloqueadas, yaOfrecidos, hacer)
         : 'libre';
     if (confianza === 'ofrecida') {
@@ -898,6 +1096,8 @@ export async function repartirOperaciones(
         zonaId: op.zona_id,
         lat: op.origen_lat,
         lng: op.origen_lng,
+        radioKm: radio.radioKm,
+        minutosBuscando: Number(op.minutos_buscando ?? 0),
       },
       hacer,
     );
@@ -986,6 +1186,7 @@ export async function repartirOperaciones(
     };
     const aptos = candidatos.filter((c) => {
       if (yaOfrecidos.has(c.conductorId)) return false;
+      if (appVieja.has(c.conductorId)) return false;
       if (conMenores && !conMenores.has(c.vehiculoId)) return false;
       if (bloqueadas.get(op.cliente_id)?.has(c.conductorId)) return false;
       if (vehiculos && op.tamano) {
@@ -1032,11 +1233,26 @@ export async function repartirOperaciones(
         pais: op.pais,
         moneda: op.moneda,
         comision,
+        // C-RADIO-OFERTA-PRECIO: Camila tampoco llama a nadie más lejos que el tope de este viaje.
+        kmTope: radio.topeKm,
       }).catch((e: unknown) => console.error('operaciones: llamado cliente cerca', op.id, e));
       continue;
     }
-    // C-OFERTA-30-SEGUNDOS: lo que dura la oferta sale de su servicio y su país (tiempoOferta.ts).
-    const segundos = segundosOfertaOperacion(op.servicio_id, op.pais);
+    // C-FLOTA-REGIMEN: al conductor de una flota la oferta le muestra lo que gana con su 15 %.
+    const flota =
+      comisionEntera > 0 && op.total != null
+        ? await comisionFlota(
+            db,
+            elegido.conductorId,
+            op.total - Number(op.tarifa_servicio ?? 0),
+          ).catch(() => null)
+        : null;
+    const gananciaElegido =
+      flota == null || op.total == null
+        ? ganancia
+        : op.total - Math.max(0, flota - Number(op.puntos_monto ?? 0));
+    // C-OFERTA-SEGUNDOS-PANEL: lo que dura la oferta sale de su servicio y su país (tiempoOferta.ts).
+    const segundos = segundosOfertaOperacion(op.servicio_id, op.pais, segundosPanel);
     // La condición repite la regla de «libre» en la MISMA sentencia: si entre la consulta y aquí
     // el conductor tomó otra cosa, la oferta no se crea.
     const r = await db
@@ -1064,7 +1280,7 @@ export async function repartirOperaciones(
         elegido.conductorId,
         elegido.vehiculoId,
         `+${segundos} seconds`,
-        Math.max(0, ganancia),
+        Math.max(0, gananciaElegido),
         // C-TIEMPOS-OPERACION: km a la recogida, en el mismo INSERT (la llegada prevista del conductor).
         Number.isFinite(elegido.km) ? elegido.km : null,
         elegido.fuente ?? fuente,
@@ -1100,7 +1316,7 @@ export async function repartirOperaciones(
           avisoOfertaOperacion(
             i,
             op.servicio_id,
-            Math.max(0, ganancia),
+            Math.max(0, gananciaElegido),
             op.moneda ?? 'USD',
             elegido.km,
             op.id,

@@ -4,7 +4,7 @@ import { comoLlegar } from '../comoLlegar';
 import { AccionFija } from '../piezas/AccionFija';
 import { type CierreViaje, cierreConRespuesta, empezarCierre } from './cierreViaje';
 import { useCallback, useEffect, useState } from 'react';
-import { Image, Linking, Pressable, Switch, TextInput, View } from 'react-native';
+import { Image, Linking, Pressable, TextInput, View } from 'react-native';
 import {
   ErrorApi,
   type Idioma,
@@ -27,6 +27,9 @@ import {
   metrosDeLectura,
   radioConPrecision,
   textoPasoGuardado,
+  METROS_LLEGUE_LEJOS,
+  metrosEntre,
+  textoDistanciaLlegada,
 } from '@tumbite/compartido';
 import { guardarPaso } from './pasosSinSenal';
 import { TEXTOS_FUNDADOR } from '../fundador/textos';
@@ -38,6 +41,7 @@ import {
   ChatPedido,
   COLOR,
   Deslizador,
+  confirmarConSistema,
   MontoEnMano,
   AnchoDriver,
   BarraPasosDriver,
@@ -70,19 +74,24 @@ const deArchivosEntrega = async () => {
   return r.canceled ? null : (r.assets[0] ?? null);
 };
 import { TEXTOS_VIAJE } from './textos';
+import { type SectorDelPunto, rotuloDelPunto } from './sectorPunto';
 import {
   DIBUJO_VEHICULO_CARGA,
   detalleCarga,
   esServicioConEnvio,
   etiquetaServicioViaje,
   textosActivoDe,
+  textosOfertaDe,
 } from './carga';
 import { AvisoDestinoCambiado } from './AvisoDestinoCambiado';
 import { AvisoRecogidaCambiada } from './AvisoRecogidaCambiada';
 import { Mapa } from '../piezas/Mapa';
 import { TarjetaRecogida } from '../piezas/FotosPuerta';
-import { AsiSeVeElLugar } from '@tumbite/movil';
+import { AsiSeVeElLugar, PreguntaPanico } from '@tumbite/movil';
+import { LlamadaPorApp } from '@tumbite/movil/src/LlamadaPorApp';
+import type { LlamadaAppDelViaje } from '@tumbite/movil/src/llamadaApp';
 import { textoOfertaConfianza } from './agendaFijos';
+import { useRutaMapa } from './useRutaMapa';
 import { COLOR_TEXTO_DE_FONDO } from '@tumbite/movil';
 
 type Api = {
@@ -99,7 +108,7 @@ type Api = {
 export type ViajeConductor = {
   id: string;
   estado: 'asignado' | 'conductor_llego' | 'en_curso' | string;
-  /** «moto», «carro», «envios», «carga» o «motocarga»: el casco solo se confirma en Moto. */
+  /** «moto», «carro», «envios», «carga» o «motocarga». */
   servicio_id?: string;
   /** C-CARGA: el vehículo que pidió el cliente (pickup, van, camion_350…) y cuántos ayudantes. */
   categoria?: string | null;
@@ -110,9 +119,15 @@ export type ViajeConductor = {
   /** C-ENVIOS: el paquete de un envío (qué es y para quién) y si ya tiene su foto. */
   paquete_descripcion?: string | null;
   paquete_destinatario?: string | null;
+  /** C-ENVIO-A-NOMBRE-DE: a nombre de quién está la compra (lo que se dice en la tienda). */
+  paquete_a_nombre_de?: string | null;
   paquete_foto?: number | null;
   origen_direccion: string;
   destino_direccion: string;
+  /** C-SECTOR-EN-OFERTA: la ciudad y el sector de cada punto (del punto del mapa, por el servidor). */
+  origen_sector?: SectorDelPunto;
+  destino_sector?: SectorDelPunto;
+  paradas_sector?: SectorDelPunto[];
   origen_lat: number;
   origen_lng: number;
   destino_lat: number;
@@ -170,6 +185,8 @@ export type ViajeConductor = {
   /** C-MOVER-RECOGIDA: el último cambio de recogida del pasajero y si hay «Llamar» (número oculto). */
   recogida_cambiada?: RecogidaCambiada | null;
   llamada_oculta?: boolean;
+  /** C-LLAMADA-APP: «Llamar por la app» (por internet, sin números) y la llamada que está sonando. */
+  llamada_app?: LlamadaAppDelViaje;
   /** C-VIAJES-FIJOS: el nombre del menor que se recoge (pide su PIN) y si sale de un viaje fijo. */
   menor_nombre?: string | null;
   viaje_fijo?: number | boolean | null;
@@ -228,7 +245,7 @@ const reloj = (s: number) =>
 
 /**
  * El viaje de Moto en curso del conductor (M4), paso a paso como Uber Driver: ir a recoger con
- * navegación y «Llegué»; esperar con la cuenta de la espera gratis, casco confirmado y el código
+ * navegación y «Llegué»; esperar con la cuenta de la espera gratis y el código
  * del pasajero para iniciar; llevarlo y terminar; y al final cuánto cobra en efectivo. Cada
  * regla la hace cumplir el servidor (C-VIAJE-PASOS-REALES): aquí se muestra su respuesta.
  */
@@ -273,10 +290,11 @@ export function ViajeActivo({
   // carga, de la carga (mismo ciclo del envío: foto al recoger y PIN de quien recibe).
   const t = textosActivoDe(textos, viaje.servicio_id);
   const [pin, setPin] = useState('');
-  const [cascoMarcado, setCasco] = useState(false);
+  // C-PANICO-PREGUNTA: el caso abierto por el botón, para preguntarle «¿Estás bien?».
+  const [panico, setPanico] = useState<{ id: string; numero: string } | null>(null);
   // C-MOVER-RECOGIDA: lo que respondió «Llamar al pasajero».
   const [avisoLlamada, setAvisoLlamada] = useState('');
-  // C-CARRO-PRUEBAS / C-ENVIOS: el casco del pasajero solo se confirma en Moto.
+  // C-CASCO-POR-HECHO (17 dic 2026, Richard): el casco del pasajero se da por hecho; ya no se confirma.
   const enMoto = viaje.servicio_id === 'moto' || !viaje.servicio_id;
   const esEnvio = esServicioConEnvio(viaje.servicio_id);
   const carga = detalleCarga(
@@ -365,7 +383,6 @@ export function ViajeActivo({
       setSubiendoFoto(false);
     }
   }
-  const casco = cascoMarcado || !enMoto;
   // C-MOTO-CIUDAD: en las ciudades (u horas) sin código, no se pide.
   const conCodigo = viaje.pin_requerido !== 0;
   // C-PIN-MATA-MAPA (8 dic 2026): lejos del punto (un campus o una residencia que no deja entrar),
@@ -639,7 +656,21 @@ export function ViajeActivo({
   const tt = textosTercero(idioma);
   const pide = viaje.pide_nombre ?? '';
   const [cobre, setCobre] = useState(Boolean(viaje.efectivo_cobrado));
+  // C-MAPA-DENTRO-DE-LA-APP: el mapa del viaje se agranda aquí mismo, sin salir a otra app.
+  const [mapaGrande, setMapaGrande] = useState(false);
   const antesDeSubir = viaje.estado === 'asignado' || viaje.estado === 'conductor_llego';
+  // C-RUTA-AL-PASAJERO (17 dic 2026): la línea por las calles hasta donde va, lista al aceptar. Va
+  // antes de cualquier salida anticipada de este componente (es un gancho).
+  const paradasRuta = viaje.paradas ?? [];
+  const rutaCalles = useRutaMapa({
+    api,
+    viajeId: viaje.id,
+    estado: viaje.estado,
+    indiceParada:
+      viaje.estado === 'en_curso' ? paradasRuta.findIndex((p) => p.estado !== 'visitada') : -1,
+    hayParadas: paradasRuta.length > 0,
+    yo,
+  });
   const pagoListoTercero = !tercero
     ? true
     : tercero.cobrarEfectivo
@@ -850,11 +881,32 @@ export function ViajeActivo({
     : viaje.estado === 'en_curso'
       ? viaje.destino_direccion
       : viaje.origen_direccion;
+  // C-SECTOR-EN-OFERTA: «Recoger: San Félix · El Tubo» / «Llevar: Puerto Ordaz · Alta Vista».
+  const tOferta = textosOfertaDe(textos, viaje.servicio_id);
+  const zonaDelPaso = parada
+    ? rotuloDelPunto(
+        `${tOferta.rotuloParada} ${parada.orden}`,
+        viaje.paradas_sector?.at(indiceParada),
+      )
+    : viaje.estado === 'en_curso'
+      ? rotuloDelPunto(tOferta.rotuloLlevar, viaje.destino_sector)
+      : rotuloDelPunto(tOferta.rotuloRecoger, viaje.origen_sector);
+  // Con la zona en grande, la calle va debajo, más pequeña.
+  const estiloDireccion = zonaDelPaso
+    ? { fontSize: 13, color: '#666B73' }
+    : { fontWeight: '800' as const, color: C.secundario };
   const punto = parada
     ? { lat: parada.lat, lng: parada.lng }
     : viaje.estado === 'en_curso'
       ? { lat: viaje.destino_lat, lng: viaje.destino_lng }
       : { lat: viaje.origen_lat, lng: viaje.origen_lng };
+  // C-LLEGUE-LEJOS-HONESTO: a cuántos metros está del punto de recogida (solo viajes de pasajeros).
+  const metrosAlPunto = yo && !esEnvio ? metrosEntre(yo, punto) : null;
+  const llegueLejosM =
+    metrosAlPunto != null && metrosAlPunto > METROS_LLEGUE_LEJOS ? metrosAlPunto : null;
+  // C-RUTA-AL-PASAJERO: «de una vez»: mientras llega la ruta por las calles (o si no llega), la línea
+  // recta del conductor a donde va, no la de la recogida al destino.
+  const rutaMapa = rutaCalles ?? (yo ? [yo, punto] : null);
 
   return (
     <AnchoDriver estilo={{ padding: 16, gap: 12 }}>
@@ -945,8 +997,21 @@ export function ViajeActivo({
         {viaje.estado === 'asignado' ? (
           <AvisoRecogidaCambiada cambio={viaje.recogida_cambiada} idioma={idioma} />
         ) : null}
-        {/* C-MOVER-RECOGIDA: «Llamar al pasajero» con número oculto; la llamada queda en el viaje. */}
-        {viaje.llamada_oculta ? (
+        {/* C-LLAMADA-APP: «Llamar por la app» (por internet, sin números) y la pantalla de llamada,
+            también la entrante. Va siempre montada para que la llamada del pasajero suene. */}
+        <LlamadaPorApp
+          viajeId={viaje.id}
+          llamada={viaje.llamada_app}
+          soy="conductor"
+          // La llamada va a la cuenta del viaje: en un viaje para otra persona, a quien lo pidió.
+          nombreOtro={
+            ((viaje.paraOtro ? viaje.pide_nombre : viaje.pasajero) ?? '').split(' ')[0] || null
+          }
+          idioma={idioma}
+          alCambiar={alCambiar}
+        />
+        {/* C-MOVER-RECOGIDA: «Llamar al pasajero» con número oculto donde no hay llamada por la app. */}
+        {viaje.llamada_oculta && !viaje.llamada_app?.disponible ? (
           <View style={{ gap: 4 }}>
             <Boton
               texto={t.llamarPasajero}
@@ -1156,11 +1221,14 @@ export function ViajeActivo({
           (el precio sigue siendo lo primero). La cámara se mueve solo cuando cambia un punto. */}
         {/* C-MAPA-VISTA-PREVIA: como Uber Driver, el mapa pequeño no se arrastra (el dedo desplaza la
           pantalla hasta el deslizador) y tocarlo abre la navegación. */}
+        {/* C-MAPA-DENTRO-DE-LA-APP (17 dic 2026, voz del cliente: «el mapa no debería redirigirse fuera
+          de la aplicación»): tocar el mapa lo AGRANDA aquí mismo (se puede mover y acercar); solo el
+          botón «Abrir navegación» saca a Waze o Google Maps. */}
         <Pressable
           testID="viaje-mapa"
-          onPress={() => void comoLlegar({ lat: punto.lat, lng: punto.lng }, idioma)}
+          onPress={() => setMapaGrande((x) => !x)}
           accessibilityRole="button"
-          accessibilityLabel={t.navegar}
+          accessibilityLabel={mapaGrande ? t.mapaReducir : t.mapaAmpliar}
           style={{ borderRadius: 16, overflow: 'hidden', borderWidth: 1, borderColor: '#2a2a2a' }}
         >
           <Mapa
@@ -1168,13 +1236,28 @@ export function ViajeActivo({
             restaurante={{ lat: viaje.origen_lat, lng: viaje.origen_lng }}
             casa={{ lat: viaje.destino_lat, lng: viaje.destino_lng }}
             direccionDestino={direccion}
-            alto={200}
+            alto={mapaGrande ? 380 : 200}
             etiquetas={{ yo: t.mapaYo, restaurante: t.mapaRecogida, casa: t.mapaDestino }}
-            vistaPrevia
+            vistaPrevia={!mapaGrande}
+            ruta={rutaMapa}
           />
         </Pressable>
-        <View style={{ borderWidth: 1, borderColor: '#2a2a2a', borderRadius: 12, padding: 12 }}>
-          <Text style={{ fontWeight: '800', color: C.secundario }}>{direccion}</Text>
+        <View
+          style={{ borderWidth: 1, borderColor: '#2a2a2a', borderRadius: 12, padding: 12, gap: 2 }}
+        >
+          {zonaDelPaso ? (
+            // C-SECTOR-EN-OFERTA: la zona en grande y en un renglón; la calle debajo, más pequeña.
+            <Text
+              testID="viaje-zona"
+              numberOfLines={1}
+              adjustsFontSizeToFit
+              minimumFontScale={0.7}
+              style={{ fontSize: 19, fontWeight: '900', color: C.secundario }}
+            >
+              {zonaDelPaso}
+            </Text>
+          ) : null}
+          <Text style={estiloDireccion}>{direccion}</Text>
         </View>
         {/* C-FOTOS-PUBLICAS: si el punto al que va es un lugar propio medido, sus fotos aprobadas. */}
         <AsiSeVeElLugar punto={{ lat: punto.lat, lng: punto.lng }} idioma={idioma} />
@@ -1204,22 +1287,11 @@ export function ViajeActivo({
             secundario
           />
         ) : null}
-        {viaje.estado === 'asignado' && pinLejos && enMoto ? (
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-            <Switch
-              value={cascoMarcado}
-              onValueChange={setCasco}
-              accessibilityLabel={t.casco}
-              testID="viaje-casco-pin"
-            />
-            <Text style={{ flex: 1, color: C.secundario, fontWeight: '700' }}>{t.casco}</Text>
-          </View>
-        ) : null}
         {viaje.estado === 'asignado' ? (
           <>
             {pinLejos ? (
               // C-PIN-MATA-MAPA: con el PIN del pasajero empieza desde donde están (sin «Llegué»).
-              casco && pin.length === 4 && pagoListoTercero ? (
+              pin.length === 4 && pagoListoTercero ? (
                 <AccionFija testID="accion-fija-viaje-iniciar-pin">
                   <Deslizador
                     variante="accion"
@@ -1248,8 +1320,22 @@ export function ViajeActivo({
                   texto={t.deslizarLlegue}
                   accionLector={t.llegue}
                   ocupado={enviando}
-                  confirmar={t.confirmarLlegue}
-                  alConfirmar={() => paso('llegue')}
+                  confirmar={
+                    // C-LLEGUE-LEJOS-HONESTO: a más de 300 m del punto, antes de avisarle al pasajero
+                    // se le pregunta («Estás a 450 m del punto. ¿Llegaste?»). Se acepta igual (C-LLEGUE-LEJOS).
+                    llegueLejosM != null
+                      ? t.confirmarLlegueLejos(textoDistanciaLlegada(llegueLejosM, idioma))
+                      : t.confirmarLlegue
+                  }
+                  alConfirmar={async () => {
+                    // El deslizador solo usa `confirmar` con el lector de pantalla: con el gesto, la
+                    // pregunta se hace aquí (C-LLEGUE-LEJOS-HONESTO). Se acepta igual (C-LLEGUE-LEJOS).
+                    if (llegueLejosM != null) {
+                      const q = t.confirmarLlegueLejos(textoDistanciaLlegada(llegueLejosM, idioma));
+                      if (!(await confirmarConSistema(q.pregunta, q.si, q.no))) return;
+                    }
+                    await paso('llegue');
+                  }}
                 />
               </AccionFija>
             )}
@@ -1297,21 +1383,7 @@ export function ViajeActivo({
                 {quedaGratis > 0 ? reloj(quedaGratis) : reloj(esperando)}
               </Text>
             </View>
-            {enMoto ? (
-              <>
-                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-                  <Switch
-                    value={cascoMarcado}
-                    onValueChange={setCasco}
-                    accessibilityLabel={t.casco}
-                    testID="viaje-casco"
-                  />
-                  <Text style={{ flex: 1, color: C.secundario, fontWeight: '700' }}>{t.casco}</Text>
-                </View>
-                <Text style={{ color: '#666B73', fontSize: 12 }}>{t.cascoAviso}</Text>
-              </>
-            ) : null}
-            {casco && (!pidePin || pin.length === 4) && pagoListoTercero ? (
+            {(!pidePin || pin.length === 4) && pagoListoTercero ? (
               // C-PASOS-DESLIZANDO: iniciar el viaje (o «recogí el paquete») se desliza.
               <AccionFija testID="accion-fija-viaje-iniciar">
                 <Deslizador
@@ -1399,6 +1471,13 @@ export function ViajeActivo({
         {esEnvio && viaje.paquete_descripcion ? (
           <Text style={{ color: C.secundario, fontWeight: '700' }}>
             {viaje.paquete_descripcion} · {t.para} {viaje.paquete_destinatario}
+          </Text>
+        ) : null}
+        {esEnvio &&
+        viaje.paquete_a_nombre_de &&
+        (viaje.estado === 'asignado' || viaje.estado === 'conductor_llego') ? (
+          <Text testID="viaje-a-nombre-de" style={{ color: C.secundario, fontWeight: '700' }}>
+            {t.aNombreDe}: {viaje.paquete_a_nombre_de}
           </Text>
         ) : null}
         {esEnvio && viaje.estado === 'conductor_llego' ? (
@@ -1671,14 +1750,32 @@ export function ViajeActivo({
           texto={t.emergencia}
           alTocar={() =>
             void api
-              .pedir<{ numero: string }>(
+              .pedir<{ numero: string; panicoId?: string }>(
                 'POST',
                 `/datos/conductor/operaciones/${viaje.id}/emergencia`,
               )
-              .catch(() => ({ numero: '911' }))
-              .then((r) => Linking.openURL(`tel:${r.numero}`))
+              .catch((): { numero: string; panicoId?: string } => ({ numero: '911' }))
+              .then((r) => {
+                // La ventana queda lista ANTES de marcar: al volver de la llamada, ahí está.
+                if (r.panicoId) setPanico({ id: r.panicoId, numero: r.numero });
+                return Linking.openURL(`tel:${r.numero}`);
+              })
           }
         />
+        {panico ? (
+          <PreguntaPanico
+            idioma={idioma}
+            numero={panico.numero}
+            responder={(respuesta) =>
+              api.pedir(
+                'POST',
+                `/datos/conductor/operaciones/${viaje.id}/emergencia/${panico.id}/respuesta`,
+                { respuesta },
+              )
+            }
+            alCerrar={() => setPanico(null)}
+          />
+        ) : null}
         <Text style={{ color: '#6B7078', fontSize: 12 }}>{t.soporte}</Text>
       </View>
     </AnchoDriver>

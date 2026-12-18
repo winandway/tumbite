@@ -80,6 +80,8 @@ export function rutaDeServicio(id: string): RutaApp | null {
     return { pathname: '/ride', params: { servicio: id } };
   if (id === 'mercado' || id === 'farmacia' || id === 'licores' || id === 'agua')
     return { pathname: '/stores', params: { servicio: id } };
+  // C-AMBULANCIA: la lista de ambulancias de la zona.
+  if (id === 'ambulancia') return { pathname: '/ambulance' };
   return null;
 }
 

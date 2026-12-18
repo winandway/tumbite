@@ -30,7 +30,7 @@ import {
   unirConCorreo,
 } from '../camila/memoria';
 import { accesoDe, filtroAlcance } from '../accesoInterno';
-import { subidasADivoox } from '../soporteGerente';
+import { PERSONA_HABLO_SIN_RESOLVER_SQL, esperaDe, subidasADivoox } from '../soporteGerente';
 import {
   VERSION_PERMISO_IA_CHAT,
   VERSION_PERMISO_IA_CHAT_ANTERIOR,
@@ -532,10 +532,11 @@ camila.get('/admin/camila/hilos', async (c) => {
            (SELECT m.autor FROM camila_mensajes m WHERE m.persona_id = p.id ORDER BY m.creado_en DESC, m.rowid DESC LIMIT 1) AS ultimo_autor,
            (SELECT MAX(m.creado_en) FROM camila_mensajes m WHERE m.persona_id = p.id AND m.autor = 'persona') AS ultimo_persona,
            (SELECT MAX(m.creado_en) FROM camila_mensajes m WHERE m.persona_id = p.id AND m.autor = 'equipo') AS ultimo_equipo,
+           (SELECT MAX(k.cerrado_en) FROM camila_casos k WHERE k.persona_id = p.id AND k.estado = 'cerrado') AS ultimo_resuelto,
            EXISTS (SELECT 1 FROM camila_casos k WHERE k.persona_id = p.id AND k.estado = 'abierto') AS caso_abierto
          FROM camila_personas p WHERE p.mensajes > 0${alcance(c).sql}
-       ) WHERE caso_abierto = 1 OR ultimo_autor = 'persona'
-       ORDER BY (ultimo_autor = 'persona' OR (caso_abierto = 1 AND ultimo_persona > COALESCE(ultimo_equipo, ''))) DESC,
+       ) h WHERE caso_abierto = 1 OR ${PERSONA_HABLO_SIN_RESOLVER_SQL('h')}
+       ORDER BY (${PERSONA_HABLO_SIN_RESOLVER_SQL('h')} OR (caso_abierto = 1 AND ultimo_persona > COALESCE(ultimo_equipo, ''))) DESC,
          actualizado_en DESC LIMIT 60`,
     )
     .bind(...alcance(c).valores)
@@ -546,14 +547,21 @@ camila.get('/admin/camila/hilos', async (c) => {
     results.map((h) => String(h.id)),
   );
   const hilos = results.map(
-    ({ ultimo_autor, ultimo_persona, ultimo_equipo, caso_abierto, ...h }) => ({
+    ({ ultimo_autor, ultimo_persona, ultimo_equipo, ultimo_resuelto, caso_abierto, ...h }) => ({
       ...h,
       casoAbierto: Number(caso_abierto) === 1,
-      esperando:
-        ultimo_autor === 'persona' ||
-        (Number(caso_abierto) === 1 &&
-          Boolean(ultimo_persona) &&
-          String(ultimo_persona) > String(ultimo_equipo ?? '')),
+      // C-SOPORTE-RESUELTO-QUEDA: la misma regla que la bandeja del gerente.
+      esperando: esperaDe({
+        ultimo_autor: ultimo_autor as string | null,
+        ultimo_persona: ultimo_persona as string | null,
+        ultimo_equipo: ultimo_equipo as string | null,
+        ultimo_resuelto: ultimo_resuelto as string | null,
+        ultima_respuesta: null,
+        caso_desde: null,
+        tras_equipo: null,
+        tras_respuesta: null,
+        caso_abierto: Number(caso_abierto) === 1,
+      }).esperando,
       subioADivoox: subidas.has(String(h.id)),
     }),
   );

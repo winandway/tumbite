@@ -7,6 +7,7 @@ import {
   type Idioma,
   PAPELES_PARA_EMPEZAR,
   PLAZO_DIAS_MAXIMO,
+  REQUISITOS_POR_HECHO,
   type PapelParaEmpezar,
   type PasoVerificacion,
   type PoliticaPlazoPapeles,
@@ -17,6 +18,7 @@ import {
 } from '@tumbite/compartido';
 import { AvisoBorrador } from './AvisoBorrador';
 import { pedir } from './api';
+import { rutaAdmin, useModoKycZona } from './puenteAdmin';
 import { fechaSuper } from './horario';
 import './superPapeles.css';
 
@@ -542,6 +544,8 @@ export function PapelesConductor({
   idioma: Idioma;
   completa?: boolean;
 }) {
+  // C-KYC-ZONA: dar plazo de papeles es del superadmin.
+  const zona = useModoKycZona();
   const t = enIdioma(T, idioma);
   const [v, setV] = useState<Verificacion | null>(null);
   const [error, setError] = useState('');
@@ -701,13 +705,13 @@ export function PapelesConductor({
               return (
                 <figure key={f.paso} className="papeles-foto" data-testid={`foto-${f.paso}`}>
                   <a
-                    href={`/datos/admin/verificacion/${id}/foto/${foto.id}`}
+                    href={rutaAdmin(`/datos/admin/verificacion/${id}/foto/${foto.id}`)}
                     target="_blank"
                     rel="noopener noreferrer"
                   >
                     <img
                       className={f.paso === 'cara' ? 'redonda' : undefined}
-                      src={`/datos/admin/verificacion/${id}/foto/${foto.id}`}
+                      src={rutaAdmin(`/datos/admin/verificacion/${id}/foto/${foto.id}`)}
                       alt={nombre}
                       loading="lazy"
                     />
@@ -763,7 +767,7 @@ export function PapelesConductor({
           ) : null}
         </>
       ) : null}
-      {v.plazo.estado === 'sin_plazo' ? (
+      {v.plazo.estado === 'sin_plazo' && !zona ? (
         <p>
           <button type="button" className="enlace" onClick={() => void darPlazo()}>
             {t.darPlazo}
@@ -865,7 +869,12 @@ export function PoliticaPapelesPais({
   idioma: Idioma;
 }) {
   const t = enIdioma(T, idioma);
-  const [p, setP] = useState<PoliticaPlazoPapeles>(politica);
+  // C-CASCO-POR-HECHO: lo que se da por hecho en todos los países no se edita ni se muestra; el servidor
+  // lo suma solo a los exentos.
+  const [p, setP] = useState<PoliticaPlazoPapeles>({
+    ...politica,
+    exentos: politica.exentos.filter((x) => !REQUISITOS_POR_HECHO.includes(x)),
+  });
   const [estado, setEstado] = useState<{ ok?: string; error?: string }>({});
   const tablero = useTablero();
   const suyos = (tablero?.acierto ?? []).filter((f) => f.pais === pais);

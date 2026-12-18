@@ -187,14 +187,16 @@ describe('C-TERRITORIOS-VE: la caída de un estado no tumba a los demás (A2)', 
       "SELECT count(*) AS n FROM usuarios WHERE clave_hash <> '!reflejo'",
     ).first<{ n: number }>();
     expect(cuenta?.n).toBe(1);
-    // La salud avisa CUÁL estado se cayó (503 para el vigilante), y dice que Mérida responde.
+    // La salud avisa CUÁL estado se cayó (la pieza «celdas» en rojo, con aviso al equipo) y dice que
+    // Mérida responde. El sitio NO se da por caído: los demás estados siguen (V4, página 6).
     const salud = await entrada.fetch(
       new Request('https://staging.tumbite.com/datos/salud'),
       env,
       ejecucion,
     );
     const cuerpo = JSON.stringify(await salud.json());
-    expect(salud.status).toBe(503);
+    expect(salud.status).toBe(200);
+    expect(cuerpo).toMatch(/"celdas":"error"/);
     expect(cuerpo).toMatch(/"celda":"VE-CAR","responde":false/);
     expect(cuerpo).toMatch(/"celda":"VE-MER","responde":true/);
   });

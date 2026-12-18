@@ -43,6 +43,14 @@ export type TareaReloj = {
    */
   fondo?: boolean;
   /**
+   * C-ESTADO-MEDICION-10-MIN (16 dic 2026, Gerencia): un trabajo de fondo que decide SOLO, con una
+   * lectura barata, si le toca (la página de estado mide cada 10 minutos). Sigue al final de la vuelta
+   * y nunca empieza si una periódica se quedó sin turno, pero tiene siempre el margen de las
+   * periódicas (12 s), no solo una vez por hora: si se queda afuera (vuelta lenta o presupuesto de
+   * filas), lo reintenta la vuelta siguiente, no la hora siguiente.
+   */
+  turnoPropio?: boolean;
+  /**
    * C-RELOJ-ESCALONADO (15 dic 2026, base saturada): desde qué minuto de su turno puede correr una
    * periódica (0 a 45). Las horarias pesadas iban todas en la primera vuelta de la hora y juntas
    * pasaban de 400.000 filas en un minuto; con su minuto propio, cada una corre en una vuelta distinta.
@@ -60,6 +68,58 @@ export function yaEsSuMinuto(
   if (!desde) return true;
   const m = Number(ventana.slice(14, 16));
   return (t.cada === 'media_hora' ? m % 30 : m) >= desde;
+}
+
+/**
+ * C-RELOJ-HORA-PICO (16 dic 2026, emergencia, orden de Gerencia): en la hora pico de Venezuela
+ * (11:00 a 18:00 y 21:00 a 01:00 UTC; la primera iba hasta las 15 y se amplió a las 18 tras la
+ * tormenta de 54 «overloaded» de 16:10 a 16:24 UTC, con 58 conductores) la base se llena con el sondeo de los conductores, y la vuelta
+ * del reloj de cada minuto es lo que la desborda. En esas horas, las tareas de cada minuto que NO
+ * son de dinero ni de despacho corren cada cinco minutos, y cada una en su propio minuto (no todas
+ * juntas): así cada vuelta carga una quinta parte de ellas. Las críticas (dinero) y las de
+ * `CADA_MINUTO_SIEMPRE` (despacho, pánico, señal del conductor) siguen cada minuto, sin cambio.
+ */
+// Todo el día desde las 17:25 UTC del 16 dic (Gerencia): hasta que la app nueva de Driver
+// (C-SONDEO-UNA-LLAMADA) esté en manos de los conductores y se mida. Volver a [11,18] y [21,25] solo
+// con esa medición.
+export const HORAS_PICO_UTC: readonly (readonly [number, number])[] = [[0, 24]];
+export const MINUTOS_EN_HORA_PICO = 5;
+export const CADA_MINUTO_SIEMPRE: ReadonlySet<string> = new Set([
+  'ofertas',
+  'sin_repartidor',
+  'panico',
+  'pago_movil_tercero',
+  'desconectar_sin_ubicacion',
+  'despertar_sin_senal',
+  'verificar_celular',
+  'fin_recarga_automatica',
+  'flex_ofertas_por_vencer',
+]);
+
+/** ¿La vuelta (`ventana` = «AAAA-MM-DDTHH:MM», UTC) cae en hora pico? */
+export function esHoraPico(ventana: string): boolean {
+  const h = Number(ventana.slice(11, 13));
+  return HORAS_PICO_UTC.some(([a, b]) => (h >= a && h < b) || (h + 24 >= a && h + 24 < b));
+}
+
+/**
+ * El minuto propio de cada tarea dentro de los cinco (fijo por su nombre), del 1 al 4: nunca el 0,
+ * porque los minutos múltiplos de cinco (0, 20, 30 y 40) ya cargan las horarias escalonadas y las de
+ * media hora de dinero; el 16 dic a las 14:30 coincidieron y la base dio 8 «overloaded».
+ */
+export function minutoPropio(nombre: string): number {
+  let n = 0;
+  for (const c of nombre) n = (n * 31 + c.charCodeAt(0)) % 1_000_003;
+  return (n % (MINUTOS_EN_HORA_PICO - 1)) + 1;
+}
+
+/** C-RELOJ-HORA-PICO: ¿esta tarea de cada minuto corre en esta vuelta? */
+export function cadaMinutoLeToca(
+  t: { nombre: string; critica: boolean },
+  ventana: string,
+): boolean {
+  if (t.critica || CADA_MINUTO_SIEMPRE.has(t.nombre) || !esHoraPico(ventana)) return true;
+  return Number(ventana.slice(14, 16)) % MINUTOS_EN_HORA_PICO === minutoPropio(t.nombre);
 }
 
 export type ResultadoTarea = {
@@ -544,21 +604,39 @@ export const lePeriodicaToca = (marca: string | undefined, turno: string) => mar
  * correr (ni en el turno de ahora ni en el anterior). Pendiente sin marcas (la primera vuelta
  * después de publicar las escribe). Solo lee una fila.
  */
+/**
+ * C-SEMAFORO-TAREA-NUEVA (17 dic 2026, publicación del tren a57971b): una tarea que nace en la versión
+ * recién publicada (la copia de la base) todavía no tiene marca: la primera vuelta en la versión nueva
+ * llega unos minutos después del cambio, y el semáforo de la publicación la vio como «error»
+ * (`relojHorarias`) y dejó marcada como fallida una publicación sana. Una tarea SIN marca cuenta como
+ * «pendiente» mientras la instancia que responde es de los primeros 15 minutos de la versión; después,
+ * una tarea que nunca corrió vuelve a ser «error». Una tarea con marca vieja es «error» siempre.
+ */
+export const MS_TAREA_NUEVA = 15 * 60_000;
+/** Cuándo arrancó esta instancia del servidor (una instancia nueva es la versión recién publicada). */
+export const ARRANQUE_INSTANCIA = Date.now();
+
 export async function saludRelojHorarias(
   db: D1Database,
   periodicas: readonly { nombre: string; cada: 'hora' | 'media_hora' }[],
   ahora: Date = new Date(),
+  /** Edad de la instancia que responde; sin ella (pruebas, otros usos) una tarea sin marca es «error». */
+  edadInstanciaMs: number = Number.POSITIVE_INFINITY,
 ): Promise<'ok' | 'error' | 'pendiente'> {
   const marcas = await leerMarcasPeriodicas(db);
   if (!Object.keys(marcas).length) return 'pendiente';
   const ventana = ahora.toISOString().slice(0, 16);
   const antes = (cada: 'hora' | 'media_hora') =>
     new Date(ahora.getTime() - (cada === 'hora' ? 60 : 30) * 60_000).toISOString().slice(0, 16);
+  let nuevas = 0;
   for (const t of periodicas) {
     const m = marcas[t.nombre];
     const actual = turnoDe(t.cada, ventana);
     const previo = turnoDe(t.cada, antes(t.cada));
-    if (m !== actual && m !== previo) return 'error';
+    if (m !== actual && m !== previo) {
+      if (m === undefined && edadInstanciaMs < MS_TAREA_NUEVA) nuevas++;
+      else return 'error';
+    }
   }
-  return 'ok';
+  return nuevas ? 'pendiente' : 'ok';
 }

@@ -23,10 +23,17 @@ export const PERMISOS_RUTAS_ADMIN: Readonly<Record<string, PermisoRuta>> = {
   // ─── Monitoreo, pedidos y buscador
   'GET /admin/resumen': 'monitoreo.ver',
   'GET /admin/tablero': 'monitoreo.ver',
+  // C-MEDIDOR-BASES: cuánto pesa cada base (Resumen) y los topes del medidor (Configuración).
+  'GET /admin/medidor': 'monitoreo.ver',
+  'GET /admin/medidor/topes': 'config.ver',
+  'PUT /admin/medidor/topes': 'config.editar',
   // C-EN-VIVO-ZONA (0.5b-1) y C-PILOTO-TABLERO (P4): el tablero en vivo y la prueba piloto.
   'GET /admin/en-vivo': 'monitoreo.ver',
   // C-OPERACION-CIUDAD: la flota de una ciudad ahora (solo lectura).
   'GET /admin/operacion-ciudad': 'monitoreo.ver',
+  // C-PRUEBA-TIMBRE: el resultado de la prueba de timbre de una ciudad, y mandarla (o repetirla).
+  'GET /admin/prueba-timbre': 'monitoreo.ver',
+  'POST /admin/prueba-timbre': 'repartidores.editar',
   // C-CUENTAS-TRABADAS: los conductores aprobados que no pueden trabajar de verdad, con su motivo y
   // la acción que lo arregla (volver a revisar, desconectar, cerrar el viaje trabado).
   'GET /admin/cuentas-trabadas': 'repartidores.ver',
@@ -107,6 +114,10 @@ export const PERMISOS_RUTAS_ADMIN: Readonly<Record<string, PermisoRuta>> = {
   'POST /admin/viajes/precios-zona': 'viajes.configurar',
   'PUT /admin/viajes/precios-zona/:id': 'viajes.configurar',
   'POST /admin/viajes/precios-zona/:id/apagar': 'viajes.configurar',
+  // C-TARIFA-MADRUGADA y C-TABULADOR-NUCLEO: cómo cobra un servicio en una ciudad (en vivo).
+  'GET /admin/viajes/cobro-ciudad': 'viajes.ver',
+  'PUT /admin/viajes/cobro-ciudad': 'viajes.configurar',
+  'PUT /admin/viajes/grupo-sectores': 'viajes.configurar',
   // C-TABULADOR-SERVIDOR: las propuestas de precio del tabulador de cada ciudad.
   'GET /admin/tabulador': 'viajes.ver',
   // C-TABULADOR-SECTORES: la tabla de sectores de cada ciudad, importar y calibrar la tarifa.
@@ -147,6 +158,10 @@ export const PERMISOS_RUTAS_ADMIN: Readonly<Record<string, PermisoRuta>> = {
   'PUT /admin/viajes/ajustes': 'viajes.configurar',
   'PUT /admin/viajes/dinamica/:servicio/:zona': 'viajes.configurar',
   'POST /admin/viajes/emergencias/:id/atender': 'viajes.emergencias',
+  // C-PANICO-PREGUNTA: el chat del caso de pánico. Leerlo es de quien ve los viajes («Solo lectura» no
+  // cambia nada); escribirle a la persona por el canal oficial, de quien atiende las emergencias.
+  'GET /admin/viajes/emergencias/:id/chat': 'viajes.ver',
+  'POST /admin/viajes/emergencias/:id/chat': 'viajes.emergencias',
   // C-PANICO-PANEL: cuántos pánicos hay sin atender (el panel suena con la pestaña detrás).
   'GET /admin/panico/sin-atender': 'viajes.ver',
   'GET /admin/conductores/:id/pasajeros': 'repartidores.ver',
@@ -168,6 +183,9 @@ export const PERMISOS_RUTAS_ADMIN: Readonly<Record<string, PermisoRuta>> = {
   // C-PAUSA-POR-ESTADO: el interruptor de cada estado.
   'GET /admin/estados-pausa': 'config.ver',
   'PUT /admin/estados-pausa/:celda': 'config.editar',
+  // C-COPIA-A-SU-HORA: la copia diaria de la base (la última, la que va en curso y el interruptor).
+  'GET /admin/copia-base': 'config.ver',
+  'PUT /admin/copia-base': 'config.editar',
   'PUT /admin/conductores/:id/ciudad': 'repartidores.gestionar',
   // C-REGISTRO-TODO-EL-PAIS: la lista de espera por ciudad (conteos), quiénes esperan en una ciudad
   // y la ciudad donde vive una cuenta a medias (la pone el equipo).
@@ -377,6 +395,8 @@ export const PERMISOS_RUTAS_ADMIN: Readonly<Record<string, PermisoRuta>> = {
   'GET /admin/postulaciones-gerente/demanda': 'config.ver',
   'GET /admin/postulaciones-gerente/:id': 'config.ver',
   'PUT /admin/postulaciones-gerente/:id': 'config.editar',
+  // C-CANDIDATO-ESCRIBIRLE: escribirle al candidato desde su ficha (WhatsApp oficial o correo).
+  'POST /admin/postulaciones-gerente/:id/mensajes': 'config.editar',
   // ─── Comercios
   'GET /admin/restaurantes': 'restaurantes.ver',
   'GET /admin/restaurantes/:id': 'restaurantes.ver',
@@ -418,6 +438,15 @@ export const PERMISOS_RUTAS_ADMIN: Readonly<Record<string, PermisoRuta>> = {
   'GET /admin/socios-flota': 'dinero.ver',
   'POST /admin/socios-flota': 'dinero.configurar',
   'PUT /admin/socios-flota/:id': 'dinero.configurar',
+  // C-FLOTA-REGIMEN: buscar y ver los conductores de una flota (lectura); agregarlos o quitarlos
+  // cambia su forma de cobro (dinero); el interruptor del cobro semanal también.
+  'GET /admin/socios-flota/:id/buscar': 'dinero.ver',
+  'GET /admin/socios-flota/:id/conductores': 'dinero.ver',
+  'POST /admin/socios-flota/:id/conductores': 'dinero.configurar',
+  'POST /admin/socios-flota/:id/conductores/lote': 'dinero.configurar',
+  'DELETE /admin/socios-flota/:id/conductores/:usuario': 'dinero.configurar',
+  'GET /admin/flota-cobro-semanal': 'dinero.ver',
+  'PUT /admin/flota-cobro-semanal': 'dinero.configurar',
   // C-LINEAS-TAXI: líneas de taxi y mototaxi, sus solicitudes y mover conductores entre líneas.
   'GET /admin/lineas': 'dinero.ver',
   'POST /admin/lineas': 'dinero.configurar',
@@ -476,6 +505,9 @@ export const PERMISOS_RUTAS_ADMIN: Readonly<Record<string, PermisoRuta>> = {
   // C-HISTORIAL-DINERO: el historial completo de dinero (por persona o total) y su CSV.
   'GET /admin/historial-dinero': 'dinero.ver',
   'POST /admin/saldo-clientes/:id/cargas': 'dinero.reembolsar',
+  // C-UN-VIAJE-UN-CONDUCTOR (17 dic 2026): anular una penalización injusta y devolver el dinero.
+  'POST /admin/deudas-pasajero/:id/anular': 'dinero.reembolsar',
+  'POST /admin/deudas-pasajero/anular-todas': 'dinero.reembolsar',
   'PUT /admin/saldo-clientes/topes': 'dinero.configurar',
   'POST /admin/saldo-clientes/revisiones/:op': 'dinero.conciliar',
   // C-SALDO-BIENVENIDA / C-SALDO-FIDELIDAD (Configuración) y C-SALDO-MASIVO (Saldo de clientes).
@@ -720,8 +752,28 @@ export const PERMISOS_RUTAS_ADMIN: Readonly<Record<string, PermisoRuta>> = {
   'PUT /admin/servicios/:id/zonas/:zona': 'config.editar',
   'GET /admin/despacho-catalogo': 'config.ver',
   'PUT /admin/despacho-catalogo/:zona': 'config.editar',
+  // C-TURNO-REPARTO: el orden del reparto (viajes y comida).
+  'GET /admin/reparto-turnos': 'config.ver',
+  'PUT /admin/reparto-turnos': 'config.editar',
+  // C-OFERTA-SEGUNDOS-PANEL: los segundos para aceptar un viaje o envío.
+  'GET /admin/oferta-segundos': 'config.ver',
+  'PUT /admin/oferta-segundos': 'config.editar',
+  'GET /admin/oferta-radio': 'config.ver',
+  'PUT /admin/oferta-radio': 'config.editar',
+  // C-AMBULANCIA: el registro de solicitudes y el interruptor por zona.
+  'GET /admin/ambulancias': 'config.ver',
+  'PUT /admin/ambulancias/zonas/:zona': 'config.editar',
+  // C-PREGUNTA-CORTA (F0-6): el interruptor de la pregunta corta, por app y por ciudad.
+  'GET /admin/pregunta-corta': 'config.ver',
+  'PUT /admin/pregunta-corta': 'config.editar',
+  // C-SMS-RESPALDO-VIAJE: el SMS de respaldo al pasajero sin avisos (interruptor y lo enviado hoy).
+  'GET /admin/sms-respaldo-viaje': 'config.ver',
+  'PUT /admin/sms-respaldo-viaje': 'config.editar',
   'GET /admin/interruptores-repartidor': 'config.ver',
   'PUT /admin/interruptores-repartidor': 'config.editar',
+  // C-LLAMADA-APP: en qué países está la llamada por internet de app a app.
+  'GET /admin/llamada-app': 'config.ver',
+  'PUT /admin/llamada-app': 'config.editar',
   // C-EDAD-POR-PAIS: la edad mínima de cada servicio en cada país.
   'GET /admin/edades-pais': 'config.ver',
   'PUT /admin/edades-pais': 'config.editar',
@@ -869,6 +921,13 @@ const CENTRAL = sinCiudad(
   'empresa',
   'Programas y prospectos de toda la empresa (pilotos, Rewards, franquicias, errores del servidor).',
 );
+// C-MEDIDOR-BASES: mirar cuánto pesa cada base no da datos de personas ni de una ciudad: la ve
+// cualquiera que vigile, también con ciudades (como ESTADO_PUBLICO_VER). Con la clase `empresa` se le
+// quitaría «monitoreo.ver» entero a quien tiene ciudades limitadas.
+const MEDIDOR = sinCiudad(
+  'configuracion',
+  'Cuánto pesa cada base (conductores en línea, viajes por hora, cuentas, tamaño): solo números, sin personas ni pedidos.',
+);
 const CONFIG = sinCiudad(
   'configuracion',
   'Configuración del negocio (territorio, servicios, tarifas, promociones, plantillas): sin datos de personas ni pedidos.',
@@ -901,8 +960,13 @@ const PROPIO_DINERO = sinCiudad(
 
 export const ALCANCE_RUTAS_ADMIN: Readonly<Record<string, AlcanceRuta>> = {
   'GET /admin/resumen': CONSULTA,
+  'GET /admin/medidor': MEDIDOR,
+  'GET /admin/medidor/topes': CONFIG,
+  'PUT /admin/medidor/topes': CONFIG,
   'GET /admin/en-vivo': CONSULTA,
   'GET /admin/operacion-ciudad': CONSULTA,
+  'GET /admin/prueba-timbre': CONSULTA,
+  'POST /admin/prueba-timbre': CONSULTA,
   'GET /admin/cuentas-trabadas': CONSULTA,
   'GET /admin/cuentas-trabadas/comprobacion': CONSULTA,
   'PUT /admin/viajes/trabadas-ajustes': CONFIG,
@@ -964,12 +1028,17 @@ export const ALCANCE_RUTAS_ADMIN: Readonly<Record<string, AlcanceRuta>> = {
   'PUT /admin/anuncios-internos/:id': CONFIG,
   'GET /admin/estados-pausa': CONFIG,
   'PUT /admin/estados-pausa/:celda': CONFIG,
+  'GET /admin/copia-base': CONFIG,
+  'PUT /admin/copia-base': CONFIG,
   'GET /admin/viajes/dinamica/:servicio/:zona': CONFIG,
   'POST /admin/viajes/tarifas': CONFIG,
   'GET /admin/viajes/precios-zona': CONFIG,
   'POST /admin/viajes/precios-zona': CONFIG,
   'PUT /admin/viajes/precios-zona/:id': CONFIG,
   'POST /admin/viajes/precios-zona/:id/apagar': CONFIG,
+  'GET /admin/viajes/cobro-ciudad': CONFIG,
+  'PUT /admin/viajes/cobro-ciudad': CONFIG,
+  'PUT /admin/viajes/grupo-sectores': CONFIG,
   'GET /admin/tabulador': CONFIG,
   // C-TABULADOR-SECTORES: el tabulador por sectores de una ciudad (Configuración).
   'GET /admin/tabulador/sectores': CONFIG,
@@ -1007,6 +1076,8 @@ export const ALCANCE_RUTAS_ADMIN: Readonly<Record<string, AlcanceRuta>> = {
   'PUT /admin/viajes/ajustes': CONFIG,
   'PUT /admin/viajes/dinamica/:servicio/:zona': CONFIG,
   'POST /admin/viajes/emergencias/:id/atender': ficha('emergencia'),
+  'GET /admin/viajes/emergencias/:id/chat': ficha('emergencia'),
+  'POST /admin/viajes/emergencias/:id/chat': ficha('emergencia'),
   'GET /admin/panico/sin-atender': sinCiudad(
     'propio',
     'La alarma de quien mira el panel: solo cuántos pánicos siguen sin atender y qué zonas no tienen responsable, sin datos de personas.',
@@ -1182,6 +1253,7 @@ export const ALCANCE_RUTAS_ADMIN: Readonly<Record<string, AlcanceRuta>> = {
   'GET /admin/postulaciones-gerente/demanda': CENTRAL,
   'GET /admin/postulaciones-gerente/:id': CENTRAL,
   'PUT /admin/postulaciones-gerente/:id': CENTRAL,
+  'POST /admin/postulaciones-gerente/:id/mensajes': CENTRAL,
   'GET /admin/restaurantes': CONSULTA,
   'GET /admin/restaurantes/:id': ficha('restaurante'),
   'GET /admin/restaurantes/:id/mensajes': ficha('restaurante'),
@@ -1217,6 +1289,13 @@ export const ALCANCE_RUTAS_ADMIN: Readonly<Record<string, AlcanceRuta>> = {
   'GET /admin/socios-flota': DINERO,
   'POST /admin/socios-flota': DINERO,
   'PUT /admin/socios-flota/:id': DINERO,
+  'GET /admin/socios-flota/:id/buscar': DINERO,
+  'GET /admin/socios-flota/:id/conductores': DINERO,
+  'POST /admin/socios-flota/:id/conductores': DINERO,
+  'POST /admin/socios-flota/:id/conductores/lote': DINERO,
+  'DELETE /admin/socios-flota/:id/conductores/:usuario': DINERO,
+  'GET /admin/flota-cobro-semanal': DINERO,
+  'PUT /admin/flota-cobro-semanal': DINERO,
   'GET /admin/lineas': DINERO,
   'POST /admin/lineas': DINERO,
   'POST /admin/lineas/mover': DINERO,
@@ -1265,6 +1344,8 @@ export const ALCANCE_RUTAS_ADMIN: Readonly<Record<string, AlcanceRuta>> = {
   'GET /admin/saldo-clientes/:id': DINERO,
   'GET /admin/historial-dinero': DINERO,
   'POST /admin/saldo-clientes/:id/cargas': DINERO,
+  'POST /admin/deudas-pasajero/:id/anular': DINERO,
+  'POST /admin/deudas-pasajero/anular-todas': DINERO,
   'PUT /admin/saldo-clientes/topes': DINERO,
   'POST /admin/saldo-clientes/revisiones/:op': DINERO,
   'GET /admin/saldo-regalos/reglas': DINERO,
@@ -1472,8 +1553,22 @@ export const ALCANCE_RUTAS_ADMIN: Readonly<Record<string, AlcanceRuta>> = {
   'PUT /admin/servicios/:id/zonas/:zona': CONFIG,
   'GET /admin/despacho-catalogo': CONFIG,
   'PUT /admin/despacho-catalogo/:zona': CONFIG,
+  'GET /admin/reparto-turnos': CONFIG,
+  'PUT /admin/reparto-turnos': CONFIG,
+  'GET /admin/oferta-segundos': CONFIG,
+  'PUT /admin/oferta-segundos': CONFIG,
+  'GET /admin/oferta-radio': CONFIG,
+  'PUT /admin/oferta-radio': CONFIG,
+  'GET /admin/ambulancias': CONFIG,
+  'PUT /admin/ambulancias/zonas/:zona': CONFIG,
+  'GET /admin/pregunta-corta': CONFIG,
+  'PUT /admin/pregunta-corta': CONFIG,
+  'GET /admin/sms-respaldo-viaje': CONFIG,
+  'PUT /admin/sms-respaldo-viaje': CONFIG,
   'GET /admin/interruptores-repartidor': CONFIG,
   'PUT /admin/interruptores-repartidor': CONFIG,
+  'GET /admin/llamada-app': CONFIG,
+  'PUT /admin/llamada-app': CONFIG,
   'GET /admin/edades-pais': CONFIG,
   'PUT /admin/edades-pais': CONFIG,
   'GET /admin/telefono-codigo': CONFIG,

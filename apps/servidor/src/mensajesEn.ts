@@ -7,12 +7,19 @@ import { MENSAJES_EN_AGENTES } from './mensajesEnAgentes';
 import { MENSAJES_EN_RETIROS_PAGO_MOVIL } from './mensajesEnRetirosPagoMovil';
 import { MENSAJES_EN_CREDITO } from './mensajesEnCredito';
 import { MENSAJES_EN_BANNERS } from './mensajesEnBanners';
+import { MENSAJES_EN_PANICO } from './mensajesEnPanico';
 import { MENSAJES_EN_CONTRATOS } from './mensajesEnContratos';
 import { MENSAJES_EN_CAMILA } from './mensajesEnCamila';
 import { MENSAJES_EN_PAPELES } from './mensajesEnPapeles';
 import { MENSAJES_EN_PAGO_COMIDA } from './mensajesEnPagoComida';
 import { MENSAJES_EN_CELULAR } from './mensajesEnCelular';
 import { MENSAJES_EN_AGUA } from './mensajesEnAgua';
+import { MENSAJES_EN_COPIA_BASE, MENSAJES_EN_PATRONES_COPIA_BASE } from './mensajesEnCopiaBase';
+import { MENSAJES_EN_PREGUNTA_CORTA } from './mensajesEnPreguntaCorta';
+import {
+  MENSAJES_EN_PATRONES_VIAJE_DIRECTO,
+  MENSAJES_EN_VIAJE_DIRECTO,
+} from './mensajesEnViajeDirecto';
 import { TEXTOS_TIPO_COMERCIO_CERRADO } from '@tumbite/compartido';
 
 /**
@@ -22,6 +29,42 @@ import { TEXTOS_TIPO_COMERCIO_CERRADO } from '@tumbite/compartido';
  * mensaje nuevo sin su traducción. Candado C-INGLES-PRINCIPAL.
  */
 export const MENSAJES_EN = new Map<string, string>([
+  // C-AMBULANCIA (17 dic 2026): el directorio de ambulancias por zona.
+  ['Entra a tu cuenta para enviar tu ubicación.', 'Sign in to send your location.'],
+  [
+    'Escribe tu celular para que el dueño te llame.',
+    'Enter your phone number so the owner can call you.',
+  ],
+  ['Esa ambulancia ya no está disponible.', 'That ambulance is no longer available.'],
+  ['Ambulancia no está disponible en esa zona.', 'Ambulance is not available in that zone.'],
+  [
+    'Esa ambulancia trabaja en otra zona. Elige una de tu zona.',
+    'That ambulance works in another zone. Choose one in your zone.',
+  ],
+  [
+    'Ya enviaste varias solicitudes. Llama directamente al dueño.',
+    'You already sent several requests. Call the owner directly.',
+  ],
+  [
+    'Escribe un celular válido para que te llamen.',
+    'Enter a valid phone number so people can call you.',
+  ],
+  ['Ese vehículo no es una ambulancia.', 'That vehicle is not an ambulance.'],
+  ['Elige la zona donde trabajas.', 'Choose the zone where you work.'],
+  [
+    'Una ambulancia no se usa para repartos ni viajes: los clientes te llaman directamente.',
+    'An ambulance is not used for deliveries or rides: customers call you directly.',
+  ],
+  // C-ACTUALIZAR-OBLIGATORIO: Driver por debajo de la mínima no se conecta.
+  [
+    'Tu versión de Divoox Driver ya no sirve para conectarse. Actualízala desde Google Play y vuelve a conectarte. Tu cuenta y tu saldo se quedan igual.',
+    'Your version of Divoox Driver can no longer go online. Update it from Google Play and go online again. Your account and balance stay the same.',
+  ],
+  // C-VERSION-MINIMA-POR-PLATAFORMA: lo mismo en iPhone, con su tienda.
+  [
+    'Tu versión de Divoox Driver ya no sirve para conectarse. Actualízala desde la App Store o TestFlight y vuelve a conectarte. Tu cuenta y tu saldo se quedan igual.',
+    'Your version of Divoox Driver can no longer go online. Update it from the App Store or TestFlight and go online again. Your account and balance stay the same.',
+  ],
   // C-MERCHANT-SIN-DORMIDOS: un tipo de tienda con su servicio apagado en todas partes.
   [TEXTOS_TIPO_COMERCIO_CERRADO.es.error, TEXTOS_TIPO_COMERCIO_CERRADO.en.error],
   // C-LISTA-PRECIOS: subir la lista de precios.
@@ -226,6 +269,11 @@ export const MENSAJES_EN = new Map<string, string>([
     'That address is in another state. For now, rides and orders are requested in the state of your account.',
   ],
   ['La configuración no está disponible.', 'Settings are not available.'],
+  // C-OFERTA-SEGUNDOS-PANEL: dos tiempos propios para el mismo servicio y país.
+  [
+    'Hay dos ajustes para el mismo servicio y país.',
+    'There are two custom times for the same service and country.',
+  ],
   [
     'Pon primero la última versión aprobada en la tienda.',
     'First enter the latest version approved in the store.',
@@ -353,6 +401,12 @@ export const MENSAJES_EN = new Map<string, string>([
     'Lo que queda por pagar es muy poco para dividirlo. Elige Pago Móvil o Efectivo.',
     'What’s left to pay is too little to split. Choose Pago Móvil or Cash.',
   ],
+  // C-UN-VIAJE-UN-CONDUCTOR (17 dic 2026): anular un cargo a un pasajero desde el panel.
+  [
+    'Escribe el motivo de la anulación (10 letras o más).',
+    'Write the reason for canceling the charge (10 letters or more).',
+  ],
+  ['No encontramos esa deuda.', 'We couldn’t find that charge.'],
   // C-GERENTE-ZONA (30 nov 2026): Gerentes de Zona, su acuerdo y sus liquidaciones.
   ['Ese Gerente de Zona ya no tiene el cargo.', 'That Zone Manager no longer holds the role.'],
   ['No encontramos ese Gerente de Zona.', 'We couldn’t find that Zone Manager.'],
@@ -557,6 +611,7 @@ export const MENSAJES_EN = new Map<string, string>([
   ...MENSAJES_EN_RETIROS_PAGO_MOVIL,
   ...MENSAJES_EN_CREDITO,
   ...MENSAJES_EN_BANNERS,
+  ...MENSAJES_EN_PANICO,
   ...MENSAJES_EN_CONTRATOS,
   ...MENSAJES_EN_CAMILA,
   ...MENSAJES_EN_PAPELES,
@@ -575,6 +630,9 @@ export const MENSAJES_EN = new Map<string, string>([
     'That request was already decided or changed. Reload the page.',
   ],
   ...MENSAJES_EN_AGUA,
+  ...MENSAJES_EN_COPIA_BASE,
+  ...MENSAJES_EN_PREGUNTA_CORTA,
+  ...MENSAJES_EN_VIAJE_DIRECTO,
   // C-CAMBIAR-DESTINO (2 dic 2026): cambiar el destino con el viaje en curso.
   [
     'Este viaje ya no admite cambiar el destino.',
@@ -624,6 +682,16 @@ export const MENSAJES_EN = new Map<string, string>([
   [
     'La llamada no está disponible en este viaje. Escríbele por el chat del viaje.',
     'Calling isn’t available on this ride. Send a message in the ride chat.',
+  ],
+  // C-LLAMADA-APP: la llamada por internet de app a app.
+  [
+    'La llamada por la app no está disponible en este viaje. Escríbele por el chat del viaje.',
+    'In-app calling isn’t available for this ride. Message them through the ride chat.',
+  ],
+  ['Esa llamada no existe.', 'That call doesn’t exist.'],
+  [
+    'Esa llamada ya terminó. Puedes llamar tú desde el viaje.',
+    'That call has ended. You can call from the ride.',
   ],
   [
     'La otra persona no tiene celular registrado. Escríbele por el chat del viaje.',
@@ -1106,7 +1174,8 @@ export const MENSAJES_EN = new Map<string, string>([
     'Algo salió mal de nuestro lado. Ya lo estamos revisando.',
     'Something went wrong on our end. We’re already looking into it.',
   ],
-  ['La base está ocupada, reintentando.', 'The system is busy. Retrying.'],
+  ['La base está ocupada, reintentando.', 'We’re very busy right now. Retrying…'],
+  ['Estamos con mucho movimiento. Reintentando…', 'We’re very busy right now. Retrying…'],
   [
     'Antes de conectarte, verifica tu identidad en «Mis datos y vehículo».',
     'Before going online, verify your identity in “My details and vehicle.”',
@@ -1646,6 +1715,10 @@ export const MENSAJES_EN = new Map<string, string>([
     'This version of Divoox Driver no longer works. Install the new one from Google Play (search “Divoox Driver”) to keep getting requests.',
   ],
   [
+    'Hay una versión nueva de la app. Actualízala desde la App Store o TestFlight para seguir.',
+    'There is a new version of the app. Update it from the App Store or TestFlight to continue.',
+  ],
+  [
     'Hay una versión nueva de la app. Actualízala desde la tienda para seguir.',
     'There is a new version of the app. Update it from the store to continue.',
   ],
@@ -1682,6 +1755,10 @@ export const MENSAJES_EN = new Map<string, string>([
   [
     'La otra persona no tiene celular registrado. Escríbele por el chat del pedido.',
     'The other person has no mobile number on file. Message them through the order chat.',
+  ],
+  [
+    'La llamada no está disponible en este pedido. Escríbele por el chat del pedido.',
+    'Calling isn’t available for this order. Message them through the order chat.',
   ],
   [
     'No pudimos conectar la llamada. Intenta otra vez o escribe por el chat.',
@@ -2128,6 +2205,7 @@ export const MENSAJES_EN = new Map<string, string>([
     'Before accepting rides, take a selfie with your helmet on.',
   ],
   ['Esa ciudad no existe.', 'That city doesn’t exist.'],
+  ['Esa página ya no existe.', 'That page no longer exists.'],
   // C-TARIFAS-PUBLICAS: la página de precios de una ciudad sin precios publicados.
   ['Sin precios publicados en esa ciudad.', 'No prices posted for that city.'],
   [
@@ -2716,6 +2794,9 @@ export const MENSAJES_EN = new Map<string, string>([
   ['Esa oferta ya venció.', 'That offer has expired.'],
   ['Esa ruta ya no se puede aceptar.', 'That route can no longer be accepted.'],
   ['Esa oferta ya venció o cambió.', 'That offer expired or changed.'],
+  // C-RADIO-OFERTA-PRECIO: la tarjeta «Distancia máxima hasta la recogida».
+  ['Un decimal como mucho.', 'One decimal place at most.'],
+  ['El radio inicial no puede pasar del techo.', 'The starting radius can’t be over the maximum.'],
   ['Ese código no es de una etiqueta de Divoox.', 'That code isn’t from a Divoox label.'],
   ['Ese paquete no es de tu ruta.', 'That package isn’t on your route.'],
   ['Ese paquete no está listo para cargarse.', 'That package isn’t ready to be loaded.'],
@@ -2730,6 +2811,8 @@ export const MENSAJES_EN = new Map<string, string>([
     'The route changed in the meantime. Reload it.',
   ],
   ['Falta la ubicación.', 'Location is missing.'],
+  ['Falta tu ubicación.', 'Your location is missing.'],
+  ['Ese viaje ya no es tuyo.', 'That trip is no longer yours.'],
   ['Esa parada no es de tu ruta.', 'That stop isn’t on your route.'],
   ['Algún paquete no es de esta parada.', 'A package isn’t from this stop.'],
   ['Tipo de prueba desconocido.', 'Unknown proof type.'],
@@ -3315,6 +3398,7 @@ export const MENSAJES_EN = new Map<string, string>([
     'The ride changed while you were confirming. Try again.',
   ],
   ['Tu conductor todavía no está en camino.', 'Your driver isn’t on the way yet.'],
+  ['Tu conductor todavía no marcó que llegó.', 'Your driver hasn’t marked that they arrived yet.'],
   ['Ese aviso no existe.', 'That alert doesn’t exist.'],
   [
     'Desde aquí el viaje es demasiado largo para este servicio.',
@@ -3349,6 +3433,23 @@ export const MENSAJES_EN = new Map<string, string>([
   [
     'El precio de ida y vuelta no puede ser menor que el de ida.',
     'The round-trip price can’t be lower than the one-way price.',
+  ],
+  // C-TARIFA-MADRUGADA y C-TABULADOR-NUCLEO (17 dic 2026).
+  [
+    'El precio de noche no puede ser menor que el de día.',
+    'The night price can’t be lower than the day price.',
+  ],
+  [
+    'El precio de madrugada no puede ser menor que el de día.',
+    'The late-night price can’t be lower than the day price.',
+  ],
+  [
+    'Ese grupo no tiene rutas encendidas en esta ciudad.',
+    'That group has no routes turned on in this city.',
+  ],
+  [
+    'La madrugada tiene que empezar y terminar a horas distintas.',
+    'Late night has to start and end at different hours.',
   ],
   [
     'Una parada tiene que estar en el mismo país del viaje.',
@@ -3440,6 +3541,16 @@ export const MENSAJES_EN = new Map<string, string>([
     "That number doesn't look like a valid phone number.",
   ],
   ['Elige tu banco de la lista.', 'Pick your bank from the list.'],
+  // C-GEOBLOQUEO-SANCIONES
+  [
+    'Divoox no ofrece servicios ni acepta pagos con dirección en Cuba, Irán, Corea del Norte, Siria, Crimea, Donetsk ni Luhansk.',
+    'Divoox does not offer services or accept payments for addresses in Cuba, Iran, North Korea, Syria, Crimea, Donetsk or Luhansk.',
+  ],
+  [
+    'País no válido. Usa dos letras, como CU o US.',
+    'Invalid country. Use two letters, like CU or US.',
+  ],
+  ['Divoox no está disponible en tu región.', 'Divoox is not available in your region.'],
   [
     'Escribe la cédula o el RIF con su letra, por ejemplo V-12345678.',
     'Enter the ID or RIF with its letter, for example V-12345678.',
@@ -3474,6 +3585,8 @@ const dolaresEn = (s = '') =>
     .replace(/dólar$/, 'dollar');
 
 export const MENSAJES_EN_PATRONES: [RegExp, (m: RegExpExecArray) => string][] = [
+  ...MENSAJES_EN_PATRONES_COPIA_BASE,
+  ...MENSAJES_EN_PATRONES_VIAJE_DIRECTO,
   // C-GERENTE-DEL-ESTADO (13 dic 2026)
   [
     /^(.+) ya tiene su Gerente de todo el estado\.$/,
@@ -3546,6 +3659,11 @@ export const MENSAJES_EN_PATRONES: [RegExp, (m: RegExpExecArray) => string][] = 
   [
     /^Antes de empezar, cobra el viaje en efectivo a (.+) y toca «Cobré en efectivo»\.$/,
     (m) => `Before starting, collect the cash from ${m[1]} and tap “Cash collected”.`,
+  ],
+  // C-FLOTA-REGIMEN: agregar a la flota a quien ya está en la de otro socio.
+  [
+    /^Ya está en la flota de (.+)\. Primero hay que quitarlo de esa flota\.$/,
+    (m) => `Already in ${m[1]}’s fleet. Remove them from that fleet first.`,
   ],
   // C-INGLES-LIMITE (2 dic 2026): los errores por fila de la importación de Flex.
   [

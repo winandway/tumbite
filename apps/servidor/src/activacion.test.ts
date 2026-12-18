@@ -254,24 +254,25 @@ describe('C-BARRA-ACTIVACION: la barra dice lo mismo que el reparto', () => {
 });
 
 describe('C-VERIFICACION-UNICA: un pendiente por conductor en Verificaciones', () => {
-  it('la moto por aprobar lo pone en «Por revisar» y en el número del menú; al aprobarla, baja', async () => {
+  it('la moto por aprobar de una cuenta que aún no se activa lo pone en «Cuentas nuevas» y en el número del menú; al aprobarla, baja', async () => {
     const s = await escenario();
-    const pend = await s.equipo('GET', '/datos/admin/kyc?estado=por_revisar&cuentas=todas');
+    // C-DOS-BANDEJAS: todavía no tuvo su primera habilitación completa: es una cuenta nueva, no un papel suelto.
+    const pend = await s.equipo('GET', '/datos/admin/kyc?estado=cuentas_nuevas&cuentas=todas');
     const fila = pend.datos.solicitudes.find((x: { id: string }) => x.id === s.rep.id);
     expect(fila?.porDecidir).toEqual(['vehiculo']);
     expect(fila?.enVerde).toBe(false);
-    expect(pend.datos.totales.por_revisar).toBe(1);
+    expect(pend.datos.totales).toMatchObject({ cuentas_nuevas: 1, por_revisar: 0 });
     // Lo que subió y cuándo (la moto, recién enviada: «Nuevo»).
     expect(fila?.subido).toMatchObject({ que: 'vehiculo:moto', nuevo: true });
     // El número del menú cuenta solo cuentas reales: este conductor lo es.
     expect(await s.menu()).toBe(1);
     await s.aprobarMoto();
-    const despues = await s.equipo('GET', '/datos/admin/kyc?estado=por_revisar&cuentas=todas');
+    const despues = await s.equipo('GET', '/datos/admin/kyc?estado=cuentas_nuevas&cuentas=todas');
     expect(despues.datos.solicitudes.some((x: { id: string }) => x.id === s.rep.id)).toBe(false);
     expect(await s.menu()).toBe(0);
   });
 
-  it('«más cerca de activarse» pone primero a quien le falta menos; por llegada, lo más nuevo arriba', async () => {
+  it('«más cerca de activarse» pone primero a quien le falta menos; por defecto, lo más nuevo arriba (C-DOS-BANDEJAS)', async () => {
     const s = await escenario();
     const otro = await s.m.cuenta('repartidor', 'Conductor sin moto');
     // Envió su identidad DESPUÉS de que la moto del primero llegara a revisión.
@@ -280,13 +281,29 @@ describe('C-VERIFICACION-UNICA: un pendiente por conductor en Verificaciones', (
     )
       .bind(otro.id)
       .run();
-    const r = await s.equipo(
-      'GET',
-      '/datos/admin/kyc?estado=por_revisar&cuentas=todas&orden=cerca',
+    // C-BANDEJAS-ORDEN-REGISTRO: «Cuentas nuevas» ordena por el día de registro: el segundo se registró después.
+    await s.m.DB.batch([
+      s.m.DB.prepare(
+        "UPDATE usuarios SET creado_en = datetime('now', '-5 hours') WHERE id = ?",
+      ).bind(s.rep.id),
+      s.m.DB.prepare(
+        "UPDATE usuarios SET creado_en = datetime('now', '-1 hours') WHERE id = ?",
+      ).bind(otro.id),
+    ]);
+    const ids = (r: { datos: { solicitudes: { id: string }[] } }) =>
+      r.datos.solicitudes.map((x) => x.id);
+    const nuevas = (q: string) =>
+      s.equipo('GET', `/datos/admin/kyc?estado=cuentas_nuevas&cuentas=todas${q}`);
+    // Los dos son cuentas nuevas (ninguno tuvo su primera habilitación): una bandeja, sin duplicados.
+    expect(ids(await nuevas('&orden=cerca'))).toEqual([s.rep.id, otro.id]);
+    // Por defecto, lo más nuevo arriba (C-DOS-BANDEJAS); «espera» pone primero al que más lleva.
+    expect(ids(await nuevas(''))).toEqual([otro.id, s.rep.id]);
+    expect(ids(await nuevas('&orden=nuevo'))).toEqual([otro.id, s.rep.id]);
+    expect(ids(await nuevas('&orden=espera'))).toEqual([s.rep.id, otro.id]);
+    // Y «Documentos por revisar» no los repite.
+    expect(ids(await s.equipo('GET', '/datos/admin/kyc?estado=por_revisar&cuentas=todas'))).toEqual(
+      [],
     );
-    expect(r.datos.solicitudes.map((x: { id: string }) => x.id)).toEqual([s.rep.id, otro.id]);
-    const llegada = await s.equipo('GET', '/datos/admin/kyc?estado=por_revisar&cuentas=todas');
-    expect(llegada.datos.solicitudes.map((x: { id: string }) => x.id)).toEqual([otro.id, s.rep.id]);
   });
 });
 
@@ -376,7 +393,7 @@ describe('C-KYC-UN-SOLO-LUGAR: cada persona en un solo lugar de Verificaciones',
 
   it('cada persona está en una sola pestaña', async () => {
     const s = await escenario();
-    const pestanas = ['por_revisar', 'pueden_trabajar', 'no_pueden', 'rechazado'];
+    const pestanas = ['cuentas_nuevas', 'por_revisar', 'pueden_trabajar', 'no_pueden', 'rechazado'];
     const donde = async () => {
       const r: string[] = [];
       for (const p of pestanas) {
@@ -385,7 +402,7 @@ describe('C-KYC-UN-SOLO-LUGAR: cada persona en un solo lugar de Verificaciones',
       }
       return r;
     };
-    expect(await donde()).toEqual(['por_revisar']);
+    expect(await donde()).toEqual(['cuentas_nuevas']);
     await s.aprobarMoto();
     expect(await donde()).toEqual(['pueden_trabajar']);
   });

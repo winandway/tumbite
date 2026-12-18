@@ -1,6 +1,6 @@
 import { Hono } from 'hono';
 import { describe, expect, it } from 'vitest';
-import { cabecerasSeguridad } from './seguridad';
+import { CSP_DE_DATOS, cabecerasSeguridad, esRespuestaDeDatos } from './seguridad';
 
 describe('cabeceras de seguridad', () => {
   it('no revientan con respuestas de cabeceras de solo lectura (como las de los estáticos)', async () => {
@@ -36,5 +36,52 @@ describe('cabeceras de seguridad', () => {
     const fuentes = parte('script-src').trim().split(/\s+/);
     expect(fuentes).toContain("'wasm-unsafe-eval'");
     expect(fuentes).not.toContain("'unsafe-eval'");
+  });
+
+  // C-DRIVER-POCOS-MEGAS (17 dic 2026): los datos viajan con cabeceras cortas; las páginas, completas.
+  describe('C-DRIVER-POCOS-MEGAS · cabeceras cortas en los datos', () => {
+    const mini = new Hono();
+    mini.use('*', cabecerasSeguridad);
+    mini.get('/datos/x', (c) => c.json({ ok: true }));
+    mini.get('/datos/pagina', (c) => c.html('<p>hola</p>'));
+    mini.get('/terms', (c) => c.html('<p>hola</p>'));
+    mini.get('/otra/x', (c) => c.json({ ok: true }));
+
+    it('un JSON de /datos lleva la política corta y no lleva permisos ni referente', async () => {
+      const r = await mini.request('/datos/x');
+      expect(r.headers.get('Content-Security-Policy')).toBe(CSP_DE_DATOS);
+      expect(r.headers.get('Permissions-Policy')).toBeNull();
+      expect(r.headers.get('Referrer-Policy')).toBeNull();
+      // Lo que protege de verdad se queda.
+      expect(r.headers.get('Strict-Transport-Security')).toContain('max-age');
+      expect(r.headers.get('X-Content-Type-Options')).toBe('nosniff');
+      expect(r.headers.get('X-Frame-Options')).toBe('DENY');
+      expect(CSP_DE_DATOS).toContain("frame-ancestors 'none'");
+    });
+
+    it('las cabeceras de un dato pesan menos de la cuarta parte que las de una página', async () => {
+      const peso = (r: Response) =>
+        [...r.headers].reduce((n, [k, v]) => n + k.length + v.length, 0);
+      const datos = peso(await mini.request('/datos/x'));
+      const pagina = peso(await mini.request('/terms'));
+      expect(datos).toBeLessThan(pagina / 4);
+      expect(datos).toBeLessThan(300);
+    });
+
+    it('una página, aunque esté bajo /datos, y un JSON fuera de /datos conservan la política completa', async () => {
+      for (const ruta of ['/datos/pagina', '/terms', '/otra/x']) {
+        const csp = (await mini.request(ruta)).headers.get('Content-Security-Policy') ?? '';
+        expect(csp, ruta).toContain('script-src');
+        expect(csp, ruta).toContain("frame-ancestors 'none'");
+      }
+    });
+
+    it('esRespuestaDeDatos mira la ruta y el tipo', () => {
+      expect(esRespuestaDeDatos('/datos/salud', 'application/json')).toBe(true);
+      expect(esRespuestaDeDatos('/datos/salud', 'application/json; charset=UTF-8')).toBe(true);
+      expect(esRespuestaDeDatos('/datos/x', 'text/html')).toBe(false);
+      expect(esRespuestaDeDatos('/panel', 'application/json')).toBe(false);
+      expect(esRespuestaDeDatos('/datos/x', null)).toBe(false);
+    });
   });
 });

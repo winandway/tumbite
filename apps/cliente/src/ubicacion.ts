@@ -7,6 +7,7 @@ import {
   lugarDeCoordenadas,
   type LugarCuenta,
 } from '@tumbite/compartido';
+import { MAX_EDAD_ULTIMA_MS, PRECISION_ULTIMA_M } from './viajes/recogidaGps';
 import {
   type EstadoReintento,
   SIN_FALLOS,
@@ -32,7 +33,7 @@ export type Lectura = Punto & { precision: number | null };
 
 async function leerLectura(): Promise<Lectura | null> {
   try {
-    const p = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced });
+    const p = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.High });
     reintento = despuesDeIntentar(reintento, true, Date.now());
     return {
       lat: p.coords.latitude,
@@ -203,7 +204,10 @@ export async function ultimaUbicacionConocida(): Promise<Punto | null> {
   try {
     const { status } = await Location.getForegroundPermissionsAsync();
     if (status !== 'granted') return null;
-    const p = await Location.getLastKnownPositionAsync({ maxAge: 10 * 60_000 });
+    const p = await Location.getLastKnownPositionAsync({
+      maxAge: MAX_EDAD_ULTIMA_MS,
+      requiredAccuracy: PRECISION_ULTIMA_M,
+    });
     return p ? { lat: p.coords.latitude, lng: p.coords.longitude } : null;
   } catch (e) {
     console.warn('ubicación: no hay una última conocida', e);

@@ -6,6 +6,7 @@ import { Settings, SlidersHorizontal } from 'lucide-react';
 import {
   type GrupoFlota,
   type Idioma,
+  TOPE_CONTADOR_SIN_ENVIAR,
   enIdioma,
   nombreGrupoFlota,
   nombrePais,
@@ -16,6 +17,7 @@ import { AvisoFiltrosGuardados } from './AvisoFiltrosGuardados';
 import { EtiquetaPrueba, FiltroCuentas } from './CuentasPrueba';
 import { ChuloGerente } from './ChuloGerente';
 import { EncabezadoPagina } from './armazon/Piezas';
+import { cantidadExacta } from './armazon/contador';
 import { pedir } from './api';
 import { SelectorCiudad, zonasConPais } from './SelectorCiudad';
 import { HORAS_URGENTE, horasDesde } from './diseno/estados';
@@ -45,7 +47,6 @@ import { usePreferencias } from './usePreferencias';
 import { ControlesAvisos } from './avisosEnVivo';
 import { FlotaVerificaciones } from './FlotaVerificaciones';
 import { EVENTO_CAMBIO } from './sonarEvento';
-import { T_VEHICULOS, VerificacionesVehiculos, useTotalVehiculos } from './VerificacionesVehiculos';
 import { LuzTrabajo, useLuces } from './KycSimple';
 import { AsignarEquipo, textoAsignarEquipo, textosListaEquipo } from './AsignarEquipo';
 import { MenuTresPuntos } from './MenuTresPuntos';
@@ -119,6 +120,8 @@ type Solicitud = {
   cruces?: CruceDocumento[];
   /** C-KYC-UN-SOLO-LUGAR: lo último que subió y si es «Nuevo» (solo en «Por revisar»). */
   subido?: { que: string; en: string; nuevo: boolean } | null;
+  /** C-BANDEJAS-ORDEN-REGISTRO: cuándo se registró la persona (solo en las dos bandejas de trabajo). */
+  registrado?: string | null;
   /** El estado de su comercio (negocios). */
   estadoComercio?: string | null;
 };
@@ -132,23 +135,39 @@ type Ciudad = { id: string; nombre: string; pais: string };
 // C-KYC-UN-SOLO-LUGAR (6 dic 2026, Richard): cada persona en UNA sola pestaña, según su estado real. Lo
 // decide el servidor con la misma regla de la luz de la ficha. «Por revisar» es la cola de trabajo y va
 // primero; «Sin enviar» son las cuentas que todavía no mandan sus fotos (C-VERIFICACIONES-SIN-ENVIAR).
-const ESTADOS = ['por_revisar', 'pueden_trabajar', 'no_pueden', 'rechazado', 'sin_enviar'] as const;
-/** El contador de «Sin enviar» se detiene en 100 en el servidor: se muestra «99+». */
-const TOPE_SIN_ENVIAR = 100;
+const ESTADOS = [
+  'cuentas_nuevas',
+  'por_revisar',
+  'pueden_trabajar',
+  'no_pueden',
+  'rechazado',
+  'sin_enviar',
+] as const;
+// C-CONTADOR-EXACTO: todas las pestañas dicen su número exacto; «Sin enviar» solo se corta en la cota de
+// seguridad del servidor (TOPE_CONTADOR_SIN_ENVIAR, 20.000).
 type Estado = (typeof ESTADOS)[number];
-/** C-VERIFICACIONES-VEHICULOS: la quinta pestaña, los vehículos (otra fuente que las de identidad). */
-const PESTANAS = [...ESTADOS, 'vehiculos'] as const;
+/**
+ * C-POR-REVISAR-UNA-COLA (17 dic 2026): la pestaña «Vehículos» ya no existe: todo documento subido, de la
+ * persona o de su vehículo, entra por «Documentos por revisar». Una preferencia guardada con «vehiculos» cae ahí.
+ */
+const PESTANAS = ESTADOS;
 type Pestana = (typeof PESTANAS)[number];
 /** Una preferencia guardada con el nombre viejo cae en su pestaña nueva. */
 const VIEJAS: Readonly<Record<string, Pestana>> = {
-  pendiente: 'por_revisar',
+  pendiente: 'cuentas_nuevas',
   le_falta_algo: 'por_revisar',
+  vehiculos: 'por_revisar',
   aprobado: 'pueden_trabajar',
 };
 export const leerEstado = (v: string | undefined): Pestana =>
   (PESTANAS as readonly string[]).includes(v ?? '')
     ? (v as Pestana)
-    : (new Map(Object.entries(VIEJAS)).get(v ?? '') ?? 'por_revisar');
+    : (new Map(Object.entries(VIEJAS)).get(v ?? '') ?? 'cuentas_nuevas');
+/**
+ * C-DOS-BANDEJAS (17 dic 2026): las dos bandejas de trabajo. «Cuentas nuevas» (la de primera, por defecto)
+ * y «Documentos por revisar»: quien está en una nunca está en la otra.
+ */
+const esCola = (e: Estado) => e === 'cuentas_nuevas' || e === 'por_revisar';
 
 /** El nombre con lo que coincidió con la búsqueda resaltado. */
 function Resaltado({ texto, q }: { texto: string; q: string }) {
@@ -205,10 +224,11 @@ function Bandeja({ base, idioma }: { base: string; idioma: Idioma }) {
     {
       // C-MERCHANT-PESTANA: «Divoox Driver» (conductores) o «Divoox Merchant» (negocios).
       tipo: 'conductores',
-      estado: 'por_revisar',
+      estado: 'cuentas_nuevas',
       zona: '',
       cuentas: 'reales',
-      orden: 'llegada',
+      // C-DOS-BANDEJAS: la preferencia se llama distinto (las guardadas decían «espera» por defecto).
+      ordenCola: 'nuevo',
       lista: 'en_revision',
       revision: '',
     },
@@ -216,7 +236,13 @@ function Bandeja({ base, idioma }: { base: string; idioma: Idioma }) {
     // revisión automática en «Todas»: un filtro olvidado escondería gente por revisar.
     { alEntrar: ['zona', 'revision'] },
   );
-  const orden = pref.valores.orden === 'cerca' ? 'cerca' : 'llegada';
+  // C-DOS-BANDEJAS: por defecto, lo más nuevo arriba (el que acaba de registrarse se ve primero).
+  const orden =
+    pref.valores.ordenCola === 'cerca' || pref.valores.ordenCola === 'espera'
+      ? pref.valores.ordenCola
+      : 'nuevo';
+  // C-BANDEJAS-ORDEN-REGISTRO: «subió algo en los últimos N días». Local: un filtro olvidado escondería gente.
+  const [subioDias, setSubioDias] = useState(0);
   const [elegidos, setElegidos] = useState<Set<string>>(new Set());
   const [aprobando, setAprobando] = useState(false);
   const [avisoVerde, setAvisoVerde] = useState<{ ok: boolean; texto: string } | null>(null);
@@ -224,14 +250,8 @@ function Bandeja({ base, idioma }: { base: string; idioma: Idioma }) {
   const puedeEquipo = usePermisosEquipo().puedeVer('repartidores.editar');
   const [asignando, setAsignando] = useState<string[] | null>(null);
   const tipo = pref.valores.tipo === 'negocios' ? 'negocios' : 'conductores';
-  const pestanaGuardada = leerEstado(pref.valores.estado);
-  // Los negocios no tienen vehículos: en Merchant esa pestaña no existe.
-  const pestana =
-    tipo === 'negocios' && pestanaGuardada === 'vehiculos' ? 'por_revisar' : pestanaGuardada;
-  const enVehiculos = pestana === 'vehiculos';
-  // En «Vehículos» la consulta de identidad sigue trayendo los totales de las otras pestañas.
-  const estado: Estado = enVehiculos ? 'por_revisar' : pestana;
-  const tv = enIdioma(T_VEHICULOS, idioma);
+  const pestana = leerEstado(pref.valores.estado);
+  const estado: Estado = pestana;
   const zona = pref.valores.zona ?? '';
   const cuentas = pref.valores.cuentas || 'reales';
   // C-REVISION-AUTOMATICA-A-LA-VISTA: lo que decidió sola o lo que marcó, junto y a la vista.
@@ -294,7 +314,8 @@ function Bandeja({ base, idioma }: { base: string; idioma: Idioma }) {
   const parametros = useCallback(
     (despues?: string) => {
       const p = new URLSearchParams({ estado, cuentas, tipo });
-      if (estado === 'por_revisar' && orden === 'cerca') p.set('orden', 'cerca');
+      if (esCola(estado) && orden !== 'nuevo') p.set('orden', orden);
+      if (estado === 'por_revisar' && subioDias) p.set('subioDias', String(subioDias));
       if (revision) p.set('revision', revision);
       ponerLugar(p);
       if (grupo) p.set('vehiculo', grupo);
@@ -302,7 +323,7 @@ function Bandeja({ base, idioma }: { base: string; idioma: Idioma }) {
       if (despues) p.set('despues', despues);
       return p.toString();
     },
-    [estado, cuentas, q, orden, tipo, revision, ponerLugar, grupo],
+    [estado, cuentas, q, orden, subioDias, tipo, revision, ponerLugar, grupo],
   );
   const consultaFlota = (() => {
     const p = new URLSearchParams({ cuentas });
@@ -390,18 +411,21 @@ function Bandeja({ base, idioma }: { base: string; idioma: Idioma }) {
   };
 
   const nombreDe = (e: Estado) =>
-    e === 'por_revisar'
-      ? t.porRevisar
-      : e === 'pueden_trabajar'
-        ? t.puedenTrabajar
-        : e === 'no_pueden'
-          ? t.noPueden
-          : e === 'rechazado'
-            ? t.rechazadas
-            : t.sinEnviar;
+    e === 'cuentas_nuevas'
+      ? t.cuentasNuevas
+      : e === 'por_revisar'
+        ? t.porRevisar
+        : e === 'pueden_trabajar'
+          ? t.puedenTrabajar
+          : e === 'no_pueden'
+            ? t.noPueden
+            : e === 'rechazado'
+              ? t.rechazadas
+              : t.sinEnviar;
   const cuantas = (e: Estado) => {
     const n = totales.get(e) ?? 0;
-    return e === 'sin_enviar' && n >= TOPE_SIN_ENVIAR ? `${TOPE_SIN_ENVIAR - 1}+` : String(n);
+    const exacto = cantidadExacta(n, idioma);
+    return e === 'sin_enviar' && n >= TOPE_CONTADOR_SIN_ENVIAR ? `${exacto}+` : exacto;
   };
   const totales = new Map(Object.entries(r?.totales ?? {}));
   const lista = r?.solicitudes ?? [];
@@ -467,7 +491,6 @@ function Bandeja({ base, idioma }: { base: string; idioma: Idioma }) {
     }
   }
   const otras = ESTADOS.filter((e) => e !== estado && (totales.get(e) ?? 0) > 0);
-  const totalVehiculos = useTotalVehiculos(cuentas, zona, vuelta);
 
   const zonaElegida = ciudades.find((c) => c.id === zona);
   const nombreLugar =
@@ -478,19 +501,21 @@ function Bandeja({ base, idioma }: { base: string; idioma: Idioma }) {
     cuentas !== 'reales',
     revision,
     grupo,
-    pestana === 'por_revisar' && orden === 'cerca',
+    esCola(pestana) && orden !== 'nuevo',
   ].filter(Boolean).length;
   const detallePestana =
     pestana === 'sin_enviar'
       ? t.sinEnviarDetalle
-      : pestana === 'por_revisar'
-        ? t.porRevisarDetalle
-        : pestana === 'pueden_trabajar'
-          ? t.puedenTrabajarDetalle
-          : pestana === 'no_pueden'
-            ? t.noPuedenDetalle
-            : '';
-  const hayConductores = !enVehiculos && lista.some((s) => s.rol === 'repartidor');
+      : pestana === 'cuentas_nuevas'
+        ? t.cuentasNuevasDetalle
+        : pestana === 'por_revisar'
+          ? t.porRevisarDetalle
+          : pestana === 'pueden_trabajar'
+            ? t.puedenTrabajarDetalle
+            : pestana === 'no_pueden'
+              ? t.noPuedenDetalle
+              : '';
+  const hayConductores = lista.some((s) => s.rol === 'repartidor');
 
   return (
     <section className="super kyc-bandeja-pantalla">
@@ -575,7 +600,7 @@ function Bandeja({ base, idioma }: { base: string; idioma: Idioma }) {
             cambiar={(v) => pref.cambiar('cuentas', v)}
             idioma={idioma}
           />
-          {tipo === 'conductores' && !enVehiculos ? (
+          {tipo === 'conductores' ? (
             <select
               value={revision}
               onChange={(e) => pref.cambiar('revision', e.target.value)}
@@ -594,13 +619,34 @@ function Bandeja({ base, idioma }: { base: string; idioma: Idioma }) {
           ) : null}
           {pestana === 'por_revisar' ? (
             <select
+              value={subioDias}
+              onChange={(e) => setSubioDias(Number(e.target.value))}
+              aria-label={t.subioFiltro}
+              data-testid="filtro-subio"
+            >
+              <option value={0}>
+                {t.subioFiltro}: {t.subioCualquiera}
+              </option>
+              {[1, 3, 10, 30].map((n) => (
+                <option key={n} value={n}>
+                  {t.subioFiltro}: {t.subioDias(n)}
+                </option>
+              ))}
+            </select>
+          ) : null}
+          {esCola(pestana) ? (
+            <select
               value={orden}
-              onChange={(e) => pref.cambiar('orden', e.target.value)}
+              onChange={(e) => pref.cambiar('ordenCola', e.target.value)}
               aria-label={t.orden}
               data-testid="orden-bandeja"
             >
-              <option value="llegada">
-                {t.orden}: {t.ordenLlegada}
+              <option value="nuevo">
+                {t.orden}:{' '}
+                {pestana === 'cuentas_nuevas' ? t.ordenNuevoCuentas : t.ordenNuevoDocumentos}
+              </option>
+              <option value="espera">
+                {t.orden}: {t.ordenEspera}
               </option>
               <option value="cerca">
                 {t.orden}: {t.ordenCerca}
@@ -617,7 +663,11 @@ function Bandeja({ base, idioma }: { base: string; idioma: Idioma }) {
             type="button"
             role="tab"
             aria-selected={pestana === e}
-            className={pestana === e ? 'activa' : undefined}
+            className={
+              [pestana === e ? 'activa' : '', esCola(e) && totales.get(e) === 0 ? 'al-dia' : '']
+                .filter(Boolean)
+                .join(' ') || undefined
+            }
             onClick={() => pref.cambiar('estado', e)}
             data-testid={`pestana-${e}`}
           >
@@ -625,27 +675,14 @@ function Bandeja({ base, idioma }: { base: string; idioma: Idioma }) {
             {totales.has(e) ? ` (${cuantas(e)})` : ''}
           </button>
         ))}
-        {tipo === 'negocios' ? null : (
-          <button
-            type="button"
-            role="tab"
-            aria-selected={enVehiculos}
-            className={enVehiculos ? 'activa' : undefined}
-            onClick={() => pref.cambiar('estado', 'vehiculos')}
-            data-testid="pestana-vehiculos"
-          >
-            {tv.pestana}
-            {totalVehiculos !== null ? ` (${totalVehiculos})` : ''}
-          </button>
-        )}
       </div>
 
       {/* Una sola línea: qué es esta pestaña y, a su lado, las acciones sobre los marcados. */}
       <div className="kyc-acciones">
         {detallePestana ? <p className="suave">{detallePestana}</p> : null}
-        {pestana === 'por_revisar' || hayConductores ? (
+        {esCola(pestana) || hayConductores ? (
           <div className="fila-botones kyc-verdes">
-            {pestana === 'por_revisar' ? (
+            {esCola(pestana) ? (
               <button
                 type="button"
                 className="boton exito chico"
@@ -681,7 +718,7 @@ function Bandeja({ base, idioma }: { base: string; idioma: Idioma }) {
           </div>
         ) : null}
       </div>
-      {grupo && !enVehiculos ? (
+      {grupo ? (
         <p className="pista" data-testid="flota-filtro">
           {t.soloGrupo(nombreGrupoFlota(grupo, idioma))}{' '}
           <button type="button" className="enlace" onClick={() => setVehiculo('')}>
@@ -689,7 +726,15 @@ function Bandeja({ base, idioma }: { base: string; idioma: Idioma }) {
           </button>
         </p>
       ) : null}
-      {revision && !enVehiculos ? (
+      {pestana === 'por_revisar' && subioDias ? (
+        <p className="pista" data-testid="subio-filtro">
+          {t.soloSubio(subioDias)}{' '}
+          <button type="button" className="enlace" onClick={() => setSubioDias(0)}>
+            {t.quitarSubio}
+          </button>
+        </p>
+      ) : null}
+      {revision ? (
         <p className="pista">
           {revision === 'aprobo' ? t.revisionAproboAyuda : t.revisionDudasAyuda}
         </p>
@@ -706,7 +751,7 @@ function Bandeja({ base, idioma }: { base: string; idioma: Idioma }) {
           }}
         />
       ) : null}
-      {pestana === 'por_revisar' && lista.some((s) => s.enVerde) ? (
+      {esCola(pestana) && lista.some((s) => s.enVerde) ? (
         <p className="pista">{t.aprobarVerdesAyuda}</p>
       ) : null}
       {avisoVerde ? (
@@ -720,19 +765,7 @@ function Bandeja({ base, idioma }: { base: string; idioma: Idioma }) {
         restablecer={pref.restablecer}
       />
 
-      {enVehiculos ? (
-        <VerificacionesVehiculos
-          base={base}
-          idioma={idioma}
-          q={q}
-          zona={zona}
-          cuentas={cuentas}
-          lista={pref.valores.lista ?? 'en_revision'}
-          cambiarLista={(l) => pref.cambiar('lista', l)}
-          alCambiar={() => setVuelta((v) => v + 1)}
-        />
-      ) : null}
-      {!enVehiculos && error ? (
+      {error ? (
         <p className="error-general" role="alert">
           {t.error}{' '}
           <button type="button" className="enlace" onClick={() => setVuelta((v) => v + 1)}>
@@ -740,13 +773,13 @@ function Bandeja({ base, idioma }: { base: string; idioma: Idioma }) {
           </button>
         </p>
       ) : null}
-      {!enVehiculos && !r && cargando ? <p role="status">{t.cargando}</p> : null}
-      {!enVehiculos && r && q ? (
+      {!r && cargando ? <p role="status">{t.cargando}</p> : null}
+      {r && q ? (
         <p className="suave" role="status" aria-live="polite">
           {t.resultados(lista.length, Boolean(r.siguiente))}
         </p>
       ) : null}
-      {!enVehiculos && r && lista.length === 0 ? (
+      {r && lista.length === 0 ? (
         <div className="kyc-vacio">
           <p>{q ? t.sinResultados : deTabla(t.vacio, estado)}</p>
           {otras.map((e) => (
@@ -760,17 +793,13 @@ function Bandeja({ base, idioma }: { base: string; idioma: Idioma }) {
         </div>
       ) : null}
 
-      <ul className="kyc-lista" data-testid="kyc-lista" hidden={enVehiculos}>
-        {(enVehiculos ? [] : lista).map((s) => {
+      <ul className="kyc-lista" data-testid="kyc-lista">
+        {lista.map((s) => {
           const ficha = enlaceFicha(base, s);
           const sinEnviar = s.estado === 'sin_enviar';
-          // C-KYC-UN-SOLO-LUGAR: en «Por revisar» la espera cuenta desde lo que subió (no desde su identidad).
+          // C-KYC-UN-SOLO-LUGAR: en las dos bandejas la espera cuenta desde lo que subió (no desde su identidad).
           const horas = horasDesde(
-            sinEnviar
-              ? (s.creado ?? '')
-              : estado === 'por_revisar' && s.subido
-                ? s.subido.en
-                : s.enviado,
+            sinEnviar ? (s.creado ?? '') : esCola(estado) && s.subido ? s.subido.en : s.enviado,
           );
           // Quien no ha enviado no tiene fotos que revisar: su nombre lleva a su ficha completa.
           const destino = sinEnviar && ficha ? ficha : `${base}/verifications/${s.id}`;
@@ -786,7 +815,7 @@ function Bandeja({ base, idioma }: { base: string; idioma: Idioma }) {
               className={nuevas.has(s.id) ? 'kyc-fila kyc-fila-nueva' : 'kyc-fila'}
               data-testid="kyc-fila"
             >
-              {(estado === 'por_revisar' && s.enVerde) || s.rol === 'repartidor' ? (
+              {(esCola(estado) && s.enVerde) || s.rol === 'repartidor' ? (
                 <input
                   type="checkbox"
                   className="kyc-elegir"
@@ -826,7 +855,7 @@ function Bandeja({ base, idioma }: { base: string; idioma: Idioma }) {
                 </span>
               )}
               <div className="kyc-fila-cuerpo">
-                {estado === 'por_revisar' && s.subido ? (
+                {esCola(estado) && s.subido ? (
                   <p className="kyc-subido" data-testid="kyc-subido">
                     {s.subido.nuevo ? (
                       <Insignia tono="pendiente" testId="kyc-nuevo">
@@ -836,6 +865,14 @@ function Bandeja({ base, idioma }: { base: string; idioma: Idioma }) {
                     <span>
                       {t.subio(queSubio(t, s.subido.que), t.hace(minutosDesde(s.subido.en)))}
                     </span>
+                  </p>
+                ) : null}
+                {esCola(estado) && s.registrado ? (
+                  <p className="pista kyc-registro" data-testid="kyc-registrado">
+                    {t.registroEl(
+                      fechaSuper(s.registrado, idioma, { estilo: 'fecha' }),
+                      t.hace(minutosDesde(s.registrado)),
+                    )}
                   </p>
                 ) : null}
                 <p className="kyc-fila-nombre">
@@ -897,7 +934,7 @@ function Bandeja({ base, idioma }: { base: string; idioma: Idioma }) {
                   cara={s.cara ?? null}
                   idioma={idioma}
                 />
-                {estado === 'por_revisar' && s.porDecidir?.length ? (
+                {esCola(estado) && s.porDecidir?.length ? (
                   <ul className="kyc-comprobaciones" aria-label={t.porDecidir}>
                     {s.porDecidir.map((x) => (
                       <li key={x}>
@@ -942,7 +979,7 @@ function Bandeja({ base, idioma }: { base: string; idioma: Idioma }) {
                   <Insignia tono="apagado" testId="kyc-registro">
                     {t.registro(horas)}
                   </Insignia>
-                ) : s.estado === 'pendiente' || estado === 'por_revisar' ? (
+                ) : s.estado === 'pendiente' || esCola(estado) ? (
                   <Insignia
                     tono={horas >= HORAS_URGENTE ? 'problema' : 'pendiente'}
                     testId="kyc-espera"
@@ -984,7 +1021,7 @@ function Bandeja({ base, idioma }: { base: string; idioma: Idioma }) {
           );
         })}
       </ul>
-      {!enVehiculos && r?.siguiente ? (
+      {r?.siguiente ? (
         <button type="button" className="boton secundario" onClick={verMas}>
           {t.verMas}
         </button>

@@ -78,6 +78,7 @@ import { bonoBienvenidaDe, topesSaldoDe } from '../saldoConductores';
 import { paisDelRepartidor } from './internacional';
 import { COLUMNAS_BONO_SQL, type FilaBono, bonosDeClientes } from '../clientesNuevos';
 import { estadoRegaloComercio } from '../regaloComercio';
+import { patronLike } from '../limitesD1';
 
 const hoy = () => new Date().toISOString().slice(0, 10);
 /** «vigente», «vencido», «por vencer» (30 días) o «sin datos». */
@@ -470,7 +471,9 @@ superadmin.get('/admin/repartidores', async (c) => {
     // ID (US-MIA-000123 o parte), correo, teléfono o nombre: siempre «empieza por», con índice.
     if (/^[A-Za-z]{2}-/.test(q) || /^\d+$/.test(q)) {
       // C-ID-DEL-PAIS: también por un ID viejo (reasignado).
-      const patron = /^\d+$/.test(q) ? `%-${q.padStart(6, '0')}` : `${q.toUpperCase()}%`;
+      const patron = /^\d+$/.test(q)
+        ? patronLike(`-${q.padStart(6, '0')}`, 'termina', { escapar: false })
+        : patronLike(q.toUpperCase(), 'empieza', { escapar: false });
       filtros.push(
         '(d.codigo LIKE ? OR d.usuario_id IN (SELECT usuario_id FROM codigos_repartidor_anteriores WHERE codigo LIKE ?))',
       );
@@ -480,7 +483,7 @@ superadmin.get('/admin/repartidores', async (c) => {
       valores.push(q.toLowerCase());
     } else {
       filtros.push('u.nombre LIKE ?');
-      valores.push(`${q}%`);
+      valores.push(patronLike(q, 'empieza', { escapar: false }));
     }
   }
   // C-REGISTRO-TODO-EL-PAIS: por el país (el de su ciudad real o, si espera, el de donde vive), por
@@ -955,13 +958,13 @@ superadmin.get('/admin/clientes', async (c) => {
       valores.push(q.toLowerCase());
     } else if (/^[+\d][\d\s()-]{5,}$/.test(q)) {
       filtros.push('u.telefono LIKE ?');
-      valores.push(`${q.replace(/[^\d+]/g, '')}%`);
+      valores.push(patronLike(q.replace(/[^\d+]/g, ''), 'empieza', { escapar: false }));
     } else if (/^[0-9a-f]{8}-/.test(q)) {
       filtros.push('u.id = ?');
       valores.push(q);
     } else {
       filtros.push('u.nombre LIKE ?');
-      valores.push(`${q}%`);
+      valores.push(patronLike(q, 'empieza', { escapar: false }));
     }
   }
   const tras = despuesPorFecha(despues);

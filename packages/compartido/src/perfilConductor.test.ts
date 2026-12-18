@@ -81,7 +81,6 @@ describe('C-PERFIL-CONDUCTOR · lo que ve el pasajero', () => {
     expect(pasajero.nuevoAyuda).toBeNull();
     const propio = vistaPerfilConductor(NUEVO, { idioma: 'es', propio: true, ahora: AHORA });
     expect(propio.filas.map((f) => [f.clave, f.valor])).toEqual([
-      ['linea', null],
       ['idiomas', null],
       ['dato', null],
     ]);
@@ -108,11 +107,7 @@ describe('C-PERFIL-CONDUCTOR · lo que ve el pasajero', () => {
     const es = vistaPerfilConductor(CON_TRAYECTORIA, { idioma: 'es', propio: false, ahora: AHORA });
     expect(es.cifras?.map((c) => c.valor)).toEqual(['1.240', '4,9 ★', '2 años']);
     expect(es.nuevo).toBeNull();
-    expect(es.filas.map((f) => f.valor)).toEqual([
-      'Línea de ejemplo',
-      'Español e inglés',
-      'Me gusta la música.',
-    ]);
+    expect(es.filas.map((f) => f.valor)).toEqual(['Español e inglés', 'Me gusta la música.']);
     const en = vistaPerfilConductor(CON_TRAYECTORIA, { idioma: 'en', propio: false, ahora: AHORA });
     expect(en.cifras?.map((c) => c.valor)).toEqual(['1,240', '4.9 ★', '2 years']);
     expect(en.filas.find((f) => f.clave === 'idiomas')?.valor).toBe('Spanish and English');
@@ -162,4 +157,21 @@ describe('C-PERFIL-CONDUCTOR · formatos', () => {
     expect(limpiarDato('  hola\n\n  mundo  ')).toBe('hola mundo');
     expect(limpiarDato('a'.repeat(300))).toHaveLength(120);
   });
+});
+
+describe('C-SIN-EQUIPO-AL-CLIENTE · la tarjeta del conductor nunca nombra su equipo', () => {
+  // Richard, 17 dic 2026: «Línea — Equipo Elensi» en el viaje suena a multinivel y esas pantallas se
+  // capturan y se pasan. Ni el pasajero ni la vista previa del conductor la dibujan, aunque llegue.
+  for (const idioma of ['es', 'en'] as const)
+    for (const propio of [true, false])
+      it(`en ${idioma}, ${propio ? 'el conductor' : 'el pasajero'} no ve equipo ni línea`, () => {
+        const v = vistaPerfilConductor(
+          { ...CON_TRAYECTORIA, linea: 'Equipo Gerardo' },
+          { idioma, propio, ahora: AHORA },
+        );
+        expect(v.filas.map((f) => f.clave)).not.toContain('linea');
+        const todo = textoDe(v);
+        expect(todo).not.toContain('Gerardo');
+        expect(todo).not.toMatch(/L[ií]nea|Fleet|Equipo|Team/);
+      });
 });

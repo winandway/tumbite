@@ -278,7 +278,7 @@ describe('C-BASE-OCUPADA · la vista del equipo', () => {
 });
 
 describe('C-BASE-OCUPADA · el panel y las apps no ven «Algo salió mal»', () => {
-  it('con la base saturada responde 503 «La base está ocupada, reintentando» con su código', async () => {
+  it('con la base saturada responde 503 «Estamos con mucho movimiento. Reintentando…» con su código', async () => {
     let estado!: ReturnType<typeof baseQueSeSatura>['estado'];
     const m = mundo(
       {},
@@ -298,6 +298,18 @@ describe('C-BASE-OCUPADA · el panel y las apps no ven «Algo salió mal»', () 
     });
     expect(r.estado).toBe(503);
     expect(r.datos.codigo).toBe(CODIGO_BASE_OCUPADA);
-    expect(r.datos.error).toBe('La base está ocupada, reintentando.');
+    expect(r.datos.error).toBe('Estamos con mucho movimiento. Reintentando…');
+  });
+});
+
+describe('C-BASE-OCUPADA-AMABLE · el texto que ve la persona', () => {
+  it('es amable, sin palabras técnicas, y tiene su traducción al inglés', async () => {
+    const { MENSAJE_BASE_OCUPADA } = await import('./baseOcupada');
+    const { enIdiomaDePeticion } = await import('./mensajesEn');
+    expect(MENSAJE_BASE_OCUPADA).toBe('Estamos con mucho movimiento. Reintentando…');
+    expect(MENSAJE_BASE_OCUPADA).not.toMatch(/base|d1|servidor|error/i);
+    const en = enIdiomaDePeticion(MENSAJE_BASE_OCUPADA, 'en');
+    expect(en).not.toBe(MENSAJE_BASE_OCUPADA);
+    expect(en).not.toMatch(/database|system|server|error/i);
   });
 });

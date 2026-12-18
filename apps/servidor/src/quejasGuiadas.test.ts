@@ -60,7 +60,7 @@ async function escenario() {
     .bind(id, p.datos.desglose.totalCliente)
     .run();
   await llevarA(m.DB, id, 'entregado');
-  return { m, admin, cliente, id, jugoId: jugo.datos.plato.id as string, llamadas };
+  return { m, admin, cliente, id, rid, jugoId: jugo.datos.plato.id as string, llamadas };
 }
 
 describe('queja guiada y comentario (C-QUEJA-GUIADA)', () => {
@@ -89,6 +89,49 @@ describe('queja guiada y comentario (C-QUEJA-GUIADA)', () => {
       propuesta: 1000,
       platoIds: [e.jugoId],
     });
+  });
+
+  it('C-QUEJA-SIN-COBRO: un pedido cancelado que nunca se pagó no propone reembolso (caso #C2D7 del revisor, 17 dic 2026)', async () => {
+    const e = await escenario();
+    // Un pedido nuevo que nunca se paga y se cancela (como el de noviembre del revisor).
+    const nuevo = await e.m.llamar(
+      'POST',
+      '/datos/pedidos',
+      {
+        restauranteId: e.rid,
+        lineas: [{ platoId: e.jugoId, cantidad: 2 }],
+        propinaCentavos: 0,
+        direccion: '300 Calle Prueba',
+        lat: 25.775,
+        lng: -80.195,
+      },
+      e.cliente.token,
+    );
+    const sinPago = nuevo.datos.pedidoId as string;
+    await e.m.DB.prepare(
+      "UPDATE pedidos SET estado = 'cancelado', pagado_en = NULL, cancelado_en = datetime('now') WHERE id = ?",
+    )
+      .bind(sinPago)
+      .run();
+    const q = await e.m.llamar(
+      'POST',
+      '/datos/quejas',
+      {
+        pedidoId: sinPago,
+        texto: 'Faltaron los dos jugos',
+        motivo: 'articulo_faltante',
+        platoIds: [e.jugoId],
+      },
+      e.cliente.token,
+    );
+    expect(q.estado).toBe(201);
+    // Nada se cobró: no hay nada que devolver ni que «revisar» (la app diría «revisaremos $10»).
+    expect(q.datos.propuesta).toBe(0);
+    expect(q.datos.reembolso).toBe(0);
+    const t = await e.m.DB.prepare('SELECT datos_json FROM tickets WHERE pedido_id = ?')
+      .bind(sinPago)
+      .first<{ datos_json: string }>();
+    expect(JSON.parse(t!.datos_json)).toMatchObject({ propuesta: 0 });
   });
 
   it('encendido por el superadmin y dentro del tope, devuelve solo el valor de los platos; por encima del tope, va al ticket', async () => {

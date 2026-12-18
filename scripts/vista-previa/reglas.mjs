@@ -276,6 +276,11 @@ export function planPodaAvisos(
     .filter((a) => {
       const nombre = nombreDeAviso(a.url);
       if (nombre === null || nombre === propio) return false;
+      // C-STRIPE-AVISO-EN-VUELTA (16 dic 2026): una vista previa abierta hace menos de una vuelta
+      // sigue probando, aunque su rama ya haya entrado a main o se haya borrado, o Stripe esté
+      // apretado. Borrar su aviso la tumbaba en el paso de Stripe («el aviso real deja el pedido
+      // pagado»). Su aviso se suelta en la próxima poda.
+      if (Number(a.created ?? 0) > ahora - VUELTA_S) return false;
       const reciente = Number(a.created ?? 0) > ahora - GRACIA_AVISOS_STRIPE_S;
       // Abierta: solo si lleva más de 2 horas sin subir nada (su aviso se rehace al volver a subir).
       if (abiertas.has(nombre))
@@ -301,4 +306,14 @@ export function planPodaAvisos(
   }
   const libres = tope - (avisos.length - borrar.length);
   return { borrar, libres, alarma: libres < margen };
+}
+
+/**
+ * C-STRIPE-AVISO-YA-BORRADO (16 dic 2026, sesión DevEx): varias vistas previas se abren a la vez y
+ * todas podan los avisos viejos. Si otra borró uno un instante antes, Stripe contesta «No such webhook
+ * endpoint» (404, resource_missing) y la vista previa entera caía sin haber probado nada. Borrar lo que
+ * ya no existe es lo que se quería: cuenta como hecho. Pura: la prueba la recorre.
+ */
+export function avisoYaBorrado(estado, codigo) {
+  return estado === 404 || codigo === 'resource_missing';
 }

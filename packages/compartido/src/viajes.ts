@@ -110,6 +110,14 @@ export const esquemaTarifaViaje = z
     /** C-RECARGO-NOCHE: hora local en que empieza y termina la noche (sin ellas, 21 a 6). */
     nocheDesdeH: z.number().int().min(0).max(23).optional(),
     nocheHastaH: z.number().int().min(0).max(23).optional(),
+    /**
+     * C-TARIFA-MADRUGADA (17 dic 2026, Richard): la madrugada de la ciudad y el servicio (tabla
+     * `tarifas_madrugada`, la cotización la copia aquí). Recargo en puntos básicos en vez del de la
+     * noche (sin él, la madrugada cobra la noche de siempre) y sus horas (sin ellas, 0 a 5).
+     */
+    recargoMadrugadaPb: z.number().int().min(0).max(20_000).optional(),
+    madrugadaDesdeH: z.number().int().min(0).max(23).optional(),
+    madrugadaHastaH: z.number().int().min(0).max(23).optional(),
   })
   .refine((t) => t.minimo <= 100_000_000, { path: ['minimo'] });
 export type TarifaViaje = z.infer<typeof esquemaTarifaViaje>;
@@ -187,6 +195,12 @@ export const esquemaPaqueteEnvio = z.object({
   }),
   sinProhibidos: z.literal(true),
   /**
+   * C-ENVIO-A-NOMBRE-DE (17 dic 2026): nombre y apellido de la persona a cuyo nombre está la compra o
+   * el paquete que se busca. El conductor lo dice en la tienda y lo ve en Driver. Opcional para que las
+   * apps viejas sigan pidiendo; la app nueva lo exige en su formulario.
+   */
+  aNombreDe: z.string().trim().min(2).max(60).optional(),
+  /**
    * C-CARGA-REFRIGERADA (13 dic 2026): a qué temperatura va la carga y qué es. Obligatorio cuando se
    * pide un camión refrigerado (lo exige el servidor); en lo demás no se manda.
    */
@@ -248,6 +262,13 @@ export type DesgloseViaje = {
    */
   recargoNoche?: number;
   recargoNochePb?: number;
+  /**
+   * C-TARIFA-MADRUGADA: la franja con que se cotizó cuando la madrugada cuenta en el viaje (la ciudad
+   * tiene recargo de madrugada o la ruta su precio de madrugada), y `conMadrugada` = la ruta tenía precio
+   * de madrugada. Sirven para la línea del recibo y para comprobar la reserva al pedir.
+   */
+  franjaPrecio?: FranjaPrecio;
+  conMadrugada?: number;
   /**
    * C-RECARGO-NOCHE: la hora reservada con que se cotizó (solo si la app la declaró). Sin ella, la
    * cotización vale como se mostró (apps de antes, o un viaje para ahora).
@@ -342,25 +363,82 @@ export function esHoraDeNoche(
 }
 
 /**
+ * C-TARIFA-MADRUGADA (17 dic 2026, Richard: «en el día 3 dólares y después de las 12 de la noche 5»):
+ * la madrugada por defecto va de 0:00 a 5:00, el estándar del mercado (Uber cobra la noche de 23:00 a
+ * 5:00 y la regla de India sube el tope de medianoche a 5:00; Bogotá termina su recargo nocturno a las
+ * 5:00): docs/investigaciones-rea/2026-12-17-tarifa-madrugada.md.
+ */
+export const MADRUGADA_DESDE_H = 0;
+export const MADRUGADA_HASTA_H = 5;
+
+export type FranjaPrecio = 'dia' | 'noche' | 'madrugada';
+
+type HorasFranja = Pick<
+  TarifaViaje,
+  'nocheDesdeH' | 'nocheHastaH' | 'madrugadaDesdeH' | 'madrugadaHastaH'
+>;
+
+/** ¿Es madrugada a esa hora en la ciudad? (desde incluida, hasta sin incluir; sin horas, 0 a 5). */
+export function esHoraDeMadrugada(
+  cuando: Date,
+  zonaHoraria: string,
+  t: Pick<TarifaViaje, 'madrugadaDesdeH' | 'madrugadaHastaH'>,
+): boolean {
+  return esHoraDeNoche(
+    cuando,
+    zonaHoraria,
+    t.madrugadaDesdeH ?? MADRUGADA_DESDE_H,
+    t.madrugadaHastaH ?? MADRUGADA_HASTA_H,
+  );
+}
+
+/**
+ * C-TARIFA-MADRUGADA: la franja de precio de esa hora. La madrugada solo cuenta si el viaje la usa
+ * (`conMadrugada`: la ciudad tiene recargo de madrugada o la ruta su precio): si no, la madrugada es
+ * noche, como siempre.
+ */
+export function franjaDePrecio(
+  cuando: Date,
+  zonaHoraria: string,
+  t: HorasFranja,
+  conMadrugada: boolean,
+): FranjaPrecio {
+  if (conMadrugada && esHoraDeMadrugada(cuando, zonaHoraria, t)) return 'madrugada';
+  return esHoraDeNoche(cuando, zonaHoraria, t.nocheDesdeH, t.nocheHastaH) ? 'noche' : 'dia';
+}
+
+/**
+ * C-TARIFA-MADRUGADA: el recargo (puntos básicos) de la ciudad a esa hora: el de madrugada si la ciudad
+ * lo tiene y es madrugada; si no, el de la noche si es de noche; si no, 0.
+ */
+export function recargoPbDeLaHora(
+  cuando: Date,
+  zonaHoraria: string,
+  t: HorasFranja & Pick<TarifaViaje, 'recargoNochePb' | 'recargoMadrugadaPb'>,
+): number {
+  if (t.recargoMadrugadaPb != null && esHoraDeMadrugada(cuando, zonaHoraria, t))
+    return t.recargoMadrugadaPb;
+  return esHoraDeNoche(cuando, zonaHoraria, t.nocheDesdeH, t.nocheHastaH)
+    ? (t.recargoNochePb ?? 0)
+    : 0;
+}
+
+/**
  * C-RECARGO-NOCHE (25 nov 2026, Richard): de noche, el precio del viaje (el que ganó entre el fijo de
  * la zona y el calculado) sube el porcentaje de la tarifa. El recargo se redondea HACIA ABAJO al paso de
  * la ciudad: de noche el precio nunca pasa el de día × (1 + recargo). Sin recargo o de día, igual.
  */
 export function conRecargoNoche(
   dg: DesgloseViaje,
-  t: Pick<TarifaViaje, 'recargoNochePb' | 'nocheDesdeH' | 'nocheHastaH' | 'redondeo'>,
+  t: HorasFranja & Pick<TarifaViaje, 'recargoNochePb' | 'recargoMadrugadaPb' | 'redondeo'>,
   cuando: Date,
   zonaHoraria: string,
 ): DesgloseViaje {
-  if (!esHoraDeNoche(cuando, zonaHoraria, t.nocheDesdeH, t.nocheHastaH)) return dg;
-  const recargo = recargoNocheDe(dg.total, t);
+  // C-TARIFA-MADRUGADA: en la madrugada, el recargo de madrugada de la ciudad si lo tiene.
+  const pb = recargoPbDeLaHora(cuando, zonaHoraria, t);
+  const recargo = recargoNocheDe(dg.total, { recargoNochePb: pb, redondeo: t.redondeo });
   if (recargo <= 0) return dg;
-  return {
-    ...dg,
-    total: dg.total + recargo,
-    recargoNoche: recargo,
-    recargoNochePb: t.recargoNochePb ?? 0,
-  };
+  return { ...dg, total: dg.total + recargo, recargoNoche: recargo, recargoNochePb: pb };
 }
 
 /**

@@ -8,6 +8,7 @@ import { palabra } from './diseno/palabras';
 import { fechaSuper } from './horario';
 import { FotoGrande, type ResumenCara, T_VERIFICACIONES, deTabla } from './KycPiezas';
 import { avisarDecision } from './sonarEvento';
+import { useModoKycZona } from './puenteAdmin';
 import './kycSimple.css';
 
 /**
@@ -75,7 +76,8 @@ export type ClaveDoc =
   | 'foto_interior'
   | 'foto_equipo_frio'
   | 'permiso_sanitario'
-  | 'registro';
+  | 'registro'
+  | 'papel_vehiculo';
 
 export type AccionDoc =
   | { tipo: 'identidad'; paso: string }
@@ -88,6 +90,10 @@ export type DocKyc = {
   clave: ClaveDoc;
   /** C-LICENCIA-CON-SU-NOMBRE: cuál licencia aprueba esta tarjeta. */
   tipoLicencia?: string;
+  /** C-FICHA-VE-LO-QUE-LA-COLA: solo en `papel_vehiculo`, qué papel es y de qué vehículo. */
+  papel?: { tipo: string; vehiculo: string; placa: string | null };
+  /** C-FECHA-EN-CADA-DOCUMENTO: cuándo se subió y, si reemplazó a otro, cuándo se subió el anterior. */
+  subido?: { en: string; anterior: string | null };
   estado: 'aprobado' | 'revision' | 'falta' | 'pedido';
   quien: 'conductor' | 'equipo' | null;
   opcional: boolean;
@@ -111,7 +117,13 @@ export type DocKyc = {
   /** C-PEDIDO-A-LA-VISTA: pedido de nuevo y todavía sin mandar; hasta cuándo y si ya lo frena. */
   pedido?: { venceEn: string; bloquea: boolean };
   /** C-PLACA-CRUZADA: la placa leída en la foto de la placa o en el registro, ya cruzada. */
-  placa?: { estado: 'igual' | 'distinta' | 'unica'; placa: string; contra: string } | null;
+  placa?: {
+    estado: 'igual' | 'dudosa' | 'distinta' | 'unica';
+    placa: string;
+    contra: string;
+  } | null;
+  /** C-LECTURA-PAPELES: en el título, el dueño leído y si es el mismo conductor. */
+  titular?: { nombre: string; coincide: 'si' | 'no' | 'sin_titular' } | null;
   vehiculo?: {
     id: string;
     tipo: string;
@@ -325,6 +337,19 @@ export const T_KYC = {
       foto_equipo_frio: 'Foto del equipo de frío',
       permiso_sanitario: 'Permiso sanitario del vehículo',
       registro: 'Título o registro',
+      // C-FICHA-VE-LO-QUE-LA-COLA: los papeles del vehículo que no tenían tarjeta propia.
+      papel_registro: 'Título o registro',
+      papel_seguro: 'Seguro',
+      papel_inspeccion: 'Inspección del vehículo',
+      papel_foto_frente: 'Foto del frente',
+      papel_foto_lado: 'Foto del lado',
+      papel_foto_placa: 'Foto de la placa',
+      papel_foto_interior: 'Foto del interior',
+      papel_seguro_pasajeros: 'Seguro',
+      papel_permiso_sanitario: 'Permiso sanitario del vehículo',
+      papel_foto_equipo_frio: 'Foto del equipo de frío',
+      papel_de_moto: 'moto',
+      papel_de_carro: 'carro',
     } as Record<string, string>,
     estados: {
       aprobado: 'Aprobado',
@@ -389,6 +414,8 @@ export const T_KYC = {
     nombre: 'Nombre',
     numero: 'Número',
     vence: 'Vence',
+    subidoEl: (fecha: string, hace: string) => `Subido el ${fecha} · ${hace}`,
+    subidoAntes: (fecha: string) => `Antes: subido el ${fecha}`,
     vencido: 'Parece vencido',
     sinCamisa: 'Sin camisa: el pasajero ve esta foto',
     posibleSinCamisa: 'Posible sin camisa: míralo antes de aprobar',
@@ -502,6 +529,19 @@ export const T_KYC = {
       foto_equipo_frio: 'Cooling unit photo',
       permiso_sanitario: 'Vehicle health permit',
       registro: 'Title or registration',
+      // C-FICHA-VE-LO-QUE-LA-COLA: vehicle papers that had no card of their own.
+      papel_registro: 'Title or registration',
+      papel_seguro: 'Insurance',
+      papel_inspeccion: 'Vehicle inspection',
+      papel_foto_frente: 'Front photo',
+      papel_foto_lado: 'Side photo',
+      papel_foto_placa: 'License plate photo',
+      papel_foto_interior: 'Interior photo',
+      papel_seguro_pasajeros: 'Insurance',
+      papel_permiso_sanitario: 'Vehicle health permit',
+      papel_foto_equipo_frio: 'Cooling unit photo',
+      papel_de_moto: 'motorcycle',
+      papel_de_carro: 'car',
     } as Record<string, string>,
     estados: {
       aprobado: 'Approved',
@@ -563,6 +603,8 @@ export const T_KYC = {
     nombre: 'Name',
     numero: 'Number',
     vence: 'Expires',
+    subidoEl: (fecha: string, hace: string) => `Uploaded ${fecha} · ${hace}`,
+    subidoAntes: (fecha: string) => `Before: uploaded ${fecha}`,
     vencido: 'Looks expired',
     sinCamisa: 'No shirt: riders see this photo',
     posibleSinCamisa: 'Possibly no shirt: check before approving',
@@ -815,8 +857,16 @@ const FOTOS_VEHICULO = new Set(['foto_frente', 'foto_placa', 'foto_interior', 'r
 export const RESALTE_DOC_MS = 6_000;
 
 /** El ancla de cada tarjeta: la licencia lleva su tipo (puede haber la de moto y la de carro). */
-export const anclaDoc = (d: { clave: string; tipoLicencia?: string }) =>
-  d.clave === 'licencia' && d.tipoLicencia ? `doc-${d.tipoLicencia}` : `doc-${d.clave}`;
+export const anclaDoc = (d: {
+  clave: string;
+  tipoLicencia?: string;
+  accion?: { tipo: string; docId?: string } | null;
+}) =>
+  d.clave === 'papel_vehiculo' && d.accion?.docId
+    ? `doc-${d.accion.docId}`
+    : d.clave === 'licencia' && d.tipoLicencia
+      ? `doc-${d.tipoLicencia}`
+      : `doc-${d.clave}`;
 
 /** La ficha: la luz grande y la lista de documentos con sus dos botones. */
 export function FichaKycSimple({
@@ -1000,7 +1050,7 @@ export function FichaKycSimple({
         <p className="kyc-pedidos-arriba" data-testid="kyc-pedidos-arriba" role="status">
           <Insignia tono="pendiente">{t.pedidosArriba}</Insignia>{' '}
           {pedidos.map((d, i) => (
-            <span key={`${d.clave}-${d.tipoLicencia ?? ''}`}>
+            <span key={`${d.clave}-${d.tipoLicencia ?? ''}-${anclaDoc(d)}`}>
               {i ? ', ' : ''}
               <a href={`#${anclaDoc(d)}`}>{tituloDoc(d, t, f.pais ?? pais, tipoVehiculo)}</a>
             </span>
@@ -1028,6 +1078,21 @@ export function FichaKycSimple({
   );
 }
 
+/** «hace 3 min», «hace 2 días»: siempre en la unidad más grande que cabe (nunca la fecha). */
+export function haceDesde(en: string, idioma: Idioma, ahora = Date.now()): string {
+  const ms = Date.parse(`${en.replace(' ', 'T')}Z`);
+  if (Number.isNaN(ms)) return '';
+  const seg = Math.max(0, Math.round((ahora - ms) / 1000));
+  if (seg < 60) return idioma === 'en' ? 'just now' : 'ahora';
+  // «hace 2 días» (nunca «anteayer»): la cuenta exacta es lo que Richard lee.
+  const rtf = new Intl.RelativeTimeFormat(idioma === 'en' ? 'en-US' : 'es-US', {
+    numeric: 'always',
+  });
+  if (seg < 3600) return rtf.format(-Math.round(seg / 60), 'minute');
+  if (seg < 86_400) return rtf.format(-Math.round(seg / 3600), 'hour');
+  return rtf.format(-Math.floor(seg / 86_400), 'day');
+}
+
 function tituloDoc(d: DocKyc, t: TKyc, pais?: string | null, tipoVehiculo?: string | null) {
   // C-DOS-VEHICULOS: cada papel dice de qué vehículo es.
   if (d.clave === 'licencia' && d.tipoLicencia === 'licencia_conducir')
@@ -1042,6 +1107,15 @@ function tituloDoc(d: DocKyc, t: TKyc, pais?: string | null, tipoVehiculo?: stri
     const tipo = d.vehiculo?.tipo ?? 'vehiculo';
     const base = palabra(t.titulo, tipo === 'moto' || tipo === 'carro' ? tipo : 'vehiculo');
     return d.vehiculo?.placa ? `${base} · ${d.vehiculo.placa}` : base;
+  }
+  // C-FICHA-VE-LO-QUE-LA-COLA: un papel suelto del vehículo dice cuál es y de qué vehículo.
+  if (d.clave === 'papel_vehiculo' && d.papel) {
+    const base = palabra(t.titulo, `papel_${d.papel.tipo}`);
+    const de =
+      d.papel.vehiculo === 'moto' || d.papel.vehiculo === 'carro'
+        ? palabra(t.titulo, `papel_de_${d.papel.vehiculo}`)
+        : '';
+    return [base, [de, d.papel.placa].filter(Boolean).join(' ')].filter(Boolean).join(' · ');
   }
   // C-LICENCIA-CON-SU-NOMBRE: la de moto se llama así (la «licencia de conducir» es la del carro).
   if (d.clave === 'licencia' && d.tipoLicencia === 'licencia_moto')
@@ -1072,6 +1146,8 @@ function TarjetaDoc({
   pedirDeNuevo: (motivo: string, bloquear: boolean) => Promise<void>;
 }) {
   const [grande, setGrande] = useState<{ src: string; titulo: string } | null>(null);
+  // C-KYC-ZONA: leer la placa con la IA es del superadmin (cuesta y no hace falta para decidir).
+  const zona = useModoKycZona();
   const [pidiendo, setPidiendo] = useState(false);
   const [motivo, setMotivo] = useState('');
   const [bloquear, setBloquear] = useState(false);
@@ -1117,6 +1193,18 @@ function TarjetaDoc({
           <span className="kyc-doc-quien">{palabra(t.leToca, d.quien)}</span>
         ) : null}
       </div>
+      {/* C-FECHA-EN-CADA-DOCUMENTO: cuándo se subió (y el anterior, si lo reemplazó). */}
+      {d.subido ? (
+        <p className="suave kyc-doc-subido" data-testid={`doc-subido-${d.clave}`}>
+          {t.subidoEl(
+            fechaSuper(d.subido.en, idioma, { estilo: 'fecha' }),
+            haceDesde(d.subido.en, idioma),
+          )}
+          {d.subido.anterior
+            ? ` · ${t.subidoAntes(fechaSuper(d.subido.anterior, idioma, { estilo: 'fecha' }))}`
+            : ''}
+        </p>
+      ) : null}
       {d.pedido ? (
         <p className="kyc-doc-pedido" data-testid={`doc-pedido-${d.clave}`}>
           {d.pedido.bloquea
@@ -1209,9 +1297,34 @@ function TarjetaDoc({
           ) : null}
         </div>
       ) : null}
+      {/* C-LECTURA-PAPELES: el dueño que dice el título. Si no es el conductor, lo decide el equipo. */}
+      {d.titular && d.titular.nombre ? (
+        <p className="kyc-doc-ia" data-color={d.titular.coincide === 'no' ? 'amarillo' : 'verde'}>
+          <span className="suave">
+            {idioma === 'es' ? 'Dueño en el título' : 'Owner on the title'}:
+          </span>{' '}
+          <strong data-testid="kyc-titular">{d.titular.nombre}</strong>
+          {d.titular.coincide === 'no' ? (
+            <span className="kyc-doc-motivo" data-testid="kyc-dueno-distinto">
+              {idioma === 'es'
+                ? ' · dueño distinto: puede ser un familiar, lo decides tú'
+                : ' · different owner: it may be a relative, you decide'}
+            </span>
+          ) : idioma === 'es' ? (
+            ' · es el conductor'
+          ) : (
+            ' · is the driver'
+          )}
+        </p>
+      ) : null}
       {/* C-PLACA-CRUZADA: la matrícula que leyó la IA en la foto de la placa y en el registro. */}
       {d.placa ? (
-        <p className="kyc-doc-ia" data-color={d.placa.estado === 'distinta' ? 'rojo' : 'verde'}>
+        <p
+          className="kyc-doc-ia"
+          data-color={
+            d.placa.estado === 'distinta' ? 'rojo' : d.placa.estado === 'dudosa' ? 'ambar' : 'verde'
+          }
+        >
           <span className="suave">{idioma === 'es' ? 'Placa leída' : 'Plate read'}:</span>{' '}
           <strong data-testid={`placa-${d.clave}`}>{d.placa.placa}</strong>
           {d.placa.estado === 'igual'
@@ -1222,7 +1335,11 @@ function TarjetaDoc({
               ? idioma === 'es'
                 ? ` · no coincide con ${d.placa.contra}`
                 : ` · does not match ${d.placa.contra}`
-              : ''}
+              : d.placa.estado === 'dudosa'
+                ? idioma === 'es'
+                  ? ` · lectura dudosa: compárala con ${d.placa.contra}`
+                  : ` · unclear reading: compare it with ${d.placa.contra}`
+                : ''}
         </p>
       ) : d.clave === 'foto_placa' || d.clave === 'registro' ? (
         <p className="kyc-doc-ia">
@@ -1231,7 +1348,7 @@ function TarjetaDoc({
               ? 'La placa todavía no se ha leído en esta foto.'
               : 'The plate has not been read in this photo yet.'}
           </span>
-          {d.accion?.tipo === 'vehiculo_doc' ? (
+          {d.accion?.tipo === 'vehiculo_doc' && !zona ? (
             <>
               {' '}
               <button

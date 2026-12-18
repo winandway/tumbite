@@ -111,6 +111,24 @@ export const COLUMNAS_DEL_ESQUEMA: Record<string, readonly string[]> = {
     "creado_en",
     "revisado_en"
   ],
+  "pruebas_timbre": [
+    "id",
+    "tanda",
+    "zona_id",
+    "servicio_id",
+    "conductor_id",
+    "creada_en",
+    "expira_en",
+    "creada_por",
+    "repeticion",
+    "aviso_estado",
+    "version_app",
+    "canal_ofertas",
+    "vista_en",
+    "respuesta",
+    "respondida_en",
+    "segundos"
+  ],
   "suscripciones_web": [
     "endpoint",
     "usuario_id",
@@ -2365,6 +2383,28 @@ export const COLUMNAS_DEL_ESQUEMA: Record<string, readonly string[]> = {
     "actualizado_por",
     "actualizado_en"
   ],
+  "rutas_precio_madrugada": [
+    "ruta_id",
+    "precio",
+    "actualizado_por",
+    "actualizado_en"
+  ],
+  "tarifas_madrugada": [
+    "zona_id",
+    "servicio_id",
+    "recargo_pb",
+    "desde_h",
+    "hasta_h",
+    "actualizado_por",
+    "actualizado_en"
+  ],
+  "tabulador_nucleo": [
+    "zona_id",
+    "servicio_id",
+    "grupo",
+    "actualizado_por",
+    "actualizado_en"
+  ],
   "tabulador_cargas": [
     "id",
     "zona_id",
@@ -2378,6 +2418,13 @@ export const COLUMNAS_DEL_ESQUEMA: Record<string, readonly string[]> = {
     "creada_en",
     "revertida_por",
     "revertida_en"
+  ],
+  "sectores_google": [
+    "celda",
+    "zona_id",
+    "sector",
+    "localidad",
+    "creado_en"
   ],
   "lugares_propios": [
     "id",
@@ -2503,6 +2550,13 @@ export const COLUMNAS_DEL_ESQUEMA: Record<string, readonly string[]> = {
     "estado_viaje",
     "creado_en"
   ],
+  "sms_respaldo_viaje": [
+    "operacion_id",
+    "motivo",
+    "usuario_id",
+    "enviado",
+    "creado_en"
+  ],
   "inicios_viaje": [
     "operacion_id",
     "lat",
@@ -2534,6 +2588,7 @@ export const COLUMNAS_DEL_ESQUEMA: Record<string, readonly string[]> = {
     "cargo_monto",
     "cargo_moneda",
     "cargo_estado",
+    "en_punto_en",
     "creado_en",
     "actualizado_en"
   ],
@@ -2600,7 +2655,33 @@ export const COLUMNAS_DEL_ESQUEMA: Record<string, readonly string[]> = {
     "creado_en",
     "atendida_en",
     "atendida_por",
-    "nota"
+    "nota",
+    "respuesta",
+    "respondida_en",
+    "toques",
+    "ultimo_toque_en",
+    "escalada_en",
+    "cierre"
+  ],
+  "panico_alertas_zona": [
+    "sujeto_tipo",
+    "sujeto_id",
+    "activo",
+    "correo",
+    "aceptado_en",
+    "cambiado_en"
+  ],
+  "panico_avisos": [
+    "id",
+    "emergencia_id",
+    "sujeto_tipo",
+    "sujeto_id",
+    "nombre",
+    "canal",
+    "estado",
+    "motivo",
+    "referencia",
+    "creado_en"
   ],
   "viajes_compartidos": [
     "huella",
@@ -3328,6 +3409,13 @@ export const COLUMNAS_DEL_ESQUEMA: Record<string, readonly string[]> = {
     "conductor_id",
     "creado_en"
   ],
+  "viajes_directos": [
+    "operacion_id",
+    "cliente_id",
+    "conductor_id",
+    "creado_en",
+    "avisado_en"
+  ],
   "rutinas_viaje": [
     "id",
     "cliente_id",
@@ -3569,6 +3657,31 @@ export const COLUMNAS_DEL_ESQUEMA: Record<string, readonly string[]> = {
   "flota_socio": [
     "usuario_id",
     "socio_id",
+    "creado_en"
+  ],
+  "flota_altas": [
+    "id",
+    "usuario_id",
+    "socio_id",
+    "accion",
+    "via",
+    "autor_id",
+    "promo_borrado",
+    "saldo_propio",
+    "moneda",
+    "creado_en"
+  ],
+  "flota_cortes": [
+    "id",
+    "semana",
+    "tipo",
+    "conductor_id",
+    "monto",
+    "comision",
+    "socio_id",
+    "pais",
+    "moneda",
+    "participacion_en",
     "creado_en"
   ],
   "lineas": [
@@ -4430,6 +4543,19 @@ export const COLUMNAS_DEL_ESQUEMA: Record<string, readonly string[]> = {
     "detalle",
     "creado_en"
   ],
+  "lecturas_papeles": [
+    "doc_id",
+    "conductor_id",
+    "tipo",
+    "color",
+    "clase",
+    "confianza",
+    "legible",
+    "json",
+    "titular",
+    "motivo",
+    "creado_en"
+  ],
   "avisos_vencimiento": [
     "documento_id",
     "dias",
@@ -4814,6 +4940,28 @@ export const COLUMNAS_DEL_ESQUEMA: Record<string, readonly string[]> = {
     "revisada_por",
     "creado_en",
     "actualizado_en"
+  ],
+  "postulaciones_gerente_correos": [
+    "postulacion_id",
+    "tipo",
+    "para",
+    "resultado",
+    "enviado_en"
+  ],
+  "postulaciones_gerente_mensajes": [
+    "id",
+    "postulacion_id",
+    "canal",
+    "direccion",
+    "texto",
+    "para",
+    "hilo",
+    "autor_id",
+    "autor_nombre",
+    "resultado",
+    "motivo",
+    "referencia",
+    "creado_en"
   ],
   "llamados_conectarse": [
     "id",
@@ -5284,5 +5432,37 @@ export const COLUMNAS_DEL_ESQUEMA: Record<string, readonly string[]> = {
     "fecha",
     "datos",
     "actualizado_en"
+  ],
+  "medidor_bases": [
+    "base",
+    "hora",
+    "conductores",
+    "viajes_hora",
+    "cuentas",
+    "tamano_mb",
+    "rechazos"
+  ],
+  "ambulancias": [
+    "vehiculo_id",
+    "conductor_id",
+    "zona_id",
+    "telefono",
+    "nota",
+    "disponible",
+    "creado_en",
+    "actualizado_en"
+  ],
+  "ambulancia_solicitudes": [
+    "id",
+    "vehiculo_id",
+    "conductor_id",
+    "cliente_id",
+    "zona_id",
+    "telefono",
+    "lat",
+    "lng",
+    "direccion",
+    "nota",
+    "creado_en"
   ]
 };

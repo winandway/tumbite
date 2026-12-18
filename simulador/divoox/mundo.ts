@@ -218,7 +218,8 @@ export async function crearRestaurante(
     ctx,
     'restaurante',
     op.nombre ?? 'restaurante',
-    `Cocina ${ctx.id}`,
+    // El nombre de la persona lleva la validación de nombres de verdad: sin números ni @.
+    'Cocinero Simulado',
     op.fija,
   );
   const ficha = exigirOk(

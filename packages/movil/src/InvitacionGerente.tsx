@@ -2,21 +2,24 @@ import { useEffect, useState } from 'react';
 import { Pressable, ScrollView, View, type StyleProp, type ViewStyle } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import {
-  AREAS_CANDIDATO,
   ErrorApi,
   HORARIO_CANDIDATO,
   HORAS_CANDIDATO,
-  INVERSION_CANDIDATO,
-  TEXTO_AREA,
+  PLAN_MAXIMO,
+  PLAN_MINIMO,
   TEXTO_HORARIO,
   TEXTO_HORAS_CANDIDATO,
-  TEXTO_INVERSION,
+  opcionesPerfil,
+  encabezadoCandidato,
   leerTelefono,
   mensajeInvitacionGerente,
   textoDe,
+  textoPerfil,
   textosFormularioCandidato,
+  textosPerfilCandidato,
   useBorrador,
-  type AreaCandidato,
+  type PerfilCandidato,
+  type PreguntaPerfil,
   type Idioma,
   type InvitacionGerente,
 } from '@tumbite/compartido';
@@ -143,14 +146,60 @@ type Valores = {
   correo: string;
   pais: string;
   zona: string;
-  areas: AreaCandidato[];
-  conoceConductores: '' | 'si' | 'no';
-  conoceDetalle: string;
   horas: string;
-  inversion: string;
-  porque: string;
   horario: string;
+  // C-CANDIDATO-CAPITAL v2 (16 dic 2026, diseño aprobado por Richard): el perfil de emprendedor.
+  cargo: string;
+  aCargo: string;
+  anios: string;
+  estimado: string;
+  publicidad: string;
+  publicidadMes: string;
+  conductores: string;
+  comercios: string;
+  lineas: string;
+  empresa: string;
+  local: string;
+  instagram: string;
+  lanzar: string;
+  plan: string;
+  aceptaCapital: boolean;
 };
+
+const PREGUNTAS: readonly PreguntaPerfil[] = [
+  'cargo',
+  'aCargo',
+  'anios',
+  'estimado',
+  'publicidad',
+  'publicidadMes',
+  'conductores',
+  'comercios',
+  'lineas',
+  'empresa',
+  'local',
+  'lanzar',
+];
+
+/**
+ * C-CANDIDATO-CAPITAL: lo que se manda del perfil. Solo lo elegido viaja; el plan y la casilla del
+ * capital van siempre, así el servidor exige todas las preguntas (si falta una, dice cuál).
+ */
+function perfilDeValores(v: Valores): Partial<PerfilCandidato> {
+  const valores = new Map(Object.entries(v));
+  const elegidas = PREGUNTAS.flatMap((k) => {
+    const x = String(valores.get(k) ?? '');
+    // Quien nunca pagó publicidad no dice cuánto invirtió.
+    if (k === 'publicidadMes' && v.publicidad === 'nunca') return [[k, '']];
+    return x ? [[k, x]] : [];
+  });
+  return {
+    ...(Object.fromEntries(elegidas) as Partial<PerfilCandidato>),
+    instagram: v.instagram.trim(),
+    plan: v.plan,
+    aceptaCapital: v.aceptaCapital,
+  };
+}
 
 /** Una fila de opciones como botones (una o varias). */
 function Opciones({
@@ -203,6 +252,18 @@ function Opciones({
   );
 }
 
+/** El título de cada parte del formulario (Tu experiencia, El lanzamiento…). */
+function Seccion({ texto }: { texto: string }) {
+  return (
+    <Text
+      style={{ fontSize: 18, fontWeight: '700', marginTop: 12, marginBottom: 4 }}
+      accessibilityRole="header"
+    >
+      {texto}
+    </Text>
+  );
+}
+
 /** El formulario corto «Sé el Gerente de Zona de {zona}», con borrador guardado en el teléfono. */
 export function FormularioCandidato({
   visible,
@@ -220,10 +281,11 @@ export function FormularioCandidato({
   const { api, usuario } = useSesion();
   const { datos } = useLugarCuenta();
   const t = textosFormularioCandidato(invitacion.zona, idioma);
+  const pt = textosPerfilCandidato(idioma);
   const codigoPais = datos?.lugar?.pais ?? '';
   const pais = textoDe(NOMBRE_PAIS, codigoPais, idioma);
   const b = useBorrador<Valores>({
-    formulario: 'candidato-gerente',
+    formulario: 'candidato-gerente-v2',
     cuenta: usuario?.id,
     inicial: {
       nombre: usuario?.nombre ?? '',
@@ -231,13 +293,23 @@ export function FormularioCandidato({
       correo: usuario?.correo ?? '',
       pais,
       zona: invitacion.zona,
-      areas: [],
-      conoceConductores: '',
-      conoceDetalle: '',
       horas: '',
-      inversion: '',
-      porque: '',
       horario: '',
+      cargo: '',
+      aCargo: '',
+      anios: '',
+      estimado: '',
+      publicidad: '',
+      publicidadMes: '',
+      conductores: '',
+      comercios: '',
+      lineas: '',
+      empresa: '',
+      local: '',
+      instagram: '',
+      lanzar: '',
+      plan: '',
+      aceptaCapital: false,
     },
     almacen: almacenTelefono,
     alSalir: alSalirTelefono,
@@ -249,6 +321,22 @@ export function FormularioCandidato({
   const errorDe = (campo: string) => (error?.campo === campo ? error.mensaje : undefined);
   const opciones = (lista: readonly string[], tabla: Record<string, { es: string; en: string }>) =>
     lista.map((valor) => ({ valor, texto: textoDe(tabla, valor, idioma) }));
+  const perfil = (campo: PreguntaPerfil & keyof Valores, etiqueta: string, ayuda?: string) => (
+    <Opciones
+      etiqueta={etiqueta}
+      ayuda={ayuda}
+      opciones={opcionesPerfil(campo).map((valor) => ({
+        valor,
+        texto: textoPerfil(campo, valor, idioma),
+      }))}
+      elegidas={[String(new Map(Object.entries(v)).get(campo) ?? '')]}
+      error={errorDe(campo)}
+      testID={`candidato-${campo}`}
+      alTocar={(x) => b.cambiar(campo, x)}
+    />
+  );
+  const [encabezado1, encabezado2] = encabezadoCandidato(v.zona || invitacion.zona, idioma);
+  const largoPlan = v.plan.trim().length;
 
   async function enviar() {
     setEnviando(true);
@@ -261,14 +349,11 @@ export function FormularioCandidato({
         correo: v.correo,
         pais: v.pais,
         zona: v.zona,
-        areas: v.areas,
-        conoceConductores: v.conoceConductores as 'si' | 'no',
-        conoceDetalle: v.conoceDetalle,
         horas: v.horas as (typeof HORAS_CANDIDATO)[number],
-        inversion: v.inversion as (typeof INVERSION_CANDIDATO)[number],
-        porque: v.porque,
         horario: v.horario as (typeof HORARIO_CANDIDATO)[number],
         idioma,
+        // C-CANDIDATO-CAPITAL: el perfil viaja completo; el servidor revisa cada pregunta.
+        ...perfilDeValores(v),
       });
       await b.limpiar();
       setListo(true);
@@ -313,7 +398,10 @@ export function FormularioCandidato({
             <Text style={e.titulo} accessibilityRole="header">
               {t.titulo}
             </Text>
-            <Text style={{ color: COLOR.textoSuave, marginBottom: 12 }}>{t.intro}</Text>
+            <View testID="candidato-encabezado" style={{ gap: 8, marginBottom: 12 }}>
+              <Text style={{ fontSize: 16, lineHeight: 22 }}>{encabezado1}</Text>
+              <Text style={{ color: COLOR.textoSuave, lineHeight: 21 }}>{encabezado2}</Text>
+            </View>
             <AvisoBorrador visible={b.recuperado} idioma={idioma} empezar={b.empezarDeNuevo} />
             <Campo
               etiqueta={t.nombre}
@@ -358,46 +446,33 @@ export function FormularioCandidato({
               error={errorDe('zona')}
               testID="candidato-zona"
             />
-            <Opciones
-              etiqueta={t.areas}
-              ayuda={t.areasAyuda}
-              opciones={opciones(AREAS_CANDIDATO, TEXTO_AREA)}
-              elegidas={v.areas}
-              error={errorDe('areas')}
-              testID="candidato-areas"
-              alTocar={(a) => {
-                const area = a as AreaCandidato;
-                const sin = v.areas.filter((x) => x !== area && x !== 'ninguna');
-                b.cambiar(
-                  'areas',
-                  v.areas.includes(area)
-                    ? v.areas.filter((x) => x !== area)
-                    : area === 'ninguna'
-                      ? ['ninguna']
-                      : [...sin, area],
-                );
-              }}
+            <Seccion texto={pt.seccionExperiencia} />
+            {perfil('cargo', pt.cargo)}
+            {perfil('aCargo', pt.aCargo)}
+            {perfil('anios', pt.anios)}
+            <Seccion texto={pt.seccionLanzamiento} />
+            {perfil('estimado', pt.estimado)}
+            {perfil('publicidad', pt.publicidad)}
+            {v.publicidad && v.publicidad !== 'nunca'
+              ? perfil('publicidadMes', pt.publicidadMes)
+              : null}
+            <Seccion texto={pt.seccionRed} />
+            {perfil('conductores', pt.conductores)}
+            {perfil('comercios', pt.comercios)}
+            {perfil('lineas', pt.lineas, pt.lineasAyuda)}
+            <Seccion texto={pt.seccionPresencia} />
+            {perfil('empresa', pt.empresa)}
+            {perfil('local', pt.local)}
+            <Campo
+              etiqueta={pt.instagram}
+              value={v.instagram}
+              onChangeText={(x) => b.cambiar('instagram', x)}
+              autoCapitalize="none"
+              error={errorDe('instagram')}
+              testID="candidato-instagram"
             />
-            <Opciones
-              etiqueta={t.conoce}
-              opciones={[
-                { valor: 'si', texto: t.si },
-                { valor: 'no', texto: t.no },
-              ]}
-              elegidas={[v.conoceConductores]}
-              error={errorDe('conoceConductores')}
-              testID="candidato-conoce"
-              alTocar={(x) => b.cambiar('conoceConductores', x as 'si' | 'no')}
-            />
-            {v.conoceConductores === 'si' ? (
-              <Campo
-                etiqueta={t.conoceDetalle}
-                value={v.conoceDetalle}
-                onChangeText={(x) => b.cambiar('conoceDetalle', x)}
-                multiline
-                testID="candidato-conoce-detalle"
-              />
-            ) : null}
+            <Seccion texto={pt.seccionArranque} />
+            {perfil('lanzar', pt.lanzar)}
             <Opciones
               etiqueta={t.horas}
               opciones={opciones(HORAS_CANDIDATO, TEXTO_HORAS_CANDIDATO)}
@@ -407,23 +482,6 @@ export function FormularioCandidato({
               alTocar={(x) => b.cambiar('horas', x)}
             />
             <Opciones
-              etiqueta={t.inversion}
-              opciones={opciones(INVERSION_CANDIDATO, TEXTO_INVERSION)}
-              elegidas={[v.inversion]}
-              error={errorDe('inversion')}
-              testID="candidato-inversion"
-              alTocar={(x) => b.cambiar('inversion', x)}
-            />
-            <Campo
-              etiqueta={t.porque}
-              obligatorio
-              value={v.porque}
-              onChangeText={(x) => b.cambiar('porque', x)}
-              multiline
-              error={errorDe('porque')}
-              testID="candidato-porque"
-            />
-            <Opciones
               etiqueta={t.horario}
               opciones={opciones(HORARIO_CANDIDATO, TEXTO_HORARIO)}
               elegidas={[v.horario]}
@@ -431,6 +489,55 @@ export function FormularioCandidato({
               testID="candidato-horario"
               alTocar={(x) => b.cambiar('horario', x)}
             />
+            <Campo
+              etiqueta={pt.plan}
+              obligatorio
+              value={v.plan}
+              onChangeText={(x) => b.cambiar('plan', x)}
+              multiline
+              maxLength={PLAN_MAXIMO}
+              error={errorDe('plan')}
+              testID="candidato-plan"
+            />
+            <Text
+              style={{
+                color: largoPlan >= PLAN_MINIMO ? COLOR.exito : COLOR.textoSuave,
+                marginTop: -6,
+                marginBottom: 10,
+              }}
+              testID="candidato-plan-cuenta"
+            >
+              {pt.planAyuda(largoPlan)}
+            </Text>
+            <Pressable
+              onPress={() => b.cambiar('aceptaCapital', !v.aceptaCapital)}
+              accessibilityRole="checkbox"
+              accessibilityState={{ checked: v.aceptaCapital }}
+              testID="candidato-aceptaCapital"
+              style={[e.campo, { flexDirection: 'row', gap: 10, alignItems: 'flex-start' }]}
+            >
+              <View
+                style={{
+                  width: 22,
+                  height: 22,
+                  marginTop: 1,
+                  borderRadius: 6,
+                  borderWidth: 1,
+                  borderColor: v.aceptaCapital ? COLOR.negro : COLOR.bordeFuerte,
+                  backgroundColor: v.aceptaCapital ? COLOR.negro : COLOR.blanco,
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                }}
+              >
+                {v.aceptaCapital ? (
+                  <Text style={{ color: COLOR.blanco, fontWeight: '700' }}>✓</Text>
+                ) : null}
+              </View>
+              <Text style={{ flex: 1, lineHeight: 21 }}>{pt.aceptaCapital}</Text>
+            </Pressable>
+            {errorDe('aceptaCapital') ? (
+              <Text style={e.error}>{errorDe('aceptaCapital')}</Text>
+            ) : null}
             {/* El error de una casilla también sale aquí, junto a «Enviar»: si no, queda arriba, fuera de la vista. */}
             {error ? (
               <Text style={e.error} accessibilityRole="alert" testID="candidato-error">

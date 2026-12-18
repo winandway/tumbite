@@ -6,6 +6,7 @@ import {
   fijarPantallaCarga,
   SesionProvider,
   AvisoVersion,
+  RegionNoDisponible,
   SobreLosBotones,
   PantallaConFallo,
   registrarAtrapaFallos,
@@ -85,6 +86,8 @@ export default function Raiz() {
           <Stack screenOptions={{ headerShown: false }} />
           {/* C-AVISO-ACTUALIZAR: versión nueva en la tienda o instalada sin la tienda. */}
           <AvisoVersion app="cliente" />
+          {/* C-GEOBLOQUEO-SANCIONES: pantalla «no disponible en tu región» si el servidor responde 451. */}
+          <RegionNoDisponible />
           {/* Sin el anuncio interno: habla de camiones de carga, que esta variante no lleva. */}
           {/* Tramo 1: la hoja propia de «Tomar foto / Subir desde archivos». */}
           <HojaFoto />

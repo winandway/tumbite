@@ -1,3 +1,6 @@
+import { agrupador } from '../agrupador';
+import { etapaDelViaje, rutaParaElMapa } from '../rutaMapaConductor';
+import { limiteIntentos } from '../seguridad';
 import { TEXTO_LIMITE_CREDITO, pagarDeudaAlGanar } from '../creditoConductor';
 import { contarViajePromo } from '../promoCarreras';
 import { contarViajeClienteConductor } from '../clientesConductor';
@@ -19,12 +22,21 @@ import { CUENTA_TUMBITE } from '../internacional/libro';
 import { acreditarCancelacion, despuesDelCargo } from '../cancelacionCredito';
 import { type Ctx, type Variables, base, exigir } from '../sesion';
 import {
+  esIdPrueba,
+  marcarPruebaVista,
+  ofertaDePrueba,
+  pruebaDisponible,
+  responderPrueba,
+  sqlPruebasAbiertas,
+} from '../pruebaTimbre';
+import {
   cobroEnManoDeViaje,
   fijarTasaViaje,
   tasaDeOperacion,
   tasaParaFijar,
 } from './tasasReferencia';
 import { ErrorDatos, leerCuerpo } from '../validar';
+import { directoAceptado } from './viajeDirecto';
 import { type MomentoMenor, avisarResponsableMenor } from './viajesFijos';
 import { revisarSelfieCasco } from './ajustesViaje';
 import { MAX_FOTO_BYTES, tipoReal } from './fotos';
@@ -35,10 +47,12 @@ import { abrirIncidencia } from '../internacional/bandeja';
 import { type PasoPasajero, avisarPasoViaje } from '../avisosViaje';
 import {
   calificarViaje,
+  cuerpoRespuestaPanico,
   esquemaCalificacionViaje,
   leerParadas,
   registrarEmergencia,
 } from './viajesPasajero';
+import { responderPanico } from '../panicoCaso';
 import {
   cobrarReservaViaje,
   devolverReservaViaje,
@@ -57,14 +71,16 @@ import {
   sinPlusCode,
 } from '@tumbite/compartido';
 import {
+  type ResultadoAceptar,
   aceptarOperacion,
   cambiarEstadoViaje,
   liberarViaje,
+  porQueNoSeTomo,
   primerNombre,
   puedeRecibirOferta,
   repartirOperaciones,
-  SEGUNDOS_OFERTA_OPERACION,
 } from '../operaciones';
+import { leerSegundosOferta } from '../tiempoOferta';
 import { idiomaDeLaPeticion } from '../mensajesEn';
 import {
   RADIO_DESTINO_VIAJE_M,
@@ -152,9 +168,11 @@ import {
 } from '../viajeSinSenal';
 import { ultimoCambioDestino } from './destinoViaje';
 import { llamadaOcultaDisponible } from './llamadaViaje';
+import { llamadaAppDelViaje } from './llamadaApp';
 import { ultimoCambioRecogida } from './recogidaViaje';
 import { contarUsoRegreso } from '../modoDestino';
-import { CODIGO_VIAJE_NO_ES_TUYO, viajePerdido } from '../unViajeUnConductor';
+import { decidirAceptacion } from '../aceptacionVentana';
+import { CODIGO_VIAJE_NO_ES_TUYO, viajePerdido, viajeReofrecido } from '../unViajeUnConductor';
 import {
   avisarPasajeroTercero,
   llevaEfectivo,
@@ -164,6 +182,7 @@ import {
 } from '../viajeTercero';
 import { acreditarPuntos } from '../puntos';
 import { conciliarPuntosEspera } from '../esperaPuntos';
+import { sectoresParaApp } from '../sectorPunto';
 import {
   CODIGO_PIN_PARA_INICIAR,
   PIN_PARA_INICIAR,
@@ -171,6 +190,7 @@ import {
   guardarInicioViaje,
   guardarLlegada,
   llegadaLejosSinPin,
+  SQL_ESPERA_DESDE,
   precioDesdePuntoReal,
 } from './pinMataMapa';
 
@@ -193,7 +213,7 @@ async function miOperacion(c: Ctx, id: string, conductorId: string) {
     .prepare(
       `SELECT o.id, o.estado_general, o.tipo_operacion, v.estado, v.pin_recogida, v.pin_requerido, v.intentos_pin,
               v.origen_lat, v.origen_lng, v.destino_lat, v.destino_lng,
-              CAST((julianday('now') - julianday(v.llego_en)) * 86400 AS INTEGER) AS espera_s,
+              CAST((julianday('now') - julianday(${SQL_ESPERA_DESDE})) * 86400 AS INTEGER) AS espera_s,
               (SELECT q.tarifa_json FROM cotizaciones_viaje q WHERE q.operacion_id = o.id) AS tarifa_json,
               v.pasajero_nombre, v.metodo_pago, v.pago_movil_parte,
               (SELECT pm.estado FROM viajes_pago_movil pm WHERE pm.operacion_id = o.id) AS pago_movil_estado,
@@ -237,29 +257,56 @@ async function miOperacion(c: Ctx, id: string, conductorId: string) {
 /** C-SIN-PLUS-CODE: una dirección guardada, para mostrar al conductor. */
 const paraMostrar = (x: unknown) => sinPlusCode(String(x ?? '')) || String(x ?? '');
 
-async function moverDespachoSiToca(c: Ctx, conductorId: string) {
+/**
+ * C-TURNO-REPARTO: un viaje que este conductor libre puede recibir y que nadie tiene ofrecido. La usan
+ * el sondeo de sus ofertas (moverDespachoSiToca) y la pregunta corta (C-PREGUNTA-CORTA), con el
+ * conductor como parámetro o como columna de la consulta que la rodea: es la misma pregunta.
+ */
+export const viajePorMoverSql = (conductor: string, columnas: string) =>
+  `SELECT ${columnas}
+     FROM conductores_elegibles e JOIN operaciones o
+       ON o.zona_id = e.zona_id AND o.servicio_id = e.servicio_id
+    WHERE e.conductor_id = ${conductor} AND o.estado_general = 'buscando'
+      AND NOT EXISTS (SELECT 1 FROM conductor_ocupacion x WHERE x.conductor_id = ${conductor})
+      AND NOT EXISTS (SELECT 1 FROM ofertas_operacion a WHERE a.conductor_id = ${conductor} AND a.estado = 'ofrecida' AND a.expira_en > datetime('now'))
+      AND NOT EXISTS (SELECT 1 FROM ofertas_operacion f WHERE f.operacion_id = o.id AND f.estado = 'ofrecida' AND f.expira_en > datetime('now'))
+      AND ${puedeRecibirOferta('o.id', conductor)}
+    LIMIT 1`;
+
+async function moverDespachoSiToca(
+  c: Ctx,
+  conductorId: string,
+  junta: D1Database,
+): Promise<boolean> {
   const db = base(c);
-  const hay = await db
+  // C-TURNO-REPARTO: si hay un viaje que puede recibir, va primero en la vuelta, y la vuelta suma los
+  // de su ciudad más cercanos a él (la cercanía se calcula en memoria: aquí basta uno, como antes).
+  // C-MENOS-LLAMADAS: esta pregunta viaja junta con sus ofertas (`junta`); el despacho usa la base suelta.
+  const hay = await junta
     .prepare(
-      `SELECT 1 FROM conductores_elegibles e JOIN operaciones o
-           ON o.zona_id = e.zona_id AND o.servicio_id = e.servicio_id
-        WHERE e.conductor_id = ?1 AND o.estado_general = 'buscando'
-          AND NOT EXISTS (SELECT 1 FROM conductor_ocupacion x WHERE x.conductor_id = ?1)
-          AND NOT EXISTS (SELECT 1 FROM ofertas_operacion a WHERE a.conductor_id = ?1 AND a.estado = 'ofrecida' AND a.expira_en > datetime('now'))
-          AND NOT EXISTS (SELECT 1 FROM ofertas_operacion f WHERE f.operacion_id = o.id AND f.estado = 'ofrecida' AND f.expira_en > datetime('now'))
-          AND ${puedeRecibirOferta('o.id', '?1')}
-        LIMIT 1`,
+      viajePorMoverSql('?1', 'o.id, e.zona_id AS zona, e.servicio_id AS servicio, e.lat, e.lng'),
     )
     .bind(conductorId)
-    .first()
+    .first<{
+      id: string;
+      zona: string;
+      servicio: string;
+      lat: number | null;
+      lng: number | null;
+    }>()
     .catch((e: unknown) => {
       console.error('viajes: ¿mover el despacho?', e);
       return null;
     });
   if (hay)
-    await repartirOperaciones(c.env, db).catch((e: unknown) =>
-      console.error('viajes: despacho al sondear el conductor', e),
-    );
+    await repartirOperaciones(c.env, db, undefined, {
+      primero: [hay.id],
+      cerca:
+        hay.lat != null && hay.lng != null
+          ? { zona: hay.zona, servicio: hay.servicio, lat: Number(hay.lat), lng: Number(hay.lng) }
+          : null,
+    }).catch((e: unknown) => console.error('viajes: despacho al sondear el conductor', e));
+  return Boolean(hay);
 }
 
 /** El precio del viaje para el conductor: el de la cotización sin la tarifa de servicio de Divoox. */
@@ -325,6 +372,9 @@ viajes.get('/conductor/ofertas/:id/estado', async (c) => {
   const u = exigir(c, 'repartidor');
   const id = c.req.param('id').slice(0, 80);
   const comida = c.req.query('tipo') === 'oferta_pedido';
+  // C-PRUEBA-TIMBRE: la prueba de timbre abierta se muestra como una oferta disponible.
+  if (!comida && esIdPrueba(id) && (await pruebaDisponible(base(c), id, u.id)))
+    return c.json({ disponible: true, tuya: false });
   const leido: EstadoOferta & { segundos?: number } = comida
     ? await leerEstadoOfertaPedido(base(c), u.id, id)
     : await leerEstadoOfertaOperacion(base(c), u.id, id);
@@ -335,8 +385,10 @@ viajes.get('/conductor/ofertas/:id/estado', async (c) => {
     estado.motivo,
     idiomaDeLaPeticion((n) => c.req.header(n)),
     {
-      // C-OFERTA-30-SEGUNDOS: lo que duró ESTA oferta (Moto y Carro, 15; lo demás, 30).
-      segundos: comida ? SEGUNDOS_OFERTA_COMIDA : (duro ?? SEGUNDOS_OFERTA_OPERACION),
+      // C-OFERTA-SEGUNDOS-PANEL: lo que duró ESTA oferta; si no se sabe, el general de Configuración.
+      segundos: comida
+        ? SEGUNDOS_OFERTA_COMIDA
+        : (duro ?? (await leerSegundosOferta(base(c))).general),
       comida,
     },
   );
@@ -348,11 +400,14 @@ viajes.get('/conductor/operaciones/ofertas', async (c) => {
   // C-REOFERTA-VENCIDA: sin reloj (o entre vuelta y vuelta), el sondeo del conductor también mueve
   // el despacho, pero solo si es ELEGIBLE para un viaje buscando de su ciudad, sin oferta abierta, que puede
   // recibir (no lo rechazó). Una lectura con LIMIT 1; sin eso, nada más (cero escrituras de más).
-  await moverDespachoSiToca(c, u.id);
-  const { results } = await base(c)
-    .prepare(
-      `SELECT f.operacion_id, f.vehiculo_id, f.ganancia_centavos, f.expira_en, o.servicio_id, f.vista_en,
+  // C-MENOS-LLAMADAS: esa pregunta y sus ofertas viajan juntas a la base (`agrupador.ts`).
+  const junta = agrupador(base(c));
+  const misOfertas = (db: D1Database) =>
+    db
+      .prepare(
+        `SELECT f.operacion_id, f.vehiculo_id, f.ganancia_centavos, f.expira_en, o.servicio_id, f.vista_en,
               CAST(ROUND((julianday(f.expira_en) - julianday('now')) * 86400) AS INTEGER) AS segundos_restantes,
+              CAST(ROUND((julianday(f.expira_en) - julianday(f.creada_en)) * 86400) AS INTEGER) AS segundos_totales,
               v.origen_direccion, v.destino_direccion, v.origen_lat, v.origen_lng, v.destino_lat,
               v.destino_lng, v.pasajeros, v.metodo_pago, v.programado_para, q.distancia_m, q.duracion_s, q.moneda,
               v.categoria, v.ayudantes, q.multiplicador_pb, q.paradas_json, v.conductor_preferido_id, v.menor_nombre,
@@ -364,22 +419,49 @@ viajes.get('/conductor/operaciones/ofertas', async (c) => {
               json_extract(q.desglose_json, '$.idaVuelta') AS ida_vuelta,
               CASE WHEN v.conductor_preferido_id = f.conductor_id
                    THEN (SELECT c.nombre FROM usuarios c WHERE c.id = o.cliente_id) END AS cliente_nombre,
+              EXISTS (SELECT 1 FROM viajes_directos vd WHERE vd.operacion_id = o.id AND vd.conductor_id = f.conductor_id) AS directo,
               -- C-VIAJE-TERCERO: en efectivo, a quién se le cobra (quien pidió, estará en el punto).
               CASE WHEN v.pasajero_nombre IS NOT NULL
                    THEN (SELECT c.nombre FROM usuarios c WHERE c.id = o.cliente_id) END AS pide_nombre,
               ${SQL_TARIFA_SERVICIO} AS tarifa_servicio,
               (SELECT z.pais FROM zonas z WHERE z.id = o.zona_id) AS pais,
               (SELECT rg.monto FROM usos_cupon_divoox rg WHERE rg.operacion_id = o.id AND rg.estado <> 'liberado') AS regalo_monto,
-              COALESCE(v.saldo_divoox, 0) AS saldo_divoox, v.pago_movil_parte, v.pasajero_nombre
+              COALESCE(v.saldo_divoox, 0) AS saldo_divoox, v.pago_movil_parte, v.pasajero_nombre,
+              -- C-SECTOR-EN-OFERTA: la ciudad y el sector de cada punto, guardados al nacer el viaje.
+              v.sectores_json, o.zona_id
          FROM ofertas_operacion f JOIN operaciones o ON o.id = f.operacion_id
          JOIN viajes v ON v.operacion_id = o.id
          LEFT JOIN cotizaciones_viaje q ON q.id = v.cotizacion_id
          LEFT JOIN repartidores d ON d.usuario_id = f.conductor_id
         WHERE f.conductor_id = ? AND f.estado = 'ofrecida' AND f.expira_en > datetime('now')
           AND o.estado_general = 'buscando'`,
-    )
-    .bind(u.id)
-    .all<Record<string, unknown>>();
+      )
+      .bind(u.id)
+      .all<Record<string, unknown>>();
+  // En el mismo viaje a la base: «¿hay algo que mover?» y mis ofertas. Solo si movió, se vuelven a leer.
+  // C-PRUEBA-TIMBRE: la prueba abierta viaja en el MISMO lote (cero viajes de más a la base).
+  const [movio, leidas, prueba] = await Promise.all([
+    moverDespachoSiToca(c, u.id, junta),
+    misOfertas(junta),
+    junta
+      .prepare(sqlPruebasAbiertas)
+      .bind(u.id)
+      .first<Parameters<typeof ofertaDePrueba>[0]>()
+      .catch(() => null),
+  ]);
+  const { results } = movio ? await misOfertas(base(c)) : leidas;
+  // C-PRUEBA-TIMBRE: una oferta REAL siempre manda: la prueba solo sale si no hay ninguna.
+  if (!results.length && prueba) {
+    await marcarPruebaVista(base(c), u.id);
+    return c.json({
+      ofertas: [
+        ofertaDePrueba(
+          prueba,
+          idiomaDeLaPeticion((n) => c.req.header(n)),
+        ),
+      ],
+    });
+  }
   // C-OFERTA-ENTREGA (15 dic 2026, Guayana; todos los países): la oferta que la app trae para mostrar
   // queda «vista» una sola vez (una escritura por oferta, solo la primera vez que se trae).
   if (results.some((f) => f.vista_en == null))
@@ -406,6 +488,16 @@ viajes.get('/conductor/operaciones/ofertas', async (c) => {
       return delDia.get(pais) ?? null;
     }),
   );
+  // C-SECTOR-EN-OFERTA: lo guardado con el viaje; sin guardar, lo que sale sin Google (en memoria).
+  const sectores = await Promise.all(
+    results.map((f) =>
+      sectoresParaApp(
+        base(c),
+        f,
+        leerParadas(f.paradas_json == null ? null : String(f.paradas_json)),
+      ),
+    ),
+  );
   return c.json({
     ofertas: results.map((f, i) => {
       const origen = { lat: Number(f.origen_lat), lng: Number(f.origen_lng) };
@@ -427,11 +519,15 @@ viajes.get('/conductor/operaciones/ofertas', async (c) => {
         expiraEn: String(f.expira_en),
         // C-OFERTA-TIEMPO-REAL: lo que le queda, contado por el servidor (no por el reloj del teléfono).
         segundosRestantes: Math.max(0, Number(f.segundos_restantes ?? 0)),
+        // C-OFERTA-SEGUNDOS-PANEL: lo que dura la oferta entera (Configuración), para la barra.
+        segundosTotales: Math.max(0, Number(f.segundos_totales ?? 0)) || undefined,
         // C-SIN-PLUS-CODE: también lo guardado antes del arreglo.
         origen: paraMostrar(f.origen_direccion),
         destino: paraMostrar(f.destino_direccion),
         origenPunto: origen,
         destinoPunto: { lat: Number(f.destino_lat), lng: Number(f.destino_lng) },
+        // C-SECTOR-EN-OFERTA: «Recoger: San Félix · El Tubo» (campos nuevos; las apps viejas no los leen).
+        ...sectores.at(i),
         recogidaM: yo ? metrosEntre(yo, origen) : null,
         viajeM: f.distancia_m == null ? null : Number(f.distancia_m),
         viajeS: f.duracion_s == null ? null : Number(f.duracion_s),
@@ -497,6 +593,8 @@ viajes.get('/conductor/operaciones/ofertas', async (c) => {
         // C-CLIENTE-FIJO-ROTULO: solo en la exclusiva, el primer nombre de su cliente fijo.
         clienteNombre:
           f.conductor_preferido_id === u.id ? primerNombre(str(f.cliente_nombre)) || null : null,
+        // C-VIAJE-DIRECTO: el pasajero que tiene al lado lo pidió con su código (rótulo propio).
+        directo: f.directo === 1,
         viajeFijo: f.rutina_id != null,
         menor: f.menor_nombre == null ? null : String(f.menor_nombre),
         // C-VIAJE-TERCERO: «Pasajero: Rosa (viaje para otra persona) · Pagado / Cobrar en efectivo».
@@ -514,23 +612,80 @@ viajes.get('/conductor/operaciones/ofertas', async (c) => {
 });
 
 /**
+ * C-RUTA-AL-PASAJERO (17 dic 2026, todos los países): la línea por las calles de la etapa en que va el
+ * conductor (hasta la recogida, la parada que toca o el destino), para dibujarla en su mapa de Google
+ * apenas acepta. Solo del viaje que es suyo. Nunca falla: sin línea, `puntos: null` y la app deja la
+ * línea recta. Ver `rutaMapaConductor.ts` (sin tráfico, tope propio por día, sin guardar nada).
+ */
+viajes.get(
+  '/conductor/operaciones/:id/ruta-mapa',
+  // Memoria del aislado, cero escrituras: 12 consultas cada 10 minutos por conductor.
+  limiteIntentos(12, 600_000, (c) => c.get('usuario')?.id ?? 'sin-sesion'),
+  async (c) => {
+    const u = exigir(c, 'repartidor');
+    const lat = Number(c.req.query('lat'));
+    const lng = Number(c.req.query('lng'));
+    if (!Number.isFinite(lat) || !Number.isFinite(lng) || Math.abs(lat) > 90 || Math.abs(lng) > 180)
+      throw new ErrorDatos('Falta tu ubicación.', undefined, 422);
+    const f = await base(c)
+      .prepare(
+        `SELECT v.estado, v.origen_lat, v.origen_lng, v.destino_lat, v.destino_lng
+           FROM operaciones o JOIN viajes v ON v.operacion_id = o.id
+          WHERE o.id = ? AND o.conductor_id = ? AND o.estado_general IN ('asignada', 'en_curso')`,
+      )
+      .bind(c.req.param('id'), u.id)
+      .first<{
+        estado: string;
+        origen_lat: number;
+        origen_lng: number;
+        destino_lat: number;
+        destino_lng: number;
+      }>();
+    if (!f) throw new ErrorDatos('Ese viaje ya no es tuyo.', undefined, 404);
+    const paradas = f.estado === 'en_curso' ? await paradasDe(base(c), c.req.param('id')) : [];
+    const { etapa, hacia } = etapaDelViaje(
+      {
+        estado: f.estado,
+        origen: { lat: Number(f.origen_lat), lng: Number(f.origen_lng) },
+        destino: { lat: Number(f.destino_lat), lng: Number(f.destino_lng) },
+      },
+      paradas,
+    );
+    const r = await rutaParaElMapa(c.env, base(c), { lat, lng }, hacia, etapa);
+    if (!r.puntos) console.warn(`rutas-mapa: sin línea (${r.motivo})`);
+    c.header('Cache-Control', 'private, no-store');
+    return c.json({
+      etapa: r.etapa,
+      puntos: r.puntos,
+      distanciaM: r.distanciaM,
+      duracionS: r.duracionS,
+    });
+  },
+);
+
+/**
  * El viaje en curso del conductor, con lo que necesita la pantalla (M4): a quién recoge, cuánto
  * cobra en mano, desde cuándo espera y cuánto dura la espera gratis de SU tarifa.
  */
 viajes.get('/conductor/operaciones/actual', async (c) => {
   const u = exigir(c, 'repartidor');
-  const f = await base(c)
+  // C-MENOS-LLAMADAS: el viaje en curso y el que dejó de ser suyo, en la misma llamada.
+  const junta = agrupador(base(c));
+  const perdidoDe = viajePerdido(junta, u.id);
+  // Si hay viaje en curso nadie la espera: un error suyo no puede quedar suelto.
+  perdidoDe.catch(() => undefined);
+  const f = await junta
     .prepare(
       `SELECT o.id, o.servicio_id, o.version, v.estado, v.origen_direccion, v.destino_direccion,
               v.origen_lat, v.origen_lng, v.destino_lat, v.destino_lng, v.pasajeros, v.metodo_pago,
               v.intentos_pin, v.pin_requerido, v.llego_en, v.categoria, v.ayudantes, q.multiplicador_pb,
               json_extract(q.tarifa_json, '$.esperaParadaGratisS') AS espera_parada_gratis_s,
-              CAST((julianday('now') - julianday(v.llego_en)) * 86400 AS INTEGER) AS segundos_esperando,
+              CAST((julianday('now') - julianday(${SQL_ESPERA_DESDE})) * 86400 AS INTEGER) AS segundos_esperando,
               q.total, q.moneda, json_extract(q.tarifa_json, '$.esperaGratisS') AS espera_gratis_s,
               ${SQL_TARIFA_SERVICIO} AS tarifa_servicio,
               (SELECT z.pais FROM zonas z WHERE z.id = o.zona_id) AS pais,
               p.nombre AS pasajero,
-              e.descripcion AS paquete_descripcion, e.destinatario_nombre AS paquete_destinatario,
+              e.descripcion AS paquete_descripcion, e.destinatario_nombre AS paquete_destinatario, e.a_nombre_de AS paquete_a_nombre_de,
               e.foto_recogida IS NOT NULL AS paquete_foto, e.foto_entrega IS NOT NULL AS paquete_foto_entrega,
               e.tamano AS paquete_tamano, e.frio_rango, e.frio_mercancia, v.menor_nombre, v.rutina_id IS NOT NULL AS viaje_fijo,
               v.ref_tasa, v.ref_fecha,
@@ -540,7 +695,9 @@ viajes.get('/conductor/operaciones/actual', async (c) => {
               COALESCE(v.saldo_divoox, 0) AS saldo_divoox_viaje, v.pago_movil_parte,
               ${SQL_CUBRE_FUNDADOR} AS invitada,
               v.pasajero_nombre AS tercero_nombre, v.efectivo_cobrado_en IS NOT NULL AS efectivo_cobrado,
-              (SELECT pm.estado FROM viajes_pago_movil pm WHERE pm.operacion_id = o.id) AS pago_movil_estado
+              (SELECT pm.estado FROM viajes_pago_movil pm WHERE pm.operacion_id = o.id) AS pago_movil_estado,
+              -- C-SECTOR-EN-OFERTA: la ciudad y el sector de cada punto.
+              v.sectores_json, o.zona_id
          FROM operaciones o JOIN viajes v ON v.operacion_id = o.id
          LEFT JOIN envios_persona e ON e.operacion_id = o.id
          LEFT JOIN cotizaciones_viaje q ON q.id = v.cotizacion_id
@@ -551,7 +708,7 @@ viajes.get('/conductor/operaciones/actual', async (c) => {
     .first<Record<string, unknown>>();
   // C-UN-VIAJE-UN-CONDUCTOR: sin viaje en curso, si en las últimas horas uno dejó de ser suyo sin que
   // él lo soltara (el pasajero canceló o pidió otro), la app pone la pantalla roja (una vez).
-  if (!f) return c.json({ operacion: null, perdido: await viajePerdido(base(c), u.id) });
+  if (!f) return c.json({ operacion: null, perdido: await perdidoDe });
   // C-VIAJE-TERCERO: a quién recoge (la persona) y quién pidió y paga (a quien llama si hace falta).
   const paraOtro = terceroParaConductor({
     pasajero_nombre: str(f.tercero_nombre),
@@ -586,6 +743,9 @@ viajes.get('/conductor/operaciones/actual', async (c) => {
     .bind(String(f.id))
     .first<{ pin_recogida: string | null; pin_entrega: string | null }>();
   const antesDeIniciar = f.estado === 'asignado' || f.estado === 'conductor_llego';
+  const paradas = await paradasDe(base(c), String(f.id));
+  // C-SECTOR-EN-OFERTA: lo mismo que en la oferta, para la pantalla del viaje.
+  const sectores = await sectoresParaApp(base(c), f, paradas);
 
   return c.json({
     operacion: {
@@ -640,12 +800,24 @@ viajes.get('/conductor/operaciones/actual', async (c) => {
       efectivo_cobrado: Number(f.efectivo_cobrado ?? 0) === 1,
       pago_movil_estado: str(f.pago_movil_estado),
       // C-VIAJE-PARADAS: las paradas del viaje, en orden, con su estado y su espera.
-      paradas: await paradasDe(base(c), String(f.id)),
+      paradas,
+      // C-SECTOR-EN-OFERTA: «Recoger: San Félix · El Tubo» en la pantalla del viaje.
+      sectores_json: undefined,
+      origen_sector: sectores.origenSector,
+      destino_sector: sectores.destinoSector,
+      paradas_sector: sectores.paradasSector,
       // C-CAMBIAR-DESTINO: el último cambio de destino del pasajero (la franja del aviso).
       destino_cambiado: await ultimoCambioDestino(base(c), String(f.id)),
       // C-MOVER-RECOGIDA: el último cambio de recogida del pasajero (la franja) y si hay «Llamar».
       recogida_cambiada: await ultimoCambioRecogida(base(c), String(f.id)),
       llamada_oculta: llamadaOcultaDisponible(c.env, str(f.pais), String(f.estado)),
+      // C-LLAMADA-APP: «Llamar por la app» y la llamada del pasajero que está sonando.
+      llamada_app: await llamadaAppDelViaje(c.env, base(c), {
+        operacionId: String(f.id),
+        pais: str(f.pais),
+        estado: String(f.estado),
+        yo: u.id,
+      }),
       espera_parada_gratis_s:
         f.espera_parada_gratis_s == null ? 120 : Number(f.espera_parada_gratis_s),
       espera_gratis_s:
@@ -657,17 +829,40 @@ viajes.get('/conductor/operaciones/actual', async (c) => {
   });
 });
 
+/** El viaje no es para este conductor: el mismo aviso antes de intentarlo o después. */
+function avisarNoSeTomo(resultado: 'ocupado' | 'otro_conductor' | 'no_disponible'): never {
+  if (resultado === 'ocupado')
+    throw new ErrorDatos('Termina tu entrega actual antes de aceptar otra.', undefined, 409);
+  if (resultado === 'otro_conductor')
+    throw new ErrorDatos('Otro conductor ya tomó este viaje.', undefined, 409);
+  throw new ErrorDatos('Esta oferta ya no está disponible.', undefined, 409);
+}
+
 viajes.post('/conductor/operaciones/:id/aceptar', async (c) => {
   const u = exigir(c, 'repartidor');
   const id = c.req.param('id');
+  // C-PRUEBA-TIMBRE: tocar Aceptar en una prueba solo cuenta «Me llegó»: ni viaje, ni cobro, ni bono.
+  if (esIdPrueba(id)) {
+    if (await responderPrueba(base(c), id, u.id, 'aceptada'))
+      return c.json({ ok: true, prueba: true });
+    throw new ErrorDatos('Esta oferta ya no está disponible.', undefined, 409);
+  }
   const clave = claveDe(c, 'aceptar', id);
   const oferta = await base(c)
     .prepare(
-      'SELECT vehiculo_id FROM ofertas_operacion WHERE operacion_id = ? AND conductor_id = ?',
+      `SELECT vehiculo_id, (estado = 'ofrecida' AND expira_en > datetime('now')) AS vigente
+         FROM ofertas_operacion WHERE operacion_id = ? AND conductor_id = ?`,
     )
     .bind(id, u.id)
-    .first<{ vehiculo_id: string }>();
+    .first<{ vehiculo_id: string; vigente: number }>();
   if (!oferta) throw new ErrorDatos('Esta oferta ya no está disponible.', undefined, 409);
+  // C-RESERVA-POR-VUELTA: con la oferta ya cerrada solo sigue quien tiene el viaje (un reintento). A
+  // los demás se les dice por qué sin tocar nada: ni el regalo, ni el saldo, ni la comisión.
+  if (!oferta.vigente) {
+    const cerrada = await porQueNoSeTomo(base(c), id, u.id);
+    if (cerrada.resultado !== 'ya_es_tuya' && cerrada.resultado !== 'tomada')
+      avisarNoSeTomo(cerrada.resultado);
+  }
   // C-VIAJE-SEGURIDAD-2: con 12 horas al volante en 24, primero descansa.
   await revisarHorasAlVolante(base(c), u.id);
   // C-MOTO-CIUDAD: donde la ciudad lo pide, la selfie con el casco puesto de las últimas 12 horas.
@@ -711,8 +906,9 @@ viajes.post('/conductor/operaciones/:id/aceptar', async (c) => {
       moneda: string | null;
       tarifa_servicio: number;
     }>();
+  let comision: Parameters<typeof reservarComisionViaje>[1] | null = null;
   if (info?.total != null && info.moneda) {
-    const reserva = await reservarComisionViaje(base(c), {
+    comision = {
       servicio: info.servicio_id === 'carro' ? 'car' : 'ride',
       pais: info.pais,
       ciudad: info.zona_id,
@@ -726,7 +922,9 @@ viajes.post('/conductor/operaciones/:id/aceptar', async (c) => {
         info.total - Number(info.tarifa_servicio ?? 0),
         await fundadorDeOperacion(base(c), id),
       ),
-    });
+    };
+    const reserva = await reservarComisionViaje(base(c), comision);
+    if (reserva.monto <= 0) comision = null; // Aquí no rige comisión: nada que comprobar después.
     if (!reserva.ok) {
       await soltarLoTomado();
       throw new ErrorDatos(
@@ -748,15 +946,42 @@ viajes.post('/conductor/operaciones/:id/aceptar', async (c) => {
       porOperacion: reserva.monto,
     });
   }
-  const r = await aceptarOperacion(base(c), {
-    operacionId: id,
-    conductorId: u.id,
-    vehiculoId: oferta.vehiculo_id,
-    clave,
-  });
+  // C-UN-VIAJE-UN-CONDUCTOR (17 dic 2026): si dos aceptan casi a la vez, gana el que está a menos
+  // minutos de la recogida, luego el de menos carreras hoy, luego el azar (ventana corta; sin
+  // competencia no espera). La sentencia atómica de abajo sigue siendo la que entrega el viaje.
+  const duelo = await decidirAceptacion(base(c), { operacionId: id, conductorId: u.id });
+  const r: ResultadoAceptar =
+    duelo === 'pierde'
+      ? { resultado: 'otro_conductor' }
+      : await aceptarOperacion(base(c), {
+          operacionId: id,
+          conductorId: u.id,
+          vehiculoId: oferta.vehiculo_id,
+          clave,
+        });
   if (r.resultado === 'tomada' || r.resultado === 'ya_es_tuya') {
+    // C-RESERVA-POR-VUELTA: con el viaje ya suyo, su comisión tiene que estar apartada (otra petición
+    // suya pudo devolverla mientras tanto). Si no alcanza, el viaje sigue y queda para el equipo:
+    // al terminarlo sin nada cobrado, la pieza «viajes» de la salud se pone en rojo
+    // (C-RESERVA-SIN-VENTANA lo prueba).
+    if (comision && !(await reservaDeViaje(base(c), id, u.id)).apartada) {
+      const otra = await reservarComisionViaje(base(c), comision);
+      if (!otra.ok)
+        await guardarError(
+          base(c),
+          'POST',
+          '/viajes · comision-al-aceptar',
+          new Error(`El viaje ${id} quedó sin la comisión apartada (${otra.monto})`),
+          u.id,
+        ).catch((x: unknown) => console.error('viajes: comisión sin apartar', id, x));
+    }
     // C-VIAJES-FIJOS: el responsable del menor sabe quién va por él.
     if (r.resultado === 'tomada') await avisarResponsableMenor(c.env, base(c), id, 'aceptado');
+    // C-VIAJE-DIRECTO: el conductor que el pasajero eligió por su código queda de confianza.
+    if (r.resultado === 'tomada')
+      await directoAceptado(base(c), id, u.id).catch((e: unknown) =>
+        console.error('viaje directo: confianza al aceptar', id, e),
+      );
     // C-AVISOS-VIAJE: el pasajero sabe que su conductor va por él (nombre, vehículo y placa).
     if (r.resultado === 'tomada') await avisarPasoViaje(c.env, base(c), id, 'aceptado');
     // C-VIAJE-TERCERO: la persona que viaja recibe la placa, su código y el seguimiento (una vez).
@@ -783,15 +1008,16 @@ viajes.post('/conductor/operaciones/:id/aceptar', async (c) => {
   await devolverReservaViaje(base(c), id, u.id, 'no_aceptado');
   await soltarRegaloConductor(base(c), id, u.id);
   await soltarSaldoConductor(base(c), id, u.id);
-  if (r.resultado === 'ocupado')
-    throw new ErrorDatos('Termina tu entrega actual antes de aceptar otra.', undefined, 409);
-  if (r.resultado === 'otro_conductor')
-    throw new ErrorDatos('Otro conductor ya tomó este viaje.', undefined, 409);
-  throw new ErrorDatos('Esta oferta ya no está disponible.', undefined, 409);
+  return avisarNoSeTomo(r.resultado);
 });
 
 viajes.post('/conductor/operaciones/:id/rechazar', async (c) => {
   const u = exigir(c, 'repartidor');
+  // C-PRUEBA-TIMBRE: rechazar una prueba también es «la tuve delante»; no mueve el despacho ni cuenta en su contra.
+  if (esIdPrueba(c.req.param('id'))) {
+    await responderPrueba(base(c), c.req.param('id'), u.id, 'rechazada');
+    return c.json({ ok: true, prueba: true });
+  }
   await base(c)
     .prepare(
       "UPDATE ofertas_operacion SET estado = 'rechazada', respondida_en = datetime('now') WHERE operacion_id = ? AND conductor_id = ? AND estado = 'ofrecida'",
@@ -799,8 +1025,8 @@ viajes.post('/conductor/operaciones/:id/rechazar', async (c) => {
     .bind(c.req.param('id'), u.id)
     .run();
   // M3: si lo rechaza, el viaje pasa al siguiente conductor de una vez (no espera al reloj).
-  await repartirOperaciones(c.env, base(c)).catch((e: unknown) =>
-    console.error('viajes: despacho al rechazar', e),
+  await repartirOperaciones(c.env, base(c), undefined, { primero: [c.req.param('id')] }).catch(
+    (e: unknown) => console.error('viajes: despacho al rechazar', e),
   );
   return c.json({ ok: true });
 });
@@ -843,7 +1069,7 @@ viajes.post('/conductor/operaciones/:id/liberar', async (c) => {
     }
     throw new ErrorDatos('Este viaje ya no se puede soltar.', undefined, 409);
   }
-  await repartirOperaciones(c.env, base(c)).catch((e: unknown) =>
+  await repartirOperaciones(c.env, base(c), undefined, { primero: [id] }).catch((e: unknown) =>
     console.error('viajes: despacho al soltar', e),
   );
   return c.json({ ok: true });
@@ -1074,6 +1300,15 @@ viajes.post(
             : undefined,
         );
     }
+    // C-LLEGUE-LEJOS-HONESTO: con «Llegué» lejos, el aviso al pasajero dice a cuántos metros está.
+    const avisoLejos =
+      nombre === 'llegue' && llegadaLejos
+        ? {
+            lejos: {
+              metros: llegadaLejos.distanciaM == null ? null : Math.round(llegadaLejos.distanciaM),
+            },
+          }
+        : {};
     // C-PIN-MATA-MAPA (8 dic 2026, orden de Richard): el PIN del pasajero se comprueba ANTES de
     // mirar el mapa. Con el PIN correcto el viaje empieza a cualquier distancia del punto, también
     // sin haber marcado «Llegué» (un campus o una residencia que no deja entrar al conductor). En las
@@ -1221,6 +1456,9 @@ viajes.post(
           .run();
       }
     }
+    // C-RESERVA-POR-VUELTA: «terminar» repetido cierra primero la cuenta del viaje (comisión apartada y
+    // total), por si el primer intento se cortó antes de cerrarla. Cerrada ya, no repite nada.
+    if (op.estado === paso.hacia && nombre === 'terminar') await cerrarCuentaViaje(c, id, u.id);
     // C-VIAJE-PARADAS: con una parada por hacer (o detenido en una) el viaje no se termina.
     if (nombre === 'terminar' && op.estado === paso.desde && (await paradaSinCerrar(db, id)))
       throw new ErrorDatos(
@@ -1275,7 +1513,7 @@ viajes.post(
     if (momento) await avisarResponsableMenor(c.env, db, id, momento);
     // C-AVISOS-VIAJE: el pasajero recibe el paso (una vez: solo cuando el viaje de verdad cambió).
     const avisoPaso = AVISO_DEL_PASO.get(nombre);
-    if (avisoPaso) await avisarPasoViaje(c.env, db, id, avisoPaso);
+    if (avisoPaso) await avisarPasoViaje(c.env, db, id, avisoPaso, avisoLejos);
     // C-VIAJE-SEGURIDAD-2: al empezar, los contactos de confianza reciben el viaje (nunca frena).
     if (nombre === 'iniciar')
       await avisarContactos(c, id).catch((e: unknown) =>
@@ -1463,6 +1701,20 @@ viajes.post(
         .run();
       enRevision = { distanciaM: null };
     }
+    // C-UN-VIAJE-UN-CONDUCTOR (17 dic 2026, viaje de Jhonatan en Guayana): si el viaje ya tuvo otro
+    // conductor que lo soltó, el cargo de «no se presentó» NO sale solo. El primer conductor pudo
+    // llevarse al pasajero o esperarlo en la misma puerta, y el segundo llega a un punto vacío: el
+    // pasajero no debe pagar por eso sin que una persona lo mire. El viaje se cierra y el conductor
+    // queda libre; el cargo queda en la bandeja de revisión del equipo.
+    const reofrecido =
+      nombre === 'no-se-presento' && !enRevision && (await viajeReofrecido(db, id));
+    if (reofrecido) {
+      await db
+        .prepare('INSERT OR IGNORE INTO llegadas_viaje (operacion_id, lejos) VALUES (?, 1)')
+        .bind(id)
+        .run();
+      enRevision = { distanciaM: null };
+    }
     if (nombre === 'no-se-presento' && enRevision) {
       const q = await db
         .prepare(
@@ -1480,9 +1732,11 @@ viajes.post(
           operacionId: id,
           conductorId: u.id,
           detalle: `«No se presentó» ${
-            sinPruebaDelPunto
-              ? 'marcado sin prueba de estar en el punto de recogida'
-              : 'con «Llegué» marcado lejos'
+            reofrecido
+              ? 'en un viaje que antes tuvo otro conductor (lo soltó y se le ofreció a este)'
+              : sinPruebaDelPunto
+                ? 'marcado sin prueba de estar en el punto de recogida'
+                : 'con «Llegué» marcado lejos'
           }${
             enRevision.distanciaM != null ? ` (a ${enRevision.distanciaM} m)` : ''
           }: el cargo de ${monto} ${q.moneda} (centavos) no se cobró solo; queda en revisión.`,
@@ -1821,6 +2075,15 @@ viajes.post('/conductor/operaciones/:id/emergencia', async (c) => {
   );
 });
 
+/** C-PANICO-PREGUNTA: el conductor también contesta «¿Estás bien?» (o el reloj de 2 minutos). */
+viajes.post('/conductor/operaciones/:id/emergencia/:panico/respuesta', async (c) => {
+  const u = exigir(c, 'repartidor');
+  const id = c.req.param('id');
+  await miOperacion(c, id, u.id);
+  const d = await leerCuerpo(c, cuerpoRespuestaPanico);
+  return c.json(await responderPanico(c.env, base(c), id, c.req.param('panico'), d.respuesta));
+});
+
 /**
  * M7: la cuenta final de un viaje terminado. Precio fijo + espera pasada la gratis (de la tarifa
  * copiada) + lo que el pasajero debía de viajes anteriores (se cobra ahora y queda saldado), y la
@@ -1847,7 +2110,7 @@ async function cerrarCuentaViaje(c: Ctx, operacionId: string, conductorId: strin
     .prepare(
       `SELECT o.cliente_id, v.total_final_centavos, q.total, q.moneda, q.tarifa_json,
               json_extract(q.desglose_json, '$.recargoNochePb') AS recargo_noche_pb,
-              CAST((julianday(v.iniciado_en) - julianday(v.llego_en)) * 86400 AS INTEGER) AS espera_s
+              CAST((julianday(v.iniciado_en) - julianday(${SQL_ESPERA_DESDE})) * 86400 AS INTEGER) AS espera_s
          FROM operaciones o JOIN viajes v ON v.operacion_id = o.id
          LEFT JOIN cotizaciones_viaje q ON q.id = v.cotizacion_id WHERE o.id = ?`,
     )

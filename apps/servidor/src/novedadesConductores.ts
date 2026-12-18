@@ -3,10 +3,28 @@
 // (`node scripts/devex/novedades.mjs nueva novedad-AAAA-MM-DD-algo`). Las reglas del texto están en
 // apps/servidor/src/novedades/tipo.ts (C-AVISOS-GENERALES, C-NOVEDADES-UN-ARCHIVO).
 import type { NovedadConductores } from './novedades/tipo';
+import novedad_2026_12_17_viajes_cerca from './novedades/novedad-2026-12-17-viajes-cerca';
+import novedad_2026_12_17_tu_flota from './novedades/novedad-2026-12-17-tu-flota';
+import novedad_2026_12_17_oferta_boton_fijo from './novedades/novedad-2026-12-17-oferta-boton-fijo';
+import novedad_2026_12_17_madrugada_el_vigia from './novedades/novedad-2026-12-17-madrugada-el-vigia';
+import novedad_2026_12_17_llegue_lejos_pregunta from './novedades/novedad-2026-12-17-llegue-lejos-pregunta';
+import novedad_2026_12_17_driver_mapa_y_pocos_megas from './novedades/novedad-2026-12-17-driver-mapa-y-pocos-megas';
+import novedad_2026_12_17_conectar_todo from './novedades/novedad-2026-12-17-conectar-todo';
+import novedad_2026_12_17_codigo_pasajeros from './novedades/novedad-2026-12-17-codigo-pasajeros';
+import novedad_2026_12_17_casco_no_se_pide from './novedades/novedad-2026-12-17-casco-no-se-pide';
+import novedad_2026_12_17_ambulancia from './novedades/novedad-2026-12-17-ambulancia';
+import novedad_2026_12_16_whatsapp_en_cuenta from './novedades/novedad-2026-12-16-whatsapp-en-cuenta';
 import novedad_2026_12_16_un_solo_telefono from './novedades/novedad-2026-12-16-un-solo-telefono';
+import novedad_2026_12_16_sector_en_oferta from './novedades/novedad-2026-12-16-sector-en-oferta';
+import novedad_2026_12_16_panico_pregunta from './novedades/novedad-2026-12-16-panico-pregunta';
+import novedad_2026_12_16_oferta_35_segundos from './novedades/novedad-2026-12-16-oferta-35-segundos';
+import novedad_2026_12_16_llamada_por_la_app from './novedades/novedad-2026-12-16-llamada-por-la-app';
+import novedad_2026_12_16_flota_regimen from './novedades/novedad-2026-12-16-flota-regimen';
+import novedad_2026_12_16_actualizar_dentro from './novedades/novedad-2026-12-16-actualizar-dentro';
 import novedad_2026_12_15_ubicacion_todo_el_tiempo from './novedades/novedad-2026-12-15-ubicacion-todo-el-tiempo';
 import novedad_2026_12_15_sin_foto_al_conectar from './novedades/novedad-2026-12-15-sin-foto-al-conectar';
 import novedad_2026_12_15_gerente_de_zona from './novedades/novedad-2026-12-15-gerente-de-zona';
+import novedad_2026_12_15_equipo_de_tu_ciudad from './novedades/novedad-2026-12-15-equipo-de-tu-ciudad';
 import novedad_2026_12_15_contacto_atencion from './novedades/novedad-2026-12-15-contacto-atencion';
 import novedad_2026_12_15_atras_no_rechaza from './novedades/novedad-2026-12-15-atras-no-rechaza';
 import novedad_2026_12_14_licencia_reverso from './novedades/novedad-2026-12-14-licencia-reverso';
@@ -18,10 +36,28 @@ export type { NovedadConductores } from './novedades/tipo';
 
 // prettier-ignore
 export const NOVEDADES_CONDUCTORES: readonly NovedadConductores[] = [
+  novedad_2026_12_17_viajes_cerca,
+  novedad_2026_12_17_tu_flota,
+  novedad_2026_12_17_oferta_boton_fijo,
+  novedad_2026_12_17_madrugada_el_vigia,
+  novedad_2026_12_17_llegue_lejos_pregunta,
+  novedad_2026_12_17_driver_mapa_y_pocos_megas,
+  novedad_2026_12_17_conectar_todo,
+  novedad_2026_12_17_codigo_pasajeros,
+  novedad_2026_12_17_casco_no_se_pide,
+  novedad_2026_12_17_ambulancia,
+  novedad_2026_12_16_whatsapp_en_cuenta,
   novedad_2026_12_16_un_solo_telefono,
+  novedad_2026_12_16_sector_en_oferta,
+  novedad_2026_12_16_panico_pregunta,
+  novedad_2026_12_16_oferta_35_segundos,
+  novedad_2026_12_16_llamada_por_la_app,
+  novedad_2026_12_16_flota_regimen,
+  novedad_2026_12_16_actualizar_dentro,
   novedad_2026_12_15_ubicacion_todo_el_tiempo,
   novedad_2026_12_15_sin_foto_al_conectar,
   novedad_2026_12_15_gerente_de_zona,
+  novedad_2026_12_15_equipo_de_tu_ciudad,
   novedad_2026_12_15_contacto_atencion,
   novedad_2026_12_15_atras_no_rechaza,
   novedad_2026_12_14_licencia_reverso,

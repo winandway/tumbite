@@ -2,6 +2,7 @@ import { Hono } from 'hono';
 import { z } from 'zod';
 import type { Env } from '../env';
 import { AVISOS, notificar } from '../notificaciones';
+import { smsDeRespaldoViaje } from '../smsRespaldoViaje';
 import { type Variables, base, exigir } from '../sesion';
 import { limiteIntentos } from '../seguridad';
 import { ErrorDatos, leerCuerpo } from '../validar';
@@ -222,7 +223,7 @@ chatViaje.post('/viajes/:id/mensajes', limiteIntentos(30, 60_000), async (c) => 
   const para = u.id === v.cliente_id ? v.conductor_id : v.cliente_id;
   // Si la otra persona lo bloqueó, no recibe el aviso (y quien escribe no se entera).
   if (await bloqueo(db, para, u.id)) return c.json({ ok: true });
-  await notificar(
+  const entregado = await notificar(
     c.env,
     db,
     { id: para, app: para === v.conductor_id ? 'repartidor' : 'cliente' },
@@ -231,6 +232,17 @@ chatViaje.post('/viajes/:id/mensajes', limiteIntentos(30, 60_000), async (c) => 
       // C-CHAT-VIAJE-LLEGA: `mensaje` hace que tocar el aviso abra el viaje con el chat abierto.
       datos: { tipo: 'viaje', viajeId: v.id, mensaje: '1' },
     }),
-  ).catch((e: unknown) => console.error('chat del viaje: aviso', e));
+  ).catch((e: unknown) => {
+    console.error('chat del viaje: aviso', e);
+    return null;
+  });
+  // C-SMS-RESPALDO-VIAJE: el conductor escribió y el aviso no sonó en ningún teléfono del pasajero.
+  if (entregado && para === v.cliente_id && u.id === v.conductor_id)
+    await smsDeRespaldoViaje(c.env, db, {
+      operacionId: v.id,
+      pasajeroId: para,
+      motivo: 'mensaje',
+      avisosEntregados: entregado.enviados,
+    });
   return c.json({ ok: true });
 });

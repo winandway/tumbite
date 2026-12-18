@@ -184,6 +184,26 @@ describe('C-PRIVACIDAD-REGALO-LINEAS · la política cuenta el regalo y las lín
       /Emergencies.*our team and the person in charge of your zone.*text message/,
     );
   });
+  it('C-PANICO-PRIVACIDAD (es y en): quienes atienden los pánicos ven los datos y la conversación, también de pasajeros', () => {
+    const es = texto(PRIVACIDAD.es);
+    const en = texto(PRIVACIDAD.en);
+    expect(es).toMatch(
+      /Emergencias \(pasajeros, conductores y repartidores\).*Gerente de Zona y sus Gerentes de Operaciones.*correo y teléfono.*direcciones de origen y destino.*conversación con soporte/,
+    );
+    expect(en).toMatch(
+      /Emergencies \(passengers, drivers and couriers\).*Zone Manager and their Operations Managers.*email and phone number.*pickup and drop-off addresses.*conversation with support/,
+    );
+    expect(es).toMatch(/ya sea que toques tú el botón de emergencia o tu conductor/);
+    expect(en).toMatch(/whether you or your driver tap the emergency button/);
+    // Cada «nunca ve» del Gerente lleva su excepción: sin ella, la política y el panel se contradicen.
+    for (const idioma of ['es', 'en'] as const) {
+      const nunca = PRIVACIDAD[idioma].secciones
+        .flatMap((s) => s.parrafos)
+        .filter((x) => /Gerente|Manager/.test(x) && /[Nn]unca ve|never sees?\b/.test(x));
+      expect(nunca.length).toBeGreaterThanOrEqual(3);
+      for (const x of nunca) expect(x).toMatch(/«Emergencias»|“Emergencies”/);
+    }
+  });
   it('C-EQUIPO-LIDER-REYES (es y en): qué ve el líder de un equipo y qué nunca ve', () => {
     expect(texto(PRIVACIDAD.es)).toMatch(
       /Equipos de conductores con su líder, el Gerente de Zona.*teléfono.*conectado.*pasos de tu registro.*nunca ve tus documentos/,
@@ -203,8 +223,8 @@ describe('C-PRIVACIDAD-REGALO-LINEAS · la política cuenta el regalo y las lín
   it('la fecha de la política es la del cambio', () => {
     // C-PLACA-CON-PERMISO (6 dic 2026): la placa y el título del vehículo en la lista de la IA.
     // C-CAMILA-DEEPSEEK (10 dic 2026): el proveedor del texto del chat puede guardarlo en China.
-    expect(PRIVACIDAD.es.actualizado).toContain('14 de diciembre de 2026');
-    expect(PRIVACIDAD.en.actualizado).toContain('December 14, 2026');
+    expect(PRIVACIDAD.es.actualizado).toContain('17 de diciembre de 2026');
+    expect(PRIVACIDAD.en.actualizado).toContain('December 17, 2026');
     // C-CARTA-FOTO-PRIVACIDAD (14 dic 2026): la foto de la carta y la traducción al inglés.
     expect(texto(PRIVACIDAD.es)).toMatch(/«Tomar foto de la carta».*traducirse solos al inglés/);
     expect(texto(PRIVACIDAD.en)).toMatch(
@@ -412,8 +432,8 @@ describe('C-PRIVACIDAD-REGRESO: ciudad base y regreso en la política', () => {
     expect(en).toMatch(/home city/);
     expect(en).toMatch(/“Heading home”/);
     expect(en).toMatch(/heading-home setting/);
-    expect(PRIVACIDAD.es.actualizado).toBe('Actualizado: 14 de diciembre de 2026');
-    expect(PRIVACIDAD.en.actualizado).toBe('Last updated: December 14, 2026');
+    expect(PRIVACIDAD.es.actualizado).toBe('Actualizado: 17 de diciembre de 2026');
+    expect(PRIVACIDAD.en.actualizado).toBe('Last updated: December 17, 2026');
   });
 });
 
@@ -701,5 +721,101 @@ describe('C-TERMINOS-PUNTOS-ESPERA · reglas oficiales de los puntos por esperar
     // Sin vencimiento en el código; al borrar la cuenta el libro queda como contabilidad sin persona.
     expect(srv).not.toMatch(/vence|expir/i);
     expect(codigo('apps/servidor/src/borradoEsquema.ts')).toContain("espera_puntos: 'dinero'");
+  });
+});
+
+/**
+ * Candado C-PRIVACIDAD-MODELO-TELEFONO (16 dic 2026, auditor de tiendas): las apps mandan la marca y
+ * el modelo del teléfono al registrar los avisos; la política lo tiene que decir (Google Play, datos
+ * de usuario). Si la app deja de mandarlo, la frase puede salir.
+ */
+describe('privacidad dice la marca y el modelo del teléfono que mandan las apps', () => {
+  const avisos = readFileSync(join(__dirname, '../../../../packages/movil/src/avisos.ts'), 'utf8');
+  it('las apps los mandan', () => {
+    expect(avisos).toContain('Device.manufacturer');
+    expect(avisos).toContain('Device.modelName');
+  });
+  it('en español y en inglés', () => {
+    expect(texto(PRIVACIDAD.es)).toContain('la marca y el modelo de tu teléfono');
+    expect(texto(PRIVACIDAD.en)).toContain('your phone’s make and model');
+  });
+});
+
+/**
+ * Candado C-PRIVACIDAD-EMERGENCIA-POSTULACION (16 dic 2026, auditor de tiendas, Google Play datos de
+ * usuario): la política dice qué se guarda del formulario de Gerente de Zona.
+ */
+describe('privacidad: la postulación a Gerente de Zona', () => {
+  it('el formulario de Gerente de Zona está en la política, en los dos idiomas', () => {
+    expect(texto(PRIVACIDAD.es)).toContain('Postulación a Gerente de Zona (opcional)');
+    expect(texto(PRIVACIDAD.en)).toContain('Zone Manager application (optional)');
+  });
+});
+
+/**
+ * Candado C-PRIVACIDAD-LLAMADA-APP (16 dic 2026, auditor de tiendas, Google Play datos de usuario):
+ * la llamada por la app usa el micrófono y manda el audio a LiveKit; la política lo dice en los dos
+ * idiomas. Mientras el servidor no pida grabación, «no se graba» es cierto: si alguien la pide,
+ * esta prueba se pone roja y hay que cambiar el texto y la declaración de datos antes de publicar.
+ */
+describe('privacidad: la llamada por la app, el micrófono y LiveKit', () => {
+  const ruta = readFileSync(
+    join(__dirname, '../../../servidor/src/rutas/llamadaApp.ts'),
+    'utf8',
+  ).toLowerCase();
+  it('el servidor no pide grabar la llamada', () => {
+    expect(ruta).not.toMatch(/egress|roomrecord|recording|canrecord|grabar/);
+  });
+  it('en español: micrófono, audio sin grabar y LiveKit como proveedor', () => {
+    const p = texto(PRIVACIDAD.es);
+    expect(p).toContain('Llamada por la app');
+    expect(p).toContain('«Llamar por la app»');
+    expect(p).toContain('Divoox no graba ni guarda el audio');
+    expect(p).toContain('LiveKit (el audio de la llamada por la app');
+  });
+  it('en inglés: micrófono, audio sin grabar y LiveKit como proveedor', () => {
+    const p = texto(PRIVACIDAD.en);
+    expect(p).toContain('In-app call');
+    expect(p).toContain('“Call in the app”');
+    expect(p).toContain('Divoox does not record or store the audio');
+    expect(p).toContain('LiveKit (the audio of the in-app call');
+  });
+});
+
+describe('C-PRIVACIDAD-FLEET-PARTNER: la política cuenta qué ve el Fleet Partner de su flota', () => {
+  const seccion = (d: typeof PRIVACIDAD.es, n: string) =>
+    texto({ secciones: d.secciones.filter((x) => x.titulo.startsWith(`${n}.`)) });
+  it('(es) sección 4: qué ve, que recibe una parte de la comisión sin cifras y qué pasa al borrar la cuenta', () => {
+    const t = seccion(PRIVACIDAD.es, '4');
+    expect(t).toMatch(
+      /Fleet Partner y su flota.*tu nombre.*desde cuándo.*tipo de tu vehículo.*aprobada o en verificación/,
+    );
+    expect(t).toMatch(/recibe una parte de la comisión/);
+    expect(t).toMatch(/Si borras tu cuenta, sales de su flota/);
+    expect(t).toMatch(/Si eres Fleet Partner y borras tu cuenta, tu flota queda sin cuenta/);
+    expect(t).toMatch(/Los pasajeros no ven a tu Fleet Partner/);
+    expect(seccion(PRIVACIDAD.es, '5')).toMatch(/Con tu Fleet Partner/);
+  });
+  it('(en) section 4: what it sees, a share of the commission with no figures, and what deleting does', () => {
+    const t = seccion(PRIVACIDAD.en, '4');
+    expect(t).toMatch(
+      /Fleet Partner and its fleet.*your name.*since when.*vehicle type.*approved or under review/,
+    );
+    expect(t).toMatch(/receives a share of the commission/);
+    expect(t).toMatch(/If you delete your account, you leave its fleet/);
+    expect(t).toMatch(
+      /If you are a Fleet Partner and delete your account, your fleet is left without an account/,
+    );
+    expect(t).toMatch(/Passengers do not see your Fleet Partner/);
+    expect(seccion(PRIVACIDAD.en, '5')).toMatch(/Your Fleet Partner/);
+  });
+  it('sin cifras de la comisión en ese párrafo (la parte exacta no se publica)', () => {
+    for (const d of [PRIVACIDAD.es, PRIVACIDAD.en]) {
+      const p = d.secciones
+        .flatMap((x) => x.parrafos)
+        .filter((x) => /Fleet Partner/.test(x))
+        .join(' ');
+      expect(p).not.toMatch(/\d\s?%|por ciento|percent/i);
+    }
   });
 });

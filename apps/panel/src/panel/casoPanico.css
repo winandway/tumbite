@@ -1,0 +1,122 @@
+/* C-PANICO-PREGUNTA: la tarjeta del caso de pánico. Sobria: borde fino y sombra suave, sin franjas
+   de color; el estado lo dice la insignia (rojo «Llamar ya», verde «sin querer», ámbar esperando). */
+.caso-panico {
+  border: 1px solid #2a2a2a;
+  border-radius: 10px;
+  padding: 14px 16px;
+  margin: 0 0 12px;
+  background: #fff;
+  box-shadow: 0 1px 3px rgba(16, 16, 16, 0.08);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.caso-panico-rojo {
+  border-color: #8a0014;
+  box-shadow: 0 0 0 2px #fde4e4;
+}
+.caso-panico-cabeza {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.caso-panico-hora {
+  color: #666b73;
+  font-size: 0.85rem;
+  margin-left: auto;
+}
+.caso-panico-quien {
+  margin: 0;
+}
+.caso-panico-llamar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.caso-panico-mapa {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.caso-panico-chat h4 {
+  margin: 10px 0 6px;
+  font-size: 0.95rem;
+}
+.caso-panico-mensajes {
+  list-style: none;
+  margin: 0 0 8px;
+  padding: 8px;
+  max-height: 260px;
+  overflow-y: auto;
+  border: 1px solid #e3e3e3;
+  border-radius: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.caso-panico-mensajes li {
+  display: flex;
+  flex-direction: column;
+  max-width: 85%;
+  padding: 6px 10px;
+  border-radius: 10px;
+  background: #f1f1f1;
+}
+.caso-panico-mensajes li.de-equipo {
+  align-self: flex-end;
+  background: #101010;
+  color: #fff;
+}
+.caso-panico-mensajes li.caso-panico-vacio {
+  max-width: none;
+  background: none;
+  color: #666b73;
+}
+.caso-panico-autor {
+  font-size: 0.72rem;
+  opacity: 0.75;
+}
+.caso-panico-escribir {
+  display: flex;
+  gap: 8px;
+  align-items: flex-end;
+  flex-wrap: wrap;
+}
+.caso-panico-escribir .campo {
+  flex: 1 1 240px;
+}
+.caso-panico-canal {
+  color: #666b73;
+  font-size: 0.8rem;
+  margin: 6px 0 0;
+}
+.caso-panico-cierre {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: flex-end;
+  border-top: 1px solid #e3e3e3;
+  padding-top: 10px;
+}
+.caso-panico-cierre .campo {
+  flex: 1 1 220px;
+}
+
+/* C-PANICO-ALERTAS-ZONA: a quién se avisó, por qué canal y si llegó. */
+.caso-panico-avisos {
+  margin: 0.25rem 0 0.5rem;
+  font-size: 0.9rem;
+}
+.caso-panico-avisos summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+.caso-panico-avisos ul {
+  margin: 0.4rem 0 0;
+  padding-left: 1.1rem;
+}
+.caso-panico-aviso-mal {
+  color: #c20a1a;
+  font-weight: 600;
+}

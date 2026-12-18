@@ -20,6 +20,7 @@ import { registrarConductor } from './registrarConductor';
 import { whatsappFalta } from './whatsappFalta';
 import { versionesApps } from './versionesApps';
 import { anunciosInternosAyuda } from './anunciosInternos';
+import { copiaBaseAyuda } from './copiaBase';
 import { avisosConductores } from './avisosConductores';
 import { estadoPublico } from './estadoPublico';
 import { verificarCelularEquipo } from './verificarCelular';
@@ -28,6 +29,7 @@ import { soporteTickets } from './soporteTickets';
 import { lugaresCiudad } from './lugaresCiudad';
 import { ciudadesMunicipios } from './ciudadesMunicipios';
 import { tabuladorSectores } from './tabuladorSectores';
+import { cobroCiudad } from './cobroCiudad';
 import { topeRegalos } from './topeRegalos';
 import { esperaPuntosAyuda, promoEsperaPuntosAyuda } from './esperaPuntos';
 import { medirLugares } from './medirLugares';
@@ -38,10 +40,18 @@ import { cuentasTrabadas } from './cuentasTrabadas';
 import { flotaVerificaciones } from './flotaVerificaciones';
 import { contratosZona } from './contratosZona';
 import { permisosGerentes } from './permisosGerentes';
+import { panicoCasoAyuda } from './panicoCaso';
 import { grupoZonaAyuda } from './grupoZona';
 import { comisionesCiudad } from './comisionesCiudad';
 import { divooxOneAyuda } from './divooxOne';
+import { medidorBasesAyuda } from './medidorBases';
 import { embudoTiempos, regaloArranqueLote, robotIdentidad } from './robotRegalos';
+import { preguntaCortaAyuda } from './preguntaCorta';
+import { repartoTurnosAyuda } from './repartoTurnos';
+import { ofertaSegundosAyuda } from './ofertaSegundos';
+import { ofertaRadioAyuda } from './ofertaRadio';
+import { ambulanciaAyuda } from './ambulancia';
+import { pruebaTimbreAyuda } from './pruebaTimbre';
 
 export type IdiomaAyuda = 'es' | 'en';
 export type CapturaAyuda = { archivo: string; alt: string; pie: string };
@@ -1995,6 +2005,7 @@ const agentesDivoox: Record<IdiomaAyuda, Guia> = {
       'Suspender la venta de saldo (en los tres puntos de su ficha) cierra su sesión al instante. Su fondo y su libro se conservan. La conciliación de la ficha dice cuánto dinero de Divoox tiene en la mano: su fondo sin usar más lo que cobró por saldo vendido.',
       'Todo queda escrito: cada anotación tuya en la auditoría del equipo y cada acción del Gerente en su panel (entradas, códigos vistos, pagos, ventas, fallos) en su ficha, con la hora y la dirección de red.',
       'Sin fondo no se paga (C-CAJA-SIN-NEGATIVO): el Gerente solo puede marcar pagado un retiro o un código en bolívares si su «Fondo para pagar (Bs.)» lo cubre. Si no alcanza, el retiro sigue esperando, no se resta nada y le llega «Falta fondo para pagar» a su celular; a ti te llega a la campana con su nombre y cuánto le falta. Nadie paga de su bolsillo: recárgale el fondo y él lo paga. En su ficha, «Lo que Divoox debe en su zona» dice cuántos conductores tienen algo por cobrar (lo que tienen en su billetera más los retiros que esperan), el total en dólares y en bolívares a la tasa de hoy, y la lista por conductor; al lado, «Fondo que le queda». Si el fondo no alcanza para lo que se debe, sale en rojo: es la señal para recargarle antes de que los conductores esperen.',
+      'Verificaciones de su ciudad en el panel del Gerente (C-KYC-ZONA, 15 dic 2026): el permiso «Revisar las verificaciones de su ciudad» (kyc.revisar) nace cerrado y se enciende por persona en «Permisos de los Gerentes», con su registro en la auditoría. Con él aparece la pestaña «Verificaciones»: revisa y decide la identidad, la licencia, el seguro y la cara de los conductores de SU ciudad; solo le llega lo que el robot no pudo aprobar, y la decisión queda firmada con su nombre y «Gerente de Zona» o «Gerente de Operaciones». El Gerente de Zona puede pasarle el permiso a su equipo de operaciones.',
       '«Avisarme cuando el fondo baje de (Bs.)», en la caja de su ficha: escribe el monto en bolívares y toca «Guardar». Cuando su fondo para pagar baja de ese monto, llega a la campana (una vez al día). Vacío: se usa el aviso en dólares de sus topes, pasado a bolívares con la tasa de hoy.',
       'En «Ciudades», «Editar», hay dos líneas aparte. «El efectivo se entrega en»: en qué se le entrega el efectivo al conductor que cobra con su código (Dólares, o Bolívares a la tasa del día). «Saldo para vender»: en qué vende saldo el Gerente, como siempre (en bolívares, su saldo para vender es prepago). Se pueden elegir distintas: por ejemplo, efectivo en bolívares y saldo en dólares. Si el Gerente tiene su fondo en una moneda y la ciudad entrega el efectivo en la otra, su panel se lo dice en rojo, no le deja pagar ese código y a ti te llega a la campana: corrige la ciudad o cárgale el fondo en la moneda que toca.',
     ],
@@ -2085,6 +2096,7 @@ const agentesDivoox: Record<IdiomaAyuda, Guia> = {
     resumen:
       'The Zone Manager pays drivers’ earnings in cash and sells them balance. Here you turn the service on by city, name the Zone Manager to sell balance, record their float and reconcile.',
     explicacion: [
+      'City verifications in the Manager panel (C-KYC-ZONA, Dec 15, 2026): the “Review verifications in their city” permission (kyc.revisar) starts off and is turned on per person under “Manager permissions,” logged in the audit trail. With it the “Verifications” tab appears: review and decide the ID, license, insurance and face of drivers in THEIR city; they only get what the robot could not approve, and the decision is signed with their name and “Zone Manager” or “Operations Manager.” The Zone Manager can pass the permission to their operations team.',
       'ONLY that zone’s Zone Manager sells balance, from their own account. First you name them Zone Manager (under “Zone Managers”), then here, under “Name the Zone Manager to sell balance.” A zone can have more than one Zone Manager when Richard names them; each one sells balance from their own account and earns 10% of what THEY sell and 15% of their direct team.',
       'Loading balance takes one tap: the red “Load balance” button is on every row of the list, at the top of the screen (you pick the Zone Manager), at the very top of their file (there it is called “Load float”), on the Summary (“Load balance for a Zone Manager”) and in search (type “load manager balance”). They all open the same form with “I transferred float to them” already selected.',
       '“To sell balance” is a DIRECT TOP-UP: the balance is digital and Divoox issues it, so there is no transfer to prove. Enter only the amount in dollars and, if you like, a note; tap “Review” and “Confirm.” No receipt or screenshot is asked for. It reaches their panel and app instantly and stays in their history and in the audit log with who loaded it, when, how much and the note. In their cash it shows as “Direct top-up (digital balance).”',
@@ -2214,7 +2226,7 @@ const rastroActividad: Record<IdiomaAyuda, Guia> = {
       'En la ficha de un conductor o de un cliente, la sección «Actividad» dice cuándo se creó la cuenta, desde qué app y versión, si fue en Android, iPhone o navegador, y el país y la ciudad aproximados según la red. No se guarda la dirección de internet de la persona.',
       'Debajo, «Registro» muestra cada paso en el orden en que lo hace la persona, con uno de tres estados: «Hecho» en verde, «Pendiente» en ámbar y «No le toca» en gris (por ejemplo, el teléfono donde no se pide). Cada paso se lee de su fuente real: las fotos, los papeles, el vehículo, lo que aprobó el equipo y la primera conexión. Así se sabe a quién llamar y qué pedirle.',
       'El correo y el teléfono salen tapados. El ojito los muestra completos y deja anotado quién los vio.',
-      'En Verificaciones, la pestaña «Sin enviar» junta a los conductores y dueños de comercio que crearon su cuenta y todavía no mandan sus fotos, del más nuevo al más viejo, con hace cuánto se registraron. Ahí no hay nada que aprobar: sirve para saber quién se quedó a medias. El contador se detiene en «99+».',
+      'En Verificaciones, la pestaña «Sin enviar» junta a los conductores y dueños de comercio que crearon su cuenta y todavía no mandan sus fotos, del más nuevo al más viejo, con hace cuánto se registraron. Ahí no hay nada que aprobar: sirve para saber quién se quedó a medias. El contador dice el número exacto.',
       'La «Línea de tiempo» junta lo demás: fotos que subió y qué dijo la comprobación automática, decisiones del equipo con el nombre de quien las tomó, vehículos, habilitaciones, viajes, pedidos y conversaciones con soporte. Los viajes y pedidos llevan su enlace a la ficha.',
       'En la ficha de un viaje o de un pedido, la línea de tiempo dice cuánto pasó entre un paso y el siguiente y cuántos metros se movió el conductor entre ellos. Si el viaje se canceló o el conductor lo soltó, sale el motivo. En el mapa, los puntos grises numerados dicen dónde estaba el conductor en cada paso.',
       'El «Embudo de registro» (menú, grupo Personas) cuenta cuántas personas llegan a cada paso y marca en ámbar el paso donde se queda la mayoría. Se puede ver por app, por fechas, por país y por zona. Solo cuenta cuentas reales.',
@@ -2264,7 +2276,7 @@ const rastroActividad: Record<IdiomaAyuda, Guia> = {
       'On a driver or customer file, the “Activity” section shows when the account was created, from which app and version, whether it was Android, iPhone or a browser, and the approximate country and city based on the network. The person’s internet address is not stored.',
       'Below it, “Sign-up” lists every step in the order the person takes it, with one of three statuses: “Done” in green, “Pending” in amber and “Not required” in gray (for example, the phone number where it isn’t requested). Each step is read from its real source: photos, documents, the vehicle, what the team approved and the first time online. That tells you who to call and what to ask for.',
       'Email and phone are partly hidden. The eye icon shows them in full and records who viewed them.',
-      'In Verifications, the “Not submitted” tab lists drivers and store owners who created their account and haven’t sent their photos yet, newest first, with how long ago they signed up. There is nothing to approve there: it shows who stopped halfway. The counter stops at “99+”.',
+      'In Verifications, the “Not submitted” tab lists drivers and store owners who created their account and haven’t sent their photos yet, newest first, with how long ago they signed up. There is nothing to approve there: it shows who stopped halfway. The counter shows the exact number.',
       'The “Timeline” gathers everything else: photos uploaded and what the automatic check said, team decisions with the name of who made them, vehicles, service access, rides, orders and support conversations. Rides and orders link to their file.',
       'On a ride or order file, the timeline shows how long passed between one step and the next and how far the driver moved between them. If the ride was canceled or released, the reason is shown. On the map, the numbered gray dots show where the driver was at each step.',
       'The “Sign-up funnel” (menu, People group) counts how many people reach each step and flags in amber the step where most people stop. You can view it by app, dates, country and zone. Only real accounts are counted.',
@@ -3404,8 +3416,8 @@ const referidosEquipos: Record<IdiomaAyuda, Guia> = {
       'Equipos: escribe el nombre (por ejemplo «Equipo Ejemplo»), elige la ciudad y escribe el correo o el celular con el que el líder entra a Divoox Driver. El equipo recibe un código, un enlace y un QR. Quien se registra con ese código queda en el equipo para siempre, con fecha, y también cuenta como invitado del líder.',
       'En la tabla de equipos filtras por ciudad y ves registrados, aprobados, activos en 7 días y carreras. «Ver» abre la ficha con el QR, el enlace y la lista de miembros. El líder ve los mismos números en su app, en Perfil → «Mi equipo e invitaciones».',
       // C-SOCIO-FLOTA
-      'Socios de Flota (al final de la pantalla): escribe el nombre del socio, elige su ciudad y toca «Crear el socio». Recibe su código, su enlace y su QR («Descargar el QR para imprimir» lo baja grande, con el código debajo). Quien se registra con ese código, con cualquier vehículo y sin tope, queda en su flota Y sigue siendo del Gerente de Zona de su ciudad. No da premio de referido.',
-      'Para que el socio vea «Mi flota» en divoox.com/panel, une su cuenta: en su ficha escribe el correo o el celular con el que entra a Divoox y toca «Unir la cuenta». El socio solo mira: no aprueba verificaciones ni saca a nadie, y no ve conductores de otros. Cada alta y cada cuenta unida quedan en la auditoría.',
+      'Fleet Partners (al final de la pantalla): escribe el nombre del Fleet Partner, elige su ciudad y toca «Crear el Fleet Partner». Recibe su código, su enlace y su QR («Descargar el QR para imprimir» lo baja grande, con el código debajo). Quien se registra con ese código, con cualquier vehículo y sin tope, queda en su flota Y sigue siendo del Gerente de Zona de su ciudad. No da premio de referido.',
+      'Para que el Fleet Partner vea «Fleet Partner» en divoox.com/panel, une su cuenta: en su ficha escribe el correo o el celular con el que entra a Divoox y toca «Unir la cuenta». El Fleet Partner solo mira: no aprueba verificaciones, no confirma pagos (eso lo hace el Gerente de Zona) ni saca a nadie, y no ve conductores de otros. Cada alta y cada cuenta unida quedan en la auditoría.',
     ],
     capturas: [
       capRef(
@@ -3451,8 +3463,8 @@ const referidosEquipos: Record<IdiomaAyuda, Guia> = {
       'Anti-fraud: nobody can invite themselves (same phone, device or payout account), trips between inviter and invitee don’t count, and each person has a monthly limit. Alerts show at the bottom of the screen.',
       'Teams: enter the name, pick the city and enter the email or cell phone the leader uses in Divoox Driver. The team gets a code, a link and a QR. Whoever signs up with that code stays on the team for good, with the date, and also counts as the leader’s invitee.',
       'In the teams table you filter by city and see signed up, approved, active in 7 days and trips. “View” opens the file with the QR, the link and the members list. The leader sees the same numbers in their app, under Profile → “My team and invitations.”',
-      'Fleet Partners (at the bottom of the screen): enter the partner’s name, pick their city and tap “Create the partner.” They get a code, a link and a QR (“Download the QR to print” saves it large, with the code underneath). Whoever signs up with that code, with any vehicle and no limit, joins their fleet AND still belongs to their city’s Zone Manager. It gives no referral reward.',
-      'So the partner sees “My fleet” at divoox.com/panel, link their account: in their file, enter the email or cell phone they use in Divoox and tap “Link the account.” The partner only views: they don’t approve verifications or remove anyone, and they don’t see other drivers. Every new partner and linked account is in the audit log.',
+      'Fleet Partners (at the bottom of the screen): enter the Fleet Partner’s name, pick their city and tap “Create the Fleet Partner.” They get a code, a link and a QR (“Download the QR to print” saves it large, with the code underneath). Whoever signs up with that code, with any vehicle and no limit, joins their fleet AND still belongs to their city’s Zone Manager. It gives no referral reward.',
+      'So the Fleet Partner sees “Fleet Partner” at divoox.com/panel, link their account: in their file, enter the email or cell phone they use in Divoox and tap “Link the account.” The Fleet Partner only views: they don’t approve verifications, confirm payments (the Zone Manager does) or remove anyone, and they don’t see other drivers. Every new partner and linked account is in the audit log.',
     ],
     capturas: [
       capRef(
@@ -4483,6 +4495,8 @@ function secciones(idioma: IdiomaAyuda): SeccionAyuda[] {
       titulo: esp ? 'Monitoreo' : 'Monitoring',
       guias: [
         ...tomar(['search-orders-rides-people', 'monitor-live-orders-rides']),
+        // C-PANICO-PREGUNTA: qué hacer con un pánico, paso a paso (superadmin y Gerente de Zona).
+        de(panicoCasoAyuda),
         de(semaforo),
         ...tomar(['read-order-ride-file']),
         de(rastroActividad),
@@ -4563,6 +4577,8 @@ function secciones(idioma: IdiomaAyuda): SeccionAyuda[] {
         de(lugaresCiudad),
         // C-TABULADOR-SECTORES: el tabulador por sectores de una ciudad (Configuración).
         de(tabuladorSectores),
+        // C-TARIFA-MADRUGADA y C-TABULADOR-NUCLEO: la hoja tal cual, la ciudad y la madrugada (Viajes).
+        de(cobroCiudad),
         // Medir lugares en la calle con Driver (C-ESTOY-AQUI).
         de(medirLugares),
         de(comidaQuienPaga),
@@ -4584,6 +4600,8 @@ function secciones(idioma: IdiomaAyuda): SeccionAyuda[] {
         de(comisionesCiudad),
         // C-DIVOOX-ONE: encenderlo por ciudad, el gasto del día contra el tope y la medición.
         de(divooxOneAyuda),
+        // C-MEDIDOR-BASES: la capacidad de cada base (Resumen) y los topes del medidor (Configuración).
+        de(medidorBasesAyuda),
         ...tomar(['time-zone-clock', 'add-team-members-permissions']),
         de(banners),
         de(cuentasPrueba),
@@ -4593,6 +4611,20 @@ function secciones(idioma: IdiomaAyuda): SeccionAyuda[] {
         de(versionesApps),
         // C-ANUNCIOS-CON-TOPE: el interruptor, los topes y el alcance de los anuncios emergentes.
         de(anunciosInternosAyuda),
+        // C-COPIA-A-SU-HORA: la copia diaria de la base, a su hora, con su interruptor.
+        de(copiaBaseAyuda),
+        // C-TURNO-REPARTO: el orden del reparto (viajes y comida), por turnos o por llegada.
+        de(repartoTurnosAyuda),
+        // C-OFERTA-SEGUNDOS-PANEL: los segundos para aceptar un viaje o envío.
+        de(ofertaSegundosAyuda),
+        // C-RADIO-OFERTA-PRECIO: hasta qué distancia de la recogida se ofrece un viaje.
+        de(ofertaRadioAyuda),
+        // C-AMBULANCIA: encender la zona, revisar los papeles y leer las solicitudes.
+        de(ambulanciaAyuda),
+        // C-PRUEBA-TIMBRE: probar que el timbre de las ofertas suena en una ciudad.
+        de(pruebaTimbreAyuda),
+        // C-PREGUNTA-CORTA: la pregunta corta de las apps, por app y por ciudad.
+        de(preguntaCortaAyuda),
         // C-AVISOS-GENERALES: escribir, programar y mandar avisos a los conductores.
         de(avisosConductores),
         // C-CONTRATO-FIRMA: los contratos de Gerente de Zona que se firman en línea.

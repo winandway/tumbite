@@ -1,10 +1,18 @@
+import { exigirDireccionPermitida } from '../geobloqueo';
 import {
   LIMITES_REGLA_ESPERA,
   type PuntosEsperaDelViaje,
   type ReglaEsperaPuntos,
   entornoDeHost,
 } from '@tumbite/compartido';
-import { cargoARevision, llegadaLejosSinPin, recogidaRealParaPasajero } from './pinMataMapa';
+import {
+  METROS_LLEGUE_LEJOS,
+  SQL_ESPERA_DESDE,
+  cargoARevision,
+  llegadaLejosSinPin,
+  ponerEnPunto,
+  recogidaRealParaPasajero,
+} from './pinMataMapa';
 import { pasarEsperaAlAbrir } from '../lugarEspera';
 import { frenarSinCelularConfirmado } from '../telefonoVuelta';
 import { exigirPuntoEnElPais } from '../destinoEnElPais';
@@ -12,6 +20,16 @@ import { avisarPasoViaje } from '../avisosViaje';
 import { MOTIVO_CLIENTE_PIDIO_OTRO, senalDelConductor } from '../unViajeUnConductor';
 import { enIdiomaDePeticion, idiomaDeLaPeticion } from '../mensajesEn';
 import { leerLlegada, llegadaParaMostrar } from '../llegadaEstimada';
+import {
+  SQL_CASOS_PANICO,
+  cerrarPanico,
+  chatPanico,
+  escribirPanico,
+  panicoReciente,
+  responderPanico,
+  sumarToque,
+} from '../panicoCaso';
+import { avisarAlertasZona } from '../panicoAlertasZona';
 import { Hono } from 'hono';
 import { resumenChatViaje } from './chatViaje';
 import { UMBRALES_VIAJE_REAL } from '../viajeReal';
@@ -36,6 +54,7 @@ import {
   cotizarViaje,
   conRecargoNoche,
   esHoraDeNoche,
+  franjaDePrecio,
   esquemaCotizarViaje,
   direccionConReferencia,
   esquemaTarifaViaje,
@@ -113,6 +132,7 @@ import { conPrecioNocheRuta, conPrecioZona, rutaPrecioPara } from '../precioZona
 import { REUSO_RUTA_MINUTOS, REUSO_RUTA_RADIO_M, rutaParaCotizar } from '../rutaPorCalles';
 import { multiplicadorVigente } from '../viajesDinamica';
 import { paradasDe } from './paradasViaje';
+import { sectoresEnSegundoPlano } from '../sectorPunto';
 import { SQL_TARIFA_SERVICIO, quienPagaViaje, tarifaServicioViaje } from '../finanzas/quienPaga';
 import {
   apartarPuntosEspera,
@@ -130,6 +150,7 @@ import {
 import type { DesgloseViaje } from '@tumbite/compartido';
 import { accesoDe, filtroAlcance, servicioOperacionSql, tienePermiso } from '../accesoInterno';
 import { conductorDeConfianzaParaPedir } from './viajesFijos';
+import { TEXTO_DIRECTO, anotarViajeDirecto, conductorDirectoParaPedir } from './viajeDirecto';
 import { aparatoDe } from './regalosDivoox';
 import { apartarFundador, fundadorParaCliente } from '../fundador';
 import { cortoEnvioDestinatario } from '../smsVenezuelaTextos';
@@ -147,6 +168,7 @@ import {
 import { encenderRegalosDeFabrica } from '../regalosCiudadNueva';
 import { marcasVerificadoSql } from '../marcasVerificado';
 import { llamadaOcultaDisponible } from './llamadaViaje';
+import { llamadaAppDelViaje } from './llamadaApp';
 import { recogidaParaPasajero } from './recogidaViaje';
 
 /**
@@ -711,7 +733,8 @@ export async function cotizarParaCliente(
   const fila = await tarifaActiva(db, d.servicio, zona.id);
   if (!fila)
     throw new ErrorDatos('Este servicio todavía no tiene precio en tu ciudad.', 'servicio', 409);
-  const normal = filaATarifa(fila);
+  // C-TARIFA-MADRUGADA: la madrugada de la ciudad viaja dentro de la tarifa (y de su copia en la cotización).
+  const normal = { ...filaATarifa(fila), ...(await madrugadaDeCiudad(db, zona.id, d.servicio)) };
   // C-CARGA: Carga es un envío con vehículo (pick-up por defecto) y ayudantes.
   const esCarga = d.servicio === 'carga';
   // C-MOTOCARGA: Motocarga también es un envío (con su propia tarifa, sin vehículo que elegir).
@@ -747,6 +770,10 @@ export async function cotizarParaCliente(
   // completa para el conductor.
   const paradas: PuntoViaje[] = idaVuelta ? [d.destino] : d.paradas;
   const destino: PuntoViaje = idaVuelta ? d.origen : d.destino;
+  // C-GEOBLOQUEO-SANCIONES: ni la recogida, ni el destino, ni una parada en un lugar bloqueado.
+  exigirDireccionPermitida(d.origen, 'origen');
+  exigirDireccionPermitida(d.destino, 'destino');
+  for (const p of paradas) exigirDireccionPermitida(p, 'paradas');
   // C-VIAJE-PARADAS: paradas intermedias (máximo del país, todas en el mismo país).
   await exigirParadasValidas(env, db, d.servicio, zona, paradas);
   // C-RUTA-POR-CALLES: distancia y tiempo reales por calles (Google Routes, sin tráfico); si no se
@@ -824,13 +851,24 @@ export async function cotizarParaCliente(
     // C-RECARGO-NOCHE: primero el más bajo de los dos de día, después el recargo de la noche. Así de
     // noche el precio nunca pasa el de la zona por (1 + recargo).
     // C-LISTA-PRECIOS: la ruta con su precio de noche cobra ese precio de noche.
-    const conNoche = conPrecioNocheRuta(
-      deDia,
-      conRecargoNoche(deDia, t, cuando, zona.zonaHoraria),
-      categoria === 'estandar' ? rutaZona : null,
-      esHoraDeNoche(cuando, zona.zonaHoraria, t.nocheDesdeH, t.nocheHastaH),
-      vuelta,
-    );
+    // C-TARIFA-MADRUGADA: en la madrugada, el precio de madrugada de la ruta o el recargo de madrugada.
+    const rutaFranjas = categoria === 'estandar' ? rutaZona : null;
+    const conMadrugada =
+      t.recargoMadrugadaPb != null ||
+      (rutaFranjas?.precio_madrugada != null && deDia.precioZonaId === rutaFranjas.id);
+    const franja = franjaDePrecio(cuando, zona.zonaHoraria, t, conMadrugada);
+    const conNoche = {
+      ...conPrecioNocheRuta(
+        deDia,
+        conRecargoNoche(deDia, t, cuando, zona.zonaHoraria),
+        rutaFranjas,
+        franja,
+        vuelta,
+        esHoraDeNoche(cuando, zona.zonaHoraria, t.nocheDesdeH, t.nocheHastaH),
+      ),
+      ...(conMadrugada ? { franjaPrecio: franja } : {}),
+      ...(conMadrugada && t.recargoMadrugadaPb == null ? { conMadrugada: 1 } : {}),
+    };
     // C-CARGA: los ayudantes suman su monto fijo (sin recargo dinámico ni nocturno).
     if (!esCarga) return conNoche;
     const ayudantes = montoAyudantes(normal, ayudantesN);
@@ -998,8 +1036,14 @@ export async function cotizarParaCliente(
         }
       : null,
     // C-RECARGO-NOCHE: la app dice «Tarifa nocturna (+30 %)» en una línea clara antes de pedir.
+    // C-TARIFA-MADRUGADA: `madrugada` dice que el recargo es el de la madrugada (la app de hoy sigue
+    // diciendo «Tarifa nocturna»; la nueva puede decir «Tarifa de madrugada»).
     recargoNoche: desglose.recargoNoche
-      ? { pb: desglose.recargoNochePb ?? 0, monto: desglose.recargoNoche }
+      ? {
+          pb: desglose.recargoNochePb ?? 0,
+          monto: desglose.recargoNoche,
+          ...(desglose.franjaPrecio === 'madrugada' ? { madrugada: true } : {}),
+        }
       : null,
     precioCambio: anterior != null && anterior.total !== desglose.total,
     ...(anterior != null && anterior.total !== desglose.total
@@ -1091,6 +1135,9 @@ export async function cotizarParaCliente(
           zonaId: zona.id,
           lat: d.origen.lat,
           lng: d.origen.lng,
+          // C-RADIO-OFERTA-PRECIO: el tope de ESTE viaje (sale de su largo), el mismo del despacho.
+          pais: zona.pais,
+          kmViaje: ruta.distanciaM / 1000,
         })
       : null;
   return {
@@ -1123,17 +1170,53 @@ export function exigirNocheDeLaReserva(
   ahora: Date = new Date(),
 ): void {
   const t = tarifaDeCopia(cot.tarifa_json);
-  if (!t?.recargoNochePb) return;
+  // C-TARIFA-MADRUGADA: con madrugada (de la ciudad o de la ruta) se compara la franja: día, noche o
+  // madrugada. Sin ella, como siempre: noche o día.
+  const conMadrugada = t?.recargoMadrugadaPb != null || conMadrugadaEn(cot.desglose_json);
+  if (!t || (!t.recargoNochePb && !conMadrugada)) return;
   const declarada = horaDeclarada(cot.desglose_json);
   if (!declarada) return;
   const zona = zonaHoraria ?? 'UTC';
-  const noche = (x: Date) => esHoraDeNoche(x, zona, t.nocheDesdeH, t.nocheHastaH);
+  const noche = (x: Date) => franjaDePrecio(x, zona, t, conMadrugada);
   if (noche(new Date(declarada)) !== noche(programadoPara ? new Date(programadoPara) : ahora))
     throw new ErrorDatos(
       'El precio cambia a esa hora por la tarifa nocturna. Revisa el precio antes de reservar.',
       'cotizacionId',
       409,
     );
+}
+
+/** C-TARIFA-MADRUGADA: ¿la cotización cobró con el precio de madrugada de una ruta? */
+function conMadrugadaEn(json: string | null): boolean {
+  try {
+    return (JSON.parse(json ?? '{}') as DesgloseViaje).conMadrugada === 1;
+  } catch (e) {
+    console.error('viajes: desglose dañado en la cotización', e);
+    return false;
+  }
+}
+
+/**
+ * C-TARIFA-MADRUGADA: la madrugada de la ciudad y el servicio (una fila o ninguna): sus horas y su
+ * recargo, en la forma de la tarifa. Sin fila, nada (la madrugada es noche, como siempre).
+ */
+export async function madrugadaDeCiudad(
+  db: D1Database,
+  zonaId: string,
+  servicio: string,
+): Promise<Pick<TarifaViaje, 'recargoMadrugadaPb' | 'madrugadaDesdeH' | 'madrugadaHastaH'>> {
+  const f = await db
+    .prepare(
+      'SELECT recargo_pb, desde_h, hasta_h FROM tarifas_madrugada WHERE zona_id = ? AND servicio_id = ?',
+    )
+    .bind(zonaId, servicio)
+    .first<{ recargo_pb: number | null; desde_h: number; hasta_h: number }>();
+  if (!f) return {};
+  return {
+    ...(f.recargo_pb != null ? { recargoMadrugadaPb: f.recargo_pb } : {}),
+    madrugadaDesdeH: f.desde_h,
+    madrugadaHastaH: f.hasta_h,
+  };
 }
 
 /** C-RECARGO-NOCHE: la hora reservada que declaró la cotización (null si no la declaró). */
@@ -1189,6 +1272,9 @@ viajesPasajero.post('/viajes', async (c) => {
       // C-CONDUCTOR-CONFIANZA: a cuál de sus conductores de confianza se le ofrece primero
       // (sin el campo: el más cercano que está conectado; «ninguno»: a cualquiera).
       confianza: z.string().min(7).max(64).optional(),
+      // C-VIAJE-DIRECTO: el código del conductor con quien ya está (la fila de taxis): el viaje va
+      // solo a él por un minuto; si no lo toma, pasa a los demás.
+      directo: z.string().trim().min(1).max(20).optional(),
       // C-CUPON-DIVOOX: el regalo que la persona vio en la cotización (si ya no está, se le avisa).
       regalo: z.string().trim().max(30).optional(),
       // C-SALDO-CLIENTE: usar el Saldo Divoox (primero el regalo, después el saldo hasta donde
@@ -1426,12 +1512,33 @@ viajesPasajero.post('/viajes', async (c) => {
     }
     pagoMovilParte = d.pagoMovilParte;
   }
-  const conductorPreferidoId = await conductorDeConfianzaParaPedir(
-    db,
-    u.id,
-    { servicioId: cot.servicio_id, zonaId: cot.zona_id, lat: cot.origen_lat, lng: cot.origen_lng },
-    d.programadoPara && !d.confianza ? 'auto-programado' : d.confianza,
-  );
+  // C-VIAJE-DIRECTO: con el código del conductor, el viaje es para él (con sus candados); si algo no
+  // cuadra, se dice por qué y no se pide a ciegas (lo apartado vuelve).
+  let directoId: string | null = null;
+  if (d.directo) {
+    try {
+      if (d.programadoPara)
+        throw new ErrorDatos(TEXTO_DIRECTO.programado, 'directo', 422, 'directo_programado');
+      directoId = await conductorDirectoParaPedir(db, u.id, cot, d.directo);
+    } catch (e) {
+      if (regalo) await liberarRegalo(db, op, 'directo_no_valido');
+      await deshacerSaldo('directo_no_valido');
+      throw e;
+    }
+  }
+  const conductorPreferidoId =
+    directoId ??
+    (await conductorDeConfianzaParaPedir(
+      db,
+      u.id,
+      {
+        servicioId: cot.servicio_id,
+        zonaId: cot.zona_id,
+        lat: cot.origen_lat,
+        lng: cot.origen_lng,
+      },
+      d.programadoPara && !d.confianza ? 'auto-programado' : d.confianza,
+    ));
   // C-VIAJE-PROGRAMADO: con hora reservada, la cotización queda apartada (precio fijo) y el viaje
   // nace a la hora de buscar conductor (el reloj); hasta entonces se cancela gratis.
   if (d.programadoPara) {
@@ -1501,6 +1608,11 @@ viajesPasajero.post('/viajes', async (c) => {
   // C-ESPERA-PUNTOS-PROMO: el viaje guarda la regla de su ciudad con que nació (un cambio de la
   // promoción vale solo para las esperas nuevas).
   if (creado && !esEnvio) await fijarReglaDelViaje(db, op, cot.zona_id);
+  // C-SECTOR-EN-OFERTA: la ciudad y el sector de cada punto, una vez, después de responder.
+  if (creado) await sectoresEnSegundoPlano(c.env, db, op);
+  // C-VIAJE-DIRECTO: queda anotado antes de repartir (el despacho lo reconoce y los topes cuentan).
+  if (creado && directoId)
+    await anotarViajeDirecto(db, { operacionId: op, clienteId: u.id, conductorId: directoId });
   if (!creado) {
     if (regalo) await liberarRegalo(db, op, 'no_creado');
     await deshacerSaldo('no_creado');
@@ -1538,7 +1650,8 @@ viajesPasajero.post('/viajes', async (c) => {
     return c.json({ viaje: { id: op }, pago }, 201);
   }
   // Se busca conductor de una vez, sin esperar la vuelta del reloj (M3 afina el despacho).
-  await repartirOperaciones(c.env, db).catch((e: unknown) =>
+  // C-TURNO-REPARTO: el viaje que se acaba de pedir va primero.
+  await repartirOperaciones(c.env, db, undefined, { primero: [op] }).catch((e: unknown) =>
     console.error('viajes: despacho al pedir', e),
   );
   return c.json({ viaje: { id: op } }, 201);
@@ -1574,6 +1687,8 @@ async function paqueteDe(db: D1Database, operacionId: string) {
         pinEntrega: p.entregado_en ? null : p.pin_entrega,
         recogido: Boolean(p.recogido_en),
         entregado: Boolean(p.entregado_en),
+        // C-ENVIO-PIN-SIN-VENCER: la fecha y la hora (UTC) en que se entregó con el PIN.
+        entregadoEn: p.entregado_en ? `${p.entregado_en.replace(' ', 'T')}Z` : null,
         tamano: p.tamano ?? 'pequeno',
         fotoEntrega: Boolean(p.foto_entrega),
         // C-CARGA-REFRIGERADA: la temperatura y la mercancía de la carga en frío.
@@ -1604,8 +1719,8 @@ export function textoSmsDestinatario(
   pin: string,
 ): string {
   return idioma === 'en'
-    ? `Divoox: ${nombre} sent you a package. Follow it live: ${enlace} — Your delivery PIN: ${pin}. Share it only with your driver at delivery.`
-    : `Divoox: ${nombre} te envió un paquete. Síguelo en vivo: ${enlace} — Tu PIN de entrega: ${pin}. Dáselo solo a tu conductor al recibirlo.`;
+    ? `Divoox: ${nombre} sent you a package. Follow it live: ${enlace} — Your delivery PIN: ${pin}. Share it only with your driver at delivery. Not home? Send it on WhatsApp to whoever will receive it for you.`
+    : `Divoox: ${nombre} te envió un paquete. Síguelo en vivo: ${enlace} — Tu PIN de entrega: ${pin}. Dáselo solo a tu conductor al recibirlo. ¿No estás? Pásalo por WhatsApp a quien lo reciba por ti.`;
 }
 
 export async function avisarDestinatario(
@@ -1678,6 +1793,10 @@ type FilaViajeCliente = FilaRegaloPasajero & {
   destino_lng: number;
   segundos_asignado: number | null;
   segundos_esperando: number | null;
+  /** C-LLEGUE-LEJOS-HONESTO: «Llegué» tocado lejos del punto (1), a qué distancia y desde cuándo corre la espera. */
+  llegada_lejos?: number | null;
+  llegada_distancia_m?: number | null;
+  llegada_en_punto_en?: string | null;
   total: number | null;
   moneda: string | null;
   tarifa_json: string | null;
@@ -1714,7 +1833,38 @@ type FilaViajeCliente = FilaRegaloPasajero & {
   cobradas_hoy?: number | null;
 };
 
+/**
+ * El viaje del cliente, al día. C-LLEGUE-LEJOS-HONESTO: si el conductor tocó «Llegué» lejos y su GPS
+ * (de hace menos de 2 minutos) ya lo pone a 300 m o menos del punto, desde ese momento corre la espera
+ * (una sola escritura por viaje, la primera vez que el pasajero mira).
+ */
 async function viajeDelCliente(
+  db: D1Database,
+  clienteId: string,
+  id: string | null,
+  tipo: 'viaje_pasajero' | 'envio_paquete' = 'viaje_pasajero',
+) {
+  const f = await consultaViajeDelCliente(db, clienteId, id, tipo);
+  if (
+    f &&
+    f.estado === 'conductor_llego' &&
+    Number(f.llegada_lejos ?? 0) === 1 &&
+    f.llegada_en_punto_en == null &&
+    Number(f.conductor_gps_fresco ?? 0) === 1 &&
+    f.conductor_lat != null &&
+    f.conductor_lng != null &&
+    metrosEntrePuntos(
+      { lat: f.conductor_lat, lng: f.conductor_lng },
+      { lat: f.origen_lat, lng: f.origen_lng },
+    ) <= METROS_LLEGUE_LEJOS
+  ) {
+    if (await ponerEnPunto(db, f.id).catch(() => false))
+      return consultaViajeDelCliente(db, clienteId, id, tipo);
+  }
+  return f;
+}
+
+async function consultaViajeDelCliente(
   db: D1Database,
   clienteId: string,
   id: string | null,
@@ -1725,7 +1875,10 @@ async function viajeDelCliente(
       `SELECT o.id, o.servicio_id, v.estado, v.pin_recogida, v.pin_requerido, v.metodo_pago, v.origen_direccion,
               v.destino_direccion, v.origen_lat, v.origen_lng, v.destino_lat, v.destino_lng,
               CAST((julianday('now') - julianday(v.asignado_en)) * 86400 AS INTEGER) AS segundos_asignado,
-              CAST((julianday('now') - julianday(v.llego_en)) * 86400 AS INTEGER) AS segundos_esperando,
+              CAST((julianday('now') - julianday(${SQL_ESPERA_DESDE})) * 86400 AS INTEGER) AS segundos_esperando,
+              (SELECT l.lejos FROM llegadas_viaje l WHERE l.operacion_id = o.id) AS llegada_lejos,
+              (SELECT l.distancia_m FROM llegadas_viaje l WHERE l.operacion_id = o.id) AS llegada_distancia_m,
+              (SELECT l.en_punto_en FROM llegadas_viaje l WHERE l.operacion_id = o.id) AS llegada_en_punto_en,
               q.total, q.moneda, q.tarifa_json, q.multiplicador_pb,
               json_extract(q.desglose_json, '$.precioZona') AS precio_zona,
               ${SQL_TARIFA_SERVICIO} AS tarifa_servicio,
@@ -1836,6 +1989,24 @@ function viajePublico(f: FilaViajeCliente) {
   const justo = cancelacionDe(f);
   const cargo = justo ? justo.cargo : null;
   const conConductor = ['asignado', 'conductor_llego', 'en_curso'].includes(f.estado);
+  // C-LLEGUE-LEJOS-HONESTO: el conductor tocó «Llegué» pero el mapa lo pone lejos y nadie lo confirmó.
+  // Hasta entonces no se dice «llegó», no corre la espera y no se muestra «se está cobrando».
+  const llegadaSinConfirmar =
+    f.estado === 'conductor_llego' &&
+    Number(f.llegada_lejos ?? 0) === 1 &&
+    f.llegada_en_punto_en == null;
+  const gpsFresco =
+    Number(f.conductor_gps_fresco ?? 0) === 1 && f.conductor_lat != null && f.conductor_lng != null;
+  const hacia =
+    f.estado === 'en_curso'
+      ? { lat: f.destino_lat, lng: f.destino_lng }
+      : { lat: f.origen_lat, lng: f.origen_lng };
+  /** Metros en línea recta del conductor al punto al que va (null sin ubicación reciente). */
+  const distanciaConductorM = gpsFresco
+    ? Math.round(
+        metrosEntrePuntos({ lat: Number(f.conductor_lat), lng: Number(f.conductor_lng) }, hacia),
+      )
+    : null;
   return {
     id: f.id,
     servicio: f.servicio_id,
@@ -1861,13 +2032,24 @@ function viajePublico(f: FilaViajeCliente) {
     // C-LLEGUE-LEJOS: con el conductor en el punto, la cuenta regresiva de la espera gratis (como
     // Uber y DiDi): cuánto lleva esperando, cuánto es gratis y cuánto cuesta cada minuto de más.
     espera:
-      f.estado === 'conductor_llego' && t
+      f.estado === 'conductor_llego' && t && !llegadaSinConfirmar
         ? {
             segundos: Math.max(0, Number(f.segundos_esperando ?? 0)),
             gratisS: t.esperaGratisS,
             porMinuto: t.porMinutoEspera,
           }
         : null,
+    // C-LLEGUE-LEJOS-HONESTO: «Tu conductor dice que llegó · está a N m». `metros` es la distancia de
+    // ahora si su ubicación es reciente (`enVivo`), o la de cuando tocó «Llegué». El pasajero puede
+    // confirmar «Ya lo veo» (`/viajes/:id/confirmar-llegada`) y entonces corre la espera.
+    llegadaLejos: llegadaSinConfirmar
+      ? {
+          metros:
+            distanciaConductorM ??
+            (f.llegada_distancia_m == null ? null : Number(f.llegada_distancia_m)),
+          enVivo: distanciaConductorM != null,
+        }
+      : null,
     metodoPago: f.metodo_pago,
     // C-VIAJE-TERCERO: para quién es el viaje (el celular no se devuelve: solo si lo tiene).
     paraOtro: f.pasajero_nombre
@@ -1903,6 +2085,8 @@ function viajePublico(f: FilaViajeCliente) {
               plazas: f.plazas,
             },
             llegadaMin: minutosEstimados(f, t),
+            // C-VOZ-DEL-CLIENTE: a cuántos metros está del punto al que va (recogida o destino).
+            distanciaM: f.estado === 'conductor_llego' ? null : distanciaConductorM,
             foto: f.conductor_foto === 1,
             // C-UN-VIAJE-UN-CONDUCTOR: «señal débil» después de 2 minutos sin ubicación, con los
             // minutos y la hora del último punto (el mapa lo deja donde se vio por última vez).
@@ -2153,7 +2337,8 @@ viajesPasajero.get('/viajes/actual', async (c) => {
       .bind(f.id)
       .first();
     if (!abierta) {
-      await repartirOperaciones(c.env, db).catch((e: unknown) =>
+      // C-TURNO-REPARTO: el viaje del pasajero que está mirando va primero.
+      await repartirOperaciones(c.env, db, undefined, { primero: [f.id] }).catch((e: unknown) =>
         console.error('viajes: despacho al consultar', e),
       );
       f = await viajeDelCliente(db, u.id, null, tipo);
@@ -2180,6 +2365,13 @@ viajesPasajero.get('/viajes/actual', async (c) => {
         // C-MOVER-RECOGIDA: si puede mover la recogida (y su círculo) y si hay «Llamar».
         recogida: await recogidaParaPasajero(db, f.id),
         llamadaOculta: llamadaOcultaDisponible(c.env, f.pais, f.estado),
+        // C-LLAMADA-APP: «Llamar por la app» y la llamada del conductor que está sonando.
+        llamadaApp: await llamadaAppDelViaje(c.env, db, {
+          operacionId: f.id,
+          pais: f.pais,
+          estado: f.estado,
+          yo: u.id,
+        }),
         // C-PIN-MATA-MAPA: el precio desde el punto real, si espera su respuesta.
         recogidaReal: await recogidaRealParaPasajero(db, f.id),
         // C-ESPERA-PUNTOS: los segundos buscando (del servidor) y los puntos de este viaje.
@@ -2223,6 +2415,12 @@ viajesPasajero.get('/viajes/:id', async (c) => {
     sinConductoresCerca: await sinConductoresTodavia(db, f.id, f.estado),
     recogida: await recogidaParaPasajero(db, f.id),
     llamadaOculta: llamadaOcultaDisponible(c.env, f.pais, f.estado),
+    llamadaApp: await llamadaAppDelViaje(c.env, db, {
+      operacionId: f.id,
+      pais: f.pais,
+      estado: f.estado,
+      yo: u.id,
+    }),
     // C-PIN-MATA-MAPA: también aquí.
     recogidaReal: await recogidaRealParaPasajero(db, f.id),
     // C-ESPERA-PUNTOS: también aquí.
@@ -2529,7 +2727,7 @@ viajesPasajero.post('/viajes/:id/otro-conductor', async (c) => {
       conductorId: conductor.conductor_id,
     });
   }
-  await repartirOperaciones(c.env, db).catch((e: unknown) =>
+  await repartirOperaciones(c.env, db, undefined, { primero: [id] }).catch((e: unknown) =>
     console.error('viajes: despacho al pedir otro conductor', e),
   );
   return c.json({ ok: true });
@@ -2575,6 +2773,13 @@ export async function registrarEmergencia(
     )
     .bind(p.actorId, p.operacionId)
     .first<{ pais: string; zona_id: string; nombre: string; telefono: string | null }>();
+  // C-PANICO-PREGUNTA: dos toques de la misma persona en el mismo viaje en 5 minutos son UN caso («tocó 2 veces»): se suma
+  // el toque y no se repiten los SMS ni los correos (el pánico de Alfredo García salió dos veces).
+  const ya = await panicoReciente(db, p.operacionId, p.actorId);
+  if (ya) {
+    await sumarToque(db, ya.id, p);
+    return { numero: numeroEmergencia(f?.pais), panicoId: ya.id, toques: Number(ya.toques) + 1 };
+  }
   const panicoId = nuevoId();
   await db
     .prepare(
@@ -2611,7 +2816,21 @@ export async function registrarEmergencia(
   await avisarResponsableZona(c.env, db, panico).catch((e: unknown) =>
     console.error('viajes: pánico al responsable de la zona', e),
   );
-  return { numero: numeroEmergencia(f?.pais) };
+  // C-PANICO-ALERTAS-ZONA: WhatsApp, SMS y correo a quien atiende los pánicos de la ciudad (permiso y
+  // consentimiento propio). En segundo plano: la app marca a emergencias sin esperarlo.
+  const alertas = avisarAlertasZona(c.env, db, {
+    emergenciaId: panicoId,
+    zonaId: f?.zona_id ?? null,
+    actorId: p.actorId,
+    nombre: p.quien ?? f?.nombre ?? '',
+    rol: p.rol,
+  }).catch((e: unknown) => console.error('viajes: alertas de pánico de la zona', e));
+  try {
+    c.executionCtx.waitUntil(alertas);
+  } catch {
+    await alertas;
+  }
+  return { numero: numeroEmergencia(f?.pais), panicoId, toques: 1 };
 }
 
 const cuerpoEmergencia = z.object({
@@ -2628,6 +2847,20 @@ viajesPasajero.post('/viajes/:id/emergencia', async (c) => {
   return c.json(
     await registrarEmergencia(c, { operacionId: id, actorId: u.id, rol: 'pasajero', ...d }),
   );
+});
+
+/** C-PANICO-PREGUNTA: la respuesta a «¿Estás bien?» (o el reloj de 2 minutos sin respuesta). */
+export const cuerpoRespuestaPanico = z.object({
+  respuesta: z.enum(['bien', 'ayuda', 'sin_respuesta']),
+});
+
+viajesPasajero.post('/viajes/:id/emergencia/:panico/respuesta', async (c) => {
+  const u = exigir(c, 'cliente');
+  const id = c.req.param('id');
+  if (!(await viajeDelCliente(base(c), u.id, id)))
+    throw new ErrorDatos('Ese viaje no existe.', undefined, 404);
+  const d = await leerCuerpo(c, cuerpoRespuestaPanico);
+  return c.json(await responderPanico(c.env, base(c), id, c.req.param('panico'), d.respuesta));
 });
 
 /**
@@ -2779,10 +3012,19 @@ viajesPasajero.post('/publico/viaje/:codigo/emergencia', async (c) => {
   );
 });
 
+/** C-PANICO-PREGUNTA: la persona del enlace también contesta «¿Estás bien?». */
+viajesPasajero.post('/publico/viaje/:codigo/emergencia/:panico/respuesta', async (c) => {
+  const v = await enlaceDeTercero(c);
+  const d = await leerCuerpo(c, cuerpoRespuestaPanico);
+  return c.json(await responderPanico(c.env, base(c), v.id, c.req.param('panico'), d.respuesta));
+});
+
 /**
  * Pieza «viajes» de /datos/salud (M7, conciliación): ningún viaje cerrado hace más de 10 minutos
  * puede seguir con comisión apartada (se cobró o se devolvió), y ninguna deuda puede quedar
  * «cobrada» sin el viaje que la cobró. Si algo queda colgado, se ve en rojo.
+ * C-RESERVA-POR-VUELTA: también si lo apartado volvió al saldo de quien SÍ terminó el viaje (ahí la
+ * suma da cero y no se notaba). Solo los del último día: el aviso no se queda encendido para siempre.
  */
 export async function saludViajes(db: D1Database): Promise<'ok' | 'error'> {
   const f = await db
@@ -2793,7 +3035,7 @@ export async function saludViajes(db: D1Database): Promise<'ok' | 'error'> {
          (SELECT COUNT(*) FROM (
             SELECT r.op, r.cuenta_id FROM (
               SELECT substr(l.referencia, 15, instr(substr(l.referencia, 15), ':') - 1) AS op,
-                     l.cuenta_id, l.monto
+                     l.cuenta_id, l.monto, substr(l.referencia, -18) = ':cobrada:reservado' AS cobrada
                 FROM libro l
                -- C-LECTURAS-SALUD: rango sobre la referencia (va por el índice único que ya
                -- existe); el LIKE recorría el libro entero en cada llamada al canario.
@@ -2802,7 +3044,12 @@ export async function saludViajes(db: D1Database): Promise<'ok' | 'error'> {
             JOIN operaciones o ON o.id = r.op
            WHERE o.estado_general IN ('terminada', 'cancelada', 'sin_conductor')
              AND o.actualizado_en < datetime('now', '-10 minutes')
-           GROUP BY r.op, r.cuenta_id HAVING SUM(r.monto) != 0)) AS colgadas,
+           GROUP BY r.op, r.cuenta_id
+          HAVING SUM(r.monto) != 0
+              OR (MAX(r.cobrada) = 0 AND o.estado_general = 'terminada' AND o.conductor_id = r.cuenta_id
+                  AND o.actualizado_en >= datetime('now', '-1 day')
+                  AND EXISTS (SELECT 1 FROM viajes v
+                               WHERE v.operacion_id = r.op AND v.estado = 'terminado')))) AS colgadas,
          (SELECT COUNT(*) FROM deudas_pasajero WHERE estado = 'cobrada' AND cobrada_en IS NULL) AS huerfanas,
          -- C-COMISION-MONEDA: una tarifa activa en una moneda que la comisión del país no cubre.
          (SELECT COUNT(*) FROM tarifas_viaje t JOIN zonas z ON z.id = t.zona_id
@@ -2937,11 +3184,14 @@ viajesPasajero.get('/admin/viajes', async (c) => {
   const [emergencias, pasajeros, paquetes, tarifas] = await Promise.all([
     db
       .prepare(
+        // C-PANICO-PREGUNTA: cada emergencia como un caso (su respuesta, los toques, si subió a rojo,
+        // el conductor en vivo y el recorrido del viaje para el mapa), en la misma lectura de antes.
         // C-CELULAR-VERIFICADO: telefonoVerificado y correoConfirmado (1/0) en la misma lectura.
-        `SELECT e.id, e.operacion_id, e.rol, e.lat, e.lng, e.creado_en, u.nombre, u.correo, u.telefono,
-                ${marcasVerificadoSql('u', 'telefonoVerificado', 'correoConfirmado')}
-           FROM emergencias_viaje e JOIN usuarios u ON u.id = e.actor_id
-          WHERE e.atendida_en IS NULL${alc.sql ? ` AND e.operacion_id IN (SELECT o.id FROM operaciones o WHERE 1 = 1${alc.sql})` : ''}
+        SQL_CASOS_PANICO.replace(
+          'u.nombre, u.correo, u.telefono,',
+          `u.nombre, u.correo, u.telefono, ${marcasVerificadoSql('u', 'telefonoVerificado', 'correoConfirmado')},`,
+        ) +
+          `${alc.sql ? ` AND e.operacion_id IN (SELECT o.id FROM operaciones o WHERE 1 = 1${alc.sql})` : ''}
           ORDER BY e.creado_en DESC LIMIT 50`,
       )
       .bind(...alc.valores)
@@ -2988,21 +3238,48 @@ viajesPasajero.get('/admin/viajes', async (c) => {
   return c.json({
     emergencias: conUbicacion
       ? emergencias.results
-      : emergencias.results.map((e) => ({ ...e, lat: null, lng: null })),
+      : emergencias.results.map((e) => ({
+          ...e,
+          lat: null,
+          lng: null,
+          conductor_lat: null,
+          conductor_lng: null,
+        })),
     viajes,
     tarifas: tarifas.results.map((f) => ({ ...tarifaPublica(f), zonaNombre: f.zona_nombre })),
   });
 });
 
+/**
+ * C-PANICO-PREGUNTA: el cierre con opciones (en vez de la casilla vacía). Un panel viejo que solo
+ * manda la nota cierra como «Otro», con su nota.
+ */
+export const cuerpoCierrePanico = z.object({
+  cierre: z.string().max(30).optional(),
+  nota: z.string().trim().max(500).optional(),
+});
+
 viajesPasajero.post('/admin/viajes/emergencias/:id/atender', async (c) => {
   const admin = exigir(c, 'admin');
-  const { nota } = await leerCuerpo(c, z.object({ nota: z.string().trim().min(3).max(500) }));
-  const r = await base(c)
-    .prepare(
-      "UPDATE emergencias_viaje SET atendida_en = datetime('now'), atendida_por = ?, nota = ? WHERE id = ? AND atendida_en IS NULL",
-    )
-    .bind(admin.id, nota, c.req.param('id'))
-    .run();
-  if (!r.meta.changes) throw new ErrorDatos('Esa emergencia ya fue atendida.', undefined, 409);
+  const d = await leerCuerpo(c, cuerpoCierrePanico);
+  await cerrarPanico(base(c), c.req.param('id'), admin.id, d.cierre ?? 'otro', d.nota);
   return c.json({ ok: true });
+});
+
+/** C-PANICO-PREGUNTA: el chat del caso (la conversación oficial de quien tocó el botón). */
+viajesPasajero.get('/admin/viajes/emergencias/:id/chat', async (c) => {
+  exigir(c, 'admin');
+  return c.json(await chatPanico(base(c), c.req.param('id')));
+});
+
+export const cuerpoMensajePanico = z.object({
+  texto: z.string().trim().min(1, { error: 'Escribe el mensaje.' }).max(1000),
+});
+
+viajesPasajero.post('/admin/viajes/emergencias/:id/chat', async (c) => {
+  const admin = exigir(c, 'admin');
+  const d = await leerCuerpo(c, cuerpoMensajePanico);
+  return c.json(
+    await escribirPanico(c.env, base(c), c.req.param('id'), d.texto, admin.id, 'panico'),
+  );
 });

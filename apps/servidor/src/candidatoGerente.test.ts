@@ -98,6 +98,26 @@ describe('candidatos a Gerente de Zona (C-CANDIDATO-GERENTE)', () => {
     expect(await invitacionGerente(m.DB, { enEspera: false, zona, lugar: null })).toBeNull();
   });
 
+  it('al Socio de Flota no se le ofrece ser Gerente de Zona: ya tiene su flota (C-FLOTA-REGIMEN)', async () => {
+    const m = mundo(ENV);
+    const socio = await m.cuenta('cliente');
+    await enEspera(m.DB, socio.id, 'Ciudad Ojeda');
+    const antes = await m.llamar('GET', '/datos/cuentas/lugar', undefined, socio.token);
+    expect(antes.datos.invitarGerente).toEqual({ motivo: 'sin_servicio', zona: 'Ciudad Ojeda' });
+    await m.DB.prepare(
+      "INSERT INTO socios_flota (id, nombre, zona_id, codigo, usuario_id) VALUES ('sf-1', 'Socio Ejemplo', 'Z-X', 'EJEMPLO01', ?)",
+    )
+      .bind(socio.id)
+      .run();
+    const r = await m.llamar('GET', '/datos/cuentas/lugar', undefined, socio.token);
+    expect(r.estado).toBe(200);
+    expect(r.datos.invitarGerente).toBeNull();
+    // Si su flota se apaga, vuelve a ser una cuenta como cualquier otra.
+    await m.DB.prepare("UPDATE socios_flota SET activo = 0 WHERE id = 'sf-1'").run();
+    const apagado = await m.llamar('GET', '/datos/cuentas/lugar', undefined, socio.token);
+    expect(apagado.datos.invitarGerente).toEqual({ motivo: 'sin_servicio', zona: 'Ciudad Ojeda' });
+  });
+
   it('el formulario corto entra a la lista del superadmin, avisa al equipo y filtra por país y ciudad', async () => {
     const enviados = buzon();
     const m = mundo(ENV);
@@ -188,5 +208,93 @@ describe('candidatos a Gerente de Zona (C-CANDIDATO-GERENTE)', () => {
       conductores: 1,
       candidatos: 1,
     });
+  });
+});
+
+/**
+ * C-CANDIDATO-BORRADO (16 dic 2026, auditor de tiendas): la postulación hecha desde una cuenta se borra
+ * con la cuenta aunque la persona haya escrito otro celular o correo (Google Play, borrado de cuenta).
+ */
+describe('borrar la cuenta borra su postulación aunque escribiera otro contacto', () => {
+  afterEach(() => usarTransporteCorreo(null));
+
+  it('se borra por la cuenta, y la de otra persona se queda', async () => {
+    buzon();
+    const m = mundo(ENV);
+    const cliente = await m.cuenta('cliente');
+    const otro = await m.cuenta('cliente');
+    const enviar = (token: string, celular: string) =>
+      m.llamar(
+        'POST',
+        '/datos/cuentas/candidato-gerente',
+        { ...CANDIDATO, celular, correo: '' },
+        token,
+      );
+    expect((await enviar(cliente.token, '+58 414 111 1111')).estado).toBeLessThan(300);
+    expect((await enviar(otro.token, '+58 416 222 2222')).estado).toBeLessThan(300);
+
+    expect((await m.llamar('DELETE', '/datos/cuentas/yo', undefined, cliente.token)).estado).toBe(
+      200,
+    );
+
+    const { results } = await m.DB.prepare('SELECT cuenta_id FROM postulaciones_gerente').all<{
+      cuenta_id: string;
+    }>();
+    expect(results.map((f) => f.cuenta_id)).toEqual([otro.id]);
+  });
+});
+
+/**
+ * C-CANDIDATO-ESCRIBIRLE y C-CANDIDATO-BORRADO (16 dic 2026): al borrar la cuenta se borran también
+ * los correos y la conversación de la postulación que mandó desde ella, aunque escribiera otro
+ * celular o correo. La de otra persona se queda entera.
+ */
+describe('borrar la cuenta borra los correos y la conversación de su postulación', () => {
+  afterEach(() => usarTransporteCorreo(null));
+
+  it('se borran por la cuenta; los de otra persona se quedan', async () => {
+    buzon();
+    const m = mundo(ENV);
+    const cliente = await m.cuenta('cliente');
+    const otro = await m.cuenta('cliente');
+    const enviar = (token: string, celular: string) =>
+      m.llamar(
+        'POST',
+        '/datos/cuentas/candidato-gerente',
+        { ...CANDIDATO, celular, correo: '' },
+        token,
+      );
+    expect((await enviar(cliente.token, '+58 414 111 1111')).estado).toBeLessThan(300);
+    expect((await enviar(otro.token, '+58 416 222 2222')).estado).toBeLessThan(300);
+    const { results: fichas } = await m.DB.prepare(
+      'SELECT id, cuenta_id FROM postulaciones_gerente',
+    ).all<{ id: string; cuenta_id: string }>();
+    for (const f of fichas) {
+      await m.DB.prepare(
+        `INSERT INTO postulaciones_gerente_mensajes
+           (id, postulacion_id, canal, direccion, texto, resultado)
+         VALUES (?, ?, 'whatsapp', 'entrada', 'Hola', 'recibido')`,
+      )
+        .bind(`m-${f.id}`, f.id)
+        .run();
+      await m.DB.prepare(
+        `INSERT OR IGNORE INTO postulaciones_gerente_correos (postulacion_id, tipo, para, resultado)
+         VALUES (?, 'recibida', '', 'sin_correo')`,
+      )
+        .bind(f.id)
+        .run();
+    }
+
+    expect((await m.llamar('DELETE', '/datos/cuentas/yo', undefined, cliente.token)).estado).toBe(
+      200,
+    );
+
+    const delOtro = fichas.find((f) => f.cuenta_id === otro.id)!.id;
+    const quedan = async (tabla: string) =>
+      (
+        await m.DB.prepare(`SELECT postulacion_id AS p FROM ${tabla}`).all<{ p: string }>()
+      ).results.map((f) => f.p);
+    expect(await quedan('postulaciones_gerente_mensajes')).toEqual([delOtro]);
+    expect(await quedan('postulaciones_gerente_correos')).toEqual([delOtro]);
   });
 });

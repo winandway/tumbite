@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { TEXTOS_AVISO_VERSION, decidirAviso, versionMayor, versionMenor } from './avisoVersion';
+import {
+  TEXTOS_AVISO_VERSION,
+  decidirAviso,
+  modoObligatorio,
+  versionMayor,
+  versionMenor,
+} from './avisoVersion';
 
 /** C-AVISO-ACTUALIZAR: qué aviso de versión le toca a cada instalación. */
 describe('C-AVISO-ACTUALIZAR · decidir el aviso', () => {
@@ -72,5 +78,18 @@ describe('C-AVISO-ACTUALIZAR · decidir el aviso', () => {
     expect(Object.keys(TEXTOS_AVISO_VERSION.en).sort()).toEqual(
       Object.keys(TEXTOS_AVISO_VERSION.es).sort(),
     );
+  });
+});
+
+describe('C-ACTUALIZAR-OBLIGATORIO · la pantalla que no se cierra espera al viaje en curso', () => {
+  it('con trabajo en curso (o sin saberlo todavía) no bloquea: avisa que actualice al terminar', () => {
+    expect(modoObligatorio(true)).toBe('al-terminar');
+    expect(modoObligatorio(null)).toBe('al-terminar');
+    expect(modoObligatorio(false)).toBe('bloquear');
+  });
+
+  it('el aviso de «al terminar» está en los dos idiomas', () => {
+    expect(TEXTOS_AVISO_VERSION.es.tituloAlTerminar('Divoox Driver')).toContain('al terminar');
+    expect(TEXTOS_AVISO_VERSION.en.tituloAlTerminar('Divoox Driver')).toContain('after this');
   });
 });

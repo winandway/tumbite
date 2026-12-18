@@ -60,8 +60,8 @@ describe('C-VERIFICACION-UNICA: un solo lugar para aprobar lo de un conductor (c
       })
       .map(nombre)
       .sort();
-    // C-VERIFICACIONES-VEHICULOS: la pestaña «Vehículos» es parte de Verificaciones.
-    expect(donde).toEqual(['RevisionConductor.tsx', 'VerificacionesVehiculos.tsx']);
+    // C-POR-REVISAR-UNA-COLA: la pestaña «Vehículos» ya no existe; todo se revisa en la ficha.
+    expect(donde).toEqual(['RevisionConductor.tsx']);
   });
 
   it('la pieza de Verificaciones es la misma en Verificaciones y en la ficha del conductor', () => {

@@ -1,0 +1,22 @@
+## C-OFERTA-SEGUNDOS-PANEL · los segundos para aceptar un viaje o envío se cambian en Configuración, de fábrica 35 (16 dic 2026, Richard por Gerencia) — todos los países · servidor, panel y Driver
+
+- **Qué se pidió:** Richard: «Hay una parte donde uno pueda cambiar los segundos de forma rápida… probar con 35 segundos… para darle más chance a la persona de decidir». Hasta ahora el tiempo era una constante en el código (30 s, C-OFERTA-30-SEGUNDOS) y cambiarlo pedía publicar.
+- **Causa real:** con 30 s, de 190 aceptaciones en 14 días, 31 tardaron más de 20 s. Hay conductores que llegan justos, y por eso tiene sentido darles un poco más de tiempo y medirlo.
+- **Qué se hizo:**
+  - `packages/compartido/src/tiempoOferta.ts`: el valor de fábrica es 35, con un rango de 15 a 60. El esquema tiene un valor general y tiempos propios por servicio, o por servicio y país. Al elegir, manda el del país, luego el del servicio y luego el general.
+  - `apps/servidor/src/tiempoOferta.ts`: lee la fila `oferta_segundos` de `config` y la guarda en memoria un minuto por servidor, para no consultar la base en cada oferta. Si la fila no se puede leer, usa lo de fábrica. El reparto (`repartirOperaciones`) la lee una vez por vuelta.
+  - La ruta `rutas/ofertaSegundos.ts` (GET y PUT `/datos/admin/oferta-segundos`, con permisos `config.ver` y `config.editar`) guarda el cambio y su renglón en `auditoria_admin` (`oferta_segundos.cambiar`, con el antes y el después) en una sola tanda. Después olvida la memoria.
+  - En el panel, la tarjeta `OfertaSegundos.tsx` de Configuración muestra quién hizo el último cambio y cuándo. Para quitar un tiempo propio se usa el menú de tres puntos. Tiene su ayuda interna «?» (`ride-offer-seconds`).
+  - El estado de la oferta y la campana, cuando no tienen la oferta a mano, usan el general.
+  - Driver ya contaba con los segundos del servidor (C-OFERTA-TIEMPO-REAL). Ahora además recibe `segundosTotales` para la barra que se vacía: antes suponía 30 fijos, y con 35 la barra se quedaba llena los primeros 5 segundos. Una app vieja sigue igual que antes.
+  - Se dejó la novedad `novedad-2026-12-16-oferta-35-segundos` en borrador.
+  - La forma de medir el antes y el después está en `docs/MEDIR-SEGUNDOS-OFERTA.md`.
+- **Cómo comprobar (vista en ROJO antes del arreglo):**
+  - `apps/servidor/src/ofertasGuayana.test.ts`, describe C-OFERTA-SEGUNDOS-PANEL: seis pruebas en rojo antes del cambio. Al quitar `segundosPanel` del reparto vuelven a fallar dos.
+  - `apps/panel/src/panel/OfertaSegundos.test.tsx` y `apps/repartidor/src/viajes/ofertaTiempo.test.ts` (la barra).
+  - En la base de producción: `SELECT round(avg((julianday(expira_en)-julianday(creada_en))*86400)) FROM ofertas_operacion WHERE creada_en >= <hora en vivo>` da 35, o lo que diga el panel.
+- **Qué NO tocar:**
+  - La Comida (45 s, `SEGUNDOS_OFERTA_COMIDA`).
+  - La oferta exclusiva del conductor de confianza (`CONFIANZA.segundosOfertaExclusiva`).
+  - La lectura en memoria: nunca una consulta a la base por cada oferta.
+  - Lo de fábrica se cambia solo con orden de Richard. El valor vivo se mueve desde el panel y queda auditado.

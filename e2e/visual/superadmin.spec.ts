@@ -7,6 +7,68 @@ import { CLIENTES_NUEVOS_EJEMPLO } from '../../apps/panel/src/panel/clientesNuev
 import { operacionEjemplo, zonasEjemplo } from '../../apps/panel/src/panel/operacionCiudadEjemplo';
 import { redQuieta } from './redQuieta';
 
+/** C-PRUEBA-TIMBRE: la lectura de «Probar timbre de la zona», siempre igual (nadie probado todavía). */
+const PRUEBA_TIMBRE_EJEMPLO = {
+  zona: { id: 'US-EJEMPLO', nombre: 'Ciudad de Ejemplo', pais: 'US' },
+  servicio: 'moto',
+  ultimoEnvio: null,
+  trabajando: false,
+  resumen: {
+    total: 2,
+    verificados: 0,
+    abiertas: 0,
+    sinRespuesta: 0,
+    sinAviso: 0,
+    avisoFallo: 0,
+    ocupados: 0,
+    sinProbar: 2,
+    enCola: 0,
+    faltan: 2,
+  },
+  conductores: [
+    {
+      conductorId: 'ejemplo-1',
+      nombre: 'Conductor de Ejemplo',
+      vehiculo: 'moto',
+      conectado: true,
+      haceMin: 1,
+      versionApp: '27.1.0',
+      canalOfertas: true,
+      estado: 'sin_probar',
+      enviadaEn: null,
+      vistaEn: null,
+      confirmadaEn: null,
+      respuesta: null,
+      segundos: null,
+      recibo: null,
+      reciboError: '',
+      repeticion: 0,
+      abierta: false,
+      verificadoHoy: false,
+    },
+    {
+      conductorId: 'ejemplo-2',
+      nombre: 'Otra Conductora de Ejemplo',
+      vehiculo: 'moto',
+      conectado: true,
+      haceMin: 1,
+      versionApp: '27.1.0',
+      canalOfertas: true,
+      estado: 'sin_probar',
+      enviadaEn: null,
+      vistaEn: null,
+      confirmadaEn: null,
+      respuesta: null,
+      segundos: null,
+      recibo: null,
+      reciboError: '',
+      repeticion: 0,
+      abierta: false,
+      verificadoHoy: false,
+    },
+  ],
+};
+
 /** Lo variable que va tapado no mueve el alto de la pantalla (solo durante la captura). */
 const ESTABLE = join(__dirname, 'estable.css');
 /** Para piezas más altas que la pantalla: la barra pegada no se cuela en la foto (6 dic 2026). */
@@ -222,6 +284,14 @@ test.describe('C-CANDADO-VISUAL-PRIVADO · superadmin', () => {
         body: JSON.stringify(
           r.request().url().includes('zona=') ? operacionEjemplo(idioma()) : zonasEjemplo(idioma()),
         ),
+      }),
+    );
+    // C-PRUEBA-TIMBRE (17 dic 2026): la tarjeta «Probar timbre de la zona» también responde datos FIJOS
+    // de ejemplo (sin horas ni conductores reales) para que la captura compare solo el DISEÑO.
+    await page.route('**/datos/admin/prueba-timbre*', (r) =>
+      r.fulfill({
+        contentType: 'application/json',
+        body: JSON.stringify(PRUEBA_TIMBRE_EJEMPLO),
       }),
     );
     await abrir(page, 'city-operations');

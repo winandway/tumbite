@@ -223,6 +223,14 @@ export const esquemaEnv = z.object({
   TWILIO_WHATSAPP_PLANTILLA_ES: z.string().optional(),
   TWILIO_WHATSAPP_PLANTILLA_EN: z.string().optional(),
   /**
+   * C-LLAMADA-APP (16 dic 2026): la llamada por internet de app a app (LiveKit Cloud). La dirección
+   * del proyecto (wss://…) y la llave y el secreto con que el servidor firma el permiso de cada
+   * llamada. Secretos del panel del sitio, nunca en el repositorio. Sin los tres, no hay llamada.
+   */
+  LIVEKIT_URL: z.string().startsWith('wss://').optional(),
+  LIVEKIT_API_KEY: z.string().min(3).optional(),
+  LIVEKIT_API_SECRET: z.string().min(16).optional(),
+  /**
    * C-SMS-PROVEEDOR-POR-PAIS: el proveedor de SMS de cada país («VE:labsmobile,US:twilio»); sin
    * entrada, SMS_PROVEEDOR o Twilio. LabsMobile (API REST con usuario y token) queda listo y apagado
    * hasta tener cuenta: LABSMOBILE_USUARIO, LABSMOBILE_TOKEN (secreto), LABSMOBILE_REMITENTE.
@@ -234,6 +242,17 @@ export const esquemaEnv = z.object({
   LABSMOBILE_API_URL: z.string().optional(),
   /** Solo para el recorrido y las pruebas: el proveedor simulado en localhost. */
   SMSMASIVO_API_URL: z.string().optional(),
+  /**
+   * C-BOLIVAR-CONNECT-SOLO-PRUEBAS (17 dic 2026): el adaptador de Bolívar Connect (cobrar y dispersar en
+   * bolívares). Nace APAGADO y SOLO en el ambiente de pruebas de ellos: exige BOLIVAR_CONNECT_ENCENDIDO=si Y una
+   * llave `sk_test_` (una `sk_live_` se rechaza siempre) y nunca corre en producción. Las dos llaves son
+   * SECRETOS de la variable del servidor, jamás del repositorio. BOLIVAR_CONNECT_API_URL: solo localhost, para
+   * el simulador de las pruebas.
+   */
+  BOLIVAR_CONNECT_ENCENDIDO: z.string().optional(),
+  BOLIVAR_CONNECT_API_KEY: z.string().optional(),
+  BOLIVAR_CONNECT_WEBHOOK_SECRET: z.string().optional(),
+  BOLIVAR_CONNECT_API_URL: z.string().optional(),
   /** Prefijos a los que salen SMS y llamadas (C-SMS-PAISES). Sin valor: solo «+1». */
   SMS_PREFIJOS: z.string().optional(),
   /**

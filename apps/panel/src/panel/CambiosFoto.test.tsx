@@ -45,7 +45,7 @@ describe('CambiosFoto', () => {
     expect(screen.getByTestId('foto-nueva-u1').getAttribute('src')).toBe(
       '/datos/admin/kyc/u1/cambio-foto/nueva?c=c1',
     );
-    fireEvent.click(screen.getByRole('button', { name: 'Aprobar' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Aprobar la foto de Rafa Repartidor' }));
     await waitFor(() =>
       expect(enviados).toEqual([{ cambioId: 'c1', decision: 'aprobar', miniatura: 'AQID' }]),
     );
@@ -54,7 +54,9 @@ describe('CambiosFoto', () => {
 
   it('para rechazar pide el motivo', async () => {
     const enviados = montar();
-    fireEvent.click(await screen.findByRole('button', { name: 'Rechazar' }));
+    fireEvent.click(
+      await screen.findByRole('button', { name: 'Rechazar la foto de Rafa Repartidor' }),
+    );
     fireEvent.click(screen.getByRole('button', { name: 'Confirmar rechazo' }));
     expect(screen.getByRole('alert').textContent).toContain('motivo');
     expect(enviados).toHaveLength(0);
