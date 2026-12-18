@@ -260,6 +260,7 @@ export const MENSAJES_EN = new Map<string, string>([
   ['Esa app no existe.', 'That app does not exist.'],
   // C-ANUNCIOS-CON-TOPE: un anuncio emergente que no está en el catálogo.
   ['Ese anuncio no existe.', 'That announcement does not exist.'],
+  ['Rutas de arranque no válidas.', 'Invalid startup routes.'],
   // C-OFERTA-SEGUNDOS-PANEL: dos tiempos propios para el mismo servicio y país.
   [
     'Hay dos ajustes para el mismo servicio y país.',
