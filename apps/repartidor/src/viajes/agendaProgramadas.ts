@@ -148,6 +148,8 @@ export const TEXTOS_PROGRAMADAS = {
     tope: (n: number) => `Puedes tener hasta ${n} por día.`,
     ofertaTitulo: 'Carrera programada',
     ofertaRevisa: 'Revisa tu agenda: ¿estás libre ese día?',
+    ofertaQueda:
+      'Si la dejas pasar, sigue en Cuenta, en «Carreras programadas», mientras nadie la tome.',
     ofertaTuya: 'Tu carrera programada ya empieza',
     ofertaTuyaAyuda: 'Toca Aceptar para confirmar que vas',
     hoy: 'Hoy',
@@ -191,6 +193,8 @@ export const TEXTOS_PROGRAMADAS = {
     tope: (n: number) => `You can have up to ${n} per day.`,
     ofertaTitulo: 'Scheduled ride',
     ofertaRevisa: 'Check your schedule: are you free that day?',
+    ofertaQueda:
+      'If you let it go, it stays under Account, in “Scheduled rides,” until someone takes it.',
     ofertaTuya: 'Your scheduled ride is starting',
     ofertaTuyaAyuda: 'Tap Accept to confirm you’re going',
     hoy: 'Today',

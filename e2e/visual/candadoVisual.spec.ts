@@ -964,12 +964,13 @@ test.describe('C-CANDADO-VISUAL · Carreras programadas (C-PROGRAMADA-ANTICIPADA
     await page.goto('/driver');
     await page.getByTestId('pestana-cuenta').click({ timeout: 45_000 });
     await page.getByTestId('cuenta-programadas').click({ timeout: 30_000 });
-    const pantalla = page.getByTestId('programadas');
-    await expect(page.getByTestId('programada-tomar-prog-ejemplo-2')).toBeVisible({
-      timeout: 30_000,
-    });
+    // La pantalla tal como se ve en el celular, bajada hasta la disponible: abajo de «Tu agenda» y
+    // con «Tomar esta carrera» a la vista (la pantalla entera es más alta que el celular).
+    const tomar = page.getByTestId('programada-tomar-prog-ejemplo-2');
+    await expect(tomar).toBeAttached({ timeout: 30_000 });
+    await tomar.scrollIntoViewIfNeeded();
     await quieta(page);
-    await expect(pantalla).toHaveScreenshot('driver-programadas-lista.png', { mask: tapar(page) });
+    await expect(page).toHaveScreenshot('driver-programadas-lista.png', { mask: tapar(page) });
   });
 
   test('cliente-programada-conductor', async ({ page, request }) => {

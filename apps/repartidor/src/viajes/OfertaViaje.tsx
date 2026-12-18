@@ -377,8 +377,9 @@ export function OfertaViajeModal({
             testID="oferta-aceptar"
           />
           <RechazarDriver texto={t.rechazar} alTocar={rechazar} testID="oferta-rechazar" />
-          <Text style={{ color: '#6B7078', fontSize: 12, textAlign: 'center' }}>
-            {t.sinCastigo}
+          <Text style={{ color: '#6B7078', fontSize: 12, textAlign: 'center' }} testID="oferta-pie">
+            {/* C-PROGRAMADA-ANTICIPADA: la programada no pasa al siguiente: queda en la lista. */}
+            {oferta.programada ? enIdioma(TEXTOS_PROGRAMADAS, idioma).ofertaQueda : t.sinCastigo}
           </Text>
         </>
       }
