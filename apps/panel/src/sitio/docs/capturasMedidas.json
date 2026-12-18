@@ -1557,5 +1557,15 @@
   "recorrido-viaje-directo-driver-codigo-en": [540, 1099],
   "recorrido-viaje-directo-driver-oferta-en": [540, 1099],
   "driver-aviso-viajes-cerca-es": [732, 220],
-  "driver-aviso-viajes-cerca-en": [732, 188]
+  "driver-aviso-viajes-cerca-en": [732, 188],
+  "recorrido-timbre-bienvenida-cuenta-en": [540, 960],
+  "recorrido-timbre-bienvenida-cuenta-es": [540, 960],
+  "recorrido-timbre-bienvenida-fallo-en": [540, 960],
+  "recorrido-timbre-bienvenida-fallo-es": [540, 960],
+  "recorrido-timbre-bienvenida-oferta-en": [540, 960],
+  "recorrido-timbre-bienvenida-oferta-es": [540, 960],
+  "recorrido-timbre-bienvenida-ok-en": [540, 960],
+  "recorrido-timbre-bienvenida-ok-es": [540, 960],
+  "recorrido-timbre-bienvenida-tarjeta-en": [540, 960],
+  "recorrido-timbre-bienvenida-tarjeta-es": [540, 960]
 }
