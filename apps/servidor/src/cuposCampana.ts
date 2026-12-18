@@ -245,12 +245,17 @@ async function alConductor(
   zonaId: string,
   tipo: TipoCupo,
 ): Promise<number> {
+  // C-ESCUDO-BASE (plan V4): antes de escribir se mira, leyendo, si el cupo está encendido y con lugar
+  // (la misma condición que la sentencia que entrega). Sin cupo, mirar el regalo no escribe nada.
   const z = await db
-    .prepare('SELECT pais, moneda FROM zonas WHERE id = ?')
-    .bind(zonaId)
-    .first<{ pais: string; moneda: string }>();
+    .prepare(
+      `SELECT z.pais, z.moneda, EXISTS (SELECT 1 FROM campana_cupos k WHERE ${SQL_HAY_LUGAR}) AS hay
+         FROM zonas z WHERE z.id = ?2`,
+    )
+    .bind(null, zonaId, tipo)
+    .first<{ pais: string; moneda: string; hay: number }>();
   // El regalo es en dólares: solo al saldo en dólares (como el general).
-  if (!z || z.moneda !== 'USD') return 0;
+  if (!z || z.moneda !== 'USD' || Number(z.hay) !== 1) return 0;
   const dadoId = nuevoId();
   const cargaId = nuevoId();
   const [ins] = await db.batch([
@@ -317,6 +322,12 @@ async function alCliente(db: D1Database, p: Persona, zonaId: string): Promise<nu
   if (!p.verificado) return 0;
   const tel = await huellaTelefono(p.telefono);
   if (!tel) return 0;
+  // C-ESCUDO-BASE: sin cupo encendido y con lugar, nada que escribir (misma condición que la entrega).
+  const hay = await db
+    .prepare(`SELECT EXISTS (SELECT 1 FROM campana_cupos k WHERE ${SQL_HAY_LUGAR}) AS hay`)
+    .bind(null, zonaId, 'clientes')
+    .first<{ hay: number }>();
+  if (Number(hay?.hay) !== 1) return 0;
   await asegurarLotes(db, p.id);
   const dadoId = nuevoId();
   const loteId = nuevoId();

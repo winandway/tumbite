@@ -1,3 +1,5 @@
+import { resumenSaturaciones } from './escudoBase';
+
 /**
  * C-ERRORES-VISIBLES (20 oct 2026): los errores no controlados quedan en la base (ruta, método,
  * mensaje y los primeros renglones de la pila; nunca el cuerpo de la petición ni datos personales).
@@ -57,4 +59,18 @@ export async function saludErrores(db: D1Database): Promise<'ok' | 'pendiente'> 
     )
     .first<{ n: number }>();
   return Number(f?.n ?? 0) > 0 ? 'pendiente' : 'ok';
+}
+
+/**
+ * C-ESCUDO-BASE: la fila de resumen de las saturaciones que esta copia del servidor contó en memoria
+ * (una por minuto como mucho, y solo con la base fría). Nunca lanza.
+ */
+export async function guardarResumenSaturaciones(db: D1Database) {
+  const r = resumenSaturaciones();
+  if (!r) return;
+  await db
+    .prepare('INSERT INTO errores_servidor (metodo, ruta, mensaje, pila) VALUES (?, ?, ?, ?)')
+    .bind('ESCUDO', 'saturaciones', r.mensaje.slice(0, 500), r.pila)
+    .run()
+    .catch((e: unknown) => console.error('escudo: no se pudo guardar el resumen', e));
 }

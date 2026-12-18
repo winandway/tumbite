@@ -1,7 +1,11 @@
 import { estadoCredito } from '../creditoConductor';
 import { agrupador } from '../agrupador';
 import { avisarSaldoRecargado } from '../avisoSaldo';
-import { regaloVigenteConductor, vencerRegaloConductor } from '../regaloConductorVence';
+import {
+  regaloVigenteConductor,
+  sentenciaHayRegaloPorVencer,
+  vencerRegaloConductor,
+} from '../regaloConductorVence';
 import { avisoVenceDeCuenta } from '../promoVenceZona';
 import { idiomaDeLaPeticion } from '../mensajesEn';
 import { anotarCambioDinero } from './dinero';
@@ -332,7 +336,7 @@ internacional.get('/repartidor/saldo-prepago', async (c) => {
   // C-BASE-CARGA (18 dic 2026): eran 20 llamadas a la base una detrás de otra; lo que no depende de
   // otra cosa se pide a la vez y sale junto (agrupador.ts). Mismas piezas, misma respuesta.
   const lote = agrupador(db);
-  const [{ pais, moneda }, zona] = await Promise.all([
+  const [{ pais, moneda }, zona, porVencer] = await Promise.all([
     paisDelRepartidor(lote, u.id),
     lote
       .prepare(
@@ -340,10 +344,12 @@ internacional.get('/repartidor/saldo-prepago', async (c) => {
       )
       .bind(u.id)
       .first<{ id: string | null }>(),
+    sentenciaHayRegaloPorVencer(lote, u.id).first<{ hay: number }>(),
   ]);
   // C-REGALO-CONDUCTOR-TOPE-VENCE: el regalo de arranque vencido sale antes de mostrar el saldo
-  // (la escritura va sola y primero: todo lo que sigue ya la ve).
-  await vencerRegaloConductor(db, u.id);
+  // (la escritura va sola y primero: todo lo que sigue ya la ve). C-ESCUDO-BASE: solo si hay uno por
+  // vencer; mirar el saldo de siempre no escribe nada.
+  if (Number(porVencer?.hay) === 1) await vencerRegaloConductor(db, u.id);
   const [
     cfg,
     { results },

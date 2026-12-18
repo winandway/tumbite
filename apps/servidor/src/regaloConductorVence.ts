@@ -43,6 +43,22 @@ export function sentenciaVencerRegaloConductor(db: D1Database, conductorId: stri
     .bind(conductorId);
 }
 
+/**
+ * C-ESCUDO-BASE (plan V4: cero escrituras al consultar el saldo): ¿hay un regalo vencido que todavía no
+ * tiene su asiento? Es la MISMA condición de la sentencia de arriba, solo leyendo. Mirar el saldo solo
+ * escribe cuando esto dice que sí (una vez por regalo); la sentencia sigue siendo la que decide.
+ */
+export function sentenciaHayRegaloPorVencer(db: D1Database, conductorId: string) {
+  return db
+    .prepare(
+      `SELECT EXISTS (SELECT 1 FROM cargas_saldo_conductor c
+         WHERE c.conductor_id = ?1 AND c.tipo = 'regalo_nuevo'
+           AND c.vence_en IS NOT NULL AND c.vence_en <= datetime('now')
+           AND NOT EXISTS (SELECT 1 FROM libro x WHERE x.referencia = 'vence-regalo:' || c.id)) AS hay`,
+    )
+    .bind(conductorId);
+}
+
 export async function vencerRegaloConductor(db: D1Database, conductorId: string) {
   const r = await sentenciaVencerRegaloConductor(db, conductorId).run();
   return Number(r.meta.changes ?? 0) > 0;
