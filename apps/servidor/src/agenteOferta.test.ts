@@ -124,10 +124,16 @@ async function escenario(ajustes: Partial<AjustesAgente> = {}, sms = false) {
   await guardarAjustesLlamado(m.DB, { ...AJUSTES_LLAMADO_DE_FABRICA, encendido: false });
   // Miami no es Venezuela: se enciende por ciudad (lo que prueba el interruptor por ciudad).
   // `minViajes: 1` por defecto: estas pruebas miran la escalera de UN viaje; la demanda real tiene la suya.
+  // El silencio de la noche (22 a 6 h) NO puede depender de la hora a la que corre la prueba (bomba de
+  // tiempo: pasó a las 22:57 de Miami del 17 dic y casi todas fallaron). Por defecto el silencio cae 12
+  // horas lejos de «ahora»; las pruebas del silencio fijan el suyo.
+  const horaMiami = horaDeCiudad('America/New_York', new Date());
   const a: AjustesAgente = {
     ...AJUSTES_AGENTE_DE_FABRICA,
     zonasEncendidas: [MIAMI],
     minViajes: 1,
+    silencioDesde: (horaMiami + 12) % 24,
+    silencioHasta: (horaMiami + 14) % 24,
     ...ajustes,
   };
   await guardarAjustesAgente(m.DB, a);
