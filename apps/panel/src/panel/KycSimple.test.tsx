@@ -1,3 +1,4 @@
+import { encenderPuenteAdmin } from './puenteAdmin';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -484,4 +485,43 @@ describe('C-FOTO-ES-VEHICULO', () => {
     expect(tarjeta).toHaveTextContent('No cuadra');
     expect(tarjeta).toHaveTextContent('Ve una captura o una pantalla, no el vehículo');
   });
+});
+
+describe('Documentos de la ficha por zona', () => {
+  it.each([true, false])(
+    'miniatura, lupa y original con puente de gerente: %s',
+    async (gerente) => {
+      const rutas = [
+        'verificacion/cond-1/foto/frente',
+        'papeles-conductor/lic/archivo',
+        'vehiculos/auto/documentos/placa/archivo',
+      ];
+      servidor(() => ({
+        ...FICHA,
+        documentos: FICHA.documentos.slice(0, 3).map((d, i) => ({
+          ...d,
+          fotos: [{ url: '/datos/admin/' + rutas[i] }],
+        })),
+      }));
+      const apagar = gerente
+        ? encenderPuenteAdmin(() => ({ 'x-divoox-zona': 'VE-CAR-VALENCIA' }))
+        : null;
+      try {
+        const vista = render(<FichaKycSimple id={ID} idioma="es" />);
+        await screen.findByTestId('kyc-simple');
+        const botones = vista.container.querySelectorAll('.kyc-doc-foto');
+        expect(botones).toHaveLength(3);
+        const prefijo = gerente ? '/datos/agent/admin/' : '/datos/admin/';
+        for (const [i, ruta] of rutas.entries()) {
+          expect(botones[i]?.querySelector('img')).toHaveAttribute('src', prefijo + ruta);
+        }
+        await userEvent.click(botones[0] as HTMLButtonElement);
+        const lupa = await screen.findByRole('dialog');
+        expect(lupa.querySelector('img')).toHaveAttribute('src', prefijo + rutas[0]);
+        expect(lupa.querySelector('a')).toHaveAttribute('href', prefijo + rutas[0]);
+      } finally {
+        apagar?.();
+      }
+    },
+  );
 });
