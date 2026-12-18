@@ -4,6 +4,7 @@ import { conductorDeMoto } from './pruebas/conductorMoto';
 import {
   PAUSA_ENTRE_TANDAS_MS,
   TANDA_PRUEBA,
+  TOPE_DESPERTAR_POR_MINUTO,
   drenarPruebasTimbre,
   lanzarPruebaTimbre,
   olvidarListaPruebaTimbre,
@@ -27,7 +28,7 @@ const AQUI = { lat: 25.7617, lng: -80.1918 };
 const TARIFA = { base: 300, porKm: 120, porMinuto: 25, minimo: 800, cargoCancelacion: 500 };
 /**
  * Lo máximo que una tanda escribe: reclamar (tanda) + estado (tanda) + recibos de Expo (tanda) + el aviso
- * guardado para la campana del conductor (tanda) y un margen. Las 20 tandas juntas serían 300 por cuatro.
+ * guardado para la campana del conductor (tanda) y un margen. Las 100 tandas juntas serían 300 por cuatro.
  */
 const ESCRITURAS_POR_TANDA = TANDA_PRUEBA * 5;
 
@@ -143,7 +144,7 @@ function contada(db: D1Database, cuenta: { n: number; maxLote?: number }) {
 }
 
 describe('C-PRUEBA-TIMBRE-TANDAS: la prueba sale en tandas pequeñas y espaciadas', () => {
-  it('con 300 conductores: tandas de 15, una pausa entre tandas y nunca más escrituras juntas que las de una tanda', async () => {
+  it('con 300 conductores: tandas de 3 cada 6 s (30 por minuto), una pausa entre tandas y nunca más escrituras juntas que las de una tanda', async () => {
     const e = await ciudad(300);
     const avisos = capturarAvisos();
     const cuenta: { n: number; maxLote?: number } = { n: 0 };
@@ -174,6 +175,10 @@ describe('C-PRUEBA-TIMBRE-TANDAS: la prueba sale en tandas pequeñas y espaciada
       esperar: async (ms) => {
         pausas.push(ms);
         escrituraEntrePausas.push(cuenta.n);
+        // Pasa el tiempo de la pausa (así la guardia de ritmo se ejerce de verdad en cada tanda).
+        await e.m.DB.prepare(
+          "UPDATE pruebas_timbre SET creada_en = datetime('now', '-10 seconds') WHERE aviso_estado <> 'pendiente'",
+        ).run();
         cuenta.n = 0;
       },
     });
@@ -183,11 +188,13 @@ describe('C-PRUEBA-TIMBRE-TANDAS: la prueba sale en tandas pequeñas y espaciada
     expect(r.restantes).toBe(0);
     expect(avisos).toHaveLength(300);
     expect(new Set(avisos.map((x) => x.to)).size).toBe(300);
-    // 300 / 15 = 20 tandas, 19 pausas de 3 segundos.
+    // 300 / 3 = 100 tandas, 99 pausas de 6 segundos: 30 conductores por minuto, nunca más.
+    expect(TOPE_DESPERTAR_POR_MINUTO).toBeLessThanOrEqual(30);
+    expect((TANDA_PRUEBA * 60_000) / PAUSA_ENTRE_TANDAS_MS).toBeLessThanOrEqual(30);
     expect(r.tandas).toBe(Math.ceil(300 / TANDA_PRUEBA));
     expect(pausas).toHaveLength(Math.ceil(300 / TANDA_PRUEBA) - 1);
     expect(new Set(pausas)).toEqual(new Set([PAUSA_ENTRE_TANDAS_MS]));
-    // Lo que se escribe entre una pausa y la siguiente cabe en UNA tanda, no en las 20.
+    // Lo que se escribe entre una pausa y la siguiente cabe en UNA tanda, no en las 100.
     expect(Math.max(...escrituraEntrePausas)).toBeLessThanOrEqual(ESCRITURAS_POR_TANDA);
     expect(cuenta.maxLote).toBeLessThanOrEqual(ESCRITURAS_POR_TANDA);
   }, 120_000);
@@ -205,21 +212,22 @@ describe('C-PRUEBA-TIMBRE-TANDAS: la prueba sale en tandas pequeñas y espaciada
       "SELECT COUNT(*) AS n FROM pruebas_timbre WHERE respuesta IS NULL AND expira_en > datetime('now')",
     ).all<{ n: number }>();
     expect(abiertas?.[0]?.n).toBe(0);
-    // Una sola tanda (presupuesto 0): solo esos 15 pasan a estar abiertos; el resto sigue en cola.
+    // Una sola tanda (presupuesto 0): solo esos pasan a estar abiertos; el resto sigue en cola.
     const r = await drenarPruebasTimbre({} as never, e.m.DB, {
       zonaId: ZONA,
       servicio: 'moto',
       pais: 'US',
       presupuestoMs: 0,
       esperar: async () => undefined,
+      guardiaMs: 0,
     });
-    expect(r).toMatchObject({ enviadas: TANDA_PRUEBA, tandas: 1, restantes: 25 });
+    expect(r).toMatchObject({ enviadas: TANDA_PRUEBA, tandas: 1, restantes: 40 - TANDA_PRUEBA });
     const { results: ahoraAbiertas } = await e.m.DB.prepare(
       "SELECT COUNT(*) AS n FROM pruebas_timbre WHERE respuesta IS NULL AND expira_en > datetime('now')",
     ).all<{ n: number }>();
     expect(ahoraAbiertas?.[0]?.n).toBe(TANDA_PRUEBA);
     const res = await resultadoPruebaTimbre(e.m.DB, ZONA, 'moto');
-    expect(res.resumen.enCola).toBe(25);
+    expect(res.resumen.enCola).toBe(40 - TANDA_PRUEBA);
     expect(res.trabajando).toBe(true);
   });
 
@@ -238,6 +246,7 @@ describe('C-PRUEBA-TIMBRE-TANDAS: la prueba sale en tandas pequeñas y espaciada
         servicio: 'moto',
         pais: 'US',
         esperar: async () => undefined,
+        guardiaMs: 0,
       });
     const [a, b] = await Promise.all([una(), una()]);
     expect(a.enviadas + b.enviadas).toBe(20);
@@ -246,7 +255,7 @@ describe('C-PRUEBA-TIMBRE-TANDAS: la prueba sale en tandas pequeñas y espaciada
   });
 
   it('el botón no vuelve a anotar a quien sigue en cola, y «continuar» manda lo que faltó', async () => {
-    const e = await ciudad(20);
+    const e = await ciudad(4);
     const avisos = capturarAvisos();
     const probar = (modo: string) =>
       e.m.llamar(
@@ -267,21 +276,57 @@ describe('C-PRUEBA-TIMBRE-TANDAS: la prueba sale en tandas pequeñas y espaciada
       pais: 'US',
       presupuestoMs: 0,
       esperar: async () => undefined,
+      guardiaMs: 0,
     });
     expect(avisos).toHaveLength(TANDA_PRUEBA);
     // Un segundo clic en «Probar» no duplica a nadie (los que esperan su turno cuentan como abiertos).
     const doble = await probar('todos');
     expect(doble.estado).toBe(200);
     expect(doble.datos.enviadas).toBe(0);
-    // «Continuar» (lo pide la pantalla) manda a los 5 que faltaban.
+    // Pasan unos segundos (la guardia de ritmo deja salir la siguiente tanda).
+    await e.m.DB.prepare(
+      "UPDATE pruebas_timbre SET creada_en = datetime('now', '-10 seconds') WHERE aviso_estado <> 'pendiente'",
+    ).run();
+    // «Continuar» (lo pide la pantalla) manda a los que faltaban.
     const sigue = await probar('continuar');
     expect(sigue.estado).toBe(200);
-    expect(avisos).toHaveLength(20);
-    expect(new Set(avisos.map((x) => x.to)).size).toBe(20);
+    expect(avisos).toHaveLength(4);
+    expect(new Set(avisos.map((x) => x.to)).size).toBe(4);
     expect(sigue.datos.resumen.enCola).toBe(0);
   });
 
-  it('una prueba que esperó más de diez minutos en la cola ya no se manda', async () => {
+  it('la guardia de ritmo: si algo salió hace menos de 5 s, ninguna petición reclama otra tanda', async () => {
+    const e = await ciudad(10);
+    const avisos = capturarAvisos();
+    await lanzarPruebaTimbre(e.m.DB, {
+      zonaId: ZONA,
+      servicio: 'moto',
+      modo: 'todos',
+      porId: e.admin.id,
+    });
+    const una = () =>
+      drenarPruebasTimbre({} as never, e.m.DB, {
+        zonaId: ZONA,
+        servicio: 'moto',
+        pais: 'US',
+        presupuestoMs: 0,
+        esperar: async () => undefined,
+      });
+    const primera = await una();
+    expect(primera.enviadas).toBe(TANDA_PRUEBA);
+    // Una segunda pantalla (u otra pasada) justo después: la guardia la frena, el ritmo no se duplica.
+    const segunda = await una();
+    expect(segunda.enviadas).toBe(0);
+    expect(segunda.restantes).toBe(10 - TANDA_PRUEBA);
+    expect(avisos).toHaveLength(TANDA_PRUEBA);
+    await e.m.DB.prepare(
+      "UPDATE pruebas_timbre SET creada_en = datetime('now', '-10 seconds') WHERE aviso_estado <> 'pendiente'",
+    ).run();
+    const tercera = await una();
+    expect(tercera.enviadas).toBe(TANDA_PRUEBA);
+  });
+
+  it('una prueba que esperó más de 40 minutos en la cola ya no se manda', async () => {
     const e = await ciudad(3);
     const avisos = capturarAvisos();
     await lanzarPruebaTimbre(e.m.DB, {
@@ -291,13 +336,14 @@ describe('C-PRUEBA-TIMBRE-TANDAS: la prueba sale en tandas pequeñas y espaciada
       porId: e.admin.id,
     });
     await e.m.DB.prepare(
-      "UPDATE pruebas_timbre SET creada_en = datetime('now', '-11 minutes') WHERE aviso_estado = 'pendiente'",
+      "UPDATE pruebas_timbre SET creada_en = datetime('now', '-41 minutes') WHERE aviso_estado = 'pendiente'",
     ).run();
     const r = await drenarPruebasTimbre({} as never, e.m.DB, {
       zonaId: ZONA,
       servicio: 'moto',
       pais: 'US',
       esperar: async () => undefined,
+      guardiaMs: 0,
     });
     expect(r.enviadas).toBe(0);
     expect(avisos).toHaveLength(0);

@@ -106,7 +106,7 @@ const T = {
     ocupadosDetalle: 'No se les prueba ahora',
     ultimo: (h: string) => `Última prueba: ${h}.`,
     enCola: (n: number) =>
-      `Mandando en tandas de 15, cada pocos segundos: faltan ${n} por recibir su aviso.`,
+      `Mandando de a poco, unos 30 conductores por minuto para no saturar el servicio: faltan ${n} por recibir su aviso.`,
     sinPrueba: 'Todavía no se probó el timbre en esta ciudad hoy.',
     sinConductores: 'Esta ciudad no tiene conductores con este servicio activo.',
     columnas: { conductor: 'Conductor', resultado: 'Resultado', aviso: 'Aviso', app: 'App' },
@@ -131,7 +131,7 @@ const T = {
       aviso_fallo: 'El servicio de avisos no pudo entregarla.',
       sin_aviso: 'Que abra Divoox Driver y toque «Permitir» cuando pida las notificaciones.',
       en_cola:
-        'Le toca en unos segundos: la prueba sale en tandas de 15 para no saturar el servicio.',
+        'Le toca en unos minutos: la prueba sale de a poco (unos 30 conductores por minuto) para no saturar el servicio.',
       ocupado: 'Tiene un viaje o una oferta de verdad: no se le manda la prueba.',
       verificado: '',
     } as Record<EstadoPrueba, string>,
@@ -202,7 +202,7 @@ const T = {
     ocupadosDetalle: 'Not tested right now',
     ultimo: (h: string) => `Last test: ${h}.`,
     enCola: (n: number) =>
-      `Sending in batches of 15, a few seconds apart: ${n} still waiting for their notification.`,
+      `Sending a little at a time, about 30 drivers per minute so the service isn’t overloaded: ${n} still waiting for their notification.`,
     sinPrueba: 'The ring hasn’t been tested in this city today.',
     sinConductores: 'This city has no drivers with this service on.',
     columnas: { conductor: 'Driver', resultado: 'Result', aviso: 'Notification', app: 'App' },
@@ -227,7 +227,7 @@ const T = {
       aviso_fallo: 'The notification service couldn’t deliver it.',
       sin_aviso: 'They should open Divoox Driver and tap “Allow” when it asks for notifications.',
       en_cola:
-        'Their turn comes in a few seconds: the test goes out in batches of 15 so the service isn’t overloaded.',
+        'Their turn comes in a few minutes: the test goes out a little at a time (about 30 drivers per minute) so the service isn’t overloaded.',
       ocupado: 'They have a real ride or offer: the test isn’t sent.',
       verificado: '',
     } as Record<EstadoPrueba, string>,
