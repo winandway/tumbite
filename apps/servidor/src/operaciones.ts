@@ -431,7 +431,7 @@ export async function candidatosParaOperacion(
 }> {
   const { results } = await db
     .prepare(
-      `SELECT e.conductor_id, e.vehiculo_id, e.lat, e.lng, e.puntos,
+      `SELECT e.conductor_id, e.vehiculo_id, e.lat, e.lng, e.puntos, unixepoch(e.ubicacion_en) AS capturada,
               EXISTS (SELECT 1 FROM ofertas_operacion w WHERE w.operacion_id = ? AND w.conductor_id = e.conductor_id) AS visto,
               (e.ubicacion_en > datetime('now', ?)) AS fresca
          FROM conductores_elegibles e
@@ -469,6 +469,7 @@ export async function candidatosParaOperacion(
       lat: number;
       lng: number;
       puntos: number;
+      capturada: number;
       visto: number;
       fresca: number;
     }>();
@@ -486,7 +487,20 @@ export async function candidatosParaOperacion(
   // al único con la app abierta. Ahora se juntan: el km del tiempo real (más fresco) para quien lo
   // ve, el de la base para los demás, y todos por cercanía.
   const enVivo = new Map(
-    (cercanos ?? []).filter((c) => porId.has(c.c)).map((c) => [c.c, c.km] as const),
+    (cercanos ?? [])
+      .filter((c) => {
+        const base = porId.get(c.c);
+        if (!base || !Number.isFinite(c.km) || c.km < 0) return false;
+        // Durante el despliegue gradual el servicio anterior aún responde sin hora.
+        return (
+          c.t == null ||
+          (Number.isFinite(c.t) &&
+            c.t <= Date.now() &&
+            c.t >= base.capturada * 1000 &&
+            c.t >= Date.now() - 120000)
+        );
+      })
+      .map((c) => [c.c, c.km] as const),
   );
   const todos: Candidato[] = results
     .map((r): Candidato => {
