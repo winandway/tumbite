@@ -447,6 +447,64 @@ describe('C-UN-VIAJE-UN-CONDUCTOR · nunca dos conductores con el mismo viaje', 
   });
 });
 
+describe('C-UBICACION-VIAJE-TERMINADO · la ubicación tardía de quien acaba de terminar su viaje', () => {
+  /** El viaje llega a «terminada» por el camino de verdad: llegué, código del pasajero, inicié, terminé. */
+  async function terminado() {
+    const e = await escenario();
+    expect(await e.cond.paso(e.id, 'llegue')).toBe(200);
+    const pin = (await e.m.llamar('GET', '/datos/viajes/actual', undefined, e.cliente.token)).datos
+      .viaje.pin;
+    expect(await e.cond.paso(e.id, 'iniciar', { pin })).toBe(200);
+    expect(await e.cond.paso(e.id, 'terminar')).toBe(200);
+    return e;
+  }
+
+  it('la ubicación (suelta o en lote) con el viaje que él mismo terminó se recibe, nunca `viaje_no_es_tuyo`', async () => {
+    const e = await terminado();
+    const u = await e.comoConductor(e.cond.token, '/datos/repartidor/ubicacion', {
+      ...ORIGEN,
+      viajeId: e.id,
+    });
+    expect(u.estado).toBe(200);
+    expect(u.datos.codigo).not.toBe(CODIGO_VIAJE_NO_ES_TUYO);
+    const lote = await e.comoConductor(e.cond.token, '/datos/repartidor/ubicaciones', {
+      puntos: [ORIGEN, ORIGEN],
+      viajeId: e.id,
+    });
+    expect(lote.estado).toBe(200);
+    expect(lote.datos.codigo).not.toBe(CODIGO_VIAJE_NO_ES_TUYO);
+  });
+
+  it('quien suelta el viaje él mismo tampoco recibe «ya no es tuyo» por su ubicación de después', async () => {
+    const e = await escenario();
+    expect(await e.cond.paso(e.id, 'liberar', { motivo: 'prueba' })).toBe(200);
+    const u = await e.comoConductor(e.cond.token, '/datos/repartidor/ubicacion', {
+      ...ORIGEN,
+      viajeId: e.id,
+    });
+    expect(u.estado).toBe(200);
+  });
+
+  it('no abre la puerta: el viaje cancelado por el pasajero, o el de otro conductor, sigue rechazándose', async () => {
+    const e = await escenario();
+    expect((await e.comoCliente(`/datos/viajes/${e.id}/cancelar`)).estado).toBe(200);
+    const cancelado = await e.comoConductor(e.cond.token, '/datos/repartidor/ubicacion', {
+      ...ORIGEN,
+      viajeId: e.id,
+    });
+    expect(cancelado.estado).toBe(409);
+    expect(cancelado.datos.codigo).toBe(CODIGO_VIAJE_NO_ES_TUYO);
+    const t = await terminado();
+    const otro = await conductorDeMoto(t.m, ORIGEN, 'US-FL-MIAMI', 'carro');
+    const ajeno = await t.comoConductor(otro.token, '/datos/repartidor/ubicacion', {
+      ...ORIGEN,
+      viajeId: t.id,
+    });
+    expect(ajeno.estado).toBe(409);
+    expect(ajeno.datos.codigo).toBe(CODIGO_VIAJE_NO_ES_TUYO);
+  });
+});
+
 describe('C-UN-VIAJE-UN-CONDUCTOR · puntos guardados sin señal, mandados en lote', () => {
   it('el lote del dueño se recibe y la última posición cuenta como señal', async () => {
     const e = await escenario();

@@ -2327,10 +2327,18 @@ const conViaje = { viajeId: z.string().min(8).max(64).optional() };
 
 async function exigirViajeSuyo(db: D1Database, conductorId: string, viajeId: string | undefined) {
   if (!viajeId) return;
+  // C-UBICACION-VIAJE-TERMINADO (18 dic 2026): el viaje que el MISMO conductor terminó, o que él mismo
+  // soltó, también es suyo para su ubicación. La que sale justo después de «terminar» o de «soltar» (la
+  // de primer plano y la de fondo) todavía lleva su id; rechazarla sacaba, encima de «Viaje completado»,
+  // la pantalla roja «Este viaje ya no es tuyo». Se recibe como una ubicación más. El cancelado por el
+  // pasajero y el de otro conductor siguen rechazándose.
   const es = await db
     .prepare(
-      `SELECT 1 FROM operaciones WHERE id = ? AND conductor_id = ?
-          AND estado_general IN ('asignada', 'en_curso')`,
+      `SELECT 1 FROM operaciones o WHERE o.id = ?1
+          AND ((o.conductor_id = ?2 AND o.estado_general IN ('asignada', 'en_curso', 'terminada'))
+            OR EXISTS (SELECT 1 FROM asignaciones_operacion a
+                        WHERE a.operacion_id = o.id AND a.conductor_id = ?2
+                          AND a.resultado IN ('completada', 'liberada_conductor')))`,
     )
     .bind(viajeId, conductorId)
     .first();
