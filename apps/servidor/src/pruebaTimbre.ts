@@ -41,15 +41,24 @@ export const SEGUNDOS_MINIMOS_ENTRE_REPETICIONES = 60;
  * C-PRUEBA-TIMBRE-TANDAS (17 dic 2026, emergencia): la prueba sale en TANDAS PEQUEÑAS Y ESPACIADAS.
  * El 17 dic una prueba a 84 conductores en un solo golpe dio 128 «D1 DB is overloaded»: cada aviso
  * hace despertar a la app del conductor (ubicación, saldo, dispositivo) y los 84 celulares pegaron en el
- * mismo segundo. Ahora salen `TANDA_PRUEBA` cada `PAUSA_ENTRE_TANDAS_MS`, y cada fila se escribe y se
+ * mismo segundo. Ahora salen `TANDA_PRUEBA` cada `PAUSA_ENTRE_TANDAS_MS` (30 por minuto), y cada fila se escribe y se
  * avisa recién cuando le toca su tanda.
  */
-export const TANDA_PRUEBA = 15;
-export const PAUSA_ENTRE_TANDAS_MS = 3000;
+export const TANDA_PRUEBA = 3;
+export const PAUSA_ENTRE_TANDAS_MS = 6000;
+/**
+ * C-BASE-CARGA (18 dic 2026, sesión «base que se cae»): lo que la base aguanta de teléfonos que abren Driver
+ * a la vez es unos 30 por minuto (tres tandas de 15 cada 3 s tumbaron la base 30 a 40 segundos). Este es
+ * el tope de ESTA pieza (3 cada 6 s = 30 por minuto); si el tope único de `despertarConTope.ts` llega a
+ * main, esta constante se reemplaza por esa.
+ */
+export const TOPE_DESPERTAR_POR_MINUTO = Math.round(
+  (TANDA_PRUEBA * 60_000) / PAUSA_ENTRE_TANDAS_MS,
+);
 /** Cuánto trabaja una petición en segundo plano (waitUntil aguanta unos 30 s): lo que falte sigue en la siguiente. */
 export const PRESUPUESTO_DRENAJE_MS = 25_000;
 /** Una prueba que no alcanzó su turno en tanto tiempo se da por no enviada (nadie recibe un timbre viejo). */
-export const MINUTOS_MAXIMOS_EN_COLA = 10;
+export const MINUTOS_MAXIMOS_EN_COLA = 40;
 /** La pantalla no relee la lista pesada de conductores más seguido que esto (la pregunta sale de memoria). */
 export const SEGUNDOS_CACHE_LISTA = 30;
 
@@ -289,7 +298,7 @@ export async function resultadoPruebaTimbre(
       (f) =>
         f.aviso_estado === 'enviando' ||
         (f.aviso_estado !== 'pendiente' &&
-          Date.now() - Date.parse(`${f.creada_en.replace(' ', 'T')}Z`) < 10_000),
+          Date.now() - Date.parse(`${f.creada_en.replace(' ', 'T')}Z`) < 15_000),
     ),
     resumen: {
       total: filas.length,
@@ -411,6 +420,8 @@ export type ResultadoDrenaje = { enviadas: number; tandas: number; restantes: nu
  *   su aviso y su vigencia (la de una oferta real);
  * - manda sus avisos de uno en uno, por el mismo camino de una oferta real;
  * - anota el resultado y los recibos de Expo en UN solo lote.
+ * - GUARDIA: si CUALQUIER prueba (de cualquier ciudad) salió hace menos de `guardiaMs`, nadie reclama:
+ *   dos pantallas abiertas o dos pasadas a la vez no duplican el ritmo (C-BASE-CARGA: 30 por minuto).
  * Nunca más de `2 × tamano` escrituras en una misma sentencia o lote.
  */
 export async function drenarPruebasTimbre(
@@ -423,6 +434,8 @@ export async function drenarPruebasTimbre(
     tamano?: number;
     pausaMs?: number;
     presupuestoMs?: number;
+    /** Nadie reclama una tanda si CUALQUIER prueba salió hace menos de esto (dos pantallas abiertas no duplican el ritmo). */
+    guardiaMs?: number;
     esperar?: (ms: number) => Promise<void>;
     ahora?: () => number;
   },
@@ -432,6 +445,7 @@ export async function drenarPruebasTimbre(
   const presupuestoMs = a.presupuestoMs ?? PRESUPUESTO_DRENAJE_MS;
   const esperar = a.esperar ?? ((ms: number) => new Promise<void>((r) => setTimeout(r, ms)));
   const ahora = a.ahora ?? Date.now;
+  const guardiaSeg = Math.max(0, Math.floor((a.guardiaMs ?? pausaMs - 1000) / 1000));
   const inicio = ahora();
   const ajustes = await leerSegundosOferta(db);
   const segundos = segundosOfertaOperacion(a.servicio, a.pais, ajustes);
@@ -451,10 +465,13 @@ export async function drenarPruebasTimbre(
         `UPDATE pruebas_timbre SET aviso_estado = 'enviando', creada_en = datetime('now'), expira_en = datetime('now', ?4)
           WHERE id IN (SELECT id FROM pruebas_timbre
                         WHERE zona_id = ?1 AND servicio_id = ?2 AND aviso_estado = 'pendiente'
+                          AND (?5 = 0 OR NOT EXISTS (SELECT 1 FROM pruebas_timbre
+                                WHERE aviso_estado IN ('enviando', 'enviado', 'no_enviado', 'sin_telefono')
+                                  AND creada_en > datetime('now', '-' || ?5 || ' seconds')))
                         ORDER BY creada_en, id LIMIT ?3)
           RETURNING id, conductor_id`,
       )
-      .bind(a.zonaId, a.servicio, tamano, `+${segundos} seconds`)
+      .bind(a.zonaId, a.servicio, tamano, `+${segundos} seconds`, guardiaSeg)
       .all<{ id: string; conductor_id: string }>();
     const tanda = results ?? [];
     if (!tanda.length) break;

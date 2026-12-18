@@ -367,6 +367,12 @@ describe('C-PRUEBA-TIMBRE: cuidados', () => {
     const abierta = await probar(e, 'faltan');
     expect(abierta.datos.enviadas).toBe(0);
     // Vence la del que no respondió y pasa un rato: ahora sí, solo a él.
+    // (La guardia de ritmo de las tandas deja salir una nueva pasados unos segundos de la última.)
+    await e.m.DB.prepare(
+      "UPDATE pruebas_timbre SET creada_en = datetime('now', '-30 seconds') WHERE conductor_id <> ?",
+    )
+      .bind(falta.id)
+      .run();
     await e.m.DB.prepare(
       "UPDATE pruebas_timbre SET expira_en = datetime('now', '-5 minutes'), creada_en = datetime('now', '-6 minutes') WHERE conductor_id = ?",
     )

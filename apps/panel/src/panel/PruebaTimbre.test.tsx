@@ -209,7 +209,9 @@ describe('C-PRUEBA-TIMBRE: la pantalla de la prueba', () => {
       const llamadas = servidor(EN_COLA);
       render(<PruebaTimbre zona="VE-EVG" idioma="es" />);
       expect(await screen.findByText('Marta Uzcátegui')).toBeInTheDocument();
-      expect(screen.getByTestId('prueba-cola').textContent).toMatch(/tandas de 15.*faltan 2/);
+      expect(screen.getByTestId('prueba-cola').textContent).toMatch(
+        /30 conductores por minuto.*faltan 2/,
+      );
       expect(screen.getAllByText('En cola').length).toBeGreaterThanOrEqual(2);
       await waitFor(() =>
         expect(
