@@ -1196,6 +1196,7 @@ commit regenera este índice solo (C-CANDADOS-UN-ARCHIVO).
 - [C-RUTA-SIN-BARRA](docs/candados/C-RUTA-SIN-BARRA.md) · C-RUTA-SIN-BARRA (31 oct 2026) — todos los países
 - [C-RUTAS-SIN-ARROBA](docs/candados/C-RUTAS-SIN-ARROBA.md) · C-RUTAS-SIN-ARROBA (LAN-6, 3 nov 2026). Todos los países.
 - [C-SALDO-BIENVENIDA](docs/candados/C-SALDO-BIENVENIDA.md) · C-SALDO-BIENVENIDA · «<Ciudad>: X de Saldo Divoox a cada cliente nuevo» al confirmar el celular (26 nov 2026, Richard: «si se registran de manera masiva… va a haber usuarios al que no le vamos a agregar porque se nos olvidó») — todos los países, por ciudad; NACE APAGADA · servidor y panel (Configuración)
+- [C-SALDO-CENTIMO](docs/candados/C-SALDO-CENTIMO.md) · C-SALDO-CENTIMO · el saldo del conductor se compara céntimo a céntimo con el cálculo congelado (18 dic 2026, Gerencia) — todos los países · servidor
 - [C-SALDO-CLIENTE](docs/candados/C-SALDO-CLIENTE.md) · C-SALDO-CLIENTE (25 nov 2026) — Venezuela: el Saldo Divoox del pasajero
 - [C-SALDO-CONDUCTOR](docs/candados/C-SALDO-CONDUCTOR.md) · C-SALDO-CONDUCTOR · Saldo de conductores: vista por ciudad, carga manual y regalo de arranque (17 nov 2026) — todos los países con prepago, piloto Venezuela
 - [C-SALDO-EN-INICIO](docs/candados/C-SALDO-EN-INICIO.md) · C-SALDO-EN-INICIO · El saldo prepago del conductor a la vista en el inicio de Driver (paquete 12, 19 nov 2026) — Venezuela (países con prepago); en EE. UU. no aplica
