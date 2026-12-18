@@ -1,5 +1,5 @@
 import { calcularComision, comisionEstimada, tarifaUnitaria } from '@tumbite/compartido';
-import { CUENTA_TUMBITE, sentenciaLibro } from '../internacional/libro';
+import { CUENTA_TUMBITE, sentenciaLibro, escribirEnLibro } from '../internacional/libro';
 import { ErrorDatos } from '../validar';
 import { cuentaEmpresa, empresaFinanciera, saldoEmpresa, sentenciasComprobante } from './billetera';
 import { politicaVigente } from './politicas';
@@ -156,37 +156,35 @@ export async function reservarCobroRuta(
   // si salió; la ficha solo si se apartó. El índice único de la ficha impide dos reservas por ruta.
   await db
     .batch([
-      db
-        .prepare(
-          `INSERT OR IGNORE INTO libro (id, cuenta_id, bolsillo, pais, moneda, monto, concepto, referencia)
+      escribirEnLibro(
+        db,
+        `INSERT OR IGNORE INTO libro (id, cuenta_id, bolsillo, pais, moneda, monto, concepto, referencia)
            SELECT ?1, ?2, 'prepago', ?3, ?4, ?5, ?6, ?7
             WHERE (SELECT COALESCE(SUM(monto), 0) FROM libro WHERE cuenta_id = ?2 AND bolsillo = 'prepago' AND pais = ?3 AND moneda = ?4) >= ?8`,
-        )
-        .bind(
-          crypto.randomUUID(),
-          cuenta,
-          e.pais,
-          e.moneda,
-          -estimado,
-          k.reserva,
-          `cobro:${id}:reserva:prepago`,
-          estimado,
-        ),
-      db
-        .prepare(
-          `INSERT OR IGNORE INTO libro (id, cuenta_id, bolsillo, pais, moneda, monto, concepto, referencia)
+      ).bind(
+        crypto.randomUUID(),
+        cuenta,
+        e.pais,
+        e.moneda,
+        -estimado,
+        k.reserva,
+        `cobro:${id}:reserva:prepago`,
+        estimado,
+      ),
+      escribirEnLibro(
+        db,
+        `INSERT OR IGNORE INTO libro (id, cuenta_id, bolsillo, pais, moneda, monto, concepto, referencia)
            SELECT ?1, ?2, 'reservado', ?3, ?4, ?5, ?6, ?7 WHERE EXISTS (SELECT 1 FROM libro WHERE referencia = ?8)`,
-        )
-        .bind(
-          crypto.randomUUID(),
-          cuenta,
-          e.pais,
-          e.moneda,
-          estimado,
-          k.reserva,
-          `cobro:${id}:reserva:reservado`,
-          `cobro:${id}:reserva:prepago`,
-        ),
+      ).bind(
+        crypto.randomUUID(),
+        cuenta,
+        e.pais,
+        e.moneda,
+        estimado,
+        k.reserva,
+        `cobro:${id}:reserva:reservado`,
+        `cobro:${id}:reserva:prepago`,
+      ),
       fila,
     ])
     .catch(traducirCobro);
@@ -316,26 +314,24 @@ export function sentenciasCobroEntrega(
 ): D1PreparedStatement[] {
   const lista = JSON.stringify(paqueteIds);
   return [
-    db
-      .prepare(
-        `INSERT OR IGNORE INTO libro (id, cuenta_id, bolsillo, pais, moneda, monto, concepto, referencia)
+    escribirEnLibro(
+      db,
+      `INSERT OR IGNORE INTO libro (id, cuenta_id, bolsillo, pais, moneda, monto, concepto, referencia)
          SELECT lower(hex(randomblob(16))), 'empresa:' || c.empresa_id, 'reservado', c.pais, c.moneda, -c.tarifa_unitaria,
                 'comision_flex:' || c.id, 'comision_flex_paquete:' || p.id || ':reservado'
            FROM json_each(?1) j
            JOIN paquetes p ON p.id = j.value AND p.estado = 'entregado'
            JOIN flex_cobros_ruta c ON c.ruta_id = ?2 AND c.estado = 'reservada' AND c.tarifa_unitaria > 0`,
-      )
-      .bind(lista, rutaId),
-    db
-      .prepare(
-        `INSERT OR IGNORE INTO libro (id, cuenta_id, bolsillo, pais, moneda, monto, concepto, referencia)
+    ).bind(lista, rutaId),
+    escribirEnLibro(
+      db,
+      `INSERT OR IGNORE INTO libro (id, cuenta_id, bolsillo, pais, moneda, monto, concepto, referencia)
          SELECT lower(hex(randomblob(16))), ?3, 'comisiones', l.pais, l.moneda, -l.monto, 'comision_flex_paquete',
                 'comision_flex_paquete:' || j.value || ':divoox'
            FROM json_each(?1) j
            JOIN libro l ON l.referencia = 'comision_flex_paquete:' || j.value || ':reservado'
            JOIN flex_cobros_ruta c ON c.ruta_id = ?2 AND l.concepto = 'comision_flex:' || c.id`,
-      )
-      .bind(lista, rutaId, CUENTA_TUMBITE),
+    ).bind(lista, rutaId, CUENTA_TUMBITE),
   ];
 }
 

@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { MONEDA_SALDO_DIVOOX, formatearMonto } from '@tumbite/compartido';
 import type { Env } from './env';
-import { CUENTA_TUMBITE } from './internacional/libro';
+import { CUENTA_TUMBITE, escribirEnLibro } from './internacional/libro';
 import { notificar } from './notificaciones';
 import { ErrorDatos } from './validar';
 import { cobrarDeudasConSaldo, cargarSaldoCliente } from './saldoCliente';
@@ -146,28 +146,26 @@ export async function acreditarCancelacion(
   const ref = `cancelacion-credito:${d.id}`;
   const pais = d.pais ?? 'VE';
   const [ins] = await db.batch([
-    db
-      .prepare(
-        `INSERT INTO libro (id, cuenta_id, bolsillo, pais, moneda, monto, concepto, referencia)
+    escribirEnLibro(
+      db,
+      `INSERT INTO libro (id, cuenta_id, bolsillo, pais, moneda, monto, concepto, referencia)
          SELECT ?, ?, 'prepago', ?, ?, ?, 'regalo_cancelacion', ?
           WHERE NOT EXISTS (SELECT 1 FROM libro WHERE referencia = ?)`,
-      )
-      .bind(crypto.randomUUID(), d.conductor_id, pais, d.moneda, d.monto, ref, ref),
-    db
-      .prepare(
-        `INSERT INTO libro (id, cuenta_id, bolsillo, pais, moneda, monto, concepto, referencia)
+    ).bind(crypto.randomUUID(), d.conductor_id, pais, d.moneda, d.monto, ref, ref),
+    escribirEnLibro(
+      db,
+      `INSERT INTO libro (id, cuenta_id, bolsillo, pais, moneda, monto, concepto, referencia)
          SELECT ?, ?, 'comisiones', ?, ?, ?, 'credito_cancelacion', ?
           WHERE NOT EXISTS (SELECT 1 FROM libro WHERE referencia = ?)`,
-      )
-      .bind(
-        crypto.randomUUID(),
-        CUENTA_TUMBITE,
-        pais,
-        d.moneda,
-        -d.monto,
-        `${ref}:divoox`,
-        `${ref}:divoox`,
-      ),
+    ).bind(
+      crypto.randomUUID(),
+      CUENTA_TUMBITE,
+      pais,
+      d.moneda,
+      -d.monto,
+      `${ref}:divoox`,
+      `${ref}:divoox`,
+    ),
   ]);
   if (!ins?.meta.changes) return false;
   if (env && avisar)
@@ -289,22 +287,21 @@ export async function anularDeudaPasajero(
       )
       .bind(nuevoId(), ref, `deuda-viaje:${d.id}:anulada`),
     // Divoox deshace lo que había recuperado de ese conductor.
-    db
-      .prepare(
-        `INSERT INTO libro (id, cuenta_id, bolsillo, pais, moneda, monto, concepto, referencia, autor_id)
+    escribirEnLibro(
+      db,
+      `INSERT INTO libro (id, cuenta_id, bolsillo, pais, moneda, monto, concepto, referencia, autor_id)
          SELECT ?1, ?2, 'comisiones', ?3, ?4, -l.monto, 'cancelacion_recuperada_anulada', ?6, ?7
            FROM libro l
           WHERE l.referencia = ?5 AND NOT EXISTS (SELECT 1 FROM libro x WHERE x.referencia = ?6)`,
-      )
-      .bind(
-        crypto.randomUUID(),
-        CUENTA_TUMBITE,
-        pais,
-        d.moneda,
-        `${ref}:recuperada`,
-        `${ref}:recuperada:anulada`,
-        p.autorId,
-      ),
+    ).bind(
+      crypto.randomUUID(),
+      CUENTA_TUMBITE,
+      pais,
+      d.moneda,
+      `${ref}:recuperada`,
+      `${ref}:recuperada:anulada`,
+      p.autorId,
+    ),
     db
       .prepare(
         `INSERT INTO auditoria_admin (actor_id, accion, objeto, antes_json, despues_json)

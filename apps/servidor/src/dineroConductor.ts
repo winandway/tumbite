@@ -1,4 +1,4 @@
-import { saldoLibro } from './internacional/libro';
+import { saldoLibro, escribirEnLibro } from './internacional/libro';
 import { sqlRetirable } from './retirable';
 import { ErrorDatos } from './validar';
 
@@ -122,23 +122,22 @@ export async function devolverAGanancias(
   const antes = await saldoLibro(db, d.conductorId, 'prepago', carga.pais, carga.moneda);
   const [libro] = await db.batch([
     // Sale del saldo SOLO si alcanza y si este traspaso no se devolvió antes (referencia única).
-    db
-      .prepare(
-        `INSERT OR IGNORE INTO libro (id, cuenta_id, bolsillo, pais, moneda, monto, concepto, referencia, autor_id)
+    escribirEnLibro(
+      db,
+      `INSERT OR IGNORE INTO libro (id, cuenta_id, bolsillo, pais, moneda, monto, concepto, referencia, autor_id)
          SELECT ?1, ?2, 'prepago', ?3, ?4, ?5, 'devolucion_a_ganancias', ?6, ?7
           WHERE (SELECT COALESCE(SUM(monto), 0) FROM libro
                   WHERE cuenta_id = ?2 AND bolsillo = 'prepago' AND pais = ?3 AND moneda = ?4) >= ?8`,
-      )
-      .bind(
-        crypto.randomUUID(),
-        d.conductorId,
-        carga.pais,
-        carga.moneda,
-        -monto,
-        refLibro(carga.id),
-        d.autorId,
-        monto,
-      ),
+    ).bind(
+      crypto.randomUUID(),
+      d.conductorId,
+      carga.pais,
+      carga.moneda,
+      -monto,
+      refLibro(carga.id),
+      d.autorId,
+      monto,
+    ),
     // Entra a sus ganancias solo si la pata del saldo existe, y una sola vez.
     db
       .prepare(

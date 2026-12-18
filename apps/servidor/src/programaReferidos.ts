@@ -4,7 +4,7 @@ import type { Env } from './env';
 import { telefonoCanonico } from '@tumbite/compartido';
 import { ErrorDatos } from './validar';
 import { paisDeZona } from './internacional/paises';
-import { CUENTA_TUMBITE } from './internacional/libro';
+import { CUENTA_TUMBITE, escribirEnLibro } from './internacional/libro';
 import { miCodigo } from './referidos';
 import { socioDeCodigo } from './socioFlota';
 
@@ -753,12 +753,11 @@ async function darPremio(
   const acreditar: D1PreparedStatement[] = [];
   if (forma === 'saldo') {
     acreditar.push(
-      db
-        .prepare(
-          `INSERT OR IGNORE INTO libro (id, cuenta_id, bolsillo, pais, moneda, monto, concepto, referencia)
+      escribirEnLibro(
+        db,
+        `INSERT OR IGNORE INTO libro (id, cuenta_id, bolsillo, pais, moneda, monto, concepto, referencia)
            SELECT ?, ?, 'prepago', ?, ?, ?, 'premio_referido', ? WHERE ${nacio}`,
-        )
-        .bind(crypto.randomUUID(), p.beneficiarioId, pais, moneda, monto, ref, id),
+      ).bind(crypto.randomUUID(), p.beneficiarioId, pais, moneda, monto, ref, id),
     );
   } else if (forma === 'credito') {
     acreditar.push(
@@ -835,12 +834,11 @@ async function darPremio(
       ),
     ...acreditar,
     // El gasto de Divoox en referidos, en su libro (contrapartida), una vez por premio.
-    db
-      .prepare(
-        `INSERT OR IGNORE INTO libro (id, cuenta_id, bolsillo, pais, moneda, monto, concepto, referencia)
+    escribirEnLibro(
+      db,
+      `INSERT OR IGNORE INTO libro (id, cuenta_id, bolsillo, pais, moneda, monto, concepto, referencia)
          SELECT ?, ?, 'comisiones', ?, ?, ?, 'premio_referido_pagado', ? WHERE ${nacio}`,
-      )
-      .bind(crypto.randomUUID(), CUENTA_TUMBITE, pais, moneda, -monto, `${ref}:divoox`, id),
+    ).bind(crypto.randomUUID(), CUENTA_TUMBITE, pais, moneda, -monto, `${ref}:divoox`, id),
   ]);
   if (ins?.meta.changes) return { monto, motivo: 'dado' };
   const f = await db

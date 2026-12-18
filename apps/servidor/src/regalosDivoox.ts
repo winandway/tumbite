@@ -6,7 +6,7 @@ import {
   telefonoCanonico,
 } from '@tumbite/compartido';
 import { ErrorDatos } from './validar';
-import { CUENTA_TUMBITE } from './internacional/libro';
+import { CUENTA_TUMBITE, escribirEnLibro } from './internacional/libro';
 import { metrosEntre } from '@tumbite/compartido';
 import {
   type MedidasViaje,
@@ -504,25 +504,24 @@ export async function cerrarRegalo(
   }
   const ref = `regalo-divoox:${u.id}`;
   const libro = (cuenta: string, valor: number, concepto: string, referencia: string) =>
-    db
-      .prepare(
-        `INSERT OR IGNORE INTO libro (id, cuenta_id, bolsillo, pais, moneda, monto, concepto, pedido_id, referencia, autor_id)
+    escribirEnLibro(
+      db,
+      `INSERT OR IGNORE INTO libro (id, cuenta_id, bolsillo, pais, moneda, monto, concepto, pedido_id, referencia, autor_id)
          SELECT ?, ?, ?, ?, ?, ?, ?, ?, ?, NULL
           WHERE EXISTS (SELECT 1 FROM usos_cupon_divoox WHERE id = ? AND estado = 'cobrado' AND conductor_id = ?)`,
-      )
-      .bind(
-        crypto.randomUUID(),
-        cuenta,
-        'comisiones',
-        u.pais,
-        u.moneda,
-        valor,
-        concepto,
-        p.pedidoId ?? null,
-        referencia,
-        u.id,
-        p.conductorId,
-      );
+    ).bind(
+      crypto.randomUUID(),
+      cuenta,
+      'comisiones',
+      u.pais,
+      u.moneda,
+      valor,
+      concepto,
+      p.pedidoId ?? null,
+      referencia,
+      u.id,
+      p.conductorId,
+    );
   const [cierre] = await db.batch([
     db
       .prepare(

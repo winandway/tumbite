@@ -1,3 +1,4 @@
+import { escribirEnLibro } from './internacional/libro';
 /**
  * C-REGALO-CONDUCTOR-TOPE-VENCE (26 nov 2026, Richard: «el conductor que se registre nuevo, de forma
  * automática se le cargan sus $5», 50 USD al día por ciudad, 30 días si no se usan) — todos los
@@ -18,9 +19,9 @@
  * No importa nada del libro ni del saldo, para que el libro la pueda meter en sus lotes.
  */
 export function sentenciaVencerRegaloConductor(db: D1Database, conductorId: string) {
-  return db
-    .prepare(
-      `INSERT OR IGNORE INTO libro (id, cuenta_id, bolsillo, pais, moneda, monto, concepto, referencia)
+  return escribirEnLibro(
+    db,
+    `INSERT OR IGNORE INTO libro (id, cuenta_id, bolsillo, pais, moneda, monto, concepto, referencia)
        SELECT lower(hex(randomblob(16))), v.conductor_id, 'prepago', v.pais, v.moneda,
               -MIN(MAX(0, v.monto - MAX(0, v.usado)), MAX(0, v.saldo)),
               'vence_regalo_nuevo', 'vence-regalo:' || v.id
@@ -39,8 +40,7 @@ export function sentenciaVencerRegaloConductor(db: D1Database, conductorId: stri
               AND c.vence_en IS NOT NULL AND c.vence_en <= datetime('now')
               AND NOT EXISTS (SELECT 1 FROM libro x WHERE x.referencia = 'vence-regalo:' || c.id)
          ) v`,
-    )
-    .bind(conductorId);
+  ).bind(conductorId);
 }
 
 export async function vencerRegaloConductor(db: D1Database, conductorId: string) {

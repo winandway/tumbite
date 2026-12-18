@@ -1,3 +1,4 @@
+import { escribirEnLibro } from './libro';
 import { ErrorDatos } from '../validar';
 import { topesSaldoDe } from '../saldoConductores';
 import { comisionRestauranteDe, cuentaRestaurante, saldoRestaurante } from './pagoComida';
@@ -207,23 +208,22 @@ export async function acreditarRecargaRestaurante(db: D1Database, id: string, au
           WHERE id = ? AND estado = 'pendiente'`,
       )
       .bind(autorId, token, id),
-    db
-      .prepare(
-        `INSERT OR IGNORE INTO libro (id, cuenta_id, bolsillo, pais, moneda, monto, concepto, referencia, autor_id)
+    escribirEnLibro(
+      db,
+      `INSERT OR IGNORE INTO libro (id, cuenta_id, bolsillo, pais, moneda, monto, concepto, referencia, autor_id)
          SELECT ?, ?, 'prepago', ?, ?, ?, 'recarga_restaurante', ?, ?
           WHERE EXISTS (SELECT 1 FROM recargas_restaurante WHERE id = ? AND revision_token = ?)`,
-      )
-      .bind(
-        crypto.randomUUID(),
-        cuentaRestaurante(r.restaurante_id),
-        r.pais,
-        r.moneda,
-        r.monto,
-        `recarga-restaurante:${id}`,
-        autorId,
-        id,
-        token,
-      ),
+    ).bind(
+      crypto.randomUUID(),
+      cuentaRestaurante(r.restaurante_id),
+      r.pais,
+      r.moneda,
+      r.monto,
+      `recarga-restaurante:${id}`,
+      autorId,
+      id,
+      token,
+    ),
   ]);
   if (!res[0]?.meta.changes)
     throw new ErrorDatos('Esa recarga ya no está pendiente.', undefined, 409);
@@ -277,22 +277,21 @@ export async function cargarSaldoRestaurante(
         p.comprobante.slice(0, 80),
         p.autorId,
       ),
-    db
-      .prepare(
-        `INSERT OR IGNORE INTO libro (id, cuenta_id, bolsillo, pais, moneda, monto, concepto, referencia, autor_id)
+    escribirEnLibro(
+      db,
+      `INSERT OR IGNORE INTO libro (id, cuenta_id, bolsillo, pais, moneda, monto, concepto, referencia, autor_id)
          SELECT ?, ?, 'prepago', ?, ?, ?, 'carga_manual_restaurante', ?, ?
           WHERE EXISTS (SELECT 1 FROM cargas_saldo_restaurante WHERE id = ?)`,
-      )
-      .bind(
-        crypto.randomUUID(),
-        cuentaRestaurante(p.rid),
-        r.pais,
-        r.moneda,
-        p.monto,
-        `carga-saldo-restaurante:${id}`,
-        p.autorId,
-        id,
-      ),
+    ).bind(
+      crypto.randomUUID(),
+      cuentaRestaurante(p.rid),
+      r.pais,
+      r.moneda,
+      p.monto,
+      `carga-saldo-restaurante:${id}`,
+      p.autorId,
+      id,
+    ),
   ]);
   return { cargaId: id, saldo: await saldoRestaurante(db, p.rid, r.pais, r.moneda) };
 }

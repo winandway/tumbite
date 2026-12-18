@@ -1,5 +1,5 @@
 import { zonaRealSql } from './cuentaPais';
-import { sentenciaLibro } from './internacional/libro';
+import { sentenciaLibro, escribirEnLibro } from './internacional/libro';
 
 /**
  * C-SALDO-SIGUE-AL-CONDUCTOR (11 dic 2026, emergencia de Richard: «que le agregue esos $5 a las
@@ -87,13 +87,12 @@ export async function traerSaldoAlPaisActual(
         concepto: 'traslado_pais_sale',
         referencia: `${ref}:sale`,
       }),
-      db
-        .prepare(
-          `INSERT OR IGNORE INTO libro (id, cuenta_id, bolsillo, pais, moneda, monto, concepto, referencia)
+      escribirEnLibro(
+        db,
+        `INSERT OR IGNORE INTO libro (id, cuenta_id, bolsillo, pais, moneda, monto, concepto, referencia)
            SELECT ?, ?, 'prepago', ?, ?, ?, 'traslado_pais_entra', ?
             WHERE EXISTS (SELECT 1 FROM libro WHERE referencia = ?)`,
-        )
-        .bind(crypto.randomUUID(), f.id, f.hacia, f.moneda, monto, `${ref}:entra`, `${ref}:sale`),
+      ).bind(crypto.randomUUID(), f.id, f.hacia, f.moneda, monto, `${ref}:entra`, `${ref}:sale`),
     ]);
     movidos.push({ id: f.id, desde: f.desde, hacia: f.hacia, monto });
   }

@@ -1,3 +1,4 @@
+import { escribirEnLibro } from './internacional/libro';
 import { z } from 'zod';
 import { formatearMonto } from '@tumbite/compartido';
 import { avisarPorWhatsapp, primerNombre } from './avisosWhatsapp';
@@ -232,13 +233,12 @@ export async function pagarMetas(env: Env | undefined, db: D1Database, soloCondu
                 AND (m.tope_ganadores IS NULL OR (SELECT COUNT(*) FROM metas_bono_premios p WHERE p.meta_id = m.id) < m.tope_ganadores)`,
           )
           .bind(m.id, g.id),
-        db
-          .prepare(
-            `INSERT OR IGNORE INTO libro (id, cuenta_id, bolsillo, pais, moneda, monto, concepto, referencia)
+        escribirEnLibro(
+          db,
+          `INSERT OR IGNORE INTO libro (id, cuenta_id, bolsillo, pais, moneda, monto, concepto, referencia)
              SELECT ?1, ?2, 'prepago', ?3, ?4, p.monto, 'bono_meta', ?5
                FROM metas_bono_premios p WHERE p.meta_id = ?6 AND p.conductor_id = ?2`,
-          )
-          .bind(nuevoId(), g.id, pais, m.moneda, referencia, m.id),
+        ).bind(nuevoId(), g.id, pais, m.moneda, referencia, m.id),
       ]);
       if (!premio?.meta.changes) continue;
       pagados++;

@@ -7,7 +7,7 @@ import {
 import type { Env } from './env';
 import { nuevoId } from './cripto';
 import { ErrorDatos } from './validar';
-import { CUENTA_TUMBITE } from './internacional/libro';
+import { CUENTA_TUMBITE, escribirEnLibro } from './internacional/libro';
 import { notificar } from './notificaciones';
 import { detalleParaConductor, detalleRevision, type MotivoRevision } from './viajeReal';
 import { medirViajeReal } from './regalosDivoox';
@@ -294,21 +294,20 @@ export async function cargarSaldoCliente(
     // Divoox (bolsillo «directo», concepto propio), aparte de los regalos, en el mismo lote.
     ...(p.motivo === 'prepago'
       ? [
-          db
-            .prepare(
-              `INSERT OR IGNORE INTO libro (id, cuenta_id, bolsillo, pais, moneda, monto, concepto, referencia, autor_id)
+          escribirEnLibro(
+            db,
+            `INSERT OR IGNORE INTO libro (id, cuenta_id, bolsillo, pais, moneda, monto, concepto, referencia, autor_id)
                SELECT ?, ?, 'directo', ?, '${MONEDA_SALDO_DIVOOX}', ?, 'saldo_cliente_prepago_recibido', ?, ?
                 WHERE EXISTS (SELECT 1 FROM saldo_cliente_movimientos WHERE id = ?)`,
-            )
-            .bind(
-              crypto.randomUUID(),
-              CUENTA_TUMBITE,
-              pais,
-              p.monto,
-              `saldo-cliente-prepago:${id}`,
-              p.autorId,
-              id,
-            ),
+          ).bind(
+            crypto.randomUUID(),
+            CUENTA_TUMBITE,
+            pais,
+            p.monto,
+            `saldo-cliente-prepago:${id}`,
+            p.autorId,
+            id,
+          ),
         ]
       : []),
   ]);
@@ -424,20 +423,18 @@ export async function cobrarDeudasConSaldo(db: D1Database, clienteId: string): P
         // para trabajar; lo que el cliente paga ahora vuelve a Divoox. Lo que salió de su PREPAGO es
         // dinero que Divoox ya recibió (entra a comisiones); lo que salió de un regalo de Divoox no mueve
         // caja (el regalo cubrió el crédito).
-        db
-          .prepare(
-            `INSERT OR IGNORE INTO libro (id, cuenta_id, bolsillo, pais, moneda, monto, concepto, referencia, autor_id)
+        escribirEnLibro(
+          db,
+          `INSERT OR IGNORE INTO libro (id, cuenta_id, bolsillo, pais, moneda, monto, concepto, referencia, autor_id)
              SELECT ?, ?, 'directo', ?, '${MONEDA_SALDO_DIVOOX}', ?, 'saldo_cliente_prepago_usado', ?, NULL
               WHERE ? > 0 AND ${hay}`,
-          )
-          .bind(crypto.randomUUID(), CUENTA_TUMBITE, pais, -prepago, `${ref}:prepago`, prepago),
-        db
-          .prepare(
-            `INSERT OR IGNORE INTO libro (id, cuenta_id, bolsillo, pais, moneda, monto, concepto, referencia, autor_id)
+        ).bind(crypto.randomUUID(), CUENTA_TUMBITE, pais, -prepago, `${ref}:prepago`, prepago),
+        escribirEnLibro(
+          db,
+          `INSERT OR IGNORE INTO libro (id, cuenta_id, bolsillo, pais, moneda, monto, concepto, referencia, autor_id)
              SELECT ?, ?, 'comisiones', ?, '${MONEDA_SALDO_DIVOOX}', ?, 'cancelacion_recuperada', ?, NULL
               WHERE ? > 0 AND ${hay}`,
-          )
-          .bind(crypto.randomUUID(), CUENTA_TUMBITE, pais, prepago, `${ref}:recuperada`, prepago),
+        ).bind(crypto.randomUUID(), CUENTA_TUMBITE, pais, prepago, `${ref}:recuperada`, prepago),
       ]);
       if (mov?.meta.changes) cobradas++;
       else break;
@@ -790,24 +787,22 @@ async function pagarSaldoAlConductor(
     // - lo que salió de REGALOS lo paga la cuenta de Divoox (gasto de regalos, bolsillo de comisiones);
     // - lo que salió del PREPAGO del cliente sale del dinero que ya se le recibió (bolsillo «directo»).
     // De qué lotes salió lo dicen sus consumos; un uso de antes de los lotes se toma todo como regalo.
-    db
-      .prepare(
-        `INSERT OR IGNORE INTO libro (id, cuenta_id, bolsillo, pais, moneda, monto, concepto, referencia, autor_id)
+    escribirEnLibro(
+      db,
+      `INSERT OR IGNORE INTO libro (id, cuenta_id, bolsillo, pais, moneda, monto, concepto, referencia, autor_id)
          SELECT ?1, ?2, 'comisiones', u.pais, u.moneda, -(u.monto - MIN(u.monto, ${SQL_PARTE_DE_USO('prepago')})),
                 'saldo_divoox_pagado', ?3, NULL
            FROM usos_saldo_divoox u WHERE u.operacion_id = ?4 AND u.estado = 'cobrado' AND u.conductor_id = ?5
             AND u.monto - MIN(u.monto, ${SQL_PARTE_DE_USO('prepago')}) > 0`,
-      )
-      .bind(crypto.randomUUID(), CUENTA_TUMBITE, `${ref}:divoox`, p.operacionId, p.conductorId),
-    db
-      .prepare(
-        `INSERT OR IGNORE INTO libro (id, cuenta_id, bolsillo, pais, moneda, monto, concepto, referencia, autor_id)
+    ).bind(crypto.randomUUID(), CUENTA_TUMBITE, `${ref}:divoox`, p.operacionId, p.conductorId),
+    escribirEnLibro(
+      db,
+      `INSERT OR IGNORE INTO libro (id, cuenta_id, bolsillo, pais, moneda, monto, concepto, referencia, autor_id)
          SELECT ?1, ?2, 'directo', u.pais, u.moneda, -MIN(u.monto, ${SQL_PARTE_DE_USO('prepago')}),
                 'saldo_cliente_prepago_usado', ?3, NULL
            FROM usos_saldo_divoox u WHERE u.operacion_id = ?4 AND u.estado = 'cobrado' AND u.conductor_id = ?5
             AND MIN(u.monto, ${SQL_PARTE_DE_USO('prepago')}) > 0`,
-      )
-      .bind(crypto.randomUUID(), CUENTA_TUMBITE, `${ref}:prepago`, p.operacionId, p.conductorId),
+    ).bind(crypto.randomUUID(), CUENTA_TUMBITE, `${ref}:prepago`, p.operacionId, p.conductorId),
     db
       .prepare('UPDATE viajes SET saldo_divoox = ? WHERE operacion_id = ?')
       .bind(p.monto, p.operacionId),

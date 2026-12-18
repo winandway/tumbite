@@ -4,7 +4,7 @@ import { ErrorDatos } from './validar';
 import { notificar } from './notificaciones';
 import { medirViajeReal } from './regalosDivoox';
 import { CUENTA_REAL_SQL } from './regaloTodas';
-import { CUENTA_TUMBITE } from './internacional/libro';
+import { CUENTA_TUMBITE, escribirEnLibro } from './internacional/libro';
 import { paisDeZona } from './internacional/paises';
 import { alertaUnaVez, esLaMismaPersona } from './programaReferidos';
 import { miCodigo } from './referidos';
@@ -548,28 +548,26 @@ export async function acreditarClientesConductor(
     if (c.pendiente < minimo) continue;
     const ref = `clientes-conductor:${conductorId}:${c.moneda}:${c.acreditado + c.pendiente}`;
     const [ins] = await db.batch([
-      db
-        .prepare(
-          `INSERT OR IGNORE INTO libro (id, cuenta_id, bolsillo, pais, moneda, monto, concepto, referencia)
+      escribirEnLibro(
+        db,
+        `INSERT OR IGNORE INTO libro (id, cuenta_id, bolsillo, pais, moneda, monto, concepto, referencia)
            VALUES (?, ?, 'prepago', ?, ?, ?, '${CONCEPTO_CLIENTES_CONDUCTOR}', ?)`,
-        )
-        .bind(crypto.randomUUID(), conductorId, c.pais, c.moneda, c.pendiente, ref),
+      ).bind(crypto.randomUUID(), conductorId, c.pais, c.moneda, c.pendiente, ref),
       // La contrapartida: es parte de la comisión que Divoox ya cobró, en su libro.
-      db
-        .prepare(
-          `INSERT OR IGNORE INTO libro (id, cuenta_id, bolsillo, pais, moneda, monto, concepto, referencia)
+      escribirEnLibro(
+        db,
+        `INSERT OR IGNORE INTO libro (id, cuenta_id, bolsillo, pais, moneda, monto, concepto, referencia)
            SELECT ?, ?, 'comisiones', ?, ?, ?, '${CONCEPTO_CLIENTES_CONDUCTOR}_pagado', ?
             WHERE EXISTS (SELECT 1 FROM libro WHERE referencia = ?)`,
-        )
-        .bind(
-          crypto.randomUUID(),
-          CUENTA_TUMBITE,
-          c.pais,
-          c.moneda,
-          -c.pendiente,
-          `${ref}:divoox`,
-          ref,
-        ),
+      ).bind(
+        crypto.randomUUID(),
+        CUENTA_TUMBITE,
+        c.pais,
+        c.moneda,
+        -c.pendiente,
+        `${ref}:divoox`,
+        ref,
+      ),
     ]);
     if (!ins?.meta.changes) continue;
     total += c.pendiente;

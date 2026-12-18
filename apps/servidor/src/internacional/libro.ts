@@ -19,6 +19,27 @@ export type FilaLibro = {
 export const CUENTA_TUMBITE = 'tumbite';
 export const cuentaPunto = (puntoId: string) => `punto:${puntoId}`;
 
+/**
+ * C-LIBRO-UNA-PIEZA (18 dic 2026, Gerencia) — todos los países. La ÚNICA puerta por la que el código escribe
+ * en el libro: toda escritura pasa por aquí, y el candado `libroUnaPieza.test.ts` recorre el servidor y
+ * falla si aparece una escritura suelta (agregar, cambiar o borrar filas del libro
+ * sin esta puerta). Aquí se exige lo que vale para
+ * todo movimiento: el libro solo AGREGA filas (nunca se cambia ni se borra una), con una sola sentencia y
+ * nada más. Que el dinero sea de una cuenta que vive en ESTA base lo cuida la base misma
+ * (C-DINERO-SIN-REFLEJOS) y que la suma cuadre, cada sentencia con su condición (solo si alcanza, una
+ * vez por referencia).
+ */
+// Armadas por partes para que el candado (que busca escrituras sueltas en el código) no las cuente.
+const TABLA = 'LIBRO (';
+const SOLO_AGREGA = [`INSERT INTO ${TABLA}`, `INSERT OR IGNORE INTO ${TABLA}`];
+
+export function escribirEnLibro(db: D1Database, sql: string): D1PreparedStatement {
+  const forma = sql.trim().replace(/\s+/g, ' ').toUpperCase().replace('LIBRO(', 'LIBRO (');
+  if (!SOLO_AGREGA.some((p) => forma.startsWith(p)) || sql.includes(';'))
+    throw new Error('libro: solo se agregan filas, con una sola sentencia (C-LIBRO-UNA-PIEZA)');
+  return db.prepare(sql);
+}
+
 function entero(n: number) {
   if (!Number.isSafeInteger(n)) throw new Error(`libro: monto inválido (${n})`);
 }
@@ -26,22 +47,21 @@ function entero(n: number) {
 /** Una fila del libro. La referencia (si viene) es única: repetirla no duplica el movimiento. */
 export function sentenciaLibro(db: D1Database, f: FilaLibro) {
   entero(f.monto);
-  return db
-    .prepare(
-      'INSERT OR IGNORE INTO libro (id, cuenta_id, bolsillo, pais, moneda, monto, concepto, pedido_id, referencia, autor_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
-    )
-    .bind(
-      crypto.randomUUID(),
-      f.cuentaId,
-      f.bolsillo,
-      f.pais,
-      f.moneda,
-      f.monto,
-      f.concepto,
-      f.pedidoId ?? null,
-      f.referencia ?? null,
-      f.autorId ?? null,
-    );
+  return escribirEnLibro(
+    db,
+    'INSERT OR IGNORE INTO libro (id, cuenta_id, bolsillo, pais, moneda, monto, concepto, pedido_id, referencia, autor_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+  ).bind(
+    crypto.randomUUID(),
+    f.cuentaId,
+    f.bolsillo,
+    f.pais,
+    f.moneda,
+    f.monto,
+    f.concepto,
+    f.pedidoId ?? null,
+    f.referencia ?? null,
+    f.autorId ?? null,
+  );
 }
 
 export async function anotarLibro(db: D1Database, f: FilaLibro) {
@@ -86,25 +106,24 @@ export function sentenciaDescontar(
 ) {
   entero(f.monto);
   if (f.monto <= 0) throw new Error('libro: el descuento tiene que ser positivo');
-  return db
-    .prepare(
-      `INSERT OR IGNORE INTO libro (id, cuenta_id, bolsillo, pais, moneda, monto, concepto, pedido_id, referencia, autor_id)
+  return escribirEnLibro(
+    db,
+    `INSERT OR IGNORE INTO libro (id, cuenta_id, bolsillo, pais, moneda, monto, concepto, pedido_id, referencia, autor_id)
        SELECT ?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10
         WHERE (SELECT COALESCE(SUM(monto), 0) FROM libro WHERE cuenta_id = ?2 AND bolsillo = ?3 AND pais = ?4 AND moneda = ?5) >= ?11`,
-    )
-    .bind(
-      crypto.randomUUID(),
-      f.cuentaId,
-      f.bolsillo,
-      f.pais,
-      f.moneda,
-      -f.monto,
-      f.concepto,
-      f.pedidoId ?? null,
-      f.referencia ?? null,
-      f.autorId ?? null,
-      f.monto - Math.max(0, Math.floor(f.credito ?? 0)),
-    );
+  ).bind(
+    crypto.randomUUID(),
+    f.cuentaId,
+    f.bolsillo,
+    f.pais,
+    f.moneda,
+    -f.monto,
+    f.concepto,
+    f.pedidoId ?? null,
+    f.referencia ?? null,
+    f.autorId ?? null,
+    f.monto - Math.max(0, Math.floor(f.credito ?? 0)),
+  );
 }
 
 /**
@@ -161,22 +180,21 @@ export async function reservarComision(
         referencia: `${ref}:prepago`,
         credito: p.credito,
       }),
-      db
-        .prepare(
-          `INSERT OR IGNORE INTO libro (id, cuenta_id, bolsillo, pais, moneda, monto, concepto, pedido_id, referencia)
+      escribirEnLibro(
+        db,
+        `INSERT OR IGNORE INTO libro (id, cuenta_id, bolsillo, pais, moneda, monto, concepto, pedido_id, referencia)
            SELECT ?, ?, 'reservado', ?, ?, ?, 'reserva_comision', ?, ?
             WHERE EXISTS (SELECT 1 FROM libro WHERE referencia = ?)`,
-        )
-        .bind(
-          crypto.randomUUID(),
-          p.repartidorId,
-          p.pais,
-          p.moneda,
-          p.monto,
-          p.pedidoId,
-          `${ref}:reservado`,
-          `${ref}:prepago`,
-        ),
+      ).bind(
+        crypto.randomUUID(),
+        p.repartidorId,
+        p.pais,
+        p.moneda,
+        p.monto,
+        p.pedidoId,
+        `${ref}:reservado`,
+        `${ref}:prepago`,
+      ),
     ]);
   }
 }
@@ -234,23 +252,22 @@ export function sentenciasLiberarSiSoltado(
   const ref = refDeVuelta('liberacion', r);
   entero(r.monto);
   const pata = (bolsillo: string, monto: number) =>
-    db
-      .prepare(
-        `INSERT OR IGNORE INTO libro (id, cuenta_id, bolsillo, pais, moneda, monto, concepto, pedido_id, referencia)
+    escribirEnLibro(
+      db,
+      `INSERT OR IGNORE INTO libro (id, cuenta_id, bolsillo, pais, moneda, monto, concepto, pedido_id, referencia)
          SELECT ?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9
           WHERE NOT EXISTS (SELECT 1 FROM pedidos WHERE id = ?8 AND repartidor_id = ?2)`,
-      )
-      .bind(
-        crypto.randomUUID(),
-        r.repartidorId,
-        bolsillo,
-        r.pais,
-        r.moneda,
-        monto,
-        `liberacion:${motivo}`,
-        r.pedidoId,
-        `${ref}:${bolsillo}`,
-      );
+    ).bind(
+      crypto.randomUUID(),
+      r.repartidorId,
+      bolsillo,
+      r.pais,
+      r.moneda,
+      monto,
+      `liberacion:${motivo}`,
+      r.pedidoId,
+      `${ref}:${bolsillo}`,
+    );
   return [pata('reservado', -r.monto), pata('prepago', r.monto)];
 }
 

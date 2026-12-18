@@ -1,3 +1,4 @@
+import { escribirEnLibro } from '../internacional/libro';
 import { Hono } from 'hono';
 import { z } from 'zod';
 import type { Env } from '../env';
@@ -391,25 +392,24 @@ function libroSiGano(
   },
 ) {
   if (!Number.isSafeInteger(p.monto)) throw new Error('recarga local: monto inválido');
-  return db
-    .prepare(
-      `INSERT OR IGNORE INTO libro (id, cuenta_id, bolsillo, pais, moneda, monto, concepto, pedido_id, referencia, autor_id)
+  return escribirEnLibro(
+    db,
+    `INSERT OR IGNORE INTO libro (id, cuenta_id, bolsillo, pais, moneda, monto, concepto, pedido_id, referencia, autor_id)
        SELECT ?, ?, ?, ?, ?, ?, ?, NULL, ?, ?
         WHERE EXISTS (SELECT 1 FROM recargas_locales_empresa WHERE id = ? AND estado = 'acreditada' AND revision_token = ?)`,
-    )
-    .bind(
-      crypto.randomUUID(),
-      cuentaEmpresa(p.e.id),
-      p.bolsillo,
-      p.e.pais,
-      p.e.moneda,
-      p.monto,
-      p.concepto,
-      p.referencia,
-      p.autorId,
-      p.recargaId,
-      p.token,
-    );
+  ).bind(
+    crypto.randomUUID(),
+    cuentaEmpresa(p.e.id),
+    p.bolsillo,
+    p.e.pais,
+    p.e.moneda,
+    p.monto,
+    p.concepto,
+    p.referencia,
+    p.autorId,
+    p.recargaId,
+    p.token,
+  );
 }
 
 /** Una sentencia cualquiera que SOLO corre si el token de esta revisión quedó en la recarga. */

@@ -1,3 +1,4 @@
+import { escribirEnLibro } from './internacional/libro';
 import type { PasoRegalo, RegaloCuenta } from '@tumbite/compartido';
 import type { Env } from './env';
 import { nuevoId } from './cripto';
@@ -189,12 +190,11 @@ async function alConductor(
           WHERE ${SQL_GASTADO} + ?5 <= ?6 AND NOT ${cobroComoCliente('?2')}`,
       )
       .bind(id, c.id, cuenta.zonaId, cuenta.pais, cfg.monto, cfg.presupuesto),
-    db
-      .prepare(
-        `INSERT OR IGNORE INTO libro (id, cuenta_id, bolsillo, pais, moneda, monto, concepto, referencia)
+    escribirEnLibro(
+      db,
+      `INSERT OR IGNORE INTO libro (id, cuenta_id, bolsillo, pais, moneda, monto, concepto, referencia)
          SELECT ?, ?, 'prepago', ?, 'USD', ?, 'carga_regalo_nuevo', ? WHERE EXISTS (SELECT 1 FROM cargas_saldo_conductor WHERE id = ?)`,
-      )
-      .bind(crypto.randomUUID(), c.id, cuenta.pais, cfg.monto, `carga-saldo:${id}`, id),
+    ).bind(crypto.randomUUID(), c.id, cuenta.pais, cfg.monto, `carga-saldo:${id}`, id),
     // C-BONO-PASA-A-CONDUCTOR: su regalo de cliente intacto se cierra en el mismo lote.
     ...sentenciasPasarBonoCliente(db, c.id, id),
   ]);

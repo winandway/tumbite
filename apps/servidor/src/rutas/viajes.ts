@@ -18,7 +18,7 @@ import { Hono } from 'hono';
 import { resumenChatViaje } from './chatViaje';
 import { z } from 'zod';
 import type { Env } from '../env';
-import { CUENTA_TUMBITE } from '../internacional/libro';
+import { CUENTA_TUMBITE, escribirEnLibro } from '../internacional/libro';
 import { acreditarCancelacion, despuesDelCargo } from '../cancelacionCredito';
 import { type Ctx, type Variables, base, exigir } from '../sesion';
 import {
@@ -2208,21 +2208,20 @@ async function pasarDeudasAlAfectado(
            SELECT ?, ?, ?, 'ajuste', ? WHERE NOT EXISTS (SELECT 1 FROM movimientos WHERE referencia = ?)`,
         )
         .bind(nuevoId(), cobradorId, -d.monto, ref, ref),
-      db
-        .prepare(
-          `INSERT INTO libro (id, cuenta_id, bolsillo, pais, moneda, monto, concepto, referencia)
+      escribirEnLibro(
+        db,
+        `INSERT INTO libro (id, cuenta_id, bolsillo, pais, moneda, monto, concepto, referencia)
            SELECT ?, ?, 'comisiones', ?, ?, ?, 'cancelacion_recuperada', ?
             WHERE NOT EXISTS (SELECT 1 FROM libro WHERE referencia = ?)`,
-        )
-        .bind(
-          crypto.randomUUID(),
-          CUENTA_TUMBITE,
-          d.pais ?? 'VE',
-          d.moneda,
-          d.monto,
-          `${ref}:recuperada`,
-          `${ref}:recuperada`,
-        ),
+      ).bind(
+        crypto.randomUUID(),
+        CUENTA_TUMBITE,
+        d.pais ?? 'VE',
+        d.moneda,
+        d.monto,
+        `${ref}:recuperada`,
+        `${ref}:recuperada`,
+      ),
     ]);
   }
 }

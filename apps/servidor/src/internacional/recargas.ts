@@ -1,7 +1,14 @@
 import { avisarSaldoRecargado } from '../avisoSaldo';
 import type { Env } from '../env';
 import { ErrorDatos } from '../validar';
-import { anotarLibro, cuentaPunto, saldoLibro, sentenciaDescontar, sentenciaLibro } from './libro';
+import {
+  anotarLibro,
+  cuentaPunto,
+  saldoLibro,
+  sentenciaDescontar,
+  sentenciaLibro,
+  escribirEnLibro,
+} from './libro';
 import { leerConfigPais } from './paises';
 import { abrirIncidencia } from './bandeja';
 
@@ -132,22 +139,21 @@ export async function anularCodigo(
         "UPDATE codigos_recarga SET estado = 'anulado', anulado_en = datetime('now') WHERE id = ? AND estado = 'emitido'",
       )
       .bind(p.codigoId),
-    db
-      .prepare(
-        `INSERT OR IGNORE INTO libro (id, cuenta_id, bolsillo, pais, moneda, monto, concepto, referencia, autor_id)
+    escribirEnLibro(
+      db,
+      `INSERT OR IGNORE INTO libro (id, cuenta_id, bolsillo, pais, moneda, monto, concepto, referencia, autor_id)
          SELECT ?, ?, 'punto', ?, ?, ?, 'codigo_anulado', ?, ?
           WHERE EXISTS (SELECT 1 FROM codigos_recarga WHERE id = ? AND estado = 'anulado')`,
-      )
-      .bind(
-        crypto.randomUUID(),
-        cuentaPunto(c.punto_id),
-        c.pais,
-        c.moneda,
-        c.monto,
-        ref,
-        p.autorId,
-        p.codigoId,
-      ),
+    ).bind(
+      crypto.randomUUID(),
+      cuentaPunto(c.punto_id),
+      c.pais,
+      c.moneda,
+      c.monto,
+      ref,
+      p.autorId,
+      p.codigoId,
+    ),
   ]);
   if (!r?.meta.changes)
     throw new ErrorDatos('Ese código ya se canjeó: no se puede anular.', undefined, 409);

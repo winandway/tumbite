@@ -17,7 +17,13 @@ import { politicaVigente } from '../finanzas/politicas';
 import { tasaParaFijar } from '../rutas/tasasReferencia';
 import { ErrorDatos } from '../validar';
 import { abrirIncidencia } from './bandeja';
-import { CUENTA_TUMBITE, saldoLibro, sentenciaDescontar, sentenciaLibro } from './libro';
+import {
+  CUENTA_TUMBITE,
+  saldoLibro,
+  sentenciaDescontar,
+  sentenciaLibro,
+  escribirEnLibro,
+} from './libro';
 import { MINUTOS_CORREGIR_PAGO_MOVIL, decidirPagoMovil } from './pagoMovil';
 import { type ConfigPais, TIEMPOS_PAGO_COMIDA, leerConfigPais, paisDeZona } from './paises';
 
@@ -411,21 +417,20 @@ async function cobrarComisionRestaurante(db: D1Database, f: FilaPago, pais: stri
       pedidoId: f.pedido_id,
       referencia: `${ref}:prepago`,
     }),
-    db
-      .prepare(
-        `INSERT OR IGNORE INTO libro (id, cuenta_id, bolsillo, pais, moneda, monto, concepto, pedido_id, referencia)
+    escribirEnLibro(
+      db,
+      `INSERT OR IGNORE INTO libro (id, cuenta_id, bolsillo, pais, moneda, monto, concepto, pedido_id, referencia)
          SELECT ?, ?, 'comisiones', ?, ?, ?, 'comision_restaurante', ?, ? WHERE EXISTS (SELECT 1 FROM libro WHERE referencia = ?)`,
-      )
-      .bind(
-        crypto.randomUUID(),
-        CUENTA_TUMBITE,
-        pais,
-        f.moneda,
-        comision,
-        f.pedido_id,
-        `${ref}:tumbite`,
-        `${ref}:prepago`,
-      ),
+    ).bind(
+      crypto.randomUUID(),
+      CUENTA_TUMBITE,
+      pais,
+      f.moneda,
+      comision,
+      f.pedido_id,
+      `${ref}:tumbite`,
+      `${ref}:prepago`,
+    ),
     db
       .prepare(
         'UPDATE pagos_comida SET comision_restaurante = ? WHERE pedido_id = ? AND EXISTS (SELECT 1 FROM libro WHERE referencia = ?)',

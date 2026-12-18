@@ -1,3 +1,4 @@
+import { escribirEnLibro } from './internacional/libro';
 import { formatearMonto, telefonoCanonico } from '@tumbite/compartido';
 import type { Env } from './env';
 import { ErrorDatos } from './validar';
@@ -328,21 +329,20 @@ export async function darRegaloComercioNuevo(
               AND (?5 = 1 OR g.tope_diario IS NULL OR ${SQL_DADO_24H} + ?4 <= g.tope_diario)`,
         )
         .bind(r.id, pais, moneda, monto, prueba, r.zona_id, r.creado_en, libroId),
-      db
-        .prepare(
-          `INSERT OR IGNORE INTO libro (id, cuenta_id, bolsillo, pais, moneda, monto, concepto, referencia)
+      escribirEnLibro(
+        db,
+        `INSERT OR IGNORE INTO libro (id, cuenta_id, bolsillo, pais, moneda, monto, concepto, referencia)
            SELECT ?1, ?2, 'prepago', ?3, ?4, ?5, 'carga_regalo_restaurante', ?6
             WHERE EXISTS (SELECT 1 FROM regalos_comercio_dados WHERE restaurante_id = ?7 AND libro_id = ?1)`,
-        )
-        .bind(
-          libroId,
-          cuentaRestaurante(r.id),
-          pais,
-          moneda,
-          monto,
-          `regalo-comercio:${r.id}`,
-          r.id,
-        ),
+      ).bind(
+        libroId,
+        cuentaRestaurante(r.id),
+        pais,
+        moneda,
+        monto,
+        `regalo-comercio:${r.id}`,
+        r.id,
+      ),
       // Presupuesto agotado: el regalo de la ciudad se apaga solo.
       db
         .prepare(

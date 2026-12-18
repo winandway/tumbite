@@ -1,3 +1,4 @@
+import { escribirEnLibro } from './internacional/libro';
 import { formatearMonto } from '@tumbite/compartido';
 import type { Env } from './env';
 import { nuevoId } from './cripto';
@@ -637,14 +638,13 @@ export async function revertirReglaVence(
       );
     } else {
       s.push(
-        db
-          .prepare(
-            `INSERT OR IGNORE INTO libro (id, cuenta_id, bolsillo, pais, moneda, monto, concepto, referencia)
+        escribirEnLibro(
+          db,
+          `INSERT OR IGNORE INTO libro (id, cuenta_id, bolsillo, pais, moneda, monto, concepto, referencia)
              SELECT lower(hex(randomblob(16))), v.cuenta_id, v.bolsillo, v.pais, v.moneda, -v.monto,
                     'vence_regalo_nuevo', 'revierte-promo:' || ?2 || ':' || ?1
                FROM libro v WHERE v.referencia = 'vence-regalo:' || ?1 AND v.monto < 0`,
-          )
-          .bind(x.lote_id, p.reglaId),
+        ).bind(x.lote_id, p.reglaId),
         db
           .prepare(
             `UPDATE cargas_saldo_conductor SET vence_en = ?2

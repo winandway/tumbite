@@ -278,6 +278,7 @@ commit regenera este índice solo (C-CANDADOS-UN-ARCHIVO).
 - [C-COMANDA](docs/candados/C-COMANDA.md) · C-COMANDA (29 oct 2026) — todos los países
 - [C-COMERCIO-SIN-PRONTO](docs/candados/C-COMERCIO-SIN-PRONTO.md) · C-COMERCIO-SIN-PRONTO (14 dic 2026, orden de Gerencia) — todos los países · Merchant y panel del comercio
 - [C-COMERCIOS-REVISOR](docs/candados/C-COMERCIOS-REVISOR.md) · C-COMERCIOS-REVISOR · Un revisor automático aprueba los comercios completos y les pide lo que falta (2 dic 2026, Richard por Gerencia: «los comercios están como abandonados… que el bot revise los comercios y si todo está bien, que lo acepte… Si le falta algo, se lo pide al comercio») — todos los países
+- [C-COMIDA-DEL-VISITANTE](docs/candados/C-COMIDA-DEL-VISITANTE.md) · C-COMIDA-DEL-VISITANTE · con un estado en su propia base, nadie ve el menú vacío: el catálogo se lee en la base del lugar y, al pedir, la cuenta viaja (18 dic 2026, Gerencia por orden de Richard: «una persona de Bolívar que pide comida en Valencia no puede recibir un error ni un menú vacío») — Venezuela y todos · servidor
 - [C-COMIDA-PAGO-RESTAURANTE](docs/candados/C-COMIDA-PAGO-RESTAURANTE.md) · C-COMIDA-PAGO-RESTAURANTE · El cliente le paga la comida directo al restaurante (22 nov 2026) — Venezuela y todo país con la bandera
 - [C-COMIDA-VE-CIRCUITO](docs/candados/C-COMIDA-VE-CIRCUITO.md) · C-COMIDA-VE-CIRCUITO · Comida en El Vigía de punta a punta: prepago, efectivo y pago móvil (13 nov 2026) — Venezuela
 - [C-COMIDA-VE-PUNTA-A-PUNTA](docs/candados/C-COMIDA-VE-PUNTA-A-PUNTA.md) · C-COMIDA-VE-PUNTA-A-PUNTA · Guion y simulador de comida en Venezuela (13 nov 2026) — Venezuela
@@ -764,6 +765,7 @@ commit regenera este índice solo (C-CANDADOS-UN-ARCHIVO).
 - [C-LECTURAS-VUELTA-RUTAS](docs/candados/C-LECTURAS-VUELTA-RUTAS.md) · C-LECTURAS-VUELTA-RUTAS: las rutas de `probar-staging.mjs` con tope de filas (13 nov 2026, orden de Richard) — todos los países
 - [C-LEGALES-COHERENTES](docs/candados/C-LEGALES-COHERENTES.md) · C-LEGALES-COHERENTES · La privacidad no se contradice y dice lo que hace el código (18 nov 2026) — todos los países
 - [C-LEGALES-TIENDAS](docs/candados/C-LEGALES-TIENDAS.md) · C-LEGALES-TIENDAS y C-BORRADO-COMPLETO — legales para Apple y Google (12 oct 2026)
+- [C-LIBRO-UNA-PIEZA](docs/candados/C-LIBRO-UNA-PIEZA.md) · C-LIBRO-UNA-PIEZA · el libro del dinero tiene una sola puerta: `escribirEnLibro` (18 dic 2026, Gerencia: «la pieza única del libro, con su candado contra consultas sueltas») — todos los países · servidor
 - [C-LICENCIA-CON-SU-NOMBRE](docs/candados/C-LICENCIA-CON-SU-NOMBRE.md) · C-LICENCIA-CON-SU-NOMBRE · La tarjeta de la licencia dice cuál es (1 dic 2026) — todos los países
 - [C-LICENCIA-REVERSO-OPCIONAL](docs/candados/C-LICENCIA-REVERSO-OPCIONAL.md) · C-LICENCIA-REVERSO-OPCIONAL · En Venezuela basta el frente de la licencia; el reverso se ofrece y nunca falta (26 nov 2026) — Venezuela
 - [C-LIDER-INVITADO](docs/candados/C-LIDER-INVITADO.md) · C-LIDER-INVITADO (20 nov 2026, orden de Gerencia para El Vigía) — todos los países

@@ -4,6 +4,7 @@ import {
   saldoLibro,
   sentenciaDescontar,
   sentenciaLibro,
+  escribirEnLibro,
 } from '../internacional/libro';
 import { prepararComision } from '../creditoConductor';
 import { saldoRetirable } from '../retiros';
@@ -135,21 +136,20 @@ export async function cobrarComisionConductor(
       concepto: `comision_conductor:${p.servicio}`,
       referencia: `${ref}:prepago`,
     }),
-    db
-      .prepare(
-        `INSERT OR IGNORE INTO libro (id, cuenta_id, bolsillo, pais, moneda, monto, concepto, referencia)
+    escribirEnLibro(
+      db,
+      `INSERT OR IGNORE INTO libro (id, cuenta_id, bolsillo, pais, moneda, monto, concepto, referencia)
          SELECT ?, ?, 'comisiones', ?, ?, ?, ?, ? WHERE EXISTS (SELECT 1 FROM libro WHERE referencia = ?)`,
-      )
-      .bind(
-        crypto.randomUUID(),
-        CUENTA_TUMBITE,
-        p.pais,
-        p.moneda,
-        c.monto,
-        `comision_conductor:${p.servicio}`,
-        `${ref}:divoox`,
-        `${ref}:prepago`,
-      ),
+    ).bind(
+      crypto.randomUUID(),
+      CUENTA_TUMBITE,
+      p.pais,
+      p.moneda,
+      c.monto,
+      `comision_conductor:${p.servicio}`,
+      `${ref}:divoox`,
+      `${ref}:prepago`,
+    ),
   ]);
   const ok = await db
     .prepare('SELECT 1 FROM libro WHERE referencia = ?')
@@ -292,21 +292,20 @@ export async function reservarComisionViaje(
         referencia: `${r}:prepago`,
         credito,
       }),
-      db
-        .prepare(
-          `INSERT OR IGNORE INTO libro (id, cuenta_id, bolsillo, pais, moneda, monto, concepto, referencia)
+      escribirEnLibro(
+        db,
+        `INSERT OR IGNORE INTO libro (id, cuenta_id, bolsillo, pais, moneda, monto, concepto, referencia)
            SELECT ?, ?, 'reservado', ?, ?, ?, ?, ? WHERE EXISTS (SELECT 1 FROM libro WHERE referencia = ?)`,
-        )
-        .bind(
-          crypto.randomUUID(),
-          p.conductorId,
-          p.pais,
-          p.moneda,
-          c.monto,
-          `reserva_viaje:${p.servicio}`,
-          `${r}:reservado`,
-          `${r}:prepago`,
-        ),
+      ).bind(
+        crypto.randomUUID(),
+        p.conductorId,
+        p.pais,
+        p.moneda,
+        c.monto,
+        `reserva_viaje:${p.servicio}`,
+        `${r}:reservado`,
+        `${r}:prepago`,
+      ),
     ]);
   }
 }
@@ -359,21 +358,20 @@ export async function reajustarReservaViaje(
         concepto,
         referencia: `${r}:prepago`,
       }),
-      db
-        .prepare(
-          `INSERT OR IGNORE INTO libro (id, cuenta_id, bolsillo, pais, moneda, monto, concepto, referencia)
+      escribirEnLibro(
+        db,
+        `INSERT OR IGNORE INTO libro (id, cuenta_id, bolsillo, pais, moneda, monto, concepto, referencia)
            SELECT ?, ?, 'reservado', ?, ?, ?, ?, ? WHERE EXISTS (SELECT 1 FROM libro WHERE referencia = ?)`,
-        )
-        .bind(
-          crypto.randomUUID(),
-          p.conductorId,
-          actual.pais,
-          actual.moneda,
-          delta,
-          concepto,
-          `${r}:reservado`,
-          `${r}:prepago`,
-        ),
+      ).bind(
+        crypto.randomUUID(),
+        p.conductorId,
+        actual.pais,
+        actual.moneda,
+        delta,
+        concepto,
+        `${r}:reservado`,
+        `${r}:prepago`,
+      ),
     ]);
     const ok = await db
       .prepare('SELECT 1 FROM libro WHERE referencia = ?')
@@ -419,26 +417,25 @@ export async function devolverReservaViaje(
   if (v.monto <= 0) return 0;
   const r = refVuelta(operacionId, conductorId, v.vuelta);
   const pata = (bolsillo: 'reservado' | 'prepago', monto: number) =>
-    db
-      .prepare(
-        `INSERT OR IGNORE INTO libro (id, cuenta_id, bolsillo, pais, moneda, monto, concepto, referencia)
+    escribirEnLibro(
+      db,
+      `INSERT OR IGNORE INTO libro (id, cuenta_id, bolsillo, pais, moneda, monto, concepto, referencia)
          SELECT ?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8
           WHERE NOT EXISTS (SELECT 1 FROM operaciones o JOIN viajes w ON w.operacion_id = o.id
                              WHERE o.id = ?9 AND o.conductor_id = ?2
                                AND o.estado_general NOT IN ('cancelada', 'sin_conductor')
                                AND w.estado <> 'no_show')`,
-      )
-      .bind(
-        crypto.randomUUID(),
-        conductorId,
-        bolsillo,
-        v.pais,
-        v.moneda,
-        monto,
-        `devolucion_viaje:${motivo}`,
-        `${r}:devuelta:${bolsillo}`,
-        operacionId,
-      );
+    ).bind(
+      crypto.randomUUID(),
+      conductorId,
+      bolsillo,
+      v.pais,
+      v.moneda,
+      monto,
+      `devolucion_viaje:${motivo}`,
+      `${r}:devuelta:${bolsillo}`,
+      operacionId,
+    );
   const [salida] = await db.batch([pata('reservado', -v.monto), pata('prepago', v.monto)]);
   return salida?.meta.changes ? v.monto : 0;
 }

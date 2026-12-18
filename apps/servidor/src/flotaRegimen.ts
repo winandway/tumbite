@@ -1,3 +1,4 @@
+import { escribirEnLibro } from './internacional/libro';
 import { formatearMonto } from '@tumbite/compartido';
 import { nuevoId } from './cripto';
 import type { Env } from './env';
@@ -217,20 +218,19 @@ export async function pasarARegimenFlota(
   ];
   if (z && cuentas.promo > 0)
     lote.push(
-      db
-        .prepare(
-          `INSERT OR IGNORE INTO libro (id, cuenta_id, bolsillo, pais, moneda, monto, concepto, referencia, autor_id)
+      escribirEnLibro(
+        db,
+        `INSERT OR IGNORE INTO libro (id, cuenta_id, bolsillo, pais, moneda, monto, concepto, referencia, autor_id)
            VALUES (?, ?, 'prepago', ?, ?, ?, 'paso_flota', ?, ?)`,
-        )
-        .bind(
-          crypto.randomUUID(),
-          p.conductorId,
-          z.pais,
-          z.moneda,
-          -cuentas.promo,
-          `paso-flota:${altaId}`,
-          p.autorId,
-        ),
+      ).bind(
+        crypto.randomUUID(),
+        p.conductorId,
+        z.pais,
+        z.moneda,
+        -cuentas.promo,
+        `paso-flota:${altaId}`,
+        p.autorId,
+      ),
     );
   await db.batch(lote);
   if (env) await avisarAlta(env, db, p.conductorId, p.socio.nombre);
@@ -585,12 +585,11 @@ async function pagarParticipaciones(env: Env | null, db: D1Database, ahora: Date
       .bind(cuando, r.id);
     if (monto <= 0) return [marcar];
     return [
-      db
-        .prepare(
-          `INSERT OR IGNORE INTO libro (id, cuenta_id, bolsillo, pais, moneda, monto, concepto, referencia)
+      escribirEnLibro(
+        db,
+        `INSERT OR IGNORE INTO libro (id, cuenta_id, bolsillo, pais, moneda, monto, concepto, referencia)
            VALUES (?, ?, 'prepago', ?, ?, ?, 'participacion_flota', ?)`,
-        )
-        .bind(nuevoId(), r.cuenta, r.pais, r.moneda, monto, `participacion_flota:${r.id}`),
+      ).bind(nuevoId(), r.cuenta, r.pais, r.moneda, monto, `participacion_flota:${r.id}`),
       marcar,
     ];
   });

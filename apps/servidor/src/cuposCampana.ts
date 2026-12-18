@@ -1,3 +1,4 @@
+import { escribirEnLibro } from './internacional/libro';
 import { formatearMonto } from '@tumbite/compartido';
 import type { Env } from './env';
 import { nuevoId } from './cripto';
@@ -274,13 +275,12 @@ async function alConductor(
       )
       .bind(cargaId, dadoId, z.pais),
     // 3. Su asiento en el libro (como todo regalo de arranque: «carga_…», nunca cuenta como gastado).
-    db
-      .prepare(
-        `INSERT OR IGNORE INTO libro (id, cuenta_id, bolsillo, pais, moneda, monto, concepto, referencia)
+    escribirEnLibro(
+      db,
+      `INSERT OR IGNORE INTO libro (id, cuenta_id, bolsillo, pais, moneda, monto, concepto, referencia)
          SELECT ?1, c.conductor_id, 'prepago', c.pais, 'USD', c.monto, 'carga_regalo_nuevo', 'carga-saldo:' || c.id
            FROM cargas_saldo_conductor c WHERE c.id = ?2`,
-      )
-      .bind(crypto.randomUUID(), cargaId),
+    ).bind(crypto.randomUUID(), cargaId),
   ]);
   if (!ins?.meta.changes) return 0;
   const f = await db

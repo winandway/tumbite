@@ -20,7 +20,7 @@ import { nuevoId } from '../cripto';
 import type { Env } from '../env';
 import { anotarGpsFoto, guardarFoto } from '../fotoLimpia';
 import { abrirIncidencia } from '../internacional/bandeja';
-import { sentenciaDescontar } from '../internacional/libro';
+import { sentenciaDescontar, escribirEnLibro } from '../internacional/libro';
 import { cuentaRestaurante } from '../internacional/pagoComida';
 import { paisDeZona } from '../internacional/paises';
 import { anotarEvento, cancelarConReembolso } from '../manager';
@@ -682,21 +682,20 @@ async function pagarViajeSinRecarga(env: Env, db: D1Database, p: FilaPedidoAgua)
       pedidoId: p.id,
       referencia: `${ref}:comercio`,
     }),
-    db
-      .prepare(
-        `INSERT OR IGNORE INTO libro (id, cuenta_id, bolsillo, pais, moneda, monto, concepto, pedido_id, referencia)
+    escribirEnLibro(
+      db,
+      `INSERT OR IGNORE INTO libro (id, cuenta_id, bolsillo, pais, moneda, monto, concepto, pedido_id, referencia)
          SELECT ?, ?, 'prepago', ?, ?, ?, 'pago_viaje_sin_recarga', ?, ? WHERE EXISTS (SELECT 1 FROM libro WHERE referencia = ?)`,
-      )
-      .bind(
-        crypto.randomUUID(),
-        p.repartidor_id,
-        pais,
-        p.moneda,
-        monto,
-        p.id,
-        `${ref}:conductor`,
-        `${ref}:comercio`,
-      ),
+    ).bind(
+      crypto.randomUUID(),
+      p.repartidor_id,
+      pais,
+      p.moneda,
+      monto,
+      p.id,
+      `${ref}:conductor`,
+      `${ref}:comercio`,
+    ),
   ]);
   if (descuento?.meta.changes) return;
   if (await db.prepare('SELECT 1 FROM libro WHERE referencia = ?').bind(`${ref}:comercio`).first())

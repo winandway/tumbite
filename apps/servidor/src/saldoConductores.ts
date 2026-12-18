@@ -8,7 +8,7 @@ import { loteClienteIntacto, sentenciasPasarBonoCliente } from './saldoLotes';
 import { ErrorDatos } from './validar';
 import { sqlGanancias } from './retirable';
 import { paisDeZona } from './internacional/paises';
-import { saldoLibro } from './internacional/libro';
+import { saldoLibro, escribirEnLibro } from './internacional/libro';
 import { zonaRealSql } from './cuentaPais';
 import { type CorteBono, bonoCerradoPara, corteBono, motivoFinBono } from './finBono';
 
@@ -123,22 +123,21 @@ function sentenciasCarga(
         c.comprobante.slice(0, 80),
         c.autorId,
       ),
-    db
-      .prepare(
-        `INSERT OR IGNORE INTO libro (id, cuenta_id, bolsillo, pais, moneda, monto, concepto, referencia, autor_id)
+    escribirEnLibro(
+      db,
+      `INSERT OR IGNORE INTO libro (id, cuenta_id, bolsillo, pais, moneda, monto, concepto, referencia, autor_id)
          SELECT ?, ?, 'prepago', ?, ?, ?, ?, ?, ? WHERE EXISTS (SELECT 1 FROM cargas_saldo_conductor WHERE id = ?)`,
-      )
-      .bind(
-        crypto.randomUUID(),
-        c.conductorId,
-        c.pais,
-        c.moneda,
-        c.monto,
-        `carga_${c.tipo}`,
-        `carga-saldo:${c.id}`,
-        c.autorId,
-        c.id,
-      ),
+    ).bind(
+      crypto.randomUUID(),
+      c.conductorId,
+      c.pais,
+      c.moneda,
+      c.monto,
+      `carga_${c.tipo}`,
+      `carga-saldo:${c.id}`,
+      c.autorId,
+      c.id,
+    ),
   ];
 }
 
@@ -390,20 +389,19 @@ export async function darRegaloConductorNuevo(
             AND (?7 = 1 OR g.tope_diario IS NULL OR ${SQL_DADO_24H} + ?5 <= g.tope_diario)`,
       )
       .bind(id, conductorId, cuenta.pais, cuenta.moneda, monto, cuenta.zonaId, manual ? 1 : 0),
-    db
-      .prepare(
-        `INSERT OR IGNORE INTO libro (id, cuenta_id, bolsillo, pais, moneda, monto, concepto, referencia)
+    escribirEnLibro(
+      db,
+      `INSERT OR IGNORE INTO libro (id, cuenta_id, bolsillo, pais, moneda, monto, concepto, referencia)
          SELECT ?, ?, 'prepago', ?, ?, ?, 'carga_regalo_nuevo', ? WHERE EXISTS (SELECT 1 FROM cargas_saldo_conductor WHERE id = ?)`,
-      )
-      .bind(
-        crypto.randomUUID(),
-        conductorId,
-        cuenta.pais,
-        cuenta.moneda,
-        monto,
-        `carga-saldo:${id}`,
-        id,
-      ),
+    ).bind(
+      crypto.randomUUID(),
+      conductorId,
+      cuenta.pais,
+      cuenta.moneda,
+      monto,
+      `carga-saldo:${id}`,
+      id,
+    ),
     // C-BONO-PASA-A-CONDUCTOR: su regalo de cliente intacto se cierra en el mismo lote.
     ...sentenciasPasarBonoCliente(db, conductorId, id),
     // Presupuesto agotado: el regalo de la ciudad se apaga solo.
@@ -684,21 +682,20 @@ export async function regalosASaldo(db: D1Database, conductorId: string, pedido?
             AND ${sqlGanancias('?2')} >= ?6`,
       )
       .bind(id, conductorId, cuenta.zonaId, pendiente.pais, pendiente.moneda, m),
-    db
-      .prepare(
-        `INSERT OR IGNORE INTO libro (id, cuenta_id, bolsillo, pais, moneda, monto, concepto, referencia, autor_id)
+    escribirEnLibro(
+      db,
+      `INSERT OR IGNORE INTO libro (id, cuenta_id, bolsillo, pais, moneda, monto, concepto, referencia, autor_id)
          SELECT ?, ?, 'prepago', ?, ?, ?, 'carga_regalo_a_saldo', ?, ? WHERE EXISTS (SELECT 1 FROM cargas_saldo_conductor WHERE id = ?)`,
-      )
-      .bind(
-        crypto.randomUUID(),
-        conductorId,
-        pendiente.pais,
-        pendiente.moneda,
-        m,
-        `carga-saldo:${id}`,
-        conductorId,
-        id,
-      ),
+    ).bind(
+      crypto.randomUUID(),
+      conductorId,
+      pendiente.pais,
+      pendiente.moneda,
+      m,
+      `carga-saldo:${id}`,
+      conductorId,
+      id,
+    ),
     db
       .prepare(
         `INSERT OR IGNORE INTO pagos_regalo_conductor (id, conductor_id, monto, moneda, pais, referencia, pagado_por)
