@@ -55,10 +55,45 @@ Orden de Richard por Gerencia: «Tenemos tres días con las bases de datos cayé
 
 ## Después del arreglo (llamadas a la base, misma prueba en local)
 
-- Las 24 rutas del arranque, sueltas: 117 llamadas. Juntas en `/datos/conductor/arranque`: 10 llamadas (lotes de lecturas).
+- Las 24 rutas del arranque (ahora 26, con la puerta del celular y los anuncios), sueltas: 117 llamadas. Juntas en `/datos/conductor/arranque`: 10 llamadas (lotes de lecturas).
 - Saldo prepago: de 20 a 7. Campana (avisos): de 11 a 3. Tu verificación: de 11 a 4.
 - La consulta de alertas de regalo del saldo: de 317 filas a las del conductor (índice `alertas_regalo_conductor`).
 - Avisos masivos: como mucho 30 conductores despertados por minuto.
+
+## Prueba de carga (vista previa de la rama, nunca producción; 18 dic 2026)
+
+Guion `scripts/escala/carga-arranque.mjs` contra la vista previa de esta rama, con su propia base D1 y
+1.000 conductores sembrados. «Viejo» imita el Driver de las tiendas (39 peticiones en tres tandas, cada
+lectura repetida una vez si la base está ocupada). «Nuevo» imita el Driver de esta rama (arranque único,
+pausa del teléfono entero que se duplica, tres rondas del arranque y lo que falta junto en un arranque más).
+«Datos en pantalla con error» = de todo lo que las pantallas de Inicio necesitan al abrir, lo que terminó en
+error después de los reintentos.
+
+| Caso                          | Peticiones viejo → nuevo | Datos con error viejo → nuevo | Apertura p95 viejo → nuevo |
+| ----------------------------- | ------------------------ | ----------------------------- | -------------------------- |
+| 20 en el mismo segundo        | 800 → 200                | 0 → 0                         | 6,4 s → 2,3 s              |
+| 40 en el mismo segundo        | 1.849 → 400              | 17 de 1.600 → 0               | 17 s → 4,5 s               |
+| 80 en el mismo segundo        | 4.589 → 800              | 593 de 3.200 → 6              | 30 s → 10 s                |
+| 300 en el mismo segundo       | 22.167 → 5.311           | 9.367 de 12.000 → 2.701       | 34 s → 60 s                |
+| 1.000 en el mismo segundo     | 75.258 → 20.074          | 36.416 de 40.000 → 22.468     | 38 s → 88 s                |
+| 300 repartidos en un minuto   | 18.827 → 3.005           | 4.884 de 12.000 → **0**       | 37 s → 2,0 s               |
+| 1.000 repartidos en un minuto | 75.840 → 19.013          | 34.109 de 40.000 → 18.298     | 30 s → 76 s                |
+
+Lectura:
+
+- El incidente real fue de unas 20 aperturas por minuto encima de unos 107 conductores conectados. Con el
+  Driver nuevo una base aguanta limpia unas 300 aperturas por minuto y 80 en el mismo segundo (antes se
+  rompía con unas 40 a la vez y con 300 por minuto perdía cuatro de cada diez datos).
+- Mil en el mismo segundo, o mil en un minuto, NO caben en una sola base D1 con ningún arreglo de la app:
+  son unas 100 lecturas por apertura y la base procesa unas pocas centenas por segundo. Con el Driver nuevo
+  el teléfono espera en vez de insistir (la apertura tarda más, pero la base no se hunde para los demás).
+- El camino para mil es repartir la carga en varias bases: las bases por estado (decisión de Richard del
+  16 dic, celda = estado, ya programadas y apagadas). Cuatro bases dan unas 1.200 aperturas por minuto
+  limpias si la gente se reparte entre los estados.
+- Las bases las crea Richard en el panel de YaDominios Cloud, primero en `tumbite-pruebas` y luego en
+  `tumbite`, con estos nombres exactos: `DB_VE_BOLIVAR`, `DB_VE_MERIDA`, `DB_VE_CARABOBO`, `DB_VE_ARAGUA`
+  (nunca `DB_US`). Plan completo: `docs/investigaciones-rea/2026-12-16-plan-por-estado.md` (rama de las
+  bases por estado).
 
 ## Pendiente de medir aparte
 
