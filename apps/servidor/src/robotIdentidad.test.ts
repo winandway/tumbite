@@ -4,7 +4,12 @@ import { abrirCaracas } from './pruebas/motoVe';
 import { mundo } from './pruebas/ayuda';
 import { VERSION_AVISO_IA } from './avisoIaVersion';
 import type { Env } from './env';
-import { ROBOT_ID, correrRobotIdentidad } from './robotIdentidad';
+import {
+  CONDUCTORES_POR_VUELTA,
+  ROBOT_ID,
+  correrRobotIdentidad,
+  escogerParaVuelta,
+} from './robotIdentidad';
 
 /**
  * C-ROBOT-IDENTIDAD (30 nov 2026, roadmap 0.5): el robot aprueba la identidad SOLO cuando todo está en
@@ -310,5 +315,50 @@ describe('C-ROBOT-IDENTIDAD', () => {
     expect(totales.no_pueden).toBe(1);
     expect(totales.cuentas_nuevas).toBe(0);
     expect(totales.por_revisar).toBe(0);
+  });
+});
+
+/**
+ * C-ROBOT-SIN-OLVIDADOS (17 dic 2026, Richard: «el robot no hace nada, tengo que aceptar a mano licencias y
+ * documentos»): el robot SÍ aprobaba licencias, seguros y fotos del vehículo (en un día: 60 identidades, 49
+ * licencias, 23 seguros), pero cada hora solo miraba a las 30 personas más nuevas. Con 42 en las dos
+ * bandejas, las 12 más viejas nunca entraban: un seguro en verde y vigente llevaba cinco días esperando. Ahora
+ * la mitad de la vuelta es lo más nuevo y la otra mitad rota por el resto.
+ */
+describe('C-ROBOT-SIN-OLVIDADOS: nadie queda sin que el robot lo mire', () => {
+  const gente = (n: number) =>
+    Array.from({ length: n }, (_, i) => `p${String(i + 1).padStart(2, '0')}`);
+
+  it('con más gente que el cupo, lo más nuevo siempre entra y en pocas vueltas pasan TODOS', () => {
+    const filas = gente(42);
+    const vistos = new Set<string>();
+    for (let vuelta = 0; vuelta < 4; vuelta++) {
+      const v = escogerParaVuelta(filas, CONDUCTORES_POR_VUELTA, vuelta);
+      expect(v).toHaveLength(CONDUCTORES_POR_VUELTA);
+      expect(new Set(v).size).toBe(v.length);
+      // Lo que acaba de llegar (las 15 más nuevas) se mira en TODAS las vueltas.
+      expect(v.slice(0, 15)).toEqual(filas.slice(0, 15));
+      for (const p of v) vistos.add(p);
+    }
+    expect([...vistos].sort()).toEqual(filas);
+  });
+
+  it('la más vieja de 42 se alcanza en la segunda vuelta (antes, nunca)', () => {
+    const filas = gente(42);
+    const alcanzada = [0, 1, 2].some((v) =>
+      escogerParaVuelta(filas, CONDUCTORES_POR_VUELTA, v).includes('p42'),
+    );
+    expect(alcanzada).toBe(true);
+    // El corte viejo (los primeros 30) jamás la incluía.
+    expect(filas.slice(0, CONDUCTORES_POR_VUELTA)).not.toContain('p42');
+  });
+
+  it('con gente de sobra o justo el cupo, mira a todos tal cual; sin nadie, no falla', () => {
+    expect(escogerParaVuelta(gente(10), CONDUCTORES_POR_VUELTA, 5)).toEqual(gente(10));
+    expect(escogerParaVuelta(gente(30), CONDUCTORES_POR_VUELTA, 9)).toEqual(gente(30));
+    expect(escogerParaVuelta([], CONDUCTORES_POR_VUELTA, 3)).toEqual([]);
+    // Una vuelta rara (negativa o con decimales) no rompe nada.
+    expect(escogerParaVuelta(gente(40), 30, -3)).toHaveLength(30);
+    expect(escogerParaVuelta(gente(40), 30, 2.7)).toHaveLength(30);
   });
 });

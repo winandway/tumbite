@@ -72,6 +72,7 @@ const CONDUCTORES: FilaPrueba[] = [
 const DATOS: DatosPrueba = {
   servicio: 'moto',
   ultimoEnvio: ENVIADA,
+  trabajando: false,
   resumen: {
     total: 5,
     verificados: 1,
@@ -81,6 +82,7 @@ const DATOS: DatosPrueba = {
     avisoFallo: 1,
     ocupados: 1,
     sinProbar: 0,
+    enCola: 0,
     faltan: 3,
   },
   conductores: CONDUCTORES,
@@ -183,5 +185,67 @@ describe('C-PRUEBA-TIMBRE: la pantalla de la prueba', () => {
     expect(screen.getByRole('button', { name: 'Repeat only to those missing' })).toBeDisabled();
     expect(screen.getByRole('button', { name: 'Test the zone’s ring' })).toBeEnabled();
     expect(screen.getByText(/Accepted after 9 s/)).toBeInTheDocument();
+  });
+
+  // C-PRUEBA-TIMBRE-TANDAS: los avisos salen en tandas, en segundo plano; la pantalla dice cuántos
+  // faltan y, si nadie está mandando, pide seguir; y las lecturas de cada pocos segundos son «ligeras».
+  describe('C-PRUEBA-TIMBRE-TANDAS', () => {
+    const EN_COLA: DatosPrueba = {
+      ...DATOS,
+      trabajando: false,
+      resumen: { ...DATOS.resumen, enCola: 2, abiertas: 0 },
+      conductores: [
+        fila({
+          conductorId: 'q1',
+          nombre: 'Marta Uzcátegui',
+          estado: 'en_cola',
+          enviadaEn: ENVIADA,
+        }),
+        fila({ conductorId: 'q2', nombre: 'Jorge Paz', estado: 'en_cola', enviadaEn: ENVIADA }),
+      ],
+    };
+
+    it('dice cuántos faltan por su turno y pide seguir cuando nadie está mandando', async () => {
+      const llamadas = servidor(EN_COLA);
+      render(<PruebaTimbre zona="VE-EVG" idioma="es" />);
+      expect(await screen.findByText('Marta Uzcátegui')).toBeInTheDocument();
+      expect(screen.getByTestId('prueba-cola').textContent).toMatch(
+        /30 conductores por minuto.*faltan 2/,
+      );
+      expect(screen.getAllByText('En cola').length).toBeGreaterThanOrEqual(2);
+      await waitFor(() =>
+        expect(
+          llamadas.some(
+            (l) =>
+              l.metodo === 'POST' &&
+              (l.cuerpo as { modo?: string } | undefined)?.modo === 'continuar',
+          ),
+        ).toBe(true),
+      );
+      // «Repetir» no cuenta a los que todavía esperan su turno.
+      expect(screen.getByRole('button', { name: 'Repetir solo a los que faltan' })).toBeDisabled();
+    });
+
+    it('si una tanda está saliendo ahora, no pide seguir (no se mandan dos a la vez)', async () => {
+      const llamadas = servidor({ ...EN_COLA, trabajando: true });
+      render(<PruebaTimbre zona="VE-EVG" idioma="es" />);
+      await screen.findByText('Marta Uzcátegui');
+      await new Promise((r) => setTimeout(r, 50));
+      expect(llamadas.some((l) => l.metodo === 'POST')).toBe(false);
+    });
+
+    it('la primera lectura es fresca y la de cada pocos segundos pide la versión ligera', async () => {
+      vi.useFakeTimers({ shouldAdvanceTime: true });
+      try {
+        const llamadas = servidor({ ...EN_COLA, trabajando: true });
+        render(<PruebaTimbre zona="VE-EVG" idioma="es" />);
+        await screen.findByText('Marta Uzcátegui');
+        expect(llamadas[0]?.url).not.toContain('ligero');
+        await vi.advanceTimersByTimeAsync(7_000);
+        expect(llamadas.some((l) => l.url.includes('ligero=1'))).toBe(true);
+      } finally {
+        vi.useRealTimers();
+      }
+    });
   });
 });

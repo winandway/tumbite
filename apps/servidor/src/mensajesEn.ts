@@ -1165,7 +1165,8 @@ export const MENSAJES_EN = new Map<string, string>([
     'Algo salió mal de nuestro lado. Ya lo estamos revisando.',
     'Something went wrong on our end. We’re already looking into it.',
   ],
-  ['La base está ocupada, reintentando.', 'The system is busy. Retrying.'],
+  ['La base está ocupada, reintentando.', 'We’re very busy right now. Retrying…'],
+  ['Estamos con mucho movimiento. Reintentando…', 'We’re very busy right now. Retrying…'],
   [
     'Antes de conectarte, verifica tu identidad en «Mis datos y vehículo».',
     'Before going online, verify your identity in “My details and vehicle.”',
@@ -3386,6 +3387,7 @@ export const MENSAJES_EN = new Map<string, string>([
     'The ride changed while you were confirming. Try again.',
   ],
   ['Tu conductor todavía no está en camino.', 'Your driver isn’t on the way yet.'],
+  ['Tu conductor todavía no marcó que llegó.', 'Your driver hasn’t marked that they arrived yet.'],
   ['Ese aviso no existe.', 'That alert doesn’t exist.'],
   [
     'Desde aquí el viaje es demasiado largo para este servicio.',

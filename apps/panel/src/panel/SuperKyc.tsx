@@ -120,6 +120,8 @@ type Solicitud = {
   cruces?: CruceDocumento[];
   /** C-KYC-UN-SOLO-LUGAR: lo último que subió y si es «Nuevo» (solo en «Por revisar»). */
   subido?: { que: string; en: string; nuevo: boolean } | null;
+  /** C-BANDEJAS-ORDEN-REGISTRO: cuándo se registró la persona (solo en las dos bandejas de trabajo). */
+  registrado?: string | null;
   /** El estado de su comercio (negocios). */
   estadoComercio?: string | null;
 };
@@ -239,6 +241,8 @@ function Bandeja({ base, idioma }: { base: string; idioma: Idioma }) {
     pref.valores.ordenCola === 'cerca' || pref.valores.ordenCola === 'espera'
       ? pref.valores.ordenCola
       : 'nuevo';
+  // C-BANDEJAS-ORDEN-REGISTRO: «subió algo en los últimos N días». Local: un filtro olvidado escondería gente.
+  const [subioDias, setSubioDias] = useState(0);
   const [elegidos, setElegidos] = useState<Set<string>>(new Set());
   const [aprobando, setAprobando] = useState(false);
   const [avisoVerde, setAvisoVerde] = useState<{ ok: boolean; texto: string } | null>(null);
@@ -311,6 +315,7 @@ function Bandeja({ base, idioma }: { base: string; idioma: Idioma }) {
     (despues?: string) => {
       const p = new URLSearchParams({ estado, cuentas, tipo });
       if (esCola(estado) && orden !== 'nuevo') p.set('orden', orden);
+      if (estado === 'por_revisar' && subioDias) p.set('subioDias', String(subioDias));
       if (revision) p.set('revision', revision);
       ponerLugar(p);
       if (grupo) p.set('vehiculo', grupo);
@@ -318,7 +323,7 @@ function Bandeja({ base, idioma }: { base: string; idioma: Idioma }) {
       if (despues) p.set('despues', despues);
       return p.toString();
     },
-    [estado, cuentas, q, orden, tipo, revision, ponerLugar, grupo],
+    [estado, cuentas, q, orden, subioDias, tipo, revision, ponerLugar, grupo],
   );
   const consultaFlota = (() => {
     const p = new URLSearchParams({ cuentas });
@@ -612,6 +617,23 @@ function Bandeja({ base, idioma }: { base: string; idioma: Idioma }) {
               </option>
             </select>
           ) : null}
+          {pestana === 'por_revisar' ? (
+            <select
+              value={subioDias}
+              onChange={(e) => setSubioDias(Number(e.target.value))}
+              aria-label={t.subioFiltro}
+              data-testid="filtro-subio"
+            >
+              <option value={0}>
+                {t.subioFiltro}: {t.subioCualquiera}
+              </option>
+              {[1, 3, 10, 30].map((n) => (
+                <option key={n} value={n}>
+                  {t.subioFiltro}: {t.subioDias(n)}
+                </option>
+              ))}
+            </select>
+          ) : null}
           {esCola(pestana) ? (
             <select
               value={orden}
@@ -620,7 +642,8 @@ function Bandeja({ base, idioma }: { base: string; idioma: Idioma }) {
               data-testid="orden-bandeja"
             >
               <option value="nuevo">
-                {t.orden}: {t.ordenNuevo}
+                {t.orden}:{' '}
+                {pestana === 'cuentas_nuevas' ? t.ordenNuevoCuentas : t.ordenNuevoDocumentos}
               </option>
               <option value="espera">
                 {t.orden}: {t.ordenEspera}
@@ -700,6 +723,14 @@ function Bandeja({ base, idioma }: { base: string; idioma: Idioma }) {
           {t.soloGrupo(nombreGrupoFlota(grupo, idioma))}{' '}
           <button type="button" className="enlace" onClick={() => setVehiculo('')}>
             {t.quitarGrupo}
+          </button>
+        </p>
+      ) : null}
+      {pestana === 'por_revisar' && subioDias ? (
+        <p className="pista" data-testid="subio-filtro">
+          {t.soloSubio(subioDias)}{' '}
+          <button type="button" className="enlace" onClick={() => setSubioDias(0)}>
+            {t.quitarSubio}
           </button>
         </p>
       ) : null}
@@ -834,6 +865,14 @@ function Bandeja({ base, idioma }: { base: string; idioma: Idioma }) {
                     <span>
                       {t.subio(queSubio(t, s.subido.que), t.hace(minutosDesde(s.subido.en)))}
                     </span>
+                  </p>
+                ) : null}
+                {esCola(estado) && s.registrado ? (
+                  <p className="pista kyc-registro" data-testid="kyc-registrado">
+                    {t.registroEl(
+                      fechaSuper(s.registrado, idioma, { estilo: 'fecha' }),
+                      t.hace(minutosDesde(s.registrado)),
+                    )}
                   </p>
                 ) : null}
                 <p className="kyc-fila-nombre">

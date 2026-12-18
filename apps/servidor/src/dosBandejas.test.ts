@@ -2,7 +2,12 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { mundo } from './pruebas/ayuda';
 import { olvidarSegundoFactor } from './segundoFactor';
 import { olvidarAnotadosRecientes } from './accesoInterno';
-import { leerEstadoBandeja, leerOrdenBandeja } from './rutas/kycBandeja';
+import {
+  consultaPagina,
+  leerDiasSubio,
+  leerEstadoBandeja,
+  leerOrdenBandeja,
+} from './rutas/kycBandeja';
 
 /**
  * C-DOS-BANDEJAS (17 dic 2026, Richard, víspera de la prueba piloto de Valencia) — todos los países.
@@ -39,6 +44,8 @@ type Persona = {
   correo?: string;
   /** Ya tuvo su primera habilitación completa (se le avisó «tu cuenta fue activada»): ya trabajaba. */
   activada?: boolean;
+  /** Hace cuántas horas creó su cuenta (por defecto, una hora antes de lo primero que subió). */
+  registradoHace?: number;
 };
 
 async function persona(m: Mundo, p: Persona) {
@@ -48,9 +55,12 @@ async function persona(m: Mundo, p: Persona) {
       `INSERT OR IGNORE INTO zonas (id, nombre, pais, moneda, zona_horaria, lat, lng, radio_km, activa)
        VALUES (?, 'Valencia', 'VE', 'USD', 'America/Caracas', 10.2, -68, 20, 1)`,
     ).bind(ZONA),
-    m.DB.prepare('UPDATE usuarios SET zona_id = ?, telefono = ?, es_prueba = 0 WHERE id = ?').bind(
+    m.DB.prepare(
+      "UPDATE usuarios SET zona_id = ?, telefono = ?, es_prueba = 0, creado_en = datetime('now', ?) WHERE id = ?",
+    ).bind(
       ZONA,
       p.telefono ?? null,
+      `-${p.registradoHace ?? (p.horasKyc ?? p.inspeccionHace ?? 1) + 1} hours`,
       c.id,
     ),
     m.DB.prepare(
@@ -106,7 +116,12 @@ async function escenario() {
     );
     expect(r.estado).toBe(200);
     return r.datos as {
-      solicitudes: { id: string; nombre: string; subido?: { en?: string; que: string } | null }[];
+      solicitudes: {
+        id: string;
+        nombre: string;
+        subido?: { en?: string; que: string } | null;
+        registrado?: string | null;
+      }[];
       totales: Record<string, number> | null;
     };
   };
@@ -288,5 +303,116 @@ describe('C-DOS-BANDEJAS: lo más nuevo arriba y el buscador encuentra a quien a
       // El contador de esa pestaña dice que está ahí (la búsqueda cuenta también las demás).
       expect(r.totales?.[pestana], q).toBe(1);
     }
+  });
+});
+
+/**
+ * C-BANDEJAS-ORDEN-REGISTRO (17 dic 2026, Richard: «están todos revueltos, no sé dónde están los que se
+ * registraron hoy ni los que subieron un documento; muevo el orden y no cambia»):
+ *  - «Cuentas nuevas» va por el día en que SE REGISTRÓ la persona (la más reciente arriba), y cada fila trae
+ *    su fecha de registro. Antes iba por la última subida: quien se registró hoy se hundía si otra persona
+ *    subía una foto después.
+ *  - «Documentos por revisar» se puede acotar a «subió algo en los últimos N días».
+ */
+describe('C-BANDEJAS-ORDEN-REGISTRO: quien se registró hoy queda arriba y se ve cuándo', () => {
+  it('«Cuentas nuevas» ordena por el registro (no por la última subida) y cada fila trae su fecha de registro', async () => {
+    const s = await escenario();
+    // Se registró hace dos días, pero subió una foto hace 10 minutos: antes subía al primer lugar.
+    await persona(s.m, {
+      nombre: 'Vieja Que Subió',
+      registradoHace: 48,
+      kyc: 'pendiente',
+      horasKyc: 0.2,
+    });
+    // Se registró hoy hace 3 horas y su identidad llegó hace 2.
+    await persona(s.m, {
+      nombre: 'Registrada Hoy',
+      registradoHace: 3,
+      kyc: 'pendiente',
+      horasKyc: 2,
+    });
+    // Se registró ayer.
+    await persona(s.m, {
+      nombre: 'Registrada Ayer',
+      registradoHace: 20,
+      kyc: 'pendiente',
+      horasKyc: 6,
+    });
+    const r = await s.pide('&estado=cuentas_nuevas');
+    expect(s.nombres(r)).toEqual(['Registrada Hoy', 'Registrada Ayer', 'Vieja Que Subió']);
+    for (const f of r.solicitudes) expect(f.registrado, f.nombre).toBeTruthy();
+    // «Más tiempo esperando» sigue por lo último que subió.
+    expect(s.nombres(await s.pide('&estado=cuentas_nuevas&orden=espera'))).toEqual([
+      'Registrada Ayer',
+      'Registrada Hoy',
+      'Vieja Que Subió',
+    ]);
+  });
+
+  it('el cursor de la página siguiente usa lo MISMO que ordena: el registro en «Cuentas nuevas», la última subida en «Documentos»', () => {
+    const filtros = { zona: '', cuentas: 'reales', q: '', alcance: { sql: '', valores: [] } };
+    const fila = {
+      registrado: '2026-12-17 14:00:00',
+      subida: '2026-12-17 16:00:00|licencia',
+    } as never;
+    expect(consultaPagina({ ...filtros, estado: 'cuentas_nuevas' }, '').fecha(fila)).toBe(
+      '2026-12-17 14:00:00',
+    );
+    expect(consultaPagina({ ...filtros, estado: 'por_revisar' }, '').fecha(fila)).toBe(
+      '2026-12-17 16:00:00|licencia',
+    );
+    expect(
+      consultaPagina({ ...filtros, estado: 'cuentas_nuevas', orden: 'espera' }, '').fecha(fila),
+    ).toBe('2026-12-17 16:00:00|licencia');
+  });
+
+  it('«Documentos por revisar» se acota a quien subió algo en los últimos 1, 3, 10 o 30 días; otro plazo no filtra', async () => {
+    expect(leerDiasSubio('10')).toBe(10);
+    expect(leerDiasSubio(3)).toBe(3);
+    expect(leerDiasSubio('7')).toBeUndefined();
+    expect(leerDiasSubio(undefined)).toBeUndefined();
+    expect(leerDiasSubio('10; DROP TABLE kyc')).toBeUndefined();
+    const s = await escenario();
+    await persona(s.m, {
+      nombre: 'Papel De Hoy',
+      kyc: 'aprobado',
+      activada: true,
+      inspeccionHace: 3,
+    });
+    await persona(s.m, {
+      nombre: 'Hace Una Semana',
+      kyc: 'aprobado',
+      activada: true,
+      inspeccionHace: 24 * 7,
+    });
+    await persona(s.m, {
+      nombre: 'Hace Veinte Días',
+      kyc: 'aprobado',
+      activada: true,
+      inspeccionHace: 24 * 20,
+    });
+    await persona(s.m, {
+      nombre: 'Hace Dos Meses',
+      kyc: 'aprobado',
+      activada: true,
+      inspeccionHace: 24 * 60,
+    });
+    expect(s.nombres(await s.pide('&estado=por_revisar'))).toHaveLength(4);
+    expect(s.nombres(await s.pide('&estado=por_revisar&subioDias=1'))).toEqual(['Papel De Hoy']);
+    expect(s.nombres(await s.pide('&estado=por_revisar&subioDias=10'))).toEqual([
+      'Papel De Hoy',
+      'Hace Una Semana',
+    ]);
+    expect(s.nombres(await s.pide('&estado=por_revisar&subioDias=30'))).toEqual([
+      'Papel De Hoy',
+      'Hace Una Semana',
+      'Hace Veinte Días',
+    ]);
+    // Un plazo que no está en la lista no esconde a nadie.
+    expect(s.nombres(await s.pide('&estado=por_revisar&subioDias=7'))).toHaveLength(4);
+    // El contador de la pestaña sigue siendo el de toda la cola (el filtro no lo cambia).
+    expect((await s.pide('&estado=por_revisar&subioDias=1')).totales).toMatchObject({
+      por_revisar: 4,
+    });
   });
 });

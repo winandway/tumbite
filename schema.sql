@@ -4126,6 +4126,9 @@ CREATE TABLE IF NOT EXISTS llegadas_viaje (
   cargo_monto INTEGER,
   cargo_moneda TEXT,
   cargo_estado TEXT CHECK (cargo_estado IN ('revision', 'cobrado', 'perdonado')),
+  -- C-LLEGUE-LEJOS-HONESTO: desde cuándo corre la espera de verdad cuando «Llegué» fue lejos (el
+  -- pasajero confirmó que lo ve, o el GPS del conductor ya lo puso en el punto). NULL = todavía no.
+  en_punto_en TEXT,
   creado_en TEXT NOT NULL DEFAULT (datetime('now')),
   actualizado_en TEXT NOT NULL DEFAULT (datetime('now'))
 );

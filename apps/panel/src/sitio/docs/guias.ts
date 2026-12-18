@@ -27,6 +27,7 @@ import { GUIAS_PIN_MATA_MAPA, PIN_MATA_MAPA_PUBLICADA } from './pinMataMapa';
 import { GUIA_VIAJE_TERCERO, VIAJE_TERCERO_PUBLICADA } from './viajeTercero';
 import { GUIA_MAPA_SIN_SENAL, MAPA_SIN_SENAL_PUBLICADA } from './mapaSinSenal';
 import { GUIA_ESPERA } from './esperaViaje';
+import { GUIA_LLEGUE_LEJOS } from './llegueLejos';
 import { GUIAS_AGUINALDO } from './aguinaldo';
 import { GUIA_AVISOS_VIAJE } from './avisosViaje';
 import { GUIAS_CANCELACION } from './cancelacionJusta';
@@ -13841,6 +13842,8 @@ function conExtras(secciones: SeccionDocs[], idioma: Idioma): SeccionDocs[] {
   const aguinaldo = idioma === 'es' ? GUIAS_AGUINALDO.es : GUIAS_AGUINALDO.en;
   // C-AVISOS-VIAJE: qué avisos recibe el pasajero en cada paso de su viaje.
   const avisosViaje = idioma === 'es' ? GUIA_AVISOS_VIAJE.es : GUIA_AVISOS_VIAJE.en;
+  // C-LLEGUE-LEJOS-HONESTO: «Tu conductor dice que llegó, pero se ve lejos» (pasajero).
+  const llegueLejos = idioma === 'es' ? GUIA_LLEGUE_LEJOS.es : GUIA_LLEGUE_LEJOS.en;
   // C-CANCELACION-JUSTA: cuándo es gratis cancelar y cómo cobra el conductor las cancelaciones.
   const cancelacion = idioma === 'es' ? GUIAS_CANCELACION.es : GUIAS_CANCELACION.en;
   // C-AVISOS-COMIDA y C-SALDO-BAJO: «Qué avisos recibes», una guía por actor.
@@ -13934,6 +13937,7 @@ function conExtras(secciones: SeccionDocs[], idioma: Idioma): SeccionDocs[] {
           ...paraOtraPersona,
           espera,
           avisosViaje,
+          llegueLejos,
           cancelacion.pasajero,
           avisosActor.cliente,
           ...tarifaPasajero,

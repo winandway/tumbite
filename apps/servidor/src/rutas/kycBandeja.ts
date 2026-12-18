@@ -288,6 +288,18 @@ export type FiltrosBandeja = {
   zonaLugar?: ZonaLugar;
   /** C-VERIFICACIONES-FLOTA: solo quien tiene un vehículo aprobado de ese grupo (al tocar una ficha). */
   vehiculo?: GrupoFlota | '';
+  /**
+   * C-BANDEJAS-ORDEN-REGISTRO (17 dic 2026, Richard): solo quien subió algo en los últimos N días (1, 3, 10
+   * o 30). Solo en las dos bandejas de trabajo; vacío o cualquier otro valor = sin filtro.
+   */
+  subioDias?: number;
+};
+
+/** Los plazos que el equipo puede pedir en «subió algo en los últimos…». */
+export const DIAS_SUBIO = [1, 3, 10, 30] as const;
+export const leerDiasSubio = (v: string | number | undefined | null): number | undefined => {
+  const n = Number(v);
+  return DIAS_SUBIO.some((d) => d === n) ? n : undefined;
 };
 
 /** La cuenta de sistema del robot de verificación y la marca de que alguien le corrigió una persona. */
@@ -520,7 +532,18 @@ export function consultaPagina(f: FiltrosBandeja, despues: string) {
   // C-DOS-BANDEJAS: por defecto lo más nuevo arriba; «espera» (el que más lleva esperando) se pide aparte.
   const antiguo = revisar && !cerca && leerOrdenBandeja(f.orden) === 'espera';
   const cursor = cerca ? null : leerCursor(despues);
-  const fecha = revisar ? `COALESCE(${ULTIMA_SUBIDA_SQL(P)}, '')` : FECHA_ORDEN;
+  // C-BANDEJAS-ORDEN-REGISTRO (17 dic 2026, Richard: «no sé dónde están los que se registraron hoy»): en
+  // «Cuentas nuevas» el orden por defecto es por el día en que SE REGISTRÓ la persona (la más reciente
+  // arriba), no por su última subida: así quien se registró hoy queda arriba aunque otro suba una foto.
+  const porRegistro =
+    estado === 'cuentas_nuevas' && !cerca && leerOrdenBandeja(f.orden) === 'nuevo';
+  const fecha = revisar
+    ? porRegistro
+      ? `COALESCE(u.creado_en, '')`
+      : `COALESCE(${ULTIMA_SUBIDA_SQL(P)}, '')`
+    : FECHA_ORDEN;
+  const dias = revisar ? leerDiasSubio(f.subioDias) : undefined;
+  if (dias) donde.push(`COALESCE(${ULTIMA_SUBIDA_SQL(P)}, '') >= datetime('now', '-${dias} days')`);
   if (cursor) {
     const c = antiguo ? '>' : '<';
     donde.push(`(${fecha} ${c} ? OR (${fecha} = ? AND ${P} ${c} ?))`);
@@ -550,7 +573,7 @@ export function consultaPagina(f: FiltrosBandeja, despues: string) {
           AND f.clave IN (k.doc_frente, k.doc_reverso, k.selfie)) AS fotos,
       (SELECT json_group_object(kp.pieza, kp.estado) FROM kyc_piezas kp WHERE kp.usuario_id = ${P}) AS piezas_negocio,
       rs.estado AS estado_comercio,
-      ${revisar ? `${ULTIMA_SUBIDA_SQL(P)} AS subida,` : ''}
+      ${revisar ? `${ULTIMA_SUBIDA_SQL(P)} AS subida, u.creado_en AS registrado,` : ''}
       datetime('now', '-${HORAS_NUEVO} hours') AS desde_nuevo
     ${revisar ? DESDE_POR_REVISAR : DESDE_BANDEJA}
     LEFT JOIN verificacion_caras vc ON vc.conductor_id = ${P}
@@ -560,7 +583,8 @@ export function consultaPagina(f: FiltrosBandeja, despues: string) {
     sql,
     valores,
     // En «Por revisar» el cursor es la subida entera («fecha|qué»): es lo que se ordena.
-    fecha: (r: FilaBandeja) => (revisar ? (r.subida ?? '') : (r.revisado ?? r.enviado)),
+    fecha: (r: FilaBandeja) =>
+      revisar ? (porRegistro ? (r.registrado ?? '') : (r.subida ?? '')) : (r.revisado ?? r.enviado),
   };
 }
 
@@ -806,6 +830,8 @@ export type FilaBandeja = {
   cfg_pais?: string | null;
   /** C-KYC-UN-SOLO-LUGAR: lo último que subió («fecha|qué»), solo en «Por revisar». */
   subida?: string | null;
+  /** C-BANDEJAS-ORDEN-REGISTRO: el día en que se registró la persona (solo en las dos bandejas de trabajo). */
+  registrado?: string | null;
   /** Desde cuándo una subida es «Nueva». */
   desde_nuevo?: string | null;
   /** El estado de su comercio (negocios). */
@@ -946,6 +972,7 @@ export function filaDeBandeja(r: FilaBandeja, distanciaMaxima: number) {
     comprobaciones,
     cara: resumenCara(r.cara),
     subido: subidaDe(r.subida, r.desde_nuevo),
+    registrado: r.registrado ?? null,
     estadoComercio: r.rol === 'restaurante' ? (r.estado_comercio ?? null) : null,
     ...porDecidirDe(r, comprobaciones, resumenCara(r.cara)),
   };

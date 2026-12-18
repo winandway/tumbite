@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { type Idioma, ErrorApi, enIdioma } from '@tumbite/compartido';
 import { pedir } from './api';
 import { AyudaAqui } from './AyudaAqui';
@@ -15,7 +15,9 @@ import { Metricas, Pastilla, Tabla, Tarjeta, TarjetaMetrica, type Tono } from '.
  */
 export const REFRESCO_PRUEBA_MS = 30_000;
 /** Con pruebas abiertas se mira más seguido: la gente está tocando Aceptar ahora. */
-export const REFRESCO_PRUEBA_ABIERTA_MS = 4_000;
+export const REFRESCO_PRUEBA_ABIERTA_MS = 6_000;
+/** C-PRUEBA-TIMBRE-TANDAS: si hay gente en cola y nadie está mandando, se pide seguir (no más seguido que esto). */
+export const ESPERA_SEGUIR_MS = 8_000;
 
 type Servicio = 'moto' | 'carro';
 type EstadoPrueba =
@@ -27,6 +29,7 @@ type EstadoPrueba =
   | 'sin_respuesta'
   | 'aviso_fallo'
   | 'sin_aviso'
+  | 'en_cola'
   | 'ocupado';
 
 export type FilaPrueba = {
@@ -53,6 +56,8 @@ export type FilaPrueba = {
 export type DatosPrueba = {
   servicio: Servicio;
   ultimoEnvio: string | null;
+  /** ¿Hay una tanda saliendo ahora mismo? */
+  trabajando: boolean;
   resumen: {
     total: number;
     verificados: number;
@@ -62,6 +67,7 @@ export type DatosPrueba = {
     avisoFallo: number;
     ocupados: number;
     sinProbar: number;
+    enCola: number;
     faltan: number;
   };
   conductores: FilaPrueba[];
@@ -99,6 +105,8 @@ const T = {
     ocupados: 'En un viaje',
     ocupadosDetalle: 'No se les prueba ahora',
     ultimo: (h: string) => `Última prueba: ${h}.`,
+    enCola: (n: number) =>
+      `Mandando de a poco, unos 30 conductores por minuto para no saturar el servicio: faltan ${n} por recibir su aviso.`,
     sinPrueba: 'Todavía no se probó el timbre en esta ciudad hoy.',
     sinConductores: 'Esta ciudad no tiene conductores con este servicio activo.',
     columnas: { conductor: 'Conductor', resultado: 'Resultado', aviso: 'Aviso', app: 'App' },
@@ -111,6 +119,7 @@ const T = {
       sin_respuesta: 'No respondió',
       aviso_fallo: 'El aviso falló',
       sin_aviso: 'Sin aviso registrado',
+      en_cola: 'En cola',
       ocupado: 'En un viaje u oferta',
     } as Record<EstadoPrueba, string>,
     vistaVencida: 'La vio, no confirmó',
@@ -121,6 +130,8 @@ const T = {
         'No hay recibo de que el aviso llegara ni la app la mostró: puede estar sin internet o con la app cerrada.',
       aviso_fallo: 'El servicio de avisos no pudo entregarla.',
       sin_aviso: 'Que abra Divoox Driver y toque «Permitir» cuando pida las notificaciones.',
+      en_cola:
+        'Le toca en unos minutos: la prueba sale de a poco (unos 30 conductores por minuto) para no saturar el servicio.',
       ocupado: 'Tiene un viaje o una oferta de verdad: no se le manda la prueba.',
       verificado: '',
     } as Record<EstadoPrueba, string>,
@@ -190,6 +201,8 @@ const T = {
     ocupados: 'On a ride',
     ocupadosDetalle: 'Not tested right now',
     ultimo: (h: string) => `Last test: ${h}.`,
+    enCola: (n: number) =>
+      `Sending a little at a time, about 30 drivers per minute so the service isn’t overloaded: ${n} still waiting for their notification.`,
     sinPrueba: 'The ring hasn’t been tested in this city today.',
     sinConductores: 'This city has no drivers with this service on.',
     columnas: { conductor: 'Driver', resultado: 'Result', aviso: 'Notification', app: 'App' },
@@ -202,6 +215,7 @@ const T = {
       sin_respuesta: 'No response',
       aviso_fallo: 'Notification failed',
       sin_aviso: 'No notification on file',
+      en_cola: 'In line',
       ocupado: 'On a ride or an offer',
     } as Record<EstadoPrueba, string>,
     vistaVencida: 'Saw it, didn’t confirm',
@@ -212,6 +226,8 @@ const T = {
         'There is no receipt that the notification arrived and the app didn’t show it: they may be offline or have the app closed.',
       aviso_fallo: 'The notification service couldn’t deliver it.',
       sin_aviso: 'They should open Divoox Driver and tap “Allow” when it asks for notifications.',
+      en_cola:
+        'Their turn comes in a few minutes: the test goes out a little at a time (about 30 drivers per minute) so the service isn’t overloaded.',
       ocupado: 'They have a real ride or offer: the test isn’t sent.',
       verificado: '',
     } as Record<EstadoPrueba, string>,
@@ -261,6 +277,7 @@ const TONO: Record<EstadoPrueba, Tono> = {
   sin_respuesta: 'problema',
   aviso_fallo: 'problema',
   sin_aviso: 'problema',
+  en_cola: 'espera',
   ocupado: 'logistica',
 };
 
@@ -287,25 +304,45 @@ export function PruebaTimbre({ zona, idioma }: { zona: string; idioma: Idioma })
   const [mandando, setMandando] = useState(false);
 
   const ruta = `/datos/admin/prueba-timbre?zona=${encodeURIComponent(zona)}&servicio=${servicio}`;
-  const leer = useCallback(() => {
-    pedir<DatosPrueba>('GET', ruta)
-      .then((r) => {
-        // Una respuesta que no es de esta pantalla (otra ciudad que llegó tarde) no se pinta.
-        if (r && Array.isArray(r.conductores) && r.servicio === servicio) setDatos(r);
-        setErrorLeer(false);
-      })
-      .catch(() => setErrorLeer(true));
-  }, [ruta, servicio]);
+  // C-PRUEBA-TIMBRE-TANDAS: la primera lectura es fresca; las de cada pocos segundos piden la versión
+  // «ligera» (la lista pesada de conductores sale de memoria en el servidor).
+  const leer = useCallback(
+    (ligero = false) => {
+      pedir<DatosPrueba>('GET', ligero ? `${ruta}&ligero=1` : ruta)
+        .then((r) => {
+          // Una respuesta que no es de esta pantalla (otra ciudad que llegó tarde) no se pinta.
+          if (r && Array.isArray(r.conductores) && r.servicio === servicio) setDatos(r);
+          setErrorLeer(false);
+        })
+        .catch(() => setErrorLeer(true));
+    },
+    [ruta, servicio],
+  );
 
-  const hayAbiertas = (datos?.resumen.abiertas ?? 0) > 0;
+  const hayAbiertas = (datos?.resumen.abiertas ?? 0) + (datos?.resumen.enCola ?? 0) > 0;
   useEffect(() => {
     leer();
     const cada = hayAbiertas ? REFRESCO_PRUEBA_ABIERTA_MS : REFRESCO_PRUEBA_MS;
     const tic = setInterval(() => {
-      if (document.visibilityState === 'visible') leer();
+      if (document.visibilityState === 'visible') leer(true);
     }, cada);
     return () => clearInterval(tic);
   }, [leer, hayAbiertas]);
+
+  // C-PRUEBA-TIMBRE-TANDAS: los avisos salen en segundo plano en el servidor (unos 25 s por petición).
+  // Si todavía hay gente en cola y nadie está mandando, esta pantalla pide seguir (como mucho cada 8 s).
+  const ultimoSeguir = useRef(0);
+  const enCola = datos?.resumen.enCola ?? 0;
+  const trabajando = datos?.trabajando ?? false;
+  useEffect(() => {
+    if (!puede || !enCola || trabajando) return;
+    const ahora = Date.now();
+    if (ahora - ultimoSeguir.current < ESPERA_SEGUIR_MS) return;
+    ultimoSeguir.current = ahora;
+    pedir('POST', '/datos/admin/prueba-timbre', { zona, servicio, modo: 'continuar' }).catch(
+      () => undefined,
+    );
+  }, [puede, enCola, trabajando, datos, zona, servicio]);
 
   async function mandar(modo: 'todos' | 'faltan') {
     setMandando(true);
@@ -333,7 +370,12 @@ export function PruebaTimbre({ zona, idioma }: { zona: string; idioma: Idioma })
 
   const r = datos?.resumen;
   const faltanRepetir = (datos?.conductores ?? []).filter(
-    (c) => c.enviadaEn && !c.abierta && c.estado !== 'verificado' && c.estado !== 'ocupado',
+    (c) =>
+      c.enviadaEn &&
+      !c.abierta &&
+      c.estado !== 'verificado' &&
+      c.estado !== 'ocupado' &&
+      c.estado !== 'en_cola',
   ).length;
   const porProbar = (datos?.conductores ?? []).filter(
     (c) => !c.enviadaEn && c.estado !== 'ocupado',
@@ -456,6 +498,11 @@ export function PruebaTimbre({ zona, idioma }: { zona: string; idioma: Idioma })
             <p className="pista" data-testid="prueba-ultimo">
               {datos?.ultimoEnvio ? t.ultimo(hora(datos.ultimoEnvio, idioma)) : t.sinPrueba}
             </p>
+            {r.enCola ? (
+              <p className="pista" data-testid="prueba-cola" role="status">
+                {t.enCola(r.enCola)}
+              </p>
+            ) : null}
             <p className="pista">{t.sonido}</p>
             <Tabla
               vacio={t.sinConductores}

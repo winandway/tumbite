@@ -2583,6 +2583,7 @@ export const COLUMNAS_DEL_ESQUEMA: Record<string, readonly string[]> = {
     "cargo_monto",
     "cargo_moneda",
     "cargo_estado",
+    "en_punto_en",
     "creado_en",
     "actualizado_en"
   ],

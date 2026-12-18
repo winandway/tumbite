@@ -281,6 +281,15 @@ describe('C-VERIFICACION-UNICA: un pendiente por conductor en Verificaciones', (
     )
       .bind(otro.id)
       .run();
+    // C-BANDEJAS-ORDEN-REGISTRO: «Cuentas nuevas» ordena por el día de registro: el segundo se registró después.
+    await s.m.DB.batch([
+      s.m.DB.prepare(
+        "UPDATE usuarios SET creado_en = datetime('now', '-5 hours') WHERE id = ?",
+      ).bind(s.rep.id),
+      s.m.DB.prepare(
+        "UPDATE usuarios SET creado_en = datetime('now', '-1 hours') WHERE id = ?",
+      ).bind(otro.id),
+    ]);
     const ids = (r: { datos: { solicitudes: { id: string }[] } }) =>
       r.datos.solicitudes.map((x) => x.id);
     const nuevas = (q: string) =>

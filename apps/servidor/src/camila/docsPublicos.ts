@@ -1223,6 +1223,25 @@ export const DOCS_PUBLICOS: readonly GuiaPublica[] = [
  },
  {
   "idioma": "es",
+  "ruta": "ordering/ride-driver-says-arrived",
+  "titulo": "Tu conductor dice que llegó, pero se ve lejos",
+  "resumen": "A veces el conductor marca «Llegué» sin estar todavía en tu punto. Te lo decimos con claridad, te mostramos a cuántos metros está y la espera no corre hasta que de verdad esté contigo.",
+  "preguntas": [
+   "¿Por qué dice «Tu conductor dice que llegó» y no «llegó»?",
+   "¿Me cobran espera si el conductor marcó «Llegué» lejos?",
+   "¿Qué hago si ya veo al conductor?",
+   "¿Puedo ver a qué distancia viene mi conductor?"
+  ],
+  "pasos": [
+   "Mira el título de tu viaje: si dice «Tu conductor dice que llegó», todavía no está en tu punto.",
+   "Revisa a cuántos metros está y mira el mapa.",
+   "Si ya lo ves, toca «Ya lo veo»: empieza tu espera gratis.",
+   "Si no lo ves, espera: no se cobra nada hasta que de verdad esté contigo. Puedes escribirle desde el chat del viaje."
+  ],
+  "cuerpo": "En una calle con mala señal, en un conjunto cerrado o en una universidad, el conductor a veces marca «Llegué» desde la entrada o desde la cuadra de al lado. Cuando está a más de 300 metros de tu punto, la pantalla no dice «Tu conductor llegó»: dice «Tu conductor dice que llegó» y debajo te muestra a cuántos metros está. Mientras no esté en tu punto, no se cuenta la espera ni se cobra nada por esperar. Si lo ves llegar, toca «Ya lo veo»: desde ese momento empieza tu espera gratis, igual que siempre. Si su ubicación confirma que ya está a menos de 300 metros, empieza sola, sin que toques nada. Del lado del conductor, si desliza «Llegué» y está lejos del punto, la app le pregunta «Estás a 450 m del punto. ¿Llegaste?» antes de avisarte. Puede decir Sí o No. Mientras el conductor viene, también ves cuántos minutos y a cuántos kilómetros está, y cuando ya está cerca la pantalla dice «Tu conductor está llegando». El mapa se queda dentro de la app: tocarlo no te saca a otra aplicación."
+ },
+ {
+  "idioma": "es",
   "ruta": "ordering/cancel-a-ride",
   "titulo": "Cancelar un viaje: cuándo es gratis y cuándo pagas",
   "resumen": "Cancelar es gratis en los primeros minutos o si tu conductor todavía no avanzó hacia ti. Si ya hizo camino para buscarte, pagas lo que recorrió, y ese monto va completo a tu conductor.",
@@ -4927,6 +4946,25 @@ export const DOCS_PUBLICOS: readonly GuiaPublica[] = [
    "When you arrive, tap the “Ride complete” notification to rate your driver."
   ],
   "cuerpo": "As soon as a driver accepts your ride, we let you know their name, vehicle, and plate so you can spot them on the street. When they reach your pickup spot you get “Your driver has arrived”; when you set off, “Your ride has started”; and when you reach your destination, “Ride complete,” with an invitation to rate your driver. If your driver cancels, we let you know we’re already finding another one: there’s nothing you need to do. If no driver accepts in time, we tell you that too, so you can request it again. If your driver loses signal, they’re still your driver: on your ride screen you see “Your driver has a weak signal. Still on the way” with how many minutes ago they were last seen and their last spot on the map. If you’d rather not wait, tap “Find another driver”: it’s free and we find you another one right away. If you already have a ride on the way and request again, the app first shows “You already have a ride on the way” with your driver’s name and plate, and a “View my ride” button. That way you never request twice by mistake. On a delivery, the notifications are about your package: “Your driver is here for your package,” “Your package is on its way,” and “Package delivered.” Every notification is saved in the app’s bell with its time. The red number on the bell counts only what you haven’t seen yet and goes back to zero when you open it. Tapping a ride notification, in your phone’s notification tray or in the bell, opens that ride. If you cancel a ride that already had a driver, they get a notification too, so they’re free right away."
+ },
+ {
+  "idioma": "en",
+  "ruta": "ordering/ride-driver-says-arrived",
+  "titulo": "Your driver says they arrived, but they look far",
+  "resumen": "Sometimes a driver taps “Arrived” before reaching your pickup. We tell you plainly, show you how far they are, and the wait doesn’t start until they’re really with you.",
+  "preguntas": [
+   "Why does it say “Your driver says they arrived” instead of “arrived”?",
+   "Am I charged for waiting if the driver tapped “Arrived” from far away?",
+   "What do I do if I can already see my driver?",
+   "Can I see how far my driver is?"
+  ],
+  "pasos": [
+   "Look at the title of your ride: if it says “Your driver says they arrived,” they aren’t at your pickup yet.",
+   "Check how many meters away they are and look at the map.",
+   "If you can see them, tap “I see them”: your free wait starts.",
+   "If you can’t see them, hold on: nothing is charged until they’re really with you. You can message them from the ride chat."
+  ],
+  "cuerpo": "On a street with weak signal, inside a gated community or on a campus, a driver sometimes taps “Arrived” from the gate or the next block. When they’re more than 300 meters from your pickup, the screen doesn’t say “Your driver has arrived”: it says “Your driver says they arrived” and shows how many meters away they are. Until they’re at your pickup, the wait doesn’t count and nothing is charged for waiting. If you see them arrive, tap “I see them”: your free wait starts right then, just like always. If their location confirms they’re within 300 meters, it starts by itself, without you tapping anything. On the driver’s side, if they slide “Arrived” while far from the pickup, the app asks “You’re 450 m from the pickup. Did you arrive?” before telling you. They can answer Yes or No. While your driver is on the way you also see how many minutes and how far away they are, and when they’re close the screen says “Your driver is arriving.” The map stays inside the app: tapping it doesn’t take you to another app."
  },
  {
   "idioma": "en",
