@@ -1,3 +1,4 @@
+import { baseDeSesion } from './celdas';
 import { Hono } from 'hono';
 import { z } from 'zod';
 import { CONFIG_PERMISOS, PERMISOS_DELICADOS } from '@tumbite/compartido';
@@ -58,8 +59,9 @@ export function segundoFactorVigente(en: string | null | undefined): boolean {
 }
 
 export async function exigirSegundoFactor(c: Ctx, acceso: AccesoEnSesion) {
-  if (acceso.dueno || !c.env.DB) return;
-  if (!(await segundoFactorActivo(c.env.DB))) return;
+  if (acceso.dueno || !baseDeSesion(c.env)) return;
+  // C-BASE-POR-PAIS: el escudo y la sesión del equipo viven en la central, aunque mire un estado.
+  if (!(await segundoFactorActivo(baseDeSesion(c.env)!))) return;
   if (segundoFactorVigente(c.get('usuario')?.segundoFactorEn)) return;
   throw new ErrorDatos(
     'Para esto hace falta confirmar con el código que te mandamos por correo.',
@@ -77,7 +79,7 @@ export const segundoFactor = new Hono<{ Bindings: Env; Variables: Variables }>()
 
 segundoFactor.post('/equipo-interno/segundo-factor/pedir', limiteIntentos(5, 60_000), async (c) => {
   const u = exigir(c, 'admin');
-  const db = base(c);
+  const db = baseDeSesion(c.env) ?? base(c);
   if (!u.sesionId) throw new ErrorDatos(SESION_TERMINADA, undefined, 401);
   const codigo = String(100_000 + ((crypto.getRandomValues(new Uint32Array(1))[0] ?? 0) % 900_000));
   await db
@@ -120,7 +122,7 @@ segundoFactor.post(
   limiteIntentos(10, 60_000),
   async (c) => {
     const u = exigir(c, 'admin');
-    const db = base(c);
+    const db = baseDeSesion(c.env) ?? base(c);
     const { codigo } = await leerCuerpo(
       c,
       z.object({
@@ -160,7 +162,7 @@ segundoFactor.post(
 segundoFactor.get('/admin/equipo/ajustes/segundo-factor', async (c) => {
   exigir(c, 'admin');
   return c.json({
-    activo: await segundoFactorActivo(base(c)),
+    activo: await segundoFactorActivo(baseDeSesion(c.env) ?? base(c)),
     permisos: PERMISOS_DELICADOS,
     horas: CONFIG_PERMISOS.horasSegundoFactor,
   });
@@ -169,7 +171,7 @@ segundoFactor.get('/admin/equipo/ajustes/segundo-factor', async (c) => {
 segundoFactor.put('/admin/equipo/ajustes/segundo-factor', async (c) => {
   const u = exigir(c, 'admin');
   exigirPermiso(c, 'equipo.gestionar');
-  const db = base(c);
+  const db = baseDeSesion(c.env) ?? base(c);
   const { activo } = await leerCuerpo(c, z.object({ activo: z.boolean() }));
   const antes = await segundoFactorActivo(db);
   await db.batch([

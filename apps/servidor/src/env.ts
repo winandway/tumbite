@@ -119,6 +119,11 @@ export const esquemaEnv = z.object({
     .optional(),
   /** Secreto del reloj externo (GitHub Actions llama a /datos/reloj con él cada 5 min). */
   RELOJ_SECRETO: z.string().min(24).optional(),
+  /**
+   * C-BASE-POR-PAIS fase 3: secreto de la ruta de mudanza de un estado (/datos/interno/mudanza). Sin él,
+   * la ruta no existe para nadie. Solo lo tiene el guion de la Mac que conduce la mudanza.
+   */
+  MUDANZA_SECRETO: z.string().min(32).optional(),
   // Cuentas de prueba para los revisores de Apple y Google (correos separados por coma): prueban
   // desde otra ciudad, así que no se les exige estar a 200 m. La foto sí se les pide igual.
   CORREOS_REVISOR: z.string().optional(),
@@ -350,10 +355,32 @@ export interface Env extends Variables {
   DB?: D1Database;
   /** C-BASE-POR-PAIS: las celdas (bases aparte del sitio, con ese nombre en el panel). */
   DB_US?: D1Database;
-  DB_VE_MERIDA?: D1Database;
-  DB_VE_BOLIVAR?: D1Database;
+  /** C-TERRITORIOS-VE: una base por cada uno de los 25 territorios de Venezuela (territorios.ts). */
+  DB_VE_DISTRITO_CAPITAL?: D1Database;
+  DB_VE_ANZOATEGUI?: D1Database;
+  DB_VE_APURE?: D1Database;
   DB_VE_ARAGUA?: D1Database;
+  DB_VE_BARINAS?: D1Database;
+  DB_VE_BOLIVAR?: D1Database;
   DB_VE_CARABOBO?: D1Database;
+  DB_VE_COJEDES?: D1Database;
+  DB_VE_FALCON?: D1Database;
+  DB_VE_GUARICO?: D1Database;
+  DB_VE_LARA?: D1Database;
+  DB_VE_MERIDA?: D1Database;
+  DB_VE_MIRANDA?: D1Database;
+  DB_VE_MONAGAS?: D1Database;
+  DB_VE_NUEVA_ESPARTA?: D1Database;
+  DB_VE_PORTUGUESA?: D1Database;
+  DB_VE_SUCRE?: D1Database;
+  DB_VE_TACHIRA?: D1Database;
+  DB_VE_TRUJILLO?: D1Database;
+  DB_VE_YARACUY?: D1Database;
+  DB_VE_ZULIA?: D1Database;
+  DB_VE_DEPENDENCIAS_FEDERALES?: D1Database;
+  DB_VE_LA_GUAIRA?: D1Database;
+  DB_VE_DELTA_AMACURO?: D1Database;
+  DB_VE_AMAZONAS?: D1Database;
   /** C-BASE-POR-PAIS: la base central cuando la petición la atiende una celda (lo pone celdas.ts). */
   DB_CENTRAL?: D1Database;
   /**
@@ -361,6 +388,12 @@ export interface Env extends Variables {
    * panel). Sin valor, la petición la atiende la base principal.
    */
   CELDA?: string;
+  /**
+   * C-BASE-POR-PAIS (fase 2): la base y la celda donde vive la SESIÓN de la petición (la de su token).
+   * Iguales a DB y CELDA salvo en la mirada del equipo (el superadmin o un Gerente que mira otra celda).
+   */
+  DB_SESION?: D1Database;
+  CELDA_SESION?: string;
   /**
    * C-AVISOS-WEB: el waitUntil del contexto de ejecución de la petición (lo pone app.ts). Con él,
    * el trabajo que no hace falta para responder (los avisos web) va después de la respuesta.

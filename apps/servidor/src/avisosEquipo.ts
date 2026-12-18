@@ -1,5 +1,6 @@
 import type { Env } from './env';
 import { enviarSms } from './sms';
+import { baseCentral } from './celdas';
 
 /**
  * C-AVISOS-EQUIPO (29 oct 2026): a quién del equipo le llega cada tipo de aviso por correo.
@@ -42,11 +43,15 @@ const SQL_TELEFONOS_EQUIPO = `SELECT u.id, u.telefono
 
 export async function correosEquipo(env: Env, tipo: TipoAvisoEquipo): Promise<string[]> {
   const base = lista(env.ADMIN_CORREOS);
-  if (!env.DB) return base;
+  // C-BASE-POR-PAIS (fase 2): el equipo vive en la central; un aviso que nace en un estado (su reloj,
+  // su pánico) lo busca allí, nunca en la base del estado (donde no hay nadie del equipo).
+  const central = baseCentral(env);
+  if (!central) return base;
   let prefs: { correo: string; activo: number }[];
   try {
     prefs = (
-      await env.DB.prepare(SQL_PREFERENCIAS_AVISO)
+      await central
+        .prepare(SQL_PREFERENCIAS_AVISO)
         .bind(tipo)
         .all<{ correo: string; activo: number }>()
     ).results;
@@ -77,17 +82,19 @@ export async function smsEquipo(
    */
   tipoSms: string = `equipo_${tipo}`,
 ): Promise<number> {
-  if (!env.DB) return 0;
+  const central = baseCentral(env);
+  if (!central) return 0;
   const correos = await correosEquipo(env, tipo);
   if (!correos.length) return 0;
-  const { results } = await env.DB.prepare(SQL_TELEFONOS_EQUIPO)
+  const { results } = await central
+    .prepare(SQL_TELEFONOS_EQUIPO)
     .bind(JSON.stringify(correos))
     .all<{ id: string; telefono: string }>()
     .catch(() => ({ results: [] as { id: string; telefono: string }[] }));
   let enviados = 0;
   for (const f of results)
     if (
-      await enviarSms(env, env.DB, {
+      await enviarSms(env, central, {
         usuarioId: f.id,
         pedidoId: null,
         tipo: tipoSms,

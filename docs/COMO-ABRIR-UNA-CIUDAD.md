@@ -35,9 +35,10 @@ Desde el 9 de diciembre de 2026, cada estado de Venezuela (y cada país) vive en
 1. Richard crea la base en YaDominios Cloud, en los dos sitios (primero pruebas, después producción), con el nombre `DB_VE_<ESTADO>` sin acentos (por ejemplo `DB_VE_LARA`), y se vuelve a publicar cada sitio.
 2. Se agrega el estado a la lista de celdas del servidor (una línea en `apps/servidor/src/celdas.ts`) y la ciudad nueva queda marcada con su estado al crearla.
 3. Se prueba en el sitio de pruebas: una cuenta creada en esa ciudad vive solo en la base del estado.
-4. Se enciende el estado en la variable `CELDAS_ENCENDIDAS` de cada sitio y se vuelve a publicar.
+4. Si el estado ya tiene cuentas en la base central, se mudan con el guion (respaldo, copia, verificación fila por fila y saldo por saldo): `node scripts/celdas/mudar-estado.mjs pruebas <celda> ensayo` y después `… encender`. El guion enciende el estado en `CELDAS_ENCENDIDAS` y republica solo. Si el estado no tiene cuentas, basta con encenderlo en la variable y republicar.
+5. La vuelta atrás es `node scripts/celdas/mudar-estado.mjs <sitio> <celda> vuelta`: copia todo de regreso a la central y apaga el estado. Nunca se quita el estado de la variable a mano.
 
-Mientras un estado no tenga su base, sus ciudades viven en la base central, como hasta hoy.
+Mientras un estado no tenga su base, sus ciudades viven en la base central, como hasta hoy. La configuración de las ciudades (zonas, áreas, tarifas) se sigue editando igual, en la central: cada estado recibe la copia solo, en la siguiente vuelta del reloj (C-BASE-POR-PAIS fases 2 y 3).
 
 ## Producción
 

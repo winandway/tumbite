@@ -473,6 +473,30 @@ describe('por partes, con un solo copiador a la vez (F0-9)', () => {
     expect(almacenDeCopias({ BUCKET: r2.bucket })).toBe(r2.bucket);
   });
 
+  it('C-BASE-POR-PAIS: la copia de un estado vive en su carpeta y la central no la cuenta como suya', async () => {
+    const r2 = crearAlmacenPruebas();
+    const central = mundo({ BUCKET: r2.bucket });
+    const carabobo = mundo({ BUCKET: r2.bucket });
+    const deCarabobo = almacenDeCopias({ BUCKET: r2.bucket, CELDA: 'VE-CAR' });
+    if (!deCarabobo) throw new Error('sin almacén');
+    const todo = { ms: 60_000, filas: Number.POSITIVE_INFINITY };
+    expect('terminada' in (await avanzarCopia(carabobo.DB, deCarabobo, 'nueva', todo))).toBe(true);
+    // Nada en `respaldos/` de la central: todo bajo `respaldos-celdas/VE-CAR/`.
+    const claves = [...r2.datos.keys()];
+    expect(claves.length).toBeGreaterThan(10);
+    expect(claves.every((k) => k.startsWith('respaldos-celdas/VE-CAR/respaldos/'))).toBe(true);
+    // La salud de la central no ve una copia del estado como suya (sigue sin copia).
+    expect(await ultimaCopiaCompleta(almacenDeCopias({ BUCKET: r2.bucket })!)).toBeNull();
+    // El estado sí ve la suya y la restaura.
+    const dia = new Date().toISOString().slice(0, 10);
+    expect((await ultimaCopiaCompleta(deCarabobo))?.dia).toBe(dia);
+    // Y la copia de la central, el mismo día, no pisa la del estado.
+    expect('terminada' in (await avanzarCopia(central.DB, r2.bucket, 'nueva', todo))).toBe(true);
+    for (const k of claves) expect(r2.datos.has(k)).toBe(true);
+    // Una celda con forma rara no abre otra carpeta.
+    expect(almacenDeCopias({ BUCKET: r2.bucket, CELDA: '../x' })).toBe(r2.bucket);
+  });
+
   it('una copia a medias no se restaura', async () => {
     const r2 = crearAlmacenPruebas();
     const m = mundo({ BUCKET: r2.bucket });

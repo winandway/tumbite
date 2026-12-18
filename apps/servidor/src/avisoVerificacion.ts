@@ -1,3 +1,4 @@
+import { baseCentral } from './celdas';
 import type { Env } from './env';
 import { correosEquipo } from './avisosEquipo';
 import { enviarCorreo } from './correo';
@@ -90,8 +91,10 @@ export async function avisarVerificacionLista(env: Env, usuarioId: string) {
     )
     .run();
   // El aviso al aparato de quien lo encendió (nunca frena: el correo ya salió).
-  for (const id of await telefonosDelEquipo(db))
-    await notificar(env, db, { id: id, app: 'repartidor' }, (i) => ({
+  // C-BASE-POR-PAIS: los aparatos del equipo están en la central (la verificación puede nacer en un estado).
+  const central = baseCentral(env) ?? db;
+  for (const id of await telefonosDelEquipo(central))
+    await notificar(env, central, { id: id, app: 'repartidor' }, (i) => ({
       titulo: i === 'en' ? 'Verification ready to review' : 'Verificación lista para revisar',
       cuerpo: `${p.nombre} · ${ciudad}`,
       datos: { tipo: 'verificacion', id: usuarioId },

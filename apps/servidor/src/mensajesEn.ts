@@ -260,6 +260,15 @@ export const MENSAJES_EN = new Map<string, string>([
   ['Esa app no existe.', 'That app does not exist.'],
   // C-ANUNCIOS-CON-TOPE: un anuncio emergente que no está en el catálogo.
   ['Ese anuncio no existe.', 'That announcement does not exist.'],
+  // C-PAUSA-POR-ESTADO: el interruptor de cada estado.
+  ['Ese estado no existe.', 'That state does not exist.'],
+  ['Esas zonas ya tienen su estado oficial.', 'Those zones already have their official state.'],
+  // C-VIAJE-EN-SU-ESTADO: el viaje y el pedido viven en el estado donde empiezan.
+  [
+    'Esa dirección está en otro estado. Por ahora los viajes y pedidos se piden en el estado de tu cuenta.',
+    'That address is in another state. For now, rides and orders are requested in the state of your account.',
+  ],
+  ['La configuración no está disponible.', 'Settings are not available.'],
   // C-OFERTA-SEGUNDOS-PANEL: dos tiempos propios para el mismo servicio y país.
   [
     'Hay dos ajustes para el mismo servicio y país.',
@@ -2437,6 +2446,8 @@ export const MENSAJES_EN = new Map<string, string>([
   ],
   ['Usa el formato AAAA-MM-DD.', 'Use the format YYYY-MM-DD.'],
   ['Ya existe una cuenta con ese correo.', 'An account with that email already exists.'],
+  // C-BASE-POR-PAIS fase 2: alguien que no es del equipo intenta mirar otro estado.
+  ['No tienes acceso a esa región.', "You don't have access to that region."],
   // C-CORREGIR-CORREO (20 nov 2026): corregir el correo desde el superadmin.
   ['Esa cuenta no existe o está suspendida.', 'That account doesn’t exist or is suspended.'],
   ['Esa cuenta ya tiene ese correo.', 'That account already has that email.'],

@@ -205,6 +205,9 @@ export const PIEZAS_DE_OPERACION: ReadonlySet<string> = new Set([
   // C-MEDIDOR-BASES: una base al 70 % de un tope avisa al equipo; no es una caída del sitio. Va antes
   // de la otra pieza de la base, y no al final, para que la rama se una sola con las que suman al final.
   'capacidad',
+  // C-BASE-POR-PAIS (V4, aislamiento): una base de estado que no responde se ve en rojo y avisa, pero
+  // los demás estados siguen: no es una caída del sitio entero (página 6 del plan V4).
+  'celdas',
   // C-COPIA-A-SU-HORA: una copia de la base de más de 25 horas es rojo y avisa, pero el sitio funciona.
   'respaldo',
 ]);

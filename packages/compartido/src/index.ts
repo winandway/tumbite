@@ -215,6 +215,7 @@ export * from './billeteraGerente';
 export * from './tutoriales';
 // C-PAGINA-ESTADO: la página pública de estado (componentes, niveles e incidentes).
 export * from './estadoPublico';
+export * from './pais/territoriosVE';
 export * from './ambulancia';
 // C-LLEGUE-LEJOS-HONESTO: el radio de «Llegué» lejos y el texto de una distancia corta.
 export * from './llegadaLejos';
