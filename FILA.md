@@ -14,6 +14,10 @@
 >   (`docs/DUENOS-DE-MODULO.md`). Lo que puede esperar pasa a `docs/DESPUES-DE-LA-1.0.md` y no se toma.
 > - El orden sale de `docs/ROADMAP-DIVOOX.md` (plan maestro del 29 oct). Al vaciarse una etapa, se pasa a la siguiente de ese plan.
 
+## Gerente de Zona con zonas en dos estados (18 dic 2026, Gerencia) — Venezuela y todos · rama nueva desde main
+
+- [ ] [para: desarrollador] Un Gerente con zonas en dos estados encendidos ve hoy solo el estado donde vive su cuenta (su panel lee esa base). Hacer que su panel lea cada estado donde tiene zona (equipo, verificaciones, caja, tareas), con la misma prueba de antes y después de mudar (candado C-COLAS-DE-TODOS-LOS-ESTADOS). Hoy no frena nada: el Gerente de Carabobo solo tiene zonas de Carabobo; comprobarlo con una lectura antes de encender cada estado nuevo.
+
 ## Buscador de Docs en todo el sitio (12 dic 2026, orden de Richard por Gerencia) — todos los países · rama `claude/fase-buscador-docs-0ba512`
 
 - [ ] [para: desarrollador] Rehacer las capturas de la guía pública «Buscar en Docs» (español en su ciudad e inglés en Novi) con el buscador nuevo: resultado con fragmento y sección, y el mensaje de «sin resultados». Guion `scripts/docs/capturas-buscar-lupa.mjs`, contra el sitio de pruebas cuando la rama esté ahí. Todos los países.

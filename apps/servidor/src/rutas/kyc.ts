@@ -12,6 +12,7 @@ import {
   gastoHoy,
   mandarCodigo,
   paisesApagados,
+  codigosDeHoy,
   presupuestoSmsDia,
   topeCodigosHoy,
   numeroConfirmadoEnOtraCuenta,
@@ -1413,7 +1414,7 @@ kyc.get('/admin/telefono-codigo', async (c) => {
   exigir(c, 'admin');
   const db = base(c);
   const apagados = await paisesApagados(db);
-  const gasto = await gastoHoy(db);
+  const gasto = await gastoHoy(db, c.env);
   // C-CODIGO-CANALES: por qué canales sale hoy el código en cada país (WhatsApp primero).
   const paises = await Promise.all(
     PAISES_CODIGO.map(async ({ pais, prueba }) => {
@@ -1453,7 +1454,8 @@ kyc.get('/admin/telefono-codigo', async (c) => {
     }>();
   return c.json({
     paises,
-    codigosHoy: Number(conteo?.codigos ?? 0),
+    // C-TOPES-DE-ENVIO-GLOBALES: los códigos de todos los estados, contra el mismo tope.
+    codigosHoy: await codigosDeHoy(db, c.env),
     topeCodigos: await topeCodigosHoy(c.env, db),
     pendientes: Number(conteo?.pendientes ?? 0),
     verificadas7Dias: Number(conteo?.verificadas ?? 0),

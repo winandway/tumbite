@@ -120,6 +120,22 @@ describe('C-GASTOS-ENVIOS · «Gastos»', () => {
     expect(screen.queryByRole('button', { name: /frenar|pausar|bloquear/i })).toBeNull();
   });
 
+  it('C-GASTOS-TODOS-LOS-ESTADOS: si falta un estado lo dice arriba y en cada total, nunca un total a medias', async () => {
+    servidor({ ...DATOS, estados: ['Carabobo'], faltan: ['Carabobo'] });
+    render(<SuperGastos idioma="es" />);
+    const aviso = await screen.findByTestId('gastos-faltan');
+    expect(aviso.textContent).toMatch(/^Sin Carabobo todavía/);
+    expect(screen.getAllByText('Sin Carabobo')).toHaveLength(4);
+  });
+
+  it('C-GASTOS-TODOS-LOS-ESTADOS: con todo sumado, dice qué bases suma y no avisa nada', async () => {
+    servidor({ ...DATOS, estados: ['Carabobo'], faltan: [] });
+    render(<SuperGastos idioma="en" />);
+    expect(await screen.findByText('Adds up the central database and Carabobo.')).toBeTruthy();
+    expect(screen.queryByTestId('gastos-faltan')).toBeNull();
+    expect(screen.queryByText(/Without Carabobo/)).toBeNull();
+  });
+
   it('dice lo que sale gratis y cuadra contra la factura real de WhatsApp', async () => {
     servidor();
     render(<SuperGastos idioma="es" />);

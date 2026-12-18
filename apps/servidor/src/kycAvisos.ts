@@ -1,3 +1,4 @@
+import { contarEnTodas } from './topesGlobales';
 import { momentoEn } from '@tumbite/compartido';
 import type { Env } from './env';
 import { zonaRealSql } from './cuentaPais';
@@ -225,13 +226,14 @@ export async function recordarSinEnviar(env: Env, db: D1Database, ahora = new Da
       )
       .bind(JSON.stringify(ids))
       .all<{ id: string; paso: string; numero: number; en: string }>(),
-    db
-      .prepare(
-        `SELECT COUNT(*) AS n FROM (SELECT DISTINCT usuario_id, paso, numero FROM rezagados_mensajes
-          WHERE origen = 'auto' AND ${CANALES} AND creado_en >= datetime(?, 'start of day'))`,
-      )
-      .bind(ahora.toISOString().slice(0, 19).replace('T', ' '))
-      .first<{ n: number }>(),
+    // C-TOPES-DE-ENVIO-GLOBALES: el tope del día cuenta los recordatorios de todos los estados.
+    contarEnTodas(
+      env,
+      db,
+      `SELECT COUNT(*) AS n FROM (SELECT DISTINCT usuario_id, paso, numero FROM rezagados_mensajes
+        WHERE origen = 'auto' AND ${CANALES} AND creado_en >= datetime(?, 'start of day'))`,
+      ahora.toISOString().slice(0, 19).replace('T', ' '),
+    ).then((n) => ({ n })),
   ]);
   const previos = new Map<string, { paso: string; en: string }[]>();
   for (const s of suyos.results) previos.set(s.id, [...(previos.get(s.id) ?? []), s]);

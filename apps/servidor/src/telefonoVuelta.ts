@@ -1,3 +1,4 @@
+import { contarEnTodas, filasEnTodas } from './topesGlobales';
 import { recordarPorBase } from './recordarPorBase';
 import type { Env } from './env';
 import { cuentaDeGuion } from './entorno';
@@ -162,12 +163,13 @@ export type GastoDelDia = { sms: number; smsUsd: number; whatsapp: number; whats
  * sola lectura por el índice de fecha. WhatsApp cuenta 0,018; el SMS local de Venezuela 0,045; el resto
  * de los SMS 0,09.
  */
-export async function gastoHoy(db: D1Database): Promise<GastoDelDia> {
-  const { results } = await db
-    .prepare(
-      "SELECT COALESCE(proveedor, '') AS proveedor, COUNT(*) AS n FROM sms_enviados WHERE estado = 'enviado' AND creado_en >= datetime('now', '-1 day') GROUP BY proveedor",
-    )
-    .all<{ proveedor: string; n: number }>();
+export async function gastoHoy(db: D1Database, env?: Env): Promise<GastoDelDia> {
+  // C-TOPES-DE-ENVIO-GLOBALES: el presupuesto del día es uno para todos los estados.
+  const results = await filasEnTodas<{ proveedor: string; n: number }>(
+    env,
+    db,
+    "SELECT COALESCE(proveedor, '') AS proveedor, COUNT(*) AS n FROM sms_enviados WHERE estado = 'enviado' AND creado_en >= datetime('now', '-1 day') GROUP BY proveedor",
+  );
   const g: GastoDelDia = { sms: 0, smsUsd: 0, whatsapp: 0, whatsappUsd: 0 };
   for (const r of results) {
     const n = Number(r.n);
@@ -191,31 +193,32 @@ export async function gastoHoy(db: D1Database): Promise<GastoDelDia> {
  */
 export async function topeCodigosHoy(env: Env, db: D1Database, usados?: number): Promise<number> {
   const piso = topeCodigosDia(env);
-  const n = usados ?? (await codigosDeHoy(db));
+  const n = usados ?? (await codigosDeHoy(db, env));
   if (n < piso) return piso;
-  const f = await db
-    .prepare(
-      "SELECT COUNT(*) AS n FROM usuarios WHERE rol IN ('cliente', 'repartidor') AND creado_en >= datetime('now', '-1 day')",
-    )
-    .first<{ n: number }>();
-  return Math.max(piso, Number(f?.n ?? 0) * CODIGOS_POR_CUENTA_NUEVA);
+  // C-TOPES-DE-ENVIO-GLOBALES: las cuentas nuevas de todos los estados (un reflejo no es cuenta nueva).
+  const nuevas = await contarEnTodas(
+    env,
+    db,
+    "SELECT COUNT(*) AS n FROM usuarios WHERE rol IN ('cliente', 'repartidor') AND creado_en >= datetime('now', '-1 day') AND clave_hash <> '!reflejo'",
+  );
+  return Math.max(piso, nuevas * CODIGOS_POR_CUENTA_NUEVA);
 }
 
 /** C-CODIGOS-TOPE-CRECE: códigos de las últimas 24 horas y el tope de hoy. */
 export async function cupoCodigos(env: Env, db: D1Database) {
-  const usados = await codigosDeHoy(db);
+  const usados = await codigosDeHoy(db, env);
   const tope = await topeCodigosHoy(env, db, usados);
   return { usados, tope, lleno: usados >= tope };
 }
 
 /** Códigos que salieron en las últimas 24 horas. */
-export async function codigosDeHoy(db: D1Database): Promise<number> {
-  const f = await db
-    .prepare(
-      "SELECT COUNT(*) AS n FROM envios_codigo_telefono WHERE creado_en >= datetime('now', '-1 day')",
-    )
-    .first<{ n: number }>();
-  return Number(f?.n ?? 0);
+export async function codigosDeHoy(db: D1Database, env?: Env): Promise<number> {
+  // C-TOPES-DE-ENVIO-GLOBALES: los códigos de todos los estados.
+  return contarEnTodas(
+    env,
+    db,
+    "SELECT COUNT(*) AS n FROM envios_codigo_telefono WHERE creado_en >= datetime('now', '-1 day')",
+  );
 }
 
 const colorDe = (usd: number, tope: number) =>
@@ -234,7 +237,7 @@ export async function saludCodigo(
   smsGasto: 'ok' | 'atrasado' | 'tope' | 'pendiente';
   whatsapp: 'ok' | 'atrasado' | 'tope' | 'pendiente' | 'error';
 }> {
-  const g = db ? await gastoHoy(db) : null;
+  const g = db ? await gastoHoy(db, env) : null;
   const smsEncendido = smsConfigurado(env) || smsMasivoEncendido(env) || labsmobileConfigurado(env);
   return {
     smsGasto: !smsEncendido ? 'pendiente' : g ? colorDe(g.smsUsd, presupuestoSmsDia(env)) : 'ok',
@@ -265,7 +268,7 @@ export async function canalesPara(
   gasto?: GastoDelDia,
   opciones: { equipo?: boolean } = {},
 ): Promise<CanalCodigo[]> {
-  const g = gasto ?? (await gastoHoy(db));
+  const g = gasto ?? (await gastoHoy(db, env));
   const canales: CanalCodigo[] = [];
   if (
     whatsappEncendido(env) &&
@@ -297,12 +300,12 @@ export async function codigoPosiblePara(
     // menos de un minuto basta mientras esté lejos del tope (se leía en cada carga de pantalla). Desde
     // el 80 % de cualquier presupuesto se cuenta en la base cada vez: al llenarse, la puerta se abre en
     // la llamada siguiente y nadie queda trancado. Al MANDAR, canalesPara vuelve a contar sin memoria.
-    let gasto = await recordarPorBase(db, 'gasto-codigos-hoy', () => gastoHoy(db));
+    let gasto = await recordarPorBase(db, 'gasto-codigos-hoy', () => gastoHoy(db, env));
     if (
       gasto.smsUsd >= 0.8 * presupuestoSmsDia(env) ||
       gasto.whatsappUsd >= 0.8 * presupuestoWhatsappDia(env)
     )
-      gasto = await gastoHoy(db);
+      gasto = await gastoHoy(db, env);
     if (!(await canalesPara(env, db, para, gasto)).length) return false;
     if (!enCola && (await cupoCodigos(env, db)).lleno) return false;
   } catch (e) {

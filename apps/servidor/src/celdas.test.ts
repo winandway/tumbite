@@ -92,7 +92,8 @@ describe('C-BASE-POR-PAIS: el enrutador de la entrada', () => {
       pedir('https://ve.divoox.com/datos/yo', { authorization: 'Bearer us.XYZ' }),
       env,
     );
-    expect('env' in r && r.env.DB).toBe(DB_US);
+    // La base del estado va envuelta (C-TOPES-DE-TODOS-LOS-ESTADOS): se mira cuál es por su nombre.
+    expect('env' in r && (r.env.DB as unknown as { nombre: string }).nombre).toBe('eeuu');
   });
 
   it('celda encendida sin su base conectada: 503 y la app no corre (nunca un país en la base de otro)', async () => {

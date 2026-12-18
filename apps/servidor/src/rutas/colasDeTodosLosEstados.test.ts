@@ -30,9 +30,28 @@ const DESCRIBEN_LAS_BASES: Record<string, string> = {
     'qué estados están encendidos y en pausa: antes de mudar no había ninguno',
   '/datos/admin/errores':
     'los errores que provocan las propias lecturas de esta prueba (sin la ciudad que piden)',
-  '/datos/admin/gastos': 'lo que cuesta la plataforma: se calcula una vez, en la central',
   '/datos/admin/estado-publico': 'la página de estado de la plataforma: una sola, en la central',
 };
+
+/**
+ * C-GASTOS-TODOS-LOS-ESTADOS: en «Gastos» lo fijo se reparte por segundos y el periodo termina «ahora»:
+ * se compara lo enviado y lo que costó (el total sin lo fijo). La lista `estados` dice qué bases sumó:
+ * después de mudar, por fuerza, nombra Carabobo.
+ */
+function sinElReloj(ruta: string, datos: unknown): unknown {
+  if (ruta !== '/datos/admin/gastos' || !datos || typeof datos !== 'object') return datos;
+  const g = structuredClone(datos) as {
+    estados?: unknown;
+    periodos: Record<string, { totalUsd: number; fijosUsd: number; hasta?: string }>;
+  };
+  delete g.estados;
+  for (const p of Object.values(g.periodos)) {
+    p.totalUsd = Math.round((p.totalUsd - p.fijosUsd) * 10_000) / 10_000;
+    p.fijosUsd = 0;
+    delete p.hasta;
+  }
+  return g;
+}
 
 function normal(v: unknown): unknown {
   if (Array.isArray(v))
@@ -118,6 +137,25 @@ describe('C-COLAS-DE-TODOS-LOS-ESTADOS: el equipo ve lo mismo antes y después d
     )
       .bind(otro.id)
       .run();
+    // C-GASTOS-TODOS-LOS-ESTADOS: lo que costó escribirle a una cuenta de Valencia (un código por
+    // WhatsApp entregado, un SMS y un correo) y a una de la central (un SMS). «Gastos» suma todo igual
+    // antes y después de mudar.
+    for (const [id, quien, proveedor, entrega] of [
+      ['sms-valencia-wa', valencia.rep.id, 'whatsapp', 'delivered'],
+      ['sms-valencia-sms', valencia.rep.id, 'sms_masivo', null],
+      ['sms-central', otro.id, 'twilio', null],
+    ] as const)
+      await m.DB.prepare(
+        `INSERT INTO sms_enviados (id, usuario_id, tipo, estado, proveedor, entrega, prefijo_destino)
+         VALUES (?, ?, 'codigo', 'enviado', ?, ?, ?)`,
+      )
+        .bind(id, quien, proveedor, entrega, quien === otro.id ? '1305' : '5841')
+        .run();
+    await m.DB.prepare(
+      `INSERT INTO comunicaciones (usuario_id, id, canal, asunto, estado) VALUES (?, 'correo-valencia', 'correo', 'Tu código', 'enviado')`,
+    )
+      .bind(valencia.rep.id)
+      .run();
     const foto = async (cabeceras: Record<string, string>) => {
       const r = new Map<string, { estado: number; datos: unknown }>();
       for (const ruta of LECTURAS) {
@@ -140,8 +178,10 @@ describe('C-COLAS-DE-TODOS-LOS-ESTADOS: el equipo ve lo mismo antes y después d
     const distintas: string[] = [];
     const conRepetidas: string[] = [];
     for (const ruta of LECTURAS) {
-      const a = antes.get(ruta)!;
-      const d = despues.get(ruta)!;
+      const a0 = antes.get(ruta)!;
+      const d0 = despues.get(ruta)!;
+      const a = { ...a0, datos: sinElReloj(ruta, a0.datos) };
+      const d = { ...d0, datos: sinElReloj(ruta, d0.datos) };
       const rep = repetidas(d.datos);
       if (rep.length) conRepetidas.push(`${ruta}: ${rep.slice(0, 3).join(', ')}`);
       if (
@@ -159,5 +199,18 @@ describe('C-COLAS-DE-TODOS-LOS-ESTADOS: el equipo ve lo mismo antes y después d
       menu?: { clave: string; cantidad: number }[];
     };
     expect(menu?.find((x) => x.clave === 'tickets')?.cantidad).toBe(2);
+    // «Gastos» sumó Carabobo: lo dice, y no falta ninguna base.
+    const gastos = despues.get('/datos/admin/gastos')!.datos as {
+      estados: string[];
+      faltan: string[];
+      periodos: { hoy: { lineas: { canal: string; cantidad: number }[] } };
+    };
+    expect(gastos.estados).toEqual(['Carabobo']);
+    expect(gastos.faltan).toEqual([]);
+    const enviados = (canal: string) =>
+      gastos.periodos.hoy.lineas
+        .filter((l) => l.canal === canal)
+        .reduce((s, l) => s + l.cantidad, 0);
+    expect([enviados('whatsapp'), enviados('sms'), enviados('correo')]).toEqual([1, 2, 1]);
   }, 240_000);
 });

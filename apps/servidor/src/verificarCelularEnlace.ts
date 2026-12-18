@@ -1,3 +1,4 @@
+import { contarEnTodas } from './topesGlobales';
 import { z } from 'zod';
 import type { Env } from './env';
 import { nuevoId } from './cripto';
@@ -441,13 +442,14 @@ export async function vueltaTandaVerificar(env: Env, db: D1Database): Promise<nu
     await frenar(db, t.id, 'muchos_fallidos');
     return 0;
   }
-  const hoy = await db
-    .prepare(
-      `SELECT COUNT(*) AS n FROM rezagados_mensajes WHERE canal = '${CANAL_VERIFICAR}'
-         AND creado_en >= datetime('now', '-1 day')`,
-    )
-    .first<{ n: number }>();
-  const cupo = Math.min(a.porMinuto, a.topeDia - Number(hoy?.n ?? 0));
+  // C-TOPES-DE-ENVIO-GLOBALES: el tope del día cuenta los envíos de todos los estados.
+  const hoy = await contarEnTodas(
+    env,
+    db,
+    `SELECT COUNT(*) AS n FROM rezagados_mensajes WHERE canal = '${CANAL_VERIFICAR}'
+       AND creado_en >= datetime('now', '-1 day')`,
+  );
+  const cupo = Math.min(a.porMinuto, a.topeDia - hoy);
   if (cupo <= 0) return 0; // El tope del día: sigue mañana, sin frenarse.
   const { results } = await db
     .prepare(

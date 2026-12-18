@@ -1,3 +1,4 @@
+import { contarEnTodas } from './topesGlobales';
 import {
   VERSION_CONSENTIMIENTO_SMS,
   aE164,
@@ -333,25 +334,25 @@ export async function enviarSms(
   if (!smsSinConsentimientoDelTitular(a.tipo) && !(await aceptoSms(db, a.usuarioId))) return false;
   // C-PANICO-ZONA: tope diario del SMS de pánico (cada envío queda en sms_enviados).
   if (a.tipo === 'equipo_panico') {
-    const hoy = await db
-      .prepare(
-        "SELECT COUNT(*) AS n FROM sms_enviados WHERE tipo = 'equipo_panico' AND creado_en >= datetime('now', '-1 day')",
-      )
-      .first<{ n: number }>()
-      .catch(() => ({ n: 0 }));
-    if (Number(hoy?.n ?? 0) >= TOPE_PANICO_DIA) {
+    // C-TOPES-DE-ENVIO-GLOBALES: el tope del día cuenta los envíos de todos los estados.
+    const hoy = await contarEnTodas(
+      env,
+      db,
+      "SELECT COUNT(*) AS n FROM sms_enviados WHERE tipo = 'equipo_panico' AND creado_en >= datetime('now', '-1 day')",
+    ).catch(() => 0);
+    if (hoy >= TOPE_PANICO_DIA) {
       console.error(`sms: tope diario de pánico alcanzado (${TOPE_PANICO_DIA})`);
       return false;
     }
   }
   if (a.tipo === 'equipo_panico_linea') {
-    const hoy = await db
-      .prepare(
-        "SELECT COUNT(*) AS n FROM sms_enviados WHERE tipo = 'equipo_panico_linea' AND creado_en >= datetime('now', '-1 day')",
-      )
-      .first<{ n: number }>()
-      .catch(() => ({ n: 0 }));
-    if (Number(hoy?.n ?? 0) >= TOPE_SMS_LINEAS_DIA) {
+    // C-TOPES-DE-ENVIO-GLOBALES: el tope del día cuenta los envíos de todos los estados.
+    const hoy = await contarEnTodas(
+      env,
+      db,
+      "SELECT COUNT(*) AS n FROM sms_enviados WHERE tipo = 'equipo_panico_linea' AND creado_en >= datetime('now', '-1 day')",
+    ).catch(() => 0);
+    if (hoy >= TOPE_SMS_LINEAS_DIA) {
       console.error(`sms: tope diario de emergencias de líneas alcanzado (${TOPE_SMS_LINEAS_DIA})`);
       return false;
     }
@@ -370,7 +371,7 @@ export async function enviarSms(
       let referencia: string;
       if (camino === PROVEEDOR_SMSMASIVO) {
         // C-SMS-VENEZUELA: tope de gasto del día. Si no se puede contar, no se manda.
-        const hoy = await smsMasivoDeHoy(db);
+        const hoy = await smsMasivoDeHoy(db, env);
         const tope = topeSmsMasivo(env);
         if (hoy >= tope) {
           anotarErrorSmsMasivo(`tope diario alcanzado (${tope})`);

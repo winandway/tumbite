@@ -1,3 +1,4 @@
+import { contarEnTodas } from './topesGlobales';
 import { z } from 'zod';
 import type { Env } from './env';
 import { anotarEntregaAlertas } from './panicoAlertasZona';
@@ -185,14 +186,14 @@ export async function avisarPorWhatsapp(
     if (!def) return 'plantilla_no_aprobada';
     const permiso = (await wf.consentimientos(db, [p.usuarioId])).get(p.usuarioId);
     if (!permiso?.ok || !permiso.para) return 'sin_permiso';
-    const hoy = await db
-      .prepare(
-        `SELECT COUNT(*) AS n FROM rezagados_mensajes WHERE canal = ? AND creado_en >= date('now')
-           AND estado <> 'sin_destino'`,
-      )
-      .bind(CANAL_AVISO)
-      .first<{ n: number }>();
-    const n = Number(hoy?.n ?? 0);
+    // C-TOPES-DE-ENVIO-GLOBALES: el tope y el presupuesto del día son uno para todos los estados.
+    const n = await contarEnTodas(
+      env,
+      db,
+      `SELECT COUNT(*) AS n FROM rezagados_mensajes WHERE canal = ? AND creado_en >= date('now')
+         AND estado <> 'sin_destino'`,
+      CANAL_AVISO,
+    );
     if (n >= ajustes.topeDiario || (n + 1) * ajustes.costoUsd > ajustes.presupuestoDiaUsd)
       return 'tope';
     const valores = p.valores(idioma);

@@ -1,3 +1,4 @@
+import { contarEnTodas } from './topesGlobales';
 import type { Env } from './env';
 
 /**
@@ -149,14 +150,14 @@ async function respuestaDe(res: Response) {
 }
 
 /** Cuántos SMS salieron por este proveedor en las últimas 24 horas (cuentan también los fallidos). */
-export async function smsMasivoDeHoy(db: D1Database): Promise<number> {
-  const f = await db
-    .prepare(
-      "SELECT COUNT(*) AS n FROM sms_enviados WHERE proveedor = ? AND creado_en >= datetime('now', '-1 day')",
-    )
-    .bind(PROVEEDOR_SMSMASIVO)
-    .first<{ n: number }>();
-  return Number(f?.n ?? 0);
+export async function smsMasivoDeHoy(db: D1Database, env?: Env): Promise<number> {
+  // C-TOPES-DE-ENVIO-GLOBALES: el cupo del día es uno para todos los estados.
+  return contarEnTodas(
+    env,
+    db,
+    "SELECT COUNT(*) AS n FROM sms_enviados WHERE proveedor = ? AND creado_en >= datetime('now', '-1 day')",
+    PROVEEDOR_SMSMASIVO,
+  );
 }
 
 /**
@@ -167,7 +168,7 @@ export async function smsMasivoDeHoy(db: D1Database): Promise<number> {
 export async function smsMasivoDisponible(env: Env, db: D1Database): Promise<boolean> {
   if (!smsMasivoEncendido(env)) return false;
   try {
-    if ((await smsMasivoDeHoy(db)) >= topeSmsMasivo(env)) return false;
+    if ((await smsMasivoDeHoy(db, env)) >= topeSmsMasivo(env)) return false;
     const ultimo = await db
       .prepare(
         "SELECT estado FROM sms_enviados WHERE proveedor = ? AND creado_en >= datetime('now', '-30 minutes') ORDER BY creado_en DESC, rowid DESC LIMIT 1",
@@ -254,6 +255,6 @@ export async function saludSmsMasivo(
   db: D1Database | undefined,
 ): Promise<'ok' | 'error' | 'pendiente' | 'tope'> {
   if (!smsMasivoEncendido(env)) return 'pendiente';
-  if (db && (await smsMasivoDeHoy(db)) >= topeSmsMasivo(env)) return 'tope';
+  if (db && (await smsMasivoDeHoy(db, env)) >= topeSmsMasivo(env)) return 'tope';
   return ultimoErrorSmsMasivo ? 'error' : 'ok';
 }

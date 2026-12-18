@@ -294,6 +294,24 @@ describe('C-BASE-POR-PAIS fase 2: el reloj y el tiempo real por celda', { timeou
     );
     expect(r.estado, JSON.stringify(r.datos)).toBe(200);
     expect(r.res.headers.get('x-divoox-celdas')).toBe('VE-ARA:200,VE-CAR:200');
+    // C-COLAS-DE-TODOS-LOS-ESTADOS: los robots (verificación de identidad, lector de placas, revisor de
+    // comercios y vehículos) son tareas de ese reloj: corren en la base de cada estado, sin fallar.
+    const robots = [
+      'robot_identidad',
+      'relectura_placas',
+      'comercios_revisor',
+      'vehiculos_aprueban_solos',
+    ];
+    const { TAREAS_RELOJ } = await import('./rutas/operacion');
+    expect(robots.filter((n) => !TAREAS_RELOJ.some((t) => t.nombre === n))).toEqual([]);
+    expect(
+      await m.DB_VE_CARABOBO.prepare(
+        'SELECT tarea FROM reloj_tareas WHERE ok = 0 AND tarea IN (SELECT value FROM json_each(?))',
+      )
+        .bind(JSON.stringify(robots))
+        .all()
+        .then((x) => x.results),
+    ).toEqual([]);
     for (const db of [m.DB, m.DB_VE_CARABOBO, m.DB_VE_ARAGUA]) {
       const marca = await db
         .prepare('SELECT count(*) AS n FROM config WHERE clave = ?')

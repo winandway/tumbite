@@ -177,6 +177,8 @@ export type LineaGasto = {
 export type ResumenPeriodo = {
   desde: string;
   hasta: string;
+  /** C-GASTOS-TODOS-LOS-ESTADOS: los estados encendidos cuya base no contestó (sus envíos no están). */
+  faltan?: string[];
   totalUsd: number;
   porCanal: Record<LineaGasto['canal'], number>;
   fijosUsd: number;
@@ -226,14 +228,43 @@ const SQL_TELEFONO = `COALESCE(NULLIF(s.prefijo_destino, ''), u.telefono_canonic
 type Rango = { desde: string; hasta: string };
 
 /**
+ * C-GASTOS-TODOS-LOS-ESTADOS (18 dic 2026, Gerencia: «Gastos es dinero, y un número a medias engaña al
+ * que lo lee»): lo que se envía a una cuenta queda en la base donde vive. «Gastos» lee la central y cada
+ * estado encendido; la base que no contesta queda nombrada en `faltan`, nunca sumada como cero en
+ * silencio. Los topes de IA viven siempre en la central (C-TOPES-IA-EN-LA-CENTRAL).
+ */
+export type BaseGasto = { celda: string | null; db: D1Database | undefined };
+
+/**
  * Lo enviado en un rango [desde, hasta) con su costo. Solo lee. `desde` y `hasta` en
  * «YYYY-MM-DD HH:MM:SS» (UTC, como guarda la base).
  */
 export async function gastosDelRango(
-  db: D1Database,
+  db: D1Database | BaseGasto[],
   t: TarifasGastos,
   r: Rango,
 ): Promise<ResumenPeriodo> {
+  const bases: BaseGasto[] = Array.isArray(db) ? db : [{ celda: null, db }];
+  const central = bases.find((b) => !b.celda)?.db;
+  if (!central) throw new Error('gastos: falta la base central');
+  const faltan = new Set<string>();
+  /** La misma consulta en cada base; la que no contesta se nombra (la central sí rompe). */
+  const enCadaBase = async <T>(q: (d: D1Database) => Promise<T[] | undefined>): Promise<T[]> =>
+    (
+      await Promise.all(
+        bases.map(async (b) => {
+          if (!b.celda) return (await q(central)) ?? [];
+          try {
+            if (!b.db) throw new Error('base no conectada');
+            return (await q(b.db)) ?? [];
+          } catch (e) {
+            console.error(`gastos: la base de ${b.celda} no contestó`, e);
+            faltan.add(b.celda);
+            return [];
+          }
+        }),
+      )
+    ).flat();
   const lineas = new Map<string, LineaGasto>();
   const sumar = (l: Omit<LineaGasto, 'usd'>) => {
     const k = `${l.canal}|${l.categoria}|${l.donde}`;
@@ -245,24 +276,27 @@ export async function gastosDelRango(
   };
 
   // 1. Códigos por WhatsApp (plantilla de autenticación) y SMS: una fila por envío.
-  const { results: envios } = await db
-    .prepare(
-      `SELECT s.proveedor, s.estado, s.entrega, ${SQL_TELEFONO} AS tel, COUNT(*) AS n
+  const envios = await enCadaBase(async (db) => {
+    const { results } = await db
+      .prepare(
+        `SELECT s.proveedor, s.estado, s.entrega, ${SQL_TELEFONO} AS tel, COUNT(*) AS n
          FROM sms_enviados s
          LEFT JOIN usuarios u ON u.id = s.usuario_id
          LEFT JOIN codigos_telefono ct ON ct.usuario_id = s.usuario_id
         WHERE s.creado_en >= ?1 AND s.creado_en < ?2
         GROUP BY s.proveedor, s.estado, s.entrega, substr(${SQL_TELEFONO}, 1, 4)`,
-    )
-    .bind(r.desde, r.hasta)
-    .all<{
-      proveedor: string | null;
-      estado: string;
-      entrega: string | null;
-      tel: string;
-      n: number;
-    }>();
-  for (const e of envios ?? []) {
+      )
+      .bind(r.desde, r.hasta)
+      .all<{
+        proveedor: string | null;
+        estado: string;
+        entrega: string | null;
+        tel: string;
+        n: number;
+      }>();
+    return results;
+  });
+  for (const e of envios) {
     const n = Number(e.n);
     const tel = String(e.tel ?? '').replace(/\D/g, '');
     if (String(e.proveedor ?? '').startsWith('whatsapp')) {
@@ -292,17 +326,20 @@ export async function gastosDelRango(
   }
 
   // 2. Avisos y recordatorios por WhatsApp: plantillas de utilidad.
-  const { results: avisos } = await db
-    .prepare(
-      `SELECT m.estado, COALESCE(u.telefono_canonico, u.telefono, '') AS tel, COUNT(*) AS n
+  const avisos = await enCadaBase(async (db) => {
+    const { results } = await db
+      .prepare(
+        `SELECT m.estado, COALESCE(u.telefono_canonico, u.telefono, '') AS tel, COUNT(*) AS n
          FROM rezagados_mensajes m LEFT JOIN usuarios u ON u.id = m.usuario_id
         WHERE m.creado_en >= ?1 AND m.creado_en < ?2 AND m.canal IN ('whatsapp', 'whatsapp_aviso')
           AND m.estado IN ('enviado', 'entregado', 'leido')
         GROUP BY m.estado, substr(COALESCE(u.telefono_canonico, u.telefono, ''), 1, 4)`,
-    )
-    .bind(r.desde, r.hasta)
-    .all<{ estado: string; tel: string; n: number }>();
-  for (const a of avisos ?? []) {
+      )
+      .bind(r.desde, r.hasta)
+      .all<{ estado: string; tel: string; n: number }>();
+    return results;
+  });
+  for (const a of avisos) {
     const n = Number(a.n);
     const mercado = mercadoMeta(a.tel);
     const entregado = a.estado !== 'enviado';
@@ -319,22 +356,25 @@ export async function gastosDelRango(
   // 3. Conversaciones por WhatsApp con Camila o el equipo: lo que escribe la persona no se cobra; las
   // respuestas son de servicio, gratis las primeras del mes por número y cobradas desde la siguiente.
   const inicioMes = `${r.desde.slice(0, 7)}-01 00:00:00`;
-  const { results: conversas } = await db
-    .prepare(
-      `SELECT m.autor, m.creado_en >= ?1 AS dentro, COALESCE(p.telefono, u.telefono_canonico, '') AS tel,
+  const conversas = await enCadaBase(async (db) => {
+    const { results } = await db
+      .prepare(
+        `SELECT m.autor, m.creado_en >= ?1 AS dentro, COALESCE(p.telefono, u.telefono_canonico, '') AS tel,
               COUNT(*) AS n
          FROM camila_mensajes m JOIN camila_personas p ON p.id = m.persona_id
          LEFT JOIN usuarios u ON u.id = p.usuario_id
         WHERE m.canal = 'whatsapp' AND m.creado_en >= ?3 AND m.creado_en < ?2
         GROUP BY m.autor, dentro, substr(COALESCE(p.telefono, u.telefono_canonico, ''), 1, 4)`,
-    )
-    .bind(r.desde, r.hasta, inicioMes < r.desde ? inicioMes : r.desde)
-    .all<{ autor: string; dentro: number; tel: string; n: number }>();
+      )
+      .bind(r.desde, r.hasta, inicioMes < r.desde ? inicioMes : r.desde)
+      .all<{ autor: string; dentro: number; tel: string; n: number }>();
+    return results;
+  });
   // Las respuestas del mes ANTES del rango ya gastaron parte de las gratis.
-  let gratisUsadas = (conversas ?? [])
+  let gratisUsadas = conversas
     .filter((c) => c.autor !== 'persona' && !Number(c.dentro))
     .reduce((s, c) => s + Number(c.n), 0);
-  for (const c of (conversas ?? []).filter((x) => Number(x.dentro))) {
+  for (const c of conversas.filter((x) => Number(x.dentro))) {
     const n = Number(c.n);
     const mercado = mercadoMeta(c.tel);
     if (c.autor === 'persona') {
@@ -371,19 +411,19 @@ export async function gastosDelRango(
   }
 
   // 4. Correo y avisos al celular: se cuentan (su tarifa por envío es la anotada, hoy cero).
+  const contar = async (sql: string) => {
+    const filas = await enCadaBase(async (db) => [
+      await db.prepare(sql).bind(r.desde, r.hasta).first<{ n: number }>(),
+    ]);
+    return { n: filas.reduce((s2, f) => s2 + Number(f?.n ?? 0), 0) };
+  };
   const [correos, push, ia] = await Promise.all([
-    db
-      .prepare(
-        `SELECT COUNT(*) AS n FROM comunicaciones
-          WHERE canal = 'correo' AND estado = 'enviado' AND creado_en >= ?1 AND creado_en < ?2`,
-      )
-      .bind(r.desde, r.hasta)
-      .first<{ n: number }>(),
-    db
-      .prepare('SELECT COUNT(*) AS n FROM avisos_enviados WHERE creado_en >= ?1 AND creado_en < ?2')
-      .bind(r.desde, r.hasta)
-      .first<{ n: number }>(),
-    db
+    contar(
+      `SELECT COUNT(*) AS n FROM comunicaciones
+        WHERE canal = 'correo' AND estado = 'enviado' AND creado_en >= ?1 AND creado_en < ?2`,
+    ),
+    contar('SELECT COUNT(*) AS n FROM avisos_enviados WHERE creado_en >= ?1 AND creado_en < ?2'),
+    central
       .prepare(
         'SELECT COALESCE(SUM(microdolares), 0) AS m, COALESCE(SUM(llamadas), 0) AS n FROM camila_gasto WHERE dia >= ?1 AND dia < ?2',
       )
@@ -432,6 +472,7 @@ export async function gastosDelRango(
   return {
     desde: r.desde,
     hasta: r.hasta,
+    ...(faltan.size ? { faltan: [...faltan].sort() } : {}),
     porCanal,
     fijosUsd,
     totalUsd: redondear(variable + fijosUsd),
@@ -526,7 +567,7 @@ export function periodos(t: TarifasGastos, ahora = new Date()) {
 }
 
 /** Cada factura real contra lo que calcula el sistema para ese mismo rango (días completos). */
-export async function cuadres(db: D1Database, t: TarifasGastos, env?: Env) {
+export async function cuadres(db: D1Database | BaseGasto[], t: TarifasGastos, env?: Env) {
   return Promise.all(
     t.facturas.map(async (f) => {
       // Días enteros en la zona de la cuenta de Meta: así corta su factura (C-GASTOS-META-OFICIAL).

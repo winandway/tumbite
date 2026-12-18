@@ -339,7 +339,7 @@ export function envDeDestino(env: Env, d: Pick<Destino, 'sesion' | 'datos' | 'lu
   return {
     env: {
       ...env,
-      DB: baseDatos,
+      DB: baseDatos && env.DB ? conTopesEnLaCentral(baseDatos, env.DB) : baseDatos,
       DB_CENTRAL: env.DB,
       DB_SESION: baseSesion,
       CELDA: datos ?? undefined,
@@ -351,6 +351,54 @@ export function envDeDestino(env: Env, d: Pick<Destino, 'sesion' | 'datos' | 'lu
         : {}),
     },
   };
+}
+
+/**
+ * C-TOPES-IA-EN-LA-CENTRAL (18 dic 2026, antes de mudar Carabobo) — todos los países. Los topes diarios
+ * de gasto en IA (Camila, Divoox One, la verificación de documentos y el catálogo) son UNO para toda la
+ * plataforma: si cada estado contara el suyo, el tope de 1 USD de Camila valdría 1 USD por base. Toda
+ * sentencia que nombra una de esas tablas va a la central, aunque la petición atienda un estado.
+ */
+export const TABLAS_TOPE_IA =
+  /\b(camila_gasto|one_gasto|verificacion_ia_gasto|catalogo_ia_gasto)\b/i;
+const ESTRUCTURA =
+  /^\s*(ALTER|CREATE|DROP|PRAGMA|REINDEX|ANALYZE)\b|\bpragma_[a-z_]+\s*\(|\bsqlite_(master|schema)\b/i;
+const DE_LA_CENTRAL = new WeakSet<D1PreparedStatement>();
+const CON_TOPES = new WeakMap<D1Database, WeakMap<D1Database, D1Database>>();
+export function conTopesEnLaCentral(estado: D1Database, central: D1Database): D1Database {
+  if (estado === central) return estado;
+  let porCentral = CON_TOPES.get(estado);
+  const ya = porCentral?.get(central);
+  if (ya) return ya;
+  const envuelta = new Proxy(estado, {
+    get(t, prop) {
+      if (prop === 'prepare')
+        return (sql: string) => {
+          // La forma de las tablas (el esquema de cada base) sigue en la base del estado: solo lo que lee
+          // o escribe filas del tope va a la central.
+          if (!TABLAS_TOPE_IA.test(sql) || ESTRUCTURA.test(sql)) return t.prepare(sql);
+          const st = central.prepare(sql);
+          DE_LA_CENTRAL.add(st);
+          return st;
+        };
+      if (prop === 'batch')
+        return (stmts: D1PreparedStatement[]) => {
+          const deLaCentral = stmts.filter((x) => DE_LA_CENTRAL.has(x)).length;
+          if (!deLaCentral) return t.batch(stmts);
+          if (deLaCentral === stmts.length) return central.batch(stmts);
+          return Promise.reject(
+            new Error(
+              'C-TOPES-IA-EN-LA-CENTRAL: un lote no puede mezclar el tope de IA con otras tablas',
+            ),
+          );
+        };
+      const v = Reflect.get(t, prop, t) as unknown;
+      return typeof v === 'function' ? (v as (...x: unknown[]) => unknown).bind(t) : v;
+    },
+  });
+  if (!porCentral) CON_TOPES.set(estado, (porCentral = new WeakMap()));
+  porCentral.set(central, envuelta);
+  return envuelta;
 }
 
 /** El env de una celda (la sesión y los datos en la misma). */
@@ -865,6 +913,11 @@ export async function sinReflejos(env: Env, cuerpo: unknown): Promise<unknown> {
 const RUTAS_QUE_SE_JUNTAN = /^\/datos\/(admin|gerente|lider|equipo|operaciones|superadmin)\b/;
 /** C-COLAS-DE-TODOS-LOS-ESTADOS: las fotos de un pedido (entrega, recarga). */
 const EVIDENCIA_DE_PEDIDO = /^\/datos\/pedidos\/[^/]+\/(evidencia\/[^/]+|recarga\/foto\/[^/]+)$/;
+/**
+ * C-GASTOS-TODOS-LOS-ESTADOS: lecturas del equipo que ya leen cada estado encendido por su cuenta (y
+ * dicen cuál falta). Se atienden una vez, en la central: juntarlas sumaría dos veces lo fijo.
+ */
+const SE_SUMAN_SOLAS = /^\/datos\/admin\/gastos$/;
 /** C-COLAS-DE-TODOS-LOS-ESTADOS: el menú y la campana del panel (cada base cuenta lo suyo). */
 const AVISOS_DEL_PANEL = '/datos/panel/avisos';
 
@@ -1642,7 +1695,10 @@ export function crearEntrada(app: AppFetch) {
             ...idsDelCamino(ruta),
             ...idsDeLaConsulta(url),
           ]);
-          if (destino.todas)
+          if (destino.todas && SE_SUMAN_SOLAS.test(ruta)) {
+            destino.todas = false;
+            destino.datos = null;
+          } else if (destino.todas)
             return juntarCeldas(
               app,
               req,

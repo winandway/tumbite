@@ -87,6 +87,10 @@ export type RespuestaGastos = {
   tarifas: Tarifas;
   periodos: Record<'hoy' | 'semana' | 'mes' | 'factura', Resumen>;
   cuadres: Cuadre[];
+  /** C-GASTOS-TODOS-LOS-ESTADOS: los estados con base propia que entraron en la suma. */
+  estados?: string[];
+  /** Los que no contestaron: sus envíos NO están en estos totales. */
+  faltan?: string[];
 };
 
 const PERIODOS = ['hoy', 'semana', 'mes', 'factura'] as const;
@@ -199,6 +203,10 @@ const T = {
     guardado: 'Guardado.',
     oficiales: 'Volver a las tarifas oficiales',
     cargando: 'Cargando…',
+    faltan: (e: string) =>
+      `Sin ${e} todavía: su base no contestó y sus envíos no están en estos totales. Vuelve a abrir Gastos en unos minutos.`,
+    sinEstado: (e: string) => `Sin ${e}`,
+    conEstados: (e: string) => `Suma la base central y la de ${e}.`,
   },
   en: {
     titulo: 'Costs',
@@ -296,6 +304,10 @@ const T = {
     guardado: 'Saved.',
     oficiales: 'Back to the official rates',
     cargando: 'Loading…',
+    faltan: (e: string) =>
+      `${e} not included yet: its database didn’t answer, so its sends are missing from these totals. Open Costs again in a few minutes.`,
+    sinEstado: (e: string) => `Without ${e}`,
+    conEstados: (e: string) => `Adds up the central database and ${e}.`,
   },
 };
 
@@ -862,6 +874,8 @@ export function SuperGastos({ idioma }: { idioma: Idioma }) {
   const de = (p: Periodo) => resumenes.get(p) ?? datos.periodos.mes;
   const actual = de(periodo);
   const gratis = actual.lineas.filter((l) => GRATIS.has(l.categoria));
+  // C-GASTOS-TODOS-LOS-ESTADOS: un total sin un estado nunca se muestra como si fuera el real.
+  const faltan = datos.faltan?.length ? datos.faltan.join(', ') : '';
   return (
     <section className="super gastos" data-testid="gastos">
       <div className="gastos-cabeza">
@@ -869,6 +883,15 @@ export function SuperGastos({ idioma }: { idioma: Idioma }) {
         <AyudaAqui guia="sending-costs" idioma={idioma} />
       </div>
       <p>{t.intro}</p>
+      {faltan ? (
+        <p role="alert" className="error" data-testid="gastos-faltan">
+          {t.faltan(faltan)}
+        </p>
+      ) : datos.estados?.length ? (
+        <p className="gastos-estados">
+          <small>{t.conEstados(datos.estados.join(', '))}</small>
+        </p>
+      ) : null}
       <ul className="super-tarjetas" aria-label={t.titulo}>
         {PERIODOS.map((p) => (
           <li key={p} className="super-tarjeta">
@@ -880,6 +903,7 @@ export function SuperGastos({ idioma }: { idioma: Idioma }) {
             >
               <span>{palabra(t.periodos, p)}</span>
               <strong data-testid={`gastos-total-${p}`}>{f(de(p).totalUsd)}</strong>
+              {faltan ? <small>{t.sinEstado(faltan)}</small> : null}
               {p === 'factura' ? <small>{t.desde(dia(datos.tarifas.inicioFactura))}</small> : null}
               {de(p).fijosUsd ? <small>{t.conFijos(f(de(p).fijosUsd))}</small> : null}
             </button>
