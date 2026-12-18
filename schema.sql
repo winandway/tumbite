@@ -7644,6 +7644,14 @@ CREATE TABLE IF NOT EXISTS agente_oferta_avisos (
   conectado_en TEXT,
   escalado_en TEXT,
   escalado_canal TEXT,
+  -- Las cifras que justificaron el aviso (para revisarlo después): viajes sin atender en la ciudad y el
+  -- servicio, conductores conectados cerca, el mínimo calculado, los segundos que llevaba buscando ese
+  -- viaje y el título que se mandó.
+  viajes_esperando INTEGER,
+  conectados_cerca INTEGER,
+  minimo INTEGER,
+  segundos_viaje INTEGER,
+  texto TEXT,
   PRIMARY KEY (operacion_id, conductor_id)
 );
 CREATE INDEX IF NOT EXISTS agente_oferta_avisos_conductor ON agente_oferta_avisos(conductor_id, creado_en);

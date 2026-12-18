@@ -15,10 +15,12 @@ export const agenteOfertaAyuda: Record<IdiomaAyuda, GuiaAyuda> = {
     id: 'agente-oferta',
     titulo: 'Avisos de oferta: avisar a los conductores cuando faltan',
     resumen:
-      'Cuando un viaje lleva unos 45 segundos buscando y no hay conductores conectados cerca, el sistema avisa a los conductores desconectados de ese servicio y esa ciudad para que se conecten. Se enciende por país y por ciudad, sin compilar, y tiene topes para no molestar.',
+      'Cuando hay demanda real (varios viajes llevan unos 45 segundos buscando y hay más viajes esperando que conductores conectados cerca), el sistema avisa a los conductores desconectados de ese servicio y esa ciudad para que se conecten, con el número real de viajes. Sin demanda real no manda nada. Se enciende por país y por ciudad, sin compilar, y tiene topes para no molestar.',
     explicacion: [
-      'Dónde está: Configuración → «Avisos de oferta». Trae un interruptor general, los países, cada ciudad y tres topes. Todo se guarda al instante y se aplica en la siguiente vuelta del reloj, que es cada minuto.',
-      'Cuándo actúa: un viaje de Moto, Carro o Envíos lleva 45 segundos buscando y no hay ningún conductor conectado cerca de la recogida; o ya hubo ofertas, todas vencieron sin respuesta (90 segundos) y no queda ninguna abierta. No toca el reparto: el radio, las rondas, el timbre y el bono siguen exactamente igual.',
+      'Dónde está: Configuración → «Avisos de oferta». Trae un interruptor general, los países, cada ciudad y cuatro topes. Todo se guarda al instante y se aplica en la siguiente vuelta del reloj, que es cada minuto.',
+      'Cuándo actúa: viajes de Moto, Carro o Envíos llevan 45 segundos buscando y no hay ningún conductor conectado cerca de la recogida; o ya hubo ofertas, todas vencieron sin respuesta (90 segundos) y no queda ninguna abierta. No toca el reparto: el radio, las rondas, el timbre y el bono siguen exactamente igual.',
+      'La regla de la verdad (Richard): solo se avisa cuando hay demanda REAL en esa ciudad y ese servicio. Se cuentan los viajes que están buscando de verdad ahora (no cancelados, no atendidos, de menos de 20 minutos). Hace falta que sean al menos el mínimo de «Viajes esperando para avisar» (de fábrica 2) Y más que los conductores conectados cerca: si los conectados alcanzan, no se molesta a nadie. Un solo viaje suelto con el mínimo en 2 no manda ningún aviso, ni a conductores ni al Gerente. Si se cancela o se atiende y la demanda baja del mínimo, no sale la siguiente tanda ni el SMS.',
+      'Qué dice: el aviso trae el número real, «Hay 3 viajes de Carro esperando en tu ciudad ahora», en singular si es uno. Nunca «hay muchas carreras». Cada aviso guarda las cifras que lo justificaron (viajes esperando, conductores conectados cerca, el mínimo calculado, cuántos segundos llevaba buscando el viaje y el título que se mandó) para poder revisarlo después.',
       'A quién avisa: solo a conductores aprobados en ESE servicio y en esa ciudad que están desconectados, del más cercano al más lejos según su última ubicación, hasta 12 km. Seis por tanda, una tanda cada 45 segundos, y un máximo por viaje. Quien trabaja habitualmente a esa hora va primero a igual distancia.',
       'Primero la notificación de la app. Si a los 2 minutos nadie se conectó, un SMS o un WhatsApp a pocos (los tres más cercanos), solo a quien dio su consentimiento para recibir SMS y dentro del tope diario de gasto de siempre. Hay además un tope de SMS y WhatsApp por ciudad al día.',
       'Para no molestar: cada conductor recibe como mucho tres avisos al día y no dos seguidos con menos de dos horas de diferencia (se pueden cambiar abajo). Nunca entre las 10 de la noche y las 6 de la mañana, salvo a quien trabaja a esa hora. Quien apagó «Avisos de mucha demanda» en su perfil de Driver no recibe nada. No se avisa a cuentas de prueba ni internas, ni a quien no podría tomar el viaje (su vehículo aprobado o su saldo para la comisión).',
@@ -32,7 +34,7 @@ export const agenteOfertaAyuda: Record<IdiomaAyuda, GuiaAyuda> = {
     capturas: [
       cap(
         'es',
-        'La tarjeta «Avisos de oferta» en Configuración con el interruptor general, los países, las ciudades, los tres topes para no molestar y el resumen de los últimos siete días.',
+        'La tarjeta «Avisos de oferta» en Configuración con el interruptor general, los países, las ciudades, los cuatro topes (el mínimo de viajes esperando y los de no molestar) y el resumen de los últimos siete días.',
         'Los avisos de oferta en Configuración: interruptores por país y por ciudad, topes y resumen.',
       ),
     ],
@@ -45,8 +47,8 @@ export const agenteOfertaAyuda: Record<IdiomaAyuda, GuiaAyuda> = {
     pasos: [
       'Abre Configuración y busca «Avisos de oferta».',
       'Deja «Encendido» y marca el país o la ciudad donde quieres que avise (Venezuela viene encendida).',
-      'Ajusta los topes si hace falta: avisos por persona al día, minutos entre avisos y SMS/WhatsApp por ciudad al día.',
-      'Revisa el resumen de 7 días: avisos enviados y cuántos conductores se conectaron después.',
+      'Ajusta los topes si hace falta: viajes esperando para avisar (el mínimo), avisos por persona al día, minutos entre avisos y SMS/WhatsApp por ciudad al día.',
+      'Revisa el resumen de 7 días: avisos enviados y cuántos conductores se conectaron después. Si sale un aviso que te parece injustificado, mira sus cifras guardadas.',
       'Si algo molesta, apaga la ciudad o el interruptor general: se aplica en un minuto, sin compilar.',
     ],
     nota: 'No cambia el reparto de viajes: solo avisa a los desconectados para que haya más conductores cuando hacen falta.',
@@ -55,10 +57,12 @@ export const agenteOfertaAyuda: Record<IdiomaAyuda, GuiaAyuda> = {
     id: 'agente-oferta',
     titulo: 'Supply alerts: alerting drivers when there aren’t enough',
     resumen:
-      'When a ride has been searching for about 45 seconds and no drivers are online nearby, the system alerts the offline drivers of that service and city so they go online. It turns on per country and per city, without a build, and has limits so it doesn’t bother anyone.',
+      'When demand is real (several rides have been searching for about 45 seconds and more rides are waiting than drivers online nearby), the system alerts the offline drivers of that service and city so they go online, with the real number of rides. Without real demand it sends nothing. It turns on per country and per city, without a build, and has limits so it doesn’t bother anyone.',
     explicacion: [
-      'Where it is: Settings → “Supply alerts.” It has a main switch, the countries, each city and three limits. Everything saves instantly and applies on the next clock round, which runs every minute.',
-      'When it acts: a Moto, Car or Deliveries ride has been searching for 45 seconds and no driver is online near the pickup; or offers already went out, all expired unanswered (90 seconds) and none is left open. It does not touch dispatch: the radius, the rounds, the ring and the bonus stay exactly the same.',
+      'Where it is: Settings → “Supply alerts.” It has a main switch, the countries, each city and four limits. Everything saves instantly and applies on the next clock round, which runs every minute.',
+      'When it acts: Moto, Car or Deliveries rides have been searching for 45 seconds and no driver is online near the pickup; or offers already went out, all expired unanswered (90 seconds) and none is left open. It does not touch dispatch: the radius, the rounds, the ring and the bonus stay exactly the same.',
+      'The truth rule (Richard): alerts go out only when there is REAL demand in that city and service. It counts rides that are really searching right now (not canceled, not served, under 20 minutes old). There must be at least the “Rides waiting before alerting” minimum (2 by default) AND more rides than drivers online nearby: if the online drivers are enough, nobody is bothered. A single stray ride with the minimum at 2 sends no alert, neither to drivers nor to the manager. If one is canceled or served and demand falls below the minimum, the next wave and the SMS don’t go out.',
+      'What it says: the alert carries the real number, “3 Car rides are waiting in your city right now,” singular if it is one. Never “many rides.” Every alert saves the figures that justified it (rides waiting, drivers online nearby, the calculated minimum, how many seconds that ride had been searching and the title that was sent) so it can be reviewed later.',
       'Who it alerts: only drivers approved for THAT service in that city who are offline, from nearest to farthest by their last location, up to 12 km. Six per wave, one wave every 45 seconds, with a cap per ride. Someone who usually works at that hour goes first at equal distance.',
       'App notification first. If nobody is online after 2 minutes, an SMS or a WhatsApp to a few (the three nearest), only to people who consented to receive SMS and within the usual daily spending cap. There is also an SMS and WhatsApp cap per city per day.',
       'So it doesn’t bother anyone: each driver gets at most three alerts a day and never two less than two hours apart (both can be changed below). Never between 10 pm and 6 am, except to people who work at that hour. Anyone who turned off “High-demand alerts” in their Driver profile gets nothing. Test accounts and internal accounts are skipped, and so is anyone who couldn’t take the ride (their approved vehicle or their balance for the commission).',
@@ -72,7 +76,7 @@ export const agenteOfertaAyuda: Record<IdiomaAyuda, GuiaAyuda> = {
     capturas: [
       cap(
         'en',
-        'The “Supply alerts” card in Settings with the main switch, the countries, the cities, the three limits so it doesn’t bother anyone and the last seven days summary.',
+        'The “Supply alerts” card in Settings with the main switch, the countries, the cities, the four limits (the minimum of waiting rides and the ones that keep it from bothering anyone) and the last seven days summary.',
         'The supply alerts in Settings: switches per country and per city, limits and summary.',
       ),
     ],
@@ -85,8 +89,8 @@ export const agenteOfertaAyuda: Record<IdiomaAyuda, GuiaAyuda> = {
     pasos: [
       'Open Settings and find “Supply alerts.”',
       'Leave “On” checked and check the country or city where you want it to alert (Venezuela comes on).',
-      'Adjust the limits if needed: alerts per person per day, minutes between alerts and SMS/WhatsApp per city per day.',
-      'Check the 7-day summary: alerts sent and how many drivers went online afterwards.',
+      'Adjust the limits if needed: rides waiting before alerting (the minimum), alerts per person per day, minutes between alerts and SMS/WhatsApp per city per day.',
+      'Check the 7-day summary: alerts sent and how many drivers went online afterwards. If an alert looks unjustified, check its saved figures.',
       'If anything bothers people, turn off the city or the main switch: it applies within a minute, without a build.',
     ],
     nota: 'It doesn’t change ride dispatch: it only alerts offline drivers so there are more drivers when they are needed.',

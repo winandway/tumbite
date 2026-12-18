@@ -73,16 +73,35 @@ export async function hayConductorCerca(
     kmTope?: number;
   },
 ): Promise<boolean> {
+  return (await conductoresConectadosCerca(db, p, 20)).length > 0;
+}
+
+/**
+ * C-AGENTE-OFERTA: los conductores elegibles de ese servicio, conectados con ubicación reciente, a no
+ * más del radio de la recogida (hasta `tope`). Es la misma lectura de `hayConductorCerca`, pero dice
+ * CUÁNTOS y cuáles: con eso el agente calcula si la demanda es real frente a los conectados.
+ */
+export async function conductoresConectadosCerca(
+  db: D1Database,
+  p: {
+    servicioId: string;
+    zonaId: string;
+    lat: number;
+    lng: number;
+    kmTope?: number;
+  },
+  tope = 60,
+): Promise<string[]> {
   const km = Math.min(p.kmTope ?? KM_MAXIMO_OFERTA, KM_MAXIMO_OFERTA);
   const dLat = km / 111;
   const dLng = km / (111 * Math.max(0.1, Math.cos((p.lat * Math.PI) / 180)));
   const { results } = await db
     .prepare(
-      `SELECT e.lat, e.lng FROM conductores_elegibles e
+      `SELECT e.conductor_id, e.lat, e.lng FROM conductores_elegibles e
         WHERE e.servicio_id = ? AND e.zona_id = ? AND e.lat IS NOT NULL
           AND e.ubicacion_en > datetime('now', ?)
           AND e.lat BETWEEN ? AND ? AND e.lng BETWEEN ? AND ?
-        LIMIT 20`,
+        LIMIT ${Math.max(1, Math.floor(tope))}`,
     )
     .bind(
       p.servicioId,
@@ -93,11 +112,13 @@ export async function hayConductorCerca(
       p.lng - dLng,
       p.lng + dLng,
     )
-    .all<{ lat: number; lng: number }>();
-  return results.some(
-    (r) =>
-      distanciaKm({ lat: Number(r.lat), lng: Number(r.lng) }, { lat: p.lat, lng: p.lng }) <= km,
-  );
+    .all<{ conductor_id: string; lat: number; lng: number }>();
+  return results
+    .filter(
+      (r) =>
+        distanciaKm({ lat: Number(r.lat), lng: Number(r.lng) }, { lat: p.lat, lng: p.lng }) <= km,
+    )
+    .map((r) => r.conductor_id);
 }
 
 export type DisponibilidadCerca = {

@@ -17,6 +17,7 @@ const AJUSTES = {
   paises: ['VE'],
   zonasEncendidas: [] as string[],
   zonasApagadas: [] as string[],
+  minViajes: 2,
   porPersonaDia: 3,
   minutosEntreAvisos: 120,
   extrasPorZonaDia: 30,

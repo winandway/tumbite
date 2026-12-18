@@ -14,7 +14,7 @@ import { enviarSms, telefonoE164 } from './sms';
 import {
   CUENTA_REAL,
   avisarClienteCercaPorWhatsapp,
-  hayConductorCerca,
+  conductoresConectadosCerca,
 } from './sinConductoresCerca';
 
 /**
@@ -75,6 +75,12 @@ export const esquemaAjustesAgente = z.object({
   zonasApagadas: z.array(z.string().min(1).max(64)).max(300),
   segundosBusqueda: z.number().int().min(20).max(300),
   segundosSinRespuesta: z.number().int().min(30).max(600),
+  /**
+   * Demanda real: cuántos viajes sin atender tiene que haber a la vez en esa ciudad y servicio para que
+   * se avise. Además tiene que haber MÁS viajes esperando que conductores conectados cerca (si los
+   * conectados alcanzan, no hay nada que pedirle a los desconectados).
+   */
+  minViajes: z.number().int().min(1).max(50),
   porTanda: z.number().int().min(1).max(20),
   segundosEntreTandas: z.number().int().min(20).max(600),
   maxPorViaje: z.number().int().min(1).max(100),
@@ -99,6 +105,7 @@ export const AJUSTES_AGENTE_DE_FABRICA: AjustesAgente = {
   zonasApagadas: [],
   segundosBusqueda: 45,
   segundosSinRespuesta: 90,
+  minViajes: 2,
   porTanda: 6,
   segundosEntreTandas: 45,
   maxPorViaje: 24,
@@ -174,24 +181,32 @@ const NOMBRE_SERVICIO = {
 export const nombreServicio = (servicio: string, idioma: 'es' | 'en') =>
   (idioma === 'en' ? NOMBRE_SERVICIO.en : NOMBRE_SERVICIO.es).get(servicio) ?? servicio;
 
-/** El aviso al conductor desconectado (nunca «asistente virtual»; sin km: el viaje puede cambiar). */
-export function textoAvisoConductor(idioma: 'es' | 'en', servicio: string, zona: string) {
+/**
+ * El aviso al conductor desconectado (nunca «asistente virtual»). Dice la verdad con el número REAL de
+ * viajes que esperan ahora (Richard: «queda prohibido mandar mensajes mentirosos»): nunca «hay muchas».
+ */
+export function textoAvisoConductor(
+  idioma: 'es' | 'en',
+  servicio: string,
+  zona: string,
+  n: number,
+) {
   const s = nombreServicio(servicio, idioma);
   return idioma === 'en'
     ? {
-        titulo: `${s} requests are waiting in ${zona}`,
-        cuerpo: `Riders are waiting for a ${s} driver near you. Open Divoox Driver and go online.`,
+        titulo: `${n} ${s} ${n === 1 ? 'ride is' : 'rides are'} waiting in ${zona} right now`,
+        cuerpo: `${n === 1 ? 'A rider is' : `${n} riders are`} waiting for a ${s} driver in ${zona}. Open Divoox Driver and go online if you can take ${n === 1 ? 'it' : 'them'}.`,
       }
     : {
-        titulo: `Hay carreras de ${s} esperando en ${zona}`,
-        cuerpo: `Hay clientes esperando un conductor de ${s} cerca de ti. Abre Divoox Driver y conéctate.`,
+        titulo: `Hay ${n} ${n === 1 ? 'viaje' : 'viajes'} de ${s} esperando en ${zona} ahora`,
+        cuerpo: `${n === 1 ? 'Hay un cliente esperando' : `Hay ${n} clientes esperando`} un conductor de ${s} en ${zona}. Abre Divoox Driver y conéctate si puedes tomarlo${n === 1 ? '' : 's'}.`,
       };
 }
 
-/** El SMS: un solo mensaje, sin acentos ni montos (compuerta de SMS Venezuela). */
-export function textoSmsAgente(servicio: string, zona: string) {
+/** El SMS: un solo mensaje, sin acentos ni montos (compuerta de SMS Venezuela), con el número real. */
+export function textoSmsAgente(servicio: string, zona: string, n: number) {
   const s = nombreServicio(servicio, 'es');
-  return `Divoox: hay carreras de ${s} esperando en ${zona}. Abre Divoox Driver y conectate.`;
+  return `Divoox: hay ${n} ${n === 1 ? 'viaje' : 'viajes'} de ${s} esperando en ${zona} ahora. Abre Divoox Driver y conectate.`;
 }
 
 /** El aviso al Gerente de la ciudad. */
@@ -278,24 +293,48 @@ async function viajesBuscando(db: D1Database, a: AjustesAgente): Promise<ViajeBu
   );
 }
 
-/** Lo que falta de cobertura: por qué el agente llama (o `null` si el despacho va bien). */
+/**
+ * Lo que falta de cobertura: por qué el agente llama (o `motivo: null` si el despacho va bien) y los
+ * conductores CONECTADOS cerca de esa recogida (con ellos se calcula si la demanda es real).
+ */
 async function motivoSinCobertura(
   db: D1Database,
   a: AjustesAgente,
   v: ViajeBuscando,
-): Promise<'sin_conectados' | 'sin_respuesta' | null> {
-  const hay = await hayConductorCerca(db, {
+): Promise<{ motivo: 'sin_conectados' | 'sin_respuesta' | null; conectados: string[] }> {
+  const conectados = await conductoresConectadosCerca(db, {
     servicioId: v.servicio_id,
     zonaId: v.zona_id,
     lat: Number(v.origen_lat),
     lng: Number(v.origen_lng),
     kmTope: a.kmMaximo,
   });
-  if (!hay) return 'sin_conectados';
+  if (conectados.length === 0) return { motivo: 'sin_conectados', conectados };
   if (Number(v.segundos) >= a.segundosSinRespuesta && Number(v.ofertas) > 0 && !Number(v.viva))
-    return 'sin_respuesta';
-  return null;
+    return { motivo: 'sin_respuesta', conectados };
+  return { motivo: null, conectados };
 }
+
+/** Las cifras que justifican un aviso: se guardan con cada uno para poder revisarlo después. */
+export type CifrasDemanda = {
+  /** Viajes sin atender AHORA en esa ciudad y servicio (los que el agente cuenta como demanda). */
+  viajes: number;
+  /** Conductores conectados cerca de esas recogidas. */
+  conectados: number;
+  /** El mínimo que se calculó: max(`minViajes`, conectados + 1). Hay demanda real si viajes ≥ mínimo. */
+  minimo: number;
+};
+
+/** Las cifras de la demanda de una ciudad y servicio. Pura. */
+export function cifrasDeDemanda(
+  a: AjustesAgente,
+  viajes: number,
+  conectados: number,
+): CifrasDemanda {
+  return { viajes, conectados, minimo: Math.max(a.minViajes, conectados + 1) };
+}
+/** ¿La demanda es real? Más viajes sin atender que conectados cerca, y al menos `minViajes`. Pura. */
+export const hayDemandaReal = (c: CifrasDemanda) => c.viajes >= c.minimo;
 
 type Candidato = { id: string; km: number; habitual: boolean };
 
@@ -441,28 +480,43 @@ export async function vueltaAgenteOferta(
   const a = await leerAjustesAgente(db);
   if (!a.encendido) return r;
   const viajes = await viajesBuscando(db, a);
-  const porGerente = new Map<string, { viajes: number; v: ViajeBuscando }>();
+  // Primero se mira TODO lo que espera: la demanda es de la ciudad y el servicio, no de un viaje suelto.
+  const piscinas = new Map<
+    string,
+    {
+      v: ViajeBuscando;
+      sinAtender: { v: ViajeBuscando; motivo: string }[];
+      conectados: Set<string>;
+    }
+  >();
   for (const v of viajes) {
     r.viajes++;
-    const motivo = await motivoSinCobertura(db, a, v);
+    const { motivo, conectados } = await motivoSinCobertura(db, a, v);
     if (!motivo) {
       r.conCobertura++;
       continue;
     }
     const clave = `${v.zona_id}|${v.servicio_id}`;
-    const g = porGerente.get(clave);
-    if (g) g.viajes++;
-    else porGerente.set(clave, { viajes: 1, v });
-    // La tanda de la escalera: la siguiente solo después de `segundosEntreTandas`.
-    const ultimo = v.ultimo_aviso ? aFecha(v.ultimo_aviso).getTime() : 0;
-    const tocaTanda =
-      Number(v.avisados) < a.maxPorViaje &&
-      ahora.getTime() - ultimo >= a.segundosEntreTandas * 1000;
-    if (tocaTanda) r.avisados += await avisarTanda(env, db, a, v, motivo, ahora);
-    r.escalados += await escalarViaje(env, db, a, v, ahora);
+    const p = piscinas.get(clave) ?? { v, sinAtender: [], conectados: new Set<string>() };
+    p.sinAtender.push({ v, motivo });
+    for (const id of conectados) p.conectados.add(id);
+    piscinas.set(clave, p);
   }
-  for (const { viajes: n, v } of porGerente.values())
-    r.gerentes += await avisarGerentes(env, db, a, v, n);
+  for (const p of piscinas.values()) {
+    const cifras = cifrasDeDemanda(a, p.sinAtender.length, p.conectados.size);
+    // Sin demanda real no sale NINGÚN aviso (ni a los conductores ni al Gerente).
+    if (!hayDemandaReal(cifras)) continue;
+    for (const { v, motivo } of p.sinAtender) {
+      // La tanda de la escalera: la siguiente solo después de `segundosEntreTandas`.
+      const ultimo = v.ultimo_aviso ? aFecha(v.ultimo_aviso).getTime() : 0;
+      const tocaTanda =
+        Number(v.avisados) < a.maxPorViaje &&
+        ahora.getTime() - ultimo >= a.segundosEntreTandas * 1000;
+      if (tocaTanda) r.avisados += await avisarTanda(env, db, a, v, motivo, cifras, ahora);
+      r.escalados += await escalarViaje(env, db, a, v, cifras, ahora);
+    }
+    r.gerentes += await avisarGerentes(env, db, a, p.v, cifras.viajes);
+  }
   return r;
 }
 
@@ -473,6 +527,7 @@ async function avisarTanda(
   a: AjustesAgente,
   v: ViajeBuscando,
   motivo: string,
+  cifras: CifrasDemanda,
   ahora: Date,
 ): Promise<number> {
   const quedan = a.maxPorViaje - Number(v.avisados);
@@ -482,8 +537,10 @@ async function avisarTanda(
     // Apartar ANTES de avisar: la clave (viaje, conductor) no deja avisar dos veces por el mismo viaje.
     const ap = await db
       .prepare(
-        `INSERT OR IGNORE INTO agente_oferta_avisos (operacion_id, conductor_id, zona_id, servicio_id, motivo, km, creado_en)
-         VALUES (?, ?, ?, ?, ?, ?, ?)`,
+        `INSERT OR IGNORE INTO agente_oferta_avisos
+           (operacion_id, conductor_id, zona_id, servicio_id, motivo, km, creado_en,
+            viajes_esperando, conectados_cerca, minimo, segundos_viaje, texto)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       )
       .bind(
         v.id,
@@ -493,13 +550,18 @@ async function avisarTanda(
         motivo,
         Math.round(c.km * 10) / 10,
         sqlFecha(ahora),
+        cifras.viajes,
+        cifras.conectados,
+        cifras.minimo,
+        Number(v.segundos),
+        textoAvisoConductor('es', v.servicio_id, v.zona, cifras.viajes).titulo,
       )
       .run();
     if (!ap.meta.changes) continue;
     n++;
     if (!env) continue;
     const enviados = await notificar(env, db, { id: c.id, app: 'repartidor' }, (i) => ({
-      ...textoAvisoConductor(i === 'en' ? 'en' : 'es', v.servicio_id, v.zona),
+      ...textoAvisoConductor(i === 'en' ? 'en' : 'es', v.servicio_id, v.zona, cifras.viajes),
       datos: { tipo: 'cliente_cerca', servicio: v.servicio_id },
     }))
       .then((x) => x.enviados)
@@ -526,6 +588,7 @@ async function escalarViaje(
   db: D1Database,
   a: AjustesAgente,
   v: ViajeBuscando,
+  cifras: CifrasDemanda,
   ahora: Date,
 ): Promise<number> {
   if (!env || a.extrasPorViaje === 0) return 0;
@@ -586,7 +649,7 @@ async function escalarViaje(
         pedidoId: null,
         tipo: 'agente_oferta',
         telefono: c.telefono,
-        texto: textoSmsAgente(v.servicio_id, v.zona),
+        texto: textoSmsAgente(v.servicio_id, v.zona, cifras.viajes),
       }).catch((e: unknown) => {
         console.error('agente de oferta: SMS', String(e));
         return false;

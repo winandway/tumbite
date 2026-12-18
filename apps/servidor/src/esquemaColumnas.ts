@@ -4995,7 +4995,12 @@ export const COLUMNAS_DEL_ESQUEMA: Record<string, readonly string[]> = {
     "creado_en",
     "conectado_en",
     "escalado_en",
-    "escalado_canal"
+    "escalado_canal",
+    "viajes_esperando",
+    "conectados_cerca",
+    "minimo",
+    "segundos_viaje",
+    "texto"
   ],
   "agente_oferta_gerentes": [
     "id",

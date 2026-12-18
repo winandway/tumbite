@@ -3,8 +3,10 @@ import {
   AJUSTES_AGENTE_DE_FABRICA,
   type AjustesAgente,
   agenteEncendidoEn,
+  cifrasDeDemanda,
   enSilencio,
   guardarAjustesAgente,
+  hayDemandaReal,
   horaTexto,
   horasSinOferta,
   resumenDiarioOferta,
@@ -112,7 +114,13 @@ async function escenario(ajustes: Partial<AjustesAgente> = {}, sms = false) {
   // El llamado de Camila va aparte: aquí se prueba solo el agente.
   await guardarAjustesLlamado(m.DB, { ...AJUSTES_LLAMADO_DE_FABRICA, encendido: false });
   // Miami no es Venezuela: se enciende por ciudad (lo que prueba el interruptor por ciudad).
-  const a: AjustesAgente = { ...AJUSTES_AGENTE_DE_FABRICA, zonasEncendidas: [MIAMI], ...ajustes };
+  // `minViajes: 1` por defecto: estas pruebas miran la escalera de UN viaje; la demanda real tiene la suya.
+  const a: AjustesAgente = {
+    ...AJUSTES_AGENTE_DE_FABRICA,
+    zonasEncendidas: [MIAMI],
+    minViajes: 1,
+    ...ajustes,
+  };
   await guardarAjustesAgente(m.DB, a);
   const pedir = async (quien = cliente) => {
     const cot = await m.llamar(
@@ -204,7 +212,7 @@ describe('C-AGENTE-OFERTA · la escalera de avisos', () => {
     )
       .bind(c.id)
       .first<{ titulo_es: string; cuerpo_es: string; titulo_en: string; cuerpo_en: string }>();
-    expect(aviso?.titulo_es).toContain('carreras de Carro');
+    expect(aviso?.titulo_es).toBe('Hay 1 viaje de Carro esperando en Miami ahora');
     expect(aviso?.cuerpo_es).toContain('conéctate');
     expect(aviso?.cuerpo_en).toContain('go online');
     for (const t of Object.values(aviso ?? {}))
@@ -245,18 +253,25 @@ describe('C-AGENTE-OFERTA · la escalera de avisos', () => {
       MIAMI,
       'carro',
     );
+    // Dos viajes sin atender frente a UN conectado que dejó vencer sus ofertas: ahí sí hay demanda de más.
+    const otra = await m.cuenta('cliente', 'Otra Pasajera');
     const id = await pedir();
-    await m.DB.prepare(
-      `INSERT OR REPLACE INTO ofertas_operacion (operacion_id, conductor_id, vehiculo_id, estado, expira_en)
-       SELECT ?1, ?2, vehiculo_activo_id, 'vencida', datetime('now', '-10 seconds') FROM repartidores WHERE usuario_id = ?2`,
-    )
-      .bind(id, conectado.id)
-      .run();
+    const id2 = await pedir(otra);
+    for (const op of [id, id2])
+      await m.DB.prepare(
+        `INSERT OR REPLACE INTO ofertas_operacion (operacion_id, conductor_id, vehiculo_id, estado, expira_en)
+         SELECT ?1, ?2, vehiculo_activo_id, 'vencida', datetime('now', '-10 seconds') FROM repartidores WHERE usuario_id = ?2`,
+      )
+        .bind(op, conectado.id)
+        .run();
     await buscandoDesde(id, 60);
+    await buscandoDesde(id2, 60);
     expect((await vuelta()).avisados).toBe(0);
     await buscandoDesde(id, 100);
+    await buscandoDesde(id2, 100);
     expect((await vuelta()).avisados).toBe(1);
-    expect((await avisados(id)).at(0)?.motivo).toBe('sin_respuesta');
+    const l = [...(await avisados(id)), ...(await avisados(id2))];
+    expect(l.at(0)?.motivo).toBe('sin_respuesta');
   });
 
   it('solo avisa a conductores del MISMO servicio: a un Motodriver no se le llama por un viaje de Carro', async () => {
@@ -346,6 +361,7 @@ describe('C-AGENTE-OFERTA · que no moleste', () => {
     await guardarAjustesAgente(m.DB, {
       ...AJUSTES_AGENTE_DE_FABRICA,
       zonasEncendidas: [MIAMI],
+      minViajes: 1,
       silencioDesde: (hora + 5) % 24,
       silencioHasta: (hora + 6) % 24,
     });
@@ -482,7 +498,7 @@ describe('C-AGENTE-OFERTA · escalera a WhatsApp y SMS (a pocos)', () => {
     expect(l.slice(0, 3).every((x) => x.escalado_canal === 'sms')).toBe(true);
     expect(l.slice(3).every((x) => x.escalado_canal === null)).toBe(true);
     expect(llamadas.length).toBe(3);
-    expect(llamadas[0]?.texto).toMatch(/Divoox: hay carreras de Carro esperando en/);
+    expect(llamadas[0]?.texto).toMatch(/Divoox: hay 1 viaje de Carro esperando en .* ahora/);
     // Nunca la segunda escalada del mismo viaje.
     await vuelta();
     expect((await avisados(id)).filter((x) => x.escalado_canal === 'sms')).toHaveLength(3);
@@ -762,11 +778,12 @@ describe('C-AGENTE-OFERTA · las horas en que falta oferta y el resumen diario',
 describe('C-AGENTE-OFERTA · textos y horario', () => {
   it('ninguno dice «asistente virtual», «inteligencia artificial» ni «bot»', () => {
     const textos = [
-      ...Object.values(textoAvisoConductor('es', 'carro', 'Puerto Ordaz')),
-      ...Object.values(textoAvisoConductor('en', 'carro', 'Puerto Ordaz')),
+      ...Object.values(textoAvisoConductor('es', 'carro', 'Puerto Ordaz', 3)),
+      ...Object.values(textoAvisoConductor('en', 'carro', 'Puerto Ordaz', 3)),
+      ...Object.values(textoAvisoConductor('es', 'carro', 'Puerto Ordaz', 1)),
       ...Object.values(textoAvisoGerente('es', 'carro', 'Puerto Ordaz', 3)),
       ...Object.values(textoAvisoGerente('en', 'carro', 'Puerto Ordaz', 1)),
-      textoSmsAgente('carro', 'Puerto Ordaz'),
+      textoSmsAgente('carro', 'Puerto Ordaz', 3),
     ];
     for (const t of textos)
       expect(t).not.toMatch(
@@ -777,10 +794,33 @@ describe('C-AGENTE-OFERTA · textos y horario', () => {
     );
   });
 
+  it('el aviso dice el número REAL de viajes, en singular y plural, y nunca «muchas»', () => {
+    expect(textoAvisoConductor('es', 'carro', 'Puerto Ordaz', 3).titulo).toBe(
+      'Hay 3 viajes de Carro esperando en Puerto Ordaz ahora',
+    );
+    expect(textoAvisoConductor('es', 'carro', 'Puerto Ordaz', 1).titulo).toBe(
+      'Hay 1 viaje de Carro esperando en Puerto Ordaz ahora',
+    );
+    expect(textoAvisoConductor('en', 'carro', 'Detroit', 3).titulo).toBe(
+      '3 Car rides are waiting in Detroit right now',
+    );
+    expect(textoAvisoConductor('en', 'carro', 'Detroit', 1).titulo).toBe(
+      '1 Car ride is waiting in Detroit right now',
+    );
+    expect(textoSmsAgente('carro', 'Puerto Ordaz', 3)).toBe(
+      'Divoox: hay 3 viajes de Carro esperando en Puerto Ordaz ahora. Abre Divoox Driver y conectate.',
+    );
+    for (const n of [1, 2, 7])
+      for (const i of ['es', 'en'] as const)
+        expect(Object.values(textoAvisoConductor(i, 'moto', 'Ciudad', n)).join(' ')).not.toMatch(
+          /\bmuchas?\b|\bmany\b|\blots\b|\bcarreras\b/i,
+        );
+  });
+
   it('el SMS cabe en un solo mensaje, sin acentos ni montos', () => {
-    const t = textoSmsAgente('envios', 'San Cristóbal de la Frontera del Norte');
+    const t = textoSmsAgente('envios', 'San Cristóbal de la Frontera del Norte', 12);
     expect(t.length).toBeLessThanOrEqual(160);
-    expect(/^[\x20-\x7e]*$/.test(textoSmsAgente('carro', 'Puerto Ordaz'))).toBe(true);
+    expect(/^[\x20-\x7e]*$/.test(textoSmsAgente('carro', 'Puerto Ordaz', 3))).toBe(true);
   });
 
   it('las horas de silencio cruzan la medianoche (22 a 6)', () => {
@@ -797,3 +837,174 @@ async function db_atras(m: M, s: number) {
     .bind(`-${s} seconds`)
     .run();
 }
+
+/** Cancela el viaje como lo hace el cliente (por la ruta de verdad, con todos sus estados). */
+let nCancelar = 0;
+async function cancelarViaje(m: M, token: string, id: string) {
+  const r = await m.crudo(`/datos/viajes/${id}/cancelar`, {
+    method: 'POST',
+    headers: {
+      authorization: `Bearer ${token}`,
+      'content-type': 'application/json',
+      'idempotency-key': `cancelar-agente-${++nCancelar}`,
+    },
+    body: '{}',
+  });
+  expect(r.status).toBe(200);
+}
+
+describe('C-AGENTE-OFERTA · solo con demanda real (Richard: «prohibido mandar mensajes mentirosos»)', () => {
+  it('el mínimo se calcula contra los conectados: max(minViajes, conectados + 1)', () => {
+    const a = { ...AJUSTES_AGENTE_DE_FABRICA, minViajes: 2 };
+    expect(cifrasDeDemanda(a, 3, 0)).toEqual({ viajes: 3, conectados: 0, minimo: 2 });
+    expect(cifrasDeDemanda(a, 3, 4).minimo).toBe(5);
+    expect(hayDemandaReal(cifrasDeDemanda(a, 1, 0))).toBe(false);
+    expect(hayDemandaReal(cifrasDeDemanda(a, 2, 0))).toBe(true);
+    // Tantos conectados como viajes: ellos alcanzan, no se llama a nadie.
+    expect(hayDemandaReal(cifrasDeDemanda(a, 3, 3))).toBe(false);
+    expect(hayDemandaReal(cifrasDeDemanda(a, 4, 3))).toBe(true);
+  });
+
+  it('un solo viaje buscando, con el mínimo de fábrica (2), NO manda ningún aviso: ni a conductores ni al Gerente', async () => {
+    const { m, pedir, buscandoDesde, avisados, vuelta } = await escenario({ minViajes: 2 });
+    for (const km of [1, 2, 3]) await desconectado(m, km);
+    const id = await pedir();
+    await buscandoDesde(id, 120);
+    const r = await vuelta();
+    expect(r.avisados).toBe(0);
+    expect(r.gerentes).toBe(0);
+    expect(await avisados(id)).toHaveLength(0);
+    const g = await m.DB.prepare('SELECT COUNT(*) AS n FROM agente_oferta_gerentes').first<{
+      n: number;
+    }>();
+    expect(g?.n).toBe(0);
+  });
+
+  it('con dos viajes buscando sí avisa, el texto dice «2 viajes» y se guardan las cifras que lo justificaron', async () => {
+    const { m, pedir, buscandoDesde, avisados, vuelta } = await escenario({ minViajes: 2 });
+    const c = await desconectado(m, 1);
+    const otra = await m.cuenta('cliente', 'Otra Pasajera');
+    const a = await pedir();
+    const b = await pedir(otra);
+    await buscandoDesde(a, 60);
+    await buscandoDesde(b, 55);
+    const r = await vuelta();
+    expect(r.avisados).toBeGreaterThan(0);
+    const aviso = await m.DB.prepare(
+      "SELECT titulo_es, titulo_en FROM avisos_enviados WHERE usuario_id = ? AND json_extract(datos_json, '$.tipo') = 'cliente_cerca'",
+    )
+      .bind(c.id)
+      .first<{ titulo_es: string; titulo_en: string }>();
+    expect(aviso?.titulo_es).toBe('Hay 2 viajes de Carro esperando en Miami ahora');
+    expect(aviso?.titulo_en).toBe('2 Car rides are waiting in Miami right now');
+    // Una persona recibe UN aviso aunque esperen dos viajes (el tope por persona manda).
+    const cifras = await m.DB.prepare(
+      'SELECT viajes_esperando, conectados_cerca, minimo, segundos_viaje, texto FROM agente_oferta_avisos WHERE conductor_id = ?',
+    )
+      .bind(c.id)
+      .all<{
+        viajes_esperando: number;
+        conectados_cerca: number;
+        minimo: number;
+        segundos_viaje: number;
+        texto: string;
+      }>();
+    expect(cifras.results).toHaveLength(1);
+    expect(cifras.results[0]).toMatchObject({
+      viajes_esperando: 2,
+      conectados_cerca: 0,
+      minimo: 2,
+      texto: 'Hay 2 viajes de Carro esperando en Miami ahora',
+    });
+    expect(cifras.results[0]?.segundos_viaje).toBeGreaterThanOrEqual(55);
+    expect((await avisados(a)).length + (await avisados(b)).length).toBe(1);
+  });
+
+  it('si los conectados cerca alcanzan para los viajes que esperan, no se avisa a los desconectados', async () => {
+    const { m, pedir, buscandoDesde, vuelta } = await escenario({ minViajes: 1 });
+    await desconectado(m, 2);
+    // Dos conectados cerca que dejaron vencer su oferta, frente a dos viajes: ellos alcanzan.
+    const c1 = await conductorDeMoto(
+      m,
+      { lat: ORIGEN.lat + 0.005, lng: ORIGEN.lng },
+      MIAMI,
+      'carro',
+    );
+    const c2 = await conductorDeMoto(
+      m,
+      { lat: ORIGEN.lat + 0.006, lng: ORIGEN.lng },
+      MIAMI,
+      'carro',
+    );
+    const otra = await m.cuenta('cliente', 'Otra Pasajera');
+    const ids = [await pedir(), await pedir(otra)];
+    for (const op of ids)
+      for (const c of [c1, c2])
+        await m.DB.prepare(
+          `INSERT OR REPLACE INTO ofertas_operacion (operacion_id, conductor_id, vehiculo_id, estado, expira_en)
+           SELECT ?1, ?2, vehiculo_activo_id, 'vencida', datetime('now', '-10 seconds') FROM repartidores WHERE usuario_id = ?2`,
+        )
+          .bind(op, c.id)
+          .run();
+    for (const op of ids) await buscandoDesde(op, 120);
+    const r = await vuelta();
+    expect(r.avisados).toBe(0);
+    expect(r.gerentes).toBe(0);
+  });
+
+  it('un viaje cancelado o muy viejo no cuenta como demanda', async () => {
+    const { m, pedir, buscandoDesde, vuelta } = await escenario({ minViajes: 2 });
+    await desconectado(m, 1);
+    const otra = await m.cuenta('cliente', 'Otra Pasajera');
+    const tercera = await m.cuenta('cliente', 'Tercera Pasajera');
+    const a = await pedir();
+    const b = await pedir(otra);
+    const c = await pedir(tercera);
+    await buscandoDesde(a, 60);
+    await buscandoDesde(b, 60);
+    // Uno lleva una hora buscando: ya está cerrado de hecho y no suma.
+    await buscandoDesde(c, 3600);
+    // El segundo se cancela de verdad: queda UN viaje vivo, por debajo del mínimo.
+    await cancelarViaje(m, otra.token, b);
+    expect((await vuelta()).avisados).toBe(0);
+  });
+
+  it('si la demanda desaparece (el viaje se atendió o se canceló), la siguiente tanda y la escalada ya no salen', async () => {
+    const { m, pedir, buscandoDesde, avisados, atras, vuelta } = await escenario({ minViajes: 2 });
+    for (const km of [1, 2, 3, 4, 5, 6, 7, 8]) await desconectado(m, km);
+    const otra = await m.cuenta('cliente', 'Otra Pasajera');
+    const a = await pedir();
+    const b = await pedir(otra);
+    await buscandoDesde(a, 60);
+    await buscandoDesde(b, 60);
+    const primera = await vuelta();
+    expect(primera.avisados).toBeGreaterThan(0);
+    const antes = (await avisados(a)).length;
+    // Se cancela uno: queda UN viaje, ya no hay demanda real. Pasa el tiempo de la escalera.
+    await cancelarViaje(m, otra.token, b);
+    await atras(200);
+    const r = await vuelta();
+    expect(r.avisados).toBe(0);
+    expect(r.escalados).toBe(0);
+    expect((await avisados(a)).length).toBe(antes);
+  });
+
+  it('el mínimo es ajustable desde Configuración (minViajes) y se valida', async () => {
+    const { m, admin } = await escenario({ minViajes: 2 });
+    const ok = await m.llamar(
+      'PUT',
+      '/datos/admin/agente-oferta',
+      { ...AJUSTES_AGENTE_DE_FABRICA, minViajes: 3 },
+      admin.token,
+    );
+    expect(ok.estado).toBe(200);
+    expect(ok.datos.ajustes.minViajes).toBe(3);
+    const mal = await m.llamar(
+      'PUT',
+      '/datos/admin/agente-oferta',
+      { ...AJUSTES_AGENTE_DE_FABRICA, minViajes: 0 },
+      admin.token,
+    );
+    expect(mal.estado).toBe(400);
+  });
+});

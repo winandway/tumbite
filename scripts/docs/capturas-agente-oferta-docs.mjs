@@ -23,15 +23,16 @@ const TEXTOS = {
   es: {
     app: 'Divoox Driver',
     ahora: 'ahora',
-    titulo: 'Hay carreras de Carro esperando en Ciudad Ejemplo',
+    titulo: 'Hay 3 viajes de Carro esperando en Ciudad Ejemplo ahora',
     cuerpo:
-      'Hay clientes esperando un conductor de Carro cerca de ti. Abre Divoox Driver y conéctate.',
+      'Hay 3 clientes esperando un conductor de Carro en Ciudad Ejemplo. Abre Divoox Driver y conéctate si puedes tomarlos.',
   },
   en: {
     app: 'Divoox Driver',
     ahora: 'now',
-    titulo: 'Car requests are waiting in Example City',
-    cuerpo: 'Riders are waiting for a Car driver near you. Open Divoox Driver and go online.',
+    titulo: '3 Car rides are waiting in Example City right now',
+    cuerpo:
+      '3 riders are waiting for a Car driver in Example City. Open Divoox Driver and go online if you can take them.',
   },
 };
 

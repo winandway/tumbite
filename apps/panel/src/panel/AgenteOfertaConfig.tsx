@@ -15,6 +15,7 @@ type Ajustes = {
   paises: string[];
   zonasEncendidas: string[];
   zonasApagadas: string[];
+  minViajes: number;
   porPersonaDia: number;
   minutosEntreAvisos: number;
   extrasPorZonaDia: number;
@@ -36,13 +37,14 @@ const T = {
   es: {
     titulo: 'Avisos de oferta',
     ayuda:
-      'Si un viaje lleva unos 45 segundos buscando y no hay conductores conectados cerca, avisa a los conductores desconectados de ese servicio y de esa ciudad, del más cercano al más lejos. Primero la notificación de la app; si a los 2 minutos sigue faltando, SMS o WhatsApp a pocos. También le dice al Gerente cuántos viajes esperan. Nunca de madrugada, salvo a quien trabaja a esa hora.',
+      'Solo cuando hay demanda real: si varios viajes llevan unos 45 segundos buscando y hay más viajes que conductores conectados cerca, avisa a los conductores desconectados de ese servicio y de esa ciudad, del más cercano al más lejos. Primero la notificación de la app; si a los 2 minutos sigue faltando, SMS o WhatsApp a pocos. También le dice al Gerente cuántos viajes esperan. Nunca de madrugada, salvo a quien trabaja a esa hora.',
     general: 'Encendido',
     paises: 'Países encendidos',
     ciudades: 'Ciudades',
     ciudadEncendida: 'Encendida',
     ciudadApagada: 'Apagada aquí',
     topes: 'Topes para no molestar',
+    minViajes: 'Viajes esperando para avisar (mínimo)',
     porPersonaDia: 'Avisos por persona al día',
     minutosEntre: 'Minutos entre un aviso y otro',
     extras: 'SMS y WhatsApp por ciudad al día',
@@ -56,13 +58,14 @@ const T = {
   en: {
     titulo: 'Supply alerts',
     ayuda:
-      'If a ride has been searching for about 45 seconds and no drivers are online nearby, it alerts offline drivers of that service and city, nearest first. App notification first; if it is still short after 2 minutes, SMS or WhatsApp to a few. It also tells the city manager how many rides are waiting. Never at night, except to people who work at that hour.',
+      'Only when demand is real: if several rides have been searching for about 45 seconds and there are more rides than drivers online nearby, it alerts offline drivers of that service and city, nearest first. App notification first; if it is still short after 2 minutes, SMS or WhatsApp to a few. It also tells the city manager how many rides are waiting. Never at night, except to people who work at that hour.',
     general: 'On',
     paises: 'Countries on',
     ciudades: 'Cities',
     ciudadEncendida: 'On',
     ciudadApagada: 'Off here',
     topes: 'Limits so it does not bother anyone',
+    minViajes: 'Rides waiting before alerting (minimum)',
     porPersonaDia: 'Alerts per person per day',
     minutosEntre: 'Minutes between one alert and the next',
     extras: 'SMS and WhatsApp per city per day',
@@ -147,7 +150,10 @@ export function AgenteOfertaConfig({ idioma }: { idioma: Idioma }) {
       paises: encender ? [...a.paises, pais] : a.paises.filter((p) => p !== pais),
     });
   }
-  function numero(clave: 'porPersonaDia' | 'minutosEntreAvisos' | 'extrasPorZonaDia', v: string) {
+  function numero(
+    clave: 'minViajes' | 'porPersonaDia' | 'minutosEntreAvisos' | 'extrasPorZonaDia',
+    v: string,
+  ) {
     const n = Math.round(Number(v));
     if (Number.isFinite(n)) void guardar({ [clave]: n });
   }
@@ -210,6 +216,7 @@ export function AgenteOfertaConfig({ idioma }: { idioma: Idioma }) {
           <h3>{t.topes}</h3>
           {(
             [
+              ['minViajes', t.minViajes, 1, 50, a.minViajes],
               ['porPersonaDia', t.porPersonaDia, 1, 10, a.porPersonaDia],
               ['minutosEntreAvisos', t.minutosEntre, 10, 1440, a.minutosEntreAvisos],
               ['extrasPorZonaDia', t.extras, 0, 300, a.extrasPorZonaDia],
