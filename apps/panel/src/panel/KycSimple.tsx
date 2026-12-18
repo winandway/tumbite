@@ -9,7 +9,7 @@ import { palabra } from './diseno/palabras';
 import { fechaSuper } from './horario';
 import { FotoGrande, type ResumenCara, T_VERIFICACIONES, deTabla } from './KycPiezas';
 import { avisarDecision } from './sonarEvento';
-import { useModoKycZona } from './puenteAdmin';
+import { rutaAdmin, useModoKycZona } from './puenteAdmin';
 import './kycSimple.css';
 
 /**
@@ -1252,10 +1252,10 @@ function TarjetaDoc({
               type="button"
               className="kyc-doc-foto"
               aria-label={t.ampliar(titulo)}
-              onClick={() => setGrande({ src: foto.url, titulo })}
+              onClick={() => setGrande({ src: rutaAdmin(foto.url), titulo })}
             >
               <img
-                src={foto.url}
+                src={rutaAdmin(foto.url)}
                 alt={titulo}
                 loading="lazy"
                 className={d.clave === 'cara' ? 'redonda' : undefined}
