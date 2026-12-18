@@ -6,6 +6,7 @@ import {
   _probarEscudo,
   anotarSaturacion,
   contarSaturacion,
+  esDriverSinPreguntaCorta,
   resumenSaturaciones,
 } from './escudoBase';
 import { _forzarSesionEnMemoria } from './sesion';
@@ -252,5 +253,34 @@ describe('C-ESCUDO-BASE · el arranque con el nombre del plan V4', () => {
     expect(b.estado).toBe(200);
     expect(Object.keys(b.datos.rutas)).toEqual(['/datos/repartidor/estado']);
     expect(b.datos.rutas['/datos/repartidor/estado'].estado).toBe(200);
+  }, 120_000);
+});
+
+describe('C-ESCUDO-BASE · las versiones de Driver sin pregunta corta', () => {
+  it('a la Android vieja lo vivo le sale de una copia de 10 s; a la nueva y al iPhone, nunca', async () => {
+    const { m, rep, contador } = await escenario();
+    const ruta = '/datos/repartidor/estado';
+    const con = (app: string) => () =>
+      m.llamar('GET', ruta, undefined, rep.token, { 'x-tumbite-app': app });
+    expect(esDriverSinPreguntaCorta('repartidor/0.1.115 android')).toBe(true);
+    expect(esDriverSinPreguntaCorta('repartidor/0.1.116 android')).toBe(false);
+    expect(esDriverSinPreguntaCorta('repartidor/0.1.0 ios')).toBe(false);
+    await contador.medir(con('repartidor/0.1.115 android'));
+    const vieja = await contador.medir(con('repartidor/0.1.115 android'));
+    expect(vieja.r.res.headers.get('x-memoria')).toBe('si');
+    expect(vieja.llamadas).toHaveLength(0);
+    for (const app of ['repartidor/0.1.122 android', 'repartidor/0.1.0 ios']) {
+      await contador.medir(con(app));
+      const x = await contador.medir(con(app));
+      expect(x.r.res.headers.get('x-memoria')).toBeNull();
+      expect(x.llamadas.length).toBeGreaterThan(0);
+    }
+    // Una escritura suya la borra; y a los 10 s vence.
+    await m.llamar('POST', '/datos/campana/visto', {}, rep.token, {
+      'x-tumbite-app': 'repartidor/0.1.115 android',
+    });
+    expect((await con('repartidor/0.1.115 android')()).res.headers.get('x-memoria')).toBeNull();
+    ahora += 10_001;
+    expect((await con('repartidor/0.1.115 android')()).res.headers.get('x-memoria')).toBeNull();
   }, 120_000);
 });

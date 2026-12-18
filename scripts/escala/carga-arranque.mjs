@@ -192,7 +192,8 @@ async function enviar(m, i, metodo, ruta, cuerpo) {
       headers: {
         authorization: `Bearer ${token(i)}`,
         'x-carga-sondeo': SECRETO,
-        'x-tumbite-app': APP,
+        // La versión vieja se presenta como la Android de antes de la pregunta corta (0.1.115).
+        'x-tumbite-app': m.modo === 'nuevo' ? APP : 'repartidor/0.1.115 android',
         'x-cuenta-unica': '1',
         ...(cuerpo ? { 'content-type': 'application/json' } : {}),
       },

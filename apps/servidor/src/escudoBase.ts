@@ -21,6 +21,7 @@
  */
 import type { MiddlewareHandler } from 'hono';
 import { CODIGO_BASE_OCUPADA, MENSAJE_BASE_OCUPADA } from './baseOcupada';
+import { esMenor, leerCabeceraApp, plataformaDeCabeceraApp } from './versionApp';
 
 // ---------------------------------------------------------------------------------------------------
 // 1. El termómetro
@@ -52,7 +53,7 @@ export const baseCaliente = () => reloj() - ultimaSaturacion < MS_BASE_CALIENTE;
 // 2. Las clases de lectura
 // ---------------------------------------------------------------------------------------------------
 
-export type ClaseLectura = 'resumen' | 'avisos' | 'perfil' | 'secundaria';
+export type ClaseLectura = 'resumen' | 'avisos' | 'perfil' | 'secundaria' | 'vivoViejo';
 
 /** Cuánto vale la copia de cada clase (plan V4: resumen 10 a 20 s, avisos 15 s, perfil 5 min). */
 export const MS_CLASE: ReadonlyMap<ClaseLectura, number> = new Map([
@@ -60,7 +61,33 @@ export const MS_CLASE: ReadonlyMap<ClaseLectura, number> = new Map([
   ['avisos', 15_000],
   ['perfil', 300_000],
   ['secundaria', 60_000],
+  ['vivoViejo', 10_000],
 ]);
+
+/**
+ * Las versiones de Driver sin pregunta corta (Android antes de la 0.1.116, del 16 dic) piden TODO lo vivo
+ * cada 5 s y no obedecen el ritmo del servidor: en la prueba de carga, uno de cada diez teléfonos así
+ * bastaba para saturar la base. A ellas (y solo a ellas) lo vivo les sale de una copia de 10 s; toda
+ * escritura suya la borra (aceptar, llegar, terminar se ven en el acto) y las ofertas les siguen llegando
+ * por el aviso al celular. El iPhone no entra: su cabecera siempre dice 0.1.0.
+ */
+export const VERSION_CON_PREGUNTA_CORTA = [0, 1, 116] as const;
+export const RUTAS_VIVAS: ReadonlySet<string> = new Set([
+  '/datos/repartidor/estado',
+  '/datos/repartidor/ofertas',
+  '/datos/conductor/operaciones/actual',
+  '/datos/conductor/operaciones/ofertas',
+  '/datos/v1/flex/conductor/rutas',
+  '/datos/billetera',
+  '/datos/conductor/panel-servicios',
+]);
+export function esDriverSinPreguntaCorta(cabecera: string | undefined): boolean {
+  const cab = leerCabeceraApp(cabecera);
+  if (!cab || cab.app !== 'repartidor') return false;
+  const plataforma = plataformaDeCabeceraApp(cabecera);
+  if (plataforma === 'ios' || plataforma === 'web') return false;
+  return esMenor(cab.version, VERSION_CON_PREGUNTA_CORTA);
+}
 /** Con la base caliente, el resumen y los avisos sirven su última copia hasta esto. */
 export const MS_COPIA_VIEJA = 300_000;
 
@@ -161,7 +188,11 @@ export function escudoLecturas(
       return next();
     }
     const url = new URL(c.req.url);
-    const clase = CLASE_DE_RUTA.get(url.pathname);
+    const clase: ClaseLectura | undefined =
+      CLASE_DE_RUTA.get(url.pathname) ??
+      (RUTAS_VIVAS.has(url.pathname) && esDriverSinPreguntaCorta(c.req.header('x-tumbite-app'))
+        ? 'vivoViejo'
+        : undefined);
     if (!clase) return next();
     const clave = [
       prefijo,
