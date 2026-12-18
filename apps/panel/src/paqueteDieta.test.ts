@@ -37,7 +37,10 @@ const PUBLICO = join(process.cwd(), 'apps', 'panel', 'public');
 // suma 3 capturas de 0,08 MB en total (ya a calidad 55 y 480 de ancho; las 12 más pesadas de Docs ya
 // están comprimidas, recomprimirlas no ahorra nada). Sube a 49,7; sigue muy por debajo del límite de la
 // plataforma (C-PAQUETE-TOPE).
-const TOPE_PUBLICO_MB = 49.7;
+// 18 dic 2026 (C-TIMBRE-BIENVENIDA): main estaba en 49,54 MB y la guía «La prueba de timbre» suma 10
+// capturas REALES de Driver (0,25 MB en total, ya en WebP a calidad 62 y 540 de ancho; recomprimirlas
+// más las deja ilegibles). Sube a 50; sigue muy por debajo del límite de la plataforma (C-PAQUETE-TOPE).
+const TOPE_PUBLICO_MB = 50;
 const TOPE_ARCHIVO_KB = 400;
 const PROHIBIDAS = /\.(pdf|mp4|mov|webm|zip|psd|ai|wav\.bak)$/i;
 

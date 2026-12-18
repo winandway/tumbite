@@ -37,6 +37,7 @@ import { GUIA_AVISOS_DIVOOX } from './avisosDivoox';
 import { GUIAS_SEMANA } from './semana';
 import { GUIAS_DOCS } from './guiasDocs';
 import { FOTO_CARA_PUBLICADA, GUIAS_FOTO_CARA } from './fotoCara';
+import { GUIA_TIMBRE_BIENVENIDA, TIMBRE_BIENVENIDA_PUBLICADA } from './timbreBienvenida';
 import { CUENTA_UNICA_PUBLICADA, GUIAS_CUENTA_UNICA } from './cuentaUnica';
 import { conRegistroCiudad } from './registroCiudad';
 import { GUIAS_MANUAL_GERENTE, PORTADA_MANUAL_GERENTE } from './manualGerente';
@@ -13863,6 +13864,10 @@ function conExtras(secciones: SeccionDocs[], idioma: Idioma): SeccionDocs[] {
   // C-FOTO-CARA-A-LA-VISTA y C-QUE-TE-FALTA: la foto de la cara y «qué te falta para recibir carreras».
   const fc = idioma === 'es' ? GUIAS_FOTO_CARA.es : GUIAS_FOTO_CARA.en;
   const fotoCara = FOTO_CARA_PUBLICADA ? [fc.cara, fc.falta] : [];
+  // C-TIMBRE-BIENVENIDA: la prueba de timbre al quedar aprobado.
+  const timbreBienvenida = TIMBRE_BIENVENIDA_PUBLICADA
+    ? [idioma === 'es' ? GUIA_TIMBRE_BIENVENIDA.es : GUIA_TIMBRE_BIENVENIDA.en]
+    : [];
   // C-CUENTA-UNICA: «Una cuenta para todo» y los restaurantes de una persona, con capturas reales.
   const cu = idioma === 'es' ? GUIAS_CUENTA_UNICA.es : GUIAS_CUENTA_UNICA.en;
   const cuentaUnica = CUENTA_UNICA_PUBLICADA ? [cu.cuenta] : [];
@@ -13957,6 +13962,7 @@ function conExtras(secciones: SeccionDocs[], idioma: Idioma): SeccionDocs[] {
         guias: [
           ...s.guias,
           ...fotoCara,
+          ...timbreBienvenida,
           avisosActor.conductor,
           // C-AVISOS-GENERALES: las novedades de Divoox en «Avisos» de Driver.
           GUIA_AVISOS_DIVOOX[idioma === 'es' ? 'es' : 'en'],

@@ -1337,6 +1337,7 @@ commit regenera este índice solo (C-CANDADOS-UN-ARCHIVO).
 - [C-TIENDAS-REEMPLAZO-ELEGIDO](docs/candados/C-TIENDAS-REEMPLAZO-ELEGIDO.md) · C-TIENDAS-REEMPLAZO-ELEGIDO (ETP-4, 3 nov 2026). Todos los países (Tiendas sigue solo en el sitio de pruebas).
 - [C-TIENDAS-REEMPLAZOS](docs/candados/C-TIENDAS-REEMPLAZOS.md) · C-TIENDAS-REEMPLAZOS (29 oct 2026) — todos los países
 - [C-TIENDAS-VITRINA](docs/candados/C-TIENDAS-VITRINA.md) · C-TIENDAS-VITRINA · El cliente ve y compra en las tiendas cercanas (28 oct 2026)
+- [C-TIMBRE-BIENVENIDA](docs/candados/C-TIMBRE-BIENVENIDA.md) · C-TIMBRE-BIENVENIDA · la prueba de timbre es de cada conductor, en caliente y solo conectado (18 dic 2026, Richard por Gerencia) — todos los países · servidor, panel y Driver
 - [C-TOPE-ROBOT-POR-CONDUCTOR](docs/candados/C-TOPE-ROBOT-POR-CONDUCTOR.md) · C-TOPE-ROBOT-POR-CONDUCTOR · el tope del robot cuenta identidades de conductores distintos, no cada papel (16 dic 2026, caso de Isaías Villanueva) — todos los países · servidor
 - [C-TOPE-VUELTA-8000](docs/candados/C-TOPE-VUELTA-8000.md) · C-TOPE-VUELTA-8000 · la corrida continua de pruebas cabe en su tope y no frena las publicaciones (2 dic 2026) — todos los países
 - [C-TOPES-PAIS](docs/candados/C-TOPES-PAIS.md) · C-TOPES-PAIS: topes por país y moneda; un país incompleto no se enciende (19 oct 2026)
