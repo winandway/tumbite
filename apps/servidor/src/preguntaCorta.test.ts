@@ -649,6 +649,34 @@ describe('C-LIMITE-PROFUNDIDAD · cada consulta de la pregunta corta cabe en los
     }
   });
 
+  // C-SONDEO-LIVIANO (18 dic 2026): sin MATERIALIZED, SQLite copiaba la sesión dentro de cada
+  // subconsulta y la pregunta del Driver la buscaba trece veces; era el 59 % del tiempo de la base.
+  it('cada consulta busca la sesión una sola vez', async () => {
+    const m = mundo();
+    await m.llamar('GET', '/datos/version');
+    for (const [app, sql] of Object.entries(CONSULTAS_PREGUNTA_CORTA)) {
+      const st = m.DB.prepare(`EXPLAIN QUERY PLAN ${sql}`);
+      const plan = await (
+        app === 'pedido' || app === 'viaje' ? st.bind('sesion', 'id') : st.bind('sesion')
+      ).all<{ detail: string }>();
+      const veces = plan.results.filter((r) => /sesiones/.test(r.detail)).length;
+      expect(veces, app).toBe(1);
+    }
+  });
+
+  it('C-SONDEO-LIVIANO · la pregunta de Driver se prepara liviana: sin la vista de elegibles adentro', async () => {
+    // En D1 cada pregunta corta se vuelve a preparar: con la vista de los conductores elegibles adentro,
+    // prepararla eran 1.638 instrucciones y unos 2,6 ms de la base en cada sondeo, aunque no hubiera viaje
+    // ninguno (medido en la vista previa el 18 dic 2026). El viaje que mover se pregunta aparte.
+    const m = mundo();
+    await m.llamar('GET', '/datos/version');
+    expect(CONSULTAS_PREGUNTA_CORTA.driver).not.toMatch(/conductores_elegibles/);
+    const plan = await m.DB.prepare(`EXPLAIN ${CONSULTAS_PREGUNTA_CORTA.driver}`)
+      .bind('sesion')
+      .all();
+    expect(plan.results.length).toBeLessThanOrEqual(950);
+  });
+
   it('la huella del pedido pegada en árbol da el mismo texto que pegada en fila (el sello no cambia)', async () => {
     const { p, m } = await comida();
     const id = (await p.pedir()).datos.pedidoId as string;

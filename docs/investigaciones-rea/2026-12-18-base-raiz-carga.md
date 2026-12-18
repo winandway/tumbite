@@ -123,3 +123,35 @@ cada 10 a 20 minutos. Copia fría al empezar.
   todas salieron tras el reintento) y p95 del arranque 16,5 s, por la ola del primer minuto.
 - Lo que sí se cumple: con la copia caliente, la carga de fondo de 300 teléfonos cabe en una base, y
   la versión vieja dejó de saturar sola.
+
+## La ola en frío, cinco minutos (18 dic 2026, vista previa con su propia base)
+
+300 conductores conectados, 5 de cada 100 con la versión vieja, todos abriendo Driver en el primer
+minuto con la memoria fría. Una corrida de cinco minutos por versión del servidor.
+
+- **Arreglo de la prueba:** antes, el conductor de la prueba esperaba la apertura entera (con lo
+  secundario) para empezar a sondear. El teléfono sondea en cuanto llega lo esencial. Con el arreglo,
+  la prueba mide más carga en los dos primeros minutos, la real. Los números de antes y de después del
+  arreglo no se comparan entre sí.
+- **Dónde se iba el tiempo de la base** (D1 Insights de la vista previa): la pregunta corta de Driver
+  era cerca del 44 % del tiempo, unos 3,5 ms cada una. Repetida en la misma llamada tardaba 0,15 ms:
+  casi todo era PREPARAR la consulta, que D1 hace en cada sondeo. Casi 2 de sus 2,6 ms eran de preparar
+  la vista de conductores elegibles («¿hay un viaje que mover?»), aunque no hubiera ningún viaje.
+
+| Con la prueba arreglada                      | Antes del sondeo liviano | Con el sondeo liviano |
+| -------------------------------------------- | ------------------------ | --------------------- |
+| Saturaciones                                 | 11.313                   | 5.956                 |
+| Peticiones con error (todas salen al final)  | 2,97 %                   | 0,87 %                |
+| Lo esencial de la apertura, p50 / p95        | 1,1 s / 13,7 s           | 0,36 s / 3,7 s        |
+| Pantallas que no recibieron su dato al abrir | 3.235                    | 1.382                 |
+| Saturaciones de la versión vieja             | 135                      | 58                    |
+| Peticiones perdidas / otros errores 5xx      | 0 / 1                    | 0 / 0                 |
+
+- **Driver en tres tandas, probado y descartado:** lo esencial ya, la campana de 3 a 10 s y las tarjetas
+  de 20 a 90 s. Con el sondeo de antes, 13.139 saturaciones contra 11.313; con el liviano, 6.104 contra
+  5.956. Solo pasa las saturaciones del minuto 1 al minuto 2, y lo esencial tarda más (p95 de 7,7 s).
+  Se revirtió: no se publica complejidad que no baja la carga.
+- **Lo que queda:** la ola de 300 aperturas en un minuto sobre una sola base sigue saturando en los dos
+  primeros minutos, ahora la mitad. El techo es el trabajo total por apertura y por sondeo. El siguiente
+  candidato medido es la consulta del despacho (la misma vista de elegibles, unos 2 ms, casi todo
+  prepararla). Las bases por estado (C-BASE-POR-PAIS) reparten esa ola entre 25 bases.

@@ -877,6 +877,7 @@ commit regenera este índice solo (C-CANDADOS-UN-ARCHIVO).
 - [C-OFERTA-VENCIDA-SE-CIERRA--2](docs/candados/C-OFERTA-VENCIDA-SE-CIERRA--2.md) · C-OFERTA-VENCIDA-SE-CIERRA en comida (16 dic 2026, todos los países · Driver)
 - [C-OFERTA-VENCIDA-SE-CIERRA](docs/candados/C-OFERTA-VENCIDA-SE-CIERRA.md) · C-OFERTA-VENCIDA-SE-CIERRA, C-GANANCIAS-CARRERAS (regalo), «Enviado», Mi equipo, C-CAMBIAR-VEHICULO y C-CERRAR-DESLIZANDO · Cuarta vuelta del robot de Android (18 nov 2026) — todos los países
 - [C-OFERTAS-SIN-RESPUESTA](docs/candados/C-OFERTAS-SIN-RESPUESTA.md) · C-OFERTAS-SIN-RESPUESTA · tres ofertas seguidas sin respuesta desconectan al conductor y le avisan (8 dic 2026, emergencia de Richard con un conductor de Carro en Guayana) — todos los países · servidor
+- [C-OLA-EN-FRIO](docs/candados/C-OLA-EN-FRIO.md) · C-OLA-EN-FRIO · lo que es igual para toda la zona se lee una vez para todas las aperturas de Driver (18 dic 2026, Gerencia) — todos los países · servidor
 - [C-OLVIDE-ALGO-UNA-VEZ](docs/candados/C-OLVIDE-ALGO-UNA-VEZ.md) · C-OLVIDE-ALGO-UNA-VEZ · «Olvidé algo» no duplica tickets y el conductor ve un texto limpio (14 nov 2026) — todos los países
 - [C-OPCIONES-ANIDADAS](docs/candados/C-OPCIONES-ANIDADAS.md) · C-OPCIONES-ANIDADAS (30 oct 2026) — todos los países
 - [C-OPERACION-1](docs/candados/C-OPERACION-1.md) · C-OPERACION-1 · Ciclo del pedido, reparto justo y billetera sin carreras
@@ -1195,6 +1196,7 @@ commit regenera este índice solo (C-CANDADOS-UN-ARCHIVO).
 - [C-RUTA-SIN-BARRA](docs/candados/C-RUTA-SIN-BARRA.md) · C-RUTA-SIN-BARRA (31 oct 2026) — todos los países
 - [C-RUTAS-SIN-ARROBA](docs/candados/C-RUTAS-SIN-ARROBA.md) · C-RUTAS-SIN-ARROBA (LAN-6, 3 nov 2026). Todos los países.
 - [C-SALDO-BIENVENIDA](docs/candados/C-SALDO-BIENVENIDA.md) · C-SALDO-BIENVENIDA · «<Ciudad>: X de Saldo Divoox a cada cliente nuevo» al confirmar el celular (26 nov 2026, Richard: «si se registran de manera masiva… va a haber usuarios al que no le vamos a agregar porque se nos olvidó») — todos los países, por ciudad; NACE APAGADA · servidor y panel (Configuración)
+- [C-SALDO-CENTIMO](docs/candados/C-SALDO-CENTIMO.md) · C-SALDO-CENTIMO · el saldo del conductor se compara céntimo a céntimo con el cálculo congelado (18 dic 2026, Gerencia) — todos los países · servidor
 - [C-SALDO-CLIENTE](docs/candados/C-SALDO-CLIENTE.md) · C-SALDO-CLIENTE (25 nov 2026) — Venezuela: el Saldo Divoox del pasajero
 - [C-SALDO-CONDUCTOR](docs/candados/C-SALDO-CONDUCTOR.md) · C-SALDO-CONDUCTOR · Saldo de conductores: vista por ciudad, carga manual y regalo de arranque (17 nov 2026) — todos los países con prepago, piloto Venezuela
 - [C-SALDO-EN-INICIO](docs/candados/C-SALDO-EN-INICIO.md) · C-SALDO-EN-INICIO · El saldo prepago del conductor a la vista en el inicio de Driver (paquete 12, 19 nov 2026) — Venezuela (países con prepago); en EE. UU. no aplica
@@ -1271,6 +1273,7 @@ commit regenera este índice solo (C-CANDADOS-UN-ARCHIVO).
 - [C-SOCIO-FLOTA](docs/candados/C-SOCIO-FLOTA.md) · C-SOCIO-FLOTA · el código del Socio de Flota: su flota Y el Gerente de su ciudad, a la vez (16 dic 2026) — todos los países (arranca en Venezuela) · servidor, superadmin, web y panel
 - [C-SOLO-EFECTIVO](docs/candados/C-SOLO-EFECTIVO.md) · C-SOLO-EFECTIVO · Franja «Solo recibes carreras en efectivo» en Driver (Richard, conductor real de Tucaní, 23 nov 2026) — países con pago a celular (Venezuela, Perú)
 - [C-SOLO-LO-TERMINADO](docs/candados/C-SOLO-LO-TERMINADO.md) · C-SOLO-LO-TERMINADO y C-LOGO-PORTADA (3 nov 2026, Richard). Todos los países.
+- [C-SONDEO-LIVIANO](docs/candados/C-SONDEO-LIVIANO.md) · C-SONDEO-LIVIANO · la pregunta corta de cada app lee la sesión una sola vez (18 dic 2026, Gerencia) — todos los países · servidor
 - [C-SOPORTE-GERENTE](docs/candados/C-SOPORTE-GERENTE.md) · C-SOPORTE-GERENTE · la bandeja de soporte del gerente y las franjas de lo automático (13 dic 2026, Richard por Gerencia) — todos los países · servidor y panel del gerente
 - [C-SOPORTE-RESUELTO-QUEDA](docs/candados/C-SOPORTE-RESUELTO-QUEDA.md) · C-SOPORTE-RESUELTO-QUEDA · un chat resuelto no vuelve a pendientes si la persona solo dice «gracias» antes (15 dic 2026) — todos los países · servidor
 - [C-SOPORTE-UN-BUZON](docs/candados/C-SOPORTE-UN-BUZON.md) · C-SOPORTE-UN-BUZON — el correo de soporte de cada app (1 nov 2026, orden de Richard, todos los países)

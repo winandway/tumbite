@@ -90,7 +90,7 @@ export async function responderArranque(c: Ctx, despachar: Despachar) {
     // UNA base agrupada para todas: lo que se pide en el mismo turno sale junto.
     const env: Env = {
       ...c.env,
-      DB: c.env.DB ? agrupador(c.env.DB, { unirIguales: true }) : c.env.DB,
+      DB: c.env.DB ? agrupador(c.env.DB, { unirIguales: true, memoria: true }) : c.env.DB,
     };
     const partes = await Promise.all(
       rutas.map(async (r) => {

@@ -293,7 +293,7 @@ async function abrirViejo(m, i) {
 }
 
 /** Driver de ahora: la puerta junto con la llamada de arranque, y después lo que va aparte. */
-async function abrirNuevo(m, i) {
+async function abrirNuevo(m, i, alEsencial = () => {}) {
   const arranque = (lista) =>
     pedir(
       m,
@@ -352,6 +352,7 @@ async function abrirNuevo(m, i) {
     ...PUERTA.map((r) => pedir(m, i, 'GET', r)),
   ]);
   m.esenciales.push(performance.now() - t0);
+  alEsencial();
   const segundo = (async () => {
     await esperar(2000 + Math.random() * 3000);
     return rondas(despues, arranque(despues));
@@ -458,7 +459,16 @@ async function conductorDeFondo(m, i, hastaMs, viejo) {
     if (t >= reloj.abrir) {
       reloj.abrir = t + 600_000 + Math.random() * 600_000;
       const a = performance.now();
-      await (viejo ? abrirViejo(m, i) : abrirNuevo(m, i));
+      // Como el teléfono: la Driver nueva sigue con su sondeo en cuanto llega lo esencial, y lo
+      // secundario le llega mientras tanto. Antes la prueba esperaba la apertura entera para sondear y
+      // medía menos carga de la real en los dos primeros minutos.
+      if (viejo) await abrirViejo(m, i);
+      else
+        await new Promise((listo) => {
+          void abrirNuevo(m, i, listo)
+            .catch(() => {})
+            .finally(listo);
+        });
       m.aperturas.push(performance.now() - a);
       abrio = true;
       reloj.vivo = reloj.cinco = Date.now() + (viejo ? 5000 : completoMs);
