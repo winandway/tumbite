@@ -136,18 +136,6 @@ const DESPUES = new Set([
   '/datos/repartidor/flota',
   '/datos/anuncios-internos',
 ]);
-/** C-OLA-EN-FRIO: la campana y los cobros en mano (RUTAS_ARRANQUE_PRONTO en precarga.ts). */
-const PRONTO = new Set(['/datos/repartidor/avisos', '/datos/repartidor/ganancias']);
-/**
- * C-OLA-EN-FRIO: cómo abre la Driver nueva en producción (ESCALONAR_LARGO): lo pronto de 3 a 10 s y lo de
- * después de 20 a 90 s. ESCALON=corto repite la Driver de hoy (0.1.125): la campana con lo esencial y lo
- * de después de 2 a 5 s.
- */
-const ESCALON =
-  process.env.ESCALON === 'corto'
-    ? { corto: true, pronto: [0, 0], despues: [2000, 5000] }
-    : { corto: false, pronto: [3000, 10000], despues: [20000, 90000] };
-const alAzar = ([a, b]) => a + Math.random() * (b - a);
 /** La puerta del teléfono (antes de la pantalla de inicio). */
 const PUERTA = ['/datos/cuentas/yo', '/datos/version-app/repartidor'];
 /** Lo que se sigue pidiendo aparte (cambia a cada segundo o escribe). */
@@ -342,13 +330,9 @@ async function abrirNuevo(m, i, alEsencial = () => {}) {
     }
   };
   const vistas = new Set();
-  // Como api.ts (C-ESCUDO-BASE, C-OLA-EN-FRIO): lo esencial ya; la campana unos segundos después; lo
-  // secundario en otro arranque más tarde.
-  const camino = (r) => r.split('?')[0];
-  const esPronto = (r) => !ESCALON.corto && PRONTO.has(camino(r));
-  const ahora = EN_ARRANQUE.filter((r) => !DESPUES.has(camino(r)) && !esPronto(r));
-  const pronto = EN_ARRANQUE.filter(esPronto);
-  const despues = EN_ARRANQUE.filter((r) => DESPUES.has(camino(r)));
+  // Como api.ts (C-ESCUDO-BASE): lo esencial ya; lo secundario en otro arranque de 2 a 5 s después.
+  const ahora = EN_ARRANQUE.filter((r) => !DESPUES.has(r.split('?')[0]));
+  const despues = EN_ARRANQUE.filter((r) => DESPUES.has(r.split('?')[0]));
   /** Hasta cuatro intentos del arranque, con los escalones de 2, 4 y 8 s entre uno y otro. */
   const rondas = async (lista, primero) => {
     let { buenas, ocupadas, fallidas } = leer(await primero, lista);
@@ -369,14 +353,15 @@ async function abrirNuevo(m, i, alEsencial = () => {}) {
   ]);
   m.esenciales.push(performance.now() - t0);
   alEsencial();
-  const luego = async (lista, cuando) => {
-    if (!lista.length) return { ocupadas: [], fallidas: [] };
-    await esperar(alAzar(cuando));
-    return rondas(lista, arranque(lista));
-  };
-  const tarde = await Promise.all([luego(pronto, ESCALON.pronto), luego(despues, ESCALON.despues)]);
-  const ocupadas = [esencial, ...tarde].flatMap((x) => x.ocupadas);
-  const fallidas = [esencial, ...tarde].flatMap((x) => x.fallidas);
+  const segundo = (async () => {
+    await esperar(2000 + Math.random() * 3000);
+    return rondas(despues, arranque(despues));
+  })();
+  let ocupadas = esencial.ocupadas;
+  let fallidas = esencial.fallidas;
+  const tarde = await segundo;
+  ocupadas = [...ocupadas, ...tarde.ocupadas];
+  fallidas = [...fallidas, ...tarde.fallidas];
   // Como api.ts: si la base sigue ocupada, las pantallas que montan Inicio no salen sueltas: lo que
   // falta va en UN arranque más, al terminar la pausa del teléfono. Las tarjetas que se montan dos
   // veces (REPETIDAS) reciben la misma respuesta. Lo que falló por otra causa se pide suelto.
@@ -474,8 +459,9 @@ async function conductorDeFondo(m, i, hastaMs, viejo) {
     if (t >= reloj.abrir) {
       reloj.abrir = t + 600_000 + Math.random() * 600_000;
       const a = performance.now();
-      // La Driver nueva sigue con lo de todos los días en cuanto llega lo esencial: lo de después le
-      // llega mientras tanto (de 20 a 90 s), como en el teléfono.
+      // Como el teléfono: la Driver nueva sigue con su sondeo en cuanto llega lo esencial, y lo
+      // secundario le llega mientras tanto. Antes la prueba esperaba la apertura entera para sondear y
+      // medía menos carga de la real en los dos primeros minutos.
       if (viejo) await abrirViejo(m, i);
       else
         await new Promise((listo) => {

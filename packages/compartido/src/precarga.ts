@@ -64,9 +64,9 @@ export function rutasArranqueDriver(p: { avisoIa: string | number; desde?: strin
 }
 
 /**
- * C-ESCUDO-BASE (plan V4, etapa 1): lo secundario del arranque va en un arranque aparte, después de lo
- * esencial (C-OLA-EN-FRIO: de 20 a 90 s al azar, ESCALONAR_LARGO), cuando lo esencial ya está en
- * pantalla: saldo, viaje, ofertas, estado y verificación primero; las tarjetas de abajo después. Las pantallas que lo piden antes lo esperan.
+ * C-ESCUDO-BASE (plan V4, etapa 1): lo secundario del arranque va en un SEGUNDO arranque, de 2 a 5 s
+ * después (al azar), cuando lo esencial ya está en pantalla: saldo, viaje, ofertas, estado, verificación
+ * y campana primero; las tarjetas de abajo después. Las pantallas que lo piden antes lo esperan.
  */
 export const RUTAS_ARRANQUE_DESPUES = new Set([
   '/datos/cuentas/yo/regalo',
@@ -84,59 +84,7 @@ export const RUTAS_ARRANQUE_DESPUES = new Set([
   '/datos/repartidor/flota',
   '/datos/anuncios-internos',
 ]);
-/**
- * C-OLA-EN-FRIO (18 dic 2026, Gerencia): lo que no hace falta para pintar el mapa pero se ve pronto (la
- * campana y los cobros en mano) va en un arranque aparte, unos segundos después de lo
- * esencial. Mientras tanto cada pieza muestra su espera (sin punto en la campana, sin tarjeta), nunca un
- * cero.
- */
-export const RUTAS_ARRANQUE_PRONTO = new Set([
-  '/datos/repartidor/avisos',
-  '/datos/repartidor/ganancias',
-]);
-
-/** Cuándo sale cada escalón del arranque, en milisegundos después de lo esencial: [mínimo, máximo]. */
-export type Escalonar = {
-  prontoMs: readonly [number, number];
-  despuesMs: readonly [number, number];
-};
-/**
- * C-OLA-EN-FRIO: trescientos conductores que abren Driver en el mismo minuto (un aviso masivo, la hora
- * pico) ya no piden todo a la vez: lo pronto se reparte entre 3 y 10 s y lo de después entre 20 y 90 s,
- * al azar. Es lo que usa Driver si el servidor no dice otra cosa.
- */
-export const ESCALONAR_LARGO: Escalonar = {
-  prontoMs: [3_000, 10_000],
-  despuesMs: [20_000, 90_000],
-};
-/** El sitio de pruebas y las pruebas de pantallas: como antes (lo de después, de 2 a 5 s). */
-export const ESCALONAR_CORTO: Escalonar = { prontoMs: [0, 0], despuesMs: [2_000, 5_000] };
-/**
- * Una pantalla que se abre pasado este tiempo desde que llegó lo esencial no espera su escalón: lo
- * adelanta (el conductor la abrió a propósito). Las tarjetas de Inicio, que se montan antes o justo al
- * llegar el estado, sí esperan.
- */
-export const ADELANTAR_TRAS_MS = 3_000;
-const TOPE_ESCALON_MS = 120_000;
-
-/** Lo que dice el servidor en el arranque (`escalonar`), revisado; null si no dice nada válido. */
-export function leerEscalonar(x: unknown): Escalonar | null {
-  const par = (v: unknown): [number, number] | null => {
-    if (!Array.isArray(v) || v.length !== 2) return null;
-    const [a, b] = v.map(Number);
-    if (!Number.isFinite(a) || !Number.isFinite(b)) return null;
-    const min = Math.min(TOPE_ESCALON_MS, Math.max(0, a!));
-    return [min, Math.min(TOPE_ESCALON_MS, Math.max(min, b!))];
-  };
-  const o = (x ?? {}) as { prontoMs?: unknown; despuesMs?: unknown };
-  const prontoMs = par(o.prontoMs);
-  const despuesMs = par(o.despuesMs);
-  return prontoMs && despuesMs ? { prontoMs, despuesMs } : null;
-}
-
-/** Un momento al azar dentro del escalón. */
-export const demoraDe = ([min, max]: readonly [number, number], azar = Math.random()) =>
-  Math.round(min + (max - min) * azar);
+export const DEMORA_SECUNDARIO_MS = { min: 2000, azar: 3000 } as const;
 
 export const consultaArranque = (rutas: string[]) =>
   `${RUTA_ARRANQUE}?${rutas.map((r) => `r=${encodeURIComponent(r)}`).join('&')}`;

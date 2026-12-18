@@ -1,11 +1,6 @@
 import {
-  ADELANTAR_TRAS_MS,
-  ESCALONAR_LARGO,
-  type Escalonar,
+  DEMORA_SECUNDARIO_MS,
   RUTAS_ARRANQUE_DESPUES,
-  RUTAS_ARRANQUE_PRONTO,
-  demoraDe,
-  leerEscalonar,
   RUTA_ARRANQUE,
   consultaArranque,
   crearPrecarga,
@@ -210,15 +205,7 @@ export function crearApi(op: OpcionesApi) {
   const precarga = crearPrecarga();
   // C-BASE-CARGA: mientras el arranque viaja, sus rutas lo esperan en vez de salir solas (si la
   // pantalla se monta antes, no se pide todo dos veces).
-  const enVuelo = new Set<{
-    rutas: Set<string>;
-    promesa: Promise<unknown>;
-    /** C-OLA-EN-FRIO: suelta ya un escalón que todavía espera su turno. */
-    adelantar?: () => void;
-  }>();
-  // C-OLA-EN-FRIO: cuándo llegó lo esencial del último arranque (0: todavía no) y de qué arranque es.
-  let esencialLlego = 0;
-  let generacion = 0;
+  const enVuelo = new Set<{ rutas: Set<string>; promesa: Promise<unknown> }>();
   const enVueloDe = (ruta: string) => [...enVuelo].find((v) => v.rutas.has(ruta));
   // C-BASE-CARGA: cuando la base dice «ocupada», TODO el teléfono espera la misma pausa al azar antes de
   // volver a leer (antes solo esperaba la lectura que chocó y las otras veinte salían igual).
@@ -323,10 +310,6 @@ export function crearApi(op: OpcionesApi) {
       if (guardada) return guardada.datos as T;
       const viaja = enVueloDe(ruta);
       if (viaja) {
-        // C-OLA-EN-FRIO: una pantalla que el conductor abre cuando lo esencial ya está no espera el
-        // escalón (hasta 90 s): lo adelanta. Las tarjetas que se montan con Inicio sí esperan su turno.
-        if (viaja.adelantar && esencialLlego && Date.now() - esencialLlego > ADELANTAR_TRAS_MS)
-          viaja.adelantar();
         await viaja.promesa.catch(() => undefined);
         const llego = precarga.tomar(ruta);
         if (llego) return llego.datos as T;
@@ -651,14 +634,8 @@ export function crearApi(op: OpcionesApi) {
    */
   async function precargar(rutas: string[]): Promise<number> {
     rutasDelArranque = new Set(rutas);
-    const esta = ++generacion;
-    esencialLlego = 0;
-    // C-OLA-EN-FRIO: cuándo sale cada escalón lo dice el servidor en su primera respuesta (corto en el
-    // sitio de pruebas y en las pruebas de pantallas); si no dice nada, el de producción.
-    let escalonar: Escalonar | null = null;
     const una = async (lista: string[]) => {
       const r = await pedir<unknown>('GET', consultaArranque(lista));
-      escalonar ??= leerEscalonar((r as { escalonar?: unknown } | null)?.escalonar);
       return { guardadas: precarga.guardar(r), ocupadas: rutasOcupadas(r) };
     };
     // Lo que la base no alcanzó a leer (ocupada) se vuelve a pedir en UN solo arranque, tras la pausa
@@ -687,8 +664,8 @@ export function crearApi(op: OpcionesApi) {
       }
       return guardadas;
     };
-    const viajar = (lista: string[], promesa: Promise<number>, adelantar?: () => void) => {
-      const propio = { rutas: new Set(lista), promesa, adelantar };
+    const viajar = (lista: string[], promesa: Promise<number>) => {
+      const propio = { rutas: new Set(lista), promesa };
       enVuelo.add(propio);
       return promesa
         .catch(() => 0)
@@ -696,49 +673,24 @@ export function crearApi(op: OpcionesApi) {
           enVuelo.delete(propio);
         });
     };
-    const camino = (r: string) => r.split('?')[0] ?? r;
-    const ahora = rutas.filter(
-      (r) => !RUTAS_ARRANQUE_DESPUES.has(camino(r)) && !RUTAS_ARRANQUE_PRONTO.has(camino(r)),
-    );
+    // C-ESCUDO-BASE: lo esencial ya; lo secundario de 2 a 5 s después, en su propio arranque.
+    const ahora = rutas.filter((r) => !RUTAS_ARRANQUE_DESPUES.has(r.split('?')[0] ?? r));
+    const despues = rutas.filter((r) => RUTAS_ARRANQUE_DESPUES.has(r.split('?')[0] ?? r));
     const primero = cargar(ahora);
-    // C-ESCUDO-BASE y C-OLA-EN-FRIO: lo esencial ya; la campana y los cobros en mano unos segundos
-    // después (de 3 a 10 s); las tarjetas de abajo de 20 a 90 s después, cada escalón en su propio
-    // arranque y al azar. Así trescientos teléfonos que abren a la vez no le piden todo a la base en el
-    // mismo segundo. Las pantallas que lo piden antes lo esperan (enVuelo) y nunca pintan un cero.
-    const escalon = (lista: string[], cual: (e: Escalonar) => readonly [number, number]) => {
-      if (!lista.length) return;
-      let soltar = () => undefined as void;
-      const suelto = new Promise<void>((r) => {
-        soltar = r;
-      });
+    if (despues.length) {
+      const demora =
+        DEMORA_SECUNDARIO_MS.min + Math.floor(Math.random() * DEMORA_SECUNDARIO_MS.azar);
       void viajar(
-        lista,
+        despues,
         (async () => {
           await primero.catch(() => undefined);
-          // Un servidor sin la ruta: lo de después lo pide cada pantalla, como antes.
-          if (!rutasDelArranque.size || esta !== generacion) return 0;
-          const ms = demoraDe(cual(escalonar ?? ESCALONAR_LARGO));
-          if (ms > 0) await Promise.race([new Promise((r) => setTimeout(r, ms)), suelto]);
-          // Otra cuenta entró mientras tanto: su propio arranque ya lo pidió.
-          if (esta !== generacion) return 0;
-          return cargar(lista);
+          // Un servidor sin la ruta: lo secundario lo pide cada pantalla, como antes.
+          if (!rutasDelArranque.size) return 0;
+          await new Promise((r) => setTimeout(r, demora));
+          return cargar(despues);
         })(),
-        () => soltar(),
       );
-    };
-    escalon(
-      rutas.filter((r) => RUTAS_ARRANQUE_PRONTO.has(camino(r))),
-      (e) => e.prontoMs,
-    );
-    escalon(
-      rutas.filter((r) => RUTAS_ARRANQUE_DESPUES.has(camino(r))),
-      (e) => e.despuesMs,
-    );
-    void primero
-      .catch(() => undefined)
-      .finally(() => {
-        if (esta === generacion) esencialLlego = Date.now();
-      });
+    }
     return ahora.length ? viajar(ahora, primero) : 0;
   }
 

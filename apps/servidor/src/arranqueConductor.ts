@@ -1,6 +1,4 @@
-import { ESCALONAR_CORTO, ESCALONAR_LARGO, type Escalonar } from '@tumbite/compartido';
 import { agrupador } from './agrupador';
-import { DOMINIO_PRINCIPAL, SECUNDARIOS } from './dominio';
 import type { Env } from './env';
 import { ponerSesionPuente } from './puenteSesion';
 import { type Ctx, exigir } from './sesion';
@@ -63,21 +61,7 @@ export const esDeAdentro = (req: Request) => DE_ADENTRO.has(req);
 
 export type RespuestaArranque = {
   rutas: Record<string, { estado: number; datos: unknown }>;
-  /**
-   * C-OLA-EN-FRIO: cuándo pide Driver lo que no va en lo esencial. Las Driver de antes no lo leen y siguen
-   * pidiendo todo como siempre: el servidor les sigue sirviendo cada ruta.
-   */
-  escalonar: Escalonar;
 };
-
-/**
- * C-OLA-EN-FRIO: en producción, lo de después se reparte de 20 a 90 s; en el sitio de pruebas, las vistas
- * previas y las pruebas de pantallas, de 2 a 5 s (las pruebas no esperan minuto y medio una tarjeta).
- */
-export function escalonarPara(url: string): Escalonar {
-  const host = new URL(url).hostname;
-  return host === DOMINIO_PRINCIPAL || SECUNDARIOS.has(host) ? ESCALONAR_LARGO : ESCALONAR_CORTO;
-}
 
 /** Las rutas pedidas, válidas y sin repetir; null si alguna no es del arranque. */
 export function rutasPedidas(url: string): string[] | null {
@@ -125,7 +109,7 @@ export async function responderArranque(c: Ctx, despachar: Despachar) {
         }
       }),
     );
-    return { rutas: Object.fromEntries(partes), escalonar: escalonarPara(c.req.url) };
+    return { rutas: Object.fromEntries(partes) };
   };
   return c.json(await armar(), 200, { 'cache-control': 'no-store' });
 }
