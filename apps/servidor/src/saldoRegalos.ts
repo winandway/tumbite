@@ -891,7 +891,7 @@ function sqlCandidatos(limite: number) {
                      AND o.tipo_operacion = 'viaje_pasajero' AND o.estado_general = 'terminada')`;
   return `SELECT u.id, u.nombre, u.creado_en, u.telefono_verificado_en IS NOT NULL AS verificado
         FROM usuarios u INDEXED BY usuarios_rol_creado
-       WHERE u.rol = 'cliente' AND u.activo = 1 AND u.creado_en <= ?1
+       WHERE u.rol = 'cliente' AND u.activo = 1 AND u.clave_hash IS NOT '!reflejo' AND u.creado_en <= ?1
          AND (?2 IS NULL OR u.creado_en >= ?2)
          AND (?3 IS NULL OR u.creado_en < date(?3, '+1 day'))
          AND (?4 = 0 OR u.telefono_verificado_en IS NOT NULL)

@@ -214,6 +214,20 @@ describe('la cuenta viaja con la persona (C-MODO-VISITANTE)', { timeout: 60_000 
         .bind(rosa.id)
         .run(),
     ).rejects.toThrow(/cuenta_vive_en_otra_base/);
+    // C-EQUIPO-EN-LA-BASE-DE-LA-CUENTA: el reflejo no cambia en la base vieja (suspenderlo, su zona): una
+    // vuelta masiva del reloj lo salta sin tumbar a nadie.
+    const antes = await m.DB.prepare('SELECT activo, zona_id FROM usuarios WHERE id = ?')
+      .bind(rosa.id)
+      .first();
+    await m.DB.prepare("UPDATE usuarios SET activo = 0, zona_id = 'VE-ARA-MARACAY' WHERE id = ?")
+      .bind(rosa.id)
+      .run();
+    await m.DB.prepare(
+      "UPDATE usuarios SET zona_id = 'VE-ARA-MARACAY' WHERE rol = 'cliente'",
+    ).run();
+    expect(
+      await m.DB.prepare('SELECT activo, zona_id FROM usuarios WHERE id = ?').bind(rosa.id).first(),
+    ).toEqual(antes);
     // La central sabe dónde vive ahora: el directorio y su sesión.
     expect(
       await m.contar(

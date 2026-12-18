@@ -192,6 +192,8 @@ export type Destino = {
   todas: boolean;
   /** C-COMIDA-DEL-VISITANTE: los datos son los del lugar que se mira (el catálogo), no una mirada del equipo. */
   lugar?: boolean;
+  /** C-EQUIPO-EN-LA-BASE-DE-LA-CUENTA: si la central no tiene la fila (404), se busca en cada estado. */
+  buscarEnLosEstados?: boolean;
 };
 
 /**
@@ -518,7 +520,7 @@ function llaveDe(x: unknown): string | null {
   return typeof id === 'string' || typeof id === 'number' ? String(id) : null;
 }
 
-function unirDos(a: unknown, b: unknown, clave: string): unknown {
+function unirDos(a: unknown, b: unknown, clave: string, mandaB = false): unknown {
   if (Array.isArray(a) && Array.isArray(b)) {
     // Una misma fila en dos bases (la copia que la central conserva tras mudar un estado): manda la
     // de la celda, que es la viva.
@@ -527,11 +529,13 @@ function unirDos(a: unknown, b: unknown, clave: string): unknown {
   }
   if (esObjeto(a) && esObjeto(b)) {
     const r = new Map(Object.entries(a));
-    for (const [k, v] of Object.entries(b)) r.set(k, r.has(k) ? unirDos(r.get(k), v, k) : v);
+    for (const [k, v] of Object.entries(b))
+      r.set(k, r.has(k) ? unirDos(r.get(k), v, k, mandaB) : v);
     return Object.fromEntries(r);
   }
-  if (typeof a === 'number' && typeof b === 'number') return SE_SUMA.test(clave) ? a + b : a;
-  return a ?? b;
+  if (typeof a === 'number' && typeof b === 'number')
+    return SE_SUMA.test(clave) ? a + b : mandaB ? b : a;
+  return mandaB ? (b ?? a) : (a ?? b);
 }
 
 /**
@@ -539,11 +543,20 @@ function unirDos(a: unknown, b: unknown, clave: string): unknown {
  * para que el panel sepa a qué celda mandar lo que haga con él), los conteos se suman y lo demás queda
  * como en la primera (la central).
  */
-export function unirRespuestas(partes: { celda: string; cuerpo: unknown }[]): unknown {
+export function unirRespuestas(
+  partes: { celda: string; cuerpo: unknown }[],
+  casa?: string,
+): unknown {
+  // C-EQUIPO-EN-LA-BASE-DE-LA-CUENTA: la ficha de una cuenta manda con lo de SU base (el saldo, los
+  // papeles); las demás solo suman lo suyo (los viajes que hizo de visita).
+  const orden =
+    casa === undefined
+      ? partes
+      : [...partes.filter((p) => p.celda !== casa), ...partes.filter((p) => p.celda === casa)];
   let r: unknown = undefined;
-  for (const p of partes) {
+  for (const p of orden) {
     const marcado = etiquetar(p.cuerpo, p.celda);
-    r = r === undefined ? marcado : unirDos(r, marcado, '');
+    r = r === undefined ? marcado : unirDos(r, marcado, '', p.celda === casa);
   }
   return r;
 }
@@ -557,6 +570,7 @@ async function juntarCeldas(
   env: Env,
   ctx: ExecutionContext,
   sesion: Celda | null,
+  cuenta?: Celda | null,
 ): Promise<Response> {
   const lista: (Celda | null)[] = [
     null,
@@ -569,18 +583,140 @@ async function juntarCeldas(
       return { celda, res: await app.fetch(req.clone(), conBasesConReintento(r.env), ctx) };
     }),
   );
-  const casa = respuestas.find((x) => x.celda === sesion) ?? respuestas[0]!;
-  // Un error en cualquier celda (sesión vencida, permiso) se devuelve tal cual: nunca media vista.
-  const mala = respuestas.find((x) => !x.res.ok);
-  if (mala) return mala.res;
+  const deLaCuenta = cuenta === undefined ? undefined : respuestas.find((x) => x.celda === cuenta);
+  const casa = deLaCuenta ?? respuestas.find((x) => x.celda === sesion) ?? respuestas[0]!;
+  // C-EQUIPO-EN-LA-BASE-DE-LA-CUENTA: la ficha de una cuenta la contesta su base; si allí falla, ese es
+  // el error. Las demás bases que no la conocen (un 404) no tumban la vista.
+  if (deLaCuenta && !deLaCuenta.res.ok) return deLaCuenta.res;
+  // Un error en cualquier celda (sesión vencida, permiso) se devuelve tal cual: nunca media vista. Un 404
+  // de una base que no tiene esa fila no es un error de la vista si otra sí la tiene.
+  const buenas = respuestas.filter((x) => x.res.ok);
+  const mala = respuestas.find((x) => !x.res.ok && (x.res.status !== 404 || !buenas.length));
+  if (mala && !deLaCuenta) return mala.res;
   if (!/json/.test(casa.res.headers.get('content-type') ?? '')) return casa.res;
   const partes = await Promise.all(
-    respuestas.map(async (x) => ({ celda: x.celda ?? CENTRAL, cuerpo: await x.res.json() })),
+    buenas.map(async (x) => ({ celda: x.celda ?? CENTRAL, cuerpo: await x.res.json() })),
   );
   const cabeceras = new Headers(casa.res.headers);
   cabeceras.delete('content-length');
   cabeceras.set('x-divoox-celdas', lista.map((c) => c ?? CENTRAL).join(','));
-  return new Response(JSON.stringify(unirRespuestas(partes)), { status: 200, headers: cabeceras });
+  return new Response(
+    JSON.stringify(unirRespuestas(partes, cuenta === undefined ? undefined : (cuenta ?? CENTRAL))),
+    { status: 200, headers: cabeceras },
+  );
+}
+
+/**
+ * C-EQUIPO-EN-LA-BASE-DE-LA-CUENTA (18 dic 2026, Gerencia antes de mudar Carabobo): lo que el equipo hace
+ * sobre una cuenta (cargar saldo, papeles, suspender, su ciudad, su correo, un bono) se escribe en la
+ * base donde VIVE esa cuenta, nunca en la central donde solo queda su reflejo. La central lo sabe por
+ * su directorio. Los identificadores se buscan en la dirección, en la consulta y en el cuerpo.
+ */
+const CAMPOS_DE_CUENTA = [
+  'id',
+  'usuario',
+  'usuarioId',
+  'usuario_id',
+  'conductor',
+  'conductorId',
+  'conductor_id',
+  'repartidorId',
+  'repartidor_id',
+  'cliente',
+  'clienteId',
+  'cliente_id',
+  'cuenta',
+  'cuentaId',
+  'cuenta_id',
+  'personaId',
+  'persona_id',
+];
+
+function idsDelCamino(ruta: string): string[] {
+  return ruta
+    .split('/')
+    .filter(Boolean)
+    .slice(2)
+    .map((s) => {
+      try {
+        return decodeURIComponent(s);
+      } catch {
+        return s;
+      }
+    })
+    .filter((s) => s.length >= 3 && s.length <= 80);
+}
+
+function idsDeLaConsulta(url: URL): string[] {
+  return CAMPOS_DE_CUENTA.map((k) => url.searchParams.get(k)).filter(
+    (v): v is string => !!v && v.length <= 80,
+  );
+}
+
+async function idsDelCuerpo(req: Request): Promise<string[]> {
+  if (req.method === 'GET' || req.method === 'HEAD') return [];
+  if (!/json/.test(req.headers.get('content-type') ?? '')) return [];
+  const cuerpo = (await req
+    .clone()
+    .json()
+    .catch(() => null)) as unknown;
+  if (!esObjeto(cuerpo)) return [];
+  return CAMPOS_DE_CUENTA.map((k) =>
+    Object.hasOwn(cuerpo, k) ? Reflect.get(cuerpo, k) : undefined,
+  ).filter((v): v is string => typeof v === 'string' && v.length > 0 && v.length <= 80);
+}
+
+/** C-EQUIPO-EN-LA-BASE-DE-LA-CUENTA: el regalo masivo (y su vista previa) va a la base de su ciudad. */
+const REGALO_MASIVO = /^\/datos\/admin\/saldo-regalos\/masiva(\/vista-previa)?$/;
+export const MENSAJE_REGALO_MASIVO_POR_CIUDAD =
+  'Elige la ciudad del regalo: cada estado guarda el saldo de sus clientes y el regalo se hace ciudad por ciudad.';
+
+async function zonaDelRegaloMasivo(req: Request): Promise<string | null> {
+  const cuerpo = (await req
+    .clone()
+    .json()
+    .catch(() => null)) as unknown;
+  const filtros = esObjeto(cuerpo) ? Reflect.get(cuerpo, 'filtros') : null;
+  const zona = esObjeto(filtros) ? Reflect.get(filtros, 'zonaId') : null;
+  return typeof zona === 'string' && zona.trim() ? zona.trim() : null;
+}
+
+/**
+ * La base de la primera cuenta nombrada: un estado encendido (su directorio), la central (una cuenta
+ * que vive allí) o `undefined` si no nombra ninguna cuenta.
+ */
+export async function baseDeLaCuentaNombrada(
+  env: Env,
+  ids: string[],
+): Promise<Celda | null | undefined> {
+  const unicos = [...new Set(ids)].slice(0, 16);
+  if (!unicos.length || !env.DB) return undefined;
+  const encendidas = celdasEncendidas(env);
+  const central = env.DB;
+  const filas = await Promise.resolve()
+    .then(() =>
+      central
+        .prepare(
+          `SELECT usuario_id AS id, celda FROM directorio_cuentas WHERE usuario_id IN (SELECT value FROM json_each(?1))
+     UNION ALL
+     SELECT id, NULL FROM usuarios WHERE id IN (SELECT value FROM json_each(?1)) AND clave_hash IS NOT '!reflejo'`,
+        )
+        .bind(JSON.stringify(unicos))
+        .all<{ id: string; celda: string | null }>(),
+    )
+    .then((r) => r.results)
+    .catch((e: unknown) => {
+      console.error('celdas: no se pudo leer el directorio para el equipo', e);
+      return [];
+    });
+  for (const id of unicos) {
+    const enCelda = filas.find(
+      (f) => f.id === id && f.celda && tieneCelda(f.celda) && encendidas.has(f.celda),
+    );
+    if (enCelda) return enCelda.celda as Celda;
+    if (filas.some((f) => f.id === id && f.celda === null)) return null;
+  }
+  return undefined;
 }
 
 async function relojEnCadaCelda(
@@ -1143,8 +1279,40 @@ export function crearEntrada(app: AppFetch) {
             destino.lugar = true;
           }
         }
-        if (destino.todas && RUTAS_QUE_SE_JUNTAN.test(ruta))
-          return juntarCeldas(app, req, env, ctx, destino.sesion);
+        if (RUTAS_QUE_SE_JUNTAN.test(ruta)) {
+          const url = new URL(req.url);
+          // La cuenta que nombra la dirección manda; la del cuerpo, solo si el panel no dijo la base de
+          // la fila (una operación nombrada en la dirección vive donde empezó, no donde vive su conductor).
+          const delCamino = await baseDeLaCuentaNombrada(env, [
+            ...idsDelCamino(ruta),
+            ...idsDeLaConsulta(url),
+          ]);
+          if (destino.todas) return juntarCeldas(app, req, env, ctx, destino.sesion, delCamino);
+          // El regalo masivo a clientes se hace en la base de la ciudad elegida: allí viven sus cuentas.
+          if (req.method === 'POST' && REGALO_MASIVO.test(ruta)) {
+            const zona = await zonaDelRegaloMasivo(req);
+            if (!zona)
+              return new Response(
+                JSON.stringify({
+                  error: enIdiomaDePeticion(
+                    MENSAJE_REGALO_MASIVO_POR_CIUDAD,
+                    idiomaDeLaPeticion((n) => req.headers.get(n) ?? undefined),
+                  ),
+                  codigo: 'regalo_masivo_por_ciudad',
+                  campo: 'zonaId',
+                }),
+                { status: 409, headers: { 'content-type': 'application/json; charset=utf-8' } },
+              );
+            const celda = await celdaDeZonaConCatalogo(env, zona);
+            destino.datos = celda && celdasEncendidas(env).has(celda) ? celda : null;
+          }
+          if (delCamino !== undefined) destino.datos = delCamino;
+          else if (!req.headers.get(CABECERA_CELDA) && req.method !== 'GET') {
+            const delCuerpo = await baseDeLaCuentaNombrada(env, await idsDelCuerpo(req));
+            if (delCuerpo !== undefined) destino.datos = delCuerpo;
+            else destino.buscarEnLosEstados = true;
+          }
+        }
       }
       // C-PAUSA-POR-ESTADO: quien vive en un estado en pausa recibe el aviso amable; el equipo (con su
       // sesión en la central) sigue mirándolo para arreglarlo.
@@ -1159,7 +1327,21 @@ export function crearEntrada(app: AppFetch) {
       // C-BASE-OCUPADA: toda base de la petición repite UNA vez la lectura que choca con la saturación.
       const token = tokenDe(req);
       const copia = token ? req.clone() : null;
-      const res = await app.fetch(req, conBasesConReintento(r.env), ctx);
+      const otraVez = destino.buscarEnLosEstados && !destino.datos ? req.clone() : null;
+      let res = await app.fetch(req, conBasesConReintento(r.env), ctx);
+      // C-EQUIPO-EN-LA-BASE-DE-LA-CUENTA: un cambio del equipo sobre una fila que la central no tiene (un
+      // papel, un vehículo, un cargo, un ticket de una cuenta que vive en un estado) se busca en cada
+      // estado encendido. Un 404 no escribió nada.
+      if (res.status === 404 && otraVez)
+        for (const c of listaEncendidas(env)) {
+          const e = envDeDestino(env, { sesion: destino.sesion, datos: c });
+          if ('error' in e) continue;
+          const intento = await app.fetch(otraVez.clone(), conBasesConReintento(e.env), ctx);
+          if (intento.status !== 404) {
+            res = intento;
+            break;
+          }
+        }
       // C-REPLICA-AL-INSTANTE: lo que el equipo cambia en la central llega a cada estado encendido en el
       // acto, no en la siguiente vuelta del reloj (un minuto con la tarifa o el servicio viejos).
       if (res.ok && !r.env.CELDA && cambiaLoGlobal(req.method, ruta)) await replicarAlInstante(env);

@@ -39,4 +39,8 @@ export const MENSAJES_EN_VISITANTE: [string, string][] = [
     'Esta oferta pasó a otro conductor y no cuenta en tu contra. Te llegarán las próximas.',
     'This offer went to another driver and does not count against you. You will get the next ones.',
   ],
+  [
+    'Elige la ciudad del regalo: cada estado guarda el saldo de sus clientes y el regalo se hace ciudad por ciudad.',
+    'Choose the city for this gift: each state keeps its customers’ balances, so gifts are sent city by city.',
+  ],
 ];

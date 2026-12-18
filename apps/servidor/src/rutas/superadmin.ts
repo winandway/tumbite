@@ -1477,6 +1477,20 @@ superadmin.patch('/admin/usuarios/:id', async (c) => {
       // C-KYC-AUTO: su cara queda en la lista para reconocerla si vuelve con otro correo.
       db.prepare('UPDATE huellas_caras SET mala_conducta = 1 WHERE usuario_id = ?').bind(id),
     ]);
+    // C-EQUIPO-EN-LA-BASE-DE-LA-CUENTA: la cuenta puede vivir en un estado; el bloqueo de su correo y su
+    // celular vale también en la central, donde se revisa quien se registra en los demás estados.
+    const central = c.env.DB_CENTRAL;
+    if (central && central !== db)
+      await central.batch(
+        [['correo', correoCanonico(u.correo)], ...(tel ? [['telefono', tel]] : [])].map(
+          ([tipo, valor]) =>
+            central
+              .prepare(
+                'INSERT OR IGNORE INTO bloqueos_identidad (tipo, valor, usuario_origen, motivo, creado_por) VALUES (?, ?, ?, ?, ?)',
+              )
+              .bind(tipo, valor, id, d.motivo, admin.id),
+        ),
+      );
   }
   const fraude = motivoTipo === 'fraude' || motivoTipo === 'seguridad' || d.malaConducta;
   const personas = duenoDelNegocio ? [id, duenoDelNegocio.persona_id] : [id];

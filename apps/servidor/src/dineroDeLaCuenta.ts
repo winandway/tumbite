@@ -52,6 +52,15 @@ WHEN OLD.clave_hash = '!reflejo' AND NEW.clave_hash IS NOT '!reflejo'
 BEGIN
   SELECT RAISE(ABORT, '${CUENTA_EN_OTRA_BASE}');
 END`,
+        // C-EQUIPO-EN-LA-BASE-DE-LA-CUENTA: el reflejo no cambia en la base vieja (suspenderlo, su ciudad,
+        // su correo). Lo del equipo va a la base de la cuenta; una vuelta masiva del reloj (la zona, la
+        // ciudad) simplemente lo salta, sin tumbar a las demás cuentas. La mudanza copia sin disparadores.
+        `CREATE TRIGGER IF NOT EXISTS usuarios_reflejo_quieto
+BEFORE UPDATE ON usuarios
+WHEN OLD.clave_hash = '!reflejo' AND NEW.clave_hash IS '!reflejo'
+BEGIN
+  SELECT RAISE(IGNORE);
+END`,
       ]
     : [];
   return [...revive, ...dineroSinReflejos(tablas)];
