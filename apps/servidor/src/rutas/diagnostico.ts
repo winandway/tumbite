@@ -32,6 +32,7 @@ import { vigilarPedidos } from '../manager';
 import { DISPARADORES_SERVICIOS, saludServicios } from './servicios';
 import { cuentaVuelta } from '../vueltaPruebas';
 import { rutasMotoVenezuela } from './diagnosticoMotoVe';
+import { rutasProgramadasPrueba } from './diagnosticoProgramadas';
 import { rutasCarroGuion } from './diagnosticoCarro';
 import { rutasAgenteGuion } from './diagnosticoAgente';
 import { rutasGerenteDemo } from './diagnosticoGerenteDemo';
@@ -2705,6 +2706,8 @@ diagnostico.post('/interno/diagnostico/moto/limpiar', async (c) => {
 
 // Divoox Moto · Venezuela (C-MOTO-VE-PUNTA-A-PUNTA): cuentas fijas y conductor sin saldo.
 rutasMotoVenezuela(diagnostico);
+// C-PROGRAMADA-ANTICIPADA: el guion de las carreras programadas (scripts/staging/probar-programadas.mjs).
+rutasProgramadasPrueba(diagnostico);
 rutasCarroGuion(diagnostico);
 // C-AGENTE-DIVOOX: el guion del Agente Divoox (scripts/staging/probar-agente.mjs).
 rutasAgenteGuion(diagnostico);

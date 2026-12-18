@@ -96,6 +96,13 @@ jobs:
           RELOJ_SECRETO: ${{ steps.vp.outputs.reloj }}
           VUELTA_PRUEBAS: rama-${{ github.run_id }}-${{ github.run_attempt }}
         run: node scripts/staging/probar-moto-venezuela.mjs
+      - name: Carreras programadas de punta a punta (oferta de 60 s, tomar, soltar, cancelar)
+        if: ${{ !cancelled() }}
+        env:
+          URL_PRUEBAS: ${{ steps.vp.outputs.url }}
+          RELOJ_SECRETO: ${{ steps.vp.outputs.reloj }}
+          VUELTA_PRUEBAS: rama-prg-${{ github.run_id }}-${{ github.run_attempt }}
+        run: node scripts/staging/probar-programadas.mjs
       - name: Agente Divoox de punta a punta
         if: ${{ !cancelled() }}
         env:
