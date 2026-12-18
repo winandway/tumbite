@@ -13,6 +13,7 @@ import {
 import { AreasCiudad } from './AreasCiudad';
 import { AvisoBorrador } from './AvisoBorrador';
 import { CiudadesWeb } from './CiudadesWeb';
+import { EstadoOficialZonas } from './EstadoOficialZonas';
 import { ResponsableZona } from './ResponsableZona';
 import { GrupoZona } from './GrupoZona';
 import { CampoMunicipio, MunicipioZona, useSugerenciasMunicipio } from './MunicipioZona';
@@ -255,6 +256,7 @@ export function AdminZonas({ usuario, idioma }: { usuario: Usuario; idioma: Idio
     <section>
       <h1>{t.zonas}</h1>
       <CiudadesWeb idioma={idioma} />
+      <EstadoOficialZonas idioma={idioma} />
       <label className="campo">
         <span>
           {t.filtroMunicipio} <AyudaAqui guia="zone-municipality" parrafo={4} idioma={idioma} />

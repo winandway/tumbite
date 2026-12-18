@@ -39,7 +39,11 @@ describe('C-BASE-POR-PAIS: la celda de EE. UU. en la vista previa', () => {
   it('apagada por defecto: sin VISTA_PREVIA_CELDAS=si, una sola base, como siempre', () => {
     expect(r.celdasEncendidas(undefined)).toEqual([]);
     expect(r.celdasEncendidas('')).toEqual([]);
-    expect(r.celdasEncendidas('si')).toEqual(['US', 'VE-MER', 'VE-BOL', 'VE-ARA', 'VE-CAR']);
+    // C-TERRITORIOS-VE: «si» abre las 26; una lista abre solo esas (sin repetir ni inventar).
+    expect(r.celdasEncendidas('si')).toHaveLength(26);
+    expect(r.celdasEncendidas('si')).toEqual(expect.arrayContaining(['US', 'VE-MER', 'VE-DFE']));
+    expect(r.celdasEncendidas('VE-MER, ve-car,VE-MER,VE-XXX')).toEqual(['VE-MER', 'VE-CAR']);
+    expect(r.celdasEncendidas('no')).toEqual([]);
   });
 
   it('las celdas del guion son las mismas del servidor, con el mismo sufijo de su marca', () => {

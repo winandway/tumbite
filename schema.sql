@@ -241,6 +241,23 @@ CREATE TABLE IF NOT EXISTS directorio_cuentas (
 );
 CREATE INDEX IF NOT EXISTS directorio_cuentas_correo ON directorio_cuentas(correo);
 CREATE INDEX IF NOT EXISTS directorio_cuentas_telefono ON directorio_cuentas(telefono) WHERE telefono IS NOT NULL;
+-- C-SESION-VIAJA-CON-LA-CUENTA (V4, 17 dic 2026): al mudar un estado, la sesión abierta de cada cuenta
+-- pasa a la base del estado y aquí queda a dónde va su token viejo (sin prefijo). Así nadie tiene que
+-- volver a entrar por la mudanza. Solo en la central; la entrada lo lee con memoria por instancia.
+CREATE TABLE IF NOT EXISTS sesiones_en_celda (
+  id TEXT PRIMARY KEY,
+  celda TEXT NOT NULL,
+  creada_en TEXT NOT NULL DEFAULT (datetime('now'))
+);
+-- C-BASE-POR-PAIS fase 3 (15 dic 2026): filas de OTRA base que viven aquí solo para que las llaves
+-- foráneas cuadren (el conductor de otro estado de un viaje de aquí, la cuenta que se mudó y que una
+-- fila de aquí aún nombra). Nunca se muestran como propias; la mudanza de vuelta no las copia.
+CREATE TABLE IF NOT EXISTS filas_reflejo (
+  tabla TEXT NOT NULL,
+  llave TEXT NOT NULL,
+  creado_en TEXT NOT NULL DEFAULT (datetime('now')),
+  PRIMARY KEY (tabla, llave)
+);
 -- C-PUENTE-PANEL (2 nov 2026): código de un solo uso para abrir el panel dentro de la app con la sesión.
 CREATE TABLE IF NOT EXISTS puentes_sesion (
   id TEXT PRIMARY KEY,
@@ -7632,6 +7649,53 @@ CREATE TABLE IF NOT EXISTS avisame_conductor (
 );
 CREATE INDEX IF NOT EXISTS avisame_conductor_pendientes ON avisame_conductor(vence_en) WHERE avisado_en IS NULL;
 CREATE INDEX IF NOT EXISTS avisame_conductor_cliente ON avisame_conductor(cliente_id, servicio_id);
+-- C-AGENTE-OFERTA (17 dic 2026): el agente de oferta. Una fila por viaje y conductor avisado (la clave no
+-- deja avisar dos veces por el mismo viaje; el tope por persona se cuenta aquí). `conectado_en` marca a
+-- quien se conectó dentro de los 90 minutos del aviso; `escalado_*` es el WhatsApp o SMS de la escalera.
+CREATE TABLE IF NOT EXISTS agente_oferta_avisos (
+  operacion_id TEXT NOT NULL,
+  conductor_id TEXT NOT NULL,
+  zona_id TEXT NOT NULL,
+  servicio_id TEXT NOT NULL,
+  motivo TEXT NOT NULL,
+  km REAL,
+  canal TEXT,
+  creado_en TEXT NOT NULL DEFAULT (datetime('now')),
+  conectado_en TEXT,
+  escalado_en TEXT,
+  escalado_canal TEXT,
+  -- Las cifras que justificaron el aviso (para revisarlo después): viajes sin atender en la ciudad y el
+  -- servicio, conductores conectados cerca, el mínimo calculado, los segundos que llevaba buscando ese
+  -- viaje y el título que se mandó.
+  viajes_esperando INTEGER,
+  conectados_cerca INTEGER,
+  minimo INTEGER,
+  segundos_viaje INTEGER,
+  texto TEXT,
+  PRIMARY KEY (operacion_id, conductor_id)
+);
+CREATE INDEX IF NOT EXISTS agente_oferta_avisos_conductor ON agente_oferta_avisos(conductor_id, creado_en);
+CREATE INDEX IF NOT EXISTS agente_oferta_avisos_zona ON agente_oferta_avisos(zona_id, creado_en);
+-- C-AGENTE-OFERTA: cada aviso al Gerente («Hay 3 viajes de Carro esperando en Puerto Ordaz»); su hora es el
+-- freno de un aviso cada cierto tiempo por ciudad y servicio.
+CREATE TABLE IF NOT EXISTS agente_oferta_gerentes (
+  id TEXT PRIMARY KEY,
+  zona_id TEXT NOT NULL,
+  servicio_id TEXT NOT NULL,
+  viajes INTEGER NOT NULL,
+  creado_en TEXT NOT NULL DEFAULT (datetime('now'))
+);
+CREATE INDEX IF NOT EXISTS agente_oferta_gerentes_zona ON agente_oferta_gerentes(zona_id, servicio_id, creado_en);
+-- C-AGENTE-OFERTA: el resumen diario por ciudad de las horas en que falta oferta (uno por ciudad y día).
+CREATE TABLE IF NOT EXISTS agente_oferta_resumen (
+  zona_id TEXT NOT NULL,
+  dia TEXT NOT NULL,
+  horas_json TEXT NOT NULL,
+  texto_es TEXT NOT NULL DEFAULT '',
+  texto_en TEXT NOT NULL DEFAULT '',
+  creado_en TEXT NOT NULL DEFAULT (datetime('now')),
+  PRIMARY KEY (zona_id, dia)
+);
 -- Quien no quiere recibir los llamados a conectarse (lo apaga en su perfil de Driver).
 CREATE TABLE IF NOT EXISTS llamados_bajas (
   usuario_id TEXT PRIMARY KEY,

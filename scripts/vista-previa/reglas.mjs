@@ -64,10 +64,31 @@ export function validarBaseVistaPrevia({ nombre, id }) {
 // Las mismas celdas que apps/servidor/src/celdas.ts (una prueba lo exige).
 export const CELDAS_VISTA_PREVIA = new Map([
   ['US', 'DB_US'],
-  ['VE-MER', 'DB_VE_MERIDA'],
-  ['VE-BOL', 'DB_VE_BOLIVAR'],
+  ['VE-DCA', 'DB_VE_DISTRITO_CAPITAL'],
+  ['VE-ANZ', 'DB_VE_ANZOATEGUI'],
+  ['VE-APU', 'DB_VE_APURE'],
   ['VE-ARA', 'DB_VE_ARAGUA'],
+  ['VE-BAR', 'DB_VE_BARINAS'],
+  ['VE-BOL', 'DB_VE_BOLIVAR'],
   ['VE-CAR', 'DB_VE_CARABOBO'],
+  ['VE-COJ', 'DB_VE_COJEDES'],
+  ['VE-FAL', 'DB_VE_FALCON'],
+  ['VE-GUA', 'DB_VE_GUARICO'],
+  ['VE-LAR', 'DB_VE_LARA'],
+  ['VE-MER', 'DB_VE_MERIDA'],
+  ['VE-MIR', 'DB_VE_MIRANDA'],
+  ['VE-MON', 'DB_VE_MONAGAS'],
+  ['VE-NES', 'DB_VE_NUEVA_ESPARTA'],
+  ['VE-POR', 'DB_VE_PORTUGUESA'],
+  ['VE-SUC', 'DB_VE_SUCRE'],
+  ['VE-TAC', 'DB_VE_TACHIRA'],
+  ['VE-TRU', 'DB_VE_TRUJILLO'],
+  ['VE-YAR', 'DB_VE_YARACUY'],
+  ['VE-ZUL', 'DB_VE_ZULIA'],
+  ['VE-DFE', 'DB_VE_DEPENDENCIAS_FEDERALES'],
+  ['VE-LGU', 'DB_VE_LA_GUAIRA'],
+  ['VE-DEL', 'DB_VE_DELTA_AMACURO'],
+  ['VE-AMA', 'DB_VE_AMAZONAS'],
 ]);
 
 /** «<nombre>-us», «<nombre>-vemer»: el mismo prefijo que la marca del servidor (celdas.ts). */
@@ -77,12 +98,22 @@ export function nombreBaseCelda(nombre, celda) {
   return base;
 }
 
+/**
+ * C-TERRITORIOS-VE: «si» abre las 26 celdas (EE. UU. y los 25 territorios); una lista («VE-MER,VE-CAR»)
+ * abre solo esas, para no crear veintiséis bases por rama cuando basta con dos. Lo que no es una
+ * celda conocida se ignora.
+ */
 export function celdasEncendidas(variable) {
-  return String(variable ?? '').trim() === 'si' ? [...CELDAS_VISTA_PREVIA.keys()] : [];
+  const v = String(variable ?? '').trim();
+  if (v === 'si') return [...CELDAS_VISTA_PREVIA.keys()];
+  return v
+    .split(',')
+    .map((x) => x.trim().toUpperCase())
+    .filter((x, i, xs) => CELDAS_VISTA_PREVIA.has(x) && xs.indexOf(x) === i);
 }
 
 /** La configuración del worker de la vista previa (wrangler.json). Sin variables de producción. */
-export function configWorker({ nombre, idBase, paquete, commit, celdas = {} }) {
+export function configWorker({ nombre, idBase, paquete, commit, celdas = {}, encendidas }) {
   validarBaseVistaPrevia({ nombre, id: idBase });
   const extra = Object.entries(celdas).map(([pais, id]) => {
     const binding = CELDAS_VISTA_PREVIA.get(pais);
@@ -107,7 +138,18 @@ export function configWorker({ nombre, idBase, paquete, commit, celdas = {} }) {
       SITIO_URL: urlVistaPrevia(nombre),
       VISTA_PREVIA_BASE: nombre,
       VISTA_PREVIA_COMMIT: commit,
-      ...(extra.length ? { CELDAS_ENCENDIDAS: Object.keys(celdas).join(',') } : {}),
+      // C-BASE-POR-PAIS: de fábrica, todas las celdas abiertas quedan encendidas. Para ensayar una
+      // mudanza (V4), `encendidas` elige cuáles: '' las deja conectadas pero apagadas (todo en la central).
+      ...(extra.length
+        ? {
+            CELDAS_ENCENDIDAS:
+              typeof encendidas === 'string'
+                ? celdasEncendidas(encendidas)
+                    .filter((c) => Object.hasOwn(celdas, c))
+                    .join(',')
+                : Object.keys(celdas).join(','),
+          }
+        : {}),
       // Sin envíos reales: los guiones usan números y correos ficticios.
       WHATSAPP_PRESUPUESTO_DIA_USD: '0',
       RETIROS_APAGADOS: '1',

@@ -127,7 +127,14 @@ async function asignarConductores(db: D1Database, pais: string, ciudad: string, 
 }
 
 /** Crea y enciende una zona por cada ciudad con repartidores y sin zona. Idempotente. */
-export async function abrirZonasDeConductores(db: D1Database): Promise<{ creadas: ZonaCreada[] }> {
+export async function abrirZonasDeConductores(
+  db: D1Database,
+  /**
+   * C-BASE-POR-PAIS fase 3: la base donde vive la configuración (la central). Los conductores se leen
+   * en `db` (su estado); la zona y sus precios se crean en la central y llegan al estado al momento.
+   */
+  config: D1Database = db,
+): Promise<{ creadas: ZonaCreada[] }> {
   const { results } = await db
     .prepare(
       'SELECT upper(u.lugar_pais) AS pais, trim(u.lugar_ciudad) AS ciudad, ' +
@@ -150,28 +157,29 @@ export async function abrirZonasDeConductores(db: D1Database): Promise<{ creadas
     // C-ZONA-DENTRO-DE-OTRA: si una zona abierta ya atiende el punto, no se crea otra. Sus conductores
     // pasan a ella solo si ella recibe conductores (C-ZONA-SIN-PANICO-SIN-CONDUCTORES); si no, siguen
     // esperando: abrir una zona al lado nunca es la vía para saltarse esa regla.
-    const atiende = await zonaQueYaAtiende(db, pais, Number(g.lat), Number(g.lng));
+    const atiende = await zonaQueYaAtiende(config, pais, Number(g.lat), Number(g.lng));
     if (atiende) {
-      if (await zonaRecibeConductores(db, atiende))
+      if (await zonaRecibeConductores(config, atiende))
         await asignarConductores(db, pais, ciudad, atiende);
       continue;
     }
-    const ya = await db
+    const ya = await config
       .prepare('SELECT id FROM zonas WHERE upper(pais) = ? AND lower(trim(nombre)) = ?')
       .bind(pais, ciudad.toLowerCase())
       .first<{ id: string }>();
     if (ya) {
-      if (await zonaRecibeConductores(db, ya.id)) await asignarConductores(db, pais, ciudad, ya.id);
+      if (await zonaRecibeConductores(config, ya.id))
+        await asignarConductores(db, pais, ciudad, ya.id);
       continue;
     }
     let id = idDeZona(pais, ciudad);
-    const tomado = await db.prepare('SELECT id FROM zonas WHERE id = ?').bind(id).first();
+    const tomado = await config.prepare('SELECT id FROM zonas WHERE id = ?').bind(id).first();
     if (tomado) id = id + '-' + String(Date.now()).slice(-4);
     const { moneda, zonaHoraria } = zonaDeFabrica(pais);
     const lat = Number(g.lat);
     const lng = Number(g.lng);
     if (!Number.isFinite(lat) || !Number.isFinite(lng)) continue;
-    await db
+    await config
       .prepare(
         'INSERT OR IGNORE INTO zonas ' +
           '(id, nombre, pais, moneda, zona_horaria, lat, lng, radio_km, activa, region, idioma) ' +
@@ -190,8 +198,10 @@ export async function abrirZonasDeConductores(db: D1Database): Promise<{ creadas
         'es',
       )
       .run();
-    const fuente = await zonaConPreciosCerca(db, pais, id, lat, lng);
-    if (fuente) await copiarPrecios(db, id, fuente);
+    const fuente = await zonaConPreciosCerca(config, pais, id, lat, lng);
+    if (fuente) await copiarPrecios(config, id, fuente);
+    // El estado recibe la zona nueva antes de que sus conductores la nombren.
+    if (config !== db) await (await import('./replicaGlobal')).replicarGlobales(config, db);
     await asignarConductores(db, pais, ciudad, id);
     creadas.push({ id, nombre: ciudad, conductores: Number(g.conductores ?? 0) });
   }

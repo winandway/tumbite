@@ -1,3 +1,4 @@
+import { memoriaPorBase } from '../memoriaPorBase';
 import { type Entorno, NOCHE_DESDE_H, NOCHE_HASTA_H } from '@tumbite/compartido';
 import { esServicioDeEnvio } from '@tumbite/compartido';
 import { servicioFinancieroViaje } from '../finanzas/conductor';
@@ -84,8 +85,15 @@ type ZonaPublica = {
  * no existe no vuelven a leer la base. Lo mismo que promete la cabecera de la ruta.
  */
 export const CACHE_TARIFAS_MS = 5 * 60_000;
-const cache = new Map<string, { hasta: number; valor: unknown }>();
-async function enCache<T>(llave: string, ahora: number, leer: () => Promise<T>): Promise<T> {
+// C-BASE-POR-PAIS: por base (cada estado tiene sus ciudades y sus tarifas).
+const memoria = memoriaPorBase<string, { hasta: number; valor: unknown }>();
+async function enCache<T>(
+  db: D1Database,
+  llave: string,
+  ahora: number,
+  leer: () => Promise<T>,
+): Promise<T> {
+  const cache = memoria.de(db);
   const g = cache.get(llave);
   if (g && g.hasta > ahora) return g.valor as T;
   const valor = await leer();
@@ -96,7 +104,7 @@ async function enCache<T>(llave: string, ahora: number, leer: () => Promise<T>):
 }
 /** Solo para las pruebas: olvida lo guardado en memoria. */
 export function olvidarCacheTarifas() {
-  cache.clear();
+  memoria.olvidar();
 }
 
 /** Las tarifas públicas de una ciudad, con caché de 5 minutos por entorno, ciudad y servicio. */
@@ -107,11 +115,11 @@ export async function tarifasPublicasConCache(
   entorno: Entorno | null,
   ahora = Date.now(),
 ): Promise<TarifasPublicas | null> {
-  const zonas = await enCache(`zonas:${entorno ?? ''}`, ahora, () => zonasPublicas(db));
+  const zonas = await enCache(db, `zonas:${entorno ?? ''}`, ahora, () => zonasPublicas(db));
   // Una ciudad que no existe se contesta con la lista de zonas ya en memoria: sin otra lectura.
   const zona = zonas.find((z) => claveCiudadPublica(z.nombre) === clave);
   if (!zona) return null;
-  return enCache(`tarifas:${entorno ?? ''}:${clave}:${servicio}`, ahora, () =>
+  return enCache(db, `tarifas:${entorno ?? ''}:${clave}:${servicio}`, ahora, () =>
     tarifasPublicas(db, clave, servicio, entorno, zona),
   );
 }

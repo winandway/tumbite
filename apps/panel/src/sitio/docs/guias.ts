@@ -3212,8 +3212,15 @@ const es: SeccionDocs[] = [
           'Cada meta tiene un presupuesto. Si se reparte completo antes de que la cumplas, la meta lo dice en su tarjeta: nunca se promete un bono que ya no hay.',
           'Avisos de mucha demanda: cuando en tu zona hay muchos pedidos esperando y pocos conductores conectados, te avisamos para que te conectes, como mucho una vez al día y solo en horario. Para no recibirlos, abre tu perfil y toca «Avisos de mucha demanda».',
           'Un cliente espera cerca de ti: si un pasajero pide un viaje y no hay ningún conductor conectado cerca, Camila, del equipo Divoox, les avisa a los conductores desconectados más cercanos a la recogida, de cinco en cinco, con un mensaje como «Camila de Divoox: hay un cliente esperando un viaje cerca de ti, a unos 2 km. Abre Divoox Driver y conéctate para recibirlo.». Te llega en la app; si no tienes los avisos de Divoox Driver activados, por WhatsApp. Solo te avisamos si podrías recibir ese viaje (tu vehículo aprobado, tu saldo para la comisión y tu ciudad), y como mucho una vez cada 30 minutos. El mismo interruptor «Avisos de mucha demanda» los apaga.',
+          'Por qué te llega un aviso de viajes cerca: solo cuando de verdad hay clientes esperando. Si hay clientes que llevan casi un minuto buscando conductor y hay más viajes esperando que conductores conectados cerca, Divoox avisa a los conductores desconectados que podrían tomarlos, del más cercano al más lejano, para que se conecten. El aviso dice el número real, por ejemplo «Hay 3 viajes de Carro esperando en tu ciudad ahora», y solo llega si tu vehículo está aprobado para ese servicio en tu ciudad y tienes saldo para la comisión. Si cuando te conectas ya no queda ninguno, no te prometemos nada más: no hay avisos de «muchas carreras» que no sean ciertos. Si pasan un par de minutos y sigue haciendo falta gente, a unos pocos les llega también un mensaje de texto o de WhatsApp (solo a quien aceptó recibir mensajes de texto).',
+          'Para no molestarte: como mucho tres avisos al día, nunca dos seguidos con menos de dos horas de diferencia y nunca entre las 10 de la noche y las 6 de la mañana, salvo que trabajes a esa hora. Si ya te conectaste o ya tienes un viaje, no te llega. Para no recibirlos, abre tu perfil y apaga «Avisos de mucha demanda».',
         ],
         capturas: [
+          {
+            src: '/docs/driver-aviso-viajes-cerca-es.webp',
+            alt: 'El aviso de Divoox Driver en el celular: «Hay 3 viajes de Carro esperando en Ciudad Ejemplo ahora. Hay 3 clientes esperando un viaje de Carro en Ciudad Ejemplo. Abre Divoox Driver y conéctate si puedes tomarlos.»',
+            pie: 'Así llega el aviso de viajes cerca. La ciudad de la imagen es de ejemplo.',
+          },
           {
             src: '/docs/driver-metas-bono-es.webp',
             alt: 'Ganancias en Divoox Driver con la tarjeta «Metas con bono»: el nombre de la meta, el bono, la barra de avance y cuántos viajes faltan.',
@@ -3230,6 +3237,7 @@ const es: SeccionDocs[] = [
           '¿Cuándo me pagan el bono de una meta?',
           '¿Cómo dejo de recibir los avisos de mucha demanda?',
           '¿Por qué me avisan que hay un cliente esperando cerca de mí?',
+          '¿Por qué me llega un aviso de viajes cerca si tengo la app apagada?',
         ],
         pasos: [
           'Abre Ganancias: tus metas con bono están arriba.',
@@ -4344,7 +4352,7 @@ const es: SeccionDocs[] = [
           'Cuando un cliente recibe su comida, quiere saber que quien toca su puerta es la persona que dice ser. Por eso todo repartidor de Divoox pasa por una verificación de identidad antes de repartir.',
           'Solo necesitas tu documento y una foto de tu cara. El documento lo ve el equipo de Divoox que revisa las verificaciones y también pasa por una revisión automática, con un servicio de inteligencia artificial que ayuda a revisarlo, como explica la pantalla «Verificamos tus documentos en segundos» antes de la primera foto. No se publica y se borra si cierras tu cuenta.',
           'La foto de tu cara, una vez aprobada, es tu foto de perfil: el equipo la compara con tu documento, y la ven el cliente del pedido que llevas y el pasajero de tu viaje, para que sepan quién llega. La revisión automática también la compara con tu documento, salvo que hayas elegido revisión solo por una persona. Fuera de eso, no se muestra a nadie. Si quieres otra, la cambias desde la app y la revisamos antes de ponerla (guía «Cambiar tu foto de perfil»).',
-          'Si repartes en carro o en moto, en «Mis datos y vehículo» también escribes tu licencia y tu seguro, cada uno con su fecha de vencimiento. Tienen que estar vigentes para conectarte: si uno vence, la app te avisa al conectarte y te dice dónde actualizarlo. A pie o en bicicleta no se pide ninguno de los dos.',
+          'Si repartes en carro o en moto, en «Mis datos y vehículo» también escribes tu licencia y tu seguro, cada uno con su fecha de vencimiento. Tienen que estar vigentes para conectarte: si uno vence, la app te avisa al conectarte y te dice dónde actualizarlo. A pie o en bicicleta no se pide ninguno de los dos. En el seguro va la póliza de tu vehículo, la que te dio tu aseguradora: no el certificado médico ni la licencia.',
           'Si una foto no se lee bien (salió borrosa, cortada o con reflejo) o no es el documento que tocaba, la app te avisa enseguida con el motivo y te pide tomarla otra vez. Mientras tanto sigues como estabas. Y antes de que tu licencia o tu seguro venzan, te avisamos 30 y 7 días antes, para que los renueves a tiempo.',
           'La edad mínima para repartir depende de dónde y en qué repartes, como en las demás apps de reparto: 18 años en general, 19 en Florida y Texas, 21 en California, y 19 si repartes en moto o en carro. Para llevar pasajeros depende del país: en Venezuela, 18 años; en Estados Unidos, 21. Tu edad sale de la fecha de nacimiento de tu documento.',
         ],
@@ -10045,8 +10053,15 @@ const en: SeccionDocs[] = [
           'Each goal has a budget. If it is fully given out before you reach it, the goal says so on its card: we never promise a bonus that is no longer available.',
           'High-demand alerts: when many requests are waiting in your area and few drivers are online, we let you know so you can go online, at most once a day and only during set hours. To stop them, open your profile and tap “High-demand alerts.”',
           'A rider is waiting near you: if a rider requests a trip and no driver is online nearby, Camila from the Divoox team lets the closest offline drivers know, five at a time, with a message like “Camila from Divoox: a rider is waiting for a trip near you, about 2 km away. Open Divoox Driver and go online to get it.” It arrives in the app; if Divoox Driver notifications are off, by WhatsApp. We only let you know if you could take that trip (your approved vehicle, your balance for the commission, and your city), and at most once every 30 minutes. The same “High-demand alerts” switch turns them off.',
+          'Why you get a rides-nearby alert: only when riders are really waiting. If riders have been searching for almost a minute and more rides are waiting than drivers online nearby, Divoox alerts the offline drivers who could take them, nearest first, so they go online. The alert carries the real number, for example “3 Car rides are waiting in your city right now,” and it only reaches you if your vehicle is approved for that service in your city and you have balance for the commission. If a couple of minutes pass and drivers are still needed, a few people also get a text message or a WhatsApp (only people who agreed to receive text messages). If none are left when you go online, we promise nothing more: we never send “many rides” alerts that aren’t true.',
+          'So it doesn’t bother you: at most three alerts a day, never two less than two hours apart and never between 10 pm and 6 am, unless you work at that hour. If you are already online or already on a ride, it doesn’t reach you. To stop them, open your profile and turn off “High-demand alerts.”',
         ],
         capturas: [
+          {
+            src: '/docs/driver-aviso-viajes-cerca-en.webp',
+            alt: 'The Divoox Driver alert on the phone: “3 Car rides are waiting in Example City right now. 3 riders are waiting for a Car ride in Example City. Open Divoox Driver and go online if you can take them.”',
+            pie: 'This is how the rides-nearby alert arrives. The city in the image is an example.',
+          },
           {
             src: '/docs/driver-metas-bono-en.webp',
             alt: 'Earnings in Divoox Driver with the “Goals with a bonus” card: the goal’s name, the bonus, the progress bar and how many trips are left.',
@@ -10063,6 +10078,7 @@ const en: SeccionDocs[] = [
           'When do I get paid a goal bonus?',
           'How do I stop high-demand alerts?',
           'Why am I told a rider is waiting near me?',
+          'Why do I get a rides-nearby alert when my app is off?',
         ],
         pasos: [
           'Open Earnings: your goals with a bonus are at the top.',
@@ -11172,7 +11188,7 @@ const en: SeccionDocs[] = [
           'When customers get their food, they want to know the person at their door is who they say they are. That’s why every Divoox driver goes through an identity check before delivering.',
           'All you need is your ID and a photo of your face. The Divoox team that reviews verifications sees your ID and it also goes through an automated review, with an artificial intelligence service that helps review it, as the “We verify your documents in seconds” screen explains before the first photo. It’s never published and it’s deleted if you close your account.',
           'Once approved, the photo of your face is your profile photo: our team compares it with your ID, and the customer of the order you’re carrying and the rider on your trip see it, so they know who’s arriving. The automated review compares it with your ID too, unless you chose review by a person only. Beyond that, it isn’t shown to anyone. If you want a different one, change it in the app and we’ll review it before it goes live (guide “Change your profile photo”).',
-          'If you deliver by car or motorcycle, under “My details and vehicle” you also enter your license and your insurance, each with its expiration date. They must be valid to go online: if one expires, the app tells you when you go online and where to update it. On foot or by bike, neither is required.',
+          'If you deliver by car or motorcycle, under “My details and vehicle” you also enter your license and your insurance, each with its expiration date. They must be valid to go online: if one expires, the app tells you when you go online and where to update it. On foot or by bike, neither is required. For insurance, upload your vehicle’s insurance policy, the one your insurance company gave you: not your medical certificate or your driver’s license.',
           'If a photo is hard to read (blurry, cropped or with glare) or isn’t the document we asked for, the app tells you right away with the reason and asks you to take it again. Meanwhile, nothing changes for you. And before your license or your insurance expires, we let you know 30 and 7 days ahead, so you can renew in time.',
           'The minimum age to deliver depends on where and how you deliver, like other delivery apps: 18 in general, 19 in Florida and Texas, 21 in California, and 19 if you deliver by motorcycle or car. To carry passengers in the United States, it’s 21. Your age comes from the date of birth on your ID.',
         ],

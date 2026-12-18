@@ -29,6 +29,8 @@ const foto = (paso: string, x: Partial<DocAuto['fotos'][number]> = {}) => ({
   legible: true,
   otraClase: false,
   opcional: false,
+  // C-SEGURO-NO-CERTIFICADO: una lectura de hoy ya trae la marca del certificado médico (no lo es).
+  conMarcaCertificado: true,
   ...x,
 });
 const doc = (clave: string, x: Partial<DocAuto> = {}): DocAuto => ({

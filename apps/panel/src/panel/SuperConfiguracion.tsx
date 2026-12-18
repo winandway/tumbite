@@ -21,9 +21,11 @@ import { RegalosPorZona } from './RegalosPorZona';
 import { MetasBono } from './MetasBono';
 import { VersionesApps } from './VersionesApps';
 import { AnunciosInternosConfig } from './AnunciosInternosConfig';
+import { EstadosPausaConfig } from './EstadosPausaConfig';
 import { SmsRespaldoViaje } from './SmsRespaldoViaje';
 import { CopiaBase } from './CopiaBase';
 import { PreguntaCorta } from './PreguntaCorta';
+import { AgenteOfertaConfig } from './AgenteOfertaConfig';
 import { LlamadaAppConfig } from './LlamadaAppConfig';
 import { FlotaCobroSemanal } from './FlotaCobroSemanal';
 import { RepartoTurnos } from './RepartoTurnos';
@@ -234,6 +236,7 @@ export function SuperConfiguracion({
       {/* C-AVISO-ACTUALIZAR: la última versión de cada app en la tienda y la mínima que sirve. */}
       {base && puedeVer('config.ver') ? <VersionesApps idioma={idioma} /> : null}
       {/* C-ANUNCIOS-CON-TOPE: el interruptor de los anuncios emergentes de la web y las apps. */}
+      {base && puedeVer('config.ver') ? <EstadosPausaConfig idioma={idioma} /> : null}
       {base && puedeVer('config.ver') ? <AnunciosInternosConfig idioma={idioma} /> : null}
       {/* C-SMS-RESPALDO-VIAJE: el SMS al pasajero que no tiene avisos (interruptor y lo de hoy). */}
       {base && puedeVer('config.ver') ? <SmsRespaldoViaje idioma={idioma} /> : null}
@@ -247,6 +250,8 @@ export function SuperConfiguracion({
       {base && puedeVer('config.ver') ? <OfertaRadio idioma={idioma} /> : null}
       {/* C-PREGUNTA-CORTA: «¿hay algo nuevo?» por app y por ciudad (apagada de fábrica). */}
       {base && puedeVer('config.ver') ? <PreguntaCorta idioma={idioma} /> : null}
+      {/* C-AGENTE-OFERTA: el agente que llama a conectarse a los desconectados cuando un viaje espera. */}
+      {base && puedeVer('config.ver') ? <AgenteOfertaConfig idioma={idioma} /> : null}
       {/* C-LLAMADA-APP: en qué países se llaman pasajero y conductor por la app (sin números). */}
       {base && puedeVer('config.ver') ? <LlamadaAppConfig idioma={idioma} /> : null}
       {/* C-CODIGO-LLEGA: el interruptor del envío a todos (apagado de fábrica) y sus topes. */}

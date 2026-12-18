@@ -1565,5 +1565,7 @@
   "recorrido-timbre-bienvenida-ok-en": [540, 960],
   "recorrido-timbre-bienvenida-ok-es": [540, 960],
   "recorrido-timbre-bienvenida-tarjeta-en": [540, 960],
-  "recorrido-timbre-bienvenida-tarjeta-es": [540, 960]
+  "recorrido-timbre-bienvenida-tarjeta-es": [540, 960],
+  "driver-aviso-viajes-cerca-es": [732, 220],
+  "driver-aviso-viajes-cerca-en": [732, 188]
 }

@@ -329,7 +329,7 @@ async function abrir() {
 
   // 1) y 2) La base aparte (una sola vez por rama; --reiniciar la rehace vacía), su esquema y su marca.
   const { base, nueva } = prepararBase(nombre);
-  // C-BASE-POR-PAIS: con VISTA_PREVIA_CELDAS=si, también la base de cada celda (EE. UU. y cuatro estados).
+  // C-BASE-POR-PAIS: con VISTA_PREVIA_CELDAS=si (las 26) o una lista («VE-MER,VE-CAR»), también la base de cada celda.
   const celdas = Object.fromEntries(
     celdasEncendidas(process.env.VISTA_PREVIA_CELDAS).map((pais) => [
       pais,
@@ -365,13 +365,24 @@ async function abrir() {
       join(paquete, '.assetsignore'),
       ['_worker.js', 'schema.sql', 'yadominios.json', '.entorno', '.assetsignore'].join('\n'),
     );
-    const config = configWorker({ nombre, idBase: base.uuid, paquete, commit, celdas });
+    const config = configWorker({
+      nombre,
+      idBase: base.uuid,
+      paquete,
+      commit,
+      celdas,
+      encendidas: process.env.VISTA_PREVIA_ENCENDIDAS,
+    });
     writeFileSync(join(dir, 'wrangler.json'), JSON.stringify(config, null, 2));
     const reloj = process.env.RELOJ_SECRETO_VISTA || randomBytes(24).toString('hex');
     const secretos = {
       RELOJ_SECRETO: reloj,
       // La dirección privada del superadmin sale de esta semilla (C-SUPERADMIN): una propia, al azar.
       ADMIN_SEMILLA: randomBytes(24).toString('hex'),
+      // C-BASE-POR-PAIS fase 3: la ruta de la mudanza, solo si quien abre la vista previa la pide.
+      ...(process.env.MUDANZA_SECRETO_VISTA
+        ? { MUDANZA_SECRETO: process.env.MUDANZA_SECRETO_VISTA }
+        : {}),
       ...llavesStripePrueba(),
       // C-META-MEDICION: el píxel y la API de Conversiones de Meta, solo si quien abre la vista previa
       // los pasa (META_PIXEL_ID, META_CAPI_TOKEN, META_TEST_EVENT_CODE). Sin ellos, nada de Meta.

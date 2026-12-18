@@ -1,3 +1,4 @@
+import { territorioDeRegion } from './territoriosVE';
 import territorioVE from './datos/territorio-VE.json';
 
 /**
@@ -135,7 +136,11 @@ export function sugerenciasMunicipio(
   const t = territorio(pais);
   if (!t) return [];
   const entidades = new Map(t.entidades.map((e) => [e.c, e.n]));
-  const reg = normalizarMunicipio(region ?? '');
+  // C-TERRITORIOS-VE: en Venezuela la zona guarda la letra oficial («L»); se compara con su nombre
+  // («Mérida»), no con la letra, que pondría primero a Lara y La Guaira.
+  const delEstado =
+    String(pais ?? '').toUpperCase() === 'VE' ? territorioDeRegion(region)?.nombre : undefined;
+  const reg = normalizarMunicipio(delEstado ?? region ?? '');
   const lista = t.municipios.map((m) => {
     const entidad = entidades.get(m.p ?? '') ?? '';
     const cabecera = CABECERAS.get(m.c);

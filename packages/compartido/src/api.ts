@@ -90,6 +90,15 @@ export type OpcionesApi = {
    * se encarga de actuar una sola vez.
    */
   alSesionTerminada?: (tokenUsado: string, motivo?: MotivoCierre) => void;
+  /**
+   * C-BASE-POR-PAIS fase 3: solo el panel. Decide la cabecera de celda de cada petición (las lecturas
+   * del equipo piden todos los estados; un cambio va a la base de la fila que se está tocando) y
+   * recuerda de qué estado vino cada fila de una lectura.
+   */
+  celdas?: {
+    cabecera: (metodo: string, ruta: string, cuerpo: unknown) => string | null;
+    recordar: (ruta: string, datos: unknown) => void;
+  };
 };
 
 /**
@@ -183,6 +192,8 @@ export function crearApi(op: OpcionesApi) {
     if (app && /^(cliente|repartidor)\//.test(app)) headers['x-cuenta-unica'] = '1';
     const aparato = op.aparato?.();
     if (aparato) headers['x-aparato'] = aparato;
+    const celda = op.celdas?.cabecera(metodo, ruta, cuerpo);
+    if (celda && !headers['x-divoox-celda']) headers['x-divoox-celda'] = celda;
     // Sin límite, una petición sin respuesta dejaba la pantalla cargando para siempre.
     // C-LECTURA-REINTENTO: una lectura que no responde se repite una vez; un envío nunca se repite.
     const intento = async (ms: number) => {
@@ -258,6 +269,7 @@ export function crearApi(op: OpcionesApi) {
         (datos ?? undefined) as Record<string, unknown> | undefined,
       );
     }
+    if (metodo === 'GET') op.celdas?.recordar(ruta, datos);
     return datos as T;
   }
 

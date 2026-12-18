@@ -45,7 +45,12 @@
 }
 .registrar-conductor .con-error input,
 .registrar-conductor .con-error select,
-.registrar-foto.con-error .registrar-foto-vista {
+.registrar-foto.con-error .registrar-foto-ayuda {
+  color: #666b73;
+  font-size: 12px;
+  line-height: 1.35;
+}
+.registrar-foto-vista {
   border-color: #f20d20;
 }
 .registrar-fotos {

@@ -45,6 +45,10 @@ export type LecturaPapel = {
   /** Solo en el título: el dueño leído y si es el mismo conductor. */
   titular: string;
   coincide: TitularCoincide;
+  /** C-SEGURO-NO-CERTIFICADO: en la casilla del seguro subió su certificado médico vial. */
+  certificadoMedico?: boolean;
+  /** C-SEGURO-NO-CERTIFICADO: la lectura ya trae esa marca (sí o no): es de después del arreglo. */
+  conMarcaCertificado?: boolean;
 };
 
 export type TitularCoincide = 'si' | 'no' | 'sin_titular';
@@ -68,6 +72,13 @@ export function titularCoincide(titular: string, nombres: readonly string[]): Ti
   return t.length >= 2 && t.every((p) => suyas.has(p)) ? 'si' : 'no';
 }
 
+/**
+ * C-SEGURO-NO-CERTIFICADO: una lectura que NO es un seguro leído antes de la marca del certificado
+ * médico (el texto guardado no trae `certificadoMedico`). Esas se leen otra vez, una sola vez: la
+ * nueva sí trae la marca. Solo se reescribe esa; cualquier otra lectura queda como estaba.
+ */
+const SIN_MARCA_VIEJA = `NOT (l.tipo = 'seguro' AND instr(l.json, '"certificadoMedico"') = 0)`;
+
 type PorLeer = {
   id: string;
   conductor: string;
@@ -88,8 +99,9 @@ export async function papelesPorLeer(
 ): Promise<PorLeer[]> {
   if (!ids.length) return [];
   const en = ids.map(() => '?').join(',');
+  // C-SEGURO-NO-CERTIFICADO: un seguro leído antes de la marca del certificado médico se lee otra vez.
   const yaLeida = (col: string) =>
-    `NOT EXISTS (SELECT 1 FROM lecturas_papeles l WHERE l.doc_id = ${col})`;
+    `NOT EXISTS (SELECT 1 FROM lecturas_papeles l WHERE l.doc_id = ${col} AND ${SIN_MARCA_VIEJA})`;
   const delAsistente = (paso: string, conductor: string) =>
     `NOT EXISTS (SELECT 1 FROM verificacion_fotos f WHERE f.conductor_id = ${conductor}
         AND f.paso = '${paso}' AND f.estado = 'vigente' AND f.ia_color != 'sin_ia')`;
@@ -113,7 +125,8 @@ export async function papelesPorLeer(
   return results;
 }
 
-const guardar = (
+/** Guarda la lectura de un papel (exportada para su prueba). */
+export const guardar = (
   db: D1Database,
   p: PorLeer,
   l: {
@@ -129,7 +142,11 @@ const guardar = (
   db
     .prepare(
       `INSERT INTO lecturas_papeles (doc_id, conductor_id, tipo, color, clase, confianza, legible, json, titular, motivo)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT(doc_id) DO NOTHING`,
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+       ON CONFLICT(doc_id) DO UPDATE SET color = excluded.color, clase = excluded.clase,
+         confianza = excluded.confianza, legible = excluded.legible, json = excluded.json,
+         titular = excluded.titular, motivo = excluded.motivo
+       WHERE NOT (${SIN_MARCA_VIEJA.replaceAll('l.', 'lecturas_papeles.')})`,
     )
     .bind(
       p.id,
@@ -319,6 +336,8 @@ export async function lecturasDePapeles(
       nombre: texto('nombre'),
       titular: r.titular,
       coincide: coincide === 'si' || coincide === 'no' ? coincide : 'sin_titular',
+      certificadoMedico: j.certificadoMedico === true,
+      conMarcaCertificado: typeof j.certificadoMedico === 'boolean',
     });
   }
   return salida;
@@ -336,5 +355,7 @@ export function fotoAutoDePapel(l: LecturaPapel, paso: string, esperada: string)
     legible: l.legible,
     otraClase: Boolean(l.clase) && l.clase !== esperada,
     opcional: false,
+    certificadoMedico: l.certificadoMedico === true,
+    conMarcaCertificado: l.conMarcaCertificado === true,
   };
 }
