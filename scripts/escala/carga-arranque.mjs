@@ -150,6 +150,8 @@ function contador() {
     pausas: new Map(),
     seguidas: new Map(),
     finales: { bien: 0, mal: 0 },
+    // Cada dato que una pantalla necesita al abrir: si al final lo vio o vio un error.
+    pantallas: { bien: 0, mal: 0 },
     modo: 'viejo',
   };
 }
@@ -198,7 +200,7 @@ const esperaOcupada = () => 1000 + Math.floor(Math.random() * 3000);
  * El Driver nuevo, además, calla al teléfono entero durante esa pausa (api.ts, C-BASE-CARGA).
  * `m.finales` cuenta lo que la persona termina viendo: bien, o error después del reintento.
  */
-async function pedir(m, i, metodo, ruta, cuerpo) {
+async function pedir(m, i, metodo, ruta, cuerpo, esPantalla = true) {
   const nuevo = m.modo === 'nuevo';
   /** Como api.ts: cada «ocupada» seguida duplica la pausa del teléfono (hasta 30 s). */
   const pausar = () => {
@@ -222,7 +224,9 @@ async function pedir(m, i, metodo, ruta, cuerpo) {
     r = await enviar(m, i, metodo, ruta, cuerpo);
     anotar(r);
   }
-  m.finales[r.estado >= 200 && r.estado < 400 ? 'bien' : 'mal']++;
+  const bien = r.estado >= 200 && r.estado < 400;
+  m.finales[bien ? 'bien' : 'mal']++;
+  if (esPantalla) m.pantallas[bien ? 'bien' : 'mal']++;
   return r;
 }
 
@@ -247,11 +251,17 @@ async function abrirNuevo(m, i) {
       i,
       'GET',
       `/datos/conductor/arranque?${lista.map((r) => `r=${encodeURIComponent(r)}`).join('&')}`,
+      undefined,
+      false,
     );
-  /** Lee la respuesta del arranque: qué volvió con la base ocupada y qué falló por otra cosa. */
+  /** Lee la respuesta del arranque: qué llegó bien, qué volvió con la base ocupada y qué falló. */
   const leer = (arr, lista) => {
-    if (arr.estado !== 200) return { ocupadas: [], fallidas: lista };
+    if (arr.estado !== 200)
+      return esOcupada(arr)
+        ? { buenas: [], ocupadas: lista, fallidas: [] }
+        : { buenas: [], ocupadas: [], fallidas: lista };
     try {
+      const buenas = [];
       const ocupadas = [];
       const fallidas = [];
       for (const [ruta, x] of Object.entries(JSON.parse(arr.texto).rutas ?? {})) {
@@ -261,41 +271,54 @@ async function abrirNuevo(m, i) {
         if (ocupada) m.adentro.ocupada++;
         else if (x.estado >= 500) m.adentro.otros5xx++;
         if (ocupada) ocupadas.push(ruta);
-        else if (!(x.estado >= 200 && x.estado < 300)) fallidas.push(ruta);
+        else if (x.estado >= 200 && x.estado < 300) buenas.push(ruta);
+        else fallidas.push(ruta);
       }
-      return { ocupadas, fallidas };
+      return { buenas, ocupadas, fallidas };
     } catch {
       m.otros5xx++;
-      return { ocupadas: [], fallidas: lista };
+      return { buenas: [], ocupadas: [], fallidas: lista };
     }
   };
+  const vistas = new Set();
   const [arr] = await Promise.all([
     arranque(EN_ARRANQUE),
     ...PUERTA.map((r) => pedir(m, i, 'GET', r)),
   ]);
-  let { ocupadas, fallidas } = leer(arr, EN_ARRANQUE);
-  if (arr.estado !== 200 && esOcupada(arr)) {
-    ocupadas = EN_ARRANQUE;
-    fallidas = [];
-  }
+  let { buenas, ocupadas, fallidas } = leer(arr, EN_ARRANQUE);
+  for (const r of buenas) vistas.add(r);
   // Como api.ts: lo que la base no alcanzó se repite en UN solo arranque, tras una pausa que se
   // duplica en cada ronda, hasta tres rondas en total.
   for (let ronda = 1; ronda < 3 && ocupadas.length; ronda++) {
     const espera = Math.min(30_000, esperaOcupada() * 2 ** (ronda - 1));
     m.pausas.set(i, Math.max(m.pausas.get(i) ?? 0, Date.now() + espera));
-    const otra = await arranque(ocupadas);
-    const leido = esOcupada(otra) ? { ocupadas, fallidas: [] } : leer(otra, ocupadas);
+    const leido = leer(await arranque(ocupadas), ocupadas);
+    for (const r of leido.buenas) vistas.add(r);
     ocupadas = leido.ocupadas;
     fallidas = [...fallidas, ...leido.fallidas];
   }
-  fallidas = [...fallidas, ...ocupadas];
-  // Lo que ni así llegó, Inicio lo pide suelto (la precarga solo guarda lo bueno).
-  // La precarga sirve una sola vez: lo que la pantalla pide dos veces (el remontaje) va al servidor.
-  await Promise.all([
-    ...APARTE.map(([mt, r, c]) => pedir(m, i, mt, r, c)),
-    ...fallidas.map((r) => pedir(m, i, 'GET', r)),
-    ...REPETIDAS.map((r) => pedir(m, i, 'GET', r)),
+  // Como api.ts: si la base sigue ocupada, las pantallas que montan Inicio no salen sueltas: lo que
+  // falta va en UN arranque más, al terminar la pausa del teléfono. Las tarjetas que se montan dos
+  // veces (REPETIDAS) reciben la misma respuesta. Lo que falló por otra causa se pide suelto.
+  const juntas = ocupadas;
+  const [, , ultima] = await Promise.all([
+    Promise.all(APARTE.map(([mt, r, c]) => pedir(m, i, mt, r, c))),
+    Promise.all(fallidas.map((r) => pedir(m, i, 'GET', r))),
+    juntas.length
+      ? (async () => {
+          const pausa = (m.pausas.get(i) ?? 0) - Date.now();
+          if (pausa > 0) await esperar(pausa + Math.random() * 1000);
+          return leer(await arranque(juntas), juntas);
+        })()
+      : null,
   ]);
+  if (ultima) for (const r of ultima.buenas) vistas.add(r);
+  for (const r of EN_ARRANQUE) {
+    if (fallidas.includes(r)) continue; // ya contada al pedirla suelta
+    m.pantallas[vistas.has(r) ? 'bien' : 'mal']++;
+  }
+  // La segunda vez de las tarjetas que se montan dos veces.
+  for (const r of REPETIDAS) m.pantallas[vistas.has(r) ? 'bien' : 'mal']++;
 }
 
 async function escalon(modo, telefonos, ventana = 1) {
@@ -328,6 +351,7 @@ async function escalon(modo, telefonos, ventana = 1) {
     agotadas: m.agotadas,
     rutasDeAdentro: m.adentro,
     loQueVeLaPersona: m.finales,
+    datosEnPantalla: m.pantallas,
     latenciaMs: { p50: pct(ms, 50), p95: pct(ms, 95), p99: pct(ms, 99) },
     aperturaMs: { p50: pct(ap, 50), p95: pct(ap, 95), max: pct(ap, 100) },
     errores: Object.fromEntries(m.errores),
@@ -344,7 +368,7 @@ else if (orden === 'correr') {
     .map(Number)) {
     const r = await escalon(modo, n, Number(a5 ?? 1));
     console.error(
-      `${modo} ${n}: ${r.peticiones} peticiones · base ocupada ${r.baseOcupada}+${r.rutasDeAdentro.ocupada} · otros 5xx ${r.otros5xx}+${r.rutasDeAdentro.otros5xx} · agotadas ${r.agotadas} · al final bien ${r.loQueVeLaPersona.bien} mal ${r.loQueVeLaPersona.mal} · p95 ${r.latenciaMs.p95} ms · apertura p95 ${r.aperturaMs.p95} ms`,
+      `${modo} ${n}: ${r.peticiones} peticiones · base ocupada ${r.baseOcupada}+${r.rutasDeAdentro.ocupada} · otros 5xx ${r.otros5xx}+${r.rutasDeAdentro.otros5xx} · agotadas ${r.agotadas} · pantallas bien ${r.datosEnPantalla.bien} mal ${r.datosEnPantalla.mal} · p95 ${r.latenciaMs.p95} ms · apertura p95 ${r.aperturaMs.p95} ms`,
     );
     salida.push(r);
     await esperar(15_000); // que la ventana de 10 s de la base se vacíe antes del siguiente escalón

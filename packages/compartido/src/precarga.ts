@@ -8,7 +8,8 @@
  * de esas rutas, la recibe de aquí sin ir al servidor. Las pantallas no cambian.
  *
  * - Solo respuestas buenas (2xx). Una ruta que falló dentro del arranque se pide sola, como siempre.
- * - Cada respuesta sirve UNA vez y vale `MS_PRECARGA`: lo justo para el arranque.
+ * - Cada respuesta sirve UNA vez (dos, las tarjetas que se montan dos veces) y vale `MS_PRECARGA`.
+ * - Con la base ocupada, las pantallas que piden rutas del arranque se juntan en UN arranque (api.ts).
  * - Cualquier envío (POST, PUT, PATCH, DELETE) borra todo: lo que la persona hace se ve en el acto.
  * - Un servidor viejo (sin la ruta) contesta 404 y la app sigue como antes.
  */
@@ -65,7 +66,21 @@ export function rutasArranqueDriver(p: { avisoIa: string | number; desde?: strin
 export const consultaArranque = (rutas: string[]) =>
   `${RUTA_ARRANQUE}?${rutas.map((r) => `r=${encodeURIComponent(r)}`).join('&')}`;
 
-type Guardada = { hasta: number; datos: unknown };
+/**
+ * Las tarjetas de Inicio que se montan dos veces al abrir (al llegar el estado del conductor la pantalla
+ * cambia de diseño y React las vuelve a montar). Solo leen al montarse: la segunda vez, dentro de los
+ * diez segundos, reciben la misma respuesta. Las demás rutas (el viaje actual, la puerta del celular,
+ * la campana) sirven UNA vez: cuando vuelven a preguntar es porque esperan algo nuevo.
+ */
+export const RUTAS_DOS_VECES = new Set([
+  '/datos/conductor/fundador',
+  '/datos/repartidor/flota',
+  '/datos/v1/flex/conductor/invitaciones',
+  '/datos/cuentas/perfil',
+  '/datos/cuentas/yo/regalo',
+]);
+
+type Guardada = { hasta: number; datos: unknown; quedan: number };
 
 export function crearPrecarga(reloj: () => number = Date.now) {
   const guardadas = new Map<string, Guardada>();
@@ -80,23 +95,30 @@ export function crearPrecarga(reloj: () => number = Date.now) {
       for (const [ruta, r] of Object.entries(rutas)) {
         const estado = Number(r?.estado);
         if (estado >= 200 && estado < 300) {
-          guardadas.set(ruta, { hasta, datos: r.datos });
+          guardadas.set(ruta, { hasta, datos: r.datos, quedan: RUTAS_DOS_VECES.has(ruta) ? 2 : 1 });
           n++;
         }
       }
       return n;
     },
     /**
-     * La respuesta guardada de esa ruta, si todavía vale; si no, `undefined`. Sirve UNA vez: la pantalla
-     * que vuelve a preguntar (el viaje actual tras un aviso, la puerta del celular) va al servidor y
-     * nunca recibe una copia de hace unos segundos.
+     * La respuesta guardada de esa ruta, si todavía vale; si no, `undefined`. Sirve UNA vez (dos las
+     * tarjetas de `RUTAS_DOS_VECES`): la pantalla que vuelve a preguntar (el viaje actual tras un aviso,
+     * la puerta del celular) va al servidor y nunca recibe una copia de hace unos segundos.
      */
     tomar(ruta: string): { datos: unknown } | undefined {
       const g = guardadas.get(ruta);
       if (!g) return undefined;
-      guardadas.delete(ruta);
-      if (g.hasta <= reloj()) return undefined;
-      return { datos: g.datos };
+      if (g.hasta <= reloj()) {
+        guardadas.delete(ruta);
+        return undefined;
+      }
+      g.quedan--;
+      if (g.quedan <= 0) guardadas.delete(ruta);
+      // Una copia para cada pantalla: ninguna toca lo que recibe la otra (como dos respuestas de red).
+      return {
+        datos: g.quedan > 0 ? (JSON.parse(JSON.stringify(g.datos ?? null)) as unknown) : g.datos,
+      };
     },
     olvidar() {
       guardadas.clear();

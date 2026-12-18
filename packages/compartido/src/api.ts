@@ -169,6 +169,69 @@ export function crearApi(op: OpcionesApi) {
   // con la primera respuesta buena. Espera creciente con azar: el estándar para no hundir más una base
   // saturada cuando cientos de teléfonos insisten a la vez.
   let ocupadasSeguidas = 0;
+  // C-BASE-CARGA: las rutas que este teléfono pide por el arranque (solo Driver llama a `precargar`).
+  let rutasDelArranque = new Set<string>();
+  // Con la base ocupada, las pantallas que piden rutas del arranque no salen sueltas: se juntan hasta
+  // que termina la pausa del teléfono y van en UN arranque (antes, veinte pedidos sueltos por teléfono
+  // justo cuando la base estaba hundida).
+  let juntas: Map<string, { ok: (d: unknown) => void; mal: (e: unknown) => void }[]> | null = null;
+  const juntarEnArranque = (ruta: string) =>
+    new Promise<unknown>((ok, mal) => {
+      if (!juntas) {
+        const estas = new Map<string, { ok: (d: unknown) => void; mal: (e: unknown) => void }[]>();
+        juntas = estas;
+        const espera = Math.max(50, pausaHasta - Date.now() + Math.floor(Math.random() * 1000));
+        setTimeout(() => {
+          if (juntas === estas) juntas = null;
+          void salirJuntas(estas);
+        }, espera);
+      }
+      const lista = juntas.get(ruta) ?? [];
+      lista.push({ ok, mal });
+      juntas.set(ruta, lista);
+    });
+  async function salirJuntas(
+    estas: Map<string, { ok: (d: unknown) => void; mal: (e: unknown) => void }[]>,
+  ) {
+    let respuesta: unknown;
+    try {
+      respuesta = await pedir<unknown>('GET', consultaArranque([...estas.keys()]));
+    } catch (e) {
+      // Un servidor sin la ruta: cada pantalla vuelve a pedir lo suyo, como antes.
+      if (e instanceof ErrorApi && e.estado === 404) {
+        rutasDelArranque = new Set();
+        for (const [ruta, l] of estas)
+          for (const w of l) pedir<unknown>('GET', ruta).then(w.ok, w.mal);
+      } else for (const l of estas.values()) for (const w of l) w.mal(e);
+      return;
+    }
+    const rutas = new Map(
+      Object.entries(
+        (respuesta as { rutas?: Record<string, { estado?: unknown; datos?: unknown }> })?.rutas ??
+          {},
+      ),
+    );
+    for (const [ruta, l] of estas) {
+      const r = rutas.get(ruta);
+      const estado = Number(r?.estado);
+      if (esBaseOcupadaRespuesta(estado, r?.datos)) pausar();
+      for (const w of l) {
+        if (estado >= 200 && estado < 300)
+          w.ok(JSON.parse(JSON.stringify(r?.datos ?? null)) as unknown);
+        else {
+          const d = (r?.datos ?? {}) as { error?: string; campo?: string };
+          w.mal(
+            new ErrorApi(
+              d.error ?? 'Error',
+              estado || 0,
+              d.campo,
+              r?.datos as Record<string, unknown>,
+            ),
+          );
+        }
+      }
+    }
+  }
   const pausar = () => {
     ocupadasSeguidas++;
     const espera = Math.min(PAUSA_MAXIMA_MS, esperaBaseOcupada() * 2 ** (ocupadasSeguidas - 1));
@@ -195,6 +258,8 @@ export function crearApi(op: OpcionesApi) {
         const llego = precarga.tomar(ruta);
         if (llego) return llego.datos as T;
       }
+      if (ocupadasSeguidas > 0 && rutasDelArranque.has(ruta) && !extra?.senal)
+        return (await juntarEnArranque(ruta)) as T;
       const pausa = pausaHasta - Date.now();
       if (pausa > 0 && !extra?.senal?.aborted)
         await new Promise((r) => setTimeout(r, pausa + Math.floor(Math.random() * 1000)));
@@ -488,6 +553,7 @@ export function crearApi(op: OpcionesApi) {
    * con un servidor viejo o sin red, devuelve 0 y cada pantalla pide lo suyo como antes.
    */
   async function precargar(rutas: string[]): Promise<number> {
+    rutasDelArranque = new Set(rutas);
     const una = async (lista: string[]) => {
       const r = await pedir<unknown>('GET', consultaArranque(lista));
       return { guardadas: precarga.guardar(r), ocupadas: rutasOcupadas(r) };
@@ -509,7 +575,11 @@ export function crearApi(op: OpcionesApi) {
           faltan = r.ocupadas;
         } catch (e) {
           // El arranque entero volvió ocupado: se repite todo en la ronda siguiente.
-          if (!(e instanceof ErrorApi && esBaseOcupadaRespuesta(e.estado, e.datos))) break;
+          if (!(e instanceof ErrorApi && esBaseOcupadaRespuesta(e.estado, e.datos))) {
+            // Un servidor viejo (sin la ruta): nada se junta, cada pantalla pide lo suyo.
+            if (e instanceof ErrorApi && e.estado === 404) rutasDelArranque = new Set();
+            break;
+          }
         }
       }
       return guardadas;

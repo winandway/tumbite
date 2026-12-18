@@ -207,4 +207,67 @@ describe('C-BASE-CARGA · la precarga del arranque de Driver', () => {
     expect(Math.max(...huecos)).toBeGreaterThanOrEqual(8000);
     vi.restoreAllMocks();
   });
+
+  it('con la base ocupada, las pantallas que piden rutas del arranque van juntas en UNA petición', async () => {
+    vi.useFakeTimers();
+    vi.spyOn(Math, 'random').mockReturnValue(0);
+    const pedidos: string[] = [];
+    let ocupada = true;
+    const api = crearApi({
+      base: '',
+      fetch: async (u) => {
+        const url = new URL(String(u), 'https://x.test');
+        pedidos.push(url.pathname);
+        if (ocupada)
+          return new Response(JSON.stringify({ codigo: 'base_ocupada', error: 'ocupada' }), {
+            status: 503,
+          });
+        const rutas = Object.fromEntries(
+          url.searchParams.getAll('r').map((r) => [r, { estado: 200, datos: { ruta: r } }]),
+        );
+        return new Response(JSON.stringify({ rutas }), { status: 200 });
+      },
+    });
+    const arranque = api.precargar([
+      '/datos/billetera',
+      '/datos/repartidor/estado',
+      '/datos/repartidor/avisos',
+    ]);
+    await vi.advanceTimersByTimeAsync(120_000);
+    expect(await arranque).toBe(0);
+    pedidos.length = 0;
+    ocupada = false;
+    // Tres pantallas a la vez, con la base todavía «ocupada» para este teléfono: un solo pedido.
+    const tres = Promise.all([
+      api.pedir('GET', '/datos/billetera'),
+      api.pedir('GET', '/datos/repartidor/estado'),
+      api.pedir('GET', '/datos/repartidor/avisos'),
+    ]);
+    await vi.advanceTimersByTimeAsync(60_000);
+    expect(await tres).toEqual([
+      { ruta: '/datos/billetera' },
+      { ruta: '/datos/repartidor/estado' },
+      { ruta: '/datos/repartidor/avisos' },
+    ]);
+    expect(pedidos).toEqual([RUTA_ARRANQUE]);
+    // Con la base ya bien, cada pantalla vuelve a pedir lo suyo, como siempre.
+    await api.pedir('GET', '/datos/billetera');
+    expect(pedidos).toEqual([RUTA_ARRANQUE, '/datos/billetera']);
+    vi.restoreAllMocks();
+  });
+
+  it('las tarjetas que se montan dos veces reciben la precarga dos veces; lo demás, una', () => {
+    const p = crearPrecarga(() => 0);
+    p.guardar({
+      rutas: {
+        '/datos/conductor/fundador': { estado: 200, datos: { fundador: null } },
+        '/datos/conductor/operaciones/actual': { estado: 200, datos: { operacion: null } },
+      },
+    });
+    expect(p.tomar('/datos/conductor/fundador')).toEqual({ datos: { fundador: null } });
+    expect(p.tomar('/datos/conductor/fundador')).toEqual({ datos: { fundador: null } });
+    expect(p.tomar('/datos/conductor/fundador')).toBeUndefined();
+    expect(p.tomar('/datos/conductor/operaciones/actual')).toEqual({ datos: { operacion: null } });
+    expect(p.tomar('/datos/conductor/operaciones/actual')).toBeUndefined();
+  });
 });
