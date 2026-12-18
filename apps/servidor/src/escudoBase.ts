@@ -294,10 +294,11 @@ export const COMPLETO_CALIENTE_MS = 300_000;
 /**
  * La calma dura más que el calor y se suelta de a poco (prueba de carga del 18 dic: con la calma de solo
  * 20 s, los 300 teléfonos volvían juntos a preguntar cada 5 s y la base se saturaba otra vez, una y otra
- * vez). Hasta 90 s después de la última saturación: cada 15 s; hasta 3 min: cada 10 s; después, normal.
+ * vez). Hasta 90 s después de la última saturación: cada 15 s; hasta 10 min: cada 10 s (con 300 teléfonos,
+ * cada 10 s la base quedó limpia y cada 5 s volvía a saturarse); después, normal. Sin saturaciones, nada cambia.
  */
 export const MS_CALMA = 90_000;
-export const MS_CALMA_MEDIA = 180_000;
+export const MS_CALMA_MEDIA = 600_000;
 export const CADA_MS_MEDIA = 10_000;
 export const COMPLETO_MEDIA_MS = 120_000;
 /** El ritmo de la pregunta corta según cuánto hace de la última saturación; null = el de siempre. */

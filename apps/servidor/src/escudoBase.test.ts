@@ -158,12 +158,15 @@ describe('C-ESCUDO-BASE · con la base saturada', () => {
     ahora += 60_000;
     const r1 = await m.llamar('GET', '/datos/pregunta-corta?app=driver', undefined, rep.token);
     expect(r1.datos.cadaMs).toBe(15_000);
-    // …después cada 10 s hasta los 3 minutos…
+    // …después cada 10 s hasta los 10 minutos…
     ahora += 60_000;
     const r2 = await m.llamar('GET', '/datos/pregunta-corta?app=driver', undefined, rep.token);
     expect(r2.datos).toMatchObject({ cadaMs: 10_000, completoCadaMs: 120_000 });
+    ahora += 400_000;
+    const r2b = await m.llamar('GET', '/datos/pregunta-corta?app=driver', undefined, rep.token);
+    expect(r2b.datos.cadaMs).toBe(10_000);
     // …y después, el ritmo de siempre.
-    ahora += 61_000;
+    ahora += 81_000;
     const r3 = await m.llamar('GET', '/datos/pregunta-corta?app=driver', undefined, rep.token);
     expect(r3.datos.cadaMs).toBe(5000);
   }, 120_000);
