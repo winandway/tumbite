@@ -32,6 +32,15 @@ export async function replicarGlobales(central: D1Database, celda: D1Database): 
   );
   const huellaCentral = JSON.stringify([filasCentral.map((r) => r.results), globales]);
   if (ultimaHuella.get(celda) === huellaCentral) return 0;
+  // C-REPLICA-SIN-EQUIPO (18 dic 2026): una columna de un catálogo que nombra algo que NO es catálogo
+  // (quién del equipo lo editó, que vive solo en la central) no viaja al estado: si viajara, su llave
+  // foránea fallaría allí y la tabla entera se quedaría vieja (Valencia sin servicios ni tarifas al día).
+  // Si esa columna es obligatoria, la fila solo viaja cuando lo que nombra existe en el estado.
+  const obligatorias = await central.batch(
+    tablas.map((n) =>
+      central.prepare(`SELECT name, "notnull" AS nn FROM pragma_table_info(?)`).bind(n),
+    ),
+  );
   let escritas = 0;
   let fallos = 0;
   // Primero lo que sobra, de los hijos a los padres; después lo nuevo o cambiado, de los padres a los hijos.
@@ -39,7 +48,23 @@ export async function replicarGlobales(central: D1Database, celda: D1Database): 
   for (const [i, nombre] of tablas.entries()) {
     const t = enCentral.get(nombre)!;
     const td = enCelda.get(nombre)!;
-    const comun = { ...t, columnas: t.columnas.filter((c) => td.columnas.includes(c)) };
+    const exige = new Set(
+      ((obligatorias.at(i)?.results ?? []) as { name: string; nn: number }[])
+        .filter((c) => c.nn)
+        .map((c) => c.name),
+    );
+    const afuera = t.referencias.filter((r) => !TABLAS_GLOBALES.includes(r.tabla));
+    // Solo «quién lo hizo» (una persona, opcional) se queda fuera; cualquier otra referencia cambia lo
+    // que la fila significa (una política de UNA empresa no puede llegar como política general), así
+    // que la fila espera a que eso exista en el estado.
+    const sinViajar = new Set(
+      afuera.filter((r) => r.tabla === 'usuarios' && !exige.has(r.columna)).map((r) => r.columna),
+    );
+    const comun = {
+      ...t,
+      columnas: t.columnas.filter((c) => td.columnas.includes(c) && !sinViajar.has(c)),
+    };
+    const exigidas = afuera.filter((r) => !sinViajar.has(r.columna));
     const filas = filasCentral.at(i)?.results ?? [];
     const llaveDe = (f: Record<string, unknown>) =>
       comun.llave.length === 1
@@ -54,7 +79,31 @@ export async function replicarGlobales(central: D1Database, celda: D1Database): 
     const deCentral = new Map(filas.map((f) => [llaveDe(f), texto(f)]));
     const deCelda = new Map(enLaCelda.results.map((f) => [llaveDe(f), texto(f)]));
     const sobran = [...deCelda.keys()].filter((k) => !deCentral.has(k));
-    const cambian = filas.filter((f) => deCelda.get(llaveDe(f)) !== deCentral.get(llaveDe(f)));
+    let cambian = filas.filter((f) => deCelda.get(llaveDe(f)) !== deCentral.get(llaveDe(f)));
+    // Una referencia obligatoria a algo que no es catálogo: solo lo que existe en el estado.
+    for (const r of exigidas) {
+      if (!cambian.length) break;
+      const valores = [
+        ...new Set(cambian.map((f) => Reflect.get(f, r.columna)).filter((v) => v != null)),
+      ];
+      const { results } = await celda
+        .prepare(
+          `SELECT "${r.columnaDestino}" AS v FROM "${r.tabla}" WHERE "${r.columnaDestino}" IN (SELECT value FROM json_each(?))`,
+        )
+        .bind(JSON.stringify(valores))
+        .all<{ v: unknown }>()
+        .catch((e: unknown) => {
+          // No se calla: la vuelta siguiente lo intenta otra vez (sin huella nueva).
+          console.error(`réplica: no se pudo mirar ${r.tabla} para ${nombre} en el estado`, e);
+          fallos++;
+          return { results: [] as { v: unknown }[] };
+        });
+      const hay = new Set(results.map((x) => x.v));
+      cambian = cambian.filter((f) => {
+        const v = Reflect.get(f, r.columna);
+        return v == null || hay.has(v);
+      });
+    }
     if (sobran.length || cambian.length) cambios.push({ nombre, comun, sobran, cambian });
   }
   const intentar = async (nombre: string, hacer: () => Promise<number>) => {

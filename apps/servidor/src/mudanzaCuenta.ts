@@ -32,8 +32,12 @@ import {
  * 6. BARRIDO: si en el medio entró dinero a su nombre en el origen, se muda también (nunca queda partido).
  */
 
-/** Tablas con zona que son de la PERSONA, no del lugar: viajan con ella. */
-const PERFIL_CON_ZONA: ReadonlySet<string> = new Set(['repartidores']);
+/**
+ * Tablas con zona que son de la PERSONA, no del lugar: viajan con ella. La cuenta misma (usuarios) tiene
+ * zona y es la primera: si contara como «del lugar», todo lo que cuelga de ella (su identidad, su
+ * vehículo, sus documentos) se quedaría atrás y el conductor no podría conectarse donde llega.
+ */
+const PERFIL_CON_ZONA: ReadonlySet<string> = new Set(['usuarios', 'repartidores']);
 
 /**
  * Cuentas que NO viajan: las que manejan algo del lugar (un comercio, una zona de Gerente, un equipo, un
@@ -84,8 +88,11 @@ const poner = (m: Filas, n: string, k: string, f: Record<string, unknown>) => {
   m.set(n, s);
 };
 
-/** ¿Esta cuenta puede viajar? (no maneja nada del lugar y no es del equipo). */
-export async function puedeViajar(db: D1Database, cuentaId: string): Promise<boolean> {
+/** Por qué una cuenta no viaja (null = puede viajar). */
+export type NoViaja = 'no_existe' | 'reflejo' | 'papel' | 'maneja_un_lugar' | 'en_curso';
+
+/** ¿Esta cuenta puede viajar? (no maneja nada del lugar, no es del equipo y no tiene nada en curso). */
+export async function porQueNoViaja(db: D1Database, cuentaId: string): Promise<NoViaja | null> {
   const hay = new Set(
     (
       await db
@@ -96,25 +103,30 @@ export async function puedeViajar(db: D1Database, cuentaId: string): Promise<boo
   const anclas = ANCLAS_DE_LA_CUENTA.filter(([t]) => hay.has(t));
   const r = await db.batch([
     db.prepare('SELECT rol, clave_hash FROM usuarios WHERE id = ?').bind(cuentaId),
+    // Con un viaje o pedido en curso no se muda: termina donde empezó.
+    db
+      .prepare(
+        `SELECT 1 AS si FROM operaciones WHERE (cliente_id = ?1 OR conductor_id = ?1)
+           AND estado_general IN ('pago_pendiente', 'buscando', 'asignada', 'en_curso') LIMIT 1`,
+      )
+      .bind(cuentaId),
     ...anclas.map(([t, c]) =>
       db
         .prepare(`SELECT 1 AS si FROM ${comillas(t)} WHERE ${comillas(c)} = ? LIMIT 1`)
         .bind(cuentaId),
     ),
   ]);
-  const u = r[0]?.results?.[0] as { rol?: string; clave_hash?: string } | undefined;
-  if (!u || u.clave_hash === '!reflejo') return false;
-  if (u.rol !== 'cliente' && u.rol !== 'repartidor') return false;
-  if (!r.slice(1).every((x) => !x.results?.length)) return false;
-  // Con un viaje o pedido en curso no se muda: termina donde empezó.
-  const enCurso = await db
-    .prepare(
-      `SELECT 1 AS si FROM operaciones WHERE (cliente_id = ?1 OR conductor_id = ?1)
-         AND estado_general IN ('pago_pendiente', 'buscando', 'asignada', 'en_curso') LIMIT 1`,
-    )
-    .bind(cuentaId)
-    .first<{ si: number }>();
-  return !enCurso;
+  const u = r.at(0)?.results?.[0] as { rol?: string; clave_hash?: string } | undefined;
+  if (!u) return 'no_existe';
+  if (u.clave_hash === '!reflejo') return 'reflejo';
+  if (u.rol !== 'cliente' && u.rol !== 'repartidor') return 'papel';
+  if (!r.slice(2).every((x) => !x.results?.length)) return 'maneja_un_lugar';
+  if (r.at(1)?.results?.length) return 'en_curso';
+  return null;
+}
+
+export async function puedeViajar(db: D1Database, cuentaId: string): Promise<boolean> {
+  return (await porQueNoViaja(db, cuentaId)) === null;
 }
 
 /**
@@ -137,6 +149,8 @@ export async function planDeCuenta(origen: D1Database, cuentaId: string): Promis
     .bind(cuentaId)
     .first<Record<string, unknown>>();
   if (!yo) throw new Error('la cuenta no está en esa base');
+  // Un reflejo nunca se muda: pisaría la cuenta de verdad con una sin clave.
+  if (yo.clave_hash === '!reflejo') throw new Error('la cuenta ya no vive en esa base');
   poner(mudar, 'usuarios', cuentaId, yo);
 
   // ¿Esta fila es de la cuenta? Dinero: solo su columna de cuenta. Con zona (y no es perfil): del lugar.

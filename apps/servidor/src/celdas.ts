@@ -1,5 +1,6 @@
 import { entornoDeHost } from '@tumbite/compartido';
 import { conReintentoOcupada } from './baseOcupada';
+import { enIdiomaDePeticion, idiomaDeLaPeticion } from './mensajesEn';
 import { ErrorDatos } from './validar';
 import { TERRITORIOS_VE, type TerritorioVE, territorioDeRegion } from './territorios';
 import { celdasEnPausa, respuestaEnPausa, rutaSiempreAbierta } from './pausaEstados';
@@ -107,11 +108,13 @@ export function celdaDeZona(
 
 /**
  * C-VIAJE-EN-SU-ESTADO (16 dic 2026, plan territorial V4.1: «pedidos y viajes se guardan en el
- * territorio donde empieza la operación») — Venezuela. Un viaje o un pedido vive en la base del
- * estado donde EMPIEZA, que es donde están sus conductores. Mientras no exista el modo visitante, la
- * petición la atiende la base de la cuenta: si la operación empieza en otro estado (con alguno de los
- * dos encendido), se dice con un aviso claro en vez de dejar un viaje que ningún conductor vería.
- * Con todos los estados apagados no cambia nada.
+ * territorio donde empieza la operación») y C-MODO-VISITANTE (18 dic 2026) — Venezuela y todos. Un
+ * viaje o un pedido vive en la base del estado donde EMPIEZA, que es donde están sus conductores.
+ * La entrada ya llevó la cuenta a esa base (la cuenta viaja con la persona); si esta guardia salta, es
+ * que la cuenta todavía no alcanzó a llegar (la mudanza falló o va en camino). Nunca se le dice a nadie
+ * que pida «en el estado de su cuenta» (eso era el 409 «fuera_de_su_estado», retirado): se le pide
+ * reintentar en unos segundos y el reintento vuelve a pasar por la entrada, que la lleva. Así nunca nace
+ * un viaje que ningún conductor del lugar vería. Con todos los estados apagados no cambia nada.
  */
 export async function exigirOperacionEnSuEstado(env: Env, zonaId: string): Promise<void> {
   const encendidas = celdasEncendidas(env);
@@ -120,12 +123,14 @@ export async function exigirOperacionEnSuEstado(env: Env, zonaId: string): Promi
   const destino = deLaZona && encendidas.has(deLaZona) ? deLaZona : null;
   const atiende = env.CELDA && encendidas.has(env.CELDA as Celda) ? env.CELDA : null;
   if (destino === atiende) return;
-  throw new ErrorDatos(
-    'Esa dirección está en otro estado. Por ahora los viajes y pedidos se piden en el estado de tu cuenta.',
-    'fuera_de_su_estado',
-    409,
+  console.error(
+    `celdas: la operación de ${zonaId} llegó a ${atiende ?? EN_LA_CENTRAL} y no a ${destino ?? EN_LA_CENTRAL}; se pide reintentar`,
   );
+  throw new ErrorDatos(MENSAJE_CUENTA_EN_CAMINO, 'zona', 503, CODIGO_CUENTA_EN_CAMINO);
 }
+export const CODIGO_CUENTA_EN_CAMINO = 'cuenta_en_camino';
+export const MENSAJE_CUENTA_EN_CAMINO =
+  'Estamos preparando tu cuenta en esta ciudad. Intenta de nuevo en unos segundos.';
 
 /** C-TERRITORIOS-VE: zona → estado de todo el catálogo de la central, con memoria de 5 minutos. */
 let catalogo: { mapa: Map<string, string | null>; hasta: number } | null = null;
@@ -640,7 +645,7 @@ export function conBasesConReintento(env: Env): Env {
  * por token y por instancia (con memoria: 10 minutos si se mudó, 20 segundos si no); y ninguna mientras
  * no haya ninguna sesión mudada (eso se mira cada 15 segundos).
  */
-const SESIONES_MUDADAS = new Map<string, { celda: Celda | null; hasta: number }>();
+const SESIONES_MUDADAS = new Map<string, { celda: Celda | null | undefined; hasta: number }>();
 let haySesionesMudadas: { si: boolean; hasta: number } | null = null;
 const MS_SESION_MUDADA = 600_000;
 const MS_SESION_NO_MUDADA = 20_000;
@@ -651,47 +656,165 @@ export function olvidarSesionesMudadas() {
   haySesionesMudadas = null;
 }
 
-async function celdaDeSesionMudada(env: Env, token: string): Promise<Celda | null> {
+/**
+ * Dónde vive la sesión de un token según la central: una celda, `null` (la central) o `undefined` (la
+ * central no sabe nada: manda el prefijo del token). Un estado apagado no recibe a nadie: cae en la central.
+ */
+async function sesionSegunLaCentral(
+  env: Env,
+  token: string,
+  sinMemoria = false,
+): Promise<Celda | null | undefined> {
   try {
-    const celda = await buscarSesionMudada(env, token);
-    // Un estado apagado no recibe a nadie: el token cae en la central y la persona vuelve a entrar.
-    return celda && celdasEncendidas(env).has(celda) ? celda : null;
+    const r = await buscarSesionMudada(env, token, sinMemoria);
+    if (r === undefined) return undefined;
+    return r && celdasEncendidas(env).has(r) ? r : null;
   } catch (e) {
     console.error('celdas: no se pudo mirar la sesión mudada', e);
-    return null;
+    return undefined;
   }
 }
 
-async function buscarSesionMudada(env: Env, token: string): Promise<Celda | null> {
+const huellaDeToken = async (token: string) =>
+  Array.from(
+    new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(token))),
+    (b) => b.toString(16).padStart(2, '0'),
+  ).join('');
+
+/** C-MODO-VISITANTE: la central anota 'CENTRAL' cuando una cuenta vuelve a la base principal. */
+const EN_LA_CENTRAL = 'CENTRAL';
+
+async function buscarSesionMudada(
+  env: Env,
+  token: string,
+  sinMemoria = false,
+): Promise<Celda | null | undefined> {
   const db = env.DB;
-  if (!db) return null;
+  if (!db) return undefined;
   const ahora = Date.now();
-  if (!haySesionesMudadas || haySesionesMudadas.hasta < ahora) {
+  if (sinMemoria || !haySesionesMudadas || haySesionesMudadas.hasta < ahora) {
     const f = await db
       .prepare('SELECT EXISTS(SELECT 1 FROM sesiones_en_celda) AS si')
       .first<{ si: number }>()
       .catch(() => null);
     haySesionesMudadas = { si: Boolean(f?.si), hasta: ahora + MS_HAY_MUDADAS };
   }
-  if (!haySesionesMudadas.si) return null;
-  const id = Array.from(
-    new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(token))),
-    (b) => b.toString(16).padStart(2, '0'),
-  ).join('');
+  if (!haySesionesMudadas.si) return undefined;
+  const id = await huellaDeToken(token);
   const guardada = SESIONES_MUDADAS.get(id);
-  if (guardada && guardada.hasta > ahora) return guardada.celda;
+  if (!sinMemoria && guardada && guardada.hasta > ahora) return guardada.celda;
   const f = await db
     .prepare('SELECT celda FROM sesiones_en_celda WHERE id = ?')
     .bind(id)
     .first<{ celda: string }>()
     .catch(() => null);
-  const celda = f && tieneCelda(f.celda) ? f.celda : null;
+  const celda: Celda | null | undefined = !f
+    ? undefined
+    : f.celda === EN_LA_CENTRAL
+      ? null
+      : tieneCelda(f.celda)
+        ? f.celda
+        : undefined;
   if (SESIONES_MUDADAS.size > 50_000) SESIONES_MUDADAS.clear();
   SESIONES_MUDADAS.set(id, {
     celda,
-    hasta: ahora + (celda ? MS_SESION_MUDADA : MS_SESION_NO_MUDADA),
+    hasta: ahora + (celda === undefined ? MS_SESION_NO_MUDADA : MS_SESION_MUDADA),
   });
   return celda;
+}
+
+/**
+ * C-MODO-VISITANTE (18 dic 2026, orden de Richard): rutas donde la persona dice DÓNDE está (el punto de
+ * recogida de un viaje, la ubicación del conductor al conectarse). Si es otro estado, su cuenta viaja
+ * allí antes de atenderla: el viaje nace en la base del estado donde empieza y lo ven sus conductores; el
+ * conductor recibe las ofertas del estado donde se conecta. Su dinero viaja con ella (una sola base).
+ */
+const RUTAS_QUE_LLEVAN_LA_CUENTA: ReadonlyMap<string, (c: unknown) => [unknown, unknown]> = new Map(
+  [
+    [
+      '/datos/viajes/cotizar',
+      (c: unknown) => {
+        const o = (c as { origen?: { lat?: unknown; lng?: unknown } } | null)?.origen;
+        return [o?.lat, o?.lng];
+      },
+    ],
+    [
+      '/datos/repartidor/conectar',
+      (c: unknown) => [(c as { lat?: unknown } | null)?.lat, (c as { lng?: unknown } | null)?.lng],
+    ],
+  ],
+);
+
+/** La base (celda encendida o `null` = la central) del lugar que dice el cuerpo; `undefined` sin lugar. */
+async function celdaDelLugar(req: Request, env: Env): Promise<Celda | null | undefined> {
+  const leer = RUTAS_QUE_LLEVAN_LA_CUENTA.get(new URL(req.url).pathname);
+  if (req.method !== 'POST' || !leer || !env.DB) return undefined;
+  const [lat, lng] = leer(
+    await req
+      .clone()
+      .json()
+      .catch(() => null),
+  );
+  if (typeof lat !== 'number' || typeof lng !== 'number') return undefined;
+  const { zonaPara } = await import('./rutas/zonas');
+  const zona = await zonaPara(env.DB, lat, lng).catch((e: unknown) => {
+    console.error('celdas: no se pudo ubicar el lugar de la petición', e);
+    return null;
+  });
+  if (!zona) return undefined;
+  const celda = await celdaDeZonaConCatalogo(env, zona.id);
+  return celda && celdasEncendidas(env).has(celda) ? celda : null;
+}
+
+/** Mensajes de las pocas cuentas que no viajan (el resto viaja sin que nadie lo note). */
+/** Lo que se le dice a una cuenta que no viaja (en inglés en MENSAJES_EN_VISITANTE). */
+const NO_VIAJA = new Map<string, string>([
+  [
+    'en_curso',
+    'Tienes un viaje o pedido en curso en otra ciudad. Termínalo y vuelve a pedir aquí.',
+  ],
+  [
+    'maneja_un_lugar',
+    'Tu cuenta administra un comercio o una zona de otro estado. Para pedir aquí, usa una cuenta de cliente.',
+  ],
+  [
+    'papel',
+    'Esta cuenta es de un comercio o del equipo de Divoox y no pide viajes. Para pedir aquí, usa una cuenta de cliente.',
+  ],
+]);
+
+/**
+ * Lleva la cuenta del token de una base a otra. Devuelve la base donde queda la sesión, o un error para
+ * la persona. Si la cuenta ya se mudó (otra petición suya la llevó), sigue a donde está.
+ */
+async function llevarLaCuenta(
+  env: Env,
+  token: string,
+  desde: Celda | null,
+  hacia: Celda | null,
+): Promise<{ celda: Celda | null } | { error: string; codigo: string } | null> {
+  const origen = desde ? baseDeCelda(env, desde) : env.DB;
+  const destino = hacia ? baseDeCelda(env, hacia) : env.DB;
+  if (!origen || !destino || !env.DB) return null;
+  const id = await huellaDeToken(token);
+  const fila = await origen
+    .prepare("SELECT usuario_id FROM sesiones WHERE id = ? AND expira_en > datetime('now')")
+    .bind(id)
+    .first<{ usuario_id: string }>();
+  // Sin sesión aquí: la app responde 401 y, si vive en otra base, el reintento de abajo la encuentra.
+  if (!fila) return null;
+  const { mudarCuenta, porQueNoViaja } = await import('./mudanzaCuenta');
+  const motivo = await porQueNoViaja(origen, fila.usuario_id);
+  if (motivo === 'reflejo' || motivo === 'no_existe') return null;
+  if (motivo)
+    return { error: NO_VIAJA.get(motivo) ?? NO_VIAJA.get('papel')!, codigo: 'cuenta_no_viaja' };
+  const r = await mudarCuenta({ central: env.DB, origen, destino }, fila.usuario_id, hacia);
+  console.warn(
+    `celdas: la cuenta viajó de ${desde ?? EN_LA_CENTRAL} a ${hacia ?? EN_LA_CENTRAL} (${r.filas} filas, ${r.sesiones} sesiones, ${r.ms} ms)`,
+  );
+  SESIONES_MUDADAS.set(id, { celda: hacia, hasta: Date.now() + MS_SESION_MUDADA });
+  haySesionesMudadas = { si: true, hasta: Date.now() + MS_HAY_MUDADAS };
+  return { celda: hacia };
 }
 
 /** La entrada del Worker: elige la celda y le pasa la petición a la app. */
@@ -718,13 +841,41 @@ export function crearEntrada(app: AppFetch) {
           (destino.datos ? null : await celdaDelRegistro(req, env));
         if (otra) destino.sesion = destino.datos = otra;
       } else {
-        // C-SESION-VIAJA-CON-LA-CUENTA: un token viejo de una cuenta mudada va a su estado.
-        const token = tokenDe(req);
-        if (token && !destino.sesion && !celdaDelToken(token)) {
-          const mudada = await celdaDeSesionMudada(env, token);
-          if (mudada) {
-            destino.sesion = mudada;
-            if (!req.headers.get(CABECERA_CELDA)) destino.datos = mudada;
+        // C-SESION-VIAJA-CON-LA-CUENTA y C-MODO-VISITANTE: la central sabe dónde vive la sesión de una
+        // cuenta mudada (por la mudanza de su estado o porque viajó); manda antes que el prefijo.
+        const token = tokenDe(req)!;
+        const mudada = await sesionSegunLaCentral(env, token);
+        if (mudada !== undefined) {
+          destino.sesion = mudada;
+          if (!req.headers.get(CABECERA_CELDA)) destino.datos = mudada;
+        }
+        // C-MODO-VISITANTE: pide o se conecta en otro estado → su cuenta viaja allí primero.
+        if (!req.headers.get(CABECERA_CELDA)) {
+          const lugar = await celdaDelLugar(req, env);
+          const aqui =
+            destino.sesion && celdasEncendidas(env).has(destino.sesion) ? destino.sesion : null;
+          if (lugar !== undefined && lugar !== aqui) {
+            const r = await llevarLaCuenta(env, token, aqui, lugar).catch((e: unknown) => {
+              // Si la mudanza falla, nada se quitó del origen: se atiende donde vive (como hoy).
+              console.error('celdas: la cuenta no pudo viajar; se atiende donde vive', e);
+              return null;
+            });
+            if (r && 'error' in r)
+              return new Response(
+                JSON.stringify({
+                  error: enIdiomaDePeticion(
+                    r.error,
+                    idiomaDeLaPeticion((n) => req.headers.get(n) ?? undefined),
+                  ),
+                  codigo: r.codigo,
+                  campo: null,
+                }),
+                {
+                  status: 409,
+                  headers: { 'content-type': 'application/json; charset=utf-8' },
+                },
+              );
+            if (r) destino.sesion = destino.datos = r.celda;
           }
         }
         if (destino.todas && RUTAS_QUE_SE_JUNTAN.test(ruta))
@@ -741,7 +892,20 @@ export function crearEntrada(app: AppFetch) {
         return noDisponible();
       }
       // C-BASE-OCUPADA: toda base de la petición repite UNA vez la lectura que choca con la saturación.
-      return app.fetch(req, conBasesConReintento(r.env), ctx);
+      const token = tokenDe(req);
+      const copia = token ? req.clone() : null;
+      const res = await app.fetch(req, conBasesConReintento(r.env), ctx);
+      // C-MODO-VISITANTE: la cuenta pudo viajar hace un momento y esta instancia recordaba la base vieja.
+      // Un 401 con token mira la central sin memoria y, si la sesión vive en otra base, repite allí.
+      if (res.status !== 401 || !copia || !token) return res;
+      const ahora = await sesionSegunLaCentral(env, token, true);
+      if (ahora === undefined || ahora === destino.sesion) return res;
+      const otra = envDeDestino(env, {
+        sesion: ahora,
+        datos: req.headers.get(CABECERA_CELDA) ? destino.datos : ahora,
+      });
+      if ('error' in otra) return res;
+      return app.fetch(copia, conBasesConReintento(otra.env), ctx);
     },
   };
 }

@@ -94,6 +94,21 @@ export const DINERO_DE_LA_CUENTA: ReadonlyMap<string, string> = new Map([
 export const TABLAS_GLOBALES: readonly string[] = [
   // Catálogos de toda la plataforma.
   'servicios',
+  // C-SERVICIOS-DESDE-LA-CENTRAL (18 dic 2026): qué servicios atiende este código lo decide SOLO la
+  // central (con las aperturas por país) y llega a cada estado por la réplica. Si cada estado lo
+  // calculara en su arranque, lo haría antes de tener las aperturas y Moto saldría «próximamente».
+  'servicios_implementados',
+  // C-CATALOGOS-FIJOS-EN-EL-ESTADO (18 dic 2026): lo que siembra schema.sql (que corre solo en la
+  // central) y lo que el equipo configura desde la central. Sin ellas, la base de un estado nace sin
+  // transiciones y ningún conductor puede aceptar un viaje ni un pedido.
+  'transiciones_viaje',
+  'transiciones_pedido',
+  'transiciones_paquete',
+  'transiciones_ruta_flex',
+  'servicio_requisitos',
+  'servicio_vehiculo_requisitos',
+  'politicas_financieras',
+  'quien_paga_viajes',
   'servicio_vehiculos',
   'requisitos_def',
   'politica_requisitos',
@@ -133,6 +148,8 @@ export const CONFIG_GLOBAL: readonly RegExp[] = [
   /^bono_bienvenida_/,
   /^cedula-para-empezar:/,
   /^edad_repartidor_por_estado$/,
+  // C-CATALOGOS-FIJOS-EN-EL-ESTADO: la comisión de la flota se cobra en el estado donde termina el viaje.
+  /^flota_cobro_desde$/,
   /^gerente_oficial:/,
   /^pais:/,
   /^pasajeros_pais:/,

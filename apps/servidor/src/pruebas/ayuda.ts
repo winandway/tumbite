@@ -1,6 +1,8 @@
 import { VERSION_PERMISO_IA_CHAT } from '@tumbite/compartido';
 import { VERSION_AVISO_IA } from '../avisoIaVersion';
 import { app } from '../app';
+import { crearEntrada } from '../celdas';
+import type { Env } from '../env';
 import { olvidarVistasEquipo } from '../equipoLider';
 import { crearBasePruebas } from './d1';
 import { crearAlmacenPruebas } from './r2';
@@ -19,9 +21,31 @@ export const FOTO_PRUEBA = new Uint8Array([
  */
 export function mundo(
   extraDado: Record<string, unknown> = {},
-  opciones: { host?: string; envolver?: (db: D1Database) => D1Database } = {},
+  opciones: {
+    host?: string;
+    envolver?: (db: D1Database) => D1Database;
+    /**
+     * C-MODO-VISITANTE: las llamadas entran por la ENTRADA del Worker (la que elige la base de cada
+     * estado), como en producción. Las bases de los estados van en `extraDado` (DB_VE_CARABOBO…).
+     */
+    entrada?: boolean;
+  } = {},
 ) {
   const origen = opciones.host ? `https://${opciones.host}` : '';
+  const porLaEntrada = opciones.entrada ? crearEntrada(app) : null;
+  const pedir = (
+    url: string,
+    init: RequestInit,
+    env: Record<string, unknown>,
+    ctx?: ExecutionContext,
+  ) =>
+    porLaEntrada
+      ? porLaEntrada.fetch(
+          new Request(url.startsWith('http') ? url : `http://localhost${url}`, init),
+          env as unknown as Env,
+          ctx as ExecutionContext,
+        )
+      : app.request(url, init, env, ctx);
   const DB = crearBasePruebas();
   // C-LECTURAS-POR-PETICION: el servidor puede recibir la base envuelta (para medir lo que lee);
   // `DB` sigue siendo la cruda, para preparar la prueba sin contar.
@@ -66,7 +90,7 @@ export function mundo(
     // C-EQUIPO-SIN-N-MAS-1: en las pruebas cada llamada ve el equipo al día (la vista guardada un minuto
     // se prueba aparte, en equipoSinNMas1.test.ts).
     olvidarVistasEquipo(DBapp);
-    const res = await app.request(
+    const res = await pedir(
       `${origen}${ruta}`,
       { method: metodo, headers, body: cuerpo === undefined ? undefined : JSON.stringify(cuerpo) },
       { DB: DBapp, ...extra },
@@ -119,7 +143,7 @@ export function mundo(
   /** Petición cruda (con cabeceras propias, p. ej. la firma de un aviso de Stripe). */
   const crudo = (ruta: string, init: RequestInit) => (
     olvidarVistasEquipo(DBapp),
-    app.request(`${origen}${ruta}`, init, { DB: DBapp, ...extra })
+    pedir(`${origen}${ruta}`, init, { DB: DBapp, ...extra })
   );
   /** Sube una foto (bytes crudos) con la ubicación en la dirección, como lo hace la app. */
   async function foto(

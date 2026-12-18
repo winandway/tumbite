@@ -259,13 +259,15 @@ describe('C-TERRITORIOS-VE: la ruta del estado oficial de las zonas', () => {
 });
 
 /**
- * C-VIAJE-EN-SU-ESTADO: el viaje vive en el estado donde EMPIEZA. Mientras no haya modo visitante, una
- * cuenta de Carabobo que pide en Maracay recibe un aviso claro en vez de un viaje que ningún conductor
- * de Aragua vería. Comprobado en ROJO: sin el candado, el viaje de Maracay pasa.
+ * C-VIAJE-EN-SU-ESTADO y C-MODO-VISITANTE: el viaje vive en el estado donde EMPIEZA. La entrada lleva la
+ * cuenta allí antes (rutas/modoVisitante.test.ts); si aun así la operación llega a otra base, la
+ * guardia NO dice «pide en el estado de tu cuenta» (el 409 «fuera_de_su_estado» se retiró): pide
+ * reintentar (503 «cuenta_en_camino») para que el reintento pase otra vez por la entrada.
  */
 describe('C-VIAJE-EN-SU-ESTADO: el viaje y el pedido, en el estado donde empiezan', () => {
   const env = (celda: string | undefined, encendidas: string) =>
     ({ DB: crearBasePruebas(), CELDA: celda, CELDAS_ENCENDIDAS: encendidas }) as Env;
+  const reintento = { estado: 503, codigo: 'cuenta_en_camino' };
 
   it('con todos los estados apagados no cambia nada', async () => {
     await expect(
@@ -273,24 +275,21 @@ describe('C-VIAJE-EN-SU-ESTADO: el viaje y el pedido, en el estado donde empieza
     ).resolves.toBeUndefined();
   });
 
-  it('en su estado pasa; en otro estado encendido, aviso claro', async () => {
+  it('en su estado pasa; en otra base, reintento (nunca «fuera de su estado»)', async () => {
     const carabobo = env('VE-CAR', 'VE-CAR,VE-ARA');
     await expect(exigirOperacionEnSuEstado(carabobo, 'VE-CAR-VALENCIA')).resolves.toBeUndefined();
-    await expect(exigirOperacionEnSuEstado(carabobo, 'VE-ARA-MARACAY')).rejects.toThrow(
-      'Esa dirección está en otro estado.',
-    );
+    const e = await exigirOperacionEnSuEstado(carabobo, 'VE-ARA-MARACAY').catch((x: unknown) => x);
+    expect(e).toMatchObject(reintento);
+    expect(String((e as Error).message)).not.toContain('otro estado');
   });
 
-  it('entre la central y un estado encendido también se avisa; entre dos apagados, no', async () => {
-    // Cuenta de un estado todavía en la central que pide en Mérida (encendido).
+  it('entre la central y un estado encendido también; entre dos apagados, no', async () => {
     await expect(
       exigirOperacionEnSuEstado(env(undefined, 'VE-MER'), 'VE-MER-ELVIGIA'),
-    ).rejects.toThrow('otro estado');
-    // Cuenta de Mérida que pide en Zulia (todavía en la central).
+    ).rejects.toMatchObject(reintento);
     await expect(
       exigirOperacionEnSuEstado(env('VE-MER', 'VE-MER'), 'VE-ZUL-MARACAIBO'),
-    ).rejects.toThrow('otro estado');
-    // Lara y Zulia, los dos en la central: como hoy.
+    ).rejects.toMatchObject(reintento);
     await expect(
       exigirOperacionEnSuEstado(env(undefined, 'VE-MER'), 'VE-ZUL-MARACAIBO'),
     ).resolves.toBeUndefined();

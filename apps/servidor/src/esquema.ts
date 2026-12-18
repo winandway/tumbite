@@ -1228,7 +1228,7 @@ export const SQL_ARRANQUE = `SELECT valor,
   (SELECT l.valor FROM config l WHERE l.clave = ?4) AS semilla_lugares
   FROM config WHERE clave = ?1`;
 
-async function migrar(db: D1Database, entorno: Entorno | null): Promise<void> {
+async function migrar(db: D1Database, entorno: Entorno | null, celda = 'DB'): Promise<void> {
   const huella = huellaEsquema(entorno);
   const hecha = await db
     .prepare(SQL_ARRANQUE)
@@ -1264,7 +1264,7 @@ async function migrar(db: D1Database, entorno: Entorno | null): Promise<void> {
       );
     return;
   }
-  await migrarCompleto(db, entorno);
+  await migrarCompleto(db, entorno, celda);
   // Solo una revisión limpia deja su huella: si falta algo, el próximo arranque vuelve a mirar.
   if (!columnasFaltantes.length)
     await db
@@ -1297,7 +1297,12 @@ export async function renombrarMarcaVieja(db: D1Database): Promise<number> {
   return cambiadas;
 }
 
-async function migrarCompleto(db: D1Database, entorno: Entorno | null): Promise<void> {
+async function migrarCompleto(
+  db: D1Database,
+  entorno: Entorno | null,
+  /** C-SERVICIOS-DESDE-LA-CENTRAL: «DB» la central; si no, la celda de un estado o país. */
+  celda = 'DB',
+): Promise<void> {
   await rehacerFranquicias(db);
   // C-ARRANQUE-RAPIDO: las columnas de TODAS las tablas de la lista en un solo lote (un viaje a la
   // base). Antes era una consulta por columna: 40 viajes seguidos en cada arranque, y la primera
@@ -1368,7 +1373,9 @@ async function migrarCompleto(db: D1Database, entorno: Entorno | null): Promise<
   );
   await sincronizarPoliticaRequisitos(db);
   await preciosDeFabrica(db);
-  await sincronizarServicios(db, entorno);
+  // C-SERVICIOS-DESDE-LA-CENTRAL: solo la central decide qué servicios se atienden (y suspende los que
+  // no); cada estado los recibe por la réplica de lo global y nunca suspende nada por su cuenta.
+  if (celda === 'DB') await sincronizarServicios(db, entorno);
   await revisarColumnas(db);
   // C-LLEGA-SOLO-A-REVISION: una sola vez, los conductores que ya tenían todo y no tocaron «Enviar».
   await repararLlegaSoloARevision(db).catch((e: unknown) =>
@@ -1482,7 +1489,7 @@ export async function asegurarEsquema(
   }
   const mia = Date.now();
   estado.inicio = mia;
-  const esta: Promise<void> = migrar(db, entorno).then(
+  const esta: Promise<void> = migrar(db, entorno, celda).then(
     () => {
       if (estado.inicio === mia) estado.inicio = 0;
       estado.lista = true;

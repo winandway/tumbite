@@ -1,0 +1,7 @@
+## C-CATALOGOS-FIJOS-EN-EL-ESTADO · la base de un estado recibe las tablas fijas que solo siembra la central (18 dic 2026, hallado al probar C-MODO-VISITANTE) — Venezuela y todos · servidor
+
+- **Qué se rompía:** en la base de un estado recién encendido ningún conductor podía aceptar un viaje (500 «transicion_de_viaje_no_permitida»), y lo mismo pasaría con pedidos, paquetes y rutas Flex.
+- **Causa real:** `schema.sql` corre solo en la central. La base de un estado nace vacía y recibe la ESTRUCTURA de la central, pero no sus filas fijas: las transiciones válidas, los requisitos por servicio, las políticas de dinero y quién paga los viajes.
+- **Qué se hizo:** esas ocho tablas (`transiciones_viaje`, `transiciones_pedido`, `transiciones_paquete`, `transiciones_ruta_flex`, `servicio_requisitos`, `servicio_vehiculo_requisitos`, `politicas_financieras`, `quien_paga_viajes`) entraron a `TABLAS_GLOBALES` (`mudanza.ts`) y la réplica las lleva a cada estado. La fecha de cobro de las flotas (`flota_cobro_desde`) entró a `CONFIG_GLOBAL`.
+- **Cómo comprobar (vista en ROJO antes del arreglo):** `npx vitest run apps/servidor/src/rutas/modoVisitante.test.ts`. En ROJO, aceptar el viaje de Valencia daba 500.
+- **Qué NO tocar:** toda tabla que siembre `schema.sql` o que el equipo configure desde la central va en `TABLAS_GLOBALES`. Una comparación de filas entre una central nueva y un estado recién replicado tiene que dar igual en todo lo que no es de personas.

@@ -222,6 +222,7 @@ commit regenera este índice solo (C-CANDADOS-UN-ARCHIVO).
 - [C-CASO-EN-SU-IDIOMA](docs/candados/C-CASO-EN-SU-IDIOMA.md) · C-CASO-EN-SU-IDIOMA — el caso de ayuda toma el idioma en que se usa la app (1 nov 2026, todos los países)
 - [C-CASOS-CAPTURAS](docs/candados/C-CASOS-CAPTURAS.md) · C-CASOS-CAPTURAS — capturas de pantalla en «Mis casos de ayuda» (1 nov 2026, pedido de Richard, todos los países)
 - [C-CATALOGO-FOTO](docs/candados/C-CATALOGO-FOTO.md) · C-CATALOGO-FOTO — la foto del producto o de la lista de precios rellena el catálogo (29 nov 2026) — todos los países
+- [C-CATALOGOS-FIJOS-EN-EL-ESTADO](docs/candados/C-CATALOGOS-FIJOS-EN-EL-ESTADO.md) · C-CATALOGOS-FIJOS-EN-EL-ESTADO · la base de un estado recibe las tablas fijas que solo siembra la central (18 dic 2026, hallado al probar C-MODO-VISITANTE) — Venezuela y todos · servidor
 - [C-CEDULA-PARA-EMPEZAR](docs/candados/C-CEDULA-PARA-EMPEZAR.md) · C-CEDULA-PARA-EMPEZAR — las cuentas nuevas de Venezuela suben su cédula para empezar; las de antes no se tocan (12 dic 2026)
 - [C-CELDA-LA-DECIDE-EL-SERVIDOR](docs/candados/C-CELDA-LA-DECIDE-EL-SERVIDOR.md) · C-CELDA-LA-DECIDE-EL-SERVIDOR · la base de una cuenta nueva la elige el servidor, nunca el teléfono (16 dic 2026, Richard por Gerencia: «la base de datos debe ser por estado… uno falla, quedan otros trabajando») — Venezuela · servidor
 - [C-CELULAR-CON-PAIS](docs/candados/C-CELULAR-CON-PAIS.md) · C-CELULAR-CON-PAIS · El celular de los guiones lleva su «+1» escrito (25 nov 2026) — todos los países · pruebas
@@ -835,6 +836,7 @@ commit regenera este índice solo (C-CANDADOS-UN-ARCHIVO).
 - [C-MODERACION](docs/candados/C-MODERACION.md) · C-MODERACION · Reportar, bloquear, filtro de palabras y bandeja del equipo (16 nov 2026, todos los países)
 - [C-MODO-DESTINO](docs/candados/C-MODO-DESTINO.md) · C-MODO-DESTINO (2 nov 2026, BRE-6) — todos los países
 - [C-MODO-TABLETA](docs/candados/C-MODO-TABLETA.md) · C-MODO-TABLETA (29 oct 2026) — todos los países
+- [C-MODO-VISITANTE](docs/candados/C-MODO-VISITANTE.md) · C-MODO-VISITANTE · la cuenta viaja con la persona: pide o maneja en cualquier estado sin «fuera de su estado» (18 dic 2026, orden de Richard por Gerencia: «una persona se baja del avión en cualquier lugar del mundo, prende la aplicación y ya pidió un carro») — Venezuela y todos · servidor
 - [C-MODULOS-CONGELADOS](docs/candados/C-MODULOS-CONGELADOS.md) · C-MODULOS-CONGELADOS · lo que funciona hoy queda con candado: tocarlo pide un papel escrito con sus consecuencias y, según el riesgo, la firma de otro (15 dic 2026, orden de Richard por Gerencia; versión 1.1 el mismo día con la contrapropuesta aceptada por Gerencia) — todos los países · repositorio y verificación de la nube
 - [C-MONEDA-LOCAL](docs/candados/C-MONEDA-LOCAL.md) · C-MONEDA-LOCAL: formato de montos por moneda (19 oct 2026)
 - [C-MONEDA-RECORRIDO](docs/candados/C-MONEDA-RECORRIDO.md) · C-MONEDA-RECORRIDO: la moneda del pedido de punta a punta (19 oct 2026)
@@ -1142,6 +1144,7 @@ commit regenera este índice solo (C-CANDADOS-UN-ARCHIVO).
 - [C-REPARTIDOR-UN-TELEFONO](docs/candados/C-REPARTIDOR-UN-TELEFONO.md) · C-REPARTIDOR-UN-TELEFONO: un repartidor, un solo teléfono (8 nov 2026, Richard) — todos los países
 - [C-REPARTIDOR-WEB](docs/candados/C-REPARTIDOR-WEB.md) · C-REPARTIDOR-WEB — la app del repartidor en tumbite.com/driver (12 oct 2026)
 - [C-REPARTO-ZONA](docs/candados/C-REPARTO-ZONA.md) · C-REPARTO-ZONA · el reparto de la comisión de una zona entre sus Gerentes, en puntos de cada viaje o en %, de su equipo o de toda la zona (9 dic 2026, Richard por Gerencia; caso El Vigía) — todos los países · servidor, panel y Driver
+- [C-REPLICA-SIN-EQUIPO](docs/candados/C-REPLICA-SIN-EQUIPO.md) · C-REPLICA-SIN-EQUIPO · un catálogo editado por el equipo llega igual a cada estado (18 dic 2026, hallado al probar C-MODO-VISITANTE) — Venezuela y todos · servidor
 - [C-REQUISITOS-RECORRIDO](docs/candados/C-REQUISITOS-RECORRIDO.md) · C-REQUISITOS-RECORRIDO · Moto y Carro recuperan sus requisitos de fábrica antes de encenderse en el recorrido (30 nov 2026, Gerencia) — guiones
 - [C-REQUISITOS-VEHICULO](docs/candados/C-REQUISITOS-VEHICULO.md) · C-REQUISITOS-VEHICULO (2 nov 2026, bloque G, punto G4) — todos los países
 - [C-RESENAS-SUGERIDAS](docs/candados/C-RESENAS-SUGERIDAS.md) · C-RESENAS-SUGERIDAS (29 oct 2026) — todos los países
@@ -1230,6 +1233,7 @@ commit regenera este índice solo (C-CANDADOS-UN-ARCHIVO).
 - [C-SERVICIO-SIN-TARIFA](docs/candados/C-SERVICIO-SIN-TARIFA.md) · C-SERVICIO-SIN-TARIFA, C-SIN-PLUS-CODE (completo), C-RECIENTES-CIUDAD y los menores del robot (18 nov 2026) — todos los países
 - [C-SERVICIOS-CONECTADOS](docs/candados/C-SERVICIOS-CONECTADOS.md) · C-SERVICIOS-CONECTADOS — el Driver: varios servicios a la vez, deslizar para desconectar y perfil compartido (16 nov 2026) — todos los países
 - [C-SERVICIOS-DEL-VEHICULO](docs/candados/C-SERVICIOS-DEL-VEHICULO.md) · C-SERVICIOS-DEL-VEHICULO y C-SERVICIO-SIN-OFERTA (lado del cliente) · Envíos se enciende solo con el vehículo aprobado y no se le ofrece al cliente donde nadie lo toma (23 nov 2026, Richard probando en Tucaní) — todos los países
+- [C-SERVICIOS-DESDE-LA-CENTRAL](docs/candados/C-SERVICIOS-DESDE-LA-CENTRAL.md) · C-SERVICIOS-DESDE-LA-CENTRAL · solo la central decide qué servicios atiende el código (18 dic 2026, hallado al probar C-MODO-VISITANTE) — Venezuela y todos · servidor
 - [C-SERVICIOS-RECORRIDO-LOCAL](docs/candados/C-SERVICIOS-RECORRIDO-LOCAL.md) · C-SERVICIOS-RECORRIDO-LOCAL (SIG-8, 3 nov 2026). Todos los países.
 - [C-SESION-APP](docs/candados/C-SESION-APP.md) · C-SESION-APP y C-ENSAYO-CALLE — ensayo general de la prueba en la calle, en local (12 oct 2026)
 - [C-SESION-OTRO-TELEFONO](docs/candados/C-SESION-OTRO-TELEFONO.md) · C-SESION-OTRO-TELEFONO · el teléfono que queda fuera de sesión dice por qué (16 dic 2026, Gerencia: «un conductor que queda fuera de sesión es otra forma de desconexión») — todos los países · las tres apps, servidor

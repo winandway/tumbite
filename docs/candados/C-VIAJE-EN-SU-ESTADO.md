@@ -14,3 +14,4 @@
 - **Qué NO tocar:**
   - No se quita el aviso hasta que exista el modo visitante, con su ficha corta en la base de destino y el cobro sin cruzar bases.
   - El estado de la operación sale de la zona donde empieza (el catálogo oficial), nunca del teléfono.
+- **Actualización (18 dic 2026, C-MODO-VISITANTE):** el modo visitante ya existe, así que el aviso 409 «fuera_de_su_estado» se retiró. La entrada lleva la cuenta a la base del lugar antes de atender, y `exigirOperacionEnSuEstado` quedó como red de último recurso: si la cuenta no alcanzó a mudarse, pide reintentar (503 «cuenta_en_camino»). El viaje sigue naciendo SIEMPRE en el estado donde empieza.

@@ -6,6 +6,7 @@ import { MENSAJES_EN_SALDO_CLIENTE } from './mensajesEnSaldoCliente';
 import { MENSAJES_EN_AGENTES } from './mensajesEnAgentes';
 import { MENSAJES_EN_RETIROS_PAGO_MOVIL } from './mensajesEnRetirosPagoMovil';
 import { MENSAJES_EN_CREDITO } from './mensajesEnCredito';
+import { MENSAJES_EN_VISITANTE } from './mensajesEnVisitante';
 import { MENSAJES_EN_BANNERS } from './mensajesEnBanners';
 import { MENSAJES_EN_PANICO } from './mensajesEnPanico';
 import { MENSAJES_EN_CONTRATOS } from './mensajesEnContratos';
@@ -263,11 +264,6 @@ export const MENSAJES_EN = new Map<string, string>([
   // C-PAUSA-POR-ESTADO: el interruptor de cada estado.
   ['Ese estado no existe.', 'That state does not exist.'],
   ['Esas zonas ya tienen su estado oficial.', 'Those zones already have their official state.'],
-  // C-VIAJE-EN-SU-ESTADO: el viaje y el pedido viven en el estado donde empiezan.
-  [
-    'Esa dirección está en otro estado. Por ahora los viajes y pedidos se piden en el estado de tu cuenta.',
-    'That address is in another state. For now, rides and orders are requested in the state of your account.',
-  ],
   ['La configuración no está disponible.', 'Settings are not available.'],
   // C-OFERTA-SEGUNDOS-PANEL: dos tiempos propios para el mismo servicio y país.
   [
@@ -614,6 +610,7 @@ export const MENSAJES_EN = new Map<string, string>([
   ...MENSAJES_EN_PANICO,
   ...MENSAJES_EN_CONTRATOS,
   ...MENSAJES_EN_CAMILA,
+  ...MENSAJES_EN_VISITANTE,
   ...MENSAJES_EN_PAPELES,
   ...MENSAJES_EN_PAGO_COMIDA,
   // C-CAMBIAR-FOTO-PERFIL (10 dic 2026).
