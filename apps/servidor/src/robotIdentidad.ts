@@ -16,7 +16,7 @@ import { decidirPapelConductor } from './rutas/conductorPapeles';
 import { ACCION_CORRIGE_ROBOT, ROBOT_ID, consultaPagina } from './rutas/kycBandeja';
 import { crucesDePagina, decidirKyc } from './rutas/kyc';
 import { decidirDocumentoVehiculo } from './rutas/servicios';
-import { sqlIphoneSinSi } from './verificacionIa';
+import { avisoCertificadoMedico, sqlIphoneSinSi } from './verificacionIa';
 import { enviarUno } from './whatsappFalta';
 import { personaDe } from './rutas/whatsappFalta';
 
@@ -335,6 +335,10 @@ async function caraParecida(db: D1Database, id: string): Promise<boolean> {
   }
 }
 
+/** Una frase del lector, como va después de «Motivo:» (sin mayúscula inicial ni punto final). */
+export const comoMotivo = (t: string) =>
+  `${t.charAt(0).toLowerCase()}${t.slice(1)}`.replace(/[.\s]+$/, '');
+
 async function yaPedidos(db: D1Database, id: string): Promise<string[]> {
   const { results } = await db
     .prepare("SELECT clave FROM kyc_auto_decisiones WHERE conductor_id = ? AND que = 'pidio'")
@@ -483,13 +487,21 @@ export async function correrRobotIdentidad(
           if (p.clave === 'licencia_otra') continue;
           const doc = docDe(p.clave);
           if (!doc?.accion || !DECIDIBLE.has(doc.accion.tipo)) continue;
-          // eslint-disable-next-line security/detect-object-injection -- motivo e idioma son uniones cerradas (MotivoPedir, 'es' | 'en')
-          const motivo = TEXTO_PEDIR[p.motivo][idioma];
+          // C-SEGURO-NO-CERTIFICADO: el certificado médico se nombra como en su país (en Venezuela,
+          // «certificado médico vial» y la póliza RCV), en una sola pieza con lo que dice el lector.
+          const motivos =
+            p.motivo === 'certificado_medico'
+              ? {
+                  es: comoMotivo(avisoCertificadoMedico(ficha.pais, false)),
+                  en: comoMotivo(avisoCertificadoMedico(ficha.pais, true)),
+                }
+              : TEXTO_PEDIR[p.motivo];
+          const motivo = idioma === 'en' ? motivos.en : motivos.es;
           await pedirDeNuevo(env, db, ROBOT_ID, id, {
             clave: p.clave,
             motivo,
             bloquear: false,
-            motivos: TEXTO_PEDIR[p.motivo],
+            motivos,
           });
           await anotar(db, id, 'pidio', p.clave, p.motivo);
           pidio = true;

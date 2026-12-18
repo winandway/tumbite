@@ -1,5 +1,11 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { type Idioma, almacenNavegador, enIdioma, useBorrador } from '@tumbite/compartido';
+import {
+  type Idioma,
+  almacenNavegador,
+  casillaSeguro,
+  enIdioma,
+  useBorrador,
+} from '@tumbite/compartido';
 import { AyudaAqui } from './AyudaAqui';
 import { BotonCamara } from './camara';
 import { LuzTrabajo, type Luz } from './KycSimple';
@@ -45,6 +51,7 @@ export const T_REGISTRAR = {
     registro: 'Título o carnet de circulación',
     registroPiloto: 'Título o carnet de circulación (opcional en ciudad piloto)',
     seguro: 'Seguro (opcional)',
+    opcional: 'opcional',
     elegir: 'Elegir foto',
     cambiar: 'Cambiar',
     consentimiento:
@@ -96,6 +103,7 @@ export const T_REGISTRAR = {
     registro: 'Title or registration card',
     registroPiloto: 'Title or registration card (optional in a pilot city)',
     seguro: 'Insurance (optional)',
+    opcional: 'optional',
     elegir: 'Choose photo',
     cambiar: 'Change',
     consentimiento:
@@ -345,6 +353,8 @@ export function RegistrarConductor({ base, idioma }: { base: string; idioma: Idi
 
   // C-CIUDAD-PILOTO: en una ciudad en modo piloto (de un país con plazo) el título queda para el plazo.
   const tituloOpcional = pilotos.ciudades.some((p) => p.zonaId === zona && p.tituloOpcional);
+  // C-SEGURO-NO-CERTIFICADO: el nombre claro del seguro, con el de su país (en Venezuela, la RCV).
+  const seguroDeLaCiudad = casillaSeguro(zona.slice(0, 2), idioma === 'en');
   const obligatoriaAqui = (c: CampoFoto, obligatoria: boolean) =>
     obligatoria && !(c === 'registro' && tituloOpcional);
   const faltaFoto = FOTOS_REGISTRO.some(
@@ -388,9 +398,13 @@ export function RegistrarConductor({ base, idioma }: { base: string; idioma: Idi
               etiqueta={
                 c === 'registro' && tituloOpcional
                   ? t.registroPiloto
-                  : // eslint-disable-next-line security/detect-object-injection -- llave fija de una lista del propio código
-                    t[c]
+                  : c === 'seguro'
+                    ? `${seguroDeLaCiudad.nombre} · ${t.opcional}`
+                    : // eslint-disable-next-line security/detect-object-injection -- llave fija de una lista del propio código
+                      t[c]
               }
+              // C-SEGURO-NO-CERTIFICADO: qué papel va en el seguro y cuál no.
+              ayuda={c === 'seguro' ? seguroDeLaCiudad.ayuda : undefined}
               // eslint-disable-next-line security/detect-object-injection -- llave fija de una lista del propio código
               archivo={fotos[c]}
               conError={error?.campo === c}
@@ -440,6 +454,7 @@ export function RegistrarConductor({ base, idioma }: { base: string; idioma: Idi
 
 export function CasillaFoto({
   etiqueta,
+  ayuda,
   archivo,
   conError,
   idioma,
@@ -449,6 +464,8 @@ export function CasillaFoto({
   alFallar,
 }: {
   etiqueta: string;
+  /** Una línea debajo del nombre: qué papel va y cuál no. */
+  ayuda?: string;
   archivo: File | undefined;
   conError: boolean;
   idioma: Idioma;
@@ -468,6 +485,7 @@ export function CasillaFoto({
   return (
     <div className={`registrar-foto${conError ? ' con-error' : ''}`}>
       <span>{etiqueta}</span>
+      {ayuda ? <small className="registrar-foto-ayuda">{ayuda}</small> : null}
       <div className="registrar-foto-vista">{vista && <img src={vista} alt={etiqueta} />}</div>
       <div className="fila-botones">
         <button type="button" className="boton secundario" onClick={() => entrada.current?.click()}>

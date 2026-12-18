@@ -33,3 +33,27 @@ export const NOMBRE_SEGURO = { es: 'Seguro', en: 'Insurance' } as const;
 /** El tipo de papel que de verdad se guarda (lo viejo cae en el seguro). */
 export const tipoDePapelSeguro = <T extends string>(tipo: T): T | typeof PAPEL_SEGURO =>
   tipo === PAPEL_SEGURO_VIEJO ? PAPEL_SEGURO : tipo;
+
+/**
+ * C-SEGURO-NO-CERTIFICADO (18 dic 2026, Richard por Gerencia) — todos los países, Venezuela primero.
+ * Muchos conductores subían en la casilla del seguro su Certificado Médico Vial (el papel médico del
+ * Colegio de Médicos para sacar la licencia). La casilla dice ahora con claridad qué papel va y cuál
+ * NO va. No es pedir una cobertura (C-SEGURO-UNICO sigue): solo nombra el papel como lo conoce el
+ * conductor de su país (en Venezuela, la póliza RCV). Una sola pieza: Driver y la web la usan igual.
+ */
+export function casillaSeguro(
+  pais: string | null | undefined,
+  ingles: boolean,
+): { nombre: string; ayuda: string } {
+  const rcv = (pais ?? '').toUpperCase() === 'VE' ? ' (RCV)' : '';
+  return ingles
+    ? {
+        nombre: `Vehicle insurance policy${rcv}`,
+        ayuda:
+          'The one your insurance company gave you. Not your medical certificate or your driver’s license.',
+      }
+    : {
+        nombre: `Póliza de seguro del vehículo${rcv}`,
+        ayuda: 'La que te dio tu aseguradora. No el certificado médico ni la licencia.',
+      };
+}
