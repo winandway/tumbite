@@ -136,6 +136,9 @@ export function esBaseOcupadaRespuesta(estado: number, datos: unknown): boolean 
 }
 /** Espera antes de repetir una lectura con la base ocupada: entre 1 y 4 segundos, al azar. */
 export const esperaBaseOcupada = (azar = Math.random()) => 1000 + Math.floor(azar * 3000);
+/** C-BASE-CARGA: la pausa más larga del teléfono con la base ocupada, y las rondas del arranque. */
+export const PAUSA_MAXIMA_MS = 30_000;
+export const RONDAS_ARRANQUE = 3;
 
 /** C-BASE-CARGA: las rutas del arranque que volvieron con la base ocupada (se piden una vez más). */
 function rutasOcupadas(respuesta: unknown): string[] {
@@ -162,6 +165,15 @@ export function crearApi(op: OpcionesApi) {
   // C-BASE-CARGA: cuando la base dice «ocupada», TODO el teléfono espera la misma pausa al azar antes de
   // volver a leer (antes solo esperaba la lectura que chocó y las otras veinte salían igual).
   let pausaHasta = 0;
+  // Cuántas veces seguidas dijo «ocupada»: cada vez la pausa se duplica (hasta 30 s) y vuelve a cero
+  // con la primera respuesta buena. Espera creciente con azar: el estándar para no hundir más una base
+  // saturada cuando cientos de teléfonos insisten a la vez.
+  let ocupadasSeguidas = 0;
+  const pausar = () => {
+    ocupadasSeguidas++;
+    const espera = Math.min(PAUSA_MAXIMA_MS, esperaBaseOcupada() * 2 ** (ocupadasSeguidas - 1));
+    pausaHasta = Math.max(pausaHasta, Date.now() + espera);
+  };
 
   async function pedir<T>(
     metodo: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE',
@@ -249,16 +261,16 @@ export function crearApi(op: OpcionesApi) {
     if (reloj) clearTimeout(reloj);
     // C-BASE-OCUPADA: la base del servidor saturada es cosa de segundos. Una lectura se repite UNA vez,
     // con una espera al azar (cada teléfono a su hora: nunca todos juntos contra la misma base).
-    if (esBaseOcupadaRespuesta(res.status, datos)) {
-      const espera = esperaBaseOcupada();
-      pausaHasta = Math.max(pausaHasta, Date.now() + espera);
-    }
+    if (esBaseOcupadaRespuesta(res.status, datos)) pausar();
+    else if (res.ok) ocupadasSeguidas = 0;
     if (metodo === 'GET' && esBaseOcupadaRespuesta(res.status, datos) && !extra?.senal?.aborted) {
       await new Promise((r) => setTimeout(r, Math.max(1000, pausaHasta - Date.now())));
       try {
         ({ r: res, reloj } = await intento(op.tiempoMs ?? TIEMPO_LECTURA_MS));
         datos = await res.json().catch(() => null);
         if (reloj) clearTimeout(reloj);
+        if (esBaseOcupadaRespuesta(res.status, datos)) pausar();
+        else if (res.ok) ocupadasSeguidas = 0;
       } catch {
         // Sin respuesta al repetir: queda el aviso de la base ocupada que ya llegó.
       }
@@ -480,14 +492,27 @@ export function crearApi(op: OpcionesApi) {
       const r = await pedir<unknown>('GET', consultaArranque(lista));
       return { guardadas: precarga.guardar(r), ocupadas: rutasOcupadas(r) };
     };
-    // Lo que la base no alcanzó a leer (ocupada) se pide UNA vez más, en un solo arranque y después de
-    // la pausa del teléfono. Antes cada pantalla salía a pedirlo suelto: veinte peticiones en vez de una.
+    // Lo que la base no alcanzó a leer (ocupada) se vuelve a pedir en UN solo arranque, tras la pausa
+    // del teléfono (que crece cada vez), hasta tres rondas. Mientras tanto las pantallas lo esperan.
+    // Antes cada pantalla salía a pedirlo suelto: veinte peticiones en vez de una, y la base se hundía.
     const promesa = (async () => {
-      const primera = await una(rutas);
-      if (!primera.ocupadas.length) return primera.guardadas;
-      pausaHasta = Math.max(pausaHasta, Date.now() + esperaBaseOcupada());
-      const segunda = await una(primera.ocupadas).catch(() => ({ guardadas: 0 }));
-      return primera.guardadas + segunda.guardadas;
+      let guardadas = 0;
+      let faltan = rutas;
+      for (let ronda = 0; ronda < RONDAS_ARRANQUE && faltan.length; ronda++) {
+        if (ronda > 0) {
+          const espera = Math.min(PAUSA_MAXIMA_MS, esperaBaseOcupada() * 2 ** (ronda - 1));
+          pausaHasta = Math.max(pausaHasta, Date.now() + espera);
+        }
+        try {
+          const r = await una(faltan);
+          guardadas += r.guardadas;
+          faltan = r.ocupadas;
+        } catch (e) {
+          // El arranque entero volvió ocupado: se repite todo en la ronda siguiente.
+          if (!(e instanceof ErrorApi && esBaseOcupadaRespuesta(e.estado, e.datos))) break;
+        }
+      }
+      return guardadas;
     })();
     const propio = { rutas: new Set(rutas), promesa };
     enVuelo = propio;

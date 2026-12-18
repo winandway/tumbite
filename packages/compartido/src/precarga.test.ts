@@ -179,4 +179,32 @@ describe('C-BASE-CARGA · la precarga del arranque de Driver', () => {
       `${RUTA_ARRANQUE} /datos/billetera`,
     ]);
   });
+
+  it('si la base sigue ocupada, el teléfono espera cada vez el doble y repite solo el arranque, tres rondas', async () => {
+    vi.useFakeTimers();
+    vi.spyOn(Math, 'random').mockReturnValue(0); // pausa base: 1 s
+    const pedidos: { ruta: string; en: number }[] = [];
+    const inicio = Date.now();
+    const api = crearApi({
+      base: '',
+      fetch: async (u) => {
+        pedidos.push({
+          ruta: new URL(String(u), 'https://x.test').pathname,
+          en: Date.now() - inicio,
+        });
+        return new Response(JSON.stringify({ codigo: 'base_ocupada', error: 'ocupada' }), {
+          status: 503,
+        });
+      },
+    });
+    const arranque = api.precargar(['/datos/billetera']);
+    await vi.advanceTimersByTimeAsync(120_000);
+    expect(await arranque).toBe(0);
+    // Solo arranques (cada uno con su repetición), nunca la ruta suelta; y cada vez más espaciados.
+    expect(new Set(pedidos.map((p) => p.ruta))).toEqual(new Set([RUTA_ARRANQUE]));
+    expect(pedidos).toHaveLength(6);
+    const huecos = pedidos.slice(1).map((p, k) => p.en - (pedidos[k]?.en ?? 0));
+    expect(Math.max(...huecos)).toBeGreaterThanOrEqual(8000);
+    vi.restoreAllMocks();
+  });
 });
