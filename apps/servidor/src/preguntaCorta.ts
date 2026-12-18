@@ -203,11 +203,24 @@ SELECT ${INTERRUPTOR}, yo.negocio, r.zona_id AS zona, r.conectado, r.lat, r.lng,
   (SELECT group_concat(x.id || ':' || x.estado, ',') FROM rutas_flex x
     WHERE x.conductor_id = yo.u AND x.estado IN ${RUTA_FLEX_EN_INICIO}) AS mis_rutas_flex,
   ${SQL_HAY_COMIDA_POR_REPARTIR} AS hay_comida,
-  (${viajePorMoverSql(
-    'yo.u',
-    "json_object('id', o.id, 'zona', e.zona_id, 'servicio', e.servicio_id, 'lat', e.lat, 'lng', e.lng)",
-  )}) AS viaje_por_mover
+  -- C-SONDEO-LIVIANO: solo «¿hay un viaje buscando conductor en su zona?». Qué viaje mover lo pregunta
+  -- aparte, y solo si lo hay (VIAJE_POR_MOVER): dentro de esta consulta, preparar la vista de los
+  -- conductores elegibles costaba casi 2 de sus 2,6 ms en cada pregunta, aunque no hubiera ningún viaje.
+  EXISTS (SELECT 1 FROM operaciones o WHERE o.zona_id = r.zona_id AND o.estado_general = 'buscando'
+    AND NOT EXISTS (SELECT 1 FROM ofertas_operacion f WHERE f.operacion_id = o.id AND f.estado = 'ofrecida'
+                      AND f.expira_en > datetime('now'))) AS hay_viaje_buscando,
+  yo.u AS yo
 FROM yo LEFT JOIN repartidores r ON r.usuario_id = yo.u`;
+
+/**
+ * C-SONDEO-LIVIANO: el viaje que el conductor libre puede recibir (la misma pregunta que antes iba dentro
+ * de la de Driver). Solo corre si en su zona hay un viaje buscando: la zona del conductor es la de la
+ * vista de elegibles (`d.zona_id`), así que sin viaje buscando ahí esta consulta tampoco hallaría uno.
+ */
+const VIAJE_POR_MOVER = viajePorMoverSql(
+  '?1',
+  'o.id AS id, e.zona_id AS zona, e.servicio_id AS servicio, e.lat AS lat, e.lng AS lng',
+);
 
 const SQL_RESTAURANTE = `${YO},
 mio AS (SELECT r.id, r.zona_id, r.abierto, r.estado FROM restaurantes r, yo
@@ -364,14 +377,27 @@ export async function responderPreguntaCorta(c: Ctx) {
       }).catch((e: unknown) => console.error('pregunta corta: reparto de comida', e));
     }
     const viajeLibre =
-      libre && !fila.mi_viaje && typeof fila.viaje_por_mover === 'string'
-        ? (JSON.parse(fila.viaje_por_mover) as {
-            id: string;
-            zona: string;
-            servicio: string;
-            lat: number | null;
-            lng: number | null;
-          })
+      // Las mismas condiciones que VIAJE_POR_MOVER: sin viaje propio ni oferta abierta, y un viaje de su
+      // zona que busca sin oferta abierta. Si falta una, esa consulta no hallaría nada: no se pregunta.
+      libre &&
+      !fila.mi_viaje &&
+      !fila.mis_ofertas_viaje &&
+      Number(fila.hay_viaje_buscando) === 1 &&
+      fila.yo
+        ? await db
+            .prepare(VIAJE_POR_MOVER)
+            .bind(String(fila.yo))
+            .first<{
+              id: string;
+              zona: string;
+              servicio: string;
+              lat: number | null;
+              lng: number | null;
+            }>()
+            .catch((e: unknown) => {
+              console.error('pregunta corta: ¿qué viaje mover?', e);
+              return null;
+            })
         : null;
     if (viajeLibre) {
       repartio = true;

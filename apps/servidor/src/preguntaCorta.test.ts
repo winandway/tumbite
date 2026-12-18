@@ -664,6 +664,19 @@ describe('C-LIMITE-PROFUNDIDAD · cada consulta de la pregunta corta cabe en los
     }
   });
 
+  it('C-SONDEO-LIVIANO · la pregunta de Driver se prepara liviana: sin la vista de elegibles adentro', async () => {
+    // En D1 cada pregunta corta se vuelve a preparar: con la vista de los conductores elegibles adentro,
+    // prepararla eran 1.638 instrucciones y unos 2,6 ms de la base en cada sondeo, aunque no hubiera viaje
+    // ninguno (medido en la vista previa el 18 dic 2026). El viaje que mover se pregunta aparte.
+    const m = mundo();
+    await m.llamar('GET', '/datos/version');
+    expect(CONSULTAS_PREGUNTA_CORTA.driver).not.toMatch(/conductores_elegibles/);
+    const plan = await m.DB.prepare(`EXPLAIN ${CONSULTAS_PREGUNTA_CORTA.driver}`)
+      .bind('sesion')
+      .all();
+    expect(plan.results.length).toBeLessThanOrEqual(950);
+  });
+
   it('la huella del pedido pegada en árbol da el mismo texto que pegada en fila (el sello no cambia)', async () => {
     const { p, m } = await comida();
     const id = (await p.pedir()).datos.pedidoId as string;

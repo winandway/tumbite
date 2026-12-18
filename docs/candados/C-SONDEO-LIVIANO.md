@@ -8,3 +8,9 @@
   - No quitar `MATERIALIZED` de `yo`.
   - No materializar una parte que se una con `usuarios` o `duenos_negocio` sin la sesión: SQLite recorre entonces todos los restaurantes (1 401 filas en la prueba con volumen).
   - Lo que se agregue a la pregunta corta usa `yo.u`, nunca vuelve a leer `sesiones`.
+- **Segunda vuelta (18 dic 2026): la pregunta se prepara liviana.**
+  - Medido en la vista previa: la pregunta de Driver tardaba 0,15 ms al repetirse en la misma llamada y 2,6 ms cada vez que D1 tenía que prepararla de nuevo, que es lo que pasa en cada sondeo. Casi 2 ms eran de preparar la vista de los conductores elegibles («¿hay un viaje que mover?»), aunque no hubiera ningún viaje.
+  - Ahora la pregunta solo dice si en la zona del conductor hay un viaje buscando sin oferta abierta (`hay_viaje_buscando`). Qué viaje mover se pregunta aparte (`VIAJE_POR_MOVER`), y solo si lo hay y el conductor está libre, sin viaje propio ni oferta abierta: son las mismas condiciones de esa consulta, así que sin ellas no hallaría nada.
+  - Preparar la pregunta de Driver baja de 1.638 a 842 instrucciones.
+  - Prueba: «la pregunta de Driver se prepara liviana: sin la vista de elegibles adentro» (`preguntaCorta.test.ts`). En ROJO con la versión anterior. «Un viaje que busca conductor se le ofrece al conductor libre que pregunta» falla si el viaje deja de moverse.
+  - Qué NO tocar: no volver a meter `viajePorMoverSql` ni la vista de elegibles dentro de la pregunta corta.
