@@ -29,3 +29,7 @@ Contesta: Sí, con una condición: verificación completa verde en la nube antes
 Qué gana: El canario del registro deja de ponerse en rojo por un solo «Something went wrong» de Meta, cuando el código ya llegó por SMS un segundo después. Ninguna cuenta nueva queda peor: el código sale igual por WhatsApp o por SMS. Una caída real sigue dando rojo con tres personas distintas seguidas o con el número de Meta caído.
 Qué puede romper: El registro y la confirmación del celular no cambian (mismo canal, mismo código, mismo SMS de respaldo; las pruebas de canales lo cubren con tres casos nuevos y suite completa en verde). Lo único que cambia es cuándo se pinta el rojo: con poco tráfico tarda más en verse una plantilla rota. Ninguna cuenta ni dato se toca.
 ¿Puede esperar a la 1.0?: No. El falso rojo ya afectó la página pública de estado hoy; el cambio es mínimo y reversible con un git revert.
+
+## Firma
+
+Aprobado por Gerencia el 18 dic 2026, con la condición del dueño: la verificación completa en la nube sale verde antes de pasar a main.
