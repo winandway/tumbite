@@ -63,6 +63,29 @@ export function rutasArranqueDriver(p: { avisoIa: string | number; desde?: strin
   ];
 }
 
+/**
+ * C-ESCUDO-BASE (plan V4, etapa 1): lo secundario del arranque va en un SEGUNDO arranque, de 2 a 5 s
+ * después (al azar), cuando lo esencial ya está en pantalla: saldo, viaje, ofertas, estado, verificación
+ * y campana primero; las tarjetas de abajo después. Las pantallas que lo piden antes lo esperan.
+ */
+export const RUTAS_ARRANQUE_DESPUES = new Set([
+  '/datos/cuentas/yo/regalo',
+  '/datos/repartidor/clientes',
+  '/datos/repartidor/llamados',
+  '/datos/repartidor/accesibilidad',
+  '/datos/conductor/mediciones',
+  '/datos/v1/flex/conductor/invitaciones',
+  '/datos/repartidor/destino',
+  '/datos/repartidor/regreso',
+  '/datos/cuentas/grupo-zona',
+  '/datos/cuentas/lugar',
+  '/datos/repartidor/mi-gerente',
+  '/datos/conductor/fundador',
+  '/datos/repartidor/flota',
+  '/datos/anuncios-internos',
+]);
+export const DEMORA_SECUNDARIO_MS = { min: 2000, azar: 3000 } as const;
+
 export const consultaArranque = (rutas: string[]) =>
   `${RUTA_ARRANQUE}?${rutas.map((r) => `r=${encodeURIComponent(r)}`).join('&')}`;
 

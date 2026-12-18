@@ -56,7 +56,7 @@ import {
   limiteIntentos,
   limiteIntentosPersistente,
 } from './seguridad';
-import { SESION_TERMINADA, type Variables, cargarSesion } from './sesion';
+import { type Ctx, SESION_TERMINADA, type Variables, cargarSesion } from './sesion';
 import { olvidarConductor } from './memoriaCorta';
 import { esDeAdentro, responderArranque } from './arranqueConductor';
 import { ErrorDatos } from './validar';
@@ -586,7 +586,8 @@ app.use('/datos/conductor/*', frenoConductor);
 // C-ROLES-INTERNOS: el perfil del equipo frena lo que no le toca y queda anotado quién cambió qué.
 app.use('/datos/admin/*', permisosInternos);
 // C-BASE-CARGA: lo que Driver pide al abrir, en una sola petición y en lotes (arranqueConductor.ts).
-app.get('/datos/conductor/arranque', (c) => {
+// C-ESCUDO-BASE: también con el nombre del plan V4 (`/datos/driver/arranque`); las dos son la misma.
+const arranqueDriver = (c: Ctx) => {
   let ctx: ExecutionContext | undefined;
   try {
     ctx = c.executionCtx as ExecutionContext;
@@ -594,7 +595,10 @@ app.get('/datos/conductor/arranque', (c) => {
     ctx = undefined; // en las pruebas no hay contexto de ejecución
   }
   return responderArranque(c, async (req, env) => app.fetch(req, env, ctx));
-});
+};
+app.get('/datos/conductor/arranque', arranqueDriver);
+app.use('/datos/driver/*', frenoConductor);
+app.get('/datos/driver/arranque', arranqueDriver);
 
 /**
  * Canario de salud. Cada pieza dice ok / error / pendiente. Nada falla en silencio:

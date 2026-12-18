@@ -228,3 +228,17 @@ describe('C-ESCUDO-BASE · la sesión en memoria', () => {
     expect(deSesion(escritura.llamadas).length).toBeGreaterThan(0);
   }, 120_000);
 });
+
+describe('C-ESCUDO-BASE · el arranque con el nombre del plan V4', () => {
+  it('GET /datos/driver/arranque contesta lo mismo que /datos/conductor/arranque', async () => {
+    const { m, rep } = await escenario();
+    _probarEscudo({ encender: false });
+    const q = `r=${encodeURIComponent('/datos/repartidor/estado')}`;
+    const a = await m.llamar('GET', `/datos/conductor/arranque?${q}`, undefined, rep.token);
+    const b = await m.llamar('GET', `/datos/driver/arranque?${q}`, undefined, rep.token);
+    expect(a.estado).toBe(200);
+    expect(b.estado).toBe(200);
+    expect(Object.keys(b.datos.rutas)).toEqual(['/datos/repartidor/estado']);
+    expect(b.datos.rutas['/datos/repartidor/estado'].estado).toBe(200);
+  }, 120_000);
+});

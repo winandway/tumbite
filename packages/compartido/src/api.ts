@@ -1,4 +1,10 @@
-import { consultaArranque, crearPrecarga } from './precarga';
+import {
+  DEMORA_SECUNDARIO_MS,
+  RUTAS_ARRANQUE_DESPUES,
+  RUTA_ARRANQUE,
+  consultaArranque,
+  crearPrecarga,
+} from './precarga';
 import { avisarRed } from './sondeo';
 import { avisarRegionNoDisponible, esRegionNoDisponible } from './geobloqueo';
 import type { DatosEntrar, DatosRegistro, RespuestaSesion, Usuario } from './esquemas';
@@ -134,11 +140,28 @@ export const CODIGO_BASE_OCUPADA = 'base_ocupada';
 export function esBaseOcupadaRespuesta(estado: number, datos: unknown): boolean {
   return estado === 503 && (datos as { codigo?: unknown } | null)?.codigo === CODIGO_BASE_OCUPADA;
 }
-/** Espera antes de repetir una lectura con la base ocupada: entre 1 y 4 segundos, al azar. */
-export const esperaBaseOcupada = (azar = Math.random()) => 1000 + Math.floor(azar * 3000);
-/** C-BASE-CARGA: la pausa más larga del teléfono con la base ocupada, y las rondas del arranque. */
-export const PAUSA_MAXIMA_MS = 30_000;
-export const RONDAS_ARRANQUE = 3;
+/**
+ * C-ESCUDO-BASE (plan V4): los escalones de espera con la base ocupada: 2, 4, 8 y 16 s. Cada espera es
+ * al azar entre la mitad y el escalón entero (cada teléfono a su hora, nunca todos juntos) y el
+ * Retry-After del servidor manda si pide más.
+ */
+export const ESCALONES_BASE_OCUPADA = [2000, 4000, 8000, 16000] as const;
+export const esperaBaseOcupada = (vez = 1, azar = Math.random()) => {
+  const escalon =
+    ESCALONES_BASE_OCUPADA[Math.min(Math.max(vez, 1), ESCALONES_BASE_OCUPADA.length) - 1] ?? 16000;
+  return escalon / 2 + Math.floor((azar * escalon) / 2);
+};
+/** La pausa más larga del teléfono con la base ocupada (el último escalón). */
+export const PAUSA_MAXIMA_MS = 16_000;
+/** C-BASE-CARGA / C-ESCUDO-BASE: el arranque se intenta como mucho cuatro veces y ahí se corta. */
+export const RONDAS_ARRANQUE = 4;
+/** Un Retry-After más largo que esto es «lo secundario espera» (C-ESCUDO-BASE): vale solo para esa ruta. */
+export const RETRY_AFTER_DE_TELEFONO_MS = 8000;
+/** Los segundos que pide el servidor (Retry-After), en milisegundos; 0 si no dice nada. */
+export function retryAfterMs(res: { headers?: { get(n: string): string | null } }): number {
+  const s = Number(res.headers?.get('retry-after'));
+  return Number.isFinite(s) && s > 0 ? Math.min(s, 120) * 1000 : 0;
+}
 
 /** C-BASE-CARGA: las rutas del arranque que volvieron con la base ocupada (se piden una vez más). */
 function rutasOcupadas(respuesta: unknown): string[] {
@@ -161,7 +184,8 @@ export function crearApi(op: OpcionesApi) {
   const precarga = crearPrecarga();
   // C-BASE-CARGA: mientras el arranque viaja, sus rutas lo esperan en vez de salir solas (si la
   // pantalla se monta antes, no se pide todo dos veces).
-  let enVuelo: { rutas: Set<string>; promesa: Promise<unknown> } | null = null;
+  const enVuelo = new Set<{ rutas: Set<string>; promesa: Promise<unknown> }>();
+  const enVueloDe = (ruta: string) => [...enVuelo].find((v) => v.rutas.has(ruta));
   // C-BASE-CARGA: cuando la base dice «ocupada», TODO el teléfono espera la misma pausa al azar antes de
   // volver a leer (antes solo esperaba la lectura que chocó y las otras veinte salían igual).
   let pausaHasta = 0;
@@ -232,10 +256,20 @@ export function crearApi(op: OpcionesApi) {
       }
     }
   }
-  const pausar = () => {
+  // C-ESCUDO-BASE: las rutas a las que el servidor les dijo «vuelve en N segundos» (lo secundario con la
+  // base saturada): hasta entonces no salen; el resto del teléfono sigue con su pausa corta.
+  const rutaEsperaHasta = new Map<string, { hasta: number; datos: unknown }>();
+  const pausar = (pideMs = 0, ruta?: string, datos?: unknown) => {
     ocupadasSeguidas++;
-    const espera = Math.min(PAUSA_MAXIMA_MS, esperaBaseOcupada() * 2 ** (ocupadasSeguidas - 1));
-    pausaHasta = Math.max(pausaHasta, Date.now() + espera);
+    if (pideMs > RETRY_AFTER_DE_TELEFONO_MS && ruta) {
+      rutaEsperaHasta.set(ruta.split('?')[0] ?? ruta, { hasta: Date.now() + pideMs, datos });
+      if (rutaEsperaHasta.size > 100) rutaEsperaHasta.clear();
+    }
+    const espera = Math.max(
+      esperaBaseOcupada(ocupadasSeguidas),
+      Math.min(pideMs, RETRY_AFTER_DE_TELEFONO_MS),
+    );
+    pausaHasta = Math.max(pausaHasta, Date.now() + Math.min(PAUSA_MAXIMA_MS, espera));
   };
 
   async function pedir<T>(
@@ -253,11 +287,24 @@ export function crearApi(op: OpcionesApi) {
     if (metodo === 'GET') {
       const guardada = precarga.tomar(ruta);
       if (guardada) return guardada.datos as T;
-      if (enVuelo?.rutas.has(ruta)) {
-        await enVuelo.promesa.catch(() => undefined);
+      const viaja = enVueloDe(ruta);
+      if (viaja) {
+        await viaja.promesa.catch(() => undefined);
         const llego = precarga.tomar(ruta);
         if (llego) return llego.datos as T;
       }
+      // C-ESCUDO-BASE: el servidor pidió que esta ruta espere: no sale (ni una llamada) hasta entonces.
+      const sola = ruta.split('?')[0] ?? ruta;
+      const espera = rutaEsperaHasta.get(sola);
+      if (espera && espera.hasta > Date.now()) {
+        // La misma respuesta que dio el servidor (su aviso, en su idioma), sin volver a preguntar.
+        const d = (espera.datos ?? {}) as { error?: string };
+        throw new ErrorApi(d.error ?? '', 503, undefined, {
+          ...(espera.datos as Record<string, unknown>),
+          codigo: CODIGO_BASE_OCUPADA,
+        });
+      }
+      if (espera) rutaEsperaHasta.delete(sola);
       if (ocupadasSeguidas > 0 && rutasDelArranque.has(ruta) && !extra?.senal)
         return (await juntarEnArranque(ruta)) as T;
       const pausa = pausaHasta - Date.now();
@@ -326,15 +373,24 @@ export function crearApi(op: OpcionesApi) {
     if (reloj) clearTimeout(reloj);
     // C-BASE-OCUPADA: la base del servidor saturada es cosa de segundos. Una lectura se repite UNA vez,
     // con una espera al azar (cada teléfono a su hora: nunca todos juntos contra la misma base).
-    if (esBaseOcupadaRespuesta(res.status, datos)) pausar();
+    const pide = retryAfterMs(res);
+    if (esBaseOcupadaRespuesta(res.status, datos)) pausar(pide, ruta, datos);
     else if (res.ok) ocupadasSeguidas = 0;
-    if (metodo === 'GET' && esBaseOcupadaRespuesta(res.status, datos) && !extra?.senal?.aborted) {
+    // El arranque tiene sus propias rondas (cuatro intentos en total): aquí no se repite. Tampoco lo que
+    // el servidor mandó a esperar más de la cuenta (lo secundario con la base saturada).
+    if (
+      metodo === 'GET' &&
+      esBaseOcupadaRespuesta(res.status, datos) &&
+      !extra?.senal?.aborted &&
+      !ruta.startsWith(RUTA_ARRANQUE) &&
+      pide <= RETRY_AFTER_DE_TELEFONO_MS
+    ) {
       await new Promise((r) => setTimeout(r, Math.max(1000, pausaHasta - Date.now())));
       try {
         ({ r: res, reloj } = await intento(op.tiempoMs ?? TIEMPO_LECTURA_MS));
         datos = await res.json().catch(() => null);
         if (reloj) clearTimeout(reloj);
-        if (esBaseOcupadaRespuesta(res.status, datos)) pausar();
+        if (esBaseOcupadaRespuesta(res.status, datos)) pausar(retryAfterMs(res), ruta, datos);
         else if (res.ok) ocupadasSeguidas = 0;
       } catch {
         // Sin respuesta al repetir: queda el aviso de la base ocupada que ya llegó.
@@ -559,14 +615,14 @@ export function crearApi(op: OpcionesApi) {
       return { guardadas: precarga.guardar(r), ocupadas: rutasOcupadas(r) };
     };
     // Lo que la base no alcanzó a leer (ocupada) se vuelve a pedir en UN solo arranque, tras la pausa
-    // del teléfono (que crece cada vez), hasta tres rondas. Mientras tanto las pantallas lo esperan.
-    // Antes cada pantalla salía a pedirlo suelto: veinte peticiones en vez de una, y la base se hundía.
-    const promesa = (async () => {
+    // del teléfono (que crece cada vez), hasta cuatro intentos en total. Mientras tanto las pantallas lo
+    // esperan. Antes cada pantalla salía a pedirlo suelto: veinte peticiones en vez de una.
+    const cargar = async (lista: string[]) => {
       let guardadas = 0;
-      let faltan = rutas;
+      let faltan = lista;
       for (let ronda = 0; ronda < RONDAS_ARRANQUE && faltan.length; ronda++) {
         if (ronda > 0) {
-          const espera = Math.min(PAUSA_MAXIMA_MS, esperaBaseOcupada() * 2 ** (ronda - 1));
+          const espera = Math.min(PAUSA_MAXIMA_MS, esperaBaseOcupada(ronda));
           pausaHasta = Math.max(pausaHasta, Date.now() + espera);
         }
         try {
@@ -578,21 +634,40 @@ export function crearApi(op: OpcionesApi) {
           if (!(e instanceof ErrorApi && esBaseOcupadaRespuesta(e.estado, e.datos))) {
             // Un servidor viejo (sin la ruta): nada se junta, cada pantalla pide lo suyo.
             if (e instanceof ErrorApi && e.estado === 404) rutasDelArranque = new Set();
-            break;
+            throw e;
           }
         }
       }
       return guardadas;
-    })();
-    const propio = { rutas: new Set(rutas), promesa };
-    enVuelo = propio;
-    try {
-      return await promesa;
-    } catch {
-      return 0;
-    } finally {
-      if (enVuelo === propio) enVuelo = null;
+    };
+    const viajar = (lista: string[], promesa: Promise<number>) => {
+      const propio = { rutas: new Set(lista), promesa };
+      enVuelo.add(propio);
+      return promesa
+        .catch(() => 0)
+        .finally(() => {
+          enVuelo.delete(propio);
+        });
+    };
+    // C-ESCUDO-BASE: lo esencial ya; lo secundario de 2 a 5 s después, en su propio arranque.
+    const ahora = rutas.filter((r) => !RUTAS_ARRANQUE_DESPUES.has(r.split('?')[0] ?? r));
+    const despues = rutas.filter((r) => RUTAS_ARRANQUE_DESPUES.has(r.split('?')[0] ?? r));
+    const primero = cargar(ahora);
+    if (despues.length) {
+      const demora =
+        DEMORA_SECUNDARIO_MS.min + Math.floor(Math.random() * DEMORA_SECUNDARIO_MS.azar);
+      void viajar(
+        despues,
+        (async () => {
+          await primero.catch(() => undefined);
+          // Un servidor sin la ruta: lo secundario lo pide cada pantalla, como antes.
+          if (!rutasDelArranque.size) return 0;
+          await new Promise((r) => setTimeout(r, demora));
+          return cargar(despues);
+        })(),
+      );
     }
+    return ahora.length ? viajar(ahora, primero) : 0;
   }
 
   return {

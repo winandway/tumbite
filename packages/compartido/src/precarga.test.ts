@@ -1,7 +1,8 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { crearApi } from './api';
+import { crearApi, esperaBaseOcupada } from './api';
 import {
   MS_PRECARGA,
+  RUTAS_ARRANQUE_DESPUES,
   RUTA_ARRANQUE,
   consultaArranque,
   crearPrecarga,
@@ -180,9 +181,9 @@ describe('C-BASE-CARGA · la precarga del arranque de Driver', () => {
     ]);
   });
 
-  it('si la base sigue ocupada, el teléfono espera cada vez el doble y repite solo el arranque, tres rondas', async () => {
+  it('si la base sigue ocupada, el teléfono espera cada vez el doble y repite solo el arranque: cuatro intentos y se corta', async () => {
     vi.useFakeTimers();
-    vi.spyOn(Math, 'random').mockReturnValue(0); // pausa base: 1 s
+    vi.spyOn(Math, 'random').mockReturnValue(0); // escalones 2, 4, 8 s: la mitad con este azar
     const pedidos: { ruta: string; en: number }[] = [];
     const inicio = Date.now();
     const api = crearApi({
@@ -202,9 +203,11 @@ describe('C-BASE-CARGA · la precarga del arranque de Driver', () => {
     expect(await arranque).toBe(0);
     // Solo arranques (cada uno con su repetición), nunca la ruta suelta; y cada vez más espaciados.
     expect(new Set(pedidos.map((p) => p.ruta))).toEqual(new Set([RUTA_ARRANQUE]));
-    expect(pedidos).toHaveLength(6);
+    expect(pedidos).toHaveLength(4);
     const huecos = pedidos.slice(1).map((p, k) => p.en - (pedidos[k]?.en ?? 0));
-    expect(Math.max(...huecos)).toBeGreaterThanOrEqual(8000);
+    expect(huecos[0]).toBeGreaterThanOrEqual(1000);
+    expect(huecos[1]).toBeGreaterThanOrEqual(2000);
+    expect(huecos[2]).toBeGreaterThanOrEqual(4000);
     vi.restoreAllMocks();
   });
 
@@ -269,5 +272,110 @@ describe('C-BASE-CARGA · la precarga del arranque de Driver', () => {
     expect(p.tomar('/datos/conductor/fundador')).toBeUndefined();
     expect(p.tomar('/datos/conductor/operaciones/actual')).toEqual({ datos: { operacion: null } });
     expect(p.tomar('/datos/conductor/operaciones/actual')).toBeUndefined();
+  });
+
+  it('C-ESCUDO-BASE · los escalones son 2, 4, 8 y 16 s al azar, y el Retry-After del servidor manda', async () => {
+    expect([1, 2, 3, 4, 9].map((v) => esperaBaseOcupada(v, 0))).toEqual([
+      1000, 2000, 4000, 8000, 8000,
+    ]);
+    expect([1, 2, 3, 4].map((v) => esperaBaseOcupada(v, 0.999))).toEqual([1999, 3998, 7996, 15992]);
+    vi.useFakeTimers();
+    vi.spyOn(Math, 'random').mockReturnValue(0);
+    const pedidos: { ruta: string; en: number }[] = [];
+    let vez = 0;
+    const inicio = Date.now();
+    const api = crearApi({
+      base: '',
+      fetch: async (u) => {
+        pedidos.push({ ruta: String(u), en: Date.now() - inicio });
+        if (vez++ === 0)
+          return new Response(JSON.stringify({ codigo: 'base_ocupada', error: 'ocupada' }), {
+            status: 503,
+            headers: { 'retry-after': '6' },
+          });
+        return new Response('{}', { status: 200 });
+      },
+    });
+    const a = api.pedir('GET', '/datos/billetera');
+    await vi.advanceTimersByTimeAsync(20_000);
+    await a;
+    // El escalón daba 1 s; el servidor pidió 6: se esperaron 6.
+    expect(pedidos[1]?.en).toBeGreaterThanOrEqual(6000);
+    vi.restoreAllMocks();
+  });
+
+  it('C-ESCUDO-BASE · lo que el servidor manda a esperar (lo secundario) no sale hasta entonces, y lo demás sigue', async () => {
+    vi.useFakeTimers();
+    vi.spyOn(Math, 'random').mockReturnValue(0);
+    const pedidos: string[] = [];
+    const api = crearApi({
+      base: '',
+      fetch: async (u) => {
+        const ruta = String(u);
+        pedidos.push(ruta);
+        if (ruta === '/datos/repartidor/clientes' && pedidos.length === 1)
+          return new Response(
+            JSON.stringify({ codigo: 'base_ocupada', error: 'ocupada', escudo: true }),
+            { status: 503, headers: { 'retry-after': '20' } },
+          );
+        return new Response('{"ok":true}', { status: 200 });
+      },
+    });
+    await expect(api.pedir('GET', '/datos/repartidor/clientes')).rejects.toMatchObject({
+      estado: 503,
+    });
+    // No se repitió sola: el servidor pidió 20 s.
+    expect(pedidos).toEqual(['/datos/repartidor/clientes']);
+    // Antes de los 20 s, la tarjeta vuelve a preguntar: no sale nada.
+    await vi.advanceTimersByTimeAsync(10_000);
+    await expect(api.pedir('GET', '/datos/repartidor/clientes')).rejects.toMatchObject({
+      estado: 503,
+      datos: { codigo: 'base_ocupada' },
+    });
+    expect(pedidos).toEqual(['/datos/repartidor/clientes']);
+    // Lo vivo (el estado) sigue saliendo tras la pausa corta del teléfono.
+    const estado = api.pedir('GET', '/datos/repartidor/estado');
+    await vi.advanceTimersByTimeAsync(10_000);
+    expect(await estado).toEqual({ ok: true });
+    // Pasados los 20 s, vuelve a pedirse.
+    await vi.advanceTimersByTimeAsync(1_000);
+    expect(await api.pedir('GET', '/datos/repartidor/clientes')).toEqual({ ok: true });
+    vi.restoreAllMocks();
+  });
+
+  it('C-ESCUDO-BASE · lo secundario del arranque va en un segundo arranque, de 2 a 5 s después', async () => {
+    vi.useFakeTimers();
+    vi.spyOn(Math, 'random').mockReturnValue(0.5);
+    const pedidos: { rutas: string[]; en: number }[] = [];
+    const inicio = Date.now();
+    const api = crearApi({
+      base: '',
+      fetch: async (u) => {
+        const url = new URL(String(u), 'https://x.test');
+        const rutas = url.searchParams.getAll('r');
+        pedidos.push({ rutas, en: Date.now() - inicio });
+        return new Response(
+          JSON.stringify({
+            rutas: Object.fromEntries(rutas.map((r) => [r, { estado: 200, datos: { r } }])),
+          }),
+          { status: 200 },
+        );
+      },
+    });
+    const arranque = api.precargar(['/datos/billetera', '/datos/repartidor/clientes']);
+    // La tarjeta secundaria se monta enseguida: espera su arranque, no sale sola.
+    const tarjeta = api.pedir('GET', '/datos/repartidor/clientes');
+    expect(await arranque).toBe(1);
+    await vi.advanceTimersByTimeAsync(6_000);
+    expect(await tarjeta).toEqual({ r: '/datos/repartidor/clientes' });
+    expect(pedidos.map((p) => p.rutas)).toEqual([
+      ['/datos/billetera'],
+      ['/datos/repartidor/clientes'],
+    ]);
+    expect(pedidos[1]?.en).toBeGreaterThanOrEqual(2000);
+    expect(pedidos[1]?.en).toBeLessThanOrEqual(5000);
+    for (const r of RUTAS_ARRANQUE_DESPUES)
+      expect(rutasArranqueDriver({ avisoIa: 1 }).map((x) => x.split('?')[0])).toContain(r);
+    vi.restoreAllMocks();
   });
 });
