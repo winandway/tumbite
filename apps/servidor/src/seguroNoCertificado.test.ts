@@ -10,7 +10,15 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { casillaSeguro } from '@tumbite/compartido';
 import { mundo } from './pruebas/ayuda';
 import { comoMotivo } from './robotIdentidad';
-import { type DocAuto, type EntradaAuto, TEXTO_PEDIR, fotoMala, planAuto } from './kycAutoRegla';
+import { guardar, lecturasDePapeles, papelesPorLeer } from './lecturaPapeles';
+import {
+  type DocAuto,
+  type EntradaAuto,
+  TEXTO_PEDIR,
+  dudasDe,
+  fotoMala,
+  planAuto,
+} from './kycAutoRegla';
 import {
   type LlamadaIa,
   avisoCertificadoMedico,
@@ -124,6 +132,7 @@ describe('C-SEGURO-NO-CERTIFICADO: el robot lo pide amable y nunca lo aprueba', 
         otraClase: false,
         opcional: false,
         certificadoMedico,
+        conMarcaCertificado: true,
       },
     ],
   });
@@ -159,6 +168,20 @@ describe('C-SEGURO-NO-CERTIFICADO: el robot lo pide amable y nunca lo aprueba', 
   it('sin la marca, el seguro claro sigue su camino de siempre (no se pide)', () => {
     expect(fotoMala(seguro(false))).toBeNull();
   });
+
+  it('una lectura de ANTES del arreglo (sin la marca) nunca se aprueba sola, aunque esté en verde', () => {
+    const viejo = seguro(false);
+    const sinMarca: DocAuto = {
+      ...viejo,
+      fotos: viejo.fotos.map((f) => ({ ...f, conMarcaCertificado: false })),
+    };
+    expect(dudasDe(sinMarca, entrada(sinMarca))).toContain('sin_lectura');
+    const conMarca: DocAuto = {
+      ...viejo,
+      fotos: viejo.fotos.map((f) => ({ ...f, conMarcaCertificado: true })),
+    };
+    expect(dudasDe(conMarca, entrada(conMarca))).toEqual([]);
+  });
 });
 
 describe('C-SEGURO-NO-CERTIFICADO: la casilla dice qué papel va y cuál no', () => {
@@ -176,5 +199,57 @@ describe('C-SEGURO-NO-CERTIFICADO: la casilla dice qué papel va y cuál no', ()
     expect(casillaSeguro('US', true).nombre).toBe('Vehicle insurance policy');
     expect(casillaSeguro('PE', false).nombre).toBe('Póliza de seguro del vehículo');
     expect(casillaSeguro(null, false).ayuda).toMatch(/No el certificado médico/);
+  });
+});
+
+describe('C-SEGURO-NO-CERTIFICADO: los seguros leídos antes de la marca se leen otra vez', () => {
+  it('el lector de papeles vuelve a pedir el seguro viejo y lo reescribe; el nuevo queda quieto', async () => {
+    const m = mundo();
+    const c = await m.cuenta('repartidor', 'Conductor Del Seguro');
+    const db = m.DB;
+    // Dos vehículos: dos seguros del mismo vehículo se reemplazan entre sí.
+    for (const id of ['viejo', 'nuevo']) {
+      await db
+        .prepare(
+          `INSERT INTO vehiculos (id, conductor_id, tipo, placa, estado) VALUES (?, ?, 'moto', ?, 'registrado')`,
+        )
+        .bind(`veh-${id}`, c.id, id === 'viejo' ? 'AB1C23D' : 'AB1C24D')
+        .run();
+      await db
+        .prepare(
+          `INSERT INTO vehiculo_documentos (id, vehiculo_id, tipo, clave, estado) VALUES (?, ?, 'seguro', ?, 'pendiente')`,
+        )
+        .bind(`doc-${id}`, `veh-${id}`, `vehiculos/doc-${id}.jpg`)
+        .run();
+    }
+    const lectura = (doc: string, json: object) =>
+      db
+        .prepare(
+          `INSERT INTO lecturas_papeles (doc_id, conductor_id, tipo, color, clase, confianza, legible, json, titular, motivo)
+           VALUES (?, ?, 'seguro', 'verde', 'seguro', 95, 1, ?, '', '')`,
+        )
+        .bind(doc, c.id, JSON.stringify(json))
+        .run();
+    await lectura('doc-viejo', { clase: 'seguro', vence: '2030-01-01' });
+    await lectura('doc-nuevo', { clase: 'seguro', vence: '2030-01-01', certificadoMedico: false });
+    const porLeer = await papelesPorLeer(db, [c.id]);
+    expect(porLeer.map((p) => p.id)).toEqual(['doc-viejo']);
+    const leidas = await lecturasDePapeles(db, c.id);
+    expect(leidas.get('doc-viejo')?.conMarcaCertificado).toBe(false);
+    expect(leidas.get('doc-nuevo')?.conMarcaCertificado).toBe(true);
+    // La lectura nueva reescribe la vieja (y solo esa): el certificado queda marcado.
+    const nueva = { color: 'rojo', clase: 'otra_cosa', confianza: 97, legible: true };
+    for (const id of ['viejo', 'nuevo'])
+      await guardar(
+        db,
+        { id: `doc-${id}`, conductor: c.id, tipo: 'seguro', clave: `vehiculos/doc-${id}.jpg` },
+        { ...nueva, json: { clase: 'otra_cosa', certificadoMedico: true } },
+      );
+    const despues = await lecturasDePapeles(db, c.id);
+    expect(despues.get('doc-viejo')?.certificadoMedico).toBe(true);
+    expect(despues.get('doc-viejo')?.color).toBe('rojo');
+    expect(despues.get('doc-nuevo')?.certificadoMedico).toBe(false);
+    expect(despues.get('doc-nuevo')?.color).toBe('verde');
+    expect((await papelesPorLeer(db, [c.id])).length).toBe(0);
   });
 });

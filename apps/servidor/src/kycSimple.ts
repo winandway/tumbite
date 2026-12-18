@@ -534,6 +534,7 @@ export async function fichaKyc(db: D1Database, id: string, env?: Env): Promise<F
           otraClase: Boolean(f.ia_clase) && f.ia_clase !== claseDePaso(paso),
           opcional: e.opcionales.includes(paso),
           certificadoMedico: cruda?.certificadoMedico === true,
+          conMarcaCertificado: typeof cruda?.certificadoMedico === 'boolean',
         },
       ];
     });

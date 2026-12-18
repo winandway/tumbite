@@ -57,6 +57,11 @@ export type FotoAuto = {
   opcional: boolean;
   /** C-SEGURO-NO-CERTIFICADO: en la casilla del seguro subió su certificado médico vial. */
   certificadoMedico?: boolean;
+  /**
+   * C-SEGURO-NO-CERTIFICADO: la lectura ya trae la marca (sí o no). Un seguro leído antes de que
+   * existiera no se aprueba solo: podría ser el certificado médico que el lector viejo dejaba pasar.
+   */
+  conMarcaCertificado?: boolean;
 };
 
 export type DocAuto = {
@@ -191,6 +196,10 @@ export function dudasDe(d: DocAuto, e: EntradaAuto): MotivoAuto[] {
     if (e.cruces > 0) dudas.push('cruce');
     return dudas;
   }
+  // C-SEGURO-NO-CERTIFICADO: un seguro leído antes de la marca no se aprueba solo (se relee o lo
+  // mira una persona).
+  if (d.clave === 'seguro' && exigidas.some((f) => !f.conMarcaCertificado))
+    dudas.push('sin_lectura');
   // La licencia y el seguro: vigentes de verdad, con su fecha leída.
   const vence = fechaReal(d.ia.vence);
   if (!vence) dudas.push('sin_fecha');
