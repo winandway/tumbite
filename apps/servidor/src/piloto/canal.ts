@@ -52,7 +52,7 @@ export function canalPiloto(
       await anotar(destino, 'limite');
       throw denegado();
     }
-    const acceso = await flujo.canjear(pase, destino).catch(() => null);
+    const acceso = await flujo.canjear(pase, destino, s.sesion).catch(() => null);
     await anotar(destino, acceso ? 'aceptado' : 'rechazado');
     if (!acceso) throw denegado();
     return acceso;

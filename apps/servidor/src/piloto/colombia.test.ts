@@ -1,4 +1,5 @@
-import { canalPiloto, esquemaCanal } from './canal';
+import { esquemaCanal } from './canal';
+import { emisorPiloto, receptorPiloto } from './transporte';
 import { aE164 } from '../../../../packages/compartido/src/pais/telefono';
 import { readFileSync } from 'node:fs';
 import { URL } from 'node:url';
@@ -55,10 +56,13 @@ it('cliente de Venezuela consulta Santa Marta sin mover dinero, con rechazo de o
     .run();
   const identidad = await dir.inscribir(ref);
   await global.exec(esquemaCanal);
-  const canal = canalPiloto(global, pasaportePiloto(global, dir.validar), 'CO', async () => ({
-    pais: 'CO',
-    sesion: ref,
-  }));
+  const claves = { VE: await sha256(crypto.randomUUID()), CO: await sha256(crypto.randomUUID()) };
+  const canal = emisorPiloto(
+    'CO',
+    claves.CO,
+    ref,
+    receptorPiloto(global, pasaportePiloto(global, dir.validar), 'CO', claves),
+  );
   const visitas = visitasPiloto(global, co, 'CO', dir.validar, Date.now, canal);
   const token = await visitas.abrir(await pasaportePiloto(global, dir.validar).emitir(ref, 'CO'));
   const consultar = pilotoColombia(co, mag, visitas);

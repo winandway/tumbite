@@ -61,14 +61,14 @@ export function pasaportePiloto(
       if (emitido.meta.changes !== 1) throw invalido();
       return pase;
     },
-    async canjear(pase: string, destino: Pais) {
+    async canjear(pase: string, destino: Pais, referencia?: string) {
       if (!paisValido(destino) || !/^[a-zA-Z0-9_-]{43}$/.test(pase)) throw invalido();
       // Una sola modificación condicional evita aceptar el mismo pase dos veces.
       const fila = await global
         .prepare(
-          'UPDATE piloto_pases SET usado=1 WHERE huella=? AND destino=? AND usado=0 AND vence>? RETURNING revision,identidad,referencia,origen,vence',
+          'UPDATE piloto_pases SET usado=1 WHERE huella=? AND destino=? AND usado=0 AND vence>? AND (?4 IS NULL OR referencia=?4) RETURNING revision,identidad,referencia,origen,vence',
         )
-        .bind(await sha256(pase), destino, ahora())
+        .bind(await sha256(pase), destino, ahora(), referencia ?? null)
         .first<{
           revision: number;
           identidad: string;

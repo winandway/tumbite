@@ -1,3 +1,5 @@
+import { esquemaCanal } from './canal';
+import { emisorPiloto, receptorPiloto } from './transporte';
 import { it, expect } from 'vitest';
 import { mundo } from '../pruebas/ayuda';
 import { crearBasePruebas } from '../pruebas/d1';
@@ -24,7 +26,15 @@ it.each(['VE', 'CO'] as const)(
     const id = await directorio.inscribir(ref);
     expect(await directorio.inscribir(ref)).toBe(id);
     const flujo = pasaportePiloto(global, directorio.validar);
-    const visitas = visitasPiloto(global, local, destino, directorio.validar);
+    await global.exec(esquemaCanal);
+    const claves = { VE: await sha256(crypto.randomUUID()), CO: await sha256(crypto.randomUUID()) };
+    const canjear = emisorPiloto(
+      destino,
+      claves[destino],
+      ref,
+      receptorPiloto(global, flujo, destino, claves),
+    );
+    const visitas = visitasPiloto(global, local, destino, directorio.validar, Date.now, canjear);
     const abrir = async () => visitas.abrir(await flujo.emitir(ref, destino));
     const a = await abrir(),
       b = await abrir(),
