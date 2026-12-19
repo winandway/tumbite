@@ -320,7 +320,12 @@ export async function camilaAtiendeTicket(
   // Solo pedidos de ayuda y lista de espera: la franquicia (una venta) la atiende siempre el equipo.
   if (!t || t.estado !== 'abierto' || !TIPOS_CAMILA.has(t.tipo)) return { hecho: 'nada' };
   const datos = leerDatos(t.datos_json);
-  if (datos.camila) return { hecho: 'nada' };
+  // Una única segunda lectura por reglas, sin volver a enviar texto al modelo.
+  const previa = datos.camila as
+    { accion?: string; motivo?: string; revisada?: boolean } | undefined;
+  const reintento =
+    previa?.accion === 'equipo' && previa.motivo === 'no_segura' && !previa.revisada;
+  if (datos.camila && !reintento) return { hecho: 'nada' };
   const { results: mensajes } = await db
     .prepare(
       'SELECT autor, texto FROM ticket_mensajes WHERE ticket_id = ? ORDER BY creado_en, rowid',
@@ -362,7 +367,7 @@ export async function camilaAtiendeTicket(
 
   let decision = decidirPorReglas(texto, pistas);
   // No está segura: el modelo barato elige la categoría, solo con el permiso de IA de la persona.
-  if (!decision && (t.tipo === 'queja' || t.tipo === 'soporte')) {
+  if (!decision && !reintento && (t.tipo === 'queja' || t.tipo === 'soporte')) {
     const permiso = t.usuario_id
       ? await db
           .prepare('SELECT permiso_ia FROM camila_personas WHERE usuario_id = ?')
@@ -379,16 +384,35 @@ export async function camilaAtiendeTicket(
 
   const ahora = new Date().toISOString();
   if (decision.accion === 'equipo') {
+    if (reintento) {
+      await db
+        .prepare(
+          `UPDATE tickets SET datos_json = json_set(datos_json, '$.camila.revisada', 1)
+        WHERE id = ? AND estado = 'abierto' AND asignado_a IS NULL AND datos_json = ?`,
+        )
+        .bind(t.id, t.datos_json)
+        .run();
+      return { hecho: 'nada' };
+    }
     const marca = { accion: 'equipo', motivo: decision.motivo, en: ahora };
     // Condicionado a que nadie la haya marcado antes (dos vueltas a la vez no escriben dos veces).
-    await db
+    const cambio = await db
       .prepare(
         `UPDATE tickets SET prioridad = ?, actualizado_en = datetime('now'),
                 datos_json = json_set(CASE WHEN json_valid(datos_json) THEN datos_json ELSE '{}' END, '$.camila', json(?))
-          WHERE id = ? AND json_extract(CASE WHEN json_valid(datos_json) THEN datos_json ELSE '{}' END, '$.camila') IS NULL`,
+          WHERE id = ? AND estado = 'abierto' AND asignado_a IS NULL AND datos_json IS ?
+            AND prioridad IS ? AND (SELECT count(*) FROM ticket_mensajes WHERE ticket_id = tickets.id) = ?`,
       )
-      .bind(masAlta(t.prioridad, decision.prioridad), JSON.stringify(marca), t.id)
+      .bind(
+        masAlta(t.prioridad, decision.prioridad),
+        JSON.stringify(marca),
+        t.id,
+        t.datos_json,
+        t.prioridad,
+        mensajes.length,
+      )
       .run();
+    if (!cambio.meta.changes) return { hecho: 'nada' };
     return { hecho: 'equipo', motivo: decision.motivo, prioridad: decision.prioridad, idioma };
   }
 
@@ -411,7 +435,8 @@ export async function camilaAtiendeTicket(
         `UPDATE tickets SET estado = ?, prioridad = ?, actualizado_en = datetime('now'),
                 datos_json = json_set(CASE WHEN json_valid(datos_json) THEN datos_json ELSE '{}' END, '$.camila', json(?))
           WHERE id = ? AND estado = 'abierto'
-            AND json_extract(CASE WHEN json_valid(datos_json) THEN datos_json ELSE '{}' END, '$.camila') IS NULL`,
+            AND asignado_a IS NULL AND datos_json IS ? AND prioridad IS ?
+            AND (SELECT count(*) FROM ticket_mensajes WHERE ticket_id = tickets.id) = ?`,
       )
       // El comercio queda ABIERTO: Camila ya le dio los pasos, y el equipo lo llama.
       .bind(
@@ -419,6 +444,9 @@ export async function camilaAtiendeTicket(
         prioridad,
         JSON.stringify(marca),
         t.id,
+        t.datos_json,
+        t.prioridad,
+        mensajes.length,
       ),
     db
       .prepare(
@@ -460,7 +488,15 @@ export async function atenderTicketsAtrasados(
       `SELECT id FROM tickets
         WHERE estado = 'abierto' AND creado_en >= datetime('now', ?)
           AND tipo IN ('queja', 'soporte', 'espera_comensal', 'espera_repartidor', 'espera_restaurante')
-          AND json_extract(CASE WHEN json_valid(datos_json) THEN datos_json ELSE '{}' END, '$.camila') IS NULL
+          AND asignado_a IS NULL
+          AND EXISTS (SELECT 1 FROM ticket_mensajes WHERE ticket_id = tickets.id AND autor = 'persona')
+          AND NOT EXISTS (SELECT 1 FROM ticket_mensajes WHERE ticket_id = tickets.id AND autor = 'equipo')
+          AND CASE WHEN json_valid(datos_json) THEN
+            json_extract(datos_json, '$.camila') IS NULL OR
+            (json_extract(datos_json, '$.camila.accion') = 'equipo'
+             AND json_extract(datos_json, '$.camila.motivo') = 'no_segura'
+             AND json_extract(datos_json, '$.camila.revisada') IS NULL)
+            ELSE 1 END
         ORDER BY creado_en LIMIT ?`,
     )
     .bind(`-${DIAS_ATRASADOS} days`, LOTE_TICKETS_CAMILA)
@@ -468,7 +504,10 @@ export async function atenderTicketsAtrasados(
   let respondidos = 0;
   let alEquipo = 0;
   for (const { id } of results) {
-    const a = await camilaAtiendeTicket(env, db, id);
+    const a = await camilaAtiendeTicket(env, db, id).catch((error: unknown) => {
+      console.error('Camila: fallo al revisar ticket', id, error);
+      return { hecho: 'nada' } as const;
+    });
     if (a.hecho === 'respondio') {
       respondidos++;
       // Si el correo falla, la respuesta ya está en el ticket (la persona la ve en su enlace).

@@ -79,6 +79,13 @@ export function temaFrecuente(texto: string, quien: QuienPregunta = {}): Tema | 
   if (COMERCIO.test(t) && quien.papel !== 'conductor') return 'comercio';
   if (CAMION.test(t) && CAMION_TRABAJA.test(t)) return 'camion';
   if (PEDIR_VIAJE.test(t)) return 'pedir_viaje';
+  // Consultas breves de incorporación. No basta con mencionar un vehículo.
+  if (
+    /^(hola |buenas )?(estoy interesad[oa] en trabajar con ustedes|para trabajar con (la empresa|ustedes)|quiero registrar mi (moto|carro)|como (ago|hago) (aqui )?para hacer carreras|quiero meterme a conduc?tor de divoox|yo tengo mi auto para trabajar en el con la aplicacion)$/.test(
+      t,
+    )
+  )
+    return 'trabajar';
   if (QUIERE_TRABAJAR.test(t)) return 'trabajar';
   // C-CAMILA-SOY: «cómo descargo la app para trabajar de repartidor» es Driver, no la de clientes.
   if (USAR_APP.test(t) && PARA_TRABAJAR.test(t)) return 'trabajar';
