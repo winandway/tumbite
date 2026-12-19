@@ -936,6 +936,7 @@ export function ViajeEnCurso({
           y, si prefiere no esperar, pide otro. */}
       {viaje.conductor ? (
         <SenalDebilConductor
+          piloto={Boolean(viaje.piloto)}
           senal={viaje.conductor.senal}
           puedePedirOtro={Boolean(viaje.puedePedirOtro)}
           idioma={idioma}

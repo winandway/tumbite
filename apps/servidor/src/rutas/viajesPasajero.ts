@@ -2637,7 +2637,7 @@ async function carreraActiva(
 ) {
   const f = await db
     .prepare(
-      `SELECT o.id, o.servicio_id, v.estado, u.nombre, h.placa, h.marca, h.modelo
+      `SELECT ${pilotoSql} AS piloto, o.id, o.servicio_id, v.estado, u.nombre, h.placa, h.marca, h.modelo
          FROM operaciones o JOIN viajes v ON v.operacion_id = o.id
          LEFT JOIN usuarios u ON u.id = o.conductor_id
          LEFT JOIN vehiculos h ON h.id = o.vehiculo_id
@@ -2646,6 +2646,7 @@ async function carreraActiva(
     )
     .bind(clienteId, tipo)
     .first<{
+      piloto: string | null;
       id: string;
       servicio_id: string;
       estado: string;
@@ -2656,6 +2657,7 @@ async function carreraActiva(
     }>();
   if (!f) return null;
   return {
+    ...(f.piloto ? { piloto: true } : {}),
     id: f.id,
     servicio: f.servicio_id,
     estado: f.estado,

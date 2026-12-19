@@ -1,5 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { RADIO_OFERTA_FABRICA, radioDeLaOferta } from '@tumbite/compartido';
+import { planApertura } from './zonas/aperturaZona';
+import { DATOS_VALENCIA, MODELO_VALENCIA } from './zonas/datosValencia';
 import { mundo } from './pruebas/ayuda';
 import { conductorDeMoto } from './pruebas/conductorMoto';
 import { repartirOperaciones } from './operaciones';
@@ -42,11 +44,29 @@ function sinRed() {
 
 type Servicio = 'moto' | 'carro';
 
-async function escenario(servicio: Servicio = 'moto') {
+async function escenario(servicio: Servicio = 'moto', valencia = false) {
   sinRed();
   const m = mundo({}, { host: 'staging.tumbite.com' });
   olvidarRadioOferta(m.DB);
   const admin = await m.cuenta('admin', 'Soporte Divoox');
+  const zona = valencia ? DATOS_VALENCIA.id : 'US-FL-MIAMI';
+  const { lat, lng } = DATOS_VALENCIA.salida;
+  const origen = valencia ? { ...ORIGEN, lat, lng } : ORIGEN;
+  const cerca = valencia ? { ...origen, lat: origen.lat + 2 / 111 } : CORTO;
+  if (valencia) {
+    // Usar la zona y el polígono oficiales. Tarifas y cuentas son de prueba.
+    const pasos = planApertura(DATOS_VALENCIA, {
+      modelo: MODELO_VALENCIA,
+      columnasTarifa: ['servicio_id'],
+    });
+    for (const tabla of ['zonas', 'areas']) {
+      const paso = pasos.find((p) => p.sql.startsWith(`INSERT OR IGNORE INTO ${tabla} (`));
+      if (!paso) throw new Error('Falta la apertura de ' + tabla);
+      await m.DB.prepare(paso.sql)
+        .bind(...paso.params)
+        .run();
+    }
+  }
   const cliente = await m.cuenta('cliente', 'Paula Pasajera');
   await m.llamar(
     'PUT',
@@ -56,7 +76,7 @@ async function escenario(servicio: Servicio = 'moto') {
   );
   await m.llamar(
     'PUT',
-    `/datos/admin/servicios/${servicio}/zonas/US-FL-MIAMI`,
+    `/datos/admin/servicios/${servicio}/zonas/${zona}`,
     { estado: 'disponible' },
     admin.token,
   );
@@ -65,7 +85,7 @@ async function escenario(servicio: Servicio = 'moto') {
     '/datos/admin/viajes/tarifas',
     {
       servicio,
-      zona: 'US-FL-MIAMI',
+      zona,
       tarifa: { base: 100, porKm: 50, porMinuto: 5, minimo: 150 },
       motivo: 'Tarifa de prueba',
     },
@@ -73,10 +93,10 @@ async function escenario(servicio: Servicio = 'moto') {
   );
   /** Un conductor conectado, con ubicación fresca, a `km` al norte de la recogida. */
   const conductorA = (km: number) =>
-    conductorDeMoto(m, { lat: ORIGEN.lat + km / 111, lng: ORIGEN.lng }, 'US-FL-MIAMI', servicio);
-  const cotizar = (destino = CORTO) =>
-    m.llamar('POST', '/datos/viajes/cotizar', { servicio, origen: ORIGEN, destino }, cliente.token);
-  const pedir = async (destino = CORTO) => {
+    conductorDeMoto(m, { lat: origen.lat + km / 111, lng: origen.lng }, zona, servicio);
+  const cotizar = (destino = cerca) =>
+    m.llamar('POST', '/datos/viajes/cotizar', { servicio, origen, destino }, cliente.token);
+  const pedir = async (destino = cerca) => {
     const cot = await cotizar(destino);
     expect(cot.estado).toBe(201);
     const v = await m.llamar(
@@ -108,7 +128,7 @@ async function escenario(servicio: Servicio = 'moto') {
       .run();
   };
   const repartir = () => repartirOperaciones({ DB: m.DB, ...m.extra } as never, m.DB);
-  return { m, admin, cliente, conductorA, cotizar, pedir, ofertas, buscandoHace, repartir };
+  return { m, origen, admin, cliente, conductorA, cotizar, pedir, ofertas, buscandoHace, repartir };
 }
 
 /** Hace `seg` segundos que el conductor mandó su ubicación guardada. */
@@ -272,3 +292,43 @@ describe('C-SIN-OFERTA-MOTIVO · queda guardado por qué un pedido no tiene ofer
     expect(d.descartes).toMatchObject({ bloqueado: 1 });
   });
 });
+
+for (const servicio of ['moto', 'carro'] as const) {
+  describe('Valencia · ' + servicio, () => {
+    for (const caso of [
+      'a 3 km sin actualizar',
+      'a 3 km y actualizado a 10 m',
+      'a 10 m con dato antiguo',
+    ] as const) {
+      it(caso, async () => {
+        const { m, origen, conductorA, pedir, repartir, ofertas } = await escenario(servicio, true);
+        const frente = await conductorA(caso === 'a 10 m con dato antiguo' ? 0.01 : 3);
+        await ubicadoHace(m, frente.id, 480);
+        const otro = await conductorA(0.8);
+        // Ambos cubren los requisitos de saldo de Venezuela en la base de prueba.
+        for (const c of [frente, otro]) {
+          await m.DB.prepare(
+            `INSERT INTO libro (id, cuenta_id, bolsillo, pais, moneda, monto, concepto, referencia)
+             VALUES (?, ?, 'prepago', 'VE', 'USD', 500, 'carga_manual', ?)`,
+          )
+            .bind(c.id, c.id, c.id)
+            .run();
+        }
+        const actualizado = caso === 'a 3 km y actualizado a 10 m';
+        if (actualizado) {
+          const r = await m.llamar(
+            'POST',
+            '/datos/repartidor/ubicacion',
+            { lat: origen.lat + 0.01 / 111, lng: origen.lng, precision: 5 },
+            frente.token,
+          );
+          expect(r.estado).toBe(200);
+        }
+        const viaje = await pedir();
+        await repartir();
+        const lista = await ofertas(viaje);
+        expect(lista[0]?.conductor_id).toBe(actualizado ? frente.id : otro.id);
+      });
+    }
+  });
+}

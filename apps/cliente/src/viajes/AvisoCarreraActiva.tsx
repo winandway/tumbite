@@ -15,6 +15,7 @@ import { Boton, Modal, Text } from '@tumbite/movil';
  * carrera en camino con Luis · placa ABC123» y «Ver mi carrera».
  */
 export type CarreraActiva = {
+  piloto?: boolean;
   id: string;
   servicio: string;
   estado: string;
@@ -83,7 +84,11 @@ export function AvisoCarreraActiva({
           }}
         >
           <Text accessibilityRole="header" style={{ fontSize: 21, fontWeight: '700' }}>
-            {t.titulo(envio)}
+            {carrera.piloto
+              ? idioma === 'en'
+                ? 'You already have an active ride'
+                : 'Ya tienes una carrera activa'
+              : t.titulo(envio)}
           </Text>
           <Text style={{ fontSize: 16 }}>
             {carrera.conductor
