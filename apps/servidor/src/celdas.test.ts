@@ -46,7 +46,7 @@ const pedir = (url: string, cabeceras: Record<string, string> = {}) =>
   new Request(url, { headers: cabeceras });
 
 describe('C-BASE-POR-PAIS: el enrutador de la entrada', () => {
-  const DB = { nombre: 'principal' } as unknown as D1Database;
+  const DB = crearBasePruebas();
   const DB_US = { nombre: 'eeuu' } as unknown as D1Database;
 
   it('EE. UU. tiene su celda y el token dice su país con dos letras y un punto', () => {
@@ -128,9 +128,9 @@ describe('C-BASE-POR-PAIS: el enrutador de la entrada', () => {
       ejecucion,
     );
     expect(vistas).toEqual([
-      { db: DB, celda: undefined },
-      { db: DB, celda: undefined },
-      { db: DB, celda: undefined },
+      { db: conReintentoOcupada(DB), celda: undefined },
+      { db: conReintentoOcupada(DB), celda: undefined },
+      { db: conReintentoOcupada(DB), celda: undefined },
     ]);
   });
 
@@ -168,7 +168,7 @@ describe('C-BASE-POR-PAIS: el enrutador de la entrada', () => {
 });
 
 describe('C-BASE-POR-PAIS: en Venezuela la celda es el ESTADO (orden del 9 dic, tarde)', () => {
-  const DB = { nombre: 'central' } as unknown as D1Database;
+  const DB = crearBasePruebas();
   const DB_VE_MERIDA = { nombre: 'merida' } as unknown as D1Database;
   const DB_VE_BOLIVAR = { nombre: 'bolivar' } as unknown as D1Database;
   const encendido = {
@@ -259,7 +259,7 @@ describe('C-BASE-POR-PAIS: en Venezuela la celda es el ESTADO (orden del 9 dic, 
       ejecucion,
     );
     expect(vistas).toEqual([
-      { db: DB, celda: undefined },
+      { db: conReintentoOcupada(DB), celda: undefined },
       { db: DB_VE_MERIDA, celda: 'VE-MER' },
     ]);
   });
@@ -455,4 +455,43 @@ describe('C-BASE-POR-PAIS: con el servidor real y dos bases', () => {
     expect(vistas).toEqual([{ db: conReintentoOcupada(DB), celda: undefined }]);
     expect(vistas[0]?.db).toBe(conReintentoOcupada(DB));
   });
+});
+
+it('sin ruta comprobable devuelve 503, sin invocar la aplicación y sin memorizar el fallo', async () => {
+  const DB = crearBasePruebas();
+  const env = { DB, DB_US: crearBasePruebas(), CELDAS_ENCENDIDAS: 'US' } as Env;
+  const { vistas, entrada } = espia();
+  const llamar = () =>
+    entrada.fetch(pedir(PRUEBAS + '/datos/yo', { authorization: 'Bearer us.XYZ' }), env, ejecucion);
+  const leer = vi.spyOn(DB, 'prepare').mockImplementationOnce(() => {
+    throw new Error('sin directorio');
+  });
+  expect((await llamar()).status).toBe(503);
+  expect(vistas).toHaveLength(0);
+  expect((await llamar()).status).toBe(200);
+  expect(vistas[0]?.celda).toBe('US');
+  leer.mockRestore();
+});
+
+it('un 401 consulta de nuevo el directorio y repite solo una vez si cambió la ruta', async () => {
+  const DB = crearBasePruebas();
+  const env = { DB, DB_US: crearBasePruebas(), CELDAS_ENCENDIDAS: 'US' } as Env;
+  const vistas: (string | undefined)[] = [];
+  const { sha256 } = await import('./cripto');
+  const id = await sha256('sesion');
+  const entrada = crearEntrada({
+    fetch: async (_, e) => {
+      vistas.push(e.CELDA);
+      await DB.prepare("INSERT OR REPLACE INTO sesiones_en_celda(id,celda) VALUES(?,'US')")
+        .bind(id)
+        .run();
+      return new Response('', { status: 401 });
+    },
+  });
+  const llamar = () =>
+    entrada.fetch(pedir(PRUEBAS + '/datos/yo', { authorization: 'Bearer sesion' }), env, ejecucion);
+  expect((await llamar()).status).toBe(401);
+  expect(vistas).toEqual([undefined, 'US']);
+  expect((await llamar()).status).toBe(401);
+  expect(vistas).toEqual([undefined, 'US', 'US']);
 });

@@ -1,3 +1,4 @@
+import { sha256 } from './cripto';
 import { type Celda, celdaDeZona } from './celdas';
 import { asegurarEsquema } from './esquema';
 import { copiarEsquemaDeLaCentral } from './esquemaCelda';
@@ -323,7 +324,12 @@ export async function planDeMudanza(
   // De a 50 tablas por viaje a la base.
   for (let i = 0; i < lecturas.length; i += 50) {
     const r = await db.batch(lecturas.slice(i, i + 50));
-    r.forEach((x, j) => filas.set(orden[i + j]!, (x.results ?? []) as Record<string, unknown>[]));
+    if (
+      r.length !== Math.min(50, lecturas.length - i) ||
+      r.some((x) => !x.success || !Array.isArray(x.results))
+    )
+      throw new Error('Lectura incompleta del plan de mudanza');
+    r.forEach((x, j) => filas.set(orden[i + j]!, x.results as Record<string, unknown>[]));
   }
 
   // dueño[tabla][llave] = 'aqui' (del estado) | 'fuera' (de otro) ; sin entrada = sin decidir.
@@ -349,9 +355,15 @@ export async function planDeMudanza(
   // El equipo (administradores y cuentas del equipo interno) vive SIEMPRE en la central.
   const delEquipo = new Set((filas.get('equipo_cuentas') ?? []).map((f) => String(f.usuario_id)));
   // C-TERRITORIOS-VE: el estado OFICIAL de cada zona (`zonas.region`) decide su base, nunca el nombre.
-  const regionDeZona = new Map(
-    (filas.get('zonas') ?? []).map((f) => [String(f.id), (f.region as string | null) ?? null]),
-  );
+  // Las zonas son globales y no aparecen en filas. Leerlas directamente y
+  // conservar la compatibilidad con copias históricas anteriores a la migración.
+  const conRegion = tablas.get('zonas')?.columnas.includes('region');
+  const catalogo = await db
+    .prepare(conRegion ? 'SELECT id, region FROM zonas' : 'SELECT id, NULL AS region FROM zonas')
+    .all<{ id: string; region: string | null }>();
+  if (!catalogo.success || !Array.isArray(catalogo.results))
+    throw new Error('Catálogo de zonas incompleto');
+  const regionDeZona = new Map(catalogo.results.map((z) => [z.id, z.region]));
   // Paso 0: lo que decide sin mirar a nadie.
   for (const n of orden) {
     const t = tablas.get(n)!;
@@ -681,15 +693,61 @@ export async function saldos(db: D1Database, cuentas: string[]) {
   for (const l of LIBROS_DE_DINERO) {
     const r = await db
       .prepare(
-        `SELECT ${comillas(l.cuenta)} AS c, ${l.moneda ? comillas(l.moneda) : "''"} AS m, SUM(monto) AS s
+        `SELECT ${comillas(l.cuenta)} AS c, ${l.moneda ? comillas(l.moneda) : "''"} AS m, SUM(monto) AS s, COUNT(*) AS n
            FROM ${comillas(l.tabla)} WHERE ${comillas(l.cuenta)} IN (SELECT value FROM json_each(?)) GROUP BY 1, 2`,
       )
       .bind(JSON.stringify(cuentas))
-      .all<{ c: string; m: string; s: number }>()
-      .catch(() => ({ results: [] as { c: string; m: string; s: number }[] }));
-    for (const x of r.results) total.set(`${l.tabla}|${x.c}|${x.m}`, x.s);
+      .all<{ c: string; m: string; s: number; n: number }>();
+    if (!r.success || !Array.isArray(r.results)) throw new Error('Lectura de libro incompleta');
+    for (const x of r.results) {
+      if (!Number.isSafeInteger(x.s) || !Number.isSafeInteger(x.n))
+        throw new Error('Libro inválido');
+      total.set(JSON.stringify([l.tabla, x.c, x.m, x.n]), x.s);
+    }
   }
   return total;
+}
+
+async function librosCoinciden(origen: D1Database, destino: D1Database, cuentas: string[]) {
+  const [s1, s2] = await Promise.all([saldos(origen, cuentas), saldos(destino, cuentas)]);
+  if (s1.size !== s2.size || ![...s1].every(([k, v]) => s2.get(k) === v)) return false;
+  // Igual saldo y cantidad no garantizan los mismos asientos. Leer páginas
+  // acotadas en orden de clave y rechazar también columnas que difieran.
+  const ids = JSON.stringify(cuentas);
+  for (const l of LIBROS_DE_DINERO) {
+    let cursor: string | null = null;
+    const pagina = async (db: D1Database) => {
+      const r = await db
+        .prepare(
+          `SELECT * FROM ${comillas(l.tabla)} WHERE ${comillas(l.cuenta)} IN (SELECT value FROM json_each(?1))
+         AND (?2 IS NULL OR id > ?2) ORDER BY id LIMIT 100`,
+        )
+        .bind(ids, cursor)
+        .all<Record<string, unknown>>();
+      if (!r.success || !Array.isArray(r.results))
+        throw new Error('Lectura de asientos incompleta');
+      return r.results;
+    };
+    for (;;) {
+      const [a, b] = await Promise.all([pagina(origen), pagina(destino)]);
+      if (a.length !== b.length) return false;
+      for (const [i, fila] of a.entries()) {
+        const otra = b.at(i);
+        const valores = new Map(Object.entries(otra ?? {}));
+        if (
+          !otra ||
+          typeof fila.id !== 'string' ||
+          !fila.id ||
+          Object.keys(fila).length !== Object.keys(otra).length ||
+          !Object.entries(fila).every(([k, v]) => valores.has(k) && valores.get(k) === v)
+        )
+          return false;
+      }
+      if (a.length < 100) break;
+      cursor = a.at(-1)!.id as string;
+    }
+  }
+  return true;
 }
 
 /** Quita del origen las filas mudadas (hijos primero), en una transacción por tanda y sin disparadores. */
@@ -768,6 +826,11 @@ export type Avance = {
   /** Filas que no quedaron iguales (tabla → llaves). Vacío = todo igual. */
   diferencias: Record<string, string[]>;
   saldosIguales?: boolean;
+  directorioListo?: boolean;
+  sesionesListas?: boolean;
+  // Referencia persistida durante la verificación. El plan y el cursor determinan
+  // las llaves que ya debieron salir. Nunca guardar importes ni filas en el avance.
+  controlLibros?: string;
   /**
    * C-DINERO-SIGUE-A-LA-CUENTA: filas de dinero que quedaron en el destino a nombre de una cuenta que
    * allí es solo un reflejo (vive en otra base). Tiene que ser cero: si no, ese saldo quedó partido.
@@ -777,6 +840,61 @@ export type Avance = {
 };
 
 /** Filas que caben en un paso (lecturas y escrituras de una invocación, lejos del tope de mil). */
+// Ensayo de retirada parcial. Una caída entre el borrado y el guardado de
+// avance deja una divergencia: exigir conciliación, jamás inferir éxito.
+// No sustituye la exclusión de escritores de ambas bases durante el corte.
+async function controlRetirada(
+  origen: D1Database,
+  destino: D1Database,
+  tablas: Map<string, Tabla>,
+  plan: Plan,
+  a: Avance,
+) {
+  const fallar = () => new Error('Conciliar los libros antes de retirar más filas');
+  const orden = [...plan.orden].reverse();
+  const referencias: string[] = [];
+  for (const { tabla, cuenta } of LIBROS_DE_DINERO) {
+    const t = tablas.get(tabla);
+    if (!t) throw fallar();
+    const claves = campo(plan.mudar, tabla) ?? [];
+    const indice = orden.indexOf(tabla);
+    if (claves.length && indice < 0) throw fallar();
+    const procesadas =
+      a.paso !== 'quitar' ? 0 : indice < a.tabla ? claves.length : indice === a.tabla ? a.desde : 0;
+    const reflejos = new Set(campo(plan.quedanComoReflejo, tabla) ?? []);
+    const retiradas = new Set(claves.slice(0, procesadas).filter((k) => !reflejos.has(k)));
+    const cuentas = JSON.stringify(plan.mudar.usuarios ?? []);
+    // Detectar también movimientos nuevos que no figuran en las llaves del plan.
+    const contar = async (db: D1Database) =>
+      db
+        .prepare(
+          `SELECT COUNT(*) n FROM ${comillas(tabla)} WHERE ${comillas(cuenta)} IN (SELECT value FROM json_each(?))`,
+        )
+        .bind(cuentas)
+        .first<number>('n');
+    const [n, m] = await Promise.all([contar(origen), contar(destino)]);
+    if (n === null || m === null || n + retiradas.size !== m || m !== claves.length) throw fallar();
+    for (let i = 0; i < claves.length; i += 100) {
+      const lote = claves.slice(i, i + 100);
+      const [antes, despues] = await Promise.all([
+        huellas(origen, t, lote),
+        huellas(destino, t, lote),
+      ]);
+      if (despues.size !== lote.length) throw fallar();
+      for (const k of lote) {
+        if (!despues.has(k) || (retiradas.has(k) ? antes.has(k) : antes.get(k) !== despues.get(k)))
+          throw fallar();
+      }
+      referencias.push(
+        await sha256(JSON.stringify([tabla, i, lote.map((k) => [k, despues.get(k)])])),
+      );
+    }
+  }
+  const control = await sha256(JSON.stringify(referencias));
+  if (a.paso === 'quitar' && control !== a.controlLibros) throw fallar();
+  return control;
+}
+
 const FILAS_POR_PASO = 2000;
 
 const llaveAvance = (celda: Celda, sentido: Sentido) => `mudanzas/${celda}-${sentido}.json`;
@@ -841,7 +959,32 @@ export async function pasoDeMudanza(
     return a;
   }
   if (!previo?.plan) throw new Error('Primero el plan de esta mudanza.');
+  // No confiar solo en el cliente de administración, incluso al reanudar.
+  if (paso === 'directorio' || paso === 'sesiones' || paso === 'quitar') {
+    if (
+      !['verificar', 'directorio', 'sesiones', 'quitar'].includes(previo.paso) ||
+      (!previo.hecho && previo.paso !== paso) ||
+      !previo.diferencias ||
+      Object.keys(previo.diferencias).length ||
+      previo.saldosIguales !== true ||
+      !previo.dineroAjeno ||
+      Object.keys(previo.dineroAjeno).length
+    )
+      throw new Error('Falta una verificación completa y sin diferencias.');
+  }
+  // Una nueva verificación al final no sustituye el traslado de sesiones.
+  if ((paso === 'sesiones' || paso === 'quitar') && !previo.directorioListo)
+    throw new Error('Falta trasladar el directorio.');
+  if (paso === 'quitar' && !previo.sesionesListas) throw new Error('Falta trasladar las sesiones.');
+  if (paso === 'quitar' && previo.paso === 'quitar' && previo.hecho) return previo;
   const plan = previo.plan;
+  // Antes de cada transición, salvo que ya se haya retirado parte del origen.
+  if (
+    (paso === 'directorio' || paso === 'sesiones' || paso === 'quitar') &&
+    !(previo.paso === 'quitar' && paso === 'quitar' && !previo.hecho) &&
+    !(await librosCoinciden(origen, destino, plan.mudar.usuarios ?? []))
+  )
+    throw new Error('Cambios en los libros desde la verificación');
   const a: Avance =
     previo.paso === paso && !previo.hecho
       ? previo
@@ -853,6 +996,15 @@ export async function pasoDeMudanza(
           hecho: false,
           diferencias: paso === 'verificar' ? {} : previo.diferencias,
         };
+  if (paso === 'copiar') {
+    delete a.directorioListo;
+    delete a.sesionesListas;
+  }
+  if (paso === 'copiar' || paso === 'verificar') {
+    delete a.controlLibros;
+    delete a.saldosIguales;
+    delete a.dineroAjeno;
+  }
   const tablas = await leerTablas(origen);
   const tablasDestino =
     paso === 'copiar' || paso === 'verificar' ? await leerTablas(destino) : tablas;
@@ -879,6 +1031,8 @@ export async function pasoDeMudanza(
           .bind(celda, JSON.stringify(cuentas.slice(i, i + 500)))
           .run();
     }
+    a.directorioListo = true;
+    delete a.sesionesListas;
     a.hecho = true;
     await guardarAvance(almacen, a);
     return a;
@@ -948,6 +1102,7 @@ export async function pasoDeMudanza(
         .prepare('DELETE FROM sesiones_en_celda WHERE celda = ?')
         .bind(celda)
         .run();
+    a.sesionesListas = true;
     a.cuentas = { ...a.cuentas, sesionesQueViajan: n };
     a.hecho = true;
     await guardarAvance(almacen, a);
@@ -956,6 +1111,7 @@ export async function pasoDeMudanza(
 
   // Copiar y verificar van en el orden de las llaves; quitar, al revés (hijos primero).
   const orden = paso === 'quitar' ? [...plan.orden].reverse() : plan.orden;
+  if (paso === 'quitar') await controlRetirada(origen, destino, tablas, plan, a);
   // C-SESION-VIAJA-CON-LA-CUENTA: al empezar «quitar», las sesiones del origen (ya copiadas al
   // destino y anotadas en la central en el paso «sesiones») se borran antes que sus cuentas.
   if (paso === 'quitar' && a.tabla === 0 && a.desde === 0) {
@@ -1058,11 +1214,17 @@ export async function pasoDeMudanza(
     a.hecho = true;
     if (paso === 'verificar') {
       const cuentas = plan.mudar.usuarios ?? [];
-      const [s1, s2] = await Promise.all([saldos(origen, cuentas), saldos(destino, cuentas)]);
-      a.saldosIguales = s1.size === s2.size && [...s1].every(([k, v]) => s2.get(k) === v);
+      a.saldosIguales = await librosCoinciden(origen, destino, cuentas);
       a.dineroAjeno = await dineroAjeno(destino);
+      if (
+        a.saldosIguales &&
+        !Object.keys(a.diferencias).length &&
+        !Object.keys(a.dineroAjeno).length
+      )
+        a.controlLibros = await controlRetirada(origen, destino, tablas, plan, a);
     }
   }
+  if (paso === 'quitar') await controlRetirada(origen, destino, tablas, plan, a);
   await guardarAvance(almacen, a);
   return a;
 }
