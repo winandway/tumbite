@@ -89,7 +89,7 @@ export function ContactoValencia({ en }: { en: boolean }) {
                   : 'Solicitudes de marcación sin resultado verificable',
                 d.marcador,
               ],
-              [en ? 'Cancelled before arrival' : 'Canceladas antes de llegar', d.canceladas],
+              [en ? 'Canceled before arrival' : 'Canceladas antes de llegar', d.canceladas],
               [en ? 'Completed' : 'Completadas', d.completadas],
             ].map(([k, v]) => (
               <div key={k}>
