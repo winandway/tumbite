@@ -271,9 +271,20 @@ it('Valencia exige pareja vigente, consentimiento bilateral y confirmación por 
   );
   expect((await pedir(cond.token, 'marcar', a)).telefono).toBeUndefined();
   await sql('DELETE FROM bloqueos_usuario WHERE usuario_id=?', cliente.id);
-  await sql("UPDATE config SET valor='apagado' WHERE clave='contacto_valencia'");
+  expect((await m.llamar('PUT', panel, { modo: 'guia' }, admin.token)).estado).toBe(200);
+  expect(await fichaPasajero()).toHaveProperty('piloto', 'guia');
   expect((await pedir(cond.token, 'marcar', a)).telefono).toBeUndefined();
-  await sql("UPDATE config SET valor='directo' WHERE clave='contacto_valencia'");
+  expect((await m.llamar('PUT', panel, { modo: 'directo' }, admin.token)).estado).toBe(200);
+  expect((await pedir(cond.token)).ambos).toBe(false);
+  await pedir(cliente.token, 'permitir', a);
+  expect((await pedir(cond.token, 'permitir', a)).ambos).toBe(true);
+  expect((await m.llamar('PUT', panel, { modo: 'apagado' }, admin.token)).estado).toBe(200);
+  expect((await pedir(cliente.token)).disponible).toBe(false);
+  expect((await pedir(cond.token, 'marcar', a)).telefono).toBeUndefined();
+  expect((await m.llamar('PUT', panel, { modo: 'directo' }, admin.token)).estado).toBe(200);
+  expect((await pedir(cond.token)).ambos).toBe(false);
+  await pedir(cliente.token, 'permitir', a);
+  expect((await pedir(cond.token, 'permitir', a)).ambos).toBe(true);
   await sql(
     "UPDATE asignaciones_operacion SET fin=datetime('now'),resultado='reasignada_soporte' WHERE operacion_id=?",
     id,

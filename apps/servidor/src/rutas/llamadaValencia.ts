@@ -172,10 +172,71 @@ async function modo(db: D1Database) {
     )?.valor ?? 'apagado'
   );
 }
+// Foto actual separada del histórico. No inferir la posición física de una marca de tiempo.
+async function despachoValencia(db: D1Database) {
+  const gps = await db
+    .prepare(
+      `WITH conectados AS (
+    SELECT CASE WHEN lat BETWEEN -90 AND 90 AND lng BETWEEN -180 AND 180
+      THEN unixepoch('now') - unixepoch(ubicacion_en) END AS edad
+    FROM repartidores WHERE conectado=1 AND zona_id='VE-CAR-VALENCIA'
+  ) SELECT COUNT(*) total, COUNT(*) FILTER(WHERE edad>=0 AND edad<180) vigente,
+    COUNT(*) FILTER(WHERE edad>=180 AND edad<600) intermedia,
+    COUNT(*) FILTER(WHERE edad>=600 AND edad<1200) antigua,
+    COUNT(*) FILTER(WHERE edad>=1200) vencida,
+    COUNT(*) FILTER(WHERE edad IS NULL OR edad<0) sinDato FROM conectados`,
+    )
+    .first();
+  // La reoferta sobrescribe la fila. Contar el último intento de cada pareja, sin sumar reintentos como personas.
+  const ofertas = await db
+    .prepare(
+      `SELECT o.servicio_id servicio,
+    CASE WHEN f.creada_en>=datetime('now','-1 day') THEN 1 ELSE 0 END ultimoDia,
+    COUNT(*) total,COUNT(*) FILTER(WHERE f.aviso_estado='enviado') enviados,
+    COUNT(*) FILTER(WHERE f.aviso_estado='sin_telefono') sinRegistro,
+    COUNT(*) FILTER(WHERE f.aviso_estado='no_enviado') fallidos,
+    COUNT(*) FILTER(WHERE f.aviso_estado IS NULL) desconocidos,
+    COUNT(*) FILTER(WHERE EXISTS (SELECT 1 FROM avisos_recibos ar
+       WHERE ar.aviso_id='oferta:'||f.operacion_id||':'||f.conductor_id||':'||f.intentos AND ar.estado='entregado')) recibos,
+    COUNT(f.vista_en) descargadas,COUNT(*) FILTER(WHERE f.estado='vencida') vencidas,
+    COUNT(*) FILTER(WHERE f.estado='aceptada') aceptadas
+    FROM operaciones o JOIN ofertas_operacion f ON f.operacion_id=o.id
+    WHERE o.zona_id='VE-CAR-VALENCIA' AND o.tipo_operacion='viaje_pasajero'
+      AND o.servicio_id IN ('moto','carro') AND f.creada_en>=datetime('now','-7 days')
+    GROUP BY o.servicio_id,ultimoDia ORDER BY o.servicio_id,ultimoDia DESC`,
+    )
+    .all();
+  const motivos = await db
+    .prepare(
+      `SELECT o.servicio_id servicio, json_extract(e.datos_json, '$.motivo') motivo,
+    COUNT(DISTINCT o.id) viajes FROM operaciones o JOIN eventos_operacion e ON e.operacion_id=o.id
+    WHERE o.zona_id='VE-CAR-VALENCIA' AND o.tipo_operacion='viaje_pasajero' AND o.servicio_id IN ('moto','carro')
+    AND e.tipo='sin_oferta' AND e.creado_en>=datetime('now','-7 days') AND json_valid(e.datos_json)
+    GROUP BY 1,2 ORDER BY 3 DESC`,
+    )
+    .all();
+  const versiones = await db
+    .prepare(
+      `WITH participantes AS (
+    SELECT cliente_id usuario, 'cliente' app FROM operaciones WHERE zona_id='VE-CAR-VALENCIA'
+      AND tipo_operacion='viaje_pasajero' AND creado_en>=datetime('now','-7 days')
+    UNION SELECT usuario_id, 'repartidor' FROM repartidores WHERE zona_id='VE-CAR-VALENCIA' AND conectado=1
+  ) SELECT p.app, d.plataforma, CASE WHEN length(d.version) BETWEEN 1 AND 20 AND d.version NOT GLOB '*[^0-9.]*'
+    THEN d.version ELSE NULL END version, COUNT(*) dispositivos FROM participantes p
+    JOIN dispositivos d ON d.usuario_id=p.usuario AND d.app=p.app AND d.activo=1
+    WHERE d.plataforma IN ('ios','android') GROUP BY 1,2,3 ORDER BY 4 DESC`,
+    )
+    .all();
+  return { gps, ofertas: ofertas.results, motivos: motivos.results, versiones: versiones.results };
+}
 contacto.get('/admin/contacto-valencia', async (c) => {
   exigir(c, 'admin');
   const db = base(c);
-  return c.json({ modo: await modo(db), datos: await resumenValencia(db) });
+  return c.json({
+    modo: await modo(db),
+    datos: await resumenValencia(db),
+    despacho: await despachoValencia(db),
+  });
 });
 contacto.put('/admin/contacto-valencia', async (c) => {
   const admin = exigir(c, 'admin');

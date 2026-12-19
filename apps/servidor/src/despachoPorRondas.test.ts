@@ -301,7 +301,10 @@ for (const servicio of ['moto', 'carro'] as const) {
       'a 10 m con dato antiguo',
     ] as const) {
       it(caso, async () => {
-        const { m, origen, conductorA, pedir, repartir, ofertas } = await escenario(servicio, true);
+        const { m, admin, origen, conductorA, pedir, repartir, ofertas } = await escenario(
+          servicio,
+          true,
+        );
         const frente = await conductorA(caso === 'a 10 m con dato antiguo' ? 0.01 : 3);
         await ubicadoHace(m, frente.id, 480);
         const otro = await conductorA(0.8);
@@ -328,6 +331,22 @@ for (const servicio of ['moto', 'carro'] as const) {
         await repartir();
         const lista = await ofertas(viaje);
         expect(lista[0]?.conductor_id).toBe(actualizado ? frente.id : otro.id);
+        const panel = '/datos/admin/contacto-valencia';
+        const r = await m.llamar('GET', panel, undefined, admin.token);
+        expect(r.estado).toBe(200);
+        expect(r.datos.despacho.gps).toMatchObject({
+          total: 2,
+          vigente: actualizado ? 2 : 1,
+          intermedia: actualizado ? 0 : 1,
+          antigua: 0,
+          vencida: 0,
+          sinDato: 0,
+        });
+        expect(r.datos.despacho.ofertas).toEqual([
+          expect.objectContaining({ servicio, ultimoDia: 1, total: 1, descargadas: 0, recibos: 0 }),
+        ]);
+        expect(JSON.stringify(r.datos.despacho)).not.toContain(frente.id);
+        expect((await m.llamar('GET', panel, undefined, frente.token)).estado).toBe(403);
       });
     }
   });
