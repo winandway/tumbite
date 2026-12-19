@@ -104,6 +104,26 @@ type Api = {
   subirFoto(foto: Blob, ruta?: string): Promise<{ url: string }>;
 };
 
+const AVISOS_MOVIMIENTO = {
+  es: {
+    iniciar: '«Llegué» solo avisa al pasajero. Cuando suba, inicia el viaje antes de salir.',
+    condicion: 'El abono promocional depende de la verificación del recorrido.',
+    quieto:
+      'El GPS aún no registra movimiento desde el inicio. Si terminas ahora, el abono promocional pasará a revisión.',
+    corto:
+      'El GPS aún no registra {metros} m desde el inicio. Si ya llegaste, termina el viaje sin dar vueltas. Revisaremos el abono promocional.',
+  },
+  en: {
+    iniciar:
+      '“I’ve arrived” only notifies the rider. Start the ride when they get on, before leaving.',
+    condicion: 'The promotional credit depends on route verification.',
+    quieto:
+      'GPS has not recorded movement since the ride started. If you finish now, the promotional credit will go to review.',
+    corto:
+      'GPS has recorded less than {metros} m since the start. If you have arrived, finish without taking a detour. We will review the promotional credit.',
+  },
+} as const;
+
 /** Lo que manda GET /datos/conductor/operaciones/actual. */
 export type ViajeConductor = {
   id: string;
@@ -152,6 +172,8 @@ export type ViajeConductor = {
   /** C-CUPON-DIVOOX: lo que cobra en mano y lo que le paga Divoox por el regalo del pasajero. */
   cobrar_en_mano?: number | null;
   regalo_divoox?: number;
+  recorrido_m?: number;
+  minimo_promocion_m?: number | null;
   /** C-SALDO-CLIENTE: lo que el pasajero paga con su Saldo Divoox (Divoox te lo paga). */
   saldo_divoox?: number;
   /** C-PROMO-CONDUCTOR-FUNDADOR: lo que invita él en esta carrera (0 si no es invitada). */
@@ -406,6 +428,8 @@ export function ViajeActivo({
   // C-CUPON-DIVOOX: «Cobra X · Divoox te paga Y». Sin regalo, X es el precio de siempre.
   const enMano = viaje.cobrar_en_mano ?? viaje.total;
   // C-SALDO-CLIENTE: lo que Divoox le paga suma el regalo y el Saldo Divoox del pasajero.
+  const minimo = viaje.minimo_promocion_m;
+  const avisoMovimiento = AVISOS_MOVIMIENTO[idioma === 'en' ? 'en' : 'es'];
   const saldoDivoox = respuesta?.saldoDivoox ?? viaje.saldo_divoox ?? 0;
   const regaloDivoox = (regaloFinal ?? viaje.regalo_divoox ?? 0) + saldoDivoox;
   // Lo que se cobra en mano (o nada, si todo lo pagó Divoox): efectivo, a celular o con saldo.
@@ -441,7 +465,11 @@ export function ViajeActivo({
         )}
       </Text>
       <Text style={{ color: C.exito, fontSize: 13 }}>
-        {saldoDivoox > 0 ? t.divooxPagaSaldoAyuda : t.divooxPagaAyuda}
+        {minimo
+          ? avisoMovimiento.condicion
+          : saldoDivoox > 0
+            ? t.divooxPagaSaldoAyuda
+            : t.divooxPagaAyuda}
       </Text>
     </View>
   ) : null;
@@ -1376,6 +1404,11 @@ export function ViajeActivo({
               testID="viaje-espera"
               style={{ backgroundColor: DK.fondo, borderRadius: 12, padding: 12 }}
             >
+              {enMoto && !esEnvio ? (
+                <Text accessibilityRole="alert" style={{ color: C.secundario, fontWeight: '800' }}>
+                  {avisoMovimiento.iniciar}
+                </Text>
+              ) : null}
               <Text style={{ color: '#666B73' }}>
                 {quedaGratis > 0 ? t.esperaGratis : t.esperaTerminada}
               </Text>
@@ -1679,6 +1712,14 @@ export function ViajeActivo({
           // C-CERRAR-DESLIZANDO (robot, 18 nov 2026): entregar un envío o terminar un viaje se
           // desliza, como el cierre de la entrega de comida: un toque accidental no lo cierra.
           <AccionFija testID="accion-fija-viaje-terminar">
+            {minimo && (viaje.recorrido_m ?? 0) < minimo ? (
+              <Text accessibilityRole="alert" style={{ color: C.secundario, fontWeight: '700' }}>
+                {(viaje.recorrido_m ? avisoMovimiento.corto : avisoMovimiento.quieto).replace(
+                  '{metros}',
+                  String(minimo),
+                )}
+              </Text>
+            ) : null}
             <Deslizador
               variante="accion"
               tono={esEnvio ? 'logistica' : 'neutro'}

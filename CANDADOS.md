@@ -1497,3 +1497,7 @@ commit regenera este índice solo (C-CANDADOS-UN-ARCHIVO).
 - [sin-id-revision-de-las-pantallas-en-ingles-13-oct-2026](docs/candados/sin-id-revision-de-las-pantallas-en-ingles-13-oct-2026.md) · Revisión de las pantallas en inglés (13 oct 2026)
 - [sin-id-revision-para-la-prueba-en-la-calle-con-tres-celulares-11-no](docs/candados/sin-id-revision-para-la-prueba-en-la-calle-con-tres-celulares-11-no.md) · Revisión para la prueba en la calle con tres celulares (11 nov 2026) — todos los países
 - [sin-id-sexto-dictamen-del-auditor-21-nov-2026-capturas-del-chat-y-c](docs/candados/sin-id-sexto-dictamen-del-auditor-21-nov-2026-capturas-del-chat-y-c.md) · Sexto dictamen del auditor (21 nov 2026): capturas del chat y cuenta 2 de revisión — todos los países
+
+## C-RECIBOS-AVISOS · candidato local de 19 dic, sin publicar
+
+La migración de COLUMNAS en apps/servidor/src/esquema.ts incorpora avisos_recibos.registro_visto_en TEXT nullable a bases existentes. schema.sql y esquemaColumnas.ts cubren instalaciones nuevas. Sin rellenar históricos. Un recibo solo apaga el dispositivo del titular si conserva la inscripción observada al seleccionar el envío y es anterior al ticket. Verificar en ensayo la migración repetida y la salud de cada base antes de publicar. Para revertir el servidor conservar la columna opcional.

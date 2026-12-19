@@ -625,6 +625,7 @@ async function alertaCuentasMismoDia(
 export async function medirViajeReal(
   db: D1Database,
   p: { operacionId: string; conductorId: string; alTerminar: boolean },
+  motoPromocional = false,
 ): Promise<{ motivos: MotivoRevision[]; medidas: MedidasViaje } | null> {
   const v = await db
     .prepare(
@@ -660,7 +661,22 @@ export async function medirViajeReal(
       lng: number | null;
       fresca: number | null;
     }>();
-  if (!v || v.distancia_m == null || v.duracion_s == null) return null;
+  if (!v || v.distancia_m == null || v.duracion_s == null) {
+    if (!motoPromocional) return null;
+    return {
+      motivos: ['recorrido_no_verificado'],
+      medidas: {
+        cotizadaM: 0,
+        cotizadaS: 0,
+        recorridoM: 0,
+        duracionS: 0,
+        pasajeroCerca: 0,
+        pasajeroLejos: 0,
+        motoPromocional: true,
+        sinMedicion: true,
+      },
+    };
+  }
   const aqui = v.lat != null && v.lng != null && Number(v.fresca) === 1;
   // C-VIAJE-REAL-SIN-TRAZA: sin ninguna ubicación guardada durante el viaje, el recorrido no es 0: es al
   // menos la línea recta entre donde EMPEZÓ de verdad (la ubicación del conductor al «iniciar», no la
@@ -681,6 +697,12 @@ export async function medirViajeReal(
       )
     : Number(v.recorrido);
   const medidas: MedidasViaje = {
+    ...(motoPromocional
+      ? {
+          motoPromocional: true,
+          sinMedicion: v.duracion == null || v.distancia_m <= 0 || v.duracion_s <= 0,
+        }
+      : {}),
     cotizadaM: Number(v.distancia_m),
     cotizadaS: Number(v.duracion_s),
     recorridoM,
@@ -723,6 +745,7 @@ export async function cerrarRegaloDeViaje(
   const u = await db
     .prepare(
       `SELECT u.id, u.codigo, u.monto, u.moneda, u.cliente_id, u.telefono, u.aparato,
+              (SELECT servicio_id FROM operaciones WHERE id=u.operacion_id) AS servicio,
               (SELECT rv.estado FROM regalos_en_revision rv WHERE rv.uso_id = u.id) AS revision
          FROM usos_cupon_divoox u WHERE u.operacion_id = ? AND u.estado = 'apartado'`,
     )
@@ -736,6 +759,7 @@ export async function cerrarRegaloDeViaje(
       telefono: string;
       aparato: string;
       revision: string | null;
+      servicio: string | null;
     }>();
   if (!u) return { monto: 0, enRevision: false };
   const monto = Math.max(0, Math.min(Number(u.monto), p.maximo));
@@ -747,8 +771,7 @@ export async function cerrarRegaloDeViaje(
     await liberarRegalo(db, p.operacionId, 'revision_rechazada');
     return { monto: 0, enRevision: false };
   }
-  const medida = await medirViajeReal(db, p);
-  // Sin viaje o sin cotización no hay con qué medir: se paga como siempre (no pasa en un viaje normal).
+  const medida = await medirViajeReal(db, p, u.servicio === 'moto');
   if (!medida || medida.motivos.length === 0) return pagar();
   const { motivos, medidas } = medida;
   const detalle = detalleRevision(motivos, medidas);

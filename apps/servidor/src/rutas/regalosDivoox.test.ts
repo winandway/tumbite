@@ -931,6 +931,30 @@ describe('C-REGALO-VIAJE-REAL: el regalo solo se acredita si el viaje fue real',
     expect(await cond.paso(id, 'llegue')).toBe(200);
     const pin = (await p.llamar('GET', '/datos/viajes/actual')).datos.viaje.pin;
     expect(await cond.paso(id, 'iniciar', { pin })).toBe(200);
+    // La prueba adelanta cada lectura tres minutos. Alinear también el inicio simulado.
+    await e.m.DB.prepare(
+      "UPDATE viajes SET iniciado_en = datetime('now','-25 minutes') WHERE operacion_id = ?",
+    )
+      .bind(id)
+      .run();
+    // Un lote vencido o simulado nunca puede acreditar los tramos intermedios.
+    for (const final of [{ edadMs: 100_000 }, { simulada: true }]) {
+      const respuesta = await e.m.llamar(
+        'POST',
+        '/datos/repartidor/ubicaciones',
+        {
+          viajeId: id,
+          puntos: [
+            { ...ORIGEN, precision: 8, edadMs: 120_000 },
+            { ...ORIGEN, lat: ORIGEN.lat + 0.003, precision: 8, edadMs: 110_000 },
+            { ...ORIGEN, precision: 8, ...final },
+          ],
+        },
+        cond.token,
+      );
+      expect(respuesta.estado).toBe(200);
+      expect(await recorrido()).toBe(0);
+    }
     for (const parte of [0.25, 0.5, 0.75, 1]) await ubicar(parte);
     const linea = 6_900; // metros en línea recta entre los dos puntos de la prueba (aprox.)
     expect(await recorrido()).toBeGreaterThan(linea * 0.9);

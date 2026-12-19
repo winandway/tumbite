@@ -102,3 +102,26 @@ describe('búsqueda de direcciones (C-FLEX-UBICACION)', () => {
     });
   });
 });
+
+it('una consulta de 121 caracteres se rechaza antes de Google y no genera errores internos', async () => {
+  const m = mundo({ GOOGLE_PLACES_KEY: 'llave-de-prueba-de-google-places-123' });
+  const simular = vi.fn(async () => Response.json({ suggestions: [] }));
+  vi.stubGlobal('fetch', simular);
+  try {
+    const consulta = (n: number) =>
+      m.llamar('GET', '/datos/lugares/sugerencias?pais=VE&q=' + 'a'.repeat(n));
+    const larga = await consulta(121);
+    expect(larga.estado).toBe(400);
+    expect(larga.datos.campo).toBe('q');
+    expect(simular).not.toHaveBeenCalled();
+    expect(
+      await m.DB.prepare(
+        "SELECT count(*) n FROM errores_servidor WHERE ruta='/datos/lugares/sugerencias'",
+      ).first('n'),
+    ).toBe(0);
+    expect((await consulta(120)).estado).toBe(200);
+    expect(simular).toHaveBeenCalledTimes(1);
+  } finally {
+    vi.unstubAllGlobals();
+  }
+});

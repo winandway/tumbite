@@ -824,10 +824,13 @@ export async function cerrarSaldoDeViaje(
 ): Promise<CierreSaldoViaje> {
   const u = await db
     .prepare(
-      "SELECT apartado, monto, estado FROM usos_saldo_divoox WHERE operacion_id = ? AND estado IN ('apartado', 'en_revision', 'cobrado')",
+      `SELECT u.apartado, u.monto, u.estado,
+       CASE WHEN u.estado='apartado' AND (SELECT servicio_id FROM operaciones WHERE id=u.operacion_id)='moto'
+         THEN u.apartado > ${SQL_PARTE_DE_USO('prepago')} ELSE 0 END AS moto_promocional
+       FROM usos_saldo_divoox u WHERE u.operacion_id = ? AND u.estado IN ('apartado', 'en_revision', 'cobrado')`,
     )
     .bind(p.operacionId)
-    .first<{ apartado: number; monto: number; estado: string }>();
+    .first<{ apartado: number; monto: number; estado: string; moto_promocional: number }>();
   if (!u) return { monto: 0, enRevision: false };
   if (u.estado === 'cobrado') return { monto: Number(u.monto), enRevision: false };
   if (u.estado === 'en_revision') return { monto: Number(u.monto), enRevision: true };
@@ -859,7 +862,7 @@ export async function cerrarSaldoDeViaje(
       }),
     ]);
   }
-  const medida = await medirViajeReal(db, p);
+  const medida = await medirViajeReal(db, p, u.moto_promocional === 1);
   if (!medida || medida.motivos.length === 0) {
     await pagarSaldoAlConductor(db, { ...p, monto, desde: 'apartado' });
     return { monto, enRevision: false };
@@ -1068,9 +1071,14 @@ export async function resolverRevisionSaldo(
     }>();
   if (!u || !u.conductor_id)
     throw new ErrorDatos('Este saldo ya fue revisado. Actualiza la pantalla.', undefined, 409);
+  // Si dos personas revisan a la vez, solo la devolución creada por este
+  // intento permite modificar el viaje, liberar el saldo y auditar el rechazo.
+  const movimientoId = nuevoId();
   const auditoria = db
     .prepare(
-      'INSERT INTO auditoria_admin (actor_id, accion, objeto, antes_json, despues_json) VALUES (?, ?, ?, ?, ?)',
+      `INSERT INTO auditoria_admin (actor_id, accion, objeto, antes_json, despues_json)
+       SELECT ?1,?2,?3,?4,?5 WHERE ?6 IS NULL OR EXISTS(
+       SELECT 1 FROM saldo_cliente_movimientos WHERE id=?6)`,
     )
     .bind(
       p.autorId,
@@ -1078,6 +1086,7 @@ export async function resolverRevisionSaldo(
       `viaje:${p.operacionId}`,
       JSON.stringify({ estado: 'en_revision', monto: Number(u.monto) }),
       JSON.stringify({ nota: p.nota.slice(0, 200) }),
+      p.aprobar ? null : movimientoId,
     );
   const aviso = {
     conductorId: u.conductor_id,
@@ -1100,7 +1109,7 @@ export async function resolverRevisionSaldo(
   }
   await asegurarLotesDeOperacion(db, p.operacionId);
   const ref = `viaje:${p.operacionId}:rechazo`;
-  const movimientoId = nuevoId();
+
   const lote = await db.batch([
     db
       .prepare(
@@ -1119,10 +1128,14 @@ export async function resolverRevisionSaldo(
     db
       .prepare(
         `UPDATE usos_saldo_divoox SET estado = 'liberado', monto = 0, cerrado_en = datetime('now'), motivo = 'revision_rechazada', resuelto_por = ?
-          WHERE operacion_id = ? AND estado = 'en_revision'`,
+          WHERE operacion_id = ? AND estado = 'en_revision' AND EXISTS (SELECT 1 FROM saldo_cliente_movimientos WHERE id=?)`,
       )
-      .bind(p.autorId, p.operacionId),
-    db.prepare('UPDATE viajes SET saldo_divoox = 0 WHERE operacion_id = ?').bind(p.operacionId),
+      .bind(p.autorId, p.operacionId, movimientoId),
+    db
+      .prepare(
+        'UPDATE viajes SET saldo_divoox = 0 WHERE operacion_id = ? AND EXISTS (SELECT 1 FROM saldo_cliente_movimientos WHERE id=?)',
+      )
+      .bind(p.operacionId, movimientoId),
     auditoria,
   ]);
   // La que cambia el uso a «liberado» va antes de las dos últimas (el viaje en 0 y la auditoría).

@@ -148,3 +148,45 @@ describe('C-AVISO-ACTUALIZAR · versiones de las apps', () => {
     expect(mandados).toHaveLength(1);
   });
 });
+
+it('un fallo parcial no marca como notificado al teléfono rechazado', async () => {
+  const m = mundo();
+  const admin = await m.cuenta('admin', 'Soporte Divoox');
+  for (const id of ['uno', 'dos', 'tres']) {
+    const cuenta = await m.cuenta('repartidor');
+    await telefono(m, 'ExponentPushToken[' + id + ']', cuenta.token, 'repartidor/0.1.47');
+  }
+  await m.llamar(
+    'PUT',
+    '/datos/admin/versiones-app',
+    { app: 'repartidor', ultima: '0.1.60', minima: null },
+    admin.token,
+  );
+  usarTransporteAvisos(async (_, init) =>
+    Response.json({
+      data: (JSON.parse(String(init.body)) as Mensaje[]).map((x) =>
+        x.to.includes('uno')
+          ? { status: 'ok', id: 'a' }
+          : {
+              status: 'error',
+              details: {
+                error: x.to.includes('dos') ? 'MessageRateExceeded' : 'DeviceNotRegistered',
+              },
+            },
+      ),
+    }),
+  );
+  try {
+    expect(await avisarVersionNueva({ DB: m.DB } as never, m.DB)).toBe(1);
+    expect(
+      (await m.DB.prepare('SELECT activo,aviso_version FROM dispositivos ORDER BY token').all())
+        .results,
+    ).toEqual([
+      { activo: 1, aviso_version: null },
+      { activo: 0, aviso_version: null },
+      { activo: 1, aviso_version: '0.1.60' },
+    ]);
+  } finally {
+    usarTransporteAvisos(null);
+  }
+});

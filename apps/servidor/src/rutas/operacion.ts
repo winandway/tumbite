@@ -2330,14 +2330,59 @@ export function tramoRecorrido(
   return m >= MOVIDO_MIN_M ? Math.round(m) : 0;
 }
 
-const sumarRecorrido = (db: D1Database, conductorId: string, metros: number) =>
+type Lectura = z.infer<typeof puntoConPrecision>;
+
+// El reloj de la ficha es del servidor. No se acepta una cola anterior al ancla,
+// puntos sin precisión, tiempos incoherentes ni tramos de más de 45 m/s.
+export function metrosValidos(
+  ficha: Record<string, unknown>,
+  puntos: Lectura[],
+  ahora: number,
+): number {
+  const ancla = msDeBase(ficha.ubicacion_en);
+  if (ancla == null || ficha.lat == null || ficha.lng == null) return 0;
+  let previo = { lat: Number(ficha.lat), lng: Number(ficha.lng) };
+  let tiempo = ancla;
+  let total = 0;
+  for (const p of puntos) {
+    if (p.simulada || p.precision == null || p.precision <= 0 || p.precision > 25) return 0;
+    const delta = p.enviadaEn != null && p.leidaEn != null ? p.enviadaEn - p.leidaEn : undefined;
+    const edad = p.edadMs ?? delta ?? (puntos.length === 1 ? 0 : NaN);
+    if (
+      !Number.isFinite(edad) ||
+      edad < 0 ||
+      edad > LECTURA_VIEJA_MS ||
+      (delta != null && (delta < 0 || delta > LECTURA_VIEJA_MS || Math.abs(delta - edad) > 1000))
+    )
+      return 0;
+    const t = ahora - edad;
+    if (t <= tiempo || Math.floor(t / 1000) <= Math.floor(ancla / 1000)) return 0;
+    const m = metrosEntre(previo, p);
+    if (!Number.isFinite(m) || m > 2000 || m > (45 * (t - tiempo)) / 1000) return 0;
+    if (m >= Math.max(MOVIDO_MIN_M, 2 * p.precision)) total += m;
+    tiempo = t;
+    previo = p;
+  }
+  return Math.floor(total);
+}
+
+// Dentro del mismo batch, antes de mover la ficha. Un segundo escritor que leyó
+// el ancla anterior ya no la encuentra. Nunca aplicar un lote al viaje siguiente.
+const sumarRecorrido = (
+  db: D1Database,
+  conductorId: string,
+  metros: number,
+  ficha: Record<string, unknown>,
+  viajeId?: string,
+) =>
   db
     .prepare(
-      `UPDATE viajes SET distancia_m_real = COALESCE(distancia_m_real, 0) + ?1
-        WHERE estado = 'en_curso' AND operacion_id =
-          (SELECT id FROM operaciones WHERE conductor_id = ?2 AND estado_general = 'en_curso')`,
+      `UPDATE viajes SET distancia_m_real=COALESCE(distancia_m_real,0)+?1
+    WHERE estado='en_curso' AND iniciado_en<=?3 AND (?6 IS NULL OR operacion_id=?6)
+    AND operacion_id=(SELECT id FROM operaciones WHERE conductor_id=?2 AND estado_general='en_curso')
+    AND EXISTS(SELECT 1 FROM repartidores WHERE usuario_id=?2 AND ubicacion_en=?3 AND lat=?4 AND lng=?5)`,
     )
-    .bind(metros, conductorId);
+    .bind(metros, conductorId, ficha.ubicacion_en, ficha.lat, ficha.lng, viajeId ?? null);
 
 /**
  * C-UN-VIAJE-UN-CONDUCTOR (6 dic 2026): la app manda el viaje con su ubicación. Si ese viaje ya no es
@@ -2379,7 +2424,7 @@ operacion.post('/repartidor/ubicacion', async (c) => {
   const { u, db, ficha } = await miFicha(c);
   const d = await leerCuerpo(c, puntoConPrecision.extend(conViaje));
   await exigirViajeSuyo(db, u.id, d.viajeId);
-  return c.json(await recibirUbicacion(c, u.id, db, ficha, d));
+  return c.json(await recibirUbicacion(c, u.id, db, ficha, d, [d], d.viajeId));
 });
 
 /**
@@ -2398,17 +2443,9 @@ operacion.post('/repartidor/ubicaciones', async (c) => {
     }),
   );
   await exigirViajeSuyo(db, u.id, d.viajeId);
-  const buenos = d.puntos.filter((p) => !p.simulada);
   const ultimo = d.puntos.at(-1)!;
-  if (buenos.length > 1 && ficha.lat != null && ficha.lng != null) {
-    const extra = recorridoDeMas(
-      { lat: Number(ficha.lat), lng: Number(ficha.lng) },
-      buenos.map((p) => ({ lat: p.lat, lng: p.lng })),
-    );
-    if (extra > 0) await sumarRecorrido(db, u.id, extra).run();
-  }
   return c.json({
-    ...(await recibirUbicacion(c, u.id, db, ficha, ultimo)),
+    ...(await recibirUbicacion(c, u.id, db, ficha, ultimo, d.puntos, d.viajeId)),
     recibidos: d.puntos.length,
   });
 });
@@ -2440,7 +2477,9 @@ async function recibirUbicacion(
   uid: string,
   db: D1Database,
   ficha: Record<string, unknown>,
-  d: z.infer<typeof puntoConPrecision>,
+  d: Lectura,
+  puntos: Lectura[],
+  viajeId?: string,
 ) {
   const u = { id: uid };
   // G2: una ubicación que el propio celular marca como simulada no se guarda ni cuenta; queda
@@ -2487,11 +2526,12 @@ async function recibirUbicacion(
   }
   if (hayQueReescribirPosicion(ficha, d, Date.now(), libre === true)) {
     const aqui = await cobertura(db, d.lat, d.lng);
-    const tramo = tramoRecorrido(ficha, d);
+    const tramo = metrosValidos(ficha, puntos, Date.now());
     const zona = aqui.estado === 'dentro' ? (aqui.zona?.id ?? null) : null;
     const area = aqui.area?.id ?? null;
     const celda = geohash(d.lat, d.lng);
     await db.batch([
+      ...(tramo > 0 ? [sumarRecorrido(db, u.id, tramo, ficha, viajeId)] : []),
       // C-ESCRITURAS-GPS: si la zona, el área y la celda no cambian, solo se tocan la posición y la
       // hora (una fila); los índices de la ficha se reescriben solo cuando de verdad cambian.
       soloPosicion(ficha, zona, area, celda)
@@ -2505,9 +2545,6 @@ async function recibirUbicacion(
               "UPDATE repartidores SET lat = ?, lng = ?, zona_id = COALESCE(?, zona_id), area_id = COALESCE(?, area_id), geohash = ?, ubicacion_en = datetime('now', ?7) WHERE usuario_id = ?6 AND (ubicacion_en IS NULL OR ubicacion_en <= datetime('now', ?7))",
             )
             .bind(d.lat, d.lng, zona, area, celda, u.id, desfase),
-      // C-REGALO-VIAJE-REAL: si tiene un viaje en curso, el tramo se suma a su recorrido real. Sin
-      // viaje en curso no escribe nada (cero filas).
-      ...(tramo > 0 ? [sumarRecorrido(db, u.id, tramo)] : []),
     ]);
     // C-DESPACHO-VISITANTE: si cruzó a una zona de otro estado (o volvió al suyo), la visita se pone al
     // día; la misma zona no escribe nada (memoria por instancia).

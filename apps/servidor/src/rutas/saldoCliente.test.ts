@@ -14,6 +14,7 @@ import {
   liberarSaldoViaje,
   cerrarSaldoDeViaje,
   saldoDeCliente,
+  resolverRevisionSaldo,
   saludSaldoClientes,
 } from '../saldoCliente';
 import { CUENTA_TUMBITE } from '../internacional/libro';
@@ -1272,4 +1273,106 @@ describe('C-SALDO-CLIENTE (ajustes finales): regalo y saldo en el mismo viaje', 
       .first<{ conductor_id: string | null; tomado_en: string | null }>();
     expect(regalo).toEqual({ conductor_id: null, tomado_en: null });
   });
+});
+
+describe('Moto con promoción: mínimo de movimiento desde Iniciar', () => {
+  it.each([0, 100, 499, 500, 750])('con %i metros confirma el estado y el libro', async (m) => {
+    const p = await preparar();
+    await p.cargar(200);
+    const c = await conductorListoVe(p.e, 2000);
+    const { id } = await hastaIniciar(p, c, { metodoPago: 'efectivo', usarSaldo: true });
+    await recorrer(p, c.rep.id, id);
+    const db = p.e.m.DB;
+    await db
+      .prepare('UPDATE cotizaciones_viaje SET distancia_m=800 WHERE operacion_id=?')
+      .bind(id)
+      .run();
+    await db.prepare('UPDATE viajes SET distancia_m_real=? WHERE operacion_id=?').bind(m, id).run();
+    const actual = await p.e.m.llamar(
+      'GET',
+      '/datos/conductor/operaciones/actual',
+      undefined,
+      c.rep.token,
+    );
+    expect(actual.datos.operacion).toMatchObject({ recorrido_m: m, minimo_promocion_m: 500 });
+    const fin = await c.paso(id, 'terminar');
+    expect(fin.estado).toBe(200);
+    expect((await usoDe(p, id))?.estado).toBe(m < 500 ? 'en_revision' : 'cobrado');
+    expect((await movimientoConductor(p, id))?.monto ?? 0).toBe(m < 500 ? 0 : 200);
+  });
+});
+
+it('el prepago sin promoción conserva la regla original en una carrera corta', async () => {
+  const p = await preparar();
+  await p.cargar(200, { motivo: 'prepago', comprobante: 'REF-CORTA' });
+  const c = await conductorListoVe(p.e, 2000);
+  const { id } = await hastaIniciar(p, c, { metodoPago: 'efectivo', usarSaldo: true });
+  await recorrer(p, c.rep.id, id);
+  await p.e.m.DB.prepare('UPDATE cotizaciones_viaje SET distancia_m=800 WHERE operacion_id=?')
+    .bind(id)
+    .run();
+  await p.e.m.DB.prepare('UPDATE viajes SET distancia_m_real=450 WHERE operacion_id=?')
+    .bind(id)
+    .run();
+  const actual = await c.yo('GET', '/datos/conductor/operaciones/actual');
+  expect(actual.datos.operacion.minimo_promocion_m).toBeNull();
+  expect((await c.paso(id, 'terminar')).estado).toBe(200);
+  expect((await movimientoConductor(p, id))?.monto).toBe(200);
+});
+
+it('sin traza, aunque los extremos estén lejos, el abono promocional se revisa', async () => {
+  const p = await preparar();
+  await p.cargar(200);
+  const c = await conductorListoVe(p.e, 2000);
+  const { id } = await hastaIniciar(p, c, { metodoPago: 'efectivo', usarSaldo: true });
+  await recorrer(p, c.rep.id, id);
+  await p.e.m.DB.prepare('UPDATE viajes SET distancia_m_real=NULL WHERE operacion_id=?')
+    .bind(id)
+    .run();
+  expect((await c.paso(id, 'terminar')).estado).toBe(200);
+  expect((await usoDe(p, id))?.estado).toBe('en_revision');
+  expect(await movimientoConductor(p, id)).toBeNull();
+});
+
+it('dos revisores rechazan una vez y devuelven el prepago y el regalo a sus lotes', async () => {
+  const p = await preparar();
+  await p.cargar(100);
+  await p.cargar(2000, { motivo: 'prepago', comprobante: 'MIXTO-CONCURRENTE' });
+  const db = p.e.m.DB;
+  const lotes = async () =>
+    (
+      await db
+        .prepare('SELECT tipo,restante FROM saldo_cliente_lotes WHERE cliente_id=? ORDER BY tipo')
+        .bind(p.e.cliente.id)
+        .all()
+    ).results;
+  const antes = await lotes();
+  expect(antes).toEqual([
+    { tipo: 'prepago', restante: 2000 },
+    { tipo: 'regalo', restante: 100 },
+  ]);
+  const c = await conductorListoVe(p.e, 2000);
+  const { id, q } = await hastaIniciar(p, c, { metodoPago: 'saldo', usarSaldo: true });
+  expect(q.total).toBeGreaterThan(100);
+  expect((await c.paso(id, 'terminar')).estado).toBe(200);
+  const resolver = () =>
+    resolverRevisionSaldo(db, {
+      operacionId: id,
+      aprobar: false,
+      autorId: p.e.admin.id,
+      nota: 'ensayo de devolución',
+    });
+  const respuestas = await Promise.allSettled([resolver(), resolver()]);
+  expect(respuestas.filter((r) => r.status === 'fulfilled')).toHaveLength(1);
+  expect(await lotes()).toEqual(antes);
+  expect(await saldoDeCliente(db, p.e.cliente.id)).toBe(2100);
+  expect(await movimientoConductor(p, id)).toBeNull();
+  expect(
+    await db
+      .prepare(
+        "SELECT count(*) n FROM auditoria_admin WHERE objeto=? AND accion='saldo_cliente_revision_rechazada'",
+      )
+      .bind('viaje:' + id)
+      .first('n'),
+  ).toBe(1);
 });

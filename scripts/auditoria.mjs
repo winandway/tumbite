@@ -6,6 +6,7 @@
  * vuelve a fallar: obliga a mirarla otra vez. Nunca se apaga la auditoría entera.
  */
 import { execFileSync } from 'node:child_process';
+import { informeNpm } from './informeNpm.mjs';
 import excepciones from './auditoria-excepciones.json' with { type: 'json' };
 
 const espacios = [
@@ -16,17 +17,19 @@ const espacios = [
 ];
 const args = ['audit', '--json', '--omit=dev', ...espacios.flatMap((w) => ['-w', w])];
 let salida;
+let codigo = 0;
 try {
   salida = execFileSync('npm', args, { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
 } catch (e) {
+  codigo = e.status;
   salida = e.stdout; // npm audit sale con código 1 cuando encuentra algo
 }
-const informe = JSON.parse(salida);
+const informe = informeNpm(salida, codigo);
 const hoy = new Date().toISOString().slice(0, 10);
 const vigentes = new Set(excepciones.filter((x) => x.revisarAntesDe >= hoy).map((x) => x.aviso));
 const vencidas = excepciones.filter((x) => x.revisarAntesDe < hoy);
 
-const vulns = new Map(Object.entries(informe.vulnerabilities ?? {}));
+const vulns = new Map(Object.entries(informe.vulnerabilities));
 /** Los avisos de verdad detrás de un paquete (siguiendo las dependencias que lo arrastran). */
 function avisos(nombre, vistos = new Set()) {
   if (vistos.has(nombre)) return [];

@@ -118,6 +118,8 @@ import {
 } from '../saldoCliente';
 import { contarViajeFidelidad } from '../saldoRegalos';
 import { aparatoDe } from './regalosDivoox';
+import { SQL_PARTE_DE_USO } from '../saldoLotes';
+import { UMBRALES_VIAJE_REAL } from '../viajeReal';
 import {
   SQL_CUBRE_FUNDADOR,
   baseComisionConInvitada,
@@ -782,6 +784,10 @@ viajes.get('/conductor/operaciones/actual', async (c) => {
               json_extract(q.desglose_json, '$.precioZona') IS NOT NULL AS precio_zona,
               (SELECT rg.monto FROM usos_cupon_divoox rg WHERE rg.operacion_id = o.id AND rg.estado <> 'liberado') AS regalo_monto,
               COALESCE(v.saldo_divoox, 0) AS saldo_divoox_viaje, v.pago_movil_parte,
+              CASE WHEN o.servicio_id='moto' AND v.saldo_divoox > 0 THEN EXISTS(
+                SELECT 1 FROM usos_saldo_divoox u WHERE u.operacion_id=o.id AND u.estado='apartado'
+                  AND u.apartado > ${SQL_PARTE_DE_USO('prepago')}) ELSE 0 END AS saldo_promocional,
+              COALESCE(v.distancia_m_real,0) AS recorrido_m,
               ${SQL_CUBRE_FUNDADOR} AS invitada,
               v.pasajero_nombre AS tercero_nombre, v.efectivo_cobrado_en IS NOT NULL AS efectivo_cobrado,
               (SELECT pm.estado FROM viajes_pago_movil pm WHERE pm.operacion_id = o.id) AS pago_movil_estado,
@@ -848,6 +854,10 @@ viajes.get('/conductor/operaciones/actual', async (c) => {
         : null,
       origen_direccion: paraMostrar(f.origen_direccion),
       destino_direccion: paraMostrar(f.destino_direccion),
+      minimo_promocion_m:
+        f.servicio_id === 'moto' && (regaloDivoox > 0 || Number(f.saldo_promocional) === 1)
+          ? UMBRALES_VIAJE_REAL.minimoMotoPromocionalM
+          : null,
       regalo_divoox: regaloDivoox,
       saldo_divoox: saldoDivoox,
       // C-PROMO-CONDUCTOR-FUNDADOR: lo que invita él en esta carrera (0 si no es invitada). Solo se

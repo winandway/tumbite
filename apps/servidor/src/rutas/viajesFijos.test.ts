@@ -167,6 +167,7 @@ describe('C-VIAJES-FIJOS-HORA: las pruebas no dependen de la hora a la que corre
 
 describe('C-CONDUCTOR-CONFIANZA', () => {
   it('solo se marca a un conductor con quien ya viajó; hasta 3; Mis viajes lo dice', async () => {
+    capturarAvisos();
     const e = await escenario();
     const cond = await conductorDeMoto(e.m, ORIGEN);
     const id = await pedir(e, { confianza: 'ninguno' });

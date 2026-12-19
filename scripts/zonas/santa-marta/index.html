@@ -1,0 +1,193 @@
+<!doctype html>
+<html lang="es">
+  <meta charset="utf-8" /><meta name="viewport" content="width=device-width,initial-scale=1" />
+  <link
+    rel="stylesheet"
+    href="https://cdn.jsdelivr.net/npm/maplibre-gl@5.6.2/dist/maplibre-gl.css"
+  /><title>Divoox · Santa Marta</title
+  ><style>
+    /* LEAFLET */
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      margin: 0;
+      background: #f5f5f5;
+      color: #191919;
+      font:
+        16px/1.45 system-ui,
+        sans-serif;
+    }
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: #191919;
+      color: white;
+      padding: 16px 4vw;
+    }
+    strong {
+      font-size: 25px;
+      letter-spacing: -1px;
+    }
+    strong b {
+      color: #ff3008;
+    }
+    header span,
+    small {
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 1.2px;
+      text-transform: uppercase;
+    }
+    main {
+      display: grid;
+      grid-template-columns: 340px 1fr;
+      gap: 20px;
+      margin: 3vw auto;
+      max-width: 1480px;
+      padding: 0 4vw;
+    }
+    aside,
+    section {
+      border-radius: 18px;
+      background: white;
+      overflow: hidden;
+    }
+    aside {
+      padding: 25px;
+    }
+    h1 {
+      font-size: 38px;
+      line-height: 1.1;
+      margin: 7px 0;
+      letter-spacing: -1.6px;
+    }
+    p {
+      margin: 10px 0 20px;
+      color: #525252;
+    }
+    article {
+      padding: 16px;
+      background: #f4f4f4;
+      border-radius: 12px;
+      margin-bottom: 14px;
+    }
+    button {
+      cursor: pointer;
+      border: 1px solid #ddd;
+      background: white;
+      color: #191919;
+      font: inherit;
+      font-weight: 600;
+      font-size: 14px;
+      padding: 12px;
+      border-radius: 10px;
+    }
+    button:hover {
+      border-color: #191919;
+    }
+    nav {
+      display: flex;
+      gap: 8px;
+    }
+    nav button {
+      flex: 1;
+    }
+    #guardar,
+    #reset {
+      width: 100%;
+      margin-top: 9px;
+    }
+    #guardar {
+      background: #191919;
+      color: white;
+    }
+    #estado {
+      font-size: 20px;
+      font-weight: 750;
+    }
+    #punto {
+      font-variant-numeric: tabular-nums;
+    }
+    #mapa {
+      height: calc(100% - 64px);
+      min-height: 420px;
+      background: #eee;
+    }
+    .nodo {
+      background: white;
+      border: 3px solid #ff3008;
+      border-radius: 50%;
+    }
+    footer {
+      padding: 14px 20px;
+      font-size: 14px;
+    }
+    a {
+      color: inherit;
+    }
+    aside small {
+      color: #a21d00;
+    }
+    aside footer {
+      padding: 14px 0 0;
+      font-size: 12px;
+    }
+    @media (max-width: 780px) {
+      main {
+        display: flex;
+        flex-direction: column;
+      }
+      section {
+        order: -1;
+      }
+      #mapa {
+        min-height: 300px;
+        height: 42vh;
+      }
+      aside {
+        padding: 18px;
+      }
+      h1 {
+        font-size: 30px;
+      }
+      header span {
+        font-size: 10px;
+      }
+    }
+  </style>
+  <header>
+    <strong><b>Divo</b>ox</strong><span>Colombia · Ensayo interno</span>
+  </header>
+  <main>
+    <aside>
+      <small>Magdalena · 47001</small>
+      <h1>Santa Marta</h1>
+      <p>COP &nbsp; · &nbsp; +57 &nbsp; · &nbsp; Hora de Bogotá</p>
+      <article aria-live="polite">
+        <div id="estado"></div>
+        <div id="punto"></div>
+      </article>
+      <nav><button id="centro">Centro</button><button id="fuera">Probar exterior</button></nav>
+      <p>
+        Arrastra los puntos del borde para proponer cambios. El trazado es provisional. No abre
+        pedidos ni modifica la aplicación.
+      </p>
+      <button id="guardar">Descargar área en GeoJSON</button
+      ><button id="reset">Restaurar trazado</button>
+      <footer>
+        Centro de referencia de
+        <a href="https://www.geonames.org/3668614/santa-marta.html">GeoNames</a> · CC BY 4.0. Las
+        calles requieren internet.
+      </footer>
+    </aside>
+    <section>
+      <div id="mapa" aria-label="Mapa del piloto de Santa Marta"></div>
+      <footer id="red">Toca el mapa para probar otro punto.</footer>
+    </section>
+  </main>
+  <script>
+    /* MAPA */
+  </script>
+</html>

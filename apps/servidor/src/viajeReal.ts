@@ -23,6 +23,7 @@ export const UMBRALES_VIAJE_REAL = {
   pisoDuracionS: 120,
   /** Menos de esto recorrido es «no se movió» (metros). */
   pisoRecorridoM: 200,
+  minimoMotoPromocionalM: 500,
   /** El teléfono del pasajero a más de esto del conductor cuenta como «lejos» (metros). */
   radioPasajeroM: 300,
   /** Lecturas del pasajero que hacen falta para opinar. */
@@ -33,6 +34,7 @@ export const UMBRALES_VIAJE_REAL = {
 
 export const MOTIVOS_REVISION = [
   'sin_moverse',
+  'recorrido_no_verificado',
   'muy_corto',
   'lejos_destino',
   'sin_ubicacion',
@@ -63,6 +65,8 @@ export type MedidasViaje = {
   bajoAntes?: boolean;
   /** C-VIAJE-REAL-SIN-TRAZA: el recorrido es la línea recta de la recogida al fin (no hubo traza). */
   recorridoEstimado?: boolean;
+  motoPromocional?: boolean;
+  sinMedicion?: boolean;
 };
 
 /** Los motivos por los que este regalo pasa a revisión. Vacío: el viaje fue real y se acredita. */
@@ -74,7 +78,10 @@ export function evaluarViajeReal(m: MedidasViaje): MotivoRevision[] {
     m.cotizadaS * U.parteDuracion,
     Math.min(U.pisoDuracionS, m.cotizadaS),
   );
-  if (m.recorridoM < pisoRecorrido) motivos.push('sin_moverse');
+  if (m.motoPromocional && (m.sinMedicion || (m.recorridoEstimado && m.recorridoM > 0)))
+    motivos.push('recorrido_no_verificado');
+  else if (m.recorridoM < pisoRecorrido) motivos.push('sin_moverse');
+  else if (m.motoPromocional && m.recorridoM < U.minimoMotoPromocionalM) motivos.push('muy_corto');
   else if (m.recorridoM < m.cotizadaM * U.parteDistancia || m.duracionS < pisoDuracion)
     motivos.push('muy_corto');
   // Sin moverse y además en un suspiro: se dice lo más grave, una sola vez.
@@ -99,6 +106,8 @@ const minutos = (s: number) => (s >= 90 ? `${Math.round(s / 60)} min` : `${Math.
 /** El motivo en palabras del equipo, con lo medido (para el reporte del superadmin). */
 export function detalleRevision(motivos: MotivoRevision[], m: MedidasViaje): string {
   const frases: Record<MotivoRevision, string> = {
+    recorrido_no_verificado:
+      'No hay datos suficientes para verificar el recorrido desde el inicio.',
     sin_moverse: `Terminó sin moverse: recorrió ${recorrido(m)} de ${metros(m.cotizadaM)} cotizados.`,
     muy_corto: `Demasiado corto: ${recorrido(m)} en ${minutos(m.duracionS)}, contra ${metros(m.cotizadaM)} y ${minutos(m.cotizadaS)} cotizados.`,
     lejos_destino: `Terminó a ${metros(m.alDestinoM ?? 0)} del destino.`,
@@ -147,6 +156,8 @@ function distanciaEn(texto: string): string {
 }
 
 function fraseEnIngles(f: string): string {
+  if (f.startsWith('No hay datos suficientes para verificar'))
+    return 'there is not enough data to verify the route from the start';
   let r: RegExpExecArray | null;
   if ((r = /^Terminó sin moverse: recorrió (.+) de (.+) cotizados$/.exec(f)))
     return `it ended without moving: ${distanciaEn(r[1] ?? '')} driven of ${distanciaEn(r[2] ?? '')} quoted`;

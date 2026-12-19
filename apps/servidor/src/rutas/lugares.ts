@@ -47,7 +47,7 @@ function llave(env: Env): string {
 
 /** Sugerencias mientras la persona escribe (cualquier persona con sesión, o el enlace del destinatario). */
 lugares.get('/lugares/sugerencias', async (c) => {
-  const q = z
+  const consulta = z
     .object({
       // C-DESTINO-RESULTADOS: «¿A dónde vas?» busca desde la segunda letra.
       q: z.string().trim().min(2).max(120),
@@ -59,7 +59,21 @@ lugares.get('/lugares/sugerencias', async (c) => {
       lat: z.coerce.number().min(-90).max(90).optional(),
       lng: z.coerce.number().min(-180).max(180).optional(),
     })
-    .parse(c.req.query());
+    .safeParse(c.req.query());
+  if (!consulta.success) {
+    const campo = consulta.error.issues[0]?.path.join('.');
+    const en = idiomaDe(c) === 'en';
+    const aviso =
+      campo === 'q'
+        ? en
+          ? 'Enter between 2 and 120 characters.'
+          : 'Escribe entre 2 y 120 caracteres.'
+        : en
+          ? 'Check the search details.'
+          : 'Revisa los datos de la búsqueda.';
+    throw new ErrorDatos(aviso, campo);
+  }
+  const q = consulta.data;
   const db = base(c);
   // C-DESTINO-TABULADOR (26 nov 2026, robot P2: en El Vigía «KM 9» traía lugares de Colombia, República
   // Dominicana y Bolivia): la ciudad de la persona, por dónde está o, si la pantalla no lo manda, por

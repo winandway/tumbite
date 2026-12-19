@@ -73,6 +73,11 @@ type FilaRegla = {
 const DESDE_DEL_MES = "strftime('%Y-%m-01 00:00:00', 'now')";
 
 /** Las reglas con lo gastado de su presupuesto (para el panel: gastado / disponible). */
+// Los ensayos no consumen el cupo de bienvenida. Conservar lotes históricos
+// sin usuario identificable y el cálculo mensual independiente de fidelidad.
+const FILTRO_PANEL = `(r.tipo <> 'bienvenida' OR NOT EXISTS
+  (SELECT 1 FROM usuarios u WHERE u.id=l.cliente_id AND u.es_prueba=1))`;
+
 export async function listarReglas(db: D1Database) {
   const { results } = await db
     .prepare(
@@ -80,12 +85,12 @@ export async function listarReglas(db: D1Database) {
               -- C-BIENVENIDA-CUPO-EXACTO: en la bienvenida el presupuesto es un cupo de personas; lo
               -- vencido NO vuelve al cupo. En la fidelidad (del mes) sí.
               (SELECT COALESCE(SUM(l.monto_inicial - CASE WHEN r.tipo = 'bienvenida' THEN 0 ELSE l.vencido END), 0) FROM saldo_cliente_lotes l
-                WHERE l.regla_id = r.id AND (r.tipo = 'bienvenida' OR l.creado_en >= ${DESDE_DEL_MES})) AS comprometido,
-              (SELECT COALESCE(SUM(l.monto_inicial - l.restante - l.vencido), 0) FROM saldo_cliente_lotes l WHERE l.regla_id = r.id) AS usado,
-              (SELECT COALESCE(SUM(l.vencido), 0) FROM saldo_cliente_lotes l WHERE l.regla_id = r.id) AS vencido,
-              (SELECT COUNT(*) FROM saldo_cliente_lotes l WHERE l.regla_id = r.id) AS personas,
+                WHERE l.regla_id = r.id AND ${FILTRO_PANEL} AND (r.tipo = 'bienvenida' OR l.creado_en >= ${DESDE_DEL_MES})) AS comprometido,
+              (SELECT COALESCE(SUM(l.monto_inicial - l.restante - l.vencido), 0) FROM saldo_cliente_lotes l WHERE l.regla_id = r.id AND ${FILTRO_PANEL}) AS usado,
+              (SELECT COALESCE(SUM(l.vencido), 0) FROM saldo_cliente_lotes l WHERE l.regla_id = r.id AND ${FILTRO_PANEL}) AS vencido,
+              (SELECT COUNT(*) FROM saldo_cliente_lotes l WHERE l.regla_id = r.id AND ${FILTRO_PANEL}) AS personas,
               (SELECT COALESCE(SUM(l.monto_inicial), 0) FROM saldo_cliente_lotes l
-                WHERE l.regla_id = r.id AND l.creado_en > datetime('now', '-1 day')) AS hoy
+                WHERE l.regla_id = r.id AND ${FILTRO_PANEL} AND l.creado_en > datetime('now', '-1 day')) AS hoy
          FROM saldo_reglas_regalo r LEFT JOIN zonas z ON z.id = r.zona_id
         ORDER BY z.nombre, r.tipo LIMIT 200`,
     )

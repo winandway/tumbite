@@ -12,7 +12,7 @@ import { pedirRecibos } from './notificaciones';
 export async function guardarTickets(
   db: D1Database,
   avisoId: string,
-  tickets: { usuarioId: string; token: string; id: string }[],
+  tickets: { usuarioId: string; token: string; id: string; visto_en?: string }[],
 ) {
   const validos = tickets.filter((t) => t.id && t.usuarioId);
   if (!validos.length) return;
@@ -20,9 +20,9 @@ export async function guardarTickets(
     validos.map((t) =>
       db
         .prepare(
-          'INSERT OR IGNORE INTO avisos_recibos (ticket_id, aviso_id, usuario_id, token) VALUES (?, ?, ?, ?)',
+          'INSERT OR IGNORE INTO avisos_recibos (ticket_id, aviso_id, usuario_id, token, registro_visto_en) VALUES (?, ?, ?, ?, ?)',
         )
-        .bind(t.id, avisoId, t.usuarioId, t.token),
+        .bind(t.id, avisoId, t.usuarioId, t.token, t.visto_en ?? null),
     ),
   );
 }
@@ -49,11 +49,17 @@ export async function revisarRecibosAvisos(env: Env, db: D1Database): Promise<Re
   res.sinRecibo = Number(vencidos.meta?.changes ?? 0);
   const pendientes = await db
     .prepare(
-      `SELECT ticket_id AS id, token FROM avisos_recibos
+      `SELECT ticket_id AS id, token,usuario_id,creado_en,registro_visto_en FROM avisos_recibos
         WHERE estado = 'enviado' AND creado_en < datetime('now', '-15 minutes')
         ORDER BY creado_en LIMIT 1000`,
     )
-    .all<{ id: string; token: string }>();
+    .all<{
+      id: string;
+      token: string;
+      usuario_id: string;
+      creado_en: string;
+      registro_visto_en: string | null;
+    }>();
   const filas = pendientes.results ?? [];
   if (!filas.length) return res;
   const recibos = await pedirRecibos(
@@ -61,35 +67,41 @@ export async function revisarRecibosAvisos(env: Env, db: D1Database): Promise<Re
     filas.map((f) => f.id),
   );
   const sentencias: D1PreparedStatement[] = [];
+  const cierres = new Map<number, boolean>();
   for (const f of filas) {
     const r = recibos[f.id];
-    if (!r) continue; // Expo todavía no lo tiene: se pregunta en la vuelta siguiente.
-    res.revisados++;
-    if (r.status === 'ok') {
-      res.entregados++;
+    if (!r || (r.status !== 'ok' && r.status !== 'error')) continue;
+    const ok = r.status === 'ok';
+    const error = ok ? '' : (r.details?.error ?? r.message ?? 'error').slice(0, 120);
+    // Ambas sentencias en la misma transacción. Una revisión previa protege también al dispositivo.
+    if (!ok && r.details?.error === 'DeviceNotRegistered')
       sentencias.push(
         db
           .prepare(
-            "UPDATE avisos_recibos SET estado = 'entregado', error = '', revisado_en = datetime('now') WHERE ticket_id = ?",
+            `UPDATE dispositivos SET activo=0 WHERE token=? AND usuario_id=? AND visto_en=? AND visto_en < ? AND activo=1
+        AND EXISTS (SELECT 1 FROM avisos_recibos WHERE ticket_id=? AND estado='enviado')`,
           )
-          .bind(f.id),
+          .bind(f.token, f.usuario_id, f.registro_visto_en, f.creado_en, f.id),
       );
-      continue;
-    }
-    res.fallidos++;
-    const error = (r.details?.error ?? r.message ?? 'error').slice(0, 120);
+    cierres.set(sentencias.length, ok);
     sentencias.push(
       db
         .prepare(
-          "UPDATE avisos_recibos SET estado = 'fallo', error = ?, revisado_en = datetime('now') WHERE ticket_id = ?",
+          `UPDATE avisos_recibos SET estado=?, error=?, revisado_en=datetime('now')
+      WHERE ticket_id=? AND estado='enviado'`,
         )
-        .bind(error, f.id),
+        .bind(ok ? 'entregado' : 'fallo', error, f.id),
     );
-    if (error === 'DeviceNotRegistered')
-      sentencias.push(
-        db.prepare('UPDATE dispositivos SET activo = 0 WHERE token = ?').bind(f.token),
-      );
   }
-  if (sentencias.length) await db.batch(sentencias);
+  if (sentencias.length) {
+    const resultados = await db.batch(sentencias);
+    resultados.forEach((r, i) => {
+      const ok = cierres.get(i);
+      if (ok === undefined || r.meta.changes !== 1) return;
+      res.revisados++;
+      if (ok) res.entregados++;
+      else res.fallidos++;
+    });
+  }
   return res;
 }

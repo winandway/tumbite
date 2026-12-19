@@ -102,6 +102,7 @@ export const COLUMNAS_DEL_ESQUEMA: Record<string, readonly string[]> = {
     "creado_en"
   ],
   "avisos_recibos": [
+    "registro_visto_en",
     "ticket_id",
     "aviso_id",
     "usuario_id",
