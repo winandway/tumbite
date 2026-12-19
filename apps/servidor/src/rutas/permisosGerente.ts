@@ -32,6 +32,44 @@ import { delegacionDe, delegarPermiso, ponerBloqueoDelegar } from '../delegacion
  */
 export const permisosGerenteRutas = new Hono<{ Bindings: Env; Variables: Variables }>();
 
+permisosGerenteRutas.get('/agent/city-monitor', limiteIntentos(30, 60000), async (c) => {
+  const a = await exigirAgente(c);
+  const db = base(c);
+  const mapa = c.req.query('vista') === 'mapa';
+  await exigirPermisoGerente(db, a, mapa ? 'flota.mapa' : 'viajes.activos');
+  c.header('Cache-Control', 'private, no-store');
+  if (
+    !a.operador ||
+    !(await db
+      .prepare('SELECT 1 FROM agentes WHERE id=? AND zona_id=?')
+      .bind(a.id, a.zona_id)
+      .first())
+  )
+    return c.json({ error: 'zona_ajena' }, 403);
+  if (mapa) {
+    const { results } = await db
+      .prepare(
+        `SELECT round(r.lat,3) AS lat,round(r.lng,3) AS lng FROM repartidores r JOIN usuarios u ON u.id=r.usuario_id
+ WHERE r.zona_id=? AND r.conectado=1 AND u.activo=1 AND u.es_prueba=0
+ AND r.lat BETWEEN -90 AND 90 AND r.lng BETWEEN -180 AND 180 AND (r.lat<>0 OR r.lng<>0)
+ AND datetime(r.ubicacion_en) BETWEEN datetime('now','-60 seconds') AND datetime('now') LIMIT 1001`,
+      )
+      .bind(a.zona_id)
+      .all();
+    return c.json({
+      zona: a.zona_id,
+      puntos: results.slice(0, 1000),
+      limitado: results.length > 1000,
+    });
+  }
+  const totales = await db
+    .prepare(
+      `SELECT count(*) AS total, count(CASE WHEN o.estado_general='en_curso' THEN 1 END) AS curso FROM operaciones o JOIN viajes v ON v.operacion_id=o.id WHERE o.zona_id=? AND o.estado_general IN ('asignada','en_curso')`,
+    )
+    .bind(a.zona_id)
+    .first();
+  return c.json({ zona: a.zona_id, ...totales });
+});
 permisosGerenteRutas.get('/agent/signups', limiteIntentos(60, 60_000), async (c) => {
   const a = await exigirAgente(c);
   const db = base(c);

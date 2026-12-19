@@ -576,3 +576,31 @@ describe('C-PALANCAS-GERENTE: la verificación de conductores (KYC) no cambia', 
     expect((await m.como(a.cookie, 'GET', 'me')).datos.agente.puedeKyc).toBe(true);
   });
 });
+it('monitoreo por separado y revocable, sin teléfonos ni GPS viejo o de otra zona', async () => {
+  const { m, op, opId } = await conOperador();
+  const leer = (vista: string) => m.como(op, 'GET', 'city-monitor?vista=' + vista);
+  expect((await leer('mapa')).estado).toBe(403);
+  await encender(m, opId, 'viajes.activos', 'operaciones');
+  expect((await leer('viajes')).datos).toMatchObject({ total: 0, curso: 0 });
+  expect((await leer('mapa')).estado).toBe(403);
+  await encender(m, opId, 'flota.mapa', 'operaciones');
+  for (const [zona, edad] of [
+    [EL_VIGIA.id, 10],
+    [VALENCIA, 10],
+    [EL_VIGIA.id, 100],
+  ] as const) {
+    const id = await persona(m, 'repartidor', zona, 0);
+    await m.DB.prepare(
+      "UPDATE repartidores SET conectado=1, lat=8.12345,lng=-71.12345,ubicacion_en=datetime('now',?) WHERE usuario_id=?",
+    )
+      .bind('-' + edad + ' seconds', id)
+      .run();
+  }
+  expect((await leer('mapa')).datos).toEqual({
+    zona: EL_VIGIA.id,
+    puntos: [{ lat: 8.123, lng: -71.123 }],
+    limitado: false,
+  });
+  await poner(m, { tipo: 'operaciones', id: opId, permiso: 'flota.mapa', activo: false });
+  expect((await leer('mapa')).estado).toBe(403);
+});

@@ -178,6 +178,26 @@ export const PERMISOS_GERENTE: readonly PermisoGerente[] = [
     conAlcancePais: true,
   },
   {
+    clave: 'viajes.activos',
+    nombre: { es: 'Carreras en curso', en: 'Active rides' },
+    descripcion: {
+      es: 'Cantidad de carreras asignadas y en curso en la ciudad base, sin datos personales.',
+      en: 'Assigned and ongoing ride counts in the home city, without personal data.',
+    },
+    papeles: ['operaciones'],
+    construido: true,
+  },
+  {
+    clave: 'flota.mapa',
+    nombre: { es: 'Mapa de conductores', en: 'Driver map' },
+    descripcion: {
+      es: 'Conductores conectados con GPS reciente en la ciudad base, sin teléfonos ni nombres.',
+      en: 'Online drivers with recent GPS in the home city, without names or phone numbers.',
+    },
+    papeles: ['operaciones'],
+    construido: true,
+  },
+  {
     clave: 'pedidos.ver',
     nombre: {
       es: 'Ver viajes y pedidos en curso de su ciudad',

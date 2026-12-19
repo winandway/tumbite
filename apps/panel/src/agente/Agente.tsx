@@ -48,6 +48,7 @@ import { RegistrarGerente } from './Registrar';
 import { VerificacionConductor } from './Verificacion';
 import { VerificacionesZona, TEXTOS_VERIFICACIONES_ZONA } from './VerificacionesZona';
 import { AvisoAlertasPanico, TEXTOS_ALERTAS_PANICO, useAlertasPanico } from './AlertasPanico';
+import { MonitorCiudad } from './MonitorCiudad';
 import { PanicoZona, TEXTOS_PANICO_ZONA } from './PanicoZona';
 import './verificacionesZona.css';
 import { RetirosPorPagar, TEXTOS_RETIROS, useRetirosPorPagar } from './Retiros';
@@ -823,6 +824,14 @@ function Dentro({
           alAbrir={() => setVista('panico')}
         />
       ) : null}
+      {vista === 'inicio' && op && !recibo && (
+        <MonitorCiudad
+          key={yo.zona}
+          idioma={idioma}
+          viajes={yo.permisos?.['viajes.activos'] === true}
+          mapa={yo.permisos?.['flota.mapa'] === true}
+        />
+      )}
       {recibo ? (
         <VerRecibo
           t={t}
