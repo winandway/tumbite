@@ -1,3 +1,4 @@
+import { pilotoSql } from './llamadaValencia';
 import { Hono } from 'hono';
 import { z } from 'zod';
 import type { Env } from '../env';
@@ -183,6 +184,7 @@ export async function permisoLivekit(
 }
 
 type Viaje = {
+  turno: number | null;
   cliente_id: string;
   conductor_id: string | null;
   estado: string;
@@ -196,12 +198,16 @@ async function viajeDeLaLlamada(c: { env: Env }, db: D1Database, id: string, yo:
   const v = await db
     .prepare(
       `SELECT o.cliente_id, o.conductor_id, v.estado, z.pais,
+ CASE WHEN (${pilotoSql}) IS NOT NULL THEN (SELECT id FROM asignaciones_operacion WHERE operacion_id=o.id AND conductor_id=o.conductor_id AND fin IS NULL) END AS turno,
               uc.nombre AS nombre_cliente, ur.nombre AS nombre_conductor
          FROM operaciones o JOIN viajes v ON v.operacion_id = o.id
          JOIN zonas z ON z.id = o.zona_id
          JOIN usuarios uc ON uc.id = o.cliente_id
          LEFT JOIN usuarios ur ON ur.id = o.conductor_id
-        WHERE o.id = ?`,
+        WHERE o.id = ? AND ((${pilotoSql}) IS NULL OR (uc.activo=1 AND ur.activo=1 AND EXISTS(SELECT 1 FROM asignaciones_operacion WHERE operacion_id=o.id AND conductor_id=o.conductor_id AND fin IS NULL)
+          AND NOT EXISTS (SELECT 1 FROM bloqueos_usuario b
+            WHERE (b.usuario_id=uc.id AND b.bloqueado_id=ur.id)
+               OR (b.usuario_id=ur.id AND b.bloqueado_id=uc.id))))`,
     )
     .bind(id)
     .first<Viaje>();
@@ -214,6 +220,11 @@ async function viajeDeLaLlamada(c: { env: Env }, db: D1Database, id: string, yo:
       409,
     );
   return v as Viaje & { conductor_id: string };
+}
+
+// Una llamada de otro turno jamás da acceso a su sala, aunque vuelva el mismo conductor.
+function perteneceAlTurno(id: string, v: Viaje) {
+  return v.turno ? id.startsWith('val-' + v.turno + '-') : !id.startsWith('val-');
 }
 
 /** Lo que recibe la app para entrar a la sala de una llamada. */
@@ -243,7 +254,7 @@ llamadaApp.post('/viajes/:id/llamada-app', async (c) => {
   const soyCliente = u.id === v.cliente_id;
   const otro = soyCliente ? v.conductor_id : v.cliente_id;
   const previa = await ultimaLlamada(db, id);
-  if (previa) {
+  if (previa && perteneceAlTurno(previa.id, v)) {
     const visible = estadoVisible(previa);
     // La que sonó sin respuesta queda cerrada antes de abrir otra.
     if (visible === ESTADO_LLAMADA_APP.sinRespuesta && previa.estado !== visible)
@@ -280,7 +291,7 @@ llamadaApp.post('/viajes/:id/llamada-app', async (c) => {
         },
       });
   }
-  const llamadaId = nuevoId();
+  const llamadaId = v.turno ? 'val-' + v.turno + '-' + nuevoId() : nuevoId();
   await db
     .prepare(
       'INSERT INTO llamadas_viaje (id, operacion_id, de_usuario, de_rol, estado, estado_viaje) VALUES (?, ?, ?, ?, ?, ?)',
@@ -358,7 +369,8 @@ llamadaApp.post('/viajes/:id/llamada-app/:llamada/contestar', async (c) => {
   const id = c.req.param('id');
   const v = await viajeDeLaLlamada(c, db, id, u.id);
   const f = await llamadaDelViaje(db, id, c.req.param('llamada'));
-  if (f.de_usuario === u.id) throw new ErrorDatos('Esa llamada no existe.', undefined, 404);
+  if (!perteneceAlTurno(f.id, v) || f.de_usuario === u.id)
+    throw new ErrorDatos('Esa llamada no existe.', undefined, 404);
   const visible = estadoVisible(f);
   if (visible !== ESTADO_LLAMADA_APP.llamando && visible !== ESTADO_LLAMADA_APP.enCurso)
     throw new ErrorDatos(

@@ -31,7 +31,7 @@ function capturarExpo() {
 }
 afterEach(() => vi.unstubAllGlobals());
 
-async function escenario() {
+async function escenario(aceptar = true) {
   const m = mundo({}, { host: 'staging.tumbite.com' });
   const admin = await m.cuenta('admin', 'Soporte Divoox');
   const cliente = await m.cuenta('cliente', 'Paula Pasajera');
@@ -70,7 +70,7 @@ async function escenario() {
       cliente.token,
     )
   ).datos.viaje.id as string;
-  expect(await cond.paso(id, 'aceptar')).toBe(200);
+  if (aceptar) expect(await cond.paso(id, 'aceptar')).toBe(200);
   // Cuenta Única: cada uno tiene también un teléfono con la OTRA app; el aviso no debe ir ahí.
   for (const [token, usuario, app] of [
     ['ExponentPushToken[cliente-app-clientes]', cliente.id, 'cliente'],
@@ -100,7 +100,7 @@ async function escenario() {
     )
       .bind(id)
       .first<{ c: number | null; d: number | null }>();
-  return { m, cliente, cond, id, fichaPasajero, fichaConductor, marcas };
+  return { m, admin, cliente, cond, id, fichaPasajero, fichaConductor, marcas };
 }
 
 describe('C-CHAT-VIAJE-LLEGA', () => {
@@ -202,3 +202,135 @@ describe('C-CHAT-VIAJE-LLEGA', () => {
     expect((await fichaConductor()).mensajesSinLeer).toBe(1);
   });
 });
+
+it('Valencia exige pareja vigente, consentimiento bilateral y confirmación por asignación', async () => {
+  capturarExpo();
+  const { m, admin, id, cliente, cond, fichaConductor, fichaPasajero } = await escenario();
+  const pedir = async (token: string, accion = 'estado', asignacion?: number) => {
+    const r = await m.llamar(
+      'POST',
+      '/datos/viajes/' + id + '/contacto',
+      { accion, asignacion },
+      token,
+    );
+    expect(r.estado, JSON.stringify(r.datos)).toBe(200);
+    return r.datos;
+  };
+  const sql = (s: string, ...params: string[]) =>
+    m.DB.prepare(s)
+      .bind(...params)
+      .run();
+  await sql(
+    "INSERT OR IGNORE INTO zonas(id,nombre,pais,lat,lng) VALUES ('VE-CAR-VALENCIA','Valencia','VE',10,-68)",
+  );
+  const panel = '/datos/admin/contacto-valencia';
+  expect((await m.llamar('PUT', panel, { modo: 'directo' }, cond.token)).estado).toBe(403);
+  expect((await m.llamar('PUT', panel, { modo: 'directo' }, admin.token)).estado).toBe(200);
+  expect((await pedir(cliente.token)).disponible).toBe(false);
+  await sql("UPDATE operaciones SET zona_id='VE-CAR-VALENCIA' WHERE id=?", id);
+  await sql(
+    "UPDATE usuarios SET telefono_verificado_en=datetime('now'),telefono=CASE WHEN id=? THEN '+584120000001' ELSE '+584140000002' END WHERE id IN (?,?)",
+    cliente.id,
+    cliente.id,
+    cond.id,
+  );
+  const estado = await pedir(cliente.token);
+  expect(estado.apto).toBe(true);
+  const a = estado.asignacion;
+  expect(a).toBeGreaterThan(0);
+  expect((await pedir((await m.cuenta('repartidor', 'Otro Conductor')).token)).disponible).toBe(
+    false,
+  );
+  expect((await pedir(cliente.token, 'permitir', a)).ambos).toBe(false);
+  expect((await pedir(cliente.token, 'marcar', a)).telefono).toBeUndefined();
+  expect((await pedir(cond.token, 'permitir', a)).ambos).toBe(true);
+  expect((await pedir(cond.token, 'marcar', a)).telefono).toBe('+584120000001');
+  expect((await pedir(cliente.token, 'marcar', a)).telefono).toBe('+584140000002');
+  for (const f of [await fichaConductor(), await fichaPasajero()]) {
+    expect(f).toHaveProperty('piloto', 'directo');
+    expect(JSON.stringify(f)).not.toContain('+584');
+  }
+  await pedir(cond.token, 'movimiento', a);
+  const resumen = await m.llamar('GET', panel, undefined, admin.token);
+  expect(resumen.datos.datos).toMatchObject({
+    aceptadas: 1,
+    acercamientos: 1,
+    marcador: 2,
+    aceptadasApp: 0,
+  });
+  await pedir(cliente.token, 'revocar', a);
+  expect((await pedir(cond.token, 'marcar', a)).telefono).toBeUndefined();
+  await pedir(cliente.token, 'permitir', a);
+  await sql("UPDATE viajes SET pasajero_nombre='Otra' WHERE operacion_id=?", id);
+  expect((await pedir(cond.token, 'marcar', a)).telefono).toBeUndefined();
+  await sql('UPDATE viajes SET pasajero_nombre=NULL WHERE operacion_id=?', id);
+  await sql(
+    'INSERT INTO bloqueos_usuario(usuario_id,bloqueado_id) VALUES (?,?)',
+    cliente.id,
+    cond.id,
+  );
+  expect((await pedir(cond.token, 'marcar', a)).telefono).toBeUndefined();
+  await sql('DELETE FROM bloqueos_usuario WHERE usuario_id=?', cliente.id);
+  await sql("UPDATE config SET valor='apagado' WHERE clave='contacto_valencia'");
+  expect((await pedir(cond.token, 'marcar', a)).telefono).toBeUndefined();
+  await sql("UPDATE config SET valor='directo' WHERE clave='contacto_valencia'");
+  await sql(
+    "UPDATE asignaciones_operacion SET fin=datetime('now'),resultado='reasignada_soporte' WHERE operacion_id=?",
+    id,
+  );
+  expect((await pedir(cond.token, 'marcar', a)).telefono).toBeUndefined();
+});
+
+it.each(['cancelar', 'terminar'])(
+  'permiso antes de cerrar la app, primera asignación y cierre por %s',
+  async (fin) => {
+    capturarExpo();
+    const { m, id, cliente, cond } = await escenario(false);
+    const ruta = '/datos/viajes/' + id;
+    const pedir = async (token: string, accion: string, asignacion?: number) =>
+      (await m.llamar('POST', ruta + '/contacto', { accion, asignacion }, token)).datos;
+    const sql = (s: string, ...params: string[]) =>
+      m.DB.prepare(s)
+        .bind(...params)
+        .run();
+    await sql(
+      "INSERT OR IGNORE INTO zonas(id,nombre,pais,lat,lng) VALUES ('VE-CAR-VALENCIA','Valencia','VE',10,-68)",
+    );
+    await sql("INSERT INTO config(clave,valor) VALUES ('contacto_valencia','directo')");
+    await sql(
+      "UPDATE usuarios SET telefono_verificado_en=datetime('now'),telefono=CASE WHEN id=? THEN '+584120000001' ELSE '+584140000002' END WHERE id IN (?,?)",
+      cliente.id,
+      cliente.id,
+      cond.id,
+    );
+    const zona = (z: string) => sql('UPDATE operaciones SET zona_id=? WHERE id=?', z, id);
+    await zona('VE-CAR-VALENCIA');
+    expect((await pedir(cliente.token, 'permitir', 0)).permite).toBe(true);
+    expect((await pedir(cond.token, 'estado')).disponible).toBe(false);
+    await zona('US-FL-MIAMI');
+    expect(await cond.paso(id, 'aceptar')).toBe(200);
+    await zona('VE-CAR-VALENCIA');
+    const a = (await pedir(cond.token, 'estado')).asignacion;
+    expect((await pedir(cond.token, 'permitir', a)).ambos).toBe(true);
+    expect((await pedir(cond.token, 'marcar', a)).telefono).toBe('+584120000001');
+    if (fin === 'cancelar') {
+      const r = await m.crudo(ruta + '/cancelar', {
+        method: 'POST',
+        headers: {
+          authorization: 'Bearer ' + cliente.token,
+          'content-type': 'application/json',
+          'idempotency-key': 'cancelar-contacto-1',
+        },
+        body: '{}',
+      });
+      expect(r.status).toBe(200);
+    } else {
+      const v = (await m.llamar('GET', '/datos/viajes/actual', undefined, cliente.token)).datos
+        .viaje;
+      expect(await cond.paso(id, 'llegue')).toBe(200);
+      expect(await cond.paso(id, 'iniciar', { pin: v.pin })).toBe(200);
+      expect(await cond.paso(id, 'terminar')).toBe(200);
+    }
+    expect((await pedir(cond.token, 'marcar', a)).telefono).toBeUndefined();
+  },
+);

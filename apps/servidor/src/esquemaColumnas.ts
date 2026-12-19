@@ -5517,5 +5517,15 @@ export const COLUMNAS_DEL_ESQUEMA: Record<string, readonly string[]> = {
     "direccion",
     "nota",
     "creado_en"
+  ],
+  "contacto_valencia": [
+    "operacion_id",
+    "asignacion",
+    "rol",
+    "permite",
+    "verificado_en",
+    "actualizado",
+    "intentos",
+    "movimiento"
   ]
 };

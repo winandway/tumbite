@@ -36,7 +36,8 @@ const ES: Guia = {
   ],
   pasos: [
     'La primera vez que abras la app, toca «Permitir» cuando te pida enviarte avisos.',
-    'Pide tu viaje o tu envío como siempre. Puedes cerrar la app: los avisos te llegan igual.',
+    'Pide tu viaje o tu envío. Los avisos dependen del permiso, la conexión y los ajustes del teléfono.',
+    'En el piloto de Valencia, si quieres recibir llamadas aunque cierres la app, permite el contacto telefónico mientras buscas. Solo vale para el primer conductor. Ambos deben aceptar y los números pueden quedar en el historial. Retira el permiso desde el viaje o usa la llamada privada por la app.',
     'Cuando te llegue un aviso, tócalo para abrir tu viaje.',
     'Para ver los avisos que ya te llegaron, toca la campana en el inicio de la app.',
     'Al terminar, toca el aviso «Viaje terminado» para calificar a tu conductor.',
@@ -73,7 +74,8 @@ const EN: Guia = {
   ],
   pasos: [
     'The first time you open the app, tap “Allow” when it asks to send you notifications.',
-    'Request your ride or delivery as usual. You can close the app: notifications still reach you.',
+    'Request a ride or delivery. Notifications depend on permission, network and device settings.',
+    'In the Valencia pilot, allow phone contact while searching to receive calls with the app closed. This only applies to the first driver. Both parties must agree. Numbers can remain in call history. Withdraw permission on the ride screen or use private in-app calling.',
     'When a notification arrives, tap it to open your ride.',
     'To see notifications you already got, tap the bell on the app’s home screen.',
     'When you arrive, tap the “Ride complete” notification to rate your driver.',

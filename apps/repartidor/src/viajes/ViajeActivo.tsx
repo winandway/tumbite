@@ -1,3 +1,4 @@
+import { ContactoValencia } from '@tumbite/movil/src/ContactoValencia';
 import { CuentaTarifa } from './CuentaTarifa';
 import { type TerceroOferta, textosTercero } from './tercero';
 import { comoLlegar } from '../comoLlegar';
@@ -184,6 +185,8 @@ export type ViajeConductor = {
   destino_cambiado?: DestinoCambiado | null;
   /** C-MOVER-RECOGIDA: el último cambio de recogida del pasajero y si hay «Llamar» (número oculto). */
   recogida_cambiada?: RecogidaCambiada | null;
+  piloto?: 'guia' | 'directo';
+  etaRecogida?: number | null;
   llamada_oculta?: boolean;
   /** C-LLAMADA-APP: «Llamar por la app» (por internet, sin números) y la llamada que está sonando. */
   llamada_app?: LlamadaAppDelViaje;
@@ -999,7 +1002,26 @@ export function ViajeActivo({
         ) : null}
         {/* C-LLAMADA-APP: «Llamar por la app» (por internet, sin números) y la pantalla de llamada,
             también la entrante. Va siempre montada para que la llamada del pasajero suene. */}
+        {viaje.piloto ? (
+          <ContactoValencia
+            key={viaje.id + viaje.estado}
+            id={viaje.id}
+            estado={viaje.estado}
+            directo={viaje.piloto === 'directo'}
+            chat={() => setVerChat(true)}
+            ir={() => void comoLlegar({ lat: punto.lat, lng: punto.lng }, idioma)}
+            metros={metrosAlPunto}
+            segundos={viaje.etaRecogida}
+          />
+        ) : null}
         <LlamadaPorApp
+          etiqueta={
+            viaje.piloto
+              ? idioma === 'en'
+                ? 'Call passenger in app'
+                : 'Llamar al pasajero por la app'
+              : undefined
+          }
           viajeId={viaje.id}
           llamada={viaje.llamada_app}
           soy="conductor"
@@ -1280,7 +1302,9 @@ export function ViajeActivo({
           </View>
         ) : null}
 
-        {viaje.estado !== 'conductor_llego' && !enParada ? (
+        {!(viaje.piloto && viaje.estado === 'asignado') &&
+        viaje.estado !== 'conductor_llego' &&
+        !enParada ? (
           <Boton
             texto={t.navegar}
             alTocar={() => void comoLlegar({ lat: punto.lat, lng: punto.lng }, idioma)}

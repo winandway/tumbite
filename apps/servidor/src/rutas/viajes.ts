@@ -1,3 +1,6 @@
+import { leerLlegada, llegadaParaMostrar } from '../llegadaEstimada';
+import { faseDeViaje } from '@tumbite/compartido';
+import { pilotoSql } from './llamadaValencia';
 import { agrupador } from '../agrupador';
 import { type Celda, celdasEncendidas } from '../celdas';
 import { baseDeLaCelda, celdaQueAtiende, visitaDe } from '../visitasConductor';
@@ -773,7 +776,7 @@ viajes.get('/conductor/operaciones/actual', async (c) => {
               q.total, q.moneda, json_extract(q.tarifa_json, '$.esperaGratisS') AS espera_gratis_s,
               ${SQL_TARIFA_SERVICIO} AS tarifa_servicio,
               (SELECT z.pais FROM zonas z WHERE z.id = o.zona_id) AS pais,
-              p.nombre AS pasajero,
+              ${pilotoSql} AS piloto, p.nombre AS pasajero,
               e.descripcion AS paquete_descripcion, e.destinatario_nombre AS paquete_destinatario, e.a_nombre_de AS paquete_a_nombre_de,
               e.foto_recogida IS NOT NULL AS paquete_foto, e.foto_entrega IS NOT NULL AS paquete_foto_entrega,
               e.tamano AS paquete_tamano, e.frio_rango, e.frio_mercancia, v.menor_nombre, v.rutina_id IS NOT NULL AS viaje_fijo,
@@ -899,6 +902,13 @@ viajes.get('/conductor/operaciones/actual', async (c) => {
       destino_cambiado: await ultimoCambioDestino(base(c), String(f.id)),
       // C-MOVER-RECOGIDA: el último cambio de recogida del pasajero (la franja) y si hay «Llamar».
       recogida_cambiada: await ultimoCambioRecogida(base(c), String(f.id)),
+      etaRecogida:
+        f.piloto && f.estado === 'asignado'
+          ? llegadaParaMostrar(
+              await leerLlegada(base(c), 'viaje:' + String(f.id)),
+              faseDeViaje('asignado'),
+            )?.faltanS
+          : undefined,
       llamada_oculta: llamadaOcultaDisponible(c.env, str(f.pais), String(f.estado)),
       // C-LLAMADA-APP: «Llamar por la app» y la llamada del pasajero que está sonando.
       llamada_app: await llamadaAppDelViaje(c.env, base(c), {

@@ -8570,3 +8570,16 @@ UPDATE pedidos_linea SET estado = 'aceptada', resuelto_en = datetime('now')
       SELECT 1 FROM miembros_equipo m
       WHERE m.usuario_id = pedidos_linea.usuario_id AND m.equipo_id = pedidos_linea.equipo_id
     );
+
+-- Valencia. Sin números ni coordenadas. El cero solo autoriza la primera asignación.
+CREATE TABLE IF NOT EXISTS contacto_valencia (
+  operacion_id TEXT NOT NULL REFERENCES operaciones(id) ON DELETE CASCADE,
+  asignacion INTEGER NOT NULL,
+  rol TEXT NOT NULL CHECK (rol IN ('cliente','repartidor')),
+  permite INTEGER NOT NULL DEFAULT 0,
+  verificado_en TEXT,
+  actualizado TEXT NOT NULL DEFAULT (datetime('now')),
+  intentos INTEGER NOT NULL DEFAULT 0,
+  movimiento TEXT,
+  PRIMARY KEY(operacion_id, asignacion, rol)
+);

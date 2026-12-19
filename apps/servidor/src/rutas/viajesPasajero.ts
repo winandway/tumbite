@@ -1,3 +1,4 @@
+import { pilotoSql } from './llamadaValencia';
 import { exigirDireccionPermitida } from '../geobloqueo';
 import {
   LIMITES_REGLA_ESPERA,
@@ -1813,6 +1814,7 @@ type FilaViajeCliente = FilaRegaloPasajero & {
   /** C-PAGO-A-CELULAR: la billetera del conductor (un viaje con Plin lo recibe también un Yape). */
   pm_tipo: string | null;
   pm_estado: string | null;
+  piloto?: string;
   pais: string | null;
   categoria: string | null;
   ayudantes?: number | null;
@@ -1888,7 +1890,7 @@ async function consultaViajeDelCliente(
               (SELECT 1 FROM kyc ky WHERE ky.usuario_id = o.conductor_id AND ky.estado = 'aprobado'
                  AND ky.selfie_miniatura IS NOT NULL) AS conductor_foto,
               k.banco AS pm_banco, k.titular AS pm_titular, k.identificador AS pm_identificador, k.tipo AS pm_tipo,
-              pm.estado AS pm_estado, (SELECT z.pais FROM zonas z WHERE z.id = o.zona_id) AS pais,
+              ${pilotoSql} AS piloto, pm.estado AS pm_estado, (SELECT z.pais FROM zonas z WHERE z.id = o.zona_id) AS pais,
               v.ref_tasa, v.ref_fecha, v.ref_monto, v.total_final_centavos,
               v.origen_direccion_id IS NOT NULL AS recogida_guardada,
               COALESCE(v.saldo_divoox, 0) AS saldo_divoox, v.pago_movil_parte,
@@ -2008,6 +2010,7 @@ function viajePublico(f: FilaViajeCliente) {
       )
     : null;
   return {
+    piloto: f.piloto,
     id: f.id,
     servicio: f.servicio_id,
     categoria: f.categoria ?? 'estandar',

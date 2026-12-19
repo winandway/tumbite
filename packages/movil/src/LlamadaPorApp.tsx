@@ -29,6 +29,7 @@ import {
  * lleva LiveKit ni micrófono).
  */
 export function LlamadaPorApp({
+  etiqueta,
   viajeId,
   llamada,
   soy,
@@ -36,6 +37,7 @@ export function LlamadaPorApp({
   idioma,
   alCambiar,
 }: {
+  etiqueta?: string;
   viajeId: string;
   llamada: LlamadaAppDelViaje | null | undefined;
   /** Quién usa esta app en el viaje. */
@@ -228,7 +230,7 @@ export function LlamadaPorApp({
     <>
       {llamada?.disponible ? (
         <Boton
-          texto={t.llamar}
+          texto={etiqueta ?? t.llamar}
           secundario
           icono="call-outline"
           testID="viaje-llamar-app"
