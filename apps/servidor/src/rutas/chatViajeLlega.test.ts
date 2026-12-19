@@ -104,6 +104,24 @@ async function escenario() {
 }
 
 describe('C-CHAT-VIAJE-LLEGA', () => {
+  it('un mensaje que llega tras la descarga sigue sin leer aunque se reintente la marca', async () => {
+    capturarExpo();
+    const { m, cliente, cond, id, fichaPasajero } = await escenario();
+    const url = `/datos/viajes/${id}/mensajes`;
+    await m.llamar('POST', url, { texto: 'Voy en camino' }, cond.token);
+    const lote = (await m.llamar('GET', url, undefined, cliente.token)).datos.mensajes as {
+      id: number;
+    }[];
+    const hasta = lote[0]!.id;
+    await m.llamar('POST', url, { texto: 'Estoy en la entrada' }, cond.token);
+    for (let i = 0; i < 2; i++) {
+      await m.llamar('POST', `${url}/visto?hasta=${hasta}`, {}, cliente.token);
+      expect((await fichaPasajero()).mensajesSinLeer).toBe(1);
+    }
+    expect((await m.llamar('POST', `${url}/visto?hasta=abc`, {}, cliente.token)).estado).toBe(422);
+    expect((await fichaPasajero()).mensajesSinLeer).toBe(1);
+  });
+
   it('conductor → pasajero: se guarda, avisa a la app de clientes y el pasajero lo ve en su ficha', async () => {
     capturarExpo();
     const { m, cliente, cond, id, fichaPasajero, fichaConductor, marcas } = await escenario();

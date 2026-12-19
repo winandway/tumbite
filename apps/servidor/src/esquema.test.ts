@@ -117,3 +117,20 @@ describe('migraciones seguras', () => {
     reiniciarEsquema();
   });
 });
+
+it('conserva recibos antiguos sin inventar su inscripción al migrar dos veces', async () => {
+  const db = crearBasePruebas();
+  await db.exec('ALTER TABLE avisos_recibos DROP COLUMN registro_visto_en');
+  await db
+    .prepare(
+      "INSERT INTO avisos_recibos(ticket_id,aviso_id,usuario_id,token) VALUES('a','b','c','d')",
+    )
+    .run();
+  for (let i = 0; i < 2; i++) {
+    reiniciarEsquema();
+    await asegurarEsquema(db);
+    expect(
+      await db.prepare('SELECT ticket_id,registro_visto_en FROM avisos_recibos').first(),
+    ).toEqual({ ticket_id: 'a', registro_visto_en: null });
+  }
+});

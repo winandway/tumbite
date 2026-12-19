@@ -72,6 +72,85 @@ async function preparar() {
 describe('C-RECIBOS-AVISOS: se sabe si cada aviso de campaña llegó', () => {
   afterEach(() => usarTransporteAvisos(null));
 
+  it('dos relojes liquidan cada recibo una vez y respetan la renovación posterior', async () => {
+    expoFalso();
+    const { m, admin } = await preparar();
+    await m.llamar(
+      'POST',
+      '/datos/admin/marketing/enviar',
+      { plantillaId: 'cli-conductores-cerca', publico: 'clientes', zona: SF },
+      admin.token,
+    );
+    await m.DB.prepare("UPDATE avisos_recibos SET creado_en=datetime('now','-20 minutes')").run();
+    const resultados = await Promise.all([
+      revisarRecibosAvisos({} as never, m.DB),
+      revisarRecibosAvisos({} as never, m.DB),
+    ]);
+    expect(resultados.reduce((n, r) => n + r.revisados, 0)).toBe(3);
+    expect(
+      await m.DB.prepare('SELECT activo FROM dispositivos WHERE token=?')
+        .bind(muerto)
+        .first('activo'),
+    ).toBe(1);
+  });
+  it('dos relojes solo cuentan una vez y un fallo tardío no apaga al entregado', async () => {
+    expoFalso();
+    const { m, admin } = await preparar();
+    await m.DB.prepare("UPDATE dispositivos SET visto_en=datetime('now','-25 minutes')").run();
+    await m.llamar(
+      'POST',
+      '/datos/admin/marketing/enviar',
+      { plantillaId: 'cli-conductores-cerca', publico: 'clientes', zona: SF },
+      admin.token,
+    );
+    await m.DB.prepare("UPDATE avisos_recibos SET creado_en=datetime('now','-20 minutes')").run();
+    usarTransporteAvisos(async () => {
+      // Otro reloj termina una entrega mientras el primero espera a Expo.
+      await m.DB.prepare("UPDATE avisos_recibos SET estado='entregado' WHERE token=?")
+        .bind(muerto)
+        .run();
+      return Response.json({
+        data: {
+          ['t-' + muerto]: { status: 'error', details: { error: 'DeviceNotRegistered' } },
+          ['t-' + bueno]: { status: 'ok' },
+        },
+      });
+    });
+    expect(await revisarRecibosAvisos({} as never, m.DB)).toMatchObject({
+      revisados: 1,
+      entregados: 1,
+      fallidos: 0,
+    });
+    expect(
+      await m.DB.prepare('SELECT activo FROM dispositivos WHERE token=?')
+        .bind(muerto)
+        .first('activo'),
+    ).toBe(1);
+    expect(
+      await m.DB.prepare('SELECT estado FROM avisos_recibos WHERE token=?')
+        .bind(muerto)
+        .first('estado'),
+    ).toBe('entregado');
+  });
+
+  it('un recibo atrasado no desactiva un registro más reciente', async () => {
+    expoFalso();
+    const { m, admin } = await preparar();
+    await m.llamar(
+      'POST',
+      '/datos/admin/marketing/enviar',
+      { plantillaId: 'cli-conductores-cerca', publico: 'clientes', zona: SF },
+      admin.token,
+    );
+    await m.DB.prepare("UPDATE avisos_recibos SET creado_en=datetime('now','-20 minutes')").run();
+    expect((await revisarRecibosAvisos({} as never, m.DB)).fallidos).toBe(2);
+    expect(
+      await m.DB.prepare('SELECT activo FROM dispositivos WHERE token=?')
+        .bind(muerto)
+        .first('activo'),
+    ).toBe(1);
+  });
+
   it('la campaña guarda un ticket por teléfono, unido a la campaña y a la persona', async () => {
     expoFalso();
     const { m, admin, ids } = await preparar();
@@ -104,12 +183,14 @@ describe('C-RECIBOS-AVISOS: se sabe si cada aviso de campaña llegó', () => {
   it('el reloj pide los recibos: entregado, fallo con su motivo y el teléfono muerto se apaga', async () => {
     const expo = expoFalso();
     const { m, admin } = await preparar();
+    await m.DB.prepare("UPDATE dispositivos SET visto_en=datetime('now','-25 minutes')").run();
     await m.llamar(
       'POST',
       '/datos/admin/marketing/enviar',
       { plantillaId: 'cli-conductores-cerca', publico: 'clientes', zona: SF },
       admin.token,
     );
+
     // Recién enviados: Expo todavía no tiene recibos, el reloj no pregunta.
     expect(await revisarRecibosAvisos({} as never, m.DB)).toMatchObject({ revisados: 0 });
     expect(expo.pedidos).toHaveLength(0);
@@ -152,4 +233,36 @@ describe('C-RECIBOS-AVISOS: se sabe si cada aviso de campaña llegó', () => {
     ).first<{ estado: string }>();
     expect(f?.estado).toBe('sin_recibo');
   });
+});
+
+it('una renovación durante el envío protege el nuevo registro del mismo titular', async () => {
+  const { m, admin } = await preparar();
+  await m.DB.prepare("UPDATE dispositivos SET visto_en=datetime('now','-40 minutes')").run();
+  usarTransporteAvisos(async (_, init) => {
+    await m.DB.prepare(
+      "UPDATE dispositivos SET visto_en=datetime('now','-30 minutes') WHERE token=?",
+    )
+      .bind(muerto)
+      .run();
+    const lote = JSON.parse(String(init.body)) as Mensaje[];
+    return Response.json({ data: lote.map((x) => ({ status: 'ok', id: 't-' + x.to })) });
+  });
+  try {
+    await m.llamar(
+      'POST',
+      '/datos/admin/marketing/enviar',
+      { plantillaId: 'cli-conductores-cerca', publico: 'clientes', zona: SF },
+      admin.token,
+    );
+    expoFalso();
+    await m.DB.prepare("UPDATE avisos_recibos SET creado_en=datetime('now','-20 minutes')").run();
+    expect((await revisarRecibosAvisos({} as never, m.DB)).fallidos).toBe(2);
+    expect(
+      await m.DB.prepare('SELECT activo FROM dispositivos WHERE token=?')
+        .bind(muerto)
+        .first('activo'),
+    ).toBe(1);
+  } finally {
+    usarTransporteAvisos(null);
+  }
 });

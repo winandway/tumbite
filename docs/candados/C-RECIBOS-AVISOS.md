@@ -6,3 +6,7 @@
 - **Prueba en rojo:** `apps/servidor/src/recibosAvisos.test.ts` (comprobada en rojo quitando el guardado de tickets).
 - **Guion:** `scripts/produccion/aviso-prueba-cuenta.mjs <id> [--esperar]` manda un aviso de prueba a UNA cuenta marcada de prueba y espera su recibo (solo lee la base).
 - **Qué NO tocar:** no pedir recibos antes de 15 minutos (Expo todavía no los tiene); no quitar el apagado por `DeviceNotRegistered`; no contar como «avisos activos» lo que el recibo ya dio por muerto.
+
+### Registro renovado · ensayo del 19 de diciembre de 2026
+
+La migración de COLUMNAS en apps/servidor/src/esquema.ts incorpora avisos_recibos.registro_visto_en TEXT nullable a bases existentes. schema.sql y esquemaColumnas.ts cubren instalaciones nuevas. Sin rellenar históricos. Un recibo solo apaga el dispositivo del titular si conserva la inscripción observada al seleccionar el envío y es anterior al ticket. Verificar en ensayo la migración repetida y la salud de cada base antes de publicar. Para revertir el servidor conservar la columna opcional.

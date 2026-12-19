@@ -80,6 +80,19 @@ export function usarTransporteAvisos(
   ultimoErrorAviso = null;
 }
 
+// La respuesta puede llegar después de un cambio de cuenta o una reinscripción.
+export function bajaDelRegistro(
+  db: D1Database,
+  token: string,
+  registro?: { usuarioId: string; visto_en: string },
+) {
+  return db
+    .prepare(
+      'UPDATE dispositivos SET activo = 0 WHERE token = ? AND usuario_id = ? AND visto_en = ? AND activo = 1',
+    )
+    .bind(token, registro?.usuarioId ?? null, registro?.visto_en ?? null);
+}
+
 type BoletoExpo = {
   status: string;
   id?: string;
@@ -95,6 +108,25 @@ type BoletoExpo = {
  * los boletos vuelven en el orden original. Cualquier otro fallo se devuelve tal cual.
  */
 async function mandarAExpo(
+  env: Env,
+  cuerpo: { to: string }[],
+): Promise<{ status: number; data: BoletoExpo[] | null; codigo: string | null }> {
+  if (cuerpo.length <= EXPO_POR_PEDIDO) return enviarTandaExpo(env, cuerpo);
+  // Una cuenta puede acumular más de cien registros. Conservar la posición de cada
+  // boleto aunque falle una tanda para no desactivar el teléfono equivocado.
+  const data: BoletoExpo[] = [];
+  for (let i = 0; i < cuerpo.length; i += EXPO_POR_PEDIDO) {
+    const lote = cuerpo.slice(i, i + EXPO_POR_PEDIDO);
+    const r = await enviarTandaExpo(env, lote).catch(() => ({ data: null, codigo: 'red' }));
+    const error = r.codigo ?? 'sin_boleto';
+    for (const [k] of lote.entries()) {
+      data.push(r.data?.at(k) ?? { status: 'error', message: error, details: { error } });
+    }
+  }
+  return { status: 200, data, codigo: null };
+}
+
+async function enviarTandaExpo(
   env: Env,
   cuerpo: { to: string }[],
 ): Promise<{ status: number; data: BoletoExpo[] | null; codigo: string | null }> {
@@ -134,7 +166,20 @@ async function mandarAExpo(
     } | null;
     return { res, r };
   };
+  // Una respuesta parcial no permite atribuir bajas a teléfonos por posición.
+  const completos = (datos: BoletoExpo[] | undefined, n: number) =>
+    Array.isArray(datos) &&
+    datos.length === n &&
+    datos.every(
+      (b) =>
+        (b?.status === 'ok' || b?.status === 'error') &&
+        (b.id === undefined || typeof b.id === 'string') &&
+        (b.message === undefined || typeof b.message === 'string') &&
+        (b.details?.error === undefined || typeof b.details.error === 'string'),
+    );
   const { res, r } = await enviar(cuerpo);
+  if (res.ok && !completos(r?.data, cuerpo.length))
+    return { status: res.status, data: null, codigo: 'respuesta_invalida' };
   const mezcla = r?.errors?.find((e) => e.code === 'PUSH_TOO_MANY_EXPERIENCE_IDS');
   const codigoDe = (status: number, errores?: { code?: string }[]) =>
     errores?.find((e) => e.code)?.code ?? `http_${status}`;
@@ -155,20 +200,18 @@ async function mandarAExpo(
   const porIndice = new Map<number, BoletoExpo>();
   let status = 200;
   for (const indices of grupos.values()) {
-    const parte = await enviar(indices.flatMap((i) => cuerpo.slice(i, i + 1)));
-    const boletos = parte.res.ok ? parte.r?.data : undefined;
-    if (!boletos) status = parte.res.status;
+    // Un timeout en un proyecto no invalida los boletos de los otros.
+    const parte = await enviar(indices.flatMap((i) => cuerpo.slice(i, i + 1))).catch(() => null);
+    const boletos =
+      parte?.res.ok && completos(parte.r?.data, indices.length) ? parte.r?.data : undefined;
+    const error = !parte
+      ? 'red'
+      : parte.res.ok
+        ? 'respuesta_invalida'
+        : codigoDe(parte.res.status, parte.r?.errors);
+    if (!boletos) status = parte?.res.status ?? 503;
     indices.forEach((i, k) =>
-      porIndice.set(
-        i,
-        boletos
-          ? (boletos.at(k) ?? { status: 'error', message: 'sin boleto' })
-          : {
-              status: 'error',
-              message: `Expo respondió ${parte.res.status}`,
-              details: { error: codigoDe(parte.res.status, parte.r?.errors) },
-            },
-      ),
+      porIndice.set(i, boletos?.at(k) ?? { status: 'error', message: error, details: { error } }),
     );
   }
   const data = cuerpo.map(
@@ -192,6 +235,7 @@ export type MensajeAviso = {
 };
 
 export type ResultadoLote = {
+  rechazados?: string[];
   ok: number;
   fallos: number;
   /** Teléfonos que ya no existen (app borrada): se apagan para no insistir. */
@@ -261,6 +305,9 @@ export async function enviarALosTelefonos(
     }
     return {
       ok: r.data.filter((d) => d.status === 'ok').length,
+      ...(r.data.some((d) => d.status === 'error')
+        ? { rechazados: r.data.flatMap((d, i) => (d.status === 'error' ? [mensajes.at(i)!.to] : [])) }
+        : {}),
       fallos: fallos.length,
       noRegistrados: noRegistrados.filter(Boolean),
       motivo: fallos[0] ?? null,
@@ -460,20 +507,21 @@ async function notificarExpo(
   // C-CUENTA-UNICA-AVISOS: con la app del papel, solo sus tokens (y los viejos, sin app guardada).
   const { results } = await db
     .prepare(
-      `SELECT d.token, d.idioma, d.capacidades, u.idioma AS idioma_cuenta FROM dispositivos d
+      `SELECT d.token, d.visto_en, d.idioma, d.capacidades, u.idioma AS idioma_cuenta FROM dispositivos d
          LEFT JOIN usuarios u ON u.id = d.usuario_id WHERE d.usuario_id = ?1 AND d.activo = 1
           AND (?2 IS NULL OR d.app IS NULL OR d.app = ?2)`,
     )
     .bind(usuarioId, app)
     .all<{
       token: string;
+      visto_en: string;
       idioma: string | null;
       capacidades: string | null;
       idioma_cuenta: string | null;
     }>();
   const nada = {
     enviados: 0,
-    tickets: [] as { token: string; id: string }[],
+    tickets: [] as { token: string; id: string; visto_en: string }[],
     telefonos: results.length,
   };
   if (!results.length) return nada;
@@ -519,7 +567,7 @@ async function notificarExpo(
       mensajes.map((m, i) => {
         const d = r.data?.at(i);
         return d?.status === 'error' && d.details?.error === 'DeviceNotRegistered'
-          ? db.prepare('UPDATE dispositivos SET activo = 0 WHERE token = ?').bind(m.to).run()
+          ? bajaDelRegistro(db, m.to, { usuarioId, visto_en: results.at(i)!.visto_en }).run()
           : Promise.resolve();
       }),
     );
@@ -539,7 +587,9 @@ async function notificarExpo(
       await contar(db, codigo, n, enviados ? null : usuarioId);
     const tickets = r.data.flatMap((d, i) => {
       const token = mensajes.at(i)?.to;
-      return d.status === 'ok' && d.id && token ? [{ token, id: d.id }] : [];
+      return d.status === 'ok' && d.id && token
+        ? [{ token, id: d.id, visto_en: results.at(i)!.visto_en }]
+        : [];
     });
     return { enviados, tickets, telefonos: results.length };
   } catch (e) {
