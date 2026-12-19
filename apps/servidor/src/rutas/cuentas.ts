@@ -1034,7 +1034,10 @@ cuentas.post('/dispositivo', async (c) => {
   const r = await db
     .prepare(
       `INSERT INTO dispositivos (token, usuario_id, plataforma, idioma, capacidades, app, version, fabricante, modelo) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
-       ON CONFLICT(token) DO UPDATE SET usuario_id = excluded.usuario_id, plataforma = excluded.plataforma, activo = 1, visto_en = datetime('now'),
+       ON CONFLICT(token) DO UPDATE SET usuario_id = excluded.usuario_id, plataforma = excluded.plataforma, activo = 1,
+         visto_en = CASE WHEN dispositivos.visto_en >= strftime('%Y-%m-%d %H:%M:%f','now')
+           THEN strftime('%Y-%m-%d %H:%M:%f',dispositivos.visto_en,'+0.001 seconds')
+           ELSE strftime('%Y-%m-%d %H:%M:%f','now') END,
          idioma = COALESCE(excluded.idioma, dispositivos.idioma),
          capacidades = COALESCE(excluded.capacidades, dispositivos.capacidades),
          app = COALESCE(excluded.app, dispositivos.app),

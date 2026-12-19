@@ -12,7 +12,7 @@ import {
   versionMenor,
 } from '@tumbite/compartido';
 import type { Env } from '../env';
-import { type MensajeAviso, enviarALosTelefonos } from '../notificaciones';
+import { type MensajeAviso, bajaDelRegistro, enviarALosTelefonos } from '../notificaciones';
 import { type Variables, base, exigir } from '../sesion';
 import { ErrorDatos, leerCuerpo } from '../validar';
 import { minimoParaPlataforma, minimosDe, plataformaDeCabeceraApp } from '../versionApp';
@@ -172,14 +172,20 @@ export async function avisarVersionNueva(env: Env, db: D1Database) {
     if (!partesVersion(ultima)) continue;
     const { results: telefonos } = await db
       .prepare(
-        `SELECT token, version, idioma FROM dispositivos
+        `SELECT token,usuario_id AS usuarioId,visto_en, version, idioma FROM dispositivos
          WHERE app = ? AND activo = 1 AND version IS NOT NULL
            AND plataforma <> 'ios' AND plataforma <> 'web'
            AND (aviso_version IS NULL OR aviso_version <> ?)
          LIMIT ${LOTE_AVISO_VERSION}`,
       )
       .bind(app, ultima)
-      .all<{ token: string; version: string; idioma: string | null }>();
+      .all<{
+        usuarioId: string;
+        visto_en: string;
+        token: string;
+        version: string;
+        idioma: string | null;
+      }>();
     if (!telefonos.length) continue;
     const viejos = telefonos.filter((t) => versionMenor(t.version, ultima));
     const mensajes: MensajeAviso[] = viejos.map((t) => {
@@ -192,15 +198,26 @@ export async function avisarVersionNueva(env: Env, db: D1Database) {
       };
     });
     const r = await enviarALosTelefonos(env, mensajes);
-    if (mensajes.length && r.ok === 0 && r.fallos > 0) continue;
+    if (mensajes.length && r.ok === 0 && !r.rechazados) continue;
     enviados += r.ok;
-    const marcar = telefonos.map((t) =>
-      db.prepare('UPDATE dispositivos SET aviso_version = ? WHERE token = ?').bind(ultima, t.token),
-    );
+    const rechazados = new Set(r.rechazados);
+    const marcar = telefonos
+      .filter((t) => !rechazados.has(t.token))
+      .map((t) =>
+        db
+          .prepare(
+            'UPDATE dispositivos SET aviso_version = ? WHERE token = ? AND usuario_id = ? AND visto_en = ?',
+          )
+          .bind(ultima, t.token, t.usuarioId, t.visto_en),
+      );
     const apagar = r.noRegistrados.map((token) =>
-      db.prepare('UPDATE dispositivos SET activo = 0 WHERE token = ?').bind(token),
+      bajaDelRegistro(
+        db,
+        token,
+        telefonos.find((t) => t.token === token),
+      ),
     );
-    await db.batch([...marcar, ...apagar]);
+    if (marcar.length || apagar.length) await db.batch([...marcar, ...apagar]);
   }
   return enviados;
 }

@@ -144,6 +144,7 @@ CREATE INDEX IF NOT EXISTS avisos_masivos_fecha ON avisos_masivos(creado_en);
 -- C-RECIBOS-AVISOS (6 dic 2026, todos los países): el ticket de Expo de cada aviso de campaña. El reloj
 -- pide su recibo y anota si se entregó o por qué falló (DeviceNotRegistered apaga el teléfono).
 CREATE TABLE IF NOT EXISTS avisos_recibos (
+  registro_visto_en TEXT,
   ticket_id TEXT PRIMARY KEY,
   aviso_id TEXT NOT NULL,
   usuario_id TEXT NOT NULL,

@@ -379,3 +379,124 @@ describe('avisos al celular', () => {
     expect(mandados.at(-1)?.sound).toBe('alarma.wav');
   });
 });
+
+describe('avisos a más de cien registros', () => {
+  afterEach(() => usarTransporteAvisos(null));
+  it('envía 176 destinos en dos tandas y conserva la asociación entre boleto y dispositivo', async () => {
+    const m = mundo();
+    const u = await m.cuenta('cliente');
+    const tokens = Array.from({ length: 176 }, (_, i) => 'ExponentPushToken[prueba-' + i + ']');
+    await m.DB.batch(
+      tokens.map((t) =>
+        m.DB.prepare('INSERT INTO dispositivos(token,usuario_id) VALUES (?,?)').bind(t, u.id),
+      ),
+    );
+    const tamanos: number[] = [];
+    expoFalso((l) => {
+      tamanos.push(l.length);
+      return { data: l.map((x) => ({ status: 'ok', id: x.to })) };
+    });
+    const { notificar } = await import('./notificaciones');
+    const r = await notificar({} as never, m.DB, u.id, { titulo: 'Prueba', cuerpo: 'Prueba' });
+    expect(tamanos).toEqual([100, 76]);
+    expect(r.enviados).toBe(176);
+    expect(new Set(r.tickets.map((t) => t.token))).toEqual(new Set(tokens));
+    expect(r.tickets.every((t) => t.id === t.token)).toBe(true);
+  });
+  it('un error intermedio no pierde los demás boletos ni repite envíos', async () => {
+    const { enviarALosTelefonos } = await import('./notificaciones');
+    const envios: number[] = [];
+    usarTransporteAvisos(async (_url, init) => {
+      const lote = JSON.parse(String(init.body)) as Mensaje[];
+      envios.push(lote.length);
+      if (envios.length === 2)
+        return new Response(JSON.stringify({ errors: [{ code: 'VALIDATION_ERROR' }] }), {
+          status: 400,
+        });
+      return new Response(JSON.stringify({ data: lote.map((x) => ({ id: x.to, status: 'ok' })) }));
+    });
+    const lista = Array.from({ length: 201 }, (_, i) => ({
+      to: 'ExponentPushToken[lote-' + i + ']',
+      title: 'a',
+      body: 'b',
+    }));
+    const r = await enviarALosTelefonos({} as never, lista);
+    expect(envios).toEqual([100, 100, 1]);
+    expect(r.ok).toBe(101);
+    expect(r.fallos).toBe(100);
+    expect(r.tickets.at(-1)?.token).toBe(lista.at(-1)?.to);
+  });
+});
+
+describe('respuestas tardías y parciales de Expo', () => {
+  afterEach(() => usarTransporteAvisos(null));
+  it('conserva 175 boletos si el segundo proyecto agota el tiempo y no repite el primero', async () => {
+    const { enviarALosTelefonos } = await import('./notificaciones');
+    const lista = Array.from({ length: 176 }, (_, i) => ({
+      to: 'ExponentPushToken[ensayo-' + i + ']',
+      title: 'a',
+      body: 'b',
+    }));
+    const cantidades: number[] = [];
+    usarTransporteAvisos(async (_url, init) => {
+      const lote = JSON.parse(String(init.body)) as Mensaje[];
+      cantidades.push(lote.length);
+      if (cantidades.length === 1)
+        return Response.json(
+          {
+            errors: [
+              {
+                code: 'PUSH_TOO_MANY_EXPERIENCE_IDS',
+                details: { uno: [lote[0]!.to], dos: [lote[1]!.to] },
+              },
+            ],
+          },
+          { status: 400 },
+        );
+      if (cantidades.length === 3)
+        throw Object.assign(new Error('tiempo'), { name: 'TimeoutError' });
+      return Response.json({ data: lote.map((x) => ({ status: 'ok', id: x.to })) });
+    });
+    const m = mundo();
+    const r = await enviarALosTelefonos({ DB: m.DB } as never, lista);
+    expect(cantidades).toEqual([100, 1, 1, 98, 76]);
+    expect(r.tickets.map((t) => t.id)).toEqual(lista.filter((_, i) => i !== 1).map((x) => x.to));
+    expect(r.fallos).toBe(1);
+  });
+  it.each([0, 1, 3])('descarta %i boletos para dos aparatos', async (n) => {
+    const { enviarALosTelefonos } = await import('./notificaciones');
+    expoFalso(() => ({
+      data: Array.from({ length: n }, () => ({
+        status: 'error',
+        details: { error: 'DeviceNotRegistered' },
+      })),
+    }));
+    const r = await enviarALosTelefonos(
+      { DB: mundo().DB } as never,
+      ['a', 'b'].map((to) => ({ to, title: 'a', body: 'b' })),
+    );
+    expect(r).toMatchObject({ fallos: 2, noRegistrados: [], tickets: [] });
+  });
+  it.each([true, false])('protege la reinscripción con cambio de titular %s', async (cambio) => {
+    const m = mundo(),
+      u = await m.cuenta('cliente'),
+      v = cambio ? await m.cuenta('cliente') : u;
+    const alta = (token: string) =>
+      m.llamar('POST', '/datos/cuentas/dispositivo', { token: TOKEN, plataforma: 'ios' }, token);
+    await alta(u.token);
+    usarTransporteAvisos(async () => {
+      await m.DB.prepare('UPDATE dispositivos SET activo=0 WHERE token=?').bind(TOKEN).run();
+      await alta(v.token);
+      return Response.json({
+        data: [{ status: 'error', details: { error: 'DeviceNotRegistered' } }],
+      });
+    });
+    const { notificar } = await import('./notificaciones');
+    await notificar({} as never, m.DB, u.id, { titulo: 'a', cuerpo: 'b' });
+    expect(
+      await m.DB.prepare('SELECT usuario_id,activo FROM dispositivos WHERE token=?')
+        .bind(TOKEN)
+        .first(),
+    ).toEqual({ usuario_id: v.id, activo: 1 });
+  });
+});
