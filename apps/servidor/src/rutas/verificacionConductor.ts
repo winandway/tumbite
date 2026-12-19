@@ -50,6 +50,7 @@ import {
 } from '../verificacionIa';
 import { ALTA_REPARTIDOR } from '../zonaConductor';
 import { MAX_FOTO_BYTES, tipoReal } from './fotos';
+import { sqlAptos } from '../aprobadosNoElegibles';
 import { estadoDelConductor, vehiculosSoloARevision } from './servicios';
 import { cumplirPedidos } from '../pedidosReemplazo';
 
@@ -1224,7 +1225,25 @@ export async function plazoCumplido(db: D1Database, conductorId: string) {
   ]);
   const entera = new Set(sin.servicios.filter((s) => s.puedeActivar).map((s) => s.servicioId));
   const conPlazo = con.servicios.filter((s) => s.puedeActivar);
-  return conPlazo.length > 0 && conPlazo.every((s) => entera.has(s.servicioId));
+  if (!conPlazo.length || !conPlazo.every((s) => entera.has(s.servicioId))) return false;
+
+  // La app puede mostrar un servicio activable aunque el reparto exija otro documento.
+  // Simular el cierre solo en esta lectura, sin modificar el plazo ni exigir conexión.
+  const aptos = sqlAptos(undefined, 'persona');
+  const perdida = await db
+    .prepare(
+      `WITH persona AS (SELECT ? AS id),
+      actuales AS (${aptos}),
+      definitivos AS (
+        WITH plazo_papeles AS (SELECT * FROM main.plazo_papeles WHERE 0)
+        ${aptos}
+      )
+      SELECT servicio_id FROM actuales
+      EXCEPT SELECT servicio_id FROM definitivos LIMIT 1`,
+    )
+    .bind(conductorId)
+    .first();
+  return !perdida;
 }
 
 /** La vuelta diaria del plazo (la llama el reloj en su vuelta de cada hora; corre una vez al día). */

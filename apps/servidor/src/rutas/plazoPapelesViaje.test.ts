@@ -214,6 +214,27 @@ describe('C-PLAZO-PAPELES: de crear la cuenta a llevar un pasajero, y de la paus
     expect(sinAntecedentes?.n).toBe(0);
   });
 
+  it('el plazo conserva los servicios que el reparto perdería sin registro del vehículo', async () => {
+    const c = await nuevoEnCaracas();
+    const vehiculo = await c.registrar();
+    const db = c.e.m.DB;
+    await aprobarConductorMoto(c.e, c.rep, vehiculo);
+    await c.yo('PUT', '/datos/conductor/vehiculo-activo', { vehiculoId: vehiculo });
+    await db
+      .prepare(
+        "UPDATE plazo_papeles SET estado = 'en_plazo', vence_en = datetime('now','+10 days') WHERE conductor_id = ?",
+      )
+      .bind(c.rep.id)
+      .run();
+    expect(await plazoCumplido(db, c.rep.id)).toBe(true);
+    await db
+      .prepare("DELETE FROM vehiculo_documentos WHERE vehiculo_id = ? AND tipo = 'registro'")
+      .bind(vehiculo)
+      .run();
+    expect(await c.elegible()).toBe(true);
+    expect(await plazoCumplido(db, c.rep.id)).toBe(false);
+  });
+
   it('lo que el equipo negó sigue negado dentro del plazo: vehículo rechazado o habilitación suspendida', async () => {
     const c = await nuevoEnCaracas();
     const vehiculo = await c.registrar();
