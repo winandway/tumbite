@@ -336,17 +336,36 @@ describe('C-CAMILA-TICKETS: el ticket de punta a punta', () => {
           "INSERT INTO ticket_mensajes (id, ticket_id, autor, texto) VALUES (?, ?, 'persona', ?)",
         ).bind(`m-${id}`, id, texto),
       ]);
+    // Veinte conversaciones humanas no deben ocupar todo el lote.
+    for (let i = 0; i < 20; i++) {
+      await ins('humano' + i, 'soporte', 'Hola', 4);
+      await m.DB.prepare(
+        "INSERT INTO ticket_mensajes (id, ticket_id, autor, texto) VALUES (?, ?, 'equipo', 'Hola')",
+      )
+        .bind('resp' + i, 'humano' + i)
+        .run();
+    }
+    await ins('nuevo', 'queja', 'Quiero registrar mi moto');
+    await ins('duda', 'queja', 'No entiendo');
+    await m.DB.prepare("UPDATE tickets SET datos_json = ? WHERE id IN ('nuevo', 'duda')")
+      .bind(JSON.stringify({ camila: { accion: 'equipo', motivo: 'no_segura' } }))
+      .run();
     await ins('espera1', 'espera_comensal', 'Se anotó para pedir comida en Ciudad Ejemplo.');
     await ins('franq1', 'franquicia', 'Quiero una franquicia.');
     await ins('viejo1', 'espera_comensal', 'Se anotó para pedir comida.', 60);
     const env = { DB: m.DB, ...ENV } as never;
     const r = await camilaTicketsAtrasados(env, m.DB);
-    expect(r).toMatchObject({ respondidos: 1 });
-    const estados = await m.DB.prepare('SELECT id, estado FROM tickets ORDER BY id').all<{
+    expect(r).toMatchObject({ respondidos: 2, revisados: 3 });
+    expect((await camilaTicketsAtrasados(env, m.DB)).revisados).toBe(0);
+    const estados = await m.DB.prepare(
+      "SELECT id, estado FROM tickets WHERE id NOT LIKE 'humano%' ORDER BY id",
+    ).all<{
       id: string;
       estado: string;
     }>();
     expect(Object.fromEntries(estados.results.map((x) => [x.id, x.estado]))).toEqual({
+      nuevo: 'respondido',
+      duda: 'abierto',
       espera1: 'respondido',
       franq1: 'abierto',
       viejo1: 'abierto',
