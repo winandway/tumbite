@@ -131,10 +131,12 @@ export function ChatPedido({
       }
       if (esViaje && vistoPendiente.current) {
         vistoPendiente.current = false;
-        void api.pedir('POST', `${raiz}/mensajes/visto`, {}).catch((e: unknown) => {
-          vistoPendiente.current = true;
-          console.warn('[chat] no se pudo marcar visto; se repite en la próxima consulta', e);
-        });
+        void api
+          .pedir('POST', `${raiz}/mensajes/visto?hasta=${ultimo.current}`, {})
+          .catch((e: unknown) => {
+            vistoPendiente.current = true;
+            console.warn('[chat] no se pudo marcar visto; se repite en la próxima consulta', e);
+          });
       }
     } catch {
       /* la siguiente consulta lo intenta otra vez (cada vez más espaciada) */
