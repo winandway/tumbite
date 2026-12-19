@@ -133,7 +133,7 @@ chatViaje.post('/viajes/:id/mensajes/visto', limiteIntentos(60, 60_000), async (
   // Las versiones anteriores omiten el límite. Las nuevas confirman solo el lote descargado.
   const limite = c.req.query('hasta');
   if (limite !== undefined && (!/^[1-9]\d*$/.test(limite) || !Number.isSafeInteger(Number(limite))))
-    throw new ErrorDatos('Mensaje inválido.', 'hasta', 422);
+    throw new ErrorDatos('Datos inválidos.', 'hasta', 422);
   const ultimo = await db
     .prepare('SELECT MAX(id) AS id FROM mensajes_viaje WHERE operacion_id = ? AND id <= ?')
     .bind(v.id, limite === undefined ? Number.MAX_SAFE_INTEGER : Number(limite))
