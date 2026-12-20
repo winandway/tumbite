@@ -15,6 +15,7 @@ import {
   useVistaDeLlegada,
 } from '@tumbite/compartido/src/mapaLlegada';
 import { IMG } from './recursos';
+import { useMapaGoogleOriginal } from './mapaGoogleOriginal';
 import type { Punto, ZonaDemanda } from './mapaWeb';
 
 /**
@@ -80,6 +81,8 @@ export function Mapa({
   const cerca = llegada != null;
   // C-MAPA-DIA-NOCHE: colores de día o de noche, como todos los mapas.
   const { coloresMapa } = usePropsMapaDivoox(yo ?? restaurante ?? casa);
+  // C-DRIVER-MAPA-GOOGLE: en Driver, el mapa de Google tal como viene (negocios y edificios).
+  const googleOriginal = useMapaGoogleOriginal();
   // C-MARCADOR-ANDROID: la foto de los marcadores con vista propia se toma cuando ya se dibujaron.
   const vista = useCapturaMarcador(`${rotulo}|${zonasDemanda.length}`);
   // Cada marcador con vista propia se registra para repintarse (`redraw()`, segunda vuelta).
@@ -168,6 +171,7 @@ export function Mapa({
         moveOnMarkerPress={!vistaPrevia}
         accessibilityLabel={etiquetas.yo}
         {...coloresMapa}
+        {...googleOriginal}
       >
         {zonasDemanda.map((z) => (
           <Circle

@@ -1,0 +1,318 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Divoox Driver · pantalla de espera con el mapa de Google (maqueta, 20 dic 2026)</title>
+    <style>
+      :root {
+        --rojo: #f20d20;
+        --negro: #101010;
+        --gris: #666b73;
+        --borde: #e3e6ea;
+        --verde: #12805c;
+        --azul: #1f4d69;
+      }
+      * { box-sizing: border-box; }
+      body {
+        margin: 0;
+        font-family: Montserrat, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+        color: var(--negro);
+        background: #f4f5f7;
+      }
+      header { max-width: 1180px; margin: 0 auto; padding: 28px 20px 8px; }
+      h1 { font-family: Poppins, system-ui, sans-serif; font-size: 26px; margin: 0 0 6px; }
+      header p { margin: 0; color: var(--gris); max-width: 780px; line-height: 1.5; }
+      main {
+        max-width: 1180px; margin: 0 auto; padding: 20px;
+        display: grid; gap: 28px 24px;
+        grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+      }
+      figure { margin: 0; }
+      figcaption { margin-top: 12px; }
+      figcaption b { font-family: Poppins, system-ui, sans-serif; display: block; font-size: 15px; }
+      figcaption span { color: var(--gris); font-size: 13.5px; line-height: 1.45; display: block; margin-top: 4px; }
+      .tel {
+        position: relative; width: 300px; height: 620px; margin: 0 auto;
+        border-radius: 34px; border: 9px solid var(--negro); background: #fff; overflow: hidden;
+      }
+      .tel svg.mapa { position: absolute; inset: 0; width: 100%; height: 100%; }
+      .barra-estado {
+        position: absolute; top: 0; left: 0; right: 0; height: 26px; z-index: 5;
+        font-size: 11px; font-weight: 600; padding: 6px 16px; display: flex; justify-content: space-between;
+      }
+      .arriba { position: absolute; top: 34px; left: 12px; right: 12px; z-index: 4; display: flex; align-items: center; justify-content: space-between; }
+      .redondo {
+        width: 44px; height: 44px; border-radius: 50%; background: #fff; border: 1px solid var(--borde);
+        display: grid; place-items: center; box-shadow: 0 2px 8px rgba(16, 16, 16, 0.14);
+      }
+      .redondo svg { width: 21px; height: 21px; stroke: var(--negro); fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+      .pildora {
+        background: #fff; border: 1px solid var(--borde); border-radius: 22px; padding: 9px 16px;
+        font-weight: 700; font-size: 14px; box-shadow: 0 2px 8px rgba(16, 16, 16, 0.14);
+      }
+      .pildora small { color: var(--gris); font-weight: 600; margin-left: 4px; }
+      .lado { position: absolute; right: 12px; z-index: 4; display: grid; gap: 10px; }
+      .hoja {
+        position: absolute; left: 0; right: 0; bottom: 0; z-index: 6; background: #fff;
+        border-radius: 20px 20px 0 0; border-top: 1px solid var(--borde);
+        box-shadow: 0 -6px 20px rgba(16, 16, 16, 0.12); padding: 8px 16px 14px;
+      }
+      .asa { width: 38px; height: 4px; border-radius: 2px; background: #c9cdd3; margin: 0 auto 12px; }
+      .boton {
+        display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%;
+        background: var(--negro); color: #fff; border-radius: 26px; padding: 14px;
+        font-family: Poppins, system-ui, sans-serif; font-weight: 600; font-size: 15px;
+      }
+      .boton.claro { background: #fff; color: var(--negro); border: 1px solid var(--negro); }
+      .boton.verde { background: var(--verde); }
+      .estado { display: flex; align-items: center; justify-content: center; gap: 8px; margin: 12px 0; font-size: 13.5px; color: var(--gris); }
+      .punto { width: 8px; height: 8px; border-radius: 50%; background: var(--verde); }
+      .datos { display: grid; grid-template-columns: repeat(4, 1fr); border-top: 1px solid var(--borde); padding-top: 10px; }
+      .datos div { text-align: center; padding: 0 2px; }
+      .datos div + div { border-left: 1px solid var(--borde); }
+      .datos em { display: block; font-style: normal; font-size: 10px; color: var(--gris); white-space: nowrap; }
+      .datos strong { display: block; font-size: 14px; margin-top: 2px; }
+      .fila { display: flex; align-items: center; gap: 12px; padding: 12px 2px; border-top: 1px solid var(--borde); font-size: 14px; }
+      .fila svg { width: 20px; height: 20px; stroke: var(--negro); fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+      .fila small { margin-left: auto; color: var(--gris); }
+      .velo { position: absolute; inset: 0; background: rgba(16, 16, 16, 0.38); z-index: 7; }
+      .menu { position: absolute; top: 0; bottom: 0; left: 0; width: 240px; background: #fff; z-index: 8; padding: 44px 16px 16px; }
+      .menu h3 { font-family: Poppins, system-ui, sans-serif; font-size: 16px; margin: 0; }
+      .menu p { margin: 2px 0 12px; color: var(--gris); font-size: 12.5px; }
+      .tarjeta { border: 1px solid var(--borde); border-radius: 14px; padding: 12px; margin-bottom: 10px; }
+      .tarjeta b { font-family: Poppins, system-ui, sans-serif; }
+      .tarjeta span { color: var(--gris); font-size: 12.5px; display: block; margin-top: 2px; }
+      .ruta { display: grid; gap: 6px; font-size: 13px; margin: 8px 0 12px; }
+      .ruta i { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 8px; }
+      .pestanas { display: grid; grid-template-columns: repeat(4, 1fr); border-top: 1px solid var(--borde); margin: 12px -16px -14px; padding: 8px 0 10px; font-size: 10.5px; color: var(--gris); text-align: center; }
+      .pestanas b { color: var(--negro); }
+      .nota { max-width: 1180px; margin: 0 auto; padding: 0 20px 36px; color: var(--gris); font-size: 13.5px; line-height: 1.55; }
+      .nota b { color: var(--negro); }
+      .etiqueta { display: inline-block; font-size: 11px; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; color: var(--gris); margin-bottom: 8px; }
+      .etiqueta.nueva { color: var(--verde); }
+    </style>
+  </head>
+  <body>
+    <header>
+      <h1>Divoox Driver: esperando carreras con el mapa de Google</h1>
+      <p>
+        Maqueta para decidir, no es la app. La primera pantalla es cómo se ve hoy según el código; las
+        otras cuatro son la propuesta. Los datos son de ejemplo, en El Vigía.
+      </p>
+    </header>
+
+    <main>
+      <figure>
+        <span class="etiqueta">Hoy</span>
+        <div class="tel">
+          <svg class="mapa" data-mapa="plano"></svg>
+          <div class="barra-estado"><span>18:22</span><span>67 %</span></div>
+          <div class="arriba">
+            <div class="redondo"><svg viewBox="0 0 24 24"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z" /></svg></div>
+            <div class="pildora">$ 18,50<small>hoy</small></div>
+            <div class="redondo"><svg viewBox="0 0 24 24"><path d="M5 21V4M5 4h11l-2 4 2 4H5" /></svg></div>
+          </div>
+          <div class="hoja">
+            <div class="asa"></div>
+            <div class="estado" style="margin-top: 0"><span class="punto"></span>Buscando ofertas</div>
+            <div class="tarjeta"><b>Nivel: Plata · 82,4 de 100</b><span>Faltan 8 puntos para Oro</span></div>
+            <div class="boton claro">Pausar ofertas</div>
+            <div class="pestanas"><b>Inicio</b><span>Ganancias</span><span>Avisos</span><span>Cuenta</span></div>
+          </div>
+        </div>
+        <figcaption>
+          <b>Cómo está hoy</b>
+          <span>El mapa ya ocupa toda la pantalla, pero va en gris claro, sin nombres de negocios y sin edificios. La hoja de abajo lleva varias tarjetas.</span>
+        </figcaption>
+      </figure>
+
+      <figure>
+        <span class="etiqueta nueva">Propuesta 1</span>
+        <div class="tel">
+          <svg class="mapa" data-mapa="google"></svg>
+          <div class="barra-estado"><span>18:22</span><span>67 %</span></div>
+          <div class="arriba">
+            <div class="redondo"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16" /></svg></div>
+            <div class="pildora">$ 18,50<small>hoy</small></div>
+            <div class="redondo"><svg viewBox="0 0 24 24"><path d="M4 13a8 8 0 0116 0M4 13v4h3v-4zM20 13v4h-3v-4z" /></svg></div>
+          </div>
+          <div class="lado" style="top: 96px">
+            <div class="redondo"><svg viewBox="0 0 24 24"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z" /></svg></div>
+            <div class="redondo"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4" /><path d="M12 2v4M12 18v4M2 12h4M18 12h4" /></svg></div>
+          </div>
+          <div class="hoja">
+            <div class="asa"></div>
+            <div class="boton">Desconectarme</div>
+            <div class="estado"><span class="punto"></span>Esperando solicitudes</div>
+            <div class="datos">
+              <div><em>Ganado hoy</em><strong>$ 18,50</strong></div>
+              <div><em>Saldo</em><strong>$ 6,20</strong></div>
+              <div><em>Calificación</em><strong>4,9</strong></div>
+              <div><em>Nivel</em><strong>Plata</strong></div>
+            </div>
+          </div>
+        </div>
+        <figcaption>
+          <b>Esperando solicitudes</b>
+          <span>El mapa de Google como viene: colores normales, nombres de negocios y edificios en relieve. Abajo, una solapa corta con lo esencial. Arriba, menú, ganancia del día y soporte.</span>
+        </figcaption>
+      </figure>
+
+      <figure>
+        <span class="etiqueta nueva">Propuesta 2</span>
+        <div class="tel">
+          <svg class="mapa" data-mapa="google"></svg>
+          <div class="barra-estado"><span>18:22</span><span>67 %</span></div>
+          <div class="hoja" style="top: 150px">
+            <div class="asa"></div>
+            <div class="boton">Desconectarme</div>
+            <div class="estado"><span class="punto"></span>Esperando solicitudes</div>
+            <div class="datos" style="padding-bottom: 12px">
+              <div><em>Ganado hoy</em><strong>$ 18,50</strong></div>
+              <div><em>Saldo</em><strong>$ 6,20</strong></div>
+              <div><em>Calificación</em><strong>4,9</strong></div>
+              <div><em>Nivel</em><strong>Plata</strong></div>
+            </div>
+            <div class="fila"><svg viewBox="0 0 24 24"><path d="M6 5v14M18 5v14" /></svg>Pausar ofertas</div>
+            <div class="fila"><svg viewBox="0 0 24 24"><path d="M5 21V4M5 4h11l-2 4 2 4H5" /></svg>Modo destino</div>
+            <div class="fila"><svg viewBox="0 0 24 24"><path d="M3 12l9-8 9 8M6 10v9h12v-9" /></svg>Voy de regreso a mi ciudad</div>
+            <div class="fila"><svg viewBox="0 0 24 24"><path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.200 9.5l6.100-.9z" /></svg>Nivel Plata<small>faltan 8 puntos</small></div>
+          </div>
+        </div>
+        <figcaption>
+          <b>La solapa abierta</b>
+          <span>Al deslizar hacia arriba salen las acciones que hoy ya existen en el inicio: pausar, modo destino, regreso a casa y el nivel.</span>
+        </figcaption>
+      </figure>
+
+      <figure>
+        <span class="etiqueta nueva">Propuesta 3</span>
+        <div class="tel">
+          <svg class="mapa" data-mapa="google"></svg>
+          <div class="velo"></div>
+          <div class="menu">
+            <h3>Conductor de ejemplo</h3>
+            <p>Moto · El Vigía</p>
+            <div class="fila"><svg viewBox="0 0 24 24"><path d="M4 19V9M10 19V5M16 19v-7M22 19H2" /></svg>Ganancias</div>
+            <div class="fila"><svg viewBox="0 0 24 24"><path d="M3 7h18v12H3zM3 11h18" /></svg>Billetera</div>
+            <div class="fila"><svg viewBox="0 0 24 24"><path d="M6 9a6 6 0 0112 0c0 6 2 7 2 7H4s2-1 2-7M10 20h4" /></svg>Avisos</div>
+            <div class="fila"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3" /><path d="M3 20c0-3 3-5 6-5s6 2 6 5M17 8a3 3 0 010 6M21 20c0-2-1-4-3-4.500" /></svg>Mi equipo</div>
+            <div class="fila"><svg viewBox="0 0 24 24"><path d="M5 17h14M6 17l1.500-6h9L18 17M8 17v2M16 17v2" /></svg>Vehículo y papeles</div>
+            <div class="fila"><svg viewBox="0 0 24 24"><path d="M12 3l8 3v6c0 5-3.500 8-8 9-4.500-1-8-4-8-9V6z" /></svg>Seguridad</div>
+            <div class="fila"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" /><path d="M9.500 9a2.500 2.500 0 114 2c-1 .700-1.500 1.200-1.500 2.500M12 17h.010" /></svg>Ayuda</div>
+            <div class="fila"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4" /><path d="M4 21c0-4 4-6 8-6s8 2 8 6" /></svg>Cuenta</div>
+          </div>
+        </div>
+        <figcaption>
+          <b>El menú hamburguesa</b>
+          <span>Guarda lo que hoy está en la barra de abajo y repartido por el inicio. Así el mapa queda libre mientras se espera.</span>
+        </figcaption>
+      </figure>
+
+      <figure>
+        <span class="etiqueta nueva">Propuesta 4</span>
+        <div class="tel">
+          <svg class="mapa" data-mapa="google" data-ruta="1"></svg>
+          <div class="barra-estado"><span>18:24</span><span>67 %</span></div>
+          <div class="arriba">
+            <div class="redondo"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16" /></svg></div>
+            <div class="pildora">4 min<small>1,3 km</small></div>
+            <div class="redondo"><svg viewBox="0 0 24 24"><path d="M4 13a8 8 0 0116 0M4 13v4h3v-4zM20 13v4h-3v-4z" /></svg></div>
+          </div>
+          <div class="hoja">
+            <div class="asa"></div>
+            <div class="tarjeta" style="margin-bottom: 0; border: 0; padding: 0">
+              <b>Recoge a Valentina</b>
+              <div class="ruta">
+                <span><i style="background: var(--negro)"></i>Av. 16 con calle 4, frente a la farmacia</span>
+                <span><i style="background: var(--rojo)"></i>Terminal de pasajeros</span>
+              </div>
+            </div>
+            <div class="boton verde">Cómo llegar</div>
+          </div>
+        </div>
+        <figcaption>
+          <b>Con una carrera</b>
+          <span>El mapa sigue grande, con la ruta hasta el pasajero y los negocios de referencia a la vista, en vez del recuadro pequeño de hoy. La hoja lleva solo a quién recoger y el botón.</span>
+        </figcaption>
+      </figure>
+    </main>
+
+    <p class="nota">
+      <b>Qué es real y qué no.</b> El mapa de esta página es un dibujo: sirve para comparar el estilo, no es
+      Google Maps. Los cuatro datos de la solapa (ganado hoy, saldo, calificación y nivel) son datos que
+      Driver ya maneja; falta confirmar el nombre exacto de cada uno al programarlo. En iPhone la app usa el
+      mapa de Apple, que tiene su propio aspecto.
+    </p>
+
+    <script>
+      // Dibujo de un mapa de ciudad, solo para la maqueta. Mismo trazado en los dos estilos.
+      const NS = 'http://www.w3.org/2000/svg';
+      const pon = (svg, tipo, attrs, texto) => {
+        const n = document.createElementNS(NS, tipo);
+        for (const [k, v] of Object.entries(attrs)) n.setAttribute(k, v);
+        if (texto) n.textContent = texto;
+        svg.appendChild(n);
+        return n;
+      };
+      const ESTILOS = {
+        plano: { tierra: '#f1f2f4', calle: '#ffffff', avenida: '#ffffff', manzana: null, parque: '#dfe9df', agua: '#dfe8ee', texto: '#9aa0a8' },
+        google: { tierra: '#eef0f3', calle: '#ffffff', avenida: '#fdf3c9', manzana: '#e2e5ea', parque: '#cdebd0', agua: '#aadaf2', texto: '#5f6770' },
+      };
+      for (const svg of document.querySelectorAll('svg.mapa')) {
+        const e = ESTILOS[svg.dataset.mapa];
+        const google = svg.dataset.mapa === 'google';
+        svg.setAttribute('viewBox', '0 0 300 620');
+        svg.setAttribute('preserveAspectRatio', 'xMidYMid slice');
+        pon(svg, 'rect', { width: 300, height: 620, fill: e.tierra });
+        pon(svg, 'path', { d: 'M-10 60 C80 40 120 110 310 90 L310 0 L-10 0Z', fill: e.parque });
+        pon(svg, 'path', { d: 'M-10 150 C60 170 150 120 200 190 S280 300 310 300', fill: 'none', stroke: e.agua, 'stroke-width': 7 });
+        const g = pon(svg, 'g', { transform: 'rotate(-18 150 310)' });
+        // Manzanas y edificios.
+        let s = 7;
+        const azar = () => ((s = (s * 9301 + 49297) % 233280), s / 233280);
+        for (let y = -80; y < 760; y += 46)
+          for (let x = -120; x < 430; x += 58) {
+            if (Math.abs(x - 136) < 30) continue;
+            if (e.manzana) pon(g, 'rect', { x: x + 4, y: y + 4, width: 50, height: 38, rx: 2, fill: e.manzana });
+            if (!google) continue;
+            for (let k = 0; k < 4; k++) {
+              const bx = x + 7 + (k % 2) * 24 + azar() * 4;
+              const by = y + 8 + Math.floor(k / 2) * 17 + azar() * 3;
+              const w = 14 + azar() * 6, h = 9 + azar() * 4, alto = 3 + azar() * 5;
+              pon(g, 'rect', { x: bx + alto * 0.5, y: by + alto * 0.7, width: w, height: h, fill: '#c9ced6' });
+              pon(g, 'rect', { x: bx, y: by, width: w, height: h, fill: '#f7f8fa', stroke: '#d3d7de', 'stroke-width': 0.6 });
+            }
+          }
+        // Calles.
+        for (let y = -80; y < 760; y += 46) pon(g, 'rect', { x: -140, y: y - 2, width: 600, height: 6, fill: e.calle });
+        for (let x = -120; x < 430; x += 58) pon(g, 'rect', { x: x - 2, y: -100, width: 6, height: 880, fill: e.calle });
+        pon(g, 'rect', { x: 124, y: -100, width: 24, height: 880, fill: e.avenida, stroke: google ? '#f0dd96' : '#e6e8eb', 'stroke-width': 1 });
+        pon(g, 'rect', { x: -140, y: 428, width: 600, height: 16, fill: e.avenida, stroke: google ? '#f0dd96' : '#e6e8eb', 'stroke-width': 1 });
+        const rotulo = (x, y, t, giro) =>
+          pon(g, 'text', { x, y, 'font-size': 10.5, 'font-weight': 600, fill: e.texto, transform: giro ? `rotate(90 ${x} ${y})` : '' }, t);
+        rotulo(132, 150, 'Av. José Antonio Páez', true);
+        rotulo(20, 440, 'Av. La Pedregosa');
+        if (svg.dataset.ruta)
+          pon(g, 'path', { d: 'M136 330 V206 H252', fill: 'none', stroke: '#101010', 'stroke-width': 5, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' });
+        if (google) {
+          const lugares = [
+            [38, 118, 'Piscina', '#12805c'], [196, 96, 'Farmacia', '#d93025'], [214, 252, 'Parrilla', '#e37400'],
+            [34, 300, 'Iglesia', '#5f6770'], [206, 372, 'Taller', '#1a73e8'], [44, 488, 'Bodega', '#1a73e8'],
+          ];
+          for (const [x, y, nombre, color] of lugares) {
+            pon(g, 'circle', { cx: x, cy: y, r: 7, fill: color, stroke: '#fff', 'stroke-width': 1.5 });
+            pon(g, 'text', { x: x + 11, y: y + 4, 'font-size': 10.5, 'font-weight': 600, fill: color, stroke: '#fff', 'stroke-width': 2.5, 'paint-order': 'stroke' }, nombre);
+          }
+        }
+        if (svg.dataset.ruta) {
+          pon(g, 'circle', { cx: 252, cy: 206, r: 8, fill: '#f20d20', stroke: '#fff', 'stroke-width': 2.5 });
+        }
+        // El conductor.
+        pon(g, 'circle', { cx: 136, cy: 330, r: 22, fill: 'rgba(31,77,105,0.14)' });
+        pon(g, 'circle', { cx: 136, cy: 330, r: 10, fill: '#1f4d69', stroke: '#fff', 'stroke-width': 3 });
+      }
+    </script>
+  </body>
+</html>
