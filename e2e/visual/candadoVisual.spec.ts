@@ -1423,6 +1423,9 @@ test.describe('C-CANDADO-VISUAL · Mapa sin señal (C-MAPA-SIN-SENAL)', () => {
     });
     await page.goto('/driver');
     await expect(page.getByTestId('mapa-sin-senal')).toBeVisible({ timeout: 45_000 });
+    // C-DRIVER-MAPA-A-LA-VISTA: conectado y esperando, la hoja queda corta para ver el mapa; la
+    // tarjeta se fotografía entera, con la hoja abierta («Ver todo»).
+    await page.getByTestId('hoja-espera-alternar').click();
     await quieta(page);
     const tarjeta = page.getByTestId('mapa-sin-senal');
     await tarjeta.scrollIntoViewIfNeeded();
