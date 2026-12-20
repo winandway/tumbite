@@ -1,9 +1,18 @@
 {
-  "actualizado": "2026-12-18 13:30",
+  "actualizado": "2026-12-20 17:50",
   "version": "fe71f3f",
-  "ahora": "18 dic, lanzamiento de Valencia: búsqueda de conductores más amplia en Venezuela, campaña de clientes de Valencia subiendo a 85 dólares al día, 100 dólares más de saldo para vender al Gerente de Valencia y Driver 0.1.125 anunciada como la más nueva.",
-  "proximo": "Arreglo de las ofertas en el servidor (emergencia), mudanza de Carabobo a su propia base a las 3:15 de la tarde, corte de versiones viejas de Driver a las 10 de la noche.",
+  "ahora": "20 dic: Driver comparado pantalla por pantalla con Uber Driver y un viaje completo simulado en Android con el mapa de Google, en El Vigía. El circuito funciona; quedaron anotados 17 fallos de pantalla y de mapa.",
+  "proximo": "Rehacer la pantalla del viaje de Driver con el mapa a pantalla completa y la hoja corta abajo, y después el mapa (línea que se recorta, pines distintos, seguir al conductor). Espera la luz verde de Richard.",
   "esperando": [
+    {
+      "prioridad": "media",
+      "titulo": "Dar la luz verde para rehacer la pantalla del viaje de Driver como la de Uber (mapa a pantalla completa)",
+      "para": "Todos los países, Driver",
+      "destraba": "Arreglar los 17 fallos de pantalla y de mapa del documento de comparación; hoy sigue vigente la orden de no tocar código",
+      "hecho": false,
+      "numero": 48,
+      "id": "luz-verde-pantalla-del-viaje"
+    },
     {
       "prioridad": "alta",
       "titulo": "Pedirle al Gerente de Valencia que conecte carros hoy (solo hay 4 disponibles)",
@@ -573,6 +582,11 @@
     }
   ],
   "bitacora": [
+    {
+      "fecha": "2026-12-20",
+      "titulo": "Driver frente a Uber: comparación y viaje simulado en Android",
+      "texto": "Todos los países, Driver. Se leyó completo un video de Uber Driver (175 pantallas) y se comparó con la pantalla del viaje de Driver. Se simuló un viaje de punta a punta tres veces: en la versión web y dos en Android, la última con el mapa de Google real en El Vigía. El circuito funciona sin errores del servidor. Quedaron 17 fallos de pantalla y de mapa anotados: el viaje es un formulario largo y no un mapa, la línea no se recorta al avanzar, recogida y destino usan el mismo pin, el teclado tapa la espera y Emergencia queda al final. No se cambió código."
+    },
     {
       "fecha": "2026-12-18",
       "titulo": "Valencia: más conductores para cada pedido y más saldo para vender",
@@ -1733,5 +1747,5 @@
       ]
     }
   ],
-  "siguienteProgreso": 48
+  "siguienteProgreso": 49
 }
