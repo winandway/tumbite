@@ -102,7 +102,7 @@ async function entrada(r: Request, e: Canal, base: string) {
 function post(url: string, token: string, signal: AbortSignal) {
   return new Request(url, {
     method: 'POST',
-    redirect: 'error',
+    redirect: 'manual',
     cache: 'no-store',
     signal,
     headers: { Authorization: 'Bearer ' + token },

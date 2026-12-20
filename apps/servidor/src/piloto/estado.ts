@@ -124,7 +124,7 @@ export function enlaceEstado(servicio: Servicio): Enviar {
         const r = await servicio(
           new Request(urlEstado, {
             method: 'POST',
-            redirect: 'error',
+            redirect: 'manual',
             cache: 'no-store',
             signal: control.signal,
             headers: { Authorization: 'Bearer ' + prueba },

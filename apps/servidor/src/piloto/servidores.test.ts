@@ -46,7 +46,7 @@ it('conecta módulos de ensayo por HTTPS inyectado, rechaza repeticiones y vuelv
     expect(r.url).toBe(
       'https://divoox-global-pruebas.divoox-global.workers.dev/datos/ensayo/estado',
     );
-    expect(r.redirect).toBe('error');
+    expect(r.redirect).toBe('manual');
     llamadas++;
     return globalWorker.fetch(r, g);
   };
