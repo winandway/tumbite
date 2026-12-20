@@ -406,12 +406,23 @@ export function vistaRepartidor(ctx: Ctx, d: DatosRepartidor): Repartidor {
         { topeMs: 60_000, cadaMs: 2_000 },
       );
     },
-    entregarConFoto: (pid, donde) =>
-      c.actor.pedir(
+    // C-DESLIZAR-ENTREGA y C-DESLIZAR-SIEMPRE: como la app de hoy, la foto sube por su propio camino
+    // (queda de evidencia, no cierra nada) y el pedido se cierra deslizando. La foto directo a
+    // «entregado» es el camino de la app vieja: el sitio de pruebas lo rechaza con 409.
+    entregarConFoto: async (pid, donde) => {
+      const foto = await c.actor.pedir(
         'POST',
-        `/datos/repartidor/pedidos/${pid}/entregado?lat=${donde.lat}&lng=${donde.lng}`,
+        `/datos/repartidor/pedidos/${pid}/foto-entrega?lat=${donde.lat}&lng=${donde.lng}`,
         { bytes: new Uint8Array(FOTO_BOLSA), tipo: 'image/jpeg' },
-      ),
+      );
+      const cierre = await c.actor.post(`/datos/repartidor/pedidos/${pid}/entregado`, {
+        ...donde,
+        modo: 'puerta',
+      });
+      // Si la foto no entró y el cierre tampoco, el motivo lo trae la foto (con PIN, por ejemplo).
+      // En un reintento con el pedido ya entregado la foto ya no entra y el cierre responde bien.
+      return cierre.ok || foto.ok ? cierre : foto;
+    },
     entregarEnMano: (pid, donde, pin) =>
       c.actor.post(`/datos/repartidor/pedidos/${pid}/entregado`, {
         ...donde,

@@ -157,6 +157,14 @@ async function conductorListo(ctx: Ctx, m: Moto) {
         'Venezuela pide la licencia de moto',
         papeles.perfil,
       );
+      // C-FOTO-ES-VEHICULO: la foto del frente la mira la revisión automática y tiene que mostrar una
+      // moto. El simulador no tiene cámara ni moto (sube una foto neutra), así que este conductor
+      // elige en la app «revisión solo por una persona»: la foto entra y la decide el equipo.
+      exigirOk(
+        ctx,
+        await yo.post('/datos/conductor/verificacion/permiso-ia', { acepto: false }),
+        'elegir revisión solo por una persona',
+      );
       const id = exigirOk(
         ctx,
         await yo.post('/datos/conductor/vehiculos', {
