@@ -1,6 +1,6 @@
 import type { Idioma } from '@tumbite/compartido';
 import type { Env } from './env';
-import { enviarALosTelefonos } from './notificaciones';
+import { bajaDelRegistro, enviarALosTelefonos } from './notificaciones';
 
 /**
  * C-MARKETING-AVISOS (5 dic 2026): los avisos al celular que el equipo manda por grupos, siempre
@@ -558,6 +558,7 @@ export type Destinatario = {
   /** El idioma que eligió ese teléfono; manda sobre el de la cuenta, como en los demás avisos. */
   idiomaAparato: string | null;
   ciudad: string;
+  visto_en: string;
   token: string;
 };
 
@@ -576,7 +577,7 @@ export async function destinatariosDe(
           WHERE u.activo = 1 AND u.rol = ?
        )
        SELECT gente.id AS usuarioId, gente.idioma, d.idioma AS idiomaAparato,
-              COALESCE(z.nombre, '') AS ciudad, d.token
+              COALESCE(z.nombre, '') AS ciudad, d.token,d.visto_en
          FROM gente
          JOIN dispositivos d ON d.usuario_id = gente.id AND d.activo = 1
            AND (d.app IS NULL OR d.app = ?)
@@ -594,7 +595,7 @@ export type ResultadoCampana = Alcance & {
   enviados: number;
   fallos: number;
   /** C-RECIBOS-AVISOS: un ticket por aviso que Expo tomó, con su persona. */
-  tickets: { usuarioId: string; token: string; id: string }[];
+  tickets: { usuarioId: string; token: string; id: string; visto_en?: string }[];
 };
 
 /**
@@ -614,7 +615,7 @@ export async function enviarCampana(
   let fallos = 0;
   const borrados = new Set<string>();
   const tickets: ResultadoCampana['tickets'] = [];
-  const duenoDe = new Map(gente.map((d) => [d.token, d.usuarioId]));
+  const duenoDe = new Map(gente.map((d) => [d.token, d]));
   for (let i = 0; i < gente.length; i += 100) {
     const lote = gente.slice(i, i + 100);
     const r = await enviarALosTelefonos(
@@ -634,14 +635,15 @@ export async function enviarCampana(
     enviados += r.ok;
     fallos += r.fallos;
     for (const token of r.noRegistrados) borrados.add(token);
-    for (const t of r.tickets) tickets.push({ ...t, usuarioId: duenoDe.get(t.token) ?? '' });
+    for (const t of r.tickets)
+      tickets.push({
+        ...t,
+        visto_en: duenoDe.get(t.token)?.visto_en,
+        usuarioId: duenoDe.get(t.token)?.usuarioId ?? '',
+      });
   }
   if (borrados.size)
-    await db.batch(
-      [...borrados].map((token) =>
-        db.prepare('UPDATE dispositivos SET activo = 0 WHERE token = ?').bind(token),
-      ),
-    );
+    await db.batch([...borrados].map((token) => bajaDelRegistro(db, token, duenoDe.get(token))));
   return {
     ...alcance,
     personas: new Set(gente.map((d) => d.usuarioId)).size,

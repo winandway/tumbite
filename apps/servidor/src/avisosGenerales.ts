@@ -14,7 +14,7 @@ import type { Env } from './env';
 import { ZONA_REAL_SQL } from './cuentaPais';
 import { problemasDeTexto } from './marketing';
 import { NOVEDADES_CONDUCTORES, type NovedadConductores } from './novedadesConductores';
-import { enviarALosTelefonos, idiomaAviso } from './notificaciones';
+import { bajaDelRegistro, enviarALosTelefonos, idiomaAviso } from './notificaciones';
 import { guardarTickets } from './recibosAvisos';
 import { nuevoId } from './cripto';
 
@@ -96,7 +96,13 @@ export function textoDeAviso(a: TextosAviso, idioma: 'es' | 'en', ciudad: string
 // ───────────────────────────── A quién le llega ─────────────────────────────
 
 type Conductor = { id: string; idioma: string; zonaId: string; ciudad: string; pais: string };
-type Telefono = { token: string; usuarioId: string; idioma: string | null; version: string | null };
+type Telefono = {
+  visto_en: string;
+  token: string;
+  usuarioId: string;
+  idioma: string | null;
+  version: string | null;
+};
 
 /** Los conductores activos con su ciudad real (la de su ficha o su cuenta) y su país. */
 /**
@@ -137,7 +143,7 @@ async function telefonosDriver(bases: D1Database[], ids?: string[]): Promise<Tel
 
 async function telefonosDriverDe(db: D1Database, ids?: string[]): Promise<Telefono[]> {
   if (ids && !ids.length) return [];
-  const sql = `SELECT d.token, d.usuario_id AS usuarioId, d.idioma, d.version FROM dispositivos d
+  const sql = `SELECT d.token,d.visto_en, d.usuario_id AS usuarioId, d.idioma, d.version FROM dispositivos d
       WHERE d.activo = 1 AND (d.app IS NULL OR d.app = 'repartidor')`;
   if (!ids) {
     const { results } = await db
@@ -467,7 +473,11 @@ async function mandarPendientes(
   const bien = new Set<Decision>();
   const muertos = new Set<string>();
   const motivo = new Map<Decision, string>();
-  const tickets = new Map<string, { usuarioId: string; token: string; id: string }[]>();
+  const registros = new Map([...telefonos.values()].flat().map((t) => [t.token, t]));
+  const tickets = new Map<
+    string,
+    { usuarioId: string; token: string; id: string; visto_en?: string }[]
+  >();
   for (let i = 0; i < mensajes.length; i += 100) {
     const lote = mensajes.slice(i, i + 100);
     const res = await enviarALosTelefonos(
@@ -485,7 +495,12 @@ async function mandarPendientes(
       const x = lote.find((y) => y.mensaje.to === t.token);
       if (!x) continue;
       const lista = tickets.get(x.d.p.aviso_id) ?? [];
-      lista.push({ usuarioId: x.d.p.usuario_id, token: t.token, id: t.id });
+      lista.push({
+        visto_en: registros.get(t.token)?.visto_en,
+        usuarioId: x.d.p.usuario_id,
+        token: t.token,
+        id: t.id,
+      });
       tickets.set(x.d.p.aviso_id, lista);
     }
   }
@@ -533,8 +548,8 @@ async function mandarPendientes(
         ),
     );
   }
-  for (const token of muertos)
-    sentencias.push(db.prepare('UPDATE dispositivos SET activo = 0 WHERE token = ?').bind(token));
+
+  for (const token of muertos) sentencias.push(bajaDelRegistro(db, token, registros.get(token)));
   for (let i = 0; i < sentencias.length; i += 50) await db.batch(sentencias.slice(i, i + 50));
   // C-RECIBOS-AVISOS: el recibo de entrega de cada aviso que se tomó («cuántos llegaron»).
   for (const [avisoId, lista] of tickets)
