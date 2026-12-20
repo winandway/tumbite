@@ -45,3 +45,7 @@ node_modules/.bin/vitest run apps/servidor/src/zonas/santaMarta.test.ts apps/ser
 Los archivos catalogo.sql y magdalena.sql de scripts/zonas/santa-marta son para bases independientes de ensayo. El piloto no se importa en la aplicación pública.
 
 Referencias del mapa y de los códigos territoriales — [GeoNames](https://www.geonames.org/3668614/santa-marta.html), [Colombia en Mapas](https://www.colombiaenmapas.gov.co/?module=usosuelo_punto&u=47001), [OpenFreeMap](https://openfreemap.org/quick_start/).
+
+## Comprobación del 20 de diciembre de 2026
+
+El catálogo de prueba devolvió 33 regiones y solo Magdalena enlazada. La D1 regional devolvió CO-MAG-SANTA-MARTA, COP, America/Bogota, borrador y seis vértices. Se añadieron dos módulos de ensayo con destinos HTTPS fijos y pruebas de interrupción, repetición y revocación. El catálogo es el único destino de co-consultas.sql. Mantener las bases nacionales sin credenciales de Global. Ver [condiciones y reversión](ESTADO-PRE-MIGRACION.md). No se habilitan pedidos.
