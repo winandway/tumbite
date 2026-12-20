@@ -210,6 +210,20 @@ export function PanelServiciosInicio({
             testID="conectarme"
           />
         ) : null}
+        {/* C-DRIVER-MAPA-A-LA-VISTA: conectado, desconectarse va arriba (a la vista con la hoja corta),
+            antes de la lista de servicios. Sigue siendo deslizando y con su pregunta. */}
+        {conectado && servicios.length ? (
+          <Deslizador
+            variante="accion"
+            tono="neutro"
+            texto={t.deslizarDesconectarme}
+            ocupado={cambiando === 'todo'}
+            accionLector={t.desconectarme}
+            confirmar={{ pregunta: t.confirmarDesconectarme, si: t.si, no: t.no }}
+            alConfirmar={alDesconectarTodo}
+            testID="desconectarme"
+          />
+        ) : null}
         {servicios.length ? (
           <View style={{ gap: 8 }}>
             <View style={{ gap: 2, marginBottom: 4 }}>
@@ -279,20 +293,6 @@ export function PanelServiciosInicio({
                 tarjeta
               );
             })}
-            {conectado ? (
-              <View style={{ marginTop: 8 }}>
-                <Deslizador
-                  variante="accion"
-                  tono="neutro"
-                  texto={t.deslizarDesconectarme}
-                  ocupado={cambiando === 'todo'}
-                  accionLector={t.desconectarme}
-                  confirmar={{ pregunta: t.confirmarDesconectarme, si: t.si, no: t.no }}
-                  alConfirmar={alDesconectarTodo}
-                  testID="desconectarme"
-                />
-              </View>
-            ) : null}
           </View>
         ) : null}
         {debajo}

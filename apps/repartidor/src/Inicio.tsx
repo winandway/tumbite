@@ -137,6 +137,8 @@ import { TarjetaFundador } from './fundador/TarjetaFundador';
 import { UnidadDistancia, useUnidadDistancia } from './piezas/UnidadDistancia';
 import { ModoPago } from './piezas/ModoPago';
 import { ModoDestino } from './piezas/ModoDestino';
+import { BotonHojaEspera } from './piezas/BotonHojaEspera';
+import { altoHojaInicio, esperandoOfertas } from './piezas/hojaEsperaLogica';
 import { RegresoACasa } from './piezas/RegresoACasa';
 import { DeslizarParaCompletar } from './piezas/DeslizarParaCompletar';
 import { BarraInferior, type Pestana } from './piezas/BarraInferior';
@@ -944,6 +946,8 @@ export function Inicio() {
     if (pantallaDeEnlaceDriver(enlaceEntrante) === 'agregarCarga') setVista('agregarCarga');
   }
   const [hojaDestino, setHojaDestino] = useState(false);
+  // C-DRIVER-MAPA-A-LA-VISTA: esperando ofertas la hoja queda corta; «Ver todo» la abre entera.
+  const [hojaAbierta, setHojaAbierta] = useState(false);
   const [pestanaGan, setPestanaGan] = useState<'ganancias' | 'billetera'>('ganancias');
   // C-RETIRO-PAGO-MOVIL: «Prefiero cobrar en la oficina de mi Gerente» abre el cobro con clave.
   const [abrirOficina, setAbrirOficina] = useState(0);
@@ -5058,6 +5062,7 @@ export function Inicio() {
         alTocar={() => abrirPapeles('inicio')}
       />
     ) : null;
+  const esperando = esperandoOfertas(estado, Boolean(activo));
   const tituloEstado = estado?.conectado
     ? estado.ocupadoEn
       ? estado.ocupadoEn === 'ruta_flex'
@@ -5153,7 +5158,14 @@ export function Inicio() {
         pointerEvents="box-none"
       >
         <View style={{ flex: 1 }} pointerEvents="none" />
-        <HojaDriver testID="hoja-inicio" altoMaximo="100%">
+        <HojaDriver testID="hoja-inicio" altoMaximo={altoHojaInicio(esperando, hojaAbierta)}>
+          {esperando ? (
+            <BotonHojaEspera
+              idioma={idioma === 'en' ? 'en' : 'es'}
+              abierta={hojaAbierta}
+              alTocar={() => setHojaAbierta((v) => !v)}
+            />
+          ) : null}
           {servicios.panel ? null : (
             <EstadoConexionDriver
               conectado={Boolean(estado?.conectado)}

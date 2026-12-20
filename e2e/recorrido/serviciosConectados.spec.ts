@@ -221,6 +221,9 @@ for (const idioma of ['es', 'en'] as const)
     const estado = p.getByTestId('estado-servicios');
     await expect(estado).toContainText(t.conectadoA(3), { timeout: 60_000 });
     await expect(estado).toContainText(t.esperando);
+    // C-DRIVER-MAPA-A-LA-VISTA: esperando, la hoja queda corta para ver el mapa; «Ver todo» la abre
+    // entera y deja las tarjetas de los servicios a la mano.
+    await p.getByTestId('hoja-espera-alternar').click();
     for (const s of ['comida', 'envios', 'moto'])
       await expect(p.getByTestId(`servicio-${s}`)).toBeVisible();
     await expect(p.getByTestId('servicio-carro')).toContainText(t.agregar);
