@@ -139,3 +139,87 @@ it('Global inicia una sola sonda autorizada y Colombia valida por separado el vi
   await g.GLOBAL.exec('UPDATE piloto_sesiones_origen SET revocada=1');
   expect((await globalEnsayo(await emitir(), env, red)).status).toBe(403);
 });
+
+it('distingue el cuerpo ausente del flujo vacío y rechaza datos y origen en los tres saltos', async () => {
+  const { g, c, ref, huella } = await iniciar();
+  const env = {
+    ...g,
+    OPERADOR: await azar(),
+    DIAGNOSTICO_HASTA: String(Math.floor(Date.now() / 1000) + 120),
+  };
+  const aud = 'https://divoox-global-pruebas.divoox-global.workers.dev/datos/ensayo/sonda';
+  const iat = Math.floor(Date.now() / 1000);
+  const token = await sign(
+    {
+      iss: 'operador-ensayo',
+      aud,
+      sub: ref,
+      huella,
+      iat,
+      exp: iat + 30,
+      pais: 'CO',
+      jti: crypto.randomUUID(),
+    },
+    env.OPERADOR,
+    'HS256',
+  );
+  const req = (body: string | null, extra: Record<string, string> = {}) =>
+    new Request(aud, {
+      method: 'POST',
+      headers: { Authorization: 'Bearer ' + token, 'Content-Length': '0', ...extra },
+      body,
+    });
+  const vaciar = (r: Request) =>
+    new Request(r.url, {
+      method: 'POST',
+      headers: { Authorization: r.headers.get('Authorization')!, 'Content-Length': '0' },
+      body: new Uint8Array(0),
+    });
+  const red = (r: Request) => colombiaEnsayo(vaciar(r), c, (q) => globalEnsayo(vaciar(q), env));
+  for (const r of [
+    req('x'),
+    req(null, { 'Content-Length': '1' }),
+    req(null, { Origin: 'https://example.invalid' }),
+    req(null, { 'Transfer-Encoding': 'chunked' }),
+  ]) {
+    const res = await globalEnsayo(r, env, red);
+    expect(res.status).toBe(403);
+    expect(await res.text()).toBe('');
+  }
+  expect((await globalEnsayo(req(null), { ...env, OPERADOR: await azar() }, red)).status).toBe(403);
+  expect((await globalEnsayo(req(null), { ...env, OPERADOR: undefined }, red)).status).toBe(403);
+  expect(
+    (await globalEnsayo(req(null), { ...env, DIAGNOSTICO_HASTA: '1', OPERADOR: undefined }, red))
+      .status,
+  ).toBe(403);
+  expect(
+    (
+      await globalEnsayo(
+        req(null),
+        { ...env, OPERADOR: undefined, GLOBAL: crearBasePruebas(':memory:') },
+        red,
+      )
+    ).status,
+  ).toBe(403);
+  expect(
+    (
+      await globalEnsayo(
+        req(null),
+        { ...env, OPERADOR: undefined, DIAGNOSTICO_HASTA: String(iat + 600) },
+        red,
+      )
+    ).status,
+  ).toBe(403);
+  expect((await globalEnsayo(vaciar(req(null)), env, red)).status).toBe(204);
+  expect((await globalEnsayo(req(null), env, red)).status).toBe(403);
+  const rows = await g.GLOBAL.prepare(
+    "SELECT resultado,total FROM piloto_auditoria WHERE servicio='sonda' ORDER BY resultado",
+  ).all();
+  expect(rows.results).toEqual([
+    { resultado: 'configuracion', total: 1 },
+    { resultado: 'cuerpo', total: 3 },
+    { resultado: 'entrada', total: 1 },
+    { resultado: 'firma', total: 1 },
+    { resultado: 'registro', total: 1 },
+  ]);
+});
