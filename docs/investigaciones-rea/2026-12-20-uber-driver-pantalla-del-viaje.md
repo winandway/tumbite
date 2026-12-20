@@ -75,10 +75,11 @@ Mapa a pantalla completa con hoja inferior; letrero de maniobra; tiempo y distan
 
 Pendiente de la luz verde de Richard (sigue vigente su orden del 20 dic de no tocar código). Orden propuesto:
 
+**Antes que todo:** repetir la aceptación de ofertas en un iPhone real para saber si el punto 20 le pasa a los conductores. Si pasa, va primero.
+
 1. **La pantalla:** mapa a pantalla completa con hoja inferior en las tres etapas, letrero correcto por etapa, sin barra de abajo, código a pantalla completa. Cierra 1, 2, 6, 7, 9, 10 y 11.
 2. **El mapa:** encuadre por etapa, seguir al conductor con rumbo, recortar la línea, pines distintos, acercamiento parejo, línea también en iPhone, tiempo y distancia. El mismo mapa y los mismos pines en Android y en iPhone. Cierra 3, 4, 5 y del 13 al 19.
-3. **Antes que todo:** repetir la aceptación de ofertas en un iPhone real para saber si el punto 20 le pasa a los conductores. Si pasa, va primero.
-4. **Lo que rodea al viaje:** escudo de seguridad, respuestas de un toque, motivos al soltar, efectivo recibido, calificación con motivos. Cierra 8 y 12.
+3. **Lo que rodea al viaje:** escudo de seguridad, respuestas de un toque, motivos al soltar, efectivo recibido, calificación con motivos. Cierra 8 y 12.
 
 ## Pruebas de aceptación
 
