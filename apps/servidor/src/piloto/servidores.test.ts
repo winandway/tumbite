@@ -1,3 +1,4 @@
+import { sign } from 'hono/jwt';
 import { readFileSync } from 'node:fs';
 import { URL } from 'node:url';
 import { expect, it } from 'vitest';
@@ -22,9 +23,9 @@ async function iniciar() {
   for (let i = 0; i < 2; i++) await CATALOGO.exec(sql('celdas/co-consultas.sql'));
   const ref = await azar();
   await GLOBAL.exec(
-    "UPDATE piloto_servicios SET activo=1 WHERE pais='CO';INSERT INTO piloto_directorio(identidad,pais,usuario) VALUES('sim','VE','ficticio'); INSERT INTO piloto_residencias VALUES('sim','VE-CAR')",
+    "UPDATE piloto_servicios SET activo=1 WHERE pais='CO';INSERT INTO piloto_directorio(identidad,pais,usuario) VALUES('sim-ensayo-20dic','VE','ficticio'); INSERT INTO piloto_residencias VALUES('sim-ensayo-20dic','VE-CAR')",
   );
-  await GLOBAL.prepare("INSERT INTO piloto_sesiones_origen VALUES(?,'sim',1,?,0)")
+  await GLOBAL.prepare("INSERT INTO piloto_sesiones_origen VALUES(?,'sim-ensayo-20dic',1,?,0)")
     .bind(ref, Date.now() + 120000)
     .run();
   const flujo = pasaportePiloto(GLOBAL, validarOrigenEnsayo(GLOBAL));
@@ -36,7 +37,7 @@ async function iniciar() {
     c = { ...canal, CATALOGO, MAGDALENA };
   const visitar = (enviar: (r: Request) => Promise<Response>) =>
     comprobarColombia(c.SONDA_CO, ref, huella, enviar);
-  return { g, c, visitar };
+  return { g, c, visitar, ref, huella };
 }
 it('conecta módulos de ensayo por HTTPS inyectado, rechaza repeticiones y vuelve a consultar tras la lectura', async () => {
   const { g, c, visitar } = await iniciar();
@@ -103,4 +104,38 @@ it('cierra ante errores, mezcla de entornos, destinos no permitidos, llaves rota
     expect(rechazo.headers.has('Access-Control-Allow-Origin')).toBe(false);
     return colombiaEnsayo(r, c, estado);
   });
+});
+it('Global inicia una sola sonda autorizada y Colombia valida por separado el viaje de ensayo', async () => {
+  const { g, c, ref, huella } = await iniciar();
+  const OPERADOR = await azar(),
+    env = { ...g, OPERADOR },
+    aud = 'https://divoox-global-pruebas.divoox-global.workers.dev/datos/ensayo/sonda';
+  const emitir = async (pais = 'CO', iat = Math.floor(Date.now() / 1000)) => {
+    const t = await sign(
+      {
+        iss: 'operador-ensayo',
+        aud,
+        pais,
+        sub: ref,
+        huella,
+        jti: crypto.randomUUID(),
+        iat,
+        exp: iat + 30,
+      },
+      OPERADOR,
+      'HS256',
+    );
+    return new Request(aud, { method: 'POST', headers: { Authorization: 'Bearer ' + t } });
+  };
+  const red = (r: Request) => colombiaEnsayo(r, c, (q) => globalWorker.fetch(q, g));
+  const r = await emitir();
+  expect((await globalEnsayo(r, g, red)).status).toBe(403);
+  expect((await globalEnsayo(await emitir('VE'), env, red)).status).toBe(403);
+  expect(
+    (await globalEnsayo(await emitir('CO', Math.floor(Date.now() / 1000) - 40), env, red)).status,
+  ).toBe(403);
+  const par = await Promise.all([globalEnsayo(r, env, red), globalEnsayo(r.clone(), env, red)]);
+  expect(par.map((x) => x.status).sort()).toEqual([204, 403]);
+  await g.GLOBAL.exec('UPDATE piloto_sesiones_origen SET revocada=1');
+  expect((await globalEnsayo(await emitir(), env, red)).status).toBe(403);
 });

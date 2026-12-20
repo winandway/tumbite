@@ -10,7 +10,7 @@ const C = 'https://divoox-co-pruebas.divoox-colombia.workers.dev/datos/ensayo';
 const interno = 'https://global.invalid/datos/ensayo/estado';
 const reloj = () => Math.floor(Date.now() / 1000);
 type Canal = { ENTORNO: string; ESTADO_CO: string; SONDA_CO: string };
-type Global = Canal & { GLOBAL: D1Database; ESTADO_VE: string };
+type Global = Canal & { GLOBAL: D1Database; ESTADO_VE: string; OPERADOR?: string };
 type Colombia = Canal & { CATALOGO: D1Database; MAGDALENA: D1Database };
 type Enviar = (r: Request) => Promise<Response>;
 const falla = () => new Error('Ensayo no disponible');
@@ -49,10 +49,51 @@ function post(url: string, token: string, signal: AbortSignal) {
     headers: { Authorization: 'Bearer ' + token },
   });
 }
-export async function globalEnsayo(r: Request, e: Global) {
+export async function globalEnsayo(r: Request, e: Global, enviar: Enviar = fetch) {
   try {
     const t = entrada(r, e, G);
     if (t instanceof Response) return t;
+    if (r.url === G + '/sonda') {
+      const k = e.OPERADOR;
+      if (
+        !k ||
+        !clave(k) ||
+        !clave(e.ESTADO_VE) ||
+        new Set([k, e.ESTADO_CO, e.ESTADO_VE, e.SONDA_CO]).size !== 4
+      )
+        throw falla();
+      const p = await verify(t, k, { alg: 'HS256', iss: 'operador-ensayo', aud: G + '/sonda' });
+      if (
+        p.pais !== 'CO' ||
+        typeof p.iat !== 'number' ||
+        !Number.isSafeInteger(p.iat) ||
+        p.iat > reloj() ||
+        p.exp !== p.iat + 30 ||
+        p.exp <= reloj() ||
+        typeof p.jti !== 'string' ||
+        !/^[a-f0-9-]{36}$/.test(p.jti) ||
+        typeof p.sub !== 'string' ||
+        !clave(p.sub) ||
+        typeof p.huella !== 'string' ||
+        !clave(p.huella)
+      )
+        throw falla();
+      if (
+        !(await e.GLOBAL.prepare(
+          'INSERT INTO piloto_consultas(id,vence) VALUES(?,?) ON CONFLICT(id) DO NOTHING RETURNING id',
+        )
+          .bind(p.jti, p.exp)
+          .first())
+      )
+        throw falla();
+      const validar = estadoEnGlobal(e.GLOBAL, 'CO', validarOrigenEnsayo(e.GLOBAL));
+      const previo = await validar(p.huella, p.sub);
+      if (previo.globalId !== 'sim-ensayo-20dic') throw falla();
+      await comprobarColombia(e.SONDA_CO, p.sub, p.huella, enviar);
+      if ((await validar(p.huella, p.sub)).globalId !== previo.globalId || p.exp <= reloj())
+        throw falla();
+      return respuesta(204);
+    }
     if (r.url !== G + '/estado' || e.ESTADO_VE === e.SONDA_CO) throw falla();
     const validar = validarOrigenEnsayo(e.GLOBAL);
     const receptor = recibirConsulta(
