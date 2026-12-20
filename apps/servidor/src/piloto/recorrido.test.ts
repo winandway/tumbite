@@ -1,3 +1,10 @@
+import {
+  enlaceEstado,
+  servicioEstado,
+  consultaFirmada,
+  recibirConsulta,
+  esquemaEstado,
+} from './estado';
 import { esquemaCanal } from './canal';
 import { emisorPiloto, receptorPiloto } from './transporte';
 import { it, expect } from 'vitest';
@@ -6,7 +13,13 @@ import { crearBasePruebas } from '../pruebas/d1';
 import { sha256 } from '../cripto';
 import { anotarLibro, saldoLibro } from '../internacional/libro';
 import { directorioPiloto, esquemaDirectorio } from './directorio';
-import { esquemaVisitas, esquemaPasaporte, pasaportePiloto, visitasPiloto } from './pasaporte';
+import {
+  esquemaVisitas,
+  esquemaPasaporte,
+  pasaportePiloto,
+  visitasEnDestino,
+  estadoEnGlobal,
+} from './pasaporte';
 
 it.each(['VE', 'CO'] as const)(
   'origen %s, operación de ensayo local, caída global, revocación y regreso',
@@ -34,7 +47,19 @@ it.each(['VE', 'CO'] as const)(
       ref,
       receptorPiloto(global, flujo, destino, claves),
     );
-    const visitas = visitasPiloto(global, local, destino, directorio.validar, Date.now, canjear);
+    await global.exec(esquemaEstado);
+    const receptorEstado = recibirConsulta(
+      global,
+      destino,
+      claves,
+      estadoEnGlobal(global, destino, directorio.validar),
+    );
+    const visitas = visitasEnDestino(
+      local,
+      destino,
+      canjear,
+      consultaFirmada(destino, claves[destino], ref, enlaceEstado(servicioEstado(receptorEstado))),
+    );
     const abrir = async () => visitas.abrir(await flujo.emitir(ref, destino));
     const a = await abrir(),
       b = await abrir(),

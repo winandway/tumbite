@@ -114,10 +114,60 @@ export function visitasPiloto(
 ) {
   if (global === local) throw invalido();
   const flujo = pasaportePiloto(global, validar, ahora);
+  return visitasEnDestino(
+    local,
+    pais,
+    canal ?? ((pase) => flujo.canjear(pase, pais)),
+    estadoEnGlobal(global, pais, validar, ahora),
+    ahora,
+  );
+}
+
+// La referencia del origen se queda en Global. El destino recibe solo el resultado.
+export function estadoEnGlobal(
+  global: D1Database,
+  pais: Pais,
+  validar: ValidarOrigen,
+  ahora: () => number = Date.now,
+) {
+  return async (paseHash: string, referencia?: string) => {
+    const pase = await global
+      .prepare(
+        'SELECT revision,referencia,identidad,origen FROM piloto_pases WHERE huella=? AND destino=? AND usado=1 AND vence>?',
+      )
+      .bind(paseHash, pais, ahora() - 15 * 60000)
+      .first<{ revision: number; referencia: string; identidad: string; origen: string }>();
+    if (!pase) throw invalido();
+    const u = await validar(pase.referencia);
+    const t = ahora();
+    if (
+      !u ||
+      u.globalId !== pase.identidad ||
+      u.revision !== pase.revision ||
+      u.pais !== pase.origen ||
+      u.rol !== 'cliente' ||
+      !Number.isSafeInteger(u.vence) ||
+      u.vence <= t ||
+      (referencia !== undefined && referencia !== pase.referencia)
+    )
+      throw invalido();
+    return { globalId: u.globalId, paisServicio: pais, rol: 'cliente' as const };
+  };
+}
+
+type Consulta = (valor: string) => ReturnType<ReturnType<typeof pasaportePiloto>['canjear']>;
+export function visitasEnDestino(
+  local: D1Database,
+  pais: Pais,
+  canjear: Consulta,
+  consultarGlobal: Consulta,
+  ahora: () => number = Date.now,
+) {
+  if (!paisValido(pais)) throw invalido();
   return {
     async abrir(pase: string) {
       const inicio = ahora();
-      const identidad = await (canal ? canal(pase) : flujo.canjear(pase, pais));
+      const identidad = await canjear(pase);
       if (identidad.paisServicio !== pais || identidad.rol !== 'cliente') throw invalido();
       const token = nuevoToken();
       await local
@@ -134,24 +184,12 @@ export function visitasPiloto(
         .bind(huella, pais, ahora())
         .first<{ pase: string; vence: number }>();
       if (!sesion) throw invalido();
-      const pase = await global
-        .prepare(
-          'SELECT revision,referencia,identidad,origen FROM piloto_pases WHERE huella=? AND destino=? AND usado=1',
-        )
-        .bind(sesion.pase, pais)
-        .first<{ revision: number; referencia: string; identidad: string; origen: string }>();
-      if (!pase) throw invalido();
-      const u = await validar(pase.referencia);
-      const t = ahora();
+      const u = await consultarGlobal(sesion.pase);
       if (
-        !u ||
-        u.globalId !== pase.identidad ||
-        u.revision !== pase.revision ||
-        u.pais !== pase.origen ||
+        u.paisServicio !== pais ||
+        !u.globalId ||
         u.rol !== 'cliente' ||
-        !Number.isSafeInteger(u.vence) ||
-        u.vence <= t ||
-        sesion.vence <= t ||
+        sesion.vence <= ahora() ||
         !(await local
           .prepare('SELECT 1 FROM piloto_sesiones WHERE huella=? AND destino=? AND vence>?')
           .bind(huella, pais, ahora())

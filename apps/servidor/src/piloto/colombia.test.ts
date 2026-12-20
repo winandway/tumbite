@@ -1,3 +1,10 @@
+import {
+  enlaceEstado,
+  servicioEstado,
+  consultaFirmada,
+  recibirConsulta,
+  esquemaEstado,
+} from './estado';
 import { esquemaCanal } from './canal';
 import { emisorPiloto, receptorPiloto } from './transporte';
 import { aE164 } from '../../../../packages/compartido/src/pais/telefono';
@@ -8,7 +15,13 @@ import { crearBasePruebas } from '../pruebas/d1';
 import { mundo } from '../pruebas/ayuda';
 import { sha256 } from '../cripto';
 import { directorioPiloto, esquemaDirectorio } from './directorio';
-import { esquemaPasaporte, esquemaVisitas, pasaportePiloto, visitasPiloto } from './pasaporte';
+import {
+  esquemaPasaporte,
+  esquemaVisitas,
+  pasaportePiloto,
+  visitasEnDestino,
+  estadoEnGlobal,
+} from './pasaporte';
 import { pilotoColombia, selectorColombia } from './colombia';
 
 it('cliente de Venezuela consulta Santa Marta sin mover dinero, con rechazo de otros destinos y cierre en origen', async () => {
@@ -63,7 +76,19 @@ it('cliente de Venezuela consulta Santa Marta sin mover dinero, con rechazo de o
     ref,
     receptorPiloto(global, pasaportePiloto(global, dir.validar), 'CO', claves),
   );
-  const visitas = visitasPiloto(global, co, 'CO', dir.validar, Date.now, canal);
+  await global.exec(esquemaEstado);
+  const receptorEstado = recibirConsulta(
+    global,
+    'CO',
+    claves,
+    estadoEnGlobal(global, 'CO', dir.validar),
+  );
+  const visitas = visitasEnDestino(
+    co,
+    'CO',
+    canal,
+    consultaFirmada('CO', claves.CO, ref, enlaceEstado(servicioEstado(receptorEstado))),
+  );
   const token = await visitas.abrir(await pasaportePiloto(global, dir.validar).emitir(ref, 'CO'));
   const consultar = pilotoColombia(co, mag, visitas);
   const centro = [11.24348, -74.20835] as const;
