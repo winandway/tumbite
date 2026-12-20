@@ -7,11 +7,12 @@ Pedido de Richard: leer un video de Uber Driver, compararlo con nuestras pantall
 - **[OBS] Uber Driver.** Video público de un viaje de UberX en México (siete minutos, 175 pantallas distintas después de quitar repetidas). Empieza con el viaje ya aceptado: la tarjeta de la oferta no aparece. Solo observación: sin cuentas, sin abrir apps de terceros por dentro.
 - **Nuestro código.** `apps/repartidor/src/viajes/ViajeActivo.tsx`, `apps/repartidor/src/piezas/Mapa.tsx`, `apps/repartidor/src/viajes/useRutaMapa.ts` y `rutaMapaLogica.ts`, y la ruta `/datos/conductor/operaciones/:id/ruta-mapa`, tal como están en `main` el 20 dic.
 - **Simulación 1 (web, local).** Driver en su versión web contra el servidor local del recorrido, con base nueva. Carro en efectivo. Casos raros a propósito: «Llegué» lejos, código equivocado, terminar a mitad de camino.
+- **Simulación 4 (iPhone, sitio de pruebas).** Driver compilado para el simulador de iPhone (`node scripts/tiendas/compilar.mjs repartidor ios simulador`), mismo viaje. Un viaje completo y un segundo viaje para repetir la aceptación y probar «Soltar el viaje».
 - **Simulación 2 y 3 (Android, sitio de pruebas).** Driver en el emulador de Android contra el sitio de pruebas, con las cuentas fijas del guion de Carro, en El Vigía (Plaza Bolívar → aeropuerto, efectivo). El GPS se movió por las calles a velocidad normal. La tercera corrida usó la compilación firmada del perfil de pruebas, con el mapa de Google real.
 
 ### Límites
 
-- No se corrió en iPhone ni en un teléfono real en la calle (emulador con GPS perfecto).
+- El iPhone se corrió en el simulador, no en un teléfono. Nada se corrió en un teléfono real en la calle (GPS perfecto).
 - El pasajero actuó por la API, no desde su pantalla.
 - Solo Carro en efectivo. No se abrió la navegación externa.
 - Una compilación firmada con la llave de depuración muestra el mapa en blanco: la llave de mapas de Android no acepta esa firma. Para ver el mapa hay que compilar con el perfil de pruebas (`node scripts/tiendas/compilar.mjs repartidor android pruebas`). El guion `scripts/tiendas/emulador-android.sh` deja el mapa en blanco por eso.
@@ -41,25 +42,30 @@ Leído en el código, sin ejecutar: «no se presentó» y soltar, llamada por la
 
 ## Lo que está mal hoy
 
-| #   | Qué pasa                                                                                                                                              | Dónde se vio     |
-| --- | ----------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------- |
-| 1   | El viaje es un formulario de entre 1,4 y 1,7 pantallas de alto. Dirección, navegación, soltar y Emergencia quedan abajo.                              | Web y Android    |
-| 2   | El letrero «Estás llevando un pasajero» sale también camino a la recogida y en la espera.                                                             | Web y Android    |
-| 3   | Camino a la recogida el mapa encuadra recogida, destino y conductor: el tramo real queda pequeño.                                                     | Web y Android    |
-| 4   | El mapa no sigue al conductor ni gira; marcador sin rumbo. Cada lectura del GPS vuelve a encuadrar (pelea con el dedo).                               | Android y código |
-| 5   | La línea por las calles solo se pide en Android. No hay tiempo ni distancia restantes, aunque la ruta del servidor ya los devuelve.                   | Código           |
-| 6   | Al marcar la llegada se abre el teclado y tapa el contador de la espera y el mapa. Con el código completo, el deslizador sigue detrás del teclado.    | Android          |
-| 7   | Tras un código equivocado, el aviso rojo se queda mientras se escribe el correcto.                                                                    | Web              |
-| 8   | «Soltar el viaje» es un texto que suelta con un toque, sin confirmar ni motivo.                                                                       | Código           |
-| 9   | Emergencia está al final del desplazamiento en las tres etapas.                                                                                       | Web y Android    |
-| 10  | La barra de abajo sigue durante el viaje.                                                                                                             | Web y Android    |
-| 11  | La pregunta «¿Llegaste?» sale como ventana del sistema, sin el estilo de la app.                                                                      | Android          |
-| 12  | Las estrellas miden unos 22 puntos de ancho (58 píxeles en una pantalla de 1080).                                                                     | Android          |
-| 13  | La línea no se recorta al avanzar; durante el viaje sigue naciendo en la recogida.                                                                    | Android          |
-| 14  | Recogida y destino llevan el mismo pin rojo; el de recogida sigue en el mapa durante el viaje.                                                        | Android          |
-| 15  | El marcador del conductor sale cortado en el borde del mapa (oferta y recién aceptado).                                                               | Android          |
-| 16  | En la recogida el mapa no se acercó; sobre el pin del destino se acercó tanto que quedó gris, sin calles.                                             | Android          |
-| 17  | Destino dentro de un lugar grande: por la carretera, a unos 180 m del pin del aeropuerto, la app pregunta si el pasajero se bajó antes. Para revisar. | Android          |
+| #   | Qué pasa                                                                                                                                                                                                                                                                                                                   | Dónde se vio         |
+| --- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------- |
+| 1   | El viaje es un formulario de entre 1,4 y 1,7 pantallas de alto. Dirección, navegación, soltar y Emergencia quedan abajo.                                                                                                                                                                                                   | Web, Android, iPhone |
+| 2   | El letrero «Estás llevando un pasajero» sale también camino a la recogida y en la espera.                                                                                                                                                                                                                                  | Web y Android        |
+| 3   | Camino a la recogida el mapa encuadra recogida, destino y conductor: el tramo real queda pequeño.                                                                                                                                                                                                                          | Web y Android        |
+| 4   | El mapa no sigue al conductor ni gira; marcador sin rumbo. Cada lectura del GPS vuelve a encuadrar (pelea con el dedo).                                                                                                                                                                                                    | Android y código     |
+| 5   | La línea por las calles solo se pide en Android; en iPhone sale una raya recta. No hay tiempo ni distancia restantes, aunque la ruta del servidor ya los devuelve.                                                                                                                                                         | iPhone y código      |
+| 6   | Al marcar la llegada se abre el teclado y tapa el contador de la espera y el mapa. Con el código completo, el deslizador sigue detrás del teclado.                                                                                                                                                                         | Android              |
+| 7   | Tras un código equivocado, el aviso rojo se queda mientras se escribe el correcto.                                                                                                                                                                                                                                         | Web                  |
+| 8   | «Soltar el viaje» es un texto que suelta con un toque, sin confirmar, sin motivo y sin aviso: el conductor vuelve al inicio y el pasajero queda buscando.                                                                                                                                                                  | iPhone               |
+| 9   | Emergencia está al final del desplazamiento en las tres etapas.                                                                                                                                                                                                                                                            | Web y Android        |
+| 10  | La barra de abajo sigue durante el viaje.                                                                                                                                                                                                                                                                                  | Web y Android        |
+| 11  | La pregunta «¿Llegaste?» sale como ventana del sistema, sin el estilo de la app.                                                                                                                                                                                                                                           | Android              |
+| 12  | Las estrellas miden unos 22 puntos de ancho (58 píxeles en una pantalla de 1080).                                                                                                                                                                                                                                          | Android              |
+| 13  | La línea no se recorta al avanzar; durante el viaje sigue naciendo en la recogida.                                                                                                                                                                                                                                         | Android              |
+| 14  | Recogida y destino llevan el mismo pin rojo; el de recogida sigue en el mapa durante el viaje.                                                                                                                                                                                                                             | Android              |
+| 15  | El marcador del conductor sale cortado en el borde del mapa (oferta y recién aceptado).                                                                                                                                                                                                                                    | Android              |
+| 16  | En la recogida el mapa no se acercó; sobre el pin del destino se acercó tanto que quedó gris, sin calles.                                                                                                                                                                                                                  | Android              |
+| 17  | Destino dentro de un lugar grande: por la carretera, a unos 180 m del pin del aeropuerto, la app pregunta si el pasajero se bajó antes. Para revisar.                                                                                                                                                                      | Android              |
+| 18  | El mapa del iPhone es otro: Apple en vez de Google, pines distintos (negro la recogida, rojo el destino) y sin línea por las calles. Las plataformas no se ven igual.                                                                                                                                                      | iPhone               |
+| 19  | Oferta con el conductor a 2,4 km: el mapa de la oferta muestra solo al conductor; la recogida queda fuera del cuadro.                                                                                                                                                                                                      | iPhone               |
+| 20  | Una vez, tras aceptar la primera oferta, la pantalla del viaje no respondió a toques (ni desplazar, ni Mensajes, ni pestañas) por más de un minuto, hasta reabrir la app. El mapa seguía moviéndose y el sistema sí entregaba los toques a la ventana. No se repitió en el segundo viaje. Por confirmar en un iPhone real. | iPhone, una vez      |
+
+En iPhone también se vieron los puntos 1, 2, 3, 4, 9, 10, 16 y 17. Diferencia a favor del iPhone en el punto 6: al completar los cuatro dígitos el teclado se cierra solo y aparece el deslizador; mientras tanto el teclado no tiene tecla para cerrarlo y la instrucción del código queda escondida bajo la barra de arriba.
 
 ## Lo que falta frente a Uber
 
@@ -70,8 +76,9 @@ Mapa a pantalla completa con hoja inferior; letrero de maniobra; tiempo y distan
 Pendiente de la luz verde de Richard (sigue vigente su orden del 20 dic de no tocar código). Orden propuesto:
 
 1. **La pantalla:** mapa a pantalla completa con hoja inferior en las tres etapas, letrero correcto por etapa, sin barra de abajo, código a pantalla completa. Cierra 1, 2, 6, 7, 9, 10 y 11.
-2. **El mapa:** encuadre por etapa, seguir al conductor con rumbo, recortar la línea, pines distintos, acercamiento parejo, línea también en iPhone, tiempo y distancia. Cierra 3, 4, 5 y del 13 al 17.
-3. **Lo que rodea al viaje:** escudo de seguridad, respuestas de un toque, motivos al soltar, efectivo recibido, calificación con motivos. Cierra 8 y 12.
+2. **El mapa:** encuadre por etapa, seguir al conductor con rumbo, recortar la línea, pines distintos, acercamiento parejo, línea también en iPhone, tiempo y distancia. El mismo mapa y los mismos pines en Android y en iPhone. Cierra 3, 4, 5 y del 13 al 19.
+3. **Antes que todo:** repetir la aceptación de ofertas en un iPhone real para saber si el punto 20 le pasa a los conductores. Si pasa, va primero.
+4. **Lo que rodea al viaje:** escudo de seguridad, respuestas de un toque, motivos al soltar, efectivo recibido, calificación con motivos. Cierra 8 y 12.
 
 ## Pruebas de aceptación
 
