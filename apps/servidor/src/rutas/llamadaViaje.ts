@@ -1,3 +1,4 @@
+import { contacto } from './llamadaValencia';
 import { Hono } from 'hono';
 import type { Env } from '../env';
 import { nuevoId } from '../cripto';
@@ -16,6 +17,7 @@ import { ErrorDatos } from '../validar';
  * aparece y se usa el chat del viaje, que ya queda guardado.
  */
 export const llamadaViaje = new Hono<{ Bindings: Env; Variables: Variables }>();
+llamadaViaje.route('/', contacto);
 
 /** Países con llamada de número oculto (la voz de Twilio de Divoox está contratada para EE. UU.). */
 export const PAISES_LLAMADA_OCULTA: ReadonlySet<string> = new Set(['US']);

@@ -33,10 +33,12 @@ export const TEXTOS_SENAL_DEBIL = {
 
 export function SenalDebilConductor({
   senal,
+  piloto,
   puedePedirOtro,
   idioma,
   pedirOtro,
 }: {
+  piloto?: boolean;
   senal: { debil: boolean; minutos: number | null } | null | undefined;
   puedePedirOtro: boolean;
   idioma: Idioma;
@@ -62,7 +64,13 @@ export function SenalDebilConductor({
       }}
     >
       <Text style={{ fontWeight: '700', fontSize: 16 }}>{t.titulo}</Text>
-      <Text style={{ color: '#666B73' }}>{t.sigue(senal.minutos ?? 2)}</Text>
+      <Text style={{ color: '#666B73' }}>
+        {piloto
+          ? idioma === 'en'
+            ? `Last location ${senal.minutos ?? 2} min ago. Current location unknown.`
+            : `Última ubicación hace ${senal.minutos ?? 2} min. Se desconoce la posición actual.`
+          : t.sigue(senal.minutos ?? 2)}
+      </Text>
       {puedePedirOtro ? (
         preguntar ? (
           <View style={{ gap: 8, marginTop: 4 }} testID="viaje-confirmar-otro-conductor">

@@ -1,3 +1,4 @@
+import { pilotoSql } from './rutas/llamadaValencia';
 import { formatearMonto } from '@tumbite/compartido';
 import { esServicioDeEnvio } from '@tumbite/compartido';
 import type { Env } from './env';
@@ -335,6 +336,7 @@ type Fila = {
   cliente_id: string;
   conductor_id: string | null;
   servicio_id: string;
+  piloto?: string;
   zona_id: string | null;
   menor_nombre: string | null;
   programado_para: string | null;
@@ -367,7 +369,7 @@ export async function avisarPasoViaje(
   try {
     const f = await db
       .prepare(
-        `SELECT o.cliente_id, o.conductor_id, o.servicio_id, o.zona_id, v.menor_nombre, v.programado_para,
+        `SELECT ${pilotoSql} AS piloto, o.cliente_id, o.conductor_id, o.servicio_id, o.zona_id, v.menor_nombre, v.programado_para,
                 v.pasajero_nombre, u.nombre, h.marca, h.modelo, h.placa
            FROM operaciones o JOIN viajes v ON v.operacion_id = o.id
            LEFT JOIN usuarios u ON u.id = o.conductor_id
@@ -397,7 +399,12 @@ export async function avisarPasoViaje(
       db,
       { id: destino, app: paraConductor ? 'repartidor' : 'cliente' },
       (i) => ({
-        ...textoAvisoViaje(paso, datos, i),
+        ...(f.piloto && paso === 'aceptado'
+          ? {
+              titulo: i === 'en' ? 'Your driver accepted the ride' : 'Tu conductor aceptó el viaje',
+              cuerpo: i === 'en' ? 'Where should they meet you?' : '¿Dónde te encontrará?',
+            }
+          : textoAvisoViaje(paso, datos, i)),
         datos: { tipo: 'viaje', viajeId: operacionId, paso, servicio: f.servicio_id },
         // C-SONIDOS-PROPIOS: «llegó tu conductor» con su campanita propia.
         ...(paso === 'llego' ? { canal: 'llego' as const } : {}),

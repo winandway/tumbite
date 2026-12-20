@@ -1,3 +1,4 @@
+import { ContactoValencia } from './ContactoValencia';
 import { useCallback, useEffect, useState } from 'react';
 import { ErrorApi, type Idioma, enIdioma } from '@tumbite/compartido';
 import { pedir } from './api';
@@ -111,6 +112,7 @@ export function SmsRespaldoViaje({ idioma }: { idioma: Idioma }) {
           {aviso.texto}
         </p>
       ) : null}
+      <ContactoValencia en={idioma === 'en'} />
     </section>
   );
 }

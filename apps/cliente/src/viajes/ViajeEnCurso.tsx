@@ -1,3 +1,4 @@
+import { ContactoValencia } from '@tumbite/movil/src/ContactoValencia';
 import { type ReactNode, useEffect, useState } from 'react';
 import { Animated, Easing, Image, Linking, Platform, Pressable, Share, View } from 'react-native';
 import {
@@ -101,6 +102,7 @@ export type ViajePasajero = {
   /** C-MOVER-RECOGIDA: si se puede mover la recogida (una vez, dentro del círculo) y el círculo. */
   recogida?: { movible: boolean; centro: { lat: number; lng: number }; radioM: number } | null;
   /** C-MOVER-RECOGIDA: «Llamar» con número oculto (solo donde está encendido). */
+  piloto?: 'guia' | 'directo';
   llamadaOculta?: boolean;
   /** C-LLAMADA-APP: «Llamar por la app» (por internet, sin números) y la llamada que está sonando. */
   llamadaApp?: LlamadaAppDelViaje;
@@ -537,9 +539,13 @@ export function ViajeEnCurso({
   const llegando = conductorLlegando(viaje.estado, viaje.conductor?.distanciaM) && !tercero;
   const titulo = llegadaLejos
     ? t.llegoLejos
-    : llegando
-      ? t.llegando
-      : (tituloTercero ?? tituloBase);
+    : viaje.piloto && viaje.estado === 'asignado'
+      ? idioma === 'en'
+        ? 'Your driver accepted'
+        : 'Tu conductor aceptó el viaje'
+      : llegando
+        ? t.llegando
+        : (tituloTercero ?? tituloBase);
   const monto = (m: number) => formatearMonto(m, viaje.moneda ?? 'USD', idioma);
   const moto = viaje.conductor?.vehiculo;
   // C-CARRO-VIAJE-PASAJERO: cada servicio rotula su vehículo (Moto, Carro, Camioneta, Envío).
@@ -724,6 +730,15 @@ export function ViajeEnCurso({
 
   return (
     <View testID="viaje-pasajero" style={{ gap: 12 }}>
+      {viaje.piloto && (buscando || conConductor) ? (
+        <ContactoValencia
+          key={viaje.id + viaje.estado}
+          id={viaje.id}
+          estado={viaje.estado}
+          directo={viaje.piloto === 'directo'}
+          chat={() => setVerChat(true)}
+        />
+      ) : null}
       {['asignado', 'conductor_llego', 'en_curso'].includes(viaje.estado) ? (
         <>
           {/* C-CHAT-VIAJE-LLEGA: el último mensaje y lo no leído, a la vista; tocar abre el chat. */}
@@ -738,6 +753,13 @@ export function ViajeEnCurso({
           {/* C-LLAMADA-APP: «Llamar por la app» (por internet, sin números) y la pantalla de llamada,
               también la entrante. Va montada todo el viaje activo para que la llamada suene. */}
           <LlamadaPorApp
+            etiqueta={
+              viaje.piloto
+                ? idioma === 'en'
+                  ? 'Call driver in app'
+                  : 'Llamar al conductor por la app'
+                : undefined
+            }
             viajeId={viaje.id}
             llamada={viaje.llamadaApp}
             soy="cliente"
@@ -914,6 +936,7 @@ export function ViajeEnCurso({
           y, si prefiere no esperar, pide otro. */}
       {viaje.conductor ? (
         <SenalDebilConductor
+          piloto={Boolean(viaje.piloto)}
           senal={viaje.conductor.senal}
           puedePedirOtro={Boolean(viaje.puedePedirOtro)}
           idioma={idioma}

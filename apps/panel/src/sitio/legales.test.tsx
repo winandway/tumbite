@@ -223,8 +223,14 @@ describe('C-PRIVACIDAD-REGALO-LINEAS · la política cuenta el regalo y las lín
   it('la fecha de la política es la del cambio', () => {
     // C-PLACA-CON-PERMISO (6 dic 2026): la placa y el título del vehículo en la lista de la IA.
     // C-CAMILA-DEEPSEEK (10 dic 2026): el proveedor del texto del chat puede guardarlo en China.
-    expect(PRIVACIDAD.es.actualizado).toContain('17 de diciembre de 2026');
-    expect(PRIVACIDAD.en.actualizado).toContain('December 17, 2026');
+    expect(texto(PRIVACIDAD.es)).toContain('Cada persona puede ver el número real de la otra');
+    expect(texto(PRIVACIDAD.en)).toContain(
+      'Each person can see the other person’s real phone number',
+    );
+    expect(texto(PRIVACIDAD.es)).toContain('no sabe si se contestó');
+    expect(texto(PRIVACIDAD.en)).toContain('cannot tell whether the phone call was answered');
+    expect(PRIVACIDAD.es.actualizado).toContain('19 de diciembre de 2026');
+    expect(PRIVACIDAD.en.actualizado).toContain('December 19, 2026');
     // C-CARTA-FOTO-PRIVACIDAD (14 dic 2026): la foto de la carta y la traducción al inglés.
     expect(texto(PRIVACIDAD.es)).toMatch(/«Tomar foto de la carta».*traducirse solos al inglés/);
     expect(texto(PRIVACIDAD.en)).toMatch(
@@ -432,8 +438,8 @@ describe('C-PRIVACIDAD-REGRESO: ciudad base y regreso en la política', () => {
     expect(en).toMatch(/home city/);
     expect(en).toMatch(/“Heading home”/);
     expect(en).toMatch(/heading-home setting/);
-    expect(PRIVACIDAD.es.actualizado).toBe('Actualizado: 17 de diciembre de 2026');
-    expect(PRIVACIDAD.en.actualizado).toBe('Last updated: December 17, 2026');
+    expect(PRIVACIDAD.es.actualizado).toBe('Actualizado: 19 de diciembre de 2026');
+    expect(PRIVACIDAD.en.actualizado).toBe('Last updated: December 19, 2026');
   });
 });
 

@@ -4515,6 +4515,19 @@ CREATE TABLE IF NOT EXISTS viajes_programados (
 CREATE INDEX IF NOT EXISTS viajes_programados_vencen ON viajes_programados(programado_para) WHERE estado = 'programado';
 CREATE INDEX IF NOT EXISTS viajes_programados_cliente ON viajes_programados(cliente_id, estado);
 
+-- Valencia. Sin números ni coordenadas. El cero solo autoriza la primera asignación.
+CREATE TABLE IF NOT EXISTS contacto_valencia (
+  operacion_id TEXT NOT NULL REFERENCES operaciones(id) ON DELETE CASCADE,
+  asignacion INTEGER NOT NULL,
+  rol TEXT NOT NULL CHECK (rol IN ('cliente','repartidor')),
+  permite INTEGER NOT NULL DEFAULT 0,
+  verificado_en TEXT,
+  actualizado TEXT NOT NULL DEFAULT (datetime('now')),
+  intentos INTEGER NOT NULL DEFAULT 0,
+  movimiento TEXT,
+  PRIMARY KEY(operacion_id, asignacion, rol)
+);
+
 -- C-CHAT-VIAJE (14 nov 2026, todos los países): mensajes entre pasajero y conductor durante el viaje,
 -- con el mismo patrón que el chat del pedido de Comida. Sin teléfonos ni enlaces; al terminar el viaje
 -- ellos dejan de verlo (queda para soporte).
