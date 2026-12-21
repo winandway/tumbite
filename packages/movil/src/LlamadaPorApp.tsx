@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Linking, Pressable, Vibration, View } from 'react-native';
+import { Linking, Platform, Pressable, Vibration, View } from 'react-native';
 // El WebRTC nativo de LiveKit se pone al cargar el audio, antes de usar livekit-client.
 import { empezarAudio, hayAltavoz, terminarAudio, usarAltavoz } from './audioLlamada';
 import { Room, RoomEvent } from 'livekit-client';
@@ -235,6 +235,7 @@ export function LlamadaPorApp({
   // C-LLAMADA-NUMERO: el marcador del teléfono primero (sirve sin internet); el aviso al servidor
   // va después y, si no hay señal, se pierde sin estorbar la llamada.
   const [verOpciones, setVerOpciones] = useState(false);
+  const llamarAlCerrar = useRef(false);
   const opciones = opcionesDeLlamada(llamada);
   // C-LLAMADA-NUMERO y C-LLAMAR-OPCIONES: el marcador o WhatsApp se abren primero (sirven sin la
   // señal de Divoox); el aviso al servidor va después y, si no hay internet, se pierde sin estorbar.
@@ -253,7 +254,10 @@ export function LlamadaPorApp({
   const elegir = (o: OpcionLlamada) => {
     if (o === 'app') {
       setVerOpciones(false);
-      void llamar();
+      // En el iPhone, un Modal que se abre mientras otro se cierra a veces no se ve: la pantalla de la
+      // llamada se abre cuando la lista ya se fue (Android no tiene onDismiss: espera lo que dura).
+      if (Platform.OS === 'ios') llamarAlCerrar.current = true;
+      else setTimeout(() => void llamar(), 350);
     } else abrirFuera(o);
   };
   // Cada opción con su texto y su ícono (sin índices sueltos: la lista es cerrada).
@@ -300,6 +304,11 @@ export function LlamadaPorApp({
         animationType="slide"
         testID="llamar-opciones"
         onRequestClose={() => setVerOpciones(false)}
+        onDismiss={() => {
+          if (!llamarAlCerrar.current) return;
+          llamarAlCerrar.current = false;
+          void llamar();
+        }}
       >
         <Pressable
           accessibilityRole="button"
