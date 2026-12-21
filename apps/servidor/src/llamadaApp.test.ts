@@ -373,7 +373,13 @@ describe('C-LLAMADA-APP', () => {
       disponible: false,
       entrante: null,
       telefonoOtro: '+584247654321',
+      numerosVisibles: true,
     });
+    // En un país apagado, nadie ve números: la llamada por la app vuelve a decir «Nadie ve tu número».
+    expect(
+      (await llamadaAppDelViaje(sinLivekit, e.m.DB, { ...viaje, pais: 'US', yo: e.cliente.id }))
+        .numerosVisibles,
+    ).toBe(false);
 
     // Configuración: nace con Venezuela; apagarla quita el número sin tocar la llamada por la app.
     const antes = await e.m.llamar('GET', '/datos/admin/llamada-app', undefined, e.admin.token);
@@ -399,7 +405,9 @@ describe('C-LLAMADA-APP', () => {
     const marcar = (token: string) =>
       e.m.llamar('POST', `/datos/viajes/${e.id}/llamada-numero`, {}, token);
     expect((await marcar(e.intruso.token)).estado).toBe(404);
-    expect((await marcar(e.cond.token)).estado).toBe(200);
+    const marcado = await marcar(e.cond.token);
+    expect(marcado.estado).toBe(200);
+    expect(marcado.datos).toEqual({ ok: true });
     const fila = await e.m.DB.prepare(
       "SELECT de_rol, estado FROM llamadas_viaje WHERE operacion_id = ? AND estado = 'numero_marcado'",
     )
