@@ -230,7 +230,8 @@ export const TEXTOS_SIN_SENAL = {
     franja: 'Sin conexión. Sigue con tu viaje: lo guardamos en tu teléfono y lo enviamos solo.',
     enviando: 'Volvió la señal. Enviando lo que guardamos…',
     enviado: 'Listo: enviamos lo que guardamos sin conexión.',
-    codigoMal: 'El código no coincide. Pídeselo otra vez a tu pasajero.',
+    codigoMal:
+      'El código no coincide. Tu pasajero lo tiene en su app, en la pantalla del viaje: pídele que te lo lea de ahí.',
     codigoEntregaMal: 'El PIN no coincide. Pídeselo a quien recibe.',
     codigoTope:
       'Demasiados intentos con el código. Cuando tengas señal, llama a soporte desde la app.',

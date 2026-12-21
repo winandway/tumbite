@@ -988,6 +988,7 @@ commit regenera este índice solo (C-CANDADOS-UN-ARCHIVO).
 - [C-PILOTO-SERVICIOS](docs/candados/C-PILOTO-SERVICIOS.md) · C-PILOTO-SERVICIOS (30 oct 2026) — todos los países
 - [C-PILOTO-TABLERO](docs/candados/C-PILOTO-TABLERO.md) · C-PILOTO-TABLERO — clientes piloto por ciudad con su regalo y el tablero de la prueba (30 nov 2026, roadmap P4, Richard vía Gerencia) — todos los países · panel
 - [C-PILOTO](docs/candados/C-PILOTO.md) · C-PILOTO (30 oct 2026) — todos los países
+- [C-PIN-CON-SALIDA](docs/candados/C-PIN-CON-SALIDA.md) · C-PIN-CON-SALIDA · un código que no coincide nunca deja al conductor sin salida (20 dic 2026, orden de Richard) — todos los países · servidor, Driver y Divoox
 - [C-PIN-MATA-MAPA](docs/candados/C-PIN-MATA-MAPA.md) · C-PIN-MATA-MAPA · con el PIN correcto del pasajero, el viaje empieza aunque el conductor esté lejos del punto del mapa (8 dic 2026, orden de Richard por Gerencia) — todos los países · servidor, Driver y Divoox
 - [C-PIN-OLVIDADO](docs/candados/C-PIN-OLVIDADO.md) · C-PIN-OLVIDADO · el Gerente que olvidó su PIN (7 dic 2026) — todos los países
 - [C-PLACA-CON-PERMISO](docs/candados/C-PLACA-CON-PERMISO.md) · C-PLACA-CON-PERMISO — la placa y el título del vehículo solo van a la IA con el permiso del conductor (6 dic 2026, auditor de tiendas) — todos los países
@@ -1397,6 +1398,7 @@ commit regenera este índice solo (C-CANDADOS-UN-ARCHIVO).
 - [C-VEHICULO-ACTIVO-SOLO--2](docs/candados/C-VEHICULO-ACTIVO-SOLO--2.md) · C-VEHICULO-ACTIVO-SOLO · El vehículo aprobado queda en uso solo y su servicio de viajes listo (Gerencia por Richard, conductor real, 23 nov 2026) — todos los países
 - [C-VEHICULO-ACTIVO-SOLO](docs/candados/C-VEHICULO-ACTIVO-SOLO.md) · C-VEHICULO-ACTIVO-SOLO · El vehículo aprobado queda en uso solo y su servicio de viajes listo (Gerencia por Richard, conductor real, 23 nov 2026) — todos los países
 - [C-VEHICULO-DIRECTO](docs/candados/C-VEHICULO-DIRECTO.md) · C-VEHICULO-DIRECTO · «Registrar mi vehículo» lleva al alta del vehículo (30 nov 2026) — todos los países · Driver
+- [C-VEHICULO-QUE-DA-TRABAJO](docs/candados/C-VEHICULO-QUE-DA-TRABAJO.md) · C-VEHICULO-QUE-DA-TRABAJO · La ficha nunca dice «abrir el servicio en su ciudad» a quien solo le falta usar su moto (20 dic 2026, Richard, conductor real de Valencia) — todos los países · servidor
 - [C-VEHICULO-SE-ENVIA-SOLO](docs/candados/C-VEHICULO-SE-ENVIA-SOLO.md) · C-VEHICULO-SE-ENVIA-SOLO y C-LUZ-VEHICULO-CLARA — el vehículo completo llega solo a revisión y la luz no repite pasos (30 nov 2026, Gerencia por Richard) — todos los países
 - [C-VENCIDO-POR-FECHA](docs/candados/C-VENCIDO-POR-FECHA.md) · C-VENCIDO-POR-FECHA · La fecha leída manda sobre el «vencido» del modelo (1 dic 2026) — todos los países
 - [C-VENTA-MINIMA-GERENTE](docs/candados/C-VENTA-MINIMA-GERENTE.md) · C-VENTA-MINIMA-GERENTE, C-VENTA-DOS-MONEDAS y C-BILLETERA-GERENTE (13 dic 2026, Richard por Gerencia) — Venezuela · servidor y paneles

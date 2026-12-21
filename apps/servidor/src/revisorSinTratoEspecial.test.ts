@@ -31,6 +31,7 @@ const PERMITIDOS: Record<string, string> = {
   'rutas/superadmin.ts':
     'Alta y rotación de clave de las cuentas (panel interno) y filtro de una lista del equipo.',
   'reparacionVehiculoActivo.ts': 'Reparación de datos de una sola vez, ya corrida.',
+  'reparacionVehiculoQueDaTrabajo.ts': 'Reparación de datos de una sola vez.',
   'reparacionServiciosVehiculo.ts': 'Reparación de datos de una sola vez, ya corrida.',
   'reparacionLlegaSolo.ts': 'Reparación de datos de una sola vez, ya corrida.',
   'reparacionCiudad.ts': 'Reparación de datos de una sola vez, ya corrida.',

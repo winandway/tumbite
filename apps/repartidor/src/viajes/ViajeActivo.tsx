@@ -55,6 +55,7 @@ import {
   BotonDriver,
   HojaDriver,
   Modal,
+  Icono,
   TarjetaChatViaje,
   type UltimoMensajeViaje,
   DK,
@@ -161,6 +162,8 @@ export type ViajeConductor = {
   llego_en: string | null;
   espera_gratis_s: number;
   intentos_pin_quedan: number;
+  /** C-PIN-CON-SALIDA: el pasajero confirmó «Ya estoy con mi conductor»: se empieza sin código. */
+  abordaje_confirmado?: boolean;
   /** C-CHAT-VIAJE-LLEGA: lo que no ha visto del chat y el último mensaje. */
   mensajesSinLeer?: number;
   ultimoMensaje?: UltimoMensajeViaje | null;
@@ -457,7 +460,10 @@ export function ViajeActivo({
   // servidor dice que está lejos. Los envíos no: llevan la foto del paquete al recoger.
   const [conPinLejos, setConPinLejos] = useState(false);
   const pinLejos = conPinLejos && !esEnvio;
-  const pidePin = conCodigo || pinLejos;
+  // C-PIN-CON-SALIDA (20 dic 2026): si el pasajero confirmó en su app que va con este conductor, el
+  // código ya no se pide: se desliza y empieza.
+  const abordaje = viaje.abordaje_confirmado === true && !esEnvio;
+  const pidePin = (conCodigo || pinLejos) && !abordaje;
   const [error, setError] = useState('');
   // C-VIAJE-PARADAS: «Saltar parada» pide un segundo toque.
   const [saltar, setSaltar] = useState(false);
@@ -1153,6 +1159,28 @@ export function ViajeActivo({
                     secundario={Boolean(viaje.paquete_foto || fotoLocal)}
                   />
                 ) : null}
+                {/* C-PIN-CON-SALIDA: el pasajero confirmó desde su app; se empieza sin código. */}
+                {abordaje && (viaje.estado === 'conductor_llego' || viaje.estado === 'asignado') ? (
+                  <View
+                    testID="viaje-abordaje-confirmado"
+                    accessibilityRole="summary"
+                    style={{
+                      flexDirection: 'row',
+                      alignItems: 'center',
+                      gap: 10,
+                      borderWidth: 1.5,
+                      borderColor: '#1E7F43',
+                      borderRadius: 14,
+                      padding: 14,
+                      backgroundColor: DK.blanco,
+                    }}
+                  >
+                    <Icono nombre="checkmark-circle" tamano={26} color="#1E7F43" />
+                    <Text style={{ flex: 1, color: '#1E7F43', fontWeight: '700', fontSize: 16 }}>
+                      {t.abordajeConfirmado}
+                    </Text>
+                  </View>
+                ) : null}
                 {accionDeLaHoja}
                 {pideCodigoRecogida || pideCodigoEntrega ? (
                   <BotonDriver
@@ -1842,7 +1870,7 @@ export function ViajeActivo({
           ) : null}
           {viaje.estado === 'asignado' ? (
             <>
-              {!esEnvio && !pinLejos ? (
+              {!esEnvio && !pinLejos && !abordaje ? (
                 <Pressable
                   onPress={() => {
                     setConPinLejos(true);
@@ -1928,9 +1956,10 @@ export function ViajeActivo({
         {/* Los deslizadores de cada paso: se pintan en la hoja (o en la pantalla del código). */}
         {viaje.estado === 'asignado' ? (
           <>
-            {pinLejos ? (
+            {pinLejos || abordaje ? (
               // C-PIN-MATA-MAPA: con el PIN del pasajero empieza desde donde están (sin «Llegué»).
-              pin.length === 4 && pagoListoTercero ? (
+              // C-PIN-CON-SALIDA: con la confirmación del pasajero, igual y sin código.
+              (abordaje || pin.length === 4) && pagoListoTercero ? (
                 <AccionFija testID="accion-fija-viaje-iniciar-pin">
                   <Deslizador
                     variante="accion"
@@ -1942,7 +1971,7 @@ export function ViajeActivo({
                     confirmar={t.confirmarIniciar}
                     alConfirmar={() =>
                       paso('iniciar', {
-                        pin,
+                        ...(abordaje ? {} : { pin }),
                         ...(tercero?.cobrarEfectivo ? { efectivoCobrado: true } : {}),
                       })
                     }

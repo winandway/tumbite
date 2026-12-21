@@ -192,8 +192,11 @@ export const TEXTOS_VIAJE = {
         n === 1
           ? 'Te queda 1 intento.'
           : n === 0
-            ? 'No te quedan intentos.'
+            ? 'Pídele a tu pasajero que toque «Ya estoy con mi conductor» en su app.'
             : `Te quedan ${n} intentos.`,
+      // C-PIN-CON-SALIDA (20 dic 2026).
+      abordajeConfirmado:
+        'Tu pasajero confirmó que está contigo. Desliza para iniciar, sin código.',
       iniciar: 'Iniciar viaje',
       deslizarIniciar: 'Desliza para iniciar el viaje',
       confirmarIniciar: { pregunta: '¿Iniciar el viaje?', si: 'Iniciar', no: 'Cancelar' },
@@ -451,7 +454,13 @@ export const TEXTOS_VIAJE = {
       avisoCodigo: 'Ask your rider for their code',
       avisoCodigoEntrega: 'Ask for the delivery code',
       quedanIntentos: (n: number) =>
-        n === 1 ? '1 attempt left.' : n === 0 ? 'No attempts left.' : `${n} attempts left.`,
+        n === 1
+          ? '1 attempt left.'
+          : n === 0
+            ? 'Ask your rider to tap “I’m with my driver” in their app.'
+            : `${n} attempts left.`,
+      // C-PIN-CON-SALIDA (20 dic 2026).
+      abordajeConfirmado: 'Your rider confirmed they’re with you. Slide to start, no code needed.',
       iniciar: 'Start ride',
       deslizarIniciar: 'Slide to start the ride',
       confirmarIniciar: { pregunta: 'Start the ride?', si: 'Start', no: 'Cancel' },

@@ -195,6 +195,11 @@ import {
   SQL_ESPERA_DESDE,
   precioDesdePuntoReal,
 } from './pinMataMapa';
+import {
+  abordajeConfirmado,
+  codigoQueNoCoincide,
+  exigirConfirmacionDelPasajero,
+} from './pinConSalida';
 
 export const viajes = new Hono<{ Bindings: Env; Variables: Variables }>();
 
@@ -217,7 +222,7 @@ async function miOperacion(c: Ctx, id: string, conductorId: string) {
               v.origen_lat, v.origen_lng, v.destino_lat, v.destino_lng,
               CAST((julianday('now') - julianday(${SQL_ESPERA_DESDE})) * 86400 AS INTEGER) AS espera_s,
               (SELECT q.tarifa_json FROM cotizaciones_viaje q WHERE q.operacion_id = o.id) AS tarifa_json,
-              v.pasajero_nombre, v.metodo_pago, v.pago_movil_parte,
+              v.pasajero_nombre, v.rutina_id, v.metodo_pago, v.pago_movil_parte,
               (SELECT pm.estado FROM viajes_pago_movil pm WHERE pm.operacion_id = o.id) AS pago_movil_estado,
               (SELECT p.nombre FROM usuarios p WHERE p.id = o.cliente_id) AS cliente_nombre
          FROM operaciones o
@@ -239,6 +244,7 @@ async function miOperacion(c: Ctx, id: string, conductorId: string) {
       espera_s: number | null;
       tarifa_json: string | null;
       pasajero_nombre: string | null;
+      rutina_id: string | null;
       metodo_pago: string;
       pago_movil_parte: number | null;
       pago_movil_estado: string | null;
@@ -912,6 +918,8 @@ viajes.get('/conductor/operaciones/actual', async (c) => {
       espera_gratis_s:
         f.espera_gratis_s == null ? ESPERA_GRATIS_S_POR_DEFECTO : Number(f.espera_gratis_s),
       intentos_pin_quedan: Math.max(0, INTENTOS_PIN_MAXIMOS - Number(f.intentos_pin ?? 0)),
+      // C-PIN-CON-SALIDA: el pasajero confirmó «Ya estoy con mi conductor»: empieza sin código.
+      abordaje_confirmado: await abordajeConfirmado(base(c), String(f.id), u.id),
       // C-CHAT-VIAJE-LLEGA: lo que el conductor no ha visto del chat y el último mensaje.
       ...(await resumenChatViaje(base(c), String(f.id), u.id)),
     },
@@ -1405,7 +1413,12 @@ viajes.post(
     const esPasajero = op.tipo_operacion === 'viaje_pasajero';
     const saltaLlegue = nombre === 'iniciar' && esPasajero && op.estado === 'asignado';
     let pinBueno = false;
-    if (nombre === 'iniciar' && (op.estado === paso.desde || saltaLlegue)) {
+    // C-PIN-CON-SALIDA: el pasajero confirmó en su app que va con este conductor. Vale como el
+    // código correcto (y más): el viaje empieza sin escribirlo, aunque los intentos estén agotados.
+    const abordaje =
+      nombre === 'iniciar' && esPasajero ? await abordajeConfirmado(db, id, u.id) : false;
+    if (abordaje && (op.estado === paso.desde || saltaLlegue)) pinBueno = true;
+    else if (nombre === 'iniciar' && (op.estado === paso.desde || saltaLlegue)) {
       const cuerpo = (await c.req.json().catch(() => ({}))) as { pin?: unknown };
       const pinMandado =
         typeof cuerpo?.pin === 'string' && /^\d{4}$/.test(cuerpo.pin) ? cuerpo.pin : null;
@@ -1415,23 +1428,24 @@ viajes.post(
       if (!pinMandado && op.pin_requerido)
         await leerCuerpo(c, z.object({ pin: z.string().regex(/^\d{4}$/) }));
       if (pinMandado && (op.pin_requerido || esPasajero)) {
+        // C-PIN-CON-SALIDA (20 dic 2026): un código errado nunca deja sin salida. Queda anotado,
+        // el pasajero recibe su código, al quinto error se renueva, y la confirmación del pasajero
+        // («Ya estoy con mi conductor») siempre destraba.
         if (op.intentos_pin >= INTENTOS_PIN_MAXIMOS)
-          throw new ErrorDatos(
-            'Demasiados intentos con el código. Llama a soporte desde la app.',
-            'pin',
-            429,
+          throw await exigirConfirmacionDelPasajero(c.env, db, id);
+        if (pinMandado !== op.pin_recogida)
+          throw await codigoQueNoCoincide(
+            c.env,
+            db,
+            {
+              id,
+              pin_recogida: op.pin_recogida,
+              intentos_pin: op.intentos_pin,
+              codigoFijo: Boolean(op.pasajero_nombre) || op.rutina_id != null,
+            },
+            u.id,
+            pinMandado,
           );
-        if (pinMandado !== op.pin_recogida) {
-          await db
-            .prepare('UPDATE viajes SET intentos_pin = intentos_pin + 1 WHERE operacion_id = ?')
-            .bind(id)
-            .run();
-          throw new ErrorDatos(
-            'El código no coincide. Pídeselo otra vez a tu pasajero.',
-            'pin',
-            409,
-          );
-        }
         pinBueno = true;
       }
     }
@@ -1509,7 +1523,7 @@ viajes.post(
         );
     }
     // El reintento de un viaje que ya empezó (con código) sigue pidiendo el PIN bien escrito.
-    if (nombre === 'iniciar' && op.pin_requerido && op.estado !== paso.desde)
+    if (nombre === 'iniciar' && op.pin_requerido && op.estado !== paso.desde && !abordaje)
       await leerCuerpo(c, z.object({ pin: z.string().regex(/^\d{4}$/) }));
     // C-VIAJE-TERCERO: en un viaje para otra persona, la persona sube con el viaje ya pagado. Con
     // pago móvil, el conductor confirma ANTES que le llegó; con efectivo, que se lo cobró a quien

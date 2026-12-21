@@ -231,6 +231,7 @@ import { llamadaViaje } from './rutas/llamadaViaje';
 import { agenteOfertaRutas } from './rutas/agenteOferta';
 import { llamadaApp } from './rutas/llamadaApp';
 import { recogidaViaje } from './rutas/recogidaViaje';
+import { pinConSalida } from './rutas/pinConSalida';
 import { pinMataMapa } from './rutas/pinMataMapa';
 import { dinamicaViaje } from './rutas/dinamicaViaje';
 import { comidaCiudad } from './rutas/comidaCiudad';
@@ -1531,6 +1532,7 @@ app.route('/datos', llamadaViaje);
 app.route('/datos', llamadaApp);
 app.route('/datos', agenteOfertaRutas);
 app.route('/datos', pinMataMapa);
+app.route('/datos', pinConSalida);
 app.route('/datos', dinamicaViaje);
 app.route('/datos', viajesPasajero);
 // C-PRECIO-ZONA: las etiquetas de ruta del panel (precios fijos de la zona).

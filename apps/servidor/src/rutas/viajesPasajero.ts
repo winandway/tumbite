@@ -13,6 +13,7 @@ import {
   ponerEnPunto,
   recogidaRealParaPasajero,
 } from './pinMataMapa';
+import { codigoParaPasajero } from './pinConSalida';
 import { pasarEsperaAlAbrir } from '../lugarEspera';
 import { frenarSinCelularConfirmado } from '../telefonoVuelta';
 import { exigirPuntoEnElPais } from '../destinoEnElPais';
@@ -2374,6 +2375,9 @@ viajesPasajero.get('/viajes/actual', async (c) => {
         }),
         // C-PIN-MATA-MAPA: el precio desde el punto real, si espera su respuesta.
         recogidaReal: await recogidaRealParaPasajero(db, f.id),
+        // C-PIN-CON-SALIDA: cuántas veces no coincidió el código y si ya confirmó «Ya estoy con mi
+        // conductor» (la app ofrece ese botón cuando el código falla).
+        ...(await codigoParaPasajero(db, f.id, f.estado)),
         // C-ESPERA-PUNTOS: los segundos buscando (del servidor) y los puntos de este viaje.
         esperaPuntos: await esperaPuntosDelViaje(db, u.id, f.id, f.estado),
       }
@@ -2423,6 +2427,8 @@ viajesPasajero.get('/viajes/:id', async (c) => {
     }),
     // C-PIN-MATA-MAPA: también aquí.
     recogidaReal: await recogidaRealParaPasajero(db, f.id),
+    // C-PIN-CON-SALIDA: también aquí.
+    ...(await codigoParaPasajero(db, f.id, f.estado)),
     // C-ESPERA-PUNTOS: también aquí.
     esperaPuntos: await esperaPuntosDelViaje(db, u.id, f.id, f.estado),
   };

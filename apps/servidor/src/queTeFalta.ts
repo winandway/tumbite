@@ -11,6 +11,7 @@ import { comisionPrepago, leFaltaSaldo, veredictoTrabajo } from './puedeTrabajar
 import { estadoVerificacion } from './rutas/verificacionConductor';
 import { puertaTelefono } from './telefonoVuelta';
 import { regaloConductorPorDar } from './saldoConductores';
+import { SERVICIO_PASAJEROS_DE } from './vehiculoQueDaTrabajo';
 
 /**
  * C-QUE-TE-FALTA (23 nov 2026, conductor real de Venezuela con su moto guardada sin placa) — todos los
@@ -143,7 +144,9 @@ export async function queTeFalta(
              EXISTS (SELECT 1 FROM preferencias_servicio p WHERE p.conductor_id = d.usuario_id AND p.activa = 1) AS encendido,
              EXISTS (SELECT 1 FROM habilitaciones h WHERE h.conductor_id = d.usuario_id AND h.estado = 'aprobada') AS habilitado,
              EXISTS (SELECT 1 FROM servicios_zona sz WHERE sz.zona_id = d.zona_id AND sz.estado = 'disponible') AS abierto,
-             ${SQL_SOLO_COMIDA_O_NADA('d.zona_id')} AS solo_comida
+             ${SQL_SOLO_COMIDA_O_NADA('d.zona_id')} AS solo_comida,
+             (SELECT group_concat(sz.servicio_id) FROM servicios_zona sz
+               WHERE sz.zona_id = d.zona_id AND sz.estado = 'disponible') AS abiertos
              FROM repartidores d LEFT JOIN zonas z ON z.id = d.zona_id
             WHERE d.usuario_id = ?`,
         )
@@ -200,6 +203,7 @@ export async function queTeFalta(
         habilitado: number;
         abierto: number;
         solo_comida: number;
+        abiertos: string | null;
       }
     | undefined;
   const vehiculos = (filas[1]?.results ?? []) as FilaVehiculo[];
@@ -298,7 +302,26 @@ export async function queTeFalta(
       Number(f?.elegible) === 1 &&
       !Number(f?.elegible_sin_comida) &&
       !Number(f?.restaurantes));
-  if (soloComidaVacia) poner({ clave: 'sin_restaurantes', quien: 'divoox' });
+  // C-VEHICULO-QUE-DA-TRABAJO (20 dic 2026, conductor real de Valencia): su ciudad SÍ tiene abierto un
+  // servicio de pasajeros y él tiene aprobado un vehículo que lo da (su moto), pero tiene en uso otro
+  // que solo sirve para Comida. Lo que le falta es usar ese vehículo, no que el equipo abra su ciudad.
+  const abiertos = new Set((f?.abiertos ?? '').split(',').filter(Boolean));
+  const queDaTrabajo = soloComidaVacia
+    ? vehiculos.find(
+        (v) =>
+          v.id !== activo?.id &&
+          v.estado === 'aprobado' &&
+          abiertos.has(SERVICIO_PASAJEROS_DE.get(v.tipo) ?? ''),
+      )
+    : undefined;
+  if (queDaTrabajo)
+    poner({
+      clave: 'vehiculo_sin_activar',
+      quien: 'conductor',
+      vehiculoId: queDaTrabajo.id,
+      vehiculoTipo: queDaTrabajo.tipo,
+    });
+  else if (soloComidaVacia) poner({ clave: 'sin_restaurantes', quien: 'divoox' });
   // C-CIUDAD-SIN-ABRIR: si además su ciudad no tiene abierto nada fuera de Comida, para él su ciudad
   // aún no abre: queda en espera, como quien vive donde no hay zona (su cuenta lista, le avisamos).
   const ciudadSinAbrir = soloComidaVacia && Boolean(f?.zona) && Number(f?.solo_comida) === 1;

@@ -236,6 +236,10 @@ export const TEXTOS_MOTO = {
     aDistanciaDestino: (d: string) => `A ${d} de tu destino`,
     pinLejosAyuda:
       'Si no dejan entrar a tu conductor (universidad, residencia o conjunto), sal a la entrada y dale este PIN: con él empieza el viaje desde ahí.',
+    codigoNoCoincide:
+      'Tu conductor escribió un código que no coincide. Léele el de arriba o confirma aquí que ya estás con él.',
+    yaEstoyConMiConductor: 'Ya estoy con mi conductor',
+    abordajeConfirmado: 'Confirmaste que estás con tu conductor. Ya puede iniciar el viaje.',
     estoyAfuera: 'Estoy afuera',
     voyEntrada: 'Voy a la entrada',
     avisoEnviado: 'Listo, le avisamos a tu conductor.',
@@ -523,6 +527,10 @@ export const TEXTOS_MOTO = {
     aDistanciaDestino: (d: string) => `${d} from your destination`,
     pinLejosAyuda:
       'If your driver can’t get in (campus, dorm or gated community), go to the entrance and give them this PIN: with it, the ride starts from there.',
+    codigoNoCoincide:
+      'Your driver typed a code that doesn’t match. Read them the one above, or confirm here that you’re with them.',
+    yaEstoyConMiConductor: 'I’m with my driver',
+    abordajeConfirmado: 'You confirmed you’re with your driver. They can start the trip now.',
     estoyAfuera: 'I’m outside',
     voyEntrada: 'Heading to the entrance',
     avisoEnviado: 'Done, we let your driver know.',

@@ -492,7 +492,8 @@ describe('C-LECTURAS-VUELTA-RUTAS · las rutas de probar-staging.mjs con tope de
       // +24 (17 dic 2026, C-AMBULANCIA): un servicio más en el catálogo (la ruta lo recorre en seis
       // consultas, ya lo sumaba cada servicio nuevo) y tres claves nuevas hacia `usuarios` que el
       // borrado de las dos cuentas comprueba (dos lecturas por clave y por cuenta).
-      ['f1', 635 + 2 * objetosEsquema],
+      // +1 (20 dic 2026, C-VEHICULO-QUE-DA-TRABAJO): la fila de su reparación en `config`.
+      ['f1', 636 + 2 * objetosEsquema],
       ['migraciones', 6_000, { paso: 'verificar' }],
       // +20 (19 nov 2026, C-PLAZO-PAPELES): el disparador de las habilitaciones lee la política del país.
       // +11 (22 nov 2026, C-RASTRO): cada vehículo nuevo deja el paso «vehículo» del registro (una lectura).
