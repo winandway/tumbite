@@ -1,3 +1,4 @@
+import { conSeguimiento } from '../camila/inteligencia';
 import { correoSinErrata, ERRATA_CORREO } from '@tumbite/compartido';
 import {
   estadoRegaloCliente,
@@ -1239,9 +1240,13 @@ tickets.post('/admin/tickets/:id/mensajes', async (c) => {
   const t = await db
     .prepare('SELECT * FROM tickets WHERE id = ?')
     .bind(c.req.param('id'))
-    .first<FilaTicket>();
+    .first<FilaTicket & { usuario_id: string | null }>();
   if (!t) throw new ErrorDatos('Ese ticket no existe.', undefined, 404);
-  const { texto } = await leerCuerpo(c, esquemaMensaje);
+  const cuerpo = await leerCuerpo(c, esquemaMensaje);
+  const texto =
+    t.tipo === 'soporte' && t.usuario_id
+      ? await conSeguimiento(db, cuerpo.texto, t.idioma === 'en')
+      : cuerpo.texto;
   await db.batch([
     db
       .prepare(

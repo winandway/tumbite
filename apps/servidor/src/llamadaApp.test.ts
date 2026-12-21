@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { mundo } from './pruebas/ayuda';
 import { conductorDeMoto } from './pruebas/conductorMoto';
 import type { Env } from './env';
-import { SEGUNDOS_TIMBRE, llamadaAppDelViaje } from './rutas/llamadaApp';
+import { SEGUNDOS_TIMBRE, llamadaAppDelViaje, telefonoDelOtro } from './rutas/llamadaApp';
 
 /**
  * C-LLAMADA-APP (16 dic 2026): la llamada por internet de app a app entre el pasajero y el conductor
@@ -180,7 +180,7 @@ describe('C-LLAMADA-APP', () => {
     const aviso = avisos.find((a) => a.data?.llamadaApp === ll.id);
     expect(aviso?.to).toBe('ExponentPushToken[pasajero]');
     expect(aviso?.data).toMatchObject({ tipo: 'viaje', viajeId: e.id });
-    expect(await e.delPasajero()).toEqual({
+    expect(await e.delPasajero()).toMatchObject({
       disponible: true,
       entrante: { id: ll.id, de: 'conductor' },
     });
@@ -335,5 +335,86 @@ describe('C-LLAMADA-APP', () => {
     expect((await e.delConductor()).disponible).toBe(false);
     expect((await e.delPasajero()).disponible).toBe(false);
     expect((await e.llamar(e.cliente.token)).estado).toBe(409);
+  });
+
+  it('C-LLAMADA-NUMERO: en Venezuela cada uno ve el celular del otro solo con el viaje activo; nadie más', async () => {
+    simular();
+    const e = await escenario({ host: 'staging.tumbite.com' });
+    await e.m.DB.prepare('UPDATE usuarios SET telefono = ? WHERE id = ?')
+      .bind('+584121234567', e.cliente.id)
+      .run();
+    await e.m.DB.prepare('UPDATE usuarios SET telefono = ? WHERE id = ?')
+      .bind('+584247654321', e.cond.id)
+      .run();
+    const produccion = { ...LIVEKIT } as unknown as Env;
+    const viaje = { operacionId: e.id, pais: 'VE', estado: 'asignado' };
+    // El conductor ve el del pasajero y el pasajero el del conductor.
+    expect(await telefonoDelOtro(produccion, e.m.DB, { ...viaje, yo: e.cond.id })).toBe(
+      '+584121234567',
+    );
+    expect(await telefonoDelOtro(produccion, e.m.DB, { ...viaje, yo: e.cliente.id })).toBe(
+      '+584247654321',
+    );
+    // Viaja con lo que la app ya carga del viaje (sirve aunque después se caiga el internet).
+    expect(
+      (await llamadaAppDelViaje(produccion, e.m.DB, { ...viaje, yo: e.cond.id })).telefonoOtro,
+    ).toBe('+584121234567');
+    // Otra cuenta, un viaje terminado o un país apagado: ningún número.
+    expect(await telefonoDelOtro(produccion, e.m.DB, { ...viaje, yo: e.intruso.id })).toBeNull();
+    expect(
+      await telefonoDelOtro(produccion, e.m.DB, { ...viaje, estado: 'terminado', yo: e.cond.id }),
+    ).toBeNull();
+    expect(
+      await telefonoDelOtro(produccion, e.m.DB, { ...viaje, pais: 'US', yo: e.cond.id }),
+    ).toBeNull();
+    // Sin LiveKit no hay llamada por la app, pero el número sigue (la línea del teléfono no lo usa).
+    const sinLivekit = {} as Env;
+    expect(await llamadaAppDelViaje(sinLivekit, e.m.DB, { ...viaje, yo: e.cliente.id })).toEqual({
+      disponible: false,
+      entrante: null,
+      telefonoOtro: '+584247654321',
+      numerosVisibles: true,
+    });
+    // En un país apagado, nadie ve números: la llamada por la app vuelve a decir «Nadie ve tu número».
+    expect(
+      (await llamadaAppDelViaje(sinLivekit, e.m.DB, { ...viaje, pais: 'US', yo: e.cliente.id }))
+        .numerosVisibles,
+    ).toBe(false);
+
+    // Configuración: nace con Venezuela; apagarla quita el número sin tocar la llamada por la app.
+    const antes = await e.m.llamar('GET', '/datos/admin/llamada-app', undefined, e.admin.token);
+    expect(antes.datos).toMatchObject({ paises: ['VE'], paisesNumero: ['VE'], alNumero24h: 0 });
+    expect(
+      (await e.m.llamar('PUT', '/datos/admin/llamada-app', { paisesNumero: [] }, e.cond.token))
+        .estado,
+    ).toBe(403);
+    const r = await e.m.llamar(
+      'PUT',
+      '/datos/admin/llamada-app',
+      { paisesNumero: [] },
+      e.admin.token,
+    );
+    expect(r.datos).toEqual({ paises: ['VE'], paisesNumero: [] });
+    expect(await telefonoDelOtro(produccion, e.m.DB, { ...viaje, yo: e.cond.id })).toBeNull();
+    const aud = await e.m.DB.prepare(
+      "SELECT despues_json FROM auditoria_admin WHERE accion = 'llamada_numero.paises'",
+    ).first<{ despues_json: string }>();
+    expect(JSON.parse(String(aud?.despues_json))).toEqual({ paises: [] });
+
+    // Tocar «Llamar a su número» queda anotado (solo los dos del viaje).
+    const marcar = (token: string) =>
+      e.m.llamar('POST', `/datos/viajes/${e.id}/llamada-numero`, {}, token);
+    expect((await marcar(e.intruso.token)).estado).toBe(404);
+    const marcado = await marcar(e.cond.token);
+    expect(marcado.estado).toBe(200);
+    expect(marcado.datos).toEqual({ ok: true });
+    const fila = await e.m.DB.prepare(
+      "SELECT de_rol, estado FROM llamadas_viaje WHERE operacion_id = ? AND estado = 'numero_marcado'",
+    )
+      .bind(e.id)
+      .all();
+    expect(fila.results).toEqual([{ de_rol: 'conductor', estado: 'numero_marcado' }]);
+    const despues = await e.m.llamar('GET', '/datos/admin/llamada-app', undefined, e.admin.token);
+    expect(despues.datos.alNumero24h).toBe(1);
   });
 });

@@ -5001,6 +5001,17 @@ export const TAREAS_RELOJ: readonly TareaReloj[] = [
   TAREA_AVISO_VERSION,
   // Flex · Fase 4: conciliación y recuperación de las billeteras, recarga automática y alertas.
   ...TAREAS_FINANZAS,
+  {
+    nombre: 'camila_inteligencia',
+    critica: false,
+    fondo: true,
+    turnoPropio: true,
+    escriturasEsperadas: 48,
+    correr: async (_env, db) => {
+      const { procesar } = await import('../camila/inteligencia');
+      await procesar(db, _env.ADMIN_CORREOS);
+    },
+  },
   // C-COPIA-A-SU-HORA (F0-9): la copia de la base, a las 08:00 UTC en punto y por partes. Va la
   // última: es de fondo y cada vuelta copia unos segundos y unas filas (lo demás, en la siguiente).
   // Sin copia que seguir ni por empezar, una lectura y cero escrituras.

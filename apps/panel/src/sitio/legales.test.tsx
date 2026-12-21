@@ -223,8 +223,8 @@ describe('C-PRIVACIDAD-REGALO-LINEAS · la política cuenta el regalo y las lín
   it('la fecha de la política es la del cambio', () => {
     // C-PLACA-CON-PERMISO (6 dic 2026): la placa y el título del vehículo en la lista de la IA.
     // C-CAMILA-DEEPSEEK (10 dic 2026): el proveedor del texto del chat puede guardarlo en China.
-    expect(PRIVACIDAD.es.actualizado).toContain('17 de diciembre de 2026');
-    expect(PRIVACIDAD.en.actualizado).toContain('December 17, 2026');
+    expect(PRIVACIDAD.es.actualizado).toContain('21 de diciembre de 2026');
+    expect(PRIVACIDAD.en.actualizado).toContain('December 21, 2026');
     // C-CARTA-FOTO-PRIVACIDAD (14 dic 2026): la foto de la carta y la traducción al inglés.
     expect(texto(PRIVACIDAD.es)).toMatch(/«Tomar foto de la carta».*traducirse solos al inglés/);
     expect(texto(PRIVACIDAD.en)).toMatch(
@@ -432,8 +432,8 @@ describe('C-PRIVACIDAD-REGRESO: ciudad base y regreso en la política', () => {
     expect(en).toMatch(/home city/);
     expect(en).toMatch(/“Heading home”/);
     expect(en).toMatch(/heading-home setting/);
-    expect(PRIVACIDAD.es.actualizado).toBe('Actualizado: 17 de diciembre de 2026');
-    expect(PRIVACIDAD.en.actualizado).toBe('Last updated: December 17, 2026');
+    expect(PRIVACIDAD.es.actualizado).toBe('Actualizado: 21 de diciembre de 2026');
+    expect(PRIVACIDAD.en.actualizado).toBe('Last updated: December 21, 2026');
   });
 });
 
@@ -779,6 +779,28 @@ describe('privacidad: la llamada por la app, el micrófono y LiveKit', () => {
     expect(p).toContain('“Call in the app”');
     expect(p).toContain('Divoox does not record or store the audio');
     expect(p).toContain('LiveKit (the audio of the in-app call');
+  });
+});
+
+/**
+ * Candado C-PRIVACIDAD-LLAMADA-NUMERO (21 dic 2026, orden de Richard): «Llamar a su número» muestra el
+ * celular del otro del viaje; la política lo dice en los dos idiomas (a quién, cuándo deja de verse y
+ * que la llamada la cobra el operador). Google Play pide declararlo; Apple, el permiso (5.1.2).
+ */
+describe('privacidad: «Llamar a su número» muestra el celular al otro del viaje', () => {
+  it('en español', () => {
+    const p = texto(PRIVACIDAD.es);
+    expect(p).toContain('Llamar a su número');
+    expect(p).toContain('solo se le muestra a la otra persona de ese viaje');
+    expect(p).toContain('deja de verse en la app');
+    expect(p).toContain('tu operador puede cobrarla');
+  });
+  it('en inglés', () => {
+    const p = texto(PRIVACIDAD.en);
+    expect(p).toContain('Call their number');
+    expect(p).toContain('shown only to the other person on that ride');
+    expect(p).toContain('it is no longer shown in the app');
+    expect(p).toContain('your carrier may charge for it');
   });
 });
 

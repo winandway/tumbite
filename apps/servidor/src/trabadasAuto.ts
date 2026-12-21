@@ -392,8 +392,18 @@ export async function seguirTrabadas(
   // Dos avisos y sigue igual un día después: a una persona.
   for (const c of pendientes.filter((x) => x.avisos >= MAX_AVISOS_TRABADA))
     await aPersona(c, 'sin_cambio');
-  const porAvisar = pendientes
-    .filter((c) => c.avisos < MAX_AVISOS_TRABADA)
+  const candidatos = pendientes.filter((c) => c.avisos < MAX_AVISOS_TRABADA);
+  const { ausencias } = await import('./camila/inteligencia');
+  const pausados = await ausencias(
+    db,
+    candidatos.map((c) => c.conductor_id),
+  );
+  const porAvisar = candidatos
+    .filter(
+      (c) =>
+        !pausados.has(c.conductor_id) ||
+        new Set(de.get(c.conductor_id)?.motivos).has('viaje_trabado'),
+    )
     .slice(0, LOTE_AVISOS_TRABADA);
   if (!porAvisar.length) return r;
 

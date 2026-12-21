@@ -12,6 +12,7 @@ import { recibirMensaje } from '../camila/cerebro';
 import { usarPersonaDelChat } from './camilaFallos';
 import { recibirCorreo } from '../camila/correoEntrante';
 import { anotarErrorDeCorreo, hiloDeCorreo } from '../camila/correoHilo';
+import { modoMotor, tablero, expediente } from '../camila/inteligencia';
 import { armarListaSemanal, decidirPropuesta } from '../camila/aprendizaje';
 import { responderComoEquipo } from '../camila/respuestaEquipo';
 import {
@@ -273,6 +274,7 @@ camila.post('/camila/mensaje', async (c) => {
     anonima ? d.texto.slice(0, LARGO_MENSAJE_ANONIMO) : d.texto,
     {
       // Lo que Camila adjunta sola a un reporte de fallo: la app y su versión, y el aparato.
+      sesion: c.get('usuario')?.id,
       peticion: { app: c.req.header('x-tumbite-app'), aparato: c.req.header('user-agent') },
       ...(adjunto ? { adjunto } : {}),
     },
@@ -607,6 +609,10 @@ camila.get('/admin/camila/hilos/:persona', async (c) => {
         .first<{ id: string; telefono: string | null; telefono_ok: number; correo_ok: number }>()
     : null;
   return c.json({
+    seguimiento:
+      p.usuario_id && (!accesoDe(c) || alcanceEsTotal(accesoDe(c)!.alcance))
+        ? await expediente(db, p.usuario_id)
+        : null,
     persona: { ...p, equipoAtendiendo: humanoActivo(p) },
     cuenta: cuenta
       ? {
@@ -662,6 +668,21 @@ camila.post('/admin/camila/casos/:id/cerrar', async (c) => {
   return c.json({ ok: true });
 });
 
+camila.put('/admin/camila/aprendizaje/modo', async (c) => {
+  exigir(c, 'admin');
+  exigirAlcanceTotal(c);
+  const { modo } = await leerCuerpo(
+    c,
+    z.object({ modo: z.enum(['observacion', 'piloto', 'activo', 'pausa']) }),
+  );
+  if (!(await modoMotor(base(c), modo)))
+    throw new ErrorDatos(
+      'Actualiza el panel. Completa un análisis y activa el piloto antes de ampliar.',
+      'modo',
+      409,
+    );
+  return c.json({ ok: true });
+});
 camila.get('/admin/camila/aprendizaje', async (c) => {
   exigir(c, 'admin');
   const db = base(c);
@@ -681,6 +702,7 @@ camila.get('/admin/camila/aprendizaje', async (c) => {
     .prepare('SELECT COUNT(*) AS n FROM camila_sin_respuesta WHERE propuesta_id IS NULL')
     .first<{ n: number }>();
   return c.json({
+    motor: !accesoDe(c) || alcanceEsTotal(accesoDe(c)!.alcance) ? await tablero(db) : null,
     propuestas: propuestas.results,
     aprobadas: aprobadas.results,
     sinLista: Number(pendientes?.n ?? 0),

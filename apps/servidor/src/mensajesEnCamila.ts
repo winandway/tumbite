@@ -4,6 +4,10 @@
  */
 export const MENSAJES_EN_CAMILA: [string, string][] = [
   [
+    'Actualiza el panel. Completa un análisis y activa el piloto antes de ampliar.',
+    'Refresh the dashboard. Complete an analysis and start the pilot before expanding access.',
+  ],
+  [
     'La respuesta va en español y en inglés antes de aprobarla.',
     'The answer needs both Spanish and English before you approve it.',
   ],

@@ -15,11 +15,16 @@ afterEach(() => vi.unstubAllGlobals());
 function montar(puede = true) {
   const puts: unknown[] = [];
   let paises = ['VE'];
+  let paisesNumero = ['VE'];
   vi.stubGlobal('fetch', async (_url: string, init?: RequestInit) => {
     if (init?.method === 'PUT') {
-      const cuerpo = JSON.parse(String(init.body)) as { paises: string[] };
+      const cuerpo = JSON.parse(String(init.body)) as {
+        paises?: string[];
+        paisesNumero?: string[];
+      };
       puts.push(cuerpo);
-      paises = [...cuerpo.paises].sort();
+      if (cuerpo.paises) paises = [...cuerpo.paises].sort();
+      if (cuerpo.paisesNumero) paisesNumero = [...cuerpo.paisesNumero].sort();
     }
     return json({
       paises,
@@ -27,6 +32,8 @@ function montar(puede = true) {
       configurada: true,
       llamadas24h: 4,
       contestadas24h: 3,
+      paisesNumero,
+      alNumero24h: 2,
     });
   });
   render(
@@ -65,5 +72,18 @@ describe('C-LLAMADA-APP: la llamada por la app en Configuración', () => {
     expect(screen.getAllByText('Solo lo cambia quien tiene permiso de configuración.').length).toBe(
       1,
     );
+  });
+
+  it('C-LLAMADA-NUMERO: «Llamar a su número» nace con Venezuela y se apaga sin tocar la otra', async () => {
+    const puts = montar();
+    const ve = await screen.findByTestId('llamada-numero-VE');
+    expect(ve).toBeChecked();
+    expect(screen.getByTestId('llamada-numero-US')).not.toBeChecked();
+    expect(
+      screen.getByText('Últimas 24 horas: 2 veces tocaron «Llamar a su número»'),
+    ).toBeInTheDocument();
+    await userEvent.click(ve);
+    expect(puts).toEqual([{ paisesNumero: [] }]);
+    expect(await screen.findByTestId('llamada-app-VE')).toBeChecked();
   });
 });

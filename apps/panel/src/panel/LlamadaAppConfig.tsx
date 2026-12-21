@@ -8,6 +8,10 @@ import { usePermisos } from './permisosPanel';
  * qué países el pasajero y el conductor se llaman por internet desde el viaje (sin números). Nace
  * encendida en Venezuela; Estados Unidos sigue con la llamada de número oculto. Se cambia al instante,
  * sin compilar, y queda en la auditoría.
+ *
+ * C-LLAMADA-NUMERO (21 dic 2026, orden de Richard): debajo, «Llamar a su número»: en qué países el
+ * pasajero y el conductor ven el celular del otro durante el viaje y lo llaman con su línea (sirve
+ * sin internet). Nace encendida en Venezuela.
  */
 type Estado = {
   paises: string[];
@@ -15,7 +19,10 @@ type Estado = {
   configurada: boolean;
   llamadas24h: number;
   contestadas24h: number;
+  paisesNumero: string[];
+  alNumero24h: number;
 };
+type Lista = 'paises' | 'paisesNumero';
 
 const T = {
   es: {
@@ -25,6 +32,10 @@ const T = {
     sinCuenta:
       'Falta poner la cuenta de llamadas en el sitio: mientras tanto no aparece en ninguna app.',
     hoy: (n: number, c: number) => `Últimas 24 horas: ${n} llamadas, ${c} contestadas`,
+    numeroTitulo: 'Llamar a su número',
+    numeroAyuda:
+      'El pasajero y el conductor ven el celular del otro durante el viaje y lo llaman con la línea de su teléfono. Sirve aunque no haya internet. Al terminar el viaje, el número ya no se ve.',
+    numeroHoy: (n: number) => `Últimas 24 horas: ${n} veces tocaron «Llamar a su número»`,
     sinPermiso: 'Solo lo cambia quien tiene permiso de configuración.',
     guardado: 'Guardado. Las apps lo toman en su próxima carga del viaje.',
     falla: 'No se pudo cambiar. Inténtalo otra vez.',
@@ -36,6 +47,10 @@ const T = {
     sinCuenta:
       'The calling account is not set up on the site yet: until then it does not appear in any app.',
     hoy: (n: number, c: number) => `Last 24 hours: ${n} calls, ${c} answered`,
+    numeroTitulo: 'Call their number',
+    numeroAyuda:
+      'Riders and drivers see each other’s phone number during the ride and call from their own phone line. It works even without internet. Once the ride ends, the number is hidden.',
+    numeroHoy: (n: number) => `Last 24 hours: “Call their number” was tapped ${n} times`,
     sinPermiso: 'Only people with configuration permission can change it.',
     guardado: 'Saved. The apps pick it up the next time they load the ride.',
     falla: 'Could not change it. Try again.',
@@ -65,13 +80,14 @@ export function LlamadaAppConfig({ idioma }: { idioma: Idioma }) {
   }, []);
   useEffect(cargar, [cargar]);
 
-  async function cambiar(pais: string, encendida: boolean) {
+  async function cambiar(lista: Lista, pais: string, encendida: boolean) {
     if (!estado) return;
-    const paises = encendida ? [...estado.paises, pais] : estado.paises.filter((p) => p !== pais);
+    const antes = lista === 'paises' ? estado.paises : (estado.paisesNumero ?? []);
+    const paises = encendida ? [...antes, pais] : antes.filter((p) => p !== pais);
     setEnviando(true);
     setAviso(null);
     try {
-      await pedir('PUT', '/datos/admin/llamada-app', { paises });
+      await pedir('PUT', '/datos/admin/llamada-app', { [lista]: paises });
       setAviso({ ok: true, texto: t.guardado });
       cargar();
     } catch (e) {
@@ -81,7 +97,11 @@ export function LlamadaAppConfig({ idioma }: { idioma: Idioma }) {
     }
   }
 
-  const lista = estado ? [...new Set([...estado.paisesConCiudades, ...estado.paises])].sort() : [];
+  const lista = estado
+    ? [
+        ...new Set([...estado.paisesConCiudades, ...estado.paises, ...(estado.paisesNumero ?? [])]),
+      ].sort()
+    : [];
   return (
     <section
       className="tarjeta-form"
@@ -101,13 +121,30 @@ export function LlamadaAppConfig({ idioma }: { idioma: Idioma }) {
                 checked={estado.paises.includes(pais)}
                 disabled={!puede || enviando}
                 title={puede ? undefined : t.sinPermiso}
-                onChange={(e) => void cambiar(pais, e.target.checked)}
+                onChange={(e) => void cambiar('paises', pais, e.target.checked)}
                 data-testid={`llamada-app-${pais}`}
               />{' '}
               {nombrePais(pais, idioma)}
             </label>
           ))}
           <p className="suave">{t.hoy(estado.llamadas24h, estado.contestadas24h)}</p>
+          <h3 id="llamada-numero-titulo">{t.numeroTitulo}</h3>
+          <p className="ficha-nota">{t.numeroAyuda}</p>
+          {lista.map((pais) => (
+            <label key={`n-${pais}`} className="casilla-fila">
+              <input
+                type="checkbox"
+                role="switch"
+                checked={(estado.paisesNumero ?? []).includes(pais)}
+                disabled={!puede || enviando}
+                title={puede ? undefined : t.sinPermiso}
+                onChange={(e) => void cambiar('paisesNumero', pais, e.target.checked)}
+                data-testid={`llamada-numero-${pais}`}
+              />{' '}
+              {nombrePais(pais, idioma)}
+            </label>
+          ))}
+          <p className="suave">{t.numeroHoy(estado.alNumero24h ?? 0)}</p>
         </>
       ) : null}
       {!puede ? <p className="suave">{t.sinPermiso}</p> : null}

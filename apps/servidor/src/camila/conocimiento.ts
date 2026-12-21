@@ -263,7 +263,7 @@ export async function buscarAprobadas(
   const { results } = await db
     .prepare(
       `SELECT id, pregunta_es, pregunta_en, respuesta_es, respuesta_en FROM camila_conocimiento
-        WHERE estado = 'aprobada' ORDER BY veces DESC LIMIT 200`,
+        WHERE estado = 'aprobada' ORDER BY veces DESC`,
     )
     .all<{
       id: string;
@@ -290,7 +290,9 @@ export async function buscarAprobadas(
         puntos,
       };
     })
-    .filter((c) => c.puntos >= 2 || (c.puntos >= 1 && palabras.size <= 3))
+    .filter(
+      (c) => c.puntos >= 2 || (!c.id.startsWith('docs2-') && c.puntos >= 1 && palabras.size <= 3),
+    )
     .sort((a, b) => b.puntos - a.puntos)
     .slice(0, max);
 }
