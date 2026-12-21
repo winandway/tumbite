@@ -1,7 +1,8 @@
 // Adaptador de ensayo. Solo agrupa SELECT independientes en la misma base y copia del Worker.
-// Ninguna sesión o respuesta queda guardada después de despachar la tanda.
+// Solo se conserva la marca técnica por enlace D1 hasta 750 ms para GET de datos.
+// Sin caché de sesiones, datos de conductores ni respuestas de aplicación.
 const adaptadores = new WeakMap();
-const ventana = 17;
+const ventana = 28;
 const contadores = new WeakMap();
 export function recoger(db) {
   const c = contadores.get(db);
@@ -13,8 +14,8 @@ const maximo = 32;
 const lectura = (sql) =>
   /^\s*(?:SELECT\s|WITH yo AS MATERIALIZED\s*\()/i.test(sql) &&
   !/;\s*\S|\b(?:insert|update|replace|delete|pragma|alter|drop|create)\b/i.test(sql);
-export function agrupar(db) {
-  if (adaptadores.has(db)) return adaptadores.get(db);
+export function agrupar(db, reutilizar = false) {
+  if (adaptadores.has(db)) return adaptadores.get(db)[Number(reutilizar)];
   const c = {lotes:0,grupos:0,directas:0,marcas:0};
   contadores.set(db,c);
   let enCurso;
@@ -29,7 +30,7 @@ export function agrupar(db) {
     const consultas = [];
     let marca;
     for (const p of lote) {
-      if (p.marca && marca !== undefined) {
+      if (p.marca && marca !== undefined && consultas[marca].sql === p.st[0].sql) {
         p.pos = marca;
         continue;
       }
@@ -54,9 +55,13 @@ export function agrupar(db) {
   // Cada petición espera con su propio temporizador. Nunca resolver promesas
   // ni usar objetos de E/S pertenecientes a otra petición de Workers.
   const esperar = ms => new Promise(resolve => setTimeout(resolve, ms));
-  const juntar = async (st, marca = false) => {
+  const juntar = async (st, marca = false, breve = false) => {
+    if (marca && breve && enCurso?.st[0].sql === st[0].sql && enCurso.datos && Date.now()-enCurso.inicio < 750) {
+      c.marcas++;
+      return structuredClone(enCurso.datos);
+    }
     c.grupos++;
-    if (marca && enCurso && !enCurso.datos && !enCurso.error && Date.now()-enCurso.inicio < 350) {
+    if (marca && breve && enCurso?.st[0].sql === st[0].sql && !enCurso.datos && !enCurso.error && Date.now()-enCurso.inicio < 350) {
       const actual = enCurso;
       c.marcas++;
       for (let i=0;i<500 && !actual.datos && !actual.error;i++) await esperar(8);
@@ -74,7 +79,7 @@ export function agrupar(db) {
     if (pendiente.error || !pendiente.datos) throw Error(pendiente.error || 'Tanda sin respuesta');
     return pendiente.datos;
   };
-  const envolver = (st, sql, args = null) => {
+  const envolver = (st, sql, args = null, breve = false) => {
     const spec = { sql, args };
     const marca =
       !args &&
@@ -86,7 +91,7 @@ export function agrupar(db) {
         if (k === 'all') return async () => (await juntar([spec]))[0];
         if (k === 'first')
           return async (columna) => {
-            const [res] = await juntar([spec], marca);
+            const [res] = await juntar([spec], marca, breve);
             const fila = res.results[0];
             if (!fila) return null;
             if (columna === undefined) return fila;
@@ -100,10 +105,10 @@ export function agrupar(db) {
     reales.set(proxy, {st, spec});
     return proxy;
   };
-  const proxy = new Proxy(db, {
+  const crear = breve => new Proxy(db, {
     get(t, k) {
       if (k === 'prepare')
-        return (sql) => (lectura(sql) ? envolver(t.prepare(sql), sql) : t.prepare(sql));
+        return (sql) => (lectura(sql) ? envolver(t.prepare(sql), sql, null, breve) : t.prepare(sql));
       if (k === 'batch')
         return (st) => {
           const nativos = st.map((s) => reales.get(s)?.st ?? s);
@@ -115,6 +120,7 @@ export function agrupar(db) {
       return typeof v === 'function' ? v.bind(t) : v;
     },
   });
-  adaptadores.set(db, proxy);
-  return proxy;
+  const par = [crear(false), crear(true)];
+  adaptadores.set(db, par);
+  return par[Number(reutilizar)];
 }

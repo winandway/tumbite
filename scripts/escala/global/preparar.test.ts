@@ -110,6 +110,19 @@ it('comprueba el paquete compilado de Global y prepara solo SQLite local', async
   expect(despues.r.every((r) => r.status === 200)).toBe(true);
   expect(despues.llamadas.length).toBeLessThan(antes.llamadas.length);
   console.log('TANDAS_F13', antes.llamadas.length, despues.llamadas.length);
+  const marcaSql = 'SELECT destino,modo,id FROM f13_aislamiento WHERE id=1';
+  const breve = agrupar(contador.db, true);
+  await agrupada.prepare(marcaSql).first();
+  expect((await contador.medir(() => breve.prepare(marcaSql).first())).llamadas).toHaveLength(0);
+  await db.exec("UPDATE f13_aislamiento SET destino='ajena'");
+  expect((await frio.fetch(new Request('https://' + host + control, {
+    headers: { 'x-carga-sondeo': clave },
+  }), env, { waitUntil: () => {} })).status).toBe(503);
+  await db.exec("UPDATE f13_aislamiento SET destino='divoox-preview-f13-global'");
+  await agrupada.prepare(marcaSql).first();
+  await new Promise(r => setTimeout(r, 800));
+  expect((await contador.medir(() => breve.prepare(marcaSql).first())).llamadas).toHaveLength(1);
+  await new Promise(r => setTimeout(r, 800));
   const peticiones: Record<string, number> = {};
   const enviar = async (ruta: string, init: RequestInit) => {
     const r = await frio.fetch(new Request('https://' + host + ruta, init), env, {

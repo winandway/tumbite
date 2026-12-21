@@ -3,7 +3,8 @@ import { agrupar, recoger } from './lecturas.mjs';
 export default {
   async fetch(req, env, ctx) {
     try {
-      const res = await servidor.fetch(req, { ...env, DB: agrupar(env.DB) }, ctx);
+      const breve = req.method === 'GET' && new URL(req.url).pathname.startsWith('/datos/');
+      const res = await servidor.fetch(req, { ...env, DB: agrupar(env.DB, breve) }, ctx);
       if (res.status !== 403) res.headers.set("x-f13-d1", recoger(env.DB));
       return res;
     } catch(e) {
