@@ -62,7 +62,7 @@ export async function medir(c, clave) {
   if (!clave || clave.length < 32) throw Error('Falta la llave exclusiva del ensayo');
   const control = await fetch(origen + '/f13/comprobar', {
     headers: { 'x-carga-sondeo': clave },
-    redirect: 'error',
+    cache: 'no-store', redirect: 'error',
     signal: AbortSignal.timeout(10000),
   });
   if (!control.ok) throw Error('Control bloqueado ' + control.status);
@@ -84,9 +84,9 @@ export async function medir(c, clave) {
       cancelar('Destino incorrecto');
     enviados++;
     try {
-      const res = await fetch(origen + ruta, { ...init, redirect: 'error' });
+      const res = await fetch(origen + ruta, { ...init, cache: 'no-store', redirect: 'error' });
       if (!res.ok) {
-        parada = 'HTTP ' + res.status;
+        parada ||= 'HTTP ' + res.status + ' ' + ruta.split('?')[0];
         return res;
       }
       if (ruta.includes('pregunta-corta')) {

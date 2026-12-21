@@ -137,15 +137,18 @@ form.append('worker.js', new Blob([js], { type: 'application/javascript+module' 
 validarTodo();
 await api('/workers/scripts/' + nombre, { method: 'PUT', body: form });
 console.log('Worker de ensayo publicado');
+await esperar(35000);
 let estables=0;
 for(let i=0;i<20 && estables<3;i++){
   await esperar(3000);
   const sin=await control();
-  const con=await control(clave);
-  const marca=con.ok?await con.json().catch(()=>null):null;
-  console.log('Control',sin.status,con.status,marca?.destino===nombre,marca?.huella===huella);
-  estables=sin.status===403 && con.ok && marca?.destino===nombre &&
-    marca?.modo==='sintetico' && marca?.huella===huella ? estables+1:0;
+  const estados=await Promise.all(Array.from({length:5},async()=>{
+    const con=await control(clave);
+    const marca=con.ok?await con.json().catch(()=>null):null;
+    return con.ok && marca?.destino===nombre && marca?.modo==='sintetico' && marca?.huella===huella ? 200 : con.ok?0:con.status;
+  }));
+  console.log('Control',sin.status,estados.join(','));
+  estables=sin.status===403 && estados.every(e=>e===200) ? estables+1:0;
 }
 exigir(estables===3,'Propagación pendiente o control incorrecto');
 console.log('Control estable con y sin llave');
