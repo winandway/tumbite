@@ -51,7 +51,7 @@ function espiarSms() {
 type Mundo = ReturnType<typeof mundo>;
 async function registrar(
   m: Mundo,
-  rol: 'cliente' | 'repartidor',
+  rol: 'cliente' | 'repartidor' | 'restaurante',
   telefono: string | undefined,
   verificaTelefono = true,
 ) {
@@ -555,6 +555,18 @@ describe('C-CODIGOS-TOPE-CRECE y C-CODIGOS-COLA · el tope de códigos no deja a
     const r = await m.llamar('POST', '/datos/cuentas/telefono/codigo', {}, cli.token);
     expect(r.estado).toBe(200);
     expect(sms.map((x) => x.para)).toContain('+13055551204');
+  });
+
+  it('C-COMERCIO-CONTACTOS: los comercios nuevos también hacen crecer el tope (ellos también reciben su código)', async () => {
+    const sms = espiarSms();
+    const m = mundo({ ...TWILIO, TELEFONO_CODIGO_TOPE_DIA: '3' });
+    await llenarCupo(m, 3);
+    for (const tel of ['+13055551211', '+13055551212', '+13055551213'])
+      await registrar(m, 'restaurante', tel, false);
+    const comercio = await registrar(m, 'restaurante', '+13055551214');
+    const r = await m.llamar('POST', '/datos/cuentas/telefono/codigo', {}, comercio.token);
+    expect(r.estado).toBe(200);
+    expect(sms.map((x) => x.para)).toContain('+13055551214');
   });
 
   it('con el tope lleno, la cuenta nueva ve «te enviamos tu código en unos minutos» y el reloj se lo manda al haber cupo', async () => {

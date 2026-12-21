@@ -2366,6 +2366,10 @@ export function SuperRestaurante({
               ) : (
                 r.telefono || '—'
               )}
+              {/* C-COMERCIO-CONTACTOS: el enlace para que el comercio confirme su WhatsApp. */}
+              {r.duenoId && r.cuenta.telefono && !r.cuenta.telefonoVerificado ? (
+                <MandarEnlaceVerificar id={r.duenoId} idioma={idioma} />
+              ) : null}
             </dd>
             <dt>{t.direccionFiscal}</dt>
             <dd>{r.direccion || '—'}</dd>

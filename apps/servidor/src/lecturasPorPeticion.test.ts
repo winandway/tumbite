@@ -380,7 +380,11 @@ describe('C-LECTURAS-CIUDAD · la pantalla en vivo de la ciudad de pruebas lee s
  * Tope de F2 (ver el detalle de cada suma en la lista de topes). C-AVISOS-EQUIPO-LECTURAS (15 dic
  * 2026): NO se subió por el vigilante de la tasa; lo que leía de más era la consulta de a quién avisar.
  */
-const TOPE_F2 = 80_300;
+const TOPE_F2 = 80_300 + 150;
+// +150 (21 dic 2026, C-COMERCIO-CONTACTOS): la vuelta REAL del reloj de F2 corre, de 13 a 20 UTC, el
+// recordatorio a los comercios que no confirmaron su celular o su correo. Lee por índice y, por cada
+// comercio sin confirmar, su fila, su baja y sus recordatorios: 82 filas con los comercios de este
+// volumen (medido el 21 dic). Baja sola a medida que los comercios confirman; fuera de ese horario no lee.
 
 describe('C-LECTURAS-VUELTA-RUTAS · las rutas de probar-staging.mjs con tope de filas', () => {
   it('S2, S4, S11, S12, L1, F1, F2, F3, migraciones y reloj leen por debajo de su tope con volumen', async () => {

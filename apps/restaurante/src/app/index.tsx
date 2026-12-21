@@ -1,5 +1,12 @@
 import { Image, View } from 'react-native';
-import { Acceso, PantallaCarga, useSesion, Text } from '@tumbite/movil';
+import {
+  Acceso,
+  PantallaCarga,
+  PuertaCorreo,
+  PuertaTelefono,
+  useSesion,
+  Text,
+} from '@tumbite/movil';
 import { Inicio } from '../Inicio';
 import { IMG } from '../piezas/recursos';
 import { textosRest } from '../piezas/textos';
@@ -34,7 +41,14 @@ export default function Entrada() {
   // C-ARRANQUE-CON-MARCA: la pantalla de carga con la marca de la app mientras se lee la sesión.
   if (cargando) return <PantallaCarga />;
   return usuario ? (
-    <Inicio />
+    // C-COMERCIO-CONTACTOS (21 dic 2026, Richard): el comercio confirma su celular (WhatsApp, por donde le
+    // llegan las alertas de pedidos) y su correo antes de entrar. Primero el celular, después el correo.
+    // Cada puerta se arma de nuevo con cada cuenta (key). El servidor decide si hoy se exige.
+    <PuertaTelefono key={`tel-${usuario.id}`}>
+      <PuertaCorreo key={usuario.id}>
+        <Inicio />
+      </PuertaCorreo>
+    </PuertaTelefono>
   ) : (
     // C-ACCESO-CON-CABECERA (26 nov 2026, Richard): «Entrar» sigue en el negro del arranque.
     <Acceso rolRegistro="restaurante" portada={<Portada />} cabecera={COLOR_ARRANQUE_REST} />

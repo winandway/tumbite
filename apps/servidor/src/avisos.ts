@@ -324,6 +324,75 @@ export async function correoDeConfirmacion(
   });
 }
 
+/**
+ * C-COMERCIO-CONTACTOS (21 dic 2026, Richard): el recordatorio amable al comercio que todavía no
+ * confirmó su correo o su celular. Con `token`, lleva el enlace para confirmar el correo; sin él, solo
+ * le pide entrar a su panel a confirmar su WhatsApp (el correo ya está confirmado).
+ */
+export async function correoContactosComercio(
+  env: Env,
+  p: {
+    correo: string;
+    nombre: string;
+    idioma: Idioma;
+    /** El enlace de confirmar el correo (si falta confirmarlo). */
+    token: string | null;
+    /** ¿Falta confirmar el celular? */
+    faltaCelular: boolean;
+  },
+) {
+  const en = p.idioma === 'en';
+  const panel = `${sitio(env)}/panel`;
+  const enlace = p.token
+    ? `${sitio(env)}${enIdiomaDireccion(PAGINAS.confirmEmail, p.idioma)}?token=${p.token}`
+    : null;
+  const nombre = p.nombre.trim().split(/\s+/)[0] || p.nombre;
+  const asunto = enlace
+    ? en
+      ? 'Confirm your business email on Divoox'
+      : 'Confirma el correo de tu negocio en Divoox'
+    : en
+      ? 'Confirm your WhatsApp to get your Divoox order alerts'
+      : 'Confirma tu WhatsApp para recibir las alertas de tus pedidos';
+  const partes: string[] = [];
+  if (en) {
+    partes.push(`Hi ${nombre},`);
+    if (enlace)
+      partes.push(
+        `To make sure your receipts, payouts and important updates reach you, confirm that this email is yours with this link (it expires in 2 days):\n\n${enlace}`,
+      );
+    if (p.faltaCelular)
+      partes.push(
+        `${enlace ? 'Then, sign' : 'Sign'} in to your panel and confirm your WhatsApp number: you get a code in seconds, and that is where we alert you about every new order.\n\n${panel}`,
+      );
+    partes.push(
+      'It takes less than a minute. If you did not create a Divoox account, you can ignore this email.',
+    );
+  } else {
+    partes.push(`Hola, ${nombre}.`);
+    if (enlace)
+      partes.push(
+        `Para que los recibos, los pagos y los avisos importantes de tu negocio te lleguen, confirma que este correo es tuyo con este enlace (vence en 2 días):\n\n${enlace}`,
+      );
+    if (p.faltaCelular)
+      partes.push(
+        `${enlace ? 'Después, entra' : 'Entra'} a tu panel y confirma tu WhatsApp: te llega un código en segundos, y por ahí te avisamos al instante de cada pedido nuevo.\n\n${panel}`,
+      );
+    partes.push(
+      'Te toma menos de un minuto. Si no creaste una cuenta en Divoox, ignora este correo.',
+    );
+  }
+  // C-CORREO-CUPO: confirmar los datos del negocio es indispensable para recibir pedidos.
+  return enviarCorreo(env, {
+    de: 'avisos',
+    para: p.correo,
+    asunto,
+    texto: partes.join('\n\n'),
+    prioridad: 'indispensable',
+    tipo: 'confirmar correo',
+  });
+}
+
 /** Divoox Moto · M6: alguien tocó el botón de emergencia en un viaje. Va a todo el equipo. */
 export async function avisoEmergenciaViaje(
   env: Env,
