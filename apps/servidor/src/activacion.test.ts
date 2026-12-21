@@ -1,3 +1,4 @@
+import { abrirPedido, cumplirPedidos } from './pedidosReemplazo';
 import { describe, expect, it } from 'vitest';
 import { CIUDAD_PRUEBAS_VENEZUELA as CCS } from '@tumbite/compartido';
 import { abrirCaracas, subirA } from './pruebas/motoVe';
@@ -423,4 +424,25 @@ describe('C-KYC-UN-SOLO-LUGAR: cada persona en un solo lugar de Verificaciones',
       doc: 'licencia_conducir',
     });
   });
+});
+
+it('C-FICHA-ZONA nombra la foto que pausa el servicio y recupera el estado al cumplir', async () => {
+  const s = await escenario();
+  await s.aprobarMoto();
+  const actor = await s.m.cuenta('admin', 'Soporte de prueba');
+  await abrirPedido(s.m.DB, {
+    conductorId: s.rep.id,
+    clave: 'foto_frente',
+    motivo: 'Repite la foto',
+    bloquear: true,
+    actorId: actor.id,
+  });
+  const b = await barraActivacion(s.m.DB, s.rep.id);
+  expect(faltanDeBarra(b)).toContainEqual({
+    clave: 'requisitos',
+    quien: 'conductor',
+    reemplazo: 'foto_frente',
+  });
+  await cumplirPedidos(s.m.DB, s.rep.id, 'foto_frente');
+  expect((await barraActivacion(s.m.DB, s.rep.id)).listo).toBe(true);
 });

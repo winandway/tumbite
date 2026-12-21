@@ -41,7 +41,7 @@ const T = {
   es: {
     titulo: 'Permisos de gerentes',
     detalle:
-      'Qué ve y qué hace cada gerente en su panel. Todo permiso nace apagado: lo enciendes tú, persona por persona. Cada cambio queda guardado con tu nombre y la fecha.',
+      'Qué ve y qué hace cada gerente en su panel. Revisa el acceso individual a fichas, retiros, correcciones y originales. Cada cambio queda guardado con tu nombre y la fecha.',
     cargando: 'Cargando a los gerentes',
     vacio: 'Todavía no hay gerentes con panel.',
     fallo: 'No se pudo guardar. Inténtalo otra vez.',
@@ -99,7 +99,7 @@ const T = {
   en: {
     titulo: 'Manager permissions',
     detalle:
-      'What each manager sees and does in their panel. Every permission starts off: you turn it on, person by person. Each change is saved with your name and the date.',
+      'What each manager sees and does in their panel. Review individual access to driver records, withdrawals, corrections and original photos. Each change is saved with your name and the date.',
     cargando: 'Loading managers',
     vacio: 'There are no managers with a panel yet.',
     fallo: 'It couldn’t be saved. Try again.',

@@ -906,6 +906,8 @@ function Dentro({
         />
       ) : vista === 'equipo' ? (
         <MiEquipo
+          key={equipo.vista?.zona?.id}
+          ficha={!op && yo.permisos?.['ficha.estado'] === true}
           idioma={idioma}
           vista={equipo.vista}
           fallo={equipo.fallo}
