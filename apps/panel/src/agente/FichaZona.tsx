@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { type Idioma, enIdioma } from '@tumbite/compartido';
+import { type Idioma, enIdioma, useBorrador, almacenNavegador } from '@tumbite/compartido';
 import { T_MOTO } from '../panel/SuperMoto';
 import { T_KYC, textoFalta, type Luz } from '../panel/KycSimple';
 import { pedir, verFotoAgente } from './zonaPanel';
@@ -82,7 +82,14 @@ function Original({ url, en }: { url: string; en: boolean }) {
 export function FichaZona({ idioma, alVerificar }: Props) {
   const en = idioma === 'en';
   const t = enIdioma(T_KYC, idioma);
-  const [texto, cambiar] = useState('');
+  // Puede contener cédula o teléfono. Ninguna búsqueda se persiste.
+  const busqueda = useBorrador({
+    formulario: 'gerente-consulta',
+    inicial: { texto: '' },
+    sensibles: ['texto'],
+    almacen: almacenNavegador,
+  });
+  const texto = busqueda.valores.texto;
   const [consulta, setConsulta] = useState<{ texto: string; desde: number } | null>(null);
   const [lista, mostrar] = useState<{ personas: Persona[]; mas: boolean } | null>(null);
   const [id, setId] = useState('');
@@ -186,7 +193,7 @@ export function FichaZona({ idioma, alVerificar }: Props) {
             autoComplete="off"
             value={texto}
             onChange={(e) => {
-              cambiar(e.target.value);
+              busqueda.cambiar('texto', e.target.value);
               buscar(null);
             }}
           />
@@ -307,46 +314,20 @@ export function FichaZona({ idioma, alVerificar }: Props) {
                     {en ? 'Request correction' : 'Pedir corrección'}
                   </button>
                 ) : (
-                  <form
-                    onSubmit={async (e) => {
-                      e.preventDefault();
-                      const motivo = String(
-                        new FormData(e.currentTarget).get('motivo') ?? '',
-                      ).trim();
-                      enviar(true);
-                      fallo('');
-                      try {
-                        await pedir('POST', ruta + encodeURIComponent(id) + '/correction', {
-                          clave: d.clave,
-                          motivo,
-                        });
-                        elegir(id);
-                        recargar((n) => n + 1);
-                      } catch {
-                        fallo(
-                          en
-                            ? 'Could not submit. Check the document status.'
-                            : 'No se pudo enviar. Revisa el estado del documento.',
-                        );
-                      } finally {
-                        enviar(false);
-                      }
+                  <Correccion
+                    key={id + d.clave}
+                    id={id}
+                    clave={d.clave}
+                    en={en}
+                    ocupado={ocupado}
+                    enviar={enviar}
+                    fallo={fallo}
+                    cancelar={() => seleccionar('')}
+                    completado={() => {
+                      elegir(id);
+                      recargar((n) => n + 1);
                     }}
-                  >
-                    <label>
-                      {en ? 'Explain what to correct' : 'Explica qué debe corregir'}
-                      <textarea name="motivo" required minLength={3} maxLength={200} />
-                    </label>
-                    <p>
-                      {en
-                        ? 'The driver will be notified. Missing the deadline may pause trips.'
-                        : 'Se avisará al conductor. Si vence el plazo, se pueden pausar los viajes.'}
-                    </p>
-                    <button disabled={ocupado}>{en ? 'Send request' : 'Enviar solicitud'}</button>
-                    <button type="button" disabled={ocupado} onClick={() => seleccionar('')}>
-                      {en ? 'Cancel' : 'Cancelar'}
-                    </button>
-                  </form>
+                  />
                 ))}
             </div>
           ))}
@@ -358,5 +339,86 @@ export function FichaZona({ idioma, alVerificar }: Props) {
         </article>
       )}
     </section>
+  );
+}
+
+function Correccion({
+  id,
+  clave,
+  en,
+  ocupado,
+  enviar,
+  fallo,
+  cancelar,
+  completado,
+}: {
+  id: string;
+  clave: string;
+  en: boolean;
+  ocupado: boolean;
+  enviar: (v: boolean) => void;
+  fallo: (v: string) => void;
+  cancelar: () => void;
+  completado: () => void;
+}) {
+  const borrador = useBorrador({
+    formulario: 'gerente-correccion-' + clave,
+    cuenta: id,
+    inicial: { motivo: '' },
+    almacen: almacenNavegador,
+  });
+  return (
+    <form
+      onSubmit={async (e) => {
+        e.preventDefault();
+        const motivo = String(new FormData(e.currentTarget).get('motivo') ?? '').trim();
+        enviar(true);
+        fallo('');
+        try {
+          await pedir('POST', ruta + encodeURIComponent(id) + '/correction', {
+            clave: clave,
+            motivo,
+          });
+          await borrador.limpiar();
+          completado();
+        } catch {
+          fallo(
+            en
+              ? 'Could not submit. Check the document status.'
+              : 'No se pudo enviar. Revisa el estado del documento.',
+          );
+        } finally {
+          enviar(false);
+        }
+      }}
+    >
+      <label>
+        {en ? 'Explain what to correct' : 'Explica qué debe corregir'}
+        <textarea
+          value={borrador.valores.motivo}
+          onChange={(e) => borrador.cambiar('motivo', e.target.value)}
+          name="motivo"
+          required
+          minLength={3}
+          maxLength={200}
+        />
+      </label>
+      <p>
+        {en
+          ? 'The driver will be notified. Missing the deadline may pause trips.'
+          : 'Se avisará al conductor. Si vence el plazo, se pueden pausar los viajes.'}
+      </p>
+      <button disabled={ocupado}>{en ? 'Send request' : 'Enviar solicitud'}</button>
+      <button
+        type="button"
+        disabled={ocupado}
+        onClick={async () => {
+          await borrador.limpiar();
+          cancelar();
+        }}
+      >
+        {en ? 'Cancel' : 'Cancelar'}
+      </button>
+    </form>
   );
 }
