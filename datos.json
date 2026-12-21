@@ -1,7 +1,7 @@
 {
-  "actualizado": "2026-12-21 04:35",
+  "actualizado": "2026-12-21 09:10",
   "version": "fe71f3f",
-  "ahora": "21 dic, 4:31 a. m.: Driver 0.1.155 está en revisión de Google. Arregla lo que Richard vivió manejando en Novi: el mapa del viaje sigue al carro cada segundo, vuelve solo a seguirte si lo tocas o si regresas de Google Maps, y el conductor es una flecha de navegación. El letrero de arriba es de dos renglones con los minutos, el chat y la llamada flotan a los lados, «Navegar» está arriba, la hoja de abajo se desliza y el menú se esconde mientras esperas carreras. Ninguna ventana deja botones debajo de la barra del teléfono, y la hoja de batería ya no encierra. Ocho capturas nuevas por idioma.",
+  "ahora": "Driver 0.1.155 ya está publicada en Google Play: el mapa sigue al carro y ningún botón queda bajo la barra. Sigue la entrada de la rama a main en el próximo tren.",
   "proximo": "Cuando Google apruebe la 0.1.151 de Driver: confirmarla publicada. Después, la entrada por primera vez más simple (dar los permisos y caer directo en el mapa), iPhone con las mismas pantallas, las capturas de Docs y de la web con el mapa nuevo, la distancia por país en la app del cliente y la propuesta del carrito como marca del conductor.",
   "esperando": [
     {
@@ -591,6 +591,12 @@
     }
   ],
   "bitacora": [
+    {
+      "fecha": "2026-12-21",
+      "titulo": "Driver 0.1.155 publicada en Google Play",
+      "texto": "Todos los países, app Driver. Arreglo urgente tras la prueba de Richard en Novi. El mapa lee la posición cada segundo durante un viaje o entrega, gira con el rumbo y vuelve a seguirte a los seis segundos de tocarlo o al volver de Google Maps. Puntero de navegación en vez del logo, línea gruesa, letrero compacto con los minutos, chat y llamada flotando, «Navegar» arriba y hoja que se desliza con el dedo. En la espera el menú de abajo se esconde y se abre con la flecha. Ninguna ventana deja botones bajo la barra del sistema y la hoja de batería tiene «Ya lo hice» y «Ahora no» siempre visibles. Probado en el teléfono de pruebas con barra de tres botones, en Detroit y El Vigía, sin cierres. Visto bueno del auditor y enviada a revisión a las 4:31 a. m. con 24 capturas nuevas.",
+      "detalle": "Google aprobó el envío 64. Los conductores ya pueden actualizar: mapa que sigue al carro cada segundo, flecha de navegación, letrero chico con los minutos, chat y llamada flotando, «Navegar» arriba y botones siempre visibles."
+    },
     {
       "fecha": "2026-12-21",
       "titulo": "Driver 0.1.155 a Google Play: mapa que te sigue y botones a la vista",
