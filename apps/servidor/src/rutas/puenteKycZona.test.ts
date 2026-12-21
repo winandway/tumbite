@@ -170,3 +170,53 @@ describe('C-KYC-ZONA: verificaciones de la zona para los Gerentes', () => {
     expect((await m.como(a.cookie, 'GET', 'admin/kyc')).estado).toBe(403);
   });
 });
+
+it('C-FICHA-ZONA consultar originales no concede decisiones ni acceso a otras ciudades', async () => {
+  const { m, a, suyo, ajeno } = await escenario();
+  const permiso = await m.admin('PUT', 'permisos-gerentes', {
+    tipo: 'gerente',
+    id: a.id,
+    permiso: 'ficha.originales',
+    activo: true,
+  });
+  expect(permiso.estado).toBe(200);
+  expect((await m.como(a.cookie, 'GET', 'drivers/' + ajeno.id + '/case')).estado).toBe(404);
+  expect(
+    (await m.como(a.cookie, 'POST', 'drivers/search', { texto: 'Ejemplo Tres' })).datos.personas,
+  ).toEqual([]);
+  expect((await m.como(a.cookie, 'GET', 'admin/kyc/' + ajeno.id + '/foto/selfie')).estado).toBe(
+    404,
+  );
+  expect(
+    (await m.como(a.cookie, 'PATCH', 'admin/kyc/' + suyo.id, { estado: 'aprobado' })).estado,
+  ).toBe(403);
+  expect(
+    (
+      await m.como(a.cookie, 'POST', 'drivers/' + suyo.id + '/correction', {
+        clave: 'cara',
+        motivo: 'Foto borrosa',
+        bloquear: true,
+      })
+    ).estado,
+  ).not.toBe(200);
+  await m.como(a.cookie, 'GET', 'admin/kyc/' + suyo.id + '/foto/selfie');
+  expect(
+    await m.DB.prepare(
+      "SELECT 1 FROM agente_acciones WHERE accion='consulta_original' AND agente_id=?",
+    )
+      .bind(a.id)
+      .first(),
+  ).toBeTruthy();
+});
+it('C-FICHA-ZONA pide una corrección con plazo una sola vez sin levantar ni crear bloqueos inmediatos', async () => {
+  const { m, a, suyo } = await escenario();
+  const corregir = () =>
+    m.como(a.cookie, 'POST', 'drivers/' + suyo.id + '/correction', {
+      clave: 'cara',
+      motivo: 'Repite la imagen con luz',
+    });
+  const r = await corregir();
+  expect(r.estado, JSON.stringify(r.datos)).toBe(200);
+  expect(r.datos.bloqueado).toBe(false);
+  expect((await corregir()).estado).toBe(409);
+});

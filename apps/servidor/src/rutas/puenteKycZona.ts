@@ -8,8 +8,10 @@ import {
 import type { Env } from '../env';
 import { type UsuarioSesion, type Variables, base } from '../sesion';
 import { ErrorDatos } from '../validar';
-import { exigirAgente } from './agentes';
-import { exigirPermisoGerente } from '../permisosGerente';
+import { anotarAccion } from '../agentes';
+import { exigirAgente, gerenteActivo } from './agentes';
+import { personaZona } from '../fichaZona';
+import { exigirPermisoGerente, tienePermisoGerente } from '../permisosGerente';
 import { HUELLA_PERMISOS } from '../accesoInterno';
 import { asegurarCuentaSistemaGerente, nombreCuentaSistema } from '../cuentaSistemaGerente';
 import { ponerSesionPuente } from '../puenteSesion';
@@ -83,10 +85,45 @@ export function ponerAppPuente(app: AppPuente) {
 puenteKycZona.all('/agent/admin/*', async (c) => {
   const a = await exigirAgente(c);
   const db = base(c);
-  await exigirPermisoGerente(db, a, PERMISO_KYC_REVISAR);
+
   const ruta = c.req.path.replace(/^\/datos\/agent\/admin\//, '/datos/admin/');
   const metodo = c.req.method === 'HEAD' ? 'GET' : c.req.method;
   const declarada = permisoDeRuta(metodo, ruta);
+  const foto =
+    metodo === 'GET' &&
+    declarada &&
+    [
+      '/admin/kyc/:id/foto/:pieza',
+      '/admin/verificacion/:id/foto/:foto',
+      '/admin/papeles-conductor/:id/archivo',
+      '/admin/vehiculos/:id/documentos/:doc/archivo',
+    ].includes(declarada.patron);
+  if (foto) {
+    if (!(await tienePermisoGerente(db, a, PERMISO_KYC_REVISAR)).activo) {
+      await exigirPermisoGerente(db, a, 'ficha.originales');
+      if (a.operador || !(await gerenteActivo(db, a)))
+        throw new ErrorDatos('Sin permiso.', undefined, 403);
+    }
+    const pieza = decodeURIComponent(ruta.split('/')[4] ?? '');
+    const origen = declarada.patron.startsWith('/admin/vehiculos/')
+      ? 'vehiculos'
+      : declarada.patron.startsWith('/admin/papeles-conductor/')
+        ? 'conductor_documentos'
+        : null;
+    const titular = origen
+      ? await db
+          .prepare(
+            origen === 'vehiculos'
+              ? 'SELECT conductor_id FROM vehiculos WHERE id=?'
+              : 'SELECT conductor_id FROM conductor_documentos WHERE id=?',
+          )
+          .bind(pieza)
+          .first<{ conductor_id: string }>()
+      : { conductor_id: pieza };
+    if (!titular) throw new ErrorDatos('Documento no disponible.', undefined, 404);
+    await personaZona(db, a.zona_id, titular.conductor_id);
+    await anotarAccion(db, a.id, 'consulta_original', a.operador?.id ?? a.id, ruta);
+  } else await exigirPermisoGerente(db, a, PERMISO_KYC_REVISAR);
   if (!declarada || !RUTAS_KYC_ZONA.includes(`${metodo} ${declarada.patron}`))
     throw new ErrorDatos(
       'Esto no es parte de las verificaciones de tu ciudad.',
