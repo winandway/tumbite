@@ -1,3 +1,4 @@
+import { FichaZona } from './FichaZona';
 import { useCallback, useEffect, useState } from 'react';
 import {
   Bike,
@@ -292,6 +293,7 @@ type Filtro = 'todos' | 'conectados' | 'falta';
 
 /** «Mi equipo»: cada persona con su estado, lo que le falta y cómo hablarle. */
 export function MiEquipo({
+  ficha,
   idioma,
   vista,
   fallo,
@@ -300,6 +302,7 @@ export function MiEquipo({
   idioma: Idioma;
   vista: VistaEquipo | null;
   fallo: boolean;
+  ficha?: boolean;
   /** C-GERENTE-COMPLETA-VERIFICACION: abrir la verificación de una persona. */
   alVerificar?: (id: string) => void;
 }) {
@@ -314,6 +317,8 @@ export function MiEquipo({
         {fallo ? t.error : '…'}
       </p>
     );
+  if (ficha && vista.esGerente && !vista.equipo)
+    return <FichaZona idioma={idioma} alVerificar={alVerificar} />;
   if (!vista.esGerente || !vista.equipo)
     return (
       <p className="agente-aviso" role="status">
@@ -350,6 +355,7 @@ export function MiEquipo({
   return (
     <section className="gerente-equipo" data-testid="gerente-equipo">
       {reintentando}
+      {ficha && <FichaZona idioma={idioma} alVerificar={alVerificar} />}
       <div className="agente-tarjetas">
         <div className="agente-tarjeta">
           <span>
@@ -405,13 +411,15 @@ export function MiEquipo({
             {nombre}
           </button>
         ))}
-        <input
-          type="search"
-          value={busca}
-          onChange={(e) => setBusca(e.target.value)}
-          placeholder={t.buscar}
-          aria-label={t.buscar}
-        />
+        {!ficha && (
+          <input
+            type="search"
+            value={busca}
+            onChange={(e) => setBusca(e.target.value)}
+            placeholder={t.buscar}
+            aria-label={t.buscar}
+          />
+        )}
       </div>
       {personas.length === 0 ? (
         <p className="pista">{t.vacio}</p>

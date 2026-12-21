@@ -1,3 +1,4 @@
+import { pedidosAbiertos as solicitudesZona } from './pedidosReemplazo';
 import { sqlAptos } from './aprobadosNoElegibles';
 import { type Veredicto, VACIO, veredictoTrabajo, veredictosTrabajo } from './puedeTrabajar';
 import type { Env } from './env';
@@ -58,6 +59,7 @@ export type Paso = {
   /** La falta de «qué te falta» que lo explica (la misma que ve el conductor en Driver). */
   falta?: ClaveFalta;
   vehiculoId?: string;
+  reemplazo?: string;
   motivo?: string;
   /** C-PAPELES-POR-PAIS: en el paso `papeles_pais`, cuáles faltan o esperan revisión. */
   papelesPais?: PapelQueFalta[];
@@ -397,8 +399,21 @@ export async function barraActivacion(db: D1Database, id: string, env?: Env): Pr
   // C-WHATSAPP-FALTA-COHERENTE: a quien espera su ciudad no se le inventa un requisito del equipo: lo
   // que lo frena es que su ciudad no abre, y eso ya lo dice `enEspera`. Si no le falta nada de su
   // registro, la ficha dice «En espera de su ciudad», no «le falta aprobar un requisito».
-  if (!q.enEspera && !listo && ![...porPaso.values()].some(bloquea))
-    poner({ clave: 'requisitos', estado: 'pendiente', quien: 'equipo', opcional: false });
+  if (!q.enEspera && !listo && ![...porPaso.values()].some(bloquea)) {
+    const pedido = (await solicitudesZona(db, id)).find((x) => x.bloquea);
+    poner(
+      pedido
+        ? {
+            clave: 'requisitos',
+            estado: 'problema',
+            quien: 'conductor',
+            opcional: false,
+            reemplazo: pedido.clave,
+            motivo: pedido.motivo,
+          }
+        : { clave: 'requisitos', estado: 'pendiente', quien: 'equipo', opcional: false },
+    );
+  }
 
   const pasos: Paso[] = ORDEN_PASOS.filter(
     (c) => (c !== 'requisitos' && c !== 'papeles_pais') || porPaso.has(c),
