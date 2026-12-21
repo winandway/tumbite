@@ -1,4 +1,4 @@
-name: F13 Global ensayo local
+name: F13 Global ensayo aislado
 on:
   push:
     branches: [codex/f13-global-21dic]
@@ -7,7 +7,9 @@ permissions:
 jobs:
   validar:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 12
+    environment: f13-global-21dic
+    concurrency: f13-global-21dic
     steps:
       - name: Descargar la revisión exacta sin inicializar submódulos
         run: |
@@ -22,3 +24,11 @@ jobs:
       - run: npm ci --ignore-scripts --no-audit --no-fund
       - run: node scripts/escala/global/controles.test.mjs
       - run: bash scripts/escala/global/preparar.sh
+      - name: Ensayo remoto acotado
+        if: github.run_attempt == 1 && github.repository == 'winandway/tumbite' && github.ref == 'refs/heads/codex/f13-global-21dic'
+        env:
+          F13_DESTINO: ${{ secrets.F13_DESTINO }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.F13_TOKEN }}
+          F13_CONSUMO: '{"plan":"Free","consulta":"2026-12-21T17:54:08Z","solicitudes":89,"lecturas":1940,"escrituras":291}'
+          WRANGLER_SEND_METRICS: 'false'
+        run: node scripts/escala/global/remoto.mjs

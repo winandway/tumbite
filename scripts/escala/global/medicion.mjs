@@ -1,11 +1,16 @@
 // El único destino de este transporte es la D1 de Global mediante su Worker específico.
+import { createHash } from 'node:crypto';
+const hash = (v) => createHash('sha256').update(String(v)).digest('hex');
 import { simulador } from '../simulador.mjs';
 const nombre = 'divoox-preview-f13-global';
 const origen = 'https://divoox-preview-f13-global.divoox-global.workers.dev';
 export function validar(c, ahora = Date.now()) {
   if (
-    c?.cuenta !== '00000000000000000000000000000013' ||
-    c.base !== '00000000-0000-4000-8000-000000000013' ||
+    !(process.env.F13_DESTINO
+      ? hash(c?.cuenta) === '8910f67483d903aad711ea3032d83e7e5d3a71a6ed2cc6f2a42f74af5d5dba21' &&
+        hash(c?.base) === '78a82b257b94f0050fde0ac7cdce1cd936e57a2031496f45c0aa1071500e1ea7'
+      : c?.cuenta === '00000000000000000000000000000013' &&
+        c.base === '00000000-0000-4000-8000-000000000013') ||
     c.plan !== 'Free'
   )
     throw Error('Destino o plan distinto');
