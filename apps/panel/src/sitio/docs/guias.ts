@@ -3946,7 +3946,7 @@ const es: SeccionDocs[] = [
         id: 'destination-mode',
         titulo: 'Modo destino: pedidos de camino a casa',
         resumen:
-          'Pon tu destino —tu casa, por ejemplo— y Divoox Driver solo te ofrece pedidos cuya entrega te acerca. Lo puedes usar dos veces al día y se apaga solo cuando llegas.',
+          'Pon tu destino —tu casa, por ejemplo— y Divoox Driver solo te ofrece pedidos cuya entrega te acerca. Se apaga al llegar. Solo cuenta el primer viaje o pedido que aceptes por activación.',
         capturas: [
           {
             src: '/docs/driver-modo-destino-es.webp',
@@ -3965,14 +3965,14 @@ const es: SeccionDocs[] = [
           '¿Cuándo se apaga el modo destino?',
         ],
         pasos: [
-          'En Divoox Driver, en Inicio, busca la tarjeta «Modo destino».',
+          'En Inicio de Divoox Driver, toca la bandera para abrir «Modo destino».',
           'Escribe tu destino y elígelo de la lista de sugerencias, para que quede el punto exacto.',
           'Toca «Ir hacia allá». Desde ese momento solo te llegan ofertas cuya entrega te deja más cerca de tu destino.',
           'Cuando llegas, el modo se apaga solo. Si cambias de plan, toca «Apagar».',
         ],
         explicacion: [
-          'Puedes encenderlo dos veces al día. El contador vuelve a cero a medianoche, hora de tu ciudad, y la tarjeta te dice cuántos usos te quedan.',
-          'Cada vez que lo enciendes cuenta como un uso, aunque lo apagues antes de llegar.',
+          'El límite predeterminado es de 10 usos diarios y puede variar según el país. El contador vuelve a cero a medianoche, hora de tu ciudad, y la tarjeta te dice cuántos usos te quedan.',
+          'Encenderlo y apagarlo sin aceptar una oferta no gasta usos. Una vez que aceptes la primera, las siguientes no descuentan otro uso mientras siga encendido.',
           'Con el modo encendido te pueden llegar menos ofertas, sobre todo si pocos pedidos van hacia donde vas.',
         ],
       },
@@ -10788,7 +10788,7 @@ const en: SeccionDocs[] = [
         id: 'destination-mode',
         titulo: 'Destination mode: orders on your way home',
         resumen:
-          'Set your destination —home, for example— and Divoox Driver only offers you orders whose drop-off takes you closer. You can use it twice a day, and it turns off on its own when you arrive.',
+          'Set your destination —home, for example— and Divoox Driver only offers you orders whose drop-off takes you closer. It turns off when you arrive. Only the first trip or order you accept each time you turn it on counts.',
         // MOCKUP (BRE-R2): replace with the real Divoox Driver capture in BRE-6b.
         capturas: [
           {
@@ -10808,14 +10808,14 @@ const en: SeccionDocs[] = [
           'When does destination mode turn off?',
         ],
         pasos: [
-          'In Divoox Driver, on Home, find the “Destination mode” card.',
+          'On the Divoox Driver home screen, tap the flag to open Destination mode.',
           'Type your destination and pick it from the suggestions so we have the exact spot.',
           'Tap “Head there.” From then on you only get offers whose drop-off leaves you closer to your destination.',
           'When you arrive, the mode turns off on its own. If your plans change, tap “Turn off.”',
         ],
         explicacion: [
-          'You can turn it on twice a day. The count resets at midnight, your city’s time, and the card shows how many uses you have left.',
-          'Each time you turn it on counts as one use, even if you turn it off before arriving.',
+          'The default is 10 uses per day and may vary by country. The count resets at midnight, your city’s time, and the card shows how many uses you have left.',
+          'Turning it off without accepting an offer does not count. After you accept your first offer, additional offers do not count while the mode stays on.',
           'With the mode on you may get fewer offers, especially when few orders are headed your way.',
         ],
       },
