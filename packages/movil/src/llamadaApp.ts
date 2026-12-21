@@ -13,6 +13,8 @@ export type LlamadaAppDelViaje = {
    * en los países encendidos, para llamarlo con la línea del teléfono cuando el internet no da.
    */
   telefonoOtro?: string | null;
+  /** C-LLAMADA-NUMERO: en este viaje los dos ven el celular del otro (aunque el otro no tenga). */
+  numerosVisibles?: boolean;
 };
 
 /**

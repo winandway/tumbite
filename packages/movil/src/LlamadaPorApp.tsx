@@ -315,7 +315,7 @@ export function LlamadaPorApp({
               {lineaDeEstado(fase, t, ahora)}
             </Text>
             <Text style={{ color: C.gris, fontSize: 14, textAlign: 'center' }}>
-              {numero ? t.porInternet : t.sinNumeros}
+              {numero || llamada?.numerosVisibles ? t.porInternet : t.sinNumeros}
             </Text>
           </View>
           {fase.tipo === 'entrante' ? (

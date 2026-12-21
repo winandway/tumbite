@@ -14,6 +14,11 @@
 >   (`docs/DUENOS-DE-MODULO.md`). Lo que puede esperar pasa a `docs/DESPUES-DE-LA-1.0.md` y no se toma.
 > - El orden sale de `docs/ROADMAP-DIVOOX.md` (plan maestro del 29 oct). Al vaciarse una etapa, se pasa a la siguiente de ese plan.
 
+## Llamadas del viaje: guía de Docs y medición (21 dic 2026, C-LLAMADA-NUMERO) — Venezuela y todos · después de la rama `fase-llamada-numero`
+
+- [ ] [para: desarrollador] Guía pública de Docs «Llamar a tu conductor o a tu pasajero» (cliente y Driver), en español con El Vigía y en inglés con Novi: «Llamar por la app» y, donde está encendido, «Llamar a su número». Tres capturas reales por idioma (botones en el viaje, llamada en curso, pantalla final que ofrece el número). Hoy ninguna guía de Docs explica las llamadas del viaje.
+- [ ] [para: desarrollador] Medir si la llamada por la app suena de verdad: guardar cuánto duró cada llamada contestada (de `app_en_curso` a `app_terminada`) para separar «contestó y habló» de «contestó y se cortó». Hoy solo se sabe que se contestó.
+
 ## Canario: un fallo suelto no es caída, también en SMS y en «te falta» (18 dic 2026, hallazgo de C-CANARIO-WHATSAPP-UN-FALLO) — todos los países · rama nueva desde main
 
 - [ ] [para: desarrollador] El mismo fallo de un solo envío vive en otras dos piezas del canario: `piezas.sms` (`apps/servidor/src/app.ts`, rojo con `ultimoErrorSms`) y `whatsappFalta` (`saludWhatsappFalta` en `apps/servidor/src/whatsappFalta.ts`, rojo con `ultimoErrorWhatsappFalta`). Las dos se ponen en rojo con UN rechazo pasajero del proveedor. Aplicarles el criterio de C-CANARIO-WHATSAPP-UN-FALLO (varias personas distintas seguidas), con prueba en rojo; antes, el dueño del módulo «avisos» contesta si puede esperar a la 1.0.

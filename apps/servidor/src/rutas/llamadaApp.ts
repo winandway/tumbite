@@ -91,6 +91,18 @@ export function paisesLlamadaNumero(db: D1Database): Promise<string[]> {
   return paisesDeConfig(db, CLAVE_LLAMADA_NUMERO, PAISES_LLAMADA_NUMERO_INICIAL);
 }
 
+/** C-LLAMADA-NUMERO: ¿en este viaje se ven los celulares? (viaje activo y país encendido). */
+export async function numerosVisiblesEnViaje(
+  env: Env,
+  db: D1Database,
+  pais: string | null,
+  estado: string,
+) {
+  if (!ESTADOS_LLAMADA.has(estado)) return false;
+  if (env.SITIO_DE_PRUEBAS === 'si') return true;
+  return (await paisesLlamadaNumero(db)).includes(String(pais ?? '').toUpperCase());
+}
+
 /**
  * C-LLAMADA-NUMERO: el celular del otro del viaje (el pasajero que pidió, o el conductor), solo con
  * el viaje activo y el país encendido. Nunca a nadie más que a los dos del viaje.
@@ -100,12 +112,7 @@ export async function telefonoDelOtro(
   db: D1Database,
   v: { operacionId: string; pais: string | null; estado: string; yo: string },
 ): Promise<string | null> {
-  if (!ESTADOS_LLAMADA.has(v.estado)) return null;
-  if (
-    env.SITIO_DE_PRUEBAS !== 'si' &&
-    !(await paisesLlamadaNumero(db)).includes(String(v.pais ?? '').toUpperCase())
-  )
-    return null;
+  if (!(await numerosVisiblesEnViaje(env, db, v.pais, v.estado))) return null;
   const f = await db
     .prepare(
       `SELECT o.cliente_id, o.conductor_id, uc.telefono AS tel_cliente, ur.telefono AS tel_conductor
@@ -181,19 +188,22 @@ export async function llamadaAppDelViaje(
   entrante: { id: string; de: 'cliente' | 'conductor' } | null;
   /** C-LLAMADA-NUMERO: el celular del otro, para llamarlo con la línea del teléfono. */
   telefonoOtro: string | null;
+  /** C-LLAMADA-NUMERO: en este viaje los dos ven el celular del otro (aunque el otro no tenga). */
+  numerosVisibles: boolean;
 }> {
   const telefonoOtro = await telefonoDelOtro(env, db, v).catch((e: unknown) => {
     console.error('llamada al número: no se pudo leer el celular', e);
     return null;
   });
+  const numerosVisibles = await numerosVisiblesEnViaje(env, db, v.pais, v.estado);
   if (!(await llamadaAppDisponible(env, db, v.pais, v.estado)))
-    return { disponible: false, entrante: null, telefonoOtro };
+    return { disponible: false, entrante: null, telefonoOtro, numerosVisibles };
   const f = await ultimaLlamada(db, v.operacionId);
   const entrante =
     f && f.de_usuario !== v.yo && estadoVisible(f) === ESTADO_LLAMADA_APP.llamando
       ? { id: f.id, de: f.de_rol }
       : null;
-  return { disponible: true, entrante, telefonoOtro };
+  return { disponible: true, entrante, telefonoOtro, numerosVisibles };
 }
 
 const base64url = (bytes: Uint8Array) =>
@@ -485,6 +495,8 @@ llamadaApp.post('/viajes/:id/llamada-numero', async (c) => {
     .first<{ cliente_id: string; conductor_id: string | null; estado: string }>();
   if (!v || (u.id !== v.cliente_id && u.id !== v.conductor_id))
     throw new ErrorDatos('Ese viaje no existe.', undefined, 404);
+  // Un toque que llega tarde (viaje ya terminado) no se cuenta: el conteo es de viajes activos.
+  if (!ESTADOS_LLAMADA.has(v.estado)) return c.json({ ok: false });
   await db
     .prepare(
       'INSERT INTO llamadas_viaje (id, operacion_id, de_usuario, de_rol, estado, estado_viaje) VALUES (?, ?, ?, ?, ?, ?)',
