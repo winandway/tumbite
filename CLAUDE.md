@@ -387,6 +387,16 @@ La auditoría de seguridad cubre servidor, panel y compartido; los avisos de las
 - Divoox (clientes) y Merchant: la versión aprobada pasa a ser la ÚLTIMA (aviso y tarjeta) en el mismo momento; la mínima se sube cuando su pantalla obligatoria sepa esperar un pedido en curso.
 - Origen: del 18 al 21 de diciembre se aprobaron seis versiones de Driver y la mínima se quedó en la 0.1.115, porque se ponía a mano. Más de 400 conductores siguieron con versiones viejas sin ningún aviso, y los grupos se llenaron de quejas.
 
+## LOS MAPAS SE PRUEBAN EN VIVO AQUÍ ANTES DE LANZARLOS (REGLA PRINCIPAL, Richard, 21 dic 2026)
+
+> Sus palabras: _«ese mapa hay que probarlo, nosotros lo tenemos que probar en vivo. Y ese ha sido el error de esta aplicación, que nosotros dejamos que otros prueben en otro país sin probar aquí nada… los mapas, todos los probamos acá, hacemos videos, lo analizamos nosotros mismos y hasta que no estemos seguros de que funciona, entonces ahí vemos qué es lo que hay que actualizar y lanzamos las versiones»_.
+
+- Todo cambio de mapa (navegación, cámara, rumbo, ruta, puntero, oferta con mapa, en Driver y en las demás apps) se prueba EN VIVO en Novi, manejando, con el teléfono de Richard, antes de darlo por bueno. El emulador y las pruebas automáticas son el paso previo, no la prueba.
+- Cada prueba en la calle se graba en video. El video lo analizamos nosotros (cuadro por cuadro si hace falta) y lo que salga mal se arregla y se vuelve a probar.
+- Ninguna versión con cambios de mapa se da por buena ni se anuncia a los conductores de otros países mientras no estemos seguros aquí. Los conductores de Venezuela no son los probadores.
+- La carrera de prueba se la prepara la IA (pasajero de prueba, en efectivo, sin cobro real), pero sale cuando Richard dice que está listo, no sola.
+- Excepción a «todo cambio de una app va a la tienda el mismo día» (regla de abajo): un cambio de mapa espera la prueba en vivo. Los demás cambios siguen esa regla.
+
 ## REGLA ESTRICTA (Richard, 1 dic 2026): todo cambio de una app va a la tienda EL MISMO DÍA
 
 - Lo que se haga en Driver, Divoox o Merchant se compila y se manda a revisión de la tienda de inmediato, el mismo día, con el APTO del auditor-tiendas. No se espera a «probarla afuera» ni a que Richard lo pida.
