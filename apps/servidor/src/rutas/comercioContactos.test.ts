@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { mundo } from '../pruebas/ayuda';
 import type { Env } from '../env';
 import { usarTransporteCorreo } from '../correo';
@@ -6,6 +6,7 @@ import { olvidarErrorSmsMasivo } from '../smsMasivo';
 import { olvidarNumeroOficial } from '../whatsapp';
 import {
   CANAL_RECORDATORIO,
+  esHoraDeRecordar,
   MAX_RECORDATORIOS,
   recordarContactosComercios,
 } from '../comercioContactos';
@@ -82,6 +83,7 @@ function simular() {
   return { plantillas, sms, correos };
 }
 afterEach(() => {
+  vi.useRealTimers();
   vi.unstubAllGlobals();
   usarTransporteCorreo(null);
   olvidarNumeroOficial();
@@ -186,6 +188,29 @@ describe('C-COMERCIO-CONTACTOS · el comercio confirma su celular y su correo', 
 });
 
 describe('C-COMERCIO-CONTACTOS · el recordatorio amable a los comercios sin confirmar', () => {
+  // En horario de oficina (las 15 UTC son las 11 de la mañana en Venezuela). Solo se finge `Date`: los
+  // tiempos de la base siguen con su reloj.
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2026-12-21T15:00:00Z'));
+  });
+
+  it('solo en horario de oficina: de madrugada no lee ni manda nada', async () => {
+    const { plantillas } = simular();
+    const m = mundo(ENV, PRODUCCION);
+    await aprobada(m);
+    const c = await registrarComercio(m, '+13055557040');
+    await envejecer(m, c.id);
+    for (const hora of ['03:00', '12:30', '21:30']) {
+      vi.setSystemTime(new Date(`2026-12-21T${hora}:00Z`));
+      expect(esHoraDeRecordar(), hora).toBe(false);
+      expect(await recordarContactosComercios(envDe(m), m.DB)).toEqual([]);
+    }
+    expect(plantillas).toEqual([]);
+    vi.setSystemTime(new Date('2026-12-21T13:00:00Z'));
+    expect(await recordarContactosComercios(envDe(m), m.DB)).toHaveLength(1);
+  });
+
   it('sale WhatsApp con el botón a su panel y correo con el enlace; uno al día y tres en total', async () => {
     const { plantillas, correos } = simular();
     const m = mundo(ENV, PRODUCCION);

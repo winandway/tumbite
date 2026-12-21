@@ -16,7 +16,7 @@ import { mandarEnlaceVerificar } from './verificarCelularEnlace';
  * La regla ahora:
  * - El comercio (nuevo o de antes) confirma su celular Y su correo antes de entrar a su panel, en la web
  *   y en la app Merchant (`telefonoVuelta.ts`, `estadoCorreoCuenta`, `PuertaCorreoWeb`).
- * - Este recordatorio, una vez por hora, le escribe al comercio que todavía no confirmó los dos: por
+ * - Este recordatorio, una vez por hora y solo en horario de oficina, le escribe al comercio que todavía no confirmó los dos: por
  *   WhatsApp el enlace «confirma tu celular» (plantilla de utilidad ya aprobada) y por correo el enlace
  *   de confirmar el correo, en un tono amable. Como mucho UNO cada 24 horas y TRES en total por
  *   comercio, nunca en su primera hora (tiene tiempo de hacerlo solo), nunca a cuentas internas, de
@@ -30,6 +30,15 @@ export const MAX_RECORDATORIOS = 3;
 export const MINUTOS_ANTES_DEL_PRIMERO = 60;
 /** Comercios por vuelta (una vuelta por hora). */
 export const POR_VUELTA = 10;
+/**
+ * Solo en horario de oficina: de 13 a 20 UTC (9:00 a 16:59 en Venezuela, 8:00 a 15:59 en Miami). Nadie
+ * recibe un recordatorio de madrugada, y la tarea no se suma a las vueltas de las 12 y las 21 UTC, en
+ * las que el vigilante de la tasa ya lee (C-AVISOS-EQUIPO-LECTURAS). Fuera de esas horas no lee nada.
+ */
+export const HORA_UTC_DESDE = 13;
+export const HORA_UTC_HASTA = 20;
+export const esHoraDeRecordar = (ahora = new Date()) =>
+  ahora.getUTCHours() >= HORA_UTC_DESDE && ahora.getUTCHours() <= HORA_UTC_HASTA;
 
 /** Los comercios a los que hoy les toca un recordatorio. En SQL, alias `u`. */
 export const SQL_COMERCIO_POR_RECORDAR = `u.rol = 'restaurante' AND u.activo = 1
@@ -128,6 +137,7 @@ export async function recordarContactosComercios(
   env: Env,
   db: D1Database,
 ): Promise<ResultadoRecordatorio[]> {
+  if (!esHoraDeRecordar()) return [];
   const { results } = await db
     .prepare(
       `SELECT u.id, u.nombre, u.correo, u.idioma,
