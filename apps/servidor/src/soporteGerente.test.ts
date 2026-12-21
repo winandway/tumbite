@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { PERMISO_SOPORTE, permisoGerente } from '@tumbite/compartido';
 import { PIN_PRUEBA, type Mundo, mundo } from './pruebas/agentesMundo';
 import { EL_VIGIA } from './pruebas/comidaVe';
@@ -109,6 +109,7 @@ describe('C-SOPORTE-GERENTE: el permiso', () => {
     for (const [metodo, ruta, cuerpo] of [
       ['GET', 'support'],
       ['GET', `support/${persona}`],
+      ['GET', `support/${persona}/media/m1`],
       ['POST', `support/${persona}/reply`, { texto: 'Hola' }],
       ['POST', `support/${persona}/solve`],
     ] as const) {
@@ -127,6 +128,44 @@ describe('C-SOPORTE-GERENTE: el permiso', () => {
 });
 
 describe('C-SOPORTE-GERENTE: la bandeja', () => {
+  it('solo descarga bajo demanda en la conversación correcta y rechaza formatos activos', async () => {
+    const { m, a } = await escenario();
+    await encender(m, a.id);
+    const persona = await conversacion(m, { zona: EL_VIGIA.id, canal: 'whatsapp' });
+    const otra = await conversacion(m, { zona: EL_VIGIA.id, canal: 'whatsapp' });
+    await m.DB.prepare(
+      "INSERT INTO soporte_medios_wa(mensaje_id,tipo,media_id) VALUES (?,'audio','solo-servidor')",
+    )
+      .bind(persona + '-m1')
+      .run();
+    const media = await import('./whatsappMedia');
+    const archivo = vi
+      .spyOn(media, 'bajarMediaWhatsapp')
+      .mockResolvedValue({ mime: 'audio/ogg; codecs=opus', bytes: new Uint8Array([1, 2]) });
+    try {
+      const hilo = await m.como(a.cookie, 'GET', 'support/' + persona);
+      expect(hilo.datos.mensajes[0].medio).toBe('audio');
+      expect(JSON.stringify(hilo.datos)).not.toContain('solo-servidor');
+      const abrir = (id: string) =>
+        m.e.m.crudo('/datos/agent/support/' + id + '/media/' + persona + '-m1', {
+          method: 'GET',
+          headers: { cookie: a.cookie },
+        });
+      expect((await abrir(otra)).status).toBe(404);
+      expect(archivo).not.toHaveBeenCalled();
+      const r = await abrir(persona);
+      expect(r.status).toBe(200);
+      expect(r.headers.get('content-type')).toContain('audio/ogg');
+      expect(r.headers.get('cache-control')).toContain('no-store');
+      expect(Array.from(new Uint8Array(await r.arrayBuffer()))).toEqual([1, 2]);
+      archivo.mockResolvedValueOnce({ mime: 'text/html', bytes: new Uint8Array([1]) });
+      expect((await abrir(persona)).status).toBe(415);
+      archivo.mockResolvedValueOnce(null);
+      expect((await abrir(persona)).status).toBe(410);
+    } finally {
+      archivo.mockRestore();
+    }
+  });
   it('ve SOLO lo de su ciudad que necesita a una persona, también por la ciudad de la cuenta', async () => {
     const { m, a } = await escenario();
     await encender(m, a.id);
@@ -141,6 +180,7 @@ describe('C-SOPORTE-GERENTE: la bandeja', () => {
     expect(ids).not.toContain(ajena);
     expect(ids).not.toContain(sinCiudad);
     expect(r.datos.esperando).toBe(2);
+    expect((await m.como(a.cookie, 'GET', `support/${ajena}/media/${ajena}-m1`)).estado).toBe(404);
     // Ni la cabecera de zona ni la ruta abren otra ciudad.
     const otra = await m.e.m.llamar('GET', `/datos/agent/support/${ajena}`, undefined, undefined, {
       cookie: a.cookie,

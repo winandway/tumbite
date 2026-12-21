@@ -330,12 +330,16 @@ function Tarjeta({
 }
 
 export function Recargas({
+  alVender,
+  alPerfil,
   idioma,
   dinero,
   alCambiar,
 }: {
   idioma: Idioma;
   dinero: (c: number) => string;
+  alVender?: () => void;
+  alPerfil?: () => void;
   /** Para bajar el número de la pestaña al atender una. */
   alCambiar?: () => void;
 }) {
@@ -356,6 +360,41 @@ export function Recargas({
   return (
     <section data-testid="agente-recargas">
       <h1>{t.titulo}</h1>
+      <article className="agente-op-bloque">
+        <h2>{idioma === 'en' ? 'Direct top-up' : 'Recarga directa'}</h2>
+        <p>
+          {idioma === 'en'
+            ? 'If the driver already submitted a payment below, review it there to avoid crediting twice. Otherwise, look up the driver by phone or invitation code, verify their identity and amount, then confirm receipt of payment with your PIN.'
+            : 'Si el conductor ya reportó el pago abajo, revísalo allí para evitar una doble recarga. Si no, búscalo por celular o código de invitación, verifica su identidad y el monto. Confirma con tu PIN solo después de recibir el dinero.'}
+        </p>
+        {alPerfil && (
+          <p>
+            {idioma === 'en'
+              ? 'Complete your payment details in My profile before selling.'
+              : 'Antes de vender, completa tus datos de cobro en Mi perfil.'}
+            <button type="button" className="boton secundario" onClick={alPerfil}>
+              {idioma === 'en' ? 'My profile' : 'Mi perfil'}
+            </button>
+          </p>
+        )}
+        {alVender && !alPerfil ? (
+          <button className="boton" type="button" onClick={alVender}>
+            {idioma === 'en' ? 'Sell balance' : 'Vender saldo'}
+          </button>
+        ) : alPerfil ? null : (
+          <p className="pista">
+            {idioma === 'en'
+              ? 'Direct sales are unavailable. Contact Divoox.'
+              : 'La venta directa no está activa. Contacta a Divoox.'}
+          </p>
+        )}
+        <p className="pista">
+          {idioma === 'en'
+            ? 'The top-up code in the app comes from an authorized sales point. Direct sales need no code.'
+            : 'El código de recarga de la app lo entrega un punto de venta autorizado. La venta directa no genera ni requiere ese código.'}
+        </p>
+      </article>
+      <h2>{idioma === 'en' ? 'Reported payments' : 'Pagos reportados'}</h2>
       <p className="pista">{t.intro}</p>
       {ok ? (
         <p className="agente-aviso exito" role="status">

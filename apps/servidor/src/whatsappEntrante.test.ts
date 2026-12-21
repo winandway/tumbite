@@ -177,6 +177,17 @@ describe('C-WHATSAPP-ENTRANTE', () => {
     expect(salidas).toHaveLength(1);
   });
 
+  it('muestra la reacción y la ubicación sin el aviso genérico', async () => {
+    const s = await escenario();
+    simularMeta();
+    await s.entra([
+      { id: 'wamid.react', type: 'reaction', reaction: { emoji: '👍' } },
+      { id: 'wamid.loc', type: 'location', location: { latitude: 0, longitude: -2.5 } },
+    ]);
+    const h = JSON.stringify(await s.hilo());
+    expect(h).toContain('👍');
+    expect(h).toContain('0, -2.5');
+  });
   it('FOTO o AUDIO: se anota qué mandó, sin descargar nada', async () => {
     const s = await escenario();
     const salidas = simularMeta();
@@ -186,6 +197,7 @@ describe('C-WHATSAPP-ENTRANTE', () => {
     ]);
     const textos = (await s.hilo()).filter((x) => x.autor === 'persona').map((x) => x.texto);
     expect(textos).toEqual(['(mandó una foto)', '(mandó un audio)']);
+    expect(await s.contar('soporte_medios_wa')).toBe(2);
     // Ninguna llamada para bajar el archivo (solo el aviso fijo que sale una vez).
     expect(salidas.every((x) => x.tipo === 'text')).toBe(true);
   });

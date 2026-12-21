@@ -81,6 +81,7 @@ function servidor(permisos: Record<string, boolean> | undefined) {
               texto: 'Necesito ayuda con mi cuenta',
               fecha: '2026-12-13 15:00:00',
               adjunto: false,
+              medio: 'audio',
             },
           ],
           casos: [{ id: 'k1', resumen: 'No puede entrar a su cuenta', motivo: 'ayuda', fecha: '' }],
@@ -130,6 +131,7 @@ describe('C-SOPORTE-GERENTE: la pestaña «Soporte»', () => {
     );
     await userEvent.click(screen.getByTestId('soporte-conversacion'));
     await screen.findByTestId('soporte-hilo');
+    expect(screen.getByRole('button', { name: 'Abrir audio' })).toBeTruthy();
     expect(screen.getByText(TEXTOS_SOPORTE.es.por('WhatsApp'))).toBeTruthy();
     await userEvent.type(screen.getByTestId('soporte-texto'), 'Ya revisé tu cuenta.');
     await userEvent.click(screen.getByTestId('soporte-enviar'));

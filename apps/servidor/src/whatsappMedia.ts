@@ -3,7 +3,7 @@ import { baseMeta } from './whatsappFalta';
 
 /**
  * C-CAMILA-DOCUMENTOS (1 dic 2026) — todos los países. Baja de Meta la foto (o el PDF) que alguien mandó
- * por WhatsApp, SOLO cuando Camila se la pidió para su verificación (cédula, fotos del vehículo). Dos
+ * por WhatsApp para verificación o a pedido de soporte autorizado. Dos
  * pasos de la Cloud API: el id del archivo da una dirección temporal y esa dirección, con el mismo token,
  * da los bytes. Tope de 5 MB (el de los documentos del vehículo); nada se guarda fuera de la verificación.
  */
@@ -20,6 +20,7 @@ export async function bajarMediaWhatsapp(
     : VERSION_META;
   const auth = { authorization: `Bearer ${env.META_WHATSAPP_TOKEN}` };
   const info = await fetch(`${baseMeta(env)}/${version}/${mediaId}`, {
+    redirect: 'error',
     headers: auth,
     signal: AbortSignal.timeout(10_000),
   });
@@ -42,9 +43,33 @@ export async function bajarMediaWhatsapp(
     (/(^|\.)fbsbx\.com$/.test(destino.hostname) || /(^|\.)facebook\.com$/.test(destino.hostname));
   const local = new URL(baseMeta(env)).hostname === destino.hostname;
   if (!deMeta && !local) return null;
-  const archivo = await fetch(destino, { headers: auth, signal: AbortSignal.timeout(20_000) });
+  const archivo = await fetch(destino, {
+    redirect: 'error',
+    headers: auth,
+    signal: AbortSignal.timeout(20_000),
+  });
   if (!archivo.ok) return null;
-  const bytes = new Uint8Array(await archivo.arrayBuffer());
+  if (!archivo.body || Number(archivo.headers.get('content-length')) > TOPE_MEDIA_BYTES)
+    return null;
+  const lector = archivo.body.getReader();
+  const partes: Uint8Array[] = [];
+  let total = 0;
+  for (;;) {
+    const r = await lector.read();
+    if (r.done) break;
+    total += r.value.byteLength;
+    if (total > TOPE_MEDIA_BYTES) {
+      await lector.cancel();
+      return null;
+    }
+    partes.push(r.value);
+  }
+  const bytes = new Uint8Array(total);
+  let inicio = 0;
+  for (const parte of partes) {
+    bytes.set(parte, inicio);
+    inicio += parte.byteLength;
+  }
   if (!bytes.byteLength || bytes.byteLength > TOPE_MEDIA_BYTES) return null;
   return { bytes, mime: String(d.mime_type ?? '') };
 }
