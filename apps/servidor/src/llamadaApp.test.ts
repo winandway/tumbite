@@ -402,8 +402,8 @@ describe('C-LLAMADA-APP', () => {
     expect(JSON.parse(String(aud?.despues_json))).toEqual({ paises: [] });
 
     // Tocar «Llamar a su número» queda anotado (solo los dos del viaje).
-    const marcar = (token: string) =>
-      e.m.llamar('POST', `/datos/viajes/${e.id}/llamada-numero`, {}, token);
+    const marcar = (token: string, cuerpo: Record<string, unknown> = {}) =>
+      e.m.llamar('POST', `/datos/viajes/${e.id}/llamada-numero`, cuerpo, token);
     expect((await marcar(e.intruso.token)).estado).toBe(404);
     const marcado = await marcar(e.cond.token);
     expect(marcado.estado).toBe(200);
@@ -414,7 +414,11 @@ describe('C-LLAMADA-APP', () => {
       .bind(e.id)
       .all();
     expect(fila.results).toEqual([{ de_rol: 'conductor', estado: 'numero_marcado' }]);
+    // C-LLAMAR-OPCIONES: WhatsApp se anota aparte; un «via» desconocido no entra.
+    expect((await marcar(e.cliente.token, { via: 'whatsapp' })).estado).toBe(200);
+    expect((await marcar(e.cliente.token, { via: 'telegram' })).estado).toBe(400);
     const despues = await e.m.llamar('GET', '/datos/admin/llamada-app', undefined, e.admin.token);
     expect(despues.datos.alNumero24h).toBe(1);
+    expect(despues.datos.alWhatsapp24h).toBe(1);
   });
 });

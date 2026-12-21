@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Linking, Pressable, Vibration, View } from 'react-native';
+import { Linking, Platform, Pressable, Vibration, View } from 'react-native';
 // El WebRTC nativo de LiveKit se pone al cargar el audio, antes de usar livekit-client.
 import { empezarAudio, hayAltavoz, terminarAudio, usarAltavoz } from './audioLlamada';
 import { Room, RoomEvent } from 'livekit-client';
@@ -12,7 +12,10 @@ import {
   type FaseLlamada,
   type FinLlamada,
   type LlamadaAppDelViaje,
+  type OpcionLlamada,
   FINES_CON_NUMERO,
+  enlaceWhatsApp,
+  opcionesDeLlamada,
   faseAlCambiarEntrante,
   esFalloDeMicrofono,
   finSegunServidor,
@@ -231,17 +234,51 @@ export function LlamadaPorApp({
   const numero = llamada?.telefonoOtro ?? null;
   // C-LLAMADA-NUMERO: el marcador del teléfono primero (sirve sin internet); el aviso al servidor
   // va después y, si no hay señal, se pierde sin estorbar la llamada.
-  const llamarAlNumero = () => {
+  const [verOpciones, setVerOpciones] = useState(false);
+  const llamarAlCerrar = useRef(false);
+  const opciones = opcionesDeLlamada(llamada);
+  // C-LLAMADA-NUMERO y C-LLAMAR-OPCIONES: el marcador o WhatsApp se abren primero (sirven sin la
+  // señal de Divoox); el aviso al servidor va después y, si no hay internet, se pierde sin estorbar.
+  const abrirFuera = (via: 'linea' | 'whatsapp') => {
     if (!numero) return;
     setFase({ tipo: 'nada' });
-    void Linking.openURL(`tel:${numero}`).catch((e: unknown) =>
-      console.error('llamada al número: no se abrió el marcador', e),
+    setVerOpciones(false);
+    const url = via === 'linea' ? `tel:${numero}` : enlaceWhatsApp(numero);
+    void Linking.openURL(url).catch((e: unknown) =>
+      console.error(`llamada por ${via}: no se abrió`, e),
     );
-    void api.pedir('POST', `/datos/viajes/${viajeId}/llamada-numero`, {}).catch(() => undefined);
+    void api
+      .pedir('POST', `/datos/viajes/${viajeId}/llamada-numero`, { via })
+      .catch(() => undefined);
   };
+  const elegir = (o: OpcionLlamada) => {
+    if (o === 'app') {
+      setVerOpciones(false);
+      // En el iPhone, un Modal que se abre mientras otro se cierra a veces no se ve: la pantalla de la
+      // llamada se abre cuando la lista ya se fue (Android no tiene onDismiss: espera lo que dura).
+      if (Platform.OS === 'ios') llamarAlCerrar.current = true;
+      else setTimeout(() => void llamar(), 350);
+    } else abrirFuera(o);
+  };
+  // Cada opción con su texto y su ícono (sin índices sueltos: la lista es cerrada).
+  const verOpcion = (o: OpcionLlamada): { titulo: string; detalle: string; icono: NombreIcono } =>
+    o === 'app'
+      ? { ...t.opcion.app, icono: 'call-outline' }
+      : o === 'linea'
+        ? { ...t.opcion.linea, icono: 'keypad-outline' }
+        : { ...t.opcion.whatsapp, icono: 'logo-whatsapp' };
   return (
     <>
-      {llamada?.disponible ? (
+      {opciones.length > 1 ? (
+        <Boton
+          texto={t.llamarGeneral}
+          secundario
+          icono="call-outline"
+          testID="viaje-llamar-opciones"
+          cargando={fase.tipo === 'saliente' && !fase.id}
+          alTocar={() => setVerOpciones(true)}
+        />
+      ) : opciones[0] === 'app' ? (
         <Boton
           texto={t.llamar}
           secundario
@@ -252,23 +289,102 @@ export function LlamadaPorApp({
         />
       ) : null}
       {numero ? (
-        <View style={{ gap: 4 }}>
-          <Boton
-            texto={t.llamarNumero}
-            secundario
-            icono="keypad-outline"
-            testID="viaje-llamar-numero"
-            alTocar={llamarAlNumero}
-          />
-          <Text
-            testID="viaje-numero-otro"
-            selectable
-            style={{ color: C.gris, fontSize: 14, textAlign: 'center' }}
-          >
-            {t.suNumero(telefonoVisible(numero))}
-          </Text>
-        </View>
+        <Text
+          testID="viaje-numero-otro"
+          selectable
+          style={{ color: C.gris, fontSize: 14, textAlign: 'center' }}
+        >
+          {t.suNumero(telefonoVisible(numero))}
+        </Text>
       ) : null}
+      {/* C-LLAMAR-OPCIONES: la lista de formas de llamar, como la de mapas. Si una falla, la otra. */}
+      <Modal
+        visible={verOpciones}
+        transparent
+        animationType="slide"
+        testID="llamar-opciones"
+        onRequestClose={() => setVerOpciones(false)}
+        onDismiss={() => {
+          if (!llamarAlCerrar.current) return;
+          llamarAlCerrar.current = false;
+          void llamar();
+        }}
+      >
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={t.cancelar}
+          onPress={() => setVerOpciones(false)}
+          style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.45)', justifyContent: 'flex-end' }}
+        >
+          <Pressable
+            onPress={() => undefined}
+            style={{
+              backgroundColor: '#FFFFFF',
+              borderTopLeftRadius: 20,
+              borderTopRightRadius: 20,
+              paddingHorizontal: 20,
+              paddingTop: 20,
+              paddingBottom: 32,
+              gap: 6,
+            }}
+          >
+            <Text
+              accessibilityRole="header"
+              style={{ fontSize: 20, fontWeight: '700', color: C.secundario }}
+            >
+              {t.comoLlamar}
+            </Text>
+            <Text style={{ fontSize: 15, color: C.gris, marginBottom: 8 }}>
+              {numero ? `${titulo} · ${telefonoVisible(numero)}` : titulo}
+            </Text>
+            {opciones.map((o) => {
+              const v = verOpcion(o);
+              return (
+                <Pressable
+                  key={o}
+                  testID={`llamar-opcion-${o}`}
+                  accessibilityRole="button"
+                  accessibilityLabel={`${v.titulo}. ${v.detalle}`}
+                  onPress={() => elegir(o)}
+                  style={{
+                    flexDirection: 'row',
+                    alignItems: 'center',
+                    gap: 14,
+                    paddingVertical: 14,
+                    borderBottomWidth: 1,
+                    borderBottomColor: '#E6E7EA',
+                  }}
+                >
+                  <View
+                    style={{
+                      width: 44,
+                      height: 44,
+                      borderRadius: 22,
+                      backgroundColor: o === 'whatsapp' ? '#25D366' : C.secundario,
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                    }}
+                  >
+                    <Icono nombre={v.icono} tamano={22} color="#FFFFFF" />
+                  </View>
+                  <View style={{ flex: 1 }}>
+                    <Text style={{ fontSize: 17, fontWeight: '600', color: C.secundario }}>
+                      {v.titulo}
+                    </Text>
+                    <Text style={{ fontSize: 14, color: C.gris }}>{v.detalle}</Text>
+                  </View>
+                </Pressable>
+              );
+            })}
+            <Boton
+              texto={t.cancelar}
+              secundario
+              testID="llamar-opciones-cancelar"
+              alTocar={() => setVerOpciones(false)}
+            />
+          </Pressable>
+        </Pressable>
+      </Modal>
       <Modal
         visible={abierta}
         transparent={false}
@@ -379,12 +495,21 @@ export function LlamadaPorApp({
             </View>
           ) : fase.tipo === 'fin' && numero && FINES_CON_NUMERO.has(fase.motivo) ? (
             // C-LLAMADA-NUMERO: la llamada por internet no se pudo; se ofrece la línea del teléfono.
-            <Boton
-              texto={t.llamarNumero}
-              icono="keypad-outline"
-              testID="llamada-app-llamar-numero"
-              alTocar={llamarAlNumero}
-            />
+            <View style={{ gap: 12 }}>
+              <Boton
+                texto={t.llamarNumero}
+                icono="keypad-outline"
+                testID="llamada-app-llamar-numero"
+                alTocar={() => abrirFuera('linea')}
+              />
+              <Boton
+                texto={t.opcion.whatsapp.titulo}
+                secundario
+                icono="logo-whatsapp"
+                testID="llamada-app-whatsapp"
+                alTocar={() => abrirFuera('whatsapp')}
+              />
+            </View>
           ) : (
             <View />
           )}

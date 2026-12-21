@@ -34,6 +34,7 @@ function montar(puede = true) {
       contestadas24h: 3,
       paisesNumero,
       alNumero24h: 2,
+      alWhatsapp24h: 5,
     });
   });
   render(
@@ -80,7 +81,7 @@ describe('C-LLAMADA-APP: la llamada por la app en Configuración', () => {
     expect(ve).toBeChecked();
     expect(screen.getByTestId('llamada-numero-US')).not.toBeChecked();
     expect(
-      screen.getByText('Últimas 24 horas: 2 veces tocaron «Llamar a su número»'),
+      screen.getByText('Últimas 24 horas: 2 llamadas con la línea y 5 por WhatsApp'),
     ).toBeInTheDocument();
     await userEvent.click(ve);
     expect(puts).toEqual([{ paisesNumero: [] }]);
