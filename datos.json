@@ -1,7 +1,7 @@
 {
-  "actualizado": "2026-12-21 09:10",
+  "actualizado": "2026-12-21 09:55",
   "version": "fe71f3f",
-  "ahora": "Driver 0.1.155 ya está publicada en Google Play: el mapa sigue al carro y ningún botón queda bajo la barra. Sigue la entrada de la rama a main en el próximo tren.",
+  "ahora": "Driver 0.1.155 ya es la versión obligatoria: quien tenga una más vieja ve la pantalla de actualizar al terminar su viaje. El servidor ahora sube solo la versión nueva cuando Google la aprueba.",
   "proximo": "Cuando Google apruebe la 0.1.151 de Driver: confirmarla publicada. Después, la entrada por primera vez más simple (dar los permisos y caer directo en el mapa), iPhone con las mismas pantallas, las capturas de Docs y de la web con el mapa nuevo, la distancia por país en la app del cliente y la propuesta del carrito como marca del conductor.",
   "esperando": [
     {
@@ -591,6 +591,11 @@
     }
   ],
   "bitacora": [
+    {
+      "fecha": "2026-12-21",
+      "titulo": "Actualizar Driver vuelve a ser obligatorio",
+      "texto": "Todos los países, app Driver. La versión mínima estaba quieta en la 0.1.115 desde el 18 de diciembre, porque se ponía a mano y nadie la subió. Ya está en la 0.1.155 y el aviso les llega a los conductores. De ahora en adelante, el servidor sube sola la versión cuando cinco personas ya la usan."
+    },
     {
       "fecha": "2026-12-21",
       "titulo": "Driver 0.1.155 publicada en Google Play",
