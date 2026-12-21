@@ -106,6 +106,10 @@ export function MapaViaje({
     alSoltar();
   };
 
+  const relleno = useMemo(
+    () => ({ top: margen.arriba, right: 0, bottom: margen.abajo, left: 0 }),
+    [margen.arriba, margen.abajo],
+  );
   const centro = yo ?? punto;
   const colorPunto = tipo === 'destino' ? ROJO : NEGRO;
   // De noche la línea va en blanco (el negro no se vería sobre el mapa oscuro).
@@ -123,7 +127,10 @@ export function MapaViaje({
           zoom: ZOOM_MANEJANDO,
           altitude: altitudDeZoom(ZOOM_MANEJANDO),
         }}
-        mapPadding={{ top: margen.arriba, right: 0, bottom: margen.abajo, left: 0 }}
+        // C-VIAJE-MAPA-COMPLETO: los márgenes van SOLO con el mapa ya cargado. En Android la librería
+        // llama a `GoogleMap.setPadding` apenas recibe la propiedad y, si el mapa de Google todavía no
+        // existe, la app se cierra (visto el 20 dic 2026 en el emulador al aceptar un viaje).
+        mapPadding={listo ? relleno : undefined}
         onMapReady={() => {
           setListo(true);
           vista.listo();

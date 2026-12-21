@@ -45,6 +45,13 @@ describe('C-VIAJE-MAPA-COMPLETO · la pantalla del viaje es el mapa', () => {
     expect(mapa).toContain('<MarcaIsotipo');
   });
 
+  it('los márgenes del mapa esperan a que el mapa cargue (antes cerraba la app en Android)', () => {
+    // La librería llama a GoogleMap.setPadding al recibir la propiedad; sin mapa todavía, es un cierre.
+    expect(mapa).toContain('mapPadding={listo ? relleno : undefined}');
+    expect(mapa).not.toMatch(/mapPadding=\{\{/);
+    expect(mapa).toMatch(/onMapReady=\{\(\) => \{\s*setListo\(true\);/);
+  });
+
   it('solo el punto de la etapa: recogida en negro, destino en rojo; la línea por las calles, recortada', () => {
     expect(viaje).toContain('const tipoPunto = encuadreDeEtapa({');
     expect(mapa).toContain('testID={`viaje-mapa-punto-${tipo}`}');
