@@ -176,6 +176,7 @@ commit regenera este índice solo (C-CANDADOS-UN-ARCHIVO).
 - [C-CAMILA-REDES-VIDEOS](docs/candados/C-CAMILA-REDES-VIDEOS.md) · C-CAMILA-REDES-VIDEOS, C-CATALOGO-VIDEOS, C-CAMILA-IDIOMA-DEL-MENSAJE y C-SIN-STARTUP (30 nov 2026, orden de Richard por Gerencia) — todos los países · compartido, servidor y web
 - [C-CAMILA-REGALO-CLIENTE](docs/candados/C-CAMILA-REGALO-CLIENTE.md) · C-CAMILA-REGALO-CLIENTE · Camila contesta «no recibí mi regalo» con el estado real de la cuenta y de su ciudad (9 dic 2026) — todos los países, Venezuela primero
 - [C-CAMILA-REPORTE-CONVERSADO](docs/candados/C-CAMILA-REPORTE-CONVERSADO.md) · C-CAMILA-REPORTE-CONVERSADO — el reporte de fallo es una conversación, no un guion (19 nov 2026, Richard) — todos los países
+- [C-CAMILA-RESOLUCION](docs/candados/C-CAMILA-RESOLUCION.md) · C-CAMILA-RESOLUCION · Resolver antes de escalar
 - [C-CAMILA-TICKETS](docs/candados/C-CAMILA-TICKETS.md) · C-CAMILA-TICKETS y C-CAMILA-ENLACES-APPS · Camila contesta sola lo frecuente de los tickets, con el enlace de SU app y SU celular (11 dic 2026, orden urgente de Richard) — todos los países · servidor y panel
 - [C-CAMILA-VISITANTE](docs/candados/C-CAMILA-VISITANTE.md) · C-CAMILA-VISITANTE — el chat sin cuenta se contesta con IA y nunca con «no te entendí» (18 nov 2026, Richard) — todos los países
 - [C-CAMILA](docs/candados/C-CAMILA.md) · C-CAMILA — «Camila Campos», la asistente de soporte de conductores y líderes de equipo (17 nov 2026) — todos los países, primero El Vigía y Tucaní

@@ -202,6 +202,13 @@ function proponer(d: Datos, q: string, a: string) {
   } else if (d.borradores.length < 80)
     d.borradores.push({ ruta, consultas: 1, respuestas: coincide ? 1 : 0 });
 }
+// Evaluar la frase original. Quitar signos primero convertiría preguntas y rechazos en votos.
+export function confirmaResultado(texto: string) {
+  if (!/^[a-záéíóúüñ\s¡!.,]+$/i.test(texto) || texto.includes('...')) return false;
+  return /^(gracias |thanks )?(ya funciona|ya me funciona|ya funciono|ya pude|ya resolvi|ya se soluciono|se soluciono|problema resuelto|me funciono|it worked|it works now|resolved|fixed)( gracias| thanks)?$/.test(
+    normalizar(texto),
+  );
+}
 export function observar(
   m: Motor,
   canal: string,
@@ -220,11 +227,7 @@ export function observar(
     /\b(sigue igual|no funciona|no sirvio|no pude|no se resolvio|still not working|did not work|didn t work)\b/.test(
       r,
     );
-  const exito =
-    !fallo &&
-    /^(gracias |thanks )?(ya funciona|ya me funciona|ya funciono|ya pude|ya resolvi|se soluciono|problema resuelto|me funciono|it worked|it works now|resolved|fixed)( gracias| thanks)?$/.test(
-      r,
-    );
+  const exito = !fallo && confirmaResultado(resultado);
   if (usada) {
     d.usos++;
     if (fallo) d.fallidas++;
@@ -330,7 +333,7 @@ function consulta(ticket: boolean) {
  m.creado_en>=datetime('now','-24 hours') reciente,
  ${
    ticket
-     ? `'ticket' canal,0 reportada, CASE WHEN json_valid(p.datos_json) AND json_extract(p.datos_json,'$.camila.mensajeId')=m.id
+     ? `'ticket' canal,0 reportada, CASE WHEN json_valid(p.datos_json) AND (json_extract(p.datos_json,'$.camila.mensajeId')=m.id OR json_extract(p.datos_json,'$.camila.anterior')=m.id)
  THEN COALESCE(json_extract(p.datos_json,'$.camila.aprendida'),'automatica') END marca`
      : 'm.canal,m.reportado_en IS NOT NULL reportada,m.herramienta marca'
  },
@@ -395,7 +398,7 @@ export async function modoMotor(db: D1Database, modo: Modo) {
 }
 // Dos páginas por minuto propio. Un ciclo nuevo vuelve a evaluar las correcciones y bajas.
 // La marca de avance y los contadores se guardan juntos con control de concurrencia.
-export async function procesar(db: D1Database, responsables = '') {
+export async function procesar(db: D1Database, atender?: () => Promise<void>) {
   const anterior = await estado(db);
   const m = leerMotor(anterior);
   if (m.modo === 'pausa') return;
@@ -404,8 +407,8 @@ export async function procesar(db: D1Database, responsables = '') {
     Date.now() - Date.parse(m.fecha) < 48 * 3600000 &&
     new Date().getUTCMinutes() % 5 === 0
   ) {
+    await atender?.();
     await priorizar(db);
-    await repartir(db, responsables);
   }
   if (m.finChat === -1) {
     if (m.fecha && Date.now() - Date.parse(m.fecha) < 3600000) return;

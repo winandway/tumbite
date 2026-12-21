@@ -267,7 +267,7 @@ import {
 import { enviarCorreo, enviarCorreosAplazados } from '../correo';
 import { cuentasCorreoDia, LOTE_APLAZADOS } from '../correoCupo';
 import { conciliarAyer, depurarFotos } from '../conciliacion';
-import { camilaTicketsAtrasados, crearTicket } from './tickets';
+import { resolverTickets, camilaTicketsAtrasados, crearTicket } from './tickets';
 import { PRESUPUESTO_TICKETS_CAMILA } from '../camila/ticketsCamila';
 import { anotarRechazoConectar, origenDePeticion } from '../rastro';
 import { cobrarViajesTerminados } from '../viajesCobro';
@@ -5017,7 +5017,7 @@ export const TAREAS_RELOJ: readonly TareaReloj[] = [
     escriturasEsperadas: 48,
     correr: async (_env, db) => {
       const { procesar } = await import('../camila/inteligencia');
-      await procesar(db, _env.ADMIN_CORREOS);
+      await procesar(db, () => resolverTickets(_env, db));
     },
   },
   // C-COPIA-A-SU-HORA (F0-9): la copia de la base, a las 08:00 UTC en punto y por partes. Va la
