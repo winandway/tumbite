@@ -152,6 +152,13 @@ export function margenEncuadre(vistaPrevia: boolean, normal: Margen): Margen {
 const LADO = 44;
 /** En Android la imagen es el disco (ver abajo): un poco mayor para que el isotipo se lea igual. */
 const LADO_ANDROID = 48;
+/**
+ * C-ICONO-CHICO-AL-MANEJAR (Richard, 20 dic 2026: «está muy grande… para darle más libertad a la
+ * carretera, para que no tape lo que vaya recorriendo»): en los mapas donde el conductor maneja, la
+ * marca va más pequeña.
+ */
+export const LADO_MARCA_MANEJANDO = 30;
+const LADO_ANDROID_MANEJANDO = 32;
 
 /**
  * La marca del repartidor o conductor: el isotipo de Divoox sobre un disco blanco con borde negro,
@@ -163,12 +170,17 @@ export function MarcaIsotipo({
   fuente,
   apagado = false,
   alCargar,
+  chico = false,
 }: {
   fuente: ImageSourcePropType;
   apagado?: boolean;
+  /** C-ICONO-CHICO-AL-MANEJAR: la marca pequeña de los mapas de manejo de Driver. */
+  chico?: boolean;
   /** C-MARCADOR-ANDROID: la imagen ya cargó (el mapa vuelve a tomar la foto del marcador). */
   alCargar?: () => void;
 }) {
+  const lado = chico ? LADO_MARCA_MANEJANDO : LADO;
+  const ladoAndroid = chico ? LADO_ANDROID_MANEJANDO : LADO_ANDROID;
   if (Platform.OS === 'android')
     // C-MARCADOR-ANDROID (paquete 13): en Android la IMAGEN es el hijo directo del marcador y ella
     // misma pinta el disco (fondo blanco, borde negro, redonda). react-native-maps 1.27.2 solo engancha
@@ -181,9 +193,9 @@ export function MarcaIsotipo({
         testID="mapa-marca-isotipo"
         source={fuente}
         style={{
-          width: LADO_ANDROID,
-          height: LADO_ANDROID,
-          borderRadius: LADO_ANDROID / 2,
+          width: ladoAndroid,
+          height: ladoAndroid,
+          borderRadius: ladoAndroid / 2,
           backgroundColor: '#FFFFFF',
           borderWidth: 2,
           borderColor: '#101010',
@@ -199,9 +211,9 @@ export function MarcaIsotipo({
     <View
       testID="mapa-marca-isotipo"
       style={{
-        width: LADO,
-        height: LADO,
-        borderRadius: LADO / 2,
+        width: lado,
+        height: lado,
+        borderRadius: lado / 2,
         backgroundColor: '#FFFFFF',
         borderWidth: 2,
         borderColor: '#101010',
@@ -218,7 +230,7 @@ export function MarcaIsotipo({
     >
       <Image
         source={fuente}
-        style={{ width: 50, height: 33 }}
+        style={{ width: (50 * lado) / LADO, height: (33 * lado) / LADO }}
         resizeMode="contain"
         // C-MARCADOR-ANDROID: sin el fundido de 300 ms de Android, la foto nunca sale a medio pintar.
         fadeDuration={0}

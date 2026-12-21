@@ -92,3 +92,19 @@ describe('C-MAPA-EN-3D: manejando, el mapa va inclinado', () => {
     expect(viaje).toMatch(/\{\.\.\.coloresMapa\}\s*\/\/[^\n]*\n\s*showsBuildings\n/);
   });
 });
+
+describe('C-ICONO-CHICO-AL-MANEJAR: la marca del conductor no tapa la calle', () => {
+  // Richard, 20 dic 2026: «nuestro isotipo… está muy grande… para darle más libertad a la carretera,
+  // para que no tape lo que vaya recorriendo, ponerlo más pequeño». En rojo antes: 48 de lado.
+  it('en los mapas de manejo de Driver la marca va pequeña (un tercio menos que la de siempre)', () => {
+    const pieza = readFileSync(
+      join(__dirname, '..', '..', '..', '..', 'packages', 'movil', 'src', 'mapaDivoox.tsx'),
+      'utf8',
+    );
+    expect(pieza).toMatch(/export const LADO_MARCA_MANEJANDO = 30;/);
+    expect(pieza).toMatch(/const LADO_ANDROID_MANEJANDO = 32;/);
+    expect(leer('piezas/Mapa.tsx')).toContain('alCargar={vista.listo} chico />');
+    expect(leer('piezas/MapaViaje.tsx')).toContain('alCargar={vista.listo} chico />');
+    expect(leer('piezas/mapaWeb.ts')).toContain('iconSize: [LADO_DRIVER, LADO_DRIVER],');
+  });
+});

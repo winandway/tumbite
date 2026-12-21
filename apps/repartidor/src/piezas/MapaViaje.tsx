@@ -220,8 +220,9 @@ export function MapaViaje({
             >
               <View
                 style={{
-                  width: 84,
-                  height: 84,
+                  // C-ICONO-CHICO-AL-MANEJAR: la punta acompaña a la marca pequeña.
+                  width: 60,
+                  height: 60,
                   alignItems: 'center',
                   transform:
                     Platform.OS === 'ios' ? [{ rotate: `${rumbo - rumboCamara}deg` }] : undefined,
@@ -231,9 +232,9 @@ export function MapaViaje({
                   style={{
                     width: 0,
                     height: 0,
-                    borderLeftWidth: 11,
-                    borderRightWidth: 11,
-                    borderBottomWidth: 20,
+                    borderLeftWidth: 8,
+                    borderRightWidth: 8,
+                    borderBottomWidth: 14,
                     borderLeftColor: 'transparent',
                     borderRightColor: 'transparent',
                     borderBottomColor: NEGRO,
@@ -249,7 +250,7 @@ export function MapaViaje({
               tracksViewChanges={vista.seguir}
               ref={marcador}
             >
-              <MarcaIsotipo fuente={IMG.mascota} alCargar={vista.listo} />
+              <MarcaIsotipo fuente={IMG.mascota} alCargar={vista.listo} chico />
             </Marker>
           </>
         ) : null}

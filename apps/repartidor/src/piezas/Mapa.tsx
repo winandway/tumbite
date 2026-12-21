@@ -321,7 +321,7 @@ export function Mapa({
             tracksViewChanges={vista.seguir}
             ref={marcador}
           >
-            <MarcaIsotipo fuente={IMG.mascota} alCargar={vista.listo} />
+            <MarcaIsotipo fuente={IMG.mascota} alCargar={vista.listo} chico />
           </Marker>
         )}
         {ruta && (
