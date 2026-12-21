@@ -502,7 +502,8 @@ export function PantallaCodigo({
                 right: 0,
                 top: 0,
                 bottom: 0,
-                opacity: 0.02,
+                opacity: 0,
+                color: 'transparent',
                 fontSize: 24,
               }}
             />

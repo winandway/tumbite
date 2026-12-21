@@ -1428,6 +1428,7 @@ commit regenera este índice solo (C-CANDADOS-UN-ARCHIVO).
 - [C-VIAJE-DIRECTO](docs/candados/C-VIAJE-DIRECTO.md) · C-VIAJE-DIRECTO · el pasajero que ya está con su conductor le pide el viaje directo con su código (17 dic 2026, Richard por Gerencia) — todos los países, nace en El Vigía · servidor, Divoox y Driver
 - [C-VIAJE-EN-SU-ESTADO](docs/candados/C-VIAJE-EN-SU-ESTADO.md) · C-VIAJE-EN-SU-ESTADO · el viaje y el pedido viven en el estado donde EMPIEZAN (16 dic 2026, plan territorial V4.1 aprobado por Richard, por Gerencia) — Venezuela · servidor
 - [C-VIAJE-LARGO-A-LA-VISTA](docs/candados/C-VIAJE-LARGO-A-LA-VISTA.md) · C-VIAJE-LARGO-A-LA-VISTA · La oferta avisa en grande un viaje largo y a dónde va (25 nov 2026) — todos los países · app Driver
+- [C-VIAJE-MAPA-COMPLETO](docs/candados/C-VIAJE-MAPA-COMPLETO.md) · C-VIAJE-MAPA-COMPLETO · La pantalla del viaje de Driver es el mapa a pantalla completa (20 dic 2026, orden de Richard) — todos los países · app Driver (Android, iPhone y web) · necesita app nueva de Driver
 - [C-VIAJE-PASOS-REALES](docs/candados/C-VIAJE-PASOS-REALES.md) · C-VIAJE-PASOS-REALES · El conductor no cobra sin haber ido (28 oct 2026, encontrado con REA)
 - [C-VIAJE-PEDIR-CANCELAR](docs/candados/C-VIAJE-PEDIR-CANCELAR.md) · C-VIAJE-PEDIR-CANCELAR · Pedir con cotización de un solo uso y cancelar con la regla del mercado (28 oct 2026)
 - [C-VIAJE-PRECIO-FIJO](docs/candados/C-VIAJE-PRECIO-FIJO.md) · C-VIAJE-PRECIO-FIJO · Tarifa versionada y cotización con precio fijo (28 oct 2026)

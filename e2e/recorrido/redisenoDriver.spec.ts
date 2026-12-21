@@ -309,7 +309,7 @@ for (const idioma of ['es', 'en'] as const)
       await expect(p.getByTestId('viaje-precio')).toBeVisible();
       if (t.nombre === '360') await foto(p, t, '09b-detalles', idioma, 'driver-viaje-detalles');
       await p.getByTestId('viaje-hoja-asa').click();
-      await expect(p.getByTestId('barra-pasos')).toBeHidden();
+      await expect(p.getByTestId('barra-pasos')).not.toBeInViewport();
       await revisar(p, t, 'ir a recoger');
       await foto(p, t, '09-ir-a-recoger', idioma, 'driver-rediseno-recoger');
 

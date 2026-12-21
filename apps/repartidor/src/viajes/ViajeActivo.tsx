@@ -983,12 +983,16 @@ export function ViajeActivo({
       ? metrosPorCalles * rutaCalles.segundosPorMetro
       : null;
   const maniobra = enMovimiento ? proximaManiobra(restante) : null;
+  const rotuloPunto =
+    tipoPunto === 'recogida' ? tm.recogerEn : tipoPunto === 'parada' ? tm.paradaEn : tm.llevarA;
+  // El letrero: con vuelta a la vista, la vuelta y debajo a dónde va; sin ella (iPhone, web o
+  // mientras llega la línea), a dónde va en grande y la calle debajo. Nunca repite el título del paso.
   const tituloLetrero = !enMovimiento
     ? enParada
       ? tm.enLaParada
       : tm.enElPunto
     : !maniobra
-      ? titulo
+      ? zonaDelPaso || rotuloPunto
       : maniobra.tipo === 'llegada'
         ? tipoPunto === 'recogida'
           ? tm.llegadaRecogida
@@ -996,6 +1000,7 @@ export function ViajeActivo({
             ? tm.llegadaParada
             : tm.llegadaDestino
         : tm[maniobra.tipo];
+  const conVuelta = enMovimiento && maniobra != null;
   const distanciaLetrero = !enMovimiento
     ? null
     : maniobra
@@ -1058,17 +1063,9 @@ export function ViajeActivo({
           maniobra={enMovimiento ? (maniobra?.tipo ?? null) : 'llegada'}
           distancia={distanciaLetrero}
           titulo={tituloLetrero}
-          rotulo={
-            zonaDelPaso
-              ? ''
-              : tipoPunto === 'recogida'
-                ? tm.recogerEn
-                : tipoPunto === 'parada'
-                  ? tm.paradaEn
-                  : tm.llevarA
-          }
-          lugar={zonaDelPaso || direccion || ''}
-          calle={zonaDelPaso ? direccion : null}
+          rotulo={conVuelta && !zonaDelPaso ? rotuloPunto : ''}
+          lugar={conVuelta ? zonaDelPaso || direccion || '' : direccion || ''}
+          calle={conVuelta && zonaDelPaso ? direccion : null}
           alMedir={setAltoLetrero}
         />
         {/* Sobre el mapa: seguridad (pequeño, siempre a la vista), centrar y «Navegar». */}
@@ -1188,27 +1185,8 @@ export function ViajeActivo({
                 </View>
               ) : null}
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-                <View style={{ flex: 1, gap: 4 }}>
+                <View style={{ flex: 1 }}>
                   <TituloPasoDriver texto={titulo} testID="viaje-titulo" />
-                  {lineaCobro ? (
-                    <Text
-                      testID="viaje-cobro-corto"
-                      numberOfLines={1}
-                      style={{
-                        alignSelf: 'flex-start',
-                        backgroundColor: cobraEnManoMetodo ? COLOR.exitoSuave : '#F1F2F4',
-                        color: cobraEnManoMetodo ? C.exito : C.secundario,
-                        borderRadius: 8,
-                        overflow: 'hidden',
-                        paddingHorizontal: 10,
-                        paddingVertical: 4,
-                        fontWeight: '800',
-                        fontSize: 17,
-                      }}
-                    >
-                      {lineaCobro}
-                    </Text>
-                  ) : null}
                 </View>
                 <BotonHojaViaje
                   icono="chatbubble-outline"
@@ -1229,6 +1207,25 @@ export function ViajeActivo({
                   />
                 ) : null}
               </View>
+              {/* Con los detalles abiertos, el cobro completo está justo debajo: no se repite. */}
+              {lineaCobro && !hojaAbierta ? (
+                <Text
+                  testID="viaje-cobro-corto"
+                  style={{
+                    alignSelf: 'flex-start',
+                    backgroundColor: cobraEnManoMetodo ? COLOR.exitoSuave : '#F1F2F4',
+                    color: cobraEnManoMetodo ? C.exito : C.secundario,
+                    borderRadius: 8,
+                    overflow: 'hidden',
+                    paddingHorizontal: 10,
+                    paddingVertical: 4,
+                    fontWeight: '800',
+                    fontSize: 17,
+                  }}
+                >
+                  {lineaCobro}
+                </Text>
+              ) : null}
               {/* C-MOVER-RECOGIDA: el pasajero movió la recogida; el mapa, «Navegar» y «Llegué» ya van al
                   punto nuevo. Solo mientras va a buscarlo. */}
               {viaje.estado === 'asignado' ? (
@@ -1440,8 +1437,9 @@ export function ViajeActivo({
               ) : null}
             </View>
           ) : null}
-          {/* C-CHAT-VIAJE-LLEGA: arriba, el último mensaje y lo no leído; tocar abre el chat. */}
-          {['asignado', 'conductor_llego', 'en_curso'].includes(viaje.estado) ? (
+          {/* C-CHAT-VIAJE-LLEGA: el último mensaje y lo no leído; tocar abre el chat. Con la hoja
+              corta, la misma tarjeta sale arriba, sobre el mapa. */}
+          {hojaAbierta && ['asignado', 'conductor_llego', 'en_curso'].includes(viaje.estado) ? (
             <>
               <TarjetaChatViaje
                 idioma={idioma}
