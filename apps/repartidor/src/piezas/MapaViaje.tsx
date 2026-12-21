@@ -103,7 +103,7 @@ export function MapaViaje({
     );
   }, [listo, siguiendo, lat, lng, rumbo, zoom, margen.arriba, margen.abajo]);
   // El rumbo con el que quedó la cámara: siguiendo, el del conductor; si movió el mapa, el de ese
-  // momento (en iPhone la punta se gira respecto de él).
+  // momento (la punta se gira respecto de él, C-PUNTA-CON-EL-MAPA).
   const [rumboAlSoltar, setRumboAlSoltar] = useState(0);
   const rumboCamara = siguiendo ? rumbo : rumboAlSoltar;
   const soltar = () => {
@@ -206,14 +206,15 @@ export function MapaViaje({
         </Marker>
         {yo ? (
           <>
-            {/* La punta que dice hacia dónde va: en Android gira con el mapa (`flat` + `rotation`);
-                el mapa de Apple no gira marcadores, así que ahí se gira la vista. */}
+            {/* C-PUNTA-CON-EL-MAPA: la punta que dice hacia dónde va se gira respecto de la CÁMARA
+                (rumbo del conductor menos rumbo del mapa), así mira hacia adelante aunque el mapa esté
+                girado. En Android con `rotation` (sin `flat`: no giraba el marcador con el mapa y la
+                punta quedaba contra el norte); el mapa de Apple no gira marcadores, ahí se gira la vista. */}
             <Marker
               coordinate={{ latitude: yo.lat, longitude: yo.lng }}
               anchor={{ x: 0.5, y: 0.5 }}
               zIndex={9}
-              flat
-              rotation={Platform.OS === 'android' ? rumbo : 0}
+              rotation={Platform.OS === 'android' ? rumbo - rumboCamara : 0}
               tracksViewChanges={Platform.OS === 'ios' ? true : vista.seguir}
               ref={marcador}
               tappable={false}

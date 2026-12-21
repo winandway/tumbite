@@ -108,3 +108,17 @@ describe('C-ICONO-CHICO-AL-MANEJAR: la marca del conductor no tapa la calle', ()
     expect(leer('piezas/mapaWeb.ts')).toContain('iconSize: [LADO_DRIVER, LADO_DRIVER],');
   });
 });
+
+describe('C-PUNTA-CON-EL-MAPA: la punta del conductor mira hacia donde va, también con el mapa girado', () => {
+  // 20 dic 2026, visto en el emulador de Android en Detroit: rodando hacia el sur, con el mapa girado
+  // hacia adelante, la punta negra apuntaba HACIA ATRÁS. Se giraba contra el norte (`rotation={rumbo}`
+  // con `flat`, que en esta versión de la librería no gira el marcador con el mapa) y no contra la
+  // cámara. Ahora, en Android igual que en iPhone, el giro es el rumbo menos el rumbo de la cámara:
+  // siguiendo al conductor, la punta siempre mira hacia arriba de la pantalla.
+  it('en Android la punta gira respecto de la cámara y no depende de `flat`', () => {
+    const viaje = leer('piezas/MapaViaje.tsx');
+    expect(viaje).toContain("rotation={Platform.OS === 'android' ? rumbo - rumboCamara : 0}");
+    expect(viaje).not.toMatch(/^\s*flat\s*$/m);
+    expect(viaje).not.toMatch(/rotation=\{Platform\.OS === 'android' \? rumbo : 0\}/);
+  });
+});
