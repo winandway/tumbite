@@ -38,6 +38,20 @@
   - `hayQueRecalcularRumbo` recalcula también al llegar la línea.
   - La cámara se repite a los 700 ms y a los 1800 ms de tener el mapa.
 
+## Lo que salió en el emulador (21 dic 2026) y se arregló en el mismo trabajo
+
+- **Bandeja llena:** con varias notificaciones sueltas, Android 16 las agrupa y las silencia, y la
+  pantalla completa no salía. La oferta va en su propio grupo y quita las ofertas viejas antes de salir.
+- **Aceptar encima del bloqueo:** Driver se iba detrás del bloqueo antes de que llegara el viaje.
+  Ahora aceptar pide el PIN en el mismo toque, y el módulo no suelta el bloqueo mientras el conductor
+  lo escribe.
+- **El mapa al aceptar (C-MAPA-CUADRA-AL-ACEPTAR):** la cámara se vuelve a poner dos veces al cargar
+  y al volver la app al frente. Después de cada movimiento se lee hacia dónde quedó y se corrige si no
+  mira hacia donde va el conductor. Parado, el temblor del GPS ya no gira el mapa: manda la línea,
+  mirando cincuenta metros adelante. Visto en el registro de la app de pruebas: rumbo 48, cámara 48.
+- **El viaje recién aceptado:** si la primera lectura no lo trae, la app vuelve a preguntar a los
+  1,5, 3,5 y 7 segundos. Antes, en el emulador, tardó casi un minuto en abrir la pantalla del viaje.
+
 ## Cómo comprobar
 
 - `apps/repartidor/src/ofertaBloqueo.test.ts`, `apps/repartidor/src/viajes/mapaCuadraAlAceptar.test.ts`

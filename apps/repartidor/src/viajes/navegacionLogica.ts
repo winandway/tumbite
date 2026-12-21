@@ -179,6 +179,8 @@ export const MS_REPETIR_CAMARA = [700, 1800] as const;
 
 /** Menos que esto entre dos lecturas no cuenta como movimiento (el GPS quieto «baila»). */
 export const METROS_PARA_RUMBO = 6;
+/** Cuántos metros de la línea se miran para saber hacia dónde va, parado. */
+export const METROS_ADELANTE_RUMBO = 50;
 
 /**
  * C-MAPA-SIGUE-AL-CONDUCTOR (21 dic 2026, Richard tras manejar con la app: «muy lento, se tuerce, se
@@ -216,7 +218,9 @@ export function rumboDelConductor(o: {
     return rumboEntre(o.antes, o.ahora);
   const l = o.linea;
   if (l && l.length >= 2) {
-    const adelante = puntoEn(l, Math.min(metrosDeLinea(l), 25));
+    // C-MAPA-CUADRA-AL-ACEPTAR: se mira 50 m adelante (no 25): un tramito corto al salir (la entrada de
+    // un estacionamiento, el punto pegado a la calle) ya no tuerce el mapa.
+    const adelante = puntoEn(l, Math.min(metrosDeLinea(l), METROS_ADELANTE_RUMBO));
     if (metrosEntre(l.at(0)!, adelante) >= 3) return rumboEntre(l.at(0)!, adelante);
   }
   return o.rumboAnterior;

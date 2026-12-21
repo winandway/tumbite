@@ -188,6 +188,18 @@ describe('C-MAPA-SIGUE-AL-CONDUCTOR: el mapa se mueve con el carro', () => {
     expect(Math.round(r)).toBeGreaterThan(80);
     expect(Math.round(r)).toBeLessThan(100);
   });
+  it('parado, un tramito corto al salir no tuerce el mapa: manda hacia dónde sigue la calle', () => {
+    // 10 m al norte (la entrada) y después 200 m al este: el mapa mira hacia el este, no al norte.
+    const salida = { lat: B.lat + 0.00009, lng: B.lng };
+    const calle = { lat: salida.lat, lng: salida.lng + 0.0018 };
+    const r = rumboDelConductor({
+      antes: B,
+      ahora: B,
+      linea: [B, salida, calle],
+      rumboAnterior: 0,
+    });
+    expect(Math.round(r)).toBeGreaterThan(60);
+  });
   it('con un viaje en curso la app abierta lee la posición cada segundo; esperando, cada pocos', () => {
     expect(ritmoGpsAlFrente(true)).toEqual({ navegacion: true, cadaMs: 1000, cadaMetros: 2 });
     const espera = ritmoGpsAlFrente(false);
