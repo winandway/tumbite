@@ -2,6 +2,7 @@ import { expect, it, vi, afterEach } from 'vitest';
 import { readFileSync, mkdtempSync } from 'node:fs';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
+import { pathToFileURL } from 'node:url';
 import { createRequire } from 'node:module';
 import { copyFileSync } from 'node:fs';
 import { crearBasePruebas } from '../../../apps/servidor/src/pruebas/d1';
@@ -20,6 +21,12 @@ it('comprueba el paquete compilado de Global y prepara solo SQLite local', async
   const fichero = join(process.cwd(), 'scripts/escala/global/.dist-worker/worker.mjs');
   const cargar = createRequire(import.meta.url);
   const { prepararSQLiteLocal, default: worker } = cargar(fichero);
+  const anterior = crearBasePruebas(join(dir,'anterior.sqlite'));
+  await anterior.exec(readFileSync('schema.sql','utf8'));
+  const previo = await import(/* @vite-ignore */ pathToFileURL(fichero).href);
+  await previo.prepararSQLiteLocal(anterior,'pruebas');
+  const sql = "SELECT valor FROM config WHERE clave='esquema_huella'";
+  const previa = await anterior.prepare(sql).first('valor');
   const simuladorRuta = '../simulador.mjs';
   const { simulador } = await import(simuladorRuta);
   const red = vi.fn(async () => new Response('{}'));
@@ -45,6 +52,8 @@ it('comprueba el paquete compilado de Global y prepara solo SQLite local', async
   ).toBe(403);
   expect((await llamar(control)).status).toBe(503);
   const { llamadas } = await contador.medir(() => prepararSQLiteLocal(contador.db, 'pruebas'));
+  const definiciones="SELECT name,sql FROM sqlite_schema ORDER BY name";
+  expect((await db.prepare(definiciones).all()).results).toEqual((await anterior.prepare(definiciones).all()).results);
   await db.exec(
     "CREATE TABLE f13_aislamiento(id INTEGER PRIMARY KEY,destino TEXT,modo TEXT);INSERT INTO f13_aislamiento VALUES(1,'divoox-preview-f13-global','sintetico')",
   );
@@ -88,7 +97,7 @@ it('comprueba el paquete compilado de Global y prepara solo SQLite local', async
     'F13D1 ' +
       JSON.stringify({
         dir,
-        migracion: llamadas.length,
+        previa, migracion: llamadas.length,
         primera: primera.llamadas.length,
         estado: primera.r.status,
         nuevo: nuevo.datosEnPantalla,

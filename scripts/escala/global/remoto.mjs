@@ -81,6 +81,7 @@ exigir(bases.length===1 && bases[0].name==='DB' && bases[0].id===base &&
   ajustes.bindings.some(b=>b.name==='LLAVE_F13' && b.type==='secret_text') &&
   ajustes.bindings.length===3, 'Enlaces inesperados');
 console.log('Aislamiento verificado');
+const previa=JSON.parse(read(dir+".dist-worker/prueba.log","utf8").split("\n").find(l=>l.startsWith("F13D1 ")).slice(6)).previa;
 const semilla =
   JSON.parse(
     read(dir + '.dist-worker/prueba.log', 'utf8')
@@ -93,7 +94,7 @@ const sqlHuella = "SELECT valor FROM config WHERE clave='esquema_huella'";
 const huella = local.prepare(sqlHuella).get().valor;
 local.close();
 exigir(
-  huella==='c5twsvohur:pruebas' && ['uhrkd1gkpf:pruebas', huella].includes((await consulta(sqlHuella)).valor),
+  [previa,huella].every(h=>/^[a-z0-9]{1,16}:pruebas$/.test(h)) && [previa, huella].includes((await consulta(sqlHuella)).valor),
   'Huella distinta',
 );
 const q = await consulta(
@@ -113,7 +114,7 @@ exigir(fk.success && fk.results.length === 0, 'Relaciones incorrectas');
 console.log('D1 verificada con 300 perfiles sintéticos');
 validarTodo();
 if ((await consulta(sqlHuella)).valor !== huella) {
-  const cambio=await consulta("UPDATE config SET valor='c5twsvohur:pruebas' WHERE clave='esquema_huella' AND valor='uhrkd1gkpf:pruebas' AND EXISTS(SELECT 1 FROM f13_aislamiento WHERE id=1 AND destino='divoox-preview-f13-global' AND modo='sintetico') RETURNING valor");
+  const cambio=await consulta(`UPDATE config SET valor='${huella}' WHERE clave='esquema_huella' AND valor='${previa}' AND EXISTS(SELECT 1 FROM f13_aislamiento WHERE id=1 AND destino='divoox-preview-f13-global' AND modo='sintetico') RETURNING valor`);
   exigir(cambio.valor===huella && (await consulta(sqlHuella)).valor===huella,'Huella sin confirmar');
   console.log('Huella del paquete original confirmada');
 }
