@@ -86,6 +86,7 @@ export async function medir(c, clave) {
     try {
       const res = await fetch(origen + ruta, { ...init, cache: 'no-store', redirect: 'error' });
       if (!res.ok) {
+        if (!parada && process.env.F13_DESTINO) console.log('Categoria F13', res.headers.get('x-f13-fallo') || (res.headers.get('content-type')?.includes('json') ? 'app' : 'infraestructura'));
         parada ||= 'HTTP ' + res.status + ' ' + ruta.split('?')[0];
         return res;
       }

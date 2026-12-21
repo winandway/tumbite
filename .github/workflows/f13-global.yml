@@ -29,5 +29,5 @@ jobs:
         env:
           F13_DESTINO: ${{ secrets.F13_DESTINO }}
           CLOUDFLARE_API_TOKEN: ${{ secrets.F131_TOKEN }}
-          F13_CONSUMO: '{"consulta":"2026-12-21T20:08:10Z","solicitudes":1761,"lecturas":245890,"escrituras":11600}'
+          F13_CONSUMO: '{"consulta":"2026-12-21T20:14:20Z","solicitudes":1801,"lecturas":255290,"escrituras":11600}'
         run: node scripts/escala/global/remoto.mjs
