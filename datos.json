@@ -1,5 +1,5 @@
 {
-  "actualizado": "2026-12-21 01:00",
+  "actualizado": "2026-12-21 01:05",
   "version": "fe71f3f",
   "ahora": "20 dic: Driver estrenó pantalla para manejar y ya está en Google Play. La versión 0.1.139 se publicó la misma noche: conectado y sin carrera se ve el mapa grande, inclinado, que sigue al conductor; en el viaje el mapa ocupa toda la pantalla, con un letrero que dice a dónde va y cuánto falta. Encima va la 0.1.145, en revisión de Google desde las 10:53 p. m., con tres arreglos de esa pantalla y las capturas nuevas de la ficha.",
   "proximo": "Cuando Google apruebe la 0.1.145: confirmarla publicada y subir la 0.1.149, que ya está compilada y probada y trae el mapa de Google con edificios y locales al manejar. Después, la entrada por primera vez más simple (permisos y caer directo en el mapa), iPhone con las mismas pantallas, mover el escudo que tapa el logo del mapa, la distancia por país en la app del cliente y la propuesta del carrito como marca del conductor.",
@@ -591,6 +591,11 @@
     }
   ],
   "bitacora": [
+    {
+      "fecha": "2026-12-21",
+      "titulo": "Venezuela: el conductor nuevo recibe 1 dólar de regalo, en todas las ciudades",
+      "texto": "Venezuela, servidor. Por orden de Richard, el regalo de arranque del conductor nuevo (moto y carro) quedó en 1 dólar en toda Venezuela. Antes nacía en 5 dólares; Valencia estaba en 1 porque se había cambiado a mano y las otras 37 ciudades seguían en 5, entre ellas Puerto Ordaz y El Vigía. Publicado y comprobado en vivo: las 38 ciudades muestran 1 dólar y toda ciudad nueva nace igual. A quien ya recibió 5 dólares no se le quitó nada. El regalo de los negocios y el de los clientes no cambiaron."
+    },
     {
       "fecha": "2026-12-21",
       "titulo": "Driver: al manejar se ve el mapa de Google, con edificios en relieve y locales",
