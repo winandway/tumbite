@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Platform, View } from 'react-native';
+import { AppState, Platform, View } from 'react-native';
 import MapView, { Marker, Polyline } from 'react-native-maps';
 import { DK, useCapturaMarcador, usePropsMapaDivoox } from '@tumbite/movil';
 import { altitudDeZoom } from '@tumbite/compartido/src/mapaLlegada';
@@ -12,6 +12,8 @@ import {
   recortarRuta,
   rumboDelConductor,
   hayQueRecalcularRumbo,
+  camaraDesviada,
+  MAX_CORRECCIONES_CAMARA,
   MS_REPETIR_CAMARA,
 } from '../viajes/navegacionLogica';
 
@@ -136,6 +138,39 @@ export function MapaViaje({
     );
     return () => relojes.forEach(clearTimeout);
   }, [listo, lugar.margenArriba, margen.abajo]);
+  // C-MAPA-CUADRA-AL-ACEPTAR: al volver la app al frente (aceptó encima del bloqueo y desbloqueó),
+  // la cámara se vuelve a poner: escondida, Android no la mueve.
+  useEffect(() => {
+    const sub = AppState.addEventListener('change', (e) => {
+      if (e === 'active') setRepetirCamara((n) => n + 1);
+    });
+    return () => sub.remove();
+  }, []);
+  // C-MAPA-CUADRA-AL-ACEPTAR: después de cada movimiento se mira hacia dónde quedó la cámara; si no
+  // mira hacia donde va el conductor, se vuelve a poner (pocas veces, para no pelear con nada).
+  const [camaraVista, setCamaraVista] = useState<number | null>(null);
+  const correcciones = useRef(0);
+  useEffect(() => {
+    if (!listo || !siguiendo || lat == null || lng == null) return;
+    let vivo = true;
+    const reloj = setTimeout(() => {
+      void mapa.current
+        ?.getCamera()
+        .then((c) => {
+          if (!vivo) return;
+          setCamaraVista(c.heading);
+          if (camaraDesviada(c.heading, rumbo) && correcciones.current < MAX_CORRECCIONES_CAMARA) {
+            correcciones.current += 1;
+            setRepetirCamara((n) => n + 1);
+          } else if (!camaraDesviada(c.heading, rumbo)) correcciones.current = 0;
+        })
+        .catch(() => undefined);
+    }, MS_CAMARA_SIGUIENDO + 300);
+    return () => {
+      vivo = false;
+      clearTimeout(reloj);
+    };
+  }, [listo, siguiendo, lat, lng, rumbo, repetirCamara]);
   useEffect(() => {
     if (!listo || !siguiendo || lat == null || lng == null) return;
     mapa.current?.animateCamera(
@@ -287,6 +322,12 @@ export function MapaViaje({
           </Marker>
         ) : null}
       </MapView>
+      {/* Para las pruebas: el rumbo del conductor y el de la cámara (no se ve). */}
+      <View
+        pointerEvents="none"
+        testID={`viaje-mapa-rumbo-${Math.round(rumbo)}-camara-${camaraVista == null ? 'x' : Math.round(camaraVista)}-sigue-${siguiendo ? 1 : 0}-listo-${listo ? 1 : 0}-linea-${restante?.length ?? 0}-gps-${curso?.rumbo == null ? 'x' : Math.round(curso.rumbo)}-${curso?.velocidad == null ? 'x' : Math.round(curso.velocidad)}`}
+        style={{ position: 'absolute', width: 1, height: 1, opacity: 0 }}
+      />
       {punteroFijo ? (
         <View
           pointerEvents="none"

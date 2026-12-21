@@ -30,6 +30,9 @@ object EstadoBloqueo {
   const val TAG = "divoox-oferta"
   var actividad: WeakReference<Activity>? = null
   @Volatile var sobreBloqueo = false
+  // Aceptó y se pidió desbloquear: mientras el conductor pone su PIN, no se suelta (si no, Driver se
+  // iba detrás del bloqueo antes de que llegara el viaje; visto en el emulador el 21 dic 2026).
+  @Volatile var desbloqueando = false
 
   fun aplicar(a: Activity) {
     a.runOnUiThread {
@@ -176,7 +179,7 @@ class OfertaBloqueoModule : Module() {
 
     // Deja de estar encima del bloqueo (rechazó, venció o la tomó otro): vuelve el bloqueo.
     Function("soltar") {
-      EstadoBloqueo.actividad?.get()?.let { EstadoBloqueo.soltar(it) }
+      if (!EstadoBloqueo.desbloqueando) EstadoBloqueo.actividad?.get()?.let { EstadoBloqueo.soltar(it) }
       null
     }
 
@@ -185,12 +188,23 @@ class OfertaBloqueoModule : Module() {
       val a = EstadoBloqueo.actividad?.get() ?: return@Function false
       if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
         val km = a.getSystemService(Context.KEYGUARD_SERVICE) as KeyguardManager
+        if (!km.isKeyguardLocked) return@Function true
+        EstadoBloqueo.desbloqueando = true
         a.runOnUiThread {
           km.requestDismissKeyguard(
             a,
             object : KeyguardManager.KeyguardDismissCallback() {
               override fun onDismissSucceeded() {
+                EstadoBloqueo.desbloqueando = false
                 EstadoBloqueo.soltar(a)
+              }
+
+              override fun onDismissCancelled() {
+                EstadoBloqueo.desbloqueando = false
+              }
+
+              override fun onDismissError() {
+                EstadoBloqueo.desbloqueando = false
               }
             },
           )

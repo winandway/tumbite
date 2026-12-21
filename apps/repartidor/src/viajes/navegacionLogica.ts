@@ -157,6 +157,18 @@ export function hayQueRecalcularRumbo(
   return antes.p?.lat !== yo.lat || antes.p?.lng !== yo.lng || antes.ruta !== ruta;
 }
 
+/** Desde cuántos grados la cámara no mira hacia donde va el conductor. */
+export const GRADOS_CAMARA_DESVIADA = 12;
+/** Cuántas veces seguidas se corrige la cámara sola (después espera otro cambio). */
+export const MAX_CORRECCIONES_CAMARA = 4;
+
+/** C-MAPA-CUADRA-AL-ACEPTAR: ¿la cámara quedó mirando a otro lado que el conductor? */
+export function camaraDesviada(headingCamara: number, rumbo: number): boolean {
+  if (!Number.isFinite(headingCamara) || !Number.isFinite(rumbo)) return false;
+  const d = Math.abs(((headingCamara - rumbo + 540) % 360) - 180);
+  return d > GRADOS_CAMARA_DESVIADA;
+}
+
 /**
  * C-MAPA-CUADRA-AL-ACEPTAR: en Android el primer giro de la cámara se pierde mientras el mapa termina
  * de cargar y de poner sus márgenes. Quieto, nada lo repetía y el mapa quedaba con el norte arriba y

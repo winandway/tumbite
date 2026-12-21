@@ -2733,9 +2733,11 @@ export function Inicio() {
           idioma={idioma}
           yo={aqui}
           pais={paisDelCodigoZona(estado?.zonaId)}
-          alAceptar={() =>
-            void accionViaje(`/datos/conductor/operaciones/${ofertaViaje.operacionId}/aceptar`)
-          }
+          alAceptar={() => {
+            // C-OFERTA-SOBRE-BLOQUEO: encima del bloqueo, aceptar pide desbloquear en el mismo toque.
+            if (sobreBloqueo()) pedirDesbloqueo();
+            void accionViaje(`/datos/conductor/operaciones/${ofertaViaje.operacionId}/aceptar`);
+          }}
           alRechazar={() =>
             void accionViaje(`/datos/conductor/operaciones/${ofertaViaje.operacionId}/rechazar`)
           }
@@ -2747,7 +2749,10 @@ export function Inicio() {
           key={claveOfertaComida(ofertaComida)}
           oferta={ofertaComida}
           idioma={idioma}
-          alAceptar={() => void accion(`/datos/repartidor/ofertas/${ofertaComida.id}/aceptar`)}
+          alAceptar={() => {
+            if (sobreBloqueo()) pedirDesbloqueo();
+            void accion(`/datos/repartidor/ofertas/${ofertaComida.id}/aceptar`);
+          }}
           alRechazar={() => void accion(`/datos/repartidor/ofertas/${ofertaComida.id}/rechazar`)}
           alVencer={() => vencer(claveOfertaComida(ofertaComida))}
         />

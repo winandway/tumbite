@@ -92,6 +92,10 @@ describe('C-OFERTA-SOBRE-BLOQUEO', () => {
     expect(leer('ubicacionFondo.ts')).toMatch(/^\s+else await ofertaDesdeFondo\(data\)/m);
     expect(leer('sonidoOferta.ts')).toMatch(/OfertaBloqueo\?\.quitar\(null\)/);
     expect(leer('Inicio.tsx')).toMatch(/pasoAlCerrarOferta\(/);
+    // Aceptar encima del bloqueo pide el PIN en el mismo toque (antes Driver se iba detrás del bloqueo).
+    expect(leer('Inicio.tsx').match(/if \(sobreBloqueo\(\)\) pedirDesbloqueo\(\);/g)?.length).toBe(
+      2,
+    );
     const kotlin = readFileSync(
       join(
         __dirname,
