@@ -272,15 +272,16 @@ export function PedirBateria({
                 style={{
                   flex: 1,
                   minHeight: 48,
+                  // «Ahora no» es la salida: se ve igual de claro que «Ya lo hice», nunca gris.
                   borderWidth: 1,
-                  borderColor: '#D6D8DC',
+                  borderColor: C.secundario,
                   borderRadius: 999,
                   justifyContent: 'center',
                   alignItems: 'center',
                   paddingHorizontal: 8,
                 }}
               >
-                <Text style={{ fontFamily: FUENTE.titulo, color: '#666B73', fontSize: 16 }}>
+                <Text style={{ fontFamily: FUENTE.titulo, color: C.secundario, fontSize: 16 }}>
                   {t.ahoraNo}
                 </Text>
               </Pressable>
