@@ -1,0 +1,129 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { describe, expect, it } from 'vitest';
+import { TEXTOS_MAPA_VIAJE } from './textosMapa';
+
+/**
+ * C-VIAJE-MAPA-COMPLETO (20 dic 2026, orden de Richard; todos los países, Android, iPhone y web).
+ * «Lo que la gente realmente necesita es una pantalla grande donde vea el mapa para dirigirse al
+ * lugar. Y eso hoy no lo tenemos». La pantalla del viaje de Driver es el mapa a pantalla completa
+ * (como Uber Driver): arriba el letrero con la próxima vuelta y a dónde va, abajo una hoja corta con
+ * lo que falta, a quién lleva, cuánto cobra y el deslizador del paso. Lo demás, en los detalles.
+ * Seguridad es un escudo pequeño sobre el mapa, no un botón rojo grande. Este candado se pone en rojo
+ * si la pantalla vuelve a ser un formulario largo con el mapa en una tarjeta.
+ */
+const leer = (r: string) => readFileSync(join(import.meta.dirname, '..', r), 'utf8');
+const viaje = leer('viajes/ViajeActivo.tsx');
+const piezas = leer('viajes/PantallaViajeMapa.tsx');
+const mapa = leer('piezas/MapaViaje.tsx');
+const inicio = leer('Inicio.tsx');
+
+describe('C-VIAJE-MAPA-COMPLETO · la pantalla del viaje es el mapa', () => {
+  it('el mapa va de fondo, a pantalla completa, y la pantalla no es un formulario que se desplaza', () => {
+    const raiz = viaje.indexOf('<View testID="viaje-activo" style={{ flex: 1');
+    expect(raiz).toBeGreaterThan(0);
+    const fondo = viaje.slice(raiz, raiz + 500);
+    expect(fondo).toContain("position: 'absolute', left: 0, right: 0, top: 0, bottom: 0");
+    expect(fondo).toContain('<MapaViaje');
+    // El formulario largo de antes (todo dentro de AnchoDriver con relleno) no vuelve.
+    expect(viaje).not.toContain(
+      '<AnchoDriver estilo={{ padding: 16, gap: 12 }}>\n      <View testID="viaje-activo"',
+    );
+    // Ni el mapa en una tarjeta de 200 de alto.
+    expect(viaje).not.toMatch(/alto=\{mapaGrande \? 380 : 200\}/);
+  });
+
+  it('el mapa sigue al conductor, gira con su rumbo y se acerca al llegar; el dedo lo suelta', () => {
+    expect(mapa).toMatch(
+      /animateCamera\(\s*\{\s*center: \{ latitude: lat, longitude: lng \},\s*heading: rumbo/,
+    );
+    expect(mapa).toContain('metrosAlPunto <= METROS_ZOOM_LLEGANDO');
+    expect(mapa).toContain('onPanDrag={soltar}');
+    expect(viaje).toContain('alSoltar={() => setSiguiendo(false)}');
+    expect(viaje).toContain('testID="viaje-centrar"');
+    // C-MAPA-ISOTIPO: el conductor sigue siendo el isotipo de Divoox.
+    expect(mapa).toContain('<MarcaIsotipo');
+  });
+
+  it('solo el punto de la etapa: recogida en negro, destino en rojo; la línea por las calles, recortada', () => {
+    expect(viaje).toContain('const tipoPunto = encuadreDeEtapa({');
+    expect(mapa).toContain('testID={`viaje-mapa-punto-${tipo}`}');
+    expect(mapa).toContain('recortarRuta(ruta, yo)');
+  });
+
+  it('arriba, el letrero con la próxima vuelta, la distancia y a dónde va', () => {
+    expect(viaje).toMatch(/<LetreroViaje\s+maniobra=/);
+    expect(viaje).toContain('const maniobra = enMovimiento ? proximaManiobra(restante) : null;');
+    for (const id of [
+      'viaje-letrero',
+      'viaje-letrero-distancia',
+      'viaje-letrero-titulo',
+      'viaje-letrero-lugar',
+    ])
+      expect(piezas).toContain(`testID="${id}"`);
+  });
+
+  it('abajo, la hoja corta: lo que falta, el paso, el cobro en verde, el chat y el deslizador', () => {
+    const hoja = viaje.slice(
+      viaje.indexOf('<HojaViaje'),
+      viaje.indexOf('{/* C-PRECIO-PROTAGONISTA'),
+    );
+    for (const id of [
+      'viaje-falta',
+      'viaje-titulo',
+      'viaje-cobro-corto',
+      'viaje-abrir-chat',
+      'viaje-pendiente',
+    ])
+      expect(hoja).toContain(`testID="${id}"`);
+    expect(hoja).toContain('{accionDeLaHoja}');
+    // Dinero que cobra: en verde (regla de Richard del 15 dic).
+    expect(hoja).toMatch(/backgroundColor: cobraEnManoMetodo \? COLOR\.exitoSuave/);
+    expect(hoja).toMatch(/color: cobraEnManoMetodo \? C\.exito/);
+    expect(piezas).toContain('testID="viaje-detalles"');
+  });
+
+  it('seguridad es un escudo pequeño sobre el mapa; la emergencia vive en su hoja, no en la pantalla', () => {
+    expect(viaje).toMatch(
+      /<BotonRedondoMapa\s+icono="shield-checkmark-outline"[\s\S]{0,200}testID="viaje-seguridad"/,
+    );
+    const hoja = viaje.indexOf('testID="hoja-seguridad"');
+    const emergencia = viaje.indexOf('t.emergencia');
+    expect(hoja).toBeGreaterThan(0);
+    expect(emergencia).toBeGreaterThan(hoja);
+    expect(viaje.indexOf('t.emergencia', emergencia + 1)).toBe(-1);
+  });
+
+  it('soltar el viaje pide el motivo y se confirma deslizando (nunca con un toque)', () => {
+    expect(viaje).not.toMatch(/onPress=\{\(\) => void paso\('liberar'/);
+    expect(viaje).toContain('testID="hoja-soltar"');
+    expect(viaje).toContain('testID="soltar-deslizar"');
+    for (const idioma of ['es', 'en'] as const)
+      expect(TEXTOS_MAPA_VIAJE[idioma].soltarMotivos.map((m) => m.id)).toEqual([
+        'no_responde',
+        'no_puedo_llegar',
+        'vehiculo',
+        'punto_inseguro',
+        'otro',
+      ]);
+  });
+
+  it('el inicio no envuelve el viaje en su desplazable y esconde la barra de abajo en modo mapa', () => {
+    expect(inicio).toContain('const enMapa = viajeEnMapa(viajeMostrado, cierreViaje);');
+    expect(inicio).toContain('alModoMapa={setViajeModoMapa}');
+    expect(inicio).toMatch(/enMapa,\s*false,\s*enMapa && viajeModoMapa,\s*\);/);
+    expect(inicio).toContain('{sinBarra ? null : (');
+    // El cierre («Viaje terminado») sigue siendo una pantalla normal.
+    expect(viaje).toContain(
+      'if (cierre?.respondido && cierre.viaje.id === viaje.id) return false;',
+    );
+  });
+
+  it('los textos están en español y en inglés, sin faltantes', () => {
+    expect(Object.keys(TEXTOS_MAPA_VIAJE.en).sort()).toEqual(
+      Object.keys(TEXTOS_MAPA_VIAJE.es).sort(),
+    );
+    expect(TEXTOS_MAPA_VIAJE.es.navegar).toBe('Navegar');
+    expect(TEXTOS_MAPA_VIAJE.en.navegar).toBe('Navigate');
+  });
+});

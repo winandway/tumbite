@@ -234,7 +234,12 @@ import {
 import { cargaViva } from './cargaViva';
 import { pararAlarmaOferta } from './sonidoOferta';
 import { type SaldoEnRevision, textoSaldoEnRevision } from './billetera/saldoEnRevision';
-import { type RespuestaCierre, type ViajeConductor, ViajeActivo } from './viajes/ViajeActivo';
+import {
+  type RespuestaCierre,
+  type ViajeConductor,
+  ViajeActivo,
+  viajeEnMapa,
+} from './viajes/ViajeActivo';
 import {
   guardarViajeLocal,
   lecturaDe,
@@ -877,6 +882,8 @@ export function Inicio() {
   // C-BOTON-SOBRE-BARRA: la acción principal de la hoja va fija sobre la barra de abajo.
   const accionFija = useRegistroAccionFija();
   const [altoBarra, setAltoBarra] = useState(0);
+  // C-VIAJE-MAPA-COMPLETO: el viaje está en modo mapa (hoja corta): sin la barra de abajo.
+  const [viajeModoMapa, setViajeModoMapa] = useState(false);
   // C-UNA-HOJA-A-LA-VEZ: el aviso de IA espera a que «¿Dónde vives?» esté cerrada.
   const hojaLugar = useHojaLugar();
   // C-AVISOS-PARA-TODOS: la tarjeta «Activa los avisos» arriba del inicio y, al conectarse sin
@@ -2710,7 +2717,14 @@ export function Inicio() {
     vista === 'agregar' ||
     vista === 'agregarCarga' ||
     vista === 'vehiculo';
-  const lienzo = (_pestana: string, cuerpo: ReactNode, sinScroll = false, blanco = false) => (
+  const lienzo = (
+    _pestana: string,
+    cuerpo: ReactNode,
+    sinScroll = false,
+    blanco = false,
+    // C-VIAJE-MAPA-COMPLETO: con el viaje en el mapa, la barra de abajo se esconde.
+    sinBarra = false,
+  ) => (
     <ZonaAccionFija registro={accionFija}>
       <SafeAreaView
         style={[e.fondo, { backgroundColor: blanco ? '#FFFFFF' : '#F6F6F6' }]}
@@ -2804,13 +2818,15 @@ export function Inicio() {
         </View>
         {/* C-BOTON-SOBRE-BARRA: la acción principal de la hoja, fija arriba de la barra de abajo. */}
         <AnclaAccionFija registro={accionFija} altoBarra={altoBarra} />
-        <BarraInferior
-          idioma={idioma}
-          activa={pestanaDeVista()}
-          alTocar={irAPestana}
-          sinLeer={campanaSinLeer}
-          alMedir={setAltoBarra}
-        />
+        {sinBarra ? null : (
+          <BarraInferior
+            idioma={idioma}
+            activa={pestanaDeVista()}
+            alTocar={irAPestana}
+            sinLeer={campanaSinLeer}
+            alMedir={setAltoBarra}
+          />
+        )}
         <Modal
           presentationStyle="pageSheet"
           visible={escaneando}
@@ -3767,21 +3783,13 @@ export function Inicio() {
   }
 
   // ───────── Divoox Moto (M4): el viaje en curso ocupa el inicio, como Uber Driver ─────────
-  if (viajeMostrado && vista === 'inicio')
+  if (viajeMostrado && vista === 'inicio') {
+    // C-VIAJE-MAPA-COMPLETO: mientras va a recoger, espera o lleva, la pantalla es el mapa (sin el
+    // desplazable del inicio); el cierre («Viaje terminado») sigue siendo una pantalla que se desplaza.
+    const enMapa = viajeEnMapa(viajeMostrado, cierreViaje);
     return lienzo(
       'inicio',
-      <View>
-        {/* C-SERVICIOS-CONECTADOS (pantalla 02): lleva un envío o un pasajero; lo demás en pausa. */}
-        {servicios.panel?.lleva ? (
-          <View style={{ paddingHorizontal: 16, paddingTop: 12, gap: 10 }}>
-            <AvisoLlevando
-              tipo={servicios.panel.lleva.tipo}
-              servicioId={servicios.panel.lleva.servicioId}
-              idioma={idioma}
-            />
-            <FranjaPausa panel={servicios.panel} idioma={idioma} />
-          </View>
-        ) : null}
+      <View style={enMapa ? { flex: 1 } : undefined}>
         <ViajeActivo
           key={viajeMostrado.id}
           abrirChat={chatDelAviso}
@@ -3827,6 +3835,23 @@ export function Inicio() {
           idioma={idioma}
           viaje={viajeMostrado}
           yo={aqui}
+          alModoMapa={setViajeModoMapa}
+          avisos={
+            // C-SERVICIOS-CONECTADOS (pantalla 02): lleva un envío o un pasajero; lo demás en pausa.
+            // El aviso de «llevando» solo cuando ya lo lleva (antes decía «llevando» yendo a recoger).
+            servicios.panel?.lleva ? (
+              <View style={{ gap: 10 }}>
+                {viajeMostrado.estado === 'en_curso' ? (
+                  <AvisoLlevando
+                    tipo={servicios.panel.lleva.tipo}
+                    servicioId={servicios.panel.lleva.servicioId}
+                    idioma={idioma}
+                  />
+                ) : null}
+                <FranjaPausa panel={servicios.panel} idioma={idioma} />
+              </View>
+            ) : null
+          }
           alCambiar={() => void cargar()}
           cierre={cierreViaje}
           alCierre={setCierreViaje}
@@ -3839,7 +3864,11 @@ export function Inicio() {
         {/* C-CIERRE-VIAJE-QUEDA: sobre «Viaje terminado», la oferta nueva con su sonido (como Uber):
             la pinta el lienzo (hojasVisibles). */}
       </View>,
+      enMapa,
+      false,
+      enMapa && viajeModoMapa,
     );
+  }
 
   // ───────── Inicio: pedido activo (cabecera roja con distancia, mapa, progreso) o mapa con ofertas ─────────
   if (activo) {

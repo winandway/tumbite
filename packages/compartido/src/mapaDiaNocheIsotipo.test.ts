@@ -39,6 +39,7 @@ describe('día y noche en todos los mapas', () => {
       'apps/repartidor/src/flex/MapaRuta.tsx',
       'apps/repartidor/src/grandes/MapaEquipo.tsx',
       'apps/repartidor/src/piezas/Mapa.tsx',
+      'apps/repartidor/src/piezas/MapaViaje.tsx',
     ]);
     for (const [r, t] of nativos) {
       expect(t, r).toContain('usePropsMapaDivoox(');

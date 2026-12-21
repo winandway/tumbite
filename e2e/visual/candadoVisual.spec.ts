@@ -1365,9 +1365,13 @@ test.describe('C-CANDADO-VISUAL · Viaje para otra persona (C-VIAJE-TERCERO)', (
       }),
     );
     await page.goto('/driver');
+    // C-VIAJE-MAPA-COMPLETO: el código en su pantalla; quién viaja y cómo paga, en los detalles.
+    await page.getByTestId('viaje-escribir-codigo').click({ timeout: 45_000 });
+    await page.getByTestId('viaje-pin').fill(PIN_EJEMPLO);
+    await page.getByTestId('codigo-cerrar').click();
+    await page.getByTestId('viaje-pendiente').click();
     const caja = page.getByTestId('viaje-tercero');
     await expect(caja).toBeVisible({ timeout: 45_000 });
-    await page.getByTestId('viaje-pin').fill(PIN_EJEMPLO);
     await page.getByTestId('viaje-tercero-cobre').click();
     await caja.scrollIntoViewIfNeeded();
     await quieta(page);
@@ -1576,6 +1580,8 @@ test.describe('C-CANDADO-VISUAL · El PIN mata el mapa (C-PIN-MATA-MAPA)', () =>
       }),
     );
     await page.goto('/driver');
+    // C-VIAJE-MAPA-COMPLETO: «Empieza con su PIN» está en los detalles de la hoja.
+    await page.getByTestId('viaje-hoja-asa').click({ timeout: 45_000 });
     const boton = page.getByTestId('viaje-empezar-con-pin');
     await expect(boton).toBeVisible({ timeout: 45_000 });
     await boton.click();
@@ -1583,7 +1589,6 @@ test.describe('C-CANDADO-VISUAL · El PIN mata el mapa (C-PIN-MATA-MAPA)', () =>
     await expect(caja).toBeVisible({ timeout: 30_000 });
     await page.getByTestId('viaje-pin').fill(PIN_ENTRADA);
     await expect(page.getByTestId('viaje-iniciar-pin')).toBeVisible({ timeout: 30_000 });
-    await caja.scrollIntoViewIfNeeded();
     await quieta(page);
     await expect(page).toHaveScreenshot('driver-pin-lejos.png', { mask: tapar(page) });
   });

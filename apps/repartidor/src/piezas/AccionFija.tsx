@@ -150,6 +150,21 @@ export function AnclaAccionFija({
   );
 }
 
+/**
+ * C-VIAJE-MAPA-COMPLETO: la acción dentro de la hoja del viaje (no flotando sobre la barra): la hoja
+ * corta sobre el mapa lleva su deslizador pegado abajo. Mismo registro, pintado en línea.
+ */
+export function AccionFijaEnLinea({ registro }: { registro: RegistroAccionFija }) {
+  useVersion(registro);
+  const nodos = [...registro.nodos.values()];
+  if (!nodos.length) return null;
+  return (
+    <View testID="accion-fija" style={{ gap: 8 }}>
+      {nodos}
+    </View>
+  );
+}
+
 /** Al final del contenido desplazable: el alto de la acción fija y su aire (sin acción, nada). */
 export function EspacioAccionFija({ registro }: { registro: RegistroAccionFija }) {
   useVersion(registro);
