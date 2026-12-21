@@ -624,7 +624,10 @@ cuentas.post('/registro', async (c) => {
       correoUnico,
       telUnico,
       zonaCuenta,
-      d.verificaTelefono && (rol === 'cliente' || rol === 'repartidor') ? 1 : 0,
+      // C-COMERCIO-CONTACTOS: el comercio confirma su celular venga de la web o de la app.
+      (d.verificaTelefono && (rol === 'cliente' || rol === 'repartidor')) || rol === 'restaurante'
+        ? 1
+        : 0,
       lugar?.pais ?? null,
       lugar?.estado ?? null,
       lugar?.municipio ?? null,
@@ -1993,6 +1996,7 @@ cuentas.get('/perfil', async (c) => {
         String(f?.correo ?? ''),
         Boolean(f?.correo_confirmado_en),
         Boolean(f?.telefono_verificado_en),
+        u.rol,
       ),
     },
   });
@@ -2016,11 +2020,14 @@ export function estadoCorreoCuenta(
   correo: string,
   confirmado: boolean,
   telefonoConfirmado: boolean,
+  rol?: string,
 ): { correoPorConfirmar: boolean; debeConfirmarCorreo: boolean } {
   const porConfirmar = correoPorConfirmar(url, correo, confirmado);
   return {
     correoPorConfirmar: porConfirmar,
-    debeConfirmarCorreo: porConfirmar && !telefonoConfirmado,
+    // C-COMERCIO-CONTACTOS (21 dic 2026, Richard): el comercio confirma LOS DOS, celular y correo (por
+    // ahí le llegan las alertas de pedidos y los recibos). El celular no reemplaza al correo.
+    debeConfirmarCorreo: porConfirmar && (rol === 'restaurante' || !telefonoConfirmado),
   };
 }
 

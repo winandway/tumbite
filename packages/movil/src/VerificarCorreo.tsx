@@ -33,6 +33,9 @@ const T = {
       'No pudimos comprobar tu correo. Revisa tu conexión; lo intentamos de nuevo solos.',
     verificado: 'Tu correo quedó verificado',
     verificadoDetalle: 'Listo, tu cuenta está activa. Ya puedes pedir en Divoox.',
+    // C-COMERCIO-CONTACTOS: el comercio no pide: recibe pedidos.
+    verificadoDetalleComercio:
+      'Listo, tu correo está confirmado. Aquí te llegan los recibos y avisos de tu negocio.',
     continuar: 'Continuar',
   },
   en: {
@@ -57,6 +60,8 @@ const T = {
     sinConexion: 'We couldn’t check your email. Check your connection; we’ll keep trying.',
     verificado: 'Your email is verified',
     verificadoDetalle: 'You’re all set. Your account is active and you can start ordering.',
+    verificadoDetalleComercio:
+      'You’re all set. Your email is confirmed: receipts and updates for your business arrive here.',
     continuar: 'Continue',
   },
 };
@@ -162,7 +167,7 @@ function SinConexion() {
 }
 
 function Verificado({ alSeguir }: { alSeguir: () => void }) {
-  const { idioma } = useSesion();
+  const { idioma, usuario } = useSesion();
   const t = enIdioma(T, idioma);
   return (
     <View
@@ -187,7 +192,9 @@ function Verificado({ alSeguir }: { alSeguir: () => void }) {
       >
         {t.verificado}
       </Text>
-      <Text style={{ fontSize: 16, color: '#666B73' }}>{t.verificadoDetalle}</Text>
+      <Text style={{ fontSize: 16, color: '#666B73' }}>
+        {usuario?.rol === 'restaurante' ? t.verificadoDetalleComercio : t.verificadoDetalle}
+      </Text>
       <Boton texto={t.continuar} exito alTocar={alSeguir} />
     </View>
   );

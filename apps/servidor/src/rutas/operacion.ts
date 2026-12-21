@@ -4206,6 +4206,20 @@ export const TAREAS_RELOJ: readonly TareaReloj[] = [
       return relojFlota(env, db);
     },
   },
+  // C-COMERCIO-CONTACTOS (21 dic 2026, Richard): el recordatorio amable al comercio que todavía no
+  // confirmó su celular o su correo (WhatsApp con el enlace y correo con el suyo). Una lectura por
+  // índice; escribe solo cuando hay a quién recordar (como mucho 10 comercios por hora, uno al día cada
+  // uno y tres en total).
+  {
+    nombre: 'comercio_contactos',
+    critica: false,
+    cada: 'hora',
+    escriturasEsperadas: 60,
+    correr: async (env, db) => {
+      const { recordarContactosComercios } = await import('../comercioContactos');
+      await recordarContactosComercios(env, db);
+    },
+  },
   {
     nombre: 'gerente_del_estado',
     critica: false,
