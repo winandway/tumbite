@@ -97,6 +97,7 @@ import {
   BotonHojaViaje,
   BotonNavegarMapa,
   BotonRedondoMapa,
+  HUECO_LOGO_MAPA,
   HojaViaje,
   LetreroViaje,
   PantallaCodigo,
@@ -1116,12 +1117,15 @@ export function ViajeActivo({
               alignItems: 'flex-end',
             }}
           >
-            <BotonRedondoMapa
-              icono="shield-checkmark-outline"
-              etiqueta={tm.seguridad}
-              alTocar={() => setVerSeguridad(true)}
-              testID="viaje-seguridad"
-            />
+            {/* C-LOGO-DEL-MAPA-A-LA-VISTA: sube lo justo para no tapar el logo del mapa. */}
+            <View style={{ marginBottom: HUECO_LOGO_MAPA }}>
+              <BotonRedondoMapa
+                icono="shield-checkmark-outline"
+                etiqueta={tm.seguridad}
+                alTocar={() => setVerSeguridad(true)}
+                testID="viaje-seguridad"
+              />
+            </View>
             <View style={{ alignItems: 'flex-end', gap: 10 }}>
               {siguiendo ? null : (
                 <BotonRedondoMapa

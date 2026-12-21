@@ -141,6 +141,12 @@ export function LetreroViaje({
   );
 }
 
+/**
+ * C-LOGO-DEL-MAPA-A-LA-VISTA: el mapa pinta su logo abajo a la izquierda, pegado a la hoja. Lo que vaya
+ * en esa esquina sube esto, para no taparlo (lo piden las condiciones del mapa de Google).
+ */
+export const HUECO_LOGO_MAPA = 34;
+
 /** Botón redondo blanco sobre el mapa (seguridad, centrar). 48 de lado: se toca sin mirar. */
 export function BotonRedondoMapa({
   icono,

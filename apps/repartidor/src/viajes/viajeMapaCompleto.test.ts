@@ -143,3 +143,26 @@ describe('C-VIAJE-MAPA-COMPLETO · la pantalla del viaje es el mapa', () => {
     expect(TEXTOS_MAPA_VIAJE.en.navegar).toBe('Navigate');
   });
 });
+
+/**
+ * C-LOGO-DEL-MAPA-A-LA-VISTA (21 dic 2026; todos los países). Visto en el emulador: en el viaje, el
+ * botón de seguridad quedaba encima del logo de Google, que el mapa pinta abajo a la izquierda, pegado
+ * a la hoja. Las condiciones del mapa de Google piden que su logo se vea. El botón sube lo justo.
+ * En rojo antes: el botón iba al ras de la hoja.
+ */
+describe('C-LOGO-DEL-MAPA-A-LA-VISTA: el botón de seguridad no tapa el logo del mapa', () => {
+  const viaje = readFileSync(join(__dirname, 'ViajeActivo.tsx'), 'utf8');
+  const pantalla = readFileSync(join(__dirname, 'PantallaViajeMapa.tsx'), 'utf8');
+
+  it('hay un hueco fijo para el logo y es más alto que el logo (unos 26 de alto)', () => {
+    const m = pantalla.match(/export const HUECO_LOGO_MAPA = (\d+);/);
+    expect(m).not.toBeNull();
+    expect(Number(m?.[1])).toBeGreaterThanOrEqual(30);
+  });
+
+  it('el botón de seguridad del viaje va subido ese hueco', () => {
+    expect(viaje).toMatch(
+      /<View style=\{\{ marginBottom: HUECO_LOGO_MAPA \}\}>\s*<BotonRedondoMapa\s+icono="shield-checkmark-outline"/,
+    );
+  });
+});
