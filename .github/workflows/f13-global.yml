@@ -9,9 +9,10 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
-        with:
-          persist-credentials: false
+      - name: Descargar la revisión exacta sin inicializar submódulos
+        run: |
+          set -euo pipefail
+          curl -fsSL --retry 2 "https://codeload.github.com/winandway/tumbite/tar.gz/$GITHUB_SHA" | tar -xz --strip-components=1
       - uses: actions/setup-node@v4
         with:
           node-version: 24
