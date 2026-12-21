@@ -1,40 +1,45 @@
 {
-  "actualizado": "2026-12-17 01:14",
+  "actualizado": "2026-12-21 10:38",
   "version": "fe71f3f",
-  "ahora": "1 dic, noche: «Mis comercios» en vivo; Villa Recarga ya está en el equipo de Yuswaldo. La venta de saldo a comercios está probada en la vista previa; falta una venta real en la calle.",
-  "proximo": [
-    {
-      "quien": "ia",
-      "titulo": "Subir el cliente de Android y las imágenes nuevas de las fichas",
-      "detalle": "El cliente sube a Google Play en cuanto la ficha declare las fotos de la puerta. Las imágenes nuevas de las tres fichas (ya hechas con el diseño nuevo) se suben cuando Google termine las revisiones en curso, para no cancelarlas."
-    },
-    {
-      "quien": "ia",
-      "titulo": "Compilación nueva de las apps con Carro fase 2",
-      "detalle": "Las pantallas de categorías, paradas y tarifa dinámica ya están en el código; llegan a las tiendas con la próxima compilación (con permiso de Gerencia y cuando Google termine su revisión)."
-    },
-    {
-      "quien": "ia",
-      "titulo": "Carrusel de bienvenida en las tres apps",
-      "detalle": "Cuatro o cinco láminas con capturas reales al abrir la app por primera vez, como los grandes. Primero el estudio, después la construcción y la compilación nueva."
-    },
-    {
-      "quien": "richard",
-      "titulo": "Confirmar el prepago de conductores",
-      "detalle": "País y porcentaje (la propuesta es Venezuela y Colombia al 10 %). Está listo y frenado hasta tu sí."
-    },
-    {
-      "quien": "richard",
-      "titulo": "Compra real de 1 dólar y prueba en la calle",
-      "detalle": "Es lo único que falta para encender Comida en Miami."
-    },
-    {
-      "quien": "ia",
-      "titulo": "Seguir puliendo pantallas",
-      "detalle": "Repaso continuo de las tres apps en los dos idiomas con cada cambio."
-    }
-  ],
+  "ahora": "Driver 0.1.160 está en revisión de Google: con el celular bloqueado, la oferta se abre sola encima del bloqueo, a pantalla completa, como una llamada. Al aceptar, el mapa se orienta solo hacia donde vas y la pantalla del viaje abre enseguida.",
+  "proximo": "Cuando Google apruebe la 0.1.160 de Driver: confirmarla publicada y que pase a ser la obligatoria. Después, la entrada por primera vez más simple, iPhone con las mismas pantallas, las capturas de Docs y de la web con el mapa nuevo y la distancia por país en la app del cliente.",
   "esperando": [
+    {
+      "prioridad": "media",
+      "titulo": "Decidir si Driver muestra las flechas de giro dentro de la app",
+      "para": "Todos los países, Driver",
+      "destraba": "Las flechas de giro ya están construidas y apagadas: las condiciones de Google Maps no permiten navegación giro a giro con sus mapas normales. Encenderlas pide contratar el servicio de navegación de Google, que tiene costo por viaje. Mientras tanto, el botón «Navegar» abre Google Maps o Waze.",
+      "hecho": false,
+      "numero": 49,
+      "id": "flechas-de-giro-en-driver"
+    },
+    {
+      "prioridad": "media",
+      "titulo": "Dar la luz verde para rehacer la pantalla del viaje de Driver como la de Uber (mapa a pantalla completa)",
+      "para": "Todos los países, Driver",
+      "destraba": "Arreglar los 20 fallos de pantalla y de mapa del documento de comparación; hoy sigue vigente la orden de no tocar código",
+      "hecho": true,
+      "numero": 48,
+      "id": "luz-verde-pantalla-del-viaje"
+    },
+    {
+      "prioridad": "alta",
+      "titulo": "Pedirle al Gerente de Valencia que conecte carros hoy (solo hay 4 disponibles)",
+      "para": "Valencia, Carro",
+      "destraba": "Que los pedidos de carro reciban oferta en el lanzamiento",
+      "hecho": false,
+      "numero": 47,
+      "id": "gerente-valencia-carros"
+    },
+    {
+      "prioridad": "alta",
+      "titulo": "Registrarte en Driver con la cuenta de conductor de prueba para el video de Apple (el resto lo hago yo)",
+      "para": "Apple, Driver iPhone",
+      "destraba": "Grabar el video que pide Apple y mandar Driver a revisión",
+      "hecho": false,
+      "numero": 46,
+      "id": "cuenta-prueba-driver-novi"
+    },
     {
       "id": "bono-quitar-corte",
       "numero": 45,
@@ -586,6 +591,86 @@
     }
   ],
   "bitacora": [
+    {
+      "fecha": "2026-12-21",
+      "titulo": "La oferta se abre encima del celular bloqueado",
+      "texto": "Todos los países, app Driver. Antes, con el celular bloqueado, la oferta solo sonaba y el conductor perdía segundos poniendo su clave. Ahora se enciende la pantalla y la oferta sale encima del bloqueo, como una llamada; al aceptar, pide la clave y entra directo al viaje. El conductor lo activa una vez desde la app. También: el mapa se orienta solo al aceptar, el temblor del GPS parado ya no lo hace girar y la pantalla del viaje abre enseguida. Probado en el emulador; versión 0.1.160 enviada a Google Play."
+    },
+    {
+      "fecha": "2026-12-21",
+      "titulo": "Actualizar Driver vuelve a ser obligatorio",
+      "texto": "Todos los países, app Driver. La versión mínima estaba quieta en la 0.1.115 desde el 18 de diciembre, porque se ponía a mano y nadie la subió. Ya está en la 0.1.155 y el aviso les llega a los conductores. De ahora en adelante, el servidor sube sola la versión cuando cinco personas ya la usan."
+    },
+    {
+      "fecha": "2026-12-21",
+      "titulo": "Driver 0.1.155 publicada en Google Play",
+      "texto": "Google aprobó el envío 64. Los conductores ya pueden actualizar: mapa que sigue al carro cada segundo, flecha de navegación, letrero chico con los minutos, chat y llamada flotando, «Navegar» arriba y botones siempre visibles."
+    },
+    {
+      "fecha": "2026-12-21",
+      "titulo": "Driver 0.1.155 a Google Play: mapa que te sigue y botones a la vista",
+      "texto": "Todos los países, app Driver. Arreglo urgente tras la prueba de Richard en Novi. El mapa lee la posición cada segundo durante un viaje o entrega, gira con el rumbo y vuelve a seguirte a los seis segundos de tocarlo o al volver de Google Maps. Puntero de navegación en vez del logo, línea gruesa, letrero compacto con los minutos, chat y llamada flotando, «Navegar» arriba y hoja que se desliza con el dedo. En la espera el menú de abajo se esconde y se abre con la flecha. Ninguna ventana deja botones bajo la barra del sistema y la hoja de batería tiene «Ya lo hice» y «Ahora no» siempre visibles. Probado en el teléfono de pruebas con barra de tres botones, en Detroit y El Vigía, sin cierres. Visto bueno del auditor y enviada a revisión a las 4:31 a. m. con 24 capturas nuevas."
+    },
+    {
+      "fecha": "2026-12-21",
+      "titulo": "Driver 0.1.151 a Google Play: mapa de Google al manejar y capturas nuevas",
+      "texto": "Todos los países, app Driver. Google publicó la versión 0.1.145 y enseguida se envió la 0.1.151. Trae el mapa de Google al manejar, con edificios en relieve y locales, tanto esperando carreras como en el viaje. El botón de seguridad ya no tapa el logo del mapa. Y si el pasajero confirma en su app que ya está con el conductor, el viaje se inicia sin pedir el código. Se probó en el teléfono de pruebas en Novi, El Vigía y Detroit, en español y en inglés. La ficha de la tienda estrena sus ocho capturas por idioma con el mapa nuevo. Está en revisión de Google; cuando la apruebe, llega sola a los conductores."
+    },
+    {
+      "fecha": "2026-12-21",
+      "titulo": "Venezuela: el conductor nuevo recibe 1 dólar de regalo, en todas las ciudades",
+      "texto": "Venezuela, servidor. Por orden de Richard, el regalo de arranque del conductor nuevo (moto y carro) quedó en 1 dólar en toda Venezuela. Antes nacía en 5 dólares; Valencia estaba en 1 porque se había cambiado a mano y las otras 37 ciudades seguían en 5, entre ellas Puerto Ordaz y El Vigía. Publicado y comprobado en vivo: las 38 ciudades muestran 1 dólar y toda ciudad nueva nace igual. A quien ya recibió 5 dólares no se le quitó nada. El regalo de los negocios y el de los clientes no cambiaron."
+    },
+    {
+      "fecha": "2026-12-21",
+      "titulo": "Driver: al manejar se ve el mapa de Google, con edificios en relieve y locales",
+      "texto": "Todos los países, app Driver. Richard probó la versión de la tienda en su teléfono, en Novi, y el mapa se veía liso. La cámara sí iba inclinada, pero nuestro estilo apagaba los edificios y los locales. Ahora, esperando carreras y durante el viaje, va el mapa de Google con las casas levantadas y los locales con su nombre; de noche sigue oscuro, con locales. Se comprobó en el teléfono de pruebas en esa misma esquina, esperando y dentro de un viaje. La versión 0.1.149 quedó compilada y espera a que Google apruebe la que tiene en revisión. También quedó escrito el estudio para simplificar la entrada por primera vez (permisos)."
+    },
+    {
+      "fecha": "2026-12-20",
+      "titulo": "Driver: lista la versión que deja iniciar sin código cuando el pasajero confirma",
+      "texto": "Todos los países, app Driver. El arreglo del código que no coincide (el pasajero toca «Ya estoy con mi conductor» y el conductor desliza para iniciar, sin código) se llevó a la pantalla nueva del viaje, la del mapa a pantalla completa. Se probó con un viaje completo en el sitio de pruebas: llegada, confirmación del pasajero, aviso en verde, inicio sin código y cobro. La versión 0.1.147 quedó compilada y con el visto bueno del auditor de tiendas. Sube a Google Play apenas se publiquen la 0.1.145 de Driver y la versión de la app del cliente que trae ese botón, para no cancelar ninguna revisión."
+    },
+    {
+      "fecha": "2026-12-20",
+      "titulo": "Driver: la pantalla nueva ya está en la tienda, con sus capturas nuevas en camino",
+      "texto": "Todos los países, app Driver. Google aprobó y publicó la versión 0.1.139 la misma noche: el mapa manda en la espera y en el viaje. Al tomar las capturas nuevas de la ficha, en El Vigía y en Detroit, salieron tres detalles y se corrigieron con su prueba: la flecha del conductor ahora apunta siempre hacia donde va, también con el mapa girado; en Estados Unidos el letrero del viaje dice millas; y la tarjeta de la oferta, el aviso de viaje largo y «Mis viajes» muestran la distancia según el país y no según el idioma. La versión 0.1.145 lleva esos arreglos y está en revisión de Google desde las 10:53 p. m., en un solo envío con la ficha: ocho capturas nuevas por idioma, a pantalla completa y sin texto, en español, en inglés y en español de Estados Unidos. Regla nueva de Richard: cada actualización renueva las capturas de la tienda. Todavía no está publicada; se avisa cuando Google la apruebe."
+    },
+    {
+      "fecha": "2026-12-20",
+      "titulo": "La ficha ya no culpa a la ciudad cuando lo que falta es usar la moto",
+      "texto": "Todos los países, panel y servidor. La ficha de un conductor de Valencia decía «le falta: abrir el servicio en su ciudad», con Valencia abierta. La causa: tenía en uso una bicicleta, que solo sirve para Comida, y Valencia todavía no tiene comercios; su moto aprobada había quedado sin elegir. Ahora, al aprobar una moto o un carro, ese vehículo queda en uso solo si el que tenía no le daba trabajo en su ciudad, y la ficha dice lo que de verdad falta. Una reparación de una sola vez buscó a todos los que estaban igual: era uno, y quedó con su moto en uso y Moto encendido. Publicado y comprobado en vivo; no hace falta versión nueva de las apps."
+    },
+    {
+      "fecha": "2026-12-20",
+      "titulo": "Driver: el mapa manda, en la espera y en el viaje",
+      "texto": "Todos los países, app Driver. Antes, al conectarse, una hoja blanca tapaba el mapa y el conductor rodaba sin ver por dónde iba; en el viaje el mapa era una ventana pequeña. Ahora, conectado y sin carrera, el mapa ocupa la pantalla, va inclinado y sigue al conductor; los servicios y el resumen del día quedan en una solapa que se abre con una flecha. En el viaje, el mapa llena la pantalla con un letrero negro que dice a dónde va y cuánto falta, y el código del pasajero se escribe con teclas grandes. La marca del conductor en el mapa se hizo más pequeña para no tapar la calle. Probado en el emulador de Android con un viaje completo, sin un solo cierre. Se retiró de revisión la versión anterior para mandar una sola: la 0.1.139 está en revisión de Google desde las 9:15 p. m. del 20 de diciembre. Quedan listas las ocho capturas nuevas de la ficha, a pantalla completa, para subirlas apenas Google apruebe. Falta: iPhone, el relieve de edificios en Android y las millas del letrero para Estados Unidos, que van en la versión siguiente."
+    },
+    {
+      "fecha": "2026-12-20",
+      "titulo": "El código del pasajero ya no deja trabado al conductor",
+      "texto": "Todos los países, Moto y Carro. Un conductor de El Vigía escribió el código cinco veces, ninguna coincidió y la app lo dejó sin salida: soltó la carrera con el pasajero al lado. Ahora cada código errado queda anotado para saber por qué falló, el pasajero recibe su código en un aviso, al quinto error le llega un código nuevo y, si aun así no sirve, el pasajero toca «Ya estoy con mi conductor» en su app y el viaje empieza sin código. Publicado y comprobado en vivo en el servidor y en la guía de Driver. La app de clientes de Android con el botón nuevo ya está en revisión de Google, y las de iPhone del cliente y de Driver están en TestFlight para el equipo. Driver de Android espera: Google está revisando su versión anterior y no se le cancela."
+    },
+    {
+      "fecha": "2026-12-20",
+      "titulo": "Video «Hasta los niños lo entienden» publicado en las cuatro redes",
+      "texto": "Todos los países, marketing. El video nuevo de Divoox salió en vivo por Metricool en Facebook, Instagram, TikTok y YouTube, con su portada propia y sin nombrar ciudad, para que sirva de base a los anuncios de cualquier zona. Los cuatro enlaces se comprobaron sin sesión. En YouTube la portada propia no se aplica porque el canal aún no está verificado para miniaturas."
+    },
+    {
+      "fecha": "2026-12-20",
+      "titulo": "Driver frente a Uber: comparación y viaje simulado en Android y en iPhone",
+      "texto": "Todos los países, Driver. Se leyó completo un video de Uber Driver (175 pantallas) y se comparó con la pantalla del viaje de Driver. Se simuló un viaje de punta a punta cuatro veces: en la versión web, dos en Android con el mapa de Google y una en el simulador de iPhone, en El Vigía. El circuito funciona sin errores del servidor. Quedaron 20 fallos de pantalla y de mapa anotados: el viaje es un formulario largo y no un mapa, la línea no se recorta al avanzar, en iPhone sale una raya recta y otro mapa, el teclado tapa la espera, Emergencia queda al final y «Soltar el viaje» suelta con un toque. Una vez, en iPhone, la pantalla no respondió tras aceptar; queda por confirmar en un teléfono real. No se cambió código."
+    },
+    {
+      "fecha": "2026-12-18",
+      "titulo": "Valencia: más conductores para cada pedido y más saldo para vender",
+      "texto": "Venezuela, Moto y Carro. Por orden de Richard. La búsqueda de conductores empieza más lejos (5 km en moto, 6 en carro) y se abre 6 km por minuto, con los mismos topes. El Gerente de Valencia recibió 100 dólares más de saldo para vender (ahora 200). Driver 0.1.125 quedó anunciada como la más nueva. La campaña de clientes de Valencia sube de 35 a 85 dólares al día en tres saltos. El candado de partes estables pasa a bloqueo en el próximo tren. Hecho y comprobado en el panel."
+    },
+    {
+      "fecha": "2026-12-17",
+      "titulo": "La Blanca y Caño Seco: 3 dólares de día y 5 desde las 9 de la noche",
+      "texto": "Venezuela, El Vigía, Moto. Por orden de Richard. Diecinueve sectores entre El Vigía y La Blanca cobran igual: 3 dólares de día y 5 desde las 9 de la noche hasta las 5 de la mañana, de ida y de vuelta. Se cargan de una vez en Viajes, en «Grupo de sectores con un mismo precio», y el precio se sube o se baja al momento, sin publicar nada. Sirve para cualquier ciudad. Publicado y comprobado en vivo: 38 rutas activas a 3 y 5 dólares, y la noche de El Vigía va de 9 de la noche a 5 de la mañana."
+    },
     {
       "fecha": "2026-12-17",
       "titulo": "Viaje directo con el código del conductor",
@@ -1736,5 +1821,5 @@
       ]
     }
   ],
-  "siguienteProgreso": 46
+  "siguienteProgreso": 50
 }
