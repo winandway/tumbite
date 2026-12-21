@@ -6028,6 +6028,12 @@ CREATE TABLE IF NOT EXISTS camila_mensajes (
   reportado_en TEXT,
   creado_en TEXT NOT NULL DEFAULT (datetime('now'))
 );
+-- Solo referencias de soporte. Las verificaciones siguen su circuito privado.
+CREATE TABLE IF NOT EXISTS soporte_medios_wa (
+  mensaje_id TEXT PRIMARY KEY REFERENCES camila_mensajes(id) ON DELETE CASCADE,
+  tipo TEXT NOT NULL CHECK(tipo IN ('image','audio','video','document')),
+  media_id TEXT NOT NULL
+);
 CREATE INDEX IF NOT EXISTS camila_mensajes_hilo ON camila_mensajes(persona_id, creado_en);
 CREATE TABLE IF NOT EXISTS camila_casos (
   id TEXT PRIMARY KEY,

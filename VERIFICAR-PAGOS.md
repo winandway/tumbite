@@ -1,6 +1,10 @@
-# Tumbite — Estado del circuito de pagos
+# Divoox — Estado del circuito de pagos
 
 > **Estado vigente:** el registro único es `docs/RECONCILIACION-FASE-2.md` (fallos F5–F20, puntos 1–67, compuerta del MVP y estado por país y método). Si este documento dice otra cosa, manda el registro.
+
+## 🔴 Panel de zona y Operaciones · 21 dic 2026 · C-PANEL-ZONA-SOPORTE
+
+Retiros y recargas en USD y VES sin prueba real de extremo a extremo en este cambio. Solo se probaron datos simulados, sin transferencias ni consultas de producción. Cambian la consulta de pendientes, los resúmenes y el acceso a la venta existente. No cambia la acreditación ni se autoriza pagar solicitudes. Antes de anunciar, validar con cuentas del equipo la disponibilidad, la transferencia y el comprobante, el registro único en historial, la notificación y el saldo final. Verificar aparte venta directa y pago reportado, sin duplicar el abono.
 
 ## 🔴 Bolívar Connect: cobrar y pagar en bolívares por API (C-BOLIVAR-CONNECT-SOLO-PRUEBAS, 17 dic 2026) · Venezuela · SOLO el adaptador, APAGADO, solo pruebas · probado SOLO con pruebas automáticas y un `fetch` de mentira · 🔴 NADA con dinero real · 🔴 ninguna llamada a su sandbox todavía
 

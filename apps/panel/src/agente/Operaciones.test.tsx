@@ -232,6 +232,7 @@ describe('C-GERENTE-OPERACIONES en el panel', () => {
     render(<CajaOperador idioma="en" pagoMovil={false} />);
     expect(await screen.findByTestId('agente-op-caja-en-mano')).toBeTruthy();
     const texto = document.body.textContent ?? '';
+    expect(texto).toContain('Pending requests');
     expect(texto).not.toMatch(/debt|commission|owed to Divoox|zone earnings|weekly handover/i);
   });
 });

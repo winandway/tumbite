@@ -23,7 +23,7 @@ export const TEXTOS_RETIROS = {
     tasa: (t: string) => `Tasa de hoy: Bs. ${t} por dólar.`,
     sinTasa: 'Todavía no hay tasa del día: transfiere el monto en dólares a la tasa oficial.',
     pidio: (h: number) => (h < 1 ? 'Lo pidió hace menos de una hora' : `Lo pidió hace ${h} h`),
-    atrasado: 'Pasó de 72 horas: págalo ya',
+    atrasado: 'Plazo de 72 horas vencido',
     banco: 'Banco',
     cedula: 'Cédula',
     telefono: 'Celular',
@@ -77,7 +77,7 @@ export const TEXTOS_RETIROS = {
     tasa: (t: string) => `Today’s rate: Bs. ${t} per dollar.`,
     sinTasa: 'Today’s rate isn’t available yet: send the dollar amount at the official rate.',
     pidio: (h: number) => (h < 1 ? 'Requested less than an hour ago' : `Requested ${h} h ago`),
-    atrasado: 'Over 72 hours: pay it now',
+    atrasado: '72-hour deadline passed',
     banco: 'Bank',
     cedula: 'ID number',
     telefono: 'Phone',
@@ -205,8 +205,10 @@ export function RetirosPorPagar({
   const [aviso, setAviso] = useState('');
   const leer = useCallback(async () => {
     try {
+      setError('');
       setLista(await pedir<Lista>('GET', '/datos/agent/withdrawals'));
     } catch (x) {
+      setLista(null);
       setError(mensaje(x));
     }
   }, []);
@@ -226,10 +228,29 @@ export function RetirosPorPagar({
   if (!lista)
     return error ? (
       <p className="error-general" role="alert">
-        {error}
+        {aviso} {error}
+        <button type="button" className="boton secundario" onClick={() => void leer()}>
+          {idioma === 'en' ? 'Reload' : 'Volver a consultar'}
+        </button>
       </p>
     ) : null;
-  const porPagar = lista.retiros.filter((r) => r.estado === 'pendiente');
+  const porPagar = lista.retiros
+    .filter((r) => r.estado === 'pendiente')
+    .sort((a, b) => b.horas - a.horas);
+  const en = idioma === 'en';
+  const bs = lista.caja?.fondoBs;
+  const moneda = bs && bs.cargado > 0 ? 'VES' : 'USD';
+  const disponible = moneda === 'VES' ? bs?.disponible : lista.caja?.enMano;
+  const comparables = porPagar.every((r) =>
+    moneda === 'VES' ? r.montoLocal != null : r.moneda === 'USD',
+  );
+  const total = porPagar.reduce(
+    (n, r) => n + (moneda === 'VES' ? (r.montoLocal ?? 0) : r.monto),
+    0,
+  );
+  const vencidos = porPagar.filter((r) => r.atrasado).length;
+  const montos = new Map<string, number>();
+  for (const r of porPagar) montos.set(r.moneda, (montos.get(r.moneda) ?? 0) + r.monto);
   const cerrados = lista.retiros.filter((r) => r.estado !== 'pendiente');
   const tasaTexto = (n: number) =>
     n.toLocaleString(idioma === 'es' ? 'es' : 'en-US', {
@@ -251,6 +272,51 @@ export function RetirosPorPagar({
           ) : null}
         </div>
       ) : null}
+      <article className="agente-op-bloque" data-testid="resumen-retiros">
+        <h2>{t.porPagarN(porPagar.length)}</h2>
+        {porPagar.length > 0 && (
+          <>
+            <strong>
+              {en ? 'Total pending · ' : 'Total pendiente · '}
+              {[...montos].map(([m, n]) => formatearMonto(n, m, idioma)).join(' · ')}
+              {moneda === 'VES' && comparables ? ' · ' + formatearMonto(total, moneda, idioma) : ''}
+            </strong>
+            <p>
+              {en ? 'Past due' : 'Fuera de plazo'} · {vencidos}
+            </p>
+            {disponible != null && comparables && (
+              <p className={total > disponible ? 'peligro' : 'pista'}>
+                {total > disponible
+                  ? en
+                    ? 'Shortfall'
+                    : 'Faltan'
+                  : en
+                    ? 'Remaining after all payments'
+                    : 'Quedaría tras pagar todo'}{' '}
+                · {formatearMonto(Math.abs(disponible - total), moneda, idioma)}
+              </p>
+            )}
+            <ol>
+              <li>
+                {en
+                  ? 'Confirm assigned funds with your zone manager or Divoox. Never use personal funds.'
+                  : 'Confirma los fondos asignados con tu Gerente de Zona o Divoox. No uses dinero personal.'}
+              </li>
+              <li>
+                {en
+                  ? 'Check payment history, recipient and amount before transferring once.'
+                  : 'Revisa el historial, el destinatario y el monto antes de hacer una sola transferencia.'}
+              </li>
+              <li>
+                {en
+                  ? 'Attach proof, enter the amount sent and mark paid only after bank confirmation.'
+                  : 'Adjunta la captura, indica el monto enviado y marca como pagado solo si el banco confirmó la transferencia.'}
+              </li>
+            </ol>
+          </>
+        )}
+      </article>
+
       <p className="pista">{t.ayuda}</p>
       {porPagar.some((r) => r.pais === 'VE') ? (
         <p className="pista">{lista.tasa ? t.tasa(tasaTexto(lista.tasa.tasa)) : t.sinTasa}</p>
@@ -392,7 +458,13 @@ function PorPagar({
         <div>
           <strong>{r.conductor}</strong>
           <small className={r.atrasado ? 'peligro' : undefined}>
-            {r.atrasado ? t.atrasado : t.pidio(r.horas)}
+            {t.pidio(r.horas)} ·{' '}
+            {r.atrasado
+              ? t.atrasado
+              : (idioma === 'en' ? 'Hours left' : 'Tiempo restante') +
+                ' ≈ ' +
+                Math.max(0, 72 - r.horas) +
+                ' h'}
           </small>
         </div>
         <div className="agente-retiro-monto">
