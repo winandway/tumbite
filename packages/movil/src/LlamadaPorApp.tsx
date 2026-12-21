@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Pressable, Vibration, View } from 'react-native';
+import { Linking, Pressable, Vibration, View } from 'react-native';
 // El WebRTC nativo de LiveKit se pone al cargar el audio, antes de usar livekit-client.
 import { empezarAudio, hayAltavoz, terminarAudio, usarAltavoz } from './audioLlamada';
 import { Room, RoomEvent } from 'livekit-client';
@@ -12,10 +12,12 @@ import {
   type FaseLlamada,
   type FinLlamada,
   type LlamadaAppDelViaje,
+  FINES_CON_NUMERO,
   faseAlCambiarEntrante,
   esFalloDeMicrofono,
   finSegunServidor,
   lineaDeEstado,
+  telefonoVisible,
   textosLlamada,
 } from './llamadaApp';
 
@@ -209,11 +211,13 @@ export function LlamadaPorApp({
       return () => clearInterval(r);
     }
     if (fase.tipo === 'fin') {
-      const r = setTimeout(() => setFase({ tipo: 'nada' }), 3500);
+      // Con «Llamar a su número» a la vista, la pantalla espera más para que dé tiempo a tocarlo.
+      const conNumero = Boolean(llamada?.telefonoOtro) && FINES_CON_NUMERO.has(fase.motivo);
+      const r = setTimeout(() => setFase({ tipo: 'nada' }), conNumero ? 10_000 : 3500);
       return () => clearTimeout(r);
     }
     return undefined;
-  }, [fase]);
+  }, [fase, llamada?.telefonoOtro]);
 
   // Al salir de la pantalla del viaje, nunca queda una llamada abierta.
   useEffect(
@@ -224,6 +228,17 @@ export function LlamadaPorApp({
   );
 
   const abierta = fase.tipo !== 'nada';
+  const numero = llamada?.telefonoOtro ?? null;
+  // C-LLAMADA-NUMERO: el marcador del teléfono primero (sirve sin internet); el aviso al servidor
+  // va después y, si no hay señal, se pierde sin estorbar la llamada.
+  const llamarAlNumero = () => {
+    if (!numero) return;
+    setFase({ tipo: 'nada' });
+    void Linking.openURL(`tel:${numero}`).catch((e: unknown) =>
+      console.error('llamada al número: no se abrió el marcador', e),
+    );
+    void api.pedir('POST', `/datos/viajes/${viajeId}/llamada-numero`, {}).catch(() => undefined);
+  };
   return (
     <>
       {llamada?.disponible ? (
@@ -235,6 +250,24 @@ export function LlamadaPorApp({
           cargando={fase.tipo === 'saliente' && !fase.id}
           alTocar={() => void llamar()}
         />
+      ) : null}
+      {numero ? (
+        <View style={{ gap: 4 }}>
+          <Boton
+            texto={t.llamarNumero}
+            secundario
+            icono="keypad-outline"
+            testID="viaje-llamar-numero"
+            alTocar={llamarAlNumero}
+          />
+          <Text
+            testID="viaje-numero-otro"
+            selectable
+            style={{ color: C.gris, fontSize: 14, textAlign: 'center' }}
+          >
+            {t.suNumero(telefonoVisible(numero))}
+          </Text>
+        </View>
       ) : null}
       <Modal
         visible={abierta}
@@ -281,7 +314,9 @@ export function LlamadaPorApp({
             >
               {lineaDeEstado(fase, t, ahora)}
             </Text>
-            <Text style={{ color: C.gris, fontSize: 14, textAlign: 'center' }}>{t.sinNumeros}</Text>
+            <Text style={{ color: C.gris, fontSize: 14, textAlign: 'center' }}>
+              {numero ? t.porInternet : t.sinNumeros}
+            </Text>
           </View>
           {fase.tipo === 'entrante' ? (
             <View style={{ flexDirection: 'row', justifyContent: 'space-around' }}>
@@ -342,6 +377,14 @@ export function LlamadaPorApp({
                 />
               </View>
             </View>
+          ) : fase.tipo === 'fin' && numero && FINES_CON_NUMERO.has(fase.motivo) ? (
+            // C-LLAMADA-NUMERO: la llamada por internet no se pudo; se ofrece la línea del teléfono.
+            <Boton
+              texto={t.llamarNumero}
+              icono="keypad-outline"
+              testID="llamada-app-llamar-numero"
+              alTocar={llamarAlNumero}
+            />
           ) : (
             <View />
           )}

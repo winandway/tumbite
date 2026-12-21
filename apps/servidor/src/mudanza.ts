@@ -140,7 +140,7 @@ export const CONFIG_GLOBAL: readonly RegExp[] = [
   /^edad_minima_por_pais$/,
   /^flota_cobro_semanal$/,
   /^ganar_por_tiempo$/,
-  /^llamada_app_paises$/,
+  /^llamada_(app|numero)_paises$/,
   /^oferta_radio$/,
   /^oferta_segundos$/,
   /^pago_pico$/,

@@ -5,6 +5,7 @@ import { nuevoId } from '../cripto';
 import { notificar } from '../notificaciones';
 import { primerNombre } from '../operaciones';
 import { type Variables, base, exigir } from '../sesion';
+import { telefonoE164 } from '../sms';
 import { ErrorDatos, leerCuerpo } from '../validar';
 
 /**
@@ -25,6 +26,13 @@ export const llamadaApp = new Hono<{ Bindings: Env; Variables: Variables }>();
 export const CLAVE_LLAMADA_APP = 'llamada_app_paises';
 /** Encendida al nacer: Venezuela (no tiene llamada de número oculto). */
 export const PAISES_LLAMADA_APP_INICIAL: readonly string[] = ['VE'];
+/**
+ * C-LLAMADA-NUMERO (21 dic 2026, orden de Richard): los países donde, además de la llamada por la app,
+ * el pasajero y el conductor ven el celular del otro y lo llaman con su línea (sirve sin internet).
+ */
+export const CLAVE_LLAMADA_NUMERO = 'llamada_numero_paises';
+/** Encendida al nacer: Venezuela (internet móvil malo; los usuarios ya se pasaban el número por el chat). */
+export const PAISES_LLAMADA_NUMERO_INICIAL: readonly string[] = ['VE'];
 /** Lo que suena una llamada sin contestar antes de darse por perdida (como el timbre de Uber). */
 export const SEGUNDOS_TIMBRE = 45;
 /** Lo que dura el permiso para entrar a la sala (la llamada sigue después de entrar). */
@@ -40,6 +48,8 @@ export const ESTADO_LLAMADA_APP = {
   sinRespuesta: 'app_sin_respuesta',
   terminada: 'app_terminada',
 } as const;
+/** C-LLAMADA-NUMERO: se abrió el marcador del teléfono con el número del otro. */
+export const ESTADO_LLAMADA_NUMERO = 'numero_marcado';
 const FINALES: ReadonlySet<string> = new Set([
   ESTADO_LLAMADA_APP.rechazada,
   ESTADO_LLAMADA_APP.colgada,
@@ -52,23 +62,69 @@ export function livekitConfigurado(env: Env) {
   return Boolean(env.LIVEKIT_URL && env.LIVEKIT_API_KEY && env.LIVEKIT_API_SECRET);
 }
 
-/** Los países con la llamada por la app encendida (sin fila en Configuración, los de nacimiento). */
-export async function paisesLlamadaApp(db: D1Database): Promise<string[]> {
+/** Los países de una lista de Configuración (sin fila, los de nacimiento). */
+async function paisesDeConfig(db: D1Database, clave: string, inicial: readonly string[]) {
   try {
     const f = await db
       .prepare('SELECT valor FROM config WHERE clave = ?')
-      .bind(CLAVE_LLAMADA_APP)
+      .bind(clave)
       .first<{ valor: string }>();
-    if (!f) return [...PAISES_LLAMADA_APP_INICIAL];
+    if (!f) return [...inicial];
     return f.valor
       .split(',')
       .map((p) => p.trim().toUpperCase())
       .filter((p) => /^[A-Z]{2}$/.test(p));
   } catch (e) {
     // Sin poder leer la configuración, no se ofrece la llamada (el chat del viaje sigue).
-    console.error('llamada por la app: no se pudo leer la configuración', e);
+    console.error(`llamada: no se pudo leer la configuración ${clave}`, e);
     return [];
   }
+}
+
+/** Los países con la llamada por la app encendida (sin fila en Configuración, los de nacimiento). */
+export function paisesLlamadaApp(db: D1Database): Promise<string[]> {
+  return paisesDeConfig(db, CLAVE_LLAMADA_APP, PAISES_LLAMADA_APP_INICIAL);
+}
+
+/** C-LLAMADA-NUMERO: los países donde se ve el celular del otro (sin fila, Venezuela). */
+export function paisesLlamadaNumero(db: D1Database): Promise<string[]> {
+  return paisesDeConfig(db, CLAVE_LLAMADA_NUMERO, PAISES_LLAMADA_NUMERO_INICIAL);
+}
+
+/**
+ * C-LLAMADA-NUMERO: el celular del otro del viaje (el pasajero que pidió, o el conductor), solo con
+ * el viaje activo y el país encendido. Nunca a nadie más que a los dos del viaje.
+ */
+export async function telefonoDelOtro(
+  env: Env,
+  db: D1Database,
+  v: { operacionId: string; pais: string | null; estado: string; yo: string },
+): Promise<string | null> {
+  if (!ESTADOS_LLAMADA.has(v.estado)) return null;
+  if (
+    env.SITIO_DE_PRUEBAS !== 'si' &&
+    !(await paisesLlamadaNumero(db)).includes(String(v.pais ?? '').toUpperCase())
+  )
+    return null;
+  const f = await db
+    .prepare(
+      `SELECT o.cliente_id, o.conductor_id, uc.telefono AS tel_cliente, ur.telefono AS tel_conductor
+         FROM operaciones o
+         JOIN usuarios uc ON uc.id = o.cliente_id
+         LEFT JOIN usuarios ur ON ur.id = o.conductor_id
+        WHERE o.id = ?`,
+    )
+    .bind(v.operacionId)
+    .first<{
+      cliente_id: string;
+      conductor_id: string | null;
+      tel_cliente: string | null;
+      tel_conductor: string | null;
+    }>();
+  if (!f || !f.conductor_id) return null;
+  if (v.yo === f.cliente_id) return telefonoE164(f.tel_conductor, v.pais);
+  if (v.yo === f.conductor_id) return telefonoE164(f.tel_cliente, v.pais);
+  return null;
 }
 
 /** ¿Se ofrece «Llamar por la app» en este viaje? (país encendido o sitio de pruebas, viaje activo). */
@@ -120,15 +176,24 @@ export async function llamadaAppDelViaje(
   env: Env,
   db: D1Database,
   v: { operacionId: string; pais: string | null; estado: string; yo: string },
-): Promise<{ disponible: boolean; entrante: { id: string; de: 'cliente' | 'conductor' } | null }> {
+): Promise<{
+  disponible: boolean;
+  entrante: { id: string; de: 'cliente' | 'conductor' } | null;
+  /** C-LLAMADA-NUMERO: el celular del otro, para llamarlo con la línea del teléfono. */
+  telefonoOtro: string | null;
+}> {
+  const telefonoOtro = await telefonoDelOtro(env, db, v).catch((e: unknown) => {
+    console.error('llamada al número: no se pudo leer el celular', e);
+    return null;
+  });
   if (!(await llamadaAppDisponible(env, db, v.pais, v.estado)))
-    return { disponible: false, entrante: null };
+    return { disponible: false, entrante: null, telefonoOtro };
   const f = await ultimaLlamada(db, v.operacionId);
   const entrante =
     f && f.de_usuario !== v.yo && estadoVisible(f) === ESTADO_LLAMADA_APP.llamando
       ? { id: f.id, de: f.de_rol }
       : null;
-  return { disponible: true, entrante };
+  return { disponible: true, entrante, telefonoOtro };
 }
 
 const base64url = (bytes: Uint8Array) =>
@@ -400,23 +465,62 @@ llamadaApp.post('/viajes/:id/llamada-app/:llamada/terminar', async (c) => {
   return c.json({ estado: final.slice('app_'.length) });
 });
 
+/**
+ * C-LLAMADA-NUMERO: el pasajero o el conductor tocó «Llamar a su número». La app abre el marcador del
+ * teléfono primero (sirve sin internet) y avisa aquí después, si puede: queda en `llamadas_viaje`
+ * como `numero_marcado` para saber cuántas veces se usa. Si la llamada contestó no lo sabe nadie: la
+ * hace la línea del teléfono, no Divoox.
+ */
+llamadaApp.post('/viajes/:id/llamada-numero', async (c) => {
+  const u = exigir(c, 'cliente', 'repartidor');
+  const db = base(c);
+  const id = c.req.param('id');
+  const v = await db
+    .prepare(
+      `SELECT o.cliente_id, o.conductor_id, v.estado
+         FROM operaciones o JOIN viajes v ON v.operacion_id = o.id
+        WHERE o.id = ?`,
+    )
+    .bind(id)
+    .first<{ cliente_id: string; conductor_id: string | null; estado: string }>();
+  if (!v || (u.id !== v.cliente_id && u.id !== v.conductor_id))
+    throw new ErrorDatos('Ese viaje no existe.', undefined, 404);
+  await db
+    .prepare(
+      'INSERT INTO llamadas_viaje (id, operacion_id, de_usuario, de_rol, estado, estado_viaje) VALUES (?, ?, ?, ?, ?, ?)',
+    )
+    .bind(
+      nuevoId(),
+      id,
+      u.id,
+      u.id === v.cliente_id ? 'cliente' : 'conductor',
+      ESTADO_LLAMADA_NUMERO,
+      v.estado,
+    )
+    .run();
+  return c.json({ ok: true });
+});
+
 /** Configuración → «Llamada por la app»: en qué países está encendida y si la cuenta está puesta. */
 llamadaApp.get('/admin/llamada-app', async (c) => {
   exigir(c, 'admin');
   const db = base(c);
-  const [paises, conCiudades, dia] = await Promise.all([
+  const [paises, paisesNumero, conCiudades, dia] = await Promise.all([
     paisesLlamadaApp(db),
+    paisesLlamadaNumero(db),
     db
       .prepare('SELECT DISTINCT pais FROM zonas WHERE pais IS NOT NULL ORDER BY pais')
       .all<{ pais: string }>(),
     db
       .prepare(
         `SELECT COUNT(*) AS llamadas,
-                COALESCE(SUM(estado IN ('app_en_curso', 'app_terminada')), 0) AS contestadas
+                COALESCE(SUM(estado IN ('app_en_curso', 'app_terminada')), 0) AS contestadas,
+                (SELECT COUNT(*) FROM llamadas_viaje
+                  WHERE estado = '${ESTADO_LLAMADA_NUMERO}' AND creado_en > datetime('now', '-1 day')) AS alNumero
            FROM llamadas_viaje
           WHERE estado LIKE 'app\\_%' ESCAPE '\\' AND creado_en > datetime('now', '-1 day')`,
       )
-      .first<{ llamadas: number; contestadas: number }>(),
+      .first<{ llamadas: number; contestadas: number; alNumero: number }>(),
   ]);
   return c.json({
     paises,
@@ -425,46 +529,89 @@ llamadaApp.get('/admin/llamada-app', async (c) => {
     configurada: livekitConfigurado(c.env),
     llamadas24h: Number(dia?.llamadas ?? 0),
     contestadas24h: Number(dia?.contestadas ?? 0),
+    // C-LLAMADA-NUMERO: dónde se ve el celular del otro y cuántas veces se tocó «Llamar a su número».
+    paisesNumero,
+    alNumero24h: Number(dia?.alNumero ?? 0),
   });
 });
 
-llamadaApp.put('/admin/llamada-app', async (c) => {
-  const admin = exigir(c, 'admin');
-  const db = base(c);
-  const { paises } = await leerCuerpo(
-    c,
-    z.object({
-      paises: z
-        .array(
-          z
-            .string()
-            .trim()
-            .toUpperCase()
-            .regex(/^[A-Z]{2}$/),
-        )
-        .max(60),
-    }),
-  );
-  const nuevos = [...new Set(paises)].sort();
-  const antes = await paisesLlamadaApp(db);
+const listaPaises = z
+  .array(
+    z
+      .string()
+      .trim()
+      .toUpperCase()
+      .regex(/^[A-Z]{2}$/),
+  )
+  .max(60);
+
+/** Guarda una lista de países de Configuración y deja la huella en la auditoría. */
+async function guardarPaises(
+  db: D1Database,
+  adminId: string,
+  clave: string,
+  accion: string,
+  antes: string[],
+  nuevos: string[],
+) {
   await db.batch([
     db
       .prepare(
         `INSERT INTO config (clave, valor) VALUES (?, ?)
          ON CONFLICT(clave) DO UPDATE SET valor = excluded.valor, actualizado_en = datetime('now')`,
       )
-      .bind(CLAVE_LLAMADA_APP, nuevos.join(',')),
+      .bind(clave, nuevos.join(',')),
     db
       .prepare(
         'INSERT INTO auditoria_admin (actor_id, accion, objeto, antes_json, despues_json) VALUES (?, ?, ?, ?, ?)',
       )
       .bind(
-        admin.id,
-        'llamada_app.paises',
-        `config:${CLAVE_LLAMADA_APP}`,
+        adminId,
+        accion,
+        `config:${clave}`,
         JSON.stringify({ paises: antes }),
         JSON.stringify({ paises: nuevos }),
       ),
   ]);
-  return c.json({ paises: nuevos });
+}
+
+llamadaApp.put('/admin/llamada-app', async (c) => {
+  const admin = exigir(c, 'admin');
+  const db = base(c);
+  const cuerpo = await leerCuerpo(
+    c,
+    z
+      .object({ paises: listaPaises.optional(), paisesNumero: listaPaises.optional() })
+      .refine((b) => b.paises || b.paisesNumero, 'Falta la lista de países.'),
+  );
+  const respuesta: { paises: string[]; paisesNumero: string[] } = {
+    paises: await paisesLlamadaApp(db),
+    paisesNumero: await paisesLlamadaNumero(db),
+  };
+  if (cuerpo.paises) {
+    const nuevos = [...new Set(cuerpo.paises)].sort();
+    await guardarPaises(
+      db,
+      admin.id,
+      CLAVE_LLAMADA_APP,
+      'llamada_app.paises',
+      respuesta.paises,
+      nuevos,
+    );
+    respuesta.paises = nuevos;
+  }
+  if (cuerpo.paisesNumero) {
+    // C-LLAMADA-NUMERO: dónde se ve el celular del otro durante el viaje.
+    const nuevos = [...new Set(cuerpo.paisesNumero)].sort();
+    await guardarPaises(
+      db,
+      admin.id,
+      CLAVE_LLAMADA_NUMERO,
+      'llamada_numero.paises',
+      respuesta.paisesNumero,
+      nuevos,
+    );
+    respuesta.paisesNumero = nuevos;
+  }
+  return c.json(respuesta);
 });
