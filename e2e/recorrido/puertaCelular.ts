@@ -9,11 +9,17 @@ import { sqlLocal } from './sqlLocal';
  * escribe y sigue. Solo en esta computadora (usa la base local).
  */
 export async function cruzarPuertaCelular(p: Page, correo: string, telefono?: string) {
-  await expect(p.getByTestId('confirma-tu-celular')).toBeVisible({ timeout: 30_000 });
+  // La app muestra «confirma-tu-celular»; el panel web, «puerta-celular» (C-COMERCIO-CONTACTOS).
+  const puerta = p.getByTestId('confirma-tu-celular').or(p.getByTestId('puerta-celular'));
+  await expect(puerta.first()).toBeVisible({ timeout: 30_000 });
   if (telefono && (await p.getByTestId('celular-nuevo').isVisible())) {
     await p.getByTestId('celular-nuevo').fill(telefono);
     await p.getByTestId('celular-guardar').click();
   }
+  // En el panel web el código sale al tocar «Mandar el código».
+  const mandar = p.getByTestId('celular-mandar');
+  await expect(p.getByTestId('codigo-celular').or(mandar).first()).toBeVisible({ timeout: 30_000 });
+  if (await mandar.isVisible()) await mandar.click();
   await expect(p.getByTestId('codigo-celular')).toBeVisible({ timeout: 30_000 });
   const id = String(
     sqlLocal(`SELECT id FROM usuarios WHERE correo = '${correo.replace(/'/g, "''")}'`)[0]?.id ?? '',
@@ -38,5 +44,19 @@ export async function cruzarPuertaCelular(p: Page, correo: string, telefono?: st
   await p.getByTestId('codigo-celular').fill(codigo);
   await expect(p.getByTestId('celular-confirmado')).toBeVisible({ timeout: 30_000 });
   await p.getByTestId('celular-continuar').click();
-  await expect(p.getByTestId('confirma-tu-celular')).toBeHidden();
+  await expect(puerta.first()).toBeHidden();
+}
+
+/**
+ * C-COMERCIO-CONTACTOS (21 dic 2026): toda cuenta de comercio confirma su WhatsApp antes de entrar a
+ * su app o a su panel. Las pruebas que NO tratan de esa puerta (la comanda, la foto del producto, la
+ * pestaña Más…) crean el comercio por la API y le dejan el celular ya confirmado en la base local,
+ * como si lo hubiera hecho el dueño. La puerta misma se prueba en sus propias pruebas.
+ */
+export function comercioConCelularConfirmado(correo: string, telefono = '+13135550142') {
+  const c = correo.replace(/'/g, "''");
+  sqlLocal(
+    `UPDATE usuarios SET telefono = COALESCE(NULLIF(telefono, ''), '${telefono}'),
+       telefono_verificado_en = datetime('now') WHERE correo = '${c}'`,
+  );
 }
