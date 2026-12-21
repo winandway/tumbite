@@ -794,6 +794,7 @@ describe('privacidad: «Llamar a su número» muestra el celular al otro del via
     expect(p).toContain('solo se le muestra a la otra persona de ese viaje');
     expect(p).toContain('deja de verse en la app');
     expect(p).toContain('tu operador puede cobrarla');
+    expect(p).toContain('las rige su propia política de privacidad');
   });
   it('en inglés', () => {
     const p = texto(PRIVACIDAD.en);
@@ -801,6 +802,7 @@ describe('privacidad: «Llamar a su número» muestra el celular al otro del via
     expect(p).toContain('shown only to the other person on that ride');
     expect(p).toContain('it is no longer shown in the app');
     expect(p).toContain('your carrier may charge for it');
+    expect(p).toContain('governed by its own privacy policy');
   });
 });
 

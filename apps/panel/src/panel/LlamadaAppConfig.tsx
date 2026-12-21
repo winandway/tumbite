@@ -21,6 +21,7 @@ type Estado = {
   contestadas24h: number;
   paisesNumero: string[];
   alNumero24h: number;
+  alWhatsapp24h?: number;
 };
 type Lista = 'paises' | 'paisesNumero';
 
@@ -34,8 +35,9 @@ const T = {
     hoy: (n: number, c: number) => `Últimas 24 horas: ${n} llamadas, ${c} contestadas`,
     numeroTitulo: 'Llamar a su número',
     numeroAyuda:
-      'El pasajero y el conductor ven el celular del otro durante el viaje y lo llaman con la línea de su teléfono. Sirve aunque no haya internet. Al terminar el viaje, el número ya no se ve.',
-    numeroHoy: (n: number) => `Últimas 24 horas: ${n} veces tocaron «Llamar a su número»`,
+      'El pasajero y el conductor ven el celular del otro durante el viaje. Al tocar «Llamar» eligen: por la app, con la línea de su teléfono (sirve sin internet) o por WhatsApp. Al terminar el viaje, el número ya no se ve.',
+    numeroHoy: (n: number, w: number) =>
+      `Últimas 24 horas: ${n} llamadas con la línea y ${w} por WhatsApp`,
     sinPermiso: 'Solo lo cambia quien tiene permiso de configuración.',
     guardado: 'Guardado. Las apps lo toman en su próxima carga del viaje.',
     falla: 'No se pudo cambiar. Inténtalo otra vez.',
@@ -49,8 +51,9 @@ const T = {
     hoy: (n: number, c: number) => `Last 24 hours: ${n} calls, ${c} answered`,
     numeroTitulo: 'Call their number',
     numeroAyuda:
-      'Riders and drivers see each other’s phone number during the ride and call from their own phone line. It works even without internet. Once the ride ends, the number is hidden.',
-    numeroHoy: (n: number) => `Last 24 hours: “Call their number” was tapped ${n} times`,
+      'Riders and drivers see each other’s phone number during the ride. When they tap “Call,” they choose: in the app, with their phone line (works without internet), or on WhatsApp. Once the ride ends, the number is hidden.',
+    numeroHoy: (n: number, w: number) =>
+      `Last 24 hours: ${n} calls with the phone line and ${w} on WhatsApp`,
     sinPermiso: 'Only people with configuration permission can change it.',
     guardado: 'Saved. The apps pick it up the next time they load the ride.',
     falla: 'Could not change it. Try again.',
@@ -144,7 +147,7 @@ export function LlamadaAppConfig({ idioma }: { idioma: Idioma }) {
               {nombrePais(pais, idioma)}
             </label>
           ))}
-          <p className="suave">{t.numeroHoy(estado.alNumero24h ?? 0)}</p>
+          <p className="suave">{t.numeroHoy(estado.alNumero24h ?? 0, estado.alWhatsapp24h ?? 0)}</p>
         </>
       ) : null}
       {!puede ? <p className="suave">{t.sinPermiso}</p> : null}

@@ -50,6 +50,8 @@ export const ESTADO_LLAMADA_APP = {
 } as const;
 /** C-LLAMADA-NUMERO: se abrió el marcador del teléfono con el número del otro. */
 export const ESTADO_LLAMADA_NUMERO = 'numero_marcado';
+/** C-LLAMAR-OPCIONES: se abrió el chat de WhatsApp con el número del otro. */
+export const ESTADO_LLAMADA_WHATSAPP = 'whatsapp_abierto';
 const FINALES: ReadonlySet<string> = new Set([
   ESTADO_LLAMADA_APP.rechazada,
   ESTADO_LLAMADA_APP.colgada,
@@ -495,6 +497,8 @@ llamadaApp.post('/viajes/:id/llamada-numero', async (c) => {
     .first<{ cliente_id: string; conductor_id: string | null; estado: string }>();
   if (!v || (u.id !== v.cliente_id && u.id !== v.conductor_id))
     throw new ErrorDatos('Ese viaje no existe.', undefined, 404);
+  // C-LLAMAR-OPCIONES: por la línea del teléfono (sin «via», las apps de antes) o por WhatsApp.
+  const { via } = await leerCuerpo(c, z.object({ via: z.enum(['linea', 'whatsapp']).optional() }));
   // Un toque que llega tarde (viaje ya terminado) no se cuenta: el conteo es de viajes activos.
   if (!ESTADOS_LLAMADA.has(v.estado)) return c.json({ ok: false });
   await db
@@ -506,7 +510,7 @@ llamadaApp.post('/viajes/:id/llamada-numero', async (c) => {
       id,
       u.id,
       u.id === v.cliente_id ? 'cliente' : 'conductor',
-      ESTADO_LLAMADA_NUMERO,
+      via === 'whatsapp' ? ESTADO_LLAMADA_WHATSAPP : ESTADO_LLAMADA_NUMERO,
       v.estado,
     )
     .run();
@@ -528,11 +532,13 @@ llamadaApp.get('/admin/llamada-app', async (c) => {
         `SELECT COUNT(*) AS llamadas,
                 COALESCE(SUM(estado IN ('app_en_curso', 'app_terminada')), 0) AS contestadas,
                 (SELECT COUNT(*) FROM llamadas_viaje
-                  WHERE estado = '${ESTADO_LLAMADA_NUMERO}' AND creado_en > datetime('now', '-1 day')) AS alNumero
+                  WHERE estado = '${ESTADO_LLAMADA_NUMERO}' AND creado_en > datetime('now', '-1 day')) AS alNumero,
+                (SELECT COUNT(*) FROM llamadas_viaje
+                  WHERE estado = '${ESTADO_LLAMADA_WHATSAPP}' AND creado_en > datetime('now', '-1 day')) AS alWhatsapp
            FROM llamadas_viaje
           WHERE estado LIKE 'app\\_%' ESCAPE '\\' AND creado_en > datetime('now', '-1 day')`,
       )
-      .first<{ llamadas: number; contestadas: number; alNumero: number }>(),
+      .first<{ llamadas: number; contestadas: number; alNumero: number; alWhatsapp: number }>(),
   ]);
   return c.json({
     paises,
@@ -544,6 +550,7 @@ llamadaApp.get('/admin/llamada-app', async (c) => {
     // C-LLAMADA-NUMERO: dónde se ve el celular del otro y cuántas veces se tocó «Llamar a su número».
     paisesNumero,
     alNumero24h: Number(dia?.alNumero ?? 0),
+    alWhatsapp24h: Number(dia?.alWhatsapp ?? 0),
   });
 });
 

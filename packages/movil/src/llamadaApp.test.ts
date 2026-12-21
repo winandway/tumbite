@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest';
 import {
   FINES_CON_NUMERO,
   type FaseLlamada,
+  enlaceWhatsApp,
+  opcionesDeLlamada,
   duracionLlamada,
   faseAlCambiarEntrante,
   esFalloDeMicrofono,
@@ -85,5 +87,40 @@ describe('C-LLAMADA-NUMERO en las apps', () => {
     }
     expect(textosLlamada('es').llamarNumero).toBe('Llamar a su número');
     expect(textosLlamada('en').llamarNumero).toBe('Call their number');
+  });
+});
+
+/** C-LLAMAR-OPCIONES (21 dic 2026): un solo «Llamar» con las formas que hay, como la lista de mapas. */
+describe('C-LLAMAR-OPCIONES en las apps', () => {
+  it('con número a la vista: app, línea y WhatsApp; sin número: solo la app; sin nada: ninguna', () => {
+    const tel = '+584121234567';
+    expect(opcionesDeLlamada({ disponible: true, entrante: null, telefonoOtro: tel })).toEqual([
+      'app',
+      'linea',
+      'whatsapp',
+    ]);
+    expect(opcionesDeLlamada({ disponible: false, entrante: null, telefonoOtro: tel })).toEqual([
+      'linea',
+      'whatsapp',
+    ]);
+    expect(opcionesDeLlamada({ disponible: true, entrante: null })).toEqual(['app']);
+    expect(opcionesDeLlamada(null)).toEqual([]);
+  });
+
+  it('WhatsApp abre el chat oficial con el número sin «+» ni espacios', () => {
+    expect(enlaceWhatsApp('+584121234567')).toBe('https://wa.me/584121234567');
+    expect(enlaceWhatsApp('+1 305 555 0100')).toBe('https://wa.me/13055550100');
+  });
+
+  it('cada opción dice en los dos idiomas qué hace (WhatsApp: abre el chat, no llama solo)', () => {
+    for (const idioma of ['es', 'en']) {
+      const t = textosLlamada(idioma);
+      for (const o of ['app', 'linea', 'whatsapp'] as const) {
+        expect(t.opcion[o].titulo.length).toBeGreaterThan(0);
+        expect(t.opcion[o].detalle.length).toBeGreaterThan(0);
+      }
+    }
+    expect(textosLlamada('es').opcion.whatsapp.detalle).toMatch(/chat/);
+    expect(textosLlamada('en').opcion.whatsapp.detalle).toMatch(/chat/);
   });
 });
