@@ -208,7 +208,11 @@ export function rumboDelConductor(o: {
     o.velocidad >= VELOCIDAD_PARA_RUMBO_GPS
   )
     return o.rumboGps % 360;
-  if (o.antes && metrosEntre(o.antes, o.ahora) >= METROS_PARA_RUMBO)
+  // C-MAPA-CUADRA-AL-ACEPTAR: si el GPS dice que está parado (o casi), un salto entre dos lecturas es el
+  // «temblor» del GPS, no movimiento: no gira el mapa (antes lo hacía girar a cualquier lado).
+  const parado =
+    o.velocidad != null && Number.isFinite(o.velocidad) && o.velocidad < VELOCIDAD_PARA_RUMBO_GPS;
+  if (!parado && o.antes && metrosEntre(o.antes, o.ahora) >= METROS_PARA_RUMBO)
     return rumboEntre(o.antes, o.ahora);
   const l = o.linea;
   if (l && l.length >= 2) {

@@ -45,4 +45,10 @@ describe('C-MAPA-CUADRA-AL-ACEPTAR', () => {
     expect(fuente).toMatch(/camaraDesviada\(c\.heading, rumbo\)/);
     expect(fuente).toMatch(/e === 'active'\) setRepetirCamara/);
   });
+
+  it('si al aceptar la primera lectura no trae el viaje, la app vuelve a preguntar enseguida', () => {
+    const inicio = readFileSync(join(__dirname, '..', 'Inicio.tsx'), 'utf8');
+    expect(inicio).toMatch(/MS_REPREGUNTAR_TRAS_ACEPTAR\.forEach/);
+    expect(inicio).toMatch(/if \(!viajeActivoRef\.current\) void cargar\(\)/);
+  });
 });

@@ -52,6 +52,8 @@ export type PropsMapaViaje = {
   etiquetas: { yo: string; punto: string };
 };
 
+const EN_PRUEBAS = /staging\.tumbite\.com/.test(process.env.EXPO_PUBLIC_API_URL ?? '');
+
 /**
  * C-VIAJE-MAPA-COMPLETO (20 dic 2026, Richard; todos los países): el mapa del viaje a pantalla completa,
  * como Uber Driver. Sigue al conductor y gira hacia donde va; dibuja solo el punto de esta etapa (la
@@ -198,6 +200,11 @@ export function MapaViaje({
     alSoltar();
   };
 
+  // Solo en la app de pruebas (sitio de pruebas): el rumbo y la cámara al registro del teléfono.
+  const diag = `${Math.round(rumbo)}|${camaraVista == null ? 'x' : Math.round(camaraVista)}|${siguiendo ? 1 : 0}|${listo ? 1 : 0}|${restante?.length ?? 0}|${curso?.velocidad == null ? 'x' : Math.round(curso.velocidad)}`;
+  useEffect(() => {
+    if (EN_PRUEBAS) console.warn(`[divoox-mapa] rumbo|camara|sigue|listo|linea|vel ${diag}`);
+  }, [diag]);
   const relleno = useMemo(
     () => ({ top: lugar.margenArriba, right: 0, bottom: margen.abajo, left: 0 }),
     [lugar.margenArriba, margen.abajo],
@@ -322,12 +329,6 @@ export function MapaViaje({
           </Marker>
         ) : null}
       </MapView>
-      {/* Para las pruebas: el rumbo del conductor y el de la cámara (no se ve). */}
-      <View
-        pointerEvents="none"
-        testID={`viaje-mapa-rumbo-${Math.round(rumbo)}-camara-${camaraVista == null ? 'x' : Math.round(camaraVista)}-sigue-${siguiendo ? 1 : 0}-listo-${listo ? 1 : 0}-linea-${restante?.length ?? 0}-gps-${curso?.rumbo == null ? 'x' : Math.round(curso.rumbo)}-${curso?.velocidad == null ? 'x' : Math.round(curso.velocidad)}`}
-        style={{ position: 'absolute', width: 1, height: 1, opacity: 0 }}
-      />
       {punteroFijo ? (
         <View
           pointerEvents="none"

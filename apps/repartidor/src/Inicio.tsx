@@ -240,7 +240,7 @@ import {
   ofertaComidaParaMostrar,
   ofertaParaMostrar,
 } from './viajes/ofertaTiempo';
-import { cargaViva } from './cargaViva';
+import { MS_REPREGUNTAR_TRAS_ACEPTAR, cargaViva } from './cargaViva';
 import { pararAlarmaOferta } from './sonidoOferta';
 import { type SaldoEnRevision, textoSaldoEnRevision } from './billetera/saldoEnRevision';
 import {
@@ -853,6 +853,8 @@ export function Inicio() {
       if (guardado && !servidorRespondio.current) setViajeActivo((v) => v ?? guardado);
     });
   }, []);
+  const viajeActivoRef = useRef(viajeActivo);
+  viajeActivoRef.current = viajeActivo;
   const viajeConFila = useMemo(
     () => (viajeActivo ? viajeConPasosGuardados(viajeActivo, sinSenal.fila) : null),
     [viajeActivo, sinSenal.fila],
@@ -2401,6 +2403,14 @@ export function Inicio() {
       );
       // C-META-MEDICION: el primer viaje aceptado = conductor activo (una vez por cuenta).
       if (ruta.endsWith('/aceptar') && usuario?.id) void medirConductorActivo(usuario.id);
+      // C-VIAJE-AL-ACEPTAR: si la primera lectura todavía no trae el viaje, se vuelve a preguntar
+      // enseguida (en el emulador tardó casi un minuto en abrir la pantalla del viaje).
+      if (ruta.endsWith('/aceptar'))
+        MS_REPREGUNTAR_TRAS_ACEPTAR.forEach((ms) =>
+          setTimeout(() => {
+            if (!viajeActivoRef.current) void cargar();
+          }, ms),
+        );
     } catch (x) {
       setError(x instanceof ErrorApi ? x.message : String(x));
       if (x instanceof ErrorApi && x.campo === 'selfie_casco') setPideCasco(true);

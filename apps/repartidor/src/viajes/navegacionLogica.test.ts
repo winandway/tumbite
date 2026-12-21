@@ -173,6 +173,21 @@ describe('C-MAPA-SIGUE-AL-CONDUCTOR: el mapa se mueve con el carro', () => {
     expect(Math.round(rumboDelConductor({ ...base, rumboGps: -1, velocidad: 9 }))).toBe(90);
     expect(Math.round(rumboDelConductor({ ...base, rumboGps: null, velocidad: null }))).toBe(90);
   });
+  // C-MAPA-CUADRA-AL-ACEPTAR (21 dic 2026, Richard en Novi: «que no empiece como a volverse loco»):
+  // parado, el GPS «tiembla» varios metros y cada salto giraba el mapa hacia un lado distinto.
+  it('parado (el GPS dice velocidad cero), un salto del GPS no gira el mapa: manda la línea', () => {
+    const salto = { lat: B.lat + 0.00008, lng: B.lng };
+    const r = rumboDelConductor({
+      antes: B,
+      ahora: salto,
+      linea: [salto, C],
+      rumboAnterior: 0,
+      rumboGps: 0,
+      velocidad: 0,
+    });
+    expect(Math.round(r)).toBeGreaterThan(80);
+    expect(Math.round(r)).toBeLessThan(100);
+  });
   it('con un viaje en curso la app abierta lee la posición cada segundo; esperando, cada pocos', () => {
     expect(ritmoGpsAlFrente(true)).toEqual({ navegacion: true, cadaMs: 1000, cadaMetros: 2 });
     const espera = ritmoGpsAlFrente(false);
