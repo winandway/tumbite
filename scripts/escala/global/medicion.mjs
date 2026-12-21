@@ -74,10 +74,10 @@ export async function medir(c, clave) {
   // Abrir otra conexión antes de agotar los streams, sin cola ni reintentos.
   const canales = [];
   const enviarH2 = (ruta, init) => new Promise((resolve,reject) => {
-    let canal = canales.find(c => !c.fin && !c.s.closed && !c.s.destroyed && c.n < c.tope);
+    let canal = canales.find(c => !c.fin && !c.s.closed && !c.s.destroyed && c.n < c.tope && c.usos < 7500);
     if (!canal) {
       const s = connect(origen);
-      canal = {s,n:0,tope:80,fin:false};
+      canal = {s,n:0,tope:80,fin:false,usos:0};
       canales.push(canal);
       s.on('remoteSettings', cfg=>{canal.tope=Math.min(80,cfg.maxConcurrentStreams)});
       s.on('goaway',()=>{canal.fin=true});
@@ -85,13 +85,15 @@ export async function medir(c, clave) {
     }
     const stream = canal.s.request({':method':init.method,':path':ruta,...init.headers},{signal:init.signal});
     canal.n++;
+    // Retirar el canal antes de 10.000 respuestas. Cada stream se envía una sola vez.
+    canal.usos++;
     const trozos=[];
     let cab;
     stream.once('response',h=>{cab=h});
     stream.on('data',b=>trozos.push(b));
     stream.once('error',reject);
     stream.once('aborted',()=>reject(Error('Corte HTTP/2')));
-    stream.once('close',()=>{canal.n--;if(!stream.readableEnded)reject(Error('Cierre HTTP/2'))});
+    stream.once('close',()=>{canal.n--;if(!canal.n && canal.usos>=7500)canal.s.close();if(!stream.readableEnded)reject(Error('Cierre HTTP/2'))});
     stream.once('end',()=>{
       try {
         const status=cab[':status'];
@@ -146,7 +148,7 @@ export async function medir(c, clave) {
   const r = await fondo(300, 5, 0.05).finally(()=>canales.forEach(c=>c.s.close()));
   return {
     aprobado: !parada && activas > 0 && evaluar(r),
-    enviados, lotesD1, conexionesH2:canales.length,
+    enviados, lotesD1, conexionesH2:canales.length, porCanal:canales.map(c=>c.usos),
     activas,
     parada,
     medicionCompleta: !parada && Date.now() - inicio >= 300000,
