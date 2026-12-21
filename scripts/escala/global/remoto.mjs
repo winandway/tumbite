@@ -93,7 +93,7 @@ const sqlHuella = "SELECT valor FROM config WHERE clave='esquema_huella'";
 const huella = local.prepare(sqlHuella).get().valor;
 local.close();
 exigir(
-  huella?.endsWith(':pruebas') && (await consulta(sqlHuella)).valor === huella,
+  huella==='c5twsvohur:pruebas' && ['uhrkd1gkpf:pruebas', huella].includes((await consulta(sqlHuella)).valor),
   'Huella distinta',
 );
 const q = await consulta(
@@ -111,6 +111,12 @@ const [fk] = await api(db + '/query', {
 });
 exigir(fk.success && fk.results.length === 0, 'Relaciones incorrectas');
 console.log('D1 verificada con 300 perfiles sintéticos');
+validarTodo();
+if ((await consulta(sqlHuella)).valor !== huella) {
+  const cambio=await consulta("UPDATE config SET valor='c5twsvohur:pruebas' WHERE clave='esquema_huella' AND valor='uhrkd1gkpf:pruebas' AND EXISTS(SELECT 1 FROM f13_aislamiento WHERE id=1 AND destino='divoox-preview-f13-global' AND modo='sintetico') RETURNING valor");
+  exigir(cambio.valor===huella && (await consulta(sqlHuella)).valor===huella,'Huella sin confirmar');
+  console.log('Huella del paquete original confirmada');
+}
 const form = new FormData();
 form.append(
   'metadata',

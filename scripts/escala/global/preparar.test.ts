@@ -2,7 +2,8 @@ import { expect, it, vi, afterEach } from 'vitest';
 import { readFileSync, mkdtempSync } from 'node:fs';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
-import { pathToFileURL } from 'node:url';
+import { createRequire } from 'node:module';
+import { copyFileSync } from 'node:fs';
 import { crearBasePruebas } from '../../../apps/servidor/src/pruebas/d1';
 import { contadorDeLlamadas } from '../../../apps/servidor/src/pruebas/llamadas';
 import { entornoDeHost } from '@tumbite/compartido';
@@ -15,10 +16,10 @@ it('comprueba el paquete compilado de Global y prepara solo SQLite local', async
   const dir = mkdtempSync(join(tmpdir(), 'divoox-f13-'));
   const db = crearBasePruebas(join(dir, 'nuevo.sqlite'));
   await db.exec(readFileSync('schema.sql', 'utf8'));
-  const fichero = pathToFileURL(
-    join(process.cwd(), 'scripts/escala/global/.dist-worker/worker.mjs'),
-  ).href;
-  const { prepararSQLiteLocal, default: worker } = await import(/* @vite-ignore */ fichero);
+  // Vitest transforma las funciones al importar. La huella tiene que salir del JS original.
+  const fichero = join(process.cwd(), 'scripts/escala/global/.dist-worker/worker.mjs');
+  const cargar = createRequire(import.meta.url);
+  const { prepararSQLiteLocal, default: worker } = cargar(fichero);
   const simuladorRuta = '../simulador.mjs';
   const { simulador } = await import(simuladorRuta);
   const red = vi.fn(async () => new Response('{}'));
@@ -60,7 +61,8 @@ it('comprueba el paquete compilado de Global y prepara solo SQLite local', async
   await sembrar(300);
   // Copia anterior al GPS y a las escrituras de la primera apertura.
   await db.exec("VACUUM INTO '" + join(dir, 'semilla.sqlite').replaceAll("'", "''") + "'");
-  const { default: frio } = await import(/* @vite-ignore */ fichero + '?frio');
+  copyFileSync(fichero, fichero + '.frio.mjs');
+  const { default: frio } = cargar(fichero + '.frio.mjs');
   const peticiones: Record<string, number> = {};
   const enviar = async (ruta: string, init: RequestInit) => {
     const r = await frio.fetch(new Request('https://' + host + ruta, init), env, {
