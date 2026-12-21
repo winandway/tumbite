@@ -91,8 +91,10 @@ export function Mapa({
   const llegada = useVistaDeLlegada(yo, destino);
   const rotulo = llegada ? rotuloDestino(direccionDestino) : '';
   const cerca = llegada != null;
-  // C-MAPA-DIA-NOCHE: colores de día o de noche, como todos los mapas.
-  const { coloresMapa } = usePropsMapaDivoox(yo ?? restaurante ?? casa);
+  const enManejo = Boolean(manejando) && !restaurante && !casa;
+  // C-MAPA-DIA-NOCHE: colores de día o de noche, como todos los mapas. C-MAPA-GOOGLE-AL-MANEJAR:
+  // esperando carreras va el mapa de Google, con edificios y locales.
+  const { coloresMapa } = usePropsMapaDivoox(yo ?? restaurante ?? casa, { manejo: enManejo });
   // C-MARCADOR-ANDROID: la foto de los marcadores con vista propia se toma cuando ya se dibujaron.
   const vista = useCapturaMarcador(`${rotulo}|${zonasDemanda.length}`);
   // Cada marcador con vista propia se registra para repintarse (`redraw()`, segunda vuelta).
@@ -108,7 +110,6 @@ export function Mapa({
       p: yo,
       rumbo: rumboDelConductor({ antes: nav.p, ahora: yo, linea: null, rumboAnterior: nav.rumbo }),
     });
-  const enManejo = Boolean(manejando) && !restaurante && !casa;
   const sigue = enManejo && Boolean(manejando?.siguiendo);
   const rellenoArriba = manejando?.arriba ?? 0;
   const rellenoAbajo = manejando?.abajo ?? 0;

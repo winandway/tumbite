@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { INCLINACION_MANEJANDO, ZOOM_ESPERANDO } from '../viajes/navegacionLogica';
+import { INCLINACION_MANEJANDO, ZOOM_ESPERANDO, ZOOM_MANEJANDO } from '../viajes/navegacionLogica';
 
 const leer = (ruta: string) => readFileSync(join(__dirname, '..', ruta), 'utf8');
 const kit = readFileSync(
@@ -90,6 +90,32 @@ describe('C-MAPA-EN-3D: manejando, el mapa va inclinado', () => {
     expect(viaje.match(/pitch: INCLINACION_MANEJANDO,/g)).toHaveLength(2);
     expect(viaje).not.toMatch(/pitch: 0/);
     expect(viaje).toMatch(/\{\.\.\.coloresMapa\}\s*\/\/[^\n]*\n\s*showsBuildings\n/);
+  });
+});
+
+describe('C-MAPA-GOOGLE-AL-MANEJAR: manejando va el mapa de Google, con edificios y locales', () => {
+  // Richard, 21 dic 2026, con su Android en Novi: «yo sigo sin ver el mapa en 3D… usted tiene
+  // seleccionado un mapa plano». En rojo antes: los dos mapas de manejo usaban el estilo plano.
+  const pieza = readFileSync(
+    join(__dirname, '..', '..', '..', '..', 'packages', 'movil', 'src', 'mapaDivoox.tsx'),
+    'utf8',
+  );
+
+  it('la pieza única tiene el modo de manejo: estilo de manejo, edificios y locales encendidos', () => {
+    expect(pieza).toContain('customMapStyle: estiloMapaManejoDe(tema),');
+    expect(pieza).toMatch(/showsPointsOfInterests: true,\s*showsBuildings: true,/);
+  });
+
+  it('la espera lo usa solo mientras maneja; el viaje, siempre', () => {
+    expect(leer('piezas/Mapa.tsx')).toContain('{ manejo: enManejo }');
+    expect(leer('piezas/MapaViaje.tsx')).toContain(
+      'usePropsMapaDivoox(yo ?? punto, { manejo: true })',
+    );
+  });
+
+  it('de cerca lo bastante para que Google levante los edificios (acercamiento 17 o más)', () => {
+    expect(ZOOM_ESPERANDO).toBeGreaterThanOrEqual(17);
+    expect(ZOOM_MANEJANDO).toBeGreaterThanOrEqual(17);
   });
 });
 

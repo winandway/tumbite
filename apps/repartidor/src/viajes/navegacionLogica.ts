@@ -137,6 +137,11 @@ export function proximaManiobra(restante: readonly Punto[] | null | undefined): 
 export const INCLINACION_MANEJANDO = 55;
 /** Qué tan cerca se ve el mapa mientras espera carreras (C-ESPERA-EN-MAPA). */
 export const ZOOM_ESPERANDO = 17;
+/**
+ * Qué tan cerca se ve mientras maneja en el viaje. C-MAPA-GOOGLE-AL-MANEJAR: 17 o más, que es desde
+ * donde el mapa de Google levanta los edificios.
+ */
+export const ZOOM_MANEJANDO = 17;
 
 /** Menos que esto entre dos lecturas no cuenta como movimiento (el GPS quieto «baila»). */
 export const METROS_PARA_RUMBO = 6;

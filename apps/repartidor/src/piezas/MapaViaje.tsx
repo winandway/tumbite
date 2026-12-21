@@ -7,12 +7,12 @@ import { IMG } from './recursos';
 import {
   INCLINACION_MANEJANDO,
   type Punto,
+  ZOOM_MANEJANDO,
   recortarRuta,
   rumboDelConductor,
 } from '../viajes/navegacionLogica';
 
-/** Zoom mientras maneja y zoom al acercarse al punto (igual en la recogida y en el destino). */
-export const ZOOM_MANEJANDO = 16.6;
+/** Zoom al acercarse al punto (igual en la recogida y en el destino). */
 export const ZOOM_LLEGANDO = 17.6;
 /** A menos de esto del punto, el mapa se acerca (un solo escalón: nunca hasta un color plano). */
 export const METROS_ZOOM_LLEGANDO = 250;
@@ -58,8 +58,9 @@ export function MapaViaje({
 }: PropsMapaViaje) {
   const mapa = useRef<MapView>(null);
   const [listo, setListo] = useState(false);
-  // C-MAPA-DIA-NOCHE: colores de día o de noche, como todos los mapas.
-  const { coloresMapa, tema } = usePropsMapaDivoox(yo ?? punto);
+  // C-MAPA-DIA-NOCHE: de día o de noche. C-MAPA-GOOGLE-AL-MANEJAR: el mapa de Google, con edificios y
+  // locales.
+  const { coloresMapa, tema } = usePropsMapaDivoox(yo ?? punto, { manejo: true });
   // C-MARCADOR-ANDROID: la foto de los marcadores con vista propia se toma cuando ya se dibujaron.
   const vista = useCapturaMarcador(`${tipo}|${tema}`);
   const { marcador } = vista;

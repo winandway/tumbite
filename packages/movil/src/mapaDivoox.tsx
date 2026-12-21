@@ -9,7 +9,11 @@ import {
   useColorScheme,
 } from 'react-native';
 import { type Redibujable, crearRedibujador } from './redibujarMarcadores';
-import { type ReglaEstiloMapa, estiloMapaDe } from '@tumbite/compartido/src/estiloMapaDivoox';
+import {
+  type ReglaEstiloMapa,
+  estiloMapaDe,
+  estiloMapaManejoDe,
+} from '@tumbite/compartido/src/estiloMapaDivoox';
 import {
   AJUSTES_TEMA_MAPA,
   TEXTOS_TEMA_MAPA,
@@ -47,14 +51,23 @@ const SOLO_EN_EL_TELEFONO: ReglaEstiloMapa[] = [
   { featureType: 'landscape.man_made', elementType: 'geometry', stylers: [{ visibility: 'off' }] },
 ];
 
-/** Las propiedades de color que se le ponen a cada `<MapView>`: `{...coloresMapa}`. */
-export function usePropsMapaDivoox(punto?: Punto | null): {
+/**
+ * Las propiedades de color que se le ponen a cada `<MapView>`: `{...coloresMapa}`.
+ *
+ * C-MAPA-GOOGLE-AL-MANEJAR (Richard, 21 dic 2026): con `manejo` (los mapas de manejo de Driver:
+ * esperando carreras y en el viaje) va el mapa de Google con edificios en relieve y locales, para que
+ * el conductor se ubique. Los demás mapas siguen con el estilo limpio de siempre.
+ */
+export function usePropsMapaDivoox(
+  punto?: Punto | null,
+  opciones?: { manejo?: boolean },
+): {
   tema: TemaMapa;
   coloresMapa: {
     customMapStyle: ReglaEstiloMapa[];
     userInterfaceStyle: 'light' | 'dark';
-    showsPointsOfInterests: false;
-    showsBuildings: false;
+    showsPointsOfInterests: boolean;
+    showsBuildings: boolean;
     showsIndoors: false;
   };
 } {
@@ -64,20 +77,29 @@ export function usePropsMapaDivoox(punto?: Punto | null): {
     void cargarAjusteTemaMapa(almacenTelefono);
   }, []);
   const tema = useTemaMapa(punto, sistema === 'dark');
+  const manejo = opciones?.manejo === true;
   return useMemo(
     () => ({
       tema,
-      coloresMapa: {
-        customMapStyle: [...estiloMapaDe(tema), ...SOLO_EN_EL_TELEFONO],
-        userInterfaceStyle: tema === 'noche' ? 'dark' : 'light',
-        showsPointsOfInterests: false,
-        // C-MAPA-SIEMPRE-CLARO (paquete 13): de cerca, Google levantaba los edificios en 3D y
-        // oscurecía las manzanas a un gris medio que no es de la paleta. Ni relieve ni interiores.
-        showsBuildings: false,
-        showsIndoors: false,
-      },
+      coloresMapa: manejo
+        ? {
+            customMapStyle: estiloMapaManejoDe(tema),
+            userInterfaceStyle: tema === 'noche' ? 'dark' : 'light',
+            showsPointsOfInterests: true,
+            showsBuildings: true,
+            showsIndoors: false,
+          }
+        : {
+            customMapStyle: [...estiloMapaDe(tema), ...SOLO_EN_EL_TELEFONO],
+            userInterfaceStyle: tema === 'noche' ? 'dark' : 'light',
+            showsPointsOfInterests: false,
+            // C-MAPA-SIEMPRE-CLARO (paquete 13): de cerca, Google levantaba los edificios en 3D y
+            // oscurecía las manzanas a un gris medio que no es de la paleta. Ni relieve ni interiores.
+            showsBuildings: false,
+            showsIndoors: false,
+          },
     }),
-    [tema],
+    [tema, manejo],
   );
 }
 
