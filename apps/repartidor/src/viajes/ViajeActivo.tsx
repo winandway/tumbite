@@ -978,7 +978,13 @@ export function ViajeActivo({
   // Lo que falta: por las calles si ya llegó la línea; si no, en línea recta.
   const restante = rutaCalles.linea ? recortarRuta(rutaCalles.linea, yo) : null;
   const metrosPorCalles = restante ? metrosDeLinea(restante) : null;
-  const metrosFaltan = metrosPorCalles ?? (yo ? metrosEntre(yo, punto) : null);
+  // La línea por calles termina en la calle más cercana al punto, y el punto puede quedar adentro
+  // (un aeropuerto, un conjunto): lo que falta nunca es menos que la recta hasta el punto.
+  const metrosEnRecta = yo ? metrosEntre(yo, punto) : null;
+  const metrosFaltan =
+    metrosPorCalles != null && metrosEnRecta != null
+      ? Math.max(metrosPorCalles, metrosEnRecta)
+      : (metrosPorCalles ?? metrosEnRecta);
   const segundosFaltan =
     metrosPorCalles != null && rutaCalles.segundosPorMetro
       ? metrosPorCalles * rutaCalles.segundosPorMetro
@@ -986,7 +992,20 @@ export function ViajeActivo({
   // C-VIAJE-MAPA-COMPLETO: la flecha de «gira a la derecha» está construida y APAGADA
   // (VUELTAS_EN_EL_LETRERO). Apagada, el letrero dice a dónde va y cuánto falta, y solo avisa la llegada.
   const pasoCercano = enMovimiento ? proximaManiobra(restante) : null;
-  const maniobra = VUELTAS_EN_EL_LETRERO || pasoCercano?.tipo === 'llegada' ? pasoCercano : null;
+  // «Llegaste» solo dentro del mismo radio con que la app acepta terminar: si no, el letrero diría
+  // «Llegaste al destino» y al deslizar saldría «todavía no estás en el destino» (visto el 20 dic).
+  const llego =
+    pasoCercano?.tipo === 'llegada' &&
+    metrosEnRecta != null &&
+    metrosEnRecta <= RADIO_DESTINO_VIAJE_M;
+  const maniobra =
+    pasoCercano?.tipo === 'llegada'
+      ? llego
+        ? pasoCercano
+        : null
+      : VUELTAS_EN_EL_LETRERO
+        ? pasoCercano
+        : null;
   const rotuloPunto =
     tipoPunto === 'recogida' ? tm.recogerEn : tipoPunto === 'parada' ? tm.paradaEn : tm.llevarA;
   // El letrero: con vuelta a la vista, la vuelta y debajo a dónde va; sin ella (iPhone, web o

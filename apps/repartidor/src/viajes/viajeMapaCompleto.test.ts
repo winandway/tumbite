@@ -62,9 +62,11 @@ describe('C-VIAJE-MAPA-COMPLETO · la pantalla del viaje es el mapa', () => {
     expect(viaje).toMatch(/<LetreroViaje\s+maniobra=/);
     expect(viaje).toContain('const pasoCercano = enMovimiento ? proximaManiobra(restante) : null;');
     // La flecha de la vuelta va APAGADA (términos del mapa de Google): solo Richard la enciende.
-    expect(viaje).toContain(
-      "const maniobra = VUELTAS_EN_EL_LETRERO || pasoCercano?.tipo === 'llegada' ? pasoCercano : null;",
-    );
+    expect(viaje).toMatch(/: VUELTAS_EN_EL_LETRERO\s+\? pasoCercano\s+: null;/);
+    // «Llegaste» va con el mismo radio con que la app deja terminar, y lo que falta nunca es menos
+    // que la recta al punto: el letrero y la pregunta de «se bajó antes» no se contradicen.
+    expect(viaje).toMatch(/metrosEnRecta <= RADIO_DESTINO_VIAJE_M/);
+    expect(viaje).toContain('Math.max(metrosPorCalles, metrosEnRecta)');
     expect(leer('viajes/navegacionLogica.ts')).toContain(
       'export const VUELTAS_EN_EL_LETRERO = false;',
     );
