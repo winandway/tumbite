@@ -1,4 +1,4 @@
-import { dejarConectado, deslizar, esperarQuieto } from './deslizar';
+import { abrirHojaInicio, dejarConectado, deslizar, esperarQuieto } from './deslizar';
 import { execFileSync } from 'node:child_process';
 import { rutaSuperadmin } from './rutaSuperadmin';
 import { createHmac } from 'node:crypto';
@@ -1891,6 +1891,9 @@ for (const idioma of ['en', 'es'] as const) {
     );
     await expect(rep.getByRole('button', { name: L.noGracias })).toBeVisible({ timeout: 30_000 });
     await rep.getByRole('button', { name: L.noGracias }).click();
+    // C-ESPERA-EN-MAPA: de vuelta en la espera manda el mapa y la hoja va recogida; el texto de
+    // «esperando la próxima oferta» está dentro de la solapa.
+    await abrirHojaInicio(rep);
     await expect(rep.getByText(L.buscando).filter({ visible: true })).toBeVisible();
     const sinRepartidor = sql(
       `SELECT repartidor_id AS r FROM pedidos WHERE id = '${otro.pedidoId}'`,
