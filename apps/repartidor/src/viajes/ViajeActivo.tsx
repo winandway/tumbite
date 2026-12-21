@@ -36,6 +36,7 @@ import {
   metrosEntre,
   textoDistanciaLlegada,
   textoLocal,
+  usaMillas,
 } from '@tumbite/compartido';
 import { guardarPaso } from './pasosSinSenal';
 import { TEXTOS_FUNDADOR } from '../fundador/textos';
@@ -283,10 +284,13 @@ export function ViajeActivo({
   sinSenal,
   avisos = null,
   alModoMapa,
+  pais = null,
 }: {
   api: Api;
   idioma: Idioma;
   viaje: ViajeConductor;
+  /** C-DISTANCIA-POR-PAIS: el país de la zona del conductor decide millas o kilómetros. */
+  pais?: string | null;
   alCambiar: () => void;
   /**
    * C-CIERRE-VIAJE-QUEDA: el cierre de este viaje («Viaje terminado» / «Envío entregado»). Vive en
@@ -546,6 +550,7 @@ export function ViajeActivo({
   // C-BS-EN-MANO: lo que cobra en mano (con regalo, la diferencia) en dólares y en bolívares. Una app
   // con un servidor viejo (sin `en_mano`) arma el monto en dólares con el equivalente de siempre.
   const idiomaCorto = idioma === 'en' ? 'en' : 'es';
+  const enMillas = usaMillas(pais, idioma);
   const cobroEnMano = (final: boolean): Monto | null => {
     const deServidor = final ? (enManoFinal ?? viaje.en_mano) : viaje.en_mano;
     if (deServidor) return deServidor;
@@ -1029,9 +1034,9 @@ export function ViajeActivo({
     : maniobra
       ? maniobra.tipo === 'llegada'
         ? null
-        : textoDistanciaNav(maniobra.metros, idiomaCorto)
+        : textoDistanciaNav(maniobra.metros, idiomaCorto, enMillas)
       : metrosFaltan != null
-        ? textoDistanciaNav(metrosFaltan, idiomaCorto)
+        ? textoDistanciaNav(metrosFaltan, idiomaCorto, enMillas)
         : null;
   // El código: del pasajero (al llegar o lejos del punto) o el de entrega de un envío.
   const pideCodigoRecogida =
@@ -1198,11 +1203,11 @@ export function ViajeActivo({
                   <Text style={{ fontSize: 26, fontWeight: '800', color: C.secundario }}>
                     {segundosFaltan != null
                       ? textoMinutosNav(segundosFaltan)
-                      : textoDistanciaNav(metrosFaltan, idiomaCorto)}
+                      : textoDistanciaNav(metrosFaltan, idiomaCorto, enMillas)}
                   </Text>
                   {segundosFaltan != null ? (
                     <Text style={{ color: '#666B73', fontSize: 15, flexShrink: 1 }}>
-                      {textoDistanciaNav(metrosFaltan, idiomaCorto)}
+                      {textoDistanciaNav(metrosFaltan, idiomaCorto, enMillas)}
                     </Text>
                   ) : null}
                 </View>

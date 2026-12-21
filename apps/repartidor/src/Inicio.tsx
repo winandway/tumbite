@@ -3797,6 +3797,7 @@ export function Inicio() {
       <View style={enMapa ? { flex: 1 } : undefined}>
         <ViajeActivo
           key={viajeMostrado.id}
+          pais={paisDelCodigoZona(estado?.zonaId)}
           abrirChat={chatDelAviso}
           api={{
             // C-ENVIOS: la foto del paquete al recogerlo.

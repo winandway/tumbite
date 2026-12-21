@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import {
   encuadreDeEtapa,
@@ -121,6 +123,24 @@ describe('C-VIAJE-MAPA-COMPLETO: distancias y minutos como se leen manejando', (
     expect(textoDistanciaNav(7, 'es')).toBe('10 m');
     expect(textoDistanciaNav(1240, 'es')).toBe('1,2 km');
     expect(textoDistanciaNav(1240, 'en')).toBe('1.2 km');
+  });
+  // C-LETRERO-EN-MILLAS (20 dic 2026, visto al tomar las capturas de Detroit): el letrero del viaje
+  // decía «1.8 km» a un conductor de Estados Unidos, mientras la oferta ya le hablaba en millas.
+  it('en Estados Unidos el letrero va en pies y millas (C-DISTANCIA-POR-PAIS)', () => {
+    expect(textoDistanciaNav(1800, 'en', true)).toBe('1.1 mi');
+    expect(textoDistanciaNav(400, 'en', true)).toBe('0.2 mi');
+    expect(textoDistanciaNav(120, 'en', true)).toBe('400 ft');
+    expect(textoDistanciaNav(5, 'en', true)).toBe('50 ft');
+    expect(textoDistanciaNav(1800, 'es', true)).toBe('1,1 mi');
+  });
+  it('la pantalla del viaje decide la unidad por el país de la zona del conductor', () => {
+    const viaje = readFileSync(join(__dirname, 'ViajeActivo.tsx'), 'utf8');
+    const inicio = readFileSync(join(__dirname, '..', 'Inicio.tsx'), 'utf8');
+    expect(viaje).toMatch(/const enMillas = usaMillas\(pais, idioma\);/);
+    expect(viaje).not.toMatch(/textoDistanciaNav\([^)]*idiomaCorto\)/);
+    expect(inicio).toMatch(
+      /<ViajeActivo[\s\S]{0,200}pais=\{paisDelCodigoZona\(estado\?\.zonaId\)\}/,
+    );
   });
   it('los minutos nunca bajan de uno', () => {
     expect(textoMinutosNav(20)).toBe('1 min');
