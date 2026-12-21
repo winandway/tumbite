@@ -1,5 +1,5 @@
 {
-  "actualizado": "2026-12-20 18:35",
+  "actualizado": "2026-12-20 19:25",
   "version": "fe71f3f",
   "ahora": "20 dic: Driver comparado pantalla por pantalla con Uber Driver y un viaje completo simulado en Android y en iPhone, en El Vigía. El circuito funciona en los dos; quedaron anotados 20 fallos de pantalla y de mapa.",
   "proximo": "Rehacer la pantalla del viaje de Driver con el mapa a pantalla completa y la hoja corta abajo, y después el mapa (línea que se recorta, pines distintos, seguir al conductor). Espera la luz verde de Richard.",
@@ -582,6 +582,11 @@
     }
   ],
   "bitacora": [
+    {
+      "fecha": "2026-12-20",
+      "titulo": "Video «Hasta los niños lo entienden» publicado en las cuatro redes",
+      "texto": "Todos los países, marketing. El video nuevo de Divoox salió en vivo por Metricool en Facebook, Instagram, TikTok y YouTube, con su portada propia y sin nombrar ciudad, para que sirva de base a los anuncios de cualquier zona. Los cuatro enlaces se comprobaron sin sesión. En YouTube la portada propia no se aplica porque el canal aún no está verificado para miniaturas."
+    },
     {
       "fecha": "2026-12-20",
       "titulo": "Driver frente a Uber: comparación y viaje simulado en Android y en iPhone",
