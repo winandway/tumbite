@@ -25,7 +25,7 @@ Desmarcar Venezuela en Configuración → «Llamar a su número» quita las tres
 
 ## Respuesta del dueño
 
-Contesta:
-Qué gana:
-Qué puede romper:
-¿Puede esperar a la 1.0?:
+Contesta: revisor-calidad
+Qué gana: la política dice la verdad sobre WhatsApp como tercera forma de llamar, en español e inglés, con su candado. En Venezuela, donde la gente ya usa WhatsApp y solo 31 de 108 llamadas por la app se contestaron, hay una salida más cuando falla el internet.
+Qué puede romper: el servidor sigue aceptando `{}` de las apps viejas (cuenta como línea) y el viaje sin número conserva «Llamar por la app» directo. El riesgo real está en las apps, no en la web: «Llamar por la app» desde la lista cierra un Modal y abre el de la llamada en el mismo instante, y en iPhone eso puede dejar la segunda pantalla sin mostrarse. Hay que probarlo en un iPhone antes de compilar Divoox.
+¿Puede esperar a la 1.0?: no. Richard lo ordenó en el chat y los usuarios de Venezuela lo necesitan ahora.
