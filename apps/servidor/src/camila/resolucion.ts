@@ -2,7 +2,7 @@ import { nuevoId } from '../cripto';
 import { normalizar } from './conocimiento';
 import { conFirma, pideHumano, estaMolesta } from './identidad';
 import { esCasoDeDinero } from './dinero';
-import { habilitada, pedirResultado } from './inteligencia';
+import { habilitada, pedirResultado, confirmaResultado } from './inteligencia';
 import { respuestaFrecuente } from './frecuentes';
 
 type Idioma = 'es' | 'en';
@@ -30,7 +30,7 @@ export function orientacion(texto: string, idioma: Idioma) {
       : 'Tu mensaje de prueba llegó a soporte. Si algo falló, dime en qué pantalla estabas y qué ocurrió.';
   const elegir = (es: string, en: string) => (idioma === 'en' ? en : es);
   if (
-    /^(?:(?:se me olvido|olvide|(?:no|n) (?:me )?acuerdo de|no recuerdo) (?:mi |la )?(?:clave|contrasena)(?: (?:cm|como|de) conductor)?|(?:no me deja entrar a la (?:app|aplicacion) )?(?:me dice q |me dice que )?(?:la |mi )?contrasena (?:es )?(?:erronea|incorrecta)|(?:i )?forgot (?:my )?password|how (?:do|can) i reset my password)$/.test(
+    /^(?:(?:se me olvido|olvide|(?:no|n) (?:me )?acuerdo de|no recuerdo) (?:mi |la )?(?:clave|contrasena)(?: (?:cm|como|de) conductor)?|(?:no me deja entrar a la (?:app|aplicacion) )?(?:me dice q |me dice que )?(?:tengo )?(?:la |mi )?contrasena (?:es )?(?:erronea|incorrecta)|(?:i )?forgot (?:my )?password|how (?:do|can) i reset my password)$/.test(
       t,
     )
   )
@@ -239,16 +239,12 @@ export async function atenderPendientes(db: D1Database, avisar: Avisar, administ
             : 'Ya tienes un servicio habilitado. Abre Driver, activa la ubicación y las notificaciones y toca Conectarme. Si no te deja, responde con el aviso exacto que te aparece.';
     }
     const confirmado =
-      propia &&
-      c.por === 'orientacion' &&
-      c.entrega === 'aceptada' &&
-      /^(ya funciona|ya pude|ya se soluciono|problema resuelto|it worked|resolved)$/.test(
-        normalizar(fin.texto),
-      );
+      propia && c.por === 'orientacion' && c.entrega === 'aceptada' && confirmaResultado(fin.texto);
     const acuse =
       propia &&
       c.tema === 'trabajar' &&
       ms.length === 3 &&
+      /^[a-záéíóúüñ\s¡!.,]+$/i.test(fin.texto) &&
       /^(gracias|ok ya la descargo|ok lo hare gracias|thanks|thank you)$/.test(
         normalizar(fin.texto),
       );

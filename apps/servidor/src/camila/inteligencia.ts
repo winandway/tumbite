@@ -202,6 +202,13 @@ function proponer(d: Datos, q: string, a: string) {
   } else if (d.borradores.length < 80)
     d.borradores.push({ ruta, consultas: 1, respuestas: coincide ? 1 : 0 });
 }
+// Evaluar la frase original. Quitar signos primero convertiría preguntas y rechazos en votos.
+export function confirmaResultado(texto: string) {
+  if (!/^[a-záéíóúüñ\s¡!.,]+$/i.test(texto) || texto.includes('...')) return false;
+  return /^(gracias |thanks )?(ya funciona|ya me funciona|ya funciono|ya pude|ya resolvi|ya se soluciono|se soluciono|problema resuelto|me funciono|it worked|it works now|resolved|fixed)( gracias| thanks)?$/.test(
+    normalizar(texto),
+  );
+}
 export function observar(
   m: Motor,
   canal: string,
@@ -220,11 +227,7 @@ export function observar(
     /\b(sigue igual|no funciona|no sirvio|no pude|no se resolvio|still not working|did not work|didn t work)\b/.test(
       r,
     );
-  const exito =
-    !fallo &&
-    /^(gracias |thanks )?(ya funciona|ya me funciona|ya funciono|ya pude|ya resolvi|se soluciono|problema resuelto|me funciono|it worked|it works now|resolved|fixed)( gracias| thanks)?$/.test(
-      r,
-    );
+  const exito = !fallo && confirmaResultado(resultado);
   if (usada) {
     d.usos++;
     if (fallo) d.fallidas++;

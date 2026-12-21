@@ -105,6 +105,7 @@ it('distingue registro, contraseña, invitación, ciudad, comida y solicitudes',
   for (const consulta of [
     'No recuerdo mi contraseña',
     'Me dice que mi contraseña es incorrecta',
+    'Me dice que tengo la contraseña incorrecta',
     'Quiero cambiar de ciudad',
     '¿Cómo invito a un amigo?',
     'Quiero pedir comida',
@@ -150,4 +151,34 @@ it('un agradecimiento no prueba resolución ni permite repetir una respuesta', a
   expect(
     await DB.prepare("SELECT count(*) n FROM ticket_mensajes WHERE autor='equipo'").first('n'),
   ).toBe(1);
+});
+it('una pregunta o un rechazo nunca cierra ni enseña una solución', async () => {
+  const { observar, leerMotor } = await import('./inteligencia');
+  for (const frase of [
+    '¿Ya funciona?',
+    'It worked?',
+    'Ya funciona 👎',
+    '¿Ya pude',
+    'Ya funciona… no',
+  ]) {
+    const { DB, estado, decir } = await entorno();
+    await atenderPendientes(DB, async () => true);
+    await decir('b', frase);
+    await DB.prepare("UPDATE tickets SET estado='abierto'").run();
+    await atenderPendientes(DB, async () => true);
+    expect(await estado(), frase).toBe('abierto');
+    const motor = leerMotor(null);
+    observar(
+      motor,
+      'app',
+      'No escucho la alerta',
+      'https://divoox.com/es/docs/drivers/test-your-ring',
+      frase,
+      'u',
+      true,
+      true,
+    );
+    expect(motor.datos.confirmadas).toBe(0);
+    expect(motor.datos.temas.some((t) => t.exitos)).toBe(false);
+  }
 });
