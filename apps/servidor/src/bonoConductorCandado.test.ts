@@ -6,6 +6,7 @@ import { acreditarBienvenida } from './saldoRegalos';
 import { bonoBienvenidaDe, cargarSaldoConductor } from './saldoConductores';
 import { canarioBonoPendiente } from './canarioRegalos';
 import { barraActivacion, listosParaTrabajar } from './activacion';
+import { regaloConductorVeAUnDolar } from './regalosCiudadNueva';
 
 /**
  * C-BONO-CONDUCTOR-CANDADO (8 dic 2026, Richard: «los $5 de los conductores… eso es sagrado, eso no
@@ -192,6 +193,21 @@ describe('C-BONO-CONDUCTOR-CANDADO: de cliente a conductor, de punta a punta', (
     expect(await s.cargaAMano(c.id)).toBe(false);
     expect(await s.bonoDado(c.id)).toBe(500);
     expect(await canarioBonoPendiente(s.m.DB)).toEqual([]);
+  });
+
+  /**
+   * C-REGALO-CONDUCTOR-VE-UN-DOLAR (20 dic 2026, Richard: «solo deben de tener $1 para probar su
+   * aplicación») — Venezuela. La ciudad que regalaba 5 US$ baja a 1 US$ y el conductor que se aprueba
+   * después recibe 1 US$, una sola vez.
+   */
+  it('C-REGALO-CONDUCTOR-VE-UN-DOLAR: en la ciudad corregida, el conductor nuevo recibe 1 US$ y no 5', async () => {
+    const s = await escenario();
+    expect(await regaloConductorVeAUnDolar(s.m.DB)).toEqual([CCS.id]);
+    const c = await s.comoCliente('Conductor Nuevo De Un Dolar');
+    const vid = await s.pasaAConductor(c);
+    await s.aprobar(vid);
+    expect(await s.bonoDado(c.id)).toBe(100);
+    expect(await bonoBienvenidaDe(s.m.DB, c.id)).toMatchObject({ estado: 'entregado', monto: 100 });
   });
 
   it('con su regalo de cliente ya gastado, NO recibe otros 5 $ como conductor', async () => {

@@ -19,6 +19,12 @@ import type { Env } from './env';
  * 5 US$ hasta nuevo aviso»): en Venezuela el regalo del CONDUCTOR nace encendido. Cliente y negocio
  * siguen preparados y apagados. Se detiene poniendo `config.regalo_conductor_ve` en '0' (las ciudades
  * que ya lo tienen encendido se apagan en el panel).
+ *
+ * C-REGALO-CONDUCTOR-VE-UN-DOLAR (20 dic 2026, palabras de Richard: «todos los usuarios nuevos de Puerto
+ * Ordaz y del Vigía deben de tener $1… solo $1, no hay que ponerle más saldo, estamos probando…
+ * generalmente era $1 en todas las partes de Venezuela») — Venezuela. El regalo del conductor nace en
+ * 1 US$, y las ciudades que lo tenían en más bajan a 1 US$ una sola vez (`regaloConductorVeAUnDolar`).
+ * El monto de una ciudad lo sigue pudiendo cambiar el dueño en el panel, con su firma.
  */
 export const REGALOS_DE_FABRICA = {
   /** 5 US$ en centavos, 30 días de vigencia. */
@@ -30,13 +36,16 @@ export const REGALOS_DE_FABRICA = {
 } as const;
 
 export const REGALO_CONDUCTOR_VE = {
-  monto: 500,
+  /** 1 US$ en centavos (C-REGALO-CONDUCTOR-VE-UN-DOLAR). Nunca más sin orden escrita de Richard. */
+  monto: 100,
   presupuesto: 1_000_000,
   topeDiario: 30_000,
   vigenciaDias: 30,
   /** Cuando se dio la orden: desde aquí toda cuenta es «nueva», también la que esperaba su ciudad. */
   desde: '2026-12-11 04:16:32',
   llave: 'regalo_conductor_ve',
+  /** La marca de que las ciudades que regalaban más ya bajaron a 1 US$ (se hace una sola vez por base). */
+  llaveUnDolar: 'regalo_conductor_ve_un_dolar',
 } as const;
 
 /**
@@ -135,6 +144,60 @@ export async function regaloConductorVenezuela(
   return results.map((z) => z.id);
 }
 
+/**
+ * C-REGALO-CONDUCTOR-VE-UN-DOLAR — Venezuela. Toda ciudad de Venezuela cuyo regalo del conductor pasa de
+ * 1 US$ baja a 1 US$, encendida o apagada, con su auditoría (antes y después). Solo cambia el monto:
+ * presupuesto, tope del día, vigencia y fecha de encendido quedan como estaban. Lo que un conductor ya
+ * recibió no se toca. Corre UNA vez por base (deja su marca en `config`); después solo lee una fila, y
+ * lo que el dueño cambie en el panel se respeta.
+ */
+export async function regaloConductorVeAUnDolar(db: D1Database): Promise<string[]> {
+  const r = REGALO_CONDUCTOR_VE;
+  const hecho = await db
+    .prepare('SELECT 1 AS si FROM config WHERE clave = ?')
+    .bind(r.llaveUnDolar)
+    .first<{ si: number }>();
+  if (hecho) return [];
+  const { results } = await db
+    .prepare(
+      `SELECT g.zona_id AS id, g.monto FROM regalo_conductor_nuevo g
+         JOIN zonas z ON z.id = g.zona_id
+        WHERE z.pais = 'VE' AND z.moneda = '${MONEDA_SALDO_DIVOOX}' AND g.monto > ?
+        ORDER BY g.zona_id`,
+    )
+    .bind(r.monto)
+    .all<{ id: string; monto: number }>();
+  if (results.length) await asegurarRobot(db);
+  await db.batch([
+    ...results.flatMap((z) => [
+      db
+        .prepare(
+          `UPDATE regalo_conductor_nuevo SET monto = ?, actualizado_por = ?, actualizado_en = datetime('now')
+            WHERE zona_id = ? AND monto > ?`,
+        )
+        .bind(r.monto, ROBOT, z.id, r.monto),
+      db
+        .prepare(
+          `INSERT INTO auditoria_admin (actor_id, accion, objeto, antes_json, despues_json)
+           SELECT ?, 'regalo_conductor_nuevo', ?, ?, ? WHERE changes() = 1`,
+        )
+        .bind(
+          ROBOT,
+          `regalo-conductor-nuevo:${z.id}`,
+          JSON.stringify({ monto: z.monto }),
+          JSON.stringify({
+            monto: r.monto,
+            motivo: 'Orden de Richard del 20 dic: 1 US$ al conductor nuevo en toda Venezuela',
+          }),
+        ),
+    ]),
+    db
+      .prepare("INSERT OR IGNORE INTO config (clave, valor) VALUES (?, datetime('now'))")
+      .bind(r.llaveUnDolar),
+  ]);
+  return results.map((z) => z.id);
+}
+
 /** La cuenta del robot de zonas que firma la auditoría (apagada y sin clave). */
 const asegurarRobot = (db: D1Database) =>
   db
@@ -220,7 +283,8 @@ export async function encenderRegalosDeFabrica(
       )
       .bind(
         zonaId,
-        r.monto,
+        // C-REGALO-CONDUCTOR-VE-UN-DOLAR: en Venezuela, también la fila que nace apagada.
+        z.pais === 'VE' ? REGALO_CONDUCTOR_VE.monto : r.monto,
         r.conductor.presupuesto,
         autorId,
         r.conductor.topeDiario,

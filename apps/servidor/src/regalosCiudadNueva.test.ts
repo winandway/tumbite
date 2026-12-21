@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { CIUDAD_PRUEBAS_VENEZUELA as CCS } from '@tumbite/compartido';
 import { abrirCaracas } from './pruebas/motoVe';
 import { mundo } from './pruebas/ayuda';
-import { regaloConductorVenezuela } from './regalosCiudadNueva';
+import { regaloConductorVeAUnDolar, regaloConductorVenezuela } from './regalosCiudadNueva';
 
 /**
  * C-CIUDAD-NACE-CON-REGALOS (30 nov 2026, roadmap 0.46b): toda ciudad nueva en dólares nace con los tres
@@ -52,8 +52,9 @@ describe('C-CIUDAD-NACE-CON-REGALOS', () => {
       tope_diario: 1000,
     });
     // C-REGALO-VENEZUELA (10 dic 2026): en Venezuela el del conductor nace encendido.
+    // C-REGALO-CONDUCTOR-VE-UN-DOLAR (20 dic 2026): y nace en 1 US$, no en 5.
     expect(r.conductor).toMatchObject({
-      monto: 500,
+      monto: 100,
       activo: 1,
       presupuesto: 1_000_000,
       tope_diario: 30_000,
@@ -127,7 +128,7 @@ describe('C-CIUDAD-NACE-CON-REGALOS', () => {
     ).run();
     const env = { REGALOS_CIUDAD_NUEVA: '1' } as const;
     expect(await regaloConductorVenezuela(env, e.m.DB)).toContain('VE-ZZ-GUION');
-    expect((await e.regalos('VE-ZZ-GUION')).conductor).toMatchObject({ activo: 1, monto: 500 });
+    expect((await e.regalos('VE-ZZ-GUION')).conductor).toMatchObject({ activo: 1, monto: 100 });
     await e.m.DB.prepare(
       "UPDATE regalo_conductor_nuevo SET activo = 0 WHERE zona_id = 'VE-ZZ-GUION'",
     ).run();
@@ -143,5 +144,65 @@ describe('C-CIUDAD-NACE-CON-REGALOS', () => {
     expect((await abrirCaracas(e)).estado).toBe(201);
     expect((await e.regalos(CCS.id)).conductor?.activo).toBe(0);
     expect(await regaloConductorVenezuela({ REGALOS_CIUDAD_NUEVA: '1' }, e.m.DB)).toEqual([]);
+  });
+
+  /**
+   * C-REGALO-CONDUCTOR-VE-UN-DOLAR (20 dic 2026, palabras de Richard: «solo deben de tener $1 para probar
+   * su aplicación… en Valencia $1, pero en Puerto Ordaz $5… generalmente era $1 en todas las partes de
+   * Venezuela. Arregle eso») — Venezuela. Las ciudades que ya tenían el regalo del conductor en más de
+   * 1 US$ bajan a 1 US$, una sola vez, con su rastro. Lo de otros países no se toca.
+   */
+  it('C-REGALO-CONDUCTOR-VE-UN-DOLAR: toda ciudad de Venezuela que regalaba más de 1 US$ al conductor baja a 1 US$, una vez y con auditoría', async () => {
+    const e = await equipo();
+    const zona = (id: string, pais: string) =>
+      e.m.DB.prepare(
+        "INSERT INTO zonas (id, nombre, pais, moneda, zona_horaria, lat, lng, radio_km, activa) VALUES (?, 'Ciudad de ejemplo', ?, 'USD', 'America/Caracas', 8, -62, 10, 1)",
+      )
+        .bind(id, pais)
+        .run();
+    const regalo = (id: string, monto: number, activo: number) =>
+      e.m.DB.prepare(
+        'INSERT INTO regalo_conductor_nuevo (zona_id, monto, presupuesto, activo, tope_diario, vigencia_dias, encendido_en) VALUES (?, ?, 1000000, ?, 30000, 30, ?)',
+      )
+        .bind(id, monto, activo, '2026-12-11 04:16:32')
+        .run();
+    await zona('VE-ZZ-CINCO', 'VE');
+    await zona('VE-ZZ-APAGADA', 'VE');
+    await zona('VE-ZZ-UNO', 'VE');
+    await zona('US-ZZ-CINCO', 'US');
+    await regalo('VE-ZZ-CINCO', 500, 1);
+    await regalo('VE-ZZ-APAGADA', 500, 0);
+    await regalo('VE-ZZ-UNO', 100, 1);
+    await regalo('US-ZZ-CINCO', 500, 1);
+
+    expect((await regaloConductorVeAUnDolar(e.m.DB)).sort()).toEqual([
+      'VE-ZZ-APAGADA',
+      'VE-ZZ-CINCO',
+    ]);
+    // Baja el monto y nada más: sigue encendida, con su presupuesto y desde la misma fecha.
+    expect((await e.regalos('VE-ZZ-CINCO')).conductor).toMatchObject({
+      monto: 100,
+      activo: 1,
+      presupuesto: 1_000_000,
+      tope_diario: 30_000,
+      encendido_en: '2026-12-11 04:16:32',
+    });
+    // La apagada también: si alguien la enciende mañana, regala 1 US$.
+    expect((await e.regalos('VE-ZZ-APAGADA')).conductor).toMatchObject({ monto: 100, activo: 0 });
+    expect((await e.regalos('VE-ZZ-UNO')).conductor).toMatchObject({ monto: 100, activo: 1 });
+    // Otro país no se toca.
+    expect((await e.regalos('US-ZZ-CINCO')).conductor).toMatchObject({ monto: 500, activo: 1 });
+    const aud = await e.m.DB.prepare(
+      "SELECT antes_json, despues_json FROM auditoria_admin WHERE accion = 'regalo_conductor_nuevo' AND objeto = 'regalo-conductor-nuevo:VE-ZZ-CINCO'",
+    ).first<{ antes_json: string; despues_json: string }>();
+    expect(JSON.parse(aud?.antes_json ?? '{}')).toMatchObject({ monto: 500 });
+    expect(JSON.parse(aud?.despues_json ?? '{}')).toMatchObject({ monto: 100 });
+
+    // Una sola vez: lo que el dueño suba después en el panel, con su firma, se respeta.
+    await e.m.DB.prepare(
+      "UPDATE regalo_conductor_nuevo SET monto = 300 WHERE zona_id = 'VE-ZZ-CINCO'",
+    ).run();
+    expect(await regaloConductorVeAUnDolar(e.m.DB)).toEqual([]);
+    expect((await e.regalos('VE-ZZ-CINCO')).conductor?.monto).toBe(300);
   });
 });
