@@ -1,5 +1,5 @@
 {
-  "actualizado": "2026-12-20 21:45",
+  "actualizado": "2026-12-20 22:45",
   "version": "fe71f3f",
   "ahora": "20 dic: Driver estrena pantalla para manejar. Conectado y sin carrera se ve el mapa grande, inclinado, que sigue al conductor; la lista de servicios queda en una solapa. En el viaje el mapa ocupa toda la pantalla, con un letrero que dice a dónde va y cuánto falta, y el código del pasajero se escribe con teclas grandes. La versión 0.1.139 está en revisión de Google desde las 9:15 p. m.; todavía no está publicada.",
   "proximo": "Cuando Google apruebe la versión: subir las ocho capturas nuevas de la ficha de Driver y la versión siguiente con el letrero en millas para Estados Unidos. Después, iPhone con las mismas pantallas, el relieve de edificios en Android y la propuesta del carrito como marca del conductor.",
@@ -591,6 +591,11 @@
     }
   ],
   "bitacora": [
+    {
+      "fecha": "2026-12-20",
+      "titulo": "La ficha ya no culpa a la ciudad cuando lo que falta es usar la moto",
+      "texto": "Todos los países, panel y servidor. La ficha de un conductor de Valencia decía «le falta: abrir el servicio en su ciudad», con Valencia abierta. La causa: tenía en uso una bicicleta, que solo sirve para Comida, y Valencia todavía no tiene comercios; su moto aprobada había quedado sin elegir. Ahora, al aprobar una moto o un carro, ese vehículo queda en uso solo si el que tenía no le daba trabajo en su ciudad, y la ficha dice lo que de verdad falta. Una reparación de una sola vez buscó a todos los que estaban igual: era uno, y quedó con su moto en uso y Moto encendido. Publicado y comprobado en vivo; no hace falta versión nueva de las apps."
+    },
     {
       "fecha": "2026-12-20",
       "titulo": "Driver: el mapa manda, en la espera y en el viaje",
