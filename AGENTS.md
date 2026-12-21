@@ -1,6 +1,7 @@
-# Tumbite
+# Divoox
 
-Marketplace de reparto de comida tipo DoorDash. Arranca en Miami. Empresa: Windoce LLC.
+Divoox es la startup de movilidad y reparto de Windoce LLC. Tumbite es el nombre anterior de este mismo proyecto. En esta Mac, /Users/windocellc/tumbite es un enlace a /Users/windocellc/Divoox. El repositorio tumbite, los paquetes @tumbite, el panel de gerentes y las zonas de Divoox pertenecen al mismo proyecto. Usa la ruta física para trabajar. No cambies credenciales, dominios ni identificadores técnicos por el cambio de nombre.
+Consulta docs/MODELO-GERENTE-DE-ZONA.md y docs/ROADMAP-DIVOOX.md para el modelo actual.
 Las reglas globales de Richard aplican; estas se suman.
 
 ## Leer antes de trabajar
