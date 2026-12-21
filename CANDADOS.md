@@ -777,6 +777,7 @@ commit regenera este índice solo (C-CANDADOS-UN-ARCHIVO).
 - [C-LECTURAS-VUELTA-RUTAS](docs/candados/C-LECTURAS-VUELTA-RUTAS.md) · C-LECTURAS-VUELTA-RUTAS: las rutas de `probar-staging.mjs` con tope de filas (13 nov 2026, orden de Richard) — todos los países
 - [C-LEGALES-COHERENTES](docs/candados/C-LEGALES-COHERENTES.md) · C-LEGALES-COHERENTES · La privacidad no se contradice y dice lo que hace el código (18 nov 2026) — todos los países
 - [C-LEGALES-TIENDAS](docs/candados/C-LEGALES-TIENDAS.md) · C-LEGALES-TIENDAS y C-BORRADO-COMPLETO — legales para Apple y Google (12 oct 2026)
+- [C-LETRERO-EN-MILLAS](docs/candados/C-LETRERO-EN-MILLAS.md) · C-LETRERO-EN-MILLAS · El letrero y la hoja del viaje de Driver hablan en millas en Estados Unidos (20 dic 2026) — Estados Unidos y Puerto Rico · app Driver (Android, iPhone y web) · necesita compilación
 - [C-LIBRO-UNA-PIEZA](docs/candados/C-LIBRO-UNA-PIEZA.md) · C-LIBRO-UNA-PIEZA · el libro del dinero tiene una sola puerta: `escribirEnLibro` (18 dic 2026, Gerencia: «la pieza única del libro, con su candado contra consultas sueltas») — todos los países · servidor
 - [C-LICENCIA-CON-SU-NOMBRE](docs/candados/C-LICENCIA-CON-SU-NOMBRE.md) · C-LICENCIA-CON-SU-NOMBRE · La tarjeta de la licencia dice cuál es (1 dic 2026) — todos los países
 - [C-LICENCIA-REVERSO-OPCIONAL](docs/candados/C-LICENCIA-REVERSO-OPCIONAL.md) · C-LICENCIA-REVERSO-OPCIONAL · En Venezuela basta el frente de la licencia; el reverso se ofrece y nunca falta (26 nov 2026) — Venezuela
