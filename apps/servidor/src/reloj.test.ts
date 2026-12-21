@@ -9,6 +9,8 @@ import {
   saludReloj,
   leerMarcasPeriodicas,
   MS_TAREA_NUEVA,
+  edadInstanciaMs,
+  olvidarArranqueInstancia,
   saludRelojHorarias,
   tomarMinuto,
 } from './reloj';
@@ -1064,6 +1066,16 @@ describe('C-RELOJ-HORARIAS · las tareas de cada hora no se pierden si una vuelt
     )
       .bind(JSON.stringify({ vieja: '2026-12-17T00' }))
       .run();
+    // C-SEMAFORO-TAREA-NUEVA (21 dic 2026): la edad cuenta desde la primera petición de la instancia,
+    // no desde que se cargó el código (en los Workers la hora del arranque vale 0 o queda congelada,
+    // y con eso toda instancia parecía vieja: la tarea nueva salía en rojo al publicar).
+    olvidarArranqueInstancia();
+    const primera = ahora.getTime();
+    expect(edadInstanciaMs(primera)).toBe(0);
+    expect(edadInstanciaMs(primera + 4 * 60_000)).toBe(4 * 60_000);
+    expect(
+      await saludRelojHorarias(m.DB, tareas, ahora, edadInstanciaMs(primera + 4 * 60_000)),
+    ).toBe('pendiente');
     // Instancia de la versión recién publicada (4 minutos): la tarea nueva espera su primera vuelta.
     expect(await saludRelojHorarias(m.DB, tareas, ahora, 4 * 60_000)).toBe('pendiente');
     // Pasados los primeros minutos, una tarea que nunca corrió vuelve a ser «error».
