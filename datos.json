@@ -1,8 +1,8 @@
 {
-  "actualizado": "2026-12-20 23:40",
+  "actualizado": "2026-12-21 01:00",
   "version": "fe71f3f",
   "ahora": "20 dic: Driver estrenó pantalla para manejar y ya está en Google Play. La versión 0.1.139 se publicó la misma noche: conectado y sin carrera se ve el mapa grande, inclinado, que sigue al conductor; en el viaje el mapa ocupa toda la pantalla, con un letrero que dice a dónde va y cuánto falta. Encima va la 0.1.145, en revisión de Google desde las 10:53 p. m., con tres arreglos de esa pantalla y las capturas nuevas de la ficha.",
-  "proximo": "Cuando Google apruebe la 0.1.145: confirmarla publicada y subir la 0.1.147, que ya está compilada y probada. Después, iPhone con las mismas pantallas, mover el escudo que tapa el logo del mapa, la distancia por país en la app del cliente, el relieve de edificios en Android y la propuesta del carrito como marca del conductor.",
+  "proximo": "Cuando Google apruebe la 0.1.145: confirmarla publicada y subir la 0.1.149, que ya está compilada y probada y trae el mapa de Google con edificios y locales al manejar. Después, la entrada por primera vez más simple (permisos y caer directo en el mapa), iPhone con las mismas pantallas, mover el escudo que tapa el logo del mapa, la distancia por país en la app del cliente y la propuesta del carrito como marca del conductor.",
   "esperando": [
     {
       "prioridad": "media",
@@ -591,6 +591,11 @@
     }
   ],
   "bitacora": [
+    {
+      "fecha": "2026-12-21",
+      "titulo": "Driver: al manejar se ve el mapa de Google, con edificios en relieve y locales",
+      "texto": "Todos los países, app Driver. Richard probó la versión de la tienda en su teléfono, en Novi, y el mapa se veía liso. La cámara sí iba inclinada, pero nuestro estilo apagaba los edificios y los locales. Ahora, esperando carreras y durante el viaje, va el mapa de Google con las casas levantadas y los locales con su nombre; de noche sigue oscuro, con locales. Se comprobó en el teléfono de pruebas en esa misma esquina, esperando y dentro de un viaje. La versión 0.1.149 quedó compilada y espera a que Google apruebe la que tiene en revisión. También quedó escrito el estudio para simplificar la entrada por primera vez (permisos)."
+    },
     {
       "fecha": "2026-12-20",
       "titulo": "Driver: lista la versión que deja iniciar sin código cuando el pasajero confirma",
