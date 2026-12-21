@@ -365,6 +365,16 @@ La auditoría de seguridad cubre servidor, panel y compartido; los avisos de las
 
 - Toda función nueva visible **para clientes y terceros** lleva su guía en `/docs` (`apps/panel/src/sitio/docs/guias.ts`), en español e inglés, para el público (cliente, restaurante, repartidor, vendedor, empresa), con capturas en `apps/panel/public/docs/`. Nada técnico ni privado (nunca la dirección del superadmin). Lo del superadmin lleva su guía en la ayuda interna «?», no aquí (regla de arriba).
 
+## LA ÚLTIMA VERSIÓN DE DRIVER ES LA MÍNIMA: SE OBLIGA A ACTUALIZAR EL MISMO MINUTO QUE GOOGLE LA APRUEBA (REGLA PRINCIPAL, Richard, 21 dic 2026)
+
+> Sus palabras: _«Uno tiene que forzarlos a actualizar… la gente se sigue quejando en los grupos… actualizó y no funciona porque piensan que la actualización que hicieron era la correcta… salieron dos casi una tras de otra… ya la gente había actualizado en la primera, pero en la segunda no»_.
+
+- **Cada vez que Google aprueba una versión de Driver, esa versión pasa a ser la ÚLTIMA y la MÍNIMA en producción en ese mismo momento.** Quien tenga una más vieja ve la pantalla de actualizar que no se cierra (si está en un viaje, al terminarlo). Nunca queda una versión aprobada sin obligar.
+- **Lo hace el servidor solo** (C-VERSION-SOLA): el reloj sube la versión apenas cinco conductores la usan. Además, quien vea «Publicado» en la consola de Google Play la pone a mano en ese mismo trabajo, sin esperar al reloj, y comprueba en vivo la ruta pública de la versión de Driver. Una subida a la tienda no está terminada hasta que esa ruta dice la versión nueva como mínima.
+- **Dos versiones seguidas el mismo día obligan dos veces:** quien actualizó a la primera también tiene que pasar a la segunda. Por eso se junta todo en una sola versión por día (C-PLAY-NO-CANCELAR) y, si sale otra, se obliga igual.
+- Divoox (clientes) y Merchant: la versión aprobada pasa a ser la ÚLTIMA (aviso y tarjeta) en el mismo momento; la mínima se sube cuando su pantalla obligatoria sepa esperar un pedido en curso.
+- Origen: del 18 al 21 de diciembre se aprobaron seis versiones de Driver y la mínima se quedó en la 0.1.115, porque se ponía a mano. Más de 400 conductores siguieron con versiones viejas sin ningún aviso, y los grupos se llenaron de quejas.
+
 ## REGLA ESTRICTA (Richard, 1 dic 2026): todo cambio de una app va a la tienda EL MISMO DÍA
 
 - Lo que se haga en Driver, Divoox o Merchant se compila y se manda a revisión de la tienda de inmediato, el mismo día, con el APTO del auditor-tiendas. No se espera a «probarla afuera» ni a que Richard lo pida.
