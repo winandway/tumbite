@@ -51,6 +51,10 @@ import { SQL_CANDIDATOS_LLEGA_SOLO, repararLlegaSoloARevision } from './reparaci
 import { SQL_UNIR_SEGUROS, unirSeguros } from './seguroUnico';
 import { SQL_CANDIDATOS_VEHICULO_ACTIVO, repararVehiculoActivo } from './reparacionVehiculoActivo';
 import {
+  SQL_CANDIDATOS_VEHICULO_QUE_DA_TRABAJO,
+  repararVehiculoQueDaTrabajo,
+} from './reparacionVehiculoQueDaTrabajo';
+import {
   SQL_CANDIDATOS_VEHICULOS_DE_REPARTO,
   repararVehiculosDeReparto,
 } from './vehiculoDeReparto';
@@ -1178,6 +1182,8 @@ export function huellaEsquema(entorno: Entorno | null): string {
         String(sembrarPalancaKyc),
         SQL_PALANCA_KYC_INICIAL.join(';'),
         SQL_CANDIDATOS_VEHICULO_ACTIVO,
+        String(repararVehiculoQueDaTrabajo),
+        SQL_CANDIDATOS_VEHICULO_QUE_DA_TRABAJO,
         String(repararVehiculosDeReparto),
         SQL_CANDIDATOS_VEHICULOS_DE_REPARTO,
         String(repararServiciosVehiculo),
@@ -1408,6 +1414,11 @@ async function migrarCompleto(
   // C-VEHICULO-ACTIVO-SOLO: una sola vez, el único vehículo aprobado queda activo.
   await repararVehiculoActivo(db).catch((e: unknown) =>
     console.error('esquema: la reparación «vehículo activo» falló', e),
+  );
+  // C-VEHICULO-QUE-DA-TRABAJO: una sola vez, quien tenía en uso un vehículo que no le da trabajo en su
+  // ciudad y otro aprobado que sí, queda con ese.
+  await repararVehiculoQueDaTrabajo(db).catch((e: unknown) =>
+    console.error('esquema: la reparación «vehículo que da trabajo» falló', e),
   );
   // C-VEHICULO-DE-REPARTO: una sola vez, el vehículo escrito en «Datos para Comida y Envíos» de quien
   // no tenía ninguno real se vuelve su vehículo (el caso de Richard, 27 nov 2026).

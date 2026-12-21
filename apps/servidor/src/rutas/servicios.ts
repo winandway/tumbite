@@ -1,4 +1,5 @@
 import { avisarSiAbreLaCiudad } from '../ciudadSinAbrir';
+import { SERVICIO_PASAJEROS_DE, sqlElEnUsoNoDaTrabajo } from '../vehiculoQueDaTrabajo';
 import { recordar } from '../memoriaCorta';
 import { asegurarMarcaIphone } from '../rastro';
 import {
@@ -1674,12 +1675,13 @@ servicios.post('/conductor/vehiculos/:id/retirar', async (c) => {
  * habilitación, papeles, plazo). Como en Uber, los tipos de viaje para los que estás aprobado vienen
  * encendidos; él lo apaga cuando quiera. Si le falta algo, no se enciende nada.
  *
+ * C-VEHICULO-QUE-DA-TRABAJO (20 dic 2026, Richard, conductor real de Valencia): única vez que se
+ * cambia un vehículo en uso válido — desconectado, el que tenía no lleva pasajeros (bicicleta, a pie),
+ * su ciudad no tiene comercios todavía y el aprobado sí le da un servicio abierto allí (Moto o Carro).
+ * Sin esto quedaba con la bicicleta en uso y la ficha decía «abrir el servicio en su ciudad».
+ *
  * Devuelve qué hizo (para la reparación y las pruebas).
  */
-const SERVICIO_PASAJEROS_DE = new Map([
-  ['moto', 'moto'],
-  ['carro', 'carro'],
-]);
 
 export async function activarVehiculoAprobadoSolo(
   db: Db,
@@ -1699,7 +1701,9 @@ export async function activarVehiculoAprobadoSolo(
             AND (vehiculo_activo_id IS NULL
                  OR (conectado = 0 AND NOT EXISTS (
                        SELECT 1 FROM vehiculos x WHERE x.id = repartidores.vehiculo_activo_id
-                          AND x.estado NOT IN ('retirado', 'rechazado', 'suspendido'))))`,
+                          AND x.estado NOT IN ('retirado', 'rechazado', 'suspendido')))
+                 -- C-VEHICULO-QUE-DA-TRABAJO: el que tenía en uso no le da trabajo en su ciudad.
+                 OR (conectado = 0 AND ${sqlElEnUsoNoDaTrabajo('repartidores', '?1')}))`,
       )
       .bind(vehiculoId, conductorId)
       .run();
