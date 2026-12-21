@@ -27,9 +27,25 @@ En piloto y activo se pide confirmar el resultado dentro de la misma respuesta d
 - En cada conversación el personal con alcance total ve los tickets abiertos vinculados a la cuenta, documentos pendientes y el seguimiento del conductor. Un enlace vigente no garantiza que el correo se haya entregado.
 - En el chat de la web o app con sesión, «Reenvíame el correo de confirmación» solicita un enlace solo a esa cuenta. Espera mínima de diez minutos y hasta cuatro confirmaciones en 24 horas por este recorrido, contando las ya emitidas. Nadie obtiene el estado de verificado sin presentar el enlace. No hay cambios en el motor de identidad, contraseñas, cobros o saldos.
 - El seguimiento distingue revisión, problemas técnicos, ausencia declarada, demanda, primera conexión e inactividad. Se omite el recordatorio si el último mensaje útil indica ausencia en los últimos siete días. Un viaje trabado conserva prioridad. La clasificación orienta al equipo y no demuestra la causa técnica.
-- Cada cinco minutos de reloj elegible se priorizan hasta 20 tickets abiertos que esperan al equipo desde hace cuatro horas. Se distribuyen hasta 20 urgentes o derivados con una hora de antigüedad entre responsables globales configurados, activos y sin suspensión. Si faltan responsables, quedan visibles sin asignar. Nunca se sobreescribe una asignación existente.
+- Cada cinco minutos de reloj elegible se priorizan hasta 20 tickets abiertos que esperan al equipo desde hace cuatro horas. El reloj ya no asigna los tickets al administrador. Primero revisa hasta cinco hilos elegibles de los últimos 30 días. Los reclamos que necesitan criterio humano conservan su prioridad y su responsable si ya lo tenían.
 - Para validar el resultado compare usos con confirmaciones, fallos y volumen sin respuesta. Los contadores se reconstruyen, no se suman entre pasadas. Las menciones repetidas son una alerta de investigación. Ni un envío ni una asignación prueban resolución.
 
 ## Validación
 
-La prueba de servidor de inteligencia simula varios canales, aprendizaje en texto libre, retirada, rechazo de consultas de dinero, permisos, paginación, asignación y reenvío sin cambiar la verificación. El panel debe mostrar la última pasada completa y el avance de la siguiente. Para demostrar aprendizaje real hay que observar una guía apta, su uso en una conversación posterior y una confirmación posterior independiente. No aumentar el piloto basándose solo en el número de mensajes.
+La prueba de servidor de inteligencia simula varios canales, aprendizaje en texto libre, retirada, rechazo de consultas de dinero, permisos, paginación, resolución de tickets y reenvío sin cambiar la verificación. El panel debe mostrar la última pasada completa y el avance de la siguiente. Para demostrar aprendizaje real hay que observar una guía apta, su uso en una conversación posterior y una confirmación posterior independiente. No aumentar el piloto basándose solo en el número de mensajes.
+
+## Resolución de pendientes
+
+    Ticket → revisar último mensaje, adjuntos, responsable y vínculo
+      ├─ Riesgo, solicitud humana o duda → equipo
+      ├─ Consulta conocida → guardar en el hilo → notificar
+      │    ├─ Error o más mensajes → abierto
+      │    └─ Correo aceptado → respondido → confirmación posterior → cerrado
+      └─ Fotos consultadas → comprobar cuenta, vehículo y ambas aprobaciones
+           └─ Notificación aceptada y comprobación aún válida → cerrado
+
+En piloto y activo, la revisión periódica atiende orientación sobre acceso, invitaciones, ciudad, registro, solicitudes y entrega. Un mensaje de prueba recibe acuse. Un agradecimiento breve a la guía de registro conserva la respuesta anterior sin volver a enviar ni contar éxito. Se usa el canal del ticket y su correo de notificación. La aceptación del correo no demuestra lectura. La app puede reabrir el hilo. Si falla el envío se conserva el mensaje en el hilo y queda abierto para conciliación sin duplicarlo. La marca de entrega queda en datos_json.camila.entrega y el último mensaje revisado en revisionCamila.
+
+El piloto anterior no registró el origen de las asignaciones. La recuperación solo considera las urgentes del administrador configurado sin cambios desde antes de la primera asignación automática del 21 de diciembre de 2026 a las 19:50 UTC. Verificar el lote original antes de publicar. Las asignaciones posteriores quedan fuera. No se modifica la contraseña, la ciudad, el rol, el saldo ni la aprobación de documentos.
+
+En Cuentas trabadas, el seguimiento revisa todos los motivos activos en cada vuelta. Si solo hay inactividad o falta de primera conexión tras dos avisos, no hay ticket o caso abierto ni intervención del conductor desde la apertura, sigue en Avisado, sin tercer aviso. Se recuperan hasta 20 casos por vuelta. La ausencia de avisos del dispositivo, las ofertas sin responder y los viajes detenidos siguen en revisión. El cierre depende de que desaparezca el motivo real. Verificar por separado observados, respondidos y cerrados. Pausa detiene la nueva revisión y deja vigente el seguimiento anterior.

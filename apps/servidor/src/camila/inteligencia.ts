@@ -330,7 +330,7 @@ function consulta(ticket: boolean) {
  m.creado_en>=datetime('now','-24 hours') reciente,
  ${
    ticket
-     ? `'ticket' canal,0 reportada, CASE WHEN json_valid(p.datos_json) AND json_extract(p.datos_json,'$.camila.mensajeId')=m.id
+     ? `'ticket' canal,0 reportada, CASE WHEN json_valid(p.datos_json) AND (json_extract(p.datos_json,'$.camila.mensajeId')=m.id OR json_extract(p.datos_json,'$.camila.anterior')=m.id)
  THEN COALESCE(json_extract(p.datos_json,'$.camila.aprendida'),'automatica') END marca`
      : 'm.canal,m.reportado_en IS NOT NULL reportada,m.herramienta marca'
  },
@@ -395,7 +395,7 @@ export async function modoMotor(db: D1Database, modo: Modo) {
 }
 // Dos páginas por minuto propio. Un ciclo nuevo vuelve a evaluar las correcciones y bajas.
 // La marca de avance y los contadores se guardan juntos con control de concurrencia.
-export async function procesar(db: D1Database, responsables = '') {
+export async function procesar(db: D1Database, atender?: () => Promise<void>) {
   const anterior = await estado(db);
   const m = leerMotor(anterior);
   if (m.modo === 'pausa') return;
@@ -404,8 +404,8 @@ export async function procesar(db: D1Database, responsables = '') {
     Date.now() - Date.parse(m.fecha) < 48 * 3600000 &&
     new Date().getUTCMinutes() % 5 === 0
   ) {
+    await atender?.();
     await priorizar(db);
-    await repartir(db, responsables);
   }
   if (m.finChat === -1) {
     if (m.fecha && Date.now() - Date.parse(m.fecha) < 3600000) return;

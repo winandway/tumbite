@@ -361,6 +361,29 @@ export async function camilaTicketsAtrasados(env: Env, db: D1Database) {
   });
 }
 
+export async function resolverTickets(env: Env, db: D1Database) {
+  const { atenderPendientes } = await import('../camila/resolucion');
+  await atenderPendientes(
+    db,
+    async (t, texto, idioma) => {
+      const en = idioma === 'en';
+      const resultado = await enviarCorreo(env, {
+        de: REMITENTE_DE[t.tipo],
+        para: t.correo,
+        historial: false,
+        asunto: en ? 'New reply · ' + t.asunto : 'Nueva respuesta · ' + t.asunto,
+        texto: [texto, '', en ? 'Reply here:' : 'Responde aquí:', enlacePublico(t.codigo)].join(
+          '\n',
+        ),
+        prioridad: 'indispensable',
+        tipo: 'respuesta a ticket',
+      });
+      return resultado.ok;
+    },
+    env.ADMIN_CORREOS,
+  );
+}
+
 type FilaTicket = {
   id: string;
   codigo: string;

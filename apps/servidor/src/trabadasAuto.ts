@@ -374,11 +374,51 @@ export async function seguirTrabadas(
   r.abiertos = vivos.length;
   if (!ajustes.avisos || !env) return r;
 
+  // La inactividad sola no prueba una avería. Conservamos los dos avisos y el caso abierto.
+  const observados = new Set<string>();
+  const { habilitada } = await import('./camila/inteligencia');
+  if (vivos.length && (await habilitada(db))) {
+    const { enObservacion } = await import('./camila/resolucion');
+    const { results: ayuda } = await db
+      .prepare(
+        `SELECT s.conductor_id id FROM trabadas_seguimiento s
+      WHERE s.cerrado_en IS NULL AND s.avisos=2 AND (
+        s.porque IN ('viaje','sin_canal') OR EXISTS(SELECT 1 FROM tickets t WHERE t.usuario_id=s.conductor_id AND t.estado='abierto')
+        OR EXISTS(SELECT 1 FROM camila_personas p WHERE p.usuario_id=s.conductor_id AND (
+          EXISTS(SELECT 1 FROM camila_casos c WHERE c.persona_id=p.id AND c.estado='abierto')
+          OR EXISTS(SELECT 1 FROM camila_mensajes m WHERE m.persona_id=p.id AND m.autor='persona'
+           AND m.creado_en>=s.abierto_en AND COALESCE(m.herramienta,'')<>'sin_respuesta'))))`,
+      )
+      .all<{ id: string }>();
+    const conAyuda = new Set(ayuda.map((x) => x.id));
+    const recuperar: string[] = [];
+    for (const caso of vivos) {
+      if (
+        !enObservacion(
+          de.get(caso.conductor_id)?.motivos ?? [],
+          conAyuda.has(caso.conductor_id),
+          caso.avisos,
+        )
+      )
+        continue;
+      observados.add(caso.id);
+      if (caso.estado === 'necesita_persona') recuperar.push(caso.id);
+    }
+    if (recuperar.length)
+      await db
+        .prepare(
+          `UPDATE trabadas_seguimiento SET estado='avisado',porque=NULL
+      WHERE id IN(SELECT value FROM json_each(?)) AND cerrado_en IS NULL AND porque='sin_cambio' AND avisos=2
+      AND NOT EXISTS(SELECT 1 FROM cuentas_trabadas c WHERE c.conductor_id=trabadas_seguimiento.conductor_id AND c.resuelta_en IS NULL AND c.motivo NOT IN ('sin_conectarse','nunca_conectado'))`,
+        )
+        .bind(JSON.stringify(recuperar.slice(0, 20)))
+        .run();
+  }
   // 3. A quién le toca algo ahora (lo más viejo primero).
   const pasoElDia = (c: Seguimiento) =>
     !c.ultimo_aviso_en || horasDesde(c.ultimo_aviso_en, ahora) >= HORAS_ENTRE_AVISOS_TRABADA;
   const pendientes = vivos
-    .filter((c) => c.estado !== 'necesita_persona' && pasoElDia(c))
+    .filter((c) => c.estado !== 'necesita_persona' && !observados.has(c.id) && pasoElDia(c))
     .sort((a, b) => a.abierto_en.localeCompare(b.abierto_en));
   const aPersona = async (c: Seguimiento, porque: PorqueNecesitaPersona) => {
     await db
