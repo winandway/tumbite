@@ -1,0 +1,7 @@
+## C-PUNTA-CON-EL-MAPA · La punta del conductor mira hacia donde va, también con el mapa girado (20 dic 2026) — todos los países · app Driver (Android) · necesita compilación
+
+- **Qué pasaba:** en la pantalla nueva del viaje, el mapa gira para que el camino quede hacia arriba. La punta negra que acompaña a la marca del conductor no giraba con él: rodando hacia el sur apuntaba hacia atrás, y en cualquier rumbo distinto del norte apuntaba torcida. Se vio el 20 dic 2026 en el emulador de Android, en Detroit, al tomar las capturas de la ficha.
+- **Causa real:** en Android la punta llevaba `rotation={rumbo}` con `flat`, contando con que el marcador plano gira con el mapa. Con react-native-maps 1.27.2 no giraba: la punta quedaba contra el norte de la pantalla.
+- **Qué se hizo:** `apps/repartidor/src/piezas/MapaViaje.tsx`: en Android el giro es `rumbo - rumboCamara` y se quitó `flat`. Es la misma cuenta que ya hacía iPhone con la vista. Siguiendo al conductor, la punta mira siempre hacia arriba de la pantalla; si el conductor movió el mapa con el dedo, mira hacia su rumbo respecto de como quedó el mapa.
+- **Cómo se comprueba:** `npx vitest run apps/repartidor/src/rediseno/esperaEnMapa.test.ts` (visto en ROJO antes del arreglo). En el emulador: un viaje hacia el sur y otro hacia el norte; la punta va hacia adelante en los dos.
+- **Qué NO tocar:** no volver a `flat` ni a `rotation={rumbo}` a secas. Si se cambia la librería de mapas, repetir la prueba hacia el sur.
