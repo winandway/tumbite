@@ -392,8 +392,18 @@ export async function seguirTrabadas(
   // Dos avisos y sigue igual un día después: a una persona.
   for (const c of pendientes.filter((x) => x.avisos >= MAX_AVISOS_TRABADA))
     await aPersona(c, 'sin_cambio');
-  const porAvisar = pendientes
-    .filter((c) => c.avisos < MAX_AVISOS_TRABADA)
+  const candidatos = pendientes.filter((c) => c.avisos < MAX_AVISOS_TRABADA);
+  const { ausencias } = await import('./camila/inteligencia');
+  const pausados = await ausencias(
+    db,
+    candidatos.map((c) => c.conductor_id),
+  );
+  const porAvisar = candidatos
+    .filter(
+      (c) =>
+        !pausados.has(c.conductor_id) ||
+        new Set(de.get(c.conductor_id)?.motivos).has('viaje_trabado'),
+    )
     .slice(0, LOTE_AVISOS_TRABADA);
   if (!porAvisar.length) return r;
 
@@ -434,13 +444,10 @@ export async function seguirTrabadas(
   const conApp = new Set(aparatos.filter((a) => Number(a.n) > 0).map((a) => a.id));
   const yaHoy = new Set(recientes.map((x) => x.id));
 
-  const { ausencias } = await import('./camila/inteligencia');
-  const pausados = await ausencias(db, ids);
   for (const c of porAvisar) {
     const persona = quien.get(c.conductor_id);
     const t = de.get(c.conductor_id);
     if (!persona || !t || yaHoy.has(c.conductor_id)) continue;
-    if (pausados.has(c.conductor_id) && !new Set(t.motivos).has('viaje_trabado')) continue;
     const causa = causaPrincipal(t.motivos, await appVieja(env, db, c.conductor_id));
     const res = await avisar(env, db, {
       caso: c.id,

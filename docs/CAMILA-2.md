@@ -20,6 +20,8 @@ La evidencia automática requiere tres cuentas distintas con confirmación expre
 
 El primer análisis completo pasa a Piloto salvo cambio manual. La selección estable utiliza aproximadamente el 10 % de los identificadores elegibles para las respuestas aprendidas. Los controles de seguimiento de tickets, ausencias y confirmación por solicitud se habilitan en piloto para toda la base. La ampliación de respuestas al modo Activo es manual, requiere pasar por piloto y el permiso de configuración de soporte con alcance total. Observación continúa midiendo y preparando propuestas. Pausa detiene el proceso nuevo sin apagar el soporte anterior. A las 48 horas sin completar una pasada, las recomendaciones caducan y la salud de Camila marca atraso.
 
+En piloto y activo se pide confirmar el resultado dentro de la misma respuesta del equipo cuando se reconoce una guía breve para una cuenta vinculada y sin otra pregunta. No se inicia una conversación adicional. Las negativas registradas en la verificación también excluyen el historial asociado.
+
 ## Atención
 
 - En cada conversación el personal con alcance total ve los tickets abiertos vinculados a la cuenta, documentos pendientes y el seguimiento del conductor. Un enlace vigente no garantiza que el correo se haya entregado.

@@ -70,9 +70,10 @@ it('recupera pendientes vencidos sin duplicar ni contestar un reclamo', async ()
 it('reconstruye desde conversaciones de tres canales sin aprender de sí misma, ni del silencio ni de información privada', async () => {
   const { DB } = mundo();
   await asegurarEsquema(DB);
-  for (const [i, canal] of ['app', 'correo', 'whatsapp', 'web', 'app', 'web'].entries()) {
+  await DB.prepare("INSERT INTO verificacion_permiso_ia(conductor_id,acepto) VALUES('u6',0)").run();
+  for (const [i, canal] of ['app', 'correo', 'whatsapp', 'web', 'app', 'web', 'app'].entries()) {
     await DB.prepare('INSERT INTO camila_personas(id,usuario_id,permiso_ia) VALUES(?,?,?)')
-      .bind(String(i), 'u' + i, i === 5 ? 0 : 1)
+      .bind(String(i), 'u' + i, i === 5 ? 0 : i === 6 ? null : 1)
       .run();
     for (const [j, texto] of [
       'no suena el timbre',
@@ -232,4 +233,15 @@ it('no suma dos veces al reintentar ni publica cortes parciales', async () => {
   await procesar(DB);
   await procesar(DB);
   expect((await tablero(DB)).datos.mensajes).toBe(351);
+});
+it('solicita el resultado en el mismo envío y no lo agrega a reclamos o al estar en pausa', async () => {
+  const { conSeguimiento } = await import('./inteligencia');
+  const { DB } = mundo();
+  await asegurarEsquema(DB);
+  await procesar(DB);
+  const texto = 'Prueba el sonido del timbre en Driver.';
+  expect(await conSeguimiento(DB, texto, false)).toContain('Sigue igual');
+  expect(await conSeguimiento(DB, texto + ' Revisa el saldo.', false)).not.toContain('Sigue igual');
+  await modoMotor(DB, 'pausa');
+  expect(await conSeguimiento(DB, texto, false)).toBe(texto);
 });

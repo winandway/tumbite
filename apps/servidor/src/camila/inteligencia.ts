@@ -285,7 +285,9 @@ export async function resolver(
     .first();
   if (rechazo) return null;
   const guia = guiaPorRuta(e.ruta, idioma);
-  return guia ? { texto: respuestaDeGuia(guia, idioma), ruta: e.ruta } : null;
+  return guia
+    ? { texto: pedirResultado(respuestaDeGuia(guia, idioma), idioma === 'en'), ruta: e.ruta }
+    : null;
 }
 const espera =
   'COALESCE((SELECT MAX(creado_en) FROM ticket_mensajes WHERE ticket_id=tickets.id),creado_en)';
@@ -336,6 +338,7 @@ function consulta(ticket: boolean) {
  CASE WHEN m.autor<>'persona' THEN ${vecino(false)} END siguiente
  FROM ${tabla} m JOIN ${ticket ? 'tickets' : 'camila_personas'} p ON p.id=m.${llave}
  WHERE m.rowid>? AND m.rowid<=? ${ticket ? 'AND NOT EXISTS (SELECT 1 FROM camila_personas cp WHERE cp.usuario_id=p.usuario_id AND cp.permiso_ia=0)' : 'AND p.permiso_ia IS NOT 0'}
+ AND NOT EXISTS (SELECT 1 FROM verificacion_permiso_ia vi WHERE vi.conductor_id=p.usuario_id AND vi.acepto=0)
  ORDER BY m.rowid LIMIT 350`;
 }
 function contar(m: Motor, r: Fila) {
@@ -581,7 +584,7 @@ export async function ausencias(db: D1Database, ids: string[]) {
   if (!ids.length || !(await habilitada(db))) return pausa;
   const { results } = await db
     .prepare(
-      `SELECT p.usuario_id id,(SELECT m.texto FROM camila_mensajes m WHERE m.persona_id=p.id AND m.autor='persona' AND m.creado_en>=s.abierto_en AND m.creado_en>datetime('now','-7 days') AND COALESCE(m.herramienta,'')<>'sin_respuesta' ORDER BY m.creado_en DESC,m.rowid DESC LIMIT 1) texto FROM camila_personas p JOIN trabadas_seguimiento s ON s.conductor_id=p.usuario_id AND s.cerrado_en IS NULL WHERE p.usuario_id IN (SELECT value FROM json_each(?))`,
+      `SELECT p.usuario_id id,(SELECT m.texto FROM camila_mensajes m WHERE m.persona_id=p.id AND m.autor='persona' AND m.creado_en>=s.abierto_en AND m.creado_en>datetime('now','-7 days') AND COALESCE(m.herramienta,'')<>'sin_respuesta' ORDER BY m.creado_en DESC,m.rowid DESC LIMIT 1) texto FROM camila_personas p JOIN trabadas_seguimiento s ON s.conductor_id=p.usuario_id AND s.cerrado_en IS NULL WHERE p.permiso_ia IS NOT 0 AND NOT EXISTS (SELECT 1 FROM verificacion_permiso_ia vi WHERE vi.conductor_id=p.usuario_id AND vi.acepto=0) AND p.usuario_id IN (SELECT value FROM json_each(?))`,
     )
     .bind(JSON.stringify(ids))
     .all<{ id: string; texto: string | null }>();
@@ -634,4 +637,27 @@ export async function confirmarDesdeChat(
   return en
     ? 'I sent a confirmation link to your account email. Open it to confirm your email.'
     : 'Envié el enlace al correo de tu cuenta. Ábrelo para confirmar tu correo.';
+}
+
+// Se pregunta en el mismo envío de una guía, nunca en un mensaje proactivo aparte.
+export function pedirResultado(texto: string, en: boolean) {
+  return (
+    texto +
+    (en
+      ? '\n\nDid this help? Reply “It worked” or “Still not working”.'
+      : '\n\n¿Te sirvió? Responde «Ya funciona» o «Sigue igual».')
+  );
+}
+export async function conSeguimiento(db: D1Database, texto: string, en: boolean) {
+  const ruta = extraer(texto);
+  if (
+    !ruta ||
+    !temas.some((t) => t[2].some((r) => r === ruta)) ||
+    texto.length > 850 ||
+    sensible.test(normalizar(texto)) ||
+    texto.includes('?') ||
+    !(await habilitada(db))
+  )
+    return texto;
+  return pedirResultado(texto, en);
 }
