@@ -14,6 +14,14 @@
 >   (`docs/DUENOS-DE-MODULO.md`). Lo que puede esperar pasa a `docs/DESPUES-DE-LA-1.0.md` y no se toma.
 > - El orden sale de `docs/ROADMAP-DIVOOX.md` (plan maestro del 29 oct). Al vaciarse una etapa, se pasa a la siguiente de ese plan.
 
+## Pantalla del viaje de Driver en mapa (20 dic 2026, orden de Richard) — todos los países · rama `fase-viaje-mapa-completo-20dic` [sesión: pantalla-del-viaje]
+
+- [ ] [para: desarrollador] **La espera de carreras también es el mapa** (Richard, 20 dic, 8:05 p. m., con captura de la competencia): conectado y sin viaje, el mapa ocupa la pantalla y muestra por dónde va el conductor; abajo queda una hoja corta con el estado y «Desconectarme»; los servicios, «¿Dónde vives?» y el resumen van dentro de la solapa. Y el mapa **inclinado en tres dimensiones con edificios** en la espera y en el viaje. Va en la versión siguiente a la 0.1.134 (se sube cuando Google apruebe la 134: C-PLAY-NO-CANCELAR).
+- [ ] [para: desarrollador] Rehacer TODAS las capturas de Docs y de la web que muestran el viaje en curso de Driver con la pantalla nueva (las `-v2` de Carro, las de envíos, «llegué lejos», paradas, tercero), en español en su ciudad y en inglés en Estados Unidos, y subir las grandes de la lupa. Ya quedaron al día las de la guía «La pantalla de Divoox Driver». Hacerlo junto con las de la espera nueva, en una sola pasada.
+- [ ] [para: desarrollador] Capturas de la ficha de Google Play y de App Store Connect con la pantalla nueva del viaje (van con la próxima versión, en la misma edición).
+- [ ] [para: desarrollador] iPhone: compilar Driver con la pantalla nueva y subirla a TestFlight (grupo interno). En iPhone el mapa es de Apple y no dibuja la línea por calles.
+- [!] 👤 Richard decide: encender la flecha de la próxima vuelta en el letrero (`VUELTAS_EN_EL_LETRERO`). Está construida y apagada por los términos del mapa de Google; el camino limpio es el Navigation SDK de Google (tiene costo por uso).
+
 ## Canario: un fallo suelto no es caída, también en SMS y en «te falta» (18 dic 2026, hallazgo de C-CANARIO-WHATSAPP-UN-FALLO) — todos los países · rama nueva desde main
 
 - [ ] [para: desarrollador] El mismo fallo de un solo envío vive en otras dos piezas del canario: `piezas.sms` (`apps/servidor/src/app.ts`, rojo con `ultimoErrorSms`) y `whatsappFalta` (`saludWhatsappFalta` en `apps/servidor/src/whatsappFalta.ts`, rojo con `ultimoErrorWhatsappFalta`). Las dos se ponen en rojo con UN rechazo pasajero del proveedor. Aplicarles el criterio de C-CANARIO-WHATSAPP-UN-FALLO (varias personas distintas seguidas), con prueba en rojo; antes, el dueño del módulo «avisos» contesta si puede esperar a la 1.0.
