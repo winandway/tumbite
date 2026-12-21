@@ -16,7 +16,9 @@ import { AvisoBorrador } from './AvisoBorrador';
  */
 const T = {
   es: {
-    titulo: 'Regreso a la ciudad base, por país',
+    titulo: 'Modo destino y regreso a la ciudad base por país',
+    usosDestino: 'Modo destino · usos diarios de la banderita',
+    nota: 'De 1 a 100 usos diarios. Se descuenta uno al aceptar el primer viaje o pedido de cada activación. El regreso a la ciudad base tiene su propio contador.',
     ayuda:
       'El conductor que termina un viaje largo puede tocar «Voy de regreso a su ciudad»: solo le llegan viajes hacia allá y pasa primero en la fila. Aquí se ajustan los números de cada país. No cambian precios ni comisiones.',
     pais: 'País',
@@ -31,7 +33,9 @@ const T = {
     elegir: 'Elige un país',
   },
   en: {
-    titulo: 'Heading home, by country',
+    titulo: 'Destination mode and heading home by country',
+    usosDestino: 'Destination mode · daily uses',
+    nota: 'Set 1 to 100 uses per day. Only the first trip or order accepted after each activation counts. Heading home has a separate limit.',
     ayuda:
       'A driver who finishes a long trip can tap “Heading home to their city”: they only get trips going that way and go first in line. Adjust each country’s numbers here. Prices and fees don’t change.',
     pais: 'Country',
@@ -53,7 +57,7 @@ type Numeros = {
   acercaMinimoKm: number;
   extraRecogidaKm: number;
 };
-type Pais = Numeros & { pais: string; propios: boolean };
+type Pais = Numeros & { usosDestino: number; pais: string; propios: boolean };
 type Respuesta = {
   iniciales: Numeros;
   limites: Record<keyof Numeros, [number, number]>;
@@ -96,7 +100,14 @@ export function RegresoAjustes({ idioma }: { idioma: Idioma }) {
   const [enviando, setEnviando] = useState(false);
   const b = useBorrador({
     formulario: 'regreso-ajustes-pais',
-    inicial: { pais: '', kmMinimo: '', anguloMaximo: '', acercaMinimoKm: '', extraRecogidaKm: '' },
+    inicial: {
+      pais: '',
+      usosDestino: '',
+      kmMinimo: '',
+      anguloMaximo: '',
+      acercaMinimoKm: '',
+      extraRecogidaKm: '',
+    },
     almacen: almacenNavegador,
   });
   const cargar = useCallback(() => {
@@ -111,6 +122,7 @@ export function RegresoAjustes({ idioma }: { idioma: Idioma }) {
     const p = datos?.paises?.find((x) => x.pais === pais);
     b.cambiar('pais', pais);
     if (!p) return;
+    b.cambiar('usosDestino', String(p.usosDestino));
     b.cambiar('kmMinimo', String(p.kmMinimo));
     b.cambiar('anguloMaximo', String(p.anguloMaximo));
     b.cambiar('acercaMinimoKm', String(p.acercaMinimoKm));
@@ -125,6 +137,7 @@ export function RegresoAjustes({ idioma }: { idioma: Idioma }) {
     try {
       await api.pedir('PUT', '/datos/admin/regreso/ajustes', {
         pais: b.valores.pais,
+        usosDestino: Number(b.valores.usosDestino),
         kmMinimo: Number(b.valores.kmMinimo),
         anguloMaximo: Number(b.valores.anguloMaximo),
         acercaMinimoKm: Number(b.valores.acercaMinimoKm),
@@ -155,8 +168,9 @@ export function RegresoAjustes({ idioma }: { idioma: Idioma }) {
         <ul className="tarjetas">
           {datos.paises.map((p) => (
             <li key={p.pais}>
-              <strong>{p.pais}</strong> · {p.kmMinimo} km · {p.anguloMaximo}° · {p.acercaMinimoKm}{' '}
-              km · +{p.extraRecogidaKm} km · {p.propios ? t.propios : t.deSiempre}
+              <strong>{p.pais}</strong> · {t.usosDestino}: {p.usosDestino} · {p.kmMinimo} km ·{' '}
+              {p.anguloMaximo}° · {p.acercaMinimoKm} km · +{p.extraRecogidaKm} km ·{' '}
+              {p.propios ? t.propios : t.deSiempre}
             </li>
           ))}
         </ul>
@@ -177,6 +191,21 @@ export function RegresoAjustes({ idioma }: { idioma: Idioma }) {
               </option>
             ))}
           </select>
+        </label>
+        <label className="campo">
+          <span>{t.usosDestino}</span>
+          <input
+            type="number"
+            inputMode="numeric"
+            min={1}
+            max={100}
+            step={1}
+            required
+            value={b.valores.usosDestino ?? ''}
+            onChange={(e) => b.cambiar('usosDestino', e.target.value)}
+            aria-describedby="nota-destino"
+          />
+          <small id="nota-destino">{t.nota}</small>
         </label>
         <Numero
           etiqueta={t.kmMinimo}
