@@ -118,16 +118,24 @@ export function Mapa({
   );
   useEffect(() => {
     if (!listo || !sigue || yo?.lat == null || yo?.lng == null) return;
-    mapa.current?.animateCamera(
-      {
-        center: { latitude: yo.lat, longitude: yo.lng },
-        heading: nav.rumbo,
-        pitch: INCLINACION_MANEJANDO,
-        zoom: ZOOM_ESPERANDO,
-        altitude: altitudDeZoom(ZOOM_ESPERANDO),
-      },
-      { duration: 700 },
-    );
+    const centro = { latitude: yo.lat, longitude: yo.lng };
+    const mover = () =>
+      mapa.current?.animateCamera(
+        {
+          center: centro,
+          heading: nav.rumbo,
+          pitch: INCLINACION_MANEJANDO,
+          zoom: ZOOM_ESPERANDO,
+          altitude: altitudDeZoom(ZOOM_ESPERANDO),
+        },
+        { duration: 700 },
+      );
+    mover();
+    // Visto en el emulador (20 dic 2026): al entrar en la espera, los márgenes del mapa llegan en el
+    // mismo instante y Android suelta el movimiento de cámara; quieto (sin lecturas nuevas del GPS)
+    // el mapa se quedaba lejos y plano. Se repite una vez, ya con los márgenes puestos.
+    const otraVez = setTimeout(mover, 900);
+    return () => clearTimeout(otraVez);
   }, [listo, sigue, yo?.lat, yo?.lng, nav.rumbo, rellenoArriba, rellenoAbajo]);
   const soltar = () => {
     if (sigue) manejando?.alSoltar();

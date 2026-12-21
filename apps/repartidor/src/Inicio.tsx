@@ -5019,6 +5019,8 @@ export function Inicio() {
     !activo,
   );
   if (espera.era !== esperandoCarreras) setEspera({ era: esperandoCarreras, abierta: false });
+  // Cada espera nueva vuelve a seguir al conductor (aunque antes hubiera movido el mapa con el dedo).
+  if (espera.era !== esperandoCarreras && !sigueInicio) setSigueInicio(true);
   const hojaRecogida = esperandoCarreras && !espera.abierta;
   const panelInicio = servicios.panel ? (
     <PanelServiciosInicio

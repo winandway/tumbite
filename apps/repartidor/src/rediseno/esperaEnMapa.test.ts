@@ -27,6 +27,10 @@ describe('C-ESPERA-EN-MAPA: conectado y esperando, manda el mapa', () => {
     expect(inicio).toContain(
       'if (espera.era !== esperandoCarreras) setEspera({ era: esperandoCarreras, abierta: false });',
     );
+    // Y vuelve a seguir al conductor aunque antes hubiera movido el mapa con el dedo.
+    expect(inicio).toContain(
+      'if (espera.era !== esperandoCarreras && !sigueInicio) setSigueInicio(true);',
+    );
     expect(inicio).toContain('const hojaRecogida = esperandoCarreras && !espera.abierta;');
     expect(inicio).toContain('compacto={hojaRecogida}');
   });
@@ -63,19 +67,22 @@ describe('C-ESPERA-EN-MAPA: conectado y esperando, manda el mapa', () => {
     expect(mapa).toContain('const enManejo = Boolean(manejando) && !restaurante && !casa;');
     expect(mapa).toMatch(/if \(enManejo\) return;/);
     // C-VIAJE-MAPA-COMPLETO: los márgenes, solo con el mapa cargado (si no, Android se cierra).
+    // Quieto al entrar en la espera, la cámara se vuelve a poner una vez (si no, queda lejos y plana).
+    expect(mapa).toContain('const otraVez = setTimeout(mover, 900);');
+    expect(mapa).toContain('return () => clearTimeout(otraVez);');
     expect(mapa).toContain('mapPadding={listo && enManejo ? relleno : undefined}');
     expect(mapa).not.toContain('mapPadding={{');
   });
 });
 
-describe('C-MAPA-EN-3D: manejando, el mapa va inclinado y con edificios', () => {
+describe('C-MAPA-EN-3D: manejando, el mapa va inclinado', () => {
   it('la inclinación es de manejo (entre 45 y 67,5 grados, el tope del mapa de Google)', () => {
     expect(INCLINACION_MANEJANDO).toBeGreaterThanOrEqual(45);
     expect(INCLINACION_MANEJANDO).toBeLessThanOrEqual(67.5);
     expect(ZOOM_ESPERANDO).toBeGreaterThanOrEqual(16);
   });
 
-  it('la espera y el viaje usan esa inclinación y levantan los edificios', () => {
+  it('la espera y el viaje usan esa inclinación y piden el relieve de edificios', () => {
     const mapa = leer('piezas/Mapa.tsx');
     const viaje = leer('piezas/MapaViaje.tsx');
     expect(mapa).toContain('pitch: INCLINACION_MANEJANDO,');
