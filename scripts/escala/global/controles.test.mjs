@@ -55,3 +55,24 @@ for (const cambio of [
 ])
   assert.equal(evaluar({ ...r, nuevo: { ...r.nuevo, ...cambio } }), false);
 process.stdout.write('Controles de destino, cuotas y certificación correctos. Sin red.\n');
+
+const azar = Math.random;
+try {
+  Math.random = () => 0;
+  let solicitudes = 0;
+  globalThis.fetch = async () => {
+    solicitudes++;
+    if (solicitudes===1) return Response.json({destino:'divoox-preview-f13-global',modo:'sintetico',huella:'test:pruebas'});
+    return new Response('prueba',{status:503});
+  };
+  const corte = await medir({...c,consulta:new Date().toISOString()},'x'.repeat(32));
+  assert.equal(corte.aprobado,false);
+  assert.equal(corte.medicionCompleta,false);
+  assert.match(corte.parada,/^HTTP 503/);
+  const {nuevo,viejo}=corte.resultado;
+  assert.equal(corte.enviados,solicitudes);
+  assert.equal(nuevo.peticiones + viejo.peticiones,solicitudes - 1);
+  assert.equal(nuevo.agotadas + viejo.agotadas,0);
+  assert.ok(corte.duracionRealMs < 30000);
+  console.log('Corte 503 sin intentos contabilizados tras el cierre.');
+} finally { Math.random = azar; }

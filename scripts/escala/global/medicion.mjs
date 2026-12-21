@@ -96,7 +96,7 @@ export async function medir(c, clave) {
       if (ruta.startsWith('/datos/conductor/arranque?')) {
         const { rutas } = await res.clone().json();
         if (!rutas || Object.values(rutas).some((r) => r.estado >= 500))
-          parada = 'Fallo interno de apertura';
+          parada ||= 'Fallo interno de apertura';
       }
       return res;
     } catch (e) {
@@ -104,13 +104,15 @@ export async function medir(c, clave) {
       throw e;
     }
   };
-  const { fondo } = simulador(undefined, transportar, clave);
+  const { fondo } = simulador(undefined, transportar, clave, () => Boolean(parada));
   const r = await fondo(300, 5, 0.05);
   return {
     aprobado: !parada && activas > 0 && evaluar(r),
     enviados,
     activas,
     parada,
+    medicionCompleta: !parada && Date.now() - inicio >= 300000,
+    duracionRealMs: Date.now() - inicio,
     resultado: r,
   };
 }

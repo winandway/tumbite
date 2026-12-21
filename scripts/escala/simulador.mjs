@@ -10,7 +10,7 @@ const token = (i) => `carga-arranque-${String(i).padStart(6, '0')}`;
 const pct = (xs, p) =>
   xs.length ? Math.round(xs[Math.min(xs.length - 1, Math.floor((p / 100) * xs.length))]) : 0;
 
-export function simulador(sql, transportar, SECRETO) {
+export function simulador(sql, transportar, SECRETO, detenido = () => false) {
   async function sembrar(cuantos) {
     const LOTE = 500;
     for (let desde = 0; desde < cuantos; desde += LOTE) {
@@ -132,6 +132,7 @@ export function simulador(sql, transportar, SECRETO) {
   }
 
   async function enviar(m, i, metodo, ruta, cuerpo) {
+    if (detenido()) return { estado: 0, texto: '', retryAfter: 0 };
     const t0 = performance.now();
     m.peticiones++;
     try {
@@ -285,7 +286,7 @@ export function simulador(sql, transportar, SECRETO) {
     const rondas = async (lista, primero) => {
       let { buenas, ocupadas, fallidas } = leer(await primero, lista);
       for (const r of buenas) vistas.add(r);
-      for (let ronda = 1; ronda < 4 && ocupadas.length; ronda++) {
+      for (let ronda = 1; !detenido() && ronda < 4 && ocupadas.length; ronda++) {
         m.pausas.set(i, Math.max(m.pausas.get(i) ?? 0, Date.now() + esperaEscalon(ronda)));
         const leido = leer(await arranque(ocupadas), ocupadas);
         for (const r of leido.buenas) vistas.add(r);
@@ -401,7 +402,7 @@ export function simulador(sql, transportar, SECRETO) {
     // Todos abren en el primer minuto (memoria fría); después cada uno vuelve a abrir cada 10 a 20 min.
     reloj.abrir = Date.now() + Math.random() * 60_000;
     let abrio = false;
-    while (Date.now() < hastaMs) {
+    while (!detenido() && Date.now() < hastaMs) {
       const t = Date.now();
       const tareas = [];
       if (t >= reloj.abrir) {
