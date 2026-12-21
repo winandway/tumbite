@@ -9,6 +9,7 @@
   - `apps/repartidor/src/piezas/Mapa.tsx` (espera en mapa) lo pide solo mientras maneja (`{ manejo: enManejo }`); `apps/repartidor/src/piezas/MapaViaje.tsx` (el viaje), siempre.
   - `ZOOM_MANEJANDO` pasa de 16,6 a 17 y vive en `navegacionLogica.ts`: Google levanta los edificios de 17 en adelante.
 - **Prueba (en rojo antes):** `packages/compartido/src/estiloMapaManejo.test.ts` (tres casos) y el bloque C-MAPA-GOOGLE-AL-MANEJAR de `apps/repartidor/src/rediseno/esperaEnMapa.test.ts` (tres casos). Las cinco que tocaban el cambio fallaban antes de escribirlo.
+- **Visto en el emulador (21 dic 2026, Driver PRUEBAS 0.1.148, sitio de pruebas, esquina de Montmorency Dr en Novi):** esperando carreras y en un viaje aceptado, el mapa sale inclinado, con las casas levantadas y los locales con su nombre; la oferta conserva su mapa pequeño de siempre. Con «Colores del mapa» en Oscuro sale la noche de Divoox con locales (los edificios, en un tono apenas distinto del suelo). Cero cierres de la app.
 - **Qué NO tocar:**
   - No volver a pasar el estilo limpio a los mapas de manejo de Driver, ni apagarles edificios o locales.
   - No encender edificios ni locales en los demás mapas (ofertas, vistas previas, app del cliente, web): C-MAPA-SIEMPRE-CLARO sigue vigente para ellos.
