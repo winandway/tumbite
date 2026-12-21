@@ -188,7 +188,7 @@ export async function gastoHoy(db: D1Database, env?: Env): Promise<GastoDelDia> 
 
 /**
  * C-CODIGOS-TOPE-CRECE: el tope de hoy = el piso, o CODIGOS_POR_CUENTA_NUEVA por cada cuenta nueva de
- * cliente o conductor de las últimas 24 horas si eso es más. Las cuentas se cuentan solo cuando los
+ * cliente, conductor o comercio (C-COMERCIO-CONTACTOS) de las últimas 24 horas si eso es más. Las cuentas se cuentan solo cuando los
  * códigos ya pasaron el piso (por el índice usuarios_rol_creado): de ordinario no cuesta ninguna lectura.
  */
 export async function topeCodigosHoy(env: Env, db: D1Database, usados?: number): Promise<number> {
@@ -199,7 +199,7 @@ export async function topeCodigosHoy(env: Env, db: D1Database, usados?: number):
   const nuevas = await contarEnTodas(
     env,
     db,
-    "SELECT COUNT(*) AS n FROM usuarios WHERE rol IN ('cliente', 'repartidor') AND creado_en >= datetime('now', '-1 day') AND clave_hash <> '!reflejo'",
+    "SELECT COUNT(*) AS n FROM usuarios WHERE rol IN ('cliente', 'repartidor', 'restaurante') AND creado_en >= datetime('now', '-1 day') AND clave_hash <> '!reflejo'",
   );
   return Math.max(piso, nuevas * CODIGOS_POR_CUENTA_NUEVA);
 }

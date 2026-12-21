@@ -16,11 +16,15 @@ export async function cruzarPuertaCelular(p: Page, correo: string, telefono?: st
     await p.getByTestId('celular-nuevo').fill(telefono);
     await p.getByTestId('celular-guardar').click();
   }
-  // En el panel web el código sale al tocar «Mandar el código».
-  const mandar = p.getByTestId('celular-mandar');
-  await expect(p.getByTestId('codigo-celular').or(mandar).first()).toBeVisible({ timeout: 30_000 });
-  if (await mandar.isVisible()) await mandar.click();
-  await expect(p.getByTestId('codigo-celular')).toBeVisible({ timeout: 30_000 });
+  // El primer código sale solo al abrir la puerta (app y panel web). Si en el panel no salió, se toca
+  // «Mandar el código». No se toca antes: el botón se va al salir el código y el toque quedaría colgado.
+  const casilla = p.getByTestId('codigo-celular');
+  const salioSolo = await casilla.waitFor({ timeout: 15_000 }).then(
+    () => true,
+    () => false,
+  );
+  if (!salioSolo) await p.getByTestId('celular-mandar').click({ timeout: 10_000 });
+  await expect(casilla).toBeVisible({ timeout: 30_000 });
   const id = String(
     sqlLocal(`SELECT id FROM usuarios WHERE correo = '${correo.replace(/'/g, "''")}'`)[0]?.id ?? '',
   );

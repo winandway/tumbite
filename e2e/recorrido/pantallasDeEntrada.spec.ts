@@ -2,6 +2,7 @@ import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { devices, expect, test } from '@playwright/test';
 import { sqlLocal } from './sqlLocal';
+import { cruzarPuertaCelular } from './puertaCelular';
 import { aceptarTerminos } from './registroPorPasos';
 import { anunciosVistos } from './anunciosVistos';
 
@@ -189,7 +190,15 @@ for (const idioma of ['es', 'en'] as const) {
     const cuentaBorrada = new Promise<void>((r) => (borrada = r));
     let perfilDespues!: (estado: number) => void;
     const perfilTarde = new Promise<number>((r) => (perfilDespues = r));
+    // C-COMERCIO-CONTACTOS (21 dic 2026): la primera consulta del perfil es la de la puerta del correo
+    // (pasa antes de entrar); la de esta pantalla es la que sigue, y esa es la que se retiene.
+    let primeraDelPerfil = true;
     await p.route('**/datos/cuentas/perfil*', async (ruta) => {
+      if (primeraDelPerfil) {
+        primeraDelPerfil = false;
+        await ruta.continue();
+        return;
+      }
       await cuentaBorrada;
       const respuesta = await ruta.fetch();
       perfilDespues(respuesta.status());
@@ -199,6 +208,9 @@ for (const idioma of ['es', 'en'] as const) {
       if (r.request().method() === 'DELETE' && r.url().includes('/datos/cuentas/yo')) borrada();
     });
     await p.getByTestId('crear-mi-cuenta').click();
+    // C-COMERCIO-CONTACTOS: el comercio confirma su WhatsApp antes de entrar (en el sitio de pruebas no
+    // hay puerta para las cuentas del guion: C-GUIONES-SIN-CODIGO-REAL).
+    if (!STAGING) await cruzarPuertaCelular(p, correo);
     // Ya dentro: C-ALTA-NATIVA (14 dic 2026), el alta del negocio se hace ahí mismo con tres datos
     // (nombre, dirección y guardar), sin pedirle una computadora ni abrir el panel web.
     await expect(
