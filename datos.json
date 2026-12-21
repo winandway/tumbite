@@ -1,7 +1,7 @@
 {
-  "actualizado": "2026-12-21 02:00",
+  "actualizado": "2026-12-21 04:35",
   "version": "fe71f3f",
-  "ahora": "21 dic: Driver ya muestra el mapa de Google al manejar, con edificios en relieve y los negocios con su nombre. La versión 0.1.151 está en revisión de Google desde la 1:52 a. m., con las ocho capturas nuevas de la ficha en español, en inglés y en español de Estados Unidos. La 0.1.145 de Driver y la 0.1.102 de la app del cliente ya están publicadas en Google Play.",
+  "ahora": "21 dic, 4:31 a. m.: Driver 0.1.155 está en revisión de Google. Arregla lo que Richard vivió manejando en Novi: el mapa del viaje sigue al carro cada segundo, vuelve solo a seguirte si lo tocas o si regresas de Google Maps, y el conductor es una flecha de navegación. El letrero de arriba es de dos renglones con los minutos, el chat y la llamada flotan a los lados, «Navegar» está arriba, la hoja de abajo se desliza y el menú se esconde mientras esperas carreras. Ninguna ventana deja botones debajo de la barra del teléfono, y la hoja de batería ya no encierra. Ocho capturas nuevas por idioma.",
   "proximo": "Cuando Google apruebe la 0.1.151 de Driver: confirmarla publicada. Después, la entrada por primera vez más simple (dar los permisos y caer directo en el mapa), iPhone con las mismas pantallas, las capturas de Docs y de la web con el mapa nuevo, la distancia por país en la app del cliente y la propuesta del carrito como marca del conductor.",
   "esperando": [
     {
@@ -591,6 +591,11 @@
     }
   ],
   "bitacora": [
+    {
+      "fecha": "2026-12-21",
+      "titulo": "Driver 0.1.155 a Google Play: mapa que te sigue y botones a la vista",
+      "texto": "Todos los países, app Driver. Arreglo urgente tras la prueba de Richard en Novi. El mapa lee la posición cada segundo durante un viaje o entrega, gira con el rumbo y vuelve a seguirte a los seis segundos de tocarlo o al volver de Google Maps. Puntero de navegación en vez del logo, línea gruesa, letrero compacto con los minutos, chat y llamada flotando, «Navegar» arriba y hoja que se desliza con el dedo. En la espera el menú de abajo se esconde y se abre con la flecha. Ninguna ventana deja botones bajo la barra del sistema y la hoja de batería tiene «Ya lo hice» y «Ahora no» siempre visibles. Probado en el teléfono de pruebas con barra de tres botones, en Detroit y El Vigía, sin cierres. Visto bueno del auditor y enviada a revisión a las 4:31 a. m. con 24 capturas nuevas."
+    },
     {
       "fecha": "2026-12-21",
       "titulo": "Driver 0.1.151 a Google Play: mapa de Google al manejar y capturas nuevas",
