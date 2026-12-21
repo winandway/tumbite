@@ -1,6 +1,5 @@
-import { readFileSync as read, writeFileSync, mkdtempSync, rmSync } from 'node:fs';
-import { tmpdir } from 'node:os';
-import { execFileSync } from 'node:child_process';
+import { readFileSync as read } from 'node:fs';
+import { DatabaseSync } from 'node:sqlite';
 import { randomBytes } from 'node:crypto';
 import { setTimeout as esperar } from 'node:timers/promises';
 import { validar, medir } from './medicion.mjs';
@@ -12,6 +11,10 @@ const consumo = { cuenta, base, ...JSON.parse(process.env.F13_CONSUMO) };
 const exigir = (v, mensaje) => {
   if (!v) throw Error(mensaje);
 };
+// El panel D1 puede tardar en reflejar la importación. Reservar el doble
+// de las 9.999 celdas SQLite observadas y margen para lecturas de control.
+consumo.escrituras += 20000;
+consumo.lecturas += 500000;
 const validarTodo = () => {
   exigir(consumo.cuenta === cuenta && consumo.base === base, 'Identidad inconsistente');
   validar(consumo);
@@ -62,7 +65,7 @@ const marca = await consulta(
   "SELECT destino,modo,(SELECT count(*) FROM sqlite_schema WHERE type='table' AND name NOT GLOB 'sqlite_*' AND name NOT GLOB '_cf_*') AS n FROM f13_aislamiento WHERE id=1",
 );
 exigir(
-  marca.destino === nombre && marca.modo === 'sintetico' && marca.n === 1,
+  marca.destino === nombre && marca.modo === 'sintetico' && marca.n === 524,
   'D1 ocupada o incorrecta',
 );
 const anterior = await fetch(host, { redirect: 'error', signal: AbortSignal.timeout(8000) });
@@ -71,37 +74,21 @@ exigir(
   'Worker ocupado o no disponible',
 );
 console.log('Aislamiento verificado');
-const privado = mkdtempSync(tmpdir() + '/global-');
-try {
-  const semilla =
-    JSON.parse(
-      read(dir + '.dist-worker/prueba.log', 'utf8')
-        .split('\n')
-        .find((l) => l.startsWith('F13D1 '))
-        .slice(6),
-    ).dir + '/f13.sql';
-  cfg.account_id = cuenta;
-  cfg.d1_databases[0].database_id = base;
-  delete cfg.alias;
-  delete cfg.main;
-  const conf = privado + '/wrangler.json';
-  writeFileSync(conf, JSON.stringify(cfg));
-  validarTodo();
-  try {
-    execFileSync(
-      'node_modules/.bin/wrangler',
-      ['d1', 'execute', nombre, '--remote', '--config', conf, '--file', semilla, '--yes'],
-      { stdio: 'pipe', timeout: 60000 },
-    );
-  } catch (e) {
-    const codigos = String(e.stderr).match(/code: \d+/g);
-    throw Error(
-      'Importación interrumpida. Revisar D1 antes de repetir. ' + JSON.stringify(codigos),
-    );
-  }
-} finally {
-  rmSync(privado, { recursive: true, force: true });
-}
+const semilla =
+  JSON.parse(
+    read(dir + '.dist-worker/prueba.log', 'utf8')
+      .split('\n')
+      .find((l) => l.startsWith('F13D1 '))
+      .slice(6),
+  ).dir + '/semilla.sqlite';
+const local = new DatabaseSync(semilla, { readOnly: true });
+const sqlHuella = "SELECT valor FROM config WHERE clave='esquema_huella'";
+const huella = local.prepare(sqlHuella).get().valor;
+local.close();
+exigir(
+  huella?.endsWith(':pruebas') && (await consulta(sqlHuella)).valor === huella,
+  'Huella distinta',
+);
 const q = await consulta(
   "SELECT (SELECT count(*) FROM usuarios) n,(SELECT count(*) FROM repartidores) r,(SELECT count(*) FROM sesiones) s,(SELECT count(*) FROM pedidos) p,(SELECT count(*) FROM operaciones) o, (SELECT valor FROM config WHERE clave='vista_previa_base') destino FROM f13_importacion WHERE valido=1",
 );
@@ -109,8 +96,14 @@ exigir(
   q.n === 300 && q.r === 300 && q.s === 300 && q.p === 0 && q.o === 0 && q.destino === nombre,
   'Carga incompleta',
 );
-exigir((await consulta('PRAGMA integrity_check')).integrity_check === 'ok', 'Integridad D1');
-console.log('D1 íntegra con 300 perfiles sintéticos');
+exigir((await consulta('PRAGMA quick_check')).quick_check === 'ok', 'Integridad D1');
+const [fk] = await api(db + '/query', {
+  method: 'POST',
+  headers: { 'Content-Type': 'application/json' },
+  body: JSON.stringify({ sql: 'PRAGMA foreign_key_check' }),
+});
+exigir(fk.success && fk.results.length === 0, 'Relaciones incorrectas');
+console.log('D1 verificada con 300 perfiles sintéticos');
 const form = new FormData();
 form.append(
   'metadata',
