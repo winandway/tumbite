@@ -1,0 +1,25 @@
+{
+  "name": "divoox-preview-f13-global",
+  "main": "worker.ts",
+  "account_id": "00000000000000000000000000000013",
+  "compatibility_date": "2026-09-01",
+  "compatibility_flags": ["nodejs_compat"],
+  "workers_dev": true,
+  "preview_urls": false,
+  "observability": {
+    "enabled": false
+  },
+  "vars": {
+    "VISTA_PREVIA_BASE": "divoox-preview-f13-global"
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "divoox-preview-f13-global",
+      "database_id": "00000000-0000-4000-8000-000000000013"
+    }
+  ],
+  "alias": {
+    "@tumbite/compartido": "./compartido.ts"
+  }
+}

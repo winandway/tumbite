@@ -1,0 +1,23 @@
+name: F13 Global ensayo local
+on:
+  push:
+    branches: [codex/f13-global-21dic]
+permissions:
+  contents: read
+jobs:
+  validar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.14'
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - run: node scripts/escala/global/controles.test.mjs
+      - run: bash scripts/escala/global/preparar.sh

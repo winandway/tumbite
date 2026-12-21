@@ -1,0 +1,111 @@
+// El único destino de este transporte es la D1 de Global mediante su Worker específico.
+import { simulador } from '../simulador.mjs';
+const nombre = 'divoox-preview-f13-global';
+const origen = 'https://divoox-preview-f13-global.divoox-global.workers.dev';
+export function validar(c, ahora = Date.now()) {
+  if (
+    c?.cuenta !== '00000000000000000000000000000013' ||
+    c.base !== '00000000-0000-4000-8000-000000000013' ||
+    c.plan !== 'Free'
+  )
+    throw Error('Destino o plan distinto');
+  const fecha = Date.parse(c.consulta);
+  if (
+    !Number.isFinite(fecha) ||
+    fecha > ahora ||
+    ahora - fecha > 300000 ||
+    Math.floor(fecha / 86400000) !== Math.floor(ahora / 86400000)
+  )
+    throw Error('Actualizar consumo de Global');
+  for (const [usado, limite] of [
+    [c.solicitudes, 50000],
+    [c.lecturas, 1000000],
+    [c.escrituras, 30000],
+  ]) {
+    if (!Number.isSafeInteger(usado) || usado < 0 || usado > limite)
+      throw Error('Margen insuficiente o desconocido');
+  }
+}
+export function evaluar(r) {
+  const a = r.nuevo,
+    b = r.viejo;
+  return (
+    r.conectados === 300 &&
+    r.viejos === 15 &&
+    r.minutos === 5 &&
+    a.aperturas === 285 &&
+    b.aperturas === 15 &&
+    [a, b].every(
+      (g) =>
+        g.iniciosPrimerMinuto === g.aperturas &&
+        g.erroresApertura === 0 &&
+        g.peticiones > 0 &&
+        g.saturaciones === 0 &&
+        g.otros5xx === 0 &&
+        g.agotadas === 0 &&
+        g.fallosHttp / g.peticiones < 0.001 &&
+        g.datosEnPantalla.bien === 40 * g.aperturas &&
+        g.datosEnPantalla.mal === 0,
+    ) &&
+    a.esencialesMedidos === 285 &&
+    a.esencialMs.p95 > 0 &&
+    a.esencialMs.p95 <= 1500
+  );
+}
+export async function medir(c, clave) {
+  validar(c);
+  if (!clave || clave.length < 32) throw Error('Falta la llave exclusiva del ensayo');
+  const control = await fetch(origen + '/f13/comprobar', {
+    headers: { 'x-carga-sondeo': clave },
+    redirect: 'error',
+    signal: AbortSignal.timeout(10000),
+  });
+  if (!control.ok) throw Error('Control bloqueado ' + control.status);
+  const marca = await control.json();
+  if (marca.destino !== nombre || marca.modo !== 'sintetico' || !marca.huella?.endsWith(':pruebas'))
+    throw Error('Marca incorrecta');
+  let enviados = 1,
+    activas = 0,
+    parada = '';
+  const inicio = Date.now();
+  const cancelar = (razon) => {
+    parada = razon;
+    throw Error(razon);
+  };
+  const transportar = async (ruta, init) => {
+    if (parada) throw Error(parada);
+    if (enviados >= 40000 || Date.now() - inicio > 330000) cancelar('Tope del ensayo');
+    if (!ruta.startsWith('/datos/') || new URL(origen + ruta).origin !== origen)
+      cancelar('Destino incorrecto');
+    enviados++;
+    try {
+      const res = await fetch(origen + ruta, { ...init, redirect: 'error' });
+      if (!res.ok) {
+        parada = 'HTTP ' + res.status;
+        return res;
+      }
+      if (ruta.includes('pregunta-corta')) {
+        if ((await res.clone().json()).activa !== true) cancelar('Sondeo inactivo');
+        activas++;
+      }
+      if (ruta.startsWith('/datos/conductor/arranque?')) {
+        const { rutas } = await res.clone().json();
+        if (!rutas || Object.values(rutas).some((r) => r.estado >= 500))
+          parada = 'Fallo interno de apertura';
+      }
+      return res;
+    } catch (e) {
+      parada = parada || 'Fallo de transporte';
+      throw e;
+    }
+  };
+  const { fondo } = simulador(undefined, transportar, clave);
+  const r = await fondo(300, 5, 0.05);
+  return {
+    aprobado: !parada && activas > 0 && evaluar(r),
+    enviados,
+    activas,
+    parada,
+    resultado: r,
+  };
+}
