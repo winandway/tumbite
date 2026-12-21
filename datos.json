@@ -1,9 +1,18 @@
 {
-  "actualizado": "2026-12-21 14:03",
+  "actualizado": "2026-12-21 17:40",
   "version": "fe71f3f",
   "ahora": "Driver 0.1.160 está en revisión de Google: con el celular bloqueado, la oferta se abre sola encima del bloqueo, a pantalla completa, como una llamada. Al aceptar, el mapa se orienta solo hacia donde vas y la pantalla del viaje abre enseguida.",
   "proximo": "Cuando Google apruebe la 0.1.160 de Driver: confirmarla publicada y que pase a ser la obligatoria. Después, la entrada por primera vez más simple, iPhone con las mismas pantallas, las capturas de Docs y de la web con el mapa nuevo y la distancia por país en la app del cliente.",
   "esperando": [
+    {
+      "prioridad": "alta",
+      "titulo": "Autorizar que Soporte confirme el celular de las dos cuentas de revisión de Divoox Merchant",
+      "para": "Todos los países, Merchant",
+      "destraba": "Con la versión nueva, el revisor de Google tiene que confirmar el WhatsApp antes de entrar, y no le puede llegar el código. Soporte confirma a mano el celular de esas dos cuentas nuestras (la de restaurante y la de tienda), como hace con cualquier persona a la que no le llega el SMS. Con eso se compila y se sube Merchant a Google Play.",
+      "hecho": false,
+      "numero": 50,
+      "id": "merchant-revision-celular"
+    },
     {
       "prioridad": "media",
       "titulo": "Decidir si Driver muestra las flechas de giro dentro de la app",
@@ -591,6 +600,16 @@
     }
   ],
   "bitacora": [
+    {
+      "fecha": "2026-12-21",
+      "titulo": "Los comercios confirman su WhatsApp y su correo antes de entrar",
+      "texto": "Todos los países. Ningún comercio entra a su panel ni a Divoox Merchant sin confirmar su WhatsApp (por ahí le llegan las alertas de cada pedido) y su correo. Vale para los nuevos y para los que ya existían. A los que les falta, Divoox les escribe solo por WhatsApp y correo, con un mensaje amable y el enlace para confirmar: uno al día, máximo tres, en horario de oficina. En la ficha del comercio hay un botón para mandarle el enlace a mano. Hoy les falta algo a los 38 comercios activos; los primeros avisos salen mañana a las 9 de la mañana de Venezuela. La web ya está en vivo; la app Merchant con las dos puertas sube a Google Play apenas se confirme el celular de las cuentas de revisión."
+    },
+    {
+      "fecha": "2026-12-21",
+      "titulo": "Tres formas de llamar en el viaje: por la app, al número y por WhatsApp",
+      "texto": "Venezuela. Durante el viaje, el pasajero y el conductor tocan «Llamar» y eligen: por la app (gratis, por internet), a su número (con su línea y su saldo, sirve sin internet) o WhatsApp (abre el chat). El número se ve solo mientras el viaje está activo. Ya está en el servidor y en la política de privacidad; llega a los celulares con la próxima versión de Driver y Divoox. Antes del cambio, de 108 llamadas por la app solo 31 se contestaron."
+    },
     {
       "fecha": "2026-12-21",
       "titulo": "Revisamos las cuentas de los Gerentes de Zona",
@@ -1826,5 +1845,5 @@
       ]
     }
   ],
-  "siguienteProgreso": 50
+  "siguienteProgreso": 51
 }
