@@ -4153,6 +4153,30 @@ CREATE TABLE IF NOT EXISTS inicios_viaje (
   actualizado_en TEXT NOT NULL DEFAULT (datetime('now'))
 );
 
+-- C-PIN-CON-SALIDA (20 dic 2026, orden de Richard, todos los países): cada vez que el conductor
+-- escribe un código que no coincide queda aquí lo que escribió, el código que valía en ese momento y
+-- a qué se parece (un dígito, dígitos cruzados, un código anterior, el de otro viaje del pasajero).
+-- Antes solo había un contador y nadie podía saber por qué falló un código (caso de El Vigía del 20 dic).
+CREATE TABLE IF NOT EXISTS intentos_codigo_viaje (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  operacion_id TEXT NOT NULL REFERENCES operaciones(id),
+  conductor_id TEXT NOT NULL REFERENCES usuarios(id),
+  escrito TEXT NOT NULL,
+  codigo_vigente TEXT NOT NULL,
+  parecido TEXT NOT NULL DEFAULT 'otro',
+  creado_en TEXT NOT NULL DEFAULT (datetime('now'))
+);
+CREATE INDEX IF NOT EXISTS intentos_codigo_viaje_operacion ON intentos_codigo_viaje(operacion_id);
+
+-- C-PIN-CON-SALIDA: «Ya estoy con mi conductor». El pasajero confirma desde su app que va con ese
+-- conductor y el viaje empieza sin código. Una fila por viaje; vale solo para el conductor anotado.
+CREATE TABLE IF NOT EXISTS abordajes_confirmados (
+  operacion_id TEXT PRIMARY KEY REFERENCES operaciones(id),
+  cliente_id TEXT NOT NULL REFERENCES usuarios(id),
+  conductor_id TEXT NOT NULL REFERENCES usuarios(id),
+  confirmado_en TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
 -- C-LLEGUE-LEJOS (9 dic 2026, orden de Richard, todos los países): «Llegué» se puede tocar aunque el
 -- GPS diga que el conductor está lejos del punto (un GPS del pasajero metido en un monte, un campus).
 -- Aquí queda dónde lo tocó y a qué distancia. Si fue a más de 300 m y el viaje NO empieza con el
