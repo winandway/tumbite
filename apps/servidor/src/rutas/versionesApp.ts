@@ -155,6 +155,60 @@ versionesApp.put('/admin/versiones-app', async (c) => {
   return c.json({ ok: true });
 });
 
+/**
+ * C-VERSION-SOLA (21 dic 2026, Richard: «Uno tiene que forzarlos a actualizar»). La «última» y la
+ * «mínima» se ponían a mano en Configuración cuando Google aprobaba, y nadie lo hizo del 18 al 21 de
+ * diciembre: con Driver 0.1.155 ya en la tienda, el servidor seguía diciendo 0.1.125 y nadie veía el
+ * aviso ni la pantalla de actualizar.
+ * Ahora el reloj las sube solo: una versión que ya usan en Android al menos
+ * `USUARIOS_PARA_VERSION_EN_TIENDA` personas distintas en los últimos dos días está en Google Play
+ * (las compilaciones de prueba hablan con el sitio de pruebas, no con esta base). Si es más nueva
+ * que la «última», pasa a ser la «última». En Driver también la «mínima» (la última es la frontera):
+ * la pantalla que no se cierra espera a que termine el viaje en curso (C-ACTUALIZAR-OBLIGATORIO).
+ * En Divoox y Merchant la mínima no se toca sola: esa pantalla no sabe esperar un pedido en curso.
+ * Nunca baja una versión. Lo que pone el equipo a mano sigue valiendo.
+ */
+export const USUARIOS_PARA_VERSION_EN_TIENDA = 5;
+export const MINIMA_SIGUE_A_LA_ULTIMA: ReadonlySet<AppConVersion> = new Set(['repartidor']);
+
+export async function subirVersionPorUso(db: D1Database) {
+  const subidas: { app: AppConVersion; ultima: string; minima: string | null }[] = [];
+  for (const app of APPS_CON_VERSION) {
+    const { results } = await db
+      .prepare(
+        `SELECT version, COUNT(DISTINCT usuario_id) AS personas FROM dispositivos
+         WHERE app = ? AND plataforma = 'android' AND version IS NOT NULL
+           AND visto_en >= datetime('now', '-2 days')
+         GROUP BY version`,
+      )
+      .bind(app)
+      .all<{ version: string; personas: number }>();
+    let enTienda: string | null = null;
+    for (const r of results)
+      if (r.personas >= USUARIOS_PARA_VERSION_EN_TIENDA && partesVersion(r.version))
+        enTienda = versionMayor(enTienda, r.version);
+    if (!enTienda) continue;
+    const f = await db
+      .prepare('SELECT ultima, minima FROM versiones_app WHERE app = ?')
+      .bind(app)
+      .first<{ ultima: string | null; minima: string | null }>();
+    if (f?.ultima && !versionMenor(f.ultima, enTienda)) continue;
+    const minima = MINIMA_SIGUE_A_LA_ULTIMA.has(app)
+      ? versionMayor(f?.minima ?? null, enTienda)
+      : (f?.minima ?? null);
+    await db
+      .prepare(
+        `INSERT INTO versiones_app (app, ultima, minima, actualizado_por) VALUES (?, ?, ?, NULL)
+         ON CONFLICT(app) DO UPDATE SET ultima = excluded.ultima, minima = excluded.minima,
+           actualizado_por = NULL, actualizado_en = datetime('now')`,
+      )
+      .bind(app, enTienda, minima)
+      .run();
+    subidas.push({ app, ultima: enTienda, minima });
+  }
+  return subidas;
+}
+
 /** Cuántos teléfonos revisa como mucho cada vuelta, por app (un lote de Expo). */
 export const LOTE_AVISO_VERSION = 100;
 
@@ -228,6 +282,10 @@ export const TAREA_AVISO_VERSION = {
   cada: 'media_hora' as const,
   minuto: 26, // C-RELOJ-MEDIA-HORA-ESCALONADA
   // Hasta un lote por app: marcar los 100 teléfonos revisados de cada una.
-  escriturasEsperadas: LOTE_AVISO_VERSION * APPS_CON_VERSION.length,
-  correr: (env: Env, db: D1Database) => avisarVersionNueva(env, db),
+  // (más una por app cuando C-VERSION-SOLA sube su versión).
+  escriturasEsperadas: (LOTE_AVISO_VERSION + 1) * APPS_CON_VERSION.length,
+  correr: async (env: Env, db: D1Database) => {
+    await subirVersionPorUso(db);
+    return avisarVersionNueva(env, db);
+  },
 };
