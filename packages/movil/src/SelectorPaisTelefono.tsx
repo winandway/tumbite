@@ -96,6 +96,7 @@ export function SelectorPaisTelefono({
         <Text style={{ color: COLOR.textoSuave }}>▾</Text>
       </Pressable>
       <Modal
+        colorBarra="rgba(0,0,0,0.35)"
         visible={abierto}
         transparent
         animationType="fade"

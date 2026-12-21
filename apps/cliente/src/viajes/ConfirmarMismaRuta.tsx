@@ -67,6 +67,7 @@ export function ConfirmarMismaRuta({
   const col = useColores();
   return (
     <Modal
+      colorBarra={col.fondo}
       visible={viaje != null}
       transparent
       animationType="slide"

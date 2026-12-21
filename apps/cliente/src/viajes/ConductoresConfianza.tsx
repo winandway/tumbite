@@ -36,7 +36,13 @@ export function HojaAbajo({
 }) {
   const col = useColores();
   return (
-    <Modal visible={abierta} transparent animationType="fade" onRequestClose={alCerrar}>
+    <Modal
+      colorBarra={col.fondo}
+      visible={abierta}
+      transparent
+      animationType="fade"
+      onRequestClose={alCerrar}
+    >
       <Pressable
         style={{ flex: 1, backgroundColor: 'rgba(16,16,16,0.45)' }}
         onPress={alCerrar}

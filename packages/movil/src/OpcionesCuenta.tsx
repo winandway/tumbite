@@ -168,6 +168,7 @@ export function ConfirmarBorrado({
 
   return (
     <Modal
+      colorBarra="rgba(0,0,0,0.5)"
       visible={visible || borrada}
       transparent
       animationType="fade"

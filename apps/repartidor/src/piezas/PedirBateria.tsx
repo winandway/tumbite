@@ -1,15 +1,17 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { AppState, Platform, Pressable, View } from 'react-native';
+import { AppState, Platform, Pressable, ScrollView, View } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import Constants from 'expo-constants';
 import * as Device from 'expo-device';
 import type { Idioma } from '@tumbite/compartido';
-import { C, FUENTE, Modal, Text } from '@tumbite/movil';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { C, FUENTE, Modal, Text, margenAbajoEnHoja } from '@tumbite/movil';
 import { alCambiarDivulgacion, divulgacionAbierta } from '../divulgacionFondo';
 import {
   LLAVE_BATERIA,
   TEXTOS_BATERIA,
   debePedirBateria,
+  despuesDeYaLoHice,
   inicioAutomatico,
   marcaDelTelefono,
   pasosBateria,
@@ -59,14 +61,26 @@ export function usePedirBateria() {
     });
     return () => sub.remove();
   }, []);
-  /** «Ya lo hice»: se comprueba en el momento; si sigue bajo el ahorro, «Todavía falta». */
+  /**
+   * «Ya lo hice»: se comprueba en el momento; si sigue bajo el ahorro, «Todavía falta». Si lo vuelve
+   * a tocar con ese aviso a la vista y sigue igual, la hoja se cierra y se calla una hora, igual que
+   * «Ahora no» (C-BOTONES-SOBRE-LA-BARRA: «Ya lo hice» nunca encierra).
+   */
   const comprobar = useCallback(() => {
+    // Lo que el conductor tiene a la vista al tocarlo: con «Todavía falta», no se le encierra.
+    const conAviso = falta;
     setVer(false);
     void optimizada().then((opt) => {
-      setFalta(opt);
-      setVer(opt);
+      const paso = despuesDeYaLoHice({ optimizada: opt, faltaAVista: conAviso });
+      if (paso === 'callar') {
+        setFalta(false);
+        void AsyncStorage.setItem(LLAVE_BATERIA, String(Date.now())).catch(() => undefined);
+        return;
+      }
+      setFalta(paso === 'falta');
+      setVer(paso === 'falta');
     });
-  }, []);
+  }, [falta]);
   return {
     ver,
     falta,
@@ -137,6 +151,9 @@ export function PedirBateria({
     alCerrar();
     void AsyncStorage.setItem(LLAVE_BATERIA, String(Date.now())).catch(() => undefined);
   }
+  // C-BOTONES-SOBRE-LA-BARRA: los textos se desplazan; los botones quedan fijos abajo, siempre a la
+  // vista, y la hoja nunca pasa del 88 % de la pantalla.
+  const abajo = margenAbajoEnHoja(useSafeAreaInsets().bottom);
   return (
     <Modal
       visible={visible && !tapada}
@@ -158,75 +175,117 @@ export function PedirBateria({
             backgroundColor: '#FFFFFF',
             borderTopLeftRadius: 20,
             borderTopRightRadius: 20,
-            padding: 20,
-            paddingBottom: 32,
-            gap: 12,
+            maxHeight: '88%',
           }}
         >
-          <Text style={{ fontFamily: FUENTE.titulo, fontSize: 20, color: C.secundario }}>
-            {t.titulo}
-          </Text>
-          <Text
-            testID={falta ? 'pedir-bateria-falta' : 'pedir-bateria-cuerpo'}
-            style={{ fontSize: 15, color: falta ? C.primario : '#666B73' }}
+          <ScrollView
+            style={{ flexGrow: 0, flexShrink: 1 }}
+            contentContainerStyle={{ padding: 20, paddingBottom: 8, gap: 12 }}
           >
-            {falta ? t.todaviaFalta : t.cuerpo}
-          </Text>
-          {pasosBateria(lengua, marca).map((p, i) => (
-            <Text key={p} style={{ fontSize: 15, color: C.secundario }}>
-              {`${i + 1}. ${p}`}
+            <Text
+              accessibilityRole="header"
+              style={{ fontFamily: FUENTE.titulo, fontSize: 20, color: C.secundario }}
+            >
+              {t.titulo}
             </Text>
-          ))}
-          <Pressable
-            testID="pedir-bateria-abrir"
-            accessibilityRole="button"
-            onPress={() => ir(abrirBateriaDeDriver)}
+            <Text
+              testID={falta ? 'pedir-bateria-falta' : 'pedir-bateria-cuerpo'}
+              style={{ fontSize: 15, color: falta ? C.primario : '#666B73' }}
+            >
+              {falta ? t.todaviaFalta : t.cuerpo}
+            </Text>
+            {pasosBateria(lengua, marca).map((p, i) => (
+              <Text key={p} style={{ fontSize: 15, color: C.secundario }}>
+                {`${i + 1}. ${p}`}
+              </Text>
+            ))}
+          </ScrollView>
+          <View
             style={{
-              backgroundColor: C.primario,
-              borderRadius: 999,
-              paddingVertical: 14,
-              alignItems: 'center',
-              marginTop: 8,
+              paddingHorizontal: 20,
+              paddingTop: 12,
+              paddingBottom: 16 + abajo,
+              gap: 10,
+              borderTopWidth: 1,
+              borderTopColor: '#E6E7EA',
             }}
           >
-            <Text style={{ fontFamily: FUENTE.titulo, color: '#FFFFFF', fontSize: 16 }}>
-              {t.bateria}
-            </Text>
-          </Pressable>
-          {botonInicio ? (
             <Pressable
-              testID="pedir-bateria-inicio"
+              testID="pedir-bateria-abrir"
               accessibilityRole="button"
-              onPress={() => ir(() => abrirInicioAutomatico(marca))}
+              onPress={() => ir(abrirBateriaDeDriver)}
               style={{
-                borderWidth: 1,
-                borderColor: C.secundario,
+                backgroundColor: C.primario,
                 borderRadius: 999,
-                paddingVertical: 13,
+                minHeight: 48,
+                justifyContent: 'center',
                 alignItems: 'center',
               }}
             >
-              <Text style={{ fontFamily: FUENTE.titulo, color: C.secundario, fontSize: 16 }}>
-                {botonInicio}
+              <Text style={{ fontFamily: FUENTE.titulo, color: '#FFFFFF', fontSize: 16 }}>
+                {t.bateria}
               </Text>
             </Pressable>
-          ) : null}
-          <Pressable
-            testID="pedir-bateria-listo"
-            accessibilityRole="button"
-            onPress={alListo ?? alCerrar}
-            style={{ alignItems: 'center', paddingVertical: 8 }}
-          >
-            <Text style={{ color: C.secundario, fontSize: 15 }}>{t.listo}</Text>
-          </Pressable>
-          <Pressable
-            testID="pedir-bateria-ahora-no"
-            accessibilityRole="button"
-            onPress={ahoraNo}
-            style={{ alignItems: 'center', paddingVertical: 4 }}
-          >
-            <Text style={{ color: '#666B73', fontSize: 15 }}>{t.ahoraNo}</Text>
-          </Pressable>
+            {botonInicio ? (
+              <Pressable
+                testID="pedir-bateria-inicio"
+                accessibilityRole="button"
+                onPress={() => ir(() => abrirInicioAutomatico(marca))}
+                style={{
+                  borderWidth: 1,
+                  borderColor: C.secundario,
+                  borderRadius: 999,
+                  minHeight: 48,
+                  justifyContent: 'center',
+                  alignItems: 'center',
+                }}
+              >
+                <Text style={{ fontFamily: FUENTE.titulo, color: C.secundario, fontSize: 16 }}>
+                  {botonInicio}
+                </Text>
+              </Pressable>
+            ) : null}
+            <View style={{ flexDirection: 'row', gap: 10 }}>
+              <Pressable
+                testID="pedir-bateria-listo"
+                accessibilityRole="button"
+                onPress={alListo ?? alCerrar}
+                style={{
+                  flex: 1,
+                  minHeight: 48,
+                  borderWidth: 1,
+                  borderColor: C.secundario,
+                  borderRadius: 999,
+                  justifyContent: 'center',
+                  alignItems: 'center',
+                  paddingHorizontal: 8,
+                }}
+              >
+                <Text style={{ fontFamily: FUENTE.titulo, color: C.secundario, fontSize: 16 }}>
+                  {t.listo}
+                </Text>
+              </Pressable>
+              <Pressable
+                testID="pedir-bateria-ahora-no"
+                accessibilityRole="button"
+                onPress={ahoraNo}
+                style={{
+                  flex: 1,
+                  minHeight: 48,
+                  borderWidth: 1,
+                  borderColor: '#D6D8DC',
+                  borderRadius: 999,
+                  justifyContent: 'center',
+                  alignItems: 'center',
+                  paddingHorizontal: 8,
+                }}
+              >
+                <Text style={{ fontFamily: FUENTE.titulo, color: '#666B73', fontSize: 16 }}>
+                  {t.ahoraNo}
+                </Text>
+              </Pressable>
+            </View>
+          </View>
         </View>
       </View>
     </Modal>

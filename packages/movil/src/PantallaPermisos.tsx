@@ -1,4 +1,4 @@
-import { Modal } from './Hoja';
+import { Modal, margenAbajoEnHoja } from './Hoja';
 import { Text } from './diseno';
 import { ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -51,7 +51,7 @@ export function PantallaPermisos({
           flex: 1,
           backgroundColor: '#fff',
           paddingTop: bordes.top,
-          paddingBottom: bordes.bottom,
+          paddingBottom: margenAbajoEnHoja(bordes.bottom),
         }}
       >
         <ScrollView contentContainerStyle={{ padding: 20, gap: 14 }}>
