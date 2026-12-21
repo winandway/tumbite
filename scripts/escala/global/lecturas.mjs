@@ -1,7 +1,7 @@
 // Adaptador de ensayo. Solo agrupa SELECT independientes en la misma base y copia del Worker.
 // Ninguna sesión o respuesta queda guardada después de despachar la tanda.
 const adaptadores = new WeakMap();
-const ventana = 39;
+const ventana = 17;
 const contadores = new WeakMap();
 export function recoger(db) {
   const c = contadores.get(db);
@@ -68,7 +68,7 @@ export function agrupar(db) {
     if (marca) { pendiente.inicio=Date.now(); enCurso=pendiente; }
     cola.push(pendiente);
     cantidad += st.length;
-    await esperar(marca ? 34 : st.length > 3 ? 9 : ventana);
+    await esperar(marca ? 14 : st.length > 3 ? 3 : ventana);
     if (cola.includes(pendiente)) await vaciar();
     for (let i=0; i<500 && !pendiente.datos && !pendiente.error; i++) await esperar(8);
     if (pendiente.error || !pendiente.datos) throw Error(pendiente.error || 'Tanda sin respuesta');

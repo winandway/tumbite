@@ -1,3 +1,4 @@
+import {connect} from 'node:http2';
 // El único destino de este transporte es la D1 de Global mediante su Worker específico.
 import { createHash } from 'node:crypto';
 const hash = (v) => createHash('sha256').update(String(v)).digest('hex');
@@ -69,6 +70,39 @@ export async function medir(c, clave) {
   const marca = await control.json();
   if (marca.destino !== nombre || marca.modo !== 'sintetico' || !marca.huella?.endsWith(':pruebas'))
     throw Error('Marca incorrecta');
+  // Un generador de carga. Cada petición conserva sus cabeceras, plazo y reloj.
+  // Abrir otra conexión antes de agotar los streams, sin cola ni reintentos.
+  const canales = [];
+  const enviarH2 = (ruta, init) => new Promise((resolve,reject) => {
+    let canal = canales.find(c => !c.fin && !c.s.closed && !c.s.destroyed && c.n < c.tope);
+    if (!canal) {
+      const s = connect(origen);
+      canal = {s,n:0,tope:80,fin:false};
+      canales.push(canal);
+      s.on('remoteSettings', cfg=>{canal.tope=Math.min(80,cfg.maxConcurrentStreams)});
+      s.on('goaway',()=>{canal.fin=true});
+      s.on('error',e=>{canal.fin=true;reject(e)});
+    }
+    const stream = canal.s.request({':method':init.method,':path':ruta,...init.headers},{signal:init.signal});
+    canal.n++;
+    const trozos=[];
+    let cab;
+    stream.once('response',h=>{cab=h});
+    stream.on('data',b=>trozos.push(b));
+    stream.once('error',reject);
+    stream.once('aborted',()=>reject(Error('Corte HTTP/2')));
+    stream.once('close',()=>{canal.n--;if(!stream.readableEnded)reject(Error('Cierre HTTP/2'))});
+    stream.once('end',()=>{
+      try {
+        const status=cab[':status'];
+        const headers=new Headers();
+        for(const k of ['retry-after','content-type','x-f13-d1','x-f13-fallo'])
+          if(cab[k]!=null)headers.set(k,String(cab[k]));
+        resolve(new Response(status===204||status===304?null:Buffer.concat(trozos),{status,headers}));
+      } catch(e){reject(e)}
+    });
+    stream.end(init.body);
+  });
   const lotesD1 = [0,0,0,0];
   let enviados = 1,
     activas = 0,
@@ -85,7 +119,7 @@ export async function medir(c, clave) {
       cancelar('Destino incorrecto');
     enviados++;
     try {
-      const res = await fetch(origen + ruta, { ...init, cache: 'no-store', redirect: 'error' });
+      const res = process.env.F13_DESTINO ? await enviarH2(ruta, init) : await fetch(origen + ruta, { ...init, cache: 'no-store', redirect: 'error' });
       const cifras = res.headers.get('x-f13-d1');
       if (cifras && /^\d+,\d+,\d+,\d+$/.test(cifras)) cifras.split(',').forEach((v,i)=>{lotesD1[i]+=Number(v)});
       if (!res.ok) {
@@ -109,10 +143,10 @@ export async function medir(c, clave) {
     }
   };
   const { fondo } = simulador(undefined, transportar, clave, () => Boolean(parada));
-  const r = await fondo(300, 5, 0.05);
+  const r = await fondo(300, 5, 0.05).finally(()=>canales.forEach(c=>c.s.close()));
   return {
     aprobado: !parada && activas > 0 && evaluar(r),
-    enviados, lotesD1,
+    enviados, lotesD1, conexionesH2:canales.length,
     activas,
     parada,
     medicionCompleta: !parada && Date.now() - inicio >= 300000,
