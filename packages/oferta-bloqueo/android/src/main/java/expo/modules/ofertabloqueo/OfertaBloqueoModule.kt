@@ -116,6 +116,19 @@ class OfertaBloqueoModule : Module() {
         abrir,
         PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
       )
+      // Con varios avisos sueltos en la bandeja, Android los junta en un grupo y los silencia, y así
+      // no abre la pantalla completa (visto en el emulador con Android 16, 21 dic 2026). Por eso la
+      // oferta va en su propio grupo y antes se quitan los avisos de ofertas viejas del mismo canal.
+      val nm = c.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+      if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+        try {
+          nm.activeNotifications
+            .filter { it.notification.channelId == canal && !(it.tag == EstadoBloqueo.TAG && it.id == id.hashCode()) }
+            .forEach { nm.cancel(it.tag, it.id) }
+        } catch (e: Exception) {
+          // sin acceso a la bandeja: se sigue con el aviso
+        }
+      }
       var icono = c.resources.getIdentifier("notification_icon", "drawable", c.packageName)
       if (icono == 0) icono = c.applicationInfo.icon
       val aviso = NotificationCompat.Builder(c, canal)
@@ -128,6 +141,7 @@ class OfertaBloqueoModule : Module() {
         .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
         .setContentIntent(pendiente)
         .setFullScreenIntent(pendiente, true)
+        .setGroup("${EstadoBloqueo.TAG}-$id")
         .setAutoCancel(true)
         .setTimeoutAfter(segundos.coerceIn(5, 600) * 1000L)
         .build()

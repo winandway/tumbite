@@ -101,6 +101,9 @@ describe('C-OFERTA-SOBRE-BLOQUEO', () => {
     );
     expect(kotlin).toMatch(/setFullScreenIntent\(pendiente, true\)/);
     expect(kotlin).toMatch(/setTimeoutAfter/);
+    // Android 16 junta y silencia los avisos sueltos: la oferta va en su grupo y limpia las viejas.
+    expect(kotlin).toMatch(/\.setGroup\(/);
+    expect(kotlin).toMatch(/channelId == canal/);
     expect(kotlin).not.toMatch(/SYSTEM_ALERT_WINDOW/);
     const manifiesto = readFileSync(
       join(__dirname, '../../../packages/oferta-bloqueo/android/src/main/AndroidManifest.xml'),
