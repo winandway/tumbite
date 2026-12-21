@@ -1,3 +1,4 @@
+import { grupoCamila, InteligenciaCamila, type MotorCamila } from './InteligenciaCamila';
 import { MarcaVerificado } from './MarcaVerificado';
 import { ControlesAvisos } from './avisosEnVivo';
 import { useCallback, useEffect, useState } from 'react';
@@ -321,6 +322,13 @@ type MensajeEquipo = {
   autor_nombre: string | null;
 };
 type HiloCompleto = {
+  seguimiento?: {
+    tickets: number;
+    documentos: number;
+    grupo: string | null;
+    avisos: number | null;
+    enlace: boolean;
+  } | null;
   persona: {
     id: string;
     nombre: string;
@@ -726,6 +734,25 @@ function HiloEquipo({ t, idioma, persona }: { t: Textos; idioma: Idioma; persona
               </span>
             </p>
           ) : null}
+          {hilo.seguimiento && (
+            <p className="pista">
+              Tickets · {hilo.seguimiento.tickets} ·{' '}
+              {idioma === 'en' ? 'Documents pending' : 'Documentos pendientes'} ·{' '}
+              {hilo.seguimiento.documentos}
+              {hilo.seguimiento.grupo && (
+                <>
+                  {' '}
+                  · {grupoCamila(hilo.seguimiento.grupo, idioma === 'en')} ·{' '}
+                  {hilo.seguimiento.avisos} {idioma === 'en' ? 'reminders' : 'avisos'}
+                </>
+              )}
+              {!hilo.cuenta?.correoConfirmado &&
+                hilo.seguimiento.enlace &&
+                (idioma === 'en'
+                  ? ' · Active confirmation link'
+                  : ' · Enlace de confirmación vigente')}
+            </p>
+          )}
           {hilo.correo?.asunto ? (
             <p className="pista camila-asunto" data-testid="camila-asunto">
               {t.hiloDeCorreo(hilo.correo.asunto)}
@@ -861,6 +888,7 @@ function HiloEquipo({ t, idioma, persona }: { t: Textos; idioma: Idioma; persona
 
 function Aprendizaje({ t, idioma }: { t: Textos; idioma: Idioma }) {
   const [datos, setDatos] = useState<{
+    motor?: MotorCamila | null;
     propuestas: Propuesta[];
     aprobadas: Propuesta[];
     sinLista: number;
@@ -889,6 +917,14 @@ function Aprendizaje({ t, idioma }: { t: Textos; idioma: Idioma }) {
     return error ? <Mensajes error={error} ok="" /> : <p className="pista">{t.cargando}</p>;
   return (
     <div data-testid="camila-aprendizaje">
+      {datos.motor && (
+        <InteligenciaCamila
+          key={datos.motor.modo}
+          m={datos.motor}
+          en={idioma === 'en'}
+          recargar={recargar}
+        />
+      )}
       <p className="pista">{t.aprendizajeAyuda}</p>
       <div className="fila-botones">
         <button

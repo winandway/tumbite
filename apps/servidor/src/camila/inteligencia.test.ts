@@ -1,0 +1,235 @@
+import { expect, it } from 'vitest';
+import { asegurarEsquema } from '../esquema';
+import { procesar, modoMotor, tablero } from './inteligencia';
+import { mundo } from '../pruebas/ayuda';
+import { observar, resolver, diagnostico, corte, priorizar, leerMotor } from './inteligencia';
+
+it('aprende de tres personas, confirma en otro canal y retira la guía si falla', async () => {
+  const { DB } = mundo();
+  const motor = leerMotor(null);
+  const q = 'no me suena la alerta de carreras';
+  for (const canal of ['app', 'web', 'whatsapp']) {
+    observar(
+      motor,
+      canal,
+      q,
+      'Revisa https://divoox.com/es/docs/drivers/test-your-ring',
+      'ya funciona',
+      canal,
+      true,
+    );
+  }
+  expect(JSON.stringify(motor)).not.toContain(q);
+  expect(await resolver(DB, 'no escucho las solicitudes', 'es', 'repartidor')).toBeNull();
+  await DB.prepare("INSERT INTO config(clave,valor) VALUES('camila2',?)")
+    .bind(
+      JSON.stringify({
+        ...motor,
+        modo: 'activo',
+        publicado: motor.datos,
+        fecha: new Date().toISOString(),
+      }),
+    )
+    .run();
+  expect((await resolver(DB, 'no escucho las solicitudes', 'es', 'repartidor'))?.texto).toContain(
+    'test-your-ring',
+  );
+  expect(
+    await resolver(DB, 'no escucho las solicitudes, me cobraron doble', 'es', 'repartidor'),
+  ).toBeNull();
+  expect(await resolver(DB, 'no escucho las solicitudes', 'es', 'cliente')).toBeNull();
+  observar(
+    motor,
+    'ticket',
+    q,
+    'https://divoox.com/es/docs/drivers/test-your-ring',
+    'sigue igual',
+    'otra',
+    true,
+  );
+  expect(corte(motor.datos).activas).toBe(0);
+});
+it('separa ausencias, demanda y fallas reales', () => {
+  expect(diagnostico('sin_conectarse', 'Estoy fuera de la ciudad')).toBe('ausencia');
+  expect(diagnostico('sin_conectarse', 'No me llegan carreras')).toBe('demanda');
+  expect(diagnostico('sin_conectarse', 'No puedo conectarme')).toBe('tecnico');
+  expect(diagnostico('sin_conectarse', '')).toBe('inactividad');
+});
+it('recupera pendientes vencidos sin duplicar ni contestar un reclamo', async () => {
+  const { DB } = mundo();
+  await asegurarEsquema(DB);
+  await DB.prepare(
+    "INSERT INTO tickets(id,codigo,tipo,nombre,correo,asunto,creado_en) VALUES('a','a','queja','','','saldo',datetime('now','-2 days'))",
+  ).run();
+  expect(await priorizar(DB)).toBe(1);
+  expect(await priorizar(DB)).toBe(0);
+  expect(
+    await DB.prepare("SELECT prioridad,estado FROM tickets WHERE id='a'").first(),
+  ).toMatchObject({ prioridad: 'urgente', estado: 'abierto' });
+});
+it('reconstruye desde conversaciones de tres canales sin aprender de sí misma, ni del silencio ni de información privada', async () => {
+  const { DB } = mundo();
+  await asegurarEsquema(DB);
+  for (const [i, canal] of ['app', 'correo', 'whatsapp', 'web', 'app', 'web'].entries()) {
+    await DB.prepare('INSERT INTO camila_personas(id,usuario_id,permiso_ia) VALUES(?,?,?)')
+      .bind(String(i), 'u' + i, i === 5 ? 0 : 1)
+      .run();
+    for (const [j, texto] of [
+      'no suena el timbre',
+      'https://divoox.com/es/docs/drivers/test-your-ring',
+      i === 4 ? 'gracias' : 'ya funciona',
+    ].entries()) {
+      await DB.prepare(
+        'INSERT INTO camila_mensajes(id,persona_id,canal,autor,texto) VALUES(?,?,?,?,?)',
+      )
+        .bind(
+          i + '-' + j,
+          String(i),
+          canal,
+          j === 1 ? (i === 3 ? 'camila' : 'equipo') : 'persona',
+          texto,
+        )
+        .run();
+    }
+  }
+  expect(await modoMotor(DB, 'activo')).toBe(false);
+  await procesar(DB);
+  const panel = await tablero(DB);
+  expect(panel.datos.mensajes).toBe(15);
+  expect(panel.datos.temas[0]).toMatchObject({ exitos: 3, personas: 3, apta: true });
+  expect(await resolver(DB, 'no escucho la alerta', 'es', 'repartidor')).toBeNull();
+  expect(panel.modo).toBe('piloto');
+  expect(await modoMotor(DB, 'activo')).toBe(true);
+  expect((await resolver(DB, 'why does it not ring', 'en', 'repartidor'))?.texto).toContain(
+    'test-your-ring',
+  );
+  await modoMotor(DB, 'pausa');
+  expect(await resolver(DB, 'no escucho la alerta', 'es', 'repartidor')).toBeNull();
+});
+it('extrae una solución de texto libre sin guardar la frase ni contar cortesías', () => {
+  const m = leerMotor(null);
+  for (const id of ['uno', 'dos', 'tres'])
+    observar(
+      m,
+      'correo',
+      'No escucho el timbre',
+      'Entra a probar el sonido del timbre en Driver. Dato privado',
+      'ya funciona',
+      id,
+      true,
+    );
+  expect(corte(m.datos).activas).toBe(1);
+  expect(JSON.stringify(m)).not.toContain('privado');
+});
+it('asigna solo a administradores designados, sin pisar a quien ya lo tomó', async () => {
+  const { DB } = mundo();
+  await asegurarEsquema(DB);
+  const { repartir } = await import('./inteligencia');
+  await DB.prepare(
+    "INSERT INTO usuarios(id,correo,nombre,rol,clave_hash) VALUES('adm','soporte@example.invalid','Soporte','admin','-')",
+  ).run();
+  await DB.prepare(
+    "INSERT INTO tickets(id,codigo,tipo,nombre,correo,asunto,prioridad,creado_en) VALUES('a','a','queja','','','saldo','urgente',datetime('now','-2 days'))",
+  ).run();
+  expect(await repartir(DB, '')).toBe(0);
+  expect(await repartir(DB, 'soporte@example.invalid')).toBe(1);
+  expect(await repartir(DB, 'soporte@example.invalid')).toBe(0);
+  expect(await DB.prepare('SELECT asignado_a FROM tickets').first()).toMatchObject({
+    asignado_a: 'adm',
+  });
+});
+it('el reenvío solo llega al correo de la sesión, no confirma solo y respeta la espera', async () => {
+  const { usarTransporteCorreo } = await import('../correo');
+  const { conPermisoIaDelChat } = await import('../pruebas/ayuda');
+  const enviados: string[] = [];
+  usarTransporteCorreo(
+    async (_url, init) => {
+      enviados.push(JSON.parse(String(init.body)).to[0].address);
+      return new Response(JSON.stringify({ success: true, message_id: 'm' }));
+    },
+    { omitirDePrueba: false },
+  );
+  try {
+    const m = mundo({ YAD_TOKEN: 'prueba' });
+    await conPermisoIaDelChat(m.DB);
+    const u = await m.cuenta('cliente');
+    await m.DB.prepare(
+      "UPDATE confirmaciones SET creada_en=datetime('now','-1 hour') WHERE usuario_id=?",
+    )
+      .bind(u.id)
+      .run();
+    await procesar(m.DB);
+    enviados.length = 0;
+    const enviar = () =>
+      m.llamar(
+        'POST',
+        '/datos/camila/mensaje',
+        { texto: 'Reenvíame el correo de confirmación', canal: 'app' },
+        u.token,
+        { 'x-idioma': 'es' },
+      );
+    const r = await enviar();
+    expect(r.datos.respuesta).toContain('Envié');
+    expect((await enviar()).datos.respuesta).toContain('Espera');
+    const fila = await m.DB.prepare('SELECT correo,correo_confirmado_en FROM usuarios WHERE id=?')
+      .bind(u.id)
+      .first<{ correo: string; correo_confirmado_en: string | null }>();
+    expect(enviados).toEqual([fila?.correo]);
+    expect(fila?.correo_confirmado_en).toBeNull();
+  } finally {
+    usarTransporteCorreo(null);
+  }
+});
+it('pasa de tickets al chat y produce propuestas bilingües sin copiar texto privado', async () => {
+  const { conPermisoIaDelChat } = await import('../pruebas/ayuda');
+  const m = mundo();
+  await conPermisoIaDelChat(m.DB);
+  for (let i = 0; i < 3; i++) {
+    const u = await m.cuenta('repartidor');
+    await m.DB.prepare(
+      "INSERT INTO tickets(id,codigo,tipo,nombre,correo,asunto,usuario_id) VALUES(?,?,'soporte','','','sonido',?)",
+    )
+      .bind(String(i), String(i), u.id)
+      .run();
+    for (const [j, t] of [
+      'no escucho el timbre',
+      'Prueba el sonido del timbre en Driver',
+      'ya funciona',
+    ].entries()) {
+      await m.DB.prepare('INSERT INTO ticket_mensajes(id,ticket_id,autor,texto) VALUES(?,?,?,?)')
+        .bind(i + '-' + j, String(i), j === 1 ? 'equipo' : 'persona', t)
+        .run();
+    }
+  }
+  await procesar(m.DB);
+  expect((await tablero(m.DB)).datos.activas).toBe(1);
+  await modoMotor(m.DB, 'activo');
+  const nuevo = await m.cuenta('repartidor');
+  const r = await m.llamar(
+    'POST',
+    '/datos/camila/mensaje',
+    { texto: 'No me suena la alerta', canal: 'app' },
+    nuevo.token,
+    { 'x-idioma': 'es' },
+  );
+  expect(r.datos.respuesta).toContain('test-your-ring');
+  expect(
+    await m.DB.prepare(
+      "SELECT COUNT(*) n FROM camila_mensajes WHERE herramienta LIKE 'aprendida:%'",
+    ).first(),
+  ).toMatchObject({ n: 1 });
+});
+it('no suma dos veces al reintentar ni publica cortes parciales', async () => {
+  const { DB } = mundo();
+  await asegurarEsquema(DB);
+  await DB.prepare("INSERT INTO camila_personas(id) VALUES('x')").run();
+  await DB.prepare(
+    "WITH RECURSIVE serie(i) AS (VALUES(1) UNION ALL SELECT i+1 FROM serie WHERE i<351) INSERT INTO camila_mensajes(id,persona_id,canal,autor,texto) SELECT CAST(i AS TEXT),'x','app','persona','hola' FROM serie",
+  ).run();
+  await procesar(DB);
+  expect((await tablero(DB)).procesando).toBe(350);
+  expect((await tablero(DB)).datos.mensajes).toBe(0);
+  await procesar(DB);
+  await procesar(DB);
+  expect((await tablero(DB)).datos.mensajes).toBe(351);
+});
