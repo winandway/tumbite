@@ -1,15 +1,24 @@
 {
-  "actualizado": "2026-12-20 21:10",
+  "actualizado": "2026-12-20 21:45",
   "version": "fe71f3f",
-  "ahora": "20 dic: Driver comparado pantalla por pantalla con Uber Driver y un viaje completo simulado en Android y en iPhone, en El Vigía. El circuito funciona en los dos; quedaron anotados 20 fallos de pantalla y de mapa.",
-  "proximo": "Rehacer la pantalla del viaje de Driver con el mapa a pantalla completa y la hoja corta abajo, y después el mapa (línea que se recorta, pines distintos, seguir al conductor). Espera la luz verde de Richard.",
+  "ahora": "20 dic: Driver estrena pantalla para manejar. Conectado y sin carrera se ve el mapa grande, inclinado, que sigue al conductor; la lista de servicios queda en una solapa. En el viaje el mapa ocupa toda la pantalla, con un letrero que dice a dónde va y cuánto falta, y el código del pasajero se escribe con teclas grandes. La versión 0.1.139 está en revisión de Google desde las 9:15 p. m.; todavía no está publicada.",
+  "proximo": "Cuando Google apruebe la versión: subir las ocho capturas nuevas de la ficha de Driver y la versión siguiente con el letrero en millas para Estados Unidos. Después, iPhone con las mismas pantallas, el relieve de edificios en Android y la propuesta del carrito como marca del conductor.",
   "esperando": [
+    {
+      "prioridad": "media",
+      "titulo": "Decidir si Driver muestra las flechas de giro dentro de la app",
+      "para": "Todos los países, Driver",
+      "destraba": "Las flechas de giro ya están construidas y apagadas: las condiciones de Google Maps no permiten navegación giro a giro con sus mapas normales. Encenderlas pide contratar el servicio de navegación de Google, que tiene costo por viaje. Mientras tanto, el botón «Navegar» abre Google Maps o Waze.",
+      "hecho": false,
+      "numero": 49,
+      "id": "flechas-de-giro-en-driver"
+    },
     {
       "prioridad": "media",
       "titulo": "Dar la luz verde para rehacer la pantalla del viaje de Driver como la de Uber (mapa a pantalla completa)",
       "para": "Todos los países, Driver",
       "destraba": "Arreglar los 20 fallos de pantalla y de mapa del documento de comparación; hoy sigue vigente la orden de no tocar código",
-      "hecho": false,
+      "hecho": true,
       "numero": 48,
       "id": "luz-verde-pantalla-del-viaje"
     },
@@ -582,6 +591,11 @@
     }
   ],
   "bitacora": [
+    {
+      "fecha": "2026-12-20",
+      "titulo": "Driver: el mapa manda, en la espera y en el viaje",
+      "texto": "Todos los países, app Driver. Antes, al conectarse, una hoja blanca tapaba el mapa y el conductor rodaba sin ver por dónde iba; en el viaje el mapa era una ventana pequeña. Ahora, conectado y sin carrera, el mapa ocupa la pantalla, va inclinado y sigue al conductor; los servicios y el resumen del día quedan en una solapa que se abre con una flecha. En el viaje, el mapa llena la pantalla con un letrero negro que dice a dónde va y cuánto falta, y el código del pasajero se escribe con teclas grandes. La marca del conductor en el mapa se hizo más pequeña para no tapar la calle. Probado en el emulador de Android con un viaje completo, sin un solo cierre. Se retiró de revisión la versión anterior para mandar una sola: la 0.1.139 está en revisión de Google desde las 9:15 p. m. del 20 de diciembre. Quedan listas las ocho capturas nuevas de la ficha, a pantalla completa, para subirlas apenas Google apruebe. Falta: iPhone, el relieve de edificios en Android y las millas del letrero para Estados Unidos, que van en la versión siguiente."
+    },
     {
       "fecha": "2026-12-20",
       "titulo": "El código del pasajero ya no deja trabado al conductor",
@@ -1757,5 +1771,5 @@
       ]
     }
   ],
-  "siguienteProgreso": 49
+  "siguienteProgreso": 50
 }
