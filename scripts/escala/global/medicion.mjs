@@ -69,6 +69,7 @@ export async function medir(c, clave) {
   const marca = await control.json();
   if (marca.destino !== nombre || marca.modo !== 'sintetico' || !marca.huella?.endsWith(':pruebas'))
     throw Error('Marca incorrecta');
+  const lotesD1 = [0,0,0,0];
   let enviados = 1,
     activas = 0,
     parada = '';
@@ -85,6 +86,8 @@ export async function medir(c, clave) {
     enviados++;
     try {
       const res = await fetch(origen + ruta, { ...init, cache: 'no-store', redirect: 'error' });
+      const cifras = res.headers.get('x-f13-d1');
+      if (cifras && /^\d+,\d+,\d+,\d+$/.test(cifras)) cifras.split(',').forEach((v,i)=>{lotesD1[i]+=Number(v)});
       if (!res.ok) {
         if (!parada && process.env.F13_DESTINO) console.log('Categoria F13', res.headers.get('x-f13-fallo') || (res.headers.get('content-type')?.includes('json') ? 'app' : 'infraestructura'));
         parada ||= 'HTTP ' + res.status + ' ' + ruta.split('?')[0];
@@ -109,7 +112,7 @@ export async function medir(c, clave) {
   const r = await fondo(300, 5, 0.05);
   return {
     aprobado: !parada && activas > 0 && evaluar(r),
-    enviados,
+    enviados, lotesD1,
     activas,
     parada,
     medicionCompleta: !parada && Date.now() - inicio >= 300000,

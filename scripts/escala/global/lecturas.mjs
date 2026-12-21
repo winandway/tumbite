@@ -1,13 +1,23 @@
 // Adaptador de ensayo. Solo agrupa SELECT independientes en la misma base y copia del Worker.
 // Ninguna sesión o respuesta queda guardada después de despachar la tanda.
 const adaptadores = new WeakMap();
-const ventana = 13;
+const ventana = 39;
+const contadores = new WeakMap();
+export function recoger(db) {
+  const c = contadores.get(db);
+  const datos = [c.lotes,c.grupos,c.directas,c.marcas];
+  c.lotes=c.grupos=c.directas=c.marcas=0;
+  return datos.join(',');
+}
 const maximo = 32;
 const lectura = (sql) =>
-  /^\s*SELECT\s/i.test(sql) &&
+  /^\s*(?:SELECT\s|WITH yo AS MATERIALIZED\s*\()/i.test(sql) &&
   !/;\s*\S|\b(?:insert|update|replace|delete|pragma|alter|drop|create)\b/i.test(sql);
 export function agrupar(db) {
   if (adaptadores.has(db)) return adaptadores.get(db);
+  const c = {lotes:0,grupos:0,directas:0,marcas:0};
+  contadores.set(db,c);
+  let enCurso;
   const reales = new WeakMap();
   let cola = [],
     cantidad = 0;
@@ -28,6 +38,7 @@ export function agrupar(db) {
       consultas.push(...p.st);
     }
     try {
+      c.lotes++;
       const rs = await db.batch(consultas.map(({sql,args}) => args ? db.prepare(sql).bind(...args) : db.prepare(sql)));
       if (rs.length !== consultas.length || rs.some((r) => !r.success))
         throw Error('Tanda incompleta');
@@ -44,11 +55,20 @@ export function agrupar(db) {
   // ni usar objetos de E/S pertenecientes a otra petición de Workers.
   const esperar = ms => new Promise(resolve => setTimeout(resolve, ms));
   const juntar = async (st, marca = false) => {
+    c.grupos++;
+    if (marca && enCurso && !enCurso.datos && !enCurso.error && Date.now()-enCurso.inicio < 350) {
+      const actual = enCurso;
+      c.marcas++;
+      for (let i=0;i<500 && !actual.datos && !actual.error;i++) await esperar(8);
+      if (actual.error || !actual.datos) throw Error(actual.error || 'Marca sin respuesta');
+      return structuredClone(actual.datos);
+    }
     while (cantidad + st.length > maximo) await vaciar();
     const pendiente = { st, marca };
+    if (marca) { pendiente.inicio=Date.now(); enCurso=pendiente; }
     cola.push(pendiente);
     cantidad += st.length;
-    await esperar(ventana);
+    await esperar(marca ? 34 : st.length > 3 ? 9 : ventana);
     if (cola.includes(pendiente)) await vaciar();
     for (let i=0; i<500 && !pendiente.datos && !pendiente.error; i++) await esperar(8);
     if (pendiente.error || !pendiente.datos) throw Error(pendiente.error || 'Tanda sin respuesta');
@@ -89,7 +109,7 @@ export function agrupar(db) {
           const nativos = st.map((s) => reales.get(s)?.st ?? s);
           return st.length && st.length <= maximo && st.every((s) => reales.has(s))
             ? juntar(st.map(s => reales.get(s).spec))
-            : t.batch(nativos);
+            : (c.directas++, t.batch(nativos));
         };
       const v = t[k];
       return typeof v === 'function' ? v.bind(t) : v;

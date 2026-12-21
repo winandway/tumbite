@@ -1,9 +1,11 @@
 import servidor from './worker.mjs';
-import { agrupar } from './lecturas.mjs';
+import { agrupar, recoger } from './lecturas.mjs';
 export default {
   async fetch(req, env, ctx) {
     try {
-      return await servidor.fetch(req, { ...env, DB: agrupar(env.DB) }, ctx);
+      const res = await servidor.fetch(req, { ...env, DB: agrupar(env.DB) }, ctx);
+      if (res.status !== 403) res.headers.set("x-f13-d1", recoger(env.DB));
+      return res;
     } catch(e) {
       const mensaje = String(e?.message);
       const codigo = /different request|I\/O|context/i.test(mensaje) ? 'contexto' :
