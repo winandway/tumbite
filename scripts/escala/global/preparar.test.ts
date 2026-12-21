@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 import { pathToFileURL } from 'node:url';
 import { createRequire } from 'node:module';
-import { copyFileSync } from 'node:fs';
+
 import { crearBasePruebas } from '../../../apps/servidor/src/pruebas/d1';
 import { contadorDeLlamadas } from '../../../apps/servidor/src/pruebas/llamadas';
 import { entornoDeHost } from '@tumbite/compartido';
@@ -21,10 +21,10 @@ it('comprueba el paquete compilado de Global y prepara solo SQLite local', async
   const fichero = join(process.cwd(), 'scripts/escala/global/.dist-worker/worker.mjs');
   const cargar = createRequire(import.meta.url);
   const { prepararSQLiteLocal, default: worker } = cargar(fichero);
-  const anterior = crearBasePruebas(join(dir,'anterior.sqlite'));
-  await anterior.exec(readFileSync('schema.sql','utf8'));
+  const anterior = crearBasePruebas(join(dir, 'anterior.sqlite'));
+  await anterior.exec(readFileSync('schema.sql', 'utf8'));
   const previo = await import(/* @vite-ignore */ pathToFileURL(fichero).href);
-  await previo.prepararSQLiteLocal(anterior,'pruebas');
+  await previo.prepararSQLiteLocal(anterior, 'pruebas');
   const sql = "SELECT valor FROM config WHERE clave='esquema_huella'";
   const previa = await anterior.prepare(sql).first('valor');
   const simuladorRuta = '../simulador.mjs';
@@ -52,8 +52,10 @@ it('comprueba el paquete compilado de Global y prepara solo SQLite local', async
   ).toBe(403);
   expect((await llamar(control)).status).toBe(503);
   const { llamadas } = await contador.medir(() => prepararSQLiteLocal(contador.db, 'pruebas'));
-  const definiciones="SELECT name,sql FROM sqlite_schema ORDER BY name";
-  expect((await db.prepare(definiciones).all()).results).toEqual((await anterior.prepare(definiciones).all()).results);
+  const definiciones = 'SELECT name,sql FROM sqlite_schema ORDER BY name';
+  expect((await db.prepare(definiciones).all()).results).toEqual(
+    (await anterior.prepare(definiciones).all()).results,
+  );
   await db.exec(
     "CREATE TABLE f13_aislamiento(id INTEGER PRIMARY KEY,destino TEXT,modo TEXT);INSERT INTO f13_aislamiento VALUES(1,'divoox-preview-f13-global','sintetico')",
   );
@@ -70,8 +72,44 @@ it('comprueba el paquete compilado de Global y prepara solo SQLite local', async
   await sembrar(300);
   // Copia anterior al GPS y a las escrituras de la primera apertura.
   await db.exec("VACUUM INTO '" + join(dir, 'semilla.sqlite').replaceAll("'", "''") + "'");
-  copyFileSync(fichero, fichero + '.frio.mjs');
-  const { default: frio } = cargar(fichero + '.frio.mjs');
+  const { default: frio } = cargar(
+    join(process.cwd(), 'scripts/escala/global/.dist-worker/entrada.mjs'),
+  );
+  const { agrupar } = cargar(
+    join(process.cwd(), 'scripts/escala/global/.dist-worker/lecturas.mjs'),
+  );
+  const agrupada = agrupar(contador.db);
+  const prueba = await contador.medir(() =>
+    Promise.all(
+      Array.from({ length: 40 }, (_, k) => agrupada.prepare('SELECT ? AS id').bind(k).first('id')),
+    ),
+  );
+  expect(prueba.r).toEqual(Array.from({ length: 40 }, (_, k) => k));
+  expect(prueba.llamadas).toHaveLength(2);
+  await db.exec('CREATE TEMP TABLE f13_escritura (n INTEGER)');
+  const escritura = await contador.medir(() =>
+    agrupada.prepare('INSERT INTO f13_escritura VALUES (1)').run(),
+  );
+  expect(escritura.llamadas).toHaveLength(1);
+  expect(await db.prepare('SELECT COUNT(*) n FROM f13_escritura').first('n')).toBe(1);
+  const controlLote = async (servidor: typeof frio) =>
+    contador.medir(async () =>
+      Promise.all(
+        Array.from({ length: 20 }, async () =>
+          servidor.fetch(
+            new Request('https://' + host + control, { headers: { 'x-carga-sondeo': clave } }),
+            env,
+            {},
+          ),
+        ),
+      ),
+    );
+  const antes = await controlLote(worker);
+  const despues = await controlLote(frio);
+  expect(antes.r.every((r) => r.status === 200)).toBe(true);
+  expect(despues.r.every((r) => r.status === 200)).toBe(true);
+  expect(despues.llamadas.length).toBeLessThan(antes.llamadas.length);
+  console.log('TANDAS_F13', antes.llamadas.length, despues.llamadas.length);
   const peticiones: Record<string, number> = {};
   const enviar = async (ruta: string, init: RequestInit) => {
     const r = await frio.fetch(new Request('https://' + host + ruta, init), env, {
@@ -97,7 +135,8 @@ it('comprueba el paquete compilado de Global y prepara solo SQLite local', async
     'F13D1 ' +
       JSON.stringify({
         dir,
-        previa, migracion: llamadas.length,
+        previa,
+        migracion: llamadas.length,
         primera: primera.llamadas.length,
         estado: primera.r.status,
         nuevo: nuevo.datosEnPantalla,

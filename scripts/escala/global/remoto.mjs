@@ -20,15 +20,20 @@ exigir(
   token && process.env.GITHUB_REF === 'refs/heads/codex/f13-global-21dic',
   'Entorno no autorizado',
 );
-const hoy = new Date().toISOString().slice(0,10);
-exigir(hoy==='2026-12-21' && /^[a-f0-9]{32}$/.test(cuenta), 'Revisar plan y día');
-const urlControl=host+'/f13/comprobar';
-const control = (llave) => fetch(urlControl, {headers:llave?{'x-carga-sondeo':llave}:{},
-  redirect:'error',cache:'no-store',signal:AbortSignal.timeout(8000)});
-exigir((await control()).status===403,'El Worker no está cerrado');
+const hoy = new Date().toISOString().slice(0, 10);
+exigir(hoy === '2026-12-21' && /^[a-f0-9]{32}$/.test(cuenta), 'Revisar plan y día');
+const urlControl = host + '/f13/comprobar';
+const control = (llave) =>
+  fetch(urlControl, {
+    headers: llave ? { 'x-carga-sondeo': llave } : {},
+    redirect: 'error',
+    cache: 'no-store',
+    signal: AbortSignal.timeout(8000),
+  });
+exigir((await control()).status === 403, 'El Worker no está cerrado');
 console.log('Control sin llave rechazado 403');
-const captura=JSON.parse(process.env.F13_CONSUMO);
-for(const k of ['solicitudes','lecturas','escrituras','consulta']) consumo[k]=captura[k];
+const captura = JSON.parse(process.env.F13_CONSUMO);
+for (const k of ['solicitudes', 'lecturas', 'escrituras', 'consulta']) consumo[k] = captura[k];
 validarTodo();
 console.log('Cuotas del panel verificadas');
 const dir = 'scripts/escala/global/';
@@ -74,14 +79,18 @@ exigir(
   marca.destino === nombre && marca.modo === 'sintetico' && marca.n === 524,
   'D1 ocupada o incorrecta',
 );
-const ajustes=await api('/workers/scripts/'+nombre+'/settings');
-const bases=ajustes.bindings.filter(b=>b.type==='d1');
-exigir(bases.length===1 && bases[0].name==='DB' && bases[0].id===base &&
-  ajustes.bindings.some(b=>b.name==='VISTA_PREVIA_BASE' && b.text===nombre) &&
-  ajustes.bindings.some(b=>b.name==='LLAVE_F13' && b.type==='secret_text') &&
-  ajustes.bindings.length===3, 'Enlaces inesperados');
+const ajustes = await api('/workers/scripts/' + nombre + '/settings');
+const bases = ajustes.bindings.filter((b) => b.type === 'd1');
+exigir(
+  bases.length === 1 &&
+    bases[0].name === 'DB' &&
+    bases[0].id === base &&
+    ajustes.bindings.some((b) => b.name === 'VISTA_PREVIA_BASE' && b.text === nombre) &&
+    ajustes.bindings.some((b) => b.name === 'LLAVE_F13' && b.type === 'secret_text') &&
+    ajustes.bindings.length === 3,
+  'Enlaces inesperados',
+);
 console.log('Aislamiento verificado');
-const previa=JSON.parse(read(dir+".dist-worker/prueba.log","utf8").split("\n").find(l=>l.startsWith("F13D1 ")).slice(6)).previa;
 const semilla =
   JSON.parse(
     read(dir + '.dist-worker/prueba.log', 'utf8')
@@ -94,7 +103,7 @@ const sqlHuella = "SELECT valor FROM config WHERE clave='esquema_huella'";
 const huella = local.prepare(sqlHuella).get().valor;
 local.close();
 exigir(
-  [previa,huella].every(h=>/^[a-z0-9]{1,16}:pruebas$/.test(h)) && [previa, huella].includes((await consulta(sqlHuella)).valor),
+  huella.endsWith(':pruebas') && (await consulta(sqlHuella)).valor === huella,
   'Huella distinta',
 );
 const q = await consulta(
@@ -113,16 +122,11 @@ const [fk] = await api(db + '/query', {
 exigir(fk.success && fk.results.length === 0, 'Relaciones incorrectas');
 console.log('D1 verificada con 300 perfiles sintéticos');
 validarTodo();
-if ((await consulta(sqlHuella)).valor !== huella) {
-  const cambio=await consulta(`UPDATE config SET valor='${huella}' WHERE clave='esquema_huella' AND valor='${previa}' AND EXISTS(SELECT 1 FROM f13_aislamiento WHERE id=1 AND destino='divoox-preview-f13-global' AND modo='sintetico') RETURNING valor`);
-  exigir(cambio.valor===huella && (await consulta(sqlHuella)).valor===huella,'Huella sin confirmar');
-  console.log('Huella del paquete original confirmada');
-}
 const form = new FormData();
 form.append(
   'metadata',
   JSON.stringify({
-    main_module: 'worker.js',
+    main_module: 'entrada.mjs',
     compatibility_date: cfg.compatibility_date,
     compatibility_flags: cfg.compatibility_flags,
     observability: { enabled: false },
@@ -133,24 +137,39 @@ form.append(
     ],
   }),
 );
-form.append('worker.js', new Blob([js], { type: 'application/javascript+module' }), 'worker.js');
+for (const [archivo, contenido] of Object.entries({
+  'entrada.mjs': read(dir + 'entrada.mjs'),
+  'lecturas.mjs': read(dir + 'lecturas.mjs'),
+  'worker.mjs': js,
+})) {
+  form.append(archivo, new Blob([contenido], { type: 'application/javascript+module' }), archivo);
+}
 validarTodo();
 await api('/workers/scripts/' + nombre, { method: 'PUT', body: form });
 console.log('Worker de ensayo publicado');
 await esperar(35000);
-let estables=0;
-for(let i=0;i<20 && estables<3;i++){
+let estables = 0;
+for (let i = 0; i < 20 && estables < 3; i++) {
   await esperar(3000);
-  const sin=await control();
-  const estados=await Promise.all(Array.from({length:5},async()=>{
-    const con=await control(clave);
-    const marca=con.ok?await con.json().catch(()=>null):null;
-    return con.ok && marca?.destino===nombre && marca?.modo==='sintetico' && marca?.huella===huella ? 200 : con.ok?0:con.status;
-  }));
-  console.log('Control',sin.status,estados.join(','));
-  estables=sin.status===403 && estados.every(e=>e===200) ? estables+1:0;
+  const sin = await control();
+  const estados = await Promise.all(
+    Array.from({ length: 5 }, async () => {
+      const con = await control(clave);
+      const marca = con.ok ? await con.json().catch(() => null) : null;
+      return con.ok &&
+        marca?.destino === nombre &&
+        marca?.modo === 'sintetico' &&
+        marca?.huella === huella
+        ? 200
+        : con.ok
+          ? 0
+          : con.status;
+    }),
+  );
+  console.log('Control', sin.status, estados.join(','));
+  estables = sin.status === 403 && estados.every((e) => e === 200) ? estables + 1 : 0;
 }
-exigir(estables===3,'Propagación pendiente o control incorrecto');
+exigir(estables === 3, 'Propagación pendiente o control incorrecto');
 console.log('Control estable con y sin llave');
 const r = await medir(consumo, clave);
 for (const g of [r.resultado.nuevo, r.resultado.viejo]) delete g.errores;
