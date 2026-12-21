@@ -2598,6 +2598,21 @@ export const COLUMNAS_DEL_ESQUEMA: Record<string, readonly string[]> = {
     "creado_en",
     "actualizado_en"
   ],
+  "intentos_codigo_viaje": [
+    "id",
+    "operacion_id",
+    "conductor_id",
+    "escrito",
+    "codigo_vigente",
+    "parecido",
+    "creado_en"
+  ],
+  "abordajes_confirmados": [
+    "operacion_id",
+    "cliente_id",
+    "conductor_id",
+    "confirmado_en"
+  ],
   "llegadas_viaje": [
     "operacion_id",
     "lat",

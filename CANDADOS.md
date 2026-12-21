@@ -985,6 +985,7 @@ commit regenera este índice solo (C-CANDADOS-UN-ARCHIVO).
 - [C-PILOTO-SERVICIOS](docs/candados/C-PILOTO-SERVICIOS.md) · C-PILOTO-SERVICIOS (30 oct 2026) — todos los países
 - [C-PILOTO-TABLERO](docs/candados/C-PILOTO-TABLERO.md) · C-PILOTO-TABLERO — clientes piloto por ciudad con su regalo y el tablero de la prueba (30 nov 2026, roadmap P4, Richard vía Gerencia) — todos los países · panel
 - [C-PILOTO](docs/candados/C-PILOTO.md) · C-PILOTO (30 oct 2026) — todos los países
+- [C-PIN-CON-SALIDA](docs/candados/C-PIN-CON-SALIDA.md) · C-PIN-CON-SALIDA · un código que no coincide nunca deja al conductor sin salida (20 dic 2026, orden de Richard) — todos los países · servidor, Driver y Divoox
 - [C-PIN-MATA-MAPA](docs/candados/C-PIN-MATA-MAPA.md) · C-PIN-MATA-MAPA · con el PIN correcto del pasajero, el viaje empieza aunque el conductor esté lejos del punto del mapa (8 dic 2026, orden de Richard por Gerencia) — todos los países · servidor, Driver y Divoox
 - [C-PIN-OLVIDADO](docs/candados/C-PIN-OLVIDADO.md) · C-PIN-OLVIDADO · el Gerente que olvidó su PIN (7 dic 2026) — todos los países
 - [C-PLACA-CON-PERMISO](docs/candados/C-PLACA-CON-PERMISO.md) · C-PLACA-CON-PERMISO — la placa y el título del vehículo solo van a la IA con el permiso del conductor (6 dic 2026, auditor de tiendas) — todos los países

@@ -85,6 +85,9 @@ export type ViajePasajero = {
   pin: string | null;
   /** C-PIN-MATA-MAPA: false = en esta ciudad no se pide cerca del punto (el PIN se ve igual). */
   pinRequerido?: boolean;
+  /** C-PIN-CON-SALIDA: veces que el código no coincidió y si ya confirmó «Ya estoy con mi conductor». */
+  codigoNoCoincide?: number;
+  abordajeConfirmado?: boolean;
   /** C-PIN-MATA-MAPA: el precio desde donde está con su conductor, si espera su respuesta. */
   recogidaReal?: { totalActual: number; totalNuevo: number; distanciaM: number } | null;
   /** C-LLEGUE-LEJOS: con el conductor en el punto, la espera (gratis y lo que cuesta cada minuto). */
@@ -594,6 +597,20 @@ export function ViajeEnCurso({
       alCambiar();
     } finally {
       setConfirmando(false);
+    }
+  }
+  // C-PIN-CON-SALIDA: «Ya estoy con mi conductor»: el viaje empieza sin código.
+  const [confirmandoAbordaje, setConfirmandoAbordaje] = useState(false);
+  async function confirmarAbordaje() {
+    setError('');
+    setConfirmandoAbordaje(true);
+    try {
+      await api.pedir('POST', `/datos/viajes/${viaje.id}/abordaje`, {});
+    } catch (x) {
+      setError(x instanceof ErrorApi ? x.message : String(x));
+    } finally {
+      setConfirmandoAbordaje(false);
+      alCambiar();
     }
   }
   async function responderRecogidaReal(aceptar: boolean) {
@@ -1129,6 +1146,31 @@ export function ViajeEnCurso({
                   ? tpo.codigoAyudaConCel(tercero)
                   : tpo.codigoAyudaSinCel(tercero)}
             </Text>
+            {/* C-PIN-CON-SALIDA: si el código no coincidió, el pasajero confirma con un toque. */}
+            {viaje.abordajeConfirmado ? (
+              <Text
+                testID="viaje-abordaje-confirmado"
+                style={{ color: '#1E7F43', textAlign: 'center', fontWeight: '700', marginTop: 6 }}
+              >
+                {t.abordajeConfirmado}
+              </Text>
+            ) : (viaje.codigoNoCoincide ?? 0) > 0 ? (
+              <View
+                testID="viaje-codigo-no-coincide"
+                style={{ alignSelf: 'stretch', gap: 8, marginTop: 8 }}
+              >
+                <Text style={{ color: C.texto, textAlign: 'center', fontWeight: '700' }}>
+                  {t.codigoNoCoincide}
+                </Text>
+                <Boton
+                  texto={t.yaEstoyConMiConductor}
+                  icono="checkmark-circle-outline"
+                  cargando={confirmandoAbordaje}
+                  alTocar={() => void confirmarAbordaje()}
+                  testID="viaje-confirmar-abordaje"
+                />
+              </View>
+            ) : null}
             {!tercero && ['asignado', 'conductor_llego'].includes(viaje.estado) ? (
               <>
                 <Text

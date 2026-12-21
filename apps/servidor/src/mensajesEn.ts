@@ -3384,6 +3384,20 @@ export const MENSAJES_EN = new Map<string, string>([
     'Tu pasajero no aceptó el precio desde aquí. Empieza a menos de 1 km del punto marcado, con el mismo precio, o suelta el viaje.',
     'Your rider didn’t accept the price from here. Start within 1 km of the pickup point, at the same price, or release the ride.',
   ],
+  // C-PIN-CON-SALIDA
+  [
+    'El código no coincide. Tu pasajero lo tiene en su app, en la pantalla del viaje: pídele que te lo lea de ahí. Le acabamos de mandar un aviso con su código.',
+    'The code doesn’t match. Your rider has it in their app, on the trip screen: ask them to read it from there. We just sent them a notification with their code.',
+  ],
+  [
+    'El código no coincidió cinco veces, así que le mandamos un código NUEVO a tu pasajero. Pídele que lo lea en su app, en la pantalla del viaje, y escríbelo.',
+    'The code didn’t match five times, so we sent your rider a NEW code. Ask them to read it in their app, on the trip screen, and type it in.',
+  ],
+  [
+    'El código no coincide. Pídele a tu pasajero que abra el viaje en su app y toque «Ya estoy con mi conductor»: con eso empiezas sin código.',
+    'The code doesn’t match. Ask your rider to open the trip in their app and tap “I’m with my driver”: that lets you start without a code.',
+  ],
+  ['Tu viaje ya empezó.', 'Your trip already started.'],
   [
     'Ya no hay un precio por confirmar en este viaje.',
     'There’s no price left to confirm on this ride.',

@@ -1006,11 +1006,21 @@ describe('C-VIAJE-PASOS-REALES: el conductor no cobra sin haber ido', () => {
     expect(await paso('no-se-presento')).toBe(200);
   });
 
-  it('el código de inicio tiene tope de intentos, aunque después acierte', async () => {
+  // C-PIN-CON-SALIDA (20 dic 2026): el tope sigue (cinco por código), pero ya no deja sin salida: al
+  // quinto error el código se renueva y el anterior deja de servir, aunque después lo acierte.
+  it('el código de inicio tiene tope de intentos: al quinto se renueva y el viejo ya no sirve', async () => {
     const { op, m, paso } = await asignado();
     expect(await paso('llegue')).toBe(200);
     for (let i = 0; i < 5; i++) expect(await paso('iniciar', { pin: '0000' })).toBe(409);
-    expect(await paso('iniciar', { pin: '4321' })).toBe(429);
+    expect(await paso('iniciar', { pin: '4321' })).toBe(409);
+    expect(
+      await uno(
+        m,
+        'SELECT pin_recogida <> ? AS renovado FROM viajes WHERE operacion_id = ?',
+        '4321',
+        op,
+      ),
+    ).toMatchObject({ renovado: 1 });
     expect(await uno(m, 'SELECT estado FROM viajes WHERE operacion_id = ?', op)).toMatchObject({
       estado: 'conductor_llego',
     });

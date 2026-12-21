@@ -21,7 +21,7 @@ describe('C-PIN-MATA-MAPA en Driver', () => {
     const desliza = viaje.indexOf('testID="viaje-iniciar-pin"');
     expect(desliza).toBeGreaterThan(0);
     expect(viaje.slice(desliza, desliza + 600)).toContain(
-      "paso('iniciar', {\n                        pin,",
+      "paso('iniciar', {\n                        ...(abordaje ? {} : { pin }),",
     );
   });
 
