@@ -8,7 +8,34 @@
 export type LlamadaAppDelViaje = {
   disponible: boolean;
   entrante: { id: string; de: 'cliente' | 'conductor' } | null;
+  /**
+   * C-LLAMADA-NUMERO (21 dic 2026, orden de Richard): el celular del otro, solo con el viaje activo y
+   * en los países encendidos, para llamarlo con la línea del teléfono cuando el internet no da.
+   */
+  telefonoOtro?: string | null;
+  /** C-LLAMADA-NUMERO: en este viaje los dos ven el celular del otro (aunque el otro no tenga). */
+  numerosVisibles?: boolean;
 };
+
+/**
+ * C-LLAMADA-NUMERO: el celular como se lee en voz alta («+58 412 123 4567», «+1 305 555 0100»). El
+ * marcador recibe el número entero, sin espacios.
+ */
+export function telefonoVisible(e164: string) {
+  const d = e164.replace(/[^\d+]/g, '');
+  const ve = /^\+58(\d{3})(\d{3})(\d{4})$/.exec(d);
+  if (ve) return `+58 ${ve[1]} ${ve[2]} ${ve[3]}`;
+  const us = /^\+1(\d{3})(\d{3})(\d{4})$/.exec(d);
+  if (us) return `+1 ${us[1]} ${us[2]} ${us[3]}`;
+  return d;
+}
+
+/** Tras una llamada por la app que no se pudo, se ofrece llamar al número (si se ve). */
+export const FINES_CON_NUMERO: ReadonlySet<FinLlamada> = new Set<FinLlamada>([
+  'rechazada',
+  'sin_respuesta',
+  'fallo',
+]);
 
 /** Lo que el servidor da para entrar a la sala de una llamada. */
 export type EntradaLlamada = {
@@ -46,6 +73,9 @@ const TEXTOS = {
     activarMic: 'Activar micrófono',
     altavoz: 'Altavoz',
     sinNumeros: 'Llamada por internet. Nadie ve tu número.',
+    porInternet: 'Llamada por internet.',
+    llamarNumero: 'Llamar a su número',
+    suNumero: (n: string) => `Su número: ${n}`,
     fin: {
       rechazada: 'No puede contestar ahora. Escríbele por el chat.',
       colgada: 'Llamada cancelada.',
@@ -70,6 +100,9 @@ const TEXTOS = {
     activarMic: 'Unmute',
     altavoz: 'Speaker',
     sinNumeros: 'Internet call. Nobody sees your number.',
+    porInternet: 'Internet call.',
+    llamarNumero: 'Call their number',
+    suNumero: (n: string) => `Their number: ${n}`,
     fin: {
       rechazada: 'They can’t answer right now. Send them a message in the chat.',
       colgada: 'Call canceled.',
