@@ -3,11 +3,11 @@ import { distanciaKm } from './catalogo';
 /**
  * C-MODO-DESTINO (BRE-6, 2 nov 2026), como «Driver Destinations» de Uber (REA de su ayuda pública,
  * ficha docs/investigaciones-rea/2026-11-02-promociones-y-destino.md): el repartidor pone una
- * dirección (su casa) y, hasta dos veces al día, solo recibe ofertas cuya entrega lo acerque a
+ * dirección (su casa) y, con un límite diario por país, solo recibe ofertas cuya entrega lo acerque a
  * ella. Se apaga solo al llegar o a mano. El contador vuelve a cero a medianoche, hora de su
  * ciudad. Todos los países.
  */
-export const USOS_DESTINO_DIA = 2;
+export const USOS_DESTINO_DIA = 10;
 /** A esta distancia del destino se considera que llegó y el modo se apaga solo. */
 export const LLEGADA_DESTINO_KM = 0.5;
 /** Cuánto tiene que acercarlo la entrega para que la oferta le llegue. */

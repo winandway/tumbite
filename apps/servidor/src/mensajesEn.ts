@@ -2368,8 +2368,8 @@ export const MENSAJES_EN = new Map<string, string>([
   ['La fecha no es válida.', 'The date isn’t valid.'],
   // C-MODO-DESTINO (BRE-6)
   [
-    'Ya usaste el modo destino dos veces hoy. Vuelve a estar disponible mañana.',
-    'You already used destination mode twice today. It’s available again tomorrow.',
+    'Agotaste los usos de modo destino de hoy. Vuelve a intentarlo mañana.',
+    'You’ve reached today’s destination mode limit. Try again tomorrow.',
   ],
   // C-PEDIDO-PRUEBA (BRE-4)
   ['La promoción se acabó. Revisa el total.', 'That promotion just ran out. Check your total.'],

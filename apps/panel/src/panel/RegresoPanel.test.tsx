@@ -48,6 +48,7 @@ function servidor(fallaPut = false) {
               acercaMinimoKm: 5,
               extraRecogidaKm: 3,
               propios: false,
+              usosDestino: 10,
             },
           ],
         }),
@@ -94,6 +95,10 @@ describe('números del regreso por país (C-REGRESO-PASAJERO)', () => {
     const envios = servidor();
     render(<RegresoAjustes idioma="en" />);
     await userEvent.selectOptions(await screen.findByRole('combobox'), 'US');
+    const usos = screen.getByLabelText(/Destination mode/);
+    expect(usos).toHaveValue(10);
+    await userEvent.clear(usos);
+    await userEvent.type(usos, '8');
     const extra = screen.getByLabelText(/closest driver/);
     expect(extra).toHaveValue(3);
     await userEvent.clear(extra);
@@ -106,6 +111,7 @@ describe('números del regreso por país (C-REGRESO-PASAJERO)', () => {
       anguloMaximo: 45,
       acercaMinimoKm: 5,
       extraRecogidaKm: 2,
+      usosDestino: 8,
     });
   });
 });

@@ -37,7 +37,12 @@ import { TAREA_REGALOS, regaloDeOperacion, tomarRegaloConductor } from '../regal
 import { aparatoDe } from './regalosDivoox';
 import { TAREA_REFERIDOS } from '../programaReferidos';
 import { anotarGpsFoto, guardarFoto } from '../fotoLimpia';
-import { apagarRegresoAlDesconectar, destinosActivos, revisarLlegadaDestino } from '../modoDestino';
+import {
+  contarUsoDestino,
+  apagarRegresoAlDesconectar,
+  destinosActivos,
+  revisarLlegadaDestino,
+} from '../modoDestino';
 import { premiarReferidoDelPedido } from '../referidos';
 import { evaluarDestacado } from './repartidorGrandes';
 import { correosEquipo } from '../avisosEquipo';
@@ -3315,6 +3320,9 @@ operacion.post('/repartidor/ofertas/:id/aceptar', async (c) => {
     await soltarPedido(db, id, u.id, 'regalo de Divoox: no puede tomarlo');
     throw e;
   }
+  await contarUsoDestino(db, u.id).catch((error: unknown) =>
+    console.error('modo destino: fallo al contar pedido', id, error),
+  );
   // C-SALDO-BAJO: si con esta comisión le queda poco saldo, se le avisa una vez.
   if (apartado)
     await revisarSaldoBajo(c.env, db, {

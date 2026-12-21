@@ -172,7 +172,7 @@ import { ultimoCambioDestino } from './destinoViaje';
 import { llamadaOcultaDisponible } from './llamadaViaje';
 import { llamadaAppDelViaje } from './llamadaApp';
 import { ultimoCambioRecogida } from './recogidaViaje';
-import { contarUsoRegreso } from '../modoDestino';
+import { contarUsoDestino, contarUsoRegreso } from '../modoDestino';
 import { decidirAceptacion } from '../aceptacionVentana';
 import { CODIGO_VIAJE_NO_ES_TUYO, viajePerdido, viajeReofrecido } from '../unViajeUnConductor';
 import {
@@ -1057,6 +1057,10 @@ viajes.post('/conductor/operaciones/:id/aceptar', async (c) => {
           clave,
         });
   if (r.resultado === 'tomada' || r.resultado === 'ya_es_tuya') {
+    if (r.resultado === 'tomada')
+      await contarUsoDestino(base(c), u.id).catch((error: unknown) =>
+        console.error('modo destino: fallo al contar viaje', id, error),
+      );
     // C-RESERVA-POR-VUELTA: con el viaje ya suyo, su comisión tiene que estar apartada (otra petición
     // suya pudo devolverla mientras tanto). Si no alcanza, el viaje sigue y queda para el equipo:
     // al terminarlo sin nada cobrado, la pieza «viajes» de la salud se pone en rojo
