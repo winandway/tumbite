@@ -1,5 +1,5 @@
 {
-  "actualizado": "2026-12-20 19:25",
+  "actualizado": "2026-12-20 20:25",
   "version": "fe71f3f",
   "ahora": "20 dic: Driver comparado pantalla por pantalla con Uber Driver y un viaje completo simulado en Android y en iPhone, en El Vigía. El circuito funciona en los dos; quedaron anotados 20 fallos de pantalla y de mapa.",
   "proximo": "Rehacer la pantalla del viaje de Driver con el mapa a pantalla completa y la hoja corta abajo, y después el mapa (línea que se recorta, pines distintos, seguir al conductor). Espera la luz verde de Richard.",
@@ -582,6 +582,11 @@
     }
   ],
   "bitacora": [
+    {
+      "fecha": "2026-12-20",
+      "titulo": "El código del pasajero ya no deja trabado al conductor",
+      "texto": "Todos los países, Moto y Carro. Un conductor de El Vigía escribió el código cinco veces, ninguna coincidió y la app lo dejó sin salida: soltó la carrera con el pasajero al lado. Ahora cada código errado queda anotado para saber por qué falló, el pasajero recibe su código en un aviso, al quinto error le llega un código nuevo y, si aun así no sirve, el pasajero toca «Ya estoy con mi conductor» en su app y el viaje empieza sin código. Publicado y comprobado en vivo en el servidor y en la guía de Driver. Las apps del cliente y Driver con el botón nuevo van camino a las tiendas."
+    },
     {
       "fecha": "2026-12-20",
       "titulo": "Video «Hasta los niños lo entienden» publicado en las cuatro redes",
