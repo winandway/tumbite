@@ -34,6 +34,8 @@ import { COLOR_TEXTO_DE_FONDO } from './tokens';
 const T = {
   es: {
     titulo: 'Confirma tu celular',
+    // C-COMERCIO-CONTACTOS: por qué el comercio lo confirma, en una línea.
+    paraComercio: 'Por este WhatsApp te avisamos al instante de cada pedido nuevo de tu negocio.',
     enviamos: 'Te mandamos un código de 6 números por SMS al número que termina en',
     enviamosWa: 'Te enviamos un código de 6 números por WhatsApp al número que termina en',
     porSms: 'Enviármelo por SMS',
@@ -70,6 +72,7 @@ const T = {
   },
   en: {
     titulo: 'Confirm your cell phone',
+    paraComercio: 'We use this WhatsApp number to alert you instantly about every new order.',
     enviamos: 'We texted a 6-digit code to the number ending in',
     enviamosWa: 'We sent a 6-digit code on WhatsApp to the number ending in',
     porSms: 'Text it to me instead',
@@ -538,6 +541,11 @@ function ConfirmaTuCelular({
       >
         {t.titulo}
       </Text>
+      {usuario?.rol === 'restaurante' ? (
+        <Text testID="celular-para-comercio" style={{ fontSize: 16, color: C.secundario }}>
+          {t.paraComercio}
+        </Text>
+      ) : null}
       {!cambiando && ultimos ? (
         <>
           <Text style={{ fontSize: 16, color: '#666B73' }}>

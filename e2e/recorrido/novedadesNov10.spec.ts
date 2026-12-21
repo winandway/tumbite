@@ -1,6 +1,7 @@
 import { mkdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { devices, expect, test } from './fixtures';
+import { comercioConCelularConfirmado } from './puertaCelular';
 import { sqlLocal } from './sqlLocal';
 
 /**
@@ -39,6 +40,7 @@ for (const idioma of ['es', 'en'] as const)
         data: { nombre, correo, clave: DATOS!.clave, rol, idioma },
       });
       expect(r.ok(), await r.text()).toBe(true);
+      if (rol === 'restaurante') comercioConCelularConfirmado(correo);
       const j = (await r.json()) as { token: string; usuario: { id: string } };
       return { correo, token: j.token, id: j.usuario.id };
     }

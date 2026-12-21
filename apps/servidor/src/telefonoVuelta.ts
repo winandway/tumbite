@@ -188,7 +188,7 @@ export async function gastoHoy(db: D1Database, env?: Env): Promise<GastoDelDia> 
 
 /**
  * C-CODIGOS-TOPE-CRECE: el tope de hoy = el piso, o CODIGOS_POR_CUENTA_NUEVA por cada cuenta nueva de
- * cliente o conductor de las últimas 24 horas si eso es más. Las cuentas se cuentan solo cuando los
+ * cliente, conductor o comercio (C-COMERCIO-CONTACTOS) de las últimas 24 horas si eso es más. Las cuentas se cuentan solo cuando los
  * códigos ya pasaron el piso (por el índice usuarios_rol_creado): de ordinario no cuesta ninguna lectura.
  */
 export async function topeCodigosHoy(env: Env, db: D1Database, usados?: number): Promise<number> {
@@ -199,7 +199,7 @@ export async function topeCodigosHoy(env: Env, db: D1Database, usados?: number):
   const nuevas = await contarEnTodas(
     env,
     db,
-    "SELECT COUNT(*) AS n FROM usuarios WHERE rol IN ('cliente', 'repartidor') AND creado_en >= datetime('now', '-1 day') AND clave_hash <> '!reflejo'",
+    "SELECT COUNT(*) AS n FROM usuarios WHERE rol IN ('cliente', 'repartidor', 'restaurante') AND creado_en >= datetime('now', '-1 day') AND clave_hash <> '!reflejo'",
   );
   return Math.max(piso, nuevas * CODIGOS_POR_CUENTA_NUEVA);
 }
@@ -371,7 +371,10 @@ export async function puertaTelefono(
   if (Number(f.sin_canal) === 1 && !f.verificado) return null;
   const para = telefonoE164(f.telefono);
   // C-TELEFONO-AL-REGISTRARSE: la cuenta nueva que todavía no lo confirmó.
-  if (f.exigido && !f.verificado) {
+  // C-COMERCIO-CONTACTOS (21 dic 2026, Richard): un comercio SIEMPRE confirma su celular (nuevo o de
+  // antes): por ese WhatsApp le llegan las alertas de cada pedido. Como las demás, la puerta se abre
+  // sola si hoy el código no tiene por dónde salir.
+  if ((f.exigido || f.rol === 'restaurante') && !f.verificado) {
     if (!para) return { motivo: 'registro', ultimos: null, obligatorio: true };
     return (await codigoPosiblePara(env, db, para, Number(f.en_cola) === 1))
       ? { motivo: 'registro', ultimos: para.slice(-4), obligatorio: true }
@@ -881,7 +884,7 @@ export async function codigosEnCola(env: Env, db: D1Database): Promise<number> {
   const { results } = await db
     .prepare(
       `SELECT u.id, u.idioma FROM usuarios u
-        WHERE u.rol IN ('cliente', 'repartidor') AND u.creado_en >= datetime('now', '-1 day')
+        WHERE u.rol IN ('cliente', 'repartidor', 'restaurante') AND u.creado_en >= datetime('now', '-1 day')
           AND u.activo = 1 AND u.telefono_exigido_en IS NOT NULL AND u.telefono_verificado_en IS NULL
           AND u.telefono IS NOT NULL AND u.telefono != '' AND COALESCE(u.es_prueba, 0) = 0
           AND NOT EXISTS (SELECT 1 FROM codigos_telefono k WHERE k.usuario_id = u.id)
