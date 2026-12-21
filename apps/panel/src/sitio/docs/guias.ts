@@ -4553,7 +4553,8 @@ const es: SeccionDocs[] = [
           'Mientras te falta algo del registro, sobre el mapa aparece «Activa tu cuenta», con una barra verde que dice cuánto llevas y qué te falta. Un toque te lleva a tus papeles.',
           'En la hoja de abajo ves tu estado: «Desconectado» con un punto gris, o «Conectado a» tus servicios con un punto verde que late y una línea que se mueve mientras buscamos ofertas. Ahí mismo te conectas deslizando, ves tus servicios y el resumen de hoy.',
           'Cuando llega una oferta, se abre una hoja con el servicio arriba (los envíos van en azul petróleo), el tiempo que te queda, lo que ganas en verde, la distancia hasta recoger, el recorrido, los minutos y la ruta de recoger a llevar. Aceptas con un toque; «Rechazar» va debajo.',
-          'Con un trabajo en curso, una barra de tres pasos te dice dónde vas: ir a recoger, recoger y llevar. Al llegar, si hace falta un código, arriba sale «Pídele el código al pasajero» con la casilla lista; y los mensajes nuevos salen arriba con su número rojo. Llegar, iniciar y terminar se hacen deslizando, nunca con un toque suelto.',
+          'Con un viaje en curso, el mapa ocupa toda la pantalla y te sigue mientras manejas. Arriba, un letrero negro te dice a dónde vas y cuánto falta. Abajo, una hoja corta muestra a quién llevas, cuánto cobras en verde, los botones de mensaje y llamada, y el paso siguiente, que se desliza: llegar, iniciar y terminar nunca se hacen con un toque suelto. «Navegar» abre tu app de mapas, y el escudo abre Seguridad.',
+          'Al llegar, toca «Escribir el código»: se abre una pantalla con teclas grandes para los cuatro números que te da el pasajero. Los mensajes nuevos salen sobre el mapa con su número rojo. Lo demás (el precio completo, las paradas y los pagos) está en «Ver los detalles».',
           'Abajo hay cuatro pestañas: Inicio, Ganancias (con Ganancias y Billetera), Avisos (con el número de lo que no has visto) y Cuenta, donde están tus papeles, tus datos y tu vehículo, tus entregas, tus turnos, tus clientes fijos, emergencias, ayuda, el idioma y cerrar sesión.',
         ],
         capturas: [
@@ -4574,18 +4575,18 @@ const es: SeccionDocs[] = [
           },
           {
             src: '/docs/recorrido-driver-rediseno-recoger-es.webp',
-            alt: 'Trabajo en curso en Divoox Driver con la barra de tres pasos y el título «Ve a recoger».',
-            pie: 'La barra de tres pasos dice en qué parte del trabajo vas.',
+            alt: 'Viaje en curso en Divoox Driver: el mapa a pantalla completa, el letrero negro con la distancia y la dirección de recogida, el botón Navegar, el escudo y la hoja de abajo con el cobro en verde y «Desliza al llegar».',
+            pie: 'El mapa ocupa toda la pantalla y te lleva hasta el pasajero.',
           },
           {
             src: '/docs/recorrido-driver-codigo-a-la-vista-es.webp',
-            alt: 'Divoox Driver al llegar: el aviso grande «Pídele el código al pasajero» con la casilla de cuatro números arriba, visible con el teclado abierto.',
-            pie: 'Al llegar, el código se pide arriba, sin bajar.',
+            alt: 'Divoox Driver al llegar: la pantalla «Pídele el código al pasajero» con cuatro casillas y un teclado de números grandes.',
+            pie: 'El código del pasajero se escribe con teclas grandes.',
           },
           {
             src: '/docs/recorrido-driver-chat-sin-leer-es.webp',
-            alt: 'Viaje en Divoox Driver con la tarjeta de mensajes arriba: el último mensaje del pasajero y un número rojo con los que no has leído.',
-            pie: 'Los mensajes nuevos salen arriba, con su número rojo.',
+            alt: 'Viaje en Divoox Driver con el mapa y, en la hoja de abajo, la tarjeta de mensajes: el último mensaje del pasajero y un número rojo con los que no has leído.',
+            pie: 'Los mensajes nuevos salen sobre el mapa, con su número rojo.',
           },
           {
             src: '/docs/recorrido-driver-rediseno-cuenta-es.webp',
@@ -11390,7 +11391,8 @@ const en: SeccionDocs[] = [
           'While something from your sign-up is still missing, “Activate your account” shows on the map, with a green bar for how far along you are and what’s left. One tap takes you to your documents.',
           'The bottom sheet shows your status: “Offline” with a gray dot, or “Online for” your services with a pulsing green dot and a moving line while we look for offers. That’s where you go online by sliding, see your services and today’s summary.',
           'When an offer comes in, a sheet opens with the service at the top (deliveries in petrol blue), the time left, what you earn in green, the distance to pickup, the trip, the minutes and the route from pickup to drop-off. You accept with one tap; “Decline” sits below.',
-          'During the trip, a three-step bar shows where you are: head to pickup, pick up and drop off. At pickup, if a code is needed, “Ask your rider for their code” shows at the top with the box ready; and new messages show at the top with their red number. Arriving, starting and finishing are done by sliding, never by a stray tap.',
+          'During a trip, the map fills the whole screen and follows you as you drive. At the top, a black banner tells you where you’re going and how far it is. At the bottom, a short sheet shows who you’re driving, what you collect in green, the message and call buttons, and the next step, which you slide: arriving, starting and finishing are never done with a stray tap. “Navigate” opens your maps app, and the shield opens Safety.',
+          'At pickup, tap “Enter the code”: a screen opens with large keys for the four digits your rider gives you. New messages show over the map with their red number. Everything else (the full price, stops and payments) is under “See details”.',
           'At the bottom there are four tabs: Home, Earnings (with Earnings and Wallet), Inbox (with the number of things you haven’t seen) and Account, with your documents, your details and vehicle, your deliveries, your shifts, your regular riders, safety, help, language and sign out.',
         ],
         capturas: [
@@ -11411,18 +11413,18 @@ const en: SeccionDocs[] = [
           },
           {
             src: '/docs/recorrido-driver-rediseno-recoger-en.webp',
-            alt: 'Trip in progress in Divoox Driver with the three-step bar and the “Go pick up” title.',
-            pie: 'The three-step bar tells you which part of the trip you’re on.',
+            alt: 'Trip in progress in Divoox Driver: the full-screen map, the black banner with the distance and the pickup address, the Navigate button, the shield and the bottom sheet with what you collect in green and “Slide when you arrive”.',
+            pie: 'The map fills the whole screen and takes you to your rider.',
           },
           {
             src: '/docs/recorrido-driver-codigo-a-la-vista-en.webp',
-            alt: 'Divoox Driver at pickup: the large “Ask your rider for their code” notice with the four-digit box at the top, visible with the keyboard open.',
-            pie: 'At pickup, the code is asked at the top, no scrolling.',
+            alt: 'Divoox Driver at pickup: the “Ask your rider for their code” screen with four boxes and a keypad with large numbers.',
+            pie: 'The rider’s code is typed with large keys.',
           },
           {
             src: '/docs/recorrido-driver-chat-sin-leer-en.webp',
-            alt: 'Trip in Divoox Driver with the messages card at the top: the rider’s latest message and a red number with the ones you haven’t read.',
-            pie: 'New messages show at the top, with their red number.',
+            alt: 'Trip in Divoox Driver with the map and, on the bottom sheet, the messages card: the rider’s latest message and a red number with the ones you haven’t read.',
+            pie: 'New messages show over the map, with their red number.',
           },
           {
             src: '/docs/recorrido-driver-rediseno-cuenta-en.webp',

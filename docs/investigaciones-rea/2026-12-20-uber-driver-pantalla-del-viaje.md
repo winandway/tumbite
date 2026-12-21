@@ -73,7 +73,7 @@ Mapa a pantalla completa con hoja inferior; letrero de maniobra; tiempo y distan
 
 ## Decisión
 
-Pendiente de la luz verde de Richard (sigue vigente su orden del 20 dic de no tocar código). Orden propuesto:
+**Luz verde de Richard el 20 dic 2026, 6:33 p. m.:** «Vamos a hacerlo… que tengamos tiempo de publicarlo hoy mismo». Se construyó ese mismo día (candado C-VIAJE-MAPA-COMPLETO, `docs/candados/C-VIAJE-MAPA-COMPLETO.md`). Su indicación de diseño: nada de botones de pánico grandes ni cosas fuera del estándar; lo que el conductor necesita es el mapa grande para llegar. Orden seguido:
 
 **Antes que todo:** repetir la aceptación de ofertas en un iPhone real para saber si el punto 20 le pasa a los conductores. Si pasa, va primero.
 
@@ -90,3 +90,11 @@ Pendiente de la luz verde de Richard (sigue vigente su orden del 20 dic de no to
 - Recogida y destino se distinguen sin leer.
 - Con el código completo, el deslizador de iniciar se ve con el teclado abierto.
 - El viaje completo se repite en el emulador de Android con la compilación de pruebas y en iPhone.
+
+## Lo construido el 20 dic 2026
+
+- **Hecho (grupos 1 y 2, y del 3 el escudo y los motivos al soltar):** mapa a pantalla completa en las tres etapas, letrero con el lugar y lo que falta, hoja corta con lo que falta y el cobro en verde, sin barra de abajo, código a pantalla completa con teclas propias, seguir al conductor con rumbo, línea recortada, pin negro de recogida y rojo de destino, acercamiento al llegar, tiempo y distancia, escudo de seguridad pequeño, soltar con motivo y deslizando.
+- **La flecha de la próxima vuelta está construida y APAGADA** (`VUELTAS_EN_EL_LETRERO`). La app la calcula con la geometría de la línea (giro de 40 grados o más) [INF]. Se apagó antes de publicar por los términos de Google Maps Platform [DOC]: el punto 3.2.3 (d) (iv) prohíbe «combine data from the Directions API, Geolocation API, and Maps SDK for Android to create real-time navigation functionality substantially similar» a Google Maps; el producto de Google para eso es el Navigation SDK. El riesgo es la llave del mapa, que también usa la app del cliente. Apagada, el letrero dice a dónde va y cuánto falta, y «Navegar» abre la app de mapas del conductor. Encenderla es decisión de Richard; el camino limpio es el Navigation SDK.
+- **Requisitos de seguridad de Google para apps que se usan manejando** [DOC] (términos de servicio, Maps SDK 11.1.1): la entrada de texto se simplifica en marcha. El código del pasajero se escribe con teclas grandes y solo detenido en la recogida; el chat queda para revisar.
+- **Límite en iPhone:** el mapa es Apple Maps y los términos de Google no dejan dibujar su línea ahí. El iPhone muestra la recta al punto y el letrero sin vueltas, con «Navegar». Para igualarlo hay que pasar el iPhone a Google Maps (cambio de compilación y de llave) o pedir la ruta a Apple.
+- **Queda del grupo 3:** respuestas de un toque en el chat, «efectivo recibido» al cerrar y calificación con motivos.

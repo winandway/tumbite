@@ -69,6 +69,16 @@ export function recortarRuta(
 }
 
 /** Desde cuántos grados de cambio de rumbo se cuenta una vuelta (una curva de la misma calle, no). */
+/**
+ * C-VIAJE-MAPA-COMPLETO · La flecha de la próxima vuelta («gira a la derecha en 200 m») en el letrero.
+ * APAGADA. Los términos de Google Maps Platform (3.2.3 d iv) prohíben armar navegación en tiempo real
+ * parecida a la de Google Maps juntando su ruta, la ubicación y su mapa; para eso venden el Navigation
+ * SDK. El riesgo es la llave del mapa, que también usa la app del cliente. Apagada, el letrero dice a
+ * dónde va el conductor y cuánto falta, y «Navegar» abre su app de mapas para la guía paso a paso.
+ * Solo se enciende con orden escrita de Richard (o al pasar al Navigation SDK).
+ */
+export const VUELTAS_EN_EL_LETRERO = false;
+
 export const GRADOS_DE_VUELTA = 40;
 /** A menos de esto del final ya se dice «llegaste». */
 export const METROS_DE_LLEGADA = 40;

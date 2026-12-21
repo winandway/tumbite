@@ -103,6 +103,7 @@ import {
   encuadreDeEtapa,
   metrosDeLinea,
   proximaManiobra,
+  VUELTAS_EN_EL_LETRERO,
   recortarRuta,
   textoDistanciaNav,
   textoMinutosNav,
@@ -982,7 +983,10 @@ export function ViajeActivo({
     metrosPorCalles != null && rutaCalles.segundosPorMetro
       ? metrosPorCalles * rutaCalles.segundosPorMetro
       : null;
-  const maniobra = enMovimiento ? proximaManiobra(restante) : null;
+  // C-VIAJE-MAPA-COMPLETO: la flecha de «gira a la derecha» está construida y APAGADA
+  // (VUELTAS_EN_EL_LETRERO). Apagada, el letrero dice a dónde va y cuánto falta, y solo avisa la llegada.
+  const pasoCercano = enMovimiento ? proximaManiobra(restante) : null;
+  const maniobra = VUELTAS_EN_EL_LETRERO || pasoCercano?.tipo === 'llegada' ? pasoCercano : null;
   const rotuloPunto =
     tipoPunto === 'recogida' ? tm.recogerEn : tipoPunto === 'parada' ? tm.paradaEn : tm.llevarA;
   // El letrero: con vuelta a la vista, la vuelta y debajo a dónde va; sin ella (iPhone, web o
@@ -2002,7 +2006,11 @@ export function ViajeActivo({
                   : null
               }
               valor={pin}
-              alCambiar={setPin}
+              alCambiar={(nuevo) => {
+                // Al corregir el código, el aviso rojo del intento anterior se va: no es del código nuevo.
+                setPin(nuevo);
+                if (error) setError('');
+              }}
               testIDEntrada="viaje-pin"
               etiquetaEntrada={t.codigo}
               alCerrar={() => setCodigoAbierto(false)}
@@ -2016,7 +2024,10 @@ export function ViajeActivo({
               ayuda={t.pinEntregaAyuda}
               error={error || null}
               valor={pinEntrega}
-              alCambiar={setPinEntrega}
+              alCambiar={(nuevo) => {
+                setPinEntrega(nuevo);
+                if (error) setError('');
+              }}
               testIDEntrada="envio-pin-entrega"
               etiquetaEntrada={t.pinEntrega}
               alCerrar={() => setCodigoAbierto(false)}

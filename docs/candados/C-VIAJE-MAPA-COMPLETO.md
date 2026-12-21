@@ -13,3 +13,9 @@
 - **Límite conocido (dicho a Richard):** en iPhone el mapa es Apple Maps y los términos de Google no dejan dibujar ahí su línea: el iPhone muestra la línea recta al punto y el letrero sin vueltas, con «Navegar» para abrir la app de mapas. En Android va completo.
 - **Cómo se comprueba:** `apps/repartidor/src/viajes/viajeMapaCompleto.test.ts` y `navegacionLogica.test.ts`. **Visto en ROJO el 20 dic 2026** devolviendo el mapa a una tarjeta de 200 de alto y «soltar» a un toque (dos pruebas fallaron). En el navegador: `e2e/recorrido/redisenoDriver.spec.ts` (mapa, letrero, deslizador y escudo en pantalla a 320, 360 y 430 px; sin barra de abajo; código con teclas), `carro.spec.ts` y `envios.spec.ts`.
 - **Qué NO tocar:** el mapa es el fondo de toda la pantalla; nada de volver a meter el precio, el chat o el código como tarjetas encima del mapa ni un botón de emergencia grande. Los deslizadores de cada paso siguen (C-PASOS-DESLIZANDO). Las reglas del servidor no cambiaron.
+
+## Dos notas del 20 dic 2026, tras la prueba en el emulador de Android
+
+- **La app se cerraba al aceptar un viaje.** Causa real: la librería de mapas llama a `GoogleMap.setPadding` apenas recibe `mapPadding`, y el mapa todavía no existía (`NullPointerException` en `MapView.applyBaseMapPadding`). Arreglo: `mapPadding={listo ? relleno : undefined}` en `MapaViaje.tsx`. La prueba del candado lo exige. **No pasar `mapPadding` con un objeto directo.**
+- **La flecha de la próxima vuelta va APAGADA** (`VUELTAS_EN_EL_LETRERO = false` en `navegacionLogica.ts`). Los términos de Google Maps Platform (3.2.3 d iv) prohíben armar navegación en tiempo real con su ruta y su mapa fuera del Navigation SDK; el riesgo es la llave del mapa de las dos apps. **Solo se enciende con orden escrita de Richard.** Apagada, el letrero muestra el lugar y la distancia, y avisa la llegada.
+- Al corregir un código equivocado, el aviso rojo se va con la primera tecla.

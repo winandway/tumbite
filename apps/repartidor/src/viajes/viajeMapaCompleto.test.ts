@@ -60,7 +60,14 @@ describe('C-VIAJE-MAPA-COMPLETO · la pantalla del viaje es el mapa', () => {
 
   it('arriba, el letrero con la próxima vuelta, la distancia y a dónde va', () => {
     expect(viaje).toMatch(/<LetreroViaje\s+maniobra=/);
-    expect(viaje).toContain('const maniobra = enMovimiento ? proximaManiobra(restante) : null;');
+    expect(viaje).toContain('const pasoCercano = enMovimiento ? proximaManiobra(restante) : null;');
+    // La flecha de la vuelta va APAGADA (términos del mapa de Google): solo Richard la enciende.
+    expect(viaje).toContain(
+      "const maniobra = VUELTAS_EN_EL_LETRERO || pasoCercano?.tipo === 'llegada' ? pasoCercano : null;",
+    );
+    expect(leer('viajes/navegacionLogica.ts')).toContain(
+      'export const VUELTAS_EN_EL_LETRERO = false;',
+    );
     for (const id of [
       'viaje-letrero',
       'viaje-letrero-distancia',
