@@ -1,0 +1,9 @@
+## C-REGALO-CONDUCTOR-VE-UN-DOLAR · El conductor nuevo de Venezuela recibe 1 US$, no 5 (20 dic 2026, orden de Richard) — Venezuela · servidor
+
+- **Qué pidió.** «Todos los usuarios nuevos de Puerto Ordaz y del Vigía deben de tener $1. Los motodrivers, los taxi drivers… solo $1 para probar su aplicación. No hay que ponerle más saldo. Estamos probando… en Valencia $1, pero en Puerto Ordaz $5. Y yo dije que generalmente era $1 en todas las partes de Venezuela. Arregle eso».
+- **Qué pasaba.** El regalo del conductor nacía en 5 US$ por código (C-REGALO-VENEZUELA, 10 dic). Valencia mostraba 1 US$ porque alguien la cambió a mano en el panel; las demás ciudades seguían en 5 US$, y toda ciudad nueva volvía a nacer en 5.
+- **Qué se hizo.** (1) El regalo del conductor de Venezuela nace en 1 US$ (`REGALO_CONDUCTOR_VE.monto` = 100 centavos), encendido o apagado. (2) `regaloConductorVeAUnDolar` baja a 1 US$ toda ciudad de Venezuela que regalaba más, en la vuelta de cada hora, UNA vez por base (marca `config.regalo_conductor_ve_un_dolar`), con auditoría de antes y después. Solo cambia el monto: presupuesto, tope del día, vigencia y fecha de encendido quedan igual.
+- **Qué NO hace.** No quita saldo a quien ya recibió 5 US$. No toca el regalo del negocio ni el del cliente. No toca otros países.
+- **Qué NO tocar.** No subir `REGALO_CONDUCTOR_VE.monto` ni borrar la marca de `config` sin orden escrita de Richard. El dueño puede cambiar el monto de una ciudad en el panel, con su firma: eso se respeta.
+- **Prueba.** `apps/servidor/src/regalosCiudadNueva.test.ts` (nace en 1 US$; las de 5 bajan una vez, con auditoría; otro país intacto) y `apps/servidor/src/bonoConductorCandado.test.ts` (el conductor aprobado después recibe 1 US$). Comprobada en rojo antes del arreglo.
+- **Cómo comprobar en vivo.** Superadmin → Dinero → Saldo de conductores: toda ciudad de Venezuela muestra 1 US$ en el regalo de arranque.

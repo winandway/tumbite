@@ -201,7 +201,11 @@ import { ponerAlDiaIdentidad, releerCedula, revisarPendientesConIa } from './ver
 import { alSaberseLaCiudad, fijarZonaPorUbicacion } from '../ciudadConductor';
 import { darRegaloConductorNuevo } from '../saldoConductores';
 import { activadosSinWhatsapp, regalosAtrasados } from '../activacion';
-import { regaloComercioVenezuela, regaloConductorVenezuela } from '../regalosCiudadNueva';
+import {
+  regaloComercioVenezuela,
+  regaloConductorVeAUnDolar,
+  regaloConductorVenezuela,
+} from '../regalosCiudadNueva';
 import { bienvenidasPendientesConCiudad } from '../saldoRegalos';
 import { regalosComercioAtrasados } from '../regaloComercio';
 import { regalosTodasAtrasados } from '../regaloTodas';
@@ -4545,6 +4549,8 @@ export const TAREAS_RELOJ: readonly TareaReloj[] = [
     correr: async (env, db) => {
       // C-REGALO-VENEZUELA: primero la ciudad nueva sin su regalo; después quien lo está esperando.
       await regaloConductorVenezuela(env, db);
+      // C-REGALO-CONDUCTOR-VE-UN-DOLAR: la ciudad que regalaba más de 1 US$ baja a 1 US$ (una vez).
+      await regaloConductorVeAUnDolar(db);
       // C-SALDO-SIGUE-AL-CONDUCTOR: el saldo que quedó en otro país pasa al de su ciudad de hoy.
       await (await import('../saldoSigueAlConductor')).traerSaldoAlPaisActual(db);
       await regalosAtrasados(env, db);
