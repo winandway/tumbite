@@ -2668,6 +2668,7 @@ export function Inicio() {
           oferta={ofertaViaje}
           idioma={idioma}
           yo={aqui}
+          pais={paisDelCodigoZona(estado?.zonaId)}
           alAceptar={() =>
             void accionViaje(`/datos/conductor/operaciones/${ofertaViaje.operacionId}/aceptar`)
           }
@@ -3324,7 +3325,10 @@ export function Inicio() {
     );
   // C-VIAJE-DIRECTO: el número que dicta al pasajero que ya está con él, y su QR.
   if (vista === 'miCodigo')
-    return lienzo('perfil', <MiCodigoPasajeros api={api} idioma={idioma} />);
+    return lienzo(
+      'perfil',
+      <MiCodigoPasajeros api={api} idioma={idioma} pais={paisDelCodigoZona(estado?.zonaId)} />,
+    );
   // C-REFERIDOS-CLIENTES-CONDUCTOR: su enlace y su QR para los pasajeros, y lo que lleva ganado.
   if (vista === 'invitaClientes')
     return lienzo('perfil', <InvitaClientes api={api} idioma={idioma} />);
@@ -3678,7 +3682,9 @@ export function Inicio() {
                 seccionPerfil === 'viajes',
                 td.misViajesDetalle,
               )}
-              {seccionPerfil === 'viajes' ? <MisViajesConductor /> : null}
+              {seccionPerfil === 'viajes' ? (
+                <MisViajesConductor pais={paisDelCodigoZona(estado?.zonaId)} />
+              ) : null}
               {fila(
                 idioma === 'en' ? 'Regular riders' : 'Clientes fijos',
                 () => setVista('clientesFijos'),
