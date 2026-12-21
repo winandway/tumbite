@@ -4,7 +4,12 @@ import MapView, { Marker, Polyline } from 'react-native-maps';
 import { MarcaIsotipo, useCapturaMarcador, usePropsMapaDivoox } from '@tumbite/movil';
 import { altitudDeZoom } from '@tumbite/compartido/src/mapaLlegada';
 import { IMG } from './recursos';
-import { type Punto, recortarRuta, rumboDelConductor } from '../viajes/navegacionLogica';
+import {
+  INCLINACION_MANEJANDO,
+  type Punto,
+  recortarRuta,
+  rumboDelConductor,
+} from '../viajes/navegacionLogica';
 
 /** Zoom mientras maneja y zoom al acercarse al punto (igual en la recogida y en el destino). */
 export const ZOOM_MANEJANDO = 16.6;
@@ -89,7 +94,8 @@ export function MapaViaje({
       {
         center: { latitude: lat, longitude: lng },
         heading: rumbo,
-        pitch: 0,
+        // C-MAPA-EN-3D: inclinado mientras sigue al conductor.
+        pitch: INCLINACION_MANEJANDO,
         zoom,
         altitude: altitudDeZoom(zoom),
       },
@@ -123,7 +129,7 @@ export function MapaViaje({
         initialCamera={{
           center: { latitude: centro.lat, longitude: centro.lng },
           heading: 0,
-          pitch: 0,
+          pitch: INCLINACION_MANEJANDO,
           zoom: ZOOM_MANEJANDO,
           altitude: altitudDeZoom(ZOOM_MANEJANDO),
         }}
@@ -146,6 +152,8 @@ export function MapaViaje({
         moveOnMarkerPress={false}
         accessibilityLabel={etiquetas.yo}
         {...coloresMapa}
+        // C-MAPA-EN-3D: en el viaje los edificios se levantan (la cámara va inclinada).
+        showsBuildings
       >
         {coordenadas ? (
           <>

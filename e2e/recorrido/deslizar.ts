@@ -70,6 +70,16 @@ export async function dejarConectado(p: Page, conectado: boolean) {
   }).toPass({ timeout: 90_000 });
 }
 
+/**
+ * C-ESPERA-EN-MAPA (20 dic 2026): conectado y esperando carreras, la hoja del inicio va recogida
+ * sobre el mapa. Lo de adentro (los servicios, el día, el nivel) se ve al abrir la solapa.
+ */
+export async function abrirHojaInicio(p: Page) {
+  await expect(p.getByTestId('espera-en-mapa')).toBeVisible({ timeout: 30_000 });
+  await p.getByTestId('hoja-inicio-abrir').click();
+  await expect(p.getByTestId('hoja-inicio-cerrar')).toBeVisible({ timeout: 10_000 });
+}
+
 /** Espera a que el elemento no se mueva: la misma caja en dos lecturas seguidas, separadas 250 ms. */
 export async function esperarQuieto(l: Locator) {
   await expect(async () => {

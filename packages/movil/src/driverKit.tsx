@@ -75,14 +75,21 @@ export function HojaDriver({
   children,
   testID,
   altoMaximo = '62%',
+  asa,
+  alMedir,
 }: {
   children: ReactNode;
   testID?: string;
   altoMaximo?: `${number}%` | number;
+  /** C-ESPERA-EN-MAPA: lo que va en lugar de la rayita (el botón «Ver el mapa» que recoge la hoja). */
+  asa?: ReactNode;
+  /** C-ESPERA-EN-MAPA: el alto de la hoja, para que el mapa deje al conductor por encima de ella. */
+  alMedir?: (alto: number) => void;
 }) {
   return (
     <View
       testID={testID}
+      onLayout={alMedir ? (ev) => alMedir(Math.round(ev.nativeEvent.layout.height)) : undefined}
       style={{
         backgroundColor: DK.blanco,
         borderTopLeftRadius: 20,
@@ -98,17 +105,19 @@ export function HojaDriver({
         elevation: 12,
       }}
     >
-      <View
-        style={{
-          width: 40,
-          height: 4,
-          borderRadius: 4,
-          backgroundColor: '#D5D8DC',
-          alignSelf: 'center',
-          marginTop: 10,
-          marginBottom: 8,
-        }}
-      />
+      {asa ?? (
+        <View
+          style={{
+            width: 40,
+            height: 4,
+            borderRadius: 4,
+            backgroundColor: '#D5D8DC',
+            alignSelf: 'center',
+            marginTop: 10,
+            marginBottom: 8,
+          }}
+        />
+      )}
       <ScrollView
         style={{ flexGrow: 0 }}
         contentContainerStyle={{ paddingHorizontal: 18, paddingBottom: 18, gap: 12 }}
@@ -421,14 +430,17 @@ export function EstadoConexionDriver({
   buscando,
   titulo: tituloEstado,
   detalle,
+  testID,
 }: {
   conectado: boolean;
   buscando?: boolean;
   titulo: string;
   detalle?: string;
+  /** Para cuando hay dos a la vez (la hoja corta de la espera y la hoja entera recogida). */
+  testID?: string;
 }) {
   return (
-    <View testID={conectado ? 'driver-estado-conectado' : 'driver-estado-desconectado'}>
+    <View testID={testID ?? (conectado ? 'driver-estado-conectado' : 'driver-estado-desconectado')}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
         <PuntoEstado vivo={conectado} />
         <Text accessibilityRole="header" style={{ ...titulo(18), flexShrink: 1 }}>

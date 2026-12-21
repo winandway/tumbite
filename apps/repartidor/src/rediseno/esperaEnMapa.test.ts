@@ -1,0 +1,87 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { describe, expect, it } from 'vitest';
+import { INCLINACION_MANEJANDO, ZOOM_ESPERANDO } from '../viajes/navegacionLogica';
+
+const leer = (ruta: string) => readFileSync(join(__dirname, '..', ruta), 'utf8');
+const kit = readFileSync(
+  join(__dirname, '..', '..', '..', '..', 'packages', 'movil', 'src', 'driverKit.tsx'),
+  'utf8',
+);
+
+/**
+ * C-ESPERA-EN-MAPA y C-MAPA-EN-3D (Richard, 20 dic 2026; todos los países). Sus palabras: «mientras
+ * que aparece una carrera… que se vea el mapa y que esto sea como una solapa ocultable… ellos van
+ * rodando y no saben dónde están… el mapa es la vida de todo esto». En rojo antes: conectado, la hoja
+ * tapaba el mapa entero y el mapa iba plano, sin seguir al conductor.
+ */
+describe('C-ESPERA-EN-MAPA: conectado y esperando, manda el mapa', () => {
+  const inicio = leer('Inicio.tsx');
+  const panel = leer('servicios/PanelServicios.tsx');
+  const mapa = leer('piezas/Mapa.tsx');
+
+  it('esperando carreras la hoja arranca recogida, y vuelve a recogerse en cada espera nueva', () => {
+    expect(inicio).toMatch(
+      /const esperandoCarreras = Boolean\(\s*servicios\.panel &&\s*!servicios\.panel\.lleva &&\s*estado\?\.conectado &&\s*!estado\.ocupadoEn &&\s*!estado\.pausado &&\s*!activo,?\s*\);/,
+    );
+    expect(inicio).toContain(
+      'if (espera.era !== esperandoCarreras) setEspera({ era: esperandoCarreras, abierta: false });',
+    );
+    expect(inicio).toContain('const hojaRecogida = esperandoCarreras && !espera.abierta;');
+    expect(inicio).toContain('compacto={hojaRecogida}');
+  });
+
+  it('recogida, la hoja solo trae el estado, lo urgente y desconectarse; lo demás va en la solapa', () => {
+    // El panel compacto: nada de resumen, lista de servicios ni Flex.
+    const compacto = panel.slice(
+      panel.indexOf('if (compacto)'),
+      panel.indexOf('return (\n    <ConRelojBucle>\n      <View style={{ gap: 16 }}>'),
+    );
+    expect(compacto).toContain('testID="hoja-inicio-abrir"');
+    expect(compacto).toContain('testID="desconectarme"');
+    expect(compacto).toContain('<TarjetaEstado');
+    expect(compacto).not.toContain('{resumen}');
+    expect(compacto).not.toContain('servicios.map');
+    // En el inicio, lo que no es del momento (banners, nivel, puntos, saldo, regreso) no se dibuja.
+    expect(inicio).toMatch(/\{hojaRecogida \? null : \(\s*<FranjaBanners/);
+    expect(inicio).toMatch(
+      /\{hojaRecogida \? null : \(\s*<>\s*\{estado\?\.conectado && estado\.ocupadoEn \? \(/,
+    );
+  });
+
+  it('abierta en plena espera, arriba queda «Ver el mapa» para recogerla de un toque', () => {
+    expect(inicio).toContain('testID="hoja-inicio-cerrar"');
+    expect(inicio).toMatch(/asa=\{\s*esperandoCarreras && espera\.abierta \? \(/);
+    expect(kit.slice(kit.indexOf('export function HojaDriver'))).toContain('{asa ?? (');
+  });
+
+  it('el mapa del inicio sigue al conductor por encima de la hoja, con «Centrar» si lo movió', () => {
+    expect(inicio).toMatch(
+      /manejando=\{\s*hojaRecogida\s*\? \{\s*arriba: altoArriba,\s*abajo: altoHoja,\s*siguiendo: sigueInicio,\s*alSoltar: \(\) => setSigueInicio\(false\),?\s*\}\s*: null\s*\}/,
+    );
+    expect(inicio).toContain('testID="inicio-centrar"');
+    expect(mapa).toContain('const enManejo = Boolean(manejando) && !restaurante && !casa;');
+    expect(mapa).toMatch(/if \(enManejo\) return;/);
+    // C-VIAJE-MAPA-COMPLETO: los márgenes, solo con el mapa cargado (si no, Android se cierra).
+    expect(mapa).toContain('mapPadding={listo && enManejo ? relleno : undefined}');
+    expect(mapa).not.toContain('mapPadding={{');
+  });
+});
+
+describe('C-MAPA-EN-3D: manejando, el mapa va inclinado y con edificios', () => {
+  it('la inclinación es de manejo (entre 45 y 67,5 grados, el tope del mapa de Google)', () => {
+    expect(INCLINACION_MANEJANDO).toBeGreaterThanOrEqual(45);
+    expect(INCLINACION_MANEJANDO).toBeLessThanOrEqual(67.5);
+    expect(ZOOM_ESPERANDO).toBeGreaterThanOrEqual(16);
+  });
+
+  it('la espera y el viaje usan esa inclinación y levantan los edificios', () => {
+    const mapa = leer('piezas/Mapa.tsx');
+    const viaje = leer('piezas/MapaViaje.tsx');
+    expect(mapa).toContain('pitch: INCLINACION_MANEJANDO,');
+    expect(mapa).toContain('showsBuildings={enManejo}');
+    expect(viaje.match(/pitch: INCLINACION_MANEJANDO,/g)).toHaveLength(2);
+    expect(viaje).not.toMatch(/pitch: 0/);
+    expect(viaje).toMatch(/\{\.\.\.coloresMapa\}\s*\/\/[^\n]*\n\s*showsBuildings\n/);
+  });
+});

@@ -98,3 +98,10 @@ Mapa a pantalla completa con hoja inferior; letrero de maniobra; tiempo y distan
 - **Requisitos de seguridad de Google para apps que se usan manejando** [DOC] (términos de servicio, Maps SDK 11.1.1): la entrada de texto se simplifica en marcha. El código del pasajero se escribe con teclas grandes y solo detenido en la recogida; el chat queda para revisar.
 - **Límite en iPhone:** el mapa es Apple Maps y los términos de Google no dejan dibujar su línea ahí. El iPhone muestra la recta al punto y el letrero sin vueltas, con «Navegar». Para igualarlo hay que pasar el iPhone a Google Maps (cambio de compilación y de llave) o pedir la ruta a Apple.
 - **Queda del grupo 3:** respuestas de un toque en el chat, «efectivo recibido» al cerrar y calificación con motivos.
+
+## La espera de carreras y el mapa inclinado (20 dic 2026, segunda orden de Richard)
+
+- **Referencia:** captura de una app de la competencia que mandó Richard [OBS]: mapa inclinado a pantalla completa con edificios en relieve, el carro en el centro, un menú arriba, y abajo solo «Desconectarme» y una franja corta con lo del día. Uber Driver hace lo mismo en su inicio conectado (video de esta ficha) [OBS].
+- **Comparación con Divoox:** al conectarse, nuestra hoja tapaba todo el mapa y el mapa iba plano. El conductor no veía por dónde rodaba.
+- **Decisión:** conectado y esperando, la hoja va recogida (estado, buscar y desconectarse) y el resto queda en una solapa que se abre y se cierra de un toque. El mapa sigue al conductor, mira hacia donde va y va inclinado, con edificios donde el mapa de Google los tenga. La misma inclinación va en el viaje. Candado C-ESPERA-EN-MAPA.
+- **Versión:** Richard pidió frenar la 0.1.134 (ya enviada a Google) para no hacer actualizar dos veces a la gente. Se retiró de la revisión en la consola y se manda una sola versión con todo.

@@ -4552,6 +4552,7 @@ const es: SeccionDocs[] = [
           'Arriba del mapa tienes tres cosas: el escudo a la izquierda (para una emergencia), lo que ganaste hoy en el centro (un toque te lleva a Ganancias) y la bandera del modo destino a la derecha, para recibir solo ofertas que te acercan a donde vas.',
           'Mientras te falta algo del registro, sobre el mapa aparece «Activa tu cuenta», con una barra verde que dice cuánto llevas y qué te falta. Un toque te lleva a tus papeles.',
           'En la hoja de abajo ves tu estado: «Desconectado» con un punto gris, o «Conectado a» tus servicios con un punto verde que late y una línea que se mueve mientras buscamos ofertas. Ahí mismo te conectas deslizando, ves tus servicios y el resumen de hoy.',
+          'Cuando te conectas, la hoja se recoge y manda el mapa: te sigue mientras ruedas, inclinado y mirando hacia donde vas, para que sepas siempre por dónde estás. Abajo quedan tu estado y «Desliza para desconectarte». La flecha de la hoja abre tus servicios y tu día; «Ver el mapa» la vuelve a recoger. Si mueves el mapa con el dedo, el botón redondo lo centra otra vez en ti.',
           'Cuando llega una oferta, se abre una hoja con el servicio arriba (los envíos van en azul petróleo), el tiempo que te queda, lo que ganas en verde, la distancia hasta recoger, el recorrido, los minutos y la ruta de recoger a llevar. Aceptas con un toque; «Rechazar» va debajo.',
           'Con un viaje en curso, el mapa ocupa toda la pantalla y te sigue mientras manejas. Arriba, un letrero negro te dice a dónde vas y cuánto falta. Abajo, una hoja corta muestra a quién llevas, cuánto cobras en verde, los botones de mensaje y llamada, y el paso siguiente, que se desliza: llegar, iniciar y terminar nunca se hacen con un toque suelto. «Navegar» abre tu app de mapas, y el escudo abre Seguridad.',
           'Al llegar, toca «Escribir el código»: se abre una pantalla con teclas grandes para los cuatro números que te da el pasajero. Los mensajes nuevos salen sobre el mapa con su número rojo. Lo demás (el precio completo, las paradas y los pagos) está en «Ver los detalles».',
@@ -4565,8 +4566,8 @@ const es: SeccionDocs[] = [
           },
           {
             src: '/docs/recorrido-driver-rediseno-conectado-es.webp',
-            alt: 'Divoox Driver conectado: punto verde, línea que busca ofertas y la tarjeta del servicio conectado.',
-            pie: 'Conectado: el punto verde late mientras buscamos ofertas.',
+            alt: 'Divoox Driver conectado y esperando carreras: el mapa ocupa la pantalla y abajo queda una hoja corta con el punto verde, la línea que busca ofertas, la flecha que abre tus servicios y «Desliza para desconectarte».',
+            pie: 'Conectado: manda el mapa y la hoja queda recogida abajo.',
           },
           {
             src: '/docs/recorrido-driver-rediseno-oferta-es.webp',
@@ -11390,6 +11391,7 @@ const en: SeccionDocs[] = [
           'Above the map you have three things: the safety shield on the left, what you earned today in the middle (one tap takes you to Earnings) and the destination-mode flag on the right, to get only offers that take you closer to where you’re headed.',
           'While something from your sign-up is still missing, “Activate your account” shows on the map, with a green bar for how far along you are and what’s left. One tap takes you to your documents.',
           'The bottom sheet shows your status: “Offline” with a gray dot, or “Online for” your services with a pulsing green dot and a moving line while we look for offers. That’s where you go online by sliding, see your services and today’s summary.',
+          'Once you’re online, the sheet folds down and the map takes over: it follows you as you drive, tilted and facing the way you’re going, so you always know where you are. Your status and “Slide to go offline” stay at the bottom. The arrow on the sheet opens your services and your day; “See the map” folds it back. If you move the map with your finger, the round button centers it on you again.',
           'When an offer comes in, a sheet opens with the service at the top (deliveries in petrol blue), the time left, what you earn in green, the distance to pickup, the trip, the minutes and the route from pickup to drop-off. You accept with one tap; “Decline” sits below.',
           'During a trip, the map fills the whole screen and follows you as you drive. At the top, a black banner tells you where you’re going and how far it is. At the bottom, a short sheet shows who you’re driving, what you collect in green, the message and call buttons, and the next step, which you slide: arriving, starting and finishing are never done with a stray tap. “Navigate” opens your maps app, and the shield opens Safety.',
           'At pickup, tap “Enter the code”: a screen opens with large keys for the four digits your rider gives you. New messages show over the map with their red number. Everything else (the full price, stops and payments) is under “See details”.',
@@ -11403,8 +11405,8 @@ const en: SeccionDocs[] = [
           },
           {
             src: '/docs/recorrido-driver-rediseno-conectado-en.webp',
-            alt: 'Divoox Driver online: green dot, the line looking for offers and the connected service card.',
-            pie: 'Online: the green dot pulses while we look for offers.',
+            alt: 'Divoox Driver online and waiting for trips: the map fills the screen and a short sheet at the bottom shows the green dot, the line looking for offers, the arrow that opens your services and “Slide to go offline”.',
+            pie: 'Online: the map takes over and the sheet folds down.',
           },
           {
             src: '/docs/recorrido-driver-rediseno-oferta-en.webp',

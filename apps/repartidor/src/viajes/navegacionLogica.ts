@@ -130,6 +130,14 @@ export function proximaManiobra(restante: readonly Punto[] | null | undefined): 
   return { tipo: 'recto', metros: total };
 }
 
+/**
+ * C-MAPA-EN-3D (Richard, 20 dic 2026): manejando, el mapa va inclinado, con los edificios en
+ * relieve, mirando hacia donde va el conductor. Grados de inclinación de la cámara.
+ */
+export const INCLINACION_MANEJANDO = 55;
+/** Qué tan cerca se ve el mapa mientras espera carreras (C-ESPERA-EN-MAPA). */
+export const ZOOM_ESPERANDO = 17;
+
 /** Menos que esto entre dos lecturas no cuenta como movimiento (el GPS quieto «baila»). */
 export const METROS_PARA_RUMBO = 6;
 
