@@ -1,11 +1,12 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { contarUsoDestino } from './modoDestino';
 import { RESTAURANTE_BASE, mundo } from './pruebas/ayuda';
 
 /**
  * C-MODO-DESTINO (BRE-6, 2 nov 2026), como «Driver Destinations» de Uber: el repartidor pone su
- * destino y, hasta dos veces al día, solo recibe ofertas cuya entrega lo acerca. Se apaga al
+ * destino y, con un límite por país, solo recibe ofertas cuya entrega lo acerca. Se apaga al
  * llegar o a mano. Todos los países.
  */
 afterEach(() => vi.unstubAllGlobals());
@@ -66,7 +67,7 @@ async function escena() {
     }[];
   const destino = (metodo: 'GET' | 'PUT' | 'DELETE', cuerpo?: unknown, token = rep.token) =>
     m.llamar(metodo, '/datos/repartidor/destino', cuerpo, token);
-  return { m, rep, cliente, pedidoHacia, ofertas, destino };
+  return { m, rep, admin, cliente, pedidoHacia, ofertas, destino };
 }
 
 const idDe = (o: { pedidoId?: string; id?: string }) => o.pedidoId ?? o.id;
@@ -74,30 +75,73 @@ const idDe = (o: { pedidoId?: string; id?: string }) => o.pedidoId ?? o.id;
 describe('modo destino del repartidor (C-MODO-DESTINO)', () => {
   it('apagado recibe todo; encendido solo lo que lo acerca a su destino', async () => {
     const e = await escena();
-    expect((await e.destino('GET')).datos).toMatchObject({ activo: false, usosRestantes: 2 });
+    expect((await e.destino('GET')).datos).toMatchObject({ activo: false, usosRestantes: 10 });
     const sur = await e.pedidoHacia(25.74, -80.2);
     // Con el modo encendido, el pedido que va al sur no le llega.
     const on = await e.destino('PUT', CASA);
     expect(on.estado).toBe(200);
-    expect(on.datos).toMatchObject({ activo: true, usosRestantes: 1, direccion: CASA.direccion });
+    expect(on.datos).toMatchObject({ activo: true, usosRestantes: 10, direccion: CASA.direccion });
     expect((await e.ofertas()).map(idDe)).not.toContain(sur);
     // El que va hacia su casa, sí.
     const norte = await e.pedidoHacia(25.8, -80.2);
     expect((await e.ofertas()).map(idDe)).toContain(norte);
   });
 
-  it('dos veces al día; la tercera no; apagar a mano no devuelve el uso', async () => {
+  it('activar y apagar es gratis; solo la primera aceptación descuenta y el límite es por país', async () => {
     const e = await escena();
-    expect((await e.destino('PUT', CASA)).estado).toBe(200);
-    expect((await e.destino('DELETE')).datos).toMatchObject({ activo: false, usosRestantes: 1 });
-    expect((await e.destino('PUT', CASA)).datos.usosRestantes).toBe(0);
+    const ajustar = (usosDestino: number, token = e.admin.token) =>
+      e.m.llamar(
+        'PUT',
+        '/datos/admin/regreso/ajustes',
+        {
+          pais: 'US',
+          kmMinimo: 25,
+          anguloMaximo: 45,
+          acercaMinimoKm: 5,
+          extraRecogidaKm: 3,
+          usosDestino,
+        },
+        token,
+      );
+    expect((await ajustar(1, e.rep.token)).estado).toBe(403);
+    expect((await ajustar(1.5)).estado).toBe(400);
+    expect((await ajustar(1)).estado).toBe(200);
+    const lista = await e.m.llamar('GET', '/datos/admin/regreso/ajustes', undefined, e.admin.token);
+    expect(lista.datos.paises).toContainEqual(
+      expect.objectContaining({ pais: 'US', usosDestino: 1 }),
+    );
+    expect((await e.destino('PUT', CASA)).datos.usosRestantes).toBe(1);
+    expect((await e.destino('DELETE')).datos.usosRestantes).toBe(1);
+    expect((await e.destino('PUT', CASA)).datos.usosRestantes).toBe(1);
+    const id = await e.pedidoHacia(25.8, -80.2);
+    await e.ofertas();
+    for (let i = 0; i < 2; i++) {
+      expect(
+        (await e.m.llamar('POST', '/datos/repartidor/ofertas/' + id + '/aceptar', {}, e.rep.token))
+          .estado,
+      ).toBe(200);
+      expect((await e.destino('GET')).datos).toMatchObject({
+        activo: true,
+        usosHoy: 1,
+        usosRestantes: 0,
+      });
+    }
     await e.destino('DELETE');
-    const tercera = await e.destino('PUT', CASA);
-    expect(tercera.estado).toBe(409);
-    expect(tercera.datos.error).toMatch(/dos veces|twice/);
+    expect((await e.destino('PUT', CASA)).estado).toBe(409);
     // Ayer no cuenta.
     await e.m.DB.prepare("UPDATE usos_modo_destino SET dia = '2020-01-01'").run();
     expect((await e.destino('PUT', CASA)).estado).toBe(200);
+  });
+
+  it('diez activaciones con aceptaciones concurrentes, una por activación y sin un undécimo uso', async () => {
+    const e = await escena();
+    for (let n = 1; n <= 10; n++) {
+      expect((await e.destino('PUT', CASA)).estado).toBe(200);
+      await Promise.all([contarUsoDestino(e.m.DB, e.rep.id), contarUsoDestino(e.m.DB, e.rep.id)]);
+      await contarUsoDestino(e.m.DB, e.rep.id);
+      expect((await e.destino('DELETE')).datos.usosRestantes).toBe(10 - n);
+    }
+    expect((await e.destino('PUT', CASA)).estado).toBe(409);
   });
 
   it('se apaga solo al llegar', async () => {
