@@ -1,8 +1,8 @@
 {
-  "actualizado": "2026-12-21 09:55",
+  "actualizado": "2026-12-21 14:03",
   "version": "fe71f3f",
-  "ahora": "Driver 0.1.155 ya es la versión obligatoria: quien tenga una más vieja ve la pantalla de actualizar al terminar su viaje. El servidor ahora sube solo la versión nueva cuando Google la aprueba.",
-  "proximo": "Cuando Google apruebe la 0.1.151 de Driver: confirmarla publicada. Después, la entrada por primera vez más simple (dar los permisos y caer directo en el mapa), iPhone con las mismas pantallas, las capturas de Docs y de la web con el mapa nuevo, la distancia por país en la app del cliente y la propuesta del carrito como marca del conductor.",
+  "ahora": "Driver 0.1.160 está en revisión de Google: con el celular bloqueado, la oferta se abre sola encima del bloqueo, a pantalla completa, como una llamada. Al aceptar, el mapa se orienta solo hacia donde vas y la pantalla del viaje abre enseguida.",
+  "proximo": "Cuando Google apruebe la 0.1.160 de Driver: confirmarla publicada y que pase a ser la obligatoria. Después, la entrada por primera vez más simple, iPhone con las mismas pantallas, las capturas de Docs y de la web con el mapa nuevo y la distancia por país en la app del cliente.",
   "esperando": [
     {
       "prioridad": "media",
@@ -591,6 +591,16 @@
     }
   ],
   "bitacora": [
+    {
+      "fecha": "2026-12-21",
+      "titulo": "Revisamos las cuentas de los Gerentes de Zona",
+      "texto": "Venezuela y todos los países. Se revisó con los números reales lo que cobra cada Gerente. Hoy gana el 15 % de lo que Divoox cobra a su equipo y el 10 % del saldo que vende: es lo que dice su acuerdo y la suma cuadra al centavo. Se cerró un riesgo: el reparto por puntos de cada viaje ahora usa la comisión real de la ciudad (en Ciudad Guayana es el 10 %), así nadie cobra de más ni de menos si la ciudad cambia su comisión."
+    },
+    {
+      "fecha": "2026-12-21",
+      "titulo": "La oferta se abre encima del celular bloqueado",
+      "texto": "Todos los países, app Driver. Antes, con el celular bloqueado, la oferta solo sonaba y el conductor perdía segundos poniendo su clave. Ahora se enciende la pantalla y la oferta sale encima del bloqueo, como una llamada; al aceptar, pide la clave y entra directo al viaje. El conductor lo activa una vez desde la app. También: el mapa se orienta solo al aceptar, el temblor del GPS parado ya no lo hace girar y la pantalla del viaje abre enseguida. Probado en el emulador; versión 0.1.160 enviada a Google Play."
+    },
     {
       "fecha": "2026-12-21",
       "titulo": "Actualizar Driver vuelve a ser obligatorio",
