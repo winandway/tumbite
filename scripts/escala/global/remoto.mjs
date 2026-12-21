@@ -7,24 +7,51 @@ import { validar, medir } from './medicion.mjs';
 const nombre = 'divoox-preview-f13-global';
 const host = 'https://' + nombre + '.divoox-global.workers.dev';
 const { cuenta, base } = JSON.parse(process.env.F13_DESTINO);
-const consumo = { cuenta, base, ...JSON.parse(process.env.F13_CONSUMO) };
+const consumo = { cuenta, base, plan: 'Free' };
 const exigir = (v, mensaje) => {
   if (!v) throw Error(mensaje);
 };
-// El panel D1 puede tardar en reflejar la importación. Reservar el doble
-// de las 9.999 celdas SQLite observadas y margen para lecturas de control.
-consumo.escrituras += 20000;
-consumo.lecturas += 500000;
 const validarTodo = () => {
   exigir(consumo.cuenta === cuenta && consumo.base === base, 'Identidad inconsistente');
   validar(consumo);
 };
-validarTodo();
 const token = process.env.CLOUDFLARE_API_TOKEN;
 exigir(
   token && process.env.GITHUB_REF === 'refs/heads/codex/f13-global-21dic',
   'Entorno no autorizado',
 );
+const hoy = new Date().toISOString().slice(0,10);
+exigir(hoy==='2026-12-21' && /^[a-f0-9]{32}$/.test(cuenta), 'Revisar plan y día');
+const headers = {Authorization:'Bearer '+token, 'Content-Type':'application/json'};
+const peticion = async (url, body) => fetch(url, {method:'POST',headers,
+  body:JSON.stringify(body),redirect:'error',signal:AbortSignal.timeout(15000)});
+const urlControl=host+'/f13/comprobar';
+const control = (llave) => fetch(urlControl, {headers:llave?{'x-carga-sondeo':llave}:{},
+  redirect:'error',cache:'no-store',signal:AbortSignal.timeout(8000)});
+exigir((await control()).status===403,'El Worker no está cerrado');
+console.log('Control sin llave rechazado 403');
+const respuesta=await peticion('https://api.cloudflare.com/client/v4/graphql',{
+  query:`query Uso($cuenta: String!) {viewer { accounts(filter:{accountTag:$cuenta}){
+  d1AnalyticsAdaptiveGroups(limit:1, filter:{date_geq:"${hoy}", date_leq:"${hoy}"}){sum{rowsRead rowsWritten}}
+  workersInvocationsAdaptive(limit:1, filter:{datetime_geq:"${hoy}T00:00:00Z",datetime_leq:"${new Date().toISOString().slice(0,19)}Z"}){sum{requests}}
+  }}}`, variables:{cuenta}
+});
+const datos=await respuesta.json().catch(()=>null);
+if(!respuesta.ok || !datos?.data || datos.errors?.length) {
+  const motivos=datos?.errors?.map(e=>/permission|auth|access|forbidden|not allowed/i.test(e.message)?'acceso':/field|unknown|syntax/i.test(e.message)?'esquema':'consulta');
+  throw Error('No se pudo actualizar la cuota. HTTP '+respuesta.status+' '+JSON.stringify(motivos));
+}
+const [uso]=datos.data.viewer.accounts;
+consumo.consulta=new Date().toISOString();
+consumo.solicitudes=uso.workersInvocationsAdaptive[0]?.sum?.requests;
+consumo.lecturas=uso.d1AnalyticsAdaptiveGroups[0]?.sum?.rowsRead;
+consumo.escrituras=uso.d1AnalyticsAdaptiveGroups[0]?.sum?.rowsWritten;
+validarTodo();
+exigir(consumo.solicitudes>=90 && consumo.lecturas>=1900 && consumo.escrituras>=291,'Cuotas incompletas');
+console.log('Cuotas comprobadas',consumo.solicitudes,consumo.lecturas,consumo.escrituras);
+consumo.lecturas+=500000;
+consumo.escrituras+=20000;
+validarTodo();
 const dir = 'scripts/escala/global/';
 const cfg = JSON.parse(read(dir + 'wrangler.json'));
 const paquete = read(dir + '.dist-worker/worker.js', 'utf8');
@@ -68,11 +95,12 @@ exigir(
   marca.destino === nombre && marca.modo === 'sintetico' && marca.n === 524,
   'D1 ocupada o incorrecta',
 );
-const anterior = await fetch(host, { redirect: 'error', signal: AbortSignal.timeout(8000) });
-exigir(
-  anterior.ok && (await anterior.text()).trim() === 'Hello World!',
-  'Worker ocupado o no disponible',
-);
+const ajustes=await api('/workers/scripts/'+nombre+'/settings');
+const bases=ajustes.bindings.filter(b=>b.type==='d1');
+exigir(bases.length===1 && bases[0].name==='DB' && bases[0].id===base &&
+  ajustes.bindings.some(b=>b.name==='VISTA_PREVIA_BASE' && b.text===nombre) &&
+  ajustes.bindings.some(b=>b.name==='LLAVE_F13' && b.type==='secret_text') &&
+  ajustes.bindings.length===3, 'Enlaces inesperados');
 console.log('Aislamiento verificado');
 const semilla =
   JSON.parse(
@@ -123,14 +151,17 @@ form.append('worker.js', new Blob([js], { type: 'application/javascript+module' 
 validarTodo();
 await api('/workers/scripts/' + nombre, { method: 'PUT', body: form });
 console.log('Worker de ensayo publicado');
-let cerrado = false;
-for (let i = 0; i < 10 && !cerrado; i++) {
-  await esperar(2000);
-  cerrado =
-    (await fetch(host + '/f13/comprobar', { redirect: 'error', signal: AbortSignal.timeout(8000) }))
-      .status === 403;
+let estables=0;
+for(let i=0;i<20 && estables<3;i++){
+  await esperar(3000);
+  const sin=await control();
+  const con=await control(clave);
+  const marca=con.ok?await con.json().catch(()=>null):null;
+  estables=sin.status===403 && con.ok && marca?.destino===nombre &&
+    marca?.modo==='sintetico' && marca?.huella===huella ? estables+1:0;
 }
-exigir(cerrado, 'Verificar propagación');
+exigir(estables===3,'Propagación pendiente o control incorrecto');
+console.log('Control estable con y sin llave');
 const r = await medir(consumo, clave);
 for (const g of [r.resultado.nuevo, r.resultado.viejo]) delete g.errores;
 console.log('F13_RESULTADO ' + JSON.stringify(r));
