@@ -143,6 +143,28 @@ export const ZOOM_ESPERANDO = 17;
  */
 export const ZOOM_MANEJANDO = 17;
 
+/**
+ * C-MAPA-CUADRA-AL-ACEPTAR (21 dic 2026, Richard en Novi: «cuando acepté la carrera el mapa no se
+ * cuadró… tuve que tocar el centro para que se ubicara»). Quieto, el GPS repite la misma posición:
+ * el rumbo se recalcula también cuando llega (o cambia) la línea, no solo cuando se mueve.
+ */
+export function hayQueRecalcularRumbo(
+  antes: { p: Punto | null; ruta: unknown },
+  yo: Punto | null,
+  ruta: unknown,
+): boolean {
+  if (!yo) return false;
+  return antes.p?.lat !== yo.lat || antes.p?.lng !== yo.lng || antes.ruta !== ruta;
+}
+
+/**
+ * C-MAPA-CUADRA-AL-ACEPTAR: en Android el primer giro de la cámara se pierde mientras el mapa termina
+ * de cargar y de poner sus márgenes. Quieto, nada lo repetía y el mapa quedaba con el norte arriba y
+ * la línea por detrás del carro. Se repite a estos milisegundos de tener el mapa (y de cambiar los
+ * márgenes).
+ */
+export const MS_REPETIR_CAMARA = [700, 1800] as const;
+
 /** Menos que esto entre dos lecturas no cuenta como movimiento (el GPS quieto «baila»). */
 export const METROS_PARA_RUMBO = 6;
 

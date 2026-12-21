@@ -1,0 +1,190 @@
+package expo.modules.ofertabloqueo
+
+import android.app.Activity
+import android.app.KeyguardManager
+import android.app.NotificationManager
+import android.app.PendingIntent
+import android.content.Context
+import android.content.Intent
+import android.net.Uri
+import android.os.Build
+import android.provider.Settings
+import android.view.WindowManager
+import androidx.core.app.NotificationCompat
+import androidx.core.app.NotificationManagerCompat
+import expo.modules.kotlin.modules.Module
+import expo.modules.kotlin.modules.ModuleDefinition
+import java.lang.ref.WeakReference
+
+/**
+ * C-OFERTA-SOBRE-BLOQUEO (21 dic 2026, Richard en Novi: «con el teléfono bloqueado… queda sonando
+ * hasta que uno desbloquea… y le quedaban cuatro segundos»). La oferta como una llamada que entra:
+ * un aviso con intent de pantalla completa que enciende la pantalla y abre Driver ENCIMA del
+ * bloqueo, solo mientras dura la oferta. Con el teléfono en uso Android lo muestra como aviso arriba.
+ * Sin el permiso (Android 14+, lo da el conductor a mano) sale como aviso normal: nunca se pierde.
+ * Toda la app NO queda sobre el bloqueo: solo la abre así un aviso de oferta y se suelta al
+ * aceptar (pide desbloquear), rechazar o vencer.
+ */
+object EstadoBloqueo {
+  const val EXTRA = "divoox_oferta_bloqueo"
+  const val TAG = "divoox-oferta"
+  var actividad: WeakReference<Activity>? = null
+  @Volatile var sobreBloqueo = false
+
+  fun aplicar(a: Activity) {
+    a.runOnUiThread {
+      if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O_MR1) {
+        a.setShowWhenLocked(true)
+        a.setTurnScreenOn(true)
+      } else {
+        @Suppress("DEPRECATION")
+        a.window.addFlags(
+          WindowManager.LayoutParams.FLAG_SHOW_WHEN_LOCKED or WindowManager.LayoutParams.FLAG_TURN_SCREEN_ON,
+        )
+      }
+      sobreBloqueo = true
+    }
+  }
+
+  fun soltar(a: Activity) {
+    a.runOnUiThread {
+      if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O_MR1) {
+        a.setShowWhenLocked(false)
+        a.setTurnScreenOn(false)
+      } else {
+        @Suppress("DEPRECATION")
+        a.window.clearFlags(
+          WindowManager.LayoutParams.FLAG_SHOW_WHEN_LOCKED or WindowManager.LayoutParams.FLAG_TURN_SCREEN_ON,
+        )
+      }
+      sobreBloqueo = false
+    }
+  }
+}
+
+class OfertaBloqueoModule : Module() {
+  private val contexto: Context?
+    get() = appContext.reactContext?.applicationContext
+
+  override fun definition() = ModuleDefinition {
+    Name("OfertaBloqueo")
+
+    // ¿Android deja abrir la oferta a pantalla completa? (Android 13 o menos: siempre).
+    Function("puedePantallaCompleta") {
+      val c = contexto ?: return@Function false
+      if (Build.VERSION.SDK_INT < 34) return@Function true
+      val nm = c.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+      nm.canUseFullScreenIntent()
+    }
+
+    // Abre el ajuste del sistema donde el conductor lo activa (o la ficha de la app si no existe).
+    Function("abrirAjuste") {
+      val c = contexto ?: return@Function false
+      val paquete = Uri.parse("package:${c.packageName}")
+      val intento = if (Build.VERSION.SDK_INT >= 34) {
+        Intent(Settings.ACTION_MANAGE_APP_USE_FULL_SCREEN_INTENT, paquete)
+      } else {
+        Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, paquete)
+      }
+      intento.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+      try {
+        c.startActivity(intento)
+        true
+      } catch (e: Exception) {
+        try {
+          c.startActivity(
+            Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, paquete).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+          )
+          true
+        } catch (e2: Exception) {
+          false
+        }
+      }
+    }
+
+    // El aviso de la oferta, con intent de pantalla completa. Suena con el canal (el de ofertas).
+    Function("mostrar") { id: String, titulo: String, cuerpo: String, segundos: Int, canal: String ->
+      val c = contexto ?: return@Function false
+      if (!NotificationManagerCompat.from(c).areNotificationsEnabled()) return@Function false
+      val abrir = c.packageManager.getLaunchIntentForPackage(c.packageName)
+        ?: return@Function false
+      abrir.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+      abrir.putExtra(EstadoBloqueo.EXTRA, id)
+      val pendiente = PendingIntent.getActivity(
+        c,
+        id.hashCode(),
+        abrir,
+        PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+      )
+      var icono = c.resources.getIdentifier("notification_icon", "drawable", c.packageName)
+      if (icono == 0) icono = c.applicationInfo.icon
+      val aviso = NotificationCompat.Builder(c, canal)
+        .setSmallIcon(icono)
+        .setContentTitle(titulo)
+        .setContentText(cuerpo)
+        .setStyle(NotificationCompat.BigTextStyle().bigText(cuerpo))
+        .setCategory(NotificationCompat.CATEGORY_CALL)
+        .setPriority(NotificationCompat.PRIORITY_MAX)
+        .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
+        .setContentIntent(pendiente)
+        .setFullScreenIntent(pendiente, true)
+        .setAutoCancel(true)
+        .setTimeoutAfter(segundos.coerceIn(5, 600) * 1000L)
+        .build()
+      try {
+        NotificationManagerCompat.from(c).notify(EstadoBloqueo.TAG, id.hashCode(), aviso)
+        true
+      } catch (e: SecurityException) {
+        false
+      }
+    }
+
+    // Quita el aviso de una oferta (o de todas) cuando ya no sirve.
+    Function("quitar") { id: String? ->
+      val c = contexto ?: return@Function null
+      val nm = c.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+      if (id != null) {
+        nm.cancel(EstadoBloqueo.TAG, id.hashCode())
+      } else {
+        nm.activeNotifications.filter { it.tag == EstadoBloqueo.TAG }.forEach { nm.cancel(it.tag, it.id) }
+      }
+      null
+    }
+
+    // ¿Driver está abierto ahora mismo encima del bloqueo por una oferta?
+    Function("sobreBloqueo") { EstadoBloqueo.sobreBloqueo }
+
+    // ¿El teléfono está bloqueado?
+    Function("bloqueado") {
+      val c = contexto ?: return@Function false
+      (c.getSystemService(Context.KEYGUARD_SERVICE) as KeyguardManager).isKeyguardLocked
+    }
+
+    // Deja de estar encima del bloqueo (rechazó, venció o la tomó otro): vuelve el bloqueo.
+    Function("soltar") {
+      EstadoBloqueo.actividad?.get()?.let { EstadoBloqueo.soltar(it) }
+      null
+    }
+
+    // Aceptó: pide desbloquear para seguir con el viaje; al desbloquear se suelta.
+    Function("pedirDesbloqueo") {
+      val a = EstadoBloqueo.actividad?.get() ?: return@Function false
+      if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+        val km = a.getSystemService(Context.KEYGUARD_SERVICE) as KeyguardManager
+        a.runOnUiThread {
+          km.requestDismissKeyguard(
+            a,
+            object : KeyguardManager.KeyguardDismissCallback() {
+              override fun onDismissSucceeded() {
+                EstadoBloqueo.soltar(a)
+              }
+            },
+          )
+        }
+        true
+      } else {
+        false
+      }
+    }
+  }
+}

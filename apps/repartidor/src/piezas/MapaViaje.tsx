@@ -11,6 +11,8 @@ import {
   lugarDelConductor,
   recortarRuta,
   rumboDelConductor,
+  hayQueRecalcularRumbo,
+  MS_REPETIR_CAMARA,
 } from '../viajes/navegacionLogica';
 
 /** Zoom al acercarse al punto (igual en la recogida y en el destino). */
@@ -95,10 +97,16 @@ export function MapaViaje({
   );
 
   // Hacia dónde mira: su movimiento; quieto, la línea que sigue. Se calcula al cambiar la lectura.
-  const [nav, setNav] = useState<{ p: Punto | null; rumbo: number }>({ p: null, rumbo: 0 });
-  if (yo && (nav.p?.lat !== yo.lat || nav.p?.lng !== yo.lng))
+  const [nav, setNav] = useState<{ p: Punto | null; ruta: unknown; rumbo: number }>({
+    p: null,
+    ruta: null,
+    rumbo: 0,
+  });
+  // C-MAPA-CUADRA-AL-ACEPTAR: también al llegar la línea, aunque el conductor esté quieto.
+  if (yo && hayQueRecalcularRumbo(nav, yo, ruta))
     setNav({
       p: yo,
+      ruta,
       rumbo: rumboDelConductor({
         antes: nav.p,
         ahora: yo,
@@ -119,6 +127,15 @@ export function MapaViaje({
   );
   const cerca = metrosAlPunto != null && metrosAlPunto <= METROS_ZOOM_LLEGANDO;
   const zoom = cerca ? ZOOM_LLEGANDO : ZOOM_MANEJANDO;
+  // C-MAPA-CUADRA-AL-ACEPTAR: el primer giro se pierde mientras el mapa carga; se repite dos veces.
+  const [repetirCamara, setRepetirCamara] = useState(0);
+  useEffect(() => {
+    if (!listo) return;
+    const relojes = MS_REPETIR_CAMARA.map((ms) =>
+      setTimeout(() => setRepetirCamara((n) => n + 1), ms),
+    );
+    return () => relojes.forEach(clearTimeout);
+  }, [listo, lugar.margenArriba, margen.abajo]);
   useEffect(() => {
     if (!listo || !siguiendo || lat == null || lng == null) return;
     mapa.current?.animateCamera(
@@ -132,7 +149,7 @@ export function MapaViaje({
       },
       { duration: MS_CAMARA_SIGUIENDO },
     );
-  }, [listo, siguiendo, lat, lng, rumbo, zoom, lugar.margenArriba, margen.abajo]);
+  }, [listo, siguiendo, lat, lng, rumbo, zoom, lugar.margenArriba, margen.abajo, repetirCamara]);
   // El rumbo con el que quedó la cámara: siguiendo, el del conductor; si movió el mapa, el de ese
   // momento (la punta se gira respecto de él, C-PUNTA-CON-EL-MAPA).
   const [rumboAlSoltar, setRumboAlSoltar] = useState(0);

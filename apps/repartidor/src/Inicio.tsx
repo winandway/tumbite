@@ -43,6 +43,14 @@ import { AsistentePapeles } from './papeles/AsistentePapeles';
 import { QueTeFalta } from './piezas/QueTeFalta';
 import { BajarApp } from './piezas/BajarApp';
 import { PedirBateria, usePedirBateria } from './piezas/PedirBateria';
+import { PedirPantallaCompleta, usePedirPantallaCompleta } from './piezas/PedirPantallaCompleta';
+import {
+  limpiarAvisosAlAbrir,
+  pedirDesbloqueo,
+  sobreBloqueo,
+  soltarBloqueo,
+} from './ofertaBloqueo';
+import { pasoAlCerrarOferta } from './ofertaBloqueoLogica';
 import {
   HojaTimbreBienvenida,
   TarjetaTimbreBienvenida,
@@ -1468,6 +1476,28 @@ export function Inicio() {
   // Revisor (18 nov 2026): si la primera venció aquí, pasa a la siguiente.
   // C-OFERTA-VENCIDA-SE-CIERRA en comida: la clave lleva la hora de la oferta (la reoferta sí sale).
   const ofertaComida = ofertaComidaParaMostrar(ofertas, vencidasAqui);
+  // C-OFERTA-SOBRE-BLOQUEO: Driver abierto encima del bloqueo por una oferta. Al cerrarse la oferta,
+  // si aceptó se pide desbloquear para seguir con el viaje; si no, vuelve el bloqueo.
+  const hayOfertaAVista = Boolean(ofertaViaje || ofertaComida);
+  const conViajeAhora = Boolean(viajeActivo);
+  useEffect(() => {
+    const paso = pasoAlCerrarOferta({
+      sobreBloqueo: sobreBloqueo(),
+      hayOferta: hayOfertaAVista,
+      conViaje: conViajeAhora,
+    });
+    if (paso === 'desbloquear') pedirDesbloqueo();
+    else if (paso === 'soltar') soltarBloqueo();
+  }, [hayOfertaAVista, conViajeAhora]);
+  // Con la app a la vista, los avisos viejos de oferta y de «ya no es tuya» se van de la bandeja.
+  useEffect(() => {
+    void limpiarAvisosAlAbrir();
+    const sub = AppState.addEventListener('change', (e) => {
+      if (e === 'active') void limpiarAvisosAlAbrir();
+    });
+    return () => sub.remove();
+  }, []);
+  const pantallaCompleta = usePedirPantallaCompleta(!!estado?.conectado);
   // C-AVISOS-PARA-TODOS: conectado sin avisos, la hoja que lo dice (con descanso; la oferta va primero).
   const hojaSinAvisos = useHojaSinAvisos(Boolean(ofertaViaje || ofertaComida));
   // C-TIMBRE-BIENVENIDA (18 dic 2026, Richard): «Vamos a probar que te lleguen los viajes». La tarjeta sale
@@ -2791,6 +2821,19 @@ export function Inicio() {
           falta={bateria.falta}
           alIrAAjustes={bateria.alIrAAjustes}
           alListo={bateria.comprobar}
+        />
+        {/* C-OFERTA-SOBRE-BLOQUEO: el permiso de pantalla completa, después de las otras hojas. */}
+        <PedirPantallaCompleta
+          visible={
+            pantallaCompleta.ver &&
+            !bateria.ver &&
+            !hojaSinAvisos.abierta &&
+            !ofertaViaje &&
+            !ofertaComida
+          }
+          idioma={idioma}
+          alActivar={pantallaCompleta.activar}
+          alAhoraNo={pantallaCompleta.ahoraNo}
         />
         <HojaTimbreBienvenida timbre={timbre} idioma={idioma} conectado={!!estado?.conectado} />
         <View style={{ flex: 1 }}>

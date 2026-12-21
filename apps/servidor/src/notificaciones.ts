@@ -2,6 +2,8 @@ import type { AppDeCelular } from '@tumbite/compartido';
 import {
   CANAL_OFERTAS,
   CAPACIDAD_OFERTAS_BUCLE,
+  CAPACIDAD_OFERTA_PANTALLA_COMPLETA,
+  TIPO_OFERTA_PANTALLA,
   type CanalAviso,
   SONIDO_OFERTAS,
   canalParaAparato,
@@ -306,7 +308,11 @@ export async function enviarALosTelefonos(
     return {
       ok: r.data.filter((d) => d.status === 'ok').length,
       ...(r.data.some((d) => d.status === 'error')
-        ? { rechazados: r.data.flatMap((d, i) => (d.status === 'error' ? [mensajes.at(i)!.to] : [])) }
+        ? {
+            rechazados: r.data.flatMap((d, i) =>
+              d.status === 'error' ? [mensajes.at(i)!.to] : [],
+            ),
+          }
         : {}),
       fallos: fallos.length,
       noRegistrados: noRegistrados.filter(Boolean),
@@ -529,6 +535,25 @@ async function notificarExpo(
     const aviso = enIdioma(idiomaAviso(d.idioma, d.idioma_cuenta));
     const capacidades = (d.capacidades ?? '').split(',');
     const bucle = aviso.oferta === true && capacidades.includes(CAPACIDAD_OFERTAS_BUCLE);
+    // C-OFERTA-SOBRE-BLOQUEO: al Driver que la sabe pintar encima del bloqueo, la oferta va como aviso
+    // de DATOS (Android no lo muestra): la app pone su aviso de pantalla completa, con el mismo canal
+    // de ofertas y el tono largo. Dura lo que la oferta (ttl) y lleva sus textos en el idioma del aparato.
+    if (aviso.oferta === true && capacidades.includes(CAPACIDAD_OFERTA_PANTALLA_COMPLETA))
+      return {
+        to: d.token,
+        data: {
+          ...(aviso.datos ?? {}),
+          tipo: TIPO_OFERTA_PANTALLA,
+          tipoOferta: aviso.datos?.tipo ?? 'oferta_operacion',
+          titulo: aviso.titulo,
+          cuerpo: aviso.cuerpo,
+          segundos: String(Math.max(5, Math.round(aviso.vigenciaSegundos ?? 35))),
+        },
+        priority: 'high',
+        ...(aviso.vigenciaSegundos != null
+          ? { ttl: Math.max(0, Math.round(aviso.vigenciaSegundos)) }
+          : {}),
+      };
     // Android: el canal que crea la app (importancia máxima). Sin él, el aviso cae en el canal
     // genérico de Expo y puede llegar sin sonar ni aparecer arriba (C-AVISOS-CANAL). C-CANALES-AVISOS:
     // el canal propio del aviso solo si ese teléfono lo trae.

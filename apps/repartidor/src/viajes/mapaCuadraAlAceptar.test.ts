@@ -1,0 +1,33 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { describe, expect, it } from 'vitest';
+import { MS_REPETIR_CAMARA, hayQueRecalcularRumbo, rumboDelConductor } from './navegacionLogica';
+
+/**
+ * C-MAPA-CUADRA-AL-ACEPTAR (21 dic 2026, Richard en Novi): al aceptar con el carro quieto el mapa
+ * quedó con el norte arriba y la línea saliendo por detrás; tuvo que tocar «centrar».
+ */
+const yo = { lat: 42.5153, lng: -83.4647 };
+const alSur = [yo, { lat: 42.5133, lng: -83.4647 }, { lat: 42.51, lng: -83.4647 }];
+
+describe('C-MAPA-CUADRA-AL-ACEPTAR', () => {
+  it('quieto, cuando llega la línea se vuelve a calcular el rumbo', () => {
+    const antes = { p: yo, ruta: null };
+    expect(hayQueRecalcularRumbo(antes, yo, alSur)).toBe(true);
+    expect(hayQueRecalcularRumbo({ p: yo, ruta: alSur }, yo, alSur)).toBe(false);
+    expect(hayQueRecalcularRumbo({ p: null, ruta: null }, null, alSur)).toBe(false);
+  });
+
+  it('con la línea hacia el sur, el carro mira al sur (no al norte)', () => {
+    const r = rumboDelConductor({ antes: yo, ahora: yo, linea: alSur, rumboAnterior: 0 });
+    expect(Math.round(r)).toBe(180);
+  });
+
+  it('la cámara se repite después de cargar el mapa (el primer giro se pierde en Android)', () => {
+    expect(MS_REPETIR_CAMARA.length).toBeGreaterThanOrEqual(2);
+    const fuente = readFileSync(join(__dirname, '..', 'piezas', 'MapaViaje.tsx'), 'utf8');
+    expect(fuente).toContain('hayQueRecalcularRumbo(nav, yo, ruta)');
+    expect(fuente).toMatch(/MS_REPETIR_CAMARA\.map/);
+    expect(fuente).toMatch(/margen\.abajo, repetirCamara\]\)/);
+  });
+});

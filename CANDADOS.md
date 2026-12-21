@@ -895,6 +895,7 @@ commit regenera este índice solo (C-CANDADOS-UN-ARCHIVO).
 - [C-OFERTA-PRIMERO](docs/candados/C-OFERTA-PRIMERO.md) · C-OFERTA-PRIMERO · la oferta de viaje llega a Driver en una sola ida y vuelta (18 dic 2026, emergencia del lanzamiento de Valencia, Gerencia) — todos los países · Driver
 - [C-OFERTA-SEGUNDOS-PANEL](docs/candados/C-OFERTA-SEGUNDOS-PANEL.md) · C-OFERTA-SEGUNDOS-PANEL · los segundos para aceptar un viaje o envío se cambian en Configuración, de fábrica 35 (16 dic 2026, Richard por Gerencia) — todos los países · servidor, panel y Driver
 - [C-OFERTA-SIN-COBRO](docs/candados/C-OFERTA-SIN-COBRO.md) · C-OFERTA-SIN-COBRO (19 nov 2026) — todos los países
+- [C-OFERTA-SOBRE-BLOQUEO](docs/candados/C-OFERTA-SOBRE-BLOQUEO.md) · Qué se rompía
 - [C-OFERTA-SUENA-EN-BUCLE](docs/candados/C-OFERTA-SUENA-EN-BUCLE.md) · C-OFERTA-SUENA-EN-BUCLE · La oferta suena fuerte y en bucle hasta responder (Richard, 18 nov 2026) — todos los países
 - [C-OFERTA-SUENA](docs/candados/C-OFERTA-SUENA.md) · C-OFERTA-SUENA: la oferta al repartidor suena en la web (8 nov 2026, Richard) — todos los países
 - [C-OFERTA-VENCIDA-SE-CIERRA--2](docs/candados/C-OFERTA-VENCIDA-SE-CIERRA--2.md) · C-OFERTA-VENCIDA-SE-CIERRA en comida (16 dic 2026, todos los países · Driver)
