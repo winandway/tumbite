@@ -1,5 +1,5 @@
-import type { ReactNode } from 'react';
-import { Platform, Pressable, ScrollView, TextInput, View } from 'react-native';
+import { useMemo, type ReactNode } from 'react';
+import { PanResponder, Platform, Pressable, ScrollView, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import {
   ANCHO_MAXIMO_DRIVER,
@@ -35,9 +35,17 @@ const ICONO_MANIOBRA: Record<Maniobra['tipo'], NombreIcono> = {
   llegada: 'location',
 };
 
-/** El letrero negro de arriba: la próxima vuelta en grande y, debajo, a dónde va. */
+/**
+ * El letrero negro de arriba. C-LETRERO-COMPACTO (21 dic 2026, Richard tras manejar con la app: «el
+ * banner negro… ocupa mucho espacio»; le gustó el de Google Maps, de dos renglones): cuánto falta y a
+ * dónde va en un renglón, y la dirección en otro. Nada más: el mapa es lo que manda. Los minutos que
+ * faltan van aquí arriba («¿por qué el tiempo no queda por acá?»), no en la hoja de abajo.
+ */
+export const ALTO_MAXIMO_LETRERO = 84;
+
 export function LetreroViaje({
   maniobra,
+  tiempo,
   distancia,
   titulo,
   rotulo,
@@ -47,16 +55,22 @@ export function LetreroViaje({
 }: {
   /** La vuelta que sigue, o null si no hay línea por las calles (se muestra solo a dónde va). */
   maniobra: Maniobra['tipo'] | null;
+  /** «7 min» que faltan para llegar, cuando se sabe: va en grande y la distancia a su lado. */
+  tiempo?: string | null;
   /** «250 m» hasta la vuelta, o lo que falta para llegar. */
   distancia: string | null;
   titulo: string;
   /** «Recoger en» / «Llevar a»; vacío cuando `lugar` ya lo dice («Recoger: San Félix · El Roble»). */
   rotulo: string;
   lugar: string;
-  /** La calle, debajo, cuando `lugar` es el sector. */
+  /** La calle, cuando `lugar` es el sector: va en el mismo renglón, después del sector. */
   calle?: string | null;
   alMedir: (alto: number) => void;
 }) {
+  const abajo = [rotulo, lugar, calle]
+    .filter(Boolean)
+    .join(' · ')
+    .replace(/^(.*?:) · /, '$1 ');
   return (
     <View
       pointerEvents="box-none"
@@ -66,76 +80,76 @@ export function LetreroViaje({
         testID="viaje-letrero"
         accessible
         accessibilityRole="summary"
-        accessibilityLabel={`${distancia ? `${distancia}. ` : ''}${titulo}. ${rotulo} ${lugar}`}
+        accessibilityLabel={`${tiempo ? `${tiempo}. ` : ''}${distancia ? `${distancia}. ` : ''}${titulo}. ${abajo}`}
         onLayout={(ev) => alMedir(Math.round(ev.nativeEvent.layout.height) + 8)}
         style={{
           marginTop: 8,
           marginHorizontal: 12,
           alignSelf: 'stretch',
           maxWidth: ANCHO_MAXIMO_DRIVER - 24,
+          maxHeight: ALTO_MAXIMO_LETRERO,
           backgroundColor: DK.negro,
-          borderRadius: 18,
-          paddingVertical: 12,
+          borderRadius: 16,
+          paddingVertical: 9,
           paddingHorizontal: 14,
           ...SOMBRA,
         }}
       >
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-          <Icono nombre={ICONO_MANIOBRA[maniobra ?? 'llegada']} tamano={38} color={DK.blanco} />
-          <View style={{ flex: 1 }}>
-            {distancia ? (
-              <Text
-                testID="viaje-letrero-distancia"
-                style={{
-                  color: DK.blanco,
-                  fontFamily: FUENTE.titulo,
-                  fontSize: 28,
-                  lineHeight: 32,
-                }}
-              >
-                {distancia}
-              </Text>
-            ) : null}
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+          <Icono nombre={ICONO_MANIOBRA[maniobra ?? 'llegada']} tamano={24} color={DK.blanco} />
+          {tiempo ? (
             <Text
-              testID="viaje-letrero-titulo"
-              numberOfLines={2}
+              testID="viaje-letrero-tiempo"
               style={{
                 color: DK.blanco,
-                fontFamily: FUENTE.tituloMedio,
-                fontSize: 17,
-                lineHeight: 22,
+                fontFamily: FUENTE.titulo,
+                fontSize: 22,
+                lineHeight: 28,
               }}
             >
-              {titulo}
+              {tiempo}
             </Text>
-          </View>
-        </View>
-        <View
-          style={{
-            marginTop: 9,
-            paddingTop: 8,
-            borderTopWidth: 1,
-            borderTopColor: 'rgba(255,255,255,0.16)',
-            flexDirection: 'row',
-            gap: 6,
-          }}
-        >
-          {rotulo ? <Text style={{ color: '#C9CCD1', fontSize: 13.5 }}>{rotulo}</Text> : null}
-          <View style={{ flex: 1 }}>
+          ) : null}
+          {distancia ? (
             <Text
-              testID="viaje-letrero-lugar"
-              numberOfLines={1}
-              style={{ color: DK.blanco, fontFamily: FUENTE.textoFuerte, fontSize: 13.5 }}
+              testID="viaje-letrero-distancia"
+              style={
+                tiempo
+                  ? {
+                      color: '#C9CCD1',
+                      fontFamily: FUENTE.textoFuerte,
+                      fontSize: 15,
+                      lineHeight: 28,
+                    }
+                  : { color: DK.blanco, fontFamily: FUENTE.titulo, fontSize: 22, lineHeight: 28 }
+              }
             >
-              {lugar}
+              {distancia}
             </Text>
-            {calle ? (
-              <Text numberOfLines={1} style={{ color: '#C9CCD1', fontSize: 12.5 }}>
-                {calle}
-              </Text>
-            ) : null}
-          </View>
+          ) : null}
+          <Text
+            testID="viaje-letrero-titulo"
+            numberOfLines={1}
+            style={{
+              flex: 1,
+              color: DK.blanco,
+              fontFamily: FUENTE.tituloMedio,
+              fontSize: 15.5,
+              lineHeight: 28,
+            }}
+          >
+            {titulo}
+          </Text>
         </View>
+        {abajo ? (
+          <Text
+            testID="viaje-letrero-lugar"
+            numberOfLines={1}
+            style={{ color: '#C9CCD1', fontSize: 13.5, lineHeight: 19, marginTop: 1 }}
+          >
+            {abajo}
+          </Text>
+        ) : null}
       </View>
     </View>
   );
@@ -152,18 +166,21 @@ export function BotonRedondoMapa({
   icono,
   etiqueta,
   alTocar,
+  globo = 0,
   testID,
 }: {
   icono: NombreIcono;
   etiqueta: string;
   alTocar: () => void;
+  /** Lo que no ha leído (el chat): un número rojo en la esquina. */
+  globo?: number;
   testID?: string;
 }) {
   return (
     <Pressable
       onPress={alTocar}
       accessibilityRole="button"
-      accessibilityLabel={etiqueta}
+      accessibilityLabel={globo > 0 ? `${etiqueta} (${globo})` : etiqueta}
       testID={testID}
       hitSlop={6}
       style={({ pressed }) => ({
@@ -177,6 +194,26 @@ export function BotonRedondoMapa({
       })}
     >
       <Icono nombre={icono} tamano={24} color={DK.negro} />
+      {globo > 0 ? (
+        <View
+          style={{
+            position: 'absolute',
+            right: -2,
+            top: -2,
+            minWidth: 20,
+            height: 20,
+            borderRadius: 10,
+            paddingHorizontal: 5,
+            backgroundColor: DK.rojo,
+            alignItems: 'center',
+            justifyContent: 'center',
+          }}
+        >
+          <Text style={{ color: DK.blanco, fontSize: 12, fontWeight: '800' }}>
+            {globo > 9 ? '9+' : globo}
+          </Text>
+        </View>
+      ) : null}
     </Pressable>
   );
 }
@@ -271,6 +308,9 @@ export function BotonHojaViaje({
  * La hoja de abajo. Corta: la rayita, el resumen (tiempo, a quién lleva, cuánto cobra) y la acción. Abierta: todos los detalles, desplazables. La acción queda siempre pegada
  * abajo. En tableta, centrada.
  */
+/** Cuánto hay que arrastrar el asa para que cuente (puntos de pantalla). */
+const PUNTOS_DE_DEDO = 24;
+
 export function HojaViaje({
   abierta,
   alAlternar,
@@ -289,6 +329,21 @@ export function HojaViaje({
   alMedir: (alto: number) => void;
 }) {
   const abajo = useSafeAreaInsets().bottom;
+  // C-HOJA-SE-DESLIZA (21 dic 2026, Richard: «eso se puede ocultar con el dedo deslizándolo hacia
+  // abajo o subiéndolo»): el asa también se arrastra; hacia arriba abre los detalles, hacia abajo
+  // vuelve al mapa. El toque sigue funcionando.
+  const arrastre = useMemo(
+    () =>
+      PanResponder.create({
+        onMoveShouldSetPanResponder: (_e, g) =>
+          Math.abs(g.dy) > 10 && Math.abs(g.dy) > Math.abs(g.dx),
+        onPanResponderRelease: (_e, g) => {
+          if ((g.dy < -PUNTOS_DE_DEDO && !abierta) || (g.dy > PUNTOS_DE_DEDO && abierta))
+            alAlternar();
+        },
+      }),
+    [abierta, alAlternar],
+  );
   return (
     <View
       pointerEvents="box-none"
@@ -321,20 +376,22 @@ export function HojaViaje({
           elevation: 14,
         }}
       >
-        <Pressable
-          onPress={alAlternar}
-          accessibilityRole="button"
-          accessibilityLabel={etiquetaAlternar}
-          accessibilityState={{ expanded: abierta }}
-          testID="viaje-hoja-asa"
-          hitSlop={10}
-          style={{ alignItems: 'center', paddingTop: 8, paddingBottom: 6, gap: 4 }}
-        >
-          <View style={{ width: 40, height: 5, borderRadius: 3, backgroundColor: '#D5D8DC' }} />
-          <Text style={{ color: DK.gris, fontFamily: FUENTE.textoFuerte, fontSize: 12.5 }}>
-            {etiquetaAlternar}
-          </Text>
-        </Pressable>
+        <View {...arrastre.panHandlers}>
+          <Pressable
+            onPress={alAlternar}
+            accessibilityRole="button"
+            accessibilityLabel={etiquetaAlternar}
+            accessibilityState={{ expanded: abierta }}
+            testID="viaje-hoja-asa"
+            hitSlop={10}
+            style={{ alignItems: 'center', paddingTop: 7, paddingBottom: 4, gap: 2 }}
+          >
+            <View style={{ width: 40, height: 5, borderRadius: 3, backgroundColor: '#D5D8DC' }} />
+            <Text style={{ color: DK.gris, fontFamily: FUENTE.textoFuerte, fontSize: 12 }}>
+              {etiquetaAlternar}
+            </Text>
+          </Pressable>
+        </View>
         {resumen}
         <ScrollView
           testID="viaje-detalles"

@@ -1,4 +1,4 @@
-import { abrirHojaInicio, deslizar, tocarPulgar } from './deslizar';
+import { abrirHojaInicio, deslizar, irAPestanaDriver, tocarPulgar } from './deslizar';
 import { textosServicios } from '../../apps/repartidor/src/servicios/textos';
 import { type Page, expect, test } from './fixtures';
 import { sqlLocal, sqlLocalTexto } from './sqlLocal';
@@ -331,7 +331,7 @@ for (const idioma of ['es', 'en'] as const)
     await expect(estado).toBeVisible({ timeout: 20_000 });
 
     // Perfil en acordeón: Mi vehículo → Mi moto con sus papeles; Documentos compartidos.
-    await p.getByTestId('pestana-cuenta').click();
+    await irAPestanaDriver(p, 'cuenta');
     await p.getByTestId('cuenta-vehiculo').click();
     await expect(p.getByTestId('perfil-acordeon')).toBeVisible({ timeout: 20_000 });
     await p.getByTestId('seccion-vehiculo').click();

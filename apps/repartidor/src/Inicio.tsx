@@ -20,7 +20,7 @@ import {
   View,
   useWindowDimensions,
 } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { CameraView, useCameraPermissions } from 'expo-camera';
 import * as Location from 'expo-location';
 import {
@@ -130,6 +130,7 @@ import { CalificarCliente } from './grandes/CalificarCliente';
 import { MisViajesConductor } from './viajes/MisViajesConductor';
 import { type CierreViaje, cierreVigente, pantallaViaje } from './viajes/cierreViaje';
 import { ClientesFijos } from './viajes/ClientesFijos';
+import { faltaParaVolverASeguir, ritmoGpsAlFrente } from './viajes/navegacionLogica';
 import { ConfirmarTelefono } from './ConfirmarTelefono';
 import { InvitacionesEmpresa } from './flex/InvitacionesEmpresa';
 import { InvitacionesFlota } from './InvitacionesFlota';
@@ -972,6 +973,24 @@ export function Inicio() {
   // mapa. `era` recuerda si ya estaba esperando: cada espera nueva arranca recogida.
   const [espera, setEspera] = useState({ era: false, abierta: false });
   const [sigueInicio, setSigueInicio] = useState(true);
+  const [toqueMapaInicio, setToqueMapaInicio] = useState(0);
+  const margenAbajoInicio = useSafeAreaInsets().bottom;
+  // C-MAPA-VUELVE-A-SEGUIR: en la espera el mapa también vuelve solo a seguirlo (a los segundos de
+  // soltarlo y al regresar a la app).
+  useEffect(() => {
+    if (sigueInicio) return;
+    const reloj = setTimeout(
+      () => setSigueInicio(true),
+      faltaParaVolverASeguir(toqueMapaInicio, Date.now()),
+    );
+    return () => clearTimeout(reloj);
+  }, [sigueInicio, toqueMapaInicio]);
+  useEffect(() => {
+    const alVolver = AppState.addEventListener('change', (e) => {
+      if (e === 'active') setSigueInicio(true);
+    });
+    return () => alVolver.remove();
+  }, []);
   const [altoHoja, setAltoHoja] = useState(0);
   // C-CAMPANA-SE-VACIA (23 nov 2026): el punto de la campana es lo que todavía no vio (lo cuenta el
   // servidor por cuenta); abrir «Avisos» lo deja en cero. Se lee al volver al inicio, nada más.
@@ -1209,6 +1228,10 @@ export function Inicio() {
   const ultimaLectura = useRef<Location.LocationObject | null>(null);
   // Dónde está ahora (para saber si ya llegó a la puerta y mostrar el botón de entregar).
   const [aqui, setAqui] = useState<{ lat: number; lng: number } | null>(null);
+  // C-MAPA-SIGUE-AL-CONDUCTOR: hacia dónde va y a qué velocidad, según el GPS (para girar el mapa).
+  const [curso, setCurso] = useState<{ rumbo: number | null; velocidad: number | null } | null>(
+    null,
+  );
   // C-MAPA-AL-ABRIR (17 dic 2026): el mapa del inicio abre en el acto con la última posición conocida
   // (la que guardó la app y, al instante, la del sistema) mientras el GPS da la lectura de verdad. SOLO
   // para dibujar el mapa: `aqui` sigue siendo lo que dio el GPS y nada que decida usa estos puntos.
@@ -1602,12 +1625,21 @@ export function Inicio() {
       cuerpo: tg.fondo.cuerpo,
       explicacion: tg.fondo.explicacion,
     });
+    // C-MAPA-SIGUE-AL-CONDUCTOR: con trabajo en curso la app abierta lee la posición cada segundo
+    // (el mapa se mueve con el carro); esperando, cada pocos segundos. Lo que se manda al servidor
+    // lo sigue decidiendo `tocaMandarSegunModo` (no escribe más por leer más seguido).
+    const ritmo = ritmoGpsAlFrente(modoGps === 'activo');
     void Location.watchPositionAsync(
-      { accuracy: Location.Accuracy.High, distanceInterval: 30, timeInterval: 10_000 },
+      {
+        accuracy: ritmo.navegacion ? Location.Accuracy.BestForNavigation : Location.Accuracy.High,
+        distanceInterval: ritmo.cadaMetros,
+        timeInterval: ritmo.cadaMs,
+      },
       (p) => {
         // Descontar también el tiempo en caché del sistema.
         ultimaLectura.current = marcarRecibida(p);
         setAqui({ lat: p.coords.latitude, lng: p.coords.longitude });
+        setCurso({ rumbo: p.coords.heading ?? null, velocidad: p.coords.speed ?? null });
         setPrecision(p.coords.accuracy ?? null);
         setGpsSimulado(p.mocked === true);
         void mandar(ultimaLectura.current);
@@ -1644,6 +1676,8 @@ export function Inicio() {
           (await ubicacionConLimite().then((x) => x && marcarRecibida(x))) ?? ultimaLectura.current;
         if (!vivo || !p) return;
         ultimaLectura.current = p;
+        // C-MAPA-VUELVE-A-SEGUIR: el mapa también recibe la posición de ahora (no la de cuando salió).
+        setAqui({ lat: p.coords.latitude, lng: p.coords.longitude });
         await mandar(p, true);
       })();
     });
@@ -2823,7 +2857,7 @@ export function Inicio() {
           {hojasVisibles}
         </View>
         {/* C-BOTON-SOBRE-BARRA: la acción principal de la hoja, fija arriba de la barra de abajo. */}
-        <AnclaAccionFija registro={accionFija} altoBarra={altoBarra} />
+        <AnclaAccionFija registro={accionFija} altoBarra={sinBarra ? 0 : altoBarra} />
         {sinBarra ? null : (
           <BarraInferior
             idioma={idioma}
@@ -2834,6 +2868,7 @@ export function Inicio() {
           />
         )}
         <Modal
+          colorBarra="#000"
           presentationStyle="pageSheet"
           visible={escaneando}
           animationType="slide"
@@ -3847,6 +3882,7 @@ export function Inicio() {
           idioma={idioma}
           viaje={viajeMostrado}
           yo={aqui}
+          curso={curso}
           alModoMapa={setViajeModoMapa}
           avisos={
             // C-SERVICIOS-CONECTADOS (pantalla 02): lleva un envío o un pasajero; lo demás en pausa.
@@ -5180,7 +5216,10 @@ export function Inicio() {
                   arriba: altoArriba,
                   abajo: altoHoja,
                   siguiendo: sigueInicio,
-                  alSoltar: () => setSigueInicio(false),
+                  alSoltar: () => {
+                    setToqueMapaInicio(Date.now());
+                    setSigueInicio(false);
+                  },
                 }
               : null
           }
@@ -5246,6 +5285,7 @@ export function Inicio() {
           testID="hoja-inicio"
           altoMaximo="100%"
           alMedir={setAltoHoja}
+          margenAbajo={hojaRecogida ? margenAbajoInicio : 0}
           asa={
             esperandoCarreras && espera.abierta ? (
               <Pressable
@@ -5488,5 +5528,9 @@ export function Inicio() {
     </View>,
     true,
     true,
+    // C-MENU-SE-ESCONDE-EN-ESPERA (21 dic 2026, Richard: «entre más espacio quede, mucho mejor»):
+    // conectado y esperando, con la hoja recogida, el menú de abajo se esconde y el mapa gana ese
+    // espacio. La flecha de la hoja lo abre todo: la hoja completa y el menú.
+    hojaRecogida,
   );
 }

@@ -22,7 +22,8 @@ describe('C-MAPA-VIAJE-DRIVER: mapa en la oferta y en el viaje', () => {
     expect(v).toMatch(/comoLlegar\(\{ lat: punto\.lat, lng: punto\.lng \}, idioma\)/);
     const m = leer('apps/repartidor/src/piezas/MapaViaje.tsx');
     expect(m).toContain('testID="viaje-mapa"');
-    expect(m).toContain('<MarcaIsotipo');
+    // C-PUNTERO-DE-NAVEGACION (21 dic 2026, orden de Richard): el puntero de navegación, no el isotipo.
+    expect(m).toContain('<PunteroNavegacion />');
   });
 
   it('la oferta: mapa pequeño con la recogida y el destino', () => {

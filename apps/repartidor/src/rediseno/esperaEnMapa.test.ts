@@ -61,7 +61,7 @@ describe('C-ESPERA-EN-MAPA: conectado y esperando, manda el mapa', () => {
 
   it('el mapa del inicio sigue al conductor por encima de la hoja, con «Centrar» si lo movió', () => {
     expect(inicio).toMatch(
-      /manejando=\{\s*hojaRecogida\s*\? \{\s*arriba: altoArriba,\s*abajo: altoHoja,\s*siguiendo: sigueInicio,\s*alSoltar: \(\) => setSigueInicio\(false\),?\s*\}\s*: null\s*\}/,
+      /manejando=\{\s*hojaRecogida\s*\? \{\s*arriba: altoArriba,\s*abajo: altoHoja,\s*siguiendo: sigueInicio,\s*alSoltar: \(\) => \{\s*setToqueMapaInicio\(Date\.now\(\)\);\s*setSigueInicio\(false\);\s*\},?\s*\}\s*: null\s*\}/,
     );
     expect(inicio).toContain('testID="inicio-centrar"');
     expect(mapa).toContain('const enManejo = Boolean(manejando) && !restaurante && !casa;');
@@ -130,7 +130,7 @@ describe('C-ICONO-CHICO-AL-MANEJAR: la marca del conductor no tapa la calle', ()
     expect(pieza).toMatch(/export const LADO_MARCA_MANEJANDO = 30;/);
     expect(pieza).toMatch(/const LADO_ANDROID_MANEJANDO = 32;/);
     expect(leer('piezas/Mapa.tsx')).toContain('alCargar={vista.listo} chico />');
-    expect(leer('piezas/MapaViaje.tsx')).toContain('alCargar={vista.listo} chico />');
+    // El viaje ya no lleva el isotipo (C-PUNTERO-DE-NAVEGACION, 21 dic 2026).
     expect(leer('piezas/mapaWeb.ts')).toContain('iconSize: [LADO_DRIVER, LADO_DRIVER],');
   });
 });
@@ -146,5 +146,17 @@ describe('C-PUNTA-CON-EL-MAPA: la punta del conductor mira hacia donde va, tambi
     expect(viaje).toContain("rotation={Platform.OS === 'android' ? rumbo - rumboCamara : 0}");
     expect(viaje).not.toMatch(/^\s*flat\s*$/m);
     expect(viaje).not.toMatch(/rotation=\{Platform\.OS === 'android' \? rumbo : 0\}/);
+  });
+
+  // C-MENU-SE-ESCONDE-EN-ESPERA (21 dic 2026, Richard): con la hoja recogida, el menú de abajo se
+  // esconde y el mapa gana ese espacio; la flecha abre la hoja completa y el menú vuelve.
+  it('en plena espera, con la hoja recogida, el menú de abajo se esconde', () => {
+    const inicio = leer('Inicio.tsx');
+    const fin = inicio.slice(inicio.lastIndexOf('return lienzo('));
+    // El último argumento del lienzo (sinBarra) es la hoja recogida.
+    const sinComentarios = fin.replace(/^\s*\/\/.*$/gm, '').replace(/\s+/g, ' ');
+    expect(sinComentarios).toContain('true, true, hojaRecogida, );');
+    expect(inicio).toContain('{sinBarra ? null : (');
+    expect(inicio).toContain('margenAbajo={hojaRecogida ? margenAbajoInicio : 0}');
   });
 });

@@ -147,15 +147,33 @@ export const ZOOM_MANEJANDO = 17;
 export const METROS_PARA_RUMBO = 6;
 
 /**
- * Hacia dónde mira el conductor: si se movió, el rumbo de su movimiento; quieto, el de la línea que
- * sigue; sin nada de eso, el que traía.
+ * C-MAPA-SIGUE-AL-CONDUCTOR (21 dic 2026, Richard tras manejar con la app: «muy lento, se tuerce, se
+ * desconecta») — todos los países. Desde esta velocidad (metros por segundo, unos 7 km/h) manda el
+ * rumbo que da el GPS; más despacio el GPS «baila» y se usa el movimiento o la línea.
+ */
+export const VELOCIDAD_PARA_RUMBO_GPS = 2;
+
+/**
+ * Hacia dónde mira el conductor: rodando, el rumbo del GPS; si se movió, el de su movimiento; quieto,
+ * el de la línea que sigue; sin nada de eso, el que traía.
  */
 export function rumboDelConductor(o: {
   antes: Punto | null;
   ahora: Punto;
   linea: readonly Punto[] | null | undefined;
   rumboAnterior: number;
+  /** Lo que dice el GPS del teléfono: grados desde el norte y metros por segundo. */
+  rumboGps?: number | null;
+  velocidad?: number | null;
 }): number {
+  if (
+    o.rumboGps != null &&
+    o.velocidad != null &&
+    Number.isFinite(o.rumboGps) &&
+    o.rumboGps >= 0 &&
+    o.velocidad >= VELOCIDAD_PARA_RUMBO_GPS
+  )
+    return o.rumboGps % 360;
   if (o.antes && metrosEntre(o.antes, o.ahora) >= METROS_PARA_RUMBO)
     return rumboEntre(o.antes, o.ahora);
   const l = o.linea;
@@ -164,6 +182,60 @@ export function rumboDelConductor(o: {
     if (metrosEntre(l.at(0)!, adelante) >= 3) return rumboEntre(l.at(0)!, adelante);
   }
   return o.rumboAnterior;
+}
+
+/**
+ * C-MAPA-SIGUE-AL-CONDUCTOR: cada cuánto pide la posición la app ABIERTA. Con un viaje, pedido o
+ * ruta en curso, cada segundo (el mapa se mueve con el carro, como un navegador); esperando carreras,
+ * cada pocos segundos (cuida la batería). Antes era cada diez segundos o treinta metros en los dos
+ * casos: el mapa iba «a saltos». Lo que se MANDA al servidor no cambia (lo decide el modo de rastreo).
+ */
+export function ritmoGpsAlFrente(conTrabajo: boolean): {
+  navegacion: boolean;
+  cadaMs: number;
+  cadaMetros: number;
+} {
+  return conTrabajo
+    ? { navegacion: true, cadaMs: 1000, cadaMetros: 2 }
+    : { navegacion: false, cadaMs: 4000, cadaMetros: 8 };
+}
+
+/** Cuánto tarda la cámara en llegar a cada lectura: lo mismo que tarda la siguiente en llegar. */
+export const MS_CAMARA_SIGUIENDO = 1000;
+
+/**
+ * C-MAPA-VUELVE-A-SEGUIR (21 dic 2026, Richard: tocó el mapa, abrió Google Maps y al volver «la
+ * aplicación iba muerta»: el mapa se había quedado donde aceptó la carrera). Si el conductor mueve
+ * el mapa con el dedo, a estos segundos sin tocarlo el mapa vuelve solo a seguirlo. También vuelve al
+ * regresar a la app y al cambiar de etapa. «Centrar» sigue ahí para no esperar.
+ */
+export const SEGUNDOS_PARA_VOLVER_A_SEGUIR = 6;
+
+/** Milisegundos que faltan para volver a seguir (0 = ya). */
+export function faltaParaVolverASeguir(ultimoToqueMs: number, ahoraMs: number): number {
+  return Math.max(0, ultimoToqueMs + SEGUNDOS_PARA_VOLVER_A_SEGUIR * 1000 - ahoraMs);
+}
+
+/**
+ * C-CONDUCTOR-ABAJO (21 dic 2026): como en Google Maps, el conductor va en la parte de abajo del
+ * mapa libre, mirando hacia arriba, con más calle por delante que por detrás. 0 = arriba, 1 = abajo.
+ */
+export const ALTURA_DEL_CONDUCTOR = 0.7;
+
+/**
+ * Dónde queda el conductor y cuánto margen de arriba pedirle al mapa para que su centro caiga ahí.
+ * `alto` es el alto total del mapa; `arriba` y `abajo`, lo que tapan el letrero y la hoja.
+ */
+export function lugarDelConductor(o: { alto: number; arriba: number; abajo: number }): {
+  y: number;
+  margenArriba: number;
+} {
+  const libre = Math.max(0, o.alto - o.arriba - o.abajo);
+  return {
+    y: Math.round(o.arriba + ALTURA_DEL_CONDUCTOR * libre),
+    // El centro del mapa es el medio de lo que dejan libre los márgenes.
+    margenArriba: Math.round(o.arriba + (2 * ALTURA_DEL_CONDUCTOR - 1) * libre),
+  };
 }
 
 /**

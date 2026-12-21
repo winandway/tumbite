@@ -39,10 +39,15 @@ describe('C-VIAJE-MAPA-COMPLETO · la pantalla del viaje es el mapa', () => {
     );
     expect(mapa).toContain('metrosAlPunto <= METROS_ZOOM_LLEGANDO');
     expect(mapa).toContain('onPanDrag={soltar}');
-    expect(viaje).toContain('alSoltar={() => setSiguiendo(false)}');
+    // C-MAPA-VUELVE-A-SEGUIR: cada toque se anota (el mapa vuelve solo a los segundos).
+    expect(viaje).toMatch(
+      /alSoltar=\{\(\) => \{\s*setToqueMapa\(Date\.now\(\)\);\s*setSiguiendo\(false\);/,
+    );
     expect(viaje).toContain('testID="viaje-centrar"');
-    // C-MAPA-ISOTIPO: el conductor sigue siendo el isotipo de Divoox.
-    expect(mapa).toContain('<MarcaIsotipo');
+    // C-PUNTERO-DE-NAVEGACION (21 dic 2026, orden de Richard): manejando, el conductor es un puntero
+    // de navegación como el de Google Maps, no el isotipo.
+    expect(mapa).toContain('<PunteroNavegacion />');
+    expect(mapa).not.toContain('<MarcaIsotipo');
   });
 
   it('los márgenes del mapa esperan a que el mapa cargue (antes cerraba la app en Android)', () => {
@@ -72,6 +77,8 @@ describe('C-VIAJE-MAPA-COMPLETO · la pantalla del viaje es el mapa', () => {
     );
     for (const id of [
       'viaje-letrero',
+      // C-LETRERO-COMPACTO: los minutos que faltan van arriba, en el letrero.
+      'viaje-letrero-tiempo',
       'viaje-letrero-distancia',
       'viaje-letrero-titulo',
       'viaje-letrero-lugar',
@@ -84,13 +91,9 @@ describe('C-VIAJE-MAPA-COMPLETO · la pantalla del viaje es el mapa', () => {
       viaje.indexOf('<HojaViaje'),
       viaje.indexOf('{/* C-PRECIO-PROTAGONISTA'),
     );
-    for (const id of [
-      'viaje-falta',
-      'viaje-titulo',
-      'viaje-cobro-corto',
-      'viaje-abrir-chat',
-      'viaje-pendiente',
-    ])
+    // C-HOJA-MINIMA (21 dic 2026): lo que falta subió al letrero; la hoja corta ya no lo repite.
+    expect(hoja).not.toContain('testID="viaje-falta"');
+    for (const id of ['viaje-titulo', 'viaje-cobro-corto', 'viaje-abrir-chat', 'viaje-pendiente'])
       expect(hoja).toContain(`testID="${id}"`);
     expect(hoja).toContain('{accionDeLaHoja}');
     // Dinero que cobra: en verde (regla de Richard del 15 dic).

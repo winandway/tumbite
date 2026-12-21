@@ -3,6 +3,7 @@ import { join } from 'node:path';
 import { type Page, expect, test } from '../recorrido/fixtures';
 import { enteraEnPantalla } from './enteraEnPantalla';
 import { redQuieta, sinMedicionDeStripe } from './redQuieta';
+import { irAPestanaDriver, menuDriverCargado } from '../recorrido/deslizar';
 
 /**
  * C-CANDADO-VISUAL (30 nov 2026, paquete F del roadmap). Una captura de referencia por pantalla clave,
@@ -1436,7 +1437,7 @@ test.describe('C-CANDADO-VISUAL · Mapa sin señal (C-MAPA-SIN-SENAL)', () => {
     await page.getByTestId('mapa-sin-senal-cerrar').click();
     await expect(page.getByTestId('mapa-sin-senal')).toHaveCount(0);
     await page.reload();
-    await expect(page.getByTestId('pestana-cuenta')).toBeVisible({ timeout: 45_000 });
+    await menuDriverCargado(page);
     await quieta(page);
     await expect(page.getByTestId('mapa-sin-senal')).toHaveCount(0);
   });
@@ -1446,7 +1447,7 @@ test.describe('C-CANDADO-VISUAL · Mapa sin señal (C-MAPA-SIN-SENAL)', () => {
     await preparar(page, c);
     await conCiudad(page, request, c);
     await page.goto('/driver');
-    await page.getByTestId('pestana-cuenta').click({ timeout: 60_000 });
+    await irAPestanaDriver(page, 'cuenta');
     await page.getByText(en() ? 'Help' : 'Ayuda', { exact: true }).click();
     await page.getByTestId('ayuda-mapa-sin-senal').click({ timeout: 30_000 });
     const pasos = page.getByTestId('ayuda-mapa-sin-senal-pasos');

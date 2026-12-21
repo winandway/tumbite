@@ -9,7 +9,7 @@ import {
 } from '../piezas/AccionFija';
 import { type CierreViaje, cierreConRespuesta, empezarCierre } from './cierreViaje';
 import { type ReactNode, useCallback, useEffect, useState } from 'react';
-import { Image, Linking, Pressable, View } from 'react-native';
+import { AppState, Image, Linking, Pressable, View } from 'react-native';
 import {
   ErrorApi,
   type Idioma,
@@ -104,6 +104,7 @@ import {
 } from './PantallaViajeMapa';
 import {
   encuadreDeEtapa,
+  faltaParaVolverASeguir,
   metrosDeLinea,
   proximaManiobra,
   VUELTAS_EN_EL_LETRERO,
@@ -284,6 +285,7 @@ export function ViajeActivo({
   cierre = null,
   alCierre = () => undefined,
   yo = null,
+  curso = null,
   abrirChat = 0,
   sinSenal,
   avisos = null,
@@ -305,6 +307,8 @@ export function ViajeActivo({
   alCierre?: (c: CierreViaje<ViajeConductor, RespuestaCierre> | null) => void;
   /** C-MAPA-VIAJE-DRIVER: dónde está el conductor (para dibujarlo en el mapa del viaje). */
   yo?: { lat: number; lng: number } | null;
+  /** C-MAPA-SIGUE-AL-CONDUCTOR: lo que dice el GPS (hacia dónde va y a qué velocidad). */
+  curso?: { rumbo: number | null; velocidad: number | null } | null;
   /** C-CHAT-VIAJE-LLEGA: cada vez que se toca un aviso de mensaje cambia y el chat se abre. */
   abrirChat?: number;
   /** C-SERVICIOS-CONECTADOS: «Estás llevando…» y lo que quedó en pausa; van en los detalles. */
@@ -408,8 +412,25 @@ export function ViajeActivo({
   }
   const tm = textosMapaViaje(idioma);
   const accionHoja = useRegistroAccionFija();
-  // El mapa sigue al conductor hasta que lo mueve con el dedo («Centrar» lo retoma).
+  // El mapa sigue al conductor hasta que lo mueve con el dedo. C-MAPA-VUELVE-A-SEGUIR: a los pocos
+  // segundos sin tocarlo vuelve solo, y también al regresar a la app (de Google Maps, de una llamada);
+  // «Centrar» lo retoma sin esperar.
   const [siguiendo, setSiguiendo] = useState(true);
+  const [toqueMapa, setToqueMapa] = useState(0);
+  useEffect(() => {
+    if (siguiendo) return;
+    const reloj = setTimeout(
+      () => setSiguiendo(true),
+      faltaParaVolverASeguir(toqueMapa, Date.now()),
+    );
+    return () => clearTimeout(reloj);
+  }, [siguiendo, toqueMapa]);
+  useEffect(() => {
+    const alVolver = AppState.addEventListener('change', (e) => {
+      if (e === 'active') setSiguiendo(true);
+    });
+    return () => alVolver.remove();
+  }, []);
   const [altoLetrero, setAltoLetrero] = useState(116);
   const [altoHoja, setAltoHoja] = useState(250);
   const [codigoAbierto, setCodigoAbierto] = useState(false);
@@ -1085,8 +1106,12 @@ export function ViajeActivo({
             tipo={tipoPunto}
             ruta={rutaCalles.linea}
             metrosAlPunto={metrosFaltan}
+            curso={curso}
             siguiendo={siguiendo}
-            alSoltar={() => setSiguiendo(false)}
+            alSoltar={() => {
+              setToqueMapa(Date.now());
+              setSiguiendo(false);
+            }}
             margen={{ arriba: altoLetrero, abajo: altoHoja }}
             etiquetas={{
               yo: t.mapaYo,
@@ -1096,6 +1121,11 @@ export function ViajeActivo({
         </View>
         <LetreroViaje
           maniobra={enMovimiento ? (maniobra?.tipo ?? null) : 'llegada'}
+          tiempo={
+            enMovimiento && !conVuelta && segundosFaltan != null
+              ? textoMinutosNav(segundosFaltan)
+              : null
+          }
           distancia={distanciaLetrero}
           titulo={tituloLetrero}
           rotulo={conVuelta && !zonaDelPaso ? rotuloPunto : ''}
@@ -1103,7 +1133,7 @@ export function ViajeActivo({
           calle={conVuelta && zonaDelPaso ? direccion : null}
           alMedir={setAltoLetrero}
         />
-        {/* Sobre el mapa: seguridad (pequeño, siempre a la vista), centrar y «Navegar». */}
+        {/* Sobre el mapa: seguridad (pequeño, siempre a la vista), chat, llamada y centrar. */}
         {hojaAbierta ? null : (
           <View
             pointerEvents="box-none"
@@ -1127,6 +1157,26 @@ export function ViajeActivo({
               />
             </View>
             <View style={{ alignItems: 'flex-end', gap: 10 }}>
+              {/* C-HOJA-MINIMA: el chat y la llamada flotan sobre el mapa, a la derecha (con la hoja
+                  abierta están en la hoja). */}
+              <BotonRedondoMapa
+                icono="chatbubble-outline"
+                etiqueta={tm.mensajes}
+                globo={verChat ? 0 : (viaje.mensajesSinLeer ?? 0)}
+                testID="viaje-abrir-chat"
+                alTocar={() => {
+                  setVerChat(true);
+                  setHojaAbierta(true);
+                }}
+              />
+              {viaje.llamada_app?.disponible || viaje.llamada_oculta ? (
+                <BotonRedondoMapa
+                  icono="call-outline"
+                  etiqueta={tm.llamar}
+                  testID="viaje-abrir-llamada"
+                  alTocar={() => setHojaAbierta(true)}
+                />
+              ) : null}
               {siguiendo ? null : (
                 <BotonRedondoMapa
                   icono="locate"
@@ -1135,15 +1185,22 @@ export function ViajeActivo({
                   testID="viaje-centrar"
                 />
               )}
-              {viaje.estado !== 'conductor_llego' && !enParada ? (
-                <BotonNavegarMapa
-                  texto={tm.navegar}
-                  alTocar={() => void comoLlegar({ lat: punto.lat, lng: punto.lng }, idioma)}
-                />
-              ) : null}
             </View>
           </View>
         )}
+        {/* C-NAVEGAR-ARRIBA (21 dic 2026, Richard: «arriba le puede poner el botón de navegar»):
+            «Navegar» va arriba a la derecha, bajo el letrero; abre Google Maps o Waze con el punto. */}
+        {!hojaAbierta && viaje.estado !== 'conductor_llego' && !enParada ? (
+          <View
+            pointerEvents="box-none"
+            style={{ position: 'absolute', right: 12, top: altoLetrero + 4 }}
+          >
+            <BotonNavegarMapa
+              texto={tm.navegar}
+              alTocar={() => void comoLlegar({ lat: punto.lat, lng: punto.lng }, idioma)}
+            />
+          </View>
+        ) : null}
         <HojaViaje
           abierta={hojaAbierta}
           alAlternar={() => setHojaAbierta((x) => !x)}
@@ -1226,44 +1283,19 @@ export function ViajeActivo({
                     {quedaGratis > 0 ? t.esperaGratis : t.esperaTerminada}
                   </Text>
                 </View>
-              ) : enMovimiento && metrosFaltan != null ? (
-                <View
-                  testID="viaje-falta"
-                  accessible
-                  style={{ flexDirection: 'row', alignItems: 'baseline', gap: 8 }}
-                >
-                  <Text style={{ fontSize: 26, fontWeight: '800', color: C.secundario }}>
-                    {segundosFaltan != null
-                      ? textoMinutosNav(segundosFaltan)
-                      : textoDistanciaNav(metrosFaltan, idiomaCorto, enMillas)}
-                  </Text>
-                  {segundosFaltan != null ? (
-                    <Text style={{ color: '#666B73', fontSize: 15, flexShrink: 1 }}>
-                      {textoDistanciaNav(metrosFaltan, idiomaCorto, enMillas)}
-                    </Text>
-                  ) : null}
-                </View>
               ) : null}
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
                 <View style={{ flex: 1 }}>
                   <TituloPasoDriver texto={titulo} testID="viaje-titulo" />
                 </View>
-                <BotonHojaViaje
-                  icono="chatbubble-outline"
-                  etiqueta={tm.mensajes}
-                  globo={verChat ? 0 : (viaje.mensajesSinLeer ?? 0)}
-                  testID="viaje-abrir-chat"
-                  alTocar={() => {
-                    setVerChat(true);
-                    setHojaAbierta(true);
-                  }}
-                />
-                {viaje.llamada_app?.disponible || viaje.llamada_oculta ? (
+                {/* Con la hoja corta, el chat y la llamada flotan sobre el mapa (C-HOJA-MINIMA). */}
+                {hojaAbierta ? (
                   <BotonHojaViaje
-                    icono="call-outline"
-                    etiqueta={tm.llamar}
-                    testID="viaje-abrir-llamada"
-                    alTocar={() => setHojaAbierta(true)}
+                    icono="chatbubble-outline"
+                    etiqueta={tm.mensajes}
+                    globo={verChat ? 0 : (viaje.mensajesSinLeer ?? 0)}
+                    testID="viaje-abrir-chat"
+                    alTocar={() => setVerChat(true)}
                   />
                 ) : null}
               </View>

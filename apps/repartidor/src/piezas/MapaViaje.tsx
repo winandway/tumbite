@@ -1,13 +1,14 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Platform, View } from 'react-native';
 import MapView, { Marker, Polyline } from 'react-native-maps';
-import { MarcaIsotipo, useCapturaMarcador, usePropsMapaDivoox } from '@tumbite/movil';
+import { DK, useCapturaMarcador, usePropsMapaDivoox } from '@tumbite/movil';
 import { altitudDeZoom } from '@tumbite/compartido/src/mapaLlegada';
-import { IMG } from './recursos';
 import {
   INCLINACION_MANEJANDO,
+  MS_CAMARA_SIGUIENDO,
   type Punto,
   ZOOM_MANEJANDO,
+  lugarDelConductor,
   recortarRuta,
   rumboDelConductor,
 } from '../viajes/navegacionLogica';
@@ -16,6 +17,12 @@ import {
 export const ZOOM_LLEGANDO = 17.6;
 /** A menos de esto del punto, el mapa se acerca (un solo escalón: nunca hasta un color plano). */
 export const METROS_ZOOM_LLEGANDO = 250;
+
+/**
+ * Ancho de la línea por donde va (C-MAPA-SIGUE-AL-CONDUCTOR: Richard, «sigo viendo la misma rayita
+ * finita»). Gruesa, como la de un navegador: se ve de reojo, sin buscarla.
+ */
+export const ANCHO_LINEA = 10;
 
 const NEGRO = '#101010';
 const ROJO = '#F20D20';
@@ -30,10 +37,13 @@ export type PropsMapaViaje = {
   ruta: readonly Punto[] | null;
   /** Metros que faltan (para acercar el mapa al llegar). */
   metrosAlPunto: number | null;
+  /** Lo que dice el GPS: hacia dónde va (grados) y a qué velocidad (m/s). Rodando, manda sobre lo demás. */
+  curso?: { rumbo: number | null; velocidad: number | null } | null;
   /** El mapa sigue al conductor y gira con él. Si lo mueve con el dedo, deja de seguir. */
   siguiendo: boolean;
+  /** Cada vez que el conductor mueve el mapa con el dedo (también cuando ya no lo seguía). */
   alSoltar: () => void;
-  /** Lo que tapan el letrero de arriba y la hoja de abajo, en puntos: el conductor queda en medio. */
+  /** Lo que tapan el letrero de arriba y la hoja de abajo, en puntos: el conductor queda abajo, en lo libre. */
   margen: { arriba: number; abajo: number };
   etiquetas: { yo: string; punto: string };
 };
@@ -44,6 +54,17 @@ export type PropsMapaViaje = {
  * recogida en negro, el destino en rojo, iguales en Android y en iPhone) y la línea que FALTA (lo ya
  * recorrido se borra). El conductor es el isotipo de Divoox (C-MAPA-ISOTIPO) con una punta que dice
  * hacia dónde va. Android usa el mapa de Google; iPhone, el de Apple.
+ *
+ * C-MAPA-SIGUE-AL-CONDUCTOR y C-CONDUCTOR-ABAJO (21 dic 2026, Richard tras manejar con la app): la
+ * cámara llega a cada lectura en lo que tarda la siguiente (se mueve corrido, no a saltos), gira con
+ * el rumbo del GPS, y el conductor va abajo con la calle por delante, como en Google Maps. Mientras
+ * lo sigue, en Android el puntero es una vista fija sobre el mapa (el mapa se mueve debajo): así no
+ * salta entre lectura y lectura.
+ *
+ * C-PUNTERO-DE-NAVEGACION (21 dic 2026, orden de Richard: «si tiene que quitar el puntero mío con el
+ * logo… quítelo. Ponga el mapa original de Google»): manejando, el conductor es un puntero de
+ * navegación como el de Google Maps (una flecha en un disco blanco), no el isotipo. El isotipo sigue
+ * en los demás mapas (C-MAPA-ISOTIPO).
  */
 export function MapaViaje({
   yo,
@@ -51,6 +72,7 @@ export function MapaViaje({
   tipo,
   ruta,
   metrosAlPunto,
+  curso,
   siguiendo,
   alSoltar,
   margen,
@@ -58,6 +80,7 @@ export function MapaViaje({
 }: PropsMapaViaje) {
   const mapa = useRef<MapView>(null);
   const [listo, setListo] = useState(false);
+  const [alto, setAlto] = useState(0);
   // C-MAPA-DIA-NOCHE: de día o de noche. C-MAPA-GOOGLE-AL-MANEJAR: el mapa de Google, con edificios y
   // locales.
   const { coloresMapa, tema } = usePropsMapaDivoox(yo ?? punto, { manejo: true });
@@ -81,12 +104,19 @@ export function MapaViaje({
         ahora: yo,
         linea: restante,
         rumboAnterior: nav.rumbo,
+        rumboGps: curso?.rumbo,
+        velocidad: curso?.velocidad,
       }),
     });
   const rumbo = nav.rumbo;
   const lat = yo?.lat;
   const lng = yo?.lng;
 
+  // C-CONDUCTOR-ABAJO: dónde queda el conductor en el mapa libre y el margen que lo pone ahí.
+  const lugar = useMemo(
+    () => lugarDelConductor({ alto, arriba: margen.arriba, abajo: margen.abajo }),
+    [alto, margen.arriba, margen.abajo],
+  );
   const cerca = metrosAlPunto != null && metrosAlPunto <= METROS_ZOOM_LLEGANDO;
   const zoom = cerca ? ZOOM_LLEGANDO : ZOOM_MANEJANDO;
   useEffect(() => {
@@ -100,30 +130,39 @@ export function MapaViaje({
         zoom,
         altitude: altitudDeZoom(zoom),
       },
-      { duration: 700 },
+      { duration: MS_CAMARA_SIGUIENDO },
     );
-  }, [listo, siguiendo, lat, lng, rumbo, zoom, margen.arriba, margen.abajo]);
+  }, [listo, siguiendo, lat, lng, rumbo, zoom, lugar.margenArriba, margen.abajo]);
   // El rumbo con el que quedó la cámara: siguiendo, el del conductor; si movió el mapa, el de ese
   // momento (la punta se gira respecto de él, C-PUNTA-CON-EL-MAPA).
   const [rumboAlSoltar, setRumboAlSoltar] = useState(0);
   const rumboCamara = siguiendo ? rumbo : rumboAlSoltar;
+  // Cada toque avisa (reinicia la cuenta para volver a seguirlo), no más de dos veces por segundo.
+  const ultimoAviso = useRef(0);
   const soltar = () => {
-    if (!siguiendo) return;
-    setRumboAlSoltar(rumbo);
+    if (siguiendo) setRumboAlSoltar(rumbo);
+    else if (Date.now() - ultimoAviso.current < 500) return;
+    ultimoAviso.current = Date.now();
     alSoltar();
   };
 
   const relleno = useMemo(
-    () => ({ top: margen.arriba, right: 0, bottom: margen.abajo, left: 0 }),
-    [margen.arriba, margen.abajo],
+    () => ({ top: lugar.margenArriba, right: 0, bottom: margen.abajo, left: 0 }),
+    [lugar.margenArriba, margen.abajo],
   );
+  // En Android, mientras lo sigue, el puntero es una vista fija (el mapa se mueve debajo de ella).
+  const punteroFijo = Platform.OS === 'android' && siguiendo && listo && alto > 0 && yo != null;
   const centro = yo ?? punto;
   const colorPunto = tipo === 'destino' ? ROJO : NEGRO;
   // De noche la línea va en blanco (el negro no se vería sobre el mapa oscuro).
   const noche = tema === 'noche';
   const coordenadas = restante?.map((p) => ({ latitude: p.lat, longitude: p.lng })) ?? null;
   return (
-    <View style={{ flex: 1 }} testID="viaje-mapa">
+    <View
+      style={{ flex: 1 }}
+      testID="viaje-mapa"
+      onLayout={(ev) => setAlto(Math.round(ev.nativeEvent.layout.height))}
+    >
       <MapView
         ref={mapa}
         style={{ flex: 1 }}
@@ -161,13 +200,13 @@ export function MapaViaje({
             <Polyline
               coordinates={coordenadas}
               strokeColor={noche ? NEGRO : BLANCO}
-              strokeWidth={9}
+              strokeWidth={ANCHO_LINEA + 6}
               zIndex={1}
             />
             <Polyline
               coordinates={coordenadas}
               strokeColor={noche ? BLANCO : NEGRO}
-              strokeWidth={5}
+              strokeWidth={ANCHO_LINEA}
               zIndex={2}
             />
           </>
@@ -205,58 +244,95 @@ export function MapaViaje({
             <View style={{ width: 4, height: 10, backgroundColor: colorPunto }} />
           </View>
         </Marker>
-        {yo ? (
-          <>
-            {/* C-PUNTA-CON-EL-MAPA: la punta que dice hacia dónde va se gira respecto de la CÁMARA
-                (rumbo del conductor menos rumbo del mapa), así mira hacia adelante aunque el mapa esté
-                girado. En Android con `rotation` (sin `flat`: no giraba el marcador con el mapa y la
-                punta quedaba contra el norte); el mapa de Apple no gira marcadores, ahí se gira la vista. */}
-            <Marker
-              coordinate={{ latitude: yo.lat, longitude: yo.lng }}
-              anchor={{ x: 0.5, y: 0.5 }}
-              zIndex={9}
-              rotation={Platform.OS === 'android' ? rumbo - rumboCamara : 0}
-              tracksViewChanges={Platform.OS === 'ios' ? true : vista.seguir}
-              ref={marcador}
-              tappable={false}
+        {yo && !punteroFijo ? (
+          // C-PUNTA-CON-EL-MAPA: el puntero se gira respecto de la CÁMARA (rumbo del conductor menos
+          // rumbo del mapa), así mira hacia adelante aunque el mapa esté girado. En Android con
+          // `rotation` (sin `flat`, que no giraba con el mapa); el mapa de Apple no gira marcadores,
+          // ahí se gira la vista.
+          <Marker
+            coordinate={{ latitude: yo.lat, longitude: yo.lng }}
+            title={etiquetas.yo}
+            anchor={{ x: 0.5, y: 0.5 }}
+            zIndex={10}
+            rotation={Platform.OS === 'android' ? rumbo - rumboCamara : 0}
+            tracksViewChanges={Platform.OS === 'ios' ? true : vista.seguir}
+            ref={marcador}
+            tappable={false}
+          >
+            <View
+              style={{
+                transform:
+                  Platform.OS === 'ios' ? [{ rotate: `${rumbo - rumboCamara}deg` }] : undefined,
+              }}
             >
-              <View
-                style={{
-                  // C-ICONO-CHICO-AL-MANEJAR: la punta acompaña a la marca pequeña.
-                  width: 60,
-                  height: 60,
-                  alignItems: 'center',
-                  transform:
-                    Platform.OS === 'ios' ? [{ rotate: `${rumbo - rumboCamara}deg` }] : undefined,
-                }}
-              >
-                <View
-                  style={{
-                    width: 0,
-                    height: 0,
-                    borderLeftWidth: 8,
-                    borderRightWidth: 8,
-                    borderBottomWidth: 14,
-                    borderLeftColor: 'transparent',
-                    borderRightColor: 'transparent',
-                    borderBottomColor: NEGRO,
-                  }}
-                />
-              </View>
-            </Marker>
-            <Marker
-              coordinate={{ latitude: yo.lat, longitude: yo.lng }}
-              title={etiquetas.yo}
-              anchor={{ x: 0.5, y: 0.5 }}
-              zIndex={10}
-              tracksViewChanges={vista.seguir}
-              ref={marcador}
-            >
-              <MarcaIsotipo fuente={IMG.mascota} alCargar={vista.listo} chico />
-            </Marker>
-          </>
+              <PunteroNavegacion />
+            </View>
+          </Marker>
         ) : null}
       </MapView>
+      {punteroFijo ? (
+        <View
+          pointerEvents="none"
+          testID="viaje-mapa-puntero"
+          accessibilityLabel={etiquetas.yo}
+          style={{
+            position: 'absolute',
+            left: 0,
+            right: 0,
+            top: lugar.y - LADO_PUNTERO / 2,
+            alignItems: 'center',
+          }}
+        >
+          <PunteroNavegacion />
+        </View>
+      ) : null}
+    </View>
+  );
+}
+
+/** Lado del puntero de navegación (el disco blanco). */
+const LADO_PUNTERO = 54;
+
+/**
+ * C-PUNTERO-DE-NAVEGACION: el puntero del conductor manejando, como el de Google Maps: una flecha
+ * grande que mira hacia donde va, en un disco blanco con sombra. Azul petróleo, el color de Driver
+ * (C-ICONOS-POR-APP). Solo vistas: en Android el marcador lo fotografía sin esperar imágenes.
+ */
+function PunteroNavegacion() {
+  const triangulo = (ancho: number, largo: number, color: string) =>
+    ({
+      width: 0,
+      height: 0,
+      borderLeftWidth: ancho / 2,
+      borderRightWidth: ancho / 2,
+      borderBottomWidth: largo,
+      borderLeftColor: 'transparent',
+      borderRightColor: 'transparent',
+      borderBottomColor: color,
+    }) as const;
+  return (
+    <View
+      style={{
+        width: LADO_PUNTERO,
+        height: LADO_PUNTERO,
+        borderRadius: LADO_PUNTERO / 2,
+        backgroundColor: BLANCO,
+        alignItems: 'center',
+        justifyContent: 'center',
+        borderWidth: 1,
+        borderColor: '#D5D8DC',
+        shadowColor: '#000',
+        shadowOpacity: 0.3,
+        shadowRadius: 6,
+        shadowOffset: { width: 0, height: 2 },
+        elevation: 6,
+      }}
+    >
+      <View style={[triangulo(30, 32, DK.petroleo), { marginTop: -6 }]} />
+      {/* La muesca de abajo, como la flecha de navegación de Google. */}
+      <View
+        style={[triangulo(30, 9, BLANCO), { position: 'absolute', top: LADO_PUNTERO / 2 + 8 }]}
+      />
     </View>
   );
 }

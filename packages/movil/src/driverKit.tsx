@@ -77,10 +77,13 @@ export function HojaDriver({
   altoMaximo = '62%',
   asa,
   alMedir,
+  margenAbajo = 0,
 }: {
   children: ReactNode;
   testID?: string;
   altoMaximo?: `${number}%` | number;
+  /** El área segura de abajo, cuando la hoja llega al borde de la pantalla (sin menú debajo). */
+  margenAbajo?: number;
   /** C-ESPERA-EN-MAPA: lo que va en lugar de la rayita (el botón «Ver el mapa» que recoge la hoja). */
   asa?: ReactNode;
   /** C-ESPERA-EN-MAPA: el alto de la hoja, para que el mapa deje al conductor por encima de ella. */
@@ -120,7 +123,7 @@ export function HojaDriver({
       )}
       <ScrollView
         style={{ flexGrow: 0 }}
-        contentContainerStyle={{ paddingHorizontal: 18, paddingBottom: 18, gap: 12 }}
+        contentContainerStyle={{ paddingHorizontal: 18, paddingBottom: 18 + margenAbajo, gap: 12 }}
         keyboardShouldPersistTaps="handled"
       >
         {children}

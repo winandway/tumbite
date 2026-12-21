@@ -1,4 +1,10 @@
-import { abrirHojaInicio, dejarConectado, deslizar, esperarQuieto } from './deslizar';
+import {
+  abrirHojaInicio,
+  dejarConectado,
+  deslizar,
+  esperarQuieto,
+  irAPestanaDriver,
+} from './deslizar';
 import { execFileSync } from 'node:child_process';
 import { rutaSuperadmin } from './rutaSuperadmin';
 import { createHmac } from 'node:crypto';
@@ -1372,7 +1378,7 @@ for (const idioma of ['en', 'es'] as const) {
       await foto(cli, 'cliente-te-puede-gustar');
       // Calificar al cliente: el repartidor, en Cuenta › «Mis entregas», califica a quien recibió hoy
       // (C-REDISENO-DRIVER: la pestaña «Pedidos» pasó a esa fila de la Cuenta).
-      await rep.getByTestId('pestana-cuenta').click();
+      await irAPestanaDriver(rep, 'cuenta');
       await rep.getByTestId('cuenta-entregas').click();
       const calificarCliente = rep.getByTestId('calificar-cliente');
       await expect(calificarCliente).toBeVisible({ timeout: 20_000 });
@@ -1840,7 +1846,7 @@ for (const idioma of ['en', 'es'] as const) {
       await foto(rep, 'repartidor-retiro');
       // Calificaciones visibles y la campana real (como los grandes, 18 oct).
       // C-REDISENO-DRIVER: el perfil de antes está en Cuenta › «Vehículo y mis datos».
-      await rep.getByTestId('pestana-cuenta').click();
+      await irAPestanaDriver(rep, 'cuenta');
       await rep.getByTestId('cuenta-vehiculo').click();
       if (CAPTURAS) {
         await rep.getByText(/^(Documents|Documentos)$/).click();
@@ -1853,7 +1859,7 @@ for (const idioma of ['en', 'es'] as const) {
       await expect(rep.getByTestId('calificaciones')).toBeVisible({ timeout: 20_000 });
       await foto(rep, 'repartidor-calificaciones');
       // C-REDISENO-DRIVER: la campana es la pestaña «Avisos» de la barra de abajo.
-      await rep.getByTestId('pestana-avisos').click();
+      await irAPestanaDriver(rep, 'avisos');
       await expect(rep.getByTestId('avisos-repartidor')).toBeVisible({ timeout: 20_000 });
       await foto(rep, 'repartidor-avisos');
       const saldo = sql(

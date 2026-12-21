@@ -128,6 +128,7 @@ commit regenera este índice solo (C-CANDADOS-UN-ARCHIVO).
 - [C-BORRAR-SIN-CARRERA](docs/candados/C-BORRAR-SIN-CARRERA.md) · C-BORRAR-SIN-CARRERA · Al borrar la cuenta se ve «Tu cuenta quedó borrada», nunca «Tu sesión terminó» (2 dic 2026, Gerencia: prueba inestable de Merchant) — todos los países, las tres apps
 - [C-BOTON-EN-FILA](docs/candados/C-BOTON-EN-FILA.md) · C-BOTON-EN-FILA: un botón al lado de una casilla nunca parte su palabra (15 nov 2026, Richard lo vio en Driver para iPhone) — todos los países
 - [C-BOTON-SOBRE-BARRA](docs/candados/C-BOTON-SOBRE-BARRA.md) · C-BOTON-SOBRE-BARRA · La acción principal de cada hoja de Driver va fija arriba de la barra de abajo (27 nov 2026, encargo de Gerencia) — todos los países · app Driver
+- [C-BOTONES-SOBRE-LA-BARRA](docs/candados/C-BOTONES-SOBRE-LA-BARRA.md) · C-BOTONES-SOBRE-LA-BARRA · En Android ninguna ventana deja un botón debajo de la barra del sistema (21 dic 2026) — todos los países · apps Divoox, Driver y Merchant (Android) · necesita app nueva
 - [C-BS-EN-MANO](docs/candados/C-BS-EN-MANO.md) · C-BS-EN-MANO · Lo que se cobra en mano, en dólares y en bolívares con la tasa fijada (18 nov 2026) — Venezuela (en Estados Unidos no aplica)
 - [C-BS-REFERENCIA](docs/candados/C-BS-REFERENCIA.md) · C-BS-REFERENCIA · Bolívares de referencia con la tasa del equipo (13 nov 2026) — Venezuela
 - [C-BURBUJA-NO-TAPA](docs/candados/C-BURBUJA-NO-TAPA.md) · C-BURBUJA-NO-TAPA · La burbuja de ayuda no deja texto tapado (1 dic 2026, Gerencia) — todos los países
@@ -814,6 +815,7 @@ commit regenera este índice solo (C-CANDADOS-UN-ARCHIVO).
 - [C-MAPA-LEYENDA](docs/candados/C-MAPA-LEYENDA.md) · C-MAPA-LEYENDA y C-TIEMPO-HUMANO: quién es quién en el mapa en vivo, y el tiempo en la unidad que se entiende (16 nov 2026, Richard en la ficha del #B4290C) — todos los países
 - [C-MAPA-PANTALLA-LIMPIA](docs/candados/C-MAPA-PANTALLA-LIMPIA.md) · C-MAPA-PANTALLA-LIMPIA · El mapa de Google va sin botones de sobra y con los créditos intactos (15 nov 2026) — todos los países
 - [C-MAPA-SIEMPRE-CLARO](docs/candados/C-MAPA-SIEMPRE-CLARO.md) · C-MAPA-SIEMPRE-CLARO · El mapa sigue el tema de la app, nunca el modo oscuro del teléfono (18 nov 2026) — todos los países
+- [C-MAPA-SIGUE-AL-CONDUCTOR](docs/candados/C-MAPA-SIGUE-AL-CONDUCTOR.md) · C-MAPA-SIGUE-AL-CONDUCTOR · El mapa del viaje se mueve con el carro, vuelve solo y deja la pantalla libre (21 dic 2026) — todos los países · Driver · necesita app nueva
 - [C-MAPA-SIN-SENAL](docs/candados/C-MAPA-SIN-SENAL.md) · C-MAPA-SIN-SENAL y C-NAVEGAR-CON-SU-APP · el conductor no se pierde sin señal y «Cómo llegar» abre su app de mapas (6 dic 2026, Gerencia) — todos los países · Driver
 - [C-MAPA-VERDAD](docs/candados/C-MAPA-VERDAD.md) · C-MAPA-VERDAD — el mapa de la portada no dice «Live» donde no hay restaurantes (4 nov 2026) — todos los países
 - [C-MAPA-VIAJE-DRIVER](docs/candados/C-MAPA-VIAJE-DRIVER.md) · C-MAPA-VIAJE-DRIVER y C-MAPA-PRECIO-PEDIR · Mapa en la oferta, el viaje de Driver y el precio antes de pedir (18 nov 2026) — todos los países

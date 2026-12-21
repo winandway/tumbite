@@ -90,3 +90,25 @@ export async function esperarQuieto(l: Locator) {
     expect(b).toEqual(a);
   }).toPass({ timeout: 30_000 });
 }
+
+/**
+ * C-MENU-SE-ESCONDE-EN-ESPERA (21 dic 2026): en Driver, conectado y esperando con la hoja recogida,
+ * el menú de abajo está escondido; la flecha de la hoja lo trae. Va a la pestaña pedida esté o no
+ * escondido el menú (y aguanta el instante en que la pantalla todavía no sabe si está conectado).
+ */
+export async function irAPestanaDriver(p: Page, clave: string, timeout = 60_000) {
+  const pestana = p.getByTestId(`pestana-${clave}`);
+  const abrir = p.getByTestId('hoja-inicio-abrir');
+  await expect(async () => {
+    if (!(await pestana.isVisible()) && (await abrir.isVisible()))
+      await abrir.click({ timeout: 2_000 });
+    await pestana.click({ timeout: 2_000 });
+  }).toPass({ timeout });
+}
+
+/** El menú de abajo de Driver o, en plena espera, la flecha que lo trae: la pantalla ya cargó. */
+export async function menuDriverCargado(p: Page, timeout = 45_000) {
+  await expect(
+    p.getByTestId('pestana-cuenta').or(p.getByTestId('hoja-inicio-abrir')).first(),
+  ).toBeVisible({ timeout });
+}
