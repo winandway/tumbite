@@ -38,9 +38,11 @@ export type MotorCamila = {
       personas: number;
     }[];
   };
-  tickets: { abiertos: number; vencidos: number; libres: number };
-  casos: { abiertos: number; vencidos: number };
-  grupos: Record<string, number>;
+  conteos: {
+    tickets: { abiertos: number; vencidos: number; libres: number };
+    casos: { abiertos: number; vencidos: number };
+    grupos: Record<string, number>;
+  };
 };
 export function InteligenciaCamila({
   m,
@@ -57,10 +59,10 @@ export function InteligenciaCamila({
   const t = (es: string, ingles: string) => (en ? ingles : es);
   const d = m.datos;
   const indicadores = [
-    [m.tickets.abiertos, 'Tickets', 'Tickets'],
-    [m.tickets.libres, 'Sin asignar', 'Unassigned'],
-    [m.tickets.vencidos, 'Tickets sin actividad en 24 h', 'Tickets inactive for 24h'],
-    [m.casos.vencidos, 'Casos de más de 24 h', 'Cases over 24h'],
+    [m.conteos.tickets.abiertos, 'Tickets', 'Tickets'],
+    [m.conteos.tickets.libres, 'Sin asignar', 'Unassigned'],
+    [m.conteos.tickets.vencidos, 'Tickets sin actividad en 24 h', 'Tickets inactive for 24h'],
+    [m.conteos.casos.vencidos, 'Casos de más de 24 h', 'Cases over 24h'],
     [d.mensajes, 'Mensajes analizados', 'Messages analyzed'],
     [d.humanas, 'Respuestas del equipo', 'Team replies'],
     [d.activas, 'Soluciones aptas', 'Eligible solutions'],
@@ -99,7 +101,7 @@ export function InteligenciaCamila({
       </dl>
       <p>{d.canales.map((c) => c.canal + ' · ' + c.n).join('   ')}</p>
       <h4>{t('Cuentas que necesitan atención', 'Accounts needing attention')}</h4>
-      {Object.entries(m.grupos).map(([k, n]) => (
+      {Object.entries(m.conteos.grupos).map(([k, n]) => (
         <div key={k}>
           {grupoCamila(k, en)} · <strong>{n}</strong>
         </div>

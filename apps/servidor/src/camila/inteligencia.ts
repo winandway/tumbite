@@ -473,9 +473,7 @@ export async function tablero(db: D1Database) {
     vueltas: m.vueltas,
     procesando: m.datos.mensajes,
     datos: corte(m.publicado),
-    tickets,
-    casos,
-    grupos: Object.fromEntries(grupos),
+    conteos: { tickets, casos, grupos: Object.fromEntries(grupos) },
   };
 }
 export async function expediente(db: D1Database, usuario: string) {

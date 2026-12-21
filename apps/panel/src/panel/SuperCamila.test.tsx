@@ -104,9 +104,11 @@ function servidor(extra: Record<string, unknown> = {}) {
           fecha: '',
           vueltas: 0,
           procesando: 10,
-          tickets: { abiertos: 3, vencidos: 2, libres: 1 },
-          casos: { abiertos: 2, vencidos: 2 },
-          grupos: { ausencia: 1 },
+          conteos: {
+            tickets: { abiertos: 3, vencidos: 2, libres: 1 },
+            casos: { abiertos: 2, vencidos: 2 },
+            grupos: { ausencia: 1 },
+          },
           datos: {
             mensajes: 0,
             humanas: 0,
