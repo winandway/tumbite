@@ -21,6 +21,8 @@ import { mandarEnlaceVerificar } from './verificarCelularEnlace';
  *   de confirmar el correo, en un tono amable. Como mucho UNO cada 24 horas y TRES en total por
  *   comercio, nunca en su primera hora (tiene tiempo de hacerlo solo), nunca a cuentas internas, de
  *   prueba, de la zona de revisión de las tiendas ni a quien pidió la baja.
+ * Lecturas: una consulta por índice (`usuarios_rol_creado`) y, por comercio sin confirmar, su fila,
+ * su baja y sus recordatorios (una sola subconsulta). El candado de lecturas F2 lo cuenta.
  * Cada recordatorio deja UNA fila (canal `CANAL_RECORDATORIO`, con su número 1, 2 o 3); el WhatsApp deja
  * además la suya, con su estado de Meta.
  */
@@ -47,9 +49,9 @@ export const SQL_COMERCIO_POR_RECORDAR = `u.rol = 'restaurante' AND u.activo = 1
   AND NOT (COALESCE(u.es_prueba, 0) = 1 OR lower(u.correo) LIKE '%@windoce.com' OR lower(u.nombre) LIKE '%soporte%')
   AND COALESCE(u.zona_id, '') != '${ZONA_REVISION_TIENDAS}'
   AND NOT EXISTS (SELECT 1 FROM rezagados_bajas b WHERE b.usuario_id = u.id)
-  AND NOT EXISTS (SELECT 1 FROM rezagados_mensajes m WHERE m.usuario_id = u.id AND m.canal = '${CANAL_RECORDATORIO}'
-                    AND m.creado_en > datetime('now', '-${HORAS_ENTRE_RECORDATORIOS} hours'))
-  AND (SELECT COUNT(*) FROM rezagados_mensajes m WHERE m.usuario_id = u.id AND m.canal = '${CANAL_RECORDATORIO}') < ${MAX_RECORDATORIOS}`;
+  AND (SELECT COUNT(*) < ${MAX_RECORDATORIOS}
+              AND COALESCE(MAX(m.creado_en), '') <= datetime('now', '-${HORAS_ENTRE_RECORDATORIOS} hours')
+         FROM rezagados_mensajes m WHERE m.usuario_id = u.id AND m.canal = '${CANAL_RECORDATORIO}') = 1`;
 
 type Fila = {
   id: string;
@@ -58,7 +60,6 @@ type Fila = {
   idioma: string | null;
   tel_ok: number;
   correo_ok: number;
-  previos: number;
 };
 
 /** Lo que salió en un recordatorio. */
@@ -83,14 +84,16 @@ export async function recordarUnComercio(
   await db
     .prepare(
       `INSERT INTO rezagados_mensajes (id, usuario_id, paso, canal, origen, numero, estado, texto)
-       VALUES (?, ?, 'contactos', ?, ?, ?, 'enviando', ?)`,
+       VALUES (?, ?, 'contactos', ?, ?,
+         (SELECT COUNT(*) + 1 FROM rezagados_mensajes WHERE usuario_id = ? AND canal = ?), 'enviando', ?)`,
     )
     .bind(
       id,
       f.id,
       CANAL_RECORDATORIO,
       origen.slice(0, 120),
-      Number(f.previos) + 1,
+      f.id,
+      CANAL_RECORDATORIO,
       [faltaCelular ? 'celular' : null, faltaCorreo ? 'correo' : null].filter(Boolean).join(' y '),
     )
     .run();
@@ -141,8 +144,7 @@ export async function recordarContactosComercios(
   const { results } = await db
     .prepare(
       `SELECT u.id, u.nombre, u.correo, u.idioma,
-              u.telefono_verificado_en IS NOT NULL AS tel_ok, u.correo_confirmado_en IS NOT NULL AS correo_ok,
-              (SELECT COUNT(*) FROM rezagados_mensajes m WHERE m.usuario_id = u.id AND m.canal = '${CANAL_RECORDATORIO}') AS previos
+              u.telefono_verificado_en IS NOT NULL AS tel_ok, u.correo_confirmado_en IS NOT NULL AS correo_ok
          FROM usuarios u
         WHERE ${SQL_COMERCIO_POR_RECORDAR}
         ORDER BY u.creado_en DESC LIMIT ?`,
