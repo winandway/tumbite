@@ -12,15 +12,18 @@ const raiz = join(import.meta.dirname, '..', '..', '..');
 const leer = (r: string) => readFileSync(join(raiz, r), 'utf8');
 
 describe('C-MAPA-VIAJE-DRIVER: mapa en la oferta y en el viaje', () => {
-  it('el viaje: mapa con recogida, destino y conductor, debajo del precio, y sigue «Abrir navegación»', () => {
+  // C-VIAJE-MAPA-COMPLETO (20 dic 2026): el mapa del viaje ya no es una tarjeta debajo del precio: es
+  // la pantalla entera, con el conductor y SOLO el punto de la etapa. «Navegar» sigue, sobre el mapa.
+  it('el viaje: el mapa a pantalla completa con el conductor y el punto de la etapa, y sigue «Navegar»', () => {
     const v = leer('apps/repartidor/src/viajes/ViajeActivo.tsx');
-    expect(v).toMatch(/import \{ Mapa \} from '\.\.\/piezas\/Mapa'/);
-    const precio = v.indexOf('testID="viaje-precio"');
-    const mapa = v.indexOf('testID="viaje-mapa"');
-    expect(mapa).toBeGreaterThan(precio);
-    expect(v).toMatch(/<Mapa\s+yo=\{yo\}\s+restaurante=\{\{ lat: viaje\.origen_lat/);
-    expect(v).toMatch(/casa=\{\{ lat: viaje\.destino_lat/);
-    expect(v).toMatch(/texto=\{t\.navegar\}/);
+    expect(v).toMatch(/import \{ MapaViaje \} from '\.\.\/piezas\/MapaViaje'/);
+    expect(v).toMatch(/<MapaViaje\s+yo=\{yo\}\s+punto=\{punto\}\s+tipo=\{tipoPunto\}/);
+    expect(v).toMatch(/<BotonNavegarMapa\s+texto=\{tm\.navegar\}/);
+    expect(v).toMatch(/comoLlegar\(\{ lat: punto\.lat, lng: punto\.lng \}, idioma\)/);
+    const m = leer('apps/repartidor/src/piezas/MapaViaje.tsx');
+    expect(m).toContain('testID="viaje-mapa"');
+    // C-PUNTERO-DE-NAVEGACION (21 dic 2026, orden de Richard): el puntero de navegación, no el isotipo.
+    expect(m).toContain('<PunteroNavegacion />');
   });
 
   it('la oferta: mapa pequeño con la recogida y el destino', () => {

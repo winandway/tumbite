@@ -20,7 +20,7 @@ import {
   View,
   useWindowDimensions,
 } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { CameraView, useCameraPermissions } from 'expo-camera';
 import * as Location from 'expo-location';
 import {
@@ -130,6 +130,7 @@ import { CalificarCliente } from './grandes/CalificarCliente';
 import { MisViajesConductor } from './viajes/MisViajesConductor';
 import { type CierreViaje, cierreVigente, pantallaViaje } from './viajes/cierreViaje';
 import { ClientesFijos } from './viajes/ClientesFijos';
+import { faltaParaVolverASeguir, ritmoGpsAlFrente } from './viajes/navegacionLogica';
 import { ConfirmarTelefono } from './ConfirmarTelefono';
 import { InvitacionesEmpresa } from './flex/InvitacionesEmpresa';
 import { InvitacionesFlota } from './InvitacionesFlota';
@@ -234,7 +235,12 @@ import {
 import { cargaViva } from './cargaViva';
 import { pararAlarmaOferta } from './sonidoOferta';
 import { type SaldoEnRevision, textoSaldoEnRevision } from './billetera/saldoEnRevision';
-import { type RespuestaCierre, type ViajeConductor, ViajeActivo } from './viajes/ViajeActivo';
+import {
+  type RespuestaCierre,
+  type ViajeConductor,
+  ViajeActivo,
+  viajeEnMapa,
+} from './viajes/ViajeActivo';
 import {
   guardarViajeLocal,
   lecturaDe,
@@ -877,6 +883,8 @@ export function Inicio() {
   // C-BOTON-SOBRE-BARRA: la acción principal de la hoja va fija sobre la barra de abajo.
   const accionFija = useRegistroAccionFija();
   const [altoBarra, setAltoBarra] = useState(0);
+  // C-VIAJE-MAPA-COMPLETO: el viaje está en modo mapa (hoja corta): sin la barra de abajo.
+  const [viajeModoMapa, setViajeModoMapa] = useState(false);
   // C-UNA-HOJA-A-LA-VEZ: el aviso de IA espera a que «¿Dónde vives?» esté cerrada.
   const hojaLugar = useHojaLugar();
   // C-AVISOS-PARA-TODOS: la tarjeta «Activa los avisos» arriba del inicio y, al conectarse sin
@@ -961,6 +969,29 @@ export function Inicio() {
   }, [vista]);
   // Lo que flota arriba del mapa (escudo, ganancias, barra de activación): la hoja empieza debajo.
   const [altoArriba, setAltoArriba] = useState(72);
+  // C-ESPERA-EN-MAPA (Richard, 20 dic 2026): conectado y esperando, la hoja va recogida y manda el
+  // mapa. `era` recuerda si ya estaba esperando: cada espera nueva arranca recogida.
+  const [espera, setEspera] = useState({ era: false, abierta: false });
+  const [sigueInicio, setSigueInicio] = useState(true);
+  const [toqueMapaInicio, setToqueMapaInicio] = useState(0);
+  const margenAbajoInicio = useSafeAreaInsets().bottom;
+  // C-MAPA-VUELVE-A-SEGUIR: en la espera el mapa también vuelve solo a seguirlo (a los segundos de
+  // soltarlo y al regresar a la app).
+  useEffect(() => {
+    if (sigueInicio) return;
+    const reloj = setTimeout(
+      () => setSigueInicio(true),
+      faltaParaVolverASeguir(toqueMapaInicio, Date.now()),
+    );
+    return () => clearTimeout(reloj);
+  }, [sigueInicio, toqueMapaInicio]);
+  useEffect(() => {
+    const alVolver = AppState.addEventListener('change', (e) => {
+      if (e === 'active') setSigueInicio(true);
+    });
+    return () => alVolver.remove();
+  }, []);
+  const [altoHoja, setAltoHoja] = useState(0);
   // C-CAMPANA-SE-VACIA (23 nov 2026): el punto de la campana es lo que todavía no vio (lo cuenta el
   // servidor por cuenta); abrir «Avisos» lo deja en cero. Se lee al volver al inicio, nada más.
   const [campanaSinLeer, setCampanaSinLeer] = useState(0);
@@ -1197,6 +1228,10 @@ export function Inicio() {
   const ultimaLectura = useRef<Location.LocationObject | null>(null);
   // Dónde está ahora (para saber si ya llegó a la puerta y mostrar el botón de entregar).
   const [aqui, setAqui] = useState<{ lat: number; lng: number } | null>(null);
+  // C-MAPA-SIGUE-AL-CONDUCTOR: hacia dónde va y a qué velocidad, según el GPS (para girar el mapa).
+  const [curso, setCurso] = useState<{ rumbo: number | null; velocidad: number | null } | null>(
+    null,
+  );
   // C-MAPA-AL-ABRIR (17 dic 2026): el mapa del inicio abre en el acto con la última posición conocida
   // (la que guardó la app y, al instante, la del sistema) mientras el GPS da la lectura de verdad. SOLO
   // para dibujar el mapa: `aqui` sigue siendo lo que dio el GPS y nada que decida usa estos puntos.
@@ -1590,12 +1625,21 @@ export function Inicio() {
       cuerpo: tg.fondo.cuerpo,
       explicacion: tg.fondo.explicacion,
     });
+    // C-MAPA-SIGUE-AL-CONDUCTOR: con trabajo en curso la app abierta lee la posición cada segundo
+    // (el mapa se mueve con el carro); esperando, cada pocos segundos. Lo que se manda al servidor
+    // lo sigue decidiendo `tocaMandarSegunModo` (no escribe más por leer más seguido).
+    const ritmo = ritmoGpsAlFrente(modoGps === 'activo');
     void Location.watchPositionAsync(
-      { accuracy: Location.Accuracy.High, distanceInterval: 30, timeInterval: 10_000 },
+      {
+        accuracy: ritmo.navegacion ? Location.Accuracy.BestForNavigation : Location.Accuracy.High,
+        distanceInterval: ritmo.cadaMetros,
+        timeInterval: ritmo.cadaMs,
+      },
       (p) => {
         // Descontar también el tiempo en caché del sistema.
         ultimaLectura.current = marcarRecibida(p);
         setAqui({ lat: p.coords.latitude, lng: p.coords.longitude });
+        setCurso({ rumbo: p.coords.heading ?? null, velocidad: p.coords.speed ?? null });
         setPrecision(p.coords.accuracy ?? null);
         setGpsSimulado(p.mocked === true);
         void mandar(ultimaLectura.current);
@@ -1632,6 +1676,8 @@ export function Inicio() {
           (await ubicacionConLimite().then((x) => x && marcarRecibida(x))) ?? ultimaLectura.current;
         if (!vivo || !p) return;
         ultimaLectura.current = p;
+        // C-MAPA-VUELVE-A-SEGUIR: el mapa también recibe la posición de ahora (no la de cuando salió).
+        setAqui({ lat: p.coords.latitude, lng: p.coords.longitude });
         await mandar(p, true);
       })();
     });
@@ -2656,6 +2702,7 @@ export function Inicio() {
           oferta={ofertaViaje}
           idioma={idioma}
           yo={aqui}
+          pais={paisDelCodigoZona(estado?.zonaId)}
           alAceptar={() =>
             void accionViaje(`/datos/conductor/operaciones/${ofertaViaje.operacionId}/aceptar`)
           }
@@ -2710,7 +2757,14 @@ export function Inicio() {
     vista === 'agregar' ||
     vista === 'agregarCarga' ||
     vista === 'vehiculo';
-  const lienzo = (_pestana: string, cuerpo: ReactNode, sinScroll = false, blanco = false) => (
+  const lienzo = (
+    _pestana: string,
+    cuerpo: ReactNode,
+    sinScroll = false,
+    blanco = false,
+    // C-VIAJE-MAPA-COMPLETO: con el viaje en el mapa, la barra de abajo se esconde.
+    sinBarra = false,
+  ) => (
     <ZonaAccionFija registro={accionFija}>
       <SafeAreaView
         style={[e.fondo, { backgroundColor: blanco ? '#FFFFFF' : '#F6F6F6' }]}
@@ -2803,15 +2857,18 @@ export function Inicio() {
           {hojasVisibles}
         </View>
         {/* C-BOTON-SOBRE-BARRA: la acción principal de la hoja, fija arriba de la barra de abajo. */}
-        <AnclaAccionFija registro={accionFija} altoBarra={altoBarra} />
-        <BarraInferior
-          idioma={idioma}
-          activa={pestanaDeVista()}
-          alTocar={irAPestana}
-          sinLeer={campanaSinLeer}
-          alMedir={setAltoBarra}
-        />
+        <AnclaAccionFija registro={accionFija} altoBarra={sinBarra ? 0 : altoBarra} />
+        {sinBarra ? null : (
+          <BarraInferior
+            idioma={idioma}
+            activa={pestanaDeVista()}
+            alTocar={irAPestana}
+            sinLeer={campanaSinLeer}
+            alMedir={setAltoBarra}
+          />
+        )}
         <Modal
+          colorBarra="#000"
           presentationStyle="pageSheet"
           visible={escaneando}
           animationType="slide"
@@ -3303,7 +3360,10 @@ export function Inicio() {
     );
   // C-VIAJE-DIRECTO: el número que dicta al pasajero que ya está con él, y su QR.
   if (vista === 'miCodigo')
-    return lienzo('perfil', <MiCodigoPasajeros api={api} idioma={idioma} />);
+    return lienzo(
+      'perfil',
+      <MiCodigoPasajeros api={api} idioma={idioma} pais={paisDelCodigoZona(estado?.zonaId)} />,
+    );
   // C-REFERIDOS-CLIENTES-CONDUCTOR: su enlace y su QR para los pasajeros, y lo que lleva ganado.
   if (vista === 'invitaClientes')
     return lienzo('perfil', <InvitaClientes api={api} idioma={idioma} />);
@@ -3657,7 +3717,9 @@ export function Inicio() {
                 seccionPerfil === 'viajes',
                 td.misViajesDetalle,
               )}
-              {seccionPerfil === 'viajes' ? <MisViajesConductor /> : null}
+              {seccionPerfil === 'viajes' ? (
+                <MisViajesConductor pais={paisDelCodigoZona(estado?.zonaId)} />
+              ) : null}
               {fila(
                 idioma === 'en' ? 'Regular riders' : 'Clientes fijos',
                 () => setVista('clientesFijos'),
@@ -3767,23 +3829,16 @@ export function Inicio() {
   }
 
   // ───────── Divoox Moto (M4): el viaje en curso ocupa el inicio, como Uber Driver ─────────
-  if (viajeMostrado && vista === 'inicio')
+  if (viajeMostrado && vista === 'inicio') {
+    // C-VIAJE-MAPA-COMPLETO: mientras va a recoger, espera o lleva, la pantalla es el mapa (sin el
+    // desplazable del inicio); el cierre («Viaje terminado») sigue siendo una pantalla que se desplaza.
+    const enMapa = viajeEnMapa(viajeMostrado, cierreViaje);
     return lienzo(
       'inicio',
-      <View>
-        {/* C-SERVICIOS-CONECTADOS (pantalla 02): lleva un envío o un pasajero; lo demás en pausa. */}
-        {servicios.panel?.lleva ? (
-          <View style={{ paddingHorizontal: 16, paddingTop: 12, gap: 10 }}>
-            <AvisoLlevando
-              tipo={servicios.panel.lleva.tipo}
-              servicioId={servicios.panel.lleva.servicioId}
-              idioma={idioma}
-            />
-            <FranjaPausa panel={servicios.panel} idioma={idioma} />
-          </View>
-        ) : null}
+      <View style={enMapa ? { flex: 1 } : undefined}>
         <ViajeActivo
           key={viajeMostrado.id}
+          pais={paisDelCodigoZona(estado?.zonaId)}
           abrirChat={chatDelAviso}
           api={{
             // C-ENVIOS: la foto del paquete al recogerlo.
@@ -3827,6 +3882,24 @@ export function Inicio() {
           idioma={idioma}
           viaje={viajeMostrado}
           yo={aqui}
+          curso={curso}
+          alModoMapa={setViajeModoMapa}
+          avisos={
+            // C-SERVICIOS-CONECTADOS (pantalla 02): lleva un envío o un pasajero; lo demás en pausa.
+            // El aviso de «llevando» solo cuando ya lo lleva (antes decía «llevando» yendo a recoger).
+            servicios.panel?.lleva ? (
+              <View style={{ gap: 10 }}>
+                {viajeMostrado.estado === 'en_curso' ? (
+                  <AvisoLlevando
+                    tipo={servicios.panel.lleva.tipo}
+                    servicioId={servicios.panel.lleva.servicioId}
+                    idioma={idioma}
+                  />
+                ) : null}
+                <FranjaPausa panel={servicios.panel} idioma={idioma} />
+              </View>
+            ) : null
+          }
           alCambiar={() => void cargar()}
           cierre={cierreViaje}
           alCierre={setCierreViaje}
@@ -3839,7 +3912,11 @@ export function Inicio() {
         {/* C-CIERRE-VIAJE-QUEDA: sobre «Viaje terminado», la oferta nueva con su sonido (como Uber):
             la pinta el lienzo (hojasVisibles). */}
       </View>,
+      enMapa,
+      false,
+      enMapa && viajeModoMapa,
     );
+  }
 
   // ───────── Inicio: pedido activo (cabecera roja con distancia, mapa, progreso) o mapa con ofertas ─────────
   if (activo) {
@@ -4974,10 +5051,26 @@ export function Inicio() {
   // C-REGISTRO-TODO-EL-PAIS: el bloque de conectarse sin poder (registro incompleto o ciudad en
   // espera), con los textos de una sola pieza.
   const sinConectar = estadoSinConectar(idioma, { enEspera, registroIncompleto });
+  // C-ESPERA-EN-MAPA: «mientras que aparece una carrera… que se vea el mapa y que esto sea como una
+  // solapa ocultable». Solo en plena espera: en pausa, ocupado o llevando algo, la hoja de siempre.
+  const esperandoCarreras = Boolean(
+    servicios.panel &&
+    !servicios.panel.lleva &&
+    estado?.conectado &&
+    !estado.ocupadoEn &&
+    !estado.pausado &&
+    !activo,
+  );
+  if (espera.era !== esperandoCarreras) setEspera({ era: esperandoCarreras, abierta: false });
+  // Cada espera nueva vuelve a seguir al conductor (aunque antes hubiera movido el mapa con el dedo).
+  if (espera.era !== esperandoCarreras && !sigueInicio) setSigueInicio(true);
+  const hojaRecogida = esperandoCarreras && !espera.abierta;
   const panelInicio = servicios.panel ? (
     <PanelServiciosInicio
       panel={servicios.panel}
       idioma={idioma}
+      compacto={hojaRecogida}
+      alAbrir={() => setEspera({ era: true, abierta: true })}
       resumen={
         <ResumenDia
           idioma={idioma}
@@ -5005,7 +5098,16 @@ export function Inicio() {
       alAbrirFlex={() => setVista('miRuta')}
       alDesconectado={(id, nombre, texto) => setDesconectado({ id, nombre, texto })}
       debajo={mensajesInicio}
-      arriba={arribaInicio}
+      // Recogida, de «arriba» solo lo que le impide recibir carreras (los avisos apagados).
+      arriba={
+        hojaRecogida ? (
+          verAvisoAvisos ? (
+            <AvisoActivarAvisos app="repartidor" />
+          ) : null
+        ) : (
+          arribaInicio
+        )
+      }
       motivo={motivoInicio}
       motivoServicio={motivoConexion?.servicio}
       tituloEstado={sinConectar?.titulo}
@@ -5108,6 +5210,19 @@ export function Inicio() {
           alto={Math.max(alturaMapa, altoInicio)}
           etiquetas={etiquetasMapa}
           centroInicial={centroApertura}
+          manejando={
+            hojaRecogida
+              ? {
+                  arriba: altoArriba,
+                  abajo: altoHoja,
+                  siguiendo: sigueInicio,
+                  alSoltar: () => {
+                    setToqueMapaInicio(Date.now());
+                    setSigueInicio(false);
+                  },
+                }
+              : null
+          }
         />
       </View>
       <View
@@ -5153,7 +5268,50 @@ export function Inicio() {
         pointerEvents="box-none"
       >
         <View style={{ flex: 1 }} pointerEvents="none" />
-        <HojaDriver testID="hoja-inicio" altoMaximo="100%">
+        {/* C-ESPERA-EN-MAPA: movió el mapa con el dedo; un toque lo vuelve a centrar en él. */}
+        {hojaRecogida && !sigueInicio ? (
+          <AnchoDriver
+            estilo={{ alignItems: 'flex-end', paddingHorizontal: 12, paddingBottom: 12 }}
+          >
+            <BotonRedondoDriver
+              icono="locate"
+              etiqueta={ts.centrarMapa}
+              alTocar={() => setSigueInicio(true)}
+              testID="inicio-centrar"
+            />
+          </AnchoDriver>
+        ) : null}
+        <HojaDriver
+          testID="hoja-inicio"
+          altoMaximo="100%"
+          alMedir={setAltoHoja}
+          margenAbajo={hojaRecogida ? margenAbajoInicio : 0}
+          asa={
+            esperandoCarreras && espera.abierta ? (
+              <Pressable
+                onPress={() => {
+                  setEspera({ era: true, abierta: false });
+                  setSigueInicio(true);
+                }}
+                accessibilityRole="button"
+                accessibilityLabel={ts.verElMapa}
+                testID="hoja-inicio-cerrar"
+                style={{
+                  flexDirection: 'row',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  gap: 6,
+                  minHeight: 48,
+                }}
+              >
+                <Icono nombre="chevron-down" tamano={20} color="#101010" />
+                <Text style={{ fontWeight: '700', fontSize: 15, color: '#101010', flexShrink: 1 }}>
+                  {ts.verElMapa}
+                </Text>
+              </Pressable>
+            ) : undefined
+          }
+        >
           {servicios.panel ? null : (
             <EstadoConexionDriver
               conectado={Boolean(estado?.conectado)}
@@ -5166,12 +5324,14 @@ export function Inicio() {
           )}
           {panelInicio}
           {/* C-TUTORIALES-VIDEO: los banners del conductor (video, pantalla o guía); sin banners, nada. */}
-          <FranjaBanners
-            api={api}
-            idioma={idioma}
-            ciudad={estado?.zonaId ?? null}
-            alPantalla={(p) => (p === 'billetera' ? verBilletera() : irAPestana('ganancias'))}
-          />
+          {hojaRecogida ? null : (
+            <FranjaBanners
+              api={api}
+              idioma={idioma}
+              ciudad={estado?.zonaId ?? null}
+              alPantalla={(p) => (p === 'billetera' ? verBilletera() : irAPestana('ganancias'))}
+            />
+          )}
           {/* C-INICIO-CUENTA-CARGADA (2 dic 2026): marca sin tamaño que aparece cuando ya llegó todo lo
               que mueve la hoja (el estado, lo que le falta y sus papeles). Las pruebas la esperan antes
               de deslizar: si se desliza antes, la barra de activación empuja la hoja y el gesto cae en
@@ -5188,152 +5348,162 @@ export function Inicio() {
           ) : null}
           {/* C-AVISOS-WEB: en la versión web, la explicación del permiso al conectarse. */}
           <TarjetaAvisosWeb visible={Boolean(estado?.conectado)} />
-          {estado?.conectado && estado.ocupadoEn ? (
-            // C-OCUPADO-VISIBLE (BRF-1): ocupado en una ruta o un viaje, nunca «Buscando pedidos».
-            <View style={e.tarjeta} testID="ocupado-en-otra">
-              <Text style={{ color: '#666B73' }}>
-                {estado.ocupadoEn === 'ruta_flex' ? t.ocupadoRuta : t.ocupadoViaje}
-              </Text>
-            </View>
-          ) : estado?.vuelveTrasDias ? (
-            // Como «¡Qué bueno verte de nuevo!» de DoorDash al volver después de un tiempo.
-            <View style={e.tarjeta} testID="bienvenida">
-              <Text style={{ fontWeight: '800', fontSize: 16 }}>
-                {t.bienvenida(usuario?.nombre.split(' ')[0] ?? '')}
-              </Text>
-              <Text style={{ color: '#666B73', marginTop: 4 }}>{t.bienvenidaNivel}</Text>
-            </View>
-          ) : null}
-          {/* C-CONECTAR-DESLIZANDO: volver de la pausa trae ofertas: se desliza, nunca se toca.
+          {/* C-REGRESO-PASAJERO: es del momento (solo sale lejos de su ciudad): también recogida. */}
+          {hojaRecogida ? <RegresoACasa /> : null}
+          {hojaRecogida ? null : (
+            <>
+              {estado?.conectado && estado.ocupadoEn ? (
+                // C-OCUPADO-VISIBLE (BRF-1): ocupado en una ruta o un viaje, nunca «Buscando pedidos».
+                <View style={e.tarjeta} testID="ocupado-en-otra">
+                  <Text style={{ color: '#666B73' }}>
+                    {estado.ocupadoEn === 'ruta_flex' ? t.ocupadoRuta : t.ocupadoViaje}
+                  </Text>
+                </View>
+              ) : estado?.vuelveTrasDias ? (
+                // Como «¡Qué bueno verte de nuevo!» de DoorDash al volver después de un tiempo.
+                <View style={e.tarjeta} testID="bienvenida">
+                  <Text style={{ fontWeight: '800', fontSize: 16 }}>
+                    {t.bienvenida(usuario?.nombre.split(' ')[0] ?? '')}
+                  </Text>
+                  <Text style={{ color: '#666B73', marginTop: 4 }}>{t.bienvenidaNivel}</Text>
+                </View>
+              ) : null}
+              {/* C-CONECTAR-DESLIZANDO: volver de la pausa trae ofertas: se desliza, nunca se toca.
             Pausar (dejar de recibir) sigue siendo un botón. */}
-          {estado?.conectado && !activo && estado.pausado ? (
-            <Deslizador
-              variante="accion"
-              tono="exito"
-              texto={tg.pausa.deslizarReanudar}
-              accionLector={tg.pausa.reanudar}
-              confirmar={{ pregunta: tg.pausa.confirmarReanudar, si: tg.pausa.reanudar, no: ts.no }}
-              alConfirmar={() => accion('/datos/repartidor/pausar', { pausado: false })}
-              testID="reanudar-ofertas"
-            />
-          ) : estado?.conectado && !activo ? (
-            <Boton
-              texto={tg.pausa.pausar}
-              alTocar={() => void accion('/datos/repartidor/pausar', { pausado: true })}
-              secundario
-            />
-          ) : null}
-          {/* C-REGRESO-PASAJERO: tras un viaje largo, «Voy de regreso a <ciudad base>». */}
-          {estado?.conectado && !activo && !estado.ocupadoEn ? <RegresoACasa /> : null}
-          {estado?.reputacion ? (
-            <View style={e.tarjeta} testID="nivel-reputacion">
-              <Text style={{ fontWeight: '800' }}>
-                {t.nivel}: {new Map(Object.entries(t.niveles)).get(estado.reputacion.nivel)} ·{' '}
-                {estado.reputacion.puntaje.toFixed(1)} {t.deCien}
-              </Text>
-              {estado.reputacion.siguiente ? (
-                <Text style={{ color: '#666B73' }}>
-                  {t.faltan} {estado.reputacion.siguiente.faltan} {t.puntos} {t.para}{' '}
-                  {new Map(Object.entries(t.niveles)).get(estado.reputacion.siguiente.nivel)}
-                </Text>
-              ) : null}
-              {estado.reputacion.provisional ? (
-                <Text style={{ color: '#666B73' }}>{t.provisional}</Text>
-              ) : null}
-              <View
-                accessibilityRole="progressbar"
-                accessibilityValue={{
-                  min: 0,
-                  max: 100,
-                  now: Math.round(estado.reputacion.puntaje),
-                }}
-                style={{
-                  height: 8,
-                  borderRadius: 4,
-                  backgroundColor: '#E6E7EA',
-                  marginTop: 8,
-                  overflow: 'hidden',
-                }}
-              >
-                <View
-                  style={{
-                    width: `${Math.max(2, Math.round(estado.reputacion.puntaje))}%`,
-                    height: 8,
-                    borderRadius: 4,
-                    backgroundColor: C.exito,
+              {estado?.conectado && !activo && estado.pausado ? (
+                <Deslizador
+                  variante="accion"
+                  tono="exito"
+                  texto={tg.pausa.deslizarReanudar}
+                  accionLector={tg.pausa.reanudar}
+                  confirmar={{
+                    pregunta: tg.pausa.confirmarReanudar,
+                    si: tg.pausa.reanudar,
+                    no: ts.no,
                   }}
+                  alConfirmar={() => accion('/datos/repartidor/pausar', { pausado: false })}
+                  testID="reanudar-ofertas"
                 />
-              </View>
-            </View>
-          ) : null}
-          {estado?.reputacion ? <MiNivel api={api} idioma={idioma} /> : null}
-          {/* C-PUNTOS-POR-COMISION: los puntos (0,10 USD de comisión cada uno), el nivel, cuánto falta
+              ) : estado?.conectado && !activo ? (
+                <Boton
+                  texto={tg.pausa.pausar}
+                  alTocar={() => void accion('/datos/repartidor/pausar', { pausado: true })}
+                  secundario
+                />
+              ) : null}
+              {/* C-REGRESO-PASAJERO: tras un viaje largo, «Voy de regreso a <ciudad base>». */}
+              {estado?.conectado && !activo && !estado.ocupadoEn ? <RegresoACasa /> : null}
+              {estado?.reputacion ? (
+                <View style={e.tarjeta} testID="nivel-reputacion">
+                  <Text style={{ fontWeight: '800' }}>
+                    {t.nivel}: {new Map(Object.entries(t.niveles)).get(estado.reputacion.nivel)} ·{' '}
+                    {estado.reputacion.puntaje.toFixed(1)} {t.deCien}
+                  </Text>
+                  {estado.reputacion.siguiente ? (
+                    <Text style={{ color: '#666B73' }}>
+                      {t.faltan} {estado.reputacion.siguiente.faltan} {t.puntos} {t.para}{' '}
+                      {new Map(Object.entries(t.niveles)).get(estado.reputacion.siguiente.nivel)}
+                    </Text>
+                  ) : null}
+                  {estado.reputacion.provisional ? (
+                    <Text style={{ color: '#666B73' }}>{t.provisional}</Text>
+                  ) : null}
+                  <View
+                    accessibilityRole="progressbar"
+                    accessibilityValue={{
+                      min: 0,
+                      max: 100,
+                      now: Math.round(estado.reputacion.puntaje),
+                    }}
+                    style={{
+                      height: 8,
+                      borderRadius: 4,
+                      backgroundColor: '#E6E7EA',
+                      marginTop: 8,
+                      overflow: 'hidden',
+                    }}
+                  >
+                    <View
+                      style={{
+                        width: `${Math.max(2, Math.round(estado.reputacion.puntaje))}%`,
+                        height: 8,
+                        borderRadius: 4,
+                        backgroundColor: C.exito,
+                      }}
+                    />
+                  </View>
+                </View>
+              ) : null}
+              {estado?.reputacion ? <MiNivel api={api} idioma={idioma} /> : null}
+              {/* C-PUNTOS-POR-COMISION: los puntos (0,10 USD de comisión cada uno), el nivel, cuánto falta
               y el premio del siguiente hito. Siempre a la vista, también con el puntaje de calidad. */}
-          {estado && (
-            <View style={e.tarjeta} testID="tus-puntos">
-              <Text style={{ color: '#666B73', fontWeight: '600' }}>{t.tusPuntos}</Text>
-              <Text style={{ fontSize: 28, fontWeight: '800' }}>
-                {miles(estado.puntos, idioma)} {t.puntos}
-              </Text>
-              <Text style={{ fontWeight: '800' }}>
-                {t.nivel}: {enIdioma({ es: estado.nivel.es, en: estado.nivel.en }, idioma)}
-              </Text>
-              {estado.nivel.siguiente ? (
-                <Text style={{ color: '#666B73' }}>
-                  {t.faltan} {miles(estado.nivel.siguiente.faltan, idioma)} {t.puntos} {t.para}{' '}
-                  {enIdioma(
-                    { es: estado.nivel.siguiente.es, en: estado.nivel.siguiente.en },
-                    idioma,
+              {estado && (
+                <View style={e.tarjeta} testID="tus-puntos">
+                  <Text style={{ color: '#666B73', fontWeight: '600' }}>{t.tusPuntos}</Text>
+                  <Text style={{ fontSize: 28, fontWeight: '800' }}>
+                    {miles(estado.puntos, idioma)} {t.puntos}
+                  </Text>
+                  <Text style={{ fontWeight: '800' }}>
+                    {t.nivel}: {enIdioma({ es: estado.nivel.es, en: estado.nivel.en }, idioma)}
+                  </Text>
+                  {estado.nivel.siguiente ? (
+                    <Text style={{ color: '#666B73' }}>
+                      {t.faltan} {miles(estado.nivel.siguiente.faltan, idioma)} {t.puntos} {t.para}{' '}
+                      {enIdioma(
+                        { es: estado.nivel.siguiente.es, en: estado.nivel.siguiente.en },
+                        idioma,
+                      )}
+                      {estado.nivel.siguiente.premioCentavos
+                        ? ` · ${t.premioDe} ${formatearMonto(estado.nivel.siguiente.premioCentavos, 'USD', idioma)}`
+                        : ''}
+                    </Text>
+                  ) : (
+                    <Text style={{ color: '#666B73' }}>{t.nivelMaximo}</Text>
                   )}
-                  {estado.nivel.siguiente.premioCentavos
-                    ? ` · ${t.premioDe} ${formatearMonto(estado.nivel.siguiente.premioCentavos, 'USD', idioma)}`
-                    : ''}
-                </Text>
-              ) : (
-                <Text style={{ color: '#666B73' }}>{t.nivelMaximo}</Text>
+                  {/* Barra de avance al siguiente nivel, en verde: cada carrera es un paso hacia adelante. */}
+                  <View
+                    accessibilityRole="progressbar"
+                    accessibilityValue={{
+                      min: 0,
+                      max: 100,
+                      now: Math.round(estado.nivel.avance * 100),
+                    }}
+                    style={{
+                      height: 8,
+                      borderRadius: 4,
+                      backgroundColor: '#E6E7EA',
+                      marginTop: 8,
+                      overflow: 'hidden',
+                    }}
+                  >
+                    <View
+                      style={{
+                        width: `${Math.max(2, Math.round(estado.nivel.avance * 100))}%`,
+                        height: 8,
+                        borderRadius: 4,
+                        backgroundColor: C.exito,
+                      }}
+                    />
+                  </View>
+                  <Text style={{ color: '#666B73', fontSize: 12, marginTop: 6 }}>{t.unPunto}</Text>
+                </View>
               )}
-              {/* Barra de avance al siguiente nivel, en verde: cada carrera es un paso hacia adelante. */}
-              <View
-                accessibilityRole="progressbar"
-                accessibilityValue={{
-                  min: 0,
-                  max: 100,
-                  now: Math.round(estado.nivel.avance * 100),
-                }}
-                style={{
-                  height: 8,
-                  borderRadius: 4,
-                  backgroundColor: '#E6E7EA',
-                  marginTop: 8,
-                  overflow: 'hidden',
-                }}
-              >
-                <View
-                  style={{
-                    width: `${Math.max(2, Math.round(estado.nivel.avance * 100))}%`,
-                    height: 8,
-                    borderRadius: 4,
-                    backgroundColor: C.exito,
-                  }}
-                />
-              </View>
-              <Text style={{ color: '#666B73', fontSize: 12, marginTop: 6 }}>{t.unPunto}</Text>
-            </View>
-          )}
-          {billetera && (
-            <Pressable
-              onPress={() => verBilletera()}
-              accessibilityRole="link"
-              style={[e.tarjeta, { backgroundColor: C.secundario }]}
-            >
-              <Text style={{ color: '#BDBDBD', fontWeight: '600' }}>{t.saldo}</Text>
-              <Text style={{ color: '#FFFFFF', fontSize: 28, fontWeight: '800' }}>
-                {formatearMonto(billetera.saldo, 'USD', idioma)}
-              </Text>
-              <Text style={{ color: '#FFFFFF', textDecorationLine: 'underline', marginTop: 4 }}>
-                {t.verBilletera}
-              </Text>
-            </Pressable>
+              {billetera && (
+                <Pressable
+                  onPress={() => verBilletera()}
+                  accessibilityRole="link"
+                  style={[e.tarjeta, { backgroundColor: C.secundario }]}
+                >
+                  <Text style={{ color: '#BDBDBD', fontWeight: '600' }}>{t.saldo}</Text>
+                  <Text style={{ color: '#FFFFFF', fontSize: 28, fontWeight: '800' }}>
+                    {formatearMonto(billetera.saldo, 'USD', idioma)}
+                  </Text>
+                  <Text style={{ color: '#FFFFFF', textDecorationLine: 'underline', marginTop: 4 }}>
+                    {t.verBilletera}
+                  </Text>
+                </Pressable>
+              )}
+            </>
           )}
         </HojaDriver>
       </View>
@@ -5358,5 +5528,9 @@ export function Inicio() {
     </View>,
     true,
     true,
+    // C-MENU-SE-ESCONDE-EN-ESPERA (21 dic 2026, Richard: «entre más espacio quede, mucho mejor»):
+    // conectado y esperando, con la hoja recogida, el menú de abajo se esconde y el mapa gana ese
+    // espacio. La flecha de la hoja lo abre todo: la hoja completa y el menú.
+    hojaRecogida,
   );
 }

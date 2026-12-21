@@ -34,7 +34,7 @@ export function BarraInferior({
   const t = textosDriver(idioma).nav;
   const abajo = useSafeAreaInsets().bottom;
   return (
-    <View style={{ backgroundColor: DK.blanco, paddingBottom: abajo }}>
+    <View testID="barra-inferior" style={{ backgroundColor: DK.blanco, paddingBottom: abajo }}>
       <View onLayout={(ev) => alMedir?.(Math.round(ev.nativeEvent.layout.height))}>
         <BarraPestanas
           activa={activa}

@@ -136,6 +136,10 @@ test('un viaje en Carro de punta a punta: código sin casco (es)', async ({ brow
   );
   const pr = await ctx.newPage();
   await pr.goto('/driver');
+  // C-VIAJE-MAPA-COMPLETO: la pantalla es el mapa; el código se escribe en su pantalla completa.
+  await expect(pr.getByTestId('viaje-mapa')).toBeVisible({ timeout: 30_000 });
+  await pr.screenshot({ path: join(RAIZ, 'docs', 'capturas', 'carro-driver-espera-es.png') });
+  await pr.getByTestId('viaje-escribir-codigo').click();
   const codigo = pr.getByTestId('viaje-pin');
   await expect(codigo).toBeVisible({ timeout: 30_000 });
   await expect(pr.getByTestId('viaje-casco')).toHaveCount(0);

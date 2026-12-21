@@ -128,6 +128,7 @@ export function FotosDelPedido({
         )}
       </View>
       <Modal
+        colorBarra="rgba(0,0,0,0.92)"
         visible={grande != null}
         transparent
         animationType="fade"

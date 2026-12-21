@@ -35,9 +35,10 @@ describe('C-REDISENO-DRIVER: las pantallas clave usan las piezas nuevas', () => 
       '<BotonRedondoDriver',
       '<PildoraGanancias',
       '<BarraActivacionDriver',
-      '<HojaDriver testID="hoja-inicio"',
     ])
       expect(inicio, pieza).toContain(pieza);
+    // C-ESPERA-EN-MAPA: la hoja ahora lleva su asa y se mide (va en varios renglones).
+    expect(inicio).toMatch(/<HojaDriver\s+testID="hoja-inicio"/);
     expect(inicio).toContain('testID="escudo-seguridad"');
     // Sin la cabecera vieja con menú de hamburguesa y logo.
     expect(i).not.toMatch(/<CabeceraDriver\s/);

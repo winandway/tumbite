@@ -79,13 +79,15 @@ describe('el lector de <MontoEnMano>', () => {
 
 describe('C-PRECIO-PROTAGONISTA: el monto a cobrar en Driver, tan visible como el PIN', () => {
   it('la cifra grande de la pieza es en negrita y no más chica que el PIN de Driver', () => {
+    // C-VIAJE-MAPA-COMPLETO (20 dic 2026): el código de Driver se escribe en su pantalla completa
+    // (`PantallaCodigo`), la misma para el del pasajero y el de entrega.
     const viaje = leer('apps/repartidor/src/viajes/ViajeActivo.tsx');
-    const tamanosPin = ['viaje-pin', 'envio-pin-entrega'].map((id) => {
-      const bloque = viaje.slice(viaje.indexOf(`testID="${id}"`)).slice(0, 700);
-      const m = /fontSize: (\d+)/.exec(bloque);
-      expect(m, `no encontré la letra del PIN ${id}`).toBeTruthy();
-      return Number(m?.[1]);
-    });
+    for (const id of ['viaje-pin', 'envio-pin-entrega'])
+      expect(viaje).toContain(`testIDEntrada="${id}"`);
+    const codigo = leer('apps/repartidor/src/viajes/PantallaViajeMapa.tsx');
+    const m = /LETRA_CODIGO = (\d+)/.exec(codigo);
+    expect(m, 'no encontré la letra del código').toBeTruthy();
+    const tamanosPin = [Number(m?.[1])];
     const grande = /fontSize: grande \? (\d+)/.exec(pieza);
     expect(Number(grande?.[1])).toBeGreaterThanOrEqual(Math.max(...tamanosPin));
     expect(pieza).toMatch(/fontWeight: grande \? '800'/);

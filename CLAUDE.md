@@ -134,6 +134,18 @@ Las reglas globales de Richard aplican; estas se suman.
 - `docs/ROADMAP-DIVOOX.md` se ejecuta de corrido, etapa por etapa, sin pedir permiso entre puntos. Cada función: REA, ficha, prueba en rojo, construir, publicar.
 - Lo que solo puede hacer Richard se agrega a su lista (`PENDIENTES.md`, 👤) en el momento y se sigue con lo demás.
 
+## CADA ACTUALIZACIÓN RENUEVA LAS CAPTURAS DE LA TIENDA (REGLA PRINCIPAL, Richard, 20 dic 2026)
+
+> Sus palabras: _«cada vez que se actualiza la aplicación, las pantallas nuevas se tienen que poner, entonces también quitar las pantallas viejas del Play Store… colocar el máximo que deja de pantallas… las pantallas completas, sin tantas letras por los lados, sino como son, sin marketing que cargue… para que cuando alguien las abra, se le abra completo en su pantalla y la aprecie más»_.
+
+- Cada versión que cambia pantallas lleva, en el mismo trabajo, las capturas nuevas de la ficha de Google Play (y de la App Store): se quitan las viejas y se ponen las nuevas. Una ficha que muestra pantallas que la app ya no tiene está sin terminar.
+- Siempre el máximo que deja la tienda: ocho capturas de celular por idioma en Google Play. Lo nuevo va primero.
+- A pantalla completa, la pantalla real tal cual: sin marco, sin títulos, sin texto a los lados y sin adornos. Salen de la app real (emulador o teléfono), nunca de una maqueta.
+- Cada idioma con sus ejemplos (C-CAPTURAS-POR-IDIOMA): en español una ciudad de habla hispana; en inglés una ciudad de Estados Unidos, con dólares y millas.
+- Tamaño que acepta Google: el lado largo no pasa del doble del corto (por ejemplo 1080 × 2160) y PNG sin transparencia.
+- Las capturas van en la misma edición que la versión (`CAPTURAS=<carpeta>` en `scripts/tiendas/publicar-google-play.mjs`). Si la versión ya está en revisión, no se toca la ficha (C-PLAY-NO-CANCELAR): las capturas quedan listas y se suben apenas Google apruebe.
+- Siguen el APTO del auditor de tiendas y las capturas sin datos reales.
+
 ## CADA ACTUALIZACIÓN DE LAS APPS SE SUBE A GOOGLE PLAY (Richard, 29 oct 2026)
 
 > Sus palabras: _«cada que hagas una actualización, pasar esa actualización directo a Google… cuando ellos verifiquen, toda esa cola de actualizaciones va a valer para ellos»_.

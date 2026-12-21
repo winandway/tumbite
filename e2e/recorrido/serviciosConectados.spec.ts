@@ -1,4 +1,4 @@
-import { deslizar, tocarPulgar } from './deslizar';
+import { abrirHojaInicio, deslizar, irAPestanaDriver, tocarPulgar } from './deslizar';
 import { textosServicios } from '../../apps/repartidor/src/servicios/textos';
 import { type Page, expect, test } from './fixtures';
 import { sqlLocal, sqlLocalTexto } from './sqlLocal';
@@ -220,6 +220,14 @@ for (const idioma of ['es', 'en'] as const)
     // Estado 1: la tarjeta tinta con el radar y los tres conectados en verde.
     const estado = p.getByTestId('estado-servicios');
     await expect(estado).toContainText(t.conectadoA(3), { timeout: 60_000 });
+    // C-ESPERA-EN-MAPA: esperando carreras manda el mapa; la hoja va recogida (el estado y
+    // desconectarse) y los servicios quedan en la solapa.
+    await expect(p.getByTestId('espera-en-mapa')).toBeVisible();
+    await expect(p.getByTestId('servicio-comida')).toHaveCount(0);
+    await expect(p.getByTestId('desconectarme-pulgar')).toBeVisible();
+    await p.waitForTimeout(500);
+    await foto('esperando-en-mapa');
+    await abrirHojaInicio(p);
     await expect(estado).toContainText(t.esperando);
     for (const s of ['comida', 'envios', 'moto'])
       await expect(p.getByTestId(`servicio-${s}`)).toBeVisible();
@@ -300,6 +308,8 @@ for (const idioma of ['es', 'en'] as const)
     await expect(estado).toContainText(t.conectadoA(3), { timeout: 20_000 });
 
     // Agregar Carro con pasajero: lo ya verificado en verde y solo lo que falta para el carro.
+    // (Cada espera nueva arranca con la hoja recogida: se abre la solapa otra vez.)
+    await abrirHojaInicio(p);
     await p.getByTestId('servicio-carro').click();
     const agregar = p.getByTestId('agregar-servicio');
     await expect(agregar).toBeVisible({ timeout: 20_000 });
@@ -321,7 +331,7 @@ for (const idioma of ['es', 'en'] as const)
     await expect(estado).toBeVisible({ timeout: 20_000 });
 
     // Perfil en acordeón: Mi vehículo → Mi moto con sus papeles; Documentos compartidos.
-    await p.getByTestId('pestana-cuenta').click();
+    await irAPestanaDriver(p, 'cuenta');
     await p.getByTestId('cuenta-vehiculo').click();
     await expect(p.getByTestId('perfil-acordeon')).toBeVisible({ timeout: 20_000 });
     await p.getByTestId('seccion-vehiculo').click();

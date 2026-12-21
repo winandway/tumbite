@@ -223,6 +223,35 @@ export type TemaMapa = 'dia' | 'noche';
 export const estiloMapaDe = (tema: TemaMapa): ReglaEstiloMapa[] =>
   tema === 'noche' ? ESTILO_MAPA_NOCHE : ESTILO_MAPA_DIA;
 
+/**
+ * C-MAPA-GOOGLE-AL-MANEJAR (Richard, 21 dic 2026; todos los países): el estilo de los mapas de manejo
+ * de Driver (esperando carreras y en el viaje). Sus palabras, con su Android en la mano: «yo sigo sin
+ * ver el mapa en 3D… usted tiene seleccionado un mapa plano». El estilo de siempre apaga edificios y
+ * locales; al manejar hacen falta para ubicarse.
+ * - De día: ninguna regla. Es el mapa de Google como viene, con edificios en relieve y locales.
+ * - De noche: la noche de Divoox (Google no trae mapa oscuro sin estilo), sin las reglas que apagan
+ *   los locales y sus íconos, y con sus nombres en un gris que se lee sobre el fondo oscuro.
+ * No toca el estilo de la web ni el de los demás mapas de las apps.
+ */
+export const estiloMapaManejoDe = (tema: TemaMapa): ReglaEstiloMapa[] =>
+  tema === 'noche'
+    ? [
+        ...ESTILO_MAPA_NOCHE.filter(
+          (r) =>
+            !r.stylers.some((s) => s.visibility === 'off') ||
+            !(
+              r.featureType?.startsWith('poi') ||
+              (!r.featureType && r.elementType === 'labels.icon')
+            ),
+        ),
+        {
+          featureType: 'poi',
+          elementType: 'labels.text.fill',
+          stylers: [{ color: PALETA_MAPA_NOCHE.textoFuerte }],
+        },
+      ]
+    : [];
+
 /** El color de fondo mientras el mapa carga (el de la tierra del tema). */
 export const fondoMapaDe = (tema: TemaMapa): string =>
   (tema === 'noche' ? PALETA_MAPA_NOCHE : PALETA_MAPA_DIA).tierra;

@@ -237,6 +237,7 @@ export function LlamadaPorApp({
         />
       ) : null}
       <Modal
+        colorBarra={C.secundario}
         visible={abierta}
         transparent={false}
         animationType="fade"

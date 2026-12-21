@@ -138,9 +138,16 @@ describe('Driver usa la ruta en el viaje activo y el mapa la dibuja', () => {
     const iSalida = viaje.indexOf("if ((viaje.estado === 'terminado'");
     expect(iGancho).toBeGreaterThan(0);
     expect(iGancho).toBeLessThan(iSalida);
-    expect(viaje).toContain('ruta={rutaMapa}');
+    // C-VIAJE-MAPA-COMPLETO (20 dic 2026): la línea va al mapa de pantalla completa.
+    expect(viaje).toContain('ruta={rutaCalles.linea}');
     // Mientras llega la línea por calles: la recta del conductor a donde va, no recogida → destino.
-    expect(viaje).toMatch(/const rutaMapa = rutaCalles \?\? \(yo \? \[yo, punto\] : null\)/);
+    const mapaViaje = readFileSync(
+      join(import.meta.dirname, '..', 'piezas', 'MapaViaje.tsx'),
+      'utf8',
+    );
+    expect(mapaViaje).toMatch(
+      /ruta && ruta\.length >= 2 \? recortarRuta\(ruta, yo\) : yo \? \[yo, punto\] : null/,
+    );
   });
   it('el mapa dibuja la ruta dada y, sin ella, la de siempre', () => {
     expect(mapa).toMatch(/rutaDada \?\? \(restaurante && casa \? \[restaurante, casa\] : null\)/);
