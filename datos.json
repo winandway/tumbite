@@ -1,8 +1,8 @@
 {
-  "actualizado": "2026-12-20 23:00",
+  "actualizado": "2026-12-20 23:40",
   "version": "fe71f3f",
   "ahora": "20 dic: Driver estrenó pantalla para manejar y ya está en Google Play. La versión 0.1.139 se publicó la misma noche: conectado y sin carrera se ve el mapa grande, inclinado, que sigue al conductor; en el viaje el mapa ocupa toda la pantalla, con un letrero que dice a dónde va y cuánto falta. Encima va la 0.1.145, en revisión de Google desde las 10:53 p. m., con tres arreglos de esa pantalla y las capturas nuevas de la ficha.",
-  "proximo": "Cuando Google apruebe la 0.1.145: confirmarla publicada. Después, iPhone con las mismas pantallas, mover el escudo que tapa el logo del mapa, la distancia por país en la app del cliente, el relieve de edificios en Android y la propuesta del carrito como marca del conductor.",
+  "proximo": "Cuando Google apruebe la 0.1.145: confirmarla publicada y subir la 0.1.147, que ya está compilada y probada. Después, iPhone con las mismas pantallas, mover el escudo que tapa el logo del mapa, la distancia por país en la app del cliente, el relieve de edificios en Android y la propuesta del carrito como marca del conductor.",
   "esperando": [
     {
       "prioridad": "media",
@@ -591,6 +591,11 @@
     }
   ],
   "bitacora": [
+    {
+      "fecha": "2026-12-20",
+      "titulo": "Driver: lista la versión que deja iniciar sin código cuando el pasajero confirma",
+      "texto": "Todos los países, app Driver. El arreglo del código que no coincide (el pasajero toca «Ya estoy con mi conductor» y el conductor desliza para iniciar, sin código) se llevó a la pantalla nueva del viaje, la del mapa a pantalla completa. Se probó con un viaje completo en el sitio de pruebas: llegada, confirmación del pasajero, aviso en verde, inicio sin código y cobro. La versión 0.1.147 quedó compilada y con el visto bueno del auditor de tiendas. Sube a Google Play apenas se publiquen la 0.1.145 de Driver y la versión de la app del cliente que trae ese botón, para no cancelar ninguna revisión."
+    },
     {
       "fecha": "2026-12-20",
       "titulo": "Driver: la pantalla nueva ya está en la tienda, con sus capturas nuevas en camino",
