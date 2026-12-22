@@ -64,3 +64,66 @@ describe('C-FLEX-SEGUIMIENTO-PLUS · página pública', () => {
     expect(teselas[4]!.url).toMatch(/^https:\/\/tile\.openstreetmap\.org\/15\/\d+\/\d+\.png$/);
   });
 });
+
+/** C-FLEX-COMPRADOR (21 dic 2026): la página invita a seguir el paquete en la app Divoox. */
+describe('C-FLEX-COMPRADOR · invitación a la app en el seguimiento', () => {
+  const enCamino = {
+    codigo: 'DVXABCDEFGHJK',
+    estado: 'en_transito',
+    final: false,
+    eventos: [{ tipo: 'en_transito', creadoEn: '2026-11-13 14:00:00' }],
+    llegadaEstimada: null,
+    paradasAntes: 0,
+    cerca: null,
+    entrega: null,
+  };
+  const agente = (ua: string, toques = 0) => {
+    vi.stubGlobal('navigator', { ...navigator, userAgent: ua, maxTouchPoints: toques });
+  };
+  beforeEach(() => localStorage.clear());
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
+  });
+
+  it('sin entregar y en Android: la tarjeta con el botón de Google Play', async () => {
+    agente(
+      'Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 Chrome/131 Mobile Safari/537.36',
+      5,
+    );
+    servidor(enCamino);
+    render(<Seguimiento codigo="DVXABCDEFGHJK" idioma="es" />);
+    const tarjeta = await screen.findByTestId('seguimiento-app');
+    expect(tarjeta).toHaveTextContent('Sigue tu paquete con la app Divoox');
+    const boton = screen.getByRole('link', { name: /Descarga Divoox en Google Play/ });
+    expect(boton.getAttribute('href')).toMatch(/play\.google\.com/);
+  });
+
+  it('con el paquete entregado no se invita a la app', async () => {
+    agente(
+      'Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 Chrome/131 Mobile Safari/537.36',
+      5,
+    );
+    servidor({
+      ...enCamino,
+      estado: 'entregado',
+      final: true,
+      paradasAntes: null,
+      entrega: { lugar: 'puerta', fotoEnEnlace: true, entregadoEn: '2026-11-13 15:12:00' },
+    });
+    render(<Seguimiento codigo="DVXABCDEFGHJK" idioma="en" />);
+    expect(await screen.findByText('At the door')).toBeInTheDocument();
+    expect(screen.queryByTestId('seguimiento-app')).toBeNull();
+  });
+
+  it('en iPhone no se invita (C-IPHONE-SOLO-VIAJES: la app del iPhone es solo de viajes)', async () => {
+    agente(
+      'Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 Version/18.1 Mobile/15E148 Safari/604.1',
+      5,
+    );
+    servidor(enCamino);
+    render(<Seguimiento codigo="DVXABCDEFGHJK" idioma="es" />);
+    expect(await screen.findByText('Eres la próxima parada.')).toBeInTheDocument();
+    expect(screen.queryByTestId('seguimiento-app')).toBeNull();
+  });
+});

@@ -83,8 +83,13 @@ export function ChatPedido({
   elegirFoto,
   ruta,
   nombreOtro,
+  titulo,
+  cerrado,
 }: {
   pedidoId: string;
+  /** C-FLEX-COMPRADOR: el título y el aviso de cerrado propios (el chat de un paquete). */
+  titulo?: string;
+  cerrado?: string;
   /**
    * C-CHAT-VIAJE: el chat de un viaje usa la misma pieza con su ruta (`/datos/viajes/<id>`). Sin
    * ella, la del pedido de Comida.
@@ -97,12 +102,17 @@ export function ChatPedido({
 }) {
   const { api, idioma } = useSesion();
   const raiz = ruta ?? `/datos/pedidos/${pedidoId}`;
-  const t = enIdioma(T, idioma);
+  const base = enIdioma(T, idioma);
+  const t = { ...base, titulo: titulo ?? base.titulo, cerrado: cerrado ?? base.cerrado };
   const [mensajes, setMensajes] = useState<Mensaje[]>([]);
   const [abierto, setAbierto] = useState(true);
   // C-MODERACION: si quien mira bloqueó a la otra persona (sus mensajes ya no llegan).
   const [bloqueaste, setBloqueaste] = useState(false);
   const esViaje = Boolean(ruta?.startsWith('/datos/viajes/'));
+  // C-FLEX-COMPRADOR: el chat del paquete con su conductor (la misma pieza, con su ruta). Marca
+  // «visto» como el del viaje; reportar y bloquear son del chat de pedidos y viajes.
+  const esPaquete = Boolean(ruta?.startsWith('/datos/v1/flex/comprador/'));
+  const marcaVisto = esViaje || esPaquete;
   const tipoMensaje = esViaje ? 'mensaje_viaje' : 'mensaje_pedido';
   const viajeId = esViaje ? ruta?.split('/')[3] : undefined;
   const [texto, setTexto] = useState('');
@@ -127,9 +137,9 @@ export function ChatPedido({
         setMensajes((m) => unirMensajes(m, r.mensajes));
         // C-CHAT-VIAJE-LLEGA: con el chat del viaje abierto, lo que llegó ya está visto (una escritura
         // en el servidor, y solo si avanza). La ficha del viaje deja el número en cero.
-        if (esViaje && r.mensajes.some((x) => !x.mio)) vistoPendiente.current = true;
+        if (marcaVisto && r.mensajes.some((x) => !x.mio)) vistoPendiente.current = true;
       }
-      if (esViaje && vistoPendiente.current) {
+      if (marcaVisto && vistoPendiente.current) {
         vistoPendiente.current = false;
         void api
           .pedir('POST', `${raiz}/mensajes/visto?hasta=${ultimo.current}`, {})
@@ -142,7 +152,7 @@ export function ChatPedido({
       /* la siguiente consulta lo intenta otra vez (cada vez más espaciada) */
       return false;
     }
-  }, [api, raiz, esViaje]);
+  }, [api, raiz, marcaVisto]);
 
   // C-SESION-TERMINADA: cada 4 s; si falla, espera cada vez más.
   useSondeo(cargar, 4000);
@@ -191,7 +201,7 @@ export function ChatPedido({
         }}
       >
         <Text style={{ fontWeight: '700', flexShrink: 1 }}>{t.titulo}</Text>
-        {abierto && !bloqueaste ? (
+        {abierto && !bloqueaste && !esPaquete ? (
           <MenuBloquear
             pedidoId={esViaje ? undefined : pedidoId}
             viajeId={viajeId}
@@ -241,7 +251,7 @@ export function ChatPedido({
                 <Text style={{ color: item.mio ? '#fff' : C.secundario }}>{item.texto}</Text>
               )}
               {/* C-MODERACION: cada mensaje de la otra persona se puede reportar. */}
-              {!item.mio ? <BotonReportar tipo={tipoMensaje} id={item.id} /> : null}
+              {!item.mio && !esPaquete ? <BotonReportar tipo={tipoMensaje} id={item.id} /> : null}
             </View>
           )}
         />
