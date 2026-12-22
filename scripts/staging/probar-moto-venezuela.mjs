@@ -216,12 +216,10 @@ async function hacerViaje(v, comisionEsperada) {
   );
   ok(await paso(v.id, 'llegue'), 'llegué');
   const vista = ok(await pasajero('GET', `/datos/viajes/${v.id}`), 'el pasajero ve su viaje').viaje;
-  exigir(/^\d{4}$/.test(vista.pin ?? ''), 'el pasajero no ve su código');
-  exigir(
-    (await paso(v.id, 'iniciar', { pin: vista.pin === '0000' ? '1111' : '0000' })).estado === 409,
-    'un código equivocado no debe iniciar',
-  );
-  ok(await paso(v.id, 'iniciar', { pin: vista.pin }), 'iniciar con el código');
+  // C-VIAJE-SIN-PIN: el pasajero no encendió su código: el viaje nace sin él («Llegué» y «Ya tengo
+  // al pasajero»). El caso con código lo cubre probar-moto.mjs.
+  exigir(!vista.pin && vista.pinRequerido === false, 'el viaje de Moto nació con código');
+  ok(await paso(v.id, 'iniciar', { conPasajero: false }), 'ya tengo al pasajero');
   return { antes, comision, vista };
 }
 
@@ -346,7 +344,7 @@ async function viajeConSaldo(metodoPago) {
     (vista.enMano?.monto ?? 0) === p.resto,
     `${metodoPago}: el pasajero ve ${vista.enMano?.monto ?? 0} en mano (debía ${p.resto})`,
   );
-  ok(await paso(p.v.id, 'iniciar', { pin: vista.pin }), 'iniciar con el código');
+  ok(await paso(p.v.id, 'iniciar', { conPasajero: false }), 'ya tengo al pasajero');
   if (metodoPago === 'pago_movil')
     ok(await paso(p.v.id, 'pago-movil', { recibido: true, referencia: '000000' }), 'sí me llegó');
   const fin = ok(await paso(p.v.id, 'terminar'), `terminar con saldo + ${metodoPago}`);
@@ -513,7 +511,7 @@ async function viajeDividido(conSaldo, frenado) {
       vista.partes?.efectivo?.monto === p.resto - parte,
     `${nombre}: el pasajero no ve las dos partes (${JSON.stringify(vista.partes)})`,
   );
-  ok(await paso(p.v.id, 'iniciar', { pin: vista.pin }), 'iniciar con el código');
+  ok(await paso(p.v.id, 'iniciar', { conPasajero: false }), 'ya tengo al pasajero');
   ok(
     await paso(p.v.id, 'pago-movil', { recibido: true, referencia: '000000' }),
     'sí me llegó el Pago Móvil',

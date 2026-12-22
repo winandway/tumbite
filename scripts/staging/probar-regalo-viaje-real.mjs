@@ -116,10 +116,12 @@ async function hastaEnCurso(cupon) {
   const acepto = await paso(id, 'aceptar');
   exigir(acepto.estado === 200, `aceptar (${cupon}): ${acepto.estado} ${acepto.d.error ?? ''}`);
   exigir((await paso(id, 'llegue')).estado === 200, 'llegué');
-  const pin = (await pedir('GET', '/datos/viajes/actual', undefined, comoCliente)).d.viaje?.pin;
-  exigir(/^\d{4}$/.test(pin ?? ''), 'el viaje con regalo no muestra su código de inicio');
-  exigir((await paso(id, 'iniciar')).estado !== 200, 'un viaje con regalo empezó sin código');
-  exigir((await paso(id, 'iniciar', { pin })).estado === 200, 'iniciar con el código');
+  // C-VIAJE-SIN-PIN (21 dic 2026): el regalo ya no obliga el código; lo cuida el viaje real
+  // (C-REGALO-VIAJE-REAL) y el aviso «No estoy en el vehículo». El viaje nace sin código.
+  const vista = (await pedir('GET', '/datos/viajes/actual', undefined, comoCliente)).d.viaje;
+  exigir(!vista?.pin && vista?.pinRequerido === false, 'el viaje con regalo nació con código');
+  const inicio = await paso(id, 'iniciar', { conPasajero: false });
+  exigir(inicio.estado === 200, `ya tengo al pasajero: ${inicio.estado} ${inicio.d.error ?? ''}`);
   return { id, total: c.total, regalo: c.regalo.monto, distanciaM: c.distanciaM };
 }
 
