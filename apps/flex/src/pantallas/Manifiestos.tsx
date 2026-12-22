@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { almacenNavegador, enIdioma, useBorrador } from '@tumbite/compartido';
+import { almacenNavegador, enIdiomaFlex, useBorrador } from '@tumbite/compartido';
 import { Enlace } from '../../../panel/src/Enlace';
 import { ir } from '../../../panel/src/ruta';
 import { Campo } from '../../../panel/src/panel/CampoClave';
@@ -23,7 +23,7 @@ import {
  * lo que llegó, lo que falta y lo que sobró.
  */
 
-const T = {
+export const TEXTOS_MANIFIESTOS = {
   es: {
     titulo: 'Manifiestos de carga',
     ayuda:
@@ -157,7 +157,70 @@ const T = {
         : `Close receiving for ${n}?`,
     cargando: 'Loading…',
   },
+  zh: {
+    titulo: '货运舱单',
+    ayuda:
+      '为每票货物建立装载清单（从中国发往委内瑞拉的集散中心，或在两个集散中心之间调拨）。将 PDF 或 CSV 发给货代公司；货物到达后，逐件扫描面单完成到货接收。',
+    nuevo: '新建舱单',
+    nombre: '名称（例如：1 月 12 日 深圳集装箱）',
+    tipo: '类型',
+    tipos: { origen: '到达集散中心的货物', troncal: '集散中心间调拨' } as Record<string, string>,
+    centroOrigen: '始发集散中心',
+    centroDestino: '目的集散中心',
+    referencia: '提单号（BL 或 AWB，选填）',
+    transportista: '承运商或货代公司（选填）',
+    bultos: '件数或袋数（选填）',
+    crear: '创建舱单',
+    sinManifiestos: '暂无舱单。',
+    elegir: '请选择…',
+    estados: { abierto: '待发运', en_camino: '运输中', recibido: '已到货' } as Record<
+      string,
+      string
+    >,
+    conteo: (total: number, recibidos: number, faltan: number, sobrantes: number) =>
+      [
+        `共 ${total.toLocaleString('zh-CN')} 件`,
+        `已收 ${recibidos.toLocaleString('zh-CN')} 件`,
+        `缺少 ${faltan.toLocaleString('zh-CN')} 件`,
+        `多出 ${sobrantes.toLocaleString('zh-CN')} 件`,
+      ].join(' · '),
+    abrir: (n: string) => `打开 ${n}`,
+    volver: '返回舱单列表',
+    agregar: '添加包裹',
+    deImportacion: '从导入记录添加',
+    bulto: '件号或袋号（选填）',
+    agregarImportacion: '添加该导入记录中的包裹',
+    porCodigo: '或输入、粘贴运单号（每行一个）',
+    agregarCodigos: '添加这些运单号',
+    agregados: (n: number) => `已添加 ${n.toLocaleString('zh-CN')} 个包裹。`,
+    enviar: (n: string) => `将 ${n} 标记为已发运`,
+    confirmarEnviar: (n: string, total: number) =>
+      `确定将 ${n}（共 ${total} 个包裹）标记为已发运吗？发运后将无法再添加包裹。`,
+    bajarPdf: '舱单 PDF',
+    bajarCsv: '供货代使用的 CSV',
+    etiquetas: '本舱单的面单（4×6 PDF）',
+    preparando: '准备中…',
+    recibir: '集散中心到货接收',
+    recibirAyuda: '用扫码枪或摄像头逐件扫描面单（也可输入单号后按回车）。',
+    codigo: '面单号',
+    resultado: {
+      recibido: '已接收',
+      ya_recibido: '此前已接收',
+      sobrante: '多出：属于其他舱单',
+      desconocido: '不属于本公司',
+    } as Record<string, string>,
+    faltan: '缺少',
+    sobrantes: '多出',
+    nadaFalta: '货物齐全，无缺件。',
+    cerrar: (n: string) => `结束 ${n} 的到货接收`,
+    confirmarCerrar: (n: string, faltan: number) =>
+      faltan
+        ? `确定结束 ${n} 的到货接收吗？仍有 ${faltan} 个包裹未到。`
+        : `确定结束 ${n} 的到货接收吗？`,
+    cargando: '加载中…',
+  },
 };
+const T = TEXTOS_MANIFIESTOS;
 
 type Manifiesto = DatosManifiesto & {
   centroOrigenId: string | null;
@@ -178,7 +241,7 @@ function Error_({ error }: { error: string }) {
 }
 
 export function Manifiestos({ ctx }: { ctx: Contexto }) {
-  const t = enIdioma(T, ctx.idioma);
+  const t = enIdiomaFlex(T, ctx.idioma);
   const { empresa, raiz } = ctx;
   const [lista, setLista] = useState<Manifiesto[] | null>(null);
   const [centros, setCentros] = useState<Centro[]>([]);
@@ -353,7 +416,7 @@ type Escaneo = {
 };
 
 export function DetalleManifiesto({ ctx, id }: { ctx: Contexto; id: string }) {
-  const t = enIdioma(T, ctx.idioma);
+  const t = enIdiomaFlex(T, ctx.idioma);
   const { empresa, raiz } = ctx;
   const ruta = `${BASE_FLEX}/empresas/${empresa.id}/manifiestos/${id}`;
   const [ficha, setFicha] = useState<Ficha | null>(null);
@@ -465,7 +528,15 @@ export function DetalleManifiesto({ ctx, id }: { ctx: Contexto; id: string }) {
           onClick={() =>
             void hacer('pdf', async () => {
               const paquetes = await traerPaquetesManifiesto(BASE_FLEX, empresa.id, m.id);
-              const bytes = await pdfManifiesto(m, empresa.nombre, paquetes, await logoEtiqueta());
+              // C-FLEX-IDIOMA-CHINO: en chino, cada título suma el chino como tercer idioma.
+              const bytes = await pdfManifiesto(
+                m,
+                empresa.nombre,
+                paquetes,
+                await logoEtiqueta(),
+                undefined,
+                ctx.idioma,
+              );
               bajarPdf(bytes, nombreArchivo('pdf'));
             })
           }
@@ -479,7 +550,11 @@ export function DetalleManifiesto({ ctx, id }: { ctx: Contexto; id: string }) {
           onClick={() =>
             void hacer('csv', async () => {
               const paquetes = await traerPaquetesManifiesto(BASE_FLEX, empresa.id, m.id);
-              bajarTexto(csvManifiesto(paquetes), nombreArchivo('csv'), 'text/csv;charset=utf-8');
+              bajarTexto(
+                csvManifiesto(paquetes, ctx.idioma),
+                nombreArchivo('csv'),
+                'text/csv;charset=utf-8',
+              );
             })
           }
         >

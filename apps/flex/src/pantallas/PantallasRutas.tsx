@@ -4,8 +4,9 @@ import { useCallback, useEffect, useState } from 'react';
 import {
   ErrorApi,
   almacenNavegador,
-  enIdioma,
+  enIdiomaFlex,
   formatearMonto,
+  idiomaBase,
   montoEscrito,
   perfilFlex,
   useBorrador,
@@ -365,7 +366,9 @@ export function DetalleRutaOperativa({ ctx, rutaId }: { ctx: Contexto; rutaId: s
       {r.pagoBloque != null ? (
         <p>
           {t.pagoBloque}:{' '}
-          <strong>{formatearMonto(r.pagoBloque, r.moneda ?? empresa.moneda, ctx.idioma)}</strong>
+          <strong>
+            {formatearMonto(r.pagoBloque, r.moneda ?? empresa.moneda, idiomaBase(ctx.idioma))}
+          </strong>
         </p>
       ) : null}
       {r.ubicacion ? (
@@ -693,7 +696,7 @@ export function DetalleRutaOperativa({ ctx, rutaId }: { ctx: Contexto; rutaId: s
   );
 }
 
-const TEXTOS_CAJA = {
+export const TEXTOS_CAJA = {
   es: {
     titulo: 'Caja de la ruta',
     ayuda:
@@ -728,6 +731,22 @@ const TEXTOS_CAJA = {
     tuTasa: 'Your rate today (Bs per dollar)',
     guardarTasa: 'Save rate',
   },
+  zh: {
+    titulo: '线路现金',
+    ayuda: '司机在派送时代收的款项。司机在集散中心将现金交给您后，请标记为已收款。',
+    cobrado: '已代收',
+    efectivo: '司机手中的现金',
+    porCobrar: '待代收运单',
+    recibir: '我已收到现金',
+    recibido: '现金已收讫，记录已保存在公司历史中。',
+    nada: '无',
+    enDolares: '折合美元合计',
+    tasa: (t: string, f: string, oficial: boolean, hoy: boolean) =>
+      `${oficial ? '委内瑞拉央行（BCV）官方' : '贵公司'}汇率：1 美元兑 ${t} 玻利瓦尔，日期 ${f}${hoy ? '' : '（最新可用汇率）'}。`,
+    sinTasa: '暂无当日汇率，请在下方填写贵公司的汇率。',
+    tuTasa: '今日汇率（1 美元兑玻利瓦尔）',
+    guardarTasa: '保存汇率',
+  },
 };
 
 type TotalesCaja = {
@@ -741,7 +760,7 @@ type TotalesCaja = {
 /** Fase 6 (C-FLEX-COBRO, Venezuela): lo cobrado en la ruta y el «recibí el efectivo». */
 function CajaRuta({ ctx, rutaId, cambio }: { ctx: Contexto; rutaId: string; cambio: number }) {
   const { empresa } = ctx;
-  const tc = enIdioma(TEXTOS_CAJA, ctx.idioma);
+  const tc = enIdiomaFlex(TEXTOS_CAJA, ctx.idioma);
   const [tot, setTot] = useState<TotalesCaja | null>(null);
   const [aviso, setAviso] = useState('');
   const [error, setError] = useState('');
@@ -760,7 +779,7 @@ function CajaRuta({ ctx, rutaId, cambio }: { ctx: Contexto; rutaId: string; camb
   if (!tot) return error ? <p role="alert">{error}</p> : null;
   const montos = (m: Record<string, number>) =>
     Object.entries(m)
-      .map(([moneda, monto]) => formatearMonto(monto, moneda, ctx.idioma))
+      .map(([moneda, monto]) => formatearMonto(monto, moneda, idiomaBase(ctx.idioma)))
       .join(' · ') || tc.nada;
   const hayEfectivo = Object.keys(tot.cobrado).length > 0;
   const puede =
@@ -811,7 +830,7 @@ function CajaRuta({ ctx, rutaId, cambio }: { ctx: Contexto; rutaId: string; camb
         {tot.enDolares != null ? (
           <li className="super-tarjeta">
             <span>{tc.enDolares}</span>
-            <strong>{formatearMonto(tot.enDolares, 'USD', ctx.idioma)}</strong>
+            <strong>{formatearMonto(tot.enDolares, 'USD', idiomaBase(ctx.idioma))}</strong>
           </li>
         ) : null}
       </ul>
@@ -819,9 +838,12 @@ function CajaRuta({ ctx, rutaId, cambio }: { ctx: Contexto; rutaId: string; camb
       <p className="pista" data-testid="tasa-del-dia">
         {tot.tasa
           ? tc.tasa(
-              tot.tasa.tasa.toLocaleString(ctx.idioma === 'es' ? 'es-VE' : 'en-US', {
-                maximumFractionDigits: 4,
-              }),
+              tot.tasa.tasa.toLocaleString(
+                enIdiomaFlex({ es: 'es-VE', en: 'en-US', zh: 'zh-CN' }, ctx.idioma),
+                {
+                  maximumFractionDigits: 4,
+                },
+              ),
               tot.tasa.fecha,
               tot.tasa.fuente === 'bcv',
               tot.tasa.deHoy,

@@ -11,6 +11,11 @@ describe('C-FLEX-RUTA-CALLES · panel', () => {
     expect(textoDuracion(2880)).toBe('48 minutos');
     expect(textoDuracion(5400)).toBe('1 hora y 30 minutos');
     expect(textoDuracion(5400, 'en')).toBe('1 hour and 30 minutes');
+    // C-FLEX-IDIOMA-CHINO
+    expect(textoKm(18_250, 'zh')).toBe('18.3');
+    expect(textoDuracion(2880, 'zh')).toBe('48 分钟');
+    expect(textoDuracion(5400, 'zh')).toBe('1 小时 30 分钟');
+    expect(textoDuracion(3600, 'zh')).toBe('1 小时');
   });
 
   it('«Llegada estimada» numera las paradas una sola vez (la lista ya va numerada)', () => {

@@ -8,7 +8,9 @@ import {
   almacenNavegador,
   barrasCode128,
   correoEjemplo,
-  enIdioma,
+  enIdiomaFlex,
+  idiomaBase,
+  localeFlex,
   formatearMonto,
   perfilFlex,
   useBorrador,
@@ -242,8 +244,8 @@ const INICIAL_ENVIO = {
   cobroMoneda: 'USD',
 };
 
-/** Campos nuevos del destinatario (Fase 5), en los dos idiomas. */
-const CAMPOS_DESTINATARIO = {
+/** Campos nuevos del destinatario (Fase 5), en español, inglés y chino (C-FLEX-IDIOMA-CHINO). */
+export const TEXTOS_DESTINATARIO = {
   es: {
     correo: 'Correo del destinatario (opcional)',
     documento: 'Cédula o RIF del destinatario',
@@ -318,6 +320,41 @@ const CAMPOS_DESTINATARIO = {
     referenciaPago: 'Reference',
     cobrar: 'COLLECT',
   },
+  zh: {
+    correo: '收件人邮箱（选填）',
+    documento: '收件人身份证件号或税号',
+    referencias: '地址参照物',
+    referenciasEj: '面包店对面的蓝色房子',
+    ayudaApp:
+      '我们会通过电话或邮箱在 Divoox 中匹配收件人：如已安装 App，包裹送达时位置已自动定位。',
+    entrega: '派送方式',
+    domicilio: '送货上门（编入线路派送）',
+    punto: '在下方所选集散中心自提（5 个工作日内）',
+    encuentro: '在途中约定地点交付（加油站、收费站、广场）',
+    puntoEncuentro: '约定地点名称',
+    puntoEncuentroEj: '深圳北站加油站',
+    puntoEncuentroAyuda: '选择地址或标记精确位置：司机到达时会通知收件人。',
+    direccionPunto: '集散中心自提',
+    cobro: '货到付款金额（选填）',
+    cobroAyuda: '司机在交付前收款并登记。如已付款，请留空。',
+    moneda: '收款币种',
+    cobroTitulo: '货到付款',
+    cobroEstados: {
+      pendiente: '待收款',
+      cobrado: '司机已收款',
+      liquidado: '集散中心已入账',
+    } as Record<string, string>,
+    metodos: {
+      efectivo_usd: '美元现金',
+      efectivo_ves: '玻利瓦尔现金',
+      pago_movil: '移动支付（Pago Móvil）',
+      transferencia: '银行转账',
+      zelle: 'Zelle',
+      punto_venta: '刷卡终端',
+    } as Record<string, string>,
+    referenciaPago: '交易参考号',
+    cobrar: '代收货款',
+  },
 };
 
 /** «25.00» o «25,00» → 2500 (0 si está vacío o no es un monto). */
@@ -328,20 +365,24 @@ function montoCentavos(texto: string): number {
 
 /** Fase 6: el cobro contra entrega en el detalle del envío. */
 function CobroDelEnvio({ cobro, idioma }: { cobro: CobroEnvio; idioma: Contexto['idioma'] }) {
-  const cd = enIdioma(CAMPOS_DESTINATARIO, idioma);
+  const cd = enIdiomaFlex(TEXTOS_DESTINATARIO, idioma);
   return (
     <div className="flex-cobro" data-testid="cobro-envio">
       <h2>{cd.cobroTitulo}</h2>
       <p>
-        <strong>{formatearMonto(cobro.monto, cobro.moneda, idioma)}</strong> ·{' '}
+        <strong>{formatearMonto(cobro.monto, cobro.moneda, idiomaBase(idioma))}</strong> ·{' '}
         <span className={cobro.estado === 'pendiente' ? 'insignia' : 'insignia insignia-aprobado'}>
           {cd.cobroEstados[cobro.estado] ?? cobro.estado}
         </span>
       </p>
       {cobro.metodo && cobro.montoRecibido != null ? (
         <p>
-          {formatearMonto(cobro.montoRecibido, cobro.monedaRecibida ?? cobro.moneda, idioma)} ·{' '}
-          {cd.metodos[cobro.metodo] ?? cobro.metodo}
+          {formatearMonto(
+            cobro.montoRecibido,
+            cobro.monedaRecibida ?? cobro.moneda,
+            idiomaBase(idioma),
+          )}{' '}
+          · {cd.metodos[cobro.metodo] ?? cobro.metodo}
           {cobro.referencia ? ` · ${cd.referenciaPago} ${cobro.referencia}` : ''}
         </p>
       ) : null}
@@ -351,7 +392,7 @@ function CobroDelEnvio({ cobro, idioma }: { cobro: CobroEnvio; idioma: Contexto[
 
 export function NuevoEnvio({ ctx }: { ctx: Contexto }) {
   const { t, empresa, raiz } = ctx;
-  const cd = enIdioma(CAMPOS_DESTINATARIO, ctx.idioma);
+  const cd = enIdiomaFlex(TEXTOS_DESTINATARIO, ctx.idioma);
   const centros = useCentros(empresa.id);
   const [error, setError] = useState('');
   const [enviando, setEnviando] = useState(false);
@@ -486,7 +527,7 @@ export function NuevoEnvio({ ctx }: { ctx: Contexto }) {
           tipo="email"
           valor={v.destinatarioCorreo}
           cambiar={(x) => b.cambiar('destinatarioCorreo', x)}
-          placeholder={correoEjemplo(ctx.idioma)}
+          placeholder={correoEjemplo(idiomaBase(ctx.idioma))}
         />
         {perfilFlex(empresa.pais).documento.pide ? (
           <Campo
@@ -1150,7 +1191,7 @@ export function Importar({ ctx }: { ctx: Contexto }) {
         const motivo = x instanceof ExcelIlegible ? x.motivo : 'invalido';
         setError(
           motivo === 'filas' || motivo === 'celdas'
-            ? t.excelMuyGrande.replace('{n}', MAX_FILAS_XLSX.toLocaleString(ctx.idioma))
+            ? t.excelMuyGrande.replace('{n}', MAX_FILAS_XLSX.toLocaleString(localeFlex(ctx.idioma)))
             : motivo === 'grande'
               ? t.excelPesado
               : motivo === 'vacio'
@@ -1603,6 +1644,8 @@ function BotonPdfTermico({
       const bytes = await pdfEtiquetas(etiquetas, {
         logo: await logoEtiqueta(),
         alAvanzar: setArmadas,
+        // C-FLEX-IDIOMA-CHINO: en chino, cada título suma el chino como tercer idioma.
+        idioma: ctx.idioma,
       });
       bajarPdf(bytes, nombre);
       marcarEtiquetasImpresas(empresa.id);
@@ -2053,7 +2096,7 @@ export function LotesRutas({ ctx }: { ctx: Contexto }) {
                   etiqueta={t.nombre}
                   valor={nombreRuta}
                   cambiar={setNombreRuta}
-                  placeholder="Ruta 1"
+                  placeholder={t.ejemploRuta}
                 />
                 {centros.length > 1 ? (
                   <div className="campo">

@@ -1,11 +1,13 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
-  type Idioma,
+  IDIOMAS_FLEX,
+  type IdiomaFlex,
   MARCA,
   type Usuario,
   almacenNavegador,
   borrarBorradoresDe,
-  enIdioma,
+  enIdiomaFlex,
+  idiomaBase,
 } from '@tumbite/compartido';
 import { Acceso } from '../../panel/src/panel/Acceso';
 import { PuertaCelular } from '../../panel/src/panel/PuertaCelular';
@@ -13,8 +15,8 @@ import { SesionArmazon } from '../../panel/src/panel/armazon/Armazon';
 import { TEXTOS_PANEL } from '../../panel/src/panel/textos';
 import { SelectorIdioma } from '../../panel/src/SelectorIdioma';
 import { ir, useRuta } from '../../panel/src/ruta';
-import { useIdioma } from '../../panel/src/usarIdioma';
 import { api, pedir } from './api';
+import { useIdiomaFlex } from './idiomaFlex';
 import { InvitacionDuenoSinSesion, tokenDueno } from './pantallas/InvitacionDueno';
 import { PanelEmpresa } from './pantallas/PanelEmpresa';
 import { SITIO_PRINCIPAL, esDelPanelFlex } from './sitio';
@@ -39,15 +41,19 @@ type Estado = { cargando: true } | { cargando: false; usuario: Usuario | null };
 
 export function AppFlex() {
   const ruta = useRuta();
-  const [idioma, cambiarLocal] = useIdioma();
-  const t = enIdioma(TEXTOS_PANEL, idioma);
+  // C-FLEX-IDIOMA-CHINO: el panel de empresas habla inglés, español y chino.
+  const [idioma, cambiarLocal] = useIdiomaFlex();
+  const t = enIdiomaFlex(TEXTOS_PANEL, idioma);
   const [estado, setEstado] = useState<Estado>({ cargando: true });
   const conSesion = !estado.cargando && Boolean(estado.usuario);
   const cambiar = useCallback(
-    (i: Idioma) => {
+    (i: IdiomaFlex) => {
       cambiarLocal(i);
+      // La cuenta guarda el idioma de dos que sabe el servidor (el chino, como inglés).
       if (conSesion)
-        void pedir('PUT', '/datos/cuentas/idioma', { idioma: i }).catch(() => undefined);
+        void pedir('PUT', '/datos/cuentas/idioma', { idioma: idiomaBase(i) }).catch(
+          () => undefined,
+        );
     },
     [cambiarLocal, conSesion],
   );
@@ -73,6 +79,7 @@ export function AppFlex() {
       usuario,
       idioma,
       cambiar,
+      conChino: true,
       salir: () => {
         if (!usuario) return;
         void (async () => {
@@ -107,7 +114,7 @@ export function AppFlex() {
             />
           </a>
           <div className="cabecera-derecha">
-            <SelectorIdioma idioma={idioma} cambiar={cambiar} />
+            <SelectorIdioma idioma={idioma} cambiar={cambiar} opciones={IDIOMAS_FLEX} />
           </div>
         </header>
         {estado.cargando ? (

@@ -1,11 +1,11 @@
 import { Insignia } from '../../../panel/src/panel/diseno/Insignia';
 import { useState } from 'react';
-import { type Idioma, enIdioma, perfilFlex } from '@tumbite/compartido';
+import { type IdiomaFlex, enIdiomaFlex, perfilFlex } from '@tumbite/compartido';
 import { ElegirPunto } from '../../../panel/src/sitio/ElegirPunto';
 import { crear, pedir } from '../../../panel/src/panel/api';
 import { BASE_FLEX, mensajeDe } from './PanelEmpresa';
 
-const T = {
+export const TEXTOS_UBICACION_ENVIO = {
   es: {
     titulo: 'Ubicación de entrega',
     estados: {
@@ -60,7 +60,34 @@ const T = {
     referencias: 'Landmark',
     plus: 'Plus code',
   },
+  zh: {
+    titulo: '派送位置',
+    estados: {
+      confirmada: '已确认',
+      pendiente: '等待收件人确认',
+      sin_coordenadas: '仅有文字地址',
+    } as Record<string, string>,
+    fuentes: {
+      empresa: '由贵公司标记',
+      importacion: '来自导入文件',
+      app_cliente: '收件人已在 Divoox App 中确认',
+      enlace_destinatario: '收件人已通过链接确认',
+    } as Record<string, string>,
+    enDivoox: '收件人已安装 Divoox App，可在“我的包裹”中查看该包裹。',
+    obligatoria: '在委内瑞拉，派送位置确认后（由收件人确认或通过地图标记）线路才能出发。',
+    pedir: '向收件人请求位置',
+    whatsapp: '通过 WhatsApp 发送',
+    copiar: '复制消息',
+    copiado: '消息已复制。',
+    vence: '链接将在 {n} 天后失效。',
+    marcar: '由我在地图上标记',
+    cerrada: '包裹已出发，派送位置无法再更改。',
+    guardar: '保存此位置',
+    referencias: '参考地标',
+    plus: 'Plus Code 地址编码',
+  },
 };
+const T = TEXTOS_UBICACION_ENVIO;
 
 export type UbicacionDeEnvio = {
   id: string;
@@ -88,10 +115,10 @@ export function UbicacionEnvio({
   envio: UbicacionDeEnvio;
   empresaId: string;
   pais: string;
-  idioma: Idioma;
+  idioma: IdiomaFlex;
   alCambiar: () => void;
 }) {
-  const t = enIdioma(T, idioma);
+  const t = enIdiomaFlex(T, idioma);
   const perfil = perfilFlex(pais);
   const estados = new Map(Object.entries(t.estados));
   const fuentes = new Map(Object.entries(t.fuentes));

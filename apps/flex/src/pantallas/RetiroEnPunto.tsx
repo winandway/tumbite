@@ -1,10 +1,11 @@
 import { useState } from 'react';
 import {
-  type Idioma,
+  type IdiomaFlex,
   METODOS_COBRO,
   almacenNavegador,
-  enIdioma,
+  enIdiomaFlex,
   formatearMonto,
+  idiomaBase,
   perfilFlex,
   useBorrador,
 } from '@tumbite/compartido';
@@ -12,7 +13,7 @@ import { Campo } from '../../../panel/src/panel/CampoClave';
 import { crear } from '../../../panel/src/panel/api';
 import { BASE_FLEX, mensajeDe } from './PanelEmpresa';
 
-const T = {
+export const TEXTOS_RETIRO = {
   es: {
     titulo: 'Retiro en el centro',
     ayuda:
@@ -73,7 +74,37 @@ const T = {
     devolver: 'Deadline passed: return to sender',
     devuelto: 'Returned to sender.',
   },
+  zh: {
+    titulo: '集散中心自提',
+    ayuda: '收件人凭身份证件和运单号到集散中心自提，保管期为 5 个工作日，逾期将退回寄件人。',
+    noDisponible: '暂不可自提。',
+    hasta: (f: string) => `可自提至 ${f}。`,
+    avisar: '包裹已到集散中心：通知收件人',
+    whatsapp: '通过 WhatsApp 发送',
+    entregar: '柜台交付',
+    codigo: '收件人出示的运单号',
+    documento: '提货人身份证件号码',
+    tercero: '由其他授权人代为提货',
+    terceroNombre: '提货人姓名',
+    cobrar: (m: string) => `提货时代收 ${m}`,
+    metodo: '支付方式',
+    metodos: {
+      efectivo_usd: '美元现金',
+      efectivo_ves: '玻利瓦尔现金',
+      pago_movil: 'Pago Móvil（委内瑞拉移动支付）',
+      transferencia: '银行转账',
+      zelle: 'Zelle',
+      punto_venta: '刷卡终端（POS）',
+    } as Record<string, string>,
+    monto: '实收金额',
+    referencia: '付款参考号',
+    confirmar: '确认交付',
+    entregado: '已在柜台交付。',
+    devolver: '保管期已过：退回寄件人',
+    devuelto: '已退回寄件人。',
+  },
 };
+const T = TEXTOS_RETIRO;
 
 const MONEDA: Record<string, string> = {
   efectivo_usd: 'USD',
@@ -99,10 +130,10 @@ export function RetiroEnPunto({
   };
   empresaId: string;
   pais: string;
-  idioma: Idioma;
+  idioma: IdiomaFlex;
   alCambiar: () => void;
 }) {
-  const t = enIdioma(T, idioma);
+  const t = enIdiomaFlex(T, idioma);
   const base = `${BASE_FLEX}/empresas/${empresaId}/envios/${envio.id}/retiro`;
   const pideDocumento = perfilFlex(pais).documento.pide;
   const cobro = envio.cobro?.estado === 'pendiente' ? envio.cobro : null;
@@ -253,7 +284,7 @@ export function RetiroEnPunto({
               ) : null}
               {cobro ? (
                 <>
-                  <h3>{t.cobrar(formatearMonto(cobro.monto, cobro.moneda, idioma))}</h3>
+                  <h3>{t.cobrar(formatearMonto(cobro.monto, cobro.moneda, idiomaBase(idioma)))}</h3>
                   <div className="campo">
                     <label htmlFor={`retiro-metodo-${envio.id}`}>{t.metodo}</label>
                     <select

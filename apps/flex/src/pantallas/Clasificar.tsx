@@ -1,7 +1,15 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import jsQR from 'jsqr';
 import QRCode from 'qrcode';
-import { almacenNavegador, nombreColor, useBorrador } from '@tumbite/compartido';
+import {
+  type IdiomaFlex,
+  almacenNavegador,
+  enIdiomaFlex,
+  idiomaBase,
+  langHtmlFlex,
+  nombreColor,
+  useBorrador,
+} from '@tumbite/compartido';
 import { Enlace } from '../../../panel/src/Enlace';
 import { crear, pedir } from '../../../panel/src/panel/api';
 import { BASE_FLEX, type Contexto, mensajeDe } from './PanelEmpresa';
@@ -69,7 +77,7 @@ type Lectura = {
 };
 type Lote = { id: string; nombre: string; estado: string; paquetes: number };
 
-const T = {
+export const TEXTOS_CLASIFICAR = {
   es: {
     titulo: 'Clasificar',
     intro:
@@ -160,20 +168,94 @@ const T = {
       `${n} packages are missing. They will be set aside and the route will carry only what was received. Close the bag?`,
     color: (c: string) => nombreColor(c, 'en'),
   },
+  zh: {
+    titulo: '分拣',
+    intro:
+      '将卡车运到的批次分拣到各个分组和集包袋。逐件扫描包裹，屏幕会以大字显示应放入哪个集包袋。封袋后将按顺序自动生成对应线路。',
+    elegir: '选择批次',
+    sinLotes: '暂无批次。请在“新建线路”中用已到货的包裹创建批次。',
+    paquetes: (n: number) => `${n} 个包裹`,
+    radio: '距集散中心半径（公里）',
+    porBolsa: '每袋站点数',
+    maxGrupo: '每组最多包裹数',
+    clasificar: '分拣批次',
+    reclasificar: '重新分拣',
+    escanear: '扫描或输入包裹单号',
+    camara: '使用摄像头',
+    apagarCamara: '关闭摄像头',
+    sinCamara: '当前浏览器不支持用摄像头识别条码，请使用扫码枪或手动输入单号。',
+    voz: '语音播报',
+    grupo: '分组',
+    bolsa: '集包袋',
+    numero: '序号',
+    yaRecibido: '此前已接收',
+    bolsaCerrada: '该集包袋已封袋，请将包裹单独放置。',
+    faltan: (n: number) => (n === 0 ? '集包袋已齐，可以封袋。' : `该集包袋还差 ${n} 件。`),
+    recibidos: (a: number, b: number) => `已接收 ${a} / ${b}`,
+    cerrar: '封袋',
+    cerrarSin: '不等缺件，直接封袋',
+    cerrada: '已封袋',
+    verRuta: '查看线路并指派',
+    rutaLista: (n: number) => `线路已生成，共 ${n} 个站点，顺序如下：`,
+    imprimir: '打印分拣标签',
+    fuera: '超出服务范围',
+    sinUbicacion: '缺少位置',
+    retiro: '自提点取件',
+    aparte: '单独放置',
+    apartaIntro: '以下包裹不进入任何集包袋，请人工核查。',
+    lote: '批次',
+    mover: '移至集包袋…',
+    confirmarRehacer: '重新分拣会更改分拣码，已打印的分拣标签将失效。是否继续？',
+    confirmarSin: (n: number) =>
+      `还差 ${n} 个包裹。缺件将单独放置，线路只包含已接收的包裹。确定封袋吗？`,
+    color: (c: string) => colorEnChino(c),
+  },
 };
 
+/** C-FLEX-IDIOMA-CHINO: el nombre de cada color de grupo en chino (mismos colores de compartido). */
+const COLORES_ZH = new Map<string, string>([
+  ['#F20D20', '红色'],
+  ['#1565C0', '蓝色'],
+  ['#2E7D32', '绿色'],
+  ['#EF6C00', '橙色'],
+  ['#F9A825', '黄色'],
+  ['#101010', '黑色'],
+  ['#00838F', '青色'],
+  ['#6D4C41', '棕色'],
+]);
+function colorEnChino(c: string): string {
+  return COLORES_ZH.get(c) ?? '';
+}
+
+/**
+ * Lo que se dice y se muestra al leer un paquete. El servidor trae la frase en español e inglés;
+ * en chino se arma aquí con el destino (grupo, color, bolsa y número). Sin destino (fuera de zona,
+ * apartado), el servidor solo trae es/en: en chino se dice en inglés.
+ */
+function fraseDeLectura(r: Lectura, idioma: IdiomaFlex): { texto: string; voz: IdiomaFlex } {
+  if (idioma === 'zh' && r.destino) {
+    const color = colorEnChino(r.destino.color);
+    return {
+      texto: `第 ${r.destino.grupo} 组${color ? `，${color}` : ''}。${r.destino.letra} 袋。${r.destino.posicion} 号。`,
+      voz: 'zh',
+    };
+  }
+  return { texto: enIdiomaFlex({ ...r.frase, zh: r.frase.en }, idioma), voz: idiomaBase(idioma) };
+}
+
 /** Texto blanco o negro según el color del grupo (el amarillo lleva negro). */
-const textosDe = (i: 'es' | 'en') => (i === 'en' ? T.en : T.es);
+const T = TEXTOS_CLASIFICAR;
+const textosDe = (i: IdiomaFlex) => enIdiomaFlex(T, i);
 
 const textoSobre = (fondo: string) => (fondo === '#F9A825' ? '#101010' : '#FFFFFF');
 
-function decir(texto: string, idioma: 'es' | 'en') {
+function decir(texto: string, idioma: IdiomaFlex) {
   try {
     const s = window.speechSynthesis;
     if (!s) return;
     s.cancel();
     const u = new SpeechSynthesisUtterance(texto);
-    u.lang = idioma === 'en' ? 'en-US' : 'es-419';
+    u.lang = enIdiomaFlex({ es: 'es-419', en: 'en-US', zh: 'zh-CN' }, idioma);
     u.rate = 1.05;
     s.speak(u);
   } catch {
@@ -184,7 +266,7 @@ function decir(texto: string, idioma: 'es' | 'en') {
 type Detector = { detect: (v: HTMLVideoElement) => Promise<{ rawValue: string }[]> };
 
 /** Lector con la cámara: el detector del navegador si existe; si no, QR con jsQR. */
-function Camara({ alLeer, idioma }: { alLeer: (codigo: string) => void; idioma: 'es' | 'en' }) {
+function Camara({ alLeer, idioma }: { alLeer: (codigo: string) => void; idioma: IdiomaFlex }) {
   const video = useRef<HTMLVideoElement>(null);
   const [error, setError] = useState('');
   // Sin cámara en el navegador (o fuera de https): se usa la pistola o se escribe el código.
@@ -266,7 +348,7 @@ function Camara({ alLeer, idioma }: { alLeer: (codigo: string) => void; idioma: 
 
 export function Clasificar({ ctx, loteId }: { ctx: Contexto; loteId?: string }) {
   const { empresa, idioma, raiz } = ctx;
-  const t = textosDe(idioma === 'en' ? 'en' : 'es');
+  const t = textosDe(idioma);
   const [lotes, setLotes] = useState<Lote[] | null>(null);
   const [c, setC] = useState<Clasificacion | null>(null);
   const [error, setError] = useState('');
@@ -289,7 +371,6 @@ export function Clasificar({ ctx, loteId }: { ctx: Contexto; loteId?: string }) 
   const [ocupado, setOcupado] = useState(false);
   const entrada = useRef<HTMLInputElement>(null);
   const puede = ctx.permisos.includes('lotes.gestionar');
-  const idiomaVoz = idioma === 'en' ? 'en' : 'es';
 
   const cargar = useCallback(() => {
     if (!loteId) {
@@ -339,16 +420,20 @@ export function Clasificar({ ctx, loteId }: { ctx: Contexto; loteId?: string }) 
           { codigo: limpio },
         );
         setLectura(r);
-        if (voz) decir(idiomaVoz === 'en' ? r.frase.en : r.frase.es, idiomaVoz);
+        if (voz) {
+          const f = fraseDeLectura(r, idioma);
+          decir(f.texto, f.voz);
+        }
         cargar();
       } catch (x) {
         const m = mensajeDe(x);
         setLectura(null);
         setErrorLectura(m);
-        if (voz) decir(m, idiomaVoz);
+        // El error viene del servidor (en chino llega en inglés): se dice en su idioma.
+        if (voz) decir(m, idiomaBase(idioma));
       }
     },
-    [empresa.id, loteId, voz, idiomaVoz, cargar],
+    [empresa.id, loteId, voz, idioma, cargar],
   );
 
   async function cerrar(s: Subgrupo, sinLosFaltantes = false) {
@@ -397,7 +482,7 @@ export function Clasificar({ ctx, loteId }: { ctx: Contexto; loteId?: string }) 
 </div>`);
         }
     ventana.document.write(
-      `<!doctype html><html lang="${idioma}"><head><meta charset="utf-8"><title>${t.imprimir}</title><style>
+      `<!doctype html><html lang="${langHtmlFlex(idioma)}"><head><meta charset="utf-8"><title>${t.imprimir}</title><style>
 body{font-family:Montserrat,Arial,sans-serif;margin:0;color:#101010}
 .et{width:4in;height:3in;box-sizing:border-box;border:1px solid #2a2a2a;margin:0 0 .2in;page-break-inside:avoid;break-inside:avoid;display:flex;flex-direction:column}
 .cab{display:flex;justify-content:space-between;align-items:center;padding:6px 10px;font-weight:700;font-size:14px}
@@ -537,7 +622,7 @@ img{width:1.3in;height:1.3in}
               </label>
             </form>
           ) : null}
-          {camara ? <Camara alLeer={(x) => void recibir(x)} idioma={idiomaVoz} /> : null}
+          {camara ? <Camara alLeer={(x) => void recibir(x)} idioma={idioma} /> : null}
 
           {errorLectura ? (
             <div
@@ -605,7 +690,7 @@ img{width:1.3in;height:1.3in}
                     fontWeight: 700,
                   }}
                 >
-                  {idiomaVoz === 'en' ? lectura.frase.en : lectura.frase.es}
+                  {fraseDeLectura(lectura, idioma).texto}
                   <div style={{ fontSize: 16, fontWeight: 400 }}>{lectura.destinatario}</div>
                 </div>
               )}

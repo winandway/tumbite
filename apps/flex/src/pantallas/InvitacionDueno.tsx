@@ -1,5 +1,5 @@
 import { useContext, useEffect, useState } from 'react';
-import { ErrorApi, type Idioma, type Usuario, enIdioma } from '@tumbite/compartido';
+import { ErrorApi, type IdiomaFlex, type Usuario, enIdiomaFlex } from '@tumbite/compartido';
 import { ir } from '../../../panel/src/ruta';
 import { Acceso } from '../../../panel/src/panel/Acceso';
 import { SesionArmazon } from '../../../panel/src/panel/armazon/Armazon';
@@ -16,7 +16,7 @@ import { BASE_FLEX, mensajeDe } from './PanelEmpresa';
  * Va fuera de la puerta del celular: aceptar confirma el correo y con eso la puerta ya no frena.
  */
 
-const T = {
+export const TEXTOS_INVITACION_DUENO = {
   es: {
     titulo: 'Tu cuenta de Divoox Flex',
     alta: (e: string) => `Divoox creó la cuenta de ${e} en Divoox Flex y te la entrega como dueño.`,
@@ -62,7 +62,28 @@ const T = {
     noExiste: 'This link doesn’t exist. Check that you copied all of it.',
     cargando: 'Loading…',
   },
+  zh: {
+    titulo: '您的 Divoox Flex 账户',
+    alta: (e: string) => `Divoox 已为 ${e} 开通 Divoox Flex 账户，并将其移交给您作为所有者。`,
+    traspaso: (e: string) => `您已被指定为 ${e} 在 Divoox Flex 上的新所有者。`,
+    paraCorreo: (c: string) => `此邀请发送给 ${c}。`,
+    pasoNuevo: '请使用该邮箱设置密码并创建账户，然后一键接受所有权。',
+    pasoEntrar: '该邮箱已有账户：请登录并接受所有权。',
+    aceptarPropiedad: (e: string) => `接受 ${e} 的所有权`,
+    aceptando: '处理中…',
+    otroCorreo: (c: string) =>
+      `您当前登录的是其他账户。此邀请发送给 ${c}：请退出登录，再用该邮箱登录。`,
+    cerrarSesion: '退出登录',
+    estados: {
+      aceptada: '此邀请已被使用。如果您是所有者，请在“我的公司”中进入您的公司。',
+      revocada: '此邀请已被撤销。请联系 Divoox 重新发送。',
+      vencida: '此邀请已过期。请联系 Divoox 重新发送。',
+    } as Record<string, string>,
+    noExiste: '该链接不存在，请确认已完整复制。',
+    cargando: '加载中…',
+  },
 };
+const T = TEXTOS_INVITACION_DUENO;
 
 type DatosInvitacion = {
   empresa: string;
@@ -80,8 +101,8 @@ export function tokenDueno(ruta: string): string | null {
   return /^\/panel\/business\/owner\/([A-Za-z0-9_-]+)$/.exec(ruta)?.[1] ?? null;
 }
 
-function useInvitacion(token: string, idioma: Idioma) {
-  const t = enIdioma(T, idioma);
+function useInvitacion(token: string, idioma: IdiomaFlex) {
+  const t = enIdiomaFlex(T, idioma);
   const [inv, setInv] = useState<DatosInvitacion | null>(null);
   const [error, setError] = useState('');
   useEffect(() => {
@@ -94,8 +115,8 @@ function useInvitacion(token: string, idioma: Idioma) {
   return { inv, error, setError };
 }
 
-function Encabezado({ inv, idioma }: { inv: DatosInvitacion; idioma: Idioma }) {
-  const t = enIdioma(T, idioma);
+function Encabezado({ inv, idioma }: { inv: DatosInvitacion; idioma: IdiomaFlex }) {
+  const t = enIdiomaFlex(T, idioma);
   return (
     <>
       <p>{inv.motivo === 'traspaso' ? t.traspaso(inv.empresa) : t.alta(inv.empresa)}</p>
@@ -111,10 +132,10 @@ export function InvitacionDuenoSinSesion({
   alEntrar,
 }: {
   token: string;
-  idioma: Idioma;
+  idioma: IdiomaFlex;
   alEntrar: (u: Usuario) => void;
 }) {
-  const t = enIdioma(T, idioma);
+  const t = enIdiomaFlex(T, idioma);
   const { inv, error } = useInvitacion(token, idioma);
   return (
     <main className="contenido" data-testid="invitacion-dueno">
@@ -152,8 +173,8 @@ export function InvitacionDuenoSinSesion({
 }
 
 /** Con sesión: el botón que entrega la propiedad, con el nombre de la empresa. */
-export function AceptarPropiedad({ token, idioma }: { token: string; idioma: Idioma }) {
-  const t = enIdioma(T, idioma);
+export function AceptarPropiedad({ token, idioma }: { token: string; idioma: IdiomaFlex }) {
+  const t = enIdiomaFlex(T, idioma);
   const { inv, error, setError } = useInvitacion(token, idioma);
   const sesion = useContext(SesionArmazon);
   const [aceptando, setAceptando] = useState(false);

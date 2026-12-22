@@ -4,8 +4,11 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { loadStripe } from '@stripe/stripe-js';
 import { Elements, PaymentElement, useElements, useStripe } from '@stripe/react-stripe-js';
 import {
+  type IdiomaFlex,
   almacenNavegador,
+  enIdiomaFlex,
   formatearMonto,
+  idiomaBase,
   montoATexto,
   textoAMonto,
   useBorrador,
@@ -261,9 +264,123 @@ export const TEXTOS_BILLETERA = {
     quitarTarjeta: 'Remove saved card',
     confirmarQuitar: 'Remove the card? Automatic top-up turns off.',
   },
+  zh: {
+    titulo: '我的钱包',
+    pestanas: {
+      '': '概览',
+      topup: '充值',
+      local: '本地支付',
+      commissions: '佣金',
+      receipts: '凭证',
+      settings: '设置',
+    } as Record<string, string>,
+    disponible: '可用余额',
+    reservado: '线路预留金额',
+    total: '总余额',
+    deuda: '待付余额',
+    suspendida: '您的钱包有待付余额。充值前新线路将无法出发；已出发的线路可正常完成。',
+    saldoBajo: '您的可用余额已低于提醒额度。',
+    tarifa: '适用费率',
+    sinTarifa: '贵公司暂无生效的费率：目前 Divoox Flex 不向您收取佣金。',
+    porPaquete: '/ 每件已送达包裹',
+    porRuta: '/ 每条线路',
+    porcentaje: '（按业务金额计）',
+    volumen: '每件包裹，按当月单量阶梯计费',
+    exenta: '免佣金（已豁免）',
+    descuento: '当前折扣',
+    recargar: '充值余额',
+    movimientos: '最近收支明细',
+    sinMovimientos: '暂无收支记录。',
+    tipos: {
+      recarga: '充值',
+      reserva: '线路预留',
+      reserva_apartada: '线路预留',
+      comision: '包裹佣金',
+      liberacion: '预留金额退回',
+      reembolso: '退款',
+      disputa: '争议',
+      ajuste: 'Divoox 调整',
+      otro: '收支记录',
+    } as Record<string, string>,
+    bolsillos: {
+      prepago: '可用',
+      reservado: '预留',
+      deuda_cliente: '待付',
+    } as Record<string, string>,
+    noActivas: '您所在的国家/地区暂未开通充值。',
+    importe: '金额',
+    otroImporte: '其他金额',
+    limites: '金额范围为 {min} 至 {max}。',
+    guardarTarjeta: '保存此卡用于自动充值',
+    continuar: '前往支付',
+    pagar: '支付',
+    pagando: '处理中…',
+    cambiarImporte: '修改金额',
+    esperando: '付款已提交，正在等待 Stripe 确认…',
+    acreditada: '充值已到账，您当前的可用余额为',
+    pendienteLargo: '付款处理中，Stripe 确认后即会到账。您可以关闭此页面。',
+    rechazada: '付款未能完成',
+    sinFormulario: '支付表单未能加载，请检查网络连接后重试。',
+    reintentar: '重试',
+    pagoSeguro: '付款由 Stripe 处理，Divoox 不会查看或保存您的卡号。',
+    recargasRecientes: '您的充值记录',
+    estadosRecarga: {
+      pendiente: '处理中',
+      acreditada: '已到账',
+      fallida: '失败',
+      cancelada: '已取消',
+    } as Record<string, string>,
+    automatica: '自动充值',
+    comisiones: '本期佣金',
+    desde: '开始日期',
+    hasta: '结束日期',
+    ver: '查看',
+    totalCobrado: '已收取合计',
+    paquetesFacturados: '计费包裹数',
+    ruta: '线路',
+    estadoCobro: { reservada: '进行中', liberada: '未收费', cerrada: '已结算' } as Record<
+      string,
+      string
+    >,
+    sinComisiones: '本期暂无佣金。',
+    comprobantes: '凭证',
+    tiposComprobante: {
+      recarga: '充值',
+      reembolso: '退款',
+      comisiones_ruta: '线路佣金',
+      ajuste: 'Divoox 调整',
+    } as Record<string, string>,
+    todos: '全部',
+    sinComprobantes: '本期暂无凭证。',
+    numero: '编号',
+    fecha: '日期',
+    monto: '金额',
+    detalle: '查看',
+    imprimir: '打印或下载 PDF',
+    noFiscal: '本凭证为钱包收支凭证，不作为税务发票。',
+    emitido: '开具方',
+    cliente: '公司',
+    volver: '← 凭证',
+    configuracion: '设置',
+    alerta: '可用余额低于以下金额时提醒我',
+    avisosCorreo: '同时通过电子邮件接收资金提醒',
+    auto: '自动充值',
+    autoAyuda: '可用余额低于阈值时，我们将用您保存的卡自动充值设定金额，每小时最多一次。',
+    autoNoPermitida: '您所在的国家/地区暂不支持自动充值。',
+    activar: '开启自动充值',
+    umbral: '可用余额低于',
+    montoAuto: '充值金额',
+    tarjeta: '已保存的卡',
+    sinTarjeta: '您尚未保存银行卡。充值时勾选“保存此卡”即可。',
+    guardar: '保存',
+    guardado: '已保存。',
+    masOpciones: '更多选项',
+    quitarTarjeta: '移除已保存的卡',
+    confirmarQuitar: '确定移除此卡吗？自动充值将随之关闭。',
+  },
 };
 type TB = (typeof TEXTOS_BILLETERA)['es'];
-const textos = (ctx: Contexto): TB => TEXTOS_BILLETERA[ctx.idioma === 'en' ? 'en' : 'es'];
+const textos = (ctx: Contexto): TB => enIdiomaFlex(TEXTOS_BILLETERA, ctx.idioma);
 
 type Regla =
   | { tipo: 'por_paquete'; monto: number }
@@ -317,15 +434,15 @@ function useBilletera(ctx: Contexto) {
   return { b, error, cargar };
 }
 
-function textoTarifa(t: TB, regla: Regla, moneda: string, idioma: 'es' | 'en') {
-  const m = (x: number) => formatearMonto(x, moneda, idioma);
+function textoTarifa(t: TB, regla: Regla, moneda: string, idioma: IdiomaFlex) {
+  const m = (x: number) => formatearMonto(x, moneda, idiomaBase(idioma));
   switch (regla.tipo) {
     case 'por_paquete':
       return `${m(regla.monto)} ${t.porPaquete}`;
     case 'por_ruta':
       return `${m(regla.monto)} ${t.porRuta}`;
     case 'porcentaje':
-      return `${(regla.pb / 100).toLocaleString(idioma === 'en' ? 'en-US' : 'es-ES')} % ${t.porcentaje}`;
+      return `${(regla.pb / 100).toLocaleString(enIdiomaFlex({ es: 'es-ES', en: 'en-US', zh: 'zh-CN' }, idioma))} % ${t.porcentaje}`;
     case 'volumen':
       return `${regla.tramos.map((x) => `${x.desde}+: ${m(x.monto)}`).join(' · ')} (${t.volumen})`;
     case 'exenta':
@@ -408,7 +525,7 @@ function Resumen({ ctx }: { ctx: Contexto }) {
       .catch(() => setMov([]));
   }, [ctx.empresa.id]);
   if (!b) return <p role={error ? 'alert' : 'status'}>{error || ctx.t.cargando}</p>;
-  const m = (x: number) => formatearMonto(x, b.saldo.moneda, ctx.idioma === 'en' ? 'en' : 'es');
+  const m = (x: number) => formatearMonto(x, b.saldo.moneda, idiomaBase(ctx.idioma));
   return (
     <>
       {b.suspendida ? (
@@ -433,9 +550,7 @@ function Resumen({ ctx }: { ctx: Contexto }) {
       ) : null}
       <h2>{t.tarifa}</h2>
       <p>
-        {b.tarifa
-          ? textoTarifa(t, b.tarifa.regla, b.saldo.moneda, ctx.idioma === 'en' ? 'en' : 'es')
-          : t.sinTarifa}
+        {b.tarifa ? textoTarifa(t, b.tarifa.regla, b.saldo.moneda, ctx.idioma) : t.sinTarifa}
         {b.tarifa && b.tarifa.descuentoPb > 0
           ? ` · ${t.descuento}: ${b.tarifa.descuentoPb / 100} %`
           : ''}
@@ -476,7 +591,7 @@ function Recargar({ ctx }: { ctx: Contexto }) {
   const t = textos(ctx);
   const { b, error: errorCarga, cargar } = useBilletera(ctx);
   const moneda = b?.saldo.moneda ?? ctx.empresa.moneda;
-  const idioma = ctx.idioma === 'en' ? 'en' : 'es';
+  const idioma = ctx.idioma;
   const fb = useBorrador({
     formulario: `flex-recarga-${ctx.empresa.id}`,
     inicial: { elegido: '', otro: '', guardar: '' },
@@ -492,7 +607,7 @@ function Recargar({ ctx }: { ctx: Contexto }) {
   } | null>(null);
   if (!b) return <p role={errorCarga ? 'alert' : 'status'}>{errorCarga || ctx.t.cargando}</p>;
   if (!b.recargas.activas) return <p className="pista">{t.noActivas}</p>;
-  const m = (x: number) => formatearMonto(x, moneda, idioma);
+  const m = (x: number) => formatearMonto(x, moneda, idiomaBase(idioma));
   const monto =
     fb.valores.elegido === 'otro'
       ? textoAMonto(fb.valores.otro, moneda)
@@ -681,7 +796,7 @@ function Recargar({ ctx }: { ctx: Contexto }) {
 function FormularioPago(p: {
   cobro: Cobro;
   t: TB;
-  idioma: 'es' | 'en';
+  idioma: IdiomaFlex;
   moneda: string;
   alPagar: () => void;
 }) {
@@ -729,7 +844,7 @@ function PagoInterno({
 }: {
   cobro: Cobro;
   t: TB;
-  idioma: 'es' | 'en';
+  idioma: IdiomaFlex;
   moneda: string;
   alPagar: () => void;
   reintentar: () => void;
@@ -780,7 +895,9 @@ function PagoInterno({
           disabled={!listo || pagando}
           onClick={() => void pagar()}
         >
-          {pagando ? t.pagando : `${t.pagar} ${formatearMonto(cobro.monto, moneda, idioma)}`}
+          {pagando
+            ? t.pagando
+            : `${t.pagar} ${formatearMonto(cobro.monto, moneda, idiomaBase(idioma))}`}
         </button>
       </div>
     </>
@@ -817,9 +934,7 @@ function RecargasRecientes({ ctx }: { ctx: Contexto }) {
         {lista.map((r) => (
           <li key={r.id}>
             <span>
-              <strong>
-                {formatearMonto(r.monto, r.moneda, ctx.idioma === 'en' ? 'en' : 'es')}
-              </strong>
+              <strong>{formatearMonto(r.monto, r.moneda, idiomaBase(ctx.idioma))}</strong>
               <small>
                 {fechaHoraLocal(r.creadoEn, ctx.idioma)}
                 {r.automatica ? ` · ${t.automatica}` : ''}
@@ -910,7 +1025,7 @@ function FiltroFechas({
 
 function Comisiones({ ctx }: { ctx: Contexto }) {
   const t = textos(ctx);
-  const idioma = ctx.idioma === 'en' ? 'en' : 'es';
+  const idioma = ctx.idioma;
   const [d, setD] = useState<{
     periodo: { desde: string; hasta: string };
     totalCobrado: number;
@@ -944,7 +1059,7 @@ function Comisiones({ ctx }: { ctx: Contexto }) {
   );
   useEffect(() => cargar(), [cargar]);
   const moneda = ctx.empresa.moneda;
-  const m = (x: number) => formatearMonto(x, moneda, idioma);
+  const m = (x: number) => formatearMonto(x, moneda, idiomaBase(idioma));
   return (
     <>
       <FiltroFechas
@@ -1002,7 +1117,7 @@ type FilaComprobante = {
 
 function Comprobantes({ ctx }: { ctx: Contexto }) {
   const t = textos(ctx);
-  const idioma = ctx.idioma === 'en' ? 'en' : 'es';
+  const idioma = ctx.idioma;
   const [lista, setLista] = useState<FilaComprobante[] | null>(null);
   const [error, setError] = useState('');
   const cargar = useCallback(
@@ -1045,7 +1160,7 @@ function Comprobantes({ ctx }: { ctx: Contexto }) {
                 </small>
               </span>
               <span>
-                {formatearMonto(x.monto, x.moneda, idioma)}{' '}
+                {formatearMonto(x.monto, x.moneda, idiomaBase(idioma))}{' '}
                 <Enlace a={`${ctx.raiz}/wallet/receipts/${x.id}`}>{t.detalle}</Enlace>
               </span>
             </li>
@@ -1058,7 +1173,7 @@ function Comprobantes({ ctx }: { ctx: Contexto }) {
 
 function Comprobante({ ctx, id }: { ctx: Contexto; id: string }) {
   const t = textos(ctx);
-  const idioma = ctx.idioma === 'en' ? 'en' : 'es';
+  const idioma = ctx.idioma;
   const [d, setD] = useState<{
     comprobante: FilaComprobante;
     empresa: { nombre: string; razon_social: string; pais: string };
@@ -1108,7 +1223,9 @@ function Comprobante({ ctx, id }: { ctx: Contexto; id: string }) {
             </>
           ) : null}
           <dt>{t.monto}</dt>
-          <dd className="flex-comprobante-monto">{formatearMonto(c.monto, c.moneda, idioma)}</dd>
+          <dd className="flex-comprobante-monto">
+            {formatearMonto(c.monto, c.moneda, idiomaBase(idioma))}
+          </dd>
         </dl>
         <p className="pista">{t.noFiscal}</p>
       </article>

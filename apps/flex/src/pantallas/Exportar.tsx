@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { localeFlex } from '@tumbite/compartido';
 import { descargarTexto } from '../../../panel/src/panel/reporteCiudad';
 import { BASE_FLEX, type Contexto } from './PanelEmpresa';
 import { DATOS } from '../sitio';
@@ -62,8 +63,8 @@ export function BotonExportar({
       setEstado('listo');
       setAviso(
         r.cortado
-          ? t.exportarCortado.replace('{n}', r.filas.toLocaleString(ctx.idioma))
-          : t.exportarListo.replace('{n}', r.filas.toLocaleString(ctx.idioma)),
+          ? t.exportarCortado.replace('{n}', r.filas.toLocaleString(localeFlex(ctx.idioma)))
+          : t.exportarListo.replace('{n}', r.filas.toLocaleString(localeFlex(ctx.idioma))),
       );
     } catch (x) {
       setEstado('error');

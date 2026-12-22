@@ -1,4 +1,10 @@
-import { IDIOMA_POR_DEFECTO, type Idioma, esIdioma, idiomaDeDireccion } from '@tumbite/compartido';
+import {
+  IDIOMA_POR_DEFECTO,
+  type Idioma,
+  type IdiomaFlex,
+  esIdioma,
+  idiomaDeDireccion,
+} from '@tumbite/compartido';
 
 const LLAVE = 'tumbite.idioma';
 
@@ -29,7 +35,8 @@ export function leerIdioma(): Idioma {
   return navigator.language?.startsWith('es') ? 'es' : IDIOMA_POR_DEFECTO;
 }
 
-export function guardarIdioma(idioma: Idioma): void {
+/** C-FLEX-IDIOMA-CHINO: el panel de empresas guarda aquí también el chino; el resto del sitio lo ignora. */
+export function guardarIdioma(idioma: IdiomaFlex): void {
   try {
     localStorage.setItem(LLAVE, idioma);
   } catch {

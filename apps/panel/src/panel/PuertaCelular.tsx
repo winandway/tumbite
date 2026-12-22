@@ -1,10 +1,10 @@
 import { useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import {
-  type Idioma,
+  type IdiomaFlex,
   ErrorApi,
   almacenNavegador,
   datosPais,
-  enIdioma,
+  enIdiomaFlex,
   soloNumerosTelefono,
   useBorrador,
 } from '@tumbite/compartido';
@@ -30,6 +30,7 @@ const T = {
     paraComercio: 'Por este WhatsApp te avisamos al instante de cada pedido nuevo de tu negocio.',
     enviamos: 'Te mandamos un código de 6 números por SMS al número que termina en',
     enviamosWa: 'Te enviamos un código de 6 números por WhatsApp al número que termina en',
+    fin: '.',
     escribe: 'Escribe tu número de celular. Te mandamos un código para confirmarlo.',
     codigo: 'Código de 6 números',
     confirmar: 'Confirmar',
@@ -61,6 +62,7 @@ const T = {
     paraComercio: 'We use this WhatsApp number to alert you instantly about every new order.',
     enviamos: 'We texted a 6-digit code to the number ending in',
     enviamosWa: 'We sent a 6-digit code on WhatsApp to the number ending in',
+    fin: '.',
     escribe: 'Enter your cell phone number. We’ll send you a code to confirm it.',
     codigo: '6-digit code',
     confirmar: 'Confirm',
@@ -86,6 +88,39 @@ const T = {
     ahoraNo: 'Not now',
     noLlega:
       'Not getting it? Check your number and try “Verify with WhatsApp”. If it still doesn’t arrive, contact Support.',
+  },
+  // C-FLEX-IDIOMA-CHINO: la puerta del celular del panel de empresas de Divoox Flex.
+  zh: {
+    titulo: '验证手机号码',
+    paraComercio: '我们会通过此 WhatsApp 号码即时通知您每一笔新订单。',
+    enviamos: '6 位验证码已通过短信发送至尾号',
+    enviamosWa: '6 位验证码已通过 WhatsApp 发送至尾号',
+    fin: ' 的手机。',
+    escribe: '请输入手机号码，我们将发送验证码进行确认。',
+    codigo: '6 位验证码',
+    confirmar: '确认',
+    confirmando: '确认中…',
+    mandar: '发送验证码',
+    otro: '重新发送验证码',
+    otroEn: (s: number) => `${s} 秒后可重新获取`,
+    porSms: '改为短信接收',
+    porSmsEn: (s: number) => `${s} 秒后可通过短信获取`,
+    enviando: '正在发送验证码…',
+    porWhatsapp: '通过 WhatsApp 验证',
+    porWhatsappAyuda:
+      '系统将打开 WhatsApp 并自动填好验证码。请使用本手机号原样发送该消息，然后返回此页面。',
+    porWhatsappEsperando: '正在等待您的 WhatsApp 消息… 收到后页面将自动继续。',
+    cambiar: '号码有误？点此修改',
+    numero: '手机号码',
+    guardar: '保存并发送验证码',
+    cancelar: '取消',
+    listo: '您的手机号码已验证。',
+    seguir: '继续',
+    tarjeta: '验证手机号码，保护您的账户安全。',
+    tarjetaBoton: '立即验证',
+    ahoraNo: '暂不',
+    noLlega:
+      '没有收到？请检查号码是否正确，并尝试“通过 WhatsApp 验证”。如仍未收到，请联系客服支持。',
   },
 };
 
@@ -113,10 +148,10 @@ export function PuertaCelular({
 }: {
   /** Solo para cuentas de clientes, conductores y negocios (nunca el equipo). */
   activa: boolean;
-  idioma: Idioma;
+  idioma: IdiomaFlex;
   children: ReactNode;
 }) {
-  const t = enIdioma(T, idioma);
+  const t = enIdiomaFlex(T, idioma);
   const [paso, setPaso] = useState<Paso>(activa ? 'leyendo' : 'libre');
   const [puerta, setPuerta] = useState<PuertaCelularDatos | null>(null);
   const [abierta, setAbierta] = useState(false);
@@ -201,11 +236,11 @@ function ConfirmarCelular({
   alAhoraNo,
 }: {
   puerta: PuertaCelularDatos;
-  idioma: Idioma;
+  idioma: IdiomaFlex;
   alConfirmar: () => void;
   alAhoraNo?: () => void;
 }) {
-  const t = enIdioma(T, idioma);
+  const t = enIdiomaFlex(T, idioma);
   const sesionArmazon = useContext(SesionArmazon);
   const cuenta = sesionArmazon.usuario?.id ?? 'sin-sesion';
   const esComercio = sesionArmazon.usuario?.rol === 'restaurante';
@@ -372,7 +407,7 @@ function ConfirmarCelular({
                 ? ocupado === 'enviar'
                   ? t.enviando
                   : `${t.escribe}`
-                : `${canal === 'whatsapp' ? t.enviamosWa : t.enviamos} ${ultimos}.`}
+                : `${canal === 'whatsapp' ? t.enviamosWa : t.enviamos} ${ultimos}${t.fin}`}
             </p>
             {enviado ? (
               <label className="campo">

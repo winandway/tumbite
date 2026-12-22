@@ -654,3 +654,12 @@ export const NOMBRES_ETAPAS: Record<'es' | 'en', Record<EtapaInternacional, stri
     llegada_pais: 'Arrived in the destination country',
   },
 };
+
+/** C-FLEX-IDIOMA-CHINO: las mismas etapas en chino simplificado, solo para el panel de empresas. */
+export const NOMBRES_ETAPAS_ZH: Record<EtapaInternacional, string> = {
+  origen_recibido: '始发地已揽收',
+  transito_internacional: '国际运输中',
+  aduana_entrada: '清关中',
+  aduana_liberado: '已清关',
+  llegada_pais: '已到达目的国',
+};

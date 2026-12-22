@@ -1,7 +1,7 @@
 /* eslint-disable security/detect-object-injection -- índices sobre los textos fijos de la pantalla */
 import { Insignia } from '../../../panel/src/panel/diseno/Insignia';
 import { useCallback, useEffect, useState } from 'react';
-import { almacenNavegador, useBorrador } from '@tumbite/compartido';
+import { almacenNavegador, enIdiomaFlex, useBorrador } from '@tumbite/compartido';
 import { Campo } from '../../../panel/src/panel/CampoClave';
 import { pedir } from '../../../panel/src/panel/api';
 import { BASE_FLEX, type Contexto, mensajeDe } from './PanelEmpresa';
@@ -273,9 +273,137 @@ export const TEXTOS_FASE3 = {
     } as Record<string, string>,
     obligatoriasAyuda: 'Mark urgent stops: the suggested order puts them first.',
   },
+  zh: {
+    operaciones: '运营',
+    desde: '开始日期',
+    hasta: '结束日期',
+    ver: '查看',
+    ahora: '实时',
+    enCurso: '派送中的线路',
+    ofertas: '待接单的线路',
+    porSalir: '待出发',
+    paquetesPeriodo: '本期包裹',
+    total: '线路中',
+    entregados: '已送达',
+    fallidos: '未送达',
+    devueltos: '已退回',
+    tasas: '比率',
+    entrega: '送达率',
+    primerIntento: '首次派送成功',
+    aTiempo: '在约定时段内送达',
+    sinDato: '暂无数据',
+    sinVentanas: '本期没有设置配送时段的派送。',
+    incidencias: '按原因统计的异常',
+    sinIncidencias: '本期无异常。',
+    rutasCerradas: '已完结线路',
+    duracion: '平均用时（出发至完结）',
+    paradasRuta: '每条线路站点数',
+    conductores: '司机',
+    minutos: '分钟',
+    integracionesCola: '待推送至贵方系统的通知',
+    integracionesFallidas: '推送失败的通知',
+    integraciones: '集成',
+    integracionesAyuda:
+      '每当包裹或线路状态变化时，Divoox 都会通知贵方系统。每条通知均带有签名，请用您的密钥验证签名。',
+    noActivadas: '此服务器尚未启用集成功能。',
+    nueva: '新建集成',
+    url: '贵方系统的 HTTPS 地址',
+    descripcion: '描述（选填）',
+    eventos: '事件',
+    todos: '全部事件',
+    crear: '创建集成',
+    secretoTitulo: '您的签名密钥',
+    secretoAyuda: '请立即复制并保存到贵方系统中，此密钥不会再次显示。',
+    entendido: '我已保存',
+    sinIntegraciones: '暂无集成。',
+    estados: { activo: '已启用', pausado: '已暂停', desactivado: '已停用' } as Record<
+      string,
+      string
+    >,
+    pendientes: '待推送',
+    entregadosCola: '已送达',
+    fallidosCola: '推送失败',
+    probar: '发送测试',
+    pruebaOk: '贵方系统响应正常',
+    pruebaMal: '贵方系统响应异常',
+    intentos: '最近推送记录',
+    ocultar: '收起',
+    sinIntentos: '暂无推送记录。',
+    masOpciones: '更多选项',
+    rotar: '更换密钥',
+    confirmarRotar: '确定更换密钥吗？旧密钥将继续签名 24 小时，便于您更新系统。',
+    pausar: '暂停',
+    reactivar: '重新启用',
+    desactivar: '停用',
+    confirmarDesactivar: '确定停用此集成吗？停用后将不再接收通知。',
+    prefijo: '密钥',
+    ultimoExito: '最近一次成功推送',
+    vehiculos: '车辆',
+    vehiculosAyuda:
+      '请填写每辆车的载量。指派装不下的线路前，Divoox 会提醒您。未填写的项目显示为“暂无数据”。',
+    sinVehiculos: '您的司机尚未登记车辆。',
+    maxPaquetes: '最多包裹数',
+    maxPeso: '最大载重（kg）',
+    maxVolumen: '最大容积（升）',
+    maxLado: '单件包裹最长边（cm）',
+    guardar: '保存',
+    guardado: '已保存。',
+    editar: '编辑载量',
+    capacidad: '载量',
+    sinCapacidad: '未填写载量',
+    vehiculo: '车辆',
+    sinVehiculo: '无车辆',
+    capacidadOk: '该车辆可装下这条线路的货物。',
+    capacidadExcede: '该车辆装不下这条线路的货物：',
+    capacidadDesconocida: '数据不足，无法判断能否装下。',
+    asignarIgual: '我已知晓，仍然指派',
+    excesos: {
+      paquetes: '包裹数',
+      peso: '重量（kg）',
+      volumen: '容积（升）',
+      lado: '最长边（cm）',
+    } as Record<string, string>,
+    de: '超过上限',
+    desconocidos: {
+      capacidad: '车辆未填写载量',
+      max_paquetes: '最多包裹数',
+      max_peso: '最大载重',
+      max_volumen: '最大容积',
+      max_lado: '最长边上限',
+      peso: '部分包裹的重量',
+      medidas: '部分包裹的尺寸',
+    } as Record<string, string>,
+    faltaDato: '暂无数据',
+    sugerir: '推荐顺序',
+    sugerencia: '推荐顺序',
+    sugerenciaAyuda: '这只是建议，应用前不会有任何变化。距离为直线距离估算，并非实际行驶距离。',
+    actual: '当前顺序',
+    sugerida: '推荐顺序',
+    km: '公里（约）',
+    mejora: '预计节省',
+    yaOptimo: '您当前的顺序已是我们找到的最优顺序。',
+    aplicar: '应用此顺序',
+    aplicado: '顺序已应用。',
+    avisos: {
+      sin_coordenadas: '部分站点缺少坐标，已排在最后。',
+      sin_origen: '集散中心缺少坐标，排序时未设出发点。',
+      ventana_invalida: '某个配送时段的起止时间颠倒，已忽略。',
+      pocas_paradas: '站点太少，几乎没有优化空间。',
+    } as Record<string, string>,
+    obligatoria: '优先',
+    antes: '原序号',
+    tipos: {
+      carro: '汽车',
+      moto: '摩托车',
+      scooter: '电动滑板车',
+      bicicleta: '自行车',
+      a_pie: '步行',
+    } as Record<string, string>,
+    obligatoriasAyuda: '标记加急站点，推荐顺序会将其排在最前。',
+  },
 };
 type T3 = (typeof TEXTOS_FASE3)['es'];
-const textos = (ctx: Contexto): T3 => TEXTOS_FASE3[ctx.idioma === 'en' ? 'en' : 'es'];
+const textos = (ctx: Contexto): T3 => enIdiomaFlex(TEXTOS_FASE3, ctx.idioma);
 
 function Aviso({ error }: { error: string }) {
   return error ? (
@@ -285,9 +413,13 @@ function Aviso({ error }: { error: string }) {
   ) : null;
 }
 
-/** Números con el separador del idioma (19,5 en español; 19.5 en inglés). */
+/** Números con el separador del idioma (19,5 en español; 19.5 en inglés y en chino). */
+const LOCALE_FASE3 = new Map<T3, string>([
+  [TEXTOS_FASE3.en, 'en-US'],
+  [TEXTOS_FASE3.zh, 'zh-CN'],
+]);
 const numero = (v: number, t: T3) =>
-  v.toLocaleString(t === TEXTOS_FASE3.en ? 'en-US' : 'es-ES', { maximumFractionDigits: 1 });
+  v.toLocaleString(LOCALE_FASE3.get(t) ?? 'es-ES', { maximumFractionDigits: 1 });
 const pctTexto = (v: number | null, t: T3) => (v === null ? t.sinDato : `${numero(v, t)} %`);
 
 // ───────────────────────────── Operación (indicadores) ─────────────────────────────

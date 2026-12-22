@@ -1,5 +1,6 @@
 export * from './marca';
 export * from './idiomas';
+export * from './idiomasFlex';
 export * from './dinero';
 export * from './movimientos';
 export * from './esquemas';

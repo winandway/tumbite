@@ -1,5 +1,5 @@
 import { leerTelefono, mensajeTelefono, telefonoParaMostrar } from './pais/telefono';
-import type { Idioma } from './idiomas';
+import type { IdiomaFlex } from './idiomasFlex';
 import { lugarEscrito, type LugarCuenta } from './lugarCuenta';
 import { textosSelectorLugar } from './selectorLugar';
 import { errorNombre } from './casillas';
@@ -173,8 +173,51 @@ const EN: typeof ES = {
   ],
 };
 
+/** C-FLEX-IDIOMA-CHINO: «Revisa tus datos» en chino, para el acceso del panel de empresas de Divoox Flex. */
+const ZH: typeof ES = {
+  titulo: '核对您的信息',
+  intro: '您的账户尚未创建。请确认信息无误后，点击“创建我的账户”。',
+  etiquetaCorreo: '您的邮箱',
+  correoPregunta: '邮箱拼写是否正确？账户创建后，激活链接将发送到此邮箱。',
+  revisaCasillas: '请检查标红的内容：',
+  editar: '修改',
+  crearMiCuenta: '创建我的账户',
+  creando: '正在创建账户…',
+  editarDatos: '修改信息',
+  continuar: '继续',
+  etiquetas: {
+    nombre: '姓名',
+    telefono: '手机号码',
+    fechaNacimiento: '生日',
+    invitacion: '邀请码',
+    correo: '邮箱',
+    clave: '密码',
+    lugar: '城市',
+  },
+  errores: {
+    correoVacio: '请输入邮箱。',
+    correoEspacios: '邮箱中不能有空格。',
+    correoSinArroba: '邮箱缺少 @ 符号。',
+    correoDosArrobas: '邮箱中只能有一个 @。',
+    correoSinUsuario: '请填写 @ 前面的部分。',
+    correoSinDominio: '请填写 @ 后面的域名，例如 gmail.com。',
+    correoTerminacion: '请检查邮箱结尾，例如 .com。',
+    correoErrata: '@ 后面的部分可能有误。您是想输入 {correo} 吗？',
+    nombreVacio: '请输入姓名。',
+    telefonoFalta: '请输入手机号码，我们需要用它来验证您的账户。',
+    telefonoLetras: '手机号码只能包含数字。',
+    telefonoCorto: '手机号码位数不足。',
+    telefonoLargo: '手机号码位数过多。',
+    claveCorta: '密码至少需要 8 个字符。',
+    invitacion: '邀请码只能包含字母和数字。',
+    lugar: '请选择您所在的城市。',
+  },
+  meses: ['1月', '2月', '3月', '4月', '5月', '6月', '7月', '8月', '9月', '10月', '11月', '12月'],
+};
+
 /** Los textos de «Revisa tus datos» en el idioma de la persona. */
-export const textosRevisar = (idioma: Idioma) => (idioma === 'en' ? EN : ES);
+export const textosRevisar = (idioma: IdiomaFlex) =>
+  idioma === 'zh' ? ZH : idioma === 'en' ? EN : ES;
 
 /** El correo como se manda: sin espacios a los lados y en minúsculas. */
 export const correoLimpio = (correo: string) => correo.trim().toLowerCase();
@@ -194,7 +237,7 @@ export function trozosDeCorreo(correo: string): string[] {
 }
 
 /** Por qué el correo no sirve todavía, en palabras; null si está bien formado. */
-export function errorCorreo(correo: string, idioma: Idioma): string | null {
+export function errorCorreo(correo: string, idioma: IdiomaFlex): string | null {
   const e = textosRevisar(idioma).errores;
   const limpio = correo.trim();
   if (!limpio) return e.correoVacio;
@@ -230,7 +273,7 @@ export function soloNumerosTelefono(texto: string): string {
  */
 export function errorTelefono(
   telefono: string,
-  idioma: Idioma,
+  idioma: IdiomaFlex,
   pais?: string | null,
   obligatorio = false,
 ): string | null {
@@ -252,7 +295,7 @@ export function errorTelefono(
 /** Valida las casillas que esa pantalla muestra, en su orden. Vacío = todo bien. */
 export function validarRegistro(
   datos: DatosRegistroEscritos,
-  idioma: Idioma,
+  idioma: IdiomaFlex,
   casillas: readonly CasillaRegistro[],
   opciones: { telefonoObligatorio?: boolean } = {},
 ): FalloCasilla[] {
@@ -286,7 +329,7 @@ export function validarRegistro(
  * («Revisa lo marcado en rojo: Celular, Contraseña.»). Antes el error salía solo al lado de la casilla,
  * arriba y fuera de la vista, y el botón parecía no responder. Vacío si no hay fallos.
  */
-export function resumenFallos(fallos: readonly FalloCasilla[], idioma: Idioma): string {
+export function resumenFallos(fallos: readonly FalloCasilla[], idioma: IdiomaFlex): string {
   if (!fallos.length) return '';
   const t = textosRevisar(idioma);
   const nombres = new Map<string, string>(Object.entries(t.etiquetas));
@@ -295,12 +338,13 @@ export function resumenFallos(fallos: readonly FalloCasilla[], idioma: Idioma): 
 }
 
 /** «AAAA-MM-DD» → «15 de marzo de 1990» / «March 15, 1990». Otra cosa: tal cual. */
-export function fechaParaLeer(iso: string, idioma: Idioma): string {
+export function fechaParaLeer(iso: string, idioma: IdiomaFlex): string {
   const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso);
   if (!m) return iso;
   const mes = textosRevisar(idioma).meses.at(Number(m[2]) - 1);
   if (!mes) return iso;
   const dia = Number(m[3]);
+  if (idioma === 'zh') return `${m[1]}年${mes}${dia}日`;
   return idioma === 'en' ? `${mes} ${dia}, ${m[1]}` : `${dia} de ${mes} de ${m[1]}`;
 }
 
@@ -310,7 +354,7 @@ export function fechaParaLeer(iso: string, idioma: Idioma): string {
  */
 export function filasParaRevisar(
   datos: DatosRegistroEscritos,
-  idioma: Idioma,
+  idioma: IdiomaFlex,
   casillas: readonly CasillaRegistro[],
 ): FilaRevision[] {
   const t = textosRevisar(idioma).etiquetas;

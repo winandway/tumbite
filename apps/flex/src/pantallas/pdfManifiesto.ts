@@ -1,4 +1,4 @@
-import { formatearMonto } from '@tumbite/compartido';
+import { type IdiomaFlex, formatearMonto } from '@tumbite/compartido';
 import { pedir } from '../../../panel/src/panel/api';
 import { renglones, textoPdf } from './pdfEtiquetas';
 import {
@@ -65,20 +65,97 @@ export async function traerPaquetesManifiesto(
   return todos;
 }
 
+// C-FLEX-IDIOMA-CHINO: el tercer elemento es el chino, que se suma cuando el panel está en chino.
 const COLUMNAS_CSV = [
-  ['n', 'N.º / No.'],
-  ['codigoSeguimiento', 'Código de seguimiento / Tracking number'],
-  ['codigoEtiqueta', 'Código de etiqueta / Label code'],
-  ['referenciaExterna', 'Referencia / Reference'],
-  ['bulto', 'Bulto / Bag'],
-  ['destinatario', 'Destinatario / Consignee'],
-  ['documento', 'Documento / ID'],
-  ['telefono', 'Teléfono / Phone'],
-  ['direccion', 'Dirección / Address'],
-  ['descripcion', 'Contenido / Contents'],
-  ['peso', 'Peso kg / Weight kg'],
-  ['cobro', 'Cobrar al entregar / Collect on delivery'],
+  ['n', 'N.º / No.', '序号'],
+  ['codigoSeguimiento', 'Código de seguimiento / Tracking number', '运单号'],
+  ['codigoEtiqueta', 'Código de etiqueta / Label code', '面单条码'],
+  ['referenciaExterna', 'Referencia / Reference', '参考号'],
+  ['bulto', 'Bulto / Bag', '集包袋'],
+  ['destinatario', 'Destinatario / Consignee', '收件人'],
+  ['documento', 'Documento / ID', '证件号码'],
+  ['telefono', 'Teléfono / Phone', '电话'],
+  ['direccion', 'Dirección / Address', '地址'],
+  ['descripcion', 'Contenido / Contents', '品名'],
+  ['peso', 'Peso kg / Weight kg', '重量 kg'],
+  ['cobro', 'Cobrar al entregar / Collect on delivery', '货到付款'],
 ] as const;
+
+type DatoManifiesto =
+  | 'empresa'
+  | 'manifiesto'
+  | 'guia'
+  | 'transportista'
+  | 'origen'
+  | 'destino'
+  | 'paquetes'
+  | 'bultos'
+  | 'peso'
+  | 'fecha';
+
+const TITULOS_ES_EN = {
+  titulo: (tipo: DatosManifiesto['tipo']) =>
+    tipo === 'troncal'
+      ? 'Manifiesto de traslado · Transfer manifest'
+      : 'Manifiesto de carga · Cargo manifest',
+  datos: [
+    ['Empresa · Shipper', 'empresa'],
+    ['Manifiesto · Manifest', 'manifiesto'],
+    ['Guía de carga · Bill of lading / AWB', 'guia'],
+    ['Transportista · Carrier', 'transportista'],
+    ['Sale de · From', 'origen'],
+    ['Llega a · To', 'destino'],
+    ['Paquetes · Parcels', 'paquetes'],
+    ['Bultos · Bags', 'bultos'],
+    ['Peso total · Total weight', 'peso'],
+    ['Fecha · Date', 'fecha'],
+  ] as [string, DatoManifiesto][],
+  columnas: [
+    { t: 'N.º', w: 26 },
+    { t: 'Seguimiento / Tracking', w: 92 },
+    { t: 'Ref.', w: 62 },
+    { t: 'Destinatario / Consignee', w: 120 },
+    { t: 'Documento / ID', w: 64 },
+    { t: 'Ciudad / City', w: 82 },
+    { t: 'Kg', w: 34 },
+    { t: 'Bulto / Bag', w: 52 },
+  ] as { t: string; w: number; zh?: string }[],
+  pagina: (n: number) => `Página ${n} / Page ${n}`,
+  firmas: ['Entrega · Released by', 'Recibe · Received by'],
+};
+
+const CHINO_DATOS = new Map<DatoManifiesto, string>([
+  ['empresa', '发货人'],
+  ['manifiesto', '舱单'],
+  ['guia', '提单号 / 空运单号'],
+  ['transportista', '承运商'],
+  ['origen', '始发地'],
+  ['destino', '目的地'],
+  ['paquetes', '包裹数'],
+  ['bultos', '集包袋数'],
+  ['peso', '总重量'],
+  ['fecha', '日期'],
+]);
+const CHINO_COLUMNAS = ['序号', '运单号', '参考号', '收件人', '证件号码', '城市', '重量', '集包袋'];
+
+/**
+ * C-FLEX-IDIOMA-CHINO (22 dic 2026): los títulos del manifiesto. Con el panel de empresas en chino, cada
+ * uno suma el chino como tercer idioma; en las columnas de la tabla, el chino va en un segundo renglón.
+ */
+export function titulosManifiesto(idioma: IdiomaFlex = 'es') {
+  if (idioma !== 'zh') return TITULOS_ES_EN;
+  return {
+    titulo: (tipo: DatosManifiesto['tipo']) =>
+      `${TITULOS_ES_EN.titulo(tipo)} · ${tipo === 'troncal' ? '调拨舱单' : '货物舱单'}`,
+    datos: TITULOS_ES_EN.datos.map(([t, k]): [string, DatoManifiesto] => [
+      `${t} · ${CHINO_DATOS.get(k) ?? ''}`,
+      k,
+    ]),
+    columnas: TITULOS_ES_EN.columnas.map((c, i) => ({ ...c, zh: CHINO_COLUMNAS.at(i) ?? '' })),
+    pagina: (n: number) => `${TITULOS_ES_EN.pagina(n)} / 第 ${n} 页`,
+    firmas: [`${TITULOS_ES_EN.firmas[0]} · 交货人`, `${TITULOS_ES_EN.firmas[1]} · 收货人`],
+  };
+}
 
 /**
  * Una celda de CSV a prueba de Excel: entre comillas, y sin que un texto que empieza con «=», «+»,
@@ -91,7 +168,7 @@ export function celdaCsv(valor: unknown): string {
 }
 
 /** El CSV del manifiesto, con BOM para que Excel lea bien los acentos. */
-export function csvManifiesto(paquetes: PaqueteManifiesto[]): string {
+export function csvManifiesto(paquetes: PaqueteManifiesto[], idioma: IdiomaFlex = 'es'): string {
   const filas = paquetes.map((p, i) => {
     const valores: Record<(typeof COLUMNAS_CSV)[number][0], unknown> = {
       n: i + 1,
@@ -110,7 +187,8 @@ export function csvManifiesto(paquetes: PaqueteManifiesto[]): string {
     const mapa = new Map(Object.entries(valores));
     return COLUMNAS_CSV.map(([k]) => celdaCsv(mapa.get(k))).join(',');
   });
-  return `\uFEFF${[COLUMNAS_CSV.map(([, t]) => celdaCsv(t)).join(','), ...filas].join('\r\n')}\r\n`;
+  const cabeza = COLUMNAS_CSV.map(([, t, zh]) => celdaCsv(idioma === 'zh' ? `${t} / ${zh}` : t));
+  return `\uFEFF${[cabeza.join(','), ...filas].join('\r\n')}\r\n`;
 }
 
 export function bajarTexto(texto: string, nombre: string, tipo: string) {
@@ -132,14 +210,18 @@ export async function pdfManifiesto(
   logo: ArrayBuffer | null,
   /** C-FLEX-LETRA-CHINA: la letra china ya bajada; si falta y algún texto la necesita, se baja aquí. */
   letraChina?: BytesLetraChina | null,
+  /** C-FLEX-IDIOMA-CHINO: el idioma del panel; en chino, los títulos suman el chino. */
+  idioma: IdiomaFlex = 'es',
 ): Promise<Uint8Array> {
   const { PDFDocument, rgb } = await import('pdf-lib');
   const doc = await PDFDocument.create();
   doc.setTitle(textoPdf(`Manifiesto ${m.nombre}`));
   doc.setProducer('Divoox Flex');
-  const hace = necesitaLetraChina([m, empresa, paquetes]);
+  const hace = idioma === 'zh' || necesitaLetraChina([m, empresa, paquetes]);
   const china = !hace ? null : letraChina !== undefined ? letraChina : await cargarLetraChina();
   const { normal, negrita } = await letrasDelPdf(doc, china);
+  // Sin la letra china (no se pudo bajar), los títulos van en español e inglés: nunca «???».
+  const T = titulosManifiesto(china ? idioma : 'es');
   const imagen = logo ? await doc.embedPng(logo).catch(() => null) : null;
   const negro = rgb(0, 0, 0);
   const gris = rgb(0.4, 0.4, 0.4);
@@ -147,16 +229,7 @@ export async function pdfManifiesto(
   const H = 792;
   const M = 40;
   // Columnas de la tabla: x y ancho.
-  const cols = [
-    { t: 'N.º', w: 26 },
-    { t: 'Seguimiento / Tracking', w: 92 },
-    { t: 'Ref.', w: 62 },
-    { t: 'Destinatario / Consignee', w: 120 },
-    { t: 'Documento / ID', w: 64 },
-    { t: 'Ciudad / City', w: 82 },
-    { t: 'Kg', w: 34 },
-    { t: 'Bulto / Bag', w: 52 },
-  ];
+  const cols = T.columnas;
   const pesoTotal = paquetes.reduce((s, p) => s + (typeof p.pesoG === 'number' ? p.pesoG : 0), 0);
   let pagina = doc.addPage([W, H]);
   let y = H - M;
@@ -167,21 +240,16 @@ export async function pdfManifiesto(
     let x = M;
     for (const c of cols) {
       texto(c.t, x, y, 7, negrita);
+      if (c.zh) texto(c.zh, x, y - 9, 7, negrita);
       x += c.w;
     }
-    y -= 4;
+    // En chino, la cabeza de la tabla lleva un segundo renglón.
+    y -= cols.some((c) => c.zh) ? 13 : 4;
     pagina.drawLine({ start: { x: M, y }, end: { x: W - M, y }, thickness: 0.8, color: negro });
     y -= 11;
   };
   const pie = () =>
-    texto(
-      `Divoox Flex · ${m.nombre} · Página ${numeroPagina} / Page ${numeroPagina}`,
-      M,
-      22,
-      7,
-      normal,
-      gris,
-    );
+    texto(`Divoox Flex · ${m.nombre} · ${T.pagina(numeroPagina)}`, M, 22, 7, normal, gris);
 
   // Cabeza: logo y título.
   if (imagen) {
@@ -193,24 +261,22 @@ export async function pdfManifiesto(
       height: alto,
     });
   } else texto('Divoox', M, y - 20, 20, negrita);
-  const titulo =
-    m.tipo === 'troncal'
-      ? 'Manifiesto de traslado · Transfer manifest'
-      : 'Manifiesto de carga · Cargo manifest';
+  const titulo = T.titulo(m.tipo);
   texto(titulo, W - M - negrita.widthOfTextAtSize(titulo, 13), y - 16, 13, negrita);
   y -= 46;
-  const datos: [string, string][] = [
-    ['Empresa · Shipper', empresa],
-    ['Manifiesto · Manifest', m.nombre],
-    ['Guía de carga · Bill of lading / AWB', m.referenciaCarga || '-'],
-    ['Transportista · Carrier', m.transportista || '-'],
-    ['Sale de · From', m.centroOrigen || '-'],
-    ['Llega a · To', m.centroDestino || '-'],
-    ['Paquetes · Parcels', String(paquetes.length)],
-    ['Bultos · Bags', String(m.bultos || '-')],
-    ['Peso total · Total weight', `${(pesoTotal / 1000).toFixed(2)} kg`],
-    ['Fecha · Date', (m.enviadoEn ?? m.creadoEn ?? '').slice(0, 10)],
-  ];
+  const valores = new Map<DatoManifiesto, string>([
+    ['empresa', empresa],
+    ['manifiesto', m.nombre],
+    ['guia', m.referenciaCarga || '-'],
+    ['transportista', m.transportista || '-'],
+    ['origen', m.centroOrigen || '-'],
+    ['destino', m.centroDestino || '-'],
+    ['paquetes', String(paquetes.length)],
+    ['bultos', String(m.bultos || '-')],
+    ['peso', `${(pesoTotal / 1000).toFixed(2)} kg`],
+    ['fecha', (m.enviadoEn ?? m.creadoEn ?? '').slice(0, 10)],
+  ]);
+  const datos: [string, string][] = T.datos.map(([t, k]) => [t, valores.get(k) ?? '-']);
   for (let i = 0; i < datos.length; i += 2) {
     for (const [j, par] of datos.slice(i, i + 2).entries()) {
       const x = M + j * ((W - 2 * M) / 2);
@@ -263,7 +329,7 @@ export async function pdfManifiesto(
   }
   // Firmas de quien entrega y de quien recibe.
   const media = (W - 2 * M) / 2;
-  for (const [j, f] of ['Entrega · Released by', 'Recibe · Received by'].entries()) {
+  for (const [j, f] of T.firmas.entries()) {
     const x = M + j * media;
     pagina.drawLine({
       start: { x, y: y - 24 },

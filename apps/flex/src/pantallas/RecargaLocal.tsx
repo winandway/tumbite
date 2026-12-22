@@ -3,15 +3,17 @@ import { Insignia } from '../../../panel/src/panel/diseno/Insignia';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   almacenNavegador,
+  enIdiomaFlex,
   fechaHoraLocal,
   formatearMonto,
+  idiomaBase,
   montoATexto,
   textoAMonto,
   useBorrador,
 } from '@tumbite/compartido';
 import { BotonCamara } from '../../../panel/src/panel/camara';
 import { Campo } from '../../../panel/src/panel/CampoClave';
-import { reducirFoto } from '../../../panel/src/panel/SubirFoto';
+import { FotoIlegible, mensajeDeFoto, reducirFoto } from '../../../panel/src/panel/SubirFoto';
 import { pedir } from '../../../panel/src/panel/api';
 import { BASE_FLEX, type Contexto, mensajeDe } from './PanelEmpresa';
 import { DATOS } from '../sitio';
@@ -93,6 +95,40 @@ export const TEXTOS_RECARGA_LOCAL = {
     } as Record<string, string>,
     motivo: 'Reason',
   },
+  zh: {
+    titulo: '本地支付充值',
+    ayuda:
+      '通过 Pago Móvil、银行转账、Zelle 或现金付款后，请在此登记付款信息，填写参考号并上传付款凭证照片。我们的团队审核后会将余额充入您的钱包。',
+    noActivas: '您所在的国家/地区暂未开通本地支付充值。',
+    dondePagar: '付款信息',
+    metodo: '支付方式',
+    metodos: {
+      pago_movil: 'Pago Móvil（委内瑞拉移动支付）',
+      transferencia: '银行转账',
+      zelle: 'Zelle',
+      efectivo: '现金',
+    } as Record<string, string>,
+    monto: '付款金额',
+    referencia: '参考号',
+    banco: '付款银行（选填）',
+    fecha: '付款日期',
+    comprobante: '付款凭证照片',
+    subir: '从文件上传',
+    fotoLista: '照片已就绪',
+    declarar: '提交审核',
+    enviando: '提交中…',
+    enviada: '已收到您的充值申请，审核完成后我们会通知您。',
+    limites: '金额范围为 {min} 至 {max}。',
+    faltaFoto: '请上传付款凭证照片。',
+    historial: '您的本地支付充值记录',
+    sin: '暂无充值登记。',
+    estados: {
+      pendiente: '审核中',
+      acreditada: '已入账',
+      rechazada: '已拒绝',
+    } as Record<string, string>,
+    motivo: '原因',
+  },
 };
 
 type Config = {
@@ -131,8 +167,8 @@ export async function subirComprobante(empresaId: string, foto: Blob): Promise<s
 }
 
 export function RecargaLocal({ ctx }: { ctx: Contexto }) {
-  const t = TEXTOS_RECARGA_LOCAL[ctx.idioma === 'en' ? 'en' : 'es'];
-  const idioma = ctx.idioma === 'en' ? 'en' : 'es';
+  const t = enIdiomaFlex(TEXTOS_RECARGA_LOCAL, ctx.idioma);
+  const idioma = idiomaBase(ctx.idioma);
   const [cfg, setCfg] = useState<Config | null>(null);
   const [lista, setLista] = useState<Fila[]>([]);
   const [error, setError] = useState('');
@@ -170,7 +206,14 @@ export function RecargaLocal({ ctx }: { ctx: Contexto }) {
       const id = await subirComprobante(ctx.empresa.id, reducida);
       setFoto({ id, vista: URL.createObjectURL(reducida) });
     } catch (x) {
-      setError(x instanceof Error ? x.message : String(x));
+      // Una foto que el navegador no abre (HEIC) trae su aviso en palabras, no un error vacío.
+      setError(
+        x instanceof FotoIlegible
+          ? mensajeDeFoto(x, ctx.idioma)
+          : x instanceof Error
+            ? x.message
+            : String(x),
+      );
     }
   }
 

@@ -1,5 +1,5 @@
 import QRCode from 'qrcode';
-import { barrasCode128, formatearMonto } from '@tumbite/compartido';
+import { type IdiomaFlex, barrasCode128, formatearMonto } from '@tumbite/compartido';
 import { pedir } from '../../../panel/src/panel/api';
 import {
   type BytesLetraChina,
@@ -63,6 +63,49 @@ export const TITULOS_ETIQUETA = {
   contenido: 'Contenido · Contents',
   lema: 'Divoox Flex · Entrega puerta a puerta · Door-to-door delivery',
 } as const;
+
+type TitulosEtiqueta = {
+  [K in keyof typeof TITULOS_ETIQUETA]: K extends 'pieza'
+    ? (n: number, de: number) => string
+    : string;
+};
+
+/** C-FLEX-IDIOMA-CHINO: lo que suma el chino a cada título, como tercer idioma. */
+const CHINO_ETIQUETA = {
+  pieza: (n: number, de: number) => `第 ${n}/${de} 件`,
+  seguimiento: '运单号',
+  destinatario: '收件人',
+  centro: '集散中心',
+  cobrar: '货到付款',
+  referencia: '参考号',
+  peso: '重量',
+  medidas: '尺寸',
+  remitente: '寄件人',
+  contenido: '品名',
+  lema: '门到门配送',
+} as const;
+
+const TITULOS_CON_CHINO: TitulosEtiqueta = {
+  pieza: (n, de) => `${TITULOS_ETIQUETA.pieza(n, de)} · ${CHINO_ETIQUETA.pieza(n, de)}`,
+  seguimiento: `${TITULOS_ETIQUETA.seguimiento} · ${CHINO_ETIQUETA.seguimiento}`,
+  destinatario: `${TITULOS_ETIQUETA.destinatario} · ${CHINO_ETIQUETA.destinatario}`,
+  centro: `${TITULOS_ETIQUETA.centro} · ${CHINO_ETIQUETA.centro}`,
+  cobrar: `${TITULOS_ETIQUETA.cobrar} · ${CHINO_ETIQUETA.cobrar}`,
+  referencia: `${TITULOS_ETIQUETA.referencia} · ${CHINO_ETIQUETA.referencia}`,
+  peso: `${TITULOS_ETIQUETA.peso} · ${CHINO_ETIQUETA.peso}`,
+  medidas: `${TITULOS_ETIQUETA.medidas} · ${CHINO_ETIQUETA.medidas}`,
+  remitente: `${TITULOS_ETIQUETA.remitente} · ${CHINO_ETIQUETA.remitente}`,
+  contenido: `${TITULOS_ETIQUETA.contenido} · ${CHINO_ETIQUETA.contenido}`,
+  lema: `${TITULOS_ETIQUETA.lema} · ${CHINO_ETIQUETA.lema}`,
+};
+
+/**
+ * C-FLEX-IDIOMA-CHINO (22 dic 2026): con el panel de empresas en chino, cada título suma el chino como
+ * tercer idioma («Destinatario · Ship to · 收件人»). En español e inglés, los de siempre.
+ */
+export function titulosEtiqueta(idioma: IdiomaFlex = 'es'): TitulosEtiqueta {
+  return idioma === 'zh' ? TITULOS_CON_CHINO : TITULOS_ETIQUETA;
+}
 
 /**
  * Lo que Helvetica escribe tal cual. Lo demás se cambia por «?» en vez de romper el PDF. El chino no
@@ -130,6 +173,15 @@ function partirPalabra(palabra: string, fuente: Fuente, tamano: number, ancho: n
   return piezas;
 }
 
+/**
+ * C-FLEX-IDIOMA-CHINO: el tamaño de «Paquete 1 de 2» (7 puntos), achicado si hace falta para que nunca
+ * pise el logo: en tres idiomas y con cientos de piezas el título es más largo.
+ */
+export function tamanoPieza(pieza: string, fuente: Fuente, anchoLogo: number): number {
+  const espacio = PAGINA_4X6.ancho - 2 * 12 - anchoLogo - 8;
+  return Math.min(7, espacio / Math.max(1, fuente.widthOfTextAtSize(pieza, 1)));
+}
+
 /** Parte un texto en renglones que caben en `ancho`, con un tope de renglones (el último con «…»). */
 export function renglones(
   texto: string,
@@ -176,20 +228,27 @@ export async function pdfEtiquetas(
     logo?: ArrayBuffer | null;
     /** La letra china ya bajada; si falta y algún texto la necesita, se baja aquí. */
     letraChina?: BytesLetraChina | null;
+    /** C-FLEX-IDIOMA-CHINO: el idioma del panel; en chino, los títulos suman el chino. */
+    idioma?: IdiomaFlex;
   } = {},
 ): Promise<Uint8Array> {
   const { PDFDocument, rgb } = await import('pdf-lib');
   const doc = await PDFDocument.create();
   doc.setTitle('Divoox Flex · Etiquetas');
   doc.setProducer('Divoox Flex');
-  const hace = necesitaLetraChina(etiquetas);
+  const hace = opciones.idioma === 'zh' || necesitaLetraChina(etiquetas);
   const china = !hace
     ? null
     : opciones.letraChina !== undefined
       ? opciones.letraChina
       : await cargarLetraChina();
   const { normal, negrita } = await letrasDelPdf(doc, china);
+  // Sin la letra china (no se pudo bajar), los títulos van en español e inglés: nunca «???».
+  const TITULOS = titulosEtiqueta(china ? opciones.idioma : 'es');
   const logo = opciones.logo ? await doc.embedPng(opciones.logo).catch(() => null) : null;
+  const anchoLogo = logo
+    ? (22 * logo.width) / logo.height
+    : negrita.widthOfTextAtSize('Divoox', 18);
   const negro = rgb(0, 0, 0);
   const gris = rgb(0.35, 0.35, 0.35);
   const blanco = rgb(1, 1, 1);
@@ -215,8 +274,9 @@ export async function pdfEtiquetas(
         height: alto,
       });
     } else texto('Divoox', M, y - 18, 18, negrita);
-    const pieza = TITULOS_ETIQUETA.pieza(d.pieza, d.total);
-    texto(pieza, W - M - normal.widthOfTextAtSize(pieza, 7), y - 9, 7, normal, gris);
+    const pieza = TITULOS.pieza(d.pieza, d.total);
+    const tamPieza = tamanoPieza(pieza, normal, anchoLogo);
+    texto(pieza, W - M - normal.widthOfTextAtSize(pieza, tamPieza), y - 9, tamPieza, normal, gris);
     const lugar = negrita.limpiar(d.ciudadCentro || d.centro || '');
     if (lugar) {
       const tam = Math.min(14, (util * 0.55) / Math.max(1, negrita.widthOfTextAtSize(lugar, 1)));
@@ -238,7 +298,7 @@ export async function pdfEtiquetas(
 
     // Seguimiento y barras (el código que lee la pistola es el identificador opaco de la etiqueta).
     y -= 10;
-    texto(TITULOS_ETIQUETA.seguimiento, M, y, 6.5, normal, gris);
+    texto(TITULOS.seguimiento, M, y, 6.5, normal, gris);
     y -= 18;
     texto(d.codigoSeguimiento, M, y, 17, negrita);
     y -= 6;
@@ -265,7 +325,7 @@ export async function pdfEtiquetas(
     const lado = 92;
     const anchoDestino = util - lado - 8;
     y -= 10;
-    texto(TITULOS_ETIQUETA.destinatario, M, y, 6.5, normal, gris);
+    texto(TITULOS.destinatario, M, y, 6.5, normal, gris);
     const qr = QRCode.create(d.qr, { errorCorrectionLevel: 'M' });
     const n = qr.modules.size;
     const celda = lado / n;
@@ -319,7 +379,7 @@ export async function pdfEtiquetas(
         borderColor: negro,
         borderWidth: 1.5,
       });
-      texto(TITULOS_ETIQUETA.cobrar, M + 6, y - 11, 6.5, normal, gris);
+      texto(TITULOS.cobrar, M + 6, y - 11, 6.5, normal, gris);
       texto(monto, W - M - 6 - negrita.widthOfTextAtSize(textoPdf(monto), 15), y - 22, 15, negrita);
       y -= 38;
     }
@@ -327,10 +387,10 @@ export async function pdfEtiquetas(
 
     // Datos del paquete en dos columnas.
     const datos: [string, string][] = [
-      [TITULOS_ETIQUETA.referencia, d.referenciaExterna ?? '-'],
-      [TITULOS_ETIQUETA.peso, kilos(d.pesoG)],
-      [TITULOS_ETIQUETA.medidas, medidas(d)],
-      [TITULOS_ETIQUETA.contenido, d.descripcion || '-'],
+      [TITULOS.referencia, d.referenciaExterna ?? '-'],
+      [TITULOS.peso, kilos(d.pesoG)],
+      [TITULOS.medidas, medidas(d)],
+      [TITULOS.contenido, d.descripcion || '-'],
     ];
     const media = util / 2;
     y -= 9;
@@ -343,13 +403,13 @@ export async function pdfEtiquetas(
       }
       y -= 22;
     }
-    texto(TITULOS_ETIQUETA.remitente, M, y, 6, normal, gris);
+    texto(TITULOS.remitente, M, y, 6, normal, gris);
     const remitente = [d.empresa, d.centro].filter(Boolean).join(' · ');
     texto(renglones(remitente || '-', negrita, 8, util, 1)[0] ?? '', M, y - 10, 8, negrita);
 
     // Franja negra con el lema, abajo.
     pagina.drawRectangle({ x: 0, y: 0, width: W, height: 18, color: negro });
-    const lema = TITULOS_ETIQUETA.lema;
+    const lema = TITULOS.lema;
     texto(lema, (W - normal.widthOfTextAtSize(lema, 6.5)) / 2, 6, 6.5, normal, blanco);
 
     if (i % 50 === 49) {

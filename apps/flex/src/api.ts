@@ -12,6 +12,7 @@ export const BASE_DATOS = DATOS;
 
 export const api = crearApi({
   base: DATOS,
+  // C-FLEX-IDIOMA-CHINO: el servidor sabe español e inglés; con el chino ('zh-CN') se le habla en inglés.
   idioma: () => (document.documentElement.lang === 'es' ? 'es' : 'en'),
   pase: () => (window as unknown as { tumbitePase?: string }).tumbitePase,
 });

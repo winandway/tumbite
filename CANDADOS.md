@@ -600,6 +600,7 @@ commit regenera este índice solo (C-CANDADOS-UN-ARCHIVO).
 - [C-FLEX-EXPORTAR](docs/candados/C-FLEX-EXPORTAR.md) · C-FLEX-EXPORTAR · Exportar a CSV las listas de la empresa, sin escribir y por índice (Flex Fase 7, 13 nov 2026) — todos los países
 - [C-FLEX-FOTO-ANTERIOR](docs/candados/C-FLEX-FOTO-ANTERIOR.md) · C-FLEX-FOTO-ANTERIOR (30 oct 2026) — todos los países
 - [C-FLEX-GEOCERCA](docs/candados/C-FLEX-GEOCERCA.md) · C-FLEX-GEOCERCA (30 oct 2026) — todos los países
+- [C-FLEX-IDIOMA-CHINO](docs/candados/C-FLEX-IDIOMA-CHINO.md) · C-FLEX-IDIOMA-CHINO · El panel de empresas de Divoox Flex habla chino mandarín simplificado como tercer idioma (22 dic 2026, Richard por Gerencia, importadora de China) — todos los países · panel de empresas (Flex)
 - [C-FLEX-IMPORTACION](docs/candados/C-FLEX-IMPORTACION.md) · C-FLEX-IMPORTACION · CSV en dos pasos, reanudable, sin cruzar empresas
 - [C-FLEX-INTEGRACIONES](docs/candados/C-FLEX-INTEGRACIONES.md) · C-FLEX-INTEGRACIONES · Avisos firmados al sistema de la empresa
 - [C-FLEX-INVITACIONES](docs/candados/C-FLEX-INVITACIONES.md) · C-FLEX-INVITACIONES · Nadie entra a una empresa por registrar un correo

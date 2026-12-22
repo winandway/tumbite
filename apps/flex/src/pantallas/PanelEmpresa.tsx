@@ -3,12 +3,12 @@ import { AceptarPropiedad } from './InvitacionDueno';
 import { useCallback, useEffect, useState } from 'react';
 import {
   ErrorApi,
-  type Idioma,
+  type IdiomaFlex,
   PAISES_FLEX,
   REGISTRO_EMPRESA_VACIO,
   almacenNavegador,
   cuerposRegistro,
-  enIdioma,
+  enIdiomaFlex,
   faltaEnRegistro,
   numeroFiscalDe,
   paisFlex,
@@ -59,7 +59,7 @@ export type Contexto = {
   empresa: Empresa;
   rol: string | null;
   permisos: string[];
-  idioma: Idioma;
+  idioma: IdiomaFlex;
   t: (typeof TEXTOS_FLEX)['es'];
   raiz: string;
   recargar: () => void;
@@ -72,8 +72,8 @@ export const mensajeDe = (x: unknown) => (x instanceof ErrorApi ? x.message : St
  * o entrar a las que la invitaron. Lo que no es de la persona, el servidor lo responde 404 y
  * aquí se muestra como «no existe».
  */
-export function PanelEmpresa({ ruta, idioma }: { ruta: string; idioma: Idioma }) {
-  const t = enIdioma(TEXTOS_FLEX, idioma);
+export function PanelEmpresa({ ruta, idioma }: { ruta: string; idioma: IdiomaFlex }) {
+  const t = enIdiomaFlex(TEXTOS_FLEX, idioma);
   const sub = ruta.replace(/^\/panel\/business\/?/, '');
   // C-PANEL-ARMAZON: las páginas de Flex sin empresa elegida usan el mismo armazón, en azul.
   const sinEmpresa = (hijo: React.ReactNode) => (
@@ -105,8 +105,8 @@ export function PanelEmpresa({ ruta, idioma }: { ruta: string; idioma: Idioma })
   return <Empresa id={m[1]} sub={m[2] ?? ''} idioma={idioma} />;
 }
 
-function MisEmpresas({ idioma }: { idioma: Idioma }) {
-  const t = enIdioma(TEXTOS_FLEX, idioma);
+function MisEmpresas({ idioma }: { idioma: IdiomaFlex }) {
+  const t = enIdiomaFlex(TEXTOS_FLEX, idioma);
   const [lista, setLista] = useState<Empresa[] | null>(null);
   const [error, setError] = useState('');
   const [enviando, setEnviando] = useState(false);
@@ -210,7 +210,7 @@ function MisEmpresas({ idioma }: { idioma: Idioma }) {
           >
             {PAISES_FLEX.map((p) => (
               <option key={p.id} value={p.id}>
-                {idioma === 'en' ? p.en : p.es}
+                {enIdiomaFlex(p, idioma)}
               </option>
             ))}
           </select>
@@ -306,8 +306,8 @@ function MisEmpresas({ idioma }: { idioma: Idioma }) {
   );
 }
 
-function AceptarInvitacion({ token, idioma }: { token: string; idioma: Idioma }) {
-  const t = enIdioma(TEXTOS_FLEX, idioma);
+function AceptarInvitacion({ token, idioma }: { token: string; idioma: IdiomaFlex }) {
+  const t = enIdiomaFlex(TEXTOS_FLEX, idioma);
   const [inv, setInv] = useState<{
     empresa: string;
     rol: string;
@@ -399,8 +399,8 @@ type Ficha = {
   resumen: Record<string, number>;
 };
 
-function Empresa({ id, sub, idioma }: { id: string; sub: string; idioma: Idioma }) {
-  const t = enIdioma(TEXTOS_FLEX, idioma);
+function Empresa({ id, sub, idioma }: { id: string; sub: string; idioma: IdiomaFlex }) {
+  const t = enIdiomaFlex(TEXTOS_FLEX, idioma);
   const [ficha, setFicha] = useState<Ficha | null>(null);
   const [error, setError] = useState('');
   const cargar = useCallback(() => {

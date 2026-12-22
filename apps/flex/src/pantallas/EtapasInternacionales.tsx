@@ -3,8 +3,9 @@ import {
   ETAPAS_INTERNACIONALES,
   type EtapaInternacional,
   NOMBRES_ETAPAS,
+  NOMBRES_ETAPAS_ZH,
   almacenNavegador,
-  enIdioma,
+  enIdiomaFlex,
   leerCsv,
   useBorrador,
 } from '@tumbite/compartido';
@@ -19,7 +20,7 @@ import { BASE_FLEX, type Contexto, mensajeDe } from './PanelEmpresa';
  * o con un CSV; y sube la foto del producto. Quien recibe el paquete lo ve en la app Divoox.
  */
 
-const T = {
+export const TEXTOS_ETAPAS = {
   es: {
     titulo: 'Etapas internacionales',
     ayuda:
@@ -70,13 +71,39 @@ const T = {
     subiendo: 'Uploading…',
     fotoLista: 'Photo saved. The recipient sees it in the Divoox app.',
   },
+  zh: {
+    titulo: '国际物流节点',
+    ayuda:
+      '标记货物当前所处的物流节点，每个包裹的收件人都能在 Divoox App 中看到。每个节点在同一包裹上只记录一次。',
+    etapa: '物流节点',
+    fecha: '日期（选填）',
+    ciudad: '城市（选填）',
+    marcar: '为全部包裹标记该节点',
+    marcando: '标记中…',
+    listo: (n: number, ya: number) =>
+      `已完成：标记 ${n.toLocaleString('zh-CN')} 个包裹${ya ? `；${ya.toLocaleString('zh-CN')} 个包裹此前已有该节点` : ''}。`,
+    csvTitulo: '通过 CSV 批量标记节点和商品照片',
+    csvAyuda:
+      '列名：codigo（运单号、面单号或您的参考号）、etapa、fecha、ciudad 和 foto_url（商品照片的 https 链接）。节点代码：origen_recibido、transito_internacional、aduana_entrada、aduana_liberado 和 llegada_pais。',
+    elegirCsv: '选择 CSV 文件',
+    procesando: (a: number, b: number) =>
+      `处理中… 第 ${a.toLocaleString('zh-CN')} 行，共 ${b.toLocaleString('zh-CN')} 行`,
+    csvListo: (marcados: number, fotos: number, fallas: number) =>
+      `已完成：标记 ${marcados.toLocaleString('zh-CN')} 个节点，保存 ${fotos.toLocaleString('zh-CN')} 张照片${fallas ? `。${fallas.toLocaleString('zh-CN')} 行未能保存，请检查运单号和节点代码` : ''}。`,
+    sinFilas: '该 CSV 中没有同时包含运单号和节点（或照片）的行。',
+    foto: '商品照片',
+    subirFoto: '上传商品照片',
+    subiendo: '上传中…',
+    fotoLista: '照片已保存，收件人可在 Divoox App 中查看。',
+  },
 };
+const T = TEXTOS_ETAPAS;
 
 type Fuente = { importacionId: string } | { manifiestoId: string } | { loteId: string };
 
 /** Marcar una etapa a todo un manifiesto, una importación o un lote. */
 export function MarcarEtapa({ ctx, fuente }: { ctx: Contexto; fuente: Fuente }) {
-  const t = enIdioma(T, ctx.idioma);
+  const t = enIdiomaFlex(T, ctx.idioma);
   const id = Object.values(fuente)[0] as string;
   const b = useBorrador({
     formulario: `flex-etapa-${ctx.empresa.id}-${id}`,
@@ -129,13 +156,13 @@ export function MarcarEtapa({ ctx, fuente }: { ctx: Contexto; fuente: Fuente }) 
             value={v.etapa}
             onChange={(e) => b.cambiar('etapa', e.target.value)}
           >
-            {Object.entries(NOMBRES_ETAPAS[ctx.idioma === 'es' ? 'es' : 'en']).map(
-              ([k, nombre]) => (
-                <option key={k} value={k}>
-                  {nombre}
-                </option>
-              ),
-            )}
+            {Object.entries(
+              enIdiomaFlex({ ...NOMBRES_ETAPAS, zh: NOMBRES_ETAPAS_ZH }, ctx.idioma),
+            ).map(([k, nombre]) => (
+              <option key={k} value={k}>
+                {nombre}
+              </option>
+            ))}
           </select>
         </div>
         <div className="campo">
@@ -227,7 +254,7 @@ export function filasEtapasCsv(texto: string): FilaEtapa[] {
 
 /** Etapas y fotos del producto con un CSV (de a 2.000 códigos y de a 20 fotos por llamada). */
 export function EtapasPorCsv({ ctx }: { ctx: Contexto }) {
-  const t = enIdioma(T, ctx.idioma);
+  const t = enIdiomaFlex(T, ctx.idioma);
   const archivo = useRef<HTMLInputElement>(null);
   const [aviso, setAviso] = useState('');
   const [error, setError] = useState('');
@@ -346,7 +373,7 @@ export function FotoProducto({
   paqueteId: string;
   alSubir?: () => void;
 }) {
-  const t = enIdioma(T, ctx.idioma);
+  const t = enIdiomaFlex(T, ctx.idioma);
   const archivo = useRef<HTMLInputElement>(null);
   const [trabajando, setTrabajando] = useState(false);
   const [aviso, setAviso] = useState('');

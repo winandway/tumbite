@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { enIdioma } from '@tumbite/compartido';
+import { enIdiomaFlex } from '@tumbite/compartido';
 import { crear, pedir } from '../../../panel/src/panel/api';
 import { BASE_FLEX, type Contexto, mensajeDe } from './PanelEmpresa';
 import { bajarTexto, celdaCsv } from './pdfManifiesto';
@@ -12,7 +12,7 @@ import { bajarTexto, celdaCsv } from './pdfManifiesto';
  * solo al recibir cada paquete en el centro del país.
  */
 
-const T = {
+export const TEXTOS_UBICACION_LOTE = {
   es: {
     pedir: 'Pedir la ubicación a quienes reciben',
     pidiendo: (n: number) =>
@@ -56,7 +56,29 @@ const T = {
       'WhatsApp',
     ],
   },
+  zh: {
+    pedir: '向收件人请求位置',
+    pidiendo: (n: number) => `正在请求位置… ${n.toLocaleString('zh-CN')} 笔运单`,
+    listo: (n: number, a: number) =>
+      n === 0
+        ? '该批次的所有运单均已确认派送位置。'
+        : `已完成：生成 ${n.toLocaleString('zh-CN')} 个链接，发送 ${a.toLocaleString('zh-CN')} 条通知。已收到过通知的收件人不会重复收到。`,
+    csv: '下载 WhatsApp 用的链接（CSV）',
+    ayuda:
+      '每位收件人都会收到一个链接，可在地图上标出收货位置。根据已有的联系方式，通过 Divoox App、电子邮件和短信送达。',
+    ajuste: '包裹到达集散中心时自动请求位置',
+    ajusteAyuda:
+      '在舱单到货扫描包裹时，Divoox 会请收件人确认收货位置。大型快递公司也是在这个时点发起：包裹已经入境之后。',
+    columnas: [
+      '运单号 / Tracking',
+      '收件人 / Recipient',
+      '链接 / Link',
+      '消息 / Message',
+      'WhatsApp',
+    ],
+  },
 };
+const T = TEXTOS_UBICACION_LOTE;
 
 type Enlace = {
   codigoSeguimiento: string;
@@ -69,7 +91,7 @@ export type FuenteUbicacion =
   { importacionId: string } | { loteId: string } | { manifiestoId: string };
 
 export function BotonUbicacionLote({ ctx, fuente }: { ctx: Contexto; fuente: FuenteUbicacion }) {
-  const t = enIdioma(T, ctx.idioma);
+  const t = enIdiomaFlex(T, ctx.idioma);
   const [enlaces, setEnlaces] = useState<Enlace[] | null>(null);
   const [avisados, setAvisados] = useState(0);
   const [andando, setAndando] = useState(false);
@@ -155,7 +177,7 @@ export function BotonUbicacionLote({ ctx, fuente }: { ctx: Contexto; fuente: Fue
 }
 
 export function AjusteUbicacion({ ctx }: { ctx: Contexto }) {
-  const t = enIdioma(T, ctx.idioma);
+  const t = enIdiomaFlex(T, ctx.idioma);
   const [automatico, setAutomatico] = useState<boolean | null>(null);
   const [error, setError] = useState('');
   const ruta = `${BASE_FLEX}/empresas/${ctx.empresa.id}/ubicacion-lote/ajuste`;

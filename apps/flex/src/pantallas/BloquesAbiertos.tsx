@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useState } from 'react';
 import {
   almacenNavegador,
-  enIdioma,
+  enIdiomaFlex,
+  idiomaBase,
   formatearMonto,
   montoEscrito,
   useBorrador,
@@ -16,7 +17,7 @@ import { BASE_FLEX, type Contexto, mensajeDe } from './PanelEmpresa';
  * cerca de su centro lo ven en Driver y lo toman. El interruptor de la empresa vive en «Rutas».
  */
 
-const T = {
+export const TEXTOS_BLOQUES_ABIERTOS = {
   es: {
     ajuste: 'Bloques abiertos para conductores Divoox',
     ajusteAyuda:
@@ -56,7 +57,27 @@ const T = {
     confirmarRetirar: 'Withdraw the block? Drivers will stop seeing it.',
     apagado: 'To post open blocks, turn on “Open blocks for Divoox drivers” under “Routes.”',
   },
+  zh: {
+    ajuste: '向 Divoox 司机开放运力班次',
+    ajusteAyuda:
+      '将线路以班次形式发布，并注明时段和报酬。集散中心附近的 Divoox 摩托司机会在 App 中看到，先接单者获得该班次。',
+    titulo: '发布为开放班次',
+    ayuda:
+      '距离装货集散中心 40 公里以内的 Divoox 摩托司机会在 App 中看到该班次，先接单的司机将被指派到这条线路。',
+    desde: '开始时间',
+    hasta: '结束时间',
+    pago: '班次报酬',
+    publicar: '向 Divoox 司机发布班次',
+    publicado: '已向 Divoox 司机发布。',
+    pagoAl: (p: string) => `您需为该班次支付：${p}`,
+    tomado: (n: string) => `${n} 已接下该班次。`,
+    retirado: '您已撤回该班次，可以重新发布。',
+    retirar: '撤回班次',
+    confirmarRetirar: '确定撤回该班次吗？司机将无法再看到它。',
+    apagado: '如需发布开放班次，请在“线路”中开启“向 Divoox 司机开放运力班次”。',
+  },
 };
+const T = TEXTOS_BLOQUES_ABIERTOS;
 
 type Bloque = {
   estado: 'abierto' | 'tomado' | 'retirado';
@@ -65,7 +86,7 @@ type Bloque = {
 };
 
 export function AjusteBloquesAbiertos({ ctx }: { ctx: Contexto }) {
-  const t = enIdioma(T, ctx.idioma);
+  const t = enIdiomaFlex(T, ctx.idioma);
   const [encendido, setEncendido] = useState<boolean | null>(null);
   const [error, setError] = useState('');
   const ruta = `${BASE_FLEX}/empresas/${ctx.empresa.id}/bloques-abiertos/ajuste`;
@@ -114,7 +135,7 @@ export function BloqueAbiertoRuta({
   rutaId: string;
   cambio: () => void;
 }) {
-  const t = enIdioma(T, ctx.idioma);
+  const t = enIdiomaFlex(T, ctx.idioma);
   const { empresa } = ctx;
   const base = `${BASE_FLEX}/empresas/${empresa.id}/rutas/${rutaId}/bloque-abierto`;
   const [bloque, setBloque] = useState<Bloque | null | undefined>(undefined);
@@ -144,7 +165,7 @@ export function BloqueAbiertoRuta({
   useEffect(cargar, [cargar]);
   if (bloque === undefined) return null;
   const pago = (c: number | null) =>
-    c == null ? '' : formatearMonto(c, empresa.moneda, ctx.idioma);
+    c == null ? '' : formatearMonto(c, empresa.moneda, idiomaBase(ctx.idioma));
   async function publicar(e: React.FormEvent) {
     e.preventDefault();
     setError('');
