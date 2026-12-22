@@ -89,6 +89,8 @@ import {
 import { AyudaBurbuja } from './AyudaBurbuja';
 import { ir } from '../ruta';
 import { SuperFinanzas } from './SuperFinanzas';
+import { FichaEmpresaFlex, SuperEmpresasFlex } from './SuperEmpresasFlex';
+import { InvitacionDuenoSinSesion, tokenDueno } from './flex/InvitacionDueno';
 import { SuperEquipo } from './SuperEquipo';
 import { SuperAprobaciones } from './SuperAprobaciones';
 import { SuperPiloto } from './SuperPiloto';
@@ -160,6 +162,8 @@ export const PREFIJOS_FICHA = [
   'tickets',
   'verifications',
   'flexfinance',
+  // C-FLEX-ALTA-POR-EQUIPO: la ficha de una empresa de Divoox Flex para el equipo.
+  'flex-businesses',
   'team',
   // C-FICHA-OPERACION: la ficha de un viaje de auto, de moto o de un envío.
   'rides',
@@ -188,6 +192,8 @@ function fichaAdmin(sub: string, base: string, idioma: 'es' | 'en'): React.React
       return <SuperKyc base={base} idioma={idioma} id={id} />;
     case 'flexfinance':
       return <SuperFinanzas base={base} idioma={idioma} empresaId={id} />;
+    case 'flex-businesses':
+      return <FichaEmpresaFlex base={base} id={id} idioma={idioma} />;
     case 'team':
       return <SuperEquipo base={base} idioma={idioma} miId="" personaId={id} />;
     case 'rides':
@@ -291,6 +297,7 @@ export function seccionAdmin(sub: string, base: string, usuario: Usuario, idioma
   // C-PAGINA-ESTADO: lo que ve el público en divoox.com/status.
   if (sub === '/public-status') return <SuperEstadoPublico idioma={idioma} />;
   if (sub === '/flexfinance') return <SuperFinanzas base={base} idioma={idioma} empresaId={null} />;
+  if (sub === '/flex-businesses') return <SuperEmpresasFlex base={base} idioma={idioma} />;
   if (sub === '/drivers') return <SuperRepartidores base={base} idioma={idioma} />;
   if (sub === '/customers') return <SuperClientes base={base} idioma={idioma} />;
   if (sub === '/restaurants') return <AdminRestaurantes idioma={idioma} base={base} />;
@@ -595,11 +602,20 @@ export function PanelApp({ ruta }: { ruta: string }) {
             <p>{t.cargando}</p>
           </main>
         ) : (
-          <Acceso
-            idioma={idioma}
-            tipo={esFlex ? 'empresa' : 'restaurante'}
-            alEntrar={(u) => setEstado({ cargando: false, usuario: u })}
-          />
+          (() => {
+            const alEntrar = (u: Usuario) => setEstado({ cargando: false, usuario: u });
+            // C-FLEX-ALTA-POR-EQUIPO: el dueño invitado ve qué empresa le entregan y crea su cuenta.
+            const token = tokenDueno(ruta);
+            return token ? (
+              <InvitacionDuenoSinSesion token={token} idioma={idioma} alEntrar={alEntrar} />
+            ) : (
+              <Acceso
+                idioma={idioma}
+                tipo={esFlex ? 'empresa' : 'restaurante'}
+                alEntrar={alEntrar}
+              />
+            );
+          })()
         )}
       </div>
     );
@@ -611,7 +627,8 @@ export function PanelApp({ ruta }: { ruta: string }) {
       <SesionArmazon.Provider value={sesion}>
         <div className="pagina panel">
           {/* C-CODIGO-LLEGA: la cuenta de empresa también confirma su celular en la web. */}
-          <PuertaCelular activa idioma={idioma}>
+          {/* C-FLEX-ALTA-POR-EQUIPO: aceptar la propiedad va antes de la puerta (confirma el correo). */}
+          <PuertaCelular activa={!tokenDueno(ruta)} idioma={idioma}>
             <PanelEmpresa ruta={ruta} idioma={idioma} />
           </PuertaCelular>
           {esRestaurante && <AyudaBurbuja idioma={idioma} />}

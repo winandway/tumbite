@@ -57,15 +57,21 @@ export function Acceso({
   idioma,
   alEntrar,
   tipo = 'restaurante',
+  correoInicial,
+  modoInicial = 'entrar',
 }: {
   idioma: Idioma;
   alEntrar: (u: Usuario) => void;
   tipo?: 'restaurante' | 'empresa';
+  /** C-FLEX-ALTA-POR-EQUIPO: el correo de la invitación de dueño, ya escrito. */
+  correoInicial?: string;
+  /** C-FLEX-ALTA-POR-EQUIPO: si la persona invitada todavía no tiene cuenta, arranca en «Crear cuenta». */
+  modoInicial?: 'entrar' | 'registro';
 }) {
   const base = enIdioma(TEXTOS_PANEL, idioma);
   const empresa = tipo === 'empresa';
   const t = empresa ? { ...base, ...base.empresa } : base;
-  const [modo, setModo] = useState<'entrar' | 'registro'>('entrar');
+  const [modo, setModo] = useState<'entrar' | 'registro'>(modoInicial);
   const b = useBorrador({
     formulario: `panel-${modo}`,
     inicial: INICIAL,
@@ -135,10 +141,10 @@ export function Acceso({
     setModo(accion === 'crear' ? 'registro' : 'entrar');
     setCorreoQueSigue(correo);
   }
-  const [correoQueSigue, setCorreoQueSigue] = useState('');
+  const [correoQueSigue, setCorreoQueSigue] = useState(correoInicial ?? '');
   useEffect(() => {
     if (!correoQueSigue) return;
-    if (!b.valores.correo) b.cambiar('correo', correoQueSigue);
+    if (!b.valores.correo || correoQueSigue === correoInicial) b.cambiar('correo', correoQueSigue);
     setCorreoQueSigue('');
     // eslint-disable-next-line react-hooks/exhaustive-deps -- solo cuando cambia de modo
   }, [modo, correoQueSigue]);

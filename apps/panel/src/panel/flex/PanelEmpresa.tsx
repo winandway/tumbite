@@ -1,4 +1,5 @@
 import { Clasificar } from './Clasificar';
+import { AceptarPropiedad } from './InvitacionDueno';
 import { useCallback, useEffect, useState } from 'react';
 import {
   ErrorApi,
@@ -92,6 +93,9 @@ export function PanelEmpresa({ ruta, idioma }: { ruta: string; idioma: Idioma })
     </Armazon>
   );
   if (sub === '') return sinEmpresa(<MisEmpresas idioma={idioma} />);
+  // C-FLEX-ALTA-POR-EQUIPO: el enlace del dueño de una empresa que creó el equipo.
+  const dueno = /^owner\/([A-Za-z0-9_-]+)$/.exec(sub);
+  if (dueno?.[1]) return sinEmpresa(<AceptarPropiedad token={dueno[1]} idioma={idioma} />);
   const inv = /^invite\/([A-Za-z0-9_-]+)$/.exec(sub);
   if (inv?.[1]) return sinEmpresa(<AceptarInvitacion token={inv[1]} idioma={idioma} />);
   // eslint-disable-next-line security/detect-unsafe-regex -- id fijo de 36 caracteres y un resto opcional

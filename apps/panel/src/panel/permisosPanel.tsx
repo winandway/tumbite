@@ -117,6 +117,7 @@ const PERMISO_DE_SECCION: Readonly<Record<string, PermisoRuta | PermisoRuta[]>> 
   money: 'dinero.ver',
   cash: 'dinero.ver',
   flexfinance: 'dinero.ver',
+  'flex-businesses': 'restaurantes.ver',
   'gift-codes': 'dinero.ver',
   'driver-balance': 'dinero.ver',
   'customer-balance': 'dinero.ver',

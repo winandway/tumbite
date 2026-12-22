@@ -197,7 +197,9 @@ flexAltaAdmin.get(ADMIN, async (c) => {
            WHERE i.empresa_id = e.id AND i.estado = 'pendiente' ORDER BY i.creado_en DESC LIMIT 1) AS invitado,
          (SELECT i.expira_en FROM empresa_invitaciones_dueno i
            WHERE i.empresa_id = e.id AND i.estado = 'pendiente' ORDER BY i.creado_en DESC LIMIT 1) AS invitado_vence,
-         (SELECT COUNT(*) FROM empresa_centros ce WHERE ce.empresa_id = e.id AND ce.estado = 'activo') AS centros
+         (SELECT COUNT(*) FROM empresa_centros ce WHERE ce.empresa_id = e.id AND ce.estado = 'activo') AS centros,
+         (SELECT ce.ciudad FROM empresa_centros ce WHERE ce.empresa_id = e.id AND ce.estado = 'activo'
+           ORDER BY ce.creado_en LIMIT 1) AS ciudad
        FROM empresas e
        WHERE (?1 = '' OR e.nombre LIKE '%' || ?1 || '%' OR e.razon_social LIKE '%' || ?1 || '%'
               OR e.numero_fiscal LIKE '%' || ?1 || '%')
@@ -223,6 +225,7 @@ flexAltaAdmin.get(ADMIN, async (c) => {
           }
         : null,
       centros: Number(f.centros ?? 0),
+      ciudad: f.ciudad ?? null,
     })),
   });
 });
@@ -417,6 +420,57 @@ flexAltaAdmin.post(`${ADMIN}/:eid/dueno`, async (c) => {
     motivo,
   });
   return c.json({ invitacionId: inv.id, motivo, correoEnviado: envio.ok }, 201);
+});
+
+/**
+ * Mandar de nuevo la invitación de dueño pendiente (o vencida), con un enlace nuevo, a la misma
+ * persona. El panel no ve el correo completo (va enmascarado): por eso el servidor lo toma de la
+ * invitación guardada y nadie tiene que volver a escribirlo.
+ */
+flexAltaAdmin.post(`${ADMIN}/:eid/dueno/reenviar`, async (c) => {
+  const u = exigir(c, 'admin');
+  const d = await leerCuerpo(c, z.object({ idioma: z.enum(['es', 'en']).optional() }));
+  const db = base(c);
+  const e = await empresaParaAdmin(db, c.req.param('eid'));
+  if (e.estado === 'cerrada') throw new ErrorDatos('Esa empresa está cerrada.', undefined, 409);
+  const previa = await db
+    .prepare(
+      `SELECT correo, nombre, motivo, idioma FROM empresa_invitaciones_dueno
+       WHERE empresa_id = ? AND estado = 'pendiente' ORDER BY creado_en DESC LIMIT 1`,
+    )
+    .bind(e.id)
+    .first<{ correo: string; nombre: string; motivo: 'alta' | 'traspaso'; idioma: string }>();
+  if (!previa)
+    throw new ErrorDatos(
+      'Esta empresa no tiene una invitación de dueño pendiente. Usa «Pasar la propiedad».',
+      undefined,
+      404,
+    );
+  const idioma = d.idioma ?? (previa.idioma === 'en' ? 'en' : 'es');
+  const inv = await sentenciasInvitacionDueno(db, {
+    empresaId: String(e.id),
+    correo: previa.correo,
+    nombre: previa.nombre,
+    motivo: previa.motivo,
+    idioma,
+    emisorId: u.id,
+  });
+  await db.batch([
+    ...inv.sentencias,
+    auditoriaAdmin(db, u.id, 'flex.empresa.reenviar_dueno', String(e.id), {
+      correo: previa.correo,
+      motivo: previa.motivo,
+    }),
+  ]);
+  const envio = await mandarInvitacionDueno(c.env, {
+    correo: previa.correo,
+    nombre: previa.nombre,
+    empresa: String(e.nombre),
+    token: inv.token,
+    idioma,
+    motivo: previa.motivo,
+  });
+  return c.json({ invitacionId: inv.id, motivo: previa.motivo, correoEnviado: envio.ok }, 201);
 });
 
 /** Revocar la invitación de dueño pendiente. */

@@ -179,6 +179,37 @@ describe('Flex · el equipo crea la empresa de un tercero (C-FLEX-ALTA-POR-EQUIP
     ).toBe('vencida');
   });
 
+  it('reenviar la invitación vencida manda un enlace nuevo a la misma persona, sin escribir el correo', async () => {
+    const m = mundo(ENV);
+    const admin = await m.cuenta('admin');
+    const r = await m.llamar('POST', ADMIN, alta('li@somoschina.cn'), admin.token);
+    const id = r.datos.empresa.id as string;
+    const viejo = tokenDe('li@somoschina.cn');
+    await m.DB.prepare(
+      "UPDATE empresa_invitaciones_dueno SET expira_en = datetime('now', '-1 hour') WHERE estado = 'pendiente'",
+    ).run();
+    // La lista dice la ciudad del centro y que la invitación venció.
+    const lista = await m.llamar('GET', ADMIN, undefined, admin.token);
+    const fila = lista.datos.empresas.find((e: { id: string }) => e.id === id);
+    expect(fila.ciudad).toBe('Caracas');
+    expect(fila.invitacion.vencida).toBe(true);
+    const re = await m.llamar('POST', `${ADMIN}/${id}/dueno/reenviar`, {}, admin.token);
+    expect(re.estado).toBe(201);
+    const nuevo = tokenDe('li@somoschina.cn');
+    expect(nuevo).not.toBe(viejo);
+    const li = await registrar(m, 'li@somoschina.cn');
+    const ok = await m.llamar('POST', `${BASE}/invitacion-dueno/${nuevo}/aceptar`, {}, li.token);
+    expect(ok.estado).toBe(200);
+    // Sin invitación pendiente no hay nada que reenviar.
+    expect((await m.llamar('POST', `${ADMIN}/${id}/dueno/reenviar`, {}, admin.token)).estado).toBe(
+      404,
+    );
+    const auditoria = await m.DB.prepare(
+      "SELECT COUNT(*) AS n FROM auditoria_admin WHERE accion = 'flex.empresa.reenviar_dueno'",
+    ).first<{ n: number }>();
+    expect(auditoria?.n).toBe(1);
+  });
+
   it('pasar la propiedad: el dueño anterior queda como operaciones', async () => {
     const m = mundo(ENV);
     const admin = await m.cuenta('admin');
