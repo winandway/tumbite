@@ -28,3 +28,10 @@ Es una frase de texto. Lo peor que podría pasar es que el texto nuevo prometa a
 ## Cómo se vuelve atrás
 
 Revertir los commits 31fc51db39, 9394644a3e y 764c85026c por el tren (unos minutos). Ojo: eso devuelve la promesa falsa en la app, la web y Docs, y la app Divoox 0.1.106 no pasaría el auditor.
+
+## Respuesta del dueño
+
+Contesta: revisor-calidad
+Qué gana: la página de seguimiento, las guías de Docs del paquete, la copia que lee Camila y la política de privacidad dicen lo mismo y es cierto. El conductor de Flex ve, mientras hace la ruta, el teléfono de quien recibe, y nada de lo revisado promete lo contrario.
+Qué puede romper: solo textos en la web. La primera revisión la devolví porque las guías seguían diciendo «sin que ninguno vea el número del otro»; quedó corregido en los dos idiomas. Corrí las pruebas del comprador, del chat del paquete, del sitio público y de Camila (1012 en verde). Comprobé que los textos anteriores traían las frases que el candado ahora prohíbe y no traían la frase nueva de la política. El servidor sigue sin mandar ningún número.
+¿Puede esperar a la 1.0?: no. El chat y la llamada del paquete ya están en vivo y el auditor de tiendas dio NO APTO a Divoox 0.1.105 por esta promesa.
