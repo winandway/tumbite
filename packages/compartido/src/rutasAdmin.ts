@@ -664,6 +664,13 @@ export const PERMISOS_RUTAS_ADMIN: Readonly<Record<string, PermisoRuta>> = {
   'GET /admin/finanzas/empresas': 'dinero.ver',
   'GET /admin/finanzas/empresas/:eid/movimientos': 'dinero.ver',
   'POST /admin/finanzas/empresas/:eid/ajuste': 'dinero.reembolsar',
+  // C-FLEX-ALTA-POR-EQUIPO: el equipo crea la cuenta de una empresa de Flex y le entrega (o le pasa) la
+  // propiedad con una invitación de dueño por correo. Va con los comercios (mismo perfil).
+  'GET /admin/flex/empresas': 'restaurantes.ver',
+  'GET /admin/flex/empresas/:eid': 'restaurantes.ver',
+  'POST /admin/flex/empresas': 'restaurantes.editar',
+  'POST /admin/flex/empresas/:eid/dueno': 'restaurantes.editar',
+  'DELETE /admin/flex/empresas/:eid/dueno': 'restaurantes.editar',
   'GET /admin/finanzas/politicas': 'dinero.ver',
   'POST /admin/finanzas/politicas': 'dinero.configurar',
   'POST /admin/finanzas/politicas/:pid/cerrar': 'dinero.configurar',
@@ -916,6 +923,11 @@ const sinCiudad = (clase: ClaseGlobal, motivo: string): AlcanceRuta => ({
 const DINERO = sinCiudad(
   'empresa',
   'El dinero (libro, conciliación, liquidaciones, disputas, cupones, países) se lleva para toda la empresa.',
+);
+// C-FLEX-ALTA-POR-EQUIPO: una empresa de Flex (importadora, tienda) opera en varios estados a la vez.
+const FLEX_EMPRESAS = sinCiudad(
+  'configuracion',
+  'Las cuentas de empresas de Divoox Flex no son de una ciudad: una importadora envía a varios estados a la vez.',
 );
 const AUDITORIA = sinCiudad(
   'empresa',
@@ -1479,6 +1491,11 @@ export const ALCANCE_RUTAS_ADMIN: Readonly<Record<string, AlcanceRuta>> = {
   'GET /admin/finanzas/empresas': DINERO,
   'GET /admin/finanzas/empresas/:eid/movimientos': DINERO,
   'POST /admin/finanzas/empresas/:eid/ajuste': DINERO,
+  'GET /admin/flex/empresas': FLEX_EMPRESAS,
+  'GET /admin/flex/empresas/:eid': FLEX_EMPRESAS,
+  'POST /admin/flex/empresas': FLEX_EMPRESAS,
+  'POST /admin/flex/empresas/:eid/dueno': FLEX_EMPRESAS,
+  'DELETE /admin/flex/empresas/:eid/dueno': FLEX_EMPRESAS,
   'GET /admin/finanzas/politicas': DINERO,
   'POST /admin/finanzas/politicas': DINERO,
   'POST /admin/finanzas/politicas/:pid/cerrar': DINERO,

@@ -8615,3 +8615,68 @@ UPDATE pedidos_linea SET estado = 'aceptada', resuelto_en = datetime('now')
       SELECT 1 FROM miembros_equipo m
       WHERE m.usuario_id = pedidos_linea.usuario_id AND m.equipo_id = pedidos_linea.equipo_id
     );
+
+-- ═══════════════ DIVOOX FLEX · DE CHINA A TODOS LOS ESTADOS (21 dic 2026, Somos China) ═══════════════
+-- C-FLEX-ALTA-POR-EQUIPO: el equipo de Divoox crea la empresa de un tercero y le manda al dueño una
+-- invitación por correo; el enlace (token de 32 bytes, solo su huella aquí, 7 días, un solo uso) le pone
+-- su clave y lo deja de dueño. También sirve para pasar la propiedad a otra persona (motivo 'traspaso').
+-- Tabla aparte porque `empresa_invitaciones.rol` no admite 'dueno' y su CHECK no se cambia en producción.
+CREATE TABLE IF NOT EXISTS empresa_invitaciones_dueno (
+  id TEXT PRIMARY KEY,
+  empresa_id TEXT NOT NULL REFERENCES empresas(id),
+  correo TEXT NOT NULL COLLATE NOCASE,
+  nombre TEXT NOT NULL DEFAULT '',
+  motivo TEXT NOT NULL DEFAULT 'alta' CHECK (motivo IN ('alta', 'traspaso')),
+  idioma TEXT NOT NULL DEFAULT 'es',
+  token_hash TEXT NOT NULL UNIQUE,
+  expira_en TEXT NOT NULL,
+  estado TEXT NOT NULL DEFAULT 'pendiente' CHECK (estado IN ('pendiente', 'aceptada', 'revocada')),
+  emisor_id TEXT NOT NULL REFERENCES usuarios(id),
+  aceptada_por TEXT REFERENCES usuarios(id),
+  aceptada_en TEXT,
+  revocada_en TEXT,
+  creado_en TEXT NOT NULL DEFAULT (datetime('now'))
+);
+CREATE INDEX IF NOT EXISTS empresa_invitaciones_dueno_empresa ON empresa_invitaciones_dueno(empresa_id, estado);
+
+-- C-FLEX-MANIFIESTO: la lista de carga (pre-alerta) de un embarque. 'origen' = lo que la empresa manda
+-- desde afuera (China) a un centro; 'troncal' = el traslado de un centro a otro (C-FLEX-TRONCAL). Cada
+-- paquete va en UN manifiesto abierto o en camino a la vez; al recibirlo en el destino queda su hora.
+CREATE TABLE IF NOT EXISTS flex_manifiestos (
+  id TEXT PRIMARY KEY,
+  empresa_id TEXT NOT NULL REFERENCES empresas(id),
+  tipo TEXT NOT NULL DEFAULT 'origen' CHECK (tipo IN ('origen', 'troncal')),
+  centro_origen_id TEXT REFERENCES empresa_centros(id),
+  centro_destino_id TEXT NOT NULL REFERENCES empresa_centros(id),
+  nombre TEXT NOT NULL,
+  referencia_carga TEXT NOT NULL DEFAULT '',
+  transportista TEXT NOT NULL DEFAULT '',
+  bultos INTEGER NOT NULL DEFAULT 0 CHECK (bultos >= 0),
+  estado TEXT NOT NULL DEFAULT 'abierto' CHECK (estado IN ('abierto', 'en_camino', 'recibido')),
+  enviado_en TEXT,
+  recibido_en TEXT,
+  creado_por TEXT NOT NULL,
+  creado_en TEXT NOT NULL DEFAULT (datetime('now')),
+  actualizado_en TEXT NOT NULL DEFAULT (datetime('now'))
+);
+CREATE INDEX IF NOT EXISTS flex_manifiestos_empresa ON flex_manifiestos(empresa_id, estado, creado_en);
+CREATE TABLE IF NOT EXISTS flex_manifiesto_paquetes (
+  manifiesto_id TEXT NOT NULL REFERENCES flex_manifiestos(id),
+  paquete_id TEXT NOT NULL REFERENCES paquetes(id),
+  empresa_id TEXT NOT NULL REFERENCES empresas(id),
+  bulto TEXT NOT NULL DEFAULT '',
+  recibido_en TEXT,
+  recibido_por TEXT,
+  agregado_en TEXT NOT NULL DEFAULT (datetime('now')),
+  PRIMARY KEY (manifiesto_id, paquete_id)
+);
+CREATE INDEX IF NOT EXISTS flex_manifiesto_paquetes_paquete ON flex_manifiesto_paquetes(paquete_id);
+-- Lo que se escaneó al recibir y no venía en el manifiesto (sobrante): se anota para cuadrar con el agente.
+CREATE TABLE IF NOT EXISTS flex_manifiesto_sobrantes (
+  manifiesto_id TEXT NOT NULL REFERENCES flex_manifiestos(id),
+  codigo TEXT NOT NULL,
+  paquete_id TEXT,
+  escaneado_en TEXT NOT NULL DEFAULT (datetime('now')),
+  escaneado_por TEXT,
+  PRIMARY KEY (manifiesto_id, codigo)
+);

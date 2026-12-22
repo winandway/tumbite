@@ -20,6 +20,7 @@ import { finanzasAdmin } from './finanzas/rutasAdmin';
 import { comidaQuienPaga } from './finanzas/comidaQuienPaga';
 import { controlDual } from './finanzas/controlDual';
 import { flexRecargasLocalesAdmin } from './flex/recargasLocales';
+import { flexAltaAdmin } from './flex/altaEmpresa';
 import { saludBilleteras } from './finanzas/reloj';
 import {
   blindarStripeEnPruebas,
@@ -1683,6 +1684,7 @@ app.route('/datos', comidaQuienPaga);
 app.route('/datos', controlDual);
 // C-FLEX-RECARGA-LOCAL: lo del equipo bajo /datos/admin/finanzas (perfiles y bitácora del equipo).
 app.route('/datos', flexRecargasLocalesAdmin);
+app.route('/datos', flexAltaAdmin);
 app.route('/datos', excepcionesConciliacion);
 // Divoox Rewards · Fase 2: lectura del modo sombra (solo admin y solo en pruebas).
 app.route('/datos', rewardsSombra);

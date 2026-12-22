@@ -52,7 +52,7 @@ const camposEmpresa = {
   telefono: zCelular().pipe(z.string().trim().max(40)).default(''),
 };
 /** Si viene el número fiscal, tiene que tener la forma del país (EIN, RIF, NIT, RFC). */
-const esquemaEmpresa = z
+export const esquemaEmpresa = z
   .object(camposEmpresa)
   .refine((d) => !d.numeroFiscal || numeroFiscalValido(d.pais, d.numeroFiscal), {
     message: 'Ese número fiscal no tiene la forma del país (revisa los dígitos).',
@@ -73,7 +73,7 @@ const esquemaMiembroCambio = z.object({
   rol: z.enum(ROLES_INVITABLES).optional(),
   estado: z.enum(['activo', 'retirado']).optional(),
 });
-const esquemaCentro = z.object({
+export const esquemaCentro = z.object({
   nombre: texto(120),
   direccion: texto(300),
   pais: z.enum(PAISES),
@@ -99,17 +99,17 @@ const esquemaClave = z.object({
   permisos: z.array(z.string().max(40)).min(1).max(20),
 });
 
-const DIAS_INVITACION = 7;
+export const DIAS_INVITACION = 7;
 
-const sitio = (env: Env) => (env.SITIO_URL ?? 'https://divoox.com').replace(/\/$/, '');
+export const sitio = (env: Env) => (env.SITIO_URL ?? 'https://divoox.com').replace(/\/$/, '');
 
 /** Solo una persona con sesión (nunca una clave de API) puede tocar miembros, claves y conductores. */
-function soloPersona(actor: ActorFlex) {
+export function soloPersona(actor: ActorFlex) {
   if (actor.actorTipo !== 'usuario')
     throw new ErrorDatos('Una clave de API no puede hacer esto.', undefined, 403);
 }
 
-const filaEmpresa = (f: Record<string, unknown>) => ({
+export const filaEmpresa = (f: Record<string, unknown>) => ({
   id: f.id,
   nombre: f.nombre,
   razonSocial: f.razon_social,
