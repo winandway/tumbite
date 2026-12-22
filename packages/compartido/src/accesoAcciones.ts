@@ -1,4 +1,4 @@
-import type { Idioma } from './idiomas';
+import type { IdiomaFlex } from './idiomasFlex';
 
 /**
  * C-MENSAJES-ACCESO (24 nov 2026, Richard) — todos los países. Qué botón va debajo del error al entrar,
@@ -34,8 +34,12 @@ const TEXTOS = new Map<string, string>([
   ['en:crear', 'Create account'],
   ['en:olvide', 'Forgot your password?'],
   ['en:entrar', 'Sign in'],
+  // C-FLEX-IDIOMA-CHINO: el acceso del panel de empresas de Divoox Flex.
+  ['zh:crear', '创建账户'],
+  ['zh:olvide', '忘记密码？'],
+  ['zh:entrar', '登录'],
 ]);
 
 /** El texto del botón de cada acción, en el idioma de la pantalla. */
-export const textoAccionAcceso = (accion: AccionAcceso, idioma: Idioma): string =>
-  TEXTOS.get(`${idioma === 'en' ? 'en' : 'es'}:${accion}`) ?? accion;
+export const textoAccionAcceso = (accion: AccionAcceso, idioma: IdiomaFlex): string =>
+  TEXTOS.get(`${idioma === 'zh' ? 'zh' : idioma === 'en' ? 'en' : 'es'}:${accion}`) ?? accion;

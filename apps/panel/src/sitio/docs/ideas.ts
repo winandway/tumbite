@@ -49,10 +49,14 @@ export const RELLENO = new Set([
   'your',
 ]);
 
+/**
+ * C-FLEX-DOCS-CHINO: el chino no separa las palabras con espacios. Cada carácter chino es su propia
+ * pieza (el motor exige todas, así «运单号» encuentra lo que dice 运单号); lo demás, como siempre.
+ */
+export const PALABRA = /\p{Script=Han}|(?:(?!\p{Script=Han})[\p{L}\p{N}])+/gu;
+
 const separar = (texto: string) =>
-  normalizar(texto)
-    .split(/[^a-z0-9ñ]+/)
-    .filter(Boolean);
+  [...normalizar(texto).matchAll(/\p{Script=Han}|[a-z0-9ñ]+/gu)].map((m) => m[0]);
 
 /** Las palabras de lo que se escribió en el buscador, sin las de relleno. */
 export function palabrasDeBusqueda(texto: string): string[] {

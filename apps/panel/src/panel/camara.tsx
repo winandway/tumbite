@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { type Idioma, enIdioma } from '@tumbite/compartido';
+import { type IdiomaFlex, enIdiomaFlex } from '@tumbite/compartido';
 import { Icono } from '../sitio/Icono';
 
 /**
@@ -27,6 +27,15 @@ const T = {
     abriendo: 'Opening the camera…',
     sinCamara:
       'We couldn’t use the camera (there isn’t one or permission is missing). Upload the photo from your files.',
+  },
+  // C-FLEX-IDIOMA-CHINO: el panel de empresas de Divoox Flex.
+  zh: {
+    tomar: '拍照',
+    capturar: '拍摄',
+    cerrar: '关闭',
+    titulo: '相机',
+    abriendo: '正在打开相机…',
+    sinCamara: '无法使用相机（设备没有相机或未授予权限）。请从文件中上传照片。',
   },
 };
 
@@ -58,7 +67,7 @@ export function BotonCamara({
   deshabilitado,
   camara = 'environment',
 }: {
-  idioma: Idioma;
+  idioma: IdiomaFlex;
   /** Recibe la foto como archivo, igual que si se hubiera elegido de la computadora. */
   alTomar: (archivo: File) => void;
   /** Sin cámara o sin permiso: el mensaje en palabras, para mostrarlo junto a la casilla. */
@@ -66,7 +75,7 @@ export function BotonCamara({
   deshabilitado?: boolean;
   camara?: 'environment' | 'user';
 }) {
-  const t = enIdioma(T, idioma);
+  const t = enIdiomaFlex(T, idioma);
   const entrada = useRef<HTMLInputElement>(null);
   const video = useRef<HTMLVideoElement>(null);
   const [abierta, setAbierta] = useState(false);

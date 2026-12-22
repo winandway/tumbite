@@ -1,8 +1,9 @@
 import {
-  type Idioma,
+  type IdiomaFlex,
   TEXTO_CONSENTIMIENTO_SMS,
   enIdioma,
   enIdiomaDireccion,
+  idiomaBase,
 } from '@tumbite/compartido';
 
 /**
@@ -14,11 +15,14 @@ export function CasillaSms({
   marcada,
   cambiar,
 }: {
-  idioma: Idioma;
+  idioma: IdiomaFlex;
   marcada: boolean;
   cambiar: (v: boolean) => void;
 }) {
-  const t = enIdioma(TEXTO_CONSENTIMIENTO_SMS, idioma);
+  // C-FLEX-IDIOMA-CHINO: el consentimiento de SMS es un texto legal de EE. UU. (Twilio y la TCPA). En el
+  // panel de empresas en chino va en inglés, su versión válida, hasta que Richard apruebe una traducción.
+  const base = idiomaBase(idioma);
+  const t = enIdioma(TEXTO_CONSENTIMIENTO_SMS, base);
   return (
     <label className="nota-legal casilla-acepto casilla-sms" data-testid="casilla-sms">
       <input
@@ -28,11 +32,11 @@ export function CasillaSms({
         onChange={(x) => cambiar(x.target.checked)}
       />{' '}
       <strong>{t.titulo}.</strong> {t.antes}{' '}
-      <a href={enIdiomaDireccion('/privacy', idioma)} target="_blank" rel="noopener noreferrer">
+      <a href={enIdiomaDireccion('/privacy', base)} target="_blank" rel="noopener noreferrer">
         {t.privacidad}
       </a>{' '}
       {t.y}{' '}
-      <a href={enIdiomaDireccion('/terms', idioma)} target="_blank" rel="noopener noreferrer">
+      <a href={enIdiomaDireccion('/terms', base)} target="_blank" rel="noopener noreferrer">
         {t.terminos}
       </a>
       .

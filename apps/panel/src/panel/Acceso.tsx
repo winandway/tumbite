@@ -15,10 +15,11 @@ import {
   textoAccionAcceso,
   type CasillaRegistro,
   type FalloCasilla,
-  type Idioma,
+  type IdiomaFlex,
   type Usuario,
   almacenNavegador,
-  enIdioma,
+  enIdiomaFlex,
+  idiomaBase,
   useBorrador,
   enIdiomaDireccion,
   lugarDeBorrador,
@@ -57,15 +58,22 @@ export function Acceso({
   idioma,
   alEntrar,
   tipo = 'restaurante',
+  correoInicial,
+  modoInicial = 'entrar',
 }: {
-  idioma: Idioma;
+  /** C-FLEX-IDIOMA-CHINO: el panel de empresas de Divoox Flex también entra en chino. */
+  idioma: IdiomaFlex;
   alEntrar: (u: Usuario) => void;
   tipo?: 'restaurante' | 'empresa';
+  /** C-FLEX-ALTA-POR-EQUIPO: el correo de la invitación de dueño, ya escrito. */
+  correoInicial?: string;
+  /** C-FLEX-ALTA-POR-EQUIPO: si la persona invitada todavía no tiene cuenta, arranca en «Crear cuenta». */
+  modoInicial?: 'entrar' | 'registro';
 }) {
-  const base = enIdioma(TEXTOS_PANEL, idioma);
+  const base = enIdiomaFlex(TEXTOS_PANEL, idioma);
   const empresa = tipo === 'empresa';
   const t = empresa ? { ...base, ...base.empresa } : base;
-  const [modo, setModo] = useState<'entrar' | 'registro'>('entrar');
+  const [modo, setModo] = useState<'entrar' | 'registro'>(modoInicial);
   const b = useBorrador({
     formulario: `panel-${modo}`,
     inicial: INICIAL,
@@ -135,10 +143,10 @@ export function Acceso({
     setModo(accion === 'crear' ? 'registro' : 'entrar');
     setCorreoQueSigue(correo);
   }
-  const [correoQueSigue, setCorreoQueSigue] = useState('');
+  const [correoQueSigue, setCorreoQueSigue] = useState(correoInicial ?? '');
   useEffect(() => {
     if (!correoQueSigue) return;
-    if (!b.valores.correo) b.cambiar('correo', correoQueSigue);
+    if (!b.valores.correo || correoQueSigue === correoInicial) b.cambiar('correo', correoQueSigue);
     setCorreoQueSigue('');
     // eslint-disable-next-line react-hooks/exhaustive-deps -- solo cuando cambia de modo
   }, [modo, correoQueSigue]);
@@ -205,7 +213,8 @@ export function Acceso({
         ...(v.telefono && v.paisTelefono ? { paisTelefono: v.paisTelefono } : {}),
         // La empresa de logística es una cuenta de cliente que crea su empresa en el panel.
         rol: empresa ? 'cliente' : 'restaurante',
-        idioma,
+        // El servidor sabe español e inglés: la cuenta en chino se guarda en inglés.
+        idioma: idiomaBase(idioma),
         // C-MIS-COMERCIOS: con el código de su Gerente de Zona, el comercio entra a su equipo.
         ...(!empresa && v.invitacion.trim() ? { invitacion: v.invitacion.trim() } : {}),
         // C-SMS-CONSENTIMIENTO: la casilla de SMS, aparte y sin marcar.
@@ -239,7 +248,10 @@ export function Acceso({
   };
   const revisar = modo === 'registro' && paso === 'revisar';
   // Es la cuenta de un negocio: se pregunta dónde está el negocio (el mismo catálogo del país).
-  const etiquetaLugar = idioma === 'en' ? 'Your business’s city' : 'Ciudad de tu negocio';
+  const etiquetaLugar = enIdiomaFlex(
+    { es: 'Ciudad de tu negocio', en: 'Your business’s city', zh: '企业所在城市' },
+    idioma,
+  );
 
   return (
     <main className="acceso">
@@ -303,7 +315,7 @@ export function Acceso({
             valor={v.correo}
             cambiar={(x) => cambiar('correo', x)}
             enfocar={modo === 'registro' && enfocar === 'correo'}
-            placeholder={correoEjemplo(idioma)}
+            placeholder={correoEjemplo(idiomaBase(idioma))}
             error={errorDe('correo')}
             sugerencia={modo === 'registro'}
           />
@@ -431,8 +443,12 @@ export function Acceso({
         </button>
       )}
       {/* C-AYUDA-A-LA-VISTA: soporte sin tener que iniciar sesión. */}
-      <a className="enlace" href={enIdiomaDireccion('/support', idioma)} data-testid="acceso-ayuda">
-        {idioma === 'en' ? 'Need help?' : '¿Necesitas ayuda?'}
+      <a
+        className="enlace"
+        href={enIdiomaDireccion('/support', idiomaBase(idioma))}
+        data-testid="acceso-ayuda"
+      >
+        {enIdiomaFlex({ es: '¿Necesitas ayuda?', en: 'Need help?', zh: '需要帮助？' }, idioma)}
       </a>
     </main>
   );

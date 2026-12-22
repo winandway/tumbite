@@ -125,12 +125,18 @@ describe('C-DESCARGAS-TRES-FORMAS', () => {
     // Las invitaciones de Driver tenían un enlace de App Store escrito a mano que daba «no encontrado».
     const { readdirSync, readFileSync } = await import('node:fs');
     const { join } = await import('node:path');
-    const carpeta = join(import.meta.dirname, '..');
-    const archivos = readdirSync(carpeta, { recursive: true, encoding: 'utf8' }).filter(
-      (f) => /\.tsx?$/.test(f) && !/\.test\./.test(f),
+    // C-DOMINIO-DIVISIONES: también el panel de empresas de Divoox Flex, que vive aparte.
+    const carpetas = [
+      join(import.meta.dirname, '..'),
+      join(import.meta.dirname, '..', '..', '..', 'flex', 'src'),
+    ];
+    const archivos = carpetas.flatMap((carpeta) =>
+      readdirSync(carpeta, { recursive: true, encoding: 'utf8' })
+        .filter((f) => /\.tsx?$/.test(f) && !/\.test\./.test(f))
+        .map((f) => join(carpeta, f)),
     );
     const sueltos = archivos.filter((f) =>
-      /https:\/\/apps\.apple\.com/.test(readFileSync(join(carpeta, f), 'utf8')),
+      /https:\/\/apps\.apple\.com/.test(readFileSync(f, 'utf8')),
     );
     expect(sueltos).toEqual([]);
   });

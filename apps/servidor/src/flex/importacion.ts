@@ -19,12 +19,18 @@ import { errorDelPais, esquemaEnvio, sentenciasDeEnvio } from './envios';
  */
 export const flexImportacion = new Hono<{ Bindings: Env; Variables: Variables }>();
 
-/** Filas por importación (tope por defecto; `FLEX_IMPORTACION_MAX` lo cambia sin publicar). */
-export const LIMITE_FILAS_DEFECTO = 500;
+/**
+ * Filas por importación (tope por defecto; `FLEX_IMPORTACION_MAX` lo cambia sin publicar).
+ * C-FLEX-CARGA-MASIVA (21 dic 2026, importadora de China): 5.000, el mismo tope del Excel (`MAX_FILAS_XLSX`).
+ * Se confirma en tandas de 100 que se pueden retomar: el panel sigue solo hasta «terminada».
+ */
+export const LIMITE_FILAS_DEFECTO = 5_000;
+/** Filas de la previsualización que se guardan por sentencia (una lista JSON con `json_each`). */
+const FILAS_POR_SENTENCIA = 200;
 /** Filas que se procesan por llamada de confirmación (cada fila son ≥ 3 sentencias). */
 const FILAS_POR_LLAMADA = 100;
 const FILAS_POR_LOTE = 10;
-const MAX_CSV_BYTES = 1_000_000;
+const MAX_CSV_BYTES = 6_000_000;
 
 const esquemaPrevisualizar = z.object({
   csv: z.string().min(1).max(MAX_CSV_BYTES),
@@ -211,12 +217,22 @@ flexImportacion.post('/empresas/:id/importaciones/previsualizar', async (c) => {
         validas,
         actor.actorId,
       ),
-    ...validadas.map((f) =>
+    // C-FLEX-CARGA-MASIVA: 200 filas por sentencia (5.000 filas = 25 sentencias, no 5.000).
+    ...Array.from({ length: Math.ceil(validadas.length / FILAS_POR_SENTENCIA) }, (_, k) =>
       db
         .prepare(
-          'INSERT INTO importacion_filas (importacion_id, numero, datos_json, error) VALUES (?, ?, ?, ?)',
+          `INSERT INTO importacion_filas (importacion_id, numero, datos_json, error)
+           SELECT ?, json_extract(value, '$.n'), json_extract(value, '$.d'), json_extract(value, '$.e')
+           FROM json_each(?)`,
         )
-        .bind(id, f.numero, JSON.stringify(f.datos), f.error),
+        .bind(
+          id,
+          JSON.stringify(
+            validadas
+              .slice(k * FILAS_POR_SENTENCIA, (k + 1) * FILAS_POR_SENTENCIA)
+              .map((f) => ({ n: f.numero, d: JSON.stringify(f.datos), e: f.error })),
+          ),
+        ),
     ),
     sentenciaAuditoria(db, actor, 'importacion.previsualizar', id, {
       total: validadas.length,

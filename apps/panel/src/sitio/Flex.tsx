@@ -54,7 +54,7 @@ export const TEXTOS_FLEX = {
     etiqueta: 'Divoox Flex',
     titulo: 'Servicios de logística y entrega de última milla',
     intro:
-      'El software para que tu empresa controle cada paquete desde que lo recibes hasta que lo entregas en la puerta. Tú pones los vehículos y los conductores; Divoox pone la tecnología.',
+      'El software para que tu empresa controle cada paquete desde que lo recibes hasta que lo entregas en la puerta. Tu empresa pone la logística física, con sus vehículos y sus conductores; Divoox pone la tecnología. El software es gratis: Divoox cobra solo por cada paquete entregado.',
     crear: 'Crear la cuenta de mi empresa',
     rastrear: 'Rastrear un paquete',
     indice: 'En esta página',
@@ -166,14 +166,15 @@ export const TEXTOS_FLEX = {
     },
     final: {
       titulo: '¿Lista tu empresa para entregar mejor?',
-      texto: 'Crea la cuenta gratis y prueba con tus primeros envíos.',
+      texto:
+        'Crea la cuenta gratis: sin mensualidades, Divoox cobra solo por cada paquete entregado.',
     },
   },
   en: {
     etiqueta: 'Divoox Flex',
     titulo: 'Logistics and last-mile delivery services',
     intro:
-      'The software that lets your company track every package from the moment you receive it until it’s delivered to the door. You bring the vehicles and drivers; Divoox brings the technology.',
+      'The software that lets your company track every package from the moment you receive it until it’s delivered to the door. Your company runs the physical logistics, with its vehicles and drivers; Divoox brings the technology. The software is free: Divoox only charges for each delivered package.',
     crear: 'Create my company account',
     rastrear: 'Track a package',
     indice: 'On this page',
@@ -286,7 +287,8 @@ export const TEXTOS_FLEX = {
     },
     final: {
       titulo: 'Is your company ready to deliver better?',
-      texto: 'Create your free account and try it with your first shipments.',
+      texto:
+        'Create your free account: no monthly fees, Divoox only charges for each delivered package.',
     },
   },
 };

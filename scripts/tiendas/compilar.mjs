@@ -88,7 +88,16 @@ if (!nube && plataforma === 'android') {
     { maxBuffer: 20 * 1024 * 1024 },
   );
   // C-COMPILA-CON-LLAVE-REAL: ni relleno ni, en Divoox y Driver, un manifiesto sin llave de Google.
-  if (faltasDelPaquete(app, manifiesto).length > 0) {
+  // C-MERCHANT-SIN-LIVEKIT: Merchant tampoco puede traer la pieza de llamadas.
+  const faltasManifiesto = faltasDelPaquete(app, manifiesto);
+  if (faltasManifiesto.includes('livekit')) {
+    renameSync(salida, `${salida}.CON-LIVEKIT`);
+    console.error(
+      `\nMerchant salió con la pieza de llamadas (LiveKit), que no usa. Quedó apartada: ${salida}.CON-LIVEKIT`,
+    );
+    process.exit(1);
+  }
+  if (faltasManifiesto.length > 0) {
     renameSync(salida, `${salida}.SIN-MAPA`);
     console.error(
       `\nLa compilación salió SIN la llave del mapa. Quedó apartada: ${salida}.SIN-MAPA`,

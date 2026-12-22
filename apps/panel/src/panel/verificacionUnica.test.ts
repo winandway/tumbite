@@ -40,7 +40,11 @@ function fuentes(dir: string): string[] {
 }
 
 describe('C-VERIFICACION-UNICA: un solo lugar para aprobar lo de un conductor (candado)', () => {
-  const todas = fuentes(join(__dirname, '..'));
+  // C-DOMINIO-DIVISIONES: también el panel de empresas de Divoox Flex, que vive aparte.
+  const todas = [
+    ...fuentes(join(__dirname, '..')),
+    ...fuentes(join(__dirname, '..', '..', '..', 'flex', 'src')),
+  ];
   const nombre = (r: string) => r.split('/').at(-1) ?? r;
 
   it('ninguna otra pantalla aprueba identidad, vehículo, papeles, habilitación ni requisitos', () => {

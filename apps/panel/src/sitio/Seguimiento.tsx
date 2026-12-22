@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import {
   ErrorApi,
   type Idioma,
+  NOMBRES_ETAPAS,
   almacenNavegador,
   enIdioma,
   useBorrador,
@@ -208,7 +209,11 @@ function MapaConductor({ lat, lng, etiqueta }: { lat: number; lng: number; etiqu
 
 export function Seguimiento({ codigo, idioma }: { codigo: string | null; idioma: Idioma }) {
   const t = enIdioma(T, idioma);
-  const estados = new Map(Object.entries(t.estados));
+  // C-FLEX-ETAPAS-INTERNACIONALES: las etapas internacionales que marca la empresa también se ven aquí.
+  const estados = new Map([
+    ...Object.entries(t.estados),
+    ...Object.entries(NOMBRES_ETAPAS[idioma === 'es' ? 'es' : 'en']),
+  ]);
   const lugares = new Map(Object.entries(t.lugares));
   // Regla de la casa: ningún formulario pierde lo escrito (aunque sea un número de guía).
   const b = useBorrador({

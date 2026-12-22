@@ -104,7 +104,9 @@ const TERMINACIONES_MAL_ESCRITAS: readonly (readonly [string, string])[] = [
 ];
 
 /** El texto del aviso en el idioma de la persona. */
-export function textoSugerenciaCorreo(idioma: 'es' | 'en', sugerido: string): string {
+export function textoSugerenciaCorreo(idioma: 'es' | 'en' | 'zh', sugerido: string): string {
+  // C-FLEX-IDIOMA-CHINO: el chino, para el panel de empresas de Divoox Flex.
+  if (idioma === 'zh') return `您是想输入 ${sugerido} 吗？`;
   return idioma === 'en' ? `Did you mean ${sugerido}?` : `¿Quisiste decir ${sugerido}?`;
 }
 

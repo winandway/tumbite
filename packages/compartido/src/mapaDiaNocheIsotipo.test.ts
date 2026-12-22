@@ -24,6 +24,8 @@ const FUENTES = [
   'apps/repartidor/src',
   'apps/restaurante/src',
   'apps/panel/src',
+  // C-DOMINIO-DIVISIONES: el panel de empresas de Divoox Flex vive aparte.
+  'apps/flex/src',
 ]
   .flatMap((d) => archivos(d))
   .map((r) => [r, leer(r)] as const);

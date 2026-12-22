@@ -4,7 +4,7 @@ import {
   correoConErrata,
   errorCasilla,
   tecladoDe,
-  type Idioma,
+  type IdiomaFlex,
   type TipoCasilla,
 } from '@tumbite/compartido';
 import { Icono } from '../sitio/Icono';
@@ -73,8 +73,8 @@ export function Campo(props: {
   pais?: string | null;
   /** Vacío también se avisa al salir. */
   obligatorio?: boolean;
-  /** Por defecto, el idioma de la página. */
-  idioma?: Idioma;
+  /** Por defecto, el idioma de la página (C-FLEX-IDIOMA-CHINO: 'zh-CN' es el chino del panel de empresas). */
+  idioma?: IdiomaFlex;
   /**
    * C-CORREO-ERRATA: la casilla de correo trae debajo «¿Quisiste decir …@gmail.com?» con su toque.
    * Solo se apaga para ENTRAR a una cuenta que ya existe (ahí se escribe el correo tal como quedó).
@@ -85,9 +85,9 @@ export function Campo(props: {
   const idError = `${id}-error`;
   const [tocado, setTocado] = useState(false);
   const teclado = props.casilla ? tecladoDe(props.casilla) : null;
-  const idioma: Idioma =
-    props.idioma ??
-    (typeof document !== 'undefined' && document.documentElement.lang === 'en' ? 'en' : 'es');
+  const lang = typeof document !== 'undefined' ? document.documentElement.lang : '';
+  const idioma: IdiomaFlex =
+    props.idioma ?? (lang === 'zh-CN' ? 'zh' : lang === 'en' ? 'en' : 'es');
   // El aviso propio, al salir de la casilla; el que llega de afuera (servidor, «Siguiente») manda.
   // C-CORREO-ERRATA: al ENTRAR (sugerencia apagada) el correo se escribe tal como quedó en la cuenta.
   const entrando =

@@ -10,12 +10,34 @@ export const PAISES_FLEX = [
     id: 'US',
     es: 'Estados Unidos',
     en: 'United States',
+    zh: '美国',
     monedas: ['USD'],
     zona: 'America/New_York',
   },
-  { id: 'VE', es: 'Venezuela', en: 'Venezuela', monedas: ['USD', 'VES'], zona: 'America/Caracas' },
-  { id: 'CO', es: 'Colombia', en: 'Colombia', monedas: ['COP', 'USD'], zona: 'America/Bogota' },
-  { id: 'MX', es: 'México', en: 'Mexico', monedas: ['MXN', 'USD'], zona: 'America/Mexico_City' },
+  {
+    id: 'VE',
+    es: 'Venezuela',
+    en: 'Venezuela',
+    zh: '委内瑞拉',
+    monedas: ['USD', 'VES'],
+    zona: 'America/Caracas',
+  },
+  {
+    id: 'CO',
+    es: 'Colombia',
+    en: 'Colombia',
+    zh: '哥伦比亚',
+    monedas: ['COP', 'USD'],
+    zona: 'America/Bogota',
+  },
+  {
+    id: 'MX',
+    es: 'México',
+    en: 'Mexico',
+    zh: '墨西哥',
+    monedas: ['MXN', 'USD'],
+    zona: 'America/Mexico_City',
+  },
 ] as const;
 
 export const paisFlex = (id: string) => PAISES_FLEX.find((p) => p.id === id) ?? PAISES_FLEX[0];

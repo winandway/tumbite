@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { type Idioma, enIdioma, textosPuntoExacto } from '@tumbite/compartido';
+import { type IdiomaFlex, enIdiomaFlex, idiomaBase, textosPuntoExacto } from '@tumbite/compartido';
 import { api } from '../panel/api';
 import {
   MapaGoogleBajoDemanda,
@@ -19,6 +19,22 @@ const T = {
     buscar: 'Search for the address',
     sinResultados: 'No results. Drag the map to your door.',
   },
+  // C-FLEX-IDIOMA-CHINO: el panel de empresas de Divoox Flex.
+  zh: {
+    buscar: '搜索地址',
+    sinResultados: '未找到结果，请拖动地图至收件门口。',
+  },
+};
+
+/** C-FLEX-IDIOMA-CHINO: lo que esta pieza muestra del punto exacto, en chino (lo demás no se ve aquí). */
+const PUNTO_ZH = {
+  estoyAqui: '我在这里',
+  buscandote: '正在定位…',
+  sinPermiso: '未获得位置权限。请拖动地图至门口，或在设备设置中开启定位。',
+  ayuda: '拖动地图至门口，图钉即为精确位置。',
+  mapa: '标记精确位置的地图',
+  sinMarcar: '请在地图上标出门口位置，方便快速找到。',
+  puntoMarcado: '已标记精确位置',
 };
 
 /** Redondeo a ~10 cm: el mismo punto no se vuelve a guardar por un decimal de diferencia. */
@@ -47,11 +63,12 @@ export function ElegirPunto({
   cambiar: (p: Punto) => void;
   centro: Punto;
   pais: string;
-  idioma: Idioma;
+  idioma: IdiomaFlex;
   alDireccion?: (texto: string) => void;
 }) {
-  const t = enIdioma(T, idioma);
-  const tp = textosPuntoExacto(idioma);
+  const t = enIdiomaFlex(T, idioma);
+  const tp =
+    idioma === 'zh' ? { ...textosPuntoExacto('en'), ...PUNTO_ZH } : textosPuntoExacto(idioma);
   const caja = useRef<HTMLDivElement>(null);
   const mapa = useRef<import('leaflet').Map | null>(null);
   // ¿El mapa ya está puesto sobre un punto? Lo que marca la persona cuenta como sí.
@@ -218,7 +235,7 @@ export function ElegirPunto({
         <MapaGoogleBajoDemanda
           llave={llave}
           mapId={mapId}
-          idioma={idioma}
+          idioma={idiomaBase(idioma)}
           centro={vista.centro}
           zoom={vista.zoom}
           alto={320}

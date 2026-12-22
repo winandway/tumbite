@@ -4,6 +4,7 @@
 
 Una línea por punto: por qué es suyo y qué se destraba. Lo demás de esta lista lo hace la IA sola.
 
+- [ ] 👤 **Consentimiento de SMS en chino** (legal): en el panel de empresas en chino, la casilla de aceptar mensajes de texto sigue en inglés porque es el texto legal de EE. UU. aprobado por Twilio. Si Richard (o el abogado) aprueba una traducción, se pone en chino. Todos los países · C-FLEX-IDIOMA-CHINO.
 - [ ] 👤 **Regalo de 5 US$ a los conductores de Guayana que quedaron fuera** (dinero): el regalo se apagó el 9 dic y se volvió a encender el 11 dic, y eso los dejó fuera; el arreglo ya impide que vuelva a pasar (C-REGALO-ENCENDIDO-FIJO). Hoy son siete aptos (unos 35 US$); Larry Pina y marvy rodriguez entran cuando se apruebe su carro. Con su «sí» se les da con el botón «Dar regalo de arranque» de Verificaciones. Venezuela.
 - [ ] 👤 **Once viajes pagados con Saldo Divoox en revisión** (dinero: pagar al conductor o devolver al cliente). Tres eran viajes buenos donde el pasajero se bajó antes (la regla ya se corrigió, C-VIAJE-REAL-BAJO-ANTES); recomendado pagarlos. Los dos de El Vigía (Isabel → Juan Valero) y los dos de Rubén Aguilera duraron segundos: recomendado devolver. Los demás son viajes muy cortos: decide él. Pantalla: Saldo de clientes → Revisiones. Venezuela.
 - [ ] 👤 **Primer camión de Carga** (persona real): la página de alta y el servicio están listos en cuatro ciudades; falta un camionero que se registre para probarlo en la calle. Venezuela.

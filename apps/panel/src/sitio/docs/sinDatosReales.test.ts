@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { DOCS } from './guias';
+import { DOCS_ZH } from './guiasFlexZh';
 
 /**
  * C-DOCS-SIN-DATOS-REALES (18 nov 2026, Richard) — todos los países. La guía pública «Invita
@@ -65,9 +66,10 @@ const leer = (a: string) => readFileSync(join(RAIZ, a), 'utf8');
 
 describe('C-DOCS-SIN-DATOS-REALES', () => {
   it('ninguna guía pública nombra un equipo o un código de verdad', () => {
-    const texto = llano(JSON.stringify(DOCS));
+    // C-FLEX-DOCS-CHINO: las guías de Flex en chino también.
+    const texto = llano(JSON.stringify([DOCS, DOCS_ZH]));
     expect(VETADOS.filter((v) => texto.includes(v))).toEqual([]);
-    const crudo = JSON.stringify(DOCS);
+    const crudo = JSON.stringify([DOCS, DOCS_ZH]);
     expect(CUPONES_REALES.filter((c) => c.test(crudo)).map(String)).toEqual([]);
   });
 
@@ -121,7 +123,7 @@ describe('C-DOCS-SIN-DATOS-REALES', () => {
   it('ninguna guía pública describe una captura con una ciudad', () => {
     // Fue un aviso mientras se rehacían las capturas; desde el 18 nov 2026 es candado.
     const conLugar: string[] = [];
-    for (const [idioma, secciones] of Object.entries(DOCS))
+    for (const [idioma, secciones] of Object.entries({ ...DOCS, zh: DOCS_ZH }))
       for (const seccion of secciones)
         for (const guia of seccion.guias) {
           const textos = (guia.capturas ?? []).flatMap((c) => [c.alt, c.pie]);

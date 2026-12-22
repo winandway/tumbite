@@ -39,6 +39,9 @@ const vite = await createServer({
 try {
   const { App } = await vite.ssrLoadModule('/src/App.tsx');
   const { DOCS } = await vite.ssrLoadModule('/src/sitio/docs/guias.ts');
+  // C-FLEX-DOCS-CHINO: las guías de Divoox Flex también en chino simplificado, bajo /zh/docs.
+  const { DOCS_ZH } = await vite.ssrLoadModule('/src/sitio/docs/guiasFlexZh.ts');
+  const { RUTAS_DOCS_CHINO, tieneChino } = await vite.ssrLoadModule('/src/docsEnChino.ts');
   const { VIDEOS, datosDeVideo, videosDeGuia, videosEnIdioma } = await vite.ssrLoadModule(
     '/src/sitio/docs/videos.ts',
   );
@@ -325,6 +328,7 @@ try {
    */
   const datosDeGuia = (ruta, lengua, canonica) => {
     const idioma = lengua === 'es' ? 'es' : 'en';
+    const chino = lengua === 'zh';
     // C-DOCS-VIDEO: la página «Videos» lleva los datos de todos sus videos.
     if (ruta === '/docs/videos')
       return videosEnIdioma(VIDEOS, idioma).map((v) =>
@@ -332,16 +336,16 @@ try {
       );
     const m = /^\/docs\/([a-z-]+)\/([a-z0-9-]+)$/.exec(ruta);
     if (!m) return [];
-    const seccion = DOCS[lengua === 'es' ? 'es' : 'en'].find((s) => s.id === m[1]);
+    const seccion = (chino ? DOCS_ZH : DOCS[idioma]).find((s) => s.id === m[1]);
     const guia = seccion?.guias.find((g) => g.id === m[2]);
     if (!seccion || !guia) return [];
-    const pre = lengua === 'es' ? '/es' : '';
+    const pre = chino ? '/zh' : lengua === 'es' ? '/es' : '';
     const imagenes = (guia.capturas ?? []).map((c) => `${DOMINIO}${c.src}`);
     const comun = {
       '@context': 'https://schema.org',
       name: guia.titulo,
       description: guia.resumen,
-      inLanguage: lengua,
+      inLanguage: chino ? 'zh-CN' : lengua,
       url: canonica,
       ...(imagenes.length ? { image: imagenes } : {}),
       publisher: { '@type': 'Organization', name: 'Divoox', url: `${DOMINIO}/` },
@@ -358,7 +362,12 @@ try {
         '@context': 'https://schema.org',
         '@type': 'BreadcrumbList',
         itemListElement: [
-          { '@type': 'ListItem', position: 1, name: 'Docs', item: `${DOMINIO}${pre}/docs` },
+          {
+            '@type': 'ListItem',
+            position: 1,
+            name: chino ? 'Divoox Flex 帮助中心' : 'Docs',
+            item: `${DOMINIO}${pre}/docs`,
+          },
           {
             '@type': 'ListItem',
             position: 2,
@@ -369,9 +378,11 @@ try {
         ],
       },
       // C-DOCS-VIDEO: los videos de la guía, para que Google los muestre con su portada.
-      ...videosDeGuia(videosEnIdioma(VIDEOS, idioma), `${seccion.id}/${guia.id}`).map((v) =>
-        datosDeVideo(v, idioma, DOMINIO, canonica),
-      ),
+      ...(chino
+        ? []
+        : videosDeGuia(videosEnIdioma(VIDEOS, idioma), `${seccion.id}/${guia.id}`).map((v) =>
+            datosDeVideo(v, idioma, DOMINIO, canonica),
+          )),
       // C-DOCS-SEO: las preguntas que la guía responde, con su respuesta (el resumen y los pasos).
       ...(guia.preguntas?.length
         ? [
@@ -412,14 +423,16 @@ try {
   // Cada página sale dos veces: en inglés, el idioma principal (/country/brazil), y en español
   // (/es/country/brazil). Cada versión dice cuál es la otra (hreflang). Candado C-INGLES-PRINCIPAL.
   const enEspanol = (ruta) => (ruta === '/' ? '/es' : `/es${ruta}`);
-  for (const lengua of ['en', 'es'])
-    for (const ruta of rutas) {
+  // C-FLEX-DOCS-CHINO: y las de Docs de Divoox Flex, una tercera vez, en chino (/zh/docs/...), con
+  // su hreflang zh-Hans en las tres versiones.
+  for (const lengua of ['en', 'es', 'zh'])
+    for (const ruta of lengua === 'zh' ? RUTAS_DOCS_CHINO : rutas) {
       // C-DOCS-VIDEO: la página «Videos» de un idioma existe solo si hay videos en ese idioma.
       if (ruta === '/docs/videos' && !videosEnIdioma(VIDEOS, lengua).length) continue;
-      const url = lengua === 'es' ? enEspanol(ruta) : ruta;
+      const url = lengua === 'zh' ? `/zh${ruta}` : lengua === 'es' ? enEspanol(ruta) : ruta;
       dom.reconfigure({ url: `${DOMINIO}${url}` });
       dom.window.localStorage.clear();
-      dom.window.localStorage.setItem('tumbite.idioma', lengua);
+      dom.window.localStorage.setItem('tumbite.idioma', lengua === 'zh' ? 'en' : lengua);
       // C-BARRA-LIGERA: la barra de Docs no repite todas las guías en cada página prearmada.
       const html = barraLigera(renderToString(React.createElement(App)));
       // Título y descripción propios de cada página (si no, Google ve 50 páginas iguales).
@@ -497,7 +510,7 @@ try {
           `<meta property="og:type" content="${/^\/docs\/[a-z-]+\/[a-z0-9-]+$/.test(ruta) ? 'article' : 'website'}" />`,
           'og:type',
         ],
-        [/<html lang="[a-z]+">/, `<html lang="${lengua}">`, 'lang'],
+        [/<html lang="[a-z]+">/, `<html lang="${lengua === 'zh' ? 'zh-CN' : lengua}">`, 'lang'],
       ])
         pagina = cabecera(pagina, patron, valor, nombre);
       pagina = pagina
@@ -514,6 +527,9 @@ try {
               ? `<link rel="alternate" hreflang="es" href="${DOMINIO}${enEspanol(ruta)}" />`
               : `<link rel="alternate" hreflang="en" href="${DOMINIO}${ruta === '/' ? '/' : ruta}" />` +
                 `<link rel="alternate" hreflang="es" href="${DOMINIO}${enEspanol(ruta)}" />` +
+                (tieneChino(ruta)
+                  ? `<link rel="alternate" hreflang="zh-Hans" href="${DOMINIO}/zh${ruta}" />`
+                  : '') +
                 `<link rel="alternate" hreflang="x-default" href="${DOMINIO}${ruta === '/' ? '/' : ruta}" />`) +
             [
               ...datosDe(ruta, lengua),
@@ -568,14 +584,19 @@ try {
       // lista ciudades ni países.
       {
         const cabeza = pagina.slice(0, pagina.indexOf('</head>'));
-        if (/muy pronto|pr[oó]ximamente|coming soon|llega pronto/i.test(`${cabeza} ${html}`))
+        if (
+          /muy pronto|pr[oó]ximamente|coming soon|llega pronto|即将|敬请期待/i.test(
+            `${cabeza} ${html}`,
+          )
+        )
           paginasProvisionales.push(url);
         const pie = html.slice(html.lastIndexOf('<footer'));
         if (/href="\/(?:es\/)?(?:city|country)\//.test(pie))
           paginasProvisionales.push(`${url} (pie)`);
       }
       // C-BUSCADOR-TODO-EL-SITIO: lo que el buscador de Docs sabe de esta página sale de su HTML real.
-      {
+      // El chino no tiene índice de páginas: su buscador trabaja con las guías de Flex.
+      if (lengua !== 'zh') {
         const estado = estadoEnBuscador(ruta);
         if (estado === 'sin-decidir') buscadorSinDecidir.add(ruta);
         if (estado === 'entra') {

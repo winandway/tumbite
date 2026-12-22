@@ -1,0 +1,25 @@
+## C-FLEX-MODERACION · el chat y la llamada del paquete de Flex dejan bloquear y reportar (22 dic 2026, auditor de tiendas por orden de Gerencia) — todos los países · Driver, app Divoox, servidor y panel
+
+- **Qué se rompió:** el chat y la llamada por la app entre el comprador de un paquete de Flex y su conductor (C-FLEX-COMPRADOR) escondían a propósito «Reportar» y «Bloquear a…» (`!esPaquete` en `ChatPedido.tsx`). El servidor tampoco tenía reporte ni bloqueo para `flex_mensajes` ni `flex_llamadas`. El auditor dio NO APTO a Driver 0.1.166: la política de contenido de usuarios de Google Play (answer/9876937) exige en todo chat entre dos personas un sistema para reportar y bloquear dentro de la app. La app Divoox traía la misma pieza.
+- **Causa real:** la moderación (C-MODERACION) solo conocía el chat del pedido y el del viaje. Las tablas `reportes_contenido` y `contenido_oculto` nacieron con una lista cerrada de tipos (CHECK) sin el paquete, y el chat del paquete se construyó sin pasar por esa pieza.
+- **Qué se hizo:**
+  - Tipo nuevo `mensaje_flex`, con objeto `paquete` (`envios.id`). `esquemaModeracion.ts` rehace las dos tablas viejas una sola vez al publicar, sin perder filas, y les devuelve sus índices.
+  - `POST /datos/reportes` acepta el mensaje del paquete. Solo lo reporta el comprador o el conductor de ese paquete, y nunca un mensaje suyo. El reporte entra a la bandeja «Reportes» como «Chat del paquete (Flex)». Esos reportes los ve solo quien tiene el alcance total.
+  - `POST …/envios/:id/bloquear` (comprador) y `POST …/conductor/paradas/:id/bloquear` (conductor) usan el mismo bloqueo de la cuenta, `bloqueos_usuario`, que se deshace en «Personas bloqueadas».
+  - El bloqueo, en cualquier sentido, hace cuatro cosas:
+    - esconde los mensajes del bloqueado y los que ocultó el equipo;
+    - no avisa al que bloqueó;
+    - no cuenta como no leído;
+    - corta la llamada por la app (409, y `disponible: false` en el resumen de Driver).
+  - El filtro de palabras deja su marca en la bandeja, como en el viaje.
+  - En las dos apps, `ChatPedido` muestra «Reportar» en cada mensaje del otro y los tres puntos con «Bloquear a…». Para el paquete, ese menú usa la ruta del propio paquete (`rutaBloqueo`) y un texto propio que explica que tampoco podrán llamarse.
+  - La política de privacidad (es y en, 22 dic 2026) cuenta el chat y la llamada del paquete, el bloqueo y LiveKit. También se actualizó la ayuda interna de «Reportes».
+- **Cómo comprobar (vista en ROJO antes del arreglo):**
+  - `apps/servidor/src/flexComprador/comprador.test.ts`, en «bloquear y reportar en el chat del paquete»: tres pruebas, en rojo antes del arreglo.
+  - `apps/servidor/src/esquemaModeracion.test.ts`: la tabla vieja rechaza el tipo nuevo y se rehace una sola vez sin perder filas.
+  - `packages/movil/src/chatPaqueteModeracion.test.ts`: falla si el chat del paquete vuelve a esconder bloquear o reportar. Estaba en rojo con el código del 22 dic.
+  - `apps/panel/src/sitio/legales.test.tsx`, en «C-FLEX-MODERACION».
+- **Qué NO tocar:**
+  - No volver a esconder la moderación en ningún chat entre dos personas: Google lo revisa y la política de privacidad lo promete.
+  - No mandar el id de la otra persona desde la app para bloquear: el servidor la saca del paquete.
+  - No sacar `'mensaje_flex'` del CHECK, porque `rehacerModeracion` volvería a rehacer las tablas.

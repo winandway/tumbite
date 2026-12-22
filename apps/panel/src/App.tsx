@@ -1,4 +1,5 @@
 import {
+  IDIOMAS_FLEX,
   LINEAS_CON_JEFE_ACTIVAS,
   textosRegionNoDisponible,
   enIdioma,
@@ -31,7 +32,9 @@ import { RegistraLinea } from './sitio/RegistraLinea';
 import { UneteAlEquipoDeZona } from './sitio/UneteAlEquipoDeZona';
 import { PaginaLugar } from './sitio/Lugar';
 import { ir, useRuta } from './ruta';
-import { conIdioma, enEspanol, sinIdioma } from './rutaIdioma';
+import { conIdioma, enChino, enEspanol, sinIdioma } from './rutaIdioma';
+import { enIdiomaDocs, esGuiaFlex } from './docsEnChino';
+import { SelectorIdioma } from './SelectorIdioma';
 import { Suspense, lazy, useEffect, useState } from 'react';
 import { useIdioma } from './usarIdioma';
 import { idiomaElegido } from './idioma';
@@ -111,6 +114,8 @@ function RegionNoDisponibleWeb({ idioma }: { idioma: 'es' | 'en' }) {
 export function App() {
   const rutaReal = useRuta();
   const espanol = enEspanol(rutaReal);
+  // C-FLEX-DOCS-CHINO: /zh/docs/... es Docs de Divoox Flex en chino; el resto del sitio, en inglés.
+  const chino = enChino(rutaReal);
   // El inglés es el principal: sin prefijo es inglés y /es/... es la misma página en español.
   // En las páginas públicas manda la dirección; en el panel, lo que la persona eligió.
   const ruta = sinIdioma(rutaReal);
@@ -125,8 +130,8 @@ export function App() {
     !ruta.startsWith('/deliver/');
   const idioma = espanol ? 'es' : publica ? 'en' : idiomaGuardado;
   useEffect(() => {
-    document.documentElement.lang = idioma;
-  }, [idioma]);
+    document.documentElement.lang = chino ? 'zh-CN' : idioma;
+  }, [idioma, chino]);
   // La pestaña sigue a la página y al idioma (C-TITULO-IDIOMA). Se mira después de pintar y otra
   // vez un poco después, porque algunas pantallas del panel arman su encabezado al cargar datos.
   useEffect(() => {
@@ -147,12 +152,12 @@ export function App() {
   // Quien ya eligió español en el selector vuelve a su idioma solo, sin perder el resto de la
   // dirección (los enlaces de los correos traen el código después del «?»).
   useEffect(() => {
-    if (!publica || espanol || idiomaElegido() !== 'es') return;
+    if (!publica || espanol || chino || idiomaElegido() !== 'es') return;
     const destino = conIdioma(ruta, 'es');
     if (destino === ruta) return;
     window.history.replaceState(null, '', destino + window.location.search + window.location.hash);
     window.dispatchEvent(new PopStateEvent('popstate'));
-  }, [publica, espanol, ruta]);
+  }, [publica, espanol, chino, ruta]);
   const [bloqueadaPorRegion, setBloqueadaPorRegion] = useState(regionNoDisponible());
   useEffect(
     () => escucharRegionNoDisponible(() => setBloqueadaPorRegion(regionNoDisponible())),
@@ -188,12 +193,27 @@ export function App() {
         <PaginaLugar ruta={ruta} idioma={idioma} />
       </Sitio>
     );
-  if (ruta === '/docs' || ruta.startsWith('/docs/'))
+  if (ruta === '/docs' || ruta.startsWith('/docs/')) {
+    // C-FLEX-DOCS-CHINO: en las guías de Flex (y en todo Docs en chino) el selector ofrece tres
+    // idiomas, estilo Amazon; elegir uno lleva a la misma guía en ese idioma.
+    const conChino = chino || esGuiaFlex(ruta);
+    const selector = conChino ? (
+      <SelectorIdioma
+        idioma={chino ? 'zh' : idioma}
+        opciones={IDIOMAS_FLEX}
+        cambiar={(nuevo) => {
+          if (nuevo !== 'zh') guardarIdioma(nuevo);
+          const destino = enIdiomaDocs(ruta, nuevo);
+          if (destino !== rutaReal) ir(destino);
+        }}
+      />
+    ) : undefined;
     return (
-      <Sitio idioma={idioma} cambiar={cambiar}>
-        <Docs ruta={ruta} idioma={idioma} />
+      <Sitio idioma={idioma} cambiar={cambiar} selector={selector}>
+        <Docs ruta={ruta} idioma={chino ? 'zh' : idioma} />
       </Sitio>
     );
+  }
   // La conversación de un ticket: enlace secreto largo, privado y sin indexar.
   const ticket = /^\/t\/([A-Za-z0-9_-]{40,60})$/.exec(ruta);
   if (ticket?.[1])

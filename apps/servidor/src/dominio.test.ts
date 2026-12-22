@@ -63,6 +63,35 @@ describe('dirección principal divoox.com (C-DOMINIO-DIVOOX)', () => {
     expect(saltar('staging.tumbite.com')).toBeNull();
     expect(saltar('localhost')).toBeNull();
   });
+  it('C-DOMINIO-DIVISIONES: este sitio nunca sirve flex.divoox.com: cada página va a divoox.com', async () => {
+    const DB = crearBasePruebas();
+    const raiz = await app.request('https://flex.divoox.com/', {}, { DB });
+    expect(raiz.status).toBe(302);
+    expect(raiz.headers.get('location')).toBe('https://divoox.com/');
+    const panel = await app.request('https://flex.divoox.com/panel/business?x=1', {}, { DB });
+    expect(panel.headers.get('location')).toBe('https://divoox.com/panel/business?x=1');
+    const api = await app.request('https://flex.divoox.com/datos/salud', {}, { DB });
+    expect([301, 302]).not.toContain(api.status);
+    // El salto del navegador hace lo mismo cuando la plataforma sirve la página sola.
+    const codigo = readFileSync(
+      join(__dirname, '..', '..', 'panel', 'public', 'dominio.js'),
+      'utf8',
+    );
+    const saltar = (pathname: string) => {
+      let destino: string | null = null;
+      const location = {
+        hostname: 'flex.divoox.com',
+        pathname,
+        search: '',
+        hash: '',
+        replace: (u: string) => (destino = u),
+      };
+      runInNewContext(codigo, { location });
+      return destino;
+    };
+    expect(saltar('/')).toBe('https://divoox.com/');
+    expect(saltar('/panel/business/owner/abc')).toBe('https://divoox.com/panel/business/owner/abc');
+  });
   it('la etiqueta canónica que pone el servidor dice divoox.com', () => {
     expect(urlCanonica('/')).toBe('https://divoox.com/');
     expect(urlCanonica('/es/privacy')).toBe('https://divoox.com/es/privacy');

@@ -233,6 +233,37 @@ media.on(['GET', 'HEAD'], '/docs/presentaciones/:archivo', async (c) => {
 });
 
 /**
+ * C-FLEX-LETRA-CHINA (22 dic 2026): la letra china de los PDF de Divoox Flex (Noto Sans SC, licencia
+ * OFL). Vive en el almacén del sitio (`letras/<archivo>`), no en el paquete (C-PAQUETE-DIETA): son
+ * 5 MB. El panel de empresas la baja solo cuando una etiqueta o un manifiesto traen chino. Va bajo
+ * /datos para que el sitio aparte de Flex también la pueda pedir. La sube
+ * `scripts/flex/subir-letra-china.mjs`. Solo lee.
+ */
+export const LETRA_CHINA = /^noto-sans-sc-(400|700)\.ttf$/;
+
+media.on(['GET', 'HEAD'], '/datos/letras/:archivo', async (c) => {
+  const { archivo } = c.req.param();
+  if (!LETRA_CHINA.test(archivo)) return c.text('No encontrado', 404);
+  const clave = `letras/${archivo}`;
+  const headers = new Headers({
+    'content-type': 'font/ttf',
+    'x-content-type-options': 'nosniff',
+    'cache-control': 'public, max-age=86400',
+  });
+  if (c.req.method === 'HEAD') {
+    const dato = await almacen(c.env).head(clave);
+    if (!dato) return c.text('No encontrado', 404);
+    if (typeof dato.size === 'number') headers.set('content-length', String(dato.size));
+    headers.set('etag', dato.httpEtag);
+    return new Response(null, { headers });
+  }
+  const obj = await almacen(c.env).get(clave);
+  if (!obj) return c.text('No encontrado', 404);
+  headers.set('etag', obj.httpEtag);
+  return new Response(obj.body, { headers });
+});
+
+/**
  * C-CENTRO-MARCA (30 nov 2026, roadmap 0.49): los archivos del centro de marca (divoox.com/brand):
  * logotipo, isotipo y emblemas en SVG, PNG y PDF, los paquetes de publicidad y los .zip. Viven en el
  * almacén del sitio (`marca-kit/<archivo>`), nunca en el paquete (C-PAQUETE-DIETA). Los arma
