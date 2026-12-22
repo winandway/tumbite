@@ -276,6 +276,8 @@ export async function borrarCuenta(
     db.prepare('DELETE FROM duenos_negocio WHERE persona_id = ?').bind(u.id),
     // C-CAMPANA-SE-VACIA: hasta cuándo vio cada campana.
     db.prepare('DELETE FROM campana_vista WHERE usuario_id = ?').bind(u.id),
+    // C-VOZ-BIENVENIDA: si apagó la voz de bienvenida.
+    db.prepare('DELETE FROM voz_viaje_conductor WHERE conductor_id = ?').bind(u.id),
     // C-GERENTE-CONTACTO: los datos que el Gerente dejó para su equipo (teléfono, pago móvil, dónde vende).
     db.prepare('DELETE FROM gerente_contacto WHERE usuario_id = ?').bind(u.id),
     // C-BIENVENIDA-GRUPO-ZONA: si ya vio la bienvenida con el grupo de su zona.

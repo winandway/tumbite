@@ -94,6 +94,9 @@ import type { LlamadaAppDelViaje } from '@tumbite/movil/src/llamadaApp';
 import { textoOfertaConfianza } from './agendaFijos';
 import { useRutaMapa } from './useRutaMapa';
 import { COLOR_TEXTO_DE_FONDO } from '@tumbite/movil';
+// C-VOZ-BIENVENIDA: la voz que saluda y despide al pasajero (todo vive en ../voz/).
+import { BotonVozViaje } from '../voz/BotonVozViaje';
+import { avisarVozDelPaso } from '../voz/vozDelViaje';
 
 type Api = {
   pedir<T>(
@@ -152,6 +155,8 @@ export type ViajeConductor = {
   total: number | null;
   moneda: string | null;
   pasajero: string;
+  /** C-VOZ-BIENVENIDA: en qué idioma saluda la voz (el de la app del pasajero). */
+  voz_idioma?: 'es' | 'en' | null;
   /** C-CUPON-DIVOOX: lo que cobra en mano y lo que le paga Divoox por el regalo del pasajero. */
   cobrar_en_mano?: number | null;
   regalo_divoox?: number;
@@ -557,6 +562,7 @@ export function ViajeActivo({
         // C-CUPON-DIVOOX: lo que cobra en mano ya descuenta el regalo que paga Divoox.
         if (enCierre) alCierre(cierreConRespuesta(enCierre, r ?? {}));
         else alCambiar();
+        avisarVozDelPaso(nombrePaso, final, viaje, idioma);
       } catch (x) {
         // C-VIAJE-SIN-SENAL: sin conexión el paso no se pierde ni se le devuelve al conductor: se
         // guarda en el teléfono con su lectura y la pantalla sigue. Sale solo al volver la señal.
@@ -614,6 +620,7 @@ export function ViajeActivo({
             ...(nombrePaso === 'iniciar' && fotoLocal ? { fotoUri: fotoLocal } : {}),
           });
           sinSenal.alGuardar(fila);
+          avisarVozDelPaso(nombrePaso, final, viaje, idioma);
           setAvisoGuardado(textoPasoGuardado(nombrePaso, idioma === 'en' ? 'en' : 'es'));
           // El cierre se pinta con lo que la app ya sabe; el monto final llega con la señal.
           if (enCierre) alCierre(cierreConRespuesta(enCierre, { sinSenal: true }));
@@ -959,6 +966,7 @@ export function ViajeActivo({
           paso={viaje.estado === 'asignado' ? 0 : viaje.estado === 'conductor_llego' ? 1 : 2}
         />
         <TituloPasoDriver texto={titulo} testID="viaje-titulo" />
+        <BotonVozViaje viaje={viaje} idioma={idioma} />
         {/* C-VIAJE-SIN-SENAL: nunca un error; dice que se guardó y que sale solo. */}
         {avisoGuardado || (sinSenal?.pendientes ?? 0) > 0 ? (
           <View
