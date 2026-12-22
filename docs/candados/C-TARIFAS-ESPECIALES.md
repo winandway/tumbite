@@ -20,3 +20,5 @@ Nunca recupera la ejecución inmediata. Si cambió la zona disponible, exige otr
 TarifasEspeciales.test.tsx reprodujo el fallo antes del cambio y verifica la recuperación sin enviar.
 Mantener los controles de programación tanto en la interfaz como en el servidor.
 El cambio se identifica con git log --grep='protege las simulaciones'.
+
+El control de inglés detectó cinco avisos sin traducir en Soporte y en la programación desactivada. Se agregaron al diccionario mensajesEn.ts. Verificar mensajesEn.test.ts y conservar las claves del servidor. Buscar el commit «traduce los avisos de adjuntos».

@@ -97,6 +97,11 @@ export const MENSAJES_EN = new Map<string, string>([
     'Solo puedes deshacer tus propias listas de recorridos.',
     'You can only undo your own route lists.',
   ],
+  ['Archivo no encontrado.', 'File not found.'],
+  ['Intenta de nuevo en unos minutos.', 'Try again in a few minutes.'],
+  ['Archivo no disponible.', 'File unavailable.'],
+  ['Formato no compatible.', 'Unsupported file format.'],
+  ['La programación de aumentos está desactivada.', 'Scheduling fare increases is disabled.'],
   ['Se requiere acceso nacional.', 'National access is required.'],
   ['No tienes zonas activas.', 'You have no active zones.'],
   [
