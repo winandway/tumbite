@@ -1,3 +1,4 @@
+import { patronLike } from '../limitesD1';
 import { Hono } from 'hono';
 import { z } from 'zod';
 import { ERRATA_CORREO, correoCanonico, correoSinErrata } from '@tumbite/compartido';
@@ -201,11 +202,11 @@ flexAltaAdmin.get(ADMIN, async (c) => {
          (SELECT ce.ciudad FROM empresa_centros ce WHERE ce.empresa_id = e.id AND ce.estado = 'activo'
            ORDER BY ce.creado_en LIMIT 1) AS ciudad
        FROM empresas e
-       WHERE (?1 = '' OR e.nombre LIKE '%' || ?1 || '%' OR e.razon_social LIKE '%' || ?1 || '%'
-              OR e.numero_fiscal LIKE '%' || ?1 || '%')
+       WHERE (?1 = '' OR e.nombre LIKE ?2 OR e.razon_social LIKE ?2 OR e.numero_fiscal LIKE ?2)
        ORDER BY e.creado_en DESC LIMIT 200`,
     )
-    .bind(q)
+    // C-LIMITES-D1: el patrón LIKE sale medido (D1 rechaza más de 50 bytes).
+    .bind(q, q ? patronLike(q.replace(/[%_]/g, ''), 'contiene', { escapar: false }) : '')
     .all<Record<string, unknown>>();
   return c.json({
     empresas: results.map((f) => ({

@@ -8598,24 +8598,6 @@ UPDATE OR IGNORE cargas_saldo_conductor SET tipo = 'regalo_nuevo'
     AND NOT EXISTS (SELECT 1 FROM cargas_saldo_conductor c2
                      WHERE c2.conductor_id = cargas_saldo_conductor.conductor_id AND c2.tipo = 'regalo_nuevo');
 
--- C-EQUIPO-GERENTE-DIRECTO (30 nov 2026, orden de Richard por Gerencia): con el modelo de un solo
--- Gerente de Zona, el equipo que nació como «línea» es el equipo del Gerente y se entra directo. Las
--- solicitudes que hubieran quedado pendientes en esos equipos pasan a miembros. Corre en cada
--- publicación y no toca nada la segunda vez. Contado en producción, solo lectura, antes de publicar:
--- 2 equipos de Gerente de Zona (los dos de Venezuela) y 0 solicitudes pendientes.
-INSERT OR IGNORE INTO miembros_equipo (usuario_id, equipo_id)
-  SELECT p.usuario_id, p.equipo_id FROM pedidos_linea p
-  JOIN lineas l ON l.equipo_id = p.equipo_id
-  JOIN equipos e ON e.id = p.equipo_id AND e.activo = 1
-  WHERE p.estado = 'pendiente' AND p.usuario_id <> e.lider_id;
-UPDATE pedidos_linea SET estado = 'aceptada', resuelto_en = datetime('now')
-  WHERE estado = 'pendiente'
-    AND EXISTS (SELECT 1 FROM lineas l WHERE l.equipo_id = pedidos_linea.equipo_id)
-    AND EXISTS (
-      SELECT 1 FROM miembros_equipo m
-      WHERE m.usuario_id = pedidos_linea.usuario_id AND m.equipo_id = pedidos_linea.equipo_id
-    );
-
 -- ═══════════════ DIVOOX FLEX · DE CHINA A TODOS LOS ESTADOS (21 dic 2026, importadora de China) ═══════════════
 -- C-FLEX-ALTA-POR-EQUIPO: el equipo de Divoox crea la empresa de un tercero y le manda al dueño una
 -- invitación por correo; el enlace (token de 32 bytes, solo su huella aquí, 7 días, un solo uso) le pone
@@ -8680,3 +8662,21 @@ CREATE TABLE IF NOT EXISTS flex_manifiesto_sobrantes (
   escaneado_por TEXT,
   PRIMARY KEY (manifiesto_id, codigo)
 );
+
+-- C-EQUIPO-GERENTE-DIRECTO (30 nov 2026, orden de Richard por Gerencia): con el modelo de un solo
+-- Gerente de Zona, el equipo que nació como «línea» es el equipo del Gerente y se entra directo. Las
+-- solicitudes que hubieran quedado pendientes en esos equipos pasan a miembros. Corre en cada
+-- publicación y no toca nada la segunda vez. Contado en producción, solo lectura, antes de publicar:
+-- 2 equipos de Gerente de Zona (los dos de Venezuela) y 0 solicitudes pendientes.
+INSERT OR IGNORE INTO miembros_equipo (usuario_id, equipo_id)
+  SELECT p.usuario_id, p.equipo_id FROM pedidos_linea p
+  JOIN lineas l ON l.equipo_id = p.equipo_id
+  JOIN equipos e ON e.id = p.equipo_id AND e.activo = 1
+  WHERE p.estado = 'pendiente' AND p.usuario_id <> e.lider_id;
+UPDATE pedidos_linea SET estado = 'aceptada', resuelto_en = datetime('now')
+  WHERE estado = 'pendiente'
+    AND EXISTS (SELECT 1 FROM lineas l WHERE l.equipo_id = pedidos_linea.equipo_id)
+    AND EXISTS (
+      SELECT 1 FROM miembros_equipo m
+      WHERE m.usuario_id = pedidos_linea.usuario_id AND m.equipo_id = pedidos_linea.equipo_id
+    );

@@ -628,9 +628,13 @@ export function PanelApp({ ruta }: { ruta: string }) {
         <div className="pagina panel">
           {/* C-CODIGO-LLEGA: la cuenta de empresa también confirma su celular en la web. */}
           {/* C-FLEX-ALTA-POR-EQUIPO: aceptar la propiedad va antes de la puerta (confirma el correo). */}
-          <PuertaCelular activa={!tokenDueno(ruta)} idioma={idioma}>
+          {tokenDueno(ruta) ? (
             <PanelEmpresa ruta={ruta} idioma={idioma} />
-          </PuertaCelular>
+          ) : (
+            <PuertaCelular activa idioma={idioma}>
+              <PanelEmpresa ruta={ruta} idioma={idioma} />
+            </PuertaCelular>
+          )}
           {esRestaurante && <AyudaBurbuja idioma={idioma} />}
         </div>
       </SesionArmazon.Provider>

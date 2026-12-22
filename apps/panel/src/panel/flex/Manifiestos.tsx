@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { enIdioma } from '@tumbite/compartido';
+import { almacenNavegador, enIdioma, useBorrador } from '@tumbite/compartido';
 import { Enlace } from '../../Enlace';
 import { ir } from '../../ruta';
 import { Campo } from '../CampoClave';
@@ -182,15 +182,22 @@ export function Manifiestos({ ctx }: { ctx: Contexto }) {
   const [lista, setLista] = useState<Manifiesto[] | null>(null);
   const [centros, setCentros] = useState<Centro[]>([]);
   const [error, setError] = useState('');
-  const [f, setF] = useState({
-    nombre: '',
-    tipo: 'origen',
-    centroOrigenId: '',
-    centroDestinoId: '',
-    referenciaCarga: '',
-    transportista: '',
-    bultos: '',
+  // C-BORRADOR-TODOS: lo escrito del manifiesto nuevo no se pierde al salir o recargar.
+  const b = useBorrador({
+    formulario: `flex-manifiesto-nuevo-${empresa.id}`,
+    inicial: {
+      nombre: '',
+      tipo: 'origen',
+      centroOrigenId: '',
+      centroDestinoId: '',
+      referenciaCarga: '',
+      transportista: '',
+      bultos: '',
+    },
+    almacen: almacenNavegador,
   });
+  const f = b.valores;
+  const setF = b.setValores;
   const [trabajando, setTrabajando] = useState(false);
   const cargar = useCallback(() => {
     pedir<{ manifiestos: Manifiesto[] }>('GET', `${BASE_FLEX}/empresas/${empresa.id}/manifiestos`)
@@ -220,6 +227,7 @@ export function Manifiestos({ ctx }: { ctx: Contexto }) {
           bultos: Number(f.bultos) || 0,
         },
       );
+      b.limpiar();
       ir(`${raiz}/manifests/${r.manifiesto.id}`);
     } catch (x) {
       setError(mensajeDe(x));

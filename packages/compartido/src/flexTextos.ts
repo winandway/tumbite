@@ -9,6 +9,28 @@ const ACCIONES: [string, string, string][] = [
   ['empresa.crear', 'Creó la empresa', 'Created the company'],
   ['empresa.editar', 'Cambió los datos de la empresa', 'Updated the company details'],
   [
+    'empresa.crear_por_equipo',
+    'El equipo de Divoox creó la empresa',
+    'The Divoox team set up the company',
+  ],
+  ['dueno.invitar', 'Invitó al dueño de la empresa', 'Invited the company owner'],
+  ['dueno.revocar', 'Anuló la invitación del dueño', 'Revoked the owner invitation'],
+  ['dueno.aceptar', 'Aceptó la propiedad de la empresa', 'Accepted ownership of the company'],
+  [
+    'empresa.ubicacion_automatica',
+    'Cambió el pedido automático de la ubicación',
+    'Changed the automatic location request',
+  ],
+  [
+    'envio.ubicacion_lote',
+    'Pidió la ubicación a todo un lote',
+    'Asked a whole batch for their location',
+  ],
+  ['manifiesto.crear', 'Creó un manifiesto', 'Created a manifest'],
+  ['manifiesto.agregar', 'Agregó paquetes a un manifiesto', 'Added parcels to a manifest'],
+  ['manifiesto.enviar', 'Marcó un manifiesto como enviado', 'Marked a manifest as shipped'],
+  ['manifiesto.cerrar', 'Cerró la recepción de un manifiesto', 'Closed receiving for a manifest'],
+  [
     'empresa.config_entrega',
     'Cambió las pruebas de entrega',
     'Changed the delivery proof settings',
