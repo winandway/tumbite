@@ -65,6 +65,25 @@ describe('C-ENLACE-EN-FRASE: la frase con su dirección queda completa y el bot�
     expect(zh).toContain('>查看带截图的指南</a>');
   });
 
+  it('entre comillas o entre «<…>» el enlace escrito y el botón llevan solo la dirección', () => {
+    const comillas = aHtml(`El panel es "${PANEL}" y entra con tu cuenta.`, 'es');
+    expect(comillas).toContain(`El panel es &quot;${enlaceEnTexto(PANEL)}&quot; y entra`);
+    expect(comillas).not.toMatch(/href="[^"]*&/);
+    const angulos = aHtml(`Escribió <${PANEL}> en el mensaje.`, 'es');
+    expect(angulos).toContain(`Escribió &lt;${enlaceEnTexto(PANEL)}&gt; en el mensaje.`);
+    expect(angulos).not.toMatch(/href="[^"]*&/);
+    expect(angulos).not.toContain('&gt;;');
+  });
+
+  it('el botón no se lleva el signo de pregunta ni la comilla del final', () => {
+    const pregunta = aHtml(`¿Ya viste ${PANEL}?`, 'es');
+    expect(pregunta).toContain(`<a href="${PANEL}" style="display:inline-block`);
+    expect(pregunta).not.toContain(`${PANEL}?"`);
+    expect(aHtml(`Mira "${PANEL}"`, 'es')).toContain(
+      `<a href="${PANEL}" style="display:inline-block`,
+    );
+  });
+
   it('la dirección sola tras «:» o «→» al final sigue yendo solo al botón', () => {
     const es = aHtml(`Entra aquí: ${PANEL}`, 'es');
     expect(es).toContain('Entra aquí:');

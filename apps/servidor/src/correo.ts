@@ -730,6 +730,9 @@ function esCorreoEnChino(texto: string): boolean {
  * no se tragan la puntuación china ni la frase que sigue (C-CORREO-CHINO).
  */
 const ENLACE = /https?:\/\/[!-~]+/g;
+/** La dirección sin lo que la rodea en la frase: corta en «<», «>» o «"» y quita la puntuación final. */
+const limpiarDireccion = (m: string): string =>
+  m.split(/[<>"]/)[0]!.replace(/['`).,;:!?*\]}]+$/, '');
 
 /** Sin idioma explícito: español si el texto tiene acentos, eñes o palabras típicas del español. */
 function pareceEspanol(texto: string): boolean {
@@ -762,16 +765,22 @@ export function aHtml(
     const url = escapar(crudo);
     return `<table role="presentation" cellspacing="0" cellpadding="0" style="margin:20px 0 8px"><tr><td style="background:#F20D20;border-radius:10px"><a href="${url}" style="display:inline-block;padding:14px 28px;color:#ffffff;text-decoration:none;font-weight:700;font-size:16px;font-family:Arial,Helvetica,sans-serif">${etiquetaBoton(crudo, lengua)}</a></td></tr></table><p style="margin:0 0 18px;font-size:12px;line-height:1.5;color:#666B73;word-break:break-all">${url}</p>`;
   };
-  // C-ENLACE-EN-FRASE: la dirección que se queda escrita en una frase va como enlace; la
-  // puntuación que la cierra («….», «…,») queda fuera del enlace.
-  const enlazar = (html: string) =>
-    html.replace(ENLACE, (m) => {
-      const u = m.replace(/[).,;:!?]+$/, '');
-      return `<a href="${u}" style="color:#101010">${u}</a>${m.slice(u.length)}`;
-    });
+  // C-ENLACE-EN-FRASE: la dirección que se queda escrita en una frase va como enlace. Se busca
+  // sobre el texto sin escapar y se escapa cada trozo, para que la comilla, el «>» o la
+  // puntuación que la cierran queden fuera del enlace.
+  const enlazar = (linea: string) => {
+    let html = '';
+    let fin = 0;
+    for (const m of linea.matchAll(ENLACE)) {
+      const u = limpiarDireccion(m[0]);
+      html += `${escapar(linea.slice(fin, m.index))}<a href="${escapar(u)}" style="color:#101010">${escapar(u)}</a>`;
+      fin = m.index + u.length;
+    }
+    return html + escapar(linea.slice(fin));
+  };
   const parrafo = (lineas: string[]) =>
     lineas.length
-      ? `<p style="margin:0 0 16px;font-size:16px;line-height:1.6;color:#101010">${lineas.map((l) => enlazar(escapar(l))).join('<br>')}</p>`
+      ? `<p style="margin:0 0 16px;font-size:16px;line-height:1.6;color:#101010">${lineas.map(enlazar).join('<br>')}</p>`
       : '';
   const parrafos = limpio.split(/\n{2,}/).map((p) => {
     const lineas = p.trim().split('\n');
@@ -832,7 +841,7 @@ export function aHtml(
       if (resto) texto.push(resto);
       html += parrafo(texto);
       texto = [];
-      for (const u of urls) html += boton(u.replace(/[).,;]+$/, ''));
+      for (const u of urls) html += boton(limpiarDireccion(u));
     }
     return html + parrafo(texto);
   });
