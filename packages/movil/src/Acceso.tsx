@@ -57,6 +57,8 @@ import { marcarOtroPais } from './LugarCuenta';
 import { medirRegistro, referrerDeInstalacion } from './medicionMeta';
 import { appDeLaCuenta } from './appDeLaCuenta';
 import { abrirOtraApp } from './abrirOtraApp';
+import { leerUltimoCorreo } from './sesionGuardada';
+import { ofrecerGuardarClave } from './guardarClave';
 
 const INICIAL = {
   nombre: '',
@@ -169,6 +171,24 @@ export function Acceso({
   // Casilla de aceptación de los términos al crear la cuenta (pedido de Richard, 27 oct 2026).
   const [acepto, setAcepto] = useState(false);
   const v = b.valores;
+  // C-SESION-SOBREVIVE-ACTUALIZACION (21 dic 2026): si de verdad hay que volver a entrar, el correo
+  // con que se entró la última vez ya viene escrito (como Uber y DoorDash) y el teléfono ofrece la
+  // clave guardada. Lo que la persona tenga a medio escribir manda: esto no lo pisa.
+  const correoEscrito = useRef(v.correo);
+  useEffect(() => {
+    correoEscrito.current = v.correo;
+  }, [v.correo]);
+  const cargarBase = b.cargarBase;
+  useEffect(() => {
+    if (modo !== 'entrar') return;
+    let vivo = true;
+    void leerUltimoCorreo(almacenTelefono).then((c) => {
+      if (vivo && c && !correoEscrito.current) cargarBase({ ...INICIAL, correo: c });
+    });
+    return () => {
+      vivo = false;
+    };
+  }, [modo, cargarBase]);
   // C-CUENTA-UNICA: solo la app de clientes y Driver ofrecen el papel que falta con la misma cuenta.
   // Divoox Merchant (rolRegistro «restaurante») no lo manda y se comporta como siempre.
   const papelApp = rolRegistro === 'cliente' || rolRegistro === 'repartidor' ? rolRegistro : null;
@@ -350,6 +370,8 @@ export function Acceso({
         setError({ mensaje: otra?.mensaje ?? t.rolEquivocado });
         return;
       }
+      // C-SESION-SOBREVIVE-ACTUALIZACION: entró bien; Android ofrece «¿Guardar contraseña?».
+      ofrecerGuardarClave();
       await b.limpiar();
       await alEntrar(sesion.token, sesion.usuario);
     } catch (x) {
@@ -381,6 +403,7 @@ export function Acceso({
         return;
       }
       setError(null);
+      ofrecerGuardarClave();
       await b.limpiar();
       await alEntrar(sesion.token, sesion.usuario);
     } catch (x) {
@@ -494,6 +517,8 @@ export function Acceso({
           metaEventId: sesion.metaEventId,
           equipo: v.invitacion.trim().toUpperCase() || null,
         });
+      // La clave nueva también se ofrece guardar (como al entrar).
+      ofrecerGuardarClave();
       await b.limpiar();
       await alEntrar(sesion.token, sesion.usuario);
     } catch (x) {
@@ -618,6 +643,10 @@ export function Acceso({
         autoCapitalize="none"
         keyboardType="email-address"
         autoComplete="email"
+        // C-SESION-SOBREVIVE-ACTUALIZACION: el llavero del iPhone junta la clave con la casilla
+        // «usuario»; Android la marca como cuenta para el Administrador de contraseñas de Google.
+        textContentType="username"
+        importantForAutofill="yes"
         autoFocus={Boolean(registro) && enfocar === 'correo'}
         placeholder={correoEjemplo(idioma)}
         error={errorDe('correo')}
