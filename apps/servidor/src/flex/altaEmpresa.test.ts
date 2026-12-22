@@ -179,13 +179,23 @@ describe('Flex · el equipo crea la empresa de un tercero (C-FLEX-ALTA-POR-EQUIP
     ).toBe('vencida');
   });
 
-  it('C-DOMINIO-DIVISIONES: en producción el enlace del dueño abre en flex.divoox.com', async () => {
-    const m = mundo({ ...ENV, SITIO_URL: 'https://divoox.com' });
-    const admin = await m.cuenta('admin');
-    const r = await m.llamar('POST', ADMIN, alta('dueno@importadora.example.com'), admin.token);
-    expect(r.estado).toBe(201);
-    const c = correos.find((x) => x.para === 'dueno@importadora.example.com');
-    expect(c?.texto).toContain('https://flex.divoox.com/panel/business/owner/');
+  it('C-DOMINIO-DIVISIONES: el enlace del dueño va a divoox.com hasta que se enciende el sitio aparte', async () => {
+    const sin = mundo({ ...ENV, SITIO_URL: 'https://divoox.com' });
+    const a1 = await sin.cuenta('admin');
+    const r1 = await sin.llamar('POST', ADMIN, alta('dueno@importadora.example.com'), a1.token);
+    expect(r1.estado).toBe(201);
+    const c1 = correos.find((x) => x.para === 'dueno@importadora.example.com');
+    expect(c1?.texto).toContain('https://divoox.com/panel/business/owner/');
+    const con = mundo({
+      ...ENV,
+      SITIO_URL: 'https://divoox.com',
+      FLEX_SITIO_URL: 'https://flex.divoox.com',
+    });
+    const a2 = await con.cuenta('admin');
+    const r2 = await con.llamar('POST', ADMIN, alta('otro@importadora.example.com'), a2.token);
+    expect(r2.estado).toBe(201);
+    const c2 = correos.find((x) => x.para === 'otro@importadora.example.com');
+    expect(c2?.texto).toContain('https://flex.divoox.com/panel/business/owner/');
   });
 
   it('reenviar la invitación vencida manda un enlace nuevo a la misma persona, sin escribir el correo', async () => {

@@ -1,11 +1,6 @@
 import { Hono } from 'hono';
 import { z } from 'zod';
-import {
-  ESTADOS_FINALES_PAQUETE,
-  perfilFlex,
-  sitioDeDivision,
-  telefonoInternacional,
-} from '@tumbite/compartido';
+import { ESTADOS_FINALES_PAQUETE, perfilFlex, telefonoInternacional } from '@tumbite/compartido';
 import type { Env } from '../env';
 import { nuevoToken, sha256 } from '../cripto';
 import { type Variables, base, exigir } from '../sesion';
@@ -259,8 +254,7 @@ export async function enlaceUbicacion(
        WHERE id = ?`,
     )
     .bind(await sha256(codigo), vence, envioId);
-  // C-DOMINIO-DIVISIONES: «confirma dónde recibes» abre en flex.divoox.com en producción.
-  const sitio = sitioDeDivision('flex', env.SITIO_URL ?? sitioPorDefecto);
+  const sitio = (env.SITIO_URL ?? sitioPorDefecto).replace(/\/$/, '');
   const url = `${sitio}/deliver/${codigo}`;
   const nombre = e.destinatario_nombre.split(' ')[0] ?? '';
   const ingles = e.pais === 'US';

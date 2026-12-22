@@ -329,8 +329,8 @@ app.use('*', async (c, next) => {
   const url = new URL(c.req.url);
   const destino = redireccionDominio(url, c.req.method);
   if (destino) return c.redirect(destino, 301);
-  // C-DOMINIO-DIVISIONES: en flex.divoox.com la raíz lleva a la página de Flex y lo que no es de Flex
-  // pasa a divoox.com (302: el reparto de páginas por división todavía puede crecer).
+  // C-DOMINIO-DIVISIONES: el panel de Flex es un sitio aparte; si flex.divoox.com llega a este sitio,
+  // cada página va a la misma dirección en divoox.com (302).
   const enDivision = destinoEnDivision(url, c.req.method);
   if (enDivision) return c.redirect(enDivision, 302);
   await next();

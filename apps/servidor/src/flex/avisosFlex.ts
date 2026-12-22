@@ -1,4 +1,3 @@
-import { sitioDeDivision } from '@tumbite/compartido';
 import { asegurarVehiculoSinFrenar } from './vehiculoDriver';
 import type { Env } from '../env';
 import { enviarCorreo } from '../correo';
@@ -568,8 +567,7 @@ export async function invitarDestinatarios(env: Env, db: D1Database, envioIds: s
       dueno: string;
       codigo: string | null;
     }>();
-  // C-DOMINIO-DIVISIONES: el seguimiento de Flex va a flex.divoox.com en producción.
-  const base = sitioDeDivision('flex', env.SITIO_URL ?? 'https://divoox.com');
+  const base = (env.SITIO_URL ?? 'https://divoox.com').replace(/\/$/, '');
   let enviados = 0;
   for (const f of results) {
     if (!f.codigo || (!f.tel && !f.correo)) continue;

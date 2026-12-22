@@ -102,8 +102,8 @@ const esquemaClave = z.object({
 export const DIAS_INVITACION = 7;
 
 export const sitio = (env: Env) => (env.SITIO_URL ?? 'https://divoox.com').replace(/\/$/, '');
-/** C-DOMINIO-DIVISIONES: los enlaces de Divoox Flex van a flex.divoox.com en producción. */
-export const sitioFlex = (env: Env) => sitioDeDivision('flex', sitio(env));
+/** C-DOMINIO-DIVISIONES: los enlaces al panel de empresas van a su sitio aparte cuando está encendido. */
+export const sitioFlex = (env: Env) => sitioDeDivision('flex', sitio(env), env.FLEX_SITIO_URL);
 
 /** Solo una persona con sesión (nunca una clave de API) puede tocar miembros, claves y conductores. */
 export function soloPersona(actor: ActorFlex) {
@@ -714,7 +714,7 @@ flexEmpresas.post('/empresas/:id/conductores/invitaciones', async (c) => {
       ),
     sentenciaAuditoria(db, actor, 'conductor.invitar', id, { vinculo: d.vinculo }),
   ]);
-  const enlace = `${sitioFlex(c.env)}/driver/join/${token}`;
+  const enlace = `${sitio(c.env)}/driver/join/${token}`;
   const ingles = e?.pais === 'US';
   const texto = ingles
     ? `${e?.nombre ?? 'A company'} invited you to deliver with Divoox Driver. Install the app and sign in with this phone or email: ${enlace}`
