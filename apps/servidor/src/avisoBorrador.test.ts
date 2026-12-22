@@ -22,6 +22,8 @@ describe('aviso de borrador recuperado', () => {
   it('donde se avisa que se recuperó lo escrito, también se ofrece empezar de nuevo', () => {
     const malos = [
       'apps/panel/src',
+      // C-DOMINIO-DIVISIONES: el panel de empresas de Divoox Flex vive aparte.
+      'apps/flex/src',
       'apps/cliente/src',
       'apps/repartidor/src',
       'apps/restaurante/src',

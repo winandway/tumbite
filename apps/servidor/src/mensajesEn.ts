@@ -1,6 +1,7 @@
 import { MENSAJES_EN_EQUIPO } from './mensajesEnEquipo';
 import { MENSAJES_EN_LINEAS } from './mensajesEnLineas';
 import { MENSAJES_EN_CLASIFICAR } from './mensajesEnClasificar';
+import { MENSAJES_EN_FLEX_CHINA } from './mensajesEnFlexChina';
 import { MENSAJES_EN_REGALOS } from './mensajesEnRegalos';
 import { MENSAJES_EN_SALDO_CLIENTE } from './mensajesEnSaldoCliente';
 import { MENSAJES_EN_AGENTES } from './mensajesEnAgentes';
@@ -637,6 +638,7 @@ export const MENSAJES_EN = new Map<string, string>([
   ...MENSAJES_EN_SALDO_CLIENTE,
   ...MENSAJES_EN_LINEAS,
   ...MENSAJES_EN_CLASIFICAR,
+  ...MENSAJES_EN_FLEX_CHINA,
   ...MENSAJES_EN_AGENTES,
   ...MENSAJES_EN_RETIROS_PAGO_MOVIL,
   ...MENSAJES_EN_CREDITO,
@@ -3098,6 +3100,10 @@ export const MENSAJES_EN = new Map<string, string>([
   [
     'Hay envíos que se retiran en un punto: no van en una ruta a domicilio.',
     'Some shipments are picked up at a point: they don’t go on a delivery route.',
+  ],
+  [
+    'Hay envíos en traslado entre centros: salen a ruta cuando se reciban en el centro de llegada.',
+    'Some shipments are being transferred between hubs: they can go on a route once the destination hub receives them.',
   ],
   [
     'Este envío se entrega a domicilio, no en un punto.',

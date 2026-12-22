@@ -101,6 +101,8 @@ describe('C-FECHA-MODERNA: ninguna fecha se pide como texto libre', () => {
     'apps/panel/src/panel',
     'apps/panel/src/sitio',
     'apps/panel/src/agente',
+    // C-DOMINIO-DIVISIONES: el panel de empresas de Divoox Flex vive aparte.
+    'apps/flex/src',
   ]
     .flatMap(archivos)
     .filter((ruta) => !ruta.includes('/docs/'));

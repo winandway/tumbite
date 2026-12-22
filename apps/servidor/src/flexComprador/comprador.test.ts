@@ -350,7 +350,10 @@ describe('chat y llamada entre el comprador y su conductor', () => {
       r.cli.token,
     );
     expect(fin.datos.estado).toBe('terminada');
-    expect(JSON.stringify(c.datos)).not.toMatch(/\+1|555/);
+    // Sin números de teléfono. Los identificadores al azar (como «0f68e6f3-…») se quitan antes de
+    // mirar: uno con «555» por suerte ponía la prueba en rojo sin ningún fallo.
+    const sinIds = JSON.stringify(c.datos).replace(/[0-9a-f-]{20,}/gi, '');
+    expect(sinIds).not.toMatch(/\+1|555/);
   });
 });
 
@@ -386,5 +389,141 @@ describe('aviso al celular en cada etapa de antes de la ruta', () => {
       .first<{ n: number }>();
     expect(filas?.n).toBe(2);
     void avisos;
+  });
+});
+
+/**
+ * C-FLEX-MODERACION (22 dic 2026). La política de contenido de usuarios de Google Play pide, en todo
+ * chat entre dos personas, bloquear y reportar dentro de la app. El chat y la llamada del paquete los
+ * tienen como el chat del viaje (C-MODERACION): reportar cada mensaje del otro va a la bandeja
+ * «Reportes»; bloquear esconde sus mensajes, apaga sus avisos y corta la llamada por la app.
+ */
+describe('bloquear y reportar en el chat del paquete', () => {
+  it('el comprador reporta un mensaje del conductor y entra a la bandeja como chat del paquete', async () => {
+    simularExpo();
+    const m = mundo();
+    const r = await rutaConComprador(m);
+    const P = `${C}/conductor/paradas/${r.paradaId}`;
+    const E = `${C}/envios/${r.envioId}`;
+    await llamar(m, 'POST', `${P}/mensajes`, { texto: 'Mensaje feo de prueba' }, r.cond.token);
+    const lista = await llamar(m, 'GET', `${E}/mensajes`, undefined, r.cli.token);
+    const id = lista.datos.mensajes[0].id;
+    // Su propio mensaje no se reporta; el del otro, sí.
+    expect(
+      (
+        await llamar(
+          m,
+          'POST',
+          '/datos/reportes',
+          { tipo: 'mensaje_flex', id, motivo: 'acoso' },
+          r.cond.token,
+        )
+      ).estado,
+    ).toBe(404);
+    const rep = await llamar(
+      m,
+      'POST',
+      '/datos/reportes',
+      { tipo: 'mensaje_flex', id, motivo: 'acoso', nota: 'me escribió feo' },
+      r.cli.token,
+    );
+    expect(rep.estado).toBe(201);
+    const curioso = await m.cuenta('cliente', 'Curioso Reporta');
+    expect(
+      (
+        await llamar(
+          m,
+          'POST',
+          '/datos/reportes',
+          { tipo: 'mensaje_flex', id, motivo: 'spam' },
+          curioso.token,
+        )
+      ).estado,
+    ).toBe(404);
+    const admin = await m.cuenta('admin', 'Equipo Reportes');
+    const bandeja = await llamar(m, 'GET', '/datos/admin/reportes', undefined, admin.token);
+    const fila = bandeja.datos.reportes.find((x: any) => x.tipo === 'mensaje_flex');
+    expect(fila).toMatchObject({
+      objeto: 'paquete',
+      objetoId: r.envioId,
+      texto: 'Mensaje feo de prueba',
+      motivo: 'acoso',
+    });
+    // Ocultarlo lo saca del chat del comprador.
+    const acc = await llamar(
+      m,
+      'POST',
+      `/datos/admin/reportes/${fila.id}/accion`,
+      { accion: 'ocultar' },
+      admin.token,
+    );
+    expect(acc.estado).toBe(200);
+    expect(
+      (await llamar(m, 'GET', `${E}/mensajes`, undefined, r.cli.token)).datos.mensajes,
+    ).toEqual([]);
+  });
+
+  it('bloquear esconde sus mensajes, apaga sus avisos y corta la llamada, y se desbloquea', async () => {
+    const avisos = simularExpo();
+    const m = mundo(LIVEKIT);
+    const r = await rutaConComprador(m);
+    await m.DB.prepare(
+      "INSERT OR REPLACE INTO config (clave, valor) VALUES ('llamada_app_paises', 'VE,US')",
+    ).run();
+    const P = `${C}/conductor/paradas/${r.paradaId}`;
+    const E = `${C}/envios/${r.envioId}`;
+    await llamar(m, 'POST', `${E}/mensajes`, { texto: 'Hola conductor' }, r.cli.token);
+    // El conductor bloquea al comprador desde la parada.
+    const b = await llamar(m, 'POST', `${P}/bloquear`, {}, r.cond.token);
+    expect(b.estado).toBe(201);
+    // Un toque de más no duplica nada.
+    expect((await llamar(m, 'POST', `${P}/bloquear`, {}, r.cond.token)).estado).toBe(201);
+    const lista = await llamar(m, 'GET', `${P}/mensajes`, undefined, r.cond.token);
+    expect(lista.datos.bloqueaste).toBe(true);
+    expect(lista.datos.mensajes).toEqual([]);
+    // Lo nuevo del comprador no le llega al conductor ni le cuenta como no leído.
+    const antes = avisos.length;
+    await llamar(m, 'POST', `${E}/mensajes`, { texto: 'Sigo esperando' }, r.cli.token);
+    expect(avisos.length).toBe(antes);
+    const contacto = await llamar(m, 'GET', `${C}/conductor/contacto`, undefined, r.cond.token);
+    expect(contacto.datos.paradas[r.paradaId].noLeidos).toBe(0);
+    expect(contacto.datos.paradas[r.paradaId].llamada.disponible).toBe(false);
+    // Ninguno de los dos puede llamar por la app mientras dure el bloqueo.
+    expect((await llamar(m, 'POST', `${E}/llamada-app`, {}, r.cli.token)).estado).toBe(409);
+    expect((await llamar(m, 'POST', `${P}/llamada-app`, {}, r.cond.token)).estado).toBe(409);
+    // El comprador no se entera: su chat sigue igual.
+    expect((await llamar(m, 'GET', `${E}/mensajes`, undefined, r.cli.token)).datos.bloqueaste).toBe(
+      false,
+    );
+    // En su cuenta, el conductor ve a quién bloqueó (solo el nombre de pila) y lo desbloquea.
+    const suyos = await llamar(m, 'GET', '/datos/bloqueos', undefined, r.cond.token);
+    expect(suyos.datos.bloqueos.map((x: any) => x.nombre)).toEqual(['Rosa']);
+    await llamar(
+      m,
+      'DELETE',
+      `/datos/bloqueos/${suyos.datos.bloqueos[0].id}`,
+      undefined,
+      r.cond.token,
+    );
+    expect(
+      (await llamar(m, 'GET', `${P}/mensajes`, undefined, r.cond.token)).datos.mensajes,
+    ).toHaveLength(2);
+    expect((await llamar(m, 'POST', `${E}/llamada-app`, {}, r.cli.token)).estado).toBe(200);
+  });
+
+  it('el comprador bloquea al conductor desde su paquete; nadie más bloquea por ese paquete', async () => {
+    simularExpo();
+    const m = mundo();
+    const r = await rutaConComprador(m);
+    const E = `${C}/envios/${r.envioId}`;
+    const curioso = await m.cuenta('cliente', 'Curioso Bloquea');
+    expect((await llamar(m, 'POST', `${E}/bloquear`, {}, curioso.token)).estado).toBe(404);
+    expect((await llamar(m, 'POST', `${E}/bloquear`, {}, r.cli.token)).estado).toBe(201);
+    const fila = await m.DB.prepare(
+      'SELECT bloqueado_id FROM bloqueos_usuario WHERE usuario_id = ?',
+    )
+      .bind(r.cli.id)
+      .first<{ bloqueado_id: string }>();
+    expect(fila?.bloqueado_id).toBe(r.cond.id);
   });
 });

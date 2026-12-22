@@ -70,7 +70,7 @@ import { Pedidos } from './Pedidos';
 import { AdminEspera, AdminZonas } from './AdminZonas';
 import { SuperFranquicias, SuperResumen, SuperTickets } from './Superadmin';
 import { PanelFranquicia } from './PanelFranquicia';
-import { PanelEmpresa } from './flex/PanelEmpresa';
+import { PanelEmpresa } from '../../../flex/src/pantallas/PanelEmpresa';
 import { TableroRestaurante } from './TableroRestaurante';
 import { MiEmpresa } from './MiEmpresa';
 import { SuperKyc } from './SuperKyc';
@@ -89,6 +89,9 @@ import {
 import { AyudaBurbuja } from './AyudaBurbuja';
 import { ir } from '../ruta';
 import { SuperFinanzas } from './SuperFinanzas';
+import { FichaEmpresaFlex, SuperEmpresasFlex } from './SuperEmpresasFlex';
+import { InvitacionDuenoSinSesion, tokenDueno } from '../../../flex/src/pantallas/InvitacionDueno';
+import { useMudanzaAlSitioAparte } from '../../../flex/src/mudanza';
 import { SuperEquipo } from './SuperEquipo';
 import { SuperAprobaciones } from './SuperAprobaciones';
 import { SuperPiloto } from './SuperPiloto';
@@ -135,6 +138,9 @@ import {
   useAccesoInterno,
 } from './permisosPanel';
 
+/** C-DOMINIO-DIVISIONES: dónde vive el panel de empresas (una lectura pública, sin base). */
+const leerSitioFlex = () => pedir<{ sitio: string | null }>('GET', '/datos/v1/flex/sitio');
+
 /**
  * Sección del superadmin según la parte de la dirección después de su base secreta
  * (/panel/control-<id>). Las herramientas de siempre (restaurantes, dinero…) viven también ahí.
@@ -160,6 +166,8 @@ export const PREFIJOS_FICHA = [
   'tickets',
   'verifications',
   'flexfinance',
+  // C-FLEX-ALTA-POR-EQUIPO: la ficha de una empresa de Divoox Flex para el equipo.
+  'flex-businesses',
   'team',
   // C-FICHA-OPERACION: la ficha de un viaje de auto, de moto o de un envío.
   'rides',
@@ -188,6 +196,8 @@ function fichaAdmin(sub: string, base: string, idioma: 'es' | 'en'): React.React
       return <SuperKyc base={base} idioma={idioma} id={id} />;
     case 'flexfinance':
       return <SuperFinanzas base={base} idioma={idioma} empresaId={id} />;
+    case 'flex-businesses':
+      return <FichaEmpresaFlex base={base} id={id} idioma={idioma} />;
     case 'team':
       return <SuperEquipo base={base} idioma={idioma} miId="" personaId={id} />;
     case 'rides':
@@ -291,6 +301,7 @@ export function seccionAdmin(sub: string, base: string, usuario: Usuario, idioma
   // C-PAGINA-ESTADO: lo que ve el público en divoox.com/status.
   if (sub === '/public-status') return <SuperEstadoPublico idioma={idioma} />;
   if (sub === '/flexfinance') return <SuperFinanzas base={base} idioma={idioma} empresaId={null} />;
+  if (sub === '/flex-businesses') return <SuperEmpresasFlex base={base} idioma={idioma} />;
   if (sub === '/drivers') return <SuperRepartidores base={base} idioma={idioma} />;
   if (sub === '/customers') return <SuperClientes base={base} idioma={idioma} />;
   if (sub === '/restaurants') return <AdminRestaurantes idioma={idioma} base={base} />;
@@ -456,6 +467,8 @@ export function PanelApp({ ruta }: { ruta: string }) {
   const esFranquicia = ruta.startsWith('/panel/franchise-');
   // Divoox Flex (empresas de paquetería): cualquier cuenta con sesión; el servidor decide qué ve.
   const esFlex = ruta === '/panel/business' || ruta.startsWith('/panel/business/');
+  // C-DOMINIO-DIVISIONES: con el sitio aparte encendido, la empresa se muda a flex.divoox.com.
+  useMudanzaAlSitioAparte(esFlex, leerSitioFlex);
   const esAdmin = usuario?.rol === 'admin';
   const esRestaurante = usuario?.rol === 'restaurante';
   const raizAdmin = esAdmin && baseAdmin ? baseAdmin : '/panel';
@@ -602,11 +615,20 @@ export function PanelApp({ ruta }: { ruta: string }) {
             <p>{t.cargando}</p>
           </main>
         ) : (
-          <Acceso
-            idioma={idioma}
-            tipo={esFlex ? 'empresa' : 'restaurante'}
-            alEntrar={(u) => setEstado({ cargando: false, usuario: u })}
-          />
+          (() => {
+            const alEntrar = (u: Usuario) => setEstado({ cargando: false, usuario: u });
+            // C-FLEX-ALTA-POR-EQUIPO: el dueño invitado ve qué empresa le entregan y crea su cuenta.
+            const token = tokenDueno(ruta);
+            return token ? (
+              <InvitacionDuenoSinSesion token={token} idioma={idioma} alEntrar={alEntrar} />
+            ) : (
+              <Acceso
+                idioma={idioma}
+                tipo={esFlex ? 'empresa' : 'restaurante'}
+                alEntrar={alEntrar}
+              />
+            );
+          })()
         )}
       </div>
     );
@@ -618,9 +640,14 @@ export function PanelApp({ ruta }: { ruta: string }) {
       <SesionArmazon.Provider value={sesion}>
         <div className="pagina panel">
           {/* C-CODIGO-LLEGA: la cuenta de empresa también confirma su celular en la web. */}
-          <PuertaCelular activa idioma={idioma}>
+          {/* C-FLEX-ALTA-POR-EQUIPO: aceptar la propiedad va antes de la puerta (confirma el correo). */}
+          {tokenDueno(ruta) ? (
             <PanelEmpresa ruta={ruta} idioma={idioma} />
-          </PuertaCelular>
+          ) : (
+            <PuertaCelular activa idioma={idioma}>
+              <PanelEmpresa ruta={ruta} idioma={idioma} />
+            </PuertaCelular>
+          )}
           {esRestaurante && <AyudaBurbuja idioma={idioma} />}
         </div>
       </SesionArmazon.Provider>

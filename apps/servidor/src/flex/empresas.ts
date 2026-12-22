@@ -1,7 +1,7 @@
 import { correoSinErrata, ERRATA_CORREO } from '@tumbite/compartido';
 import { Hono } from 'hono';
 import { z } from 'zod';
-import { zCelular } from '@tumbite/compartido';
+import { zCelular, sitioDeDivision } from '@tumbite/compartido';
 import {
   PERMISOS_CLAVE_API,
   type PermisoFlex,
@@ -52,7 +52,7 @@ const camposEmpresa = {
   telefono: zCelular().pipe(z.string().trim().max(40)).default(''),
 };
 /** Si viene el número fiscal, tiene que tener la forma del país (EIN, RIF, NIT, RFC). */
-const esquemaEmpresa = z
+export const esquemaEmpresa = z
   .object(camposEmpresa)
   .refine((d) => !d.numeroFiscal || numeroFiscalValido(d.pais, d.numeroFiscal), {
     message: 'Ese número fiscal no tiene la forma del país (revisa los dígitos).',
@@ -73,7 +73,7 @@ const esquemaMiembroCambio = z.object({
   rol: z.enum(ROLES_INVITABLES).optional(),
   estado: z.enum(['activo', 'retirado']).optional(),
 });
-const esquemaCentro = z.object({
+export const esquemaCentro = z.object({
   nombre: texto(120),
   direccion: texto(300),
   pais: z.enum(PAISES),
@@ -99,17 +99,19 @@ const esquemaClave = z.object({
   permisos: z.array(z.string().max(40)).min(1).max(20),
 });
 
-const DIAS_INVITACION = 7;
+export const DIAS_INVITACION = 7;
 
-const sitio = (env: Env) => (env.SITIO_URL ?? 'https://divoox.com').replace(/\/$/, '');
+export const sitio = (env: Env) => (env.SITIO_URL ?? 'https://divoox.com').replace(/\/$/, '');
+/** C-DOMINIO-DIVISIONES: los enlaces al panel de empresas van a su sitio aparte cuando está encendido. */
+export const sitioFlex = (env: Env) => sitioDeDivision('flex', sitio(env), env.FLEX_SITIO_URL);
 
 /** Solo una persona con sesión (nunca una clave de API) puede tocar miembros, claves y conductores. */
-function soloPersona(actor: ActorFlex) {
+export function soloPersona(actor: ActorFlex) {
   if (actor.actorTipo !== 'usuario')
     throw new ErrorDatos('Una clave de API no puede hacer esto.', undefined, 403);
 }
 
-const filaEmpresa = (f: Record<string, unknown>) => ({
+export const filaEmpresa = (f: Record<string, unknown>) => ({
   id: f.id,
   nombre: f.nombre,
   razonSocial: f.razon_social,
@@ -404,7 +406,7 @@ flexEmpresas.post('/empresas/:id/invitaciones', async (c) => {
       .bind(id, actor.empresaId, d.correo, d.rol, await sha256(token), actor.actorId),
     sentenciaAuditoria(db, actor, 'invitacion.crear', id, { correo: d.correo, rol: d.rol }),
   ]);
-  const enlace = `${sitio(c.env)}/panel/business/invite/${token}`;
+  const enlace = `${sitioFlex(c.env)}/panel/business/invite/${token}`;
   const en = actor.idioma === 'en';
   const nombreEmpresa = empresa?.nombre ?? 'Divoox';
   const correo = await enviarCorreo(c.env, {
@@ -712,8 +714,7 @@ flexEmpresas.post('/empresas/:id/conductores/invitaciones', async (c) => {
       ),
     sentenciaAuditoria(db, actor, 'conductor.invitar', id, { vinculo: d.vinculo }),
   ]);
-  const sitio = (c.env.SITIO_URL ?? 'https://divoox.com').replace(/\/$/, '');
-  const enlace = `${sitio}/driver/join/${token}`;
+  const enlace = `${sitio(c.env)}/driver/join/${token}`;
   const ingles = e?.pais === 'US';
   const texto = ingles
     ? `${e?.nombre ?? 'A company'} invited you to deliver with Divoox Driver. Install the app and sign in with this phone or email: ${enlace}`

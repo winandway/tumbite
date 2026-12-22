@@ -2,7 +2,7 @@ import {
   correoConErrata,
   sugerirCorreo,
   textoSugerenciaCorreo,
-  type Idioma,
+  type IdiomaFlex,
 } from '@tumbite/compartido';
 
 /**
@@ -16,7 +16,7 @@ export function SugerenciaCorreo({
   aceptar,
 }: {
   correo: string;
-  idioma: Idioma;
+  idioma: IdiomaFlex;
   aceptar: (correo: string) => void;
 }) {
   const sugerido = correoConErrata(correo) ?? sugerirCorreo(correo);
@@ -24,7 +24,7 @@ export function SugerenciaCorreo({
   return (
     <p className="pista" role="status" data-testid="sugerencia-correo">
       <button type="button" className="enlace" onClick={() => aceptar(sugerido)}>
-        {textoSugerenciaCorreo(idioma === 'en' ? 'en' : 'es', sugerido)}
+        {textoSugerenciaCorreo(idioma, sugerido)}
       </button>
     </p>
   );

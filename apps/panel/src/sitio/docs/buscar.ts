@@ -2,7 +2,7 @@ import MiniSearch, { type Query, type SearchOptions } from 'minisearch';
 import type { Guia, SeccionDocs } from './guias';
 import type { PaginaParaBuscar } from './indicePaginas';
 import { esPaginaDeLugar } from './paginasBuscador';
-import { type Idea, RELLENO, distancia, ideasDeBusqueda, normalizar } from './ideas';
+import { type Idea, PALABRA, RELLENO, distancia, ideasDeBusqueda, normalizar } from './ideas';
 
 export { ideasDeBusqueda, normalizar, palabrasDeBusqueda } from './ideas';
 
@@ -99,6 +99,9 @@ type Indice = { motor: MiniSearch<Doc>; porId: Map<string, Base>; vocabulario: S
 const SIN_PAGINAS: readonly PaginaParaBuscar[] = [];
 const indices = new WeakMap<readonly SeccionDocs[], WeakMap<readonly PaginaParaBuscar[], Indice>>();
 
+const HAN = /\p{Script=Han}/u;
+const partirComoSiempre = MiniSearch.getDefault('tokenize') as (texto: string) => string[];
+
 /** El índice de un idioma se arma una sola vez, la primera vez que alguien busca. */
 function indice(secciones: readonly SeccionDocs[], paginas: readonly PaginaParaBuscar[]): Indice {
   let deSecciones = indices.get(secciones);
@@ -108,6 +111,10 @@ function indice(secciones: readonly SeccionDocs[], paginas: readonly PaginaParaB
   const vocabulario = new Set<string>();
   const motor = new MiniSearch<Doc>({
     fields: [...CAMPOS],
+    // C-FLEX-DOCS-CHINO: en un texto con chino, cada carácter chino es su propia pieza; los demás
+    // textos se parten como siempre (el orden de los resultados en español e inglés no cambia).
+    tokenize: (texto) =>
+      HAN.test(texto) ? (texto.match(PALABRA) ?? []) : partirComoSiempre(texto),
     processTerm: (t) => {
       const n = normalizar(t);
       if (RELLENO.has(n)) return null;
@@ -282,7 +289,7 @@ function fragmentoDe(textos: Base['textos'], terminos: readonly string[]): Fragm
   const buscados = new Set(terminos);
   for (const { encabezado, texto } of textos) {
     let en = -1;
-    for (const m of texto.matchAll(/[\p{L}\p{N}]+/gu))
+    for (const m of texto.matchAll(PALABRA))
       if (buscados.has(normalizar(m[0]))) {
         en = m.index;
         break;
@@ -359,14 +366,18 @@ export function buscarGuias(secciones: readonly SeccionDocs[], texto: string): R
   );
 }
 
+/** Las piezas de un texto en orden: cada palabra (o carácter chino) y lo que va entre ellas. */
+const TROZO = /\p{Script=Han}|(?:(?!\p{Script=Han})[\p{L}\p{N}])+|[^\p{L}\p{N}]+/gu;
+
 /** Un texto partido en trozos, con los que coincidieron marcados para resaltarlos. */
 export function resaltar(texto: string, terminos: readonly string[]): Trozo[] {
   if (!terminos.length) return [{ texto, marca: false }];
   const buscados = new Set(terminos);
-  return texto
-    .split(/([^\p{L}\p{N}]+)/u)
-    .filter(Boolean)
-    .map((trozo) => ({ texto: trozo, marca: buscados.has(normalizar(trozo)) }));
+  // C-FLEX-DOCS-CHINO: en chino se marca carácter por carácter (cada uno es una pieza del motor).
+  return (texto.match(TROZO) ?? []).map((trozo) => ({
+    texto: trozo,
+    marca: buscados.has(normalizar(trozo)),
+  }));
 }
 
 /**

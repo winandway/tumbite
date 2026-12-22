@@ -132,7 +132,11 @@ describe('C-CONTRATO-APPS: lo que leen las tres apps es lo que manda el servidor
       (await m.cuenta('repartidor', 'Rita Panel')).token,
       (await m.cuenta('cliente', 'Ana Panel')).token,
     ];
-    const ls = archivos(join(RAIZ, 'panel', 'src')).flatMap((archivo) =>
+    // C-DOMINIO-DIVISIONES: también el panel de empresas de Divoox Flex, que vive aparte.
+    const ls = [
+      ...archivos(join(RAIZ, 'panel', 'src')),
+      ...archivos(join(RAIZ, 'flex', 'src')),
+    ].flatMap((archivo) =>
       lecturas(readFileSync(archivo, 'utf8')).map((l) => ({
         archivo: relative(RAIZ, archivo),
         ...l,

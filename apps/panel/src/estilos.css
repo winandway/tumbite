@@ -5183,6 +5183,21 @@ div.pswp .pswp__button--arrow .pswp__icn {
   max-width: 45%;
   object-fit: contain;
 }
+.flex-etiqueta-marca {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.flex-etiqueta-empresa {
+  font-size: 9px;
+  font-weight: 400;
+  color: #333;
+  max-width: 220px;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
 .flex-etiqueta-pieza {
   font-family: 'Poppins', 'Montserrat', system-ui, sans-serif;
   font-size: 12px;

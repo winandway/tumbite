@@ -1,5 +1,12 @@
 import { useEffect, useState } from 'react';
-import { crearInfoVersion, textoVersion, type Idioma, type InfoVersion } from '@tumbite/compartido';
+import {
+  crearInfoVersion,
+  enIdiomaFlex,
+  idiomaBase,
+  textoVersion,
+  type IdiomaFlex,
+  type InfoVersion,
+} from '@tumbite/compartido';
 
 // Lo graba vite.config.ts al COMPILAR la web (C-VERSION-DEL-ARTEFACTO). En las pruebas no existe.
 declare const VERSION_WEB: { version: string; commit: string } | undefined;
@@ -13,6 +20,8 @@ export const VERSION_DE_LA_WEB: InfoVersion =
 const T = {
   es: { web: 'Web', servidor: 'Servidor' },
   en: { web: 'Web', servidor: 'Server' },
+  // C-FLEX-IDIOMA-CHINO: el menú de la cuenta del panel de empresas.
+  zh: { web: '网页端', servidor: '服务器' },
 };
 
 /**
@@ -23,7 +32,7 @@ export function VersionPublicada({
   idioma,
   conServidor = false,
 }: {
-  idioma: Idioma;
+  idioma: IdiomaFlex;
   conServidor?: boolean;
 }) {
   const [servidor, setServidor] = useState<InfoVersion | null>(null);
@@ -41,11 +50,13 @@ export function VersionPublicada({
       vivo = false;
     };
   }, [conServidor]);
-  const t = idioma === 'en' ? T.en : T.es;
+  const t = enIdiomaFlex(T, idioma);
   return (
     <small className="version-publicada" data-testid="version-publicada">
       {conServidor ? `${t.web}: ` : ''}
-      {textoVersion(VERSION_DE_LA_WEB, idioma)}
+      {idioma === 'zh'
+        ? textoVersion(VERSION_DE_LA_WEB, 'en').replace(/^Version/, '版本')
+        : textoVersion(VERSION_DE_LA_WEB, idiomaBase(idioma))}
       {servidor ? ` · ${t.servidor}: ${servidor.commit}` : ''}
     </small>
   );

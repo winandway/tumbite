@@ -378,6 +378,8 @@ describe('C-MONEDA-RECORRIDO: ninguna pantalla de pedidos vuelve a los dólares 
       'apps/restaurante/src',
       'apps/repartidor/src',
       'apps/panel/src/panel',
+      // C-DOMINIO-DIVISIONES: el panel de empresas de Divoox Flex vive aparte.
+      'apps/flex/src',
       'packages/movil/src',
     ].flatMap(archivos);
     expect(revisados.length).toBeGreaterThan(40);

@@ -44,7 +44,7 @@ describe('pantallas del correo: honestas y con sugerencia', () => {
     expect(app).not.toMatch(
       /confirmar\/reenviar'\)\s*\.then\([^)]*\)\s*\.catch\(\(\) => undefined\)/,
     );
-    const flex = leer('apps/panel/src/panel/flex/PanelEmpresa.tsx');
+    const flex = leer('apps/flex/src/pantallas/PanelEmpresa.tsx');
     expect(flex).not.toContain(
       "onClick={() => void pedir('POST', '/datos/cuentas/confirmar/reenviar', {})}",
     );

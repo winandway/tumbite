@@ -54,7 +54,7 @@ describe('C-CORREO-ERRATA en las casillas', () => {
 
   it('ninguna casilla suelta de correo se queda sin el aviso', () => {
     const raiz = join(__dirname, '..', '..', '..', '..');
-    const carpetas = ['apps/panel/src', 'packages/movil/src', 'apps/cliente/src'];
+    const carpetas = ['apps/panel/src', 'apps/flex/src', 'packages/movil/src', 'apps/cliente/src'];
     carpetas.push('apps/repartidor/src', 'apps/restaurante/src');
     const archivos: string[] = [];
     const recorrer = (d: string) => {

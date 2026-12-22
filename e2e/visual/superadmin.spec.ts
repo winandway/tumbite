@@ -204,6 +204,16 @@ test.describe('C-CANDADO-VISUAL-PRIVADO · superadmin', () => {
       timeout: 30_000,
     });
     await quieta(page);
+    // La fila del caso lleva la fecha y la hora reales: según la hora, el texto medía unos píxeles más y
+    // «Cerrar el caso» saltaba de renglón (53 px más de alto). Para la foto, la hora es siempre la misma.
+    await page.locator('.camila-caso > span').evaluateAll(
+      (filas, fija) => {
+        for (const fila of filas)
+          for (const n of fila.childNodes)
+            if (n.nodeType === 3 && /\d{1,2}:\d{2}/.test(n.textContent ?? '')) n.textContent = fija;
+      },
+      idioma() === 'en' ? 'Jan 1, 1:00 AM' : '1 ene, 1:00 a. m.',
+    );
     // La conversación se lee desde el final: la respuesta de Camila al número suelto queda a la vista.
     await page.locator('.camila-mensajes').evaluate((el) => {
       el.scrollTop = el.scrollHeight;
