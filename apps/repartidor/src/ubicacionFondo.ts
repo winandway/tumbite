@@ -28,7 +28,6 @@ import { pedirDivulgacion } from './divulgacionFondo';
 import { fijarAntesDeLosPasos, vaciarFilaDesdeFondo } from './viajes/pasosSinSenal';
 import { marcarRed } from './estadoRed';
 import { ofertaDesdeFondo } from './ofertaBloqueo';
-import { vaciarFilaDesdeFondo } from './viajes/pasosSinSenal';
 
 /**
  * GPS con la pantalla apagada (auditoría final, punto 23; C-GPS-FONDO y C-GPS-PANTALLA-APAGADA,
