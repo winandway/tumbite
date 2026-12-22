@@ -84,7 +84,7 @@ describe('C-MARCADOR-ANDROID (segunda vuelta): se repinta con redraw()', () => {
     );
     const android = pieza.slice(0, pieza.indexOf('return (\n    <View'));
     expect(android).toMatch(/onLoad=\{alCargar\}/);
-    expect(android).toMatch(/borderRadius: LADO_ANDROID \/ 2/);
+    expect(android).toMatch(/borderRadius: ladoAndroid \/ 2/);
   });
 
   it('el redibujador pinta todos los marcadores en cada momento y suelta los que se van', () => {

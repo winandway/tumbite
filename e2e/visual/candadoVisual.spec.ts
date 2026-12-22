@@ -3,6 +3,7 @@ import { join } from 'node:path';
 import { type Page, expect, test } from '../recorrido/fixtures';
 import { enteraEnPantalla } from './enteraEnPantalla';
 import { redQuieta, sinMedicionDeStripe } from './redQuieta';
+import { irAPestanaDriver, menuDriverCargado } from '../recorrido/deslizar';
 
 /**
  * C-CANDADO-VISUAL (30 nov 2026, paquete F del roadmap). Una captura de referencia por pantalla clave,
@@ -1365,9 +1366,13 @@ test.describe('C-CANDADO-VISUAL · Viaje para otra persona (C-VIAJE-TERCERO)', (
       }),
     );
     await page.goto('/driver');
+    // C-VIAJE-MAPA-COMPLETO: el código en su pantalla; quién viaja y cómo paga, en los detalles.
+    await page.getByTestId('viaje-escribir-codigo').click({ timeout: 45_000 });
+    await page.getByTestId('viaje-pin').fill(PIN_EJEMPLO);
+    await page.getByTestId('codigo-cerrar').click();
+    await page.getByTestId('viaje-pendiente').click();
     const caja = page.getByTestId('viaje-tercero');
     await expect(caja).toBeVisible({ timeout: 45_000 });
-    await page.getByTestId('viaje-pin').fill(PIN_EJEMPLO);
     await page.getByTestId('viaje-tercero-cobre').click();
     await caja.scrollIntoViewIfNeeded();
     await quieta(page);
@@ -1432,7 +1437,7 @@ test.describe('C-CANDADO-VISUAL · Mapa sin señal (C-MAPA-SIN-SENAL)', () => {
     await page.getByTestId('mapa-sin-senal-cerrar').click();
     await expect(page.getByTestId('mapa-sin-senal')).toHaveCount(0);
     await page.reload();
-    await expect(page.getByTestId('pestana-cuenta')).toBeVisible({ timeout: 45_000 });
+    await menuDriverCargado(page);
     await quieta(page);
     await expect(page.getByTestId('mapa-sin-senal')).toHaveCount(0);
   });
@@ -1442,7 +1447,7 @@ test.describe('C-CANDADO-VISUAL · Mapa sin señal (C-MAPA-SIN-SENAL)', () => {
     await preparar(page, c);
     await conCiudad(page, request, c);
     await page.goto('/driver');
-    await page.getByTestId('pestana-cuenta').click({ timeout: 60_000 });
+    await irAPestanaDriver(page, 'cuenta');
     await page.getByText(en() ? 'Help' : 'Ayuda', { exact: true }).click();
     await page.getByTestId('ayuda-mapa-sin-senal').click({ timeout: 30_000 });
     const pasos = page.getByTestId('ayuda-mapa-sin-senal-pasos');
@@ -1576,6 +1581,8 @@ test.describe('C-CANDADO-VISUAL · El PIN mata el mapa (C-PIN-MATA-MAPA)', () =>
       }),
     );
     await page.goto('/driver');
+    // C-VIAJE-MAPA-COMPLETO: «Empieza con su PIN» está en los detalles de la hoja.
+    await page.getByTestId('viaje-hoja-asa').click({ timeout: 45_000 });
     const boton = page.getByTestId('viaje-empezar-con-pin');
     await expect(boton).toBeVisible({ timeout: 45_000 });
     await boton.click();
@@ -1583,7 +1590,6 @@ test.describe('C-CANDADO-VISUAL · El PIN mata el mapa (C-PIN-MATA-MAPA)', () =>
     await expect(caja).toBeVisible({ timeout: 30_000 });
     await page.getByTestId('viaje-pin').fill(PIN_ENTRADA);
     await expect(page.getByTestId('viaje-iniciar-pin')).toBeVisible({ timeout: 30_000 });
-    await caja.scrollIntoViewIfNeeded();
     await quieta(page);
     await expect(page).toHaveScreenshot('driver-pin-lejos.png', { mask: tapar(page) });
   });

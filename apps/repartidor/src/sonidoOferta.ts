@@ -64,6 +64,13 @@ function sonarWeb() {
 
 async function quitarAvisosDeOferta() {
   if (Platform.OS === 'web') return;
+  // C-OFERTA-SOBRE-BLOQUEO: el aviso a pantalla completa también se quita (si no, suenan dos).
+  const { OfertaBloqueo } = await import('@tumbite/oferta-bloqueo');
+  try {
+    OfertaBloqueo?.quitar(null);
+  } catch {
+    /* sin módulo */
+  }
   const N = await import('expo-notifications');
   const avisos = await N.getPresentedNotificationsAsync();
   for (const a of avisos) {

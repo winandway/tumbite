@@ -70,6 +70,16 @@ export async function dejarConectado(p: Page, conectado: boolean) {
   }).toPass({ timeout: 90_000 });
 }
 
+/**
+ * C-ESPERA-EN-MAPA (20 dic 2026): conectado y esperando carreras, la hoja del inicio va recogida
+ * sobre el mapa. Lo de adentro (los servicios, el día, el nivel) se ve al abrir la solapa.
+ */
+export async function abrirHojaInicio(p: Page) {
+  await expect(p.getByTestId('espera-en-mapa')).toBeVisible({ timeout: 30_000 });
+  await p.getByTestId('hoja-inicio-abrir').click();
+  await expect(p.getByTestId('hoja-inicio-cerrar')).toBeVisible({ timeout: 10_000 });
+}
+
 /** Espera a que el elemento no se mueva: la misma caja en dos lecturas seguidas, separadas 250 ms. */
 export async function esperarQuieto(l: Locator) {
   await expect(async () => {
@@ -79,4 +89,26 @@ export async function esperarQuieto(l: Locator) {
     expect(a).not.toBeNull();
     expect(b).toEqual(a);
   }).toPass({ timeout: 30_000 });
+}
+
+/**
+ * C-MENU-SE-ESCONDE-EN-ESPERA (21 dic 2026): en Driver, conectado y esperando con la hoja recogida,
+ * el menú de abajo está escondido; la flecha de la hoja lo trae. Va a la pestaña pedida esté o no
+ * escondido el menú (y aguanta el instante en que la pantalla todavía no sabe si está conectado).
+ */
+export async function irAPestanaDriver(p: Page, clave: string, timeout = 60_000) {
+  const pestana = p.getByTestId(`pestana-${clave}`);
+  const abrir = p.getByTestId('hoja-inicio-abrir');
+  await expect(async () => {
+    if (!(await pestana.isVisible()) && (await abrir.isVisible()))
+      await abrir.click({ timeout: 2_000 });
+    await pestana.click({ timeout: 2_000 });
+  }).toPass({ timeout });
+}
+
+/** El menú de abajo de Driver o, en plena espera, la flecha que lo trae: la pantalla ya cargó. */
+export async function menuDriverCargado(p: Page, timeout = 45_000) {
+  await expect(
+    p.getByTestId('pestana-cuenta').or(p.getByTestId('hoja-inicio-abrir')).first(),
+  ).toBeVisible({ timeout });
 }

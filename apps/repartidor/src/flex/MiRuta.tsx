@@ -742,6 +742,7 @@ function MiRutaContenido({
 
   const escaner = (
     <Modal
+      colorBarra="#101010"
       presentationStyle="pageSheet"
       visible={escaneando !== null}
       animationType="slide"
@@ -2448,6 +2449,7 @@ function DetalleParada({
             </>
           ) : null}
           <Modal
+            colorBarra="#101010"
             presentationStyle="pageSheet"
             visible={escaneandoParada}
             animationType="slide"

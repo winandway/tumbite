@@ -51,6 +51,7 @@ export function SelectorIdioma({
         <Text style={{ color: sobreClaro ? '#101010' : '#fff', fontSize: 11 }}>▾</Text>
       </Pressable>
       <Modal
+        colorBarra="transparent"
         visible={abierto}
         transparent
         animationType="fade"

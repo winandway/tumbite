@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from '
 import { AppState, Platform, Pressable, View, type StyleProp, type ViewStyle } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { enIdioma } from '@tumbite/compartido';
-import { Modal } from './Hoja';
+import { Modal, margenAbajoEnHoja } from './Hoja';
 import { Icono, Text } from './diseno';
 import { COLOR, RADIO } from './tokens';
 import { almacenTelefono } from './almacen';
@@ -283,7 +283,7 @@ export function HojaAvisosApagados({
             borderTopLeftRadius: RADIO.hoja,
             borderTopRightRadius: RADIO.hoja,
             padding: 20,
-            paddingBottom: 20 + bordes.bottom,
+            paddingBottom: 20 + margenAbajoEnHoja(bordes.bottom),
             gap: 14,
           }}
         >

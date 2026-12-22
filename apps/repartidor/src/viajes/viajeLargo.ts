@@ -11,15 +11,15 @@ export function avisoViajeLargo(
   viajeM: number | null | undefined,
   destino: string,
   idioma: 'es' | 'en',
+  /** C-OFERTA-EN-MILLAS: la unidad la decide el país (o el conductor), no el idioma. */
+  millas = idioma === 'en',
 ): { titulo: string; hasta: string } | null {
   if (viajeM == null || viajeM < KM_VIAJE_LARGO * 1000) return null;
   const lugar = destino.trim();
-  if (idioma === 'en') {
-    const mi = Math.round((viajeM / 1000) * 0.621371);
-    return { titulo: `Long trip: ${mi} mi`, hasta: lugar ? `To: ${lugar}` : '' };
-  }
-  return {
-    titulo: `Viaje largo: ${Math.round(viajeM / 1000)} km`,
-    hasta: lugar ? `Hasta: ${lugar}` : '',
-  };
+  const cuanto = millas
+    ? `${Math.round((viajeM / 1000) * 0.621371)} mi`
+    : `${Math.round(viajeM / 1000)} km`;
+  return idioma === 'en'
+    ? { titulo: `Long trip: ${cuanto}`, hasta: lugar ? `To: ${lugar}` : '' }
+    : { titulo: `Viaje largo: ${cuanto}`, hasta: lugar ? `Hasta: ${lugar}` : '' };
 }

@@ -27,6 +27,22 @@ export function debePedirBateria(o: {
   return !(Number.isFinite(antes) && o.ahora - antes < AHORA_NO_BATERIA_MS);
 }
 
+/**
+ * C-BOTONES-SOBRE-LA-BARRA (21 dic 2026, Android de Richard): «Ya lo hice» nunca encierra. En Xiaomi
+ * el teléfono puede seguir diciendo que Driver está bajo el ahorro aunque el conductor ya lo cambió
+ * en MIUI; antes la hoja volvía una y otra vez y la única salida era «Ahora no», escondida bajo la
+ * barra del sistema. Ahora: si ya no está bajo el ahorro, se cierra; la primera vez que sigue igual,
+ * «Todavía falta»; si lo vuelve a tocar con ese aviso a la vista y sigue igual, se cierra y se calla
+ * una hora, igual que «Ahora no».
+ */
+export function despuesDeYaLoHice(o: {
+  optimizada: boolean;
+  faltaAVista: boolean;
+}): 'cerrar' | 'falta' | 'callar' {
+  if (!o.optimizada) return 'cerrar';
+  return o.faltaAVista ? 'callar' : 'falta';
+}
+
 export type MarcaTelefono =
   'xiaomi' | 'samsung' | 'tecno' | 'infinix' | 'huawei' | 'motorola' | 'otra';
 

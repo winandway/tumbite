@@ -1,0 +1,27 @@
+import { requireOptionalNativeModule } from 'expo';
+
+/**
+ * C-OFERTA-SOBRE-BLOQUEO (21 dic 2026): la oferta de Driver a pantalla completa encima de la
+ * pantalla bloqueada, como una llamada que entra. En iPhone, en la web o en una compilación vieja
+ * sin el módulo es null, y la oferta sigue llegando como aviso normal.
+ */
+type OfertaBloqueoNativo = {
+  /** ¿Android deja abrir la oferta a pantalla completa? (Android 14+: lo activa el conductor). */
+  puedePantallaCompleta(): boolean;
+  /** Abre el ajuste del sistema para activarlo. */
+  abrirAjuste(): boolean;
+  /** Muestra el aviso de la oferta con pantalla completa; false si no se pudo. */
+  mostrar(id: string, titulo: string, cuerpo: string, segundos: number, canal: string): boolean;
+  /** Quita el aviso de una oferta, o de todas con null. */
+  quitar(id: string | null): void;
+  /** ¿Driver está abierto ahora encima del bloqueo por una oferta? */
+  sobreBloqueo(): boolean;
+  /** ¿El teléfono está bloqueado? */
+  bloqueado(): boolean;
+  /** Vuelve el bloqueo (rechazó, venció o ya no está). */
+  soltar(): void;
+  /** Aceptó: pide desbloquear para seguir con el viaje. */
+  pedirDesbloqueo(): boolean;
+};
+
+export const OfertaBloqueo = requireOptionalNativeModule<OfertaBloqueoNativo>('OfertaBloqueo');

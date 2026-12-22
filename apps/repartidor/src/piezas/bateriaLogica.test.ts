@@ -6,6 +6,7 @@ import {
   INICIO_AUTOMATICO,
   TEXTOS_BATERIA,
   debePedirBateria,
+  despuesDeYaLoHice,
   marcaDelTelefono,
   textoBotonInicio,
 } from './bateriaLogica';
@@ -100,5 +101,26 @@ describe('C-BATERIA-AL-CONECTAR', () => {
     expect(inicio).toMatch(/<PedirBateria\s+visible=\{bateria\.ver && !hojaSinAvisos\.abierta\}/);
     const alta = readFileSync(join(__dirname, '..', 'grandes', 'Alta.tsx'), 'utf8');
     expect(alta).not.toMatch(/PedirBateria|bateria\.revisar/);
+  });
+
+  it('C-BOTONES-SOBRE-LA-BARRA: «Ya lo hice» nunca encierra; la segunda vez con «Todavía falta», sale', () => {
+    // Ya no está bajo el ahorro: se cierra (listo).
+    expect(despuesDeYaLoHice({ optimizada: false, faltaAVista: false })).toBe('cerrar');
+    expect(despuesDeYaLoHice({ optimizada: false, faltaAVista: true })).toBe('cerrar');
+    // Primera vez y sigue igual: «Todavía falta», como antes.
+    expect(despuesDeYaLoHice({ optimizada: true, faltaAVista: false })).toBe('falta');
+    // Lo vuelve a tocar con el aviso a la vista y sigue igual (Xiaomi): se cierra y se calla una hora.
+    expect(despuesDeYaLoHice({ optimizada: true, faltaAVista: true })).toBe('callar');
+  });
+  it('la hoja de batería deja los botones fijos abajo y los textos en un desplazable', () => {
+    const hoja = readFileSync(join(__dirname, 'PedirBateria.tsx'), 'utf8');
+    expect(hoja).toMatch(/<ScrollView[\s\S]*pedir-bateria-abrir/);
+    expect(hoja).toMatch(/maxHeight: '88%'/);
+    for (const id of ['pedir-bateria-listo', 'pedir-bateria-ahora-no']) {
+      const boton = hoja.slice(hoja.indexOf(`testID="${id}"`)).slice(0, 800);
+      expect(boton).toContain('minHeight: 48');
+      expect(boton).toContain('borderWidth: 1');
+      expect(boton).toContain('fontSize: 16');
+    }
   });
 });

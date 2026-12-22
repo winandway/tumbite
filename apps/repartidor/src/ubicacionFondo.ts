@@ -27,6 +27,7 @@ import {
 import { pedirDivulgacion } from './divulgacionFondo';
 import { fijarAntesDeLosPasos, vaciarFilaDesdeFondo } from './viajes/pasosSinSenal';
 import { marcarRed } from './estadoRed';
+import { ofertaDesdeFondo } from './ofertaBloqueo';
 
 /**
  * GPS con la pantalla apagada (auditoría final, punto 23; C-GPS-FONDO y C-GPS-PANTALLA-APAGADA,
@@ -500,6 +501,8 @@ export async function rearmarDesdeFondo(): Promise<boolean> {
 if (Platform.OS === 'android') {
   TaskManager.defineTask(TAREA_DESPERTAR, async ({ data }) => {
     if (esAvisoDespertar(data)) await rearmarDesdeFondo();
+    // C-OFERTA-SOBRE-BLOQUEO: la oferta que llega como aviso de datos se pinta sobre el bloqueo.
+    else await ofertaDesdeFondo(data);
   });
   void Notifications.registerTaskAsync(TAREA_DESPERTAR).catch((e: unknown) =>
     console.warn('despertar: no se pudo registrar la tarea', e),

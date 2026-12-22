@@ -1,3 +1,4 @@
+import { capacidadesExtra } from './capacidadesExtra';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { AppState, Linking, Platform } from 'react-native';
 import {
@@ -191,6 +192,7 @@ export function useAvisosCelular(
         const capacidades = [
           ...(ofertas ? ['ofertas-bucle', CAPACIDAD_TIMBRE_BIENVENIDA] : []),
           ...canales.capacidades,
+          ...capacidadesExtra(),
         ];
         // El freno va ANTES de pedir el token (cada pedido del token va a los servidores de Expo).
         const firma = `${idioma ?? ''}|${capacidades.join(',')}`;

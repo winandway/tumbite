@@ -48,7 +48,7 @@ describe('C-PASOS-DESLIZANDO: los pasos del trabajo se deslizan', () => {
       ]),
     );
     // Lo reversible sigue siendo botón.
-    expect(junto(v)).toContain('<Botontexto={t.navegar}');
+    expect(junto(v)).toContain('<BotonNavegarMapatexto={tm.navegar}');
   });
 
   it('comida: «Llegué al restaurante» y «Entregado en mano» se deslizan', () => {

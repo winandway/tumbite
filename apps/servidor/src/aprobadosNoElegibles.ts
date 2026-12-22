@@ -64,7 +64,20 @@ export type MotivoNoElegible =
   /** Ya no sale (C-APTO-SIN-CONECTAR): un servicio apagado es estar desconectado de él. */
   | 'servicio_apagado'
   | 'bloqueado'
+  /** C-CANARIO-SOLO-LO-DEL-EQUIPO: subió un papel y espera la revisión del equipo (es nuestro). */
+  | 'documento_pendiente_del_equipo'
+  /** C-CANARIO-SOLO-LO-DEL-EQUIPO: con su plazo vencido, nunca subió el registro o el seguro (es suyo). */
+  | 'falta_papel_del_conductor'
   | 'papeles_o_habilitacion';
+
+/** Quién puede resolverlo: el equipo (rojo) o el conductor / la apertura de su zona (solo un número). */
+export type EsperaA = 'equipo' | 'conductor';
+
+/** Los motivos que no resuelve el equipo: no ponen la salud en rojo (C-CANARIO-SOLO-LO-DEL-EQUIPO). */
+const MOTIVOS_DEL_CONDUCTOR: ReadonlySet<MotivoNoElegible> = new Set([
+  'falta_papel_del_conductor',
+  'servicio_cerrado_en_zona',
+]);
 
 export type AprobadoNoElegible = {
   conductorId: string;
@@ -76,6 +89,8 @@ export type AprobadoNoElegible = {
   /** C-SALUD-SIN-CUENTAS-DE-EJEMPLO: correo de ejemplo o de guion; se lista, pero no pone el canario en rojo. */
   deEjemplo: boolean;
   motivo: MotivoNoElegible;
+  /** Quién puede resolverlo. Solo `equipo` pone el canario en rojo. */
+  espera: EsperaA;
 };
 
 /** Servicio abierto en su zona (o solo de pruebas, para una cuenta de prueba) para ese vehículo. */
@@ -128,6 +143,43 @@ const PEDIDO_AL_CONDUCTOR = `EXISTS (
      AND b.motivo LIKE 'pedido_reemplazo:%'
      AND b.desde > datetime('now', '-${DIAS_PEDIDO_AL_CONDUCTOR} days'))`;
 
+/**
+ * C-CANARIO-SOLO-LO-DEL-EQUIPO (22 dic 2026): lo que exige el reparto del vehículo con motor fuera de su
+ * plazo (el registro y el seguro aprobados, como la vista `conductores_elegibles`). `va` es su vehículo activo.
+ * Subido y sin revisar = del equipo; sin subir (o el seguro vencido sin renovar) = del conductor.
+ */
+const CON_MOTOR_SIN_PLAZO = `va.tipo IN ('carro', 'moto', 'scooter') AND NOT EXISTS (
+  SELECT 1 FROM plazo_papeles pp WHERE pp.conductor_id = d.usuario_id
+     AND pp.estado = 'en_plazo' AND pp.vence_en > datetime('now'))`;
+const DOC_PENDIENTE_DEL_EQUIPO = `(${CON_MOTOR_SIN_PLAZO} AND EXISTS (
+  SELECT 1 FROM vehiculo_documentos vd WHERE vd.vehiculo_id = va.id
+     AND vd.tipo IN ('registro', 'seguro') AND vd.estado = 'pendiente'))`;
+const SIN_SUBIR_REGISTRO_O_SEGURO = `(
+  NOT EXISTS (SELECT 1 FROM vehiculo_documentos vd WHERE vd.vehiculo_id = va.id
+                 AND vd.tipo = 'registro' AND vd.estado IN ('pendiente', 'aprobado'))
+  OR NOT EXISTS (SELECT 1 FROM vehiculo_documentos vd WHERE vd.vehiculo_id = va.id AND vd.tipo = 'seguro'
+                 AND (vd.estado = 'pendiente'
+                      OR (vd.estado = 'aprobado' AND (vd.vence_en IS NULL OR vd.vence_en > datetime('now'))))))`;
+const FALTA_PAPEL_DEL_CONDUCTOR = `(${CON_MOTOR_SIN_PLAZO} AND ${SIN_SUBIR_REGISTRO_O_SEGURO})`;
+
+/**
+ * C-PLAZO-AVISA-LO-QUE-FALTA (22 dic 2026): ¿a este conductor le falta SUBIR el registro o el seguro del
+ * vehículo que exige el reparto cuando termine su plazo? (Un papel subido y sin revisar no cuenta: ese es del
+ * equipo.) Así el plazo le avisa y no le da más días «por una demora nuestra» que no existe.
+ */
+export async function faltaSubirPapelDelReparto(db: D1Database, id: string): Promise<boolean> {
+  const f = await db
+    .prepare(
+      `SELECT 1 AS si FROM repartidores d
+         JOIN vehiculos va ON va.id = d.vehiculo_activo_id AND va.conductor_id = d.usuario_id
+          AND va.tipo IN ('carro', 'moto', 'scooter') AND va.estado NOT IN ('rechazado', 'suspendido', 'retirado')
+        WHERE d.usuario_id = ? AND ${SIN_SUBIR_REGISTRO_O_SEGURO}`,
+    )
+    .bind(id)
+    .first();
+  return Boolean(f);
+}
+
 export async function aprobadosNoElegibles(
   db: D1Database,
   limite = 50,
@@ -149,7 +201,19 @@ export async function aprobadosNoElegibles(
                        SELECT 1 FROM plazo_papeles pp WHERE pp.conductor_id = d.usuario_id
                           AND pp.estado = 'en_plazo' AND pp.vence_en > datetime('now'))
                   THEN 'vehiculo_activo_sin_aprobar'
-                WHEN NOT ${SERVICIO_ABIERTO('va').replace('%PREF%', '')} THEN 'servicio_cerrado_en_zona'
+                -- C-CANARIO-SOLO-LO-DEL-EQUIPO: «cerrado» es que ningún servicio abierto en su zona sirve a su
+                -- vehículo, o que los servicios que SÍ tiene (aprobados o por aprobar) están todos cerrados ahí;
+                -- un servicio abierto que nunca pidió no cuenta.
+                WHEN NOT ${SERVICIO_ABIERTO('va').replace('%PREF%', '')}
+                  OR (EXISTS (SELECT 1 FROM habilitaciones hy WHERE hy.conductor_id = d.usuario_id
+                                 AND hy.estado IN ('aprobada', 'pendiente'))
+                      AND NOT ${SERVICIO_ABIERTO('va').replace(
+                        '%PREF%',
+                        `AND EXISTS (SELECT 1 FROM habilitaciones hz WHERE hz.conductor_id = d.usuario_id
+                                  AND hz.servicio_id = s.id AND hz.estado IN ('aprobada', 'pendiente'))`,
+                      )}) THEN 'servicio_cerrado_en_zona'
+                WHEN ${DOC_PENDIENTE_DEL_EQUIPO} THEN 'documento_pendiente_del_equipo'
+                WHEN ${FALTA_PAPEL_DEL_CONDUCTOR} THEN 'falta_papel_del_conductor'
                 WHEN EXISTS (SELECT 1 FROM conductor_bloqueos b WHERE b.conductor_id = d.usuario_id
                                AND b.levantado_en IS NULL AND (b.hasta IS NULL OR b.hasta > datetime('now')))
                   THEN 'bloqueado'
@@ -182,6 +246,7 @@ export async function aprobadosNoElegibles(
     esRevisor: r.es_revisor === 1,
     deEjemplo: r.de_ejemplo === 1,
     motivo: r.motivo,
+    espera: MOTIVOS_DEL_CONDUCTOR.has(r.motivo) ? 'conductor' : 'equipo',
   }));
 }
 
@@ -216,21 +281,40 @@ export const PIEZAS_DE_OPERACION: ReadonlySet<string> = new Set([
 const MS_MEMORIA = 5 * 60_000;
 let memoria: { db: D1Database; en: number; lista: AprobadoNoElegible[] } | null = null;
 
-/** Pieza del canario: «error» si un conductor real aprobado no podría recibir viajes. */
-export async function saludAprobadosNoElegibles(
-  db: D1Database,
-  ahora = Date.now(),
-): Promise<'ok' | 'error'> {
+/** La lista del canario, con su memoria de unos minutos (la misma para la salud y para el número informativo). */
+async function listaConMemoria(db: D1Database, ahora: number): Promise<AprobadoNoElegible[]> {
   const lista =
     memoria && memoria.db === db && ahora - memoria.en < MS_MEMORIA
       ? memoria.lista
       : await aprobadosNoElegibles(db);
   if (!memoria || memoria.lista !== lista) memoria = { db, en: ahora, lista };
-  const reales = lista.filter((x) => !x.esPrueba && !x.esRevisor && !x.deEjemplo);
+  return lista;
+}
+
+const esReal = (x: AprobadoNoElegible) => !x.esPrueba && !x.esRevisor && !x.deEjemplo;
+
+/**
+ * Pieza del canario: «error» si un conductor real aprobado no podría recibir viajes y lo puede resolver el
+ * EQUIPO (un documento esperando revisión, un plazo cerrado por error…). C-CANARIO-SOLO-LO-DEL-EQUIPO: lo que
+ * espera al conductor (no subió el papel) o a la apertura de su zona no degrada el estado; se cuenta aparte.
+ */
+export async function saludAprobadosNoElegibles(
+  db: D1Database,
+  ahora = Date.now(),
+): Promise<'ok' | 'error'> {
+  const reales = (await listaConMemoria(db, ahora)).filter(esReal);
+  const delEquipo = reales.filter((x) => x.espera === 'equipo');
   if (reales.length)
     console.error(
       'salud: aprobados que el reparto no toma',
+      `equipo=${delEquipo.length} conductor=${reales.length - delEquipo.length}`,
       reales.map((x) => `${x.codigo ?? x.conductorId}:${x.motivo}`).join(' · '),
     );
-  return reales.length ? 'error' : 'ok';
+  return delEquipo.length ? 'error' : 'ok';
+}
+
+/** El número informativo: conductores reales aprobados que esperan al conductor (o a su zona), no al equipo. */
+export async function esperanAlConductor(db: D1Database, ahora = Date.now()): Promise<number> {
+  return (await listaConMemoria(db, ahora)).filter((x) => esReal(x) && x.espera === 'conductor')
+    .length;
 }

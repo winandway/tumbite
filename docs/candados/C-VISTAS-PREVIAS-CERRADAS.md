@@ -1,0 +1,22 @@
+## C-VISTAS-PREVIAS-CERRADAS · la poda cierra el Worker y las bases de toda vista previa cuya rama ya no existe o ya está entera en main (22 dic 2026, sesión DevEx por orden de Gerencia: las vistas previas dejaron de abrir) — todos los países · vistas previas por rama
+
+- **Qué se rompió:** las vistas previas por rama dejaron de abrir. La cuenta de Cloudflare de Divoox llegó a 500 de 500 Workers. De ellos, 477 eran vistas previas: 403 de ramas ya enteras en main, 10 de ramas borradas y 64 de ramas abiertas.
+- **Causa real:** `vista-previa-cerrar` solo corre cuando alguien BORRA una rama. Los trenes y la cola fusionan sin borrar la rama, así que el Worker y las bases de cada rama fusionada quedaban para siempre. La poda de cada tres horas solo soltaba los avisos de Stripe (C-STRIPE-AVISOS-PODA), nunca los Workers. Además, la lista de ramas solo miraba `fase-*`: las vistas previas de ramas `claude/fase-…` parecían de ramas borradas.
+- **Qué se hizo:**
+  - `planCierreVistas()` en `scripts/vista-previa/reglas.mjs` decide qué se cierra:
+    - rama borrada: se cierra ya;
+    - rama entera en main: se cierra cuando el Worker lleva más de `QUIETA_S` sin publicarse;
+    - rama abierta, fecha desconocida o un Worker que no empieza por `divoox-preview-`: nunca.
+    - Cierra primero las más viejas, `CIERRES_POR_VUELTA` (40) por vuelta.
+  - `podar` en `vista-previa.mjs` cierra con `cerrarVista()`, la misma pieza que usa `cerrar`. Lista los Workers por la API de Cloudflare y para si no aparece `tumbite-reloj`. Después de cerrar vuelve a listarlos: wrangler a veces sale con error aunque borró (el cierre decía «no existía» de Workers que sí existían y se borraron), así que lo cerrado se comprueba en la cuenta. Con menos de 50 Workers libres o con uno que siga ahí, el trabajo queda en rojo.
+  - `vistasDeRamas()` mira todas las ramas de origin y saca la fecha de git, no de una llamada a GitHub por rama.
+  - `vista-previa-podar.yml` recibe `CLOUDFLARE_API_TOKEN`, el mismo secreto de `vista-previa-cerrar`.
+  - Limpieza del 22 dic: las 412 vistas previas de ramas cerradas se mandaron a cerrar con `vista-previa-cerrar`, de ocho en ocho. La lista está en la nota de Gerencia `vistas-previas-a-cerrar-22dic.md`.
+- **Cómo comprobar (vista en ROJO antes del arreglo):**
+  - `npx vitest run apps/servidor/src/vistaPreviaCierre.test.ts`: las 8 pruebas fallan con el código anterior.
+  - Ensayo sin borrar nada: `node scripts/vista-previa/vista-previa.mjs podar --ensayo`, con las llaves de prueba de Stripe en el entorno. El 22 dic dio «40 por cerrar (370 para la vuelta siguiente)».
+- **Qué NO tocar:**
+  - No volver a mirar solo las ramas `fase-*`.
+  - No cerrar Workers que no empiecen por `divoox-preview-`. Nunca `tumbite-reloj`, `tumbite-reloj-produccion` ni `tumbite-tiempo-real`.
+  - No quitar la gracia de las ramas enteras en main: una rama recién creada todavía no tiene cambios propios.
+  - No tragarse un cierre fallido.
