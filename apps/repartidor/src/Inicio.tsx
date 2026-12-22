@@ -5156,12 +5156,15 @@ export function Inicio() {
       alAbrirFlex={() => setVista('miRuta')}
       alDesconectado={(id, nombre, texto) => setDesconectado({ id, nombre, texto })}
       debajo={mensajesInicio}
-      // Recogida, de «arriba» solo lo que le impide recibir carreras (los avisos apagados).
+      // Recogida, de «arriba» solo lo que le impide recibir carreras (los avisos apagados) y, una sola
+      // vez al conectarse, cómo bajar el mapa de su zona (C-MAPA-SIN-SENAL: plegada, la hoja no pinta
+      // lo de abajo y la tarjeta quedaba escondida justo cuando toca verla).
       arriba={
         hojaRecogida ? (
-          verAvisoAvisos ? (
-            <AvisoActivarAvisos app="repartidor" />
-          ) : null
+          <>
+            {verAvisoAvisos ? <AvisoActivarAvisos app="repartidor" /> : null}
+            <TarjetaMapaSinSenal conectado />
+          </>
         ) : (
           arribaInicio
         )

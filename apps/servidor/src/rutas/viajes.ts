@@ -1658,11 +1658,6 @@ viajes.post(
     }
     // C-VIAJE-SIN-SENAL: la hora real del paso antes de que nadie haga cuentas con ella.
     if (sinSenal) await asentarPasoSinSenal(db, op, u.id, nombre, sinSenal, saltaLlegue, clave);
-    // C-VIAJE-SIN-SENAL-COMPLETO: la duración real sale de las horas reales (con o sin internet).
-    if (nombre === 'terminar')
-      await ponerDuracionReal(db, id).catch((e: unknown) =>
-        console.error('viajes: duración real del viaje', id, e),
-      );
     // C-BS-EN-MANO: el viaje sin tasa la fija en el primer paso que la encuentre; al iniciar, uno
     // cotizado hace más de 48 horas (programado) la refija. Conductor y pasajero ven la misma.
     if (nombre !== 'terminar') await fijarTasaViaje(db, id, nombre === 'iniciar');
@@ -1672,6 +1667,11 @@ viajes.post(
     // C-AVISOS-VIAJE: el pasajero recibe el paso (una vez: solo cuando el viaje de verdad cambió).
     const avisoPaso = AVISO_DEL_PASO.get(nombre);
     if (avisoPaso) await avisarPasoViaje(c.env, db, id, avisoPaso, avisoLejos);
+    // C-VIAJE-SIN-SENAL-COMPLETO: la duración real sale de las horas reales (con o sin internet).
+    if (nombre === 'terminar')
+      await ponerDuracionReal(db, id).catch((e: unknown) =>
+        console.error('viajes: duración real del viaje', id, e),
+      );
     // C-VIAJE-SEGURIDAD-2: al empezar, los contactos de confianza reciben el viaje (nunca frena).
     if (nombre === 'iniciar')
       await avisarContactos(c, id).catch((e: unknown) =>
