@@ -606,6 +606,7 @@ commit regenera este índice solo (C-CANDADOS-UN-ARCHIVO).
 - [C-FLEX-INVITAR-CONDUCTOR](docs/candados/C-FLEX-INVITAR-CONDUCTOR.md) · C-FLEX-INVITAR-CONDUCTOR — la empresa invita a su conductor como en Onfleet y Spoke (1 nov 2026, todos los países)
 - [C-FLEX-INVITAR](docs/candados/C-FLEX-INVITAR.md) · C-FLEX-INVITAR y llamada «ya llega» (31 oct 2026, LG5) — todos los países
 - [C-FLEX-KPI](docs/candados/C-FLEX-KPI.md) · C-FLEX-KPI · Indicadores sin dinero y sin inventar
+- [C-FLEX-LETRA-CHINA](docs/candados/C-FLEX-LETRA-CHINA.md) · C-FLEX-LETRA-CHINA · El chino de la etiqueta 4 × 6 y del manifiesto sale escrito, no como «???» (22 dic 2026, importadora de China) — todos los países · panel de empresas (Flex)
 - [C-FLEX-LUGAR](docs/candados/C-FLEX-LUGAR.md) · C-FLEX-LUGAR y C-FLEX-DESLIZAR (30 oct 2026) — todos los países
 - [C-FLEX-MANIFIESTO](docs/candados/C-FLEX-MANIFIESTO.md) · C-FLEX-MANIFIESTO · Manifiesto de carga con PDF y CSV para el agente y recepción por escaneo (21 dic 2026, importadora de China) — todos los países · servidor y panel de la empresa
 - [C-FLEX-MARCA](docs/candados/C-FLEX-MARCA.md) · C-FLEX-MARCA, C-FLEX-SALIR y C-SALIR-A-LA-VISTA (13 nov 2026, Richard) — todos los países

@@ -1,6 +1,12 @@
 import { formatearMonto } from '@tumbite/compartido';
 import { pedir } from '../api';
 import { renglones, textoPdf } from './pdfEtiquetas';
+import {
+  type BytesLetraChina,
+  cargarLetraChina,
+  letrasDelPdf,
+  necesitaLetraChina,
+} from './letrasPdf';
 
 /**
  * C-FLEX-MANIFIESTO (21 dic 2026, importadora de China) — todos los países. El manifiesto de carga (la
@@ -124,13 +130,16 @@ export async function pdfManifiesto(
   empresa: string,
   paquetes: PaqueteManifiesto[],
   logo: ArrayBuffer | null,
+  /** C-FLEX-LETRA-CHINA: la letra china ya bajada; si falta y algún texto la necesita, se baja aquí. */
+  letraChina?: BytesLetraChina | null,
 ): Promise<Uint8Array> {
-  const { PDFDocument, StandardFonts, rgb } = await import('pdf-lib');
+  const { PDFDocument, rgb } = await import('pdf-lib');
   const doc = await PDFDocument.create();
   doc.setTitle(textoPdf(`Manifiesto ${m.nombre}`));
   doc.setProducer('Divoox Flex');
-  const normal = await doc.embedFont(StandardFonts.Helvetica);
-  const negrita = await doc.embedFont(StandardFonts.HelveticaBold);
+  const hace = necesitaLetraChina([m, empresa, paquetes]);
+  const china = !hace ? null : letraChina !== undefined ? letraChina : await cargarLetraChina();
+  const { normal, negrita } = await letrasDelPdf(doc, china);
   const imagen = logo ? await doc.embedPng(logo).catch(() => null) : null;
   const negro = rgb(0, 0, 0);
   const gris = rgb(0.4, 0.4, 0.4);
@@ -153,7 +162,7 @@ export async function pdfManifiesto(
   let y = H - M;
   let numeroPagina = 1;
   const texto = (t: string, x: number, yy: number, tam: number, f = normal, color = negro) =>
-    pagina.drawText(textoPdf(t), { x, y: yy, size: tam, font: f, color });
+    f.dibujar(pagina, t, { x, y: yy, size: tam, color });
   const cabezaTabla = () => {
     let x = M;
     for (const c of cols) {
@@ -188,7 +197,7 @@ export async function pdfManifiesto(
     m.tipo === 'troncal'
       ? 'Manifiesto de traslado · Transfer manifest'
       : 'Manifiesto de carga · Cargo manifest';
-  texto(titulo, W - M - negrita.widthOfTextAtSize(textoPdf(titulo), 13), y - 16, 13, negrita);
+  texto(titulo, W - M - negrita.widthOfTextAtSize(titulo, 13), y - 16, 13, negrita);
   y -= 46;
   const datos: [string, string][] = [
     ['Empresa · Shipper', empresa],
