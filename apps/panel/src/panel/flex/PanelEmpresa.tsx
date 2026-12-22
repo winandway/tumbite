@@ -38,6 +38,7 @@ import {
 import { DetalleRutaOperativa, Devoluciones, Incidencias, RutasOperativas } from './PantallasRutas';
 import { Integraciones, Operaciones, Vehiculos } from './PantallasFase3';
 import { BilleteraEmpresa } from './PantallasBilletera';
+import { DetalleManifiesto, Manifiestos } from './Manifiestos';
 
 export const BASE_FLEX = '/datos/v1/flex';
 export type Empresa = {
@@ -456,6 +457,8 @@ function Empresa({ id, sub, idioma }: { id: string; sub: string; idioma: Idioma 
         ...item('shipments'),
         ...item('operativas'),
         ...item('labels'),
+        // C-FLEX-MANIFIESTO: la carga que llega (de China) o que va de un centro a otro.
+        ...item('manifests', 'envios.ver'),
         ...item('sort', 'envios.ver'),
         ...item('returns'),
         ...item('incidents'),
@@ -491,6 +494,7 @@ function Empresa({ id, sub, idioma }: { id: string; sub: string; idioma: Idioma 
   const rutaOperativaId = /^operativas\/([0-9a-f-]{36})$/.exec(sub)?.[1];
   // C-FLEX-CLASIFICAR: «Clasificar» (elige el lote) y «Clasificar» de un lote.
   const loteClasificar = /^sort\/([0-9a-f-]{36})$/.exec(sub)?.[1];
+  const manifiestoId = /^manifests\/([0-9a-f-]{36})$/.exec(sub)?.[1];
   if (sub === '') contenido = <Inicio ctx={ctx} resumen={ficha.resumen} />;
   else if (sub === 'profile') contenido = <Perfil ctx={ctx} />;
   else if (sub === 'hubs') contenido = <Centros ctx={ctx} />;
@@ -504,6 +508,8 @@ function Empresa({ id, sub, idioma }: { id: string; sub: string; idioma: Idioma 
   else if (sub === 'import') contenido = <Importar ctx={ctx} />;
   else if (sub === 'labels') contenido = <Etiquetas ctx={ctx} />;
   else if (sub === 'sort') contenido = <Clasificar ctx={ctx} />;
+  else if (sub === 'manifests') contenido = <Manifiestos ctx={ctx} />;
+  else if (manifiestoId) contenido = <DetalleManifiesto ctx={ctx} id={manifiestoId} />;
   else if (loteClasificar) contenido = <Clasificar ctx={ctx} loteId={loteClasificar} />;
   else if (sub === 'routes') contenido = <LotesRutas ctx={ctx} />;
   else if (sub === 'operativas') contenido = <RutasOperativas ctx={ctx} />;

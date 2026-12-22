@@ -14,6 +14,7 @@ import {
   ChartPie,
   Filter,
   ClipboardCheck,
+  ClipboardList,
   FileUp,
   FileSignature,
   FlaskConical,
@@ -171,6 +172,8 @@ export const ICONOS_MENU = {
   shipments: Send,
   operativas: Route,
   labels: Tag,
+  // C-FLEX-MANIFIESTO: los manifiestos de carga de la empresa.
+  manifests: ClipboardList,
   returns: Undo2,
   incidents: TriangleAlert,
   hubs: Warehouse,
