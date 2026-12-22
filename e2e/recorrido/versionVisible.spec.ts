@@ -3,6 +3,7 @@ import { join } from 'node:path';
 import type { APIRequestContext, Browser } from '@playwright/test';
 import { devices, expect, test } from './fixtures';
 import { irAPestanaDriver } from './deslizar';
+import { comercioConCelularConfirmado } from './puertaCelular';
 
 /**
  * NXT-5 · C-VERSION-VISIBLE: la línea «Versión … · commit» al final de Mi cuenta (cliente), del
@@ -34,6 +35,7 @@ async function cuenta(request: APIRequestContext, rol: string, idioma: string, n
     },
   });
   expect(r.ok(), await r.text()).toBe(true);
+  if (rol === 'restaurante') comercioConCelularConfirmado(`version.${id}@recorrido.test`);
   return ((await r.json()) as { token: string }).token;
 }
 
