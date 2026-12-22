@@ -246,13 +246,47 @@ it('solicita el resultado en el mismo envío y no lo agrega a reclamos o al esta
   expect(await conSeguimiento(DB, texto, false)).toBe(texto);
 });
 
+it('cuenta cinco primeras cargas distintas sin convertirlas en cierres ni guardar identidades', () => {
+  const motor = leerMotor(null);
+  const caso = (id: string, respuesta = '', usada = false) =>
+    observar(
+      motor,
+      'app',
+      '¿Cómo puedo ser conductor?',
+      'https://divoox.com/es/docs/drivers/get-started',
+      respuesta,
+      id,
+      false,
+      usada,
+      false,
+      !usada,
+    );
+  // Aa y BB colisionan en la cubeta usada para el umbral. Ambas cuentas cuentan como avance.
+  for (const id of [
+    'Aa',
+    'BB',
+    'cuenta-tres',
+    'cuenta-cuatro',
+    'cuenta-cinco',
+    'BB',
+    'cuenta-cinco',
+  ])
+    caso(id);
+  expect(motor.datos.confirmadas).toBe(0);
+  expect(motor.datos.temas[0]?.exitos).toBe(0);
+  caso('otra', 'Ya me funcionó', true);
+  expect(motor.datos.confirmadas).toBe(1);
+  expect(corte(motor.datos).temas[0]).toMatchObject({ avances: 5, personas: 3, apta: true });
+  expect(JSON.stringify(motor)).not.toContain('cuenta-');
+});
+
 it('aprende el inicio por primeras licencias y utiliza la guía en otra conversación sin confundir avance con cierre', async () => {
   const { conPermisoIaDelChat } = await import('../pruebas/ayuda');
   const m = mundo();
   await conPermisoIaDelChat(m.DB);
   const db = m.DB;
   const ruta = 'drivers/get-started';
-  for (let i = 0; i < 7; i++) {
+  for (let i = 0; i < 10; i++) {
     const u = await m.cuenta('repartidor');
     const id =
       (
@@ -273,10 +307,28 @@ it('aprende el inicio por primeras licencias y utiliza la guía en otra conversa
     ].entries()) {
       await db
         .prepare(
-          "INSERT INTO camila_mensajes(id,persona_id,canal,autor,texto,creado_en) VALUES(?,?,'whatsapp',?,?,datetime('now','-1 hour'))",
+          "INSERT INTO camila_mensajes(id,persona_id,canal,autor,texto,creado_en) VALUES(?,?,'whatsapp',?,?,datetime('now',?))",
         )
-        .bind(id + j, id, j ? 'camila' : 'persona', t)
+        .bind(id + j, id, j ? 'camila' : 'persona', t, i === 9 ? '-50 hours' : '-1 hour')
         .run();
+    }
+    if (i === 0) {
+      await db
+        .prepare(
+          "WITH RECURSIVE serie(i) AS (VALUES(1) UNION ALL SELECT i+1 FROM serie WHERE i<350) INSERT INTO camila_mensajes(id,persona_id,canal,autor,texto) SELECT 'relleno-'||i,?,'web','persona','hola' FROM serie",
+        )
+        .bind(id)
+        .run();
+      for (const [j, t] of [
+        '¿Cómo puedo ser conductor?',
+        'https://divoox.com/es/docs/' + ruta,
+      ].entries())
+        await db
+          .prepare(
+            "INSERT INTO camila_mensajes(id,persona_id,canal,autor,texto,creado_en) VALUES(?,?,'app',?,?,datetime('now','-1 hour'))",
+          )
+          .bind('reintento-' + j, id, j ? 'camila' : 'persona', t)
+          .run();
     }
     if (i !== 3)
       await db
@@ -287,8 +339,9 @@ it('aprende el inicio por primeras licencias y utiliza la guía en otra conversa
         .run();
   }
   await procesar(db);
+  await procesar(db);
   expect((await tablero(db)).datos.temas).toMatchObject([
-    { tema: 'inicio_conductor', personas: 3, apta: true },
+    { tema: 'inicio_conductor', personas: 3, avances: 5, apta: true },
   ]);
   await modoMotor(db, 'activo');
   const nuevo = await m.cuenta('repartidor');
@@ -316,6 +369,7 @@ it('aprende el inicio por primeras licencias y utiliza la guía en otra conversa
     .prepare("UPDATE config SET valor=json_set(valor,'$.fecha','') WHERE clave='camila2'")
     .run();
   await procesar(db);
+  await procesar(db);
   expect((await tablero(db)).datos).toMatchObject({ usos: 1, confirmadas: 1, fallidas: 0 });
   await db
     .prepare(
@@ -325,6 +379,7 @@ it('aprende el inicio por primeras licencias y utiliza la guía en otra conversa
   await db
     .prepare("UPDATE config SET valor=json_set(valor,'$.fecha','') WHERE clave='camila2'")
     .run();
+  await procesar(db);
   await procesar(db);
   expect(await resolver(db, 'Quiero trabajar como conductor', 'es', 'repartidor')).toBeNull();
 });
