@@ -47,7 +47,12 @@ const T = {
       string
     >,
     conteo: (total: number, recibidos: number, faltan: number, sobrantes: number) =>
-      `${total} paquetes · ${recibidos} recibidos · ${faltan} faltan · ${sobrantes} sobran`,
+      [
+        `${total.toLocaleString('es')} ${total === 1 ? 'paquete' : 'paquetes'}`,
+        `${recibidos.toLocaleString('es')} ${recibidos === 1 ? 'recibido' : 'recibidos'}`,
+        `${faltan.toLocaleString('es')} ${faltan === 1 ? 'falta' : 'faltan'}`,
+        `${sobrantes.toLocaleString('es')} ${sobrantes === 1 ? 'sobra' : 'sobran'}`,
+      ].join(' · '),
     abrir: (n: string) => `Abrir ${n}`,
     volver: 'Volver a los manifiestos',
     agregar: 'Agregar paquetes',
@@ -109,7 +114,12 @@ const T = {
       string
     >,
     conteo: (total: number, recibidos: number, faltan: number, sobrantes: number) =>
-      `${total} parcels · ${recibidos} received · ${faltan} missing · ${sobrantes} extra`,
+      [
+        `${total.toLocaleString('en')} ${total === 1 ? 'parcel' : 'parcels'}`,
+        `${recibidos.toLocaleString('en')} received`,
+        `${faltan.toLocaleString('en')} missing`,
+        `${sobrantes.toLocaleString('en')} extra`,
+      ].join(' · '),
     abrir: (n: string) => `Open ${n}`,
     volver: 'Back to manifests',
     agregar: 'Add parcels',
@@ -423,7 +433,8 @@ export function DetalleManifiesto({ ctx, id }: { ctx: Contexto; id: string }) {
       <h1>{m.nombre}</h1>
       <p>
         {t.tipos[m.tipo]} · {t.estados[m.estado] ?? m.estado}
-        {m.centroOrigen ? ` · ${m.centroOrigen} →` : ''} {m.centroDestino ?? ''}
+        {m.centroOrigen ? ` · ${m.centroOrigen} → ${m.centroDestino ?? ''}` : ''}
+        {!m.centroOrigen && m.centroDestino ? ` · ${m.centroDestino}` : ''}
         {m.referenciaCarga ? ` · ${m.referenciaCarga}` : ''}
         {m.transportista ? ` · ${m.transportista}` : ''}
       </p>
@@ -503,7 +514,7 @@ export function DetalleManifiesto({ ctx, id }: { ctx: Contexto; id: string }) {
             >
               {t.agregarImportacion}
             </button>
-            <div className="campo">
+            <div className="campo" style={{ marginTop: 24 }}>
               <label htmlFor="man-codigos">{t.porCodigo}</label>
               <textarea
                 id="man-codigos"

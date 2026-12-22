@@ -136,7 +136,7 @@ describe('C-FLEX-MANIFIESTO · panel de la empresa', () => {
     const casilla = await screen.findByLabelText('Código de la etiqueta');
     await u.type(casilla, 'dvx:DVX0000000001{Enter}');
     expect(await screen.findByTestId('ultimo-escaneo')).toHaveTextContent('Recibido');
-    expect(screen.getByTestId('conteo-manifiesto')).toHaveTextContent('1 recibidos · 1 faltan');
+    expect(screen.getByTestId('conteo-manifiesto')).toHaveTextContent('1 recibido · 1 falta');
     expect(ll.find((x) => x.url.endsWith('/recibir'))?.cuerpo).toEqual({
       codigo: 'dvx:DVX0000000001',
     });

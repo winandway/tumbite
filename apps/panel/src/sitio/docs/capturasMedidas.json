@@ -1575,5 +1575,11 @@
   "recorrido-pasajero-codigo-de-viaje-encendido-en": [540, 1099, 1082, 2202, "04f831d0"],
   "recorrido-pasajero-codigo-de-viaje-encendido-es": [540, 1099, 1082, 2202, "2727a6f1"],
   "recorrido-pasajero-no-estoy-en-el-vehiculo-en": [540, 1099, 1082, 2202, "8b0ab734"],
-  "recorrido-pasajero-no-estoy-en-el-vehiculo-es": [540, 1099, 1082, 2202, "68e04bd0"]
+  "recorrido-pasajero-no-estoy-en-el-vehiculo-es": [540, 1099, 1082, 2202, "68e04bd0"],
+  "flex-china-1-en": [900, 633, 2000, 1406, "667ee1cc"],
+  "flex-china-1-es": [900, 633, 2000, 1406, "9fcb31a7"],
+  "flex-china-2-en": [900, 633, 2000, 1406, "e4133152"],
+  "flex-china-2-es": [900, 633, 2000, 1406, "9ff404cf"],
+  "flex-china-3-en": [900, 633, 2000, 1406, "37a3b80b"],
+  "flex-china-3-es": [900, 633, 2000, 1406, "23c94d41"]
 }
