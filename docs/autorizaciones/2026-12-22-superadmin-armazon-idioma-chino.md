@@ -24,3 +24,10 @@ Bajo para el superadmin: nunca pone `conChino`, su idioma sigue siendo español 
 ## Cómo se vuelve atrás
 
 Revertir el commit por el tren, en unos minutos. El panel de empresas vuelve a dos idiomas.
+
+## Respuesta del dueño
+
+Contesta: revisor-calidad
+Qué gana: El panel de empresas de Flex entra, navega y avisa en chino mandarín (armazón, campana, buscador, cuenta) con selector de tres idiomas. Revisé el diff de ccd501578a: el selector solo ofrece tres idiomas si el panel de empresas enciende conChino; sin eso, el armazón del superadmin pasa idiomaBase y se ve idéntico (mismos textos, orden, etiquetas y menús). Pasaron las pruebas del selector, del armazón, de la campana, de los avisos, de Acceso y de la tarjeta por caso.
+Qué puede romper: Casi nada: el tipo del idioma solo se ensancha y los textos en español e inglés no cambian. El único riesgo es que alguien encienda conChino fuera de Flex; el candado C-FLEX-IDIOMA-CHINO y las pruebas lo vigilan.
+¿Puede esperar a la 1.0?: No. Es el requisito del primer cliente de Divoox Flex (importadora de China), no toca la 1.0 del resto y se queda dentro de apps/flex.

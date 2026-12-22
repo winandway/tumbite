@@ -24,3 +24,10 @@ Bajo: el tipo del idioma solo se ensancha y los textos en español e inglés no 
 ## Cómo se vuelve atrás
 
 Revertir el commit por el tren, en unos minutos. El panel de empresas vuelve a dos idiomas.
+
+## Respuesta del dueño
+
+Contesta: revisor-calidad
+Qué gana: Las piezas compartidas que se ven en Flex (entrar, celular, casillas, punto exacto, versión) tienen su chino. Revisé el diff de ccd501578a: ninguna página de la web pública cambia, la web nunca pasa el chino, SelectorIdioma sin lista de opciones se ve y se comporta igual (misma etiqueta y mismo orden) y pasó el barrido de textos públicos.
+Qué puede romper: Casi nada: solo se ensancha el tipo. Si una página pública pasara 'zh' por error, saldría en chino; los textos públicos y la prueba del selector lo vigilan.
+¿Puede esperar a la 1.0?: No. Es el requisito del primer cliente de Divoox Flex (importadora de China), no toca la 1.0 del resto y se queda dentro de apps/flex.

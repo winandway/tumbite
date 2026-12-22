@@ -16,7 +16,7 @@
 
 ## Chino mandarín en el panel de empresas (22 dic 2026, C-FLEX-IDIOMA-CHINO, Richard por Gerencia) — todos los países · rama `fase-flex-china-mandarin`
 
-- [ ] [para: revisor-calidad] Revisar la rama `fase-flex-china-mandarin` (commits ccd501578a y bcfdbf11d1): tercer idioma chino en apps/flex, selector de tres idiomas, piezas compartidas con su chino, etiqueta 4 × 6 y manifiesto trilingües. Contestar como dueño los dos papeles (superadmin-armazon y web) de docs/autorizaciones/2026-12-22-*-idioma-chino.md. Al subir, pedir las pantallas del tren (toca el armazón y el selector).
+- [x] [para: revisor-calidad] Revisar la rama `fase-flex-china-mandarin` (commits ccd501578a y bcfdbf11d1): tercer idioma chino en apps/flex, selector de tres idiomas, piezas compartidas con su chino, etiqueta 4 × 6 y manifiesto trilingües. Contestar como dueño los dos papeles (superadmin-armazon y web) de docs/autorizaciones/2026-12-22-*-idioma-chino.md. Al subir, pedir las pantallas del tren (toca el armazón y el selector).
 
 ## Llamadas del viaje: guía de Docs y medición (21 dic 2026, C-LLAMADA-NUMERO) — Venezuela y todos · después de la rama `fase-llamada-numero`
 
