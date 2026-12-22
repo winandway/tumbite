@@ -4489,6 +4489,17 @@ CREATE TABLE IF NOT EXISTS catalogo_ia_gasto (
   PRIMARY KEY (dia, comercio_id)
 );
 
+-- C-PERMISO-IA-COMERCIO (22 dic 2026, Apple 5.1.2(i)): el «sí» o el «no» de cada comercio a que la
+-- foto de su menú o de su lista de precios la lea un proveedor de inteligencia artificial. Sin un
+-- «sí» guardado, el servidor no manda la foto. Se borra con la cuenta del dueño.
+CREATE TABLE IF NOT EXISTS comercio_permiso_ia (
+  restaurante_id TEXT PRIMARY KEY,
+  acepto INTEGER NOT NULL,
+  usuario_id TEXT NOT NULL DEFAULT '',
+  texto_version TEXT NOT NULL DEFAULT '',
+  decidido_en TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
 -- C-VIAJE-TARJETA (29 oct 2026), como Uber: el viaje con tarjeta se AUTORIZA al pedir por el precio
 -- fijo y se CAPTURA al terminar (nunca más de lo autorizado). Cancelar libera la autorización o cobra
 -- solo el cargo. La propina después del viaje es un cobro aparte con la tarjeta guardada.
