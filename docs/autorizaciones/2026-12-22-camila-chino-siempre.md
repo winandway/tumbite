@@ -5,7 +5,7 @@ Tipo: normal
 Autor: sesión del manual de Somos China (Claude)
 Ordenó: Gerencia
 Cita: «La regla es que Camila contesta en el idioma del ÚLTIMO mensaje del cliente, no en el del hilo ni en el de la empresa… Que conteste de verdad la pregunta de las etiquetas, con lo que dicen las guías de Flex, y agrega una prueba de eso.»
-Commit: ce24e4ee5f
+Commit: 7ba74f9cfa
 
 ## Qué se cambia
 
@@ -17,7 +17,7 @@ En la prueba en producción del 22 dic, con Camila ya en vivo, un correo en chin
 
 ## Riesgo y consecuencias
 
-No toca dinero, tarifas, la base ni las cuentas. Solo cambia algo cuando la respuesta del modelo sale en un idioma distinto del último mensaje: entonces se gasta una llamada barata más al modelo, dentro del mismo tope diario. Si la traducción falla o no sale en el idioma pedido, la respuesta sale como antes. Lo que ya sale bien no gasta nada más. Las 390 pruebas de Camila pasan. Todo texto traducido vuelve a pasar por los filtros de tono y firma (nunca «asistente virtual»). Un nombre con tilde («José», «Mérida») no cambia el idioma detectado de la respuesta.
+No toca dinero, tarifas, la base ni las cuentas. Solo cambia algo cuando la respuesta del modelo sale en un idioma distinto del último mensaje: entonces se gasta una llamada barata más al modelo, dentro del mismo tope diario. Si la traducción falla o no sale en el idioma pedido, la respuesta sale como antes. Lo que ya sale bien no gasta nada más. Las 393 pruebas de Camila pasan. A todo texto traducido se le quita la firma y lo que la traducción pudo agregar («asistente virtual», «soy Camila»); lo que nombra al equipo de soporte se queda y la verdad de «no soy una persona» sale entera. Un nombre con tilde («José», «Mérida») no cambia el idioma detectado de la respuesta.
 
 ## Cómo se vuelve atrás
 
