@@ -123,6 +123,10 @@ const T = {
     darPlazoAyuda:
       'Esta persona se registró antes de que existiera el plazo. Con esto empieza a contar su plazo desde hoy.',
     plazoDado: 'Listo: su plazo empezó a contar.',
+    reabrirPlazo: 'Reabrir el plazo de papeles',
+    reabrirPlazoAyuda:
+      'Su plazo ya terminó (o se cerró) y todavía le falta un papel del vehículo. Con esto vuelve a contar desde hoy y le llega el aviso con los días que tiene.',
+    plazoReabierto: 'Listo: su plazo volvió a contar y le avisamos.',
     decision: { aprobado: 'El equipo aprobó', rechazado: 'El equipo rechazó' } as Record<
       string,
       string
@@ -267,6 +271,10 @@ const T = {
     darPlazoAyuda:
       'This person signed up before the grace period existed. This starts their grace period today.',
     plazoDado: 'Done: their grace period started.',
+    reabrirPlazo: 'Reopen the documents grace period',
+    reabrirPlazoAyuda:
+      'Their grace period ended (or was closed) and a vehicle document is still missing. This starts it again today and sends them a notice with the days they have.',
+    plazoReabierto: 'Done: their grace period started again and we let them know.',
     decision: { aprobado: 'The team approved', rechazado: 'The team rejected' } as Record<
       string,
       string
@@ -560,11 +568,11 @@ export function PapelesConductor({
       .catch((x: unknown) => setError(mensaje(x)));
   }, [id]);
   useEffect(cargar, [cargar]);
-  async function darPlazo() {
+  async function darPlazo(reabrir = false) {
     setAviso('');
     try {
       await pedir('POST', `/datos/admin/verificacion/${id}/plazo`, {});
-      setAviso(t.plazoDado);
+      setAviso(reabrir ? t.plazoReabierto : t.plazoDado);
       cargar();
     } catch (x) {
       setError(mensaje(x));
@@ -773,6 +781,15 @@ export function PapelesConductor({
             {t.darPlazo}
           </button>{' '}
           <small className="suave">{t.darPlazoAyuda}</small>
+        </p>
+      ) : null}
+      {/* C-CANARIO-DEL-EQUIPO: un plazo vencido o cerrado también se puede reabrir desde la ficha. */}
+      {(v.plazo.estado === 'vencido' || v.plazo.estado === 'completo') && !zona ? (
+        <p>
+          <button type="button" className="enlace" onClick={() => void darPlazo(true)}>
+            {t.reabrirPlazo}
+          </button>{' '}
+          <small className="suave">{t.reabrirPlazoAyuda}</small>
         </p>
       ) : null}
       {aviso ? <p className="exito-general">{aviso}</p> : null}
