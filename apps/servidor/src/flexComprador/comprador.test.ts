@@ -350,7 +350,10 @@ describe('chat y llamada entre el comprador y su conductor', () => {
       r.cli.token,
     );
     expect(fin.datos.estado).toBe('terminada');
-    expect(JSON.stringify(c.datos)).not.toMatch(/\+1|555/);
+    // Sin números de teléfono. Los identificadores al azar (como «0f68e6f3-…») se quitan antes de
+    // mirar: uno con «555» por suerte ponía la prueba en rojo sin ningún fallo.
+    const sinIds = JSON.stringify(c.datos).replace(/[0-9a-f-]{20,}/gi, '');
+    expect(sinIds).not.toMatch(/\+1|555/);
   });
 });
 
