@@ -145,7 +145,8 @@ describe('C-CAMILA-CHINO: un mensaje en chino se contesta en chino', () => {
 describe('C-CAMILA-FLEX: Camila sabe Divoox Flex y marca lo que no resuelve con la empresa', () => {
   it('reconoce las preguntas de Flex en los tres idiomas y no las de un viaje', () => {
     expect(esTemaFlex('¿Cómo subo el manifiesto del embarque?')).toBe(true);
-    expect(esTemaFlex('How do I print the labels?')).toBe(true);
+    expect(esTemaFlex('How do I upload the manifest?')).toBe(true);
+    expect(esTemaFlex('¿Cómo pongo la etiqueta en mi bloque de horario?')).toBe(false);
     expect(esTemaFlex('请问包裹到仓库了吗')).toBe(true);
     expect(esTemaFlex('¿Cuánto cuesta un viaje en moto?')).toBe(false);
   });

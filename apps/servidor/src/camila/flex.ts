@@ -14,9 +14,12 @@
  */
 import type { Persona } from './memoria';
 
-/** Palabras de una conversación de Flex, en español, inglés y chino. */
+/**
+ * Palabras que solo usa una empresa de Flex, en español, inglés y chino. Nada que diga también un
+ * cliente o un conductor («etiqueta», «bloque», «paquete»): esas solo cuentan con la empresa conocida.
+ */
 const TEMA_FLEX =
-  /(\bflex\b|manifiesto|\bmanifest\b|etiquetas?\b|\blabels?\b|embarques?\b|\bshipments?\b|importador|importaci[oó]n|\bimport(er|ing)?\b|contenedor|\bcontainer\b|centro de (distribuci[oó]n|acopio)|\bhub\b|\bbloques?\b|\bblocks?\b|\bwaybill\b|gu[ií]as? de env[ií]o|pre-?alerta|清单|标签|包裹|发货|物流|追踪|跟踪|仓库|进口|运单|集装箱|货)/i;
+  /(\bflex\b|manifiesto|\bmanifest\b|embarques?\b|importador|importaci[oó]n|\bimporter\b|\bwaybill\b|pre-?alerta|centro de (distribuci[oó]n|acopio)|清单|标签|包裹|发货|运单|进口|集装箱)/i;
 
 export const esTemaFlex = (texto: string) => TEMA_FLEX.test(texto);
 
