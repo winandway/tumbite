@@ -1,5 +1,5 @@
 /** Textos del panel de Divoox Flex (empresas de paquetería), en español e inglés. */
-import type { Idioma } from '@tumbite/compartido';
+import { type Idioma, NOMBRES_ETAPAS } from '@tumbite/compartido';
 export const TEXTOS_FLEX = {
   es: {
     // Fase 7 · exportar (C-FLEX-EXPORTAR)
@@ -84,6 +84,14 @@ export const TEXTOS_FLEX = {
       string,
       string
     >,
+    eventosFlex: {
+      ...NOMBRES_ETAPAS.es,
+      manifiesto_salida: 'Salió en el manifiesto',
+      manifiesto_llegada: 'Llegó en el manifiesto',
+      traslado_salida: 'Salió en un traslado',
+      traslado_llegada: 'Llegó del traslado',
+      foto_producto: 'Foto del producto',
+    } as Record<string, string>,
     estadosPaquete: {
       creado: 'Creado',
       registrado_centro: 'Registrado en centro',
@@ -576,6 +584,14 @@ export const TEXTOS_FLEX = {
       string,
       string
     >,
+    eventosFlex: {
+      ...NOMBRES_ETAPAS.en,
+      manifiesto_salida: 'Left on the manifest',
+      manifiesto_llegada: 'Arrived on the manifest',
+      traslado_salida: 'Left on a transfer',
+      traslado_llegada: 'Arrived from the transfer',
+      foto_producto: 'Product photo',
+    } as Record<string, string>,
     estadosPaquete: {
       creado: 'Created',
       registrado_centro: 'Received at hub',

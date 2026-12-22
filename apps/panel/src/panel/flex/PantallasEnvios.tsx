@@ -28,6 +28,7 @@ import {
   traerEtiquetasLote,
 } from './pdfEtiquetas';
 import { BotonUbicacionLote } from './UbicacionLote';
+import { FotoProducto, MarcarEtapa } from './EtapasInternacionales';
 import { Campo } from '../CampoClave';
 import { MenuTresPuntos } from '../MenuTresPuntos';
 import { crear, pedir } from '../api';
@@ -692,7 +693,9 @@ function PildoraPaquete({ estado, t }: { estado: string; t: Contexto['t'] }) {
         ? 'insignia-rechazado'
         : '';
   return (
-    <span className={`insignia flex-pildora ${clase}`}>{t.estadosPaquete[estado] ?? estado}</span>
+    <span className={`insignia flex-pildora ${clase}`}>
+      {t.estadosPaquete[estado] ?? t.eventosFlex[estado] ?? estado}
+    </span>
   );
 }
 
@@ -1087,6 +1090,7 @@ export function DetallePaquete({ ctx, paqueteId }: { ctx: Contexto; paqueteId: s
           </button>
         </form>
       )}
+      <FotoProducto ctx={ctx} paqueteId={p.id} alSubir={cargar} />
       <h2>{t.trazabilidad}</h2>
       <Trazabilidad eventos={datos.eventos} t={t} idioma={ctx.idioma} />
     </section>
@@ -1663,6 +1667,9 @@ function EtiquetasDelLote({ ctx, filtro }: { ctx: Contexto; filtro: FiltroLote }
       </header>
       {'importacion' in filtro && (
         <BotonUbicacionLote ctx={ctx} fuente={{ importacionId: filtro.importacion }} />
+      )}
+      {'importacion' in filtro && (
+        <MarcarEtapa ctx={ctx} fuente={{ importacionId: filtro.importacion }} />
       )}
       <Error_ error={error} />
       {!etiquetas && !error && <p>{t.trayendoEtiquetas(traidas)}</p>}

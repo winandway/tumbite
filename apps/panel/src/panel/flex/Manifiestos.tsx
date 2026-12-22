@@ -7,6 +7,7 @@ import { crear, pedir } from '../api';
 import { BASE_FLEX, type Contexto, mensajeDe } from './PanelEmpresa';
 import { bajarPdf, logoEtiqueta } from './pdfEtiquetas';
 import { AjusteUbicacion, BotonUbicacionLote } from './UbicacionLote';
+import { EtapasPorCsv, MarcarEtapa } from './EtapasInternacionales';
 import {
   type DatosManifiesto,
   bajarTexto,
@@ -18,7 +19,7 @@ import {
 /**
  * C-FLEX-MANIFIESTO y C-FLEX-TRONCAL (21 dic 2026, importadora de China) — todos los países. El manifiesto de
  * carga de la empresa: qué paquetes van en el contenedor (o en el camión entre dos centros), su PDF
- * y su CSV para el agente de carga, y la recepción en el centro de llegada escaneando cada etiqueta:
+ * y su CSV para la empresa de carga, y la recepción en el centro de llegada escaneando cada etiqueta:
  * lo que llegó, lo que falta y lo que sobró.
  */
 
@@ -26,7 +27,7 @@ const T = {
   es: {
     titulo: 'Manifiestos de carga',
     ayuda:
-      'Arma la lista de lo que va en cada envío de carga (de China al centro de Venezuela, o de un centro a otro). Mándale el PDF o el CSV al agente de carga y, cuando llegue, recíbelo escaneando cada etiqueta.',
+      'Arma la lista de lo que va en cada envío de carga (de China al centro de Venezuela, o de un centro a otro). Mándale el PDF o el CSV a la empresa de carga y, cuando llegue, recíbelo escaneando cada etiqueta.',
     nuevo: 'Nuevo manifiesto',
     nombre: 'Nombre (por ejemplo, Contenedor 12 de enero)',
     tipo: 'Tipo',
@@ -37,7 +38,7 @@ const T = {
     centroOrigen: 'Centro de salida',
     centroDestino: 'Centro de llegada',
     referencia: 'Guía de carga (BL o AWB, opcional)',
-    transportista: 'Transportista o agente de carga (opcional)',
+    transportista: 'Transportista o empresa de carga (opcional)',
     bultos: 'Bultos o sacos (opcional)',
     crear: 'Crear el manifiesto',
     sinManifiestos: 'Todavía no hay manifiestos.',
@@ -67,7 +68,7 @@ const T = {
     confirmarEnviar: (n: string, total: number) =>
       `¿Marcar ${n} como enviado con ${total} paquetes? Después ya no se le pueden agregar paquetes.`,
     bajarPdf: 'PDF del manifiesto',
-    bajarCsv: 'CSV para el agente de carga',
+    bajarCsv: 'CSV para la empresa de carga',
     etiquetas: 'Etiquetas de este manifiesto (PDF 4×6)',
     preparando: 'Preparando…',
     recibir: 'Recibir en el centro',
@@ -93,7 +94,7 @@ const T = {
   en: {
     titulo: 'Cargo manifests',
     ayuda:
-      'List what goes in each cargo shipment (from China to your hub, or between two hubs). Send the PDF or CSV to your freight agent and, when it arrives, receive it by scanning each label.',
+      'List what goes in each cargo shipment (from China to your hub, or between two hubs). Send the PDF or CSV to your freight forwarder and, when it arrives, receive it by scanning each label.',
     nuevo: 'New manifest',
     nombre: 'Name (for example, Container January 12)',
     tipo: 'Type',
@@ -104,7 +105,7 @@ const T = {
     centroOrigen: 'From hub',
     centroDestino: 'To hub',
     referencia: 'Bill of lading or AWB (optional)',
-    transportista: 'Carrier or freight agent (optional)',
+    transportista: 'Carrier or freight forwarder (optional)',
     bultos: 'Bags or pieces (optional)',
     crear: 'Create manifest',
     sinManifiestos: 'No manifests yet.',
@@ -134,7 +135,7 @@ const T = {
     confirmarEnviar: (n: string, total: number) =>
       `Mark ${n} as shipped with ${total} parcels? You won’t be able to add parcels afterwards.`,
     bajarPdf: 'Manifest PDF',
-    bajarCsv: 'CSV for the freight agent',
+    bajarCsv: 'CSV for the freight forwarder',
     etiquetas: 'Labels for this manifest (4×6 PDF)',
     preparando: 'Preparing…',
     recibir: 'Receive at the hub',
@@ -240,6 +241,7 @@ export function Manifiestos({ ctx }: { ctx: Contexto }) {
       <h1>{t.titulo}</h1>
       <p className="pista">{t.ayuda}</p>
       <AjusteUbicacion ctx={ctx} />
+      <EtapasPorCsv ctx={ctx} />
       <Error_ error={error} />
       {lista === null ? (
         <p>{t.cargando}</p>
@@ -493,6 +495,7 @@ export function DetalleManifiesto({ ctx, id }: { ctx: Contexto; id: string }) {
       {m.total > 0 && m.estado !== 'recibido' && (
         <BotonUbicacionLote ctx={ctx} fuente={{ manifiestoId: m.id }} />
       )}
+      {m.total > 0 && <MarcarEtapa ctx={ctx} fuente={{ manifiestoId: m.id }} />}
 
       {m.estado === 'abierto' && (
         <>

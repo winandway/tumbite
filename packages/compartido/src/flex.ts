@@ -623,3 +623,34 @@ export function paqueteDeEscaneo(
 export function faltanPorEscanear(ids: string[], escaneados: Set<string>): number {
   return ids.filter((id) => !escaneados.has(id)).length;
 }
+
+/**
+ * C-FLEX-ETAPAS-INTERNACIONALES (21 dic 2026): las etapas de un paquete que viene de otro país, que la
+ * empresa marca por el panel, la API o el CSV. Son eventos de `paquete_eventos` que no cambian el
+ * estado del paquete. Los nombres son el contrato con la app Divoox del comprador.
+ */
+export const ETAPAS_INTERNACIONALES = [
+  'origen_recibido',
+  'transito_internacional',
+  'aduana_entrada',
+  'aduana_liberado',
+  'llegada_pais',
+] as const;
+export type EtapaInternacional = (typeof ETAPAS_INTERNACIONALES)[number];
+
+export const NOMBRES_ETAPAS: Record<'es' | 'en', Record<EtapaInternacional, string>> = {
+  es: {
+    origen_recibido: 'Recibido en el país de origen',
+    transito_internacional: 'En tránsito internacional',
+    aduana_entrada: 'En aduana',
+    aduana_liberado: 'Salió de aduana',
+    llegada_pais: 'Llegó al país de destino',
+  },
+  en: {
+    origen_recibido: 'Received in the country of origin',
+    transito_internacional: 'In international transit',
+    aduana_entrada: 'In customs',
+    aduana_liberado: 'Cleared customs',
+    llegada_pais: 'Arrived in the destination country',
+  },
+};

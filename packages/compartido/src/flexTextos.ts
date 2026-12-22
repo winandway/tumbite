@@ -31,6 +31,16 @@ const ACCIONES: [string, string, string][] = [
   ['manifiesto.enviar', 'Marcó un manifiesto como enviado', 'Marked a manifest as shipped'],
   ['manifiesto.cerrar', 'Cerró la recepción de un manifiesto', 'Closed receiving for a manifest'],
   [
+    'paquete.etapa',
+    'Marcó una etapa internacional de sus paquetes',
+    'Marked an international stage for packages',
+  ],
+  [
+    'paquete.foto_producto',
+    'Subió la foto del producto de un paquete',
+    'Uploaded a package’s product photo',
+  ],
+  [
     'empresa.bloques_abiertos',
     'Cambió los bloques abiertos para conductores Divoox',
     'Changed open blocks for Divoox drivers',

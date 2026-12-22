@@ -589,6 +589,7 @@ commit regenera este índice solo (C-CANDADOS-UN-ARCHIVO).
 - [C-FLEX-ESCANEO-PARADA](docs/candados/C-FLEX-ESCANEO-PARADA.md) · C-FLEX-ESCANEO-PARADA y C-FLEX-PARADA-ACTUAL (31 oct 2026, como Amazon Flex) — todos los países
 - [C-FLEX-ESCANEO](docs/candados/C-FLEX-ESCANEO.md) · C-FLEX-ESCANEO · La carga se hace escaneando, sin duplicar
 - [C-FLEX-ESQUEMA](docs/candados/C-FLEX-ESQUEMA.md) · C-FLEX-ESQUEMA · Divoox Flex, Fase 1: diecinueve tablas nuevas, ninguna existente tocada (27 oct 2026)
+- [C-FLEX-ETAPAS-INTERNACIONALES](docs/candados/C-FLEX-ETAPAS-INTERNACIONALES.md) · C-FLEX-ETAPAS-INTERNACIONALES · la empresa marca las etapas internacionales del paquete y sube la foto del producto, y todo queda en `paquete_eventos` (21 dic 2026, Richard por Gerencia, para la importadora de China) — todos los países · servidor, panel de empresas (`/panel/business`), página pública de seguimiento
 - [C-FLEX-ETIQUETA-EMPRESA](docs/candados/C-FLEX-ETIQUETA-EMPRESA.md) · C-FLEX-ETIQUETA-EMPRESA · Toda etiqueta de Divoox Flex lleva el logo de Divoox y el nombre de la empresa (21 dic 2026, Richard por Gerencia) — todos los países · panel de la empresa
 - [C-FLEX-ETIQUETA-TERMICA](docs/candados/C-FLEX-ETIQUETA-TERMICA.md) · C-FLEX-ETIQUETA-TERMICA · Etiqueta 4×6 bilingüe en PDF de un toque para el lote entero (21 dic 2026, importadora de China) — todos los países · servidor y panel
 - [C-FLEX-EVENTOS](docs/candados/C-FLEX-EVENTOS.md) · C-FLEX-EVENTOS · La bandeja de eventos la escribe la base (Fase 3, 27 oct 2026)

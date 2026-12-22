@@ -66,4 +66,26 @@ export const MENSAJES_EN_FLEX_CHINA: [string, string][] = [
   ],
   ['Este bloque está lejos de donde estás.', 'This block is far from where you are.'],
   ['Este bloque ya no está disponible.', 'This block is no longer available.'],
+  [
+    'La fecha no vale: usa AAAA-MM-DD, no puede ser futura ni de hace más de seis meses.',
+    'That date isn’t valid: use YYYY-MM-DD, and it can’t be in the future or more than six months ago.',
+  ],
+  [
+    'Ninguno de esos códigos es un paquete de tu empresa.',
+    'None of those codes is a package from your company.',
+  ],
+  ['No hay paquetes de tu empresa ahí.', 'There are no packages from your company there.'],
+  [
+    'Son más de 10.000 paquetes: márcalos por partes.',
+    'That’s more than 10,000 packages: mark them in parts.',
+  ],
+  ['Ese paquete no existe.', 'That package doesn’t exist.'],
+  ['Falta la foto del producto.', 'The product photo is missing.'],
+  ['El enlace de la foto no es válido.', 'The photo link isn’t valid.'],
+  ['El enlace de la foto tiene que ser https.', 'The photo link has to be https.'],
+  ['No se pudo bajar la foto de ese enlace.', 'The photo couldn’t be downloaded from that link.'],
+  [
+    'Elige la importación, el lote, el manifiesto o los códigos.',
+    'Choose the import, the batch, the manifest or the codes.',
+  ],
 ];
