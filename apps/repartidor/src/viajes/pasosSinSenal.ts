@@ -69,11 +69,24 @@ export const guardarPaso = (p: PasoGuardado) =>
     return fila;
   });
 
+/**
+ * C-VIAJE-SIN-SENAL-COMPLETO (22 dic 2026): lo que tiene que salir ANTES que los pasos (los puntos del
+ * GPS guardados sin internet, que fija la tarea de ubicación). Así el viaje recibe su camino antes de
+ * que el «terminar» lo cierre. Si falla, los pasos salen igual.
+ */
+let antesDeLosPasos: (() => Promise<void>) | null = null;
+export function fijarAntesDeLosPasos(f: (() => Promise<void>) | null) {
+  antesDeLosPasos = f;
+}
+
 /** Manda la fila en orden; lo que no sale por falta de señal sigue guardado. */
 export const sincronizarFila = (api: ApiPasos): Promise<ResultadoFilaSinSenal> =>
   enTurno(async () => {
     const fila = await leer();
     if (!fila.length) return { fila, enviados: 0, devuelto: null };
+    await antesDeLosPasos?.().catch((x: unknown) =>
+      console.warn('sin señal: los puntos guardados todavía no salen', x),
+    );
     const r = await enviarPasosGuardados(fila, async (p) => {
       if (p.fotoUri) {
         try {

@@ -117,6 +117,7 @@ import { buscadorInterno } from './rutas/buscadorInterno';
 import { fichaViajeRutas } from './rutas/fichaViaje';
 import { rastreoVivoRutas } from './rutas/rastreoVivo';
 import { preferenciasInternas } from './rutas/preferenciasInternas';
+import { vozViaje } from './rutas/vozViaje';
 import { kyc } from './rutas/kyc';
 import { cambioFoto } from './rutas/cambioFoto';
 import { CAPTURA_INTERNA, fotos, media } from './rutas/fotos';
@@ -1627,6 +1628,8 @@ app.route('/datos', fichaViajeRutas);
 // C-RASTREO-VIVO: el mapa en vivo de la ficha del pedido y del viaje (solo lectura).
 app.route('/datos', rastreoVivoRutas);
 app.route('/datos', preferenciasInternas);
+// C-VOZ-BIENVENIDA: la voz de bienvenida de Driver (su interruptor y los audios de los nombres).
+app.route('/datos', vozViaje);
 app.route('/datos', piloto);
 app.route('/datos', cuentaPrueba);
 app.route('/datos', informes);

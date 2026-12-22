@@ -163,7 +163,9 @@ const MINUTOS_UBICACION_LLEGADA = 2;
  */
 import { cargoParadasDe, paradaSinCerrar, paradasDe } from './paradasViaje';
 import {
+  anotarPasoSinSenalEnHistorial,
   leerPasoSinSenal,
+  ponerDuracionReal,
   ponerHoraReal,
   registrarPasoSinSenal,
   type PasoSinSenal,
@@ -780,7 +782,7 @@ viajes.get('/conductor/operaciones/actual', async (c) => {
               q.total, q.moneda, json_extract(q.tarifa_json, '$.esperaGratisS') AS espera_gratis_s,
               ${SQL_TARIFA_SERVICIO} AS tarifa_servicio,
               (SELECT z.pais FROM zonas z WHERE z.id = o.zona_id) AS pais,
-              p.nombre AS pasajero,
+              p.nombre AS pasajero, p.idioma AS pasajero_idioma,
               e.descripcion AS paquete_descripcion, e.destinatario_nombre AS paquete_destinatario, e.a_nombre_de AS paquete_a_nombre_de,
               e.foto_recogida IS NOT NULL AS paquete_foto, e.foto_entrega IS NOT NULL AS paquete_foto_entrega,
               e.tamano AS paquete_tamano, e.frio_rango, e.frio_mercancia, v.menor_nombre, v.rutina_id IS NOT NULL AS viaje_fijo,
@@ -889,6 +891,9 @@ viajes.get('/conductor/operaciones/actual', async (c) => {
       total_local: f.total == null ? null : referenciaConTasa(Number(f.total), tasa),
       pasajero: paraOtro ? paraOtro.nombre : quienPide,
       tercero_nombre: undefined,
+      // C-VOZ-BIENVENIDA: el idioma de la app del pasajero (o de quien pidió el viaje para otro), para
+      // que la voz de Driver lo salude en su idioma. Solo «es» o «en»; ningún otro dato.
+      voz_idioma: f.pasajero_idioma === 'en' ? 'en' : f.pasajero_idioma === 'es' ? 'es' : null,
       paraOtro,
       // C-VIAJE-TERCERO: quien pidió el viaje (el que paga y a quien se llama), y si ya cobró el
       // efectivo o le llegó el pago móvil (sin eso, «Empezar viaje» no se enciende).
@@ -1287,9 +1292,14 @@ async function asentarPasoSinSenal(
   nombre: string,
   sinSenal: PasoSinSenal,
   saltaLlegue: boolean,
+  clave: string,
 ) {
   if (saltaLlegue) await ponerHoraReal(db, op.id, 'llegue', sinSenal.demoraS);
   await ponerHoraReal(db, op.id, nombre, sinSenal.demoraS);
+  // C-VIAJE-SIN-SENAL-COMPLETO: el historial del paso lleva el punto y la hora en que tocó.
+  await anotarPasoSinSenalEnHistorial(db, op.id, clave, sinSenal).catch((e: unknown) =>
+    console.error('viajes: historial del paso sin conexión', op.id, nombre, e),
+  );
   const punto =
     nombre === 'terminar'
       ? { lat: op.destino_lat, lng: op.destino_lng }
@@ -1650,7 +1660,7 @@ viajes.post(
       throw new ErrorDatos('Este paso ya no corresponde. Actualiza la pantalla.', undefined, 409);
     }
     // C-VIAJE-SIN-SENAL: la hora real del paso antes de que nadie haga cuentas con ella.
-    if (sinSenal) await asentarPasoSinSenal(db, op, u.id, nombre, sinSenal, saltaLlegue);
+    if (sinSenal) await asentarPasoSinSenal(db, op, u.id, nombre, sinSenal, saltaLlegue, clave);
     // C-BS-EN-MANO: el viaje sin tasa la fija en el primer paso que la encuentre; al iniciar, uno
     // cotizado hace más de 48 horas (programado) la refija. Conductor y pasajero ven la misma.
     if (nombre !== 'terminar') await fijarTasaViaje(db, id, nombre === 'iniciar');
@@ -1660,6 +1670,11 @@ viajes.post(
     // C-AVISOS-VIAJE: el pasajero recibe el paso (una vez: solo cuando el viaje de verdad cambió).
     const avisoPaso = AVISO_DEL_PASO.get(nombre);
     if (avisoPaso) await avisarPasoViaje(c.env, db, id, avisoPaso, avisoLejos);
+    // C-VIAJE-SIN-SENAL-COMPLETO: la duración real sale de las horas reales (con o sin internet).
+    if (nombre === 'terminar')
+      await ponerDuracionReal(db, id).catch((e: unknown) =>
+        console.error('viajes: duración real del viaje', id, e),
+      );
     // C-VIAJE-SEGURIDAD-2: al empezar, los contactos de confianza reciben el viaje (nunca frena).
     if (nombre === 'iniciar')
       await avisarContactos(c, id).catch((e: unknown) =>

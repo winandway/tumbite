@@ -1,5 +1,6 @@
 import { AjusteIaChat } from './soporte/AjusteIaChat';
 import { AjusteNavegacion } from './AjusteNavegacion';
+import { AjusteVoz } from './voz/AjusteVoz';
 import { TarjetaMapaSinSenal } from './mapaSinSenal/TarjetaMapaSinSenal';
 import { CuentaCobro } from './cobros/CuentaCobro';
 import { RecargaTarjeta } from './cobros/RecargaTarjeta';
@@ -3751,6 +3752,8 @@ export function Inicio() {
         <AjusteMapa />
         {/* C-NAVEGAR-CON-SU-APP: con qué app abre «Cómo llegar». */}
         <AjusteNavegacion />
+        {/* C-VOZ-BIENVENIDA: la voz que saluda y despide al pasajero (encendida de fábrica). */}
+        <AjusteVoz />
         {/* C-AVISO-IA-UNICO: dar o retirar el permiso de IA (fotos y chat de ayuda). */}
         <AjusteIaChat />
         {/* C-MODERACION: a quién bloqueó y «Desbloquear». */}

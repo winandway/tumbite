@@ -23,7 +23,7 @@ import { AVISO, type NombreAviso } from './whatsappPlantillasAvisos';
  *   («asignado» → «buscando», actor «sistema») se borró de `transiciones_viaje` (schema.sql).
  * - Un viaje aceptado solo cambia de conductor si el conductor lo suelta, o si el pasajero cancela o
  *   pide «Buscar otro conductor» (`POST /datos/viajes/:id/otro-conductor`).
- * - A los 2 minutos sin ubicación el pasajero ve «Tu conductor tiene señal débil. Sigue en camino.
+ * - A los 2 minutos sin ubicación el pasajero ve «Tu conductor está sin señal. Sigue en camino.
  *   Última ubicación hace X min» con el último punto en el mapa (`senalDelConductor`).
  * - A los 3 minutos, UN aviso informativo al conductor: «¿Sigues en camino?». No quita nada.
  * - Si se lo quitan (pasajero cancela o pide otro), al instante «Esta carrera ya no es tuya, no vayas»

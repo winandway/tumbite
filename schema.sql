@@ -2175,6 +2175,15 @@ CREATE TABLE IF NOT EXISTS preferencias_internas (
   PRIMARY KEY (usuario_id, pantalla)
 ) WITHOUT ROWID;
 
+-- C-VOZ-BIENVENIDA (22 dic 2026, Richard): si el conductor apagó la voz que saluda y despide al
+-- pasajero (encendida de fábrica: sin fila = encendida). UNA fila por conductor, WITHOUT ROWID, solo
+-- cuando la cambia; mirar no escribe. Se borra con la cuenta (borrarCuenta).
+CREATE TABLE IF NOT EXISTS voz_viaje_conductor (
+  conductor_id TEXT PRIMARY KEY,
+  activa INTEGER NOT NULL DEFAULT 1 CHECK (activa IN (0, 1)),
+  actualizado_en TEXT NOT NULL DEFAULT (datetime('now'))
+) WITHOUT ROWID;
+
 -- C-CAMPANA-SE-VACIA (23 nov 2026, Richard): hasta cuándo vio cada persona cada campana (la del
 -- superadmin, la del restaurante, la de cada empresa de Flex, la del cliente y la del conductor). UNA
 -- fila por persona y campana, WITHOUT ROWID: abrir la campana escribe UNA fila como mucho (y nada si

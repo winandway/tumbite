@@ -1281,6 +1281,11 @@ export const COLUMNAS_DEL_ESQUEMA: Record<string, readonly string[]> = {
     "valor_json",
     "actualizado_en"
   ],
+  "voz_viaje_conductor": [
+    "conductor_id",
+    "activa",
+    "actualizado_en"
+  ],
   "campana_vista": [
     "usuario_id",
     "campana",

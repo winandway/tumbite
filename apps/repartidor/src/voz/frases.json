@@ -1,0 +1,57 @@
+{
+  "_nota": "C-VOZ-BIENVENIDA (22 dic 2026, Richard): las frases que dice la voz de Divoox al pasajero, dentro del carro, en el celular del conductor. Una sola fuente: el guion scripts/voz/generar-voces.mjs las convierte en audio UNA vez (ElevenLabs, sin conexión) y la app las toca empaquetadas. Van dirigidas al pasajero, cortas, sin género («Te damos la bienvenida») y nunca dicen «asistente virtual». Si cambias un texto, vuelve a generar su audio (el guion lo detecta por la huella).",
+  "modelo": "eleven_multilingual_v2",
+  "formato": "mp3_44100_64",
+  "ajustes": {
+    "stability": 0.55,
+    "similarity_boost": 0.8,
+    "style": 0.25,
+    "use_speaker_boost": true
+  },
+  "voces": {
+    "es": { "id": "C96EBIpeVkPIxiJ0E16Y", "nombre": "Maria · acento latino neutro" },
+    "en": { "id": "EXAVITQu4vr4xnSDxMaL", "nombre": "Sarah · acento de EE. UU." }
+  },
+  "frases": {
+    "es": {
+      "saludo": "¡Hola!",
+      "despedida": "¡Hasta pronto!",
+      "inicio": [
+        "Te damos la bienvenida a Divoox. Iniciamos tu viaje.",
+        "Gracias por viajar con Divoox. Ya vamos camino a tu destino.",
+        "Qué gusto tenerte a bordo. Comenzamos tu viaje con Divoox.",
+        "Te damos la bienvenida. Relájate y disfruta el viaje.",
+        "Gracias por elegir Divoox. Comenzamos tu viaje."
+      ],
+      "fin": [
+        "Llegamos a tu destino. Esperamos que el viaje haya sido de tu agrado. No olvides calificarnos en la app.",
+        "Hemos llegado. Gracias por viajar con Divoox. Tu calificación nos ayuda a mejorar.",
+        "Llegamos a tu destino. Revisa que no se te quede nada en el vehículo. Gracias por elegir Divoox.",
+        "Ya estamos en tu destino. Fue un gusto llevarte. No olvides calificar tu viaje en la app.",
+        "Llegamos. Gracias por confiar en Divoox. Califica tu viaje cuando puedas."
+      ]
+    },
+    "en": {
+      "saludo": "Hi there!",
+      "despedida": "See you soon!",
+      "inicio": [
+        "Welcome to Divoox. Your trip is starting now.",
+        "Thanks for riding with Divoox. We're on our way to your destination.",
+        "Great to have you on board. Starting your trip with Divoox.",
+        "Welcome aboard. Sit back and enjoy the ride.",
+        "Thanks for choosing Divoox. Let's get going."
+      ],
+      "fin": [
+        "We've arrived at your destination. We hope you enjoyed the ride. Don't forget to rate your trip in the app.",
+        "Here we are. Thanks for riding with Divoox. Your rating helps us improve.",
+        "You've arrived. Please make sure you have all your belongings. Thanks for choosing Divoox.",
+        "We're at your destination. It was a pleasure having you. Don't forget to rate your trip.",
+        "We've arrived. Thanks for trusting Divoox. Rate your trip whenever you're ready."
+      ]
+    }
+  },
+  "conNombre": {
+    "es": { "saludo": "¡Hola, {n}!", "despedida": "¡Hasta pronto, {n}!" },
+    "en": { "saludo": "Hi, {n}!", "despedida": "See you soon, {n}!" }
+  }
+}

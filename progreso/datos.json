@@ -1,5 +1,5 @@
 {
-  "actualizado": "2026-12-21 23:45",
+  "actualizado": "2026-12-22 01:00",
   "version": "fe71f3f",
   "ahora": "Driver 0.1.160 está en revisión de Google: con el celular bloqueado, la oferta se abre sola encima del bloqueo, a pantalla completa, como una llamada. Al aceptar, el mapa se orienta solo hacia donde vas y la pantalla del viaje abre enseguida.",
   "proximo": "Cuando Google apruebe la 0.1.160 de Driver: confirmarla publicada y que pase a ser la obligatoria. Después, la entrada por primera vez más simple, iPhone con las mismas pantallas, las capturas de Docs y de la web con el mapa nuevo y la distancia por país en la app del cliente.",
@@ -600,6 +600,16 @@
     }
   ],
   "bitacora": [
+    {
+      "fecha": "2026-12-22",
+      "titulo": "Driver saluda y despide al pasajero por su nombre, con la voz de Divoox",
+      "texto": "Todos los países, Moto y Carro. Al deslizar «Ya tengo al pasajero», el celular del conductor dice «¡Hola, Gloria! Te damos la bienvenida a Divoox…», y al terminar lo despide por su nombre y le recuerda calificar. Cinco frases distintas por momento, en español con voz latina neutra y en inglés con voz de Estados Unidos, según el idioma del pasajero. Mientras habla baja la música. Bocina «Voz» en la pantalla del viaje e interruptor en la cuenta, encendido de fábrica. Los audios se hicieron una sola vez (unos 3,40 dólares del plan ya pagado), sin costo por viaje. Guía en Docs en los dos idiomas. Llega a los conductores en la próxima versión de Driver."
+    },
+    {
+      "fecha": "2026-12-21",
+      "titulo": "Divoox Flex en su propio subdominio, flex.divoox.com, con etapas internacionales del paquete y software gratis",
+      "texto": "Todos los países. flex.divoox.com ya está conectado, con candado seguro: ahí abren la página de Flex y el panel de empresas, y desde ahí salen las invitaciones y los enlaces de seguimiento. La empresa marca por dónde va la carga (recibido en el país de origen, en tránsito, en aduana, salió de aduana, llegó al país) y sube la foto del producto; quien recibe lo ve en el seguimiento. La etiqueta lleva el nombre de la empresa bajo el logo de Divoox. El software es gratis: Divoox cobra solo por paquete entregado. Va a producción en el próximo tren."
+    },
     {
       "fecha": "2026-12-21",
       "titulo": "Divoox Flex listo para la importadora de China: cuenta creada por el equipo, etiquetas 4×6, carga de 5.000 filas, manifiesto y bloques abiertos",
