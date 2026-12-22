@@ -29,3 +29,7 @@ Contesta: revisor-calidad
 Qué gana: Camila contesta en el idioma del último mensaje (español, inglés o chino) aunque el hilo vaya en otro, y explica cómo imprimir las etiquetas de Flex con los botones reales del panel.
 Qué puede romper: si la detección del idioma se equivoca, gasta una llamada de más al modelo o deja la respuesta sin pasar al idioma correcto; si cambian los botones de etiquetas, hay que actualizar lo que sabe de Flex.
 ¿Puede esperar a la 1.0?: no — José escribe en español, su equipo en chino, y su hilo de bienvenida va en español.
+
+## Firma
+
+Aprobado por Gerencia (sesión local_aab4a3ed), 22 dic 2026, sobre 7ba74f9cfa: «Gerencia revisó el diff: contesta en el idioma del último mensaje, sabe imprimir etiquetas y a lo traducido se le quita la firma y todo «asistente virtual» o «soy Camila» antes de salir, sin borrar lo que nombra al equipo».
