@@ -24,3 +24,7 @@ Confirmar GET de salud y POST firmado sin cuerpo en los dos hosts de ensayo. Obt
 Deshabilitar los permisos del ensayo y el acceso a las rutas, conservar identificadores de versión, exportar solo los objetos de prueba y verificar integridad antes de restaurar una copia aparte. Volver a la versión compatible del Worker si existe. En una instalación inicial mantenerla cerrada. No borrar bases. Conservar marcadores de uso hasta su vencimiento. No reactivar credenciales ni sesiones restauradas. Falta comprobar recuperación independiente del proveedor, continuidad, costos, dispositivos y autorización final.
 
 La ruta interna de sonda en Global solo acepta el identificador sintético sim-ensayo-20dic, con sesión y pase canjeado vigentes. Requiere OPERADOR como cuarto secreto independiente y una prueba firmada de 30 segundos para la audiencia exacta de la ruta. Conservar la ruta cerrada fuera del ensayo. Global inicia la llamada a Colombia y vuelve a comprobar la sesión al terminar. No se expone la emisión de credenciales al público.
+
+## Revisión del 22 de diciembre de 2026
+
+[Inventario de las tres cuentas y ensayos regionales](GERENCIA-EXPANSION-22DIC.md). Carabobo registra 18 diferencias sin marca de prueba. Continúa pendiente el corte.

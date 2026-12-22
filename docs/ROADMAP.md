@@ -177,3 +177,7 @@ El paso 3 queda abierto. [Resultados y condiciones](ESTADO-PRE-MIGRACION.md) y [
 2. Cotejar metadatos y UUID de las 25 celdas antes de prepararlas. Conciliar 15 discrepancias sin marca de prueba en Carabobo.
 3. Revisar en operación dos no elegibles, 14 tickets sin primera respuesta, cinco en seguimiento y un indicio de plazo documental. Revisar Turnstile, bandeja, tiempo real, recibos de avisos y fallos de Camila sin atribuirlos aún a capacidad.
 4. Medir con dispositivos de ensayo, restaurar en destino independiente y solicitar revisión antes de cualquier propuesta de corte.
+
+## Revisión del 22 de diciembre de 2026
+
+[Inventario de las tres cuentas y ensayos regionales](GERENCIA-EXPANSION-22DIC.md). Carabobo registra 18 diferencias sin marca de prueba. Continúa pendiente el corte.
