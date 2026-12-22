@@ -135,7 +135,8 @@ describe('la ficha del paquete', () => {
     const { envioId, paqueteId, codigo } = await envioPara(m, '(313) 555-0177');
     await evento(m, paqueteId, 'origen_recibido', { ciudad: 'Guangzhou' });
     await evento(m, paqueteId, 'manifiesto_salida');
-    await evento(m, paqueteId, 'aduana_entrada');
+    // Contrato con Somos China: una etapa trae {ciudad?, nota?}.
+    await evento(m, paqueteId, 'aduana_entrada', { nota: 'Revisión de rutina' });
     await llamar(m, 'GET', `${C}/resumen`, undefined, cli.token);
     const r = await llamar(m, 'GET', `${C}/envios/${envioId}`, undefined, cli.token);
     expect(r.estado).toBe(200);
@@ -156,6 +157,7 @@ describe('la ficha del paquete', () => {
       'entregado:pendiente',
     ]);
     expect(f.linea.pasos[1].detalle).toBe('Guangzhou');
+    expect(f.linea.pasos[3].detalle).toBe('Revisión de rutina');
     // Sin ruta todavía: ni conductor ni chat.
     expect(f.conductor).toBeNull();
     expect(f.contacto.abierto).toBe(false);

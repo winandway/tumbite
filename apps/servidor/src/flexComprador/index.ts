@@ -81,7 +81,9 @@ type FilaPaquete = { id: string; codigo: string; estado: string; descripcion: st
 async function eventosDelPaquete(db: D1Database, paqueteId: string, idioma: string) {
   const { results } = await db
     .prepare(
-      'SELECT tipo, creado_en, metadatos_json FROM paquete_eventos WHERE paquete_id = ? ORDER BY id LIMIT 300',
+      // Contrato con Somos China: creado_en es la fecha real de la etapa (puede venir antes que otros
+      // eventos), así que se ordena por ella y después por id.
+      'SELECT tipo, creado_en, metadatos_json FROM paquete_eventos WHERE paquete_id = ? ORDER BY creado_en, id LIMIT 300',
     )
     .bind(paqueteId)
     .all<{ tipo: string; creado_en: string; metadatos_json: string }>();
@@ -102,7 +104,8 @@ async function eventosDelPaquete(db: D1Database, paqueteId: string, idioma: stri
       !['entrega_fallida', 'en_devolucion', 'devuelto', 'cancelado'].includes(f.tipo)
     )
       continue;
-    let detalle = detalleCorto(meta.ciudad) ?? detalleCorto(meta.detalle);
+    let detalle =
+      detalleCorto(meta.ciudad) ?? detalleCorto(meta.nota) ?? detalleCorto(meta.detalle);
     if (f.tipo === 'aduana_liberado') detalle = en ? 'Cleared customs' : 'Liberado de la aduana';
     if (f.tipo === 'traslado_llegada')
       detalle = en ? 'Arrived at the center in your city' : 'Llegó al centro de tu ciudad';
