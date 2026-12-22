@@ -1,0 +1,21 @@
+## C-SECRETOS-SIN-LICENCIA · la revisión de secretos del verify nunca depende de una licencia ni del cupo de la API de GitHub (22 dic 2026, sesión DevEx por orden de Gerencia) — todos los países · verificación
+
+- **Qué se rompió:** el paso «secretos» del verify salía en rojo con «missing gitleaks license» en commits sin ningún secreto (por ejemplo, la corrida 50992490083 del 22 dic). El tren repetía el mismo commit en otra rama y perdía unos 35 minutos cada vez.
+- **Causa real:** con un empuje se usaba `gitleaks-action`. La acción le pregunta a la API de GitHub si la cuenta es de una persona o de una empresa. Cuando el cupo de la API del repositorio se agota, no recibe respuesta, da la cuenta por empresa y exige una licencia: «Get user [winandway] failed … API rate limit exceeded for installation. License key validation will be enforced». Parte de ese cupo se lo comía la poda de vistas previas, con una llamada por rama (C-VISTAS-PREVIAS-CERRADAS la quitó).
+- **Qué se hizo:**
+  - En todo evento corre el binario libre de gitleaks, con versión (8.30.1) y suma SHA-256 fijas, el mismo que ya se usaba al pedir el verify a mano.
+  - Usa las mismas reglas: `.gitleaks.toml` y su lista de excepciones, que gitleaks lee solo desde la raíz.
+  - `scripts/verify/rango-secretos.sh` elige qué revisar:
+    - una rama: lo que trae frente a main;
+    - main: lo que trae el empuje;
+    - si el commit de antes no existe: el último commit.
+  - Nunca se revisa la historia entera.
+- **Cómo comprobar (vista en ROJO antes del arreglo):**
+  - `npx vitest run scripts/verify/cicd.test.mjs -t "C-SECRETOS"`: con la compuerta anterior fallan 2 pruebas.
+  - La prueba del rango corre el guion en un repositorio de verdad.
+  - `gitleaks git --redact --no-banner --log-opts="origin/main~20..origin/main" .` revisa 49 commits en una décima de segundo.
+- **Qué NO tocar:**
+  - No volver a `gitleaks-action` ni pedir una licencia.
+  - No quitar la suma ni la versión fija.
+  - No poner `continue-on-error` ni `|| true` en el paso.
+  - No revisar la historia entera.
