@@ -122,6 +122,10 @@ export function faltasDelPaquete(app, bytesDelManifiesto) {
   const faltas = [];
   if (llevaRelleno(b)) faltas.push('relleno');
   else if (APPS_CON_MAPA.includes(app) && !tiene('AIza')) faltas.push('sin-llave');
+  // C-MERCHANT-SIN-LIVEKIT (22 dic 2026): Merchant no llama; si trae el servicio de proyección de
+  // LiveKit, se coló la pieza de llamadas con sus permisos y la tienda lo rechaza.
+  if (app === 'restaurante' && (tiene('livekit') || tiene('mediaProjection')))
+    faltas.push('livekit');
   return faltas;
 }
 
