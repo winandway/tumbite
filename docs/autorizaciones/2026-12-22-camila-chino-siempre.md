@@ -5,7 +5,7 @@ Tipo: normal
 Autor: sesión del manual de Somos China (Claude)
 Ordenó: Gerencia
 Cita: «La regla es que Camila contesta en el idioma del ÚLTIMO mensaje del cliente, no en el del hilo ni en el de la empresa… Que conteste de verdad la pregunta de las etiquetas, con lo que dicen las guías de Flex, y agrega una prueba de eso.»
-Commit: a5f209a13b
+Commit: 6376670392
 
 ## Qué se cambia
 
