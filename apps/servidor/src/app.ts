@@ -1225,12 +1225,15 @@ const RUTAS_PUBLICAS = new Set([
   // C-PAGINA-ESTADO: la página pública de estado (sus datos van aparte, con su propia caché).
   '/status',
 ]);
-const esRutaPublica = (rutaConIdioma: string) => {
+export const esRutaPublica = (rutaConIdioma: string) => {
   // /es/... es la misma página pública en español (el inglés va sin prefijo).
+  // C-FLEX-DOCS-CHINO: /zh/docs/... es Docs de Divoox Flex en chino (solo Docs lleva /zh).
   const ruta =
     rutaConIdioma === '/es' || rutaConIdioma.startsWith('/es/')
       ? rutaConIdioma.slice(3) || '/'
-      : rutaConIdioma;
+      : esDocsEnChino(rutaConIdioma)
+        ? rutaConIdioma.slice(3)
+        : rutaConIdioma;
   return RUTAS_PUBLICAS.has(ruta) || /^\/(docs|country|city|food)\//.test(ruta);
 };
 // C-DOMINIO-DIVOOX: la etiqueta canónica que pone el servidor apunta a la dirección principal.
@@ -1284,13 +1287,16 @@ const PAGINA_RETIRADA = `<!doctype html><html lang="en"><head><meta charset="utf
  * compilar; si la pedida no está, se entrega la página «no encontramos esa página» (con el buscador
  * y el menú de Docs) y el estado 404, para que los buscadores no la guarden.
  */
-export const esRutaDeDocs = (ruta: string) => /^(\/es)?\/docs\/./.test(ruta);
+export const esRutaDeDocs = (ruta: string) => /^(\/es|\/zh)?\/docs\/./.test(ruta);
+/** C-FLEX-DOCS-CHINO: Docs en chino (solo las guías de Divoox Flex) vive bajo /zh/docs. */
+export const esDocsEnChino = (ruta: string) => ruta === '/zh/docs' || ruta.startsWith('/zh/docs/');
 /**
  * La portada de Docs del idioma de la dirección: es el cuerpo del 404. La app, al cargar, ve que la
  * dirección no existe y dibuja «No encontramos esa página» con el buscador (C-DOCS-404). No se
  * prearma una página aparte: el paquete va justo de peso (C-PAQUETE-TOPE).
  */
-export const portadaDeDocs = (ruta: string) => `${ruta.startsWith('/es/') ? '/es' : ''}/docs`;
+export const portadaDeDocs = (ruta: string) =>
+  `${ruta.startsWith('/es/') ? '/es' : esDocsEnChino(ruta) ? '/zh' : ''}/docs`;
 
 /** A qué raíz cae una ruta de página que no existe como archivo. */
 export function raizDeApp(ruta: string): string {

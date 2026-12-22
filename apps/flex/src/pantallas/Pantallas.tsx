@@ -1,4 +1,5 @@
 /* eslint-disable security/detect-object-injection -- índices sobre los textos y resúmenes fijos, nunca claves del usuario */
+import { enIdiomaDocs } from '../../../panel/src/docsEnChino';
 import { Insignia } from '../../../panel/src/panel/diseno/Insignia';
 import { useCallback, useEffect, useState } from 'react';
 import {
@@ -801,7 +802,8 @@ export function Claves({ ctx }: { ctx: Contexto }) {
       <h1>{t.claves}</h1>
       <p className="pista">{t.clavesAyuda}</p>
       <p>
-        <Enlace a="/docs/business/flex-api" className="enlace">
+        {/* C-FLEX-DOCS-CHINO: la guía de la API en el idioma del panel (también en chino). */}
+        <Enlace a={enIdiomaDocs('/docs/business/flex-api', ctx.idioma)} className="enlace">
           {t.docsApi}
         </Enlace>
       </p>

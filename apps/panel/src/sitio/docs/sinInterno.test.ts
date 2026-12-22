@@ -2,6 +2,7 @@ import { readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { DOCS } from './guias';
+import { DOCS_ZH } from './guiasFlexZh';
 
 /**
  * C-DOCS-SIN-INTERNO (16 nov 2026, Richard) — todos los países. Docs públicos son solo para
@@ -39,8 +40,13 @@ const PROHIBIDAS = [
   /\/datos\/admin/,
 ];
 
-const todas = () =>
-  (['es', 'en'] as const).flatMap((i) => DOCS[i].flatMap((s) => s.guias.map((g) => ({ i, s, g }))));
+// C-FLEX-DOCS-CHINO: las guías de Flex en chino también.
+const todas = () => [
+  ...(['es', 'en'] as const).flatMap((i) =>
+    DOCS[i].flatMap((s) => s.guias.map((g) => ({ i: i as string, s, g }))),
+  ),
+  ...DOCS_ZH.flatMap((s) => s.guias.map((g) => ({ i: 'zh', s, g }))),
+];
 
 describe('C-DOCS-SIN-INTERNO: Docs públicos no explican nuestro panel de operaciones', () => {
   it('no hay sección del equipo de operaciones ni guías del panel interno', () => {
