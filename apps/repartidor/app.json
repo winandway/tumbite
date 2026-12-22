@@ -117,6 +117,7 @@
       ],
       "../../plugins/escenas-ios",
       "../../plugins/pantalla-vertical-opcional",
+      "../../plugins/red-no-se-cuelga-android",
       "../../plugins/rastreo-fondo-android",
       "../../plugins/meta-sdk-android",
       "../../plugins/firma-ios-local",

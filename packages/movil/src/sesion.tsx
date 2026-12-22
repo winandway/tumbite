@@ -106,7 +106,7 @@ function idiomaDelTelefono(): Idioma {
 }
 
 /** Versión de la app instalada (app.json → version), para la cabecera x-tumbite-app. */
-function versionApp(): string {
+export function versionApp(): string {
   return Constants.expoConfig?.version ?? '0.0.0';
 }
 
