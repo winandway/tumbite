@@ -26,3 +26,10 @@ Un texto que no coincida con la pantalla, o un botón que lleve al lugar equivoc
 ## Cómo se vuelve atrás
 
 Revertir el commit que haga falta por el tren, en unos minutos. Los botones vuelven a ser enlaces internos y el seguimiento vuelve a mostrar solo los estados.
+
+## Respuesta del dueño
+
+Contesta: revisor-calidad
+Qué gana: La página de Flex y sus guías dicen la verdad del modelo (software gratis, se cobra por paquete entregado), el seguimiento público muestra las etapas internacionales del contenedor y la importadora recibe su cuenta en flex.divoox.com.
+Qué puede romper: Un botón que lleve al host equivocado o un texto desfasado; medí que las pruebas de apps/panel/src/sitio pasan completas (97 archivos, 579 pruebas) y que el enlace cae a ruta interna cuando el host ya es el de Flex o es de pruebas.
+¿Puede esperar a la 1.0?: No. Orden de Richard para entregar la cuenta a la importadora en flex.divoox.com.
