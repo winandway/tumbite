@@ -5,11 +5,11 @@ Tipo: normal
 Autor: sesión de tiendas y Flex comprador (Claude)
 Ordenó: Gerencia
 Cita: «Agrega bloquear y reportar en el chat y la llamada del paquete, en Driver y en la app Divoox, con su prueba en rojo y su candado. Lleva la rama al tren. Cuando entre a main, compila la 0.1.167 de Driver y la siguiente de Divoox desde main, pásalas por el auditor y súbelas a Google con APTO.» (Gerencia, 22 dic 2026, después del NO APTO del auditor de tiendas a Driver 0.1.166, que pidió además que la política de privacidad nombre el paquete de Flex).
-Commit: 606f48b106
+Commit: 9d7095c7f0
 
 ## Qué se cambia
 
-En la web solo cambia el texto de la política de privacidad (`apps/panel/src/sitio/legales.ts`) y su prueba (`legales.test.tsx`). En español y en inglés, la sección 2 cuenta que quien recibe un paquete de Divoox Flex puede escribirle y llamar por la app al conductor que lo lleva, sin ver números, que el chat se cierra al entregarse el paquete y que bloquear en ese chat también corta la llamada por la app. La lista de proveedores dice que LiveKit lleva también el audio de esa llamada, sin grabarlo. La fecha de la política pasa al 22 de diciembre de 2026. No cambia ninguna página, ni el diseño, ni lo que la web pide al servidor. El resto del cambio (fuera de la web) agrega reportar y bloquear al chat y la llamada del paquete en Driver, en la app Divoox, en el servidor y en la bandeja «Reportes» del panel.
+En la web solo cambia el texto de la política de privacidad (`apps/panel/src/sitio/legales.ts`) y su prueba (`legales.test.tsx`). En español y en inglés, la sección 2 cuenta que quien recibe un paquete de Divoox Flex puede escribirle y llamar por la app al conductor que lo lleva, sin ver números, que el chat se cierra al entregarse el paquete y que bloquear en ese chat también corta la llamada por la app. También dice que el chat y la llamada por la app no muestran el número de ninguno de los dos, y que el conductor sí ve, mientras hace la ruta, el teléfono de quien recibe que dio la empresa que envía (corregido tras la primera revisión del dueño). La lista de proveedores dice que LiveKit lleva también el audio de esa llamada, sin grabarlo. La fecha de la política pasa al 22 de diciembre de 2026. No cambia ninguna página, ni el diseño, ni lo que la web pide al servidor. El resto del cambio (fuera de la web) agrega reportar y bloquear al chat y la llamada del paquete en Driver, en la app Divoox, en el servidor y en la bandeja «Reportes» del panel.
 
 ## Por qué
 
@@ -21,7 +21,7 @@ Es solo texto legal. Lo que podría salir mal es que la política prometa algo q
 
 ## Cómo se vuelve atrás
 
-Revertir el commit 606f48b106 por el tren (unos minutos). La política vuelve al texto del 21 de diciembre. Ojo: eso también quita bloquear y reportar del chat del paquete, así que antes hay que frenar la subida de Driver 0.1.168 a Google.
+Revertir los commits 606f48b106 y 9d7095c7f0 por el tren (unos minutos). La política vuelve al texto del 21 de diciembre. Ojo: eso también quita bloquear y reportar del chat del paquete, así que antes hay que frenar la subida de Driver 0.1.168 a Google.
 
 ## Respuesta del dueño
 
