@@ -55,17 +55,21 @@ const M = {
       '<strong>Divoox pone la tecnología:</strong> el panel de empresas, las etiquetas, los manifiestos, el seguimiento de cada paquete, la app Divoox para tus compradores y los conductores de Divoox Driver para la última milla.',
       '<strong>El software no tiene costo.</strong> Divoox cobra solo por cada paquete entregado.',
     ],
-    entrar: `Tu panel está en <strong>${PANEL}</strong>. Muy pronto también abrirá en <strong>flex.divoox.com</strong>.`,
+    entrar: `Tu panel está en <strong>${PANEL}</strong>. Entras con tu cuenta de Divoox de siempre.`,
     indiceTitulo: 'Los doce pasos',
     pasos: [
       {
-        t: 'Acepta la invitación y crea tu clave',
+        t: 'Entra con tu cuenta de Divoox y acepta la empresa',
         p: [
-          'Te llegó un correo de Divoox con un enlace personal. Ábrelo.',
-          'Crea tu cuenta con ese mismo correo y una clave que solo tú conozcas. Después toca «Aceptar la propiedad».',
+          'Entra al panel de empresas con tu cuenta de Divoox de siempre y acepta la empresa; si olvidas la clave, la recuperas por WhatsApp.',
+          'Abre el enlace de la invitación que te mandó Divoox. Escribe tu clave de siempre, toca «Entrar» y después «Aceptar la propiedad». No hace falta crear una cuenta nueva.',
+          'Si no recuerdas la clave, toca «¿Olvidaste tu contraseña?», elige «Por WhatsApp» y toca «Mandarme el código». Con ese código creas una clave nueva.',
           'Divoox nunca manda claves por correo ni te las pide. Si el enlace venció, escríbenos y te mandamos uno nuevo.',
         ],
-        f: [['01-invitacion', 'La página que abre el enlace de tu correo.']],
+        f: [
+          ['01-invitacion', 'La página que abre el enlace: entras con tu cuenta de siempre.'],
+          ['01b-recuperar', 'Si olvidaste la clave, la recuperas por WhatsApp.', 'celular'],
+        ],
       },
       {
         t: 'Completa los datos de tu empresa y tu centro',
@@ -204,17 +208,21 @@ const M = {
       '<strong>Divoox provides the technology:</strong> the business dashboard, labels, manifests, package tracking, the Divoox app for your customers and Divoox Driver couriers for the last mile.',
       '<strong>The software is free.</strong> Divoox only charges for each delivered package.',
     ],
-    entrar: `Your dashboard is at <strong>${PANEL}</strong>. It will soon open at <strong>flex.divoox.com</strong> as well.`,
+    entrar: `Your dashboard is at <strong>${PANEL}</strong>. You sign in with your usual Divoox account.`,
     indiceTitulo: 'The twelve steps',
     pasos: [
       {
-        t: 'Accept the invitation and create your password',
+        t: 'Sign in with your Divoox account and accept the company',
         p: [
-          'You received an email from Divoox with a personal link. Open it.',
-          'Create your account with that same email and a password only you know. Then tap “Accept ownership”.',
+          'Sign in to the business dashboard with your usual Divoox account and accept the company; if you forget your password, you can recover it through WhatsApp.',
+          'Open the invitation link Divoox sent you. Enter your usual password, tap “Sign in” and then “Accept ownership”. You do not need to create a new account.',
+          'If you do not remember your password, tap “Forgot your password?”, choose “By WhatsApp” and tap “Send me the code”. Use that code to create a new password.',
           'Divoox never sends passwords by email and never asks for yours. If the link expired, write to us and we will send a new one.',
         ],
-        f: [['01-invitacion', 'The page your email link opens.']],
+        f: [
+          ['01-invitacion', 'The page the link opens: you sign in with your usual account.'],
+          ['01b-recuperar', 'Forgot your password? Recover it through WhatsApp.', 'celular'],
+        ],
       },
       {
         t: 'Complete your company and hub details',
@@ -355,17 +363,21 @@ const M = {
       '<strong>Divoox 提供技术：</strong>企业后台、面单、货运清单、包裹追踪、供买家使用的 Divoox App，以及负责最后一公里的 Divoox Driver 配送员。',
       '<strong>软件免费使用。</strong>Divoox 只按成功送达的包裹收费。',
     ],
-    entrar: `企业后台网址：<strong>${PANEL}</strong>。很快也可以通过 <strong>flex.divoox.com</strong> 打开。`,
+    entrar: `企业后台网址：<strong>${PANEL}</strong>。使用您平时的 Divoox 账户登录。`,
     indiceTitulo: '十二个步骤',
     pasos: [
       {
-        t: '接受邀请并设置密码',
+        t: '用您的 Divoox 账户登录并接受公司',
         p: [
-          '您会收到一封 Divoox 发来的邮件，里面有一个专属链接。请打开它。',
-          '使用同一个邮箱创建账户，并设置只有您知道的密码，然后点击 “Accept ownership”（接受所有权）。',
+          '使用您平时的 Divoox 账户登录企业后台并接受公司；如果忘记密码，可以通过 WhatsApp 找回。',
+          '打开 Divoox 发给您的邀请链接。输入您平时的密码，点击 “Sign in”（登录），然后点击 “Accept ownership”（接受所有权）。无需创建新账户。',
+          '如果不记得密码，请点击 “Forgot your password?”（忘记密码），选择 “By WhatsApp”（通过 WhatsApp），再点击 “Send me the code”（发送验证码）。用这个验证码设置新密码。',
           'Divoox 从不通过邮件发送密码，也从不向您索要密码。如果链接已过期，请联系我们，我们会重新发送。',
         ],
-        f: [['01-invitacion', '邮件链接打开的页面。']],
+        f: [
+          ['01-invitacion', '链接打开的页面：用您平时的账户登录。'],
+          ['01b-recuperar', '忘记密码？通过 WhatsApp 找回。', 'celular'],
+        ],
       },
       {
         t: '完善公司和分拨中心信息',
@@ -489,13 +501,18 @@ const M = {
 };
 
 function html(d) {
-  const figuras = (paso) =>
-    (paso.f ?? [])
+  const figuras = (paso) => {
+    const lista = (paso.f ?? [])
       .map(([n, pie, tipo]) => {
         const archivo = n === '09-etiqueta-1' ? `09-etiqueta-${d.cap}-1.png` : `${n}-${d.cap}.png`;
         return `<figure class="${tipo ?? 'pantalla'}"><img src="${img(archivo)}"><figcaption>${pie}</figcaption></figure>`;
       })
       .join('');
+    // Una pantalla de celular va al lado de la del panel, en la misma página.
+    return (paso.f ?? []).some((x) => x[2] === 'celular')
+      ? `<div class="mixtas">${lista}</div>`
+      : lista;
+  };
   const telefonos = (paso) =>
     paso.telefonos
       ? `<div class="telefonos">${paso.telefonos
@@ -552,6 +569,10 @@ function html(d) {
   figure{margin:0 0 5mm;break-inside:avoid;page-break-inside:avoid}
   figure img{display:block;width:100%;border:1px solid #2a2a2a;border-radius:6px;box-shadow:0 1px 4px #0001}
   figure.pantalla img{width:100%}
+  figure.celular img{display:block;width:46mm;margin:0 auto;border-radius:10px}
+  .mixtas{display:flex;gap:5mm;align-items:flex-start}
+  .mixtas figure.pantalla{flex:1;min-width:0}
+  .mixtas figure.celular{flex:0 0 46mm}
   figure.etiqueta img{width:62mm}
   figcaption{font-size:8.5pt;color:#666B73;margin-top:1.5mm}
   .telefonos{display:flex;gap:4mm}
