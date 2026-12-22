@@ -4,10 +4,17 @@ import { mundo } from '../pruebas/ayuda';
 import { PUEDES_RESPONDER_ZH } from './canales';
 import { SISTEMA_AL_CHINO, cuidarTono, instrucciones } from './cerebro';
 import { idiomaDelTexto } from './correoEntrante';
-import { CLAVE_CORREOS_EMPRESA, CONOCIMIENTO_FLEX, esTemaFlex, marcaFlex } from './flex';
+import {
+  COLUMNA_CORREO_EMPRESA,
+  CONOCIMIENTO_FLEX,
+  empresaFlexDe,
+  esTemaFlex,
+  marcaFlex,
+  olvidarColumnaEmpresa,
+} from './flex';
 import { FIRMA_ZH, diceSerHumana, preguntaSiEsHumana } from './identidad';
 import { esChino, idiomaDelMensaje } from './idioma';
-import { type LlamadaModelo, usarModeloCamila } from './modelo';
+import { type LlamadaModelo, hoy, usarModeloCamila } from './modelo';
 
 /**
  * C-CAMILA-CHINO y C-CAMILA-FLEX (22 dic 2026, Gerencia por orden de Richard: la importadora Somos
@@ -24,7 +31,30 @@ const VERDAD_ZH = '说实话：我是 Divoox 的虚拟助手，不是真人。';
 afterEach(() => {
   usarModeloCamila(null);
   usarTransporteCorreo(null);
+  olvidarColumnaEmpresa();
 });
+
+/** Una empresa Flex con su dueño (cuenta con otro correo), como la crea el equipo. */
+async function empresaConDueno(db: D1Database, nombre: string, correoDueno: string) {
+  const uid = `u-${Math.random().toString(36).slice(2)}`;
+  const eid = `e-${Math.random().toString(36).slice(2)}`;
+  await db.batch([
+    db
+      .prepare(
+        "INSERT INTO usuarios (id, correo, nombre, rol, clave_hash) VALUES (?, ?, 'Dueño', 'cliente', 'x')",
+      )
+      .bind(uid, correoDueno),
+    db
+      .prepare(
+        "INSERT INTO empresas (id, nombre, pais, moneda, dueno_id) VALUES (?, ?, 'VE', 'USD', ?)",
+      )
+      .bind(eid, nombre, uid),
+    db
+      .prepare("INSERT INTO empresa_miembros (empresa_id, usuario_id, rol) VALUES (?, ?, 'dueno')")
+      .bind(eid, uid),
+  ]);
+  return { uid, eid };
+}
 
 function escenario(responder?: LlamadaModelo) {
   const enviados: { para: string; texto: string }[] = [];
@@ -58,6 +88,7 @@ function escenario(responder?: LlamadaModelo) {
     GERENTE_SECRETO: SECRETO,
     SITIO_URL: 'https://divoox.com',
     CORREO_HILO_URL: HILO_URL,
+    CAMILA_FALLOS_TOKEN: 'f'.repeat(40),
   });
   let n = 0;
   const llega = async (correo: Record<string, unknown>) => {
@@ -164,7 +195,51 @@ describe('C-CAMILA-FLEX: Camila sabe Divoox Flex y marca lo que no resuelve con 
     );
   });
 
-  it('el correo de la empresa (lista del equipo en config) marca el caso «<Empresa> / Flex» y el aviso al equipo', async () => {
+  it('reconoce la empresa leyendo las tablas de Flex: la cuenta, el correo de un miembro y el correo de la empresa', async () => {
+    const { m } = escenario();
+    const db = m.DB;
+    const { uid, eid } = await empresaConDueno(db, 'Importadora Ejemplo', 'Dueno@Importadora.test');
+    // 1. Escribe desde su cuenta.
+    expect(await empresaFlexDe(db, { usuario_id: uid, correo: null })).toBe('Importadora Ejemplo');
+    // 2. Escribe por correo, sin sesión, desde el correo de su cuenta (sin importar mayúsculas).
+    expect(
+      await empresaFlexDe(db, { usuario_id: null, correo: 'dueno@importadora.TEST' }, true),
+    ).toBe('Importadora Ejemplo');
+    // Un miembro retirado ya no cuenta.
+    await db
+      .prepare("UPDATE empresa_miembros SET estado = 'retirado' WHERE empresa_id = ?")
+      .bind(eid)
+      .run();
+    expect(
+      await empresaFlexDe(db, { usuario_id: null, correo: 'dueno@importadora.test' }, true),
+    ).toBeNull();
+    // 3. El correo de la empresa: mientras la columna no exista, no rompe nada y no reconoce a nadie.
+    expect(
+      await empresaFlexDe(db, { usuario_id: null, correo: 'pedidos@importadora.test' }, true),
+    ).toBeNull();
+    await db
+      .prepare(`ALTER TABLE empresas ADD COLUMN ${COLUMNA_CORREO_EMPRESA} TEXT NOT NULL DEFAULT ''`)
+      .run();
+    await db
+      .prepare(
+        `UPDATE empresas SET ${COLUMNA_CORREO_EMPRESA} = 'Pedidos@Importadora.test' WHERE id = ?`,
+      )
+      .bind(eid)
+      .run();
+    expect(
+      await empresaFlexDe(db, { usuario_id: null, correo: 'pedidos@importadora.test' }, true),
+    ).toBe('Importadora Ejemplo');
+    // Una empresa cerrada ya no se reconoce, y un correo cualquiera tampoco.
+    expect(
+      await empresaFlexDe(db, { usuario_id: null, correo: 'otro@cliente.test' }, true),
+    ).toBeNull();
+    await db.prepare("UPDATE empresas SET estado = 'cerrada' WHERE id = ?").bind(eid).run();
+    expect(
+      await empresaFlexDe(db, { usuario_id: null, correo: 'pedidos@importadora.test' }, true),
+    ).toBeNull();
+  });
+
+  it('el correo de un miembro de la empresa marca el caso «<Empresa> / Flex» y el aviso al equipo sale aunque se haya llenado el cupo del día', async () => {
     let vuelta = 0;
     const e = escenario(async (_env, p) => {
       if (p.sistema === SISTEMA_AL_CHINO)
@@ -185,11 +260,12 @@ describe('C-CAMILA-FLEX: Camila sabe Divoox Flex y marca lo que no resuelve con 
           }
         : { partes: [{ text: '我们的团队会在这封邮件里回复您。' }], entrada: 900, salida: 80 };
     });
-    await e.m.DB.prepare('INSERT INTO config (clave, valor) VALUES (?, ?)')
-      .bind(
-        CLAVE_CORREOS_EMPRESA,
-        JSON.stringify({ 'Pedidos@Importadora.test': 'Importadora Ejemplo' }),
-      )
+    await empresaConDueno(e.m.DB, 'Importadora Ejemplo', 'Pedidos@Importadora.test');
+    // El cupo diario de avisos de casos ya se gastó con otros casos.
+    await e.m.DB.prepare(
+      'INSERT INTO camila_gasto (dia, casos) VALUES (?, 999) ON CONFLICT (dia) DO UPDATE SET casos = 999',
+    )
+      .bind(hoy())
       .run();
     await e.llega({ de: 'pedidos@importadora.test', texto: '海关那边的手续怎么办？' });
     const caso = await e.m.DB.prepare('SELECT resumen FROM camila_casos').first<{
@@ -199,5 +275,20 @@ describe('C-CAMILA-FLEX: Camila sabe Divoox Flex y marca lo que no resuelve con 
     const aviso = e.enviados.find((x) => x.para === 'equipo@windoce.com');
     expect(aviso?.texto).toMatch(/Importadora Ejemplo \/ Flex/);
     expect(marcaFlex(null)).toBe('Flex');
+    // Gerencia lo lee por la puerta de las sesiones, sin correos de personas.
+    const r = await e.m.crudo('/datos/camila-fallos/casos-flex', {
+      headers: { authorization: `Bearer ${'f'.repeat(40)}` },
+    });
+    expect(r.status).toBe(200);
+    const cuerpo = (await r.json()) as { casos: { empresa: string; resumen: string }[] };
+    expect(cuerpo.casos).toEqual([
+      expect.objectContaining({
+        empresa: 'Importadora Ejemplo',
+        resumen: 'pregunta por la aduana del embarque',
+      }),
+    ]);
+    expect(JSON.stringify(cuerpo)).not.toMatch(/@/);
+    const sinLlave = await e.m.crudo('/datos/camila-fallos/casos-flex', {});
+    expect(sinLlave.status).toBe(401);
   });
 });
