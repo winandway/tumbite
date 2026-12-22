@@ -1,10 +1,11 @@
 import type { Color, PDFDocument, PDFFont, PDFPage } from 'pdf-lib';
+import { BASE_DATOS } from '../api';
 
 /**
  * C-FLEX-LETRA-CHINA (22 dic 2026, importadora de China) — todos los países. Las letras de los PDF de
  * Divoox Flex (etiqueta 4 × 6 y manifiesto). Lo latino va con Helvetica, la letra de siempre. Lo que
- * Helvetica no tiene (chino, la coma y el punto chinos) va con Noto Sans SC, licencia OFL, servida
- * desde `/fuentes/`. Se baja SOLO si algún texto la necesita y se mete recortada a las letras usadas,
+ * Helvetica no tiene (chino, la coma y el punto chinos) va con Noto Sans SC, licencia OFL, que el
+ * servidor entrega desde el almacén en `/datos/letras/`. Se baja SOLO si algún texto la necesita y se mete recortada a las letras usadas,
  * así que el PDF sigue liviano. Lo que tampoco está en la letra china sale como «?»: el PDF nunca se
  * rompe.
  */
@@ -17,10 +18,13 @@ export function esLatina(ch: string): boolean {
   return (n >= 0x20 && n <= 0x7e) || (n >= 0xa0 && n <= 0xff) || WIN_ANSI_EXTRA.has(ch);
 }
 
-/** Las dos letras chinas, la normal y la negrita. Se generan con `scripts/flex/fuente-china.py`. */
+/**
+ * Las dos letras chinas, la normal y la negrita. Las genera `scripts/flex/fuente-china.py` en
+ * `docs/letras-flex/` y las sube al almacén `scripts/flex/subir-letra-china.mjs`.
+ */
 export const RUTAS_LETRA_CHINA = {
-  normal: '/fuentes/noto-sans-sc-400.ttf',
-  negrita: '/fuentes/noto-sans-sc-700.ttf',
+  normal: '/datos/letras/noto-sans-sc-400.ttf',
+  negrita: '/datos/letras/noto-sans-sc-700.ttf',
 } as const;
 
 export type BytesLetraChina = {
@@ -41,7 +45,7 @@ export async function cargarLetraChina(): Promise<BytesLetraChina | null> {
   try {
     const [normal, negrita] = await Promise.all(
       [RUTAS_LETRA_CHINA.normal, RUTAS_LETRA_CHINA.negrita].map(async (ruta) => {
-        const r = await fetch(ruta);
+        const r = await fetch(`${BASE_DATOS}${ruta}`);
         if (!r.ok) throw new Error(`HTTP ${r.status}`);
         return r.arrayBuffer();
       }),

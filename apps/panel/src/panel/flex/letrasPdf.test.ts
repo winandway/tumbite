@@ -12,8 +12,12 @@ import { pdfManifiesto } from './pdfManifiesto';
  * salía «??? Phone cases» en la etiqueta 4 × 6.
  */
 const china: BytesLetraChina = {
-  normal: readFileSync(new URL('../../../public/fuentes/noto-sans-sc-400.ttf', import.meta.url)),
-  negrita: readFileSync(new URL('../../../public/fuentes/noto-sans-sc-700.ttf', import.meta.url)),
+  normal: readFileSync(
+    new URL('../../../../../docs/letras-flex/noto-sans-sc-400.ttf', import.meta.url),
+  ),
+  negrita: readFileSync(
+    new URL('../../../../../docs/letras-flex/noto-sans-sc-700.ttf', import.meta.url),
+  ),
 };
 
 /** Los nombres de las letras que lleva el PDF. */
