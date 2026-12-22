@@ -1,6 +1,11 @@
 {
   "cliente": {
-    "associatedDomains": ["applinks:divoox.com", "applinks:staging.tumbite.com"],
+    "associatedDomains": [
+      "applinks:divoox.com",
+      "webcredentials:divoox.com",
+      "applinks:staging.tumbite.com",
+      "webcredentials:staging.tumbite.com"
+    ],
     "intentFilters": [
       {
         "action": "VIEW",
@@ -82,7 +87,12 @@
     ]
   },
   "repartidor": {
-    "associatedDomains": ["applinks:divoox.com", "applinks:staging.tumbite.com"],
+    "associatedDomains": [
+      "applinks:divoox.com",
+      "webcredentials:divoox.com",
+      "applinks:staging.tumbite.com",
+      "webcredentials:staging.tumbite.com"
+    ],
     "intentFilters": [
       {
         "action": "VIEW",
@@ -124,7 +134,12 @@
     ]
   },
   "restaurante": {
-    "associatedDomains": ["applinks:divoox.com", "applinks:staging.tumbite.com"],
+    "associatedDomains": [
+      "applinks:divoox.com",
+      "webcredentials:divoox.com",
+      "applinks:staging.tumbite.com",
+      "webcredentials:staging.tumbite.com"
+    ],
     "intentFilters": [
       {
         "action": "VIEW",

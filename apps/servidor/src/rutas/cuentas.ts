@@ -1511,7 +1511,10 @@ cuentas.post('/entrar/verificar', async (c) => {
         .bind(fila.id, e164 ?? elegida.telefono ?? '', r.canal),
     ]);
   const rolSesion: Usuario['rol'] = fila.rol;
-  if (rolSesion === 'repartidor') {
+  // C-REPARTIDOR-UN-TELEFONO: entrar en Driver (o en la web) cierra el teléfono anterior.
+  // C-SESION-SOBREVIVE-ACTUALIZACION (21 dic 2026): entrar con el celular en OTRA app (la de
+  // clientes) no es «otro teléfono»: antes sacaba al conductor de Driver en su mismo teléfono.
+  if (rolSesion === 'repartidor' && (papelApp === null || papelApp === 'repartidor')) {
     await cerrarSesionesDeConductor(db, fila.id);
     await unirLineaQueEspera(db, fila.id).catch((e: unknown) =>
       console.error('entrar con celular: equipo del líder', e),

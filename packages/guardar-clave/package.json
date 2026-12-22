@@ -1,0 +1,11 @@
+{
+  "name": "@tumbite/guardar-clave",
+  "version": "0.1.0",
+  "private": true,
+  "description": "C-SESION-SOBREVIVE-ACTUALIZACION: al entrar bien, Android ofrece «¿Guardar contraseña?» (AutofillManager.commit).",
+  "main": "index.ts",
+  "types": "index.ts",
+  "peerDependencies": {
+    "expo": "*"
+  }
+}
