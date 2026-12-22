@@ -226,6 +226,11 @@ try {
         console.error((await s.evaluate(() => document.body.innerText)).slice(0, 1500));
         throw e;
       });
+    // Cada idioma muestra solo SU empresa de ejemplo (C-CAPTURAS-POR-IDIOMA).
+    await s.locator('input[type="search"]').fill(T.alta.empresa.nombre);
+    await espera(800);
+    const otra = idioma === 'es' ? L.en.alta.empresa.nombre : L.es.alta.empresa.nombre;
+    if (await s.getByText(otra).count()) fallos.push(`${idioma}: la lista muestra ${otra}`);
     if (!(await s.getByRole('heading', { name: T.lista }).count()))
       fallos.push(`${idioma}: no sale el título «${T.lista}»`);
     await mirar('lista');
