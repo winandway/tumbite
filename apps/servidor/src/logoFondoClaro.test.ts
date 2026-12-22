@@ -105,7 +105,7 @@ describe('C-LOGO-FONDO-CLARO: el logo de letras blancas solo va sobre fondo oscu
   };
 
   it('ningún otro archivo usa el logo ni la palabra para fondo oscuro', () => {
-    const usos = ['apps/panel/src', 'apps/servidor/src']
+    const usos = ['apps/panel/src', 'apps/flex/src', 'apps/servidor/src']
       .flatMap(archivos)
       .filter((r) => /divoox-(logo|palabra)-oscuro\.svg/.test(readFileSync(raiz(r), 'utf8')));
     expect(usos.sort()).toEqual(Object.keys(PERMITIDOS).sort());

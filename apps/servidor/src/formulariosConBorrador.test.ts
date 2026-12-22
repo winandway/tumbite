@@ -18,7 +18,9 @@ function archivos(dir: string): string[] {
 
 describe('todos los formularios guardan lo escrito', () => {
   it('cada <form> del panel usa useBorrador', () => {
-    const sinBorrador = archivos(PANEL).filter((f) => {
+    // C-DOMINIO-DIVISIONES: también el panel de empresas de Divoox Flex, que vive aparte.
+    const FLEX = join(__dirname, '..', '..', 'flex', 'src');
+    const sinBorrador = [...archivos(PANEL), ...archivos(FLEX)].filter((f) => {
       const codigo = readFileSync(f, 'utf8');
       return codigo.includes('<form') && !codigo.includes('useBorrador');
     });

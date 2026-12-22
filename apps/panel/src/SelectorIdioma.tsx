@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef, useState } from 'react';
-import { IDIOMAS, type Idioma } from '@tumbite/compartido';
+import { IDIOMAS, type Idioma, type IdiomaFlex, enIdiomaFlex } from '@tumbite/compartido';
 
 /**
  * Selector de idioma estilo Amazon (pedido de Richard, regla global):
@@ -7,19 +7,41 @@ import { IDIOMAS, type Idioma } from '@tumbite/compartido';
  * y las opciones con círculo de selección, separadas por una línea.
  * El español lleva la bandera de España; el inglés, la de EE.UU.
  */
-const TITULO: Record<Idioma, string> = { es: 'Cambiar idioma', en: 'Change language' };
+const TITULO: Record<IdiomaFlex, string> = {
+  es: 'Cambiar idioma',
+  en: 'Change language',
+  zh: '切换语言',
+};
 
-export function SelectorIdioma({
+type OpcionIdioma<I extends IdiomaFlex> = { codigo: I; bandera: string; etiqueta: string };
+
+/** Las dos opciones de siempre (inglés arriba, español abajo), para todo el sitio. */
+const DOS_IDIOMAS: readonly OpcionIdioma<Idioma>[] = [...IDIOMAS].reverse().map((i) => ({
+  codigo: i.codigo,
+  bandera: i.bandera,
+  etiqueta: `${i.codigo === 'en' ? 'English' : 'español'} - ${i.codigo.toUpperCase()}`,
+}));
+
+/**
+ * C-FLEX-IDIOMA-CHINO: `opciones` deja que el panel de empresas de Divoox Flex ofrezca un tercer idioma
+ * (IDIOMAS_FLEX, con el chino). Sin `opciones`, el selector se ve y se comporta como siempre.
+ */
+export function SelectorIdioma<I extends IdiomaFlex = Idioma>({
   idioma,
   cambiar,
+  opciones,
 }: {
-  idioma: Idioma;
-  cambiar: (i: Idioma) => void;
+  idioma: I;
+  cambiar: (i: I) => void;
+  opciones?: readonly OpcionIdioma<I>[];
 }) {
   const [abierto, setAbierto] = useState(false);
   const caja = useRef<HTMLDivElement>(null);
   const id = useId();
-  const actual = IDIOMAS.find((i) => i.codigo === idioma) ?? IDIOMAS[0];
+  // Sin opciones, `I` es el `Idioma` de dos (su valor por defecto): las dos de siempre.
+  const lista = opciones ?? (DOS_IDIOMAS as readonly OpcionIdioma<I>[]);
+  const actual = lista.find((i) => i.codigo === idioma) ?? lista[0];
+  const titulo = enIdiomaFlex(TITULO, idioma);
 
   useEffect(() => {
     if (!abierto) return;
@@ -46,25 +68,20 @@ export function SelectorIdioma({
         aria-expanded={abierto}
         aria-controls={id}
         // C-ACCESIBILIDAD-WEB: el nombre empieza por lo que se ve («EN»), como pide WCAG 2.5.3.
-        aria-label={`${actual.codigo.toUpperCase()} · ${TITULO[idioma === 'en' ? 'en' : 'es']}`}
+        aria-label={`${actual?.codigo.toUpperCase() ?? ''} · ${titulo}`}
         onClick={() => setAbierto((a) => !a)}
       >
-        <span aria-hidden="true">{actual.bandera}</span> {actual.codigo.toUpperCase()}{' '}
+        <span aria-hidden="true">{actual?.bandera}</span> {actual?.codigo.toUpperCase()}{' '}
         <span className="flechita" aria-hidden="true">
           ▾
         </span>
       </button>
       {abierto && (
-        <div
-          id={id}
-          className="selector-idioma-caja"
-          role="dialog"
-          aria-label={TITULO[idioma === 'en' ? 'en' : 'es']}
-        >
+        <div id={id} className="selector-idioma-caja" role="dialog" aria-label={titulo}>
           <span className="selector-idioma-pico" aria-hidden="true" />
-          <p className="selector-idioma-titulo">{TITULO[idioma === 'en' ? 'en' : 'es']}</p>
-          <div role="radiogroup" aria-label={TITULO[idioma === 'en' ? 'en' : 'es']}>
-            {[...IDIOMAS].reverse().map((i, n) => (
+          <p className="selector-idioma-titulo">{titulo}</p>
+          <div role="radiogroup" aria-label={titulo}>
+            {lista.map((i, n) => (
               <label key={i.codigo} className={n > 0 ? 'con-linea' : undefined}>
                 <input
                   type="radio"
@@ -75,8 +92,7 @@ export function SelectorIdioma({
                     setAbierto(false);
                   }}
                 />
-                <span aria-hidden="true">{i.bandera}</span>{' '}
-                {i.codigo === 'en' ? 'English' : 'español'} - {i.codigo.toUpperCase()}
+                <span aria-hidden="true">{i.bandera}</span> {i.etiqueta}
               </label>
             ))}
           </div>

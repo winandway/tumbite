@@ -1,5 +1,6 @@
 export * from './marca';
 export * from './idiomas';
+export * from './idiomasFlex';
 export * from './dinero';
 export * from './movimientos';
 export * from './esquemas';
@@ -221,3 +222,4 @@ export * from './ambulancia';
 export * from './precarga';
 // C-LLEGUE-LEJOS-HONESTO: el radio de «Llegué» lejos y el texto de una distancia corta.
 export * from './llegadaLejos';
+export * from './divisiones';

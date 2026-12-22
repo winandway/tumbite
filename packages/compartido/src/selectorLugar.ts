@@ -17,7 +17,7 @@ import {
   type LugarCuenta,
   type PaisConCatalogo,
 } from './lugarCuenta';
-import type { Idioma } from './idiomas';
+import type { IdiomaFlex } from './idiomasFlex';
 
 /**
  * C-REGISTRO-TODO-EL-PAIS (25 nov 2026) — Venezuela y Estados Unidos.
@@ -135,7 +135,57 @@ const EN: typeof ES = {
   tuCiudad: 'Your city',
 };
 
-export const textosSelectorLugar = (idioma: Idioma) => (idioma === 'en' ? EN : ES);
+/** C-FLEX-IDIOMA-CHINO: el chino, para el acceso del panel de empresas de Divoox Flex. */
+const ZH: typeof ES = {
+  etiqueta: '所在城市',
+  ayuda: '您所在的城市或城镇。',
+  elegir: '选择城市',
+  cambiar: '更改',
+  usarUbicacion: '使用我的位置',
+  buscandoUbicacion: '正在定位您的城市…',
+  sinUbicacion: '无法根据您的位置找到所在城市，请在下方选择。',
+  tituloPais: '选择国家/地区',
+  otroPais: '其他国家/地区',
+  otroPaisAyuda: '我们将根据您的位置确定所在城市。',
+  tituloEstado: '选择州/省',
+  tituloCiudad: '选择城市或城镇',
+  tituloMunicipioVE: '选择市镇',
+  tituloMunicipioUS: '选择县',
+  buscarTodo: '输入城市名称',
+  buscarEn: (estado: string) => `在 ${estado} 中搜索`,
+  buscarMunicipio: '搜索市镇',
+  buscarCondado: '搜索县',
+  oEligeEstado: '或选择州/省',
+  masPobladas: '主要城市',
+  noEncuentroVE: '找不到您的城镇？请选择所在市镇',
+  noEncuentroUS: '找不到您的城镇？请选择所在县',
+  quedarasEn: (ciudad: string) => `将为您设置为主要城市 ${ciudad}。`,
+  sinResultados: (q: string) => `未找到“${q}”。请检查拼写，或先选择州/省再搜索。`,
+  sinResultadosEstado: (q: string) =>
+    `该州/省内未找到“${q}”。请检查拼写，或在下方选择所在县/市镇。`,
+  cargando: '加载中…',
+  fallo: '列表加载失败，请检查网络连接。',
+  reintentar: '重试',
+  volver: '返回',
+  cerrar: '关闭',
+  municipio: '市镇',
+  condado: '县',
+  faltaLugar: '请选择您所在的城市。',
+  credito: '地点数据：GeoNames（CC BY 4.0）',
+  enEsperaConductor: '您的账户已创建。您所在的城市暂未开通行程服务，开通后我们会第一时间通知您。',
+  enEsperaCliente: '您的账户已创建。您所在的城市暂未开通服务，开通后我们会第一时间通知您。',
+  sigueSubiendo: '在此期间，您可以先上传照片和证件。',
+  preguntaTitulo: '您在哪个城市？',
+  preguntaAyuda: '选择所在城市即可完成账户设置，已上传的内容不会丢失。',
+  ahoraNo: '暂不',
+  entendido: '知道了',
+  guardando: '保存中…',
+  noSeGuardo: '保存失败，请检查网络连接后重试。',
+  tuCiudad: '您的城市',
+};
+
+export const textosSelectorLugar = (idioma: IdiomaFlex) =>
+  idioma === 'zh' ? ZH : idioma === 'en' ? EN : ES;
 
 /** «Michigan (MI)» en EE. UU.; «Zulia» en Venezuela. */
 export function estadoEscrito(pais: PaisConCatalogo, e: EstadoDelPais): string {

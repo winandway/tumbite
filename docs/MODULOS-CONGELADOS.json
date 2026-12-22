@@ -456,7 +456,8 @@
       "rutas": [
         "apps/servidor/src/flex/**",
         "apps/servidor/src/rutas/envios*.ts",
-        "apps/panel/src/panel/flex/**",
+        "apps/flex/**",
+        "scripts/flex/**",
         "apps/repartidor/src/flex/**",
         "apps/panel/src/sitio/Flex.tsx",
         "packages/compartido/src/flex*.ts"

@@ -21,7 +21,7 @@ export function barraLigera(pagina) {
     /<details><summary>([\s\S]*?)<\/summary>([\s\S]*?)<\/details>/g,
     (_todo, titulo, guias) => {
       // La dirección de la sección sale de su primera guía: /docs/<sección>/<guía> o /es/docs/…
-      const m = /<a href="((?:\/es)?\/docs\/[a-z-]+)\/[a-z0-9-]+"/.exec(guias);
+      const m = /<a href="((?:\/(?:es|zh))?\/docs\/[a-z-]+)\/[a-z0-9-]+"/.exec(guias);
       if (!m)
         throw new Error(
           `barra ligera: una sección de la barra no tiene guías reconocibles (${titulo.replace(/<[^>]+>/g, '').trim()})`,

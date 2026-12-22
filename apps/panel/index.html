@@ -12,12 +12,47 @@
     <meta name="theme-color" content="#F20D20" />
     <link rel="icon" href="/favicon.ico" sizes="any" />
     <link rel="icon" type="image/png" href="/icono.png" />
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link
-      href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600&family=Poppins:wght@600;700;800;900&display=swap"
-      rel="stylesheet"
-    />
+    <!-- C-LETRAS-PROPIAS (21 dic 2026): Poppins y Montserrat se sirven desde divoox.com (sin Google
+         Fonts, que en China tarda o no abre). Licencia SIL OFL 1.1. -->
+    <link rel="preload" href="/letras/montserrat.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="/letras/poppins-700.woff2" as="font" type="font/woff2" crossorigin />
+    <style>
+      @font-face {
+        font-family: Montserrat;
+        font-style: normal;
+        font-weight: 400 700;
+        font-display: swap;
+        src: url(/letras/montserrat.woff2) format('woff2');
+      }
+      @font-face {
+        font-family: Poppins;
+        font-style: normal;
+        font-weight: 600;
+        font-display: swap;
+        src: url(/letras/poppins-600.woff2) format('woff2');
+      }
+      @font-face {
+        font-family: Poppins;
+        font-style: normal;
+        font-weight: 700;
+        font-display: swap;
+        src: url(/letras/poppins-700.woff2) format('woff2');
+      }
+      @font-face {
+        font-family: Poppins;
+        font-style: normal;
+        font-weight: 800;
+        font-display: swap;
+        src: url(/letras/poppins-800.woff2) format('woff2');
+      }
+      @font-face {
+        font-family: Poppins;
+        font-style: normal;
+        font-weight: 900;
+        font-display: swap;
+        src: url(/letras/poppins-900.woff2) format('woff2');
+      }
+    </style>
     <title>Divoox · Rides, delivery and food in one app</title>
     <link rel="canonical" href="https://divoox.com/" />
     <meta property="og:type" content="website" />

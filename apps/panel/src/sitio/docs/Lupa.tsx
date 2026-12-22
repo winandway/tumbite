@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react';
-import type { Idioma } from '@tumbite/compartido';
+import type { IdiomaFlex } from '@tumbite/compartido';
 import { Icono } from '../Icono';
 import type { Captura } from './guias';
 
@@ -8,9 +8,11 @@ import type { Captura } from './guias';
  * una guía es un botón: al tocarlo se abre en grande, con zoom, en el visor de `lupaVisor.ts`
  * (que solo se baja en ese momento). Una sola pieza para todas las capturas de Docs.
  */
-export function CapturasConLupa({ capturas, idioma }: { capturas: Captura[]; idioma: Idioma }) {
+export function CapturasConLupa({ capturas, idioma }: { capturas: Captura[]; idioma: IdiomaFlex }) {
   const caja = useRef<HTMLDivElement>(null);
-  const ampliar = idioma === 'es' ? 'Ampliar la imagen' : 'Enlarge image';
+  // C-FLEX-DOCS-CHINO: también en chino, en las guías de Divoox Flex.
+  const ampliar =
+    idioma === 'es' ? 'Ampliar la imagen' : idioma === 'zh' ? '放大图片' : 'Enlarge image';
   // Un solo visor a la vez (un doble toque mientras baja no abre dos), y se cierra si la guía se va.
   const abriendo = useRef(false);
   const visor = useRef<{ destroy: () => void } | null>(null);

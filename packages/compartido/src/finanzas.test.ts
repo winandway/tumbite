@@ -7,6 +7,8 @@ import {
   desgloseServicioLogistico,
   elegirPolitica,
   esquemaRegla,
+  REGLAS_FLEX_EMPRESA,
+  reglaPermitida,
   tarifaUnitaria,
 } from './finanzas';
 
@@ -62,6 +64,15 @@ describe('C-FIN-POLITICAS · elegir la política que rige', () => {
     expect(elegirPolitica([{ ...base, activa: false }], ctx)).toBeNull();
     expect(elegirPolitica([{ ...base, vigenteDesde: '2026-11-01 00:00:00' }], ctx)).toBeNull();
     expect(elegirPolitica([{ ...base, vigenteHasta: '2026-10-27 12:00:00' }], ctx)).toBeNull();
+  });
+
+  it('C-FLEX-COBRO-POR-ENTREGADO: a la empresa de Flex solo se le ofrece cobrar por paquete entregado', () => {
+    expect([...REGLAS_FLEX_EMPRESA]).toEqual(['por_paquete', 'exenta']);
+    for (const tipo of ['por_ruta', 'porcentaje', 'volumen'] as const)
+      expect(reglaPermitida('flex', 'empresa', tipo)).toBe(false);
+    expect(reglaPermitida('flex', 'empresa', 'por_paquete')).toBe(true);
+    expect(reglaPermitida('flex', 'conductor', 'porcentaje')).toBe(true);
+    expect(reglaPermitida('ride', 'conductor', 'porcentaje')).toBe(true);
   });
 
   it('una promoción con más prioridad manda dentro de su ventana y después vuelve la normal', () => {

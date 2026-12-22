@@ -43,6 +43,8 @@ describe('C-IA-SIN-MARCA · la gente no lee la marca del proveedor de IA', () =>
   it('ningún archivo del producto nombra una marca de IA en un texto (Gemini, OpenAI, ChatGPT, Anthropic, Claude)', () => {
     const CARPETAS = [
       'apps/panel/src',
+      // C-DOMINIO-DIVISIONES: el panel de empresas de Divoox Flex vive aparte.
+      'apps/flex/src',
       'apps/repartidor/src',
       'apps/cliente/src',
       'apps/restaurante/src',

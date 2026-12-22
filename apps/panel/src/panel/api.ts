@@ -2,6 +2,9 @@ import { crearApi } from '@tumbite/compartido';
 import { crearCeldasPanel } from './celdasPanel';
 
 /** El panel vive en el mismo sitio que el servidor: la sesión viaja en una cookie segura. */
+/** De dónde se piden los datos: el mismo sitio (el panel aparte de Flex pone aquí divoox.com). */
+export const BASE_DATOS = '';
+
 export const api = crearApi({
   base: '',
   // El idioma que se está viendo: en las páginas públicas lo decide la dirección (/es o no).

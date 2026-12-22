@@ -1,4 +1,4 @@
-import type { Idioma } from '@tumbite/compartido';
+import type { IdiomaFlex } from '@tumbite/compartido';
 
 const es = {
   entrar: 'Entrar',
@@ -88,6 +88,7 @@ const es = {
     restaurants: 'Comercios',
     money: 'Dinero',
     flexfinance: 'Flex · Dinero',
+    'flex-businesses': 'Empresas Flex',
     'gift-codes': 'Regalos Divoox',
     'driver-balance': 'Saldo de conductores',
     'customer-balance': 'Saldo de clientes',
@@ -222,6 +223,7 @@ const en: T = {
     restaurants: 'Merchants',
     money: 'Money',
     flexfinance: 'Flex · Money',
+    'flex-businesses': 'Flex businesses',
     'gift-codes': 'Divoox gifts',
     'driver-balance': 'Driver balances',
     'customer-balance': 'Customer balances',
@@ -263,4 +265,49 @@ const en: T = {
   pronto: 'This section is coming in the next step.',
 };
 
-export const TEXTOS_PANEL: Record<Idioma, T> = { es, en };
+/**
+ * C-FLEX-IDIOMA-CHINO (22 dic 2026): el chino solo lo usa el panel de empresas de Divoox Flex. Lleva en
+ * chino todo lo que se ve allí (entrar, crear la cuenta de la empresa, cargando); lo que solo existe en
+ * los paneles de comercio y del equipo queda en inglés, porque nunca se muestra en chino.
+ */
+const zh: T = {
+  ...en,
+  entrar: '登录',
+  tituloEntrar: '登录商户控制台',
+  correoInvalido: '请输入邮箱，例如 name@company.com。',
+  registrarse: '创建商户账户',
+  empresa: {
+    tituloEntrar: '登录 Divoox Flex',
+    registrarse: '创建企业账户',
+    noTengo: '您的企业还未使用 Divoox Flex？立即创建账户',
+  },
+  aceptas: '我已阅读并同意',
+  faltaAceptar: '请勾选同意使用条款和隐私政策。',
+  terminos: '使用条款',
+  terminosRestaurantes: '商户条款',
+  yLa: '和',
+  privacidad: '隐私政策',
+  yaTengo: '已有账户？立即登录',
+  noTengo: '您的商户还未入驻 Divoox？立即创建账户',
+  nombre: '姓名',
+  correo: '邮箱',
+  clave: '密码',
+  telefono: '手机号码',
+  verClave: '显示密码',
+  ocultarClave: '隐藏密码',
+  recuperado: '已为您恢复之前填写的内容。',
+  empezarDeNuevo: '重新填写',
+  enviando: '请稍候…',
+  olvide: '忘记密码？',
+  salir: '退出登录',
+  configuracion: '账户设置',
+  hola: '您好',
+  cargando: '加载中…',
+  flex: 'Divoox Flex（企业）',
+  flexNombre: 'Divoox Flex',
+  flexLema: '企业物流服务',
+  noExiste: '该页面不存在。',
+  alInicio: '← 返回首页',
+};
+
+export const TEXTOS_PANEL: Record<IdiomaFlex, T> = { es, en, zh };

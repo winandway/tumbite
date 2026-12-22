@@ -5572,5 +5572,65 @@ export const COLUMNAS_DEL_ESQUEMA: Record<string, readonly string[]> = {
     "direccion",
     "nota",
     "creado_en"
+  ],
+  "empresa_invitaciones_dueno": [
+    "id",
+    "empresa_id",
+    "correo",
+    "nombre",
+    "motivo",
+    "idioma",
+    "token_hash",
+    "expira_en",
+    "estado",
+    "emisor_id",
+    "aceptada_por",
+    "aceptada_en",
+    "revocada_en",
+    "creado_en"
+  ],
+  "flex_manifiestos": [
+    "id",
+    "empresa_id",
+    "tipo",
+    "centro_origen_id",
+    "centro_destino_id",
+    "nombre",
+    "referencia_carga",
+    "transportista",
+    "bultos",
+    "estado",
+    "enviado_en",
+    "recibido_en",
+    "creado_por",
+    "creado_en",
+    "actualizado_en"
+  ],
+  "flex_manifiesto_paquetes": [
+    "manifiesto_id",
+    "paquete_id",
+    "empresa_id",
+    "bulto",
+    "recibido_en",
+    "recibido_por",
+    "agregado_en"
+  ],
+  "flex_manifiesto_sobrantes": [
+    "manifiesto_id",
+    "codigo",
+    "paquete_id",
+    "escaneado_en",
+    "escaneado_por"
+  ],
+  "flex_bloques_abiertos": [
+    "ruta_id",
+    "empresa_id",
+    "centro_id",
+    "estado",
+    "publicado_por",
+    "publicado_en",
+    "conductor_id",
+    "tomado_en",
+    "clave"
   ]
 };

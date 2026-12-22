@@ -20,6 +20,7 @@ import { finanzasAdmin } from './finanzas/rutasAdmin';
 import { comidaQuienPaga } from './finanzas/comidaQuienPaga';
 import { controlDual } from './finanzas/controlDual';
 import { flexRecargasLocalesAdmin } from './flex/recargasLocales';
+import { flexAltaAdmin } from './flex/altaEmpresa';
 import { saludBilleteras } from './finanzas/reloj';
 import {
   blindarStripeEnPruebas,
@@ -30,9 +31,11 @@ import {
 import { saludRetiros } from './retiros';
 import { Hono } from 'hono';
 import { cors } from 'hono/cors';
+import { origenDeDivision } from '@tumbite/compartido';
 import {
   CORREOS_SOPORTE,
   MARCA,
+  destinoEnDivision,
   direccionNueva,
   direccionRetirada,
   enlaceCortoDocs,
@@ -333,6 +336,10 @@ app.use('*', async (c, next) => {
   const url = new URL(c.req.url);
   const destino = redireccionDominio(url, c.req.method);
   if (destino) return c.redirect(destino, 301);
+  // C-DOMINIO-DIVISIONES: el panel de Flex es un sitio aparte; si flex.divoox.com llega a este sitio,
+  // cada página va a la misma dirección en divoox.com (302).
+  const enDivision = destinoEnDivision(url, c.req.method);
+  if (enDivision) return c.redirect(enDivision, 302);
   await next();
   // C-TUMBITE-REDIRIGE: lo que sigue respondiendo en tumbite.com (la API, los avisos, la
   // verificación) no entra en Google: solo divoox.com se indexa.
@@ -473,11 +480,24 @@ app.use('*', async (c, next) => {
 });
 // Las apps nativas no mandan «Origin». Esto solo abre la puerta a la vista web de las apps en la
 // computadora del programador. Nunca se abre a sitios ajenos.
+// C-DOMINIO-DIVISIONES (22 dic 2026): y al sitio aparte del panel de empresas de Divoox Flex
+// (flex.divoox.com), solo si su variable FLEX_SITIO_URL está puesta y es un subdominio conocido.
 app.use(
   '/datos/*',
   cors({
-    origin: (origen) => (/^http:\/\/localhost:(8081|8082|8083)$/.test(origen) ? origen : null),
-    allowHeaders: ['content-type', 'authorization', 'cf-turnstile-response', 'x-idioma'],
+    origin: (origen, c) => {
+      if (/^http:\/\/localhost:(8081|8082|8083)$/.test(origen)) return origen;
+      const flex = origenDeDivision((c.env as Env | undefined)?.FLEX_SITIO_URL);
+      return flex && origen === flex ? origen : null;
+    },
+    allowHeaders: [
+      'content-type',
+      'authorization',
+      'cf-turnstile-response',
+      'x-idioma',
+      'idempotency-key',
+      'x-divoox-celda',
+    ],
     allowMethods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE'],
     credentials: true,
   }),
@@ -1216,12 +1236,15 @@ const RUTAS_PUBLICAS = new Set([
   // C-PAGINA-ESTADO: la página pública de estado (sus datos van aparte, con su propia caché).
   '/status',
 ]);
-const esRutaPublica = (rutaConIdioma: string) => {
+export const esRutaPublica = (rutaConIdioma: string) => {
   // /es/... es la misma página pública en español (el inglés va sin prefijo).
+  // C-FLEX-DOCS-CHINO: /zh/docs/... es Docs de Divoox Flex en chino (solo Docs lleva /zh).
   const ruta =
     rutaConIdioma === '/es' || rutaConIdioma.startsWith('/es/')
       ? rutaConIdioma.slice(3) || '/'
-      : rutaConIdioma;
+      : esDocsEnChino(rutaConIdioma)
+        ? rutaConIdioma.slice(3)
+        : rutaConIdioma;
   return RUTAS_PUBLICAS.has(ruta) || /^\/(docs|country|city|food)\//.test(ruta);
 };
 // C-DOMINIO-DIVOOX: la etiqueta canónica que pone el servidor apunta a la dirección principal.
@@ -1275,13 +1298,16 @@ const PAGINA_RETIRADA = `<!doctype html><html lang="en"><head><meta charset="utf
  * compilar; si la pedida no está, se entrega la página «no encontramos esa página» (con el buscador
  * y el menú de Docs) y el estado 404, para que los buscadores no la guarden.
  */
-export const esRutaDeDocs = (ruta: string) => /^(\/es)?\/docs\/./.test(ruta);
+export const esRutaDeDocs = (ruta: string) => /^(\/es|\/zh)?\/docs\/./.test(ruta);
+/** C-FLEX-DOCS-CHINO: Docs en chino (solo las guías de Divoox Flex) vive bajo /zh/docs. */
+export const esDocsEnChino = (ruta: string) => ruta === '/zh/docs' || ruta.startsWith('/zh/docs/');
 /**
  * La portada de Docs del idioma de la dirección: es el cuerpo del 404. La app, al cargar, ve que la
  * dirección no existe y dibuja «No encontramos esa página» con el buscador (C-DOCS-404). No se
  * prearma una página aparte: el paquete va justo de peso (C-PAQUETE-TOPE).
  */
-export const portadaDeDocs = (ruta: string) => `${ruta.startsWith('/es/') ? '/es' : ''}/docs`;
+export const portadaDeDocs = (ruta: string) =>
+  `${ruta.startsWith('/es/') ? '/es' : esDocsEnChino(ruta) ? '/zh' : ''}/docs`;
 
 /** A qué raíz cae una ruta de página que no existe como archivo. */
 export function raizDeApp(ruta: string): string {
@@ -1698,6 +1724,7 @@ app.route('/datos', comidaQuienPaga);
 app.route('/datos', controlDual);
 // C-FLEX-RECARGA-LOCAL: lo del equipo bajo /datos/admin/finanzas (perfiles y bitácora del equipo).
 app.route('/datos', flexRecargasLocalesAdmin);
+app.route('/datos', flexAltaAdmin);
 app.route('/datos', excepcionesConciliacion);
 // Divoox Rewards · Fase 2: lectura del modo sombra (solo admin y solo en pruebas).
 app.route('/datos', rewardsSombra);

@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react';
-import type { Idioma } from '@tumbite/compartido';
+import type { IdiomaFlex } from '@tumbite/compartido';
 
 type TurnstileGlobal = {
   render: (
@@ -34,7 +34,7 @@ export function reiniciarTurnstile() {
  * pinta el widget y deja el pase en `window.tumbitePase`, que `api.ts` manda en la cabecera
  * `cf-turnstile-response`. Sin clave del sitio (desde /datos/publico) no se pinta nada.
  */
-export function Turnstile({ sitio, idioma }: { sitio: string; idioma: Idioma }) {
+export function Turnstile({ sitio, idioma }: { sitio: string; idioma: IdiomaFlex }) {
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (!sitio || !ref.current) return;
@@ -44,7 +44,8 @@ export function Turnstile({ sitio, idioma }: { sitio: string; idioma: Idioma }) 
       if (!w.turnstile || !el.isConnected || el.childElementCount) return;
       idWidget = w.turnstile.render(el, {
         sitekey: sitio,
-        language: idioma,
+        // C-FLEX-IDIOMA-CHINO: el escudo también habla chino simplificado.
+        language: idioma === 'zh' ? 'zh-cn' : idioma,
         callback: (pase) => {
           w.tumbitePase = pase;
         },

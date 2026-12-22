@@ -154,6 +154,8 @@ export const SMS_A_TERCEROS: ReadonlySet<string> = new Set([
   // C-VIAJE-TERCERO: la persona para quien otro pidió el viaje (quien pide da su número a propósito).
   'viaje_tercero',
   'flex_invitacion',
+  // C-FLEX-UBICACION-LOTE: «confirma dónde recibes» a quien recibe el paquete (lo da la empresa).
+  'flex_ubicacion',
   'flex_invitar_conductor',
 ]);
 export const smsSinConsentimientoDelTitular = (tipo: string) =>

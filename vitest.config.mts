@@ -71,7 +71,8 @@ export default defineConfig({
       {
         test: {
           name: 'panel',
-          include: ['apps/panel/src/**/*.test.{ts,tsx}'],
+          // C-DOMINIO-DIVISIONES: el panel de empresas de Divoox Flex (apps/flex) usa las mismas piezas.
+          include: ['apps/panel/src/**/*.test.{ts,tsx}', 'apps/flex/src/**/*.test.{ts,tsx}', 'apps/flex/sitio/**/*.test.ts'],
           environment: 'jsdom',
           setupFiles: ['./vitest.setup.ts'],
           // C-PRUEBAS-TIEMPO-NUBE (12 dic 2026): el mismo tope que el servidor. Las pantallas con muchas
@@ -95,6 +96,8 @@ export default defineConfig({
             'scripts/tiendas/**/*.test.mjs',
             // C-GANCHOS-CENTRALES y C-CANDADOS-UN-ARCHIVO: las herramientas de la sesión DevEx.
             'scripts/devex/**/*.test.mjs',
+            // C-DOMINIO-DIVISIONES: el revisor del paquete del panel de empresas.
+            'scripts/flex/**/*.test.mjs',
           ],
           environment: 'node',
         },
@@ -114,6 +117,8 @@ export default defineConfig({
         'packages/compartido/src/**',
         'apps/servidor/src/**',
         'apps/panel/src/**',
+        'apps/flex/src/**',
+        'apps/flex/sitio/**',
         'apps/tiempo-real/src/**',
         'apps/verificador/src/**',
       ],
@@ -121,6 +126,7 @@ export default defineConfig({
         '**/*.test.*',
         '**/index.ts',
         'apps/panel/src/main.tsx',
+        'apps/flex/src/main.tsx',
         'apps/tiempo-real/src/pruebas.ts',
       ],
       // Umbral global de la casa. Lo que toca dinero se exige al 90 %.

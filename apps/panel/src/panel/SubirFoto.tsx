@@ -2,9 +2,9 @@ import { BotonCamara } from './camara';
 import { useId, useRef, useState } from 'react';
 import {
   ErrorApi,
-  type Idioma,
+  type IdiomaFlex,
   TAMANOS_FOTO,
-  enIdioma,
+  enIdiomaFlex,
   idDeFoto,
   medidasReducidas,
 } from '@tumbite/compartido';
@@ -31,6 +31,16 @@ const T = {
     noEsFoto: 'That file isn’t a photo. Use JPG, PNG, or WebP.',
     ayuda: 'A clear, well-lit photo sells more. We shrink it for you so it loads fast.',
   },
+  // C-FLEX-IDIOMA-CHINO: el panel de empresas de Divoox Flex.
+  zh: {
+    subir: '从文件上传',
+    cambiar: '更换照片',
+    quitar: '移除照片',
+    subiendo: '上传中…',
+    opciones: '照片选项',
+    noEsFoto: '该文件不是照片，请使用 JPG、PNG 或 WebP 格式。',
+    ayuda: '清晰、光线充足的照片更有说服力。我们会自动压缩，确保快速加载。',
+  },
 };
 
 const LADO_MAX = 1200;
@@ -44,15 +54,22 @@ export class FotoIlegible extends Error {}
 export const AVISO_FOTO_ILEGIBLE = {
   es: 'No pudimos abrir esa foto. Si es HEIC (el formato del iPhone), mándala en JPG: en el iPhone, Ajustes → Cámara → Formatos → Más compatible.',
   en: 'We couldn’t open that photo. If it’s HEIC (the iPhone format), send it as JPG: on the iPhone, Settings → Camera → Formats → Most Compatible.',
+  zh: '无法打开这张照片。如果是 HEIC 格式（iPhone 默认格式），请改用 JPG：在 iPhone 上前往“设置 → 相机 → 格式 → 兼容性最佳”。',
 };
 const ES_HEIC = (a: File) => /^image\/hei[cf]/.test(a.type) || /\.hei[cf]$/i.test(a.name);
 
 /** El mensaje para la persona: el aviso de la foto ilegible, el del servidor o uno genérico. */
-export function mensajeDeFoto(x: unknown, idioma: Idioma): string {
-  if (x instanceof FotoIlegible)
-    return idioma === 'en' ? AVISO_FOTO_ILEGIBLE.en : AVISO_FOTO_ILEGIBLE.es;
+export function mensajeDeFoto(x: unknown, idioma: IdiomaFlex): string {
+  if (x instanceof FotoIlegible) return enIdiomaFlex(AVISO_FOTO_ILEGIBLE, idioma);
   if (x instanceof ErrorApi) return x.message;
-  return idioma === 'en' ? 'The photo couldn’t be uploaded.' : 'No se pudo subir la foto.';
+  return enIdiomaFlex(
+    {
+      es: 'No se pudo subir la foto.',
+      en: 'The photo couldn’t be uploaded.',
+      zh: '照片上传失败。',
+    },
+    idioma,
+  );
 }
 
 /** Abre la foto en el navegador; si no puede (HEIC en Chrome, archivo dañado), FotoIlegible. */
@@ -133,10 +150,10 @@ export function SubirFoto({
   etiqueta: string;
   valor: string;
   cambiar: (url: string) => void;
-  idioma: Idioma;
+  idioma: IdiomaFlex;
   formato?: 'ancho' | 'cuadrado';
 }) {
-  const t = enIdioma(T, idioma);
+  const t = enIdiomaFlex(T, idioma);
   const id = useId();
   const entrada = useRef<HTMLInputElement>(null);
   const [subiendo, setSubiendo] = useState(false);

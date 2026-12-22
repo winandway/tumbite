@@ -131,6 +131,11 @@ export const esquemaEnv = z.object({
   EXIGIR_REPARTIDOR_AL_PEDIR: z.string().optional(),
   /** Dirección pública del sitio, para las vueltas desde Stripe. */
   SITIO_URL: z.url().optional(),
+  /**
+   * C-DOMINIO-DIVISIONES: dirección del sitio aparte del panel de Divoox Flex (https://flex.divoox.com).
+   * Vacía: las invitaciones al panel van a divoox.com/panel/business. Ponerla enciende el sitio aparte.
+   */
+  FLEX_SITIO_URL: z.string().optional(),
   /** C-FLOTA-PROPIA: «1» enciende la flota propia fuera del sitio de pruebas (decisión de Richard). */
   FLOTA_PROPIA: z.string().optional(),
   /** Twilio (SMS de respaldo y llamadas con número oculto). Sin esto, se apagan solos. */
