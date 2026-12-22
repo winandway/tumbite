@@ -35,7 +35,7 @@ async function escenario(o: { pmGerente?: boolean; pmOperador?: boolean; atiende
       "INSERT OR REPLACE INTO agentes (id, nombre, correo, zona_id, usuario_id, estado) VALUES ('ag-1', 'Mariana Ejemplo', 'ag1@ejemplo.com', ?, ?, 'activo')",
     ).bind(ZONA, gerente.id),
     m.DB.prepare(
-      "INSERT INTO gerentes_operaciones (id, agente_id, nombre, telefono, estado) VALUES ('op-1', 'ag-1', 'Loriana Ejemplo', '+584140000001', 'activo')",
+      "INSERT INTO gerentes_operaciones (id, agente_id, nombre, telefono, estado) VALUES ('op-1', 'ag-1', 'Ana Ejemplo', '+584140000001', 'activo')",
     ),
     m.DB.prepare(
       "INSERT OR REPLACE INTO agentes_ciudad (zona_id, activo, paga_en, minimo) VALUES (?, 1, 'USD', 100)",
@@ -43,7 +43,7 @@ async function escenario(o: { pmGerente?: boolean; pmOperador?: boolean; atiende
   ]);
   if (o.pmOperador)
     await m.DB.prepare(
-      "INSERT INTO operaciones_perfil (operador_id, agente_id, zona_id, pm_banco, pm_telefono, pm_documento, pm_titular) VALUES ('op-1', 'ag-1', ?, '0105', '04140000009', 'V-00000009', 'Loriana Ejemplo')",
+      "INSERT INTO operaciones_perfil (operador_id, agente_id, zona_id, pm_banco, pm_telefono, pm_documento, pm_titular) VALUES ('op-1', 'ag-1', ?, '0105', '04140000009', 'V-00000009', 'Ana Ejemplo')",
     )
       .bind(ZONA)
       .run();
@@ -90,7 +90,7 @@ describe('C-PAGO-MOVIL-QUIEN-ATIENDE', () => {
     const r = await e.recarga();
     expect(r.disponible).toBe(true);
     expect(r.receptor).toMatchObject({
-      nombre: 'Loriana Ejemplo',
+      nombre: 'Ana Ejemplo',
       pagoMovil: { banco: '0105', telefono: '04140000009', documento: 'V-00000009' },
     });
   });
