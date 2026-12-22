@@ -579,6 +579,7 @@ commit regenera este índice solo (C-CANDADOS-UN-ARCHIVO).
 - [C-FLEX-CLASIFICAR](docs/candados/C-FLEX-CLASIFICAR.md) · C-FLEX-CLASIFICAR · El lote se clasifica en grupos por corredor y bolsas seguidas de su ruta; escanear dice a qué bolsa va y cerrar la bolsa crea la ruta en orden (30 nov 2026, roadmap punto 3, encargo de Gerencia por orden de Richard) — todos los países · compartido, servidor, base, panel y Docs
 - [C-FLEX-COBRO](docs/candados/C-FLEX-COBRO.md) · C-FLEX-COBRO · Cobro contra entrega en Venezuela (28 oct 2026)
 - [C-FLEX-COLA](docs/candados/C-FLEX-COLA.md) · C-FLEX-COLA · La cola sin conexión de Flex no duplica ni da por hecho lo no confirmado
+- [C-FLEX-COMPRADOR](docs/candados/C-FLEX-COMPRADOR.md) · C-FLEX-COMPRADOR · el comprador de Divoox Flex sigue su paquete en la app de punta a punta y habla con su conductor sin números (21 dic 2026, Richard por Gerencia) — todos los países · servidor, app Divoox (Android y web), Driver, web y Docs
 - [C-FLEX-CUENTA-EMPRESA](docs/candados/C-FLEX-CUENTA-EMPRESA.md) · C-FLEX-CUENTA-EMPRESA y C-FLEX-REGISTRO-UNICO — la empresa de logística entra y se registra bien (1 nov 2026, todos los países)
 - [C-FLEX-DESLIZAR-SCROLL](docs/candados/C-FLEX-DESLIZAR-SCROLL.md) · C-FLEX-DESLIZAR-SCROLL, C-FLEX-AVISO-AL-DAR, C-FLEX-TERMINAR-A-LA-VISTA, C-FLEX-SIN-DEVOLUCIONES, C-FLEX-RUTA-EN-INICIO (31 oct 2026) — todos los países
 - [C-FLEX-DEVOLUCIONES](docs/candados/C-FLEX-DEVOLUCIONES.md) · C-FLEX-DEVOLUCIONES · La devolución se completa solo con la recepción del centro

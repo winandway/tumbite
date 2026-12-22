@@ -56,7 +56,11 @@ import {
   e,
   Modal,
   useSondeo,
+  ChatPedido,
+  TarjetaChatViaje,
 } from '@tumbite/movil';
+import { LlamadaPorApp } from '@tumbite/movil/src/LlamadaPorApp';
+import type { LlamadaAppDelViaje } from '@tumbite/movil/src/llamadaApp';
 import { SaveFormat, manipulateAsync } from 'expo-image-manipulator';
 
 /** Botón de «Mi ruta»: los secundarios van en la versión para fondo oscuro (C-FLEX-OSCURO). */
@@ -92,6 +96,10 @@ import {
 } from './piezas';
 import { TEXTOS_RUTA } from './textos';
 import { COLOR_TEXTO_DE_FONDO } from '@tumbite/movil';
+
+/** C-FLEX-COMPRADOR: lo que Driver sabe del chat y la llamada de una parada cuyo cliente tiene la app. */
+type ContactoParada = { noLeidos: number; llamada: LlamadaAppDelViaje };
+type ContactoRuta = Record<string, ContactoParada>;
 
 type Api = {
   pedir<T>(
@@ -354,9 +362,12 @@ function MiRutaContenido({
   abrirRutaId = null,
   ponerPie,
   alInicio,
+  contacto = {},
 }: {
   api: Api;
   idioma: Idioma;
+  /** C-FLEX-COMPRADOR: chat y llamada por la app de cada parada (lo lee `MiRuta`). */
+  contacto?: ContactoRuta;
   /** C-FLEX-EXCLUSIVO: al cerrar el bloque, «Volver al inicio». */
   alInicio?: () => void;
   /** Fase 3: la ruta del aviso que tocó el conductor (se abre directo). */
@@ -831,6 +842,7 @@ function MiRutaContenido({
       <DetalleParada
         key={parada.id}
         {...{ t, idioma, ruta, parada, encolar, yo, api }}
+        contacto={contacto[parada.id] ?? null}
         error={avisoError}
         cola={avisoCola}
         colaLista={cola}
@@ -1919,12 +1931,15 @@ function DetalleParada({
   irA,
   abrirPaquete,
   api,
+  contacto,
 }: {
   t: Textos;
   idioma: Idioma;
   ruta: Ruta;
   parada: Parada;
   api: Api;
+  /** C-FLEX-COMPRADOR: el cliente de esta parada tiene la app (chat y llamada sin números). */
+  contacto: ContactoParada | null;
   encolar: Encolar;
   yo: Punto | null;
   error: React.ReactNode;
@@ -1936,6 +1951,9 @@ function DetalleParada({
 }) {
   const [modo, setModo] = useState<'ver' | 'incidencia'>('ver');
   const [pestana, setPestana] = useState<'paquetes' | 'detalles' | 'cliente'>('paquetes');
+  const [verChat, setVerChat] = useState(false);
+  const nuevosCliente = contacto?.noLeidos ?? 0;
+  const primerNombre = (parada.destinatarioNombre ?? '').trim().split(/\s+/)[0] || null;
   const [prueba, setPrueba] = useState<'foto' | 'pin' | 'firma' | 'sinContacto'>('foto');
   const [foto, setFoto] = useState<string | null>(null);
   // C-FLEX-LUGAR: dónde quedó el paquete (las cinco opciones de Amazon Flex).
@@ -2251,7 +2269,13 @@ function DetalleParada({
         opciones={[
           { id: 'paquetes', texto: `${t.pestanasParada.paquetes} (${activos.length})` },
           { id: 'detalles', texto: t.pestanasParada.detalles },
-          { id: 'cliente', texto: t.pestanasParada.cliente },
+          {
+            id: 'cliente',
+            texto:
+              nuevosCliente > 0
+                ? `${t.pestanasParada.cliente} (${nuevosCliente})`
+                : t.pestanasParada.cliente,
+          },
         ]}
         activa={pestana}
         alCambiar={setPestana}
@@ -2402,10 +2426,54 @@ function DetalleParada({
           />
         </View>
       ) : null}
+      {nuevosCliente > 0 && pestana !== 'cliente' ? (
+        <Pressable
+          testID="parada-cliente-escribio"
+          accessibilityRole="button"
+          onPress={() => {
+            setPestana('cliente');
+            setVerChat(true);
+          }}
+          style={[tarjeta, { borderColor: C.logisticaAccion, backgroundColor: RESALTE }]}
+        >
+          <Text style={{ color: C.logistica, fontWeight: '800' }}>{t.clienteEscribio}</Text>
+        </Pressable>
+      ) : null}
       {pestana === 'cliente' ? (
         <View style={[tarjeta, { gap: 8 }]}>
           {parada.destinatarioNombre ? (
             <Dato etiqueta={t.recibe} valor={parada.destinatarioNombre} />
+          ) : null}
+          {/* C-FLEX-COMPRADOR: el cliente tiene la app Divoox: mensajes y llamada sin números. */}
+          {contacto ? (
+            <View testID="parada-contacto-app" style={{ gap: 8 }}>
+              <TarjetaChatViaje
+                idioma={idioma}
+                sinLeer={nuevosCliente}
+                ultimo={null}
+                abierto={verChat}
+                alTocar={() => setVerChat((x) => !x)}
+              />
+              {verChat ? (
+                <ChatPedido
+                  pedidoId={parada.id}
+                  ruta={`/datos/v1/flex/comprador/conductor/paradas/${parada.id}`}
+                  titulo={t.chatCliente}
+                  cerrado={t.chatClienteCerrado}
+                  nombreOtro={primerNombre ?? undefined}
+                />
+              ) : null}
+              {/* Solo el botón de llamar: la llamada que entra la atiende `MiRuta` en toda la ruta. */}
+              <LlamadaPorApp
+                viajeId={parada.id}
+                ruta={`/datos/v1/flex/comprador/conductor/paradas/${parada.id}/llamada-app`}
+                llamada={{ ...contacto.llamada, entrante: null }}
+                soy="conductor"
+                quienOtro={t.tuCliente}
+                nombreOtro={primerNombre}
+                idioma={idioma}
+              />
+            </View>
           ) : null}
           {parada.destinatarioTelefono ? (
             <Boton
@@ -2963,6 +3031,24 @@ export function MiRuta({
   /** C-FLEX-PANTALLA-COMPLETA: sin la cabecera del logo, la franja lleva la flecha para salir. */
   alVolver?: () => void;
 }) {
+  const t = enIdioma(TEXTOS_RUTA, props.idioma);
+  // C-FLEX-COMPRADOR: el chat y la llamada de las paradas cuyo cliente tiene la app. Solo lee (cada
+  // 10 s); sin rutas activas el servidor responde vacío.
+  const [contacto, setContacto] = useState<ContactoRuta>({});
+  const { api } = props;
+  const leerContacto = useCallback(async () => {
+    try {
+      const r = await api.pedir<{ paradas: ContactoRuta }>(
+        'GET',
+        '/datos/v1/flex/comprador/conductor/contacto',
+      );
+      setContacto(r.paradas);
+    } catch {
+      return false;
+    }
+  }, [api]);
+  useSondeo(leerContacto, 10_000);
+  const entrantes = Object.entries(contacto).filter(([, c]) => c.llamada.entrante);
   return (
     <View style={{ flex: 1, backgroundColor: FONDO }}>
       <View
@@ -3013,7 +3099,21 @@ export function MiRuta({
         ) : null}
       </View>
       {bloque ? <BandaBloque idioma={props.idioma} bloque={bloque} /> : null}
-      <MiRutaContenido {...props} />
+      <MiRutaContenido {...props} contacto={contacto} />
+      {/* La llamada que entra suena en cualquier pantalla de la ruta (como la del viaje). */}
+      {entrantes.map(([paradaId, c]) => (
+        <LlamadaPorApp
+          key={paradaId}
+          viajeId={paradaId}
+          ruta={`/datos/v1/flex/comprador/conductor/paradas/${paradaId}/llamada-app`}
+          llamada={c.llamada}
+          soy="conductor"
+          quienOtro={t.tuCliente}
+          idioma={props.idioma}
+          soloEntrante
+          alCambiar={() => void leerContacto()}
+        />
+      ))}
       {bloque && bloqueados ? <View style={{ paddingHorizontal: 16 }}>{bloqueados}</View> : null}
     </View>
   );

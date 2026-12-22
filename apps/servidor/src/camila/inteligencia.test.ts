@@ -311,7 +311,7 @@ it('aprende el inicio por primeras licencias y utiliza la guía en otra conversa
     await resolver(db, 'Quiero trabajar como conductor y reclamar mi pago', 'es', 'repartidor'),
   ).toBeNull();
   expect(await resolver(db, 'Quiero trabajar como conductor', 'es', 'cliente')).toBeNull();
-  await preguntar('Ya funciona');
+  await preguntar('Ya me funcionó');
   await db
     .prepare("UPDATE config SET valor=json_set(valor,'$.fecha','') WHERE clave='camila2'")
     .run();
@@ -353,4 +353,26 @@ it('permite una cortesía antes de confirmar pero una pregunta nueva corta el v�
   expect((await tablero(DB)).datos.temas).toMatchObject([
     { personas: 2, exitos: 2, fallos: 1, apta: false },
   ]);
+});
+
+it('registra la confirmación en pasado y descarta preguntas, frases condicionales y negativas', async () => {
+  const { confirmaResultado } = await import('./inteligencia');
+  for (const t of [
+    'Ya me funcionó',
+    '¡Ya lo resolví, gracias!',
+    'Ya se resolvió',
+    'Ahora sí funciona',
+    'It works now, thanks',
+  ])
+    expect(confirmaResultado(t), t).toBe(true);
+  for (const t of [
+    '¿Ya me funcionó?',
+    'Ya me funcionó pero volvió a fallar',
+    'Todavía no me funciona',
+    'Si ya me funcionó',
+    'Ya se resolvió?',
+    'Ya me funcionó...',
+    'Gracias',
+  ])
+    expect(confirmaResultado(t), t).toBe(false);
 });

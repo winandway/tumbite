@@ -29,6 +29,25 @@ export const DOCS_PUBLICOS: readonly GuiaPublica[] = [
  },
  {
   "idioma": "es",
+  "ruta": "ordering/flex-track-package",
+  "titulo": "Sigue tu paquete con Divoox",
+  "resumen": "Cuando una empresa te envía un paquete con Divoox Flex, lo sigues en la app Divoox: la foto del producto, cada etapa del recorrido, el conductor en el mapa y los mensajes y llamadas con él, sin compartir tu número.",
+  "preguntas": [
+   "¿Cómo sigo un paquete que me enviaron?",
+   "¿Por qué no me aparece mi paquete en la app?",
+   "¿Cómo hablo con el conductor que trae mi paquete?",
+   "¿El conductor ve mi número de teléfono?"
+  ],
+  "pasos": [
+   "Instala la app Divoox y entra con el celular al que te enviaron el paquete; confírmalo con el código por SMS.",
+   "Abre el menú y entra a «Mis paquetes», o toca el enlace del mensaje.",
+   "Toca «Ver el recorrido» para abrir la ficha de tu paquete.",
+   "Confirma dónde lo recibes y, cuando va en camino, escríbele o llama a tu conductor por la app."
+  ],
+  "cuerpo": "Cuando la empresa carga tu envío, te llega un mensaje con tu número de seguimiento y un enlace. En Android el enlace abre la app Divoox directo en tu paquete; si todavía no la tienes, te lleva a Google Play. En la computadora, el enlace abre la página del seguimiento, que también te invita a la app. Tu paquete aparece solo en «Mis paquetes» cuando entras con el mismo celular al que te lo enviaron, confirmado con el código por SMS. Si creas tu cuenta después, aparece apenas confirmas ese celular. También puedes escribir o escanear el número de seguimiento (empieza con DVX) para seguir cualquier paquete. Toca «Ver el recorrido» y se abre la ficha de tu paquete: la foto del producto, la empresa que lo envía, en qué etapa va y, cuando ya está en ruta, la hora aproximada en que llega. El recorrido muestra cada etapa con su fecha y hora. Si tu paquete viene de afuera, empieza en el almacén de origen y sigue por el tránsito internacional, la aduana y la llegada al país. Después vienen el centro de distribución, el traslado a tu ciudad cuando hace falta, la salida a ruta, «Eres la próxima parada» y la entrega con su foto. Cuando el conductor sale con tu paquete, lo ves en el mapa con su nombre, y la app te dice cuántas entregas le faltan antes de la tuya. Puedes escribirle o llamarlo por la app, y él a ti, sin que ninguno vea el número del otro. El chat y la llamada se abren cuando tu paquete va en camino y se cierran al entregarlo. En «Dónde lo recibes» confirmas el punto exacto con el pin en el mapa y un punto de referencia. Una vez que el paquete sale en la ruta, la ubicación y…"
+ },
+ {
+  "idioma": "es",
   "ruta": "ordering/shop-stores",
   "titulo": "Compra en el supermercado, la farmacia o la licorería",
   "resumen": "En Mercado, Farmacia, Licores y Más ves las tiendas cerca de ti, buscas un producto en todas a la vez y eliges qué hacer si falta algo.",
@@ -3805,6 +3824,25 @@ export const DOCS_PUBLICOS: readonly GuiaPublica[] = [
    "Tap the button. We’ll write to your account’s email the day we open."
   ],
   "cuerpo": "You create your account once and it works anywhere Divoox is available. When you enter an address we don’t reach yet, the app tells you clearly and offers “Notify me when it arrives.” With your location, the app already knows your city, county and state: you just tap the button. If you don’t share your location, type your city or town (not just the state). The notice goes to your account’s email. On the website you can also tap “Use my location” to see your city on the map before signing up. If you own a business, we ask for its name, what it sells, its address and its phone, so we can call you the day we open. Every request counts: we open first in the cities where the most people and restaurants ask. If you already created your account and said where you live, there is no need to sign up again: your account waits for your city and we let you know as soon as we open there."
+ },
+ {
+  "idioma": "en",
+  "ruta": "ordering/flex-track-package",
+  "titulo": "Track your package with Divoox",
+  "resumen": "When a company ships you a package with Divoox Flex, you follow it in the Divoox app: the product photo, every step of the journey, the driver on the map, and messages and calls with them without sharing your number.",
+  "preguntas": [
+   "How do I track a package someone sent me?",
+   "Why doesn’t my package show up in the app?",
+   "How do I talk to the driver bringing my package?",
+   "Can the driver see my phone number?"
+  ],
+  "pasos": [
+   "Install the Divoox app and sign in with the phone number the package was sent to; confirm it with the SMS code.",
+   "Open the menu and go to «My packages», or tap the link in the message.",
+   "Tap «See the journey» to open your package.",
+   "Confirm where you receive it and, when it’s on its way, message or call your driver through the app."
+  ],
+  "cuerpo": "When the company loads your shipment, you get a message with your tracking number and a link. On Android the link opens the Divoox app right on your package; if you don’t have it yet, it takes you to Google Play. On a computer, the link opens the tracking page, which also invites you to the app. Your package shows up in «My packages» on its own when you sign in with the same phone number it was sent to, confirmed with the SMS code. If you create your account later, it shows up as soon as you confirm that number. You can also type or scan the tracking number (it starts with DVX) to follow any package. Tap «See the journey» to open your package: the product photo, the company that sent it, the step it’s at and, once it’s out for delivery, about what time it arrives. The journey shows every step with its date and time. If your package comes from abroad, it starts at the origin warehouse and continues through international transit, customs and arrival in the country. Then come the distribution center, the transfer to your city when needed, out for delivery, «You’re the next stop» and the delivery with its photo. When the driver heads out with your package, you see them on the map with their name, and the app tells you how many deliveries are left before yours. You can message or call them through the app, and they can reach you, without either of you seeing the other’s number. Chat and calls open when your package is on its way and close once it’s delivered. In «Where you receive it» you confirm the exact spot with the pin on the map and a landmark. Once the package is out for…"
  },
  {
   "idioma": "en",

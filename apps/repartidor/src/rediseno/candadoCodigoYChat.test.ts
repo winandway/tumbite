@@ -90,8 +90,11 @@ describe('C-CHAT-VIAJE-LLEGA (apps)', () => {
   });
 
   it('el chat abierto marca «visto» (y el número baja a cero)', () => {
-    expect(leer('packages/movil/src/ChatPedido.tsx')).toMatch(
-      /if \(esViaje && r\.mensajes\.some\(\(x\) => !x\.mio\)\) vistoPendiente\.current = true;[\s\S]{0,200}api\s*\.pedir\('POST', `\$\{raiz\}\/mensajes\/visto\?hasta=\$\{ultimo\.current\}`/,
+    const chat = leer('packages/movil/src/ChatPedido.tsx');
+    // C-FLEX-COMPRADOR (21 dic 2026): el chat del paquete de Divoox Flex también marca visto.
+    expect(chat).toMatch(/const marcaVisto = esViaje \|\| esPaquete;/);
+    expect(chat).toMatch(
+      /if \(marcaVisto && r\.mensajes\.some\(\(x\) => !x\.mio\)\) vistoPendiente\.current = true;[\s\S]{0,200}api\s*\.pedir\('POST', `\$\{raiz\}\/mensajes\/visto\?hasta=\$\{ultimo\.current\}`/,
     );
   });
 

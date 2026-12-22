@@ -48,6 +48,7 @@ import { evaluarDestacado } from './repartidorGrandes';
 import { correosEquipo } from '../avisosEquipo';
 import { topesDeZona } from '../internacional/tarifas';
 import { TAREAS_FLEX } from '../flex/automatizacion';
+import { TAREAS_FLEX_COMPRADOR } from '../flexComprador/avisosEtapas';
 import { TAREAS_FINANZAS } from '../finanzas/reloj';
 import { TAREA_TASA_BCV, TAREA_VIGILA_TASA_BCV } from './tasasReferencia';
 import {
@@ -5072,6 +5073,8 @@ export const TAREAS_RELOJ: readonly TareaReloj[] = [
   TAREA_CAMILA_RESUMEN_FALLOS,
   // Divoox Flex · Fase 3: ofertas vencidas, avisos por vencer, integraciones y limpieza (mismo reloj).
   ...TAREAS_FLEX,
+  // C-FLEX-COMPRADOR: el aviso al comprador en cada etapa de antes de la ruta (China, aduana…).
+  ...TAREAS_FLEX_COMPRADOR,
   // C-AVISO-ACTUALIZAR: un aviso al celular por versión nueva en la tienda, a quien va atrás.
   TAREA_AVISO_VERSION,
   // Flex · Fase 4: conciliación y recuperación de las billeteras, recarga automática y alertas.

@@ -14,6 +14,17 @@
 >   (`docs/DUENOS-DE-MODULO.md`). Lo que puede esperar pasa a `docs/DESPUES-DE-LA-1.0.md` y no se toma.
 > - El orden sale de `docs/ROADMAP-DIVOOX.md` (plan maestro del 29 oct). Al vaciarse una etapa, se pasa a la siguiente de ese plan.
 
+## Divoox Flex: el comprador en la app, lo que sigue (21 dic 2026, orden de Richard por Gerencia, C-FLEX-COMPRADOR) — todos los países · después de la rama `fase-flex-app-cliente-21dic`
+
+- [ ] [para: desarrollador] FASE POSTERIOR, no se construye todavía (orden de Richard): pedir productos de China desde la app Divoox (catálogo de la empresa, carrito, pago y el envío entra solo a Flex con su número de guía). Antes: REA de cómo lo hacen Amazon Global, AliExpress y Temu, y el dueño del módulo contesta si puede esperar a la 1.0 (`docs/DUENOS-DE-MODULO.md`). Todos los países.
+- [ ] [para: desarrollador] La app de iPhone sigue solo con viajes (C-IPHONE-SOLO-VIAJES, condición del auditor de tiendas): en iPhone la ficha del paquete se ve en la web (/track). Cuando Gerencia decida abrir paquetes en iPhone, sumar `/packages` y `/package` a `PANTALLAS_VIAJES_IPHONE` con el APTO del auditor de tiendas. Todos los países.
+- [ ] [para: desarrollador] Foto del producto: la pantalla ya la muestra si el envío tiene un evento `foto_producto` con su `clave` en el almacén; falta que la carga de Somos China (o la API de Flex) la suba. Coordinar el nombre con la sesión de Somos China. Todos los países.
+
+## Llamadas del viaje: guía de Docs y medición (21 dic 2026, C-LLAMADA-NUMERO) — Venezuela y todos · después de la rama `fase-llamada-numero`
+
+- [ ] [para: desarrollador] Guía pública de Docs «Llamar a tu conductor o a tu pasajero» (cliente y Driver), en español con El Vigía y en inglés con Novi: «Llamar por la app» y, donde está encendido, «Llamar a su número». Tres capturas reales por idioma (botones en el viaje, llamada en curso, pantalla final que ofrece el número). Hoy ninguna guía de Docs explica las llamadas del viaje.
+- [ ] [para: desarrollador] Medir si la llamada por la app suena de verdad: guardar cuánto duró cada llamada contestada (de `app_en_curso` a `app_terminada`) para separar «contestó y habló» de «contestó y se cortó». Hoy solo se sabe que se contestó.
+
 ## Pantalla del viaje de Driver en mapa (20 dic 2026, orden de Richard) — todos los países · rama `fase-viaje-mapa-completo-20dic` [sesión: pantalla-del-viaje]
 
 - [x] [para: desarrollador] **La espera de carreras también es el mapa** (Richard, 20 dic, 8:05 p. m., con captura de la competencia): hecho el 20 dic. Hoja recogida con solapa y mapa que sigue al conductor, inclinado, también en el viaje. Candado C-ESPERA-EN-MAPA. La 0.1.134 se retiró de la revisión de Google por orden de Richard y va todo en una sola versión.
