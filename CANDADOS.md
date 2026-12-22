@@ -573,6 +573,7 @@ commit regenera este índice solo (C-CANDADOS-UN-ARCHIVO).
 - [C-FLEX-API](docs/candados/C-FLEX-API.md) · C-FLEX-API · Claves de integración acotadas e idempotencia obligatoria
 - [C-FLEX-ASIGNAR-A-LA-VISTA](docs/candados/C-FLEX-ASIGNAR-A-LA-VISTA.md) · C-FLEX-ASIGNAR-A-LA-VISTA — en la página de la ruta, «Asignar» se ve de entrada (1 nov 2026, todos los países)
 - [C-FLEX-AVISOS](docs/candados/C-FLEX-AVISOS.md) · C-FLEX-AVISOS · Cada aviso al celular sale una sola vez y sin datos personales
+- [C-FLEX-BLOQUES-ABIERTOS](docs/candados/C-FLEX-BLOQUES-ABIERTOS.md) · C-FLEX-BLOQUES-ABIERTOS · La empresa publica una ruta como bloque abierto y el primer conductor de moto cerca la toma (21 dic 2026, carga de China a todos los estados) — todos los países · servidor, panel de la empresa y Driver
 - [C-FLEX-CAPACIDAD](docs/candados/C-FLEX-CAPACIDAD.md) · C-FLEX-CAPACIDAD · Aviso ANTES de asignar si no cabe; lo desconocido no se inventa
 - [C-FLEX-CARGA-LISTA](docs/candados/C-FLEX-CARGA-LISTA.md) · C-FLEX-CARGA-LISTA, C-FLEX-MAPA-ENCUADRE y C-FLEX-DISTANCIA-PAIS (31 oct 2026) — todos los países (millas en EE. UU.)
 - [C-FLEX-CARGA-MASIVA](docs/candados/C-FLEX-CARGA-MASIVA.md) · C-FLEX-CARGA-MASIVA · La importación por CSV acepta 5.000 filas y se reanuda por tandas (21 dic 2026, importadora de China) — todos los países · servidor y panel

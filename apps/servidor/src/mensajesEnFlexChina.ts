@@ -47,4 +47,23 @@ export const MENSAJES_EN_FLEX_CHINA: [string, string][] = [
   ],
   ['Elige qué paquetes van en el manifiesto.', 'Choose which parcels go on the manifest.'],
   ['Elige la importación, el lote o el manifiesto.', 'Choose the import, batch or manifest.'],
+  [
+    'Enciende «Bloques abiertos para conductores Divoox» antes de publicar un bloque.',
+    'Turn on “Open blocks for Divoox drivers” before posting a block.',
+  ],
+  ['Solo se publica una ruta en borrador.', 'Only a draft route can be posted.'],
+  [
+    'Elige el centro de carga de la ruta: los conductores ven los bloques cerca de su centro.',
+    'Choose the route’s loading hub: drivers see blocks near their hub.',
+  ],
+  ['El bloque tiene que empezar más adelante.', 'The block has to start later.'],
+  ['Ese bloque ya no está publicado.', 'That block is no longer posted.'],
+  ['Ese bloque no existe.', 'That block doesn’t exist.'],
+  ['Otro conductor tomó este bloque.', 'Another driver took this block.'],
+  [
+    'Para tomar bloques necesitas una moto aprobada en tu cuenta de Driver.',
+    'To take blocks you need an approved motorcycle on your Driver account.',
+  ],
+  ['Este bloque está lejos de donde estás.', 'This block is far from where you are.'],
+  ['Este bloque ya no está disponible.', 'This block is no longer available.'],
 ];

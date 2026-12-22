@@ -8663,6 +8663,22 @@ CREATE TABLE IF NOT EXISTS flex_manifiesto_sobrantes (
   PRIMARY KEY (manifiesto_id, codigo)
 );
 
+-- C-FLEX-BLOQUES-ABIERTOS: una ruta en borrador publicada como bloque abierto (como Amazon Flex). Los
+-- conductores de moto cerca del centro la ven en Driver; el primero que la toma se la queda (la toma es
+-- un UPDATE condicional sobre `estado = 'abierto'`) y la ruta pasa a «aceptada» con él.
+CREATE TABLE IF NOT EXISTS flex_bloques_abiertos (
+  ruta_id TEXT PRIMARY KEY REFERENCES rutas_flex(id),
+  empresa_id TEXT NOT NULL REFERENCES empresas(id),
+  centro_id TEXT NOT NULL REFERENCES empresa_centros(id),
+  estado TEXT NOT NULL DEFAULT 'abierto' CHECK (estado IN ('abierto', 'tomado', 'retirado')),
+  publicado_por TEXT REFERENCES usuarios(id),
+  publicado_en TEXT NOT NULL DEFAULT (datetime('now')),
+  conductor_id TEXT REFERENCES usuarios(id),
+  tomado_en TEXT,
+  clave TEXT
+);
+CREATE INDEX IF NOT EXISTS flex_bloques_abiertos_estado ON flex_bloques_abiertos(estado, centro_id);
+
 -- C-EQUIPO-GERENTE-DIRECTO (30 nov 2026, orden de Richard por Gerencia): con el modelo de un solo
 -- Gerente de Zona, el equipo que nació como «línea» es el equipo del Gerente y se entra directo. Las
 -- solicitudes que hubieran quedado pendientes en esos equipos pasan a miembros. Corre en cada

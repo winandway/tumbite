@@ -17,6 +17,7 @@ import { BotonExportar } from './Exportar';
 import { RecorridoCalles } from './RecorridoCalles';
 import { BASE_FLEX, type Contexto, mensajeDe } from './PanelEmpresa';
 import { CapacidadAlAsignar, SugerenciaOrden } from './PantallasFase3';
+import { AjusteBloquesAbiertos, BloqueAbiertoRuta } from './BloquesAbiertos';
 
 /**
  * Divoox Flex · Fase 2 en el panel de la empresa: rutas operativas (lista con filtros y detalle
@@ -176,6 +177,7 @@ export function RutasOperativas({ ctx }: { ctx: Contexto }) {
         ) : null}
       </header>
       <p className="pista">{t.rutasOperativasAyuda}</p>
+      <AjusteBloquesAbiertos ctx={ctx} />
       <Error_ error={error} />
       <div className="flex-filtros" aria-label={t.filtros}>
         <BotonExportar ctx={ctx} tipo="rutas" filtros={f} />
@@ -498,6 +500,9 @@ export function DetalleRutaOperativa({ ctx, rutaId }: { ctx: Contexto; rutaId: s
             </div>
           </div>
         )
+      ) : null}
+      {puede && r.estado === 'borrador' ? (
+        <BloqueAbiertoRuta ctx={ctx} rutaId={r.id} cambio={cargar} />
       ) : null}
       {puede && ['borrador', 'ofrecida', 'asignada', 'aceptada', 'en_carga'].includes(r.estado) ? (
         <div className="menu-tres-puntos">

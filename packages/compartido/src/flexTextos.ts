@@ -31,6 +31,18 @@ const ACCIONES: [string, string, string][] = [
   ['manifiesto.enviar', 'Marcó un manifiesto como enviado', 'Marked a manifest as shipped'],
   ['manifiesto.cerrar', 'Cerró la recepción de un manifiesto', 'Closed receiving for a manifest'],
   [
+    'empresa.bloques_abiertos',
+    'Cambió los bloques abiertos para conductores Divoox',
+    'Changed open blocks for Divoox drivers',
+  ],
+  [
+    'ruta.publicar_bloque',
+    'Publicó la ruta como bloque abierto',
+    'Posted the route as an open block',
+  ],
+  ['ruta.retirar_bloque', 'Retiró el bloque abierto', 'Withdrew the open block'],
+  ['ruta.tomar_bloque', 'Un conductor Divoox tomó el bloque', 'A Divoox driver took the block'],
+  [
     'empresa.config_entrega',
     'Cambió las pruebas de entrega',
     'Changed the delivery proof settings',

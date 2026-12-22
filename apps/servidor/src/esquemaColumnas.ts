@@ -5593,5 +5593,16 @@ export const COLUMNAS_DEL_ESQUEMA: Record<string, readonly string[]> = {
     "paquete_id",
     "escaneado_en",
     "escaneado_por"
+  ],
+  "flex_bloques_abiertos": [
+    "ruta_id",
+    "empresa_id",
+    "centro_id",
+    "estado",
+    "publicado_por",
+    "publicado_en",
+    "conductor_id",
+    "tomado_en",
+    "clave"
   ]
 };
