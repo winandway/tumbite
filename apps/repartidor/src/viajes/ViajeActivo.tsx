@@ -32,6 +32,7 @@ import {
   textoDistanciaLlegada,
 } from '@tumbite/compartido';
 import { guardarPaso } from './pasosSinSenal';
+import { useSinRed } from '../estadoRed';
 import { TEXTOS_FUNDADOR } from '../fundador/textos';
 import * as ImagePicker from 'expo-image-picker';
 import { SaveFormat, manipulateAsync } from 'expo-image-manipulator';
@@ -318,6 +319,8 @@ export function ViajeActivo({
   // C-VIAJE-SIN-SENAL: los textos, lo último que se guardó sin conexión, la foto del paquete que
   // espera señal y los intentos del código hechos sin conexión.
   const ts = textosSinSenal(idioma);
+  // C-VIAJE-SIN-SENAL-COMPLETO: sin internet ahora mismo (aunque todavía no haya un paso guardado).
+  const sinRed = useSinRed();
   const [avisoGuardado, setAvisoGuardado] = useState('');
   const [fotoLocal, setFotoLocal] = useState<string | null>(null);
   const [intentosSinSenal, setIntentosSinSenal] = useState(0);
@@ -960,7 +963,7 @@ export function ViajeActivo({
         />
         <TituloPasoDriver texto={titulo} testID="viaje-titulo" />
         {/* C-VIAJE-SIN-SENAL: nunca un error; dice que se guardó y que sale solo. */}
-        {avisoGuardado || (sinSenal?.pendientes ?? 0) > 0 ? (
+        {avisoGuardado || (sinSenal?.pendientes ?? 0) > 0 || sinRed ? (
           <View
             testID="viaje-sin-senal"
             accessible

@@ -227,7 +227,8 @@ export const TEXTOS_SIN_SENAL = {
     iniciar: 'Sin conexión: guardamos el inicio del viaje y lo enviamos apenas vuelva la señal.',
     terminar: 'Sin conexión: guardamos el final del viaje y lo enviamos apenas vuelva la señal.',
     noSePresento: 'Sin conexión: guardamos tu reporte y lo enviamos apenas vuelva la señal.',
-    franja: 'Sin conexión. Sigue con tu viaje: lo guardamos en tu teléfono y lo enviamos solo.',
+    franja:
+      'Sin conexión. Sigue con tu viaje: lo guardamos en tu teléfono y se envía solo al volver la señal.',
     enviando: 'Volvió la señal. Enviando lo que guardamos…',
     enviado: 'Listo: enviamos lo que guardamos sin conexión.',
     codigoMal:
@@ -252,7 +253,8 @@ export const TEXTOS_SIN_SENAL = {
       'No connection: we saved the trip end and will send it as soon as the signal is back.',
     noSePresento:
       'No connection: we saved your report and will send it as soon as the signal is back.',
-    franja: 'No connection. Keep going: your trip is saved on your phone and sent automatically.',
+    franja:
+      'No connection. Keep going: your trip is saved on your phone and sent automatically when the signal is back.',
     enviando: 'Signal is back. Sending what we saved…',
     enviado: 'Done: we sent what was saved while you were offline.',
     codigoMal: 'The code doesn’t match. Ask your rider for it again.',

@@ -16,10 +16,10 @@ describe('C-UN-VIAJE-UN-CONDUCTOR · el pasajero', () => {
     expect(viaje).toContain('<SenalDebilConductor');
     expect(viaje).toContain('`/datos/viajes/${viaje.id}/otro-conductor`');
     const aviso = leer('SenalDebilConductor.tsx');
-    expect(aviso).toContain("titulo: 'Tu conductor tiene señal débil'");
+    expect(aviso).toContain("titulo: 'Tu conductor está sin señal'");
     expect(aviso).toContain('Sigue en camino · última ubicación hace');
     expect(aviso).toContain("buscarOtro: 'Buscar otro conductor'");
-    expect(aviso).toContain("titulo: 'Your driver has a weak signal'");
+    expect(aviso).toContain("titulo: 'Your driver has no signal'");
     expect(aviso).toContain("buscarOtro: 'Find another driver'");
     // Pide confirmación antes de soltar al conductor.
     expect(aviso).toContain('viaje-confirmar-otro-conductor');
