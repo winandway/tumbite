@@ -22,3 +22,10 @@ Bajo: no cambia lo que se publica. Las dos pruebas pasan con el cambio y siguen 
 ## Cómo se vuelve atrás
 
 Revertir el commit por el tren, en unos minutos.
+
+## Respuesta del dueño
+
+Contesta: revisor-calidad
+Qué gana: revisé el diff de candado.test.tsx y tarjetaPorCaso.test.tsx. Los dos siguen barriendo todo lo de antes (panel y agente) y suman la carpeta nueva del panel de empresas (apps/flex/src). Las exenciones conservan su nombre «panel/flex/…» y la de recargas locales pasa al archivo nuevo, que existe. Corrí las seis pruebas de los dos papeles: 58 de 58 pasaron.
+Qué puede romper: nada que se publique, solo pruebas. Una nota: en candado.test.tsx la lista de culpables ahora muestra rutas completas, no cortas; sigue exigiendo lista vacía, así que no pierde fuerza.
+¿Puede esperar a la 1.0?: no. Sin este cambio los candados dejarían de mirar el panel de empresas, que ya vive aparte.
