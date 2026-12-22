@@ -54,6 +54,15 @@ const pasoSinLugar = (id, nombre, cuerpo = {}) =>
     'idempotency-key': `m10-${nombre}-${++n}-${sufijo}`,
   });
 try {
+  // C-VIAJE-SIN-PIN: el viaje nace sin código salvo que el pasajero lo encienda en su cuenta. Este
+  // guion es el caso CON código (el resto de los guiones de viajes van sin él): lo enciende aquí.
+  const encendido = await pedir(
+    'PUT',
+    '/datos/cuentas/codigo-viaje',
+    { modo: 'siempre' },
+    comoCliente,
+  );
+  exigir(encendido.estado === 200, `encender el código del pasajero: ${encendido.estado}`);
   const cot = await pedir(
     'POST',
     '/datos/viajes/cotizar',
@@ -97,7 +106,8 @@ try {
   exigir((await paso(id, 'llegue')).estado === 200, 'llegué');
   const actual = await pedir('GET', '/datos/viajes/actual', undefined, comoCliente);
   const pin = actual.d.viaje?.pin;
-  exigir(/^\d{4}$/.test(pin ?? ''), 'el pasajero no ve su código');
+  exigir(/^\d{4}$/.test(pin ?? ''), 'el pasajero encendió su código y no lo ve');
+  exigir(actual.d.viaje?.pinRequerido === true, 'el viaje con código encendido nació sin él');
   exigir(
     (await paso(id, 'iniciar', { pin: pin === '0000' ? '1111' : '0000' })).estado === 409,
     'un código equivocado no debe iniciar',
@@ -131,6 +141,7 @@ try {
   exigir(salud.d.piezas?.viajes === 'ok', `salud viajes: ${salud.d.piezas?.viajes}`);
   casos.push('la salud de servicios y viajes sigue en verde');
 } finally {
+  await pedir('PUT', '/datos/cuentas/codigo-viaje', { modo: 'apagado' }, comoCliente);
   const l = await interno('/datos/interno/diagnostico/moto/limpiar', { sufijo });
   casos.push(l.d.ok ? 'la limpieza no dejó nada temporal' : 'LA LIMPIEZA FALLÓ');
 }

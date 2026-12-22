@@ -1,6 +1,13 @@
-import { readdirSync, statSync } from 'node:fs';
+import { existsSync, readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
+
+import {
+  CARPETA_ALMACEN,
+  CARPETA_PUBLICA_DOCS,
+  capturasDeLaWeb,
+  vaAlAlmacen,
+} from '../../../scripts/docs/capturasPaquete.mjs';
 
 /**
  * C-PAQUETE-DIETA (21 nov 2026, orden de Gerencia) — todos los países. El paquete del sitio tiene un
@@ -71,5 +78,57 @@ describe('C-PAQUETE-DIETA: lo público del sitio no engorda el paquete', () => {
       .filter((a) => a.bytes > TOPE_ARCHIVO_KB * 1024)
       .map((a) => `${a.ruta.replace(PUBLICO, '')} (${Math.round(a.bytes / 1024)} KB)`);
     expect(pesados).toEqual([]);
+  });
+});
+
+/**
+ * C-PAQUETE-LIVIANO (22 dic 2026, orden de Gerencia) — todos los países. Al juntar Flex China lo
+ * público llegó a 50,02 MB con tope de 50 y se salvó comprimiendo una letra: cada rama nueva lo iba a
+ * romper. Las capturas del recorrido (815, 22,9 MB) pasaron al almacén (C-CAPTURAS-ALMACEN) y lo
+ * público bajó a unos 27 MB. Este candado avisa en ROJO con menos de 5 MB libres, para adelgazar
+ * con tiempo y nunca a la carrera en medio de un tren.
+ */
+const MARGEN_MINIMO_MB = 5;
+/** Una letra reducida a sus caracteres (latino) pesa menos de 40 KB; la completa, 70 o más. */
+const TOPE_LETRA_KB = 48;
+
+describe('C-PAQUETE-LIVIANO: lo público deja margen y lo pesado vive en el almacén', () => {
+  const archivos = recorrer(PUBLICO);
+
+  it(`quedan al menos ${MARGEN_MINIMO_MB} MB libres bajo el tope de ${TOPE_PUBLICO_MB} MB`, () => {
+    const mb = archivos.reduce((s, a) => s + a.bytes, 0) / 1048576;
+    const libres = TOPE_PUBLICO_MB - mb;
+    expect(
+      libres,
+      `apps/panel/public pesa ${mb.toFixed(2)} MB y deja ${libres.toFixed(2)} MB libres: manda capturas ` +
+        'al almacén (docs/capturas-almacen/ y node scripts/docs/subir-capturas-almacen.mjs) antes de seguir',
+    ).toBeGreaterThanOrEqual(MARGEN_MINIMO_MB);
+  });
+
+  it('las capturas del recorrido viven en el almacén, salvo las que usa la web fuera de Docs', () => {
+    const deLaWeb = capturasDeLaWeb();
+    const enElPaquete = readdirSync(CARPETA_PUBLICA_DOCS).filter((n) => vaAlAlmacen(n, deLaWeb));
+    expect(
+      enElPaquete,
+      'muévelas a docs/capturas-almacen/ (npm run recorrido:docs ya lo hace)',
+    ).toEqual([]);
+  });
+
+  it('la web fuera de Docs tiene sus capturas en el paquete (el candado visual no ve el almacén)', () => {
+    const faltan = [...capturasDeLaWeb()].filter((n) => !existsSync(join(CARPETA_PUBLICA_DOCS, n)));
+    expect(faltan).toEqual([]);
+  });
+
+  it('ninguna captura está dos veces (en el paquete y en el almacén)', () => {
+    const almacen = new Set(readdirSync(CARPETA_ALMACEN));
+    expect(readdirSync(CARPETA_PUBLICA_DOCS).filter((n) => almacen.has(n))).toEqual([]);
+  });
+
+  it(`las letras del paquete van en woff2 y reducidas a sus caracteres (menos de ${TOPE_LETRA_KB} KB)`, () => {
+    const malas = archivos
+      .filter((a) => /\.(woff2?|ttf|otf|eot)$/i.test(a.ruta))
+      .filter((a) => !a.ruta.endsWith('.woff2') || a.bytes > TOPE_LETRA_KB * 1024)
+      .map((a) => `${a.ruta.replace(PUBLICO, '')} (${Math.round(a.bytes / 1024)} KB)`);
+    expect(malas, 'conviértela a woff2 con solo el alfabeto que usa la página').toEqual([]);
   });
 });

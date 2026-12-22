@@ -1,6 +1,5 @@
-import { existsSync } from 'node:fs';
-import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { capturaExiste } from './capturasAlmacenPruebas';
 import { DOCS } from './guias';
 import { AGUA_PUBLICADA, CAPTURAS_AGUA, GUIAS_AGUA } from './agua';
 
@@ -10,7 +9,6 @@ import { AGUA_PUBLICADA, CAPTURAS_AGUA, GUIAS_AGUA } from './agua';
  * C-CAPTURAS-POR-IDIOMA: en inglés, ejemplos de Estados Unidos (galones, sin pago móvil ni bolívares).
  * Se publican en Docs exactamente cuando sus capturas reales existen.
  */
-const PUBLICO = join(__dirname, '..', '..', '..', 'public');
 const QUIENES = ['cliente', 'comercio', 'driver'] as const;
 
 describe('C-AGUA-RECARGA: las guías públicas', () => {
@@ -40,9 +38,7 @@ describe('C-AGUA-RECARGA: las guías públicas', () => {
 
   it('se publican en Docs si y solo si sus capturas existen', () => {
     const existen = (['es', 'en'] as const).every((i) =>
-      QUIENES.every((q) =>
-        (GUIAS_AGUA[i][q].capturas ?? []).every((c) => existsSync(join(PUBLICO, c.src))),
-      ),
+      QUIENES.every((q) => (GUIAS_AGUA[i][q].capturas ?? []).every((c) => capturaExiste(c.src))),
     );
     expect(AGUA_PUBLICADA, 'cambia AGUA_PUBLICADA al tomar las capturas').toBe(existen);
     for (const idioma of ['es', 'en'] as const) {
