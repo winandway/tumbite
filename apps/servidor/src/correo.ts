@@ -762,9 +762,16 @@ export function aHtml(
     const url = escapar(crudo);
     return `<table role="presentation" cellspacing="0" cellpadding="0" style="margin:20px 0 8px"><tr><td style="background:#F20D20;border-radius:10px"><a href="${url}" style="display:inline-block;padding:14px 28px;color:#ffffff;text-decoration:none;font-weight:700;font-size:16px;font-family:Arial,Helvetica,sans-serif">${etiquetaBoton(crudo, lengua)}</a></td></tr></table><p style="margin:0 0 18px;font-size:12px;line-height:1.5;color:#666B73;word-break:break-all">${url}</p>`;
   };
+  // C-ENLACE-EN-FRASE: la dirección que se queda escrita en una frase va como enlace; la
+  // puntuación que la cierra («….», «…,») queda fuera del enlace.
+  const enlazar = (html: string) =>
+    html.replace(ENLACE, (m) => {
+      const u = m.replace(/[).,;:!?]+$/, '');
+      return `<a href="${u}" style="color:#101010">${u}</a>${m.slice(u.length)}`;
+    });
   const parrafo = (lineas: string[]) =>
     lineas.length
-      ? `<p style="margin:0 0 16px;font-size:16px;line-height:1.6;color:#101010">${lineas.map(escapar).join('<br>')}</p>`
+      ? `<p style="margin:0 0 16px;font-size:16px;line-height:1.6;color:#101010">${lineas.map((l) => enlazar(escapar(l))).join('<br>')}</p>`
       : '';
   const parrafos = limpio.split(/\n{2,}/).map((p) => {
     const lineas = p.trim().split('\n');
@@ -796,11 +803,23 @@ export function aHtml(
         html += `<p style="margin:18px 0 0;font-size:12px;line-height:1.5;color:#666B73">${escapar(linea.replace(urls[0]!, '').trim())} <a href="${escapar(urls[0]!)}" style="color:#666B73">${en3(lengua, 'dejar de recibirlos', 'stop these reminders', '不再接收这些提醒')}</a></p>`;
         continue;
       }
-      const resto = linea
-        // El enlace entre paréntesis se va con sus paréntesis («（https://…）», «(https://…)»).
+      // El enlace entre paréntesis se va con sus paréntesis («（https://…）», «(https://…)»).
+      const sinParentesis = linea
         .replace(/（\s*https?:\/\/[!-~]+?\s*）/g, '')
-        .replace(/\(\s*https?:\/\/[!-'*-~]+\s*\)/g, '')
-        .replace(ENLACE, '')
+        .replace(/\(\s*https?:\/\/[!-'*-~]+\s*\)/g, '');
+      // C-ENLACE-EN-FRASE: la dirección suelta solo se quita del texto cuando está sola al final,
+      // tras «:» o «→» («Entra aquí: https://…»). Si es parte de la frase («El panel es https://…
+      // Entra…», «企业面板是 https://…。»), se queda escrita y el botón sale igual debajo.
+      const sueltos = sinParentesis.match(ENLACE) ?? [];
+      const ultimo = sueltos[sueltos.length - 1] ?? '';
+      const antes = sinParentesis.slice(0, sinParentesis.lastIndexOf(ultimo)).trimEnd();
+      const despues = sinParentesis.slice(sinParentesis.lastIndexOf(ultimo) + ultimo.length);
+      const soloAlFinal =
+        sueltos.length <= 1 &&
+        /^[\s.,;!?。，；！？]*$/.test(despues) &&
+        (!antes || /[:：→]$/.test(antes));
+      const resto = sinParentesis
+        .replace(ENLACE, (m) => (soloAlFinal ? '' : m))
         // Sin el enlace no quedan paréntesis vacíos («企业面板（）中…», «el panel () abre…»).
         .replace(/（\s*）|\(\s*\)/g, '')
         .replace(/ {2,}/g, ' ')

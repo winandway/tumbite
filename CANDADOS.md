@@ -471,6 +471,7 @@ commit regenera este índice solo (C-CANDADOS-UN-ARCHIVO).
 - [C-EN-VIVO-NO-SE-ESCONDE](docs/candados/C-EN-VIVO-NO-SE-ESCONDE.md) · C-EN-VIVO-NO-SE-ESCONDE · «En vivo» no desaparece cuando una lectura falla (15 dic 2026) — todos los países · panel del gerente
 - [C-EN-VIVO-ZONA](docs/candados/C-EN-VIVO-ZONA.md) · C-EN-VIVO-ZONA — el tablero en vivo por zona con semáforo (30 nov 2026, roadmap 0.5b-1, Richard vía Gerencia) — todos los países · panel
 - [C-ENLACE-CELULAR-UTILITY](docs/candados/C-ENLACE-CELULAR-UTILITY.md) · C-ENLACE-CELULAR-UTILITY · el botón «mandarle el enlace para verificar» sale con la plantilla aprobada como utilidad (7 dic 2026) — todos los países
+- [C-ENLACE-EN-FRASE](docs/candados/C-ENLACE-EN-FRASE.md) · C-ENLACE-EN-FRASE · la frase con su dirección queda completa y el botón sale igual (22 dic 2026, Gerencia) — todos los países · servidor (plantilla de correos)
 - [C-ENLACE-INVITACION](docs/candados/C-ENLACE-INVITACION.md) · C-ENLACE-INVITACION: el enlace de invitación de un repartidor abre su página, no la app Driver (10 nov 2026) — todos los países
 - [C-ENLACE-MI-EQUIPO](docs/candados/C-ENLACE-MI-EQUIPO.md) · C-ENLACE-MI-EQUIPO · un clic directo a «Mi equipo» del Gerente de Zona (30 nov 2026, orden de Richard por Gerencia) — todos los países · compartido, servidor y Driver (celular y web)
 - [C-ENLACES-ABREN-APP--2](docs/candados/C-ENLACES-ABREN-APP--2.md) · C-ENLACES-ABREN-APP · contraste del botón «Abrir» (29 nov 2026) — todos los países
