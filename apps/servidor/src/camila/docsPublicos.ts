@@ -2369,6 +2369,26 @@ export const DOCS_PUBLICOS: readonly GuiaPublica[] = [
  },
  {
   "idioma": "es",
+  "ruta": "drivers/welcome-voice",
+  "titulo": "La voz de bienvenida: tu celular saluda a tu pasajero",
+  "resumen": "En los viajes de Moto, Carro y Motocarro, tu celular saluda al pasajero por su nombre cuando inicias el viaje y lo despide al llegar, con la voz de Divoox. Viene encendida y la puedes apagar cuando quieras.",
+  "preguntas": [
+   "¿Qué es la voz de bienvenida de Divoox Driver?",
+   "¿Cómo apago la voz que saluda al pasajero?",
+   "¿Por qué mi celular habla al iniciar el viaje?",
+   "¿La voz dice el nombre del pasajero?",
+   "¿La voz baja la música?"
+  ],
+  "pasos": [
+   "Llega por tu pasajero y desliza «Ya tengo al pasajero · Iniciar viaje»: la voz le da la bienvenida.",
+   "Al llegar, desliza para terminar: la voz lo despide y le recuerda calificar.",
+   "Para callarla, toca «Voz» en la pantalla del viaje.",
+   "Para apagarla siempre, ve a Cuenta → Mis datos y vehículo → «Voz de bienvenida»."
+  ],
+  "cuerpo": "Cuando llegas por tu pasajero y deslizas «Ya tengo al pasajero · Iniciar viaje», tu celular dice, por ejemplo: «¡Hola, Gloria! Te damos la bienvenida a Divoox. Iniciamos tu viaje». Al deslizar para terminar, dice: «Llegamos a tu destino. Esperamos que el viaje haya sido de tu agrado. No olvides calificarnos en la app», y se despide de Gloria por su nombre. Las frases cambian de un viaje a otro, para que no suene siempre igual. La voz habla en el idioma que usa tu pasajero en su app: español o inglés. La voz dice solo el nombre de pila del pasajero, y solo si es un nombre que tenemos grabado. Si no, saluda igual, sin el nombre. Nunca dice otros datos del pasajero. Mientras habla, baja un poco la música o el radio del celular y después lo devuelve a su volumen, como hacen las apps de mapas. Suena con el volumen de tu celular: si lo tienes bajo, se oye bajo. Es corta y le habla al pasajero: no te pide que hagas nada ni que mires la pantalla. Sigue manejando con atención. Para callarla en un viaje, toca el botón «Voz», con la bocina, en la pantalla del viaje: queda «Sin voz» al momento. Para volver a encenderla, tócalo otra vez. También la apagas o la enciendes en Cuenta → Mis datos y vehículo → «Voz de bienvenida». Es el mismo ajuste que la bocina y queda guardado en tu cuenta. No suena en envíos, paquetes, comida, carga ni Divoox Flex: solo cuando llevas personas."
+ },
+ {
+  "idioma": "es",
   "ruta": "drivers/driver-notifications",
   "titulo": "Qué avisos recibes como conductor",
   "resumen": "Además de tus ofertas, te avisamos cuando te queda poco saldo para la comisión, cuando un pedido se cancela o se te quita, y cuando te recargan. Cada clase de aviso tiene su sonido, y el de pánico es fuerte y distinto de todos.",
@@ -6121,6 +6141,26 @@ export const DOCS_PUBLICOS: readonly GuiaPublica[] = [
    "If it failed, follow what the app says and tap “Try again.”"
   ],
   "cuerpo": "When we approve your account we let you know: “Your account is ready.” Open Divoox Driver and go online. At the top of the home screen you see the card “Let’s test that trips reach you.” The test only runs while you are online: otherwise we cannot know whether your phone rings. Tap “Do the test.” The app says: “We send you a test offer in 20 seconds. Keep the app open and the volume up.” Tap “Start the countdown” and you see a big countdown, 3, 2, 1. When it reaches zero we send you the offer. The test offer arrives just like a real one: with its alert, its sound and its offer screen, which says “RING TEST.” Tap “Accept ride” to confirm it reached you. It is not a real trip: no charge, commission or bonus is created, and it does not count against you if you ignore it. If everything went well, the app says “It reached you!” and how many seconds you took to answer. Your account is marked as tested. If something failed, the app tells you what happened and what to check: turn on Divoox Driver notifications, turn the volume up and turn off silent mode or “Do not disturb,” set the app to “Unrestricted” in your battery settings, or check that you have internet. When you have fixed it, tap “Try again.” If you cannot do it right now, tap “Not now”: the card comes back a few hours later. You can repeat the test any time from Account, in “Test the ring.” Up to 8 times a day, with 20 seconds between tries. If we approved you while you were offline, no problem: the notification says “Open Divoox Driver, go online and do the ring test.” You need the latest version of Divoox Driver; if y…"
+ },
+ {
+  "idioma": "en",
+  "ruta": "drivers/welcome-voice",
+  "titulo": "The welcome voice: your phone greets your rider",
+  "resumen": "On Moto, Car and Motocarro rides, your phone greets the rider by name when you start the ride and says goodbye when you arrive, with the Divoox voice. It comes on by default and you can turn it off at any time.",
+  "preguntas": [
+   "What is the Divoox Driver welcome voice?",
+   "How do I turn off the voice that greets the rider?",
+   "Why does my phone talk when I start a ride?",
+   "Does the voice say the rider’s name?",
+   "Does the voice lower my music?"
+  ],
+  "pasos": [
+   "Pick up your rider and slide “Rider on board · Start ride”: the voice welcomes them.",
+   "When you arrive, slide to end the ride: the voice says goodbye and reminds them to rate.",
+   "To mute it, tap “Voice” on the ride screen.",
+   "To turn it off for good, go to Account → My details and vehicle → “Welcome voice.”"
+  ],
+  "cuerpo": "When you pick up your rider and slide “Rider on board · Start ride,” your phone says, for example: “Hi, Gloria! Welcome to Divoox. Your trip is starting now.” When you slide to end the ride, it says: “We’ve arrived at your destination. We hope you enjoyed the ride. Don’t forget to rate your trip in the app,” and says goodbye to Gloria by name. The phrases change from one ride to the next, so it does not always sound the same. The voice speaks the language your rider uses in their app: English or Spanish. The voice only says the rider’s first name, and only if it is a name we have recorded. If not, it greets them anyway, without the name. It never says any other rider information. While it speaks, it lowers your music or radio a little and then brings it back, like map apps do. It plays at your phone’s volume: if your volume is low, it sounds low. It is short and it speaks to the rider: it does not ask you to do anything or to look at the screen. Keep your attention on the road. To mute it during a ride, tap the “Voice” button, with the speaker, on the ride screen: it switches to “Muted” right away. Tap it again to turn it back on. You can also turn it off or on in Account → My details and vehicle → “Welcome voice.” It is the same setting as the speaker button and it is saved to your account. It does not play on deliveries, packages, food, freight or Divoox Flex: only when you are driving people."
  },
  {
   "idioma": "en",
