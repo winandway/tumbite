@@ -97,6 +97,15 @@ describe('enlaces que abren la app', () => {
     expect(rutaInternaDeEnlace('cliente', 'https://divoox.com/ride/EJEMPLO01?x=1')).toBe(
       '/pagina?ruta=%2Fride%2FEJEMPLO01%3Fx%3D1',
     );
+    // C-FLEX-COMPRADOR: el número de seguimiento (en inglés o en español) abre la ficha del paquete.
+    expect(rutaInternaDeEnlace('cliente', 'https://divoox.com/track/dvxabc234567x')).toBe(
+      '/package/DVXABC234567X',
+    );
+    expect(rutaInternaDeEnlace('cliente', 'https://divoox.com/es/track/DVXABC234567X')).toBe(
+      '/package/DVXABC234567X',
+    );
+    expect(appDeRuta('/es/track/DVXABC234567X')).toBe('cliente');
+    expect(appleAbreRuta('/es/track/DVXABC234567X')).toBe(false);
     expect(rutaInternaDeEnlace('repartidor', 'https://divoox.com/driver/lead/EJEMPLO01')).toBe('/');
     expect(
       rutaInternaDeEnlace('repartidor', 'https://divoox.com/driver/?invitacion=EJEMPLO01'),

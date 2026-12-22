@@ -14,7 +14,13 @@ export function AbrirAvisos() {
   const alTocar = useCallback((datos: Record<string, unknown>) => {
     const viaje = typeof datos.viajeId === 'string' ? rutaDelViaje(datos) : null;
     if (viaje) router.push(viaje);
-    else if (datos.tipo === 'flex_paquete') router.push('/packages');
+    // C-FLEX-COMPRADOR: el aviso del paquete (etapa, mensaje o llamada) abre su ficha.
+    else if (datos.tipo === 'flex_paquete')
+      router.push(
+        typeof datos.envioId === 'string' && /^[\w-]{6,64}$/.test(datos.envioId)
+          ? `/package/${datos.envioId}`
+          : '/packages',
+      );
     else if (typeof datos.pedidoId === 'string' && /^[\w-]{8,64}$/.test(datos.pedidoId))
       router.push(`/order/${datos.pedidoId}`);
   }, []);
