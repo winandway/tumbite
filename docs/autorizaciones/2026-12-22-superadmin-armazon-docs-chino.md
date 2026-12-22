@@ -22,3 +22,10 @@ Bajo. Fuera de `/zh/docs` y `/es`, `enlaceDesde` devuelve el mismo destino que r
 ## Cómo se vuelve atrás
 
 Revertir el commit por el tren, en unos minutos. Las páginas `/zh/docs` dejan de existir y el resto del sitio queda igual.
+
+## Respuesta del dueño
+
+Contesta: revisor-calidad
+Qué gana: Las 20 guías públicas de Divoox Flex salen en chino simplificado en /zh/docs, con selector de tres idiomas solo en Docs de Flex, hreflang zh-Hans y mapa del sitio. Revisé el diff de 7e36abbc9e: Docs en español e inglés sigue igual (mismas direcciones, mismo orden del buscador, mismo selector de dos), una dirección /zh fuera de Flex da 404, el superadmin no cambia y ningún enlace existente se rompe. Pruebas de Docs, textos públicos, rutaIdioma, selector y servidor en verde (48 archivos, 253 pruebas).
+Qué puede romper: Casi nada: sin el prop selector el armazón dibuja lo de siempre, y fuera de /zh/docs el enlace devuelve el mismo destino. Si alguien enlaza /zh a algo que no es de Flex, da 404.
+¿Puede esperar a la 1.0?: No. Es el requisito del primer cliente de Divoox Flex (importadora de China) y no toca el resto del sitio.
