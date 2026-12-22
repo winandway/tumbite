@@ -20,6 +20,9 @@ export const DIVISIONES = {
 } as const;
 
 export type Division = keyof typeof DIVISIONES;
+
+/** Adónde lleva la raíz del subdominio mientras llega al sitio principal: el panel de empresas. */
+const RAIZ_DE_DIVISION = '/panel/business';
 const HOSTS = new Map<string, Division>(
   (Object.entries(DIVISIONES) as [Division, { host: string }][]).map(([n, d]) => [d.host, n]),
 );
@@ -63,7 +66,9 @@ export function destinoEnDivision(url: URL, metodo: string): string | null {
   if (ruta === '/datos' || ruta.startsWith('/datos/') || ruta.startsWith('/media/')) return null;
   // Un archivo (tiene extensión: .js, .css, .webp, .txt…) se sirve tal cual.
   if (/\.[a-z0-9]{2,5}$/i.test(ruta)) return null;
-  return `https://${DOMINIO_DIVOOX}${ruta || '/'}${url.search}`;
+  // La raíz del subdominio es el panel de la división (como en su sitio aparte), nunca la portada.
+  const destino = !ruta || ruta === '/' ? RAIZ_DE_DIVISION : ruta;
+  return `https://${DOMINIO_DIVOOX}${destino}${url.search}`;
 }
 
 /**
