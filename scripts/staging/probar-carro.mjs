@@ -254,6 +254,8 @@ try {
 
   // Su pago móvil (se carga una vez y queda).
   const cuentas = ok(await taxistaVe('GET', '/datos/repartidor/cuentas-cobro'), 'cuentas').cuentas;
+  // El titular que ve el pasajero es el de la cuenta vigente (la cuenta fija puede venir de otro guion).
+  let titularPm = cuentas.find((x) => x.tipo === 'pago_movil' && x.vigente)?.titular;
   if (!cuentas.some((x) => x.tipo === 'pago_movil' && x.vigente)) {
     const nueva = ok(
       await taxistaVe('POST', '/datos/repartidor/cuentas-cobro', {
@@ -266,6 +268,7 @@ try {
       'cargar el pago móvil',
     ).cuenta;
     ok(await equipo('PATCH', `/datos/admin/cuentas-cobro/${nueva.id}`), 'confirmar el pago móvil');
+    titularPm = 'Autodriver de prueba';
   }
 
   for (const metodoPago of ['efectivo', 'pago_movil']) {
@@ -296,12 +299,17 @@ try {
       await pasajero('GET', `/datos/viajes/${v.id}`),
       'el pasajero ve su viaje',
     ).viaje;
+    // C-VIAJE-SIN-PIN: el pasajero no encendió su código: el viaje nace sin él.
+    exigir(!vista.pin && vista.pinRequerido === false, 'el viaje de Carro nació con código');
     ok(
       await paso(tokens.conductorVe, v.id, 'iniciar', vista.pin ? { pin: vista.pin } : {}),
       'iniciar',
     );
     if (metodoPago === 'pago_movil') {
-      exigir(vista.pagoMovil?.datos?.titular === 'Autodriver de prueba', 'no se ve el pago móvil');
+      exigir(
+        Boolean(titularPm) && vista.pagoMovil?.datos?.titular === titularPm,
+        'no se ve el pago móvil',
+      );
       const pm = ok(
         await paso(tokens.conductorVe, v.id, 'pago-movil', {
           recibido: true,
