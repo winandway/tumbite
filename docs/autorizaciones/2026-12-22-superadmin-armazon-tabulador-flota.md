@@ -22,3 +22,10 @@ Confundir permisos permitiría administrar recorridos de otra zona o mostrar el 
 ## Cómo se vuelve atrás
 
 Revisar C-TABULADOR-FLOTA y revocar el permiso de la flota en la configuración. Se comprueba en la siguiente petición sin cambiar el cargo ni los precios vigentes. Para retirar el menú, revertir el cambio de acceso con el flujo normal de verificación.
+
+## Respuesta del dueño
+
+Contesta: revisor-calidad
+Qué gana: El Fleet Partner autorizado ve el tabulador de su ciudad sin que se le muestre la gestión del equipo. El servidor comprueba por separado la flota activa, la cuenta y la zona.
+Qué puede romper: Unificar los permisos de equipo y precios daría acceso indebido. La prueba del servidor reproduce el rechazo original y verifica el cambio de titular, la desactivación de la flota, otra ciudad y la denegación de cambios a la tarifa general.
+¿Puede esperar a la 1.0?: No. Una cuenta activa ya recibió un rechazo al intentar trabajar. Apruebo el cambio de menú para la verificación completa. La publicación sigue pendiente del resultado general.
