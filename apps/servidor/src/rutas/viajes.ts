@@ -782,7 +782,7 @@ viajes.get('/conductor/operaciones/actual', async (c) => {
               q.total, q.moneda, json_extract(q.tarifa_json, '$.esperaGratisS') AS espera_gratis_s,
               ${SQL_TARIFA_SERVICIO} AS tarifa_servicio,
               (SELECT z.pais FROM zonas z WHERE z.id = o.zona_id) AS pais,
-              p.nombre AS pasajero,
+              p.nombre AS pasajero, p.idioma AS pasajero_idioma,
               e.descripcion AS paquete_descripcion, e.destinatario_nombre AS paquete_destinatario, e.a_nombre_de AS paquete_a_nombre_de,
               e.foto_recogida IS NOT NULL AS paquete_foto, e.foto_entrega IS NOT NULL AS paquete_foto_entrega,
               e.tamano AS paquete_tamano, e.frio_rango, e.frio_mercancia, v.menor_nombre, v.rutina_id IS NOT NULL AS viaje_fijo,
@@ -891,6 +891,9 @@ viajes.get('/conductor/operaciones/actual', async (c) => {
       total_local: f.total == null ? null : referenciaConTasa(Number(f.total), tasa),
       pasajero: paraOtro ? paraOtro.nombre : quienPide,
       tercero_nombre: undefined,
+      // C-VOZ-BIENVENIDA: el idioma de la app del pasajero (o de quien pidió el viaje para otro), para
+      // que la voz de Driver lo salude en su idioma. Solo «es» o «en»; ningún otro dato.
+      voz_idioma: f.pasajero_idioma === 'en' ? 'en' : f.pasajero_idioma === 'es' ? 'es' : null,
       paraOtro,
       // C-VIAJE-TERCERO: quien pidió el viaje (el que paga y a quien se llama), y si ya cobró el
       // efectivo o le llegó el pago móvil (sin eso, «Empezar viaje» no se enciende).
