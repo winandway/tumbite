@@ -38,3 +38,7 @@ Qué gana: cuando la dirección es parte de la frase, la persona lee la frase co
 Qué puede romper: es la plantilla de todos los correos, no solo los de Camila. Si sale mal, una frase o un botón se verían raros o un enlace no abriría. En los correos con la dirección dentro de la frase, la dirección se ve dos veces (en la frase y en letra gris bajo el botón). El enlace de baja no cambia. No toca dinero, base ni cuentas.
 
 ¿Puede esperar a la 1.0?: no. El botón funciona, pero hoy salen correos con la frase cortada, también a una empresa nueva que está empezando con Flex. El cambio es pequeño, tiene pruebas vistas en rojo y se revierte con sus dos commits.
+
+## Firma
+
+Aprobado por Gerencia (sesión local_aab4a3ed), 22 dic 2026, sobre 2df88e394c: «Gerencia revisó el diff: cuando la dirección es parte de la frase, la frase queda completa en español, inglés y chino, y el botón sale igual».
