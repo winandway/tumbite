@@ -187,7 +187,7 @@ describe('C-VIAJE-SIN-PIN: el viaje de pasajeros empieza sin código', { timeout
     const e = await ciudad();
     expect((await e.paso('llegue')).estado).toBe(200);
     await e.ir(A_2_KM);
-    const sinConfirmar = await e.paso('iniciar');
+    const sinConfirmar = await e.paso('iniciar', { conPasajero: false });
     expect(sinConfirmar.estado).toBe(409);
     expect(sinConfirmar.datos.codigo).toBe(CODIGO_CONFIRMAR_LEJOS);
     // Con la confirmación, el precio desde el punto real lo acepta el pasajero en su app.
@@ -232,7 +232,9 @@ describe('C-VIAJE-SIN-PIN: el viaje de pasajeros empieza sin código', { timeout
     )
       .bind(e.id)
       .run();
-    expect((await e.paso('iniciar')).datos.codigo).toBe(CODIGO_CONFIRMAR_LEJOS);
+    expect((await e.paso('iniciar', { conPasajero: false })).datos.codigo).toBe(
+      CODIGO_CONFIRMAR_LEJOS,
+    );
     expect((await e.paso('iniciar', { conPasajero: true })).estado).toBe(200);
     const al = await e.m.DB.prepare(
       "SELECT detalle FROM alertas_regalo WHERE operacion_id = ? AND tipo = 'inicio_fuera_recogida'",
@@ -241,6 +243,29 @@ describe('C-VIAJE-SIN-PIN: el viaje de pasajeros empieza sin código', { timeout
       .first<{ detalle: string }>();
     expect(al?.detalle).toContain('sin código');
     expect(al?.detalle).toContain('Ya tengo al pasajero');
+  });
+
+  it('una Driver de antes (sin la pregunta) no queda trabada a más de 1 km: su «Iniciar» cuenta como confirmación y queda la alerta', async () => {
+    const e = await ciudad();
+    expect((await e.paso('llegue')).estado).toBe(200);
+    await e.ir(A_2_KM);
+    await e.m.DB.prepare(
+      `UPDATE cotizaciones_viaje SET desglose_json = json_set(COALESCE(desglose_json, '{}'), '$.precioZona', 1)
+        WHERE operacion_id = ?`,
+    )
+      .bind(e.id)
+      .run();
+    // Driver 0.1.160 y anteriores no conocen «¿Tu pasajero ya va contigo?»: no mandan `conPasajero`.
+    const r = await e.paso('iniciar', {});
+    expect(r.estado, JSON.stringify(r.datos)).toBe(200);
+    expect((await e.estado()).estado).toBe('en_curso');
+    const al = await e.m.DB.prepare(
+      "SELECT detalle FROM alertas_regalo WHERE operacion_id = ? AND tipo = 'inicio_fuera_recogida'",
+    )
+      .bind(e.id)
+      .first<{ detalle: string }>();
+    expect(al?.detalle).toContain('sin código');
+    expect(al?.detalle).toContain('Driver sin la pregunta');
   });
 
   it('sin «Llegué» y sin código no se salta al viaje: primero se marca la llegada', async () => {
