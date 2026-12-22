@@ -3,6 +3,7 @@ import type { Env } from '../env';
 import { type Variables, base } from '../sesion';
 import { flexEmpresas } from './empresas';
 import { flexDueno } from './altaEmpresa';
+import { flexManifiestos } from './manifiestos';
 import { flexCobros } from './cobros';
 import { flexTasas } from './tasas';
 import { flexRetiro } from './retiro';
@@ -45,6 +46,7 @@ flex.use('*', async (c, next) => {
 });
 flex.route('/', flexEmpresas);
 flex.route('/', flexDueno);
+flex.route('/', flexManifiestos);
 flex.route('/', flexEnvios);
 flex.route('/', flexUbicacion);
 flex.route('/', flexImportacion);

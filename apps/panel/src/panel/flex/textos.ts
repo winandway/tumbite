@@ -265,7 +265,8 @@ export const TEXTOS_FLEX = {
     importando: 'Importando…',
     importacionTerminada: 'Importación terminada',
     creadas: 'envíos creados',
-    quedan: 'quedan por procesar; vuelve a confirmar para seguir',
+    quedan: 'quedan por crear',
+    seguirImportacion: 'Seguir',
     historialImportaciones: 'Importaciones anteriores',
     estadosImportacion: {
       previsualizada: 'Previsualizada',
@@ -726,7 +727,8 @@ export const TEXTOS_FLEX = {
     importando: 'Importing…',
     importacionTerminada: 'Import finished',
     creadas: 'shipments created',
-    quedan: 'left to process; confirm again to continue',
+    quedan: 'left to create',
+    seguirImportacion: 'Continue',
     historialImportaciones: 'Previous imports',
     estadosImportacion: {
       previsualizada: 'Previewed',

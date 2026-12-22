@@ -748,6 +748,47 @@ describe('Flex · importación por CSV (C-FLEX-IMPORTACION)', () => {
   });
 });
 
+describe('Flex · carga masiva (C-FLEX-CARGA-MASIVA, Somos China)', () => {
+  it('una hoja de 1.200 filas entra sin dividir y se confirma en tandas hasta «terminada»', async () => {
+    const m = mundo(ENV);
+    const { dueno, id } = await empresaLista(m);
+    const hoja = [
+      'reference,recipient,address,lat,lng',
+      ...Array.from({ length: 1200 }, (_, i) => `SC-${i},Cliente ${i},Calle ${i} Miami,25.7,-80.1`),
+    ].join('\n');
+    const p = await llamar(
+      m,
+      'POST',
+      `${BASE}/empresas/${id}/importaciones/previsualizar`,
+      { csv: hoja, nombreArchivo: 'china.csv' },
+      dueno.token,
+    );
+    expect(p.estado).toBe(201);
+    expect(p.datos.importacion).toMatchObject({ total: 1200, validas: 1200 });
+    const filas = await m.DB.prepare(
+      'SELECT COUNT(*) AS n, MIN(numero) AS a, MAX(numero) AS b FROM importacion_filas WHERE importacion_id = ?',
+    )
+      .bind(p.datos.importacion.id)
+      .first<{ n: number; a: number; b: number }>();
+    expect(filas).toEqual({ n: 1200, a: 1, b: 1200 });
+    let r: typeof p;
+    let vueltas = 0;
+    do {
+      r = await llamar(
+        m,
+        'POST',
+        `${BASE}/empresas/${id}/importaciones/${p.datos.importacion.id}/confirmar`,
+        {},
+        dueno.token,
+      );
+      expect(r.estado).toBe(200);
+      vueltas++;
+    } while (r.datos.importacion.estado !== 'terminada' && vueltas < 20);
+    expect(r.datos.importacion.procesadas).toBe(1200);
+    expect(vueltas).toBe(12);
+  }, 60_000);
+});
+
 describe('Flex · lotes y rutas (solo estructura)', () => {
   it('agrupa paquetes en un lote y arma una ruta en borrador con paradas ordenadas, sin tocar al conductor', async () => {
     const m = mundo(ENV);

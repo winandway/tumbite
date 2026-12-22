@@ -1171,13 +1171,19 @@ export function Importar({ ctx }: { ctx: Contexto }) {
     setError('');
     setTrabajando(true);
     try {
-      setVista(
-        await pedir<Vista>(
+      // C-FLEX-CARGA-MASIVA: el servidor crea 100 envíos por llamada; se sigue solo hasta terminar
+      // (miles de filas). Si una tanda falla, lo creado queda y «Seguir» retoma donde quedó.
+      let r: Vista;
+      let vueltas = 0;
+      do {
+        r = await pedir<Vista>(
           'POST',
           `${BASE_FLEX}/empresas/${empresa.id}/importaciones/${vista.importacion.id}/confirmar`,
           {},
-        ),
-      );
+        );
+        setVista(r);
+        vueltas++;
+      } while (r.importacion.estado === 'confirmada' && (r.quedan ?? 0) > 0 && vueltas < 200);
       cargarHistorial();
       ctx.recargar();
     } catch (x) {
@@ -1311,6 +1317,12 @@ export function Importar({ ctx }: { ctx: Contexto }) {
           )}
           {imp.estado === 'confirmada' && (
             <p>
+              <progress
+                className="flex-progreso"
+                max={imp.validas || 1}
+                value={imp.procesadas}
+                aria-label={t.creadas}
+              />{' '}
               {vista.quedan ?? 0} {t.quedan}{' '}
               <button
                 type="button"
@@ -1318,7 +1330,7 @@ export function Importar({ ctx }: { ctx: Contexto }) {
                 disabled={trabajando}
                 onClick={() => void confirmar()}
               >
-                {t.importando}
+                {trabajando ? t.importando : t.seguirImportacion}
               </button>
             </p>
           )}
