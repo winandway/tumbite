@@ -46,4 +46,5 @@ export const MENSAJES_EN_FLEX_CHINA: [string, string][] = [
     'The departure and arrival hubs can’t be the same.',
   ],
   ['Elige qué paquetes van en el manifiesto.', 'Choose which parcels go on the manifest.'],
+  ['Elige la importación, el lote o el manifiesto.', 'Choose the import, batch or manifest.'],
 ];

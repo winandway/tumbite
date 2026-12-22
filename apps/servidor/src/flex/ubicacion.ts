@@ -196,38 +196,32 @@ async function codigoDeEnlace(secreto: string | undefined, envioId: string, venc
     .replaceAll('=', '');
 }
 
-// ───────────────────────────── Empresa: pedir la ubicación ─────────────────────────────
-
 /**
- * Crea (o renueva) el enlace para que el destinatario marque su ubicación, y el mensaje listo para
- * mandarlo por WhatsApp. Solo se guarda la huella del código.
+ * El enlace «confirma dónde recibes» de UN envío y su mensaje listo, en el idioma del país de la
+ * empresa. Lo usan el botón de un envío y el pedido por lote (C-FLEX-UBICACION-LOTE). El MISMO enlace
+ * mientras siga vigente: si se vuelve a pedir, el que ya se mandó sigue sirviendo (visto al tomar las
+ * capturas del 28 oct 2026). El código se calcula con el secreto del servidor y la fecha de
+ * vencimiento; en la base solo queda su huella. Devuelve null si el envío no es de la empresa.
  */
-flexUbicacion.post('/empresas/:id/envios/:envioId/enlace-ubicacion', async (c) => {
-  const actor = await actorDeEmpresa(c, c.req.param('id'));
-  exigirPermiso(actor, 'envios.crear');
-  const db = base(c);
-  const envioId = c.req.param('envioId');
+export async function enlaceUbicacion(
+  env: Env,
+  db: D1Database,
+  empresaId: string,
+  envioId: string,
+  sitioPorDefecto: string,
+) {
   const e = await db
     .prepare(
       'SELECT e.destinatario_nombre, e.destinatario_telefono, m.nombre AS empresa, m.pais FROM envios e JOIN empresas m ON m.id = e.empresa_id WHERE e.id = ? AND e.empresa_id = ?',
     )
-    .bind(envioId, actor.empresaId)
+    .bind(envioId, empresaId)
     .first<{
       destinatario_nombre: string;
       destinatario_telefono: string;
       empresa: string;
       pais: string;
     }>();
-  if (!e) throw new ErrorDatos('Ese envío no existe.', undefined, 404);
-  if (!(await envioAbierto(db, envioId)))
-    throw new ErrorDatos(
-      'Este paquete ya va en camino: ya no se cambia la ubicación.',
-      undefined,
-      409,
-    );
-  // El MISMO enlace mientras siga vigente: si la empresa vuelve a tocar «pedir», el que ya mandó por
-  // WhatsApp sigue sirviendo (visto al tomar las capturas del 28 oct 2026). El código se calcula con
-  // el secreto del servidor y la fecha de vencimiento; en la base solo queda su huella.
+  if (!e) return null;
   const vigente = await db
     .prepare(
       "SELECT enlace_ubicacion_vence AS vence FROM envios WHERE id = ? AND enlace_ubicacion_vence > datetime('now', '+1 day')",
@@ -240,29 +234,65 @@ flexUbicacion.post('/empresas/:id/envios/:envioId/enlace-ubicacion', async (c) =
       .toISOString()
       .slice(0, 19)
       .replace('T', ' ');
-  const codigo = await codigoDeEnlace(c.env.RELOJ_SECRETO, envioId, vence);
-  await db.batch([
-    db
-      .prepare(
-        `UPDATE envios SET enlace_ubicacion_huella = ?, enlace_ubicacion_vence = ?,
-           ubicacion_estado = CASE WHEN ubicacion_estado = 'confirmada' THEN 'confirmada' ELSE 'pendiente' END
-         WHERE id = ?`,
-      )
-      .bind(await sha256(codigo), vence, envioId),
-    sentenciaAuditoria(db, actor, 'envio.enlace_ubicacion', envioId, {}),
-  ]);
-  const sitio = (c.env.SITIO_URL ?? new URL(c.req.url).origin).replace(/\/$/, '');
+  const codigo = await codigoDeEnlace(env.RELOJ_SECRETO, envioId, vence);
+  const guardar = db
+    .prepare(
+      `UPDATE envios SET enlace_ubicacion_huella = ?, enlace_ubicacion_vence = ?,
+         ubicacion_estado = CASE WHEN ubicacion_estado = 'confirmada' THEN 'confirmada' ELSE 'pendiente' END
+       WHERE id = ?`,
+    )
+    .bind(await sha256(codigo), vence, envioId);
+  const sitio = (env.SITIO_URL ?? sitioPorDefecto).replace(/\/$/, '');
   const url = `${sitio}/deliver/${codigo}`;
   const nombre = e.destinatario_nombre.split(' ')[0] ?? '';
-  const mensaje =
-    e.pais === 'US'
-      ? `Hi ${nombre}, ${e.empresa} is sending you a package with Divoox. Please mark the exact delivery location here: ${url}`
-      : `Hola ${nombre}, ${e.empresa} te envía un paquete con Divoox. Marca aquí la ubicación exacta donde lo recibes: ${url}`;
+  const ingles = e.pais === 'US';
+  const mensaje = ingles
+    ? `Hi ${nombre}, ${e.empresa} is sending you a package with Divoox. Please mark the exact delivery location here: ${url}`
+    : `Hola ${nombre}, ${e.empresa} te envía un paquete con Divoox. Marca aquí la ubicación exacta donde lo recibes: ${url}`;
   const tel = telefonoInternacional(e.destinatario_telefono, e.pais);
-  return c.json({
+  return {
+    guardar,
     url,
     mensaje,
+    idioma: (ingles ? 'en' : 'es') as 'es' | 'en',
+    empresa: e.empresa,
     whatsapp: tel ? `https://wa.me/${tel}?text=${encodeURIComponent(mensaje)}` : null,
+  };
+}
+
+// ───────────────────────────── Empresa: pedir la ubicación ─────────────────────────────
+
+/**
+ * Crea (o renueva) el enlace para que el destinatario marque su ubicación, y el mensaje listo para
+ * mandarlo por WhatsApp. Solo se guarda la huella del código.
+ */
+flexUbicacion.post('/empresas/:id/envios/:envioId/enlace-ubicacion', async (c) => {
+  const actor = await actorDeEmpresa(c, c.req.param('id'));
+  exigirPermiso(actor, 'envios.crear');
+  const db = base(c);
+  const envioId = c.req.param('envioId');
+  const enlace = await enlaceUbicacion(
+    c.env,
+    db,
+    actor.empresaId,
+    envioId,
+    new URL(c.req.url).origin,
+  );
+  if (!enlace) throw new ErrorDatos('Ese envío no existe.', undefined, 404);
+  if (!(await envioAbierto(db, envioId)))
+    throw new ErrorDatos(
+      'Este paquete ya va en camino: ya no se cambia la ubicación.',
+      undefined,
+      409,
+    );
+  await db.batch([
+    enlace.guardar,
+    sentenciaAuditoria(db, actor, 'envio.enlace_ubicacion', envioId, {}),
+  ]);
+  return c.json({
+    url: enlace.url,
+    mensaje: enlace.mensaje,
+    whatsapp: enlace.whatsapp,
     venceEnDias: DIAS_ENLACE_UBICACION,
   });
 });

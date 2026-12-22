@@ -27,6 +27,7 @@ import {
   pdfEtiquetas,
   traerEtiquetasLote,
 } from './pdfEtiquetas';
+import { BotonUbicacionLote } from './UbicacionLote';
 import { Campo } from '../CampoClave';
 import { MenuTresPuntos } from '../MenuTresPuntos';
 import { crear, pedir } from '../api';
@@ -1652,6 +1653,9 @@ function EtiquetasDelLote({ ctx, filtro }: { ctx: Contexto; filtro: FiltroLote }
           {etiquetas && <BotonPdfTermico ctx={ctx} etiquetas={etiquetas} nombre={nombre} />}
         </div>
       </header>
+      {'importacion' in filtro && (
+        <BotonUbicacionLote ctx={ctx} fuente={{ importacionId: filtro.importacion }} />
+      )}
       <Error_ error={error} />
       {!etiquetas && !error && <p>{t.trayendoEtiquetas(traidas)}</p>}
       {etiquetas && etiquetas.length === 0 && <p className="pista">{t.sinSeleccion}</p>}

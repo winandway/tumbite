@@ -336,6 +336,8 @@ Para importadoras que mandan miles de paquetes por contenedor (C-FLEX-MANIFIESTO
 | POST   | `/empresas/{e}/manifiestos/{m}/cerrar`                                              | `lotes.gestionar` | Cierra la recepción (`recibido`) con lo que llegó, faltó y sobró                                                                                                                       |
 | GET    | `/empresas/{e}/etiquetas-lote?importacion=\|lote=\|manifiesto=\|paquetes=&despues=` | `envios.ver`      | Datos de etiqueta de 500 en 500; el panel arma el PDF 4×6 (una por página, títulos en español e inglés)                                                                                |
 
+Pedir la ubicación a todo un lote (C-FLEX-UBICACION-LOTE): `POST /empresas/{e}/ubicacion-lote` `{importacionId|loteId|manifiestoId, despues}` (`envios.crear`) arma el enlace «confirma dónde recibes» de cada envío sin ubicación confirmada, avisa por la app, el correo y el mensaje de texto (una sola vez por envío) y devuelve los enlaces con su mensaje, de 100 en 100 (`siguiente`). `GET/PUT /empresas/{e}/ubicacion-lote/ajuste` `{automatico}` (`empresa.editar` para cambiarlo): encendido, se pide solo al recibir cada paquete con un manifiesto de origen.
+
 El equipo de Divoox crea la cuenta de una empresa y se la entrega a su dueño con una invitación por correo (`/datos/admin/flex/empresas`, solo el equipo). El dueño abre su enlace, crea su clave y acepta: `GET /invitacion-dueno/{token}` (sin sesión) y `POST /invitacion-dueno/{token}/aceptar` (con la sesión del correo invitado). El dueño también pasa la propiedad: `POST /empresas/{e}/dueno` `{nombre, correo}`.
 
 ## Lo que NO existe todavía

@@ -20,7 +20,7 @@ const ficha = {
     estado: 'activa',
   },
   rol: 'dueno',
-  permisos: ['empresa.ver', 'envios.ver', 'lotes.gestionar'],
+  permisos: ['empresa.ver', 'envios.ver', 'envios.crear', 'lotes.gestionar'],
   resumen: {},
 };
 const manifiesto = (estado: string, recibidos = 0) => ({
@@ -78,6 +78,19 @@ function servidor(estado: string) {
       });
     if (ruta.endsWith(`/manifiestos/${M}/paquetes`) && metodo === 'POST')
       return r({ agregados: 2, total: 2, recibidos: 0, faltan: 2, sobrantes: 0 });
+    if (ruta.endsWith('/ubicacion-lote')) {
+      const despues = (cuerpo as { despues: number }).despues;
+      const enlace = (n: number) => ({
+        codigoSeguimiento: `DX-${n}`,
+        destinatario: `Cliente ${n}`,
+        url: `https://divoox.com/deliver/codigo${n}`,
+        mensaje: `Hola Cliente ${n}`,
+        whatsapp: null,
+      });
+      return despues === 0
+        ? r({ procesados: 1, avisados: 1, enlaces: [enlace(1)], siguiente: 7 })
+        : r({ procesados: 1, avisados: 0, enlaces: [enlace(2)], siguiente: null });
+    }
     if (ruta.endsWith(`/manifiestos/${M}/recibir`))
       return r({
         resultado: 'recibido',
@@ -128,5 +141,23 @@ describe('C-FLEX-MANIFIESTO · panel de la empresa', () => {
       codigo: 'dvx:DVX0000000001',
     });
     expect(casilla).toHaveValue('');
+  });
+
+  it('pide la ubicación a todo el manifiesto por tandas y deja bajar los enlaces', async () => {
+    const ll = servidor('en_camino');
+    const u = userEvent.setup();
+    render(<PanelApp ruta={`/panel/business/${E}/manifests/${M}`} />);
+    await u.click(
+      await screen.findByRole('button', { name: 'Pedir la ubicación a quienes reciben' }),
+    );
+    expect(await screen.findByText(/Listo: 2 enlaces, 1 aviso enviado\./)).toBeInTheDocument();
+    const tandas = ll.filter((x) => x.url.endsWith('/ubicacion-lote'));
+    expect(tandas.map((x) => x.cuerpo)).toEqual([
+      { manifiestoId: M, despues: 0 },
+      { manifiestoId: M, despues: 7 },
+    ]);
+    expect(
+      screen.getByRole('button', { name: 'Bajar los enlaces para WhatsApp (CSV)' }),
+    ).toBeInTheDocument();
   });
 });

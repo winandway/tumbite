@@ -6,6 +6,7 @@ import { Campo } from '../CampoClave';
 import { crear, pedir } from '../api';
 import { BASE_FLEX, type Contexto, mensajeDe } from './PanelEmpresa';
 import { bajarPdf, logoEtiqueta } from './pdfEtiquetas';
+import { AjusteUbicacion, BotonUbicacionLote } from './UbicacionLote';
 import {
   type DatosManifiesto,
   bajarTexto,
@@ -220,6 +221,7 @@ export function Manifiestos({ ctx }: { ctx: Contexto }) {
     <section className="super flex-panel" data-testid="manifiestos">
       <h1>{t.titulo}</h1>
       <p className="pista">{t.ayuda}</p>
+      <AjusteUbicacion ctx={ctx} />
       <Error_ error={error} />
       {lista === null ? (
         <p>{t.cargando}</p>
@@ -468,6 +470,10 @@ export function DetalleManifiesto({ ctx, id }: { ctx: Contexto; id: string }) {
           </Enlace>
         )}
       </div>
+
+      {m.total > 0 && m.estado !== 'recibido' && (
+        <BotonUbicacionLote ctx={ctx} fuente={{ manifiestoId: m.id }} />
+      )}
 
       {m.estado === 'abierto' && (
         <>

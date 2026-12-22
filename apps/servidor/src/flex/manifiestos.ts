@@ -7,6 +7,8 @@ import { ErrorDatos, leerCuerpo } from '../validar';
 import { actorDeEmpresa, exigirPermiso, nuevoIdFlex, sentenciaAuditoria } from './autorizacion';
 import { codigoEscaneado } from './clasificar';
 import { moverPaquetes } from './rutasComun';
+import { despues } from './avisosFlex';
+import { pedirUbicacionAlLlegar } from './ubicacionLote';
 
 /**
  * C-FLEX-MANIFIESTO y C-FLEX-TRONCAL (21 dic 2026, importadora de China) — todos los países.
@@ -511,6 +513,12 @@ flexManifiestos.post('/empresas/:id/manifiestos/:mid/recibir', async (c) => {
         JSON.stringify({ manifiesto: f.nombre, centro: f.centro_destino_id }),
       ),
   ]);
+  // C-FLEX-UBICACION-LOTE: al llegar al centro del país (no al crear la guía) se le pide a quien
+  // recibe que confirme dónde recibe, si la empresa lo tiene encendido (REA, ficha del 21 dic 2026).
+  if (f.tipo === 'origen')
+    await despues(c, () =>
+      pedirUbicacionAlLlegar(c.env, db, actor.empresaId, [p.envio_id], new URL(c.req.url).origin),
+    );
   return c.json({
     resultado: 'recibido',
     codigo,

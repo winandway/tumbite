@@ -625,6 +625,7 @@ commit regenera este índice solo (C-CANDADOS-UN-ARCHIVO).
 - [C-FLEX-SSRF](docs/candados/C-FLEX-SSRF.md) · C-FLEX-SSRF · Ninguna integración apunta a una red interna
 - [C-FLEX-TASA](docs/candados/C-FLEX-TASA.md) · C-FLEX-TASA · Doble moneda con la tasa del día (Venezuela, 28 oct 2026)
 - [C-FLEX-TRONCAL](docs/candados/C-FLEX-TRONCAL.md) · C-FLEX-TRONCAL · Traslado entre centros (troncal) con su manifiesto y recepción en destino (21 dic 2026, importadora de China) — todos los países · servidor y panel
+- [C-FLEX-UBICACION-LOTE](docs/candados/C-FLEX-UBICACION-LOTE.md) · C-FLEX-UBICACION-LOTE · «Confirma dónde recibes» para todo un lote, una vez por envío, al llegar al país (21 dic 2026, carga de China a todos los estados) — todos los países · servidor y panel de la empresa
 - [C-FLEX-UBICACION](docs/candados/C-FLEX-UBICACION.md) · C-FLEX-UBICACION · La ubicación exacta del destinatario, por país (28 oct 2026)
 - [C-FLEX-VEHICULO-DRIVER--2](docs/candados/C-FLEX-VEHICULO-DRIVER--2.md) · C-FLEX-VEHICULO-DRIVER (ampliado) — aceptar nunca falla con el conductor en operación
 - [C-FLEX-VEHICULO-DRIVER](docs/candados/C-FLEX-VEHICULO-DRIVER.md) · C-FLEX-VEHICULO-DRIVER — el vehículo del conductor sale de lo que registró en Driver (1 nov 2026, todos los países)
