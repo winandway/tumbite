@@ -27,7 +27,8 @@ export type Persona = {
   correo: string | null;
   telefono: string | null;
   nombre: string;
-  idioma: IdiomaCamila;
+  /** C-CAMILA-CHINO: 'zh' si escribe en chino (los textos fijos salen en inglés y se pasan al chino). */
+  idioma: IdiomaCamila | 'zh';
   pais: string;
   zona_id: string | null;
   resumen: string;

@@ -361,7 +361,9 @@ export async function camilaAtiendeTicket(
     ? t.idioma === 'en'
       ? 'en'
       : 'es'
-    : (idiomaDelMensaje(texto) ?? (t.idioma === 'en' ? 'en' : 'es'));
+    : ({ es: 'es', en: 'en', zh: 'en' } as const)[
+        idiomaDelMensaje(texto) ?? (t.idioma === 'en' ? 'en' : 'es')
+      ];
   const celular: Celular =
     celularDelTexto(texto) ??
     (datos.celular === 'android' || datos.celular === 'iphone' ? datos.celular : null);
