@@ -4,7 +4,13 @@ import { esCasoDeDinero } from './dinero';
 import { estaMolesta, pideHumano } from './identidad';
 
 // Las únicas respuestas automatizables proceden de Docs. Nunca se publica la prosa de un hilo.
+const inicio = 'drivers/get-started';
 const temas = [
+  [
+    'inicio_conductor',
+    /^(?:(?:hola|bueno dias|buenos dias|buen dia|buenas tardes|buenas noches) )?(?:(?:quiero|quisiera|deseo|como puedo|como hago para|como ago para) )?(?:ser conductor|(?:registrarme|afiliarme|trabajar) como conductor|activar y empezar a trabajar|empezar a trabajar|trabajar en divoox)(?: de divoox)?$/,
+    [inicio],
+  ],
   [
     'sonido',
     /\b(suena|suene|escucho|timbre|sonido|ring|sound|hear)\b/,
@@ -83,6 +89,7 @@ type Evidencia = {
   fallos: number;
   personas: number[];
   canales: string[];
+  avances?: number;
 };
 function vacio() {
   return {
@@ -127,7 +134,8 @@ function validez(e: Evidencia) {
 export function corte(d: Datos) {
   const elegibles = d.temas.filter(
     (e) =>
-      validez(e) && !d.temas.some((o) => o.tema === e.tema && o.ruta !== e.ruta && o.exitos > 0),
+      validez(e) &&
+      !d.temas.some((o) => o.tema === e.tema && o.ruta !== e.ruta && (o.exitos > 0 || !!o.avances)),
   );
   return {
     ...d,
@@ -219,12 +227,13 @@ export function observar(
   humana: boolean,
   usada = false,
   reportada = false,
+  primeraLicencia = false,
 ) {
   const d = m.datos;
   const r = normalizar(resultado);
   const fallo =
     reportada ||
-    /\b(sigue igual|no funciona|no sirvio|no pude|no se resolvio|still not working|did not work|didn t work)\b/.test(
+    /\b(sigue igual|sigue sin funcionar|no me funciona|no funciona|no sirvio|no pude|no se resolvio|still not working|did not work|didn t work)\b/.test(
       r,
     );
   const exito = !fallo && confirmaResultado(resultado);
@@ -234,7 +243,10 @@ export function observar(
     if (exito) d.confirmadas++;
   }
   const tema = temaDe(pregunta);
-  if (!tema || (!fallo && !exito) || (!humana && !fallo)) return;
+  if (!tema) return;
+  // La subida prueba un paso del registro, nunca aprobación ni resolución del ticket.
+  const avance = primeraLicencia && tema[0] === 'inicio_conductor' && !usada && !!id;
+  if (!fallo && !avance && !(humana && exito)) return;
   const ruta = extraer(solucion);
   if (!ruta || !tema[2].some((x) => x === ruta)) return;
   let e = d.temas.find((x) => x.tema === tema[0] && x.ruta === ruta);
@@ -247,7 +259,9 @@ export function observar(
     e.fallos++;
     return;
   }
-  e.exitos++;
+  if (avance) {
+    if (!e.personas.includes(cubeta(id)) && e.personas.length < 3) e.avances = (e.avances ?? 0) + 1;
+  } else e.exitos++;
   if (id && e.personas.length < 3 && !e.personas.includes(cubeta(id))) e.personas.push(cubeta(id));
 }
 async function estado(db: D1Database) {
@@ -316,21 +330,28 @@ type Fila = {
   reportada: number;
   previa: string | null;
   siguiente: string | null;
+  segundo: string | null;
   reciente: number;
+  primera: number;
 };
 // Índices por hilo y fecha. Solo se inspeccionan vecinos dentro del mismo canal y de 48 horas.
 function consulta(ticket: boolean) {
   const tabla = ticket ? 'ticket_mensajes' : 'camila_mensajes';
   const llave = ticket ? 'ticket_id' : 'persona_id';
-  const vecino = (antes: boolean) => {
+  const vecino = (antes: boolean, segundo = false) => {
     const op = antes ? '<' : '>',
       orden = antes ? 'DESC' : 'ASC';
     return `(SELECT CASE WHEN v.autor='persona' THEN substr(v.texto,1,400) END FROM ${tabla} v WHERE v.${llave}=m.${llave}
  ${ticket ? '' : 'AND v.canal=m.canal'} AND v.creado_en BETWEEN datetime(m.creado_en,'-48 hours') AND datetime(m.creado_en,'+48 hours')
- AND (v.creado_en,v.rowid) ${op} (m.creado_en,m.rowid) ORDER BY v.creado_en ${orden},v.rowid ${orden} LIMIT 1)`;
+ AND (v.creado_en,v.rowid) ${op} (m.creado_en,m.rowid) ORDER BY v.creado_en ${orden},v.rowid ${orden} LIMIT 1${segundo ? ' OFFSET 1' : ''})`;
   };
   return `SELECT m.rowid numero,m.autor,substr(m.texto,1,2500) texto,p.usuario_id usuario,
  m.creado_en>=datetime('now','-24 hours') reciente,
+ CASE WHEN m.autor IN ('camila','equipo') AND p.usuario_id IS NOT NULL
+ AND m.texto LIKE '%divoox.com%/docs/drivers/get-started%'
+ THEN (SELECT MIN(d.creado_en) FROM conductor_documentos d
+ WHERE d.conductor_id=p.usuario_id AND d.tipo IN ('licencia_moto','licencia_conducir'))
+ BETWEEN datetime(m.creado_en,'+1 second') AND MIN(datetime(m.creado_en,'+48 hours'),datetime('now')) END primera,
  ${
    ticket
      ? `'ticket' canal,0 reportada, CASE WHEN json_valid(p.datos_json) AND (json_extract(p.datos_json,'$.camila.mensajeId')=m.id OR json_extract(p.datos_json,'$.camila.anterior')=m.id)
@@ -338,7 +359,8 @@ function consulta(ticket: boolean) {
      : 'm.canal,m.reportado_en IS NOT NULL reportada,m.herramienta marca'
  },
  CASE WHEN m.autor<>'persona' THEN ${vecino(true)} END previa,
- CASE WHEN m.autor<>'persona' THEN ${vecino(false)} END siguiente
+ CASE WHEN m.autor<>'persona' THEN ${vecino(false)} END siguiente,
+ CASE WHEN m.autor<>'persona' AND lower(trim(${vecino(false)})) IN ('gracias','ok','thanks','thank you') THEN ${vecino(false, true)} END segundo
  FROM ${tabla} m JOIN ${ticket ? 'tickets' : 'camila_personas'} p ON p.id=m.${llave}
  WHERE m.rowid>? AND m.rowid<=? ${ticket ? 'AND NOT EXISTS (SELECT 1 FROM camila_personas cp WHERE cp.usuario_id=p.usuario_id AND cp.permiso_ia=0)' : 'AND p.permiso_ia IS NOT 0'}
  AND NOT EXISTS (SELECT 1 FROM verificacion_permiso_ia vi WHERE vi.conductor_id=p.usuario_id AND vi.acepto=0)
@@ -366,17 +388,18 @@ function contar(m: Motor, r: Fila) {
     proponer(d, r.previa, humana ? r.texto : '');
   if (humana) d.humanas++;
   const usada = Boolean(r.marca?.startsWith('aprendida:'));
-  if (humana || usada || r.reportada)
+  if (humana || usada || r.reportada || r.primera || r.texto.includes('/docs/' + inicio))
     observar(
       m,
       r.canal,
       r.previa ?? '',
       r.texto,
-      r.siguiente ?? '',
+      r.segundo ?? r.siguiente ?? '',
       r.usuario ?? '',
       humana,
       usada,
       !!r.reportada,
+      !!r.primera,
     );
 }
 async function guardar(db: D1Database, anterior: string | null, m: Motor) {
