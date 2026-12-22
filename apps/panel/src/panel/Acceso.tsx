@@ -308,6 +308,9 @@ export function Acceso({
             etiqueta={t.correo}
             tipo="email"
             casilla="correo"
+            // C-SESION-SOBREVIVE-ACTUALIZACION: al entrar, el navegador la toma como la cuenta de la
+            // clave guardada (la misma que rellenan las apps por divoox.com).
+            autoComplete={modo === 'entrar' ? 'username' : 'email'}
             idioma={idioma}
             valor={v.correo}
             cambiar={(x) => cambiar('correo', x)}

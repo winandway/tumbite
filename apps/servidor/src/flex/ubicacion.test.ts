@@ -197,7 +197,9 @@ describe('C-FLEX-UBICACION · Venezuela: ubicación exacta antes de salir', () =
   it('si el destinatario tiene la app con su casa marcada, el envío llega ya ubicado y aparece en «Mis paquetes»', async () => {
     const m = mundo();
     const cli = await m.cuenta('cliente', 'María Pérez');
-    await m.DB.prepare("UPDATE usuarios SET telefono = '+58 414 1234567' WHERE id = ?")
+    await m.DB.prepare(
+      "UPDATE usuarios SET telefono = '+58 414 1234567', telefono_verificado_en = datetime('now') WHERE id = ?",
+    )
       .bind(cli.id)
       .run();
     await m.DB.prepare(
@@ -276,7 +278,9 @@ describe('Venezuela: la casa marcada una vez ubica los envíos que esperaban', (
   it('al guardar su casa con pin, el envío pendiente queda confirmado con ese punto', async () => {
     const m = mundo();
     const cli = await m.cuenta('cliente', 'María Pérez');
-    await m.DB.prepare("UPDATE usuarios SET telefono = '04141234567' WHERE id = ?")
+    await m.DB.prepare(
+      "UPDATE usuarios SET telefono = '04141234567', telefono_verificado_en = datetime('now') WHERE id = ?",
+    )
       .bind(cli.id)
       .run();
     const e = await empresaEn(m, 'VE');

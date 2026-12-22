@@ -338,3 +338,12 @@ export async function enviarPasosGuardados(
   }
   return { fila: [], enviados, devuelto };
 }
+
+/**
+ * C-RED-NO-SE-CUELGA (22 dic 2026): con la app detrás, Android detiene los relojes de JavaScript y la
+ * fila de pasos solo salía al volver a abrir la app. La tarea de ubicación de fondo la intenta mandar
+ * con cada lectura, como mucho cada 15 segundos (nunca en cada lectura: no gasta datos ni batería).
+ */
+export const ESPERA_FILA_DESDE_FONDO_MS = 15_000;
+export const tocaVaciarFilaDesdeFondo = (ultimoMs: number | null, ahoraMs: number) =>
+  ultimoMs == null || ahoraMs - ultimoMs >= ESPERA_FILA_DESDE_FONDO_MS;

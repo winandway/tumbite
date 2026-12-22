@@ -1477,17 +1477,22 @@ viajes.post(
     let notaPrecio: string | null = null;
     /** C-VIAJE-SIN-PIN: el conductor confirmó en Driver «Ya tengo al pasajero» lejos del punto. */
     let lejosConfirmado = false;
+    /** C-VIAJE-SIN-PIN: el inicio viene de una Driver sin la pregunta (no mandó `conPasajero`). */
+    let appSinPregunta = false;
     if (nombre === 'iniciar' && (op.estado === paso.desde || saltaLlegue)) {
       yoAlIniciar = (await ubicacionFresca()) ?? null;
       // C-VIAJE-SIN-PIN: «Ya tengo al pasajero» (Driver lo manda tras preguntar, lejos del punto).
       // C-VIAJE-SIN-SENAL: un inicio guardado sin conexión no vuelve con una pregunta: el conductor
       // ya deslizó «Ya tengo al pasajero»; queda la alerta para revisión.
+      // Compatibilidad (21 dic 2026): Driver 0.1.160 y anteriores no conocen la pregunta y no mandan
+      // `conPasajero`; las nuevas siempre lo mandan (false en el primer intento). Sin el campo, el
+      // deslizar «Iniciar» de esa app cuenta como su confirmación: nunca queda trabada lejos del
+      // punto, y el inicio queda marcado para revisión igual.
+      const respuesta = esPasajero && !conCodigo ? await c.req.json().catch(() => ({})) : null;
+      const pregunta = (respuesta as { conPasajero?: unknown } | null)?.conPasajero;
+      appSinPregunta = esPasajero && !conCodigo && !sinSenal && pregunta === undefined;
       const conPasajero =
-        esPasajero && !conCodigo
-          ? Boolean(sinSenal) ||
-            ((await c.req.json().catch(() => ({}))) as { conPasajero?: unknown })?.conPasajero ===
-              true
-          : null;
+        esPasajero && !conCodigo ? Boolean(sinSenal) || pregunta === true || appSinPregunta : null;
       if (op.origen_lat != null)
         inicioViaje = decidirInicioViaje(
           yoAlIniciar,
@@ -1675,7 +1680,7 @@ viajes.post(
         conductorId: u.id,
         detalle: `Viaje iniciado lejos de la recogida ${
           inicioViaje.fuera === 'con_codigo' ? 'con el código del pasajero' : 'sin código'
-        }${lejosConfirmado ? ' (el conductor confirmó «Ya tengo al pasajero»)' : ''}${inicioViaje.distanciaM != null ? ` (a ${inicioViaje.distanciaM} m)` : ' (sin ubicación reciente)'}${
+        }${lejosConfirmado ? (appSinPregunta ? ' (Driver sin la pregunta: deslizó «Iniciar»)' : ' (el conductor confirmó «Ya tengo al pasajero»)') : ''}${inicioViaje.distanciaM != null ? ` (a ${inicioViaje.distanciaM} m)` : ' (sin ubicación reciente)'}${
           saltaLlegue ? ', sin marcar «Llegué»' : ''
         }${notaPrecio ? `; ${notaPrecio}` : ''}.`,
       }).catch((e: unknown) =>

@@ -82,20 +82,23 @@ export async function vincularDestinatarios(db: D1Database, envioIds: string[], 
     if (!tel && !correo) continue;
     const { results } = await db
       .prepare(
-        `SELECT id, telefono, correo FROM usuarios
+        `SELECT id, telefono, correo, telefono_verificado_en IS NOT NULL AS verificado FROM usuarios
           WHERE rol = 'cliente' AND activo = 1
             AND ((? != '' AND lower(correo) = ?) OR (? != '' AND telefono IS NOT NULL AND telefono LIKE ?))
           LIMIT 10`,
       )
       .bind(correo, correo, tel, `%${tel.slice(-7)}`)
-      .all<{ id: string; telefono: string | null; correo: string }>();
+      .all<{ id: string; telefono: string | null; correo: string; verificado: number }>();
     // El correo identifica a una sola persona. El teléfono solo si UNA cuenta lo tiene: si varias lo
     // comparten, no se adivina (un paquete nunca puede aparecerle a otra persona).
     const porCorreo = correo ? results.find((x) => x.correo.toLowerCase() === correo) : undefined;
     const porTelefono = tel
       ? results.filter((x) => telefonoInternacional(x.telefono ?? '', pais) === tel)
       : [];
-    const u = porCorreo ?? (porTelefono.length === 1 ? porTelefono[0] : undefined);
+    // C-FLEX-COMPRADOR (21 dic 2026): por celular, solo si esa cuenta lo confirmó con su código. Un
+    // número escrito sin confirmar no basta para ver el paquete (ni la dirección) de otra persona.
+    const unico = porTelefono.length === 1 ? porTelefono[0] : undefined;
+    const u = porCorreo ?? (unico && Number(unico.verificado) === 1 ? unico : undefined);
     if (!u) continue;
     await db
       .prepare('UPDATE envios SET destinatario_usuario_id = ? WHERE id = ?')

@@ -33,6 +33,7 @@ export type MotorCamila = {
       tema: string;
       ruta: string;
       exitos: number;
+      avances?: number;
       fallos: number;
       apta: boolean;
       personas: number;
@@ -109,8 +110,8 @@ export function InteligenciaCamila({
       <h4>{t('Resultados por guía', 'Guide results')}</h4>
       <p className="pista">
         {t(
-          'Tres cuentas distintas deben confirmar la solución del equipo. El silencio no cuenta. Un fallo suspende la recomendación.',
-          'Three different accounts must confirm the team’s solution. Silence does not count. One failure suspends the recommendation.',
+          'Se necesitan tres cuentas distintas. Cuenta la confirmación de una solución del equipo o, para la guía de inicio, la primera carga de licencia en las 48 horas siguientes. Subirla indica avance, no aprobación ni cierre. Un fallo suspende la recomendación.',
+          'Three distinct accounts must confirm a team solution or, for the getting started guide, upload their first license within 48 hours. An upload shows progress, not approval or resolution. One failure suspends the recommendation.',
         )}
       </p>
       {!d.temas.length && (
@@ -120,6 +121,11 @@ export function InteligenciaCamila({
         <p key={e.tema + e.ruta}>
           <strong>{e.apta ? t('Apta', 'Eligible') : t('Revisar', 'Review')}</strong> ·{' '}
           <a href={'https://divoox.com' + (en ? '' : '/es') + '/docs/' + e.ruta}>{e.ruta}</a> ·{' '}
+          {e.avances ? (
+            <>
+              {e.avances} {t('primeras cargas de licencia', 'first license uploads')} ·{' '}
+            </>
+          ) : null}
           {e.exitos} {t('confirmaciones', 'confirmations')} · {e.fallos} {t('fallos', 'failures')}
         </p>
       ))}

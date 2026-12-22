@@ -1,6 +1,11 @@
 {
   "cliente": {
-    "associatedDomains": ["applinks:divoox.com", "applinks:staging.tumbite.com"],
+    "associatedDomains": [
+      "applinks:divoox.com",
+      "webcredentials:divoox.com",
+      "applinks:staging.tumbite.com",
+      "webcredentials:staging.tumbite.com"
+    ],
     "intentFilters": [
       {
         "action": "VIEW",
@@ -40,6 +45,11 @@
           {
             "scheme": "https",
             "host": "divoox.com",
+            "pathPrefix": "/es/track/"
+          },
+          {
+            "scheme": "https",
+            "host": "divoox.com",
             "pathPrefix": "/deliver/"
           },
           {
@@ -75,6 +85,11 @@
           {
             "scheme": "https",
             "host": "staging.tumbite.com",
+            "pathPrefix": "/es/track/"
+          },
+          {
+            "scheme": "https",
+            "host": "staging.tumbite.com",
             "pathPrefix": "/deliver/"
           }
         ]
@@ -82,7 +97,12 @@
     ]
   },
   "repartidor": {
-    "associatedDomains": ["applinks:divoox.com", "applinks:staging.tumbite.com"],
+    "associatedDomains": [
+      "applinks:divoox.com",
+      "webcredentials:divoox.com",
+      "applinks:staging.tumbite.com",
+      "webcredentials:staging.tumbite.com"
+    ],
     "intentFilters": [
       {
         "action": "VIEW",
@@ -124,7 +144,12 @@
     ]
   },
   "restaurante": {
-    "associatedDomains": ["applinks:divoox.com", "applinks:staging.tumbite.com"],
+    "associatedDomains": [
+      "applinks:divoox.com",
+      "webcredentials:divoox.com",
+      "applinks:staging.tumbite.com",
+      "webcredentials:staging.tumbite.com"
+    ],
     "intentFilters": [
       {
         "action": "VIEW",

@@ -77,7 +77,12 @@ export default tseslint.config(
   {
     // C-RASTREO-NO-SE-APAGA: el parche propio de expo-location (postinstall y plugin de Driver) y el
     // plugin que escribe los archivos Kotlin: rutas armadas desde la raíz del repositorio.
-    files: ['scripts/parches/*.cjs', 'plugins/rastreo-fondo-android.js'],
+    // C-RED-NO-SE-CUELGA: el plugin que escribe el cliente de red de Android (Kotlin), igual.
+    files: [
+      'scripts/parches/*.cjs',
+      'plugins/rastreo-fondo-android.js',
+      'plugins/red-no-se-cuelga-android.js',
+    ],
     languageOptions: { sourceType: 'commonjs', globals: { ...globals.node } },
     rules: {
       '@typescript-eslint/no-require-imports': 'off',

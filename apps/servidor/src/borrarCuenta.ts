@@ -393,6 +393,8 @@ export async function borrarCuenta(
       .prepare("UPDATE mensajes_pedido SET texto = '', foto_clave = NULL WHERE de_usuario_id = ?")
       .bind(u.id),
     db.prepare("UPDATE mensajes_viaje SET texto = '' WHERE de_usuario_id = ?").bind(u.id),
+    // C-FLEX-COMPRADOR: lo que escribió en el chat de un paquete (la fila queda vacía, como arriba).
+    db.prepare("UPDATE flex_mensajes SET texto = '' WHERE de_usuario_id = ?").bind(u.id),
     db.prepare("UPDATE reportes_contenido SET texto = '' WHERE autor_id = ?").bind(u.id),
     // C-BORRADO-SERVICIOS (16 nov 2026): lo que dejan los viajes, los envíos y las fotos de entrega.
     // Origen, destino y paradas de sus viajes como pasajero, el enlace en vivo que compartió y sus
@@ -641,6 +643,7 @@ export async function borrarCuenta(
       'pases_web',
       'favoritos',
       'paquetes_seguidos',
+      'flex_mensajes_vistos',
       'intentos_canje',
       'piloto_participantes',
       // Antecedentes y la comparación automática de su cara: datos de identidad.

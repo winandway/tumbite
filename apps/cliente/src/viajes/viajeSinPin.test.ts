@@ -41,4 +41,12 @@ describe('C-VIAJE-SIN-PIN en la app del pasajero', () => {
     expect(textos).toContain("noAbordoBoton: 'No estoy en el vehículo'");
     expect(codigo.match(/titulo:/g)?.length).toBeGreaterThanOrEqual(2);
   });
+
+  it('«No estoy en el vehículo» no promete una revisión «de inmediato»: el aviso va al conductor y a la lista del equipo', () => {
+    const ayudas = [...textos.matchAll(/noAbordoAyuda: '([^']+)'/g)].map((m) => m[1]);
+    expect(ayudas).toHaveLength(2);
+    for (const a of ayudas) expect(a).not.toMatch(/de inmediato|right away|immediately/i);
+    expect(ayudas.join(' ')).toMatch(/conductor/);
+    expect(ayudas.join(' ')).toMatch(/driver/);
+  });
 });

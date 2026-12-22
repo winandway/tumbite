@@ -8,6 +8,7 @@ import {
   appDeRuta,
   asociacionAndroid,
   asociacionApple,
+  dominiosApple,
   configNativaEnlaces,
   filtrosAndroid,
   rutaInternaDeEnlace,
@@ -69,7 +70,12 @@ describe('enlaces que abren la app', () => {
     const a = asociacionAndroid();
     expect(a).toHaveLength(3);
     for (const x of a) {
-      expect(x.relation).toEqual(['delegate_permission/common.handle_all_urls']);
+      // C-SESION-SOBREVIVE-ACTUALIZACION: además de abrir los enlaces, comparte las claves guardadas
+      // entre divoox.com y la app (el Administrador de contraseñas de Google las rellena en las dos).
+      expect(x.relation).toEqual([
+        'delegate_permission/common.handle_all_urls',
+        'delegate_permission/common.get_login_creds',
+      ]);
       expect(x.target.sha256_cert_fingerprints.length).toBeGreaterThan(0);
       for (const h of x.target.sha256_cert_fingerprints) {
         const partes = h.split(':');
@@ -91,6 +97,15 @@ describe('enlaces que abren la app', () => {
     expect(rutaInternaDeEnlace('cliente', 'https://divoox.com/ride/EJEMPLO01?x=1')).toBe(
       '/pagina?ruta=%2Fride%2FEJEMPLO01%3Fx%3D1',
     );
+    // C-FLEX-COMPRADOR: el número de seguimiento (en inglés o en español) abre la ficha del paquete.
+    expect(rutaInternaDeEnlace('cliente', 'https://divoox.com/track/dvxabc234567x')).toBe(
+      '/package/DVXABC234567X',
+    );
+    expect(rutaInternaDeEnlace('cliente', 'https://divoox.com/es/track/DVXABC234567X')).toBe(
+      '/package/DVXABC234567X',
+    );
+    expect(appDeRuta('/es/track/DVXABC234567X')).toBe('cliente');
+    expect(appleAbreRuta('/es/track/DVXABC234567X')).toBe(false);
     expect(rutaInternaDeEnlace('repartidor', 'https://divoox.com/driver/lead/EJEMPLO01')).toBe('/');
     expect(
       rutaInternaDeEnlace('repartidor', 'https://divoox.com/driver/?invitacion=EJEMPLO01'),
@@ -203,5 +218,20 @@ describe('el archivo de Apple le entrega al cliente de iPhone solo los viajes', 
       enIphone: false,
     });
     expect(aperturaEnApp('/driver')).toMatchObject({ app: 'repartidor', enIphone: true });
+  });
+});
+
+describe('C-SESION-SOBREVIVE-ACTUALIZACION: el llavero del iPhone comparte la clave con divoox.com', () => {
+  it('apple-app-site-association declara las tres apps en webcredentials', () => {
+    expect(asociacionApple().webcredentials.apps).toEqual([
+      '7KM9P6R682.com.windoce.tumbite',
+      '7KM9P6R682.com.windoce.tumbite.driver',
+      '7KM9P6R682.com.windoce.tumbite.restaurants',
+    ]);
+  });
+
+  it('cada app pide divoox.com para las claves (y la de tienda, nunca el sitio de pruebas)', () => {
+    expect(dominiosApple()).toContain('webcredentials:divoox.com');
+    expect(dominiosApple()).toContain('applinks:divoox.com');
   });
 });

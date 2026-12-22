@@ -22,6 +22,12 @@
 
 - [x] [para: revisor-calidad] Revisar la rama `fase-flex-china-docs-zh` (commit 7e36abbc9e y el de papeles): las 20 guías públicas de Flex en chino en `/zh/docs`, selector de tres idiomas solo en Docs de Flex, hreflang zh-Hans y sitemap, 404 en chino para lo que no es Flex, buscador con chino y 28 capturas reales del panel en chino (ya en el almacén de pruebas y de producción). Contestar como dueño los dos papeles de docs/autorizaciones/2026-12-22-*-docs-chino.md (web y superadmin-armazon, por Sitio.tsx y Enlace.tsx). Va encima de `fase-flex-china-mandarin`: sube después de ella o en el mismo tren. Al subir, pedir las pantallas del tren (toca el armazón del sitio).
 
+## Divoox Flex: el comprador en la app, lo que sigue (21 dic 2026, orden de Richard por Gerencia, C-FLEX-COMPRADOR) — todos los países · después de la rama `fase-flex-app-cliente-21dic`
+
+- [ ] [para: desarrollador] FASE POSTERIOR, no se construye todavía (orden de Richard): pedir productos de China desde la app Divoox (catálogo de la empresa, carrito, pago y el envío entra solo a Flex con su número de guía). Antes: REA de cómo lo hacen Amazon Global, AliExpress y Temu, y el dueño del módulo contesta si puede esperar a la 1.0 (`docs/DUENOS-DE-MODULO.md`). Todos los países.
+- [ ] [para: desarrollador] La app de iPhone sigue solo con viajes (C-IPHONE-SOLO-VIAJES, condición del auditor de tiendas): en iPhone la ficha del paquete se ve en la web (/track). Cuando Gerencia decida abrir paquetes en iPhone, sumar `/packages` y `/package` a `PANTALLAS_VIAJES_IPHONE` con el APTO del auditor de tiendas. Todos los países.
+- [ ] [para: desarrollador] Foto del producto: la pantalla ya la muestra si el envío tiene un evento `foto_producto` con su `clave` en el almacén; falta que la carga de Somos China (o la API de Flex) la suba. Coordinar el nombre con la sesión de Somos China. Todos los países.
+
 ## Llamadas del viaje: guía de Docs y medición (21 dic 2026, C-LLAMADA-NUMERO) — Venezuela y todos · después de la rama `fase-llamada-numero`
 
 - [ ] [para: desarrollador] Guía pública de Docs «Llamar a tu conductor o a tu pasajero» (cliente y Driver), en español con El Vigía y en inglés con Novi: «Llamar por la app» y, donde está encendido, «Llamar a su número». Tres capturas reales por idioma (botones en el viaje, llamada en curso, pantalla final que ofrece el número). Hoy ninguna guía de Docs explica las llamadas del viaje.

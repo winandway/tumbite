@@ -1832,9 +1832,11 @@ describe('bandeja de soporte del cobro en mano y recuperación tras interrupcion
       .first<{ n: number }>();
     expect(Number(n?.n)).toBe(1);
     await e.m.DB.prepare(
-      "INSERT INTO sesiones (id, usuario_id, expira_en) VALUES ('vieja', ?, datetime('now', '-9 days'))",
+      // C-SESION-SOBREVIVE-ACTUALIZACION: se purga la que ya no se rescata (vencida hace más de 61 días);
+      // la recién vencida (hace 9 días) todavía abre y se queda.
+      "INSERT INTO sesiones (id, usuario_id, expira_en) VALUES ('vieja', ?, datetime('now', '-62 days')), ('reciente', ?, datetime('now', '-9 days'))",
     )
-      .bind(staff.id)
+      .bind(staff.id, staff.id)
       .run();
     const { TAREAS_RELOJ } = await import('./rutas/operacion');
     const t = TAREAS_RELOJ.find((x) => x.nombre === 'sesiones_vencidas')!;

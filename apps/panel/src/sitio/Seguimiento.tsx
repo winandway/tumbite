@@ -9,6 +9,13 @@ import {
 } from '@tumbite/compartido';
 import { api } from '../panel/api';
 import { ir } from '../ruta';
+import { BotonGooglePlay } from './Tiendas';
+import { aparatoDe } from './TresFormas';
+
+// C-FLEX-COMPRADOR: el iPhone de Divoox lleva solo viajes (C-IPHONE-SOLO-VIAJES): allí no se invita.
+const enIphone = () =>
+  typeof navigator !== 'undefined' &&
+  aparatoDe(navigator.userAgent || '', navigator.maxTouchPoints || 0) === 'iphone';
 
 /**
  * Divoox Flex · seguimiento público por número de guía (como el rastreo de MRW y Zoom): quien
@@ -40,6 +47,10 @@ const T = {
       cancelado: 'Cancelado',
     } as Record<string, string>,
     privado: 'Por tu privacidad, aquí no mostramos direcciones ni nombres.',
+    appTitulo: 'Sigue tu paquete con la app Divoox',
+    appTexto:
+      'Entra con el celular al que te enviaron el paquete y lo verás completo: la foto, cada etapa del recorrido, el conductor en el mapa cuando ya viene, y mensajes y llamadas con él sin compartir tu número. También confirmas el punto exacto donde lo recibes.',
+    appBoton: 'Descarga Divoox en Google Play',
     llegada: 'Llegada estimada',
     proxima: 'Eres la próxima parada.',
     faltan: 'Faltan {n} paradas antes de la tuya.',
@@ -79,6 +90,10 @@ const T = {
       cancelado: 'Canceled',
     } as Record<string, string>,
     privado: 'For your privacy, we don’t show addresses or names here.',
+    appTitulo: 'Follow your package with the Divoox app',
+    appTexto:
+      'Sign in with the phone number the package was sent to and see it all: the photo, every step of the journey, the driver on the map when they’re on the way, and messages and calls with them without sharing your number. You also confirm the exact spot where you receive it.',
+    appBoton: 'Get Divoox on Google Play',
     llegada: 'Estimated arrival',
     proxima: 'You’re the next stop.',
     faltan: '{n} stops before yours.',
@@ -325,6 +340,13 @@ export function Seguimiento({ codigo, idioma }: { codigo: string | null; idioma:
           <p className="ticket-estado">{t.privado}</p>
         </section>
       )}
+      {datos && !datos.final && !enIphone() ? (
+        <section className="tarjeta-form seguimiento-app" data-testid="seguimiento-app">
+          <h2>{t.appTitulo}</h2>
+          <p>{t.appTexto}</p>
+          <BotonGooglePlay app="cliente" texto={t.appBoton} />
+        </section>
+      ) : null}
     </main>
   );
 }

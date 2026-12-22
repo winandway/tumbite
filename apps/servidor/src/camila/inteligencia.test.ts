@@ -245,3 +245,134 @@ it('solicita el resultado en el mismo envío y no lo agrega a reclamos o al esta
   await modoMotor(DB, 'pausa');
   expect(await conSeguimiento(DB, texto, false)).toBe(texto);
 });
+
+it('aprende el inicio por primeras licencias y utiliza la guía en otra conversación sin confundir avance con cierre', async () => {
+  const { conPermisoIaDelChat } = await import('../pruebas/ayuda');
+  const m = mundo();
+  await conPermisoIaDelChat(m.DB);
+  const db = m.DB;
+  const ruta = 'drivers/get-started';
+  for (let i = 0; i < 7; i++) {
+    const u = await m.cuenta('repartidor');
+    const id =
+      (
+        await db
+          .prepare('SELECT id FROM camila_personas WHERE usuario_id=?')
+          .bind(u.id)
+          .first<{ id: string }>()
+      )?.id ?? 'alta-' + i;
+    await db
+      .prepare(
+        'INSERT INTO camila_personas(id,usuario_id,permiso_ia) VALUES(?,?,?) ON CONFLICT(id) DO UPDATE SET permiso_ia=excluded.permiso_ia',
+      )
+      .bind(id, u.id, i === 5 ? 0 : 1)
+      .run();
+    for (const [j, t] of [
+      '¿Cómo puedo ser conductor?',
+      'https://divoox.com/es/docs/' + ruta,
+    ].entries()) {
+      await db
+        .prepare(
+          "INSERT INTO camila_mensajes(id,persona_id,canal,autor,texto,creado_en) VALUES(?,?,'whatsapp',?,?,datetime('now','-1 hour'))",
+        )
+        .bind(id + j, id, j ? 'camila' : 'persona', t)
+        .run();
+    }
+    if (i !== 3)
+      await db
+        .prepare(
+          "INSERT INTO conductor_documentos(id,conductor_id,tipo,clave,creado_en) VALUES(?,?,'licencia_moto','',datetime('now',?))",
+        )
+        .bind(id, u.id, i === 4 ? '-2 hours' : i === 6 ? '+3 days' : '-10 minutes')
+        .run();
+  }
+  await procesar(db);
+  expect((await tablero(db)).datos.temas).toMatchObject([
+    { tema: 'inicio_conductor', personas: 3, apta: true },
+  ]);
+  await modoMotor(db, 'activo');
+  const nuevo = await m.cuenta('repartidor');
+  const preguntar = (texto: string) =>
+    m.llamar('POST', '/datos/camila/mensaje', { texto, canal: 'app' }, nuevo.token, {
+      'x-idioma': 'es',
+    });
+  expect((await preguntar('Quiero trabajar como conductor')).datos.respuesta).toContain(ruta);
+  expect(
+    await db
+      .prepare(
+        "SELECT count(*) n FROM camila_mensajes WHERE herramienta='aprendida:drivers/get-started'",
+      )
+      .first(),
+  ).toMatchObject({ n: 1 });
+  expect(
+    await resolver(db, 'Quiero trabajar pero mi cuenta está bloqueada', 'es', 'repartidor'),
+  ).toBeNull();
+  expect(
+    await resolver(db, 'Quiero trabajar como conductor y reclamar mi pago', 'es', 'repartidor'),
+  ).toBeNull();
+  expect(await resolver(db, 'Quiero trabajar como conductor', 'es', 'cliente')).toBeNull();
+  await preguntar('Ya me funcionó');
+  await db
+    .prepare("UPDATE config SET valor=json_set(valor,'$.fecha','') WHERE clave='camila2'")
+    .run();
+  await procesar(db);
+  expect((await tablero(db)).datos).toMatchObject({ usos: 1, confirmadas: 1, fallidas: 0 });
+  await db
+    .prepare(
+      "UPDATE camila_mensajes SET reportado_en=datetime('now') WHERE herramienta='aprendida:drivers/get-started'",
+    )
+    .run();
+  await db
+    .prepare("UPDATE config SET valor=json_set(valor,'$.fecha','') WHERE clave='camila2'")
+    .run();
+  await procesar(db);
+  expect(await resolver(db, 'Quiero trabajar como conductor', 'es', 'repartidor')).toBeNull();
+});
+
+it('permite una cortesía antes de confirmar pero una pregunta nueva corta el vínculo', async () => {
+  const { DB } = mundo();
+  await asegurarEsquema(DB);
+  for (const [i, medio] of ['Gracias', 'Ok', '¿Dónde está mi viaje?', 'Gracias'].entries()) {
+    await DB.prepare('INSERT INTO camila_personas(id,usuario_id,permiso_ia) VALUES(?,?,1)')
+      .bind(String(i), 'p' + i)
+      .run();
+    for (const [j, t] of [
+      'No escucho el timbre',
+      'Prueba el sonido del timbre',
+      medio,
+      i === 3 ? 'Sigue igual' : 'Ya funciona',
+    ].entries()) {
+      await DB.prepare(
+        "INSERT INTO camila_mensajes(id,persona_id,canal,autor,texto) VALUES(?,?,'app',?,?)",
+      )
+        .bind(i + 'a' + j, String(i), j === 1 ? 'equipo' : 'persona', t)
+        .run();
+    }
+  }
+  await procesar(DB);
+  expect((await tablero(DB)).datos.temas).toMatchObject([
+    { personas: 2, exitos: 2, fallos: 1, apta: false },
+  ]);
+});
+
+it('registra la confirmación en pasado y descarta preguntas, frases condicionales y negativas', async () => {
+  const { confirmaResultado } = await import('./inteligencia');
+  for (const t of [
+    'Ya me funcionó',
+    '¡Ya lo resolví, gracias!',
+    'Ya se resolvió',
+    'Ahora sí funciona',
+    'It works now, thanks',
+  ])
+    expect(confirmaResultado(t), t).toBe(true);
+  for (const t of [
+    '¿Ya me funcionó?',
+    'Ya me funcionó pero volvió a fallar',
+    'Todavía no me funciona',
+    'Si ya me funcionó',
+    'Ya se resolvió?',
+    'Ya me funcionó...',
+    'Gracias',
+  ])
+    expect(confirmaResultado(t), t).toBe(false);
+});

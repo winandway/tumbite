@@ -183,11 +183,13 @@ describe('C-PIN-MATA-MAPA: con el PIN del pasajero el mapa no bloquea', { timeou
     await e.ir(ORIGEN);
     expect((await e.paso('llegue')).estado).toBe(200);
     await e.ir(A_2_KM);
-    const sinConfirmar = await e.paso('iniciar');
+    const sinConfirmar = await e.paso('iniciar', { conPasajero: false });
     expect(sinConfirmar.estado).toBe(409);
     expect(sinConfirmar.datos.codigo).toBe('CONFIRMAR_LEJOS');
-    // Un código escrito por una app vieja no cuenta: sin código no hay nada que comprobar.
-    expect((await e.paso('iniciar', { pin: '0000' })).datos.codigo).toBe('CONFIRMAR_LEJOS');
+    // Un código escrito de más no cuenta: sin código no hay nada que comprobar.
+    expect((await e.paso('iniciar', { pin: '0000', conPasajero: false })).datos.codigo).toBe(
+      'CONFIRMAR_LEJOS',
+    );
     expect(await e.estado()).toBe('conductor_llego');
   });
 
