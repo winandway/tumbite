@@ -60,7 +60,15 @@ export function BotonVozViaje({
         tamano={20}
         color={activa ? C.secundario : '#666B73'}
       />
-      <Text style={{ fontSize: 13, fontWeight: '700', color: activa ? C.secundario : '#666B73' }}>
+      <Text
+        numberOfLines={1}
+        style={{
+          flexShrink: 1,
+          fontSize: 13,
+          fontWeight: '700',
+          color: activa ? C.secundario : '#666B73',
+        }}
+      >
         {activa ? t.bocinaEncendida : t.bocinaApagada}
       </Text>
     </Pressable>
