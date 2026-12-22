@@ -40,8 +40,15 @@ export function LlamadaPorApp({
   nombreOtro,
   idioma,
   alCambiar,
+  ruta: rutaPropia,
 }: {
   viajeId: string;
+  /**
+   * C-FLEX-COMPRADOR: la llamada de un paquete de Flex usa la misma pantalla con su ruta
+   * (`/datos/v1/flex/comprador/envios/<id>/llamada-app` o la de la parada en Driver). Sin ella, la
+   * del viaje.
+   */
+  ruta?: string;
   llamada: LlamadaAppDelViaje | null | undefined;
   /** Quién usa esta app en el viaje. */
   soy: 'cliente' | 'conductor';
@@ -63,7 +70,7 @@ export function LlamadaPorApp({
   useEffect(() => {
     faseRef.current = fase;
   });
-  const ruta = `/datos/viajes/${viajeId}/llamada-app`;
+  const ruta = rutaPropia ?? `/datos/viajes/${viajeId}/llamada-app`;
   const quien = soy === 'cliente' ? t.conductor : t.pasajero;
   const titulo = nombreOtro ? `${quien} · ${nombreOtro}` : quien;
 

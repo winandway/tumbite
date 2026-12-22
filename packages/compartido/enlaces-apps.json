@@ -40,6 +40,11 @@
           {
             "scheme": "https",
             "host": "divoox.com",
+            "pathPrefix": "/es/track/"
+          },
+          {
+            "scheme": "https",
+            "host": "divoox.com",
             "pathPrefix": "/deliver/"
           },
           {
@@ -71,6 +76,11 @@
             "scheme": "https",
             "host": "staging.tumbite.com",
             "pathPrefix": "/track/"
+          },
+          {
+            "scheme": "https",
+            "host": "staging.tumbite.com",
+            "pathPrefix": "/es/track/"
           },
           {
             "scheme": "https",

@@ -27,6 +27,7 @@ const T = {
       'No tienes paquetes por ahora. Cuando una empresa te envíe algo con tu teléfono o tu correo, aparece aquí.',
     de: 'De',
     seguimiento: 'Seguimiento',
+    verDetalle: 'Ver el recorrido',
     confirmada: 'Ubicación confirmada',
     pendiente: 'Confirma dónde lo recibes',
     sinCoordenadas: 'Solo con la dirección escrita',
@@ -66,6 +67,7 @@ const T = {
       'You have no packages right now. When a company sends you something with your phone or email, it shows up here.',
     de: 'From',
     seguimiento: 'Tracking',
+    verDetalle: 'See the journey',
     confirmada: 'Location confirmed',
     pendiente: 'Confirm where you receive it',
     sinCoordenadas: 'Written address only',
@@ -277,6 +279,15 @@ function MisPaquetes() {
                   {t.seguimiento}: {p.codigo}
                 </Text>
               ) : null}
+              {/* C-FLEX-COMPRADOR: la ficha completa (foto, recorrido, mapa, chat y llamada). */}
+              <Boton
+                texto={t.verDetalle}
+                tipo="borde"
+                logistica
+                icono="cube-outline"
+                testID={`paquete-ver-${p.envioId}`}
+                alTocar={() => router.push(`/package/${p.envioId}`)}
+              />
               <Text style={{ color: C.secundario }}>{p.direccion}</Text>
               {p.referencias ? <Text style={{ color: '#666B73' }}>{p.referencias}</Text> : null}
               <Text
