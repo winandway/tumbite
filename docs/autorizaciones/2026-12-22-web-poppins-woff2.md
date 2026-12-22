@@ -22,3 +22,13 @@ Bajo: es la misma letra, con el mismo peso y las mismas letras latinas, en el fo
 ## Cómo se vuelve atrás
 
 Revertir el commit por el tren, en unos minutos. Vuelve el archivo woff y lo público queda otra vez por encima de 50 MB.
+
+## Respuesta del dueño
+
+Contesta: revisor-calidad
+
+Qué gana: lo público baja de 50,02 MB a 49,96 MB y el candado C-PAQUETE-DIETA vuelve a verde, sin quitar nada visible. Comprobado con fontTools: poppins-900.woff2 trae las mismas 217 letras que la 800 (idénticas), y todas son letras que ya tenía el archivo viejo.
+
+Qué puede romper: casi nada. El diff toca solo la declaración de la letra en los dos index.html, el archivo y la nota del candado. Las pruebas de letras propias y de peso del paquete pasan (5 de 5). Queda el límite de que se pierden letras no latinas del archivo viejo (por ejemplo europeas extendidas), que ya faltaban en las otras pesas.
+
+¿Puede esperar a la 1.0?: No. Sin este cambio el tren de Flex China queda en rojo por el peso.
