@@ -1453,6 +1453,9 @@ export function ViajeActivo({
                   alConfirmar={() =>
                     paso('iniciar', {
                       ...(pidePin ? { pin } : {}),
+                      // C-VIAJE-SIN-PIN: esta Driver sabe preguntar «¿Tu pasajero ya va contigo?»;
+                      // lo dice mandando la respuesta (false hasta que el conductor la confirme).
+                      ...(sinCodigo ? { conPasajero: false } : {}),
                       ...(tercero?.cobrarEfectivo ? { efectivoCobrado: true } : {}),
                     })
                   }
