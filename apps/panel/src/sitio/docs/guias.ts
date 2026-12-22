@@ -6108,6 +6108,43 @@ const es: SeccionDocs[] = [
         ],
       },
       {
+        id: 'flex-open-blocks',
+        titulo: 'Divoox Flex: publicar una ruta como bloque abierto para los conductores Divoox',
+        resumen:
+          'Si no tienes conductores propios en una ciudad, publica la ruta como bloque abierto: los Motodrivers de Divoox cerca de tu centro lo ven en su app con el horario y el pago, y el primero que lo toma queda asignado a la ruta.',
+        explicacion: [
+          'Primero enciende «Bloques abiertos para conductores Divoox» en «Rutas». Viene apagado: solo tu empresa decide si lo usa.',
+          'Abre una ruta en borrador que ya tenga su centro de carga y sus paradas. En «Publicar como bloque abierto» escribe cuándo empieza, cuándo termina (de hora y media a cinco horas) y cuánto pagas por el bloque.',
+          'Los Motodrivers de Divoox con la moto aprobada, a menos de 40 km de tu centro, lo ven en su app en «Mis rutas», pestaña «Próximas», sección «Bloques disponibles», con el horario, el pago, el centro y cuántos paquetes y paradas lleva.',
+          'El primero que toca «Tomar este bloque» se lo lleva: la ruta queda aceptada con su nombre y su moto, y los paquetes quedan asignados. Te llega el aviso de ruta aceptada, igual que cuando la asignas tú.',
+          'Mientras nadie lo toma, puedes retirarlo con «Retirar el bloque» y la ruta vuelve a ser solo tuya.',
+        ],
+        capturas: [
+          {
+            src: '/docs/flex-bloques-1-es.webp',
+            alt: 'La ruta «Zona norte · martes» en borrador con el horario del bloque, de 9:00 a 12:30, y un pago de 35 dólares.',
+            pie: 'Escribe el horario y el pago del bloque, y publícalo.',
+          },
+          {
+            src: '/docs/flex-bloques-2-es.webp',
+            alt: 'El bloque publicado para los conductores Divoox, con el pago y el botón «Retirar el bloque».',
+            pie: 'Publicado: los Motodrivers cerca de tu centro ya lo ven.',
+          },
+        ],
+        preguntas: [
+          '¿Cómo consigo conductores para una ruta si no tengo los míos?',
+          '¿Qué es un bloque abierto en Divoox Flex?',
+          '¿Quién ve mi bloque?',
+          '¿Puedo retirar un bloque que ya publiqué?',
+        ],
+        pasos: [
+          'En «Rutas», enciende «Bloques abiertos para conductores Divoox».',
+          'Abre una ruta en borrador con su centro de carga.',
+          'En «Publicar como bloque abierto», escribe el horario y el pago, y toca «Publicar el bloque para los conductores Divoox».',
+          'Cuando un conductor lo toma, la ruta pasa a aceptada con su nombre.',
+        ],
+      },
+      {
         id: 'flex-sorting',
         titulo: 'Divoox Flex: clasificar el lote en grupos y bolsas',
         resumen:
@@ -13038,6 +13075,43 @@ const en: SeccionDocs[] = [
           'When the load ships, tap “Mark … as shipped.”',
           'On arrival, scan each label under “Receive at the hub” and tap “Close receiving for ….”',
           'Tap “Ask recipients for their location” (or leave the switch on so it happens automatically).',
+        ],
+      },
+      {
+        id: 'flex-open-blocks',
+        titulo: 'Divoox Flex: post a route as an open block for Divoox drivers',
+        resumen:
+          'If you have no drivers of your own in a city, post the route as an open block: Divoox Motodrivers near your hub see it in their app with the time window and pay, and the first one to take it is assigned to the route.',
+        explicacion: [
+          'First turn on «Open blocks for Divoox drivers» in «Routes». It comes off: only your business decides whether to use it.',
+          'Open a draft route that already has its hub and stops. Under «Post as an open block», enter when it starts, when it ends (from an hour and a half to five hours) and what you pay for the block.',
+          'Divoox drivers with an approved motorcycle, within 25 miles of your hub, see it in their app under «My routes», tab «Upcoming», section «Available blocks», with the time window, pay, hub and how many packages and stops it has.',
+          'The first one to tap «Take this block» gets it: the route is accepted with their name and motorcycle, and the packages are assigned. You get the route accepted notice, same as when you assign it yourself.',
+          'While nobody has taken it, you can pull it back with «Withdraw the block» and the route is yours alone again.',
+        ],
+        capturas: [
+          {
+            src: '/docs/flex-bloques-1-en.webp',
+            alt: 'The draft route «North side · Tuesday» with the block window, 9:00 AM to 12:30 PM, and a 45 dollar pay.',
+            pie: 'Enter the block window and pay, and post it.',
+          },
+          {
+            src: '/docs/flex-bloques-2-en.webp',
+            alt: 'The block posted for Divoox drivers, with the pay and the «Withdraw the block» button.',
+            pie: 'Posted: Motodrivers near your hub can see it now.',
+          },
+        ],
+        preguntas: [
+          'How do I get drivers for a route if I have none of my own?',
+          'What is an open block in Divoox Flex?',
+          'Who sees my block?',
+          'Can I withdraw a block I already posted?',
+        ],
+        pasos: [
+          'In «Routes», turn on «Open blocks for Divoox drivers».',
+          'Open a draft route with its hub.',
+          'Under «Post as an open block», enter the window and pay, and tap «Post the block for Divoox drivers».',
+          'When a driver takes it, the route becomes accepted with their name.',
         ],
       },
       {

@@ -20,15 +20,16 @@ const T = {
   es: {
     ajuste: 'Bloques abiertos para conductores Divoox',
     ajusteAyuda:
-      'Publica tus rutas como bloques con horario y pago. Los conductores de moto de Divoox que están cerca de tu centro los ven en su app y el primero que toma uno se lo lleva, como en Amazon Flex.',
+      'Publica tus rutas como bloques con horario y pago. Los Motodrivers de Divoox que están cerca de tu centro los ven en su app y el primero que toma uno se lo lleva.',
     titulo: 'Publicar como bloque abierto',
     ayuda:
-      'Los conductores de moto de Divoox a menos de 40 km del centro de carga lo ven en su app. El primero que lo toma queda asignado a la ruta.',
+      'Los Motodrivers de Divoox a menos de 40 km del centro de carga lo ven en su app. El primero que lo toma queda asignado a la ruta.',
     desde: 'Empieza',
     hasta: 'Termina',
     pago: 'Pago del bloque',
     publicar: 'Publicar el bloque para los conductores Divoox',
-    publicado: (p: string) => `Publicado para los conductores Divoox · ${p}`,
+    publicado: 'Publicado para los conductores Divoox.',
+    pagoAl: (p: string) => `Pagas por el bloque: ${p}`,
     tomado: (n: string) => `${n} tomó el bloque.`,
     retirado: 'Retiraste este bloque. Puedes publicarlo de nuevo.',
     retirar: 'Retirar el bloque',
@@ -39,15 +40,16 @@ const T = {
   en: {
     ajuste: 'Open blocks for Divoox drivers',
     ajusteAyuda:
-      'Post your routes as blocks with a time window and pay. Divoox motorcycle drivers near your hub see them in their app, and the first one to take a block gets it, just like Amazon Flex.',
+      'Post your routes as blocks with a time window and pay. Divoox Motodrivers near your hub see them in their app, and the first one to take a block gets it.',
     titulo: 'Post as an open block',
     ayuda:
-      'Divoox motorcycle drivers within 40 km (25 mi) of the loading hub see it in their app. The first one to take it is assigned to the route.',
+      'Divoox Motodrivers within 40 km (25 mi) of the loading hub see it in their app. The first one to take it is assigned to the route.',
     desde: 'Starts',
     hasta: 'Ends',
     pago: 'Block pay',
     publicar: 'Post the block for Divoox drivers',
-    publicado: (p: string) => `Posted for Divoox drivers · ${p}`,
+    publicado: 'Posted for Divoox drivers.',
+    pagoAl: (p: string) => `You pay for the block: ${p}`,
     tomado: (n: string) => `${n} took the block.`,
     retirado: 'You withdrew this block. You can post it again.',
     retirar: 'Withdraw the block',
@@ -178,8 +180,11 @@ export function BloqueAbiertoRuta({
       {bloque?.estado === 'abierto' ? (
         <>
           <p className="texto-exito" role="status">
-            {t.publicado(pago(bloque.pagoBloque))}
+            {t.publicado}
           </p>
+          {bloque.pagoBloque != null && (
+            <p className="pista">{t.pagoAl(pago(bloque.pagoBloque))}</p>
+          )}
           <button type="button" className="boton secundario" onClick={() => void retirar()}>
             {t.retirar}
           </button>
