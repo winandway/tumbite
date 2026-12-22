@@ -384,3 +384,5 @@ Actualizado: 12 de octubre de 2026. El formulario de tarjeta dentro del carrito 
 ## 🔴 Tarifas especiales · 22 dic 2026 · SIN PRUEBA REAL
 
 Solo simulación local. Ningún aumento programado ni desplegado. Antes de habilitar, verificar por método, moneda y mercado la cotización, la aceptación, el cierre, el cobro, la comisión y el recibo. Confirmar que un cambio de franja exige volver a cotizar y que una carrera ya aceptada mantiene el precio. Comprobar el aviso en la app de pasajeros actualizada. Ver C-TARIFAS-ESPECIALES en CANDADOS.md.
+
+🔴 22 dic 2026 · Las altas de tarifas especiales nacionales y de zona quedan cerradas de forma independiente por defecto. Pruebas locales con datos simulados. Falta comprobar el circuito real por moneda y mercado, desde la cotización hasta el recibo y la liquidación, incluida la vuelta a la tarifa normal. No activar incrementos. Ver [control de programación](docs/candados/C-TARIFAS-ESPECIALES.md).

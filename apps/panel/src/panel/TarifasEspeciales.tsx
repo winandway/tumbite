@@ -17,7 +17,7 @@ type Registro = {
   cancelada: number | null;
   cantidad: number;
 };
-type Datos = { zonas: Zona[]; historial: Registro[]; ahora: number };
+type Datos = { puedeProgramar?: boolean; zonas: Zona[]; historial: Registro[]; ahora: number };
 export function TarifasEspeciales({
   idioma,
   nacional = false,
@@ -78,6 +78,7 @@ export function TarifasEspeciales({
       timeStyle: 'short',
     });
   async function enviar(r?: Registro) {
+    if (!r && datos?.puedeProgramar !== true) return;
     const mensaje = r
       ? t(
           '¿Cancelar esta tarifa y volver al cálculo habitual?',
@@ -257,7 +258,18 @@ export function TarifasEspeciales({
                 )}
               </small>
             </div>
-            <button className="boton" disabled={ocupado || !alcance}>
+            {datos.puedeProgramar !== true && (
+              <p role="status">
+                {t(
+                  'La programación de aumentos está desactivada. Puedes simular precios y consultar el historial.',
+                  'Fare increases are disabled. You can preview prices and view the history.',
+                )}
+              </p>
+            )}
+            <button
+              className="boton"
+              disabled={ocupado || !alcance || datos.puedeProgramar !== true}
+            >
               {ahora
                 ? t('Activar ahora', 'Activate now')
                 : t('Programar aumento', 'Schedule increase')}

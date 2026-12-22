@@ -28,15 +28,12 @@ const lugar = (nombre: string) => {
   return { lat: d.lat, lng: d.lng, direccion: nombre };
 };
 
-async function escenario({ medir = false } = {}) {
+async function escenario({ medir = false, especiales = false } = {}) {
   let medidor: ReturnType<typeof medidorDeLecturas> | null = null;
-  const m = mundo(
-    {},
-    {
-      host: 'staging.tumbite.com',
-      ...(medir ? { envolver: (db: D1Database) => (medidor = medidorDeLecturas(db)).db } : {}),
-    },
-  );
+  const m = mundo(especiales ? { TARIFAS_ESPECIALES_NACIONAL: '1' } : {}, {
+    host: 'staging.tumbite.com',
+    ...(medir ? { envolver: (db: D1Database) => (medidor = medidorDeLecturas(db)).db } : {}),
+  });
   const admin = await m.cuenta('admin', 'Soporte Divoox');
   const cliente = await m.cuenta('cliente', 'Pasajero El Vigía');
   const r = await m.llamar(
@@ -496,7 +493,7 @@ describe('C-TABULADOR-VIGIA: lecturas por cotización con las rutas de El Vigía
 
 describe('Tarifas especiales en El Vigía', () => {
   it('aplica solo un aumento, conserva la cotización y vuelve a la tarifa nocturna', async () => {
-    const { m, admin, cliente, cotizar, fijarNoche } = await escenario();
+    const { m, admin, cliente, cotizar, fijarNoche } = await escenario({ especiales: true });
     await fijarNoche(true);
     const ruta = '/datos/admin/tarifas-especiales';
     const normal = await cotizar(lugar('KM 9'));

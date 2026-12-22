@@ -3,8 +3,13 @@ import { mundo } from './pruebas/ayuda';
 import { vigenteEspecial } from './tarifasEspeciales';
 const admin = '/datos/admin/tarifas-especiales',
   local = '/datos/gerente-zona/tarifas-especiales';
-async function escenario() {
-  const m = mundo({}, { host: 'staging.tumbite.com' });
+async function escenario(
+  flags: Record<string, string> = {
+    TARIFAS_ESPECIALES_NACIONAL: '1',
+    TARIFAS_ESPECIALES_ZONA: '1',
+  },
+) {
+  const m = mundo(flags, { host: 'staging.tumbite.com' });
   const a = await m.cuenta('admin', 'Soporte Divoox');
   const g = await m.cuenta('repartidor', 'Gerente Ejemplo');
   const zona = 'US-FL-MIAMI';
@@ -118,4 +123,26 @@ describe('Tarifas especiales', () => {
     expect(await ver('2100-01-01T06:00Z', 'US-CA-TEST')).toBe(100);
     expect(await ver('2100-01-01T08:00Z')).toBe(0);
   });
+});
+
+it('sin habilitación se puede consultar, pero ni un gerente ni el administrador programan aumentos', async () => {
+  const { m, a, g, crear, tarifa } = await escenario({});
+  const nacional = { pais: 'US', porcentaje: 35, hasta: tarifa.hasta };
+  expect((await crear(tarifa)).estado).toBe(403);
+  expect((await m.llamar('POST', admin, nacional, a.token)).estado).toBe(403);
+  for (const [url, token] of [
+    [local, g.token],
+    [admin, a.token],
+  ] as const) {
+    const r = await m.llamar('GET', url, undefined, token);
+    expect(r.datos).toMatchObject({ puedeProgramar: false, historial: [] });
+  }
+});
+it('habilitar al administrador no habilita a los gerentes', async () => {
+  const { m, a, crear, tarifa } = await escenario({ TARIFAS_ESPECIALES_NACIONAL: '1' });
+  expect((await crear(tarifa)).estado).toBe(403);
+  expect(
+    (await m.llamar('POST', admin, { pais: 'US', porcentaje: 35, hasta: tarifa.hasta }, a.token))
+      .estado,
+  ).toBe(201);
 });

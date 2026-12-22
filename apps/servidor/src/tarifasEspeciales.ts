@@ -55,6 +55,10 @@ function instante(valor: string, tz: string) {
     throw new ErrorDatos('Hora local inexistente. Elige otra hora.', undefined, 422);
   return d.getTime();
 }
+// No afecta el historial, las cotizaciones vigentes ni la cancelación.
+function puedeProgramar(c: Ctx, nacional: boolean) {
+  return (nacional ? c.env.TARIFAS_ESPECIALES_NACIONAL : c.env.TARIFAS_ESPECIALES_ZONA) === '1';
+}
 async function listar(c: Ctx, nacional: boolean) {
   const { db, zonas } = await acceso(c, nacional);
   const historial = await db
@@ -69,10 +73,17 @@ async function listar(c: Ctx, nacional: boolean) {
     )
     .bind(JSON.stringify(zonas.map((x) => x.id)), Date.now())
     .all();
-  return c.json({ zonas, historial: historial.results, ahora: Date.now() });
+  return c.json({
+    zonas,
+    puedeProgramar: puedeProgramar(c, nacional),
+    historial: historial.results,
+    ahora: Date.now(),
+  });
 }
 async function crear(c: Ctx, nacional: boolean) {
   const { db, u, zonas } = await acceso(c, nacional);
+  if (!puedeProgramar(c, nacional))
+    throw new ErrorDatos('La programación de aumentos está desactivada.', undefined, 403);
   const d = await leerCuerpo(
     c,
     z

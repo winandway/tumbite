@@ -12,6 +12,7 @@ it('simula sin guardar y solo programa tras confirmar', async () => {
     return Response.json({
       zonas: [{ id: 'VE-TEST', pais: 'VE', nombre: 'Zona', tz: 'America/Caracas' }],
       historial: [],
+      puedeProgramar: true,
       ahora: Date.now(),
     });
   });
@@ -34,4 +35,22 @@ it('simula sin guardar y solo programa tras confirmar', async () => {
   fireEvent.click(screen.getByText('Activar ahora'));
   await screen.findByText(/Tarifa guardada/);
   expect(enviados).toEqual([{ zona: 'VE-TEST', porcentaje: 35, hasta: '2099-12-25T00:00' }]);
+});
+
+it('si falta autorización permite simular pero bloquea la programación', async () => {
+  const llamada = vi.fn(async () =>
+    Response.json({
+      zonas: [{ id: 'VE-TEST', pais: 'VE', nombre: 'Zona', tz: 'America/Caracas' }],
+      historial: [],
+      ahora: Date.now(),
+    }),
+  );
+  vi.stubGlobal('fetch', llamada);
+  render(<TarifasEspeciales idioma="es" />);
+  fireEvent.click(screen.getByText('Tarifas especiales'));
+  const campo = await screen.findByLabelText('Aumento (%)');
+  expect((screen.getByText('Programar aumento') as HTMLButtonElement).disabled).toBe(true);
+  expect(screen.getByText(/La programación de aumentos está desactivada/)).toBeTruthy();
+  fireEvent.submit(campo.closest('form')!);
+  expect(llamada).toHaveBeenCalledTimes(1);
 });
