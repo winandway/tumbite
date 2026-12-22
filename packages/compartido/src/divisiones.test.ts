@@ -33,7 +33,9 @@ describe('C-DOMINIO-DIVISIONES', () => {
   it('el sitio principal manda cada página del subdominio a la misma dirección en divoox.com', () => {
     const d = (r: string, m = 'GET') =>
       destinoEnDivision(new URL(`https://flex.divoox.com${r}`), m);
-    expect(d('/')).toBe('https://divoox.com/');
+    // La raíz del subdominio es el panel de empresas, nunca la portada general (22 dic 2026).
+    expect(d('/')).toBe('https://divoox.com/panel/business');
+    expect(d('/?idioma=zh')).toBe('https://divoox.com/panel/business?idioma=zh');
     expect(d('/panel/business?x=1')).toBe('https://divoox.com/panel/business?x=1');
     expect(d('/es/flex')).toBe('https://divoox.com/es/flex');
     expect(d('/datos/v1/flex/empresas')).toBeNull();
