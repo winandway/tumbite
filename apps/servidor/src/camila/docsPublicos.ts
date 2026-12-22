@@ -31,7 +31,7 @@ export const DOCS_PUBLICOS: readonly GuiaPublica[] = [
   "idioma": "es",
   "ruta": "ordering/flex-track-package",
   "titulo": "Sigue tu paquete con Divoox",
-  "resumen": "Cuando una empresa te envía un paquete con Divoox Flex, lo sigues en la app Divoox: la foto del producto, cada etapa del recorrido, el conductor en el mapa y los mensajes y llamadas con él, sin compartir tu número.",
+  "resumen": "Cuando una empresa te envía un paquete con Divoox Flex, lo sigues en la app Divoox: la foto del producto, cada etapa del recorrido, el conductor en el mapa y los mensajes y llamadas con él por la app.",
   "preguntas": [
    "¿Cómo sigo un paquete que me enviaron?",
    "¿Por qué no me aparece mi paquete en la app?",
@@ -3849,7 +3849,7 @@ export const DOCS_PUBLICOS: readonly GuiaPublica[] = [
   "idioma": "en",
   "ruta": "ordering/flex-track-package",
   "titulo": "Track your package with Divoox",
-  "resumen": "When a company ships you a package with Divoox Flex, you follow it in the Divoox app: the product photo, every step of the journey, the driver on the map, and messages and calls with them without sharing your number.",
+  "resumen": "When a company ships you a package with Divoox Flex, you follow it in the Divoox app: the product photo, every step of the journey, the driver on the map, and messages and calls with them through the app.",
   "preguntas": [
    "How do I track a package someone sent me?",
    "Why doesn’t my package show up in the app?",

@@ -303,6 +303,34 @@ describe('chat y llamada entre el comprador y su conductor', () => {
     expect(cerrado.estado).toBe(409);
   });
 
+  it('C-FLEX-NUMERO-VERAZ: al comprador no se le dice «nadie ve tu número»: el conductor ve el de quien recibe', async () => {
+    const m = mundo(LIVEKIT);
+    const r = await rutaConComprador(m);
+    await m.DB.prepare(
+      "INSERT OR REPLACE INTO config (clave, valor) VALUES ('llamada_app_paises', 'VE,US')",
+    ).run();
+    const tel = await m.DB.prepare('SELECT destinatario_telefono AS t FROM envios WHERE id = ?')
+      .bind(r.envioId)
+      .first<{ t: string | null }>();
+    expect(tel?.t).toBeTruthy();
+    // En la ruta en curso, Driver recibe el teléfono de quien recibe (rutasComun, para la entrega).
+    const f = (await llamar(m, 'GET', `${C}/envios/${r.envioId}`, undefined, r.cli.token)).datos
+      .paquete;
+    expect(f.contacto.llamada.disponible).toBe(true);
+    expect(f.contacto.llamada.numerosVisibles).toBe(true);
+    expect(f.contacto.llamada.telefonoOtro).toBeNull();
+    // El conductor sí puede leer «nadie ve tu número»: el comprador nunca ve el del conductor.
+    const c = await llamar(m, 'GET', `${C}/conductor/contacto`, undefined, r.cond.token);
+    expect(c.datos.paradas[r.paradaId].llamada.numerosVisibles).toBe(false);
+    // Sin teléfono de quien recibe, el conductor no ve ninguno: vuelve a ser cierto para los dos.
+    await m.DB.prepare("UPDATE envios SET destinatario_telefono = '' WHERE id = ?")
+      .bind(r.envioId)
+      .run();
+    const g = (await llamar(m, 'GET', `${C}/envios/${r.envioId}`, undefined, r.cli.token)).datos
+      .paquete;
+    expect(g.contacto.llamada.numerosVisibles).toBe(false);
+  });
+
   it('la llamada por la app suena en Driver, se contesta y termina, sin números', async () => {
     simularExpo();
     const m = mundo(LIVEKIT);

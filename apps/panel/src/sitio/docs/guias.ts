@@ -318,7 +318,7 @@ const es: SeccionDocs[] = [
         id: 'flex-track-package',
         titulo: 'Sigue tu paquete con Divoox',
         resumen:
-          'Cuando una empresa te envía un paquete con Divoox Flex, lo sigues en la app Divoox: la foto del producto, cada etapa del recorrido, el conductor en el mapa y los mensajes y llamadas con él, sin compartir tu número.',
+          'Cuando una empresa te envía un paquete con Divoox Flex, lo sigues en la app Divoox: la foto del producto, cada etapa del recorrido, el conductor en el mapa y los mensajes y llamadas con él por la app.',
         explicacion: [
           'Cuando la empresa carga tu envío, te llega un mensaje con tu número de seguimiento y un enlace. En Android el enlace abre la app Divoox directo en tu paquete; si todavía no la tienes, te lleva a Google Play. En la computadora, el enlace abre la página del seguimiento, que también te invita a la app.',
           'Tu paquete aparece solo en «Mis paquetes» cuando entras con el mismo celular al que te lo enviaron, confirmado con el código por SMS. Si creas tu cuenta después, aparece apenas confirmas ese celular. También puedes escribir o escanear el número de seguimiento (empieza con DVX) para seguir cualquier paquete.',
@@ -349,7 +349,7 @@ const es: SeccionDocs[] = [
           {
             src: '/docs/flex-comprador-chat-es.webp',
             alt: 'Mensajes entre el comprador y el conductor dentro de la app Divoox, sin números de teléfono.',
-            pie: 'Le escribes o lo llamas por la app, sin compartir tu número.',
+            pie: 'Le escribes o lo llamas por la app.',
           },
           {
             src: '/docs/flex-comprador-recorrido-es.webp',
@@ -7399,7 +7399,7 @@ const en: SeccionDocs[] = [
         id: 'flex-track-package',
         titulo: 'Track your package with Divoox',
         resumen:
-          'When a company ships you a package with Divoox Flex, you follow it in the Divoox app: the product photo, every step of the journey, the driver on the map, and messages and calls with them without sharing your number.',
+          'When a company ships you a package with Divoox Flex, you follow it in the Divoox app: the product photo, every step of the journey, the driver on the map, and messages and calls with them through the app.',
         explicacion: [
           'When the company loads your shipment, you get a message with your tracking number and a link. On Android the link opens the Divoox app right on your package; if you don’t have it yet, it takes you to Google Play. On a computer, the link opens the tracking page, which also invites you to the app.',
           'Your package shows up in «My packages» on its own when you sign in with the same phone number it was sent to, confirmed with the SMS code. If you create your account later, it shows up as soon as you confirm that number. You can also type or scan the tracking number (it starts with DVX) to follow any package.',
@@ -7430,7 +7430,7 @@ const en: SeccionDocs[] = [
           {
             src: '/docs/flex-comprador-chat-en.webp',
             alt: 'Messages between the buyer and the driver inside the Divoox app, without phone numbers.',
-            pie: 'Message or call them through the app without sharing your number.',
+            pie: 'Message or call them through the app.',
           },
           {
             src: '/docs/flex-comprador-recorrido-en.webp',

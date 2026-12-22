@@ -623,6 +623,7 @@ commit regenera este índice solo (C-CANDADOS-UN-ARCHIVO).
 - [C-FLEX-MENU-GRUPOS](docs/candados/C-FLEX-MENU-GRUPOS.md) · C-FLEX-MENU-GRUPOS y C-FLEX-RUTAS-UNA — el panel de la empresa ordenado (1 nov 2026, todos los países)
 - [C-FLEX-MODERACION](docs/candados/C-FLEX-MODERACION.md) · C-FLEX-MODERACION · el chat y la llamada del paquete de Flex dejan bloquear y reportar (22 dic 2026, auditor de tiendas por orden de Gerencia) — todos los países · Driver, app Divoox, servidor y panel
 - [C-FLEX-NAVEGAR-RUTA](docs/candados/C-FLEX-NAVEGAR-RUTA.md) · C-FLEX-NAVEGAR-RUTA · «Navegar la ruta» con varias paradas en Google Maps (Flex Fase 7, 13 nov 2026) — todos los países
+- [C-FLEX-NUMERO-VERAZ](docs/candados/C-FLEX-NUMERO-VERAZ.md) · C-FLEX-NUMERO-VERAZ · al comprador de un paquete Flex nunca se le dice que su número no se ve (22 dic 2026, auditor de tiendas por orden de Gerencia) — todos los países · app Divoox, servidor, web y Docs
 - [C-FLEX-OCUPACION](docs/candados/C-FLEX-OCUPACION.md) · C-FLEX-OCUPACION · Una ruta Flex = UNA sola ocupación del conductor (Fase 2, 27 oct 2026)
 - [C-FLEX-OPTIMIZAR-TIEMPO](docs/candados/C-FLEX-OPTIMIZAR-TIEMPO.md) · C-FLEX-OPTIMIZAR-TIEMPO (29 oct 2026) — pruebas
 - [C-FLEX-OPTIMIZAR](docs/candados/C-FLEX-OPTIMIZAR.md) · C-FLEX-OPTIMIZAR · El orden sugerido nunca se aplica solo
