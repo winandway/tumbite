@@ -14,6 +14,10 @@
 >   (`docs/DUENOS-DE-MODULO.md`). Lo que puede esperar pasa a `docs/DESPUES-DE-LA-1.0.md` y no se toma.
 > - El orden sale de `docs/ROADMAP-DIVOOX.md` (plan maestro del 29 oct). Al vaciarse una etapa, se pasa a la siguiente de ese plan.
 
+## Chino mandarín en el panel de empresas (22 dic 2026, C-FLEX-IDIOMA-CHINO, Richard por Gerencia) — todos los países · rama `fase-flex-china-mandarin`
+
+- [ ] [para: revisor-calidad] Revisar la rama `fase-flex-china-mandarin` (commits ccd501578a y bcfdbf11d1): tercer idioma chino en apps/flex, selector de tres idiomas, piezas compartidas con su chino, etiqueta 4 × 6 y manifiesto trilingües. Contestar como dueño los dos papeles (superadmin-armazon y web) de docs/autorizaciones/2026-12-22-*-idioma-chino.md. Al subir, pedir las pantallas del tren (toca el armazón y el selector).
+
 ## Llamadas del viaje: guía de Docs y medición (21 dic 2026, C-LLAMADA-NUMERO) — Venezuela y todos · después de la rama `fase-llamada-numero`
 
 - [ ] [para: desarrollador] Guía pública de Docs «Llamar a tu conductor o a tu pasajero» (cliente y Driver), en español con El Vigía y en inglés con Novi: «Llamar por la app» y, donde está encendido, «Llamar a su número». Tres capturas reales por idioma (botones en el viaje, llamada en curso, pantalla final que ofrece el número). Hoy ninguna guía de Docs explica las llamadas del viaje.
