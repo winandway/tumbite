@@ -474,8 +474,14 @@ async function cerrarVista(nombre, { sk = null, listaBases = null } = {}) {
   try {
     wrangler(['delete', '--name', nombre, '--force'], { silencio: true });
     console.log(`worker ${nombre} borrado`);
-  } catch {
-    console.log(`worker ${nombre}: no existía`);
+  } catch (e) {
+    // C-VISTAS-PREVIAS-CERRADAS: wrangler puede salir con error aunque haya borrado (o porque ya no
+    // existía). No se da por bueno a ciegas: la poda vuelve a listar los Workers y avisa del que siga.
+    const motivo =
+      String(e.stderr ?? e.message ?? '')
+        .split('\n')
+        .find((l) => l.trim()) ?? '';
+    console.log(`worker ${nombre}: wrangler respondió con error (${motivo.trim()})`);
   }
   // C-BASE-POR-PAIS: también la base de cada celda de la rama («<nombre>-us», «<nombre>-vemer»…).
   const todas = listaBases ?? bases();
@@ -525,8 +531,14 @@ async function podarVistas(sk, { ensayo = false, ramas = null } = {}) {
       console.log(`::error::no se pudo cerrar ${n}: ${e.message}`);
     }
   }
+  // C-VISTAS-PREVIAS-CERRADAS: se comprueba en la cuenta, no en lo que dijo wrangler.
+  const quedan = new Set((await workersDeLaCuenta()).map((w) => w.id));
+  for (const n of plan.cerrar.filter((x) => quedan.has(x))) {
+    fallos++;
+    console.log(`::error::${n} sigue en la cuenta después de cerrarla`);
+  }
   console.log(
-    `vistas previas: ${plan.cerrar.length - fallos} cerradas, ${fallos} con error, ${plan.pendientes} para la vuelta siguiente; quedan ${plan.libres} Workers libres de ${TOPE_WORKERS}`,
+    `vistas previas: ${plan.cerrar.length - fallos} cerradas, ${fallos} con error, ${plan.pendientes} para la vuelta siguiente; quedan ${TOPE_WORKERS - quedan.size} Workers libres de ${TOPE_WORKERS}`,
   );
   if (plan.alarma) {
     const texto = `Cloudflare: quedan ${plan.libres} lugares de Workers (tope ${TOPE_WORKERS}). Las vistas previas nuevas pueden dejar de abrir.`;

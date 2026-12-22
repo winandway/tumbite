@@ -116,6 +116,9 @@ describe('C-VISTAS-PREVIAS-CERRADAS: la poda cierra los Workers de ramas cerrada
   it('la poda programada cierra las vistas previas y tiene la llave de Cloudflare', () => {
     expect(guion).toMatch(/const vistas = await podarVistas\(sk, \{ ensayo, ramas \}\)/);
     expect(guion).toMatch(/vistas\.alarma \|\| vistas\.fallos/);
+    // Lo cerrado se comprueba en la cuenta: wrangler puede decir error y haber borrado, o al revés.
+    expect(guion).toContain('sigue en la cuenta después de cerrarla');
+    expect(guion).not.toContain('`worker ${nombre}: no existía`');
     expect(poda).toContain('CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_TOKEN_VISTAS_PREVIAS }}');
   });
 });

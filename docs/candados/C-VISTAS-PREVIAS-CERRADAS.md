@@ -8,7 +8,7 @@
     - rama entera en main: se cierra cuando el Worker lleva más de `QUIETA_S` sin publicarse;
     - rama abierta, fecha desconocida o un Worker que no empieza por `divoox-preview-`: nunca.
     - Cierra primero las más viejas, `CIERRES_POR_VUELTA` (40) por vuelta.
-  - `podar` en `vista-previa.mjs` cierra con `cerrarVista()`, la misma pieza que usa `cerrar`. Lista los Workers por la API de Cloudflare y para si no aparece `tumbite-reloj`. Con menos de 50 Workers libres o con un cierre fallido, el trabajo queda en rojo.
+  - `podar` en `vista-previa.mjs` cierra con `cerrarVista()`, la misma pieza que usa `cerrar`. Lista los Workers por la API de Cloudflare y para si no aparece `tumbite-reloj`. Después de cerrar vuelve a listarlos: wrangler a veces sale con error aunque borró (el cierre decía «no existía» de Workers que sí existían y se borraron), así que lo cerrado se comprueba en la cuenta. Con menos de 50 Workers libres o con uno que siga ahí, el trabajo queda en rojo.
   - `vistasDeRamas()` mira todas las ramas de origin y saca la fecha de git, no de una llamada a GitHub por rama.
   - `vista-previa-podar.yml` recibe `CLOUDFLARE_API_TOKEN`, el mismo secreto de `vista-previa-cerrar`.
   - Limpieza del 22 dic: las 412 vistas previas de ramas cerradas se mandaron a cerrar con `vista-previa-cerrar`, de ocho en ocho. La lista está en la nota de Gerencia `vistas-previas-a-cerrar-22dic.md`.
