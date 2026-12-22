@@ -182,3 +182,53 @@ it('una pregunta o un rechazo nunca cierra ni enseña una solución', async () =
     expect(motor.datos.temas.some((t) => t.exitos)).toBe(false);
   }
 });
+
+it('revisa una vez el soporte impreciso y nunca cierra por confirmar una pregunta', async () => {
+  const { DB, decir, estado } = await entorno();
+  await DB.prepare(
+    "UPDATE ticket_mensajes SET texto='Tengo un inconveniente con la plataforma'",
+  ).run();
+  await DB.prepare(
+    "UPDATE tickets SET asunto='Ayuda con un viaje',datos_json=json_set(datos_json,'$.camila.motivo','no_segura','$.revisionCamila.ultimo','a','$.revisionCamila.resultado','persona')",
+  ).run();
+  const envios: string[] = [];
+  const enviar = async (_: unknown, t: string) => {
+    envios.push(t);
+    return true;
+  };
+  await atenderPendientes(DB, enviar);
+  await atenderPendientes(DB, enviar);
+  expect(envios).toHaveLength(1);
+  expect(envios[0]).toContain('viaje');
+  expect(envios[0]).not.toContain('¿Te sirvió?');
+  await decir('b', 'Ya funciona');
+  await DB.prepare("UPDATE tickets SET estado='abierto'").run();
+  await atenderPendientes(DB, enviar);
+  expect(await estado()).toBe('abierto');
+  expect(envios).toHaveLength(1);
+});
+
+it('al precisar el problema, orienta una vez y espera confirmación de la solución', async () => {
+  const { DB, decir, estado } = await entorno();
+  await DB.prepare("UPDATE ticket_mensajes SET texto='Necesito ayuda con la app'").run();
+  await DB.prepare(
+    "UPDATE tickets SET datos_json=json_set(datos_json,'$.camila.motivo','no_segura')",
+  ).run();
+  const mensajes: string[] = [];
+  const enviar = async (_: unknown, t: string) => {
+    mensajes.push(t);
+    return true;
+  };
+  await atenderPendientes(DB, enviar);
+  expect(mensajes[0]).toContain('intentabas');
+  await decir('b', 'Olvidé mi contraseña');
+  await DB.prepare("UPDATE tickets SET estado='abierto'").run();
+  await atenderPendientes(DB, enviar);
+  expect(mensajes[1]).toContain('¿Olvidaste');
+  expect(await estado()).toBe('respondido');
+  await decir('c', 'Ya funciona');
+  await DB.prepare("UPDATE tickets SET estado='abierto'").run();
+  await atenderPendientes(DB, enviar);
+  expect(await estado()).toBe('cerrado');
+  expect(mensajes).toHaveLength(2);
+});

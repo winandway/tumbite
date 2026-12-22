@@ -196,7 +196,8 @@ describe('C-CAMILA-TONO: la conversación que leyó Richard, arreglada', () => {
       entrada: 10,
       salida: 10,
     }));
-    const primero = (await e.decir('hola, necesito ayuda con la app')).datos.respuesta as string;
+    const primero = (await e.decir('hola, necesito ayuda con el mapa de la app')).datos
+      .respuesta as string;
     // En el primer mensaje puede saludar, pero no presentarse (el encabezado ya lo dice).
     expect(primero).toMatch(/^Hola, Carla\./);
     expect(primero).not.toMatch(/Soy Camila|del equipo de soporte/);
