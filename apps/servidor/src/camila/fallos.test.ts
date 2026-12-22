@@ -173,7 +173,7 @@ describe('C-CAMILA-FALLOS: detectar y preguntar como un técnico', () => {
     expect(
       (await e.m.DB.prepare('SELECT COUNT(*) AS n FROM camila_fallos').first<{ n: number }>())?.n,
     ).toBe(0);
-    expect((await e.decir(a.token, 'necesito ayuda con la app')).datos.respuesta).toBe(
+    expect((await e.decir(a.token, 'necesito ayuda con el mapa de la app')).datos.respuesta).toBe(
       'respuesta con IA',
     );
   });

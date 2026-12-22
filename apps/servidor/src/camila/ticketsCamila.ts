@@ -1,3 +1,4 @@
+import { aclarar, registroDuplicado } from './aclarar';
 import { resolver } from './inteligencia';
 import type { Env } from '../env';
 import { nuevoId } from '../cripto';
@@ -131,9 +132,11 @@ export function decidirPorReglas(texto: string, p: Pistas): Decision | null {
     return { accion: 'equipo', motivo: 'dinero', prioridad: 'urgente' };
   if (p.conPedido || estaMolesta(texto) || RECLAMO.test(t))
     return { accion: 'equipo', motivo: 'reclamo', prioridad: 'alta' };
-  if (CUENTA.test(t)) return { accion: 'equipo', motivo: 'cuenta', prioridad: 'alta' };
+  if (CUENTA.test(t) || registroDuplicado(texto))
+    return { accion: 'equipo', motivo: 'cuenta', prioridad: 'alta' };
   if (pideHumano(texto)) return { accion: 'equipo', motivo: 'pide_persona', prioridad: 'alta' };
 
+  if (aclarar(texto, 'es')) return { accion: 'equipo', motivo: 'no_segura', prioridad: 'alta' };
   const tema = temaFrecuente(texto, { papel: papelFrecuente(p), pais: p.pais });
   if (tema && LOS_CONTESTA.has(tema))
     return { accion: 'responder', tema, quien: quienDeTema(tema), por: 'reglas' };
