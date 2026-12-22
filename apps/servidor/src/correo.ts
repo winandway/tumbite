@@ -714,8 +714,9 @@ function etiquetaBoton(url: string, l: Lengua): string {
 }
 
 /**
- * C-CORREO-CHINO (22 dic 2026): un correo escrito en chino (Camila a una empresa de China) se
- * reconoce por su texto, aunque llegue marcado como inglés: más caracteres chinos que letras latinas.
+ * C-CORREO-CHINO (22 dic 2026): un correo escrito en chino (Camila a una empresa de China) llega
+ * marcado como inglés y se reconoce por su texto: al menos veinte caracteres chinos y más que letras
+ * latinas. Solo se mira cuando el correo viene marcado como inglés (ver `aHtml`).
  */
 function esCorreoEnChino(texto: string): boolean {
   const sinEnlaces = texto.replace(/https?:\/\/[!-~]+/g, '');
@@ -752,7 +753,9 @@ export function aHtml(
   imagen?: { url: string; alt: string },
 ): string {
   const limpio = texto.trim();
-  const zh = esCorreoEnChino(limpio);
+  // Solo un correo marcado como inglés puede ser chino: Camila manda así los suyos en chino
+  // (camila/canales.ts). Un aviso interno en español que cita un mensaje en chino sigue en español.
+  const zh = idioma === 'en' && esCorreoEnChino(limpio);
   const en = idioma ? idioma === 'en' : !pareceEspanol(limpio);
   const lengua: Lengua = zh ? 'zh' : en ? 'en' : 'es';
   const boton = (crudo: string) => {
@@ -794,6 +797,9 @@ export function aHtml(
         continue;
       }
       const resto = linea
+        // El enlace entre paréntesis se va con sus paréntesis («（https://…）», «(https://…)»).
+        .replace(/（\s*https?:\/\/[!-~]+?\s*）/g, '')
+        .replace(/\(\s*https?:\/\/[^\s()]+\s*\)/g, '')
         .replace(ENLACE, '')
         // Sin el enlace no quedan paréntesis vacíos («企业面板（）中…», «el panel () abre…»).
         .replace(/（\s*）|\(\s*\)/g, '')
