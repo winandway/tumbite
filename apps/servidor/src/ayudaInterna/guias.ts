@@ -750,7 +750,7 @@ const en: Guia[] = [
     explicacion: [
       'Each card shows the reported text, who wrote it, who reported it (or whether the filter flagged it), the reason, the note and how many times it was reported.',
       'The actions: “Hide” (no longer shown; nothing is deleted), “Publish again,” “Warn the author” (they get a reminder of the guidelines, without saying who reported) and “Dismiss.” Suspending the account lives inside the three dots and asks for confirmation; only people allowed to suspend accounts see it.',
-      'Each team member sees the reports for their city and services.',
+      'Each team member sees the reports for their city and services. Reports from the chat of a Flex package (between the person receiving it and their driver) say “Package chat (Flex)” and only people with nationwide access see them.',
     ],
     capturas: [
       fotoModeracion(
@@ -1177,7 +1177,7 @@ const es: Guia[] = [
     explicacion: [
       'Cada tarjeta muestra el texto reportado, quién lo escribió, quién lo reportó (o si lo marcó el filtro), el motivo, la nota y cuántas veces se reportó.',
       'Las acciones: «Ocultar» (deja de verse; no se borra), «Volver a publicar», «Avisar a quien lo escribió» (le llega un recordatorio de las normas, sin decir quién reportó) y «Descartar». Suspender la cuenta vive dentro de los tres puntos y pide confirmación; solo lo ve quien tiene el permiso de suspender cuentas.',
-      'Cada persona del equipo ve los reportes de su ciudad y de sus servicios.',
+      'Cada persona del equipo ve los reportes de su ciudad y de sus servicios. Los del chat de un paquete de Flex (entre quien recibe el paquete y su conductor) dicen «Chat del paquete (Flex)» y los ve solo quien tiene el alcance de todo el país.',
     ],
     capturas: [
       fotoModeracion(

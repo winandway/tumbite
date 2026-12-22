@@ -25,6 +25,7 @@ const T = {
     tipos: {
       mensaje_pedido: 'Chat del pedido',
       mensaje_viaje: 'Chat del viaje',
+      mensaje_flex: 'Chat del paquete (Flex)',
       resena: 'Reseña',
       respuesta_resena: 'Respuesta del restaurante',
     } as Record<string, string>,
@@ -50,6 +51,7 @@ const T = {
     suspendida: 'Cuenta suspendida',
     pedido: 'Pedido',
     viaje: 'Viaje',
+    paquete: 'Paquete',
     nota: 'Nota',
     ocultar: 'Ocultar',
     publicar: 'Volver a publicar',
@@ -79,6 +81,7 @@ const T = {
     tipos: {
       mensaje_pedido: 'Order chat',
       mensaje_viaje: 'Ride chat',
+      mensaje_flex: 'Package chat (Flex)',
       resena: 'Review',
       respuesta_resena: 'Restaurant reply',
     } as Record<string, string>,
@@ -104,6 +107,7 @@ const T = {
     suspendida: 'Account suspended',
     pedido: 'Order',
     viaje: 'Ride',
+    paquete: 'Package',
     nota: 'Note',
     ocultar: 'Hide',
     publicar: 'Publish again',
@@ -220,7 +224,8 @@ export function SuperReportes({ idioma }: { idioma: Idioma }) {
               <span className="insignia">{r.oculto ? t.oculto : t.visible}</span>
               <small>
                 {t.veces(r.veces)} · {r.creadoEn.slice(0, 16)} ·{' '}
-                {r.objeto === 'viaje' ? t.viaje : t.pedido} #{r.objetoId.slice(0, 6).toUpperCase()}
+                {r.objeto === 'viaje' ? t.viaje : r.objeto === 'paquete' ? t.paquete : t.pedido} #
+                {r.objetoId.slice(0, 6).toUpperCase()}
               </small>
               {r.estado === 'abierto' && r.autor && r.autor.rol !== 'admin' ? (
                 <MenuTresPuntos

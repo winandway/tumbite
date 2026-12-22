@@ -110,10 +110,11 @@ export function ChatPedido({
   const [bloqueaste, setBloqueaste] = useState(false);
   const esViaje = Boolean(ruta?.startsWith('/datos/viajes/'));
   // C-FLEX-COMPRADOR: el chat del paquete con su conductor (la misma pieza, con su ruta). Marca
-  // «visto» como el del viaje; reportar y bloquear son del chat de pedidos y viajes.
+  // «visto» como el del viaje. C-FLEX-MODERACION (22 dic 2026, política de Google Play): reportar y
+  // bloquear también en el paquete; el bloqueo va por la ruta del propio paquete.
   const esPaquete = Boolean(ruta?.startsWith('/datos/v1/flex/comprador/'));
   const marcaVisto = esViaje || esPaquete;
-  const tipoMensaje = esViaje ? 'mensaje_viaje' : 'mensaje_pedido';
+  const tipoMensaje = esPaquete ? 'mensaje_flex' : esViaje ? 'mensaje_viaje' : 'mensaje_pedido';
   const viajeId = esViaje ? ruta?.split('/')[3] : undefined;
   const [texto, setTexto] = useState('');
   const [error, setError] = useState('');
@@ -201,10 +202,11 @@ export function ChatPedido({
         }}
       >
         <Text style={{ fontWeight: '700', flexShrink: 1 }}>{t.titulo}</Text>
-        {abierto && !bloqueaste && !esPaquete ? (
+        {abierto && !bloqueaste ? (
           <MenuBloquear
-            pedidoId={esViaje ? undefined : pedidoId}
+            pedidoId={esViaje || esPaquete ? undefined : pedidoId}
             viajeId={viajeId}
+            rutaBloqueo={esPaquete ? raiz : undefined}
             nombre={nombreOtro ?? mensajes.find((m) => !m.mio)?.nombre ?? ''}
             bloqueaste={false}
             alBloquear={() => {
@@ -215,7 +217,11 @@ export function ChatPedido({
         ) : null}
       </View>
       {bloqueaste ? (
-        <MenuBloquear nombre={nombreOtro ?? ''} bloqueaste alBloquear={() => undefined} />
+        <MenuBloquear
+          nombre={nombreOtro ?? mensajes.find((m) => !m.mio)?.nombre ?? ''}
+          bloqueaste
+          alBloquear={() => undefined}
+        />
       ) : null}
       {mensajes.length === 0 ? (
         <Text style={{ color: '#666B73' }}>{abierto ? t.vacio : t.cerrado}</Text>
@@ -251,7 +257,7 @@ export function ChatPedido({
                 <Text style={{ color: item.mio ? '#fff' : C.secundario }}>{item.texto}</Text>
               )}
               {/* C-MODERACION: cada mensaje de la otra persona se puede reportar. */}
-              {!item.mio && !esPaquete ? <BotonReportar tipo={tipoMensaje} id={item.id} /> : null}
+              {!item.mio ? <BotonReportar tipo={tipoMensaje} id={item.id} /> : null}
             </View>
           )}
         />

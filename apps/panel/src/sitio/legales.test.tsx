@@ -223,8 +223,8 @@ describe('C-PRIVACIDAD-REGALO-LINEAS · la política cuenta el regalo y las lín
   it('la fecha de la política es la del cambio', () => {
     // C-PLACA-CON-PERMISO (6 dic 2026): la placa y el título del vehículo en la lista de la IA.
     // C-CAMILA-DEEPSEEK (10 dic 2026): el proveedor del texto del chat puede guardarlo en China.
-    expect(PRIVACIDAD.es.actualizado).toContain('21 de diciembre de 2026');
-    expect(PRIVACIDAD.en.actualizado).toContain('December 21, 2026');
+    expect(PRIVACIDAD.es.actualizado).toContain('22 de diciembre de 2026');
+    expect(PRIVACIDAD.en.actualizado).toContain('December 22, 2026');
     // C-CARTA-FOTO-PRIVACIDAD (14 dic 2026): la foto de la carta y la traducción al inglés.
     expect(texto(PRIVACIDAD.es)).toMatch(/«Tomar foto de la carta».*traducirse solos al inglés/);
     expect(texto(PRIVACIDAD.en)).toMatch(
@@ -432,8 +432,25 @@ describe('C-PRIVACIDAD-REGRESO: ciudad base y regreso en la política', () => {
     expect(en).toMatch(/home city/);
     expect(en).toMatch(/“Heading home”/);
     expect(en).toMatch(/heading-home setting/);
-    expect(PRIVACIDAD.es.actualizado).toBe('Actualizado: 21 de diciembre de 2026');
-    expect(PRIVACIDAD.en.actualizado).toBe('Last updated: December 21, 2026');
+    expect(PRIVACIDAD.es.actualizado).toBe('Actualizado: 22 de diciembre de 2026');
+    expect(PRIVACIDAD.en.actualizado).toBe('Last updated: December 22, 2026');
+  });
+});
+
+/**
+ * C-FLEX-MODERACION (22 dic 2026, auditor de tiendas): la política cuenta el chat y la llamada por la
+ * app del paquete de Flex, y que bloquear también corta esa llamada, en los dos idiomas.
+ */
+describe('C-FLEX-MODERACION · el chat del paquete en la política', () => {
+  it('lo cuenta en los dos idiomas, con LiveKit y el bloqueo', () => {
+    const es = texto(PRIVACIDAD.es);
+    const en = texto(PRIVACIDAD.en);
+    expect(es).toMatch(/paquete de Divoox Flex va en camino hacia ti.*llamar por la app/);
+    expect(es).toMatch(/si es del chat de un paquete, tampoco podrán llamarse por la app/);
+    expect(es).toMatch(/LiveKit \(.*quien recibe un paquete de Divoox Flex/);
+    expect(en).toMatch(/Divoox Flex package is on its way to you.*call the driver/);
+    expect(en).toMatch(/in a package chat, neither of you can call the other/);
+    expect(en).toMatch(/LiveKit \(.*person receiving a Divoox Flex package/);
   });
 });
 
