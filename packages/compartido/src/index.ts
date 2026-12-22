@@ -210,6 +210,7 @@ export * from './motocarga';
 export * from './carga';
 export * from './tabuladorTexto';
 export * from './avisoIaVersion';
+export * from './permisoIaComercio';
 export * from './permisosGerente';
 export * from './panicoCaso';
 export * from './divooxOne';

@@ -1,0 +1,28 @@
+## C-PERMISO-IA-COMERCIO · la foto del menú, de un producto o de una lista de precios no va a la IA sin el «sí» del comercio (22 dic 2026, auditor de tiendas, por orden de Gerencia) — todos los países · servidor, Divoox Merchant (iPhone y Android) y panel de comercios
+
+- **Qué pasaba:**
+  - «Sube una foto de tu carta», «Leer la foto» y «Foto de una lista de precios» mandaban la foto a un proveedor externo de inteligencia artificial (DeepSeek) sin preguntar.
+  - Las notas para Apple decían «la app no usa ningún servicio de IA».
+  - Apple 5.1.2(i) exige avisar y pedir permiso explícito antes de compartir datos con una IA de terceros. Se aplica el mismo estándar en Android y en la web.
+- **Arreglo en el servidor (`rutas/catalogoFoto.ts`):**
+  - Tabla nueva `comercio_permiso_ia` (comercio, sí o no, quién, versión del texto y fecha).
+  - `GET /datos/mi-restaurante/permiso-ia` devuelve `permisoIa`: `null` mientras no contesta.
+  - `POST /datos/mi-restaurante/permiso-ia {acepto}` (manager o dueño) guarda la respuesta.
+  - Sin un «sí» de ESE comercio, `leer-foto` responde 403 con el código `permiso_ia` y NO llama al modelo.
+  - El permiso se borra con la cuenta del dueño (`borrarCuenta.ts`).
+- **Arreglo en las pantallas:** la pieza `usePermisoIaFoto` (`apps/restaurante/src/permisoIaFoto.tsx` y `apps/panel/src/panel/PermisoIaFoto.tsx`) se usa en la carga rápida, en la ficha del producto, en la carga masiva y en Productos del panel.
+  - Antes de abrir la cámara muestra «Antes de leer tu foto: tu permiso», con el enlace a la política y dos botones: «Sí, doy mi permiso» y «No, prefiero escribirlos a mano».
+  - Con «no», la persona escribe a mano y puede cambiar de opinión tocando otra vez el botón.
+  - El texto vive en `packages/compartido/src/permisoIaComercio.ts`, en español e inglés, sin marca del proveedor (C-IA-SIN-MARCA), con `VERSION_PERMISO_IA_COMERCIO`.
+- **Política y Docs:**
+  - La política de privacidad (es y en, fecha 22 dic 2026) dice que antes de la primera foto se pide permiso y que, con un «no», la foto no se manda.
+  - La guía de Docs «Carga tus productos con una foto» dice lo mismo en los dos idiomas.
+- **Notas para Apple:** la de Merchant en `scripts/tiendas/notas-revision-apple.mjs` declara la IA con permiso explícito y ya no lleva el bloque común viejo. No se envió: pasa por el auditor vía Gerencia.
+- **Cómo comprobar (vista en ROJO):**
+  - `apps/servidor/src/rutas/permisoIaComercio.test.ts`: antes del arreglo, 4 de 4 en rojo (sin la ruta ni la tabla, y el modelo se llamaba). Comprueba que sin el «sí» el modelo de mentira no se llama, que el «no» también frena, que el «sí» de otro comercio no sirve y que el permiso se borra con la cuenta.
+  - `packages/compartido/src/permisoIaComercio.test.ts`: el texto sin marca y con el «no». El barrido exige que todo archivo de Merchant y del panel que llama a `leer-foto` tenga un `ia.asegurar()` por cada llamada y monte `{ia.aviso}`. Visto en rojo al quitar uno de Catalogo.tsx.
+- **Qué NO tocar:**
+  - Nunca mandar una foto de catálogo a la IA sin el «sí» guardado del comercio.
+  - Una pantalla nueva que lea fotos usa `usePermisoIaFoto`.
+  - Cambiar una palabra del aviso exige subir `VERSION_PERMISO_IA_COMERCIO` y el dictamen del auditor.
+  - Las compilaciones viejas de Merchant (0.1.37 y anteriores) reciben 403 al leer la foto y muestran el mensaje «escribe los datos a mano»: es lo esperado hasta que actualicen.
