@@ -500,6 +500,51 @@ describe('C-CAMILA-IDIOMA-DEL-MENSAJE: se contesta en el idioma del último mens
     expect(e.enviados[0]!.texto).not.toContain(INGLES);
   });
 
+  it('lo traducido vuelve a pasar por los filtros: si la traducción agrega «virtual assistant» o 虚拟助手 o una firma, sale sin eso', async () => {
+    // Al inglés: el modelo contestó en español y la traducción se presenta como asistente y firma.
+    const e1 = escenario(async (_env, p) =>
+      p.sistema === SISTEMA_AL_INGLES
+        ? {
+            partes: [
+              {
+                text: `As a virtual assistant, I can help you. ${EN}\n\nCamila Campos, Divoox support team`,
+              },
+            ],
+            entrada: 300,
+            salida: 80,
+          }
+        : { partes: [{ text: ES }], entrada: 900, salida: 200 },
+    );
+    await e1.llega({
+      de,
+      nombre: 'Team',
+      texto: 'Hello, how do I print the labels for my packages?',
+    });
+    const ingles = e1.enviados[0]!.texto;
+    expect(ingles).toContain(EN);
+    expect(ingles).not.toMatch(/virtual assistant/i);
+    // Al chino: el modelo contestó en español y la traducción dice que es una asistente virtual.
+    const e2 = escenario(async (_env, p) =>
+      p.sistema === SISTEMA_AL_CHINO
+        ? { partes: [{ text: `我是 Divoox 的虚拟助手。${ZH}` }], entrada: 300, salida: 80 }
+        : { partes: [{ text: ES }], entrada: 900, salida: 200 },
+    );
+    await e2.llega({ de, nombre: 'Team', texto: '您好，请问怎么打印包裹的标签？' });
+    const chino = e2.enviados[0]!.texto;
+    expect(chino).toContain(ZH);
+    expect(chino).not.toMatch(/虚拟助手/);
+  });
+
+  it('si la persona pregunta si habla con una persona, la verdad traducida sale entera (no se tuerce)', async () => {
+    const e = escenario(async (_env, p) =>
+      p.sistema === SISTEMA_AL_CHINO
+        ? { partes: [{ text: VERDAD_ZH }], entrada: 300, salida: 80 }
+        : { partes: [{ text: RESPUESTA_ZH }], entrada: 900, salida: 200 },
+    );
+    await e.llega({ de, nombre: 'Team', texto: '你是真人吗？' });
+    expect(e.enviados[0]!.texto).toContain(VERDAD_ZH);
+  });
+
   it('lo que ya sale en el idioma del mensaje no gasta otra llamada', async () => {
     const e = conRespuestas(ES);
     await e.llega({

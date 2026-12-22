@@ -1293,6 +1293,19 @@ export async function recibirMensaje(
   // C-CAMILA-CHINO: lo fijo (escrito en inglés) se pasa al chino con el modelo antes de salir; sin IA
   // sale en inglés, que la persona también lee. Lo del modelo se pasa también si NO salió en chino
   // (22 dic 2026: con el hilo viejo en español, el modelo contestó en español a un correo en chino).
+  // C-CAMILA-SIN-AVISO (22 dic 2026, Gerencia): todo texto traducido vuelve a pasar por los mismos
+  // filtros de tono y firma, porque la traducción podría meter «asistente virtual», 虚拟助手 o una
+  // firma. Si la persona preguntó si habla con una persona, la verdad se deja tal cual (nunca se tuerce).
+  const delModeloAntes = modo === 'ia';
+  const limpiarTraduccion = (t: string) => {
+    const sinFirma = quitarFirma(quitarFirma(t, segun(FIRMA, idioma)), FIRMA_ZH);
+    if (preguntaSiEsHumana(escrito)) return sinFirma;
+    return cuidarTono(sinFirma, {
+      yaEmpezo: Boolean(previa) && !porCorreo,
+      // Lo fijo es nuestro (puede decir «una persona del equipo te responde»); lo del modelo, como antes.
+      puedePasar: delModeloAntes ? Boolean(c.puedePasar) : true,
+    });
+  };
   if (chino && respuesta && (modo !== 'ia' || !esChino(respuesta)) && (await hayIa())) {
     const enChino = await pasarAlChino(env, db, topeDeEstaPersona, respuesta).catch(
       async (e: unknown) => {
@@ -1301,7 +1314,7 @@ export async function recibirMensaje(
         return null;
       },
     );
-    if (enChino) respuesta = enChino;
+    if (enChino) respuesta = limpiarTraduccion(enChino) || respuesta;
   }
   // C-CAMILA-IDIOMA-DEL-MENSAJE: en español o en inglés, si el modelo siguió el idioma del hilo de
   // antes (por ejemplo, chino) y no el del último mensaje, su respuesta se pasa al del último mensaje.
@@ -1315,7 +1328,7 @@ export async function recibirMensaje(
           return null;
         },
       );
-      if (traducida) respuesta = traducida;
+      if (traducida) respuesta = limpiarTraduccion(traducida) || respuesta;
     }
   }
   // C-CAMILA-FORMATO: por chat, una idea por renglón y una sola pregunta (el correo va completo).
