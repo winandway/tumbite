@@ -965,8 +965,13 @@ export function ViajeActivo({
         <BarraPasosDriver
           paso={viaje.estado === 'asignado' ? 0 : viaje.estado === 'conductor_llego' ? 1 : 2}
         />
-        <TituloPasoDriver texto={titulo} testID="viaje-titulo" />
-        <BotonVozViaje viaje={viaje} idioma={idioma} />
+        {/* C-VOZ-BIENVENIDA: la bocina va junto al título, sin robarle un renglón al viaje. */}
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+          <View style={{ flex: 1 }}>
+            <TituloPasoDriver texto={titulo} testID="viaje-titulo" />
+          </View>
+          <BotonVozViaje viaje={viaje} idioma={idioma} />
+        </View>
         {/* C-VIAJE-SIN-SENAL: nunca un error; dice que se guardó y que sale solo. */}
         {avisoGuardado || (sinSenal?.pendientes ?? 0) > 0 ? (
           <View

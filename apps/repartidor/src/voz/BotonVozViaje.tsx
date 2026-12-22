@@ -43,7 +43,7 @@ export function BotonVozViaje({
       hitSlop={8}
       onPress={() => void cambiar(!activa).catch(() => undefined)}
       style={{
-        alignSelf: 'flex-end',
+        flexShrink: 0,
         flexDirection: 'row',
         alignItems: 'center',
         gap: 6,

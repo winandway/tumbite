@@ -9,6 +9,7 @@
 //   → apps/panel/public/docs/voz-bienvenida-<ajuste|viaje>-<es|en>.webp
 // Uso: node scripts/recorrido/capturas-driver-voz-bienvenida.mjs
 import { spawn } from 'node:child_process';
+import { VERSION_AVISO_IA } from '../../packages/compartido/src/avisoIaVersion.ts';
 import { mkdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { chromium } from '@playwright/test';
@@ -147,9 +148,9 @@ try {
   await pedir(
     'POST',
     '/datos/conductor/aviso-ia',
-    { acepto: true, plataforma: 'web', desde: 'aviso' },
+    { acepto: true, plataforma: 'web', desde: 'aviso', aviso: VERSION_AVISO_IA },
     tokens.conductorVe,
-  ).catch(() => null);
+  );
 
   navegador = await chromium.launch();
   const abrirDriver = async (idioma) => {
@@ -202,6 +203,15 @@ try {
   // ── 1. El interruptor en Cuenta (sin viaje en curso) ─────────────────────────────────────────────
   for (const idioma of ['es', 'en']) {
     const { ctx, p } = await abrirDriver(idioma);
+    // Si quedó un viaje de una vuelta anterior, al cancelarlo Driver avisa; se cierra el aviso.
+    const entendido = p.getByText(idioma === 'en' ? 'Got it' : 'Entendido', { exact: true });
+    if (
+      await entendido
+        .waitFor({ state: 'visible', timeout: 6000 })
+        .then(() => true)
+        .catch(() => false)
+    )
+      await entendido.click();
     await p
       .getByRole('tab', { name: idioma === 'en' ? 'Account' : 'Cuenta' })
       .first()
