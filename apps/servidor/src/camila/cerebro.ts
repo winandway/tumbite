@@ -367,6 +367,33 @@ export function cuidarTono(texto: string, op: { yaEmpezo: boolean; puedePasar: b
   return salida || texto;
 }
 
+const SE_LLAMA_CAMILA =
+  /\b(soy camila|me llamo camila|i am camila|i'm camila|my name is camila)\b|我是\s*camila|我叫\s*camila/i;
+
+/**
+ * C-CAMILA-SIN-AVISO en lo traducido (22 dic 2026, Gerencia; revisor-calidad): de una traducción solo
+ * se quita lo que ella pudo agregar y nunca sale: «asistente virtual» (o 虚拟助手) y «soy Camila».
+ * Una frase que solo nombra al equipo de soporte («el equipo de soporte de Divoox te contesta») se
+ * queda: es la que le dice al cliente qué sigue. Si no queda nada, devuelve null y sale el texto de
+ * antes de traducir, que ya pasó por los filtros.
+ */
+export function quitarLoQueAgregoLaTraduccion(texto: string): string | null {
+  const renglones = texto.split('\n').flatMap((renglon) => {
+    if (!renglon.trim()) return [''];
+    const quedan = renglon
+      .split(/(?<=[.!?])(?<!^\s*\d{1,2}\.)\s+(?=[A-ZÁÉÍÓÚÑ¿¡])|(?<=[。！？])/)
+      .filter((f) => !DICE_ASISTENTE.test(f) && !SE_LLAMA_CAMILA.test(f));
+    return quedan.length
+      ? [quedan.reduce((a, f) => (!a ? f : /[。！？]$/.test(a) ? a + f : `${a} ${f}`), '')]
+      : [];
+  });
+  const limpio = renglones
+    .join('\n')
+    .replace(/\n{3,}/g, '\n\n')
+    .trim();
+  return limpio || null;
+}
+
 /**
  * Lo que se sabe de la persona va como DATO en el primer turno, nunca dentro de la instrucción del
  * sistema: su nombre y el resumen salen de lo que ella misma escribió.
@@ -1293,18 +1320,16 @@ export async function recibirMensaje(
   // C-CAMILA-CHINO: lo fijo (escrito en inglés) se pasa al chino con el modelo antes de salir; sin IA
   // sale en inglés, que la persona también lee. Lo del modelo se pasa también si NO salió en chino
   // (22 dic 2026: con el hilo viejo en español, el modelo contestó en español a un correo en chino).
-  // C-CAMILA-SIN-AVISO (22 dic 2026, Gerencia): todo texto traducido vuelve a pasar por los mismos
-  // filtros de tono y firma, porque la traducción podría meter «asistente virtual», 虚拟助手 o una
-  // firma. Si la persona preguntó si habla con una persona, la verdad se deja tal cual (nunca se tuerce).
-  const delModeloAntes = modo === 'ia';
-  const limpiarTraduccion = (t: string) => {
+  // C-CAMILA-SIN-AVISO (22 dic 2026, Gerencia): todo texto traducido vuelve a pasar por el filtro antes
+  // de salir: se le quita la firma y lo que la traducción pudo agregar («asistente virtual», 虚拟助手,
+  // «soy Camila»). La verdad (la persona preguntó, o salió el texto fijo de «no soy una persona») se deja
+  // entera, solo sin firma: nunca se tuerce. Si el filtro no deja nada, sale el texto de antes.
+  const esLaVerdad = (t: string) =>
+    Object.values(VERDAD).some((v) => t.includes(v.slice(0, v.indexOf('.') + 1)));
+  const limpiarTraduccion = (t: string, origen: string) => {
     const sinFirma = quitarFirma(quitarFirma(t, segun(FIRMA, idioma)), FIRMA_ZH);
-    if (preguntaSiEsHumana(escrito)) return sinFirma;
-    return cuidarTono(sinFirma, {
-      yaEmpezo: Boolean(previa) && !porCorreo,
-      // Lo fijo es nuestro (puede decir «una persona del equipo te responde»); lo del modelo, como antes.
-      puedePasar: delModeloAntes ? Boolean(c.puedePasar) : true,
-    });
+    if (preguntaSiEsHumana(escrito) || esLaVerdad(origen)) return sinFirma || null;
+    return quitarLoQueAgregoLaTraduccion(sinFirma);
   };
   if (chino && respuesta && (modo !== 'ia' || !esChino(respuesta)) && (await hayIa())) {
     const enChino = await pasarAlChino(env, db, topeDeEstaPersona, respuesta).catch(
@@ -1314,7 +1339,7 @@ export async function recibirMensaje(
         return null;
       },
     );
-    if (enChino) respuesta = limpiarTraduccion(enChino) || respuesta;
+    if (enChino) respuesta = limpiarTraduccion(enChino, respuesta) ?? respuesta;
   }
   // C-CAMILA-IDIOMA-DEL-MENSAJE: en español o en inglés, si el modelo siguió el idioma del hilo de
   // antes (por ejemplo, chino) y no el del último mensaje, su respuesta se pasa al del último mensaje.
@@ -1328,7 +1353,7 @@ export async function recibirMensaje(
           return null;
         },
       );
-      if (traducida) respuesta = limpiarTraduccion(traducida) || respuesta;
+      if (traducida) respuesta = limpiarTraduccion(traducida, respuesta) ?? respuesta;
     }
   }
   // C-CAMILA-FORMATO: por chat, una idea por renglón y una sola pregunta (el correo va completo).

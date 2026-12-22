@@ -545,6 +545,66 @@ describe('C-CAMILA-IDIOMA-DEL-MENSAJE: se contesta en el idioma del último mens
     expect(e.enviados[0]!.texto).toContain(VERDAD_ZH);
   });
 
+  it('lo traducido que solo nombra al equipo de soporte se queda entero (no se borra qué sigue)', async () => {
+    const CASO_ES =
+      'Ya abrí el caso. El equipo de soporte de Divoox lo revisa y les contesta en este mismo correo.';
+    const CASO_ZH = '我们已经开好工单。Divoox 客服团队会查看，并通过这封邮件回复您。';
+    const CASO_EN =
+      'I have opened the case. The Divoox support team will review it and reply to you in this same email.';
+    const zh = escenario(async (_env, p) =>
+      p.sistema === SISTEMA_AL_CHINO
+        ? { partes: [{ text: CASO_ZH }], entrada: 300, salida: 80 }
+        : { partes: [{ text: CASO_ES }], entrada: 900, salida: 200 },
+    );
+    await zh.llega({ de, nombre: 'Team', texto: '您好，我的包裹显示已送达，但我没有收到。' });
+    expect(zh.enviados[0]!.texto).toContain('Divoox 客服团队会查看');
+    const en = escenario(async (_env, p) =>
+      p.sistema === SISTEMA_AL_INGLES
+        ? { partes: [{ text: CASO_EN }], entrada: 300, salida: 80 }
+        : { partes: [{ text: CASO_ES }], entrada: 900, salida: 200 },
+    );
+    await en.llega({
+      de,
+      nombre: 'Team',
+      texto: 'Hello, my package shows delivered but I did not get it.',
+    });
+    expect(en.enviados[0]!.texto).toContain('The Divoox support team will review it');
+  });
+
+  it('la verdad de «no soy una persona» traducida sale entera aunque la pregunta no se reconozca', async () => {
+    // El modelo dice ser humana: sale el texto fijo de la verdad y se pasa al chino.
+    const e = escenario(async (_env, p) =>
+      p.sistema === SISTEMA_AL_CHINO
+        ? { partes: [{ text: `${VERDAD_ZH}我会尽力帮您。` }], entrada: 300, salida: 80 }
+        : {
+            partes: [{ text: 'Sí, soy una persona del equipo y te ayudo con gusto.' }],
+            entrada: 900,
+            salida: 200,
+          },
+    );
+    await e.llega({ de, nombre: 'Team', texto: '您好，请问您是人还是电脑？' });
+    expect(e.enviados[0]!.texto).toContain(VERDAD_ZH);
+  });
+
+  it('si la traducción no deja nada tras el filtro, sale el texto de antes (nunca con «asistente virtual»)', async () => {
+    const e = escenario(async (_env, p) =>
+      p.sistema === SISTEMA_AL_INGLES
+        ? {
+            partes: [{ text: 'As a virtual assistant, I am here for you.' }],
+            entrada: 300,
+            salida: 80,
+          }
+        : { partes: [{ text: ES }], entrada: 900, salida: 200 },
+    );
+    await e.llega({
+      de,
+      nombre: 'Team',
+      texto: 'Hello, how do I print the labels for my packages?',
+    });
+    expect(e.enviados[0]!.texto).not.toMatch(/virtual assistant/i);
+    expect(e.enviados[0]!.texto).toContain(ES);
+  });
+
   it('lo que ya sale en el idioma del mensaje no gasta otra llamada', async () => {
     const e = conRespuestas(ES);
     await e.llega({
