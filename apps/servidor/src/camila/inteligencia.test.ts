@@ -340,6 +340,7 @@ it('aprende el inicio por primeras licencias y utiliza la guía en otra conversa
   }
   await procesar(db);
   await procesar(db);
+  await procesar(db);
   expect((await tablero(db)).datos.temas).toMatchObject([
     { tema: 'inicio_conductor', personas: 3, avances: 5, apta: true },
   ]);
@@ -370,6 +371,7 @@ it('aprende el inicio por primeras licencias y utiliza la guía en otra conversa
     .run();
   await procesar(db);
   await procesar(db);
+  await procesar(db);
   expect((await tablero(db)).datos).toMatchObject({ usos: 1, confirmadas: 1, fallidas: 0 });
   await db
     .prepare(
@@ -379,6 +381,7 @@ it('aprende el inicio por primeras licencias y utiliza la guía en otra conversa
   await db
     .prepare("UPDATE config SET valor=json_set(valor,'$.fecha','') WHERE clave='camila2'")
     .run();
+  await procesar(db);
   await procesar(db);
   await procesar(db);
   expect(await resolver(db, 'Quiero trabajar como conductor', 'es', 'repartidor')).toBeNull();
@@ -430,4 +433,39 @@ it('registra la confirmación en pasado y descarta preguntas, frases condicional
     'Gracias',
   ])
     expect(confirmaResultado(t), t).toBe(false);
+});
+
+it('reanuda el recuento de una misma cuenta con más de 350 recomendaciones sin duplicarla ni publicar a medias', async () => {
+  const { conPermisoIaDelChat } = await import('../pruebas/ayuda');
+  const m = mundo();
+  await conPermisoIaDelChat(m.DB);
+  const db = m.DB;
+  const u = await m.cuenta('repartidor');
+  await db.prepare('UPDATE camila_personas SET permiso_ia=1 WHERE usuario_id=?').bind(u.id).run();
+  await db
+    .prepare(
+      "WITH RECURSIVE serie(i) AS (VALUES(1) UNION ALL SELECT i+1 FROM serie WHERE i<702) INSERT INTO camila_mensajes(id,persona_id,canal,autor,texto,creado_en) SELECT 'serie-'||i,(SELECT id FROM camila_personas WHERE usuario_id=?),'app',CASE WHEN i%2=1 THEN 'persona' ELSE 'camila' END,CASE WHEN i%2=1 THEN '¿Cómo puedo ser conductor?' ELSE 'https://divoox.com/es/docs/drivers/get-started' END,datetime('now','-1 hour') FROM serie",
+    )
+    .bind(u.id)
+    .run();
+  await db
+    .prepare(
+      "INSERT INTO conductor_documentos(id,conductor_id,tipo,clave,creado_en) VALUES('doc',?,'licencia_moto','',datetime('now','-10 minutes'))",
+    )
+    .bind(u.id)
+    .run();
+  const total = await db.prepare('SELECT COUNT(*) n FROM camila_mensajes').first<{ n: number }>();
+  for (const mensajes of [350, 700, total!.n, total!.n]) {
+    await procesar(db);
+    const parcial = await tablero(db);
+    expect(parcial.datos.mensajes).toBe(0);
+    expect(parcial.procesando).toBe(mensajes);
+  }
+  const estado = await db
+    .prepare("SELECT valor FROM config WHERE clave='camila2'")
+    .first<{ valor: string }>();
+  expect(estado?.valor).not.toContain(u.id);
+  expect(JSON.parse(estado!.valor).recuento).toEqual({ posicion: 349, total: 1, contada: true });
+  await procesar(db);
+  expect((await tablero(db)).datos.temas).toMatchObject([{ avances: 1, apta: false }]);
 });
