@@ -1,3 +1,5 @@
+> **A main nadie empuja directo, tampoco las ramas `codex/*`.** La rama verde se entrega a Trenes (sesión de Claude) y entra en el tren. Un empuje directo durante una verificación obliga a repetirla. Regla de Richard del 9 dic 2026 (trenes).
+
 # Tumbite
 
 Marketplace de reparto de comida tipo DoorDash. Arranca en Miami. Empresa: Windoce LLC.
@@ -75,3 +77,7 @@ La auditoría de seguridad cubre servidor, panel y compartido; los avisos de las
 ## Verificar el acceso antes de compartir
 
 Antes de enviar o preparar para reenvío un enlace o mensaje sobre una función, comprobar en producción que la cuenta destinataria puede usarla en su zona y con su cargo real. Una página que carga o una prueba simulada no demuestra el acceso de esa persona. Si falta evidencia, informar el bloqueo a Richard sin entregar enlaces ni mensajes para reenviar. Fleet Partner y Gerente de Zona son cargos distintos.
+
+## Control de App Review para Divoox
+
+Antes de cada envío iOS, cambio de ficha, respuesta, video o apelación, convoca a `verificador-apple` y después a `auditor-tiendas`. Sigue ~/Divoox-privado/tiendas/CONTROL-APPLE.md (privado, fuera del repositorio; nunca se sube). Si el especialista aún no aparece, asigna su perfil de [.codex/agents/verificador-apple.toml](.codex/agents/verificador-apple.toml) a un agente de solo lectura. Exige ambos dictámenes APTO para la acción exacta y autorización de Richard. Un cambio de evidencia exige revisar de nuevo. No modifiques cuentas con un hilo abierto.
