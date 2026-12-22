@@ -7,3 +7,5 @@ El cambio «fix(soporte): resuelve consultas antes de escalar y vigila inactivid
 ### Aprendizaje con evidencia de inicio
 
 El historial se recorría sin reconocer el alta ni confirmaciones después de una cortesía. En ad2ef3476e se enlaza la guía de inicio con la primera licencia posterior en 48 horas y se admite una cortesía neutra. En 14be1fc8f8 se distingue ese avance en ambos idiomas. Antes de estos cambios fallaban las pruebas de inteligencia y del panel. Ejecutar inteligencia.test.ts e InteligenciaCamila.test.tsx. Tres cuentas aportan una guía, una cuarta recibe la respuesta y un reporte la retira. Conservar negativas, separación por canal, filtros sensibles y distinción entre avance y cierre. Nunca usar envíos aprendidos para autoalimentar el umbral.
+
+En cc7e7983e0 se corrigió la pérdida de confirmaciones en pasado. La reproducción aislada con el corte de producción contabilizaba un uso y cero confirmaciones ante «Ya me funcionó». La prueba de conversación de inteligencia.test.ts exige uno de cada uno. Conservar el filtro de signos y el reconocimiento de frase completa porque también protege el cierre de tickets.
