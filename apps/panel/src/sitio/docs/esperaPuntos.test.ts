@@ -1,7 +1,5 @@
-import { existsSync } from 'node:fs';
-import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { CAPTURAS_EN_ALMACEN } from './capturasAlmacenPruebas';
+import { capturaExiste } from './capturasAlmacenPruebas';
 import { DOCS } from './guias';
 import {
   CAPTURAS_ESPERA_PUNTOS,
@@ -13,7 +11,6 @@ import {
  * C-ESPERA-PUNTOS (13 dic 2026) — Venezuela. La guía del pasajero está completa en los dos idiomas,
  * sin nada interno ni bolívares en inglés, y se publica en Docs exactamente cuando sus capturas existen.
  */
-const PUBLICO = join(__dirname, '..', '..', '..', 'public');
 
 describe('C-ESPERA-PUNTOS: la guía pública', () => {
   it('está completa en español e inglés', () => {
@@ -42,9 +39,7 @@ describe('C-ESPERA-PUNTOS: la guía pública', () => {
 
   it('se publica en Docs si y solo si sus capturas existen', () => {
     const existen = (['es', 'en'] as const).every((i) =>
-      (GUIA_ESPERA_PUNTOS[i].capturas ?? []).every(
-        (c) => existsSync(join(PUBLICO, c.src)) || CAPTURAS_EN_ALMACEN.has(c.src),
-      ),
+      (GUIA_ESPERA_PUNTOS[i].capturas ?? []).every((c) => capturaExiste(c.src)),
     );
     expect(ESPERA_PUNTOS_PUBLICADA, 'cambia ESPERA_PUNTOS_PUBLICADA al tomar las capturas').toBe(
       existen,

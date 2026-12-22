@@ -67,6 +67,11 @@ describe('superadmin financiero de Flex', () => {
     expect(screen.queryByRole('menuitem', { name: 'Cerrar desde ahora' })).toBeNull();
     await userEvent.click(screen.getByRole('button', { name: 'Más opciones' }));
     expect(screen.getByRole('menuitem', { name: 'Cerrar desde ahora' })).toBeInTheDocument();
+    // C-FLEX-COBRO-POR-ENTREGADO: para la empresa de Flex solo se ofrece cobrar por paquete entregado.
+    const opciones = [...(screen.getByLabelText('Regla') as HTMLSelectElement).options].map(
+      (o) => o.value,
+    );
+    expect(opciones).toEqual(['por_paquete', 'exenta']);
     await userEvent.type(screen.getByLabelText('Nombre'), 'Flex Miami');
     await userEvent.type(screen.getByLabelText('Monto'), '0.30');
     await userEvent.type(screen.getByLabelText('Motivo'), 'Tarifa de lanzamiento');

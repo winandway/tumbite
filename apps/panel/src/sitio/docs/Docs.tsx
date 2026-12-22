@@ -1,17 +1,20 @@
 import { createElement, useEffect, useId, useMemo, useRef, useState } from 'react';
 import {
   type Idioma,
+  type IdiomaFlex,
   almacenNavegador,
   enIdioma,
+  idiomaBase,
   useBorrador,
   textoPieza,
   videoDeGuia,
 } from '@tumbite/compartido';
 import { Enlace } from '../../Enlace';
 import { ir } from '../../ruta';
-import { conIdioma, enEspanol } from '../../rutaIdioma';
+import { enlaceDesde } from '../../docsEnChino';
 import { Icono } from '../Icono';
 import { DOCS, type Guia, type SeccionDocs, TEXTOS_DOCS } from './guias';
+import { BUSQUEDAS_SUGERIDAS_ZH, DOCS_ZH, TEXTOS_BUSCADOR_ZH, TEXTOS_DOCS_ZH } from './guiasFlexZh';
 import { ICONOS_GUIA, nombreIconoGuia } from './iconosGuia';
 import { type Hallazgo, buscarEnDocs, buscarGuias, resaltar } from './buscar';
 import { type PaginaParaBuscar, cargarPaginas } from './indicePaginas';
@@ -77,6 +80,9 @@ function EnlacesTarifas({ idioma }: { idioma: Idioma }) {
   );
 }
 
+/** Los textos de Docs de cualquier idioma (español, inglés o el chino de Flex). */
+type TextosDocs = (typeof TEXTOS_DOCS)['es'];
+
 /** Cuántas sugerencias muestra la lista que se abre mientras se escribe. */
 const SUGERENCIAS = 12;
 
@@ -120,7 +126,7 @@ const TB = {
 
 /** Navegar a una guía quedándose en el idioma de la página (como Enlace). */
 function irA(a: string) {
-  const destino = enEspanol(window.location.pathname) ? conIdioma(a, 'es') : a;
+  const destino = enlaceDesde(window.location.pathname, a);
   // Un trozo de otra página (/#restaurants): se carga la página para que baje hasta ese punto.
   if (destino.includes('#')) window.location.assign(destino);
   else ir(destino);
@@ -169,9 +175,7 @@ function TarjetaHallazgo({ h }: { h: Hallazgo }) {
   return h.enlace.includes('#') ? (
     <a
       href={
-        typeof window !== 'undefined' && enEspanol(window.location.pathname)
-          ? conIdioma(h.enlace, 'es')
-          : h.enlace
+        typeof window !== 'undefined' ? enlaceDesde(window.location.pathname, h.enlace) : h.enlace
       }
       className="docs-tarjeta docs-resultado"
     >
@@ -235,23 +239,28 @@ export function Docs({
   videos: todosLosVideos = VIDEOS,
 }: {
   ruta: string;
-  idioma: Idioma;
+  /** C-FLEX-DOCS-CHINO: 'zh' es Docs en chino (/zh/docs), que tiene solo la sección de Flex. */
+  idioma: IdiomaFlex;
   /** C-DOCS-VIDEO: los videos de Docs (por defecto, los publicados). */
   videos?: readonly VideoDocs[];
 }) {
-  const t = enIdioma(TEXTOS_DOCS, idioma);
-  const tb = enIdioma(TB, idioma);
-  const tv = enIdioma(TEXTOS_VIDEO, idioma);
+  // C-FLEX-DOCS-CHINO: en chino, los textos propios y solo la sección de Flex; lo que no existe en
+  // chino (videos, marketing, «¿Cómo hago…?», el índice de las páginas del sitio) no se ofrece.
+  const chino = idioma === 'zh';
+  const base: Idioma = idiomaBase(idioma);
+  const t = chino ? TEXTOS_DOCS_ZH : enIdioma(TEXTOS_DOCS, base);
+  const tb = chino ? TEXTOS_BUSCADOR_ZH : enIdioma(TB, base);
+  const tv = enIdioma(TEXTOS_VIDEO, base);
   // C-DOCS-VIDEO: en cada idioma, solo los videos que existen en ese idioma.
-  const videos = videosEnIdioma(todosLosVideos, idioma);
-  const secciones = enIdioma(DOCS, idioma);
+  const videos = chino ? [] : videosEnIdioma(todosLosVideos, base);
+  const secciones = chino ? DOCS_ZH : enIdioma(DOCS, base);
   const [seccionId, guiaId] = ruta.replace(/^\/docs\/?/, '').split('/');
   // «¿Cómo hago…?»: todas las preguntas de la gente, cada una con el enlace a su guía.
-  const comoHago = seccionId === 'how-to';
+  const comoHago = !chino && seccionId === 'how-to';
   // C-DOCS-VIDEO: la página «Videos» existe solo cuando hay al menos un video publicado.
   const paginaVideos = seccionId === 'videos' && !guiaId && videos.length > 0;
   // C-MARKETING-TUTORIALES: «Marketing y tutoriales» y la página de cada pieza publicada.
-  const paginaMarketing = seccionId === 'marketing';
+  const paginaMarketing = !chino && seccionId === 'marketing';
   // La guía se encuentra aunque la dirección traiga otra sección o ninguna (/docs/<guia>, o una
   // guía que cambió de sección): antes caía en el inicio de Docs sin decir nada.
   const directa = secciones.find((s) => s.id === seccionId) ?? null;
@@ -320,28 +329,29 @@ export function Docs({
     idioma: Idioma;
     lista: readonly PaginaParaBuscar[];
   } | null>(null);
-  const paginasListas = paginas?.idioma === idioma;
+  // En chino no hay índice de páginas del sitio: el buscador trabaja solo con las guías de Flex.
+  const paginasListas = chino || paginas?.idioma === base;
   const hacenFalta = Boolean(busqueda.trim()) || noExiste;
   useEffect(() => {
     if (!hacenFalta || paginasListas) return;
     let vivo = true;
-    void cargarPaginas(idioma).then((lista) => {
-      if (vivo) setPaginas({ idioma, lista });
+    void cargarPaginas(base).then((lista) => {
+      if (vivo) setPaginas({ idioma: base, lista });
     });
     return () => {
       vivo = false;
     };
-  }, [hacenFalta, paginasListas, idioma]);
-  const lista = paginasListas && paginas ? paginas.lista : SIN_PAGINAS;
+  }, [hacenFalta, paginasListas, base]);
+  const lista = !chino && paginasListas && paginas ? paginas.lista : SIN_PAGINAS;
   const resultados = busqueda.trim() ? buscarEnDocs(secciones, lista, busqueda) : null;
   const sugerencias = resultados?.slice(0, SUGERENCIAS) ?? [];
   const sinNada = Boolean(resultados) && resultados?.length === 0 && paginasListas;
   // C-BUSCADOR-SIN-RESULTADO: se anota solo cuando la persona dejó de escribir (no en cada tecla).
   useEffect(() => {
     if (!sinNada) return;
-    const espera = window.setTimeout(() => registrarSinResultado(busqueda, idioma), ESPERA_MS);
+    const espera = window.setTimeout(() => registrarSinResultado(busqueda, base), ESPERA_MS);
     return () => window.clearTimeout(espera);
-  }, [sinNada, busqueda, idioma]);
+  }, [sinNada, busqueda, base]);
   // Una dirección que no existe: se sugiere lo que más se parece a lo que traía la dirección.
   const parecidas = noExiste
     ? buscarEnDocs(
@@ -475,19 +485,23 @@ export function Docs({
                   <h2>{tb.nada(busqueda.trim())}</h2>
                   <p>{tb.nadaAyuda}</p>
                   <ul className="docs-sugeridas">
-                    {enIdioma(BUSQUEDAS_SUGERIDAS, idioma).map((q) => (
-                      <li key={q}>
-                        <button type="button" onClick={() => setBusqueda(q)}>
-                          {q}
-                        </button>
-                      </li>
-                    ))}
+                    {(chino ? BUSQUEDAS_SUGERIDAS_ZH : enIdioma(BUSQUEDAS_SUGERIDAS, base)).map(
+                      (q) => (
+                        <li key={q}>
+                          <button type="button" onClick={() => setBusqueda(q)}>
+                            {q}
+                          </button>
+                        </li>
+                      ),
+                    )}
                   </ul>
-                  <p>
-                    <Enlace a="/docs/how-to" className="docs-comohago">
-                      {tb.nadaComoHago} →
-                    </Enlace>
-                  </p>
+                  {chino ? null : (
+                    <p>
+                      <Enlace a="/docs/how-to" className="docs-comohago">
+                        {tb.nadaComoHago} →
+                      </Enlace>
+                    </p>
+                  )}
                   <p>
                     <Enlace a="/support" className="docs-comohago">
                       {tb.nadaSoporte} →
@@ -533,11 +547,13 @@ export function Docs({
                 {tb.irADocs} →
               </Enlace>
             </p>
-            <p>
-              <Enlace a="/docs/how-to" className="docs-comohago">
-                {tb.nadaComoHago} →
-              </Enlace>
-            </p>
+            {chino ? null : (
+              <p>
+                <Enlace a="/docs/how-to" className="docs-comohago">
+                  {tb.nadaComoHago} →
+                </Enlace>
+              </p>
+            )}
             <p>
               <Enlace a="/support" className="docs-comohago">
                 {tb.nadaSoporte} →
@@ -547,12 +563,12 @@ export function Docs({
         ) : comoHago ? (
           <ComoHago secciones={secciones} t={t} />
         ) : paginaMarketing ? (
-          <PaginaMarketing idioma={idioma} piezaId={guiaId} />
+          <PaginaMarketing idioma={base} piezaId={guiaId} />
         ) : paginaVideos ? (
           <PaginaVideos
             videos={videos}
             secciones={secciones}
-            idioma={idioma}
+            idioma={base}
             volver={t.volver}
             migas={t.migas}
           />
@@ -585,19 +601,23 @@ export function Docs({
           <>
             <h1>{t.titulo}</h1>
             <p className="docs-sub">{t.subtitulo}</p>
-            <p>
-              <Enlace a="/docs/how-to" className="docs-comohago">
-                {t.comoHagoInvita} →
-              </Enlace>
-            </p>
-            <EnlacesTarifas idioma={idioma} />
-            <p>
-              <Enlace a="/docs/marketing" className="docs-comohago">
-                {idioma === 'en'
-                  ? 'Marketing and tutorials: our videos, with who they are for and where to watch them →'
-                  : 'Marketing y tutoriales: nuestros videos, para quién son y dónde verlos →'}
-              </Enlace>
-            </p>
+            {chino ? null : (
+              <>
+                <p>
+                  <Enlace a="/docs/how-to" className="docs-comohago">
+                    {t.comoHagoInvita} →
+                  </Enlace>
+                </p>
+                <EnlacesTarifas idioma={base} />
+                <p>
+                  <Enlace a="/docs/marketing" className="docs-comohago">
+                    {base === 'en'
+                      ? 'Marketing and tutorials: our videos, with who they are for and where to watch them →'
+                      : 'Marketing y tutoriales: nuestros videos, para quién son y dónde verlos →'}
+                  </Enlace>
+                </p>
+              </>
+            )}
             {videos.length > 0 ? (
               <p>
                 <Enlace a="/docs/videos" className="docs-comohago">
@@ -664,13 +684,20 @@ export function Docs({
           >
             <Icono nombre="libro" tamano={18} /> {t.titulo}
           </Enlace>
-          <Enlace a="/docs/how-to" className={`docs-inicio${comoHago ? ' activo' : ''}`}>
-            <Icono nombre="soporte" tamano={18} /> {t.comoHago}
-          </Enlace>
-          <Enlace a="/docs/marketing" className={`docs-inicio${paginaMarketing ? ' activo' : ''}`}>
-            <Icono nombre="presentacion" tamano={18} />{' '}
-            {idioma === 'en' ? 'Marketing and tutorials' : 'Marketing y tutoriales'}
-          </Enlace>
+          {chino ? null : (
+            <>
+              <Enlace a="/docs/how-to" className={`docs-inicio${comoHago ? ' activo' : ''}`}>
+                <Icono nombre="soporte" tamano={18} /> {t.comoHago}
+              </Enlace>
+              <Enlace
+                a="/docs/marketing"
+                className={`docs-inicio${paginaMarketing ? ' activo' : ''}`}
+              >
+                <Icono nombre="presentacion" tamano={18} />{' '}
+                {base === 'en' ? 'Marketing and tutorials' : 'Marketing y tutoriales'}
+              </Enlace>
+            </>
+          )}
           {videos.length > 0 ? (
             <Enlace a="/docs/videos" className={`docs-inicio${paginaVideos ? ' activo' : ''}`}>
               <Icono nombre="presentacion" tamano={18} /> {tv.titulo}
@@ -708,7 +735,7 @@ export function Docs({
 }
 
 /** Cada pregunta de la gente, agrupada por sección, con el enlace directo a la guía que la responde. */
-function ComoHago({ secciones, t }: { secciones: SeccionDocs[]; t: (typeof TEXTOS_DOCS)['es'] }) {
+function ComoHago({ secciones, t }: { secciones: SeccionDocs[]; t: TextosDocs }) {
   return (
     <article className="docs-guia">
       <nav className="docs-migas" aria-label={t.migas}>
@@ -772,17 +799,18 @@ function PaginaGuia({
   secciones: readonly SeccionDocs[];
   seccion: SeccionDocs;
   guia: Guia;
-  t: (typeof TEXTOS_DOCS)['es'];
-  idioma: Idioma;
+  t: TextosDocs;
+  idioma: IdiomaFlex;
   videos: readonly VideoDocs[];
 }) {
+  const base: Idioma = idiomaBase(idioma);
   const i = seccion.guias.indexOf(guia);
   // C-DOCS-VIDEO: el primer video de la guía lleva el ancla #video (es la que comparte Camila).
   const video = (v: VideoDocs) => (
     <VideoDeDocs
       key={v.id}
       video={v}
-      idioma={idioma}
+      idioma={base}
       ancla={v === videos[0] ? 'video' : `video-${v.id}`}
     />
   );
@@ -852,16 +880,17 @@ function PaginaGuia({
       )}
       {videos.filter((v) => v.lugar === 'arriba').map(video)}
       {/* C-TUTORIALES-VIDEO: el video del «Manual de arranque» (el mismo del banner de la app). */}
-      {guia.tutorial ? <VideoTutorial id={guia.tutorial} idioma={idioma} /> : null}
+      {guia.tutorial && idioma !== 'zh' ? <VideoTutorial id={guia.tutorial} idioma={base} /> : null}
       {/* C-CATALOGO-VIDEOS: el video publicado en las redes que explica esta guía (catálogo único). */}
       {(() => {
         // Solo si la guía no tiene su propio video de Docs (no se cargan dos ni nada de YouTube de más).
-        const publicado = videos.length ? null : videoDeGuia(`${seccion.id}/${guia.id}`);
+        const publicado =
+          videos.length || idioma === 'zh' ? null : videoDeGuia(`${seccion.id}/${guia.id}`);
         return publicado ? (
           <p className="docs-redes-video" data-testid="video-publicado">
-            <strong>Video:</strong> {textoPieza(publicado, idioma).titulo}{' '}
+            <strong>Video:</strong> {textoPieza(publicado, base).titulo}{' '}
             <Enlace a={`/docs/marketing/${publicado.id}`}>
-              {idioma === 'en' ? 'Watch it' : 'Míralo'}
+              {base === 'en' ? 'Watch it' : 'Míralo'}
             </Enlace>
           </p>
         ) : null;
@@ -891,7 +920,7 @@ function PaginaGuia({
         </>
       )}
       {guia.nota && <p className="docs-nota">{guia.nota}</p>}
-      {guia.id === 'local-fixed-price' ? <EnlacesTarifas idioma={idioma} /> : null}
+      {guia.id === 'local-fixed-price' ? <EnlacesTarifas idioma={base} /> : null}
       {guia.preguntas && guia.preguntas.length > 0 && (
         <section className="docs-preguntas">
           <h2>{t.responde}</h2>

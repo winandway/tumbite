@@ -16,7 +16,7 @@ import { Campo } from './CampoClave';
 import { pedir } from './api';
 import { SubirFoto } from './SubirFoto';
 import { usePermisoIaFoto } from './PermisoIaFoto';
-import { ExcelIlegible, xlsxACsv } from './flex/excel';
+import { ExcelIlegible, xlsxACsv } from '../../../flex/src/pantallas/excel';
 
 /**
  * Tiendas · Fase 1 en el panel (C-TIENDAS-CATALOGO): el comercio elige su tipo y sube su catálogo,

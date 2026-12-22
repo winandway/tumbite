@@ -5,7 +5,7 @@ import {
   textosRevisar,
   type CasillaRegistro,
   type FilaRevision,
-  type Idioma,
+  type IdiomaFlex,
 } from '@tumbite/compartido';
 import { SugerenciaCorreo } from './SugerenciaCorreo';
 
@@ -27,7 +27,7 @@ export function RevisaTusDatos({
   aceptarCorreo,
   children,
 }: {
-  idioma: Idioma;
+  idioma: IdiomaFlex;
   correo: string;
   filas: FilaRevision[];
   enviando: boolean;

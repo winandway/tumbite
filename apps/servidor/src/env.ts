@@ -131,6 +131,11 @@ export const esquemaEnv = z.object({
   EXIGIR_REPARTIDOR_AL_PEDIR: z.string().optional(),
   /** Dirección pública del sitio, para las vueltas desde Stripe. */
   SITIO_URL: z.url().optional(),
+  /**
+   * C-DOMINIO-DIVISIONES: dirección del sitio aparte del panel de Divoox Flex (https://flex.divoox.com).
+   * Vacía: las invitaciones al panel van a divoox.com/panel/business. Ponerla enciende el sitio aparte.
+   */
+  FLEX_SITIO_URL: z.string().optional(),
   /** C-FLOTA-PROPIA: «1» enciende la flota propia fuera del sitio de pruebas (decisión de Richard). */
   FLOTA_PROPIA: z.string().optional(),
   /** Twilio (SMS de respaldo y llamadas con número oculto). Sin esto, se apagan solos. */
@@ -287,6 +292,8 @@ export const esquemaEnv = z.object({
    * hasta que Richard confirme que los términos y la pantalla de pago lo cubren (PENDIENTES.md).
    * «Cerrar sin cobro» no depende de esta variable.
    */
+  TARIFAS_ESPECIALES_NACIONAL: z.enum(['0', '1']).optional(),
+  TARIFAS_ESPECIALES_ZONA: z.enum(['0', '1']).optional(),
   RECOBRO_TARJETA_ACTIVO: z.enum(['0', '1']).optional(),
   // Fase 2 · Tiempo real (docs/FASE-2-TIEMPO-REAL.md). Sin estas variables todo sigue como hoy:
   // las apps consultan al servidor y mandan la ubicación por la ruta actual.

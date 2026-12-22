@@ -50,11 +50,17 @@ const anterior = existsSync(salida) ? JSON.parse(readFileSync(salida, 'utf8')) :
 mkdirSync(grandes, { recursive: true });
 const manifiesto = {};
 let hechas = 0;
-for (const archivo of readdirSync(publicas)
-  .filter((f) => f.endsWith('.webp'))
-  .sort()) {
+// C-PAQUETE-LIVIANO: las del almacén (docs/capturas-almacen/) también se miden y tienen su lupa.
+const almacen = join(raiz, 'docs', 'capturas-almacen');
+const todas = [publicas, almacen].flatMap((dir) =>
+  existsSync(dir)
+    ? readdirSync(dir)
+        .filter((f) => f.endsWith('.webp'))
+        .map((archivo) => ({ archivo, ruta: join(dir, archivo) }))
+    : [],
+);
+for (const { archivo, ruta } of todas.sort((a, b) => a.archivo.localeCompare(b.archivo))) {
   const nombre = archivo.replace(/\.webp$/, '');
-  const ruta = join(publicas, archivo);
   const [w, h] = medidas(ruta);
   manifiesto[nombre] = [w, h];
   // La original tiene que ser LA MISMA imagen (misma proporción), no otra con el mismo nombre.

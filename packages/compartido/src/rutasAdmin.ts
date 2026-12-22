@@ -109,6 +109,9 @@ export const PERMISOS_RUTAS_ADMIN: Readonly<Record<string, PermisoRuta>> = {
   'GET /admin/viajes/ajustes': 'viajes.ver',
   'GET /admin/viajes/dinamica/:servicio/:zona': 'viajes.ver',
   'POST /admin/viajes/tarifas': 'viajes.configurar',
+  'GET /admin/tarifas-especiales': 'viajes.ver',
+  'POST /admin/tarifas-especiales': 'viajes.tarifas_especiales',
+  'POST /admin/tarifas-especiales/cancelar': 'viajes.tarifas_especiales',
   // C-PRECIO-ZONA (24 nov 2026): precios fijos de la zona (etiquetas de ruta).
   'GET /admin/viajes/precios-zona': 'viajes.ver',
   'POST /admin/viajes/precios-zona': 'viajes.configurar',
@@ -664,6 +667,16 @@ export const PERMISOS_RUTAS_ADMIN: Readonly<Record<string, PermisoRuta>> = {
   'GET /admin/finanzas/empresas': 'dinero.ver',
   'GET /admin/finanzas/empresas/:eid/movimientos': 'dinero.ver',
   'POST /admin/finanzas/empresas/:eid/ajuste': 'dinero.reembolsar',
+  // C-FLEX-ALTA-POR-EQUIPO: el equipo crea la cuenta de una empresa de Flex y le entrega (o le pasa) la
+  // propiedad con una invitación de dueño por correo. Va con los comercios (mismo perfil).
+  'GET /admin/flex/empresas': 'restaurantes.ver',
+  'GET /admin/flex/empresas/:eid': 'restaurantes.ver',
+  // C-FLEX-DUENO-CUENTA-EXISTENTE: buscar la cuenta dueña es parte de crear la empresa.
+  'GET /admin/flex/empresas/cuentas': 'restaurantes.ver',
+  'POST /admin/flex/empresas': 'restaurantes.editar',
+  'POST /admin/flex/empresas/:eid/dueno': 'restaurantes.editar',
+  'POST /admin/flex/empresas/:eid/dueno/reenviar': 'restaurantes.editar',
+  'DELETE /admin/flex/empresas/:eid/dueno': 'restaurantes.editar',
   'GET /admin/finanzas/politicas': 'dinero.ver',
   'POST /admin/finanzas/politicas': 'dinero.configurar',
   'POST /admin/finanzas/politicas/:pid/cerrar': 'dinero.configurar',
@@ -917,6 +930,11 @@ const DINERO = sinCiudad(
   'empresa',
   'El dinero (libro, conciliación, liquidaciones, disputas, cupones, países) se lleva para toda la empresa.',
 );
+// C-FLEX-ALTA-POR-EQUIPO: una empresa de Flex (importadora, tienda) opera en varios estados a la vez.
+const FLEX_EMPRESAS = sinCiudad(
+  'configuracion',
+  'Las cuentas de empresas de Divoox Flex no son de una ciudad: una importadora envía a varios estados a la vez.',
+);
 const AUDITORIA = sinCiudad(
   'empresa',
   'El registro de auditoría y de seguridad cubre a toda la empresa.',
@@ -1036,6 +1054,9 @@ export const ALCANCE_RUTAS_ADMIN: Readonly<Record<string, AlcanceRuta>> = {
   'PUT /admin/copia-base': CONFIG,
   'GET /admin/viajes/dinamica/:servicio/:zona': CONFIG,
   'POST /admin/viajes/tarifas': CONFIG,
+  'GET /admin/tarifas-especiales': CONFIG,
+  'POST /admin/tarifas-especiales': CONFIG,
+  'POST /admin/tarifas-especiales/cancelar': CONFIG,
   'GET /admin/viajes/precios-zona': CONFIG,
   'POST /admin/viajes/precios-zona': CONFIG,
   'PUT /admin/viajes/precios-zona/:id': CONFIG,
@@ -1479,6 +1500,13 @@ export const ALCANCE_RUTAS_ADMIN: Readonly<Record<string, AlcanceRuta>> = {
   'GET /admin/finanzas/empresas': DINERO,
   'GET /admin/finanzas/empresas/:eid/movimientos': DINERO,
   'POST /admin/finanzas/empresas/:eid/ajuste': DINERO,
+  'GET /admin/flex/empresas': FLEX_EMPRESAS,
+  'GET /admin/flex/empresas/:eid': FLEX_EMPRESAS,
+  'GET /admin/flex/empresas/cuentas': FLEX_EMPRESAS,
+  'POST /admin/flex/empresas': FLEX_EMPRESAS,
+  'POST /admin/flex/empresas/:eid/dueno': FLEX_EMPRESAS,
+  'POST /admin/flex/empresas/:eid/dueno/reenviar': FLEX_EMPRESAS,
+  'DELETE /admin/flex/empresas/:eid/dueno': FLEX_EMPRESAS,
   'GET /admin/finanzas/politicas': DINERO,
   'POST /admin/finanzas/politicas': DINERO,
   'POST /admin/finanzas/politicas/:pid/cerrar': DINERO,

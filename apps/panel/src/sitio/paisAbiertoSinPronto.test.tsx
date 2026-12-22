@@ -117,6 +117,8 @@ describe('C-PAIS-ABIERTO-SIN-PRONTO: los textos fuente no anuncian Venezuela com
   const raiz = join(__dirname, '..', '..', '..', '..');
   const carpetas = [
     'apps/panel/src',
+    // C-DOMINIO-DIVISIONES: el panel de empresas de Divoox Flex vive aparte.
+    'apps/flex/src',
     'apps/cliente/src',
     'apps/repartidor/src',
     'apps/restaurante/src',

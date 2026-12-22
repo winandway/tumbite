@@ -68,7 +68,9 @@ describe('C-PANEL-DISENO · colores de estado', () => {
         if (statSync(r).isDirectory()) return archivos(r);
         return /\.tsx$/.test(n) && !n.includes('.test.') ? [r] : [];
       });
-    const malas = archivos(raiz).flatMap((f) =>
+    // C-DOMINIO-DIVISIONES: también el panel de empresas de Divoox Flex, que vive aparte.
+    const flex = join(raiz, '..', '..', 'flex', 'src');
+    const malas = [...archivos(raiz), ...archivos(flex)].flatMap((f) =>
       [...readFileSync(f, 'utf8').matchAll(/insignia-([a-z_]+)/g)]
         .map((m) => m[1]!)
         .filter((c) => !permitidas.has(c))

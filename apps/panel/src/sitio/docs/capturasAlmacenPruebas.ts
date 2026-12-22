@@ -16,3 +16,15 @@ export const CAPTURAS_EN_ALMACEN: ReadonlySet<string> = new Set(
         .map((f) => `/docs/${f}`)
     : [],
 );
+
+const PUBLICO = join(process.cwd(), 'apps', 'panel', 'public');
+
+/**
+ * C-PAQUETE-LIVIANO (22 dic 2026): ¿existe la captura `/docs/<nombre>.webp`, en el paquete o en el
+ * almacén? Las pruebas de Docs la usan en vez de mirar solo apps/panel/public: las del recorrido
+ * viven en docs/capturas-almacen/ y el servidor las sirve en la misma dirección.
+ */
+export function capturaExiste(src: string): boolean {
+  // eslint-disable-next-line security/detect-non-literal-fs-filename -- ruta de una captura de Docs del repo
+  return existsSync(join(PUBLICO, src)) || CAPTURAS_EN_ALMACEN.has(src);
+}

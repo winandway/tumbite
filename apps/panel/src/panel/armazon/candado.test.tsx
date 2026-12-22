@@ -102,13 +102,15 @@ describe('C-PANEL-ARMAZON: todo panel web usa el armazón único', () => {
             ? [join(carpeta, e.name)]
             : [],
       );
-    const culpables = archivos(raiz).filter((a) => {
+    // C-DOMINIO-DIVISIONES: también el panel de empresas de Divoox Flex, que vive aparte.
+    const flex = join(__dirname, '..', '..', '..', '..', 'flex', 'src');
+    const culpables = [...archivos(raiz), ...archivos(flex)].filter((a) => {
       const codigo = readFileSync(a, 'utf8');
       return /className="[^"]*\b(panel-menu|panel-cuerpo|panel-contenido|pd-lateral|pd-cabecera)\b/.test(
         codigo,
       );
     });
-    expect(culpables.map((a) => a.slice(raiz.length + 1))).toEqual([]);
+    expect(culpables).toEqual([]);
   });
 
   it('la hoja de estilos del armazón no usa morado, degradados ni franjas gruesas en tarjetas', () => {

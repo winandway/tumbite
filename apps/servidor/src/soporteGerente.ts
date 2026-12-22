@@ -203,7 +203,7 @@ export async function bandejaGerente(
 }
 
 /** La conversación, solo si es de una de SUS ciudades. Otra: 404, igual que la que no existe. */
-async function personaDeSusCiudades(
+export async function personaDeSusCiudades(
   db: D1Database,
   a: Pick<QuienOpera, 'id' | 'operador'>,
   personaId: string,
@@ -234,6 +234,7 @@ export async function hiloGerente(
     db
       .prepare(
         `SELECT m.id, m.canal, m.autor, m.texto, m.creado_en AS fecha,
+           (SELECT tipo FROM soporte_medios_wa WHERE mensaje_id=m.id) AS medio,
            EXISTS (SELECT 1 FROM camila_adjuntos x WHERE x.mensaje_id = m.id) AS adjunto
            FROM camila_mensajes m WHERE m.persona_id = ? ORDER BY m.creado_en, m.rowid LIMIT 300`,
       )
@@ -259,6 +260,7 @@ export async function hiloGerente(
       autor: String(m.autor),
       texto: String(m.texto),
       fecha: String(m.fecha),
+      medio: m.medio ? String(m.medio) : undefined,
       adjunto: Number(m.adjunto) === 1,
     })),
     casos: (casos?.results ?? []) as {

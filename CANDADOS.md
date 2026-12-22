@@ -116,6 +116,7 @@ commit regenera este índice solo (C-CANDADOS-UN-ARCHIVO).
 - [C-BORRADO-CHAT](docs/candados/C-BORRADO-CHAT.md) · C-BORRADO-CHAT: al borrar la cuenta se van los mensajes y las fotos del chat (16 nov 2026, encargo de Gerencia por el NO APTO de Google Play) — todos los países
 - [C-BORRADO-DIRECCIONES](docs/candados/C-BORRADO-DIRECCIONES.md) · C-BORRADO-DIRECCIONES: al borrar la cuenta se van las direcciones guardadas y las fotos de la puerta (15 nov 2026, encargo de Gerencia por orden de Richard) — todos los países
 - [C-BORRADO-ESQUEMA](docs/candados/C-BORRADO-ESQUEMA.md) · C-BORRADO-ESQUEMA: el borrado de cuenta se comprueba contra TODO el esquema (21 nov 2026, pedido del auditor de tiendas) — todos los países
+- [C-BORRADO-MEDIOS-Y-TARIFAS](docs/candados/C-BORRADO-MEDIOS-Y-TARIFAS.md) · C-BORRADO-MEDIOS-Y-TARIFAS.md
 - [C-BORRADO-PAPELES](docs/candados/C-BORRADO-PAPELES.md) · C-BORRADO-PAPELES (20 nov 2026, bloqueo B1 del auditor de tiendas) — todos los países
 - [C-BORRADO-SERVICIOS](docs/candados/C-BORRADO-SERVICIOS.md) · C-BORRADO-SERVICIOS: al borrar la cuenta se van los datos de viajes, envíos, fotos de entrega, cobro del conductor, selfie con casco y respuestas del restaurante (16 nov 2026, segundo NO APTO de Google Play) — todos los países (encendido hoy en Venezuela)
 - [C-BORRADO-VEHICULO](docs/candados/C-BORRADO-VEHICULO.md) · C-BORRADO-VEHICULO: borrar la cuenta borra también los documentos del vehículo (20 oct 2026)
@@ -156,6 +157,7 @@ commit regenera este índice solo (C-CANDADOS-UN-ARCHIVO).
 - [C-CAMILA-2](docs/candados/C-CAMILA-2.md) · C-CAMILA-2 · Aprendizaje y seguimiento por resultado
 - [C-CAMILA-ADJUNTAR](docs/candados/C-CAMILA-ADJUNTAR.md) · C-CAMILA-ADJUNTAR — la captura se manda desde el mismo chat, sin esperar a que Camila la pida (18 nov 2026, Richard) — todos los países
 - [C-CAMILA-BIENVENIDA-GERENTE](docs/candados/C-CAMILA-BIENVENIDA-GERENTE.md) · C-CAMILA-BIENVENIDA-GERENTE (6 dic 2026, Richard por Gerencia) — todos los países
+- [C-CAMILA-CHINO](docs/candados/C-CAMILA-CHINO.md) · C-CAMILA-CHINO · Camila contesta en chino a quien le escribe en chino (22 dic 2026, Gerencia por orden de Richard) — todos los países · servidor (Camila: chat y correo)
 - [C-CAMILA-CIERRE-ROBOT](docs/candados/C-CAMILA-CIERRE-ROBOT.md) · C-CAMILA-CIERRE-ROBOT y C-CAMILA-ESPERANDO — el caso sin noticias se avisa y se cierra solo, y la lista de Camila · Soporte solo trae a quien hay que atender (29 nov 2026, orden de Richard por Gerencia) — todos los países
 - [C-CAMILA-CIERRE-TRAS-EQUIPO](docs/candados/C-CAMILA-CIERRE-TRAS-EQUIPO.md) · C-CAMILA-CIERRE-TRAS-EQUIPO — el caso que el equipo contestó se cierra solo tras un día sin noticias, y se reabre si la persona vuelve (12 dic 2026, Richard por Gerencia: «que la bandeja baje y que lo repetitivo no quede a mano») — todos los países · servidor
 - [C-CAMILA-CONOCIMIENTO](docs/candados/C-CAMILA-CONOCIMIENTO.md) · C-CAMILA-CONOCIMIENTO y C-CAMILA-TONO — Camila sabe lo básico y conversa como una persona (18 nov 2026, Richard) — todos los países
@@ -171,6 +173,7 @@ commit regenera este índice solo (C-CANDADOS-UN-ARCHIVO).
 - [C-CAMILA-EXAMEN](docs/candados/C-CAMILA-EXAMEN.md) · C-CAMILA-EXAMEN (26 nov 2026) — Camila aprueba su examen de aceptación: tarifas y papeles de la base, dinero al equipo y cada papel con lo suyo — todos los países
 - [C-CAMILA-FALLOS--2](docs/candados/C-CAMILA-FALLOS--2.md) · C-CAMILA-FALLOS · las dos columnas nuevas de `camila_gasto` van en la lista de migraciones (18 nov 2026) — todos los países
 - [C-CAMILA-FALLOS](docs/candados/C-CAMILA-FALLOS.md) · C-CAMILA-FALLOS — Camila, la fuente para autorrepararnos: reportes de fallo con diagnóstico (18 nov 2026, Richard) — todos los países
+- [C-CAMILA-FLEX](docs/candados/C-CAMILA-FLEX.md) · C-CAMILA-FLEX · Camila sabe Divoox Flex y pasa al equipo lo que no resuelve, marcado con la empresa (22 dic 2026, Gerencia por orden de Richard) — todos los países · servidor (Camila por correo y chat)
 - [C-CAMILA-FORMATO](docs/candados/C-CAMILA-FORMATO.md) · C-CAMILA-FORMATO · Camila escribe una idea por renglón y hace UNA pregunta a la vez (1 dic 2026, Richard por Gerencia) — todos los países · servidor
 - [C-CAMILA-FORMULARIO](docs/candados/C-CAMILA-FORMULARIO.md) · C-CAMILA-FORMULARIO · Camila pide los datos por conversación, uno a la vez, y los guarda (1 dic 2026, Richard por Gerencia) — todos los países · servidor
 - [C-CAMILA-FRECUENTES](docs/candados/C-CAMILA-FRECUENTES.md) · C-CAMILA-FRECUENTES, C-CAMILA-RAFAGA, C-CAMILA-AUTOMATICOS y C-CAMILA-CONDUCTOR (10 dic 2026, Richard por Gerencia) — todos los países · servidor
@@ -437,6 +440,7 @@ commit regenera este índice solo (C-CANDADOS-UN-ARCHIVO).
 - [C-DOCS](docs/candados/C-DOCS.md) · C-DOCS — Sección Docs (11 oct 2026)
 - [C-DOCUMENTO-SIN-REVERSO](docs/candados/C-DOCUMENTO-SIN-REVERSO.md) · C-DOCUMENTO-SIN-REVERSO · En Venezuela la cédula se fotografía solo por delante (emergencia, conductor real trabado, 23 nov 2026) — Venezuela
 - [C-DOCUMENTO-VENCIDO-CLARO](docs/candados/C-DOCUMENTO-VENCIDO-CLARO.md) · C-DOCUMENTO-VENCIDO-CLARO y C-VEHICULO-SIN-ENVIAR · Camila pide el documento vigente y recuerda enviar el vehículo (Richard, 25 nov 2026) — todos los países · servidor y panel
+- [C-DOMINIO-DIVISIONES](docs/candados/C-DOMINIO-DIVISIONES.md) · C-DOMINIO-DIVISIONES · El panel de Divoox Flex es software aparte en flex.divoox.com, y el sitio de divoox.com nunca sirve ese subdominio (21 dic 2026, cambiado el 22 dic por Richard vía Gerencia) — todos los países · servidor, compartido y panel
 - [C-DOMINIO-DIVOOX](docs/candados/C-DOMINIO-DIVOOX.md) · C-DOMINIO-DIVOOX: divoox.com es la dirección principal (23 oct 2026)
 - [C-DOMINIO-WEB-APPS](docs/candados/C-DOMINIO-WEB-APPS.md) · C-DOMINIO-WEB-APPS (27 oct 2026)
 - [C-DOS-BANDEJAS](docs/candados/C-DOS-BANDEJAS.md) · C-DOS-BANDEJAS · «Cuentas nuevas» y «Documentos por revisar» son dos bandejas aparte, cada una con su contador exacto, lo más nuevo arriba y una persona nunca en las dos (17 dic 2026, orden de Richard, víspera de la prueba piloto de Valencia) — todos los países · servidor y panel
@@ -572,39 +576,52 @@ commit regenera este índice solo (C-CANDADOS-UN-ARCHIVO).
 - [C-FLEET-PARTNER-NOMBRE](docs/candados/C-FLEET-PARTNER-NOMBRE.md) · C-FLEET-PARTNER-NOMBRE · el programa se llama «Fleet Partner» en todos los idiomas (16 dic 2026, Richard por Gerencia) — todos los países · panel, superadmin, web, Docs, servidor (avisos de Driver, novedad, mensajes) y ayuda interna
 - [C-FLEET-PARTNER-VISIBLE](docs/candados/C-FLEET-PARTNER-VISIBLE.md) · C-FLEET-PARTNER-VISIBLE · cada conductor ve a su Fleet Partner y la lista se carga en bloque (17 dic 2026, Richard por Gerencia) — todos los países (arranca en El Vigía, Luis Villamizar) · servidor, Driver y panel
 - [C-FLEX-ACTIVIDAD](docs/candados/C-FLEX-ACTIVIDAD.md) · C-FLEX-ACTIVIDAD (30 oct 2026) — todos los países
+- [C-FLEX-ALTA-POR-EQUIPO](docs/candados/C-FLEX-ALTA-POR-EQUIPO.md) · C-FLEX-ALTA-POR-EQUIPO · El equipo crea la cuenta Flex de un tercero y le entrega la propiedad por correo (21 dic 2026, Richard por Gerencia: «para mañana tenemos que entregarle una cuenta a una empresa…») — todos los países · servidor y panel
 - [C-FLEX-API](docs/candados/C-FLEX-API.md) · C-FLEX-API · Claves de integración acotadas e idempotencia obligatoria
 - [C-FLEX-ASIGNAR-A-LA-VISTA](docs/candados/C-FLEX-ASIGNAR-A-LA-VISTA.md) · C-FLEX-ASIGNAR-A-LA-VISTA — en la página de la ruta, «Asignar» se ve de entrada (1 nov 2026, todos los países)
 - [C-FLEX-AVISOS](docs/candados/C-FLEX-AVISOS.md) · C-FLEX-AVISOS · Cada aviso al celular sale una sola vez y sin datos personales
+- [C-FLEX-BLOQUES-ABIERTOS](docs/candados/C-FLEX-BLOQUES-ABIERTOS.md) · C-FLEX-BLOQUES-ABIERTOS · La empresa publica una ruta como bloque abierto y el primer conductor de moto cerca la toma (21 dic 2026, carga de China a todos los estados) — todos los países · servidor, panel de la empresa y Driver
 - [C-FLEX-CAPACIDAD](docs/candados/C-FLEX-CAPACIDAD.md) · C-FLEX-CAPACIDAD · Aviso ANTES de asignar si no cabe; lo desconocido no se inventa
 - [C-FLEX-CARGA-LISTA](docs/candados/C-FLEX-CARGA-LISTA.md) · C-FLEX-CARGA-LISTA, C-FLEX-MAPA-ENCUADRE y C-FLEX-DISTANCIA-PAIS (31 oct 2026) — todos los países (millas en EE. UU.)
+- [C-FLEX-CARGA-MASIVA](docs/candados/C-FLEX-CARGA-MASIVA.md) · C-FLEX-CARGA-MASIVA · La importación por CSV acepta 5.000 filas y se reanuda por tandas (21 dic 2026, importadora de China) — todos los países · servidor y panel
 - [C-FLEX-CLASIFICAR](docs/candados/C-FLEX-CLASIFICAR.md) · C-FLEX-CLASIFICAR · El lote se clasifica en grupos por corredor y bolsas seguidas de su ruta; escanear dice a qué bolsa va y cerrar la bolsa crea la ruta en orden (30 nov 2026, roadmap punto 3, encargo de Gerencia por orden de Richard) — todos los países · compartido, servidor, base, panel y Docs
+- [C-FLEX-COBRO-POR-ENTREGADO](docs/candados/C-FLEX-COBRO-POR-ENTREGADO.md) · C-FLEX-COBRO-POR-ENTREGADO · El software de Divoox Flex es gratis; Divoox cobra solo por paquete entregado (21 dic 2026, Richard por Gerencia) — todos los países · compartido, panel del equipo, web y Docs
 - [C-FLEX-COBRO](docs/candados/C-FLEX-COBRO.md) · C-FLEX-COBRO · Cobro contra entrega en Venezuela (28 oct 2026)
 - [C-FLEX-COLA](docs/candados/C-FLEX-COLA.md) · C-FLEX-COLA · La cola sin conexión de Flex no duplica ni da por hecho lo no confirmado
 - [C-FLEX-COMPRADOR](docs/candados/C-FLEX-COMPRADOR.md) · C-FLEX-COMPRADOR · el comprador de Divoox Flex sigue su paquete en la app de punta a punta y habla con su conductor sin números (21 dic 2026, Richard por Gerencia) — todos los países · servidor, app Divoox (Android y web), Driver, web y Docs
 - [C-FLEX-CUENTA-EMPRESA](docs/candados/C-FLEX-CUENTA-EMPRESA.md) · C-FLEX-CUENTA-EMPRESA y C-FLEX-REGISTRO-UNICO — la empresa de logística entra y se registra bien (1 nov 2026, todos los países)
 - [C-FLEX-DESLIZAR-SCROLL](docs/candados/C-FLEX-DESLIZAR-SCROLL.md) · C-FLEX-DESLIZAR-SCROLL, C-FLEX-AVISO-AL-DAR, C-FLEX-TERMINAR-A-LA-VISTA, C-FLEX-SIN-DEVOLUCIONES, C-FLEX-RUTA-EN-INICIO (31 oct 2026) — todos los países
 - [C-FLEX-DEVOLUCIONES](docs/candados/C-FLEX-DEVOLUCIONES.md) · C-FLEX-DEVOLUCIONES · La devolución se completa solo con la recepción del centro
+- [C-FLEX-DOCS-CHINO](docs/candados/C-FLEX-DOCS-CHINO.md) · C-FLEX-DOCS-CHINO · Las guías públicas de Divoox Flex salen también en chino simplificado, en /zh/docs, con capturas reales del panel en chino (22 dic 2026, Richard por Gerencia, importadora de China) — todos los países · Docs, web, servidor, panel de empresas
+- [C-FLEX-DUENO-CUENTA-EXISTENTE](docs/candados/C-FLEX-DUENO-CUENTA-EXISTENTE.md) · C-FLEX-DUENO-CUENTA-EXISTENTE · El dueño de una empresa Flex puede ser una cuenta que ya existe en Divoox, sin clave nueva y sin copiar sus datos (22 dic 2026, Richard por Gerencia) — todos los países · servidor y panel del superadmin
 - [C-FLEX-ENCUENTRO](docs/candados/C-FLEX-ENCUENTRO.md) · C-FLEX-ENCUENTRO (31 oct 2026, LG2, pedido de Richard) — todos los países
 - [C-FLEX-ENTREGA](docs/candados/C-FLEX-ENTREGA.md) · C-FLEX-ENTREGA · Sin las pruebas exigidas no hay entrega
 - [C-FLEX-ESCANEO-PARADA](docs/candados/C-FLEX-ESCANEO-PARADA.md) · C-FLEX-ESCANEO-PARADA y C-FLEX-PARADA-ACTUAL (31 oct 2026, como Amazon Flex) — todos los países
 - [C-FLEX-ESCANEO](docs/candados/C-FLEX-ESCANEO.md) · C-FLEX-ESCANEO · La carga se hace escaneando, sin duplicar
 - [C-FLEX-ESQUEMA](docs/candados/C-FLEX-ESQUEMA.md) · C-FLEX-ESQUEMA · Divoox Flex, Fase 1: diecinueve tablas nuevas, ninguna existente tocada (27 oct 2026)
+- [C-FLEX-ETAPAS-INTERNACIONALES](docs/candados/C-FLEX-ETAPAS-INTERNACIONALES.md) · C-FLEX-ETAPAS-INTERNACIONALES · la empresa marca las etapas internacionales del paquete y sube la foto del producto, y todo queda en `paquete_eventos` (21 dic 2026, Richard por Gerencia, para la importadora de China) — todos los países · servidor, panel de empresas (`/panel/business`), página pública de seguimiento
+- [C-FLEX-ETIQUETA-EMPRESA](docs/candados/C-FLEX-ETIQUETA-EMPRESA.md) · C-FLEX-ETIQUETA-EMPRESA · Toda etiqueta de Divoox Flex lleva el logo de Divoox y el nombre de la empresa (21 dic 2026, Richard por Gerencia) — todos los países · panel de la empresa
+- [C-FLEX-ETIQUETA-TERMICA](docs/candados/C-FLEX-ETIQUETA-TERMICA.md) · C-FLEX-ETIQUETA-TERMICA · Etiqueta 4×6 bilingüe en PDF de un toque para el lote entero (21 dic 2026, importadora de China) — todos los países · servidor y panel
 - [C-FLEX-EVENTOS](docs/candados/C-FLEX-EVENTOS.md) · C-FLEX-EVENTOS · La bandeja de eventos la escribe la base (Fase 3, 27 oct 2026)
 - [C-FLEX-EXCEL](docs/candados/C-FLEX-EXCEL.md) · C-FLEX-EXCEL · Importar envíos desde Excel (.xlsx) sin subir el archivo, y plantilla descargable (Flex Fase 7, 13 nov 2026) — todos los países
 - [C-FLEX-EXCLUSIVO](docs/candados/C-FLEX-EXCLUSIVO.md) · C-FLEX-EXCLUSIVO, C-FLEX-PAGO-BLOQUE y C-FLEX-BLOQUE-COMPLETO: el bloque de Flex es exclusivo, tiene su duración y su pago, y se prueba de punta a punta (16 nov 2026, orden de Richard al probar Driver) — todos los países
 - [C-FLEX-EXPORTAR](docs/candados/C-FLEX-EXPORTAR.md) · C-FLEX-EXPORTAR · Exportar a CSV las listas de la empresa, sin escribir y por índice (Flex Fase 7, 13 nov 2026) — todos los países
 - [C-FLEX-FOTO-ANTERIOR](docs/candados/C-FLEX-FOTO-ANTERIOR.md) · C-FLEX-FOTO-ANTERIOR (30 oct 2026) — todos los países
 - [C-FLEX-GEOCERCA](docs/candados/C-FLEX-GEOCERCA.md) · C-FLEX-GEOCERCA (30 oct 2026) — todos los países
+- [C-FLEX-IDIOMA-CHINO](docs/candados/C-FLEX-IDIOMA-CHINO.md) · C-FLEX-IDIOMA-CHINO · El panel de empresas de Divoox Flex habla chino mandarín simplificado como tercer idioma (22 dic 2026, Richard por Gerencia, importadora de China) — todos los países · panel de empresas (Flex)
 - [C-FLEX-IMPORTACION](docs/candados/C-FLEX-IMPORTACION.md) · C-FLEX-IMPORTACION · CSV en dos pasos, reanudable, sin cruzar empresas
 - [C-FLEX-INTEGRACIONES](docs/candados/C-FLEX-INTEGRACIONES.md) · C-FLEX-INTEGRACIONES · Avisos firmados al sistema de la empresa
 - [C-FLEX-INVITACIONES](docs/candados/C-FLEX-INVITACIONES.md) · C-FLEX-INVITACIONES · Nadie entra a una empresa por registrar un correo
 - [C-FLEX-INVITAR-CONDUCTOR](docs/candados/C-FLEX-INVITAR-CONDUCTOR.md) · C-FLEX-INVITAR-CONDUCTOR — la empresa invita a su conductor como en Onfleet y Spoke (1 nov 2026, todos los países)
 - [C-FLEX-INVITAR](docs/candados/C-FLEX-INVITAR.md) · C-FLEX-INVITAR y llamada «ya llega» (31 oct 2026, LG5) — todos los países
 - [C-FLEX-KPI](docs/candados/C-FLEX-KPI.md) · C-FLEX-KPI · Indicadores sin dinero y sin inventar
+- [C-FLEX-LETRA-CHINA](docs/candados/C-FLEX-LETRA-CHINA.md) · C-FLEX-LETRA-CHINA · El chino de la etiqueta 4 × 6 y del manifiesto sale escrito, no como «???» (22 dic 2026, importadora de China) — todos los países · panel de empresas (Flex)
 - [C-FLEX-LUGAR](docs/candados/C-FLEX-LUGAR.md) · C-FLEX-LUGAR y C-FLEX-DESLIZAR (30 oct 2026) — todos los países
+- [C-FLEX-MANIFIESTO](docs/candados/C-FLEX-MANIFIESTO.md) · C-FLEX-MANIFIESTO · Manifiesto de carga con PDF y CSV para el agente y recepción por escaneo (21 dic 2026, importadora de China) — todos los países · servidor y panel de la empresa
 - [C-FLEX-MARCA](docs/candados/C-FLEX-MARCA.md) · C-FLEX-MARCA, C-FLEX-SALIR y C-SALIR-A-LA-VISTA (13 nov 2026, Richard) — todos los países
 - [C-FLEX-MARGEN](docs/candados/C-FLEX-MARGEN.md) · C-FLEX-MARGEN (13 nov 2026, Richard) — todos los países
 - [C-FLEX-MENU-GRUPOS](docs/candados/C-FLEX-MENU-GRUPOS.md) · C-FLEX-MENU-GRUPOS y C-FLEX-RUTAS-UNA — el panel de la empresa ordenado (1 nov 2026, todos los países)
+- [C-FLEX-MODERACION](docs/candados/C-FLEX-MODERACION.md) · C-FLEX-MODERACION · el chat y la llamada del paquete de Flex dejan bloquear y reportar (22 dic 2026, auditor de tiendas por orden de Gerencia) — todos los países · Driver, app Divoox, servidor y panel
 - [C-FLEX-NAVEGAR-RUTA](docs/candados/C-FLEX-NAVEGAR-RUTA.md) · C-FLEX-NAVEGAR-RUTA · «Navegar la ruta» con varias paradas en Google Maps (Flex Fase 7, 13 nov 2026) — todos los países
 - [C-FLEX-OCUPACION](docs/candados/C-FLEX-OCUPACION.md) · C-FLEX-OCUPACION · Una ruta Flex = UNA sola ocupación del conductor (Fase 2, 27 oct 2026)
 - [C-FLEX-OPTIMIZAR-TIEMPO](docs/candados/C-FLEX-OPTIMIZAR-TIEMPO.md) · C-FLEX-OPTIMIZAR-TIEMPO (29 oct 2026) — pruebas
@@ -624,6 +641,8 @@ commit regenera este índice solo (C-CANDADOS-UN-ARCHIVO).
 - [C-FLEX-SEGUIMIENTO](docs/candados/C-FLEX-SEGUIMIENTO.md) · C-FLEX-SEGUIMIENTO · El rastreo público no muestra datos personales (28 oct 2026)
 - [C-FLEX-SSRF](docs/candados/C-FLEX-SSRF.md) · C-FLEX-SSRF · Ninguna integración apunta a una red interna
 - [C-FLEX-TASA](docs/candados/C-FLEX-TASA.md) · C-FLEX-TASA · Doble moneda con la tasa del día (Venezuela, 28 oct 2026)
+- [C-FLEX-TRONCAL](docs/candados/C-FLEX-TRONCAL.md) · C-FLEX-TRONCAL · Traslado entre centros (troncal) con su manifiesto y recepción en destino (21 dic 2026, importadora de China) — todos los países · servidor y panel
+- [C-FLEX-UBICACION-LOTE](docs/candados/C-FLEX-UBICACION-LOTE.md) · C-FLEX-UBICACION-LOTE · «Confirma dónde recibes» para todo un lote, una vez por envío, al llegar al país (21 dic 2026, carga de China a todos los estados) — todos los países · servidor y panel de la empresa
 - [C-FLEX-UBICACION](docs/candados/C-FLEX-UBICACION.md) · C-FLEX-UBICACION · La ubicación exacta del destinatario, por país (28 oct 2026)
 - [C-FLEX-VEHICULO-DRIVER--2](docs/candados/C-FLEX-VEHICULO-DRIVER--2.md) · C-FLEX-VEHICULO-DRIVER (ampliado) — aceptar nunca falla con el conductor en operación
 - [C-FLEX-VEHICULO-DRIVER](docs/candados/C-FLEX-VEHICULO-DRIVER.md) · C-FLEX-VEHICULO-DRIVER — el vehículo del conductor sale de lo que registró en Driver (1 nov 2026, todos los países)
@@ -785,6 +804,7 @@ commit regenera este índice solo (C-CANDADOS-UN-ARCHIVO).
 - [C-LECTURAS-VUELTA-RUTAS](docs/candados/C-LECTURAS-VUELTA-RUTAS.md) · C-LECTURAS-VUELTA-RUTAS: las rutas de `probar-staging.mjs` con tope de filas (13 nov 2026, orden de Richard) — todos los países
 - [C-LEGALES-COHERENTES](docs/candados/C-LEGALES-COHERENTES.md) · C-LEGALES-COHERENTES · La privacidad no se contradice y dice lo que hace el código (18 nov 2026) — todos los países
 - [C-LEGALES-TIENDAS](docs/candados/C-LEGALES-TIENDAS.md) · C-LEGALES-TIENDAS y C-BORRADO-COMPLETO — legales para Apple y Google (12 oct 2026)
+- [C-LETRAS-PROPIAS](docs/candados/C-LETRAS-PROPIAS.md) · C-LETRAS-PROPIAS · Las letras de la marca salen del propio sitio, sin Google Fonts (21 dic 2026, importadora de China) — todos los países · panel y web
 - [C-LETRERO-EN-MILLAS](docs/candados/C-LETRERO-EN-MILLAS.md) · C-LETRERO-EN-MILLAS · El letrero y la hoja del viaje de Driver hablan en millas en Estados Unidos (20 dic 2026) — Estados Unidos y Puerto Rico · app Driver (Android, iPhone y web) · necesita compilación
 - [C-LIBRO-UNA-PIEZA](docs/candados/C-LIBRO-UNA-PIEZA.md) · C-LIBRO-UNA-PIEZA · el libro del dinero tiene una sola puerta: `escribirEnLibro` (18 dic 2026, Gerencia: «la pieza única del libro, con su candado contra consultas sueltas») — todos los países · servidor
 - [C-LICENCIA-CON-SU-NOMBRE](docs/candados/C-LICENCIA-CON-SU-NOMBRE.md) · C-LICENCIA-CON-SU-NOMBRE · La tarjeta de la licencia dice cuál es (1 dic 2026) — todos los países
@@ -850,6 +870,7 @@ commit regenera este índice solo (C-CANDADOS-UN-ARCHIVO).
 - [C-MERCHANT-EN-TODAS-PARTES](docs/candados/C-MERCHANT-EN-TODAS-PARTES.md) · C-MERCHANT-EN-TODAS-PARTES — la cuenta del comercio es «Comercio» / «Divoox Merchant» en el panel, las apps, el servidor, la web, Docs y Google Play (30 nov 2026, orden de Richard por Gerencia) — todos los países
 - [C-MERCHANT-PESTANA](docs/candados/C-MERCHANT-PESTANA.md) · C-MERCHANT-PESTANA, C-MERCHANT-POR-FOTO y C-NEGOCIO-CON-CIUDAD — los negocios tienen su pestaña «Divoox Merchant», se verifican foto por foto y nunca nacen sin zona (29 nov 2026, orden de Richard por Gerencia) — todos los países
 - [C-MERCHANT-SIN-DORMIDOS](docs/candados/C-MERCHANT-SIN-DORMIDOS.md) · C-MERCHANT-SIN-DORMIDOS · lo que Apple vio como escondido o dormido en Divoox Merchant se quitó de verdad (14 dic 2026, plan de Apple, por Gerencia) — todos los países · panel web, app Divoox Merchant y servidor
+- [C-MERCHANT-SIN-LIVEKIT](docs/candados/C-MERCHANT-SIN-LIVEKIT.md) · C-MERCHANT-SIN-LIVEKIT · Merchant no enlaza ni sube la pieza de llamadas que no usa (22 dic 2026, auditor de tiendas, por orden de Gerencia) — todos los países · Merchant Android y iPhone, guiones de compilar y subir
 - [C-MERCHANT-TIPO](docs/candados/C-MERCHANT-TIPO.md) · C-MERCHANT-TIPO y C-MERCHANT-PALABRAS — Divoox Merchant: cada comercio con su tipo y sus palabras (27 nov 2026) — todos los países
 - [C-META-FUERA-DE-LA-APP](docs/candados/C-META-FUERA-DE-LA-APP.md) · C-META-FUERA-DE-LA-APP — las apps no cargan el píxel de Meta en su vista web (1 dic 2026) — todos los países · servidor, web y las tres apps
 - [C-META-MEDICION](docs/candados/C-META-MEDICION.md) · C-META-MEDICION — píxel de Meta, API de Conversiones, SDK de Android y origen de cada cuenta (30 nov 2026, Richard vía Gerencia, campaña de Ciudad Guayana del 12 dic) — todos los países · servidor, web, Divoox y Driver
@@ -954,6 +975,7 @@ commit regenera este índice solo (C-CANDADOS-UN-ARCHIVO).
 - [C-PANEL-DISENO](docs/candados/C-PANEL-DISENO.md) · C-PANEL-DISENO: un solo sistema de diseño en todo el panel web (21 nov 2026, Gerencia) — todos los países
 - [C-PANEL-GERENTE](docs/candados/C-PANEL-GERENTE.md) · C-PANEL-GERENTE · el panel del Gerente de Zona muestra su equipo en vivo (7 dic 2026, Richard) — todos los países
 - [C-PANEL-SIN-RECHAZO-SUELTO](docs/candados/C-PANEL-SIN-RECHAZO-SUELTO.md) · C-PANEL-SIN-RECHAZO-SUELTO · El panel no deja errores sin atrapar si falla la red (16 nov 2026, todos los países)
+- [C-PANEL-ZONA-SOPORTE](docs/candados/C-PANEL-ZONA-SOPORTE.md) · C-PANEL-ZONA-SOPORTE · Retiros, caja, recargas y WhatsApp (21 dic 2026, Richard) — todas las zonas
 - [C-PANICO-ALERTAS-ZONA](docs/candados/C-PANICO-ALERTAS-ZONA.md) · C-PANICO-ALERTAS-ZONA · cada pánico de la ciudad le llega a quien lo atiende, solo con su consentimiento (16 dic 2026, Richard por Gerencia) — todos los países · servidor, panel del Gerente, WhatsApp
 - [C-PANICO-ANTES-DE-ACTIVAR](docs/candados/C-PANICO-ANTES-DE-ACTIVAR.md) · C-PANICO-ANTES-DE-ACTIVAR · el aviso de «zona sin responsable de pánico» llega antes de que la salud se ponga en rojo (6 dic 2026, Gerencia) — todos los países · servidor y panel
 - [C-PANICO-PREGUNTA](docs/candados/C-PANICO-PREGUNTA.md) · C-PANICO-PREGUNTA · el pánico es un caso que pregunta «¿Estás bien?» solo (16 dic 2026, Richard por Gerencia) — todos los países · servidor, panel, Gerente de Zona, Divoox, Driver y la web
@@ -974,6 +996,7 @@ commit regenera este índice solo (C-CANDADOS-UN-ARCHIVO).
 - [C-PAQUETE-DIETA](docs/candados/C-PAQUETE-DIETA.md) · C-PAQUETE-DIETA (21 nov 2026, orden de Gerencia) — todos los países
 - [C-PAQUETE-EN-VERIFY](docs/candados/C-PAQUETE-EN-VERIFY.md) · C-PAQUETE-EN-VERIFY · Un paquete que no se puede publicar sale en rojo en la rama, no después de main (12 dic 2026, plan CI/CD) — todos los países · GitHub Actions
 - [C-PAQUETE-ILUSTRACIONES-WEBP](docs/candados/C-PAQUETE-ILUSTRACIONES-WEBP.md) · C-PAQUETE-ILUSTRACIONES-WEBP · Las ilustraciones de las apps van en WebP (12 dic 2026) — todos los países · apps web y paquete
+- [C-PAQUETE-LIVIANO](docs/candados/C-PAQUETE-LIVIANO.md) · C-PAQUETE-LIVIANO · lo público del sitio deja siempre 5 MB libres y las capturas del recorrido viven en el almacén (22 dic 2026, orden de Gerencia) — todos los países · web, Docs, guiones de capturas
 - [C-PAQUETE-MARGEN](docs/candados/C-PAQUETE-MARGEN.md) · C-PAQUETE-MARGEN · el peso se avisa antes de que frene una publicación (12 dic 2026) — todos los países · revisor de paquetes
 - [C-PAQUETE-TOPE](docs/candados/C-PAQUETE-TOPE.md) · C-PAQUETE-TOPE: el paquete del sitio no pasa de 120 MB (15 nov 2026) — todos los países
 - [C-PASAR-A-SALDO-CONFIRMA](docs/candados/C-PASAR-A-SALDO-CONFIRMA.md) · C-PASAR-A-SALDO-CONFIRMA · «Pasar a mi saldo» no se confunde con «Retirar» (9 dic 2026, Gerencia; caso José Guerrero, Guayana) — todos los países con saldo prepago · Driver
@@ -998,6 +1021,7 @@ commit regenera este índice solo (C-CANDADOS-UN-ARCHIVO).
 - [C-PERMISO-IA-COMERCIO](docs/candados/C-PERMISO-IA-COMERCIO.md) · C-PERMISO-IA-COMERCIO · la foto del menú, de un producto o de una lista de precios no va a la IA sin el «sí» del comercio (22 dic 2026, auditor de tiendas, por orden de Gerencia) — todos los países · servidor, Divoox Merchant (iPhone y Android) y panel de comercios
 - [C-PERMISO-IA](docs/candados/C-PERMISO-IA.md) · C-PERMISO-IA y C-POLITICA-VERDAD-IA (20 nov 2026, bloqueos B2, B3 y B6 del auditor de tiendas) — todos los países
 - [C-PERMISOS-FINOS](docs/candados/C-PERMISOS-FINOS.md) · C-PERMISOS-FINOS, C-EQUIPO-INVITACION y C-SEGUNDO-FACTOR-EQUIPO: el equipo interno con permisos finos (MON-5, 15 nov 2026, pedido de Richard) — todos los países
+- [C-PERMISOS-TARIFAS-NACIONALES](docs/candados/C-PERMISOS-TARIFAS-NACIONALES.md) · C-PERMISOS-TARIFAS-NACIONALES.md
 - [C-PIE-ENLACES](docs/candados/C-PIE-ENLACES.md) · C-PIE-ENLACES, C-PAISES, C-SEO-IA y «Cómo funciona» (12 oct 2026, noche)
 - [C-PIE](docs/candados/C-PIE.md) · C-PIE — Pie de página profesional y páginas por lugar (12 oct 2026)
 - [C-PILOTO-LIMITES](docs/candados/C-PILOTO-LIMITES.md) · C-PILOTO-LIMITES (30 oct 2026) — todos los países
@@ -1348,6 +1372,7 @@ commit regenera este índice solo (C-CANDADOS-UN-ARCHIVO).
 - [C-TABULADOR-VIGIA](docs/candados/C-TABULADOR-VIGIA.md) · C-TABULADOR-VIGIA · El tabulador de moto taxi de El Vigía como precios fijos, la tarifa aprendida de la calle y la comisión del conductor en Moto (encargo de Richard, 25 nov 2026; corregido tras la devolución del revisor el mismo día) — Venezuela, zona `VE-MER-ELVIGIA`, Moto · servidor, panel, Docs; la línea «Tarifa nocturna» y la reserva con su hora necesitan app nueva de clientes
 - [C-TAREA-DEFINIDA-AL-ARRANCAR](docs/candados/C-TAREA-DEFINIDA-AL-ARRANCAR.md) · C-TAREA-DEFINIDA-AL-ARRANCAR y C-SIN-FORMATEADOR-POR-SEGUNDO · Driver procesa la ubicación aunque Android lo reviva sin pantalla y no se cuelga en el fondo (15 dic 2026, hallazgos de REA en ejecución de la sesión rea-desconexiones) — todos los países · Driver Android e iPhone
 - [C-TARIFA-MADRUGADA](docs/candados/C-TARIFA-MADRUGADA.md) · C-TARIFA-MADRUGADA · La madrugada se cobra aparte, por ruta y por ciudad, desde el panel (17 dic 2026, Richard por Gerencia) — Venezuela (El Vigía, Moto) y cualquier ciudad que la encienda · compartido, servidor, panel
+- [C-TARIFAS-ESPECIALES](docs/candados/C-TARIFAS-ESPECIALES.md) · C-TARIFAS-ESPECIALES · 22 dic 2026
 - [C-TARIFAS-EXPLICADAS](docs/candados/C-TARIFAS-EXPLICADAS.md) · C-TARIFAS-EXPLICADAS (2 nov 2026) — todos los países
 - [C-TARIFAS-PAIS](docs/candados/C-TARIFAS-PAIS.md) · C-TARIFAS-PAIS: tarifas y moneda del país en cada pedido (19 oct 2026)
 - [C-TARIFAS-PUBLICAS](docs/candados/C-TARIFAS-PUBLICAS.md) · C-TARIFAS-PUBLICAS · «Tarifas de mototaxi en El Vigía» sale de los datos que cobra el sistema (25 nov 2026, encargo de Richard) — Venezuela, El Vigía · servidor y web

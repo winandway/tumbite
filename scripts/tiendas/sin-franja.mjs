@@ -31,8 +31,11 @@ export function exigirSinFranja(paquete, aab) {
   const faltas = faltasDelPaquete(app, manifiesto);
   if (faltas.length) {
     console.error(
-      `NO SE SUBE ${paquete}: el paquete salió sin la llave del mapa (${faltas.join(', ')}). ` +
-        'Compílalo con node scripts/tiendas/compilar.mjs, que pone la llave.',
+      faltas.includes('livekit')
+        ? `NO SE SUBE ${paquete}: Merchant trae la pieza de llamadas (LiveKit) que no usa ` +
+            '(C-MERCHANT-SIN-LIVEKIT). Revisa apps/restaurante/react-native.config.js y recompila.'
+        : `NO SE SUBE ${paquete}: el paquete salió sin la llave del mapa (${faltas.join(', ')}). ` +
+            'Compílalo con node scripts/tiendas/compilar.mjs, que pone la llave.',
     );
     process.exit(4);
   }

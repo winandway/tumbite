@@ -14,7 +14,7 @@ import { ErrorDatos, leerCuerpo } from '../validar';
 /**
  * C-MODERACION (16 nov 2026, todos los países). Regla 1.2 de Apple para apps con chat y contenido de
  * personas, como Uber, DoorDash y Rappi:
- * - «Reportar» en cada mensaje del chat (pedido y viaje), en cada reseña y en cada respuesta del
+ * - «Reportar» en cada mensaje del chat (pedido, viaje y paquete de Flex), en cada reseña y en cada respuesta del
  *   restaurante, con motivo (ofensivo, acoso, spam, otro) y una nota opcional.
  * - «Bloquear» a la otra persona del pedido o del viaje: no se le vuelve a ofrecer su pedido ni su
  *   viaje, quien bloqueó deja de ver sus mensajes y de recibir los avisos de sus mensajes.
@@ -29,6 +29,8 @@ export const moderacion = new Hono<{ Bindings: Env; Variables: Variables }>();
 export const TIPOS_CONTENIDO = [
   'mensaje_pedido',
   'mensaje_viaje',
+  // C-FLEX-MODERACION: el chat del paquete de Flex entre el comprador y su conductor.
+  'mensaje_flex',
   'resena',
   'respuesta_resena',
 ] as const;
@@ -53,7 +55,7 @@ export async function marcarPorFiltro(
   r: {
     tipo: TipoContenido;
     ref: string;
-    objeto: 'pedido' | 'viaje';
+    objeto: ObjetoReporte;
     objetoId: string;
     autorId: string | null;
     texto: string;
@@ -137,16 +139,35 @@ export async function parejasBloqueadas(
 }
 
 /** Condición SQL: el mensaje no es de alguien que `?` bloqueó ni está oculto por el equipo. */
-export function sqlMensajeVisible(tipo: 'mensaje_pedido' | 'mensaje_viaje', alias = 'm') {
+export function sqlMensajeVisible(
+  tipo: 'mensaje_pedido' | 'mensaje_viaje' | 'mensaje_flex',
+  alias = 'm',
+) {
   return ` AND ${alias}.de_usuario_id NOT IN (SELECT bloqueado_id FROM bloqueos_usuario WHERE usuario_id = ?)
     AND NOT EXISTS (SELECT 1 FROM contenido_oculto o WHERE o.tipo = '${tipo}' AND o.ref = CAST(${alias}.id AS TEXT))`;
 }
 
 // ───────────────────────────── Reportar ─────────────────────────────
 
+/** De qué es lo reportado: un pedido, un viaje o un paquete de Flex (`envios.id`). */
+export type ObjetoReporte = 'pedido' | 'viaje' | 'paquete';
+
+/** ¿Alguno de los dos bloqueó al otro? (una lectura por la llave primaria, en los dos sentidos). */
+export async function bloqueoEntre(db: D1Database, a: string, b: string): Promise<boolean> {
+  return Boolean(
+    await db
+      .prepare(
+        `SELECT 1 FROM bloqueos_usuario WHERE (usuario_id = ?1 AND bloqueado_id = ?2)
+            OR (usuario_id = ?2 AND bloqueado_id = ?1) LIMIT 1`,
+      )
+      .bind(a, b)
+      .first(),
+  );
+}
+
 type Contenido = {
   ref: string;
-  objeto: 'pedido' | 'viaje';
+  objeto: ObjetoReporte;
   objetoId: string;
   autorId: string | null;
   texto: string;
@@ -207,6 +228,32 @@ async function contenidoReportable(
       ref,
       objeto: 'viaje',
       objetoId: m.operacion_id,
+      autorId: m.de_usuario_id,
+      texto: m.texto,
+    };
+  }
+  if (tipo === 'mensaje_flex') {
+    // Lo reporta solo el comprador o el conductor de ese paquete, y nunca un mensaje suyo.
+    const m = await db
+      .prepare(
+        `SELECT m.envio_id, m.de_usuario_id, m.texto, e.destinatario_usuario_id AS comprador, r.conductor_id
+           FROM flex_mensajes m JOIN envios e ON e.id = m.envio_id
+           LEFT JOIN rutas_flex r ON r.id = m.ruta_id WHERE m.id = ?`,
+      )
+      .bind(Number(ref))
+      .first<{
+        envio_id: string;
+        de_usuario_id: string;
+        texto: string;
+        comprador: string | null;
+        conductor_id: string | null;
+      }>();
+    if (!m || ![m.comprador, m.conductor_id].includes(u.id) || m.de_usuario_id === u.id)
+      throw NO_EXISTE();
+    return {
+      ref,
+      objeto: 'paquete',
+      objetoId: m.envio_id,
       autorId: m.de_usuario_id,
       texto: m.texto,
     };
@@ -302,7 +349,7 @@ moderacion.post('/reportes', limiteIntentos(30, 60_000), async (c) => {
         de: 'avisos',
         para,
         asunto: `Reporte nuevo: ${d.motivo} (${d.tipo})`,
-        texto: `Llegó un reporte (${d.motivo}) sobre ${d.tipo === 'resena' ? 'una reseña' : d.tipo === 'respuesta_resena' ? 'una respuesta de restaurante' : 'un mensaje del chat'}. Revísalo en el superadmin → Reportes.`,
+        texto: `Llegó un reporte (${d.motivo}) sobre ${d.tipo === 'resena' ? 'una reseña' : d.tipo === 'respuesta_resena' ? 'una respuesta de restaurante' : d.tipo === 'mensaje_flex' ? 'un mensaje del chat de un paquete de Flex' : 'un mensaje del chat'}. Revísalo en el superadmin → Reportes.`,
         idioma: 'es',
       }),
     );
@@ -405,10 +452,15 @@ export const AVISO_NORMAS = (i: Idioma) =>
           'Algo que escribiste en Divoox no sigue nuestras normas. Mantén los mensajes y las reseñas con respeto. Si se repite, la cuenta puede quedar suspendida.',
       };
 
-/** Lo de la ciudad y el servicio de quien mira (C-PERMISOS-FINOS), puesto en la consulta. */
+/**
+ * Lo de la ciudad y el servicio de quien mira (C-PERMISOS-FINOS), puesto en la consulta. Con el
+ * alcance total no se filtra nada. Los paquetes de Flex no son de una ciudad ni de un servicio de la
+ * zona: los ve solo quien tiene el alcance total (C-FLEX-MODERACION).
+ */
 function alcanceReportes(acceso: ReturnType<typeof accesoDe>) {
   const p = alcanceObjetoSql(acceso, 'pedido', 'r.objeto_id');
   const v = alcanceObjetoSql(acceso, 'viaje', 'r.objeto_id');
+  if (!p.sql && !v.sql) return { sql: '', valores: [] as unknown[] };
   return {
     sql: ` AND ((r.objeto = 'pedido'${p.sql}) OR (r.objeto = 'viaje'${v.sql}))`,
     valores: [...p.valores, ...v.valores],
@@ -482,13 +534,19 @@ moderacion.post('/admin/reportes/:id/accion', async (c) => {
       id: string;
       tipo: TipoContenido;
       ref: string;
-      objeto: 'pedido' | 'viaje';
+      objeto: ObjetoReporte;
       objeto_id: string;
       autor_id: string | null;
     }>();
-  // Fuera de su ciudad o servicio responde igual que si no existiera (C-PERMISOS-FINOS).
-  if (!r || (await objetoFueraDeAlcance(db, accesoDe(c), r.objeto, r.objeto_id)))
-    throw new ErrorDatos('Ese reporte no existe.', undefined, 404);
+  // Fuera de su ciudad o servicio responde igual que si no existiera (C-PERMISOS-FINOS). Un paquete
+  // de Flex solo lo maneja quien tiene el alcance total (la bandeja tampoco se lo muestra a otros).
+  const acceso = accesoDe(c);
+  const fuera = !r
+    ? true
+    : r.objeto === 'paquete'
+      ? Boolean(alcanceObjetoSql(acceso, 'pedido', 'x').sql)
+      : await objetoFueraDeAlcance(db, acceso, r.objeto, r.objeto_id);
+  if (!r || fuera) throw new ErrorDatos('Ese reporte no existe.', undefined, 404);
   const ocultar = db
     .prepare('INSERT OR REPLACE INTO contenido_oculto (tipo, ref, motivo, por) VALUES (?, ?, ?, ?)')
     .bind(r.tipo, r.ref, d.nota || d.accion, admin.id);

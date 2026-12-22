@@ -27,7 +27,8 @@ export type Persona = {
   correo: string | null;
   telefono: string | null;
   nombre: string;
-  idioma: IdiomaCamila;
+  /** C-CAMILA-CHINO: 'zh' si escribe en chino (los textos fijos salen en inglés y se pasan al chino). */
+  idioma: IdiomaCamila | 'zh';
   pais: string;
   zona_id: string | null;
   resumen: string;
@@ -435,6 +436,12 @@ export function sentenciasBorrarDeCamila(
       .prepare(`DELETE FROM ${tabla} WHERE ${columna} IN (${mias})`)
       .bind(usuarioId, correo, canonico, tel);
   return [
+    // Elimina las referencias privadas también en bases que no ejecuten la cascada.
+    db
+      .prepare(
+        `DELETE FROM soporte_medios_wa WHERE mensaje_id IN (SELECT id FROM camila_mensajes WHERE persona_id IN (${mias}))`,
+      )
+      .bind(usuarioId, correo, canonico, tel),
     de('camila_mensajes'),
     // C-CAMILA-CIERRE-ROBOT: la marca de aviso y cierre de sus casos (antes que los casos).
     db

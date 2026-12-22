@@ -698,6 +698,15 @@ function MiRutaContenido({
         {avisoError}
         {avisoCola}
         {elegida === 'historial' ? <Text style={{ color: GRIS }}>{t.historialAyuda}</Text> : null}
+        {elegida === 'proximas' ? (
+          <BloquesDisponibles
+            {...{ api, t, idioma }}
+            alTomar={(id) => {
+              void cargarLista();
+              abrir(id);
+            }}
+          />
+        ) : null}
         {lista === null ? null : filas.length === 0 ? (
           <Text style={{ color: GRIS }}>
             {elegida === 'actual'
@@ -1300,6 +1309,116 @@ function Recuadro() {
 }
 
 /** Tarjeta de una ruta en «Mis rutas». */
+type BloqueAbierto = {
+  rutaId: string;
+  empresa: string;
+  nombre: string;
+  bloqueDesde: string;
+  bloqueHasta: string;
+  pagoBloque: number;
+  moneda: string;
+  centro: string;
+  ciudad: string;
+  km: number;
+  /** País de la empresa: millas en EE. UU., kilómetros en el resto (C-OFERTA-EN-MILLAS). */
+  pais?: string | null;
+  paradas: number;
+  paquetes: number;
+};
+
+/**
+ * C-FLEX-BLOQUES-ABIERTOS (21 dic 2026): los bloques abiertos de las empresas cerca del conductor de
+ * moto, como la pestaña de ofertas de Amazon Flex. El primero que toma uno se lo lleva.
+ */
+function BloquesDisponibles({
+  api,
+  t,
+  idioma,
+  alTomar,
+}: {
+  api: Api;
+  t: Textos;
+  idioma: Idioma;
+  alTomar: (rutaId: string) => void;
+}) {
+  const [datos, setDatos] = useState<{ bloques: BloqueAbierto[]; motivo: string | null } | null>(
+    null,
+  );
+  const [tomando, setTomando] = useState<string | null>(null);
+  const [error, setError] = useState('');
+  const cargar = useCallback(
+    () =>
+      api
+        .pedir<{ bloques: BloqueAbierto[]; motivo: string | null }>(
+          'GET',
+          '/datos/v1/flex/conductor/bloques',
+        )
+        .then(setDatos)
+        .catch(() => setDatos({ bloques: [], motivo: null })),
+    [api],
+  );
+  useEffect(() => {
+    void cargar();
+  }, [cargar]);
+  if (!datos) return null;
+  async function tomar(id: string) {
+    setError('');
+    setTomando(id);
+    try {
+      await api.pedir(
+        'POST',
+        `/datos/v1/flex/conductor/bloques/${id}/tomar`,
+        {},
+        {
+          cabeceras: { 'idempotency-key': nuevoId() },
+        },
+      );
+      alTomar(id);
+    } catch (x) {
+      setError(x instanceof ErrorApi ? x.message : String(x));
+      void cargar();
+    } finally {
+      setTomando(null);
+    }
+  }
+  return (
+    <View testID="bloques-disponibles" style={{ gap: 10 }}>
+      <Text style={{ fontSize: 20, fontWeight: '800', color: TEXTO }}>{t.bloquesTitulo}</Text>
+      <Text style={{ color: GRIS }}>
+        {datos.motivo === 'sin_moto'
+          ? t.bloquesSinMoto
+          : datos.motivo === 'sin_ubicacion'
+            ? t.bloquesSinUbicacion
+            : datos.bloques.length
+              ? t.bloquesAyuda
+              : t.bloquesNinguno}
+      </Text>
+      {error ? (
+        <Text style={e.error} accessibilityRole="alert">
+          {error}
+        </Text>
+      ) : null}
+      {datos.bloques.map((b) => (
+        <View key={b.rutaId} style={[tarjeta, { gap: 10 }]}>
+          <Text style={{ fontWeight: '800', fontSize: 18, color: TEXTO }}>
+            {b.nombre || b.empresa}
+          </Text>
+          <Text style={{ color: GRIS }}>{t.resumenCorto(b.paquetes, b.paradas)}</Text>
+          <Text style={{ color: GRIS }}>
+            {t.bloqueCentro(`${b.centro}, ${b.ciudad}`, textoDistancia(b.km, idioma, b.pais))}
+          </Text>
+          <DatosBloque t={t} idioma={idioma} r={b} />
+          <Boton
+            logistica
+            texto={tomando === b.rutaId ? t.tomandoBloque : t.tomarBloque}
+            alTocar={() => void tomar(b.rutaId)}
+          />
+        </View>
+      ))}
+    </View>
+  );
+}
+
 function TarjetaRuta({
   t,
   idioma,

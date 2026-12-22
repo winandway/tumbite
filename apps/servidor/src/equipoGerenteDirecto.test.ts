@@ -90,9 +90,14 @@ describe('C-EQUIPO-GERENTE-DIRECTO: al equipo del Gerente de Zona se entra direc
       .bind(viejo.id, equipoId)
       .run();
     const esquema = readFileSync(join(__dirname, '..', '..', '..', 'schema.sql'), 'utf8');
-    const bloque = esquema.slice(esquema.indexOf('-- C-EQUIPO-GERENTE-DIRECTO'));
-    const sql = sentencias(bloque);
-    expect(sql.length).toBe(2);
+    const inicio = esquema.indexOf('-- C-EQUIPO-GERENTE-DIRECTO');
+    const fin = esquema.indexOf('-- FIN C-EQUIPO-GERENTE-DIRECTO');
+    expect(inicio).toBeGreaterThanOrEqual(0);
+    expect(fin).toBeGreaterThan(inicio);
+    const sql = sentencias(esquema.slice(inicio, fin));
+    expect(sql).toHaveLength(2);
+    expect(sql[0]).toMatch(/^INSERT OR IGNORE INTO miembros_equipo\b/i);
+    expect(sql[1]).toMatch(/^UPDATE pedidos_linea\b/i);
     for (let vuelta = 0; vuelta < 2; vuelta++) for (const s of sql) await m.DB.prepare(s).run();
     const miembro = await m.DB.prepare('SELECT equipo_id FROM miembros_equipo WHERE usuario_id = ?')
       .bind(viejo.id)

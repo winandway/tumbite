@@ -304,7 +304,12 @@ export function sugerenciaDeLugar(
   l: LugarCiudad,
   ciudad: { nombre: string; zonaHoraria: string },
   noche: Map<string, TarifaNoche>,
-  op: { idioma: 'es' | 'en'; donde?: { lat: number; lng: number } | null; ahora?: Date },
+  op: {
+    porcentaje?: number;
+    idioma: 'es' | 'en';
+    donde?: { lat: number; lng: number } | null;
+    ahora?: Date;
+  },
 ) {
   const t = TEXTOS[op.idioma];
   const p = l.precio;
@@ -336,8 +341,18 @@ export function sugerenciaDeLugar(
           redondeo: tarifa.redondeo,
         })
       : 0;
-    monto = propio != null && propio > p.monto ? propio : p.monto + recargo;
-    const marca = monto > p.monto ? (franja === 'madrugada' ? t.madrugada : t.noche) : null;
+    monto = op.porcentaje
+      ? p.monto + Math.round((p.monto * op.porcentaje) / 100)
+      : propio != null && propio > p.monto
+        ? propio
+        : p.monto + recargo;
+    const marca = op.porcentaje
+      ? `+${op.porcentaje}%`
+      : monto > p.monto
+        ? franja === 'madrugada'
+          ? t.madrugada
+          : t.noche
+        : null;
     detalle = `${detalle}${p.servicio === 'moto' ? t.moto : ''}: ${formatearMonto(monto, p.moneda, op.idioma)}${marca ? ` (${marca})` : ''}`;
   }
   return {

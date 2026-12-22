@@ -43,6 +43,16 @@ export function opcionesDeLlamada(l: LlamadaAppDelViaje | null | undefined): Opc
 }
 
 /**
+ * C-LLAMAR-UN-TOQUE (22 dic 2026, capturas de Richard): el teléfono redondo del mapa de Driver hace lo
+ * mismo que el botón «Llamar» de la hoja. Con varias formas abre la lista; con solo la llamada por la
+ * app, llama; sin ninguna, nada (la pantalla abre la hoja como antes).
+ */
+export function accionAlTocarLlamar(opciones: readonly OpcionLlamada[]): 'lista' | 'app' | null {
+  if (opciones.length > 1) return 'lista';
+  return opciones[0] === 'app' ? 'app' : opciones.length ? 'lista' : null;
+}
+
+/**
  * C-LLAMAR-OPCIONES: el chat de WhatsApp con ese celular (wa.me, el enlace oficial). WhatsApp no deja
  * que otra app empiece la llamada: abre el chat y ahí se toca el teléfono.
  */

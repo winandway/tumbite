@@ -671,6 +671,7 @@ export const TEXTOS_MIS_VIAJES = {
       precioZona: 'Precio de la zona',
       // C-RECARGO-NOCHE: lo que sumó la tarifa nocturna.
       recargoNoche: 'Tarifa nocturna',
+      recargoEspecial: 'Tarifa especial',
       tarifaServicio: 'Tarifa de servicio de Divoox',
     } as Record<string, string>,
     total: 'Total',
@@ -772,6 +773,7 @@ export const TEXTOS_MIS_VIAJES = {
       redondeo: 'Rounding',
       precioZona: 'Local fixed price',
       recargoNoche: 'Night fare',
+      recargoEspecial: 'Special fare',
       tarifaServicio: 'Divoox service fee',
     } as Record<string, string>,
     total: 'Total',

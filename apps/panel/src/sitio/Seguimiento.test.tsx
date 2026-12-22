@@ -54,6 +54,25 @@ describe('C-FLEX-SEGUIMIENTO-PLUS · página pública', () => {
     expect(screen.queryByText(/Won’t be home/)).toBeNull();
   });
 
+  it('C-FLEX-ETAPAS-INTERNACIONALES: las etapas internacionales salen con su nombre; la foto del producto no', async () => {
+    servidor({
+      codigo: 'DVXABCDEFGHJK',
+      estado: 'creado',
+      final: false,
+      eventos: [
+        { tipo: 'creado', creadoEn: '2026-12-01 10:00:00' },
+        { tipo: 'origen_recibido', creadoEn: '2026-12-02 10:00:00' },
+        { tipo: 'foto_producto', creadoEn: '2026-12-02 11:00:00' },
+        { tipo: 'aduana_entrada', creadoEn: '2026-12-20 10:00:00' },
+      ],
+      entrega: null,
+    });
+    render(<Seguimiento codigo="DVXABCDEFGHJK" idioma="en" />);
+    expect(await screen.findByText('Received in the country of origin')).toBeInTheDocument();
+    expect(screen.getByText('In customs')).toBeInTheDocument();
+    expect(screen.queryByText(/foto_producto|Product photo/)).toBeNull();
+  });
+
   it('las teselas rodean el punto: el del centro contiene la posición', () => {
     const { teselas, punto } = teselasOsm(42.48, -83.476, 15);
     expect(teselas).toHaveLength(9);

@@ -14,6 +14,8 @@ const SOPORTE = [
   'camila',
   'clientes',
   'restaurantes',
+  // C-FLEX-ALTA-POR-EQUIPO: crear la cuenta de una empresa de Flex y entregarle la propiedad, como los comercios.
+  'flex',
   'repartidores',
   // C-PRUEBA-TIMBRE: probar el timbre de una ciudad (una oferta de prueba a sus conductores) es de soporte.
   'prueba-timbre',

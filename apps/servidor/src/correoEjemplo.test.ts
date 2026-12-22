@@ -25,6 +25,8 @@ describe('correo de muestra en el idioma de la persona', () => {
   it('ningún formulario lo escribe a mano en español', () => {
     const malos = [
       'apps/panel/src',
+      // C-DOMINIO-DIVISIONES: el panel de empresas de Divoox Flex vive aparte.
+      'apps/flex/src',
       'apps/cliente/src',
       'apps/repartidor/src',
       'apps/restaurante/src',
@@ -40,6 +42,8 @@ describe('inglés de Estados Unidos', () => {
   it('se escribe «canceled» (una sola ele), nunca «cancelled», salvo en la dirección vieja de pago', () => {
     const malos = [
       'apps/panel/src',
+      // C-DOMINIO-DIVISIONES: el panel de empresas de Divoox Flex vive aparte.
+      'apps/flex/src',
       'apps/cliente/src',
       'apps/repartidor/src',
       'apps/restaurante/src',

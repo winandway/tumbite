@@ -1,6 +1,7 @@
 import { MENSAJES_EN_EQUIPO } from './mensajesEnEquipo';
 import { MENSAJES_EN_LINEAS } from './mensajesEnLineas';
 import { MENSAJES_EN_CLASIFICAR } from './mensajesEnClasificar';
+import { MENSAJES_EN_FLEX_CHINA } from './mensajesEnFlexChina';
 import { MENSAJES_EN_REGALOS } from './mensajesEnRegalos';
 import { MENSAJES_EN_SALDO_CLIENTE } from './mensajesEnSaldoCliente';
 import { MENSAJES_EN_AGENTES } from './mensajesEnAgentes';
@@ -96,6 +97,31 @@ export const MENSAJES_EN = new Map<string, string>([
   [
     'Solo puedes deshacer tus propias listas de recorridos.',
     'You can only undo your own route lists.',
+  ],
+  ['Archivo no encontrado.', 'File not found.'],
+  ['Intenta de nuevo en unos minutos.', 'Try again in a few minutes.'],
+  ['Archivo no disponible.', 'File unavailable.'],
+  ['Formato no compatible.', 'Unsupported file format.'],
+  ['La programación de aumentos está desactivada.', 'Scheduling fare increases is disabled.'],
+  ['Se requiere acceso nacional.', 'National access is required.'],
+  ['No tienes zonas activas.', 'You have no active zones.'],
+  [
+    'Hora local inexistente. Elige otra hora.',
+    'That local time does not exist. Choose another time.',
+  ],
+  ['Revisa el alcance de la tarifa.', 'Check which areas the fare covers.'],
+  [
+    'Revisa el inicio y el fin en la hora local de cada ciudad.',
+    'Check the start and end times in each city’s local time.',
+  ],
+  [
+    'Ya existe una tarifa especial en ese horario. Revisa las fechas.',
+    'A special fare already covers that time. Check the dates.',
+  ],
+  ['Tarifa no disponible para cancelar.', 'This fare cannot be canceled.'],
+  [
+    'Cambió la tarifa especial. Vuelve a cotizar el viaje.',
+    'The special fare changed. Get a new quote for the ride.',
   ],
   ['Esa carga ya se deshizo.', 'That list was already undone.'],
   [
@@ -612,6 +638,7 @@ export const MENSAJES_EN = new Map<string, string>([
   ...MENSAJES_EN_SALDO_CLIENTE,
   ...MENSAJES_EN_LINEAS,
   ...MENSAJES_EN_CLASIFICAR,
+  ...MENSAJES_EN_FLEX_CHINA,
   ...MENSAJES_EN_AGENTES,
   ...MENSAJES_EN_RETIROS_PAGO_MOVIL,
   ...MENSAJES_EN_CREDITO,
@@ -3073,6 +3100,10 @@ export const MENSAJES_EN = new Map<string, string>([
   [
     'Hay envíos que se retiran en un punto: no van en una ruta a domicilio.',
     'Some shipments are picked up at a point: they don’t go on a delivery route.',
+  ],
+  [
+    'Hay envíos en traslado entre centros: salen a ruta cuando se reciban en el centro de llegada.',
+    'Some shipments are being transferred between hubs: they can go on a route once the destination hub receives them.',
   ],
   [
     'Este envío se entrega a domicilio, no en un punto.',

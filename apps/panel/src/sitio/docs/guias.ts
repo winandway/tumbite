@@ -3790,6 +3790,7 @@ const es: SeccionDocs[] = [
           'Si eres Gerente de Zona, guardas los precios fijos de tu ciudad en Divoox. Los precios razonables se aplican al momento en la app; los demás los revisa Divoox.',
         explicacion: [
           'El tabulador son los precios fijos de moto y de carro desde la salida de tu ciudad hasta cada sector. Lo encuentras en el panel web de Divoox, en «Tabulador de mi zona». Pueden acceder el Gerente de Zona y el Fleet Partner autorizado para esa ciudad. El permiso de Fleet Partner solo permite gestionar precios por recorrido. Las encuestas y la tarifa general siguen a cargo de la gerencia.',
+          'Si eres Gerente de Zona, abre «Tarifas especiales» para simular precios y consultar el historial. Solo si la programación está habilitada puedes fijar un aumento del 1 al 100 % en tu ciudad. Elige el inicio o marca «Empezar ahora», indica el fin en hora local y simula un precio antes de confirmar. El aumento sustituye los recargos nocturnos, de madrugada y por demanda. En el historial puedes cancelar tu programación o volver al precio normal. Solo la administración puede cancelar una tarifa nacional.',
           'Escribe el sector y elígelo de la lista: así queda su punto en el mapa. Elige Moto o Carro y escribe el precio. Toca «Guardar precio».',
           'Si el precio queda entre la mitad y el doble de lo que cobra la tarifa de tu ciudad por esa distancia, se aplica al momento y los pasajeros ya lo ven en la app. Si queda fuera de ese rango, Divoox lo revisa.',
           'Si el sector no tiene su punto en el mapa, queda «Por revisar» y no se cobra como precio fijo hasta que se ubique.',
@@ -6127,6 +6128,89 @@ const es: SeccionDocs[] = [
         nota: 'Las comisiones de Divoox Flex se cobran de tu billetera (guía «tu billetera, recargas, comisiones y comprobantes»).',
       },
       {
+        id: 'flex-ship-from-china',
+        titulo: 'Divoox Flex: enviar desde China (u otro país) y repartir en todo el país',
+        resumen:
+          'Imprime en el origen las etiquetas Divoox de toda la carga, arma el manifiesto del contenedor para tu empresa de carga y, cuando llega, recíbelo en el centro escaneando cada paquete. Divoox le pide a cada persona que confirme dónde recibe y lo reparte puerta a puerta.',
+        explicacion: [
+          'Sube la hoja de la carga en «Importar»: hasta 5.000 filas por archivo, con el nombre, el teléfono, la dirección y la referencia de tu sistema. Si la conexión se corta, la carga sigue donde quedó.',
+          'Desde la importación bajas en un clic el PDF de etiquetas térmicas de 4 × 6 pulgadas, una por página, con los títulos en español y en inglés. Las imprime tu bodega de origen y las pega en cada paquete.',
+          'En «Manifiestos» armas la lista de carga del contenedor o del envío aéreo: eliges el centro donde llega, agregas los paquetes de una importación (con su saco o bulto) y bajas el PDF firmado y el CSV para tu empresa de carga.',
+          'Cuando la carga llega, el centro la recibe escaneando cada etiqueta con la pistola lectora o con la cámara. La pantalla dice al instante qué llegó, qué falta y qué sobra.',
+          'Con un toque en «Pedir la ubicación a quienes reciben», cada persona recibe un enlace para marcar en el mapa dónde recibe su paquete, por la app Divoox, por correo y por mensaje de texto. También bajas un CSV con cada enlace para mandarlo por tu WhatsApp. Si lo enciendes, se pide solo cuando cada paquete se recibe en el centro.',
+          'Después, el lote se clasifica en el centro y sale a ruta con los conductores Divoox de cada ciudad.',
+        ],
+        capturas: [
+          {
+            src: '/docs/flex-china-1-es.webp',
+            alt: 'Etiquetas del lote: el botón «PDF térmico 4×6» y las primeras tres etiquetas con su código de barras y su QR.',
+            pie: 'Las etiquetas de toda la importación, listas para la impresora térmica.',
+          },
+          {
+            src: '/docs/flex-china-2-es.webp',
+            alt: 'El manifiesto «Contenedor 12 de enero» con 1.200 paquetes y los botones del PDF, del CSV y de las etiquetas.',
+            pie: 'El manifiesto del contenedor, con su PDF y su CSV para la empresa de carga.',
+          },
+          {
+            src: '/docs/flex-china-3-es.webp',
+            alt: 'La recepción en el centro: un paquete escaneado marcado «Recibido» y la cuenta de recibidos y faltantes.',
+            pie: 'Al llegar, cada etiqueta escaneada se marca recibida.',
+          },
+        ],
+        preguntas: [
+          '¿Cómo envío paquetes desde China con Divoox?',
+          '¿Dónde imprimo las etiquetas térmicas 4×6?',
+          '¿Qué es el manifiesto y para qué lo quiere mi empresa de carga?',
+          '¿Cómo sé qué paquetes faltan cuando llega el contenedor?',
+          '¿Cómo pido a mis clientes que confirmen dónde reciben?',
+        ],
+        pasos: [
+          'Sube la hoja de la carga en «Importar».',
+          'Baja el PDF térmico 4×6 de la importación e imprime las etiquetas en el origen.',
+          'En «Manifiestos», crea el manifiesto, agrega la importación y baja el PDF y el CSV para tu empresa de carga.',
+          'Cuando la carga salga, toca «Marcar … como enviado».',
+          'Al llegar, escanea cada etiqueta en «Recibir en el centro» y toca «Cerrar la recepción de …».',
+          'Toca «Pedir la ubicación a quienes reciben» (o deja el interruptor encendido para que sea automático).',
+        ],
+      },
+      {
+        id: 'flex-open-blocks',
+        titulo: 'Divoox Flex: publicar una ruta como bloque abierto para los conductores Divoox',
+        resumen:
+          'Si no tienes conductores propios en una ciudad, publica la ruta como bloque abierto: los Motodrivers de Divoox cerca de tu centro lo ven en su app con el horario y el pago, y el primero que lo toma queda asignado a la ruta.',
+        explicacion: [
+          'Primero enciende «Bloques abiertos para conductores Divoox» en «Rutas». Viene apagado: solo tu empresa decide si lo usa.',
+          'Abre una ruta en borrador que ya tenga su centro de carga y sus paradas. En «Publicar como bloque abierto» escribe cuándo empieza, cuándo termina (de hora y media a cinco horas) y cuánto pagas por el bloque.',
+          'Los Motodrivers de Divoox con la moto aprobada, a menos de 40 km de tu centro, lo ven en su app en «Mis rutas», pestaña «Próximas», sección «Bloques disponibles», con el horario, el pago, el centro y cuántos paquetes y paradas lleva.',
+          'El primero que toca «Tomar este bloque» se lo lleva: la ruta queda aceptada con su nombre y su moto, y los paquetes quedan asignados. Te llega el aviso de ruta aceptada, igual que cuando la asignas tú.',
+          'Mientras nadie lo toma, puedes retirarlo con «Retirar el bloque» y la ruta vuelve a ser solo tuya.',
+        ],
+        capturas: [
+          {
+            src: '/docs/flex-bloques-1-es.webp',
+            alt: 'La ruta «Zona norte · martes» en borrador con el horario del bloque, de 9:00 a 12:30, y un pago de 35 dólares.',
+            pie: 'Escribe el horario y el pago del bloque, y publícalo.',
+          },
+          {
+            src: '/docs/flex-bloques-2-es.webp',
+            alt: 'El bloque publicado para los conductores Divoox, con el pago y el botón «Retirar el bloque».',
+            pie: 'Publicado: los Motodrivers cerca de tu centro ya lo ven.',
+          },
+        ],
+        preguntas: [
+          '¿Cómo consigo conductores para una ruta si no tengo los míos?',
+          '¿Qué es un bloque abierto en Divoox Flex?',
+          '¿Quién ve mi bloque?',
+          '¿Puedo retirar un bloque que ya publiqué?',
+        ],
+        pasos: [
+          'En «Rutas», enciende «Bloques abiertos para conductores Divoox».',
+          'Abre una ruta en borrador con su centro de carga.',
+          'En «Publicar como bloque abierto», escribe el horario y el pago, y toca «Publicar el bloque para los conductores Divoox».',
+          'Cuando un conductor lo toma, la ruta pasa a aceptada con su nombre.',
+        ],
+      },
+      {
         id: 'flex-sorting',
         titulo: 'Divoox Flex: clasificar el lote en grupos y bolsas',
         resumen:
@@ -6230,7 +6314,7 @@ const es: SeccionDocs[] = [
         id: 'flex-wallet',
         titulo: 'Divoox Flex: tu billetera, recargas, comisiones y comprobantes',
         resumen:
-          'Recargas saldo con tu tarjeta, Divoox descuenta su comisión solo por los paquetes entregados, y ves cada movimiento con su comprobante.',
+          'El software de Divoox Flex es gratis: no hay mensualidades. Recargas saldo con tu tarjeta, Divoox descuenta su comisión solo por los paquetes entregados, y ves cada movimiento con su comprobante.',
         explicacion: [
           'Tu billetera tiene tres cifras: el saldo disponible (lo que puedes usar), lo reservado para rutas (la comisión apartada de las rutas que ya salieron) y el total. Todo sale del registro de movimientos de Divoox: nada se suma ni se resta sin dejar su línea.',
           'Recargar: en «Billetera», «Recargar», eliges un importe sugerido (por ejemplo 10, 20, 50 o 100 dólares) u otro dentro de los límites de tu país, y pagas con tu tarjeta en la misma pantalla. El pago lo procesa Stripe; Divoox nunca ve ni guarda el número de tu tarjeta. El saldo se suma solo cuando Stripe confirma el cobro, una sola vez aunque toques dos veces.',
@@ -6305,10 +6389,10 @@ const es: SeccionDocs[] = [
         titulo:
           'Empieza con Divoox Flex: guía paso a paso para tu empresa, tus conductores y tus clientes',
         resumen:
-          'Divoox Flex es la tecnología para que tu empresa reparta sus paquetes con sus propios conductores y vehículos. Esta guía te lleva del registro a la primera entrega, con las pantallas reales.',
+          'Divoox Flex es la tecnología para que tu empresa reparta sus paquetes: tu empresa pone la logística física (sus centros, sus vehículos y sus conductores) y Divoox pone la tecnología. El software es gratis: Divoox cobra solo por cada paquete entregado. Esta guía te lleva del registro a la primera entrega, con las pantallas reales.',
         explicacion: [
           'Quién usa qué: tu empresa trabaja en el panel web de Divoox Flex (también se abre en la app Divoox, en Envíos → «Bloque de logística»). Tus conductores usan la app Divoox Driver, en «Mi ruta (paquetes)». Quien recibe el paquete no necesita instalar nada: le llegan avisos con un enlace para seguirlo; si quiere, usa la app Divoox en «Mis paquetes».',
-          'Divoox no pone vehículos ni conductores: los pones tú. Sirve igual con camiones, carros o motos (en moto, sobres y cajas pequeñas). Cada vehículo tiene su capacidad y el panel te avisa si una ruta no cabe.',
+          'Divoox no pone vehículos ni conductores: los pones tú (si te faltan en una ciudad, puedes publicar la ruta como bloque abierto para los Motodrivers de Divoox). Sirve igual con camiones, carros o motos (en moto, sobres y cajas pequeñas). Cada vehículo tiene su capacidad y el panel te avisa si una ruta no cabe.',
           '1. Registra tu empresa con sus datos legales reales (número fiscal de tu país, dirección fiscal, representante y teléfono) y tu primer centro de carga: el lugar donde tus conductores recogen los paquetes.',
           '2. En el inicio verás «Primeros pasos»: se marcan solos a medida que avanzas y cada uno tiene su botón.',
           '3. Invita a tus conductores en «Conductores» con su nombre y su celular o correo. Les llega un SMS o un correo con el enlace, y tú también lo ves para mandárselo por WhatsApp. Instalan Divoox Driver, entran con ese mismo celular o correo y aceptan.',
@@ -10743,6 +10827,7 @@ const en: SeccionDocs[] = [
           'If you are a Zone Manager, you save your city fixed prices in Divoox. Reasonable prices go live in the app right away; Divoox reviews the rest.',
         explicacion: [
           'The price list holds the fixed moto and car prices from your city starting point to each area. You find it in the Divoox web dashboard, under “My zone price list.” Zone Managers and authorized Fleet Partners can access it for their city. Fleet Partners can only manage route prices. Surveys and city base rates remain with management.',
+          'If you are a Zone Manager, open “Special fares” to preview prices and view the history. You can schedule a 1–100% increase in your city only when scheduling is enabled. Choose a start time or select “Start now”, enter the local end time and preview a base fare before confirming. This increase replaces nighttime, late-night and demand surcharges. Use the history to cancel your schedule or restore standard pricing. Only administrators can cancel nationwide increases.',
           'Type the area and pick it from the list, so it gets its point on the map. Choose Moto or Car, type the price and tap “Save price.”',
           'If the price is between half and double what your city fare charges for that distance, it goes live right away and riders see it in the app. If it is outside that range, Divoox reviews it.',
           'If the area has no point on the map, it shows “To review” and no fixed price applies until it is placed.',
@@ -13078,6 +13163,89 @@ const en: SeccionDocs[] = [
         nota: 'Divoox Flex commissions are charged from your wallet (see “your wallet, top-ups, commissions and receipts”).',
       },
       {
+        id: 'flex-ship-from-china',
+        titulo: 'Divoox Flex: ship from China (or anywhere) and deliver nationwide',
+        resumen:
+          'Print Divoox labels for the whole load at origin, build the container manifest for your freight forwarder, and when it lands, receive it at the hub by scanning each parcel. Divoox asks each recipient to confirm where they get it and delivers door to door.',
+        explicacion: [
+          'Upload the load’s spreadsheet in “Import”: up to 5,000 rows per file, with the name, phone, address and your system’s reference. If the connection drops, the upload picks up where it left off.',
+          'From the import, download the 4 × 6 inch thermal label PDF in one click, one label per page, with titles in English and Spanish. Your origin warehouse prints them and sticks one on each parcel.',
+          'In “Manifests,” build the packing list for the container or air shipment: choose the hub it arrives at, add the parcels from an import (with their sack or bundle), and download the signed PDF and the CSV for your freight forwarder.',
+          'When the load arrives, the hub receives it by scanning each label with a barcode scanner or the camera. The screen shows right away what arrived, what’s missing and what’s extra.',
+          'One tap on “Ask recipients for their location” sends each person a link to mark on the map where they receive their package, through the Divoox app, email and text message. You can also download a CSV with every link to send over your own WhatsApp. Turn it on and it happens automatically when each parcel is received at the hub.',
+          'Then the batch is sorted at the hub and goes out on routes with Divoox drivers in each city.',
+        ],
+        capturas: [
+          {
+            src: '/docs/flex-china-1-en.webp',
+            alt: 'Batch labels: the “4×6 thermal PDF” button and the first three labels with their barcode and QR code.',
+            pie: 'Labels for the whole import, ready for the thermal printer.',
+          },
+          {
+            src: '/docs/flex-china-2-en.webp',
+            alt: 'The “Container January 12” manifest with 1,200 parcels and the PDF, CSV and label buttons.',
+            pie: 'The container manifest, with its PDF and CSV for the freight forwarder.',
+          },
+          {
+            src: '/docs/flex-china-3-en.webp',
+            alt: 'Receiving at the hub: a scanned parcel marked “Received” and the count of received and missing.',
+            pie: 'On arrival, each scanned label is marked received.',
+          },
+        ],
+        preguntas: [
+          'How do I ship parcels from China with Divoox?',
+          'Where do I print the 4×6 thermal labels?',
+          'What is the manifest and why does my freight forwarder need it?',
+          'How do I know which parcels are missing when the container arrives?',
+          'How do I ask my customers to confirm where they receive?',
+        ],
+        pasos: [
+          'Upload the load’s spreadsheet in “Import.”',
+          'Download the import’s 4×6 thermal PDF and print the labels at origin.',
+          'In “Manifests,” create the manifest, add the import and download the PDF and CSV for your freight forwarder.',
+          'When the load ships, tap “Mark … as shipped.”',
+          'On arrival, scan each label under “Receive at the hub” and tap “Close receiving for ….”',
+          'Tap “Ask recipients for their location” (or leave the switch on so it happens automatically).',
+        ],
+      },
+      {
+        id: 'flex-open-blocks',
+        titulo: 'Divoox Flex: post a route as an open block for Divoox drivers',
+        resumen:
+          'If you have no drivers of your own in a city, post the route as an open block: Divoox Motodrivers near your hub see it in their app with the time window and pay, and the first one to take it is assigned to the route.',
+        explicacion: [
+          'First turn on «Open blocks for Divoox drivers» in «Routes». It comes off: only your business decides whether to use it.',
+          'Open a draft route that already has its hub and stops. Under «Post as an open block», enter when it starts, when it ends (from an hour and a half to five hours) and what you pay for the block.',
+          'Divoox drivers with an approved motorcycle, within 25 miles of your hub, see it in their app under «My routes», tab «Upcoming», section «Available blocks», with the time window, pay, hub and how many packages and stops it has.',
+          'The first one to tap «Take this block» gets it: the route is accepted with their name and motorcycle, and the packages are assigned. You get the route accepted notice, same as when you assign it yourself.',
+          'While nobody has taken it, you can pull it back with «Withdraw the block» and the route is yours alone again.',
+        ],
+        capturas: [
+          {
+            src: '/docs/flex-bloques-1-en.webp',
+            alt: 'The draft route «North side · Tuesday» with the block window, 9:00 AM to 12:30 PM, and a 45 dollar pay.',
+            pie: 'Enter the block window and pay, and post it.',
+          },
+          {
+            src: '/docs/flex-bloques-2-en.webp',
+            alt: 'The block posted for Divoox drivers, with the pay and the «Withdraw the block» button.',
+            pie: 'Posted: Motodrivers near your hub can see it now.',
+          },
+        ],
+        preguntas: [
+          'How do I get drivers for a route if I have none of my own?',
+          'What is an open block in Divoox Flex?',
+          'Who sees my block?',
+          'Can I withdraw a block I already posted?',
+        ],
+        pasos: [
+          'In «Routes», turn on «Open blocks for Divoox drivers».',
+          'Open a draft route with its hub.',
+          'Under «Post as an open block», enter the window and pay, and tap «Post the block for Divoox drivers».',
+          'When a driver takes it, the route becomes accepted with their name.',
+        ],
+      },
+      {
         id: 'flex-sorting',
         titulo: 'Divoox Flex: sort the lot into groups and bags',
         resumen:
@@ -13171,7 +13339,7 @@ const en: SeccionDocs[] = [
         id: 'flex-wallet',
         titulo: 'Divoox Flex: your wallet, top-ups, commissions and receipts',
         resumen:
-          'Top up with your card, Divoox charges its commission only for delivered packages, and you see every movement with its receipt.',
+          'The Divoox Flex software is free: there are no monthly fees. Top up with your card, Divoox charges its commission only for delivered packages, and you see every movement with its receipt.',
         explicacion: [
           'Your wallet shows three figures: the available balance (what you can use), the amount reserved for routes (the commission set aside for routes already out) and the total. Everything comes from Divoox’s activity record: nothing is added or subtracted without its own line.',
           'Top up: in “Wallet”, “Top up”, pick a suggested amount (for example 10, 20, 50 or 100 dollars) or another within your country’s limits, and pay with your card on the same screen. Payments are processed by Stripe; Divoox never sees or stores your card number. The balance is added only when Stripe confirms the charge, just once even if you tap twice.',
@@ -13246,10 +13414,10 @@ const en: SeccionDocs[] = [
         titulo:
           'Get started with Divoox Flex: a step-by-step guide for your company, your drivers and your customers',
         resumen:
-          'Divoox Flex is the technology for your company to deliver its packages with its own drivers and vehicles. This guide takes you from sign-up to the first delivery, with the real screens.',
+          'Divoox Flex is the technology for your company to deliver its packages: your company runs the physical logistics (its hubs, vehicles and drivers) and Divoox provides the technology. The software is free: Divoox only charges for each delivered package. This guide takes you from sign-up to the first delivery, with the real screens.',
         explicacion: [
           'Who uses what: your company works in the Divoox Flex web dashboard (it also opens in the Divoox app, under Delivery → “Logistics block”). Your drivers use the Divoox Driver app, under “My route (packages)”. Recipients don’t need to install anything: they get alerts with a link to follow the package; if they want, they use the Divoox app under “My packages”.',
-          'Divoox doesn’t provide vehicles or drivers: you do. It works the same with trucks, cars or motorcycles (by motorcycle, envelopes and small boxes). Each vehicle has its capacity and the dashboard warns you if a route won’t fit.',
+          'Divoox doesn’t provide vehicles or drivers: you do (if you’re short in a city, you can post the route as an open block for Divoox Motodrivers). It works the same with trucks, cars or motorcycles (by motorcycle, envelopes and small boxes). Each vehicle has its capacity and the dashboard warns you if a route won’t fit.',
           '1. Register your company with its real legal details (your country’s tax ID, registered address, legal representative and phone) and your first loading hub: the place where your drivers pick up the packages.',
           '2. On the home screen you’ll see “Getting started”: steps check off on their own as you go, and each one has its button.',
           '3. Invite your drivers in “Drivers” with their name and phone or email. They get a text or email with the link, and you see it too so you can send it by WhatsApp. They install Divoox Driver, sign in with that same phone or email and accept.',

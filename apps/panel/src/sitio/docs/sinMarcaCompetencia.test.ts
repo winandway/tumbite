@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { DOCS } from './guias';
+import { DOCS_ZH } from './guiasFlexZh';
 
 /**
  * C-SIN-MARCA-COMPETENCIA (22 nov 2026, Richard vía Gerencia) — todos los países. La marca de motos
@@ -45,6 +46,7 @@ describe('C-SIN-MARCA-COMPETENCIA', () => {
 
   it('ninguna guía pública nombra la marca', () => {
     expect(MARCA_VETADA.test(llano(JSON.stringify(DOCS)))).toBe(false);
+    expect(MARCA_VETADA.test(llano(JSON.stringify(DOCS_ZH)))).toBe(false);
   });
 
   it('ningún archivo de texto del repositorio nombra la marca ni sus modelos', () => {

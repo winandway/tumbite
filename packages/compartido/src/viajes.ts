@@ -261,6 +261,7 @@ export type DesgloseViaje = {
    * básicos. Sin estos campos: viaje de día o ciudad sin recargo.
    */
   recargoNoche?: number;
+  especial?: { id: string; porcentaje: number; monto: number };
   recargoNochePb?: number;
   /**
    * C-TARIFA-MADRUGADA: la franja con que se cotizó cuando la madrugada cuenta en el viaje (la ciudad
