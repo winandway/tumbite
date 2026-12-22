@@ -170,6 +170,76 @@ export function camaraDesviada(headingCamara: number, rumbo: number): boolean {
 }
 
 /**
+ * C-MAPA-COMO-GOOGLE (22 dic 2026, Richard tras manejar en Novi: «el mapa hace zoom, se estira,
+ * alarga… Google lo hace»). El zoom de manejo, como un navegador: de cerca en recta y despacio, más
+ * lejos cuanto más rápido (se ve lo que viene) y otra vez de cerca antes de cada giro y al llegar.
+ * Valores de la ficha docs/investigaciones-rea/2026-12-22-mapa-de-manejo-como-google.md.
+ */
+export const ZOOM_RECTA_DESPACIO = 17.5;
+export const ZOOM_CIUDAD = 17;
+export const ZOOM_RAPIDO = 16;
+export const ZOOM_AUTOPISTA = 15.5;
+export const ZOOM_ANTES_DEL_GIRO = 18;
+export const ZOOM_LLEGANDO_CERCA = 18.5;
+/** A menos de esto del giro (o del punto), el mapa se acerca. */
+export const METROS_ANTES_DEL_GIRO = 150;
+/** A menos de esto del punto, todavía más cerca. */
+export const METROS_LLEGANDO_CERCA = 60;
+
+export function zoomDeManejo(o: {
+  /** m/s del GPS (null sin dato). */
+  velocidad: number | null | undefined;
+  metrosAlGiro: number | null | undefined;
+  metrosAlPunto: number | null | undefined;
+}): number {
+  const alPunto = o.metrosAlPunto ?? Infinity;
+  if (alPunto <= METROS_LLEGANDO_CERCA) return ZOOM_LLEGANDO_CERCA;
+  if (alPunto <= METROS_ANTES_DEL_GIRO || (o.metrosAlGiro ?? Infinity) <= METROS_ANTES_DEL_GIRO)
+    return ZOOM_ANTES_DEL_GIRO;
+  const kmh = (o.velocidad ?? 0) * 3.6;
+  if (kmh >= 85) return ZOOM_AUTOPISTA;
+  if (kmh >= 60) return ZOOM_RAPIDO;
+  if (kmh >= 35) return ZOOM_CIUDAD;
+  return ZOOM_RECTA_DESPACIO;
+}
+
+/** Menos que esto de diferencia no mueve el zoom (sin temblor entre lecturas). */
+export const ZOOM_MINIMO_CAMBIO = 0.5;
+/** Lo más que cambia el zoom en una lectura: se acerca o se aleja de a poco, nunca de golpe. */
+export const ZOOM_PASO_MAXIMO = 0.75;
+
+export function suavizarZoom(actual: number | null, objetivo: number): number {
+  if (actual == null) return objetivo;
+  const d = objetivo - actual;
+  if (Math.abs(d) < ZOOM_MINIMO_CAMBIO) return actual;
+  return actual + Math.sign(d) * Math.min(Math.abs(d), ZOOM_PASO_MAXIMO);
+}
+
+/** Grados de inclinación por debajo de los que la cámara se cuenta «plana». */
+export const GRADOS_CAMARA_PLANA = 15;
+/** Diferencia de zoom desde la que la cámara se cuenta «lejos de su sitio». */
+export const ZOOM_CAMARA_DESVIADA = 1;
+
+/**
+ * C-MAPA-COMO-GOOGLE: en los videos de Novi la cámara quedaba plana y lejos aunque se le pedía
+ * inclinada y de cerca. Se mira todo lo que dejó el mapa (rumbo, inclinación y zoom) y, si quedó fuera
+ * de su sitio, se vuelve a poner. Google baja la inclinación máxima de lejos: unos grados menos no
+ * cuentan.
+ */
+export function camaraFueraDeLugar(
+  c: { heading: number; pitch: number; zoom?: number | null },
+  quiere: { rumbo: number; inclinacion: number; zoom: number },
+): boolean {
+  if (camaraDesviada(c.heading, quiere.rumbo)) return true;
+  if (Number.isFinite(c.pitch) && c.pitch < quiere.inclinacion - GRADOS_CAMARA_PLANA) return true;
+  return (
+    c.zoom != null &&
+    Number.isFinite(c.zoom) &&
+    Math.abs(c.zoom - quiere.zoom) > ZOOM_CAMARA_DESVIADA
+  );
+}
+
+/**
  * C-MAPA-CUADRA-AL-ACEPTAR: en Android el primer giro de la cámara se pierde mientras el mapa termina
  * de cargar y de poner sus márgenes. Quieto, nada lo repetía y el mapa quedaba con el norte arriba y
  * la línea por detrás del carro. Se repite a estos milisegundos de tener el mapa (y de cambiar los

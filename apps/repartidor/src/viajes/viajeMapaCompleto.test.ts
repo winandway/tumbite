@@ -37,7 +37,10 @@ describe('C-VIAJE-MAPA-COMPLETO · la pantalla del viaje es el mapa', () => {
     expect(mapa).toMatch(
       /animateCamera\(\s*\{\s*center: \{ latitude: lat, longitude: lng \},\s*heading: rumbo/,
     );
-    expect(mapa).toContain('metrosAlPunto <= METROS_ZOOM_LLEGANDO');
+    // C-MAPA-COMO-GOOGLE (22 dic 2026): se acerca al llegar y antes de cada giro (zoomDeManejo).
+    expect(mapa).toMatch(
+      /zoomDeManejo\(\{ velocidad: curso\?\.velocidad, metrosAlGiro: giro, metrosAlPunto \}\)/,
+    );
     expect(mapa).toContain('onPanDrag={soltar}');
     // C-MAPA-VUELVE-A-SEGUIR: cada toque se anota (el mapa vuelve solo a los segundos).
     expect(viaje).toMatch(

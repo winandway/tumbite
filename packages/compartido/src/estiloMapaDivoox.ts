@@ -249,8 +249,29 @@ export const estiloMapaManejoDe = (tema: TemaMapa): ReglaEstiloMapa[] =>
           elementType: 'labels.text.fill',
           stylers: [{ color: PALETA_MAPA_NOCHE.textoFuerte }],
         },
+        ...VIAS_DE_NOCHE_AL_MANEJAR,
       ]
     : [];
+
+/**
+ * C-MAPA-COMO-GOOGLE (22 dic 2026, Richard en Novi: «marca una sola raya negra… ¿por qué no marca las
+ * 4 vías?»). De noche, al manejar, cada nivel de vía con su tono (autopista más clara que la avenida,
+ * y la avenida más que la calle), con su borde oscuro y sus nombres legibles: se ve el ancho de cada
+ * calle como en el modo noche de Google Maps. Grises neutros (sin colores de marca en el mapa base).
+ */
+export const VIAS_DE_NOCHE_AL_MANEJAR: ReglaEstiloMapa[] = [
+  { featureType: 'road.local', elementType: 'geometry.fill', stylers: [{ color: '#3A3D44' }] },
+  { featureType: 'road.arterial', elementType: 'geometry.fill', stylers: [{ color: '#575B65' }] },
+  { featureType: 'road.highway', elementType: 'geometry.fill', stylers: [{ color: '#767B86' }] },
+  { featureType: 'road', elementType: 'geometry.stroke', stylers: [{ color: '#101113' }] },
+  { featureType: 'road', elementType: 'labels.text.fill', stylers: [{ color: '#B4B8C0' }] },
+  { featureType: 'road', elementType: 'labels.text.stroke', stylers: [{ color: '#141416' }] },
+  {
+    featureType: 'landscape.man_made',
+    elementType: 'geometry',
+    stylers: [{ color: '#202227' }],
+  },
+];
 
 /** El color de fondo mientras el mapa carga (el de la tierra del tema). */
 export const fondoMapaDe = (tema: TemaMapa): string =>

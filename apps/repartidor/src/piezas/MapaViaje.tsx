@@ -12,15 +12,13 @@ import {
   recortarRuta,
   rumboDelConductor,
   hayQueRecalcularRumbo,
-  camaraDesviada,
+  camaraFueraDeLugar,
   MAX_CORRECCIONES_CAMARA,
   MS_REPETIR_CAMARA,
+  proximaManiobra,
+  suavizarZoom,
+  zoomDeManejo,
 } from '../viajes/navegacionLogica';
-
-/** Zoom al acercarse al punto (igual en la recogida y en el destino). */
-export const ZOOM_LLEGANDO = 17.6;
-/** A menos de esto del punto, el mapa se acerca (un solo escalón: nunca hasta un color plano). */
-export const METROS_ZOOM_LLEGANDO = 250;
 
 /**
  * Ancho de la línea por donde va (C-MAPA-SIGUE-AL-CONDUCTOR: Richard, «sigo viendo la misma rayita
@@ -101,10 +99,22 @@ export function MapaViaje({
   );
 
   // Hacia dónde mira: su movimiento; quieto, la línea que sigue. Se calcula al cambiar la lectura.
-  const [nav, setNav] = useState<{ p: Punto | null; ruta: unknown; rumbo: number }>({
+  // C-MAPA-COMO-GOOGLE: el zoom también se calcula con cada lectura (de cerca antes del giro y al
+  // llegar; más lejos en recta y rápido), y cambia de a poco.
+  const giro = useMemo(() => {
+    const m = proximaManiobra(restante);
+    return m && (m.tipo === 'izquierda' || m.tipo === 'derecha') ? m.metros : null;
+  }, [restante]);
+  const [nav, setNav] = useState<{
+    p: Punto | null;
+    ruta: unknown;
+    rumbo: number;
+    zoom: number | null;
+  }>({
     p: null,
     ruta: null,
     rumbo: 0,
+    zoom: null,
   });
   // C-MAPA-CUADRA-AL-ACEPTAR: también al llegar la línea, aunque el conductor esté quieto.
   if (yo && hayQueRecalcularRumbo(nav, yo, ruta))
@@ -119,6 +129,10 @@ export function MapaViaje({
         rumboGps: curso?.rumbo,
         velocidad: curso?.velocidad,
       }),
+      zoom: suavizarZoom(
+        nav.zoom,
+        zoomDeManejo({ velocidad: curso?.velocidad, metrosAlGiro: giro, metrosAlPunto }),
+      ),
     });
   const rumbo = nav.rumbo;
   const lat = yo?.lat;
@@ -129,8 +143,7 @@ export function MapaViaje({
     () => lugarDelConductor({ alto, arriba: margen.arriba, abajo: margen.abajo }),
     [alto, margen.arriba, margen.abajo],
   );
-  const cerca = metrosAlPunto != null && metrosAlPunto <= METROS_ZOOM_LLEGANDO;
-  const zoom = cerca ? ZOOM_LLEGANDO : ZOOM_MANEJANDO;
+  const zoom = nav.zoom ?? ZOOM_MANEJANDO;
   // C-MAPA-CUADRA-AL-ACEPTAR: el primer giro se pierde mientras el mapa carga; se repite dos veces.
   const [repetirCamara, setRepetirCamara] = useState(0);
   useEffect(() => {
@@ -161,10 +174,16 @@ export function MapaViaje({
         .then((c) => {
           if (!vivo) return;
           setCamaraVista(c.heading);
-          if (camaraDesviada(c.heading, rumbo) && correcciones.current < MAX_CORRECCIONES_CAMARA) {
+          // C-MAPA-COMO-GOOGLE: no solo el giro; también si quedó plana o en otro zoom (los videos
+          // de Novi: plana y lejos).
+          const fuera = camaraFueraDeLugar(
+            { heading: c.heading, pitch: c.pitch, zoom: c.zoom },
+            { rumbo, inclinacion: INCLINACION_MANEJANDO, zoom },
+          );
+          if (fuera && correcciones.current < MAX_CORRECCIONES_CAMARA) {
             correcciones.current += 1;
             setRepetirCamara((n) => n + 1);
-          } else if (!camaraDesviada(c.heading, rumbo)) correcciones.current = 0;
+          } else if (!fuera) correcciones.current = 0;
         })
         .catch(() => undefined);
     }, MS_CAMARA_SIGUIENDO + 300);
@@ -172,7 +191,7 @@ export function MapaViaje({
       vivo = false;
       clearTimeout(reloj);
     };
-  }, [listo, siguiendo, lat, lng, rumbo, repetirCamara]);
+  }, [listo, siguiendo, lat, lng, rumbo, zoom, repetirCamara]);
   useEffect(() => {
     if (!listo || !siguiendo || lat == null || lng == null) return;
     mapa.current?.animateCamera(
