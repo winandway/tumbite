@@ -26,6 +26,11 @@ export const MENSAJES_EN_AGUA: [string, string][] = [
     'Enter the price of every jug size you have on.',
   ],
   ['Ese pedido no es una recarga de agua.', 'That order isn’t a water refill.'],
+  // C-PERMISO-IA-COMERCIO (22 dic 2026): sin el «sí» del comercio, la foto no va a la IA.
+  [
+    'Para leer la foto necesitamos tu permiso. Si no, escribe los datos a mano.',
+    'To read the photo we need your permission. Otherwise, type the details yourself.',
+  ],
   [
     'Ya recogiste los botellones vacíos de este pedido.',
     'You already picked up the empty jugs for this order.',

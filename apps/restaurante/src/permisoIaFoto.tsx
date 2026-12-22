@@ -1,11 +1,11 @@
 import { type ReactNode, useRef, useState } from 'react';
-import { Linking, Pressable, ScrollView, View } from 'react-native';
+import { Pressable, ScrollView, View } from 'react-native';
 import {
   enlacePrivacidad,
   hayQuePedirPermisoIaComercio,
   textosPermisoIaComercio,
 } from '@tumbite/compartido';
-import { C, Modal, Text, useSesion } from '@tumbite/movil';
+import { C, Modal, Text, abrirPagina, useSesion } from '@tumbite/movil';
 import { BotonGrande } from './piezas/ui';
 
 const RUTA = '/datos/mi-restaurante/permiso-ia';
@@ -86,7 +86,7 @@ export function usePermisoIaFoto(): {
             <Text style={{ fontSize: 15, lineHeight: 22, color: C.texto }}>{t.texto}</Text>
             <Pressable
               accessibilityRole="link"
-              onPress={() => void Linking.openURL(enlacePrivacidad(idioma))}
+              onPress={() => abrirPagina(enlacePrivacidad(idioma))}
             >
               <Text style={{ fontSize: 15, color: C.primario, textDecorationLine: 'underline' }}>
                 {t.politica}
