@@ -353,7 +353,11 @@ export function fotoAutoDePapel(l: LecturaPapel, paso: string, esperada: string)
     color: l.color,
     confianza: l.confianza,
     legible: l.legible,
-    otraClase: Boolean(l.clase) && l.clase !== esperada,
+    // Las lecturas antiguas de Tus papeles nombraban el frente simplemente «licencia».
+    otraClase:
+      Boolean(l.clase) &&
+      l.clase !== esperada &&
+      !(paso === 'licencia_frente' && l.clase === 'licencia'),
     opcional: false,
     certificadoMedico: l.certificadoMedico === true,
     conMarcaCertificado: l.conMarcaCertificado === true,

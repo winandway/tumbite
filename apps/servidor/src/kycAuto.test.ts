@@ -171,13 +171,13 @@ describe('C-KYC-AUTO: la regla (solo lo claro)', () => {
     ).toEqual(['cedula_repetida']);
   });
 
-  it('la foto que no se lee se pide otra vez, y lo demás claro se aprueba', () => {
+  it('la foto roja ilegible con alta confianza se pide otra vez, y lo demás claro se aprueba', () => {
     const p = planAuto(
       entrada([
         cedula(),
         cara(),
         papel('licencia', '2029-04-08', {
-          fotos: [foto('licencia_frente', { color: 'amarillo', legible: false })],
+          fotos: [foto('licencia_frente', { color: 'rojo', legible: false })],
         }),
       ]),
     );
@@ -202,7 +202,7 @@ describe('C-KYC-AUTO: la regla (solo lo claro)', () => {
   it('una foto mala que ya se pidió una vez no se pide de nuevo: la mira una persona', () => {
     const p = planAuto(
       entrada(
-        [cedula({ fotos: [foto('doc_frente', { color: 'amarillo', legible: false })] }), cara()],
+        [cedula({ fotos: [foto('doc_frente', { color: 'rojo', legible: false })] }), cara()],
         { yaPedidos: ['cedula'] },
       ),
     );
@@ -332,7 +332,10 @@ async function escenario() {
   let n = 0;
   const conductor = async (
     nombre: string,
-    o: { numero?: string; frente?: { color: string; legible?: boolean; clase?: string } } = {},
+    o: {
+      numero?: string;
+      frente?: { color: string; legible?: boolean; confianza?: number; clase?: string };
+    } = {},
   ) => {
     n += 1;
     const r = await m.cuenta('repartidor', nombre);
@@ -364,7 +367,7 @@ async function escenario() {
       const clase = f?.clase ?? (paso === 'cara' ? 'cara' : 'identidad_frente');
       await m.DB.prepare(
         `INSERT INTO verificacion_fotos (id, conductor_id, paso, clave, pais, ia_color, ia_clase, ia_confianza, ia_json)
-         VALUES (?, ?, ?, ?, 'VE', ?, ?, 95, ?)`,
+         VALUES (?, ?, ?, ?, 'VE', ?, ?, ?, ?)`,
       )
         .bind(
           crypto.randomUUID(),
@@ -373,12 +376,13 @@ async function escenario() {
           clave,
           f?.color ?? 'verde',
           clase,
+          f?.confianza ?? 95,
           JSON.stringify({
             clase,
             legible: f?.legible ?? true,
             vencido: 'no',
             numero: paso === 'cara' ? '' : numero,
-            confianza: 95,
+            confianza: f?.confianza ?? 95,
           }),
         )
         .run();
@@ -477,7 +481,7 @@ describe('C-KYC-AUTO: con el servidor entero', () => {
   it('la cédula que no se lee se le pide otra vez, sola, con el motivo en su idioma, y una sola vez', async () => {
     const e = await escenario();
     const a = await e.conductor('Conductor Borroso', {
-      frente: { color: 'amarillo', legible: false },
+      frente: { color: 'rojo', legible: false },
     });
     const r = await e.config();
     expect(r.datos).toMatchObject({ aprobadas: 0, pedidas: 1 });
@@ -523,7 +527,7 @@ describe('C-KYC-AUTO: con el servidor entero', () => {
   it('con «pedir fotos» apagado no le pide nada y lo deja al equipo', async () => {
     const e = await escenario();
     const a = await e.conductor('Conductor Borroso', {
-      frente: { color: 'amarillo', legible: false },
+      frente: { color: 'rojo', legible: false },
     });
     expect((await e.config({ pedirFotos: false })).datos).toMatchObject({
       aprobadas: 0,
@@ -702,6 +706,16 @@ describe('C-LECTURA-PAPELES: con el servidor entero (el caso de Gustavo Torres)'
       .run();
     await e.config();
     expect(await estado()).toBe('pendiente');
+    await e.m.DB.prepare(
+      "UPDATE repartidores SET activacion_avisada_en=datetime('now') WHERE usuario_id=?",
+    )
+      .bind(a.id)
+      .run();
+    const cola = await e.equipo(
+      'GET',
+      '/datos/admin/kyc?cuentas=todas&estado=por_revisar&revision=dudas',
+    );
+    expect(cola.datos.solicitudes).toContainEqual(expect.objectContaining({ id: a.id }));
   });
 
   it('un PDF no pasa por la IA: queda anotado para una persona y no se vuelve a intentar', async () => {
@@ -862,3 +876,15 @@ it('C-KYC-PLAZO mira al subir por Tus papeles, sin esperar la hora ni heredar le
   expect(subida.estado).toBe(201);
   expect(await e.kyc(b.id)).toMatchObject({ estado: 'aprobado', revisado_por: ROBOT_ID });
 });
+
+it.each(['amarillo', 'rojo'] as const)(
+  'una lectura incierta %s mantiene la foto y la envía al equipo',
+  async (color) => {
+    const e = await escenario();
+    const a = await e.conductor('Perfil en revisión', {
+      frente: { color, legible: false, confianza: color === 'amarillo' ? 95 : 40 },
+    });
+    expect((await e.config()).datos).toMatchObject({ aprobadas: 0, pedidas: 0 });
+    expect((await e.kyc(a.id))?.estado).toBe('pendiente');
+  },
+);

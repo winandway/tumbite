@@ -1,5 +1,5 @@
 import { puedeTrabajarSql } from '../aprobadosNoElegibles';
-import { lecturaGuardadaConFecha } from '../verificacionIa';
+import { CONFIANZA_VERDE, lecturaGuardadaConFecha } from '../verificacionIa';
 import {
   claseDePaso,
   pideReversoDocumento,
@@ -315,7 +315,12 @@ export const leerRevision = (v: string | undefined | null): RevisionAutomatica =
 const REVISION_SQL = {
   aprobo: `k.revisado_por = '${ROBOT_ID}' AND k.estado = 'aprobado'`,
   dudas: `(EXISTS (SELECT 1 FROM verificacion_fotos vf WHERE vf.conductor_id = k.usuario_id
-      AND vf.estado IN ('vigente', 'repetir') AND vf.ia_color IN ('amarillo', 'rojo'))
+      AND vf.estado IN ('vigente', 'repetir') AND (vf.ia_color IN ('amarillo', 'rojo','sin_ia') OR vf.ia_confianza < ${CONFIANZA_VERDE}))
+    OR EXISTS (SELECT 1 FROM lecturas_papeles l WHERE l.conductor_id=k.usuario_id
+      AND (l.color <> 'verde' OR COALESCE(l.confianza,0) < ${CONFIANZA_VERDE} OR l.legible=0)
+      AND (EXISTS (SELECT 1 FROM conductor_documentos cd WHERE cd.id=l.doc_id AND cd.conductor_id=l.conductor_id AND cd.estado='pendiente')
+       OR EXISTS (SELECT 1 FROM vehiculo_documentos vd JOIN vehiculos v ON v.id=vd.vehiculo_id
+         WHERE vd.id=l.doc_id AND vd.estado='pendiente' AND v.conductor_id=l.conductor_id AND v.estado NOT IN ('retirado','suspendido'))))
     OR EXISTS (SELECT 1 FROM verificacion_caras vx WHERE vx.conductor_id = k.usuario_id
       AND vx.resultado IN ('distinta', 'dudoso')))`,
 };
@@ -358,7 +363,10 @@ export function condicionesBandeja(f: Omit<FiltrosBandeja, 'estado'>, persona = 
     valores.push(f.soloId);
   }
   // «Sin enviar» sale de las cuentas: ahí la revisión automática todavía no decidió nada.
-  if (f.revision) sql.push(persona !== 'u.id' ? REVISION_SQL[f.revision] : '0');
+  if (f.revision)
+    sql.push(
+      persona !== 'u.id' ? REVISION_SQL[f.revision].replaceAll('k.usuario_id', persona) : '0',
+    );
   // C-KYC-ZONA: lo que el robot todavía puede aprobar solo no le llega a la ciudad (ni lo sin enviar).
   if (f.trasRobot)
     sql.push(

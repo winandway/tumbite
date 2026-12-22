@@ -220,3 +220,23 @@ it('C-FICHA-ZONA pide una corrección con plazo una sola vez sin levantar ni cre
   expect(r.datos.bloqueado).toBe(false);
   expect((await corregir()).estado).toBe(409);
 });
+
+it('el gerente no puede decidir en su propia ficha ni sobre su vehículo', async () => {
+  const { m, a, suyo, encender } = await escenario();
+  await encender();
+  await m.DB.prepare('UPDATE agentes SET usuario_id=? WHERE id=?').bind(suyo.id, a.id).run();
+  await m.DB.prepare(
+    "INSERT INTO vehiculos(id,conductor_id,tipo,marca,modelo,placa,estado) VALUES ('veh-propio',?,'moto','Marca','Modelo','ZZ00001','en_revision')",
+  )
+    .bind(suyo.id)
+    .run();
+  for (const [metodo, ruta] of [
+    ['PATCH', `admin/kyc/${suyo.id}`],
+    ['PUT', 'admin/vehiculos/veh-propio'],
+    ['PUT', 'admin/vehiculos/veh-propio/documentos/doc'],
+  ] as const) {
+    const r = await m.como(a.cookie, metodo, ruta, { estado: 'aprobado' });
+    expect(r.estado).toBe(403);
+    expect(JSON.stringify(r.datos)).toContain('revision_propia');
+  }
+});

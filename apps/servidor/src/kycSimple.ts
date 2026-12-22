@@ -392,7 +392,7 @@ export function luzDeBarra(b: Activacion, venceEn: string | null = null): FichaK
     faltan: faltanDeBarra(b),
     enEspera: Boolean(b.enEspera),
     ...(enPlazo.length ? { plazo: { venceEn, faltan: enPlazo } } : {}),
-    ...(b.gerente ? { gerente: true } : {}),
+    ...(b.gerente && !b.vehiculo && !b.listo ? { gerente: true } : {}),
   };
 }
 
@@ -829,13 +829,19 @@ export async function fichaKyc(db: D1Database, id: string, env?: Env): Promise<F
   // nuevo» (le toca al conductor), aunque lo de antes siguiera aprobado. Antes el pedido se guardaba y
   // la tarjeta seguía en verde. Solo frena si el pedido ya bloquea (C-PEDIR-NO-QUITA-VERDE).
   marcarPedidos(docs, await pedidosAbiertos(db, id));
+  // El cargo simplifica los requisitos, pero nunca oculta el expediente de quien también conduce.
+  const soloGerencia =
+    barra.gerente &&
+    !veh &&
+    !sueltos.length &&
+    !docs.some((d) => d.clave !== 'cedula' && d.clave !== 'cara' && d.fotos.length);
   return {
     pais: e.pais,
     luz: luzDeBarra(barra, g.estado === 'en_plazo' ? (g.venceEn ?? null) : null),
     plazo: { estado: g.estado, venceEn: g.venceEn ?? null },
-    vehiculos: barra.gerente ? [] : await vehiculosDeFicha(db, id, barra.listo),
+    vehiculos: soloGerencia ? [] : await vehiculosDeFicha(db, id, barra.listo),
     // C-GERENTE-ZONA: al Gerente de Zona solo se le piden la cédula y la cara.
-    documentos: barra.gerente
+    documentos: soloGerencia
       ? docs.filter((d) => d.clave === 'cedula' || d.clave === 'cara')
       : docs,
   };
