@@ -213,6 +213,7 @@ import { viajes } from './rutas/viajes';
 import { saludViajes, viajesPasajero } from './rutas/viajesPasajero';
 import { preciosZona } from './precioZona';
 import { cancelacionesAdmin } from './rutas/cancelacionesAdmin';
+import { tarifasEspeciales } from './tarifasEspeciales';
 import { tabuladorZona } from './tabuladorZona';
 import { listaPrecios } from './listaPrecios';
 import { tabuladorSectores } from './tabuladorSectores';
@@ -836,6 +837,17 @@ app.get('/datos/salud', async (c) => {
       console.error('salud: reservas colgadas', e);
       return 'error' as const;
     });
+  if (c.env.DB)
+    piezas.tarifasEspeciales = await c.env.DB.prepare(
+      'SELECT id FROM tarifas_especiales WHERE cancelada IS NULL AND fin>? LIMIT 1',
+    )
+      .bind(Date.now())
+      .first()
+      .then(() => 'ok' as const)
+      .catch((e: unknown) => {
+        console.error('salud: tarifas especiales', e);
+        return 'error' as const;
+      });
   // C-TABULADOR-VIGIA: la semilla del tabulador de El Vigía (ok = sembrado; pendiente = sin la zona
   // o corriendo; error = falló o quedó colgada). Una lectura.
   if (c.env.DB)
@@ -1558,6 +1570,7 @@ app.route('/datos', viajesPasajero);
 // C-PRECIO-ZONA: las etiquetas de ruta del panel (precios fijos de la zona).
 app.route('/datos', preciosZona);
 // C-TABULADOR-SERVIDOR: el tabulador de cada ciudad (Gerente de Zona y superadmin).
+app.route('/datos', tarifasEspeciales);
 app.route('/datos', tabuladorZona);
 app.route('/datos', listaPrecios);
 // C-TABULADOR-SECTORES: la tabla de sectores de cada ciudad (Configuración → Tarifas por país o ciudad).

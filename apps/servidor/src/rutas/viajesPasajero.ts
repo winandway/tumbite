@@ -14,6 +14,7 @@ import {
   recogidaRealParaPasajero,
 } from './pinMataMapa';
 import { codigoParaPasajero } from './pinConSalida';
+import { aplicarEspecial, vigenteEspecial } from '../tarifasEspeciales';
 import { pasarEsperaAlAbrir } from '../lugarEspera';
 import { frenarSinCelularConfirmado } from '../telefonoVuelta';
 import { exigirPuntoEnElPais } from '../destinoEnElPais';
@@ -786,7 +787,11 @@ export async function cotizarParaCliente(
     throw new ErrorDatos('El destino está demasiado lejos para este servicio.', 'destino', 422);
   // C-CARRO-DINAMICA: el multiplicador de la ciudad en este momento (10 000 = precio normal), nunca
   // por encima del tope de la tarifa ni del tope del país. Queda fijo para este viaje.
-  const multiplicadorPb = await multiplicadorVigente(db, d.servicio, zona, tarifa.topeDinamicoPb);
+  const cuando = d.programadoPara ? new Date(d.programadoPara) : new Date();
+  const especial = await vigenteEspecial(db, zona.id, cuando);
+  const multiplicadorPb = especial
+    ? 10000
+    : await multiplicadorVigente(db, d.servicio, zona, tarifa.topeDinamicoPb);
   // C-QUIEN-PAGA-VIAJES: quién paga la comisión en esta ciudad. Solo se le suma la tarifa de
   // servicio al pasajero si su app la muestra en una línea aparte; si no, como siempre (conductor).
   // Solo viajes de personas (Moto y Carro): los envíos siguen como siempre.
@@ -824,7 +829,7 @@ export async function cotizarParaCliente(
   // diferencia pasa del umbral de la tarifa). Solo la categoría estándar: Comfort, Premium y XL
   // siguen calculadas. La tarifa de servicio, la comisión y el regalo salen de este precio.
   // C-RECARGO-NOCHE: la hora con que se decide la tarifa nocturna (la reservada, si es programado).
-  const cuando = d.programadoPara ? new Date(d.programadoPara) : new Date();
+
   const precioDe = (
     t: TarifaViaje,
     categoria: CategoriaViaje,
@@ -858,18 +863,20 @@ export async function cotizarParaCliente(
       t.recargoMadrugadaPb != null ||
       (rutaFranjas?.precio_madrugada != null && deDia.precioZonaId === rutaFranjas.id);
     const franja = franjaDePrecio(cuando, zona.zonaHoraria, t, conMadrugada);
-    const conNoche = {
-      ...conPrecioNocheRuta(
-        deDia,
-        conRecargoNoche(deDia, t, cuando, zona.zonaHoraria),
-        rutaFranjas,
-        franja,
-        vuelta,
-        esHoraDeNoche(cuando, zona.zonaHoraria, t.nocheDesdeH, t.nocheHastaH),
-      ),
-      ...(conMadrugada ? { franjaPrecio: franja } : {}),
-      ...(conMadrugada && t.recargoMadrugadaPb == null ? { conMadrugada: 1 } : {}),
-    };
+    const conNoche = especial
+      ? aplicarEspecial(deDia, especial)
+      : {
+          ...conPrecioNocheRuta(
+            deDia,
+            conRecargoNoche(deDia, t, cuando, zona.zonaHoraria),
+            rutaFranjas,
+            franja,
+            vuelta,
+            esHoraDeNoche(cuando, zona.zonaHoraria, t.nocheDesdeH, t.nocheHastaH),
+          ),
+          ...(conMadrugada ? { franjaPrecio: franja } : {}),
+          ...(conMadrugada && t.recargoMadrugadaPb == null ? { conMadrugada: 1 } : {}),
+        };
     // C-CARGA: los ayudantes suman su monto fijo (sin recargo dinámico ni nocturno).
     if (!esCarga) return conNoche;
     const ayudantes = montoAyudantes(normal, ayudantesN);
@@ -1325,7 +1332,19 @@ viajesPasajero.post('/viajes', async (c) => {
   // C-RECARGO-NOCHE: si la cotización declaró su hora (app nueva) y la franja de ESA hora no es la del
   // viaje que se pide, hay que volver a cotizar. Sin hora declarada (app de antes, o un viaje para
   // ahora cotizado a las 20:59 y pedido a las 21:05), vale el precio que la persona vio.
-  exigirNocheDeLaReserva(cot, d.programadoPara ?? null, paisViaje?.zona_horaria);
+  const vigente = await vigenteEspecial(
+    db,
+    cot.zona_id,
+    d.programadoPara ? new Date(d.programadoPara) : new Date(),
+  );
+  const guardada = (JSON.parse(cot.desglose_json ?? '{}') as DesgloseViaje).especial;
+  if (guardada?.id !== vigente?.id)
+    throw new ErrorDatos(
+      'Cambió la tarifa especial. Vuelve a cotizar el viaje.',
+      'cotizacionId',
+      409,
+    );
+  if (!vigente) exigirNocheDeLaReserva(cot, d.programadoPara ?? null, paisViaje?.zona_horaria);
   const perfilViaje = perfilPasajeros(paisViaje?.pais);
   const conSaldo = d.usarSaldo || d.metodoPago === 'saldo';
   if (conSaldo && !perfilViaje.saldoDivoox)

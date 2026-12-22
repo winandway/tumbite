@@ -103,6 +103,7 @@ const ORDEN_PIEZAS = [
   'precioZona',
   // C-RECARGO-NOCHE: la tarifa nocturna, en su propia línea del recibo.
   'recargoNoche',
+  'recargoEspecial',
   // C-QUIEN-PAGA-VIAJES: la tarifa de servicio de Divoox, en su propia línea del recibo.
   'tarifaServicio',
 ];

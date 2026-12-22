@@ -368,6 +368,12 @@ export function MetodoPago({
           ) : null}
           {/* C-VIGIA-SALDO-CIRCUITO: de noche, el monto ya trae la tarifa nocturna y se dice aquí,
               igual que en la cotización (el saldo se descuenta sobre ese total). */}
+          {cotizacion.desglose?.especial ? (
+            <Text testID="pago-tarifa-especial" style={{ color: COLOR.textoSuave, fontSize: 13 }}>
+              {i === 'es' ? 'Tarifa especial incluida' : 'Special fare included'} (+
+              {cotizacion.desglose.especial.porcentaje}%)
+            </Text>
+          ) : null}
           {cotizacion.recargoNoche ? (
             <Text testID="pago-tarifa-nocturna" style={{ color: COLOR.textoSuave, fontSize: 13 }}>
               {t.incluyeNocturna(

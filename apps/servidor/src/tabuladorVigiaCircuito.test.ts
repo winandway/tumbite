@@ -493,3 +493,38 @@ describe('C-TABULADOR-VIGIA: lecturas por cotización con las rutas de El Vigía
     );
   });
 });
+
+describe('Tarifas especiales en El Vigía', () => {
+  it('aplica solo un aumento, conserva la cotización y vuelve a la tarifa nocturna', async () => {
+    const { m, admin, cliente, cotizar, fijarNoche } = await escenario();
+    await fijarNoche(true);
+    const ruta = '/datos/admin/tarifas-especiales';
+    const normal = await cotizar(lugar('KM 9'));
+    expect(normal.total).toBe(390);
+    const datos = { pais: 'VE', porcentaje: 70, hasta: '2099-12-25T00:00' };
+    const crear = await m.llamar('POST', ruta, datos, admin.token);
+    expect(crear.estado, JSON.stringify(crear.datos)).toBe(201);
+    const especial = await cotizar(lugar('KM 9'));
+    expect(especial.total).toBe(510);
+    expect(especial.desglose.especial?.porcentaje).toBe(70);
+    expect((await m.llamar('POST', ruta, datos, admin.token)).estado).toBe(409);
+    const pedir = (id: string) =>
+      m.llamar(
+        'POST',
+        '/datos/viajes',
+        { cotizacionId: id, metodoPago: 'efectivo' },
+        cliente.token,
+      );
+    expect((await pedir(normal.id)).estado).toBe(409);
+    expect((await pedir(especial.id)).estado).toBe(201);
+    expect(
+      (await m.llamar('POST', ruta + '/cancelar', { id: crear.datos.id }, admin.token)).estado,
+    ).toBe(200);
+    expect((await cotizar(lugar('KM 9'))).total).toBe(390);
+    expect(
+      await m.DB.prepare('SELECT total FROM cotizaciones_viaje WHERE id=?')
+        .bind(especial.id)
+        .first('total'),
+    ).toBe(510);
+  });
+});

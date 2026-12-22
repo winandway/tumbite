@@ -5577,5 +5577,18 @@ export const COLUMNAS_DEL_ESQUEMA: Record<string, readonly string[]> = {
     "direccion",
     "nota",
     "creado_en"
+  ],
+  "tarifas_especiales": [
+    "id",
+    "zona",
+    "pais",
+    "nacional",
+    "porcentaje",
+    "inicio",
+    "fin",
+    "autor",
+    "creada",
+    "cancelada",
+    "cancelo"
   ]
 };

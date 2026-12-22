@@ -97,6 +97,26 @@ export const MENSAJES_EN = new Map<string, string>([
     'Solo puedes deshacer tus propias listas de recorridos.',
     'You can only undo your own route lists.',
   ],
+  ['Se requiere acceso nacional.', 'National access is required.'],
+  ['No tienes zonas activas.', 'You have no active zones.'],
+  [
+    'Hora local inexistente. Elige otra hora.',
+    'That local time does not exist. Choose another time.',
+  ],
+  ['Revisa el alcance de la tarifa.', 'Check which areas the fare covers.'],
+  [
+    'Revisa el inicio y el fin en la hora local de cada ciudad.',
+    'Check the start and end times in each city’s local time.',
+  ],
+  [
+    'Ya existe una tarifa especial en ese horario. Revisa las fechas.',
+    'A special fare already covers that time. Check the dates.',
+  ],
+  ['Tarifa no disponible para cancelar.', 'This fare cannot be canceled.'],
+  [
+    'Cambió la tarifa especial. Vuelve a cotizar el viaje.',
+    'The special fare changed. Get a new quote for the ride.',
+  ],
   ['Esa carga ya se deshizo.', 'That list was already undone.'],
   [
     'Primero deshaz la lista más nueva de esta ciudad.',
