@@ -807,6 +807,7 @@ commit regenera este índice solo (C-CANDADOS-UN-ARCHIVO).
 - [C-MAIN-SOLO-VERDE](docs/candados/C-MAIN-SOLO-VERDE.md) · C-MAIN-SOLO-VERDE · La protección de main, escrita y lista (12 dic 2026, plan CI/CD) — todos los países · GitHub
 - [C-MANAGER-1](docs/candados/C-MANAGER-1.md) · C-MANAGER-1: ningún pedido pagado se queda olvidado (12 oct 2026, noche)
 - [C-MANIFIESTO-ESTABLE](docs/candados/C-MANIFIESTO-ESTABLE.md) · C-MANIFIESTO-ESTABLE · la etiqueta de la versión estable guarda el sistema entero, sin secretos (15 dic 2026, contrapropuesta aceptada por Gerencia) — todos los países · repositorio
+- [C-MAPA-COMO-GOOGLE](docs/candados/C-MAPA-COMO-GOOGLE.md) · C-MAPA-COMO-GOOGLE · el mapa de manejo de Driver se mueve como Google Maps (22 dic 2026, Richard tras manejar en Novi) — todos los países · Driver
 - [C-MAPA-DEMANDA](docs/candados/C-MAPA-DEMANDA.md) · C-MAPA-DEMANDA (29 oct 2026) — todos los países
 - [C-MAPA-EN-LA-SUBIDA](docs/candados/C-MAPA-EN-LA-SUBIDA.md) · C-MAPA-EN-LA-SUBIDA — ningún paquete con mapa sube a Google Play sin su llave (6 dic 2026, auditor de tiendas) — todos los países
 - [C-MAPA-GOOGLE-AL-MANEJAR](docs/candados/C-MAPA-GOOGLE-AL-MANEJAR.md) · C-MAPA-GOOGLE-AL-MANEJAR · Manejando, Driver muestra el mapa de Google con edificios en relieve y locales (21 dic 2026, orden de Richard) — todos los países · app Driver (Android y iPhone) · necesita app nueva de Driver

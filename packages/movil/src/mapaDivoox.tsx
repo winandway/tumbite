@@ -23,6 +23,7 @@ import {
   nombreAjusteTemaMapa,
   useAjusteTemaMapa,
   useTemaMapa,
+  useTemaMapaManejo,
 } from '@tumbite/compartido/src/temaMapa';
 import { almacenTelefono } from './almacen';
 import { useSesion } from './sesion';
@@ -76,8 +77,11 @@ export function usePropsMapaDivoox(
   useEffect(() => {
     void cargarAjusteTemaMapa(almacenTelefono);
   }, []);
-  const tema = useTemaMapa(punto, sistema === 'dark');
+  const temaApp = useTemaMapa(punto, sistema === 'dark');
   const manejo = opciones?.manejo === true;
+  // C-MAPA-COMO-GOOGLE: los mapas de manejo se oscurecen solos de noche (por el sol del lugar).
+  const temaManejo = useTemaMapaManejo(punto);
+  const tema = manejo ? temaManejo : temaApp;
   return useMemo(
     () => ({
       tema,
@@ -267,7 +271,7 @@ export function MarcaIsotipo({
  * El ajuste «Colores del mapa» de la cuenta: automático, claro u oscuro. Se guarda en el teléfono y
  * lo siguen al momento todos los mapas abiertos.
  */
-export function AjusteMapa() {
+export function AjusteMapa({ manejo = false }: { manejo?: boolean } = {}) {
   const { idioma } = useSesion();
   const t = TEXTOS_TEMA_MAPA[idioma === 'es' ? 'es' : 'en'];
   const ajuste = useAjusteTemaMapa();
@@ -306,7 +310,7 @@ export function AjusteMapa() {
           );
         })}
       </View>
-      <Text style={{ color: '#666B73', fontSize: 13 }}>{t.ayuda}</Text>
+      <Text style={{ color: '#666B73', fontSize: 13 }}>{manejo ? t.ayudaManejo : t.ayuda}</Text>
     </View>
   );
 }

@@ -3868,7 +3868,7 @@ export function Inicio() {
           cambiar={unidadDistancia.cambiar}
         />
         {/* C-MAPA-DIA-NOCHE: colores del mapa (automático, claro u oscuro). */}
-        <AjusteMapa />
+        <AjusteMapa manejo />
         {/* C-NAVEGAR-CON-SU-APP: con qué app abre «Cómo llegar». */}
         <AjusteNavegacion />
         {/* C-AVISO-IA-UNICO: dar o retirar el permiso de IA (fotos y chat de ayuda). */}

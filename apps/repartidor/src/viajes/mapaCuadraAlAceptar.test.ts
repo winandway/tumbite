@@ -42,7 +42,10 @@ describe('C-MAPA-CUADRA-AL-ACEPTAR', () => {
     expect(camaraDesviada(180, 175)).toBe(false);
     const fuente = readFileSync(join(__dirname, '..', 'piezas', 'MapaViaje.tsx'), 'utf8');
     expect(fuente).toMatch(/getCamera\(\)/);
-    expect(fuente).toMatch(/camaraDesviada\(c\.heading, rumbo\)/);
+    // C-MAPA-COMO-GOOGLE (22 dic 2026): la misma corrección mira también la inclinación y el zoom.
+    expect(fuente).toMatch(
+      /camaraFueraDeLugar\(\s*\{ heading: c\.heading, pitch: c\.pitch, zoom: c\.zoom \}/,
+    );
     expect(fuente).toMatch(/e === 'active'\) setRepetirCamara/);
   });
 
