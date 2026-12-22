@@ -8,7 +8,7 @@ export type UltimoMensajeViaje = { texto: string; mio: boolean; nombre: string; 
 const T = {
   es: {
     titulo: 'Mensajes',
-    vacio: 'Escríbele sin compartir tu número.',
+    vacio: 'Escríbele por el chat de Divoox.',
     tu: 'Tú',
     nuevos: (n: number) => (n === 1 ? '1 mensaje nuevo' : `${n} mensajes nuevos`),
     abrir: 'Abrir el chat',
@@ -16,7 +16,7 @@ const T = {
   },
   en: {
     titulo: 'Messages',
-    vacio: 'Write without sharing your number.',
+    vacio: 'Message them in the Divoox chat.',
     tu: 'You',
     nuevos: (n: number) => (n === 1 ? '1 new message' : `${n} new messages`),
     abrir: 'Open the chat',

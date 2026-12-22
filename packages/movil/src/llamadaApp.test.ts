@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  accionAlTocarLlamar,
   FINES_CON_NUMERO,
   type FaseLlamada,
   enlaceWhatsApp,
@@ -122,5 +123,23 @@ describe('C-LLAMAR-OPCIONES en las apps', () => {
     }
     expect(textosLlamada('es').opcion.whatsapp.detalle).toMatch(/chat/);
     expect(textosLlamada('en').opcion.whatsapp.detalle).toMatch(/chat/);
+  });
+});
+
+describe('C-LLAMAR-UN-TOQUE en las apps', () => {
+  it('el teléfono redondo del mapa abre la lista directo; con una sola forma (la app), llama', () => {
+    expect(accionAlTocarLlamar(['app', 'linea', 'whatsapp'])).toBe('lista');
+    expect(accionAlTocarLlamar(['linea', 'whatsapp'])).toBe('lista');
+    expect(accionAlTocarLlamar(['app'])).toBe('app');
+    expect(accionAlTocarLlamar([])).toBeNull();
+  });
+
+  it('el chat no promete que el número queda oculto: en Venezuela cada uno ve el del otro', async () => {
+    const { readFileSync } = await import('node:fs');
+    const { join } = await import('node:path');
+    for (const f of ['TarjetaChatViaje.tsx', 'ChatPedido.tsx']) {
+      const s = readFileSync(join(__dirname, f), 'utf8');
+      expect(s, f).not.toMatch(/sin compartir tu número|without sharing your (phone )?number/);
+    }
   });
 });

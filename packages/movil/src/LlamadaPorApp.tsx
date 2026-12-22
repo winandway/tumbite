@@ -15,6 +15,7 @@ import {
   type OpcionLlamada,
   FINES_CON_NUMERO,
   enlaceWhatsApp,
+  accionAlTocarLlamar,
   opcionesDeLlamada,
   faseAlCambiarEntrante,
   esFalloDeMicrofono,
@@ -43,7 +44,13 @@ export function LlamadaPorApp({
   ruta: rutaPropia,
   quienOtro,
   soloEntrante = false,
+  pedirLlamada = 0,
 }: {
+  /**
+   * C-LLAMAR-UN-TOQUE: cada vez que sube, hace lo del botón «Llamar» (el teléfono redondo del mapa de
+   * Driver lo usa: un toque y sale la lista, sin abrir antes la hoja).
+   */
+  pedirLlamada?: number;
   viajeId: string;
   /**
    * C-FLEX-COMPRADOR: la llamada de un paquete de Flex usa la misma pantalla con su ruta
@@ -276,6 +283,21 @@ export function LlamadaPorApp({
       else setTimeout(() => void llamar(), 350);
     } else abrirFuera(o);
   };
+  // La lista se abre al pintar (como el chat de la pantalla del viaje); la llamada sola, después.
+  const [pedidaVista, setPedidaVista] = useState(pedirLlamada);
+  const [llamarYa, setLlamarYa] = useState(0);
+  if (pedirLlamada !== pedidaVista) {
+    setPedidaVista(pedirLlamada);
+    const accion = accionAlTocarLlamar(opciones);
+    if (accion === 'lista') setVerOpciones(true);
+    else if (accion === 'app') setLlamarYa((n) => n + 1);
+  }
+  useEffect(() => {
+    if (llamarYa === 0) return;
+    const t = setTimeout(() => void llamar(), 0);
+    return () => clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- solo cuando el mapa lo pide
+  }, [llamarYa]);
   // Cada opción con su texto y su ícono (sin índices sueltos: la lista es cerrada).
   const verOpcion = (o: OpcionLlamada): { titulo: string; detalle: string; icono: NombreIcono } =>
     o === 'app'
