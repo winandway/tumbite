@@ -6,13 +6,13 @@ import { Boton, Text } from '@tumbite/movil';
 /**
  * C-UN-VIAJE-UN-CONDUCTOR (6 dic 2026, orden de Richard) — todos los países. Si el conductor pierde la
  * señal, SIGUE siendo el conductor: nada se lo quita por silencio. Después de 2 minutos sin ubicación
- * el pasajero ve «Tu conductor tiene señal débil. Sigue en camino · última ubicación hace X min» (el
+ * el pasajero ve «Tu conductor está sin señal. Sigue en camino · última ubicación hace X min» (el
  * mapa deja al conductor en su último punto) y, si prefiere no esperar, «Buscar otro conductor»
  * (gratis; el viaje vuelve a buscar y ese conductor recibe al instante «Esta carrera ya no es tuya»).
  */
 export const TEXTOS_SENAL_DEBIL = {
   es: {
-    titulo: 'Tu conductor tiene señal débil',
+    titulo: 'Tu conductor está sin señal',
     sigue: (min: number): string =>
       `Sigue en camino · última ubicación hace ${min} ${min === 1 ? 'minuto' : 'minutos'}.`,
     buscarOtro: 'Buscar otro conductor',
@@ -21,7 +21,7 @@ export const TEXTOS_SENAL_DEBIL = {
     esperar: 'Esperar a mi conductor',
   },
   en: {
-    titulo: 'Your driver has a weak signal',
+    titulo: 'Your driver has no signal',
     sigue: (min: number): string =>
       `Still on the way · last location ${min} ${min === 1 ? 'minute' : 'minutes'} ago.`,
     buscarOtro: 'Find another driver',
