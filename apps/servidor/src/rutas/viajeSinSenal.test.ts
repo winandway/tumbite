@@ -322,3 +322,99 @@ describe(
     });
   },
 );
+
+/**
+ * C-VIAJE-SIN-SENAL-COMPLETO (22 dic 2026, carrera de Richard en Novi sin internet) — todos los países.
+ * El «terminar» llegó 41 minutos tarde: el viaje tomó bien su hora y su punto, pero el historial quedó
+ * sin ubicación, la duración real nunca se escribió y los puntos del GPS de esos minutos no sumaron.
+ */
+describe(
+  'C-VIAJE-SIN-SENAL-COMPLETO: el viaje sin internet queda con su hora, su punto, su duración y su recorrido',
+  { timeout: 30_000 },
+  () => {
+    it('el historial del «terminar» guardado lleva el punto y la hora en que tocó, y el viaje su duración real', async () => {
+      const e = await ciudad();
+      await e.ir(ORIGEN);
+      expect((await e.paso('llegue')).estado).toBe(200);
+      expect((await e.paso('iniciar', { pin: e.pin })).estado).toBe(200);
+      await e.m.DB.prepare(
+        "UPDATE viajes SET iniciado_en = datetime('now', '-40 minutes') WHERE operacion_id = ?",
+      )
+        .bind(e.id)
+        .run();
+      // Sin internet: el servidor no sabe dónde está desde hace rato.
+      await e.m.DB.prepare(
+        "UPDATE repartidores SET ubicacion_en = datetime('now', '-30 minutes') WHERE usuario_id = ?",
+      )
+        .bind(e.c.id)
+        .run();
+      const fin = await e.paso('terminar', e.guardado(30, DESTINO));
+      expect(fin.estado, JSON.stringify(fin.datos)).toBe(200);
+      const ev = await e.m.DB.prepare(
+        "SELECT datos_json FROM eventos_operacion WHERE operacion_id = ? AND estado_nuevo = 'terminado'",
+      )
+        .bind(e.id)
+        .first<{ datos_json: string }>();
+      const datos = JSON.parse(ev?.datos_json ?? '{}') as {
+        lat: number | null;
+        lng: number | null;
+        hecho_en?: string;
+        sin_senal_s?: number;
+      };
+      expect(datos.lat).toBeCloseTo(DESTINO.lat, 4);
+      expect(datos.lng).toBeCloseTo(DESTINO.lng, 4);
+      expect(datos.sin_senal_s).toBeGreaterThan(29 * 60);
+      const hace = (Date.now() - Date.parse(`${String(datos.hecho_en).replace(' ', 'T')}Z`)) / MIN;
+      expect(hace).toBeGreaterThan(29);
+      expect(hace).toBeLessThan(31);
+      const v = await e.m.DB.prepare('SELECT duracion_s_real FROM viajes WHERE operacion_id = ?')
+        .bind(e.id)
+        .first<{ duracion_s_real: number | null }>();
+      // Inició hace 40 min y tocó «terminar» hace 30: diez minutos de viaje, no cincuenta.
+      expect(v?.duracion_s_real).toBeGreaterThan(9 * 60);
+      expect(v?.duracion_s_real).toBeLessThan(11 * 60);
+    });
+
+    it('los puntos guardados sin internet que llegan después del «terminar» suman al recorrido de ese viaje', async () => {
+      const e = await ciudad();
+      await e.ir(ORIGEN);
+      expect((await e.paso('llegue')).estado).toBe(200);
+      expect((await e.paso('iniciar', { pin: e.pin })).estado).toBe(200);
+      await e.m.DB.prepare(
+        "UPDATE viajes SET iniciado_en = datetime('now', '-40 minutes'), distancia_m_real = NULL WHERE operacion_id = ?",
+      )
+        .bind(e.id)
+        .run();
+      await e.m.DB.prepare(
+        "UPDATE repartidores SET ubicacion_en = datetime('now', '-39 minutes') WHERE usuario_id = ?",
+      )
+        .bind(e.c.id)
+        .run();
+      // Primero llega el «terminar» guardado (tocado hace 5 minutos, en el destino)…
+      expect((await e.paso('terminar', e.guardado(5, DESTINO))).estado).toBe(200);
+      // …y después los puntos del camino, en orden, con su edad. El último es de después del final.
+      const pasos = 6;
+      const puntos = Array.from({ length: pasos + 1 }, (_, i) => ({
+        lat: ORIGEN.lat + ((DESTINO.lat - ORIGEN.lat) * i) / pasos,
+        lng: ORIGEN.lng + ((DESTINO.lng - ORIGEN.lng) * i) / pasos,
+        precision: 10,
+        edadMs: (35 - i * 5) * MIN,
+        enviadaEn: Date.now(),
+      }));
+      puntos.push({ lat: 25.9, lng: -80.0, precision: 10, edadMs: 1 * MIN, enviadaEn: Date.now() });
+      const r = await e.m.llamar(
+        'POST',
+        '/datos/repartidor/ubicaciones',
+        { puntos, viajeId: e.id },
+        e.c.token,
+      );
+      expect(r.estado, JSON.stringify(r.datos)).toBe(200);
+      const v = await e.m.DB.prepare('SELECT distancia_m_real FROM viajes WHERE operacion_id = ?')
+        .bind(e.id)
+        .first<{ distancia_m_real: number | null }>();
+      // De la recogida al destino hay unos 6,7 km; el punto de después del final no cuenta.
+      expect(v?.distancia_m_real).toBeGreaterThan(6000);
+      expect(v?.distancia_m_real).toBeLessThan(7500);
+    });
+  },
+);

@@ -25,7 +25,8 @@ import {
   type ModoRastreo,
 } from '@tumbite/compartido';
 import { pedirDivulgacion } from './divulgacionFondo';
-import { vaciarFilaDesdeFondo } from './viajes/pasosSinSenal';
+import { fijarAntesDeLosPasos, vaciarFilaDesdeFondo } from './viajes/pasosSinSenal';
+import { marcarRed } from './estadoRed';
 import { ofertaDesdeFondo } from './ofertaBloqueo';
 
 /**
@@ -176,20 +177,7 @@ export async function enviarUbicacionConCola(
         } | null;
         if (d && d.operacion?.id !== viajeRastreado) avisarPerdido(d.perdido ?? null);
       }
-      const lote = cola.lote();
-      r = await fetch(`${URL_SERVIDOR}/datos/repartidor/ubicaciones`, {
-        method: 'POST',
-        headers: cabeceras,
-        body: JSON.stringify({
-          puntos: lote,
-          ...(viajeRastreado ? { viajeId: viajeRastreado } : {}),
-        }),
-      });
-      // Lo recibido (o lo de un viaje que ya no es suyo) se suelta de la cola.
-      if (r.ok || r.status === 409 || r.status === 422) {
-        cola.confirmar(lote.length);
-        guardarCola();
-      }
+      r = await mandarLote(cabeceras);
     } else
       r = await fetch(`${URL_SERVIDOR}/datos/repartidor/ubicacion`, {
         method: 'POST',
@@ -200,6 +188,8 @@ export async function enviarUbicacionConCola(
           ...(viajeRastreado ? { viajeId: viajeRastreado } : {}),
         }),
       });
+    // C-VIAJE-SIN-SENAL-COMPLETO: llegó al servidor (con la respuesta que sea): hay red.
+    marcarRed(true);
     const datos: unknown = r.ok ? null : await r.json().catch(() => null);
     if (esSesionTerminada(r, datos)) {
       // Sesión vencida (401 o 429 con la marca del servidor): se apaga y queda apagada (si el
@@ -218,10 +208,44 @@ export async function enviarUbicacionConCola(
     } else if (r.status >= 500 || r.status === 429) fallo(cuerpo, pendientes);
     else console.warn(`ubicación: el servidor respondió ${r.status}; la lectura se descarta`);
   } catch {
+    marcarRed(false);
     // Sin señal: la lectura se guarda en la cola del teléfono y se reintenta más tarde.
     fallo(cuerpo, pendientes);
   }
 }
+
+/** Manda la cola de puntos en un lote; lo recibido (o lo de un viaje que ya no es suyo) se suelta. */
+async function mandarLote(cabeceras: Record<string, string>): Promise<Response> {
+  const lote = cola.lote();
+  const r = await fetch(`${URL_SERVIDOR}/datos/repartidor/ubicaciones`, {
+    method: 'POST',
+    headers: cabeceras,
+    body: JSON.stringify({
+      puntos: lote,
+      ...(viajeRastreado ? { viajeId: viajeRastreado } : {}),
+    }),
+  });
+  if (r.ok || r.status === 409 || r.status === 422) {
+    cola.confirmar(lote.length);
+    guardarCola();
+  }
+  return r;
+}
+
+/**
+ * C-VIAJE-SIN-SENAL-COMPLETO (22 dic 2026, Novi): los puntos guardados salen ANTES que los pasos
+ * guardados. Si el «terminar» llegaba primero, el viaje se cerraba sin el camino recorrido sin internet.
+ * La fila de pasos lo llama antes de mandar (con la app delante o detrás). Nunca la frena: sin señal
+ * todavía, los puntos siguen guardados y el servidor igual suma los que lleguen después.
+ */
+export async function vaciarColaGps(): Promise<void> {
+  await leerCola();
+  if (cola.tamano() === 0) return;
+  const token = await leerTokenGuardado();
+  if (!token) return;
+  await mandarLote({ 'content-type': 'application/json', authorization: `Bearer ${token}` });
+}
+fijarAntesDeLosPasos(vaciarColaGps);
 
 /**
  * C-RED-NO-SE-CUELGA (22 dic 2026): con señal, la fila de pasos guardados («terminar», «llegué»…) sale

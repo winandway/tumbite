@@ -163,7 +163,9 @@ const MINUTOS_UBICACION_LLEGADA = 2;
  */
 import { cargoParadasDe, paradaSinCerrar, paradasDe } from './paradasViaje';
 import {
+  anotarPasoSinSenalEnHistorial,
   leerPasoSinSenal,
+  ponerDuracionReal,
   ponerHoraReal,
   registrarPasoSinSenal,
   type PasoSinSenal,
@@ -1273,9 +1275,14 @@ async function asentarPasoSinSenal(
   nombre: string,
   sinSenal: PasoSinSenal,
   saltaLlegue: boolean,
+  clave: string,
 ) {
   if (saltaLlegue) await ponerHoraReal(db, op.id, 'llegue', sinSenal.demoraS);
   await ponerHoraReal(db, op.id, nombre, sinSenal.demoraS);
+  // C-VIAJE-SIN-SENAL-COMPLETO: el historial del paso lleva el punto y la hora en que tocó.
+  await anotarPasoSinSenalEnHistorial(db, op.id, clave, sinSenal).catch((e: unknown) =>
+    console.error('viajes: historial del paso sin conexión', op.id, nombre, e),
+  );
   const punto =
     nombre === 'terminar'
       ? { lat: op.destino_lat, lng: op.destino_lng }
@@ -1607,7 +1614,12 @@ viajes.post(
       throw new ErrorDatos('Este paso ya no corresponde. Actualiza la pantalla.', undefined, 409);
     }
     // C-VIAJE-SIN-SENAL: la hora real del paso antes de que nadie haga cuentas con ella.
-    if (sinSenal) await asentarPasoSinSenal(db, op, u.id, nombre, sinSenal, saltaLlegue);
+    if (sinSenal) await asentarPasoSinSenal(db, op, u.id, nombre, sinSenal, saltaLlegue, clave);
+    // C-VIAJE-SIN-SENAL-COMPLETO: la duración real sale de las horas reales (con o sin internet).
+    if (nombre === 'terminar')
+      await ponerDuracionReal(db, id).catch((e: unknown) =>
+        console.error('viajes: duración real del viaje', id, e),
+      );
     // C-BS-EN-MANO: el viaje sin tasa la fija en el primer paso que la encuentre; al iniciar, uno
     // cotizado hace más de 48 horas (programado) la refija. Conductor y pasajero ven la misma.
     if (nombre !== 'terminar') await fijarTasaViaje(db, id, nombre === 'iniciar');

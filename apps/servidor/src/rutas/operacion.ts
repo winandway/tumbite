@@ -2404,7 +2404,27 @@ operacion.post('/repartidor/ubicaciones', async (c) => {
   await exigirViajeSuyo(db, u.id, d.viajeId);
   const buenos = d.puntos.filter((p) => !p.simulada);
   const ultimo = d.puntos.at(-1)!;
-  if (buenos.length > 1 && ficha.lat != null && ficha.lng != null) {
+  // C-VIAJE-SIN-SENAL-COMPLETO: el «terminar» guardado pudo llegar antes que estos puntos. Lo
+  // recorrido entre el inicio y el final reales se suma a ESE viaje, aunque ya esté terminado.
+  const terminado = d.viajeId ? await viajeRecienTerminado(db, u.id, d.viajeId) : null;
+  if (terminado && d.viajeId) {
+    const desdeMs = msDeBase(ficha.ubicacion_en);
+    const metros = recorridoDelViajeTerminado(
+      ficha.lat != null && ficha.lng != null && desdeMs != null && desdeMs <= terminado.finMs
+        ? { lat: Number(ficha.lat), lng: Number(ficha.lng) }
+        : null,
+      buenos.map((p) => ({ lat: p.lat, lng: p.lng, ms: Date.now() - edadLecturaMs(p) })),
+      terminado.inicioMs,
+      terminado.finMs,
+    );
+    if (metros > 0)
+      await db
+        .prepare(
+          'UPDATE viajes SET distancia_m_real = COALESCE(distancia_m_real, 0) + ?1 WHERE operacion_id = ?2',
+        )
+        .bind(metros, d.viajeId)
+        .run();
+  } else if (buenos.length > 1 && ficha.lat != null && ficha.lng != null) {
     const extra = recorridoDeMas(
       { lat: Number(ficha.lat), lng: Number(ficha.lng) },
       buenos.map((p) => ({ lat: p.lat, lng: p.lng })),
@@ -2416,6 +2436,51 @@ operacion.post('/repartidor/ubicaciones', async (c) => {
     recibidos: d.puntos.length,
   });
 });
+
+/** Margen para el reloj del teléfono al cortar los puntos por la hora del inicio y del final. */
+export const MARGEN_PUNTOS_VIAJE_MS = 30_000;
+
+/** El viaje de este conductor terminado en el último día, con sus horas reales (o null). */
+async function viajeRecienTerminado(db: D1Database, conductorId: string, viajeId: string) {
+  const v = await db
+    .prepare(
+      `SELECT v.iniciado_en, v.terminado_en FROM viajes v JOIN operaciones o ON o.id = v.operacion_id
+        WHERE v.operacion_id = ?1 AND o.conductor_id = ?2 AND v.estado = 'terminado'
+          AND v.iniciado_en IS NOT NULL AND v.terminado_en >= datetime('now', '-1 day')`,
+    )
+    .bind(viajeId, conductorId)
+    .first<{ iniciado_en: string; terminado_en: string }>();
+  const inicioMs = msDeBase(v?.iniciado_en);
+  const finMs = msDeBase(v?.terminado_en);
+  return inicioMs != null && finMs != null ? { inicioMs, finMs } : null;
+}
+
+/**
+ * C-VIAJE-SIN-SENAL-COMPLETO: los metros del camino de un viaje ya terminado con los puntos que llegaron
+ * tarde. Solo cuentan los tomados entre el inicio y el final reales (con un margen para el reloj); se
+ * parte de la última posición que el servidor tenía del viaje, si es de antes del final. Mismas reglas
+ * que el viaje en curso: el temblor del GPS no suma y un salto imposible (más de 2 km) se descarta.
+ */
+export function recorridoDelViajeTerminado(
+  desde: { lat: number; lng: number } | null,
+  puntos: { lat: number; lng: number; ms: number }[],
+  inicioMs: number,
+  finMs: number,
+): number {
+  const dentro = puntos.filter(
+    (p) => p.ms >= inicioMs - MARGEN_PUNTOS_VIAJE_MS && p.ms <= finMs + MARGEN_PUNTOS_VIAJE_MS,
+  );
+  let previo = desde ?? dentro[0];
+  if (!previo) return 0;
+  let camino = 0;
+  for (const p of dentro) {
+    const m = metrosEntre(previo, p);
+    if (m > 2000) continue;
+    if (m >= MOVIDO_MIN_M) camino += m;
+    previo = p;
+  }
+  return Math.round(camino);
+}
 
 /**
  * Lo que el camino por los puntos del lote recorre de más sobre la línea recta desde la posición
