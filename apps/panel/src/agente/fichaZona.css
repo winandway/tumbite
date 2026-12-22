@@ -1,0 +1,86 @@
+.ficha-zona {
+  color: #191919;
+  background: white;
+  border: 1px solid #dedede;
+  border-radius: 18px;
+  padding: 16px;
+  margin: 12px 0;
+  overflow-wrap: anywhere;
+  font-size: 15px;
+  line-height: 1.5;
+}
+.ficha-zona h3,
+.ficha-zona h4 {
+  font-size: 18px;
+  margin: 0 0 10px;
+}
+.ficha-zona p {
+  margin: 5px 0;
+}
+.ficha-zona label {
+  display: block;
+  font-size: 14px;
+  font-weight: 600;
+}
+.ficha-zona input,
+.ficha-zona textarea {
+  display: block;
+  width: 100%;
+  box-sizing: border-box;
+  border: 1px solid #888;
+  border-radius: 10px;
+  margin: 6px 0;
+  padding: 12px;
+  font-size: 16px;
+  color: #191919;
+  background: white;
+}
+.ficha-zona button {
+  display: block;
+  background: #191919;
+  color: white;
+  border: 0;
+  border-radius: 12px;
+  min-height: 44px;
+  font: inherit;
+  font-weight: 600;
+  padding: 9px 15px;
+  margin: 8px 0;
+  cursor: pointer;
+  width: 100%;
+}
+.ficha-zona button:disabled {
+  opacity: 0.55;
+}
+.ficha-zona .fz-fila {
+  background: #f4f4f4;
+  color: #191919;
+  text-align: left;
+}
+.ficha-zona img {
+  width: 100%;
+  max-height: 70vh;
+  object-fit: contain;
+}
+.fz-pedido,
+.fz-pago {
+  border: 1px solid #ff3008;
+  padding: 12px;
+  margin: 12px 0;
+  border-radius: 12px;
+}
+.fz-pago {
+  border-color: #ccc;
+}
+.fz-doc {
+  padding: 10px 0;
+  border-top: 1px solid #dedede;
+}
+.ficha-zona form + button,
+.ficha-zona .fz-doc button {
+  background: #f3f3f3;
+  color: #191919;
+}
+.ficha-zona .fz-pedido b {
+  color: #191919;
+}

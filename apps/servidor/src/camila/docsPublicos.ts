@@ -236,6 +236,24 @@ export const DOCS_PUBLICOS: readonly GuiaPublica[] = [
  },
  {
   "idioma": "es",
+  "ruta": "ordering/ride-code",
+  "titulo": "Tu viaje empieza sin código; el código de viaje es opcional",
+  "resumen": "En Moto y en Carro tu viaje empieza sin código: tu conductor llega, te subes y él inicia el viaje. Si prefieres dar un código de cuatro números en cada viaje, lo enciendes en Mi cuenta.",
+  "preguntas": [
+   "¿Tengo que darle un código a mi conductor?",
+   "¿Cómo enciendo el código de viaje?",
+   "¿Qué hago si el viaje empezó y yo no voy en el vehículo?"
+  ],
+  "pasos": [
+   "Cuando llegue tu conductor, revisa la placa y la foto, y súbete.",
+   "Tu conductor inicia el viaje; te llega «Tu viaje empezó».",
+   "Si no vas en ese vehículo, toca «No estoy en el vehículo».",
+   "Para dar un código en cada viaje: Mi cuenta → «Código de viaje» → enciéndelo."
+  ],
+  "cuerpo": "Cuando tu conductor llega, la app te avisa. Te subes al vehículo y tu conductor inicia el viaje desde su app. No tienes que dictarle nada. Antes de subir, revisa siempre la placa, el vehículo y la foto de tu conductor en la pantalla de tu viaje. Cuando el viaje empieza, te llega el aviso «Tu viaje empezó». Si tú no vas en ese vehículo, toca «No estoy en el vehículo» en la pantalla de tu viaje: le avisamos a tu conductor y nuestro equipo revisa ese viaje. Si quieres más seguridad, enciende el código de viaje: en Mi cuenta, en «Código de viaje», toca el interruptor. Antes de encenderlo te contamos lo que implica: en cada viaje tendrás que darle tu código a tu conductor, el viaje no empieza sin él y eso puede demorar tu recogida. Con el código encendido eliges cuándo: «En todos mis viajes» o «Solo de noche (9 p. m. a 6 a. m.)». Lo apagas cuando quieras con el mismo interruptor. Los viajes que pides para otra persona y los de un menor siempre llevan código, para que solo suba quien debe."
+ },
+ {
+  "idioma": "es",
   "ruta": "ordering/gift-codes",
   "titulo": "Regalos de Divoox: agrega tu código y paga menos en mano",
   "resumen": "Divoox te puede regalar parte de tu viaje, envío o pedido. Agrega el código en la app una sola vez: se aplica solo y pagas en mano únicamente la diferencia. El regalo lo paga Divoox, no tu conductor.",
@@ -1917,25 +1935,25 @@ export const DOCS_PUBLICOS: readonly GuiaPublica[] = [
    "Cobra en mano el monto que dice «Cobra en efectivo».",
    "Lleva a tu pasajero y termina el viaje en el destino: lo que cubrió el regalo entra a tus ganancias."
   ],
-  "cuerpo": "En la oferta verás «Con regalo de Divoox» y cuánto te paga Divoox. Lo que ganas es lo mismo que en cualquier viaje. Durante el viaje, arriba de la tarjeta verás «Cobra al pasajero» con el monto que te paga en mano, en cifra grande y en verde (en Venezuela, con los bolívares debajo). Justo debajo, aparte, «Divoox te paga» con lo que cubre el regalo. Al terminar, lo que pagó Divoox entra a tus ganancias. Divoox te lo paga por pago móvil, o lo pasas a tu saldo con un toque en Ganancias, «Pasar a mi saldo», para tus próximas comisiones. En los pedidos de comida es igual: el monto a cobrar ya descuenta el regalo y la app te dice cuánto te paga Divoox. Se acredita al cerrar el cobro. Para cuidar los regalos: no puedes tomar un viaje con regalo pedido desde tu propia cuenta o tu propio teléfono, y hay un máximo de viajes con regalo por día. Si llegas al máximo, el viaje pasa a otro conductor. Un viaje con regalo siempre empieza con el código que te dicta tu pasajero, también en las ciudades donde los demás viajes no lo piden. El regalo se acredita cuando el viaje se hace completo: recoges a tu pasajero, lo llevas y terminas en el destino, con la ubicación de tu teléfono encendida. Si Divoox no puede comprobar el recorrido, el viaje se termina igual y cobras en mano lo mismo, pero el regalo queda en revisión: en Ganancias verás «Divoox está revisando este regalo». Nuestro equipo lo revisa y te avisa. Mientras tanto ese monto no se puede cobrar ni pasar a tu saldo. No tienes que hacer nada."
+  "cuerpo": "En la oferta verás «Con regalo de Divoox» y cuánto te paga Divoox. Lo que ganas es lo mismo que en cualquier viaje. Durante el viaje, arriba de la tarjeta verás «Cobra al pasajero» con el monto que te paga en mano, en cifra grande y en verde (en Venezuela, con los bolívares debajo). Justo debajo, aparte, «Divoox te paga» con lo que cubre el regalo. Al terminar, lo que pagó Divoox entra a tus ganancias. Divoox te lo paga por pago móvil, o lo pasas a tu saldo con un toque en Ganancias, «Pasar a mi saldo», para tus próximas comisiones. En los pedidos de comida es igual: el monto a cobrar ya descuenta el regalo y la app te dice cuánto te paga Divoox. Se acredita al cerrar el cobro. Para cuidar los regalos: no puedes tomar un viaje con regalo pedido desde tu propia cuenta o tu propio teléfono, y hay un máximo de viajes con regalo por día. Si llegas al máximo, el viaje pasa a otro conductor. Un viaje con regalo empieza igual que cualquier otro: deslizas «Desliza al llegar» y, con tu pasajero en el vehículo, deslizas «Ya tengo al pasajero». Si tu pasajero encendió su código de viaje, te lo dicta para empezar. El regalo se acredita cuando el viaje se hace completo: recoges a tu pasajero, lo llevas y terminas en el destino, con la ubicación de tu teléfono encendida. Si Divoox no puede comprobar el recorrido, el viaje se termina igual y cobras en mano lo mismo, pero el regalo queda en revisión: en Ganancias verás «Divoox está revisando este regalo». Nuestro equipo lo revisa y te avisa. Mientras tanto ese monto no se puede cobrar ni pasar a tu saldo. No tienes que hacer nada."
  },
  {
   "idioma": "es",
   "ruta": "drivers/destination-mode",
   "titulo": "Modo destino: pedidos de camino a casa",
-  "resumen": "Pon tu destino —tu casa, por ejemplo— y Divoox Driver solo te ofrece pedidos cuya entrega te acerca. Lo puedes usar dos veces al día y se apaga solo cuando llegas.",
+  "resumen": "Pon tu destino —tu casa, por ejemplo— y Divoox Driver solo te ofrece pedidos cuya entrega te acerca. Se apaga al llegar. Solo cuenta el primer viaje o pedido que aceptes por activación.",
   "preguntas": [
    "¿Cómo recibo pedidos de camino a mi casa?",
    "¿Cuántas veces al día puedo usar el modo destino?",
    "¿Cuándo se apaga el modo destino?"
   ],
   "pasos": [
-   "En Divoox Driver, en Inicio, busca la tarjeta «Modo destino».",
+   "En Inicio de Divoox Driver, toca la bandera para abrir «Modo destino».",
    "Escribe tu destino y elígelo de la lista de sugerencias, para que quede el punto exacto.",
    "Toca «Ir hacia allá». Desde ese momento solo te llegan ofertas cuya entrega te deja más cerca de tu destino.",
    "Cuando llegas, el modo se apaga solo. Si cambias de plan, toca «Apagar»."
   ],
-  "cuerpo": "Puedes encenderlo dos veces al día. El contador vuelve a cero a medianoche, hora de tu ciudad, y la tarjeta te dice cuántos usos te quedan. Cada vez que lo enciendes cuenta como un uso, aunque lo apagues antes de llegar. Con el modo encendido te pueden llegar menos ofertas, sobre todo si pocos pedidos van hacia donde vas."
+  "cuerpo": "El límite predeterminado es de 10 usos diarios y puede variar según el país. El contador vuelve a cero a medianoche, hora de tu ciudad, y la tarjeta te dice cuántos usos te quedan. Encenderlo y apagarlo sin aceptar una oferta no gasta usos. Una vez que aceptes la primera, las siguientes no descuentan otro uso mientras siga encendido. Con el modo encendido te pueden llegar menos ofertas, sobre todo si pocos pedidos van hacia donde vas."
  },
  {
   "idioma": "es",
@@ -3678,7 +3696,7 @@ export const DOCS_PUBLICOS: readonly GuiaPublica[] = [
   "idioma": "es",
   "ruta": "account/verify-your-phone",
   "titulo": "Confirma tu celular",
-  "resumen": "Al crear tu cuenta en la app de Divoox o en Divoox Driver te enviamos un código de 6 números por WhatsApp (o por SMS, si lo prefieres). Lo escribes o lo copias y listo: tu cuenta queda protegida.",
+  "resumen": "Al crear tu cuenta en la app de Divoox, en Divoox Driver o en Divoox Merchant te enviamos un código de 6 números por WhatsApp (o por SMS, si lo prefieres). Lo escribes o lo copias y listo: tu cuenta queda protegida.",
   "preguntas": [
    "¿Por qué me piden un código por WhatsApp o SMS al crear mi cuenta?",
    "¿Qué hago si no me llega el código?",
@@ -3693,7 +3711,7 @@ export const DOCS_PUBLICOS: readonly GuiaPublica[] = [
    "Si no llega, toca «Verificar por WhatsApp» y envía el mensaje tal cual, o «Enviármelo por SMS» cuando la app te lo permita, o cambia el número si estaba mal.",
    "Cuando veas «Tu celular quedó confirmado», toca «Continuar» y sigue usando la app."
   ],
-  "cuerpo": "Confirmar el celular protege tu cuenta: así sabemos que el número es tuyo, podemos avisarte de tus pedidos y viajes, y nadie puede crear cuentas a tu nombre. Apenas creas tu cuenta, la app te muestra «Confirma tu celular» y te envía el código por WhatsApp, desde la cuenta oficial de Divoox, al número que escribiste. En el mensaje toca «Copiar código» y pégalo en la app. Si WhatsApp no está disponible, el código te llega por SMS, y en muchos teléfonos aparece solo encima del teclado. El código vale 10 minutos. Si no te llega por WhatsApp, espera unos segundos y toca «Enviármelo por SMS»: la app te dice cuánto falta para poder pedirlo. Si escribiste mal el número, toca «¿Número equivocado? Cámbialo», corrígelo y te enviamos el código al número nuevo. ¿No te llega el código? Toca «Verificar por WhatsApp». Se abre WhatsApp con tu código ya escrito, dirigido a la cuenta oficial de Divoox: envía el mensaje tal cual, desde el mismo número de tu cuenta, y vuelve a la app. En unos segundos tu celular queda confirmado y la pantalla avanza sola. Funciona igual en la app de Divoox, en Divoox Driver y en divoox.com. Si después de varios intentos sigue sin llegar, en la misma pantalla tienes cómo escribirnos. Nunca te quedas sin salida. Cada número de celular se confirma en una sola cuenta. Si tu número ya está confirmado en otra cuenta de Divoox, entra con esa cuenta o escríbenos a Soporte. Si ya tenías tu cuenta de antes, no tienes que hacer nada para seguir usándola. Puedes confirmar tu celular cuando quieras desde el aviso de arriba de la app. Nunca te vamos a pedir ese código por t…"
+  "cuerpo": "Confirmar el celular protege tu cuenta: así sabemos que el número es tuyo, podemos avisarte de tus pedidos y viajes, y nadie puede crear cuentas a tu nombre. Apenas creas tu cuenta, la app te muestra «Confirma tu celular» y te envía el código por WhatsApp, desde la cuenta oficial de Divoox, al número que escribiste. En el mensaje toca «Copiar código» y pégalo en la app. Si WhatsApp no está disponible, el código te llega por SMS, y en muchos teléfonos aparece solo encima del teclado. El código vale 10 minutos. Si no te llega por WhatsApp, espera unos segundos y toca «Enviármelo por SMS»: la app te dice cuánto falta para poder pedirlo. Si escribiste mal el número, toca «¿Número equivocado? Cámbialo», corrígelo y te enviamos el código al número nuevo. ¿No te llega el código? Toca «Verificar por WhatsApp». Se abre WhatsApp con tu código ya escrito, dirigido a la cuenta oficial de Divoox: envía el mensaje tal cual, desde el mismo número de tu cuenta, y vuelve a la app. En unos segundos tu celular queda confirmado y la pantalla avanza sola. Funciona igual en la app de Divoox, en Divoox Driver y en divoox.com. Si después de varios intentos sigue sin llegar, en la misma pantalla tienes cómo escribirnos. Nunca te quedas sin salida. Cada número de celular se confirma en una sola cuenta. Si tu número ya está confirmado en otra cuenta de Divoox, entra con esa cuenta o escríbenos a Soporte. Si ya tenías tu cuenta de cliente o de conductor de antes, no tienes que hacer nada para seguir usándola. Puedes confirmar tu celular cuando quieras desde el aviso de arriba de la app. Si tienes un…"
  },
  {
   "idioma": "es",
@@ -3994,6 +4012,24 @@ export const DOCS_PUBLICOS: readonly GuiaPublica[] = [
    "Check the \"Your ride\" card and tap \"Confirm ride\"."
   ],
   "cuerpo": "On the Moto or Car screen you will see the black \"Divoox One\" card, right below the vehicle photo. Tap it and Camila takes care of you: she greets you by name and offers shortcuts like \"Take me home\" or \"Take me to work\". Tap one, or say where you are going, for example: \"a motorcycle from here to home\". You can also type it. The first time, we explain how it works: you record a note of up to 15 seconds, your voice is turned into text by your phone’s speech recognition, and Divoox does not save the audio. Before you send it, you see the text and can fix it. If you would rather not use the microphone, tap \"I’d rather type\". Divoox One understands \"here\", \"my home\", \"my work\", your saved places and the well-known places in your city. If two places are alike, it shows buttons so you pick yours. If you have not saved your home yet, it tells you and takes you to save it. Camila sends you the route and your vehicle with the price, and below it the \"Your ride\" card with the pickup, the destination, the vehicle, the distance, the time and the price, which is the same price you would see requesting by hand. You can change the payment method right there. Nothing is requested until you tap \"Confirm ride\". If something is off, tap \"Change something\" and say it again. Requesting by hand stays on the same screen: tap \"Request by hand\" whenever you want. Divoox One is turned on city by city. If you do not see the card in your city, request your ride as usual: we will let you know as soon as it is available there."
+ },
+ {
+  "idioma": "en",
+  "ruta": "ordering/ride-code",
+  "titulo": "Your ride starts without a code; the ride code is optional",
+  "resumen": "On Moto and Car your ride starts without a code: your driver arrives, you get in and they start the ride. If you’d rather give a four-digit code on every ride, turn it on in My account.",
+  "preguntas": [
+   "Do I have to give my driver a code?",
+   "How do I turn on the ride code?",
+   "What do I do if the ride started and I’m not in the vehicle?"
+  ],
+  "pasos": [
+   "When your driver arrives, check the plate and photo, and get in.",
+   "Your driver starts the ride; you get “Your ride started.”",
+   "If you’re not in that vehicle, tap “I’m not in the vehicle.”",
+   "To give a code on every ride: My account → “Ride code” → turn it on."
+  ],
+  "cuerpo": "When your driver arrives, the app lets you know. You get in the vehicle and your driver starts the ride from their app. You don’t have to read them anything. Before you get in, always check the plate, the vehicle and your driver’s photo on your ride screen. When the ride starts, you get the “Your ride started” notification. If you’re not in that vehicle, tap “I’m not in the vehicle” on your ride screen: we let your driver know and our team reviews that ride. For extra safety, turn on the ride code: in My account, under “Ride code,” tap the switch. Before it turns on we tell you what it means: on every ride you’ll need to give your code to your driver, the ride won’t start without it, and that can delay your pickup. With the code on, you choose when: “On every ride” or “Only at night,” from 9 p.m. to 6 a.m. Turn it off anytime with the same switch. Rides you request for someone else and rides for a minor always have a code, so only the right person gets in."
  },
  {
   "idioma": "en",
@@ -5655,25 +5691,25 @@ export const DOCS_PUBLICOS: readonly GuiaPublica[] = [
    "Collect in person the amount shown in “Collect in cash.”",
    "Drive your rider and finish the trip at the drop-off: what the gift covered goes to your earnings."
   ],
-  "cuerpo": "The offer shows “With a Divoox gift” and how much Divoox pays you. What you earn is the same as on any trip. During the trip, the top of the card shows “Collect from the rider” with the amount they pay you in person, in large green numbers. Right under it, separately, “Divoox pays you” shows what the gift covers. When you finish, what Divoox paid goes into your earnings. Divoox pays it out to you, or you move it to your balance with one tap in Earnings, “Move to my balance,” for your next commissions. Food orders work the same: the amount to collect already takes off the gift and the app tells you how much Divoox pays you. It’s credited once the payment is closed. To protect gifts: you can’t take a gift trip requested from your own account or phone, and there’s a daily limit of gift trips. If you reach it, the trip goes to another driver. A gift trip always starts with the code your rider reads to you, even in cities where other trips don’t ask for one. The gift is credited when the trip is completed in full: you pick up your rider, drive them and finish at the drop-off, with your phone’s location on. If Divoox can’t confirm the route, the trip still ends and you collect the same amount in person, but the gift stays under review: in Earnings you’ll see “Divoox is reviewing this gift.” Our team reviews it and lets you know. Until then, that amount can’t be cashed out or moved to your balance. There’s nothing you need to do."
+  "cuerpo": "The offer shows “With a Divoox gift” and how much Divoox pays you. What you earn is the same as on any trip. During the trip, the top of the card shows “Collect from the rider” with the amount they pay you in person, in large green numbers. Right under it, separately, “Divoox pays you” shows what the gift covers. When you finish, what Divoox paid goes into your earnings. Divoox pays it out to you, or you move it to your balance with one tap in Earnings, “Move to my balance,” for your next commissions. Food orders work the same: the amount to collect already takes off the gift and the app tells you how much Divoox pays you. It’s credited once the payment is closed. To protect gifts: you can’t take a gift trip requested from your own account or phone, and there’s a daily limit of gift trips. If you reach it, the trip goes to another driver. A gift trip starts like any other: you slide “Slide when you arrive” and, with your rider in the vehicle, slide “Rider on board.” If your rider turned on their ride code, they read it to you to start. The gift is credited when the trip is completed in full: you pick up your rider, drive them and finish at the drop-off, with your phone’s location on. If Divoox can’t confirm the route, the trip still ends and you collect the same amount in person, but the gift stays under review: in Earnings you’ll see “Divoox is reviewing this gift.” Our team reviews it and lets you know. Until then, that amount can’t be cashed out or moved to your balance. There’s nothing you need to do."
  },
  {
   "idioma": "en",
   "ruta": "drivers/destination-mode",
   "titulo": "Destination mode: orders on your way home",
-  "resumen": "Set your destination —home, for example— and Divoox Driver only offers you orders whose drop-off takes you closer. You can use it twice a day, and it turns off on its own when you arrive.",
+  "resumen": "Set your destination —home, for example— and Divoox Driver only offers you orders whose drop-off takes you closer. It turns off when you arrive. Only the first trip or order you accept each time you turn it on counts.",
   "preguntas": [
    "How do I get orders on my way home?",
    "How many times a day can I use destination mode?",
    "When does destination mode turn off?"
   ],
   "pasos": [
-   "In Divoox Driver, on Home, find the “Destination mode” card.",
+   "On the Divoox Driver home screen, tap the flag to open Destination mode.",
    "Type your destination and pick it from the suggestions so we have the exact spot.",
    "Tap “Head there.” From then on you only get offers whose drop-off leaves you closer to your destination.",
    "When you arrive, the mode turns off on its own. If your plans change, tap “Turn off.”"
   ],
-  "cuerpo": "You can turn it on twice a day. The count resets at midnight, your city’s time, and the card shows how many uses you have left. Each time you turn it on counts as one use, even if you turn it off before arriving. With the mode on you may get fewer offers, especially when few orders are headed your way."
+  "cuerpo": "The default is 10 uses per day and may vary by country. The count resets at midnight, your city’s time, and the card shows how many uses you have left. Turning it off without accepting an offer does not count. After you accept your first offer, additional offers do not count while the mode stays on. With the mode on you may get fewer offers, especially when few orders are headed your way."
  },
  {
   "idioma": "en",
@@ -7410,7 +7446,7 @@ export const DOCS_PUBLICOS: readonly GuiaPublica[] = [
   "idioma": "en",
   "ruta": "account/verify-your-phone",
   "titulo": "Confirm your cell phone",
-  "resumen": "When you create your account in the Divoox app or in Divoox Driver, we send you a 6-digit code on WhatsApp (or by text, if you prefer). Enter it or copy it and you’re set: your account is protected.",
+  "resumen": "When you create your account in the Divoox app, Divoox Driver or Divoox Merchant, we send you a 6-digit code on WhatsApp (or by text, if you prefer). Enter it or copy it and you’re set: your account is protected.",
   "preguntas": [
    "Why do I get a code on WhatsApp or by text when I create my account?",
    "What do I do if the code doesn’t arrive?",
@@ -7425,7 +7461,7 @@ export const DOCS_PUBLICOS: readonly GuiaPublica[] = [
    "If it doesn’t arrive, tap “Verify with WhatsApp” and send the message as is, or “Text it to me instead” when the app lets you, or change the number if it was wrong.",
    "When you see “Your cell phone is confirmed,” tap “Continue” and keep using the app."
   ],
-  "cuerpo": "Confirming your cell phone protects your account: it tells us the number is yours, lets us update you about your orders and rides, and keeps anyone from opening accounts in your name. Right after you create your account, the app shows “Confirm your cell phone” and sends the code on WhatsApp, from Divoox’s official account, to the number you entered. In the message, tap “Copy code” and paste it in the app. If WhatsApp isn’t available, the code comes by text, and on many phones it shows up above the keyboard. The code is good for 10 minutes. If it doesn’t arrive on WhatsApp, wait a few seconds and tap “Text it to me instead”: the app tells you how long until you can request it. If you mistyped your number, tap “Wrong number? Change it,” fix it, and we’ll send the code to the new number. Not getting the code? Tap “Verify with WhatsApp.” WhatsApp opens with your code already typed, addressed to Divoox’s official account: send the message as is, from the same number on your account, and come back to the app. In a few seconds your cell phone is confirmed and the screen moves on by itself. It works the same in the Divoox app, in Divoox Driver and on divoox.com. If it still doesn’t arrive after a few tries, the same screen shows you how to reach us. You’re never stuck. Each cell phone number is confirmed on one account only. If your number is already confirmed on another Divoox account, sign in with that account or contact Support. If you already had an account, you don’t need to do anything to keep using it. You can confirm your cell phone anytime from the notice at the top of th…"
+  "cuerpo": "Confirming your cell phone protects your account: it tells us the number is yours, lets us update you about your orders and rides, and keeps anyone from opening accounts in your name. Right after you create your account, the app shows “Confirm your cell phone” and sends the code on WhatsApp, from Divoox’s official account, to the number you entered. In the message, tap “Copy code” and paste it in the app. If WhatsApp isn’t available, the code comes by text, and on many phones it shows up above the keyboard. The code is good for 10 minutes. If it doesn’t arrive on WhatsApp, wait a few seconds and tap “Text it to me instead”: the app tells you how long until you can request it. If you mistyped your number, tap “Wrong number? Change it,” fix it, and we’ll send the code to the new number. Not getting the code? Tap “Verify with WhatsApp.” WhatsApp opens with your code already typed, addressed to Divoox’s official account: send the message as is, from the same number on your account, and come back to the app. In a few seconds your cell phone is confirmed and the screen moves on by itself. It works the same in the Divoox app, in Divoox Driver and on divoox.com. If it still doesn’t arrive after a few tries, the same screen shows you how to reach us. You’re never stuck. Each cell phone number is confirmed on one account only. If your number is already confirmed on another Divoox account, sign in with that account or contact Support. If you already had a customer or driver account, you don’t need to do anything to keep using it. You can confirm your cell phone anytime from the notic…"
  },
  {
   "idioma": "en",

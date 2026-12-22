@@ -306,7 +306,7 @@ describe('regreso con pasajero: usos del día (C-REGRESO-PASAJERO)', () => {
     expect(await usosRegreso(e.m, c.id)).toBe(2);
     // Los usos del modo destino de siempre siguen intactos.
     const d = await e.m.llamar('GET', '/datos/repartidor/destino', undefined, c.token);
-    expect(d.datos).toMatchObject({ activo: false, usosRestantes: 2 });
+    expect(d.datos).toMatchObject({ activo: false, usosRestantes: 10 });
   });
 });
 

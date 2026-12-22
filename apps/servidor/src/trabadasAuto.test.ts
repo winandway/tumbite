@@ -459,3 +459,20 @@ describe('C-TRABADAS-AUTO · topes y ajustes', () => {
     expect(comprobacion.datos).toEqual({ total: 1, porWhatsapp: 1, porApp: 0, aPersona: 0 });
   });
 });
+
+it('en piloto vuelve a observar la inactividad sin otro aviso, y escala si se agrega una falla', async () => {
+  const { m, env, salidas } = await escenario();
+  const a = await conductor(m);
+  await trabar(m, [{ id: a.id, motivo: 'sin_conectarse' }]);
+  for (const h of [0, 25, 50]) await seguirTrabadas(env, m.DB, { ahora: en(h) });
+  expect(await contarCuentasTrabadas(m.DB)).toBe(1);
+  await m.DB.prepare("INSERT INTO config(clave,valor) VALUES('camila2',?)")
+    .bind(JSON.stringify({ modo: 'piloto', fecha: new Date().toISOString() }))
+    .run();
+  await seguirTrabadas(env, m.DB, { ahora: en(51) });
+  expect(await caso(m, a.id)).toMatchObject({ estado: 'avisado', avisos: 2 });
+  await trabar(m, [{ id: a.id, motivo: 'sin_avisos' }]);
+  await seguirTrabadas(env, m.DB, { ahora: en(52) });
+  expect(await contarCuentasTrabadas(m.DB)).toBe(1);
+  expect(salidas).toHaveLength(2);
+});

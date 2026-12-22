@@ -19,7 +19,7 @@ export const permisosGerentes: Record<IdiomaAyuda, GuiaAyuda> = {
     id: 'manager-permissions',
     titulo: 'Permisos de gerentes: qué ve cada gerente en su panel',
     resumen:
-      'Desde «Permisos de gerentes» decides, persona por persona, qué ve cada Gerente de Zona y cada gerente de operaciones además de lo de siempre. Todo permiso nace apagado. Cada cambio queda guardado con quién lo hizo y cuándo.',
+      'Desde «Permisos de gerentes» decides, persona por persona, qué ve cada Gerente de Zona y cada gerente de operaciones además de lo de siempre. Los gerentes de zona pueden consultar fichas y el estado del retiro y pedir correcciones. Las fotos originales requieren permiso individual o acceso de revisión. Cada cambio queda guardado con quién lo hizo y cuándo.',
     explicacion: [
       'Dónde está: menú, al final, en Sistema y configuración, «Permisos de gerentes». Solo lo mueve quien puede configurar el dinero de toda la empresa.',
       'La lista va por ciudad. En cada ciudad aparece su Gerente de Zona y, debajo, sus gerentes de operaciones. Cada persona tiene un interruptor por permiso: verde y «Encendido», o gris y «Apagado». Se guarda al tocarlo; no hay botón de guardar.',
@@ -78,7 +78,7 @@ export const permisosGerentes: Record<IdiomaAyuda, GuiaAyuda> = {
     id: 'manager-permissions',
     titulo: 'Manager permissions: what each manager sees in their panel',
     resumen:
-      'From “Manager permissions” you decide, person by person, what each Zone Manager and each Operations Manager sees on top of the usual. Every permission starts off. Each change is saved with who made it and when.',
+      'From “Manager permissions” you decide, person by person, what each Zone Manager and each Operations Manager sees on top of the usual. Zone managers can check driver records and withdrawal status and request corrections. Original photos require individual access or review privileges. Each change is saved with who made it and when.',
     explicacion: [
       'Where it is: the menu, at the bottom, under System and settings, “Manager permissions”. Only someone who can configure money for the whole company can change it.',
       'The list is grouped by city. Each city shows its Zone Manager and, below, their Operations Managers. Each person has one switch per permission: green and “On”, or gray and “Off”. It saves when you tap it; there is no save button.',

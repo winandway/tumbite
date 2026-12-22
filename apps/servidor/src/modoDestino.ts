@@ -1,9 +1,10 @@
 /**
  * C-MODO-DESTINO (BRE-6, 2 nov 2026), como «Driver Destinations» de Uber (REA de su ayuda pública,
  * ficha docs/investigaciones-rea/2026-11-02-promociones-y-destino.md): el repartidor pone su
- * destino y, hasta dos veces por día de su ciudad, solo recibe ofertas cuya entrega lo acerca.
+ * destino y, con límite diario por país, solo recibe ofertas cuya entrega lo acerca.
  * Se apaga solo al llegar (con la ubicación que manda la app) o a mano. Todos los países.
  */
+import { baseCentral } from './celdas';
 import { Hono } from 'hono';
 import { z } from 'zod';
 import {
@@ -206,9 +207,45 @@ async function hoyDe(db: D1Database, repartidorId: string): Promise<string> {
   return diaLocal(new Date(), z?.zona_horaria ?? 'America/New_York');
 }
 
-async function resumen(db: D1Database, repartidorId: string) {
+async function limiteDestino(db: D1Database, pais: string) {
+  const fila = await db
+    .prepare('SELECT valor FROM config WHERE clave = ?')
+    .bind('modo_destino_usos:' + pais)
+    .first<{ valor: string }>();
+  return Number(fila?.valor ?? USOS_DESTINO_DIA);
+}
+
+// La marca y el contador se escriben juntos. Dos aceptaciones simultáneas solo cuentan una.
+export async function contarUsoDestino(db: D1Database, id: string) {
+  const activo = await db
+    .prepare(
+      "SELECT 1 FROM modo_destino WHERE repartidor_id = ? AND activo = 1 AND tipo = 'destino' AND uso_contado = 0",
+    )
+    .bind(id)
+    .first();
+  if (!activo) return;
+  const dia = await hoyDe(db, id);
+  await db.batch([
+    db
+      .prepare(
+        `INSERT INTO usos_modo_destino(repartidor_id,dia,usos)
+ SELECT repartidor_id, ?, 1 FROM modo_destino
+ WHERE repartidor_id = ? AND activo = 1 AND tipo = 'destino' AND uso_contado = 0
+ ON CONFLICT(repartidor_id,dia) DO UPDATE SET usos = usos + 1`,
+      )
+      .bind(dia, id),
+    db
+      .prepare(
+        "UPDATE modo_destino SET uso_contado = 1 WHERE repartidor_id = ? AND activo = 1 AND tipo = 'destino' AND uso_contado = 0",
+      )
+      .bind(id),
+  ]);
+}
+
+async function resumen(db: D1Database, repartidorId: string, central: D1Database = db) {
   const dia = await hoyDe(db, repartidorId);
-  const [d, usos] = await Promise.all([
+  const [limite, d, usos] = await Promise.all([
+    paisDelConductor(db, repartidorId).then((p) => limiteDestino(central, p.pais)),
     db
       .prepare('SELECT * FROM modo_destino WHERE repartidor_id = ?')
       .bind(repartidorId)
@@ -228,7 +265,8 @@ async function resumen(db: D1Database, repartidorId: string) {
     lng: propio ? Number(propio.lng) : null,
     motivo: propio?.motivo ?? null,
     usosHoy: usados,
-    usosRestantes: Math.max(0, USOS_DESTINO_DIA - usados),
+    limiteDiario: limite,
+    usosRestantes: Math.max(0, limite - usados),
   };
 }
 
@@ -236,7 +274,7 @@ export const modoDestino = new Hono<{ Bindings: Env; Variables: Variables }>();
 
 modoDestino.get('/repartidor/destino', async (c) => {
   const u = exigir(c, 'repartidor');
-  return c.json(await resumen(base(c), u.id));
+  return c.json(await resumen(base(c), u.id, baseCentral(c.env)));
 });
 
 modoDestino.put('/repartidor/destino', async (c) => {
@@ -250,47 +288,23 @@ modoDestino.put('/repartidor/destino', async (c) => {
     }),
   );
   const db = base(c);
-  const dia = await hoyDe(db, u.id);
-  const agotado = () =>
-    new ErrorDatos(
-      'Ya usaste el modo destino dos veces hoy. Vuelve a estar disponible mañana.',
+  const actual = await resumen(db, u.id, baseCentral(c.env));
+  if (!actual.usosRestantes)
+    throw new ErrorDatos(
+      'Agotaste los usos de modo destino de hoy. Vuelve a intentarlo mañana.',
       undefined,
       409,
     );
-  const hoy = await db
-    .prepare('SELECT usos FROM usos_modo_destino WHERE repartidor_id = ? AND dia = ?')
-    .bind(u.id, dia)
-    .first<{ usos: number }>();
-  if (Number(hoy?.usos ?? 0) >= USOS_DESTINO_DIA) throw agotado();
-  // BRE-R2: primero se guarda el destino (apagado); el uso se cuenta solo después de guardarlo,
-  // así un fallo al guardar no le gasta uno de sus dos usos del día.
   await db
     .prepare(
-      `INSERT INTO modo_destino (repartidor_id, direccion, lat, lng, activo, encendido_en, apagado_en, motivo)
-       VALUES (?, ?, ?, ?, 0, datetime('now'), datetime('now'), NULL)
-       ON CONFLICT(repartidor_id) DO UPDATE SET direccion = excluded.direccion, lat = excluded.lat,
-         lng = excluded.lng,
-         -- C-REGRESO-PASAJERO: encender el modo destino apaga el regreso (una fila por conductor).
-         activo = CASE WHEN tipo = 'regreso' THEN 0 ELSE activo END, tipo = 'destino', uso_contado = 0`,
+      `INSERT INTO modo_destino (repartidor_id,direccion,lat,lng,activo,tipo,uso_contado)
+    VALUES (?,?,?,?,1,'destino',0)
+    ON CONFLICT(repartidor_id) DO UPDATE SET direccion=excluded.direccion, lat=excluded.lat, lng=excluded.lng,
+    activo=1, encendido_en=datetime('now'), apagado_en=NULL, motivo=NULL, tipo='destino', uso_contado=0`,
     )
     .bind(u.id, d.direccion, d.lat, d.lng)
     .run();
-  // Cuenta el uso solo si quedan (un solo paso: dos toques a la vez no pasan de dos).
-  const r = await db
-    .prepare(
-      `INSERT INTO usos_modo_destino (repartidor_id, dia, usos) VALUES (?1, ?2, 1)
-       ON CONFLICT(repartidor_id, dia) DO UPDATE SET usos = usos + 1 WHERE usos < ?3`,
-    )
-    .bind(u.id, dia, USOS_DESTINO_DIA)
-    .run();
-  if (!r.meta.changes) throw agotado();
-  await db
-    .prepare(
-      "UPDATE modo_destino SET activo = 1, encendido_en = datetime('now'), apagado_en = NULL, motivo = NULL WHERE repartidor_id = ?",
-    )
-    .bind(u.id)
-    .run();
-  return c.json(await resumen(db, u.id));
+  return c.json(await resumen(db, u.id, baseCentral(c.env)));
 });
 
 modoDestino.delete('/repartidor/destino', async (c) => {
@@ -302,7 +316,7 @@ modoDestino.delete('/repartidor/destino', async (c) => {
     )
     .bind(u.id)
     .run();
-  return c.json(await resumen(db, u.id));
+  return c.json(await resumen(db, u.id, baseCentral(c.env)));
 });
 
 /**
@@ -526,12 +540,13 @@ modoDestino.get('/admin/regreso/ajustes', async (c) => {
   const db = base(c);
   const { results } = await db
     .prepare(
-      `SELECT p.pais, a.km_minimo, a.angulo_maximo, a.acerca_minimo_km, a.extra_recogida_km, a.actualizado_en
+      `SELECT p.pais, cfg.valor AS usos_destino, a.km_minimo, a.angulo_maximo, a.acerca_minimo_km, a.extra_recogida_km, a.actualizado_en
          FROM (SELECT DISTINCT pais FROM zonas WHERE activa = 1) p
-         LEFT JOIN ajustes_regreso_pais a ON a.pais = p.pais ORDER BY p.pais`,
+         LEFT JOIN config cfg ON cfg.clave = 'modo_destino_usos:' || p.pais LEFT JOIN ajustes_regreso_pais a ON a.pais = p.pais ORDER BY p.pais`,
     )
     .all<{
       pais: string;
+      usos_destino: string | null;
       km_minimo: number | null;
       angulo_maximo: number | null;
       acerca_minimo_km: number | null;
@@ -543,6 +558,7 @@ modoDestino.get('/admin/regreso/ajustes', async (c) => {
     limites: LIMITES_AJUSTES_REGRESO,
     paises: results.map((r) => ({
       pais: r.pais,
+      usosDestino: Number(r.usos_destino ?? USOS_DESTINO_DIA),
       ...ajustesDeFila(r),
       propios: r.km_minimo != null,
       actualizado: r.actualizado_en,
@@ -563,6 +579,7 @@ modoDestino.put('/admin/regreso/ajustes', async (c) => {
         .string()
         .trim()
         .regex(/^[A-Z]{2}$/),
+      usosDestino: z.number().int().min(1).max(100).optional(),
       kmMinimo: numeroEn(L.kmMinimo),
       anguloMaximo: numeroEn(L.anguloMaximo),
       acercaMinimoKm: numeroEn(L.acercaMinimoKm),
@@ -571,8 +588,20 @@ modoDestino.put('/admin/regreso/ajustes', async (c) => {
   );
   if (!(await db.prepare('SELECT 1 FROM zonas WHERE pais = ? LIMIT 1').bind(d.pais).first()))
     throw new ErrorDatos('Ese país no tiene ciudades.', 'pais', 404);
-  const antes = await ajustesRegresoDe(db, d.pais);
+  const antes = {
+    ...(await ajustesRegresoDe(db, d.pais)),
+    usosDestino: await limiteDestino(db, d.pais),
+  };
   await db.batch([
+    ...(d.usosDestino === undefined
+      ? []
+      : [
+          db
+            .prepare(
+              `INSERT INTO config(clave,valor) VALUES (?,?) ON CONFLICT(clave) DO UPDATE SET valor=excluded.valor, actualizado_en=datetime('now')`,
+            )
+            .bind('modo_destino_usos:' + d.pais, String(d.usosDestino)),
+        ]),
     db
       .prepare(
         `INSERT INTO ajustes_regreso_pais (pais, km_minimo, angulo_maximo, acerca_minimo_km, extra_recogida_km, actualizado_por)

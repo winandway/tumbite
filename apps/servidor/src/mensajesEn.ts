@@ -21,6 +21,7 @@ import {
   MENSAJES_EN_PATRONES_VIAJE_DIRECTO,
   MENSAJES_EN_VIAJE_DIRECTO,
 } from './mensajesEnViajeDirecto';
+import { MENSAJES_EN_VIAJE_SIN_PIN } from './mensajesEnViajeSinPin';
 import { TEXTOS_TIPO_COMERCIO_CERRADO } from '@tumbite/compartido';
 
 /**
@@ -632,6 +633,7 @@ export const MENSAJES_EN = new Map<string, string>([
   ...MENSAJES_EN_COPIA_BASE,
   ...MENSAJES_EN_PREGUNTA_CORTA,
   ...MENSAJES_EN_VIAJE_DIRECTO,
+  ...MENSAJES_EN_VIAJE_SIN_PIN,
   // C-CAMBIAR-DESTINO (2 dic 2026): cambiar el destino con el viaje en curso.
   [
     'Este viaje ya no admite cambiar el destino.',
@@ -2368,8 +2370,8 @@ export const MENSAJES_EN = new Map<string, string>([
   ['La fecha no es válida.', 'The date isn’t valid.'],
   // C-MODO-DESTINO (BRE-6)
   [
-    'Ya usaste el modo destino dos veces hoy. Vuelve a estar disponible mañana.',
-    'You already used destination mode twice today. It’s available again tomorrow.',
+    'Agotaste los usos de modo destino de hoy. Vuelve a intentarlo mañana.',
+    'You’ve reached today’s destination mode limit. Try again tomorrow.',
   ],
   // C-PEDIDO-PRUEBA (BRE-4)
   ['La promoción se acabó. Revisa el total.', 'That promotion just ran out. Check your total.'],

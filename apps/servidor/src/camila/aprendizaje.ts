@@ -127,6 +127,7 @@ export async function decidirPropuesta(
 /** La tarea del reloj: los lunes, en la vuelta de cada hora, arma la lista de la semana (una vez). */
 export const TAREA_CAMILA_SEMANAL = {
   nombre: 'camila_lista_semanal',
+  minuto: 24,
   critica: false,
   cada: 'hora' as const,
   escriturasEsperadas: 600,
@@ -170,6 +171,7 @@ export async function limpiarCamila(
 
 export const TAREA_CAMILA_LIMPIEZA = {
   nombre: 'camila_limpieza',
+  minuto: 29,
   critica: false,
   cada: 'hora' as const,
   escriturasEsperadas: 5000,
@@ -180,6 +182,7 @@ export const TAREA_CAMILA_LIMPIEZA = {
 /** C-CAMILA-FALLOS: el resumen diario de fallos por correo al equipo, a las 12:00 UTC. */
 export const TAREA_CAMILA_RESUMEN_FALLOS = {
   nombre: 'camila_resumen_fallos',
+  minuto: 32,
   critica: false,
   cada: 'hora' as const,
   // Solo lee y manda un correo; se declara una por si el envío deja su marca.

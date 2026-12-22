@@ -85,7 +85,11 @@ export async function guardarAjustesVerificar(db: D1Database, a: AjustesVerifica
 }
 
 export type RolVerificar = 'cliente' | 'repartidor';
-export const finalEnlaceDe = (rol: string) => (rol === 'repartidor' ? 'driver' : 'app');
+/** C-COMERCIO-CONTACTOS: el comercio confirma en su panel (divoox.com/panel), en la web o la app. */
+export const finalEnlaceDe = (rol: string) =>
+  rol === 'repartidor' ? 'driver' : rol === 'restaurante' ? 'panel' : 'app';
+/** A quién se le manda el enlace de uno en uno (la tanda a todos sigue siendo de clientes y conductores). */
+const ROLES_ENLACE = new Set(['cliente', 'repartidor', 'restaurante']);
 
 /**
  * Quién puede recibirlo: cuenta activa de cliente o conductor, con celular y sin confirmarlo, que no
@@ -146,7 +150,7 @@ export async function mandarEnlaceVerificar(
     if (u.verificado) return 'ya_verificado';
     const para = telefonoE164(u.telefono);
     if (!para) return 'sin_celular';
-    if (!Number(u.apta) || (u.rol !== 'cliente' && u.rol !== 'repartidor')) return 'no_aplica';
+    if (!Number(u.apta) || !ROLES_ENLACE.has(u.rol)) return 'no_aplica';
     if (Number(u.reciente)) return 'repetido';
     const idioma: 'es' | 'en' = u.idioma === 'en' ? 'en' : 'es';
     const wf = await import('./whatsappFalta');

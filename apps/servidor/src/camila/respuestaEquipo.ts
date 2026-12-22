@@ -1,3 +1,4 @@
+import { conSeguimiento } from './inteligencia';
 import { enviarCorreo } from '../correo';
 import { nuevoId } from '../cripto';
 import type { Env } from '../env';
@@ -49,6 +50,8 @@ export async function responderComoEquipo(
   /** Quién del equipo contestó, para el hilo (p. ej. `gerencia:gerente:<id>` de C-SOPORTE-GERENTE). */
   extra: { herramienta?: string | null } = {},
 ): Promise<Entrega> {
+  if (p.usuario_id && p.permiso_ia !== 0)
+    texto = await conSeguimiento(db, texto, p.idioma === 'en');
   const mensajeId = nuevoId();
   await db.batch([
     sentenciaMensaje(db, {

@@ -1,6 +1,7 @@
 import { mkdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { devices, expect, test } from './fixtures';
+import { comercioConCelularConfirmado } from './puertaCelular';
 
 /**
  * C-AVISOS-WEB (13 nov 2026) — todos los países. La app del restaurante instalada desde el
@@ -44,6 +45,7 @@ for (const caso of CASOS)
       },
     });
     expect(r.ok(), await r.text()).toBe(true);
+    comercioConCelularConfirmado(`avisos.${id}@recorrido.test`);
     const { token } = (await r.json()) as { token: string };
     const local = await request.put('/datos/mi-restaurante', {
       headers: { authorization: `Bearer ${token}` },

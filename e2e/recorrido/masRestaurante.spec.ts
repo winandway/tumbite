@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { devices, expect, test } from './fixtures';
+import { comercioConCelularConfirmado } from './puertaCelular';
 
 /**
  * C-MAS-RESTAURANTE (30 oct 2026): la pestaña «Más» de la app del restaurante trae la lista de
@@ -34,6 +35,7 @@ for (const idioma of ['es', 'en'] as const)
       },
     });
     expect(r.ok(), await r.text()).toBe(true);
+    comercioConCelularConfirmado(`mas.${id}@recorrido.test`);
     const { token } = (await r.json()) as { token: string };
     const local = await request.put('/datos/mi-restaurante', {
       headers: { authorization: `Bearer ${token}` },
@@ -115,6 +117,7 @@ test('el restaurante crea un grupo de opciones desde la app', async ({ browser, 
       rol: 'restaurante',
     },
   });
+  comercioConCelularConfirmado(`opc.${id}@recorrido.test`);
   const { token } = (await r.json()) as { token: string };
   const h = { authorization: `Bearer ${token}` };
   await request.put('/datos/mi-restaurante', {

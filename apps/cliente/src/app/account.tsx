@@ -34,6 +34,7 @@ import { ANCHO_MAX, Encabezado } from '../comida/piezas';
 import { BarraInferior, type Pestana } from '../inicio/BarraInferior';
 import { conCuenta } from '../ConCuenta';
 import { TEXTOS_FIJOS } from '../viajes/textosFijos';
+import { CodigoDeViaje } from '../viajes/CodigoDeViaje';
 
 /** C-CAMARA-EN-TODA-SUBIDA: la cámara del teléfono, para la pieza común «Tomar foto». */
 const CAMARA = {
@@ -418,6 +419,10 @@ function MiCuenta() {
           <PreferenciaSms />
         </View>
         {/* C-MAPA-DIA-NOCHE: colores del mapa (automático, claro u oscuro). */}
+        {/* C-VIAJE-SIN-PIN: el código de viaje es opcional y viene apagado. */}
+        <View style={{ marginTop: 20 }}>
+          <CodigoDeViaje />
+        </View>
         <View style={{ marginTop: 20 }}>
           <AjusteMapa />
         </View>

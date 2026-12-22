@@ -1595,6 +1595,36 @@ test.describe('C-CANDADO-VISUAL · El PIN mata el mapa (C-PIN-MATA-MAPA)', () =>
   });
 });
 
+// C-VIAJE-SIN-PIN (21 dic 2026, orden de Richard): sin código, con el viaje en curso, el pasajero
+// puede avisar «No estoy en el vehículo».
+test.describe('C-CANDADO-VISUAL · Viaje sin código (C-VIAJE-SIN-PIN)', () => {
+  test('cliente-no-abordo', async ({ page, request }) => {
+    const c = await cuenta(request, 'cliente');
+    await preparar(page, c);
+    const viaje = {
+      ...viajeEjemplo(),
+      servicio: 'moto',
+      estado: 'en_curso',
+      pin: null,
+      pinRequerido: false,
+      noAbordo: { puede: true, reportado: false },
+    };
+    await page.route('**/datos/viajes/**', (r) => {
+      const u = r.request().url();
+      if (u.includes('/datos/viajes/actual') || u.endsWith(`/datos/viajes/${VIAJE_EJEMPLO}`))
+        return r.fulfill({ json: { viaje, deudaPendiente: null, alerta: null } });
+      return r.continue();
+    });
+    await page.goto('/app/ride?servicio=moto');
+    const tarjeta = page.getByTestId('viaje-no-abordo');
+    await expect(tarjeta).toBeVisible({ timeout: 45_000 });
+    await expect(page.getByTestId('viaje-codigo')).toHaveCount(0);
+    await tarjeta.scrollIntoViewIfNeeded();
+    await quieta(page);
+    await expect(tarjeta).toHaveScreenshot('cliente-no-abordo.png', { mask: tapar(page) });
+  });
+});
+
 test('C-ESPERA-CON-TOPE · un marco que nunca calla la red no cuelga la captura', async ({
   page,
 }) => {

@@ -461,10 +461,12 @@ describe('Paradas de un viaje (C-VIAJE-PARADAS)', () => {
     expect(await c.paso(id, 'paradas/1/llegue')).toBe(200); // doble toque
     // Detenido en la parada tampoco se termina.
     expect((await terminar(m, c.token, id, 'terminar-antes-2')).estado).toBe(409);
-    // El pasajero tardó 5 minutos: 2 gratis y 3 cobrados a 50 el minuto.
+    // El pasajero tardó casi 5 minutos: 2 gratis y 3 cobrados a 50 el minuto (el minuto empezado se
+    // cobra entero). 290 s y no 300: si entre esta línea y «Seguir» pasa un segundo, 301 s ya son
+    // 4 minutos cobrados y la prueba fallaba por azar (verificación del 21 dic 2026).
     await sql(
       m,
-      "UPDATE paradas_viaje SET llego_en = datetime('now', '-300 seconds') WHERE operacion_id = ?",
+      "UPDATE paradas_viaje SET llego_en = datetime('now', '-290 seconds') WHERE operacion_id = ?",
       id,
     );
     expect(await c.paso(id, 'paradas/1/seguir')).toBe(200);

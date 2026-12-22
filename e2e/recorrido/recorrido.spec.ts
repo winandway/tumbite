@@ -353,6 +353,9 @@ for (const idioma of ['en', 'es'] as const) {
     await panel.getByTestId('registro-continuar').click();
     await expect(panel.getByTestId('revisa-tus-datos')).toBeVisible();
     await panel.getByTestId('crear-mi-cuenta').click();
+    // C-COMERCIO-CONTACTOS (21 dic 2026): el comercio confirma su WhatsApp antes de entrar a su panel
+    // (en el sitio de pruebas no hay puerta para las cuentas del guion: C-GUIONES-SIN-CODIGO-REAL).
+    if (!STAGING) await cruzarPuertaCelular(panel, correo('restaurante'));
 
     await panel.getByRole('link', { name: L.miComercio, exact: true }).click();
     // C-MERCHANT (29 nov 2026): el comercio nuevo elige primero su tipo; con «Restaurante» la ficha

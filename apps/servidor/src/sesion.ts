@@ -13,16 +13,23 @@ export const DIAS_SESION = 30;
  * C-SESION-SE-RENUEVA (18 nov 2026): la sesión de clientes, conductores y restaurantes no vence
  * mientras se usa (como Uber o DiDi): cada uso la deja en `DIAS_SESION` días desde ese momento,
  * pero se escribe como mucho una vez al día por sesión (solo si le quedan menos de
- * `DIAS_RENUEVA_SI_QUEDAN` días). Tope absoluto de vida: `DIAS_TOPE_SESION` desde que se abrió;
- * después hay que volver a entrar. Una sesión vencida hace menos de `DIAS_RESCATE_SESION` días se
+ * `DIAS_RENUEVA_SI_QUEDAN` días). Tope de seguridad: `DIAS_TOPE_SESION` desde que se abrió (ver
+ * abajo). Una sesión vencida hace menos de `DIAS_RESCATE_SESION` días se
  * acepta y se renueva: ningún camino cierra una sesión dejándola vencida (salir, cambio de clave,
  * suspensión, borrar la cuenta y la sesión única del conductor la BORRAN, y la cuenta inactiva no
  * entra), así que una fila vencida solo puede ser una sesión que nadie cerró. El equipo interno
  * (rol admin: superadmin, soporte, managers) NO se renueva: conserva sus 30 días fijos.
  */
 export const DIAS_RENUEVA_SI_QUEDAN = 29;
-export const DIAS_TOPE_SESION = 180;
-export const DIAS_RESCATE_SESION = 7;
+/**
+ * C-SESION-SOBREVIVE-ACTUALIZACION (21 dic 2026, Richard: «yo no puedo permanecer logueado»): como en
+ * Uber y DoorDash, la sesión que se usa no tiene fecha de cierre (antes, 180 días desde que se abrió:
+ * a los seis meses sacaba a todos). Queda un tope de seguridad de diez años. Quien no abre la app en
+ * tres meses (30 días de vida + `DIAS_RESCATE_SESION`) vuelve a entrar. Lo demás no cambia: salir,
+ * cambiar la clave, la suspensión y entrar en otro teléfono la cierran al instante.
+ */
+export const DIAS_TOPE_SESION = 3650;
+export const DIAS_RESCATE_SESION = 60;
 
 /**
  * C-PERMISOS-FINOS: una cuenta del equipo lleva sus permisos efectivos (calculados una vez por

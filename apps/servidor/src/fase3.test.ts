@@ -862,9 +862,10 @@ describe('C-VIAJE-PASOS-REALES: el conductor no cobra sin haber ido', () => {
     await q(m, 'UPDATE viajes SET pin_requerido = 0 WHERE operacion_id = ?', op);
     expect(await paso('llegue')).toBe(200);
     await mover(m, c.id, 25.9, -80.3);
-    expect(await paso('iniciar')).toBe(409);
-    // C-PIN-MATA-MAPA: en un viaje de pasajeros, el 409 le dice que pida el PIN.
-    expect(JSON.stringify(respuesta())).toContain('ask for their PIN to start');
+    // C-VIAJE-SIN-PIN: lejos de 1 km, Driver pregunta si el pasajero ya va en el vehículo (una Driver
+    // con la pregunta manda `conPasajero: false` hasta que el conductor confirma).
+    expect(await paso('iniciar', { conPasajero: false })).toBe(409);
+    expect(JSON.stringify(respuesta())).toContain('CONFIRMAR_LEJOS');
     await mover(m, c.id, PUNTO.lat + 0.0054, PUNTO.lng); // unos 600 m
     expect(await paso('iniciar')).toBe(200);
     expect(await alertasInicio(m, op)).toHaveLength(1);

@@ -16,8 +16,13 @@ describe('C-PIN-MATA-MAPA en la app del pasajero', () => {
     expect(tarjeta).toBeGreaterThan(0);
     const bloque = pantalla.slice(tarjeta, pantalla.indexOf('</Tarjeta>', tarjeta));
     expect(bloque).toContain('t.pinLejosAyuda');
-    expect(bloque).toContain("avisarConductor('afuera')");
-    expect(bloque).toContain("avisarConductor('voy_a_la_entrada')");
+    // C-VIAJE-SIN-PIN: los dos avisos al conductor viven en su propia tarjeta, para que también
+    // los tenga quien viaja sin código.
+    const avisos = pantalla.indexOf('testID="viaje-avisar-conductor"');
+    expect(avisos).toBeGreaterThan(0);
+    const bloqueAvisos = pantalla.slice(avisos, pantalla.indexOf('</Tarjeta>', avisos));
+    expect(bloqueAvisos).toContain("avisarConductor('afuera')");
+    expect(bloqueAvisos).toContain("avisarConductor('voy_a_la_entrada')");
     expect(pantalla).toContain('`/datos/viajes/${viaje.id}/aviso-conductor`');
   });
 

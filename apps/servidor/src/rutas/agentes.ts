@@ -1,3 +1,7 @@
+import { buscarZona, casoZona, personaZona } from '../fichaZona';
+import { pedirDeNuevo } from './activacion';
+import { asegurarCuentaSistemaGerente } from '../cuentaSistemaGerente';
+import { pedidosAbiertos } from '../pedidosReemplazo';
 import { billeteraGerente } from '../billeteraGerente';
 import { cargoDeUsuario } from '../gerentesZona';
 import { TIPOS_OPERADOR, conductorDelTipo } from '../tipoOperador';
@@ -734,7 +738,7 @@ agentes.put('/agent/language', async (c) => {
  * mira SU equipo con la misma vista que «Mi equipo» de Driver (`equipoDelLider`): conectados ahora, en
  * carrera, listos y lo que le falta a cada uno, sin documentos ni saldo. Solo LEE.
  */
-async function gerenteActivo(db: D1Database, a: Agente) {
+export async function gerenteActivo(db: D1Database, a: Agente) {
   if (!a.usuario_id) return false;
   return Boolean(
     await db
@@ -746,6 +750,76 @@ async function gerenteActivo(db: D1Database, a: Agente) {
   );
 }
 
+async function accesoFicha(c: C) {
+  const a = await exigirAgente(c);
+  const db = base(c);
+  const p = await permisosDe(db, a);
+  if (a.operador || !p['ficha.estado'] || !(await gerenteActivo(db, a)))
+    throw new ErrorDatos('Sin permiso para consultar fichas.', undefined, 403);
+  c.header('Cache-Control', 'private, no-store');
+  return { a, db, p };
+}
+agentes.post('/agent/drivers/search', limiteIntentos(40, 60000), async (c) => {
+  const { a, db } = await accesoFicha(c);
+  const d = await leerCuerpo(
+    c,
+    z.object({
+      texto: z
+        .string()
+        .trim()
+        .min(2)
+        .max(80)
+        .regex(/[a-zA-Z0-9À-ž]/),
+      desde: z.number().int().nonnegative().default(0),
+    }),
+  );
+  return c.json(await buscarZona(db, a.zona_id, d.texto, d.desde));
+});
+agentes.get('/agent/drivers/:id/case', limiteIntentos(30, 60000), async (c) => {
+  const { a, db, p } = await accesoFicha(c);
+  const persona = await personaZona(db, a.zona_id, c.req.param('id'));
+  await anotarAccion(db, a.id, 'consulta_ficha', persona.id, a.zona_id, ipDe(c));
+  return c.json(await casoZona(db, c.env, persona, p, a.idioma === 'en'));
+});
+agentes.post('/agent/drivers/:id/correction', limiteIntentos(6, 60000), async (c) => {
+  const { a, db, p } = await accesoFicha(c);
+  if (!p['ficha.corregir'])
+    throw new ErrorDatos('Sin permiso para pedir correcciones.', undefined, 403);
+  const persona = await personaZona(db, a.zona_id, c.req.param('id'));
+  const { id } = persona;
+  const d = await leerCuerpo(
+    c,
+    z
+      .object({
+        clave: z.enum([
+          'cedula',
+          'cara',
+          'licencia',
+          'seguro',
+          'vehiculo',
+          'foto_frente',
+          'foto_placa',
+          'foto_interior',
+          'foto_equipo_frio',
+          'permiso_sanitario',
+          'registro',
+        ]),
+        motivo: z.string().trim().min(3).max(200),
+      })
+      .strict(),
+  );
+  if ((await pedidosAbiertos(db, id)).some((x) => x.clave === d.clave))
+    throw new ErrorDatos('Ya se pidió esa corrección.', undefined, 409);
+  const ficha = await casoZona(db, c.env, persona, { ...p, 'ficha.pago': false });
+  if (!ficha.documentos.some((x) => x.clave === d.clave && x.estado === 'revision'))
+    throw new ErrorDatos('Solo se puede pedir corregir un documento en revisión.', undefined, 409);
+  return c.json(
+    await pedirDeNuevo(c.env, db, await asegurarCuentaSistemaGerente(db, a), id, {
+      ...d,
+      bloquear: false,
+    }),
+  );
+});
 agentes.get('/agent/team', async (c) => {
   const a = await exigirAgente(c);
   const db = base(c);

@@ -75,6 +75,8 @@ export const TABLAS_QUE_SE_CONSERVAN: Record<string, MotivoConservar> = {
   // C-PIN-CON-SALIDA: los códigos que no coincidieron y la confirmación del pasajero (sin datos de contacto).
   intentos_codigo_viaje: 'historial',
   abordajes_confirmados: 'historial',
+  // C-VIAJE-SIN-PIN: «No estoy en el vehículo» es un registro de seguridad del viaje (sin texto).
+  reportes_no_abordo: 'seguridad',
   // C-SMS-RESPALDO-VIAJE: qué SMS de respaldo se mandó por viaje y motivo, sin teléfonos ni texto.
   sms_respaldo_viaje: 'historial',
   // C-AVISO-ACTUALIZAR: las versiones de las apps las fija el equipo en Configuración.

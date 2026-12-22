@@ -1,7 +1,7 @@
 import { guardarFoto } from '../fotoLimpia';
 import { Hono } from 'hono';
 import { z } from 'zod';
-import { VIAJE_PROGRAMADO, esDeNoche } from '@tumbite/compartido';
+import { VIAJE_PROGRAMADO } from '@tumbite/compartido';
 import type { Env } from '../env';
 import { nuevoId } from '../cripto';
 import { type Variables, base, exigir } from '../sesion';
@@ -10,9 +10,9 @@ import { MAX_FOTO_BYTES, tipoReal } from './fotos';
 
 /**
  * C-MOTO-CIUDAD (30 oct 2026): interruptores por ciudad de cada servicio de viajes, como los pone Uber
- * en cada mercado. El código para empezar el viaje (siempre, solo de noche o nunca) y la selfie del
- * conductor con el casco puesto antes de aceptar (vale 12 horas). Sin ajuste, lo de siempre: código
- * siempre y sin selfie.
+ * en cada mercado: la selfie del conductor con el casco puesto antes de aceptar (vale 12 horas).
+ * C-VIAJE-SIN-PIN (21 dic 2026): el código para empezar el viaje ya no se decide por ciudad sino en el
+ * perfil de cada pasajero (`viajeSinPin.ts`); la columna `pin` queda guardada y no decide nada.
  */
 export const ajustesViaje = new Hono<{ Bindings: Env; Variables: Variables }>();
 
@@ -27,23 +27,6 @@ export async function ajustesDe(db: D1Database, servicio: string, zona: string):
     .bind(servicio, zona)
     .first<{ pin: Ajustes['pin']; selfie_casco: number }>();
   return { pin: f?.pin ?? 'siempre', selfieCasco: Boolean(f?.selfie_casco) };
-}
-
-/** ¿El viaje que se pide ahora lleva código? Se decide al pedirlo (el pasajero y el conductor lo ven igual). */
-export async function pinParaViajeNuevo(
-  db: D1Database,
-  servicio: string,
-  zona: string,
-  ahora = new Date(),
-): Promise<boolean> {
-  const a = await ajustesDe(db, servicio, zona);
-  if (a.pin === 'siempre') return true;
-  if (a.pin === 'nunca') return false;
-  const z = await db
-    .prepare('SELECT zona_horaria FROM zonas WHERE id = ?')
-    .bind(zona)
-    .first<{ zona_horaria: string }>();
-  return esDeNoche(ahora, z?.zona_horaria ?? 'America/New_York');
 }
 
 /** Antes de aceptar: si la ciudad pide la selfie con casco, tiene que haber una de las últimas 12 horas. */
@@ -86,7 +69,9 @@ ajustesViaje.put('/admin/viajes/ajustes', async (c) => {
     z.object({
       zona: z.string().min(2).max(40),
       servicio: z.enum(['moto', 'carro', 'envios', 'carga', 'motocarga', 'motocarro']),
-      pin: z.enum(['siempre', 'noche', 'nunca']),
+      // C-VIAJE-SIN-PIN: el código ya no se decide por ciudad; el panel nuevo no lo manda y se guarda
+      // el que había (no decide nada en los viajes de pasajeros).
+      pin: z.enum(['siempre', 'noche', 'nunca']).optional(),
       selfieCasco: z.boolean(),
       // C-VIAJE-PROGRAMADO: cuántos minutos antes de la hora de una reserva se busca conductor.
       programadoAntesMin: z
@@ -112,7 +97,7 @@ ajustesViaje.put('/admin/viajes/ajustes', async (c) => {
       .bind(
         d.zona,
         d.servicio,
-        d.pin,
+        d.pin ?? antes.pin,
         d.selfieCasco ? 1 : 0,
         admin.id,
         d.programadoAntesMin ?? null,
@@ -127,7 +112,7 @@ ajustesViaje.put('/admin/viajes/ajustes', async (c) => {
         `${d.servicio}:${d.zona}`,
         JSON.stringify(antes),
         JSON.stringify({
-          pin: d.pin,
+          pin: d.pin ?? antes.pin,
           selfieCasco: d.selfieCasco,
           programadoAntesMin: d.programadoAntesMin ?? null,
         }),

@@ -1,5 +1,6 @@
 import { PuertaCiudad } from './PuertaCiudad';
 import { PuertaCelular } from './PuertaCelular';
+import { PuertaCorreoWeb } from './PuertaCorreoWeb';
 import { EnVivo } from './EnVivo';
 import { OperacionCiudad } from './OperacionCiudad';
 import { CuentasTrabadas } from './CuentasTrabadas';
@@ -757,6 +758,14 @@ export function PanelApp({ ruta }: { ruta: string }) {
       <PuertaCiudad activa negocio={esRestaurante} idioma={idioma}>
         {contenido}
       </PuertaCiudad>
+    );
+  // C-COMERCIO-CONTACTOS (21 dic 2026, Richard): el comercio confirma también su correo (después del
+  // celular, que pide la puerta de abajo). Cada cuenta arma su puerta de nuevo (key).
+  if (esRestaurante)
+    contenido = (
+      <PuertaCorreoWeb key={`correo-${usuario?.id ?? ''}`} activa idioma={idioma}>
+        {contenido}
+      </PuertaCorreoWeb>
     );
   // C-CODIGO-LLEGA: la misma pantalla de confirmar el celular que las apps (código, WhatsApp y SMS).
   if (!esAdmin)

@@ -37,7 +37,7 @@ const MOTIVOS: Record<Exclude<ResultadoEnlace, 'enviado'>, [409 | 422 | 429 | 50
   sin_celular: [422, 'Esa cuenta no tiene celular: la persona tiene que escribirlo en la app.'],
   no_aplica: [
     409,
-    'A esa cuenta no se le manda (es interna o de prueba, pidió la baja o no es de cliente ni de conductor).',
+    'A esa cuenta no se le manda (es interna o de prueba, pidió la baja o no es de cliente, conductor ni comercio).',
   ],
   repetido: [429, 'A esa cuenta ya se le mandó el enlace en las últimas 24 horas.'],
   fallido: [503, 'Meta no aceptó el mensaje. Inténtalo más tarde.'],

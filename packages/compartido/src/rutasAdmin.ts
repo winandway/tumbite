@@ -334,6 +334,7 @@ export const PERMISOS_RUTAS_ADMIN: Readonly<Record<string, PermisoRuta>> = {
   'POST /admin/camila/aprendizaje/:id/rechazar': 'tickets.plantillas',
   'GET /admin/camila/ajustes': 'tickets.ver',
   'PUT /admin/camila/ajustes': 'tickets.configurar',
+  'PUT /admin/camila/aprendizaje/modo': 'tickets.configurar',
   // C-REZAGADOS: recordatorios de registro (ajustes de toda la empresa) y «Enviar mensaje» de la ficha.
   'GET /admin/camila/recordatorios': 'tickets.ver',
   'PUT /admin/camila/recordatorios': 'tickets.configurar',
@@ -1209,6 +1210,7 @@ export const ALCANCE_RUTAS_ADMIN: Readonly<Record<string, AlcanceRuta>> = {
   'POST /admin/camila/aprendizaje/:id/rechazar': CONSULTA,
   'GET /admin/camila/ajustes': CONSULTA,
   'PUT /admin/camila/ajustes': CONSULTA,
+  'PUT /admin/camila/aprendizaje/modo': CONSULTA,
   'GET /admin/camila/recordatorios': CONSULTA,
   'PUT /admin/camila/recordatorios': CONSULTA,
   'POST /admin/camila/recordatorios/:id/mensaje': ficha('persona'),

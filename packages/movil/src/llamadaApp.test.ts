@@ -1,11 +1,15 @@
 import { describe, expect, it } from 'vitest';
 import {
+  FINES_CON_NUMERO,
   type FaseLlamada,
+  enlaceWhatsApp,
+  opcionesDeLlamada,
   duracionLlamada,
   faseAlCambiarEntrante,
   esFalloDeMicrofono,
   finSegunServidor,
   lineaDeEstado,
+  telefonoVisible,
   textosLlamada,
 } from './llamadaApp';
 
@@ -56,5 +60,67 @@ describe('C-LLAMADA-APP en las apps', () => {
     e.name = 'NotAllowedError';
     expect(esFalloDeMicrofono(e)).toBe(true);
     expect(esFalloDeMicrofono(new Error('could not establish pc connection'))).toBe(false);
+  });
+});
+
+/** C-LLAMADA-NUMERO (21 dic 2026): el celular del otro, como se lee, y cuándo se ofrece. */
+describe('C-LLAMADA-NUMERO en las apps', () => {
+  it('el número se lee por grupos y el marcador recibe el número entero', () => {
+    expect(telefonoVisible('+584121234567')).toBe('+58 412 123 4567');
+    expect(telefonoVisible('+13055550100')).toBe('+1 305 555 0100');
+    expect(telefonoVisible('+51 987 654 321')).toBe('+51987654321');
+  });
+
+  it('tras una llamada por la app que no se pudo se ofrece el número; tras colgar, no', () => {
+    expect(FINES_CON_NUMERO.has('fallo')).toBe(true);
+    expect(FINES_CON_NUMERO.has('sin_respuesta')).toBe(true);
+    expect(FINES_CON_NUMERO.has('rechazada')).toBe(true);
+    expect(FINES_CON_NUMERO.has('terminada')).toBe(false);
+    expect(FINES_CON_NUMERO.has('colgada')).toBe(false);
+  });
+
+  it('los textos dicen la verdad: con el número a la vista no se promete que nadie lo ve', () => {
+    for (const idioma of ['es', 'en']) {
+      const t = textosLlamada(idioma);
+      expect(t.porInternet).not.toMatch(/número|number/i);
+      expect(t.suNumero('+58 412 123 4567')).toContain('+58 412 123 4567');
+    }
+    expect(textosLlamada('es').llamarNumero).toBe('Llamar a su número');
+    expect(textosLlamada('en').llamarNumero).toBe('Call their number');
+  });
+});
+
+/** C-LLAMAR-OPCIONES (21 dic 2026): un solo «Llamar» con las formas que hay, como la lista de mapas. */
+describe('C-LLAMAR-OPCIONES en las apps', () => {
+  it('con número a la vista: app, línea y WhatsApp; sin número: solo la app; sin nada: ninguna', () => {
+    const tel = '+584121234567';
+    expect(opcionesDeLlamada({ disponible: true, entrante: null, telefonoOtro: tel })).toEqual([
+      'app',
+      'linea',
+      'whatsapp',
+    ]);
+    expect(opcionesDeLlamada({ disponible: false, entrante: null, telefonoOtro: tel })).toEqual([
+      'linea',
+      'whatsapp',
+    ]);
+    expect(opcionesDeLlamada({ disponible: true, entrante: null })).toEqual(['app']);
+    expect(opcionesDeLlamada(null)).toEqual([]);
+  });
+
+  it('WhatsApp abre el chat oficial con el número sin «+» ni espacios', () => {
+    expect(enlaceWhatsApp('+584121234567')).toBe('https://wa.me/584121234567');
+    expect(enlaceWhatsApp('+1 305 555 0100')).toBe('https://wa.me/13055550100');
+  });
+
+  it('cada opción dice en los dos idiomas qué hace (WhatsApp: abre el chat, no llama solo)', () => {
+    for (const idioma of ['es', 'en']) {
+      const t = textosLlamada(idioma);
+      for (const o of ['app', 'linea', 'whatsapp'] as const) {
+        expect(t.opcion[o].titulo.length).toBeGreaterThan(0);
+        expect(t.opcion[o].detalle.length).toBeGreaterThan(0);
+      }
+    }
+    expect(textosLlamada('es').opcion.whatsapp.detalle).toMatch(/chat/);
+    expect(textosLlamada('en').opcion.whatsapp.detalle).toMatch(/chat/);
   });
 });
