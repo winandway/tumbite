@@ -131,6 +131,25 @@ puenteKycZona.all('/agent/admin/*', async (c) => {
       403,
       'fuera_de_kyc_zona',
     );
+  // La cuenta del panel firma como usuario de sistema. Comparar antes con el titular real.
+  if (a.usuario_id && metodo !== 'GET' && !declarada.patron.startsWith('/admin/camila/')) {
+    const pieza = decodeURIComponent(ruta.split('/')[4] ?? '');
+    const consulta = declarada.patron.startsWith('/admin/vehiculos/')
+      ? 'SELECT conductor_id FROM vehiculos WHERE id=?'
+      : declarada.patron.startsWith('/admin/papeles-conductor/')
+        ? 'SELECT conductor_id FROM conductor_documentos WHERE id=?'
+        : null;
+    const titular = consulta
+      ? (await db.prepare(consulta).bind(pieza).first<{ conductor_id: string }>())?.conductor_id
+      : pieza;
+    if (titular === a.usuario_id)
+      throw new ErrorDatos(
+        'Otro verificador debe revisar tu cuenta.',
+        undefined,
+        403,
+        'revision_propia',
+      );
+  }
   if (ID_ES_CONDUCTOR.test(declarada.patron)) {
     // El lugar del `:id` sale del patrón (`/admin/kyc/:id` y `/admin/camila/whatsapp/:id` no lo tienen igual).
     const lugar = declarada.patron.split('/').indexOf(':id') + 1; // +1: la ruta real lleva «/datos»

@@ -65,3 +65,28 @@ SELECT 'fila-'||i,'Zona anterior '||i,'fila'||i||'@example.invalid','repartidor'
   const r = await m.como(a.cookie, 'POST', 'drivers/search', { texto: 'zona', desde: 200 });
   expect(r.datos.personas).toMatchObject([{ id: c.id }]);
 });
+it('busca cuentas locales con pistas del panel y protege los datos y la zona', async () => {
+  const m = await mundo();
+  const a = await m.agente();
+  const c = await m.conductor('Ágil Local');
+  const cliente = await m.e.m.cuenta('cliente', 'Ágil Cliente');
+  const otro = await m.e.m.cuenta('cliente', 'Ágil Externo');
+  const buscar = async (texto: string) =>
+    (await m.como(a.cookie, 'POST', 'drivers/search', { texto, cuentas: true })).datos.personas;
+  await m.DB.prepare(
+    "UPDATE usuarios SET zona_id=(SELECT zona_id FROM agentes WHERE id=?),telefono='0000007890', correo='local@example.invalid' WHERE id=?",
+  )
+    .bind(a.id, cliente.id)
+    .run();
+  await m.DB.prepare("UPDATE usuarios SET zona_id='otra' WHERE id=?").bind(otro.id).run();
+  const personas = await buscar('agil');
+  expect(personas).toHaveLength(2);
+  expect(personas).toContainEqual(expect.objectContaining({ id: cliente.id, rol: 'cliente' }));
+  expect(personas).toContainEqual(expect.objectContaining({ id: c.id, rol: 'repartidor' }));
+  expect(JSON.stringify(personas)).not.toContain('0000007890');
+  for (const texto of ['tel:7890', 'id:' + cliente.id, 'correo:local@example.invalid']) {
+    expect(await buscar(texto)).toMatchObject([{ id: cliente.id }]);
+  }
+  expect(await buscar('id:' + otro.id)).toEqual([]);
+  expect((await m.como(a.cookie, 'GET', 'drivers/' + cliente.id + '/case')).estado).toBe(404);
+});

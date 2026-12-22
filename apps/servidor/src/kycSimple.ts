@@ -392,7 +392,7 @@ export function luzDeBarra(b: Activacion, venceEn: string | null = null): FichaK
     faltan: faltanDeBarra(b),
     enEspera: Boolean(b.enEspera),
     ...(enPlazo.length ? { plazo: { venceEn, faltan: enPlazo } } : {}),
-    ...(b.gerente ? { gerente: true } : {}),
+    ...(b.gerente && !b.vehiculo && !b.listo ? { gerente: true } : {}),
   };
 }
 
@@ -439,7 +439,7 @@ export async function fichaKyc(db: D1Database, id: string, env?: Env): Promise<F
     vId
       ? db
           .prepare(
-            `SELECT id, tipo, estado, motivo, placa_leida AS placaLeida, ia_que AS iaQue,
+            `SELECT id, clave, tipo, estado, motivo, placa_leida AS placaLeida, ia_que AS iaQue,
                     ia_confianza AS iaConfianza FROM vehiculo_documentos
               WHERE vehiculo_id = ? AND estado != 'reemplazado' ORDER BY creado_en DESC`,
           )
@@ -449,6 +449,7 @@ export async function fichaKyc(db: D1Database, id: string, env?: Env): Promise<F
             tipo: string;
             estado: string;
             motivo: string;
+            clave: string;
             placaLeida: string | null;
             iaQue: string | null;
             iaConfianza: number | null;
@@ -456,11 +457,11 @@ export async function fichaKyc(db: D1Database, id: string, env?: Env): Promise<F
       : null,
     db
       .prepare(
-        `SELECT id, estado, motivo FROM conductor_documentos WHERE conductor_id = ? AND tipo = ?
+        `SELECT id, clave, estado, motivo FROM conductor_documentos WHERE conductor_id = ? AND tipo = ?
             AND estado != 'reemplazado' ORDER BY creado_en DESC LIMIT 1`,
       )
       .bind(id, e.tipoLicencia)
-      .first<{ id: string; estado: string; motivo: string }>(),
+      .first<{ id: string; clave: string; estado: string; motivo: string }>(),
   ]);
   const docV = new Map<
     string,
@@ -469,6 +470,7 @@ export async function fichaKyc(db: D1Database, id: string, env?: Env): Promise<F
       tipo: string;
       estado: string;
       motivo: string;
+      clave: string;
       placaLeida?: string | null;
       iaQue?: string | null;
       iaConfianza?: number | null;
@@ -614,14 +616,15 @@ export async function fichaKyc(db: D1Database, id: string, env?: Env): Promise<F
     for (const f of fotosDe(pasosLic)) if (!fotosLic.some((x) => x.url === f.url)) fotosLic.push(f);
     // C-LECTURA-PAPELES: sin lectura del asistente, la de lo subido por «Tus papeles».
     const lpLic = lic ? lps.get(lic.id) : undefined;
-    const delAsistenteLic = lecturasDe(pasosLic);
+    const mismaLic = !lic || lic.clave === e.fotos.get('licencia_frente')?.clave;
+    const delAsistenteLic = mismaLic ? lecturasDe(pasosLic) : [];
     docs.push({
       ...docDePapel(
         'licencia',
         pl?.estado,
         pl?.motivo ?? '',
         fotosLic,
-        iaDe('licencia_frente') ?? (lpLic ? lecturaDocDePapel(lpLic) : null),
+        (mismaLic ? iaDe('licencia_frente') : null) ?? (lpLic ? lecturaDocDePapel(lpLic) : null),
         {
           fila: lic ? { tipo: 'papel', id: lic.id } : null,
           paso: 'licencia_frente',
@@ -640,7 +643,8 @@ export async function fichaKyc(db: D1Database, id: string, env?: Env): Promise<F
     const ps = papel('seguro');
     const seg = docV.get('seguro');
     const lpSeg = seg ? lps.get(seg.id) : undefined;
-    const delAsistenteSeg = lecturasDe(enPais('seguro'));
+    const mismaSeg = !seg || seg.clave === e.fotos.get('seguro')?.clave;
+    const delAsistenteSeg = mismaSeg ? lecturasDe(enPais('seguro')) : [];
     const fotosSeg = seg
       ? [
           {
@@ -654,7 +658,7 @@ export async function fichaKyc(db: D1Database, id: string, env?: Env): Promise<F
         ps?.estado,
         ps?.motivo ?? seg?.motivo ?? '',
         fotosSeg,
-        iaDe('seguro') ?? (lpSeg ? lecturaDocDePapel(lpSeg) : null),
+        (mismaSeg ? iaDe('seguro') : null) ?? (lpSeg ? lecturaDocDePapel(lpSeg) : null),
         {
           fila: seg && vId ? { tipo: 'vehiculo_doc', vehiculoId: vId, docId: seg.id } : null,
           paso: 'seguro',
@@ -825,13 +829,19 @@ export async function fichaKyc(db: D1Database, id: string, env?: Env): Promise<F
   // nuevo» (le toca al conductor), aunque lo de antes siguiera aprobado. Antes el pedido se guardaba y
   // la tarjeta seguía en verde. Solo frena si el pedido ya bloquea (C-PEDIR-NO-QUITA-VERDE).
   marcarPedidos(docs, await pedidosAbiertos(db, id));
+  // El cargo simplifica los requisitos, pero nunca oculta el expediente de quien también conduce.
+  const soloGerencia =
+    barra.gerente &&
+    !veh &&
+    !sueltos.length &&
+    !docs.some((d) => d.clave !== 'cedula' && d.clave !== 'cara' && d.fotos.length);
   return {
     pais: e.pais,
     luz: luzDeBarra(barra, g.estado === 'en_plazo' ? (g.venceEn ?? null) : null),
     plazo: { estado: g.estado, venceEn: g.venceEn ?? null },
-    vehiculos: barra.gerente ? [] : await vehiculosDeFicha(db, id, barra.listo),
+    vehiculos: soloGerencia ? [] : await vehiculosDeFicha(db, id, barra.listo),
     // C-GERENTE-ZONA: al Gerente de Zona solo se le piden la cédula y la cara.
-    documentos: barra.gerente
+    documentos: soloGerencia
       ? docs.filter((d) => d.clave === 'cedula' || d.clave === 'cara')
       : docs,
   };
