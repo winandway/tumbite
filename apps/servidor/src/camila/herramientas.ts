@@ -392,7 +392,7 @@ export async function abrirCaso(
     // Un correo por caso, y con tope por día: el caso siempre queda en la bandeja. C-CAMILA-FLEX: el de
     // una empresa Flex sale siempre (pocos y de un cliente empresa), sin gastar el cupo de los demás.
     const destinos =
-      c.flex || (await contarDelDia(c.db, 'casos', TOPE_CORREOS_CASO_DIA))
+      c.flex?.empresa || (await contarDelDia(c.db, 'casos', TOPE_CORREOS_CASO_DIA))
         ? await correosEquipo(c.env, 'sistema')
         : [];
     const base = (c.env.SITIO_URL ?? 'https://divoox.com').replace(/\/$/, '');
