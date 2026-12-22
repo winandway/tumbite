@@ -27,7 +27,7 @@ Revertir las tres líneas de `regalosDivoox.ts` y la línea de `viajeReal.ts` po
 
 ## Respuesta del dueño
 
-Contesta:
-Qué gana:
-Qué puede romper:
-¿Puede esperar a la 1.0?:
+Contesta: tesorero
+Qué gana: El regalo sigue protegido sin el código. Si el pasajero toca «No estoy en el vehículo», el regalo de ese viaje pasa a la bandeja de revisión en vez de acreditarse solo. Eso reemplaza la prueba que daba el código y deja a los viajes con regalo igual que los demás, que ya no lo piden.
+Qué puede romper: Nada que bloquee. Revisé el cambio real y corrí las dos pruebas del módulo (38 pasan). La línea solo agrega un motivo de revisión y no quita ninguno, así que no puede acreditar de más. No cambia montos, topes ni comisión. Lo que antes se acreditaba sin motivo se acredita igual, salvo si el pasajero avisó. La bandeja «Viajes pagados con saldo en revisión» ya trae el texto del nuevo motivo en español e inglés, y el detalle del motivo también está en el servidor. Riesgos menores y aceptables: un aviso falso del pasajero solo retrasa el regalo hasta que el equipo lo apruebe, y sin código un conductor deshonesto con un cómplice depende de las revisiones de viaje real (traza, distancia, teléfono del pasajero lejos), que siguen activas. Así que no hay nada que corregir antes de subir.
+¿Puede esperar a la 1.0?: No. Es una sola línea de medición atada a la orden de Richard de quitar el código, y sin ella un viaje de regalo iniciado sin el pasajero se acreditaría aunque el pasajero hubiera avisado. Se revierte rápido si algo sale mal.
