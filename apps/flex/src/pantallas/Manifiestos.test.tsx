@@ -44,7 +44,13 @@ const manifiesto = (estado: string, recibidos = 0) => ({
     faltan: 2 - recibidos,
     sobrantes: 0,
   },
-  faltan: [],
+  faltan: [1, 2].slice(recibidos).map((n) => ({
+    codigoSeguimiento: `DX-${n}`,
+    codigoEtiqueta: `DVX000000000${n}`,
+    bulto: 'S-1',
+    destinatario: `Cliente ${n}`,
+    referenciaExterna: null,
+  })),
   sobrantes: [],
 });
 
@@ -141,6 +147,18 @@ describe('C-FLEX-MANIFIESTO · panel de la empresa', () => {
       codigo: 'dvx:DVX0000000001',
     });
     expect(casilla).toHaveValue('');
+  });
+
+  it('al escanear, el paquete sale de «Faltan» sin recargar la página', async () => {
+    servidor('en_camino');
+    const u = userEvent.setup();
+    render(<PanelApp ruta={`/panel/business/${E}/manifests/${M}`} />);
+    const lista = await screen.findByTestId('faltan');
+    expect(lista).toHaveTextContent('DX-1');
+    await u.type(screen.getByLabelText('Código de la etiqueta'), 'DVX0000000001{Enter}');
+    expect(await screen.findByTestId('ultimo-escaneo')).toHaveTextContent('Recibido');
+    expect(screen.getByTestId('faltan')).not.toHaveTextContent('DX-1');
+    expect(screen.getByTestId('faltan')).toHaveTextContent('DX-2');
   });
 
   it('pide la ubicación a todo el manifiesto por tandas y deja bajar los enlaces', async () => {

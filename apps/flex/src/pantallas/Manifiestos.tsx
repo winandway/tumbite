@@ -479,10 +479,20 @@ export function DetalleManifiesto({ ctx, id }: { ctx: Contexto; id: string }) {
     void hacer('recibir', async () => {
       const r = await crear<Escaneo>(`${ruta}/recibir`, { codigo: valor });
       setUltimo(r);
+      // El paquete que llegó sale de «Faltan» al instante, sin volver a pedir la ficha (5.000
+      // escaneos no son 5.000 lecturas). Un sobrante sí recarga: es raro y trae datos del servidor.
+      const llego = (p: Ficha['faltan'][number]) =>
+        p.codigoEtiqueta === r.codigo ||
+        (r.paquete !== null && p.codigoSeguimiento === r.paquete.codigoSeguimiento);
+      if (r.resultado === 'sobrante') cargar();
       setFicha((x) =>
         x
           ? {
               ...x,
+              faltan:
+                r.resultado === 'recibido' || r.resultado === 'ya_recibido'
+                  ? x.faltan.filter((p) => !llego(p))
+                  : x.faltan,
               manifiesto: {
                 ...x.manifiesto,
                 total: r.total,
