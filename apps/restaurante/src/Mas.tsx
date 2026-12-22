@@ -13,6 +13,7 @@ import {
 } from '@tumbite/movil';
 import { Tarjeta } from './piezas/ui';
 import { RegaloComercio } from './RegaloComercio';
+import { FilaPermisoIaFoto } from './permisoIaFoto';
 
 /**
  * Pestaña «Más» (C-MAS-RESTAURANTE): la lista de DoorDash Merchant con lo del local y la ayuda.
@@ -87,6 +88,8 @@ export function Mas({
           </Tarjeta>
         </View>
       ))}
+      {/* C-PERMISO-IA-COMERCIO-QUITAR: quitar el permiso de leer fotos con IA, a un toque. */}
+      <FilaPermisoIaFoto />
       {/* C-CUENTA-EN-LA-APP: cerrar sesión y borrar la cuenta dentro de la app. */}
       <OpcionesCuenta />
       {/* C-VERSION-VISIBLE: versión y compilación instaladas, para soporte. */}

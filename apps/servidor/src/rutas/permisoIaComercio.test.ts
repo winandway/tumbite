@@ -95,6 +95,17 @@ describe('C-PERMISO-IA-COMERCIO: la foto del menú no va a la IA sin el «sí» 
     expect(s.llamadas()).toBe(1);
   });
 
+  // C-PERMISO-IA-COMERCIO-QUITAR (22 dic 2026): quitar el permiso después del «sí» corta la lectura.
+  it('quitar el permiso después del «sí» deja de mandar la foto', async () => {
+    const s = await preparar();
+    await s.decidir(true);
+    expect((await s.leer()).estado).toBe(200);
+    expect((await s.decidir(false)).estado).toBe(200);
+    expect((await s.permiso()).datos).toEqual({ permisoIa: false });
+    expect((await s.leer()).estado).toBe(403);
+    expect(s.llamadas()).toBe(1);
+  });
+
   it('el permiso es de cada comercio: el «sí» de otro no sirve', async () => {
     const s = await preparar();
     expect((await s.decidir(true, s.otro.token)).estado).toBe(200);
