@@ -136,8 +136,8 @@ const L = {
       idioma: 'en',
     },
     lista: 'Flex businesses',
-    pendiente: 'Send the invitation again',
-    dueno: 'Divoox set up the',
+    pendiente: 'Send the invitation to',
+    dueno: 'Divoox set up',
   },
 };
 const CRUDO = /\b(restaurantes\.editar|empresa_invitaciones_dueno|pendiente_dueno|undefined|NaN)\b/;

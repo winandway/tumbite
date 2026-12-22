@@ -21,7 +21,7 @@ export const flexEmpresas: Record<IdiomaAyuda, GuiaAyuda> = {
     explicacion: [
       'Dónde está: en el menú, grupo Personas, «Empresas Flex». Arriba está la lista de empresas, con su ciudad, su dueño y si la invitación sigue pendiente. Cada empresa abre su ficha con el botón «Abrir la ficha de…».',
       'Qué se llena para crearla: el nombre de la empresa, el país y la moneda, los datos fiscales (opcionales), el nombre y el teléfono de quien la representa, el primer centro (donde llega la mercancía: nombre, dirección con sugerencias y ciudad), y el nombre y el correo del dueño, con el idioma de su correo. La empresa nace sin nadie del equipo adentro: es del dueño en cuanto acepta.',
-      'La invitación del dueño: le llega un correo con un enlace que vale siete días y sirve una sola vez. Al abrirlo ve qué empresa le entregan y crea su cuenta con su correo ya escrito (o entra, si ya tiene una). Al tocar «Aceptar la propiedad» queda como dueño y su correo queda confirmado: por eso un dueño de otro país, como China, no necesita recibir un SMS. Si el enlace venció o no le llegó, en la ficha está «Mandar de nuevo la invitación», que manda uno nuevo a la misma persona y anula el anterior. «Revocar la invitación» la anula sin mandar otra.',
+      'La invitación del dueño: le llega un correo con un enlace que vale siete días y sirve una sola vez. Al abrirlo ve qué empresa le entregan y crea su cuenta con su correo ya escrito (o entra, si ya tiene una). Al tocar «Aceptar la propiedad» queda como dueño y su correo queda confirmado: por eso un dueño de otro país, como China, no necesita recibir un SMS. Si el enlace venció o no le llegó, en la ficha está «Mandar de nuevo la invitación a…», que manda uno nuevo a la misma persona y anula el anterior. «Revocar la invitación a…» la anula sin mandar otra.',
       'Pasar la propiedad: en la ficha, «Pasar la propiedad de…» invita a otra persona como dueño. El dueño de hoy sigue igual hasta que la otra persona acepte; después queda como operaciones. El propio dueño también puede pasarla desde su panel.',
       'Lo que queda escrito: cada creación, invitación, reenvío y revocación queda en el historial de la ficha y en el registro del equipo, con quién lo hizo.',
       'Quién puede: ver, quien tiene permiso de ver comercios; crear y cambiar, quien tiene permiso de editarlos.',
@@ -36,7 +36,7 @@ export const flexEmpresas: Record<IdiomaAyuda, GuiaAyuda> = {
       cap(
         'ficha',
         'es',
-        'La ficha de una empresa con la invitación del dueño pendiente y los botones «Mandar de nuevo la invitación» y «Revocar la invitación».',
+        'La ficha de una empresa con la invitación del dueño pendiente y los botones «Mandar de nuevo la invitación a…» y «Revocar la invitación a…».',
         'La invitación pendiente se manda de nuevo o se revoca desde la ficha.',
       ),
       cap(
@@ -57,8 +57,8 @@ export const flexEmpresas: Record<IdiomaAyuda, GuiaAyuda> = {
       'Abre «Empresas Flex» en el grupo Personas.',
       'Baja a «Nueva empresa» y llena la empresa, su país y su moneda, quien la representa y el primer centro.',
       'Escribe el nombre y el correo del dueño y elige el idioma de su correo.',
-      'Toca «Crear la empresa y mandar la invitación». Se abre la ficha con la invitación pendiente.',
-      'Avísale al dueño que busque el correo de Divoox (también en correo no deseado). Si no le llega, toca «Mandar de nuevo la invitación».',
+      'Toca «Crear … y mandar la invitación». Se abre la ficha con la invitación pendiente.',
+      'Avísale al dueño que busque el correo de Divoox (también en correo no deseado). Si no le llega, toca «Mandar de nuevo la invitación a…».',
       'Cuando acepte, la ficha lo muestra como dueño y la invitación desaparece.',
     ],
     nota: 'Nunca crees la cuenta con tu propio correo como dueño: la empresa es del cliente.',
@@ -71,7 +71,7 @@ export const flexEmpresas: Record<IdiomaAyuda, GuiaAyuda> = {
     explicacion: [
       'Where it is: in the menu, People group, “Flex businesses.” At the top is the list of businesses, with their city, their owner and whether the invitation is still pending. Each business opens its page with the “Open … page” button.',
       'What you fill in to create one: the business name, country and currency, tax details (optional), the name and phone of whoever represents it, the first hub (where the goods arrive: name, address with suggestions and city), and the owner’s name and email, with the language for their email. The business starts with nobody from the team inside: it belongs to the owner as soon as they accept.',
-      'The owner invitation: they get an email with a link that lasts seven days and works once. When they open it they see which business is being handed to them and create their account with their email already filled in (or sign in if they have one). When they tap “Accept ownership” they become the owner and their email is confirmed: that’s why an owner in another country, such as China, doesn’t need a text message. If the link expired or never arrived, the page has “Send the invitation again,” which sends a new one to the same person and cancels the old one. “Revoke the invitation” cancels it without sending another.',
+      'The owner invitation: they get an email with a link that lasts seven days and works once. When they open it they see which business is being handed to them and create their account with their email already filled in (or sign in if they have one). When they tap “Accept ownership” they become the owner and their email is confirmed: that’s why an owner in another country, such as China, doesn’t need a text message. If the link expired or never arrived, the page has “Send the invitation to … again,” which sends a new one to the same person and cancels the old one. “Revoke …’s invitation” cancels it without sending another.',
       'Transferring ownership: on the business page, “Transfer ownership of …” invites someone else as owner. Today’s owner stays the same until the other person accepts; afterwards they become operations. The owner can also do this from their own panel.',
       'What gets recorded: every creation, invitation, resend and revocation shows in the page’s history and in the team log, with who did it.',
       'Who can: viewing needs permission to view merchants; creating and changing needs permission to edit them.',
@@ -86,7 +86,7 @@ export const flexEmpresas: Record<IdiomaAyuda, GuiaAyuda> = {
       cap(
         'ficha',
         'en',
-        'A business page with the owner invitation pending and the “Send the invitation again” and “Revoke the invitation” buttons.',
+        'A business page with the owner invitation pending and the “Send the invitation to … again” and “Revoke …’s invitation” buttons.',
         'A pending invitation is resent or revoked from the page.',
       ),
       cap(
@@ -107,8 +107,8 @@ export const flexEmpresas: Record<IdiomaAyuda, GuiaAyuda> = {
       'Open “Flex businesses” in the People group.',
       'Scroll to “New business” and fill in the business, its country and currency, who represents it and the first hub.',
       'Type the owner’s name and email and choose the language for their email.',
-      'Tap “Create the business and send the invitation.” Its page opens with the invitation pending.',
-      'Tell the owner to look for the Divoox email (spam too). If it doesn’t arrive, tap “Send the invitation again.”',
+      'Tap “Create … and send the invitation.” Its page opens with the invitation pending.',
+      'Tell the owner to look for the Divoox email (spam too). If it doesn’t arrive, tap “Send the invitation to … again.”',
       'Once they accept, the page shows them as owner and the invitation is gone.',
     ],
     nota: 'Never create the account with your own email as owner: the business belongs to the customer.',

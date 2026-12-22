@@ -319,6 +319,29 @@ describe('Flex · traslado entre centros (C-FLEX-TRONCAL)', () => {
       .bind(codigos[2])
       .first<{ centro_id: string }>();
     expect(envio?.centro_id).toBe(bolivar);
+    // Lo que va en el camión no sale a ruta; lo que ya llegó, sí (C-FLEX-TRONCAL).
+    const envioDe = async (codigo: string) =>
+      (
+        await m.DB.prepare('SELECT envio_id FROM paquetes WHERE codigo_etiqueta = ?')
+          .bind(codigo)
+          .first<{ envio_id: string }>()
+      )?.envio_id;
+    const enCamino = await llamar(
+      m,
+      'POST',
+      `${BASE}/empresas/${id}/rutas`,
+      { nombre: 'Ruta Bolívar', envioIds: [await envioDe(codigos[0]!)] },
+      dueno.token,
+    );
+    expect(enCamino.estado).toBe(409);
+    const llego = await llamar(
+      m,
+      'POST',
+      `${BASE}/empresas/${id}/rutas`,
+      { nombre: 'Ruta Bolívar', envioIds: [await envioDe(codigos[2]!)] },
+      dueno.token,
+    );
+    expect(llego.estado).toBe(201);
     // Sin centro de salida, un traslado no se crea.
     const mal = await llamar(
       m,

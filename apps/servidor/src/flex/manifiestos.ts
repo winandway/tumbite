@@ -29,6 +29,10 @@ export const enTrasladoSql = (columnaPaquete: string) =>
   `EXISTS (SELECT 1 FROM flex_manifiesto_paquetes mp JOIN flex_manifiestos m ON m.id = mp.manifiesto_id
      WHERE mp.paquete_id = ${columnaPaquete} AND m.tipo = 'troncal' AND m.estado = 'en_camino' AND mp.recibido_en IS NULL)`;
 
+/** Envíos con algún paquete en un traslado en camino: no entran a una ruta hasta que lleguen. */
+export const envioEnTrasladoSql = (columnaEnvio: string) =>
+  `EXISTS (SELECT 1 FROM paquetes px WHERE px.envio_id = ${columnaEnvio} AND ${enTrasladoSql('px.id')})`;
+
 const POR_PAGINA = 500;
 const MAX_POR_MANIFIESTO = 10_000;
 

@@ -674,6 +674,12 @@ export async function borrarCuenta(
     db
       .prepare('UPDATE empresa_invitaciones SET correo = ?1 WHERE correo = ?2')
       .bind(`borrada-${u.id}@tumbite.invalid`, u.correo),
+    // La invitación para ser dueño de una empresa de Flex (C-FLEX-ALTA-POR-EQUIPO): su correo y su nombre.
+    db
+      .prepare(
+        "UPDATE empresa_invitaciones_dueno SET correo = ?1, nombre = '' WHERE lower(correo) = lower(?2)",
+      )
+      .bind(`borrada-${u.id}@tumbite.invalid`, u.correo),
     // Si lideraba una línea: los nombres y teléfonos de contacto que dio (los suyos y los del segundo
     // contacto), en la línea y en la solicitud. La solicitud sin línea se reconoce por su teléfono.
     db
