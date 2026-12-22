@@ -12,6 +12,7 @@ import {
 import type { Env } from './env';
 import { notificar } from './notificaciones';
 import { type Variables, base, exigir } from './sesion';
+import { pagoMovilDeQuienAtiende } from './pagoMovilQuienAtiende';
 import { ErrorDatos, leerCuerpo } from './validar';
 import { gerenteOficialDe } from './equipoAutomatico';
 import { flotaDe } from './socioFlota';
@@ -548,7 +549,8 @@ gerenteContacto.get('/repartidor/mi-gerente', async (c) => {
     return c.json({ tipo: 'soporte' as const, nuevo, gerente: null, ubicacionLider, flota });
   const { contacto, atencion } = g;
   const { nombre, telefono, waDigitos } = atencion;
-  const pm = usaPagoMovil(cargo.pais) && contacto?.pm_banco ? contacto : null;
+  // C-PAGO-MOVIL-QUIEN-ATIENDE: el pago móvil de quien atiende; si no tiene, el del Gerente de Zona.
+  const pm = usaPagoMovil(cargo.pais) ? await pagoMovilDeQuienAtiende(db, cargo.usuario_id) : null;
   return c.json({
     tipo: 'gerente' as const,
     nuevo,
@@ -576,10 +578,10 @@ gerenteContacto.get('/repartidor/mi-gerente', async (c) => {
         : null,
       pagoMovil: pm
         ? {
-            banco: pm.pm_banco,
-            bancoNombre: bancoVenezuela(pm.pm_banco)?.nombre ?? null,
-            telefono: pm.pm_telefono,
-            documento: pm.pm_documento,
+            banco: pm.banco,
+            bancoNombre: bancoVenezuela(pm.banco)?.nombre ?? null,
+            telefono: pm.telefono,
+            documento: pm.documento,
           }
         : null,
       formasPago: usaPagoMovil(cargo.pais) ? [] : formasDe(contacto?.formas_pago ?? null),
