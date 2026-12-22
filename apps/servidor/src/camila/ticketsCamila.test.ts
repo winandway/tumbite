@@ -432,3 +432,19 @@ describe('C-CAMILA-TICKETS: el ticket de punta a punta', () => {
     expect(msj?.texto).not.toMatch(/^comercio$/m);
   });
 });
+
+it('un registro duplicado o un problema impreciso no venden otra app según el papel', () => {
+  for (const t of [
+    'No logra ingresar, aparece registrado en otra cuenta',
+    'This phone is already registered',
+    'No quiere ingresar, dice que ya está registrado',
+  ]) {
+    expect(decidirPorReglas(t, { tipo: 'soporte', papel: 'restaurante' })).toMatchObject({
+      accion: 'equipo',
+      motivo: 'cuenta',
+    });
+  }
+  expect(
+    decidirPorReglas('Tengo un problema con la app', { tipo: 'soporte', papel: 'restaurante' }),
+  ).toMatchObject({ accion: 'equipo', motivo: 'no_segura' });
+});
