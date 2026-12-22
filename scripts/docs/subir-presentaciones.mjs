@@ -2,14 +2,17 @@
 // al almacén de los sitios de YaDominios Cloud, como docs-pdf/<nombre>.pdf. El servidor las sirve en
 // /docs/presentaciones/<nombre>.pdf (la dirección de siempre). No van en el paquete del sitio.
 // Solo sube las que el sitio no sirve todavía o sirve con otro tamaño.
-// Uso: node scripts/docs/subir-presentaciones.mjs [pruebas|produccion]   (sin nada: los dos)
+// Uso: [CARPETA=<carpeta>] node scripts/docs/subir-presentaciones.mjs [pruebas|produccion]   (sin nada: los dos)
 // Las llaves salen del llavero de esta computadora; nunca del repo.
 /* eslint-disable security/detect-non-literal-fs-filename, security/detect-object-injection -- guion local sobre una carpeta del repo y dos sitios fijos */
 import { execFileSync } from 'node:child_process';
 import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 
-const carpeta = join(import.meta.dirname, '..', '..', 'docs', 'presentaciones-pdf');
+// CARPETA permite subir PDF que no viven en el repositorio (por ejemplo, el manual de arranque de un
+// cliente de Divoox Flex, que se arma con scripts/docs/manual-flex-china.mjs).
+const carpeta =
+  process.env.CARPETA ?? join(import.meta.dirname, '..', '..', 'docs', 'presentaciones-pdf');
 const SITIOS = {
   pruebas: { llave: 'yadominios-llave-ia-tumbite-pruebas', web: 'https://staging.tumbite.com' },
   produccion: { llave: 'yadominios-llave-ia-tumbite', web: 'https://divoox.com' },

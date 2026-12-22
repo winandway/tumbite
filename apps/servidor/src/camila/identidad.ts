@@ -17,6 +17,9 @@ export const FIRMA = {
   en: 'Camila Campos, Divoox Support Team',
 } as const;
 
+/** C-CAMILA-CHINO: la firma de Camila en un correo en chino. */
+export const FIRMA_ZH = 'Camila Campos，Divoox 客服团队';
+
 /**
  * C-FIRMA-EQUIPO (Gerencia, 26 nov 2026: Richard recibió por WhatsApp «Soporte Divoox, del equipo de
  * soporte de Divoox») — todos los países y canales. Cómo firma lo que escribe una PERSONA del equipo:
@@ -219,7 +222,11 @@ const PREGUNTA_HUMANO = [
   'am i chatting with a bot',
   'real person',
 ] as const;
-export const preguntaSiEsHumana = (t: string) => contiene(t, PREGUNTA_HUMANO);
+/** C-CAMILA-CHINO: «¿eres una persona / un robot?» en chino (la limpieza de arriba borra los caracteres). */
+const PREGUNTA_HUMANO_ZH =
+  /(你|您)是(真人|人类|真的人|机器人|人工智能|AI|ai|一个人)|是(真人|机器人)(吗|嗎)|真人客服|人工客服吗/;
+export const preguntaSiEsHumana = (t: string) =>
+  contiene(t, PREGUNTA_HUMANO) || PREGUNTA_HUMANO_ZH.test(t);
 
 /** ¿Pide hablar con una persona del equipo? */
 const PIDE_HUMANO = [
@@ -325,4 +332,6 @@ const DICE_SER_HUMANA = [
   'i am not an ai',
   'im not an ai',
 ] as const;
-export const diceSerHumana = (t: string) => contiene(t, DICE_SER_HUMANA);
+const DICE_SER_HUMANA_ZH = /我是(真人|人类|一个真人|真正的人)|我不是(机器人|人工智能|AI)/;
+export const diceSerHumana = (t: string) =>
+  contiene(t, DICE_SER_HUMANA) || DICE_SER_HUMANA_ZH.test(t);

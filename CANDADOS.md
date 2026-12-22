@@ -156,6 +156,7 @@ commit regenera este índice solo (C-CANDADOS-UN-ARCHIVO).
 - [C-CAMILA-2](docs/candados/C-CAMILA-2.md) · C-CAMILA-2 · Aprendizaje y seguimiento por resultado
 - [C-CAMILA-ADJUNTAR](docs/candados/C-CAMILA-ADJUNTAR.md) · C-CAMILA-ADJUNTAR — la captura se manda desde el mismo chat, sin esperar a que Camila la pida (18 nov 2026, Richard) — todos los países
 - [C-CAMILA-BIENVENIDA-GERENTE](docs/candados/C-CAMILA-BIENVENIDA-GERENTE.md) · C-CAMILA-BIENVENIDA-GERENTE (6 dic 2026, Richard por Gerencia) — todos los países
+- [C-CAMILA-CHINO](docs/candados/C-CAMILA-CHINO.md) · C-CAMILA-CHINO · Camila contesta en chino a quien le escribe en chino (22 dic 2026, Gerencia por orden de Richard) — todos los países · servidor (Camila: chat y correo)
 - [C-CAMILA-CIERRE-ROBOT](docs/candados/C-CAMILA-CIERRE-ROBOT.md) · C-CAMILA-CIERRE-ROBOT y C-CAMILA-ESPERANDO — el caso sin noticias se avisa y se cierra solo, y la lista de Camila · Soporte solo trae a quien hay que atender (29 nov 2026, orden de Richard por Gerencia) — todos los países
 - [C-CAMILA-CIERRE-TRAS-EQUIPO](docs/candados/C-CAMILA-CIERRE-TRAS-EQUIPO.md) · C-CAMILA-CIERRE-TRAS-EQUIPO — el caso que el equipo contestó se cierra solo tras un día sin noticias, y se reabre si la persona vuelve (12 dic 2026, Richard por Gerencia: «que la bandeja baje y que lo repetitivo no quede a mano») — todos los países · servidor
 - [C-CAMILA-CONOCIMIENTO](docs/candados/C-CAMILA-CONOCIMIENTO.md) · C-CAMILA-CONOCIMIENTO y C-CAMILA-TONO — Camila sabe lo básico y conversa como una persona (18 nov 2026, Richard) — todos los países
@@ -171,6 +172,7 @@ commit regenera este índice solo (C-CANDADOS-UN-ARCHIVO).
 - [C-CAMILA-EXAMEN](docs/candados/C-CAMILA-EXAMEN.md) · C-CAMILA-EXAMEN (26 nov 2026) — Camila aprueba su examen de aceptación: tarifas y papeles de la base, dinero al equipo y cada papel con lo suyo — todos los países
 - [C-CAMILA-FALLOS--2](docs/candados/C-CAMILA-FALLOS--2.md) · C-CAMILA-FALLOS · las dos columnas nuevas de `camila_gasto` van en la lista de migraciones (18 nov 2026) — todos los países
 - [C-CAMILA-FALLOS](docs/candados/C-CAMILA-FALLOS.md) · C-CAMILA-FALLOS — Camila, la fuente para autorrepararnos: reportes de fallo con diagnóstico (18 nov 2026, Richard) — todos los países
+- [C-CAMILA-FLEX](docs/candados/C-CAMILA-FLEX.md) · C-CAMILA-FLEX · Camila sabe Divoox Flex y pasa al equipo lo que no resuelve, marcado con la empresa (22 dic 2026, Gerencia por orden de Richard) — todos los países · servidor (Camila por correo y chat)
 - [C-CAMILA-FORMATO](docs/candados/C-CAMILA-FORMATO.md) · C-CAMILA-FORMATO · Camila escribe una idea por renglón y hace UNA pregunta a la vez (1 dic 2026, Richard por Gerencia) — todos los países · servidor
 - [C-CAMILA-FORMULARIO](docs/candados/C-CAMILA-FORMULARIO.md) · C-CAMILA-FORMULARIO · Camila pide los datos por conversación, uno a la vez, y los guarda (1 dic 2026, Richard por Gerencia) — todos los países · servidor
 - [C-CAMILA-FRECUENTES](docs/candados/C-CAMILA-FRECUENTES.md) · C-CAMILA-FRECUENTES, C-CAMILA-RAFAGA, C-CAMILA-AUTOMATICOS y C-CAMILA-CONDUCTOR (10 dic 2026, Richard por Gerencia) — todos los países · servidor
