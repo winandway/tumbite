@@ -117,7 +117,7 @@ import { textosMapaViaje } from './textosMapa';
 import { TarjetaRecogida } from '../piezas/FotosPuerta';
 import { AsiSeVeElLugar, PreguntaPanico } from '@tumbite/movil';
 import { LlamadaPorApp } from '@tumbite/movil/src/LlamadaPorApp';
-import type { LlamadaAppDelViaje } from '@tumbite/movil/src/llamadaApp';
+import { type LlamadaAppDelViaje, opcionesDeLlamada } from '@tumbite/movil/src/llamadaApp';
 import { textoOfertaConfianza } from './agendaFijos';
 import { useRutaMapa } from './useRutaMapa';
 // C-VOZ-BIENVENIDA: la voz que saluda y despide al pasajero (todo vive en ../voz/).
@@ -405,7 +405,7 @@ export function ViajeActivo({
    * «Tomar foto» o «Subir desde archivos» (C-CAMARA-EN-TODA-SUBIDA).
    */
   const [fotoEntregaLista, setFotoEntregaLista] = useState(false);
-  // C-CHAT-VIAJE: mensajes con el pasajero mientras el viaje está activo (sin teléfonos).
+  // C-CHAT-VIAJE: mensajes con el pasajero mientras el viaje está activo.
   const [verChat, setVerChat] = useState(abrirChat > 0);
   // Un aviso de mensaje tocado con el viaje ya abierto también abre el chat.
   const [abrirVisto, setAbrirVisto] = useState(abrirChat);
@@ -419,6 +419,9 @@ export function ViajeActivo({
     }
   }
   const tm = textosMapaViaje(idioma);
+  // C-LLAMAR-UN-TOQUE: el teléfono redondo del mapa le pide a la pieza de llamar que abra su lista.
+  const [pedirLlamada, setPedirLlamada] = useState(0);
+  const formasDeLlamar = opcionesDeLlamada(viaje.llamada_app);
   const accionHoja = useRegistroAccionFija();
   // El mapa sigue al conductor hasta que lo mueve con el dedo. C-MAPA-VUELVE-A-SEGUIR: a los pocos
   // segundos sin tocarlo vuelve solo, y también al regresar a la app (de Google Maps, de una llamada);
@@ -1205,12 +1208,16 @@ export function ViajeActivo({
                   setHojaAbierta(true);
                 }}
               />
-              {viaje.llamada_app?.disponible || viaje.llamada_oculta ? (
+              {formasDeLlamar.length || viaje.llamada_oculta ? (
                 <BotonRedondoMapa
                   icono="call-outline"
                   etiqueta={tm.llamar}
                   testID="viaje-abrir-llamada"
-                  alTocar={() => setHojaAbierta(true)}
+                  // C-LLAMAR-UN-TOQUE: un toque y sale la lista de formas de llamar (o llama, si solo
+                  // hay la de la app). Solo con el número oculto abre la hoja, donde está ese botón.
+                  alTocar={() =>
+                    formasDeLlamar.length ? setPedirLlamada((n) => n + 1) : setHojaAbierta(true)
+                  }
                 />
               ) : null}
               {siguiendo ? null : (
@@ -1535,6 +1542,7 @@ export function ViajeActivo({
           <LlamadaPorApp
             viajeId={viaje.id}
             llamada={viaje.llamada_app}
+            pedirLlamada={pedirLlamada}
             soy="conductor"
             // La llamada va a la cuenta del viaje: en un viaje para otra persona, a quien lo pidió.
             nombreOtro={

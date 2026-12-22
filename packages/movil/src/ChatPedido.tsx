@@ -60,7 +60,7 @@ const T = {
     mandarFoto: 'Adjuntar una foto',
     fotoDe: 'Foto de',
     cerrado: 'El chat se cerró: el pedido ya terminó.',
-    vacio: 'Sin mensajes todavía. Aquí puedes escribirle sin compartir tu número.',
+    vacio: 'Sin mensajes todavía. Escríbele aquí.',
   },
   en: {
     titulo: 'Order chat',
@@ -70,7 +70,7 @@ const T = {
     mandarFoto: 'Attach a photo',
     fotoDe: 'Photo from',
     cerrado: 'The chat is closed: this order is finished.',
-    vacio: 'No messages yet. You can write here without sharing your phone number.',
+    vacio: 'No messages yet. Write to them here.',
   },
 };
 
