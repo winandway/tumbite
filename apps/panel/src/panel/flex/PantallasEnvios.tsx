@@ -1469,13 +1469,21 @@ export function Etiqueta({
   return (
     <article className={`flex-etiqueta${compacta ? ' flex-etiqueta-compacta' : ''}`}>
       <header className="flex-etiqueta-cabeza">
-        <img
-          src="/marca/divoox-logo.svg"
-          alt="Divoox"
-          className="flex-etiqueta-logo"
-          width={compacta ? 98 : 150}
-          height={compacta ? 24 : 37}
-        />
+        <div className="flex-etiqueta-marca">
+          <img
+            src="/marca/divoox-logo.svg"
+            alt="Divoox"
+            className="flex-etiqueta-logo"
+            width={compacta ? 98 : 150}
+            height={compacta ? 24 : 37}
+          />
+          {/* C-FLEX-ETIQUETA-EMPRESA: de quién es el paquete, en texto plano y pequeño. */}
+          {d.empresa && (
+            <span className="flex-etiqueta-empresa" data-testid="etiqueta-empresa">
+              {d.empresa}
+            </span>
+          )}
+        </div>
         <span className="flex-etiqueta-pieza">
           {t.paqueteN} {d.pieza} {t.de} {d.total}
         </span>

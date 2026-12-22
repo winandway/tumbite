@@ -187,7 +187,18 @@ export async function pdfEtiquetas(
       const tam = Math.min(14, (util * 0.55) / Math.max(1, negrita.widthOfTextAtSize(lugar, 1)));
       texto(lugar, W - M - negrita.widthOfTextAtSize(lugar, tam), y - 24, tam, negrita);
     }
-    y -= 30;
+    // C-FLEX-ETIQUETA-EMPRESA (21 dic 2026, Richard): el nombre de la empresa que usa Divoox Flex, en
+    // texto plano y pequeño bajo el logo, para saber de quién es el paquete.
+    if (d.empresa)
+      texto(
+        renglones(d.empresa, normal, 6.5, util * 0.45, 1)[0] ?? '',
+        M,
+        y - 31,
+        6.5,
+        normal,
+        gris,
+      );
+    y -= 37;
     linea(y);
 
     // Seguimiento y barras (el código que lee la pistola es el identificador opaco de la etiqueta).
