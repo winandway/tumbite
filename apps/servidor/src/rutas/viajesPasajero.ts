@@ -789,7 +789,7 @@ export async function cotizarParaCliente(
   // C-CARRO-DINAMICA: el multiplicador de la ciudad en este momento (10 000 = precio normal), nunca
   // por encima del tope de la tarifa ni del tope del país. Queda fijo para este viaje.
   const cuando = d.programadoPara ? new Date(d.programadoPara) : new Date();
-  const especial = await vigenteEspecial(db, zona.id, cuando);
+  const especial = await vigenteEspecial(db, zona.id, cuando, d.servicio);
   const multiplicadorPb = especial
     ? 10000
     : await multiplicadorVigente(db, d.servicio, zona, tarifa.topeDinamicoPb);
@@ -1339,6 +1339,7 @@ viajesPasajero.post('/viajes', async (c) => {
     db,
     cot.zona_id,
     d.programadoPara ? new Date(d.programadoPara) : new Date(),
+    cot.servicio_id,
   );
   const guardada = (JSON.parse(cot.desglose_json ?? '{}') as DesgloseViaje).especial;
   if (guardada?.id !== vigente?.id)

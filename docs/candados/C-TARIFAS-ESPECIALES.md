@@ -22,3 +22,9 @@ Mantener los controles de programación tanto en la interfaz como en el servidor
 El cambio se identifica con git log --grep='protege las simulaciones'.
 
 El control de inglés detectó cinco avisos sin traducir en Soporte y en la programación desactivada. Se agregaron al diccionario mensajesEn.ts. Verificar mensajesEn.test.ts y conservar las claves del servidor. Buscar el commit «traduce los avisos de adjuntos».
+
+### 22 dic 2026 · Alcance nacional venezolano
+
+El ensayo de Navidad reprodujo +10 % en Envíos porque la consulta solo filtraba por zona y hora. Ahora especialDeServicio limita toda orden nacional VE a Moto y Carro en sugerencias, cotización y revalidación. Conservar el país y el indicador nacional al leer la orden. Sin cambios de tarifa base, órdenes zonales ni otros países. Localizar el cambio con `git log -S'especialDeServicio' -- apps/servidor/src/tarifasEspeciales.ts`.
+
+Ejecutar las pruebas de tarifasEspeciales, tabuladorVigiaCircuito y TarifasEspeciales del panel. Verificar los 13 intervalos contiguos de Caracas desde 24 dic 2026 a las 12 hasta 26 dic a las 00, inicio incluido y fin excluido, sin acumulación. Comprobar que CO y los otros cuatro servicios quedan fuera y el viaje aceptado conserva el precio. Para revertir una programación, en Tarifas especiales → Programación e historial usar «Cancelar en todo el país» y confirmar por cada orden afectada. Verificar que ninguna siga vigente o futura. No habilitar por el solo hecho de que pase el ensayo. Ver VERIFICAR-PAGOS.md.

@@ -1,4 +1,4 @@
-import { vigenteEspecial } from '../tarifasEspeciales';
+import { ordenEspecial, especialDeServicio } from '../tarifasEspeciales';
 import { Hono } from 'hono';
 import { z } from 'zod';
 import type { Env } from '../env';
@@ -272,10 +272,16 @@ async function propiosDeLaCiudad(
   const donde = q.lat != null && q.lng != null ? { lat: q.lat, lng: q.lng } : null;
   const lugares = buscarEnCiudad(lista, q.q);
   const especial = lugares.some((l) => l.precio)
-    ? await vigenteEspecial(db, ciudad.id, new Date())
+    ? await ordenEspecial(db, ciudad.id, new Date())
     : null;
   return lugares.map((l) =>
-    sugerenciaDeLugar(l, ciudad, noche, { idioma, donde, porcentaje: especial?.porcentaje }),
+    sugerenciaDeLugar(l, ciudad, noche, {
+      idioma,
+      donde,
+      porcentaje: l.precio
+        ? especialDeServicio(especial, l.precio.servicio)?.porcentaje
+        : undefined,
+    }),
   );
 }
 
