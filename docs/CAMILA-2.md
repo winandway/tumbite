@@ -22,7 +22,7 @@ Se necesitan tres cuentas distintas por guía. Cuenta la confirmación expresa d
         → tres cuentas distintas sin fallos → guía apta → nueva consulta de conductor
         → respuesta marcada → confirmación o fallo
 
-El reloj compara fechas sin leer imágenes. El primer envío de licencia después de la guía puede aportar evidencia incluso si la guía la envió Camila. Una respuesta marcada como aprendida no aporta nuevos votos. No hay aprobación, cierre ni prueba de causalidad. El panel distingue las primeras cargas que contribuyeron al umbral de las confirmaciones expresas. Los usos y sus resultados solo se cuentan para las respuestas marcadas como aprendidas. Revisar en Camila · Soporte → Aprendizaje después de una pasada completa. Si hay un reporte, comprobar que se suspende la recomendación.
+El reloj compara fechas sin leer imágenes. El primer envío de licencia después de la guía puede aportar evidencia incluso si la guía la envió Camila. Una respuesta marcada como aprendida no aporta nuevos votos. No hay aprobación, cierre ni prueba de causalidad. El panel cuenta una primera carga por cuenta y guía en cada corte completo, aunque se repita la recomendación por otro canal. Tres cuentas son el umbral de aprendizaje. Las cargas posteriores también cuentan y se distinguen de las confirmaciones expresas. Los usos y sus resultados solo se cuentan para las respuestas marcadas como aprendidas. Revisar en Camila · Soporte → Aprendizaje después de una pasada completa. Si hay un reporte, comprobar que se suspende la recomendación.
 
 ## Modos y control
 
