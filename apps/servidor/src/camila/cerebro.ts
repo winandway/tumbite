@@ -432,7 +432,7 @@ export const SISTEMA_AL_INGLES =
 /**
  * El idioma en que salió una respuesta: chino, español, inglés o null si no se sabe. Antes de mirar se
  * quitan los enlaces, lo que va entre comillas (nombres de botones, que pueden ir en el otro idioma) y
- * los nombres propios con tilde o ñ («José», «Mérida»): una tilde suelta no hace español a un texto en
+ * los nombres propios con tilde o ñ («José», «Mérida», «IBAÑEZ»): una tilde suelta no hace español a un texto en
  * inglés (revisor-calidad, 22 dic 2026).
  */
 export function idiomaDeLaRespuesta(texto: string): 'es' | 'en' | 'zh' | null {
@@ -440,7 +440,8 @@ export function idiomaDeLaRespuesta(texto: string): 'es' | 'en' | 'zh' | null {
   const limpio = texto
     .replace(/https?:\/\/\S+/g, ' ')
     .replace(/«[^»]*»|"[^"]*"|“[^”]*”/g, ' ')
-    .replace(/[A-ZÁÉÍÓÚÑ][a-záéíóúñü]*[áéíóúñ][a-záéíóúñü]*/g, ' ');
+    .replace(/[A-ZÁÉÍÓÚÑ][a-záéíóúñü]*[áéíóúñ][a-záéíóúñü]*/g, ' ')
+    .replace(/[A-ZÁÉÍÓÚÑÜ]*[ÁÉÍÓÚÑ][A-ZÁÉÍÓÚÑÜ]*/g, ' ');
   return idiomaDelMensaje(limpio);
 }
 

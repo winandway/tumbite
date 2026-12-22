@@ -453,6 +453,11 @@ describe('C-CAMILA-IDIOMA-DEL-MENSAJE: se contesta en el idioma del último mens
         'Hi! The destination hub in Mérida is ready: tap «Print labels» to get them.',
       ),
     ).toBe('en');
+    expect(
+      idiomaDeLaRespuesta(
+        'Hello JOSÉ IBAÑEZ, your labels are ready: tap «Print labels» to get them.',
+      ),
+    ).toBe('en');
     // Botones en inglés y un enlace dentro de una respuesta en español: sigue siendo español.
     expect(
       idiomaDeLaRespuesta(
