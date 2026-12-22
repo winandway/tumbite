@@ -111,6 +111,7 @@ const L = {
       idioma: 'es',
     },
     lista: 'Empresas Flex',
+    buscar: 'Buscar por nombre, razón social o número fiscal',
     pendiente: 'Mandar de nuevo la invitación',
     dueno: 'Divoox creó la cuenta',
   },
@@ -136,6 +137,7 @@ const L = {
       idioma: 'en',
     },
     lista: 'Flex businesses',
+    buscar: 'Search by name, legal name or tax ID',
     pendiente: 'Send the invitation to',
     dueno: 'Divoox set up',
   },
@@ -227,7 +229,7 @@ try {
         throw e;
       });
     // Cada idioma muestra solo SU empresa de ejemplo (C-CAPTURAS-POR-IDIOMA).
-    await s.locator('input[type="search"]').fill(T.alta.empresa.nombre);
+    await s.getByRole('searchbox', { name: T.buscar }).fill(T.alta.empresa.nombre);
     await espera(800);
     const otra = idioma === 'es' ? L.en.alta.empresa.nombre : L.es.alta.empresa.nombre;
     if (await s.getByText(otra).count()) fallos.push(`${idioma}: la lista muestra ${otra}`);
