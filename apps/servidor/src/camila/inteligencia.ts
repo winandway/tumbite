@@ -213,7 +213,7 @@ function proponer(d: Datos, q: string, a: string) {
 // Evaluar la frase original. Quitar signos primero convertiría preguntas y rechazos en votos.
 export function confirmaResultado(texto: string) {
   if (!/^[a-záéíóúüñ\s¡!.,]+$/i.test(texto) || texto.includes('...')) return false;
-  return /^(gracias |thanks )?(ya funciona|ya me funciona|ya funciono|ya pude|ya resolvi|ya se soluciono|se soluciono|problema resuelto|me funciono|it worked|it works now|resolved|fixed)( gracias| thanks)?$/.test(
+  return /^(gracias |thanks )?(ya funciona|ya me funciona|ya me funciono|ya lo resolvi|ya se resolvio|ahora si funciona|ya funciono|ya pude|ya resolvi|ya se soluciono|se soluciono|problema resuelto|me funciono|it worked|it works now|resolved|fixed)( gracias| thanks)?$/.test(
     normalizar(texto),
   );
 }
