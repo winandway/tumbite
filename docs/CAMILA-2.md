@@ -57,3 +57,20 @@ En piloto y activo, la revisión periódica atiende orientación sobre acceso, i
 El piloto anterior no registró el origen de las asignaciones. La recuperación solo considera las urgentes del administrador configurado sin cambios desde antes de la primera asignación automática del 21 de diciembre de 2026 a las 19:50 UTC. Verificar el lote original antes de publicar. Las asignaciones posteriores quedan fuera. No se modifica la contraseña, la ciudad, el rol, el saldo ni la aprobación de documentos.
 
 En Cuentas trabadas, el seguimiento revisa todos los motivos activos en cada vuelta. Si solo hay inactividad o falta de primera conexión tras dos avisos, no hay ticket o caso abierto ni intervención del conductor desde la apertura, sigue en Avisado, sin tercer aviso. Se recuperan hasta 20 casos por vuelta. La ausencia de avisos del dispositivo, las ofertas sin responder y los viajes detenidos siguen en revisión. El cierre depende de que desaparezca el motivo real. Verificar por separado observados, respondidos y cerrados. Pausa detiene la nueva revisión y deja vigente el seguimiento anterior.
+
+## Cuando falta información
+
+    Mensaje breve → ¿incluye una incidencia concreta?
+        ├─ Sí → atender el tema o conservar su revisión especializada
+        └─ No → preguntar qué intentaba hacer
+                    ├─ Viaje → precisar en qué parte del recorrido
+                    ├─ Acceso → pedir el aviso sin contraseñas ni códigos
+                    └─ Chat aún ambiguo → preguntar por la pantalla → equipo si persiste
+
+En el chat, la segunda pregunta se apoya en el último mensaje de soporte del mismo canal en 24 horas. No interrumpe un reporte activo. Los mensajes comerciales no deben reemplazar la revisión de un registro duplicado. Si la persona pregunta por fletes, aclarar que los servicios dependen de la ciudad. Distinguir dónde subir documentos de si están aprobados.
+
+En tickets, el reloj puede pedir una aclaración a solicitudes de soporte abiertas de hasta 30 días, sin responsable, operación, pedido o adjuntos, con un único mensaje y marca de duda o acceso. Si la consulta se había revisado por duda, se reconsidera una vez. La marca de aclaración significa que se espera información. Aunque aparezca como respondido, no contar este paso como solución. Solo una nueva consulta de orientación reconocida recibe pasos automáticos. Si el usuario pide otra cosa, el hilo permanece para el equipo.
+
+Para revisar un caso, comparar el último mensaje, la pregunta de Camila, la entrega y el siguiente mensaje del usuario. El último autor por sí solo no determina una deuda de soporte. Distinguir reacciones, mensajes automáticos, audios sin transcripción y preguntas concretas. No reactivar contactos antiguos solo por aparecer en esa lista.
+
+Para Camila 3.0 queda el diagnóstico adicional de fotos, estado de actividad, viajes y anomalías de perfil. Esta actualización se limita a aclaraciones y orientación.

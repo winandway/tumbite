@@ -1,3 +1,4 @@
+import { aclarar, ubicar } from './aclarar';
 import { nuevoId } from '../cripto';
 import { normalizar } from './conocimiento';
 import { conFirma, pideHumano, estaMolesta } from './identidad';
@@ -24,6 +25,8 @@ export function orientacion(texto: string, idioma: Idioma) {
     /[@$]|https?:|\d{4}/i.test(texto)
   )
     return null;
+  const pasos = ubicar(t, idioma);
+  if (pasos) return pasos;
   if (/^(estoy probando la (app|aplicacion)|i am testing the app)$/.test(t))
     return idioma === 'en'
       ? 'Your test message reached support. If something went wrong, tell me which screen you were on and what happened.'
@@ -146,7 +149,10 @@ export async function atenderPendientes(db: D1Database, avisar: Avisar, administ
  AND COALESCE(json_extract(datos_json,'$.camila.motivo'),'') IN ('','cuenta','no_segura')
  AND COALESCE(json_extract(datos_json,'$.camila.tema'),'')<>'comercio'
  AND NOT EXISTS(SELECT 1 FROM ticket_adjuntos WHERE ticket_id=tickets.id)
- AND COALESCE(json_extract(datos_json,'$.revisionCamila.ultimo'),'')<>${ultimo}
+ AND (COALESCE(json_extract(datos_json,'$.revisionCamila.ultimo'),'')<>${ultimo}
+ OR (tipo='soporte' AND asignado_a IS NULL AND json_extract(datos_json,'$.camila.motivo')='no_segura'
+ AND json_extract(datos_json,'$.revisionCamila.resultado')='persona'
+ AND json_extract(datos_json,'$.revisionCamila.aclaracion') IS NULL))
  ORDER BY creado_en,id LIMIT 5`,
     )
     .bind(JSON.stringify(admins))
@@ -175,6 +181,23 @@ export async function atenderPendientes(db: D1Database, avisar: Avisar, administ
             idioma,
           )
         : null;
+    const aclaracion =
+      t.tipo === 'soporte' &&
+      !t.asignado_a &&
+      ms.length === 1 &&
+      fin.autor === 'persona' &&
+      (c.motivo === 'no_segura' || c.motivo === 'cuenta')
+        ? aclarar(fin.texto, idioma, t.asunto)
+        : null;
+    if (aclaracion) texto = aclaracion;
+    else if (
+      propia &&
+      c.por === 'aclaracion' &&
+      c.entrega === 'aceptada' &&
+      ms.length === 3 &&
+      fin.autor === 'persona'
+    )
+      texto = orientacion(fin.texto, idioma);
     const pregunta = normalizar(fin.texto);
     const fotos = !!(
       t.usuario_id &&
@@ -258,7 +281,7 @@ export async function atenderPendientes(db: D1Database, avisar: Avisar, administ
             : 'abierto';
       await db
         .prepare(
-          `UPDATE tickets SET estado=?,asignado_a=CASE WHEN ?='abierto' THEN asignado_a ELSE NULL END,datos_json=json_set(datos_json,'$.revisionCamila',json_object('ultimo',?,'resultado',?)) WHERE ${condicion}`,
+          `UPDATE tickets SET estado=?,asignado_a=CASE WHEN ?='abierto' THEN asignado_a ELSE NULL END,datos_json=json_set(datos_json,'$.revisionCamila',json_object('ultimo',?,'resultado',?,'aclaracion',1)) WHERE ${condicion}`,
         )
         .bind(
           estado,
@@ -271,7 +294,10 @@ export async function atenderPendientes(db: D1Database, avisar: Avisar, administ
       continue;
     }
     const id = nuevoId();
-    const respuesta = conFirma(fotos ? texto : pedirResultado(texto, idioma === 'en'), idioma);
+    const respuesta = conFirma(
+      fotos || aclaracion ? texto : pedirResultado(texto, idioma === 'en'),
+      idioma,
+    );
     const lote = await db.batch([
       db
         .prepare(
@@ -281,7 +307,7 @@ export async function atenderPendientes(db: D1Database, avisar: Avisar, administ
           JSON.stringify({
             accion: 'respondio',
             anterior: previa?.id,
-            por: 'orientacion',
+            por: aclaracion ? 'aclaracion' : 'orientacion',
             tema: fotos ? 'fotos_aprobadas' : 'ayuda',
             mensajeId: id,
             entrega: 'pendiente',

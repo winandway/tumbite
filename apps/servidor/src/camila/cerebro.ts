@@ -1,3 +1,4 @@
+import { aclarar, ubicar } from './aclarar';
 import { resolver, confirmarDesdeChat, habilitada } from './inteligencia';
 import { FIN_BONO_BIENVENIDA_SQL, formatearMonto } from '@tumbite/compartido';
 import { corteBono } from '../finBono';
@@ -1103,8 +1104,11 @@ export async function recibirMensaje(
   const suEstado =
     !regalo && !molesta && papelDe(c) === 'conductor' && preguntaPorSuEstado(escrito);
   // C-CAMILA-PAPELES-DE-LA-BASE: «¿qué papeles necesito?» se contesta con la base, desde el código.
+  const navegacion = !adjunto && !retomar && !flexAqui?.empresa ? ubicar(escrito, idioma) : null;
   const papeles =
-    !regalo && !molesta && !dinero && !cupon && !suEstado ? await papelesDelMensaje(c) : null;
+    !regalo && !molesta && !dinero && !cupon && !suEstado && !navegacion
+      ? await papelesDelMensaje(c)
+      : null;
   // C-CAMILA-REDES-VIDEOS: «¿tienen YouTube / redes?» se contesta desde las listas únicas, sin modelo.
   const redes =
     !regalo && !molesta && !dinero && !cupon && !suEstado && !papeles && preguntaPorRedes(escrito);
@@ -1157,13 +1161,14 @@ export async function recibirMensaje(
   // queda en la frase fija (por correo no hay un «sigue contándome» inmediato): Camila dice la verdad
   // y, en el mismo correo, contesta la consulta.
   const verdadYAlgoMas = porCorreo && preguntaSiEsHumana(escrito) && escrito.length > 70;
+  const detalle = !especial && !adjunto && !retomar ? aclarar(escrito, idioma) : null;
   let turno: ResultadoTurno | null = null;
   let contactoCambiado: string | null = null;
   if (enChat && !especial && !preguntaComoAdjuntar) {
     let reporte = await reporteEnCurso(db, persona.id);
     if (!reporte && !adjunto) contactoCambiado = await contactoTrasCierre(db, persona, escrito);
     const tipo = detectarFallo(escrito);
-    if (!reporte && !contactoCambiado && (adjunto || tipo))
+    if (!reporte && !detalle && !contactoCambiado && (adjunto || tipo))
       reporte = await abrirReporte(db, persona, tipo ?? 'otro', texto, opciones.peticion ?? {});
     if (reporte) {
       turno = await vueltaDeReporte(reporte);
@@ -1221,6 +1226,30 @@ export async function recibirMensaje(
     respuesta = segun(ENTIENDO_TU_MOLESTIA, idioma);
   } else if (turno && enReporte) {
     respuesta = turno.respuesta;
+  } else if (navegacion) {
+    respuesta = navegacion;
+    marca = 'orientacion_publica';
+  } else if (detalle) {
+    const anterior = await db
+      .prepare(
+        "SELECT herramienta FROM camila_mensajes WHERE persona_id=? AND canal=? AND autor<>'persona' AND creado_en>=datetime('now','-24 hours') ORDER BY creado_en DESC,rowid DESC LIMIT 1",
+      )
+      .bind(persona.id, canal)
+      .first<string>('herramienta');
+    if (anterior === 'aclarar_pantalla') {
+      await abrirCaso(c, texto, 'no_supo');
+      marca = 'traspaso';
+      respuesta = segun(PASO_A_PERSONA, idioma);
+    } else if (anterior === 'aclarar') {
+      marca = 'aclarar_pantalla';
+      respuesta =
+        idioma === 'en'
+          ? 'Which screen were you on? You can tell me the name of the button you tapped.'
+          : '¿En qué pantalla te pasó? Puedes decirme el nombre del botón que tocaste.';
+    } else {
+      marca = 'aclarar';
+      respuesta = detalle;
+    }
   } else if (prendas) {
     await abrirCaso(c, texto, 'no_supo');
     respuesta = respuestaFrecuente('identificacion', idioma);
