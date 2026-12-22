@@ -31,7 +31,8 @@ const T = {
     ciudades: (n: number) => `Ciudades (${n})`,
     queHace: 'Qué más hace sola',
     vehiculo: 'Aprobar las fotos del vehículo que están claras',
-    pedirFotos: 'Pedir otra vez la foto mala (borrosa, cortada u otro documento), una sola vez',
+    pedirFotos:
+      'Pedir otra foto una sola vez si el error es claro. Si hay dudas, decide el equipo.',
     avisosVencimiento: 'Avisar 30 y 7 días antes de que venzan la licencia y el seguro',
     recordatorios:
       'Recordar sus fotos a quien empezó y no envió nada (al día siguiente y a los 3 días)',
@@ -74,7 +75,7 @@ const T = {
     ciudades: (n: number) => `Cities (${n})`,
     queHace: 'What else it does on its own',
     vehiculo: 'Approve vehicle photos that are clear',
-    pedirFotos: 'Ask again for a bad photo (blurry, cropped or another document), only once',
+    pedirFotos: 'Request a replacement once for clear errors. The team reviews uncertain cases.',
     avisosVencimiento: 'Warn 30 and 7 days before the license and insurance expire',
     recordatorios:
       'Remind those who started and sent nothing about their photos (the next day and after 3 days)',

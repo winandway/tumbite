@@ -46,6 +46,7 @@ import { DarPromo, type EstadoPromo, TarjetaPromo, usePromo } from './Promo';
 import { MiEquipo, TEXTOS_EQUIPO, TarjetaEnVivo, type VistaEquipo, useEquipo } from './Equipo';
 import { RegistrarGerente } from './Registrar';
 import { VerificacionConductor } from './Verificacion';
+import { FichaZona } from './FichaZona';
 import { VerificacionesZona, TEXTOS_VERIFICACIONES_ZONA } from './VerificacionesZona';
 import { AvisoAlertasPanico, TEXTOS_ALERTAS_PANICO, useAlertasPanico } from './AlertasPanico';
 import { MonitorCiudad } from './MonitorCiudad';
@@ -729,6 +730,8 @@ function Dentro({
   // C-AVISOS-GENERALES: «Avisos» a los conductores de su ciudad, solo con su permiso encendido.
   const veAvisos = yo.permisos?.['avisos.conductores'] === true;
   // C-KYC-ZONA: «Verificaciones» de su ciudad (la bandeja del superadmin, después del robot), con su permiso.
+  const [revision, setRevision] = useState<string | null>(null);
+  const ficha = !op && equipo.vista?.esGerente === true && yo.permisos?.['ficha.estado'] === true;
   const veKyc = yo.permisos?.['kyc.revisar'] === true;
   // C-PANICO-PREGUNTA: «Pánico» de su ciudad, arriba (lo más urgente), solo con su permiso.
   const vePanico = yo.permisos?.['panico.zona'] === true;
@@ -782,6 +785,7 @@ function Dentro({
             aria-current={vista === clave ? 'page' : undefined}
             onClick={() => {
               setRecibo(null);
+              setRevision(null);
               setVista(clave);
               if (clave === 'soporte') void soporte.releer();
             }}
@@ -815,6 +819,21 @@ function Dentro({
           </button>
         ))}
       </nav>
+      {ficha && !recibo && (
+        <FichaZona
+          key={JSON.stringify([yo.zona, vista, revision])}
+          idioma={idioma}
+          alVerificar={equipo.vista?.zona && puedeKyc ? verificar : undefined}
+          alRevisar={
+            veKyc
+              ? (id) => {
+                  setRevision(id);
+                  setVista('kyc');
+                }
+              : undefined
+          }
+        />
+      )}
       {vista !== 'panico' && !recibo ? (
         <AvisoAlertasPanico
           idioma={idioma}
@@ -907,7 +926,7 @@ function Dentro({
       ) : vista === 'equipo' ? (
         <MiEquipo
           key={equipo.vista?.zona?.id}
-          ficha={!op && yo.permisos?.['ficha.estado'] === true}
+          ficha={ficha}
           idioma={idioma}
           vista={equipo.vista}
           fallo={equipo.fallo}
@@ -985,7 +1004,12 @@ function Dentro({
           esGerenteDeZona={!op && equipo.vista?.esGerente === true}
         />
       ) : vista === 'kyc' && veKyc ? (
-        <VerificacionesZona idioma={idioma} />
+        <VerificacionesZona
+          key={revision}
+          inicial={revision}
+          alCerrar={() => setRevision(null)}
+          idioma={idioma}
+        />
       ) : vista === 'recargas' ? (
         <Recargas
           idioma={idioma}

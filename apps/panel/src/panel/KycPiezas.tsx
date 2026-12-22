@@ -183,7 +183,7 @@ export const T_VERIFICACIONES = {
     revisionAproboAyuda:
       'Aprobó sola porque cada foto salió en verde y la cara coincide con la del documento. Toca el nombre para ver las fotos y, si falló, quitar la aprobación.',
     revisionDudasAyuda:
-      'La revisión automática marcó algo en estas personas: debajo de cada nombre dice qué. Toca el nombre para ver las fotos y decidir.',
+      'Camila dejó dudas para el equipo. Abre la ficha para revisar la foto antes de pedir otra.',
     aprobarVerdes: (n: number) =>
       n === 1 ? 'Aprobar 1 identidad en verde' : `Aprobar ${n} identidades en verde`,
     aprobarVerdesAyuda:
@@ -424,7 +424,7 @@ export const T_VERIFICACIONES = {
     revisionAproboAyuda:
       'It approved these on its own because every photo came out green and the face matches the ID. Tap the name to see the photos and, if it got it wrong, remove the approval.',
     revisionDudasAyuda:
-      'The automatic check flagged something for these people: each name says what below. Tap the name to see the photos and decide.',
+      'Camila flagged these cases for the team. Open the profile to review the photo before requesting another one.',
     aprobarVerdes: (n: number) =>
       n === 1 ? 'Approve 1 identity in green' : `Approve ${n} identities in green`,
     aprobarVerdesAyuda:

@@ -1,3 +1,6 @@
+import { historialCompatible } from './patronIdentidad';
+import { graciaDe } from './plazoPapeles';
+import { CONFIANZA_VERDE } from './verificacionIa';
 import { nuevoId } from './cripto';
 import type { Env } from './env';
 import {
@@ -361,16 +364,51 @@ export async function planDeConductor(
     caraParecida(db, id),
     yaPedidos(db, id),
   ]);
-  const plan = planAuto(
-    entradaDeFicha(ficha, {
-      hoy: new Date().toISOString().slice(0, 10),
-      cedulaRepetida: repetida,
-      caraParecida: parecida,
-      cruces: o.cruces,
-      yaPedidos: pedidos,
-      conVehiculo: o.conVehiculo,
-    }),
+  const entrada = entradaDeFicha(ficha, {
+    hoy: new Date().toISOString().slice(0, 10),
+    cedulaRepetida: repetida,
+    caraParecida: parecida,
+    cruces: o.cruces,
+    yaPedidos: pedidos,
+    conVehiculo: o.conVehiculo,
+  });
+  const plan = planAuto(entrada);
+  // Solo consultar el historial si el único obstáculo de identidad es un papel aplazable.
+  if (
+    plan.aprobar.length ||
+    !plan.motivos.some((m) => m.motivo === 'sin_fecha') ||
+    ficha.plazo.estado !== 'en_plazo' ||
+    !ficha.plazo.venceEn ||
+    o.cruces ||
+    repetida ||
+    parecida ||
+    !['cedula', 'cara'].every((clave) => {
+      const d = entrada.documentos.find((x) => x.clave === clave);
+      return (
+        d?.estado === 'revision' &&
+        d.ia?.color === 'verde' &&
+        Number(d.ia.confianza) >= CONFIANZA_VERDE &&
+        d.fotos.some((f) => !f.opcional && f.paso === (clave === 'cara' ? 'cara' : 'doc_frente')) &&
+        d.fotos.every(
+          (f) =>
+            f.opcional ||
+            (f.color === 'verde' &&
+              Number(f.confianza) >= CONFIANZA_VERDE &&
+              f.legible === true &&
+              !f.otraClase),
+        )
+      );
+    })
+  )
+    return { ficha, plan };
+  const g = await graciaDe(db, id);
+  if (!g.activa || !g.venceEn || g.pais !== ficha.pais) return { ficha, plan };
+  const aplazables = (['licencia', 'seguro'] as const).filter(
+    (p) => !g.politica.paraEmpezar.includes(p),
   );
+  const alternativo = planAuto({ ...entrada, aplazables });
+  if (!alternativo.aprobar.some((a) => a.clave === 'cedula')) return { ficha, plan };
+  if (await historialCompatible(db, g.pais, id)) return { ficha, plan: alternativo };
   return { ficha, plan };
 }
 

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useLayoutEffect } from 'react';
 import { ChevronRight, ShieldCheck } from 'lucide-react';
 import { ErrorApi, type Idioma, PERMISOS_FICHA_GERENTE, enIdioma } from '@tumbite/compartido';
 import { RevisarKyc } from '../panel/SuperKycFicha';
@@ -82,7 +82,7 @@ export const PERMISOS_DE_LA_FICHA = {
 };
 
 function usePuenteZona() {
-  useEffect(() => {
+  useLayoutEffect(() => {
     const apagar = encenderPuenteAdmin(() => {
       const z = zonaAgenteActual();
       return z ? { [CABECERA_ZONA]: z } : ({} as Record<string, string>);
@@ -94,14 +94,18 @@ function usePuenteZona() {
 export function VerificacionesZona({
   idioma,
   alCambiarEsperan,
+  inicial = null,
+  alCerrar,
 }: {
   idioma: Idioma;
+  inicial?: string | null;
+  alCerrar?: () => void;
   /** El número del menú: cuántos esperan. */
   alCambiarEsperan?: (n: number) => void;
 }) {
   usePuenteZona();
   const t = enIdioma(TEXTOS_VERIFICACIONES_ZONA, idioma);
-  const [abierto, setAbierto] = useState<string | null>(null);
+  const [abierto, setAbierto] = useState<string | null>(inicial);
   const [estado, setEstado] = useState<'por_revisar' | 'rechazado'>('por_revisar');
   const [filas, setFilas] = useState<Fila[] | null>(null);
   const [error, setError] = useState('');
@@ -109,9 +113,12 @@ export function VerificacionesZona({
   useEffect(() => {
     let vivo = true;
     // C-DOS-BANDEJAS (17 dic 2026): el Gerente de Zona ve en UNA lista todo lo que espera en su zona: las
-    // cuentas nuevas primero y, después, los documentos sueltos. Cada persona sale en una sola de las dos.
+    // cuentas nuevas primero y, después, los documentos sueltos. En cada grupo, la espera más larga primero.
     const leer = (e: string) =>
-      pedir<{ solicitudes: Fila[] }>('GET', `/datos/admin/kyc?estado=${e}`);
+      pedir<{ solicitudes: Fila[] }>(
+        'GET',
+        `/datos/admin/kyc?estado=${e}${e === 'rechazado' ? '' : '&orden=espera'}`,
+      );
     (estado === 'por_revisar'
       ? Promise.all([leer('cuentas_nuevas'), leer('por_revisar')]).then(([n, d]) => ({
           solicitudes: [...(n.solicitudes ?? []), ...(d.solicitudes ?? [])],
@@ -137,6 +144,7 @@ export function VerificacionesZona({
       <ModoKycZona.Provider
         value={{
           alVolver: () => {
+            if (inicial) alCerrar?.();
             setAbierto(null);
             setVuelta((n) => n + 1);
           },
@@ -166,6 +174,7 @@ export function VerificacionesZona({
             aria-selected={estado === e}
             className={estado === e ? 'activa' : undefined}
             onClick={() => {
+              if (estado === e) return;
               setFilas(null);
               setEstado(e);
             }}

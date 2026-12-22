@@ -89,6 +89,8 @@ export type DocAuto = {
 
 export type EntradaAuto = {
   hoy: string;
+  /** Se puede decidir la identidad por separado. Nunca se aprueba el papel sin fecha. */
+  aplazables?: readonly ('licencia' | 'seguro')[];
   documentos: DocAuto[];
   /** Otra cuenta tiene la misma cédula / una cara parecida. */
   cedulaRepetida: boolean;
@@ -151,11 +153,14 @@ export function fotoMala(d: DocAuto): MotivoPedir | null {
     return d.ia && d.ia.color === 'rojo' && alta(d.ia.confianza) ? 'no_es_vehiculo' : null;
   // C-SEGURO-NO-CERTIFICADO: el certificado médico en la casilla del seguro se pide otra vez con su
   // motivo propio, amable (es una confusión, no una trampa). Nunca se aprueba.
-  if (d.clave === 'seguro' && d.fotos.some((f) => f.certificadoMedico && !f.opcional))
+  if (
+    d.clave === 'seguro' &&
+    d.fotos.some((f) => f.certificadoMedico && !f.opcional && alta(f.confianza))
+  )
     return 'certificado_medico';
   for (const f of d.fotos) {
-    if (f.opcional || f.color === 'sin_ia' || f.color === 'verde') continue;
-    if (f.otraClase && alta(f.confianza)) return 'otro_documento';
+    if (f.opcional || f.color !== 'rojo' || !alta(f.confianza)) continue;
+    if (f.otraClase) return 'otro_documento';
     if (f.legible === false) return 'ilegible';
   }
   return null;
@@ -169,20 +174,28 @@ export function dudasDe(d: DocAuto, e: EntradaAuto): MotivoAuto[] {
     return d.ia.color === 'verde' && alta(d.ia.confianza) ? [] : ['no_verde'];
   }
   const exigidas = d.fotos.filter((f) => !f.opcional);
+  const incierta = exigidas.some(
+    (f) =>
+      f.color !== 'verde' ||
+      !alta(f.confianza) ||
+      f.legible === false ||
+      f.otraClase ||
+      f.certificadoMedico,
+  );
   if (d.clave === 'cara') {
     // La cara: la comparación con el documento (no solo que la foto sea una cara).
     if (!d.ia || d.ia.color === 'sin_ia') return ['sin_lectura'];
     const dudas: MotivoAuto[] = [];
     if (!(d.ia.clase === 'misma' && d.ia.color === 'verde' && alta(d.ia.confianza)))
       dudas.push('cara_no_coincide');
-    if (exigidas.some((f) => f.color !== 'verde')) dudas.push('no_verde');
+    if (incierta) dudas.push('no_verde');
     if (e.caraParecida) dudas.push('cara_parecida');
     return dudas;
   }
   if (!d.ia || !exigidas.length || exigidas.some((f) => f.color === 'sin_ia'))
     return ['sin_lectura'];
   const dudas: MotivoAuto[] = [];
-  if (exigidas.some((f) => f.color !== 'verde' || !alta(f.confianza))) dudas.push('no_verde');
+  if (incierta) dudas.push('no_verde');
   if (d.clave === 'registro') {
     // C-LECTURA-PAPELES: la placa del título igual a la escrita Y a la de la foto de la placa.
     if (!(d.placaTitulo?.escrita && d.placaTitulo.foto)) dudas.push('placa');
@@ -237,14 +250,29 @@ export function planAuto(e: EntradaAuto): PlanAuto {
     else claros.push(d);
   }
   // 3. La identidad (cédula y cara van juntas: es UNA verificación). Para aprobarla sola hacen falta
-  // TODAS las condiciones: las dos claras, y la licencia y el seguro que estén en revisión, también.
+  // TODAS las condiciones: las dos claras, y los papeles exigibles también. Dentro del plazo solo se separa una fecha aún sin leer.
   const estadoDe = (c: string) => mios.find((d) => d.clave === c)?.estado;
   const identidadAprobada = estadoDe('cedula') === 'aprobado' && estadoDe('cara') === 'aprobado';
   const identidadEnRevision = estadoDe('cedula') === 'revision' || estadoDe('cara') === 'revision';
   const claro = (c: string) => claros.some((d) => d.clave === c);
+  const puedeEsperar = (clave: 'licencia' | 'seguro') => {
+    if (!e.aplazables?.includes(clave)) return false;
+    const d = quedan.find((x) => x.clave === clave);
+    const dudas = plan.motivos.filter((m) => m.clave === clave);
+    return (
+      d?.decidible &&
+      d.ia &&
+      !d.ia.vence &&
+      dudas.length === 1 &&
+      dudas[0]?.motivo === 'sin_fecha' &&
+      d.fotos.every(
+        (f) => f.opcional || (f.legible === true && !f.otraClase && !f.certificadoMedico),
+      )
+    );
+  };
   const papelesBien = (['licencia', 'seguro'] as const).every(
     // La que se le acaba de pedir otra vez ya no espera al equipo: no frena la identidad.
-    (c) => estadoDe(c) !== 'revision' || claro(c) || pedidas.has(c),
+    (c) => estadoDe(c) !== 'revision' || claro(c) || pedidas.has(c) || puedeEsperar(c),
   );
   const identidadSeAprueba =
     identidadEnRevision &&
