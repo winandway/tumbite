@@ -5,7 +5,7 @@ Tipo: normal
 Autor: sesión del comprador de Divoox Flex (Claude)
 Ordenó: Gerencia
 Cita: «la razón más pesada es porque ellos quieren mandarle a descargar la aplicación de clientes a los clientes y que allí ya les salga la foto del paquete y los traslados y el proceso de dónde va su paquete hasta llegar a su casa… ponga un piloto automático o algo que termine esto» (Richard, 21 dic 2026, pasado por Gerencia con el punto «La página /track invita a descargar la app»).
-Commit: 7a5e2c87e0
+Commit: ae2fbc0cac
 
 ## Qué se cambia
 
@@ -25,7 +25,7 @@ Revertir el commit 7a5e2c87e0 por el tren (unos minutos): la página vuelve a te
 
 ## Respuesta del dueño
 
-Contesta:
-Qué gana:
-Qué puede romper:
-¿Puede esperar a la 1.0?:
+Contesta: revisor-calidad
+Qué gana: el comprador que abre su enlace de seguimiento se entera de que la app Divoox le muestra la foto, el recorrido y al conductor, y puede escribirle y llamarlo sin compartir su número. Es lo que piden las empresas de Flex que traen mercancía de China.
+Qué puede romper: solo la tarjeta nueva de esa página. Revisé el cambio: el módulo web solo toca Seguimiento.tsx; la tarjeta sale únicamente con el paquete sin entregar y nunca en iPhone; no muestra nombres ni direcciones; los textos en español e inglés no dicen startup, beta, pronto ni asistente virtual. Pedí la prueba que faltaba y ya está (tres casos, Android sin entregar, entregado e iPhone), pasa y cada condición se vio en rojo al quitarla. No toca dinero ni datos.
+¿Puede esperar a la 1.0?: no. Lo ordenó Gerencia con palabras de Richard y los compradores de Somos China la necesitan ya.
