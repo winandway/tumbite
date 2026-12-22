@@ -25,7 +25,7 @@ Revertir los commits 606f48b106 y 9d7095c7f0 por el tren (unos minutos). La pol�
 
 ## Respuesta del dueño
 
-Contesta:
-Qué gana:
-Qué puede romper:
-¿Puede esperar a la 1.0?:
+Contesta: revisor-calidad
+Qué gana: la política de privacidad ya nombra el chat y la llamada por la app del paquete de Flex, que están en vivo, y dice que bloquear corta esa llamada. También dice con claridad que el conductor ve el teléfono de quien recibe mientras hace la ruta. Así coincide con lo que Google Play compara contra la app.
+Qué puede romper: solo dos párrafos y la lista de proveedores de la política, y su fecha. La primera revisión la devolví porque prometía que ninguno veía el número del otro, y el conductor sí lo ve; quedó corregido en los dos idiomas y la prueba no deja volver la frase vieja. Contrasté el resto con el código del servidor y de las apps. Las pruebas de la política y de los textos públicos pasan (82). La frase del bloqueo habla solo de la llamada por la app: el botón de llamar al teléfono de la entrega sigue ahí.
+¿Puede esperar a la 1.0?: no. El chat y la llamada ya están en vivo, el auditor de tiendas dio NO APTO a Driver y pidió que la política nombre el paquete.
