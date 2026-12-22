@@ -766,12 +766,12 @@ const es: SeccionDocs[] = [
         id: 'ride-code',
         titulo: 'Tu viaje empieza sin código; el código de viaje es opcional',
         resumen:
-          'En Moto y en Carro tu viaje empieza sin código: tu conductor llega, te subes y él inicia el viaje. Si prefieres dar un código de cuatro números en cada viaje, lo enciendes en tu perfil.',
+          'En Moto y en Carro tu viaje empieza sin código: tu conductor llega, te subes y él inicia el viaje. Si prefieres dar un código de cuatro números en cada viaje, lo enciendes en Mi cuenta.',
         explicacion: [
           'Cuando tu conductor llega, la app te avisa. Te subes al vehículo y tu conductor inicia el viaje desde su app. No tienes que dictarle nada.',
           'Antes de subir, revisa siempre la placa, el vehículo y la foto de tu conductor en la pantalla de tu viaje.',
           'Cuando el viaje empieza, te llega el aviso «Tu viaje empezó». Si tú no vas en ese vehículo, toca «No estoy en el vehículo» en la pantalla de tu viaje: le avisamos a tu conductor y nuestro equipo revisa ese viaje.',
-          'Si quieres más seguridad, enciende el código de viaje: en tu perfil, en «Código de viaje», toca el interruptor. Antes de encenderlo te contamos lo que implica: en cada viaje tendrás que darle tu código a tu conductor, el viaje no empieza sin él y eso puede demorar tu recogida.',
+          'Si quieres más seguridad, enciende el código de viaje: en Mi cuenta, en «Código de viaje», toca el interruptor. Antes de encenderlo te contamos lo que implica: en cada viaje tendrás que darle tu código a tu conductor, el viaje no empieza sin él y eso puede demorar tu recogida.',
           'Con el código encendido eliges cuándo: «En todos mis viajes» o «Solo de noche (9 p. m. a 6 a. m.)». Lo apagas cuando quieras con el mismo interruptor.',
           'Los viajes que pides para otra persona y los de un menor siempre llevan código, para que solo suba quien debe.',
         ],
@@ -783,12 +783,12 @@ const es: SeccionDocs[] = [
           },
           {
             src: '/docs/recorrido-pasajero-codigo-de-viaje-apagado-es.webp',
-            alt: 'Perfil de la app de Divoox con «Código de viaje» y su interruptor apagado.',
-            pie: 'En tu perfil, «Código de viaje» viene apagado.',
+            alt: 'Mi cuenta en la app de Divoox, con «Código de viaje» y su interruptor apagado.',
+            pie: 'En Mi cuenta, «Código de viaje» viene apagado.',
           },
           {
             src: '/docs/recorrido-pasajero-codigo-de-viaje-encendido-es.webp',
-            alt: 'Perfil de la app de Divoox con «Código de viaje» encendido y las dos opciones: «En todos mis viajes» y «Solo de noche».',
+            alt: 'Mi cuenta en la app de Divoox, con «Código de viaje» encendido y las dos opciones: «En todos mis viajes» y «Solo de noche».',
             pie: 'Encendido, eliges si lo das en todos tus viajes o solo de noche.',
           },
           {
@@ -806,7 +806,7 @@ const es: SeccionDocs[] = [
           'Cuando llegue tu conductor, revisa la placa y la foto, y súbete.',
           'Tu conductor inicia el viaje; te llega «Tu viaje empezó».',
           'Si no vas en ese vehículo, toca «No estoy en el vehículo».',
-          'Para dar un código en cada viaje: Perfil → «Código de viaje» → enciéndelo.',
+          'Para dar un código en cada viaje: Mi cuenta → «Código de viaje» → enciéndelo.',
         ],
       },
       {
@@ -4602,7 +4602,7 @@ const es: SeccionDocs[] = [
           'Cuando llega una oferta, se abre una hoja con el servicio arriba (los envíos van en azul petróleo), el tiempo que te queda, lo que ganas en verde, la distancia hasta recoger, el recorrido, los minutos y la ruta de recoger a llevar. Aceptas con un toque; «Rechazar» va debajo.',
           'Con un trabajo en curso, una barra de tres pasos te dice dónde vas: ir a recoger, recoger y llevar. Al llegar, si hace falta un código, arriba sale «Pídele el código al pasajero» con la casilla lista; y los mensajes nuevos salen arriba con su número rojo. Llegar, iniciar y terminar se hacen deslizando, nunca con un toque suelto.',
           'En un viaje de pasajeros, al llegar deslizas «Desliza al llegar»; cuando tu pasajero ya va contigo en el vehículo, deslizas «Ya tengo al pasajero · Desliza para iniciar». Si estás a más de 1 km del punto de recogida, la app te pregunta primero si tu pasajero ya va contigo, y ese inicio queda marcado para revisión.',
-          'Solo si tu pasajero encendió el código de viaje en su perfil (o el viaje es para otra persona o para un menor), la app te pide su código de cuatro números. Si el código no coincide, no te quedas trabado: tu pasajero recibe un aviso con su código para que te lo lea de la pantalla de su viaje. Si falla cinco veces, le llega un código nuevo. Y tu pasajero también puede tocar «Ya estoy con mi conductor» en su app: te sale el aviso en verde y deslizas para iniciar, sin código.',
+          'Solo si tu pasajero encendió el código de viaje en su cuenta (o el viaje es para otra persona o para un menor), la app te pide su código de cuatro números. Si el código no coincide, no te quedas trabado: tu pasajero recibe un aviso con su código para que te lo lea de la pantalla de su viaje. Si falla cinco veces, le llega un código nuevo. Y tu pasajero también puede tocar «Ya estoy con mi conductor» en su app: te sale el aviso en verde y deslizas para iniciar, sin código.',
           'Abajo hay cuatro pestañas: Inicio, Ganancias (con Ganancias y Billetera), Avisos (con el número de lo que no has visto) y Cuenta, donde están tus papeles, tus datos y tu vehículo, tus entregas, tus turnos, tus clientes fijos, emergencias, ayuda, el idioma y cerrar sesión.',
         ],
         capturas: [
@@ -7693,12 +7693,12 @@ const en: SeccionDocs[] = [
         id: 'ride-code',
         titulo: 'Your ride starts without a code; the ride code is optional',
         resumen:
-          'On Moto and Car your ride starts without a code: your driver arrives, you get in and they start the ride. If you’d rather give a four-digit code on every ride, turn it on in your profile.',
+          'On Moto and Car your ride starts without a code: your driver arrives, you get in and they start the ride. If you’d rather give a four-digit code on every ride, turn it on in My account.',
         explicacion: [
           'When your driver arrives, the app lets you know. You get in the vehicle and your driver starts the ride from their app. You don’t have to read them anything.',
           'Before you get in, always check the plate, the vehicle and your driver’s photo on your ride screen.',
           'When the ride starts, you get the “Your ride started” notification. If you’re not in that vehicle, tap “I’m not in the vehicle” on your ride screen: we let your driver know and our team reviews that ride.',
-          'For extra safety, turn on the ride code: in your profile, under “Ride code,” tap the switch. Before it turns on we tell you what it means: on every ride you’ll need to give your code to your driver, the ride won’t start without it, and that can delay your pickup.',
+          'For extra safety, turn on the ride code: in My account, under “Ride code,” tap the switch. Before it turns on we tell you what it means: on every ride you’ll need to give your code to your driver, the ride won’t start without it, and that can delay your pickup.',
           'With the code on, you choose when: “On every ride” or “Only at night,” from 9 p.m. to 6 a.m. Turn it off anytime with the same switch.',
           'Rides you request for someone else and rides for a minor always have a code, so only the right person gets in.',
         ],
@@ -7710,12 +7710,12 @@ const en: SeccionDocs[] = [
           },
           {
             src: '/docs/recorrido-pasajero-codigo-de-viaje-apagado-en.webp',
-            alt: 'Divoox app profile with “Ride code” and its switch off.',
-            pie: 'In your profile, “Ride code” starts off.',
+            alt: 'My account in the Divoox app, with “Ride code” and its switch off.',
+            pie: 'In My account, “Ride code” starts off.',
           },
           {
             src: '/docs/recorrido-pasajero-codigo-de-viaje-encendido-en.webp',
-            alt: 'Divoox app profile with “Ride code” on and its two options: “On every ride” and “Only at night.”',
+            alt: 'My account in the Divoox app, with “Ride code” on and its two options: “On every ride” and “Only at night.”',
             pie: 'Once it’s on, choose every ride or only at night.',
           },
           {
@@ -7733,7 +7733,7 @@ const en: SeccionDocs[] = [
           'When your driver arrives, check the plate and photo, and get in.',
           'Your driver starts the ride; you get “Your ride started.”',
           'If you’re not in that vehicle, tap “I’m not in the vehicle.”',
-          'To give a code on every ride: Profile → “Ride code” → turn it on.',
+          'To give a code on every ride: My account → “Ride code” → turn it on.',
         ],
       },
       {
@@ -11488,7 +11488,7 @@ const en: SeccionDocs[] = [
           'When an offer comes in, a sheet opens with the service at the top (deliveries in petrol blue), the time left, what you earn in green, the distance to pickup, the trip, the minutes and the route from pickup to drop-off. You accept with one tap; “Decline” sits below.',
           'During the trip, a three-step bar shows where you are: head to pickup, pick up and drop off. At pickup, if a code is needed, “Ask your rider for their code” shows at the top with the box ready; and new messages show at the top with their red number. Arriving, starting and finishing are done by sliding, never by a stray tap.',
           'On a rider trip, you slide “Slide when you arrive” at pickup; once your rider is in the vehicle with you, you slide “Rider on board · Slide to start.” If you’re more than 0.6 miles (1 km) from the pickup point, the app first asks whether your rider is already with you, and that start is flagged for review.',
-          'Only if your rider turned on their ride code in their profile (or the trip is for someone else or for a minor) does the app ask for their four-digit code. If the code doesn’t match, you’re not stuck: your rider gets a notification with their code so they can read it to you from their trip screen. If it fails five times, they get a new code. Your rider can also tap “I’m with my driver” in their app: you see the green notice and slide to start, no code needed.',
+          'Only if your rider turned on their ride code in their account (or the trip is for someone else or for a minor) does the app ask for their four-digit code. If the code doesn’t match, you’re not stuck: your rider gets a notification with their code so they can read it to you from their trip screen. If it fails five times, they get a new code. Your rider can also tap “I’m with my driver” in their app: you see the green notice and slide to start, no code needed.',
           'At the bottom there are four tabs: Home, Earnings (with Earnings and Wallet), Inbox (with the number of things you haven’t seen) and Account, with your documents, your details and vehicle, your deliveries, your shifts, your regular riders, safety, help, language and sign out.',
         ],
         capturas: [

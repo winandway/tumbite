@@ -238,7 +238,7 @@ export const DOCS_PUBLICOS: readonly GuiaPublica[] = [
   "idioma": "es",
   "ruta": "ordering/ride-code",
   "titulo": "Tu viaje empieza sin código; el código de viaje es opcional",
-  "resumen": "En Moto y en Carro tu viaje empieza sin código: tu conductor llega, te subes y él inicia el viaje. Si prefieres dar un código de cuatro números en cada viaje, lo enciendes en tu perfil.",
+  "resumen": "En Moto y en Carro tu viaje empieza sin código: tu conductor llega, te subes y él inicia el viaje. Si prefieres dar un código de cuatro números en cada viaje, lo enciendes en Mi cuenta.",
   "preguntas": [
    "¿Tengo que darle un código a mi conductor?",
    "¿Cómo enciendo el código de viaje?",
@@ -248,9 +248,9 @@ export const DOCS_PUBLICOS: readonly GuiaPublica[] = [
    "Cuando llegue tu conductor, revisa la placa y la foto, y súbete.",
    "Tu conductor inicia el viaje; te llega «Tu viaje empezó».",
    "Si no vas en ese vehículo, toca «No estoy en el vehículo».",
-   "Para dar un código en cada viaje: Perfil → «Código de viaje» → enciéndelo."
+   "Para dar un código en cada viaje: Mi cuenta → «Código de viaje» → enciéndelo."
   ],
-  "cuerpo": "Cuando tu conductor llega, la app te avisa. Te subes al vehículo y tu conductor inicia el viaje desde su app. No tienes que dictarle nada. Antes de subir, revisa siempre la placa, el vehículo y la foto de tu conductor en la pantalla de tu viaje. Cuando el viaje empieza, te llega el aviso «Tu viaje empezó». Si tú no vas en ese vehículo, toca «No estoy en el vehículo» en la pantalla de tu viaje: le avisamos a tu conductor y nuestro equipo revisa ese viaje. Si quieres más seguridad, enciende el código de viaje: en tu perfil, en «Código de viaje», toca el interruptor. Antes de encenderlo te contamos lo que implica: en cada viaje tendrás que darle tu código a tu conductor, el viaje no empieza sin él y eso puede demorar tu recogida. Con el código encendido eliges cuándo: «En todos mis viajes» o «Solo de noche (9 p. m. a 6 a. m.)». Lo apagas cuando quieras con el mismo interruptor. Los viajes que pides para otra persona y los de un menor siempre llevan código, para que solo suba quien debe."
+  "cuerpo": "Cuando tu conductor llega, la app te avisa. Te subes al vehículo y tu conductor inicia el viaje desde su app. No tienes que dictarle nada. Antes de subir, revisa siempre la placa, el vehículo y la foto de tu conductor en la pantalla de tu viaje. Cuando el viaje empieza, te llega el aviso «Tu viaje empezó». Si tú no vas en ese vehículo, toca «No estoy en el vehículo» en la pantalla de tu viaje: le avisamos a tu conductor y nuestro equipo revisa ese viaje. Si quieres más seguridad, enciende el código de viaje: en Mi cuenta, en «Código de viaje», toca el interruptor. Antes de encenderlo te contamos lo que implica: en cada viaje tendrás que darle tu código a tu conductor, el viaje no empieza sin él y eso puede demorar tu recogida. Con el código encendido eliges cuándo: «En todos mis viajes» o «Solo de noche (9 p. m. a 6 a. m.)». Lo apagas cuando quieras con el mismo interruptor. Los viajes que pides para otra persona y los de un menor siempre llevan código, para que solo suba quien debe."
  },
  {
   "idioma": "es",
@@ -4017,7 +4017,7 @@ export const DOCS_PUBLICOS: readonly GuiaPublica[] = [
   "idioma": "en",
   "ruta": "ordering/ride-code",
   "titulo": "Your ride starts without a code; the ride code is optional",
-  "resumen": "On Moto and Car your ride starts without a code: your driver arrives, you get in and they start the ride. If you’d rather give a four-digit code on every ride, turn it on in your profile.",
+  "resumen": "On Moto and Car your ride starts without a code: your driver arrives, you get in and they start the ride. If you’d rather give a four-digit code on every ride, turn it on in My account.",
   "preguntas": [
    "Do I have to give my driver a code?",
    "How do I turn on the ride code?",
@@ -4027,9 +4027,9 @@ export const DOCS_PUBLICOS: readonly GuiaPublica[] = [
    "When your driver arrives, check the plate and photo, and get in.",
    "Your driver starts the ride; you get “Your ride started.”",
    "If you’re not in that vehicle, tap “I’m not in the vehicle.”",
-   "To give a code on every ride: Profile → “Ride code” → turn it on."
+   "To give a code on every ride: My account → “Ride code” → turn it on."
   ],
-  "cuerpo": "When your driver arrives, the app lets you know. You get in the vehicle and your driver starts the ride from their app. You don’t have to read them anything. Before you get in, always check the plate, the vehicle and your driver’s photo on your ride screen. When the ride starts, you get the “Your ride started” notification. If you’re not in that vehicle, tap “I’m not in the vehicle” on your ride screen: we let your driver know and our team reviews that ride. For extra safety, turn on the ride code: in your profile, under “Ride code,” tap the switch. Before it turns on we tell you what it means: on every ride you’ll need to give your code to your driver, the ride won’t start without it, and that can delay your pickup. With the code on, you choose when: “On every ride” or “Only at night,” from 9 p.m. to 6 a.m. Turn it off anytime with the same switch. Rides you request for someone else and rides for a minor always have a code, so only the right person gets in."
+  "cuerpo": "When your driver arrives, the app lets you know. You get in the vehicle and your driver starts the ride from their app. You don’t have to read them anything. Before you get in, always check the plate, the vehicle and your driver’s photo on your ride screen. When the ride starts, you get the “Your ride started” notification. If you’re not in that vehicle, tap “I’m not in the vehicle” on your ride screen: we let your driver know and our team reviews that ride. For extra safety, turn on the ride code: in My account, under “Ride code,” tap the switch. Before it turns on we tell you what it means: on every ride you’ll need to give your code to your driver, the ride won’t start without it, and that can delay your pickup. With the code on, you choose when: “On every ride” or “Only at night,” from 9 p.m. to 6 a.m. Turn it off anytime with the same switch. Rides you request for someone else and rides for a minor always have a code, so only the right person gets in."
  },
  {
   "idioma": "en",
