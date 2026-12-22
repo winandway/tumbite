@@ -12,9 +12,17 @@ El equipo abre Camila · Soporte → Aprendizaje. La primera pasada lee en paral
                                                      ↓
                                    piloto → uso → nuevo resultado
 
-Solo se comparan mensajes consecutivos en el mismo canal e hilo dentro de 48 horas. Las propuestas de Docs contienen preguntas y pasos públicos en español e inglés. Su aparición indica coincidencia con una guía, no resolución. Se preparan hasta seis por pasada, sin modificar decisiones previas. La lista semanal anterior se conserva. Antes de aprobar una respuesta manual, eliminar datos personales y cualquier instrucción específica de una cuenta.
+Se comparan mensajes consecutivos en el mismo canal e hilo dentro de 48 horas. Tras un único «ok», «gracias», «thanks» o «thank you» se mira también el mensaje inmediato de la persona. Una pregunta intermedia o una nueva respuesta del equipo corta la asociación. Las propuestas de Docs contienen preguntas y pasos públicos en español e inglés. Su aparición indica coincidencia con una guía, no resolución. Se preparan hasta seis por pasada, sin modificar decisiones previas. La lista semanal anterior se conserva. Antes de aprobar una respuesta manual, eliminar datos personales y cualquier instrucción específica de una cuenta.
 
-La evidencia automática requiere tres cuentas distintas con confirmación expresa de una intervención humana que apunte a la misma solución permitida. Los identificadores se reducen a tres casillas numéricas por asociación. Una colisión puede retrasar la habilitación. El texto del usuario y del agente no se copian al índice. Se reconocen nueve familias de consultas de bajo riesgo y acciones concretas o enlaces oficiales. Un reporte, fallo o conflicto bloquea la recomendación durante la reevaluación. Un agradecimiento, cierre, silencio o respuesta de Camila no aporta votos. Es recuperación de soluciones desde Docs, sin reentrenar el modelo ni crear hechos nuevos.
+Se necesitan tres cuentas distintas por guía. Cuenta la confirmación expresa de una intervención humana que apunte a esa solución. En la guía de inicio del conductor también cuenta un avance observable. Los identificadores se reducen a tres casillas numéricas por asociación. Una colisión puede retrasar la habilitación. El texto del usuario y del agente no se copian al índice. Se reconocen diez familias de consultas de bajo riesgo y acciones concretas o enlaces oficiales. Un reporte, fallo o conflicto bloquea la recomendación durante la reevaluación. Un agradecimiento, cierre, silencio o respuesta de Camila no aporta votos. Es recuperación de soluciones desde Docs, sin reentrenar el modelo ni crear hechos nuevos.
+
+## Primer paso del conductor
+
+    Consulta de inicio → guía pública de inicio → primera licencia en 48 h
+        → tres cuentas distintas sin fallos → guía apta → nueva consulta de conductor
+        → respuesta marcada → confirmación o fallo
+
+El reloj compara fechas sin leer imágenes. El primer envío de licencia después de la guía puede aportar evidencia incluso si la guía la envió Camila. Una respuesta marcada como aprendida no aporta nuevos votos. No hay aprobación, cierre ni prueba de causalidad. El panel distingue las primeras cargas que contribuyeron al umbral de las confirmaciones expresas. Los usos y sus resultados solo se cuentan para las respuestas marcadas como aprendidas. Revisar en Camila · Soporte → Aprendizaje después de una pasada completa. Si hay un reporte, comprobar que se suspende la recomendación.
 
 ## Modos y control
 
