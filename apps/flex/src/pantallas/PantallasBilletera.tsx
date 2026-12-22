@@ -1205,7 +1205,7 @@ function Comprobante({ ctx, id }: { ctx: Contexto; id: string }) {
         </header>
         <dl>
           <dt>{t.fecha}</dt>
-          <dd>{c.creadoEn} UTC</dd>
+          <dd>{fechaHoraLocal(c.creadoEn, ctx.idioma)}</dd>
           <dt>{t.cliente}</dt>
           <dd>{d.empresa.razon_social || d.empresa.nombre}</dd>
           <dt>{t.emitido}</dt>

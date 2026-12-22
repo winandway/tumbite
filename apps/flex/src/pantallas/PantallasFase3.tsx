@@ -1,7 +1,7 @@
 /* eslint-disable security/detect-object-injection -- índices sobre los textos fijos de la pantalla */
 import { Insignia } from '../../../panel/src/panel/diseno/Insignia';
 import { useCallback, useEffect, useState } from 'react';
-import { almacenNavegador, enIdiomaFlex, useBorrador } from '@tumbite/compartido';
+import { almacenNavegador, enIdiomaFlex, fechaHoraLocal, useBorrador } from '@tumbite/compartido';
 import { Campo } from '../../../panel/src/panel/CampoClave';
 import { pedir } from '../../../panel/src/panel/api';
 import { BASE_FLEX, type Contexto, mensajeDe } from './PanelEmpresa';
@@ -649,7 +649,9 @@ function FilaIntegracion({
       <p>
         {w.cola.pendientes} {t.pendientes} · {w.cola.entregados} {t.entregadosCola} ·{' '}
         {w.cola.fallidos} {t.fallidosCola}
-        {w.ultimoExitoEn ? ` · ${t.ultimoExito}: ${w.ultimoExitoEn}` : ''}
+        {w.ultimoExitoEn
+          ? ` · ${t.ultimoExito}: ${fechaHoraLocal(w.ultimoExitoEn, ctx.idioma)}`
+          : ''}
       </p>
       {w.motivo ? <p className="pista">{w.motivo}</p> : null}
       {prueba ? (
@@ -761,7 +763,7 @@ function FilaIntegracion({
             <tbody>
               {intentos.map((i) => (
                 <tr key={i.id}>
-                  <td>{i.creadoEn}</td>
+                  <td>{fechaHoraLocal(i.creadoEn, ctx.idioma)}</td>
                   <td>{i.tipo}</td>
                   <td>#{i.intento}</td>
                   <td>{i.http ?? '—'}</td>

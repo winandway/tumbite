@@ -5,6 +5,7 @@ import {
   ErrorApi,
   almacenNavegador,
   enIdiomaFlex,
+  fechaHoraLocal,
   formatearMonto,
   idiomaBase,
   montoEscrito,
@@ -344,7 +345,7 @@ export function DetalleRutaOperativa({ ctx, rutaId }: { ctx: Contexto; rutaId: s
         <Insignia estado={r.estado}>{t.estadosRuta[r.estado] ?? r.estado}</Insignia>
         {r.conductor ? ` · ${t.conductor}: ${r.conductor.nombre}` : ''}
         {r.estado === 'ofrecida' && r.ofertaVenceEn
-          ? ` · ${t.ofertaVence}: ${r.ofertaVenceEn}`
+          ? ` · ${t.ofertaVence}: ${fechaHoraLocal(r.ofertaVenceEn, ctx.idioma)}`
           : ''}
       </p>
       {r.ofertaVencida ? <p className="pista">{t.ofertaVencida}</p> : null}
@@ -662,7 +663,7 @@ export function DetalleRutaOperativa({ ctx, rutaId }: { ctx: Contexto; rutaId: s
               >
                 <img
                   src={`${DATOS}${BASE_FLEX}/empresas/${empresa.id}/pruebas/${p.id}`}
-                  alt={`${t.tiposPrueba[p.tipo] ?? p.tipo} ${p.creadoEn}`}
+                  alt={`${t.tiposPrueba[p.tipo] ?? p.tipo} ${fechaHoraLocal(p.creadoEn, ctx.idioma)}`}
                   width={120}
                   height={120}
                   loading="lazy"

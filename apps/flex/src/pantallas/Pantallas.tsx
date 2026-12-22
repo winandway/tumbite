@@ -849,7 +849,8 @@ export function Claves({ ctx }: { ctx: Contexto }) {
         {lista?.map((c) => (
           <li key={c.id}>
             <strong>{c.nombre}</strong> · <code>{c.prefijo}…</code> · {c.permisos.join(', ')} ·{' '}
-            {c.usos} {t.usos} · {t.ultimoUso}: {c.ultimoUsoEn ?? t.nunca}{' '}
+            {c.usos} {t.usos} · {t.ultimoUso}:{' '}
+            {c.ultimoUsoEn ? fechaHoraLocal(c.ultimoUsoEn, ctx.idioma) : t.nunca}{' '}
             {c.estado === 'activa' ? (
               <button type="button" className="enlace" onClick={() => void revocar(c.id)}>
                 {t.revocar}
