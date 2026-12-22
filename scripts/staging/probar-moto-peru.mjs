@@ -173,8 +173,10 @@ async function hacerViaje(v) {
   );
   ok(await paso(v.id, 'llegue'), 'llegué');
   const vista = ok(await pasajero('GET', `/datos/viajes/${v.id}`), 'el pasajero ve su viaje').viaje;
-  exigir(/^\d{4}$/.test(vista.pin ?? ''), 'el pasajero no ve su código');
-  ok(await paso(v.id, 'iniciar', { pin: vista.pin }), 'iniciar con el código');
+  // C-VIAJE-SIN-PIN: el pasajero no encendió su código: el viaje nace sin él («Llegué» y «Ya tengo
+  // al pasajero»). El caso con código lo cubre probar-moto.mjs.
+  exigir(!vista.pin && vista.pinRequerido === false, 'el viaje de Moto nació con código');
+  ok(await paso(v.id, 'iniciar', { conPasajero: false }), 'ya tengo al pasajero');
   return { antes, comision, vista };
 }
 
