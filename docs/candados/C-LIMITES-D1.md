@@ -30,3 +30,7 @@
   - No subir ni quitar los topes de `pruebas/d1.ts`: son los de producción. Si D1 los cambia, se vuelven a medir con lecturas de constantes y se cambian en `LIMITES_D1`.
   - Todo patrón LIKE armado con texto sale de `patronLike` o `textoParaLike`. Una unión de más de cinco partes va en bloques de cinco (como `esquema.ts`) o con `json_each`.
   - Si una prueba se pone en rojo con «LIKE or GLOB pattern too complex», «too many terms in compound SELECT», «too many columns in result set», «too many arguments» o «statement too long», se arregla la consulta, no la prueba.
+
+### Etiqueta de aumento en las sugerencias · 22 dic 2026
+
+La prueba limitesD1Codigo.test.ts detectó como patrón de búsqueda la etiqueta de porcentaje de lugaresPropios.ts. El valor se muestra en el texto secundario y nunca llega a una consulta. En REVISADOS se admite únicamente esa línea exacta en ese archivo. Conservar la verificación del resto de las líneas, incluidas las adyacentes.

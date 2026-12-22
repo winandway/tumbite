@@ -51,6 +51,45 @@ describe('borrado de cuenta contra todo el esquema (C-BORRADO-ESQUEMA)', () => {
     }
   });
 
+  it('elimina referencias privadas de WhatsApp y preserva tarifas con autor anonimizado', async () => {
+    const m = mundo();
+    const persona = await m.cuenta('repartidor', 'Cuenta de prueba');
+    const otra = await m.cuenta('repartidor', 'Otra cuenta');
+    for (const { id } of [persona, otra]) {
+      await m.DB.prepare(
+        "INSERT INTO camila_mensajes(id,persona_id,canal,autor,texto) SELECT ?1,id,'whatsapp','persona','Audio' FROM camila_personas WHERE usuario_id=?1",
+      )
+        .bind(id)
+        .run();
+      await m.DB.prepare(
+        "INSERT INTO soporte_medios_wa(mensaje_id,tipo,media_id) VALUES (?1,'audio',?1)",
+      )
+        .bind(id)
+        .run();
+    }
+    await m.DB.prepare(
+      "INSERT INTO tarifas_especiales(id,zona,pais,nacional,porcentaje,inicio,fin,autor,creada,cancelada,cancelo) VALUES ('orden','zona','US',0,10,10,20,?1,1,12,?1)",
+    )
+      .bind(persona.id)
+      .run();
+    expect((await m.llamar('DELETE', '/datos/cuentas/yo', undefined, persona.token)).estado).toBe(
+      200,
+    );
+    expect((await m.DB.prepare('SELECT mensaje_id FROM soporte_medios_wa').all()).results).toEqual([
+      { mensaje_id: otra.id },
+    ]);
+    expect(
+      await m.DB.prepare(
+        "SELECT a.nombre autor, b.nombre cancelo, t.porcentaje, t.cancelada FROM tarifas_especiales t JOIN usuarios a ON a.id=t.autor JOIN usuarios b ON b.id=t.cancelo WHERE t.id='orden'",
+      ).first(),
+    ).toEqual({
+      autor: 'Cuenta borrada',
+      cancelo: 'Cuenta borrada',
+      porcentaje: 10,
+      cancelada: 12,
+    });
+  });
+
   it('borra lo que antes quedaba: mensajes a soporte, enlaces, favoritos, antecedentes, placa y línea', async () => {
     const m = mundo();
     const rep = await m.cuenta('repartidor', 'Luis Prueba');

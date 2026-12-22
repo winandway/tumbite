@@ -118,6 +118,7 @@ const nuevo = () => ({
   finChat: -1,
   finTicket: -1,
   vueltas: 0,
+  recuento: undefined as { posicion: number; total: number; contada: boolean } | undefined,
 });
 type Motor = ReturnType<typeof nuevo>;
 export function leerMotor(valor: string | null): Motor {
@@ -217,6 +218,8 @@ export function confirmaResultado(texto: string) {
     normalizar(texto),
   );
 }
+// Solo durante este análisis. No persiste usuarios, ni siquiera en la configuración del motor.
+const cargasPorGuia = new WeakMap<Evidencia, Set<string>>();
 export function observar(
   m: Motor,
   canal: string,
@@ -260,7 +263,10 @@ export function observar(
     return;
   }
   if (avance) {
-    if (!e.personas.includes(cubeta(id)) && e.personas.length < 3) e.avances = (e.avances ?? 0) + 1;
+    const cuentas = cargasPorGuia.get(e) ?? new Set<string>();
+    cargasPorGuia.set(e, cuentas);
+    cuentas.add(id);
+    e.avances = cuentas.size;
   } else e.exitos++;
   if (id && e.personas.length < 3 && !e.personas.includes(cubeta(id))) e.personas.push(cubeta(id));
 }
@@ -335,9 +341,16 @@ type Fila = {
   primera: number;
 };
 // Índices por hilo y fecha. Solo se inspeccionan vecinos dentro del mismo canal y de 48 horas.
-function consulta(ticket: boolean) {
+const candidataLicencia = `m.autor IN ('camila','equipo') AND p.usuario_id IS NOT NULL
+ AND m.texto LIKE '%divoox.com%/docs/drivers/get-started%'`;
+function consulta(ticket: boolean, modo: 'analisis' | 'indice' | 'detalle' = 'analisis') {
   const tabla = ticket ? 'ticket_mensajes' : 'camila_mensajes';
   const llave = ticket ? 'ticket_id' : 'persona_id';
+  const origen = ` FROM ${tabla} m JOIN ${ticket ? 'tickets' : 'camila_personas'} p ON p.id=m.${llave}
+ WHERE m.rowid>? AND m.rowid<=? ${ticket ? 'AND NOT EXISTS (SELECT 1 FROM camila_personas cp WHERE cp.usuario_id=p.usuario_id AND cp.permiso_ia=0)' : 'AND p.permiso_ia IS NOT 0'}
+ AND NOT EXISTS (SELECT 1 FROM verificacion_permiso_ia vi WHERE vi.conductor_id=p.usuario_id AND vi.acepto=0)`;
+  if (modo === 'indice')
+    return `SELECT ${ticket ? 1 : 0} fuente,m.rowid numero,p.usuario_id usuario ${origen} AND ${candidataLicencia}`;
   const vecino = (antes: boolean, segundo = false) => {
     const op = antes ? '<' : '>',
       orden = antes ? 'DESC' : 'ASC';
@@ -345,10 +358,9 @@ function consulta(ticket: boolean) {
  ${ticket ? '' : 'AND v.canal=m.canal'} AND v.creado_en BETWEEN datetime(m.creado_en,'-48 hours') AND datetime(m.creado_en,'+48 hours')
  AND (v.creado_en,v.rowid) ${op} (m.creado_en,m.rowid) ORDER BY v.creado_en ${orden},v.rowid ${orden} LIMIT 1${segundo ? ' OFFSET 1' : ''})`;
   };
-  return `SELECT m.rowid numero,m.autor,substr(m.texto,1,2500) texto,p.usuario_id usuario,
+  return `SELECT ${ticket ? 1 : 0} fuente,m.rowid numero,m.autor,substr(m.texto,1,2500) texto,p.usuario_id usuario,
  m.creado_en>=datetime('now','-24 hours') reciente,
- CASE WHEN m.autor IN ('camila','equipo') AND p.usuario_id IS NOT NULL
- AND m.texto LIKE '%divoox.com%/docs/drivers/get-started%'
+ CASE WHEN ${candidataLicencia}
  THEN (SELECT MIN(d.creado_en) FROM conductor_documentos d
  WHERE d.conductor_id=p.usuario_id AND d.tipo IN ('licencia_moto','licencia_conducir'))
  BETWEEN datetime(m.creado_en,'+1 second') AND MIN(datetime(m.creado_en,'+48 hours'),datetime('now')) END primera,
@@ -361,10 +373,12 @@ function consulta(ticket: boolean) {
  CASE WHEN m.autor<>'persona' THEN ${vecino(true)} END previa,
  CASE WHEN m.autor<>'persona' THEN ${vecino(false)} END siguiente,
  CASE WHEN m.autor<>'persona' AND lower(trim(${vecino(false)})) IN ('gracias','ok','thanks','thank you') THEN ${vecino(false, true)} END segundo
- FROM ${tabla} m JOIN ${ticket ? 'tickets' : 'camila_personas'} p ON p.id=m.${llave}
- WHERE m.rowid>? AND m.rowid<=? ${ticket ? 'AND NOT EXISTS (SELECT 1 FROM camila_personas cp WHERE cp.usuario_id=p.usuario_id AND cp.permiso_ia=0)' : 'AND p.permiso_ia IS NOT 0'}
- AND NOT EXISTS (SELECT 1 FROM verificacion_permiso_ia vi WHERE vi.conductor_id=p.usuario_id AND vi.acepto=0)
- ORDER BY m.rowid LIMIT 350`;
+ ${
+   modo === 'detalle'
+     ? `FROM ${tabla} m JOIN ${ticket ? 'tickets' : 'camila_personas'} p ON p.id=m.${llave}
+ WHERE m.rowid IN (SELECT numero FROM pagina WHERE fuente=${ticket ? 1 : 0})`
+     : origen + ' ORDER BY m.rowid LIMIT 350'
+ }`;
 }
 function contar(m: Motor, r: Fila) {
   const d = m.datos;
@@ -401,6 +415,48 @@ function contar(m: Motor, r: Fila) {
       !!r.reportada,
       !!r.primera,
     );
+}
+// Solo la guía de inicio acredita primeras licencias. Las recomendaciones de los dos canales
+// se agrupan por cuenta. La última fila se vuelve a leer como ancla en la siguiente página,
+// de modo que basta un indicador de si ya contó esa cuenta. No se guarda su identidad.
+async function completarAvances(db: D1Database, m: Motor) {
+  const avance = m.recuento!;
+  const { results } = await db
+    .prepare(
+      `
+    WITH pagina AS MATERIALIZED (
+      ${consulta(false, 'indice')}
+      UNION ALL
+      ${consulta(true, 'indice')}
+      ORDER BY usuario, fuente, numero LIMIT 350 OFFSET ?
+    )
+    ${consulta(false, 'detalle')}
+    UNION ALL
+    ${consulta(true, 'detalle')}
+    ORDER BY usuario, fuente, numero`,
+    )
+    .bind(0, m.finChat, 0, m.finTicket, avance.posicion)
+    .all<Fila>();
+  let actual: string | null = null;
+  for (const fila of results) {
+    if (actual !== null && fila.usuario !== actual) avance.contada = false;
+    actual = fila.usuario;
+    if (!fila.primera || avance.contada) continue;
+    const comprobacion = nuevo();
+    contar(comprobacion, fila);
+    if (comprobacion.datos.temas.some((e) => e.avances)) {
+      avance.total++;
+      avance.contada = true;
+    }
+  }
+  if (results.length === 350) {
+    avance.posicion += 349;
+    return false;
+  }
+  const guia = m.datos.temas.find((e) => e.tema === 'inicio_conductor' && e.ruta === inicio);
+  if (guia) guia.avances = avance.total;
+  m.recuento = undefined;
+  return true;
 }
 async function guardar(db: D1Database, anterior: string | null, m: Motor) {
   const r = await db
@@ -444,6 +500,7 @@ export async function procesar(db: D1Database, atender?: () => Promise<void>) {
     m.finChat = fin.chat;
     m.finTicket = fin.ticket;
   }
+  const reanudado = m.chat > 0 || m.ticket > 0;
   for (const ticket of [false, true]) {
     const cursor = ticket ? m.ticket : m.chat,
       fin = ticket ? m.finTicket : m.finChat;
@@ -455,6 +512,13 @@ export async function procesar(db: D1Database, atender?: () => Promise<void>) {
     else m.chat = hasta;
   }
   if (m.chat >= m.finChat && m.ticket >= m.finTicket) {
+    if (m.recuento) {
+      if (!(await completarAvances(db, m))) return guardar(db, anterior, m);
+    } else if (reanudado && m.datos.temas.some((e) => e.avances)) {
+      // La vuelta de hoy ya consumió su página. El recuento comienza en la siguiente.
+      m.recuento = { posicion: 0, total: 0, contada: false };
+      return guardar(db, anterior, m);
+    }
     await prepararGuias(db, m.datos);
     m.publicado = m.datos;
     if (!m.manual && m.vueltas === 0 && m.modo === 'observacion') m.modo = 'piloto';

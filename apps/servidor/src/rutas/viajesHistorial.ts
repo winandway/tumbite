@@ -315,6 +315,8 @@ function desgloseDe(json: string | null): Record<string, number> {
   try {
     const d = JSON.parse(json ?? '{}') as unknown;
     if (!d || typeof d !== 'object') return {};
+    const especial = (d as { especial?: { monto: number } }).especial;
+    if (especial) Object.assign(d, { recargoEspecial: especial.monto });
     return Object.fromEntries(
       Object.entries(d).filter(([, v]) => typeof v === 'number' && Number.isFinite(v)),
     ) as Record<string, number>;

@@ -1,4 +1,5 @@
 import type { PuntosEsperaDelViaje } from '@tumbite/compartido';
+import { aplicarEspecial } from '../tarifasEspeciales';
 import { Hono } from 'hono';
 import { esServicioDeEnvio } from '@tumbite/compartido';
 import { CODIGO_VIAJE_NO_ES_TUYO } from '../unViajeUnConductor';
@@ -142,6 +143,7 @@ export type ViajeParaCambiar = {
   /** C-PRECIO-ZONA: el viaje nació con el precio fijo de la zona (no NULL = sí). */
   precio_zona: number | null;
   /** C-RECARGO-NOCHE: el recargo de noche con que nació el viaje (NULL = de día). */
+  especial_json: string | null;
   recargo_noche_pb: number | null;
   /** C-ESPERA-PUNTOS: lo que pagaron los puntos al pedir (JSON del desglose, o NULL). */
   puntos_espera?: string | null;
@@ -157,6 +159,7 @@ export async function viajeParaCambiar(db: D1Database, id: string) {
               json_extract(q.desglose_json, '$.precioZona') AS precio_zona,
               json_extract(q.desglose_json, '$.recargoNochePb') AS recargo_noche_pb,
               json_extract(q.desglose_json, '$.puntosEspera') AS puntos_espera,
+              json_extract(q.desglose_json, '$.especial') AS especial_json,
               (SELECT k.autorizado FROM cobros_viaje k WHERE k.operacion_id = o.id) AS autorizado
          FROM operaciones o JOIN viajes v ON v.operacion_id = o.id
          JOIN cotizaciones_viaje q ON q.id = v.cotizacion_id
@@ -228,11 +231,10 @@ export async function precioDelRecorrido(
     throw new ErrorDatos(demasiadoLargo, campo, 422);
   // C-RECARGO-NOCHE: el precio nuevo lleva la noche con que nació el viaje (la de su cotización o su
   // reserva), no la de la hora en que se cambian las paradas.
-  const sinTarifa = conRecargoDelViaje(
-    cotizarViaje(tarifa, ruta, Number(v.multiplicador_pb)),
-    Number(v.recargo_noche_pb ?? 0),
-    tarifa,
-  );
+  const calculado = cotizarViaje(tarifa, ruta, Number(v.multiplicador_pb));
+  const sinTarifa = v.especial_json
+    ? aplicarEspecial(calculado, JSON.parse(v.especial_json))
+    : conRecargoDelViaje(calculado, Number(v.recargo_noche_pb ?? 0), tarifa);
   // C-QUIEN-PAGA-VIAJES: con el precio nuevo, la tarifa de servicio se recalcula con quién paga en
   // ESTE viaje (el valor con que nació, aunque el panel haya cambiado después).
   const quienPaga = esQuienPaga(v.quien_paga) ? v.quien_paga : 'conductor';

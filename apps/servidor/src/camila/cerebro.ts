@@ -767,6 +767,7 @@ export async function recibirMensaje(
     sesion?: string;
     asunto?: string;
     peticion?: ContextoPeticion;
+    medioWa?: { tipo: string; id: string };
     adjunto?: AdjuntoDeMensaje;
     /**
      * C-CAMILA-CORREO-HILO: quien escribe NO es el dueño confirmado de la cuenta de esta ficha (un
@@ -822,6 +823,13 @@ export async function recibirMensaje(
         autor: 'persona',
         texto,
       }),
+      ...(canal === 'whatsapp' && opciones.medioWa
+        ? [
+            db
+              .prepare('INSERT INTO soporte_medios_wa (mensaje_id,tipo,media_id) VALUES (?,?,?)')
+              .bind(mensajeId, opciones.medioWa.tipo, opciones.medioWa.id),
+          ]
+        : []),
       // C-CAMILA-CIERRE-TRAS-EQUIPO: si vuelve a escribir, su caso cerrado tras el equipo se reabre.
       reabrirSiVuelve(db, persona.id),
       db

@@ -1,4 +1,5 @@
 import { Fragment, useCallback, useEffect, useState } from 'react';
+import { TarifasEspeciales } from './TarifasEspeciales';
 import { T_PANICO } from './AvisoPanico';
 import {
   ErrorApi,
@@ -894,6 +895,7 @@ export function SuperViajes({ base, idioma }: { base: string; idioma: Idioma }) 
       {/* C-LISTA-PRECIOS: subir la lista de precios de una ciudad (PDF o foto) y aplicarla al instante. */}
       <SubirListaPrecios idioma={idioma} como="admin" />
       <TabuladorPropuestas idioma={idioma} />
+      <TarifasEspeciales idioma={idioma} nacional />
       {/* C-CANCELACION-JUSTA: el tablero de cancelaciones y sus reglas (la suspensión, apagada). */}
       <TableroCancelaciones idioma={idioma} />
       {/* C-TARIFA-MADRUGADA y C-TABULADOR-NUCLEO: la hoja tal cual, la ciudad y la madrugada, al instante. */}
