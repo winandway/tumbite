@@ -3,7 +3,13 @@ import { usarTransporteCorreo } from '../correo';
 import type { Env } from '../env';
 import { mundo } from '../pruebas/ayuda';
 import { PUEDES_RESPONDER_ZH } from './canales';
-import { SISTEMA_AL_CHINO, cuidarTono, instrucciones } from './cerebro';
+import {
+  SISTEMA_AL_CHINO,
+  SISTEMA_AL_ESPANOL,
+  SISTEMA_AL_INGLES,
+  cuidarTono,
+  instrucciones,
+} from './cerebro';
 import { idiomaDelTexto } from './correoEntrante';
 import {
   COLUMNA_CORREO_EMPRESA,
@@ -355,5 +361,116 @@ describe('C-CAMILA-FLEX: Camila sabe Divoox Flex y marca lo que no resuelve con 
     expect(JSON.stringify(cuerpo)).not.toMatch(/@/);
     const sinLlave = await e.m.crudo('/datos/camila-fallos/casos-flex', {});
     expect(sinLlave.status).toBe(401);
+  });
+});
+
+/**
+ * C-CAMILA-IDIOMA-DEL-MENSAJE (22 dic 2026, Gerencia: «Camila contesta en el idioma del ÚLTIMO mensaje
+ * del cliente, no en el del hilo ni en el de la empresa»). El modelo simulado contesta a propósito en el
+ * idioma equivocado (el del hilo de antes): lo que sale tiene que ir en el del último mensaje.
+ */
+describe('C-CAMILA-IDIOMA-DEL-MENSAJE: se contesta en el idioma del último mensaje, no en el del hilo', () => {
+  const ES = 'Hola. Para imprimir las etiquetas entra a «Paquetes» y toca «Imprimir etiquetas».';
+  const EN = 'Hello. To print the labels, open «Packages» and tap «Print labels».';
+  const ZH = '您好！要打印标签，请打开「Packages」并点击「Print labels」。';
+  const TRAD = { [SISTEMA_AL_ESPANOL]: ES, [SISTEMA_AL_INGLES]: EN, [SISTEMA_AL_CHINO]: ZH };
+
+  /** El modelo contesta con `respuestas` en orden; cada traductor devuelve su idioma. */
+  function conRespuestas(...respuestas: string[]) {
+    let i = 0;
+    const traducciones: string[] = [];
+    const e = escenario(async (_env, p) => {
+      const t = TRAD[p.sistema as keyof typeof TRAD];
+      if (t) {
+        traducciones.push(p.sistema);
+        return { partes: [{ text: t }], entrada: 300, salida: 80 };
+      }
+      return { partes: [{ text: respuestas[i++] ?? ES }], entrada: 900, salida: 200 };
+    });
+    return { ...e, traducciones };
+  }
+  const de = 'contacto@importadora.test';
+
+  it('en español: si el modelo sigue en chino (el hilo de antes), sale en español', async () => {
+    const e = conRespuestas(ZH);
+    await e.llega({
+      de,
+      nombre: 'José',
+      texto: 'Hola, ¿cómo imprimo las etiquetas de mis paquetes?',
+    });
+    expect(e.enviados).toHaveLength(1);
+    expect(e.enviados[0]!.texto).toContain(ES);
+    expect(e.enviados[0]!.texto).not.toContain(ZH);
+    expect(e.traducciones).toEqual([SISTEMA_AL_ESPANOL]);
+  });
+
+  it('en inglés: si el modelo contesta en español, sale en inglés', async () => {
+    const e = conRespuestas(ES);
+    await e.llega({
+      de,
+      nombre: 'Team',
+      texto: 'Hello, how do I print the labels for my packages?',
+    });
+    expect(e.enviados[0]!.texto).toContain(EN);
+    expect(e.enviados[0]!.texto).not.toContain(ES);
+    expect(e.traducciones).toEqual([SISTEMA_AL_INGLES]);
+  });
+
+  it('en chino: si el modelo contesta en inglés, sale en chino', async () => {
+    const e = conRespuestas(EN);
+    await e.llega({ de, nombre: 'Team', texto: '您好，请问怎么打印包裹的标签？' });
+    expect(e.enviados[0]!.texto).toContain(ZH);
+    expect(e.enviados[0]!.texto).not.toContain(EN);
+    expect(e.traducciones).toEqual([SISTEMA_AL_CHINO]);
+  });
+
+  it('el mismo hilo empieza en español y sigue en chino: cada correo sale en el idioma de su mensaje', async () => {
+    // El modelo contesta bien el primero y, en el segundo, se queda en español.
+    const e = conRespuestas(ES, ES);
+    await e.llega({
+      de,
+      nombre: 'José',
+      texto: 'Hola, ¿cómo imprimo las etiquetas de mis paquetes?',
+    });
+    await e.llega({ de, nombre: 'José', texto: '您好，请问怎么打印包裹的标签？' });
+    expect(e.enviados).toHaveLength(2);
+    expect(e.enviados[0]!.texto).toContain(ES);
+    expect(e.enviados[1]!.texto).toContain(ZH);
+    expect(e.enviados[1]!.texto).not.toContain(ES);
+    // Lo que ya salió en el idioma correcto no se traduce.
+    expect(e.traducciones).toEqual([SISTEMA_AL_CHINO]);
+  });
+
+  it('lo que ya sale en el idioma del mensaje no gasta otra llamada', async () => {
+    const e = conRespuestas(ES);
+    await e.llega({
+      de,
+      nombre: 'José',
+      texto: 'Hola, ¿cómo imprimo las etiquetas de mis paquetes?',
+    });
+    expect(e.enviados[0]!.texto).toContain(ES);
+    expect(e.traducciones).toEqual([]);
+  });
+
+  it('la pregunta de las etiquetas: Camila recibe los pasos reales del panel de empresas para contestarla', async () => {
+    const e = conRespuestas(ZH);
+    await e.llega({
+      de,
+      nombre: 'Team',
+      texto: '您好，我们是使用 Divoox Flex 的进口公司。请问在企业面板里怎么打印 4×6 热敏标签？',
+    });
+    const pedido = e.llamadas.find((p) => !(p.sistema in TRAD))!;
+    expect(pedido.sistema).toContain(CONOCIMIENTO_FLEX.trim());
+    for (const paso of [
+      '«Paquetes» («Packages»)',
+      '«Imprimir etiquetas» («Print labels»)',
+      '4×6 pulgadas',
+      '«Descargar PDF» («Download PDF»)',
+      '«Ver etiqueta» («View label»)',
+    ])
+      expect(pedido.sistema).toContain(paso);
+    // Si una pregunta pasa al equipo, las demás se contestan igual.
+    expect(pedido.sistema).toContain('igual contesta las demás que sí sabes');
+    expect(e.enviados[0]!.texto).toContain(ZH);
   });
 });
