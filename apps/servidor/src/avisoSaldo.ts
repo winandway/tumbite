@@ -15,6 +15,7 @@ export const CONCEPTOS_RECARGA = [
   'recarga_agente',
   'carga_manual',
   'carga_regalo_nuevo',
+  'carga_diferencia_bienvenida',
   'carga_regalo_a_saldo',
 ] as const;
 

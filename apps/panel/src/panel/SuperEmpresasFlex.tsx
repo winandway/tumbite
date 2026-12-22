@@ -106,7 +106,10 @@ const T = {
       revocada: 'Revocada',
       vencida: 'Vencida',
     } as Record<string, string>,
-    motivos: { alta: 'Cuenta nueva', traspaso: 'Cambio de dueño' } as Record<string, string>,
+    // «alta» es la empresa que nace, no la cuenta de la persona (C-FLEX-DUENO-CUENTA-EXISTENTE).
+    motivos: { alta: 'Empresa nueva', traspaso: 'Cambio de dueño' } as Record<string, string>,
+    cuentaExiste: 'Ya tiene cuenta en Divoox',
+    cuentaPorCrear: 'Crea su cuenta al aceptar',
     reenviar: (n: string) => `Mandar de nuevo la invitación a ${n}`,
     revocar: (n: string) => `Revocar la invitación a ${n}`,
     confirmarRevocar: (n: string, e: string) =>
@@ -204,7 +207,9 @@ const T = {
       revocada: 'Revoked',
       vencida: 'Expired',
     } as Record<string, string>,
-    motivos: { alta: 'New account', traspaso: 'Change of owner' } as Record<string, string>,
+    motivos: { alta: 'New business', traspaso: 'Change of owner' } as Record<string, string>,
+    cuentaExiste: 'Already has a Divoox account',
+    cuentaPorCrear: 'Creates an account when accepting',
     reenviar: (n: string) => `Send the invitation to ${n} again`,
     revocar: (n: string) => `Revoke ${n}’s invitation`,
     confirmarRevocar: (n: string, e: string) =>
@@ -690,6 +695,8 @@ type FichaEmpresa = {
     correo: string;
     nombre: string;
     motivo: string;
+    /** Si el correo invitado ya tiene cuenta en Divoox. */
+    cuentaExiste?: boolean;
     estado: string;
     venceEn: string;
     aceptadaEn: string | null;
@@ -805,7 +812,7 @@ export function FichaEmpresaFlex({
           <TarjetaCaso
             quien={pendiente.nombre}
             ciudad={ciudad}
-            detalle={`${t.motivos[pendiente.motivo] ?? pendiente.motivo} · ${t.estados[pendiente.estado] ?? pendiente.estado}`}
+            detalle={`${t.motivos[pendiente.motivo] ?? pendiente.motivo} · ${pendiente.cuentaExiste ? t.cuentaExiste : t.cuentaPorCrear} · ${t.estados[pendiente.estado] ?? pendiente.estado}`}
             acciones={
               <>
                 <button

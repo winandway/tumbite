@@ -20,6 +20,14 @@ export const TEXTOS_PERMISO_IA_COMERCIO = {
     politica: 'Ver la política de privacidad',
     aMano:
       'Listo: escribe los datos a mano. Si cambias de opinión, toca otra vez el botón de la foto.',
+    // C-PERMISO-IA-COMERCIO-QUITAR: la fila para quitar el permiso (Más en Merchant, Productos en el panel).
+    filaTitulo: 'Leer fotos con inteligencia artificial',
+    filaDado:
+      'Diste tu permiso: tus fotos del menú y de los productos se leen solas. Puedes quitarlo cuando quieras.',
+    filaSinDar:
+      'Sin permiso: no mandamos tus fotos. Te lo preguntamos la próxima vez que quieras leer una foto.',
+    quitar: 'Quitar mi permiso',
+    quitado: 'Listo: quitaste tu permiso. Ya no mandamos tus fotos a leer.',
   },
   en: {
     titulo: 'Before we read your photo: your permission',
@@ -30,6 +38,13 @@ export const TEXTOS_PERMISO_IA_COMERCIO = {
     politica: 'See the privacy policy',
     aMano:
       'Got it: type the details yourself. If you change your mind, tap the photo button again.',
+    filaTitulo: 'Read photos with artificial intelligence',
+    filaDado:
+      'You gave your permission: photos of your menu and products are read automatically. You can remove it anytime.',
+    filaSinDar:
+      'No permission: we don’t send your photos. We’ll ask you the next time you want to read a photo.',
+    quitar: 'Remove my permission',
+    quitado: 'Done: you removed your permission. We no longer send your photos to be read.',
   },
 } as const;
 

@@ -18,6 +18,10 @@ import { escribirEnLibro } from './internacional/libro';
  *
  * No importa nada del libro ni del saldo, para que el libro la pueda meter en sus lotes.
  */
+export const montoRegaloConTraslado = `(c.monto + COALESCE((SELECT d.monto FROM libro d
+  WHERE d.referencia='diferencia-bienvenida:'||c.id AND d.cuenta_id=c.conductor_id
+    AND d.moneda=c.moneda AND d.bolsillo='prepago'),0))`;
+
 export function sentenciaVencerRegaloConductor(db: D1Database, conductorId: string) {
   return escribirEnLibro(
     db,
@@ -26,7 +30,7 @@ export function sentenciaVencerRegaloConductor(db: D1Database, conductorId: stri
               -MIN(MAX(0, v.monto - MAX(0, v.usado)), MAX(0, v.saldo)),
               'vence_regalo_nuevo', 'vence-regalo:' || v.id
          FROM (
-           SELECT c.id, c.conductor_id, c.pais, c.moneda, c.monto,
+           SELECT c.id, c.conductor_id, c.pais, c.moneda, ${montoRegaloConTraslado} AS monto,
                   -(SELECT COALESCE(SUM(l.monto), 0) FROM libro l
                      WHERE l.cuenta_id = c.conductor_id AND l.bolsillo = 'prepago'
                        AND l.pais = c.pais AND l.moneda = c.moneda AND l.creado_en >= c.creado_en
@@ -72,7 +76,7 @@ export async function regaloVigenteConductor(db: D1Database, conductorId: string
   const r = await db
     .prepare(
       `SELECT c.vence_en,
-              MIN(MAX(0, c.monto - MAX(0, -(SELECT COALESCE(SUM(l.monto), 0) FROM libro l
+              MIN(MAX(0, ${montoRegaloConTraslado} - MAX(0, -(SELECT COALESCE(SUM(l.monto), 0) FROM libro l
                      WHERE l.cuenta_id = c.conductor_id AND l.bolsillo = 'prepago'
                        AND l.pais = c.pais AND l.moneda = c.moneda AND l.creado_en >= c.creado_en
                        AND l.concepto NOT LIKE 'recarga%' AND l.concepto NOT LIKE 'carga%'

@@ -232,6 +232,11 @@ describe('C-PRIVACIDAD-REGALO-LINEAS · la política cuenta el regalo y las lín
     expect(texto(PRIVACIDAD.en)).toMatch(
       /we ask for your permission: if you say no, the photo isn’t sent/,
     );
+    // C-PERMISO-IA-COMERCIO-QUITAR (22 dic 2026): dónde se quita el permiso.
+    expect(texto(PRIVACIDAD.es)).toMatch(/lo quitas cuando quieras: en Divoox Merchant, en «Más»/);
+    expect(texto(PRIVACIDAD.en)).toMatch(
+      /you can remove it anytime: in Divoox Merchant, under “More”/,
+    );
     // C-CARTA-FOTO-PRIVACIDAD (14 dic 2026): la foto de la carta y la traducción al inglés.
     expect(texto(PRIVACIDAD.es)).toMatch(/«Tomar foto de la carta».*traducirse solos al inglés/);
     expect(texto(PRIVACIDAD.en)).toMatch(
@@ -472,6 +477,24 @@ describe('C-FLEX-MODERACION · el chat del paquete en la política', () => {
     );
     expect(es).not.toMatch(/sin que ninguno vea el número del otro/);
     expect(en).not.toMatch(/without either of you seeing the other’s number/);
+  });
+});
+
+/**
+ * C-FLEX-NUMERO-VERAZ (22 dic 2026): la lista «con quién compartimos» también dice que el conductor de
+ * un paquete de Divoox Flex ve, mientras hace la ruta, el teléfono de quien recibe. Antes solo lo decía
+ * la sección del chat. Comprobado en ROJO con la lista como estaba.
+ */
+describe('C-FLEX-NUMERO-VERAZ · con quién compartimos dice el teléfono de quien recibe el paquete', () => {
+  it('en los dos idiomas', () => {
+    const es = texto(PRIVACIDAD.es);
+    const en = texto(PRIVACIDAD.en);
+    expect(es).toMatch(
+      /En un paquete de Divoox Flex, el conductor ve además, mientras hace la ruta, el teléfono de quien recibe/,
+    );
+    expect(en).toMatch(
+      /For a Divoox Flex package, the driver also sees, while running the route, the recipient’s phone number/,
+    );
   });
 });
 

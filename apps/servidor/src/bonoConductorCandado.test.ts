@@ -62,7 +62,7 @@ async function escenario() {
     .run();
 
   /** 1) Se registra como CLIENTE, confirma su celular y recibe sus 5 $ (la pieza real). */
-  const comoCliente = async (nombre: string) => {
+  const comoCliente = async (nombre: string, conRegalo = true) => {
     const c = await m.cuenta('cliente', nombre);
     const tel = `58414${String(Math.floor(Math.random() * 1e7)).padStart(7, '0')}`;
     await m.DB.prepare(
@@ -70,6 +70,7 @@ async function escenario() {
     )
       .bind(`+${tel}`, tel, CCS.id, c.id)
       .run();
+    if (!conRegalo) return c;
     expect(
       await acreditarBienvenida(undefined, m.DB, {
         clienteId: c.id,
@@ -203,11 +204,23 @@ describe('C-BONO-CONDUCTOR-CANDADO: de cliente a conductor, de punta a punta', (
   it('C-REGALO-CONDUCTOR-VE-UN-DOLAR: en la ciudad corregida, el conductor nuevo recibe 1 US$ y no 5', async () => {
     const s = await escenario();
     expect(await regaloConductorVeAUnDolar(s.m.DB)).toEqual([CCS.id]);
-    const c = await s.comoCliente('Conductor Nuevo De Un Dolar');
+    const c = await s.comoCliente('Conductor Nuevo De Un Dolar', false);
     const vid = await s.pasaAConductor(c);
     await s.aprobar(vid);
     expect(await s.bonoDado(c.id)).toBe(100);
     expect(await bonoBienvenidaDe(s.m.DB, c.id)).toMatchObject({ estado: 'entregado', monto: 100 });
+  });
+
+  it('conserva los 5 US$ intactos aunque la ciudad solo aporte 1 US$ al conductor', async () => {
+    const s = await escenario();
+    expect(await regaloConductorVeAUnDolar(s.m.DB)).toEqual([CCS.id]);
+    const c = await s.comoCliente('Regalo Intacto Mayor');
+    expect(await s.restanteCliente(c.id)).toBe(500);
+    await s.aprobar(await s.pasaAConductor(c));
+    expect(await s.bonoDado(c.id)).toBe(100);
+    expect(await s.restanteCliente(c.id)).toBe(0);
+    expect(await bonoBienvenidaDe(s.m.DB, c.id)).toMatchObject({ estado: 'entregado', monto: 500 });
+    expect(await s.cargaAMano(c.id)).toBe(false);
   });
 
   it('con su regalo de cliente ya gastado, NO recibe otros 5 $ como conductor', async () => {

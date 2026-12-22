@@ -67,7 +67,7 @@ describe('dirección principal divoox.com (C-DOMINIO-DIVOOX)', () => {
     const DB = crearBasePruebas();
     const raiz = await app.request('https://flex.divoox.com/', {}, { DB });
     expect(raiz.status).toBe(302);
-    expect(raiz.headers.get('location')).toBe('https://divoox.com/');
+    expect(raiz.headers.get('location')).toBe('https://divoox.com/panel/business');
     const panel = await app.request('https://flex.divoox.com/panel/business?x=1', {}, { DB });
     expect(panel.headers.get('location')).toBe('https://divoox.com/panel/business?x=1');
     const api = await app.request('https://flex.divoox.com/datos/salud', {}, { DB });
@@ -89,7 +89,7 @@ describe('dirección principal divoox.com (C-DOMINIO-DIVOOX)', () => {
       runInNewContext(codigo, { location });
       return destino;
     };
-    expect(saltar('/')).toBe('https://divoox.com/');
+    expect(saltar('/')).toBe('https://divoox.com/panel/business');
     expect(saltar('/panel/business/owner/abc')).toBe('https://divoox.com/panel/business/owner/abc');
   });
   it('la etiqueta canónica que pone el servidor dice divoox.com', () => {

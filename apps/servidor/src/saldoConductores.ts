@@ -1,3 +1,4 @@
+import { montoRegaloConTraslado } from './regaloConductorVence';
 import { recordarPorBase } from './recordarPorBase';
 import { sqlEnFlota } from './flotaRegimen';
 import type { BonoBienvenida } from '@tumbite/compartido';
@@ -375,7 +376,7 @@ export async function darRegaloConductorNuevo(
   if (!manual && g.tope_diario != null && Number(g.dado_24h) + monto > Number(g.tope_diario))
     return 0;
   const id = nuevoId();
-  const [ins] = await db.batch([
+  const [ins, , , , diferencia] = await db.batch([
     db
       .prepare(
         `INSERT OR IGNORE INTO cargas_saldo_conductor (id, conductor_id, zona_id, pais, moneda, monto, tipo, motivo, vence_en)
@@ -413,8 +414,10 @@ export async function darRegaloConductorNuevo(
       .bind(cuenta.zonaId),
   ]);
   if (!ins?.meta.changes) return 0;
-  await avisarSaldoRecargado(env, db, conductorId, monto, cuenta.moneda, true);
-  return monto;
+  const acreditado =
+    monto + Number((diferencia?.results?.[0] as { monto: number } | undefined)?.monto ?? 0);
+  await avisarSaldoRecargado(env, db, conductorId, acreditado, cuenta.moneda, true);
+  return acreditado;
 }
 
 export async function leerRegalosConductorNuevo(db: D1Database) {
@@ -727,7 +730,7 @@ export async function regalosASaldo(db: D1Database, conductorId: string, pedido?
  */
 export const bonoSql = (usuario: string, zona: string) => `json_object(
     'flota', ${sqlEnFlota(usuario)},
-    'dado', (SELECT c.monto FROM cargas_saldo_conductor c WHERE c.conductor_id = ${usuario} AND c.tipo = 'regalo_nuevo'),
+    'dado', (SELECT ${montoRegaloConTraslado} FROM cargas_saldo_conductor c WHERE c.conductor_id = ${usuario} AND c.tipo = 'regalo_nuevo'),
     'dadoEn', (SELECT c.creado_en FROM cargas_saldo_conductor c WHERE c.conductor_id = ${usuario} AND c.tipo = 'regalo_nuevo'),
     'monedaDado', (SELECT c.moneda FROM cargas_saldo_conductor c WHERE c.conductor_id = ${usuario} AND c.tipo = 'regalo_nuevo'),
     'motivoDado', (SELECT c.motivo FROM cargas_saldo_conductor c WHERE c.conductor_id = ${usuario} AND c.tipo = 'regalo_nuevo'),

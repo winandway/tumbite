@@ -15,7 +15,7 @@ import {
 import { Campo } from './CampoClave';
 import { pedir } from './api';
 import { SubirFoto } from './SubirFoto';
-import { usePermisoIaFoto } from './PermisoIaFoto';
+import { FilaPermisoIaFoto, usePermisoIaFoto } from './PermisoIaFoto';
 import { ExcelIlegible, xlsxACsv } from '../../../flex/src/pantallas/excel';
 
 /**
@@ -396,6 +396,8 @@ export function Productos({ idioma }: { idioma: Idioma }) {
   return (
     <section className="super" data-testid="productos-tienda">
       {ia.aviso}
+      {/* C-PERMISO-IA-COMERCIO-QUITAR: quitar el permiso de leer fotos con IA. */}
+      <FilaPermisoIaFoto key={ia.version} idioma={idioma} />
       <h1>{t.titulo}</h1>
       <p className="pista">{t.ayuda}</p>
       {error ? (

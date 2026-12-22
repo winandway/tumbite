@@ -8,6 +8,9 @@
 (function () {
   var h = location.hostname;
   var resto = location.search + location.hash;
+  // La raíz de flex.divoox.com es el panel de empresas, nunca la portada (divisiones.ts).
+  if (h === 'flex.divoox.com' && location.pathname === '/')
+    return location.replace('https://divoox.com/panel/business' + resto);
   if (
     h === 'tumbite.com' ||
     h === 'www.tumbite.com' ||

@@ -318,14 +318,14 @@ const es: SeccionDocs[] = [
         id: 'flex-track-package',
         titulo: 'Sigue tu paquete con Divoox',
         resumen:
-          'Cuando una empresa te envía un paquete con Divoox Flex, lo sigues en la app Divoox: la foto del producto, cada etapa del recorrido, el conductor en el mapa y los mensajes y llamadas con él, sin compartir tu número.',
+          'Cuando una empresa te envía un paquete con Divoox Flex, lo sigues en la app Divoox: la foto del producto, cada etapa del recorrido, el conductor en el mapa y los mensajes y llamadas con él por la app.',
         explicacion: [
           'Cuando la empresa carga tu envío, te llega un mensaje con tu número de seguimiento y un enlace. En Android el enlace abre la app Divoox directo en tu paquete; si todavía no la tienes, te lleva a Google Play. En la computadora, el enlace abre la página del seguimiento, que también te invita a la app.',
           'Tu paquete aparece solo en «Mis paquetes» cuando entras con el mismo celular al que te lo enviaron, confirmado con el código por SMS. Si creas tu cuenta después, aparece apenas confirmas ese celular. También puedes escribir o escanear el número de seguimiento (empieza con DVX) para seguir cualquier paquete.',
           'Toca «Ver el recorrido» y se abre la ficha de tu paquete: la foto del producto, la empresa que lo envía, en qué etapa va y, cuando ya está en ruta, la hora aproximada en que llega.',
           'El recorrido muestra cada etapa con su fecha y hora. Si tu paquete viene de afuera, empieza en el almacén de origen y sigue por el tránsito internacional, la aduana y la llegada al país. Después vienen el centro de distribución, el traslado a tu ciudad cuando hace falta, la salida a ruta, «Eres la próxima parada» y la entrega con su foto.',
           'Cuando el conductor sale con tu paquete, lo ves en el mapa con su nombre, y la app te dice cuántas entregas le faltan antes de la tuya.',
-          'Puedes escribirle o llamarlo por la app, y él a ti, sin que ninguno vea el número del otro. El chat y la llamada se abren cuando tu paquete va en camino y se cierran al entregarlo.',
+          'Puedes escribirle o llamarlo por la app, y él a ti. El chat y la llamada se abren cuando tu paquete va en camino y se cierran al entregarlo.',
           'En «Dónde lo recibes» confirmas el punto exacto con el pin en el mapa y un punto de referencia. Una vez que el paquete sale en la ruta, la ubicación ya no se cambia.',
           'Te avisamos al celular en cada etapa: cuando sale del almacén de origen, en la aduana, cuando llega al país y al centro, cuando sale a ruta, cuando eres la próxima parada y cuando se entrega. Toca el aviso y se abre tu paquete.',
           'Por tu privacidad, la página web del seguimiento no muestra direcciones ni nombres. En la app ves todo porque entraste con tu celular.',
@@ -349,7 +349,7 @@ const es: SeccionDocs[] = [
           {
             src: '/docs/flex-comprador-chat-es.webp',
             alt: 'Mensajes entre el comprador y el conductor dentro de la app Divoox, sin números de teléfono.',
-            pie: 'Le escribes o lo llamas por la app, sin compartir tu número.',
+            pie: 'Le escribes o lo llamas por la app.',
           },
           {
             src: '/docs/flex-comprador-recorrido-es.webp',
@@ -2697,7 +2697,7 @@ const es: SeccionDocs[] = [
           'Cargar cientos de productos a mano lleva días. Con «Leer la foto» le tomas una foto al empaque o a la etiqueta y Divoox rellena el nombre, la marca, la categoría, el tamaño y el precio. Solo llena lo que está vacío: lo que ya escribiste no se toca.',
           'Si tienes una lista de precios, un cartel o una factura, usa «Foto de una lista de precios»: leemos cada producto con su precio y te mostramos la misma vista previa de la planilla, con cuántos productos se crean y si alguna fila tiene un error. Nada se guarda hasta que tú lo confirmas.',
           'Sirve en el panel de la computadora y en la app Divoox Merchant del celular. Si tu lista está en otra moneda, el precio se pasa con la tasa del día.',
-          'La primera vez te pedimos permiso: para leer la foto la mandamos a un proveedor de inteligencia artificial. Si dices que no, la foto no se manda y escribes los datos a mano. Puedes cambiar de opinión tocando otra vez el botón de la foto.',
+          'La primera vez te pedimos permiso: para leer la foto la mandamos a un proveedor de inteligencia artificial. Si dices que no, la foto no se manda y escribes los datos a mano. Si dijiste que no, cambias de opinión tocando otra vez el botón de la foto. Si diste tu permiso, lo quitas cuando quieras con «Quitar mi permiso»: en la app, en «Más»; en el panel, en «Productos».',
         ],
         capturas: [
           {
@@ -4150,7 +4150,7 @@ const es: SeccionDocs[] = [
           'Te avisamos al celular cuando una empresa te ofrece o te asigna una ruta, cuando a tu oferta le quedan pocos minutos, si te la retiran o la cancelan, y cuando te autorizan reintentar una entrega. Toca el aviso y se abre esa ruta directamente.',
           'Al aceptar, ve al centro de la empresa y desliza la barra «Desliza al llegar al centro». Escanea cada paquete con la cámara (sirven el código QR y el código de barras de la etiqueta) o escribe su código. Si un paquete no está, márcalo como «No está en el centro». Cuando todo está cargado, desliza la barra «Desliza para salir a la ruta».',
           'Recorre las paradas en el orden que fijó la empresa. Cada una muestra la dirección, las instrucciones, la cantidad de paquetes y la ventana horaria. «Cómo llegar» abre tu app de mapas. Los datos de quien recibe aparecen cuando ya estás en ruta.',
-          'Si quien recibe usa la app Divoox, en la pestaña «Cliente» de la parada le escribes o lo llamas por la app, sin que ninguno vea el número del otro. Cuando te escribe, la parada te avisa «El cliente te escribió», y si te llama, la llamada te suena en cualquier pantalla de tu ruta.',
+          'Si quien recibe usa la app Divoox, en la pestaña «Cliente» de la parada le escribes o lo llamas por la app; el cliente no ve tu número. Cuando te escribe, la parada te avisa «El cliente te escribió», y si te llama, la llamada te suena en cualquier pantalla de tu ruta.',
           'Para entregar, la app te dice qué pide la empresa: foto, el PIN que te da quien recibe o su firma con el dedo. Si se permite, puedes entregar sin contacto dejando el paquete en la puerta con una foto.',
           'Si no se puede entregar, toca «No se pudo entregar», elige el motivo y qué sigue. Si la empresa lo permite, podrás reintentar más tarde en la misma ruta.',
           'Al terminar, toca «Terminar entregas y volver al centro»: verás la lista de lo que devuelves. En el centro escanea cada paquete al dejarlo y luego desliza la barra «Desliza para cerrar la ruta». Verás el resumen de tu ruta.',
@@ -7401,14 +7401,14 @@ const en: SeccionDocs[] = [
         id: 'flex-track-package',
         titulo: 'Track your package with Divoox',
         resumen:
-          'When a company ships you a package with Divoox Flex, you follow it in the Divoox app: the product photo, every step of the journey, the driver on the map, and messages and calls with them without sharing your number.',
+          'When a company ships you a package with Divoox Flex, you follow it in the Divoox app: the product photo, every step of the journey, the driver on the map, and messages and calls with them through the app.',
         explicacion: [
           'When the company loads your shipment, you get a message with your tracking number and a link. On Android the link opens the Divoox app right on your package; if you don’t have it yet, it takes you to Google Play. On a computer, the link opens the tracking page, which also invites you to the app.',
           'Your package shows up in «My packages» on its own when you sign in with the same phone number it was sent to, confirmed with the SMS code. If you create your account later, it shows up as soon as you confirm that number. You can also type or scan the tracking number (it starts with DVX) to follow any package.',
           'Tap «See the journey» to open your package: the product photo, the company that sent it, the step it’s at and, once it’s out for delivery, about what time it arrives.',
           'The journey shows every step with its date and time. If your package comes from abroad, it starts at the origin warehouse and continues through international transit, customs and arrival in the country. Then come the distribution center, the transfer to your city when needed, out for delivery, «You’re the next stop» and the delivery with its photo.',
           'When the driver heads out with your package, you see them on the map with their name, and the app tells you how many deliveries are left before yours.',
-          'You can message or call them through the app, and they can reach you, without either of you seeing the other’s number. Chat and calls open when your package is on its way and close once it’s delivered.',
+          'You can message or call them through the app, and they can reach you. Chat and calls open when your package is on its way and close once it’s delivered.',
           'In «Where you receive it» you confirm the exact spot with the pin on the map and a landmark. Once the package is out for delivery, the location can no longer change.',
           'We notify your phone at every step: when it leaves the origin warehouse, at customs, when it arrives in the country and at the center, when it’s out for delivery, when you’re the next stop and when it’s delivered. Tap the notification to open your package.',
           'For your privacy, the tracking web page doesn’t show addresses or names. In the app you see everything because you signed in with your phone number.',
@@ -7432,7 +7432,7 @@ const en: SeccionDocs[] = [
           {
             src: '/docs/flex-comprador-chat-en.webp',
             alt: 'Messages between the buyer and the driver inside the Divoox app, without phone numbers.',
-            pie: 'Message or call them through the app without sharing your number.',
+            pie: 'Message or call them through the app.',
           },
           {
             src: '/docs/flex-comprador-recorrido-en.webp',
@@ -9761,7 +9761,7 @@ const en: SeccionDocs[] = [
           'Typing in hundreds of products takes days. With “Read the photo” you snap the package or label and Divoox fills in the name, brand, category, size and price. It only fills what’s empty: anything you already typed stays as is.',
           'If you have a price list, a sign or an invoice, use “Photo of a price list”: we read each product with its price and show you the same spreadsheet preview, with how many products will be created and whether any row has an error. Nothing is saved until you confirm.',
           'It works in the dashboard on your computer and in the Divoox Merchant app on your phone.',
-          'The first time, we ask for your permission: to read the photo we send it to an artificial intelligence provider. If you say no, the photo isn’t sent and you type the details yourself. You can change your mind by tapping the photo button again.',
+          'The first time, we ask for your permission: to read the photo we send it to an artificial intelligence provider. If you say no, the photo isn’t sent and you type the details yourself. If you said no, you change your mind by tapping the photo button again. If you gave your permission, you remove it anytime with “Remove my permission”: in the app, under “More”; in the dashboard, under “Products”.',
         ],
         capturas: [
           {
@@ -11189,7 +11189,7 @@ const en: SeccionDocs[] = [
           'We notify your phone when a company offers or assigns you a route, when your offer is about to expire, if it is withdrawn or canceled, and when you are authorized to retry a delivery. Tap the notification and that route opens directly.',
           'After accepting, go to the company’s hub and slide the bar “Slide when you reach the hub”. Scan every package with the camera (the label’s QR code and barcode both work) or type its code. If a package isn’t there, mark it “Not at the hub”. When everything is loaded, slide the bar “Slide to start the route”.',
           'Go through the stops in the order the company set. Each one shows the address, instructions, number of packages and time window. “Get directions” opens your maps app. The recipient’s details appear once you’re on route.',
-          'If the recipient uses the Divoox app, in the stop’s “Customer” tab you message or call them through the app, without either of you seeing the other’s number. When they write, the stop tells you “The customer messaged you”, and if they call, the call rings on any screen of your route.',
+          'If the recipient uses the Divoox app, in the stop’s “Customer” tab you message or call them through the app; the customer doesn’t see your number. When they write, the stop tells you “The customer messaged you”, and if they call, the call rings on any screen of your route.',
           'To deliver, the app tells you what the company requires: a photo, the PIN the recipient gives you, or their signature with a finger. If allowed, you can deliver contactless by leaving the package at the door with a photo.',
           'If a delivery can’t be made, tap “Couldn’t deliver”, pick the reason and the next step. If the company allows it, you can retry later on the same route.',
           'When you finish, tap “Finish deliveries and go back to the hub”: you’ll see the list of what you’re returning. At the hub, scan each package as you drop it off, then slide the bar “Slide to close the route”. You’ll see your route summary.',

@@ -1,4 +1,4 @@
-import { type ReactNode, useRef, useState } from 'react';
+import { type ReactNode, useEffect, useRef, useState } from 'react';
 import {
   type Idioma,
   enlacePrivacidad,
@@ -20,25 +20,27 @@ export function usePermisoIaFoto(idioma: Idioma): {
   asegurar: () => Promise<boolean>;
   aviso: ReactNode;
   aMano: string;
+  /** Sube con cada respuesta guardada: `<FilaPermisoIaFoto key={ia.version} …/>` vuelve a leerla. */
+  version: number;
 } {
   const t = textosPermisoIaComercio(idioma);
   const [abierto, setAbierto] = useState(false);
+  const [version, setVersion] = useState(0);
   const [guardando, setGuardando] = useState(false);
   const [error, setError] = useState('');
-  const permiso = useRef<boolean | null | undefined>(undefined);
   const resolver = useRef<((ok: boolean) => void) | null>(null);
 
   async function asegurar(): Promise<boolean> {
-    if (permiso.current === undefined) {
-      try {
-        permiso.current = (await pedir<{ permisoIa: boolean | null }>('GET', RUTA)).permisoIa;
-      } catch (x) {
-        // Sin poder leer la respuesta guardada, se pregunta: nunca se manda la foto sin el «sí».
-        console.warn('permiso de IA: no se pudo leer; se pregunta', x);
-        permiso.current = null;
-      }
+    // C-PERMISO-IA-COMERCIO-QUITAR: se pregunta al servidor en CADA lectura; un «sí» quitado no puede
+    // seguir valiendo en una pantalla que ya estaba abierta.
+    let permiso: boolean | null = null;
+    try {
+      permiso = (await pedir<{ permisoIa: boolean | null }>('GET', RUTA)).permisoIa;
+    } catch (x) {
+      // Sin poder leer la respuesta guardada, se pregunta: nunca se manda la foto sin el «sí».
+      console.warn('permiso de IA: no se pudo leer; se pregunta', x);
     }
-    if (!hayQuePedirPermisoIaComercio(permiso.current)) return true;
+    if (!hayQuePedirPermisoIaComercio(permiso)) return true;
     setError('');
     setAbierto(true);
     return new Promise<boolean>((r) => {
@@ -57,7 +59,7 @@ export function usePermisoIaFoto(idioma: Idioma): {
     setError('');
     try {
       await pedir('POST', RUTA, { acepto });
-      permiso.current = acepto;
+      setVersion((v) => v + 1);
       cerrar(acepto);
     } catch (x) {
       setError(x instanceof Error ? x.message : String(x));
@@ -102,5 +104,70 @@ export function usePermisoIaFoto(idioma: Idioma): {
     </Dialogo>
   ) : null;
 
-  return { asegurar, aviso, aMano: t.aMano };
+  return { asegurar, aviso, aMano: t.aMano, version };
+}
+
+/**
+ * C-PERMISO-IA-COMERCIO-QUITAR (22 dic 2026, auditor de tiendas; Apple 5.1.1(ii)) — todos los países. En
+ * Productos del panel: si el comercio dio su permiso, lo puede quitar con un clic.
+ */
+export function FilaPermisoIaFoto({ idioma }: { idioma: Idioma }) {
+  const t = textosPermisoIaComercio(idioma);
+  const [permiso, setPermiso] = useState<boolean | null | undefined>(undefined);
+  const [guardando, setGuardando] = useState(false);
+  const [aviso, setAviso] = useState('');
+  const [error, setError] = useState('');
+
+  useEffect(() => {
+    let vivo = true;
+    pedir<{ permisoIa: boolean | null }>('GET', RUTA)
+      .then((r) => vivo && setPermiso(r.permisoIa))
+      .catch((x: unknown) => {
+        console.warn('permiso de IA: no se pudo leer en Productos', x);
+        if (vivo) setError(x instanceof Error ? x.message : String(x));
+      });
+    return () => {
+      vivo = false;
+    };
+  }, []);
+
+  async function quitar() {
+    setGuardando(true);
+    setError('');
+    try {
+      await pedir('POST', RUTA, { acepto: false });
+      setPermiso(false);
+      setAviso(t.quitado);
+    } catch (x) {
+      setError(x instanceof Error ? x.message : String(x));
+    } finally {
+      setGuardando(false);
+    }
+  }
+
+  if (permiso === undefined && !error) return null;
+  return (
+    <div className="tarjeta" data-testid="fila-permiso-ia" style={{ marginBottom: 16 }}>
+      <strong>{t.filaTitulo}</strong>
+      <p className="ayuda" role="status">
+        {aviso || (permiso === true ? t.filaDado : t.filaSinDar)}
+      </p>
+      {error ? (
+        <p className="error-general" role="alert">
+          {error}
+        </p>
+      ) : null}
+      {permiso === true ? (
+        <button
+          type="button"
+          className="boton secundario"
+          disabled={guardando}
+          data-testid="permiso-ia-quitar"
+          onClick={() => void quitar()}
+        >
+          {t.quitar}
+        </button>
+      ) : null}
+    </div>
+  );
 }

@@ -343,6 +343,7 @@ commit regenera este índice solo (C-CANDADOS-UN-ARCHIVO).
 - [C-COPIAS-LIMPIEZA-EN-SECO](docs/candados/C-COPIAS-LIMPIEZA-EN-SECO.md) · C-COPIAS-LIMPIEZA-EN-SECO · inventario de copias que se podrían limpiar, sin borrar nada (16 dic 2026, sesión DevEx por orden de Gerencia: contrapropuesta CI/CD, fase 1 punto b) — todos los países · Mac del equipo
 - [C-CORREGIR-AL-ROBOT](docs/candados/C-CORREGIR-AL-ROBOT.md) · C-CORREGIR-AL-ROBOT y C-REVISION-AUTOMATICA-A-LA-VISTA (11 dic 2026, pedido de Richard) — todos los países · superadmin
 - [C-CORREGIR-CORREO](docs/candados/C-CORREGIR-CORREO.md) · C-CORREGIR-CORREO — soporte corrige el correo de una cuenta y reenvía la confirmación (20 nov 2026) — todos los países
+- [C-CORREO-CHINO](docs/candados/C-CORREO-CHINO.md) · C-CORREO-CHINO · un correo en chino sale entero, con su botón sano y en chino (22 dic 2026, prueba en producción de Camila para Somos China pedida por Gerencia) — todos los países · plantilla de correos del servidor
 - [C-CORREO-CUPO-DEL-PROVEEDOR](docs/candados/C-CORREO-CUPO-DEL-PROVEEDOR.md) · C-CORREO-CUPO-DEL-PROVEEDOR y C-CORREO-FALLO-VENCE — el freno de correo sigue el cupo real y el canario se cura solo (13 dic 2026, Gerencia por orden de Richard) — todos los países · servidor
 - [C-CORREO-CUPO](docs/candados/C-CORREO-CUPO.md) · C-CORREO-CUPO y C-AVISOS-DICE-LA-CAUSA — el cupo diario de correo se cuida por prioridad y la salud dice por qué fallan los avisos (11 dic 2026, Gerencia por orden de Richard) — todos los países · servidor y panel
 - [C-CORREO-ENTREGA](docs/candados/C-CORREO-ENTREGA.md) · C-CORREO-ENTREGA (30 oct 2026) — todos los países
@@ -623,6 +624,7 @@ commit regenera este índice solo (C-CANDADOS-UN-ARCHIVO).
 - [C-FLEX-MENU-GRUPOS](docs/candados/C-FLEX-MENU-GRUPOS.md) · C-FLEX-MENU-GRUPOS y C-FLEX-RUTAS-UNA — el panel de la empresa ordenado (1 nov 2026, todos los países)
 - [C-FLEX-MODERACION](docs/candados/C-FLEX-MODERACION.md) · C-FLEX-MODERACION · el chat y la llamada del paquete de Flex dejan bloquear y reportar (22 dic 2026, auditor de tiendas por orden de Gerencia) — todos los países · Driver, app Divoox, servidor y panel
 - [C-FLEX-NAVEGAR-RUTA](docs/candados/C-FLEX-NAVEGAR-RUTA.md) · C-FLEX-NAVEGAR-RUTA · «Navegar la ruta» con varias paradas en Google Maps (Flex Fase 7, 13 nov 2026) — todos los países
+- [C-FLEX-NUMERO-VERAZ](docs/candados/C-FLEX-NUMERO-VERAZ.md) · C-FLEX-NUMERO-VERAZ · al comprador de un paquete Flex nunca se le dice que su número no se ve (22 dic 2026, auditor de tiendas por orden de Gerencia) — todos los países · app Divoox, servidor, web y Docs
 - [C-FLEX-OCUPACION](docs/candados/C-FLEX-OCUPACION.md) · C-FLEX-OCUPACION · Una ruta Flex = UNA sola ocupación del conductor (Fase 2, 27 oct 2026)
 - [C-FLEX-OPTIMIZAR-TIEMPO](docs/candados/C-FLEX-OPTIMIZAR-TIEMPO.md) · C-FLEX-OPTIMIZAR-TIEMPO (29 oct 2026) — pruebas
 - [C-FLEX-OPTIMIZAR](docs/candados/C-FLEX-OPTIMIZAR.md) · C-FLEX-OPTIMIZAR · El orden sugerido nunca se aplica solo
@@ -1019,6 +1021,7 @@ commit regenera este índice solo (C-CANDADOS-UN-ARCHIVO).
 - [C-PERFIL-TIENDA](docs/candados/C-PERFIL-TIENDA.md) · C-PERFIL-TIENDA — el perfil de la tienda en Verificaciones → Divoox Merchant (29 nov 2026) — todos los países
 - [C-PERMISO-DEL-TEXTO-DE-HOY](docs/candados/C-PERMISO-DEL-TEXTO-DE-HOY.md) · C-PERMISO-DEL-TEXTO-DE-HOY (10 dic 2026, dictamen del auditor de tiendas) — todos los países · servidor, web y Driver
 - [C-PERMISO-IA-CHAT](docs/candados/C-PERMISO-IA-CHAT.md) · C-PERMISO-IA-CHAT: el chat de ayuda pide permiso explícito antes de mandar nada a la IA (21 nov 2026, decisión delegada por Richard; Apple 5.1.2(i)) — todos los países
+- [C-PERMISO-IA-COMERCIO-QUITAR](docs/candados/C-PERMISO-IA-COMERCIO-QUITAR.md) · C-PERMISO-IA-COMERCIO-QUITAR · después del «sí», el comercio quita su permiso de leer fotos con IA a un toque (22 dic 2026, auditor de tiendas por orden de Gerencia) — todos los países · Merchant, panel de comercios, servidor, política y Docs
 - [C-PERMISO-IA-COMERCIO](docs/candados/C-PERMISO-IA-COMERCIO.md) · C-PERMISO-IA-COMERCIO · la foto del menú, de un producto o de una lista de precios no va a la IA sin el «sí» del comercio (22 dic 2026, auditor de tiendas, por orden de Gerencia) — todos los países · servidor, Divoox Merchant (iPhone y Android) y panel de comercios
 - [C-PERMISO-IA](docs/candados/C-PERMISO-IA.md) · C-PERMISO-IA y C-POLITICA-VERDAD-IA (20 nov 2026, bloqueos B2, B3 y B6 del auditor de tiendas) — todos los países
 - [C-PERMISOS-FINOS](docs/candados/C-PERMISOS-FINOS.md) · C-PERMISOS-FINOS, C-EQUIPO-INVITACION y C-SEGUNDO-FACTOR-EQUIPO: el equipo interno con permisos finos (MON-5, 15 nov 2026, pedido de Richard) — todos los países

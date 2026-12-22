@@ -1,3 +1,4 @@
+import { escribirEnLibro } from './internacional/libro';
 import { MONEDA_SALDO_DIVOOX, formatearFechaHora, formatearMonto } from '@tumbite/compartido';
 import type { Env } from './env';
 import { nuevoId } from './cripto';
@@ -618,6 +619,7 @@ export const loteClienteIntacto = (id: string) =>
  * vez, en el saldo que usa.
  */
 export function sentenciasPasarBonoCliente(db: D1Database, conductorId: string, cargaId: string) {
+  const trasladoId = nuevoId();
   return [
     db
       .prepare(
@@ -626,9 +628,23 @@ export function sentenciasPasarBonoCliente(db: D1Database, conductorId: string, 
                 'Tu regalo de bienvenida pasó a tu saldo de conductor'
            FROM saldo_cliente_lotes l
           WHERE l.id = ${loteClienteIntacto('?2')}
-            AND EXISTS (SELECT 1 FROM cargas_saldo_conductor c WHERE c.id = ?3 AND c.conductor_id = ?2)`,
+            AND EXISTS (SELECT 1 FROM cargas_saldo_conductor c JOIN libro a ON a.referencia='carga-saldo:'||c.id
+              WHERE c.id=?3 AND c.conductor_id=?2 AND c.tipo='regalo_nuevo' AND c.moneda=l.moneda
+                AND a.cuenta_id=?2 AND a.moneda=c.moneda AND a.pais=c.pais AND a.bolsillo='prepago' AND a.monto=c.monto)`,
       )
-      .bind(nuevoId(), conductorId, cargaId),
+      .bind(trasladoId, conductorId, cargaId),
+    // Solo la diferencia ya concedida al pasajero. No consume dos veces el presupuesto de la zona.
+    escribirEnLibro(
+      db,
+      `INSERT INTO libro (id, cuenta_id, bolsillo, pais, moneda, monto, concepto, referencia)
+      SELECT ?1,c.conductor_id,'prepago',c.pais,c.moneda,-m.monto-c.monto,
+             'carga_diferencia_bienvenida','diferencia-bienvenida:'||c.id
+        FROM cargas_saldo_conductor c JOIN saldo_cliente_movimientos m ON m.cliente_id=c.conductor_id
+       WHERE c.id=?2 AND m.id=?3 AND m.moneda=c.moneda AND -m.monto>c.monto`,
+    ).bind(nuevoId(), cargaId, trasladoId),
+    db
+      .prepare('SELECT monto FROM libro WHERE referencia=?')
+      .bind('diferencia-bienvenida:' + cargaId),
     db
       .prepare(
         `INSERT INTO saldo_cliente_consumos (id, lote_id, cliente_id, referencia, tipo, monto)

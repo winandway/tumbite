@@ -2,6 +2,12 @@
 
 > **Estado vigente:** el registro único es `docs/RECONCILIACION-FASE-2.md` (fallos F5–F20, puntos 1–67, compuerta del MVP y estado por país y método). Si este documento dice otra cosa, manda el registro.
 
+## Traslado de bienvenida · 22 dic 2026 · C-BONO-PASA-A-CONDUCTOR
+
+Dos cuentas de Valencia verificadas en producción. Cada una pasó de 100 a 200 centavos USD de prepago mediante un asiento único de 100. La consulta cotejó los 36 cierres con sus créditos de conductor. La reparación no cobró a nadie.
+
+🔴 El nuevo traslado automático no se ha recorrido con una cuenta real de equipo. Se probó en SQLite local con datos simulados. Comprobar al activar un conductor con un regalo intacto superior al bono de su zona que se acredita el valor completo, el pasajero queda en cero y el reintento no cambia el total. Sin cambios de procesador ni retiros.
+
 ## 🔴 Panel de zona y Operaciones · 21 dic 2026 · C-PANEL-ZONA-SOPORTE
 
 Retiros y recargas en USD y VES sin prueba real de extremo a extremo en este cambio. Solo se probaron datos simulados, sin transferencias ni consultas de producción. Cambian la consulta de pendientes, los resúmenes y el acceso a la venta existente. No cambia la acreditación ni se autoriza pagar solicitudes. Antes de anunciar, validar con cuentas del equipo la disponibilidad, la transferencia y el comprobante, el registro único en historial, la notificación y el saldo final. Verificar aparte venta directa y pago reportado, sin duplicar el abono.

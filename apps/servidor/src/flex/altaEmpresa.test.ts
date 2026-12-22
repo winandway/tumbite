@@ -103,6 +103,9 @@ describe('Flex · el equipo crea la empresa de un tercero (C-FLEX-ALTA-POR-EQUIP
     const lista = await m.llamar('GET', ADMIN, undefined, admin.token);
     expect(lista.datos.empresas[0].invitacion.correo).toContain('@importadora.example.com');
     expect(lista.datos.empresas[0].dueno).toBeNull();
+    // La ficha dice que la invitación es de una empresa nueva y que esa persona todavía no tiene cuenta.
+    const ficha = await m.llamar('GET', `${ADMIN}/${id}`, undefined, admin.token);
+    expect(ficha.datos.invitaciones[0]).toMatchObject({ motivo: 'alta', cuentaExiste: false });
   });
 
   it('sin cuenta: el enlace le pone su clave, el correo queda confirmado y queda de dueño (sin SMS)', async () => {
@@ -351,6 +354,12 @@ describe('Flex · el dueño es una cuenta que ya existe (C-FLEX-DUENO-CUENTA-EXI
       .bind(persona.id)
       .first<{ correo: string }>();
     expect(u?.correo).toBe('jose.cuenta@ejemplo.com');
+    // La ficha del equipo dice que esa persona YA tiene cuenta (no «cuenta nueva»).
+    const ficha = await m.llamar('GET', `${ADMIN}/${id}`, undefined, admin.token);
+    expect(ficha.datos.invitaciones[0]).toMatchObject({ motivo: 'alta', cuentaExiste: true });
+    const rolAntes = await m.DB.prepare('SELECT rol FROM usuarios WHERE id = ?')
+      .bind(persona.id)
+      .first<{ rol: string }>();
     // Acepta con su sesión de siempre y queda de dueño.
     const ok = await m.llamar(
       'POST',
@@ -365,6 +374,11 @@ describe('Flex · el dueño es una cuenta que ya existe (C-FLEX-DUENO-CUENTA-EXI
       .bind(id, persona.id)
       .first<{ rol: string }>();
     expect(dueno?.rol).toBe('dueno');
+    // Su cargo en Divoox (Gerente, conductor, cliente…) no cambia por ser dueño de la empresa.
+    const rolDespues = await m.DB.prepare('SELECT rol FROM usuarios WHERE id = ?')
+      .bind(persona.id)
+      .first<{ rol: string }>();
+    expect(rolDespues?.rol).toBe(rolAntes?.rol);
   });
 
   it('una cuenta que no existe o está apagada no se puede elegir', async () => {
