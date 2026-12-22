@@ -14,6 +14,7 @@ import {
   ChartPie,
   Filter,
   ClipboardCheck,
+  ClipboardList,
   FileUp,
   FileSignature,
   FlaskConical,
@@ -94,6 +95,8 @@ export const ICONOS_MENU = {
   restaurants: Store,
   money: Wallet,
   flexfinance: Landmark,
+  // C-FLEX-ALTA-POR-EQUIPO: las empresas de Divoox Flex (crear la cuenta de un tercero).
+  'flex-businesses': Warehouse,
   // C-CUPON-DIVOOX: los regalos que paga Divoox.
   'gift-codes': Gift,
   // C-SALDO-CONDUCTOR: el saldo de los conductores por ciudad.
@@ -169,6 +172,8 @@ export const ICONOS_MENU = {
   shipments: Send,
   operativas: Route,
   labels: Tag,
+  // C-FLEX-MANIFIESTO: los manifiestos de carga de la empresa.
+  manifests: ClipboardList,
   returns: Undo2,
   incidents: TriangleAlert,
   hubs: Warehouse,
@@ -385,6 +390,8 @@ export const ORDEN_MENU_ADMIN = (g: ReturnType<typeof titulosGrupo>): [string, s
       'zone-managers',
       // C-POSTULACION-GERENTE: quienes se postulan como Gerente de Zona desde la web.
       'zone-manager-applications',
+      // C-FLEX-ALTA-POR-EQUIPO (21 dic 2026, importadora de China): las cuentas de empresas de Divoox Flex.
+      'flex-businesses',
       'signups',
       // C-CIUDADES-MUNICIPIOS (8 dic 2026): la penetración por ciudad y municipio se mira a diario
       // durante la apertura de Aragua: justo debajo del Embudo de registro.

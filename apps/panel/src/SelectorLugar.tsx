@@ -9,7 +9,7 @@ import {
   paisesParaElegir,
   textosSelectorLugar,
   useSelectorLugar,
-  type Idioma,
+  type IdiomaFlex,
   type LugarCuenta,
   type ResultadoLugar,
 } from '@tumbite/compartido';
@@ -39,7 +39,7 @@ export function SelectorLugar({
 }: {
   valor: LugarCuenta | null;
   alElegir: (l: LugarCuenta) => void;
-  idioma: Idioma;
+  idioma: IdiomaFlex;
   paisSugerido?: string | null;
   error?: string;
   etiqueta?: string;
@@ -109,7 +109,7 @@ function VentanaLugar({
   alCerrar,
   alElegirOtroPais,
 }: {
-  idioma: Idioma;
+  idioma: IdiomaFlex;
   paisSugerido?: string | null;
   inicial: LugarCuenta | null;
   alElegir: (l: LugarCuenta) => void;
@@ -344,7 +344,7 @@ function FilaResultado({
   alTocar,
 }: {
   r: ResultadoLugar;
-  idioma: Idioma;
+  idioma: IdiomaFlex;
   conEstado: boolean;
   activo: boolean;
   alTocar: () => void;

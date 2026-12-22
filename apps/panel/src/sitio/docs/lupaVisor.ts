@@ -1,6 +1,6 @@
 import PhotoSwipe, { type SlideData } from 'photoswipe';
 import 'photoswipe/style.css';
-import type { Idioma } from '@tumbite/compartido';
+import type { IdiomaFlex } from '@tumbite/compartido';
 import type { Captura } from './guias';
 import MEDIDAS from './capturasMedidas.json';
 
@@ -36,6 +36,18 @@ const TEXTOS = {
     siguiente: 'Next screenshot',
     de: ' of ',
     error: 'We couldn’t open this image.',
+  },
+  // C-FLEX-DOCS-CHINO: las guías de Divoox Flex en chino.
+  zh: {
+    titulo: '放大截图',
+    cerrar: '关闭 (Esc)',
+    zoom: '放大或缩小',
+    acercar: '放大',
+    alejar: '缩小',
+    anterior: '上一张截图',
+    siguiente: '下一张截图',
+    de: ' / ',
+    error: '无法打开此图片。',
   },
 } as const;
 
@@ -77,10 +89,10 @@ const svg = (camino: string) =>
 export function abrirLupa(
   capturas: Captura[],
   indice: number,
-  idioma: Idioma,
+  idioma: IdiomaFlex,
   botones?: readonly HTMLElement[],
 ) {
-  const t = idioma === 'es' ? TEXTOS.es : TEXTOS.en;
+  const t = idioma === 'es' ? TEXTOS.es : idioma === 'zh' ? TEXTOS.zh : TEXTOS.en;
   // Nunca dos visores a la vez.
   activo?.destroy();
   const pswp = new PhotoSwipe({

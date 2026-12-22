@@ -1,4 +1,4 @@
-import type { Idioma } from '@tumbite/compartido';
+import { type IdiomaFlex, enIdiomaFlex } from '@tumbite/compartido';
 import type { AvisoCampana } from './Campana';
 
 /**
@@ -58,11 +58,33 @@ const TEXTOS = {
     candidato: 'A Zone Manager candidate replied',
     otro: 'Notification',
   },
+  // C-FLEX-IDIOMA-CHINO: la campana del panel de empresas de Divoox Flex (sus avisos son de incidencias).
+  zh: {
+    ticket: '新工单',
+    camila: 'Camila 新案例',
+    verificacion: '已提交认证',
+    foto: '新头像待审核',
+    restaurante: '新商户待审批',
+    linea: '司机车队申请',
+    aprobacion: '资金变动待审批',
+    emergencia: '行程紧急情况',
+    moderacion: '消息或评价被举报',
+    sin_zona: '司机未设置城市：请为其设置城市',
+    registro: '司机注册停滞：需团队跟进',
+    tabulador: '区域经理价目表变更',
+    regalo: '区域赠礼：请核对预算',
+    caja: '区域经理备用金不足',
+    pedido: '新订单',
+    incidencia: '派送异常',
+    estado: '状态页面',
+    candidato: '区域经理候选人已回复',
+    otro: '通知',
+  },
 };
 
-const textoDe = (tipo: string, idioma: Idioma) =>
-  new Map(Object.entries(idioma === 'en' ? TEXTOS.en : TEXTOS.es)).get(tipo) ??
-  (idioma === 'en' ? TEXTOS.en.otro : TEXTOS.es.otro);
+const textoDe = (tipo: string, idioma: IdiomaFlex) =>
+  new Map(Object.entries(enIdiomaFlex(TEXTOS, idioma))).get(tipo) ??
+  enIdiomaFlex(TEXTOS, idioma).otro;
 
 /** El lugar del superadmin donde se resuelve cada aviso. */
 function enlaceSuper(a: AvisoServidor, raiz: string) {
@@ -116,7 +138,7 @@ function enlaceSuper(a: AvisoServidor, raiz: string) {
 export function avisosDelSuperadmin(
   lista: AvisoServidor[],
   raiz: string,
-  idioma: Idioma,
+  idioma: IdiomaFlex,
 ): AvisoCampana[] {
   return lista.map((a) => ({
     clave: `${a.tipo}-${a.id}`,
@@ -129,7 +151,7 @@ export function avisosDelSuperadmin(
   }));
 }
 
-export function avisosDelRestaurante(lista: AvisoServidor[], idioma: Idioma): AvisoCampana[] {
+export function avisosDelRestaurante(lista: AvisoServidor[], idioma: IdiomaFlex): AvisoCampana[] {
   return lista.map((a) => ({
     clave: `${a.tipo}-${a.id}`,
     texto: textoDe(a.tipo, idioma),
@@ -144,7 +166,7 @@ export function avisosDelRestaurante(lista: AvisoServidor[], idioma: Idioma): Av
 export function avisosDeFlex(
   lista: AvisoServidor[],
   raiz: string,
-  idioma: Idioma,
+  idioma: IdiomaFlex,
   motivos: Record<string, string>,
 ): AvisoCampana[] {
   return lista.map((a) => ({

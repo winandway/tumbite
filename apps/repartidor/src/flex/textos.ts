@@ -169,6 +169,16 @@ export const TEXTOS_RUTA = {
     historialAyuda: 'Rutas cerradas en los últimos 7 días.',
     sinActual: 'No tienes una ruta en curso.',
     sinProximas: 'No tienes rutas por empezar.',
+    bloquesTitulo: 'Bloques disponibles',
+    bloquesAyuda:
+      'Bloques de empresas cerca de ti. El primero que toma uno se lo lleva: queda asignado a la ruta.',
+    bloquesSinMoto: 'Para ver bloques necesitas una moto aprobada en tu cuenta.',
+    bloquesSinUbicacion: 'Conéctate con tu ubicación encendida para ver los bloques cerca de ti.',
+    bloquesNinguno: 'Ahora no hay bloques cerca de ti. Vuelve a mirar más tarde.',
+    bloqueCentro: (centro: string, km: number) =>
+      `Carga en ${centro} · a ${km.toLocaleString('es')} km`,
+    tomarBloque: 'Tomar este bloque',
+    tomandoBloque: 'Tomando…',
     sinHistorial: 'No cerraste rutas en los últimos 7 días.',
     continuar: 'Continuar ruta',
     verDetalles: 'Ver detalles',
@@ -470,6 +480,16 @@ export const TEXTOS_RUTA = {
     historialAyuda: 'Routes closed in the last 7 days.',
     sinActual: 'You don’t have a route in progress.',
     sinProximas: 'You have no upcoming routes.',
+    bloquesTitulo: 'Available blocks',
+    bloquesAyuda:
+      'Blocks from businesses near you. The first driver to take one gets it and is assigned to the route.',
+    bloquesSinMoto: 'To see blocks you need an approved motorcycle on your account.',
+    bloquesSinUbicacion: 'Go online with your location on to see blocks near you.',
+    bloquesNinguno: 'There are no blocks near you right now. Check back later.',
+    bloqueCentro: (centro: string, km: number) =>
+      `Pick up at ${centro} · ${(km * 0.621371).toLocaleString('en', { maximumFractionDigits: 1 })} mi away`,
+    tomarBloque: 'Take this block',
+    tomandoBloque: 'Taking…',
     sinHistorial: 'You haven’t closed any routes in the last 7 days.',
     continuar: 'Continue route',
     verDetalles: 'View details',

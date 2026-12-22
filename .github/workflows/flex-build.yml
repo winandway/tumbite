@@ -1,0 +1,60 @@
+name: flex-build
+# C-DOMINIO-DIVISIONES (22 dic 2026, Richard por Gerencia): el panel de empresas de Divoox Flex es
+# software APARTE. Este flujo lo arma desde apps/flex (su propio paquete, sin nada del superadmin) y
+# empuja el resultado a la rama «flex-build». El sitio aparte de YaDominios Cloud («divoox-flex», con
+# flex.divoox.com) se conecta a esa rama. La API sigue en divoox.com. Paso a paso: docs/FLEX-SITIO-APARTE.md
+on:
+  workflow_run:
+    workflows: [verify]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: flex-build
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+jobs:
+  armar:
+    # Solo versiones de main que pasaron su verificación completa.
+    if: ${{ github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      VERSION: ${{ github.event.workflow_run.head_sha || github.sha }}
+      # La API del panel de empresas: siempre divoox.com (producción).
+      VITE_DATOS_URL: https://divoox.com
+      VITE_SITIO_PRINCIPAL: https://divoox.com
+      # C-MAPA-GOOGLE-WEB: la misma llave PÚBLICA de mapas (restringida por dominio). Vacía = Leaflet.
+      VITE_GOOGLE_MAPS_WEB_KEY: ${{ vars.GOOGLE_MAPS_WEB_KEY }}
+      VITE_GOOGLE_MAPS_WEB_MAP_ID: ${{ vars.GOOGLE_MAPS_WEB_MAP_ID }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.VERSION }}
+      - uses: actions/setup-node@v4
+        with: { node-version: 24, cache: npm }
+      - id: guardadas
+        uses: actions/cache/restore@v4
+        with:
+          path: |
+            node_modules
+            apps/*/node_modules
+            packages/*/node_modules
+          key: dependencias-${{ runner.os }}-${{ runner.arch }}-node24-${{ hashFiles('package-lock.json') }}
+      - if: ${{ steps.guardadas.outputs.cache-hit != 'true' }}
+        run: npm ci
+      # Arma y revisa el paquete: si lleva algo del equipo o no apunta a divoox.com, sale en rojo.
+      - run: npm run build -w @tumbite/flex
+        env:
+          GITHUB_SHA: ${{ env.VERSION }}
+      - name: Publicar en la rama flex-build
+        uses: peaceiris/actions-gh-pages@v4
+        with:
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+          publish_branch: flex-build
+          full_commit_message: 'deploy: ${{ env.VERSION }}'
+          publish_dir: ./apps/flex/dist

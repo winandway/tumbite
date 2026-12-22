@@ -78,7 +78,11 @@ describe('candado: ninguna casilla de imagen sin cámara', () => {
     });
 
   it('web: toda casilla de archivo de imagen ofrece «Tomar foto»', () => {
-    const sin = fuentes(join(raiz, 'apps', 'panel', 'src')).filter((f) => {
+    // C-DOMINIO-DIVISIONES: también el panel de empresas de Divoox Flex, que vive aparte.
+    const sin = [
+      ...fuentes(join(raiz, 'apps', 'panel', 'src')),
+      ...fuentes(join(raiz, 'apps', 'flex', 'src')),
+    ].filter((f) => {
       const s = readFileSync(f, 'utf8');
       // Solo las casillas de IMAGEN (las de .csv no llevan cámara).
       if (!/type="file"/.test(s) || !/accept="image/.test(s)) return false;

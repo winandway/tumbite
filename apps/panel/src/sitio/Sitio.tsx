@@ -10,10 +10,16 @@ import { BotonDescargas } from './Tiendas';
 export function Sitio({
   idioma,
   cambiar,
+  selector,
   children,
 }: {
   idioma: Idioma;
   cambiar: (i: Idioma) => void;
+  /**
+   * C-FLEX-DOCS-CHINO: en las guías de Divoox Flex el selector ofrece también el chino (tres idiomas).
+   * Sin esto, el selector de siempre, de dos.
+   */
+  selector?: ReactNode;
   children: ReactNode;
 }) {
   const t = enIdioma(TEXTOS_SITIO, idioma);
@@ -73,7 +79,7 @@ export function Sitio({
           <Enlace a="/panel" className="boton-panel">
             {t.menu.panel}
           </Enlace>
-          <SelectorIdioma idioma={idioma} cambiar={cambiar} />
+          {selector ?? <SelectorIdioma idioma={idioma} cambiar={cambiar} />}
           <button
             type="button"
             className="menu-hamburguesa"

@@ -24,6 +24,8 @@ describe('C-FORMA-PAGO-TEXTO', () => {
       'apps/repartidor/src',
       'apps/restaurante/src',
       'apps/panel/src',
+      // C-DOMINIO-DIVISIONES: el panel de empresas de Divoox Flex vive aparte.
+      'apps/flex/src',
       'packages/movil/src',
     ];
     const crudos: string[] = [];

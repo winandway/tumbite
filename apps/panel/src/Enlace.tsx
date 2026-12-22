@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { ir } from './ruta';
-import { conIdioma, enEspanol } from './rutaIdioma';
+import { enlaceDesde } from './docsEnChino';
 
 /** Enlace interno: cambia de página sin recargar. */
 export function Enlace({
@@ -18,9 +18,9 @@ export function Enlace({
   /** Es la página en la que ya se está (menús): se anuncia a los lectores de pantalla. */
   actual?: boolean;
 }) {
-  // Dentro de la versión en español (/es/...), los enlaces internos se quedan en español.
-  const destino =
-    typeof window !== 'undefined' && enEspanol(window.location.pathname) ? conIdioma(a, 'es') : a;
+  // Dentro de la versión en español (/es/...), los enlaces internos se quedan en español; dentro de la
+  // china (/zh/docs/...), los que tienen chino siguen en chino (C-FLEX-DOCS-CHINO).
+  const destino = typeof window !== 'undefined' ? enlaceDesde(window.location.pathname, a) : a;
   return (
     <a
       href={destino}

@@ -498,7 +498,7 @@ flexEnvios.get('/empresas/:id/envios/:envioId', async (c) => {
     .prepare(
       `SELECT ev.*, u.nombre AS actor_nombre FROM paquete_eventos ev
        LEFT JOIN usuarios u ON u.id = ev.actor_id AND ev.actor_tipo = 'usuario'
-       WHERE ev.paquete_id IN (SELECT id FROM paquetes WHERE envio_id = ?) ORDER BY ev.id`,
+       WHERE ev.paquete_id IN (SELECT id FROM paquetes WHERE envio_id = ?) ORDER BY ev.creado_en, ev.id`,
     )
     .bind(envio.id)
     .all<Record<string, unknown>>();
@@ -565,7 +565,7 @@ async function eventosDe(db: D1Database, paqueteId: string) {
     .prepare(
       `SELECT ev.*, u.nombre AS actor_nombre FROM paquete_eventos ev
        LEFT JOIN usuarios u ON u.id = ev.actor_id AND ev.actor_tipo = 'usuario'
-       WHERE ev.paquete_id = ? ORDER BY ev.id`,
+       WHERE ev.paquete_id = ? ORDER BY ev.creado_en, ev.id`,
     )
     .bind(paqueteId)
     .all<Record<string, unknown>>();
@@ -776,7 +776,10 @@ flexEnvios.get('/seguimiento/:codigo', async (c) => {
     .first<Record<string, unknown>>();
   if (!f) throw new ErrorDatos('Ese código no existe.', undefined, 404);
   const { results } = await db
-    .prepare('SELECT tipo, creado_en FROM paquete_eventos WHERE paquete_id = ? ORDER BY id')
+    // C-FLEX-ETAPAS-INTERNACIONALES: por fecha (una etapa se puede marcar después con su fecha real).
+    .prepare(
+      'SELECT tipo, creado_en FROM paquete_eventos WHERE paquete_id = ? ORDER BY creado_en, id',
+    )
     .bind(f.id)
     .all<{ tipo: string; creado_en: string }>();
   return c.json({

@@ -411,6 +411,10 @@ export const SINONIMOS_SECCIONES: Readonly<Record<string, Palabras>> = {
     es: ['regalos', 'cupones', 'códigos de regalo', 'promociones', 'descuentos', 'bonos'],
     en: ['gifts', 'coupons', 'gift codes', 'promotions', 'discounts', 'bonuses'],
   },
+  'flex-businesses': {
+    es: ['empresas flex', 'crear empresa', 'cuenta de empresa', 'dueño de empresa', 'importadora'],
+    en: ['flex businesses', 'create company', 'business account', 'company owner', 'importer'],
+  },
   flexfinance: {
     es: ['flex', 'empresas', 'logística', 'envíos de empresas', 'recargas de empresas'],
     en: ['flex', 'businesses', 'logistics', 'business shipments', 'business top-ups'],

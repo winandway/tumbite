@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import { datosPais, nombrePais, type Idioma } from '@tumbite/compartido';
+import { datosPais, enIdiomaFlex, nombrePais, type IdiomaFlex } from '@tumbite/compartido';
 
 /**
  * C-TELEFONO-E164 (21 nov 2026): el país del celular en el registro del panel, como en las apps.
@@ -18,7 +18,7 @@ export function PaisTelefono({
 }: {
   pais: string;
   alCambiar: (pais: string) => void;
-  idioma: Idioma;
+  idioma: IdiomaFlex;
 }) {
   useEffect(() => {
     if (pais) return;
@@ -37,7 +37,11 @@ export function PaisTelefono({
     // eslint-disable-next-line react-hooks/exhaustive-deps -- solo al abrir el formulario
   }, []);
   // «Código de país»: la etiqueta no repite «Celular» (la casilla del número se busca por ese nombre).
-  const etiqueta = idioma === 'en' ? 'Country code' : 'Código de país';
+  // C-FLEX-IDIOMA-CHINO: el chino, para el acceso del panel de empresas de Divoox Flex.
+  const etiqueta = enIdiomaFlex(
+    { es: 'Código de país', en: 'Country code', zh: '国家/地区代码' },
+    idioma,
+  );
   return (
     <label className="campo">
       <span>{etiqueta}</span>
@@ -47,7 +51,12 @@ export function PaisTelefono({
         data-testid="pais-telefono"
         aria-label={etiqueta}
       >
-        <option value="">{idioma === 'en' ? 'Choose the country' : 'Elige el país'}</option>
+        <option value="">
+          {enIdiomaFlex(
+            { es: 'Elige el país', en: 'Choose the country', zh: '选择国家/地区' },
+            idioma,
+          )}
+        </option>
         {ORDEN.map((iso) => (
           <option key={iso} value={iso}>
             {bandera(iso)} {nombrePais(iso, idioma)} (+{datosPais(iso)?.prefijo})

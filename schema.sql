@@ -8631,6 +8631,87 @@ CREATE INDEX IF NOT EXISTS ambulancia_solicitudes_cliente ON ambulancia_solicitu
 CREATE INDEX IF NOT EXISTS ambulancia_solicitudes_dueno ON ambulancia_solicitudes(conductor_id, creado_en);
 CREATE INDEX IF NOT EXISTS ambulancia_solicitudes_zona ON ambulancia_solicitudes(zona_id, creado_en);
 
+-- C-FLEX-ALTA-POR-EQUIPO: el equipo de Divoox crea la empresa de un tercero y le manda al dueño una
+-- invitación por correo; el enlace (token de 32 bytes, solo su huella aquí, 7 días, un solo uso) le pone
+-- su clave y lo deja de dueño. También sirve para pasar la propiedad a otra persona (motivo 'traspaso').
+-- Tabla aparte porque `empresa_invitaciones.rol` no admite 'dueno' y su CHECK no se cambia en producción.
+CREATE TABLE IF NOT EXISTS empresa_invitaciones_dueno (
+  id TEXT PRIMARY KEY,
+  empresa_id TEXT NOT NULL REFERENCES empresas(id),
+  correo TEXT NOT NULL COLLATE NOCASE,
+  nombre TEXT NOT NULL DEFAULT '',
+  motivo TEXT NOT NULL DEFAULT 'alta' CHECK (motivo IN ('alta', 'traspaso')),
+  idioma TEXT NOT NULL DEFAULT 'es',
+  token_hash TEXT NOT NULL UNIQUE,
+  expira_en TEXT NOT NULL,
+  estado TEXT NOT NULL DEFAULT 'pendiente' CHECK (estado IN ('pendiente', 'aceptada', 'revocada')),
+  emisor_id TEXT NOT NULL REFERENCES usuarios(id),
+  aceptada_por TEXT REFERENCES usuarios(id),
+  aceptada_en TEXT,
+  revocada_en TEXT,
+  creado_en TEXT NOT NULL DEFAULT (datetime('now'))
+);
+CREATE INDEX IF NOT EXISTS empresa_invitaciones_dueno_empresa ON empresa_invitaciones_dueno(empresa_id, estado);
+
+-- C-FLEX-MANIFIESTO: la lista de carga (pre-alerta) de un embarque. 'origen' = lo que la empresa manda
+-- desde afuera (China) a un centro; 'troncal' = el traslado de un centro a otro (C-FLEX-TRONCAL). Cada
+-- paquete va en UN manifiesto abierto o en camino a la vez; al recibirlo en el destino queda su hora.
+CREATE TABLE IF NOT EXISTS flex_manifiestos (
+  id TEXT PRIMARY KEY,
+  empresa_id TEXT NOT NULL REFERENCES empresas(id),
+  tipo TEXT NOT NULL DEFAULT 'origen' CHECK (tipo IN ('origen', 'troncal')),
+  centro_origen_id TEXT REFERENCES empresa_centros(id),
+  centro_destino_id TEXT NOT NULL REFERENCES empresa_centros(id),
+  nombre TEXT NOT NULL,
+  referencia_carga TEXT NOT NULL DEFAULT '',
+  transportista TEXT NOT NULL DEFAULT '',
+  bultos INTEGER NOT NULL DEFAULT 0 CHECK (bultos >= 0),
+  estado TEXT NOT NULL DEFAULT 'abierto' CHECK (estado IN ('abierto', 'en_camino', 'recibido')),
+  enviado_en TEXT,
+  recibido_en TEXT,
+  creado_por TEXT NOT NULL,
+  creado_en TEXT NOT NULL DEFAULT (datetime('now')),
+  actualizado_en TEXT NOT NULL DEFAULT (datetime('now'))
+);
+CREATE INDEX IF NOT EXISTS flex_manifiestos_empresa ON flex_manifiestos(empresa_id, estado, creado_en);
+CREATE TABLE IF NOT EXISTS flex_manifiesto_paquetes (
+  manifiesto_id TEXT NOT NULL REFERENCES flex_manifiestos(id),
+  paquete_id TEXT NOT NULL REFERENCES paquetes(id),
+  empresa_id TEXT NOT NULL REFERENCES empresas(id),
+  bulto TEXT NOT NULL DEFAULT '',
+  recibido_en TEXT,
+  recibido_por TEXT,
+  agregado_en TEXT NOT NULL DEFAULT (datetime('now')),
+  PRIMARY KEY (manifiesto_id, paquete_id)
+);
+CREATE INDEX IF NOT EXISTS flex_manifiesto_paquetes_paquete ON flex_manifiesto_paquetes(paquete_id);
+-- Lo que se escaneó al recibir y no venía en el manifiesto (sobrante): se anota para cuadrar con el agente.
+CREATE TABLE IF NOT EXISTS flex_manifiesto_sobrantes (
+  manifiesto_id TEXT NOT NULL REFERENCES flex_manifiestos(id),
+  codigo TEXT NOT NULL,
+  paquete_id TEXT,
+  escaneado_en TEXT NOT NULL DEFAULT (datetime('now')),
+  escaneado_por TEXT,
+  PRIMARY KEY (manifiesto_id, codigo)
+);
+
+-- C-FLEX-BLOQUES-ABIERTOS: una ruta en borrador publicada como bloque abierto (como Amazon Flex). Los
+-- conductores de moto cerca del centro la ven en Driver; el primero que la toma se la queda (la toma es
+-- un UPDATE condicional sobre `estado = 'abierto'`) y la ruta pasa a «aceptada» con él.
+CREATE TABLE IF NOT EXISTS flex_bloques_abiertos (
+  ruta_id TEXT PRIMARY KEY REFERENCES rutas_flex(id),
+  empresa_id TEXT NOT NULL REFERENCES empresas(id),
+  centro_id TEXT NOT NULL REFERENCES empresa_centros(id),
+  estado TEXT NOT NULL DEFAULT 'abierto' CHECK (estado IN ('abierto', 'tomado', 'retirado')),
+  publicado_por TEXT REFERENCES usuarios(id),
+  publicado_en TEXT NOT NULL DEFAULT (datetime('now')),
+  conductor_id TEXT REFERENCES usuarios(id),
+  tomado_en TEXT,
+  clave TEXT
+);
+CREATE INDEX IF NOT EXISTS flex_bloques_abiertos_estado ON flex_bloques_abiertos(estado, centro_id);
+
+
 -- C-BONO-UNA-VEZ (2 dic 2026, Richard: «esto no debería pasar con nadie»): el «Regalo de arranque» que el
 -- equipo dio a mano antes de esta regla pasa a contar como EL bono de bienvenida del conductor, para que
 -- ningún camino (el de su ciudad ni el de todas las cuentas) le dé un segundo. Solo a quien todavía no tiene
@@ -8640,6 +8721,7 @@ UPDATE OR IGNORE cargas_saldo_conductor SET tipo = 'regalo_nuevo'
     AND NOT EXISTS (SELECT 1 FROM cargas_saldo_conductor c2
                      WHERE c2.conductor_id = cargas_saldo_conductor.conductor_id AND c2.tipo = 'regalo_nuevo');
 
+-- ═══════════════ DIVOOX FLEX · DE CHINA A TODOS LOS ESTADOS (21 dic 2026, importadora de China) ═══════════════
 -- C-EQUIPO-GERENTE-DIRECTO (30 nov 2026, orden de Richard por Gerencia): con el modelo de un solo
 -- Gerente de Zona, el equipo que nació como «línea» es el equipo del Gerente y se entra directo. Las
 -- solicitudes que hubieran quedado pendientes en esos equipos pasan a miembros. Corre en cada
