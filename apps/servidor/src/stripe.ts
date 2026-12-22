@@ -63,6 +63,51 @@ export function usarStripeLocal(url: unknown): void {
 }
 export const direccionStripe = () => baseStripe;
 
+/**
+ * C-STRIPE-SIN-AVISO-POR-VISTA-PREVIA (22 dic 2026, Gerencia): Stripe de prueba admite 16 avisos
+ * (webhooks) y cada vista previa creaba el suyo, así que se llenaba siempre. Ahora ninguna vista
+ * previa tiene aviso: trae sus eventos por la API (stripeEventosVistaPrevia.ts). Para que nunca procese
+ * los pagos de otra vista previa de la misma cuenta de prueba, todo lo que crea en Stripe lleva su
+ * nombre en `metadata[vista_previa]`. Cada vista previa es su propio Worker, así que la marca vale para
+ * todo el proceso; fuera de una vista previa nunca se pone (producción no cambia en nada).
+ */
+export const CLAVE_MARCA_STRIPE = 'vista_previa';
+let marcaVistaPrevia: string | null = null;
+export function marcarVistaPreviaStripe(nombre: string | null | undefined): void {
+  marcaVistaPrevia = nombre && nombre.startsWith('divoox-preview-') ? nombre : null;
+}
+/** Las creaciones que producen los eventos que el servidor atiende (o de las que cuelgan). */
+const CREACIONES_MARCADAS = new Set([
+  '/payment_intents',
+  '/subscriptions',
+  '/transfers',
+  '/setup_intents',
+]);
+export function conMarcaVistaPrevia(
+  ruta: string,
+  datos: Record<string, Valor>,
+  marca: string | null,
+): Record<string, Valor> {
+  if (!marca) return datos;
+  const marcado = (v: Valor): { [k: string]: Valor } => ({
+    ...(v && typeof v === 'object' && !Array.isArray(v) ? v : {}),
+    vista_previa: marca,
+  });
+  // Lo que crea una sesión de pago según su modo también lleva la marca.
+  const hijo = (v: Valor): { [k: string]: Valor } => {
+    const base = v && typeof v === 'object' && !Array.isArray(v) ? v : {};
+    return { ...base, metadata: marcado(base.metadata) };
+  };
+  if (CREACIONES_MARCADAS.has(ruta)) return { ...datos, metadata: marcado(datos.metadata) };
+  if (ruta !== '/checkout/sessions') return datos;
+  const r: Record<string, Valor> = { ...datos, metadata: marcado(datos.metadata) };
+  const modo = String(datos.mode ?? 'payment');
+  if (modo === 'payment') r.payment_intent_data = hijo(datos.payment_intent_data);
+  else if (modo === 'subscription') r.subscription_data = hijo(datos.subscription_data);
+  else if (modo === 'setup') r.setup_intent_data = hijo(datos.setup_intent_data);
+  return r;
+}
+
 export function crearStripe(secreta: string | undefined) {
   if (!secreta) return null;
   async function llamar<T>(
@@ -71,7 +116,9 @@ export function crearStripe(secreta: string | undefined) {
     datos: Record<string, Valor> = {},
     idempotencia?: string,
   ): Promise<T> {
-    const cuerpo = formulario(datos).join('&');
+    const cuerpo = formulario(
+      metodo === 'POST' ? conMarcaVistaPrevia(ruta, datos, marcaVistaPrevia) : datos,
+    ).join('&');
     const headers: Record<string, string> = {
       authorization: `Bearer ${secreta}`,
       'stripe-version': '2025-09-30.clover',

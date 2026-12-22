@@ -42,13 +42,20 @@ import {
 import {
   asociacionAndroid,
   asociacionApple,
+  esHostVistaPrevia,
   esRutaRestringida,
   redireccionPanelGerente,
 } from '@tumbite/compartido';
 import { conAbrirEnApp } from './abrirEnApp';
 import { conMedicion, rutasMedicionMeta } from './medicionMeta';
 import { type Env, revisarEnv } from './env';
-import { usarStripeLocal } from './stripe';
+import { marcarVistaPreviaStripe, usarStripeLocal } from './stripe';
+import {
+  tocaTraerEventos,
+  traeEventosPorApi,
+  traerEventosStripe,
+  vueltaEnCurso,
+} from './stripeEventosVistaPrevia';
 import { enIdiomaDePeticion, idiomaDeLaPeticion } from './mensajesEn';
 import {
   cabecerasSeguridad,
@@ -397,6 +404,41 @@ app.use('*', async (c, next) => {
 // Stripe simulado solo en la computadora del programador (ver stripe.ts). En producción no existe.
 app.use('*', async (c, next) => {
   usarStripeLocal((c.env as unknown as Record<string, unknown>).STRIPE_API_URL);
+  await next();
+});
+// C-STRIPE-SIN-AVISO-POR-VISTA-PREVIA (22 dic 2026): una vista previa no tiene aviso de Stripe propio.
+// Marca con su nombre lo que crea en Stripe y, como mucho cada 3 segundos, trae sus eventos por la API
+// y se los entrega a su propio receptor, firmados con su secreto. Fuera de una vista previa, nada.
+app.use('*', async (c, next) => {
+  const url = new URL(c.req.url);
+  if (esHostVistaPrevia(url.host)) {
+    marcarVistaPreviaStripe(c.env.VISTA_PREVIA_BASE);
+    if (traeEventosPorApi(url.host, c.env) && tocaTraerEventos()) {
+      let ctx: typeof c.executionCtx | undefined;
+      try {
+        ctx = c.executionCtx;
+      } catch {
+        ctx = undefined; // sin contexto (pruebas locales): no hay a quién encargarle la vuelta
+      }
+      if (ctx) {
+        const vuelta = traerEventosStripe(c.env, async (cuerpo, firma) =>
+          app.fetch(
+            new Request(`${url.origin}/datos/stripe/aviso`, {
+              method: 'POST',
+              headers: { 'stripe-signature': firma, 'content-type': 'application/json' },
+              body: cuerpo,
+            }),
+            c.env,
+            ctx,
+          ),
+        ).catch((e: unknown) =>
+          console.error('vista previa: no se pudieron traer los eventos de Stripe', e),
+        );
+        vueltaEnCurso(vuelta);
+        ctx.waitUntil(vuelta);
+      }
+    }
+  }
   await next();
 });
 // Una sola dirección oficial: www.tumbite.com manda a tumbite.com (Google no ve dos copias).

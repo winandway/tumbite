@@ -1317,6 +1317,7 @@ commit regenera este índice solo (C-CANDADOS-UN-ARCHIVO).
 - [C-STRIPE-AVISOS-POR-ANTIGUEDAD](docs/candados/C-STRIPE-AVISOS-POR-ANTIGUEDAD.md) · C-STRIPE-AVISOS-POR-ANTIGUEDAD (6 dic 2026) — todos los países (solo vistas previas, Stripe de prueba)
 - [C-STRIPE-AVISOS](docs/candados/C-STRIPE-AVISOS.md) · C-STRIPE-AVISOS: los avisos de Stripe se consultan y se crean desde el servidor (19 oct 2026)
 - [C-STRIPE-ES419](docs/candados/C-STRIPE-ES419.md) · C-STRIPE-ES419 (31 oct 2026) — EE. UU. (app de iPhone del cliente)
+- [C-STRIPE-SIN-AVISO-POR-VISTA-PREVIA](docs/candados/C-STRIPE-SIN-AVISO-POR-VISTA-PREVIA.md) · C-STRIPE-SIN-AVISO-POR-VISTA-PREVIA · ninguna vista previa gasta un aviso de Stripe: trae sus eventos por la API y solo procesa los suyos (22 dic 2026, sesión DevEx por orden de Gerencia) — todos los países · vistas previas por rama (producción no cambia)
 - [C-SUPER-DINERO](docs/candados/C-SUPER-DINERO.md) · C-SUPER-DINERO: el superadmin ve y resuelve el dinero que antes no tenía pantalla (18 oct 2026)
 - [C-SUPER-OPERACION](docs/candados/C-SUPER-OPERACION.md) · C-SUPER-OPERACION: soporte cancela con devolución, quita al repartidor, busca cerrados y suspende cuentas (18 oct 2026)
 - [C-SUPER-PEDIDO-RUTA](docs/candados/C-SUPER-PEDIDO-RUTA.md) · C-SUPER-PEDIDO-RUTA: la ficha del pedido abre desde las listas del superadmin (18 oct 2026)

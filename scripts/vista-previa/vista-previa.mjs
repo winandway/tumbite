@@ -31,7 +31,6 @@ import { join, resolve } from 'node:path';
 import {
   ALMACEN,
   CUENTA,
-  EVENTOS_STRIPE,
   PREFIJO,
   WORKER_CONOCIDO,
   CELDAS_VISTA_PREVIA,
@@ -249,23 +248,9 @@ async function podarAvisos(sk, propio = null, { ensayo = false } = {}) {
   return plan;
 }
 
-/**
- * El aviso (webhook) de Stripe de prueba de la vista previa: el que acredita recargas y cobros.
- * Stripe entrega su secreto solo al crearlo, así que en cada publicación se rehace (uno por rama).
- */
-async function avisoStripe(sk, nombre) {
-  await borrarAvisosStripe(sk, nombre);
-  const cuerpo = [
-    ['url', urlAvisoStripe(nombre)],
-    ['description', `Divoox vista previa ${nombre}`],
-    ['metadata[tumbite]', 'vista-previa'],
-    ...EVENTOS_STRIPE.map((e) => ['enabled_events[]', e]),
-  ];
-  const a = await stripe(sk, 'POST', '/webhook_endpoints', cuerpo);
-  if (!String(a.secret ?? '').startsWith('whsec_'))
-    throw new Error('Stripe no devolvió el secreto del aviso');
-  if (a.livemode) throw new Error('PROHIBIDO: el aviso de la vista previa quedó en modo real');
-  return a.secret;
+/** El secreto con el que la vista previa firma los eventos que ella misma trae de Stripe. */
+function secretoPropioDelReceptor() {
+  return `whsec_${randomBytes(32).toString('base64url')}`;
 }
 
 async function esperarVersion(url) {
@@ -398,10 +383,15 @@ async function abrir() {
           }
         : {}),
     };
-    if (secretos.STRIPE_SECRET_KEY)
-      // C-STRIPE-AVISOS-PODA: antes de crear el suyo, se borran los de vistas previas ya cerradas.
-      await podarAvisos(secretos.STRIPE_SECRET_KEY, nombre);
-    secretos.STRIPE_WEBHOOK_SECRET = await avisoStripe(secretos.STRIPE_SECRET_KEY, nombre);
+    if (secretos.STRIPE_SECRET_KEY) {
+      // C-STRIPE-AVISOS-PODA: se siguen borrando los avisos viejos (de antes del 22 dic), incluido el suyo.
+      await podarAvisos(secretos.STRIPE_SECRET_KEY, null);
+      await borrarAvisosStripe(secretos.STRIPE_SECRET_KEY, nombre);
+    }
+    // C-STRIPE-SIN-AVISO-POR-VISTA-PREVIA (22 dic 2026): la vista previa ya no crea aviso en Stripe (el
+    // cupo de 16 se llenaba siempre). Trae sus eventos por la API y se los entrega a su propio receptor,
+    // firmados con este secreto, que se hace aquí al azar y nunca sale de la vista previa.
+    secretos.STRIPE_WEBHOOK_SECRET = secretoPropioDelReceptor();
     writeFileSync(join(dir, 'secretos.json'), JSON.stringify(secretos));
     wrangler(
       [
