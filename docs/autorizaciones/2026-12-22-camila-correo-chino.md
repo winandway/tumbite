@@ -29,4 +29,10 @@ Revertir los commits 1cf5fb4f82 y ab0deaa110. Los correos en chino vuelven a sal
 
 ## Respuesta del dueño
 
-pendiente
+Contesta: revisor-calidad
+
+Qué gana: las respuestas en chino de Camila llegan con la frase entera, el enlace sano y el botón y el pie en chino. Los avisos internos en español que citan un mensaje en chino siguen en español.
+
+Qué puede romper: es la plantilla de todos los correos. Una dirección con letras no ASCII sin codificar se corta antes. Entre paréntesis ASCII, un texto chino pegado a la dirección y sin espacios se perdería. No encontré correos nuestros que armen ninguno de los dos casos.
+
+¿Puede esperar a la 1.0?: no — el fallo está en producción y Somos China recibiría el botón roto en cada respuesta con un enlace.
