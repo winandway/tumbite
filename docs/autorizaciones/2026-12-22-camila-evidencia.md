@@ -5,7 +5,7 @@ Tipo: normal
 Autor: Desarrollo de soporte Divoox
 Ordenó: Richard
 Cita: «Revisa qué está fallando, corrígelo y comprueba que realmente esté aprendiendo y utilizando lo aprendido para resolver nuevos casos.»
-Commit: ad2ef3476e7ddaa18f747bb6795496d8c67aa68e
+Commit: 14be1fc8f85201dc3cbf724aa7e4b677697a1293
 
 ## Qué se cambia
 
