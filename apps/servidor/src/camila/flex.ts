@@ -4,9 +4,9 @@
  *
  * Las empresas de Divoox Flex (importadoras, tiendas, empresas de envíos) le escriben a soporte por
  * correo. Camila:
- * 1. reconoce a la empresa: por la cuenta de quien escribe (miembro de una empresa) o, si escribe desde
- *    el correo de la empresa sin cuenta, por la lista `camila_correos_empresa` de `config` (un JSON
- *    `{ "correo": "Nombre de la empresa" }` que pone el equipo; ningún correo de cliente va en el código);
+ * 1. reconoce a la empresa leyendo las tablas de Flex (`empresaFlexDe`): la cuenta de quien escribe, los
+ *    correos de los miembros y el correo de la empresa. Ningún correo de cliente va en el código ni en
+ *    una lista puesta a mano;
  * 2. sabe cómo funciona Flex (este bloque va a sus instrucciones cuando la conversación es de Flex);
  * 3. contesta en el idioma del correo, también en chino (C-CAMILA-CHINO);
  * 4. lo que no puede resolver se vuelve un caso marcado «<Empresa> / Flex» para el equipo.
@@ -23,23 +23,51 @@ const TEMA_FLEX =
 
 export const esTemaFlex = (texto: string) => TEMA_FLEX.test(texto);
 
-export const CLAVE_CORREOS_EMPRESA = 'camila_correos_empresa';
+/**
+ * La columna de `empresas` con el correo de la empresa (el de avisos y soporte, que puede no ser el de
+ * ninguna cuenta: Somos China escribe desde el suyo). La pone el alta de la empresa (C-FLEX-ALTA-POR-
+ * EQUIPO). Se mira que exista antes de usarla: así esta pieza no depende del orden en que lleguen las
+ * ramas a producción.
+ */
+export const COLUMNA_CORREO_EMPRESA = 'correo';
+
+let columnaLista: boolean | null = null;
+async function hayCorreoDeEmpresa(db: D1Database): Promise<boolean> {
+  if (columnaLista !== null) return columnaLista;
+  const { results } = await db.prepare('PRAGMA table_info(empresas)').all<{ name: string }>();
+  // Solo se guarda el «sí»: si la columna llega con una publicación nueva, se vuelve a mirar.
+  const hay = results.some((c) => c.name === COLUMNA_CORREO_EMPRESA);
+  if (hay) columnaLista = true;
+  return hay;
+}
+
+/** Para las pruebas: olvida lo que se miró de la tabla. */
+export const olvidarColumnaEmpresa = () => {
+  columnaLista = null;
+};
 
 /**
- * El nombre de la empresa Flex de quien escribe, o null. Dos lecturas como mucho; no escribe nada.
- * Un fallo de la base no frena la respuesta, pero queda en el registro (nunca en silencio).
+ * El nombre de la empresa Flex de quien escribe, o null. Sale SIEMPRE de las tablas de Flex, nunca de
+ * una lista puesta a mano (Gerencia, 22 dic 2026: «así vale para Somos China y para todas las que
+ * vengan»):
+ * 1. la cuenta de quien escribe, si es miembro activo de una empresa (y es su cuenta confirmada);
+ * 2. el correo desde el que escribe, si es el de la cuenta de un miembro activo;
+ * 3. el correo desde el que escribe, si es el correo de la empresa.
+ * Solo lee (tres lecturas como mucho, por índice). Un fallo de la base no frena la respuesta, pero
+ * queda en el registro (nunca en silencio).
  */
 export async function empresaFlexDe(
   db: D1Database,
   persona: Pick<Persona, 'usuario_id' | 'correo'>,
   sinCuenta = false,
 ): Promise<string | null> {
+  const ACTIVA = `m.estado = 'activo' AND e.estado != 'cerrada'`;
   try {
     if (persona.usuario_id && !sinCuenta) {
       const f = await db
         .prepare(
           `SELECT e.nombre FROM empresa_miembros m JOIN empresas e ON e.id = m.empresa_id
-            WHERE m.usuario_id = ? AND m.estado = 'activo' AND e.estado != 'cerrada'
+            WHERE m.usuario_id = ? AND ${ACTIVA}
             ORDER BY (m.rol = 'dueno') DESC, m.desde LIMIT 1`,
         )
         .bind(persona.usuario_id)
@@ -48,16 +76,26 @@ export async function empresaFlexDe(
     }
     const correo = (persona.correo ?? '').trim().toLowerCase();
     if (!correo) return null;
-    const c = await db
-      .prepare('SELECT valor FROM config WHERE clave = ?')
-      .bind(CLAVE_CORREOS_EMPRESA)
-      .first<{ valor: string }>();
-    if (!c?.valor) return null;
-    const lista = JSON.parse(c.valor) as Record<string, unknown>;
-    for (const [k, v] of Object.entries(lista))
-      if (k.trim().toLowerCase() === correo && typeof v === 'string' && v.trim())
-        return v.trim().slice(0, 80);
-    return null;
+    const miembro = await db
+      .prepare(
+        `SELECT e.nombre FROM usuarios u
+           JOIN empresa_miembros m ON m.usuario_id = u.id
+           JOIN empresas e ON e.id = m.empresa_id
+          WHERE u.correo = ? AND ${ACTIVA}
+          ORDER BY (m.rol = 'dueno') DESC, m.desde LIMIT 1`,
+      )
+      .bind(correo)
+      .first<{ nombre: string }>();
+    if (miembro?.nombre) return miembro.nombre.slice(0, 80);
+    if (!(await hayCorreoDeEmpresa(db))) return null;
+    const empresa = await db
+      .prepare(
+        `SELECT nombre FROM empresas WHERE ${COLUMNA_CORREO_EMPRESA} = ? COLLATE NOCASE
+            AND estado != 'cerrada' ORDER BY creado_en LIMIT 1`,
+      )
+      .bind(correo)
+      .first<{ nombre: string }>();
+    return empresa?.nombre ? empresa.nombre.slice(0, 80) : null;
   } catch (e) {
     console.error('camila: no se pudo leer la empresa Flex', e);
     return null;
