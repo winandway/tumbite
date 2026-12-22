@@ -54,6 +54,7 @@ export const PARTICIPACION_SOCIO_PB = { ganancia: 200, publicidad: 100 } as cons
  */
 export const CONCEPTOS_PROMO = [
   'carga_regalo_nuevo',
+  'carga_diferencia_bienvenida',
   'carga_promocional',
   'regalo_divoox',
   'saldo_juego_ciudad',

@@ -181,7 +181,7 @@ async function alConductor(
   // moneda (Perú, en soles) no se mezcla con dólares: esa cuenta no lo recibe por esta regla.
   if (cuenta.moneda !== 'USD') return 0;
   const id = nuevoId();
-  const [ins] = await db.batch([
+  const [ins, , , , diferencia] = await db.batch([
     // Una vez en la vida (índice único de regalo_nuevo) y dentro del presupuesto, en la MISMA sentencia.
     db
       .prepare(
@@ -199,8 +199,12 @@ async function alConductor(
     ...sentenciasPasarBonoCliente(db, c.id, id),
   ]);
   if (!ins?.meta.changes) return 0;
-  await avisarSaldoRecargado(env, db, c.id, cfg.monto, 'USD', true).catch(() => undefined);
-  return cfg.monto;
+  const acreditado =
+    cfg.monto + Number((diferencia?.results?.[0] as { monto: number } | undefined)?.monto ?? 0);
+  await avisarSaldoRecargado(env, db, c.id, acreditado, 'USD', true).catch((e) =>
+    console.error('Aviso de bono', e),
+  );
+  return acreditado;
 }
 
 async function alCliente(db: D1Database, c: Cuenta, cfg: ConfigRegaloTodas): Promise<number> {

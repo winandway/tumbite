@@ -5,3 +5,11 @@
 - **Qué se hizo.** `cobroComoCliente` frena solo si el regalo de cliente ya se usó o venció. Si sigue intacto, el bono de conductor entra y, en el MISMO lote, el regalo de cliente se cierra (`sentenciasPasarBonoCliente` en `saldoLotes.ts`: movimiento «ajuste» y consumo «cierre»). Vale para los tres caminos: el regalo de la ciudad (solo o por el equipo), «para todas las cuentas» y la carga a mano. El panel muestra «recibido como cliente» cuando ya lo usó.
 - **Cómo comprobar.** `apps/servidor/src/regaloPresupuestoCiudad.test.ts` (C-BONO-PASA-A-CONDUCTOR, en rojo sin el arreglo).
 - **Qué NO tocar.** No volver a frenar el bono por el regalo de cliente intacto. No dar el bono de conductor sin cerrar el de cliente en el mismo lote: serían 10 $.
+
+### 22 dic 2026 · Traslado íntegro en todas las ciudades
+
+Al cambiar de pasajero a conductor se cerraba el regalo intacto aunque el bono de destino fuera menor. El registro del pasajero decía «Ajuste del equipo». El 22 de diciembre se revisaron 36 traslados y se compensaron los dos deficitarios con un dólar de prepago cada uno. No se retira un bono mayor.
+
+En saldoLotes.ts se exige el asiento real de la misma cuenta y moneda. El mismo lote transaccional escribe solo la diferencia positiva del cierre recién creado, con referencia única diferencia-bienvenida por carga. La diferencia ya concedida al pasajero conserva carácter promocional y se incluye al calcular el vencimiento del bono de conductor, la ficha y los avisos. Nunca cambiar el historial anterior ni descontar la diferencia del dinero propio.
+
+Prueba en regaloPresupuestoCiudad.test.ts. Antes devolvía 100 en vez de 500 centavos. Ahora entrega 500, al repetir entrega cero y al vencer descuenta una sola vez. Revisar también saldoLotes, flotaRegimen y regaloConductorVence. El commit está en el registro de emergencia de billetera del 22 de diciembre.

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { EL_VIGIA, abrirComida, escenarioVe } from './pruebas/comidaVe';
+import { sentenciaVencerRegaloConductor } from './regaloConductorVence';
 import { entregarRegaloTodas } from './regaloTodas';
 import {
   bonoBienvenidaDe,
@@ -169,6 +170,44 @@ describe('C-BONO-PASA-A-CONDUCTOR', () => {
           .first<{ restante: number }>()
       )?.restante,
     );
+
+  it('conserva el valor del regalo cuando la zona ofrece menos y no lo duplica', async () => {
+    const w = await mundo();
+    await w.encender();
+    const c = await w.conductor('Traslado Integro');
+    const db = w.e.m.DB;
+    const lote = await w.fueCliente(c.id);
+    await db
+      .prepare('UPDATE regalo_conductor_nuevo SET monto=100 WHERE zona_id=?')
+      .bind(EL_VIGIA.id)
+      .run();
+    const dar = () => darRegaloConductorNuevo(db, c.id, undefined, { manual: true });
+    expect(await dar()).toBe(500);
+    expect(await dar()).toBe(0);
+    expect(await restante(w, lote)).toBe(0);
+    expect(await saldoCliente(w, c.id)).toBe(0);
+    expect(
+      await db
+        .prepare("SELECT SUM(monto) total FROM libro WHERE cuenta_id=? AND bolsillo='prepago'")
+        .bind(c.id)
+        .first(),
+    ).toEqual({ total: 500 });
+    expect(await bonoBienvenidaDe(db, c.id)).toMatchObject({ monto: 500 });
+    await db
+      .prepare(
+        "UPDATE cargas_saldo_conductor SET vence_en=datetime('now','-1 day') WHERE conductor_id=?",
+      )
+      .bind(c.id)
+      .run();
+    await sentenciaVencerRegaloConductor(db, c.id).run();
+    await sentenciaVencerRegaloConductor(db, c.id).run();
+    expect(
+      await db
+        .prepare("SELECT SUM(monto) total FROM libro WHERE cuenta_id=? AND bolsillo='prepago'")
+        .bind(c.id)
+        .first(),
+    ).toEqual({ total: 0 });
+  });
 
   it('el regalo de arranque de la ciudad (solo o por el equipo) pasa el regalo intacto de cliente', async () => {
     const w = await mundo();
