@@ -31,10 +31,10 @@ Revertir los commits cdf4ed4ac0 y 2df88e394c. La frase vuelve a quedar con el hu
 
 ## Respuesta del dueño
 
-Contesta: pendiente
+Contesta: revisor-calidad
 
-Qué gana: pendiente
+Qué gana: cuando la dirección es parte de la frase, la persona lee la frase completa, en español, inglés y chino, y el botón sale igual. El enlace escrito y el botón ya no se llevan comillas, «<…>» ni el signo de pregunta del final.
 
-Qué puede romper: pendiente
+Qué puede romper: es la plantilla de todos los correos, no solo los de Camila. Si sale mal, una frase o un botón se verían raros o un enlace no abriría. En los correos con la dirección dentro de la frase, la dirección se ve dos veces (en la frase y en letra gris bajo el botón). El enlace de baja no cambia. No toca dinero, base ni cuentas.
 
-¿Puede esperar a la 1.0?: pendiente
+¿Puede esperar a la 1.0?: no. El botón funciona, pero hoy salen correos con la frase cortada, también a una empresa nueva que está empezando con Flex. El cambio es pequeño, tiene pruebas vistas en rojo y se revierte con sus dos commits.
