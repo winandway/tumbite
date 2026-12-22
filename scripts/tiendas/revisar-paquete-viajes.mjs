@@ -40,6 +40,8 @@ export function faltasDelPaqueteViajes(contenidos) {
   const tiene = (marca) => contenidos.some((b) => b.includes(Buffer.from(marca, 'utf8')));
   const faltas = MARCAS_PROHIBIDAS.filter(tiene).map((m) => `viaja «${m}»`);
   if (!tiene(MARCA_OBLIGATORIA)) faltas.push(`falta «${MARCA_OBLIGATORIA}»`);
+  if (tiene('one-entrada') && !tiene('one-pantalla'))
+    faltas.push('One incluye la entrada pero falta su pantalla');
   return faltas;
 }
 
@@ -60,7 +62,7 @@ export function faltasDeEntrada(entrada) {
 
 // Las compilaciones de iPhone de la app de clientes que pasaron esta revisión, por su número. Solo
 // esas se envían a App Store Connect y solo esas van a la revisión de Apple.
-export const LISTA_REVISADAS = join(homedir(), '.config', 'tumbite', 'ios-cliente-solo-viajes');
+export const LISTA_REVISADAS = join(homedir(), '.config', 'tumbite', 'ios-cliente-solo-viajes-v2');
 
 /** El número de compilación (CFBundleVersion) de un .ipa. */
 export function numeroDeCompilacion(ipa) {

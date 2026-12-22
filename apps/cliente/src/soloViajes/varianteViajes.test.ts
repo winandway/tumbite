@@ -5,6 +5,7 @@ import { describe, expect, it } from 'vitest';
 import { paginaDeViaje, rutaDeViajes } from './rutas';
 import { entornoDeVariante, varianteDe } from '../../../../scripts/tiendas/variante.mjs';
 import {
+  LISTA_REVISADAS,
   faltasDelPaqueteViajes,
   puedeIrAApple,
   revisarIpaAntesDeEnviar,
@@ -131,6 +132,7 @@ describe('C-IPHONE-SOLO-VIAJES: lo que viaja en el paquete', () => {
         'fixed-rides.tsx',
         'index.tsx',
         'notifications.tsx',
+        'one.tsx',
         'pagina.tsx',
         'ride.tsx',
         'rides.tsx',
@@ -140,6 +142,26 @@ describe('C-IPHONE-SOLO-VIAJES: lo que viaja en el paquete', () => {
       ].sort(),
     );
     expect(viajes.RAIZ_RUTAS_VIAJES).toBe('src/app-viajes');
+  });
+
+  it('exige una revisión nueva y conserva separado el registro anterior a One', () => {
+    expect(LISTA_REVISADAS.endsWith('/ios-cliente-solo-viajes-v2')).toBe(true);
+  });
+
+  it('rechaza el paquete de iPhone si incluye el botón de One sin la pantalla', () => {
+    const entrada = Buffer.from('portada-viajes one-entrada');
+    expect(faltasDelPaqueteViajes([entrada])).toEqual([
+      'One incluye la entrada pero falta su pantalla',
+    ]);
+    expect(faltasDelPaqueteViajes([entrada, Buffer.from('one-pantalla')])).toEqual([]);
+  });
+
+  it('conecta la entrada interna de One con su pantalla de Moto y Carro sin abrir enlaces externos', () => {
+    expect(CIERRE_REL).toContain('one/EntradaOne.tsx');
+    expect(codigo(join(SRC, 'one/EntradaOne.tsx'))).toContain("pathname: '/one'");
+    expect(CIERRE_REL).toContain('one/PantallaOne.tsx');
+    expect(codigo(join(SRC, 'app-viajes/one.tsx'))).toBe(codigo(join(SRC, 'app/one.tsx')));
+    expect(rutaDeViajes('/one?servicio=carro')).toBe('/');
   });
 
   it('desde esas rutas no se carga ningún módulo de comida, tiendas, Plus, regalos, referidos ni envíos', () => {

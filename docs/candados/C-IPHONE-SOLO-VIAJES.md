@@ -26,3 +26,11 @@
 - **Qué NO tocar:** no importar nada de comida, tiendas, carrito, Plus, regalos, referidos ni envíos desde `soloViajes/`, `app-viajes/` ni desde lo que ellos cargan. No decidir nada con `Platform.OS` para esconder servicios. No compilar el iPhone del cliente a mano sin la variable. No cambiar un `testID` de la lista `MARCAS_PROHIBIDAS` sin cambiarla también ahí.
 - **Cómo comprobar:** `npx vitest run --coverage=false apps/cliente/src/soloViajes` y, con un paquete armado, `node scripts/tiendas/revisar-paquete-viajes.mjs <paquete>`.
 - **Commit:** rama `fase-apple-cliente-solo-viajes`, «feat(cliente): el iPhone lleva solo viajes».
+
+### Control de la entrada a Divoox One · 22 de diciembre de 2026
+
+El botón de Moto o Carro podía mostrarse cuando el servicio estaba disponible sin que la variante de viajes incluyera la pantalla de destino. Las dos variantes ahora usan la misma RutaOne protegida por conCuenta. El acceso sigue siendo interno. No se agregan enlaces externos, no se cambia la disponibilidad por zona y no se solicita un viaje al abrir la pantalla.
+
+El verificador del paquete rechaza la combinación de one-entrada sin one-pantalla. Las revisiones previas carecen de esta comprobación. Se preserva el registro anterior y se empieza otro llamado ios-cliente-solo-viajes-v2. No copiar números entre registros. Revalidar siempre el archivo exacto. El número solo acredita el control local del paquete.
+
+La prueba de varianteViajes.test.ts debe fallar al retirar la pantalla o reutilizar el registro anterior. Comprobar en iPhone la apertura desde ambos servicios, denegar voz, usar texto, volver a pedir a mano y confirmar que sin disponibilidad del servicio sigue el formulario normal. Localizar la corrección con git log --diff-filter=A -- apps/cliente/src/app-viajes/one.tsx.
