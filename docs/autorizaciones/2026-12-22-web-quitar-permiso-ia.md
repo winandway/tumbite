@@ -1,11 +1,11 @@
-# Autorización: web · fase-merchant-quitar-permiso-ia-22dic (commit b83937abb5)
+# Autorización: web · fase-merchant-quitar-permiso-ia-22dic (commits b83937abb5 y dd2bfa7ac9)
 
 Módulo: web
 Tipo: normal
 Autor: sesión «sesión persistente y Merchant» (rama fase-merchant-quitar-permiso-ia-22dic)
 Ordenó: Gerencia
 Cita: «No esperes los celulares para el auditor: pide ya el dictamen de la 0.1.41. Que revise todo menos la confirmación del teléfono de las cuentas de revisión.» El dictamen del auditor de tiendas (22 dic 2026) pide una forma de quitar el permiso de IA dentro de la app (Apple 5.1.1(ii)) y una frase en la política.
-Commit: b83937abb5
+Commit: dd2bfa7ac9
 
 ## Qué se cambia
 
