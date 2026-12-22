@@ -69,6 +69,13 @@ describe('C-CORREO-CHINO: un correo en chino sale entero y en chino', () => {
       'es',
     );
     expect(html).toContain('Entra a tu panel y marca los paquetes.');
+    // Con texto chino pegado a la dirección dentro del paréntesis, no se pierde nada de la frase.
+    const zh = aHtml(
+      '您好，请进入面板(https://divoox.com/panel，然后打开包裹)查看您的包裹和标签，按照步骤打印每一张标签即可完成。',
+      'en',
+    );
+    expect(zh).toContain('然后打开包裹');
+    expect(zh).toContain('href="https://divoox.com/panel"');
     expect(html).toContain('href="https://divoox.com/panel/business"');
   });
 

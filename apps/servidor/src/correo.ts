@@ -799,7 +799,7 @@ export function aHtml(
       const resto = linea
         // El enlace entre paréntesis se va con sus paréntesis («（https://…）», «(https://…)»).
         .replace(/（\s*https?:\/\/[!-~]+?\s*）/g, '')
-        .replace(/\(\s*https?:\/\/[^\s()]+\s*\)/g, '')
+        .replace(/\(\s*https?:\/\/[!-'*-~]+\s*\)/g, '')
         .replace(ENLACE, '')
         // Sin el enlace no quedan paréntesis vacíos («企业面板（）中…», «el panel () abre…»).
         .replace(/（\s*）|\(\s*\)/g, '')
