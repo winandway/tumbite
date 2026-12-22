@@ -3,6 +3,7 @@ import { mundo } from '../pruebas/ayuda';
 import { conductorDeMoto } from '../pruebas/conductorMoto';
 import { olvidarPaisesDePuntos } from '../destinoEnElPais';
 import { evaluarViajeReal } from '../viajeReal';
+import { medirViajeReal } from '../regalosDivoox';
 import { CODIGO_CONFIRMAR_LEJOS, codigoPorPreferencia } from './viajeSinPin';
 import { CODIGO_PRECIO_PUNTO_REAL } from './pinMataMapa';
 
@@ -246,7 +247,8 @@ describe('C-VIAJE-SIN-PIN: el viaje de pasajeros empieza sin código', { timeout
     const e = await ciudad();
     const r = await e.paso('iniciar');
     expect(r.estado).toBe(409);
-    expect(r.datos.error).toContain('Llegué');
+    // C-INGLES-PRINCIPAL: el mensaje llega traducido («I’ve arrived») si la app pide inglés.
+    expect(r.datos.error).toMatch(/Llegué|I’ve arrived/);
     expect((await e.estado()).estado).toBe('asignado');
   });
 
@@ -283,6 +285,24 @@ describe('C-VIAJE-SIN-PIN: el viaje de pasajeros empieza sin código', { timeout
       .bind(e.c.id)
       .first<{ n: number }>();
     expect(aviso?.n).toBe(1);
+  });
+
+  it('la medida del regalo lee el aviso: sin aviso no hay motivo, con aviso «pasajero_no_abordo»', async () => {
+    const e = await ciudad();
+    expect((await e.paso('llegue')).estado).toBe(200);
+    expect((await e.paso('iniciar')).estado).toBe(200);
+    const medir = async () =>
+      (await medirViajeReal(e.m.DB, { operacionId: e.id, conductorId: e.c.id, alTerminar: false }))
+        ?.motivos ?? [];
+    expect(await medir()).not.toContain('pasajero_no_abordo');
+    const r = await e.m.llamar(
+      'POST',
+      `/datos/viajes/${e.id}/no-estoy-en-el-vehiculo`,
+      {},
+      e.cliente.token,
+    );
+    expect(r.estado).toBe(200);
+    expect(await medir()).toContain('pasajero_no_abordo');
   });
 
   it('un viaje que el pasajero reportó no se paga solo con dinero de Divoox (va a revisión)', () => {

@@ -7,6 +7,7 @@ import { alerta } from '../regalosDivoox';
 import { limiteIntentos } from '../seguridad';
 import { type Variables, base, exigir } from '../sesion';
 import { ErrorDatos, leerCuerpo } from '../validar';
+import { TEXTO_SIN_PIN } from '../viajeSinPinTextos';
 
 /**
  * C-VIAJE-SIN-PIN (21 dic 2026, orden directa de Richard; todos los países, Moto, Carro y todo viaje
@@ -34,10 +35,8 @@ export type ModoCodigoViaje = (typeof MODOS_CODIGO_VIAJE)[number];
 
 /** El 409 de «Iniciar» lejos del punto sin código: Driver pregunta si el pasajero va con él. */
 export const CODIGO_CONFIRMAR_LEJOS = 'CONFIRMAR_LEJOS';
-export const CONFIRMAR_LEJOS =
-  'Estás a más de 1 km del punto de recogida. Si tu pasajero ya va contigo, confírmalo para iniciar el viaje.';
-/** Sin código, el viaje no se salta «Llegué»: el pasajero recibe el aviso y empieza su espera. */
-export const PRIMERO_LLEGUE = 'Primero marca «Llegué» cuando estés con tu pasajero.';
+export const CONFIRMAR_LEJOS = TEXTO_SIN_PIN.confirmarLejos;
+export const PRIMERO_LLEGUE = TEXTO_SIN_PIN.primeroLlegue;
 
 /** ¿Con esta preferencia, el viaje que se pide ahora lleva código? */
 export function codigoPorPreferencia(
@@ -144,9 +143,9 @@ viajeSinPin.post('/viajes/:id/no-estoy-en-el-vehiculo', limiteIntentos(10, 60_00
     }>();
   if (!v || v.cliente_id !== u.id || v.tipo_operacion !== 'viaje_pasajero')
     throw new ErrorDatos('Ese viaje no existe.', undefined, 404);
-  if (v.estado !== 'en_curso') throw new ErrorDatos('Tu viaje todavía no empezó.', undefined, 409);
+  if (v.estado !== 'en_curso') throw new ErrorDatos(TEXTO_SIN_PIN.noEmpezo, undefined, 409);
   if (!(await noAbordoDelViaje(db, id)).puede)
-    throw new ErrorDatos('Este viaje es para otra persona.', undefined, 409);
+    throw new ErrorDatos(TEXTO_SIN_PIN.paraOtro, undefined, 409);
   const r = await db
     .prepare(
       `INSERT INTO reportes_no_abordo (operacion_id, cliente_id, conductor_id) VALUES (?, ?, ?)
