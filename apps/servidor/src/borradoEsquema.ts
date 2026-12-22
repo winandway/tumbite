@@ -198,6 +198,8 @@ export const TABLAS_QUE_SE_CONSERVAN: Record<string, MotivoConservar> = {
   tabulador_salidas: 'sin_persona',
   rutas_precio_noche: 'sin_persona',
   rutas_precio_madrugada: 'sin_persona',
+  // Autor y cancelador se consultan por ID y la cuenta se anonimiza. Mantener vigencia y auditoría.
+  tarifas_especiales: 'historial',
   tarifas_madrugada: 'sin_persona',
   tabulador_nucleo: 'sin_persona',
   tabulador_cargas: 'equipo',

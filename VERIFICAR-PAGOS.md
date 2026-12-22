@@ -1,6 +1,10 @@
-# Tumbite — Estado del circuito de pagos
+# Divoox — Estado del circuito de pagos
 
 > **Estado vigente:** el registro único es `docs/RECONCILIACION-FASE-2.md` (fallos F5–F20, puntos 1–67, compuerta del MVP y estado por país y método). Si este documento dice otra cosa, manda el registro.
+
+## 🔴 Panel de zona y Operaciones · 21 dic 2026 · C-PANEL-ZONA-SOPORTE
+
+Retiros y recargas en USD y VES sin prueba real de extremo a extremo en este cambio. Solo se probaron datos simulados, sin transferencias ni consultas de producción. Cambian la consulta de pendientes, los resúmenes y el acceso a la venta existente. No cambia la acreditación ni se autoriza pagar solicitudes. Antes de anunciar, validar con cuentas del equipo la disponibilidad, la transferencia y el comprobante, el registro único en historial, la notificación y el saldo final. Verificar aparte venta directa y pago reportado, sin duplicar el abono.
 
 ## 🔴 Bolívar Connect: cobrar y pagar en bolívares por API (C-BOLIVAR-CONNECT-SOLO-PRUEBAS, 17 dic 2026) · Venezuela · SOLO el adaptador, APAGADO, solo pruebas · probado SOLO con pruebas automáticas y un `fetch` de mentira · 🔴 NADA con dinero real · 🔴 ninguna llamada a su sandbox todavía
 
@@ -376,3 +380,9 @@ Actualizado: 12 de octubre de 2026. El formulario de tarjeta dentro del carrito 
 - Las devoluciones, los reembolsos de recargas, los ajustes de billetera de Flex, los fondos de puntos de venta y los cobros confirmados a mano por encima del umbral de su moneda (unos 100 dólares; se cambia en «Para aprobar») quedan pendientes en `aprobaciones_dinero` y no tocan Stripe ni el libro hasta que OTRA cuenta Total o Finanzas los aprueba con su contraseña (candado C-CONTROL-DUAL).
 - Bajo el umbral, el circuito es el mismo de siempre. Al aprobar se ejecuta exactamente la misma pieza (`ejecutarDual`).
 - **PROBADO (3 nov 2026, NXT-2), sitio de pruebas con Stripe en modo prueba de verdad:** corrida 41614216340 de `pruebas-rama`, `e2e/recorrido/controlDualStaging.spec.ts`. Pedido `91572c95-7f51-427f-be8b-6a50593cea2d` de la corrida (tres platos de 60,00 para recoger, total 184,99), pagado con la tarjeta de prueba (`pm_card_visa`), entregado con el PIN y capturado 184,99. Una cuenta del equipo de la corrida (perfil Total) pidió devolver 110,00 (límite USD 100,00): respuesta 202 «pendiente» y ninguna devolución hecha; la misma cuenta intentó aprobarla: 409. Otra cuenta con perfil Finanzas la aprobó con su contraseña: 200, y aprobarla otra vez: 409. Stripe hizo UN reembolso de 110,00 (`re_3UXetrLg6DPw4I7V1st4tGcj`); la conciliación de ese pedido comparó con Stripe que cada devolución es un solo reembolso por el monto exacto (comprobación nueva del diagnóstico) y el libro del día cuadra. En `acciones_equipo` quedaron quién pidió (202) y quién aprobó (perfil finanzas, 200); `aprobaciones_dinero` quedó «aprobada» con pedido_por y revisado_por distintos. La prueba se repite en cada publicación de rama. 🔴 **Nada con dinero real.**
+
+## 🔴 Tarifas especiales · 22 dic 2026 · SIN PRUEBA REAL
+
+Solo simulación local. Ningún aumento programado ni desplegado. Antes de habilitar, verificar por método, moneda y mercado la cotización, la aceptación, el cierre, el cobro, la comisión y el recibo. Confirmar que un cambio de franja exige volver a cotizar y que una carrera ya aceptada mantiene el precio. Comprobar el aviso en la app de pasajeros actualizada. Ver C-TARIFAS-ESPECIALES en CANDADOS.md.
+
+🔴 22 dic 2026 · Las altas de tarifas especiales nacionales y de zona quedan cerradas de forma independiente por defecto. Pruebas locales con datos simulados. Falta comprobar el circuito real por moneda y mercado, desde la cotización hasta el recibo y la liquidación, incluida la vuelta a la tarifa normal. No activar incrementos. Ver [control de programación](docs/candados/C-TARIFAS-ESPECIALES.md).

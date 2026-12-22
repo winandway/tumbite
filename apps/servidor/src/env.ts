@@ -292,6 +292,8 @@ export const esquemaEnv = z.object({
    * hasta que Richard confirme que los términos y la pantalla de pago lo cubren (PENDIENTES.md).
    * «Cerrar sin cobro» no depende de esta variable.
    */
+  TARIFAS_ESPECIALES_NACIONAL: z.enum(['0', '1']).optional(),
+  TARIFAS_ESPECIALES_ZONA: z.enum(['0', '1']).optional(),
   RECOBRO_TARJETA_ACTIVO: z.enum(['0', '1']).optional(),
   // Fase 2 · Tiempo real (docs/FASE-2-TIEMPO-REAL.md). Sin estas variables todo sigue como hoy:
   // las apps consultan al servidor y mandan la ubicación por la ruta actual.

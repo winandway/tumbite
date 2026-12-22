@@ -989,6 +989,8 @@ function Dentro({
       ) : vista === 'recargas' ? (
         <Recargas
           idioma={idioma}
+          alVender={yo.servicioActivo ? () => setVista('vender') : undefined}
+          alPerfil={op?.perfil?.faltan.includes('pagoMovil') ? () => setVista('perfil') : undefined}
           dinero={dinero}
           alCambiar={() => {
             setVueltaRecargas((n) => n + 1);

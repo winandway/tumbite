@@ -98,10 +98,10 @@ export const TEXTOS_TARIFAS = {
     titulo: 'Tarifas de mototaxi en {ciudad}',
     etiqueta: 'Precios fijos',
     entrada:
-      'Lo que cuesta un mototaxi de Divoox desde {centro}, por vía, de día y de noche. Son los mismos precios que cobra la app: lo que ves aquí es lo que paga el pasajero.',
+      'Lo que cuesta un mototaxi de Divoox desde {centro}, por vía, de día y de noche. Son tarifas habituales. Si hay un aumento especial, la app te muestra el porcentaje y el total antes de pedir.',
     comoFunciona: 'Cómo se cobra',
     reglas: [
-      'Es lo más que pagas por ese trayecto: si el precio por distancia sale más barato, la app te cobra el más barato.',
+      'La app compara el precio fijo con el precio por distancia y aplica el menor antes del aumento especial.',
       'Ves el precio exacto antes de pedir y no cambia durante el viaje.',
       'Pagas {pagos}, directo al conductor.',
     ],
@@ -127,10 +127,10 @@ export const TEXTOS_TARIFAS = {
     titulo: 'Moto taxi fares in {ciudad}',
     etiqueta: 'Fixed prices',
     entrada:
-      'What a Divoox moto taxi costs from {centro}, by road, by day and by night. These are the same prices the app charges: what you see here is what the rider pays.',
+      'What a Divoox moto taxi costs from {centro}, by road, by day and by night. These are standard fares. If a special fare applies, the app shows the increase and the total before you book.',
     comoFunciona: 'How you are charged',
     reglas: [
-      'It is the most you pay for that trip: if the distance-based price comes out lower, the app charges the lower one.',
+      'The app uses the lower of the fixed and distance-based fares before applying any special increase.',
       'You see the exact price before you request, and it does not change during the ride.',
       'You pay {pagos}, straight to your driver.',
     ],

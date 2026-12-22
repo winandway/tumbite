@@ -1219,11 +1219,15 @@ export function CajaOperador({ idioma, pagoMovil }: { idioma: Idioma; pagoMovil:
       <h2>{titulo}</h2>
       <dl className="agente-op-datos">
         <div>
-          <dt>{t.vendido}</dt>
+          <dt>
+            {t.vendido} ({s.ventas})
+          </dt>
           <dd>{dinero(s.vendido)}</dd>
         </div>
         <div>
-          <dt>{t.pagado}</dt>
+          <dt>
+            {t.pagado} ({s.pagos})
+          </dt>
           <dd>{dinero(s.pagado)}</dd>
         </div>
         {pagoMovil || s.retiros > 0 ? (
@@ -1238,6 +1242,11 @@ export function CajaOperador({ idioma, pagoMovil }: { idioma: Idioma; pagoMovil:
   return (
     <section data-testid="agente-caja-operador">
       <h1>{t.cajaTitulo}</h1>
+      <p className="pista">
+        {idioma === 'en'
+          ? 'Pending requests are not payments. Your cash can be zero even with open requests. Sales show collections, payments show what you paid out and your weekly share is separate.'
+          : 'Las solicitudes pendientes todavía no son pagos. Tu caja puede estar en cero aunque haya retiros pendientes. El saldo vendido muestra lo cobrado, las ganancias pagadas muestran lo entregado y tu parte semanal se calcula por separado.'}
+      </p>
       <div className="agente-tarjetas">
         <div className="agente-tarjeta" data-testid="agente-op-caja-en-mano">
           <span>{t.efectivoMano}</span>

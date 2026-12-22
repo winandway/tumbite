@@ -34,7 +34,7 @@ import {
  *   va al modelo y queda para una persona del equipo (con un aviso fijo, sin datos); con permiso, su
  *   tope de gasto. Su respuesta sale por WhatsApp como mensaje de sesión, solo dentro de la ventana de
  *   24 horas (camila/canales.ts). El equipo responde desde el panel, con la misma ventana.
- * - Foto, audio, video o documento: se anota «mandó una foto», etc. NO se descarga nada.
+ * - Foto, audio, video o documento: se anota «mandó una foto», etc. el equipo autorizado puede abrirlo bajo demanda.
  * - «BAJA», «STOP», «no más»: baja de los avisos de registro (rezagados_bajas, la misma baja del
  *   correo; el WhatsApp «te falta» la respeta). Se le confirma por el mismo canal, sin IA.
  * - Idempotente por el id del mensaje de Meta (whatsapp_entrantes): un reintento no duplica nada.
@@ -86,6 +86,10 @@ type MensajeMeta = {
   from?: string;
   type?: string;
   text?: { body?: string };
+  audio?: { id?: string };
+  video?: { id?: string };
+  reaction?: { emoji?: string };
+  location?: { latitude?: number; longitude?: number };
   button?: { text?: string };
   interactive?: { button_reply?: { title?: string }; list_reply?: { title?: string } };
   // C-CAMILA-DOCUMENTOS: el id del archivo (solo se baja si Camila pidió esa foto).
@@ -102,6 +106,29 @@ function textoDe(m: MensajeMeta, idioma: 'es' | 'en'): string {
   if (m.type === 'button') return (m.button?.text ?? '').trim();
   if (m.type === 'interactive')
     return (m.interactive?.button_reply?.title ?? m.interactive?.list_reply?.title ?? '').trim();
+  if (m.type === 'reaction') {
+    const emoji = m.reaction?.emoji?.slice(0, 32);
+    return emoji
+      ? (idioma === 'es' ? 'Reacción · ' : 'Reaction · ') + emoji
+      : idioma === 'es'
+        ? 'Quitó una reacción'
+        : 'Removed a reaction';
+  }
+  if (m.type === 'location') {
+    const lat = m.location?.latitude,
+      lon = m.location?.longitude;
+    if (
+      typeof lat === 'number' &&
+      typeof lon === 'number' &&
+      Math.abs(lat) <= 90 &&
+      Math.abs(lon) <= 180
+    )
+      return MEDIO.location![idioma] + ' ' + lat + ', ' + lon;
+  }
+  if (m.type === 'contacts')
+    return idioma === 'es'
+      ? 'Envió un contacto. Pide los datos necesarios por escrito.'
+      : 'Sent a contact. Ask for the details in writing.';
   const medio = Object.hasOwn(MEDIO, m.type ?? '') ? MEDIO[m.type ?? ''] : undefined;
   return (medio ?? OTRO)[idioma];
 }
@@ -359,7 +386,17 @@ async function uno(env: Env, db: D1Database, m: MensajeMeta): Promise<ResultadoE
         ).catch(() => undefined);
       return { wamid, resultado: 'atendido', persona: persona.id };
     }
+    // Solo soporte. Las imágenes solicitadas para verificación ya salieron por turnoDeFoto.
+    const tipo = m.type;
+    const idArchivo =
+      tipo === 'audio' || tipo === 'video' || tipo === 'image' || tipo === 'document'
+        ? m[tipo]?.id
+        : undefined;
     await recibirMensaje(env, db, persona, 'whatsapp', texto, {
+      medioWa:
+        tipo && idArchivo && /^[A-Za-z0-9_-]{1,80}$/.test(idArchivo)
+          ? { tipo, id: idArchivo }
+          : undefined,
       // Un número sin cuenta se atiende como visitante: sin herramientas ni datos de cuenta.
       sinCuenta: !persona.usuario_id,
     });

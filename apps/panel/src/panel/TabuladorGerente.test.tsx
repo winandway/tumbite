@@ -86,6 +86,7 @@ describe('C-TABULADOR-SERVIDOR · panel', () => {
     servidor();
     render(<TabuladorGerente idioma="es" />);
     expect(await screen.findByText(/desde Alta Vista/)).toBeTruthy();
+    expect(await screen.findByText('Tarifas especiales')).toBeTruthy();
     const tabla = await screen.findByTestId('tabulador-sectores');
     expect(tabla.textContent).toContain('Castillito');
     expect(tabla.textContent).toMatch(/2[.,]00/);
@@ -312,6 +313,7 @@ it('Fleet Partner autorizado ve los recorridos sin controles de gerencia', async
   servidor([{ ...ZONA, fleetPartner: true }]);
   render(<TabuladorGerente idioma="es" />);
   expect(await screen.findByText('Fleet Partner')).toBeTruthy();
+  expect(screen.queryByText('Tarifas especiales')).toBeNull();
   expect(await screen.findByText('Guardar precio')).toBeTruthy();
   expect(screen.queryByTestId('tabulador-promo-sin-comision')).toBeNull();
   expect(screen.queryByText(/Todavía no eres/)).toBeNull();

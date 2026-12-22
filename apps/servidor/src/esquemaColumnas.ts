@@ -3951,6 +3951,11 @@ export const COLUMNAS_DEL_ESQUEMA: Record<string, readonly string[]> = {
     "reportado_en",
     "creado_en"
   ],
+  "soporte_medios_wa": [
+    "mensaje_id",
+    "tipo",
+    "media_id"
+  ],
   "camila_casos": [
     "id",
     "persona_id",
@@ -5632,5 +5637,18 @@ export const COLUMNAS_DEL_ESQUEMA: Record<string, readonly string[]> = {
     "conductor_id",
     "tomado_en",
     "clave"
+  ],
+  "tarifas_especiales": [
+    "id",
+    "zona",
+    "pais",
+    "nacional",
+    "porcentaje",
+    "inicio",
+    "fin",
+    "autor",
+    "creada",
+    "cancelada",
+    "cancelo"
   ]
 };

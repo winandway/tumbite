@@ -21,6 +21,7 @@ describe('servidor', () => {
     expect(res.status).toBe(503);
     const cuerpo = (await res.json()) as { piezas: Record<string, string> };
     expect(cuerpo.piezas.base).toBe('error');
+    expect(cuerpo.piezas.tarifasEspeciales).toBe('error');
   });
 
   it('la salud se pone en rojo si una variable está mal puesta', async () => {
