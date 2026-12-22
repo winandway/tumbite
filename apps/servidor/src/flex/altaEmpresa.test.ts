@@ -285,3 +285,91 @@ describe('Flex · el equipo crea la empresa de un tercero (C-FLEX-ALTA-POR-EQUIP
     ]);
   });
 });
+
+/**
+ * C-FLEX-DUENO-CUENTA-EXISTENTE (22 dic 2026, Richard por Gerencia): el dueño de la empresa puede ser
+ * una cuenta que ya existe en Divoox. El equipo la busca (sin ver sus datos completos) y la elige; el
+ * servidor toma su nombre y su correo de la cuenta. La persona acepta con su sesión de siempre, sin
+ * clave nueva. El correo de la empresa queda aparte y nunca toca la cuenta.
+ */
+describe('Flex · el dueño es una cuenta que ya existe (C-FLEX-DUENO-CUENTA-EXISTENTE)', () => {
+  const altaConCuenta = (cuentaId: string, correoEmpresa = 'avisos@importadora.example.com') => ({
+    ...alta('no-se-usa@importadora.example.com'),
+    empresa: { ...alta('x@x.com').empresa, numeroFiscal: '' },
+    correoEmpresa,
+    dueno: { cuentaId },
+  });
+
+  it('el equipo la encuentra por correo, celular o nombre, enmascarada; nadie más busca', async () => {
+    const m = mundo(ENV);
+    const persona = await registrar(m, 'jose.cuenta@ejemplo.com', 'José Prueba Martínez');
+    const admin = await m.cuenta('admin');
+    const cliente = await m.cuenta('cliente');
+    const ruta = `${ADMIN}/cuentas?q=`;
+    expect(
+      (await m.llamar('GET', `${ruta}jose.cuenta@ejemplo.com`, undefined, cliente.token)).estado,
+    ).toBe(403);
+    for (const q of ['jose.cuenta@ejemplo.com', 'JOSÉ PRUEBA']) {
+      const r = await m.llamar('GET', `${ruta}${encodeURIComponent(q)}`, undefined, admin.token);
+      expect(r.estado).toBe(200);
+      const c = r.datos.cuentas.find((x: { id: string }) => x.id === persona.id);
+      expect(c).toBeTruthy();
+      expect(c.nombre).toBe('José Prueba Martínez');
+      expect(c.correo).not.toContain('jose.cuenta');
+      expect(JSON.stringify(r.datos)).not.toContain('jose.cuenta@');
+    }
+    // Una búsqueda muy corta no lista a nadie.
+    const corta = await m.llamar('GET', `${ruta}jo`, undefined, admin.token);
+    expect(corta.datos.cuentas).toEqual([]);
+  });
+
+  it('crea la empresa con esa cuenta: la invitación va al correo de SU cuenta y la acepta con su sesión', async () => {
+    const m = mundo(ENV);
+    const persona = await registrar(m, 'jose.cuenta@ejemplo.com', 'José Prueba Martínez');
+    const admin = await m.cuenta('admin');
+    const r = await m.llamar('POST', ADMIN, altaConCuenta(persona.id), admin.token);
+    expect(r.estado).toBe(201);
+    // La respuesta no trae el correo de la cuenta.
+    expect(JSON.stringify(r.datos)).not.toContain('jose.cuenta@');
+    // El enlace llega al buzón de su cuenta, no al correo de la empresa.
+    const token = tokenDe('jose.cuenta@ejemplo.com');
+    expect(token.length).toBeGreaterThan(30);
+    expect(correos.some((x) => x.para === 'avisos@importadora.example.com')).toBe(false);
+    const id = r.datos.empresa.id as string;
+    // El correo de la empresa queda guardado en la empresa, no en la cuenta.
+    const e = await m.DB.prepare('SELECT correo_contacto FROM empresas WHERE id = ?')
+      .bind(id)
+      .first<{ correo_contacto: string }>();
+    expect(e?.correo_contacto).toBe('avisos@importadora.example.com');
+    const u = await m.DB.prepare('SELECT correo FROM usuarios WHERE id = ?')
+      .bind(persona.id)
+      .first<{ correo: string }>();
+    expect(u?.correo).toBe('jose.cuenta@ejemplo.com');
+    // Acepta con su sesión de siempre y queda de dueño.
+    const ok = await m.llamar(
+      'POST',
+      `${BASE}/invitacion-dueno/${token}/aceptar`,
+      {},
+      persona.token,
+    );
+    expect(ok.estado).toBe(200);
+    const dueno = await m.DB.prepare(
+      "SELECT rol FROM empresa_miembros WHERE empresa_id = ? AND usuario_id = ? AND estado = 'activo'",
+    )
+      .bind(id, persona.id)
+      .first<{ rol: string }>();
+    expect(dueno?.rol).toBe('dueno');
+  });
+
+  it('una cuenta que no existe o está apagada no se puede elegir', async () => {
+    const m = mundo(ENV);
+    const admin = await m.cuenta('admin');
+    const r = await m.llamar('POST', ADMIN, altaConCuenta('no-existe-123456'), admin.token);
+    expect(r.estado).toBe(404);
+    const persona = await registrar(m, 'apagada@ejemplo.com', 'Cuenta Apagada');
+    await m.DB.prepare('UPDATE usuarios SET activo = 0 WHERE id = ?').bind(persona.id).run();
+    const r2 = await m.llamar('POST', ADMIN, altaConCuenta(persona.id), admin.token);
+    expect(r2.estado).toBe(409);
+    expect(correos.filter((x) => x.texto.includes('/owner/'))).toEqual([]);
+  });
+});

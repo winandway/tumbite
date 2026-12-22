@@ -585,6 +585,7 @@ commit regenera este índice solo (C-CANDADOS-UN-ARCHIVO).
 - [C-FLEX-CUENTA-EMPRESA](docs/candados/C-FLEX-CUENTA-EMPRESA.md) · C-FLEX-CUENTA-EMPRESA y C-FLEX-REGISTRO-UNICO — la empresa de logística entra y se registra bien (1 nov 2026, todos los países)
 - [C-FLEX-DESLIZAR-SCROLL](docs/candados/C-FLEX-DESLIZAR-SCROLL.md) · C-FLEX-DESLIZAR-SCROLL, C-FLEX-AVISO-AL-DAR, C-FLEX-TERMINAR-A-LA-VISTA, C-FLEX-SIN-DEVOLUCIONES, C-FLEX-RUTA-EN-INICIO (31 oct 2026) — todos los países
 - [C-FLEX-DEVOLUCIONES](docs/candados/C-FLEX-DEVOLUCIONES.md) · C-FLEX-DEVOLUCIONES · La devolución se completa solo con la recepción del centro
+- [C-FLEX-DUENO-CUENTA-EXISTENTE](docs/candados/C-FLEX-DUENO-CUENTA-EXISTENTE.md) · C-FLEX-DUENO-CUENTA-EXISTENTE · El dueño de una empresa Flex puede ser una cuenta que ya existe en Divoox, sin clave nueva y sin copiar sus datos (22 dic 2026, Richard por Gerencia) — todos los países · servidor y panel del superadmin
 - [C-FLEX-ENCUENTRO](docs/candados/C-FLEX-ENCUENTRO.md) · C-FLEX-ENCUENTRO (31 oct 2026, LG2, pedido de Richard) — todos los países
 - [C-FLEX-ENTREGA](docs/candados/C-FLEX-ENTREGA.md) · C-FLEX-ENTREGA · Sin las pruebas exigidas no hay entrega
 - [C-FLEX-ESCANEO-PARADA](docs/candados/C-FLEX-ESCANEO-PARADA.md) · C-FLEX-ESCANEO-PARADA y C-FLEX-PARADA-ACTUAL (31 oct 2026, como Amazon Flex) — todos los países
