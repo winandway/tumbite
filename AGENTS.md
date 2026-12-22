@@ -1,3 +1,5 @@
+> **A main nadie empuja directo, tampoco las ramas `codex/*`.** La rama verde se entrega a Trenes (sesión de Claude) y entra en el tren. Un empuje directo durante una verificación obliga a repetirla. Regla de Richard del 9 dic 2026 (trenes).
+
 # Tumbite
 
 Marketplace de reparto de comida tipo DoorDash. Arranca en Miami. Empresa: Windoce LLC.
