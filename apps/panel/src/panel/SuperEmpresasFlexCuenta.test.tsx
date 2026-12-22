@@ -10,6 +10,39 @@ const llamadas: { metodo: string; ruta: string; cuerpo?: unknown }[] = [];
 vi.mock('./api', () => ({
   pedir: vi.fn(async (metodo: string, ruta: string) => {
     llamadas.push({ metodo, ruta });
+    if (ruta.endsWith('/admin/flex/empresas/e-ficha'))
+      return {
+        empresa: {
+          id: 'e-ficha',
+          nombre: 'Empresa Uno',
+          pais: 'VE',
+          estado: 'activa',
+          correoEmpresa: '',
+        },
+        centros: [
+          {
+            id: 'c1',
+            nombre: 'Centro Uno',
+            direccion: 'Zona',
+            ciudad: 'Ciudad Uno',
+            estado: 'activo',
+          },
+        ],
+        miembros: [],
+        invitaciones: [
+          {
+            id: 'i1',
+            correo: 'ana@ejemplo.com',
+            nombre: 'Ana Ejemplo',
+            motivo: 'alta',
+            estado: 'pendiente',
+            cuentaExiste: true,
+            venceEn: '2099-01-01 00:00:00',
+            aceptadaEn: null,
+            creadoEn: '2026-12-22 19:00:00',
+          },
+        ],
+      };
     if (ruta.includes('/cuentas?q='))
       return {
         cuentas: [
@@ -40,7 +73,7 @@ vi.mock('../sitio/CampoDireccion', () => ({
   ),
 }));
 
-import { SuperEmpresasFlex } from './SuperEmpresasFlex';
+import { FichaEmpresaFlex, SuperEmpresasFlex } from './SuperEmpresasFlex';
 
 afterEach(() => {
   cleanup();
@@ -78,5 +111,14 @@ describe('C-FLEX-DUENO-CUENTA-EXISTENTE: elegir una cuenta de Divoox como dueño
     const post = llamadas.find((l) => l.metodo === 'POST')?.cuerpo as Record<string, unknown>;
     expect(post.dueno).toEqual({ cuentaId: 'u-123456' });
     expect(post.correoEmpresa).toBe('avisos@empresa-uno.example.com');
+  });
+});
+
+describe('C-FLEX-DUENO-CUENTA-EXISTENTE: la invitación pendiente dice la verdad sobre la cuenta', () => {
+  it('con una cuenta que ya existe dice «Empresa nueva · Ya tiene cuenta en Divoox», nunca «Cuenta nueva»', async () => {
+    render(<FichaEmpresaFlex base="/panel/x" id="e-ficha" idioma="es" />);
+    const tarjeta = await screen.findByTestId('invitacion-pendiente');
+    expect(tarjeta).toHaveTextContent('Empresa nueva · Ya tiene cuenta en Divoox · Pendiente');
+    expect(document.body).not.toHaveTextContent('Cuenta nueva');
   });
 });

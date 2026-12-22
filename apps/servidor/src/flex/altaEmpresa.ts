@@ -364,8 +364,11 @@ flexAltaAdmin.get(`${ADMIN}/:eid`, async (c) => {
       .all<Record<string, unknown>>(),
     db
       .prepare(
-        `SELECT id, correo, nombre, motivo, estado, expira_en, aceptada_en, creado_en
-         FROM empresa_invitaciones_dueno WHERE empresa_id = ? ORDER BY creado_en DESC LIMIT 20`,
+        // C-FLEX-DUENO-CUENTA-EXISTENTE: si el correo invitado ya tiene cuenta en Divoox (la ficha no
+        // dice «cuenta nueva» de quien ya la tiene; al aceptar entra con su sesión de siempre).
+        `SELECT i.id, i.correo, i.nombre, i.motivo, i.estado, i.expira_en, i.aceptada_en, i.creado_en,
+                EXISTS (SELECT 1 FROM usuarios u WHERE u.correo = i.correo COLLATE NOCASE) AS cuenta_existe
+         FROM empresa_invitaciones_dueno i WHERE i.empresa_id = ? ORDER BY i.creado_en DESC LIMIT 20`,
       )
       .bind(e.id)
       .all<Record<string, unknown>>(),
@@ -386,6 +389,7 @@ flexAltaAdmin.get(`${ADMIN}/:eid`, async (c) => {
       correo: i.correo,
       nombre: i.nombre,
       motivo: i.motivo,
+      cuentaExiste: Boolean(i.cuenta_existe),
       estado:
         i.estado === 'pendiente' && vencida({ expira_en: String(i.expira_en) })
           ? 'vencida'
