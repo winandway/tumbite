@@ -1,6 +1,5 @@
-import { existsSync } from 'node:fs';
-import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { capturaExiste } from './capturasAlmacenPruebas';
 import { DOCS } from './guias';
 import { CAPTURAS_MISMA_RUTA, GUIA_MISMA_RUTA, MISMA_RUTA_PUBLICADA } from './mismaRuta';
 
@@ -9,7 +8,6 @@ import { CAPTURAS_MISMA_RUTA, GUIA_MISMA_RUTA, MISMA_RUTA_PUBLICADA } from './mi
  * en los dos idiomas, sin nada interno, y se publica en Docs exactamente cuando sus capturas reales
  * existen (ninguna guía sin capturas; ninguna captura tomada sin su guía publicada).
  */
-const PUBLICO = join(__dirname, '..', '..', '..', 'public');
 
 describe('C-MISMA-RUTA: la guía pública', () => {
   it('está completa en español e inglés, con los mismos pasos, capturas y preguntas', () => {
@@ -33,7 +31,7 @@ describe('C-MISMA-RUTA: la guía pública', () => {
 
   it('se publica en Docs si y solo si sus capturas reales existen', () => {
     const existen = (['es', 'en'] as const).every((i) =>
-      (GUIA_MISMA_RUTA[i].capturas ?? []).every((c) => existsSync(join(PUBLICO, c.src))),
+      (GUIA_MISMA_RUTA[i].capturas ?? []).every((c) => capturaExiste(c.src)),
     );
     expect(MISMA_RUTA_PUBLICADA, 'cambia MISMA_RUTA_PUBLICADA al tomar las capturas').toBe(existen);
     const publicada = DOCS.es

@@ -1,6 +1,5 @@
-import { existsSync } from 'node:fs';
-import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { capturaExiste } from './capturasAlmacenPruebas';
 import { DOCS } from './guias';
 import { GUIAS_AGUINALDO } from './aguinaldo';
 
@@ -9,7 +8,6 @@ import { GUIAS_AGUINALDO } from './aguinaldo';
  * guías de «El Aguinaldo Divoox» (cliente y conductor) están completas en los dos idiomas, con sus
  * capturas reales, sin nada interno ni ciudades, nunca dicen «saldo» ni «socio», y están publicadas.
  */
-const PUBLICO = join(__dirname, '..', '..', '..', 'public');
 
 describe('C-PROMO-CONDUCTOR-FUNDADOR: las guías públicas de El Aguinaldo Divoox', () => {
   it('están completas en español e inglés, con capturas reales y sin nada prohibido', () => {
@@ -25,7 +23,7 @@ describe('C-PROMO-CONDUCTOR-FUNDADOR: las guías públicas de El Aguinaldo Divoo
         expect(g.capturas?.length).toBeGreaterThan(0);
         for (const c of g.capturas ?? []) {
           expect(c.src).toContain(`-${idioma}.webp`);
-          expect(existsSync(join(PUBLICO, c.src)), c.src).toBe(true);
+          expect(capturaExiste(c.src), c.src).toBe(true);
         }
         for (const q of g.preguntas ?? []) expect(q).toMatch(/\?$/);
         const texto = JSON.stringify(g).toLowerCase();

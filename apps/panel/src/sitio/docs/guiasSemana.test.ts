@@ -1,6 +1,7 @@
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { capturaExiste } from './capturasAlmacenPruebas';
 import type { Guia } from './guias';
 import { DOCS } from './guias';
 import { GUIAS_CARRO } from './carro';
@@ -74,7 +75,7 @@ describe('C-DOCS-SEMANA: guías nuevas publicadas con capturas reales', () => {
         for (const c of g.capturas ?? []) {
           expect(c.src).toMatch(/^\/docs\/recorrido-[a-z0-9-]+\.webp$/);
           expect(c.src.endsWith(`-${idioma}.webp`), c.src).toBe(true);
-          expect(existsSync(join(PUBLICO, c.src)), c.src).toBe(true);
+          expect(capturaExiste(c.src), c.src).toBe(true);
           expect(c.alt.length).toBeGreaterThan(10);
         }
       }

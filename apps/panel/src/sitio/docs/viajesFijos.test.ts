@@ -1,6 +1,5 @@
-import { existsSync } from 'node:fs';
-import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { capturaExiste } from './capturasAlmacenPruebas';
 import { DOCS } from './guias';
 import { CAPTURAS_VIAJES_FIJOS, GUIAS_VIAJES_FIJOS, VIAJES_FIJOS_PUBLICADA } from './viajesFijos';
 
@@ -9,7 +8,6 @@ import { CAPTURAS_VIAJES_FIJOS, GUIAS_VIAJES_FIJOS, VIAJES_FIJOS_PUBLICADA } fro
  * están completas en los dos idiomas, sin nada interno, y se publican en Docs exactamente cuando sus
  * capturas reales existen (ninguna guía sin capturas; ninguna captura sin su guía publicada).
  */
-const PUBLICO = join(__dirname, '..', '..', '..', 'public');
 const CLAVES = ['confianza', 'fijos', 'conductor'] as const;
 
 describe('C-VIAJES-FIJOS: las guías públicas', () => {
@@ -52,7 +50,7 @@ describe('C-VIAJES-FIJOS: las guías públicas', () => {
   it('se publican en Docs si y solo si sus capturas reales existen', () => {
     const existen = (['es', 'en'] as const).every((i) =>
       CLAVES.every((k) =>
-        (GUIAS_VIAJES_FIJOS[i][k].capturas ?? []).every((c) => existsSync(join(PUBLICO, c.src))),
+        (GUIAS_VIAJES_FIJOS[i][k].capturas ?? []).every((c) => capturaExiste(c.src)),
       ),
     );
     expect(VIAJES_FIJOS_PUBLICADA, 'cambia VIAJES_FIJOS_PUBLICADA al tomar las capturas').toBe(

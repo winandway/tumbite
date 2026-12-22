@@ -1,6 +1,5 @@
-import { existsSync } from 'node:fs';
-import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { capturaExiste } from './capturasAlmacenPruebas';
 import { DOCS } from './guias';
 import { CAPTURAS_MOTOCARRO, GUIAS_MOTOCARRO, MOTOCARRO_PUBLICADA } from './motocarro';
 
@@ -9,7 +8,6 @@ import { CAPTURAS_MOTOCARRO, GUIAS_MOTOCARRO, MOTOCARRO_PUBLICADA } from './moto
  * están completas en los dos idiomas, cada captura en su idioma, sin nada interno, y se publican en
  * Docs exactamente cuando sus capturas reales existen (ninguna guía sin capturas).
  */
-const PUBLICO = join(__dirname, '..', '..', '..', 'public');
 const PARTES = ['cliente', 'conductor'] as const;
 
 describe('C-MOTOCARRO: las guías públicas', () => {
@@ -48,7 +46,7 @@ describe('C-MOTOCARRO: las guías públicas', () => {
   it('se publican en Docs si y solo si sus capturas existen', () => {
     const existen = (['es', 'en'] as const).every((i) =>
       PARTES.every((p) =>
-        (GUIAS_MOTOCARRO[i][p].capturas ?? []).every((c) => existsSync(join(PUBLICO, c.src))),
+        (GUIAS_MOTOCARRO[i][p].capturas ?? []).every((c) => capturaExiste(c.src)),
       ),
     );
     expect(CAPTURAS_MOTOCARRO.length).toBeGreaterThan(0);
