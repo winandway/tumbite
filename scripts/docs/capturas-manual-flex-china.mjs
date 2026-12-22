@@ -274,18 +274,8 @@ try {
       }
     };
 
-    // 01 · La página que abre el dueño desde su correo.
-    const sinSesion = await contexto(null);
-    const d = await sinSesion.newPage();
-    vigilar(d);
-    await paso('01-invitacion', async () => {
-      await d.goto(`${PANEL}/panel/business/owner/${enlace}`);
-      await d.locator('input[type="email"]').first().waitFor({ timeout: 30_000 });
-      await foto(d, '01-invitacion');
-    });
-    await sinSesion.close();
-
-    // El dueño crea su cuenta con ese correo y acepta (lo mismo que hace en esa página).
+    // El dueño ya tiene su cuenta de Divoox de siempre (Gerencia, 22 dic 2026: entra con ella, sin clave
+    // nueva): la cuenta existe ANTES de abrir la invitación, y la página le pide «Entrar».
     const claveDueno = `Manual-${randomBytes(5).toString('hex')}`;
     let dueno = await pedir('POST', '/datos/cuentas/registro', {
       nombre: T.dueno.nombre,
@@ -303,6 +293,17 @@ try {
         clave: DATOS.clave,
       });
     }
+    // 01 · La página que abre el dueño desde su correo: entrar con su cuenta y aceptar la empresa.
+    const sinSesion = await contexto(null);
+    const d = await sinSesion.newPage();
+    vigilar(d);
+    await paso('01-invitacion', async () => {
+      await d.goto(`${PANEL}/panel/business/owner/${enlace}`);
+      await d.locator('input[type="email"]').first().waitFor({ timeout: 30_000 });
+      await foto(d, '01-invitacion');
+    });
+    await sinSesion.close();
+
     const token = dueno.token;
     await pedir('POST', `${FLEX}/invitacion-dueno/${enlace}/aceptar`, {}, token).catch((e) => {
       if (!/409|404|410/.test(String(e))) throw e;
