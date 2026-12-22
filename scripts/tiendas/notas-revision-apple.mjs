@@ -3,27 +3,25 @@
 // público, cómo entrar y usar lo principal (con las cuentas de cada tipo), servicios externos,
 // diferencias por región, y si el rubro está regulado. Este guion escribe esas notas en las tres
 // versiones. Las claves de las cuentas del revisor se leen de ~/.config/tumbite/revisores-tiendas
-// (nunca van en el repositorio). Uso: node scripts/tiendas/notas-revision-apple.mjs <cliente|repartidor|restaurante>   (--medir: solo cuenta
+// (nunca van en el repositorio). C-NOTAS-APPLE-SIN-CLAVES (22 dic 2026): el texto de las notas lleva
+// solo el correo; la clave de la cuenta principal va en los campos de acceso de Apple
+// (demoAccountName / demoAccountPassword) y el guion se niega a escribir una nota con una clave. Uso: node scripts/tiendas/notas-revision-apple.mjs <cliente|repartidor|restaurante>   (--medir: solo cuenta
 // los caracteres de cada nota, sin escribir nada en Apple)
 import fs from 'node:fs';
 import os from 'node:os';
 import { join } from 'node:path';
 import { asc } from './asc.mjs';
+import { clavesEnTexto, leerCuentasRevision } from './notasApple.mjs';
 
-const cuentas = Object.fromEntries(
-  fs
-    .readFileSync(join(os.homedir(), '.config', 'tumbite', 'revisores-tiendas'), 'utf8')
-    .split('\n')
-    .filter((l) => l && !l.startsWith('#'))
-    .map((l) => l.split('\t'))
-    .map(([correo, clave, rol]) => [rol, `${correo} / ${clave}`]),
+const cuentas = leerCuentasRevision(
+  fs.readFileSync(join(os.homedir(), '.config', 'tumbite', 'revisores-tiendas'), 'utf8'),
 );
+/** Solo el correo de la cuenta: la clave nunca va en el texto. */
+const correo = (rol) => cuentas.get(rol)?.correo ?? '[ACCOUNT PENDING]';
+const EN_ACCESO = 'password in Sign-In Information';
 
 const comun = `
-DEMO ACCOUNTS (one per app; all three are confirmed and work in production):
-- Customer app (Divoox): ${cuentas.cliente}
-- Driver app (Divoox Driver): ${cuentas.repartidor}
-- Restaurant app (Divoox Merchant): ${cuentas.restaurante}
+DEMO ACCOUNT: ${correo('restaurante')} (${EN_ACCESO}). These notes never include passwords.
 
 EXTERNAL SERVICES: Stripe (card payments and driver payouts), Google Maps Platform (address suggestions and maps on Android), Apple Maps (maps on iPhone), Expo push notification service (order updates), Cloudflare Turnstile (bot protection on sign-in), Checkr (driver background checks in the United States, only when the driver starts it). Our own servers host the accounts, orders and data. The app does not use any AI service to deliver its core features.
 
@@ -46,7 +44,7 @@ const notas = {
   // viajes y cómo se paga de verdad un viaje en Venezuela. No se ejecuta sin su APTO.
   6829108108: `PURPOSE AND AUDIENCE: Divoox is a ride app for adults. People request a motorcycle taxi ride (Moto) or a car ride (Car) with an independent driver, see the price before requesting, and follow the driver on the map. The iOS build includes ride services only (Moto and Car).
 
-DEMO ACCOUNT: ${cuentas.cliente}. It was created through the normal sign-up and has no special settings; every account sees the same app.
+DEMO ACCOUNT: ${correo('cliente')} (${EN_ACCESO}). It was created through the normal sign-up and has no special settings; every account sees the same app.
 
 HOW TO USE IT: 1) Sign in with the demo account (or create your own). 2) Home shows Moto and Car; tap either one. 3) Rides currently operate in cities in Venezuela. From other locations the ride screen says we do not serve that address yet, exactly as it would for any user there. To see the full flow, tap the pickup field, type "Valencia, Venezuela" and choose a suggestion, then type any destination in Valencia: the app shows the route, the price and the payment methods. 4) Please do not tap "Request": rides are live and a real driver would be dispatched. Everything before that button can be reviewed. 5) "Rides" lists past and recurring rides, "Wallet" shows the Divoox balance and promotional credit, and "Account" has saved cards, help, settings and account deletion.
 
@@ -72,8 +70,8 @@ Support: go@windoce.com. Developer: Windoce LLC`,
   6829108327: `PURPOSE AND AUDIENCE: Divoox Driver is for independent drivers (adults with a vehicle) who take delivery orders and rides from the Divoox marketplace and earn money on their own schedule. It is the driver side of the Divoox customer app, with a different purpose and audience.
 
 DEMO ACCOUNTS (both work in production from any location):
-1) Standard driver account, ${cuentas.repartidor}: slide "Slide to go online" all the way to the right (a tap does not connect), accept the practice delivery and complete it with the photo and the slide. Profile > "Your documents" shows the standard document upload.
-2) Driver account #2, ${cuentas.repartidor2 ?? '[ACCOUNT 2 PENDING]'}: it belongs to a region that gives new drivers a grace period to upload documents, so it shows the new onboarding below. Everything new in this build can be reviewed with these two accounts.
+1) Standard driver account, ${correo('repartidor')} (${EN_ACCESO}): slide "Slide to go online" all the way to the right (a tap does not connect), accept the practice delivery and complete it with the photo and the slide. Profile > "Your documents" shows the standard document upload.
+2) Driver account #2, ${correo('repartidor2')} (password sent in the App Review thread): it belongs to a region that gives new drivers a grace period to upload documents, so it shows the new onboarding below. Everything new in this build can be reviewed with these two accounts.
 
 NEW IN THIS BUILD
 a) Document assistant with grace period (account #2: home card "Your documents" or Profile > "Your documents"). One screen per photo (ID front and back, license front and back, insurance, face) with a frame guide. All verification photos are taken LIVE with the in-app camera; the app never offers the photo library or files for them and the server rejects any photo not marked as taken by the camera. This is by design: the document must be the real one and the face the real person. If camera access is denied the screen explains how to turn it on, and "Save and continue later" leaves the assistant at any step. After the minimum required photos the driver sees "You can start working" and has a number of days to upload the rest; reminders arrive by push notification and email.
@@ -103,6 +101,12 @@ ${comun}`,
 // Se escribe SOLO la app que se nombra (11 dic 2026, auditor de tiendas): antes el guion escribía las
 // tres de una vez y un envío del cliente pisaba las notas de Driver y de Merchant. Sin nombre, nada.
 const IDS = { cliente: '6829108108', repartidor: '6829108327', restaurante: '6829108322' };
+// La cuenta que va en los campos de acceso de Apple, por app (su clave nunca toca el texto).
+const ROL_DE_APP = new Map([
+  ['6829108108', 'cliente'],
+  ['6829108327', 'repartidor'],
+  ['6829108322', 'restaurante'],
+]);
 const pedidas = process.argv.slice(2).filter((a) => !a.startsWith('--'));
 const desconocida = pedidas.find((a) => !Object.keys(IDS).includes(a));
 if (desconocida || !pedidas.length) {
@@ -117,6 +121,13 @@ const elegidas = Object.entries(notas).filter(([id]) =>
   pedidas.some((a) => new Map(Object.entries(IDS)).get(a) === id),
 );
 
+// C-NOTAS-APPLE-SIN-CLAVES: ninguna nota sale con una clave escrita, ni siquiera al medir.
+for (const [app, texto] of elegidas) {
+  const conClave = clavesEnTexto(texto, cuentas);
+  if (conClave.length)
+    throw new Error(`Las notas de ${app} llevan escrita la clave de: ${conClave.join(', ')}`);
+}
+
 // --medir: solo dice cuántos caracteres tiene cada nota (tope de Apple: 4000). NO escribe nada en Apple.
 if (process.argv.includes('--medir')) {
   for (const [app, texto] of elegidas) console.log(`${app}: ${texto.length} caracteres`);
@@ -130,8 +141,20 @@ for (const [app, texto] of elegidas) {
     `/v1/apps/${app}/appStoreVersions?limit=1&include=appStoreReviewDetail`,
   );
   const det = v.included?.[0];
+  const principal = cuentas.get(ROL_DE_APP.get(app));
+  if (!principal?.clave)
+    throw new Error(`Falta la cuenta de revisión de ${app} en revisores-tiendas`);
   await asc('PATCH', `/v1/appStoreReviewDetails/${det.id}`, {
-    data: { type: 'appStoreReviewDetails', id: det.id, attributes: { notes: texto } },
+    data: {
+      type: 'appStoreReviewDetails',
+      id: det.id,
+      attributes: {
+        notes: texto,
+        demoAccountRequired: true,
+        demoAccountName: principal.correo,
+        demoAccountPassword: principal.clave,
+      },
+    },
   });
   console.log(`${app}: notas puestas (${texto.length} caracteres)`);
 }

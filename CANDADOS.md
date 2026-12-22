@@ -888,6 +888,7 @@ commit regenera este índice solo (C-CANDADOS-UN-ARCHIVO).
 - [C-NO-SHOW-EN-EL-PUNTO](docs/candados/C-NO-SHOW-EN-EL-PUNTO.md) · C-NO-SHOW-EN-EL-PUNTO · «no se presentó» solo desde el punto de recogida (7 dic 2026) — todos los países
 - [C-NOMBRE-CON-MARCA](docs/candados/C-NOMBRE-CON-MARCA.md) · C-NOMBRE-CON-MARCA · El equipo firma «Soporte Divoox», nunca «Soporte Tumbite» (Richard, 25 nov 2026) — todos los países · servidor
 - [C-NOTA-PLATO](docs/candados/C-NOTA-PLATO.md) · C-NOTA-PLATO (30 oct 2026) — todos los países
+- [C-NOTAS-APPLE-SIN-CLAVES](docs/candados/C-NOTAS-APPLE-SIN-CLAVES.md) · C-NOTAS-APPLE-SIN-CLAVES · ninguna clave escrita en las notas para el revisor de Apple (22 dic 2026, auditor de tiendas, por orden de Gerencia) — todos los países · guion de notas de Apple de Divoox, Driver y Merchant
 - [C-NOTAS-CULPA](docs/candados/C-NOTAS-CULPA.md) · C-NOTAS-CULPA: las malas notas por culpa del restaurante no cuentan al repartidor (F18, 18 oct 2026)
 - [C-NOVEDADES-UN-ARCHIVO](docs/candados/C-NOVEDADES-UN-ARCHIVO.md) · C-NOVEDADES-UN-ARCHIVO · una novedad para conductores por archivo y su índice generado (16 dic 2026, sesión DevEx por orden de Gerencia: contrapropuesta CI/CD, fase 1 punto c) — todos los países · servidor y trenes
 - [C-NUNCA-EN-BLANCO](docs/candados/C-NUNCA-EN-BLANCO.md) · C-NUNCA-EN-BLANCO y C-PUNTO-EXACTO (16 nov 2026) — todos los países
