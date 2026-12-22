@@ -25,7 +25,7 @@ Revertir el commit por el tren (unos minutos); la guía desaparece de Docs.
 
 ## Respuesta del dueño
 
-Contesta:
-Qué gana:
-Qué puede romper:
-¿Puede esperar a la 1.0?:
+Contesta: revisor-calidad
+Qué gana: Guía pública con capturas reales por idioma (Valencia en español, Novi en inglés) y letras servidas desde nuestro dominio, para que la importadora en China vea bien el panel.
+Qué puede romper: Una captura que no cargue o ejemplos en idioma equivocado; revisé las seis capturas y sus medidas (existen), el texto en ambos idiomas y las pruebas de Docs y de letras pasan. No toca dinero ni datos.
+¿Puede esperar a la 1.0?: No: la regla de Docs exige guía con capturas para lo que ve un tercero y la entrega es mañana por orden de Richard.

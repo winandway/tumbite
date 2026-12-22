@@ -25,7 +25,7 @@ Revertir el commit por el tren (unos minutos). Las rutas del servidor siguen y n
 
 ## Respuesta del dueño
 
-Contesta:
-Qué gana:
-Qué puede romper:
-¿Puede esperar a la 1.0?:
+Contesta: revisor-calidad
+Qué gana: El equipo puede crear la cuenta de la importadora desde el menú del superadmin y la empresa arma sus manifiestos; sin esto la entrega de mañana no se puede hacer.
+Qué puede romper: Solo un ícono y un lugar en el menú de personas; si fallara, la entrada saldría sin ícono o en otro grupo, sin tocar permisos, datos ni dinero. Revisé el diff (siete líneas) y las pruebas de enlaces del superadmin pasan.
+¿Puede esperar a la 1.0?: No: es la entrega ordenada por Richard para mañana y el cambio es mínimo.
