@@ -24,7 +24,7 @@
     "codigosCupo": "ok",
     "whatsappPago": "ok",
     "whatsappEntrante": "ok",
-    "whatsappFalta": "atrasado",
+    "whatsappFalta": "ok",
     "dinero": "ok",
     "retiros": "ok",
     "esperaPuntos": "ok",
@@ -32,7 +32,7 @@
     "retirosPagoMovil": "ok",
     "connect": "ok",
     "servicios": "ok",
-    "aprobadosNoElegibles": "ok",
+    "aprobadosNoElegibles": "error",
     "tarifas": "ok",
     "viajes": "ok",
     "reservasColgadas": "ok",
@@ -48,14 +48,14 @@
     "transiciones": "ok",
     "libro": "ok",
     "regalos": "ok",
-    "saldo_clientes": "espera",
+    "saldo_clientes": "ok",
     "camila": "ok",
     "divooxOne": "ok",
     "verificacion_ia": "ok",
     "correoEntrante": "ok",
     "disputas": "ok",
     "errores": "ok",
-    "bandeja": "ok",
+    "bandeja": "pendiente",
     "cobros": "ok",
     "autorizaciones": "ok",
     "billeteras": "ok",
@@ -66,5 +66,5 @@
     "capacidad": "ok",
     "respaldo": "ok"
   },
-  "medido": "2026-12-17T06:14:56.588505+00:00"
+  "medido": "2026-12-22T03:57:34.067728+00:00"
 }
