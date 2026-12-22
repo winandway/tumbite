@@ -21,6 +21,10 @@ const REVISADOS: Record<string, { marca: string; porque: string }[]> = {
   'operacionesBienvenida.ts': [{ marca: 'slice(-7)', porque: 'los últimos siete dígitos' }],
   'panicoZona.ts': [{ marca: 'slice(-8)', porque: 'los últimos ocho dígitos' }],
   'flex/ubicacion.ts': [{ marca: 'slice(-7)', porque: 'los últimos siete dígitos' }],
+  'flexComprador/contexto.ts': [
+    { marca: 'slice(-7)', porque: 'los últimos siete dígitos' },
+    { marca: 'substr(?2, -7)', porque: 'los últimos siete dígitos, cortados en la consulta' },
+  ],
   'rutas/agentes.ts': [{ marca: 'slice(-7)', porque: 'los últimos siete dígitos' }],
   'whatsapp.ts': [{ marca: 'ERROR_META_PAGO', porque: 'un código fijo de seis letras' }],
   'rutas/diagnostico.ts': [

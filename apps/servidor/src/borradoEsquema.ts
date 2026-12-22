@@ -72,6 +72,7 @@ export const TABLAS_QUE_SE_CONSERVAN: Record<string, MotivoConservar> = {
   // C-MOVER-RECOGIDA: cada llamada del viaje (quién llamó, cuándo y en qué estado), por número
   // interno y sin teléfonos ni audio.
   llamadas_viaje: 'historial',
+  flex_llamadas: 'historial',
   // C-PIN-CON-SALIDA: los códigos que no coincidieron y la confirmación del pasajero (sin datos de contacto).
   intentos_codigo_viaje: 'historial',
   abordajes_confirmados: 'historial',

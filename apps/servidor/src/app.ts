@@ -165,6 +165,7 @@ import { saludDisputas } from './disputas';
 import { internacional } from './rutas/internacional';
 import { favoritos } from './rutas/favoritos';
 import { flex } from './flex';
+import { flexComprador } from './flexComprador';
 import { cupones } from './rutas/cupones';
 import { regalosDivoox } from './rutas/regalosDivoox';
 import { saldoConductores } from './rutas/saldoConductores';
@@ -1677,6 +1678,8 @@ app.route('/datos', cambioFoto);
 app.route('/datos', fotos);
 app.route('/', media);
 app.route('/datos', respaldo);
+// C-FLEX-COMPRADOR: el comprador del paquete en la app Divoox (y su conductor en Driver).
+app.route('/datos/v1/flex/comprador', flexComprador);
 app.route('/datos/v1/flex', flex);
 app.route('/datos', finanzasAdmin);
 app.route('/datos', comidaQuienPaga);

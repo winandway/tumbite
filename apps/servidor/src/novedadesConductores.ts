@@ -5,6 +5,7 @@
 import type { NovedadConductores } from './novedades/tipo';
 import novedad_2026_12_21_viaje_sin_pin from './novedades/novedad-2026-12-21-viaje-sin-pin';
 import novedad_2026_12_21_sesion_y_clave from './novedades/novedad-2026-12-21-sesion-y-clave';
+import novedad_2026_12_21_flex_chat_cliente from './novedades/novedad-2026-12-21-flex-chat-cliente';
 import novedad_2026_12_18_trabaja_en_otro_estado from './novedades/novedad-2026-12-18-trabaja-en-otro-estado';
 import novedad_2026_12_18_prueba_timbre from './novedades/novedad-2026-12-18-prueba-timbre';
 import novedad_2026_12_17_viajes_cerca from './novedades/novedad-2026-12-17-viajes-cerca';
@@ -43,6 +44,7 @@ export type { NovedadConductores } from './novedades/tipo';
 export const NOVEDADES_CONDUCTORES: readonly NovedadConductores[] = [
   novedad_2026_12_21_viaje_sin_pin,
   novedad_2026_12_21_sesion_y_clave,
+  novedad_2026_12_21_flex_chat_cliente,
   novedad_2026_12_18_trabaja_en_otro_estado,
   novedad_2026_12_18_prueba_timbre,
   novedad_2026_12_17_viajes_cerca,

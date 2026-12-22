@@ -3075,6 +3075,29 @@ export const COLUMNAS_DEL_ESQUEMA: Record<string, readonly string[]> = {
     "codigo",
     "creado_en"
   ],
+  "flex_mensajes": [
+    "id",
+    "envio_id",
+    "ruta_id",
+    "de_usuario_id",
+    "de_rol",
+    "texto",
+    "creado_en"
+  ],
+  "flex_mensajes_vistos": [
+    "envio_id",
+    "usuario_id",
+    "hasta"
+  ],
+  "flex_llamadas": [
+    "id",
+    "envio_id",
+    "ruta_id",
+    "de_usuario_id",
+    "de_rol",
+    "estado",
+    "creado_en"
+  ],
   "codigos_telefono": [
     "usuario_id",
     "telefono",
