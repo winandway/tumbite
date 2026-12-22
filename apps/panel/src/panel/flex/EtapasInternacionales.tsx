@@ -9,6 +9,7 @@ import {
   useBorrador,
 } from '@tumbite/compartido';
 import { api, crear } from '../api';
+import { BotonCamara } from '../camara';
 import { BASE_FLEX, type Contexto, mensajeDe } from './PanelEmpresa';
 
 /**
@@ -394,14 +395,22 @@ export function FotoProducto({
           {aviso}
         </p>
       )}
-      <button
-        type="button"
-        className="boton secundario"
-        disabled={trabajando}
-        onClick={() => archivo.current?.click()}
-      >
-        {trabajando ? t.subiendo : t.subirFoto}
-      </button>
+      <div className="flex-acciones">
+        <button
+          type="button"
+          className="boton secundario"
+          disabled={trabajando}
+          onClick={() => archivo.current?.click()}
+        >
+          {trabajando ? t.subiendo : t.subirFoto}
+        </button>
+        <BotonCamara
+          idioma={ctx.idioma}
+          deshabilitado={trabajando}
+          alTomar={(f) => void subir(f)}
+          alFallar={setError}
+        />
+      </div>
     </div>
   );
 }
