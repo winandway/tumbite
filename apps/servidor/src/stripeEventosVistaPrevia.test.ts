@@ -225,6 +225,36 @@ describe('C-STRIPE-SIN-AVISO-POR-VISTA-PREVIA: la vuelta trae, filtra, firma y e
     expect(db.config.get('stripe_eventos_desde')).toBe(String(AHORA - 100));
   });
 
+  it('si no se puede saber de quién es (corte de red), la marca no avanza y se repite', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (u: string) => {
+        if (u.includes('/v1/events'))
+          return new Response(
+            JSON.stringify({
+              data: [evento('evt_c', AHORA - 5, { object: 'charge', payment_intent: 'pi_caido' })],
+              has_more: false,
+            }),
+            { status: 200 },
+          );
+        throw new Error('sin red');
+      }),
+    );
+    const db = baseFalsa(String(AHORA - 100));
+    const r = await traerEventosStripe(
+      {
+        DB: db as never,
+        VISTA_PREVIA_BASE: YO,
+        STRIPE_SECRET_KEY: 'sk_test_x',
+        STRIPE_WEBHOOK_SECRET: SECRETO,
+      },
+      async () => new Response('{}'),
+      AHORA,
+    );
+    expect(r.ajenos).toBe(0);
+    expect(db.config.get('stripe_eventos_desde')).toBe(String(AHORA - 100));
+  });
+
   it('un evento en modo real frena la vuelta', async () => {
     stripeFalso([
       { ...evento('evt_x', AHORA, { metadata: { vista_previa: YO } }), livemode: true },

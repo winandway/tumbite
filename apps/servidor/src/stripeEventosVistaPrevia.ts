@@ -1,7 +1,7 @@
 import { esHostVistaPrevia } from '@tumbite/compartido';
 import type { Env } from './env';
 import { EVENTOS_PRINCIPAL } from './rutas/stripeAvisos';
-import { type Stripe, crearStripe } from './stripe';
+import { ErrorStripe, type Stripe, crearStripe } from './stripe';
 
 /**
  * C-STRIPE-SIN-AVISO-POR-VISTA-PREVIA (22 dic 2026, Gerencia) — todos los países, solo vistas previas.
@@ -81,7 +81,12 @@ export async function duenoDelEvento(
     if (typeof id !== 'string' || !id) continue;
     const llave = `${ruta}${id}`;
     if (!cache.has(llave)) {
-      const padre = await stripe.get<Record<string, unknown>>(llave).catch(() => null);
+      // Solo un «no existe» cuenta como sin marca. Un corte de red o un error de Stripe se lanza: la
+      // vuelta no avanza y el evento se repite en la siguiente (nunca se pierde por una duda).
+      const padre = await stripe.get<Record<string, unknown>>(llave).catch((e: unknown) => {
+        if (e instanceof ErrorStripe && e.estado === 404) return null;
+        throw e;
+      });
       cache.set(llave, marcaDe(padre));
     }
     const marca = cache.get(llave);
@@ -160,7 +165,15 @@ export async function traerEventosStripe(
   for (const e of eventos) {
     if (e.livemode)
       throw new Error('PROHIBIDO: un evento de Stripe en modo real en una vista previa');
-    if ((await duenoDelEvento(e, stripe, cache)) !== propio) {
+    let dueno: string | null;
+    try {
+      dueno = await duenoDelEvento(e, stripe, cache);
+    } catch (error) {
+      console.error(`vista previa: no se supo de quién es ${e.id}; se repite`, error);
+      marca = Math.min(marca, e.created);
+      break;
+    }
+    if (dueno !== propio) {
       ajenos++;
       marca = Math.max(marca, e.created);
       continue;
@@ -185,25 +198,25 @@ export async function traerEventosStripe(
   return { leidos: eventos.length, entregados, ajenos, desde: marca };
 }
 
+// C-SIN-PROMESA-COMPARTIDA: nada de promesas guardadas entre peticiones; solo una marca y una hora.
 let ultimaVuelta = 0;
-let enCurso: Promise<unknown> | null = null;
+let enCurso = false;
 
 /** Para el middleware: una vuelta como mucho cada ESPERA_EVENTOS_MS y nunca dos a la vez. */
 export function tocaTraerEventos(ahoraMs = Date.now()): boolean {
   if (enCurso || ahoraMs - ultimaVuelta < ESPERA_EVENTOS_MS) return false;
   ultimaVuelta = ahoraMs;
+  enCurso = true;
   return true;
 }
 
-export function vueltaEnCurso(p: Promise<unknown> | null): void {
-  enCurso = p;
-  void p?.finally(() => {
-    if (enCurso === p) enCurso = null;
-  });
+/** La vuelta terminó (bien o mal): la siguiente ya puede empezar. */
+export function vueltaTerminada(): void {
+  enCurso = false;
 }
 
 /** Solo para pruebas. */
 export function reiniciarEventosVistaPrevia(): void {
   ultimaVuelta = 0;
-  enCurso = null;
+  enCurso = false;
 }

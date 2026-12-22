@@ -54,7 +54,7 @@ import {
   tocaTraerEventos,
   traeEventosPorApi,
   traerEventosStripe,
-  vueltaEnCurso,
+  vueltaTerminada,
 } from './stripeEventosVistaPrevia';
 import { enIdiomaDePeticion, idiomaDeLaPeticion } from './mensajesEn';
 import {
@@ -431,12 +431,13 @@ app.use('*', async (c, next) => {
             c.env,
             ctx,
           ),
-        ).catch((e: unknown) =>
-          console.error('vista previa: no se pudieron traer los eventos de Stripe', e),
-        );
-        vueltaEnCurso(vuelta);
+        )
+          .catch((e: unknown) =>
+            console.error('vista previa: no se pudieron traer los eventos de Stripe', e),
+          )
+          .finally(vueltaTerminada);
         ctx.waitUntil(vuelta);
-      }
+      } else vueltaTerminada();
     }
   }
   await next();
