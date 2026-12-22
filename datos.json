@@ -1,0 +1,1899 @@
+{
+  "actualizado": "2026-12-22 19:25",
+  "version": "fe71f3f",
+  "ahora": "Flex para empresas en vivo. Se crea la empresa del primer cliente de importación y salen Driver y Divoox a Google.",
+  "proximo": "Camila responde siempre en el idioma del último mensaje y Merchant pide permiso antes de leer fotos con IA: van en el tren siguiente.",
+  "esperando": [
+    {
+      "prioridad": "alta",
+      "titulo": "Autorizar que Soporte confirme el celular de las dos cuentas de revisión de Divoox Merchant",
+      "para": "Todos los países, Merchant",
+      "destraba": "Con la versión nueva, el revisor de Google tiene que confirmar el WhatsApp antes de entrar, y no le puede llegar el código. Soporte confirma a mano el celular de esas dos cuentas nuestras (la de restaurante y la de tienda), como hace con cualquier persona a la que no le llega el SMS. Con eso se compila y se sube Merchant a Google Play.",
+      "hecho": false,
+      "numero": 50,
+      "id": "merchant-revision-celular"
+    },
+    {
+      "prioridad": "media",
+      "titulo": "Decidir si Driver muestra las flechas de giro dentro de la app",
+      "para": "Todos los países, Driver",
+      "destraba": "Las flechas de giro ya están construidas y apagadas: las condiciones de Google Maps no permiten navegación giro a giro con sus mapas normales. Encenderlas pide contratar el servicio de navegación de Google, que tiene costo por viaje. Mientras tanto, el botón «Navegar» abre Google Maps o Waze.",
+      "hecho": false,
+      "numero": 49,
+      "id": "flechas-de-giro-en-driver"
+    },
+    {
+      "prioridad": "media",
+      "titulo": "Dar la luz verde para rehacer la pantalla del viaje de Driver como la de Uber (mapa a pantalla completa)",
+      "para": "Todos los países, Driver",
+      "destraba": "Arreglar los 20 fallos de pantalla y de mapa del documento de comparación; hoy sigue vigente la orden de no tocar código",
+      "hecho": true,
+      "numero": 48,
+      "id": "luz-verde-pantalla-del-viaje"
+    },
+    {
+      "prioridad": "alta",
+      "titulo": "Pedirle al Gerente de Valencia que conecte carros hoy (solo hay 4 disponibles)",
+      "para": "Valencia, Carro",
+      "destraba": "Que los pedidos de carro reciban oferta en el lanzamiento",
+      "hecho": false,
+      "numero": 47,
+      "id": "gerente-valencia-carros"
+    },
+    {
+      "prioridad": "alta",
+      "titulo": "Registrarte en Driver con la cuenta de conductor de prueba para el video de Apple (el resto lo hago yo)",
+      "para": "Apple, Driver iPhone",
+      "destraba": "Grabar el video que pide Apple y mandar Driver a revisión",
+      "hecho": false,
+      "numero": 46,
+      "id": "cuenta-prueba-driver-novi"
+    },
+    {
+      "id": "bono-quitar-corte",
+      "numero": 45,
+      "prioridad": "alta",
+      "titulo": "Quitar la fecha de corte de la bienvenida de clientes",
+      "para": "Solo el dueño puede hacerlo. Recarga el panel de operaciones y entra a Configuración, luego «Regalos automáticos de Saldo Divoox», luego «Corte de la bienvenida de clientes». En «Motivo del cambio» escribe: orden de Richard 9 dic. Toca «Quitar la fecha» en la primera fila. No toques la segunda (el vencimiento del saldo).",
+      "destraba": "Que los clientes nuevos vuelvan a recibir el saldo de bienvenida, dentro del cupo de cada ciudad. Hasta entonces no lo reciben.",
+      "hecho": false
+    },
+    {
+      "id": "recargar-sms-masivo",
+      "numero": 44,
+      "prioridad": "alta",
+      "titulo": "Recargar saldo en SMS Masivo Venezuela",
+      "para": "Entra a tu cuenta de SMS Masivo Venezuela y recarga saldo. Desde el 3 de diciembre los mensajes de texto de respaldo no salen («saldo insuficiente»): quien no tiene WhatsApp en ese número no recibe el código para confirmar su celular. Avísame al recargar y compruebo que vuelvan a salir.",
+      "destraba": "Que las personas sin WhatsApp reciban el código por mensaje de texto y confirmen su celular.",
+      "hecho": false
+    },
+    {
+      "id": "play-merchant-fotos",
+      "prioridad": "alta",
+      "titulo": "Google Play: declarar «Fotos» en Seguridad de los datos de Divoox Merchant",
+      "para": "En la consola de Google Play, Divoox Merchant, Seguridad de los datos: agregar Fotos y videos → Fotos, recopiladas, no compartidas, necesarias, para Funciones de la app (las fotos de productos y de listas de precios que lee «Leer la foto»). Guardar. Con eso el auditor puede dar el visto bueno a la versión veinticuatro de Merchant.",
+      "hecho": true
+    },
+    {
+      "id": "play-datos-ubicacion-fraude",
+      "prioridad": "alta",
+      "titulo": "Google Play: marcar «Prevención de fraudes, seguridad y cumplimiento» en la ubicación de las apps de clientes y de conductores",
+      "para": "En la consola de Google Play, Seguridad de los datos. App de clientes: en Ubicación precisa (y, recomendado, también en Ubicación aproximada) se suma la finalidad «Prevención de fraudes, seguridad y cumplimiento»; sigue opcional y no compartida. App de conductores: en Ubicación precisa se suma esa misma finalidad; lo demás ya está bien. Se guarda y se envía. De paso, mirar en Resumen de publicación que no haya «Cambios en revisión». La app de restaurantes no necesita nada.",
+      "destraba": "La subida a producción de la versión 56 de clientes y la 63 de conductores, que ya tienen el visto bueno condicionado del auditor de tiendas.",
+      "numero": 34
+    },
+    {
+      "id": "alta-stripe-pizzeria-novi",
+      "prioridad": "alta",
+      "titulo": "Completar el alta de cobros de Pizzería Novi en Stripe y pagar un pedido de 1 dólar",
+      "para": "Stripe Connect ya está encendido. La cuenta de cobros del restaurante de prueba espera sus datos: tipo de negocio, cuenta bancaria y aceptar los términos. Eso solo lo puedes escribir tú, en el enlace que te pasamos. Después, un pedido de 1 dólar en Pizzería Novi con tu tarjeta.",
+      "destraba": "La primera prueba real de punta a punta: cobro, transferencia al restaurante y retiro a su banco. Hasta entonces los retiros no se anuncian.",
+      "numero": 1
+    },
+    {
+      "id": "encender-cupon-vigia",
+      "prioridad": "alta",
+      "titulo": "Encender el cupón VIGIA cuando quieras arrancar los regalos",
+      "para": "El cupón de regalos de El Vigía y Tucaní está creado con 100 dólares de presupuesto y apagado. Se enciende en Superadmin, menú Dinero, Regalos Divoox, botón Encender. Al agotarse el presupuesto se apaga solo.",
+      "destraba": "Que los primeros usuarios viajen gratis (hasta 1,50 dólares) y prueben la app.",
+      "numero": 2
+    },
+    {
+      "id": "agente-divoox-datos",
+      "prioridad": "alta",
+      "titulo": "Dime quién es el Gerente de Zona de cada ciudad que vende saldo",
+      "para": "Primero se le nombra Gerente de Zona en el panel. Después, en Superadmin, menú Dinero, «Gerentes de Zona: saldo», se le nombra para vender saldo desde su cuenta. Entra con su celular, un código por WhatsApp y su PIN: no hace falta correo ni contraseña.",
+      "destraba": "Que el Gerente de Zona entre a su panel y pueda pagar ganancias en efectivo y vender saldo.",
+      "numero": 31
+    },
+    {
+      "id": "agente-divoox-moneda",
+      "prioridad": "alta",
+      "titulo": "Decide en qué paga el Gerente de Zona: dólares enteros o bolívares a la tasa del día",
+      "para": "En dólares solo se entregan billetes enteros y los centavos se quedan en la billetera del conductor. En bolívares se entrega el monto exacto a la tasa del día, que queda fija al pedir el código. Se elige al encender la ciudad en Superadmin, Dinero, «Gerentes de Zona: saldo», Ciudades. Los topes de arranque quedaron así: mínimo 5 dólares por cobro, hasta 200 por conductor al día, y para el Gerente de Zona hasta 100 por pago y 500 al día. Se cambian ahí mismo.",
+      "destraba": "Encender «Cobrar en efectivo» para los conductores de la ciudad del piloto.",
+      "numero": 32
+    },
+    {
+      "id": "agente-divoox-fondo",
+      "prioridad": "alta",
+      "titulo": "Transfiérele el fondo al Gerente de Zona y anótalo en su ficha",
+      "para": "Cuando le transfieras, entra a Superadmin, Dinero, «Gerentes de Zona: saldo», abre su ficha y en «Anotar un movimiento» elige «Le transferí fondo», con el monto y la referencia de la transferencia. Sin fondo su panel no deja pagar. Te llega un correo cuando le quede poco.",
+      "destraba": "Que el Gerente de Zona pueda pagarles a los conductores.",
+      "numero": 33
+    },
+    {
+      "id": "equipo-jehova-jireh",
+      "prioridad": "alta",
+      "titulo": "Crear el primer equipo de conductores de El Vigía y encender los referidos",
+      "para": "Hace falta que el Gerente de Zona de El Vigía se registre en Divoox Driver y nos diga su correo o celular. Con eso se crea el equipo en Superadmin, Dinero, «Referidos y equipos», y se le pasa su enlace y su QR. Los programas de referidos se encienden ahí mismo.",
+      "destraba": "Saber quiénes son de su equipo y premiarlo por cada conductor que complete sus carreras.",
+      "numero": 3
+    },
+    {
+      "id": "arranque-conductores-monto",
+      "prioridad": "media",
+      "titulo": "Decidir el regalo de arranque para conductores nuevos de El Vigía y Tucaní",
+      "para": "Ya se puede dar saldo de regalo a cada conductor nuevo de una ciudad, con presupuesto. Hace falta el monto por conductor y el presupuesto total. Se pone en Superadmin, Dinero, «Saldo de conductores».",
+      "destraba": "Que los primeros conductores arranquen con saldo para sus primeras carreras.",
+      "numero": 4
+    },
+    {
+      "id": "piloto-telefonos-responsables",
+      "prioridad": "alta",
+      "titulo": "Teléfonos de los responsables de El Vigía y Tucaní",
+      "para": "Cuando un conductor o un pasajero toca el botón de pánico, le llega un aviso al responsable de su zona con quién es, dónde está y la carrera. Hace falta el nombre y el celular (con +58) de la persona de El Vigía y la de Tucaní.",
+      "destraba": "El aviso de pánico al responsable de cada zona.",
+      "numero": 5
+    },
+    {
+      "id": "piloto-huella-mapa",
+      "prioridad": "alta",
+      "titulo": "Sumar la firma de las apps del piloto a la llave del mapa de Google",
+      "para": "En las apps que se bajan directo el mapa sale gris: la llave «Divoox Maps Android» solo acepta la firma de Google Play. Hay que agregar dos líneas (paquete y huella) en Google Cloud → Credenciales. Pide la contraseña de la cuenta de Google, por eso es tuyo. El croquis exacto está en el informe del piloto.",
+      "destraba": "El mapa dentro de Divoox Driver y Divoox en los teléfonos del piloto.",
+      "numero": 6
+    },
+    {
+      "numero": 7,
+      "id": "play-datos-fotos-cliente",
+      "prioridad": "alta",
+      "titulo": "Autorizar que declaremos las fotos de la puerta en Google Play",
+      "para": "La ficha de seguridad de los datos de la app Divoox (cliente) todavía no dice que la app guarda fotos de la puerta. Con tu «sí» la actualizamos nosotros: Fotos, opcionales, para que funcione la app, no compartidas, se pueden borrar.",
+      "destraba": "Subir la versión de Android del cliente con el diseño nuevo y la foto de la puerta."
+    },
+    {
+      "numero": 8,
+      "id": "apple-privacidad-fotos-cliente",
+      "prioridad": "media",
+      "titulo": "Revisar en App Store Connect la privacidad del cliente",
+      "para": "Entrar a App Store Connect (cuenta de Apple de la empresa), app Divoox, Privacidad de la app, y confirmar que declara «Fotos o videos», ligadas a la cuenta y sin rastreo. Nosotros no podemos entrar sin tu clave de Apple.",
+      "destraba": "Que la revisión de Apple del cliente no se frene por la foto de la puerta."
+    },
+    {
+      "numero": 9,
+      "id": "flota-propia-dinero",
+      "prioridad": "alta",
+      "titulo": "Decidir el dinero de la flota propia del restaurante",
+      "para": "Con sus propios repartidores, quién se queda el envío y la propina y qué comisión paga el restaurante (en DoorDash y Uber Eats se los queda el restaurante y la comisión baja).",
+      "destraba": "Encender «Mis repartidores» en producción, empezando por el restaurante de Chile con 14 repartidores."
+    },
+    {
+      "numero": 10,
+      "id": "chile-cuenta-de-cobro",
+      "prioridad": "media",
+      "titulo": "Abrir la cuenta de cobro de Chile",
+      "para": "Stripe no da cuentas a comercios chilenos: hace falta un procesador local (dLocal, Mercado Pago o Transbank) y la revisión de un contador y un abogado de Chile.",
+      "destraba": "Encender Chile: el perfil del país ya está en el código, apagado."
+    },
+    {
+      "numero": 11,
+      "id": "cancelar-listo-dinero",
+      "prioridad": "media",
+      "titulo": "Decidir quién paga la comida de un pedido listo que se cancela",
+      "para": "Hoy soporte aprueba y el cliente recibe todo su dinero; queda anotado quién asume la comida, pero todavía no mueve dinero.",
+      "destraba": "Pagarle la comida al restaurante cuando la causa no fue suya, como DoorDash."
+    },
+    {
+      "numero": 12,
+      "id": "aprobar-portada-p2",
+      "prioridad": "alta",
+      "titulo": "Mirar la maqueta nueva de la portada (servicios arriba, como Rappi y Grab) y decir si se construye así",
+      "para": "Probar el cobro con dinero real: una compra, otra cancelada y una devolución parcial.",
+      "destraba": "Encender Comida en Miami y poder decir que los pagos están probados."
+    },
+    {
+      "numero": 13,
+      "id": "stripe-connect-y-retiros",
+      "prioridad": "alta",
+      "titulo": "Stripe: activar Connect, crear el aviso de cuentas conectadas y decir cuándo se encienden los retiros",
+      "para": "El saldo ya llega bien a la billetera del restaurante y del repartidor, pero sacarlo al banco no se pudo probar: eso se activa en tu cuenta de Stripe.",
+      "destraba": "Probar el alta de cobros y un retiro en modo prueba, que es lo único del circuito de pagos que quedó sin probar en el sitio de pruebas."
+    },
+    {
+      "numero": 14,
+      "id": "compra-real-1-dolar",
+      "prioridad": "alta",
+      "titulo": "Compra real de 1 dólar con tu tarjeta",
+      "para": "Probar el cobro con dinero real: una compra, otra cancelada y una devolución parcial.",
+      "destraba": "Encender Comida en Miami y poder decir que los pagos están probados."
+    },
+    {
+      "numero": 15,
+      "id": "prueba-en-la-calle",
+      "prioridad": "alta",
+      "titulo": "Prueba en la calle con cliente, restaurante y repartidor",
+      "para": "Ver el pedido completo en la vida real: radio de entrega, código QR, chat y entrega en mano.",
+      "destraba": "El lanzamiento de Comida."
+    },
+    {
+      "numero": 16,
+      "id": "sesion-admin-google-play",
+      "prioridad": "alta",
+      "titulo": "Abrir tu sesión de administrador en el panel de Divoox",
+      "para": "Preparar las cuentas con las que Google revisa las tres apps. Yo no escribo tus contraseñas.",
+      "destraba": "Que Google pueda entrar a revisar las apps sin trabas."
+    },
+    {
+      "numero": 17,
+      "id": "contrasena-expo",
+      "prioridad": "alta",
+      "titulo": "Cambiar la contraseña de Expo",
+      "para": "Una contraseña de pruebas quedó en el historial del repositorio público en octubre.",
+      "destraba": "Cerrar ese riesgo de seguridad."
+    },
+    {
+      "numero": 18,
+      "id": "montos-para-encender",
+      "prioridad": "media",
+      "titulo": "Montos para encender las funciones de crecimiento",
+      "para": "Tarifa por hora de Ganar por tiempo, precio por pedido de los anuncios, cuota de Divoox Plus y montos de las tarjetas de regalo. Se ponen en el superadmin, en Rewards.",
+      "destraba": "Encenderlas: ya están construidas y probadas.",
+      "docs": ["earn-by-time", "sponsored-listings", "divoox-plus", "gift-cards"]
+    },
+    {
+      "numero": 19,
+      "id": "prueba-ruta-logistica",
+      "prioridad": "media",
+      "titulo": "Probar la ruta de logística con las etiquetas impresas",
+      "para": "Cargar y repartir la ruta de demostración en la calle.",
+      "destraba": "Dar Divoox Flex por probado de punta a punta.",
+      "docs": ["flex-getting-started"]
+    },
+    {
+      "numero": 20,
+      "id": "tiendas-pais",
+      "prioridad": "media",
+      "titulo": "Elegir el país donde se encienden Mercado, Farmacia y Licores",
+      "para": "Ya están construidas y la compra de prueba está hecha.",
+      "destraba": "Encender las tiendas.",
+      "docs": ["shop-stores"]
+    },
+    {
+      "numero": 21,
+      "id": "moto-carro-legal",
+      "prioridad": "media",
+      "titulo": "Moto y Carro: país, permiso legal, seguro del pasajero y tarifas",
+      "para": "Llevan pasajeros reales; sin abogado y aseguradora no se encienden. Al abogado se suma una pregunta: si en Venezuela se puede cobrar tarifa dinámica (precio más alto por demanda); mientras tanto queda apagada.",
+      "destraba": "Encender Moto y Carro en el primer país."
+    },
+    {
+      "numero": 22,
+      "id": "envios-precio",
+      "prioridad": "media",
+      "titulo": "Envíos de persona a persona: valor máximo, seguro y precio",
+      "para": "Hoy el valor máximo declarado es 100 dólares por defecto.",
+      "destraba": "Abrir Envíos a todo el público."
+    },
+    {
+      "numero": 23,
+      "id": "caras-proveedor",
+      "prioridad": "baja",
+      "titulo": "Comparación de caras con IA: proveedor y costo",
+      "para": "Verificar que el repartidor es quien dice ser. El abogado aprueba el consentimiento.",
+      "destraba": "La verificación automática de identidad.",
+      "docs": ["background-check-and-identity"]
+    },
+    {
+      "numero": 24,
+      "id": "checkr",
+      "prioridad": "baja",
+      "titulo": "Cuenta de Checkr para antecedentes de repartidores",
+      "para": "La revisión de antecedentes penales y de manejo, como DoorDash.",
+      "destraba": "El botón de antecedentes en la app del repartidor."
+    },
+    {
+      "numero": 25,
+      "id": "ley-aplicable-terminos",
+      "prioridad": "media",
+      "titulo": "Abogado: ley aplicable de los términos",
+      "para": "Los términos dicen que rigen las leyes de Florida y los tribunales de Miami-Dade, y la empresa es de Delaware con oficinas en Michigan.",
+      "destraba": "Corregir esa cláusula con el texto que diga el abogado."
+    },
+    {
+      "numero": 26,
+      "id": "contador-impuesto-promo",
+      "prioridad": "media",
+      "titulo": "Preguntarle al contador por el impuesto con promoción",
+      "para": "Saber si el impuesto va sobre el precio de la comida ya rebajado por la promoción que paga el restaurante.",
+      "destraba": "Ajustar la cuenta del impuesto en los pedidos con promoción."
+    },
+    {
+      "numero": 27,
+      "id": "comida-efectivo-eeuu",
+      "prioridad": "baja",
+      "titulo": "Decidir si en Estados Unidos la comida se podrá pagar en efectivo al recibir",
+      "para": "Hoy en Estados Unidos solo se paga con tarjeta en la app, y las guías en inglés lo dicen así.",
+      "destraba": "Si dices que sí, se enciende el pago al recibir allá y se actualizan las guías en inglés."
+    },
+    {
+      "numero": 28,
+      "id": "comision-efectivo-eeuu",
+      "prioridad": "media",
+      "titulo": "Decidir cómo cobra Divoox su comisión en los viajes en efectivo de Estados Unidos",
+      "para": "Para Moto y Carro en Estados Unidos no hay una comisión escrita cuando el pasajero paga en efectivo.",
+      "destraba": "Abrir Moto o Carro en Estados Unidos con la comisión clara desde el primer viaje."
+    },
+    {
+      "numero": 29,
+      "id": "flex-recargas-tarjeta-eeuu",
+      "prioridad": "baja",
+      "titulo": "Confirmar que las empresas de Flex en Estados Unidos recargan con tarjeta",
+      "para": "Las guías en inglés de Flex enseñan la recarga con tarjeta, que en producción sigue apagada.",
+      "destraba": "Encender las recargas con tarjeta de Flex para Estados Unidos cuando llegue la primera empresa."
+    },
+    {
+      "numero": 30,
+      "id": "decisiones-equipo-interno",
+      "prioridad": "media",
+      "titulo": "Decidir quién ve fotos, teléfonos y si se pide segundo factor al equipo",
+      "para": "Hoy aplicamos lo recomendado: fotos de entrega desde Soporte nivel 1, teléfono y correo completos desde Soporte nivel 2, segundo factor construido pero apagado, y el código corto del pedido sin cambiar. Faltan también los topes de dinero por puesto. Si estás de acuerdo, márcalo hecho; si no, dinos qué cambiar.",
+      "destraba": "Dejar fijas las reglas de privacidad del equipo de operaciones y encender el segundo factor si lo quieres."
+    },
+    {
+      "numero": 31,
+      "id": "texto-legal-volver-a-cobrar",
+      "prioridad": "alta",
+      "titulo": "Confirmar el texto legal para volver a cobrar una tarjeta cuya retención venció",
+      "para": "Los términos dicen hoy que el cobro se hace al confirmar el pedido, pero en realidad se cobra al entregar, y no dicen que podamos cobrar la tarjeta guardada si la retención vence. Con tu sí ajustamos el texto de los términos y de la pantalla de pago y encendemos «Volver a cobrar».",
+      "destraba": "Encender «Volver a cobrar» en el sitio real después de probarlo en el sitio de pruebas."
+    },
+    {
+      "numero": 35,
+      "id": "peru-comision-tarifa-recarga",
+      "prioridad": "alta",
+      "titulo": "Perú: aprobar la tarifa y el mínimo de la recarga con tarjeta (la comisión del 8 % ya quedó decidida)",
+      "para": "Ica ya funciona de punta a punta en el sitio de pruebas, en soles, con Yape y Plin. La comisión ya la decidiste el 19 de noviembre: 8 %. Falta tu decisión sobre la tarifa (propuesta: mototaxi desde 3 soles; carro desde 5) y el mínimo de la recarga con tarjeta (propuesto: 30 soles, porque el procesador se queda cerca del 9 % de esa recarga).",
+      "destraba": "Dejar lista la tarifa y la recarga con tarjeta de Ica; abrir sigue esperando la revisión legal y tu orden."
+    },
+    {
+      "numero": 36,
+      "id": "peru-legal-marca-procesador",
+      "prioridad": "alta",
+      "titulo": "Perú: abogado peruano, marca en Perú y la pregunta al procesador de pagos",
+      "para": "Antes de cobrar un sol hace falta: un abogado peruano (RUC, IGV, mototaxi y moto con pasajero), presentar la marca Divoox en Perú, y preguntarle por escrito al procesador si acepta la recarga de un saldo prepago (su lista de negocios restringidos nombra el valor almacenado).",
+      "destraba": "Abrir la compuerta de Perú en producción y hacer la primera recarga real de 30 soles."
+    },
+    {
+      "numero": 37,
+      "id": "peru-lider-ica-y-vehiculo",
+      "prioridad": "media",
+      "titulo": "Perú: el contacto del líder de Ica y si entra la moto lineal o solo el mototaxi",
+      "para": "El líder de Ica vende saldo como punto de venta (cobra en efectivo, Yape o Plin): necesitamos su correo o su celular para crearle la cuenta. Y decidir si en Ica se ofrece solo mototaxi o también moto lineal: hoy la app lo llama «Moto», con un pasajero y casco.",
+      "destraba": "Crear el punto de venta de Ica y dejar el nombre y el dibujo del servicio como es en la calle."
+    },
+    {
+      "id": "borrador-registro-nuevo",
+      "prioridad": "media",
+      "titulo": "Aprobar el borrador del registro nuevo y corto de las tres apps",
+      "para": "Abrir la página «borrador-registro» de este sitio (enlace «Borrador del registro nuevo» en el menú), recorrer Divoox, Driver y Restaurants como si fueran la app, y decir qué se cambia. A la derecha están las cinco decisiones que solo tú puedes tomar: entrar con código o con contraseña, «Continuar con Google y Apple», cuándo se pide el celular del cliente, cómo entra el restaurante, y la edad y los documentos del conductor por país.",
+      "destraba": "Construir el registro nuevo en las tres apps. No se toca el código hasta tu visto bueno.",
+      "numero": 38
+    },
+    {
+      "id": "cuenta-unica-decisiones",
+      "prioridad": "media",
+      "titulo": "Cuenta Única: tres decisiones tuyas",
+      "para": "Decir (1) si el fraude como conductor suspende también la cuenta de cliente de la misma persona, (2) si al unir dos cuentas se acumulan los regalos y premios de ambas, y (3) el texto legal de las dos aceptaciones de términos. La ficha con cómo lo hacen los grandes está en docs, investigaciones, «cuenta única».",
+      "destraba": "Programar la Cuenta Única (misma identidad para conducir y pedir). Mientras tanto queda en su ficha, sin programar.",
+      "numero": 39
+    },
+    {
+      "id": "aviso-ya-puedes-recibir",
+      "prioridad": "baja",
+      "titulo": "¿Los conductores que ya trabajan reciben una vez «Ya puedes recibir carreras»?",
+      "para": "Hoy quedó así: lo reciben una sola vez, con la primera decisión del equipo sobre ellos. Si no lo quieres, dilo y se marcan como ya avisados.",
+      "destraba": "Dejar cerrado el aviso de activación para los conductores antiguos.",
+      "numero": 40
+    },
+    {
+      "id": "probar-android-nuevo",
+      "prioridad": "alta",
+      "titulo": "Probar en un teléfono Driver 0.1.70 y clientes 0.1.61 antes de subirlas",
+      "para": "Los archivos están en Documentos, Entregas, Divoox, «android para auditor». Hace falta el dictamen del auditor de tiendas y una prueba en un Android real: oferta de cliente fijo con Driver en segundo plano y pantalla apagada (que suene), foto del conductor al pasajero y la campana.",
+      "destraba": "Subir las dos apps a Google Play con todo lo de la primera carrera real.",
+      "numero": 41
+    },
+    {
+      "id": "search-console-cambio-direccion",
+      "prioridad": "media",
+      "titulo": "Google Search Console: avisar a Google que tumbite.com se mudó a divoox.com",
+      "para": "Con tu cuenta de Google (la que verificó los dos dominios), en Search Console, propiedad tumbite.com, Ajustes, Cambio de dirección: elegir divoox.com, tocar Validar y actualizar, y Confirmar el cambio. Las páginas de tumbite.com ya llevan a divoox.com; esto hace que Google pase los resultados más rápido.",
+      "numero": 42,
+      "destraba": "Que Google cambie más rápido los resultados de tumbite.com por divoox.com."
+    }
+  ],
+  "terceros": [
+    {
+      "titulo": "Google aprobó las tres apps el 11 de noviembre",
+      "detalle": "Las tres están en Google Play con la versión nueva. Lo siguiente se sube en una sola versión, con el dictamen del auditor de tiendas."
+    },
+    {
+      "titulo": "Apple revisa las apps",
+      "detalle": "Mientras tanto, TestFlight está al día."
+    }
+  ],
+  "partes": [
+    {
+      "nombre": "Comida",
+      "que": "Pedidos a restaurantes",
+      "avance": 92,
+      "estado": "produccion",
+      "paises": "EE. UU.",
+      "falta": "Compra real de 1 dólar, activar Stripe Connect y retiros, prueba en la calle y encender Miami en la web.",
+      "quien": "Richard",
+      "docs": ["first-order", "ordering", "track-order"]
+    },
+    {
+      "nombre": "Logística (Divoox Flex)",
+      "que": "Empresas que reparten con sus propios conductores",
+      "avance": 97,
+      "estado": "produccion",
+      "paises": "Todos",
+      "falta": "Probar el bloque en la calle con las etiquetas y las apps de prueba nuevas.",
+      "quien": "Richard",
+      "docs": ["flex-getting-started", "flex-routes", "flex-tracking", "flex-block"]
+    },
+    {
+      "nombre": "Envíos de A a B",
+      "que": "Una persona manda un paquete ya mismo",
+      "avance": 85,
+      "estado": "piloto",
+      "paises": "EE. UU. (Miami y Novi)",
+      "falta": "Valor máximo, seguro del paquete y precio.",
+      "quien": "Richard",
+      "docs": ["services"]
+    },
+    {
+      "nombre": "Mercado, Farmacia y Licores",
+      "que": "Tiendas dentro de la app",
+      "avance": 85,
+      "estado": "apagado",
+      "paises": "Todos",
+      "falta": "Elegir el país y que se registren tiendas reales.",
+      "quien": "Richard",
+      "docs": ["shop-stores", "store-catalog", "store-orders"]
+    },
+    {
+      "nombre": "Moto y Carro",
+      "que": "Viajes de pasajeros",
+      "avance": 85,
+      "estado": "apagado",
+      "paises": "Todos",
+      "falta": "Permiso legal y seguro del pasajero. En Carro ya están las categorías, las paradas y la tarifa dinámica; faltan peajes y agregar paradas con tarjeta en pleno viaje.",
+      "quien": "Richard",
+      "docs": ["ride-car", "ride-car-categories", "ride-car-stops"]
+    },
+    {
+      "nombre": "Pagos al repartidor",
+      "que": "Rewards, pago por hora pico y Ganar por tiempo",
+      "avance": 90,
+      "estado": "apagado",
+      "paises": "Todos",
+      "falta": "Poner los montos en el superadmin.",
+      "quien": "Richard",
+      "docs": ["rewards", "busy-areas", "earn-by-time"]
+    },
+    {
+      "nombre": "Crecimiento",
+      "que": "Anuncios patrocinados, Divoox Plus y tarjetas de regalo",
+      "avance": 90,
+      "estado": "apagado",
+      "paises": "EE. UU.",
+      "falta": "Poner los precios. Plus y las tarjetas: mirar la hoja de pago en el celular antes de cobrar con dinero real.",
+      "quien": "Richard",
+      "docs": ["sponsored-listings", "divoox-plus", "gift-cards"]
+    },
+    {
+      "nombre": "Soporte",
+      "que": "Un buzón por app, casos de ayuda con capturas",
+      "avance": 95,
+      "estado": "produccion",
+      "paises": "Todos",
+      "falta": "Poner los correos de soporte en las fichas de las tiendas cuando terminen las revisiones.",
+      "quien": "Divoox",
+      "docs": ["support", "send-screenshot-to-support"]
+    },
+    {
+      "nombre": "Identidad de repartidores",
+      "que": "Verificación, foto bloqueada y antecedentes",
+      "avance": 70,
+      "estado": "parcial",
+      "paises": "Todos",
+      "falta": "Proveedor de comparación de caras y cuenta de Checkr.",
+      "quien": "Richard",
+      "docs": ["background-check-and-identity", "verify"]
+    },
+    {
+      "nombre": "Apps en las tiendas",
+      "que": "Divoox, Divoox Driver y la app del restaurante",
+      "avance": 75,
+      "estado": "revision",
+      "paises": "Todos",
+      "falta": "Que Apple y Google aprueben.",
+      "quien": "Apple y Google"
+    },
+    {
+      "nombre": "Cobro con dinero real",
+      "que": "El circuito de pagos de punta a punta",
+      "avance": 60,
+      "estado": "sin-probar",
+      "paises": "EE. UU.",
+      "falta": "Ningún método está probado todavía con dinero real dentro de la app.",
+      "quien": "Richard"
+    }
+  ],
+  "etapas": [
+    {
+      "n": "1",
+      "nombre": "Comida lista para Miami",
+      "avance": 90,
+      "estado": "en-curso"
+    },
+    {
+      "n": "1½",
+      "nombre": "Identidad de repartidores",
+      "avance": 70,
+      "estado": "en-curso"
+    },
+    {
+      "n": "2",
+      "nombre": "Tiendas: Mercado, Farmacia y Licores",
+      "avance": 85,
+      "estado": "espera"
+    },
+    {
+      "n": "3",
+      "nombre": "Moto",
+      "avance": 80,
+      "estado": "espera"
+    },
+    {
+      "n": "4",
+      "nombre": "Carro",
+      "avance": 80,
+      "estado": "espera"
+    },
+    {
+      "n": "5",
+      "nombre": "Envíos de persona a persona",
+      "avance": 85,
+      "estado": "espera"
+    },
+    {
+      "n": "6",
+      "nombre": "La pantalla «Más»",
+      "avance": 100,
+      "estado": "hecho"
+    },
+    {
+      "n": "7",
+      "nombre": "Crecer: Plus, regalos, anuncios, ganar por tiempo",
+      "avance": 90,
+      "estado": "espera"
+    },
+    {
+      "n": "8",
+      "nombre": "Brechas frente a los grandes",
+      "avance": 100,
+      "estado": "hecho"
+    }
+  ],
+  "bitacora": [
+    {
+      "fecha": "2026-12-22",
+      "titulo": "Divoox Flex en vivo para empresas de importación",
+      "detalle": "Entró a producción Flex con origen en China, el chat de paquetes con bloquear y reportar, Merchant sin el servicio de llamadas aparte, las notas para Apple y el teléfono de un toque en el mapa de Driver. Salud del servidor en verde y cero errores."
+    },
+    {
+      "fecha": "2026-12-22",
+      "titulo": "Llamar: ya está en Google Play y ahora es de un toque",
+      "texto": "Venezuela. Divoox y Divoox Driver ya están publicadas en Google Play con las tres formas de llamar: por la app, a su número y por WhatsApp. Con las capturas se mejoraron dos cosas: en Driver, el teléfono del mapa abre la lista de un toque, y el chat ya no dice «sin compartir tu número», porque en el viaje cada uno ve el del otro. Esas dos mejoras ya están en la web y van en la versión de las apps de esta noche."
+    },
+    {
+      "fecha": "2026-12-22",
+      "titulo": "Orden y limpieza después del reinicio de la computadora",
+      "texto": "Todos los países. Ya están en la tienda Driver 0.1.164 y Divoox 0.1.104, con el mapa nuevo, el viaje sin código y las tres formas de llamar. Después del reinicio se retomaron el tren, las compilaciones de Driver y Merchant y la vigilancia de cada hora. Se archivaron cuarenta y siete sesiones terminadas y se borraron treinta y una copias de trabajo que ya estaban en producción: el disco pasó de 76 a 146 GB libres. Desde el 23 de diciembre la Gerencia trabaja desde la otra computadora."
+    },
+    {
+      "fecha": "2026-12-22",
+      "titulo": "Driver saluda y despide al pasajero por su nombre, con la voz de Divoox",
+      "texto": "Todos los países, Moto y Carro. Al deslizar «Ya tengo al pasajero», el celular del conductor dice «¡Hola, Gloria! Te damos la bienvenida a Divoox…», y al terminar lo despide por su nombre y le recuerda calificar. Cinco frases distintas por momento, en español con voz latina neutra y en inglés con voz de Estados Unidos, según el idioma del pasajero. Mientras habla baja la música. Bocina «Voz» en la pantalla del viaje e interruptor en la cuenta, encendido de fábrica. Los audios se hicieron una sola vez (unos 3,40 dólares del plan ya pagado), sin costo por viaje. En producción desde las 9:23 de la mañana, hora universal, del 22 de diciembre: los audios y la guía de Docs, en los dos idiomas, ya responden en vivo. Llega a los conductores en la próxima versión de Driver, que se compila junto con el mapa nuevo."
+    },
+    {
+      "fecha": "2026-12-22",
+      "titulo": "Divoox Flex habla chino: el panel de empresas, la etiqueta y las guías de ayuda",
+      "texto": "Todos los países. El panel de empresas de Divoox Flex suma el chino mandarín simplificado como tercer idioma, con su selector de idiomas. La etiqueta y el manifiesto llevan los títulos también en chino. Las guías públicas de Flex tienen su versión en chino, con capturas del panel en chino y ejemplos de Yiwu y Shenzhen. Las fechas del panel salen en la hora y el idioma de quien mira. Todo pasó sus pruebas en la nube y espera su turno para subir a producción."
+    },
+    {
+      "fecha": "2026-12-22",
+      "titulo": "Divoox Flex para la importadora de China: dueño con su cuenta de siempre y etiquetas con chino",
+      "texto": "Todos los países. Al crear la cuenta de una empresa, el equipo puede elegir como dueño una cuenta que ya existe en Divoox: la busca por correo, celular o nombre y la elige. La invitación le llega al correo de su cuenta y la acepta con su sesión de siempre, sin clave nueva. El correo de la empresa queda aparte, para avisos y soporte. Además, el chino de la etiqueta térmica y del manifiesto sale bien escrito, ya no como signos de pregunta. Las dos cosas pasan por sus pruebas en la nube y van al tren. El panel de empresas como sitio aparte y en chino mandarín sigue en camino."
+    },
+    {
+      "fecha": "2026-12-21",
+      "titulo": "Divoox Flex en su propio subdominio, flex.divoox.com, con etapas internacionales del paquete y software gratis",
+      "texto": "Todos los países. flex.divoox.com ya está conectado, con candado seguro: ahí abren la página de Flex y el panel de empresas, y desde ahí salen las invitaciones y los enlaces de seguimiento. La empresa marca por dónde va la carga (recibido en el país de origen, en tránsito, en aduana, salió de aduana, llegó al país) y sube la foto del producto; quien recibe lo ve en el seguimiento. La etiqueta lleva el nombre de la empresa bajo el logo de Divoox. El software es gratis: Divoox cobra solo por paquete entregado. Va a producción en el próximo tren."
+    },
+    {
+      "fecha": "2026-12-21",
+      "titulo": "Divoox Flex listo para la importadora de China: cuenta creada por el equipo, etiquetas 4×6, carga de 5.000 filas, manifiesto y bloques abiertos",
+      "texto": "Todos los países. El equipo de Divoox crea la empresa y se la entrega al dueño con una invitación por correo; el panel abre bien desde China. La importadora sube hasta 5.000 paquetes por hoja, baja en un clic las etiquetas térmicas de 4×6 en español e inglés, arma el manifiesto del contenedor con su PDF y su CSV, y el centro lo recibe escaneando. Con un toque, cada persona confirma dónde recibe. Nuevo: la empresa publica una ruta como bloque abierto con su horario y su pago, y el primer Motodriver de Divoox cerca del centro que lo toma en Driver queda asignado. Guías en Docs en español y en inglés con capturas. El pago del bloque por la billetera de Divoox quedó diseñado y apagado: lo decide Richard."
+    },
+    {
+      "fecha": "2026-12-21",
+      "titulo": "El comprador sigue su paquete de Divoox Flex en la app Divoox",
+      "texto": "Todos los países. Quien recibe un paquete de una empresa lo ve solo en «Mis paquetes» al entrar con el celular al que se lo enviaron, confirmado por SMS. La ficha del paquete trae la foto del producto, la empresa que lo envía, cada etapa con su fecha (de China, la aduana y la llegada al país hasta la puerta), el conductor en el mapa con la hora de llegada, y mensajes y llamadas por la app sin mostrar números. Driver ve cuándo el cliente le escribe y la llamada le suena en toda la ruta. La página del seguimiento invita a la app. Guía nueva en Docs, en español y en inglés, con capturas reales. En vivo desde el 22 de diciembre. Falta compilar Divoox y Driver cuando Google libere la revisión que tienen en curso."
+    },
+    {
+      "fecha": "2026-12-21",
+      "titulo": "Los viajes de pasajeros empiezan sin código",
+      "texto": "Todos los países. En Moto y Carro, el conductor ya no le pide un código al pasajero: marca «Llegué» y, cuando el pasajero sube, desliza «Ya tengo al pasajero». Todas las cuentas quedan sin código, las nuevas y las que ya existían, sin avisar a nadie. Quien quiera seguir usándolo lo enciende en «Mi cuenta», en «Código de viaje»: en todos sus viajes o solo de noche, como hace Uber. Los viajes para otra persona o para un menor siguen con código, y los envíos y los paquetes conservan el suyo. Al empezar, el pasajero ve «Tu viaje empezó» con el botón «No estoy en el vehículo», que avisa al equipo y al conductor y deja el regalo de ese viaje en revisión. Si el conductor está a más de 1 km del punto, la app le pregunta si el pasajero ya va con él, y ese inicio queda marcado. La web y la guía en español e inglés ya están en vivo. Divoox 0.1.104 va a Google Play; Driver sale junto con el mapa nuevo."
+    },
+    {
+      "fecha": "2026-12-21",
+      "titulo": "Los comercios confirman su WhatsApp y su correo antes de entrar",
+      "texto": "Todos los países. Ningún comercio entra a su panel ni a Divoox Merchant sin confirmar su WhatsApp (por ahí le llegan las alertas de cada pedido) y su correo. Vale para los nuevos y para los que ya existían. A los que les falta, Divoox les escribe solo por WhatsApp y correo, con un mensaje amable y el enlace para confirmar: uno al día, máximo tres, en horario de oficina. En la ficha del comercio hay un botón para mandarle el enlace a mano. Hoy les falta algo a los 38 comercios activos; los primeros avisos salen mañana a las 9 de la mañana de Venezuela. La web ya está en vivo; la app Merchant con las dos puertas sube a Google Play apenas se confirme el celular de las cuentas de revisión."
+    },
+    {
+      "fecha": "2026-12-21",
+      "titulo": "Tres formas de llamar en el viaje: por la app, al número y por WhatsApp",
+      "texto": "Venezuela. Durante el viaje, el pasajero y el conductor tocan «Llamar» y eligen: por la app (gratis, por internet), a su número (con su línea y su saldo, sirve sin internet) o WhatsApp (abre el chat). El número se ve solo mientras el viaje está activo. Ya está en el servidor y en la política de privacidad; llega a los celulares con la próxima versión de Driver y Divoox. Antes del cambio, de 108 llamadas por la app solo 31 se contestaron."
+    },
+    {
+      "fecha": "2026-12-21",
+      "titulo": "Revisamos las cuentas de los Gerentes de Zona",
+      "texto": "Venezuela y todos los países. Se revisó con los números reales lo que cobra cada Gerente. Hoy gana el 15 % de lo que Divoox cobra a su equipo y el 10 % del saldo que vende: es lo que dice su acuerdo y la suma cuadra al centavo. Se cerró un riesgo: el reparto por puntos de cada viaje ahora usa la comisión real de la ciudad (en Ciudad Guayana es el 10 %), así nadie cobra de más ni de menos si la ciudad cambia su comisión."
+    },
+    {
+      "fecha": "2026-12-21",
+      "titulo": "La oferta se abre encima del celular bloqueado",
+      "texto": "Todos los países, app Driver. Antes, con el celular bloqueado, la oferta solo sonaba y el conductor perdía segundos poniendo su clave. Ahora se enciende la pantalla y la oferta sale encima del bloqueo, como una llamada; al aceptar, pide la clave y entra directo al viaje. El conductor lo activa una vez desde la app. También: el mapa se orienta solo al aceptar, el temblor del GPS parado ya no lo hace girar y la pantalla del viaje abre enseguida. Probado en el emulador; versión 0.1.160 enviada a Google Play."
+    },
+    {
+      "fecha": "2026-12-21",
+      "titulo": "Actualizar Driver vuelve a ser obligatorio",
+      "texto": "Todos los países, app Driver. La versión mínima estaba quieta en la 0.1.115 desde el 18 de diciembre, porque se ponía a mano y nadie la subió. Ya está en la 0.1.155 y el aviso les llega a los conductores. De ahora en adelante, el servidor sube sola la versión cuando cinco personas ya la usan."
+    },
+    {
+      "fecha": "2026-12-21",
+      "titulo": "Driver 0.1.155 publicada en Google Play",
+      "texto": "Google aprobó el envío 64. Los conductores ya pueden actualizar: mapa que sigue al carro cada segundo, flecha de navegación, letrero chico con los minutos, chat y llamada flotando, «Navegar» arriba y botones siempre visibles."
+    },
+    {
+      "fecha": "2026-12-21",
+      "titulo": "Driver 0.1.155 a Google Play: mapa que te sigue y botones a la vista",
+      "texto": "Todos los países, app Driver. Arreglo urgente tras la prueba de Richard en Novi. El mapa lee la posición cada segundo durante un viaje o entrega, gira con el rumbo y vuelve a seguirte a los seis segundos de tocarlo o al volver de Google Maps. Puntero de navegación en vez del logo, línea gruesa, letrero compacto con los minutos, chat y llamada flotando, «Navegar» arriba y hoja que se desliza con el dedo. En la espera el menú de abajo se esconde y se abre con la flecha. Ninguna ventana deja botones bajo la barra del sistema y la hoja de batería tiene «Ya lo hice» y «Ahora no» siempre visibles. Probado en el teléfono de pruebas con barra de tres botones, en Detroit y El Vigía, sin cierres. Visto bueno del auditor y enviada a revisión a las 4:31 a. m. con 24 capturas nuevas."
+    },
+    {
+      "fecha": "2026-12-21",
+      "titulo": "Driver 0.1.151 a Google Play: mapa de Google al manejar y capturas nuevas",
+      "texto": "Todos los países, app Driver. Google publicó la versión 0.1.145 y enseguida se envió la 0.1.151. Trae el mapa de Google al manejar, con edificios en relieve y locales, tanto esperando carreras como en el viaje. El botón de seguridad ya no tapa el logo del mapa. Y si el pasajero confirma en su app que ya está con el conductor, el viaje se inicia sin pedir el código. Se probó en el teléfono de pruebas en Novi, El Vigía y Detroit, en español y en inglés. La ficha de la tienda estrena sus ocho capturas por idioma con el mapa nuevo. Está en revisión de Google; cuando la apruebe, llega sola a los conductores."
+    },
+    {
+      "fecha": "2026-12-21",
+      "titulo": "Venezuela: el conductor nuevo recibe 1 dólar de regalo, en todas las ciudades",
+      "texto": "Venezuela, servidor. Por orden de Richard, el regalo de arranque del conductor nuevo (moto y carro) quedó en 1 dólar en toda Venezuela. Antes nacía en 5 dólares; Valencia estaba en 1 porque se había cambiado a mano y las otras 37 ciudades seguían en 5, entre ellas Puerto Ordaz y El Vigía. Publicado y comprobado en vivo: las 38 ciudades muestran 1 dólar y toda ciudad nueva nace igual. A quien ya recibió 5 dólares no se le quitó nada. El regalo de los negocios y el de los clientes no cambiaron."
+    },
+    {
+      "fecha": "2026-12-21",
+      "titulo": "Driver: al manejar se ve el mapa de Google, con edificios en relieve y locales",
+      "texto": "Todos los países, app Driver. Richard probó la versión de la tienda en su teléfono, en Novi, y el mapa se veía liso. La cámara sí iba inclinada, pero nuestro estilo apagaba los edificios y los locales. Ahora, esperando carreras y durante el viaje, va el mapa de Google con las casas levantadas y los locales con su nombre; de noche sigue oscuro, con locales. Se comprobó en el teléfono de pruebas en esa misma esquina, esperando y dentro de un viaje. La versión 0.1.149 quedó compilada y espera a que Google apruebe la que tiene en revisión. También quedó escrito el estudio para simplificar la entrada por primera vez (permisos)."
+    },
+    {
+      "fecha": "2026-12-20",
+      "titulo": "Driver: lista la versión que deja iniciar sin código cuando el pasajero confirma",
+      "texto": "Todos los países, app Driver. El arreglo del código que no coincide (el pasajero toca «Ya estoy con mi conductor» y el conductor desliza para iniciar, sin código) se llevó a la pantalla nueva del viaje, la del mapa a pantalla completa. Se probó con un viaje completo en el sitio de pruebas: llegada, confirmación del pasajero, aviso en verde, inicio sin código y cobro. La versión 0.1.147 quedó compilada y con el visto bueno del auditor de tiendas. Sube a Google Play apenas se publiquen la 0.1.145 de Driver y la versión de la app del cliente que trae ese botón, para no cancelar ninguna revisión."
+    },
+    {
+      "fecha": "2026-12-20",
+      "titulo": "Driver: la pantalla nueva ya está en la tienda, con sus capturas nuevas en camino",
+      "texto": "Todos los países, app Driver. Google aprobó y publicó la versión 0.1.139 la misma noche: el mapa manda en la espera y en el viaje. Al tomar las capturas nuevas de la ficha, en El Vigía y en Detroit, salieron tres detalles y se corrigieron con su prueba: la flecha del conductor ahora apunta siempre hacia donde va, también con el mapa girado; en Estados Unidos el letrero del viaje dice millas; y la tarjeta de la oferta, el aviso de viaje largo y «Mis viajes» muestran la distancia según el país y no según el idioma. La versión 0.1.145 lleva esos arreglos y está en revisión de Google desde las 10:53 p. m., en un solo envío con la ficha: ocho capturas nuevas por idioma, a pantalla completa y sin texto, en español, en inglés y en español de Estados Unidos. Regla nueva de Richard: cada actualización renueva las capturas de la tienda. Todavía no está publicada; se avisa cuando Google la apruebe."
+    },
+    {
+      "fecha": "2026-12-20",
+      "titulo": "La ficha ya no culpa a la ciudad cuando lo que falta es usar la moto",
+      "texto": "Todos los países, panel y servidor. La ficha de un conductor de Valencia decía «le falta: abrir el servicio en su ciudad», con Valencia abierta. La causa: tenía en uso una bicicleta, que solo sirve para Comida, y Valencia todavía no tiene comercios; su moto aprobada había quedado sin elegir. Ahora, al aprobar una moto o un carro, ese vehículo queda en uso solo si el que tenía no le daba trabajo en su ciudad, y la ficha dice lo que de verdad falta. Una reparación de una sola vez buscó a todos los que estaban igual: era uno, y quedó con su moto en uso y Moto encendido. Publicado y comprobado en vivo; no hace falta versión nueva de las apps."
+    },
+    {
+      "fecha": "2026-12-20",
+      "titulo": "Driver: el mapa manda, en la espera y en el viaje",
+      "texto": "Todos los países, app Driver. Antes, al conectarse, una hoja blanca tapaba el mapa y el conductor rodaba sin ver por dónde iba; en el viaje el mapa era una ventana pequeña. Ahora, conectado y sin carrera, el mapa ocupa la pantalla, va inclinado y sigue al conductor; los servicios y el resumen del día quedan en una solapa que se abre con una flecha. En el viaje, el mapa llena la pantalla con un letrero negro que dice a dónde va y cuánto falta, y el código del pasajero se escribe con teclas grandes. La marca del conductor en el mapa se hizo más pequeña para no tapar la calle. Probado en el emulador de Android con un viaje completo, sin un solo cierre. Se retiró de revisión la versión anterior para mandar una sola: la 0.1.139 está en revisión de Google desde las 9:15 p. m. del 20 de diciembre. Quedan listas las ocho capturas nuevas de la ficha, a pantalla completa, para subirlas apenas Google apruebe. Falta: iPhone, el relieve de edificios en Android y las millas del letrero para Estados Unidos, que van en la versión siguiente."
+    },
+    {
+      "fecha": "2026-12-20",
+      "titulo": "El código del pasajero ya no deja trabado al conductor",
+      "texto": "Todos los países, Moto y Carro. Un conductor de El Vigía escribió el código cinco veces, ninguna coincidió y la app lo dejó sin salida: soltó la carrera con el pasajero al lado. Ahora cada código errado queda anotado para saber por qué falló, el pasajero recibe su código en un aviso, al quinto error le llega un código nuevo y, si aun así no sirve, el pasajero toca «Ya estoy con mi conductor» en su app y el viaje empieza sin código. Publicado y comprobado en vivo en el servidor y en la guía de Driver. La app de clientes de Android con el botón nuevo ya está en revisión de Google, y las de iPhone del cliente y de Driver están en TestFlight para el equipo. Driver de Android espera: Google está revisando su versión anterior y no se le cancela."
+    },
+    {
+      "fecha": "2026-12-20",
+      "titulo": "Video «Hasta los niños lo entienden» publicado en las cuatro redes",
+      "texto": "Todos los países, marketing. El video nuevo de Divoox salió en vivo por Metricool en Facebook, Instagram, TikTok y YouTube, con su portada propia y sin nombrar ciudad, para que sirva de base a los anuncios de cualquier zona. Los cuatro enlaces se comprobaron sin sesión. En YouTube la portada propia no se aplica porque el canal aún no está verificado para miniaturas."
+    },
+    {
+      "fecha": "2026-12-20",
+      "titulo": "Driver frente a Uber: comparación y viaje simulado en Android y en iPhone",
+      "texto": "Todos los países, Driver. Se leyó completo un video de Uber Driver (175 pantallas) y se comparó con la pantalla del viaje de Driver. Se simuló un viaje de punta a punta cuatro veces: en la versión web, dos en Android con el mapa de Google y una en el simulador de iPhone, en El Vigía. El circuito funciona sin errores del servidor. Quedaron 20 fallos de pantalla y de mapa anotados: el viaje es un formulario largo y no un mapa, la línea no se recorta al avanzar, en iPhone sale una raya recta y otro mapa, el teclado tapa la espera, Emergencia queda al final y «Soltar el viaje» suelta con un toque. Una vez, en iPhone, la pantalla no respondió tras aceptar; queda por confirmar en un teléfono real. No se cambió código."
+    },
+    {
+      "fecha": "2026-12-18",
+      "titulo": "Valencia: más conductores para cada pedido y más saldo para vender",
+      "texto": "Venezuela, Moto y Carro. Por orden de Richard. La búsqueda de conductores empieza más lejos (5 km en moto, 6 en carro) y se abre 6 km por minuto, con los mismos topes. El Gerente de Valencia recibió 100 dólares más de saldo para vender (ahora 200). Driver 0.1.125 quedó anunciada como la más nueva. La campaña de clientes de Valencia sube de 35 a 85 dólares al día en tres saltos. El candado de partes estables pasa a bloqueo en el próximo tren. Hecho y comprobado en el panel."
+    },
+    {
+      "fecha": "2026-12-17",
+      "titulo": "La Blanca y Caño Seco: 3 dólares de día y 5 desde las 9 de la noche",
+      "texto": "Venezuela, El Vigía, Moto. Por orden de Richard. Diecinueve sectores entre El Vigía y La Blanca cobran igual: 3 dólares de día y 5 desde las 9 de la noche hasta las 5 de la mañana, de ida y de vuelta. Se cargan de una vez en Viajes, en «Grupo de sectores con un mismo precio», y el precio se sube o se baja al momento, sin publicar nada. Sirve para cualquier ciudad. Publicado y comprobado en vivo: 38 rutas activas a 3 y 5 dólares, y la noche de El Vigía va de 9 de la noche a 5 de la mañana."
+    },
+    {
+      "fecha": "2026-12-17",
+      "titulo": "Viaje directo con el código del conductor",
+      "texto": "Todos los países; nace para la fila de taxis de El Vigía. Cuando el pasajero ya está con su conductor, toca «¿Ya estás con tu conductor?», escribe su código de cuatro números o escanea su QR, y el viaje le llega solo a ese conductor por 60 segundos. Si no lo toma, pasa al más cercano y se le avisa al pasajero. El conductor tiene que estar conectado y a 200 metros o menos; hay topes para que nadie se salte la fila. El precio, la comisión y el bono no cambian. Guías en Docs con capturas reales en español y en inglés. Espera su tren para llegar a la web; las apps van en su próximo paquete."
+    },
+    {
+      "fecha": "2026-12-16",
+      "titulo": "Una base de datos por estado y los dos primeros arreglos de la fase cero",
+      "texto": "Venezuela (las bases por estado) y todos los países (la fase cero). Sin publicar todavía: en verificación. Por decisión de Richard, cada estado de Venezuela con movimiento tendrá su propia base de datos: si una falla, los demás estados siguen trabajando. Dentro de cada estado va la fase cero entera. El primer arreglo, la comisión del conductor que se aparta y se cobra una sola vez en cada vuelta, pasó la verificación completa y espera su tren. El segundo, el orden del reparto con un turno para cada ciudad y su interruptor en Configuración, está en verificación."
+    },
+    {
+      "fecha": "2026-12-15",
+      "titulo": "Panel nuevo para los Gerentes y verificaciones de su ciudad",
+      "texto": "Todos los países, arranca en Venezuela. Sin publicar todavía: está en verificación. El panel de los Gerentes de Zona y de Operaciones ahora tiene el mismo menú lateral negro del panel de control, ordenado por uso. Cada Gerente puede revisar y decidir la verificación de los conductores de su ciudad, después del robot, con un permiso que se enciende por persona. Suma En vivo con mapa, Pánico, Quejas y Grupos de WhatsApp, cada uno con su permiso. En Soporte, los chats resueltos ya no vuelven a pendientes. En Driver, la billetera muestra a todo el equipo de la ciudad con su WhatsApp, y la tarjeta del saldo explica cómo recargar de verdad."
+    },
+    {
+      "fecha": "2026-12-13",
+      "titulo": "El reloj de las tareas de cada hora vuelve a correr completo",
+      "texto": "Todos los países. En vivo. Desde las ocho de la mañana, hora universal, dieciocho tareas de cada hora no corrían: la tasa del Banco Central, las cuentas trabadas, los regalos atrasados, los recordatorios de documentos y los resúmenes de Camila. La causa fue la relectura de fotos de verificación, que corría cada minuto y se comía el tiempo del reloj. Ahora el trabajo lento va al final y nunca les quita el turno a las demás, y la salud avisa si algo se queda sin correr. A las once y veintitrés todas habían corrido. La tasa del Banco Central no se vio afectada. No se movió dinero."
+    },
+    {
+      "fecha": "2026-12-13",
+      "titulo": "El regalo de bienvenida a comercios se da una sola vez por celular, y los comercios que parecen repetidos los revisa una persona",
+      "texto": "Todos los países. En vivo. El regalo de bienvenida de un comercio nuevo se da una sola vez por celular: cuentan el del dueño y el del negocio, aunque estén escritos distinto. Si ese celular ya lo recibió con otro comercio, el segundo no lo recibe y su ficha dice por qué. En Comercios por aprobar sale el aviso «Parece repetido» cuando hay otro con el mismo celular o con el mismo nombre en la ciudad, y se pide confirmar antes de aprobar. El aprobador automático ya no aprueba solo a esos comercios: los manda a una persona. Lo que ya se había dado no se tocó."
+    },
+    {
+      "fecha": "2026-12-13",
+      "titulo": "Comisión de comercios en Venezuela, regalo a tiendas nuevas y reloj más firme",
+      "texto": "Venezuela. En vivo. Los comercios de Venezuela pagan la comisión de 15 % por defecto, salvo Ciudad Guayana, y si una ciudad queda sin comisión el equipo recibe aviso sin que el sitio se caiga. Cada tienda nueva en Venezuela recibe su regalo de 5 dólares. Todos los países: el reloj ya no marca error al publicar una tarea nueva y las tareas de media hora corren primero. En la ficha del conductor, la fecha ya no se parte en el celular y la nota del historial sale en el idioma de la pantalla."
+    },
+    {
+      "fecha": "2026-12-10",
+      "titulo": "El conductor puede marcar «Llegué» aunque el GPS diga que está lejos",
+      "texto": "Todos los países. En vivo. Si el GPS del pasajero lo pone donde no es, el conductor marca «Llegué», el pasajero recibe «Tu conductor ya llegó» y ve el tiempo de espera. Con el PIN el viaje empieza. Si «Llegué» fue lejos y el viaje no empieza con PIN, el cobro no sale solo: queda para revisión. Las apps nuevas se compilan y quedan listas: Google está revisando la versión anterior."
+    },
+    {
+      "fecha": "2026-12-10",
+      "titulo": "Los conductores ya no se desconectan solos sin aviso",
+      "texto": "Todos los países. Antes, con la pantalla apagada o sin señal, el sistema desconectaba al conductor a los cinco minutos, sin avisar y sin dejar registro del motivo. Ahora, a los diez minutos sin señal le pregunta «¿Sigues conectado?» y solo lo desconecta si pasan otros diez minutos sin respuesta. Cada desconexión queda anotada con su motivo, quién la hizo y la versión de la app. El superadmin lo ve en «Cuentas trabadas» y el Gerente de Zona en «Mi equipo», solo su ciudad. Está en vivo; no hace falta actualizar la app."
+    },
+    {
+      "fecha": "2026-12-10",
+      "titulo": "La pantalla del equipo del Gerente ya no sobrecarga el sistema, y el corte del bono se cambia desde el panel",
+      "texto": "En vivo. La vista del equipo se arma en pocas lecturas y se guarda un minuto, así que abrirla ya no frena al resto. La bienvenida de clientes se corta exacto en el cupo de cada ciudad y se apaga sola. El dueño cambia la fecha de corte desde Configuración, con su motivo anotado. Venezuela hoy; el arreglo vale para todos los países."
+    },
+    {
+      "fecha": "2026-12-09",
+      "titulo": "Ciudades y municipios de Aragua y Carabobo, listos para las campañas",
+      "texto": "Venezuela. En el panel de operaciones hay una pantalla nueva, «Ciudades y municipios». Muestra cada ciudad con sus habitantes estimados, su prioridad, su eje de campaña y su zona, y cuántos clientes, conductores y comercios viven ahí. Ya están cargadas las dieciocho ciudades de Aragua y las catorce de Carabobo, cada una con su eje. La tabla se ordena por habitantes o por prioridad, suma los habitantes de cada eje y baja en un archivo para Excel. En Verificaciones hay un filtro nuevo, «Dónde vive». El Gerente de Zona ve la misma tabla, solo con sus ciudades. Al registrarse, cada persona elige su estado y su ciudad, y la ciudad trae su municipio. Comprobado en vivo con los treinta y dos municipios."
+    },
+    {
+      "fecha": "2026-12-07",
+      "titulo": "Por qué algunas personas no confirman su celular",
+      "texto": "Venezuela. El código sale primero por WhatsApp y casi siempre llega. Falla en dos casos: el número no tiene WhatsApp, y entonces el mensaje de texto de respaldo tampoco sale porque la cuenta de SMS Masivo se quedó sin saldo desde el 3 de diciembre; o la persona tiene una versión vieja de la app. De ocho reportes, cinco ya confirmaron. Falta recargar SMS Masivo (Progreso 44)."
+    },
+    {
+      "fecha": "2026-12-02",
+      "titulo": "Los comercios se revisan solos",
+      "texto": "Todos los países. Cuando un comercio se registra o completa su ficha, Divoox la revisa al momento: si tiene nombre, teléfono, dirección en el mapa, foto y horario, queda aprobado solo y se le avisa. Si le falta algo, se le pide exactamente eso por correo (y por WhatsApp apenas Meta apruebe el mensaje). Lo dudoso lo revisa una persona del equipo: «Comercios» ahora está justo debajo de «Clientes» en el panel, con su número y la alarma del panel. Nunca rechaza una máquina. Hoy no había comercios esperando."
+    },
+    {
+      "fecha": "2026-12-02",
+      "titulo": "El tabulador de precios ya vive en Divoox",
+      "texto": "Venezuela y todos los países. El Gerente de Zona guarda los precios de su ciudad en el panel de Divoox, en «Tabulador de mi zona». Los precios razonables (entre la mitad y el doble de la tarifa de la ciudad para esa distancia) se aplican al momento en la app; los demás los aprueba el equipo con un toque, y todo se puede deshacer. Los 52 precios de Puerto Ordaz y San Félix ya están cargados para que el Gerente los confirme. La página de referencia tiene «Guardar en Divoox» para que nada se quede solo en el celular."
+    },
+    {
+      "fecha": "2026-12-01",
+      "titulo": "«Mis comercios» del Gerente de Zona y venta de saldo a comercios, en vivo",
+      "texto": "Todos los países. Un restaurante, supermercado o cualquier negocio que se registra con el código del Gerente de Zona entra a su equipo al instante; la web de registro de comercios ya tiene la casilla y Divoox Merchant ya la traía. En «Mi equipo» de Divoox Driver, la sección «Mis comercios» muestra cada comercio con su teléfono, si está aprobado, sus productos, su saldo y si recibió su primer pedido, con lo que le falta y los botones de WhatsApp y Llamar con el mensaje listo; si le faltan productos, el mensaje lleva la guía de la plantilla de Excel. El Gerente también vende saldo a sus comercios desde su panel, con su PIN, y su comisión sale en su caja; se probó de punta a punta con una base de verdad. Villa Recarga quedó en el equipo de Yuswaldo."
+    },
+    {
+      "fecha": "2026-12-01",
+      "titulo": "Tarjeta regalo de 5 USD para todas las cuentas (lista, esperando el sí de Richard)",
+      "texto": "Todos los países. Toda cuenta real de cliente y de conductor puede recibir 5 USD una sola vez, sin importar si está verificada, activa o cuándo se registró. En Inicio y en Cuenta de las dos apps sale una tarjeta regalo: «Tienes 5 USD de regalo» y, si todavía no puede usarlos, qué le falta. La regla está construida y apagada: se enciende y se entrega a las 25 cuentas que faltan (125 USD) cuando Richard lo confirme."
+    },
+    {
+      "fecha": "2026-12-01",
+      "titulo": "Panel listo para la campaña y acuerdo de Gerente de Zona fundador",
+      "texto": "Todos los países. El superadmin tiene la pantalla «Campaña»: cuentas nuevas por día y por ciudad con su origen (anuncio de Meta, código de un Gerente o directo), conductores aprobados, primer viaje, regalos de bienvenida entregados y conductores sin Gerente, con enlace a ellos. El aviso de conductores que no reciben viajes ya no se rompe en el celular. Por orden de Richard, ningún texto nombra la marca del proveedor de inteligencia artificial, y el acuerdo del Gerente de Zona no vence: gana mientras tenga el cargo, lo ganado siempre se paga y, si un día lo deja, el traspaso de su equipo se acuerda con él."
+    },
+    {
+      "fecha": "2026-12-01",
+      "titulo": "El bono de bienvenida se ve donde se aprueba",
+      "texto": "Todos los países. En Verificaciones, debajo de cada conductor, y en su ficha, sale la línea «Bono de bienvenida». En verde dice «5 USD entregado» con la fecha. En ámbar dice «pendiente» con el motivo, por ejemplo que todavía falta aprobar la moto. En gris dice por qué no le toca, por ejemplo que su cuenta es de antes del bono de su ciudad. Revisión de los últimos tres días: no faltaba ningún bono a quien le tocaba."
+    },
+    {
+      "fecha": "2026-12-01",
+      "titulo": "Camila toma los datos por WhatsApp, una pregunta a la vez",
+      "texto": "Todos los países. Camila escribe una idea por renglón y hace una sola pregunta por mensaje. Con «quiero completar mis datos» pide la ciudad y el vehículo y los guarda en la ficha; por WhatsApp recibe las fotos del documento y del vehículo y las pasa a la verificación; con «quiero ser Gerente de Zona» toma la postulación completa y aparece en el panel. Probado de punta a punta en el sitio de pruebas por la misma puerta de WhatsApp. De paso: el resumen ya no sale en español a quien conversa en inglés, le habla a la persona con «tu», y la franja «Abrir en la app» habla el idioma elegido en la app. Guía nueva en Docs, en español e inglés, con capturas reales."
+    },
+    {
+      "fecha": "2026-11-30",
+      "titulo": "Divoox Merchant 0.1.26 enviada a Google Play",
+      "texto": "Todos los países. La ficha de Google Play ya dice Divoox Merchant y la versión nueva de la app, con ese nombre bajo el ícono, quedó enviada a la revisión de Google con fotos nuevas de la tienda («Para comercios»). Google ahora puede probar el catálogo de mercados, farmacias y tiendas con una cuenta de prueba propia. De paso se arregló que las compilaciones de tienda de las tres apps llevaban por dentro la dirección del sitio de pruebas. En la App Store el nombre cambia en el próximo envío."
+    },
+    {
+      "fecha": "2026-11-30",
+      "titulo": "Ningún correo con el dominio mal escrito",
+      "texto": "Todos los países. Toda casilla de correo de las apps, la web y el panel avisa «¿Quisiste decir …@gmail.com?» y un toque lo corrige. Un dominio con errata segura (gmsil, gmial, hotmial, yahooo, outlok, .con…) ya no deja crear la cuenta, cambiar el correo ni invitar a nadie. El servidor tampoco acepta, en producción, un dominio que no recibe correo. Entrar a una cuenta que ya existe sigue igual. Hoy hay una sola cuenta con errata en producción; no se cambió."
+    },
+    {
+      "fecha": "2026-11-30",
+      "titulo": "Un clic directo a «Mi equipo» y varios Gerentes por zona",
+      "texto": "Todos los países. El enlace divoox.com/driver/equipo abre «Mi equipo» del Gerente de Zona de una vez: si no tiene la sesión abierta, primero pide entrar y después lo lleva ahí. La versión en español lleva al mismo lugar. Junto a WhatsApp y Llamar ahora se ve el número de cada persona. En «Mis datos y vehículo», «Clientes fijos» ya no saca su flecha de la tarjeta. El panel deja nombrar más de un Gerente de Zona en la misma zona y dice quién está. Heriberto quedó como Gerente de Zona de Tucaní. La app instalada abrirá la pantalla de una vez con su próxima compilación; mientras tanto, se llega por Cuenta, «Mis datos y vehículo», «Mi equipo e invitaciones»."
+    },
+    {
+      "fecha": "2026-11-30",
+      "titulo": "El Vigía: dos Gerentes de Zona vendiendo saldo",
+      "texto": "Venezuela. Por orden de Richard, El Vigía tiene dos Gerentes de Zona: Rubén Mendoza y Elensi Llerena, cada uno con su equipo y su código, y los dos venden saldo desde su propia cuenta. Entran con su celular, un código por WhatsApp y su PIN. Ganan el diez por ciento de lo que vende cada uno, una sola vez, y el quince por ciento de su equipo. El vendedor anterior quedó suspendido, sin borrar nada."
+    },
+    {
+      "fecha": "2026-11-30",
+      "titulo": "Venta de saldo: un solo nombre, Gerente de Zona",
+      "texto": "Todos los países. Quien vende saldo es el Gerente de Zona, uno por zona, desde su propia cuenta. Entra solo con su celular: número, código por WhatsApp y su PIN, en divoox.com/es/gerente (en inglés divoox.com/manager); la dirección de antes lleva a la nueva. Gana el diez por ciento del saldo que vende una sola vez, en su caja, y el quince por ciento de lo que produce su equipo. Al nombrarlo le llega su bienvenida por WhatsApp, o el equipo la copia y se la manda. La palabra de antes ya no aparece en nada que vea la gente."
+    },
+    {
+      "fecha": "2026-11-30",
+      "titulo": "Gerentes de Zona y «Le falta a mi equipo», en vivo",
+      "texto": "Todos los países. En producción, cada zona tiene un solo Gerente de Zona, que se nombra desde la ficha del conductor con «Hacer Gerente de Zona» y se ve en la sección «Gerentes de Zona» del panel, con su equipo, su código, su caja y sus ganancias. Gana el diez por ciento del saldo que vende y el quince por ciento de lo que Divoox gana con su equipo, durante doce meses, con liquidación semanal y un acuerdo corto que acepta en la app. En Divoox Driver, «Mi equipo» muestra cuatro contadores (conectados, trabajando, registrados y directos), quién ya puede trabajar y la lista «Le falta a mi equipo», con una ficha de cada persona: qué le falta, dónde lo hace en la app y la frase lista para decírsela, con el número a la vista y los botones de WhatsApp y Llamar. Yuswaldo ya figura como Gerente de Zona. La app instalada de las tiendas lo mostrará con su próxima compilación; la web ya lo tiene."
+    },
+    {
+      "fecha": "2026-11-30",
+      "titulo": "El robot de verificación ya está encendido",
+      "texto": "Todos los países. En producción, el robot aprueba solo la identidad de los conductores que tienen todo en verde, con un tope de diez por hora y una muestra diaria de cinco para revisar. Nunca aprueba cuentas bloqueadas ni con un regalo en revisión. En la primera vuelta no aprobó a nadie: la única verificación pendiente era una cuenta de prueba con fotos que no pasaron. Las ciudades nuevas en dólares nacen con los tres regalos de cinco dólares, el regalo de arranque se puede dar en lote desde Verificaciones y el embudo de registro ya muestra cuántos terminan y cuánto tardan."
+    },
+    {
+      "fecha": "2026-11-30",
+      "titulo": "Divoox Merchant en todas partes",
+      "texto": "Todos los países. El panel, la web, la app de comercios, los mensajes y Docs ya no llaman «Restaurantes» a la cuenta del comercio: dicen «Comercios» y «Divoox Merchant», en español y en inglés. «Restaurante» queda solo como tipo de comercio y en lo que ve el cliente al pedir comida. La ficha de Google Play ya tiene el nombre Divoox Merchant y una descripción para restaurantes, mercados, farmacias, ferreterías y tiendas; está en revisión de Google. En la App Store el nombre cambia en el próximo envío, junto con una versión nueva de la app."
+    },
+    {
+      "fecha": "2026-11-30",
+      "titulo": "Avisos de pedidos por WhatsApp, saldo cargado, llamado a conectarse y bonos por meta",
+      "texto": "Todos los países. Diecisiete plantillas de WhatsApp en español e inglés ya están en revisión de Meta: viaje asignado, llegó y terminado; paquete recogido con su foto; pedido aceptado, en camino con la foto de la comida, entregado o cancelado; paquetes de empresa; saldo cargado; mucha demanda y bono cumplido. Salen solas el día que Meta las apruebe, una sola vez y solo a quien confirmó su celular por WhatsApp. Cuando una ciudad está en rojo, avisamos a los conductores desconectados, con topes. El equipo arma bonos por meta con presupuesto, y el conductor ve su avance en Ganancias; el bono entra solo a su saldo."
+    },
+    {
+      "fecha": "2026-11-30",
+      "titulo": "El Gerente de Zona ve a toda su gente",
+      "texto": "Todos los países. Quien se registra con el código de un Gerente de Zona cuenta desde ese momento. En «Mi equipo» ve a cada persona con su luz «Puede trabajar», si está conectada, qué le falta, y botones de WhatsApp y llamar. El enlace de invitación ya no ofrece la app de pedir."
+    },
+    {
+      "fecha": "2026-11-30",
+      "titulo": "Venta de saldo del Gerente de Zona completa: PIN, caja, cierre, liquidación y «Gerentes de Zona cerca de ti»",
+      "texto": "Todos los países con prepago, arranca en Venezuela. El Gerente de Zona crea un PIN de 4 números y lo escribe al pagar, vender, anular y cerrar el día. Puede anular una venta en sus primeros 10 minutos si el conductor no usó el saldo. «Mi caja» muestra lo vendido hoy, en la semana y en el mes, en efectivo y por pago móvil, con el cierre del día en un toque. Cada lunes nace la liquidación de la semana y el equipo la marca pagada con su referencia. Alertas por ventas raras, el mismo conductor muchas veces, fondo bajo y PIN bloqueado. Tope de ventas del día, bloqueo remoto y doble firma para fondos grandes. El equipo puede nombrar para vender saldo al Gerente de Zona, por ciudad. En Driver, «Gerentes de Zona cerca de ti» con su WhatsApp. La comisión queda configurable y sin valor hasta que Richard la decida. Ficha de Cashea para comercios, sin integrarlo."
+    },
+    {
+      "fecha": "2026-11-30",
+      "titulo": "Logística: clasificar el camión en grupos y bolsas",
+      "texto": "Todos los países, pensado primero para las empresas de logística de Venezuela. Nueva pantalla «Clasificar» en el panel de empresas: el lote que llega en el camión se reparte solo en grupos por zona de la ciudad y en bolsas que son tramos seguidos de una ruta. Se escanea cada paquete con la cámara del celular o con una pistola lectora, y la pantalla dice en grande y en voz alta a qué grupo, bolsa y número va. Al cerrar una bolsa nace su ruta en orden, lista para asignar. Etiquetas de clasificación con código grande, color por grupo y QR. Guía en Docs en español e inglés con capturas."
+    },
+    {
+      "fecha": "2026-11-30",
+      "titulo": "Los enlaces de Divoox abren la app",
+      "texto": "Todos los países. Los enlaces que llegan por WhatsApp, correo o SMS (seguimiento del pedido o del viaje, invitaciones de equipo, de empresa y de líder) abren la app si está instalada, en esa misma pantalla, y la web si no. Los archivos de asociación ya están en vivo y Google y Apple los leen. Probado en el emulador de Android. Falta que las nuevas versiones de las apps lleguen a las tiendas."
+    },
+    {
+      "fecha": "2026-11-30",
+      "titulo": "Divoox Driver: una sola hoja a la vez al entrar",
+      "texto": "Todos los países. Un conductor nuevo veía dos hojas a la vez: «¿Dónde vives?» encima y el aviso de IA debajo, y en la web no podía marcar la casilla del permiso. Ahora va una sola hoja a la vez, siempre en el mismo orden: primero la ciudad y después el aviso. El diseño de las dos no cambió. Comprobado en vivo a 375 píxeles con una cuenta nueva de prueba."
+    },
+    {
+      "fecha": "2026-11-30",
+      "titulo": "La portada de divoox.com, lista para la campaña",
+      "texto": "Portada nueva en español y en inglés con veinte capturas reales tomadas hoy de las apps (datos de ejemplo, sin marcas ajenas), livianas para un celular de Venezuela. Módulo Lanzamientos: Ciudad Guayana, Puerto Ordaz y San Félix, 12 de diciembre, con el botón «¿Quieres ser el próximo Gerente de Zona de tu ciudad? Escríbenos» que lleva al formulario. Las ciudades nuevas se agregan en un archivo, sin programar. Carrusel de videos cortos que se mueve solo y toma cada video nuevo del catálogo de redes. Bloque de los 5 dólares de bienvenida y sus condiciones. Se quitó una foto con logos de otra marca y la repartidora en bicicleta pasó a moto."
+    },
+    {
+      "fecha": "2026-11-30",
+      "titulo": "«Gerente de Zona» en lugar de «líder», en vivo",
+      "texto": "Todas las cuentas de todos los países. En Divoox Driver, quien es parte de un equipo ve «Gerente de Zona» con el nombre de su Gerente, en español y en inglés. El mensaje de WhatsApp del Gerente a su gente dice «soy tu Gerente de Zona en Divoox», y la guía y Camila hablan de Gerente de Zona. En «Mi equipo», la fecha de cada persona es el día en que creó su cuenta. Comprobado en vivo a 375 píxeles con cuentas de prueba."
+    },
+    {
+      "fecha": "2026-11-30",
+      "titulo": "Prueba real de los 5 dólares de bienvenida, por la app",
+      "texto": "Venezuela, Puerto Ordaz, en producción con cuentas de prueba. Los tres reciben sus 5 dólares. Cliente: al confirmar su celular, con su aviso; se arregló que el Wallet no mostraba el saldo, ahora lo muestra con lo que es regalo, cuándo vence y sus movimientos. Negocio: al aprobarlo, y lo ve en Divoox Merchant; se arregló el inicio que decía en rojo «completa tus datos» sin botón. Conductor: al quedar listo, con el aviso «Te regalamos 5 dólares de saldo»; se arregló que solo veía «Recarga saldo» y nunca que le faltaba enviar su moto, ahora ve primero lo que lo frena y «Tu regalo te espera». Servidor y panel en vivo. Las apps de cliente y Driver llevan estos arreglos en la próxima versión, cuando Google termine la revisión en curso."
+    },
+    {
+      "fecha": "2026-11-30",
+      "titulo": "Equipo del Gerente de Zona: se entra directo; la web ya no lista ciudades",
+      "texto": "Todos los países. Quien se registra con el código de un Gerente de Zona entra directo a su equipo, sin esperar a que lo acepten, y la página de invitación dice «Te unes al equipo de …, Gerente de Zona de Divoox», en español y en inglés. En «Mi equipo», el WhatsApp del Gerente, Camila y los avisos se dice «Gerente de Zona», nunca «líder». En la ficha del conductor, el equipo de Divoox puede asignarlo al equipo del Gerente de su ciudad, y queda anotado quién lo hizo. La web pública ya no lista ciudades ni países y nunca dice «muy pronto». Todo con pruebas que fallan si vuelve a pasar, y comprobado en vivo con cuentas de prueba."
+    },
+    {
+      "fecha": "2026-11-30",
+      "titulo": "Página «Gerente de Zona» con postulación en línea",
+      "texto": "Todos los países. divoox.com/gerentes explica el cargo en español e inglés (qué hace, el perfil, cómo trabaja y que cómo gana se conversa con la Gerencia, sin números) y tiene un formulario serio de postulación que guarda lo escrito y revisa cada casilla. Cada postulación le llega a Richard por correo con todos sus datos, la persona recibe una confirmación en su idioma y el panel la muestra en Personas, «Postulaciones de Gerente de Zona», con su número en el menú. Probada en vivo con una postulación de prueba ya marcada como prueba."
+    },
+    {
+      "fecha": "2026-11-30",
+      "titulo": "Íconos de Facebook, Instagram, TikTok y YouTube en la web y las apps",
+      "texto": "Todos los países. El pie de todas las páginas de divoox.com lleva «Síguenos» con las cuatro redes y la portada la franja «Mira nuestros videos». En las tres apps, la fila «Síguenos en redes» va al final de la cuenta, antes de «Cerrar sesión», y abre la app de la red. La web está en vivo; en las apps llega con la próxima versión de cada una."
+    },
+    {
+      "fecha": "2026-11-30",
+      "titulo": "Un solo Gerente de Zona: se apagó todo lo de «líneas» con jefe",
+      "texto": "Todos los países. En cada zona manda un Gerente de Zona con un solo código. Se apagó, sin borrar datos, lo que vendía el modelo viejo de líneas: la entrada «Equipo de taxi o mototaxi» de Divoox Driver, el formulario «Registra tu línea» (ahora la página invita a unirse al equipo del Gerente de Zona), dos guías de Docs y el aviso de emergencia al jefe de una línea. Los textos de la web, Docs, Camila, correos, recordatorios, privacidad y el panel dicen «equipo» y «Gerente de Zona». «Mi equipo» del Gerente y el registro con su código siguen igual. En las apps de las tiendas el cambio llega con la próxima versión de Driver; el servidor ya responde con el camino nuevo. Los videos viejos de líneas se guardaron aparte como obsoletos."
+    },
+    {
+      "fecha": "2026-11-30",
+      "titulo": "«Mi equipo» del líder en vivo, con números reales",
+      "texto": "Venezuela y todos los países. La pantalla del líder ya no sale en cero por error: cuenta también a quien pidió entrar a su equipo de taxi o mototaxi. Arriba tiene cuatro contadores (registrados, listos para trabajar, conectados ahora y les falta algo), y por cada persona su avance, qué le falta y botones de WhatsApp y llamar. Un líder solo ve a su propio equipo: el servidor niega el de otro, comprobado en vivo. El líder recibe un aviso cuando alguien se registra con su código. Comprobado en la base: el equipo de Yuswaldo tiene hoy cero registrados, cero aprobados, cero activos y cero carreras, igual que la pantalla. La app Driver de las tiendas lo trae en la próxima versión, cuando Google termine la revisión en curso; en la web de Driver ya está."
+    },
+    {
+      "fecha": "2026-11-30",
+      "titulo": "Perfil de la tienda, «Leer la foto» en la app Merchant y la conexión con QRBott en pruebas",
+      "texto": "Todos los países. El perfil de la tienda en Verificaciones quedó revisado en pantalla, en computadora y en celular, en los dos idiomas: una foto que no carga ahora muestra las iniciales y la llave de la conexión ya no se parte en el celular. La app Divoox Merchant tiene «Leer la foto» y «Foto de una lista de precios», igual que el panel. QRBott ya tiene su llave del sitio de pruebas y la tienda de prueba quedó conectada. Arreglado también que el dueño de un negocio con ciudad quedara trabado pidiendo su ciudad. La política de privacidad explica las fotos que lee la inteligencia artificial. La versión nueva de Merchant está compilada y espera el visto bueno del auditor de tiendas."
+    },
+    {
+      "fecha": "2026-11-29",
+      "titulo": "Tabulador: carro en todo El Vigía, pestaña de Tucaní e «Instalar app» arriba",
+      "texto": "Venezuela. Los ochenta y tres recorridos de El Vigía ya tienen su precio de carro, calculado con la tarifa de carro sobre la misma distancia y tiempo por carretera de la moto. Tucaní tiene su pestaña con dieciséis sectores esperando precio. El botón «Instalar app» pasó arriba, junto a «Equipo local» y «Gerencia», y el buscador tiene una X grande para borrar lo escrito. Lo guardado en cada celular se conserva."
+    },
+    {
+      "fecha": "2026-11-29",
+      "titulo": "Ninguna cuenta queda «Sin ciudad», filtros en «Todas» y casos de soporte que se cierran solos",
+      "texto": "Para todos los países. Las cuentas que ya tenían su ciudad en algún lado (su lugar, su restaurante, su dueño o su otra cuenta con el mismo celular) la reciben solas; a las demás la app y la web les piden su ciudad al entrar y no las dejan pasar sin elegirla (las apps lo llevan en su próxima compilación). Las listas del panel arrancan siempre en «Todas las ciudades». En Camila · Soporte, la lista solo muestra a quien hay que atender, con «Esperando soporte» en verde, y un caso sin noticias recibe su aviso a los cuatro días y se cierra a los cinco."
+    },
+    {
+      "fecha": "2026-11-27",
+      "titulo": "El teclado ya no tapa la casilla y «Agrega tu vehículo» nuevo",
+      "texto": "Para todos los países. Al escribir, la casilla activa queda siempre arriba del teclado, en Android y en iPhone; llega con la próxima compilación de las apps. La moto escrita en «Datos para Comida y Envíos» ahora queda como vehículo de verdad, y a quien ya la había guardado así se le creó sola. En Driver hay una sola entrada, «Agrega tu vehículo»: eliges el tipo con su foto, escribes los datos con el nombre arriba de cada casilla, tomas la foto del frente y de la placa, y queda «en revisión»."
+    },
+    {
+      "fecha": "2026-11-27",
+      "titulo": "Cada casilla acepta solo su tipo de dato: nombre, celular, correo, placa y año",
+      "texto": "Arreglo para todos los países, sin costo. En «Nombre y apellido» ya no entra un correo, números ni símbolos, y se piden las dos palabras. En el celular las letras no entran. La placa va en mayúsculas y sin símbolos, y el año del vehículo va de 1990 al año que viene. El aviso sale debajo de la casilla, en palabras; «Siguiente» no avanza con un error y nunca se borra lo escrito. Las casillas del alta llevan un ícono pequeño (persona, teléfono, sobre, carro, calendario) y «Tu moto» muestra el nombre de cada casilla. La misma regla vive en el servidor, así que también protege a quien tenga una app vieja. El robot de cada noche intenta los datos malos. Las apps lo reciben en su próxima compilación."
+    },
+    {
+      "fecha": "2026-11-27",
+      "titulo": "Verificaciones: habilitar por plazo, la moto en la ficha y WhatsApp en inglés y en EE. UU.",
+      "texto": "Cuatro arreglos en la ficha de Verificaciones, para todos los conductores. El botón «Habilitar» usa la misma regla del plazo de treinta días que el letrero y dice hasta cuándo tiene para sus papeles; al vencer, el reparto le vuelve a exigir todo. El vehículo se ve en la ficha aunque ya esté aprobado, con su estado, placa, fotos y botones. El aviso de WhatsApp «lo que te falta» sale en el idioma de la cuenta con selector Español / English; la plantilla en inglés está en revisión de Meta y mientras tanto se puede mandar en español. WhatsApp quedó encendido en Estados Unidos con los mismos topes que Venezuela."
+    },
+    {
+      "fecha": "2026-11-27",
+      "titulo": "Recupera tu cuenta por WhatsApp o por correo",
+      "texto": "«¿Olvidaste tu contraseña?» ahora pide el celular o el correo y manda un código de 6 números por WhatsApp (recomendado) o por correo. Si no llega, se pide por SMS o por correo con un toque. El código vence a los 5 minutos y sirve una sola vez; nunca se dice si una cuenta existe; al cambiar la contraseña se cierran las sesiones abiertas y se avisa por el otro canal. Funciona en la web, el panel y las tres apps sin actualizarlas. Guía en Docs en español e inglés con capturas. Publicado y comprobado en vivo."
+    },
+    {
+      "fecha": "2026-11-27",
+      "titulo": "Un cliente se hace conductor con su misma cuenta, también con el mismo celular",
+      "texto": "Un mototaxista de Tucaní tenía cuenta de cliente y no podía seguir en Divoox Driver. Driver ya le ofrecía su misma cuenta; lo frenó no recordar la contraseña. Ahora el aviso dice cómo entrar y que el código llega por WhatsApp con «¿Olvidaste tu contraseña?». Con el mismo celular y otro correo, Driver ya no abre una segunda cuenta: lleva a entrar con la que ya tiene. En Divoox Merchant, quien ya tiene su cuenta registra su restaurante con ella en «Mis restaurantes». Para todos los países."
+    },
+    {
+      "fecha": "2026-11-27",
+      "titulo": "El aviso «todavía no hay servicio» ya no sale donde sí hay servicio",
+      "texto": "A un cliente que vive en una ciudad que su inicio sí atiende ya no le sale el aviso de espera: el aviso y el inicio usan ahora la misma regla. Lo vio la cuenta de revisión de Google en Novi; publicado y comprobado en vivo con esa cuenta. El botón «Terminar entregas y volver al centro» de Flex funciona (comprobado con video); lo que fallaba era la lectura de pantalla de la prueba, y esa misma falla se cerró en la revisión que corre antes de cada subida a Google Play. La cocina de revisión, que había quedado cerrada, está abierta otra vez."
+    },
+    {
+      "fecha": "2026-11-27",
+      "titulo": "Driver 0.1.80 y Divoox 0.1.67 enviadas a Google Play",
+      "texto": "Las dos apps llevan el registro desde cualquier ciudad con «¿Dónde vives?» y «Otro país», el Saldo Divoox con el regalo de bienvenida, la licencia de una cara y los lugares propios en el buscador. Compiladas en la Mac, aprobadas por el auditor de tiendas, probadas en el teléfono simulado (Maracaibo y «Otro país») y con la ficha de Seguridad de los datos al día. Apple: nada, por el caso abierto."
+    },
+    {
+      "fecha": "2026-11-27",
+      "titulo": "Los 83 destinos de El Vigía, primero en el buscador",
+      "texto": "Cada destino de la hoja de precios de El Vigía tiene ahora su punto real en el mapa. Al escribir su nombre, o como lo dice la gente (km9, kilómetro 9), sale primero y con su precio, solo para quien está en El Vigía. El equipo de cada ciudad puede agregar sus propios lugares desde el panel. Comprobado en vivo: 83 de 83."
+    },
+    {
+      "fecha": "2026-11-27",
+      "titulo": "tumbite.com lleva a divoox.com y sale de Google",
+      "texto": "Quien entra a cualquier página de tumbite.com llega a la misma página en divoox.com, con un aviso permanente que Google entiende. Las apps viejas y los avisos de pago siguen funcionando igual en tumbite.com, pero ya no aparecen en el buscador. Falta un paso de Richard en Search Console para que Google cambie los resultados más rápido (Progreso 42)."
+    },
+    {
+      "fecha": "2026-11-27",
+      "titulo": "El cobro ya no se corta si la pantalla se recarga",
+      "texto": "Cuando un restaurante o un repartidor marcaba un pedido como entregado y la pantalla se recargaba en ese mismo instante, el cobro de la tarjeta podía quedar a medias. Ahora el cobro termina siempre, aunque el celular pierda la señal, y nunca se cobra dos veces. Lo mismo vale para terminar o cancelar un viaje con tarjeta: si el banco falla, se anota lo que de verdad cobró y el reloj termina lo pendiente. El botón «Reintentar ahora» del panel de dinero ya rescata un cobro atascado. Probado de punta a punta en el sitio de pruebas con tarjeta de prueba (comida a domicilio, para recoger y un carro con propina). Los dos pedidos de prueba que habían quedado a medias ya están cobrados y cuadran."
+    },
+    {
+      "fecha": "2026-11-26",
+      "titulo": "Driver 0.1.79 enviada a Google Play y logo en azul petróleo",
+      "texto": "La app Driver 0.1.79 pasó el auditor de tiendas (APTO) y se envió a revisión de Google Play. Trae el reverso de la licencia opcional en Venezuela, con aviso de datos de salud. La pantalla de entrar de Driver y de Restaurants ahora sigue en el color de su arranque, con el logo blanco, y donde el logo va sobre blanco las letras salen en azul petróleo. La política de privacidad ya dice que se lee la fecha de nacimiento y que el reverso puede traer datos de salud. También se arregló un fallo: algunos SMS a Venezuela no salían porque el código del enlace parecía un monto."
+    },
+    {
+      "fecha": "2026-11-24",
+      "titulo": "Versiones nuevas de Android compiladas, sin subir",
+      "texto": "Driver 0.1.70 y la app de clientes 0.1.61 quedaron compiladas con todo lo de la noche: la oferta se ve y suena en cualquier pantalla, «Cliente fijo: nombre» en grande, la campana guarda cada aviso y el pasajero ve la foto del conductor. No se subieron: primero las revisa el auditor de tiendas. Falta probarlas en un teléfono."
+    },
+    {
+      "fecha": "2026-11-24",
+      "titulo": "Una sola Verificación por conductor, con su barra de activación",
+      "texto": "En el panel cada conductor tiene un solo pendiente y una barra que dice qué le falta y de quién depende, con el mismo criterio con que el reparto ofrece carreras. La ficha cuenta viajes y entregas, lo ganado, el saldo prepago y las estrellas, y dice «En línea» solo con ubicación reciente."
+    },
+    {
+      "fecha": "2026-11-24",
+      "titulo": "Solo se ofrece lo que alguien puede atender",
+      "texto": "Comida y las tiendas ya no aparecen donde no hay un comercio aprobado, y Envíos no se ofrece donde ningún conductor puede tomarlo. Al aprobar un vehículo se encienden solos los servicios que ese vehículo permite, sin un segundo registro."
+    },
+    {
+      "fecha": "2026-11-24",
+      "titulo": "La campana se vacía al leerla y los avisos quedan guardados",
+      "texto": "En el panel la campana cuenta solo lo no leído y los números del menú bajan al hacer la tarea; las verificaciones nuevas llegan en vivo con sonido y un correo. El aviso de un cliente fijo dice «Cliente fijo: nombre» y cada aviso al teléfono queda guardado con su hora."
+    },
+    {
+      "fecha": "2026-11-23",
+      "titulo": "El chat de soporte de la web deja escribir de una vez",
+      "texto": "En la web ya no hay una pantalla de permiso antes del primer mensaje: se escribe directo y debajo queda una línea pequeña de privacidad, con la opción de pedir que atienda una persona. En las apps de celular no cambió nada."
+    },
+    {
+      "fecha": "2026-11-23",
+      "titulo": "La moto aprobada queda activa sola",
+      "texto": "Cuando el equipo aprueba el vehículo de un conductor, queda en uso y con su servicio encendido sin que él tenga que tocar nada. El primer conductor de Tucaní quedó listo para recibir carreras así."
+    },
+    {
+      "fecha": "2026-11-23",
+      "titulo": "Lo que el conductor sube llega solo a revisión",
+      "texto": "Ya no hace falta tocar «Enviar»: en cuanto sube la última foto exigida, la identidad o la moto pasan solas a revisión. Las cuentas que ya tenían todo subido se enviaron solas. En el panel se ve la foto de la cara aunque todavía no esté aprobada."
+    },
+    {
+      "fecha": "2026-11-23",
+      "titulo": "Menos frenos para empezar en Venezuela",
+      "texto": "La cédula se fotografía solo por delante, porque por detrás no trae datos, y la póliza de la moto entra en el plazo de treinta días. Además, un conductor que prueba la app de clientes ya no pierde su sesión de Driver."
+    },
+    {
+      "fecha": "2026-11-23",
+      "titulo": "Quién paga la comisión en los viajes: conductor, cliente o mitad",
+      "texto": "En el panel de operaciones, en Dinero, hay una palanca nueva para decidir quién paga la comisión de Divoox en Moto y Carro: el conductor (como siempre), el cliente (una línea aparte, «Tarifa de servicio de Divoox», que se ve antes de pedir) o mitad y mitad, por país y por ciudad. Venezuela queda en «cliente». El conductor ve en su app cuánto cobra, cuánto es suyo y cuánto es de Divoox. Las apps de la tienda todavía no muestran la línea: sus pasajeros siguen como siempre hasta la próxima versión. Guías nuevas en Docs, en español e inglés, con capturas."
+    },
+    {
+      "fecha": "2026-11-23",
+      "titulo": "WhatsApp confirma la entrega de cada código",
+      "texto": "El código de verificación por WhatsApp ahora sabe si llegó: Meta nos avisa cuando cada mensaje se entrega, y si no se entrega en 30 segundos el código sale solo por SMS. Se probó con números reales de Estados Unidos y Venezuela y los dos llegaron. Además quedaron compiladas las versiones nuevas de Android de Divoox Driver y de la app de clientes con la pantalla del código, listas para la revisión antes de subirlas a Google Play."
+    },
+    {
+      "fecha": "2026-11-23",
+      "titulo": "El código de verificación ya llega por WhatsApp",
+      "texto": "Encendimos WhatsApp oficial de Divoox para el código que confirma el celular, en el sitio de pruebas y en producción. Se probó con un número real: el código llegó por WhatsApp, y al pedir «Enviármelo por SMS» salió también por SMS. El mensaje va en el idioma de cada persona y el estado del sistema vigila el número de WhatsApp y el gasto de cada canal."
+    },
+    {
+      "fecha": "2026-11-23",
+      "titulo": "El código de verificación saldrá primero por WhatsApp",
+      "texto": "Por decisión de Richard, el código para confirmar el celular saldrá primero por WhatsApp, desde la cuenta oficial de Divoox, y el SMS queda de respaldo: si WhatsApp falla, sale por SMS al momento, y la persona puede tocar «Enviármelo por SMS». Cada canal tiene su presupuesto diario vigilado en el estado del sistema, y el SMS de cada país puede ir por su propio proveedor. Ya está construido, probado y publicado apagado: se enciende cuando Meta apruebe la plantilla del código y tengamos el token permanente. Mientras tanto todo sigue por SMS."
+    },
+    {
+      "fecha": "2026-11-22",
+      "titulo": "Las cuentas nuevas confirman su celular con un código por SMS",
+      "texto": "Quien crea su cuenta en la app de clientes o en Divoox Driver confirma su celular con un código de seis números por SMS antes de pedir o conectarse, en Venezuela y Estados Unidos. El teléfono pega el código solo; si el número estaba mal se cambia ahí mismo, y si no llega hay salida a soporte, que puede confirmarlo a mano. Las cuentas que ya existían no se bloquean: ven un aviso que pueden cerrar. Cada cuenta, número y conexión tiene su tope diario, hay un tope total y un presupuesto de SMS vigilado en el estado del sistema; si algo de eso se agota, a nadie se le exige el código. En el panel se ve quién confirmó y se apaga por país. Probado con un SMS real en el sitio de pruebas y publicado. La pantalla aparece en las apps con la próxima compilación de cada una."
+    },
+    {
+      "fecha": "2026-11-22",
+      "titulo": "Los SMS a Venezuela ya salen por un proveedor local",
+      "texto": "Los códigos de verificación y los avisos a celulares de Venezuela ya salen por un proveedor del país, unas cinco veces más barato. Cada mensaje va en un solo SMS, sin acentos y sin montos ni datos de pago. Hay un tope de 150 mensajes al día y, si se acaba el cupo o los créditos, a nadie se le exige el código: nadie queda trancado. Se probó con un código real en el sitio de pruebas y quedó encendido en producción. Falta probar un número de Digitel y uno de Movilnet, y recargar la cuenta del proveedor, que sigue en plan de prueba."
+    },
+    {
+      "fecha": "2026-11-21",
+      "titulo": "Cuentas de prueba separadas de las reales, y Carro en Novi solo para pruebas",
+      "texto": "El panel ya separa las cuentas de prueba de las reales: en Repartidores, Clientes, Restaurantes y Líneas hay un filtro «Cuentas» que arranca en «Reales» y se recuerda, y las de prueba llevan la etiqueta «Prueba». El equipo marca o quita la marca desde los tres puntos, y queda registrado. Los reportes y los conteos ya no cuentan las cuentas de prueba. Carro quedó encendido en Novi solo para las cuentas de prueba, para la prueba en vivo: el público de Novi sigue sin verlo. Un viaje completo en efectivo con esas cuentas salió bien de punta a punta. Además, el segundo contacto de emergencia de una línea ya se corrige desde el panel."
+    },
+    {
+      "fecha": "2026-11-21",
+      "titulo": "Fotos de la entrada para mototaxi y viajes, permiso antes del chat de ayuda y «Ver video»",
+      "texto": "El conductor que va a recoger a un pasajero ya ve la foto de la entrada de su casa, solo mientras va hacia él. El chat de ayuda pide permiso antes del primer mensaje; si la persona dice que no, la atiende alguien del equipo. Quedó lista la pieza «Ver video» en «Fotos de la entrada», apagada hasta que exista el video. Están las capturas para ese video, en español y en inglés. En la web ya está en vivo; en las apps de las tiendas se verá con la próxima versión."
+    },
+    {
+      "fecha": "2026-11-21",
+      "titulo": "Deuda del envío a Google cerrada y próxima versión de las apps lista",
+      "texto": "Driver, clientes y Restaurants ya están aprobadas y publicadas en Google Play. Borrar la cuenta se comprueba contra las 313 tablas de la base y limpia lo que quedaba (mensajes a soporte, antecedentes, placa del vehículo, contactos de la línea). Medido en producción: ninguna foto de cuentas borradas quedó guardada. Las páginas del sitio bajaron de 42 a 22 megas. La próxima versión de Driver y de clientes ya no pide la huella, funciona en tabletas sin aviso de Google y no nombra ciudades; se compila una sola vez, con lo que salga de la prueba en vivo."
+    },
+    {
+      "fecha": "2026-11-21",
+      "titulo": "Asistente de Driver en producción, paquete de El Vigía y privacidad que pidió el auditor",
+      "texto": "En vivo: asistente de papeles, perfil del conductor, «Revisa tus datos», invitar al líder desde el panel, tope por personas del cupón y página de condiciones de la promoción. El contador diario de pruebas dejó de frenar las corridas (solo avisa) y el semáforo de publicación ahora le pide a la plataforma republicar cuando se queda atascada. Driver 65 y clientes 57 en prueba interna de Google Play; Driver 51 y clientes 63 en TestFlight. Del dictamen del auditor: borrar la cuenta ya borra las fotos y datos del asistente; antes de la primera foto Driver pide permiso para analizarlas con la inteligencia artificial de Google y, sin permiso, las revisa una persona; la política de privacidad dice lo que la app hace. Falta la segunda cuenta de revisión de Driver y cambiar las claves de las cuentas de revisión, que se hacen coordinadas con las consolas de las tiendas."
+    },
+    {
+      "fecha": "2026-11-20",
+      "titulo": "El plazo de papeles para conductores ya está en producción",
+      "texto": "Donde el país da plazo para entregar los papeles (Venezuela y Perú, treinta días), el conductor nuevo empieza a trabajar desde el primer día con lo mínimo de su país (en Venezuela, la foto de su cara) y entrega el resto dentro del plazo. En los demás países no cambia nada. El equipo ve desde su panel en qué va cada conductor, puede dar más plazo y pedir que repita una foto. Publicado y comprobado en vivo: el servidor responde con la versión nueva, la verificación de producción salió en verde y el panel publicado ya trae las pantallas. Falta el asistente dentro de la app Driver, que guía la toma de cada foto: lo toma la sesión siguiente, y hasta entonces la foto se toma por la pantalla de verificación de siempre. Aplica a Venezuela y Perú."
+    },
+    {
+      "fecha": "2026-11-20",
+      "titulo": "Camila ya atiende el correo como el chat",
+      "texto": "Quien le escribe a soporte de Divoox, o responde a cualquier correo nuestro, entra a su misma conversación con Camila y recibe la respuesta en el mismo hilo de su buzón, con formato de correo: saludo, todos los pasos y el enlace a la guía. Si pide una persona, el caso pasa al equipo, que contesta desde la bandeja «Camila · Soporte» y la respuesta sale por correo en ese mismo hilo, firmada con su nombre. Los correos se ven dentro de la conversación, marcados como correo. Las respuestas automáticas, los rebotes y las listas no gastan modelo, hay topes por día y por persona, y los datos de una cuenta solo se dan al correo confirmado de esa cuenta. Probado en vivo con correos reales: Camila contestó en cinco segundos, la segunda respuesta y la del equipo cayeron en la misma conversación. No se añadió ningún registro al dominio. Hay guía pública en español y en inglés."
+    },
+    {
+      "fecha": "2026-11-20",
+      "titulo": "Pantallas de entrada sin callejón, restaurante desde el teléfono y fecha moderna, en las tres apps",
+      "texto": "Cuatro órdenes de Richard quedaron en vivo en la web y dentro de las apps de prueba. Uno: de «Crear cuenta» siempre se vuelve a «Entrar», con flecha arriba, enlace arriba y abajo y el gesto del teléfono, sin perder lo escrito. Dos: la app de restaurantes ya crea la cuenta desde el teléfono, tiene «¿Necesitas ayuda?» a la vista y, por hallazgo del auditor de tiendas, deja cerrar sesión y borrar la cuenta aunque el restaurante todavía no esté completo. Tres: una sola casilla de fecha para apps y panel, con teclado de números, barras que salen solas y el orden del país de la persona. Cuatro: ninguna app ni la web enumera ciudades o países. Además, las ganancias del conductor suman lo cobrado en mano y la cuenta de cobro de Venezuela pide los datos del pago móvil. Compilaciones: en Google Play (prueba interna) clientes 56, conductores 63 y restaurantes 21; en TestFlight clientes 62, conductores 49 y restaurantes 27. Google aprobó la versión 19 de restaurantes. Nada fue a revisión nueva: el auditor dio apta la de restaurantes para Google Play y condicionadas las otras dos a la casilla de ubicación."
+    },
+    {
+      "fecha": "2026-11-19",
+      "titulo": "Borrador del registro: asistente de fotos con hormas y perfil del conductor",
+      "texto": "Tres ajustes de Richard en el borrador. Uno: el asistente de verificación de Driver ahora guía foto por foto. Antes de abrir la cámara se ve la horma de lo que se pide (el óvalo de la cara, el documento por delante con el recuadro de la foto, por detrás con las líneas del código, y lo mismo la licencia); dentro de la cámara esa horma es el marco, con el título FRENTE o REVERSO y la frase de qué poner; después sale la vista previa con «Usar esta» y «Repetir», y un aviso amable si la foto no parece lo pedido o sale borrosa. Arriba hay una fila de miniaturas que muestra cuáles van listas y deja tocar cualquiera para repetirla, y al final «Revisa tus papeles» con todas las miniaturas y «Enviar a revisión». Dos: al entrar, una tarjeta de perfil con la cara en círculo y un anillo verde que avanza con cada paso. Tres: el perfil del conductor «Así te ven los pasajeros», en dos variantes (oscura y clara), con foto grande, vehículo y placa, viajes, calificación y tiempo, o «Nuevo en Divoox» si todavía no tiene viajes; el cliente ve ese mismo perfil cuando le asignan conductor. Todo con dibujos neutros; el borrador no usa la cámara ni guarda fotos."
+    },
+    {
+      "fecha": "2026-11-19",
+      "titulo": "Borrador del registro: la última pantalla muestra el correo en grande para revisarlo",
+      "texto": "Ajuste pedido por Richard después de que dos personas escribieran mal su correo y no recibieran la confirmación. En el borrador de las tres apps, la última pantalla ahora es «Revisa tus datos»: el correo arriba y en grande, con la pregunta «¿Está bien escrito? Aquí te mandamos el enlace para activar tu cuenta» y su botón «Editar», que vuelve a esa casilla y regresa sin perder lo demás; debajo, los otros datos con su «Editar», y al final «Crear mi cuenta» y «Editar datos». Al escribir el correo se valida en serio y, si el dominio parece mal escrito, se sugiere el correcto. Cada casilla acepta solo lo suyo: el nombre no admite números y el celular solo números. En Driver de Venezuela, al crear la cuenta sale «Ya puedes trabajar» y la lista «Tus papeles» con 30 días de plazo. Sigue siendo solo un borrador."
+    },
+    {
+      "fecha": "2026-11-19",
+      "titulo": "Borrador navegable del registro nuevo y corto de las tres apps",
+      "texto": "Queda un borrador para tocar, a tamaño de teléfono y en español e inglés, del registro nuevo de Divoox, Driver y Restaurants (página «borrador-registro»): una sola cosa por pantalla con «Siguiente» y barra verde, lo mínimo para entrar (tres datos el cliente, cuatro el conductor, cinco el restaurante) y lo demás adentro, en una lista que se guarda sola y se retoma. Cumple las reglas de hoy: sin lista de ciudades ni países, fecha con el orden del país y barras que se ponen solas, regreso y ayuda en todas las pantallas, contraseña con ojito y casillas de términos y de mensajes sin marcar. Es solo un borrador: el código de las apps no se tocó y se construye cuando Richard lo apruebe. El estudio de cómo registran las grandes quedó en la ficha «registro-corto» del 19 de noviembre."
+    },
+    {
+      "fecha": "2026-11-19",
+      "titulo": "Tiendas: restaurantes enviada a Google y candidatas de cliente y conductor con visto bueno condicionado",
+      "texto": "La app de restaurantes corregida (sin el aviso de pruebas) se envió a producción de Google Play. Ningún guion puede subir ya una app a ninguna pista de Google Play sin abrir antes su pantalla de entrar y comprobar que no trae el aviso. La política de privacidad se actualizó en vivo, en español e inglés. El auditor de tiendas revisó la versión 54 de clientes y la 58 de conductores: se pueden enviar en cuanto se marque la finalidad de prevención de fraudes en la ubicación, en la consola de Google Play."
+    },
+    {
+      "fecha": "2026-11-19",
+      "titulo": "Perú: Ica funciona de punta a punta en el sitio de pruebas",
+      "texto": "Quedó construido y probado Divoox para Ica, Perú. Todo va en soles. El pasajero paga en mano: efectivo, Yape o Plin, y ve el número del conductor en su viaje. El conductor carga su número en Ganancias, confirma cada pago y recarga su saldo con tarjeta o con un código del punto de venta del líder. En el sitio de pruebas se cobró una recarga de 30 soles con la tarjeta de prueba y se hicieron tres viajes con su comisión. Hay guías nuevas en Docs en español e inglés y una guía interna para el equipo. Nada se probó con dinero real. En el sitio real Perú queda apagado: no se abre sin tu orden."
+    },
+    {
+      "fecha": "2026-11-19",
+      "titulo": "Restaurantes sin el aviso de pruebas, y candidata nueva de cliente y conductor",
+      "texto": "La app de restaurantes publicada mostraba el aviso «PRUEBAS» en la pantalla de entrar: se había compilado antes del arreglo y no se recompiló con las otras dos. Se compiló de nuevo, se comprobó en el teléfono de pruebas que ya no lo muestra y se subió a prueba interna de Google Play y a TestFlight. Quedó un candado: ningún paquete sube a ninguna pista de Google Play sin abrir antes su pantalla de entrar. Además, cliente y conductor tienen su versión candidata con las líneas de taxi y mototaxi y el regalo con viaje real; el cierre del viaje ya no muestra un cero grande cuando el regalo cubre todo, y avisa cuando un regalo queda en revisión. La política de privacidad cuenta ahora la comprobación de ubicación en viajes con regalo y lo que comparten las líneas."
+    },
+    {
+      "fecha": "2026-11-19",
+      "titulo": "Docs: los videos ya pueden vivir al lado de su guía",
+      "texto": "Quedó lista y publicada la pieza de video de Docs. Muestra una portada fija y pide el video solo cuando la persona la toca, así la guía carga igual con internet lento. Debajo va el texto de lo que dice el video, para buscadores y para quien no puede oírlo. El video sale de nuestro propio sitio y pasa al reproductor de YouTube sin cookies con solo poner el identificador. La página «Videos» aparece sola con el primer video; no se publica vacía. Camila comparte «Ver el video» cuando responde con una guía que lo tiene. Los videos del modelo viejo de líneas quedaron retirados: no se muestran ni se pueden abrir."
+    },
+    {
+      "fecha": "2026-11-19",
+      "titulo": "Soporte: reportar un fallo ahora es una conversación, y la captura va junto al mensaje",
+      "texto": "Camila ya no hace un cuestionario fijo. Lee la captura y lo que la persona escribe, anota lo que ya dijo (el problema, su nombre, su correo o teléfono, aunque lleguen juntos) y pregunta solo lo que falta, una cosa a la vez. Al terminar dice lo que entendió, da el número de caso y dice cómo va a avisar. La captura ya no se envía sola: queda junto al mensaje, como una imagen pequeña con su equis, y se envía al tocar Enviar. Quien vuelve no repite sus datos. En la web ya está; en Divoox Driver llega con la próxima versión de la app."
+    },
+    {
+      "fecha": "2026-11-19",
+      "titulo": "Paquete nuevo del conductor: mapa, pasos deslizando y saldo en el inicio",
+      "texto": "En Divoox Driver la oferta y el viaje ahora llevan mapa debajo del precio. Los pasos que no se deshacen (llegué, iniciar viaje, recogí, entregado en mano, salir a la ruta) se deslizan y vibran, para que no se marquen por accidente. Donde el conductor trabaja con saldo, el inicio muestra cuánto tiene y para cuántas carreras le alcanza. Publicado en la web del conductor y compilado para el equipo en prueba interna de Play y TestFlight. Falta la prueba en teléfonos reales."
+    },
+    {
+      "fecha": "2026-11-19",
+      "titulo": "El conductor ve en grande lo que cobra",
+      "texto": "En Divoox Driver el monto a cobrar ahora es lo más visible de la pantalla: cifra grande, en negrita y en verde, con los bolívares y la tasa debajo donde aplica. Vale para la oferta, el viaje, el envío, la comida cobrada en mano y el cobro contra entrega. Cuando el pasajero usa un regalo, dice cuánto cobrarle y aparte cuánto paga Divoox. Publicado en la web del conductor; falta verlo en un teléfono real y llevarlo a las tiendas con la próxima versión."
+    },
+    {
+      "fecha": "2026-11-19",
+      "titulo": "Google aprobó Divoox 0.1.48 y Divoox Driver 0.1.43",
+      "texto": "La versión corregida ya está en Play Store para todos. Quien tenga la app solo tiene que actualizarla desde la tienda; quien la instaló por un enlace de pruebas debe desinstalarla y bajarla de Play Store. Ya no aparece el aviso «PRUEBAS» y el inicio muestra los ocho servicios, con el mensaje «En esta zona aún no hay…» en los que todavía no llegan."
+    },
+    {
+      "fecha": "2026-11-19",
+      "titulo": "Venta de saldo del Gerente de Zona: cobrar las ganancias en efectivo y recargar saldo con un negocio de la ciudad",
+      "texto": "El conductor pide en Ganancias un código de 6 números que vale 24 horas y lo cobra en efectivo con el Gerente de Zona de su ciudad; el dinero queda apartado y vuelve solo si no lo usa. El Gerente de Zona tiene su propio panel con dos trabajos, Pagar y Vender saldo, entra con correo, contraseña y un código que le llega al correo, y solo ve lo suyo. Paga con un fondo que tú le transfieres y anotas en Superadmin, Dinero, «Gerentes de Zona: saldo»; sin fondo no puede pagar y te avisa cuando le queda poco. Ahí mismo se ve la conciliación: lo pagado, lo vendido y lo que debe cada parte. Ya está publicado y apagado en todas las ciudades. Falta de tu lado: los datos del Gerente de Zona, en qué paga la ciudad y su fondo."
+    },
+    {
+      "fecha": "2026-11-19",
+      "titulo": "Cobros a restaurantes y repartidores: Stripe Connect encendido (sin probar con dinero real)",
+      "texto": "Stripe aceptó las cuentas de cobro nuevas: la del restaurante de prueba y la del repartidor de prueba en Estados Unidos, y la cuenta de prueba de Colombia, que recibe en pesos. El aviso de Stripe para esas cuentas ya funciona, y los tres indicadores de salud están en verde. Cada cuenta pide solo lo necesario para recibir transferencias. Falta la prueba con dinero real: completar el alta en Stripe y pagar un pedido de 1 dólar. Hasta entonces no se anuncian los retiros."
+    },
+    {
+      "fecha": "2026-11-19",
+      "titulo": "Soporte: ya puedes adjuntar una captura en el chat y los fallos quedan registrados",
+      "texto": "En el chat de soporte de la web hay un botón fijo «Adjuntar captura», con «Subir desde archivos» y «Tomar foto». Cuando alguien cuenta un fallo, Camila pide los datos que faltan y el reporte le llega ordenado al equipo. El chat saluda aunque no haya señal y el botón de enviar dice «Un momento…» mientras llega la respuesta. En Divoox Driver lo mismo llega con la próxima versión de la app. Durante la subida, el sitio de pruebas quedó un rato en rojo por dos datos sin declarar; se corrigió y quedó una prueba que lo atrapa. El sitio real nunca se vio afectado."
+    },
+    {
+      "fecha": "2026-11-18",
+      "titulo": "Docs sin ciudad: 129 capturas rehechas con el mapa sin nombres",
+      "texto": "Las capturas públicas de Moto, Carro, Envíos, Comida, el cobro de Flex y el punto exacto ya no muestran ninguna ciudad ni calle reconocible: el mapa se pinta sin nombres, la ciudad dice «Ciudad de ejemplo» o «Sample City», las direcciones son genéricas («Plaza Central», «Avenida Principal 12») y los nombres van con inicial. Se rehicieron 129 capturas en español e inglés, con nombre de archivo nuevo para que ninguna caché sirva las anteriores, y el candado ahora falla si una guía vuelve a nombrar una ciudad en una captura. Queda abierta la de «Zonas con más pedidos»: el inicio del conductor en la web ya no pinta el mapa y hay que tomarla en la app nativa."
+    },
+    {
+      "fecha": "2026-11-18",
+      "titulo": "Versión corregida en Google Play: sin el aviso «PRUEBAS» y con los ocho servicios en el inicio",
+      "texto": "La versión publicada por la mañana mostraba por error un aviso «PRUEBAS» en la pantalla de entrar, aunque trabajaba con el servidor real. Se corrigió la causa y se subieron Divoox 0.1.48 y Divoox Driver 0.1.43, que Google está revisando. El inicio del cliente ahora muestra siempre los ocho servicios; al tocar uno que todavía no llega a tu zona, lo dice claro. Desde ahora ninguna versión se sube sin abrir antes su pantalla de entrar. El número de versión cambia con cada compilación, para que soporte pueda pedirlo."
+    },
+    {
+      "fecha": "2026-11-18",
+      "titulo": "La página de apps manda a Play Store y guarda las de prueba para el equipo",
+      "texto": "La versión real de Divoox y de Divoox Driver ahora se baja de Play Store desde la página de apps. Los códigos y enlaces de las apps de prueba solo se ven con la clave del equipo. Quien tenga una app de Divoox instalada por enlace debe desinstalarla antes de bajar la de la tienda."
+    },
+    {
+      "fecha": "2026-11-18",
+      "titulo": "Google aprobó y publicó la versión nueva",
+      "texto": "Divoox (46) y Divoox Driver (42) quedaron aprobadas y publicadas en Google Play unas tres horas después de enviarlas. Ya se bajan de la tienda normal. La prueba interna de iPhone quedó al día con la misma versión."
+    },
+    {
+      "fecha": "2026-11-18",
+      "titulo": "Docs sin datos reales: la guía de invitar conductores ya muestra un equipo de ejemplo",
+      "texto": "La guía «Invita conductores y arma tu equipo» mostraba el nombre, el código y el QR de un equipo de verdad. Se rehicieron las capturas en español y en inglés con un equipo de ejemplo y un código que el sistema nunca puede generar; el QR lleva a ese código inexistente. También se cambiaron las capturas de los regalos, que mostraban el código real del cupón. Quedó un candado que falla si un nombre o código real vuelve a aparecer en lo público."
+    },
+    {
+      "fecha": "2026-11-18",
+      "titulo": "Docs al grano: cada guía abre directo en su contenido, también desde el enlace de Camila",
+      "texto": "En el celular, el menú de Docs va plegado en el botón «Menú de Docs» y la página abre en el título de la guía, con los pasos numerados primero y después las capturas. Antes había que bajar más de tres pantallas de menú para llegar a la guía. Además: migas («← Docs › sección»), «Guías relacionadas» al pie, y para los buscadores cada guía lleva su descripción propia, su paso a paso y las preguntas que responde. Las páginas públicas ya no cargan el código del panel ni el guion de cobros. Comprobado en vivo abriendo la guía de Moto desde el enlace de Camila."
+    },
+    {
+      "fecha": "2026-11-18",
+      "titulo": "Versión nueva enviada a Google Play: inicio nuevo y Driver que se conecta deslizando",
+      "texto": "Divoox (46) y Divoox Driver (42) enviadas a producción en Google Play, al 100 %, con fichas y capturas nuevas. Cliente: inicio nuevo, «¿A dónde vas?», lugares guardados, cupones. Driver: conectarse, desconectarse y terminar un viaje deslizando; la oferta suena en bucle con vibración; elegir el vehículo en uso; ganancias con entregas y carreras; «Mi equipo»; chat de soporte. En vivo en el servidor: reoferta del viaje al conductor que dejó vencer la oferta (tope de tres) con aviso al celular, direcciones sin códigos de mapa, servicios sin tarifa que no se ofrecen, conductor nuevo en su ciudad, y «Cambiar ciudad» en el panel del equipo. Las apps ahora se compilan en la computadora de la empresa, sin costo de nube."
+    },
+    {
+      "fecha": "2026-11-17",
+      "titulo": "Referidos y equipos: invita y gana, y el equipo de cada línea",
+      "texto": "En el superadmin, Dinero, «Referidos y equipos»: programas de referidos de conductores y de clientes por país o ciudad, con presupuesto, y equipos con su líder, su enlace y su QR. Quien se registra con el código del líder queda en su equipo para siempre. El líder ve «Mi equipo e invitaciones» en Divoox Driver. Por defecto, apagado: conductor en Venezuela, 1 dólar de saldo tras 10 carreras en 30 días; cliente en Venezuela, primer viaje gratis hasta 1,50 y 1,50 para quien invitó tras 3 viajes o pedidos; en Estados Unidos, 5 dólares cuando el invitado gasta 40. Nadie se invita a sí mismo y las carreras entre los dos no cuentan."
+    },
+    {
+      "fecha": "2026-11-17",
+      "titulo": "Saldo de conductores: vista por ciudad, carga a mano y regalo de arranque",
+      "texto": "En el superadmin, Dinero, «Saldo de conductores»: cuántos conductores hay en cada ciudad, cuántos activos, el saldo y las carreras de cada uno. El equipo puede cargarle saldo a mano a un conductor (regalo de arranque o «pagó por pago móvil»), con revisión, confirmación, tope de 50 dólares por carga y la firma de otra persona si pasa el límite del día. Cada ciudad puede tener un saldo de regalo para conductores nuevos, con su presupuesto. Lo que cubre el cupón del pasajero va a las ganancias del conductor y él lo pasa a su saldo con un toque. La comisión de mototaxi en Venezuela (10 %) se cobra del saldo y se cambia desde Políticas. Guía en Docs: «Tu saldo en Divoox Driver»."
+    },
+    {
+      "fecha": "2026-11-17",
+      "titulo": "Borrador del inicio rehecho sobre la propuesta de Richard",
+      "texto": "El borrador del inicio sigue ahora la propuesta de Richard: saludo, buscador y los nueve servicios a la vista (Comida, Mercado, Farmacia, Moto, Carro, Envíos, Flex, Licores y Más servicios), la oferta del día y los restaurantes cerca. Moto, Carro, Comida y Envíos (Express y Flex) sin pantalla intermedia, más «buscando conductor» y el seguimiento. Pedir una moto: tres toques. Todos los dibujos en un mismo estilo. Nada está en la app hasta que Richard lo apruebe."
+    },
+    {
+      "fecha": "2026-11-17",
+      "titulo": "Moto y Carro: «Fijar en el mapa» dentro de cada casilla, y borrador del inicio nuevo",
+      "texto": "En Moto, Carro y Envíos ya no salen dos tarjetas iguales de «Marcar mi puerta en el mapa»: cada casilla trae su propio enlace, «Fijar recogida en el mapa» y «Fijar destino en el mapa», como Uber y DiDi; en el carrito de comida dice «Fijar entrega en el mapa». De paso, «Viajes fijos» y «Conductores de confianza» ya se leen en teléfonos con modo oscuro. Y queda un borrador navegable del inicio nuevo y del flujo de pedir una moto (página «borrador-inicio»), para cambiarlo ahí antes de construirlo en la app. Apps de pruebas del cliente con el arreglo: iPhone 47 (TestFlight interno) y Android 32 (instalación directa); no van a revisión de las tiendas."
+    },
+    {
+      "fecha": "2026-11-17",
+      "titulo": "Regalos de Divoox: cupones con presupuesto para el piloto",
+      "texto": "Divoox ya puede regalar viajes, envíos y comida. El equipo crea un cupón con su presupuesto total, ciudades, servicios y vencimiento; nace apagado y se apaga solo al gastarse. El cliente agrega el código en la app y paga en mano solo la diferencia; el conductor ve «Cobra X · Divoox te paga Y» y lo del regalo entra a su saldo. Un regalo por cuenta, por celular y por teléfono; el conductor no puede usar regalos en sus propios viajes y tiene un tope diario. Guía en Docs en español e inglés."
+    },
+    {
+      "fecha": "2026-11-17",
+      "titulo": "Las tres apps de Divoox, a producción de Google Play",
+      "texto": "Divoox Merchant ya está aprobada y publicada en Google Play. Divoox y Divoox Driver se enviaron a revisión de Google. Antes se completó el borrado de cuenta: ahora también borra viajes, envíos, fotos de entrega, datos de cobro del conductor, papeles, modo destino y fotos de quejas, y la política de privacidad lo cuenta todo en español e inglés."
+    },
+    {
+      "fecha": "2026-11-16",
+      "titulo": "Se acabó la pantalla en blanco al guardar una dirección, y el punto exacto con «Estoy aquí»",
+      "texto": "Al guardar una dirección y tocar «Ahora no» en las fotos de la puerta, la app del iPhone quedaba en blanco y sin salida: ya no pasa, todo va en una sola hoja. Además, en avenidas largas se marca el punto exacto: el pin queda fijo en el centro y se mueve el mapa hasta la puerta, con un botón grande «Estoy aquí» y una casilla de punto de referencia. Vale en comida, mototaxi, carro, envíos, «Mis paquetes» y la página web donde se confirma dónde se recibe un paquete. Guía nueva en Docs, en español e inglés."
+    },
+    {
+      "fecha": "2026-11-16",
+      "titulo": "Un «?» en cada parte del panel del equipo",
+      "texto": "En el panel interno del equipo, cada parte que tiene explicación lleva su signo de interrogación al lado. Al tocarlo se abre a un costado la explicación de esa parte, sin salir de la pantalla, con el enlace a la guía completa con capturas."
+    },
+    {
+      "fecha": "2026-11-16",
+      "titulo": "Conductor de confianza y viajes fijos",
+      "texto": "El cliente marca a su conductor de confianza desde «Mis viajes» y, al pedir Moto, Carro o un envío, el viaje le llega primero a él durante un minuto; si no lo toma, pasa a los demás. Nuevos «Viajes fijos»: la escuela, el trabajo o cualquier viaje que se repite, con días, ida y vuelta, pausa y saltar un día; cada viaje se reserva solo un día antes. Viajes de menores con PIN, solo con conductores que aceptan llevar menores, y avisos al responsable al recoger y al dejar. En Driver, «Clientes fijos» con la agenda de la semana y «No puedo». En el panel, la pestaña «Viajes fijos». Publicado en divoox.com, con guías en Docs en español e inglés."
+    },
+    {
+      "fecha": "2026-11-16",
+      "titulo": "Docs públicos solo para clientes y terceros",
+      "texto": "Por decisión de Richard, las guías que explicaban el panel interno del equipo salieron de Docs públicos: sus direcciones ya no existen y no aparecen en buscadores. Ahora viven en una ayuda interna dentro del panel del equipo, con su botón «?», solo para quien tiene sesión del equipo, en español e inglés y con capturas. Docs sigue con todo lo de clientes, restaurantes, repartidores y empresas."
+    },
+    {
+      "fecha": "2026-11-16",
+      "titulo": "Piloto en vivo de El Vigía y Tucaní",
+      "texto": "Tucaní quedó creada como zona nueva y las dos ciudades tienen encendidos el mototaxi, la comida y los envíos de A a B, con precios en dólares y referencia en bolívares a la tasa del BCV. Se probó en el sitio real, con cuentas del equipo: un viaje de moto de 1,32 dólares (la comisión del 10 % salió del saldo prepago), un pedido de comida de 5,25 dólares cobrado en efectivo y cuadrado, y la recarga de saldo con código desde el punto del equipo. Nuevo: botón de pánico que avisa al responsable de cada zona, pantalla para emitir códigos de recarga, y la versión real de las apps de Android en la página de apps, aparte de las de prueba. Envíos de A a B también probado en el sitio real (1,32 dólares, foto al recoger y al entregar, cierre con el PIN de quien recibe). Las tres apps de Android de la versión real (Driver 22, cliente 24, Restaurants 15) se bajan directo, sin Google Play, desde la página de apps. Falta: sumar la firma de esos archivos a la llave del mapa de Google (sin eso el mapa sale gris) y los teléfonos de los responsables de zona."
+    },
+    {
+      "fecha": "2026-11-16",
+      "titulo": "Buscador al instante y repartidor en vivo en la ficha",
+      "texto": "El buscador del panel de operaciones encuentra pedidos y viajes desde la primera letra del código («7», «b4»), con los que están en curso arriba, cuántos hay y «Ver todos»; si no hay nada, sugiere el código bien escrito. La ficha del pedido y del viaje muestra en un mapa de Google al repartidor moviéndose, la ruta y la hora de llegada con tráfico («Llega a las 3:28 p. m. · faltan 9 min»), y avisa si está detenido o sin señal. El cliente ve la misma hora en su app (llega con la próxima versión). Los tramos sin terminar ya no dicen «Tomó 761 h»."
+    },
+    {
+      "fecha": "2026-11-16",
+      "titulo": "Reportar, bloquear y avisos en tu idioma",
+      "texto": "Cada mensaje del chat y cada reseña llevan «Reportar»; desde el chat se puede bloquear a la otra persona (no se vuelve a emparejar en pedidos ni viajes); un filtro tapa los insultos en español e inglés; el equipo tiene la bandeja «Reportes» en el superadmin. Además, los avisos llegan en el idioma de la app de cada teléfono. Publicado y comprobado en vivo; apps de pruebas nuevas en Android y TestFlight."
+    },
+    {
+      "fecha": "2026-11-16",
+      "titulo": "Resolver una autorización de tarjeta vencida desde la ficha del pedido",
+      "texto": "Cuando un pedido tarda más de lo que dura la retención de la tarjeta, soporte ve en la ficha el estado real del pago y puede cerrarlo sin cobro con una nota (Divoox asume el monto y se ve la cifra en Dinero). Volver a cobrar la tarjeta guardada está construido pero apagado hasta confirmar el texto legal. El sistema avisa al equipo a las 96 horas, antes de que venza. Guía nueva en Docs."
+    },
+    {
+      "fecha": "2026-11-16",
+      "titulo": "El superadmin ya es una herramienta seria de monitoreo",
+      "texto": "Buscador arriba de todo el panel que encuentra cualquier pedido, viaje o persona desde la primera letra (también cerrados, esperando pago y de otra ciudad, y todos los que repiten el mismo código corto). Pedidos en curso con pestañas de comida, tiendas, viajes en auto y en moto, y filtros que se guardan por empleado. Ficha del pedido con cinco tiempos calculados contra lo previsto, en verde o en rojo, la foto de recogida y la de entrega con quién confirmó, y la línea de tiempo; ficha nueva del viaje. Horario por empleado con 12 o 24 horas y la hora de cada ciudad. Equipo interno: alta por invitación, nueve puestos con sus permisos, zona por ciudad y servicio, fotos y datos tapados hasta abrirlos y registro de quién vio qué. Seis guías nuevas en Docs, en inglés y en español. Publicado y comprobado en pruebas y en el sitio real."
+    },
+    {
+      "fecha": "2026-11-16",
+      "titulo": "La entrega de pruebas se cierra siempre deslizando y el restaurante demo pasa a Oakland Glens",
+      "texto": "El pedido 407F se cerró solo con la foto porque el teléfono tenía una app de pruebas vieja: dos compilaciones salieron a la vez con el mismo número y una no traía el deslizador. Ahora el sitio de pruebas no cierra una entrega con la foto sola (guarda la foto y pide instalar la app nueva), cada compilación de pruebas sale con un número nuevo y la página de apps dice de qué código es cada una. Pizzería Demo Novi se mudó a 30006 Rousseau Dr, dentro de Oakland Glens, a unos 200 metros de la oficina; un pedido de prueba le llegó al repartidor demo. Apps de prueba nuevas del Driver: Android 19 e iPhone 31."
+    },
+    {
+      "fecha": "2026-11-16",
+      "titulo": "El bloque de Flex, terminado y exclusivo",
+      "texto": "Al tomar un bloque de Divoox Flex, la app desconecta sola la comida, los envíos y los viajes, y no deja volver a conectarse hasta terminarlo; lo cuida la base de datos, no solo la pantalla. El inicio del Driver cambia entero al modo bloque, con una banda azul que dice «Estás haciendo un bloque de Flex», cuánto queda y a qué hora termina. La oferta muestra el horario, la duración (de 1 h 30 min a 5 horas) y el pago del bloque que fija la empresa; cada parada tiene «Cómo llegar» a la vista; y al cerrar se ve el resumen con el pago. Se arreglaron dos fallos de la versión web (la ubicación vieja en la puerta y la devolución escrita a mano). Prueba de punta a punta en español e inglés y guía nueva en Docs."
+    },
+    {
+      "fecha": "2026-11-15",
+      "titulo": "Fotos que suben al instante y el restaurante ve las dos fotos del pedido",
+      "texto": "La foto en el restaurante y en la puerta ahora se achica en el celular antes de subir: pasa de cerca de un mega a unos 150 o 200 kilobytes y sube en uno o dos segundos, aun con poca señal; si se cae la señal, se reintenta sola. El restaurante ve en su app y en su panel las dos fotos de cada pedido, «Al recoger» y «Al entregar», que se abren en grande para atender cualquier reclamo, y el pedido dice «Entregado al cliente». Guía nueva en Docs en español e inglés. Apps de prueba nuevas del Driver y de Restaurants, en Android y en iPhone."
+    },
+    {
+      "fecha": "2026-11-15",
+      "titulo": "Diseño nuevo de las apps: probado en teléfono y enviado a las tiendas",
+      "texto": "Las tres apps se abrieron en un iPhone y en un Android de prueba: cargan las letras de la marca y los íconos nuevos. Se arreglaron dos detalles: el ojito de la contraseña ahora es un ojo, y el botón del idioma lleva el color de cada app. Driver y Restaurants ya están en revisión en Google Play, y las tres apps en App Store Connect. Las imágenes de las fichas de las tiendas se rehicieron con el diseño nuevo."
+    },
+    {
+      "fecha": "2026-11-15",
+      "titulo": "La foto de la puerta, en vivo",
+      "texto": "Los clientes ya pueden agregar hasta tres fotos de su casa o de su edificio (el frente, la entrada y la puerta) para que el repartidor los encuentre al llegar, como en DoorDash y Uber Eats. Son opcionales, se toman con la cámara o se suben desde los archivos, y en la computadora se abre la cámara web. El repartidor las ve en una miniatura y en una hoja a media altura solo mientras va en camino; antes de recoger, después de entregar, el restaurante u otro cliente no las ven. Se unió con el diseño nuevo de las apps, se volvió a probar en pantalla (86 comprobaciones en verde), se publicó en el sitio de pruebas y en producción, y se compilaron las apps de pruebas. Guías nuevas en Docs, en español e inglés, con capturas reales."
+    },
+    {
+      "fecha": "2026-11-15",
+      "titulo": "Entregar en la puerta: foto y «Desliza para completar»",
+      "texto": "En la primera prueba real en Novi, la entrega en la puerta no se cerraba desde el iPhone: salía «No pudimos leer los datos enviados» y un falso «No se pudo subir la foto». Las dos causas se arreglaron de raíz para todos los repartidores, también para la app que ya está instalada. Ahora, como en DoorDash y Uber, el repartidor toma la foto de la entrega (se sube sola y puede volver a tomarla) y cierra el pedido deslizando la barra verde «Desliza para completar». Sin señal, se guarda en el celular y se manda sola. «Modo destino» ya no aparece con un pedido en curso. Guía nueva en Docs en español e inglés, con capturas reales."
+    },
+    {
+      "fecha": "2026-11-15",
+      "titulo": "Las tres apps del celular con diseño nuevo",
+      "texto": "Se estudió cómo se ven Uber Eats, DoorDash, Rappi, Uber Driver y Dasher, y se prepararon tres propuestas (clara, roja y contraste negro). Se aplicó la clara, la más cercana al estándar: fondo blanco, letra negra, rojo solo en lo que se toca. Las tres apps estrenan las letras de la marca, íconos de línea en la barra de abajo, botones redondeados, tarjetas con borde fino y el Driver en su azul. Todas las capturas de Docs y de la web se rehicieron con el diseño nuevo. Falta compilar y subir las apps a las tiendas."
+    },
+    {
+      "fecha": "2026-11-15",
+      "titulo": "Docs: capturas que se abren en grande y un buscador de verdad",
+      "texto": "Cada captura de Docs es ahora un botón: se abre a pantalla completa, en su versión nítida, con su explicación debajo, y se acerca con la rueda, con «+» y «−», con dos dedos o con doble toque; las flechas pasan a la siguiente y Escape o tocar afuera la cierran. El buscador de arriba abre una lista de guías desde la primera letra, con la palabra resaltada, se usa con el teclado, tolera errores de escritura y entiende los dos idiomas (wallet y billetera, tracking y rastreo, top up y recargar). Corre en el navegador con un motor de código libre, sin costo ni servicio externo. Nueva guía «Buscar en Docs y ampliar una captura» en español e inglés. Todos los países."
+    },
+    {
+      "fecha": "2026-11-15",
+      "titulo": "La página de Flex en inglés y las guías de Envíos en español, cada una con su país",
+      "texto": "La página pública de Divoox Flex en inglés ya no enseña el cobro contra entrega con capturas de Venezuela: dice que en Estados Unidos no se usa y muestra lo que sí hay allá, la recarga de la billetera con tarjeta y la parada del conductor sin nada que cobrar, con capturas tomadas en Novi, Michigan. Se revisaron una por una las demás imágenes en inglés de la web y todas son de Estados Unidos. Del lado del español, las guías de Envíos (enviar un paquete, recibir un paquete y entregar paquetes) ahora se enseñan en El Vigía, en dólares con su equivalente en bolívares y con efectivo o pago móvil. El candado vigila las dos cosas."
+    },
+    {
+      "fecha": "2026-11-15",
+      "titulo": "",
+      "texto": "Mapa de Google más limpio: sin el botón del teclado y, en el celular, sin los de acercar (se pellizca). Los créditos de Google se quedan porque son obligatorios. Confirmado en la documentación oficial que el mapa con edificios en relieve cuesta lo mismo que el plano."
+    },
+    {
+      "fecha": "2026-11-15",
+      "titulo": "Todas las guías en inglés se enseñan con Estados Unidos",
+      "texto": "Las guías de Docs en inglés de Moto, Comida, Envíos y Divoox Flex ya no muestran El Vigía, Caracas, bolívares ni pago móvil: sus capturas se tomaron de nuevo en Novi, Michigan, en dólares, con nombres en inglés, y las de Flex sobre el panel nuevo. Las guías cuyo tema es propio de Venezuela (pagar al recibir, cobrar en mano, saldo para comisiones, cobro contra entrega y recarga local de Flex) dicen en inglés, con honestidad, cómo funciona en Estados Unidos. Las de español siguen igual. El candado revisa todas las guías en inglés. Publicado y comprobado en vivo."
+    },
+    {
+      "fecha": "2026-11-15",
+      "titulo": "Las guías de Docs ya muestran el panel nuevo",
+      "texto": "Se rehicieron con el panel web nuevo las capturas del tutorial «Empieza con Divoox Flex» (doce pasos), del pedido de prueba del restaurante, del modo tableta y de la planilla de pedidos, en español y en inglés. El botón de las acciones que salen bien va en verde. Publicado y comprobado en divoox.com. Queda sin rehacer la captura de anuncios del restaurante, porque esa función está apagada en el sitio de pruebas."
+    },
+    {
+      "fecha": "2026-11-15",
+      "titulo": "Apps de prueba con códigos QR y cuentas en un solo lugar",
+      "texto": "La página «Apps de prueba» ahora trae, para cada una de las tres apps, el enlace más nuevo de Android y de iPhone con su código QR: se apunta la cámara del teléfono a la pantalla de la computadora y se instala. En la misma página están los usuarios y la contraseña de prueba (con la clave del equipo). Los enlaces se refrescan solos cada vez que se publica esta página. Además, el conductor de prueba quedó habilitado para Carro en Novi y se hicieron tres viajes completos de prueba."
+    },
+    {
+      "fecha": "2026-11-15",
+      "titulo": "Las tres apps nuevas, en Google Play y con código QR",
+      "texto": "Se compilaron y se enviaron a Google Play las tres apps con todo lo último: el menú de abajo ya no queda tapado por los botones del teléfono, la pantalla de entrar tiene flecha de volver, y los mapas de día y de noche con el símbolo de Divoox. Divoox versión 18, Driver 17 y Restaurants 12, en revisión de Google. La página «Apps de prueba» tiene ahora un código QR por app: en el navegador, la app de pruebas para Android y la de Google Play. Desde hoy, lo que esté funcional se compila y se sube solo, sin esperar una orden."
+    },
+    {
+      "fecha": "2026-11-15",
+      "titulo": "Los paneles web estrenan diseño de administración profesional",
+      "texto": "Todos los paneles web (el del equipo, el del restaurante, el de la franquicia, el de Divoox Flex y la cuenta sin panel) usan ahora un solo armazón: menú lateral oscuro con un ícono en cada sección y grupos con título, cabecera con buscador, campana de avisos, idioma y cuenta, y tableros con tarjetas, tortas y gráficas de barras hechas con datos reales. Los formularios quedaron ordenados: una etiqueta arriba de cada casilla, las casillas de confirmar en su propia línea y dos columnas en computadora. En pruebas y en producción, en español y en inglés, en computadora y en celular. Además, abrir Moto o Carro en un país ya es un solo botón con una confirmación, sin escribir el número de la marca ni repetir la contraseña. Docs tiene dos guías nuevas sobre cómo moverse por el panel."
+    },
+    {
+      "fecha": "2026-11-15",
+      "titulo": "Regla nueva: cada idioma con sus capturas y sus ejemplos",
+      "texto": "Richard pidió que al cambiar el idioma cambie también la captura y sus ejemplos. Las guías de Carro en inglés ahora se enseñan con Novi, Michigan: direcciones de allá, dólares y pago con tarjeta o efectivo. Las de español siguen con El Vigía. Quedó como regla del proyecto y con su candado. Falta rehacer igual las guías en inglés de Moto, Comida en Venezuela y Envíos; está en la fila."
+    },
+    {
+      "fecha": "2026-11-15",
+      "titulo": "Carro: categorías, paradas y tarifa dinámica",
+      "texto": "Por orden de Richard se construyó de punta a punta: el pasajero elige entre Carro, Carro Comfort, Carro Premium y Carro XL viendo el precio de cada uno; puede agregar paradas antes de pedir o con el viaje en marcha, y siempre ve el precio nuevo antes de confirmar; y cuando hay mucha demanda el precio sube por un rato, con un tope por ciudad y por país, avisando antes de pedir. El conductor ve la categoría, las paradas y la tarifa dinámica en la oferta, y marca cada parada. El equipo lo maneja desde el panel. Hay cinco guías nuevas en Docs, en español e inglés, con capturas reales. Se probó en el sitio de pruebas con un viaje Comfort con paradas: se cobró bien y la comisión salió del saldo. Queda abierto: con tarjeta no se puede agregar una parada que suba el precio con el viaje ya pedido; peajes; y las apps de las tiendas necesitan compilación nueva. Carro sigue apagado en producción y la tarifa dinámica nace apagada en cada ciudad. Ya está publicado y comprobado en vivo (las guías responden en divoox.com). De paso se arregló la cuenta diaria del dinero del sitio de pruebas, que contaba los viajes de Carro con tarjeta como si fueran repartos de comida y frenaba las publicaciones."
+    },
+    {
+      "fecha": "2026-11-14",
+      "titulo": "Prueba con teléfonos: dos arreglos y las cuentas de prueba aquí",
+      "texto": "Richard probó la app del cliente en un Xiaomi con Android 14. El menú de abajo quedaba tapado por los botones del teléfono: corregido para las tres apps. La pantalla de entrar ahora tiene flecha «Volver» y responde al botón de atrás. Los dos arreglos salen en la próxima compilación. Las cuentas de prueba están en esta página, en «Cuentas de prueba», y se ven con la clave del equipo. El carrusel de bienvenida de las apps quedó anotado en el plan."
+    },
+    {
+      "fecha": "2026-11-14",
+      "titulo": "Mapa de día y de noche, y el símbolo de Divoox en el mapa",
+      "texto": "Decisión de Richard: dos estilos que cambian solos, azul de día y oscuro de noche, sin rojo en el mapa base. En la cuenta del cliente y en el perfil del conductor hay un ajuste «Colores del mapa»: automático, claro u oscuro. El repartidor o conductor ya no es un punto rojo: es el símbolo de Divoox. Al llegar, el mapa muestra la casa y al repartidor juntos. En la consola de Google quedaron los estilos «Divoox día» y «Divoox noche» asociados al mapa de la web. Comprobado en vivo con pedidos de prueba en Novi; guía nueva en Docs «Colores del mapa». Para todos los países. En las apps de Android y iPhone se ve con la próxima compilación."
+    },
+    {
+      "fecha": "2026-11-14",
+      "tipo": "arreglo",
+      "titulo": "Mensajes de texto encendidos en EE. UU.",
+      "texto": "Twilio aprobó el número gratuito el 11 de noviembre. Se comprobó en vivo: el sitio tiene el número cargado, la casilla de consentimiento está publicada y un mensaje real salió y fue entregado el 12 de noviembre.",
+      "paises": "EE. UU."
+    },
+    {
+      "fecha": "2026-11-14",
+      "titulo": "El mapa abre donde estás y se acerca a tu casa al llegar",
+      "texto": "Segunda parte de los mapas de Google, en pruebas y en producción, para todos los países. Ningún mapa abre ya en una ciudad fija: el de elegir un punto abre en tu ubicación, en tu dirección elegida o en la zona de lo que pides. Cuando el repartidor o el conductor está a menos de 200 metros, el mapa se acerca solo a la casa y muestra el número de la dirección. Comprobado en vivo con pedidos de prueba en Novi; la guía «Seguir tu pedido en vivo» tiene su captura nueva. Sin costo extra de Google."
+    },
+    {
+      "fecha": "2026-11-14",
+      "titulo": "Marca Divoox presentada en Estados Unidos",
+      "texto": "Richard creó su cuenta en la oficina de marcas, verificó su identidad, firmó y pagó. La solicitud quedó presentada con el número de serie 50218051: la palabra Divoox, a nombre de Windoce LLC, en la clase de transporte y reparto, por intención de uso. Desde hoy corren seis meses para presentarla en Venezuela conservando esta fecha."
+    },
+    {
+      "fecha": "2026-11-14",
+      "titulo": "La marca se presenta primero en Estados Unidos",
+      "texto": "Por consejo del contador, Divoox se presenta primero en Estados Unidos y después en Venezuela, dentro de los seis meses en que la fecha de aquí vale allá. La búsqueda y los textos están listos; falta la cuenta y la verificación de identidad de Richard."
+    },
+    {
+      "fecha": "2026-11-14",
+      "titulo": "Mapas de Google con el estilo de Divoox en toda la web",
+      "texto": "Los mapas de las apps web y del panel pasaron del mapa libre al de Google en modo moderno, con un estilo sobrio de Divoox, y se inclinan durante el viaje o la entrega. El revisor encontró un fallo antes de publicar (el mapa del conductor quedaba en blanco en el segundo pedido) y se corrigió con su prueba. El tope sigue en trescientas cargas al día, dentro de lo gratuito. La ciudad de pruebas del equipo sigue con el mapa anterior."
+    },
+    {
+      "fecha": "2026-11-14",
+      "titulo": "Avisos del navegador encendidos y llave del mapa web creada",
+      "texto": "Se generaron las llaves de los avisos y se cargaron en el sitio de pruebas y en producción: la pieza de avisos del canario pasó a estar bien en los dos. En Google se habilitó el mapa para la web, se le puso un tope de trescientas cargas al día y se creó una llave que solo funciona en los sitios de Divoox. Falta probar un aviso real en un celular."
+    },
+    {
+      "fecha": "2026-11-14",
+      "titulo": "La noche de cierre quedó en producción",
+      "texto": "Pasó la prueba completa en el sitio de pruebas (Moto, Moto en Venezuela, taxis en Detroit con tarjeta de prueba, comida en Venezuela, avisos de Stripe y conciliación) y se publicó. La primera publicación la frenó una prueba vieja que no registraba la cuenta del repartidor para recibir transferencias; se corrigió la prueba y se publicó. Producción y el sitio de pruebas responden bien y las guías nuevas abren."
+    },
+    {
+      "fecha": "2026-11-14",
+      "titulo": "Noche de cierre: taxis, Flex, comida en Venezuela, avisos del navegador y lecturas",
+      "texto": "Se construyeron y revisaron en paralelo: Divoox Carro listo para probar (alta del conductor, papeles por país, tarifa de Venezuela, historial, recibo, objetos olvidados, viaje programado y chat), los bloques pendientes de Divoox Flex (exportar, recargas locales con doble aprobación, tiempos reales de ruta, navegar la ruta, Excel y rastreo del destinatario), la comida en Venezuela con efectivo y pago móvil, los avisos en la app instalada desde el navegador, la tasa oficial del bolívar automática, los envíos por tamaño y dieciséis guías con capturas reales. El revisor de calidad devolvió dos paquetes con huecos que las pruebas no veían y quedaron corregidos. La lista de restaurantes que abre cada cliente bajó de unas doscientas veinte mil filas leídas a unas mil cuatrocientas."
+    },
+    {
+      "fecha": "2026-11-13",
+      "titulo": "El Vigía abierta para pruebas de Moto, rutas de Google activadas y apps de prueba para Android",
+      "texto": "Las pruebas de Venezuela serán en El Vigía, estado Mérida, donde está el equipo: la ciudad quedó abierta en el sitio de pruebas y ya cotiza viajes de moto. Se activó la distancia por calles de Google con un tope diario que la mantiene sin costo. Hay instaladores de prueba para Android del cliente y del conductor con el mototaxi nuevo."
+    },
+    {
+      "fecha": "2026-11-13",
+      "titulo": "Moto para Venezuela: viaje completo probado en el sitio de pruebas y guías publicadas",
+      "texto": "El viaje completo de Divoox Moto en Caracas de pruebas pasó en el sitio de pruebas: alta del conductor, aprobación, recarga, viaje en efectivo con la comisión descontada del saldo, viaje con pago móvil y conductor sin saldo que no recibe carreras. Se agregó el precio en bolívares de referencia con la tasa que escribe el equipo, el simulador ya hace viajes de moto y hay cinco guías públicas nuevas con capturas reales. En producción Moto sigue apagado hasta tener la marca presentada."
+    },
+    {
+      "fecha": "2026-11-13",
+      "titulo": "Modo juego de la ciudad de pruebas y Moto preparado para Venezuela",
+      "texto": "La ciudad de pruebas se enciende con un botón: tres restaurantes robot y cuatro motos robot atienden los pedidos que una persona hace desde la app real, pagando en efectivo de juego, con pantalla grande y reporte por jugador. Divoox Moto para Venezuela: precios en dólares como el mercado local, el conductor registra su moto y sus papeles, el equipo los aprueba, saldo prepago con aviso de cuántas carreras alcanza, recargas, efectivo y pago móvil. Revisado por calidad. En producción sigue apagado. Quedó escrito el plan para registrar la marca en Venezuela y en Estados Unidos."
+    },
+    {
+      "fecha": "2026-11-13",
+      "titulo": "Divoox Flex se reconoce de un vistazo y la salida está a la vista",
+      "texto": "El panel de empresas ahora lleva una franja azul petróleo que dice Divoox Flex, con el botón de cerrar sesión a la vista, y el menú lateral en el mismo azul. En todos los paneles, cerrar sesión está también al final del menú y en Configuración, y el botón de la cuenta lleva flecha. En la entrada del panel, el enlace de la contraseña olvidada quedó centrado."
+    },
+    {
+      "fecha": "2026-11-13",
+      "titulo": "Ciudad virtual en verde, lecturas de la base corregidas y margen de Flex",
+      "texto": "La primera ciudad virtual corrió en el sitio de pruebas: trece pedidos, los trece en verde. Se corrigieron de raíz las lecturas de más de la base: el arranque del servidor, el registro de cuentas, las ofertas del repartidor y crear un plato ya no recorren tablas enteras. El panel de Divoox Flex ya no queda pegado al borde izquierdo. Idea anotada para la segunda parte: la ciudad en modo juego, con una persona pidiendo desde la app real y robots atendiendo."
+    },
+    {
+      "fecha": "2026-11-13",
+      "titulo": "Simulador de compras y entregas, ciudad virtual y reloj exacto",
+      "texto": "Se construyó el simulador: un cliente, un restaurante y un repartidor falsos hacen el pedido completo contra el servidor, con dieciocho casos de comida (incluidos los nueve fallos de la calle) y comprobación del dinero al final de cada uno. Encontró dos fallos de doble toque y quedaron arreglados. Hay un modo ciudad con población que compra y vende sola y una pantalla en vivo en el panel, solo en el sitio de pruebas. Corre cada día. El reloj exacto de producción se encendió en Cloudflare y el canario pasó a verde. Las tres apps web se pueden agregar a la pantalla de inicio como aplicación. Falta: que el simulador maneje las pantallas y un Android de verdad, y la ubicación del repartidor con la pantalla apagada."
+    },
+    {
+      "fecha": "2026-11-11",
+      "titulo": "Versión nueva en Google Play, fichas con el color de cada app y guías al día",
+      "texto": "Las tres apps de Android se enviaron a Google Play con los nueve fallos corregidos (Divoox 17, Driver 16, Restaurants 11); hasta que Google las apruebe, la tienda sigue mostrando la versión del 30 de octubre. Las fichas de Google ahora llevan el ícono, el gráfico destacado y las capturas con el color de cada app (cliente rojo, Driver azul, Restaurants negro) y para quién es. La ficha del Driver dejó de prometer retiros al banco mientras estén apagados, por dictamen del auditor de tiendas. Doce guías públicas, en español e inglés, se pusieron al día con tres capturas nuevas."
+    },
+    {
+      "fecha": "2026-11-11",
+      "titulo": "Apps de prueba para iPhone y Android, nueve fallos corregidos y máquina de pruebas",
+      "texto": "Las tres apps de iPhone de prueba están en TestFlight (Divoox 32, Driver 24, Restaurants 18) y las tres de Android se descargan desde la página de apps; todas trabajan con el sitio de pruebas y la tarjeta 4242, nunca con dinero real. Una revisión del ciclo del pedido encontró nueve fallos y quedaron corregidos con su prueba: el restaurante ya no puede marcar listo mientras el cliente decide un plato agotado; con un solo repartidor la oferta rechazada o vencida le vuelve al minuto; el repartidor quieto sigue recibiendo ofertas; el pedido en mano con PIN no se entrega con foto; no salen errores falsos al tocar dos veces; el carrito no reutiliza un cobro con datos viejos, corrige el total y devuelve el cupón de un pedido sin pagar. Además, una máquina recorre sola el circuito de pagos en el sitio de pruebas cada tres horas, incluidos el retiro en modo prueba y el reembolso automático, y avisa por correo si algo falla."
+    },
+    {
+      "fecha": "2026-11-10",
+      "titulo": "Pagos de comida probados de punta a punta en pruebas",
+      "texto": "En el sitio de pruebas, con la tarjeta de prueba de Stripe, se recorrió dos veces el circuito completo: la tarjeta se autoriza al pedir y se cobra al entregar (28,98); si el restaurante rechaza el pedido, pagado o ya aceptado, la autorización se anula y no se cobra nada; un pedido ya listo se cancela pidiéndolo a soporte con motivo; una queja por un plato que faltó termina en un solo reembolso parcial (5,00); y el dinero se reparte bien: 18,50 al restaurante, 8,00 al repartidor y 2,48 a Divoox, con la conciliación contra Stripe cuadrando. No apareció ningún fallo de cobro. Sigue sin probar: todo con dinero real, y sacar el saldo al banco (retiros apagados y Stripe Connect sin activar)."
+    },
+    {
+      "fecha": "2026-11-10",
+      "titulo": "Seis funciones adelantadas en un día",
+      "texto": "Divoox ya dice en qué países y ciudades funciona, y a quien todavía no le llega le ofrece «Avísame cuando llegue»; el restaurante de otra ciudad puede pedir «Quiero traer Divoox a mi ciudad» (el registro no se limita por país). Flota propia del restaurante: invita a sus repartidores y ellos reciben solo sus pedidos (encendida en el sitio de pruebas). Perfil de Chile en el código, apagado. Un pedido ya listo se cancela pidiéndolo a soporte, con motivo y con quién asume la comida. «Cómo llegar» deja elegir Google Maps, Waze o Apple Maps también en comida. Toda casilla de foto ofrece «Tomar foto». El revisor de calidad pasó por la comanda, el consentimiento de SMS y todo lo de hoy, y sus arreglos quedaron aplicados. De paso se arregló el enlace de invitación de conductores de Flex, que abría la app Driver en vez de su página. Nada se envió a Apple ni a Google. Todos los países; flota propia y Chile, en particular Chile."
+    },
+    {
+      "fecha": "2026-11-08",
+      "titulo": "Bloque de lanzamiento cerrado",
+      "texto": "Revisión aprobada del segundo cambio de dirección: cada autorización reemplazada queda vigilada y la conciliación exige que todas estén anuladas. La app del restaurante, con la comanda impresa y el nombre corto del cliente, quedó en TestFlight (compilación 17, lista en App Store Connect). Nada se mandó a revisión de Apple. EE. UU."
+    },
+    {
+      "fecha": "2026-11-03",
+      "titulo": "Comida lista para Miami: cobros y comanda",
+      "texto": "Devoluciones que cuadran con Stripe, cambio de dirección que vuelve a autorizar la tarjeta (probado con Stripe de prueba), comanda impresa desde la app del restaurante con el nombre corto del cliente, accesibilidad de la web y apps de iPhone en TestFlight. Todos los países."
+    },
+    {
+      "fecha": "2026-11-03",
+      "titulo": "Portada con logo y «Más» terminada",
+      "texto": "El logo de Divoox va arriba de la portada. «Más» muestra los servicios que ya funcionan en cuadros de dos en dos, sin «Pronto». Y la publicación se recupera sola si una prueba la cancela. En vivo en divoox.com. Todos los países."
+    },
+    {
+      "fecha": "2026-11-03",
+      "titulo": "Fotos más livianas y más seguras",
+      "texto": "Las fotos de platos, restaurantes y productos se convierten en el celular o la computadora a tres tamaños, sin costo, y cargan rápido. Las fotos HEIC del iPhone ya no se guardan (llevan la ubicación): las apps mandan JPEG. Ningún negocio puede usar la foto de otro. Todos los países."
+    },
+    {
+      "fecha": "2026-11-03",
+      "titulo": "Tiendas: foto del producto desde el panel y la app",
+      "texto": "La tienda sube la foto de cada producto desde el panel o desde «Más» → «Productos» en la app. Tiendas sigue apagado en producción. Todos los países."
+    },
+    {
+      "fecha": "2026-11-03",
+      "titulo": "Reparto de Comida según la activación del repartidor",
+      "texto": "El reparto puede leer, zona por zona, si el repartidor está activado para Comida con su vehículo y sus papeles, como DoorDash y Uber. Nace apagado en todas las zonas. Todos los países."
+    },
+    {
+      "fecha": "2026-11-03",
+      "titulo": "Conectar el banco, ahora dentro de Divoox",
+      "texto": "Restaurantes y repartidores conectan su cuenta bancaria con el formulario seguro de Stripe sin salir de Divoox. Publicado en divoox.com y comprobado en vivo. EE. UU."
+    },
+    {
+      "fecha": "2026-11-03",
+      "titulo": "Todo lo del día, publicado en divoox.com",
+      "texto": "Portada del cliente: Richard rechazó la de ayer porque escondía los servicios. Estudio con REA de Uber, Rappi, Grab y DiDi, y maqueta nueva."
+    },
+    {
+      "fecha": "2026-11-02",
+      "titulo": "Todo lo del día, publicado en divoox.com",
+      "texto": "Con GitHub de vuelta salió a producción (versión 7b9a5ca, verificada en verde): seguimiento honesto con «Viene con retraso», elogios y motivos al calificar, pedido de prueba del restaurante con tope diario, promociones del restaurante (apagadas) con su tope de usos y fechas arreglados, modo destino del repartidor, recoger en el local de punta a punta sin textos de repartidor y con PIN siempre, y el cupón de envío gratis que ya no se descuenta dos veces con Plus."
+    },
+    {
+      "fecha": "2026-11-02",
+      "titulo": "72 cambios publicados en divoox.com",
+      "texto": "Volvió la sesión de GitHub y se publicó todo lo acumulado: pruebas y producción en la versión 7b9a5ca, prueba de humo en verde. Todos los países."
+    },
+    {
+      "fecha": "2026-11-02",
+      "titulo": "Seis funciones nuevas de los grandes, sin publicar",
+      "texto": "Seguimiento honesto, elogios y motivos, pedido de prueba del restaurante, promociones del restaurante (apagadas), modo destino del repartidor y recorrido de recoger en el local, con pruebas, candados y guías en dos idiomas. Revisadas y corregidas. Esperan la sesión de GitHub para subir. Todos los países."
+    },
+    {
+      "fecha": "2026-11-02",
+      "titulo": "Ninguna pantalla se cae por un dato mal leído",
+      "texto": "Revisión automática de unas cuarenta lecturas de las apps y todas las del panel contra el servidor; fallos de las apps filtrables por app en el superadmin; embudo de producción revisado y cierre de pedidos sin pagar arreglado. Todos los países."
+    },
+    {
+      "fecha": "2026-11-02",
+      "titulo": "Cinco funciones nuevas para clientes, repartidores y restaurantes",
+      "texto": "El cliente califica cada plato y el menú muestra «Le gustó al 92 % (40)», como DoorDash; el repartidor con sordera o dificultad auditiva lo marca y el cliente y el restaurante saben que deben escribirle; calorías opcionales por plato, como Uber Eats; el restaurante descarga sus pedidos en una planilla, y el repartidor exporta sus ganancias. Cada una con su prueba y su guía en Docs en los dos idiomas. Quedan guardadas sin publicar porque GitHub sigue sin sesión en la computadora."
+    },
+    {
+      "fecha": "2026-11-02",
+      "titulo": "Seis funciones nuevas en la app del cliente, como DoorDash y Uber Eats",
+      "texto": "Búsquedas recientes, ordenar por mejor calificados con filtros «Menos de 30 min» y «4,5 o más», «Lo más pedido» en el menú, casilla de alergias que el restaurante ve resaltada, explicación de cada tarifa en el carrito y enviar un pedido como regalo con aviso por SMS a quien lo recibe. Cada una con su prueba y su guía en Docs en los dos idiomas. Quedan guardadas sin publicar porque GitHub perdió la sesión de la computadora."
+    },
+    {
+      "fecha": "2026-11-02",
+      "titulo": "Pruebas del dinero reforzadas y con candado",
+      "texto": "La fila estaba vacía y se rellenó con un bloque de siete puntos: subir al 90 % o más las pruebas de todo lo que maneja dinero. El reloj que concilia las billeteras pasó de 65 % a 91 %, las pantallas de dinero de las empresas al 100 %, las del superadmin a 96 %, el saldo prepago a 98 %, Plus al 100 %, tarjetas de regalo, cobro de viajes y recargas por encima del 95 %, y el SMS de respaldo de 72 % a 97 %. Cada prueba se comprobó rompiendo el código a propósito, y un candado nuevo hace fallar la verificación si alguno vuelve a bajar. No cambia nada visible para los usuarios. Todos los países."
+    },
+    {
+      "fecha": "2026-11-02",
+      "titulo": "Términos dentro de la app y correos de soporte que vuelven a salir",
+      "texto": "Un restaurante en prueba avisó que los términos lo sacaban de la app: ahora términos, privacidad y guías se abren dentro de las tres apps, con botón «Listo». Además, la respuesta de soporte no le había llegado porque el sitio de pruebas gastaba el cupo diario de correos en cuentas inventadas; ya no lo gasta. Todos los países.",
+      "tipo": "arreglo",
+      "paises": "Todos los países"
+    },
+    {
+      "fecha": "2026-11-02",
+      "tipo": "nuevo",
+      "titulo": "Prepago de conductores encendido en Venezuela y Colombia",
+      "texto": "Con el permiso de Richard, la comisión del 10 % se descuenta del saldo prepago del conductor en Moto, Carro y Envíos en Venezuela y Colombia, como hace inDrive. Estados Unidos sigue cobrando con Stripe. Moto y Carro siguen apagados en producción hasta lo legal de pasajeros.",
+      "paises": "Venezuela y Colombia"
+    },
+    {
+      "fecha": "2026-11-02",
+      "tipo": "nuevo",
+      "titulo": "Puerta de contacto en divoox.com",
+      "texto": "Página «Contacto», botón «¿Preguntas?» en toda la web y formulario en Soporte: cada mensaje abre una conversación real con enlace privado. Nueva guía «¿Quién me paga y cuándo me llega?». La empresa aparece como Windoce, LLC, de Delaware con oficinas en Novi, Michigan.",
+      "paises": "Todos",
+      "docs": ["who-pays-me"]
+    },
+    {
+      "fecha": "2026-11-02",
+      "tipo": "nuevo",
+      "titulo": "Brechas frente a los grandes",
+      "texto": "GPS más estricto con aviso de ubicación simulada, edad mínima por estado y vehículo, licencia y seguro vigentes para repartir en carro o moto (apagado hasta encenderlo) y resumen anual 1099 en el superadmin (emisión apagada).",
+      "paises": "EE. UU.",
+      "docs": ["verify"]
+    },
+    {
+      "fecha": "2026-11-01",
+      "tipo": "arreglo",
+      "titulo": "La flecha de volver ya no te saca de Mi cuenta",
+      "texto": "Desde Mi cuenta o Mis pedidos, al abrir un pedido y volver, regresas a donde estabas.",
+      "paises": "Todos"
+    },
+    {
+      "fecha": "2026-11-01",
+      "tipo": "nuevo",
+      "titulo": "«Mis pedidos» renovado",
+      "texto": "Foto del local, estado con color (verde si se entregó) y botones claros: «Ver recibo» y «Pedir otra vez».",
+      "paises": "Todos",
+      "docs": ["my-orders-and-reorder"]
+    },
+    {
+      "fecha": "2026-11-01",
+      "tipo": "arreglo",
+      "titulo": "Pulido visual de la app del cliente",
+      "texto": "Barra de abajo en un solo color, buscador sin recuadro azul en la web, carrito vacío con botón y casos de ayuda en el idioma de la app.",
+      "paises": "Todos"
+    },
+    {
+      "fecha": "2026-11-01",
+      "tipo": "nuevo",
+      "titulo": "Guías de Docs con capturas reales",
+      "texto": "Ganar por tiempo, Anuncios, Divoox Plus, Tarjetas de regalo y Mandar capturas a soporte, en español e inglés.",
+      "paises": "Todos",
+      "docs": [
+        "earn-by-time",
+        "sponsored-listings",
+        "divoox-plus",
+        "gift-cards",
+        "send-screenshot-to-support"
+      ]
+    },
+    {
+      "fecha": "2026-11-01",
+      "tipo": "arreglo",
+      "titulo": "El mapa de zonas se ve antes de conectarse",
+      "texto": "En Divoox Driver el mapa de zonas con más pedidos solo aparecía estando conectado. Ahora se ve antes, como en Dasher, que es cuando sirve para decidir adónde ir.",
+      "paises": "Todos",
+      "docs": ["busy-areas"]
+    },
+    {
+      "fecha": "2026-11-01",
+      "tipo": "arreglo",
+      "titulo": "Los casos de ayuda, en el idioma de la app",
+      "texto": "Una persona que usaba la app en español veía el título de su caso en inglés.",
+      "paises": "Todos"
+    },
+    {
+      "fecha": "2026-11-01",
+      "tipo": "arreglo",
+      "titulo": "Formulario de anuncios ordenado",
+      "texto": "La casilla y el presupuesto salían pegados en una línea; ahora cada uno va en su sitio, con el reporte en cifras.",
+      "paises": "Todos"
+    },
+    {
+      "fecha": "2026-11-01",
+      "tipo": "nuevo",
+      "titulo": "Qué hace cada app",
+      "texto": "Una sección en esta página con las funciones de cada app y lo que solo existe en el panel web, para presentar la startup.",
+      "paises": "Todos"
+    },
+    {
+      "fecha": "2026-11-01",
+      "tipo": "nuevo",
+      "titulo": "Equipo de Gerentes de Zona con puestos fijos",
+      "texto": "Siete puestos con su contrato: jefe de operaciones, investigador, desarrollador, revisor de calidad, guardia de producción, tiendas y tesorero. Cada uno con una sola tarea, permisos limitados y su registro. Se suman al gerente de correo.",
+      "paises": "Todos",
+      "docs": []
+    },
+    {
+      "fecha": "2026-11-01",
+      "tipo": "arreglo",
+      "titulo": "Respuestas de soporte con plantillas nuevas",
+      "texto": "El gerente de correo ya puede usar plantillas a partir de la número 10, como la de «cuándo sale la app».",
+      "paises": "Todos",
+      "docs": ["support"]
+    },
+    {
+      "fecha": "2026-11-01",
+      "tipo": "nuevo",
+      "titulo": "Página de progreso",
+      "texto": "Esta página: el avance de todo Divoox en un solo lugar, con lo que depende de ti y casillas para marcarlo.",
+      "paises": "Todos"
+    },
+    {
+      "fecha": "2026-11-01",
+      "tipo": "nuevo",
+      "titulo": "Apps de iPhone en TestFlight",
+      "texto": "La app del cliente y Divoox Driver con Divoox Plus, tarjetas de regalo, anuncios y Ganar por tiempo.",
+      "paises": "Todos"
+    },
+    {
+      "fecha": "2026-11-01",
+      "tipo": "nuevo",
+      "titulo": "Divoox Plus y tarjetas de regalo",
+      "texto": "Construidas, probadas con Stripe en modo prueba y publicadas apagadas.",
+      "paises": "EE. UU.",
+      "docs": ["divoox-plus", "gift-cards"]
+    },
+    {
+      "fecha": "2026-11-01",
+      "tipo": "nuevo",
+      "titulo": "Anuncios patrocinados y Ganar por tiempo",
+      "texto": "El restaurante paga solo por pedido que llega del anuncio; el repartidor puede cobrar por hora activa. Publicados apagados.",
+      "paises": "Todos",
+      "docs": ["sponsored-listings", "earn-by-time"]
+    },
+    {
+      "fecha": "2026-11-01",
+      "tipo": "arreglo",
+      "titulo": "La bandeja de casos de dinero abre al instante",
+      "texto": "Abrir un caso tardaba más de veinte segundos cuando había muchos.",
+      "paises": "Todos"
+    },
+    {
+      "fecha": "2026-11-01",
+      "tipo": "nuevo",
+      "titulo": "Logística ordenada de punta a punta",
+      "texto": "Invitación de conductores, primeros pasos, menú por grupos y tutorial con pantallas reales.",
+      "paises": "Todos",
+      "docs": ["flex-getting-started"]
+    },
+    {
+      "fecha": "2026-11-01",
+      "tipo": "nuevo",
+      "titulo": "Mis casos de ayuda con capturas",
+      "texto": "En las tres apps: el cliente, el repartidor y el restaurante ven sus casos y mandan capturas.",
+      "paises": "Todos",
+      "docs": ["send-screenshot-to-support"]
+    },
+    {
+      "fecha": "2026-11-01",
+      "tipo": "nuevo",
+      "titulo": "Número de mensajes de texto en EE. UU.",
+      "texto": "Número gratuito comprado y verificación enviada a Twilio.",
+      "paises": "EE. UU."
+    }
+  ],
+  "incidencias": [
+    {
+      "fecha": "2026-11-16",
+      "titulo": "Las publicaciones se frenaron unas horas por el peso del sitio",
+      "estado": "resuelto",
+      "texto": "El sitio pasó el tope de tamaño de la plataforma porque cada página de Docs repetía unos doscientos íconos dibujados. Ahora cada ícono se dibuja una vez por página: se ve igual, cada página pesa un tercio menos y todo volvió a publicarse."
+    },
+    {
+      "fecha": "2026-11-15",
+      "titulo": "El sitio de pruebas dejó de publicarse unas dos horas",
+      "estado": "resuelto",
+      "texto": "Las letras nuevas de las apps hicieron el paquete del sitio demasiado grande y la plataforma dejó de publicarlo sin avisar. Ahora cada app carga solo las letras que usa y un control frena cualquier paquete demasiado grande antes de publicar."
+    },
+    {
+      "fecha": "2026-11-15",
+      "titulo": "La entrega en la puerta no se cerraba desde el iPhone",
+      "estado": "resuelto",
+      "texto": "El iPhone manda la foto sin decir que es una foto y el servidor la rechazaba; además la app avisaba «No se pudo subir la foto» aunque sí se había subido. Arreglado para todos, con su prueba y su candado."
+    },
+    {
+      "fecha": "2026-11-10",
+      "titulo": "El enlace de invitación de conductores de Flex abría la app Driver",
+      "estado": "resuelto",
+      "texto": "El enlace que una empresa le manda a su conductor caía en la app Driver y mostraba «página no existe». Se arregló de raíz, con su prueba, junto con el enlace nuevo de la flota del restaurante."
+    },
+    {
+      "fecha": "2026-11-02",
+      "titulo": "Cupo diario de correos agotado por el sitio de pruebas",
+      "estado": "resuelto",
+      "texto": "Los correos de prueba ya no cuentan. La respuesta pendiente al restaurante se reenvía esta noche."
+    },
+    {
+      "fecha": "2026-11-01",
+      "estado": "resuelto",
+      "titulo": "Mensajes de texto en espera",
+      "texto": "Twilio aprobó el número el 11 de noviembre. Ya se envían mensajes de texto en EE. UU., solo a quien marcó la casilla de mensajes de texto."
+    },
+    {
+      "fecha": "2026-11-01",
+      "estado": "resuelto",
+      "titulo": "Pruebas automáticas que fallaban a ratos",
+      "texto": "La bandeja de dinero del superadmin tardaba en abrir un caso. Se arregló la consulta y la prueba espera lo mismo que el panel."
+    }
+  ],
+  "guias": {
+    "earn-by-time": "Ganar por tiempo",
+    "sponsored-listings": "Anuncios",
+    "divoox-plus": "Divoox Plus",
+    "gift-cards": "Tarjetas de regalo",
+    "flex-getting-started": "Empieza con Divoox Flex",
+    "flex-routes": "Rutas de Flex",
+    "flex-tracking": "Rastreo de paquetes",
+    "shop-stores": "Comprar en tiendas",
+    "store-catalog": "Catálogo de la tienda",
+    "store-orders": "Pedidos de la tienda",
+    "background-check-and-identity": "Identidad y antecedentes",
+    "verify": "Verificación",
+    "first-order": "Primer pedido",
+    "ordering": "Cómo pedir",
+    "track-order": "Seguir el pedido",
+    "services": "Servicios",
+    "rewards": "Divoox Rewards",
+    "busy-areas": "Zonas con más pedidos",
+    "support": "Soporte",
+    "send-screenshot-to-support": "Mandar capturas a soporte",
+    "my-orders-and-reorder": "Mis pedidos y pedir otra vez",
+    "who-pays-me": "¿Quién me paga y cuándo me llega?",
+    "ride-car-categories": "Elegir tu carro",
+    "ride-car-stops": "Paradas en tu viaje",
+    "ride-car-dynamic-pricing": "Tarifa dinámica",
+    "drive-car-categories": "Categoría de tu carro",
+    "drive-car-stops": "Viajes con paradas"
+  },
+  "presentacion": "La startup Divoox: reparto de comida, tiendas, logística para empresas y viajes en una sola plataforma. Tres apps (cliente, Driver y restaurante) y un panel web, en inglés y español, pensada para EE. UU. y Latinoamérica.",
+  "apps": [
+    {
+      "nombre": "Divoox (cliente)",
+      "para": "Quien pide",
+      "funciones": [
+        "Pedir comida y comprar en Mercado, Farmacia y Licores",
+        "Buscar con filtros por dieta, favoritos y direcciones guardadas",
+        "Programar un pedido o pedir en grupo",
+        "Pagar con tarjeta, Apple Pay y Google Pay; cupones, regalos y sellos",
+        "Seguir el pedido en el mapa, compartir el seguimiento y chatear con el repartidor",
+        "Llamar al repartidor sin ver su número",
+        "Calificar, dar propina después y pedir otra vez",
+        "Casos de ayuda con capturas de pantalla",
+        "Mis paquetes y rastrear un paquete de Divoox Flex",
+        "Divoox Plus y tarjetas de regalo (listas, apagadas)",
+        "Envíos de A a B (piloto) y viajes en moto o carro (listos, apagados)"
+      ]
+    },
+    {
+      "nombre": "Divoox Driver",
+      "para": "Quien reparte",
+      "funciones": [
+        "Alta con verificación de identidad y foto de control",
+        "Ofertas con el pago completo antes de aceptar",
+        "Mapa de zonas con más pedidos y pago por hora pico",
+        "Elegir cobrar por oferta o por tiempo (listo, apagado)",
+        "Recoger con código y foto; entregar con foto, PIN o código QR, solo cerca de la puerta",
+        "Chat y llamada con número oculto",
+        "Ganancias, billetera, nivel y Divoox Rewards",
+        "Turnos, seguridad y calificar al cliente",
+        "Mi ruta de paquetes para empresas (Divoox Flex) con escaneo",
+        "Kilómetros o millas, como prefiera el repartidor",
+        "Casos de ayuda con capturas"
+      ]
+    },
+    {
+      "nombre": "Divoox para restaurantes (app)",
+      "para": "El restaurante en el mostrador",
+      "funciones": [
+        "Recibir pedidos con alerta y aceptarlos (o aceptación automática)",
+        "Tiempo sugerido y cocina ocupada",
+        "Marcar platos agotados por hoy y pedidos listos",
+        "Entregar al repartidor con código",
+        "Mi menú, horario y festivos",
+        "Reseñas con respuesta",
+        "Ganancias y equipo",
+        "Casos de ayuda con capturas"
+      ]
+    }
+  ],
+  "soloWeb": [
+    {
+      "quien": "Restaurantes y tiendas",
+      "funciones": [
+        "Menú desde una planilla y alta asistida",
+        "Opciones anidadas y copiar opciones entre platos",
+        "Menús por horario",
+        "Catálogo de tienda con código de barras",
+        "Anuncios patrocinados con presupuesto y reporte",
+        "Regalos y marketing",
+        "Equipo con roles",
+        "Conexión con el punto de venta",
+        "Imprimir tickets y modo tableta",
+        "Informes del negocio"
+      ]
+    },
+    {
+      "quien": "Empresas de logística (Divoox Flex)",
+      "funciones": [
+        "Todo el panel de la empresa: envíos, planilla para cargar muchos, etiquetas con código QR",
+        "Rutas: armar, asignar u ofrecer y seguir",
+        "Invitar conductores",
+        "Centros de carga, devoluciones y reportes",
+        "API para conectar su sistema"
+      ]
+    },
+    {
+      "quien": "Franquicias",
+      "funciones": ["Panel de la franquicia con su territorio y su equipo"]
+    },
+    {
+      "quien": "El equipo de Divoox",
+      "funciones": [
+        "Superadmin: ciudades y áreas, verificaciones, cobro en mano, dinero y conciliación, Rewards y piloto, casos de ayuda e informes"
+      ]
+    }
+  ],
+  "siguienteProgreso": 51
+}
