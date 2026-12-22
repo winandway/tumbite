@@ -227,6 +227,8 @@ export async function enviarUbicacionConCola(
  * también desde aquí. Con la app detrás Android detiene los relojes de JavaScript y la fila solo salía
  * al volver a abrir la app; esta tarea sí corre con cada lectura del GPS.
  */
+/** El papel de esta app en la cabecera de versión (el mismo que pone la sesión). */
+const ROL_APP = 'repartidor';
 let ultimaFila: number | null = null;
 function mandarFilaDePasos(token: string) {
   if (!tocaVaciarFilaDesdeFondo(ultimaFila, Date.now())) return;
@@ -234,7 +236,7 @@ function mandarFilaDePasos(token: string) {
   const api = crearApi({
     base: URL_SERVIDOR,
     token: () => token,
-    app: () => `repartidor/${versionApp()} ${Platform.OS}`,
+    app: () => `${ROL_APP}/${versionApp()} ${Platform.OS}`,
   });
   void vaciarFilaDesdeFondo(api);
 }
