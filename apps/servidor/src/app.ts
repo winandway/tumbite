@@ -255,7 +255,11 @@ import { tiendas } from './rutas/tiendas';
 import { tiendasPeso } from './rutas/tiendasPeso';
 import { saludExclusividad } from './operaciones';
 import { olvidarQuienesPuedenTrabajar } from './puedeTrabajar';
-import { PIEZAS_DE_OPERACION, saludAprobadosNoElegibles } from './aprobadosNoElegibles';
+import {
+  PIEZAS_DE_OPERACION,
+  esperanAlConductor,
+  saludAprobadosNoElegibles,
+} from './aprobadosNoElegibles';
 import { saludPanicoDestino } from './panicoZona';
 import {
   DOMINIO_CORREO,
@@ -808,6 +812,9 @@ app.get('/datos/salud', async (c) => {
       console.error('salud: aprobados no elegibles', e);
       return 'error' as const;
     });
+  const aprobadosEsperandoAlConductor = c.env.DB
+    ? await esperanAlConductor(c.env.DB).catch(() => null)
+    : null;
   // C-SERVICIO-SIN-TARIFA: nada encendido sin su tarifa en la ciudad.
   if (c.env.DB)
     piezas.tarifas = await saludTarifas(c.env.DB, entornoDe(c.req.url)).catch((e: unknown) => {
@@ -1080,6 +1087,8 @@ app.get('/datos/salud', async (c) => {
       servicio: MARCA.nombre,
       ok: !algunError,
       piezas,
+      // C-CANARIO-SOLO-LO-DEL-EQUIPO: lo que espera al conductor es un número, no un estado.
+      informativo: { aprobadosEsperandoAlConductor },
       rutas: { consultasHoy: rutas.consultasHoy, tope: rutas.tope },
       llegada: { calculosHoy: llegada.calculosHoy, tope: llegada.tope },
       correo: correo

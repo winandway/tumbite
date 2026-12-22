@@ -323,3 +323,4 @@
 - 6 dic 2026 · [Guayana] C-TIMBRE-UNA-VEZ: el timbre normal del panel suena una sola vez (antes se repetía hasta 4 s); el pánico sigue igual.
 - 2026-12-16 · revisor-calidad · C-CANDIDATO-CAPITAL (fase-candidato-gerente-capital) · APROBADO · 56b4beb43e; segunda firma tras etiqueta, CSS y capturas · 5605b8e966
 - 2026-12-18 · desarrollador · C-ESPERANDO-AL-CONDUCTOR (fase-esperando-al-conductor) · «Nuevo» y «Por decidir» solo con documento para el equipo; lo pedido de nuevo va gris a «Esperando al conductor»; menú cuenta solo lo decidible · 7fe00b2ff5
+- 2026-12-22 · desarrollador · C-CANARIO-DEL-EQUIPO (fase-canario-del-equipo) · canario rojo solo por lo del equipo; el plazo de papeles avisa lo que falta y por WhatsApp a 5/1/0 días (todos los países con plazo)

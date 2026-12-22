@@ -3,7 +3,13 @@ import { CIUDAD_PRUEBAS_VENEZUELA as CCS } from '@tumbite/compartido';
 import { abrirCaracas, subirA } from './pruebas/motoVe';
 import { mundo } from './pruebas/ayuda';
 import { ESQUEMA_FASE3 } from './esquemaFase3';
-import { aprobadosNoElegibles, saludAprobadosNoElegibles, sqlAptos } from './aprobadosNoElegibles';
+import {
+  aprobadosNoElegibles,
+  esperanAlConductor,
+  faltaSubirPapelDelReparto,
+  saludAprobadosNoElegibles,
+  sqlAptos,
+} from './aprobadosNoElegibles';
 
 /**
  * C-APROBADOS-NO-ELEGIBLES (23 nov 2026, Richard): el canario ve en rojo a quien tiene la moto
@@ -153,6 +159,94 @@ describe('C-APROBADOS-NO-ELEGIBLES: el canario dice lo mismo que el reparto', ()
       expect(await saludAprobadosNoElegibles(s.m.DB, Date.now() + 3_600_000), correo).toBe('ok');
       expect((await aprobadosNoElegibles(s.m.DB))[0]?.deEjemplo).toBe(true);
     }
+  });
+});
+
+// C-CANARIO-SOLO-LO-DEL-EQUIPO (22 dic 2026, Gerencia): el canario se puso en rojo por 4 conductores reales
+// de Venezuela cuyo plazo de papeles venció: nunca subieron el registro, o su servicio está cerrado en su
+// zona. Eso espera al CONDUCTOR (o a la apertura de su zona): sale como número, sin poner la salud en rojo.
+// Un documento subido que espera la revisión del equipo SÍ es nuestro y sigue en rojo.
+describe('C-CANARIO-SOLO-LO-DEL-EQUIPO: rojo solo lo que puede resolver el equipo', () => {
+  const sinPlazo = (s: Awaited<ReturnType<typeof escenario>>) =>
+    s.m.DB.prepare('DELETE FROM plazo_papeles WHERE conductor_id = ?').bind(s.rep.id).run();
+  const delVehiculo = `vehiculo_id IN (SELECT vehiculo_activo_id FROM repartidores WHERE usuario_id = ?)`;
+  const borrarRegistro = (s: Awaited<ReturnType<typeof escenario>>) =>
+    s.m.DB.prepare(`DELETE FROM vehiculo_documentos WHERE tipo = 'registro' AND ${delVehiculo}`)
+      .bind(s.rep.id)
+      .run();
+  const registroPendiente = (s: Awaited<ReturnType<typeof escenario>>) =>
+    s.m.DB.prepare(
+      `UPDATE vehiculo_documentos SET estado = 'pendiente' WHERE tipo = 'registro' AND ${delVehiculo}`,
+    )
+      .bind(s.rep.id)
+      .run();
+
+  it('plazo vencido y el registro nunca subido: le toca al conductor, no pone rojo y se cuenta aparte', async () => {
+    const s = await escenario();
+    await sinPlazo(s);
+    await borrarRegistro(s);
+    const lista = await aprobadosNoElegibles(s.m.DB);
+    expect(lista.map((x) => [x.conductorId, x.motivo, x.espera])).toEqual([
+      [s.rep.id, 'falta_papel_del_conductor', 'conductor'],
+    ]);
+    expect(await saludAprobadosNoElegibles(s.m.DB, Date.now() + 3_600_000)).toBe('ok');
+    expect(await esperanAlConductor(s.m.DB)).toBe(1);
+  });
+
+  it('el registro subido y sin revisar es del equipo: sigue en rojo', async () => {
+    const s = await escenario();
+    await sinPlazo(s);
+    await registroPendiente(s);
+    const lista = await aprobadosNoElegibles(s.m.DB);
+    expect(lista.map((x) => [x.motivo, x.espera])).toEqual([
+      ['documento_pendiente_del_equipo', 'equipo'],
+    ]);
+    expect(await saludAprobadosNoElegibles(s.m.DB, Date.now() + 3_600_000)).toBe('error');
+    expect(await esperanAlConductor(s.m.DB)).toBe(0);
+  });
+
+  it('su servicio está cerrado en su zona: no es error del equipo', async () => {
+    const s = await escenario();
+    await s.m.DB.prepare(
+      "UPDATE servicios_zona SET estado = 'proximamente' WHERE zona_id = ? AND servicio_id IN ('moto', 'envios')",
+    )
+      .bind(CCS.id)
+      .run();
+    const lista = await aprobadosNoElegibles(s.m.DB);
+    expect(lista.map((x) => [x.motivo, x.espera])).toEqual([
+      ['servicio_cerrado_en_zona', 'conductor'],
+    ]);
+    expect(await saludAprobadosNoElegibles(s.m.DB, Date.now() + 3_600_000)).toBe('ok');
+  });
+});
+
+// C-PLAZO-AVISA-LO-QUE-FALTA (22 dic 2026): el plazo decía «subió todo, solo falta la revisión del equipo» a
+// quien nunca subió el registro y alargaba su plazo 7 días en vez de avisarle. Falta subir = sin documento.
+describe('C-PLAZO-AVISA-LO-QUE-FALTA: lo que falta subir es del conductor', () => {
+  it('sin registro subido le falta; subido (aunque sin revisar) o aprobado, no', async () => {
+    const s = await escenario();
+    const delVehiculo = `vehiculo_id IN (SELECT vehiculo_activo_id FROM repartidores WHERE usuario_id = ?)`;
+    // El escenario cubría el seguro con el plazo: con el seguro y el registro aprobados, nada que subir.
+    await s.m.DB.prepare(
+      `INSERT INTO vehiculo_documentos (id, vehiculo_id, tipo, clave, estado)
+       SELECT 'seguro-de-prueba', vehiculo_activo_id, 'seguro', 'k-seguro', 'aprobado'
+         FROM repartidores WHERE usuario_id = ?`,
+    )
+      .bind(s.rep.id)
+      .run();
+    expect(await faltaSubirPapelDelReparto(s.m.DB, s.rep.id)).toBe(false);
+    await s.m.DB.prepare(
+      `UPDATE vehiculo_documentos SET estado = 'pendiente' WHERE tipo = 'registro' AND ${delVehiculo}`,
+    )
+      .bind(s.rep.id)
+      .run();
+    expect(await faltaSubirPapelDelReparto(s.m.DB, s.rep.id)).toBe(false);
+    await s.m.DB.prepare(
+      `DELETE FROM vehiculo_documentos WHERE tipo = 'registro' AND ${delVehiculo}`,
+    )
+      .bind(s.rep.id)
+      .run();
+    expect(await faltaSubirPapelDelReparto(s.m.DB, s.rep.id)).toBe(true);
   });
 });
 
