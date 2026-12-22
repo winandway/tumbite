@@ -1,6 +1,5 @@
-import { existsSync } from 'node:fs';
-import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { capturaExiste } from './capturasAlmacenPruebas';
 import { DOCS } from './guias';
 import {
   MOVER_RECOGIDA_PUBLICADA,
@@ -13,7 +12,6 @@ import {
  * completas en los dos idiomas, sin nada interno, y se publican en Docs exactamente cuando sus
  * capturas existen (ninguna guía sin capturas).
  */
-const PUBLICO = join(__dirname, '..', '..', '..', 'public');
 
 describe('C-MOVER-RECOGIDA: las guías públicas', () => {
   for (const quien of ['pasajero', 'conductor'] as const)
@@ -40,7 +38,7 @@ describe('C-MOVER-RECOGIDA: las guías públicas', () => {
   it('se publican en Docs si y solo si sus capturas existen', () => {
     const existen = (['es', 'en'] as const).every((i) =>
       [GUIAS_MOVER_RECOGIDA[i].pasajero, GUIAS_MOVER_RECOGIDA[i].conductor].every((g) =>
-        (g.capturas ?? []).every((c) => existsSync(join(PUBLICO, c.src))),
+        (g.capturas ?? []).every((c) => capturaExiste(c.src)),
       ),
     );
     expect(MOVER_RECOGIDA_PUBLICADA, 'cambia MOVER_RECOGIDA_PUBLICADA al tomar las capturas').toBe(

@@ -975,6 +975,7 @@ commit regenera este índice solo (C-CANDADOS-UN-ARCHIVO).
 - [C-PAQUETE-DIETA](docs/candados/C-PAQUETE-DIETA.md) · C-PAQUETE-DIETA (21 nov 2026, orden de Gerencia) — todos los países
 - [C-PAQUETE-EN-VERIFY](docs/candados/C-PAQUETE-EN-VERIFY.md) · C-PAQUETE-EN-VERIFY · Un paquete que no se puede publicar sale en rojo en la rama, no después de main (12 dic 2026, plan CI/CD) — todos los países · GitHub Actions
 - [C-PAQUETE-ILUSTRACIONES-WEBP](docs/candados/C-PAQUETE-ILUSTRACIONES-WEBP.md) · C-PAQUETE-ILUSTRACIONES-WEBP · Las ilustraciones de las apps van en WebP (12 dic 2026) — todos los países · apps web y paquete
+- [C-PAQUETE-LIVIANO](docs/candados/C-PAQUETE-LIVIANO.md) · C-PAQUETE-LIVIANO · lo público del sitio deja siempre 5 MB libres y las capturas del recorrido viven en el almacén (22 dic 2026, orden de Gerencia) — todos los países · web, Docs, guiones de capturas
 - [C-PAQUETE-MARGEN](docs/candados/C-PAQUETE-MARGEN.md) · C-PAQUETE-MARGEN · el peso se avisa antes de que frene una publicación (12 dic 2026) — todos los países · revisor de paquetes
 - [C-PAQUETE-TOPE](docs/candados/C-PAQUETE-TOPE.md) · C-PAQUETE-TOPE: el paquete del sitio no pasa de 120 MB (15 nov 2026) — todos los países
 - [C-PASAR-A-SALDO-CONFIRMA](docs/candados/C-PASAR-A-SALDO-CONFIRMA.md) · C-PASAR-A-SALDO-CONFIRMA · «Pasar a mi saldo» no se confunde con «Retirar» (9 dic 2026, Gerencia; caso José Guerrero, Guayana) — todos los países con saldo prepago · Driver
