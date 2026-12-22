@@ -1,8 +1,8 @@
 {
-  "actualizado": "2026-12-22 19:25",
+  "actualizado": "2026-12-22T23:50:14Z",
   "version": "fe71f3f",
-  "ahora": "Flex para empresas en vivo. Se crea la empresa del primer cliente de importación y salen Driver y Divoox a Google.",
-  "proximo": "Camila responde siempre en el idioma del último mensaje y Merchant pide permiso antes de leer fotos con IA: van en el tren siguiente.",
+  "ahora": "La actualización obligatoria pasa a las tres apps: hoy solo obliga en Driver. Se construye sin cortar viajes ni pedidos en curso. Además, se prueba en vivo el correo de Camila en chino.",
+  "proximo": "La billetera de Driver con dos pantallas, «Mis ganancias» y «Mi saldo para rodar», y el botón «Comprar saldo»; la obligación de actualizar en Divoox y Merchant.",
   "esperando": [
     {
       "prioridad": "alta",
@@ -602,8 +602,23 @@
   "bitacora": [
     {
       "fecha": "2026-12-22",
-      "titulo": "Divoox Flex en vivo para empresas de importación",
-      "detalle": "Entró a producción Flex con origen en China, el chat de paquetes con bloquear y reportar, Merchant sin el servicio de llamadas aparte, las notas para Apple y el teléfono de un toque en el mapa de Driver. Salud del servidor en verde y cero errores."
+      "titulo": "Driver muestra el pago móvil de quien atiende a los conductores",
+      "texto": "En Valencia los conductores ya reciben el pago móvil de la persona de operaciones que los atiende. Si falta ese dato, el panel del Gerente lo avisa en rojo. En El Vigía y Tucaní todavía falta cargarlo."
+    },
+    {
+      "fecha": "2026-12-22",
+      "titulo": "Los correos de Camila conservan la frase completa",
+      "texto": "Cuando una dirección es parte de la frase, se queda en su lugar y el botón sale igual, en español, inglés y chino."
+    },
+    {
+      "fecha": "2026-12-22",
+      "titulo": "La importadora de China ya tiene su cuenta de Divoox Flex",
+      "texto": "La empresa quedó creada en el panel con la cuenta que su dueño ya tenía, y la invitación salió a su correo. La ficha ahora dice «Empresa nueva · Ya tiene cuenta en Divoox», y flex.divoox.com abre directo el panel de empresas."
+    },
+    {
+      "fecha": "2026-12-22",
+      "titulo": "Divoox Flex en chino ya está en vivo",
+      "texto": "El panel de empresas, la etiqueta, el manifiesto y las guías de Flex ya están en producción en chino, inglés y español. También se corrigió que, en los bloques abiertos, Driver diga la distancia en millas o kilómetros según el país. Sigue crear la cuenta de la importadora desde el panel."
     },
     {
       "fecha": "2026-12-22",
