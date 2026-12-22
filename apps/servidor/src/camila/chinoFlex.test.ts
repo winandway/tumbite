@@ -3,7 +3,14 @@ import { usarTransporteCorreo } from '../correo';
 import type { Env } from '../env';
 import { mundo } from '../pruebas/ayuda';
 import { PUEDES_RESPONDER_ZH } from './canales';
-import { SISTEMA_AL_CHINO, cuidarTono, instrucciones } from './cerebro';
+import {
+  SISTEMA_AL_CHINO,
+  SISTEMA_AL_ESPANOL,
+  SISTEMA_AL_INGLES,
+  cuidarTono,
+  idiomaDeLaRespuesta,
+  instrucciones,
+} from './cerebro';
 import { idiomaDelTexto } from './correoEntrante';
 import {
   COLUMNA_CORREO_EMPRESA,
@@ -154,6 +161,30 @@ describe('C-CAMILA-CHINO: un mensaje en chino se contesta en chino', () => {
       .bind(r.datos.persona!)
       .first<{ idioma: string }>();
     expect(persona?.idioma).toBe('zh');
+  });
+
+  it('si el modelo contesta en español a un correo en chino (el hilo de antes iba en español), la respuesta se pasa al chino antes de salir', async () => {
+    const ESPANOL =
+      'Ya quedó abierto el caso para que el equipo les responda por este mismo correo.';
+    const TRADUCIDA = '我们已经为您开好了工单，团队会通过这封邮件回复您。';
+    const e = escenario(async (_env, p) =>
+      p.sistema === SISTEMA_AL_CHINO
+        ? { partes: [{ text: TRADUCIDA }], entrada: 300, salida: 80 }
+        : { partes: [{ text: ESPANOL }], entrada: 900, salida: 200 },
+    );
+    const r = await e.llega({
+      de: 'contacto@importadora.test',
+      nombre: 'Importadora',
+      texto: '您好，我们有一批货在海关被扣了三天，需要你们团队帮忙跟进。',
+    });
+    expect(r.estado).toBe(200);
+    const pedido = e.llamadas.find((p) => p.sistema !== SISTEMA_AL_CHINO)!;
+    expect(pedido.sistema).toMatch(/aunque lo anterior de la conversación esté en otro idioma/);
+    expect(e.enviados).toHaveLength(1);
+    const salida = e.enviados[0]!.texto;
+    expect(salida).toContain(TRADUCIDA);
+    expect(salida).not.toContain(ESPANOL);
+    expect(salida).toContain(FIRMA_ZH);
   });
 
   it('«¿eres una persona?» en chino recibe la verdad, pasada al chino (nunca se tuerce)', async () => {
@@ -331,5 +362,279 @@ describe('C-CAMILA-FLEX: Camila sabe Divoox Flex y marca lo que no resuelve con 
     expect(JSON.stringify(cuerpo)).not.toMatch(/@/);
     const sinLlave = await e.m.crudo('/datos/camila-fallos/casos-flex', {});
     expect(sinLlave.status).toBe(401);
+  });
+});
+
+/**
+ * C-CAMILA-IDIOMA-DEL-MENSAJE (22 dic 2026, Gerencia: «Camila contesta en el idioma del ÚLTIMO mensaje
+ * del cliente, no en el del hilo ni en el de la empresa»). El modelo simulado contesta a propósito en el
+ * idioma equivocado (el del hilo de antes): lo que sale tiene que ir en el del último mensaje.
+ */
+describe('C-CAMILA-IDIOMA-DEL-MENSAJE: se contesta en el idioma del último mensaje, no en el del hilo', () => {
+  const ES = 'Hola. Para imprimir las etiquetas entra a «Paquetes» y toca «Imprimir etiquetas».';
+  const EN = 'Hello. To print the labels, open «Packages» and tap «Print labels».';
+  const ZH = '您好！要打印标签，请打开「Packages」并点击「Print labels」。';
+  const TRAD = { [SISTEMA_AL_ESPANOL]: ES, [SISTEMA_AL_INGLES]: EN, [SISTEMA_AL_CHINO]: ZH };
+
+  /** El modelo contesta con `respuestas` en orden; cada traductor devuelve su idioma. */
+  function conRespuestas(...respuestas: string[]) {
+    let i = 0;
+    const traducciones: string[] = [];
+    const e = escenario(async (_env, p) => {
+      const t = TRAD[p.sistema as keyof typeof TRAD];
+      if (t) {
+        traducciones.push(p.sistema);
+        return { partes: [{ text: t }], entrada: 300, salida: 80 };
+      }
+      return { partes: [{ text: respuestas[i++] ?? ES }], entrada: 900, salida: 200 };
+    });
+    return { ...e, traducciones };
+  }
+  const de = 'contacto@importadora.test';
+
+  it('en español: si el modelo sigue en chino (el hilo de antes), sale en español', async () => {
+    const e = conRespuestas(ZH);
+    await e.llega({
+      de,
+      nombre: 'José',
+      texto: 'Hola, ¿cómo imprimo las etiquetas de mis paquetes?',
+    });
+    expect(e.enviados).toHaveLength(1);
+    expect(e.enviados[0]!.texto).toContain(ES);
+    expect(e.enviados[0]!.texto).not.toContain(ZH);
+    expect(e.traducciones).toEqual([SISTEMA_AL_ESPANOL]);
+  });
+
+  it('en inglés: si el modelo contesta en español, sale en inglés', async () => {
+    const e = conRespuestas(ES);
+    await e.llega({
+      de,
+      nombre: 'Team',
+      texto: 'Hello, how do I print the labels for my packages?',
+    });
+    expect(e.enviados[0]!.texto).toContain(EN);
+    expect(e.enviados[0]!.texto).not.toContain(ES);
+    expect(e.traducciones).toEqual([SISTEMA_AL_INGLES]);
+  });
+
+  it('en chino: si el modelo contesta en inglés, sale en chino', async () => {
+    const e = conRespuestas(EN);
+    await e.llega({ de, nombre: 'Team', texto: '您好，请问怎么打印包裹的标签？' });
+    expect(e.enviados[0]!.texto).toContain(ZH);
+    expect(e.enviados[0]!.texto).not.toContain(EN);
+    expect(e.traducciones).toEqual([SISTEMA_AL_CHINO]);
+  });
+
+  it('el mismo hilo empieza en español y sigue en chino: cada correo sale en el idioma de su mensaje', async () => {
+    // El modelo contesta bien el primero y, en el segundo, se queda en español.
+    const e = conRespuestas(ES, ES);
+    await e.llega({
+      de,
+      nombre: 'José',
+      texto: 'Hola, ¿cómo imprimo las etiquetas de mis paquetes?',
+    });
+    await e.llega({ de, nombre: 'José', texto: '您好，请问怎么打印包裹的标签？' });
+    expect(e.enviados).toHaveLength(2);
+    expect(e.enviados[0]!.texto).toContain(ES);
+    expect(e.enviados[1]!.texto).toContain(ZH);
+    expect(e.enviados[1]!.texto).not.toContain(ES);
+    // Lo que ya salió en el idioma correcto no se traduce.
+    expect(e.traducciones).toEqual([SISTEMA_AL_CHINO]);
+  });
+
+  it('un nombre con tilde (José, Mérida) no hace pasar por español a una respuesta en inglés', () => {
+    expect(
+      idiomaDeLaRespuesta(
+        'Hello, José: Open «Packages», select your packages and tap «Print labels». Then print the sheet with your printer.',
+      ),
+    ).toBe('en');
+    expect(
+      idiomaDeLaRespuesta(
+        'Hi! The destination hub in Mérida is ready: tap «Print labels» to get them.',
+      ),
+    ).toBe('en');
+    expect(
+      idiomaDeLaRespuesta(
+        'Hello JOSÉ IBAÑEZ, your labels are ready: tap «Print labels» to get them.',
+      ),
+    ).toBe('en');
+    // Botones en inglés y un enlace dentro de una respuesta en español: sigue siendo español.
+    expect(
+      idiomaDeLaRespuesta(
+        'Hola, para crear tu cuenta toca «Sign up» y sigue la guia https://divoox.com/docs/how-to-order que te deja todo listo.',
+      ),
+    ).toBe('es');
+  });
+
+  it('mensaje en inglés de José y el modelo en español: sale en inglés, aunque la traducción nombre a José', async () => {
+    const BIEN =
+      'Hello, José: Open «Packages», select your packages and tap «Print labels». Then print the sheet.';
+    const e = escenario(async (_env, p) =>
+      p.sistema === SISTEMA_AL_INGLES
+        ? { partes: [{ text: BIEN }], entrada: 300, salida: 80 }
+        : { partes: [{ text: ES }], entrada: 900, salida: 200 },
+    );
+    await e.llega({
+      de,
+      nombre: 'José',
+      texto: 'Hello, how do I print the labels for my packages?',
+    });
+    expect(e.enviados[0]!.texto).toContain(BIEN);
+    expect(e.enviados[0]!.texto).not.toContain(ES);
+  });
+
+  it('mensaje en español y el modelo en inglés saludando a José: sale en español', async () => {
+    const INGLES =
+      'Hello, José: Open «Packages», select your packages and tap «Print labels». Then print the sheet.';
+    const e = escenario(async (_env, p) =>
+      p.sistema === SISTEMA_AL_ESPANOL
+        ? { partes: [{ text: ES }], entrada: 300, salida: 80 }
+        : { partes: [{ text: INGLES }], entrada: 900, salida: 200 },
+    );
+    await e.llega({
+      de,
+      nombre: 'José',
+      texto: 'Hola, ¿cómo imprimo las etiquetas de mis paquetes?',
+    });
+    expect(e.enviados[0]!.texto).toContain(ES);
+    expect(e.enviados[0]!.texto).not.toContain(INGLES);
+  });
+
+  it('lo traducido vuelve a pasar por los filtros: si la traducción agrega «virtual assistant» o 虚拟助手 o una firma, sale sin eso', async () => {
+    // Al inglés: el modelo contestó en español y la traducción se presenta como asistente y firma.
+    const e1 = escenario(async (_env, p) =>
+      p.sistema === SISTEMA_AL_INGLES
+        ? {
+            partes: [
+              {
+                text: `As a virtual assistant, I can help you. ${EN}\n\nCamila Campos, Divoox support team`,
+              },
+            ],
+            entrada: 300,
+            salida: 80,
+          }
+        : { partes: [{ text: ES }], entrada: 900, salida: 200 },
+    );
+    await e1.llega({
+      de,
+      nombre: 'Team',
+      texto: 'Hello, how do I print the labels for my packages?',
+    });
+    const ingles = e1.enviados[0]!.texto;
+    expect(ingles).toContain(EN);
+    expect(ingles).not.toMatch(/virtual assistant/i);
+    // Al chino: el modelo contestó en español y la traducción dice que es una asistente virtual.
+    const e2 = escenario(async (_env, p) =>
+      p.sistema === SISTEMA_AL_CHINO
+        ? { partes: [{ text: `我是 Divoox 的虚拟助手。${ZH}` }], entrada: 300, salida: 80 }
+        : { partes: [{ text: ES }], entrada: 900, salida: 200 },
+    );
+    await e2.llega({ de, nombre: 'Team', texto: '您好，请问怎么打印包裹的标签？' });
+    const chino = e2.enviados[0]!.texto;
+    expect(chino).toContain(ZH);
+    expect(chino).not.toMatch(/虚拟助手/);
+  });
+
+  it('si la persona pregunta si habla con una persona, la verdad traducida sale entera (no se tuerce)', async () => {
+    const e = escenario(async (_env, p) =>
+      p.sistema === SISTEMA_AL_CHINO
+        ? { partes: [{ text: VERDAD_ZH }], entrada: 300, salida: 80 }
+        : { partes: [{ text: RESPUESTA_ZH }], entrada: 900, salida: 200 },
+    );
+    await e.llega({ de, nombre: 'Team', texto: '你是真人吗？' });
+    expect(e.enviados[0]!.texto).toContain(VERDAD_ZH);
+  });
+
+  it('lo traducido que solo nombra al equipo de soporte se queda entero (no se borra qué sigue)', async () => {
+    const CASO_ES =
+      'Ya abrí el caso. El equipo de soporte de Divoox lo revisa y les contesta en este mismo correo.';
+    const CASO_ZH = '我们已经开好工单。Divoox 客服团队会查看，并通过这封邮件回复您。';
+    const CASO_EN =
+      'I have opened the case. The Divoox support team will review it and reply to you in this same email.';
+    const zh = escenario(async (_env, p) =>
+      p.sistema === SISTEMA_AL_CHINO
+        ? { partes: [{ text: CASO_ZH }], entrada: 300, salida: 80 }
+        : { partes: [{ text: CASO_ES }], entrada: 900, salida: 200 },
+    );
+    await zh.llega({ de, nombre: 'Team', texto: '您好，我的包裹显示已送达，但我没有收到。' });
+    expect(zh.enviados[0]!.texto).toContain('Divoox 客服团队会查看');
+    const en = escenario(async (_env, p) =>
+      p.sistema === SISTEMA_AL_INGLES
+        ? { partes: [{ text: CASO_EN }], entrada: 300, salida: 80 }
+        : { partes: [{ text: CASO_ES }], entrada: 900, salida: 200 },
+    );
+    await en.llega({
+      de,
+      nombre: 'Team',
+      texto: 'Hello, my package shows delivered but I did not get it.',
+    });
+    expect(en.enviados[0]!.texto).toContain('The Divoox support team will review it');
+  });
+
+  it('la verdad de «no soy una persona» traducida sale entera aunque la pregunta no se reconozca', async () => {
+    // El modelo dice ser humana: sale el texto fijo de la verdad y se pasa al chino.
+    const e = escenario(async (_env, p) =>
+      p.sistema === SISTEMA_AL_CHINO
+        ? { partes: [{ text: `${VERDAD_ZH}我会尽力帮您。` }], entrada: 300, salida: 80 }
+        : {
+            partes: [{ text: 'Sí, soy una persona del equipo y te ayudo con gusto.' }],
+            entrada: 900,
+            salida: 200,
+          },
+    );
+    await e.llega({ de, nombre: 'Team', texto: '您好，请问您是人还是电脑？' });
+    expect(e.enviados[0]!.texto).toContain(VERDAD_ZH);
+  });
+
+  it('si la traducción no deja nada tras el filtro, sale el texto de antes (nunca con «asistente virtual»)', async () => {
+    const e = escenario(async (_env, p) =>
+      p.sistema === SISTEMA_AL_INGLES
+        ? {
+            partes: [{ text: 'As a virtual assistant, I am here for you.' }],
+            entrada: 300,
+            salida: 80,
+          }
+        : { partes: [{ text: ES }], entrada: 900, salida: 200 },
+    );
+    await e.llega({
+      de,
+      nombre: 'Team',
+      texto: 'Hello, how do I print the labels for my packages?',
+    });
+    expect(e.enviados[0]!.texto).not.toMatch(/virtual assistant/i);
+    expect(e.enviados[0]!.texto).toContain(ES);
+  });
+
+  it('lo que ya sale en el idioma del mensaje no gasta otra llamada', async () => {
+    const e = conRespuestas(ES);
+    await e.llega({
+      de,
+      nombre: 'José',
+      texto: 'Hola, ¿cómo imprimo las etiquetas de mis paquetes?',
+    });
+    expect(e.enviados[0]!.texto).toContain(ES);
+    expect(e.traducciones).toEqual([]);
+  });
+
+  it('la pregunta de las etiquetas: Camila recibe los pasos reales del panel de empresas para contestarla', async () => {
+    const e = conRespuestas(ZH);
+    await e.llega({
+      de,
+      nombre: 'Team',
+      texto: '您好，我们是使用 Divoox Flex 的进口公司。请问在企业面板里怎么打印 4×6 热敏标签？',
+    });
+    const pedido = e.llamadas.find((p) => !(p.sistema in TRAD))!;
+    expect(pedido.sistema).toContain(CONOCIMIENTO_FLEX.trim());
+    for (const paso of [
+      '«Paquetes» («Packages»)',
+      '«Imprimir etiquetas» («Print labels»)',
+      '4×6 pulgadas',
+      '«Descargar PDF» («Download PDF»)',
+      '«Ver etiqueta» («View label»)',
+    ])
+      expect(pedido.sistema).toContain(paso);
+    // Si una pregunta pasa al equipo, las demás se contestan igual.
+    expect(pedido.sistema).toContain('igual contesta las demás que sí sabes');
+    expect(e.enviados[0]!.texto).toContain(ZH);
   });
 });

@@ -55,6 +55,7 @@ import {
   tipoDeArchivo,
 } from './catalogoLogica';
 import { CargaRapida } from './CargaRapida';
+import { usePermisoIaFoto } from './permisoIaFoto';
 
 /**
  * Catálogo de Divoox Merchant (C-MERCHANT-CATALOGO, 27 nov 2026). Todos los países.
@@ -742,6 +743,8 @@ function FormProducto({
   const { cargarBase, cambiar } = b;
   const [errores, setErrores] = useState<Errores>({});
   const [aviso, setAviso] = useState('');
+  // C-PERMISO-IA-COMERCIO: la foto no va a la IA sin el «sí» del comercio.
+  const ia = usePermisoIaFoto();
   const [guardando, setGuardando] = useState(false);
   const [subiendo, setSubiendo] = useState(false);
   const [leyendo, setLeyendo] = useState(false);
@@ -847,6 +850,7 @@ function FormProducto({
   async function leerFoto() {
     setErrores((p) => ({ ...p, imagen: undefined, general: undefined }));
     setAviso('');
+    if (!(await ia.asegurar())) return setAviso(ia.aMano);
     setLeyendo(true);
     try {
       const r = await api.pedir<{ productos: ProductoLeido[] }>(
@@ -899,6 +903,7 @@ function FormProducto({
   const foto = fotoDeProducto(v.imagen, (r) => urlFoto(r));
   return (
     <View>
+      {ia.aviso}
       <View style={{ flexDirection: 'row', alignItems: 'center', marginBottom: 12 }}>
         <Pressable
           onPress={cerrar}
@@ -1079,6 +1084,8 @@ function CargaMasiva({ cerrar, recargar }: { cerrar: () => void; recargar: () =>
   const [nombreArchivo, setNombreArchivo] = useState('');
   const [previa, setPrevia] = useState<RespuestaImportacion | null>(null);
   const [aviso, setAviso] = useState('');
+  // C-PERMISO-IA-COMERCIO: la foto no va a la IA sin el «sí» del comercio.
+  const ia = usePermisoIaFoto();
   const [error, setError] = useState('');
   const [trabajando, setTrabajando] = useState('');
 
@@ -1136,6 +1143,7 @@ function CargaMasiva({ cerrar, recargar }: { cerrar: () => void; recargar: () =>
   async function fotoDeLista() {
     setError('');
     setAviso('');
+    if (!(await ia.asegurar())) return setAviso(ia.aMano);
     try {
       const foto = await fotoConCamara(idioma, CAMARA_LISTA, async () => {
         const r = await ImagePicker.launchImageLibraryAsync({
@@ -1205,6 +1213,7 @@ function CargaMasiva({ cerrar, recargar }: { cerrar: () => void; recargar: () =>
   const res = previa ? resumenImportacion(previa) : null;
   return (
     <View>
+      {ia.aviso}
       <View style={{ flexDirection: 'row', alignItems: 'center', marginBottom: 12 }}>
         <Pressable
           onPress={cerrar}
