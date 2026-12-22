@@ -1320,6 +1320,8 @@ type BloqueAbierto = {
   centro: string;
   ciudad: string;
   km: number;
+  /** País de la empresa: millas en EE. UU., kilómetros en el resto (C-OFERTA-EN-MILLAS). */
+  pais?: string | null;
   paradas: number;
   paquetes: number;
 };
@@ -1402,7 +1404,9 @@ function BloquesDisponibles({
             {b.nombre || b.empresa}
           </Text>
           <Text style={{ color: GRIS }}>{t.resumenCorto(b.paquetes, b.paradas)}</Text>
-          <Text style={{ color: GRIS }}>{t.bloqueCentro(`${b.centro}, ${b.ciudad}`, b.km)}</Text>
+          <Text style={{ color: GRIS }}>
+            {t.bloqueCentro(`${b.centro}, ${b.ciudad}`, textoDistancia(b.km, idioma, b.pais))}
+          </Text>
           <DatosBloque t={t} idioma={idioma} r={b} />
           <Boton
             logistica

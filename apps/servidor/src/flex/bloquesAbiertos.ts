@@ -221,6 +221,7 @@ type FilaBloque = {
   ruta_id: string;
   empresa: string;
   moneda: string | null;
+  pais: string | null;
   nombre: string;
   bloque_desde: string;
   bloque_hasta: string;
@@ -243,7 +244,7 @@ flexBloquesAbiertos.get('/conductor/bloques', async (c) => {
     return c.json({ bloques: [], motivo: p?.moto_id ? 'sin_ubicacion' : 'sin_moto' });
   const { results } = await db
     .prepare(
-      `SELECT b.ruta_id, e.nombre AS empresa, e.moneda, r.nombre, r.bloque_desde, r.bloque_hasta,
+      `SELECT b.ruta_id, e.nombre AS empresa, e.moneda, e.pais, r.nombre, r.bloque_desde, r.bloque_hasta,
               r.pago_bloque, ce.nombre AS centro, ce.ciudad, ce.direccion, ce.lat, ce.lng,
               (SELECT COUNT(*) FROM ruta_paradas rp WHERE rp.ruta_id = r.id) AS paradas,
               (SELECT COUNT(*) FROM ruta_paradas rp JOIN paquetes pq ON pq.envio_id = rp.envio_id
@@ -272,6 +273,7 @@ flexBloquesAbiertos.get('/conductor/bloques', async (c) => {
       bloqueHasta: b.bloque_hasta,
       pagoBloque: b.pago_bloque,
       moneda: b.moneda ?? 'USD',
+      pais: b.pais ?? null,
       centro: b.centro,
       ciudad: b.ciudad,
       direccion: b.direccion,

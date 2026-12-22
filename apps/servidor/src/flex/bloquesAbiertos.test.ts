@@ -181,6 +181,8 @@ describe('Flex · bloques abiertos (C-FLEX-BLOQUES-ABIERTOS)', () => {
       rutaId,
       pagoBloque: 4500,
       moneda: 'USD',
+      // C-OFERTA-EN-MILLAS: Driver dice la distancia en la unidad del país de la empresa.
+      pais: 'US',
       paquetes: 4,
     });
 
