@@ -14,7 +14,9 @@ import { Boton, C, Campo, e } from './ui';
  * «Bloquear» a la otra persona del pedido o del viaje. Quien fue reportado o bloqueado no se entera.
  * Una sola pieza para las tres apps (Android, iPhone y web).
  */
-export type TipoReporte = 'mensaje_pedido' | 'mensaje_viaje' | 'resena' | 'respuesta_resena';
+// C-FLEX-MODERACION (22 dic 2026): también el chat del paquete de Flex (comprador y su conductor).
+export type TipoReporte =
+  'mensaje_pedido' | 'mensaje_viaje' | 'mensaje_flex' | 'resena' | 'respuesta_resena';
 const MOTIVOS = ['ofensivo', 'acoso', 'spam', 'otro'] as const;
 
 /** Lee un texto de una lista por su clave (sin índices sueltos). */
@@ -26,6 +28,7 @@ const T = {
     titulo: {
       mensaje_pedido: 'Reportar este mensaje',
       mensaje_viaje: 'Reportar este mensaje',
+      mensaje_flex: 'Reportar este mensaje',
       resena: 'Reportar esta reseña',
       respuesta_resena: 'Reportar esta respuesta',
     } as Record<TipoReporte, string>,
@@ -48,6 +51,8 @@ const T = {
     bloquearTitulo: (n: string) => `¿Bloquear a ${n || 'esta persona'}?`,
     bloquearAyuda:
       'Dejarás de ver sus mensajes y de recibir sus avisos, y no volveremos a emparejarte con esta persona en pedidos ni viajes. No se le avisa. Puedes desbloquear cuando quieras en tu cuenta.',
+    bloquearAyudaPaquete:
+      'Dejarás de ver sus mensajes y de recibir sus avisos, y ninguno de los dos podrá llamar al otro por la app. No se le avisa. Puedes desbloquear cuando quieras en tu cuenta.',
     bloquearSi: 'Bloquear',
     bloqueado: (n: string) => `Bloqueaste a ${n || 'esta persona'}. Ya no verás sus mensajes.`,
     listaTitulo: 'Personas bloqueadas',
@@ -60,6 +65,7 @@ const T = {
     titulo: {
       mensaje_pedido: 'Report this message',
       mensaje_viaje: 'Report this message',
+      mensaje_flex: 'Report this message',
       resena: 'Report this review',
       respuesta_resena: 'Report this reply',
     } as Record<TipoReporte, string>,
@@ -81,6 +87,8 @@ const T = {
     bloquearTitulo: (n: string) => `Block ${n || 'this person'}?`,
     bloquearAyuda:
       'You’ll stop seeing their messages and getting their notifications, and we won’t match you with this person again on orders or rides. They aren’t notified. You can unblock anytime from your account.',
+    bloquearAyudaPaquete:
+      'You’ll stop seeing their messages and getting their notifications, and neither of you can call the other through the app. They aren’t notified. You can unblock anytime from your account.',
     bloquearSi: 'Block',
     bloqueado: (n: string) => `You blocked ${n || 'this person'}. You won’t see their messages.`,
     listaTitulo: 'Blocked people',
@@ -303,12 +311,18 @@ export function BotonReportar({
 export function MenuBloquear({
   pedidoId,
   viajeId,
+  rutaBloqueo,
   nombre,
   bloqueaste,
   alBloquear,
 }: {
   pedidoId?: string;
   viajeId?: string;
+  /**
+   * C-FLEX-MODERACION: el chat del paquete bloquea por su propia ruta (`<ruta del paquete>/bloquear`):
+   * el servidor sabe quién es la otra persona sin que la app lo diga.
+   */
+  rutaBloqueo?: string;
   nombre: string;
   bloqueaste: boolean;
   alBloquear: () => void;
@@ -329,7 +343,8 @@ export function MenuBloquear({
     setEnviando(true);
     setError('');
     try {
-      await api.pedir('POST', '/datos/bloqueos', pedidoId ? { pedidoId } : { viajeId });
+      if (rutaBloqueo) await api.pedir('POST', `${rutaBloqueo}/bloquear`, {});
+      else await api.pedir('POST', '/datos/bloqueos', pedidoId ? { pedidoId } : { viajeId });
       setConfirmar(false);
       alBloquear();
     } catch (x) {
@@ -372,7 +387,9 @@ export function MenuBloquear({
         <Text style={{ fontWeight: '700', fontSize: 18, marginBottom: 6 }}>
           {t.bloquearTitulo(nombre)}
         </Text>
-        <Text style={{ color: C.gris, marginBottom: 16 }}>{t.bloquearAyuda}</Text>
+        <Text style={{ color: C.gris, marginBottom: 16 }}>
+          {rutaBloqueo ? t.bloquearAyudaPaquete : t.bloquearAyuda}
+        </Text>
         {error ? (
           <Text style={[e.error, { marginBottom: 8 }]} accessibilityRole="alert">
             {error}

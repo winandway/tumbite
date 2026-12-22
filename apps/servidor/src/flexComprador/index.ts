@@ -24,6 +24,7 @@ import {
   paisesLlamadaApp,
   permisoLivekit,
 } from '../rutas/llamadaApp';
+import { bloqueo, bloqueoEntre, marcarPorFiltro } from '../rutas/moderacion';
 import { sinContacto } from '../rutas/viajesHistorial';
 import { limiteIntentos } from '../seguridad';
 import { type Variables, base, exigir } from '../sesion';
@@ -185,14 +186,16 @@ async function contactoDe(env: Env, db: D1Database, ctx: Contexto, yo: string) {
   const [ultimo, nuevos] = await Promise.all([
     db
       .prepare(
-        "SELECT texto, creado_en AS en, de_usuario_id AS de FROM flex_mensajes WHERE envio_id = ? AND ruta_id = ? AND texto <> '' ORDER BY id DESC LIMIT 1",
+        `SELECT m.texto, m.creado_en AS en, m.de_usuario_id AS de FROM flex_mensajes m
+          WHERE m.envio_id = ?1 AND m.ruta_id = ?2 AND m.texto <> ''${VISIBLE_PARA_3}
+          ORDER BY m.id DESC LIMIT 1`,
       )
-      .bind(ctx.envioId, ctx.rutaId)
+      .bind(ctx.envioId, ctx.rutaId, yo)
       .first<{ texto: string; en: string; de: string }>(),
     db
       .prepare(
-        `SELECT COUNT(*) AS n FROM flex_mensajes WHERE envio_id = ?1 AND ruta_id = ?2 AND de_usuario_id != ?3
-           AND id > COALESCE((SELECT hasta FROM flex_mensajes_vistos WHERE envio_id = ?1 AND usuario_id = ?3), 0)`,
+        `SELECT COUNT(*) AS n FROM flex_mensajes m WHERE m.envio_id = ?1 AND m.ruta_id = ?2 AND m.de_usuario_id != ?3
+           AND m.id > COALESCE((SELECT hasta FROM flex_mensajes_vistos WHERE envio_id = ?1 AND usuario_id = ?3), 0)${VISIBLE_PARA_3}`,
       )
       .bind(ctx.envioId, ctx.rutaId, yo)
       .first<{ n: number }>(),
@@ -217,6 +220,13 @@ const sinLlamada = () => ({
 /** ¿Hay llamada por la app en este paquete? (cuenta de LiveKit, país encendido y paquete en camino). */
 async function llamadaDisponible(env: Env, db: D1Database, ctx: Contexto) {
   if (!ctx.abierto || !livekitConfigurado(env)) return false;
+  // C-FLEX-MODERACION: si uno bloqueó al otro, no hay llamada por la app entre ellos.
+  if (
+    ctx.compradorId &&
+    ctx.conductorId &&
+    (await bloqueoEntre(db, ctx.compradorId, ctx.conductorId))
+  )
+    return false;
   if (env.SITIO_DE_PRUEBAS === 'si') return true;
   return (await paisesLlamadaApp(db)).includes(ctx.pais.toUpperCase());
 }
@@ -455,25 +465,39 @@ flexComprador.get('/envios/:envioId/foto/:cual', async (c) => {
 
 type Cuenta = { id: string; nombre: string };
 
+/**
+ * C-FLEX-MODERACION: el mensaje no es de alguien que bloqueó quien mira (`?3`) ni lo ocultó el
+ * equipo desde «Reportes». Va pegado a una consulta sobre `flex_mensajes m`.
+ */
+const VISIBLE_PARA_3 = `
+  AND m.de_usuario_id NOT IN (SELECT bloqueado_id FROM bloqueos_usuario WHERE usuario_id = ?3)
+  AND NOT EXISTS (SELECT 1 FROM contenido_oculto o WHERE o.tipo = 'mensaje_flex' AND o.ref = CAST(m.id AS TEXT))`;
+
 async function listarMensajes(
   c: { req: { query: (k: string) => string | undefined } },
   db: D1Database,
   ctx: Contexto,
   u: Cuenta,
 ) {
-  if (!ctx.abierto || !ctx.rutaId) return { abierto: false, mensajes: [] };
+  if (!ctx.abierto || !ctx.rutaId) return { abierto: false, bloqueaste: false, mensajes: [] };
   const desde = Number(c.req.query('desde') ?? 0);
-  const { results } = await db
-    .prepare(
-      `SELECT m.id, m.de_usuario_id AS de, us.nombre, m.texto, m.creado_en AS en FROM flex_mensajes m
-         JOIN usuarios us ON us.id = m.de_usuario_id
-        WHERE m.envio_id = ? AND m.ruta_id = ? AND m.id > ? AND m.texto <> ''
-        ORDER BY m.id LIMIT 200`,
-    )
-    .bind(ctx.envioId, ctx.rutaId, Number.isSafeInteger(desde) ? desde : 0)
-    .all<{ id: number; de: string; nombre: string; texto: string; en: string }>();
+  const otro = elOtro(ctx, u.id);
+  const [{ results }, bloqueaste] = await Promise.all([
+    db
+      .prepare(
+        `SELECT m.id, m.de_usuario_id AS de, us.nombre, m.texto, m.creado_en AS en FROM flex_mensajes m
+           JOIN usuarios us ON us.id = m.de_usuario_id
+          WHERE m.envio_id = ?1 AND m.ruta_id = ?2 AND m.id > ?4 AND m.texto <> ''${VISIBLE_PARA_3}
+          ORDER BY m.id LIMIT 200`,
+      )
+      .bind(ctx.envioId, ctx.rutaId, u.id, Number.isSafeInteger(desde) ? desde : 0)
+      .all<{ id: number; de: string; nombre: string; texto: string; en: string }>(),
+    otro ? bloqueo(db, u.id, otro) : Promise.resolve(false),
+  ]);
   return {
     abierto: true,
+    // C-FLEX-MODERACION: quien bloqueó lo ve en su chat; el bloqueado nunca se entera.
+    bloqueaste,
     mensajes: results.map((m) => ({
       id: m.id,
       nombre: primerNombre(m.nombre),
@@ -513,16 +537,27 @@ async function enviarMensaje(
   // Sin teléfonos, correos ni enlaces (C-CHAT-VIAJE) y con las palabras ofensivas tapadas.
   const sinDatos = sinContacto(textoCrudo);
   if (!sinDatos) throw new ErrorDatos('Escribe un mensaje.', 'texto', 422);
-  const { texto } = taparOfensivas(sinDatos);
+  const { texto, tapado } = taparOfensivas(sinDatos);
   const rol = rolEn(ctx, u.id);
-  await db
+  const nuevo = await db
     .prepare(
       'INSERT INTO flex_mensajes (envio_id, ruta_id, de_usuario_id, de_rol, texto) VALUES (?, ?, ?, ?, ?)',
     )
     .bind(ctx.envioId, ctx.rutaId, u.id, rol, texto)
     .run();
+  // C-FLEX-MODERACION: lo que el filtro tapó queda en la bandeja «Reportes», como en el viaje.
+  if (tapado)
+    await marcarPorFiltro(db, {
+      tipo: 'mensaje_flex',
+      ref: String(nuevo.meta.last_row_id),
+      objeto: 'paquete',
+      objetoId: ctx.envioId,
+      autorId: u.id,
+      texto: sinDatos,
+    });
   const para = elOtro(ctx, u.id);
-  if (!para) return;
+  // Si la otra persona lo bloqueó, no recibe el aviso (y quien escribe no se entera).
+  if (!para || (await bloqueo(db, para, u.id))) return;
   const aviso = notificar(
     env,
     db,
@@ -586,6 +621,22 @@ function rutasDeContacto(
     const ctx = await resolver(db, c.req.param('id')!, u.id);
     await marcarVisto(db, ctx, u, c.req.query('hasta'));
     return c.json({ ok: true });
+  });
+
+  // C-FLEX-MODERACION: bloquear a la otra persona del paquete, desde el chat (como el del viaje). Es
+  // el mismo bloqueo de la cuenta: se ve y se deshace en «Personas bloqueadas».
+  flexComprador.post(`${prefijo}/bloquear`, limiteIntentos(30, 60_000), async (c) => {
+    const u = exigir(c, rol);
+    const db = base(c);
+    const ctx = await resolver(db, c.req.param('id')!, u.id);
+    const otro = elOtro(ctx, u.id);
+    if (!otro)
+      throw new ErrorDatos('Todavía no hay nadie asignado a quien bloquear.', undefined, 409);
+    await db
+      .prepare('INSERT OR IGNORE INTO bloqueos_usuario (usuario_id, bloqueado_id) VALUES (?, ?)')
+      .bind(u.id, otro)
+      .run();
+    return c.json({ ok: true }, 201);
   });
 
   // C-LLAMADA-APP para paquetes: el mismo contrato que la del viaje (la app usa la misma pantalla).
@@ -782,7 +833,7 @@ flexComprador.get('/conductor/contacto', async (c) => {
   const { results: paradas } = await db
     .prepare(
       `SELECT rp.id AS parada, rp.envio_id AS envio, r.id AS ruta, m.pais,
-              e.destinatario_usuario_id IS NOT NULL AS con_app
+              e.destinatario_usuario_id IS NOT NULL AS con_app, e.destinatario_usuario_id AS comprador
          FROM rutas_flex r JOIN ruta_paradas rp ON rp.ruta_id = r.id
          JOIN envios e ON e.id = rp.envio_id JOIN empresas m ON m.id = r.empresa_id
         WHERE r.conductor_id = ? AND r.estado IN (SELECT value FROM json_each(?))
@@ -790,12 +841,20 @@ flexComprador.get('/conductor/contacto', async (c) => {
         LIMIT 300`,
     )
     .bind(u.id, JSON.stringify(RUTAS_CON_CONTACTO))
-    .all<{ parada: string; envio: string; ruta: string; pais: string; con_app: number }>();
+    .all<{
+      parada: string;
+      envio: string;
+      ruta: string;
+      pais: string;
+      con_app: number;
+      comprador: string | null;
+    }>();
   const conApp = paradas.filter((p) => Number(p.con_app) === 1);
   if (!conApp.length) return c.json({ paradas: {} });
   const envios = JSON.stringify(conApp.map((p) => p.envio));
   const rutas = JSON.stringify([...new Set(conApp.map((p) => p.ruta))]);
-  const [nuevos, sonando] = await Promise.all([
+  const compradores = JSON.stringify([...new Set(conApp.map((p) => p.comprador))]);
+  const [nuevos, sonando, bloqueados] = await Promise.all([
     db
       .prepare(
         `SELECT m.envio_id AS envio, COUNT(*) AS n FROM flex_mensajes m
@@ -814,19 +873,32 @@ flexComprador.get('/conductor/contacto', async (c) => {
       )
       .bind(envios, rutas, ESTADO_LLAMADA_APP.llamando, `-${SEGUNDOS_TIMBRE} seconds`)
       .all<{ id: string; envio: string }>(),
+    // C-FLEX-MODERACION: los compradores de esta ruta con un bloqueo en cualquier sentido.
+    db
+      .prepare(
+        `SELECT bloqueado_id AS otro FROM bloqueos_usuario
+          WHERE usuario_id = ?1 AND bloqueado_id IN (SELECT value FROM json_each(?2))
+         UNION SELECT usuario_id AS otro FROM bloqueos_usuario
+          WHERE bloqueado_id = ?1 AND usuario_id IN (SELECT value FROM json_each(?2))`,
+      )
+      .bind(u.id, compradores)
+      .all<{ otro: string }>(),
   ]);
+  const conBloqueo = new Set(bloqueados.results.map((x) => x.otro));
   const porEnvio = new Map(nuevos.results.map((x) => [x.envio, Number(x.n)]));
   const llamando = new Map(sonando.results.map((x) => [x.envio, x.id]));
   const hayLivekit = livekitConfigurado(c.env);
   const paises = hayLivekit ? await paisesLlamadaApp(db) : [];
   const pruebas = c.env.SITIO_DE_PRUEBAS === 'si';
   const salida = conApp.map((p) => {
-    const disponible = hayLivekit && (pruebas || paises.includes(p.pais.toUpperCase()));
+    const bloqueado = Boolean(p.comprador && conBloqueo.has(p.comprador));
+    const disponible =
+      !bloqueado && hayLivekit && (pruebas || paises.includes(p.pais.toUpperCase()));
     const sonandoId = llamando.get(p.envio);
     return [
       p.parada,
       {
-        noLeidos: porEnvio.get(p.envio) ?? 0,
+        noLeidos: bloqueado ? 0 : (porEnvio.get(p.envio) ?? 0),
         llamada: disponible
           ? {
               disponible: true,

@@ -33,6 +33,7 @@ import { rehacerVehiculoDocumentos } from './esquemaVehiculoDocumentos';
 import { rehacerUbicacionesRecientes } from './esquemaUbicaciones';
 import { rehacerCuentasCobro } from './esquemaCuentasCobro';
 import { rehacerBanners } from './esquemaBanners';
+import { rehacerModeracion } from './esquemaModeracion';
 import { rehacerPoliticasFinancieras } from './esquemaPoliticas';
 import {
   DISPARADORES_HABILITACION,
@@ -1171,6 +1172,7 @@ export function huellaEsquema(entorno: Entorno | null): string {
         String(rehacerUbicacionesRecientes),
         String(rehacerCuentasCobro),
         String(rehacerBanners),
+        String(rehacerModeracion),
         String(rehacerPoliticasFinancieras),
         DISPARADORES_HABILITACION,
         String(rehacerElegibilidad),
@@ -1363,6 +1365,8 @@ async function migrarCompleto(
   await rehacerCuentasCobro(db);
   // C-TUTORIALES-VIDEO: los banners llevan a un video, una pantalla o una guía, y saben su app.
   await rehacerBanners(db);
+  // C-FLEX-MODERACION: reportar y ocultar mensajes del chat del paquete de Flex.
+  await rehacerModeracion(db);
   // C-QUIEN-PAGA-SERVICIO: la regla de quién paga por servicio (clave primaria nueva).
   await rehacerQuienPaga(db);
   // C-SALDO-RESTAURANTE: la política de comisión también puede ser de un restaurante.

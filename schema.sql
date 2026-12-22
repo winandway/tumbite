@@ -5368,14 +5368,14 @@ CREATE TABLE IF NOT EXISTS rutas_flex_calles (
 
 -- C-MODERACION (16 nov 2026, todos los países; regla 1.2 de Apple, como Uber, DoorDash y Rappi):
 -- (Sin REFERENCES a usuarios a propósito: cada llave más encarece borrar una cuenta, C-LECTURAS-VUELTA.)
--- reportar un mensaje del chat (pedido o viaje), una reseña o la respuesta del restaurante; el
+-- reportar un mensaje del chat (pedido, viaje o paquete de Flex, C-FLEX-MODERACION), una reseña o la respuesta del restaurante; el
 -- filtro de palabras ofensivas también deja aquí lo que marcó (reporta_id NULL). Quien fue reportado
 -- nunca ve quién lo reportó: esta tabla solo la lee el equipo interno.
 CREATE TABLE IF NOT EXISTS reportes_contenido (
   id TEXT PRIMARY KEY,
-  tipo TEXT NOT NULL CHECK (tipo IN ('mensaje_pedido', 'mensaje_viaje', 'resena', 'respuesta_resena')),
+  tipo TEXT NOT NULL CHECK (tipo IN ('mensaje_pedido', 'mensaje_viaje', 'mensaje_flex', 'resena', 'respuesta_resena')),
   ref TEXT NOT NULL,
-  objeto TEXT NOT NULL CHECK (objeto IN ('pedido', 'viaje')),
+  objeto TEXT NOT NULL CHECK (objeto IN ('pedido', 'viaje', 'paquete')),
   objeto_id TEXT NOT NULL,
   autor_id TEXT,
   reporta_id TEXT,
@@ -5397,7 +5397,7 @@ CREATE INDEX IF NOT EXISTS reportes_contenido_quien ON reportes_contenido(report
 -- Lo que el equipo (o el filtro) ocultó: una reseña, la respuesta del restaurante o un mensaje.
 -- Ocultar no borra: el texto sigue en su tabla para soporte y se puede volver a publicar.
 CREATE TABLE IF NOT EXISTS contenido_oculto (
-  tipo TEXT NOT NULL CHECK (tipo IN ('mensaje_pedido', 'mensaje_viaje', 'resena', 'respuesta_resena')),
+  tipo TEXT NOT NULL CHECK (tipo IN ('mensaje_pedido', 'mensaje_viaje', 'mensaje_flex', 'resena', 'respuesta_resena')),
   ref TEXT NOT NULL,
   motivo TEXT NOT NULL DEFAULT '',
   por TEXT,
