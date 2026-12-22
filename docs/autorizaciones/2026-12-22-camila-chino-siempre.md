@@ -1,27 +1,27 @@
-# Camila contesta en chino aunque el hilo de antes fuera en español (C-CAMILA-CHINO)
+# Camila contesta en el idioma del último mensaje y sabe imprimir etiquetas de Flex (C-CAMILA-CHINO, C-CAMILA-IDIOMA-DEL-MENSAJE, C-CAMILA-FLEX)
 
 Módulo: camila
 Tipo: normal
 Autor: sesión del manual de Somos China (Claude)
 Ordenó: Gerencia
-Cita: «Haz ahora la prueba en chino por correo con nuestra cuenta de prueba… tiene que contestar en chino, en el mismo hilo, sin precios y sin decir «asistente virtual».»
-Commit: bc61fc2a53
+Cita: «La regla es que Camila contesta en el idioma del ÚLTIMO mensaje del cliente, no en el del hilo ni en el de la empresa… Que conteste de verdad la pregunta de las etiquetas, con lo que dicen las guías de Flex, y agrega una prueba de eso.»
+Commit: a17c062d92
 
 ## Qué se cambia
 
-En `apps/servidor/src/camila/cerebro.ts`: si la persona escribe en chino y la respuesta del modelo no salió en chino, se pasa al chino con `pasarAlChino` antes de salir (antes solo se pasaban los textos fijos). El modelo recibe además que el idioma del último mensaje manda aunque lo anterior de la conversación esté en otro idioma, y por correo que, si pasa una pregunta al equipo con un caso, igual conteste las demás que sabe. Prueba nueva en `chinoFlex.test.ts`; candado C-CAMILA-CHINO al día.
+En `apps/servidor/src/camila/cerebro.ts`, después de que el modelo contesta, se mira en qué idioma salió la respuesta (`idiomaDeLaRespuesta`). Si no es el del último mensaje de la persona, se pasa a ese idioma con `pasarAlIdioma` (español, inglés o chino). Antes, en chino solo se pasaban los textos fijos, y en español o inglés nunca se comprobaba. El modelo recibe además que el idioma del último mensaje manda aunque lo de antes esté en otro idioma, y que, por correo, si pasa una pregunta al equipo con un caso, igual conteste las demás. En `flex.ts`, lo que sabe de Flex suma los pasos reales para imprimir etiquetas en el panel de empresas: «Paquetes» («Packages»), marcar los paquetes, «Imprimir etiquetas» («Print labels»), la hoja de 4×6, «Descargar PDF» y «Ver etiqueta». Pruebas nuevas en `chinoFlex.test.ts`: una por idioma, el hilo que empieza en español y sigue en chino, lo que ya sale bien sin otra llamada, y la de las etiquetas. Candados al día.
 
 ## Por qué
 
-En la prueba en producción del 22 dic, con Camila ya en vivo, un correo en chino de nuestra cuenta de prueba, en un hilo que antes iba en español, recibió la respuesta en español: solo la firma y el pie salieron en chino. José, de Somos China, escribe en chino y su hilo de bienvenida va en español, así que le habría pasado lo mismo.
+En la prueba en producción del 22 dic, con Camila ya en vivo, un correo en chino de nuestra cuenta de prueba, dentro de un hilo que antes iba en español, recibió la respuesta en español: solo la firma y el pie salieron en chino. Tampoco contestó cómo se imprimen las etiquetas. A José, de Somos China, le pasaría lo mismo: escribe en español y su equipo en chino, y su hilo de bienvenida va en español.
 
 ## Riesgo y consecuencias
 
-No toca dinero, tarifas, la base ni las cuentas. Solo cambia algo cuando la persona escribe en chino y la respuesta no sale en chino: entonces se gasta una llamada barata más al modelo, dentro del mismo tope diario. Si esa traducción falla, la respuesta sale como antes. Español e inglés siguen igual: las 379 pruebas de Camila pasan.
+No toca dinero, tarifas, la base ni las cuentas. Solo cambia algo cuando la respuesta del modelo sale en un idioma distinto del último mensaje: entonces se gasta una llamada barata más al modelo, dentro del mismo tope diario. Si la traducción falla o no sale en el idioma pedido, la respuesta sale como antes. Lo que ya sale bien no gasta nada más. Las 385 pruebas de Camila pasan.
 
 ## Cómo se vuelve atrás
 
-Revertir el commit por el tren, en unos minutos.
+Revertir los dos commits por el tren, en unos minutos.
 
 ## Respuesta del dueño
 
