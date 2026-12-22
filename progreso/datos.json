@@ -1,9 +1,18 @@
 {
-  "actualizado": "2026-12-21 10:38",
+  "actualizado": "2026-12-22 01:00",
   "version": "fe71f3f",
   "ahora": "Driver 0.1.160 está en revisión de Google: con el celular bloqueado, la oferta se abre sola encima del bloqueo, a pantalla completa, como una llamada. Al aceptar, el mapa se orienta solo hacia donde vas y la pantalla del viaje abre enseguida.",
   "proximo": "Cuando Google apruebe la 0.1.160 de Driver: confirmarla publicada y que pase a ser la obligatoria. Después, la entrada por primera vez más simple, iPhone con las mismas pantallas, las capturas de Docs y de la web con el mapa nuevo y la distancia por país en la app del cliente.",
   "esperando": [
+    {
+      "prioridad": "alta",
+      "titulo": "Autorizar que Soporte confirme el celular de las dos cuentas de revisión de Divoox Merchant",
+      "para": "Todos los países, Merchant",
+      "destraba": "Con la versión nueva, el revisor de Google tiene que confirmar el WhatsApp antes de entrar, y no le puede llegar el código. Soporte confirma a mano el celular de esas dos cuentas nuestras (la de restaurante y la de tienda), como hace con cualquier persona a la que no le llega el SMS. Con eso se compila y se sube Merchant a Google Play.",
+      "hecho": false,
+      "numero": 50,
+      "id": "merchant-revision-celular"
+    },
     {
       "prioridad": "media",
       "titulo": "Decidir si Driver muestra las flechas de giro dentro de la app",
@@ -591,6 +600,46 @@
     }
   ],
   "bitacora": [
+    {
+      "fecha": "2026-12-22",
+      "titulo": "Driver saluda y despide al pasajero por su nombre, con la voz de Divoox",
+      "texto": "Todos los países, Moto y Carro. Al deslizar «Ya tengo al pasajero», el celular del conductor dice «¡Hola, Gloria! Te damos la bienvenida a Divoox…», y al terminar lo despide por su nombre y le recuerda calificar. Cinco frases distintas por momento, en español con voz latina neutra y en inglés con voz de Estados Unidos, según el idioma del pasajero. Mientras habla baja la música. Bocina «Voz» en la pantalla del viaje e interruptor en la cuenta, encendido de fábrica. Los audios se hicieron una sola vez (unos 3,40 dólares del plan ya pagado), sin costo por viaje. Guía en Docs en los dos idiomas. Llega a los conductores en la próxima versión de Driver."
+    },
+    {
+      "fecha": "2026-12-21",
+      "titulo": "Divoox Flex en su propio subdominio, flex.divoox.com, con etapas internacionales del paquete y software gratis",
+      "texto": "Todos los países. flex.divoox.com ya está conectado, con candado seguro: ahí abren la página de Flex y el panel de empresas, y desde ahí salen las invitaciones y los enlaces de seguimiento. La empresa marca por dónde va la carga (recibido en el país de origen, en tránsito, en aduana, salió de aduana, llegó al país) y sube la foto del producto; quien recibe lo ve en el seguimiento. La etiqueta lleva el nombre de la empresa bajo el logo de Divoox. El software es gratis: Divoox cobra solo por paquete entregado. Va a producción en el próximo tren."
+    },
+    {
+      "fecha": "2026-12-21",
+      "titulo": "Divoox Flex listo para la importadora de China: cuenta creada por el equipo, etiquetas 4×6, carga de 5.000 filas, manifiesto y bloques abiertos",
+      "texto": "Todos los países. El equipo de Divoox crea la empresa y se la entrega al dueño con una invitación por correo; el panel abre bien desde China. La importadora sube hasta 5.000 paquetes por hoja, baja en un clic las etiquetas térmicas de 4×6 en español e inglés, arma el manifiesto del contenedor con su PDF y su CSV, y el centro lo recibe escaneando. Con un toque, cada persona confirma dónde recibe. Nuevo: la empresa publica una ruta como bloque abierto con su horario y su pago, y el primer Motodriver de Divoox cerca del centro que lo toma en Driver queda asignado. Guías en Docs en español y en inglés con capturas. El pago del bloque por la billetera de Divoox quedó diseñado y apagado: lo decide Richard."
+    },
+    {
+      "fecha": "2026-12-21",
+      "titulo": "El comprador sigue su paquete de Divoox Flex en la app Divoox",
+      "texto": "Todos los países. Quien recibe un paquete de una empresa lo ve solo en «Mis paquetes» al entrar con el celular al que se lo enviaron, confirmado por SMS. La ficha del paquete trae la foto del producto, la empresa que lo envía, cada etapa con su fecha (de China, la aduana y la llegada al país hasta la puerta), el conductor en el mapa con la hora de llegada, y mensajes y llamadas por la app sin mostrar números. Driver ve cuándo el cliente le escribe y la llamada le suena en toda la ruta. La página del seguimiento invita a la app. Guía nueva en Docs, en español y en inglés, con capturas reales. Falta llegar a main por el tren y compilar Divoox y Driver cuando Google libere la revisión."
+    },
+    {
+      "fecha": "2026-12-21",
+      "titulo": "Los viajes de pasajeros empiezan sin código",
+      "texto": "Todos los países. En Moto y Carro, el conductor ya no le pide un código al pasajero: marca «Llegué» y, cuando el pasajero sube, desliza «Ya tengo al pasajero». Todas las cuentas quedan sin código, las nuevas y las que ya existían, sin avisar a nadie. Quien quiera seguir usándolo lo enciende en «Mi cuenta», en «Código de viaje»: en todos sus viajes o solo de noche, como hace Uber. Los viajes para otra persona o para un menor siguen con código, y los envíos y los paquetes conservan el suyo. Al empezar, el pasajero ve «Tu viaje empezó» con el botón «No estoy en el vehículo», que avisa al equipo y al conductor y deja el regalo de ese viaje en revisión. Si el conductor está a más de 1 km del punto, la app le pregunta si el pasajero ya va con él, y ese inicio queda marcado. La web y la guía en español e inglés ya están en vivo. Divoox 0.1.104 va a Google Play; Driver sale junto con el mapa nuevo."
+    },
+    {
+      "fecha": "2026-12-21",
+      "titulo": "Los comercios confirman su WhatsApp y su correo antes de entrar",
+      "texto": "Todos los países. Ningún comercio entra a su panel ni a Divoox Merchant sin confirmar su WhatsApp (por ahí le llegan las alertas de cada pedido) y su correo. Vale para los nuevos y para los que ya existían. A los que les falta, Divoox les escribe solo por WhatsApp y correo, con un mensaje amable y el enlace para confirmar: uno al día, máximo tres, en horario de oficina. En la ficha del comercio hay un botón para mandarle el enlace a mano. Hoy les falta algo a los 38 comercios activos; los primeros avisos salen mañana a las 9 de la mañana de Venezuela. La web ya está en vivo; la app Merchant con las dos puertas sube a Google Play apenas se confirme el celular de las cuentas de revisión."
+    },
+    {
+      "fecha": "2026-12-21",
+      "titulo": "Tres formas de llamar en el viaje: por la app, al número y por WhatsApp",
+      "texto": "Venezuela. Durante el viaje, el pasajero y el conductor tocan «Llamar» y eligen: por la app (gratis, por internet), a su número (con su línea y su saldo, sirve sin internet) o WhatsApp (abre el chat). El número se ve solo mientras el viaje está activo. Ya está en el servidor y en la política de privacidad; llega a los celulares con la próxima versión de Driver y Divoox. Antes del cambio, de 108 llamadas por la app solo 31 se contestaron."
+    },
+    {
+      "fecha": "2026-12-21",
+      "titulo": "Revisamos las cuentas de los Gerentes de Zona",
+      "texto": "Venezuela y todos los países. Se revisó con los números reales lo que cobra cada Gerente. Hoy gana el 15 % de lo que Divoox cobra a su equipo y el 10 % del saldo que vende: es lo que dice su acuerdo y la suma cuadra al centavo. Se cerró un riesgo: el reparto por puntos de cada viaje ahora usa la comisión real de la ciudad (en Ciudad Guayana es el 10 %), así nadie cobra de más ni de menos si la ciudad cambia su comisión."
+    },
     {
       "fecha": "2026-12-21",
       "titulo": "La oferta se abre encima del celular bloqueado",
@@ -1821,5 +1870,5 @@
       ]
     }
   ],
-  "siguienteProgreso": 50
+  "siguienteProgreso": 51
 }

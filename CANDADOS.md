@@ -1480,6 +1480,7 @@ commit regenera este índice solo (C-CANDADOS-UN-ARCHIVO).
 - [C-VISUAL-DATOS-FIJOS](docs/candados/C-VISUAL-DATOS-FIJOS.md) · C-VISUAL-DATOS-FIJOS · el candado visual no cambia cuando una ciudad abre en producción (9 dic 2026) — todos los países · pruebas
 - [C-VOLUMEN-ALARMA](docs/candados/C-VOLUMEN-ALARMA.md) · C-VOLUMEN-ALARMA · un volumen y un interruptor para TODAS las alarmas del panel (14 dic 2026, orden de Richard por Gerencia) — todos los países · panel
 - [C-VOLVER-AL-ORIGEN](docs/candados/C-VOLVER-AL-ORIGEN.md) · C-VOLVER-AL-ORIGEN y C-MIS-PEDIDOS-MINIATURA — la flecha vuelve a donde se estaba y «Mis pedidos» con miniatura y colores (1 nov 2026, todos los países)
+- [C-VOZ-BIENVENIDA](docs/candados/C-VOZ-BIENVENIDA.md) · C-VOZ-BIENVENIDA · la voz de Divoox saluda y despide al pasajero, con tope de costo (22 dic 2026, Richard) — todos los países · Driver y servidor
 - [C-VUELTA-POR-PARTES](docs/candados/C-VUELTA-POR-PARTES.md) · C-VUELTA-POR-PARTES · la vuelta de una copia de la base va por pasos acotados y nunca pierde los disparadores (16 dic 2026, fase cero F0-9, Richard por Gerencia) — todos los países · servidor
 - [C-VUELTA-VERIFICA](docs/candados/C-VUELTA-VERIFICA.md) · C-VUELTA-VERIFICA (31 oct 2026) — todos los países
 - [C-WALLET-SALDO](docs/candados/C-WALLET-SALDO.md) · C-WALLET-SALDO · El cliente ve sus 5 $ de bienvenida en Wallet (30 nov 2026, prueba real de los 5 $ por la app) — todos los países · app del cliente
