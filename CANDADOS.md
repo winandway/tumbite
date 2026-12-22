@@ -116,6 +116,7 @@ commit regenera este índice solo (C-CANDADOS-UN-ARCHIVO).
 - [C-BORRADO-CHAT](docs/candados/C-BORRADO-CHAT.md) · C-BORRADO-CHAT: al borrar la cuenta se van los mensajes y las fotos del chat (16 nov 2026, encargo de Gerencia por el NO APTO de Google Play) — todos los países
 - [C-BORRADO-DIRECCIONES](docs/candados/C-BORRADO-DIRECCIONES.md) · C-BORRADO-DIRECCIONES: al borrar la cuenta se van las direcciones guardadas y las fotos de la puerta (15 nov 2026, encargo de Gerencia por orden de Richard) — todos los países
 - [C-BORRADO-ESQUEMA](docs/candados/C-BORRADO-ESQUEMA.md) · C-BORRADO-ESQUEMA: el borrado de cuenta se comprueba contra TODO el esquema (21 nov 2026, pedido del auditor de tiendas) — todos los países
+- [C-BORRADO-MEDIOS-Y-TARIFAS](docs/candados/C-BORRADO-MEDIOS-Y-TARIFAS.md) · C-BORRADO-MEDIOS-Y-TARIFAS.md
 - [C-BORRADO-PAPELES](docs/candados/C-BORRADO-PAPELES.md) · C-BORRADO-PAPELES (20 nov 2026, bloqueo B1 del auditor de tiendas) — todos los países
 - [C-BORRADO-SERVICIOS](docs/candados/C-BORRADO-SERVICIOS.md) · C-BORRADO-SERVICIOS: al borrar la cuenta se van los datos de viajes, envíos, fotos de entrega, cobro del conductor, selfie con casco y respuestas del restaurante (16 nov 2026, segundo NO APTO de Google Play) — todos los países (encendido hoy en Venezuela)
 - [C-BORRADO-VEHICULO](docs/candados/C-BORRADO-VEHICULO.md) · C-BORRADO-VEHICULO: borrar la cuenta borra también los documentos del vehículo (20 oct 2026)
@@ -955,6 +956,7 @@ commit regenera este índice solo (C-CANDADOS-UN-ARCHIVO).
 - [C-PANEL-DISENO](docs/candados/C-PANEL-DISENO.md) · C-PANEL-DISENO: un solo sistema de diseño en todo el panel web (21 nov 2026, Gerencia) — todos los países
 - [C-PANEL-GERENTE](docs/candados/C-PANEL-GERENTE.md) · C-PANEL-GERENTE · el panel del Gerente de Zona muestra su equipo en vivo (7 dic 2026, Richard) — todos los países
 - [C-PANEL-SIN-RECHAZO-SUELTO](docs/candados/C-PANEL-SIN-RECHAZO-SUELTO.md) · C-PANEL-SIN-RECHAZO-SUELTO · El panel no deja errores sin atrapar si falla la red (16 nov 2026, todos los países)
+- [C-PANEL-ZONA-SOPORTE](docs/candados/C-PANEL-ZONA-SOPORTE.md) · C-PANEL-ZONA-SOPORTE · Retiros, caja, recargas y WhatsApp (21 dic 2026, Richard) — todas las zonas
 - [C-PANICO-ALERTAS-ZONA](docs/candados/C-PANICO-ALERTAS-ZONA.md) · C-PANICO-ALERTAS-ZONA · cada pánico de la ciudad le llega a quien lo atiende, solo con su consentimiento (16 dic 2026, Richard por Gerencia) — todos los países · servidor, panel del Gerente, WhatsApp
 - [C-PANICO-ANTES-DE-ACTIVAR](docs/candados/C-PANICO-ANTES-DE-ACTIVAR.md) · C-PANICO-ANTES-DE-ACTIVAR · el aviso de «zona sin responsable de pánico» llega antes de que la salud se ponga en rojo (6 dic 2026, Gerencia) — todos los países · servidor y panel
 - [C-PANICO-PREGUNTA](docs/candados/C-PANICO-PREGUNTA.md) · C-PANICO-PREGUNTA · el pánico es un caso que pregunta «¿Estás bien?» solo (16 dic 2026, Richard por Gerencia) — todos los países · servidor, panel, Gerente de Zona, Divoox, Driver y la web
@@ -999,6 +1001,7 @@ commit regenera este índice solo (C-CANDADOS-UN-ARCHIVO).
 - [C-PERMISO-IA-CHAT](docs/candados/C-PERMISO-IA-CHAT.md) · C-PERMISO-IA-CHAT: el chat de ayuda pide permiso explícito antes de mandar nada a la IA (21 nov 2026, decisión delegada por Richard; Apple 5.1.2(i)) — todos los países
 - [C-PERMISO-IA](docs/candados/C-PERMISO-IA.md) · C-PERMISO-IA y C-POLITICA-VERDAD-IA (20 nov 2026, bloqueos B2, B3 y B6 del auditor de tiendas) — todos los países
 - [C-PERMISOS-FINOS](docs/candados/C-PERMISOS-FINOS.md) · C-PERMISOS-FINOS, C-EQUIPO-INVITACION y C-SEGUNDO-FACTOR-EQUIPO: el equipo interno con permisos finos (MON-5, 15 nov 2026, pedido de Richard) — todos los países
+- [C-PERMISOS-TARIFAS-NACIONALES](docs/candados/C-PERMISOS-TARIFAS-NACIONALES.md) · C-PERMISOS-TARIFAS-NACIONALES.md
 - [C-PIE-ENLACES](docs/candados/C-PIE-ENLACES.md) · C-PIE-ENLACES, C-PAISES, C-SEO-IA y «Cómo funciona» (12 oct 2026, noche)
 - [C-PIE](docs/candados/C-PIE.md) · C-PIE — Pie de página profesional y páginas por lugar (12 oct 2026)
 - [C-PILOTO-LIMITES](docs/candados/C-PILOTO-LIMITES.md) · C-PILOTO-LIMITES (30 oct 2026) — todos los países
@@ -1349,6 +1352,7 @@ commit regenera este índice solo (C-CANDADOS-UN-ARCHIVO).
 - [C-TABULADOR-VIGIA](docs/candados/C-TABULADOR-VIGIA.md) · C-TABULADOR-VIGIA · El tabulador de moto taxi de El Vigía como precios fijos, la tarifa aprendida de la calle y la comisión del conductor en Moto (encargo de Richard, 25 nov 2026; corregido tras la devolución del revisor el mismo día) — Venezuela, zona `VE-MER-ELVIGIA`, Moto · servidor, panel, Docs; la línea «Tarifa nocturna» y la reserva con su hora necesitan app nueva de clientes
 - [C-TAREA-DEFINIDA-AL-ARRANCAR](docs/candados/C-TAREA-DEFINIDA-AL-ARRANCAR.md) · C-TAREA-DEFINIDA-AL-ARRANCAR y C-SIN-FORMATEADOR-POR-SEGUNDO · Driver procesa la ubicación aunque Android lo reviva sin pantalla y no se cuelga en el fondo (15 dic 2026, hallazgos de REA en ejecución de la sesión rea-desconexiones) — todos los países · Driver Android e iPhone
 - [C-TARIFA-MADRUGADA](docs/candados/C-TARIFA-MADRUGADA.md) · C-TARIFA-MADRUGADA · La madrugada se cobra aparte, por ruta y por ciudad, desde el panel (17 dic 2026, Richard por Gerencia) — Venezuela (El Vigía, Moto) y cualquier ciudad que la encienda · compartido, servidor, panel
+- [C-TARIFAS-ESPECIALES](docs/candados/C-TARIFAS-ESPECIALES.md) · C-TARIFAS-ESPECIALES · 22 dic 2026
 - [C-TARIFAS-EXPLICADAS](docs/candados/C-TARIFAS-EXPLICADAS.md) · C-TARIFAS-EXPLICADAS (2 nov 2026) — todos los países
 - [C-TARIFAS-PAIS](docs/candados/C-TARIFAS-PAIS.md) · C-TARIFAS-PAIS: tarifas y moneda del país en cada pedido (19 oct 2026)
 - [C-TARIFAS-PUBLICAS](docs/candados/C-TARIFAS-PUBLICAS.md) · C-TARIFAS-PUBLICAS · «Tarifas de mototaxi en El Vigía» sale de los datos que cobra el sistema (25 nov 2026, encargo de Richard) — Venezuela, El Vigía · servidor y web

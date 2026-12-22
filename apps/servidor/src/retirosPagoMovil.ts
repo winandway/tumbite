@@ -329,7 +329,7 @@ export async function retirosDeLaZona(db: D1Database, a: Agente, extra = '[]') {
           AND (r.estado = 'pendiente' OR r.cerrado_en > datetime('now', '-30 days'))
         ORDER BY r.estado = 'pendiente' DESC, CASE WHEN r.estado = 'pendiente' THEN r.creado_en END ASC,
                  r.cerrado_en DESC
-        LIMIT 100`,
+        LIMIT MAX(100,(SELECT COUNT(*) FROM retiros_pago_movil WHERE zona_id=?1 AND estado='pendiente'))`,
     )
     .bind(a.zona_id, extra)
     .all<

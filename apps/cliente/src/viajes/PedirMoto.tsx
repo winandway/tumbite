@@ -1346,6 +1346,12 @@ export function PedirMoto({
               </Text>
             ) : null}
             {/* C-RECARGO-NOCHE: la tarifa nocturna, dicha en una línea clara antes de pedir. */}
+            {cotizacion.desglose?.especial ? (
+              <Text testID="viaje-tarifa-especial" style={{ fontWeight: '600', fontSize: 14 }}>
+                {idioma === 'es' ? 'Tarifa especial incluida' : 'Special fare included'} (+
+                {cotizacion.desglose.especial.porcentaje}%)
+              </Text>
+            ) : null}
             {cotizacion.recargoNoche ? (
               <Text testID="moto-tarifa-nocturna" style={{ color: '#666B73', fontSize: 13 }}>
                 {t.tarifaNocturna.replace(

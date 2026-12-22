@@ -27,6 +27,7 @@ export const PERMISOS_INTERNOS = [
   'viajes.emergencias',
   'viajes.ubicacion_en_vivo',
   'viajes.configurar',
+  'viajes.tarifas_especiales',
   // C-TABULADOR-SERVIDOR: aprobar, no aprobar y deshacer los precios que proponen los Gerentes de Zona.
   // Soporte solo los ve (Gerencia, 2 dic 2026: «soporte NO aprueba precios»).
   'viajes.aprobar_tabulador',
@@ -626,6 +627,10 @@ export const NOMBRES_PERMISOS: Record<PermisoInterno, { es: string; en: string }
   'viajes.ver': { es: 'Ver viajes', en: 'See rides' },
   'viajes.emergencias': { es: 'Atender emergencias de viaje', en: 'Handle ride emergencies' },
   'viajes.ubicacion_en_vivo': { es: 'Ver la ubicación en vivo', en: 'See live location' },
+  'viajes.tarifas_especiales': {
+    es: 'Administrar tarifas especiales nacionales',
+    en: 'Manage national special fares',
+  },
   'viajes.configurar': { es: 'Tarifas y ciudades de viajes', en: 'Ride fares and cities' },
   'viajes.aprobar_tabulador': {
     es: 'Aprobar precios del tabulador',

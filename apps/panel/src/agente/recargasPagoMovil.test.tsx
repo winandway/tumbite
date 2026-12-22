@@ -53,12 +53,23 @@ afterEach(() => {
 const dinero = (c: number) => `$${(c / 100).toFixed(2)}`;
 
 describe('C-RECARGA-PAGO-MOVIL: bandeja del Gerente', () => {
+  it('lleva al perfil si falta el pago móvil antes de vender', async () => {
+    const perfil = vi.fn();
+    vi.stubGlobal('fetch', async () => Response.json({ pendientes: [], atendidas: [] }));
+    render(<Recargas idioma="es" dinero={dinero} alPerfil={perfil} alVender={vi.fn()} />);
+    expect(screen.queryByText('Vender saldo')).toBeNull();
+    await userEvent.click(screen.getByRole('button', { name: 'Mi perfil' }));
+    expect(perfil).toHaveBeenCalledOnce();
+  });
   it('muestra monto, bolívares, referencia y banco; «Sí llegó» manda su PIN', async () => {
     servidor({
       '/datos/agent/recharges': { pendientes: [RECARGA], atendidas: [] },
       '/datos/agent/recharges/rpm-1/approve': { recarga: { ...RECARGA, estado: 'aprobada' } },
     });
-    render(<Recargas idioma="es" dinero={dinero} />);
+    const vender = vi.fn();
+    render(<Recargas idioma="es" dinero={dinero} alVender={vender} />);
+    await userEvent.click(screen.getByRole('button', { name: 'Vender saldo' }));
+    expect(vender).toHaveBeenCalledOnce();
     expect(await screen.findByText('Conductor De Ejemplo')).toBeTruthy();
     expect(screen.getByTestId('recarga-referencia').textContent).toBe('ABC12345');
     expect(screen.getByText(/Bs 2\.000,00/)).toBeTruthy();

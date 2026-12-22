@@ -255,6 +255,11 @@ export function Caja({
   return (
     <section data-testid="agente-caja">
       <h1>{t.cajaTitulo}</h1>
+      <p className="pista">
+        {idioma === 'en'
+          ? 'Sales show what you collected. Your weekly share is listed separately. Check pending withdrawals before sending money. They are not completed payments.'
+          : 'Las ventas muestran lo cobrado. Tu comisión semanal aparece por separado. Revisa los retiros pendientes antes de transferir. Solo los pagos realizados cuentan como pagados.'}
+      </p>
       <div className="agente-tarjetas">
         {bloque(t.hoy, caja.hoy, 'hoy')}
         {bloque(t.semana, caja.semana, 'semana')}

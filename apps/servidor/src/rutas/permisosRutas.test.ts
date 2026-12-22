@@ -61,6 +61,19 @@ describe('C-PERMISOS-FINOS: cada ruta del superadmin declara su permiso', () => 
     expect(permisoDeRuta('GET', '/datos/admin/viajes/tarifas')?.permiso).toBe('viajes.ver');
   });
 
+  it('configurar viajes no concede por sí solo permisos de tarifas nacionales', () => {
+    const ruta = '/datos/admin/tarifas-especiales';
+    expect(permisoDeRuta('GET', ruta)?.permiso).toBe('viajes.ver');
+    for (const sufijo of ['', '/cancelar']) {
+      expect(permisoDeRuta('POST', ruta + sufijo)?.permiso).toBe('viajes.tarifas_especiales');
+    }
+    for (const perfil of PERFILES_INTERNOS) {
+      expect(
+        permisosDeLegado(perfil, LISTA_RUTAS_ADMIN).includes('viajes.tarifas_especiales'),
+      ).toBe(perfil === 'total');
+    }
+  });
+
   it('una lectura nunca usa un permiso que también abra un cambio («Solo lectura» no cambia nada)', () => {
     const deLectura = new Set(
       LISTA_RUTAS_ADMIN.filter(([k]) => k.startsWith('GET ')).map(([, p]) => p),

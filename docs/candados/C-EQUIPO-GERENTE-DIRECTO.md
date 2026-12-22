@@ -7,3 +7,7 @@
 - **Cómo comprobar:** abrir `/es/join/<código del Gerente>` y `/en/join/<código>` a 375 px; registrar un conductor de prueba con un código de prueba: queda en «Mi equipo» del Gerente como miembro, sin «Solicitudes».
 - **Palabras (30 nov, añadido de Richard):** en «Mi equipo» de Driver (app y web) y en lo que le llega al conductor o al Gerente se dice «Gerente de Zona» y «tu equipo», nunca «líder»: la etiqueta del Gerente, el WhatsApp que el Gerente le manda a su gente («soy tu Gerente de Zona en Divoox»), el error del código de cliente, la respuesta de Camila y la guía de Camila en Docs. Candado: `apps/repartidor/src/grandes/miEquipoGerente.test.ts` (rojo comprobado). Los textos del superadmin y la pantalla vieja «Mi línea» (apagada) no cuentan.
 - **Qué NO tocar:** no volver a pedir aceptación para entrar al equipo de un Gerente. Si algún día se vuelve a encender `LINEAS_CON_JEFE_ACTIVAS`, hay que quitar primero las dos sentencias de `schema.sql` de este candado (aceptarían solas las solicitudes de toda línea en cada publicación).
+
+### Aislamiento de la prueba de migración · 22 dic 2026
+
+Al añadir la tabla y el índice de tarifas, la prueba leyó cuatro sentencias porque tomaba desde el inicio de esta migración hasta el final del archivo. Conservar ambos comentarios delimitadores de C-EQUIPO-GERENTE-DIRECTO en schema.sql. La prueba equipoGerenteDirecto.test.ts exige las dos sentencias propias en orden, las ejecuta dos veces y verifica la membresía y la aceptación. La marca de cierre es un comentario y no altera la ejecución del esquema.

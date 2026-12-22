@@ -1,3 +1,4 @@
+import { TarifasEspeciales } from './TarifasEspeciales';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   ErrorApi,
@@ -415,6 +416,7 @@ export function TabuladorGerente({ idioma }: { idioma: Idioma }) {
           <strong>Fleet Partner</strong> · {z0.zona.nombre}
         </p>
       ) : null}
+      {z0 && !z0.fleetPartner ? <TarifasEspeciales idioma={idioma} /> : null}
       {z0 ? <p className="pd-detalle">{t.detalle.replace('{salida}', z0.salida.nombre)}</p> : null}
       {/* C-PROMO-SIN-COMISION (6 dic 2026, Gerencia): dicho con claridad donde el Gerente fija precios. */}
       {z0 && !z0.fleetPartner ? (
