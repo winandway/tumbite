@@ -680,28 +680,56 @@ function escapar(s: string): string {
     .replace(/"/g, '&quot;');
 }
 
-/** Etiqueta del botón según la página a la que lleva el enlace (los correos salen en los dos idiomas). */
-function etiquetaBoton(url: string, en: boolean): string {
+type Lengua = 'es' | 'en' | 'zh';
+const en3 = (l: Lengua, es: string, en: string, zh: string) =>
+  l === 'zh' ? zh : l === 'en' ? en : es;
+
+/** Etiqueta del botón según la página a la que lleva el enlace (español, inglés o chino). */
+function etiquetaBoton(url: string, l: Lengua): string {
   const ruta = url.replace(/^https?:\/\/[^/]+/, '');
-  if (ruta.includes('/confirm-email')) return en ? 'Confirm my email' : 'Confirmar mi correo';
+  if (ruta.includes('/confirm-email'))
+    return en3(l, 'Confirmar mi correo', 'Confirm my email', '确认我的邮箱');
   if (ruta.includes('/reset-password'))
-    return en ? 'Reset my password' : 'Restablecer mi contraseña';
+    return en3(l, 'Restablecer mi contraseña', 'Reset my password', '重设我的密码');
   // C-DOCS-VIDEO: el enlace al video de una guía.
-  if (/^\/(es\/)?docs\/[^#]+#video$/.test(ruta)) return en ? 'Watch the video' : 'Ver el video';
+  if (/^\/(es\/)?docs\/[^#]+#video$/.test(ruta))
+    return en3(l, 'Ver el video', 'Watch the video', '观看视频');
   // C-CAMILA-ENLACE-GUIA: el enlace a una guía de Docs lleva el mismo texto que en el chat.
   if (/^\/(es\/)?docs\//.test(ruta))
-    return en ? 'See the guide with screenshots' : 'Ver la guía con capturas';
-  if (ruta.includes('/team-invite')) return en ? 'Join the team' : 'Unirme al equipo';
-  if (ruta.includes('/app/order/')) return en ? 'Follow my order' : 'Seguir mi pedido';
-  if (/^\/t\//.test(ruta)) return en ? 'Open the conversation' : 'Ver la conversación';
-  if (/\/tickets\//.test(ruta)) return en ? 'Reply in the panel' : 'Responder en el panel';
-  if (ruta.includes('/panel')) return en ? 'Open my panel' : 'Abrir mi panel';
+    return en3(l, 'Ver la guía con capturas', 'See the guide with screenshots', '查看带截图的指南');
+  if (ruta.includes('/team-invite')) return en3(l, 'Unirme al equipo', 'Join the team', '加入团队');
+  if (ruta.includes('/app/order/'))
+    return en3(l, 'Seguir mi pedido', 'Follow my order', '跟踪我的订单');
+  if (/^\/t\//.test(ruta))
+    return en3(l, 'Ver la conversación', 'Open the conversation', '查看对话');
+  if (/\/tickets\//.test(ruta))
+    return en3(l, 'Responder en el panel', 'Reply in the panel', '在后台回复');
+  if (ruta.includes('/panel')) return en3(l, 'Abrir mi panel', 'Open my panel', '打开我的后台');
   // C-INVITAR-LIDER-UN-PASO: el enlace personal del líder abre Driver con su correo y su línea.
   if (ruta.includes('/driver/lead/'))
-    return en ? 'Create my leader account' : 'Crear mi cuenta de líder';
-  if (ruta.includes('/driver')) return en ? 'Open Divoox Driver' : 'Abrir Divoox Driver';
-  return en ? 'Open Divoox' : 'Abrir Divoox';
+    return en3(l, 'Crear mi cuenta de líder', 'Create my leader account', '创建我的负责人账户');
+  if (ruta.includes('/driver'))
+    return en3(l, 'Abrir Divoox Driver', 'Open Divoox Driver', '打开 Divoox Driver');
+  return en3(l, 'Abrir Divoox', 'Open Divoox', '打开 Divoox');
 }
+
+/**
+ * C-CORREO-CHINO (22 dic 2026): un correo escrito en chino (Camila a una empresa de China) llega
+ * marcado como inglés y se reconoce por su texto: al menos veinte caracteres chinos y más que letras
+ * latinas. Solo se mira cuando el correo viene marcado como inglés (ver `aHtml`).
+ */
+function esCorreoEnChino(texto: string): boolean {
+  const sinEnlaces = texto.replace(/https?:\/\/[!-~]+/g, '');
+  const chinos = (sinEnlaces.match(/[\u3400-\u9fff]/g) ?? []).length;
+  const latinas = (sinEnlaces.match(/[a-záéíóúñ]/gi) ?? []).length;
+  return chinos >= 20 && chinos > latinas;
+}
+
+/**
+ * Un enlace termina en el primer carácter que no es ASCII: así «（https://…）中标签» o «https://…。»
+ * no se tragan la puntuación china ni la frase que sigue (C-CORREO-CHINO).
+ */
+const ENLACE = /https?:\/\/[!-~]+/g;
 
 /** Sin idioma explícito: español si el texto tiene acentos, eñes o palabras típicas del español. */
 function pareceEspanol(texto: string): boolean {
@@ -725,10 +753,14 @@ export function aHtml(
   imagen?: { url: string; alt: string },
 ): string {
   const limpio = texto.trim();
+  // Solo un correo marcado como inglés puede ser chino: Camila manda así los suyos en chino
+  // (camila/canales.ts). Un aviso interno en español que cita un mensaje en chino sigue en español.
+  const zh = idioma === 'en' && esCorreoEnChino(limpio);
   const en = idioma ? idioma === 'en' : !pareceEspanol(limpio);
+  const lengua: Lengua = zh ? 'zh' : en ? 'en' : 'es';
   const boton = (crudo: string) => {
     const url = escapar(crudo);
-    return `<table role="presentation" cellspacing="0" cellpadding="0" style="margin:20px 0 8px"><tr><td style="background:#F20D20;border-radius:10px"><a href="${url}" style="display:inline-block;padding:14px 28px;color:#ffffff;text-decoration:none;font-weight:700;font-size:16px;font-family:Arial,Helvetica,sans-serif">${etiquetaBoton(crudo, en)}</a></td></tr></table><p style="margin:0 0 18px;font-size:12px;line-height:1.5;color:#666B73;word-break:break-all">${url}</p>`;
+    return `<table role="presentation" cellspacing="0" cellpadding="0" style="margin:20px 0 8px"><tr><td style="background:#F20D20;border-radius:10px"><a href="${url}" style="display:inline-block;padding:14px 28px;color:#ffffff;text-decoration:none;font-weight:700;font-size:16px;font-family:Arial,Helvetica,sans-serif">${etiquetaBoton(crudo, lengua)}</a></td></tr></table><p style="margin:0 0 18px;font-size:12px;line-height:1.5;color:#666B73;word-break:break-all">${url}</p>`;
   };
   const parrafo = (lineas: string[]) =>
     lineas.length
@@ -751,7 +783,7 @@ export function aHtml(
     let html = '';
     let texto: string[] = [];
     for (const linea of lineas) {
-      const urls = linea.match(/https?:\/\/\S+/g);
+      const urls = linea.match(ENLACE);
       if (!urls) {
         texto.push(linea);
         continue;
@@ -761,11 +793,17 @@ export function aHtml(
       if (urls.length === 1 && urls[0]!.includes('/datos/reminders/off')) {
         html += parrafo(texto);
         texto = [];
-        html += `<p style="margin:18px 0 0;font-size:12px;line-height:1.5;color:#666B73">${escapar(linea.replace(urls[0]!, '').trim())} <a href="${escapar(urls[0]!)}" style="color:#666B73">${en ? 'stop these reminders' : 'dejar de recibirlos'}</a></p>`;
+        html += `<p style="margin:18px 0 0;font-size:12px;line-height:1.5;color:#666B73">${escapar(linea.replace(urls[0]!, '').trim())} <a href="${escapar(urls[0]!)}" style="color:#666B73">${en3(lengua, 'dejar de recibirlos', 'stop these reminders', '不再接收这些提醒')}</a></p>`;
         continue;
       }
       const resto = linea
-        .replace(/https?:\/\/\S+/g, '')
+        // El enlace entre paréntesis se va con sus paréntesis («（https://…）», «(https://…)»).
+        .replace(/（\s*https?:\/\/[!-~]+?\s*）/g, '')
+        .replace(/\(\s*https?:\/\/[!-'*-~]+\s*\)/g, '')
+        .replace(ENLACE, '')
+        // Sin el enlace no quedan paréntesis vacíos («企业面板（）中…», «el panel () abre…»).
+        .replace(/（\s*）|\(\s*\)/g, '')
+        .replace(/ {2,}/g, ' ')
         // La etiqueta del enlace a una guía ya va en su botón: no se repite encima.
         .replace(
           /(Ver la guía con capturas|See the guide with screenshots|Ver el video|Watch the video) →/g,
@@ -785,14 +823,16 @@ export function aHtml(
       0,
       `<img src="${escapar(imagen.url)}" alt="${escapar(imagen.alt)}" width="500" style="display:block;width:100%;max-width:500px;height:auto;border:0;border-radius:10px;margin:0 0 18px">`,
     );
-  return envolverCorreo(parrafos.join(''), en);
+  return envolverCorreo(parrafos.join(''), en, zh);
 }
 
 /** La envoltura de marca de todos los correos (logo, tarjeta blanca y pie), con el cuerpo ya en HTML. */
-export function envolverCorreo(cuerpo: string, en: boolean): string {
-  const pie = en
-    ? `Need help? <a href="https://${DOMINIO_PUBLICO}/support" style="color:#101010">${DOMINIO_PUBLICO}/support</a>`
-    : `¿Necesitas ayuda? <a href="https://${DOMINIO_PUBLICO}/es/support" style="color:#101010">${DOMINIO_PUBLICO}/support</a>`;
+export function envolverCorreo(cuerpo: string, en: boolean, zh = false): string {
+  const pie = zh
+    ? `需要帮助？<a href="https://${DOMINIO_PUBLICO}/support" style="color:#101010">${DOMINIO_PUBLICO}/support</a>`
+    : en
+      ? `Need help? <a href="https://${DOMINIO_PUBLICO}/support" style="color:#101010">${DOMINIO_PUBLICO}/support</a>`
+      : `¿Necesitas ayuda? <a href="https://${DOMINIO_PUBLICO}/es/support" style="color:#101010">${DOMINIO_PUBLICO}/support</a>`;
   const anio = new Date().getUTCFullYear();
   return `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>${MARCA.nombre}</title></head><body style="margin:0;padding:0;background:#F4F4F4;font-family:Arial,Helvetica,sans-serif;color:#101010"><table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background:#F4F4F4"><tr><td align="center" style="padding:32px 16px"><table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:560px"><tr><td style="padding:0 0 20px"><img src="https://${DOMINIO_PUBLICO}/marca/divoox-logo-correo.png" width="160" height="39" alt="${MARCA.nombre}" style="display:block;border:0"></td></tr><tr><td style="background:#FFFFFF;border:1px solid #E6E6E6;border-radius:12px;padding:32px 28px">${cuerpo}</td></tr><tr><td style="padding:20px 8px 0;font-size:12px;line-height:1.7;color:#666B73;text-align:center">${pie}<br>© ${anio} ${MARCA.empresa} · <a href="https://${DOMINIO_PUBLICO}" style="color:#666B73">${DOMINIO_PUBLICO}</a></td></tr></table></td></tr></table></body></html>`;
 }
