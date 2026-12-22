@@ -65,3 +65,20 @@ export function destinoEnDivision(url: URL, metodo: string): string | null {
   if (/\.[a-z0-9]{2,5}$/i.test(ruta)) return null;
   return `https://${DOMINIO_DIVOOX}${ruta || '/'}${url.search}`;
 }
+
+/**
+ * El origen (https://host) del sitio propio de una división, si está encendido; null si no. Es el
+ * ÚNICO origen ajeno al que el servidor abre su API con la sesión (CORS con credenciales).
+ */
+export function origenDeDivision(propio?: string | null): string | null {
+  const p = propio?.trim();
+  if (!p) return null;
+  try {
+    const u = new URL(p);
+    if (u.protocol !== 'https:') return null;
+    // Solo un subdominio conocido de una división: nunca un sitio ajeno aunque la variable lo diga.
+    return divisionDeHost(u.host) ? u.origin : null;
+  } catch {
+    return null;
+  }
+}

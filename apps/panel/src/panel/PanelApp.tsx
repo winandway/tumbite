@@ -70,7 +70,7 @@ import { Pedidos } from './Pedidos';
 import { AdminEspera, AdminZonas } from './AdminZonas';
 import { SuperFranquicias, SuperResumen, SuperTickets } from './Superadmin';
 import { PanelFranquicia } from './PanelFranquicia';
-import { PanelEmpresa } from './flex/PanelEmpresa';
+import { PanelEmpresa } from '../../../flex/src/pantallas/PanelEmpresa';
 import { TableroRestaurante } from './TableroRestaurante';
 import { MiEmpresa } from './MiEmpresa';
 import { SuperKyc } from './SuperKyc';
@@ -90,7 +90,8 @@ import { AyudaBurbuja } from './AyudaBurbuja';
 import { ir } from '../ruta';
 import { SuperFinanzas } from './SuperFinanzas';
 import { FichaEmpresaFlex, SuperEmpresasFlex } from './SuperEmpresasFlex';
-import { InvitacionDuenoSinSesion, tokenDueno } from './flex/InvitacionDueno';
+import { InvitacionDuenoSinSesion, tokenDueno } from '../../../flex/src/pantallas/InvitacionDueno';
+import { useMudanzaAlSitioAparte } from '../../../flex/src/mudanza';
 import { SuperEquipo } from './SuperEquipo';
 import { SuperAprobaciones } from './SuperAprobaciones';
 import { SuperPiloto } from './SuperPiloto';
@@ -136,6 +137,9 @@ import {
   filtrarMenu,
   useAccesoInterno,
 } from './permisosPanel';
+
+/** C-DOMINIO-DIVISIONES: dónde vive el panel de empresas (una lectura pública, sin base). */
+const leerSitioFlex = () => pedir<{ sitio: string | null }>('GET', '/datos/v1/flex/sitio');
 
 /**
  * Sección del superadmin según la parte de la dirección después de su base secreta
@@ -456,6 +460,8 @@ export function PanelApp({ ruta }: { ruta: string }) {
   const esFranquicia = ruta.startsWith('/panel/franchise-');
   // Divoox Flex (empresas de paquetería): cualquier cuenta con sesión; el servidor decide qué ve.
   const esFlex = ruta === '/panel/business' || ruta.startsWith('/panel/business/');
+  // C-DOMINIO-DIVISIONES: con el sitio aparte encendido, la empresa se muda a flex.divoox.com.
+  useMudanzaAlSitioAparte(esFlex, leerSitioFlex);
   const esAdmin = usuario?.rol === 'admin';
   const esRestaurante = usuario?.rol === 'restaurante';
   const raizAdmin = esAdmin && baseAdmin ? baseAdmin : '/panel';

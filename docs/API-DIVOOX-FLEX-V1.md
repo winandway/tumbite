@@ -3,6 +3,7 @@
 Documento para integradores y para el equipo. Versión de la Fase 1 (27 oct 2026). La guía pública, sin detalles técnicos, está en Docs («Para emprendedores» → «Divoox Flex: la API para conectar tu sistema»).
 
 - Base: `https://divoox.com/datos/v1/flex` (pruebas: `https://staging.tumbite.com/datos/v1/flex`).
+- Navegadores: la API solo acepta llamadas con sesión desde el panel de empresas de Divoox (divoox.com y, cuando esté encendido, flex.divoox.com). Una integración llama desde su servidor con su llave, nunca desde una página web propia.
 - Formato: JSON en UTF-8. Fechas en UTC con el formato `AAAA-MM-DD HH:MM:SS`.
 - Idioma de los mensajes: cabecera `x-idioma: en` (por defecto) o `x-idioma: es`.
 - Montos: en la Fase 1 no hay dinero en la API.

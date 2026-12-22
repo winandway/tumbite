@@ -3,7 +3,7 @@ import { RecargasRestaurantesAdmin } from './RecargasRestaurantesAdmin';
 import { ComidaQuienPaga } from './ComidaQuienPaga';
 import { QuienPagaViajes } from './QuienPagaViajes';
 import { Insignia } from './diseno/Insignia';
-import { RecargasLocalesAdmin } from './flex/RecargaLocal';
+import { RecargasLocalesAdmin } from './RecargasLocalesAdmin';
 import { Hora } from './horario';
 import { useCallback, useEffect, useState } from 'react';
 import {

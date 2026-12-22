@@ -31,6 +31,7 @@ import {
 import { saludRetiros } from './retiros';
 import { Hono } from 'hono';
 import { cors } from 'hono/cors';
+import { origenDeDivision } from '@tumbite/compartido';
 import {
   CORREOS_SOPORTE,
   MARCA,
@@ -473,11 +474,24 @@ app.use('*', async (c, next) => {
 });
 // Las apps nativas no mandan «Origin». Esto solo abre la puerta a la vista web de las apps en la
 // computadora del programador. Nunca se abre a sitios ajenos.
+// C-DOMINIO-DIVISIONES (22 dic 2026): y al sitio aparte del panel de empresas de Divoox Flex
+// (flex.divoox.com), solo si su variable FLEX_SITIO_URL está puesta y es un subdominio conocido.
 app.use(
   '/datos/*',
   cors({
-    origin: (origen) => (/^http:\/\/localhost:(8081|8082|8083)$/.test(origen) ? origen : null),
-    allowHeaders: ['content-type', 'authorization', 'cf-turnstile-response', 'x-idioma'],
+    origin: (origen, c) => {
+      if (/^http:\/\/localhost:(8081|8082|8083)$/.test(origen)) return origen;
+      const flex = origenDeDivision((c.env as Env | undefined)?.FLEX_SITIO_URL);
+      return flex && origen === flex ? origen : null;
+    },
+    allowHeaders: [
+      'content-type',
+      'authorization',
+      'cf-turnstile-response',
+      'x-idioma',
+      'idempotency-key',
+      'x-divoox-celda',
+    ],
     allowMethods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE'],
     credentials: true,
   }),

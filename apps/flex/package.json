@@ -1,0 +1,34 @@
+{
+  "name": "@tumbite/flex",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Panel de empresas de Divoox Flex: software aparte, en su propio sitio (flex.divoox.com).",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "VITE_DATOS_URL=${VITE_DATOS_URL:-https://divoox.com} vite build && node ../../scripts/flex/revisar-paquete.mjs dist",
+    "preview": "vite preview",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@stripe/react-stripe-js": "^7.0.1",
+    "@stripe/stripe-js": "^10.2.0",
+    "@tumbite/compartido": "0.1.0",
+    "fflate": "0.8.3",
+    "jsqr": "^1.4.0",
+    "leaflet": "^1.9.4",
+    "lucide-react": "^1.55.0",
+    "pdf-lib": "^1.17.1",
+    "qrcode": "^1.5.4",
+    "react": "19.2.3",
+    "react-dom": "19.2.3"
+  },
+  "devDependencies": {
+    "@types/leaflet": "^1.9.22",
+    "@types/qrcode": "^1.5.5",
+    "@types/react": "~19.2.2",
+    "@types/react-dom": "~19.2.2",
+    "@vitejs/plugin-react": "^6.1.2",
+    "vite": "^8.3.4"
+  }
+}

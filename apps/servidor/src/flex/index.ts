@@ -1,4 +1,5 @@
 import { Hono } from 'hono';
+import { origenDeDivision } from '@tumbite/compartido';
 import type { Env } from '../env';
 import { type Variables, base } from '../sesion';
 import { flexEmpresas } from './empresas';
@@ -46,6 +47,12 @@ flex.use('*', async (c, next) => {
       ...(empresaId ? { empresaId } : {}),
     }),
   );
+});
+// C-DOMINIO-DIVISIONES (22 dic 2026): dónde vive el panel de empresas cuando es sitio aparte
+// (flex.divoox.com). Pública y sin base: el panel de divoox.com la lee para mudar a la empresa allá.
+flex.get('/sitio', (c) => {
+  c.header('cache-control', 'public, max-age=300');
+  return c.json({ sitio: origenDeDivision(c.env.FLEX_SITIO_URL) });
 });
 flex.route('/', flexEmpresas);
 flex.route('/', flexDueno);

@@ -15,7 +15,7 @@ import { AyudaAqui } from './AyudaAqui';
 import { Campo } from './CampoClave';
 import { ListaCasos, TarjetaCaso } from './armazon/Piezas';
 import { crear, pedir } from './api';
-import { mensajeDe } from './flex/PanelEmpresa';
+import { mensajeDe } from '../../../flex/src/pantallas/PanelEmpresa';
 import { Hora } from './horario';
 
 /**

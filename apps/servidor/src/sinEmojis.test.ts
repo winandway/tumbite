@@ -9,6 +9,8 @@ import { describe, expect, it } from 'vitest';
 const RAIZ = join(__dirname, '..', '..', '..');
 const CARPETAS = [
   'apps/panel/src',
+  // C-DOMINIO-DIVISIONES: el panel de empresas de Divoox Flex vive aparte.
+  'apps/flex/src',
   'packages/movil/src',
   'apps/cliente/src',
   'apps/repartidor/src',

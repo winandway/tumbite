@@ -151,6 +151,8 @@ describe('textos públicos (C-TEXTOS-PUBLICOS)', () => {
       'apps/repartidor/src',
       'apps/restaurante/src',
       'apps/panel/src',
+      // C-DOMINIO-DIVISIONES: el panel de empresas de Divoox Flex vive aparte.
+      'apps/flex/src',
       'apps/servidor/src',
       'packages/compartido/src',
       'packages/movil/src',
