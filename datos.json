@@ -1,8 +1,8 @@
 {
-  "actualizado": "2026-12-21 17:40",
+  "actualizado": "2026-12-22 16:20",
   "version": "fe71f3f",
-  "ahora": "Driver 0.1.160 está en revisión de Google: con el celular bloqueado, la oferta se abre sola encima del bloqueo, a pantalla completa, como una llamada. Al aceptar, el mapa se orienta solo hacia donde vas y la pantalla del viaje abre enseguida.",
-  "proximo": "Cuando Google apruebe la 0.1.160 de Driver: confirmarla publicada y que pase a ser la obligatoria. Después, la entrada por primera vez más simple, iPhone con las mismas pantallas, las capturas de Docs y de la web con el mapa nuevo y la distancia por país en la app del cliente.",
+  "ahora": "Tras el reinicio de la computadora se retomó todo lo que estaba a medias: el tren con Flex para Somos China, Camila con Flex, los guiones sin código y el sitio más liviano; la Driver nueva con la voz y el chat de Flex; Merchant; y la vigilancia de cada hora.",
+  "proximo": "Flex y Camila con Flex en vivo, la cuenta de Somos China para José Martínez con su correo de bienvenida, y la Driver nueva en Google Play.",
   "esperando": [
     {
       "prioridad": "alta",
@@ -600,6 +600,46 @@
     }
   ],
   "bitacora": [
+    {
+      "fecha": "2026-12-22",
+      "titulo": "Orden y limpieza después del reinicio de la computadora",
+      "texto": "Todos los países. Ya están en la tienda Driver 0.1.164 y Divoox 0.1.104, con el mapa nuevo, el viaje sin código y las tres formas de llamar. Después del reinicio se retomaron el tren, las compilaciones de Driver y Merchant y la vigilancia de cada hora. Se archivaron cuarenta y siete sesiones terminadas y se borraron treinta y una copias de trabajo que ya estaban en producción: el disco pasó de 76 a 146 GB libres. La Gerencia de Claude pasa a la cuenta go@windoce.com desde el 23 de diciembre."
+    },
+    {
+      "fecha": "2026-12-22",
+      "titulo": "Driver saluda y despide al pasajero por su nombre, con la voz de Divoox",
+      "texto": "Todos los países, Moto y Carro. Al deslizar «Ya tengo al pasajero», el celular del conductor dice «¡Hola, Gloria! Te damos la bienvenida a Divoox…», y al terminar lo despide por su nombre y le recuerda calificar. Cinco frases distintas por momento, en español con voz latina neutra y en inglés con voz de Estados Unidos, según el idioma del pasajero. Mientras habla baja la música. Bocina «Voz» en la pantalla del viaje e interruptor en la cuenta, encendido de fábrica. Los audios se hicieron una sola vez (unos 3,40 dólares del plan ya pagado), sin costo por viaje. En producción desde las 9:23 de la mañana, hora universal, del 22 de diciembre: los audios y la guía de Docs, en los dos idiomas, ya responden en vivo. Llega a los conductores en la próxima versión de Driver, que se compila junto con el mapa nuevo."
+    },
+    {
+      "fecha": "2026-12-22",
+      "titulo": "Divoox Flex habla chino: el panel de empresas, la etiqueta y las guías de ayuda",
+      "texto": "Todos los países. El panel de empresas de Divoox Flex suma el chino mandarín simplificado como tercer idioma, con su selector de idiomas. La etiqueta y el manifiesto llevan los títulos también en chino. Las guías públicas de Flex tienen su versión en chino, con capturas del panel en chino y ejemplos de Yiwu y Shenzhen. Las fechas del panel salen en la hora y el idioma de quien mira. Todo pasó sus pruebas en la nube y espera su turno para subir a producción."
+    },
+    {
+      "fecha": "2026-12-22",
+      "titulo": "Divoox Flex para la importadora de China: dueño con su cuenta de siempre y etiquetas con chino",
+      "texto": "Todos los países. Al crear la cuenta de una empresa, el equipo puede elegir como dueño una cuenta que ya existe en Divoox: la busca por correo, celular o nombre y la elige. La invitación le llega al correo de su cuenta y la acepta con su sesión de siempre, sin clave nueva. El correo de la empresa queda aparte, para avisos y soporte. Además, el chino de la etiqueta térmica y del manifiesto sale bien escrito, ya no como signos de pregunta. Las dos cosas pasan por sus pruebas en la nube y van al tren. El panel de empresas como sitio aparte y en chino mandarín sigue en camino."
+    },
+    {
+      "fecha": "2026-12-21",
+      "titulo": "Divoox Flex en su propio subdominio, flex.divoox.com, con etapas internacionales del paquete y software gratis",
+      "texto": "Todos los países. flex.divoox.com ya está conectado, con candado seguro: ahí abren la página de Flex y el panel de empresas, y desde ahí salen las invitaciones y los enlaces de seguimiento. La empresa marca por dónde va la carga (recibido en el país de origen, en tránsito, en aduana, salió de aduana, llegó al país) y sube la foto del producto; quien recibe lo ve en el seguimiento. La etiqueta lleva el nombre de la empresa bajo el logo de Divoox. El software es gratis: Divoox cobra solo por paquete entregado. Va a producción en el próximo tren."
+    },
+    {
+      "fecha": "2026-12-21",
+      "titulo": "Divoox Flex listo para la importadora de China: cuenta creada por el equipo, etiquetas 4×6, carga de 5.000 filas, manifiesto y bloques abiertos",
+      "texto": "Todos los países. El equipo de Divoox crea la empresa y se la entrega al dueño con una invitación por correo; el panel abre bien desde China. La importadora sube hasta 5.000 paquetes por hoja, baja en un clic las etiquetas térmicas de 4×6 en español e inglés, arma el manifiesto del contenedor con su PDF y su CSV, y el centro lo recibe escaneando. Con un toque, cada persona confirma dónde recibe. Nuevo: la empresa publica una ruta como bloque abierto con su horario y su pago, y el primer Motodriver de Divoox cerca del centro que lo toma en Driver queda asignado. Guías en Docs en español y en inglés con capturas. El pago del bloque por la billetera de Divoox quedó diseñado y apagado: lo decide Richard."
+    },
+    {
+      "fecha": "2026-12-21",
+      "titulo": "El comprador sigue su paquete de Divoox Flex en la app Divoox",
+      "texto": "Todos los países. Quien recibe un paquete de una empresa lo ve solo en «Mis paquetes» al entrar con el celular al que se lo enviaron, confirmado por SMS. La ficha del paquete trae la foto del producto, la empresa que lo envía, cada etapa con su fecha (de China, la aduana y la llegada al país hasta la puerta), el conductor en el mapa con la hora de llegada, y mensajes y llamadas por la app sin mostrar números. Driver ve cuándo el cliente le escribe y la llamada le suena en toda la ruta. La página del seguimiento invita a la app. Guía nueva en Docs, en español y en inglés, con capturas reales. En vivo desde el 22 de diciembre. Falta compilar Divoox y Driver cuando Google libere la revisión que tienen en curso."
+    },
+    {
+      "fecha": "2026-12-21",
+      "titulo": "Los viajes de pasajeros empiezan sin código",
+      "texto": "Todos los países. En Moto y Carro, el conductor ya no le pide un código al pasajero: marca «Llegué» y, cuando el pasajero sube, desliza «Ya tengo al pasajero». Todas las cuentas quedan sin código, las nuevas y las que ya existían, sin avisar a nadie. Quien quiera seguir usándolo lo enciende en «Mi cuenta», en «Código de viaje»: en todos sus viajes o solo de noche, como hace Uber. Los viajes para otra persona o para un menor siguen con código, y los envíos y los paquetes conservan el suyo. Al empezar, el pasajero ve «Tu viaje empezó» con el botón «No estoy en el vehículo», que avisa al equipo y al conductor y deja el regalo de ese viaje en revisión. Si el conductor está a más de 1 km del punto, la app le pregunta si el pasajero ya va con él, y ese inicio queda marcado. La web y la guía en español e inglés ya están en vivo. Divoox 0.1.104 va a Google Play; Driver sale junto con el mapa nuevo."
+    },
     {
       "fecha": "2026-12-21",
       "titulo": "Los comercios confirman su WhatsApp y su correo antes de entrar",
