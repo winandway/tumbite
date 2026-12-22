@@ -4,7 +4,7 @@ Módulo: web
 Tipo: normal
 Autor: sesión Flex China (Claude)
 Ordenó: Richard, por Gerencia
-Cita: Gerencia pidió mezclar main en la rama de Flex China para el tren; al mezclarla, la carpeta pública quedó en 50,02 MB y el candado C-PAQUETE-DIETA salió en rojo.
+Cita: Gerencia: «Mezcla main en fase-flex-china-parte1, resuelve esos choques (capturasMedidas: quedan las medidas de las dos ramas; package-lock: regenéralo con npm install, no a mano), corre el verify completo con pantallas y pásale la punta nueva a trenes». Al mezclar main, lo público quedó en 50,02 MB y el candado C-PAQUETE-DIETA salió en rojo.
 Commit: c9c8e91c36
 
 ## Qué se cambia
