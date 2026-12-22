@@ -22,3 +22,12 @@ Un hilo antiguo puede recibir un correo de aclaración. Se controla el último m
 ## Cómo se vuelve atrás
 
 Pausar el motor de pendientes en Aprendizaje y corregir las reglas de chat a través de la verificación habitual. La pausa de pendientes no detiene el chat.
+
+## Respuesta del dueño
+
+Contesta: revisor-calidad
+Qué gana: Ante un mensaje incompleto Camila pide el dato que falta y puede orientar si la persona precisa el problema. Distingue un registro duplicado de una consulta comercial.
+Qué puede romper: Una clasificación equivocada podría enviar una pregunta innecesaria o retrasar la atención humana. Vigilar los tickets sin respuesta y los fallos de entrega.
+¿Puede esperar a la 1.0?: No. Hay consultas actuales que reciben indicaciones ajenas al problema o quedan pendientes sin la pregunta necesaria para atenderlas.
+
+APROBADO para el tren de verificación. Revisé dee6e0d1d00b77084cc9e05d9da2b341ac5d9b66 y pasaron 217 pruebas independientes de chat, tono, fallos y tickets. Comprobé que la aclaración del ticket no se repite y que confirmar una pregunta no lo cierra. La integración requiere la verificación general en verde.
