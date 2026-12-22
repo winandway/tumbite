@@ -3,7 +3,7 @@ import { enviarCorreo } from '../correo';
 import { notificar } from '../notificaciones';
 import { CORREOS_SOPORTE } from '@tumbite/compartido';
 import { anotarErrorDeCorreo, direccionDeHilo, hiloDeCorreo } from './correoHilo';
-import { FIRMA, segun, type IdiomaCamila } from './identidad';
+import { FIRMA, FIRMA_ZH, segun, type IdiomaCamila } from './identidad';
 import type { Canal, Persona } from './memoria';
 import { enviarTextoWhatsapp } from '../whatsapp';
 
@@ -50,9 +50,21 @@ export const PUEDES_RESPONDER = {
   en: 'You can reply to this email and we will answer you right here.',
 } as const;
 
-/** El cuerpo de un correo de soporte: el texto, quién firma y la invitación a responder. */
-export const cuerpoDeCorreo = (texto: string, idioma: IdiomaCamila, firma?: string, pie?: string) =>
-  `${texto.trim()}\n\n${firma ?? segun(FIRMA, idioma)}\n\n${segun(PUEDES_RESPONDER, idioma)}${pie ? `\n\n${pie}` : ''}`;
+/** C-CAMILA-CHINO: la invitación a responder en un correo en chino. */
+export const PUEDES_RESPONDER_ZH = '您可以直接回复这封邮件，我们会在这里回复您。';
+
+/**
+ * El cuerpo de un correo de soporte: el texto, quién firma y la invitación a responder. Con `chino`
+ * (la persona escribe en chino), la firma de Camila y la invitación van en chino.
+ */
+export const cuerpoDeCorreo = (
+  texto: string,
+  idioma: IdiomaCamila,
+  firma?: string,
+  pie?: string,
+  chino = false,
+) =>
+  `${texto.trim()}\n\n${firma ?? (chino ? FIRMA_ZH : segun(FIRMA, idioma))}\n\n${chino ? PUEDES_RESPONDER_ZH : segun(PUEDES_RESPONDER, idioma)}${pie ? `\n\n${pie}` : ''}`;
 
 export async function enviarPorCanal(
   env: Env,
@@ -69,7 +81,9 @@ export async function enviarPorCanal(
     pie?: string;
   } = {},
 ): Promise<Salida> {
-  const idioma: IdiomaCamila = persona.idioma === 'en' ? 'en' : 'es';
+  // C-CAMILA-CHINO: a quien escribe en chino, lo fijo del correo va en inglés y la firma en chino.
+  const chino = persona.idioma === 'zh';
+  const idioma: IdiomaCamila = persona.idioma === 'en' || chino ? 'en' : 'es';
   if (!ENCENDIDOS.get(canal)) return { enviado: false, motivo: 'canal_apagado' };
   if (canal === 'correo') {
     if (!persona.correo) return { enviado: false, motivo: 'sin_correo' };
@@ -89,7 +103,7 @@ export async function enviarPorCanal(
         opciones.asunto ??
         hilo?.asunto ??
         (idioma === 'en' ? 'Divoox Support' : 'Soporte de Divoox'),
-      texto: cuerpoDeCorreo(texto, idioma, opciones.firma, opciones.pie),
+      texto: cuerpoDeCorreo(texto, idioma, opciones.firma, opciones.pie, chino),
       // C-HISTORIAL-COMUNICACIONES: ya queda en su conversación (camila_mensajes); no se repite.
       historial: false,
       // C-CORREO-CUPO: la respuesta de Camila a la persona es indispensable.

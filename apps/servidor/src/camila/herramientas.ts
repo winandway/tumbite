@@ -1,4 +1,5 @@
 import type { Env } from '../env';
+import { marcaFlex } from './flex';
 import { nuevoId } from '../cripto';
 import { enviarCorreo } from '../correo';
 import { correosEquipo } from '../avisosEquipo';
@@ -53,6 +54,10 @@ export type Contexto = {
   sinCuenta?: boolean;
   /** C-CAMILA-REPORTE-CONVERSADO: el modelo vio que la persona cuenta un fallo y pidió reportarlo. */
   quiereReporte?: boolean;
+  /** C-CAMILA-CHINO: la persona escribe en chino (idioma queda en inglés para los textos fijos). */
+  chino?: boolean;
+  /** C-CAMILA-FLEX: conversación de Divoox Flex; `empresa` si se sabe cuál es. */
+  flex?: { empresa: string | null } | null;
 };
 
 export type ResultadoHerramienta = { ok: boolean; texto: string; datos?: Record<string, unknown> };
@@ -371,7 +376,9 @@ export async function abrirCaso(
   motivo = 'ayuda',
 ): Promise<ResultadoHerramienta> {
   c.abrioCaso = true;
-  const linea = resumen.replace(/\s+/g, ' ').trim().slice(0, 160) || c.pregunta.slice(0, 160);
+  const base0 = resumen.replace(/\s+/g, ' ').trim().slice(0, 160) || c.pregunta.slice(0, 160);
+  // C-CAMILA-FLEX: el caso de una empresa Flex sale marcado («Somos China / Flex · …»).
+  const linea = c.flex ? `${marcaFlex(c.flex.empresa)} · ${base0}`.slice(0, 200) : base0;
   const abierto = await c.db
     .prepare("SELECT id FROM camila_casos WHERE persona_id = ? AND estado = 'abierto' LIMIT 1")
     .bind(c.persona.id)
@@ -393,7 +400,7 @@ export async function abrirCaso(
           de: 'avisos',
           para,
           idioma: 'es',
-          asunto: `Camila: caso nuevo de ${nombre}`,
+          asunto: `Camila: caso nuevo de ${nombre}${c.flex ? ` (${marcaFlex(c.flex.empresa)})` : ''}`,
           texto: `${linea}\n\nAbre la bandeja de Camila:\n${base}/panel/camila`,
         }).catch((e: unknown) => console.error('camila: aviso del caso', e)),
       ),
