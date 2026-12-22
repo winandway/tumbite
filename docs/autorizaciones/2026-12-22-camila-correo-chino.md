@@ -36,3 +36,7 @@ Qué gana: las respuestas en chino de Camila llegan con la frase entera, el enla
 Qué puede romper: es la plantilla de todos los correos. Una dirección con letras no ASCII sin codificar se corta antes. No encontré correos nuestros que armen ese caso.
 
 ¿Puede esperar a la 1.0?: no — el fallo está en producción y Somos China recibiría el botón roto en cada respuesta con un enlace.
+
+## Firma
+
+Aprobado por Gerencia (sesión local_aab4a3ed), 22 dic 2026, sobre 0fd04b6b97: «Gerencia revisó el diff: el correo en chino de Camila sale entero, con el botón sano y en chino, y los avisos internos en español no cambian».
