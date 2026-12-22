@@ -1,4 +1,3 @@
-import { FichaZona } from './FichaZona';
 import { useCallback, useEffect, useState } from 'react';
 import {
   Bike,
@@ -317,8 +316,7 @@ export function MiEquipo({
         {fallo ? t.error : '…'}
       </p>
     );
-  if (ficha && vista.esGerente && !vista.equipo)
-    return <FichaZona idioma={idioma} alVerificar={alVerificar} />;
+  if (ficha && vista.esGerente && !vista.equipo) return null;
   if (!vista.esGerente || !vista.equipo)
     return (
       <p className="agente-aviso" role="status">
@@ -355,7 +353,7 @@ export function MiEquipo({
   return (
     <section className="gerente-equipo" data-testid="gerente-equipo">
       {reintentando}
-      {ficha && <FichaZona idioma={idioma} alVerificar={alVerificar} />}
+
       <div className="agente-tarjetas">
         <div className="agente-tarjeta">
           <span>

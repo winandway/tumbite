@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { CIUDAD_PRUEBAS_VENEZUELA as CCS } from '@tumbite/compartido';
-import { abrirCaracas } from './pruebas/motoVe';
+import { abrirCaracas, subirA } from './pruebas/motoVe';
 import { mundo } from './pruebas/ayuda';
 import { VERSION_AVISO_IA } from './avisoIaVersion';
 import type { Env } from './env';
@@ -171,13 +171,13 @@ describe('C-KYC-AUTO: la regla (solo lo claro)', () => {
     ).toEqual(['cedula_repetida']);
   });
 
-  it('la foto que no se lee se pide otra vez, y lo demás claro se aprueba', () => {
+  it('la foto roja ilegible con alta confianza se pide otra vez, y lo demás claro se aprueba', () => {
     const p = planAuto(
       entrada([
         cedula(),
         cara(),
         papel('licencia', '2029-04-08', {
-          fotos: [foto('licencia_frente', { color: 'amarillo', legible: false })],
+          fotos: [foto('licencia_frente', { color: 'rojo', legible: false })],
         }),
       ]),
     );
@@ -202,7 +202,7 @@ describe('C-KYC-AUTO: la regla (solo lo claro)', () => {
   it('una foto mala que ya se pidió una vez no se pide de nuevo: la mira una persona', () => {
     const p = planAuto(
       entrada(
-        [cedula({ fotos: [foto('doc_frente', { color: 'amarillo', legible: false })] }), cara()],
+        [cedula({ fotos: [foto('doc_frente', { color: 'rojo', legible: false })] }), cara()],
         { yaPedidos: ['cedula'] },
       ),
     );
@@ -332,7 +332,10 @@ async function escenario() {
   let n = 0;
   const conductor = async (
     nombre: string,
-    o: { numero?: string; frente?: { color: string; legible?: boolean; clase?: string } } = {},
+    o: {
+      numero?: string;
+      frente?: { color: string; legible?: boolean; confianza?: number; clase?: string };
+    } = {},
   ) => {
     n += 1;
     const r = await m.cuenta('repartidor', nombre);
@@ -364,7 +367,7 @@ async function escenario() {
       const clase = f?.clase ?? (paso === 'cara' ? 'cara' : 'identidad_frente');
       await m.DB.prepare(
         `INSERT INTO verificacion_fotos (id, conductor_id, paso, clave, pais, ia_color, ia_clase, ia_confianza, ia_json)
-         VALUES (?, ?, ?, ?, 'VE', ?, ?, 95, ?)`,
+         VALUES (?, ?, ?, ?, 'VE', ?, ?, ?, ?)`,
       )
         .bind(
           crypto.randomUUID(),
@@ -373,12 +376,13 @@ async function escenario() {
           clave,
           f?.color ?? 'verde',
           clase,
+          f?.confianza ?? 95,
           JSON.stringify({
             clase,
             legible: f?.legible ?? true,
             vencido: 'no',
             numero: paso === 'cara' ? '' : numero,
-            confianza: 95,
+            confianza: f?.confianza ?? 95,
           }),
         )
         .run();
@@ -401,7 +405,7 @@ async function escenario() {
       muestraDia: 5,
       ...x,
     });
-  return { m, env, admin, equipo, conductor, kyc, config };
+  return { m, env, admin, cliente, equipo, conductor, kyc, config };
 }
 
 describe('C-KYC-AUTO: con el servidor entero', () => {
@@ -477,7 +481,7 @@ describe('C-KYC-AUTO: con el servidor entero', () => {
   it('la cédula que no se lee se le pide otra vez, sola, con el motivo en su idioma, y una sola vez', async () => {
     const e = await escenario();
     const a = await e.conductor('Conductor Borroso', {
-      frente: { color: 'amarillo', legible: false },
+      frente: { color: 'rojo', legible: false },
     });
     const r = await e.config();
     expect(r.datos).toMatchObject({ aprobadas: 0, pedidas: 1 });
@@ -523,7 +527,7 @@ describe('C-KYC-AUTO: con el servidor entero', () => {
   it('con «pedir fotos» apagado no le pide nada y lo deja al equipo', async () => {
     const e = await escenario();
     const a = await e.conductor('Conductor Borroso', {
-      frente: { color: 'amarillo', legible: false },
+      frente: { color: 'rojo', legible: false },
     });
     expect((await e.config({ pedirFotos: false })).datos).toMatchObject({
       aprobadas: 0,
@@ -702,6 +706,16 @@ describe('C-LECTURA-PAPELES: con el servidor entero (el caso de Gustavo Torres)'
       .run();
     await e.config();
     expect(await estado()).toBe('pendiente');
+    await e.m.DB.prepare(
+      "UPDATE repartidores SET activacion_avisada_en=datetime('now') WHERE usuario_id=?",
+    )
+      .bind(a.id)
+      .run();
+    const cola = await e.equipo(
+      'GET',
+      '/datos/admin/kyc?cuentas=todas&estado=por_revisar&revision=dudas',
+    );
+    expect(cola.datos.solicitudes).toContainEqual(expect.objectContaining({ id: a.id }));
   });
 
   it('un PDF no pasa por la IA: queda anotado para una persona y no se vuelve a intentar', async () => {
@@ -730,3 +744,147 @@ describe('C-LECTURA-PAPELES: con el servidor entero (el caso de Gustavo Torres)'
     expect(llamadas).toBe(1);
   });
 });
+
+describe('C-KYC-PLAZO: una fecha sin leer no es una identidad dudosa', () => {
+  const claros = [cedula(), cara()];
+  const licencia = papel('licencia', null);
+  const comparar = (docs: DocAuto[], extra: Partial<EntradaAuto> = {}) =>
+    planAuto(entrada(docs, { aplazables: ['licencia', 'seguro'], ...extra }));
+  it('resuelve la identidad clara y deja el papel sin fecha a una persona', () => {
+    const p = comparar([...claros, licencia]);
+    expect(claves(p.aprobar)).toEqual(['cara', 'cedula']);
+    expect(p.motivos).toContainEqual({ clave: 'licencia', motivo: 'sin_fecha' });
+    expect(comparar([...claros, licencia], { aplazables: ['seguro'] }).aprobar).toEqual([]);
+  });
+  it('conserva el control de vencimiento, calidad, duplicados e identidad', () => {
+    for (const docs of [
+      [...claros, papel('licencia', '2020-01-01')],
+      [...claros, papel('licencia', '2029-02-31')],
+      [cedula(), cara({ ia: null }), licencia],
+      [...claros, papel('seguro', null, { fotos: [foto('seguro', { color: 'amarillo' })] })],
+    ]) {
+      expect(comparar(docs).aprobar).toEqual([]);
+    }
+    expect(comparar([...claros, licencia], { cruces: 1 }).aprobar).toEqual([]);
+    expect(comparar([...claros, licencia], { caraParecida: true }).aprobar).toEqual([]);
+  });
+});
+
+it('C-KYC-PLAZO compara decisiones del país, excluye al robot y deja la licencia pendiente', async () => {
+  const e = await escenario();
+  const a = await e.conductor('Cuenta en revisión');
+  await e.m.DB.prepare("INSERT INTO vehiculos(id,conductor_id,tipo) VALUES('v',?,'moto')")
+    .bind(a.id)
+    .run();
+  const db = e.m.DB;
+  await db
+    .prepare(
+      "INSERT OR REPLACE INTO plazo_papeles(conductor_id,pais,vence_en) VALUES(?,'VE',datetime('now','+30 days'))",
+    )
+    .bind(a.id)
+    .run();
+  await db
+    .prepare(
+      "INSERT INTO conductor_documentos(id,conductor_id,tipo,clave) VALUES('papel',?,'licencia_moto','doc.jpg')",
+    )
+    .bind(a.id)
+    .run();
+  await db
+    .prepare(
+      "INSERT INTO lecturas_papeles(doc_id,conductor_id,tipo,color,clase,confianza,legible,json) VALUES('papel',?,'licencia','verde','licencia_frente',94,1,?)",
+    )
+    .bind(a.id, JSON.stringify({ legible: true }))
+    .run();
+  const revisar = async () =>
+    (await planDeConductor(e.env, db, a.id, { cruces: 0, conVehiculo: true })).plan;
+  expect((await revisar()).aprobar).toEqual([]);
+  await db.batch([
+    db.prepare(
+      "WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i+1 FROM n WHERE i<30) INSERT INTO usuarios(id,nombre,rol,correo,clave_hash) SELECT 'h-'||i,'Local','repartidor',i||'@example.invalid','-' FROM n",
+    ),
+    db.prepare(
+      "INSERT INTO verificacion_permiso_ia(conductor_id,acepto,texto_version) SELECT id,1,'prueba' FROM usuarios WHERE id LIKE 'h-%'",
+    ),
+    db.prepare(
+      "INSERT INTO verificacion_caras(conductor_id,resultado,confianza,color) SELECT id,'misma',94,'verde' FROM usuarios WHERE id LIKE 'h-%'",
+    ),
+    ...['doc_frente', 'cara'].map((p) =>
+      db
+        .prepare(
+          "INSERT INTO verificacion_fotos(id,conductor_id,paso,clave,pais,ia_color,ia_confianza) SELECT id||?,id,?,id||?,'VE','verde',94 FROM usuarios WHERE id LIKE 'h-%'",
+        )
+        .bind(p, p, p),
+    ),
+    db
+      .prepare(
+        "INSERT INTO kyc(usuario_id,estado,doc_frente,selfie,revisado_por,revisado_en) SELECT id,'aprobado',id||'doc_frente',id||'cara',?,datetime('now','+1 second') FROM usuarios WHERE id LIKE 'h-%'",
+      )
+      .bind(e.admin.id),
+  ]);
+  const plan = await revisar();
+  expect(claves(plan.aprobar), JSON.stringify(plan)).toEqual(['cara', 'cedula']);
+  await db
+    .prepare(
+      "UPDATE verificacion_caras SET comparado_en=datetime('now','-1 day') WHERE conductor_id=?",
+    )
+    .bind(a.id)
+    .run();
+  expect((await revisar()).aprobar).toEqual([]);
+  await db
+    .prepare("UPDATE verificacion_caras SET comparado_en=datetime('now') WHERE conductor_id=?")
+    .bind(a.id)
+    .run();
+  await db.prepare("UPDATE kyc SET estado='rechazado' WHERE usuario_id='h-1'").run();
+  expect((await revisar()).aprobar).toEqual([]);
+  await db
+    .prepare("UPDATE kyc SET estado='aprobado', revisado_por=? WHERE usuario_id='h-1'")
+    .bind(ROBOT_ID)
+    .run();
+  expect((await revisar()).aprobar).toEqual([]);
+  await db.prepare("UPDATE kyc SET revisado_por=? WHERE usuario_id='h-1'").bind(e.admin.id).run();
+  await db
+    .prepare("UPDATE plazo_papeles SET vence_en=datetime('now','-1 day') WHERE conductor_id=?")
+    .bind(a.id)
+    .run();
+  expect((await revisar()).aprobar).toEqual([]);
+});
+it('C-KYC-PLAZO mira al subir por Tus papeles, sin esperar la hora ni heredar lecturas', async () => {
+  const e = await escenario();
+  await e.config();
+  const a = await e.conductor('Carga directa');
+  const db = e.m.DB;
+  await db
+    .prepare("INSERT INTO vehiculos(id,conductor_id,tipo) VALUES('v',?,'moto')")
+    .bind(a.id)
+    .run();
+  await db
+    .prepare(
+      "INSERT INTO verificacion_fotos (id,conductor_id,paso,clave,pais,ia_color,ia_clase,ia_confianza,ia_json) VALUES ('anterior',?,'licencia_frente','vieja.jpg','VE','verde','licencia_frente',96,?)",
+    )
+    .bind(a.id, JSON.stringify({ legible: true, vence: '2030-01-01' }))
+    .run();
+  const r = await subirA(e, '/datos/conductor/papeles?tipo=licencia_moto', a.token);
+  expect(r.estado).toBe(201);
+  expect(
+    await db.prepare('SELECT color FROM lecturas_papeles WHERE doc_id=?').bind(r.datos.id).first(),
+  ).toMatchObject({ color: 'sin_ia' });
+  const { plan } = await planDeConductor(e.env, db, a.id, { cruces: 0, conVehiculo: true });
+  expect(plan.aprobar).toEqual([]);
+  expect(plan.motivos).toContainEqual({ clave: 'licencia', motivo: 'sin_lectura' });
+  const b = await e.conductor('Revisión inmediata');
+  const subida = await subirA(e, '/datos/conductor/papeles?tipo=licencia_conducir', b.token);
+  expect(subida.estado).toBe(201);
+  expect(await e.kyc(b.id)).toMatchObject({ estado: 'aprobado', revisado_por: ROBOT_ID });
+});
+
+it.each(['amarillo', 'rojo'] as const)(
+  'una lectura incierta %s mantiene la foto y la envía al equipo',
+  async (color) => {
+    const e = await escenario();
+    const a = await e.conductor('Perfil en revisión', {
+      frente: { color, legible: false, confianza: color === 'amarillo' ? 95 : 40 },
+    });
+    expect((await e.config()).datos).toMatchObject({ aprobadas: 0, pedidas: 0 });
+    expect((await e.kyc(a.id))?.estado).toBe('pendiente');
+  },
+);

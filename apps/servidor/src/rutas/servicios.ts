@@ -1,3 +1,4 @@
+import { revisarSubida } from '../revisarSubida';
 import { avisarSiAbreLaCiudad } from '../ciudadSinAbrir';
 import { SERVICIO_PASAJEROS_DE, sqlElEnUsoNoDaTrabajo } from '../vehiculoQueDaTrabajo';
 import { recordar } from '../memoriaCorta';
@@ -1531,6 +1532,8 @@ servicios.post('/conductor/vehiculos/:id/documentos', async (c) => {
     bytes,
     q.data.vence ?? null,
   );
+  if (['seguro', 'registro', 'foto_frente', 'foto_interior', 'foto_placa'].includes(q.data.tipo))
+    await revisarSubida(c, base(c), u.id);
   return c.json({ id, estado: 'pendiente' }, 201);
 });
 

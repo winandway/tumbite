@@ -13,3 +13,11 @@
   - C-KYC-PEDIR-LLEGA y C-KYC-ACTIVADO (`kycSimple.test.ts`): el pedido de nuevo le llega con su motivo; el aviso de activación sale una sola vez con el texto nuevo.
 - **Cómo comprobar.** Verificaciones → abrir un conductor: arriba la luz; cada tarjeta «Por revisar» con «Aprobar» y «Pedir de nuevo». Repartidores: columna «Activación» con la luz.
 - **Qué NO tocar.** No calcular la luz en el panel ni con `aptosDeVarios` solo (le falta el saldo). No pintar un estado de documento que no salga de `fichaKyc`. No renombrar la plantilla `divoox_driver_activado` (es la llave en Meta). El robot que aprueba solo (punto 0.5) debe usar `fichaKyc` / `luz.puede`, nunca otro cálculo.
+
+### Gerencia y conducción en la misma cuenta · 1dea9c2785
+
+La bandeja anunciaba un seguro pendiente y la ficha solo mostraba cédula y cara. El filtro final de `fichaKyc` descartaba todas las demás tarjetas al detectar el cargo. Solo debe simplificar la ficha cuando no hay vehículo ni evidencia de conducción. Mantener intactos los requisitos de activación, el plazo y la privacidad de los originales.
+
+Verificaciones → Documentos por revisar → abrir la cuenta → comprobar placa, fotos, seguro y acciones. Si la cuenta también gestiona la zona, otro verificador toma la decisión. El puente comprueba el titular real antes de firmar con la cuenta de sistema. El pasajero recibe por separado la foto de perfil disponible y la descripción y placa del vehículo del viaje.
+
+Repetir las pruebas de `kycSimple.test.ts`, `gerentesZona.test.ts` y `rutas/puenteKycZona.test.ts`. La ficha doble debe abrir los originales para el equipo, impedir el acceso de un cliente ajeno y devolver 403 al intentar una decisión propia. No reiniciar perfiles ni volver a pedir archivos para corregir la vista.

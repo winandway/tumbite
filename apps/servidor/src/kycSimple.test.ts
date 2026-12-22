@@ -84,7 +84,7 @@ async function escenario({ conSaldo = true }: { conSaldo?: boolean } = {}) {
       )?.cantidad ?? 0
     );
   };
-  return { m, rep, id, equipo, yo, aprobarMoto, elegibleConectado, menu };
+  return { m, admin, cliente, rep, id, equipo, yo, aprobarMoto, elegibleConectado, menu };
 }
 
 /** Las reglas que valen en CUALQUIER estado de la ficha. */
@@ -412,4 +412,30 @@ describe('C-REGALO-ARRANQUE-SIN-SALDO: el regalo de arranque no exige saldo para
     expect(await regalosAtrasados(undefined, s.m.DB)).toEqual([]);
     expect(await regalo(s)).toBeNull();
   });
+});
+
+it('un gerente que también conduce conserva la placa, las fotos y el seguro pendiente en su ficha', async () => {
+  const s = await escenario();
+  await s.aprobarMoto();
+  expect(
+    (await s.equipo('POST', '/datos/admin/gerentes-zona', { usuarioId: s.rep.id, zonaId: CCS.id }))
+      .estado,
+  ).toBeLessThan(300);
+  for (const tipo of ['seguro', 'foto_frente', 'foto_placa'])
+    await subirA(s, `/datos/conductor/vehiculos/${s.id}/documentos?tipo=${tipo}`, s.rep.token);
+  const f = await fichaKyc(s.m.DB, s.rep.id);
+  expect((await barraActivacion(s.m.DB, s.rep.id)).gerente).toBe(true);
+  expect(f.luz.gerente).toBeUndefined();
+  expect(f.vehiculos.find((v) => v.tipo === 'moto')?.placa).toBeTruthy();
+  for (const clave of ['seguro', 'foto_frente', 'foto_placa']) {
+    const d = f.documentos.find((x) => x.clave === clave);
+    expect(d?.fotos.length).toBeGreaterThan(0);
+    expect(d?.accion).toMatchObject({ tipo: 'vehiculo_doc', vehiculoId: s.id });
+    expect(d?.estado).toBe('revision');
+    const url = d!.fotos[0]!.url;
+    const abrir = (token: string) =>
+      s.m.crudo(url, { headers: { authorization: `Bearer ${token}` } });
+    expect((await abrir(s.admin.token)).status).toBe(200);
+    expect([401, 403, 404]).toContain((await abrir(s.cliente.token)).status);
+  }
 });

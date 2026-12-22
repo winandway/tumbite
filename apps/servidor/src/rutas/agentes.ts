@@ -774,10 +774,11 @@ agentes.post('/agent/drivers/search', limiteIntentos(40, 60000), async (c) => {
         .min(2)
         .max(80)
         .regex(/[a-zA-Z0-9À-ž]/),
+      cuentas: z.boolean().default(false),
       desde: z.number().int().nonnegative().default(0),
     }),
   );
-  return c.json(await buscarZona(db, a.zona_id, d.texto, d.desde));
+  return c.json(await buscarZona(db, a.zona_id, d.texto, d.desde, d.cuentas));
 });
 agentes.get('/agent/drivers/:id/case', limiteIntentos(30, 60000), async (c) => {
   const { a, db, p } = await accesoFicha(c);
