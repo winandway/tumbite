@@ -8,7 +8,10 @@ import { type CuerpoUbicacion, paraEnviarUbicacion } from './rastreoConductor';
  * Nada cambia de dueño por un corte: el servidor nunca quita un viaje aceptado por silencio.
  */
 
-/** Tope de puntos guardados (unos 25 minutos a un punto cada 5 s); los más viejos se sueltan. */
+/**
+ * Tope de puntos guardados (unos 25 minutos a un punto cada 5 s). C-VIAJE-SIN-SENAL-COMPLETO: al
+ * llenarse, los viejos se adelgazan (uno de cada dos) en vez de soltarse: el camino queda entero.
+ */
 export const MAX_PUNTOS_GUARDADOS = 300;
 /** Los puntos que viajan en un envío (el servidor acepta hasta 300). */
 export const PUNTOS_POR_LOTE = 300;
@@ -23,13 +26,31 @@ export function esViajeNoEsTuyo(e: unknown): boolean {
   return d?.codigo === CODIGO_VIAJE_NO_ES_TUYO || d?.datos?.codigo === CODIGO_VIAJE_NO_ES_TUYO;
 }
 
+/**
+ * C-VIAJE-SIN-SENAL-COMPLETO (22 dic 2026): deja la lista dentro del tope sin perder el principio ni el
+ * final del camino. Los últimos (un cuarto del tope) quedan tal cual; de los anteriores, uno de cada dos.
+ */
+export function adelgazarPuntos<T>(lista: T[], max: number): T[] {
+  let l = lista;
+  while (l.length > max) {
+    const recientes = Math.max(1, Math.floor(max / 4));
+    const viejos = l.slice(0, l.length - recientes);
+    const ralos = viejos.filter((_, i) => i % 2 === 0);
+    const siguiente = [...ralos, ...l.slice(l.length - recientes)];
+    // Un tope tan chico que ya no adelgaza: se queda con los más nuevos (nunca se queda en un bucle).
+    if (siguiente.length >= l.length) return l.slice(l.length - max);
+    l = siguiente;
+  }
+  return l;
+}
+
 /** Cola de puntos con tope. `cargar`/`serializar` la guardan en el teléfono. */
 export function colaPuntos(max = MAX_PUNTOS_GUARDADOS) {
   let puntos: CuerpoUbicacion[] = [];
   return {
     agregar(p: CuerpoUbicacion) {
       puntos.push(p);
-      if (puntos.length > max) puntos = puntos.slice(puntos.length - max);
+      if (puntos.length > max) puntos = adelgazarPuntos(puntos, max);
     },
     tamano: () => puntos.length,
     /** Los primeros `n` (del más viejo al más nuevo), listos para viajar con su edad. */
@@ -52,7 +73,7 @@ export function colaPuntos(max = MAX_PUNTOS_GUARDADOS) {
             Number.isFinite((p as CuerpoUbicacion).lat) &&
             Number.isFinite((p as CuerpoUbicacion).lng),
         );
-        puntos = [...buenos, ...puntos].slice(-max);
+        puntos = adelgazarPuntos([...buenos, ...puntos], max);
       } catch {
         // Lo guardado no se pudo leer: se empieza de cero (nunca se frena el GPS por esto).
       }
