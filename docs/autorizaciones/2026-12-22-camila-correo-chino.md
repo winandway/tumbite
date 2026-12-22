@@ -5,7 +5,7 @@ Tipo: normal
 Autor: sesión del manual de Somos China (Claude)
 Ordenó: Gerencia
 Cita: «Cuando esté en vivo, repite la prueba en chino en producción, con la pregunta de las etiquetas, y avísame en una línea.»
-Commit: ab0deaa110
+Commit: 0fd04b6b97
 
 ## Qué se cambia
 
@@ -25,7 +25,7 @@ No toca dinero, la base, las cuentas ni el cerebro de Camila. Un correo en espa�
 
 ## Cómo se vuelve atrás
 
-Revertir los commits 1cf5fb4f82 y ab0deaa110. Los correos en chino vuelven a salir con el botón roto y en inglés.
+Revertir los commits 1cf5fb4f82, ab0deaa110 y 0fd04b6b97. Los correos en chino vuelven a salir con el botón roto y en inglés.
 
 ## Respuesta del dueño
 
