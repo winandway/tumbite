@@ -382,6 +382,24 @@ export async function zonasDelGerente(db: D1Database, usuarioId: string): Promis
   return results.map((r) => r.zona_id);
 }
 
+/** C-TABULADOR-FLOTA. Un permiso de precios no es un cargo de gerencia.
+ * La autorización se liga a los tres identificadores. Cambiar al titular o la zona no la transfiere. */
+export async function zonasConTabulador(db: D1Database, usuarioId: string) {
+  const gerencia = await zonasDelGerente(db, usuarioId);
+  const { results } = await db
+    .prepare(
+      `SELECT DISTINCT s.zona_id FROM socios_flota s
+ JOIN config c ON c.clave='tabulador_flota:' || s.id AND c.valor=s.usuario_id || ':' || s.zona_id
+ JOIN zonas z ON z.id=s.zona_id AND z.activa=1
+ JOIN usuarios u ON u.id=s.usuario_id AND u.activo=1
+ WHERE s.usuario_id=? AND s.activo=1 ORDER BY s.zona_id`,
+    )
+    .bind(usuarioId)
+    .all<{ zona_id: string }>();
+  const zonas = new Set([...gerencia, ...results.map((f) => f.zona_id)]);
+  return [...zonas].map((id) => ({ id, fleetPartner: !gerencia.includes(id) }));
+}
+
 /** El tabulador de una ciudad: sus precios fijos por sector (moto y carro) y las propuestas recientes. */
 async function tabuladorDe(db: D1Database, zona: Zona) {
   const salida = await salidaDe(db, zona);
@@ -442,10 +460,14 @@ async function tabuladorDe(db: D1Database, zona: Zona) {
 tabuladorZona.get('/gerente-zona/tabulador', async (c) => {
   const u = exigir(c);
   const db = base(c);
-  const zonas = await zonasDelGerente(db, u.id);
-  if (!zonas.length) return c.json({ zonas: [] });
+  const zonas = await zonasConTabulador(db, u.id);
+  c.header('cache-control', 'private, no-store');
   const out = [];
-  for (const id of zonas) out.push(await tabuladorDe(db, await zonaDe(db, id)));
+  for (const { id, fleetPartner } of zonas)
+    out.push({
+      ...(await tabuladorDe(db, await zonaDe(db, id))),
+      ...(fleetPartner ? { fleetPartner: true } : {}),
+    });
   return c.json({ zonas: out });
 });
 
@@ -453,8 +475,8 @@ tabuladorZona.post('/gerente-zona/tabulador/propuestas', async (c) => {
   const u = exigir(c);
   const db = base(c);
   const d = await leerCuerpo(c, esquemaPropuesta);
-  const zonas = await zonasDelGerente(db, u.id);
-  if (!zonas.includes(d.zona.toUpperCase()))
+  const zonas = await zonasConTabulador(db, u.id);
+  if (!zonas.some((z) => z.id === d.zona.toUpperCase()))
     throw new ErrorDatos('Solo puedes proponer precios de tu propia zona.', 'zona', 403);
   const p = await proponer(db, u.id, d);
   return c.json({ propuesta: propuestaPublica(p) }, 201);

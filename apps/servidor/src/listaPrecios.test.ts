@@ -294,3 +294,54 @@ describe('C-LISTA-PRECIOS: leer, aplicar, historial y volver', () => {
     expect((await s.precio('ruta-uno'))?.precio).toBe(520);
   });
 });
+
+it('Fleet Partner con permiso de precios solo en su ciudad, sin nombramiento ni acceso al equipo', async () => {
+  const { m, precio } = await escenario();
+  const socio = await m.cuenta('repartidor', 'Socio Autorizado');
+  const otro = await m.cuenta('repartidor', 'Otro Socio');
+  await m.DB.prepare(
+    "INSERT INTO socios_flota (id,nombre,zona_id,codigo,usuario_id) VALUES ('flota','Flota',?,'FLOTA1',?)",
+  )
+    .bind(ZONA, socio.id)
+    .run();
+  const ruta = '/datos/gerente-zona/tabulador';
+  const ver = async (token = socio.token) =>
+    (await m.llamar('GET', ruta, undefined, token)).datos.zonas;
+  const aplicar = (zona: string) =>
+    m.llamar(
+      'POST',
+      ruta + '/lista/aplicar',
+      { zona, servicio: 'carro', filas: [{ lugar: 'Sector Uno', rutaId: 'ruta-uno', dia: 550 }] },
+      socio.token,
+    );
+  expect(await ver()).toEqual([]);
+  expect((await aplicar(ZONA)).estado).toBe(403);
+  await m.DB.prepare("INSERT INTO config (clave,valor) VALUES ('tabulador_flota:flota',?)")
+    .bind(socio.id + ':' + ZONA)
+    .run();
+  expect(await ver()).toMatchObject([{ fleetPartner: true, zona: { id: ZONA } }]);
+  expect(
+    (
+      await m.llamar(
+        'POST',
+        ruta + '/lista/aplicar',
+        { zona: ZONA, servicio: 'carro', filas: [], tarifa: { ...TARIFA, nochePct: 50 } },
+        socio.token,
+      )
+    ).estado,
+  ).toBe(403);
+  expect((await aplicar(ZONA)).estado).toBe(201);
+  expect((await precio('ruta-uno'))?.precio).toBe(550);
+  expect((await aplicar('VE-MER-ELVIGIA')).estado).toBe(403);
+  expect(await ver(otro.token)).toEqual([]);
+  expect(
+    await m.DB.prepare('SELECT id FROM gerentes_zona WHERE usuario_id=?').bind(socio.id).first(),
+  ).toBeNull();
+  await m.DB.prepare("UPDATE socios_flota SET activo=0 WHERE id='flota'").run();
+  expect(await ver()).toEqual([]);
+  await m.DB.prepare("UPDATE socios_flota SET activo=1,usuario_id=? WHERE id='flota'")
+    .bind(otro.id)
+    .run();
+  expect(await ver(otro.token)).toEqual([]);
+  expect(await ver()).toEqual([]);
+});

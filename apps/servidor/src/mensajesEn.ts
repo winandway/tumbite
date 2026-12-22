@@ -93,6 +93,11 @@ export const MENSAJES_EN = new Map<string, string>([
     'Esos precios ya son los de hoy: no hay nada que cambiar.',
     'Those are already today’s prices: there’s nothing to change.',
   ],
+  ['Tu permiso cubre los precios por recorrido.', 'Your access covers route prices only.'],
+  [
+    'Solo puedes deshacer tus propias listas de recorridos.',
+    'You can only undo your own route lists.',
+  ],
   ['Esa carga ya se deshizo.', 'That list was already undone.'],
   [
     'Primero deshaz la lista más nueva de esta ciudad.',

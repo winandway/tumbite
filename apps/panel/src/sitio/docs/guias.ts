@@ -3788,7 +3788,7 @@ const es: SeccionDocs[] = [
         resumen:
           'Si eres Gerente de Zona, guardas los precios fijos de tu ciudad en Divoox. Los precios razonables se aplican al momento en la app; los demás los revisa Divoox.',
         explicacion: [
-          'El tabulador son los precios fijos de moto y de carro desde la salida de tu ciudad hasta cada sector. Lo encuentras en el panel web de Divoox, en «Tabulador de mi zona». Solo aparece si eres Gerente de Zona.',
+          'El tabulador son los precios fijos de moto y de carro desde la salida de tu ciudad hasta cada sector. Lo encuentras en el panel web de Divoox, en «Tabulador de mi zona». Pueden acceder el Gerente de Zona y el Fleet Partner autorizado para esa ciudad. El permiso de Fleet Partner solo permite gestionar precios por recorrido. Las encuestas y la tarifa general siguen a cargo de la gerencia.',
           'Escribe el sector y elígelo de la lista: así queda su punto en el mapa. Elige Moto o Carro y escribe el precio. Toca «Guardar precio».',
           'Si el precio queda entre la mitad y el doble de lo que cobra la tarifa de tu ciudad por esa distancia, se aplica al momento y los pasajeros ya lo ven en la app. Si queda fuera de ese rango, Divoox lo revisa.',
           'Si el sector no tiene su punto en el mapa, queda «Por revisar» y no se cobra como precio fijo hasta que se ubique.',
@@ -10823,7 +10823,7 @@ const en: SeccionDocs[] = [
         resumen:
           'If you are a Zone Manager, you save your city fixed prices in Divoox. Reasonable prices go live in the app right away; Divoox reviews the rest.',
         explicacion: [
-          'The price list holds the fixed moto and car prices from your city starting point to each area. You find it in the Divoox web dashboard, under “My zone price list.” It only shows up if you are a Zone Manager.',
+          'The price list holds the fixed moto and car prices from your city starting point to each area. You find it in the Divoox web dashboard, under “My zone price list.” Zone Managers and authorized Fleet Partners can access it for their city. Fleet Partners can only manage route prices. Surveys and city base rates remain with management.',
           'Type the area and pick it from the list, so it gets its point on the map. Choose Moto or Car, type the price and tap “Save price.”',
           'If the price is between half and double what your city fare charges for that distance, it goes live right away and riders see it in the app. If it is outside that range, Divoox reviews it.',
           'If the area has no point on the map, it shows “To review” and no fixed price applies until it is placed.',

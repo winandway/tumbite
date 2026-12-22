@@ -196,7 +196,7 @@ describe('C-TABULADOR-SERVIDOR · panel', () => {
   it('quien no es Gerente de Zona ve el aviso, sin formulario', async () => {
     servidor([]);
     render(<TabuladorGerente idioma="es" />);
-    expect(await screen.findByText(/Todavía no eres Gerente de Zona/)).toBeTruthy();
+    expect(await screen.findByText(/Esta cuenta no tiene acceso al tabulador/)).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Guardar precio' })).toBeNull();
   });
 
@@ -306,4 +306,13 @@ describe('C-TABULADOR-SERVIDOR · panel', () => {
     expect(screen.queryByRole('button', { name: /Deshacer el precio/ })).toBeNull();
     expect(screen.queryByTestId('aprobar-todas-VE-BOL-GUAYANA')).toBeNull();
   });
+});
+
+it('Fleet Partner autorizado ve los recorridos sin controles de gerencia', async () => {
+  servidor([{ ...ZONA, fleetPartner: true }]);
+  render(<TabuladorGerente idioma="es" />);
+  expect(await screen.findByText('Fleet Partner')).toBeTruthy();
+  expect(await screen.findByText('Guardar precio')).toBeTruthy();
+  expect(screen.queryByTestId('tabulador-promo-sin-comision')).toBeNull();
+  expect(screen.queryByText(/Todavía no eres/)).toBeNull();
 });

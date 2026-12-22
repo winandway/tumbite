@@ -50,6 +50,7 @@ type Propuesta = {
   punto?: { lat: number; lng: number } | null;
 };
 type ZonaTabulador = {
+  fleetPartner?: boolean;
   zona: { id: string; nombre: string; moneda: string };
   salida: { nombre: string };
   sectores: Sector[];
@@ -70,7 +71,7 @@ const T = {
       'Los precios fijos de tu ciudad desde {salida}. Lo razonable se aplica al momento; lo demás lo revisa Divoox.',
     promoSinComision:
       'El saldo promocional no genera comisión: lo que un conductor paga con él no cuenta para tu parte del equipo.',
-    nada: 'Todavía no eres Gerente de Zona. Cuando Divoox te nombre, aquí verás el tabulador de tu ciudad.',
+    nada: 'Esta cuenta no tiene acceso al tabulador. Verifica tu cuenta o solicita acceso a Soporte.',
     sector: 'Sector',
     buscar: 'Escribe el sector y elígelo de la lista',
     servicio: 'Servicio',
@@ -107,7 +108,7 @@ const T = {
       'Fixed prices in your city from {salida}. Reasonable prices apply right away; Divoox reviews the rest.',
     promoSinComision:
       'Promotional balance does not generate commission: what a driver pays with it does not count toward your team share.',
-    nada: 'You are not a Zone Manager yet. Once Divoox names you, your city price list shows up here.',
+    nada: 'This account does not have access to the price list. Check your account or contact Support.',
     sector: 'Area',
     buscar: 'Type the area and pick it from the list',
     servicio: 'Service',
@@ -218,16 +219,18 @@ export function TabuladorGerente({ idioma }: { idioma: Idioma }) {
     void cargar();
   }, [cargar]);
 
-  const z0 = zonas?.[0];
+  const [seleccion, elegirZona] = useState('');
+  const z0 = zonas?.find((z) => z.zona.id === seleccion) ?? zonas?.[0];
   // C-TABULADOR-ENVIO-SOLO: con `auto=1`, apenas se sabe la zona del Gerente, se mandan solos (una vez).
   const autoHecho = useRef(false);
   useEffect(() => {
-    if (autoHecho.current || !z0 || !importar.length) return;
+    if (autoHecho.current || !z0 || z0.fleetPartner || zonas?.length !== 1 || !importar.length)
+      return;
     if (typeof window === 'undefined' || !leerEnvioAutomatico(window.location.hash).auto) return;
     autoHecho.current = true;
     void Promise.resolve().then(() => mandarImportados());
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [z0, importar]);
+  }, [z0, importar, zonas]);
   if (zonas && !z0)
     return (
       <section className="super" data-testid="tabulador-gerente">
@@ -386,15 +389,42 @@ export function TabuladorGerente({ idioma }: { idioma: Idioma }) {
   return (
     <section className="super" data-testid="tabulador-gerente">
       <h1>{t.titulo}</h1>
+      {zonas && zonas.length > 1 ? (
+        <label className="campo">
+          {idioma === 'es' ? 'Ciudad' : 'City'}
+          <select
+            value={z0?.zona.id}
+            disabled={enviando}
+            onChange={(e) => {
+              elegirZona(e.target.value);
+              void b.limpiar();
+              setAviso('');
+              setError('');
+            }}
+          >
+            {zonas.map((z) => (
+              <option key={z.zona.id} value={z.zona.id}>
+                {z.zona.nombre}
+              </option>
+            ))}
+          </select>
+        </label>
+      ) : null}
+      {z0?.fleetPartner ? (
+        <p className="pd-detalle">
+          <strong>Fleet Partner</strong> · {z0.zona.nombre}
+        </p>
+      ) : null}
       {z0 ? <p className="pd-detalle">{t.detalle.replace('{salida}', z0.salida.nombre)}</p> : null}
       {/* C-PROMO-SIN-COMISION (6 dic 2026, Gerencia): dicho con claridad donde el Gerente fija precios. */}
-      {z0 ? (
+      {z0 && !z0.fleetPartner ? (
         <p className="pd-detalle" data-testid="tabulador-promo-sin-comision">
           {t.promoSinComision}
         </p>
       ) : null}
-      {z0 ? (
+      {z0 && !z0.fleetPartner ? (
         <EncuestaTabulador
+          key={z0.zona.id}
           zonaId={z0.zona.id}
           ciudad={z0.zona.nombre}
           moneda={z0.zona.moneda}
@@ -403,7 +433,9 @@ export function TabuladorGerente({ idioma }: { idioma: Idioma }) {
         />
       ) : null}
       {/* C-LISTA-PRECIOS: el Gerente sube la lista de su ciudad y queda en vivo al aplicar. */}
-      {z0 ? <SubirListaPrecios idioma={idioma} como="gerente" ciudad={z0.zona} /> : null}
+      {z0 ? (
+        <SubirListaPrecios key={z0.zona.id} idioma={idioma} como="gerente" ciudad={z0.zona} />
+      ) : null}
       {importar.length ? (
         <div className="tarjeta-form" data-testid="tabulador-importar">
           <p>{t.importar.replace('{n}', String(importar.length))}</p>
