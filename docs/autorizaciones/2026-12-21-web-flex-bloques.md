@@ -25,7 +25,7 @@ Revertir el commit por el tren (unos minutos); la guía desaparece de Docs.
 
 ## Respuesta del dueño
 
-Contesta:
-Qué gana:
-Qué puede romper:
-¿Puede esperar a la 1.0?:
+Contesta: revisor-calidad
+Qué gana: Un tercero (la importadora) tiene su guía en Docs, en español y en inglés, con capturas reales del panel en el idioma de cada guía, y el texto coincide con la pantalla (botones, horario de 1 h 30 min a 5 horas, 40 km / 25 mi, Mis rutas > Próximas > Bloques disponibles).
+Qué puede romper: Nada de dinero ni de datos. Solo Docs públicos; las pruebas de la carpeta del sitio pasan (97 archivos, 578 pruebas) y las medidas de las cuatro capturas están en el archivo de medidas. Una guía mal hecha se revierte por el tren.
+¿Puede esperar a la 1.0?: No. La regla de Docs exige guía con capturas para todo lo que ve un tercero, y la entrega a la importadora es por orden de Richard.
