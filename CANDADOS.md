@@ -155,6 +155,7 @@ commit regenera este índice solo (C-CANDADOS-UN-ARCHIVO).
 - [C-CAMILA-2](docs/candados/C-CAMILA-2.md) · C-CAMILA-2 · Aprendizaje y seguimiento por resultado
 - [C-CAMILA-ADJUNTAR](docs/candados/C-CAMILA-ADJUNTAR.md) · C-CAMILA-ADJUNTAR — la captura se manda desde el mismo chat, sin esperar a que Camila la pida (18 nov 2026, Richard) — todos los países
 - [C-CAMILA-BIENVENIDA-GERENTE](docs/candados/C-CAMILA-BIENVENIDA-GERENTE.md) · C-CAMILA-BIENVENIDA-GERENTE (6 dic 2026, Richard por Gerencia) — todos los países
+- [C-CAMILA-CHINO](docs/candados/C-CAMILA-CHINO.md) · C-CAMILA-CHINO · Camila contesta en chino a quien le escribe en chino (22 dic 2026, Gerencia por orden de Richard) — todos los países · servidor (Camila: chat y correo)
 - [C-CAMILA-CIERRE-ROBOT](docs/candados/C-CAMILA-CIERRE-ROBOT.md) · C-CAMILA-CIERRE-ROBOT y C-CAMILA-ESPERANDO — el caso sin noticias se avisa y se cierra solo, y la lista de Camila · Soporte solo trae a quien hay que atender (29 nov 2026, orden de Richard por Gerencia) — todos los países
 - [C-CAMILA-CIERRE-TRAS-EQUIPO](docs/candados/C-CAMILA-CIERRE-TRAS-EQUIPO.md) · C-CAMILA-CIERRE-TRAS-EQUIPO — el caso que el equipo contestó se cierra solo tras un día sin noticias, y se reabre si la persona vuelve (12 dic 2026, Richard por Gerencia: «que la bandeja baje y que lo repetitivo no quede a mano») — todos los países · servidor
 - [C-CAMILA-CONOCIMIENTO](docs/candados/C-CAMILA-CONOCIMIENTO.md) · C-CAMILA-CONOCIMIENTO y C-CAMILA-TONO — Camila sabe lo básico y conversa como una persona (18 nov 2026, Richard) — todos los países
@@ -170,6 +171,7 @@ commit regenera este índice solo (C-CANDADOS-UN-ARCHIVO).
 - [C-CAMILA-EXAMEN](docs/candados/C-CAMILA-EXAMEN.md) · C-CAMILA-EXAMEN (26 nov 2026) — Camila aprueba su examen de aceptación: tarifas y papeles de la base, dinero al equipo y cada papel con lo suyo — todos los países
 - [C-CAMILA-FALLOS--2](docs/candados/C-CAMILA-FALLOS--2.md) · C-CAMILA-FALLOS · las dos columnas nuevas de `camila_gasto` van en la lista de migraciones (18 nov 2026) — todos los países
 - [C-CAMILA-FALLOS](docs/candados/C-CAMILA-FALLOS.md) · C-CAMILA-FALLOS — Camila, la fuente para autorrepararnos: reportes de fallo con diagnóstico (18 nov 2026, Richard) — todos los países
+- [C-CAMILA-FLEX](docs/candados/C-CAMILA-FLEX.md) · C-CAMILA-FLEX · Camila sabe Divoox Flex y pasa al equipo lo que no resuelve, marcado con la empresa (22 dic 2026, Gerencia por orden de Richard) — todos los países · servidor (Camila por correo y chat)
 - [C-CAMILA-FORMATO](docs/candados/C-CAMILA-FORMATO.md) · C-CAMILA-FORMATO · Camila escribe una idea por renglón y hace UNA pregunta a la vez (1 dic 2026, Richard por Gerencia) — todos los países · servidor
 - [C-CAMILA-FORMULARIO](docs/candados/C-CAMILA-FORMULARIO.md) · C-CAMILA-FORMULARIO · Camila pide los datos por conversación, uno a la vez, y los guarda (1 dic 2026, Richard por Gerencia) — todos los países · servidor
 - [C-CAMILA-FRECUENTES](docs/candados/C-CAMILA-FRECUENTES.md) · C-CAMILA-FRECUENTES, C-CAMILA-RAFAGA, C-CAMILA-AUTOMATICOS y C-CAMILA-CONDUCTOR (10 dic 2026, Richard por Gerencia) — todos los países · servidor
@@ -943,6 +945,7 @@ commit regenera este índice solo (C-CANDADOS-UN-ARCHIVO).
 - [C-PANEL-DISENO](docs/candados/C-PANEL-DISENO.md) · C-PANEL-DISENO: un solo sistema de diseño en todo el panel web (21 nov 2026, Gerencia) — todos los países
 - [C-PANEL-GERENTE](docs/candados/C-PANEL-GERENTE.md) · C-PANEL-GERENTE · el panel del Gerente de Zona muestra su equipo en vivo (7 dic 2026, Richard) — todos los países
 - [C-PANEL-SIN-RECHAZO-SUELTO](docs/candados/C-PANEL-SIN-RECHAZO-SUELTO.md) · C-PANEL-SIN-RECHAZO-SUELTO · El panel no deja errores sin atrapar si falla la red (16 nov 2026, todos los países)
+- [C-PANEL-ZONA-SOPORTE](docs/candados/C-PANEL-ZONA-SOPORTE.md) · C-PANEL-ZONA-SOPORTE · Retiros, caja, recargas y WhatsApp (21 dic 2026, Richard) — todas las zonas
 - [C-PANICO-ALERTAS-ZONA](docs/candados/C-PANICO-ALERTAS-ZONA.md) · C-PANICO-ALERTAS-ZONA · cada pánico de la ciudad le llega a quien lo atiende, solo con su consentimiento (16 dic 2026, Richard por Gerencia) — todos los países · servidor, panel del Gerente, WhatsApp
 - [C-PANICO-ANTES-DE-ACTIVAR](docs/candados/C-PANICO-ANTES-DE-ACTIVAR.md) · C-PANICO-ANTES-DE-ACTIVAR · el aviso de «zona sin responsable de pánico» llega antes de que la salud se ponga en rojo (6 dic 2026, Gerencia) — todos los países · servidor y panel
 - [C-PANICO-PREGUNTA](docs/candados/C-PANICO-PREGUNTA.md) · C-PANICO-PREGUNTA · el pánico es un caso que pregunta «¿Estás bien?» solo (16 dic 2026, Richard por Gerencia) — todos los países · servidor, panel, Gerente de Zona, Divoox, Driver y la web

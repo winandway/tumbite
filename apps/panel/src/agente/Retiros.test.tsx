@@ -63,12 +63,39 @@ describe('C-RETIRO-PAGO-MOVIL en el panel del Gerente', () => {
     vi.unstubAllGlobals();
   });
 
+  it('compara centavos de bolívar, excluye pagados y no revela la caja en Operaciones', async () => {
+    const retiros = [
+      { ...RETIRO, horas: 73, atrasado: true },
+      { ...RETIRO, id: 'r2', estado: 'pagado' },
+    ];
+    const datos = {
+      retiros,
+      horas: 72,
+      tasa: { tasa: 500 },
+      caja: { fondoBs: { disponible: 900000, cargado: 900000, movimientos: [] } },
+    };
+    vi.stubGlobal('fetch', async () => Response.json(datos));
+    const vista = render(<RetirosPorPagar idioma="es" />);
+    const resumen = await screen.findByTestId('resumen-retiros');
+    expect(resumen.textContent).toContain('Faltan');
+    expect(resumen.textContent).toContain('Fuera de plazo · 1');
+    expect(resumen.textContent).toContain('1 retiro por pagar');
+    vista.unmount();
+    vi.stubGlobal('fetch', async () => Response.json({ ...datos, caja: undefined }));
+    render(<RetirosPorPagar idioma="en" />);
+    expect((await screen.findByTestId('resumen-retiros')).textContent).toContain(
+      'Never use personal funds',
+    );
+    expect(screen.queryByText(/Shortfall/)).toBeNull();
+  });
   it('C-CAJA-GERENTE: muestra el dinero de Divoox que tiene en la mano y sus pagos en revisión', async () => {
     servidor();
     render(<RetirosPorPagar idioma="es" />);
     const caja = await screen.findByTestId('agente-en-mano');
     expect(caja.textContent).toContain('Dinero de Divoox en tu mano');
     expect(caja.textContent).toContain('$130.00');
+    expect(screen.getByTestId('resumen-retiros').textContent).toContain('$20.00');
+    expect(screen.getByText(/69 h/)).toBeTruthy();
     expect(caja.textContent).toContain('1 pago tuyo está en revisión.');
   });
 
