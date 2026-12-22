@@ -451,6 +451,20 @@ describe('C-FLEX-MODERACION · el chat del paquete en la política', () => {
     expect(en).toMatch(/Divoox Flex package is on its way to you.*call the driver/);
     expect(en).toMatch(/in a package chat, neither of you can call the other/);
     expect(en).toMatch(/LiveKit \(.*person receiving a Divoox Flex package/);
+    // El revisor del módulo web (22 dic): el conductor sí ve el teléfono de quien recibe en Mi ruta;
+    // lo que no muestra números es el chat y la llamada por la app. Nunca «ninguno vea el número».
+    expect(es).toMatch(
+      /El chat y la llamada por la app no muestran el número de ninguno de los dos/,
+    );
+    expect(es).toMatch(
+      /el conductor puede ver en su app, mientras hace la ruta, el teléfono de quien recibe/,
+    );
+    expect(en).toMatch(/The in-app chat and call don’t show either person’s number/);
+    expect(en).toMatch(
+      /the driver can see in their app, while running the route, the recipient’s phone/,
+    );
+    expect(es).not.toMatch(/sin que ninguno vea el número del otro/);
+    expect(en).not.toMatch(/without either of you seeing the other’s number/);
   });
 });
 
