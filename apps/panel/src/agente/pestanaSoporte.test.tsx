@@ -52,6 +52,7 @@ function servidor(permisos: Record<string, boolean> | undefined) {
   vi.stubGlobal('fetch', async (url: string, init?: RequestInit) => {
     const ruta = String(url).replace(/^https?:\/\/[^/]+/, '');
     pedidas.push(`${init?.method ?? 'GET'} ${ruta}`);
+    if (ruta.includes('/media/')) return new Response(null, { status: 503 });
     if (ruta === '/datos/agent/me')
       return new Response(JSON.stringify({ agente: { ...YO, ...(permisos ? { permisos } : {}) } }));
     if (ruta === '/datos/agent/support')
@@ -131,7 +132,9 @@ describe('C-SOPORTE-GERENTE: la pestaña «Soporte»', () => {
     );
     await userEvent.click(screen.getByTestId('soporte-conversacion'));
     await screen.findByTestId('soporte-hilo');
-    expect(screen.getByRole('button', { name: 'Abrir audio' })).toBeTruthy();
+    await userEvent.click(screen.getByRole('button', { name: 'Abrir audio' }));
+    expect((await screen.findByRole('alert')).textContent).toContain('Intenta de nuevo');
+    expect(screen.getByRole('alert').textContent).not.toContain('reenvíen');
     expect(screen.getByText(TEXTOS_SOPORTE.es.por('WhatsApp'))).toBeTruthy();
     await userEvent.type(screen.getByTestId('soporte-texto'), 'Ya revisé tu cuenta.');
     await userEvent.click(screen.getByTestId('soporte-enviar'));

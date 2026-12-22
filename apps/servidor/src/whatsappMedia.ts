@@ -13,6 +13,7 @@ const VERSION_META = 'v25.0';
 export async function bajarMediaWhatsapp(
   env: Env,
   mediaId: string,
+  uso: 'soporte' | 'verificacion' = 'verificacion',
 ): Promise<{ bytes: Uint8Array; mime: string } | null> {
   if (!env.META_WHATSAPP_TOKEN || !/^[A-Za-z0-9_-]{1,80}$/.test(mediaId)) return null;
   const version = /^v\d+\.\d+$/.test(env.META_WHATSAPP_VERSION ?? '')
@@ -24,8 +25,16 @@ export async function bajarMediaWhatsapp(
     headers: auth,
     signal: AbortSignal.timeout(10_000),
   });
-  if (!info.ok) return null;
-  const d = (await info.json().catch(() => null)) as {
+  function disponible(r: Response) {
+    if (uso === 'soporte' && (r.status === 408 || r.status === 429 || r.status >= 500))
+      throw new Error('Descarga temporalmente no disponible');
+    return r.ok;
+  }
+  if (!disponible(info)) return null;
+  const d = (await info.json().catch((error: unknown) => {
+    if (uso === 'soporte') throw error;
+    return null;
+  })) as {
     url?: string;
     mime_type?: string;
     file_size?: number;
@@ -48,7 +57,7 @@ export async function bajarMediaWhatsapp(
     headers: auth,
     signal: AbortSignal.timeout(20_000),
   });
-  if (!archivo.ok) return null;
+  if (!disponible(archivo)) return null;
   if (!archivo.body || Number(archivo.headers.get('content-length')) > TOPE_MEDIA_BYTES)
     return null;
   const lector = archivo.body.getReader();

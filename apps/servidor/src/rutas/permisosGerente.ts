@@ -129,7 +129,13 @@ permisosGerenteRutas.get(
       .bind(p.id, c.req.param('mensaje'))
       .first<{ media_id: string; tipo: string }>();
     if (!f) return c.json({ error: 'Archivo no encontrado.' }, 404);
-    const archivo = await bajarMediaWhatsapp(c.env, f.media_id).catch(() => null);
+    let archivo;
+    try {
+      archivo = await bajarMediaWhatsapp(c.env, f.media_id, 'soporte');
+    } catch {
+      console.error('soporte: descarga temporalmente interrumpida en WhatsApp');
+      return c.json({ error: 'Intenta de nuevo en unos minutos.' }, 503);
+    }
     if (!archivo) return c.json({ error: 'Archivo no disponible.' }, 410);
     const mime = archivo.mime.toLowerCase().split(';')[0]?.trim() ?? '';
     if (!formatosSoporte.get(f.tipo)?.includes(mime))

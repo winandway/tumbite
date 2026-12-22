@@ -473,7 +473,7 @@ function ArchivoSoporte({
 }) {
   const [url, setUrl] = useState('');
   const [cargando, setCargando] = useState(false);
-  const [fallo, setFallo] = useState(false);
+  const [fallo, setFallo] = useState<'temporal' | 'archivo' | null>(null);
   const tipo = m.medio;
   const ayuda = en
     ? 'Ask the sender to resend it or describe it in writing.'
@@ -490,7 +490,7 @@ function ArchivoSoporte({
   const nombre = tipo === 'image' ? (en ? 'photo' : 'foto') : tipo === 'document' ? 'PDF' : tipo;
   async function abrir() {
     setCargando(true);
-    setFallo(false);
+    setFallo(null);
     try {
       const archivo = await verFotoAgente(
         '/datos/agent/support/' +
@@ -499,14 +499,16 @@ function ArchivoSoporte({
           encodeURIComponent(m.id),
       );
       setUrl(archivo);
-    } catch {
-      setFallo(true);
+    } catch (e) {
+      setFallo(
+        e instanceof ErrorApi && e.estado < 500 && e.estado !== 429 ? 'archivo' : 'temporal',
+      );
     } finally {
       setCargando(false);
     }
   }
   const error = () => {
-    setFallo(true);
+    setFallo('archivo');
     setUrl('');
   };
   return (
@@ -538,7 +540,12 @@ function ArchivoSoporte({
           {cargando ? '…' : (en ? 'Open ' : 'Abrir ') + nombre}
         </button>
       )}
-      {fallo && (
+      {fallo === 'temporal' && (
+        <p role="alert">
+          {en ? 'Try again in a few minutes.' : 'Intenta de nuevo en unos minutos.'}
+        </p>
+      )}
+      {fallo === 'archivo' && (
         <p role="alert">
           {en
             ? 'Unable to open. Check the format and 5 MB limit.'

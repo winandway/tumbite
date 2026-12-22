@@ -162,6 +162,17 @@ describe('C-SOPORTE-GERENTE: la bandeja', () => {
       expect((await abrir(persona)).status).toBe(415);
       archivo.mockResolvedValueOnce(null);
       expect((await abrir(persona)).status).toBe(410);
+      const registro = vi.spyOn(console, 'error').mockImplementation(() => {});
+      try {
+        archivo.mockRejectedValueOnce(new Error('solo-servidor'));
+        const temporal = await abrir(persona);
+        expect(temporal.status).toBe(503);
+        expect(await temporal.text()).not.toContain('solo-servidor');
+        expect(registro).toHaveBeenCalled();
+        expect(JSON.stringify(registro.mock.calls)).not.toContain('solo-servidor');
+      } finally {
+        registro.mockRestore();
+      }
     } finally {
       archivo.mockRestore();
     }
@@ -404,3 +415,25 @@ describe('C-SOPORTE-GERENTE: lo que no responde sube a Divoox', () => {
     ).toBe(false);
   });
 });
+
+it.each([429, 500, 503])(
+  'la descarga de soporte señala %i como temporal en ambas etapas',
+  async (status) => {
+    const { bajarMediaWhatsapp } = await import('./whatsappMedia');
+    const env = { META_WHATSAPP_TOKEN: 'simulado' } as Parameters<typeof bajarMediaWhatsapp>[0];
+    const pedir = vi
+      .fn()
+      .mockResolvedValueOnce(new Response(null, { status }))
+      .mockResolvedValueOnce(Response.json({ url: 'https://lookaside.fbsbx.com/temporal' }))
+      .mockResolvedValueOnce(new Response(null, { status }))
+      .mockResolvedValueOnce(new Response(null, { status: 404 }));
+    vi.stubGlobal('fetch', pedir);
+    try {
+      await expect(bajarMediaWhatsapp(env, 'archivo', 'soporte')).rejects.toThrow();
+      await expect(bajarMediaWhatsapp(env, 'archivo', 'soporte')).rejects.toThrow();
+      await expect(bajarMediaWhatsapp(env, 'archivo', 'soporte')).resolves.toBeNull();
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  },
+);
