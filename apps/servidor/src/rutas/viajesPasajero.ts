@@ -122,7 +122,7 @@ import { tasaDeOperacion, tasaParaFijar } from './tasasReferencia';
 import { ErrorDatos, leerCuerpo } from '../validar';
 import { esquemaParaOtro, llevaEfectivo, primerNombre, revisarParaOtro } from '../viajeTercero';
 import { abrirCobroViaje, propinaViaje, soltarCobroViaje } from '../viajesCobro';
-import { pinParaViajeNuevo } from './ajustesViaje';
+import { noAbordoDelViaje, pinParaViajeNuevo } from './viajeSinPin';
 import { ESTADOS_ACTIVOS, crearViajeDeCotizacion, pinNuevo, programarViaje } from '../viajeCrear';
 import { revisarDesvio } from './seguridadViaje';
 import { enviarSms } from '../sms';
@@ -1593,18 +1593,13 @@ viajesPasajero.post('/viajes', async (c) => {
     pagoMovilParte,
     paraOtro: tercero,
   });
-  // C-MOTO-CIUDAD: el código para empezar según la ciudad y la hora (se decide al pedir).
+  // C-VIAJE-SIN-PIN (21 dic 2026, orden de Richard): el código para empezar es una opción del
+  // cliente en su perfil (todas sus carreras o solo de noche); apagado de fábrica. Se decide al pedir.
   // C-ENVIOS: un envío no lleva código al recoger (lleva foto); el PIN es de quien recibe.
-  // C-REGALO-VIAJE-REAL: un viaje con regalo de Divoox SIEMPRE pide el código, aunque la ciudad no.
-  // C-VIAJE-TERCERO: el viaje para otra persona también (que no se lleven a quien no es).
-  if (
-    creado &&
-    (esEnvio ||
-      (!regalo &&
-        !tercero &&
-        saldoUsado === 0 &&
-        !(await pinParaViajeNuevo(db, cot.servicio_id, cot.zona_id))))
-  )
+  // C-VIAJE-TERCERO: el viaje para otra persona SIEMPRE lo lleva (que no se lleven a quien no es).
+  // El regalo y el Saldo Divoox ya no lo obligan: los cuida el viaje real (C-REGALO-VIAJE-REAL) y el
+  // aviso «No estoy en el vehículo».
+  if (creado && (esEnvio || (!tercero && !(await pinParaViajeNuevo(db, u.id, cot.zona_id)))))
     await db.prepare('UPDATE viajes SET pin_requerido = 0 WHERE operacion_id = ?').bind(op).run();
   // C-ESPERA-PUNTOS-PROMO: el viaje guarda la regla de su ciudad con que nació (un cambio de la
   // promoción vale solo para las esperas nuevas).
@@ -2021,12 +2016,11 @@ function viajePublico(f: FilaViajeCliente) {
     // C-PRECIO-ZONA: con precio de la zona no se cambian las paradas (la app no ofrece hacerlo).
     precioZona: f.precio_zona != null,
     estado: f.estado,
-    // El código solo lo ve el pasajero, y solo hasta que empieza el viaje. C-PIN-MATA-MAPA: en un
-    // viaje de pasajeros lo ve SIEMPRE (también en las ciudades sin código): con él, el conductor
-    // empieza aunque no lo dejen entrar hasta el punto del mapa.
+    // El código solo lo ve el pasajero, y solo hasta que empieza el viaje. C-VIAJE-SIN-PIN (21 dic
+    // 2026): solo si el viaje lo lleva (el pasajero lo encendió en su perfil, o es para otra persona o
+    // de un menor). Sin código, no se muestra ninguno: el conductor empieza con su botón.
     pin:
-      (f.pin_requerido || !esServicioDeEnvio(f.servicio_id)) &&
-      ['buscando', 'asignado', 'conductor_llego'].includes(f.estado)
+      f.pin_requerido && ['buscando', 'asignado', 'conductor_llego'].includes(f.estado)
         ? f.pin_recogida
         : null,
     pinRequerido: Boolean(f.pin_requerido),
@@ -2378,6 +2372,8 @@ viajesPasajero.get('/viajes/actual', async (c) => {
         // C-PIN-CON-SALIDA: cuántas veces no coincidió el código y si ya confirmó «Ya estoy con mi
         // conductor» (la app ofrece ese botón cuando el código falla).
         ...(await codigoParaPasajero(db, f.id, f.estado)),
+        // C-VIAJE-SIN-PIN: si ya avisó «No estoy en el vehículo» (la app deja de ofrecerlo).
+        noAbordo: f.estado === 'en_curso' ? await noAbordoDelViaje(db, f.id) : null,
         // C-ESPERA-PUNTOS: los segundos buscando (del servidor) y los puntos de este viaje.
         esperaPuntos: await esperaPuntosDelViaje(db, u.id, f.id, f.estado),
       }
@@ -2429,6 +2425,8 @@ viajesPasajero.get('/viajes/:id', async (c) => {
     recogidaReal: await recogidaRealParaPasajero(db, f.id),
     // C-PIN-CON-SALIDA: también aquí.
     ...(await codigoParaPasajero(db, f.id, f.estado)),
+    // C-VIAJE-SIN-PIN: también aquí.
+    noAbordo: f.estado === 'en_curso' ? await noAbordoDelViaje(db, f.id) : null,
     // C-ESPERA-PUNTOS: también aquí.
     esperaPuntos: await esperaPuntosDelViaje(db, u.id, f.id, f.estado),
   };

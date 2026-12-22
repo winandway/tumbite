@@ -200,6 +200,7 @@ import {
   codigoQueNoCoincide,
   exigirConfirmacionDelPasajero,
 } from './pinConSalida';
+import { CODIGO_CONFIRMAR_LEJOS, CONFIRMAR_LEJOS, PRIMERO_LLEGUE } from './viajeSinPin';
 
 export const viajes = new Hono<{ Bindings: Env; Variables: Variables }>();
 
@@ -1240,8 +1241,14 @@ export function decidirInicioViaje(
   yo: { lat: number; lng: number; precision_m: number | null } | null | undefined,
   origen: { lat: number; lng: number },
   conCodigo: boolean,
-  /** C-PIN-MATA-MAPA: en un viaje de pasajeros el 409 le dice al conductor que pida el PIN. */
+  /** C-PIN-MATA-MAPA: en un viaje de pasajeros CON código, el 409 le dice que pida el PIN. */
   pinPosible = false,
+  /**
+   * C-VIAJE-SIN-PIN: en un viaje de pasajeros sin código, si el conductor confirmó en Driver que el
+   * pasajero va con él («Ya tengo al pasajero»). Lejos de 1 km, eso reemplaza al código: sin la
+   * confirmación, el 409 se la pide. `null`: no es un viaje de pasajeros sin código.
+   */
+  conPasajero: boolean | null = null,
 ): InicioViaje {
   const distanciaM = yo ? metrosEntre(yo, origen) : null;
   if (yo && distanciaM != null && distanciaM <= radioConPrecision(RADIO_LLEGADA_M, yo.precision_m))
@@ -1250,6 +1257,9 @@ export function decidirInicioViaje(
   if (distanciaM == null || distanciaM <= RADIO_INICIO_SIN_CODIGO_M)
     return { distanciaM, fuera: 'sin_codigo' };
   if (pinPosible) throw new ErrorDatos(PIN_PARA_INICIAR, 'pin', 409, CODIGO_PIN_PARA_INICIAR);
+  if (conPasajero === true) return { distanciaM, fuera: 'sin_codigo' };
+  if (conPasajero === false)
+    throw new ErrorDatos(CONFIRMAR_LEJOS, 'conPasajero', 409, CODIGO_CONFIRMAR_LEJOS);
   throw new ErrorDatos(LEJOS_PARA_INICIAR, undefined, 409);
 }
 
@@ -1415,23 +1425,30 @@ viajes.post(
     // sin haber marcado «Llegué» (un campus o una residencia que no deja entrar al conductor). En las
     // ciudades sin código el PIN es opcional y sirve igual cuando el conductor está lejos.
     const esPasajero = op.tipo_operacion === 'viaje_pasajero';
-    const saltaLlegue = nombre === 'iniciar' && esPasajero && op.estado === 'asignado';
+    // C-VIAJE-SIN-PIN (21 dic 2026, orden de Richard): el código solo existe en los viajes que lo
+    // llevan (el pasajero lo encendió en su perfil, o es para otra persona o de un menor). Sin código,
+    // el conductor marca «Llegué» y luego «Ya tengo al pasajero · Iniciar viaje»; un código que mande
+    // una app vieja no se mira ni cuenta.
+    const conCodigo = Number(op.pin_requerido) === 1;
+    const saltaLlegue = nombre === 'iniciar' && esPasajero && conCodigo && op.estado === 'asignado';
+    if (nombre === 'iniciar' && esPasajero && !conCodigo && op.estado === 'asignado')
+      throw new ErrorDatos(PRIMERO_LLEGUE, undefined, 409);
     let pinBueno = false;
     // C-PIN-CON-SALIDA: el pasajero confirmó en su app que va con este conductor. Vale como el
     // código correcto (y más): el viaje empieza sin escribirlo, aunque los intentos estén agotados.
     const abordaje =
-      nombre === 'iniciar' && esPasajero ? await abordajeConfirmado(db, id, u.id) : false;
+      nombre === 'iniciar' && esPasajero && conCodigo
+        ? await abordajeConfirmado(db, id, u.id)
+        : false;
     if (abordaje && (op.estado === paso.desde || saltaLlegue)) pinBueno = true;
-    else if (nombre === 'iniciar' && (op.estado === paso.desde || saltaLlegue)) {
+    else if (nombre === 'iniciar' && conCodigo && (op.estado === paso.desde || saltaLlegue)) {
       const cuerpo = (await c.req.json().catch(() => ({}))) as { pin?: unknown };
       const pinMandado =
         typeof cuerpo?.pin === 'string' && /^\d{4}$/.test(cuerpo.pin) ? cuerpo.pin : null;
       if (!pinMandado && saltaLlegue)
         throw new ErrorDatos(PIN_PARA_INICIAR, 'pin', 409, CODIGO_PIN_PARA_INICIAR);
-      // C-MOTO-CIUDAD: en las ciudades (u horas) sin código, el viaje empieza sin pedirlo.
-      if (!pinMandado && op.pin_requerido)
-        await leerCuerpo(c, z.object({ pin: z.string().regex(/^\d{4}$/) }));
-      if (pinMandado && (op.pin_requerido || esPasajero)) {
+      if (!pinMandado) await leerCuerpo(c, z.object({ pin: z.string().regex(/^\d{4}$/) }));
+      if (pinMandado) {
         // C-PIN-CON-SALIDA (20 dic 2026): un código errado nunca deja sin salida. Queda anotado,
         // el pasajero recibe su código, al quinto error se renueva, y la confirmación del pasajero
         // («Ya estoy con mi conductor») siempre destraba.
@@ -1458,17 +1475,34 @@ viajes.post(
     let inicioViaje: InicioViaje | null = null;
     let yoAlIniciar: { lat: number; lng: number; precision_m: number | null } | null = null;
     let notaPrecio: string | null = null;
+    /** C-VIAJE-SIN-PIN: el conductor confirmó en Driver «Ya tengo al pasajero» lejos del punto. */
+    let lejosConfirmado = false;
     if (nombre === 'iniciar' && (op.estado === paso.desde || saltaLlegue)) {
       yoAlIniciar = (await ubicacionFresca()) ?? null;
+      // C-VIAJE-SIN-PIN: «Ya tengo al pasajero» (Driver lo manda tras preguntar, lejos del punto).
+      // C-VIAJE-SIN-SENAL: un inicio guardado sin conexión no vuelve con una pregunta: el conductor
+      // ya deslizó «Ya tengo al pasajero»; queda la alerta para revisión.
+      const conPasajero =
+        esPasajero && !conCodigo
+          ? Boolean(sinSenal) ||
+            ((await c.req.json().catch(() => ({}))) as { conPasajero?: unknown })?.conPasajero ===
+              true
+          : null;
       if (op.origen_lat != null)
         inicioViaje = decidirInicioViaje(
           yoAlIniciar,
           { lat: op.origen_lat, lng: op.origen_lng },
           pinBueno,
-          esPasajero,
+          esPasajero && conCodigo,
+          conPasajero,
         );
-      // C-PIN-MATA-MAPA: a más de 1 km se cobra desde el punto real; el pasajero lo acepta antes.
-      if (pinBueno && yoAlIniciar && inicioViaje?.distanciaM != null)
+      lejosConfirmado =
+        conPasajero === true &&
+        inicioViaje?.distanciaM != null &&
+        inicioViaje.distanciaM > RADIO_INICIO_SIN_CODIGO_M;
+      // C-PIN-MATA-MAPA y C-VIAJE-SIN-PIN: a más de 1 km se cobra desde el punto real; el pasajero
+      // lo acepta antes en su app (también sin código: es su sí a que va con ese conductor).
+      if (esPasajero && (pinBueno || !conCodigo) && yoAlIniciar && inicioViaje?.distanciaM != null)
         notaPrecio = await precioDesdePuntoReal(c.env, db, id, yoAlIniciar, inicioViaje.distanciaM);
       // «Llegué» no traba el inicio con PIN: el paso se marca por dentro (la base guarda la hora).
       // C-AVISOS-VIAJE: sin aviso — el pasajero está con el conductor y en el mismo paso recibe
@@ -1641,7 +1675,7 @@ viajes.post(
         conductorId: u.id,
         detalle: `Viaje iniciado lejos de la recogida ${
           inicioViaje.fuera === 'con_codigo' ? 'con el código del pasajero' : 'sin código'
-        }${inicioViaje.distanciaM != null ? ` (a ${inicioViaje.distanciaM} m)` : ' (sin ubicación reciente)'}${
+        }${lejosConfirmado ? ' (el conductor confirmó «Ya tengo al pasajero»)' : ''}${inicioViaje.distanciaM != null ? ` (a ${inicioViaje.distanciaM} m)` : ' (sin ubicación reciente)'}${
           saltaLlegue ? ', sin marcar «Llegué»' : ''
         }${notaPrecio ? `; ${notaPrecio}` : ''}.`,
       }).catch((e: unknown) =>

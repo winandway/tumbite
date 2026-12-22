@@ -4177,6 +4177,26 @@ CREATE TABLE IF NOT EXISTS abordajes_confirmados (
   confirmado_en TEXT NOT NULL DEFAULT (datetime('now'))
 );
 
+-- C-VIAJE-SIN-PIN (21 dic 2026, orden de Richard, todos los países): el código del viaje es una
+-- opción que el cliente enciende en su perfil, como «Verify your rides» de Uber. Sin fila = apagado
+-- (así nacen las cuentas y así quedaron las que ya existían). modo: 'siempre' o 'noche' (9 p. m. a
+-- 6 a. m. en la hora de la ciudad del viaje). Se borra con la cuenta.
+CREATE TABLE IF NOT EXISTS codigo_viaje_cliente (
+  usuario_id TEXT PRIMARY KEY REFERENCES usuarios(id),
+  modo TEXT NOT NULL CHECK (modo IN ('siempre', 'noche')),
+  cambiado_en TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
+-- C-VIAJE-SIN-PIN: «No estoy en el vehículo». El pasajero avisa desde su app que el viaje empezó sin
+-- él. Una fila por viaje: queda para el equipo (alerta antifraude) y el dinero de Divoox de ese viaje
+-- (regalo, Saldo Divoox, promociones) va a revisión en vez de pagarse solo.
+CREATE TABLE IF NOT EXISTS reportes_no_abordo (
+  operacion_id TEXT PRIMARY KEY REFERENCES operaciones(id),
+  cliente_id TEXT NOT NULL REFERENCES usuarios(id),
+  conductor_id TEXT REFERENCES usuarios(id),
+  reportado_en TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
 -- C-LLEGUE-LEJOS (9 dic 2026, orden de Richard, todos los países): «Llegué» se puede tocar aunque el
 -- GPS diga que el conductor está lejos del punto (un GPS del pasajero metido en un monte, un campus).
 -- Aquí queda dónde lo tocó y a qué distancia. Si fue a más de 300 m y el viaje NO empieza con el

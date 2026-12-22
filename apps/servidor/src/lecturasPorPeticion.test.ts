@@ -497,7 +497,10 @@ describe('C-LECTURAS-VUELTA-RUTAS · las rutas de probar-staging.mjs con tope de
       // consultas, ya lo sumaba cada servicio nuevo) y tres claves nuevas hacia `usuarios` que el
       // borrado de las dos cuentas comprueba (dos lecturas por clave y por cuenta).
       // +1 (20 dic 2026, C-VEHICULO-QUE-DA-TRABAJO): la fila de su reparación en `config`.
-      ['f1', 636 + 2 * objetosEsquema],
+      // +2 (21 dic 2026, C-VIAJE-SIN-PIN): las tablas nuevas `codigo_viaje_cliente` y
+      // `reportes_no_abordo` suman tres claves hacia `usuarios` que el borrado de las dos cuentas
+      // comprueba; lo que no cubren los objetos nuevos del esquema.
+      ['f1', 638 + 2 * objetosEsquema],
       ['migraciones', 6_000, { paso: 'verificar' }],
       // +20 (19 nov 2026, C-PLAZO-PAPELES): el disparador de las habilitaciones lee la política del país.
       // +11 (22 nov 2026, C-RASTRO): cada vehículo nuevo deja el paso «vehículo» del registro (una lectura).
@@ -525,7 +528,9 @@ describe('C-LECTURAS-VUELTA-RUTAS · las rutas de probar-staging.mjs con tope de
       // borrado de las siete cuentas de la prueba comprueba su clave (una lectura por cuenta).
       // +38 (17 dic 2026, C-AMBULANCIA): un servicio más (Ambulancia, 14, como Carga) y sus dos tablas
       // nuevas que apuntan a usuarios (tres claves: el borrado de las siete cuentas comprueba cada una).
-      ['migraciones-prueba', 3_212],
+      // +7 (21 dic 2026, C-VIAJE-SIN-PIN): el borrado de las siete cuentas limpia también su ajuste
+      // de «Código de viaje» (`codigo_viaje_cliente`, una lectura por cuenta, por su clave).
+      ['migraciones-prueba', 3_219],
       // +600 (9 dic 2026, C-AVISO-ANTES-DE-DESCONECTAR): la vuelta real del reloj da el aviso
       // «¿Sigues conectado?» a los conductores de volumen sin señal (cada uno mira si tiene trabajo y
       // anota su aviso con la versión de su app). En producción es una vez por conductor sin señal.

@@ -232,6 +232,7 @@ import { agenteOfertaRutas } from './rutas/agenteOferta';
 import { llamadaApp } from './rutas/llamadaApp';
 import { recogidaViaje } from './rutas/recogidaViaje';
 import { pinConSalida } from './rutas/pinConSalida';
+import { viajeSinPin } from './rutas/viajeSinPin';
 import { pinMataMapa } from './rutas/pinMataMapa';
 import { dinamicaViaje } from './rutas/dinamicaViaje';
 import { comidaCiudad } from './rutas/comidaCiudad';
@@ -1539,6 +1540,8 @@ app.route('/datos', llamadaApp);
 app.route('/datos', agenteOfertaRutas);
 app.route('/datos', pinMataMapa);
 app.route('/datos', pinConSalida);
+// C-VIAJE-SIN-PIN: el código del viaje como opción del perfil y «No estoy en el vehículo».
+app.route('/datos', viajeSinPin);
 app.route('/datos', dinamicaViaje);
 app.route('/datos', viajesPasajero);
 // C-PRECIO-ZONA: las etiquetas de ruta del panel (precios fijos de la zona).

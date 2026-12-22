@@ -238,11 +238,16 @@ export function textoAvisoViaje(
       return en
         ? {
             titulo: d.envio ? 'Your package is on its way' : 'Your ride has started',
-            cuerpo: 'Follow it live in the app.',
+            // C-VIAJE-SIN-PIN: sin código, el pasajero puede avisar si el viaje empezó sin él.
+            cuerpo: d.envio
+              ? 'Follow it live in the app.'
+              : 'Follow it live in the app. If you’re not in the vehicle, let us know there.',
           }
         : {
             titulo: d.envio ? 'Tu paquete va en camino' : 'Empezó tu viaje',
-            cuerpo: 'Síguelo en vivo en la app.',
+            cuerpo: d.envio
+              ? 'Síguelo en vivo en la app.'
+              : 'Síguelo en vivo en la app. Si no vas en el vehículo, avísanos desde ahí.',
           };
     case 'terminado':
       return en

@@ -48,6 +48,8 @@ async function ciudad(servicio: 'moto' | 'carro' = 'moto') {
   );
   const admin = await m.cuenta('admin', 'Soporte Divoox');
   const cliente = await m.cuenta('cliente', 'Ana Estudiante');
+  // C-VIAJE-SIN-PIN (21 dic 2026): el código es una opción del pasajero; aquí lo tiene encendido.
+  await m.llamar('PUT', '/datos/cuentas/codigo-viaje', { modo: 'siempre' }, cliente.token);
   await m.llamar(
     'PUT',
     `/datos/admin/servicios/${servicio}`,
@@ -170,21 +172,22 @@ describe('C-PIN-MATA-MAPA: con el PIN del pasajero el mapa no bloquea', { timeou
     expect(alerta?.detalle).toContain('sin marcar «Llegué»');
   });
 
-  it('el pasajero ve su PIN también en una ciudad sin código, y con él se empieza lejos', async () => {
+  it('C-VIAJE-SIN-PIN: un viaje sin código no muestra PIN; lejos de 1 km Driver confirma que va con el pasajero', async () => {
     const e = await ciudad('carro');
     await e.m.DB.prepare('UPDATE viajes SET pin_requerido = 0 WHERE operacion_id = ?')
       .bind(e.id)
       .run();
     const v = await e.viaje();
-    expect(v.pin).toMatch(/^\d{4}$/);
+    expect(v.pin).toBeNull();
     expect(v.pinRequerido).toBe(false);
     await e.ir(ORIGEN);
     expect((await e.paso('llegue')).estado).toBe(200);
     await e.ir(A_2_KM);
-    const sinPin = await e.paso('iniciar');
-    expect(sinPin.estado).toBe(409);
-    expect(sinPin.datos.codigo).toBe(CODIGO_PIN_PARA_INICIAR);
-    expect((await e.paso('iniciar', { pin: v.pin === '0000' ? '1111' : '0000' })).estado).toBe(409);
+    const sinConfirmar = await e.paso('iniciar');
+    expect(sinConfirmar.estado).toBe(409);
+    expect(sinConfirmar.datos.codigo).toBe('CONFIRMAR_LEJOS');
+    // Un código escrito por una app vieja no cuenta: sin código no hay nada que comprobar.
+    expect((await e.paso('iniciar', { pin: '0000' })).datos.codigo).toBe('CONFIRMAR_LEJOS');
     expect(await e.estado()).toBe('conductor_llego');
   });
 

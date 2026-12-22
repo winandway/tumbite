@@ -3,7 +3,7 @@ import { type TerceroOferta, textosTercero } from './tercero';
 import { comoLlegar } from '../comoLlegar';
 import { AccionFija } from '../piezas/AccionFija';
 import { type CierreViaje, cierreConRespuesta, empezarCierre } from './cierreViaje';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Image, Linking, Pressable, TextInput, View } from 'react-native';
 import {
   ErrorApi,
@@ -397,6 +397,9 @@ export function ViajeActivo({
   // código ya no se pide: se desliza y empieza.
   const abordaje = viaje.abordaje_confirmado === true && !esEnvio;
   const pidePin = (conCodigo || pinLejos) && !abordaje;
+  // C-VIAJE-SIN-PIN (21 dic 2026, orden de Richard): sin código, el botón dice lo que el conductor
+  // confirma al deslizar: «Ya tengo al pasajero · Iniciar viaje».
+  const sinCodigo = !esEnvio && !conCodigo && !pinLejos;
   const [error, setError] = useState('');
   // C-VIAJE-PARADAS: «Saltar parada» pide un segundo toque.
   const [saltar, setSaltar] = useState(false);
@@ -528,6 +531,10 @@ export function ViajeActivo({
   const quedaGratis = viaje.espera_gratis_s - esperando;
   const nombre = viaje.pasajero || t.pasajero;
 
+  /** C-VIAJE-SIN-PIN: el mismo paso, para repetirlo con «Ya tengo al pasajero» tras la pregunta. */
+  const repetirPaso = useRef<((nombrePaso: string, cuerpo?: unknown) => Promise<void>) | null>(
+    null,
+  );
   const paso = useCallback(
     async (nombrePaso: string, cuerpo: unknown = {}, final?: 'terminado' | 'no_show') => {
       setEnviando(true);
@@ -619,6 +626,22 @@ export function ViajeActivo({
           return;
         }
         if (x instanceof ErrorApi && x.datos?.codigo === 'PIN_PARA_INICIAR') setConPinLejos(true);
+        // C-VIAJE-SIN-PIN: lejos del punto (más de 1 km) y sin código, se pregunta si el pasajero
+        // ya va en el vehículo; con el sí, el servidor empieza (y, si el precio cambia, el pasajero
+        // lo acepta en su app).
+        if (
+          x instanceof ErrorApi &&
+          x.datos?.codigo === 'CONFIRMAR_LEJOS' &&
+          nombrePaso === 'iniciar' &&
+          !(cuerpo as { conPasajero?: boolean } | null)?.conPasajero
+        ) {
+          const q = t.confirmarLejos;
+          if (await confirmarConSistema(q.pregunta, q.si, q.no)) {
+            setEnviando(false);
+            await repetirPaso.current?.('iniciar', { ...(cuerpo as object), conPasajero: true });
+            return;
+          }
+        }
         setError(mensajeDe(x));
         // C-CODIGO-A-LA-VISTA: tras un código equivocado se relee el viaje (los intentos que quedan).
         if (!final) alCambiar();
@@ -629,6 +652,9 @@ export function ViajeActivo({
     // eslint-disable-next-line react-hooks/exhaustive-deps -- `ts` y `mensajeDe` salen del idioma.
     [api, viaje, alCambiar, alCierre, sinSenal, fotoLocal, intentosSinSenal, esEnvio, idioma],
   );
+  useEffect(() => {
+    repetirPaso.current = paso;
+  }, [paso]);
 
   // C-PAGO-DIVIDIDO: el pasajero paga una parte por Pago Móvil y el resto en efectivo; el
   // conductor ve las dos y confirma cada una.
@@ -1368,7 +1394,8 @@ export function ViajeActivo({
                 />
               </AccionFija>
             )}
-            {!esEnvio && !pinLejos && !abordaje ? (
+            {/* C-VIAJE-SIN-PIN: «Empieza con su PIN» solo en los viajes que llevan código. */}
+            {!esEnvio && conCodigo && !pinLejos && !abordaje ? (
               <Pressable
                 onPress={() => setConPinLejos(true)}
                 accessibilityRole="button"
@@ -1419,10 +1446,10 @@ export function ViajeActivo({
                   variante="accion"
                   tono={esEnvio ? 'logistica' : 'neutro'}
                   testID="viaje-iniciar"
-                  texto={t.deslizarIniciar}
-                  accionLector={t.iniciar}
+                  texto={sinCodigo ? t.deslizarIniciarSinCodigo : t.deslizarIniciar}
+                  accionLector={sinCodigo ? t.iniciarSinCodigo : t.iniciar}
                   ocupado={enviando}
-                  confirmar={t.confirmarIniciar}
+                  confirmar={sinCodigo ? t.confirmarIniciarSinCodigo : t.confirmarIniciar}
                   alConfirmar={() =>
                     paso('iniciar', {
                       ...(pidePin ? { pin } : {}),

@@ -243,6 +243,17 @@ export const TEXTOS_MOTO = {
     estoyAfuera: 'Estoy afuera',
     voyEntrada: 'Voy a la entrada',
     avisoEnviado: 'Listo, le avisamos a tu conductor.',
+    // C-VIAJE-SIN-PIN (21 dic 2026): sin código, el pasajero avisa si el viaje empezó sin él.
+    noAbordoTitulo: '¿Tu viaje empezó y no vas en el vehículo?',
+    noAbordoAyuda: 'Avísanos y revisamos este viaje de inmediato.',
+    noAbordoBoton: 'No estoy en el vehículo',
+    noAbordoConfirmar: {
+      pregunta: '¿Confirmas que no vas en el vehículo? Avisaremos al equipo de soporte.',
+      si: 'Sí, no voy en el vehículo',
+      no: 'Cancelar',
+    },
+    noAbordoListo:
+      'Avisamos al equipo de soporte de Divoox y estamos revisando este viaje. Si hace falta, te escribimos por Ayuda.',
     recogidaRealTitulo: 'Tu viaje empieza donde estás con tu conductor',
     recogidaRealTexto: (km: string, antes: string, nuevo: string) =>
       `Estás a ${km} del punto que marcaste. Desde aquí el viaje cuesta ${nuevo} (antes ${antes}).`,
@@ -534,6 +545,17 @@ export const TEXTOS_MOTO = {
     estoyAfuera: 'I’m outside',
     voyEntrada: 'Heading to the entrance',
     avisoEnviado: 'Done, we let your driver know.',
+    // C-VIAJE-SIN-PIN (21 dic 2026).
+    noAbordoTitulo: 'Did your ride start without you?',
+    noAbordoAyuda: 'Let us know and we’ll review this ride right away.',
+    noAbordoBoton: 'I’m not in the vehicle',
+    noAbordoConfirmar: {
+      pregunta: 'Confirm you’re not in the vehicle? We’ll notify Divoox Support.',
+      si: 'Yes, I’m not in the vehicle',
+      no: 'Cancel',
+    },
+    noAbordoListo:
+      'We notified Divoox Support and we’re reviewing this ride. If needed, we’ll message you in Help.',
     recogidaRealTitulo: 'Your ride starts where you are with your driver',
     recogidaRealTexto: (km: string, antes: string, nuevo: string) =>
       `You’re ${km} from the pickup point you chose. From here the ride costs ${nuevo} (it was ${antes}).`,

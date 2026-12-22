@@ -992,28 +992,10 @@ describe('C-REGALO-VIAJE-REAL: el regalo solo se acredita si el viaje fue real',
     expect((await reporte(e)).revisiones[0].motivos).toEqual(['pasajero_lejos']);
   });
 
-  it('un viaje con regalo SIEMPRE pide el código de inicio, aunque la ciudad lo tenga apagado', async () => {
+  // C-VIAJE-SIN-PIN (21 dic 2026, orden de Richard): el regalo ya no obliga a pedir código. Lo
+  // cuidan la revisión de viaje real (C-REGALO-VIAJE-REAL) y el aviso «No estoy en el vehículo».
+  it('un viaje con regalo ya NO pide código; empieza con «Ya tengo al pasajero»', async () => {
     const e = await escenario();
-    const ajuste = await e.m.llamar(
-      'PUT',
-      '/datos/admin/viajes/ajustes',
-      { servicio: 'moto', zona: ZONA, pin: 'nunca', selfieCasco: false },
-      e.admin.token,
-    );
-    expect(ajuste.estado).toBe(200);
-    // Sin regalo (todavía no hay cupón), en esta ciudad el viaje empieza sin código.
-    const sin = await pasajero(e);
-    const v0 = await pedirViaje(e, sin);
-    expect(v0.cot.regalo ?? null).toBeNull();
-    // C-PIN-MATA-MAPA: el pasajero ve su PIN igual, pero no es obligatorio.
-    expect((await sin.llamar('GET', '/datos/viajes/actual')).datos.viaje.pinRequerido).toBe(false);
-    const cancelado = await sin.llamar(
-      'POST',
-      `/datos/viajes/${v0.id}/cancelar`,
-      { motivo: 'cambio_de_planes' },
-      { 'idempotency-key': 'cancelar-sin-regalo-1' },
-    );
-    expect(cancelado.estado).toBe(200);
     await crear(e);
     await encender(e);
     const cond = await conductorDeMoto(e.m, ORIGEN);
@@ -1023,11 +1005,11 @@ describe('C-REGALO-VIAJE-REAL: el regalo solo se acredita si el viaje fue real',
     const v = await pedirViaje(e, con);
     expect(v.cot.regalo).toMatchObject({ codigo: 'VIGIA' });
     const vista = (await con.llamar('GET', '/datos/viajes/actual')).datos.viaje;
-    expect(vista.pin).toMatch(/^\d{4}$/);
+    expect(vista.pin).toBeNull();
+    expect(vista.pinRequerido).toBe(false);
     expect(await cond.paso(v.id, 'aceptar')).toBe(200);
     expect(await cond.paso(v.id, 'llegue')).toBe(200);
-    expect(await cond.paso(v.id, 'iniciar')).not.toBe(200);
-    expect(await cond.paso(v.id, 'iniciar', { pin: vista.pin })).toBe(200);
+    expect(await cond.paso(v.id, 'iniciar')).toBe(200);
   });
 
   it('alerta: varios regalos del mismo conductor con cuentas creadas el mismo día', async () => {

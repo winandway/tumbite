@@ -14,7 +14,7 @@ const PNG = new Uint8Array([
   0x60, 0x82,
 ]);
 
-async function preparar(ajuste?: { pin: string; selfieCasco: boolean }) {
+async function preparar(ajuste?: { pin: string; selfieCasco: boolean }, codigoCliente?: string) {
   const m = mundo({}, { host: 'staging.tumbite.com' });
   const admin = await m.cuenta('admin', 'Soporte Divoox');
   const cliente = await m.cuenta('cliente', 'Paula Pasajera');
@@ -40,6 +40,8 @@ async function preparar(ajuste?: { pin: string; selfieCasco: boolean }) {
         )
       ).estado,
     ).toBe(200);
+  if (codigoCliente)
+    await m.llamar('PUT', '/datos/cuentas/codigo-viaje', { modo: codigoCliente }, cliente.token);
   const cond = await conductorDeMoto(m, ORIGEN);
   const cot = (
     await m.llamar(
@@ -61,23 +63,13 @@ async function preparar(ajuste?: { pin: string; selfieCasco: boolean }) {
 }
 
 describe('interruptores de Moto por ciudad (C-MOTO-CIUDAD)', () => {
-  it('sin ajuste: código siempre, como hoy', async () => {
-    const v = await preparar();
-    expect(
-      (await v.m.llamar('GET', '/datos/viajes/actual', undefined, v.cliente.token)).datos.viaje.pin,
-    ).toMatch(/^\d{4}$/);
-    expect(await v.cond.paso(v.id, 'aceptar')).toBe(200);
-    expect(await v.cond.paso(v.id, 'llegue')).toBe(200);
-    expect(await v.cond.paso(v.id, 'iniciar', {})).toBe(400);
-  });
-
-  // C-PIN-MATA-MAPA (8 dic 2026): el pasajero ve su PIN también con «nunca» (no se le pide cerca del
-  // punto, pero con él el conductor empieza si no lo dejan entrar hasta el punto del mapa).
-  it('con «nunca», el viaje empieza sin pedir código (el pasajero igual ve su PIN)', async () => {
-    const v = await preparar({ pin: 'nunca', selfieCasco: false });
+  // C-VIAJE-SIN-PIN (21 dic 2026, orden de Richard): el código ya no lo decide la ciudad sino el
+  // pasajero en su perfil. Sin ajuste y sin preferencia, el viaje empieza sin código.
+  it('sin preferencia del pasajero: sin código, aunque la ciudad diga «siempre»', async () => {
+    const v = await preparar({ pin: 'siempre', selfieCasco: false });
     const visto = (await v.m.llamar('GET', '/datos/viajes/actual', undefined, v.cliente.token))
       .datos.viaje;
-    expect(visto.pin).toMatch(/^\d{4}$/);
+    expect(visto.pin).toBeNull();
     expect(visto.pinRequerido).toBe(false);
     expect(await v.cond.paso(v.id, 'aceptar')).toBe(200);
     const actual = (
@@ -86,6 +78,34 @@ describe('interruptores de Moto por ciudad (C-MOTO-CIUDAD)', () => {
     expect(actual.pin_requerido).toBe(0);
     expect(await v.cond.paso(v.id, 'llegue')).toBe(200);
     expect(await v.cond.paso(v.id, 'iniciar', {})).toBe(200);
+  });
+
+  it('con el código encendido por el pasajero: lo pide, aunque la ciudad diga «nunca»', async () => {
+    const v = await preparar({ pin: 'nunca', selfieCasco: false }, 'siempre');
+    expect(
+      (await v.m.llamar('GET', '/datos/viajes/actual', undefined, v.cliente.token)).datos.viaje.pin,
+    ).toMatch(/^\d{4}$/);
+    expect(await v.cond.paso(v.id, 'aceptar')).toBe(200);
+    expect(await v.cond.paso(v.id, 'llegue')).toBe(200);
+    expect(await v.cond.paso(v.id, 'iniciar', {})).toBe(400);
+  });
+
+  it('el panel nuevo guarda la selfie sin mandar el código (el de antes se conserva)', async () => {
+    const v = await preparar({ pin: 'noche', selfieCasco: false });
+    expect(
+      (
+        await v.m.llamar(
+          'PUT',
+          '/datos/admin/viajes/ajustes',
+          { zona: 'US-FL-MIAMI', servicio: 'moto', selfieCasco: true },
+          v.admin.token,
+        )
+      ).estado,
+    ).toBe(200);
+    const f = await v.m.DB.prepare(
+      "SELECT pin, selfie_casco FROM ajustes_viaje_zona WHERE zona_id = 'US-FL-MIAMI' AND servicio_id = 'moto'",
+    ).first<{ pin: string; selfie_casco: number }>();
+    expect(f).toEqual({ pin: 'noche', selfie_casco: 1 });
   });
 
   it('con la selfie con casco encendida, no acepta sin una de las últimas 12 horas', async () => {
