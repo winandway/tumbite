@@ -221,6 +221,7 @@ export async function leerHistorial(
 
 /** Los conceptos del libro del conductor, en palabras, para el CSV (la pantalla tiene los suyos). */
 const CONCEPTOS_CSV = new Map<string, string>([
+  ['carga_diferencia_bienvenida', 'Diferencia del regalo de bienvenida'],
   ['carga_regalo_nuevo', 'Regalo de arranque'],
   ['carga_regalo_restaurante', 'Regalo de comercio'],
   ['carga_manual', 'Carga del equipo'],
