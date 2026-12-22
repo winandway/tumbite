@@ -1,0 +1,7 @@
+## C-CAMILA-CHINO · Camila contesta en chino a quien le escribe en chino (22 dic 2026, Gerencia por orden de Richard) — todos los países · servidor (Camila: chat y correo)
+
+- **Qué se rompió:** un correo en chino (la importadora Somos China) se habría contestado en español: Camila solo distinguía español e inglés.
+- **Causa real:** `idiomaDelMensaje` e `idiomaDelTexto` solo leían letras latinas; con un texto en chino devolvían «no se sabe» o «es», y Camila seguía con el idioma guardado (español por defecto).
+- **Qué se hizo:** `esChino` (al menos dos caracteres chinos y no menos que la mitad de las palabras latinas) hace que el mensaje sea `zh`; la persona queda guardada en `zh`. El modelo recibe la orden de escribir en chino simplificado, con los botones tal como salen en el panel. Los textos fijos (la verdad de «¿eres una persona?», «lo ve el equipo»…) salen en inglés y se pasan al chino con una llamada al modelo (`pasarAlChino`, dentro del mismo tope; sin IA salen en inglés). Firma y pie del correo en chino (`FIRMA_ZH`, `PUEDES_RESPONDER_ZH`). «¿Eres una persona?» y «soy humana» también se reconocen en chino, y el tono quita «虚拟助手» y parecidos si nadie lo preguntó.
+- **Cómo comprobar (vista en ROJO antes del arreglo):** `apps/servidor/src/camila/chinoFlex.test.ts`. Quitando la línea `if (esChino(texto)) return 'zh';` de `idioma.ts`, la prueba del idioma falla.
+- **Qué NO tocar:** los textos fijos siguen en español e inglés (`IdiomaCamila`), no se agrega `zh` a cada uno; no quitar la comprobación de que la traducción salió en chino antes de usarla.

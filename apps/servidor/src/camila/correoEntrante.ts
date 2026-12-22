@@ -1,4 +1,5 @@
 import { recibirCorreoCandidato } from '../candidatoMensajes';
+import { esChino } from './idioma';
 import { correoCanonico } from '@tumbite/compartido';
 import { MAX_ADJUNTO_BYTES, tipoAdjunto } from '../adjuntosTicket';
 import { nuevoId } from '../cripto';
@@ -123,7 +124,9 @@ export function textoNuevo(texto: string) {
 }
 
 /** El idioma de un correo de alguien que escribe por primera vez (sin pantalla que lo diga). */
-export function idiomaDelTexto(texto: string): 'es' | 'en' {
+export function idiomaDelTexto(texto: string): 'es' | 'en' | 'zh' {
+  // C-CAMILA-CHINO: quien escribe en chino queda en chino.
+  if (esChino(texto)) return 'zh';
   const t = ` ${texto.toLowerCase()} `;
   if (/[áéíóúñ¿¡]/.test(t)) return 'es';
   const cuenta = (palabras: string[]) => palabras.filter((p) => t.includes(` ${p} `)).length;

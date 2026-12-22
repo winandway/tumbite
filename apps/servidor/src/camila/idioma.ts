@@ -95,7 +95,8 @@ const EN = [
   'get',
 ];
 
-export function idiomaDelMensaje(texto: string): 'es' | 'en' | null {
+export function idiomaDelMensaje(texto: string): 'es' | 'en' | 'zh' | null {
+  if (esChino(texto)) return 'zh';
   const t = texto.toLowerCase();
   if (/[ñ¿¡]|[áéíóú]/.test(t)) return 'es';
   const palabras = t.split(/[^a-z]+/).filter(Boolean);
@@ -103,4 +104,16 @@ export function idiomaDelMensaje(texto: string): 'es' | 'en' | null {
   const en = palabras.filter((p) => EN.includes(p)).length;
   if (es === en) return null;
   return es > en ? 'es' : 'en';
+}
+
+/**
+ * C-CAMILA-CHINO (22 dic 2026, Gerencia por orden de Richard: la importadora Somos China escribe en
+ * chino, inglés o español). Un mensaje es chino si lo escribe sobre todo en caracteres chinos: al menos
+ * dos, y no menos que la mitad de las palabras con letras latinas (un «Divoox Flex» suelto no lo cambia).
+ */
+export function esChino(texto: string): boolean {
+  const han = (texto.match(/[\u3400-\u4dbf\u4e00-\u9fff]/g) ?? []).length;
+  if (han < 2) return false;
+  const latinas = texto.split(/[^A-Za-zÁÉÍÓÚÑáéíóúñ]+/).filter((p) => p.length > 1).length;
+  return han * 2 >= latinas;
 }
