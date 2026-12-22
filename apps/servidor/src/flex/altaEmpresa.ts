@@ -1,7 +1,14 @@
 import { patronLike } from '../limitesD1';
 import { Hono } from 'hono';
 import { z } from 'zod';
-import { ERRATA_CORREO, correoCanonico, correoSinErrata } from '@tumbite/compartido';
+import {
+  ERRATA_CORREO,
+  correoCanonico,
+  correoSinErrata,
+  enmascararCorreo,
+  enmascararTelefono,
+  telefonoCanonico,
+} from '@tumbite/compartido';
 import { enviarCorreo } from '../correo';
 import { nuevoToken, sha256 } from '../cripto';
 import type { Env } from '../env';
@@ -55,12 +62,21 @@ const esquemaDueno = z.object({
   nombre: z.string().trim().min(2).max(120),
   correo: z.email().max(254).refine(correoSinErrata, ERRATA_CORREO),
 });
+/**
+ * C-FLEX-DUENO-CUENTA-EXISTENTE (22 dic 2026): el dueño puede ser una cuenta que ya existe. Llega solo
+ * su id; el nombre y el correo los toma el servidor de la cuenta (nadie los copia a mano).
+ */
+const esquemaDuenoCuenta = z.object({ cuentaId: z.string().trim().min(6).max(64) });
 const esquemaAlta = z.object({
   empresa: esquemaEmpresa,
   centro: esquemaCentro.omit({ pais: true, zonaHoraria: true }).extend({
     zonaHoraria: z.string().trim().min(3).max(64).optional(),
   }),
-  dueno: esquemaDueno,
+  dueno: z.union([esquemaDuenoCuenta, esquemaDueno]),
+  /** El correo de la EMPRESA (avisos y soporte). Nunca es el de recuperación de la cuenta del dueño. */
+  correoEmpresa: z
+    .union([z.literal(''), z.email().max(254).refine(correoSinErrata, ERRATA_CORREO)])
+    .default(''),
   idioma: z.enum(['es', 'en']).default('es'),
 });
 const esquemaTraspaso = esquemaDueno.extend({ idioma: z.enum(['es', 'en']).default('es') });
@@ -171,6 +187,18 @@ async function sentenciasInvitacionDueno(
   return { id, token, sentencias };
 }
 
+/** La cuenta que el equipo eligió como dueño: tiene que existir y estar activa. */
+async function cuentaParaDueno(db: D1Database, cuentaId: string) {
+  const u = await db
+    .prepare('SELECT id, nombre, correo, activo FROM usuarios WHERE id = ?')
+    .bind(cuentaId)
+    .first<{ id: string; nombre: string; correo: string; activo: number }>();
+  if (!u) throw new ErrorDatos('Esa cuenta de Divoox no existe.', 'dueno', 404);
+  if (!u.activo)
+    throw new ErrorDatos('Esa cuenta de Divoox está apagada. Elige otra.', 'dueno', 409);
+  return u;
+}
+
 async function empresaParaAdmin(db: D1Database, id: string) {
   const e = await db
     .prepare('SELECT * FROM empresas WHERE id = ?')
@@ -181,6 +209,87 @@ async function empresaParaAdmin(db: D1Database, id: string) {
 }
 
 // ───────────────────────────── Equipo interno ─────────────────────────────
+
+/**
+ * C-FLEX-DUENO-CUENTA-EXISTENTE: buscar la cuenta que será dueña, por su correo, su celular o su
+ * nombre. Devuelve pocas, con el correo y el celular enmascarados: el equipo la reconoce y la elige,
+ * sin ver ni copiar sus datos.
+ */
+flexAltaAdmin.get(`${ADMIN}/cuentas`, async (c) => {
+  exigir(c, 'admin');
+  const q = (c.req.query('q') ?? '').trim();
+  if (q.length < 3) return c.json({ cuentas: [] });
+  const db = base(c);
+  const tel = /^[+\d\s().-]+$/.test(q) ? telefonoCanonico(q) : null;
+  const filas = q.includes('@')
+    ? await db
+        .prepare(
+          `SELECT id, nombre, correo, telefono, rol FROM usuarios
+           WHERE activo = 1 AND (correo = ? COLLATE NOCASE OR correo_canonico = ?) LIMIT 5`,
+        )
+        .bind(q, correoCanonico(q))
+        .all<FilaCuenta>()
+    : tel
+      ? await db
+          .prepare(
+            `SELECT id, nombre, correo, telefono, rol FROM usuarios
+             WHERE activo = 1 AND telefono_canonico = ? LIMIT 5`,
+          )
+          .bind(tel)
+          .all<FilaCuenta>()
+      : await cuentasPorNombre(db, q);
+  return c.json({
+    cuentas: filas.results.map((f) => ({
+      id: f.id,
+      nombre: f.nombre,
+      correo: enmascararCorreo(f.correo),
+      telefono: enmascararTelefono(f.telefono),
+      rol: f.rol,
+    })),
+  });
+});
+type FilaCuenta = {
+  id: string;
+  nombre: string;
+  correo: string;
+  telefono: string | null;
+  rol: string;
+};
+
+/** Sin acentos ni mayúsculas, para comparar nombres («JOSE» encuentra a «José»). */
+const sinAcentos = (t: string) =>
+  t
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase();
+
+/**
+ * Por nombre: la base no compara acentos, así que cada palabra va con sus vocales y letras con tilde
+ * como comodín de una letra («_»), y después se filtra aquí sin acentos. Todas las palabras cuentan.
+ */
+async function cuentasPorNombre(db: D1Database, q: string) {
+  const palabras = sinAcentos(q)
+    .replace(/[%_\\]/g, '')
+    .split(/\s+/)
+    .filter((p) => p.length >= 2)
+    .slice(0, 4);
+  if (!palabras.length) return { results: [] as FilaCuenta[] };
+  const patrones = palabras.map((p) =>
+    patronLike(p.replace(/[aeiouñn]/g, '_'), 'contiene', { escapar: false }),
+  );
+  const r = await db
+    .prepare(
+      `SELECT id, nombre, correo, telefono, rol FROM usuarios
+       WHERE activo = 1 AND ${patrones.map(() => 'nombre LIKE ?').join(' AND ')} LIMIT 40`,
+    )
+    .bind(...patrones)
+    .all<FilaCuenta>();
+  const results = r.results
+    .filter((f) => palabras.every((p) => sinAcentos(f.nombre).includes(p)))
+    .sort((x, y) => x.nombre.localeCompare(y.nombre))
+    .slice(0, 8);
+  return { results };
+}
 
 /** Las empresas de Flex, con su dueño de hoy y la invitación de dueño pendiente. */
 flexAltaAdmin.get(ADMIN, async (c) => {
@@ -259,7 +368,8 @@ flexAltaAdmin.get(`${ADMIN}/:eid`, async (c) => {
       .all<Record<string, unknown>>(),
   ]);
   return c.json({
-    empresa: filaEmpresa(e),
+    // C-FLEX-DUENO-CUENTA-EXISTENTE: el equipo ve también el correo de la empresa.
+    empresa: { ...filaEmpresa(e), correoEmpresa: String(e.correo_contacto ?? '') },
     centros: centros.results,
     miembros: miembros.results.map((m) => ({
       usuarioId: m.usuario_id,
@@ -289,7 +399,10 @@ flexAltaAdmin.post(ADMIN, async (c) => {
   const u = exigir(c, 'admin');
   const d = await leerCuerpo(c, esquemaAlta);
   const db = base(c);
-  const correo = d.dueno.correo.trim();
+  // C-FLEX-DUENO-CUENTA-EXISTENTE: con una cuenta elegida, su nombre y su correo salen de la cuenta.
+  const cuenta = 'cuentaId' in d.dueno ? await cuentaParaDueno(db, d.dueno.cuentaId) : null;
+  const correo = cuenta ? cuenta.correo : 'correo' in d.dueno ? d.dueno.correo.trim() : '';
+  const nombreDueno = cuenta ? cuenta.nombre : 'nombre' in d.dueno ? d.dueno.nombre : '';
   // Una misma empresa no se crea dos veces por doble toque: el mismo número fiscal y país ya existe.
   const fiscal = d.empresa.numeroFiscal.replace(/\s/g, '').toUpperCase();
   if (fiscal) {
@@ -312,7 +425,7 @@ flexAltaAdmin.post(ADMIN, async (c) => {
   const inv = await sentenciasInvitacionDueno(db, {
     empresaId: id,
     correo,
-    nombre: d.dueno.nombre,
+    nombre: nombreDueno,
     motivo: 'alta',
     idioma: d.idioma,
     emisorId: u.id,
@@ -322,7 +435,8 @@ flexAltaAdmin.post(ADMIN, async (c) => {
     db
       .prepare(
         `INSERT INTO empresas (id, nombre, razon_social, pais, moneda, dueno_id,
-           numero_fiscal, direccion_fiscal, representante, telefono) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+           numero_fiscal, direccion_fiscal, representante, telefono, correo_contacto)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       )
       .bind(
         id,
@@ -335,6 +449,7 @@ flexAltaAdmin.post(ADMIN, async (c) => {
         d.empresa.direccionFiscal,
         d.empresa.representante,
         d.empresa.telefono,
+        d.correoEmpresa.trim(),
       ),
     db
       .prepare(
@@ -361,12 +476,13 @@ flexAltaAdmin.post(ADMIN, async (c) => {
     auditoriaAdmin(db, u.id, 'flex.empresa.crear', id, {
       nombre: d.empresa.nombre,
       pais: d.empresa.pais,
-      dueno: correo,
+      // Con una cuenta elegida, en la auditoría queda su id (no su correo).
+      dueno: cuenta ? { cuentaId: cuenta.id } : correo,
     }),
   ]);
   const envio = await mandarInvitacionDueno(c.env, {
     correo,
-    nombre: d.dueno.nombre,
+    nombre: nombreDueno,
     empresa: d.empresa.nombre,
     token: inv.token,
     idioma: d.idioma,

@@ -58,11 +58,25 @@ const T = {
     duenoCorreo: 'Correo del dueño',
     idiomaCorreo: 'Idioma del correo',
     idiomas: { es: 'Español', en: 'Inglés' } as Record<string, string>,
+    modoCuenta: 'Ya tiene cuenta en Divoox',
+    modoCorreo: 'Invitar por correo',
+    cuentaAyuda:
+      'Búscala por su correo, su celular o su nombre. Le llega la invitación al correo de su cuenta y la acepta con su sesión de siempre, sin clave nueva.',
+    buscarCuenta: 'Correo, celular o nombre de su cuenta',
+    buscarBoton: 'Buscar',
+    buscando: 'Buscando…',
+    sinCuentas: 'No encontramos una cuenta activa con eso. Prueba con su correo o su celular.',
+    elegir: (n: string) => `Elegir a ${n}`,
+    elegida: (n: string) => `Dueño: ${n} (su cuenta de Divoox)`,
+    cambiar: 'Cambiar',
+    correoEmpresa: 'Correo de la empresa (avisos y soporte)',
+    correoEmpresaAyuda:
+      'Es el correo de la empresa, no el de la cuenta del dueño: nunca sirve para entrar ni para recuperar la clave.',
     crear: (n: string) =>
       n ? `Crear ${n} y mandar la invitación` : 'Crear y mandar la invitación',
     creando: 'Creando…',
     falta:
-      'Faltan datos: nombre, razón social, centro con su ciudad y el nombre y correo del dueño.',
+      'Faltan datos: nombre de la empresa, centro con su ciudad y el dueño (su cuenta, o su nombre y correo).',
     recuperado: 'Recuperamos lo que estabas escribiendo.',
     empezarDeNuevo: 'Empezar de nuevo',
     duenoDe: (n: string, c: string) => `Dueño: ${n} · ${c}`,
@@ -142,11 +156,25 @@ const T = {
     duenoCorreo: 'Owner’s email',
     idiomaCorreo: 'Email language',
     idiomas: { es: 'Spanish', en: 'English' } as Record<string, string>,
+    modoCuenta: 'Already has a Divoox account',
+    modoCorreo: 'Invite by email',
+    cuentaAyuda:
+      'Find it by email, phone or name. The invitation goes to the email on their account, and they accept it with their usual sign-in, no new password.',
+    buscarCuenta: 'Account email, phone or name',
+    buscarBoton: 'Search',
+    buscando: 'Searching…',
+    sinCuentas: 'We couldn’t find an active account with that. Try their email or phone.',
+    elegir: (n: string) => `Choose ${n}`,
+    elegida: (n: string) => `Owner: ${n} (their Divoox account)`,
+    cambiar: 'Change',
+    correoEmpresa: 'Business email (notices and support)',
+    correoEmpresaAyuda:
+      'This is the business’s email, not the owner’s account email: it never signs in or resets a password.',
     crear: (n: string) =>
       n ? `Create ${n} and send the invitation` : 'Create and send the invitation',
     creando: 'Creating…',
     falta:
-      'Missing info: business name, legal name, a hub with its city, and the owner’s name and email.',
+      'Missing info: business name, a hub with its city, and the owner (their account, or their name and email).',
     recuperado: 'We recovered what you were typing.',
     empezarDeNuevo: 'Start over',
     duenoDe: (n: string, c: string) => `Owner: ${n} · ${c}`,
@@ -229,8 +257,71 @@ const VACIO = {
   ciudad: '',
   duenoNombre: '',
   duenoCorreo: '',
+  // C-FLEX-DUENO-CUENTA-EXISTENTE: el dueño puede ser una cuenta que ya existe (solo se guarda su id).
+  duenoModo: 'cuenta',
+  duenoCuentaId: '',
+  duenoCuentaNombre: '',
+  correoEmpresa: '',
   idioma: 'es',
 };
+
+type CuentaHallada = { id: string; nombre: string; correo: string; telefono: string; rol: string };
+
+/** Buscar y elegir la cuenta de Divoox que será dueña (sus datos llegan enmascarados). */
+function ElegirCuenta({ idioma, elegir }: { idioma: Idioma; elegir: (c: CuentaHallada) => void }) {
+  const t = enIdioma(T, idioma);
+  const [q, setQ] = useState('');
+  const [cuentas, setCuentas] = useState<CuentaHallada[] | null>(null);
+  const [buscando, setBuscando] = useState(false);
+  const [error, setError] = useState('');
+  async function buscar() {
+    if (q.trim().length < 3) return;
+    setBuscando(true);
+    setError('');
+    try {
+      const r = await pedir<{ cuentas: CuentaHallada[] }>(
+        'GET',
+        `${RUTA}/cuentas?q=${encodeURIComponent(q.trim())}`,
+      );
+      setCuentas(r.cuentas);
+    } catch (x) {
+      setError(mensajeDe(x));
+    } finally {
+      setBuscando(false);
+    }
+  }
+  return (
+    <div data-testid="elegir-cuenta-dueno">
+      <Campo etiqueta={t.buscarCuenta} valor={q} cambiar={setQ} />
+      <button
+        type="button"
+        className="boton secundario"
+        disabled={buscando || q.trim().length < 3}
+        onClick={() => void buscar()}
+      >
+        {buscando ? t.buscando : t.buscarBoton}
+      </button>
+      {error && (
+        <p className="error-general" role="alert">
+          {error}
+        </p>
+      )}
+      {cuentas && !cuentas.length && <p className="pista">{t.sinCuentas}</p>}
+      {cuentas && cuentas.length > 0 && (
+        <ul className="lista-simple">
+          {cuentas.map((c) => (
+            <li key={c.id}>
+              <strong>{c.nombre}</strong> · {[c.correo, c.telefono].filter(Boolean).join(' · ')}{' '}
+              <button type="button" className="boton secundario" onClick={() => elegir(c)}>
+                {t.elegir(c.nombre)}
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+}
 
 const RUTA = '/datos/admin/flex/empresas';
 const nombrePais = (id: string, idioma: Idioma) => {
@@ -334,14 +425,13 @@ function NuevaEmpresa({ base, idioma }: { base: string; idioma: Idioma }) {
   async function guardar(e: React.FormEvent) {
     e.preventDefault();
     setError('');
+    const conCuenta = v.duenoModo === 'cuenta';
     const obligatorios = [
       v.nombre,
-      v.razonSocial,
       v.centroNombre,
       v.centroDireccion,
       v.ciudad,
-      v.duenoNombre,
-      v.duenoCorreo,
+      ...(conCuenta ? [v.duenoCuentaId] : [v.duenoNombre, v.duenoCorreo]),
     ];
     if (obligatorios.some((x) => !x.trim())) return setError(t.falta);
     setEnviando(true);
@@ -366,10 +456,14 @@ function NuevaEmpresa({ base, idioma }: { base: string; idioma: Idioma }) {
             : {}),
           zonaHoraria: paisFlex(v.pais).zona,
         },
-        dueno: { nombre: v.duenoNombre.trim(), correo: v.duenoCorreo.trim() },
+        dueno: conCuenta
+          ? { cuentaId: v.duenoCuentaId }
+          : { nombre: v.duenoNombre.trim(), correo: v.duenoCorreo.trim() },
+        correoEmpresa: v.correoEmpresa.trim(),
         idioma: v.idioma === 'en' ? 'en' : 'es',
       });
-      const correo = v.duenoCorreo.trim();
+      // Con una cuenta elegida, el aviso dice su nombre (su correo nunca pasa por el panel).
+      const correo = conCuenta ? v.duenoCuentaNombre : v.duenoCorreo.trim();
       await b.limpiar();
       ir(
         `${base}/flex-businesses/${r.empresa.id}?${r.correoEnviado ? `enviada=${encodeURIComponent(correo)}` : 'nosalio=1'}`,
@@ -486,21 +580,73 @@ function NuevaEmpresa({ base, idioma }: { base: string; idioma: Idioma }) {
           />
         </div>
         <Campo etiqueta={t.ciudad} valor={v.ciudad} cambiar={(x) => b.cambiar('ciudad', x)} />
-        <h3>{t.dueno}</h3>
-        <p className="pista">{t.duenoAyuda}</p>
-        <Campo
-          casilla="nombreCompleto"
-          etiqueta={t.duenoNombre}
-          valor={v.duenoNombre}
-          cambiar={(x) => b.cambiar('duenoNombre', x)}
-        />
         <Campo
           tipo="email"
           modoTeclado="email"
-          etiqueta={t.duenoCorreo}
-          valor={v.duenoCorreo}
-          cambiar={(x) => b.cambiar('duenoCorreo', x)}
+          etiqueta={t.correoEmpresa}
+          valor={v.correoEmpresa}
+          cambiar={(x) => b.cambiar('correoEmpresa', x)}
         />
+        <p className="pista">{t.correoEmpresaAyuda}</p>
+        <h3>{t.dueno}</h3>
+        <div className="campo" role="radiogroup" aria-label={t.dueno}>
+          {(['cuenta', 'correo'] as const).map((m) => (
+            <label key={m} className="opcion">
+              <input
+                type="radio"
+                name="sef-dueno-modo"
+                checked={v.duenoModo === m}
+                onChange={() => b.cambiar('duenoModo', m)}
+              />{' '}
+              {m === 'cuenta' ? t.modoCuenta : t.modoCorreo}
+            </label>
+          ))}
+        </div>
+        {v.duenoModo === 'cuenta' ? (
+          <>
+            <p className="pista">{t.cuentaAyuda}</p>
+            {v.duenoCuentaId ? (
+              <p data-testid="cuenta-dueno-elegida">
+                {t.elegida(v.duenoCuentaNombre)}{' '}
+                <button
+                  type="button"
+                  className="enlace"
+                  onClick={() => {
+                    b.cambiar('duenoCuentaId', '');
+                    b.cambiar('duenoCuentaNombre', '');
+                  }}
+                >
+                  {t.cambiar}
+                </button>
+              </p>
+            ) : (
+              <ElegirCuenta
+                idioma={idioma}
+                elegir={(c) => {
+                  b.cambiar('duenoCuentaId', c.id);
+                  b.cambiar('duenoCuentaNombre', c.nombre);
+                }}
+              />
+            )}
+          </>
+        ) : (
+          <>
+            <p className="pista">{t.duenoAyuda}</p>
+            <Campo
+              casilla="nombreCompleto"
+              etiqueta={t.duenoNombre}
+              valor={v.duenoNombre}
+              cambiar={(x) => b.cambiar('duenoNombre', x)}
+            />
+            <Campo
+              tipo="email"
+              modoTeclado="email"
+              etiqueta={t.duenoCorreo}
+              valor={v.duenoCorreo}
+              cambiar={(x) => b.cambiar('duenoCorreo', x)}
+            />
+          </>
+        )}
         <div className="campo">
           <label htmlFor="sef-idioma">{t.idiomaCorreo}</label>
           <select
@@ -535,6 +681,7 @@ type FichaEmpresa = {
     estado: string;
     numeroFiscal?: string | null;
     representante?: string | null;
+    correoEmpresa?: string | null;
   };
   centros: { id: string; nombre: string; direccion: string; ciudad: string; estado: string }[];
   miembros: { usuarioId: string; nombre: string; correo: string; rol: string; estado: string }[];
@@ -627,10 +774,11 @@ export function FichaEmpresaFlex({
       )}
       <h2>{t.datos}</h2>
       <p>
-        {e.razonSocial} · {nombrePais(e.pais, idioma)} · {e.moneda} ·{' '}
-        {t.estadoEmpresa[e.estado] ?? e.estado}
+        {e.razonSocial ? `${e.razonSocial} · ` : ''}
+        {nombrePais(e.pais, idioma)} · {e.moneda} · {t.estadoEmpresa[e.estado] ?? e.estado}
         {e.numeroFiscal ? ` · ${e.numeroFiscal}` : ''}
         {e.representante ? ` · ${e.representante}` : ''}
+        {e.correoEmpresa ? ` · ${e.correoEmpresa}` : ''}
       </p>
       <h2>{t.centrosTitulo}</h2>
       <ul className="super-lista">

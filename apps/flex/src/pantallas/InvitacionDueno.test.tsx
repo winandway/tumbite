@@ -170,6 +170,8 @@ describe('C-FLEX-ALTA-POR-EQUIPO · «Empresas Flex» del superadmin', () => {
     await u.type(within(form).getByLabelText('Nombre del centro'), 'Centro Caracas');
     await u.type(within(form).getByLabelText('Dirección del centro'), 'Galpón 4, La Yaguara');
     await u.type(within(form).getByLabelText('Ciudad del centro'), 'Caracas');
+    // Sin cuenta en Divoox: se invita por correo (C-FLEX-DUENO-CUENTA-EXISTENTE).
+    await u.click(within(form).getByLabelText('Invitar por correo'));
     await u.type(within(form).getByLabelText('Nombre del dueño'), 'Ana Ejemplo');
     await u.type(within(form).getByLabelText('Correo del dueño'), 'dueno@ejemplo.com');
     await u.click(

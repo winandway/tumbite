@@ -668,6 +668,8 @@ export const PERMISOS_RUTAS_ADMIN: Readonly<Record<string, PermisoRuta>> = {
   // propiedad con una invitación de dueño por correo. Va con los comercios (mismo perfil).
   'GET /admin/flex/empresas': 'restaurantes.ver',
   'GET /admin/flex/empresas/:eid': 'restaurantes.ver',
+  // C-FLEX-DUENO-CUENTA-EXISTENTE: buscar la cuenta dueña es parte de crear la empresa.
+  'GET /admin/flex/empresas/cuentas': 'restaurantes.ver',
   'POST /admin/flex/empresas': 'restaurantes.editar',
   'POST /admin/flex/empresas/:eid/dueno': 'restaurantes.editar',
   'POST /admin/flex/empresas/:eid/dueno/reenviar': 'restaurantes.editar',
@@ -1494,6 +1496,7 @@ export const ALCANCE_RUTAS_ADMIN: Readonly<Record<string, AlcanceRuta>> = {
   'POST /admin/finanzas/empresas/:eid/ajuste': DINERO,
   'GET /admin/flex/empresas': FLEX_EMPRESAS,
   'GET /admin/flex/empresas/:eid': FLEX_EMPRESAS,
+  'GET /admin/flex/empresas/cuentas': FLEX_EMPRESAS,
   'POST /admin/flex/empresas': FLEX_EMPRESAS,
   'POST /admin/flex/empresas/:eid/dueno': FLEX_EMPRESAS,
   'POST /admin/flex/empresas/:eid/dueno/reenviar': FLEX_EMPRESAS,

@@ -56,12 +56,12 @@ export const flexEmpresas: Record<IdiomaAyuda, GuiaAyuda> = {
     pasos: [
       'Abre «Empresas Flex» en el grupo Personas.',
       'Baja a «Nueva empresa» y llena la empresa, su país y su moneda, quien la representa y el primer centro.',
-      'Escribe el nombre y el correo del dueño y elige el idioma de su correo.',
+      'Escribe el correo de la empresa (avisos y soporte). En «El dueño de la cuenta», si ya tiene cuenta en Divoox, búscala por su correo, su celular o su nombre y toca «Elegir a …»: la invitación le llega al correo de su cuenta y la acepta con su sesión de siempre. Si no tiene cuenta, toca «Invitar por correo» y escribe su nombre y su correo. Elige el idioma del correo.',
       'Toca «Crear … y mandar la invitación». Se abre la ficha con la invitación pendiente.',
       'Avísale al dueño que busque el correo de Divoox (también en correo no deseado). Si no le llega, toca «Mandar de nuevo la invitación a…».',
       'Cuando acepte, la ficha lo muestra como dueño y la invitación desaparece.',
     ],
-    nota: 'Nunca crees la cuenta con tu propio correo como dueño: la empresa es del cliente.',
+    nota: 'Nunca crees la cuenta con tu propio correo como dueño: la empresa es del cliente. El correo de la empresa nunca sirve para entrar ni para recuperar la clave del dueño.',
   },
   en: {
     id: 'create-flex-business-account',
@@ -106,11 +106,11 @@ export const flexEmpresas: Record<IdiomaAyuda, GuiaAyuda> = {
     pasos: [
       'Open “Flex businesses” in the People group.',
       'Scroll to “New business” and fill in the business, its country and currency, who represents it and the first hub.',
-      'Type the owner’s name and email and choose the language for their email.',
+      'Type the business email (notices and support). Under “Account owner,” if they already have a Divoox account, find it by email, phone or name and tap “Choose …”: the invitation goes to the email on their account and they accept it with their usual sign-in. If they don’t have an account, tap “Invite by email” and type their name and email. Choose the email language.',
       'Tap “Create … and send the invitation.” Its page opens with the invitation pending.',
       'Tell the owner to look for the Divoox email (spam too). If it doesn’t arrive, tap “Send the invitation to … again.”',
       'Once they accept, the page shows them as owner and the invitation is gone.',
     ],
-    nota: 'Never create the account with your own email as owner: the business belongs to the customer.',
+    nota: 'Never create the account with your own email as owner: the business belongs to the customer. The business email never signs in or resets the owner’s password.',
   },
 };

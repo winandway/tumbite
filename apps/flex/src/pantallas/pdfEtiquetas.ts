@@ -1,6 +1,13 @@
 import QRCode from 'qrcode';
 import { barrasCode128, formatearMonto } from '@tumbite/compartido';
 import { pedir } from '../../../panel/src/panel/api';
+import {
+  type BytesLetraChina,
+  cargarLetraChina,
+  esLatina,
+  letrasDelPdf,
+  necesitaLetraChina,
+} from './letrasPdf';
 
 /**
  * C-FLEX-ETIQUETA-TERMICA (21 dic 2026, importadora de China) — todos los países. El PDF de las etiquetas de
@@ -57,19 +64,13 @@ export const TITULOS_ETIQUETA = {
   lema: 'Divoox Flex · Entrega puerta a puerta · Door-to-door delivery',
 } as const;
 
-const WIN_ANSI_EXTRA = new Set('€‚ƒ„…†‡ˆ‰Š‹ŒŽ‘’“”•–—˜™š›œžŸ');
 /**
- * La letra base del PDF (Helvetica) solo escribe el alfabeto latino. Lo que no cabe (por ejemplo,
- * caracteres chinos en una descripción) se cambia por «?» en vez de romper el PDF entero.
+ * Lo que Helvetica escribe tal cual. Lo demás se cambia por «?» en vez de romper el PDF. El chino no
+ * pasa por aquí: lo escribe la letra china (C-FLEX-LETRA-CHINA, `letrasPdf.ts`).
  */
 export function textoPdf(texto: string | null | undefined): string {
   return [...String(texto ?? '').normalize('NFC')]
-    .map((ch) => {
-      const n = ch.codePointAt(0) ?? 0;
-      if (ch === '\n' || ch === '\t') return ' ';
-      if ((n >= 0x20 && n <= 0x7e) || (n >= 0xa0 && n <= 0xff) || WIN_ANSI_EXTRA.has(ch)) return ch;
-      return '?';
-    })
+    .map((ch) => (ch === '\n' || ch === '\t' ? ' ' : esLatina(ch) ? ch : '?'))
     .join('');
 }
 
@@ -107,7 +108,27 @@ const kilos = (g: number | null | undefined) =>
 const medidas = (d: EtiquetaLote) =>
   d.largoCm && d.anchoCm && d.altoCm ? `${d.largoCm} x ${d.anchoCm} x ${d.altoCm} cm` : '-';
 
-type Fuente = { widthOfTextAtSize: (t: string, s: number) => number };
+type Fuente = {
+  widthOfTextAtSize: (t: string, s: number) => number;
+  /** Con la letra china, lo que el PDF escribe de verdad (si no, `textoPdf`). */
+  limpiar?: (t: string) => string;
+};
+
+/** Una palabra que no cabe sola en el renglón se parte por letras (el chino no lleva espacios). */
+function partirPalabra(palabra: string, fuente: Fuente, tamano: number, ancho: number): string[] {
+  if (fuente.widthOfTextAtSize(palabra, tamano) <= ancho) return [palabra];
+  const piezas: string[] = [];
+  let actual = '';
+  for (const ch of palabra) {
+    if (actual && fuente.widthOfTextAtSize(actual + ch, tamano) > ancho) {
+      piezas.push(actual);
+      actual = '';
+    }
+    actual += ch;
+  }
+  if (actual) piezas.push(actual);
+  return piezas;
+}
 
 /** Parte un texto en renglones que caben en `ancho`, con un tope de renglones (el último con «…»). */
 export function renglones(
@@ -117,7 +138,11 @@ export function renglones(
   ancho: number,
   maximo: number,
 ): string[] {
-  const palabras = textoPdf(texto).split(/\s+/).filter(Boolean);
+  const limpio = fuente.limpiar ? fuente.limpiar(texto) : textoPdf(texto);
+  const palabras = limpio
+    .split(/\s+/)
+    .filter(Boolean)
+    .flatMap((p) => partirPalabra(p, fuente, tamano, ancho));
   const salida: string[] = [];
   let actual = '';
   for (const p of palabras) {
@@ -146,14 +171,24 @@ export function renglones(
  */
 export async function pdfEtiquetas(
   etiquetas: EtiquetaLote[],
-  opciones: { alAvanzar?: (n: number) => void; logo?: ArrayBuffer | null } = {},
+  opciones: {
+    alAvanzar?: (n: number) => void;
+    logo?: ArrayBuffer | null;
+    /** La letra china ya bajada; si falta y algún texto la necesita, se baja aquí. */
+    letraChina?: BytesLetraChina | null;
+  } = {},
 ): Promise<Uint8Array> {
-  const { PDFDocument, StandardFonts, rgb } = await import('pdf-lib');
+  const { PDFDocument, rgb } = await import('pdf-lib');
   const doc = await PDFDocument.create();
   doc.setTitle('Divoox Flex · Etiquetas');
   doc.setProducer('Divoox Flex');
-  const normal = await doc.embedFont(StandardFonts.Helvetica);
-  const negrita = await doc.embedFont(StandardFonts.HelveticaBold);
+  const hace = necesitaLetraChina(etiquetas);
+  const china = !hace
+    ? null
+    : opciones.letraChina !== undefined
+      ? opciones.letraChina
+      : await cargarLetraChina();
+  const { normal, negrita } = await letrasDelPdf(doc, china);
   const logo = opciones.logo ? await doc.embedPng(opciones.logo).catch(() => null) : null;
   const negro = rgb(0, 0, 0);
   const gris = rgb(0.35, 0.35, 0.35);
@@ -165,7 +200,7 @@ export async function pdfEtiquetas(
   for (const [i, d] of etiquetas.entries()) {
     const pagina = doc.addPage([W, H]);
     const texto = (t: string, x: number, y: number, tam: number, f = normal, color = negro) =>
-      pagina.drawText(textoPdf(t), { x, y, size: tam, font: f, color });
+      f.dibujar(pagina, t, { x, y, size: tam, color });
     const linea = (y: number) =>
       pagina.drawLine({ start: { x: M, y }, end: { x: W - M, y }, thickness: 1, color: negro });
     let y = H - M;
@@ -182,7 +217,7 @@ export async function pdfEtiquetas(
     } else texto('Divoox', M, y - 18, 18, negrita);
     const pieza = TITULOS_ETIQUETA.pieza(d.pieza, d.total);
     texto(pieza, W - M - normal.widthOfTextAtSize(pieza, 7), y - 9, 7, normal, gris);
-    const lugar = textoPdf(d.ciudadCentro || d.centro || '');
+    const lugar = negrita.limpiar(d.ciudadCentro || d.centro || '');
     if (lugar) {
       const tam = Math.min(14, (util * 0.55) / Math.max(1, negrita.widthOfTextAtSize(lugar, 1)));
       texto(lugar, W - M - negrita.widthOfTextAtSize(lugar, tam), y - 24, tam, negrita);

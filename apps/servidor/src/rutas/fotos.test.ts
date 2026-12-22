@@ -312,6 +312,23 @@ describe('NXT-7 · C-FOTOS-LIVIANAS: tres tamaños en WebP', () => {
     expect((await ver('/docs/presentaciones/Con-Mayuscula.PDF')).status).toBe(404);
   });
 
+  // C-FLEX-LETRA-CHINA (22 dic 2026): la letra china de los PDF de Flex sale del almacén, bajo /datos.
+  it('sirve la letra china desde el almacén en /datos/letras, y nada con nombres raros', async () => {
+    const r2 = crearAlmacenPruebas();
+    const m = mundo({ BUCKET: r2.bucket });
+    await r2.bucket.put('letras/noto-sans-sc-400.ttf', new Uint8Array([0, 1, 0, 0, 9]));
+    const ver = (url: string, method = 'GET') =>
+      app.request(url, { method }, { DB: m.DB, BUCKET: r2.bucket });
+    const ok = await ver('/datos/letras/noto-sans-sc-400.ttf');
+    expect(ok.status).toBe(200);
+    expect(ok.headers.get('content-type')).toBe('font/ttf');
+    expect(new Uint8Array(await ok.arrayBuffer())).toHaveLength(5);
+    expect((await ver('/datos/letras/noto-sans-sc-400.ttf', 'HEAD')).status).toBe(200);
+    expect((await ver('/datos/letras/noto-sans-sc-700.ttf')).status).toBe(404);
+    expect((await ver('/datos/letras/..%2Fsecreto.ttf')).status).toBe(404);
+    expect((await ver('/datos/letras/otra.ttf')).status).toBe(404);
+  });
+
   // C-CENTRO-MARCA (30 nov 2026): el kit del centro de marca sale del almacén y siempre se descarga.
   it('sirve el kit de marca desde el almacén como descarga, y nada con nombres raros', async () => {
     const r2 = crearAlmacenPruebas();

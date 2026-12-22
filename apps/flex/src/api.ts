@@ -7,6 +7,9 @@ import { DATOS } from './sitio';
  * piezas hablen con divoox.com. La sesión viaja en la cookie segura de divoox.com (mismo sitio:
  * flex.divoox.com y divoox.com comparten divoox.com), con «credentials: include».
  */
+/** De dónde se piden los datos crudos (letras, archivos): divoox.com. */
+export const BASE_DATOS = DATOS;
+
 export const api = crearApi({
   base: DATOS,
   idioma: () => (document.documentElement.lang === 'es' ? 'es' : 'en'),
