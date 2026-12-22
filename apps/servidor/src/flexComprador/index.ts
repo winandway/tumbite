@@ -45,7 +45,8 @@ import {
  * [OBS, ficha `docs/investigaciones-rea/2026-12-21-flex-comprador.md`]:
  * - la ficha del paquete: foto del producto, empresa, línea de tiempo de punta a punta, mapa del
  *   conductor cuando ya viene, llegada estimada y la foto de la entrega;
- * - el chat y la llamada por la app con su conductor (LiveKit, C-LLAMADA-APP), sin números, solo
+ * - el chat y la llamada por la app con su conductor (LiveKit, C-LLAMADA-APP), sin mandar números
+ *   (el conductor sí ve el teléfono de quien recibe, para la entrega: C-FLEX-NUMERO-VERAZ), solo
  *   mientras el paquete va en camino;
  * - del lado del conductor (Driver), lo mismo desde su parada.
  * Se monta en /datos/v1/flex/comprador. Mirar no escribe en la base (salvo vincular, una vez).
@@ -231,7 +232,13 @@ async function llamadaDisponible(env: Env, db: D1Database, ctx: Contexto) {
   return (await paisesLlamadaApp(db)).includes(ctx.pais.toUpperCase());
 }
 
-/** Como `llamadaAppDelViaje`: si hay llamada y si le está sonando una del otro. Sin números. */
+/**
+ * Como `llamadaAppDelViaje`: si hay llamada y si le está sonando una del otro. Nunca manda un número.
+ * C-FLEX-NUMERO-VERAZ (22 dic 2026, todos los países): `numerosVisibles` dice la verdad a cada lado.
+ * Con la ruta en curso Driver muestra el teléfono de quien recibe (rutasComun, para la entrega), así
+ * que al comprador no se le dice «nadie ve tu número» si el envío lo trae. Al conductor sí: el
+ * comprador nunca ve el suyo.
+ */
 async function llamadaDe(env: Env, db: D1Database, ctx: Contexto, yo: string) {
   const disponible = await llamadaDisponible(env, db, ctx);
   if (!disponible) return sinLlamada();
@@ -240,7 +247,17 @@ async function llamadaDe(env: Env, db: D1Database, ctx: Contexto, yo: string) {
     f && f.de_usuario_id !== yo && estadoVisible(f) === ESTADO_LLAMADA_APP.llamando
       ? { id: f.id, de: f.de_rol === 'comprador' ? ('cliente' as const) : ('conductor' as const) }
       : null;
-  return { disponible, entrante, telefonoOtro: null, numerosVisibles: false };
+  const numerosVisibles =
+    yo === ctx.compradorId &&
+    Boolean(
+      (
+        await db
+          .prepare('SELECT destinatario_telefono AS t FROM envios WHERE id = ?')
+          .bind(ctx.envioId)
+          .first<{ t: string | null }>()
+      )?.t?.trim(),
+    );
+  return { disponible, entrante, telefonoOtro: null, numerosVisibles };
 }
 
 /** La ficha completa del paquete para su comprador. */

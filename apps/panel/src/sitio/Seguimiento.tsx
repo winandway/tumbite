@@ -49,7 +49,7 @@ const T = {
     privado: 'Por tu privacidad, aquí no mostramos direcciones ni nombres.',
     appTitulo: 'Sigue tu paquete con la app Divoox',
     appTexto:
-      'Entra con el celular al que te enviaron el paquete y lo verás completo: la foto, cada etapa del recorrido, el conductor en el mapa cuando ya viene, y mensajes y llamadas con él sin compartir tu número. También confirmas el punto exacto donde lo recibes.',
+      'Entra con el celular al que te enviaron el paquete y lo verás completo: la foto, cada etapa del recorrido, el conductor en el mapa cuando ya viene, y mensajes y llamadas con él por la app. También confirmas el punto exacto donde lo recibes.',
     appBoton: 'Descarga Divoox en Google Play',
     llegada: 'Llegada estimada',
     proxima: 'Eres la próxima parada.',
@@ -92,7 +92,7 @@ const T = {
     privado: 'For your privacy, we don’t show addresses or names here.',
     appTitulo: 'Follow your package with the Divoox app',
     appTexto:
-      'Sign in with the phone number the package was sent to and see it all: the photo, every step of the journey, the driver on the map when they’re on the way, and messages and calls with them without sharing your number. You also confirm the exact spot where you receive it.',
+      'Sign in with the phone number the package was sent to and see it all: the photo, every step of the journey, the driver on the map when they’re on the way, and messages and calls with them through the app. You also confirm the exact spot where you receive it.',
     appBoton: 'Get Divoox on Google Play',
     llegada: 'Estimated arrival',
     proxima: 'You’re the next stop.',

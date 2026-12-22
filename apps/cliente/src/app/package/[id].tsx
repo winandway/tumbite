@@ -63,7 +63,7 @@ const T = {
     yaSalio: 'Ya va en camino: la ubicación ya no se cambia.',
     guardado: 'Listo: el conductor llega a ese punto.',
     contacto: 'Habla con tu conductor',
-    contactoAyuda: 'Escríbele o llámalo por la app, sin compartir tu número.',
+    contactoAyuda: 'Escríbele o llámalo por la app.',
     chatTitulo: 'Mensajes con tu conductor',
     chatCerrado: 'El chat se cierra cuando el paquete se entrega.',
     otros: (n: number) =>
@@ -103,7 +103,7 @@ const T = {
     yaSalio: 'It’s on its way: the location can no longer change.',
     guardado: 'Done: the driver will come to that spot.',
     contacto: 'Talk to your driver',
-    contactoAyuda: 'Message or call through the app, without sharing your number.',
+    contactoAyuda: 'Message or call them through the app.',
     chatTitulo: 'Messages with your driver',
     chatCerrado: 'The chat closes once the package is delivered.',
     otros: (n: number) =>
