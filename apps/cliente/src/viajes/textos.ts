@@ -245,7 +245,7 @@ export const TEXTOS_MOTO = {
     avisoEnviado: 'Listo, le avisamos a tu conductor.',
     // C-VIAJE-SIN-PIN (21 dic 2026): sin código, el pasajero avisa si el viaje empezó sin él.
     noAbordoTitulo: '¿Tu viaje empezó y no vas en el vehículo?',
-    noAbordoAyuda: 'Avísanos y revisamos este viaje de inmediato.',
+    noAbordoAyuda: 'Avísanos: tu conductor recibe el aviso y nuestro equipo revisa este viaje.',
     noAbordoBoton: 'No estoy en el vehículo',
     noAbordoConfirmar: {
       pregunta: '¿Confirmas que no vas en el vehículo? Avisaremos al equipo de soporte.',
@@ -547,7 +547,7 @@ export const TEXTOS_MOTO = {
     avisoEnviado: 'Done, we let your driver know.',
     // C-VIAJE-SIN-PIN (21 dic 2026).
     noAbordoTitulo: 'Did your ride start without you?',
-    noAbordoAyuda: 'Let us know and we’ll review this ride right away.',
+    noAbordoAyuda: 'Let us know: your driver gets the alert and our team reviews this ride.',
     noAbordoBoton: 'I’m not in the vehicle',
     noAbordoConfirmar: {
       pregunta: 'Confirm you’re not in the vehicle? We’ll notify Divoox Support.',

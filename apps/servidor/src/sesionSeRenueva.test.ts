@@ -4,8 +4,9 @@ import { sha256 } from './cripto';
 
 /**
  * C-SESION-SE-RENUEVA (18 nov 2026): la sesión de clientes, conductores y restaurantes no vence
- * mientras se usa (30 días desde el último uso, una escritura al día como mucho, tope de 180 días
- * desde que se abrió, rescate de las vencidas hace menos de 7 días). El equipo interno no se alarga.
+ * mientras se usa (30 días desde el último uso, una escritura al día como mucho, rescate de las
+ * vencidas hace menos de 60 días y, desde C-SESION-SOBREVIVE-ACTUALIZACION, sin tope mientras se use).
+ * El equipo interno no se alarga.
  * Lo que cierra una sesión (salir, cambio de clave, suspensión) sigue cerrándola al instante.
  */
 
@@ -143,27 +144,29 @@ describe('C-SESION-SE-RENUEVA', () => {
     expect((await perfil(m, a.token)).estado).toBe(401);
   });
 
-  it('rescata la sesión vencida hace menos de 7 días; la de más, no', async () => {
+  it('C-SESION-SOBREVIVE-ACTUALIZACION: quien no abrió la app en dos meses sigue con su sesión; a los tres, no', async () => {
     const m = mundo();
     const r = await m.cuenta('repartidor');
-    await fijar(m, r.token, '-3 days', '-33 days');
+    // Último uso hace 85 días: venció hace 55 (30 de vida + 55): se rescata y se renueva.
+    await fijar(m, r.token, '-55 days', '-85 days');
     expect((await perfil(m, r.token)).estado).toBe(200);
     expect((await fila(m, r.token))!.horas).toBe(30 * 24);
+    // Sin abrir la app en más de tres meses (vencida hace 61 días): hay que volver a entrar.
     const viejo = await m.cuenta('repartidor');
-    await fijar(m, viejo.token, '-8 days', '-38 days');
+    await fijar(m, viejo.token, '-61 days', '-91 days');
     expect((await perfil(m, viejo.token)).estado).toBe(401);
   });
 
-  it('tope absoluto: 180 días desde que se abrió, aunque se use', async () => {
+  it('C-SESION-SOBREVIVE-ACTUALIZACION: sin tope mientras se usa (antes la cerraba a los 180 días)', async () => {
     const m = mundo();
     const r = await m.cuenta('repartidor');
-    // Abierta hace 179 días: se renueva solo hasta el día 180.
-    await fijar(m, r.token, '+12 hours', '-179 days');
+    // Abierta hace 200 días y usada ayer: sigue y se renueva 30 días más, como en Uber o DoorDash.
+    await fijar(m, r.token, '+12 hours', '-200 days');
     expect((await perfil(m, r.token)).estado).toBe(200);
-    expect((await fila(m, r.token))!.horas).toBe(24);
-    // Abierta hace 181 días y vencida ayer: no se rescata.
-    await fijar(m, r.token, '-1 day', '-181 days');
-    expect((await perfil(m, r.token)).estado).toBe(401);
+    expect((await fila(m, r.token))!.horas).toBe(30 * 24);
+    // Abierta hace un año y vencida ayer: se rescata igual.
+    await fijar(m, r.token, '-1 day', '-365 days');
+    expect((await perfil(m, r.token)).estado).toBe(200);
   });
 
   it('salir, cambiar la clave y la suspensión siguen cerrando la sesión al instante', async () => {

@@ -154,9 +154,16 @@ export function appleAbreRuta(ruta: string): boolean {
   return reglasApple(app).some((r) => cumple(limpia, r) || cumple(conBarra, r));
 }
 
-/** El archivo apple-app-site-association (Universal Links de las tres apps). */
+/**
+ * El archivo apple-app-site-association (Universal Links de las tres apps). C-SESION-SOBREVIVE-
+ * ACTUALIZACION (21 dic 2026): con `webcredentials`, el llavero del iPhone guarda la clave de cada app
+ * como de divoox.com: la ofrece al entrar en la app y en la web, y sobrevive a reinstalar.
+ */
 export function asociacionApple() {
   return {
+    webcredentials: {
+      apps: ORDEN.map((app) => `${EQUIPO_APPLE}.${datosDe(app).paquete}`),
+    },
     applinks: {
       details: ORDEN.map((app) => ({
         appIDs: [`${EQUIPO_APPLE}.${datosDe(app).paquete}`],
@@ -168,10 +175,17 @@ export function asociacionApple() {
   };
 }
 
-/** El archivo assetlinks.json (App Links verificados de las tres apps). */
+/**
+ * El archivo assetlinks.json (App Links verificados de las tres apps). C-SESION-SOBREVIVE-
+ * ACTUALIZACION (21 dic 2026): `get_login_creds` deja que el Administrador de contraseñas de Google
+ * comparta la clave guardada entre divoox.com y la app (la rellena en las dos).
+ */
 export function asociacionAndroid() {
   return ORDEN.map((app) => ({
-    relation: ['delegate_permission/common.handle_all_urls'],
+    relation: [
+      'delegate_permission/common.handle_all_urls',
+      'delegate_permission/common.get_login_creds',
+    ],
     target: {
       namespace: 'android_app',
       package_name: datosDe(app).paquete,
@@ -200,7 +214,8 @@ export function filtrosAndroid(app: AppEnlace) {
 
 /** Los dominios asociados de iPhone (ios.associatedDomains) de una app. */
 export function dominiosApple(): string[] {
-  return DOMINIOS_ENLACES.map((d) => `applinks:${d}`);
+  // C-SESION-SOBREVIVE-ACTUALIZACION: las claves del llavero, como de divoox.com.
+  return DOMINIOS_ENLACES.flatMap((d) => [`applinks:${d}`, `webcredentials:${d}`]);
 }
 
 /**

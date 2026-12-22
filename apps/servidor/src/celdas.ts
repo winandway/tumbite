@@ -5,7 +5,7 @@ import { ErrorDatos } from './validar';
 import { TERRITORIOS_VE, type TerritorioVE, territorioDeRegion } from './territorios';
 import { celdasEnPausa, respuestaEnPausa, rutaSiempreAbierta } from './pausaEstados';
 import type { Env } from './env';
-import { COOKIE_SESION } from './sesion';
+import { COOKIE_SESION, DIAS_RESCATE_SESION } from './sesion';
 
 /**
  * C-BASE-POR-PAIS (9 dic 2026) — Venezuela y EE. UU. Ficha: docs/investigaciones-rea/2026-12-09-base-por-pais.md.
@@ -1495,9 +1495,15 @@ async function llevarLaCuenta(
   const destino = hacia ? baseDeCelda(env, hacia) : env.DB;
   if (!origen || !destino || !env.DB) return null;
   const id = await huellaDeToken(token);
+  // C-SESION-SOBREVIVE-ACTUALIZACION: la misma vigencia que al leer la sesión (consultaSesion): una
+  // sesión recién vencida que todavía se rescata también viaja (si no, la mudanza la sacaba).
   const fila = await origen
-    .prepare("SELECT usuario_id FROM sesiones WHERE id = ? AND expira_en > datetime('now')")
-    .bind(id)
+    .prepare(
+      `SELECT s.usuario_id FROM sesiones s JOIN usuarios u ON u.id = s.usuario_id
+        WHERE s.id = ? AND (s.expira_en > datetime('now')
+          OR (u.rol != 'admin' AND s.expira_en > datetime('now', ?)))`,
+    )
+    .bind(id, `-${DIAS_RESCATE_SESION} days`)
     .first<{ usuario_id: string }>();
   // Sin sesión aquí: la app responde 401 y, si vive en otra base, el reintento de abajo la encuentra.
   if (!fila) return null;

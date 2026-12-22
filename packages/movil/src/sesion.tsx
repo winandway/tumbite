@@ -8,6 +8,7 @@ import {
   useContext,
   useEffect,
   useMemo,
+  useRef,
   useState,
   type ReactNode,
 } from 'react';
@@ -29,6 +30,16 @@ import { URL_SERVIDOR } from './servidor';
 import { cierraPorSesionTerminada } from './sesionBorrado';
 import { almacenTelefono } from './almacen';
 import { llavero } from './llavero';
+import {
+  LLAVE_TOKEN,
+  borrarSesionGuardada,
+  guardarPersona,
+  guardarSesion,
+  leerSesionGuardada,
+  olvidarUltimoCorreo,
+  planDeArranque,
+  recordarUltimoCorreo,
+} from './sesionGuardada';
 import { idAparato, prepararAparato } from './aparato';
 import {
   darDeBajaAvisos,
@@ -38,8 +49,6 @@ import {
   usePanicoVisto,
 } from './avisos';
 import { LLAVE_MARCA, guardarLocal } from '@tumbite/compartido/src/avisosWeb';
-
-const LLAVE_TOKEN = 'tumbite.sesion';
 
 /** El token guardado en el teléfono (para tareas en segundo plano que corren sin la pantalla). */
 export async function leerTokenGuardado(): Promise<string | null> {
@@ -149,9 +158,9 @@ export function SesionProvider({
       cierreUnico((tokenUsado: string, motivo?: MotivoCierre) => {
         setLlaveVencida(tokenUsado);
         setMotivoDeCierre(motivo ?? null);
-        // La llave guardada se borra solo si es la que venció.
+        // La llave guardada (y su persona) se borra solo si es la que venció.
         void Promise.resolve(llavero.leer(LLAVE_TOKEN))
-          .then((g) => (g === tokenUsado ? llavero.borrar(LLAVE_TOKEN) : undefined))
+          .then((g) => (g === tokenUsado ? borrarSesionGuardada(llavero) : undefined))
           .catch(() => undefined);
       }),
     [],
@@ -182,33 +191,59 @@ export function SesionProvider({
     [token, idioma, roles, terminarSesion],
   );
 
+  // La llave con la que la app está abierta ahora (una confirmación que vuelve tarde, de una llave
+  // que ya no es la de ahora porque la persona salió o entró con otra cuenta, no toca nada).
+  const tokenActual = useRef<string | null>(null);
+  useEffect(() => {
+    tokenActual.current = token;
+  }, [token]);
+
   // Confirma con el servidor la sesión guardada, con tiempo máximo (C-SESION-CON-LIMITE). Antes no
   // había límite: si el servidor no contestaba, la app quedaba para siempre en la pantalla de carga.
+  // C-SESION-SOBREVIVE-ACTUALIZACION (21 dic 2026): con `abierta`, la app ya abrió con la sesión
+  // guardada (como Uber y DoorDash) y esto corre por detrás: si el servidor tarda o está ocupado
+  // (justo después de una actualización abren todos a la vez), la sesión sigue abierta; solo un
+  // «sesión terminada» la cierra.
   const confirmar = useCallback(
-    async (guardado: string) => {
+    async (guardado: string, abierta = false) => {
       const r = await confirmarSesionConReintentos(() =>
         crearApi({ base: URL_SERVIDOR, token: () => guardado }).yo(),
       );
+      // Mientras tanto la persona salió o entró con otra cuenta: esta respuesta ya no cuenta.
+      if (abierta && tokenActual.current !== guardado) return;
       if (r.estado === 'valida') {
         // Una sesión de otro papel (p. ej. un restaurante en la app del cliente) no se abre.
         if (!roles.includes(r.usuario.rol)) {
-          await llavero.borrar(LLAVE_TOKEN);
+          await borrarSesionGuardada(llavero);
           setSinConfirmar(null);
+          if (abierta) {
+            setToken(null);
+            setUsuario(null);
+          }
           return;
         }
         setToken(guardado);
         setUsuario(r.usuario);
         setSinConfirmar(null);
+        await guardarPersona(llavero, r.usuario);
       } else if (r.estado === 'invalida') {
         // El servidor la rechazó: se borra y se pide entrar (antes se quedaba guardada).
         // C-SESION-OTRO-TELEFONO (16 dic 2026): y la pantalla de entrar dice por qué. Antes, si la
         // sesión se cerraba con la app cerrada (p. ej. el conductor entró en otro teléfono), al
         // abrirla solo se veía «Entrar», sin ninguna explicación.
         console.warn('sesión: el servidor ya no la acepta', r.motivo ?? 'sin motivo');
-        await llavero.borrar(LLAVE_TOKEN);
+        await borrarSesionGuardada(llavero);
         setMotivoDeCierre(r.motivo ?? null);
         setSesionTerminada(true);
         setSinConfirmar(null);
+        if (abierta) {
+          setToken(null);
+          setUsuario(null);
+        }
+      } else if (abierta) {
+        // Abierta con lo guardado: sigue abierta. Las pantallas reintentan solas lo suyo y un
+        // «sesión terminada» de cualquier petición la cierra (C-SESION-TERMINADA).
+        console.warn('sesión: no se pudo confirmar por ahora; sigue abierta', r.motivo);
       } else {
         console.warn('sesión: no se pudo confirmar', r.motivo);
         setSinConfirmar(r.motivo);
@@ -229,22 +264,34 @@ export function SesionProvider({
       try {
         const i = await almacenTelefono.leer(LLAVE_IDIOMA);
         if (esIdioma(i)) setIdioma(i);
-        const guardado = await llavero.leer(LLAVE_TOKEN);
-        if (guardado) await confirmar(guardado);
+        // C-SESION-SOBREVIVE-ACTUALIZACION: con la persona guardada, la app abre ya y confirma por
+        // detrás; sin ella (la guardó una versión anterior), confirma primero, como antes.
+        const plan = planDeArranque(await leerSesionGuardada(llavero), roles);
+        if (plan.tipo === 'abrir') {
+          tokenActual.current = plan.token;
+          setToken(plan.token);
+          setUsuario(plan.usuario);
+          setCargando(false);
+          void confirmar(plan.token, true).catch((e: unknown) =>
+            console.warn('sesión: confirmación por detrás', e),
+          );
+        } else if (plan.tipo === 'confirmar') await confirmar(plan.token);
       } catch (e) {
         console.error('sesión: no se pudo arrancar; se muestra la pantalla de entrar', e);
       } finally {
         setCargando(false);
       }
     })();
+    // Solo al abrir la app: los papeles permitidos de cada app no cambian.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [confirmar]);
 
   const reintentarSesion = useCallback(
     async (silencioso = false) => {
       if (!silencioso) setCargando(true);
       try {
-        const guardado = await llavero.leer(LLAVE_TOKEN);
-        if (guardado) await confirmar(guardado);
+        const guardada = await leerSesionGuardada(llavero);
+        if (guardada) await confirmar(guardada.token);
         else setSinConfirmar(null);
       } finally {
         if (!silencioso) setCargando(false);
@@ -261,8 +308,12 @@ export function SesionProvider({
     setMotivoDeCierre(null);
     // C-AVISOS-WEB: sesión nueva = la suscripción del navegador se vuelve a mandar con ella.
     if (Platform.OS === 'web') guardarLocal(LLAVE_MARCA, null);
+    tokenActual.current = t;
     setToken(t);
-    await llavero.guardar(LLAVE_TOKEN, t);
+    // C-SESION-SOBREVIVE-ACTUALIZACION: la llave con su persona (la próxima vez abre al instante) y
+    // el correo, por si algún día hay que volver a entrar.
+    await guardarSesion(llavero, t, u);
+    void recordarUltimoCorreo(almacenTelefono, u.correo);
     setUsuario(u);
   }, []);
 
@@ -274,13 +325,17 @@ export function SesionProvider({
       console.warn('salir: el servidor no respondió, se sale igual', e);
     }
     const id = usuario?.id;
+    // Una confirmación que vuelva tarde ya no abre esta sesión.
+    tokenActual.current = null;
     setToken(null);
-    await llavero.borrar(LLAVE_TOKEN);
+    await borrarSesionGuardada(llavero);
+    // Al borrar la cuenta, el teléfono también olvida su correo (al salir, lo conserva).
+    if (borrandoLaCuenta) await olvidarUltimoCorreo(almacenTelefono);
     if (id) await borrarBorradoresDe(almacenTelefono, id);
     setUsuario(null);
     // La cuenta borrada ya salió: la próxima sesión vuelve a cerrarse sola si vence.
     setBorrandoLaCuenta(false);
-  }, [api, usuario]);
+  }, [api, usuario, borrandoLaCuenta]);
 
   // C-PERMISOS-EXPLICADOS (31 oct 2026, como DoorDash): con `explicarPermisos`, la ventana del
   // sistema para los avisos sale después de la pantalla que explica para qué son.

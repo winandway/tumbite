@@ -238,7 +238,7 @@ import { entornoDe } from '../entorno';
 import { nuevoId } from '../cripto';
 import { guardarError } from '../errores';
 import { avanzarPrueba, crearPedidoPrueba, esPedidoPrueba, pedidosPrueba } from '../pedidoPrueba';
-import { type Ctx, type Variables, base, exigir } from '../sesion';
+import { DIAS_RESCATE_SESION, type Ctx, type Variables, base, exigir } from '../sesion';
 import { ErrorDatos, leerCuerpo } from '../validar';
 import { quitarPruebaConReales } from '../pruebaSinReales';
 import { CODIGO_VIAJE_NO_ES_TUYO } from '../unViajeUnConductor';
@@ -4939,9 +4939,11 @@ export const TAREAS_RELOJ: readonly TareaReloj[] = [
     correr: async (_env, db) => {
       const r = await db
         .prepare(
-          // C-SESION-SE-RENUEVA: se guardan 8 días después de vencer (las de menos de 7 se rescatan).
-          "DELETE FROM sesiones WHERE rowid IN (SELECT rowid FROM sesiones WHERE expira_en < datetime('now', '-8 days') LIMIT 500)",
+          // C-SESION-SE-RENUEVA y C-SESION-SOBREVIVE-ACTUALIZACION: se guardan un día más de lo que
+          // se rescatan (las vencidas hace menos de DIAS_RESCATE_SESION días todavía abren).
+          "DELETE FROM sesiones WHERE rowid IN (SELECT rowid FROM sesiones WHERE expira_en < datetime('now', ?) LIMIT 500)",
         )
+        .bind(`-${DIAS_RESCATE_SESION + 1} days`)
         .run();
       // C-SESION-OTRO-TELEFONO: el motivo de una sesión cerrada se guarda 30 días.
       const m = await db

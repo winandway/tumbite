@@ -292,6 +292,9 @@ export function CampoClave({
           autoCapitalize="none"
           autoComplete={nueva ? 'new-password' : 'current-password'}
           textContentType={nueva ? 'newPassword' : 'password'}
+          // C-SESION-SOBREVIVE-ACTUALIZACION: el teléfono guarda y rellena la clave.
+          importantForAutofill="yes"
+          autoCorrect={false}
           accessibilityLabel={etiqueta}
           style={[e.input, { paddingRight: 52 }, error ? e.inputError : null]}
         />
