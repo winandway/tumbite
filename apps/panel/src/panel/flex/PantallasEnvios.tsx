@@ -19,6 +19,14 @@ import { ir } from '../../ruta';
 import { CampoDireccion } from '../../sitio/CampoDireccion';
 import { RetiroEnPunto } from './RetiroEnPunto';
 import { marcarEtiquetasImpresas } from './primerosPasos';
+import {
+  type EtiquetaLote,
+  type FiltroLote,
+  bajarPdf,
+  logoEtiqueta,
+  pdfEtiquetas,
+  traerEtiquetasLote,
+} from './pdfEtiquetas';
 import { Campo } from '../CampoClave';
 import { MenuTresPuntos } from '../MenuTresPuntos';
 import { crear, pedir } from '../api';
@@ -1335,9 +1343,17 @@ export function Importar({ ctx }: { ctx: Contexto }) {
             </p>
           )}
           {imp.estado === 'terminada' && (
-            <p className="insignia insignia-aprobado">
-              {t.importacionTerminada}: {imp.procesadas} {t.creadas}
-            </p>
+            <>
+              <p className="insignia insignia-aprobado">
+                {t.importacionTerminada}: {imp.procesadas} {t.creadas}
+              </p>
+              {/* C-FLEX-ETIQUETA-TERMICA: las etiquetas de toda la importación, de un toque. */}
+              <p>
+                <Enlace a={`${ctx.raiz}/labels?importacion=${imp.id}`} className="boton">
+                  {t.etiquetasImportacion}
+                </Enlace>
+              </p>
+            </>
           )}
         </div>
       )}
@@ -1349,6 +1365,14 @@ export function Importar({ ctx }: { ctx: Contexto }) {
               <li key={h.id}>
                 {h.nombreArchivo || 'CSV'} · {t.estadosImportacion[h.estado] ?? h.estado} ·{' '}
                 {h.procesadas}/{h.validas} · {fechaHoraLocal(h.creadoEn ?? '', ctx.idioma)}
+                {h.procesadas > 0 && (
+                  <>
+                    {' · '}
+                    <Enlace a={`${ctx.raiz}/labels?importacion=${h.id}`}>
+                      {t.etiquetasImportacion}
+                    </Enlace>
+                  </>
+                )}
               </li>
             ))}
           </ul>
@@ -1532,10 +1556,140 @@ export function Etiqueta({
   );
 }
 
-export function Etiquetas({ ctx }: { ctx: Contexto }) {
+/** El filtro del lote que llega en la dirección (?importacion, ?lote o ?manifiesto), o null. */
+function filtroDeLaDireccion(p: URLSearchParams | null): FiltroLote | null {
+  const importacion = p?.get('importacion');
+  if (importacion) return { importacion };
+  const lote = p?.get('lote');
+  if (lote) return { lote };
+  const manifiesto = p?.get('manifiesto');
+  if (manifiesto) return { manifiesto };
+  return null;
+}
+
+/**
+ * C-FLEX-ETIQUETA-TERMICA: el botón que arma y baja el PDF de 4 × 6 pulgadas (una etiqueta por
+ * página), con su barra de progreso. No usa la ventana de impresión del navegador.
+ */
+function BotonPdfTermico({
+  ctx,
+  etiquetas,
+  nombre,
+}: {
+  ctx: Contexto;
+  etiquetas: EtiquetaLote[];
+  nombre: string;
+}) {
   const { t, empresa } = ctx;
+  const [armadas, setArmadas] = useState<number | null>(null);
+  const [error, setError] = useState('');
+  async function bajar() {
+    setError('');
+    setArmadas(0);
+    try {
+      const bytes = await pdfEtiquetas(etiquetas, {
+        logo: await logoEtiqueta(),
+        alAvanzar: setArmadas,
+      });
+      bajarPdf(bytes, nombre);
+      marcarEtiquetasImpresas(empresa.id);
+    } catch (x) {
+      setError(mensajeDe(x));
+    } finally {
+      setArmadas(null);
+    }
+  }
+  return (
+    <>
+      <button
+        type="button"
+        className="boton"
+        disabled={!etiquetas.length || armadas !== null}
+        onClick={() => void bajar()}
+        data-testid="pdf-termico"
+      >
+        {armadas !== null
+          ? t.armandoPdf(armadas, etiquetas.length)
+          : t.pdfTermico(etiquetas.length)}
+      </button>
+      {armadas !== null && (
+        <progress className="flex-progreso" max={etiquetas.length || 1} value={armadas} />
+      )}
+      <Error_ error={error} />
+    </>
+  );
+}
+
+/** Las etiquetas de una importación, un lote o un manifiesto enteros: miles, en un solo PDF. */
+function EtiquetasDelLote({ ctx, filtro }: { ctx: Contexto; filtro: FiltroLote }) {
+  const { t, empresa } = ctx;
+  const [etiquetas, setEtiquetas] = useState<EtiquetaLote[] | null>(null);
+  const [traidas, setTraidas] = useState(0);
+  const [error, setError] = useState('');
+  const clave = JSON.stringify(filtro);
+  useEffect(() => {
+    let vivo = true;
+    traerEtiquetasLote(BASE_FLEX, empresa.id, JSON.parse(clave) as FiltroLote, (n) => {
+      if (vivo) setTraidas(n);
+    })
+      .then((e) => {
+        if (vivo) setEtiquetas(e);
+      })
+      .catch((x: unknown) => setError(mensajeDe(x)));
+    return () => {
+      vivo = false;
+    };
+  }, [clave, empresa.id]);
+  const nombre = `divoox-etiquetas-${new Date().toISOString().slice(0, 10)}.pdf`;
+  return (
+    <section className="super flex-etiquetas" data-testid="etiquetas-lote">
+      <header className="flex-encabezado">
+        <div>
+          <h1>{t.etiquetasDelLote}</h1>
+          <p className="pista">{t.pdfTermicoAyuda}</p>
+        </div>
+        <div className="flex-encabezado-botones">
+          {etiquetas && <BotonPdfTermico ctx={ctx} etiquetas={etiquetas} nombre={nombre} />}
+        </div>
+      </header>
+      <Error_ error={error} />
+      {!etiquetas && !error && <p>{t.trayendoEtiquetas(traidas)}</p>}
+      {etiquetas && etiquetas.length === 0 && <p className="pista">{t.sinSeleccion}</p>}
+      {etiquetas && etiquetas.length > 0 && (
+        <>
+          <p className="pista">{t.primerasEtiquetas}</p>
+          <div className="flex-hoja-etiquetas">
+            {etiquetas.slice(0, 3).map((e) => (
+              <Etiqueta
+                key={e.paqueteId}
+                d={{ ...e, instrucciones: e.instrucciones ?? '', ruta: null }}
+                t={t}
+                compacta
+              />
+            ))}
+          </div>
+        </>
+      )}
+    </section>
+  );
+}
+
+export function Etiquetas({ ctx }: { ctx: Contexto }) {
   const parametros =
     typeof window !== 'undefined' ? new URLSearchParams(window.location.search) : null;
+  const filtro = filtroDeLaDireccion(parametros);
+  if (filtro) return <EtiquetasDelLote ctx={ctx} filtro={filtro} />;
+  return <EtiquetasElegidas ctx={ctx} parametros={parametros} />;
+}
+
+function EtiquetasElegidas({
+  ctx,
+  parametros,
+}: {
+  ctx: Contexto;
+  parametros: URLSearchParams | null;
+}) {
+  const { t, empresa } = ctx;
   const idsIniciales = [
     ...(parametros?.get('paquete') ? [parametros.get('paquete') as string] : []),
     ...(parametros?.get('paquetes')?.split(',').filter(Boolean) ?? []),
@@ -1613,9 +1767,16 @@ export function Etiquetas({ ctx }: { ctx: Contexto }) {
           <button type="button" className="boton" disabled={!etiquetas.length} onClick={imprimir}>
             {t.imprimir}
           </button>
+          <BotonPdfTermico
+            ctx={ctx}
+            etiquetas={etiquetas}
+            nombre={`divoox-etiquetas-${new Date().toISOString().slice(0, 10)}.pdf`}
+          />
         </div>
       </header>
-      <p className="pista flex-no-imprimir">{t.pdfAyuda}</p>
+      <p className="pista flex-no-imprimir">
+        {t.pdfAyuda} {t.pdfTermicoAyuda}
+      </p>
       <Error_ error={error} />
       <div className="flex-no-imprimir">
         <button

@@ -463,6 +463,19 @@ export const TEXTOS_FLEX = {
     noAgregados: 'no se agregaron: ya salieron del centro o están en otra etapa.',
     etiquetasImpresion: 'Etiquetas para impresión',
     pdfAyuda: 'En la ventana de impresión, elige «Guardar como PDF» como destino.',
+    // C-FLEX-ETIQUETA-TERMICA: el PDF de 4 × 6 pulgadas, una etiqueta por página.
+    pdfTermico: (n: number) =>
+      n === 1
+        ? 'PDF térmico 4×6 · 1 etiqueta'
+        : `PDF térmico 4×6 · ${n.toLocaleString('es')} etiquetas`,
+    pdfTermicoAyuda:
+      'Una etiqueta por página de 4 × 6 pulgadas (100 × 150 mm), para impresoras térmicas. Los títulos van en español y en inglés.',
+    armandoPdf: (n: number, total: number) =>
+      `Armando el PDF: ${n.toLocaleString('es')} de ${total.toLocaleString('es')}`,
+    trayendoEtiquetas: (n: number) => `Trayendo etiquetas: ${n.toLocaleString('es')}`,
+    etiquetasDelLote: 'Etiquetas del lote',
+    primerasEtiquetas: 'Así se ven las primeras:',
+    etiquetasImportacion: 'Etiquetas de esta importación (PDF 4×6)',
     elegirPaquetes: 'Elegir paquetes',
     sinSeleccion: 'Elige al menos un paquete para ver su etiqueta.',
     paqueteN: 'Paquete',
@@ -921,6 +934,16 @@ export const TEXTOS_FLEX = {
     noAgregados: 'were not added: they already left the hub or are at another stage.',
     etiquetasImpresion: 'Labels for printing',
     pdfAyuda: 'In the print window, choose “Save as PDF” as the destination.',
+    pdfTermico: (n: number) =>
+      n === 1 ? '4×6 thermal PDF · 1 label' : `4×6 thermal PDF · ${n.toLocaleString('en')} labels`,
+    pdfTermicoAyuda:
+      'One label per 4 × 6 in page (100 × 150 mm), for thermal printers. Captions are in Spanish and English.',
+    armandoPdf: (n: number, total: number) =>
+      `Building the PDF: ${n.toLocaleString('en')} of ${total.toLocaleString('en')}`,
+    trayendoEtiquetas: (n: number) => `Loading labels: ${n.toLocaleString('en')}`,
+    etiquetasDelLote: 'Batch labels',
+    primerasEtiquetas: 'Here’s how the first ones look:',
+    etiquetasImportacion: 'Labels for this import (4×6 PDF)',
     elegirPaquetes: 'Choose packages',
     sinSeleccion: 'Choose at least one package to see its label.',
     paqueteN: 'Package',
