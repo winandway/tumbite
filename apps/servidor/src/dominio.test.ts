@@ -63,6 +63,44 @@ describe('dirección principal divoox.com (C-DOMINIO-DIVOOX)', () => {
     expect(saltar('staging.tumbite.com')).toBeNull();
     expect(saltar('localhost')).toBeNull();
   });
+  it('C-DOMINIO-DIVISIONES: flex.divoox.com abre Flex y manda lo demás a divoox.com', async () => {
+    const DB = crearBasePruebas();
+    const raiz = await app.request('https://flex.divoox.com/', {}, { DB });
+    expect(raiz.status).toBe(302);
+    expect(raiz.headers.get('location')).toBe('/flex');
+    const otra = await app.request('https://flex.divoox.com/es/app', {}, { DB });
+    expect(otra.headers.get('location')).toBe('https://divoox.com/es/app');
+    const panel = await app.request('https://flex.divoox.com/panel/business', {}, { DB });
+    expect(panel.status).not.toBe(302);
+    const api = await app.request('https://flex.divoox.com/datos/salud', {}, { DB });
+    expect([301, 302]).not.toContain(api.status);
+    // El salto del navegador hace lo mismo cuando la plataforma sirve la página sola.
+    const codigo = readFileSync(
+      join(__dirname, '..', '..', 'panel', 'public', 'dominio.js'),
+      'utf8',
+    );
+    const saltar = (pathname: string) => {
+      let destino: string | null = null;
+      const location = {
+        hostname: 'flex.divoox.com',
+        pathname,
+        search: '',
+        hash: '',
+        replace: (u: string) => (destino = u),
+      };
+      runInNewContext(codigo, { location });
+      return destino;
+    };
+    expect(saltar('/')).toBe('/flex');
+    expect(saltar('/es')).toBe('/es/flex');
+    expect(saltar('/flex')).toBeNull();
+    expect(saltar('/es/panel/business/abc')).toBeNull();
+    expect(saltar('/track/DVXABCDEFGHJK')).toBeNull();
+    expect(saltar('/deliver/abc')).toBeNull();
+    expect(saltar('/docs/flex-getting-started')).toBe(
+      'https://divoox.com/docs/flex-getting-started',
+    );
+  });
   it('la etiqueta canónica que pone el servidor dice divoox.com', () => {
     expect(urlCanonica('/')).toBe('https://divoox.com/');
     expect(urlCanonica('/es/privacy')).toBe('https://divoox.com/es/privacy');

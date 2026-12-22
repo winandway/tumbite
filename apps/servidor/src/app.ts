@@ -34,6 +34,7 @@ import { cors } from 'hono/cors';
 import {
   CORREOS_SOPORTE,
   MARCA,
+  destinoEnDivision,
   direccionNueva,
   direccionRetirada,
   enlaceCortoDocs,
@@ -328,6 +329,10 @@ app.use('*', async (c, next) => {
   const url = new URL(c.req.url);
   const destino = redireccionDominio(url, c.req.method);
   if (destino) return c.redirect(destino, 301);
+  // C-DOMINIO-DIVISIONES: en flex.divoox.com la raíz lleva a la página de Flex y lo que no es de Flex
+  // pasa a divoox.com (302: el reparto de páginas por división todavía puede crecer).
+  const enDivision = destinoEnDivision(url, c.req.method);
+  if (enDivision) return c.redirect(enDivision, 302);
   await next();
   // C-TUMBITE-REDIRIGE: lo que sigue respondiendo en tumbite.com (la API, los avisos, la
   // verificación) no entra en Google: solo divoox.com se indexa.

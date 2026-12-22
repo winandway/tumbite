@@ -1,5 +1,38 @@
-import { type Idioma, enIdioma } from '@tumbite/compartido';
+import type { ReactNode } from 'react';
+import { type Idioma, enIdioma, enlaceDivision } from '@tumbite/compartido';
 import { Enlace } from '../Enlace';
+import { conIdioma, enEspanol } from '../rutaIdioma';
+
+/**
+ * C-DOMINIO-DIVISIONES: Divoox Flex vive en flex.divoox.com. Desde divoox.com los botones llevan al
+ * subdominio (recarga la página: es otro sitio); en el subdominio, en pruebas o en la computadora,
+ * son enlaces internos de siempre.
+ */
+function EnlaceFlex({
+  a,
+  className,
+  children,
+}: {
+  a: string;
+  className: string;
+  children: ReactNode;
+}) {
+  const host = typeof window === 'undefined' ? '' : window.location.host;
+  const destino = enlaceDivision('flex', a, host);
+  if (destino === a)
+    return (
+      <Enlace a={a} className={className}>
+        {children}
+      </Enlace>
+    );
+  const es = typeof window !== 'undefined' && enEspanol(window.location.pathname);
+  const ruta = es ? conIdioma(a, 'es') : a;
+  return (
+    <a href={enlaceDivision('flex', ruta, host)} className={className}>
+      {children}
+    </a>
+  );
+}
 
 /**
  * Divoox Flex: la página pública del servicio de logística y entrega de última milla (pedido de
@@ -307,12 +340,12 @@ export function Flex({ idioma }: { idioma: Idioma }) {
       <h1>{t.titulo}</h1>
       <p className="ld-entrada">{t.intro}</p>
       <p className="fw-acciones">
-        <Enlace a="/panel/business" className="boton">
+        <EnlaceFlex a="/panel/business" className="boton">
           {t.crear}
-        </Enlace>
-        <Enlace a="/track" className="boton secundario">
+        </EnlaceFlex>
+        <EnlaceFlex a="/track" className="boton secundario">
           {t.rastrear}
-        </Enlace>
+        </EnlaceFlex>
       </p>
 
       <nav className="como-indice" aria-label={t.indice}>
@@ -422,9 +455,9 @@ export function Flex({ idioma }: { idioma: Idioma }) {
       <section className="como-seccion fw-final">
         <h2>{t.final.titulo}</h2>
         <p>{t.final.texto}</p>
-        <Enlace a="/panel/business" className="boton">
+        <EnlaceFlex a="/panel/business" className="boton">
           {t.crear}
-        </Enlace>
+        </EnlaceFlex>
       </section>
     </main>
   );

@@ -2,7 +2,7 @@
 
 Documento para integradores y para el equipo. Versión de la Fase 1 (27 oct 2026). La guía pública, sin detalles técnicos, está en Docs («Para emprendedores» → «Divoox Flex: la API para conectar tu sistema»).
 
-- Base: `https://divoox.com/datos/v1/flex` (pruebas: `https://staging.tumbite.com/datos/v1/flex`).
+- Base: `https://flex.divoox.com/datos/v1/flex` (también responde en `https://divoox.com/datos/v1/flex`; pruebas: `https://staging.tumbite.com/datos/v1/flex`).
 - Formato: JSON en UTF-8. Fechas en UTC con el formato `AAAA-MM-DD HH:MM:SS`.
 - Idioma de los mensajes: cabecera `x-idioma: en` (por defecto) o `x-idioma: es`.
 - Montos: en la Fase 1 no hay dinero en la API.
@@ -360,7 +360,7 @@ Pagos a conductores de Flex por la empresa (servicio logístico completo: solo e
 
 # Divoox Flex API · v1 (Phase 1) — technical reference (English)
 
-Base: `https://divoox.com/datos/v1/flex`. JSON, UTC dates. Messages in English by default (`x-idioma: es` for Spanish).
+Base: `https://flex.divoox.com/datos/v1/flex` (also answers at `https://divoox.com/datos/v1/flex`). JSON, UTC dates. Messages in English by default (`x-idioma: es` for Spanish).
 
 **Auth**: panel session (cookie or `Authorization: Bearer`) or integration key in `x-api-key` (created in the panel, shown once, scoped to its company; wrong company → `401`). Key permissions can only include `empresa.ver`, `centros.gestionar`, `envios.crear`, `envios.ver`, `paquetes.eventos`, `importar`, `lotes.gestionar`. Limits: 120 req/min per IP, 60 req/min per key (`429`).
 

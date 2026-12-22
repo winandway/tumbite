@@ -1,7 +1,7 @@
 import { correoSinErrata, ERRATA_CORREO } from '@tumbite/compartido';
 import { Hono } from 'hono';
 import { z } from 'zod';
-import { zCelular } from '@tumbite/compartido';
+import { zCelular, sitioDeDivision } from '@tumbite/compartido';
 import {
   PERMISOS_CLAVE_API,
   type PermisoFlex,
@@ -102,6 +102,8 @@ const esquemaClave = z.object({
 export const DIAS_INVITACION = 7;
 
 export const sitio = (env: Env) => (env.SITIO_URL ?? 'https://divoox.com').replace(/\/$/, '');
+/** C-DOMINIO-DIVISIONES: los enlaces de Divoox Flex van a flex.divoox.com en producción. */
+export const sitioFlex = (env: Env) => sitioDeDivision('flex', sitio(env));
 
 /** Solo una persona con sesión (nunca una clave de API) puede tocar miembros, claves y conductores. */
 export function soloPersona(actor: ActorFlex) {
@@ -404,7 +406,7 @@ flexEmpresas.post('/empresas/:id/invitaciones', async (c) => {
       .bind(id, actor.empresaId, d.correo, d.rol, await sha256(token), actor.actorId),
     sentenciaAuditoria(db, actor, 'invitacion.crear', id, { correo: d.correo, rol: d.rol }),
   ]);
-  const enlace = `${sitio(c.env)}/panel/business/invite/${token}`;
+  const enlace = `${sitioFlex(c.env)}/panel/business/invite/${token}`;
   const en = actor.idioma === 'en';
   const nombreEmpresa = empresa?.nombre ?? 'Divoox';
   const correo = await enviarCorreo(c.env, {
@@ -712,8 +714,7 @@ flexEmpresas.post('/empresas/:id/conductores/invitaciones', async (c) => {
       ),
     sentenciaAuditoria(db, actor, 'conductor.invitar', id, { vinculo: d.vinculo }),
   ]);
-  const sitio = (c.env.SITIO_URL ?? 'https://divoox.com').replace(/\/$/, '');
-  const enlace = `${sitio}/driver/join/${token}`;
+  const enlace = `${sitioFlex(c.env)}/driver/join/${token}`;
   const ingles = e?.pais === 'US';
   const texto = ingles
     ? `${e?.nombre ?? 'A company'} invited you to deliver with Divoox Driver. Install the app and sign in with this phone or email: ${enlace}`

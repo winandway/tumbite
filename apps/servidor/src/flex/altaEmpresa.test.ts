@@ -179,6 +179,15 @@ describe('Flex · el equipo crea la empresa de un tercero (C-FLEX-ALTA-POR-EQUIP
     ).toBe('vencida');
   });
 
+  it('C-DOMINIO-DIVISIONES: en producción el enlace del dueño abre en flex.divoox.com', async () => {
+    const m = mundo({ ...ENV, SITIO_URL: 'https://divoox.com' });
+    const admin = await m.cuenta('admin');
+    const r = await m.llamar('POST', ADMIN, alta('dueno@importadora.example.com'), admin.token);
+    expect(r.estado).toBe(201);
+    const c = correos.find((x) => x.para === 'dueno@importadora.example.com');
+    expect(c?.texto).toContain('https://flex.divoox.com/panel/business/owner/');
+  });
+
   it('reenviar la invitación vencida manda un enlace nuevo a la misma persona, sin escribir el correo', async () => {
     const m = mundo(ENV);
     const admin = await m.cuenta('admin');

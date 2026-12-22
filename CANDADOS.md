@@ -435,6 +435,7 @@ commit regenera este índice solo (C-CANDADOS-UN-ARCHIVO).
 - [C-DOCS](docs/candados/C-DOCS.md) · C-DOCS — Sección Docs (11 oct 2026)
 - [C-DOCUMENTO-SIN-REVERSO](docs/candados/C-DOCUMENTO-SIN-REVERSO.md) · C-DOCUMENTO-SIN-REVERSO · En Venezuela la cédula se fotografía solo por delante (emergencia, conductor real trabado, 23 nov 2026) — Venezuela
 - [C-DOCUMENTO-VENCIDO-CLARO](docs/candados/C-DOCUMENTO-VENCIDO-CLARO.md) · C-DOCUMENTO-VENCIDO-CLARO y C-VEHICULO-SIN-ENVIAR · Camila pide el documento vigente y recuerda enviar el vehículo (Richard, 25 nov 2026) — todos los países · servidor y panel
+- [C-DOMINIO-DIVISIONES](docs/candados/C-DOMINIO-DIVISIONES.md) · C-DOMINIO-DIVISIONES · Divoox Flex vive en su subdominio, flex.divoox.com, con una sola pieza que dice el dominio de cada división (21 dic 2026, Richard por Gerencia) — todos los países · servidor, panel de empresas, página pública de Flex, Docs y API
 - [C-DOMINIO-DIVOOX](docs/candados/C-DOMINIO-DIVOOX.md) · C-DOMINIO-DIVOOX: divoox.com es la dirección principal (23 oct 2026)
 - [C-DOMINIO-WEB-APPS](docs/candados/C-DOMINIO-WEB-APPS.md) · C-DOMINIO-WEB-APPS (27 oct 2026)
 - [C-DOS-BANDEJAS](docs/candados/C-DOS-BANDEJAS.md) · C-DOS-BANDEJAS · «Cuentas nuevas» y «Documentos por revisar» son dos bandejas aparte, cada una con su contador exacto, lo más nuevo arriba y una persona nunca en las dos (17 dic 2026, orden de Richard, víspera de la prueba piloto de Valencia) — todos los países · servidor y panel

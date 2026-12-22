@@ -13,7 +13,7 @@ import {
   esquemaCentro,
   esquemaEmpresa,
   filaEmpresa,
-  sitio,
+  sitioFlex,
   soloPersona,
 } from './empresas';
 
@@ -106,7 +106,7 @@ async function mandarInvitacionDueno(
     motivo: 'alta' | 'traspaso';
   },
 ) {
-  const enlace = `${sitio(env)}/panel/business/owner/${p.token}`;
+  const enlace = `${sitioFlex(env)}/panel/business/owner/${p.token}`;
   const en = p.idioma === 'en';
   const saludo = p.nombre.split(/\s+/)[0] ?? '';
   const asunto = en
