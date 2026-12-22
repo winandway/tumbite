@@ -71,3 +71,7 @@ Las reglas globales de Richard aplican; estas se suman.
 
 `npm run verify` = typecheck + lint + pruebas con cobertura + build + audit. El pre-push lo exige.
 La auditoría de seguridad cubre servidor, panel y compartido; los avisos de las herramientas de compilación de Expo están anotados en `CANDADOS.md` (deuda vigilada).
+
+## Verificar el acceso antes de compartir
+
+Antes de enviar o preparar para reenvío un enlace o mensaje sobre una función, comprobar en producción que la cuenta destinataria puede usarla en su zona y con su cargo real. Una página que carga o una prueba simulada no demuestra el acceso de esa persona. Si falta evidencia, informar el bloqueo a Richard sin entregar enlaces ni mensajes para reenviar. Fleet Partner y Gerente de Zona son cargos distintos.

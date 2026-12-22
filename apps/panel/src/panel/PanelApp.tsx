@@ -382,6 +382,7 @@ export function PanelApp({ ruta }: { ruta: string }) {
   const [baseAdmin, setBaseAdmin] = useState<string | null>(null);
   const [miFranquicia, setMiFranquicia] = useState<string | null>(null);
   // C-TABULADOR-SERVIDOR: el Gerente de Zona ve «Tabulador de mi zona» (solo si es Gerente hoy).
+  const [conTabulador, setConTabulador] = useState(false);
   const [esGerenteZona, setEsGerenteZona] = useState(false);
   // C-SOCIO-FLOTA: el Socio de Flota ve «Mi flota» (solo si su cuenta está unida a una flota).
   const [esSocioFlota, setEsSocioFlota] = useState(false);
@@ -402,9 +403,15 @@ export function PanelApp({ ruta }: { ruta: string }) {
         .then((r) => setMiFranquicia(r.ruta ? `/panel/${r.ruta}` : null))
         .catch(() => setMiFranquicia(null));
       if (usuario.rol !== 'restaurante')
-        void pedir<{ zonas: unknown[] }>('GET', '/datos/gerente-zona/tabulador')
-          .then((r) => setEsGerenteZona(r.zonas.length > 0))
-          .catch(() => setEsGerenteZona(false));
+        void pedir<{ zonas: { fleetPartner?: boolean }[] }>('GET', '/datos/gerente-zona/tabulador')
+          .then((r) => {
+            setConTabulador(r.zonas.length > 0);
+            setEsGerenteZona(r.zonas.some((z) => !z.fleetPartner));
+          })
+          .catch(() => {
+            setEsGerenteZona(false);
+            setConTabulador(false);
+          });
       if (usuario.rol !== 'restaurante')
         void pedir<{ socio: unknown }>('GET', '/datos/socio-flota/mi-flota')
           .then((r) => setEsSocioFlota(Boolean(r.socio)))
@@ -461,7 +468,7 @@ export function PanelApp({ ruta }: { ruta: string }) {
       ? filtrarMenu(gruposAdmin(t, idioma, raizAdmin, ruta, !enProduccion()), permisos.puedeVer)
       : esRestaurante
         ? gruposRestaurante(t, idioma, ruta, flotaDisponible, tipoComercio)
-        : gruposCuenta(t, idioma, ruta, miFranquicia, esGerenteZona, esSocioFlota);
+        : gruposCuenta(t, idioma, ruta, miFranquicia, esGerenteZona, esSocioFlota, conTabulador);
 
   // C-CAMPANA-SE-VACIA: la campana (lo que llegó y si ya lo vio, guardado por cuenta en el servidor).
   const [campanaCruda, setCampanaCruda] = useState<AvisoServidor[]>([]);
@@ -691,7 +698,7 @@ export function PanelApp({ ruta }: { ruta: string }) {
               a="/panel/fleet"
             />
           ) : null}
-          {esGerenteZona ? (
+          {conTabulador ? (
             <TarjetaMetrica
               icono="rides"
               etiqueta={t.tabuladorZona}

@@ -507,11 +507,12 @@ export function gruposCuenta(
   esGerenteZona = false,
   /** C-SOCIO-FLOTA: la persona es Socio de Flota. */
   esSocioFlota = false,
+  conTabulador = esGerenteZona,
 ): GrupoMenu[] {
   const items: ItemMenu[] = [
     { clave: 'inicio', texto: t.menuRest.inicio, a: '/panel', activo: ruta === '/panel' },
   ];
-  if (esGerenteZona)
+  if (conTabulador)
     items.push({
       clave: 'rides',
       texto: t.tabuladorZona,
