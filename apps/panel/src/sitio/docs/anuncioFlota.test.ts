@@ -1,6 +1,5 @@
-import { existsSync } from 'node:fs';
-import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { capturaExiste } from './capturasAlmacenPruebas';
 import { DOCS } from './guias';
 import {
   ANUNCIO_FLOTA_PUBLICADA,
@@ -13,7 +12,6 @@ import {
  * idiomas, cada captura en su idioma, sin nada interno ni «pronto», y entra en Docs exactamente cuando
  * sus capturas reales existen (ninguna guía sin capturas).
  */
-const PUBLICO = join(__dirname, '..', '..', '..', 'public');
 
 describe('C-ANUNCIO-FLOTA-PESADA: la guía pública', () => {
   it('está completa en español e inglés', () => {
@@ -59,6 +57,6 @@ describe('C-ANUNCIO-FLOTA-PESADA: la guía pública', () => {
   it('sus capturas reales siguen guardadas por si vuelve (ninguna guía sin capturas)', () => {
     for (const i of ['es', 'en'] as const)
       for (const c of GUIA_ANUNCIO_FLOTA[i].capturas ?? [])
-        expect(existsSync(join(PUBLICO, c.src)), c.src).toBe(true);
+        expect(capturaExiste(c.src), c.src).toBe(true);
   });
 });

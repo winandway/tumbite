@@ -1,7 +1,5 @@
-import { existsSync } from 'node:fs';
-import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { CAPTURAS_EN_ALMACEN } from './capturasAlmacenPruebas';
+import { capturaExiste } from './capturasAlmacenPruebas';
 import { DOCS } from './guias';
 import { AMBULANCIA_PUBLICADA, CAPTURAS_AMBULANCIA, GUIAS_AMBULANCIA } from './ambulancia';
 
@@ -11,7 +9,6 @@ import { AMBULANCIA_PUBLICADA, CAPTURAS_AMBULANCIA, GUIAS_AMBULANCIA } from './a
  * interno ni tarifas, y se publican en Docs exactamente cuando sus capturas reales existen (ninguna
  * guía sin capturas).
  */
-const PUBLICO = join(__dirname, '..', '..', '..', 'public');
 const PARTES = ['cliente', 'conductor'] as const;
 
 describe('C-AMBULANCIA: las guías públicas', () => {
@@ -55,9 +52,7 @@ describe('C-AMBULANCIA: las guías públicas', () => {
   it('se publican en Docs si y solo si sus capturas existen', () => {
     const existen = (['es', 'en'] as const).every((i) =>
       PARTES.every((p) =>
-        (GUIAS_AMBULANCIA[i][p].capturas ?? []).every(
-          (c) => existsSync(join(PUBLICO, c.src)) || CAPTURAS_EN_ALMACEN.has(c.src),
-        ),
+        (GUIAS_AMBULANCIA[i][p].capturas ?? []).every((c) => capturaExiste(c.src)),
       ),
     );
     expect(CAPTURAS_AMBULANCIA.length).toBeGreaterThan(0);
