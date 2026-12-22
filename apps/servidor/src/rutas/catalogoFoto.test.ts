@@ -37,6 +37,10 @@ async function preparar() {
     .bind(rid, dueno.id)
     .run();
   await r2.bucket.put(`fotos/${rid}/foto-1.webp`, WEBP);
+  // C-PERMISO-IA-COMERCIO: estas pruebas son de la lectura; el «sí» ya está dado.
+  await m.DB.prepare('INSERT INTO comercio_permiso_ia (restaurante_id, acepto) VALUES (?, 1)')
+    .bind(rid)
+    .run();
   const leer = (imagen: string, modo = 'uno') =>
     m.llamar('POST', '/datos/mi-restaurante/productos/leer-foto', { imagen, modo }, dueno.token);
   return { m, rid, leer };
