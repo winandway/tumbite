@@ -185,13 +185,16 @@ export type FichaKyc = {
     /** C-CARA-PARA-TRABAJAR: puede trabajar, pero sin saldo hoy no recibe estos servicios. */
     noRecibe?: string[];
     /** Lo que le falta para trabajar, en orden, con quién lo hace. Vacío si puede. */
-    faltan: { clave: ClavePaso; quien: Quien }[];
+    faltan: { reemplazo?: string; clave: ClavePaso; quien: Quien }[];
     enEspera: boolean;
     /**
      * C-KYC-UN-SOLO-LUGAR: puede trabajar DENTRO del plazo de papeles. Lo que le falta y cuándo vence:
      * la lista dice «Faltan papeles · quedan N días» y qué.
      */
-    plazo?: { venceEn: string | null; faltan: { clave: ClavePaso; quien: Quien }[] };
+    plazo?: {
+      venceEn: string | null;
+      faltan: { reemplazo?: string; clave: ClavePaso; quien: Quien }[];
+    };
     /**
      * C-GERENTE-ZONA: es Gerente de Zona. `faltan` solo trae identidad; con la identidad completa y sin
      * recibir viajes, `puede` es false y `faltan` vacío: el panel dice «Gerente de Zona» en vez de «Le falta».
@@ -352,7 +355,11 @@ export function faltanDeBarra(b: Activacion): FichaKyc['luz']['faltan'] {
         vehiculoNombrado = true;
         return true;
       })
-      .map((p) => ({ clave: p.clave, quien: p.quien }))
+      .map((p) => ({
+        clave: p.clave,
+        quien: p.quien,
+        ...(p.reemplazo ? { reemplazo: p.reemplazo } : {}),
+      }))
   );
 }
 
@@ -368,7 +375,11 @@ export function faltanEnPlazo(b: Activacion): FichaKyc['luz']['faltan'] {
       vehiculoNombrado = true;
       return true;
     })
-    .map((p) => ({ clave: p.clave, quien: p.quien }));
+    .map((p) => ({
+      clave: p.clave,
+      quien: p.quien,
+      ...(p.reemplazo ? { reemplazo: p.reemplazo } : {}),
+    }));
 }
 
 export function luzDeBarra(b: Activacion, venceEn: string | null = null): FichaKyc['luz'] {

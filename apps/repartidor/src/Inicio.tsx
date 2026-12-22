@@ -4895,7 +4895,7 @@ export function Inicio() {
 
   // C-SERVICIOS-CONECTADOS (pantallas 01 y 04 de DRIVER.md): arriba la tarjeta tinta con el radar,
   // el resumen de hoy y la lista de servicios al momento; debajo, Divoox Flex y el mapa de demanda.
-  // C-MODO-DESTINO (BRE-6): solo pedidos que lo acercan a su destino, dos veces al día. Va SOLO en
+  // C-MODO-DESTINO (BRE-6): solo pedidos que lo acercan a su destino, con límite diario por país. Va SOLO en
   // el inicio, como el «destino» de Uber Driver y DoorDash (robot, 18 nov: salía también en Perfil y
   // en Ganancias, porque iba dentro de `mensajes`). Con un pedido en curso no se muestra
   // (C-DESLIZAR-ENTREGA): como Uber, se elige entre pedidos.

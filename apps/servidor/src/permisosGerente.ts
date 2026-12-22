@@ -48,6 +48,8 @@ const alcanceDe = (f: Fila | undefined): AlcancePermiso =>
   f?.alcance === 'pais' ? 'pais' : 'zonas';
 
 /** ¿Lo tiene de verdad? Encendido, de su papel, construido y con el permiso del que depende. */
+const inicial = (clave: string) =>
+  ['ficha.estado', 'ficha.pago', 'ficha.corregir'].includes(clave) ? 1 : 0;
 function resolver(
   clave: string,
   s: Sujeto,
@@ -59,7 +61,7 @@ function resolver(
     return { activo: false, alcance: 'zonas' };
   if (clave === PERMISO_KYC) return { activo: kyc, alcance: 'zonas' };
   const f = filas.find((x) => x.permiso === clave);
-  if (!f || Number(f.activo) !== 1) return { activo: false, alcance: 'zonas' };
+  if (Number(f?.activo ?? inicial(clave)) !== 1) return { activo: false, alcance: 'zonas' };
   if (p.requiere) {
     const base = resolver(p.requiere, s, filas, kyc);
     // El que depende de otro usa el alcance de ese otro (el contacto, el de los registros).
@@ -200,7 +202,7 @@ export async function listarGerencia(db: D1Database): Promise<CiudadGerencia[]> 
       permisos[p.clave] =
         p.clave === PERMISO_KYC
           ? kyc
-          : Number(suyas.find((x) => x.permiso === p.clave)?.activo ?? 0) === 1;
+          : Number(suyas.find((x) => x.permiso === p.clave)?.activo ?? inicial(p.clave)) === 1;
       if (p.conAlcancePais) alcances[p.clave] = alcanceDe(suyas.find((x) => x.permiso === p.clave));
     }
     return { permisos, alcances };
@@ -344,7 +346,7 @@ export async function ponerPermisoGerente(
     return { activo: d.activo, alcance: 'zonas' as AlcancePermiso };
   }
   const f = (await filasDe(db, s)).find((x) => x.permiso === d.permiso);
-  const antes = { activo: Number(f?.activo ?? 0) === 1, alcance: alcanceDe(f) };
+  const antes = { activo: Number(f?.activo ?? inicial(d.permiso)) === 1, alcance: alcanceDe(f) };
   const alcance: AlcancePermiso = p.conAlcancePais ? (d.alcance ?? antes.alcance) : 'zonas';
   await db.batch(sentencias(db, actorId, s, panel, d.permiso, d.activo, alcance, antes));
   return { activo: d.activo, alcance };

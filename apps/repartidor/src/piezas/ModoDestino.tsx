@@ -14,14 +14,15 @@ import {
 
 /**
  * C-MODO-DESTINO (BRE-6, como «Driver Destinations» de Uber): el repartidor pone su destino (su
- * casa) y, hasta dos veces al día, solo recibe ofertas cuya entrega lo acerca. Se apaga solo al
+ * casa) y, con límite diario por país, solo recibe ofertas cuya entrega lo acerca. Se apaga solo al
  * llegar o con «Apagar». La dirección sale de la casilla con sugerencias (C-DIRECCION-SUGERENCIAS)
  * y lo escrito se guarda solo (borrador).
  */
 const T = {
   es: {
     titulo: 'Modo destino',
-    ayuda: 'Pon tu destino y solo te llegan pedidos que te acercan. Hasta dos veces al día.',
+    ayuda: (n: number) =>
+      `Recibe ofertas que te acerquen a tu destino. Límite diario: ${n}. Solo se descuenta un uso al aceptar el primer viaje o pedido de cada activación.`,
     campo: 'Tu destino',
     encender: 'Ir hacia allá',
     apagar: 'Apagar',
@@ -37,7 +38,8 @@ const T = {
   },
   en: {
     titulo: 'Destination mode',
-    ayuda: 'Set your destination and only get orders that take you closer. Up to twice a day.',
+    ayuda: (n: number) =>
+      `Get offers that take you closer to your destination. Daily limit: ${n}. Only the first trip or order you accept each time you turn it on counts.`,
     campo: 'Your destination',
     encender: 'Head there',
     apagar: 'Turn off',
@@ -54,6 +56,7 @@ type Destino = {
   direccion: string | null;
   motivo: string | null;
   usosRestantes: number;
+  limiteDiario: number;
 };
 
 export function ModoDestino({ cerca }: { cerca?: { lat: number; lng: number } | null }) {
@@ -143,7 +146,7 @@ export function ModoDestino({ cerca }: { cerca?: { lat: number; lng: number } | 
         </>
       ) : (
         <>
-          <Text style={{ color: '#666B73', fontSize: 12 }}>{t.ayuda}</Text>
+          <Text style={{ color: '#666B73', fontSize: 12 }}>{t.ayuda(estado.limiteDiario)}</Text>
           {estado.motivo === 'llegada' ? (
             <Text style={{ color: C.exito, fontWeight: '700' }}>{t.llegaste}</Text>
           ) : null}

@@ -4,3 +4,4 @@
 - El código se decide AL PEDIR el viaje (`viajes.pin_requerido`): el pasajero y el conductor ven lo mismo aunque cambie la hora en medio.
 - Servidor: `apps/servidor/src/rutas/ajustesViaje.ts` (rutas del equipo con registro en `auditoria_admin`). Panel: Superadmin → Moto · Viajes → «Interruptores por ciudad». Driver: sin código no pide el número; si la ciudad pide la selfie, al aceptar sale la tarjeta para tomarla.
 - **Prueba:** `ajustesViaje.test.ts` (rojo comprobado quitando las dos reglas).
+- **Ajuste del 21 dic 2026 (C-VIAJE-SIN-PIN):** el «código para empezar» ya no lo decide la ciudad: lo enciende el pasajero en su perfil (apagado por defecto). La columna `ajustes_viaje_zona.pin` se conserva y no decide nada; el panel solo muestra la selfie con casco.

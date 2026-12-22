@@ -3,6 +3,8 @@
 // (`node scripts/devex/novedades.mjs nueva novedad-AAAA-MM-DD-algo`). Las reglas del texto están en
 // apps/servidor/src/novedades/tipo.ts (C-AVISOS-GENERALES, C-NOVEDADES-UN-ARCHIVO).
 import type { NovedadConductores } from './novedades/tipo';
+import novedad_2026_12_21_viaje_sin_pin from './novedades/novedad-2026-12-21-viaje-sin-pin';
+import novedad_2026_12_21_sesion_y_clave from './novedades/novedad-2026-12-21-sesion-y-clave';
 import novedad_2026_12_18_trabaja_en_otro_estado from './novedades/novedad-2026-12-18-trabaja-en-otro-estado';
 import novedad_2026_12_18_prueba_timbre from './novedades/novedad-2026-12-18-prueba-timbre';
 import novedad_2026_12_17_viajes_cerca from './novedades/novedad-2026-12-17-viajes-cerca';
@@ -39,6 +41,8 @@ export type { NovedadConductores } from './novedades/tipo';
 
 // prettier-ignore
 export const NOVEDADES_CONDUCTORES: readonly NovedadConductores[] = [
+  novedad_2026_12_21_viaje_sin_pin,
+  novedad_2026_12_21_sesion_y_clave,
   novedad_2026_12_18_trabaja_en_otro_estado,
   novedad_2026_12_18_prueba_timbre,
   novedad_2026_12_17_viajes_cerca,

@@ -3,6 +3,16 @@
  * (candado C-INGLES-PRINCIPAL).
  */
 export const MENSAJES_EN_AGENTES: [string, string][] = [
+  // C-FICHA-ZONA
+  ['No encontramos al conductor en tu zona.', 'We couldn’t find this driver in your zone.'],
+  ['Sin permiso para consultar fichas.', 'You don’t have permission to view driver records.'],
+  ['Sin permiso para pedir correcciones.', 'You don’t have permission to request corrections.'],
+  ['Ya se pidió esa corrección.', 'This correction has already been requested.'],
+  [
+    'Solo se puede pedir corregir un documento en revisión.',
+    'You can only request a correction for a document under review.',
+  ],
+  ['Documento no disponible.', 'Document unavailable.'],
   // C-GERENTE-OPERACIONES (8 dic 2026).
   [
     'Solo el Gerente de Zona maneja su equipo de operaciones.',

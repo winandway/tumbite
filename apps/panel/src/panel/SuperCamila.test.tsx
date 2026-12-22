@@ -99,6 +99,28 @@ function servidor(extra: Record<string, unknown> = {}) {
     if (ruta.includes('/camila/hilos')) return json({ hilos: [] });
     if (ruta.endsWith('/camila/aprendizaje'))
       return json({
+        motor: {
+          modo: 'observacion',
+          fecha: '',
+          vueltas: 0,
+          procesando: 10,
+          conteos: {
+            tickets: { abiertos: 3, vencidos: 2, libres: 1 },
+            casos: { abiertos: 2, vencidos: 2 },
+            grupos: { ausencia: 1 },
+          },
+          datos: {
+            mensajes: 0,
+            humanas: 0,
+            usos: 0,
+            activas: 0,
+            confirmadas: 0,
+            fallidas: 0,
+            canales: [],
+            temas: [],
+            incidentes: [],
+          },
+        },
         propuestas: [
           {
             id: 'pro-1',
@@ -197,6 +219,9 @@ describe('C-CAMILA-BUZON: el buzón de Camila', () => {
     window.history.replaceState(null, '', '/panel/control-x/camila?view=aprendizaje');
     render(<SuperCamila idioma="es" />);
     const tarjeta = await screen.findByTestId('camila-propuesta-pro-1');
+    expect(screen.getByText('Camila 2.0 · Observación')).toBeTruthy();
+    expect(screen.getByRole('option', { name: 'Activo' })).toBeDisabled();
+    expect(screen.getByRole('option', { name: 'Piloto del 10 %' })).toBeDisabled();
     expect(within(tarjeta).getByText('Se preguntó 4 veces')).toBeTruthy();
     expect(
       screen.getByText('2 preguntas sin respuesta todavía no están en la lista.'),

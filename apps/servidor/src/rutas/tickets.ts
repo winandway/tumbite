@@ -1,3 +1,4 @@
+import { conSeguimiento } from '../camila/inteligencia';
 import { correoSinErrata, ERRATA_CORREO } from '@tumbite/compartido';
 import {
   estadoRegaloCliente,
@@ -358,6 +359,29 @@ export async function camilaTicketsAtrasados(env: Env, db: D1Database) {
       tipo: 'respuesta a ticket',
     });
   });
+}
+
+export async function resolverTickets(env: Env, db: D1Database) {
+  const { atenderPendientes } = await import('../camila/resolucion');
+  await atenderPendientes(
+    db,
+    async (t, texto, idioma) => {
+      const en = idioma === 'en';
+      const resultado = await enviarCorreo(env, {
+        de: REMITENTE_DE[t.tipo],
+        para: t.correo,
+        historial: false,
+        asunto: en ? 'New reply · ' + t.asunto : 'Nueva respuesta · ' + t.asunto,
+        texto: [texto, '', en ? 'Reply here:' : 'Responde aquí:', enlacePublico(t.codigo)].join(
+          '\n',
+        ),
+        prioridad: 'indispensable',
+        tipo: 'respuesta a ticket',
+      });
+      return resultado.ok;
+    },
+    env.ADMIN_CORREOS,
+  );
 }
 
 type FilaTicket = {
@@ -1239,9 +1263,13 @@ tickets.post('/admin/tickets/:id/mensajes', async (c) => {
   const t = await db
     .prepare('SELECT * FROM tickets WHERE id = ?')
     .bind(c.req.param('id'))
-    .first<FilaTicket>();
+    .first<FilaTicket & { usuario_id: string | null }>();
   if (!t) throw new ErrorDatos('Ese ticket no existe.', undefined, 404);
-  const { texto } = await leerCuerpo(c, esquemaMensaje);
+  const cuerpo = await leerCuerpo(c, esquemaMensaje);
+  const texto =
+    t.tipo === 'soporte' && t.usuario_id
+      ? await conSeguimiento(db, cuerpo.texto, t.idioma === 'en')
+      : cuerpo.texto;
   await db.batch([
     db
       .prepare(

@@ -283,6 +283,42 @@ describe('C-ENTRAR-CON-CELULAR: entrar con el celular y un código por WhatsApp'
     expect(otra.estado).toBe(409);
   });
 
+  it('C-SESION-SOBREVIVE-ACTUALIZACION: entrar con el celular en la app de clientes no saca al conductor de Driver', async () => {
+    const salidas = simularMeta();
+    const s = await escenario(META);
+    expect((await s.alta(forma())).estado).toBe(201);
+    const entrarCon = async (app: string) => {
+      const antes = salidas.length;
+      const pedir = await s.m.llamar('POST', '/datos/cuentas/entrar/codigo', {
+        telefono: '04241234567',
+        paisTelefono: 'VE',
+      });
+      expect(pedir.estado, JSON.stringify(pedir.datos)).toBe(200);
+      const msj = salidas.slice(antes).find((x) => x.para.replace('+', '') === '584241234567');
+      const codigo = msj!.textos.find((t) => /^\d{6}$/.test(t))!;
+      const r = await s.m.crudo('/datos/cuentas/entrar/verificar', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json', 'x-tumbite-app': app },
+        body: JSON.stringify({ telefono: '04241234567', paisTelefono: 'VE', codigo }),
+      });
+      return { estado: r.status, datos: (await r.json()) as { token: string } };
+    };
+    // Entra en Driver.
+    const driver = await entrarCon('repartidor/0.1.160 android');
+    expect(driver.estado, JSON.stringify(driver.datos)).toBe(200);
+    // Después entra con su celular en la app de clientes del mismo teléfono.
+    await entrarCon('cliente/0.1.104 android');
+    // Driver sigue con su sesión (antes la cerraba como si hubiera entrado en otro teléfono).
+    expect(
+      (await s.m.llamar('GET', '/datos/cuentas/yo', undefined, driver.datos.token)).estado,
+    ).toBe(200);
+    // Entrar en Driver en otro teléfono sí la cierra (C-REPARTIDOR-UN-TELEFONO sigue igual).
+    await entrarCon('repartidor/0.1.160 android');
+    expect(
+      (await s.m.llamar('GET', '/datos/cuentas/yo', undefined, driver.datos.token)).estado,
+    ).toBe(401);
+  });
+
   it('C-ALTA-EQUIPO-PUENTE: «¿Olvidaste tu contraseña?» con el celular dice con qué entrar en la Driver de hoy, y entra', async () => {
     // La Driver publicada solo entra con correo y contraseña. El registrado por el equipo no tiene
     // correo: la recuperación le dice el correo de su cuenta (sale de su celular) para escribirlo.

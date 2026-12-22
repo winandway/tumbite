@@ -1,3 +1,4 @@
+import { resolver, confirmarDesdeChat, habilitada } from './inteligencia';
 import { FIN_BONO_BIENVENIDA_SQL, formatearMonto } from '@tumbite/compartido';
 import { corteBono } from '../finBono';
 import { promoParaCamila } from '../promoCarreras';
@@ -658,6 +659,7 @@ export async function recibirMensaje(
   canal: Canal,
   textoCrudo: string,
   opciones: {
+    sesion?: string;
     asunto?: string;
     peticion?: ContextoPeticion;
     adjunto?: AdjuntoDeMensaje;
@@ -995,7 +997,20 @@ export async function recibirMensaje(
     !dinero &&
     !suEstado &&
     temaFrecuente(escrito) === 'identificacion';
+  const reenvio = Boolean(
+    enPantalla &&
+    !retomar &&
+    !sinCuenta &&
+    !adjunto &&
+    opciones.sesion &&
+    opciones.sesion === persona.usuario_id &&
+    /^(por favor )?(reenviame|reenviar|vuelve a enviar|manda de nuevo|resend|please resend) (el |mi |the |my )?(correo de confirmacion|enlace de confirmacion|confirmation email|confirmation link)( por favor| please)?$/.test(
+      normalizar(escrito),
+    ) &&
+    (await habilitada(db)),
+  );
   const especial =
+    reenvio ||
     prendas ||
     preguntaSiEsHumana(escrito) ||
     pideHumano(escrito) ||
@@ -1058,6 +1073,11 @@ export async function recibirMensaje(
     marca = 'dinero';
   } else if (cupon && !molesta) {
     respuesta = respuestaSinCupones(idioma);
+  } else if (reenvio && opciones.sesion) {
+    const resultado = await confirmarDesdeChat(env, db, opciones.sesion, idioma);
+    if (!resultado) await abrirCaso(c, texto, 'ayuda');
+    respuesta = resultado ?? segun(LO_VE_EL_EQUIPO, idioma);
+    marca = resultado ? 'confirmacion_correo' : 'traspaso';
   } else if (suEstado) {
     respuesta = (await estadoCuenta(c)).texto;
   } else if (papeles) {
@@ -1075,8 +1095,17 @@ export async function recibirMensaje(
     await abrirCaso(c, texto, 'no_supo');
     respuesta = respuestaFrecuente('identificacion', idioma);
   } else {
+    const aprendida =
+      !sinCuenta &&
+      !retomar &&
+      !turno &&
+      !molesta &&
+      previa?.herramienta !== 'no_supo' &&
+      !previa?.herramienta?.startsWith('aprendida:')
+        ? await resolver(db, escrito, idioma, rolAqui, persona.usuario_id ?? persona.id)
+        : null;
     let delModelo: string | null = null;
-    if (await hayIa()) {
+    if (!aprendida && (await hayIa())) {
       delModelo = await conModelo(c, topeDeEstaPersona).catch(async (e: unknown) => {
         // Nunca en silencio: queda en el registro y en camila_gasto, y el canario lo muestra.
         console.error('camila: el modelo falló, sigue sin IA', e);
@@ -1094,7 +1123,11 @@ export async function recibirMensaje(
       modo = 'ia';
       respuesta = delReporte.respuesta;
     } else {
-      if (delModelo) {
+      if (aprendida) {
+        modo = 'reglas';
+        respuesta = aprendida.texto;
+        marca = 'aprendida:' + aprendida.ruta;
+      } else if (delModelo) {
         modo = 'ia';
         // Candado de identidad: si el modelo dijera que es humana, sale la verdad.
         respuesta = diceSerHumana(delModelo)

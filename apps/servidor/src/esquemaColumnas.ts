@@ -2613,6 +2613,17 @@ export const COLUMNAS_DEL_ESQUEMA: Record<string, readonly string[]> = {
     "conductor_id",
     "confirmado_en"
   ],
+  "codigo_viaje_cliente": [
+    "usuario_id",
+    "modo",
+    "cambiado_en"
+  ],
+  "reportes_no_abordo": [
+    "operacion_id",
+    "cliente_id",
+    "conductor_id",
+    "reportado_en"
+  ],
   "llegadas_viaje": [
     "operacion_id",
     "lat",

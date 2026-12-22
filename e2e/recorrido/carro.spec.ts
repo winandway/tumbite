@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs';
+import { mkdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { deslizar } from './deslizar';
 import { devices, expect, test } from './fixtures';
@@ -6,7 +6,10 @@ import { sqlLocal } from './sqlLocal';
 
 /**
  * C-CARRO-PRUEBAS (30 oct 2026): un viaje en Carro de punta a punta en las apps web. En Carro el Driver
- * pide el código del pasajero pero no el casco. Los pasos sin pantalla nueva van por la API.
+ * no pide el casco. Los pasos sin pantalla nueva van por la API.
+ * C-VIAJE-SIN-PIN (21 dic 2026): la cuenta nace sin código de viaje; el Driver empieza con «Ya tengo
+ * al pasajero», el pasajero puede avisar «No estoy en el vehículo» y enciende el código en su perfil.
+ * Con CAPTURAS=1 deja las fotos de esas pantallas para Docs, en español y en inglés.
  */
 const RAIZ = join(__dirname, '..', '..');
 const STAGING = Boolean(process.env.RECORRIDO_URL);
@@ -40,117 +43,199 @@ test.afterAll(() => {
 const ORIGEN = { lat: 25.7617, lng: -80.1918, direccion: '100 SE 2nd St, Miami' };
 const DESTINO = { lat: 25.79, lng: -80.13, direccion: '1000 Collins Ave, Miami Beach' };
 
-test('un viaje en Carro de punta a punta: código sin casco (es)', async ({ browser, request }) => {
-  test.setTimeout(180_000);
-  const id = Date.now().toString(36);
-  let ip = 0;
-  const cuenta = async (rol: string, nombre: string) => {
-    const r = await request.post('/datos/cuentas/registro', {
-      headers: { 'cf-connecting-ip': `10.95.${Math.floor(Math.random() * 250)}.${++ip}` },
+const CAPTURAS = process.env.CAPTURAS === '1';
+const NOMBRES = {
+  es: { admin: 'Soporte Carro', conductor: 'Conductor Carro', pasajero: 'Paula Pasajera' },
+  en: { admin: 'Support Car', conductor: 'Alex Turner', pasajero: 'Emma Wilson' },
+} as const;
+
+for (const idioma of ['es', 'en'] as const)
+  test(`un viaje en Carro de punta a punta: sin código y sin casco (${idioma})`, async ({
+    browser,
+    request,
+  }) => {
+    test.setTimeout(240_000);
+    const en = idioma === 'en';
+    const nombres = NOMBRES[idioma];
+    /** Foto para Docs (docs/capturas/recorrido → apps/panel/public/docs). */
+    const foto = async (p: import('@playwright/test').Page, nombre: string) => {
+      if (!CAPTURAS) return;
+      await p.evaluate(() => document.fonts.ready.then(() => true));
+      await p.waitForTimeout(600);
+      const dir = join(RAIZ, 'docs', 'capturas', 'recorrido');
+      mkdirSync(dir, { recursive: true });
+      await p.screenshot({ path: join(dir, `${nombre}-${idioma}.png`) });
+    };
+    const id = Date.now().toString(36);
+    let ip = 0;
+    const cuenta = async (rol: string, nombre: string) => {
+      const r = await request.post('/datos/cuentas/registro', {
+        headers: { 'cf-connecting-ip': `10.95.${Math.floor(Math.random() * 250)}.${++ip}` },
+        data: {
+          nombre,
+          correo: `carro.${rol}.${id}@recorrido.test`,
+          clave: DATOS!.clave,
+          rol: rol === 'admin' ? 'cliente' : rol,
+        },
+      });
+      expect(r.ok(), await r.text()).toBe(true);
+      return (await r.json()) as { token: string; usuario: { id: string } };
+    };
+    const h = (t: string) => ({ authorization: `Bearer ${t}` });
+    const admin = await cuenta('admin', nombres.admin);
+    sql(`UPDATE usuarios SET rol = 'admin' WHERE id = '${admin.usuario.id}'`);
+    sql(REQUISITOS_CARRO);
+    sql(
+      `INSERT OR IGNORE INTO servicios_implementados (servicio_id, contrato) VALUES ('carro', 1)`,
+    );
+    sql(`UPDATE servicios SET estado = 'disponible' WHERE id = 'carro'`);
+    sql(
+      `UPDATE servicios_zona SET estado = 'disponible' WHERE servicio_id = 'carro' AND zona_id = 'US-FL-MIAMI'`,
+    );
+    const tarifa = await request.post('/datos/admin/viajes/tarifas', {
+      headers: h(admin.token),
       data: {
-        nombre,
-        correo: `carro.${rol}.${id}@recorrido.test`,
-        clave: DATOS!.clave,
-        rol: rol === 'admin' ? 'cliente' : rol,
+        servicio: 'carro',
+        zona: 'US-FL-MIAMI',
+        tarifa: { base: 300, porKm: 120, porMinuto: 25, minimo: 800 },
+        dePrueba: true,
+        motivo: 'Tarifa de prueba',
       },
     });
-    expect(r.ok(), await r.text()).toBe(true);
-    return (await r.json()) as { token: string; usuario: { id: string } };
-  };
-  const h = (t: string) => ({ authorization: `Bearer ${t}` });
-  const admin = await cuenta('admin', 'Soporte Carro');
-  sql(`UPDATE usuarios SET rol = 'admin' WHERE id = '${admin.usuario.id}'`);
-  sql(REQUISITOS_CARRO);
-  sql(`INSERT OR IGNORE INTO servicios_implementados (servicio_id, contrato) VALUES ('carro', 1)`);
-  sql(`UPDATE servicios SET estado = 'disponible' WHERE id = 'carro'`);
-  sql(
-    `UPDATE servicios_zona SET estado = 'disponible' WHERE servicio_id = 'carro' AND zona_id = 'US-FL-MIAMI'`,
-  );
-  const tarifa = await request.post('/datos/admin/viajes/tarifas', {
-    headers: h(admin.token),
-    data: {
-      servicio: 'carro',
-      zona: 'US-FL-MIAMI',
-      tarifa: { base: 300, porKm: 120, porMinuto: 25, minimo: 800 },
-      dePrueba: true,
-      motivo: 'Tarifa de prueba',
-    },
-  });
-  expect(tarifa.ok(), await tarifa.text()).toBe(true);
-  const cond = await cuenta('repartidor', 'Conductor Carro');
-  const c = cond.usuario.id;
-  const v = `veh-carro-${id}`;
-  // C-RECORRIDO-NO-PISA: solo Miami, donde corre; no desconecta a quien prueba en otra ciudad.
-  sql(`UPDATE repartidores SET conectado = 0 WHERE conectado = 1 AND zona_id = 'US-FL-MIAMI'`);
-  sql(`DELETE FROM servicio_requisitos WHERE servicio_id = 'carro'`);
-  sql(`INSERT INTO repartidores (usuario_id, conectado, lat, lng, ubicacion_en, zona_id) VALUES ('${c}', 1, ${ORIGEN.lat}, ${ORIGEN.lng}, datetime('now'), 'US-FL-MIAMI')
+    expect(tarifa.ok(), await tarifa.text()).toBe(true);
+    const cond = await cuenta('repartidor', nombres.conductor);
+    const c = cond.usuario.id;
+    const v = `veh-carro-${id}`;
+    // C-RECORRIDO-NO-PISA: solo Miami, donde corre; no desconecta a quien prueba en otra ciudad.
+    sql(`UPDATE repartidores SET conectado = 0 WHERE conectado = 1 AND zona_id = 'US-FL-MIAMI'`);
+    sql(`DELETE FROM servicio_requisitos WHERE servicio_id = 'carro'`);
+    sql(`INSERT INTO repartidores (usuario_id, conectado, lat, lng, ubicacion_en, zona_id) VALUES ('${c}', 1, ${ORIGEN.lat}, ${ORIGEN.lng}, datetime('now'), 'US-FL-MIAMI')
        ON CONFLICT(usuario_id) DO UPDATE SET conectado = 1, lat = excluded.lat, lng = excluded.lng, ubicacion_en = excluded.ubicacion_en, zona_id = excluded.zona_id`);
-  sql(`INSERT INTO vehiculos (id, conductor_id, tipo, marca, modelo, color, placa, placa_estado, anio, plazas, estado)
+    sql(`INSERT INTO vehiculos (id, conductor_id, tipo, marca, modelo, color, placa, placa_estado, anio, plazas, estado)
        VALUES ('${v}', '${c}', 'carro', 'Toyota', 'Corolla', 'Gris', 'C${id.slice(-6).toUpperCase()}', 'FL', 2022, 4, 'aprobado')`);
-  for (const t of ['registro', 'seguro'])
+    for (const t of ['registro', 'seguro'])
+      sql(
+        `INSERT INTO vehiculo_documentos (id, vehiculo_id, tipo, clave, estado, vence_en) VALUES ('doc-${t}-${id}', '${v}', '${t}', 'doc', 'aprobado', datetime('now', '+1 year'))`,
+      );
+    sql(`UPDATE repartidores SET vehiculo_activo_id = '${v}' WHERE usuario_id = '${c}'`);
     sql(
-      `INSERT INTO vehiculo_documentos (id, vehiculo_id, tipo, clave, estado, vence_en) VALUES ('doc-${t}-${id}', '${v}', '${t}', 'doc', 'aprobado', datetime('now', '+1 year'))`,
+      `INSERT INTO habilitaciones (conductor_id, servicio_id, estado, aprobado_por, aprobado_en) VALUES ('${c}', 'carro', 'aprobada', '${admin.usuario.id}', datetime('now'))`,
     );
-  sql(`UPDATE repartidores SET vehiculo_activo_id = '${v}' WHERE usuario_id = '${c}'`);
-  sql(
-    `INSERT INTO habilitaciones (conductor_id, servicio_id, estado, aprobado_por, aprobado_en) VALUES ('${c}', 'carro', 'aprobada', '${admin.usuario.id}', datetime('now'))`,
-  );
-  sql(
-    `INSERT INTO preferencias_servicio (conductor_id, servicio_id, activa) VALUES ('${c}', 'carro', 1)`,
-  );
+    sql(
+      `INSERT INTO preferencias_servicio (conductor_id, servicio_id, activa) VALUES ('${c}', 'carro', 1)`,
+    );
 
-  const cli = await cuenta('cliente', 'Paula Pasajera');
-  const cot = await request.post('/datos/viajes/cotizar', {
-    headers: h(cli.token),
-    data: { servicio: 'carro', origen: ORIGEN, destino: DESTINO },
-  });
-  expect(cot.ok(), await cot.text()).toBe(true);
-  const cotizacion = ((await cot.json()) as { cotizacion: { id: string } }).cotizacion;
-  const pedido = await request.post('/datos/viajes', {
-    headers: h(cli.token),
-    data: { cotizacionId: cotizacion.id, metodoPago: 'efectivo' },
-  });
-  expect(pedido.ok(), await pedido.text()).toBe(true);
-  const op = ((await pedido.json()) as { viaje: { id: string } }).viaje.id;
-  const actual = await request.get('/datos/viajes/actual', { headers: h(cli.token) });
-  const pin = ((await actual.json()) as { viaje: { pin: string } }).viaje.pin;
-  expect(pin).toMatch(/^\d{4}$/);
-  const paso = (nombre: string) =>
-    request.post(`/datos/conductor/operaciones/${op}/${nombre}`, {
-      headers: { ...h(cond.token), 'idempotency-key': `carro-${nombre}-${id}` },
-      data: {},
+    const cli = await cuenta('cliente', nombres.pasajero);
+    const cot = await request.post('/datos/viajes/cotizar', {
+      headers: h(cli.token),
+      data: { servicio: 'carro', origen: ORIGEN, destino: DESTINO },
     });
-  expect((await paso('aceptar')).status()).toBe(200);
-  expect((await paso('llegue')).status()).toBe(200);
+    expect(cot.ok(), await cot.text()).toBe(true);
+    const cotizacion = ((await cot.json()) as { cotizacion: { id: string } }).cotizacion;
+    const pedido = await request.post('/datos/viajes', {
+      headers: h(cli.token),
+      data: { cotizacionId: cotizacion.id, metodoPago: 'efectivo' },
+    });
+    expect(pedido.ok(), await pedido.text()).toBe(true);
+    const op = ((await pedido.json()) as { viaje: { id: string } }).viaje.id;
+    const actual = await request.get('/datos/viajes/actual', { headers: h(cli.token) });
+    // C-VIAJE-SIN-PIN (21 dic 2026): la cuenta nace sin código de viaje.
+    expect(((await actual.json()) as { viaje: { pin: string | null } }).viaje.pin).toBeNull();
+    const paso = (nombre: string) =>
+      request.post(`/datos/conductor/operaciones/${op}/${nombre}`, {
+        headers: { ...h(cond.token), 'idempotency-key': `carro-${nombre}-${id}` },
+        data: {},
+      });
+    expect((await paso('aceptar')).status()).toBe(200);
+    expect((await paso('llegue')).status()).toBe(200);
 
-  // En el Driver: el código del pasajero, sin el interruptor del casco.
-  const ctx = await browser.newContext({ ...devices['Pixel 7'], baseURL: DATOS!.url });
-  await ctx.addInitScript(
-    ([pase, id]) => {
-      localStorage.setItem('tumbite.idioma', 'es');
-      localStorage.setItem('tumbite.sesion', pase);
-      // C-PERMISOS-EXPLICADOS: esta cuenta ya vio la pantalla que explica los permisos.
-      localStorage.setItem(`divoox.permisos.${id}`, '1');
-    },
-    [cond.token, cond.usuario.id] as const,
-  );
-  const pr = await ctx.newPage();
-  await pr.goto('/driver');
-  // C-VIAJE-MAPA-COMPLETO: la pantalla es el mapa; el código se escribe en su pantalla completa.
-  await expect(pr.getByTestId('viaje-mapa')).toBeVisible({ timeout: 30_000 });
-  await pr.screenshot({ path: join(RAIZ, 'docs', 'capturas', 'carro-driver-espera-es.png') });
-  await pr.getByTestId('viaje-escribir-codigo').click();
-  const codigo = pr.getByTestId('viaje-pin');
-  await expect(codigo).toBeVisible({ timeout: 30_000 });
-  await expect(pr.getByTestId('viaje-casco')).toHaveCount(0);
-  await codigo.fill(pin);
-  await pr.screenshot({ path: join(RAIZ, 'docs', 'capturas', 'carro-driver-codigo-es.png') });
-  // C-PASOS-DESLIZANDO: iniciar el viaje se desliza, ya no es un botón de un toque.
-  await deslizar(pr, 'viaje-iniciar');
-  await expect
-    .poll(() => sql(`SELECT estado FROM viajes WHERE operacion_id = '${op}'`)[0]?.estado, {
-      timeout: 30_000,
-    })
-    .toBe('en_curso');
-  await ctx.close();
-});
+    // En el Driver: sin código, «Ya tengo al pasajero», sin el interruptor del casco.
+    const telefono = async (pase: string, usuario: string) => {
+      const ctx = await browser.newContext({ ...devices['Pixel 7'], baseURL: DATOS!.url });
+      await ctx.addInitScript(
+        ([idiomaApp, pase, id]) => {
+          localStorage.setItem('tumbite.idioma', idiomaApp);
+          localStorage.setItem('tumbite.sesion', pase);
+          // C-PERMISOS-EXPLICADOS: esta cuenta ya vio la pantalla que explica los permisos.
+          localStorage.setItem(`divoox.permisos.${id}`, '1');
+        },
+        [idioma, pase, usuario] as const,
+      );
+      return ctx;
+    };
+    const ctx = await telefono(cond.token, cond.usuario.id);
+    const pr = await ctx.newPage();
+    await pr.goto('/driver');
+    // C-VIAJE-MAPA-COMPLETO: la pantalla es el mapa. Sin código no hay «Escribir el código».
+    await expect(pr.getByTestId('viaje-mapa')).toBeVisible({ timeout: 30_000 });
+    await pr.screenshot({
+      path: join(RAIZ, 'docs', 'capturas', `carro-driver-espera-${idioma}.png`),
+    });
+    await expect(pr.getByTestId('viaje-escribir-codigo')).toHaveCount(0);
+    const iniciar = pr.getByTestId('viaje-iniciar');
+    await expect(iniciar).toBeVisible({ timeout: 30_000 });
+    await expect(iniciar).toHaveAttribute(
+      'aria-label',
+      en ? /Rider on board/ : /Ya tengo al pasajero/,
+    );
+    await expect(pr.getByTestId('viaje-pin')).toHaveCount(0);
+    await expect(pr.getByTestId('viaje-casco')).toHaveCount(0);
+    await pr.screenshot({
+      path: join(RAIZ, 'docs', 'capturas', `carro-driver-codigo-${idioma}.png`),
+    });
+    await foto(pr, 'driver-ya-tengo-al-pasajero');
+    // C-PASOS-DESLIZANDO: iniciar el viaje se desliza, ya no es un botón de un toque.
+    await deslizar(pr, 'viaje-iniciar');
+    await expect
+      .poll(() => sql(`SELECT estado FROM viajes WHERE operacion_id = '${op}'`)[0]?.estado, {
+        timeout: 30_000,
+      })
+      .toBe('en_curso');
+    await ctx.close();
+
+    // El pasajero, con el viaje en curso: «No estoy en el vehículo» (con confirmación).
+    const ctxP = await telefono(cli.token, cli.usuario.id);
+    const pp = await ctxP.newPage();
+    pp.on('dialog', (d) => void d.accept());
+    await pp.goto('/app/ride?servicio=carro');
+    const noAbordo = pp.getByTestId('viaje-no-abordo');
+    await expect(noAbordo).toBeVisible({ timeout: 45_000 });
+    await expect(pp.getByTestId('viaje-codigo')).toHaveCount(0);
+    await noAbordo.scrollIntoViewIfNeeded();
+    await foto(pp, 'pasajero-no-estoy-en-el-vehiculo');
+    await pp.getByTestId('viaje-no-abordo-boton').click();
+    await expect(pp.getByTestId('viaje-no-abordo-listo')).toBeVisible({ timeout: 30_000 });
+    await expect
+      .poll(
+        () =>
+          sql(`SELECT COUNT(*) AS n FROM reportes_no_abordo WHERE operacion_id = '${op}'`)[0]?.n,
+        {
+          timeout: 30_000,
+        },
+      )
+      .toBe(1);
+    await foto(pp, 'pasajero-no-estoy-en-el-vehiculo-enviado');
+
+    // Su perfil: «Código de viaje», apagado; al encenderlo advierte y luego deja elegir cuándo.
+    await pp.goto('/app/account');
+    const codigoViaje = pp.getByTestId('codigo-de-viaje');
+    await expect(codigoViaje).toBeVisible({ timeout: 45_000 });
+    await codigoViaje.scrollIntoViewIfNeeded();
+    await expect(pp.getByTestId('codigo-de-viaje-siempre')).toHaveCount(0);
+    await foto(pp, 'pasajero-codigo-de-viaje-apagado');
+    await pp.getByTestId('codigo-de-viaje-interruptor').click();
+    await expect(pp.getByTestId('codigo-de-viaje-siempre')).toBeVisible({ timeout: 30_000 });
+    await expect
+      .poll(
+        () =>
+          sql(`SELECT modo FROM codigo_viaje_cliente WHERE usuario_id = '${cli.usuario.id}'`)[0]
+            ?.modo,
+        {
+          timeout: 30_000,
+        },
+      )
+      .toBe('siempre');
+    await codigoViaje.scrollIntoViewIfNeeded();
+    await foto(pp, 'pasajero-codigo-de-viaje-encendido');
+    await ctxP.close();
+  });

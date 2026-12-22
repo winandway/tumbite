@@ -276,6 +276,15 @@ for (const idioma of ['es', 'en'] as const)
 
       // La oferta: etiqueta del servicio, reloj, lo que gana en verde, tres datos y la ruta.
       const cli = await cuenta('cliente', 'Pasajera Prueba');
+      // C-VIAJE-SIN-PIN: esta pasajera encendió el código en su perfil, para ver la pantalla del código.
+      expect(
+        (
+          await request.put('/datos/cuentas/codigo-viaje', {
+            headers: h(cli.token),
+            data: { modo: 'siempre' },
+          })
+        ).ok(),
+      ).toBe(true);
       const cot = await request.post('/datos/viajes/cotizar', {
         headers: h(cli.token),
         data: { servicio: 'carro', origen: ORIGEN, destino: DESTINO },

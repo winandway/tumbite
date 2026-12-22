@@ -41,6 +41,7 @@ import {
   PerfilConductor,
   AsiSeVeElLugar,
   PreguntaPanico,
+  confirmarConSistema,
 } from '@tumbite/movil';
 import { LlamadaPorApp } from '@tumbite/movil/src/LlamadaPorApp';
 import type { LlamadaAppDelViaje } from '@tumbite/movil/src/llamadaApp';
@@ -83,8 +84,10 @@ export type ViajePasajero = {
   ayudantes?: number;
   estado: string;
   pin: string | null;
-  /** C-PIN-MATA-MAPA: false = en esta ciudad no se pide cerca del punto (el PIN se ve igual). */
+  /** C-VIAJE-SIN-PIN: true = este viaje lleva código (el pasajero lo encendió en su perfil). */
   pinRequerido?: boolean;
+  /** C-VIAJE-SIN-PIN: con el viaje en curso, si puede avisar «No estoy en el vehículo» y si ya lo hizo. */
+  noAbordo?: { puede: boolean; reportado: boolean } | null;
   /** C-PIN-CON-SALIDA: veces que el código no coincidió y si ya confirmó «Ya estoy con mi conductor». */
   codigoNoCoincide?: number;
   abordajeConfirmado?: boolean;
@@ -597,6 +600,24 @@ export function ViajeEnCurso({
       alCambiar();
     } finally {
       setConfirmando(false);
+    }
+  }
+  // C-VIAJE-SIN-PIN: «No estoy en el vehículo» (con una pregunta antes, para no tocarlo sin querer).
+  const [reportandoNoAbordo, setReportandoNoAbordo] = useState(false);
+  const [noAbordoListo, setNoAbordoListo] = useState(false);
+  async function reportarNoAbordo() {
+    const q = t.noAbordoConfirmar;
+    if (!(await confirmarConSistema(q.pregunta, q.si, q.no))) return;
+    setError('');
+    setReportandoNoAbordo(true);
+    try {
+      await api.pedir('POST', `/datos/viajes/${viaje.id}/no-estoy-en-el-vehiculo`, {});
+      setNoAbordoListo(true);
+    } catch (x) {
+      setError(x instanceof ErrorApi ? x.message : String(x));
+    } finally {
+      setReportandoNoAbordo(false);
+      alCambiar();
     }
   }
   // C-PIN-CON-SALIDA: «Ya estoy con mi conductor»: el viaje empieza sin código.
@@ -1179,35 +1200,69 @@ export function ViajeEnCurso({
                 >
                   {t.pinLejosAyuda}
                 </Text>
-                {/* C-PIN-MATA-MAPA: un toque avisa al conductor (aviso de la app, sin SMS). */}
-                <View style={{ flexDirection: 'row', gap: 10, marginTop: 6, alignSelf: 'stretch' }}>
-                  <View style={{ flex: 1 }}>
-                    <Boton
-                      tipo="terciario"
-                      icono="walk-outline"
-                      texto={t.voyEntrada}
-                      alTocar={() => void avisarConductor('voy_a_la_entrada')}
-                      testID="viaje-voy-entrada"
-                    />
-                  </View>
-                  <View style={{ flex: 1 }}>
-                    <Boton
-                      tipo="terciario"
-                      icono="location-outline"
-                      texto={t.estoyAfuera}
-                      alTocar={() => void avisarConductor('afuera')}
-                      testID="viaje-estoy-afuera"
-                    />
-                  </View>
-                </View>
-                {avisoListo ? (
-                  <Text testID="viaje-aviso-enviado" style={{ color: '#1E7F43', fontSize: 12 }}>
-                    {t.avisoEnviado}
-                  </Text>
-                ) : null}
               </>
             ) : null}
           </View>
+        </Tarjeta>
+      ) : null}
+      {/* C-PIN-MATA-MAPA: un toque avisa al conductor (aviso de la app, sin SMS). C-VIAJE-SIN-PIN:
+          va aparte del código, porque la mayoría de los viajes ya no lleva código. */}
+      {!tercero && ['asignado', 'conductor_llego'].includes(viaje.estado) ? (
+        <Tarjeta>
+          <View testID="viaje-avisar-conductor" style={{ gap: 6 }}>
+            <View style={{ flexDirection: 'row', gap: 10, alignSelf: 'stretch' }}>
+              <View style={{ flex: 1 }}>
+                <Boton
+                  tipo="terciario"
+                  icono="walk-outline"
+                  texto={t.voyEntrada}
+                  alTocar={() => void avisarConductor('voy_a_la_entrada')}
+                  testID="viaje-voy-entrada"
+                />
+              </View>
+              <View style={{ flex: 1 }}>
+                <Boton
+                  tipo="terciario"
+                  icono="location-outline"
+                  texto={t.estoyAfuera}
+                  alTocar={() => void avisarConductor('afuera')}
+                  testID="viaje-estoy-afuera"
+                />
+              </View>
+            </View>
+            {avisoListo ? (
+              <Text
+                testID="viaje-aviso-enviado"
+                style={{ color: '#1E7F43', fontSize: 12, textAlign: 'center' }}
+              >
+                {t.avisoEnviado}
+              </Text>
+            ) : null}
+          </View>
+        </Tarjeta>
+      ) : null}
+      {/* C-VIAJE-SIN-PIN (21 dic 2026): el viaje empezó sin código; si el pasajero no va en el
+          vehículo, lo avisa con un toque y el viaje va a revisión del equipo. */}
+      {viaje.estado === 'en_curso' && !tercero && viaje.noAbordo?.puede ? (
+        <Tarjeta>
+          {viaje.noAbordo.reportado || noAbordoListo ? (
+            <Text testID="viaje-no-abordo-listo" style={{ color: C.secundario, fontWeight: '700' }}>
+              {t.noAbordoListo}
+            </Text>
+          ) : (
+            <View testID="viaje-no-abordo" style={{ gap: 6 }}>
+              <Text style={{ color: C.secundario, fontWeight: '700' }}>{t.noAbordoTitulo}</Text>
+              <Text style={{ color: '#666B73' }}>{t.noAbordoAyuda}</Text>
+              <Boton
+                tipo="terciario"
+                icono="alert-circle-outline"
+                texto={t.noAbordoBoton}
+                cargando={reportandoNoAbordo}
+                alTocar={() => void reportarNoAbordo()}
+                testID="viaje-no-abordo-boton"
+              />
+            </View>
+          )}
         </Tarjeta>
       ) : null}
 

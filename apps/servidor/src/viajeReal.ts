@@ -37,6 +37,8 @@ export const MOTIVOS_REVISION = [
   'lejos_destino',
   'sin_ubicacion',
   'pasajero_lejos',
+  // C-VIAJE-SIN-PIN: el pasajero avisó desde su app «No estoy en el vehículo».
+  'pasajero_no_abordo',
 ] as const;
 export type MotivoRevision = (typeof MOTIVOS_REVISION)[number];
 
@@ -63,6 +65,8 @@ export type MedidasViaje = {
   bajoAntes?: boolean;
   /** C-VIAJE-REAL-SIN-TRAZA: el recorrido es la línea recta de la recogida al fin (no hubo traza). */
   recorridoEstimado?: boolean;
+  /** C-VIAJE-SIN-PIN: el pasajero avisó desde su app que el viaje empezó sin él. */
+  pasajeroNoAbordo?: boolean;
 };
 
 /** Los motivos por los que este regalo pasa a revisión. Vacío: el viaje fue real y se acredita. */
@@ -88,6 +92,7 @@ export function evaluarViajeReal(m: MedidasViaje): MotivoRevision[] {
     motivos.push('lejos_destino');
   if (m.pasajeroCerca + m.pasajeroLejos >= U.lecturasPasajero && m.pasajeroLejos > m.pasajeroCerca)
     motivos.push('pasajero_lejos');
+  if (m.pasajeroNoAbordo === true) motivos.push('pasajero_no_abordo');
   return motivos;
 }
 
@@ -104,6 +109,7 @@ export function detalleRevision(motivos: MotivoRevision[], m: MedidasViaje): str
     lejos_destino: `Terminó a ${metros(m.alDestinoM ?? 0)} del destino.`,
     sin_ubicacion: 'Terminó sin una ubicación reciente del conductor.',
     pasajero_lejos: `El teléfono del pasajero estuvo lejos del conductor (${m.pasajeroLejos} de ${m.pasajeroCerca + m.pasajeroLejos} lecturas).`,
+    pasajero_no_abordo: 'El pasajero avisó desde su app que no iba en el vehículo.',
   };
   const de = new Map(Object.entries(frases));
   return motivos.map((x) => de.get(x) ?? '').join(' ');

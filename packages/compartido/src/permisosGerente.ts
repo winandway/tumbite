@@ -68,6 +68,58 @@ export const PERMISO_PANICO_ZONA = 'panico.zona';
 
 export const PERMISOS_GERENTE: readonly PermisoGerente[] = [
   {
+    clave: 'ficha.originales',
+    nombre: {
+      es: 'Ver fotos originales con registro de acceso',
+      en: 'View original photos with access logging',
+    },
+    descripcion: {
+      es: 'Ver fotos originales con registro de acceso en su zona. No concede aprobación ni pagos.',
+      en: 'View original photos with access logging in their zone. Does not grant approval or payout rights.',
+    },
+    papeles: ['gerente'],
+    construido: true,
+    requiere: 'ficha.estado',
+  },
+  {
+    clave: 'ficha.corregir',
+    nombre: {
+      es: 'Pedir correcciones con plazo al conductor',
+      en: 'Request document corrections with a deadline',
+    },
+    descripcion: {
+      es: 'Pedir correcciones con plazo al conductor en su zona. No concede aprobación ni pagos.',
+      en: 'Request document corrections with a deadline in their zone. Does not grant approval or payout rights.',
+    },
+    papeles: ['gerente'],
+    construido: true,
+    requiere: 'ficha.estado',
+  },
+  {
+    clave: 'ficha.pago',
+    nombre: {
+      es: 'Consultar el estado del retiro sin datos bancarios',
+      en: 'Check withdrawal status without bank details',
+    },
+    descripcion: {
+      es: 'Consultar el estado del retiro sin datos bancarios en su zona. No concede aprobación ni pagos.',
+      en: 'Check withdrawal status without bank details in their zone. Does not grant approval or payout rights.',
+    },
+    papeles: ['gerente'],
+    construido: true,
+    requiere: 'ficha.estado',
+  },
+  {
+    clave: 'ficha.estado',
+    nombre: { es: 'Consultar fichas y requisitos', en: 'Look up drivers and requirements' },
+    descripcion: {
+      es: 'Consultar fichas y requisitos en su zona. No concede aprobación ni pagos.',
+      en: 'Look up drivers and requirements in their zone. Does not grant approval or payout rights.',
+    },
+    papeles: ['gerente'],
+    construido: true,
+  },
+  {
     clave: PERMISO_KYC,
     nombre: { es: 'Puede verificar conductores (KYC)', en: 'Can verify drivers (KYC)' },
     descripcion: {

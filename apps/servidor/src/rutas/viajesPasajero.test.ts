@@ -300,7 +300,7 @@ describe('M2: pedir, ver y cancelar un viaje (efectivo)', () => {
       body: '{}',
     });
 
-  it('pedir crea el viaje buscando con su código; repetir no crea otro; uno a la vez', async () => {
+  it('pedir crea el viaje buscando (sin código: C-VIAJE-SIN-PIN); repetir no crea otro; uno a la vez', async () => {
     const e = await listo();
     const { cot, r, id } = await pedir(e);
     expect(r.estado).toBe(201);
@@ -321,7 +321,8 @@ describe('M2: pedir, ver y cancelar un viaje (efectivo)', () => {
       metodoPago: 'efectivo',
       conductor: null,
     });
-    expect(act.pin).toMatch(/^\d{4}$/);
+    expect(act.pin).toBeNull();
+    expect(act.pinRequerido).toBe(false);
     expect(act.cancelacion).toMatchObject({ cargo: 0, gratisPorS: null });
     // Con un viaje activo no se pide otro.
     expect((await pedir(e)).r.estado).toBe(409);

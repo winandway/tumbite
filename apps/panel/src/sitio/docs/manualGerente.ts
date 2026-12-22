@@ -100,7 +100,7 @@ const es: Guia[] = [
       '«En vivo» es lo primero de tu inicio. El número grande en verde es «Conectados ahora»: la gente de tu equipo que está recibiendo carreras en este momento. Al lado ves cuántos están en una carrera, cuántos pueden trabajar y cuántos hay en tu equipo. Se actualiza solo cada 30 segundos.',
       'En «Ver mi equipo», o en la pestaña «En vivo», está el botón para compartir la app y la lista de tu gente (todo el que se registra en tu ciudad entra solo): primero los conectados. Cada persona trae su vehículo y su placa, cómo está («En una carrera», «Conectado ahora», «Puede trabajar») o, en rojo, lo que le falta para trabajar.',
       'Con los filtros ves solo a los conectados o solo a quienes les falta algo, y con el buscador encuentras a alguien por su nombre o su placa. Los botones «WhatsApp» y «Llamar» abren la conversación o la llamada con esa persona.',
-      'Aquí no ves documentos ni saldos de nadie: solo lo que necesitas para organizar a tu gente.',
+      'En «Conductores de tu zona» busca por nombre, placa, celular, cédula o código. Abre el resultado para ver qué debe reenviar el conductor y qué debe revisar Divoox. Un viaje en pausa y un retiro pendiente son asuntos distintos. Si no hay solicitud y la ficha permite retirarlo, el conductor debe pedir el retiro en Driver. Con permiso puedes consultar fotos o pedir una corrección con motivo y plazo.',
     ],
     capturas: [
       {
@@ -886,7 +886,7 @@ const en: Guia[] = [
       '“Live” is the first thing on your home screen. The big green number is “Online now”: the people on your team getting trips right now. Next to it you see how many are on a trip, how many are ready to work and how many are on your team. It updates on its own every 30 seconds.',
       'In “See my team,” or the “Live” tab, you have the button to share the app and the list of your people (everyone who signs up in your city joins on their own): online first. Each person shows their vehicle and plate, their status (“On a trip,” “Online now,” “Ready to work”) or, in red, what they still need to work.',
       'Use the filters to see only those online or only those missing something, and the search box to find someone by name or plate. The “WhatsApp” and “Call” buttons open the chat or the call with that person.',
-      'You never see anyone’s documents or balances here: only what you need to organize your people.',
+      'Under “Drivers in your zone,” search by name, license plate, phone, ID or code. Open the result to see what the driver must resubmit and what Divoox must review. A trip restriction and a pending withdrawal are separate issues. If no request is pending and the driver is eligible, they can request a withdrawal in Driver. With permission, you can view photos or request a correction with a reason and deadline.',
     ],
     capturas: [
       {

@@ -154,7 +154,7 @@ import { repartidorGrandes } from './rutas/repartidorGrandes';
 import { perfilConductor } from './rutas/perfilConductor';
 import { interno, saludTiempoReal } from './rutas/interno';
 import { mudanza } from './rutas/mudanza';
-import { ARRANQUE_INSTANCIA, relojEnPausa, saludReloj, saludRelojHorarias } from './reloj';
+import { edadInstanciaMs, relojEnPausa, saludReloj, saludRelojHorarias } from './reloj';
 import { alertarCanario } from './canario';
 import { saludCapacidad } from './medidorBases';
 import { contadorDesconexiones } from './historialConexion';
@@ -232,6 +232,7 @@ import { agenteOfertaRutas } from './rutas/agenteOferta';
 import { llamadaApp } from './rutas/llamadaApp';
 import { recogidaViaje } from './rutas/recogidaViaje';
 import { pinConSalida } from './rutas/pinConSalida';
+import { viajeSinPin } from './rutas/viajeSinPin';
 import { pinMataMapa } from './rutas/pinMataMapa';
 import { dinamicaViaje } from './rutas/dinamicaViaje';
 import { comidaCiudad } from './rutas/comidaCiudad';
@@ -313,6 +314,12 @@ export const app = new Hono<{ Bindings: Env; Variables: Variables }>();
 
 // C-VISTA-PREVIA-RAMA: una vista previa por rama solo atiende con SU base aparte (nunca producción
 // ni el sitio de pruebas compartido). Va primero: antes de cualquier lectura o escritura.
+// C-SEMAFORO-TAREA-NUEVA: la edad de la instancia cuenta desde su primera petición (dentro de una
+// petición la hora es real; al cargar el código, no).
+app.use('*', async (_c, next) => {
+  edadInstanciaMs();
+  await next();
+});
 app.use('*', candadoVistaPrevia);
 
 // C-DOMINIO-DIVOOX: las páginas viven en divoox.com; la API sigue respondiendo en los dos.
@@ -889,7 +896,7 @@ app.get('/datos/salud', async (c) => {
       ),
       new Date(),
       // C-SEMAFORO-TAREA-NUEVA: una tarea nueva sin marca no es error en los primeros minutos de la versión.
-      Date.now() - ARRANQUE_INSTANCIA,
+      edadInstanciaMs(),
     ).catch((e: unknown) => {
       console.error('salud: tareas horarias del reloj', e);
       return 'error' as const;
@@ -1533,6 +1540,8 @@ app.route('/datos', llamadaApp);
 app.route('/datos', agenteOfertaRutas);
 app.route('/datos', pinMataMapa);
 app.route('/datos', pinConSalida);
+// C-VIAJE-SIN-PIN: el código del viaje como opción del perfil y «No estoy en el vehículo».
+app.route('/datos', viajeSinPin);
 app.route('/datos', dinamicaViaje);
 app.route('/datos', viajesPasajero);
 // C-PRECIO-ZONA: las etiquetas de ruta del panel (precios fijos de la zona).

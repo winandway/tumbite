@@ -7,7 +7,7 @@ import { repartirOperaciones } from './operaciones';
  * BRE-R2 (2 nov 2026), arreglos que pidió el revisor de calidad para BRE-6 (C-MODO-DESTINO):
  * - el modo destino vale para todos los servicios: un viaje o envío que lo aleja de su destino no
  *   se le ofrece (antes solo se filtraba comida);
- * - el uso del día se cuenta después de guardar el destino: si guardar falla, no se gasta.
+ * - el uso del día se cuenta al aceptar: si guardar falla, no se gasta.
  * Todos los países.
  */
 const ZONA = 'US-FL-MIAMI';
@@ -86,9 +86,14 @@ describe('BRE-R2: modo destino en todos los servicios (C-MODO-DESTINO)', () => {
     );
     await repartirOperaciones(undefined, e.m.DB);
     expect(await e.ofrecida(viaje, cond.id)).not.toBeNull();
+    const estado = async () =>
+      (await e.m.llamar('GET', '/datos/repartidor/destino', undefined, cond.token)).datos;
+    expect((await estado()).usosRestantes).toBe(10);
+    expect(await cond.paso(viaje, 'aceptar')).toBe(200);
+    expect((await estado()).usosRestantes).toBe(9);
   });
 
-  it('si guardar el destino falla, no se gasta uno de los dos usos del día', async () => {
+  it('si guardar el destino falla, no se gasta un uso del día', async () => {
     const e = await escena();
     const cond = await conductorDeMoto(e.m, ORIGEN);
     await e.m.DB.prepare(
