@@ -8774,3 +8774,13 @@ CREATE TABLE IF NOT EXISTS tarifas_especiales (
  PRIMARY KEY(id,zona)
 );
 CREATE INDEX IF NOT EXISTS especiales_vigentes ON tarifas_especiales(zona,fin) WHERE cancelada IS NULL;
+
+-- Seguimiento manual por incidente. No modifica los avisos automáticos ni los viajes.
+CREATE TABLE IF NOT EXISTS contactos_seguimiento_zona (
+  incidente_id TEXT PRIMARY KEY REFERENCES cuentas_trabadas(id) ON DELETE CASCADE,
+  zona_id TEXT NOT NULL,
+  agente_id TEXT NOT NULL,
+  operador_id TEXT,
+  contactado_en TEXT NOT NULL DEFAULT (datetime('now'))
+);
+CREATE INDEX IF NOT EXISTS cuentas_trabadas_seguimiento_zona ON cuentas_trabadas(zona_id,resuelta_en);
