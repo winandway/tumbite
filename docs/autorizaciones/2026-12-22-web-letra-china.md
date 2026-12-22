@@ -22,3 +22,10 @@ Bajo: es una ruta nueva y no cambia ninguna página ni ruta existente. Los nombr
 ## Cómo se vuelve atrás
 
 Revertir el commit por el tren, en unos minutos. La etiqueta vuelve a mostrar «?» en el chino.
+
+## Respuesta del dueño
+
+Contesta: revisor-calidad
+Qué gana: la letra china de los PDF de Flex se entrega desde el almacén sin engordar el paquete del sitio (C-PAQUETE-DIETA), y el panel de empresas aparte la puede pedir. Revisé el cambio 5a01eb4625: la ruta es de solo lectura (GET y HEAD), acepta únicamente dos nombres fijos por expresión regular, da 404 con cualquier otro nombre y no escribe nada. Su prueba en fotos.test.ts y las de permisosRutas, letrasPdf y paqueteDieta pasan (39 de 39).
+Qué puede romper: nada de lo existente, porque es una ruta nueva bajo /datos. Si el archivo no está en el almacén, responde 404 y la etiqueta sale con «?» como antes. El costo es lectura de 5 MB del almacén por cada descarga, con caché de un día.
+¿Puede esperar a la 1.0?: no. Arregla un fallo real que ya ven los usuarios de Flex, es pequeño y se revierte por el tren.

@@ -22,3 +22,10 @@ Muy bajo: es una constante nueva y nadie del armazón la usa. Si falta, la letra
 ## Cómo se vuelve atrás
 
 Revertir el commit por el tren, en unos minutos.
+
+## Respuesta del dueño
+
+Contesta: revisor-calidad
+Qué gana: la etiqueta 4 × 6 y el manifiesto de Flex dejan de mostrar «???» en el chino, y el panel de empresas aparte sabe desde dónde pedir la letra. Revisé el cambio 5a01eb4625: en el armazón es solo una constante nueva (`BASE_DATOS = ''`), sin efecto en el panel general; las pruebas de letrasPdf, fotos, permisosRutas y paqueteDieta pasan (39 de 39).
+Qué puede romper: nada que ya exista, porque nadie del armazón la usa todavía. Si el panel aparte no la reemplaza, la letra no baja y la etiqueta sale como antes, con «?». Observación menor: el comentario de la línea anterior quedó pegado encima del nuevo; es solo de estilo.
+¿Puede esperar a la 1.0?: no. Es un arreglo con causa clara que ya afecta a la importadora, es mínimo y se revierte por el tren.
