@@ -632,6 +632,7 @@ export async function medirViajeReal(
               v.distancia_m_real IS NULL AS sin_traza, i.lat AS inicio_lat, i.lng AS inicio_lng,
               v.fin_lat, v.fin_lng, v.fin_fuera_destino,
               v.pasajero_cerca, v.pasajero_lejos,
+              EXISTS (SELECT 1 FROM reportes_no_abordo rn WHERE rn.operacion_id = v.operacion_id) AS no_abordo,
               CAST((julianday(COALESCE(v.terminado_en, 'now')) - julianday(v.iniciado_en)) * 86400 AS INTEGER) AS duracion,
               q.distancia_m, q.duracion_s, r.lat, r.lng,
               r.ubicacion_en > datetime('now', ?2) AS fresca
@@ -653,6 +654,7 @@ export async function medirViajeReal(
       fin_fuera_destino: string | null;
       pasajero_cerca: number;
       pasajero_lejos: number;
+      no_abordo: number;
       duracion: number | null;
       distancia_m: number | null;
       duracion_s: number | null;
@@ -689,6 +691,7 @@ export async function medirViajeReal(
     duracionS: Number(v.duracion ?? 0),
     pasajeroCerca: Number(v.pasajero_cerca ?? 0),
     pasajeroLejos: Number(v.pasajero_lejos ?? 0),
+    ...(Number(v.no_abordo) === 1 ? { pasajeroNoAbordo: true } : {}),
     ...(p.alTerminar
       ? {
           alDestinoM: aqui

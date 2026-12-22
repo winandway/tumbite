@@ -2175,6 +2175,15 @@ CREATE TABLE IF NOT EXISTS preferencias_internas (
   PRIMARY KEY (usuario_id, pantalla)
 ) WITHOUT ROWID;
 
+-- C-VOZ-BIENVENIDA (22 dic 2026, Richard): si el conductor apagó la voz que saluda y despide al
+-- pasajero (encendida de fábrica: sin fila = encendida). UNA fila por conductor, WITHOUT ROWID, solo
+-- cuando la cambia; mirar no escribe. Se borra con la cuenta (borrarCuenta).
+CREATE TABLE IF NOT EXISTS voz_viaje_conductor (
+  conductor_id TEXT PRIMARY KEY,
+  activa INTEGER NOT NULL DEFAULT 1 CHECK (activa IN (0, 1)),
+  actualizado_en TEXT NOT NULL DEFAULT (datetime('now'))
+) WITHOUT ROWID;
+
 -- C-CAMPANA-SE-VACIA (23 nov 2026, Richard): hasta cuándo vio cada persona cada campana (la del
 -- superadmin, la del restaurante, la de cada empresa de Flex, la del cliente y la del conductor). UNA
 -- fila por persona y campana, WITHOUT ROWID: abrir la campana escribe UNA fila como mucho (y nada si
@@ -4177,6 +4186,26 @@ CREATE TABLE IF NOT EXISTS abordajes_confirmados (
   confirmado_en TEXT NOT NULL DEFAULT (datetime('now'))
 );
 
+-- C-VIAJE-SIN-PIN (21 dic 2026, orden de Richard, todos los países): el código del viaje es una
+-- opción que el cliente enciende en su perfil, como «Verify your rides» de Uber. Sin fila = apagado
+-- (así nacen las cuentas y así quedaron las que ya existían). modo: 'siempre' o 'noche' (9 p. m. a
+-- 6 a. m. en la hora de la ciudad del viaje). Se borra con la cuenta.
+CREATE TABLE IF NOT EXISTS codigo_viaje_cliente (
+  usuario_id TEXT PRIMARY KEY REFERENCES usuarios(id),
+  modo TEXT NOT NULL CHECK (modo IN ('siempre', 'noche')),
+  cambiado_en TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
+-- C-VIAJE-SIN-PIN: «No estoy en el vehículo». El pasajero avisa desde su app que el viaje empezó sin
+-- él. Una fila por viaje: queda para el equipo (alerta antifraude) y el dinero de Divoox de ese viaje
+-- (regalo, Saldo Divoox, promociones) va a revisión en vez de pagarse solo.
+CREATE TABLE IF NOT EXISTS reportes_no_abordo (
+  operacion_id TEXT PRIMARY KEY REFERENCES operaciones(id),
+  cliente_id TEXT NOT NULL REFERENCES usuarios(id),
+  conductor_id TEXT REFERENCES usuarios(id),
+  reportado_en TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
 -- C-LLEGUE-LEJOS (9 dic 2026, orden de Richard, todos los países): «Llegué» se puede tocar aunque el
 -- GPS diga que el conductor está lejos del punto (un GPS del pasajero metido en un monte, un campus).
 -- Aquí queda dónde lo tocó y a qué distancia. Si fue a más de 300 m y el viaje NO empieza con el
@@ -4809,6 +4838,39 @@ CREATE TABLE IF NOT EXISTS paquetes_seguidos (
   PRIMARY KEY (usuario_id, codigo)
 );
 CREATE INDEX IF NOT EXISTS paquetes_seguidos_codigo ON paquetes_seguidos(codigo);
+
+-- C-FLEX-COMPRADOR (21 dic 2026, orden de Richard): el comprador de un paquete de Flex y su
+-- conductor se escriben dentro de la app, sin ver el número del otro, solo mientras el paquete va en
+-- una ruta activa. Una fila por mensaje; al borrar la cuenta el texto queda vacío (como mensajes_viaje).
+CREATE TABLE IF NOT EXISTS flex_mensajes (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  envio_id TEXT NOT NULL REFERENCES envios(id),
+  ruta_id TEXT NOT NULL REFERENCES rutas_flex(id),
+  de_usuario_id TEXT NOT NULL REFERENCES usuarios(id),
+  de_rol TEXT NOT NULL CHECK (de_rol IN ('comprador', 'conductor')),
+  texto TEXT NOT NULL,
+  creado_en TEXT NOT NULL DEFAULT (datetime('now'))
+);
+CREATE INDEX IF NOT EXISTS flex_mensajes_envio ON flex_mensajes(envio_id, id);
+-- Hasta qué mensaje vio cada uno (se escribe al abrir el chat, nunca al mirar la ficha).
+CREATE TABLE IF NOT EXISTS flex_mensajes_vistos (
+  envio_id TEXT NOT NULL REFERENCES envios(id),
+  usuario_id TEXT NOT NULL REFERENCES usuarios(id),
+  hasta INTEGER NOT NULL DEFAULT 0,
+  PRIMARY KEY (envio_id, usuario_id)
+);
+-- La llamada por la app (LiveKit, C-LLAMADA-APP) entre el comprador y su conductor: misma máquina de
+-- estados que llamadas_viaje (app_llamando, app_en_curso, app_rechazada, app_colgada, app_terminada).
+CREATE TABLE IF NOT EXISTS flex_llamadas (
+  id TEXT PRIMARY KEY,
+  envio_id TEXT NOT NULL REFERENCES envios(id),
+  ruta_id TEXT NOT NULL REFERENCES rutas_flex(id),
+  de_usuario_id TEXT NOT NULL REFERENCES usuarios(id),
+  de_rol TEXT NOT NULL CHECK (de_rol IN ('comprador', 'conductor')),
+  estado TEXT NOT NULL,
+  creado_en TEXT NOT NULL DEFAULT (datetime('now'))
+);
+CREATE INDEX IF NOT EXISTS flex_llamadas_envio ON flex_llamadas(envio_id, creado_en);
 
 -- C-TELEFONO-VUELTA (1 nov 2026): códigos por SMS para confirmar el teléfono al volver (solo el hash).
 CREATE TABLE IF NOT EXISTS codigos_telefono (

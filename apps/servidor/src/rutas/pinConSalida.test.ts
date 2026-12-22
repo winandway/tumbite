@@ -48,6 +48,8 @@ async function ciudad() {
   const admin = await m.cuenta('admin', 'Soporte Divoox');
   const cliente = await m.cuenta('cliente', 'Ana Pasajera');
   const otro = await m.cuenta('cliente', 'Otra Persona');
+  // C-VIAJE-SIN-PIN (21 dic 2026): el código es una opción del pasajero; aquí lo tiene encendido.
+  await m.llamar('PUT', '/datos/cuentas/codigo-viaje', { modo: 'siempre' }, cliente.token);
   await m.llamar('PUT', '/datos/admin/servicios/moto', { estado: 'disponible' }, admin.token);
   await m.llamar(
     'PUT',

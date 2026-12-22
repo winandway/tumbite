@@ -163,6 +163,7 @@ export function AnuncioInterno({
 
   return (
     <Modal
+      colorBarra="rgba(16,16,16,0.55)"
       visible
       transparent
       animationType="fade"

@@ -1,6 +1,5 @@
-import { existsSync } from 'node:fs';
-import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { capturaExiste } from './capturasAlmacenPruebas';
 import { DOCS } from './guias';
 import { LINEAS_CON_JEFE_ACTIVAS } from '@tumbite/compartido';
 import { CAPTURAS_LINEAS, GUIAS_LINEAS, LINEAS_PUBLICADA } from './lineas';
@@ -10,7 +9,6 @@ import { CAPTURAS_LINEAS, GUIAS_LINEAS, LINEAS_PUBLICADA } from './lineas';
  * los dos idiomas, sin nada interno, y se publican en Docs exactamente cuando sus capturas reales existen
  * (ninguna guía sin capturas; ninguna captura sin su guía publicada).
  */
-const PUBLICO = join(__dirname, '..', '..', '..', 'public');
 const CLAVES = ['registro', 'conductor'] as const;
 
 describe('C-LINEAS-TAXI: las guías públicas', () => {
@@ -53,9 +51,7 @@ describe('C-LINEAS-TAXI: las guías públicas', () => {
 
   it('se publican en Docs si y solo si sus capturas reales existen', () => {
     const existen = (['es', 'en'] as const).every((i) =>
-      CLAVES.every((k) =>
-        (GUIAS_LINEAS[i][k].capturas ?? []).every((c) => existsSync(join(PUBLICO, c.src))),
-      ),
+      CLAVES.every((k) => (GUIAS_LINEAS[i][k].capturas ?? []).every((c) => capturaExiste(c.src))),
     );
     // C-MODELO-GERENTE-ZONA: con el modelo de líneas con jefe apagado, las guías NO van a Docs aunque
     // sus capturas sigan guardadas.

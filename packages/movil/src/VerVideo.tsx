@@ -113,7 +113,13 @@ export function VerVideo({
         </Text>
       </Pressable>
       {abierto ? (
-        <Modal transparent visible animationType="fade" onRequestClose={cerrar}>
+        <Modal
+          colorBarra="rgba(0,0,0,0.6)"
+          transparent
+          visible
+          animationType="fade"
+          onRequestClose={cerrar}
+        >
           <View
             style={{
               flex: 1,

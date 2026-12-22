@@ -2,6 +2,7 @@ import { createHmac } from 'node:crypto';
 import { mkdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { type Locator, type Page, devices, expect, test } from './fixtures';
+import { comercioConCelularConfirmado } from './puertaCelular';
 import { TEXTOS } from './textos';
 import { sqlLocal } from './sqlLocal';
 
@@ -87,6 +88,8 @@ for (const idioma of ['en', 'es'] as const)
         data: { nombre, correo: `recoger.${rol}.${id}@recorrido.test`, clave: DATOS!.clave, rol },
       });
       expect(r.ok(), await r.text()).toBe(true);
+      if (rol === 'restaurante')
+        comercioConCelularConfirmado(`recoger.${rol}.${id}@recorrido.test`);
       return (await r.json()) as { token: string; usuario: { id: string } };
     };
     const dueno = await cuenta('restaurante', 'Marco Rossi');

@@ -26,6 +26,8 @@ import { Campo } from './CampoClave';
 const T = {
   es: {
     titulo: 'Confirma tu celular',
+    // C-COMERCIO-CONTACTOS: por qué el comercio lo confirma, en una línea.
+    paraComercio: 'Por este WhatsApp te avisamos al instante de cada pedido nuevo de tu negocio.',
     enviamos: 'Te mandamos un código de 6 números por SMS al número que termina en',
     enviamosWa: 'Te enviamos un código de 6 números por WhatsApp al número que termina en',
     escribe: 'Escribe tu número de celular. Te mandamos un código para confirmarlo.',
@@ -56,6 +58,7 @@ const T = {
   },
   en: {
     titulo: 'Confirm your cell phone',
+    paraComercio: 'We use this WhatsApp number to alert you instantly about every new order.',
     enviamos: 'We texted a 6-digit code to the number ending in',
     enviamosWa: 'We sent a 6-digit code on WhatsApp to the number ending in',
     escribe: 'Enter your cell phone number. We’ll send you a code to confirm it.',
@@ -203,7 +206,9 @@ function ConfirmarCelular({
   alAhoraNo?: () => void;
 }) {
   const t = enIdioma(T, idioma);
-  const cuenta = useContext(SesionArmazon).usuario?.id ?? 'sin-sesion';
+  const sesionArmazon = useContext(SesionArmazon);
+  const cuenta = sesionArmazon.usuario?.id ?? 'sin-sesion';
+  const esComercio = sesionArmazon.usuario?.rol === 'restaurante';
   const [ultimos, setUltimos] = useState(puerta.ultimos);
   const [codigo, setCodigo] = useState('');
   const [error, setError] = useState('');
@@ -359,6 +364,7 @@ function ConfirmarCelular({
         }}
       >
         <h1>{t.titulo}</h1>
+        {esComercio ? <p data-testid="celular-para-comercio">{t.paraComercio}</p> : null}
         {!cambiando && ultimos ? (
           <>
             <p className="pista">

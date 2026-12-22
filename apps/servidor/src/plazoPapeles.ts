@@ -284,6 +284,39 @@ async function avisar(
   }).catch((e: unknown) => console.error('plazo de papeles: correo', e));
 }
 
+/**
+ * C-PLAZO-AVISA-LO-QUE-FALTA (22 dic 2026, Gerencia): el aviso del plazo también por WhatsApp (además de la
+ * app y el correo) a los 5 días, a 1 día y al vencer. Sale solo si su plantilla está aprobada, a quien confirmó su
+ * WhatsApp, una vez por hito y dentro de los topes (`avisarPorWhatsapp`); nunca frena el plazo.
+ */
+async function avisarPlazoPorWhatsapp(
+  env: Env,
+  db: D1Database,
+  conductorId: string,
+  hito: number,
+  dias: number,
+) {
+  if (hito > 5) return;
+  // Import diferido: avisosWhatsapp arrastra casi todo el servidor y aquí formaría un ciclo al cargar.
+  const { avisarPorWhatsapp } = await import('./avisosWhatsapp');
+  const { AVISO } = await import('./whatsappPlantillasAvisos');
+  const p = await db
+    .prepare(
+      `SELECT u.nombre, d.zona_id FROM usuarios u LEFT JOIN repartidores d ON d.usuario_id = u.id WHERE u.id = ?`,
+    )
+    .bind(conductorId)
+    .first<{ nombre: string | null; zona_id: string | null }>();
+  if (!p) return;
+  const nombre = (p.nombre ?? '').trim().split(/\s+/)[0] || 'conductor';
+  await avisarPorWhatsapp(env, db, {
+    usuarioId: conductorId,
+    aviso: hito === 0 ? AVISO.papelesVencido : AVISO.papelesPlazo,
+    evento: `plazo_papeles:${hito}`,
+    zonaId: p.zona_id,
+    valores: () => (hito === 0 ? [nombre] : [nombre, String(dias)]),
+  }).catch((e: unknown) => console.error('plazo de papeles: whatsapp', e));
+}
+
 // ───────────────────────── Nacer, extender ─────────────────────────
 
 /**
@@ -421,6 +454,7 @@ export async function recordarPlazos(
         .run();
       cuenta.avisados++;
       await avisar(env, db, f.conductor_id, (i) => T.recordatorio(i, dias, sinDocumento));
+      await avisarPlazoPorWhatsapp(env, db, f.conductor_id, hito, dias);
       continue;
     }
     // Ya subió y envió todo: lo que falta es nuestra revisión. No se le avisa ni se le pausa por
@@ -454,6 +488,7 @@ export async function recordarPlazos(
       cuenta.avisados++;
       await avisar(env, db, f.conductor_id, (i) => T.recordatorio(i, dias, sinDocumento));
     }
+    await avisarPlazoPorWhatsapp(env, db, f.conductor_id, hito, dias);
   }
   return cuenta;
 }

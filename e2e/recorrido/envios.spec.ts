@@ -187,6 +187,9 @@ test('un envío de punta a punta: PIN para quien recibe, foto y entrega con el P
   await expect(pr.getByText('Llevando el paquete a Lucía Destino')).toBeVisible({
     timeout: 30_000,
   });
+  // C-VIAJE-MAPA-COMPLETO: va con el mapa a pantalla completa; el código de entrega, en su pantalla.
+  await expect(pr.getByTestId('viaje-mapa')).toBeVisible();
+  await pr.getByTestId('envio-escribir-codigo').click();
   await expect(campo).toBeVisible({ timeout: 30_000 });
   await campo.fill(pin);
   await pr.screenshot({ path: join(RAIZ, 'docs', 'capturas', 'envio-driver-pin-es.png') });

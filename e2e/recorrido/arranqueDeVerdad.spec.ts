@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { VERSION_AVISO_IA } from '../../packages/compartido/src/avisoIaVersion';
 import { type Browser, conArranqueDeVerdad, expect, test } from './fixtures';
+import { menuDriverCargado } from './deslizar';
 
 /**
  * C-BASE-CARGA (18 dic 2026): Driver de verdad con el arranque de verdad. El arnés de las demás pruebas
@@ -91,7 +92,7 @@ for (const acepto of [true, false])
     await p.goto('/driver');
     if (acepto) {
       await expect(p.getByTestId('hoja-inicio')).toBeVisible({ timeout: 45_000 });
-      await expect(p.getByTestId('pestana-cuenta')).toBeVisible();
+      await menuDriverCargado(p);
       await expect(p.getByTestId('aviso-ia')).toHaveCount(0);
     } else {
       await expect(p.getByTestId('aviso-ia')).toBeVisible({ timeout: 45_000 });

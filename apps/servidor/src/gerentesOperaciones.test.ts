@@ -175,6 +175,21 @@ describe('C-GERENTE-OPERACIONES: ninguna ruta del Gerente le muestra su dinero',
       sinNadaDelGerente(texto, numeros, `${metodo} ${patron}`);
       return { estado, datos: JSON.parse(texto || '{}') as Record<string, any> };
     };
+    // C-FICHA-ZONA. La cuenta de operaciones no hereda el acceso del Gerente.
+    expect(
+      (await revisar('POST', '/agent/drivers/search', 'drivers/search', { texto: 'zona' })).estado,
+    ).toBe(403);
+    expect((await revisar('GET', '/agent/drivers/:id/case', `drivers/${c.id}/case`)).estado).toBe(
+      403,
+    );
+    expect(
+      (
+        await revisar('POST', '/agent/drivers/:id/correction', `drivers/${c.id}/correction`, {
+          clave: 'cara',
+          motivo: 'Foto borrosa',
+        })
+      ).estado,
+    ).toBe(403);
     // Mirar.
     const yo = await revisar('GET', '/agent/me', 'me');
     expect(yo.estado).toBe(200);

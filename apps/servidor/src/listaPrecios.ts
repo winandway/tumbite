@@ -18,7 +18,7 @@ import {
   SERVICIOS_TABULADOR,
   type ServicioTabulador,
   salidaDe,
-  zonasDelGerente,
+  zonasConTabulador,
 } from './tabuladorZona';
 import { contextoReparto, repartoDePrecio } from './precioZona';
 import { olvidarLugaresDe } from './lugaresPropios';
@@ -149,18 +149,20 @@ async function zonaPermitida(
   c: Parameters<typeof exigir>[0],
   como: 'admin' | 'gerente',
   zonaId: string,
-): Promise<{ actor: string; zona: Zona }> {
+): Promise<{ actor: string; zona: Zona; fleetPartner: boolean }> {
   const u = como === 'admin' ? exigir(c, 'admin') : exigir(c);
   const db = base(c);
   const id = zonaId.trim().toUpperCase();
-  if (como === 'gerente' && !(await zonasDelGerente(db, u.id)).includes(id))
+  const permiso =
+    como === 'gerente' ? (await zonasConTabulador(db, u.id)).find((z) => z.id === id) : null;
+  if (como === 'gerente' && !permiso)
     throw new ErrorDatos('Solo puedes cambiar los precios de tu propia ciudad.', 'zona', 403);
   const zona = await db
     .prepare('SELECT id, nombre, moneda, lat, lng, radio_km FROM zonas WHERE id = ?')
     .bind(id)
     .first<Zona>();
   if (!zona) throw new ErrorDatos('Esa ciudad no existe.', 'zona', 404);
-  return { actor: u.id, zona };
+  return { actor: u.id, zona, fleetPartner: permiso?.fleetPartner === true };
 }
 
 /** Las rutas activas de la ciudad y el servicio, con su precio de noche si lo tienen. */
@@ -301,7 +303,7 @@ const aCentavos = (n: number | null | undefined) =>
 
 async function leer(c: Parameters<typeof exigir>[0], como: 'admin' | 'gerente') {
   const d = await leerCuerpo(c, esquemaLeer);
-  const { zona } = await zonaPermitida(c, como, d.zona);
+  const { zona, fleetPartner } = await zonaPermitida(c, como, d.zona);
   const db = base(c);
   const env = c.env as Env;
   const clave = `lista:${zona.id}`;
@@ -376,7 +378,7 @@ async function leer(c: Parameters<typeof exigir>[0], como: 'admin' | 'gerente') 
     zona: { id: zona.id, nombre: zona.nombre, moneda: zona.moneda },
     servicio: d.servicio,
     filas,
-    tarifa: { hoy: tarifaResumen(fila), leida: tarifaLeida },
+    tarifa: { hoy: tarifaResumen(fila), leida: fleetPartner ? null : tarifaLeida },
     // Los lugares de la ciudad que la hoja no trae (se quedan como están).
     sinCambio: rutas
       .filter((r) => !filas.some((f) => f.ruta?.id === r.id))
@@ -450,7 +452,9 @@ type CambioRuta = {
 
 async function aplicar(c: Parameters<typeof exigir>[0], como: 'admin' | 'gerente') {
   const d = await leerCuerpo(c, esquemaAplicar);
-  const { actor, zona } = await zonaPermitida(c, como, d.zona);
+  const { actor, zona, fleetPartner } = await zonaPermitida(c, como, d.zona);
+  if (fleetPartner && d.tarifa)
+    throw new ErrorDatos('Tu permiso cubre los precios por recorrido.', 'tarifa', 403);
   const db = base(c);
   if (!d.filas.length && !d.tarifa)
     throw new ErrorDatos('La lista no trae ningún precio para aplicar.', 'filas', 422);
@@ -731,14 +735,18 @@ async function historial(c: Parameters<typeof exigir>[0], como: 'admin' | 'geren
       servicio: z.enum(SERVICIOS_TABULADOR).optional(),
     })
     .parse(c.req.query());
-  const { zona } = await zonaPermitida(c, como, q.zona);
+  const { zona, actor, fleetPartner } = await zonaPermitida(c, como, q.zona);
   const { results } = await base(c)
     .prepare(
       `${SELECT_CARGA} WHERE k.zona_id = ? AND (? IS NULL OR k.servicio_id = ?) ORDER BY k.creada_en DESC, k.rowid DESC LIMIT 30`,
     )
     .bind(zona.id, q.servicio ?? null, q.servicio ?? null)
     .all<FilaCarga>();
-  return c.json({ cargas: results.map(publica) });
+  return c.json({
+    cargas: results
+      .filter((k) => !fleetPartner || (k.actor_id === actor && !k.tarifa_nueva_id))
+      .map(publica),
+  });
 }
 
 listaPrecios.get('/admin/tabulador/lista/historial', (c) => historial(c, 'admin'));
@@ -752,7 +760,9 @@ async function volver(c: Parameters<typeof exigir>[0], como: 'admin' | 'gerente'
     .bind(c.req.param('id') ?? '')
     .first<FilaCarga>();
   if (!k) throw new ErrorDatos('Esa carga no existe.', undefined, 404);
-  const { actor, zona } = await zonaPermitida(c, como, k.zona_id);
+  const { actor, zona, fleetPartner } = await zonaPermitida(c, como, k.zona_id);
+  if (fleetPartner && (k.actor_id !== actor || k.tarifa_nueva_id))
+    throw new ErrorDatos('Solo puedes deshacer tus propias listas de recorridos.', undefined, 403);
   if (k.estado !== 'aplicada') throw new ErrorDatos('Esa carga ya se deshizo.', undefined, 409);
   const ultima = await db
     .prepare(

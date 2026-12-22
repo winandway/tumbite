@@ -643,6 +643,7 @@ function Escaner({ alLeer, cerrar }: { alLeer: (codigo: string) => void; cerrar:
   const leido = useRef(false);
   return (
     <Modal
+      colorBarra="#101010"
       visible
       animationType="slide"
       presentationStyle="pageSheet"

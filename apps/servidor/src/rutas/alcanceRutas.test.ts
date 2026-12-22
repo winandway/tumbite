@@ -315,6 +315,7 @@ const LISTAS_DE_NUMEROS = [
   'POST /admin/camila/aprendizaje/:id/rechazar',
   'GET /admin/camila/ajustes',
   'PUT /admin/camila/ajustes',
+  'PUT /admin/camila/aprendizaje/modo',
   // C-REZAGADOS: los recordatorios de registro son de toda la empresa.
   'GET /admin/camila/recordatorios',
   'PUT /admin/camila/recordatorios',
@@ -522,6 +523,7 @@ describe('C-CAMILA: lo de toda la empresa exige alcance total', () => {
       ['POST', '/datos/admin/camila/fallos/x/arreglado'],
       ['POST', '/datos/admin/camila/aprendizaje/armar'],
       ['PUT', '/datos/admin/camila/ajustes'],
+      ['PUT', '/datos/admin/camila/aprendizaje/modo'],
       ['GET', '/datos/admin/camila/recordatorios'],
       ['PUT', '/datos/admin/camila/recordatorios'],
       ['PUT', '/datos/admin/camila/whatsapp'],

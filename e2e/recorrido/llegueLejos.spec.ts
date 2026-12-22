@@ -120,8 +120,8 @@ test('«Llegué» lejos: Driver pregunta y el pasajero no ve «llegó» ni la es
   expect(pedido.ok(), await pedido.text()).toBe(true);
   const op = ((await pedido.json()) as { viaje: { id: string } }).viaje.id;
   const actual = await request.get('/datos/viajes/actual', { headers: h(cli.token) });
-  const pin = ((await actual.json()) as { viaje: { pin: string } }).viaje.pin;
-  expect(pin).toMatch(/^\d{4}$/);
+  // C-VIAJE-SIN-PIN: la cuenta nace sin código de viaje.
+  expect(((await actual.json()) as { viaje: { pin: string | null } }).viaje.pin).toBeNull();
   const paso = (nombre: string) =>
     request.post(`/datos/conductor/operaciones/${op}/${nombre}`, {
       headers: { ...h(cond.token), 'idempotency-key': `carro-${nombre}-${id}` },

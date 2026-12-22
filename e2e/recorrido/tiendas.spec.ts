@@ -2,6 +2,7 @@ import { createHmac } from 'node:crypto';
 import { mkdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { devices, expect, test } from './fixtures';
+import { comercioConCelularConfirmado } from './puertaCelular';
 import { sqlLocalTexto } from './sqlLocal';
 
 /**
@@ -71,6 +72,7 @@ for (const idioma of ['es', 'en'] as const) {
       });
       expect(r.status(), await r.text()).toBeLessThan(300);
       sql(`UPDATE usuarios SET correo_confirmado_en = datetime('now') WHERE correo = '${correo}'`);
+      if (rol === 'restaurante') comercioConCelularConfirmado(correo);
       return { correo, token: ((await r.json()) as { token: string }).token };
     };
 

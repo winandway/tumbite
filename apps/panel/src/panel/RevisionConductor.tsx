@@ -1,3 +1,4 @@
+import { T_KYC } from './KycSimple';
 import { useCallback, useEffect, useState } from 'react';
 import { type Idioma, enIdioma } from '@tumbite/compartido';
 import { Enlace } from '../Enlace';
@@ -50,6 +51,7 @@ export type Paso = {
   opcional: boolean;
   falta?: string;
   vehiculoId?: string;
+  reemplazo?: string;
   motivo?: string;
   /** C-PAPELES-POR-PAIS: los papeles de su país que «solo se piden» y faltan o esperan revisión. */
   papelesPais?: { tipo: string; es: string; en: string; estado: 'falta' | 'revision' }[];
@@ -325,7 +327,11 @@ export function BarraActivacion({
                   p.estado === 'hecho' ? 'hecho' : p.estado === 'problema' ? 'problema' : 'apagado'
                 }
               >
-                {de(t.pasos, p.clave)}
+                {p.reemplazo
+                  ? enIdioma(T_KYC, idioma).estados.pedido +
+                    ' · ' +
+                    de(enIdioma(T_KYC, idioma).titulo, p.reemplazo)
+                  : de(t.pasos, p.clave)}
               </Insignia>
               {p.estado !== 'hecho' ? (
                 <span className="barra-quien">

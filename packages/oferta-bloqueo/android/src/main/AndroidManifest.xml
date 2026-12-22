@@ -1,0 +1,5 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+  <!-- C-OFERTA-SOBRE-BLOQUEO: la oferta enciende la pantalla y se ve encima del bloqueo. En Android 14
+       o más nuevo el conductor lo activa a mano (Ajustes > Intents de pantalla completa). -->
+  <uses-permission android:name="android.permission.USE_FULL_SCREEN_INTENT" />
+</manifest>

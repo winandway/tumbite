@@ -3,6 +3,7 @@ import { join } from 'node:path';
 import { rutaSuperadmin } from './rutaSuperadmin';
 import { devices, expect, test } from './fixtures';
 import { sqlLocal } from './sqlLocal';
+import { irAPestanaDriver } from './deslizar';
 
 /**
  * C-REFERIDOS-EQUIPOS (17 nov 2026): equipos y referidos en las pantallas de verdad. El equipo crea el
@@ -187,7 +188,7 @@ for (const idioma of ['es', 'en'] as const) {
       await ruta.fulfill({ response: r, json: d });
     });
     await pr.goto('/driver');
-    await pr.getByTestId('pestana-cuenta').click();
+    await irAPestanaDriver(pr, 'cuenta');
     // C-MI-EQUIPO-A-LA-VISTA (2 dic 2026): para el Gerente, «Mi equipo» va arriba de todo en Cuenta
     // (antes era la fila diez, o quedaba plegada en «Más opciones» con el registro sin terminar).
     await expect(pr.getByTestId('cuenta-lista-gerente')).toBeVisible({ timeout: 30_000 });

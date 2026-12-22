@@ -111,6 +111,7 @@ export function AsiSeVeElLugar({
         </View>
       </ScrollView>
       <Modal
+        colorBarra="#101010"
         visible={!!grande}
         animationType="slide"
         presentationStyle="pageSheet"

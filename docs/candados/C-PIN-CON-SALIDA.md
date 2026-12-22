@@ -10,3 +10,4 @@
   - Con la app Driver anterior también sirve: tras la confirmación, cualquier código escrito deja empezar.
 - **Cómo comprobar.** `apps/servidor/src/rutas/pinConSalida.test.ts` (en ROJO comprobado con el `viajes.ts` anterior: cuatro de cinco fallan). Para saber por qué falló un código: `SELECT escrito, codigo_vigente, parecido, creado_en FROM intentos_codigo_viaje WHERE operacion_id = ?`.
 - **Qué NO tocar.** No volver a un tope de intentos sin salida. No quitar el tope de cinco por código (frena adivinar). No renovar el código de un viaje para otra persona ni de un menor. No aceptar la confirmación de alguien que no sea el dueño del viaje, ni la de un conductor anterior.
+- **Ajuste del 21 dic 2026 (C-VIAJE-SIN-PIN):** todo esto vale solo en los viajes con código, que ahora enciende el pasajero en su perfil (apagado por defecto). Las pruebas encienden el código del pasajero.

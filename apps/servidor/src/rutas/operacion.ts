@@ -37,12 +37,18 @@ import { TAREA_REGALOS, regaloDeOperacion, tomarRegaloConductor } from '../regal
 import { aparatoDe } from './regalosDivoox';
 import { TAREA_REFERIDOS } from '../programaReferidos';
 import { anotarGpsFoto, guardarFoto } from '../fotoLimpia';
-import { apagarRegresoAlDesconectar, destinosActivos, revisarLlegadaDestino } from '../modoDestino';
+import {
+  contarUsoDestino,
+  apagarRegresoAlDesconectar,
+  destinosActivos,
+  revisarLlegadaDestino,
+} from '../modoDestino';
 import { premiarReferidoDelPedido } from '../referidos';
 import { evaluarDestacado } from './repartidorGrandes';
 import { correosEquipo } from '../avisosEquipo';
 import { topesDeZona } from '../internacional/tarifas';
 import { TAREAS_FLEX } from '../flex/automatizacion';
+import { TAREAS_FLEX_COMPRADOR } from '../flexComprador/avisosEtapas';
 import { TAREAS_FINANZAS } from '../finanzas/reloj';
 import { TAREA_TASA_BCV, TAREA_VIGILA_TASA_BCV } from './tasasReferencia';
 import {
@@ -232,7 +238,7 @@ import { entornoDe } from '../entorno';
 import { nuevoId } from '../cripto';
 import { guardarError } from '../errores';
 import { avanzarPrueba, crearPedidoPrueba, esPedidoPrueba, pedidosPrueba } from '../pedidoPrueba';
-import { type Ctx, type Variables, base, exigir } from '../sesion';
+import { DIAS_RESCATE_SESION, type Ctx, type Variables, base, exigir } from '../sesion';
 import { ErrorDatos, leerCuerpo } from '../validar';
 import { quitarPruebaConReales } from '../pruebaSinReales';
 import { CODIGO_VIAJE_NO_ES_TUYO } from '../unViajeUnConductor';
@@ -262,7 +268,7 @@ import {
 import { enviarCorreo, enviarCorreosAplazados } from '../correo';
 import { cuentasCorreoDia, LOTE_APLAZADOS } from '../correoCupo';
 import { conciliarAyer, depurarFotos } from '../conciliacion';
-import { camilaTicketsAtrasados, crearTicket } from './tickets';
+import { resolverTickets, camilaTicketsAtrasados, crearTicket } from './tickets';
 import { PRESUPUESTO_TICKETS_CAMILA } from '../camila/ticketsCamila';
 import { anotarRechazoConectar, origenDePeticion } from '../rastro';
 import { cobrarViajesTerminados } from '../viajesCobro';
@@ -2404,7 +2410,27 @@ operacion.post('/repartidor/ubicaciones', async (c) => {
   await exigirViajeSuyo(db, u.id, d.viajeId);
   const buenos = d.puntos.filter((p) => !p.simulada);
   const ultimo = d.puntos.at(-1)!;
-  if (buenos.length > 1 && ficha.lat != null && ficha.lng != null) {
+  // C-VIAJE-SIN-SENAL-COMPLETO: el «terminar» guardado pudo llegar antes que estos puntos. Lo
+  // recorrido entre el inicio y el final reales se suma a ESE viaje, aunque ya esté terminado.
+  const terminado = d.viajeId ? await viajeRecienTerminado(db, u.id, d.viajeId) : null;
+  if (terminado && d.viajeId) {
+    const desdeMs = msDeBase(ficha.ubicacion_en);
+    const metros = recorridoDelViajeTerminado(
+      ficha.lat != null && ficha.lng != null && desdeMs != null && desdeMs <= terminado.finMs
+        ? { lat: Number(ficha.lat), lng: Number(ficha.lng) }
+        : null,
+      buenos.map((p) => ({ lat: p.lat, lng: p.lng, ms: Date.now() - edadLecturaMs(p) })),
+      terminado.inicioMs,
+      terminado.finMs,
+    );
+    if (metros > 0)
+      await db
+        .prepare(
+          'UPDATE viajes SET distancia_m_real = COALESCE(distancia_m_real, 0) + ?1 WHERE operacion_id = ?2',
+        )
+        .bind(metros, d.viajeId)
+        .run();
+  } else if (buenos.length > 1 && ficha.lat != null && ficha.lng != null) {
     const extra = recorridoDeMas(
       { lat: Number(ficha.lat), lng: Number(ficha.lng) },
       buenos.map((p) => ({ lat: p.lat, lng: p.lng })),
@@ -2416,6 +2442,51 @@ operacion.post('/repartidor/ubicaciones', async (c) => {
     recibidos: d.puntos.length,
   });
 });
+
+/** Margen para el reloj del teléfono al cortar los puntos por la hora del inicio y del final. */
+export const MARGEN_PUNTOS_VIAJE_MS = 30_000;
+
+/** El viaje de este conductor terminado en el último día, con sus horas reales (o null). */
+async function viajeRecienTerminado(db: D1Database, conductorId: string, viajeId: string) {
+  const v = await db
+    .prepare(
+      `SELECT v.iniciado_en, v.terminado_en FROM viajes v JOIN operaciones o ON o.id = v.operacion_id
+        WHERE v.operacion_id = ?1 AND o.conductor_id = ?2 AND v.estado = 'terminado'
+          AND v.iniciado_en IS NOT NULL AND v.terminado_en >= datetime('now', '-1 day')`,
+    )
+    .bind(viajeId, conductorId)
+    .first<{ iniciado_en: string; terminado_en: string }>();
+  const inicioMs = msDeBase(v?.iniciado_en);
+  const finMs = msDeBase(v?.terminado_en);
+  return inicioMs != null && finMs != null ? { inicioMs, finMs } : null;
+}
+
+/**
+ * C-VIAJE-SIN-SENAL-COMPLETO: los metros del camino de un viaje ya terminado con los puntos que llegaron
+ * tarde. Solo cuentan los tomados entre el inicio y el final reales (con un margen para el reloj); se
+ * parte de la última posición que el servidor tenía del viaje, si es de antes del final. Mismas reglas
+ * que el viaje en curso: el temblor del GPS no suma y un salto imposible (más de 2 km) se descarta.
+ */
+export function recorridoDelViajeTerminado(
+  desde: { lat: number; lng: number } | null,
+  puntos: { lat: number; lng: number; ms: number }[],
+  inicioMs: number,
+  finMs: number,
+): number {
+  const dentro = puntos.filter(
+    (p) => p.ms >= inicioMs - MARGEN_PUNTOS_VIAJE_MS && p.ms <= finMs + MARGEN_PUNTOS_VIAJE_MS,
+  );
+  let previo = desde ?? dentro[0];
+  if (!previo) return 0;
+  let camino = 0;
+  for (const p of dentro) {
+    const m = metrosEntre(previo, p);
+    if (m > 2000) continue;
+    if (m >= MOVIDO_MIN_M) camino += m;
+    previo = p;
+  }
+  return Math.round(camino);
+}
 
 /**
  * Lo que el camino por los puntos del lote recorre de más sobre la línea recta desde la posición
@@ -3315,6 +3386,9 @@ operacion.post('/repartidor/ofertas/:id/aceptar', async (c) => {
     await soltarPedido(db, id, u.id, 'regalo de Divoox: no puede tomarlo');
     throw e;
   }
+  await contarUsoDestino(db, u.id).catch((error: unknown) =>
+    console.error('modo destino: fallo al contar pedido', id, error),
+  );
   // C-SALDO-BAJO: si con esta comisión le queda poco saldo, se le avisa una vez.
   if (apartado)
     await revisarSaldoBajo(c.env, db, {
@@ -4206,6 +4280,20 @@ export const TAREAS_RELOJ: readonly TareaReloj[] = [
       return relojFlota(env, db);
     },
   },
+  // C-COMERCIO-CONTACTOS (21 dic 2026, Richard): el recordatorio amable al comercio que todavía no
+  // confirmó su celular o su correo (WhatsApp con el enlace y correo con el suyo). Una lectura por
+  // índice; escribe solo cuando hay a quién recordar (como mucho 10 comercios por hora, uno al día cada
+  // uno y tres en total).
+  {
+    nombre: 'comercio_contactos',
+    critica: false,
+    cada: 'hora',
+    escriturasEsperadas: 60,
+    correr: async (env, db) => {
+      const { recordarContactosComercios } = await import('../comercioContactos');
+      await recordarContactosComercios(env, db);
+    },
+  },
   {
     nombre: 'gerente_del_estado',
     critica: false,
@@ -4916,9 +5004,11 @@ export const TAREAS_RELOJ: readonly TareaReloj[] = [
     correr: async (_env, db) => {
       const r = await db
         .prepare(
-          // C-SESION-SE-RENUEVA: se guardan 8 días después de vencer (las de menos de 7 se rescatan).
-          "DELETE FROM sesiones WHERE rowid IN (SELECT rowid FROM sesiones WHERE expira_en < datetime('now', '-8 days') LIMIT 500)",
+          // C-SESION-SE-RENUEVA y C-SESION-SOBREVIVE-ACTUALIZACION: se guardan un día más de lo que
+          // se rescatan (las vencidas hace menos de DIAS_RESCATE_SESION días todavía abren).
+          "DELETE FROM sesiones WHERE rowid IN (SELECT rowid FROM sesiones WHERE expira_en < datetime('now', ?) LIMIT 500)",
         )
+        .bind(`-${DIAS_RESCATE_SESION + 1} days`)
         .run();
       // C-SESION-OTRO-TELEFONO: el motivo de una sesión cerrada se guarda 30 días.
       const m = await db
@@ -4983,10 +5073,23 @@ export const TAREAS_RELOJ: readonly TareaReloj[] = [
   TAREA_CAMILA_RESUMEN_FALLOS,
   // Divoox Flex · Fase 3: ofertas vencidas, avisos por vencer, integraciones y limpieza (mismo reloj).
   ...TAREAS_FLEX,
+  // C-FLEX-COMPRADOR: el aviso al comprador en cada etapa de antes de la ruta (China, aduana…).
+  ...TAREAS_FLEX_COMPRADOR,
   // C-AVISO-ACTUALIZAR: un aviso al celular por versión nueva en la tienda, a quien va atrás.
   TAREA_AVISO_VERSION,
   // Flex · Fase 4: conciliación y recuperación de las billeteras, recarga automática y alertas.
   ...TAREAS_FINANZAS,
+  {
+    nombre: 'camila_inteligencia',
+    critica: false,
+    fondo: true,
+    turnoPropio: true,
+    escriturasEsperadas: 48,
+    correr: async (_env, db) => {
+      const { procesar } = await import('../camila/inteligencia');
+      await procesar(db, () => resolverTickets(_env, db));
+    },
+  },
   // C-COPIA-A-SU-HORA (F0-9): la copia de la base, a las 08:00 UTC en punto y por partes. Va la
   // última: es de fondo y cada vuelta copia unos segundos y unas filas (lo demás, en la siguiente).
   // Sin copia que seguir ni por empezar, una lectura y cero escrituras.

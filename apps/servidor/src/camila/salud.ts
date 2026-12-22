@@ -26,5 +26,11 @@ export async function saludCamila(db: D1Database): Promise<'ok' | 'error' | 'top
     return 'error';
   if (Number(g?.fallo ?? 0) === 1) return 'atrasado';
   if (tope > 0 && microdolares >= tope) return 'tope';
+  const atrasado = await db
+    .prepare(
+      "SELECT 1 FROM config WHERE clave='camila2' AND json_extract(valor,'$.modo')<>'pausa' AND COALESCE(datetime(NULLIF(json_extract(valor,'$.fecha'),'')),actualizado_en)<datetime('now','-48 hours')",
+    )
+    .first();
+  if (atrasado) return 'atrasado';
   return 'ok';
 }

@@ -613,8 +613,23 @@ export const lePeriodicaToca = (marca: string | undefined, turno: string) => mar
  * una tarea que nunca corrió vuelve a ser «error». Una tarea con marca vieja es «error» siempre.
  */
 export const MS_TAREA_NUEVA = 15 * 60_000;
-/** Cuándo arrancó esta instancia del servidor (una instancia nueva es la versión recién publicada). */
-export const ARRANQUE_INSTANCIA = Date.now();
+/**
+ * Cuándo empezó a atender esta instancia del servidor (una instancia nueva es la versión recién
+ * publicada). C-SEMAFORO-TAREA-NUEVA (21 dic 2026, publicación del tren de comercio 294e19e): antes se
+ * tomaba al cargar el código, pero en los Workers la hora no corre fuera de una petición (al arrancar
+ * vale 0 o queda congelada): la edad salía enorme, la tarea nueva `comercio_contactos` se vio en rojo
+ * (`relojHorarias`) y una publicación sana quedó marcada como fallida. Ahora se toma en la primera
+ * petición que atiende la instancia (el filtro de entrada del servidor la marca).
+ */
+let arranqueInstancia: number | null = null;
+export function edadInstanciaMs(ahora: number = Date.now()): number {
+  if (arranqueInstancia === null) arranqueInstancia = ahora;
+  return Math.max(0, ahora - arranqueInstancia);
+}
+/** Solo para las pruebas: una instancia que todavía no atendió nada. */
+export function olvidarArranqueInstancia() {
+  arranqueInstancia = null;
+}
 
 export async function saludRelojHorarias(
   db: D1Database,

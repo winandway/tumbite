@@ -276,6 +276,15 @@ for (const idioma of ['es', 'en'] as const)
 
       // La oferta: etiqueta del servicio, reloj, lo que gana en verde, tres datos y la ruta.
       const cli = await cuenta('cliente', 'Pasajera Prueba');
+      // C-VIAJE-SIN-PIN: esta pasajera encendió el código en su perfil, para ver la pantalla del código.
+      expect(
+        (
+          await request.put('/datos/cuentas/codigo-viaje', {
+            headers: h(cli.token),
+            data: { modo: 'siempre' },
+          })
+        ).ok(),
+      ).toBe(true);
       const cot = await request.post('/datos/viajes/cotizar', {
         headers: h(cli.token),
         data: { servicio: 'carro', origen: ORIGEN, destino: DESTINO },
@@ -297,8 +306,19 @@ for (const idioma of ['es', 'en'] as const)
       await foto(p, t, '08-oferta-viaje', idioma, 'driver-rediseno-oferta');
       await p.getByTestId('oferta-aceptar').click();
 
-      // Ir a recoger: la barra de tres pasos y la hoja de abajo.
-      await expect(p.getByTestId('barra-pasos')).toBeVisible({ timeout: 30_000 });
+      // Ir a recoger (C-VIAJE-MAPA-COMPLETO): el mapa a pantalla completa, el letrero y la hoja corta.
+      await expect(p.getByTestId('viaje-mapa')).toBeVisible({ timeout: 30_000 });
+      await expect(p.getByTestId('viaje-letrero')).toBeInViewport();
+      await expect(p.getByTestId('viaje-llegue')).toBeInViewport();
+      await expect(p.getByTestId('viaje-seguridad')).toBeInViewport();
+      // Sin la barra de abajo mientras maneja; los detalles (la barra de pasos) se abren con la rayita.
+      await expect(p.getByTestId('barra-inferior')).toHaveCount(0);
+      await p.getByTestId('viaje-hoja-asa').click();
+      await expect(p.getByTestId('barra-pasos')).toBeVisible();
+      await expect(p.getByTestId('viaje-precio')).toBeVisible();
+      if (t.nombre === '360') await foto(p, t, '09b-detalles', idioma, 'driver-viaje-detalles');
+      await p.getByTestId('viaje-hoja-asa').click();
+      await expect(p.getByTestId('barra-pasos')).not.toBeInViewport();
       await revisar(p, t, 'ir a recoger');
       await foto(p, t, '09-ir-a-recoger', idioma, 'driver-rediseno-recoger');
 
@@ -315,43 +335,12 @@ for (const idioma of ['es', 'en'] as const)
         data: {},
       });
       expect(llegue.status()).toBe(200);
-      await expect(p.getByTestId('viaje-pin')).toBeVisible({ timeout: 30_000 });
-      // C-CODIGO-A-LA-VISTA: el aviso grande y la casilla arriba, sin bajar, y con el teclado abierto
-      // (se simula quitándole a la pantalla el alto de un teclado de teléfono).
-      await expect(p.getByTestId('codigo-a-la-vista-titulo')).toHaveText(
-        en ? 'Ask your rider for their code' : 'Pídele el código al pasajero',
-      );
-      await expect(p.getByTestId('viaje-pin')).toBeInViewport();
-      if (t.movil) {
-        await p.setViewportSize({ width: t.width, height: t.height - 330 });
-        await p.getByTestId('viaje-pin').focus();
-        // Como hace el teléfono al abrir el teclado: lo enfocado queda a la vista.
-        await p
-          .getByTestId('codigo-a-la-vista')
-          .evaluate((el) => el.scrollIntoView({ block: 'end' }));
-        await expect(p.getByTestId('viaje-pin')).toBeInViewport({ ratio: 1 });
-        await expect(p.getByTestId('codigo-a-la-vista-titulo')).toBeInViewport();
-        await revisar(p, t, 'código con el teclado abierto');
-        await foto(p, t, '11-codigo-teclado', idioma, 'driver-codigo-a-la-vista');
-        await p.setViewportSize({ width: t.width, height: t.height });
-      }
-      // Un código equivocado: el servidor lo rechaza y el aviso dice cuántos intentos quedan.
-      if (t.nombre === '360') {
-        const actual = await request.get('/datos/viajes/actual', { headers: h(cli.token) });
-        const pin = ((await actual.json()) as { viaje: { pin: string } }).viaje.pin;
-        await p.getByTestId('viaje-pin').fill(pin === '0000' ? '1111' : '0000');
-        await deslizar(p, 'viaje-iniciar');
-        await expect(p.getByTestId('codigo-a-la-vista-intentos')).toHaveText(
-          en ? '4 attempts left.' : 'Te quedan 4 intentos.',
-          { timeout: 20_000 },
-        );
-        await p.getByTestId('codigo-a-la-vista').scrollIntoViewIfNeeded();
-        await foto(p, t, '12-codigo-equivocado', idioma, 'driver-codigo-equivocado');
-      }
+      // Esperando al pasajero: el reloj de la espera en la hoja corta, sobre el mapa.
+      await expect(p.getByTestId('viaje-espera')).toBeInViewport({ timeout: 30_000 });
       await revisar(p, t, 'esperando al pasajero');
-      await foto(p, t, '10-codigo', idioma, 'driver-rediseno-codigo');
-      // C-CHAT-VIAJE-LLEGA: el pasajero escribe y el conductor lo ve arriba, sin abrir nada; al abrir
-      // el chat el número baja a cero. Y al revés: el pasajero ve en su app lo que escribió el conductor.
+      await foto(p, t, '10-esperando', idioma, 'driver-rediseno-esperando');
+      // C-CHAT-VIAJE-LLEGA: el pasajero escribe y el conductor lo ve sobre el mapa, sin abrir nada; al
+      // abrir el chat el número baja a cero. Y al revés: el pasajero ve lo que escribió el conductor.
       if (t.nombre === '360') {
         const escribe = (tk: string, texto: string) =>
           request.post(`/datos/viajes/${op}/mensajes`, { headers: h(tk), data: { texto } });
@@ -360,7 +349,7 @@ for (const idioma of ['es', 'en'] as const)
         await expect(p.getByTestId('chat-viaje-ultimo')).toContainText(
           en ? 'Coming out now' : 'Ya salgo',
         );
-        await p.getByTestId('tarjeta-chat-viaje').scrollIntoViewIfNeeded();
+        await expect(p.getByTestId('tarjeta-chat-viaje')).toBeInViewport();
         await revisar(p, t, 'mensaje nuevo del pasajero');
         await foto(p, t, '13-chat-sin-leer', idioma, 'driver-chat-sin-leer');
         await p.getByTestId('tarjeta-chat-viaje').click();
@@ -381,6 +370,40 @@ for (const idioma of ['es', 'en'] as const)
           .evaluate((el) => el.scrollIntoView({ block: 'center' }));
         await revisar(pc, t, 'mensaje nuevo del conductor en la app de clientes');
         await foto(pc, t, '14-chat-pasajero', idioma, 'cliente-chat-viaje-sin-leer');
+        await pc.close();
+        // De vuelta al mapa.
+        await p.getByTestId('viaje-hoja-asa').click();
       }
+      // C-CODIGO-A-LA-VISTA: el código a pantalla completa, con teclas propias: nada lo tapa, ni en
+      // la pantalla más chica.
+      await p.getByTestId('viaje-escribir-codigo').click();
+      await expect(p.getByTestId('viaje-pin')).toBeVisible({ timeout: 30_000 });
+      await expect(p.getByTestId('codigo-a-la-vista-titulo')).toHaveText(
+        en ? 'Ask your rider for their code' : 'Pídele el código al pasajero',
+      );
+      await expect(p.getByTestId('codigo-a-la-vista-titulo')).toBeInViewport();
+      await expect(p.getByTestId('viaje-pin')).toBeInViewport({ ratio: 1 });
+      for (const k of ['1', '0', 'borrar'])
+        await expect(p.getByTestId(`tecla-${k}`)).toBeInViewport();
+      // Las teclas escriben el código.
+      await p.getByTestId('tecla-7').click();
+      await expect(p.getByTestId('viaje-pin')).toHaveValue('7');
+      await p.getByTestId('tecla-borrar').click();
+      await expect(p.getByTestId('viaje-pin')).toHaveValue('');
+      await revisar(p, t, 'código a pantalla completa');
+      await foto(p, t, '11-codigo-teclado', idioma, 'driver-codigo-a-la-vista');
+      // Un código equivocado: el servidor lo rechaza y el aviso dice cuántos intentos quedan.
+      if (t.nombre === '360') {
+        const actual = await request.get('/datos/viajes/actual', { headers: h(cli.token) });
+        const pin = ((await actual.json()) as { viaje: { pin: string } }).viaje.pin;
+        await p.getByTestId('viaje-pin').fill(pin === '0000' ? '1111' : '0000');
+        await deslizar(p, 'viaje-iniciar');
+        await expect(p.getByTestId('codigo-a-la-vista-intentos')).toHaveText(
+          en ? '4 attempts left.' : 'Te quedan 4 intentos.',
+          { timeout: 20_000 },
+        );
+        await foto(p, t, '12-codigo-equivocado', idioma, 'driver-codigo-equivocado');
+      }
+      await foto(p, t, '10-codigo', idioma, 'driver-rediseno-codigo');
       await ctx.close();
     });

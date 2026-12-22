@@ -105,3 +105,57 @@ describe('la oferta va por el canal de ofertas solo donde existe', () => {
     expect(f?.capacidades).toBeNull();
   });
 });
+
+describe('C-OFERTA-SOBRE-BLOQUEO · la oferta como aviso de datos al Driver que la pinta sobre el bloqueo', () => {
+  afterEach(() => usarTransporteAvisos(null));
+
+  it('con la capacidad: aviso de datos con sus textos y su vigencia; sin ella, como siempre', async () => {
+    const mandados = expoFalso() as (Mensaje & {
+      title?: string;
+      ttl?: number;
+      priority?: string;
+    })[];
+    const m = mundo();
+    const rep = await m.cuenta('repartidor');
+    const pantalla = 'ExponentPushToken[driver-pantalla]';
+    const normal = 'ExponentPushToken[driver-normal]';
+    await m.llamar(
+      'POST',
+      '/datos/cuentas/dispositivo',
+      {
+        token: pantalla,
+        plataforma: 'android',
+        capacidades: ['ofertas-bucle', 'oferta-pantalla-completa'],
+      },
+      rep.token,
+    );
+    await m.llamar(
+      'POST',
+      '/datos/cuentas/dispositivo',
+      { token: normal, plataforma: 'android', capacidades: ['ofertas-bucle'] },
+      rep.token,
+    );
+    await notificar({} as never, m.DB, rep.id, (i) =>
+      avisoOfertaOperacion(i, 'carro', 1082, 'USD', 2.6, 'op-1', 35),
+    );
+    const p = mandados.find((x) => x.to === pantalla);
+    const n = mandados.find((x) => x.to === normal);
+    expect(p?.title).toBeUndefined();
+    expect(p?.channelId).toBeUndefined();
+    expect(p).toMatchObject({ priority: 'high', ttl: 35 });
+    expect(p?.data).toMatchObject({
+      tipo: 'oferta_pantalla',
+      tipoOferta: 'oferta_operacion',
+      operacionId: 'op-1',
+      segundos: '35',
+    });
+    expect(p?.data.titulo).toContain('$10.82');
+    expect(n).toMatchObject({ channelId: 'ofertas', sound: 'oferta_larga.wav' });
+    expect(n?.title).toContain('$10.82');
+
+    // Lo que no es oferta le llega normal también al teléfono con la capacidad.
+    mandados.length = 0;
+    await notificar({} as never, m.DB, rep.id, { titulo: 'a', cuerpo: 'b' });
+    expect(mandados.find((x) => x.to === pantalla)?.title).toBe('a');
+  });
+});

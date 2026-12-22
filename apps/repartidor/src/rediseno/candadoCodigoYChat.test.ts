@@ -13,28 +13,39 @@ const SRC = join(import.meta.dirname, '..');
 const RAIZ = join(SRC, '..', '..', '..');
 const leer = (r: string) => readFileSync(join(RAIZ, r), 'utf8');
 const viaje = leer('apps/repartidor/src/viajes/ViajeActivo.tsx');
-const principal = viaje.slice(viaje.indexOf('<TituloPasoDriver'));
 
 describe('C-CODIGO-A-LA-VISTA', () => {
-  it('al llegar, el aviso «Pídele el código al pasajero» con la casilla va arriba (antes del precio y del mapa)', () => {
+  // C-VIAJE-MAPA-COMPLETO (20 dic 2026): el código ya no es una tarjeta arriba de un formulario: es
+  // una pantalla entera, con teclas propias (el teclado del teléfono no tapa nada), que se abre con
+  // «Escribir el código» desde la hoja corta del mapa.
+  it('al llegar, «Pídele el código al pasajero» a pantalla completa, con los intentos que quedan', () => {
     // C-VIAJE-TERCERO: si el viaje es para otra persona, el aviso dice su nombre.
     // C-PIN-MATA-MAPA: lejos del punto, el mismo aviso dice «¿Ya estás con el pasajero? Pídele su PIN».
-    const aviso = principal.indexOf('tt.pideCodigo(tercero.nombre)');
-    expect(principal.slice(aviso - 300, aviso)).toContain('t.pinLejosTitulo');
+    const aviso = viaje.indexOf('tt.pideCodigo(tercero.nombre)');
     expect(aviso).toBeGreaterThan(0);
-    expect(aviso).toBeLessThan(principal.indexOf('testID="viaje-precio"'));
-    expect(aviso).toBeLessThan(principal.indexOf('testID="viaje-mapa"'));
-    const bloque = principal.slice(aviso, principal.indexOf('</CodigoALaVistaDriver>', aviso));
-    expect(bloque).toContain('testID="viaje-pin"');
-    expect(bloque).toContain('autoFocus');
+    expect(viaje.slice(aviso - 400, aviso)).toContain('t.pinLejosTitulo');
+    const bloque = viaje.slice(viaje.lastIndexOf('<PantallaCodigo', aviso), aviso + 1400);
+    expect(bloque).toContain('testIDEntrada="viaje-pin"');
     expect(bloque).toContain('t.quedanIntentos(viaje.intentos_pin_quedan)');
+    expect(viaje).toContain(
+      "testID={pideCodigoEntrega ? 'envio-escribir-codigo' : 'viaje-escribir-codigo'}",
+    );
+    // El deslizador de «iniciar» se pinta dentro de la pantalla del código.
+    expect(bloque).toContain('accion={accionDeLaHoja}');
   });
 
-  it('al entregar un envío, «Pídele el código de entrega» con su casilla, también arriba', () => {
-    const aviso = principal.indexOf('titulo={t.avisoCodigoEntrega}');
+  it('al entregar un envío, «Pídele el código de entrega» en la misma pantalla', () => {
+    const aviso = viaje.indexOf('titulo={t.avisoCodigoEntrega}');
     expect(aviso).toBeGreaterThan(0);
-    expect(aviso).toBeLessThan(principal.indexOf('testID="viaje-precio"'));
-    expect(principal.slice(aviso, aviso + 900)).toContain('testID="envio-pin-entrega"');
+    expect(viaje.slice(aviso, aviso + 900)).toContain('testIDEntrada="envio-pin-entrega"');
+  });
+
+  it('la pantalla del código trae sus teclas y no abre el teclado del teléfono', () => {
+    const p = leer('apps/repartidor/src/viajes/PantallaViajeMapa.tsx');
+    expect(p).toContain('testID={`tecla-${k}`}');
+    expect(p).toContain("editable={Platform.OS === 'web'}");
+    expect(p).toContain('showSoftInputOnFocus={false}');
+    expect(p).not.toContain('autoFocus');
   });
 
   it('tras un código equivocado se relee el viaje (los intentos que quedan)', () => {
@@ -59,12 +70,16 @@ describe('C-CODIGO-A-LA-VISTA', () => {
 
 describe('C-CHAT-VIAJE-LLEGA (apps)', () => {
   it('Driver: arriba del viaje, la tarjeta con el último mensaje y lo no leído', () => {
-    const tarjeta = principal.indexOf('<TarjetaChatViaje');
+    // C-VIAJE-MAPA-COMPLETO (20 dic 2026): con el mapa a pantalla completa, el mensaje nuevo sale en
+    // la hoja corta (encima del mapa, antes de los detalles y del precio) y el ícono lleva su globo.
+    const tarjeta = viaje.indexOf('<TarjetaChatViaje');
     expect(tarjeta).toBeGreaterThan(0);
-    expect(tarjeta).toBeLessThan(principal.indexOf('testID="viaje-precio"'));
-    expect(principal.slice(tarjeta, tarjeta + 300)).toContain(
-      'sinLeer={viaje.mensajesSinLeer ?? 0}',
+    expect(tarjeta).toBeLessThan(viaje.indexOf('testID="viaje-precio"'));
+    expect(viaje.slice(tarjeta - 200, tarjeta)).toContain(
+      '!hojaAbierta && !verChat && (viaje.mensajesSinLeer ?? 0) > 0',
     );
+    expect(viaje.slice(tarjeta, tarjeta + 300)).toContain('sinLeer={viaje.mensajesSinLeer ?? 0}');
+    expect(viaje).toContain('globo={verChat ? 0 : (viaje.mensajesSinLeer ?? 0)}');
   });
 
   it('clientes: la tarjeta en el viaje en curso, en vez del botón escondido', () => {
@@ -75,8 +90,11 @@ describe('C-CHAT-VIAJE-LLEGA (apps)', () => {
   });
 
   it('el chat abierto marca «visto» (y el número baja a cero)', () => {
-    expect(leer('packages/movil/src/ChatPedido.tsx')).toMatch(
-      /if \(esViaje && r\.mensajes\.some\(\(x\) => !x\.mio\)\) vistoPendiente\.current = true;[\s\S]{0,200}api\s*\.pedir\('POST', `\$\{raiz\}\/mensajes\/visto\?hasta=\$\{ultimo\.current\}`/,
+    const chat = leer('packages/movil/src/ChatPedido.tsx');
+    // C-FLEX-COMPRADOR (21 dic 2026): el chat del paquete de Divoox Flex también marca visto.
+    expect(chat).toMatch(/const marcaVisto = esViaje \|\| esPaquete;/);
+    expect(chat).toMatch(
+      /if \(marcaVisto && r\.mensajes\.some\(\(x\) => !x\.mio\)\) vistoPendiente\.current = true;[\s\S]{0,200}api\s*\.pedir\('POST', `\$\{raiz\}\/mensajes\/visto\?hasta=\$\{ultimo\.current\}`/,
     );
   });
 

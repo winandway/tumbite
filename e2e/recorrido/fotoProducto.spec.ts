@@ -1,6 +1,7 @@
 import { mkdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { devices, expect, test } from './fixtures';
+import { comercioConCelularConfirmado } from './puertaCelular';
 
 /**
  * NXT-8 · C-TIENDAS-FOTO-PROPIA y NXT-7 · C-FOTOS-LIVIANAS en el navegador de verdad: una tienda
@@ -35,6 +36,7 @@ for (const idioma of ['es', 'en'] as const)
       data: { nombre: 'Tienda Fotos', correo, clave: DATOS!.clave, rol: 'restaurante' },
     });
     expect(r.ok(), await r.text()).toBe(true);
+    comercioConCelularConfirmado(correo);
     const { token } = (await r.json()) as { token: string };
     const h = { authorization: `Bearer ${token}`, ...ip };
     const local = await request.put('/datos/mi-restaurante', {

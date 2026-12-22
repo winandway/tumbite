@@ -1,6 +1,4 @@
-import { existsSync } from 'node:fs';
-import { CAPTURAS_EN_ALMACEN } from './capturasAlmacenPruebas';
-import { join } from 'node:path';
+import { capturaExiste } from './capturasAlmacenPruebas';
 import { describe, expect, it } from 'vitest';
 import { DOCS } from './guias';
 import { CAPTURAS_REFRIGERADO, GUIAS_REFRIGERADO, REFRIGERADO_PUBLICADA } from './cargaRefrigerada';
@@ -11,7 +9,6 @@ import { CAPTURAS_REFRIGERADO, GUIAS_REFRIGERADO, REFRIGERADO_PUBLICADA } from '
  * están completas en los dos idiomas, cada captura en su idioma, sin nada interno, y se publican en
  * Docs exactamente cuando sus capturas reales existen (ninguna guía sin capturas).
  */
-const PUBLICO = join(__dirname, '..', '..', '..', 'public');
 const PARTES = ['cliente', 'conductor'] as const;
 
 describe('C-CARGA-REFRIGERADA: las guías públicas', () => {
@@ -52,9 +49,7 @@ describe('C-CARGA-REFRIGERADA: las guías públicas', () => {
   it('se publican en Docs si y solo si sus capturas existen', () => {
     const existen = (['es', 'en'] as const).every((i) =>
       PARTES.every((p) =>
-        (GUIAS_REFRIGERADO[i][p].capturas ?? []).every(
-          (c) => existsSync(join(PUBLICO, c.src)) || CAPTURAS_EN_ALMACEN.has(c.src),
-        ),
+        (GUIAS_REFRIGERADO[i][p].capturas ?? []).every((c) => capturaExiste(c.src)),
       ),
     );
     expect(CAPTURAS_REFRIGERADO.length).toBeGreaterThan(0);

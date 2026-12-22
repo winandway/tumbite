@@ -9,6 +9,7 @@ import { MENSAJES_EN_CREDITO } from './mensajesEnCredito';
 import { MENSAJES_EN_VISITANTE } from './mensajesEnVisitante';
 import { MENSAJES_EN_BANNERS } from './mensajesEnBanners';
 import { MENSAJES_EN_PANICO } from './mensajesEnPanico';
+import { MENSAJES_EN_FLEX_COMPRADOR } from './mensajesEnFlexComprador';
 import { MENSAJES_EN_CONTRATOS } from './mensajesEnContratos';
 import { MENSAJES_EN_CAMILA } from './mensajesEnCamila';
 import { MENSAJES_EN_PAPELES } from './mensajesEnPapeles';
@@ -21,6 +22,7 @@ import {
   MENSAJES_EN_PATRONES_VIAJE_DIRECTO,
   MENSAJES_EN_VIAJE_DIRECTO,
 } from './mensajesEnViajeDirecto';
+import { MENSAJES_EN_VIAJE_SIN_PIN } from './mensajesEnViajeSinPin';
 import { TEXTOS_TIPO_COMERCIO_CERRADO } from '@tumbite/compartido';
 
 /**
@@ -89,6 +91,11 @@ export const MENSAJES_EN = new Map<string, string>([
   [
     'Esos precios ya son los de hoy: no hay nada que cambiar.',
     'Those are already today’s prices: there’s nothing to change.',
+  ],
+  ['Tu permiso cubre los precios por recorrido.', 'Your access covers route prices only.'],
+  [
+    'Solo puedes deshacer tus propias listas de recorridos.',
+    'You can only undo your own route lists.',
   ],
   ['Esa carga ya se deshizo.', 'That list was already undone.'],
   [
@@ -610,6 +617,7 @@ export const MENSAJES_EN = new Map<string, string>([
   ...MENSAJES_EN_CREDITO,
   ...MENSAJES_EN_BANNERS,
   ...MENSAJES_EN_PANICO,
+  ...MENSAJES_EN_FLEX_COMPRADOR,
   ...MENSAJES_EN_CONTRATOS,
   ...MENSAJES_EN_CAMILA,
   ...MENSAJES_EN_VISITANTE,
@@ -632,6 +640,7 @@ export const MENSAJES_EN = new Map<string, string>([
   ...MENSAJES_EN_COPIA_BASE,
   ...MENSAJES_EN_PREGUNTA_CORTA,
   ...MENSAJES_EN_VIAJE_DIRECTO,
+  ...MENSAJES_EN_VIAJE_SIN_PIN,
   // C-CAMBIAR-DESTINO (2 dic 2026): cambiar el destino con el viaje en curso.
   [
     'Este viaje ya no admite cambiar el destino.',
@@ -2368,8 +2377,8 @@ export const MENSAJES_EN = new Map<string, string>([
   ['La fecha no es válida.', 'The date isn’t valid.'],
   // C-MODO-DESTINO (BRE-6)
   [
-    'Ya usaste el modo destino dos veces hoy. Vuelve a estar disponible mañana.',
-    'You already used destination mode twice today. It’s available again tomorrow.',
+    'Agotaste los usos de modo destino de hoy. Vuelve a intentarlo mañana.',
+    'You’ve reached today’s destination mode limit. Try again tomorrow.',
   ],
   // C-PEDIDO-PRUEBA (BRE-4)
   ['La promoción se acabó. Revisa el total.', 'That promotion just ran out. Check your total.'],

@@ -1281,6 +1281,11 @@ export const COLUMNAS_DEL_ESQUEMA: Record<string, readonly string[]> = {
     "valor_json",
     "actualizado_en"
   ],
+  "voz_viaje_conductor": [
+    "conductor_id",
+    "activa",
+    "actualizado_en"
+  ],
   "campana_vista": [
     "usuario_id",
     "campana",
@@ -2613,6 +2618,17 @@ export const COLUMNAS_DEL_ESQUEMA: Record<string, readonly string[]> = {
     "conductor_id",
     "confirmado_en"
   ],
+  "codigo_viaje_cliente": [
+    "usuario_id",
+    "modo",
+    "cambiado_en"
+  ],
+  "reportes_no_abordo": [
+    "operacion_id",
+    "cliente_id",
+    "conductor_id",
+    "reportado_en"
+  ],
   "llegadas_viaje": [
     "operacion_id",
     "lat",
@@ -3062,6 +3078,29 @@ export const COLUMNAS_DEL_ESQUEMA: Record<string, readonly string[]> = {
   "paquetes_seguidos": [
     "usuario_id",
     "codigo",
+    "creado_en"
+  ],
+  "flex_mensajes": [
+    "id",
+    "envio_id",
+    "ruta_id",
+    "de_usuario_id",
+    "de_rol",
+    "texto",
+    "creado_en"
+  ],
+  "flex_mensajes_vistos": [
+    "envio_id",
+    "usuario_id",
+    "hasta"
+  ],
+  "flex_llamadas": [
+    "id",
+    "envio_id",
+    "ruta_id",
+    "de_usuario_id",
+    "de_rol",
+    "estado",
     "creado_en"
   ],
   "codigos_telefono": [

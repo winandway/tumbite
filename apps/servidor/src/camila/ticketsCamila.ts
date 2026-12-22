@@ -1,3 +1,4 @@
+import { resolver } from './inteligencia';
 import type { Env } from '../env';
 import { nuevoId } from '../cripto';
 import { normalizar } from './conocimiento';
@@ -360,12 +361,19 @@ export async function camilaAtiendeTicket(
     ? t.idioma === 'en'
       ? 'en'
       : 'es'
-    : (idiomaDelMensaje(texto) ?? (t.idioma === 'en' ? 'en' : 'es'));
+    : ({ es: 'es', en: 'en', zh: 'en' } as const)[
+        idiomaDelMensaje(texto) ?? (t.idioma === 'en' ? 'en' : 'es')
+      ];
   const celular: Celular =
     celularDelTexto(texto) ??
     (datos.celular === 'android' || datos.celular === 'iphone' ? datos.celular : null);
 
   let decision = decidirPorReglas(texto, pistas);
+  const aprendida =
+    !decision && t.tipo === 'soporte' && !pistas.conPedido && t.usuario_id
+      ? await resolver(db, texto, idioma, papel, t.usuario_id)
+      : null;
+  if (aprendida) decision = { accion: 'responder', tema: 'usar_app', quien: null, por: 'reglas' };
   // No está segura: el modelo barato elige la categoría, solo con el permiso de IA de la persona.
   if (!decision && !reintento && (t.tipo === 'queja' || t.tipo === 'soporte')) {
     const permiso = t.usuario_id
@@ -416,11 +424,14 @@ export async function camilaAtiendeTicket(
     return { hecho: 'equipo', motivo: decision.motivo, prioridad: decision.prioridad, idioma };
   }
 
-  const respuesta = textoDeCamila(decision, t, idioma, celular);
+  const respuesta = aprendida
+    ? conFirma((idioma === 'es' ? '¡Hola!' : 'Hi!') + '\n\n' + aprendida.texto, idioma)
+    : textoDeCamila(decision, t, idioma, celular);
   const mensajeId = nuevoId();
   const marca = {
     accion: 'respondio',
-    tema: decision.tema,
+    tema: aprendida?.ruta ?? decision.tema,
+    aprendida: aprendida ? 'aprendida:' + aprendida.ruta : undefined,
     quien: decision.quien,
     por: decision.por,
     mensajeId,
@@ -462,7 +473,7 @@ export async function camilaAtiendeTicket(
     hecho: 'respondio',
     texto: respuesta,
     sinSaludo,
-    tema: decision.tema,
+    tema: aprendida?.ruta ?? decision.tema,
     mensajeId,
     idioma,
   };

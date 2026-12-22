@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { AppState } from 'react-native';
 import {
   type LecturaPaso,
   type PasoGuardado,
@@ -6,6 +7,7 @@ import {
   enviarPasosGuardados,
   pruebaDePaso,
   seReintenta,
+  tocaVaciarFilaDesdeFondo,
 } from '@tumbite/compartido';
 import { almacenTelefono } from '@tumbite/movil';
 
@@ -67,11 +69,24 @@ export const guardarPaso = (p: PasoGuardado) =>
     return fila;
   });
 
+/**
+ * C-VIAJE-SIN-SENAL-COMPLETO (22 dic 2026): lo que tiene que salir ANTES que los pasos (los puntos del
+ * GPS guardados sin internet, que fija la tarea de ubicación). Así el viaje recibe su camino antes de
+ * que el «terminar» lo cierre. Si falla, los pasos salen igual.
+ */
+let antesDeLosPasos: (() => Promise<void>) | null = null;
+export function fijarAntesDeLosPasos(f: (() => Promise<void>) | null) {
+  antesDeLosPasos = f;
+}
+
 /** Manda la fila en orden; lo que no sale por falta de señal sigue guardado. */
 export const sincronizarFila = (api: ApiPasos): Promise<ResultadoFilaSinSenal> =>
   enTurno(async () => {
     const fila = await leer();
     if (!fila.length) return { fila, enviados: 0, devuelto: null };
+    await antesDeLosPasos?.().catch((x: unknown) =>
+      console.warn('sin señal: los puntos guardados todavía no salen', x),
+    );
     const r = await enviarPasosGuardados(fila, async (p) => {
       if (p.fotoUri) {
         try {
@@ -94,6 +109,31 @@ export const sincronizarFila = (api: ApiPasos): Promise<ResultadoFilaSinSenal> =
     await escribir(r.fila);
     return r;
   });
+
+/**
+ * C-RED-NO-SE-CUELGA (22 dic 2026): la fila sale también con la app detrás, desde la tarea de
+ * ubicación de fondo (con la app detrás Android detiene los relojes de JavaScript y el intento de cada
+ * 7 s de la pantalla no corre). Un paso con foto se deja para cuando la app esté delante: la subida de
+ * la foto necesita la pantalla. Devuelve cuántos pasos salieron.
+ */
+let ultimoIntentoFondo: number | null = null;
+export async function vaciarFilaDesdeFondo(
+  api: Pick<ApiPasos, 'pedir'>,
+  ahora = Date.now(),
+): Promise<number> {
+  if (!tocaVaciarFilaDesdeFondo(ultimoIntentoFondo, ahora)) return 0;
+  ultimoIntentoFondo = ahora;
+  const r = await sincronizarFila({
+    pedir: api.pedir,
+    // Error de «sin conexión»: el paso con foto y los siguientes esperan a la app delante.
+    subirFoto: () =>
+      Promise.reject(Object.assign(new Error('foto con la app delante'), { estado: 0 })),
+  }).catch((x: unknown) => {
+    console.warn('sin señal: la fila no salió desde el fondo', x);
+    return null;
+  });
+  return r?.enviados ?? 0;
+}
 
 /** El último viaje que dio el servidor (null lo borra). */
 export async function guardarViajeLocal(viaje: { id: string } | null) {
@@ -167,6 +207,14 @@ export function useFilaSinSenal(api: ApiPasos, alEnviar: () => void) {
     const r = setInterval(() => void sincronizar(), CADA_MS);
     return () => clearInterval(r);
   }, [pendientes, sincronizar]);
+  // C-RED-NO-SE-CUELGA: al volver la app al frente se manda en el momento (y se relee lo que la tarea
+  // de fondo ya haya mandado), sin esperar al siguiente intento de 7 s.
+  useEffect(() => {
+    const sub = AppState.addEventListener('change', (e) => {
+      if (e === 'active') void sincronizar();
+    });
+    return () => sub.remove();
+  }, [sincronizar]);
   const alGuardar = useCallback((nueva: PasoGuardado[]) => {
     setFila(nueva);
     setDevuelto(null);

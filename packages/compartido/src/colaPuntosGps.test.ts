@@ -23,10 +23,27 @@ describe('C-UN-VIAJE-UN-CONDUCTOR · cola de puntos sin señal', () => {
     expect(c.tamano()).toBe(1);
   });
 
-  it('con el tope lleno suelta los más viejos', () => {
-    const c = colaPuntos(3);
-    for (let k = 0; k < 5; k++) c.agregar(punto(k));
-    expect(c.lote(10, 2_000_000).map((p) => p.lat)).toEqual([10.002, 10.003, 10.004]);
+  // C-VIAJE-SIN-SENAL-COMPLETO (22 dic 2026, Novi: 50 minutos sin internet): con el tope lleno ya no
+  // se sueltan los más viejos (el viaje perdía su principio); se adelgazan y el camino queda entero.
+  it('con el tope lleno adelgaza los puntos viejos y conserva el viaje entero, del primero al último', () => {
+    const c = colaPuntos(10);
+    for (let k = 0; k < 40; k++) c.agregar(punto(k));
+    const lats = c.lote(50, 2_000_000).map((p) => p.lat);
+    expect(lats.length).toBeLessThanOrEqual(10);
+    expect(lats[0]).toBe(10);
+    expect(lats.at(-1)).toBe(10.039);
+    expect([...lats].sort((a, b) => a - b)).toEqual(lats);
+  });
+
+  it('al leer lo guardado también respeta el tope sin perder el principio', () => {
+    const a = colaPuntos(500);
+    for (let k = 0; k < 40; k++) a.agregar(punto(k));
+    const b = colaPuntos(10);
+    b.cargar(a.serializar());
+    const lats = b.lote(50, 2_000_000).map((p) => p.lat);
+    expect(lats.length).toBeLessThanOrEqual(10);
+    expect(lats[0]).toBe(10);
+    expect(lats.at(-1)).toBe(10.039);
   });
 
   it('sobrevive a cerrar la app (se guarda y se vuelve a leer) y no se rompe con basura', () => {

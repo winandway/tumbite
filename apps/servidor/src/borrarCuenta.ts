@@ -276,6 +276,8 @@ export async function borrarCuenta(
     db.prepare('DELETE FROM duenos_negocio WHERE persona_id = ?').bind(u.id),
     // C-CAMPANA-SE-VACIA: hasta cuándo vio cada campana.
     db.prepare('DELETE FROM campana_vista WHERE usuario_id = ?').bind(u.id),
+    // C-VOZ-BIENVENIDA: si apagó la voz de bienvenida.
+    db.prepare('DELETE FROM voz_viaje_conductor WHERE conductor_id = ?').bind(u.id),
     // C-GERENTE-CONTACTO: los datos que el Gerente dejó para su equipo (teléfono, pago móvil, dónde vende).
     db.prepare('DELETE FROM gerente_contacto WHERE usuario_id = ?').bind(u.id),
     // C-BIENVENIDA-GRUPO-ZONA: si ya vio la bienvenida con el grupo de su zona.
@@ -393,6 +395,8 @@ export async function borrarCuenta(
       .prepare("UPDATE mensajes_pedido SET texto = '', foto_clave = NULL WHERE de_usuario_id = ?")
       .bind(u.id),
     db.prepare("UPDATE mensajes_viaje SET texto = '' WHERE de_usuario_id = ?").bind(u.id),
+    // C-FLEX-COMPRADOR: lo que escribió en el chat de un paquete (la fila queda vacía, como arriba).
+    db.prepare("UPDATE flex_mensajes SET texto = '' WHERE de_usuario_id = ?").bind(u.id),
     db.prepare("UPDATE reportes_contenido SET texto = '' WHERE autor_id = ?").bind(u.id),
     // C-BORRADO-SERVICIOS (16 nov 2026): lo que dejan los viajes, los envíos y las fotos de entrega.
     // Origen, destino y paradas de sus viajes como pasajero, el enlace en vivo que compartió y sus
@@ -433,6 +437,8 @@ export async function borrarCuenta(
       .bind(u.id),
     db.prepare('DELETE FROM viajes_compartidos WHERE creado_por = ?').bind(u.id),
     db.prepare('DELETE FROM contactos_confianza WHERE cliente_id = ?').bind(u.id),
+    // C-VIAJE-SIN-PIN: su preferencia del código de viaje.
+    db.prepare('DELETE FROM codigo_viaje_cliente WHERE usuario_id = ?').bind(u.id),
     db.prepare('DELETE FROM ubicaciones_recientes WHERE usuario_id = ?').bind(u.id),
     // Envíos de persona a persona que mandó: qué era, quién lo recibía (nombre y teléfono) y a nombre de quién estaba la compra.
     db
@@ -639,6 +645,7 @@ export async function borrarCuenta(
       'pases_web',
       'favoritos',
       'paquetes_seguidos',
+      'flex_mensajes_vistos',
       'intentos_canje',
       'piloto_participantes',
       // Antecedentes y la comparación automática de su cara: datos de identidad.

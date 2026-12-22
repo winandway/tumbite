@@ -38,6 +38,7 @@ import { GUIAS_SEMANA } from './semana';
 import { GUIAS_DOCS } from './guiasDocs';
 import { FOTO_CARA_PUBLICADA, GUIAS_FOTO_CARA } from './fotoCara';
 import { GUIA_TIMBRE_BIENVENIDA, TIMBRE_BIENVENIDA_PUBLICADA } from './timbreBienvenida';
+import { GUIA_VOZ_BIENVENIDA, VOZ_BIENVENIDA_PUBLICADA } from './vozBienvenida';
 import { CUENTA_UNICA_PUBLICADA, GUIAS_CUENTA_UNICA } from './cuentaUnica';
 import { conRegistroCiudad } from './registroCiudad';
 import { GUIAS_MANUAL_GERENTE, PORTADA_MANUAL_GERENTE } from './manualGerente';
@@ -311,6 +312,67 @@ const es: SeccionDocs[] = [
           'Abre Divoox y pon tu dirección.',
           'Si ves «Todavía no llegamos a tu zona», revisa tu ciudad en «Avísame cuando llegue» (o escríbela si no compartiste tu ubicación).',
           'Toca el botón. Te escribimos al correo de tu cuenta el día que abramos.',
+        ],
+      },
+      {
+        id: 'flex-track-package',
+        titulo: 'Sigue tu paquete con Divoox',
+        resumen:
+          'Cuando una empresa te envía un paquete con Divoox Flex, lo sigues en la app Divoox: la foto del producto, cada etapa del recorrido, el conductor en el mapa y los mensajes y llamadas con él, sin compartir tu número.',
+        explicacion: [
+          'Cuando la empresa carga tu envío, te llega un mensaje con tu número de seguimiento y un enlace. En Android el enlace abre la app Divoox directo en tu paquete; si todavía no la tienes, te lleva a Google Play. En la computadora, el enlace abre la página del seguimiento, que también te invita a la app.',
+          'Tu paquete aparece solo en «Mis paquetes» cuando entras con el mismo celular al que te lo enviaron, confirmado con el código por SMS. Si creas tu cuenta después, aparece apenas confirmas ese celular. También puedes escribir o escanear el número de seguimiento (empieza con DVX) para seguir cualquier paquete.',
+          'Toca «Ver el recorrido» y se abre la ficha de tu paquete: la foto del producto, la empresa que lo envía, en qué etapa va y, cuando ya está en ruta, la hora aproximada en que llega.',
+          'El recorrido muestra cada etapa con su fecha y hora. Si tu paquete viene de afuera, empieza en el almacén de origen y sigue por el tránsito internacional, la aduana y la llegada al país. Después vienen el centro de distribución, el traslado a tu ciudad cuando hace falta, la salida a ruta, «Eres la próxima parada» y la entrega con su foto.',
+          'Cuando el conductor sale con tu paquete, lo ves en el mapa con su nombre, y la app te dice cuántas entregas le faltan antes de la tuya.',
+          'Puedes escribirle o llamarlo por la app, y él a ti, sin que ninguno vea el número del otro. El chat y la llamada se abren cuando tu paquete va en camino y se cierran al entregarlo.',
+          'En «Dónde lo recibes» confirmas el punto exacto con el pin en el mapa y un punto de referencia. Una vez que el paquete sale en la ruta, la ubicación ya no se cambia.',
+          'Te avisamos al celular en cada etapa: cuando sale del almacén de origen, en la aduana, cuando llega al país y al centro, cuando sale a ruta, cuando eres la próxima parada y cuando se entrega. Toca el aviso y se abre tu paquete.',
+          'Por tu privacidad, la página web del seguimiento no muestra direcciones ni nombres. En la app ves todo porque entraste con tu celular.',
+        ],
+        capturas: [
+          {
+            src: '/docs/flex-comprador-lista-es.webp',
+            alt: '«Mis paquetes» en la app Divoox: rastrear con el número de seguimiento y el paquete de una empresa en camino con el botón «Ver el recorrido».',
+            pie: 'Tus paquetes aparecen solos en «Mis paquetes».',
+          },
+          {
+            src: '/docs/flex-comprador-ficha-es.webp',
+            alt: 'Ficha del paquete en la app Divoox con la foto del producto, la empresa que lo envía, «Eres la próxima parada» y la hora aproximada de llegada.',
+            pie: 'La foto, quién lo envía y cuándo llega.',
+          },
+          {
+            src: '/docs/flex-comprador-conductor-es.webp',
+            alt: 'El conductor del paquete en el mapa, con su nombre, en la app Divoox.',
+            pie: 'Tu conductor en el mapa cuando ya viene.',
+          },
+          {
+            src: '/docs/flex-comprador-chat-es.webp',
+            alt: 'Mensajes entre el comprador y el conductor dentro de la app Divoox, sin números de teléfono.',
+            pie: 'Le escribes o lo llamas por la app, sin compartir tu número.',
+          },
+          {
+            src: '/docs/flex-comprador-recorrido-es.webp',
+            alt: 'Recorrido del paquete: almacén de origen en China, tránsito internacional, aduana, llegada a Venezuela, centro de distribución, en ruta y «Eres la próxima parada».',
+            pie: 'Cada etapa del recorrido, de origen a tu puerta.',
+          },
+          {
+            src: '/docs/flex-comprador-web-es.webp',
+            alt: 'Página web del seguimiento con la invitación a seguir el paquete en la app Divoox.',
+            pie: 'Desde la página del seguimiento llegas a la app.',
+          },
+        ],
+        preguntas: [
+          '¿Cómo sigo un paquete que me enviaron?',
+          '¿Por qué no me aparece mi paquete en la app?',
+          '¿Cómo hablo con el conductor que trae mi paquete?',
+          '¿El conductor ve mi número de teléfono?',
+        ],
+        pasos: [
+          'Instala la app Divoox y entra con el celular al que te enviaron el paquete; confírmalo con el código por SMS.',
+          'Abre el menú y entra a «Mis paquetes», o toca el enlace del mensaje.',
+          'Toca «Ver el recorrido» para abrir la ficha de tu paquete.',
+          'Confirma dónde lo recibes y, cuando va en camino, escríbele o llama a tu conductor por la app.',
         ],
       },
       {
@@ -761,6 +823,53 @@ const es: SeccionDocs[] = [
           'Revisa la tarjeta «Tu viaje» y toca «Confirmar viaje».',
         ],
         nota: 'El precio es el mismo que pidiendo a mano. Si no quieres usar Divoox One, toca «Pedir a mano».',
+      },
+      {
+        id: 'ride-code',
+        titulo: 'Tu viaje empieza sin código; el código de viaje es opcional',
+        resumen:
+          'En Moto y en Carro tu viaje empieza sin código: tu conductor llega, te subes y él inicia el viaje. Si prefieres dar un código de cuatro números en cada viaje, lo enciendes en Mi cuenta.',
+        explicacion: [
+          'Cuando tu conductor llega, la app te avisa. Te subes al vehículo y tu conductor inicia el viaje desde su app. No tienes que dictarle nada.',
+          'Antes de subir, revisa siempre la placa, el vehículo y la foto de tu conductor en la pantalla de tu viaje.',
+          'Cuando el viaje empieza, te llega el aviso «Tu viaje empezó». Si tú no vas en ese vehículo, toca «No estoy en el vehículo» en la pantalla de tu viaje: le avisamos a tu conductor y nuestro equipo revisa ese viaje.',
+          'Si quieres más seguridad, enciende el código de viaje: en Mi cuenta, en «Código de viaje», toca el interruptor. Antes de encenderlo te contamos lo que implica: en cada viaje tendrás que darle tu código a tu conductor, el viaje no empieza sin él y eso puede demorar tu recogida.',
+          'Con el código encendido eliges cuándo: «En todos mis viajes» o «Solo de noche (9 p. m. a 6 a. m.)». Lo apagas cuando quieras con el mismo interruptor.',
+          'Los viajes que pides para otra persona y los de un menor siempre llevan código, para que solo suba quien debe.',
+        ],
+        capturas: [
+          {
+            src: '/docs/recorrido-pasajero-no-estoy-en-el-vehiculo-es.webp',
+            alt: 'Pantalla del viaje en curso en la app de Divoox con la tarjeta «¿Tu viaje empezó y no vas en el vehículo?» y el botón «No estoy en el vehículo».',
+            pie: 'Si el viaje empezó y no vas en el vehículo, avísanos con un toque.',
+          },
+          {
+            src: '/docs/recorrido-pasajero-codigo-de-viaje-apagado-es.webp',
+            alt: 'Mi cuenta en la app de Divoox, con «Código de viaje» y su interruptor apagado.',
+            pie: 'En Mi cuenta, «Código de viaje» viene apagado.',
+          },
+          {
+            src: '/docs/recorrido-pasajero-codigo-de-viaje-encendido-es.webp',
+            alt: 'Mi cuenta en la app de Divoox, con «Código de viaje» encendido y las dos opciones: «En todos mis viajes» y «Solo de noche».',
+            pie: 'Encendido, eliges si lo das en todos tus viajes o solo de noche.',
+          },
+          {
+            src: '/docs/recorrido-driver-ya-tengo-al-pasajero-es.webp',
+            alt: 'Divoox Driver con el conductor en el punto de recogida y la barra «Ya tengo al pasajero · Desliza para iniciar».',
+            pie: 'Tu conductor inicia el viaje cuando ya vas con él.',
+          },
+        ],
+        preguntas: [
+          '¿Tengo que darle un código a mi conductor?',
+          '¿Cómo enciendo el código de viaje?',
+          '¿Qué hago si el viaje empezó y yo no voy en el vehículo?',
+        ],
+        pasos: [
+          'Cuando llegue tu conductor, revisa la placa y la foto, y súbete.',
+          'Tu conductor inicia el viaje; te llega «Tu viaje empezó».',
+          'Si no vas en ese vehículo, toca «No estoy en el vehículo».',
+          'Para dar un código en cada viaje: Mi cuenta → «Código de viaje» → enciéndelo.',
+        ],
       },
       {
         id: 'gift-codes',
@@ -3679,7 +3788,7 @@ const es: SeccionDocs[] = [
         resumen:
           'Si eres Gerente de Zona, guardas los precios fijos de tu ciudad en Divoox. Los precios razonables se aplican al momento en la app; los demás los revisa Divoox.',
         explicacion: [
-          'El tabulador son los precios fijos de moto y de carro desde la salida de tu ciudad hasta cada sector. Lo encuentras en el panel web de Divoox, en «Tabulador de mi zona». Solo aparece si eres Gerente de Zona.',
+          'El tabulador son los precios fijos de moto y de carro desde la salida de tu ciudad hasta cada sector. Lo encuentras en el panel web de Divoox, en «Tabulador de mi zona». Pueden acceder el Gerente de Zona y el Fleet Partner autorizado para esa ciudad. El permiso de Fleet Partner solo permite gestionar precios por recorrido. Las encuestas y la tarifa general siguen a cargo de la gerencia.',
           'Escribe el sector y elígelo de la lista: así queda su punto en el mapa. Elige Moto o Carro y escribe el precio. Toca «Guardar precio».',
           'Si el precio queda entre la mitad y el doble de lo que cobra la tarifa de tu ciudad por esa distancia, se aplica al momento y los pasajeros ya lo ven en la app. Si queda fuera de ese rango, Divoox lo revisa.',
           'Si el sector no tiene su punto en el mapa, queda «Por revisar» y no se cobra como precio fijo hasta que se ubique.',
@@ -3914,7 +4023,7 @@ const es: SeccionDocs[] = [
           'Al terminar, lo que pagó Divoox entra a tus ganancias. Divoox te lo paga por pago móvil, o lo pasas a tu saldo con un toque en Ganancias, «Pasar a mi saldo», para tus próximas comisiones.',
           'En los pedidos de comida es igual: el monto a cobrar ya descuenta el regalo y la app te dice cuánto te paga Divoox. Se acredita al cerrar el cobro.',
           'Para cuidar los regalos: no puedes tomar un viaje con regalo pedido desde tu propia cuenta o tu propio teléfono, y hay un máximo de viajes con regalo por día. Si llegas al máximo, el viaje pasa a otro conductor.',
-          'Un viaje con regalo siempre empieza con el código que te dicta tu pasajero, también en las ciudades donde los demás viajes no lo piden.',
+          'Un viaje con regalo empieza igual que cualquier otro: deslizas «Desliza al llegar» y, con tu pasajero en el vehículo, deslizas «Ya tengo al pasajero». Si tu pasajero encendió su código de viaje, te lo dicta para empezar.',
           'El regalo se acredita cuando el viaje se hace completo: recoges a tu pasajero, lo llevas y terminas en el destino, con la ubicación de tu teléfono encendida. Si Divoox no puede comprobar el recorrido, el viaje se termina igual y cobras en mano lo mismo, pero el regalo queda en revisión: en Ganancias verás «Divoox está revisando este regalo». Nuestro equipo lo revisa y te avisa. Mientras tanto ese monto no se puede cobrar ni pasar a tu saldo. No tienes que hacer nada.',
         ],
         capturas: [
@@ -3946,7 +4055,7 @@ const es: SeccionDocs[] = [
         id: 'destination-mode',
         titulo: 'Modo destino: pedidos de camino a casa',
         resumen:
-          'Pon tu destino —tu casa, por ejemplo— y Divoox Driver solo te ofrece pedidos cuya entrega te acerca. Lo puedes usar dos veces al día y se apaga solo cuando llegas.',
+          'Pon tu destino —tu casa, por ejemplo— y Divoox Driver solo te ofrece pedidos cuya entrega te acerca. Se apaga al llegar. Solo cuenta el primer viaje o pedido que aceptes por activación.',
         capturas: [
           {
             src: '/docs/driver-modo-destino-es.webp',
@@ -3965,14 +4074,14 @@ const es: SeccionDocs[] = [
           '¿Cuándo se apaga el modo destino?',
         ],
         pasos: [
-          'En Divoox Driver, en Inicio, busca la tarjeta «Modo destino».',
+          'En Inicio de Divoox Driver, toca la bandera para abrir «Modo destino».',
           'Escribe tu destino y elígelo de la lista de sugerencias, para que quede el punto exacto.',
           'Toca «Ir hacia allá». Desde ese momento solo te llegan ofertas cuya entrega te deja más cerca de tu destino.',
           'Cuando llegas, el modo se apaga solo. Si cambias de plan, toca «Apagar».',
         ],
         explicacion: [
-          'Puedes encenderlo dos veces al día. El contador vuelve a cero a medianoche, hora de tu ciudad, y la tarjeta te dice cuántos usos te quedan.',
-          'Cada vez que lo enciendes cuenta como un uso, aunque lo apagues antes de llegar.',
+          'El límite predeterminado es de 10 usos diarios y puede variar según el país. El contador vuelve a cero a medianoche, hora de tu ciudad, y la tarjeta te dice cuántos usos te quedan.',
+          'Encenderlo y apagarlo sin aceptar una oferta no gasta usos. Una vez que aceptes la primera, las siguientes no descuentan otro uso mientras siga encendido.',
           'Con el modo encendido te pueden llegar menos ofertas, sobre todo si pocos pedidos van hacia donde vas.',
         ],
       },
@@ -4038,6 +4147,7 @@ const es: SeccionDocs[] = [
           'Te avisamos al celular cuando una empresa te ofrece o te asigna una ruta, cuando a tu oferta le quedan pocos minutos, si te la retiran o la cancelan, y cuando te autorizan reintentar una entrega. Toca el aviso y se abre esa ruta directamente.',
           'Al aceptar, ve al centro de la empresa y desliza la barra «Desliza al llegar al centro». Escanea cada paquete con la cámara (sirven el código QR y el código de barras de la etiqueta) o escribe su código. Si un paquete no está, márcalo como «No está en el centro». Cuando todo está cargado, desliza la barra «Desliza para salir a la ruta».',
           'Recorre las paradas en el orden que fijó la empresa. Cada una muestra la dirección, las instrucciones, la cantidad de paquetes y la ventana horaria. «Cómo llegar» abre tu app de mapas. Los datos de quien recibe aparecen cuando ya estás en ruta.',
+          'Si quien recibe usa la app Divoox, en la pestaña «Cliente» de la parada le escribes o lo llamas por la app, sin que ninguno vea el número del otro. Cuando te escribe, la parada te avisa «El cliente te escribió», y si te llama, la llamada te suena en cualquier pantalla de tu ruta.',
           'Para entregar, la app te dice qué pide la empresa: foto, el PIN que te da quien recibe o su firma con el dedo. Si se permite, puedes entregar sin contacto dejando el paquete en la puerta con una foto.',
           'Si no se puede entregar, toca «No se pudo entregar», elige el motivo y qué sigue. Si la empresa lo permite, podrás reintentar más tarde en la misma ruta.',
           'Al terminar, toca «Terminar entregas y volver al centro»: verás la lista de lo que devuelves. En el centro escanea cada paquete al dejarlo y luego desliza la barra «Desliza para cerrar la ruta». Verás el resumen de tu ruta.',
@@ -4552,9 +4662,11 @@ const es: SeccionDocs[] = [
           'Arriba del mapa tienes tres cosas: el escudo a la izquierda (para una emergencia), lo que ganaste hoy en el centro (un toque te lleva a Ganancias) y la bandera del modo destino a la derecha, para recibir solo ofertas que te acercan a donde vas.',
           'Mientras te falta algo del registro, sobre el mapa aparece «Activa tu cuenta», con una barra verde que dice cuánto llevas y qué te falta. Un toque te lleva a tus papeles.',
           'En la hoja de abajo ves tu estado: «Desconectado» con un punto gris, o «Conectado a» tus servicios con un punto verde que late y una línea que se mueve mientras buscamos ofertas. Ahí mismo te conectas deslizando, ves tus servicios y el resumen de hoy.',
+          'Cuando te conectas, la hoja se recoge y manda el mapa: te sigue mientras ruedas, inclinado y mirando hacia donde vas, para que sepas siempre por dónde estás. Abajo quedan tu estado y «Desliza para desconectarte». La flecha de la hoja abre tus servicios y tu día; «Ver el mapa» la vuelve a recoger. Si mueves el mapa con el dedo, el botón redondo lo centra otra vez en ti.',
           'Cuando llega una oferta, se abre una hoja con el servicio arriba (los envíos van en azul petróleo), el tiempo que te queda, lo que ganas en verde, la distancia hasta recoger, el recorrido, los minutos y la ruta de recoger a llevar. Aceptas con un toque; «Rechazar» va debajo.',
-          'Con un trabajo en curso, una barra de tres pasos te dice dónde vas: ir a recoger, recoger y llevar. Al llegar, si hace falta un código, arriba sale «Pídele el código al pasajero» con la casilla lista; y los mensajes nuevos salen arriba con su número rojo. Llegar, iniciar y terminar se hacen deslizando, nunca con un toque suelto.',
-          'Si el código no coincide, no te quedas trabado: tu pasajero recibe un aviso con su código para que te lo lea de la pantalla de su viaje. Si falla cinco veces, le llega un código nuevo. Y tu pasajero también puede tocar «Ya estoy con mi conductor» en su app: te sale el aviso en verde y deslizas para iniciar, sin código.',
+          'Con un viaje en curso, el mapa ocupa toda la pantalla y te sigue mientras manejas. Arriba, un letrero negro te dice a dónde vas y cuánto falta. Abajo, una hoja corta muestra a quién llevas, cuánto cobras en verde, los botones de mensaje y llamada, y el paso siguiente, que se desliza: llegar, iniciar y terminar nunca se hacen con un toque suelto. «Navegar» abre tu app de mapas, y el escudo abre Seguridad.',
+          'En un viaje de pasajeros, al llegar deslizas «Desliza al llegar»; cuando tu pasajero ya va contigo en el vehículo, deslizas «Ya tengo al pasajero · Desliza para iniciar». Si estás a más de 1 km del punto de recogida, la app te pregunta primero si tu pasajero ya va contigo, y ese inicio queda marcado para revisión. Los mensajes nuevos salen sobre el mapa con su número rojo. Lo demás (el precio completo, las paradas y los pagos) está en «Ver los detalles».',
+          'Solo si tu pasajero encendió el código de viaje en su cuenta (o el viaje es para otra persona o para un menor), toca «Escribir el código»: se abre una pantalla con teclas grandes para los cuatro números que te da el pasajero. Si el código no coincide, no te quedas trabado: tu pasajero recibe un aviso con su código para que te lo lea de la pantalla de su viaje. Si falla cinco veces, le llega un código nuevo. Y tu pasajero también puede tocar «Ya estoy con mi conductor» en su app: te sale el aviso en verde y deslizas para iniciar, sin código.',
           'Abajo hay cuatro pestañas: Inicio, Ganancias (con Ganancias y Billetera), Avisos (con el número de lo que no has visto) y Cuenta, donde están tus papeles, tus datos y tu vehículo, tus entregas, tus turnos, tus clientes fijos, emergencias, ayuda, el idioma y cerrar sesión.',
         ],
         capturas: [
@@ -4565,8 +4677,8 @@ const es: SeccionDocs[] = [
           },
           {
             src: '/docs/recorrido-driver-rediseno-conectado-es.webp',
-            alt: 'Divoox Driver conectado: punto verde, línea que busca ofertas y la tarjeta del servicio conectado.',
-            pie: 'Conectado: el punto verde late mientras buscamos ofertas.',
+            alt: 'Divoox Driver conectado y esperando carreras: el mapa ocupa la pantalla y abajo queda una hoja corta con el punto verde, la línea que busca ofertas, la flecha que abre tus servicios y «Desliza para desconectarte».',
+            pie: 'Conectado: manda el mapa y la hoja queda recogida abajo.',
           },
           {
             src: '/docs/recorrido-driver-rediseno-oferta-es.webp',
@@ -4575,18 +4687,18 @@ const es: SeccionDocs[] = [
           },
           {
             src: '/docs/recorrido-driver-rediseno-recoger-es.webp',
-            alt: 'Trabajo en curso en Divoox Driver con la barra de tres pasos y el título «Ve a recoger».',
-            pie: 'La barra de tres pasos dice en qué parte del trabajo vas.',
+            alt: 'Viaje en curso en Divoox Driver: el mapa a pantalla completa, el letrero negro con la distancia y la dirección de recogida, el botón Navegar, el escudo y la hoja de abajo con el cobro en verde y «Desliza al llegar».',
+            pie: 'El mapa ocupa toda la pantalla y te lleva hasta el pasajero.',
           },
           {
             src: '/docs/recorrido-driver-codigo-a-la-vista-es.webp',
-            alt: 'Divoox Driver al llegar: el aviso grande «Pídele el código al pasajero» con la casilla de cuatro números arriba, visible con el teclado abierto.',
-            pie: 'Al llegar, el código se pide arriba, sin bajar.',
+            alt: 'Divoox Driver al llegar: la pantalla «Pídele el código al pasajero» con cuatro casillas y un teclado de números grandes.',
+            pie: 'El código del pasajero se escribe con teclas grandes.',
           },
           {
             src: '/docs/recorrido-driver-chat-sin-leer-es.webp',
-            alt: 'Viaje en Divoox Driver con la tarjeta de mensajes arriba: el último mensaje del pasajero y un número rojo con los que no has leído.',
-            pie: 'Los mensajes nuevos salen arriba, con su número rojo.',
+            alt: 'Viaje en Divoox Driver con el mapa y, en la hoja de abajo, la tarjeta de mensajes: el último mensaje del pasajero y un número rojo con los que no has leído.',
+            pie: 'Los mensajes nuevos salen sobre el mapa, con su número rojo.',
           },
           {
             src: '/docs/recorrido-driver-rediseno-cuenta-es.webp',
@@ -7200,6 +7312,67 @@ const en: SeccionDocs[] = [
         ],
       },
       {
+        id: 'flex-track-package',
+        titulo: 'Track your package with Divoox',
+        resumen:
+          'When a company ships you a package with Divoox Flex, you follow it in the Divoox app: the product photo, every step of the journey, the driver on the map, and messages and calls with them without sharing your number.',
+        explicacion: [
+          'When the company loads your shipment, you get a message with your tracking number and a link. On Android the link opens the Divoox app right on your package; if you don’t have it yet, it takes you to Google Play. On a computer, the link opens the tracking page, which also invites you to the app.',
+          'Your package shows up in «My packages» on its own when you sign in with the same phone number it was sent to, confirmed with the SMS code. If you create your account later, it shows up as soon as you confirm that number. You can also type or scan the tracking number (it starts with DVX) to follow any package.',
+          'Tap «See the journey» to open your package: the product photo, the company that sent it, the step it’s at and, once it’s out for delivery, about what time it arrives.',
+          'The journey shows every step with its date and time. If your package comes from abroad, it starts at the origin warehouse and continues through international transit, customs and arrival in the country. Then come the distribution center, the transfer to your city when needed, out for delivery, «You’re the next stop» and the delivery with its photo.',
+          'When the driver heads out with your package, you see them on the map with their name, and the app tells you how many deliveries are left before yours.',
+          'You can message or call them through the app, and they can reach you, without either of you seeing the other’s number. Chat and calls open when your package is on its way and close once it’s delivered.',
+          'In «Where you receive it» you confirm the exact spot with the pin on the map and a landmark. Once the package is out for delivery, the location can no longer change.',
+          'We notify your phone at every step: when it leaves the origin warehouse, at customs, when it arrives in the country and at the center, when it’s out for delivery, when you’re the next stop and when it’s delivered. Tap the notification to open your package.',
+          'For your privacy, the tracking web page doesn’t show addresses or names. In the app you see everything because you signed in with your phone number.',
+        ],
+        capturas: [
+          {
+            src: '/docs/flex-comprador-lista-en.webp',
+            alt: '«My packages» in the Divoox app: track with the tracking number and a package from a company on its way with the «See the journey» button.',
+            pie: 'Your packages show up in «My packages» on their own.',
+          },
+          {
+            src: '/docs/flex-comprador-ficha-en.webp',
+            alt: 'Package page in the Divoox app with the product photo, the company that sent it, «You’re the next stop» and the estimated arrival time.',
+            pie: 'The photo, who sent it and when it arrives.',
+          },
+          {
+            src: '/docs/flex-comprador-conductor-en.webp',
+            alt: 'The package driver on the map, with their name, in the Divoox app.',
+            pie: 'Your driver on the map when they’re on the way.',
+          },
+          {
+            src: '/docs/flex-comprador-chat-en.webp',
+            alt: 'Messages between the buyer and the driver inside the Divoox app, without phone numbers.',
+            pie: 'Message or call them through the app without sharing your number.',
+          },
+          {
+            src: '/docs/flex-comprador-recorrido-en.webp',
+            alt: 'Package journey: origin warehouse in China, international transit, customs, arrival in the United States, distribution center, out for delivery and «You’re the next stop».',
+            pie: 'Every step of the journey, from origin to your door.',
+          },
+          {
+            src: '/docs/flex-comprador-web-en.webp',
+            alt: 'Tracking web page with the invitation to follow the package in the Divoox app.',
+            pie: 'From the tracking page you get to the app.',
+          },
+        ],
+        preguntas: [
+          'How do I track a package someone sent me?',
+          'Why doesn’t my package show up in the app?',
+          'How do I talk to the driver bringing my package?',
+          'Can the driver see my phone number?',
+        ],
+        pasos: [
+          'Install the Divoox app and sign in with the phone number the package was sent to; confirm it with the SMS code.',
+          'Open the menu and go to «My packages», or tap the link in the message.',
+          'Tap «See the journey» to open your package.',
+          'Confirm where you receive it and, when it’s on its way, message or call your driver through the app.',
+        ],
+      },
+      {
         id: 'shop-stores',
         titulo: 'Shop at the grocery store, pharmacy or liquor store',
         resumen:
@@ -7640,6 +7813,53 @@ const en: SeccionDocs[] = [
           'Check the "Your ride" card and tap "Confirm ride".',
         ],
         nota: 'The price is the same as requesting by hand. If you do not want to use Divoox One, tap "Request by hand".',
+      },
+      {
+        id: 'ride-code',
+        titulo: 'Your ride starts without a code; the ride code is optional',
+        resumen:
+          'On Moto and Car your ride starts without a code: your driver arrives, you get in and they start the ride. If you’d rather give a four-digit code on every ride, turn it on in My account.',
+        explicacion: [
+          'When your driver arrives, the app lets you know. You get in the vehicle and your driver starts the ride from their app. You don’t have to read them anything.',
+          'Before you get in, always check the plate, the vehicle and your driver’s photo on your ride screen.',
+          'When the ride starts, you get the “Your ride started” notification. If you’re not in that vehicle, tap “I’m not in the vehicle” on your ride screen: we let your driver know and our team reviews that ride.',
+          'For extra safety, turn on the ride code: in My account, under “Ride code,” tap the switch. Before it turns on we tell you what it means: on every ride you’ll need to give your code to your driver, the ride won’t start without it, and that can delay your pickup.',
+          'With the code on, you choose when: “On every ride” or “Only at night,” from 9 p.m. to 6 a.m. Turn it off anytime with the same switch.',
+          'Rides you request for someone else and rides for a minor always have a code, so only the right person gets in.',
+        ],
+        capturas: [
+          {
+            src: '/docs/recorrido-pasajero-no-estoy-en-el-vehiculo-en.webp',
+            alt: 'Ride in progress in the Divoox app with the “Did your ride start without you?” card and the “I’m not in the vehicle” button.',
+            pie: 'If the ride started and you’re not in the vehicle, let us know with one tap.',
+          },
+          {
+            src: '/docs/recorrido-pasajero-codigo-de-viaje-apagado-en.webp',
+            alt: 'My account in the Divoox app, with “Ride code” and its switch off.',
+            pie: 'In My account, “Ride code” starts off.',
+          },
+          {
+            src: '/docs/recorrido-pasajero-codigo-de-viaje-encendido-en.webp',
+            alt: 'My account in the Divoox app, with “Ride code” on and its two options: “On every ride” and “Only at night.”',
+            pie: 'Once it’s on, choose every ride or only at night.',
+          },
+          {
+            src: '/docs/recorrido-driver-ya-tengo-al-pasajero-en.webp',
+            alt: 'Divoox Driver at the pickup point with the “Rider on board · Slide to start” bar.',
+            pie: 'Your driver starts the ride once you’re with them.',
+          },
+        ],
+        preguntas: [
+          'Do I have to give my driver a code?',
+          'How do I turn on the ride code?',
+          'What do I do if the ride started and I’m not in the vehicle?',
+        ],
+        pasos: [
+          'When your driver arrives, check the plate and photo, and get in.',
+          'Your driver starts the ride; you get “Your ride started.”',
+          'If you’re not in that vehicle, tap “I’m not in the vehicle.”',
+          'To give a code on every ride: My account → “Ride code” → turn it on.',
+        ],
       },
       {
         id: 'gift-codes',
@@ -10520,7 +10740,7 @@ const en: SeccionDocs[] = [
         resumen:
           'If you are a Zone Manager, you save your city fixed prices in Divoox. Reasonable prices go live in the app right away; Divoox reviews the rest.',
         explicacion: [
-          'The price list holds the fixed moto and car prices from your city starting point to each area. You find it in the Divoox web dashboard, under “My zone price list.” It only shows up if you are a Zone Manager.',
+          'The price list holds the fixed moto and car prices from your city starting point to each area. You find it in the Divoox web dashboard, under “My zone price list.” Zone Managers and authorized Fleet Partners can access it for their city. Fleet Partners can only manage route prices. Surveys and city base rates remain with management.',
           'Type the area and pick it from the list, so it gets its point on the map. Choose Moto or Car, type the price and tap “Save price.”',
           'If the price is between half and double what your city fare charges for that distance, it goes live right away and riders see it in the app. If it is outside that range, Divoox reviews it.',
           'If the area has no point on the map, it shows “To review” and no fixed price applies until it is placed.',
@@ -10756,7 +10976,7 @@ const en: SeccionDocs[] = [
           'When you finish, what Divoox paid goes into your earnings. Divoox pays it out to you, or you move it to your balance with one tap in Earnings, “Move to my balance,” for your next commissions.',
           'Food orders work the same: the amount to collect already takes off the gift and the app tells you how much Divoox pays you. It’s credited once the payment is closed.',
           'To protect gifts: you can’t take a gift trip requested from your own account or phone, and there’s a daily limit of gift trips. If you reach it, the trip goes to another driver.',
-          'A gift trip always starts with the code your rider reads to you, even in cities where other trips don’t ask for one.',
+          'A gift trip starts like any other: you slide “Slide when you arrive” and, with your rider in the vehicle, slide “Rider on board.” If your rider turned on their ride code, they read it to you to start.',
           'The gift is credited when the trip is completed in full: you pick up your rider, drive them and finish at the drop-off, with your phone’s location on. If Divoox can’t confirm the route, the trip still ends and you collect the same amount in person, but the gift stays under review: in Earnings you’ll see “Divoox is reviewing this gift.” Our team reviews it and lets you know. Until then, that amount can’t be cashed out or moved to your balance. There’s nothing you need to do.',
         ],
         capturas: [
@@ -10788,7 +11008,7 @@ const en: SeccionDocs[] = [
         id: 'destination-mode',
         titulo: 'Destination mode: orders on your way home',
         resumen:
-          'Set your destination —home, for example— and Divoox Driver only offers you orders whose drop-off takes you closer. You can use it twice a day, and it turns off on its own when you arrive.',
+          'Set your destination —home, for example— and Divoox Driver only offers you orders whose drop-off takes you closer. It turns off when you arrive. Only the first trip or order you accept each time you turn it on counts.',
         // MOCKUP (BRE-R2): replace with the real Divoox Driver capture in BRE-6b.
         capturas: [
           {
@@ -10808,14 +11028,14 @@ const en: SeccionDocs[] = [
           'When does destination mode turn off?',
         ],
         pasos: [
-          'In Divoox Driver, on Home, find the “Destination mode” card.',
+          'On the Divoox Driver home screen, tap the flag to open Destination mode.',
           'Type your destination and pick it from the suggestions so we have the exact spot.',
           'Tap “Head there.” From then on you only get offers whose drop-off leaves you closer to your destination.',
           'When you arrive, the mode turns off on its own. If your plans change, tap “Turn off.”',
         ],
         explicacion: [
-          'You can turn it on twice a day. The count resets at midnight, your city’s time, and the card shows how many uses you have left.',
-          'Each time you turn it on counts as one use, even if you turn it off before arriving.',
+          'The default is 10 uses per day and may vary by country. The count resets at midnight, your city’s time, and the card shows how many uses you have left.',
+          'Turning it off without accepting an offer does not count. After you accept your first offer, additional offers do not count while the mode stays on.',
           'With the mode on you may get fewer offers, especially when few orders are headed your way.',
         ],
       },
@@ -10881,6 +11101,7 @@ const en: SeccionDocs[] = [
           'We notify your phone when a company offers or assigns you a route, when your offer is about to expire, if it is withdrawn or canceled, and when you are authorized to retry a delivery. Tap the notification and that route opens directly.',
           'After accepting, go to the company’s hub and slide the bar “Slide when you reach the hub”. Scan every package with the camera (the label’s QR code and barcode both work) or type its code. If a package isn’t there, mark it “Not at the hub”. When everything is loaded, slide the bar “Slide to start the route”.',
           'Go through the stops in the order the company set. Each one shows the address, instructions, number of packages and time window. “Get directions” opens your maps app. The recipient’s details appear once you’re on route.',
+          'If the recipient uses the Divoox app, in the stop’s “Customer” tab you message or call them through the app, without either of you seeing the other’s number. When they write, the stop tells you “The customer messaged you”, and if they call, the call rings on any screen of your route.',
           'To deliver, the app tells you what the company requires: a photo, the PIN the recipient gives you, or their signature with a finger. If allowed, you can deliver contactless by leaving the package at the door with a photo.',
           'If a delivery can’t be made, tap “Couldn’t deliver”, pick the reason and the next step. If the company allows it, you can retry later on the same route.',
           'When you finish, tap “Finish deliveries and go back to the hub”: you’ll see the list of what you’re returning. At the hub, scan each package as you drop it off, then slide the bar “Slide to close the route”. You’ll see your route summary.',
@@ -11390,9 +11611,11 @@ const en: SeccionDocs[] = [
           'Above the map you have three things: the safety shield on the left, what you earned today in the middle (one tap takes you to Earnings) and the destination-mode flag on the right, to get only offers that take you closer to where you’re headed.',
           'While something from your sign-up is still missing, “Activate your account” shows on the map, with a green bar for how far along you are and what’s left. One tap takes you to your documents.',
           'The bottom sheet shows your status: “Offline” with a gray dot, or “Online for” your services with a pulsing green dot and a moving line while we look for offers. That’s where you go online by sliding, see your services and today’s summary.',
+          'Once you’re online, the sheet folds down and the map takes over: it follows you as you drive, tilted and facing the way you’re going, so you always know where you are. Your status and “Slide to go offline” stay at the bottom. The arrow on the sheet opens your services and your day; “See the map” folds it back. If you move the map with your finger, the round button centers it on you again.',
           'When an offer comes in, a sheet opens with the service at the top (deliveries in petrol blue), the time left, what you earn in green, the distance to pickup, the trip, the minutes and the route from pickup to drop-off. You accept with one tap; “Decline” sits below.',
-          'During the trip, a three-step bar shows where you are: head to pickup, pick up and drop off. At pickup, if a code is needed, “Ask your rider for their code” shows at the top with the box ready; and new messages show at the top with their red number. Arriving, starting and finishing are done by sliding, never by a stray tap.',
-          'If the code doesn’t match, you’re not stuck: your rider gets a notification with their code so they can read it to you from their trip screen. If it fails five times, they get a new code. Your rider can also tap “I’m with my driver” in their app: you see the green notice and slide to start, no code needed.',
+          'During a trip, the map fills the whole screen and follows you as you drive. At the top, a black banner tells you where you’re going and how far it is. At the bottom, a short sheet shows who you’re driving, what you collect in green, the message and call buttons, and the next step, which you slide: arriving, starting and finishing are never done with a stray tap. “Navigate” opens your maps app, and the shield opens Safety.',
+          'On a rider trip, you slide “Slide when you arrive” at pickup; once your rider is in the vehicle with you, you slide “Rider on board · Slide to start.” If you’re more than 0.6 miles (1 km) from the pickup point, the app first asks whether your rider is already with you, and that start is flagged for review. New messages show over the map with their red number. Everything else (the full price, stops and payments) is under “See details”.',
+          'Only if your rider turned on their ride code in their account (or the trip is for someone else or for a minor), tap “Enter the code”: a screen opens with large keys for the four digits your rider gives you. If the code doesn’t match, you’re not stuck: your rider gets a notification with their code so they can read it to you from their trip screen. If it fails five times, they get a new code. Your rider can also tap “I’m with my driver” in their app: you see the green notice and slide to start, no code needed.',
           'At the bottom there are four tabs: Home, Earnings (with Earnings and Wallet), Inbox (with the number of things you haven’t seen) and Account, with your documents, your details and vehicle, your deliveries, your shifts, your regular riders, safety, help, language and sign out.',
         ],
         capturas: [
@@ -11403,8 +11626,8 @@ const en: SeccionDocs[] = [
           },
           {
             src: '/docs/recorrido-driver-rediseno-conectado-en.webp',
-            alt: 'Divoox Driver online: green dot, the line looking for offers and the connected service card.',
-            pie: 'Online: the green dot pulses while we look for offers.',
+            alt: 'Divoox Driver online and waiting for trips: the map fills the screen and a short sheet at the bottom shows the green dot, the line looking for offers, the arrow that opens your services and “Slide to go offline”.',
+            pie: 'Online: the map takes over and the sheet folds down.',
           },
           {
             src: '/docs/recorrido-driver-rediseno-oferta-en.webp',
@@ -11413,18 +11636,18 @@ const en: SeccionDocs[] = [
           },
           {
             src: '/docs/recorrido-driver-rediseno-recoger-en.webp',
-            alt: 'Trip in progress in Divoox Driver with the three-step bar and the “Go pick up” title.',
-            pie: 'The three-step bar tells you which part of the trip you’re on.',
+            alt: 'Trip in progress in Divoox Driver: the full-screen map, the black banner with the distance and the pickup address, the Navigate button, the shield and the bottom sheet with what you collect in green and “Slide when you arrive”.',
+            pie: 'The map fills the whole screen and takes you to your rider.',
           },
           {
             src: '/docs/recorrido-driver-codigo-a-la-vista-en.webp',
-            alt: 'Divoox Driver at pickup: the large “Ask your rider for their code” notice with the four-digit box at the top, visible with the keyboard open.',
-            pie: 'At pickup, the code is asked at the top, no scrolling.',
+            alt: 'Divoox Driver at pickup: the “Ask your rider for their code” screen with four boxes and a keypad with large numbers.',
+            pie: 'The rider’s code is typed with large keys.',
           },
           {
             src: '/docs/recorrido-driver-chat-sin-leer-en.webp',
-            alt: 'Trip in Divoox Driver with the messages card at the top: the rider’s latest message and a red number with the ones you haven’t read.',
-            pie: 'New messages show at the top, with their red number.',
+            alt: 'Trip in Divoox Driver with the map and, on the bottom sheet, the messages card: the rider’s latest message and a red number with the ones you haven’t read.',
+            pie: 'New messages show over the map, with their red number.',
           },
           {
             src: '/docs/recorrido-driver-rediseno-cuenta-en.webp',
@@ -13870,6 +14093,10 @@ function conExtras(secciones: SeccionDocs[], idioma: Idioma): SeccionDocs[] {
   const timbreBienvenida = TIMBRE_BIENVENIDA_PUBLICADA
     ? [idioma === 'es' ? GUIA_TIMBRE_BIENVENIDA.es : GUIA_TIMBRE_BIENVENIDA.en]
     : [];
+  // C-VOZ-BIENVENIDA: la voz que saluda y despide al pasajero.
+  const vozBienvenida = VOZ_BIENVENIDA_PUBLICADA
+    ? [idioma === 'es' ? GUIA_VOZ_BIENVENIDA.es : GUIA_VOZ_BIENVENIDA.en]
+    : [];
   // C-CUENTA-UNICA: «Una cuenta para todo» y los restaurantes de una persona, con capturas reales.
   const cu = idioma === 'es' ? GUIAS_CUENTA_UNICA.es : GUIAS_CUENTA_UNICA.en;
   const cuentaUnica = CUENTA_UNICA_PUBLICADA ? [cu.cuenta] : [];
@@ -13965,6 +14192,7 @@ function conExtras(secciones: SeccionDocs[], idioma: Idioma): SeccionDocs[] {
           ...s.guias,
           ...fotoCara,
           ...timbreBienvenida,
+          ...vozBienvenida,
           avisosActor.conductor,
           // C-AVISOS-GENERALES: las novedades de Divoox en «Avisos» de Driver.
           GUIA_AVISOS_DIVOOX[idioma === 'es' ? 'es' : 'en'],

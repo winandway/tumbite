@@ -1,0 +1,11 @@
+{
+  "name": "@tumbite/oferta-bloqueo",
+  "version": "0.1.0",
+  "private": true,
+  "description": "C-OFERTA-SOBRE-BLOQUEO: la oferta de Driver a pantalla completa encima de la pantalla bloqueada (solo Android, aviso con intent de pantalla completa).",
+  "main": "index.ts",
+  "types": "index.ts",
+  "peerDependencies": {
+    "expo": "*"
+  }
+}

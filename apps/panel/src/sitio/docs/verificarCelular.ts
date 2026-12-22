@@ -7,6 +7,7 @@ import type { Captura, Guia } from './guias';
  * C-TELEFONO-AL-REGISTRARSE (22 nov 2026) — Venezuela y Estados Unidos (donde el SMS está activo). La
  * guía pública «Confirma tu celular» (sección «Tu cuenta»), en español e inglés, para clientes y
  * conductores.
+ * C-COMERCIO-CONTACTOS (21 dic 2026): suma el caso del comercio (celular y correo antes de su panel).
  *
  * Las capturas REALES las toma `scripts/recorrido/capturas-verificar-celular.mjs` con la app web del
  * cliente contra el servidor local del recorrido (WhatsApp y SMS simulados) (español con un celular de Venezuela, inglés con uno de
@@ -30,7 +31,7 @@ export const GUIA_VERIFICAR_CELULAR: Record<Idioma, Guia> = {
     id: 'verify-your-phone',
     titulo: 'Confirma tu celular',
     resumen:
-      'Al crear tu cuenta en la app de Divoox o en Divoox Driver te enviamos un código de 6 números por WhatsApp (o por SMS, si lo prefieres). Lo escribes o lo copias y listo: tu cuenta queda protegida.',
+      'Al crear tu cuenta en la app de Divoox, en Divoox Driver o en Divoox Merchant te enviamos un código de 6 números por WhatsApp (o por SMS, si lo prefieres). Lo escribes o lo copias y listo: tu cuenta queda protegida.',
     explicacion: [
       'Confirmar el celular protege tu cuenta: así sabemos que el número es tuyo, podemos avisarte de tus pedidos y viajes, y nadie puede crear cuentas a tu nombre.',
       'Apenas creas tu cuenta, la app te muestra «Confirma tu celular» y te envía el código por WhatsApp, desde la cuenta oficial de Divoox, al número que escribiste. En el mensaje toca «Copiar código» y pégalo en la app. Si WhatsApp no está disponible, el código te llega por SMS, y en muchos teléfonos aparece solo encima del teclado.',
@@ -38,7 +39,8 @@ export const GUIA_VERIFICAR_CELULAR: Record<Idioma, Guia> = {
       '¿No te llega el código? Toca «Verificar por WhatsApp». Se abre WhatsApp con tu código ya escrito, dirigido a la cuenta oficial de Divoox: envía el mensaje tal cual, desde el mismo número de tu cuenta, y vuelve a la app. En unos segundos tu celular queda confirmado y la pantalla avanza sola. Funciona igual en la app de Divoox, en Divoox Driver y en divoox.com.',
       'Si después de varios intentos sigue sin llegar, en la misma pantalla tienes cómo escribirnos. Nunca te quedas sin salida.',
       'Cada número de celular se confirma en una sola cuenta. Si tu número ya está confirmado en otra cuenta de Divoox, entra con esa cuenta o escríbenos a Soporte.',
-      'Si ya tenías tu cuenta de antes, no tienes que hacer nada para seguir usándola. Puedes confirmar tu celular cuando quieras desde el aviso de arriba de la app.',
+      'Si ya tenías tu cuenta de cliente o de conductor de antes, no tienes que hacer nada para seguir usándola. Puedes confirmar tu celular cuando quieras desde el aviso de arriba de la app.',
+      'Si tienes un negocio en Divoox (Divoox Merchant o tu panel en divoox.com), confirmas tu celular y tu correo antes de entrar a tu panel, también si tu cuenta es de antes. Por ese WhatsApp te avisamos al instante de cada pedido nuevo, y a ese correo te llegan los recibos y los avisos importantes de tu negocio. Te toma menos de un minuto.',
       'Nunca te vamos a pedir ese código por teléfono, por chat ni por correo. No se lo des a nadie.',
     ],
     capturas: [
@@ -93,7 +95,7 @@ export const GUIA_VERIFICAR_CELULAR: Record<Idioma, Guia> = {
     id: 'verify-your-phone',
     titulo: 'Confirm your cell phone',
     resumen:
-      'When you create your account in the Divoox app or in Divoox Driver, we send you a 6-digit code on WhatsApp (or by text, if you prefer). Enter it or copy it and you’re set: your account is protected.',
+      'When you create your account in the Divoox app, Divoox Driver or Divoox Merchant, we send you a 6-digit code on WhatsApp (or by text, if you prefer). Enter it or copy it and you’re set: your account is protected.',
     explicacion: [
       'Confirming your cell phone protects your account: it tells us the number is yours, lets us update you about your orders and rides, and keeps anyone from opening accounts in your name.',
       'Right after you create your account, the app shows “Confirm your cell phone” and sends the code on WhatsApp, from Divoox’s official account, to the number you entered. In the message, tap “Copy code” and paste it in the app. If WhatsApp isn’t available, the code comes by text, and on many phones it shows up above the keyboard.',
@@ -101,7 +103,8 @@ export const GUIA_VERIFICAR_CELULAR: Record<Idioma, Guia> = {
       'Not getting the code? Tap “Verify with WhatsApp.” WhatsApp opens with your code already typed, addressed to Divoox’s official account: send the message as is, from the same number on your account, and come back to the app. In a few seconds your cell phone is confirmed and the screen moves on by itself. It works the same in the Divoox app, in Divoox Driver and on divoox.com.',
       'If it still doesn’t arrive after a few tries, the same screen shows you how to reach us. You’re never stuck.',
       'Each cell phone number is confirmed on one account only. If your number is already confirmed on another Divoox account, sign in with that account or contact Support.',
-      'If you already had an account, you don’t need to do anything to keep using it. You can confirm your cell phone anytime from the notice at the top of the app.',
+      'If you already had a customer or driver account, you don’t need to do anything to keep using it. You can confirm your cell phone anytime from the notice at the top of the app.',
+      'If you run a business on Divoox (Divoox Merchant or your panel at divoox.com), you confirm your cell phone and your email before entering your panel, even if your account is older. We use that WhatsApp number to alert you instantly about every new order, and your receipts and important business updates go to that email. It takes less than a minute.',
       'We will never ask you for that code by phone, chat or email. Don’t share it with anyone.',
     ],
     capturas: [

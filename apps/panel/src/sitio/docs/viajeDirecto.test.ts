@@ -1,8 +1,6 @@
-import { existsSync } from 'node:fs';
-import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { DOCS } from './guias';
-import { CAPTURAS_EN_ALMACEN } from './capturasAlmacenPruebas';
+import { capturaExiste } from './capturasAlmacenPruebas';
 import {
   CAPTURAS_VIAJE_DIRECTO,
   GUIAS_VIAJE_DIRECTO,
@@ -14,7 +12,6 @@ import {
  * están completas en los dos idiomas, sin nada interno, y se publican en Docs exactamente cuando sus
  * capturas reales existen (ninguna guía sin capturas; ninguna captura sin su guía publicada).
  */
-const PUBLICO = join(__dirname, '..', '..', '..', 'public');
 const CLAVES = ['pasajero', 'conductor'] as const;
 
 describe('C-VIAJE-DIRECTO: las guías públicas', () => {
@@ -59,7 +56,7 @@ describe('C-VIAJE-DIRECTO: las guías públicas', () => {
       CLAVES.every((k) =>
         (GUIAS_VIAJE_DIRECTO[i][k].capturas ?? []).every(
           // C-CAPTURAS-ALMACEN: viven en docs/capturas-almacen/ (fuera del paquete, C-PAQUETE-DIETA).
-          (c) => existsSync(join(PUBLICO, c.src)) || CAPTURAS_EN_ALMACEN.has(c.src),
+          (c) => capturaExiste(c.src),
         ),
       ),
     );

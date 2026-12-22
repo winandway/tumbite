@@ -1,4 +1,10 @@
-import { dejarConectado, deslizar, esperarQuieto } from './deslizar';
+import {
+  abrirHojaInicio,
+  dejarConectado,
+  deslizar,
+  esperarQuieto,
+  irAPestanaDriver,
+} from './deslizar';
 import { execFileSync } from 'node:child_process';
 import { rutaSuperadmin } from './rutaSuperadmin';
 import { createHmac } from 'node:crypto';
@@ -347,6 +353,9 @@ for (const idioma of ['en', 'es'] as const) {
     await panel.getByTestId('registro-continuar').click();
     await expect(panel.getByTestId('revisa-tus-datos')).toBeVisible();
     await panel.getByTestId('crear-mi-cuenta').click();
+    // C-COMERCIO-CONTACTOS (21 dic 2026): el comercio confirma su WhatsApp antes de entrar a su panel
+    // (en el sitio de pruebas no hay puerta para las cuentas del guion: C-GUIONES-SIN-CODIGO-REAL).
+    if (!STAGING) await cruzarPuertaCelular(panel, correo('restaurante'));
 
     await panel.getByRole('link', { name: L.miComercio, exact: true }).click();
     // C-MERCHANT (29 nov 2026): el comercio nuevo elige primero su tipo; con «Restaurante» la ficha
@@ -1372,7 +1381,7 @@ for (const idioma of ['en', 'es'] as const) {
       await foto(cli, 'cliente-te-puede-gustar');
       // Calificar al cliente: el repartidor, en Cuenta › «Mis entregas», califica a quien recibió hoy
       // (C-REDISENO-DRIVER: la pestaña «Pedidos» pasó a esa fila de la Cuenta).
-      await rep.getByTestId('pestana-cuenta').click();
+      await irAPestanaDriver(rep, 'cuenta');
       await rep.getByTestId('cuenta-entregas').click();
       const calificarCliente = rep.getByTestId('calificar-cliente');
       await expect(calificarCliente).toBeVisible({ timeout: 20_000 });
@@ -1840,7 +1849,7 @@ for (const idioma of ['en', 'es'] as const) {
       await foto(rep, 'repartidor-retiro');
       // Calificaciones visibles y la campana real (como los grandes, 18 oct).
       // C-REDISENO-DRIVER: el perfil de antes está en Cuenta › «Vehículo y mis datos».
-      await rep.getByTestId('pestana-cuenta').click();
+      await irAPestanaDriver(rep, 'cuenta');
       await rep.getByTestId('cuenta-vehiculo').click();
       if (CAPTURAS) {
         await rep.getByText(/^(Documents|Documentos)$/).click();
@@ -1853,7 +1862,7 @@ for (const idioma of ['en', 'es'] as const) {
       await expect(rep.getByTestId('calificaciones')).toBeVisible({ timeout: 20_000 });
       await foto(rep, 'repartidor-calificaciones');
       // C-REDISENO-DRIVER: la campana es la pestaña «Avisos» de la barra de abajo.
-      await rep.getByTestId('pestana-avisos').click();
+      await irAPestanaDriver(rep, 'avisos');
       await expect(rep.getByTestId('avisos-repartidor')).toBeVisible({ timeout: 20_000 });
       await foto(rep, 'repartidor-avisos');
       const saldo = sql(
@@ -1891,6 +1900,9 @@ for (const idioma of ['en', 'es'] as const) {
     );
     await expect(rep.getByRole('button', { name: L.noGracias })).toBeVisible({ timeout: 30_000 });
     await rep.getByRole('button', { name: L.noGracias }).click();
+    // C-ESPERA-EN-MAPA: de vuelta en la espera manda el mapa y la hoja va recogida; el texto de
+    // «esperando la próxima oferta» está dentro de la solapa.
+    await abrirHojaInicio(rep);
     await expect(rep.getByText(L.buscando).filter({ visible: true })).toBeVisible();
     const sinRepartidor = sql(
       `SELECT repartidor_id AS r FROM pedidos WHERE id = '${otro.pedidoId}'`,

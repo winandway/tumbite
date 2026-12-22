@@ -47,7 +47,7 @@ export type Luz = {
   servicios: string[];
   /** C-CARA-PARA-TRABAJAR: puede trabajar, pero sin saldo hoy no recibe estos servicios. */
   noRecibe?: string[];
-  faltan: { clave: ClavePasoLuz; quien: 'conductor' | 'equipo' | 'sistema' }[];
+  faltan: { reemplazo?: string; clave: ClavePasoLuz; quien: 'conductor' | 'equipo' | 'sistema' }[];
   enEspera: boolean;
   /**
    * C-KYC-UN-SOLO-LUGAR: puede trabajar DENTRO del plazo de papeles; lo que todavía le falta y cuándo
@@ -664,6 +664,12 @@ type TKyc = (typeof T_KYC)['es'];
 
 /** Lo que le falta, en palabras («aprobar su vehículo»), según quién lo hace. */
 export function textoFalta(t: TKyc, f: Luz['faltan'][number]): string {
+  if (f.reemplazo)
+    return (
+      t.estados.pedido +
+      ' · ' +
+      (new Map(Object.entries(t.titulo)).get(f.reemplazo) ?? t.titulo.vehiculo)
+    );
   if (f.quien === 'conductor') {
     const propio = new Map(Object.entries(t.faltaConductor)).get(f.clave);
     if (propio) return propio;

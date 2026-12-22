@@ -1,0 +1,59 @@
+{
+  "artifacts": [],
+  "captures": [],
+  "environments": [],
+  "providers": [{ "id": "adb", "name": "Android Debug Bridge", "version": "37.0.1-15733141" }],
+  "records": [
+    {
+      "analysis_profile": null,
+      "authority": "shipped-artifact",
+      "confidence": "observed",
+      "environment": null,
+      "evidence_id": "ev_289147c1221ab4bb212be68ab8678802e3201f514de4116d8e9be19d4229e9d4",
+      "evidence_links": [],
+      "limitations": [
+        "Artifact identity is unavailable for this observation.",
+        "APK role names derive from the pulled file names (base.apk, split_*.apk)",
+        "Pulled artifacts are host-local copies; the device retains the originals"
+      ],
+      "locations": [],
+      "normalized_result": {
+        "artifacts": [
+          {
+            "bytes": 196896196,
+            "device_path": "/data/app/~~0UZaJApo0SbD_E6NTOxzWQ==/com.windoce.tumbite.driver-iM04WroF-CSZe_v-xnmMeg==/base.apk",
+            "file_name": "base.apk",
+            "local_path": "/private/tmp/claude-501/s/988376026050/scratchpad/apk/com.windoce.tumbite.driver/base.apk",
+            "role": "base",
+            "role_basis": "file_name",
+            "sha256": "7c4ce426ce5969810e4a340431dfa95ac4648e5d63022876091d83319180f45b"
+          }
+        ],
+        "client": {
+          "binary_path": "adb",
+          "installed_path": "/opt/homebrew/bin/adb",
+          "path_source": "path",
+          "version": "37.0.1-15733141"
+        },
+        "coverage": "complete",
+        "failures": [],
+        "output_directory": "/private/tmp/claude-501/s/988376026050/scratchpad/apk",
+        "package_name": "com.windoce.tumbite.driver",
+        "serial": "emulator-5556"
+      },
+      "operation": "pull_adb_package",
+      "parameters": {
+        "output_directory": "/private/tmp/claude-501/s/988376026050/scratchpad/apk",
+        "package": "com.windoce.tumbite.driver",
+        "serial": "emulator-5556"
+      },
+      "predicate_type": "rea.analysis",
+      "provider": { "id": "adb", "name": "Android Debug Bridge", "version": "37.0.1-15733141" },
+      "raw_result": null,
+      "relationship_coverage": null,
+      "subject": null
+    }
+  ],
+  "scenarios": [],
+  "unknowns": []
+}

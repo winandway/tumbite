@@ -461,7 +461,13 @@ function OpcionesViaje({
   const col = useColores();
   const conConductor = viaje?.estado === 'terminado' && Boolean(viaje.conductor);
   return (
-    <Modal visible={viaje != null} transparent animationType="fade" onRequestClose={alCerrar}>
+    <Modal
+      colorBarra={col.fondo}
+      visible={viaje != null}
+      transparent
+      animationType="fade"
+      onRequestClose={alCerrar}
+    >
       <Pressable
         style={{ flex: 1, backgroundColor: 'rgba(16,16,16,0.45)' }}
         onPress={alCerrar}

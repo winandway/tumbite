@@ -213,8 +213,8 @@ export function detalleCasoTrabada(
   if (caso.estado === 'avisado')
     return caso.avisos >= MAX_AVISOS_TRABADA
       ? en
-        ? `Second and last notice sent by ${via}. If nothing changes in ${HORAS_ENTRE_AVISOS_TRABADA} hours, it goes to a person.`
-        : `Segundo y último aviso enviado por ${via}. Si en ${HORAS_ENTRE_AVISOS_TRABADA} horas sigue igual, pasa a una persona.`
+        ? `Second and last notice sent by ${via}. Monitoring continues without further reminders.`
+        : `Segundo y último aviso enviado por ${via}. El seguimiento continúa sin más recordatorios.`
       : en
         ? `First notice sent by ${via}. If nothing changes in ${HORAS_ENTRE_AVISOS_TRABADA} hours, a second and last one goes out.`
         : `Primer aviso enviado por ${via}. Si en ${HORAS_ENTRE_AVISOS_TRABADA} horas sigue igual, sale el segundo y último.`;

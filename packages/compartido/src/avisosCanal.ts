@@ -24,6 +24,62 @@ export const CAPACIDAD_OFERTAS_BUCLE = 'ofertas-bucle';
  */
 export const CAPACIDAD_TIMBRE_BIENVENIDA = 'timbre-bienvenida';
 
+/**
+ * C-OFERTA-SOBRE-BLOQUEO (21 dic 2026, Richard en Novi): la app Driver que puede abrir la oferta a
+ * pantalla completa ENCIMA del bloqueo (trae el módulo y Android le deja) se lo dice al servidor con
+ * esta capacidad. A ese teléfono la oferta le llega como aviso de datos (sin texto que muestre
+ * Android) con `tipo: TIPO_OFERTA_PANTALLA`, y la app la pinta como una llamada que entra.
+ */
+export const CAPACIDAD_OFERTA_PANTALLA_COMPLETA = 'oferta-pantalla-completa';
+export const TIPO_OFERTA_PANTALLA = 'oferta_pantalla';
+
+/** Lo que trae el aviso de datos de una oferta sobre el bloqueo (todo en texto, como lo manda FCM). */
+export type OfertaPantalla = {
+  id: string;
+  titulo: string;
+  cuerpo: string;
+  segundos: number;
+  datos: Record<string, string>;
+};
+
+/** Lee el aviso de datos de una oferta sobre el bloqueo (en la tarea de fondo llega como texto). */
+export function leerOfertaPantalla(payload: unknown): OfertaPantalla | null {
+  const crudo = (payload as { data?: Record<string, unknown> } | null)?.data;
+  if (!crudo || typeof crudo !== 'object') return null;
+  const candidatos: unknown[] = [crudo];
+  for (const texto of [crudo.dataString, crudo.body])
+    if (typeof texto === 'string')
+      try {
+        candidatos.push(JSON.parse(texto));
+      } catch {
+        // no era JSON
+      }
+  for (const c of candidatos) {
+    const d = c as Record<string, unknown> | null;
+    if (!d || d.tipo !== TIPO_OFERTA_PANTALLA) continue;
+    const titulo = typeof d.titulo === 'string' ? d.titulo : '';
+    const cuerpo = typeof d.cuerpo === 'string' ? d.cuerpo : '';
+    const segundos = Number(d.segundos);
+    const datos: Record<string, string> = Object.fromEntries([
+      ...Object.entries(d).filter((e): e is [string, string] => typeof e[1] === 'string'),
+      ['tipo', typeof d.tipoOferta === 'string' ? d.tipoOferta : 'oferta_operacion'],
+    ]);
+    const id =
+      (typeof d.operacionId === 'string' && d.operacionId) ||
+      (typeof d.pedidoOferta === 'string' && d.pedidoOferta) ||
+      '';
+    if (!id || !titulo) return null;
+    return {
+      id,
+      titulo,
+      cuerpo,
+      segundos: Number.isFinite(segundos) && segundos > 0 ? Math.round(segundos) : 35,
+      datos,
+    };
+  }
+  return null;
+}
+
 export function canalOfertas(
   extra: Record<string, unknown> | null | undefined,
   importanciaMax: number,
@@ -83,6 +139,7 @@ export const capacidadCanal = (canal: CanalExtra) => `canal-${canal.replace('_',
 export const CAPACIDADES_AVISOS: readonly string[] = [
   CAPACIDAD_OFERTAS_BUCLE,
   CAPACIDAD_TIMBRE_BIENVENIDA,
+  CAPACIDAD_OFERTA_PANTALLA_COMPLETA,
   ...CANALES_EXTRA.map(capacidadCanal),
 ];
 

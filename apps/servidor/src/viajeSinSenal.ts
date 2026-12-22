@@ -90,6 +90,51 @@ export async function ponerHoraReal(db: D1Database, id: string, paso: string, de
     .run();
 }
 
+/**
+ * C-VIAJE-SIN-SENAL-COMPLETO (22 dic 2026): el disparador de la base anota cada paso con la ubicación
+ * que el servidor tenía en ese momento (ninguna, si el conductor estaba sin internet) y con la hora en
+ * que llegó. El paso guardado sin conexión corrige su renglón con la lectura y la hora en que tocó.
+ */
+export async function anotarPasoSinSenalEnHistorial(
+  db: D1Database,
+  operacionId: string,
+  clave: string,
+  s: PasoSinSenal,
+) {
+  await db
+    .prepare(
+      `UPDATE eventos_operacion
+          SET datos_json = json_set(COALESCE(datos_json, '{}'),
+                '$.lat', COALESCE(?3, json_extract(datos_json, '$.lat')),
+                '$.lng', COALESCE(?4, json_extract(datos_json, '$.lng')),
+                '$.hecho_en', datetime('now', ?5), '$.sin_senal_s', ?6, '$.lectura', ?7)
+        WHERE operacion_id = ?1 AND idempotencia = ?2 AND tipo = 'transicion'`,
+    )
+    .bind(
+      operacionId,
+      clave,
+      s.lectura?.lat ?? null,
+      s.lectura?.lng ?? null,
+      `-${Math.max(0, Math.round(s.demoraS))} seconds`,
+      Math.round(s.demoraS),
+      s.calidad,
+    )
+    .run();
+}
+
+/** La duración real del viaje: de la hora real del inicio a la hora real del final. */
+export async function ponerDuracionReal(db: D1Database, operacionId: string) {
+  await db
+    .prepare(
+      `UPDATE viajes
+          SET duracion_s_real = MAX(0, CAST(ROUND((julianday(terminado_en) - julianday(iniciado_en)) * 86400) AS INTEGER))
+        WHERE operacion_id = ?1 AND estado = 'terminado'
+          AND iniciado_en IS NOT NULL AND terminado_en IS NOT NULL`,
+    )
+    .bind(operacionId)
+    .run();
+}
+
 const TEXTO_CALIDAD = new Map<CalidadLectura, string>([
   ['ok', 'con lectura guardada'],
   ['sin_lectura', 'sin lectura del GPS'],

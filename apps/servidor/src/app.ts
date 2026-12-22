@@ -114,6 +114,7 @@ import { buscadorInterno } from './rutas/buscadorInterno';
 import { fichaViajeRutas } from './rutas/fichaViaje';
 import { rastreoVivoRutas } from './rutas/rastreoVivo';
 import { preferenciasInternas } from './rutas/preferenciasInternas';
+import { vozViaje } from './rutas/vozViaje';
 import { kyc } from './rutas/kyc';
 import { cambioFoto } from './rutas/cambioFoto';
 import { CAPTURA_INTERNA, fotos, media } from './rutas/fotos';
@@ -154,7 +155,7 @@ import { repartidorGrandes } from './rutas/repartidorGrandes';
 import { perfilConductor } from './rutas/perfilConductor';
 import { interno, saludTiempoReal } from './rutas/interno';
 import { mudanza } from './rutas/mudanza';
-import { ARRANQUE_INSTANCIA, relojEnPausa, saludReloj, saludRelojHorarias } from './reloj';
+import { edadInstanciaMs, relojEnPausa, saludReloj, saludRelojHorarias } from './reloj';
 import { alertarCanario } from './canario';
 import { saludCapacidad } from './medidorBases';
 import { contadorDesconexiones } from './historialConexion';
@@ -165,6 +166,7 @@ import { saludDisputas } from './disputas';
 import { internacional } from './rutas/internacional';
 import { favoritos } from './rutas/favoritos';
 import { flex } from './flex';
+import { flexComprador } from './flexComprador';
 import { cupones } from './rutas/cupones';
 import { regalosDivoox } from './rutas/regalosDivoox';
 import { saldoConductores } from './rutas/saldoConductores';
@@ -232,6 +234,7 @@ import { agenteOfertaRutas } from './rutas/agenteOferta';
 import { llamadaApp } from './rutas/llamadaApp';
 import { recogidaViaje } from './rutas/recogidaViaje';
 import { pinConSalida } from './rutas/pinConSalida';
+import { viajeSinPin } from './rutas/viajeSinPin';
 import { pinMataMapa } from './rutas/pinMataMapa';
 import { dinamicaViaje } from './rutas/dinamicaViaje';
 import { comidaCiudad } from './rutas/comidaCiudad';
@@ -254,7 +257,11 @@ import { tiendas } from './rutas/tiendas';
 import { tiendasPeso } from './rutas/tiendasPeso';
 import { saludExclusividad } from './operaciones';
 import { olvidarQuienesPuedenTrabajar } from './puedeTrabajar';
-import { PIEZAS_DE_OPERACION, saludAprobadosNoElegibles } from './aprobadosNoElegibles';
+import {
+  PIEZAS_DE_OPERACION,
+  esperanAlConductor,
+  saludAprobadosNoElegibles,
+} from './aprobadosNoElegibles';
 import { saludPanicoDestino } from './panicoZona';
 import {
   DOMINIO_CORREO,
@@ -313,6 +320,12 @@ export const app = new Hono<{ Bindings: Env; Variables: Variables }>();
 
 // C-VISTA-PREVIA-RAMA: una vista previa por rama solo atiende con SU base aparte (nunca producción
 // ni el sitio de pruebas compartido). Va primero: antes de cualquier lectura o escritura.
+// C-SEMAFORO-TAREA-NUEVA: la edad de la instancia cuenta desde su primera petición (dentro de una
+// petición la hora es real; al cargar el código, no).
+app.use('*', async (_c, next) => {
+  edadInstanciaMs();
+  await next();
+});
 app.use('*', candadoVistaPrevia);
 
 // C-DOMINIO-DIVOOX: las páginas viven en divoox.com; la API sigue respondiendo en los dos.
@@ -801,6 +814,9 @@ app.get('/datos/salud', async (c) => {
       console.error('salud: aprobados no elegibles', e);
       return 'error' as const;
     });
+  const aprobadosEsperandoAlConductor = c.env.DB
+    ? await esperanAlConductor(c.env.DB).catch(() => null)
+    : null;
   // C-SERVICIO-SIN-TARIFA: nada encendido sin su tarifa en la ciudad.
   if (c.env.DB)
     piezas.tarifas = await saludTarifas(c.env.DB, entornoDe(c.req.url)).catch((e: unknown) => {
@@ -889,7 +905,7 @@ app.get('/datos/salud', async (c) => {
       ),
       new Date(),
       // C-SEMAFORO-TAREA-NUEVA: una tarea nueva sin marca no es error en los primeros minutos de la versión.
-      Date.now() - ARRANQUE_INSTANCIA,
+      edadInstanciaMs(),
     ).catch((e: unknown) => {
       console.error('salud: tareas horarias del reloj', e);
       return 'error' as const;
@@ -1073,6 +1089,8 @@ app.get('/datos/salud', async (c) => {
       servicio: MARCA.nombre,
       ok: !algunError,
       piezas,
+      // C-CANARIO-SOLO-LO-DEL-EQUIPO: lo que espera al conductor es un número, no un estado.
+      informativo: { aprobadosEsperandoAlConductor },
       rutas: { consultasHoy: rutas.consultasHoy, tope: rutas.tope },
       llegada: { calculosHoy: llegada.calculosHoy, tope: llegada.tope },
       correo: correo
@@ -1533,6 +1551,8 @@ app.route('/datos', llamadaApp);
 app.route('/datos', agenteOfertaRutas);
 app.route('/datos', pinMataMapa);
 app.route('/datos', pinConSalida);
+// C-VIAJE-SIN-PIN: el código del viaje como opción del perfil y «No estoy en el vehículo».
+app.route('/datos', viajeSinPin);
 app.route('/datos', dinamicaViaje);
 app.route('/datos', viajesPasajero);
 // C-PRECIO-ZONA: las etiquetas de ruta del panel (precios fijos de la zona).
@@ -1591,6 +1611,8 @@ app.route('/datos', fichaViajeRutas);
 // C-RASTREO-VIVO: el mapa en vivo de la ficha del pedido y del viaje (solo lectura).
 app.route('/datos', rastreoVivoRutas);
 app.route('/datos', preferenciasInternas);
+// C-VOZ-BIENVENIDA: la voz de bienvenida de Driver (su interruptor y los audios de los nombres).
+app.route('/datos', vozViaje);
 app.route('/datos', piloto);
 app.route('/datos', cuentaPrueba);
 app.route('/datos', informes);
@@ -1668,6 +1690,8 @@ app.route('/datos', cambioFoto);
 app.route('/datos', fotos);
 app.route('/', media);
 app.route('/datos', respaldo);
+// C-FLEX-COMPRADOR: el comprador del paquete en la app Divoox (y su conductor en Driver).
+app.route('/datos/v1/flex/comprador', flexComprador);
 app.route('/datos/v1/flex', flex);
 app.route('/datos', finanzasAdmin);
 app.route('/datos', comidaQuienPaga);

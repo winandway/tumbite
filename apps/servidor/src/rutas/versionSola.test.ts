@@ -79,6 +79,19 @@ describe('C-VERSION-SOLA · la versión de la tienda se sube sola', () => {
     expect(await leer(m)).toMatchObject({ ultima: '0.1.160', minima: '0.1.150' });
   });
 
+  // Richard (21 dic 2026): «tan pronto esté la aplicación disponible, ya la comiencen a descargar».
+  it('con tres conductores ya la obliga; con dos (pueden ser nuestros celulares de prueba) no', async () => {
+    expect(USUARIOS_PARA_VERSION_EN_TIENDA).toBe(3);
+    const dos = mundo();
+    await conductores(dos, 2, '0.1.160');
+    await subirVersionPorUso(dos.DB);
+    expect((await leer(dos))?.minima ?? null).not.toBe('0.1.160');
+    const tres = mundo();
+    await conductores(tres, 3, '0.1.160');
+    await subirVersionPorUso(tres.DB);
+    expect(await leer(tres)).toMatchObject({ ultima: '0.1.160', minima: '0.1.160' });
+  });
+
   it('en Divoox sube la última pero no obliga (no sabe esperar un pedido en curso)', async () => {
     const m = mundo();
     await conductores(m, 6, '0.1.102', 'cliente');

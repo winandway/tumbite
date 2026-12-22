@@ -1,0 +1,5 @@
+## C-TABULADOR-FLOTA · Acceso de Fleet Partner a precios por recorrido
+
+El panel rechazaba a la persona con flota porque solo buscaba nombramientos de gerente. El permiso individual de precios requiere flota activa, zona activa, cuenta activa y la coincidencia de los tres identificadores. La clave de config se forma con tabulador_flota: y el identificador de la flota. El valor es el identificador de la cuenta, dos puntos y el identificador de zona. Solo se configura con autorización expresa. Un valor vacío lo revoca. No conceder a toda la flota ni dar de alta como gerente.
+
+El servidor usa zonasConTabulador para leer y modificar recorridos y conserva zonasDelGerente para encuestas. El historial de Fleet Partner solo incluye sus propias listas de recorridos. Sin cambios de tarifa general, acceso al equipo ni envío automático por enlace. La prueba de listaPrecios.test.ts falló antes de la corrección al obtener cero zonas. Comprueba también cambio de titular, flota inactiva, ciudad ajena y tarifa general. TabuladorGerente.test.tsx verifica la etiqueta y el formulario. La versión se localiza en el primer commit de este archivo.
