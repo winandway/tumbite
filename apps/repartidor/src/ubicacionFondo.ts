@@ -3,10 +3,11 @@ import * as Location from 'expo-location';
 import * as TaskManager from 'expo-task-manager';
 import * as Notifications from 'expo-notifications';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { URL_SERVIDOR, leerTokenGuardado } from '@tumbite/movil';
+import { URL_SERVIDOR, leerTokenGuardado, versionApp } from '@tumbite/movil';
 import {
   accionPermisoFondo,
   colaPuntos,
+  crearApi,
   debeRearmarDesdeFondo,
   debeRearmarServicio,
   esAvisoDespertar,
@@ -20,9 +21,11 @@ import {
   paraEnviarUbicacion,
   necesitaExplicacionPrevia,
   tocaMandarSegunModo,
+  tocaVaciarFilaDesdeFondo,
   type ModoRastreo,
 } from '@tumbite/compartido';
 import { pedirDivulgacion } from './divulgacionFondo';
+import { vaciarFilaDesdeFondo } from './viajes/pasosSinSenal';
 
 /**
  * GPS con la pantalla apagada (auditoría final, punto 23; C-GPS-FONDO y C-GPS-PANTALLA-APAGADA,
@@ -206,6 +209,7 @@ export async function enviarUbicacionConCola(
       ultimoEnvio = { lat: cuerpo.lat, lng: cuerpo.lng, en: Date.now() };
       fallosEnvio = 0;
       proximoIntento = 0;
+      mandarFilaDePasos(token);
     } else if (r.status === 409 && esViajeNoEsTuyo(datos)) {
       // C-UN-VIAJE-UN-CONDUCTOR: ese viaje ya no es suyo. La pantalla roja; la próxima lectura va sin
       // viaje (sigue contando como conductor conectado).
@@ -216,6 +220,25 @@ export async function enviarUbicacionConCola(
     // Sin señal: la lectura se guarda en la cola del teléfono y se reintenta más tarde.
     fallo(cuerpo, pendientes);
   }
+}
+
+/**
+ * C-RED-NO-SE-CUELGA (22 dic 2026): con señal, la fila de pasos guardados («terminar», «llegué»…) sale
+ * también desde aquí. Con la app detrás Android detiene los relojes de JavaScript y la fila solo salía
+ * al volver a abrir la app; esta tarea sí corre con cada lectura del GPS.
+ */
+/** El papel de esta app en la cabecera de versión (el mismo que pone la sesión). */
+const ROL_APP = 'repartidor';
+let ultimaFila: number | null = null;
+function mandarFilaDePasos(token: string) {
+  if (!tocaVaciarFilaDesdeFondo(ultimaFila, Date.now())) return;
+  ultimaFila = Date.now();
+  const api = crearApi({
+    base: URL_SERVIDOR,
+    token: () => token,
+    app: () => `${ROL_APP}/${versionApp()} ${Platform.OS}`,
+  });
+  void vaciarFilaDesdeFondo(api);
 }
 
 function fallo(cuerpo: ReturnType<typeof cuerpoUbicacion>, yaEnCola = false) {
