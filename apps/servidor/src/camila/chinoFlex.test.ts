@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { usarTransporteCorreo } from '../correo';
+import type { Env } from '../env';
 import { mundo } from '../pruebas/ayuda';
 import { PUEDES_RESPONDER_ZH } from './canales';
 import { SISTEMA_AL_CHINO, cuidarTono, instrucciones } from './cerebro';
@@ -14,6 +15,8 @@ import {
 } from './flex';
 import { FIRMA_ZH, diceSerHumana, preguntaSiEsHumana } from './identidad';
 import { esChino, idiomaDelMensaje } from './idioma';
+import { abrirCaso } from './herramientas';
+import { AJUSTES_CAMILA_INICIALES, personaDeCorreo } from './memoria';
 import { type LlamadaModelo, hoy, usarModeloCamila } from './modelo';
 
 /**
@@ -237,6 +240,44 @@ describe('C-CAMILA-FLEX: Camila sabe Divoox Flex y marca lo que no resuelve con 
     expect(
       await empresaFlexDe(db, { usuario_id: null, correo: 'pedidos@importadora.test' }, true),
     ).toBeNull();
+  });
+
+  it('quien solo habla de Flex sin ser una empresa reconocida NO se salta el cupo diario de avisos al equipo', async () => {
+    const e = escenario();
+    const db = e.m.DB;
+    // Un primer correo prepara la base (las columnas nuevas de Camila se agregan al arrancar).
+    await e.llega({ de: 'otra@cliente.test', texto: 'Hola' });
+    e.enviados.length = 0;
+    await db.prepare('DELETE FROM camila_casos').run();
+    await db
+      .prepare(
+        'INSERT INTO camila_gasto (dia, casos) VALUES (?, 999) ON CONFLICT (dia) DO UPDATE SET casos = 999',
+      )
+      .bind(hoy())
+      .run();
+    const caso = async (correo: string, empresa: string | null) => {
+      const persona = await personaDeCorreo(db, correo);
+      await abrirCaso(
+        {
+          env: e.m.extra as unknown as Env,
+          db,
+          persona,
+          idioma: 'es',
+          ajustes: AJUSTES_CAMILA_INICIALES,
+          pregunta: 'mi embarque de flex',
+          flex: { empresa },
+        },
+        'pregunta por su embarque',
+      );
+    };
+    await caso('curioso@cliente.test', null);
+    // El caso queda en la bandeja, marcado «Flex», pero sin correo: el cupo del día ya se gastó.
+    const fila = await db.prepare('SELECT resumen FROM camila_casos').first<{ resumen: string }>();
+    expect(fila?.resumen).toBe('Flex · pregunta por su embarque');
+    expect(e.enviados.filter((x) => x.para === 'equipo@windoce.com')).toHaveLength(0);
+    // Una empresa reconocida sí avisa aunque el cupo esté lleno.
+    await caso('pedidos@importadora.test', 'Importadora Ejemplo');
+    expect(e.enviados.filter((x) => x.para === 'equipo@windoce.com')).toHaveLength(1);
   });
 
   it('el correo de un miembro de la empresa marca el caso «<Empresa> / Flex» y el aviso al equipo sale aunque se haya llenado el cupo del día', async () => {
