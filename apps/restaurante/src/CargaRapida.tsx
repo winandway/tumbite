@@ -17,6 +17,7 @@ import {
 import { IMG } from './piezas/recursos';
 import { BotonGrande, Tarjeta } from './piezas/ui';
 import { ConfigAgua } from './ConfigAgua';
+import { usePermisoIaFoto } from './permisoIaFoto';
 import { CAMARA, deGaleria } from './fotoComercio';
 import {
   type FilaRevision,
@@ -205,6 +206,8 @@ export function CargaRapida({
     texto: string;
   } | null>(null);
   const [aviso, setAviso] = useState('');
+  // C-PERMISO-IA-COMERCIO: la foto de la carta no va a la IA sin el «sí» del comercio.
+  const ia = usePermisoIaFoto();
   const [guardando, setGuardando] = useState(false);
   const [leyendo, setLeyendo] = useState(false);
   const [hechos, setHechos] = useState(0);
@@ -317,6 +320,7 @@ export function CargaRapida({
   async function leerCarta(origen: 'camara' | 'archivos') {
     setError(null);
     setAviso('');
+    if (!(await ia.asegurar())) return setAviso(ia.aMano);
     try {
       const f = await fotoConOrigen(idioma, CAMARA, deGaleria, origen);
       if (!f) return;
@@ -478,6 +482,7 @@ export function CargaRapida({
   const fotoVista = vista;
   return (
     <View>
+      {ia.aviso}
       {sinEncabezado ? null : encabezado}
       <Text style={{ color: '#666B73', marginBottom: 12 }}>{t.sub}</Text>
       <AvisoBorrador visible={b.recuperado} idioma={idioma} empezar={b.empezarDeNuevo} />

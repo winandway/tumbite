@@ -20,21 +20,6 @@ const cuentas = leerCuentasRevision(
 const correo = (rol) => cuentas.get(rol)?.correo ?? '[ACCOUNT PENDING]';
 const EN_ACCESO = 'password in Sign-In Information';
 
-const comun = `
-DEMO ACCOUNT: ${correo('restaurante')} (${EN_ACCESO}). These notes never include passwords.
-
-EXTERNAL SERVICES: Stripe (card payments and driver payouts), Google Maps Platform (address suggestions and maps on Android), Apple Maps (maps on iPhone), Expo push notification service (order updates), Cloudflare Turnstile (bot protection on sign-in), Checkr (driver background checks in the United States, only when the driver starts it). Our own servers host the accounts, orders and data. The app does not use any AI service to deliver its core features.
-
-REGIONS: The app is the same everywhere. Service areas are in the United States; what changes by country is only the currency, the distance unit and the payment methods available in that market. The review accounts work from any location.
-
-REGULATION: Food and package delivery is not a highly regulated industry. Restaurants are independent businesses that list their own menus. Drivers verify their identity (photo ID and selfie) and, in the U.S., can complete a background check; we do not sell alcohol, tobacco or pharmaceuticals.
-
-ACCOUNT DELETION: Available in every app: account menu > Settings > Delete account. It asks for written confirmation and deletes the account and its personal data.
-
-SCREEN RECORDING: attached to this submission, recorded on a physical iPhone running the latest iOS, starting from launch.
-
-Support: go@windoce.com · Developer: Windoce LLC`;
-
 const notas = {
   // Divoox (cliente). C-IPHONE-SOLO-VIAJES (11 dic 2026, dictamen del auditor de tiendas): la app de
   // iPhone es solo de viajes en Moto y en Carro. NO lleva el bloque común (habla de restaurantes y de
@@ -70,17 +55,16 @@ Support: go@windoce.com. Developer: Windoce LLC`,
   6829108327: `PURPOSE AND AUDIENCE: Divoox Driver is for independent drivers (adults with a vehicle) who take delivery orders and rides from the Divoox marketplace and earn money on their own schedule. It is the driver side of the Divoox customer app, with a different purpose and audience.
 
 DEMO ACCOUNTS (both work in production from any location):
-1) Standard driver account, ${correo('repartidor')} (${EN_ACCESO}): slide "Slide to go online" all the way to the right (a tap does not connect), accept the practice delivery and complete it with the photo and the slide. Profile > "Your documents" shows the standard document upload.
+1) Standard driver account, ${correo('repartidor')} (${EN_ACCESO}): slide "Slide to go online" fully to the right (a tap does not connect), accept the practice delivery and complete it with the photo and the slide. Profile > "Your documents" shows the standard document upload.
 2) Driver account #2, ${correo('repartidor2')} (password sent in the App Review thread): it belongs to a region that gives new drivers a grace period to upload documents, so it shows the new onboarding below. Everything new in this build can be reviewed with these two accounts.
 
 NEW IN THIS BUILD
-a) Document assistant with grace period (account #2: home card "Your documents" or Profile > "Your documents"). One screen per photo (ID front and back, license front and back, insurance, face) with a frame guide. All verification photos are taken LIVE with the in-app camera; the app never offers the photo library or files for them and the server rejects any photo not marked as taken by the camera. This is by design: the document must be the real one and the face the real person. If camera access is denied the screen explains how to turn it on, and "Save and continue later" leaves the assistant at any step. After the minimum required photos the driver sees "You can start working" and has a number of days to upload the rest; reminders arrive by push notification and email.
+a) Document assistant with grace period (account #2: home card or Profile > "Your documents"). One screen per photo (ID front and back, license front and back, insurance, face) with a frame guide. Verification photos are taken LIVE with the in-app camera only (no photo library or files; the server rejects any other photo), by design: the real document and the real person. If camera access is denied the screen explains how to turn it on, and "Save and continue later" leaves the assistant at any step. After the minimum required photos the driver sees "You can start working" and has a number of days to upload the rest; reminders arrive by push notification and email.
 b) "Review your details" screen before an account is created: shows what was typed; nothing is sent until "Create my account".
 c) "How passengers see you" (Profile): the driver's public profile (first name, face photo, vehicle, plate, verified badge, languages and an optional 120-character note filtered for offensive words). Passengers see it during their trip.
 d) "My team and invitations" (Profile): a driver joins their zone's team by entering the Zone Manager's code; the Zone Manager sees the name, phone and sign-up steps of the people on their own team only, never their documents or photos.
-e) Support chat (menu > Help), AI WITH EXPLICIT PERMISSION: before the first message it asks permission and says that messages and screenshots are processed by an outside artificial intelligence provider that may store them outside your country, including in China. The provider is DeepSeek. "No": nothing goes to the AI; a person replies. Changeable in Profile. Replies are reportable.
-g) Rides: the assigned driver sees the rider’s entrance photo until pickup.
-f) THIRD-PARTY AI, WITH EXPLICIT PERMISSION: before the first verification photo the app shows "How we check your documents". It explains that the ID, license, insurance and face photos and the help messages are analyzed by an outside artificial intelligence provider (DeepSeek), which may process and store them outside your country, including in China. On iPhone the driver can choose review by a person only; then no photo is sent. An identity may be approved automatically only when every photo passes and the face matches the ID; our team can review and reverse it. A machine never rejects anyone: rejections are made by a person on our team.
+e) Rides: the assigned driver sees the rider’s entrance photo until pickup.
+f) THIRD-PARTY AI, WITH EXPLICIT PERMISSION (DeepSeek, an outside provider that may process and store data outside your country, including in China). The app asks explicit permission before the first verification photo ("How we check your documents": ID, license, insurance and face photos) and before the first support chat message (menu > Help: messages and screenshots). The driver can choose review by a person only: then nothing goes to the AI and a person reviews the photos or replies in the chat. Changeable in Profile; chat replies are reportable. An identity is approved automatically only when every photo passes and the face matches the ID; our team can reverse it. A machine never rejects anyone: rejections are made by a person.
 
 ACCOUNT DELETION (inside the app): Profile > the three-dot menu > "Delete my account" > type DELETE. It deletes the account and its personal data, including ID, license, insurance and face photos, verification results and the AI permission (web: https://divoox.com/delete-account).
 
@@ -91,11 +75,27 @@ PERMISSIONS: camera (order photos, code scanning, verification photos); location
 REGIONS: the app is the same everywhere. Currency, payment methods and some onboarding steps (such as the document deadline) depend on the account's region; the app does not list regions.
 
 Support: go@windoce.com. Developer: Windoce LLC`,
-  // Divoox Merchant
-  6829108322: `PURPOSE AND AUDIENCE: Divoox Merchant is for merchants (restaurants, grocery and other stores) and their staff who sell on the Divoox marketplace. It lets them receive and manage delivery orders from a phone or tablet, like DoorDash Merchant or Uber Eats Manager.
+  // Divoox Merchant. C-PERMISO-IA-COMERCIO (22 dic 2026): borrador nuevo del dictamen de Gerencia
+  // (sección 5). El bloque común viejo decía «no usa ningún servicio de IA», y eso ya no era verdad.
+  6829108322: `PURPOSE AND AUDIENCE: Divoox Merchant is for merchants (restaurants, grocery and other stores) and their staff who sell on the Divoox marketplace. It lets them receive and manage delivery orders from a phone or tablet.
 
-HOW TO USE IT: 1) Sign in with the restaurant demo account below. 2) The Orders tab shows new orders; the restaurant accepts them and marks them ready for the driver. 3) My menu lets the restaurant edit dishes, prices and availability. 4) Hours sets opening hours and pauses; Reviews shows customer ratings; Stats shows sales by hour. 5) More opens the restaurant profile, earnings, team and settings. Restaurants do not pay inside the app; their earnings are paid out with Stripe.
-${comun}`,
+DEMO ACCOUNT: ${correo('restaurante')} (${EN_ACCESO}). It was created through the normal sign-up, its phone and email were confirmed through the normal flow, and it has no special settings: every account sees the same app. These notes never include passwords.
+
+HOW TO USE IT: 1) Sign in. 2) Home > "Send a test order": a pretend order with items from this merchant's own menu. Nothing is charged, no driver is sent and it does not count in sales. Accept it, mark it ready, then tap "Finish the test". 3) Orders lists new and past orders; new ones ring an alarm. 4) Menu edits products, photos, prices and availability. 5) Stats shows sales by hour. 6) More has hours and pauses, reviews, earnings, team, settings and account deletion.
+
+THIRD-PARTY AI, WITH EXPLICIT PERMISSION: Menu > "Have a printed menu?" > "Take a photo of the menu" or "Choose a photo from the gallery" (also "Read the photo" for one product and "Photo of a price list") sends that photo to an outside AI provider (DeepSeek), which may process it outside the merchant's country, including in China, to read product names and prices. Before the first photo the app shows "Before we read your photo: your permission" with "Yes, I give my permission" and "No, I'll type them myself". On "No" the photo is not sent and the server refuses to read it. Nothing read is saved until the merchant reviews it. Dish names and descriptions may be translated into English by an outside provider so English-speaking customers can read them.
+
+PAYMENTS: no in-app purchases. Customers pay for physical goods delivered outside the app; merchants receive their earnings outside the app.
+
+PERMISSIONS: camera and photos (product and storefront photos, menu photo); notifications (new orders).
+
+REGIONS: the app is the same everywhere and for every account. What changes by country is only the currency and the payment methods of that market.
+
+ACCOUNT DELETION (inside the app): More > Delete account > type DELETE. It deletes the account and its personal data, including the AI permission (web: https://divoox.com/delete-account).
+
+SCREEN RECORDING: attached, recorded on a physical iPhone running the latest iOS, starting from launch.
+
+Support: go@windoce.com. Developer: Windoce LLC`,
 };
 
 // Se escribe SOLO la app que se nombra (11 dic 2026, auditor de tiendas): antes el guion escribía las

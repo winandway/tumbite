@@ -2826,6 +2826,13 @@ export const COLUMNAS_DEL_ESQUEMA: Record<string, readonly string[]> = {
     "microdolares",
     "llamadas"
   ],
+  "comercio_permiso_ia": [
+    "restaurante_id",
+    "acepto",
+    "usuario_id",
+    "texto_version",
+    "decidido_en"
+  ],
   "cobros_viaje": [
     "operacion_id",
     "stripe_pago",

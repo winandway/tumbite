@@ -1,9 +1,13 @@
 import { Hono } from 'hono';
 import { z } from 'zod';
-import { equivalenteLocal } from '@tumbite/compartido';
+import {
+  CODIGO_FALTA_PERMISO_IA,
+  VERSION_PERMISO_IA_COMERCIO,
+  equivalenteLocal,
+} from '@tumbite/compartido';
 import type { Env } from '../env';
 import { paisDeZona } from '../internacional/paises';
-import { type Variables, base } from '../sesion';
+import { type Variables, base, exigir } from '../sesion';
 import { ErrorDatos, leerCuerpo } from '../validar';
 import { SALIDA_MAXIMA_LISTA, costoMicroVerificacion, llamarModeloIa } from '../verificacionIa';
 import { exigirMiRestaurante } from './catalogo';
@@ -194,6 +198,36 @@ export function planillaDeLeidos(
   return filas.join('\n');
 }
 
+/**
+ * C-PERMISO-IA-COMERCIO (22 dic 2026, Apple 5.1.2(i), mismo estándar que C-PERMISO-IA de Driver): la
+ * foto solo va al proveedor de inteligencia artificial con el «sí» guardado de ESE comercio. La app y
+ * el panel muestran el aviso (`TEXTO_PERMISO_IA_COMERCIO` de compartido) y guardan la respuesta aquí.
+ * `permisoIa`: `null` = todavía no contestó.
+ */
+catalogoFoto.get('/mi-restaurante/permiso-ia', async (c) => {
+  const rid = await exigirMiRestaurante(c);
+  const f = await base(c)
+    .prepare('SELECT acepto FROM comercio_permiso_ia WHERE restaurante_id = ?')
+    .bind(rid)
+    .first<{ acepto: number }>();
+  return c.json({ permisoIa: f ? f.acepto === 1 : null });
+});
+
+catalogoFoto.post('/mi-restaurante/permiso-ia', async (c) => {
+  const rid = await exigirMiRestaurante(c, 'manager');
+  const u = exigir(c, 'restaurante');
+  const d = await leerCuerpo(c, z.object({ acepto: z.boolean() }));
+  await base(c)
+    .prepare(
+      `INSERT INTO comercio_permiso_ia (restaurante_id, acepto, usuario_id, texto_version) VALUES (?, ?, ?, ?)
+       ON CONFLICT (restaurante_id) DO UPDATE SET acepto = excluded.acepto, usuario_id = excluded.usuario_id,
+         texto_version = excluded.texto_version, decidido_en = datetime('now')`,
+    )
+    .bind(rid, d.acepto ? 1 : 0, u.id, VERSION_PERMISO_IA_COMERCIO)
+    .run();
+  return c.json({ permisoIa: d.acepto });
+});
+
 catalogoFoto.post('/mi-restaurante/productos/leer-foto', async (c) => {
   const rid = await exigirMiRestaurante(c, 'manager');
   const d = await leerCuerpo(
@@ -207,6 +241,18 @@ catalogoFoto.post('/mi-restaurante/productos/leer-foto', async (c) => {
   if (!m || m[1] !== rid)
     throw new ErrorDatos('Esa foto no es de tu tienda. Tómala otra vez.', 'imagen', 422);
   const db = base(c);
+  // C-PERMISO-IA-COMERCIO: sin el «sí» de este comercio, la foto no sale hacia la IA.
+  const permiso = await db
+    .prepare('SELECT acepto FROM comercio_permiso_ia WHERE restaurante_id = ?')
+    .bind(rid)
+    .first<{ acepto: number }>();
+  if (permiso?.acepto !== 1)
+    throw new ErrorDatos(
+      'Para leer la foto necesitamos tu permiso. Si no, escribe los datos a mano.',
+      'permisoIa',
+      403,
+      CODIGO_FALTA_PERMISO_IA,
+    );
   if (!(await puedeLeer(c.env, db, rid)))
     throw new ErrorDatos(
       'No pudimos leer la foto ahora. Escribe los datos a mano.',

@@ -613,6 +613,12 @@ export async function borrarCuenta(
     db.prepare('DELETE FROM verificacion_caras WHERE conductor_id = ?').bind(u.id),
     db.prepare('DELETE FROM verificacion_avisos WHERE conductor_id = ?').bind(u.id),
     db.prepare('DELETE FROM verificacion_permiso_ia WHERE conductor_id = ?').bind(u.id),
+    // C-PERMISO-IA-COMERCIO: el permiso de IA de sus comercios se va con la cuenta del dueño.
+    db
+      .prepare(
+        'DELETE FROM comercio_permiso_ia WHERE restaurante_id IN (SELECT id FROM restaurantes WHERE dueno_id = ?)',
+      )
+      .bind(u.id),
     // C-KYC-AUTO: lo que la verificación automática anotó de esta persona se va con su cuenta.
     db.prepare('DELETE FROM kyc_auto_decisiones WHERE conductor_id = ?').bind(u.id),
     // C-LECTURA-PAPELES: lo que la IA leyó de sus papeles y del título (con el dueño) se va también.

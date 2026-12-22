@@ -995,6 +995,7 @@ commit regenera este índice solo (C-CANDADOS-UN-ARCHIVO).
 - [C-PERFIL-TIENDA](docs/candados/C-PERFIL-TIENDA.md) · C-PERFIL-TIENDA — el perfil de la tienda en Verificaciones → Divoox Merchant (29 nov 2026) — todos los países
 - [C-PERMISO-DEL-TEXTO-DE-HOY](docs/candados/C-PERMISO-DEL-TEXTO-DE-HOY.md) · C-PERMISO-DEL-TEXTO-DE-HOY (10 dic 2026, dictamen del auditor de tiendas) — todos los países · servidor, web y Driver
 - [C-PERMISO-IA-CHAT](docs/candados/C-PERMISO-IA-CHAT.md) · C-PERMISO-IA-CHAT: el chat de ayuda pide permiso explícito antes de mandar nada a la IA (21 nov 2026, decisión delegada por Richard; Apple 5.1.2(i)) — todos los países
+- [C-PERMISO-IA-COMERCIO](docs/candados/C-PERMISO-IA-COMERCIO.md) · C-PERMISO-IA-COMERCIO · la foto del menú, de un producto o de una lista de precios no va a la IA sin el «sí» del comercio (22 dic 2026, auditor de tiendas, por orden de Gerencia) — todos los países · servidor, Divoox Merchant (iPhone y Android) y panel de comercios
 - [C-PERMISO-IA](docs/candados/C-PERMISO-IA.md) · C-PERMISO-IA y C-POLITICA-VERDAD-IA (20 nov 2026, bloqueos B2, B3 y B6 del auditor de tiendas) — todos los países
 - [C-PERMISOS-FINOS](docs/candados/C-PERMISOS-FINOS.md) · C-PERMISOS-FINOS, C-EQUIPO-INVITACION y C-SEGUNDO-FACTOR-EQUIPO: el equipo interno con permisos finos (MON-5, 15 nov 2026, pedido de Richard) — todos los países
 - [C-PIE-ENLACES](docs/candados/C-PIE-ENLACES.md) · C-PIE-ENLACES, C-PAISES, C-SEO-IA y «Cómo funciona» (12 oct 2026, noche)
