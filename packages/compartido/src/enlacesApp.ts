@@ -81,6 +81,8 @@ export const APPS_ENLACES: Record<AppEnlace, DatosApp> = {
       { prefijo: '/ride/' },
       { prefijo: '/driver-trip/' },
       { prefijo: '/track/' },
+      // C-FLEX-COMPRADOR: el mensaje en español al comprador lleva /es/track/<número>.
+      { prefijo: '/es/track/' },
       { prefijo: '/deliver/' },
     ],
   },
@@ -235,6 +237,9 @@ export function rutaInternaDeEnlace(app: AppEnlace, enlace: string): string {
   }
   if (appDeRuta(ruta) !== app) return enlace;
   if (app === 'cliente') {
+    // C-FLEX-COMPRADOR: el número de seguimiento abre la ficha del paquete en la app, no la web.
+    const paquete = /^\/(?:es\/)?track\/([A-Za-z0-9-]{5,40})\/?$/.exec(ruta);
+    if (paquete) return `/package/${paquete[1]!.toUpperCase()}`;
     if (ruta === '/app' || ruta.startsWith('/app/')) {
       const interna = ruta.slice('/app'.length).replace(/\/+$/, '');
       return `${interna || '/'}${consulta}`;

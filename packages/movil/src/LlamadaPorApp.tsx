@@ -40,8 +40,24 @@ export function LlamadaPorApp({
   nombreOtro,
   idioma,
   alCambiar,
+  ruta: rutaPropia,
+  quienOtro,
+  soloEntrante = false,
 }: {
   viajeId: string;
+  /**
+   * C-FLEX-COMPRADOR: la llamada de un paquete de Flex usa la misma pantalla con su ruta
+   * (`/datos/v1/flex/comprador/envios/<id>/llamada-app` o la de la parada en Driver). Sin ella, la
+   * del viaje.
+   */
+  ruta?: string;
+  /** C-FLEX-COMPRADOR: cómo se llama al otro en la pantalla («Tu cliente»); sin él, la del viaje. */
+  quienOtro?: string;
+  /**
+   * C-FLEX-COMPRADOR: solo suena la llamada que entra, sin el botón de llamar (Driver la tiene
+   * montada en toda la ruta para que el cliente lo encuentre aunque esté en otra parada).
+   */
+  soloEntrante?: boolean;
   llamada: LlamadaAppDelViaje | null | undefined;
   /** Quién usa esta app en el viaje. */
   soy: 'cliente' | 'conductor';
@@ -63,8 +79,8 @@ export function LlamadaPorApp({
   useEffect(() => {
     faseRef.current = fase;
   });
-  const ruta = `/datos/viajes/${viajeId}/llamada-app`;
-  const quien = soy === 'cliente' ? t.conductor : t.pasajero;
+  const ruta = rutaPropia ?? `/datos/viajes/${viajeId}/llamada-app`;
+  const quien = quienOtro ?? (soy === 'cliente' ? t.conductor : t.pasajero);
   const titulo = nombreOtro ? `${quien} · ${nombreOtro}` : quien;
 
   const salirDeSala = useCallback(async () => {
@@ -236,7 +252,7 @@ export function LlamadaPorApp({
   // va después y, si no hay señal, se pierde sin estorbar la llamada.
   const [verOpciones, setVerOpciones] = useState(false);
   const llamarAlCerrar = useRef(false);
-  const opciones = opcionesDeLlamada(llamada);
+  const opciones = soloEntrante ? [] : opcionesDeLlamada(llamada);
   // C-LLAMADA-NUMERO y C-LLAMAR-OPCIONES: el marcador o WhatsApp se abren primero (sirven sin la
   // señal de Divoox); el aviso al servidor va después y, si no hay internet, se pierde sin estorbar.
   const abrirFuera = (via: 'linea' | 'whatsapp') => {

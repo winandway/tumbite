@@ -4830,6 +4830,39 @@ CREATE TABLE IF NOT EXISTS paquetes_seguidos (
 );
 CREATE INDEX IF NOT EXISTS paquetes_seguidos_codigo ON paquetes_seguidos(codigo);
 
+-- C-FLEX-COMPRADOR (21 dic 2026, orden de Richard): el comprador de un paquete de Flex y su
+-- conductor se escriben dentro de la app, sin ver el número del otro, solo mientras el paquete va en
+-- una ruta activa. Una fila por mensaje; al borrar la cuenta el texto queda vacío (como mensajes_viaje).
+CREATE TABLE IF NOT EXISTS flex_mensajes (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  envio_id TEXT NOT NULL REFERENCES envios(id),
+  ruta_id TEXT NOT NULL REFERENCES rutas_flex(id),
+  de_usuario_id TEXT NOT NULL REFERENCES usuarios(id),
+  de_rol TEXT NOT NULL CHECK (de_rol IN ('comprador', 'conductor')),
+  texto TEXT NOT NULL,
+  creado_en TEXT NOT NULL DEFAULT (datetime('now'))
+);
+CREATE INDEX IF NOT EXISTS flex_mensajes_envio ON flex_mensajes(envio_id, id);
+-- Hasta qué mensaje vio cada uno (se escribe al abrir el chat, nunca al mirar la ficha).
+CREATE TABLE IF NOT EXISTS flex_mensajes_vistos (
+  envio_id TEXT NOT NULL REFERENCES envios(id),
+  usuario_id TEXT NOT NULL REFERENCES usuarios(id),
+  hasta INTEGER NOT NULL DEFAULT 0,
+  PRIMARY KEY (envio_id, usuario_id)
+);
+-- La llamada por la app (LiveKit, C-LLAMADA-APP) entre el comprador y su conductor: misma máquina de
+-- estados que llamadas_viaje (app_llamando, app_en_curso, app_rechazada, app_colgada, app_terminada).
+CREATE TABLE IF NOT EXISTS flex_llamadas (
+  id TEXT PRIMARY KEY,
+  envio_id TEXT NOT NULL REFERENCES envios(id),
+  ruta_id TEXT NOT NULL REFERENCES rutas_flex(id),
+  de_usuario_id TEXT NOT NULL REFERENCES usuarios(id),
+  de_rol TEXT NOT NULL CHECK (de_rol IN ('comprador', 'conductor')),
+  estado TEXT NOT NULL,
+  creado_en TEXT NOT NULL DEFAULT (datetime('now'))
+);
+CREATE INDEX IF NOT EXISTS flex_llamadas_envio ON flex_llamadas(envio_id, creado_en);
+
 -- C-TELEFONO-VUELTA (1 nov 2026): códigos por SMS para confirmar el teléfono al volver (solo el hash).
 CREATE TABLE IF NOT EXISTS codigos_telefono (
   usuario_id TEXT PRIMARY KEY,
