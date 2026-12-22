@@ -23,4 +23,8 @@ describe('C-VIAJE-SIN-PIN en Driver', () => {
     expect(bloque).toContain('conPasajero: true');
     expect(textos.match(/confirmarLejos:/g)).toHaveLength(2);
   });
+
+  it('sin código, el primer «Iniciar» manda conPasajero: false (así el servidor sabe que esta Driver pregunta)', () => {
+    expect(pantalla).toContain('...(sinCodigo ? { conPasajero: false } : {}),');
+  });
 });
