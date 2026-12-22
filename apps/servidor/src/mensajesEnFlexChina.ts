@@ -88,4 +88,10 @@ export const MENSAJES_EN_FLEX_CHINA: [string, string][] = [
     'Elige la importación, el lote, el manifiesto o los códigos.',
     'Choose the import, the batch, the manifest or the codes.',
   ],
+  // C-FLEX-DUENO-CUENTA-EXISTENTE (22 dic 2026): el dueño es una cuenta que ya existe.
+  ['Esa cuenta de Divoox no existe.', 'That Divoox account doesn’t exist.'],
+  [
+    'Esa cuenta de Divoox está apagada. Elige otra.',
+    'That Divoox account is turned off. Choose another one.',
+  ],
 ];
