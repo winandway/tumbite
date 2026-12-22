@@ -8,6 +8,7 @@ import {
   SISTEMA_AL_ESPANOL,
   SISTEMA_AL_INGLES,
   cuidarTono,
+  idiomaDeLaRespuesta,
   instrucciones,
 } from './cerebro';
 import { idiomaDelTexto } from './correoEntrante';
@@ -439,6 +440,59 @@ describe('C-CAMILA-IDIOMA-DEL-MENSAJE: se contesta en el idioma del último mens
     expect(e.enviados[1]!.texto).not.toContain(ES);
     // Lo que ya salió en el idioma correcto no se traduce.
     expect(e.traducciones).toEqual([SISTEMA_AL_CHINO]);
+  });
+
+  it('un nombre con tilde (José, Mérida) no hace pasar por español a una respuesta en inglés', () => {
+    expect(
+      idiomaDeLaRespuesta(
+        'Hello, José: Open «Packages», select your packages and tap «Print labels». Then print the sheet with your printer.',
+      ),
+    ).toBe('en');
+    expect(
+      idiomaDeLaRespuesta(
+        'Hi! The destination hub in Mérida is ready: tap «Print labels» to get them.',
+      ),
+    ).toBe('en');
+    // Botones en inglés y un enlace dentro de una respuesta en español: sigue siendo español.
+    expect(
+      idiomaDeLaRespuesta(
+        'Hola, para crear tu cuenta toca «Sign up» y sigue la guia https://divoox.com/docs/how-to-order que te deja todo listo.',
+      ),
+    ).toBe('es');
+  });
+
+  it('mensaje en inglés de José y el modelo en español: sale en inglés, aunque la traducción nombre a José', async () => {
+    const BIEN =
+      'Hello, José: Open «Packages», select your packages and tap «Print labels». Then print the sheet.';
+    const e = escenario(async (_env, p) =>
+      p.sistema === SISTEMA_AL_INGLES
+        ? { partes: [{ text: BIEN }], entrada: 300, salida: 80 }
+        : { partes: [{ text: ES }], entrada: 900, salida: 200 },
+    );
+    await e.llega({
+      de,
+      nombre: 'José',
+      texto: 'Hello, how do I print the labels for my packages?',
+    });
+    expect(e.enviados[0]!.texto).toContain(BIEN);
+    expect(e.enviados[0]!.texto).not.toContain(ES);
+  });
+
+  it('mensaje en español y el modelo en inglés saludando a José: sale en español', async () => {
+    const INGLES =
+      'Hello, José: Open «Packages», select your packages and tap «Print labels». Then print the sheet.';
+    const e = escenario(async (_env, p) =>
+      p.sistema === SISTEMA_AL_ESPANOL
+        ? { partes: [{ text: ES }], entrada: 300, salida: 80 }
+        : { partes: [{ text: INGLES }], entrada: 900, salida: 200 },
+    );
+    await e.llega({
+      de,
+      nombre: 'José',
+      texto: 'Hola, ¿cómo imprimo las etiquetas de mis paquetes?',
+    });
+    expect(e.enviados[0]!.texto).toContain(ES);
+    expect(e.enviados[0]!.texto).not.toContain(INGLES);
   });
 
   it('lo que ya sale en el idioma del mensaje no gasta otra llamada', async () => {
