@@ -397,7 +397,7 @@ export function Productos({ idioma }: { idioma: Idioma }) {
     <section className="super" data-testid="productos-tienda">
       {ia.aviso}
       {/* C-PERMISO-IA-COMERCIO-QUITAR: quitar el permiso de leer fotos con IA. */}
-      <FilaPermisoIaFoto idioma={idioma} />
+      <FilaPermisoIaFoto key={ia.version} idioma={idioma} />
       <h1>{t.titulo}</h1>
       <p className="pista">{t.ayuda}</p>
       {error ? (

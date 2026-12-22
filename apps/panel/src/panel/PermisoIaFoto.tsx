@@ -20,9 +20,12 @@ export function usePermisoIaFoto(idioma: Idioma): {
   asegurar: () => Promise<boolean>;
   aviso: ReactNode;
   aMano: string;
+  /** Sube con cada respuesta guardada: `<FilaPermisoIaFoto key={ia.version} …/>` vuelve a leerla. */
+  version: number;
 } {
   const t = textosPermisoIaComercio(idioma);
   const [abierto, setAbierto] = useState(false);
+  const [version, setVersion] = useState(0);
   const [guardando, setGuardando] = useState(false);
   const [error, setError] = useState('');
   const resolver = useRef<((ok: boolean) => void) | null>(null);
@@ -56,6 +59,7 @@ export function usePermisoIaFoto(idioma: Idioma): {
     setError('');
     try {
       await pedir('POST', RUTA, { acepto });
+      setVersion((v) => v + 1);
       cerrar(acepto);
     } catch (x) {
       setError(x instanceof Error ? x.message : String(x));
@@ -100,7 +104,7 @@ export function usePermisoIaFoto(idioma: Idioma): {
     </Dialogo>
   ) : null;
 
-  return { asegurar, aviso, aMano: t.aMano };
+  return { asegurar, aviso, aMano: t.aMano, version };
 }
 
 /**
