@@ -118,6 +118,9 @@ export const TAREAS_FLEX_COMPRADOR = [
   {
     nombre: 'flex_comprador_etapas',
     critica: false,
+    // C-RELOJ-FONDO: el aviso de una etapa no tiene apuro de segundos; no le come el turno a las
+    // tareas urgentes de cada minuto.
+    fondo: true,
     escriturasEsperadas: 200,
     correr: (env: Env, db: D1Database) => avisarEtapasComprador(env, db),
   },

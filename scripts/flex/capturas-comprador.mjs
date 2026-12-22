@@ -6,7 +6,7 @@
 // etapas, una ruta en la calle con su conductor cerca y un mensaje del conductor, y fotografía la
 // lista, la ficha, el conductor en el mapa, el chat, el recorrido y la página web del seguimiento.
 // C-CAPTURAS-POR-IDIOMA: español con El Vigía (Venezuela); inglés con Novi, Michigan (Estados Unidos).
-// Salida: docs/capturas/flex/comprador-<pantalla>-<es|en>.png y su WebP en apps/panel/public/docs.
+// Salida: docs/capturas/flex/comprador-<pantalla>-<es|en>.png y su WebP en docs/capturas-almacen.
 // Uso: URL_RECORRIDO=http://localhost:8797 FOTO_PRODUCTO_ES=<jpg> FOTO_PRODUCTO_EN=<jpg> \
 //      node scripts/flex/capturas-comprador.mjs
 import { execFileSync } from 'node:child_process';
@@ -18,7 +18,8 @@ const raiz = join(import.meta.dirname, '..', '..');
 const DATOS = JSON.parse(readFileSync(join(raiz, '.recorrido', 'datos.json'), 'utf8'));
 const URL = process.env.URL_RECORRIDO ?? 'http://localhost:8790';
 const salida = join(raiz, 'docs', 'capturas', 'flex');
-const docs = join(raiz, 'apps', 'panel', 'public', 'docs');
+// C-CAPTURAS-ALMACEN: van fuera del paquete del sitio; se suben con scripts/docs/subir-capturas-almacen.mjs.
+const docs = join(raiz, 'docs', 'capturas-almacen');
 mkdirSync(salida, { recursive: true });
 const corrida = Date.now().toString(36);
 const clave = `Flex-${corrida}-Clave1`;

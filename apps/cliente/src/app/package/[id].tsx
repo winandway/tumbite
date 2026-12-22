@@ -329,7 +329,7 @@ function FichaPaquete() {
                 testID="ficha-paquete-titulo"
                 style={{
                   fontSize: 24,
-                  fontWeight: '800',
+                  fontWeight: '700',
                   color: linea?.problema ? C.secundario : MARCA.colores.logisticaTexto,
                 }}
               >
