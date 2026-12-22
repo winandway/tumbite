@@ -23,7 +23,11 @@ export function vigenteEspecial(db: D1Database, zona: string, cuando: Date) {
 type Zona = { id: string; nombre: string; pais: string; tz: string };
 async function acceso(c: Ctx, nacional: boolean) {
   const u = nacional ? exigir(c, 'admin') : exigir(c);
-  if (nacional && u.interno && !alcanceEsTotal(u.interno.alcance))
+  if (
+    nacional &&
+    (!u.interno?.permisos.includes('viajes.tarifas_especiales') ||
+      !alcanceEsTotal(u.interno.alcance))
+  )
     throw new ErrorDatos('Se requiere acceso nacional.', undefined, 403);
   const db = base(c);
   const q = db.prepare(

@@ -109,9 +109,9 @@ export const PERMISOS_RUTAS_ADMIN: Readonly<Record<string, PermisoRuta>> = {
   'GET /admin/viajes/ajustes': 'viajes.ver',
   'GET /admin/viajes/dinamica/:servicio/:zona': 'viajes.ver',
   'POST /admin/viajes/tarifas': 'viajes.configurar',
-  'GET /admin/tarifas-especiales': 'viajes.configurar',
-  'POST /admin/tarifas-especiales': 'viajes.configurar',
-  'POST /admin/tarifas-especiales/cancelar': 'viajes.configurar',
+  'GET /admin/tarifas-especiales': 'viajes.ver',
+  'POST /admin/tarifas-especiales': 'viajes.tarifas_especiales',
+  'POST /admin/tarifas-especiales/cancelar': 'viajes.tarifas_especiales',
   // C-PRECIO-ZONA (24 nov 2026): precios fijos de la zona (etiquetas de ruta).
   'GET /admin/viajes/precios-zona': 'viajes.ver',
   'POST /admin/viajes/precios-zona': 'viajes.configurar',

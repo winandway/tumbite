@@ -8663,6 +8663,7 @@ UPDATE pedidos_linea SET estado = 'aceptada', resuelto_en = datetime('now')
       SELECT 1 FROM miembros_equipo m
       WHERE m.usuario_id = pedidos_linea.usuario_id AND m.equipo_id = pedidos_linea.equipo_id
     );
+-- FIN C-EQUIPO-GERENTE-DIRECTO
 
 -- Una fila por zona. La misma orden nacional comparte id. Intervalo UTC [inicio, fin).
 CREATE TABLE IF NOT EXISTS tarifas_especiales (

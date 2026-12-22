@@ -1,5 +1,7 @@
-import { useState, useEffect, useCallback } from 'react';
-import type { Idioma } from '@tumbite/compartido';
+import { useContext, useState, useEffect, useCallback } from 'react';
+import { AvisoBorrador } from './AvisoBorrador';
+import { SesionArmazon } from './armazon/Armazon';
+import { almacenNavegador, useBorrador, type Idioma } from '@tumbite/compartido';
 import { api } from './api';
 import { usePermisos } from './permisosPanel';
 
@@ -33,31 +35,38 @@ export function TarifasEspeciales({
   const [datos, setDatos] = useState<Datos>();
   const [error, fallo] = useState('');
   const [aviso, avisar] = useState('');
-  const [destino, elegir] = useState('');
-  const [pct, porcentaje] = useState('');
-  const [desde, inicio] = useState('');
+  const cuenta = useContext(SesionArmazon).usuario?.id;
+  const b = useBorrador({
+    formulario: nacional ? 'especial-nacional' : 'especial-zona',
+    cuenta,
+    almacen: almacenNavegador,
+    inicial: { destino: '', pct: '', desde: '', hasta: '', base: '' },
+  });
+  const { pct, desde, hasta, base } = b.valores;
   const [ahora, inmediato] = useState(false);
-  const [hasta, fin] = useState('');
-  const [base, precio] = useState('');
   const [ocupado, ocupar] = useState(false);
   const cargar = useCallback(async () => {
     try {
       const d = await api.pedir<Datos>('GET', ruta);
       setDatos(d);
-      if (!nacional && d.zonas.length === 1) elegir(d.zonas[0]!.id);
       fallo('');
     } catch (e) {
       fallo(String(e));
       setDatos(undefined);
     }
-  }, [ruta, nacional]);
+  }, [ruta]);
   useEffect(() => {
     if (!abierto) return;
     const reloj = window.setInterval(() => void cargar(), 60000);
     return () => window.clearInterval(reloj);
   }, [abierto, cargar]);
-  if (nacional && !permisos.puedeVer('viajes.configurar')) return null;
+  if (
+    nacional &&
+    (!permisos.puedeVer('viajes.tarifas_especiales') || !permisos.puedeVer('viajes.ver'))
+  )
+    return null;
   const zonas = datos?.zonas ?? [];
+  const destino = b.valores.destino || (!nacional && zonas.length === 1 ? zonas[0]!.id : '');
   const aplicar = zonas.filter((z) => (nacional ? z.pais : z.id) === destino);
   const paises = new Intl.DisplayNames([es ? 'es' : 'en'], { type: 'region' });
   const opciones = new Map(
@@ -78,7 +87,7 @@ export function TarifasEspeciales({
       timeStyle: 'short',
     });
   async function enviar(r?: Registro) {
-    if (!r && datos?.puedeProgramar !== true) return;
+    if (ocupado || (!r && (!alcance || datos?.puedeProgramar !== true))) return;
     const mensaje = r
       ? t(
           '¿Cancelar esta tarifa y volver al cálculo habitual?',
@@ -120,9 +129,7 @@ export function TarifasEspeciales({
             },
       );
       if (!r) {
-        porcentaje('');
-        inicio('');
-        fin('');
+        await b.limpiar();
         inmediato(false);
       }
       avisar(
@@ -165,6 +172,14 @@ export function TarifasEspeciales({
               'This increase replaces nighttime, late-night and demand surcharges. Standard pricing resumes automatically.',
             )}
           </p>
+          <AvisoBorrador
+            visible={b.recuperado}
+            idioma={idioma}
+            empezar={() => {
+              inmediato(false);
+              void b.empezarDeNuevo();
+            }}
+          />
           <form
             style={{
               display: 'grid',
@@ -179,7 +194,11 @@ export function TarifasEspeciales({
           >
             <label className="campo">
               {nacional ? t('País completo', 'Entire country') : t('Ciudad', 'City')}
-              <select required value={destino} onChange={(e) => elegir(e.target.value)}>
+              <select
+                required
+                value={alcance ? destino : ''}
+                onChange={(e) => b.cambiar('destino', e.target.value)}
+              >
                 <option value="">{t('Selecciona', 'Select')}</option>
                 {[...opciones].map(([id, n]) => (
                   <option key={id} value={id}>
@@ -202,7 +221,10 @@ export function TarifasEspeciales({
                 max="100"
                 required
                 value={pct}
-                onChange={(e) => porcentaje(e.target.value)}
+                onChange={(e) => {
+                  b.cambiar('destino', destino);
+                  b.cambiar('pct', e.target.value);
+                }}
               />
             </label>
             <label>
@@ -221,7 +243,10 @@ export function TarifasEspeciales({
                   type="datetime-local"
                   required
                   value={desde}
-                  onChange={(e) => inicio(e.target.value)}
+                  onChange={(e) => {
+                    b.cambiar('destino', destino);
+                    b.cambiar('desde', e.target.value);
+                  }}
                 />
               </label>
             )}
@@ -232,7 +257,10 @@ export function TarifasEspeciales({
                 type="datetime-local"
                 required
                 value={hasta}
-                onChange={(e) => fin(e.target.value)}
+                onChange={(e) => {
+                  b.cambiar('destino', destino);
+                  b.cambiar('hasta', e.target.value);
+                }}
               />
             </label>
             <div style={{ background: '#f5f5f5', borderRadius: 12, padding: 14 }}>
@@ -243,7 +271,10 @@ export function TarifasEspeciales({
                   step="0.01"
                   min="0.01"
                   value={base}
-                  onChange={(e) => precio(e.target.value)}
+                  onChange={(e) => {
+                    b.cambiar('destino', destino);
+                    b.cambiar('base', e.target.value);
+                  }}
                 />
               </label>
               {antes > 0 && Number(pct) > 0 && Number(pct) <= 100 && (

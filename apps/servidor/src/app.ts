@@ -837,17 +837,20 @@ app.get('/datos/salud', async (c) => {
       console.error('salud: reservas colgadas', e);
       return 'error' as const;
     });
-  if (c.env.DB)
-    piezas.tarifasEspeciales = await c.env.DB.prepare(
-      'SELECT id FROM tarifas_especiales WHERE cancelada IS NULL AND fin>? LIMIT 1',
-    )
-      .bind(Date.now())
-      .first()
-      .then(() => 'ok' as const)
-      .catch((e: unknown) => {
-        console.error('salud: tarifas especiales', e);
-        return 'error' as const;
-      });
+  if (c.env.DB) {
+    // Preparar y enlazar la consulta también puede fallar antes de recibir una promesa.
+    try {
+      await c.env.DB.prepare(
+        'SELECT id FROM tarifas_especiales WHERE cancelada IS NULL AND fin>? LIMIT 1',
+      )
+        .bind(Date.now())
+        .first();
+      piezas.tarifasEspeciales = 'ok';
+    } catch (e) {
+      console.error('salud: tarifas especiales', e);
+      piezas.tarifasEspeciales = 'error';
+    }
+  }
   // C-TABULADOR-VIGIA: la semilla del tabulador de El Vigía (ok = sembrado; pendiente = sin la zona
   // o corriendo; error = falló o quedó colgada). Una lectura.
   if (c.env.DB)

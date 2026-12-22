@@ -14,7 +14,14 @@ import { describe, expect, it } from 'vitest';
 const RAIZ = fileURLToPath(new URL('.', import.meta.url).href);
 
 /** Patrones armados con texto, revisados uno por uno: lo que miden como mucho. */
-const REVISADOS: Record<string, { marca: string; porque: string }[]> = {
+const REVISADOS: Record<string, { marca: string; porque: string; exacta?: boolean }[]> = {
+  'lugaresPropios.ts': [
+    {
+      marca: '? `+${op.porcentaje}%`',
+      porque: 'etiqueta de aumento en la sugerencia de precio, sin uso en SQL',
+      exacta: true,
+    },
+  ],
   'cuentaDelTicket.ts': [{ marca: 'slice(-4)', porque: 'los últimos cuatro dígitos' }],
   'gerentesOperaciones.ts': [{ marca: 'slice(-7)', porque: 'los últimos siete dígitos' }],
   'gerentePanel.ts': [{ marca: 'slice(-7)', porque: 'los últimos siete dígitos' }],
@@ -57,7 +64,8 @@ describe('C-LIMITES-D1 · ninguna búsqueda arma su patrón LIKE sin medida', ()
         if (!ARMADO.test(linea)) return;
         const cerca = lineas.slice(Math.max(0, i - VENTANA), i + VENTANA + 1).join('\n');
         if (CON_MEDIDA.test(cerca)) return;
-        if (revisados.some((r) => cerca.includes(r.marca))) return;
+        if (revisados.some((r) => (r.exacta ? linea.trim() === r.marca : cerca.includes(r.marca))))
+          return;
         sinMedida.push(`${nombre}:${i + 1}  ${linea.trim()}`);
       });
     }

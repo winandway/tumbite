@@ -54,3 +54,32 @@ it('si falta autorización permite simular pero bloquea la programación', async
   fireEvent.submit(campo.closest('form')!);
   expect(llamada).toHaveBeenCalledTimes(1);
 });
+
+it('recupera la simulación sin activar ni trasladar el aumento a una nueva ciudad', async () => {
+  let id = 'Z1';
+  const llamada = vi.fn(async () =>
+    Response.json({
+      zonas: [{ id, pais: 'VE', nombre: 'Zona', tz: 'America/Caracas' }],
+      historial: [],
+      puedeProgramar: true,
+      ahora: Date.now(),
+    }),
+  );
+  vi.stubGlobal('fetch', llamada);
+  const aceptar = vi.spyOn(window, 'confirm').mockReturnValue(true);
+  const vista = render(<TarifasEspeciales idioma="es" />);
+  fireEvent.click(screen.getByText('Tarifas especiales'));
+  fireEvent.change(await screen.findByLabelText('Aumento (%)'), { target: { value: '25' } });
+  fireEvent.click(screen.getByLabelText('Empezar ahora'));
+  vista.unmount();
+  id = 'Z2';
+  render(<TarifasEspeciales idioma="es" />);
+  fireEvent.click(screen.getByText('Tarifas especiales'));
+  const campo = (await screen.findByLabelText('Aumento (%)')) as HTMLInputElement;
+  expect(campo.value).toBe('25');
+  expect((screen.getByLabelText('Empezar ahora') as HTMLInputElement).checked).toBe(false);
+  expect((screen.getByLabelText('Ciudad') as HTMLSelectElement).value).toBe('');
+  fireEvent.submit(campo.closest('form')!);
+  expect(aceptar).not.toHaveBeenCalled();
+  expect(llamada).toHaveBeenCalledTimes(2);
+});

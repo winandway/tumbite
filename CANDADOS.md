@@ -116,6 +116,7 @@ commit regenera este índice solo (C-CANDADOS-UN-ARCHIVO).
 - [C-BORRADO-CHAT](docs/candados/C-BORRADO-CHAT.md) · C-BORRADO-CHAT: al borrar la cuenta se van los mensajes y las fotos del chat (16 nov 2026, encargo de Gerencia por el NO APTO de Google Play) — todos los países
 - [C-BORRADO-DIRECCIONES](docs/candados/C-BORRADO-DIRECCIONES.md) · C-BORRADO-DIRECCIONES: al borrar la cuenta se van las direcciones guardadas y las fotos de la puerta (15 nov 2026, encargo de Gerencia por orden de Richard) — todos los países
 - [C-BORRADO-ESQUEMA](docs/candados/C-BORRADO-ESQUEMA.md) · C-BORRADO-ESQUEMA: el borrado de cuenta se comprueba contra TODO el esquema (21 nov 2026, pedido del auditor de tiendas) — todos los países
+- [C-BORRADO-MEDIOS-Y-TARIFAS](docs/candados/C-BORRADO-MEDIOS-Y-TARIFAS.md) · C-BORRADO-MEDIOS-Y-TARIFAS.md
 - [C-BORRADO-PAPELES](docs/candados/C-BORRADO-PAPELES.md) · C-BORRADO-PAPELES (20 nov 2026, bloqueo B1 del auditor de tiendas) — todos los países
 - [C-BORRADO-SERVICIOS](docs/candados/C-BORRADO-SERVICIOS.md) · C-BORRADO-SERVICIOS: al borrar la cuenta se van los datos de viajes, envíos, fotos de entrega, cobro del conductor, selfie con casco y respuestas del restaurante (16 nov 2026, segundo NO APTO de Google Play) — todos los países (encendido hoy en Venezuela)
 - [C-BORRADO-VEHICULO](docs/candados/C-BORRADO-VEHICULO.md) · C-BORRADO-VEHICULO: borrar la cuenta borra también los documentos del vehículo (20 oct 2026)
@@ -1000,6 +1001,7 @@ commit regenera este índice solo (C-CANDADOS-UN-ARCHIVO).
 - [C-PERMISO-IA-CHAT](docs/candados/C-PERMISO-IA-CHAT.md) · C-PERMISO-IA-CHAT: el chat de ayuda pide permiso explícito antes de mandar nada a la IA (21 nov 2026, decisión delegada por Richard; Apple 5.1.2(i)) — todos los países
 - [C-PERMISO-IA](docs/candados/C-PERMISO-IA.md) · C-PERMISO-IA y C-POLITICA-VERDAD-IA (20 nov 2026, bloqueos B2, B3 y B6 del auditor de tiendas) — todos los países
 - [C-PERMISOS-FINOS](docs/candados/C-PERMISOS-FINOS.md) · C-PERMISOS-FINOS, C-EQUIPO-INVITACION y C-SEGUNDO-FACTOR-EQUIPO: el equipo interno con permisos finos (MON-5, 15 nov 2026, pedido de Richard) — todos los países
+- [C-PERMISOS-TARIFAS-NACIONALES](docs/candados/C-PERMISOS-TARIFAS-NACIONALES.md) · C-PERMISOS-TARIFAS-NACIONALES.md
 - [C-PIE-ENLACES](docs/candados/C-PIE-ENLACES.md) · C-PIE-ENLACES, C-PAISES, C-SEO-IA y «Cómo funciona» (12 oct 2026, noche)
 - [C-PIE](docs/candados/C-PIE.md) · C-PIE — Pie de página profesional y páginas por lugar (12 oct 2026)
 - [C-PILOTO-LIMITES](docs/candados/C-PILOTO-LIMITES.md) · C-PILOTO-LIMITES (30 oct 2026) — todos los países
