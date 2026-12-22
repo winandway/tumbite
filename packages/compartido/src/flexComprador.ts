@@ -264,3 +264,14 @@ export function avisoEtapa(
       : `Tu paquete de ${d.empresa}: ${titulo.toLowerCase()}. Síguelo en la app.`,
   };
 }
+
+/**
+ * Lo que abre la ficha del paquete (`/package/<id>`): el número de guía (DVX…, con espacios o
+ * guiones de más) o el id del envío, que es un UUID y SE QUEDA con sus guiones (21 dic 2026: la
+ * ficha los quitaba y respondía «no encontramos ese paquete»).
+ */
+export function leerIdPaquete(id: string): { codigo: string } | { envioId: string } {
+  const crudo = id.trim();
+  const limpio = crudo.replace(/[\s-]/g, '').toUpperCase();
+  return /^DVX[A-Z2-9]{10}$/.test(limpio) ? { codigo: limpio } : { envioId: crudo };
+}

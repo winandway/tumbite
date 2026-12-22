@@ -6,6 +6,7 @@ import {
   ErrorApi,
   MARCA,
   enIdioma,
+  leerIdPaquete,
   lineaReferencia,
   textoProblema,
   type EtapaComprador,
@@ -39,7 +40,6 @@ const T = {
     guia: 'Número de seguimiento',
     llega: (h: string) => `Llega hoy cerca de las ${h}`,
     llegaDia: (d: string) => `Llega el ${d}`,
-    eresSiguiente: 'Eres la próxima entrega',
     paradasAntes: (n: number) =>
       n === 1 ? 'Hay 1 entrega antes de la tuya' : `Hay ${n} entregas antes de la tuya`,
     conductor: 'Tu conductor',
@@ -80,7 +80,6 @@ const T = {
     guia: 'Tracking number',
     llega: (h: string) => `Arrives today around ${h}`,
     llegaDia: (d: string) => `Arrives ${d}`,
-    eresSiguiente: 'You’re the next delivery',
     paradasAntes: (n: number) =>
       n === 1 ? '1 delivery before yours' : `${n} deliveries before yours`,
     conductor: 'Your driver',
@@ -164,7 +163,6 @@ type Publico = {
   paradasAntes: number | null;
 };
 
-const CODIGO = /^DVX[A-Z2-9]{10}$/;
 const fechaBase = (s: string) => new Date(`${s.replace(' ', 'T')}${s.endsWith('Z') ? '' : 'Z'}`);
 
 /**
@@ -180,9 +178,11 @@ function FichaPaquete() {
   const { api, idioma } = useSesion();
   const t = enIdioma(T, idioma);
   const tc = textosComida(idioma);
-  const clave = String(id ?? '').replace(/[\s-]/g, '');
-  const esCodigo = CODIGO.test(clave.toUpperCase());
-  const [envioId, setEnvioId] = useState<string | null>(esCodigo ? null : clave);
+  // El número de guía (DVX…) o el id del envío, que conserva sus guiones.
+  const leido = leerIdPaquete(String(id ?? ''));
+  const esCodigo = 'codigo' in leido;
+  const clave = 'codigo' in leido ? leido.codigo : '';
+  const [envioId, setEnvioId] = useState<string | null>('envioId' in leido ? leido.envioId : null);
   const [ficha, setFicha] = useState<Ficha | null>(null);
   const [publico, setPublico] = useState<Publico | null>(null);
   const [error, setError] = useState('');
@@ -195,7 +195,7 @@ function FichaPaquete() {
   // Con el número de seguimiento: se sigue (avisos) y, si es suyo, se abre su ficha completa.
   useEffect(() => {
     if (!esCodigo) return;
-    const codigo = clave.toUpperCase();
+    const codigo = clave;
     let vivo = true;
     api
       .pedir('POST', '/datos/v1/flex/mis-paquetes/seguir', { codigo })
@@ -345,9 +345,10 @@ function FichaPaquete() {
                   {textoLlegada(llegada, idioma, t)}
                 </Text>
               ) : null}
-              {!final && antes != null ? (
+              {/* Con 0 paradas antes el título ya dice «Eres la próxima parada». */}
+              {!final && antes != null && antes > 0 ? (
                 <Text style={{ color: MARCA.colores.logistica, fontWeight: '700' }}>
-                  {antes === 0 ? t.eresSiguiente : t.paradasAntes(antes)}
+                  {t.paradasAntes(antes)}
                 </Text>
               ) : null}
               <Text selectable style={{ color: '#666B73' }}>

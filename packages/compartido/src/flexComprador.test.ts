@@ -3,6 +3,7 @@ import {
   EVENTOS_CON_AVISO,
   avisoEtapa,
   etapaDeEvento,
+  leerIdPaquete,
   lineaComprador,
   nombreEtapa,
 } from './flexComprador';
@@ -121,5 +122,14 @@ describe('línea de tiempo del comprador', () => {
     expect(avisoEtapa('aduana', 'es', { empresa: 'X', tipo: 'aduana_liberado' }).titulo).toBe(
       'Salió de la aduana',
     );
+  });
+});
+
+describe('leerIdPaquete (la ficha del paquete)', () => {
+  it('el id del envío conserva sus guiones; el número de guía se limpia', () => {
+    expect(leerIdPaquete('36482dd9-8ed3-4ba8-9902-b841fc40063d')).toEqual({
+      envioId: '36482dd9-8ed3-4ba8-9902-b841fc40063d',
+    });
+    expect(leerIdPaquete(' dvx-3fzs 7eekvm ')).toEqual({ codigo: 'DVX3FZS7EEKVM' });
   });
 });
