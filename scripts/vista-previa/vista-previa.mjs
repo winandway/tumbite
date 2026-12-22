@@ -9,7 +9,7 @@
 //   node scripts/vista-previa/vista-previa.mjs abrir  <rama> [--paquete out-pruebas] [--reiniciar]
 //   node scripts/vista-previa/vista-previa.mjs cerrar <rama>
 //   node scripts/vista-previa/vista-previa.mjs listar
-//   node scripts/vista-previa/vista-previa.mjs podar [--ensayo]   (avisos de Stripe de prueba de ramas cerradas; con --ensayo solo lista)
+//   node scripts/vista-previa/vista-previa.mjs podar [--ensayo]   (avisos de Stripe de prueba, Workers y bases de ramas cerradas; con --ensayo solo lista)
 //
 // Credenciales: en GitHub, CLOUDFLARE_API_TOKEN (secreto CLOUDFLARE_TOKEN_VISTAS_PREVIAS). En esta Mac,
 // la sesión aparte HOME=~/.tumbite-cloudflare (se pone sola si no hay token).
@@ -40,6 +40,8 @@ import {
   nombreBaseCelda,
   nombreVistaPrevia,
   planPodaAvisos,
+  planCierreVistas,
+  TOPE_WORKERS,
   ramaEnteraEnMain,
   QUIETA_S,
   avisoYaBorrado,
@@ -146,21 +148,20 @@ async function borrarAvisosStripe(sk, nombre) {
 }
 
 /**
- * C-STRIPE-AVISOS-PODA: los nombres de las vistas previas que siguen abiertas: ramas «fase-*» que
- * existen en GitHub y tienen algo que main no tiene. Si GitHub no contesta por una rama, se cuenta
- * como abierta (nunca se borra el aviso de una rama viva por una duda).
- */
-/**
- * Las vistas previas de las ramas «fase-*» que existen en GitHub (`existentes`) y, de ellas, las que
- * tienen algo que main no tiene (`vivas`).
+ * Las vistas previas de las ramas que existen en GitHub (`existentes`), las que tienen algo que main
+ * no tiene (`vivas`) y las que llevan más de QUIETA_S sin subir nada (`quietas`). Si git no puede
+ * comparar una rama, cuenta como abierta: nunca se cierra nada de una rama viva por una duda.
+ *
+ * C-VISTAS-PREVIAS-CERRADAS (22 dic 2026): TODAS las ramas de origin, no solo «fase-*»: también se
+ * abren vistas previas de ramas «claude/fase-…», y con la lista corta su vista previa parecía de una
+ * rama borrada. La fecha de la última subida sale de git (antes, una llamada a GitHub por rama:
+ * cientos por vuelta, contra el tope de la API).
  */
 function vistasDeRamas() {
-  const lineas = execFileSync('git', ['ls-remote', '--heads', 'origin', 'refs/heads/fase-*'], {
-    encoding: 'utf8',
-  })
+  const ramas = execFileSync('git', ['ls-remote', '--heads', 'origin'], { encoding: 'utf8' })
     .split('\n')
+    .map((l) => l.split('refs/heads/')[1])
     .filter(Boolean);
-  const repo = process.env.GITHUB_REPOSITORY ?? 'winandway/tumbite';
   // C-VISTAS-PREVIAS-PODADAS: main y las ramas al día (con historia completa) para «git cherry».
   try {
     const corta =
@@ -173,8 +174,7 @@ function vistasDeRamas() {
         '--quiet',
         ...(corta ? ['--unshallow'] : []),
         'origin',
-        '+refs/heads/main:refs/remotes/origin/main',
-        '+refs/heads/fase-*:refs/remotes/origin/fase-*',
+        '+refs/heads/*:refs/remotes/origin/*',
       ],
       { stdio: 'inherit' },
     );
@@ -186,10 +186,15 @@ function vistasDeRamas() {
   const vivas = [];
   const existentes = [];
   const quietas = [];
-  for (const l of lineas) {
-    const r = l.split('refs/heads/')[1];
-    if (!r) continue;
-    existentes.push(nombreVistaPrevia(r));
+  for (const r of ramas) {
+    if (r === 'main') continue;
+    let nombre;
+    try {
+      nombre = nombreVistaPrevia(r);
+    } catch {
+      continue; // un nombre que no da vista previa no tiene ninguna
+    }
+    existentes.push(nombre);
     // C-VISTAS-PREVIAS-PODADAS: entera en main = cada cambio suyo ya está en main, aunque haya
     // entrado rebasado con otro código («git cherry»). Si git no puede decirlo, cuenta como abierta.
     let enMain;
@@ -200,20 +205,18 @@ function vistasDeRamas() {
     } catch {
       enMain = false;
     }
-    if (enMain) console.log(`rama entera en main: ${r}`);
-    if (!enMain) vivas.push(nombreVistaPrevia(r));
-    // C-STRIPE-AVISOS-PODA: la última subida de la rama. Si GitHub no contesta, no cuenta como quieta.
+    if (!enMain) vivas.push(nombre);
+    // C-STRIPE-AVISOS-PODA: la última subida de la rama. Si git no la sabe, no cuenta como quieta.
     try {
-      const fecha = execFileSync(
-        'gh',
-        ['api', `repos/${repo}/branches/${r}`, '--jq', '.commit.commit.committer.date'],
-        { encoding: 'utf8' },
-      ).trim();
-      if (Date.now() - Date.parse(fecha) > QUIETA_S * 1000) quietas.push(nombreVistaPrevia(r));
+      const fecha = execFileSync('git', ['log', '-1', '--format=%cI', `origin/${r}`], {
+        encoding: 'utf8',
+      }).trim();
+      if (Date.now() - Date.parse(fecha) > QUIETA_S * 1000) quietas.push(nombre);
     } catch {
-      // Sin respuesta: la rama se trata como activa.
+      // Sin fecha: la rama se trata como activa.
     }
   }
+  console.log(`ramas en origin: ${ramas.length}; abiertas: ${new Set(vivas).size}`);
   return { vivas, existentes, quietas };
 }
 
@@ -221,9 +224,9 @@ function vistasDeRamas() {
  * C-STRIPE-AVISOS-PODA (1 dic 2026): borra los avisos de vistas previas cerradas o ya fusionadas y
  * avisa (en el registro de GitHub y en su resumen) si quedan menos de 3 lugares de los 16 de Stripe.
  */
-async function podarAvisos(sk, propio = null, { ensayo = false } = {}) {
+async function podarAvisos(sk, propio = null, { ensayo = false, ramas = null } = {}) {
   const { data } = await stripe(sk, 'GET', '/webhook_endpoints?limit=100');
-  const { vivas, existentes, quietas } = vistasDeRamas();
+  const { vivas, existentes, quietas } = ramas ?? vistasDeRamas();
   const plan = planPodaAvisos(data, { vivas, existentes, quietas, propio });
   // Antes de borrar, la lista de lo que se borra (y nada que no sea de una vista previa).
   for (const id of plan.borrar)
@@ -428,14 +431,45 @@ async function abrir() {
   salida('segundos', Math.round((Date.now() - t0) / 1000));
 }
 
-async function cerrar() {
-  const nombre = nombreVistaPrevia(rama);
-  const { STRIPE_SECRET_KEY: sk } = llavesStripePrueba();
+/**
+ * C-VISTAS-PREVIAS-CERRADAS: los Workers de la cuenta de Divoox (id y última publicación). wrangler no
+ * los lista, así que va a la API de Cloudflare: en GitHub con CLOUDFLARE_API_TOKEN; en esta Mac, con
+ * la sesión aparte de ~/.tumbite-cloudflare. Si tumbite-reloj no aparece, la sesión está en otra
+ * cuenta y no se cierra nada.
+ */
+async function workersDeLaCuenta() {
+  let token = entorno.CLOUDFLARE_API_TOKEN;
+  if (!token) {
+    const config = [
+      join(entorno.HOME, 'Library/Preferences/.wrangler/config/default.toml'),
+      join(entorno.HOME, '.wrangler/config/default.toml'),
+    ].find((f) => existsSync(f));
+    token = config && /^oauth_token\s*=\s*"([^"]+)"/m.exec(readFileSync(config, 'utf8'))?.[1];
+  }
+  if (!token) throw new Error('Falta CLOUDFLARE_API_TOKEN para listar los Workers de la cuenta');
+  const r = await fetch(`https://api.cloudflare.com/client/v4/accounts/${CUENTA}/workers/scripts`, {
+    headers: { Authorization: `Bearer ${token}` },
+  });
+  const d = await r.json();
+  if (!r.ok || !d.success)
+    throw new Error(`Cloudflare: no se pudieron listar los Workers (${r.status})`);
+  if (!d.result.some((w) => w.id === WORKER_CONOCIDO))
+    throw new Error(
+      `PARADA: el worker ${WORKER_CONOCIDO} no aparece; la sesión no está en la cuenta de Divoox (${CUENTA}). No se cierra nada.`,
+    );
+  return d.result.map((w) => ({ id: w.id, modified_on: w.modified_on }));
+}
+
+/**
+ * Cierra UNA vista previa: su aviso de Stripe de prueba, su Worker y sus bases (la suya y la de cada
+ * celda). `listaBases` evita volver a pedir la lista de bases por cada una cuando se cierran muchas.
+ */
+async function cerrarVista(nombre, { sk = null, listaBases = null } = {}) {
+  if (!nombre.startsWith(PREFIJO)) throw new Error(`«${nombre}» no es una vista previa`);
   if (sk) {
     await borrarAvisosStripe(sk, nombre);
     console.log(`aviso de Stripe de prueba de ${nombre} borrado`);
   }
-  comprobarCuenta();
   validarBaseVistaPrevia({ nombre });
   try {
     wrangler(['delete', '--name', nombre, '--force'], { silencio: true });
@@ -444,17 +478,63 @@ async function cerrar() {
     console.log(`worker ${nombre}: no existía`);
   }
   // C-BASE-POR-PAIS: también la base de cada celda de la rama («<nombre>-us», «<nombre>-vemer»…).
+  const todas = listaBases ?? bases();
   for (const n of [
     nombre,
     ...[...CELDAS_VISTA_PREVIA.keys()].map((c) => nombreBaseCelda(nombre, c)),
   ]) {
-    const base = bases().find((b) => b.name === n);
+    const base = todas.find((b) => b.name === n);
     if (base) {
       validarBaseVistaPrevia({ nombre: n, id: base.uuid });
       wrangler(['d1', 'delete', n, '--skip-confirmation'], { silencio: true });
       console.log(`base ${n} borrada`);
     } else console.log(`base ${n}: no existía`);
   }
+}
+
+async function cerrar() {
+  const { STRIPE_SECRET_KEY: sk } = llavesStripePrueba();
+  comprobarCuenta();
+  await cerrarVista(nombreVistaPrevia(rama), { sk });
+}
+
+/**
+ * C-VISTAS-PREVIAS-CERRADAS (22 dic 2026): cierra los Workers y las bases de las vistas previas cuya
+ * rama ya no existe o ya está entera en main (los trenes fusionan sin borrar la rama, así que el cierre
+ * por rama borrada nunca llegaba). Con menos de MARGEN_WORKERS lugares libres, el trabajo queda en rojo.
+ */
+async function podarVistas(sk, { ensayo = false, ramas = null } = {}) {
+  const workers = await workersDeLaCuenta();
+  const { vivas, existentes } = ramas ?? vistasDeRamas();
+  const plan = planCierreVistas(workers, { vivas, existentes });
+  for (const n of plan.cerrar) console.log(`${ensayo ? 'se cerraría' : 'se cierra'}: ${n}`);
+  if (ensayo) {
+    console.log(
+      `ensayo: ${plan.cerrar.length} por cerrar (${plan.pendientes} para la vuelta siguiente); quedarían ${plan.libres} Workers libres de ${TOPE_WORKERS}`,
+    );
+    return plan;
+  }
+  comprobarCuenta();
+  const listaBases = plan.cerrar.length ? bases() : [];
+  let fallos = 0;
+  for (const n of plan.cerrar) {
+    try {
+      await cerrarVista(n, { sk, listaBases });
+    } catch (e) {
+      fallos++;
+      console.log(`::error::no se pudo cerrar ${n}: ${e.message}`);
+    }
+  }
+  console.log(
+    `vistas previas: ${plan.cerrar.length - fallos} cerradas, ${fallos} con error, ${plan.pendientes} para la vuelta siguiente; quedan ${plan.libres} Workers libres de ${TOPE_WORKERS}`,
+  );
+  if (plan.alarma) {
+    const texto = `Cloudflare: quedan ${plan.libres} lugares de Workers (tope ${TOPE_WORKERS}). Las vistas previas nuevas pueden dejar de abrir.`;
+    console.log(`::warning title=Workers de Cloudflare::${texto}`);
+    if (process.env.GITHUB_STEP_SUMMARY)
+      appendFileSync(process.env.GITHUB_STEP_SUMMARY, `> ⚠️ ${texto}\n`);
+  }
+  return { ...plan, fallos };
 }
 
 function listar() {
@@ -471,7 +551,11 @@ try {
     const { STRIPE_SECRET_KEY: sk } = llavesStripePrueba();
     if (!sk) throw new Error('Faltan las llaves de Stripe de prueba (STRIPE_SECRET_KEY_PRUEBA)');
     const ensayo = process.argv.includes('--ensayo');
-    if ((await podarAvisos(sk, null, { ensayo })).alarma && !ensayo) process.exitCode = 1;
+    const ramas = vistasDeRamas();
+    const avisos = await podarAvisos(sk, null, { ensayo, ramas });
+    // C-VISTAS-PREVIAS-CERRADAS: en la misma vuelta, los Workers y las bases de las ramas cerradas.
+    const vistas = await podarVistas(sk, { ensayo, ramas });
+    if (!ensayo && (avisos.alarma || vistas.alarma || vistas.fallos)) process.exitCode = 1;
   } else {
     console.error('Uso: vista-previa.mjs abrir|cerrar <rama> | listar | podar');
     process.exit(2);
