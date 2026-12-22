@@ -54,6 +54,7 @@ import { PanicoZona, TEXTOS_PANICO_ZONA } from './PanicoZona';
 import './verificacionesZona.css';
 import { RetirosPorPagar, TEXTOS_RETIROS, useRetirosPorPagar } from './Retiros';
 import { MiPerfil, TarjetaPerfil } from './Perfil';
+import { type AvisoPagoMovil, AvisoPagoMovilPanel } from './AvisoPagoMovil';
 import { textosPerfil } from './textosPerfil';
 import {
   AyudaOperador,
@@ -121,6 +122,8 @@ type Yo = {
   hayFondo?: boolean;
   /** C-PALANCAS-GERENTE: lo que el superadministrador le encendió a esta persona (nace todo apagado). */
   permisos?: Record<string, boolean>;
+  /** C-PAGO-MOVIL-QUIEN-ATIENDE: sus conductores no tienen a quién pagarle (sin valor = todo bien). */
+  avisoPagoMovil?: AvisoPagoMovil | null;
 };
 type Cobro = {
   id: string;
@@ -896,6 +899,11 @@ function Dentro({
                 idioma={idioma}
                 alVerificar={equipo.vista?.zona && puedeKyc ? verificar : undefined}
               />
+              <AvisoPagoMovilPanel
+                idioma={idioma}
+                aviso={yo.avisoPagoMovil}
+                alAbrirPerfil={() => setVista('perfil')}
+              />
               <OfertaZona idioma={idioma} />
               <TarjetaPerfil
                 idioma={idioma}
@@ -1085,6 +1093,7 @@ function Inicio({
     <section data-testid="agente-inicio">
       {/* C-AVISOS-ZONA-LOCALES: lo que la zona necesita, arriba de todo. */}
       <TareasZona idioma={idioma} alVerificar={alVerificar} />
+      <AvisoPagoMovilPanel idioma={idioma} aviso={yo.avisoPagoMovil} />
       <OfertaZona idioma={idioma} />
       <TarjetaEnVivo
         idioma={idioma}

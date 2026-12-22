@@ -111,6 +111,7 @@ import {
   PREFIJO_CAPTURA,
   agenteDeRecarga,
   aprobarRecarga,
+  avisoPagoMovilDelPanel,
   bandejaRecargas,
   capturaDeRecarga,
   pedirRecarga,
@@ -708,12 +709,15 @@ agentes.get('/agent/me', async (c) => {
       await gerenteActivo(db, a),
     ]),
   );
-  if (!esOperador(a)) return c.json({ agente: { ...r, permisos, alcanceEquipo } });
+  // C-PAGO-MOVIL-QUIEN-ATIENDE: si sus conductores no tienen a quién pagarle, el panel se lo dice.
+  const avisoPagoMovil = await avisoPagoMovilDelPanel(db, a, r.pais);
+  if (!esOperador(a)) return c.json({ agente: { ...r, permisos, alcanceEquipo, avisoPagoMovil } });
   // C-GERENTE-OPERACIONES: lo del Gerente de Operaciones, sin nada del dinero del Gerente.
   return c.json({
     agente: {
       permisos,
       alcanceEquipo,
+      avisoPagoMovil,
       ...(await resumenOperador(
         db,
         a,

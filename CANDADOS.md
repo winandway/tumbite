@@ -957,6 +957,7 @@ commit regenera este índice solo (C-CANDADOS-UN-ARCHIVO).
 - [C-PAGO-FORMULARIO](docs/candados/C-PAGO-FORMULARIO.md) · C-PAGO-FORMULARIO — el formulario de tarjeta no salía y el botón giraba (12 oct 2026)
 - [C-PAGO-MOVIL-CORREGIR](docs/candados/C-PAGO-MOVIL-CORREGIR.md) · C-PAGO-MOVIL-CORREGIR · «No me llegó» por error se corrige una vez (13 nov 2026) — Venezuela
 - [C-PAGO-MOVIL-DISPONIBLE](docs/candados/C-PAGO-MOVIL-DISPONIBLE.md) · C-PAGO-MOVIL-DISPONIBLE (25 nov 2026) — Venezuela
+- [C-PAGO-MOVIL-QUIEN-ATIENDE](docs/candados/C-PAGO-MOVIL-QUIEN-ATIENDE.md) · C-PAGO-MOVIL-QUIEN-ATIENDE · el conductor le paga al pago móvil de quien lo atiende, y nunca ve una tarjeta callada (22 dic 2026, Gerencia por orden de Richard) — Venezuela (todo país con pago móvil) · servidor, Driver, panel del Gerente
 - [C-PAGO-MOVIL-REINTENTO](docs/candados/C-PAGO-MOVIL-REINTENTO.md) · C-PAGO-MOVIL-REINTENTO · El reintento de «sí me llegó» completa el cobro de un pedido (14 nov 2026) — Venezuela
 - [C-PAGO-MOVIL-UNA-CORRECCION](docs/candados/C-PAGO-MOVIL-UNA-CORRECCION.md) · C-PAGO-MOVIL-UNA-CORRECCION · Driver: pago móvil solo con su sí o no; «Cobré» no salta la corrección (14 nov 2026) — Venezuela
 - [C-PAGO-MOVIL-VALE-YA](docs/candados/C-PAGO-MOVIL-VALE-YA.md) · C-PAGO-MOVIL-VALE-YA · la primera cuenta de pago móvil vale al instante; las 24 h solo protegen un reemplazo (6 dic 2026, emergencia con conductores en vivo en Venezuela) — todos los países con pago a celular (Venezuela, Perú) · servidor y Driver

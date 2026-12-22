@@ -1,4 +1,4 @@
-import { BANCOS_VENEZUELA, equivalenteLocal } from '@tumbite/compartido';
+import { BANCOS_VENEZUELA, equivalenteLocal, usaPagoMovil } from '@tumbite/compartido';
 import {
   type Agente,
   COLUMNAS_AGENTE,
@@ -13,6 +13,7 @@ import { nuevoId } from './cripto';
 import type { Env } from './env';
 import { leerConfigPais } from './internacional/paises';
 import { notificar } from './notificaciones';
+import { pagoMovilDeQuienAtiende } from './pagoMovilQuienAtiende';
 import { tasaVigente } from './rutas/tasasReferencia';
 import { saldoPrepago } from './saldoPrepagoGerente';
 import { ErrorDatos } from './validar';
@@ -105,21 +106,49 @@ export async function responsableDe(db: D1Database, zonaId: string): Promise<Age
   );
 }
 
+/**
+ * C-PAGO-MOVIL-QUIEN-ATIENDE: el pago móvil al que le paga el conductor (el de quien atiende y, si no
+ * tiene, el del Gerente de Zona) y a nombre de quién. Una sola pieza con la tarjeta de Driver.
+ */
 async function pagoMovilDe(db: D1Database, usuarioId: string | null) {
-  if (!usuarioId) return null;
-  const f = await db
-    .prepare(
-      'SELECT pm_banco, pm_telefono, pm_documento FROM gerente_contacto WHERE usuario_id = ?',
-    )
-    .bind(usuarioId)
-    .first<{ pm_banco: string | null; pm_telefono: string | null; pm_documento: string | null }>();
-  if (!f?.pm_banco) return null;
+  const pm = await pagoMovilDeQuienAtiende(db, usuarioId);
+  if (!pm) return null;
   return {
-    banco: f.pm_banco,
-    bancoNombre: bancoNombre(f.pm_banco),
-    telefono: f.pm_telefono,
-    documento: f.pm_documento,
+    nombre: pm.nombre,
+    pagoMovil: {
+      banco: pm.banco,
+      bancoNombre: bancoNombre(pm.banco),
+      telefono: pm.telefono,
+      documento: pm.documento,
+    },
   };
+}
+
+/**
+ * C-PAGO-MOVIL-QUIEN-ATIENDE: el aviso del panel del Gerente cuando sus conductores no tienen a quién
+ * pagarle (ni quien atiende ni el Gerente de Zona cargaron su pago móvil). Solo para el responsable de
+ * recargas de una ciudad con el servicio encendido y en un país con pago móvil. «zona» = el Gerente de
+ * Zona (lo carga en «Datos para mi equipo»); «operador_atiende» = el Gerente de Operaciones que atiende
+ * (lo carga en «Mi perfil»); «operador» = otro de su equipo (se lo pide a su Gerente de Zona).
+ */
+export type AvisoPagoMovil = 'zona' | 'operador_atiende' | 'operador';
+export async function avisoPagoMovilDelPanel(
+  db: D1Database,
+  a: Agente & { operador?: { id: string } | null },
+  pais: string,
+): Promise<AvisoPagoMovil | null> {
+  if (!usaPagoMovil(pais) || !a.usuario_id) return null;
+  const ciudad = await ciudadAgentes(db, a.zona_id);
+  if (!ciudad.activo) return null;
+  const responsable = await responsableDe(db, a.zona_id);
+  if (responsable?.id !== a.id) return null;
+  if (await pagoMovilDeQuienAtiende(db, a.usuario_id)) return null;
+  if (!a.operador) return 'zona';
+  const f = await db
+    .prepare('SELECT atiende_operador_id FROM gerente_contacto WHERE usuario_id = ?')
+    .bind(a.usuario_id)
+    .first<{ atiende_operador_id: string | null }>();
+  return f?.atiende_operador_id === a.operador.id ? 'operador_atiende' : 'operador';
 }
 
 /** Lo que puede vender ahora el responsable y entre qué montos (centavos de dólar). */
@@ -184,14 +213,14 @@ export async function recargaDelConductor(db: D1Database, conductorId: string) {
   if (!a || a.bloqueado_en) return nada('sin_responsable');
   const pm = await pagoMovilDe(db, a.usuario_id);
   if (!pm) return nada('sin_pago_movil');
+  const receptor = { nombre: pm.nombre ?? a.nombre, pagoMovil: pm.pagoMovil };
   const l = await limitesDe(db, a);
-  if (l.maximo < l.minimo)
-    return { ...nada('sin_saldo'), receptor: { nombre: a.nombre, pagoMovil: pm } };
+  if (l.maximo < l.minimo) return { ...nada('sin_saldo'), receptor };
   const t = await tasaVigente(db, ciudad.pais);
   return {
     disponible: true as const,
     motivo: null,
-    receptor: { nombre: a.nombre, pagoMovil: pm },
+    receptor,
     tasa: t ? { tasa: t.tasa, fecha: t.fecha } : null,
     minimo: l.minimo,
     maximo: l.maximo,

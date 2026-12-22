@@ -8,6 +8,7 @@ import { Mapa } from '../piezas/Mapa';
 import { vendeSaldoEn } from './gerenteSaldo';
 import type { UbicacionLider } from './PermisoUbicacion';
 import { RecargaPagoMovil } from './RecargaPagoMovil';
+import { muestraRecarga } from './recargaVisible';
 
 /**
  * C-GERENTE-CONTACTO (6 dic 2026, Richard por Gerencia: «Tu Gerente de Zona», borrador aprobado tal
@@ -487,7 +488,10 @@ export function TuGerente({
           ) : null}
         </View>
       ) : null}
-      {g.pagoMovil && api && !g.esUsted ? <RecargaPagoMovil api={api} idioma={idioma} /> : null}
+      {/* C-PAGO-MOVIL-QUIEN-ATIENDE: sin pago móvil a la vista, la misma pieza dice el motivo. */}
+      {api && muestraRecarga(g, Boolean(api)) ? (
+        <RecargaPagoMovil api={api} idioma={idioma} />
+      ) : null}
       {g.pagoMovil ? null : g.formasPago.length ? (
         <View style={tarjeta} testID="gerente-formas-pago">
           <Text style={{ fontWeight: '800', color: C.secundario }}>{t.comoPagar}</Text>
