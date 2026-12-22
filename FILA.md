@@ -20,7 +20,7 @@
 
 ## Docs de Divoox Flex en chino (22 dic 2026, C-FLEX-DOCS-CHINO, Richard por Gerencia) — todos los países · rama `fase-flex-china-docs-zh`
 
-- [ ] [para: revisor-calidad] Revisar la rama `fase-flex-china-docs-zh` (commit 7e36abbc9e y el de papeles): las 20 guías públicas de Flex en chino en `/zh/docs`, selector de tres idiomas solo en Docs de Flex, hreflang zh-Hans y sitemap, 404 en chino para lo que no es Flex, buscador con chino y 28 capturas reales del panel en chino (ya en el almacén de pruebas y de producción). Contestar como dueño los dos papeles de docs/autorizaciones/2026-12-22-*-docs-chino.md (web y superadmin-armazon, por Sitio.tsx y Enlace.tsx). Va encima de `fase-flex-china-mandarin`: sube después de ella o en el mismo tren. Al subir, pedir las pantallas del tren (toca el armazón del sitio).
+- [x] [para: revisor-calidad] Revisar la rama `fase-flex-china-docs-zh` (commit 7e36abbc9e y el de papeles): las 20 guías públicas de Flex en chino en `/zh/docs`, selector de tres idiomas solo en Docs de Flex, hreflang zh-Hans y sitemap, 404 en chino para lo que no es Flex, buscador con chino y 28 capturas reales del panel en chino (ya en el almacén de pruebas y de producción). Contestar como dueño los dos papeles de docs/autorizaciones/2026-12-22-*-docs-chino.md (web y superadmin-armazon, por Sitio.tsx y Enlace.tsx). Va encima de `fase-flex-china-mandarin`: sube después de ella o en el mismo tren. Al subir, pedir las pantallas del tren (toca el armazón del sitio).
 
 ## Llamadas del viaje: guía de Docs y medición (21 dic 2026, C-LLAMADA-NUMERO) — Venezuela y todos · después de la rama `fase-llamada-numero`
 
