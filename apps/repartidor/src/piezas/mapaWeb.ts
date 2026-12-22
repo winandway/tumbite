@@ -1,6 +1,9 @@
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
-import { LADO_MARCA_ISOTIPO, urlMarcaIsotipo } from '@tumbite/compartido/src/mapaWebGoogle';
+import { urlMarcaIsotipo } from '@tumbite/compartido/src/mapaWebGoogle';
+
+/** C-ICONO-CHICO-AL-MANEJAR: el lado de la marca del conductor en los mapas de Driver (web). */
+const LADO_DRIVER = 30;
 import { seguirTemaEnLeaflet } from '@tumbite/compartido/src/temaMapa';
 export type Punto = { lat: number; lng: number };
 
@@ -35,8 +38,9 @@ export function isotipo(p: Punto, etiqueta?: string, apagado = false): L.Marker 
   const m = L.marker([p.lat, p.lng], {
     icon: L.icon({
       iconUrl: urlMarcaIsotipo(apagado),
-      iconSize: [LADO_MARCA_ISOTIPO, LADO_MARCA_ISOTIPO],
-      iconAnchor: [LADO_MARCA_ISOTIPO / 2, LADO_MARCA_ISOTIPO / 2],
+      // C-ICONO-CHICO-AL-MANEJAR: en Driver la marca va pequeña, para no tapar la calle.
+      iconSize: [LADO_DRIVER, LADO_DRIVER],
+      iconAnchor: [LADO_DRIVER / 2, LADO_DRIVER / 2],
     }),
     zIndexOffset: 1000,
     keyboard: false,

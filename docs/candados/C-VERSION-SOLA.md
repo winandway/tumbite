@@ -20,7 +20,7 @@ Un paso manual que dependía de que alguien se acordara después de cada aprobac
    0.1.155. Comprobado en vivo en la ruta pública de la versión.
 2. Raíz: `subirVersionPorUso` en `apps/servidor/src/rutas/versionesApp.ts`, dentro de la tarea del
    reloj `aviso_version` (cada media hora, antes de avisar a los celulares). Una versión que usan en
-   Android al menos cinco personas distintas en los últimos dos días ya está en Google Play (las
+   Android al menos tres personas distintas en los últimos dos días ya está en Google Play (las
    compilaciones de prueba hablan con el sitio de pruebas). Si es más nueva que la «última», pasa a
    ser la «última». En Driver también la «mínima»: la última es la frontera, y la pantalla que no se
    cierra espera a que termine el viaje en curso (C-ACTUALIZAR-OBLIGATORIO).
@@ -31,11 +31,12 @@ Un paso manual que dependía de que alguien se acordara después de cada aprobac
 
 - Prueba: `apps/servidor/src/rutas/versionSola.test.ts` (en rojo si se quita la subida del reloj).
 - En vivo: la ruta pública de la versión de Driver dice la misma versión que Google Play, a más
-  tardar media hora después de que cinco conductores actualicen.
+  tardar media hora después de que tres conductores actualicen.
 
 ## Qué NO tocar
 
-- No bajar `USUARIOS_PARA_VERSION_EN_TIENDA` a menos de cinco: una sola instalación nuestra con una
-  compilación de producción obligaría a todos a una versión que la tienda todavía no tiene.
+- No bajar `USUARIOS_PARA_VERSION_EN_TIENDA` a menos de tres (Richard lo bajó de cinco a tres el 21 dic
+  2026): uno o dos celulares nuestros con una compilación de producción obligarían a todos a una
+  versión que la tienda todavía no tiene.
 - No quitar la espera del viaje en curso antes de forzar en Driver.
 - Nunca baja una versión puesta a mano.

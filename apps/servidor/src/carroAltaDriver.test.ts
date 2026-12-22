@@ -81,7 +81,8 @@ describe('C-VIAJES-HISTORIAL: Mis viajes en las apps', () => {
     expect(p).toMatch(/\/datos\/viajes\/\$\{id\}\/ayuda/);
     expect(p).toMatch(/objeto_olvidado/);
     expect(p).not.toMatch(/telefono/);
-    expect(leer('apps/repartidor/src/Inicio.tsx')).toMatch(/<MisViajesConductor \/>/);
+    // Lleva el país de la zona desde C-OFERTA-EN-MILLAS (20 dic 2026).
+    expect(leer('apps/repartidor/src/Inicio.tsx')).toMatch(/<MisViajesConductor\b[^>]*\/>/);
     expect(leer('apps/repartidor/src/viajes/MisViajesConductor.tsx')).toMatch(
       /\/datos\/conductor\/viajes\/historial/,
     );

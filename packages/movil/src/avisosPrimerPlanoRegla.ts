@@ -3,7 +3,7 @@
  * abierta. La usa `useAvisosPrimerPlano` (avisosPrimerPlano.ts).
  */
 
-import { TIPO_DESPERTAR_UBICACION } from '@tumbite/compartido';
+import { TIPO_DESPERTAR_UBICACION, TIPO_OFERTA_PANTALLA } from '@tumbite/compartido';
 
 /** Los tipos de oferta que tienen hoja con alarma propia en Driver. */
 export const OFERTAS_CON_HOJA = new Set(['oferta_operacion', 'oferta_pedido']);
@@ -51,6 +51,18 @@ export function comoMostrarEnPrimerPlano(
   if (tipo === TIPO_DESPERTAR_UBICACION)
     return {
       esOferta: false,
+      comportamiento: {
+        shouldShowBanner: false,
+        shouldShowList: false,
+        shouldPlaySound: false,
+        shouldSetBadge: false,
+      },
+    };
+  // C-OFERTA-SOBRE-BLOQUEO: la oferta como aviso de datos. Con la app al frente trae la hoja ya
+  // (sin banner ni sonido: la hoja tiene su alarma); detrás, la pinta la tarea de fondo.
+  if (tipo === TIPO_OFERTA_PANTALLA)
+    return {
+      esOferta: alFrente,
       comportamiento: {
         shouldShowBanner: false,
         shouldShowList: false,

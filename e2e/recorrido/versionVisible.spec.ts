@@ -2,6 +2,7 @@ import { mkdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type { APIRequestContext, Browser } from '@playwright/test';
 import { devices, expect, test } from './fixtures';
+import { irAPestanaDriver } from './deslizar';
 import { comercioConCelularConfirmado } from './puertaCelular';
 
 /**
@@ -110,7 +111,7 @@ for (const idioma of ['es', 'en'] as const)
       .waitFor({ timeout: 15_000 })
       .then(() => listo.click())
       .catch(() => undefined);
-    await rep.p.getByTestId('pestana-cuenta').click({ timeout: 30_000 });
+    await irAPestanaDriver(rep.p, 'cuenta');
     await rep.p.getByTestId('cuenta-vehiculo').click();
     await expect(listo).toBeHidden();
     await fotografiar(rep.p, 'driver');

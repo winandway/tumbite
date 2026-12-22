@@ -12,6 +12,7 @@ export * from './textos';
 export * from './BorrarCuenta';
 export * from './SelectorIdioma';
 export * from './avisos';
+export * from './capacidadesExtra';
 export * from './avisosPrimerPlano';
 export * from './avisosPrimerPlanoRegla';
 export * from './TarjetaAvisosWeb';

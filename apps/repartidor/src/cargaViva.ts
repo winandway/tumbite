@@ -26,6 +26,9 @@ export type CargaViva<E, C, V, O> = {
 };
 
 /** ¿Puede recibir ofertas de viaje? Conectado, sin pedido de comida activo y sin viaje en curso. */
+/** C-VIAJE-AL-ACEPTAR: cuándo se vuelve a preguntar por el viaje recién aceptado si aún no llegó. */
+export const MS_REPREGUNTAR_TRAS_ACEPTAR = [1500, 3500, 7000] as const;
+
 export const libreParaViaje = (
   s: { conectado?: unknown; activo?: unknown },
   v: { operacion?: unknown },

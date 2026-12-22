@@ -8,6 +8,10 @@ name: vista-previa-podar
 # los dos días de gracia: las ramas se fusionan y se borran en horas.
 # 3 dic 2026: la programación de GitHub se atrasa o se salta; la poda corre TAMBIÉN cada vez que algo
 # entra en main (con la regla de main, aunque la rama que abre su vista previa tenga una vieja).
+# 22 dic 2026 (C-VISTAS-PREVIAS-CERRADAS): también cierra el Worker y las bases de cada vista previa cuya
+# rama ya no existe o ya está entera en main. Los trenes fusionan sin borrar la rama y el cierre por rama
+# borrada nunca llegaba: la cuenta de Cloudflare llegó a 500 de 500 Workers y las vistas previas dejaron
+# de abrir. Con menos de 50 Workers libres, este trabajo queda en ROJO.
 on:
   schedule:
     - cron: '23 */3 * * *'
@@ -27,9 +31,10 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with: { node-version: 24 }
-      - name: Podar los avisos de Stripe de prueba de vistas previas cerradas
+      - name: Podar los avisos de Stripe, los Workers y las bases de vistas previas cerradas
         env:
           GH_TOKEN: ${{ github.token }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_TOKEN_VISTAS_PREVIAS }}
           STRIPE_SECRET_KEY_PRUEBA: ${{ secrets.STRIPE_SECRET_KEY_PRUEBA }}
           STRIPE_PUBLISHABLE_KEY_PRUEBA: ${{ secrets.STRIPE_PUBLISHABLE_KEY_PRUEBA }}
         run: node scripts/vista-previa/vista-previa.mjs podar

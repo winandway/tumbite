@@ -166,6 +166,12 @@ for (const idioma of ['es', 'en'] as const)
     const ctx = await telefono(cond.token, cond.usuario.id);
     const pr = await ctx.newPage();
     await pr.goto('/driver');
+    // C-VIAJE-MAPA-COMPLETO: la pantalla es el mapa. Sin código no hay «Escribir el código».
+    await expect(pr.getByTestId('viaje-mapa')).toBeVisible({ timeout: 30_000 });
+    await pr.screenshot({
+      path: join(RAIZ, 'docs', 'capturas', `carro-driver-espera-${idioma}.png`),
+    });
+    await expect(pr.getByTestId('viaje-escribir-codigo')).toHaveCount(0);
     const iniciar = pr.getByTestId('viaje-iniciar');
     await expect(iniciar).toBeVisible({ timeout: 30_000 });
     await expect(iniciar).toHaveAttribute(

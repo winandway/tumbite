@@ -9,6 +9,10 @@ const es = {
   // Arriba
   conectadoA: (n: number) => (n === 1 ? 'Conectado a 1 servicio' : `Conectado a ${n} servicios`),
   esperando: 'Esperando la próxima oferta. Al aceptar una, los demás se pausan solos.',
+  // C-ESPERA-EN-MAPA: la hoja recogida sobre el mapa y su solapa.
+  verTodo: 'Ver mis servicios y mi día',
+  verElMapa: 'Ver el mapa',
+  centrarMapa: 'Centrar el mapa en mí',
   desconectadoTitulo: 'Desconectado',
   // C-CONECTAR-TODO (Richard, 17 dic 2026): conectarse es un solo golpe, entra a todo lo de su zona.
   desconectadoTexto:
@@ -233,6 +237,9 @@ const es = {
 const en: typeof es = {
   conectadoA: (n: number) => (n === 1 ? 'Online for 1 service' : `Online for ${n} services`),
   esperando: 'Waiting for your next offer. When you accept one, the others pause on their own.',
+  verTodo: 'See my services and my day',
+  verElMapa: 'See the map',
+  centrarMapa: 'Center the map on me',
   desconectadoTitulo: 'Offline',
   // C-CONECTAR-TODO (Richard, 17 dic 2026): going online is one swipe, for everything in the area.
   desconectadoTexto:

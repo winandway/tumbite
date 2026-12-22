@@ -18,7 +18,7 @@ import {
   textoRolPuerta,
   textosFotoPuerta,
 } from '@tumbite/compartido';
-import { C, Text, useSesion, Modal } from '@tumbite/movil';
+import { C, Text, useSesion, Modal, margenAbajoEnHoja } from '@tumbite/movil';
 
 /**
  * C-FOTO-PUERTA (15 nov 2026) — todos los países. Lo que ve el repartidor: cuando el pedido va
@@ -171,17 +171,22 @@ function HojaFotos({
   const { api } = useSesion();
   const t = idioma === 'en' ? T.en : T.es;
   const { width, height } = useWindowDimensions();
-  const abajo = useSafeAreaInsets().bottom;
+  // C-BOTONES-SOBRE-LA-BARRA: en Android la Hoja ya termina encima de la barra del sistema.
+  const barra = useSafeAreaInsets().bottom;
+  const abajo = margenAbajoEnHoja(barra);
   const [grandes, setGrandes] = useState<Record<number, string>>({});
   const [fallo, setFallo] = useState<Record<number, boolean>>({});
   const [pagina, setPagina] = useState(0);
   const [intento, setIntento] = useState(0);
   // Media altura, pero sin tapar el mapa ni la tarjeta del pedido (dirección y miniatura): la hoja
   // empieza justo debajo de la tarjeta. Nunca menos de lo que pide una foto legible.
-  const alto = Math.max(
-    Math.round(height * 0.42),
-    Math.min(Math.round(height * 0.55), desde != null ? Math.round(height - desde - 8) : 9e9),
-  );
+  // (En Android la franja de la barra ya ocupa su parte: la hoja se descuenta ese trozo.)
+  const alto =
+    Math.max(
+      Math.round(height * 0.42),
+      Math.min(Math.round(height * 0.55), desde != null ? Math.round(height - desde - 8) : 9e9),
+    ) -
+    (barra - abajo);
   // La foto deja sitio a tres renglones de indicaciones y al botón «Cerrar» (visto en la captura de
   // El Vigía: con la foto más alta, las indicaciones quedaban pegadas al botón).
   const altoFoto = Math.max(140, Math.min(alto - 240 - abajo, Math.round(width * 0.75)));

@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { KeyboardAvoidingView, Platform, Pressable, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { C, Icono, Modal, Text, useSesion } from '@tumbite/movil';
+import { C, Icono, Modal, Text, margenAbajoEnHoja, useSesion } from '@tumbite/movil';
 
 /**
  * C-INICIO-NUEVO: hoja que sube desde abajo con su asa, como el borrador («Más servicios», «Nuevo
@@ -20,7 +20,8 @@ export function HojaAbajo({
   testID?: string;
   children: ReactNode;
 }) {
-  const borde = useSafeAreaInsets().bottom;
+  // C-BOTONES-SOBRE-LA-BARRA: en Android la Hoja ya termina encima de la barra del sistema.
+  const borde = margenAbajoEnHoja(useSafeAreaInsets().bottom);
   const { idioma } = useSesion();
   // Un solo botón para cerrar, con nombre propio de esta hoja (no choca con otros «Cerrar»).
   const etiquetaCerrar =

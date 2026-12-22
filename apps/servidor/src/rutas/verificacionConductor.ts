@@ -50,7 +50,7 @@ import {
 } from '../verificacionIa';
 import { ALTA_REPARTIDOR } from '../zonaConductor';
 import { MAX_FOTO_BYTES, tipoReal } from './fotos';
-import { sqlAptos } from '../aprobadosNoElegibles';
+import { faltaSubirPapelDelReparto, sqlAptos } from '../aprobadosNoElegibles';
 import { estadoDelConductor, vehiculosSoloARevision } from './servicios';
 import { cumplirPedidos } from '../pedidosReemplazo';
 
@@ -1262,7 +1262,10 @@ export async function situacionDelPlazo(db: D1Database, id: string): Promise<Sit
     const delPais = await papelesPaisQueFaltan(db, id);
     return delPais?.some((p) => p.estado === 'falta') ? 'faltan_pedidos' : 'completo';
   }
-  return (await estadoVerificacion(db, id)).subioTodo ? 'subio_todo' : 'falta';
+  // C-PLAZO-AVISA-LO-QUE-FALTA: «subió todo» habla de las fotos del asistente; el reparto además exige el
+  // registro y el seguro del vehículo. Si falta subirlos, le toca a él: se le avisa y el plazo no se alarga.
+  if (!(await estadoVerificacion(db, id)).subioTodo) return 'falta';
+  return (await faltaSubirPapelDelReparto(db, id)) ? 'falta' : 'subio_todo';
 }
 
 // ───────────────────────── El equipo (superadmin) ─────────────────────────

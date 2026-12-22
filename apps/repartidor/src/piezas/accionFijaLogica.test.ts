@@ -118,7 +118,10 @@ describe('C-BOTON-SOBRE-BARRA: todas las hojas con acción principal usan la pie
     const inicio = leer('Inicio.tsx');
     const lienzo = inicio.slice(inicio.indexOf('const lienzo = ('), inicio.indexOf('<Modal'));
     expect(lienzo).toContain('<EspacioAccionFija registro={accionFija} />');
-    const ancla = lienzo.indexOf('<AnclaAccionFija registro={accionFija} altoBarra={altoBarra}');
+    const ancla = lienzo.indexOf(
+      // C-MENU-SE-ESCONDE-EN-ESPERA: sin la barra, el ancla baja al borde (alto cero).
+      '<AnclaAccionFija registro={accionFija} altoBarra={sinBarra ? 0 : altoBarra}',
+    );
     expect(ancla).toBeGreaterThan(lienzo.indexOf('</ScrollView>'));
     expect(ancla).toBeLessThan(lienzo.indexOf('<BarraInferior'));
     expect(lienzo).toContain('alMedir={setAltoBarra}');

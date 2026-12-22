@@ -71,6 +71,7 @@ function TarjetaEstado({
   textoPausado,
   titulo,
   detalle,
+  corto = false,
 }: {
   panel: Panel;
   idioma: Idioma;
@@ -78,6 +79,8 @@ function TarjetaEstado({
   textoPausado: string;
   titulo?: string;
   detalle?: string;
+  /** C-ESPERA-EN-MAPA: sobre el mapa, solo el título y la barra que busca (sin el texto largo). */
+  corto?: boolean;
 }) {
   const t = textosServicios(idioma);
   const conectado = panel.conectadoGeneral && panel.conectados > 0;
@@ -88,7 +91,13 @@ function TarjetaEstado({
         buscando={conectado && !pausado}
         titulo={conectado ? t.conectadoA(panel.conectados) : (titulo ?? t.desconectadoTitulo)}
         detalle={
-          conectado ? (pausado ? textoPausado : t.esperando) : (detalle ?? t.desconectadoTexto)
+          conectado
+            ? pausado
+              ? textoPausado
+              : corto
+                ? undefined
+                : t.esperando
+            : (detalle ?? t.desconectadoTexto)
         }
       />
     </View>
@@ -126,7 +135,16 @@ export function PanelServiciosInicio({
   motivoServicio,
   tituloEstado,
   detalleEstado,
+  compacto = false,
+  alAbrir,
 }: {
+  /**
+   * C-ESPERA-EN-MAPA (Richard, 20 dic 2026): conectado y esperando carreras, la hoja va recogida sobre
+   * el mapa: el estado, lo urgente de `arriba` y desconectarse. Lo demás (el día, los servicios, Flex)
+   * queda en la solapa, que se abre con `alAbrir`.
+   */
+  compacto?: boolean;
+  alAbrir?: () => void;
   /** C-REDISENO-DRIVER: el título y el detalle del estado desconectado (registro sin terminar). */
   tituloEstado?: string;
   detalleEstado?: string;
@@ -170,6 +188,55 @@ export function PanelServiciosInicio({
     motivoServicio && servicios.some((s) => s.servicioId === motivoServicio),
   );
   const motivoArriba = enSuTarjeta ? null : motivo;
+
+  if (compacto)
+    return (
+      <ConRelojBucle>
+        <View style={{ gap: 12 }} testID="espera-en-mapa">
+          {arriba}
+          <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 12 }}>
+            <View style={{ flex: 1 }}>
+              <TarjetaEstado
+                panel={panel}
+                idioma={idioma}
+                pausado={pausado}
+                textoPausado={textoPausado}
+                corto
+              />
+            </View>
+            <Pressable
+              onPress={alAbrir}
+              accessibilityRole="button"
+              accessibilityLabel={t.verTodo}
+              testID="hoja-inicio-abrir"
+              hitSlop={8}
+              style={({ pressed }) => ({
+                width: 44,
+                height: 44,
+                borderRadius: 22,
+                marginTop: -6,
+                backgroundColor: pressed ? '#E4E6E9' : '#F1F2F4',
+                alignItems: 'center',
+                justifyContent: 'center',
+              })}
+            >
+              <Icono nombre="chevron-up" tamano={22} color={COLOR.texto} />
+            </Pressable>
+          </View>
+          {motivo}
+          <Deslizador
+            variante="accion"
+            tono="neutro"
+            texto={t.deslizarDesconectarme}
+            ocupado={cambiando === 'todo'}
+            accionLector={t.desconectarme}
+            confirmar={{ pregunta: t.confirmarDesconectarme, si: t.si, no: t.no }}
+            alConfirmar={alDesconectarTodo}
+            testID="desconectarme"
+          />
+        </View>
+      </ConRelojBucle>
+    );
 
   return (
     <ConRelojBucle>

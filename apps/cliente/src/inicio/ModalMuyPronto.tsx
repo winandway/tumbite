@@ -15,7 +15,13 @@ export function ModalMuyPronto({
 }) {
   const t = textosInicio(idioma);
   return (
-    <Modal visible={visible} transparent animationType="fade" onRequestClose={cerrar}>
+    <Modal
+      colorBarra="rgba(25,25,25,0.45)"
+      visible={visible}
+      transparent
+      animationType="fade"
+      onRequestClose={cerrar}
+    >
       <Pressable
         style={{
           flex: 1,

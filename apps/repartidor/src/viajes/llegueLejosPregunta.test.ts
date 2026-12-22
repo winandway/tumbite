@@ -38,10 +38,11 @@ describe('Driver: «Llegué» lejos pregunta y el mapa no saca de la app', () =>
     }
   });
 
-  it('tocar el mapa del viaje lo agranda y NO abre otra app', () => {
-    const i = pantalla.indexOf('testID="viaje-mapa"');
-    const bloque = pantalla.slice(i, i + 500);
-    expect(bloque).toContain('setMapaGrande');
-    expect(bloque).not.toContain('comoLlegar');
+  // C-VIAJE-MAPA-COMPLETO (20 dic 2026): el mapa del viaje ya es la pantalla entera.
+  it('el mapa del viaje es la pantalla entera y tocarlo NO abre otra app', () => {
+    expect(pantalla).toMatch(/<MapaViaje\s/);
+    const mapa = readFileSync(join(__dirname, '..', 'piezas', 'MapaViaje.tsx'), 'utf8');
+    expect(mapa).toContain('testID="viaje-mapa"');
+    expect(mapa).not.toMatch(/comoLlegar|Linking/);
   });
 });

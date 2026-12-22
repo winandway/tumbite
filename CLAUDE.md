@@ -134,6 +134,18 @@ Las reglas globales de Richard aplican; estas se suman.
 - `docs/ROADMAP-DIVOOX.md` se ejecuta de corrido, etapa por etapa, sin pedir permiso entre puntos. Cada función: REA, ficha, prueba en rojo, construir, publicar.
 - Lo que solo puede hacer Richard se agrega a su lista (`PENDIENTES.md`, 👤) en el momento y se sigue con lo demás.
 
+## CADA ACTUALIZACIÓN RENUEVA LAS CAPTURAS DE LA TIENDA (REGLA PRINCIPAL, Richard, 20 dic 2026)
+
+> Sus palabras: _«cada vez que se actualiza la aplicación, las pantallas nuevas se tienen que poner, entonces también quitar las pantallas viejas del Play Store… colocar el máximo que deja de pantallas… las pantallas completas, sin tantas letras por los lados, sino como son, sin marketing que cargue… para que cuando alguien las abra, se le abra completo en su pantalla y la aprecie más»_.
+
+- Cada versión que cambia pantallas lleva, en el mismo trabajo, las capturas nuevas de la ficha de Google Play (y de la App Store): se quitan las viejas y se ponen las nuevas. Una ficha que muestra pantallas que la app ya no tiene está sin terminar.
+- Siempre el máximo que deja la tienda: ocho capturas de celular por idioma en Google Play. Lo nuevo va primero.
+- A pantalla completa, la pantalla real tal cual: sin marco, sin títulos, sin texto a los lados y sin adornos. Salen de la app real (emulador o teléfono), nunca de una maqueta.
+- Cada idioma con sus ejemplos (C-CAPTURAS-POR-IDIOMA): en español una ciudad de habla hispana; en inglés una ciudad de Estados Unidos, con dólares y millas.
+- Tamaño que acepta Google: el lado largo no pasa del doble del corto (por ejemplo 1080 × 2160) y PNG sin transparencia.
+- Las capturas van en la misma edición que la versión (`CAPTURAS=<carpeta>` en `scripts/tiendas/publicar-google-play.mjs`). Si la versión ya está en revisión, no se toca la ficha (C-PLAY-NO-CANCELAR): las capturas quedan listas y se suben apenas Google apruebe.
+- Siguen el APTO del auditor de tiendas y las capturas sin datos reales.
+
 ## CADA ACTUALIZACIÓN DE LAS APPS SE SUBE A GOOGLE PLAY (Richard, 29 oct 2026)
 
 > Sus palabras: _«cada que hagas una actualización, pasar esa actualización directo a Google… cuando ellos verifiquen, toda esa cola de actualizaciones va a valer para ellos»_.
@@ -370,10 +382,20 @@ La auditoría de seguridad cubre servidor, panel y compartido; los avisos de las
 > Sus palabras: _«Uno tiene que forzarlos a actualizar… la gente se sigue quejando en los grupos… actualizó y no funciona porque piensan que la actualización que hicieron era la correcta… salieron dos casi una tras de otra… ya la gente había actualizado en la primera, pero en la segunda no»_.
 
 - **Cada vez que Google aprueba una versión de Driver, esa versión pasa a ser la ÚLTIMA y la MÍNIMA en producción en ese mismo momento.** Quien tenga una más vieja ve la pantalla de actualizar que no se cierra (si está en un viaje, al terminarlo). Nunca queda una versión aprobada sin obligar.
-- **Lo hace el servidor solo** (C-VERSION-SOLA): el reloj sube la versión apenas cinco conductores la usan. Además, quien vea «Publicado» en la consola de Google Play la pone a mano en ese mismo trabajo, sin esperar al reloj, y comprueba en vivo la ruta pública de la versión de Driver. Una subida a la tienda no está terminada hasta que esa ruta dice la versión nueva como mínima.
+- **Lo hace el servidor solo** (C-VERSION-SOLA): el reloj sube la versión apenas tres conductores la usan (Richard, 21 dic 2026: tres, para que la descarguen apenas esté disponible). Además, quien vea «Publicado» en la consola de Google Play la pone a mano en ese mismo trabajo, sin esperar al reloj, y comprueba en vivo la ruta pública de la versión de Driver. Una subida a la tienda no está terminada hasta que esa ruta dice la versión nueva como mínima.
 - **Dos versiones seguidas el mismo día obligan dos veces:** quien actualizó a la primera también tiene que pasar a la segunda. Por eso se junta todo en una sola versión por día (C-PLAY-NO-CANCELAR) y, si sale otra, se obliga igual.
 - Divoox (clientes) y Merchant: la versión aprobada pasa a ser la ÚLTIMA (aviso y tarjeta) en el mismo momento; la mínima se sube cuando su pantalla obligatoria sepa esperar un pedido en curso.
 - Origen: del 18 al 21 de diciembre se aprobaron seis versiones de Driver y la mínima se quedó en la 0.1.115, porque se ponía a mano. Más de 400 conductores siguieron con versiones viejas sin ningún aviso, y los grupos se llenaron de quejas.
+
+## LOS MAPAS SE PRUEBAN EN VIVO AQUÍ ANTES DE LANZARLOS (REGLA PRINCIPAL, Richard, 21 dic 2026)
+
+> Sus palabras: _«ese mapa hay que probarlo, nosotros lo tenemos que probar en vivo. Y ese ha sido el error de esta aplicación, que nosotros dejamos que otros prueben en otro país sin probar aquí nada… los mapas, todos los probamos acá, hacemos videos, lo analizamos nosotros mismos y hasta que no estemos seguros de que funciona, entonces ahí vemos qué es lo que hay que actualizar y lanzamos las versiones»_.
+
+- Todo cambio de mapa (navegación, cámara, rumbo, ruta, puntero, oferta con mapa, en Driver y en las demás apps) se prueba EN VIVO en Novi, manejando, con el teléfono de Richard, antes de darlo por bueno. El emulador y las pruebas automáticas son el paso previo, no la prueba.
+- Cada prueba en la calle se graba en video. El video lo analizamos nosotros (cuadro por cuadro si hace falta) y lo que salga mal se arregla y se vuelve a probar.
+- Ninguna versión con cambios de mapa se da por buena ni se anuncia a los conductores de otros países mientras no estemos seguros aquí. Los conductores de Venezuela no son los probadores.
+- La carrera de prueba se la prepara la IA (pasajero de prueba, en efectivo, sin cobro real), pero sale cuando Richard dice que está listo, no sola.
+- Excepción a «todo cambio de una app va a la tienda el mismo día» (regla de abajo): un cambio de mapa espera la prueba en vivo. Los demás cambios siguen esa regla.
 
 ## REGLA ESTRICTA (Richard, 1 dic 2026): todo cambio de una app va a la tienda EL MISMO DÍA
 
