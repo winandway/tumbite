@@ -578,6 +578,7 @@ commit regenera este índice solo (C-CANDADOS-UN-ARCHIVO).
 - [C-FLEX-CARGA-LISTA](docs/candados/C-FLEX-CARGA-LISTA.md) · C-FLEX-CARGA-LISTA, C-FLEX-MAPA-ENCUADRE y C-FLEX-DISTANCIA-PAIS (31 oct 2026) — todos los países (millas en EE. UU.)
 - [C-FLEX-CARGA-MASIVA](docs/candados/C-FLEX-CARGA-MASIVA.md) · C-FLEX-CARGA-MASIVA · La importación por CSV acepta 5.000 filas y se reanuda por tandas (21 dic 2026, importadora de China) — todos los países · servidor y panel
 - [C-FLEX-CLASIFICAR](docs/candados/C-FLEX-CLASIFICAR.md) · C-FLEX-CLASIFICAR · El lote se clasifica en grupos por corredor y bolsas seguidas de su ruta; escanear dice a qué bolsa va y cerrar la bolsa crea la ruta en orden (30 nov 2026, roadmap punto 3, encargo de Gerencia por orden de Richard) — todos los países · compartido, servidor, base, panel y Docs
+- [C-FLEX-COBRO-POR-ENTREGADO](docs/candados/C-FLEX-COBRO-POR-ENTREGADO.md) · C-FLEX-COBRO-POR-ENTREGADO · El software de Divoox Flex es gratis; Divoox cobra solo por paquete entregado (21 dic 2026, Richard por Gerencia) — todos los países · compartido, panel del equipo, web y Docs
 - [C-FLEX-COBRO](docs/candados/C-FLEX-COBRO.md) · C-FLEX-COBRO · Cobro contra entrega en Venezuela (28 oct 2026)
 - [C-FLEX-COLA](docs/candados/C-FLEX-COLA.md) · C-FLEX-COLA · La cola sin conexión de Flex no duplica ni da por hecho lo no confirmado
 - [C-FLEX-CUENTA-EMPRESA](docs/candados/C-FLEX-CUENTA-EMPRESA.md) · C-FLEX-CUENTA-EMPRESA y C-FLEX-REGISTRO-UNICO — la empresa de logística entra y se registra bien (1 nov 2026, todos los países)

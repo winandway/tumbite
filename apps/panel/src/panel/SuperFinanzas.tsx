@@ -11,6 +11,7 @@ import {
   almacenNavegador,
   formatearMonto,
   montoATexto,
+  reglaPermitida,
   textoAMonto,
   useBorrador,
 } from '@tumbite/compartido';
@@ -355,6 +356,10 @@ function Politicas({ t, idioma }: { t: TT; idioma: 'es' | 'en' }) {
   }, []);
   useEffect(cargar, [cargar]);
   const v = b.valores;
+  useEffect(() => {
+    if (!reglaPermitida(v.servicio, v.tipoCuenta, v.regla as Parameters<typeof reglaPermitida>[2]))
+      b.cambiar('regla', 'por_paquete');
+  }, [v.servicio, v.tipoCuenta, v.regla, b]);
   async function crear(e: React.FormEvent) {
     e.preventDefault();
     setError('');
@@ -555,11 +560,20 @@ function Politicas({ t, idioma }: { t: TT; idioma: 'es' | 'en' }) {
               value={v.regla}
               onChange={(e) => b.cambiar('regla', e.target.value)}
             >
-              {Object.entries(t.reglas).map(([k, n]) => (
-                <option key={k} value={k}>
-                  {n}
-                </option>
-              ))}
+              {/* C-FLEX-COBRO-POR-ENTREGADO: a la empresa de Flex solo se le cobra por paquete entregado. */}
+              {Object.entries(t.reglas)
+                .filter(([k]) =>
+                  reglaPermitida(
+                    v.servicio,
+                    v.tipoCuenta,
+                    k as Parameters<typeof reglaPermitida>[2],
+                  ),
+                )
+                .map(([k, n]) => (
+                  <option key={k} value={k}>
+                    {n}
+                  </option>
+                ))}
             </select>
           </div>
           {v.regla !== 'exenta' ? (

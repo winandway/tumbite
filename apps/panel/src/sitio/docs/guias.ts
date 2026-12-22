@@ -6248,7 +6248,7 @@ const es: SeccionDocs[] = [
         id: 'flex-wallet',
         titulo: 'Divoox Flex: tu billetera, recargas, comisiones y comprobantes',
         resumen:
-          'Recargas saldo con tu tarjeta, Divoox descuenta su comisión solo por los paquetes entregados, y ves cada movimiento con su comprobante.',
+          'El software de Divoox Flex es gratis: no hay mensualidades. Recargas saldo con tu tarjeta, Divoox descuenta su comisión solo por los paquetes entregados, y ves cada movimiento con su comprobante.',
         explicacion: [
           'Tu billetera tiene tres cifras: el saldo disponible (lo que puedes usar), lo reservado para rutas (la comisión apartada de las rutas que ya salieron) y el total. Todo sale del registro de movimientos de Divoox: nada se suma ni se resta sin dejar su línea.',
           'Recargar: en «Billetera», «Recargar», eliges un importe sugerido (por ejemplo 10, 20, 50 o 100 dólares) u otro dentro de los límites de tu país, y pagas con tu tarjeta en la misma pantalla. El pago lo procesa Stripe; Divoox nunca ve ni guarda el número de tu tarjeta. El saldo se suma solo cuando Stripe confirma el cobro, una sola vez aunque toques dos veces.',
@@ -6323,10 +6323,10 @@ const es: SeccionDocs[] = [
         titulo:
           'Empieza con Divoox Flex: guía paso a paso para tu empresa, tus conductores y tus clientes',
         resumen:
-          'Divoox Flex es la tecnología para que tu empresa reparta sus paquetes con sus propios conductores y vehículos. Esta guía te lleva del registro a la primera entrega, con las pantallas reales.',
+          'Divoox Flex es la tecnología para que tu empresa reparta sus paquetes: tu empresa pone la logística física (sus centros, sus vehículos y sus conductores) y Divoox pone la tecnología. El software es gratis: Divoox cobra solo por cada paquete entregado. Esta guía te lleva del registro a la primera entrega, con las pantallas reales.',
         explicacion: [
           'Quién usa qué: tu empresa trabaja en el panel web de Divoox Flex (también se abre en la app Divoox, en Envíos → «Bloque de logística»). Tus conductores usan la app Divoox Driver, en «Mi ruta (paquetes)». Quien recibe el paquete no necesita instalar nada: le llegan avisos con un enlace para seguirlo; si quiere, usa la app Divoox en «Mis paquetes».',
-          'Divoox no pone vehículos ni conductores: los pones tú. Sirve igual con camiones, carros o motos (en moto, sobres y cajas pequeñas). Cada vehículo tiene su capacidad y el panel te avisa si una ruta no cabe.',
+          'Divoox no pone vehículos ni conductores: los pones tú (si te faltan en una ciudad, puedes publicar la ruta como bloque abierto para los Motodrivers de Divoox). Sirve igual con camiones, carros o motos (en moto, sobres y cajas pequeñas). Cada vehículo tiene su capacidad y el panel te avisa si una ruta no cabe.',
           '1. Registra tu empresa con sus datos legales reales (número fiscal de tu país, dirección fiscal, representante y teléfono) y tu primer centro de carga: el lugar donde tus conductores recogen los paquetes.',
           '2. En el inicio verás «Primeros pasos»: se marcan solos a medida que avanzas y cada uno tiene su botón.',
           '3. Invita a tus conductores en «Conductores» con su nombre y su celular o correo. Les llega un SMS o un correo con el enlace, y tú también lo ves para mandárselo por WhatsApp. Instalan Divoox Driver, entran con ese mismo celular o correo y aceptan.',
@@ -13208,7 +13208,7 @@ const en: SeccionDocs[] = [
         id: 'flex-wallet',
         titulo: 'Divoox Flex: your wallet, top-ups, commissions and receipts',
         resumen:
-          'Top up with your card, Divoox charges its commission only for delivered packages, and you see every movement with its receipt.',
+          'The Divoox Flex software is free: there are no monthly fees. Top up with your card, Divoox charges its commission only for delivered packages, and you see every movement with its receipt.',
         explicacion: [
           'Your wallet shows three figures: the available balance (what you can use), the amount reserved for routes (the commission set aside for routes already out) and the total. Everything comes from Divoox’s activity record: nothing is added or subtracted without its own line.',
           'Top up: in “Wallet”, “Top up”, pick a suggested amount (for example 10, 20, 50 or 100 dollars) or another within your country’s limits, and pay with your card on the same screen. Payments are processed by Stripe; Divoox never sees or stores your card number. The balance is added only when Stripe confirms the charge, just once even if you tap twice.',
@@ -13283,10 +13283,10 @@ const en: SeccionDocs[] = [
         titulo:
           'Get started with Divoox Flex: a step-by-step guide for your company, your drivers and your customers',
         resumen:
-          'Divoox Flex is the technology for your company to deliver its packages with its own drivers and vehicles. This guide takes you from sign-up to the first delivery, with the real screens.',
+          'Divoox Flex is the technology for your company to deliver its packages: your company runs the physical logistics (its hubs, vehicles and drivers) and Divoox provides the technology. The software is free: Divoox only charges for each delivered package. This guide takes you from sign-up to the first delivery, with the real screens.',
         explicacion: [
           'Who uses what: your company works in the Divoox Flex web dashboard (it also opens in the Divoox app, under Delivery → “Logistics block”). Your drivers use the Divoox Driver app, under “My route (packages)”. Recipients don’t need to install anything: they get alerts with a link to follow the package; if they want, they use the Divoox app under “My packages”.',
-          'Divoox doesn’t provide vehicles or drivers: you do. It works the same with trucks, cars or motorcycles (by motorcycle, envelopes and small boxes). Each vehicle has its capacity and the dashboard warns you if a route won’t fit.',
+          'Divoox doesn’t provide vehicles or drivers: you do (if you’re short in a city, you can post the route as an open block for Divoox Motodrivers). It works the same with trucks, cars or motorcycles (by motorcycle, envelopes and small boxes). Each vehicle has its capacity and the dashboard warns you if a route won’t fit.',
           '1. Register your company with its real legal details (your country’s tax ID, registered address, legal representative and phone) and your first loading hub: the place where your drivers pick up the packages.',
           '2. On the home screen you’ll see “Getting started”: steps check off on their own as you go, and each one has its button.',
           '3. Invite your drivers in “Drivers” with their name and phone or email. They get a text or email with the link, and you see it too so you can send it by WhatsApp. They install Divoox Driver, sign in with that same phone or email and accept.',
