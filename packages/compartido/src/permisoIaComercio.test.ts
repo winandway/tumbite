@@ -75,6 +75,11 @@ describe('C-PERMISO-IA-COMERCIO: el aviso antes de leer la foto', () => {
       const s = readFileSync(join(RAIZ, f), 'utf8');
       expect({ f, fila: s.includes('<FilaPermisoIaFoto') }).toEqual({ f, fila: true });
     }
+    // En el panel la fila y la ventana viven en la misma pantalla: la fila se vuelve a leer con cada
+    // respuesta guardada (hallazgo del dueño del módulo web, 22 dic).
+    expect(readFileSync(join(RAIZ, 'apps/panel/src/panel/Productos.tsx'), 'utf8')).toContain(
+      '<FilaPermisoIaFoto key={ia.version}',
+    );
   });
 
   it('cada lectura vuelve a preguntar al servidor: un «sí» quitado no queda guardado en la pantalla', () => {
