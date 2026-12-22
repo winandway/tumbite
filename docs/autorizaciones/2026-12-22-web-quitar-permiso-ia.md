@@ -22,3 +22,10 @@ Es texto. Lo peor que puede pasar es una frase mal escrita en la política en lo
 ## Cómo se vuelve atrás
 
 Se revierte el cambio de legales.ts y su prueba y se publica por el tren. Tarda minutos. Si se revierte también el botón de quitar, hay que revertir los dos juntos para que la política no diga algo falso.
+
+## Respuesta del dueño
+
+Contesta: revisor-calidad
+Qué gana: la política de privacidad, en español e inglés, dice dónde se quita el permiso de leer fotos con inteligencia artificial, y ese botón existe de verdad en «Más» de Merchant y en «Productos» del panel, también justo después de dar el «sí».
+Qué puede romper: en la web cambia solo una frase de la política (pruebas del sitio en verde); fuera del módulo, el panel y Merchant preguntan el permiso al servidor antes de cada lectura, y si esa consulta falla se vuelve a preguntar en vez de mandar la foto.
+¿Puede esperar a la 1.0?: No, porque Apple 5.1.1(ii) pide una forma fácil de retirar el consentimiento y la ventana del permiso ya promete que se puede cambiar de opinión.
