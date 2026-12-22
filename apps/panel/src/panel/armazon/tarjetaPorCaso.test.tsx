@@ -251,18 +251,29 @@ const SIN_CIUDAD: Record<string, string> = {
     'decisiones del equipo sobre límites y montos generales: no son de una ciudad',
   'ExcepcionesConciliacion.tsx':
     'la conciliación es de toda la plataforma por día, no de una ciudad',
-  'flex/RecargaLocal.tsx': 'las empresas de Flex se registran por país, no por ciudad',
+  'RecargasLocalesAdmin.tsx': 'las empresas de Flex se registran por país, no por ciudad',
 };
 
 describe('C-TARJETA-POR-CASO: barrido de todo el panel', () => {
   const RAIZ = join(__dirname, '..', '..');
-  const archivos = [...fuentes(join(RAIZ, 'panel')), ...fuentes(join(RAIZ, 'agente'))];
+  // C-DOMINIO-DIVISIONES: el panel de empresas de Divoox Flex vive aparte; sus pantallas se nombran
+  // «panel/flex/…» como cuando vivían aquí, para que las exenciones sigan diciendo lo mismo.
+  const FLEX = join(RAIZ, '..', '..', 'flex', 'src', 'pantallas');
+  const archivos = [
+    ...fuentes(join(RAIZ, 'panel')),
+    ...fuentes(join(RAIZ, 'agente')),
+    ...fuentes(FLEX),
+  ];
+  const relPanel = (f: string) =>
+    f.startsWith(FLEX)
+      ? `panel/flex/${f.slice(FLEX.length + 1)}`
+      : (f.split('/panel/src/')[1] ?? f);
   const DECISION = /\{t\.(aprobar|rechazar|acreditar|aceptar|firmar)\b/;
 
   it('toda pantalla con botones de decisión usa TarjetaCaso, o está exenta con su motivo', () => {
     const sueltas: string[] = [];
     for (const f of archivos) {
-      const rel = f.split('/panel/src/')[1] ?? f;
+      const rel = relPanel(f);
       const texto = readFileSync(f, 'utf8');
       if (!DECISION.test(texto)) continue;
       if (/TarjetaCaso/.test(texto)) continue;
@@ -279,7 +290,7 @@ describe('C-TARJETA-POR-CASO: barrido de todo el panel', () => {
       const texto = readFileSync(f, 'utf8');
       if (!/<TarjetaCaso/.test(texto)) continue;
       if (/\{t\.(aprobar|rechazar|acreditar|aceptar|firmar)\}/.test(texto))
-        sinNombre.push(f.split('/panel/src/')[1] ?? f);
+        sinNombre.push(relPanel(f));
     }
     expect(sinNombre).toEqual([]);
   });
@@ -287,7 +298,7 @@ describe('C-TARJETA-POR-CASO: barrido de todo el panel', () => {
   it('cada tarjeta de caso dice su ciudad (ciudad=), o la lista está en SIN_CIUDAD con su motivo', () => {
     const sinCiudad: string[] = [];
     for (const f of archivos) {
-      const rel = (f.split('/panel/src/')[1] ?? f).replace(/^panel\//, '');
+      const rel = relPanel(f).replace(/^panel\//, '');
       if (rel === 'panel/armazon/Piezas.tsx' || rel.startsWith('armazon/')) continue;
       const texto = readFileSync(f, 'utf8');
       if (!/<TarjetaCaso/.test(texto)) continue;
@@ -301,7 +312,8 @@ describe('C-TARJETA-POR-CASO: barrido de todo el panel', () => {
   it('las exenciones siguen existiendo (si un archivo desaparece, se quita de la lista)', () => {
     const RAIZ_PANEL = join(RAIZ, 'panel');
     for (const rel of [...Object.keys(EXENTAS), ...Object.keys(SIN_CIUDAD)]) {
-      expect(() => statSync(join(RAIZ_PANEL, rel))).not.toThrow();
+      const ruta = rel.startsWith('flex/') ? join(FLEX, rel.slice(5)) : join(RAIZ_PANEL, rel);
+      expect(() => statSync(ruta)).not.toThrow();
     }
   });
 });

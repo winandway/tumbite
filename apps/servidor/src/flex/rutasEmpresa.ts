@@ -190,7 +190,7 @@ async function comprobarCapacidad(
 }
 
 /** Paquetes que la ruta llevaría al salir del borrador (los del centro en sus paradas). */
-async function paquetesDelBorrador(db: D1Database, rutaId: string) {
+export async function paquetesDelBorrador(db: D1Database, rutaId: string) {
   const f = await db
     .prepare(
       `SELECT COUNT(*) AS n FROM ruta_paradas rp JOIN paquetes p ON p.envio_id = rp.envio_id
@@ -202,7 +202,7 @@ async function paquetesDelBorrador(db: D1Database, rutaId: string) {
 }
 
 /** Lo que tiene que estar bien ANTES de que la ruta salga del borrador. */
-async function rutaLista(db: D1Database, r: FilaRuta) {
+export async function rutaLista(db: D1Database, r: FilaRuta) {
   const f = await db
     .prepare(
       `SELECT
@@ -252,7 +252,7 @@ async function rutaLista(db: D1Database, r: FilaRuta) {
 }
 
 /** Sentencias que reservan los paquetes de la ruta (un paquete no puede estar en dos rutas activas). */
-function reservarPaquetes(db: D1Database, r: FilaRuta, clave: string): D1PreparedStatement {
+export function reservarPaquetes(db: D1Database, r: FilaRuta, clave: string): D1PreparedStatement {
   return db
     .prepare(
       `INSERT INTO ruta_paquetes (ruta_id, paquete_id, parada_id, empresa_id)

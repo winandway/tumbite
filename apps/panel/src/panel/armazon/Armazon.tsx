@@ -8,7 +8,14 @@ import {
   Search,
   X,
 } from 'lucide-react';
-import { type Idioma, MARCA, type Usuario } from '@tumbite/compartido';
+import {
+  IDIOMAS_FLEX,
+  type IdiomaFlex,
+  MARCA,
+  type Usuario,
+  enIdiomaFlex,
+  idiomaBase,
+} from '@tumbite/compartido';
 import { Enlace } from '../../Enlace';
 import { SelectorIdioma } from '../../SelectorIdioma';
 import { cantidadExacta } from './contador';
@@ -34,9 +41,16 @@ export type { AvisoCampana, CampanaArmazon } from './Campana';
 
 type Sesion = {
   usuario: Usuario | null;
-  idioma: Idioma;
-  cambiar: (i: Idioma) => void;
+  /** C-FLEX-IDIOMA-CHINO: el panel de empresas de Divoox Flex también puede ir en chino ('zh'). */
+  idioma: IdiomaFlex;
+  /**
+   * Firma de método a propósito: el panel general entrega un `cambiar` de dos idiomas, y su selector
+   * solo ofrece esos dos; el de Flex recibe los tres.
+   */
+  cambiar(i: IdiomaFlex): void;
   salir: () => void;
+  /** C-FLEX-IDIOMA-CHINO: solo el panel de empresas lo enciende, para ofrecer el chino en la cabecera. */
+  conChino?: boolean;
 };
 
 /** Quien arma la página (PanelApp) deja aquí la sesión; el armazón la usa donde se dibuje. */
@@ -86,6 +100,26 @@ const T = {
     pendienteUrgente: (n: number, u: number) =>
       `${n} pending · ${u <= 1 ? '1 is past its limit (over 24 h or an emergency)' : `${u} are past their limit (over 24 h or an emergency)`}`,
   },
+  // C-FLEX-IDIOMA-CHINO: solo el panel de empresas de Divoox Flex llega en chino.
+  zh: {
+    menu: '控制台',
+    abrir: '打开菜单',
+    cerrar: '关闭菜单',
+    buscar: '在控制台中搜索',
+    buscarCorto: '搜索功能模块…',
+    sinResultados: '未找到该功能模块。',
+    salir: '退出登录',
+    cuenta: '我的账户',
+    configuracion: '账户设置',
+    flex: 'Divoox Flex（企业物流）',
+    flexNombre: 'Divoox Flex',
+    flexLema: '企业包裹物流服务',
+    inicioSitio: '前往 Divoox 首页',
+    ayuda: '团队帮助',
+    pendiente: (n: number) => `${n} 项待处理`,
+    pendienteUrgente: (n: number, u: number) =>
+      `${n} 项待处理 · ${u} 项已超时（超过 24 小时或属紧急情况）`,
+  },
 };
 
 const sinAcentos = (s: string) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
@@ -112,8 +146,8 @@ function useCerrarFuera(abierto: boolean, cerrar: () => void) {
 }
 
 /** Buscador de la cabecera: encuentra cualquier sección del menú por su nombre. */
-function Buscador({ grupos, idioma }: { grupos: GrupoMenu[]; idioma: Idioma }) {
-  const t = idioma === 'en' ? T.en : T.es;
+function Buscador({ grupos, idioma }: { grupos: GrupoMenu[]; idioma: IdiomaFlex }) {
+  const t = enIdiomaFlex(T, idioma);
   const [texto, setTexto] = useState('');
   const [abierto, setAbierto] = useState(false);
   const id = useId();
@@ -204,7 +238,7 @@ function Buscador({ grupos, idioma }: { grupos: GrupoMenu[]; idioma: Idioma }) {
 }
 
 function Cuenta({ sesion, logistica }: { sesion: Sesion; logistica: boolean }) {
-  const t = sesion.idioma === 'en' ? T.en : T.es;
+  const t = enIdiomaFlex(T, sesion.idioma);
   const [abierto, setAbierto] = useState(false);
   const caja = useCerrarFuera(abierto, () => setAbierto(false));
   const { usuario } = sesion;
@@ -298,7 +332,7 @@ export function Armazon({
 }) {
   const sesion = useContext(SesionArmazon);
   const { idioma } = sesion;
-  const t = idioma === 'en' ? T.en : T.es;
+  const t = enIdiomaFlex(T, idioma);
   // C-AVISOS-MENU: el rojo dice por qué (cuántas pasaron su límite); el verde, cuántas esperan.
   const textoPendiente = (p: NonNullable<ItemMenu['pendiente']>) =>
     p.tono === 'urgente'
@@ -390,7 +424,9 @@ export function Armazon({
                       title={textoPendiente(i.pendiente)}
                     >
                       <span className="pd-item-punto" aria-hidden="true" />
-                      <span aria-hidden="true">{cantidadExacta(i.pendiente.cantidad, idioma)}</span>
+                      <span aria-hidden="true">
+                        {cantidadExacta(i.pendiente.cantidad, idiomaBase(idioma))}
+                      </span>
                     </span>
                   ) : null}
                 </Enlace>
@@ -450,7 +486,15 @@ export function Armazon({
             ) : null}
             {accesos}
             <Campana campana={campana ?? { avisos: [] }} idioma={idioma} />
-            <SelectorIdioma idioma={idioma} cambiar={sesion.cambiar} />
+            {sesion.conChino ? (
+              <SelectorIdioma
+                idioma={idioma}
+                cambiar={(i) => sesion.cambiar(i)}
+                opciones={IDIOMAS_FLEX}
+              />
+            ) : (
+              <SelectorIdioma idioma={idiomaBase(idioma)} cambiar={(i) => sesion.cambiar(i)} />
+            )}
             <Cuenta sesion={sesion} logistica={logistica} />
             {logistica && sesion.usuario ? (
               <button

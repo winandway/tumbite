@@ -58,6 +58,8 @@ function aRevisar(): string[] {
  */
 const DONDE_SE_NOMBRA_LA_CUENTA = [
   'apps/panel/src/panel',
+  // C-DOMINIO-DIVISIONES: el panel de empresas de Divoox Flex vive aparte.
+  'apps/flex/src',
   'apps/restaurante/src',
   'packages/movil/src',
   'packages/compartido/src/appDeCuenta.ts',

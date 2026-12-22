@@ -33,7 +33,7 @@ describe('registro único de empresa Flex', () => {
   });
   it('la web y la app usan la misma pieza', () => {
     const raiz = join(__dirname, '..', '..', '..');
-    const web = readFileSync(join(raiz, 'apps/panel/src/panel/flex/PanelEmpresa.tsx'), 'utf8');
+    const web = readFileSync(join(raiz, 'apps/flex/src/pantallas/PanelEmpresa.tsx'), 'utf8');
     const app = readFileSync(join(raiz, 'apps/cliente/src/app/business.tsx'), 'utf8');
     for (const f of [web, app]) {
       expect(f).toContain('faltaEnRegistro(');

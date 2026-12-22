@@ -4,6 +4,7 @@ import type { Env } from '../env';
 import { type Variables, base } from '../sesion';
 import { ErrorDatos, leerCuerpo } from '../validar';
 import { validarBloque } from './rutasComun';
+import { envioEnTrasladoSql } from './manifiestos';
 import {
   actorDeEmpresa,
   conIdempotencia,
@@ -227,13 +228,21 @@ async function enviosDeLaEmpresa(db: D1Database, empresaId: string, ids: string[
     throw new ErrorDatos('Hay envíos repetidos en la ruta.', 'envioIds', 409);
   const { results } = await db
     .prepare(
-      `SELECT id, entrega_tipo FROM envios WHERE empresa_id = ? AND id IN (${unicos.map(() => '?').join(',')})`,
+      `SELECT id, entrega_tipo, ${envioEnTrasladoSql('envios.id')} AS en_traslado
+         FROM envios WHERE empresa_id = ? AND id IN (${unicos.map(() => '?').join(',')})`,
     )
     .bind(empresaId, ...unicos)
-    .all<{ id: string; entrega_tipo: string | null }>();
+    .all<{ id: string; entrega_tipo: string | null; en_traslado: number }>();
   if (results.length !== unicos.length)
     throw new ErrorDatos('Alguno de esos envíos no existe en tu empresa.', 'envioIds', 404);
   // C-FLEX-RETIRO: lo que se retira en un punto no sale en una ruta a domicilio.
+  // C-FLEX-TRONCAL: lo que va en un camión entre centros no sale a ruta hasta que se recibe.
+  if (results.some((r) => r.en_traslado))
+    throw new ErrorDatos(
+      'Hay envíos en traslado entre centros: salen a ruta cuando se reciban en el centro de llegada.',
+      'envioIds',
+      409,
+    );
   if (results.some((r) => r.entrega_tipo === 'punto'))
     throw new ErrorDatos(
       'Hay envíos que se retiran en un punto: no van en una ruta a domicilio.',

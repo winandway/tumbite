@@ -104,27 +104,35 @@ export function telefonoParaMostrar(
   return r.ok ? r.telefono.internacional : String(texto ?? '');
 }
 
-const MENSAJES = new Map<MotivoTelefono, { es: string; en: string }>(
+// C-FLEX-IDIOMA-CHINO: `zh`, para el panel de empresas de Divoox Flex.
+const MENSAJES = new Map<MotivoTelefono, { es: string; en: string; zh: string }>(
   Object.entries({
-    vacio: { es: 'Escribe tu número de celular.', en: 'Enter your mobile number.' },
+    vacio: {
+      es: 'Escribe tu número de celular.',
+      en: 'Enter your mobile number.',
+      zh: '请输入手机号码。',
+    },
     sin_pais: {
       es: 'Escribe el número con el código de tu país (por ejemplo, +58).',
       en: 'Enter the number with your country code (for example, +1).',
+      zh: '请输入带国家/地区代码的号码（例如 +86）。',
     },
     invalido: {
       es: 'Ese número no existe en ese país. Revisa los dígitos y el código del país.',
       en: 'That number doesn’t exist in that country. Check the digits and the country code.',
+      zh: '该号码在所选国家/地区不存在，请检查号码和国家/地区代码。',
     },
     no_es_celular: {
       es: 'Ese número es de un teléfono fijo. Escribe un celular: ahí te llegan los avisos.',
       en: 'That’s a landline. Enter a mobile number: that’s where your alerts arrive.',
+      zh: '这是固定电话号码。请输入手机号码，通知将发送到该号码。',
     },
-  }) as [MotivoTelefono, { es: string; en: string }][],
+  }) as [MotivoTelefono, { es: string; en: string; zh: string }][],
 );
 
-export function mensajeTelefono(motivo: MotivoTelefono, idioma: 'es' | 'en' = 'es'): string {
+export function mensajeTelefono(motivo: MotivoTelefono, idioma: 'es' | 'en' | 'zh' = 'es'): string {
   const m = MENSAJES.get(motivo);
-  return idioma === 'en' ? (m?.en ?? '') : (m?.es ?? '');
+  return idioma === 'zh' ? (m?.zh ?? '') : idioma === 'en' ? (m?.en ?? '') : (m?.es ?? '');
 }
 
 /**

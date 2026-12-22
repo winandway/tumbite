@@ -19,6 +19,7 @@ import { fichaConductor } from './fichaConductor';
 import { registrarConductor } from './registrarConductor';
 import { whatsappFalta } from './whatsappFalta';
 import { versionesApps } from './versionesApps';
+import { flexEmpresas } from './flexEmpresas';
 import { anunciosInternosAyuda } from './anunciosInternos';
 import { copiaBaseAyuda } from './copiaBase';
 import { avisosConductores } from './avisosConductores';
@@ -4543,6 +4544,8 @@ function secciones(idioma: IdiomaAyuda): SeccionAyuda[] {
         de(fichaConductor),
         // C-ALTA-EQUIPO: el equipo registra al conductor desde el panel (prueba piloto).
         de(registrarConductor),
+        // C-FLEX-ALTA-POR-EQUIPO: crear la cuenta Flex de una empresa y entregársela a su dueño.
+        de(flexEmpresas),
         // C-POSTULACION-GERENTE: las postulaciones de Gerente de Zona.
         de(postulacionesGerente),
         // C-EN-VIVO-ZONA y C-PILOTO-TABLERO: el tablero en vivo y la prueba piloto.

@@ -1,4 +1,5 @@
 import type { Idioma } from './idiomas';
+import type { IdiomaFlex } from './idiomasFlex';
 
 /**
  * Nombre de cada país en los dos idiomas (C-DISPONIBLE-MUNDO, todos los países). Una sola lista
@@ -38,10 +39,22 @@ export const NOMBRES_PAIS: Record<string, Record<Idioma, string>> = {
 
 const POR_CODIGO = new Map(Object.entries(NOMBRES_PAIS));
 
-export function nombrePais(codigo: string, idioma: Idioma): string {
+export function nombrePais(codigo: string, idioma: IdiomaFlex): string {
   const c = codigo.trim().toUpperCase();
   const nombre = POR_CODIGO.get(c);
+  // C-FLEX-IDIOMA-CHINO: en chino, el nombre oficial que da el navegador (Intl), y si no, el inglés.
+  if (idioma === 'zh') return nombreEnChino(c) ?? nombre?.en ?? c;
   return nombre ? (idioma === 'en' ? nombre.en : nombre.es) : c;
+}
+
+function nombreEnChino(codigo: string): string | null {
+  try {
+    const n = new Intl.DisplayNames(['zh-CN'], { type: 'region' }).of(codigo);
+    return n && n !== codigo ? n : null;
+  } catch {
+    // Un código que no es de país (o un navegador sin Intl.DisplayNames): se usa el inglés.
+    return null;
+  }
 }
 
 /** Lo que responde «/datos/disponibilidad»: dónde ya funciona Divoox y qué abre pronto. */

@@ -428,6 +428,11 @@ export const TABLAS_QUE_SE_CONSERVAN: Record<string, MotivoConservar> = {
   empresa_miembros: 'empresa',
   empresas: 'empresa',
   envios: 'empresa',
+  // C-FLEX-MANIFIESTO: los manifiestos de carga y su recepción son de la empresa.
+  flex_manifiestos: 'empresa',
+  flex_bloques_abiertos: 'empresa',
+  flex_manifiesto_paquetes: 'empresa',
+  flex_manifiesto_sobrantes: 'empresa',
   flex_capacidad_vehiculo: 'empresa',
   flex_eventos: 'empresa',
   flex_incidencias: 'empresa',

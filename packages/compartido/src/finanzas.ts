@@ -87,6 +87,28 @@ const especificidad = (p: PoliticaFinanciera) =>
  * La política que rige para una operación, o null (sin política = Divoox no cobra nada; nunca se
  * inventa una tarifa). Empate: la de mayor prioridad y, después, la que empezó a regir más tarde.
  */
+/**
+ * C-FLEX-COBRO-POR-ENTREGADO (21 dic 2026, Richard): el software de Divoox Flex es GRATIS para la
+ * empresa y Divoox gana solo por cada paquete ENTREGADO. Ninguna política de la empresa en Flex cobra
+ * por ruta, por porcentaje ni por volumen del mes: solo «por paquete» (o «exenta», una promoción).
+ * El monto lo decide Richard en el panel (Finanzas → Políticas).
+ */
+export const REGLAS_FLEX_EMPRESA = [
+  'por_paquete',
+  'exenta',
+] as const satisfies readonly ReglaComision['tipo'][];
+
+/** ¿Esta regla se puede usar para este servicio y este tipo de cuenta? */
+export function reglaPermitida(
+  servicio: string,
+  tipoCuenta: string,
+  tipo: ReglaComision['tipo'],
+): boolean {
+  if (servicio === 'flex' && tipoCuenta === 'empresa')
+    return (REGLAS_FLEX_EMPRESA as readonly string[]).includes(tipo);
+  return true;
+}
+
 export function elegirPolitica(
   politicas: readonly PoliticaFinanciera[],
   c: ContextoCobro,

@@ -61,6 +61,10 @@ export default tseslint.config(
       // C-GANCHOS-CENTRALES y C-CANDADOS-UN-ARCHIVO: las herramientas DevEx leen y escriben dentro del
       // repositorio, de la carpeta común de git y de sus copias (rutas armadas por git, no del usuario).
       'scripts/devex/*.mjs',
+      // C-DOMINIO-DIVISIONES: el armado del panel de empresas copia sus públicos y el revisor lee su
+      // paquete (rutas armadas desde la carpeta de la app, no del usuario).
+      'scripts/flex/revisar-paquete*.mjs',
+      'apps/flex/vite.config.ts',
     ],
     rules: { 'security/detect-non-literal-fs-filename': 'off' },
   },

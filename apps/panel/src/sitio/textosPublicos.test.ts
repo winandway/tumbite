@@ -3,6 +3,7 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { presentacionDivoox } from '@tumbite/compartido';
 import { DOCS } from './docs/guias';
+import { DOCS_ZH } from './docs/guiasFlexZh';
 import { TEXTOS_SITIO } from './textos';
 import comoFunciona from './ComoFunciona.tsx?raw';
 import flex from './Flex.tsx?raw';
@@ -22,13 +23,19 @@ const sinComentarios = (fuente: string) =>
     .filter((l) => !/^\s*(\/\/|\*|\/\*|\{\/\*)/.test(l))
     .join('\n');
 
-const docs = (['es', 'en'] as const).flatMap((i) =>
-  DOCS[i].flatMap((s) =>
-    s.guias
-      .filter((g) => !/moto/.test(g.id))
-      .map((g) => ({ id: `${i} ${s.id}/${g.id}`, texto: JSON.stringify(g) })),
+// C-FLEX-DOCS-CHINO: las guías de Flex en chino pasan por los mismos barridos.
+const docs = [
+  ...(['es', 'en'] as const).flatMap((i) =>
+    DOCS[i].flatMap((s) =>
+      s.guias
+        .filter((g) => !/moto/.test(g.id))
+        .map((g) => ({ id: `${i} ${s.id}/${g.id}`, texto: JSON.stringify(g) })),
+    ),
   ),
-);
+  ...DOCS_ZH.flatMap((s) =>
+    s.guias.map((g) => ({ id: `zh ${s.id}/${g.id}`, texto: JSON.stringify(g) })),
+  ),
+];
 
 describe('textos públicos (C-TEXTOS-PUBLICOS)', () => {
   it('ninguna página pública ni guía dice «Tumbite»', () => {
@@ -151,6 +158,8 @@ describe('textos públicos (C-TEXTOS-PUBLICOS)', () => {
       'apps/repartidor/src',
       'apps/restaurante/src',
       'apps/panel/src',
+      // C-DOMINIO-DIVISIONES: el panel de empresas de Divoox Flex vive aparte.
+      'apps/flex/src',
       'apps/servidor/src',
       'packages/compartido/src',
       'packages/movil/src',

@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import type { Idioma } from './idiomas';
+import type { IdiomaFlex } from './idiomasFlex';
 import { errorCorreo, errorTelefono, soloNumerosTelefono } from './revisarRegistro';
 import { leerTelefono, mensajeTelefono } from './pais/telefono';
 
@@ -29,7 +29,7 @@ export type TipoCasilla =
   | 'direccion';
 
 export type OpcionesCasilla = {
-  idioma?: Idioma;
+  idioma?: IdiomaFlex;
   /** País (ISO de dos letras) para el celular, el documento y la placa. */
   pais?: string | null;
   /** Vacío es error. Sin esto, una casilla vacía está bien (la regla de «obligatorio» es aparte). */
@@ -95,16 +95,48 @@ const EN: typeof ES = {
   direccionCorreo: 'That looks like an email. Enter an address.',
 };
 
-export const textosCasillas = (idioma: Idioma = 'es') => (idioma === 'en' ? EN : ES);
+/** C-FLEX-IDIOMA-CHINO: los mismos avisos en chino, para el panel de empresas de Divoox Flex. */
+const ZH: typeof ES = {
+  nombreVacio: '请输入姓名。',
+  nombreArroba: '请按证件上的姓名填写，不要包含数字或 @。',
+  nombreNumeros: '请按证件上的姓名填写，不要包含数字或 @。',
+  nombreSimbolos: '姓名只能包含字母、空格、撇号（’）和连字符（-）。',
+  nombreCorto: '姓名至少需要 2 个字母。',
+  nombreLargo: '姓名过长：最多 60 个字母。',
+  nombreSinApellido: '请填写名字和姓氏，中间用空格隔开。',
+  celularVacio: '请输入手机号码。',
+  documentoVacio: '请输入证件号码。',
+  documentoVE: '请输入以 V 或 E 开头的身份证号，例如 V-12345678。',
+  documentoCO: '请输入身份证号：仅限数字，6 至 10 位。',
+  documentoPE: '请输入 DNI：8 位数字。',
+  documentoOtro: '证件号码只能包含字母和数字，4 至 20 位。',
+  placaVacia: '请输入车牌号。',
+  placaSimbolos: '车牌号只能包含字母和数字，不能有符号。',
+  placaVE: '请检查车牌号：委内瑞拉车牌为 5 至 8 位字母和数字（例如 AB1C23D）。',
+  placaUS: '请检查车牌号：字母和数字，最多 8 位。',
+  placaOtro: '请检查车牌号：字母和数字，2 至 10 位。',
+  anioVacio: '请输入车辆年份。',
+  anioFormato: '年份为 4 位数字，例如 2018。',
+  anioRango: (max: number) => `年份范围为 1990 至 ${max}。`,
+  montoVacio: '请输入金额。',
+  montoFormato: '金额只能包含数字，最多两位小数（例如 12.50）。',
+  direccionVacia: '请输入地址。',
+  direccionCorta: '请输入完整地址：街道、门牌号或参考地标。',
+  direccionCorreo: '这看起来像是邮箱地址，请输入实际地址。',
+};
+
+export const textosCasillas = (idioma: IdiomaFlex = 'es') =>
+  idioma === 'zh' ? ZH : idioma === 'en' ? EN : ES;
 
 /**
  * El servidor valida en español (sus esquemas no saben el idioma de quien escribe). Si la app pide
  * inglés, el aviso de una casilla se dice en inglés: se busca el mismo aviso en la otra lengua.
  */
-export function avisoCasillaEnIdioma(mensaje: string, idioma: Idioma): string {
-  if (idioma !== 'en') return mensaje;
+export function avisoCasillaEnIdioma(mensaje: string, idioma: IdiomaFlex): string {
+  if (idioma === 'es') return mensaje;
+  const otro = idioma === 'zh' ? ZH : EN;
   for (const [clave, valor] of Object.entries(ES)) {
-    const en = new Map(Object.entries(EN)).get(clave);
+    const en = new Map(Object.entries(otro)).get(clave);
     if (typeof valor === 'string' && valor === mensaje && typeof en === 'string') return en;
     if (typeof valor === 'function' && typeof en === 'function') {
       const m = /(\d{4})\.$/.exec(mensaje);
@@ -112,7 +144,8 @@ export function avisoCasillaEnIdioma(mensaje: string, idioma: Idioma): string {
         return (en as (n: number) => string)(Number(m[1]));
     }
   }
-  if (mensaje === 'El celular lleva solo números.') return 'Use numbers only.';
+  if (mensaje === 'El celular lleva solo números.')
+    return idioma === 'zh' ? '手机号码只能包含数字。' : 'Use numbers only.';
   return mensaje;
 }
 
@@ -146,7 +179,7 @@ export const nombrePropio = (texto: string) =>
  */
 export function errorNombre(
   texto: string,
-  idioma: Idioma = 'es',
+  idioma: IdiomaFlex = 'es',
   completo = false,
   obligatorio = true,
 ): string | null {
@@ -184,7 +217,7 @@ export function documentoParaGuardar(texto: string, pais?: string | null): strin
 
 export function errorDocumento(
   texto: string,
-  idioma: Idioma = 'es',
+  idioma: IdiomaFlex = 'es',
   pais?: string | null,
   obligatorio = true,
 ): string | null {
@@ -208,7 +241,7 @@ export const placaLimpia = (texto: string) => texto.toUpperCase().replace(/[\s-]
 
 export function errorPlaca(
   texto: string,
-  idioma: Idioma = 'es',
+  idioma: IdiomaFlex = 'es',
   pais?: string | null,
   obligatorio = true,
 ): string | null {
@@ -232,7 +265,7 @@ export function errorPlaca(
 
 export function errorAnioVehiculo(
   texto: string | number | null | undefined,
-  idioma: Idioma = 'es',
+  idioma: IdiomaFlex = 'es',
   obligatorio = true,
   hoy: Date = new Date(),
 ): string | null {
@@ -258,7 +291,7 @@ function esMonto(s: string): boolean {
 
 export function errorMonto(
   texto: string,
-  idioma: Idioma = 'es',
+  idioma: IdiomaFlex = 'es',
   obligatorio = true,
 ): string | null {
   const t = textosCasillas(idioma);
@@ -279,7 +312,7 @@ export function montoACentavos(texto: string): number | null {
 
 export function errorDireccion(
   texto: string,
-  idioma: Idioma = 'es',
+  idioma: IdiomaFlex = 'es',
   obligatorio = true,
 ): string | null {
   const t = textosCasillas(idioma);
@@ -441,30 +474,30 @@ const conRegla = (regla: (v: string) => string | null) =>
   });
 
 /** Nombre de persona (una o más palabras), limpio de espacios de más. */
-export const zNombre = (idioma: Idioma = 'es') =>
+export const zNombre = (idioma: IdiomaFlex = 'es') =>
   conRegla((v) => errorNombre(v, idioma)).transform(nombreLimpio);
 
 /** Nombre de persona que puede ir vacío (quien recibe, cuando no se pidió). */
-export const zNombreOpcional = (idioma: Idioma = 'es') =>
+export const zNombreOpcional = (idioma: IdiomaFlex = 'es') =>
   conRegla((v) => errorNombre(v, idioma, false, false)).transform(nombreLimpio);
 
 /** Nombre Y apellido («Nombre y apellido»). */
-export const zNombreCompleto = (idioma: Idioma = 'es') =>
+export const zNombreCompleto = (idioma: IdiomaFlex = 'es') =>
   conRegla((v) => errorNombre(v, idioma, true)).transform(nombreLimpio);
 
 /** Placa: letras y números, en mayúsculas, sin símbolos; vacía se permite (se pide aparte). */
-export const zPlaca = (pais?: string | null, idioma: Idioma = 'es') =>
+export const zPlaca = (pais?: string | null, idioma: IdiomaFlex = 'es') =>
   conRegla((v) => errorPlaca(v, idioma, pais, false)).transform(placaLimpia);
 
 /** Año del vehículo: 4 dígitos, de 1990 al año que viene. */
-export const zAnioVehiculo = (idioma: Idioma = 'es') =>
+export const zAnioVehiculo = (idioma: IdiomaFlex = 'es') =>
   z.number().superRefine((n, ctx) => {
     const m = errorAnioVehiculo(n, idioma);
     if (m) ctx.addIssue({ code: 'custom', message: m });
   });
 
 /** El año como lo mandan los formularios viejos: número, texto o vacío (vacío = sin año). */
-export const zAnioVehiculoOVacio = (idioma: Idioma = 'es') =>
+export const zAnioVehiculoOVacio = (idioma: IdiomaFlex = 'es') =>
   z
     .union([z.literal(''), z.number(), z.string()])
     .superRefine((v, ctx) => {
@@ -475,29 +508,33 @@ export const zAnioVehiculoOVacio = (idioma: Idioma = 'es') =>
     .transform((v): number | '' => (v === '' ? '' : Number(v)));
 
 /** Documento de identidad con el formato del país, guardado como se escribe allí. */
-export const zDocumento = (pais?: string | null, idioma: Idioma = 'es') =>
+export const zDocumento = (pais?: string | null, idioma: IdiomaFlex = 'es') =>
   conRegla((v) => errorDocumento(v, idioma, pais)).transform((v) => documentoParaGuardar(v, pais));
 
 /** Dirección escrita a mano: texto libre, pero no vacío ni basura. */
-export const zDireccion = (idioma: Idioma = 'es') =>
+export const zDireccion = (idioma: IdiomaFlex = 'es') =>
   conRegla((v) => errorDireccion(v, idioma)).transform((v) => v.trim().replace(/\s+/g, ' '));
 
 /** Celular: solo dígitos y el «+» inicial, válido en su país (libphonenumber). */
 export function errorCelularServidor(
   texto: string,
   pais?: string | null,
-  idioma: Idioma = 'es',
+  idioma: IdiomaFlex = 'es',
 ): string | null {
   const limpio = texto.trim();
   if (!limpio) return null;
   // Letras o símbolos raros: nunca se «limpian» en silencio en el servidor.
   if (/[^\d+\s().-]/.test(limpio) || /\+/.test(limpio.slice(1)))
-    return idioma === 'en' ? 'Use numbers only.' : 'El celular lleva solo números.';
+    return idioma === 'zh'
+      ? '手机号码只能包含数字。'
+      : idioma === 'en'
+        ? 'Use numbers only.'
+        : 'El celular lleva solo números.';
   if (!pais && !limpio.startsWith('+')) return null;
   const r = leerTelefono(limpio, pais, { soloCelular: true });
   return r.ok || r.motivo === 'sin_pais' ? null : mensajeTelefono(r.motivo, idioma);
 }
 
 /** El esquema del celular para el servidor (vacío se permite: la obligación va aparte). */
-export const zCelular = (idioma: Idioma = 'es') =>
+export const zCelular = (idioma: IdiomaFlex = 'es') =>
   conRegla((v) => errorCelularServidor(v, null, idioma));

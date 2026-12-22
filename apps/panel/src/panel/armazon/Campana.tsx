@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Bell } from 'lucide-react';
-import type { Idioma } from '@tumbite/compartido';
+import { type IdiomaFlex, enIdiomaFlex, idiomaBase, localeFlex } from '@tumbite/compartido';
 import { cantidadExacta } from './contador';
 import { Enlace } from '../../Enlace';
 import { pedir } from '../api';
@@ -53,19 +53,28 @@ const T = {
     resuelto: 'Resolved',
     nuevo: 'New',
   },
+  // C-FLEX-IDIOMA-CHINO: la campana del panel de empresas de Divoox Flex.
+  zh: {
+    avisos: '通知',
+    sinLeer: (n: number) => `通知：${n} 条未读`,
+    vacio: '暂无通知。',
+    resuelto: '已处理',
+    nuevo: '新',
+  },
 };
 
 /** «hace 5 min», «hace 2 h», «hace 3 días» (o la fecha, si es más vieja). */
-export function haceCuanto(en: string, idioma: Idioma, ahora = Date.now()) {
+export function haceCuanto(en: string, idioma: IdiomaFlex, ahora = Date.now()) {
   const ms = Date.parse(`${en.replace(' ', 'T')}Z`);
   if (Number.isNaN(ms)) return '';
   const seg = Math.max(0, Math.round((ahora - ms) / 1000));
-  const rtf = new Intl.RelativeTimeFormat(idioma === 'en' ? 'en-US' : 'es-US', { numeric: 'auto' });
+  const region = idioma === 'zh' ? localeFlex(idioma) : idioma === 'en' ? 'en-US' : 'es-US';
+  const rtf = new Intl.RelativeTimeFormat(region, { numeric: 'auto' });
   if (seg < 60) return rtf.format(0, 'second');
   if (seg < 3600) return rtf.format(-Math.round(seg / 60), 'minute');
   if (seg < 86_400) return rtf.format(-Math.round(seg / 3600), 'hour');
   if (seg < 7 * 86_400) return rtf.format(-Math.round(seg / 86_400), 'day');
-  return new Date(ms).toLocaleDateString(idioma === 'en' ? 'en-US' : 'es-US', {
+  return new Date(ms).toLocaleDateString(region, {
     month: 'short',
     day: 'numeric',
   });
@@ -83,8 +92,8 @@ export function guardarVisto(campana: string, hasta: string) {
   );
 }
 
-export function Campana({ campana, idioma }: { campana: CampanaArmazon; idioma: Idioma }) {
-  const t = idioma === 'en' ? T.en : T.es;
+export function Campana({ campana, idioma }: { campana: CampanaArmazon; idioma: IdiomaFlex }) {
+  const t = enIdiomaFlex(T, idioma);
   const [abierto, setAbierto] = useState(false);
   // Lo que ya vio en esta pantalla (mientras llega la próxima lectura del servidor).
   const [vistoLocal, setVistoLocal] = useState('');
@@ -145,7 +154,7 @@ export function Campana({ campana, idioma }: { campana: CampanaArmazon; idioma: 
         <Bell size={20} aria-hidden="true" />
         {sinLeer > 0 ? (
           <span className="pd-campana-numero" aria-hidden="true">
-            {cantidadExacta(sinLeer, idioma)}
+            {cantidadExacta(sinLeer, idiomaBase(idioma))}
           </span>
         ) : null}
       </button>
@@ -154,7 +163,7 @@ export function Campana({ campana, idioma }: { campana: CampanaArmazon; idioma: 
           <p className="pd-flotante-titulo">
             {t.avisos}
             {/* C-AYUDA-AQUI: solo existe en el superadmin (los demás paneles no tienen ayuda interna). */}
-            <AyudaAqui guia="bell-and-menu-numbers" idioma={idioma} />
+            <AyudaAqui guia="bell-and-menu-numbers" idioma={idiomaBase(idioma)} />
           </p>
           {avisos.length === 0 ? (
             <p className="pd-flotante-vacio">{t.vacio}</p>

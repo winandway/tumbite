@@ -15,6 +15,8 @@ describe('C-SIN-DATOS-REALES', () => {
       'apps/repartidor/src',
       'apps/restaurante/src',
       'apps/panel/src',
+      // C-DOMINIO-DIVISIONES: el panel de empresas de Divoox Flex vive aparte.
+      'apps/flex/src',
       'packages/movil/src',
       'packages/compartido/src',
     ];

@@ -311,6 +311,8 @@ describe('C-SEGURO-UNICO: ningún texto pide ni explica el «seguro del pasajero
     'apps/repartidor/src',
     'apps/cliente/src',
     'apps/panel/src',
+    // C-DOMINIO-DIVISIONES: el panel de empresas de Divoox Flex vive aparte.
+    'apps/flex/src',
     'apps/servidor/src',
     'packages/compartido/src',
     'packages/movil/src',
