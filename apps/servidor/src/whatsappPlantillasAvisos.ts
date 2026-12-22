@@ -122,6 +122,9 @@ export const AVISO = {
   trabadaConectate: 'divoox_driver_trabada_conectate',
   trabadaSinConexion: 'divoox_driver_trabada_sin_conexion',
   trabadaViaje: 'divoox_driver_trabada_viaje',
+  // C-PLAZO-AVISA-LO-QUE-FALTA (22 dic 2026): el plazo de los papeles del vehículo, por WhatsApp además de la app.
+  papelesPlazo: 'divoox_driver_papeles_plazo',
+  papelesVencido: 'divoox_driver_papeles_vencido',
   // C-RESPUESTA-FUERA-DE-VENTANA (13 dic 2026): la respuesta del equipo cuando la persona escribió por
   // WhatsApp hace más de 24 horas (Meta no deja mandar texto libre fuera de esa ventana).
   respuestaSoporte: 'divoox_respuesta_soporte',
@@ -777,6 +780,34 @@ const PARES: readonly Par[] = [
     {
       cuerpo:
         'Hi {{1}}, this is the Divoox team. Your account has a trip that has been open for several hours, and while it stays open you won’t get other trips. If you already finished it, close it in Divoox Driver. If it didn’t happen, reply to this message and we’ll close it.',
+      ejemplos: ['Maria'],
+    },
+  ),
+  par(
+    AVISO.papelesPlazo,
+    'conductor',
+    {
+      cuerpo:
+        'Hola {{1}}, te escribe el equipo de Divoox. Te quedan {{2}} día(s) para subir los papeles de tu vehículo en Divoox Driver: abre «Tus papeles» y sube el registro y el seguro. Pasado ese plazo tu cuenta deja de recibir viajes. Si necesitas ayuda, responde este mensaje.',
+      ejemplos: ['María', '5'],
+    },
+    {
+      cuerpo:
+        'Hi {{1}}, this is the Divoox team. You have {{2}} day(s) left to upload your vehicle documents in Divoox Driver: open “Your documents” and upload the registration and the insurance. After that your account stops receiving trips. If you need help, reply to this message.',
+      ejemplos: ['Maria', '5'],
+    },
+  ),
+  par(
+    AVISO.papelesVencido,
+    'conductor',
+    {
+      cuerpo:
+        'Hola {{1}}, te escribe el equipo de Divoox. Terminó tu plazo para subir los papeles de tu vehículo y tu cuenta no recibe viajes por ahora. Abre Divoox Driver, entra en «Tus papeles» y sube el registro y el seguro: los revisamos enseguida y vuelves a trabajar. Si necesitas ayuda, responde este mensaje.',
+      ejemplos: ['María'],
+    },
+    {
+      cuerpo:
+        'Hi {{1}}, this is the Divoox team. Your deadline to upload your vehicle documents ended and your account is not receiving trips for now. Open Divoox Driver, go to “Your documents” and upload the registration and the insurance: we review them right away and you are back to work. If you need help, reply to this message.',
       ejemplos: ['Maria'],
     },
   ),

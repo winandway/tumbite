@@ -57,6 +57,9 @@ describe('C-VIAJE-SIN-SENAL en Driver', () => {
 
   it('C-ESPERA-CON-TOPE: pasada la espera gratis, el conductor puede soltar el viaje que no empieza', () => {
     expect(viaje).toContain('testID="viaje-soltar-esperando"');
-    expect(viaje).toContain("paso('liberar', { motivo: 'conductor_suelta_esperando' })");
+    // C-VIAJE-MAPA-COMPLETO (20 dic 2026): soltar pide el motivo y se confirma deslizando.
+    expect(viaje).toContain("setSoltando({ base: 'conductor_suelta_esperando', motivo: null })");
+    expect(viaje).toContain('const motivo = `${soltando.base}:${soltando.motivo}`;');
+    expect(viaje).toContain("void paso('liberar', { motivo });");
   });
 });

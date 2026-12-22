@@ -1,6 +1,12 @@
 import { useEffect, useState } from 'react';
 import { Linking, Share, View } from 'react-native';
-import { type Api, ErrorApi, type Idioma, enIdioma } from '@tumbite/compartido';
+import {
+  type Api,
+  ErrorApi,
+  type Idioma,
+  enIdioma,
+  textoDistanciaCorta,
+} from '@tumbite/compartido';
 import { Boton, C, CodigoQR, Text } from '@tumbite/movil';
 
 /**
@@ -18,8 +24,8 @@ const T = {
     dicta: 'Dicta este número',
     escanea: 'O que escanee este QR con la cámara',
     reglas: 'Cómo funciona',
-    regla1: (m: number) =>
-      `Tienes que estar conectado y a ${m} metros o menos del punto de recogida.`,
+    regla1: (cuanto: string) =>
+      `Tienes que estar conectado y a ${cuanto} o menos del punto de recogida.`,
     regla2: 'Si no lo aceptas a tiempo, el viaje pasa al conductor más cercano.',
     regla3: 'Cobra solo el precio que marca Divoox: es el mismo de siempre.',
     regla4: 'Quedas como su conductor de confianza para sus próximos viajes.',
@@ -38,8 +44,7 @@ const T = {
     dicta: 'Tell them this number',
     escanea: 'Or have them scan this QR with their camera',
     reglas: 'How it works',
-    regla1: (m: number) =>
-      `You must be online and within ${Math.round(m * 3.28084)} feet of the pickup point.`,
+    regla1: (cuanto: string) => `You must be online and within ${cuanto} of the pickup point.`,
     regla2: 'If you don’t accept in time, the ride goes to the nearest driver.',
     regla3: 'Charge only the price Divoox shows: it’s the usual price.',
     regla4: 'You become their trusted driver for their next rides.',
@@ -76,9 +81,12 @@ export function MiCodigoPasajeros({
   api,
   idioma,
   datosFijos,
+  pais = null,
 }: {
   api: Api;
   idioma: Idioma;
+  /** C-OFERTA-EN-MILLAS: el país de la zona del conductor decide pies o metros. */
+  pais?: string | null;
   /** Para pruebas y capturas. */
   datosFijos?: CodigoPasajeros;
 }) {
@@ -144,7 +152,12 @@ export function MiCodigoPasajeros({
       )}
       <View style={tarjeta} testID="mi-codigo-reglas">
         <Text style={{ fontWeight: '800', color: C.secundario }}>{t.reglas}</Text>
-        {[t.regla1(datos.metros), t.regla2, t.regla3, t.regla4].map((r) => (
+        {[
+          t.regla1(textoDistanciaCorta(datos.metros, idioma, pais)),
+          t.regla2,
+          t.regla3,
+          t.regla4,
+        ].map((r) => (
           <Text key={r} style={{ color: C.secundario }}>
             • {r}
           </Text>

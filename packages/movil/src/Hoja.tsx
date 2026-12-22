@@ -1,6 +1,14 @@
-import { Component, type ReactNode } from 'react';
-import { Modal as ModalNativo, type ModalProps } from 'react-native';
+import { Component, useContext, type ReactNode } from 'react';
+import {
+  Modal as ModalNativo,
+  Platform,
+  View,
+  type ColorValue,
+  type ModalProps,
+} from 'react-native';
+import { SafeAreaInsetsContext } from 'react-native-safe-area-context';
 import { PantallaConFallo, appDivooxActual } from './PantallaConFallo';
+import { MargenRealAbajo } from './SobreLosBotones';
 
 /**
  * C-NUNCA-EN-BLANCO (16 nov 2026, iPhone de Richard: guardar una dirección dejó la app en blanco y
@@ -42,15 +50,82 @@ export class AtrapaFallos extends Component<
   }
 }
 
-export function Modal({ children, onRequestClose, testID, ...props }: ModalProps) {
+/**
+ * C-BOTONES-SOBRE-LA-BARRA (21 dic 2026, Android de Richard con barra de tres botones) — todos los
+ * países, Android. Con Expo 57 / React Native 0.86 (edge-to-edge obligatorio, targetSdk 36) la
+ * ventana se dibuja DEBAJO de la barra de navegación del sistema: «Ahora no» de la hoja de batería y
+ * «No, sigo al destino» quedaban tapados por los tres botones. Aquí, en la pieza única, se arregla
+ * para toda ventana presente o futura:
+ * - En Android, lo de adentro termina justo encima de la barra (relleno abajo = margen del sistema).
+ * - La franja de la barra se pinta de `colorBarra` (blanco si no se dice otro): el color del borde de
+ *   abajo de la ventana (negro en cámaras y fotos a pantalla completa, el color del fondo oscuro en
+ *   los avisos centrados). Así nunca se ve una franja que desentone ni la app de atrás.
+ * - Dentro de la ventana el margen de abajo vale cero, para que nadie lo sume dos veces. El
+ *   `SafeAreaView` nativo de adentro se mide a sí mismo: como ya termina encima de la barra, da cero.
+ *   Quien lea el margen FUERA de la ventana (en el componente que la abre) usa `margenAbajoEnHoja`.
+ * - En iPhone no cambia nada.
+ */
+function RellenoBarra({ colorBarra, children }: { colorBarra: ColorValue; children: ReactNode }) {
+  const margenes = useContext(SafeAreaInsetsContext);
+  // Dentro de la app el margen de abajo llega en CERO (SobreLosBotones ya lo descontó de las
+  // pantallas); la ventana es otra ventana del sistema y necesita el alto de verdad.
+  const real = useContext(MargenRealAbajo);
+  if (Platform.OS !== 'android') return <>{children}</>;
+  const abajo = real ?? margenes?.bottom ?? 0;
   return (
-    <ModalNativo {...props} testID={testID} onRequestClose={onRequestClose}>
-      <AtrapaFallos
-        pantalla={`hoja ${testID ?? ''}`.trim()}
-        volver={() => onRequestClose?.(undefined as never)}
+    <View style={{ flex: 1, paddingBottom: abajo }}>
+      <SafeAreaInsetsContext.Provider
+        value={margenes ? { ...margenes, bottom: 0 } : { top: 0, right: 0, left: 0, bottom: 0 }}
       >
         {children}
-      </AtrapaFallos>
+      </SafeAreaInsetsContext.Provider>
+      {abajo > 0 ? (
+        <View
+          pointerEvents="none"
+          style={{
+            position: 'absolute',
+            left: 0,
+            right: 0,
+            bottom: 0,
+            height: abajo,
+            backgroundColor: colorBarra,
+          }}
+        />
+      ) : null}
+    </View>
+  );
+}
+
+/**
+ * El margen de abajo que va DENTRO de una ventana cuando se leyó fuera de ella (con
+ * `useSafeAreaInsets()` en el componente que abre la ventana): en Android la Hoja ya lo rellenó.
+ */
+export function margenAbajoEnHoja(abajo: number): number {
+  return Platform.OS === 'android' ? 0 : abajo;
+}
+
+export type PropsHoja = ModalProps & {
+  /** Color de la franja de la barra del sistema en Android: el del borde de abajo de la ventana. */
+  colorBarra?: ColorValue;
+};
+
+export function Modal({
+  children,
+  onRequestClose,
+  testID,
+  colorBarra = '#FFFFFF',
+  ...props
+}: PropsHoja) {
+  return (
+    <ModalNativo {...props} testID={testID} onRequestClose={onRequestClose}>
+      <RellenoBarra colorBarra={colorBarra}>
+        <AtrapaFallos
+          pantalla={`hoja ${testID ?? ''}`.trim()}
+          volver={() => onRequestClose?.(undefined as never)}
+        >
+          {children}
+        </AtrapaFallos>
+      </RellenoBarra>
     </ModalNativo>
   );
 }

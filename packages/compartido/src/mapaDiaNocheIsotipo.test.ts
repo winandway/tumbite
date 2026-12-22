@@ -39,6 +39,7 @@ describe('día y noche en todos los mapas', () => {
       'apps/repartidor/src/flex/MapaRuta.tsx',
       'apps/repartidor/src/grandes/MapaEquipo.tsx',
       'apps/repartidor/src/piezas/Mapa.tsx',
+      'apps/repartidor/src/piezas/MapaViaje.tsx',
     ]);
     for (const [r, t] of nativos) {
       expect(t, r).toContain('usePropsMapaDivoox(');
@@ -78,7 +79,7 @@ describe('día y noche en todos los mapas', () => {
 
   it('el ajuste de tres posiciones está en la cuenta del cliente y del conductor, y en la web', () => {
     expect(leer('apps/cliente/src/app/account.tsx')).toContain('<AjusteMapa />');
-    expect(leer('apps/repartidor/src/Inicio.tsx')).toContain('<AjusteMapa />');
+    expect(leer('apps/repartidor/src/Inicio.tsx')).toContain('<AjusteMapa manejo />');
     expect(leer('apps/panel/src/sitio/ElegirPunto.tsx')).toContain('conAjuste');
     expect(leer('apps/panel/src/panel/EditorArea.tsx')).toContain('<AjusteTemaMapaWeb');
     const ajuste = leer('packages/movil/src/mapaDivoox.tsx');

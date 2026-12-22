@@ -11,6 +11,7 @@ import {
   tableroAvisos,
 } from './avisosWhatsapp';
 import { guardarEstadoPlantilla } from './whatsappFalta';
+import { recordarPlazos } from './plazoPapeles';
 import { AVISO, plantillaAviso } from './whatsappPlantillasAvisos';
 
 /**
@@ -86,6 +87,44 @@ const pedido = (usuarioId: string, evento = 'pedido:prueba-1') => ({
   evento,
   zonaId: CCS.id,
   valores: () => ['Ana', 'Pizzería Ejemplo', '20'],
+});
+
+// C-PLAZO-AVISA-LO-QUE-FALTA (22 dic 2026, Gerencia): el plazo de papeles avisaba solo por la app y el correo;
+// un conductor que no abre la app nunca se enteraba. Ahora, a 5 días, a 1 día y al vencer, también por WhatsApp.
+describe('C-PLAZO-AVISA-LO-QUE-FALTA · el plazo de papeles también avisa por WhatsApp', () => {
+  it('a 5 días y al vencer sale con su plantilla, una vez por hito; a 15 días no (solo app y correo)', async () => {
+    const { e, m, enviados, permiso, aprobar, env } = await escenario();
+    const rep = await m.cuenta('repartidor', 'Luis Conductor');
+    await permiso(rep.id, '+584121112244');
+    await aprobar(AVISO.papelesPlazo);
+    await aprobar(AVISO.papelesVencido);
+    expect(e.cliente.id).toBeTruthy();
+    await m.DB.prepare(
+      `INSERT INTO plazo_papeles (conductor_id, pais, empieza_en, vence_en, estado, origen)
+       VALUES (?, 'VE', datetime('now', '-25 days'), datetime('now', '+15 days', '-1 hour'), 'en_plazo', 'registro')
+       ON CONFLICT(conductor_id) DO UPDATE SET vence_en = excluded.vence_en, estado = 'en_plazo', ultimo_aviso = NULL`,
+    )
+      .bind(rep.id)
+      .run();
+    const poner = (cuando: string) =>
+      m.DB.prepare('UPDATE plazo_papeles SET vence_en = datetime(?, ?) WHERE conductor_id = ?')
+        .bind('now', cuando, rep.id)
+        .run();
+    const vuelta = () => recordarPlazos(env, m.DB, async () => 'falta');
+    expect((await vuelta()).avisados).toBe(1);
+    expect(enviados).toHaveLength(0);
+    await poner('+4 days');
+    expect((await vuelta()).avisados).toBe(1);
+    expect(enviados.map((x) => x.plantilla)).toEqual(['divoox_driver_papeles_plazo']);
+    expect((await vuelta()).avisados).toBe(0);
+    expect(enviados).toHaveLength(1);
+    await poner('-1 hour');
+    expect((await vuelta()).vencidos).toBe(1);
+    expect(enviados.map((x) => x.plantilla)).toEqual([
+      'divoox_driver_papeles_plazo',
+      'divoox_driver_papeles_vencido',
+    ]);
+  });
 });
 
 describe('C-WHATSAPP-PEDIDOS · la pieza que manda cada aviso', () => {

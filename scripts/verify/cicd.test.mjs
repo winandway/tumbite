@@ -1,4 +1,4 @@
-import { spawnSync } from 'node:child_process';
+import { execFileSync, spawnSync } from 'node:child_process';
 import {
   chmodSync,
   existsSync,
@@ -289,11 +289,10 @@ describe('C-SECRETOS-EN-LO-QUE-SUBE: el verify pedido por la cola revisa secreto
     compuerta.indexOf('\n  pruebas:'),
   );
 
-  it('con un empuje sigue la acción de siempre; pedido a mano, gitleaks sobre lo que trae frente a main', () => {
-    expect(secretos).toContain("if: ${{ github.event_name != 'workflow_dispatch' }}");
-    expect(secretos).toContain('uses: gitleaks/gitleaks-action@');
-    expect(secretos).toContain("if: ${{ github.event_name == 'workflow_dispatch' }}");
-    expect(secretos).toContain('--log-opts="origin/main..${{ github.sha }}"');
+  it('revisa solo lo que trae la versión, nunca la historia entera', () => {
+    expect(secretos).toContain('RANGO="$(bash scripts/verify/rango-secretos.sh)"');
+    expect(secretos).toContain('--log-opts="${RANGO}"');
+    expect(secretos).not.toMatch(/gitleaks git[^\n]*--log-opts="--all/);
   });
 
   it('el gitleaks que se baja va fijado por versión y por suma, y el paso no se puede saltar', () => {
@@ -301,6 +300,48 @@ describe('C-SECRETOS-EN-LO-QUE-SUBE: el verify pedido por la cola revisa secreto
     expect(secretos).toContain('sha256sum -c -');
     expect(secretos).not.toContain('continue-on-error');
     expect(secretos).not.toContain('|| true');
+  });
+});
+
+describe('C-SECRETOS-SIN-LICENCIA: los secretos nunca dependen de una licencia ni del cupo de la API', () => {
+  const compuerta = leer('.github/workflows/compuerta.yml');
+  const secretos = compuerta.slice(
+    compuerta.indexOf('\n  secretos:'),
+    compuerta.indexOf('\n  pruebas:'),
+  );
+  const rango = (env, repo) =>
+    execFileSync('bash', [fileURLToPath(new URL('./rango-secretos.sh', import.meta.url))], {
+      cwd: repo,
+      env: { ...process.env, ...env },
+      encoding: 'utf8',
+    }).trim();
+
+  it('ni gitleaks-action ni licencia: el binario libre en todo evento, con un solo paso', () => {
+    expect(secretos).not.toMatch(/uses: gitleaks\//);
+    expect(secretos).not.toContain('GITLEAKS_LICENSE');
+    expect(secretos).not.toMatch(/if: \$\{\{ github\.event_name/);
+    expect(secretos.match(/\/tmp\/gitleaks git /g)).toHaveLength(1);
+    expect(compuerta).not.toMatch(/gitleaks\/gitleaks-action@/);
+  });
+
+  it('una rama revisa lo que trae frente a main; main, lo que trae el empuje', () => {
+    const repo = mkdtempSync(join(tmpdir(), 'rango-secretos-'));
+    const git = (...a) => execFileSync('git', a, { cwd: repo, encoding: 'utf8' }).trim();
+    git('init', '-q');
+    git('-c', 'user.email=a@b', '-c', 'user.name=a', 'commit', '-q', '--allow-empty', '-m', 'uno');
+    const uno = git('rev-parse', 'HEAD');
+    git('-c', 'user.email=a@b', '-c', 'user.name=a', 'commit', '-q', '--allow-empty', '-m', 'dos');
+    const dos = git('rev-parse', 'HEAD');
+    expect(rango({ RAMA: 'fase-algo', VERSION: dos, ANTES: uno }, repo)).toBe(
+      `origin/main..${dos}`,
+    );
+    expect(rango({ RAMA: 'main', VERSION: dos, ANTES: uno }, repo)).toBe(`${uno}..${dos}`);
+    // Rama nueva o empuje forzado: el «antes» no existe aquí; se revisa el último commit.
+    const ceros = '0'.repeat(40);
+    expect(rango({ RAMA: 'main', VERSION: dos, ANTES: ceros }, repo)).toBe(`${dos}~1..${dos}`);
+    expect(rango({ RAMA: 'main', VERSION: dos, ANTES: 'f'.repeat(40) }, repo)).toBe(
+      `${dos}~1..${dos}`,
+    );
   });
 });
 

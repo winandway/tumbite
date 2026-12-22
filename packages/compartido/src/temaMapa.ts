@@ -29,6 +29,8 @@ export const TEXTOS_TEMA_MAPA = {
     titulo: 'Colores del mapa',
     ayuda:
       'En automático, el mapa va claro como la app, aunque tu dispositivo esté en modo oscuro. Elige «Oscuro» si lo prefieres de noche.',
+    ayudaManejo:
+      'En automático, el mapa de manejo se oscurece solo de noche, según la hora del lugar. Elige «Claro» u «Oscuro» si prefieres uno fijo.',
     auto: 'Automático',
     claro: 'Claro',
     oscuro: 'Oscuro',
@@ -37,6 +39,8 @@ export const TEXTOS_TEMA_MAPA = {
     titulo: 'Map colors',
     ayuda:
       'On automatic, the map stays light like the app, even if your device is in dark mode. Choose “Dark” if you prefer it at night.',
+    ayudaManejo:
+      'On automatic, the driving map turns dark at night, based on local time. Choose “Light” or “Dark” to keep one.',
     auto: 'Automatic',
     claro: 'Light',
     oscuro: 'Dark',
@@ -109,6 +113,22 @@ export function temaMapa(d: {
   // clara se ve roto. Solo el interruptor propio de la app («Oscuro» en «Colores del mapa»).
   if (d.ajuste === 'oscuro') return 'noche';
   return 'dia';
+}
+
+/**
+ * C-MAPA-COMO-GOOGLE (22 dic 2026, Richard tras manejar de noche en Novi con el mapa claro): los mapas
+ * de MANEJO de Driver (esperando carreras y en el viaje) se oscurecen solos de noche, por el sol del
+ * lugar, como el modo `AUTO` del Navigation SDK de Google y el modo noche de Google Maps al navegar.
+ * Los demás mapas siguen claros (C-MAPA-SIEMPRE-CLARO). «Claro» y «Oscuro» del ajuste mandan igual.
+ */
+export function temaMapaManejo(d: {
+  ajuste: AjusteTemaMapa;
+  ahora: Date;
+  punto?: Punto | null;
+}): TemaMapa {
+  if (d.ajuste === 'oscuro') return 'noche';
+  if (d.ajuste === 'claro') return 'dia';
+  return esDeNoche(d.ahora, d.punto) ? 'noche' : 'dia';
 }
 
 const esAjuste = (v: unknown): v is AjusteTemaMapa =>
@@ -225,6 +245,35 @@ export function useTemaMapa(punto?: Punto | null, sistemaOscuro?: boolean | null
         ahora: new Date(),
         punto: lat != null && lng != null ? { lat, lng } : null,
         sistemaOscuro: sistemaOscuro === undefined ? sistemaOscuroNavegador() : sistemaOscuro,
+      }),
+    () => 'dia' as const,
+  );
+}
+
+/** Cada cuánto el mapa de manejo vuelve a mirar si ya anocheció o amaneció. */
+export const MS_REVISAR_NOCHE = 60_000;
+
+/**
+ * C-MAPA-COMO-GOOGLE: el tema del mapa de manejo, vivo: cambia al anochecer y al amanecer (se revisa
+ * cada minuto) y cuando la persona cambia el ajuste.
+ */
+export function useTemaMapaManejo(punto?: Punto | null): TemaMapa {
+  const lat = punto?.lat;
+  const lng = punto?.lng;
+  return useSyncExternalStore(
+    (f) => {
+      const quitar = alPoderCambiarTema(f);
+      const reloj = setInterval(f, MS_REVISAR_NOCHE);
+      return () => {
+        quitar();
+        clearInterval(reloj);
+      };
+    },
+    () =>
+      temaMapaManejo({
+        ajuste: ajusteTemaMapa(),
+        ahora: new Date(),
+        punto: lat != null && lng != null ? { lat, lng } : null,
       }),
     () => 'dia' as const,
   );

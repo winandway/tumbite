@@ -1,6 +1,12 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Pressable, View } from 'react-native';
-import { ErrorApi, enIdioma, formatearMonto, textoVehiculoCarga } from '@tumbite/compartido';
+import {
+  ErrorApi,
+  enIdioma,
+  formatearMonto,
+  textoDistancia,
+  textoVehiculoCarga,
+} from '@tumbite/compartido';
 import { Boton, C, e, useSesion, Text } from '@tumbite/movil';
 import { type SaldoEnRevision, textoSaldoEnRevision } from '../billetera/saldoEnRevision';
 import { CancelacionesConductor } from './CancelacionesConductor';
@@ -69,7 +75,6 @@ const T = {
       plin: 'Plin',
     } as Record<string, string>,
     propina: 'Propina',
-    km: (m: number) => `${(m / 1000).toFixed(1)} km`,
     min: (s: number) => `${Math.max(1, Math.round(s / 60))} min`,
   },
   en: {
@@ -104,14 +109,14 @@ const T = {
       plin: 'Plin',
     } as Record<string, string>,
     propina: 'Tip',
-    km: (m: number) => `${(m / 1609.34).toFixed(1)} mi`,
     min: (s: number) => `${Math.max(1, Math.round(s / 60))} min`,
   },
 };
 
 const de = (m: Record<string, string>, k: string) => new Map(Object.entries(m)).get(k) ?? k;
 
-export function MisViajesConductor() {
+/** C-OFERTA-EN-MILLAS: `pais` es el de la zona del conductor; decide millas o kilómetros. */
+export function MisViajesConductor({ pais = null }: { pais?: string | null }) {
   const { api, idioma } = useSesion();
   const t = enIdioma(T, idioma);
   const [filas, setFilas] = useState<Fila[] | null>(null);
@@ -211,7 +216,9 @@ export function MisViajesConductor() {
               <View style={{ marginTop: 6 }}>
                 <Text style={{ color: C.secundario }}>{abierto.recibo.origen}</Text>
                 <Text style={{ color: '#666B73' }}>
-                  {abierto.recibo.distanciaM ? t.km(abierto.recibo.distanciaM) : ''}
+                  {abierto.recibo.distanciaM
+                    ? textoDistancia(abierto.recibo.distanciaM / 1000, idioma, pais)
+                    : ''}
                   {abierto.recibo.duracionS != null ? ` · ${t.min(abierto.recibo.duracionS)}` : ''}
                   {abierto.recibo.propina > 0
                     ? ` · ${t.propina}: ${formatearMonto(abierto.recibo.propina, abierto.recibo.moneda ?? 'USD', idioma)}`

@@ -223,6 +223,56 @@ export type TemaMapa = 'dia' | 'noche';
 export const estiloMapaDe = (tema: TemaMapa): ReglaEstiloMapa[] =>
   tema === 'noche' ? ESTILO_MAPA_NOCHE : ESTILO_MAPA_DIA;
 
+/**
+ * C-MAPA-GOOGLE-AL-MANEJAR (Richard, 21 dic 2026; todos los países): el estilo de los mapas de manejo
+ * de Driver (esperando carreras y en el viaje). Sus palabras, con su Android en la mano: «yo sigo sin
+ * ver el mapa en 3D… usted tiene seleccionado un mapa plano». El estilo de siempre apaga edificios y
+ * locales; al manejar hacen falta para ubicarse.
+ * - De día: ninguna regla. Es el mapa de Google como viene, con edificios en relieve y locales.
+ * - De noche: la noche de Divoox (Google no trae mapa oscuro sin estilo), sin las reglas que apagan
+ *   los locales y sus íconos, y con sus nombres en un gris que se lee sobre el fondo oscuro.
+ * No toca el estilo de la web ni el de los demás mapas de las apps.
+ */
+export const estiloMapaManejoDe = (tema: TemaMapa): ReglaEstiloMapa[] =>
+  tema === 'noche'
+    ? [
+        ...ESTILO_MAPA_NOCHE.filter(
+          (r) =>
+            !r.stylers.some((s) => s.visibility === 'off') ||
+            !(
+              r.featureType?.startsWith('poi') ||
+              (!r.featureType && r.elementType === 'labels.icon')
+            ),
+        ),
+        {
+          featureType: 'poi',
+          elementType: 'labels.text.fill',
+          stylers: [{ color: PALETA_MAPA_NOCHE.textoFuerte }],
+        },
+        ...VIAS_DE_NOCHE_AL_MANEJAR,
+      ]
+    : [];
+
+/**
+ * C-MAPA-COMO-GOOGLE (22 dic 2026, Richard en Novi: «marca una sola raya negra… ¿por qué no marca las
+ * 4 vías?»). De noche, al manejar, cada nivel de vía con su tono (autopista más clara que la avenida,
+ * y la avenida más que la calle), con su borde oscuro y sus nombres legibles: se ve el ancho de cada
+ * calle como en el modo noche de Google Maps. Grises neutros (sin colores de marca en el mapa base).
+ */
+export const VIAS_DE_NOCHE_AL_MANEJAR: ReglaEstiloMapa[] = [
+  { featureType: 'road.local', elementType: 'geometry.fill', stylers: [{ color: '#3A3D44' }] },
+  { featureType: 'road.arterial', elementType: 'geometry.fill', stylers: [{ color: '#575B65' }] },
+  { featureType: 'road.highway', elementType: 'geometry.fill', stylers: [{ color: '#767B86' }] },
+  { featureType: 'road', elementType: 'geometry.stroke', stylers: [{ color: '#101113' }] },
+  { featureType: 'road', elementType: 'labels.text.fill', stylers: [{ color: '#B4B8C0' }] },
+  { featureType: 'road', elementType: 'labels.text.stroke', stylers: [{ color: '#141416' }] },
+  {
+    featureType: 'landscape.man_made',
+    elementType: 'geometry',
+    stylers: [{ color: '#202227' }],
+  },
+];
+
 /** El color de fondo mientras el mapa carga (el de la tierra del tema). */
 export const fondoMapaDe = (tema: TemaMapa): string =>
   (tema === 'noche' ? PALETA_MAPA_NOCHE : PALETA_MAPA_DIA).tierra;

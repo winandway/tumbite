@@ -328,3 +328,49 @@ export function planPodaAvisos(
 export function avisoYaBorrado(estado, codigo) {
   return estado === 404 || codigo === 'resource_missing';
 }
+
+/**
+ * C-VISTAS-PREVIAS-CERRADAS (22 dic 2026, Gerencia): la cuenta de Cloudflare admite 500 Workers y cada
+ * rama abre el suyo (divoox-preview-<rama>). vista-previa-cerrar solo corre cuando alguien BORRA la
+ * rama, y los trenes fusionan sin borrar: el 22 dic había 500 de 500 (477 vistas previas, 403 de ramas
+ * ya enteras en main) y ninguna vista previa nueva podía abrir. La poda (cada 3 horas y en cada subida
+ * a main) cierra el Worker y las bases de toda vista previa cuya rama ya no existe o ya está entera en
+ * main. Nunca un Worker que no empiece por divoox-preview-.
+ */
+export const TOPE_WORKERS = 500;
+/** Con menos lugares libres que esto, la poda queda en ROJO (la alarma). */
+export const MARGEN_WORKERS = 50;
+/** Cierres por vuelta de la poda: cada uno tarda unos segundos; lo que sobre va en la vuelta siguiente. */
+export const CIERRES_POR_VUELTA = 40;
+
+/**
+ * Qué Workers de vista previa se cierran. Rama borrada: se cierra ya. Rama entera en main: solo si el
+ * Worker lleva más de QUIETA_S sin publicarse (una rama recién creada todavía no tiene cambios propios).
+ * Rama abierta, fecha desconocida o un Worker que no es de vista previa: nunca. Los más viejos primero.
+ */
+export function planCierreVistas(
+  workers,
+  {
+    vivas,
+    existentes,
+    ahora = Date.now(),
+    tope = TOPE_WORKERS,
+    margen = MARGEN_WORKERS,
+    maximo = CIERRES_POR_VUELTA,
+  },
+) {
+  const abiertas = new Set(vivas);
+  const conRama = new Set(existentes);
+  const fecha = (w) => Date.parse(w.modified_on ?? '');
+  const candidatas = workers
+    .filter((w) => typeof w.id === 'string' && w.id.startsWith(PREFIJO) && w.id !== ALMACEN)
+    .filter((w) => {
+      if (abiertas.has(w.id)) return false;
+      if (!conRama.has(w.id)) return true;
+      return fecha(w) < ahora - QUIETA_S * 1000;
+    })
+    .sort((a, b) => (fecha(a) || 0) - (fecha(b) || 0));
+  const cerrar = candidatas.slice(0, maximo).map((w) => w.id);
+  const libres = tope - workers.length + cerrar.length;
+  return { cerrar, pendientes: candidatas.length - cerrar.length, libres, alarma: libres < margen };
+}

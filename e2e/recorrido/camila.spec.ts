@@ -7,6 +7,7 @@ import { devices, expect, test } from './fixtures';
 import { sqlLocal } from './sqlLocal';
 import { DOCS_PUBLICOS } from '../../apps/servidor/src/camila/docsPublicos';
 import { videoDeGuia } from '../../packages/compartido/src/videosPublicados';
+import { irAPestanaDriver } from './deslizar';
 
 /**
  * C-CHAT-WEB-SIN-MURO (23 nov 2026): el chat de la web NO tiene muro: la casilla está desde el principio
@@ -196,7 +197,7 @@ for (const idioma of ['es', 'en'] as const) {
     const pr = await ctxRep.newPage();
     await pr.goto('/driver');
     // C-REDISENO-DRIVER: lo del menú de arriba está en la pestaña «Cuenta».
-    await pr.getByTestId('pestana-cuenta').click({ timeout: 60_000 });
+    await irAPestanaDriver(pr, 'cuenta');
     await pr.getByText(C.textos.ayuda, { exact: true }).click();
     await expect(pr.getByTestId('ayuda-driver')).toBeVisible({ timeout: 30_000 });
     if (CAPTURAS) await pr.screenshot({ path: join(CARPETA, `camila-driver-ayuda-${idioma}.png`) });

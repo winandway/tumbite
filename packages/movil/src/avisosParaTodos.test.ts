@@ -186,7 +186,7 @@ describe('C-AVISOS-PARA-TODOS: candados en el código', () => {
   });
   it('las piezas usan el Modal de la casa y nunca dicen «asistente virtual»', () => {
     const piezas = leer('packages/movil/src/AvisosActivar.tsx');
-    expect(piezas).toContain("import { Modal } from './Hoja'");
+    expect(piezas).toMatch(/import \{ Modal(, margenAbajoEnHoja)? \} from '\.\/Hoja'/);
     expect(piezas + leer('packages/movil/src/avisosPermisoLogica.ts')).not.toMatch(
       /asistente virtual|virtual assistant/i,
     );

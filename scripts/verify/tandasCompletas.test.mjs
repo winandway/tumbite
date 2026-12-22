@@ -68,7 +68,7 @@ describe('C-VERIFY-PARALELO: tandas completas', () => {
       'npx vitest run --coverage',
       'run: npm run build',
       'run: npm run audit',
-      'gitleaks/gitleaks-action',
+      '/tmp/gitleaks git --redact',
       'run: npx playwright test',
     ])
       expect(compuerta).toContain(paso);

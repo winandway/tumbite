@@ -1,5 +1,6 @@
 import { mkdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { irAPestanaDriver } from './deslizar';
 import { rutaSuperadmin } from './rutaSuperadmin';
 import { devices, expect, test } from './fixtures';
 import { reponerRequisitos } from './requisitosDePrueba';
@@ -336,10 +337,7 @@ for (const idioma of ['es', 'en'] as const) {
       expect(regalosPagados()).toBe(0);
       // El conductor lo ve en Ganancias como «Divoox está revisando este regalo».
       await pr.goto('/driver');
-      await pr
-        .getByText(idioma === 'es' ? 'Ganancias' : 'Earnings', { exact: true })
-        .last()
-        .click();
+      await irAPestanaDriver(pr, 'ganancias');
       await pr.getByTestId('segmento-billetera').click();
       const enRevision = pr.getByTestId('regalos-en-revision');
       await expect(enRevision).toBeVisible({ timeout: 30_000 });
@@ -401,10 +399,7 @@ for (const idioma of ['es', 'en'] as const) {
       });
       expect(carga.ok(), await carga.text()).toBe(true);
       await pr.goto('/driver');
-      await pr
-        .getByText(idioma === 'es' ? 'Ganancias' : 'Earnings', { exact: true })
-        .last()
-        .click();
+      await irAPestanaDriver(pr, 'ganancias');
       await pr.getByTestId('segmento-billetera').click();
       const saldoBloque = pr.getByTestId('saldo-prepago');
       await expect(saldoBloque).toBeVisible({ timeout: 30_000 });
@@ -452,10 +447,7 @@ for (const idioma of ['es', 'en'] as const) {
         await expect(pr.getByTestId('resumen-dia')).toBeVisible({ timeout: 30_000 });
         await expect(pr.getByTestId('resumen-dia')).not.toContainText('$0.00', { timeout: 30_000 });
         await pr.screenshot({ path: join(carpetaRev, `inicio-${idioma}.png`) });
-        await pr
-          .getByText(idioma === 'es' ? 'Ganancias' : 'Earnings', { exact: true })
-          .last()
-          .click();
+        await irAPestanaDriver(pr, 'ganancias');
         await pr.getByTestId('segmento-billetera').click();
         await expect(pr.getByTestId('saldo-prepago')).toBeVisible({ timeout: 30_000 });
       }

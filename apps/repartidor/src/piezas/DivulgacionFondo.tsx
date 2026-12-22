@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { TEXTOS_DIVULGACION_FONDO } from '@tumbite/compartido';
-import { C, FUENTE, Icono, Modal, Text, useSesion } from '@tumbite/movil';
+import { C, FUENTE, Icono, Modal, Text, margenAbajoEnHoja, useSesion } from '@tumbite/movil';
 import { montarDivulgacion, type ModoDivulgacion } from '../divulgacionFondo';
 
 /**
@@ -13,7 +13,8 @@ import { montarDivulgacion, type ModoDivulgacion } from '../divulgacionFondo';
  */
 export function DivulgacionFondo() {
   const { idioma } = useSesion();
-  const abajo = useSafeAreaInsets().bottom;
+  // C-BOTONES-SOBRE-LA-BARRA: en Android la Hoja ya termina encima de la barra del sistema.
+  const abajo = margenAbajoEnHoja(useSafeAreaInsets().bottom);
   const [pedido, setPedido] = useState<{
     modo: ModoDivulgacion;
     responder: (acepto: boolean) => void;

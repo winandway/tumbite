@@ -402,6 +402,7 @@ export function LlamadaPorApp({
         </Pressable>
       </Modal>
       <Modal
+        colorBarra={C.secundario}
         visible={abierta}
         transparent={false}
         animationType="fade"

@@ -6,7 +6,9 @@ import {
   type MontoEnMano as Monto,
   enIdioma,
   formatearMonto,
+  textoDistancia,
   textoMultiplicador,
+  usaMillas,
   SERVICIO_MOTOCARRO,
 } from '@tumbite/compartido';
 import {
@@ -108,8 +110,9 @@ export type OfertaViaje = {
   paraOtro?: (TerceroOferta & { pide?: string | null }) | null;
 };
 
-const distancia = (m: number, i: Idioma) =>
-  i === 'en' ? `${((m / 1000) * 0.621371).toFixed(1)} mi` : `${(m / 1000).toFixed(1)} km`;
+// C-OFERTA-EN-MILLAS: la unidad la decide el país de la zona del conductor (C-DISTANCIA-POR-PAIS),
+// no el idioma: en Estados Unidos, millas también en español; en Venezuela, kilómetros en inglés.
+const distancia = (m: number, i: Idioma, pais: string | null) => textoDistancia(m / 1000, i, pais);
 
 /**
  * La oferta de un viaje de Moto, igual que la de Comida y que la de Uber Moto: ganancia grande,
@@ -123,9 +126,12 @@ export function OfertaViajeModal({
   alRechazar,
   alVencer,
   yo = null,
+  pais = null,
 }: {
   oferta: OfertaViaje;
   idioma: Idioma;
+  /** C-OFERTA-EN-MILLAS: el país de la zona del conductor decide millas o kilómetros. */
+  pais?: string | null;
   /** C-MAPA-VIAJE-DRIVER: dónde está el conductor, para el mapa de la oferta. */
   yo?: { lat: number; lng: number } | null;
   alAceptar: () => void;
@@ -255,6 +261,7 @@ export function OfertaViajeModal({
               oferta.viajeM,
               oferta.destino,
               idioma === 'en' ? 'en' : 'es',
+              usaMillas(pais, idioma),
             );
             return largo ? (
               <View
@@ -574,10 +581,10 @@ export function OfertaViajeModal({
       <DatosTresDriver
         datos={[
           ...(oferta.recogidaM != null
-            ? [{ valor: distancia(oferta.recogidaM, idioma), nombre: t.recogida }]
+            ? [{ valor: distancia(oferta.recogidaM, idioma, pais), nombre: t.recogida }]
             : []),
           ...(oferta.viajeM != null
-            ? [{ valor: distancia(oferta.viajeM, idioma), nombre: t.viaje }]
+            ? [{ valor: distancia(oferta.viajeM, idioma, pais), nombre: t.viaje }]
             : []),
           ...(oferta.viajeS != null
             ? [{ valor: `${Math.max(1, Math.round(oferta.viajeS / 60))}`, nombre: t.minutos }]

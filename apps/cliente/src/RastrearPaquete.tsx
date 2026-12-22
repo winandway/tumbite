@@ -167,6 +167,7 @@ export function RastrearPaquete({
         ) : null}
       </View>
       <Modal
+        colorBarra="#101010"
         presentationStyle="pageSheet"
         visible={escaneando}
         animationType="slide"

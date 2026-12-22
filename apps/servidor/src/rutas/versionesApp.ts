@@ -167,8 +167,10 @@ versionesApp.put('/admin/versiones-app', async (c) => {
  * la pantalla que no se cierra espera a que termine el viaje en curso (C-ACTUALIZAR-OBLIGATORIO).
  * En Divoox y Merchant la mínima no se toca sola: esa pantalla no sabe esperar un pedido en curso.
  * Nunca baja una versión. Lo que pone el equipo a mano sigue valiendo.
+ * Tres personas (Richard, 21 dic 2026: «tan pronto esté la aplicación disponible, ya la comiencen a
+ * descargar»). Menos de tres no: uno o dos pueden ser nuestros celulares de prueba.
  */
-export const USUARIOS_PARA_VERSION_EN_TIENDA = 5;
+export const USUARIOS_PARA_VERSION_EN_TIENDA = 3;
 export const MINIMA_SIGUE_A_LA_ULTIMA: ReadonlySet<AppConVersion> = new Set(['repartidor']);
 
 export async function subirVersionPorUso(db: D1Database) {

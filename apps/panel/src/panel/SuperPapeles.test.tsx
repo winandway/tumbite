@@ -199,6 +199,31 @@ describe('papeles del conductor en el superadmin', () => {
     );
   });
 
+  // C-CANARIO-DEL-EQUIPO (22 dic 2026): un plazo vencido o cerrado «completo» por error no tenía botón en la ficha.
+  it.each(['vencido', 'completo'])(
+    'con el plazo %s, el equipo lo puede reabrir desde la ficha; con el plazo corriendo, no',
+    async (estado) => {
+      const base = { ...VERIFICACION, plazo: { estado, venceEn: '2026-12-21 21:51:00', dias: 0 } };
+      const llamadas = servidor((_u, init) => (init?.method === 'POST' ? { ok: true } : base));
+      const { unmount } = render(<PapelesConductor id={ID} idioma="es" completa />);
+      await userEvent.click(
+        await screen.findByRole('button', { name: 'Reabrir el plazo de papeles' }),
+      );
+      await waitFor(() =>
+        expect(llamadas.some((l) => l.metodo === 'POST' && l.url.endsWith('/plazo'))).toBe(true),
+      );
+      expect(await screen.findByText(/volvió a contar/)).toBeInTheDocument();
+      unmount();
+      servidor(() => ({
+        ...VERIFICACION,
+        plazo: { estado: 'en_plazo', venceEn: '2027-01-20', dias: 30 },
+      }));
+      render(<PapelesConductor id={ID} idioma="es" completa />);
+      await screen.findByTestId('papeles-conductor');
+      expect(screen.queryByRole('button', { name: 'Reabrir el plazo de papeles' })).toBeNull();
+    },
+  );
+
   it('una respuesta que no es la de papeles no pinta una tarjeta rota', async () => {
     const llamadas = servidor(() => ({ repartidor: {} }));
     render(<PapelesConductor id={ID} idioma="es" completa />);

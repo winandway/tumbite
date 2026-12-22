@@ -9,7 +9,11 @@ import {
   useColorScheme,
 } from 'react-native';
 import { type Redibujable, crearRedibujador } from './redibujarMarcadores';
-import { type ReglaEstiloMapa, estiloMapaDe } from '@tumbite/compartido/src/estiloMapaDivoox';
+import {
+  type ReglaEstiloMapa,
+  estiloMapaDe,
+  estiloMapaManejoDe,
+} from '@tumbite/compartido/src/estiloMapaDivoox';
 import {
   AJUSTES_TEMA_MAPA,
   TEXTOS_TEMA_MAPA,
@@ -19,6 +23,7 @@ import {
   nombreAjusteTemaMapa,
   useAjusteTemaMapa,
   useTemaMapa,
+  useTemaMapaManejo,
 } from '@tumbite/compartido/src/temaMapa';
 import { almacenTelefono } from './almacen';
 import { useSesion } from './sesion';
@@ -47,14 +52,23 @@ const SOLO_EN_EL_TELEFONO: ReglaEstiloMapa[] = [
   { featureType: 'landscape.man_made', elementType: 'geometry', stylers: [{ visibility: 'off' }] },
 ];
 
-/** Las propiedades de color que se le ponen a cada `<MapView>`: `{...coloresMapa}`. */
-export function usePropsMapaDivoox(punto?: Punto | null): {
+/**
+ * Las propiedades de color que se le ponen a cada `<MapView>`: `{...coloresMapa}`.
+ *
+ * C-MAPA-GOOGLE-AL-MANEJAR (Richard, 21 dic 2026): con `manejo` (los mapas de manejo de Driver:
+ * esperando carreras y en el viaje) va el mapa de Google con edificios en relieve y locales, para que
+ * el conductor se ubique. Los demás mapas siguen con el estilo limpio de siempre.
+ */
+export function usePropsMapaDivoox(
+  punto?: Punto | null,
+  opciones?: { manejo?: boolean },
+): {
   tema: TemaMapa;
   coloresMapa: {
     customMapStyle: ReglaEstiloMapa[];
     userInterfaceStyle: 'light' | 'dark';
-    showsPointsOfInterests: false;
-    showsBuildings: false;
+    showsPointsOfInterests: boolean;
+    showsBuildings: boolean;
     showsIndoors: false;
   };
 } {
@@ -63,21 +77,33 @@ export function usePropsMapaDivoox(punto?: Punto | null): {
   useEffect(() => {
     void cargarAjusteTemaMapa(almacenTelefono);
   }, []);
-  const tema = useTemaMapa(punto, sistema === 'dark');
+  const temaApp = useTemaMapa(punto, sistema === 'dark');
+  const manejo = opciones?.manejo === true;
+  // C-MAPA-COMO-GOOGLE: los mapas de manejo se oscurecen solos de noche (por el sol del lugar).
+  const temaManejo = useTemaMapaManejo(punto);
+  const tema = manejo ? temaManejo : temaApp;
   return useMemo(
     () => ({
       tema,
-      coloresMapa: {
-        customMapStyle: [...estiloMapaDe(tema), ...SOLO_EN_EL_TELEFONO],
-        userInterfaceStyle: tema === 'noche' ? 'dark' : 'light',
-        showsPointsOfInterests: false,
-        // C-MAPA-SIEMPRE-CLARO (paquete 13): de cerca, Google levantaba los edificios en 3D y
-        // oscurecía las manzanas a un gris medio que no es de la paleta. Ni relieve ni interiores.
-        showsBuildings: false,
-        showsIndoors: false,
-      },
+      coloresMapa: manejo
+        ? {
+            customMapStyle: estiloMapaManejoDe(tema),
+            userInterfaceStyle: tema === 'noche' ? 'dark' : 'light',
+            showsPointsOfInterests: true,
+            showsBuildings: true,
+            showsIndoors: false,
+          }
+        : {
+            customMapStyle: [...estiloMapaDe(tema), ...SOLO_EN_EL_TELEFONO],
+            userInterfaceStyle: tema === 'noche' ? 'dark' : 'light',
+            showsPointsOfInterests: false,
+            // C-MAPA-SIEMPRE-CLARO (paquete 13): de cerca, Google levantaba los edificios en 3D y
+            // oscurecía las manzanas a un gris medio que no es de la paleta. Ni relieve ni interiores.
+            showsBuildings: false,
+            showsIndoors: false,
+          },
     }),
-    [tema],
+    [tema, manejo],
   );
 }
 
@@ -152,6 +178,13 @@ export function margenEncuadre(vistaPrevia: boolean, normal: Margen): Margen {
 const LADO = 44;
 /** En Android la imagen es el disco (ver abajo): un poco mayor para que el isotipo se lea igual. */
 const LADO_ANDROID = 48;
+/**
+ * C-ICONO-CHICO-AL-MANEJAR (Richard, 20 dic 2026: «está muy grande… para darle más libertad a la
+ * carretera, para que no tape lo que vaya recorriendo»): en los mapas donde el conductor maneja, la
+ * marca va más pequeña.
+ */
+export const LADO_MARCA_MANEJANDO = 30;
+const LADO_ANDROID_MANEJANDO = 32;
 
 /**
  * La marca del repartidor o conductor: el isotipo de Divoox sobre un disco blanco con borde negro,
@@ -163,12 +196,17 @@ export function MarcaIsotipo({
   fuente,
   apagado = false,
   alCargar,
+  chico = false,
 }: {
   fuente: ImageSourcePropType;
   apagado?: boolean;
+  /** C-ICONO-CHICO-AL-MANEJAR: la marca pequeña de los mapas de manejo de Driver. */
+  chico?: boolean;
   /** C-MARCADOR-ANDROID: la imagen ya cargó (el mapa vuelve a tomar la foto del marcador). */
   alCargar?: () => void;
 }) {
+  const lado = chico ? LADO_MARCA_MANEJANDO : LADO;
+  const ladoAndroid = chico ? LADO_ANDROID_MANEJANDO : LADO_ANDROID;
   if (Platform.OS === 'android')
     // C-MARCADOR-ANDROID (paquete 13): en Android la IMAGEN es el hijo directo del marcador y ella
     // misma pinta el disco (fondo blanco, borde negro, redonda). react-native-maps 1.27.2 solo engancha
@@ -181,9 +219,9 @@ export function MarcaIsotipo({
         testID="mapa-marca-isotipo"
         source={fuente}
         style={{
-          width: LADO_ANDROID,
-          height: LADO_ANDROID,
-          borderRadius: LADO_ANDROID / 2,
+          width: ladoAndroid,
+          height: ladoAndroid,
+          borderRadius: ladoAndroid / 2,
           backgroundColor: '#FFFFFF',
           borderWidth: 2,
           borderColor: '#101010',
@@ -199,9 +237,9 @@ export function MarcaIsotipo({
     <View
       testID="mapa-marca-isotipo"
       style={{
-        width: LADO,
-        height: LADO,
-        borderRadius: LADO / 2,
+        width: lado,
+        height: lado,
+        borderRadius: lado / 2,
         backgroundColor: '#FFFFFF',
         borderWidth: 2,
         borderColor: '#101010',
@@ -218,7 +256,7 @@ export function MarcaIsotipo({
     >
       <Image
         source={fuente}
-        style={{ width: 50, height: 33 }}
+        style={{ width: (50 * lado) / LADO, height: (33 * lado) / LADO }}
         resizeMode="contain"
         // C-MARCADOR-ANDROID: sin el fundido de 300 ms de Android, la foto nunca sale a medio pintar.
         fadeDuration={0}
@@ -233,7 +271,7 @@ export function MarcaIsotipo({
  * El ajuste «Colores del mapa» de la cuenta: automático, claro u oscuro. Se guarda en el teléfono y
  * lo siguen al momento todos los mapas abiertos.
  */
-export function AjusteMapa() {
+export function AjusteMapa({ manejo = false }: { manejo?: boolean } = {}) {
   const { idioma } = useSesion();
   const t = TEXTOS_TEMA_MAPA[idioma === 'es' ? 'es' : 'en'];
   const ajuste = useAjusteTemaMapa();
@@ -272,7 +310,7 @@ export function AjusteMapa() {
           );
         })}
       </View>
-      <Text style={{ color: '#666B73', fontSize: 13 }}>{t.ayuda}</Text>
+      <Text style={{ color: '#666B73', fontSize: 13 }}>{manejo ? t.ayudaManejo : t.ayuda}</Text>
     </View>
   );
 }
