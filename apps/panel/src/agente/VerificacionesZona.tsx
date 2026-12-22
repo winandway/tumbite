@@ -98,9 +98,9 @@ export function VerificacionesZona({
   alCerrar,
 }: {
   idioma: Idioma;
-  /** El número del menú: cuántos esperan. */
   inicial?: string | null;
   alCerrar?: () => void;
+  /** El número del menú: cuántos esperan. */
   alCambiarEsperan?: (n: number) => void;
 }) {
   usePuenteZona();
@@ -113,9 +113,12 @@ export function VerificacionesZona({
   useEffect(() => {
     let vivo = true;
     // C-DOS-BANDEJAS (17 dic 2026): el Gerente de Zona ve en UNA lista todo lo que espera en su zona: las
-    // cuentas nuevas primero y, después, los documentos sueltos. Cada persona sale en una sola de las dos.
+    // cuentas nuevas primero y, después, los documentos sueltos. En cada grupo, la espera más larga primero.
     const leer = (e: string) =>
-      pedir<{ solicitudes: Fila[] }>('GET', `/datos/admin/kyc?estado=${e}`);
+      pedir<{ solicitudes: Fila[] }>(
+        'GET',
+        `/datos/admin/kyc?estado=${e}${e === 'rechazado' ? '' : '&orden=espera'}`,
+      );
     (estado === 'por_revisar'
       ? Promise.all([leer('cuentas_nuevas'), leer('por_revisar')]).then(([n, d]) => ({
           solicitudes: [...(n.solicitudes ?? []), ...(d.solicitudes ?? [])],
@@ -171,6 +174,7 @@ export function VerificacionesZona({
             aria-selected={estado === e}
             className={estado === e ? 'activa' : undefined}
             onClick={() => {
+              if (estado === e) return;
               setFilas(null);
               setEstado(e);
             }}

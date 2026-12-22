@@ -102,22 +102,22 @@ export async function papelesPorLeer(
   // C-SEGURO-NO-CERTIFICADO: un seguro leído antes de la marca del certificado médico se lee otra vez.
   const yaLeida = (col: string) =>
     `NOT EXISTS (SELECT 1 FROM lecturas_papeles l WHERE l.doc_id = ${col} AND ${SIN_MARCA_VIEJA})`;
-  const delAsistente = (paso: string, conductor: string) =>
+  const delAsistente = (paso: string, conductor: string, archivo: string) =>
     `NOT EXISTS (SELECT 1 FROM verificacion_fotos f WHERE f.conductor_id = ${conductor}
-        AND f.paso = '${paso}' AND f.estado = 'vigente' AND f.ia_color != 'sin_ia')`;
+        AND f.clave=${archivo} AND f.paso = '${paso}' AND f.estado = 'vigente' AND f.ia_color != 'sin_ia')`;
   const { results } = await db
     .prepare(
       `SELECT d.id, d.conductor_id AS conductor, 'licencia' AS tipo, d.clave, NULL AS placa
          FROM conductor_documentos d
         WHERE d.conductor_id IN (${en}) AND d.estado = 'pendiente'
           AND d.tipo IN ('licencia_moto', 'licencia_conducir')
-          AND ${yaLeida('d.id')} AND ${delAsistente('licencia_frente', 'd.conductor_id')}
+          AND ${yaLeida('d.id')} AND ${delAsistente('licencia_frente', 'd.conductor_id', 'd.clave')}
        UNION ALL
        SELECT vd.id, v.conductor_id AS conductor, vd.tipo, vd.clave, v.placa
          FROM vehiculo_documentos vd JOIN vehiculos v ON v.id = vd.vehiculo_id
         WHERE v.conductor_id IN (${en}) AND vd.estado = 'pendiente' AND vd.tipo IN ('seguro', 'registro')
           AND ${yaLeida('vd.id')}
-          AND (vd.tipo = 'registro' OR ${delAsistente('seguro', 'v.conductor_id')})
+          AND (vd.tipo = 'registro' OR ${delAsistente('seguro', 'v.conductor_id', 'vd.clave')})
        LIMIT ?`,
     )
     .bind(...ids, ...ids, limite)

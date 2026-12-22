@@ -1,3 +1,5 @@
+import { asegurarMarcaIphone } from '../rastro';
+import { revisarSubida } from '../revisarSubida';
 import { traerSaldoAlPaisActual } from '../saldoSigueAlConductor';
 import { avisarSiQuedoActivo } from '../activacion';
 import {
@@ -570,6 +572,8 @@ conductorPapeles.put('/admin/conductores/:id/ciudad', async (c) => {
 conductorPapeles.post('/conductor/papeles', async (c) => {
   const u = exigir(c, 'repartidor');
   const db = base(c);
+  if ((await asegurarMarcaIphone(db, u.id, c.req)) === 'fallo')
+    throw new ErrorDatos('No pudimos guardar tu documento. Intenta de nuevo.', undefined, 503);
   const q = z
     .object({
       tipo: z.enum(DOCUMENTOS_CONDUCTOR),
@@ -625,6 +629,8 @@ conductorPapeles.post('/conductor/papeles', async (c) => {
       )
       .bind(id, u.id, q.data.tipo, clave, q.data.vence ?? null),
   ]);
+  if (['licencia_moto', 'licencia_conducir'].includes(q.data.tipo))
+    await revisarSubida(c, base(c), u.id);
   return c.json({ id, estado: 'pendiente' }, 201);
 });
 

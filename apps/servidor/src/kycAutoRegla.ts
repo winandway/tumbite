@@ -89,6 +89,8 @@ export type DocAuto = {
 
 export type EntradaAuto = {
   hoy: string;
+  /** Se puede decidir la identidad por separado. Nunca se aprueba el papel sin fecha. */
+  aplazables?: readonly ('licencia' | 'seguro')[];
   documentos: DocAuto[];
   /** Otra cuenta tiene la misma cédula / una cara parecida. */
   cedulaRepetida: boolean;
@@ -237,14 +239,29 @@ export function planAuto(e: EntradaAuto): PlanAuto {
     else claros.push(d);
   }
   // 3. La identidad (cédula y cara van juntas: es UNA verificación). Para aprobarla sola hacen falta
-  // TODAS las condiciones: las dos claras, y la licencia y el seguro que estén en revisión, también.
+  // TODAS las condiciones: las dos claras, y los papeles exigibles también. Dentro del plazo solo se separa una fecha aún sin leer.
   const estadoDe = (c: string) => mios.find((d) => d.clave === c)?.estado;
   const identidadAprobada = estadoDe('cedula') === 'aprobado' && estadoDe('cara') === 'aprobado';
   const identidadEnRevision = estadoDe('cedula') === 'revision' || estadoDe('cara') === 'revision';
   const claro = (c: string) => claros.some((d) => d.clave === c);
+  const puedeEsperar = (clave: 'licencia' | 'seguro') => {
+    if (!e.aplazables?.includes(clave)) return false;
+    const d = quedan.find((x) => x.clave === clave);
+    const dudas = plan.motivos.filter((m) => m.clave === clave);
+    return (
+      d?.decidible &&
+      d.ia &&
+      !d.ia.vence &&
+      dudas.length === 1 &&
+      dudas[0]?.motivo === 'sin_fecha' &&
+      d.fotos.every(
+        (f) => f.opcional || (f.legible === true && !f.otraClase && !f.certificadoMedico),
+      )
+    );
+  };
   const papelesBien = (['licencia', 'seguro'] as const).every(
     // La que se le acaba de pedir otra vez ya no espera al equipo: no frena la identidad.
-    (c) => estadoDe(c) !== 'revision' || claro(c) || pedidas.has(c),
+    (c) => estadoDe(c) !== 'revision' || claro(c) || pedidas.has(c) || puedeEsperar(c),
   );
   const identidadSeAprueba =
     identidadEnRevision &&
