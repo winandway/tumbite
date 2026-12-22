@@ -1,4 +1,4 @@
-import { type ReactNode, useRef, useState } from 'react';
+import { type ReactNode, useEffect, useRef, useState } from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
 import {
   enlacePrivacidad,
@@ -6,7 +6,7 @@ import {
   textosPermisoIaComercio,
 } from '@tumbite/compartido';
 import { C, Modal, Text, abrirPagina, useSesion } from '@tumbite/movil';
-import { BotonGrande } from './piezas/ui';
+import { BotonGrande, Tarjeta } from './piezas/ui';
 
 const RUTA = '/datos/mi-restaurante/permiso-ia';
 
@@ -26,20 +26,19 @@ export function usePermisoIaFoto(): {
   const [abierto, setAbierto] = useState(false);
   const [guardando, setGuardando] = useState(false);
   const [error, setError] = useState('');
-  const permiso = useRef<boolean | null | undefined>(undefined);
   const resolver = useRef<((ok: boolean) => void) | null>(null);
 
   async function asegurar(): Promise<boolean> {
-    if (permiso.current === undefined) {
-      try {
-        permiso.current = (await api.pedir<{ permisoIa: boolean | null }>('GET', RUTA)).permisoIa;
-      } catch (x) {
-        // Sin poder leer la respuesta guardada, se pregunta: nunca se manda la foto sin el «sí».
-        console.warn('permiso de IA: no se pudo leer; se pregunta', x);
-        permiso.current = null;
-      }
+    // C-PERMISO-IA-COMERCIO-QUITAR: se pregunta al servidor en CADA lectura; un «sí» quitado en Más no
+    // puede seguir valiendo en una pantalla que ya estaba abierta.
+    let permiso: boolean | null = null;
+    try {
+      permiso = (await api.pedir<{ permisoIa: boolean | null }>('GET', RUTA)).permisoIa;
+    } catch (x) {
+      // Sin poder leer la respuesta guardada, se pregunta: nunca se manda la foto sin el «sí».
+      console.warn('permiso de IA: no se pudo leer; se pregunta', x);
     }
-    if (!hayQuePedirPermisoIaComercio(permiso.current)) return true;
+    if (!hayQuePedirPermisoIaComercio(permiso)) return true;
     setError('');
     setAbierto(true);
     return new Promise<boolean>((r) => {
@@ -58,7 +57,6 @@ export function usePermisoIaFoto(): {
     setError('');
     try {
       await api.pedir('POST', RUTA, { acepto });
-      permiso.current = acepto;
       cerrar(acepto);
     } catch (x) {
       setError(x instanceof Error ? x.message : String(x));
@@ -113,4 +111,70 @@ export function usePermisoIaFoto(): {
   ) : null;
 
   return { asegurar, aviso, aMano: t.aMano };
+}
+
+/**
+ * C-PERMISO-IA-COMERCIO-QUITAR (22 dic 2026, auditor de tiendas; Apple 5.1.1(ii)) — todos los países. En
+ * «Más»: si el comercio dio su permiso, lo puede quitar con un toque. Sin permiso, dice que no se manda
+ * nada y que se preguntará en la próxima lectura. Quitarlo guarda el «no» en el servidor.
+ */
+export function FilaPermisoIaFoto() {
+  const { api, idioma } = useSesion();
+  const t = textosPermisoIaComercio(idioma);
+  const [permiso, setPermiso] = useState<boolean | null | undefined>(undefined);
+  const [guardando, setGuardando] = useState(false);
+  const [aviso, setAviso] = useState('');
+  const [error, setError] = useState('');
+
+  useEffect(() => {
+    let vivo = true;
+    api
+      .pedir<{ permisoIa: boolean | null }>('GET', RUTA)
+      .then((r) => vivo && setPermiso(r.permisoIa))
+      .catch((x: unknown) => {
+        console.warn('permiso de IA: no se pudo leer en Más', x);
+        if (vivo) setError(x instanceof Error ? x.message : String(x));
+      });
+    return () => {
+      vivo = false;
+    };
+  }, [api]);
+
+  async function quitar() {
+    setGuardando(true);
+    setError('');
+    try {
+      await api.pedir('POST', RUTA, { acepto: false });
+      setPermiso(false);
+      setAviso(t.quitado);
+    } catch (x) {
+      setError(x instanceof Error ? x.message : String(x));
+    } finally {
+      setGuardando(false);
+    }
+  }
+
+  if (permiso === undefined && !error) return null;
+  return (
+    <Tarjeta style={{ marginBottom: 12, gap: 8 }}>
+      <View testID="fila-permiso-ia">
+        <Text style={{ fontWeight: '800', fontSize: 16, color: C.secundario }}>{t.filaTitulo}</Text>
+        <Text style={{ color: '#666B73', fontSize: 13, marginTop: 4, lineHeight: 19 }}>
+          {aviso || (permiso === true ? t.filaDado : t.filaSinDar)}
+        </Text>
+        {error ? (
+          <Text style={{ color: C.acento, fontSize: 13, marginTop: 4 }}>{error}</Text>
+        ) : null}
+      </View>
+      {permiso === true ? (
+        <BotonGrande
+          texto={t.quitar}
+          tipo="borde"
+          desactivado={guardando}
+          alTocar={() => void quitar()}
+          testID="permiso-ia-quitar"
+        />
+      ) : null}
+    </Tarjeta>
+  );
 }

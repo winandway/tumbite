@@ -59,4 +59,35 @@ describe('C-PERMISO-IA-COMERCIO: el aviso antes de leer la foto', () => {
       expect({ f, aviso: s.includes('{ia.aviso}') }).toEqual({ f, aviso: true });
     }
   });
+
+  // C-PERMISO-IA-COMERCIO-QUITAR (22 dic 2026, auditor de tiendas; Apple 5.1.1(ii)): el aviso promete
+  // «Puedes cambiar de opinión cuando quieras». Visto en ROJO: tras un «sí» no había dónde quitarlo.
+  it('después del «sí» se puede quitar: fila en Más de Merchant y en Productos del panel', () => {
+    for (const idioma of ['es', 'en'] as const) {
+      const t = TEXTOS_PERMISO_IA_COMERCIO[idioma];
+      expect(t.filaTitulo.length).toBeGreaterThan(5);
+      expect(t.filaDado.length).toBeGreaterThan(5);
+      expect(t.filaSinDar.length).toBeGreaterThan(5);
+      expect(t.quitar.length).toBeGreaterThan(5);
+      expect(t.quitado.length).toBeGreaterThan(5);
+    }
+    for (const f of ['apps/restaurante/src/Mas.tsx', 'apps/panel/src/panel/Productos.tsx']) {
+      const s = readFileSync(join(RAIZ, f), 'utf8');
+      expect({ f, fila: s.includes('<FilaPermisoIaFoto') }).toEqual({ f, fila: true });
+    }
+  });
+
+  it('cada lectura vuelve a preguntar al servidor: un «sí» quitado no queda guardado en la pantalla', () => {
+    for (const f of [
+      'apps/restaurante/src/permisoIaFoto.tsx',
+      'apps/panel/src/panel/PermisoIaFoto.tsx',
+    ]) {
+      const s = readFileSync(join(RAIZ, f), 'utf8');
+      expect({ f, cache: /permiso\.current === undefined/.test(s) }).toEqual({ f, cache: false });
+      expect({ f, quitar: s.includes('export function FilaPermisoIaFoto') }).toEqual({
+        f,
+        quitar: true,
+      });
+    }
+  });
 });

@@ -28,8 +28,8 @@ export const MENSAJES_EN_AGUA: [string, string][] = [
   ['Ese pedido no es una recarga de agua.', 'That order isn’t a water refill.'],
   // C-PERMISO-IA-COMERCIO (22 dic 2026): sin el «sí» del comercio, la foto no va a la IA.
   [
-    'Para leer la foto necesitamos tu permiso: actualiza Divoox Merchant o dalo en el panel de comercios, en Catálogo. Si no, escribe los datos a mano.',
-    'To read the photo we need your permission: update Divoox Merchant or give it in the business dashboard, under Catalog. Otherwise, type the details yourself.',
+    'Para leer la foto necesitamos tu permiso: actualiza Divoox Merchant o dalo en el panel de comercios, en Productos. Si no, escribe los datos a mano.',
+    'To read the photo we need your permission: update Divoox Merchant or give it in the business dashboard, under Products. Otherwise, type the details yourself.',
   ],
   [
     'Ya recogiste los botellones vacíos de este pedido.',

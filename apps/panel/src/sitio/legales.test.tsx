@@ -232,6 +232,11 @@ describe('C-PRIVACIDAD-REGALO-LINEAS · la política cuenta el regalo y las lín
     expect(texto(PRIVACIDAD.en)).toMatch(
       /we ask for your permission: if you say no, the photo isn’t sent/,
     );
+    // C-PERMISO-IA-COMERCIO-QUITAR (22 dic 2026): dónde se quita el permiso.
+    expect(texto(PRIVACIDAD.es)).toMatch(/lo quitas cuando quieras: en Divoox Merchant, en «Más»/);
+    expect(texto(PRIVACIDAD.en)).toMatch(
+      /you can remove it anytime: in Divoox Merchant, under “More”/,
+    );
     // C-CARTA-FOTO-PRIVACIDAD (14 dic 2026): la foto de la carta y la traducción al inglés.
     expect(texto(PRIVACIDAD.es)).toMatch(/«Tomar foto de la carta».*traducirse solos al inglés/);
     expect(texto(PRIVACIDAD.en)).toMatch(
