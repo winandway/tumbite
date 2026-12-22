@@ -1,11 +1,18 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useRef } from 'react';
 import { type Idioma, enIdioma, useBorrador, almacenNavegador } from '@tumbite/compartido';
 import { T_MOTO } from '../panel/SuperMoto';
 import { T_KYC, textoFalta, type Luz } from '../panel/KycSimple';
 import { pedir, verFotoAgente } from './zonaPanel';
 import './fichaZona.css';
 
-type Persona = { nombre: string; id: string; codigo: string | null; placa: string | null };
+type Persona = {
+  rol?: 'cliente' | 'repartidor' | 'restaurante';
+  contacto?: string;
+  nombre: string;
+  id: string;
+  codigo: string | null;
+  placa: string | null;
+};
 type Documento = {
   clave: string;
   tipo?: string;
@@ -29,7 +36,11 @@ type Caso = {
     moneda: string;
   };
 };
-type Props = { idioma: Idioma; alVerificar?: (id: string) => void };
+type Props = {
+  alRevisar?: (id: string) => void;
+  idioma: Idioma;
+  alVerificar?: (id: string) => void;
+};
 const ruta = '/datos/agent/drivers/';
 function Original({ url, en }: { url: string; en: boolean }) {
   const [abrir, setAbrir] = useState(false);
@@ -79,7 +90,7 @@ function Original({ url, en }: { url: string; en: boolean }) {
     </>
   );
 }
-export function FichaZona({ idioma, alVerificar }: Props) {
+export function FichaZona({ idioma, alVerificar, alRevisar }: Props) {
   const en = idioma === 'en';
   const t = enIdioma(T_KYC, idioma);
   // Puede contener cédula o teléfono. Ninguna búsqueda se persiste.
@@ -90,6 +101,18 @@ export function FichaZona({ idioma, alVerificar }: Props) {
     almacen: almacenNavegador,
   });
   const texto = busqueda.valores.texto;
+  const campo = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    function enfocar(e: KeyboardEvent) {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k' && !campo.current?.disabled) {
+        e.preventDefault();
+        campo.current?.focus();
+        campo.current?.select();
+      }
+    }
+    window.addEventListener('keydown', enfocar);
+    return () => window.removeEventListener('keydown', enfocar);
+  }, []);
   const [consulta, setConsulta] = useState<{ texto: string; desde: number } | null>(null);
   const [lista, mostrar] = useState<{ personas: Persona[]; mas: boolean } | null>(null);
   const [id, setId] = useState('');
@@ -112,6 +135,12 @@ export function FichaZona({ idioma, alVerificar }: Props) {
     mostrar(null);
     setConsulta(nueva);
   }
+  const valida = texto.trim().length >= 2 && /[a-zA-Z0-9À-ž]/.test(texto);
+  useEffect(() => {
+    if (!valida || consulta || id) return;
+    const timer = setTimeout(() => setConsulta({ texto: texto.trim(), desde: 0 }), 350);
+    return () => clearTimeout(timer);
+  }, [texto, valida, consulta, id]);
   useEffect(() => {
     const ctrl = new AbortController();
     if (id)
@@ -126,9 +155,14 @@ export function FichaZona({ idioma, alVerificar }: Props) {
         },
       );
     else if (consulta) {
-      void pedir<{ personas: Persona[]; mas: boolean }>('POST', ruta + 'search', consulta, {
-        senal: ctrl.signal,
-      }).then(
+      void pedir<{ personas: Persona[]; mas: boolean }>(
+        'POST',
+        ruta + 'search',
+        { ...consulta, cuentas: true },
+        {
+          senal: ctrl.signal,
+        },
+      ).then(
         (r) => {
           if (!ctrl.signal.aborted) mostrar(r);
         },
@@ -173,19 +207,24 @@ export function FichaZona({ idioma, alVerificar }: Props) {
   };
   return (
     <section className="ficha-zona">
-      <h3>{en ? 'Drivers in your zone' : 'Conductores de tu zona'}</h3>
+      <h3>{en ? 'Search your zone' : 'Buscar en tu zona'}</h3>
       <form
         onSubmit={(e) => {
           e.preventDefault();
-          buscar({ texto: texto.trim(), desde: 0 });
+          if (valida) buscar({ texto: texto.trim(), desde: 0 });
         }}
       >
         <label>
           {en
-            ? 'Name, license plate, phone, ID or code'
-            : 'Nombre, placa, celular, cédula o código'}
+            ? 'Name, email, phone, plate, ID or code'
+            : 'Nombre, correo, celular, placa, cédula o código'}
           <input
             type="search"
+            ref={campo}
+            aria-keyshortcuts="Meta+k Control+k"
+            placeholder={
+              en ? 'Drivers, customers or merchants' : 'Conductores, clientes o comercios'
+            }
             disabled={ocupado}
             required
             minLength={2}
@@ -198,7 +237,7 @@ export function FichaZona({ idioma, alVerificar }: Props) {
             }}
           />
         </label>
-        <button disabled={texto.trim().length < 2 || ocupado}>{en ? 'Search' : 'Buscar'}</button>
+        <button disabled={!valida || ocupado}>{en ? 'Search' : 'Buscar'}</button>
       </form>
       {error && <p role="alert">{error}</p>}
       {!error && ((id && !caso) || (!id && consulta && !lista)) && (
@@ -209,11 +248,30 @@ export function FichaZona({ idioma, alVerificar }: Props) {
           {!lista.personas.length && (
             <p>{en ? 'No matches in this zone.' : 'Sin resultados en esta zona.'}</p>
           )}
-          {lista.personas.map((p) => (
-            <button type="button" className="fz-fila" key={p.id} onClick={() => elegir(p.id)}>
-              {[p.nombre, p.placa, p.codigo].filter(Boolean).join(' · ')} ›
-            </button>
-          ))}
+          {lista.personas.map((p) =>
+            p.rol && p.rol !== 'repartidor' ? (
+              <div key={p.id} className="fz-fila">
+                <strong>{p.nombre}</strong>
+                <small>
+                  {p.rol === 'cliente'
+                    ? en
+                      ? 'Customer'
+                      : 'Cliente'
+                    : en
+                      ? 'Merchant'
+                      : 'Comercio'}{' '}
+                  · {p.contacto}
+                </small>
+              </div>
+            ) : (
+              <button type="button" className="fz-fila" key={p.id} onClick={() => elegir(p.id)}>
+                {[p.nombre, p.placa, p.codigo].filter(Boolean).join(' · ')} ›
+                <small>
+                  {[en ? 'Driver' : 'Conductor', p.contacto].filter(Boolean).join(' · ')}
+                </small>
+              </button>
+            ),
+          )}
           {consulta.desde > 0 && (
             <button onClick={() => buscar({ ...consulta, desde: consulta.desde - 20 })}>
               {en ? 'Previous' : 'Anterior'}
@@ -234,6 +292,11 @@ export function FichaZona({ idioma, alVerificar }: Props) {
       {id && caso && caso.persona.id === id && (
         <article>
           <h3>{caso.persona.nombre}</h3>
+          {alRevisar && (
+            <button disabled={ocupado} onClick={() => alRevisar(id)}>
+              {en ? 'Review documents' : 'Revisar documentos'}
+            </button>
+          )}
           <strong>
             {caso.luz.puede
               ? en
