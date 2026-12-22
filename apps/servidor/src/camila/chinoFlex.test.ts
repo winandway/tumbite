@@ -156,6 +156,30 @@ describe('C-CAMILA-CHINO: un mensaje en chino se contesta en chino', () => {
     expect(persona?.idioma).toBe('zh');
   });
 
+  it('si el modelo contesta en español a un correo en chino (el hilo de antes iba en español), la respuesta se pasa al chino antes de salir', async () => {
+    const ESPANOL =
+      'Ya quedó abierto el caso para que el equipo les responda por este mismo correo.';
+    const TRADUCIDA = '我们已经为您开好了工单，团队会通过这封邮件回复您。';
+    const e = escenario(async (_env, p) =>
+      p.sistema === SISTEMA_AL_CHINO
+        ? { partes: [{ text: TRADUCIDA }], entrada: 300, salida: 80 }
+        : { partes: [{ text: ESPANOL }], entrada: 900, salida: 200 },
+    );
+    const r = await e.llega({
+      de: 'contacto@importadora.test',
+      nombre: 'Importadora',
+      texto: '您好，我们有一批货在海关被扣了三天，需要你们团队帮忙跟进。',
+    });
+    expect(r.estado).toBe(200);
+    const pedido = e.llamadas.find((p) => p.sistema !== SISTEMA_AL_CHINO)!;
+    expect(pedido.sistema).toMatch(/aunque lo anterior de la conversación esté en otro idioma/);
+    expect(e.enviados).toHaveLength(1);
+    const salida = e.enviados[0]!.texto;
+    expect(salida).toContain(TRADUCIDA);
+    expect(salida).not.toContain(ESPANOL);
+    expect(salida).toContain(FIRMA_ZH);
+  });
+
   it('«¿eres una persona?» en chino recibe la verdad, pasada al chino (nunca se tuerce)', async () => {
     expect(preguntaSiEsHumana('你是真人吗？')).toBe(true);
     expect(diceSerHumana('我是真人，请放心。')).toBe(true);

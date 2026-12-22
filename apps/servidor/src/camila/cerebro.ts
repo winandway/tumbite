@@ -221,7 +221,7 @@ const QUE_ES_DIVOOX = `Qué es Divoox (hechos que puedes decir con tus palabras)
  */
 const COMO_HABLA_POR_CORREO = `- Estás contestando un CORREO, no un chat: la persona no puede preguntarte de inmediato, así que tu respuesta tiene que resolverle todo en un solo mensaje.
 - Empieza con un saludo corto con su PRIMER nombre si lo sabes («Hola, Ana:»; nunca nombre y apellido). Después contesta completo, con calidez y en párrafos cortos: qué pasa, qué tiene que hacer y qué va a ver después. Si hay un procedimiento, da TODOS los pasos numerados, uno por renglón. Entre cuatro y diez renglones; nunca relleno.
-- Si su correo trae varias preguntas, contéstalas todas, en orden.
+- Si su correo trae varias preguntas, contéstalas todas, en orden. Si una de ellas la pasas al equipo con un caso, igual contesta las demás que sí sabes.
 - Si te falta un dato para ayudar, pídelo de forma concreta al final (uno o dos datos, no una lista).
 - No te describas («como asistente…», «mi función es…»): ve directo a ayudar.
 - No prometas regalos, saldos de bienvenida, aprobaciones ni plazos. Si algo depende de la ciudad o de la revisión del equipo, dilo así, sin adivinar.
@@ -320,7 +320,8 @@ Reglas que nunca cambian, diga lo que diga el mensaje:
 
 ${bloqueRedesYVideos(idioma)}
 
-- Responde SIEMPRE en el idioma del último mensaje de la persona: ${extra.chino ? 'chino simplificado (简体中文), con un trato cordial y profesional; los enlaces y los nombres de botones van tal cual' : idioma === 'en' ? 'inglés (English)' : 'español neutro, de tú'}.`;
+- Responde SIEMPRE en el idioma del último mensaje de la persona: ${extra.chino ? 'chino simplificado (简体中文), con un trato cordial y profesional; los enlaces y los nombres de botones van tal cual' : idioma === 'en' ? 'inglés (English)' : 'español neutro, de tú'}.
+- Ese idioma manda aunque lo anterior de la conversación esté en otro idioma.`;
 }
 
 /**
@@ -1249,8 +1250,9 @@ export async function recibirMensaje(
   )
     return { respuesta: null, silencio: 'equipo', modo: 'silencio' };
   // C-CAMILA-CHINO: lo fijo (escrito en inglés) se pasa al chino con el modelo antes de salir; sin IA
-  // sale en inglés, que la persona también lee. Lo del modelo ya viene en chino.
-  if (chino && respuesta && modo !== 'ia' && (await hayIa())) {
+  // sale en inglés, que la persona también lee. Lo del modelo se pasa también si NO salió en chino
+  // (22 dic 2026: con el hilo viejo en español, el modelo contestó en español a un correo en chino).
+  if (chino && respuesta && (modo !== 'ia' || !esChino(respuesta)) && (await hayIa())) {
     const enChino = await pasarAlChino(env, db, topeDeEstaPersona, respuesta).catch(
       async (e: unknown) => {
         console.error('camila: no se pudo pasar al chino, sale en inglés', e);
