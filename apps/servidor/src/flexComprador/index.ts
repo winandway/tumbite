@@ -528,7 +528,7 @@ async function enviarMensaje(
       ...AVISOS.mensaje(i, primerNombre(u.nombre), texto),
       // Tocar el aviso abre el paquete (comprador) o la parada (conductor) con el chat abierto.
       datos: (rol === 'comprador'
-        ? { tipo: 'flex_mensaje', rutaId: ctx.rutaId!, paradaId: ctx.paradaId!, mensaje: '1' }
+        ? { tipo: 'flex', rutaId: ctx.rutaId!, paradaId: ctx.paradaId!, mensaje: '1' }
         : { tipo: 'flex_paquete', envioId: ctx.envioId, mensaje: '1' }) as Record<string, string>,
     }),
   ).catch((e: unknown) => console.error('chat del paquete: aviso', ctx.envioId, e));
@@ -650,7 +650,7 @@ function rutasDeContacto(
                 : `${quien}, el conductor que trae tu paquete, te está llamando`,
           cuerpo: i === 'en' ? 'Tap to answer in the app.' : 'Toca para contestar en la app.',
           datos: (yoRol === 'comprador'
-            ? { tipo: 'flex_mensaje', rutaId: ctx.rutaId!, paradaId: ctx.paradaId!, llamadaApp: id }
+            ? { tipo: 'flex', rutaId: ctx.rutaId!, paradaId: ctx.paradaId!, llamadaApp: id }
             : { tipo: 'flex_paquete', envioId: ctx.envioId, llamadaApp: id }) as Record<
             string,
             string
