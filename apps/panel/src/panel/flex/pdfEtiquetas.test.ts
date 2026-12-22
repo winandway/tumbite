@@ -4,7 +4,7 @@ import { PDFDocument } from 'pdf-lib';
 import { PAGINA_4X6, type EtiquetaLote, pdfEtiquetas, renglones, textoPdf } from './pdfEtiquetas';
 
 /**
- * C-FLEX-ETIQUETA-TERMICA (21 dic 2026, Somos China) — todos los países. El PDF del lote sale con
+ * C-FLEX-ETIQUETA-TERMICA (21 dic 2026, importadora de China) — todos los países. El PDF del lote sale con
  * una etiqueta por página de 4 × 6 pulgadas, aunque sean miles, y no se rompe con letras que la
  * fuente del PDF no tiene (por ejemplo, chino en la descripción).
  */

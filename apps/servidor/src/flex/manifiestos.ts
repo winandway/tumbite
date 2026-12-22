@@ -9,7 +9,7 @@ import { codigoEscaneado } from './clasificar';
 import { moverPaquetes } from './rutasComun';
 
 /**
- * C-FLEX-MANIFIESTO y C-FLEX-TRONCAL (21 dic 2026, Somos China) — todos los países.
+ * C-FLEX-MANIFIESTO y C-FLEX-TRONCAL (21 dic 2026, importadora de China) — todos los países.
  *
  * - El manifiesto (pre-alerta) es la lista de carga de un embarque: 'origen' cuando la empresa manda
  *   desde afuera (China) a un centro, 'troncal' cuando Divoox traslada de un centro a otro (de Caracas
@@ -586,7 +586,7 @@ flexManifiestos.get('/empresas/:id/etiquetas-lote', async (c) => {
          (SELECT nombre FROM empresas WHERE id = e.empresa_id) AS empresa,
          (SELECT COUNT(*) FROM paquetes x WHERE x.envio_id = p.envio_id) AS total,
          (SELECT COUNT(*) FROM paquetes x WHERE x.envio_id = p.envio_id
-            AND (x.creado_en < p.creado_en OR (x.creado_en = p.creado_en AND x.id <= p.id))) AS pieza
+            AND x.rowid <= p.rowid) AS pieza
        FROM paquetes p JOIN envios e ON e.id = p.envio_id
        WHERE p.id IN (${fuente.sql}) AND p.empresa_id = ? AND p.rowid > ?
        ORDER BY p.rowid LIMIT ?`,

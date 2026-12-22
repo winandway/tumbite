@@ -10,7 +10,7 @@ import {
 } from './pdfManifiesto';
 
 /**
- * C-FLEX-MANIFIESTO (21 dic 2026, Somos China) — todos los países. El manifiesto para el agente de
+ * C-FLEX-MANIFIESTO (21 dic 2026, importadora de China) — todos los países. El manifiesto para el agente de
  * carga: el CSV abre bien en Excel (acentos, comas, sin fórmulas que se ejecuten) y el PDF vertical
  * pasa a otra página cuando la lista no cabe.
  */

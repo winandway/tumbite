@@ -15,7 +15,7 @@ import {
 } from './pdfManifiesto';
 
 /**
- * C-FLEX-MANIFIESTO y C-FLEX-TRONCAL (21 dic 2026, Somos China) — todos los países. El manifiesto de
+ * C-FLEX-MANIFIESTO y C-FLEX-TRONCAL (21 dic 2026, importadora de China) — todos los países. El manifiesto de
  * carga de la empresa: qué paquetes van en el contenedor (o en el camión entre dos centros), su PDF
  * y su CSV para el agente de carga, y la recepción en el centro de llegada escaneando cada etiqueta:
  * lo que llegó, lo que falta y lo que sobró.

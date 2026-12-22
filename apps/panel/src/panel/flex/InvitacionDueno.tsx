@@ -7,12 +7,12 @@ import { pedir } from '../api';
 import { BASE_FLEX, mensajeDe } from './PanelEmpresa';
 
 /**
- * C-FLEX-ALTA-POR-EQUIPO (21 dic 2026, Somos China) — todos los países. La página del enlace que le
+ * C-FLEX-ALTA-POR-EQUIPO (21 dic 2026, importadora de China) — todos los países. La página del enlace que le
  * llega al dueño de una empresa que creó el equipo: /panel/business/owner/<token>.
  * - Sin sesión: dice qué empresa le entregan y abre «Crear cuenta» (o «Entrar» si ya tiene cuenta)
  *   con su correo ya escrito. El correo del enlace prueba que es suyo: no le pedimos un código por
  *   SMS (un celular de China no recibe el SMS de Divoox).
- * - Con sesión: un botón que dice a quién afecta, «Aceptar la propiedad de Somos China».
+ * - Con sesión: un botón que dice a quién afecta, «Aceptar la propiedad de importadora de China».
  * Va fuera de la puerta del celular: aceptar confirma el correo y con eso la puerta ya no frena.
  */
 

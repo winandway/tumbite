@@ -390,7 +390,7 @@ export const ORDEN_MENU_ADMIN = (g: ReturnType<typeof titulosGrupo>): [string, s
       'zone-managers',
       // C-POSTULACION-GERENTE: quienes se postulan como Gerente de Zona desde la web.
       'zone-manager-applications',
-      // C-FLEX-ALTA-POR-EQUIPO (21 dic 2026, Somos China): las cuentas de empresas de Divoox Flex.
+      // C-FLEX-ALTA-POR-EQUIPO (21 dic 2026, importadora de China): las cuentas de empresas de Divoox Flex.
       'flex-businesses',
       'signups',
       // C-CIUDADES-MUNICIPIOS (8 dic 2026): la penetración por ciudad y municipio se mira a diario

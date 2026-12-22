@@ -20,7 +20,7 @@ import { Hora } from './horario';
 
 /**
  * C-FLEX-ALTA-POR-EQUIPO (21 dic 2026, Richard: «para mañana tenemos que entregarle una cuenta a
- * una empresa que se llama Somos China») — todos los países. El equipo crea la cuenta de Divoox Flex
+ * una empresa …») — todos los países. El equipo crea la cuenta de Divoox Flex
  * de un tercero (empresa, primer centro y dueño) y le entrega la propiedad con una invitación por
  * correo: el dueño abre el enlace, crea su clave y queda como dueño. Nadie del equipo queda dentro
  * de la empresa. Desde la ficha se reenvía la invitación, se revoca o se pasa la propiedad a otra

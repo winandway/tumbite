@@ -4,7 +4,7 @@ import { usarTransporteCorreo } from '../correo';
 import { reiniciarLimiteClaves } from './autorizacion';
 
 /**
- * C-FLEX-MANIFIESTO y C-FLEX-TRONCAL (21 dic 2026, Somos China): la lista de carga de un embarque, su
+ * C-FLEX-MANIFIESTO y C-FLEX-TRONCAL (21 dic 2026, importadora de China): la lista de carga de un embarque, su
  * recepción por escaneo en el centro de destino (llegó, falta, sobra) y el traslado entre centros.
  */
 
@@ -29,13 +29,13 @@ async function llamar(m: M, metodo: string, ruta: string, cuerpo?: unknown, toke
 }
 
 async function escenario(m: M) {
-  const dueno = await m.cuenta('cliente', 'Dueña Somos China');
+  const dueno = await m.cuenta('cliente', 'Dueña importadora de China');
   await m.confirmarCorreo(dueno.id);
   const e = await llamar(
     m,
     'POST',
     `${BASE}/empresas`,
-    { nombre: 'Somos China', pais: 'US', moneda: 'USD' },
+    { nombre: 'importadora de China', pais: 'US', moneda: 'USD' },
     dueno.token,
   );
   const id = e.datos.empresa.id as string;

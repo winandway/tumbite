@@ -3,7 +3,7 @@ import { render, screen } from '@testing-library/react';
 import { PanelApp } from '../PanelApp';
 
 /**
- * C-FLEX-ETIQUETA-TERMICA en el panel (21 dic 2026, Somos China) — todos los países. Las etiquetas
+ * C-FLEX-ETIQUETA-TERMICA en el panel (21 dic 2026, importadora de China) — todos los países. Las etiquetas
  * de una importación entera se traen por páginas y salen en un solo PDF 4 × 6, sin elegir paquete
  * por paquete.
  */

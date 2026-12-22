@@ -4,7 +4,7 @@ import userEvent from '@testing-library/user-event';
 import { PanelApp } from '../PanelApp';
 
 /**
- * C-FLEX-MANIFIESTO en el panel (21 dic 2026, Somos China) — todos los países. El manifiesto abierto
+ * C-FLEX-MANIFIESTO en el panel (21 dic 2026, importadora de China) — todos los países. El manifiesto abierto
  * suma los paquetes de una importación entera; el que va en camino se recibe escaneando y dice al
  * instante si el paquete llegó, ya estaba o sobra.
  */

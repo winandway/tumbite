@@ -748,7 +748,7 @@ describe('Flex · importación por CSV (C-FLEX-IMPORTACION)', () => {
   });
 });
 
-describe('Flex · carga masiva (C-FLEX-CARGA-MASIVA, Somos China)', () => {
+describe('Flex · carga masiva (C-FLEX-CARGA-MASIVA, importadora de China)', () => {
   it('una hoja de 1.200 filas entra sin dividir y se confirma en tandas hasta «terminada»', async () => {
     const m = mundo(ENV);
     const { dueno, id } = await empresaLista(m);

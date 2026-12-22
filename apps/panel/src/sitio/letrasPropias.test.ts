@@ -3,7 +3,7 @@ import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
 /**
- * C-LETRAS-PROPIAS (21 dic 2026, Somos China) — todos los países. El sitio y los paneles se abren
+ * C-LETRAS-PROPIAS (21 dic 2026, importadora de China) — todos los países. El sitio y los paneles se abren
  * desde China, donde Google Fonts tarda o no abre: Poppins y Montserrat se sirven desde el propio
  * sitio (`public/letras`), sin pedir nada a fonts.googleapis.com ni a fonts.gstatic.com.
  */

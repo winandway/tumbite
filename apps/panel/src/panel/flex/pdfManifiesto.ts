@@ -3,7 +3,7 @@ import { pedir } from '../api';
 import { renglones, textoPdf } from './pdfEtiquetas';
 
 /**
- * C-FLEX-MANIFIESTO (21 dic 2026, Somos China) — todos los países. El manifiesto de carga (la
+ * C-FLEX-MANIFIESTO (21 dic 2026, importadora de China) — todos los países. El manifiesto de carga (la
  * «pre-alerta» que la importadora le manda al agente de carga antes de que el contenedor salga) en
  * dos formas: un PDF vertical con el logo arriba, para imprimir y firmar, y un CSV que abre en Excel
  * para el sistema del agente. Los títulos van en español y en inglés.

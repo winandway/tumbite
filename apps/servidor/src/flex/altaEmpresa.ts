@@ -17,7 +17,7 @@ import {
 } from './empresas';
 
 /**
- * C-FLEX-ALTA-POR-EQUIPO (21 dic 2026, orden de Richard para Somos China) — todos los países.
+ * C-FLEX-ALTA-POR-EQUIPO (21 dic 2026, orden de Richard para una importadora de China) — todos los países.
  *
  * El equipo de Divoox crea la cuenta de una empresa de un tercero (empresa, su primer centro y su
  * dueño) y le entrega la propiedad con una invitación por correo. El enlace sirve para poner la clave

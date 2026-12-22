@@ -3,7 +3,7 @@ import { mundo } from '../pruebas/ayuda';
 import { usarTransporteCorreo } from '../correo';
 
 /**
- * C-FLEX-ALTA-POR-EQUIPO (21 dic 2026, Somos China): el equipo crea la empresa de un tercero y le
+ * C-FLEX-ALTA-POR-EQUIPO (21 dic 2026, importadora de China): el equipo crea la empresa de un tercero y le
  * entrega la propiedad con una invitación de dueño por correo. Nadie del equipo queda de miembro.
  */
 
@@ -19,8 +19,8 @@ const tokenDe = (para: string) => {
 
 const alta = (correo: string) => ({
   empresa: {
-    nombre: 'Somos China',
-    razonSocial: 'Somos China Importaciones, C.A.',
+    nombre: 'Importadora de China',
+    razonSocial: 'Importadora de China Importaciones, C.A.',
     pais: 'VE',
     moneda: 'USD',
     numeroFiscal: 'J-50123456-7',
@@ -56,13 +56,13 @@ describe('Flex · el equipo crea la empresa de un tercero (C-FLEX-ALTA-POR-EQUIP
   it('solo el equipo la crea; nace con su centro, sin miembros, y el dueño recibe su enlace', async () => {
     const m = mundo(ENV);
     const cliente = await m.cuenta('cliente');
-    expect((await m.llamar('POST', ADMIN, alta('li@somoschina.cn'), cliente.token)).estado).toBe(
-      403,
-    );
+    expect(
+      (await m.llamar('POST', ADMIN, alta('li@importadora.example.com'), cliente.token)).estado,
+    ).toBe(403);
     const admin = await m.cuenta('admin');
-    const r = await m.llamar('POST', ADMIN, alta('li@somoschina.cn'), admin.token);
+    const r = await m.llamar('POST', ADMIN, alta('li@importadora.example.com'), admin.token);
     expect(r.estado).toBe(201);
-    expect(correos.some((x) => x.para === 'li@somoschina.cn')).toBe(true);
+    expect(correos.some((x) => x.para === 'li@importadora.example.com')).toBe(true);
     const id = r.datos.empresa.id as string;
     const miembros = await m.DB.prepare(
       'SELECT COUNT(*) AS n FROM empresa_miembros WHERE empresa_id = ?',
@@ -81,7 +81,7 @@ describe('Flex · el equipo crea la empresa de un tercero (C-FLEX-ALTA-POR-EQUIP
       404,
     );
     // Solo la huella del token queda en la base.
-    const token = tokenDe('li@somoschina.cn');
+    const token = tokenDe('li@importadora.example.com');
     expect(token.length).toBeGreaterThan(30);
     const guardado = await m.DB.prepare(
       'SELECT token_hash FROM empresa_invitaciones_dueno WHERE empresa_id = ?',
@@ -97,25 +97,25 @@ describe('Flex · el equipo crea la empresa de un tercero (C-FLEX-ALTA-POR-EQUIP
       .first<{ n: number }>();
     expect(aud?.n).toBe(1);
     // El mismo número fiscal no se crea dos veces.
-    const otra = await m.llamar('POST', ADMIN, alta('otro@somoschina.cn'), admin.token);
+    const otra = await m.llamar('POST', ADMIN, alta('otro@importadora.example.com'), admin.token);
     expect(otra.estado).toBe(409);
     // Y aparece en la lista del equipo con su invitación pendiente.
     const lista = await m.llamar('GET', ADMIN, undefined, admin.token);
-    expect(lista.datos.empresas[0].invitacion.correo).toContain('@somoschina.cn');
+    expect(lista.datos.empresas[0].invitacion.correo).toContain('@importadora.example.com');
     expect(lista.datos.empresas[0].dueno).toBeNull();
   });
 
   it('sin cuenta: el enlace le pone su clave, el correo queda confirmado y queda de dueño (sin SMS)', async () => {
     const m = mundo(ENV);
     const admin = await m.cuenta('admin');
-    const r = await m.llamar('POST', ADMIN, alta('li@somoschina.cn'), admin.token);
+    const r = await m.llamar('POST', ADMIN, alta('li@importadora.example.com'), admin.token);
     const id = r.datos.empresa.id as string;
-    const token = tokenDe('li@somoschina.cn');
+    const token = tokenDe('li@importadora.example.com');
     const ver = await m.llamar('GET', `${BASE}/invitacion-dueno/${token}`);
     expect(ver.estado).toBe(200);
     expect(ver.datos.invitacion).toMatchObject({
-      empresa: 'Somos China',
-      correo: 'li@somoschina.cn',
+      empresa: 'Importadora de China',
+      correo: 'li@importadora.example.com',
       estado: 'pendiente',
       cuentaExiste: false,
     });
@@ -125,7 +125,7 @@ describe('Flex · el equipo crea la empresa de un tercero (C-FLEX-ALTA-POR-EQUIP
       (await m.llamar('POST', `${BASE}/invitacion-dueno/${token}/aceptar`, {}, intruso.token))
         .estado,
     ).toBe(403);
-    const li = await registrar(m, 'LI@somoschina.cn');
+    const li = await registrar(m, 'LI@importadora.example.com');
     const ok = await m.llamar('POST', `${BASE}/invitacion-dueno/${token}/aceptar`, {}, li.token);
     expect(ok.estado).toBe(200);
     expect(ok.datos.empresaId).toBe(id);
@@ -148,19 +148,19 @@ describe('Flex · el equipo crea la empresa de un tercero (C-FLEX-ALTA-POR-EQUIP
   it('una invitación nueva revoca la anterior; vencida no sirve', async () => {
     const m = mundo(ENV);
     const admin = await m.cuenta('admin');
-    const r = await m.llamar('POST', ADMIN, alta('li@somoschina.cn'), admin.token);
+    const r = await m.llamar('POST', ADMIN, alta('li@importadora.example.com'), admin.token);
     const id = r.datos.empresa.id as string;
-    const viejo = tokenDe('li@somoschina.cn');
+    const viejo = tokenDe('li@importadora.example.com');
     const otra = await m.llamar(
       'POST',
       `${ADMIN}/${id}/dueno`,
-      { nombre: 'Li Wei', correo: 'li@somoschina.cn' },
+      { nombre: 'Li Wei', correo: 'li@importadora.example.com' },
       admin.token,
     );
     expect(otra.estado).toBe(201);
-    const nuevo = tokenDe('li@somoschina.cn');
+    const nuevo = tokenDe('li@importadora.example.com');
     expect(nuevo).not.toBe(viejo);
-    const li = await registrar(m, 'li@somoschina.cn');
+    const li = await registrar(m, 'li@importadora.example.com');
     expect(
       (await m.llamar('POST', `${BASE}/invitacion-dueno/${viejo}/aceptar`, {}, li.token)).estado,
     ).toBe(410);
@@ -182,9 +182,9 @@ describe('Flex · el equipo crea la empresa de un tercero (C-FLEX-ALTA-POR-EQUIP
   it('reenviar la invitación vencida manda un enlace nuevo a la misma persona, sin escribir el correo', async () => {
     const m = mundo(ENV);
     const admin = await m.cuenta('admin');
-    const r = await m.llamar('POST', ADMIN, alta('li@somoschina.cn'), admin.token);
+    const r = await m.llamar('POST', ADMIN, alta('li@importadora.example.com'), admin.token);
     const id = r.datos.empresa.id as string;
-    const viejo = tokenDe('li@somoschina.cn');
+    const viejo = tokenDe('li@importadora.example.com');
     await m.DB.prepare(
       "UPDATE empresa_invitaciones_dueno SET expira_en = datetime('now', '-1 hour') WHERE estado = 'pendiente'",
     ).run();
@@ -195,9 +195,9 @@ describe('Flex · el equipo crea la empresa de un tercero (C-FLEX-ALTA-POR-EQUIP
     expect(fila.invitacion.vencida).toBe(true);
     const re = await m.llamar('POST', `${ADMIN}/${id}/dueno/reenviar`, {}, admin.token);
     expect(re.estado).toBe(201);
-    const nuevo = tokenDe('li@somoschina.cn');
+    const nuevo = tokenDe('li@importadora.example.com');
     expect(nuevo).not.toBe(viejo);
-    const li = await registrar(m, 'li@somoschina.cn');
+    const li = await registrar(m, 'li@importadora.example.com');
     const ok = await m.llamar('POST', `${BASE}/invitacion-dueno/${nuevo}/aceptar`, {}, li.token);
     expect(ok.estado).toBe(200);
     // Sin invitación pendiente no hay nada que reenviar.
@@ -213,12 +213,12 @@ describe('Flex · el equipo crea la empresa de un tercero (C-FLEX-ALTA-POR-EQUIP
   it('pasar la propiedad: el dueño anterior queda como operaciones', async () => {
     const m = mundo(ENV);
     const admin = await m.cuenta('admin');
-    const r = await m.llamar('POST', ADMIN, alta('li@somoschina.cn'), admin.token);
+    const r = await m.llamar('POST', ADMIN, alta('li@importadora.example.com'), admin.token);
     const id = r.datos.empresa.id as string;
-    const li = await registrar(m, 'li@somoschina.cn');
+    const li = await registrar(m, 'li@importadora.example.com');
     await m.llamar(
       'POST',
-      `${BASE}/invitacion-dueno/${tokenDe('li@somoschina.cn')}/aceptar`,
+      `${BASE}/invitacion-dueno/${tokenDe('li@importadora.example.com')}/aceptar`,
       {},
       li.token,
     );
@@ -226,14 +226,14 @@ describe('Flex · el equipo crea la empresa de un tercero (C-FLEX-ALTA-POR-EQUIP
     const pase = await m.llamar(
       'POST',
       `${BASE}/empresas/${id}/dueno`,
-      { nombre: 'Ana Pérez', correo: 'ana@somoschina.com.ve' },
+      { nombre: 'Ana Pérez', correo: 'ana@importadora.example.com' },
       li.token,
     );
     expect(pase.estado).toBe(201);
-    const ana = await registrar(m, 'ana@somoschina.com.ve', 'Ana Pérez');
+    const ana = await registrar(m, 'ana@importadora.example.com', 'Ana Pérez');
     const ok = await m.llamar(
       'POST',
-      `${BASE}/invitacion-dueno/${tokenDe('ana@somoschina.com.ve')}/aceptar`,
+      `${BASE}/invitacion-dueno/${tokenDe('ana@importadora.example.com')}/aceptar`,
       {},
       ana.token,
     );
@@ -253,7 +253,7 @@ describe('Flex · el equipo crea la empresa de un tercero (C-FLEX-ALTA-POR-EQUIP
         await m.llamar(
           'POST',
           `${BASE}/empresas/${id}/dueno`,
-          { nombre: 'X Y', correo: 'x@somoschina.cn' },
+          { nombre: 'X Y', correo: 'x@importadora.example.com' },
           li.token,
         )
       ).estado,

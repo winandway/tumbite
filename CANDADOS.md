@@ -569,11 +569,13 @@ commit regenera este índice solo (C-CANDADOS-UN-ARCHIVO).
 - [C-FLEET-PARTNER-NOMBRE](docs/candados/C-FLEET-PARTNER-NOMBRE.md) · C-FLEET-PARTNER-NOMBRE · el programa se llama «Fleet Partner» en todos los idiomas (16 dic 2026, Richard por Gerencia) — todos los países · panel, superadmin, web, Docs, servidor (avisos de Driver, novedad, mensajes) y ayuda interna
 - [C-FLEET-PARTNER-VISIBLE](docs/candados/C-FLEET-PARTNER-VISIBLE.md) · C-FLEET-PARTNER-VISIBLE · cada conductor ve a su Fleet Partner y la lista se carga en bloque (17 dic 2026, Richard por Gerencia) — todos los países (arranca en El Vigía, Luis Villamizar) · servidor, Driver y panel
 - [C-FLEX-ACTIVIDAD](docs/candados/C-FLEX-ACTIVIDAD.md) · C-FLEX-ACTIVIDAD (30 oct 2026) — todos los países
+- [C-FLEX-ALTA-POR-EQUIPO](docs/candados/C-FLEX-ALTA-POR-EQUIPO.md) · C-FLEX-ALTA-POR-EQUIPO · El equipo crea la cuenta Flex de un tercero y le entrega la propiedad por correo (21 dic 2026, Richard por Gerencia: «para mañana tenemos que entregarle una cuenta a una empresa…») — todos los países · servidor y panel
 - [C-FLEX-API](docs/candados/C-FLEX-API.md) · C-FLEX-API · Claves de integración acotadas e idempotencia obligatoria
 - [C-FLEX-ASIGNAR-A-LA-VISTA](docs/candados/C-FLEX-ASIGNAR-A-LA-VISTA.md) · C-FLEX-ASIGNAR-A-LA-VISTA — en la página de la ruta, «Asignar» se ve de entrada (1 nov 2026, todos los países)
 - [C-FLEX-AVISOS](docs/candados/C-FLEX-AVISOS.md) · C-FLEX-AVISOS · Cada aviso al celular sale una sola vez y sin datos personales
 - [C-FLEX-CAPACIDAD](docs/candados/C-FLEX-CAPACIDAD.md) · C-FLEX-CAPACIDAD · Aviso ANTES de asignar si no cabe; lo desconocido no se inventa
 - [C-FLEX-CARGA-LISTA](docs/candados/C-FLEX-CARGA-LISTA.md) · C-FLEX-CARGA-LISTA, C-FLEX-MAPA-ENCUADRE y C-FLEX-DISTANCIA-PAIS (31 oct 2026) — todos los países (millas en EE. UU.)
+- [C-FLEX-CARGA-MASIVA](docs/candados/C-FLEX-CARGA-MASIVA.md) · C-FLEX-CARGA-MASIVA · La importación por CSV acepta 5.000 filas y se reanuda por tandas (21 dic 2026, importadora de China) — todos los países · servidor y panel
 - [C-FLEX-CLASIFICAR](docs/candados/C-FLEX-CLASIFICAR.md) · C-FLEX-CLASIFICAR · El lote se clasifica en grupos por corredor y bolsas seguidas de su ruta; escanear dice a qué bolsa va y cerrar la bolsa crea la ruta en orden (30 nov 2026, roadmap punto 3, encargo de Gerencia por orden de Richard) — todos los países · compartido, servidor, base, panel y Docs
 - [C-FLEX-COBRO](docs/candados/C-FLEX-COBRO.md) · C-FLEX-COBRO · Cobro contra entrega en Venezuela (28 oct 2026)
 - [C-FLEX-COLA](docs/candados/C-FLEX-COLA.md) · C-FLEX-COLA · La cola sin conexión de Flex no duplica ni da por hecho lo no confirmado
@@ -585,6 +587,7 @@ commit regenera este índice solo (C-CANDADOS-UN-ARCHIVO).
 - [C-FLEX-ESCANEO-PARADA](docs/candados/C-FLEX-ESCANEO-PARADA.md) · C-FLEX-ESCANEO-PARADA y C-FLEX-PARADA-ACTUAL (31 oct 2026, como Amazon Flex) — todos los países
 - [C-FLEX-ESCANEO](docs/candados/C-FLEX-ESCANEO.md) · C-FLEX-ESCANEO · La carga se hace escaneando, sin duplicar
 - [C-FLEX-ESQUEMA](docs/candados/C-FLEX-ESQUEMA.md) · C-FLEX-ESQUEMA · Divoox Flex, Fase 1: diecinueve tablas nuevas, ninguna existente tocada (27 oct 2026)
+- [C-FLEX-ETIQUETA-TERMICA](docs/candados/C-FLEX-ETIQUETA-TERMICA.md) · C-FLEX-ETIQUETA-TERMICA · Etiqueta 4×6 bilingüe en PDF de un toque para el lote entero (21 dic 2026, importadora de China) — todos los países · servidor y panel
 - [C-FLEX-EVENTOS](docs/candados/C-FLEX-EVENTOS.md) · C-FLEX-EVENTOS · La bandeja de eventos la escribe la base (Fase 3, 27 oct 2026)
 - [C-FLEX-EXCEL](docs/candados/C-FLEX-EXCEL.md) · C-FLEX-EXCEL · Importar envíos desde Excel (.xlsx) sin subir el archivo, y plantilla descargable (Flex Fase 7, 13 nov 2026) — todos los países
 - [C-FLEX-EXCLUSIVO](docs/candados/C-FLEX-EXCLUSIVO.md) · C-FLEX-EXCLUSIVO, C-FLEX-PAGO-BLOQUE y C-FLEX-BLOQUE-COMPLETO: el bloque de Flex es exclusivo, tiene su duración y su pago, y se prueba de punta a punta (16 nov 2026, orden de Richard al probar Driver) — todos los países
@@ -598,6 +601,7 @@ commit regenera este índice solo (C-CANDADOS-UN-ARCHIVO).
 - [C-FLEX-INVITAR](docs/candados/C-FLEX-INVITAR.md) · C-FLEX-INVITAR y llamada «ya llega» (31 oct 2026, LG5) — todos los países
 - [C-FLEX-KPI](docs/candados/C-FLEX-KPI.md) · C-FLEX-KPI · Indicadores sin dinero y sin inventar
 - [C-FLEX-LUGAR](docs/candados/C-FLEX-LUGAR.md) · C-FLEX-LUGAR y C-FLEX-DESLIZAR (30 oct 2026) — todos los países
+- [C-FLEX-MANIFIESTO](docs/candados/C-FLEX-MANIFIESTO.md) · C-FLEX-MANIFIESTO · Manifiesto de carga con PDF y CSV para el agente y recepción por escaneo (21 dic 2026, importadora de China) — todos los países · servidor y panel de la empresa
 - [C-FLEX-MARCA](docs/candados/C-FLEX-MARCA.md) · C-FLEX-MARCA, C-FLEX-SALIR y C-SALIR-A-LA-VISTA (13 nov 2026, Richard) — todos los países
 - [C-FLEX-MARGEN](docs/candados/C-FLEX-MARGEN.md) · C-FLEX-MARGEN (13 nov 2026, Richard) — todos los países
 - [C-FLEX-MENU-GRUPOS](docs/candados/C-FLEX-MENU-GRUPOS.md) · C-FLEX-MENU-GRUPOS y C-FLEX-RUTAS-UNA — el panel de la empresa ordenado (1 nov 2026, todos los países)
@@ -620,6 +624,7 @@ commit regenera este índice solo (C-CANDADOS-UN-ARCHIVO).
 - [C-FLEX-SEGUIMIENTO](docs/candados/C-FLEX-SEGUIMIENTO.md) · C-FLEX-SEGUIMIENTO · El rastreo público no muestra datos personales (28 oct 2026)
 - [C-FLEX-SSRF](docs/candados/C-FLEX-SSRF.md) · C-FLEX-SSRF · Ninguna integración apunta a una red interna
 - [C-FLEX-TASA](docs/candados/C-FLEX-TASA.md) · C-FLEX-TASA · Doble moneda con la tasa del día (Venezuela, 28 oct 2026)
+- [C-FLEX-TRONCAL](docs/candados/C-FLEX-TRONCAL.md) · C-FLEX-TRONCAL · Traslado entre centros (troncal) con su manifiesto y recepción en destino (21 dic 2026, importadora de China) — todos los países · servidor y panel
 - [C-FLEX-UBICACION](docs/candados/C-FLEX-UBICACION.md) · C-FLEX-UBICACION · La ubicación exacta del destinatario, por país (28 oct 2026)
 - [C-FLEX-VEHICULO-DRIVER--2](docs/candados/C-FLEX-VEHICULO-DRIVER--2.md) · C-FLEX-VEHICULO-DRIVER (ampliado) — aceptar nunca falla con el conductor en operación
 - [C-FLEX-VEHICULO-DRIVER](docs/candados/C-FLEX-VEHICULO-DRIVER.md) · C-FLEX-VEHICULO-DRIVER — el vehículo del conductor sale de lo que registró en Driver (1 nov 2026, todos los países)
@@ -781,6 +786,7 @@ commit regenera este índice solo (C-CANDADOS-UN-ARCHIVO).
 - [C-LECTURAS-VUELTA-RUTAS](docs/candados/C-LECTURAS-VUELTA-RUTAS.md) · C-LECTURAS-VUELTA-RUTAS: las rutas de `probar-staging.mjs` con tope de filas (13 nov 2026, orden de Richard) — todos los países
 - [C-LEGALES-COHERENTES](docs/candados/C-LEGALES-COHERENTES.md) · C-LEGALES-COHERENTES · La privacidad no se contradice y dice lo que hace el código (18 nov 2026) — todos los países
 - [C-LEGALES-TIENDAS](docs/candados/C-LEGALES-TIENDAS.md) · C-LEGALES-TIENDAS y C-BORRADO-COMPLETO — legales para Apple y Google (12 oct 2026)
+- [C-LETRAS-PROPIAS](docs/candados/C-LETRAS-PROPIAS.md) · C-LETRAS-PROPIAS · Las letras de la marca salen del propio sitio, sin Google Fonts (21 dic 2026, importadora de China) — todos los países · panel y web
 - [C-LIBRO-UNA-PIEZA](docs/candados/C-LIBRO-UNA-PIEZA.md) · C-LIBRO-UNA-PIEZA · el libro del dinero tiene una sola puerta: `escribirEnLibro` (18 dic 2026, Gerencia: «la pieza única del libro, con su candado contra consultas sueltas») — todos los países · servidor
 - [C-LICENCIA-CON-SU-NOMBRE](docs/candados/C-LICENCIA-CON-SU-NOMBRE.md) · C-LICENCIA-CON-SU-NOMBRE · La tarjeta de la licencia dice cuál es (1 dic 2026) — todos los países
 - [C-LICENCIA-REVERSO-OPCIONAL](docs/candados/C-LICENCIA-REVERSO-OPCIONAL.md) · C-LICENCIA-REVERSO-OPCIONAL · En Venezuela basta el frente de la licencia; el reverso se ofrece y nunca falta (26 nov 2026) — Venezuela

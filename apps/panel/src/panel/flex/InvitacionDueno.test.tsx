@@ -5,7 +5,7 @@ import { PanelApp } from '../PanelApp';
 import { SuperEmpresasFlex } from '../SuperEmpresasFlex';
 
 /**
- * C-FLEX-ALTA-POR-EQUIPO en el panel (21 dic 2026, Somos China) — todos los países. El equipo crea
+ * C-FLEX-ALTA-POR-EQUIPO en el panel (21 dic 2026, importadora de China) — todos los países. El equipo crea
  * la cuenta de una empresa y el dueño la recibe por su enlace: sin sesión ve qué empresa le
  * entregan y crea su cuenta con el correo ya escrito; con sesión acepta con un botón que dice el
  * nombre de la empresa, sin que la puerta del celular lo frene antes.

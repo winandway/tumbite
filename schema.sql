@@ -8616,7 +8616,7 @@ UPDATE pedidos_linea SET estado = 'aceptada', resuelto_en = datetime('now')
       WHERE m.usuario_id = pedidos_linea.usuario_id AND m.equipo_id = pedidos_linea.equipo_id
     );
 
--- ═══════════════ DIVOOX FLEX · DE CHINA A TODOS LOS ESTADOS (21 dic 2026, Somos China) ═══════════════
+-- ═══════════════ DIVOOX FLEX · DE CHINA A TODOS LOS ESTADOS (21 dic 2026, importadora de China) ═══════════════
 -- C-FLEX-ALTA-POR-EQUIPO: el equipo de Divoox crea la empresa de un tercero y le manda al dueño una
 -- invitación por correo; el enlace (token de 32 bytes, solo su huella aquí, 7 días, un solo uso) le pone
 -- su clave y lo deja de dueño. También sirve para pasar la propiedad a otra persona (motivo 'traspaso').

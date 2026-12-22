@@ -3,7 +3,7 @@ import { barrasCode128, formatearMonto } from '@tumbite/compartido';
 import { pedir } from '../api';
 
 /**
- * C-FLEX-ETIQUETA-TERMICA (21 dic 2026, Somos China) — todos los países. El PDF de las etiquetas de
+ * C-FLEX-ETIQUETA-TERMICA (21 dic 2026, importadora de China) — todos los países. El PDF de las etiquetas de
  * un lote entero, una por página de 4 × 6 pulgadas (100 × 150 mm, la medida de las impresoras
  * térmicas de Zebra, Rollo o Xprinter que usan las bodegas). Se arma en la computadora de quien lo
  * pide, sin la ventana de impresión del navegador, para que miles de etiquetas salgan de un toque.

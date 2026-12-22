@@ -21,7 +21,7 @@ export const flexImportacion = new Hono<{ Bindings: Env; Variables: Variables }>
 
 /**
  * Filas por importación (tope por defecto; `FLEX_IMPORTACION_MAX` lo cambia sin publicar).
- * C-FLEX-CARGA-MASIVA (21 dic 2026, Somos China): 5.000, el mismo tope del Excel (`MAX_FILAS_XLSX`).
+ * C-FLEX-CARGA-MASIVA (21 dic 2026, importadora de China): 5.000, el mismo tope del Excel (`MAX_FILAS_XLSX`).
  * Se confirma en tandas de 100 que se pueden retomar: el panel sigue solo hasta «terminada».
  */
 export const LIMITE_FILAS_DEFECTO = 5_000;
