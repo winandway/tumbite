@@ -33,6 +33,11 @@ import { TEXTOS_TIPO_COMERCIO_CERRADO } from '@tumbite/compartido';
  * mensaje nuevo sin su traducción. Candado C-INGLES-PRINCIPAL.
  */
 export const MENSAJES_EN = new Map<string, string>([
+  [
+    'No pudimos guardar tu documento. Intenta de nuevo.',
+    'We couldn’t save your document. Please try again.',
+  ],
+  ['Otro verificador debe revisar tu cuenta.', 'Another reviewer must review your account.'],
   // C-AMBULANCIA (17 dic 2026): el directorio de ambulancias por zona.
   ['Entra a tu cuenta para enviar tu ubicación.', 'Sign in to send your location.'],
   [
