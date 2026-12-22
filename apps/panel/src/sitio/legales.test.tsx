@@ -468,6 +468,24 @@ describe('C-FLEX-MODERACION · el chat del paquete en la política', () => {
   });
 });
 
+/**
+ * C-FLEX-NUMERO-VERAZ (22 dic 2026): la lista «con quién compartimos» también dice que el conductor de
+ * un paquete de Divoox Flex ve, mientras hace la ruta, el teléfono de quien recibe. Antes solo lo decía
+ * la sección del chat. Comprobado en ROJO con la lista como estaba.
+ */
+describe('C-FLEX-NUMERO-VERAZ · con quién compartimos dice el teléfono de quien recibe el paquete', () => {
+  it('en los dos idiomas', () => {
+    const es = texto(PRIVACIDAD.es);
+    const en = texto(PRIVACIDAD.en);
+    expect(es).toMatch(
+      /En un paquete de Divoox Flex, el conductor ve además, mientras hace la ruta, el teléfono de quien recibe/,
+    );
+    expect(en).toMatch(
+      /For a Divoox Flex package, the driver also sees, while running the route, the recipient’s phone number/,
+    );
+  });
+});
+
 describe('C-LICENCIA-REVERSO-OPCIONAL: la política dice la fecha de nacimiento y la salud del reverso', () => {
   it('en los dos idiomas', () => {
     const es = JSON.stringify(PRIVACIDAD.es);

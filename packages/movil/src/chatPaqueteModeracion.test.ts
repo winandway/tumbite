@@ -68,8 +68,24 @@ describe('C-FLEX-NUMERO-VERAZ · al comprador del paquete no se le promete escon
         'Le escribes o lo llamas por la app, sin compartir tu número.',
         'messages and calls with them without sharing your number',
         'Message or call them through the app without sharing your number.',
+        // El dueño del módulo web (22 dic): la misma promesa con otras palabras, en la guía del
+        // comprador y en la del conductor de Flex (el conductor sí ve el teléfono de quien recibe).
+        'y él a ti, sin que ninguno vea el número del otro',
+        'and they can reach you, without either of you seeing the other’s number',
+        'le escribes o lo llamas por la app, sin que ninguno vea el número del otro',
+        'you message or call them through the app, without either of you seeing the other’s number',
       ])
         expect(s, `${r}: ${frase}`).not.toContain(frase);
+      expect(s, r).toContain('Puedes escribirle o llamarlo por la app, y él a ti.');
+      expect(s, r).toContain(
+        'You can message or call them through the app, and they can reach you.',
+      );
     }
+    // La guía del conductor de Flex vive solo en Docs (Camila no la copia).
+    const guias = readFileSync(join(raiz, 'apps/panel/src/sitio/docs/guias.ts'), 'utf8');
+    expect(guias).toContain('le escribes o lo llamas por la app; el cliente no ve tu número.');
+    expect(guias).toContain(
+      'you message or call them through the app; the customer doesn’t see your number.',
+    );
   });
 });
