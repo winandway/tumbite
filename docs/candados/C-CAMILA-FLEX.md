@@ -1,0 +1,7 @@
+## C-CAMILA-FLEX · Camila sabe Divoox Flex y pasa al equipo lo que no resuelve, marcado con la empresa (22 dic 2026, Gerencia por orden de Richard) — todos los países · servidor (Camila por correo y chat)
+
+- **Qué se rompió:** las empresas de Flex (la primera, Somos China) iban a escribirle a soporte y Camila no sabía nada de Flex; lo que no resolviera llegaba al equipo sin decir de qué empresa era.
+- **Causa real:** sus instrucciones solo cubrían viajes, comida y conductores, y los casos no llevaban marca de empresa.
+- **Qué se hizo:** `camila/flex.ts`. Camila reconoce a la empresa por la cuenta de quien escribe (miembro activo de una empresa) o, si escribe desde el correo de la empresa sin cuenta, por la lista `camila_correos_empresa` de `config` (JSON `{ "correo": "Nombre" }` que pone el equipo; ningún correo de cliente va en el código). En una conversación de Flex (empresa conocida o palabras de Flex en español, inglés o chino) recibe `CONOCIMIENTO_FLEX`: los doce pasos del manual, el panel en flex.divoox.com con la cuenta de siempre y la clave por WhatsApp, y los tres manuales. Nunca da precios ni habla de cobros. A una empresa conocida, lo que no resuelve pasa al equipo a la primera, con el caso y el aviso marcados «<Empresa> / Flex».
+- **Cómo comprobar (vista en ROJO antes del arreglo):** `apps/servidor/src/camila/chinoFlex.test.ts` (sin la marca, el caso sale sin «Importadora Ejemplo / Flex» y la prueba falla).
+- **Qué NO tocar:** no escribir correos de clientes en el código; no poner precios en `CONOCIMIENTO_FLEX`.
