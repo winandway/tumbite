@@ -196,6 +196,18 @@ async function codigoDeEnlace(secreto: string | undefined, envioId: string, venc
     .replaceAll('=', '');
 }
 
+/** El mensaje «marca dónde recibes» en cada idioma (el aviso de la app sale en el idioma del aparato). */
+export function mensajeUbicacion(
+  idioma: 'es' | 'en',
+  nombre: string,
+  empresa: string,
+  url: string,
+) {
+  return idioma === 'en'
+    ? `Hi ${nombre}, ${empresa} is sending you a package with Divoox. Please mark the exact delivery location here: ${url}`
+    : `Hola ${nombre}, ${empresa} te envía un paquete con Divoox. Marca aquí la ubicación exacta donde lo recibes: ${url}`;
+}
+
 /**
  * El enlace «confirma dónde recibes» de UN envío y su mensaje listo, en el idioma del país de la
  * empresa. Lo usan el botón de un envío y el pedido por lote (C-FLEX-UBICACION-LOTE). El MISMO enlace
@@ -246,9 +258,7 @@ export async function enlaceUbicacion(
   const url = `${sitio}/deliver/${codigo}`;
   const nombre = e.destinatario_nombre.split(' ')[0] ?? '';
   const ingles = e.pais === 'US';
-  const mensaje = ingles
-    ? `Hi ${nombre}, ${e.empresa} is sending you a package with Divoox. Please mark the exact delivery location here: ${url}`
-    : `Hola ${nombre}, ${e.empresa} te envía un paquete con Divoox. Marca aquí la ubicación exacta donde lo recibes: ${url}`;
+  const mensaje = mensajeUbicacion(ingles ? 'en' : 'es', nombre, e.empresa, url);
   const tel = telefonoInternacional(e.destinatario_telefono, e.pais);
   return {
     guardar,
@@ -256,6 +266,7 @@ export async function enlaceUbicacion(
     mensaje,
     idioma: (ingles ? 'en' : 'es') as 'es' | 'en',
     empresa: e.empresa,
+    nombre,
     whatsapp: tel ? `https://wa.me/${tel}?text=${encodeURIComponent(mensaje)}` : null,
   };
 }

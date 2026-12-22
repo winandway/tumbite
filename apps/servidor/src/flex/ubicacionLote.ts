@@ -8,7 +8,7 @@ import { type Variables, base } from '../sesion';
 import { enviarSms } from '../sms';
 import { leerCuerpo } from '../validar';
 import { actorDeEmpresa, exigirPermiso, sentenciaAuditoria } from './autorizacion';
-import { ESTADOS_CERRADOS, enlaceUbicacion, paisDeEmpresa } from './ubicacion';
+import { ESTADOS_CERRADOS, enlaceUbicacion, mensajeUbicacion, paisDeEmpresa } from './ubicacion';
 
 /**
  * C-FLEX-UBICACION-LOTE (21 dic 2026, carga que llega de China a todos los estados) — todos los
@@ -103,9 +103,9 @@ export async function pedirUbicacionEnvios(
     const t = TEXTOS[enlace.idioma];
     let salio = false;
     if (f.usuario) {
-      await notificar(env, db, f.usuario, () => ({
-        titulo: t.titulo,
-        cuerpo: enlace.mensaje,
+      await notificar(env, db, f.usuario, (i) => ({
+        titulo: i === 'en' ? TEXTOS.en.titulo : TEXTOS.es.titulo,
+        cuerpo: mensajeUbicacion(i, enlace.nombre, enlace.empresa, enlace.url),
         datos: { tipo: 'flex_ubicacion', envioId: f.id, url: enlace.url },
       }))
         .then(() => (salio = true))

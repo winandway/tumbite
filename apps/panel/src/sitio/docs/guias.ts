@@ -6065,11 +6065,11 @@ const es: SeccionDocs[] = [
         id: 'flex-ship-from-china',
         titulo: 'Divoox Flex: enviar desde China (u otro país) y repartir en todo el país',
         resumen:
-          'Imprime en el origen las etiquetas Divoox de toda la carga, arma el manifiesto del contenedor para tu agente de carga y, cuando llega, recíbelo en el centro escaneando cada paquete. Divoox le pide a cada persona que confirme dónde recibe y lo reparte puerta a puerta.',
+          'Imprime en el origen las etiquetas Divoox de toda la carga, arma el manifiesto del contenedor para tu empresa de carga y, cuando llega, recíbelo en el centro escaneando cada paquete. Divoox le pide a cada persona que confirme dónde recibe y lo reparte puerta a puerta.',
         explicacion: [
           'Sube la hoja de la carga en «Importar»: hasta 5.000 filas por archivo, con el nombre, el teléfono, la dirección y la referencia de tu sistema. Si la conexión se corta, la carga sigue donde quedó.',
           'Desde la importación bajas en un clic el PDF de etiquetas térmicas de 4 × 6 pulgadas, una por página, con los títulos en español y en inglés. Las imprime tu bodega de origen y las pega en cada paquete.',
-          'En «Manifiestos» armas la lista de carga del contenedor o del envío aéreo: eliges el centro donde llega, agregas los paquetes de una importación (con su saco o bulto) y bajas el PDF firmado y el CSV para tu agente de carga.',
+          'En «Manifiestos» armas la lista de carga del contenedor o del envío aéreo: eliges el centro donde llega, agregas los paquetes de una importación (con su saco o bulto) y bajas el PDF firmado y el CSV para tu empresa de carga.',
           'Cuando la carga llega, el centro la recibe escaneando cada etiqueta con la pistola lectora o con la cámara. La pantalla dice al instante qué llegó, qué falta y qué sobra.',
           'Con un toque en «Pedir la ubicación a quienes reciben», cada persona recibe un enlace para marcar en el mapa dónde recibe su paquete, por la app Divoox, por correo y por mensaje de texto. También bajas un CSV con cada enlace para mandarlo por tu WhatsApp. Si lo enciendes, se pide solo cuando cada paquete se recibe en el centro.',
           'Después, el lote se clasifica en el centro y sale a ruta con los conductores Divoox de cada ciudad.',
@@ -6083,7 +6083,7 @@ const es: SeccionDocs[] = [
           {
             src: '/docs/flex-china-2-es.webp',
             alt: 'El manifiesto «Contenedor 12 de enero» con 1.200 paquetes y los botones del PDF, del CSV y de las etiquetas.',
-            pie: 'El manifiesto del contenedor, con su PDF y su CSV para el agente de carga.',
+            pie: 'El manifiesto del contenedor, con su PDF y su CSV para la empresa de carga.',
           },
           {
             src: '/docs/flex-china-3-es.webp',
@@ -6094,14 +6094,14 @@ const es: SeccionDocs[] = [
         preguntas: [
           '¿Cómo envío paquetes desde China con Divoox?',
           '¿Dónde imprimo las etiquetas térmicas 4×6?',
-          '¿Qué es el manifiesto y para qué lo quiere mi agente de carga?',
+          '¿Qué es el manifiesto y para qué lo quiere mi empresa de carga?',
           '¿Cómo sé qué paquetes faltan cuando llega el contenedor?',
           '¿Cómo pido a mis clientes que confirmen dónde reciben?',
         ],
         pasos: [
           'Sube la hoja de la carga en «Importar».',
           'Baja el PDF térmico 4×6 de la importación e imprime las etiquetas en el origen.',
-          'En «Manifiestos», crea el manifiesto, agrega la importación y baja el PDF y el CSV para tu agente de carga.',
+          'En «Manifiestos», crea el manifiesto, agrega la importación y baja el PDF y el CSV para tu empresa de carga.',
           'Cuando la carga salga, toca «Marcar … como enviado».',
           'Al llegar, escanea cada etiqueta en «Recibir en el centro» y toca «Cerrar la recepción de …».',
           'Toca «Pedir la ubicación a quienes reciben» (o deja el interruptor encendido para que sea automático).',
@@ -13035,11 +13035,11 @@ const en: SeccionDocs[] = [
         id: 'flex-ship-from-china',
         titulo: 'Divoox Flex: ship from China (or anywhere) and deliver nationwide',
         resumen:
-          'Print Divoox labels for the whole load at origin, build the container manifest for your freight agent, and when it lands, receive it at the hub by scanning each parcel. Divoox asks each recipient to confirm where they get it and delivers door to door.',
+          'Print Divoox labels for the whole load at origin, build the container manifest for your freight forwarder, and when it lands, receive it at the hub by scanning each parcel. Divoox asks each recipient to confirm where they get it and delivers door to door.',
         explicacion: [
           'Upload the load’s spreadsheet in “Import”: up to 5,000 rows per file, with the name, phone, address and your system’s reference. If the connection drops, the upload picks up where it left off.',
           'From the import, download the 4 × 6 inch thermal label PDF in one click, one label per page, with titles in English and Spanish. Your origin warehouse prints them and sticks one on each parcel.',
-          'In “Manifests,” build the packing list for the container or air shipment: choose the hub it arrives at, add the parcels from an import (with their sack or bundle), and download the signed PDF and the CSV for your freight agent.',
+          'In “Manifests,” build the packing list for the container or air shipment: choose the hub it arrives at, add the parcels from an import (with their sack or bundle), and download the signed PDF and the CSV for your freight forwarder.',
           'When the load arrives, the hub receives it by scanning each label with a barcode scanner or the camera. The screen shows right away what arrived, what’s missing and what’s extra.',
           'One tap on “Ask recipients for their location” sends each person a link to mark on the map where they receive their package, through the Divoox app, email and text message. You can also download a CSV with every link to send over your own WhatsApp. Turn it on and it happens automatically when each parcel is received at the hub.',
           'Then the batch is sorted at the hub and goes out on routes with Divoox drivers in each city.',
@@ -13053,7 +13053,7 @@ const en: SeccionDocs[] = [
           {
             src: '/docs/flex-china-2-en.webp',
             alt: 'The “Container January 12” manifest with 1,200 parcels and the PDF, CSV and label buttons.',
-            pie: 'The container manifest, with its PDF and CSV for the freight agent.',
+            pie: 'The container manifest, with its PDF and CSV for the freight forwarder.',
           },
           {
             src: '/docs/flex-china-3-en.webp',
@@ -13064,14 +13064,14 @@ const en: SeccionDocs[] = [
         preguntas: [
           'How do I ship parcels from China with Divoox?',
           'Where do I print the 4×6 thermal labels?',
-          'What is the manifest and why does my freight agent need it?',
+          'What is the manifest and why does my freight forwarder need it?',
           'How do I know which parcels are missing when the container arrives?',
           'How do I ask my customers to confirm where they receive?',
         ],
         pasos: [
           'Upload the load’s spreadsheet in “Import.”',
           'Download the import’s 4×6 thermal PDF and print the labels at origin.',
-          'In “Manifests,” create the manifest, add the import and download the PDF and CSV for your freight agent.',
+          'In “Manifests,” create the manifest, add the import and download the PDF and CSV for your freight forwarder.',
           'When the load ships, tap “Mark … as shipped.”',
           'On arrival, scan each label under “Receive at the hub” and tap “Close receiving for ….”',
           'Tap “Ask recipients for their location” (or leave the switch on so it happens automatically).',

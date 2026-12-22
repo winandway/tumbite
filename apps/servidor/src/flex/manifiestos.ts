@@ -15,7 +15,7 @@ import { pedirUbicacionAlLlegar } from './ubicacionLote';
  *
  * - El manifiesto (pre-alerta) es la lista de carga de un embarque: 'origen' cuando la empresa manda
  *   desde afuera (China) a un centro, 'troncal' cuando Divoox traslada de un centro a otro (de Caracas
- *   a cada estado). Se descarga en PDF y CSV para el agente de carga.
+ *   a cada estado). Se descarga en PDF y CSV para la empresa de carga.
  * - Recibir: en el centro de destino se escanea cada paquete contra el manifiesto: queda la hora, el
  *   paquete pasa a «en el centro» y su envío cambia de centro. Lo que no venía queda como sobrante.
  *   Al cerrar se sabe qué llegó y qué falta.
@@ -252,7 +252,7 @@ flexManifiestos.get('/empresas/:id/manifiestos/:mid', async (c) => {
   });
 });
 
-/** Los paquetes del manifiesto (de a 500), para el PDF y el CSV del agente de carga. */
+/** Los paquetes del manifiesto (de a 500), para el PDF y el CSV dla empresa de carga. */
 flexManifiestos.get('/empresas/:id/manifiestos/:mid/paquetes', async (c) => {
   const actor = await actorDeEmpresa(c, c.req.param('id'));
   exigirPermiso(actor, 'envios.ver');
