@@ -22,3 +22,10 @@ Bajo: es volver al estado que ya estuvo en producción. Pasan las 579 pruebas de
 ## Cómo se vuelve atrás
 
 Revertir el commit por el tren, en unos minutos.
+
+## Respuesta del dueño
+
+Contesta: revisor-calidad
+Qué gana: Los tres botones de Flex y la guía «Empieza con Divoox Flex» dejan de apuntar a un subdominio que divoox.com ya no sirve. Así nadie rebota a la portada al tocar «Crear cuenta» o «Rastrear».
+Qué puede romper: Casi nada. Comparé Flex.tsx y guias.ts entre antes de a3ef4aff22 y el commit 550f329f63: la diferencia es cero líneas en los dos y ninguna menciona flex.divoox.com. Corrí las pruebas de la carpeta del sitio: 97 archivos y 579 pruebas pasan.
+¿Puede esperar a la 1.0?: No. Los botones ya están rotos en producción mientras el sitio no sirva ese subdominio, y la importadora entra hoy por divoox.com/panel/business.
