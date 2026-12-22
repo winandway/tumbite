@@ -6090,6 +6090,12 @@ CREATE TABLE IF NOT EXISTS camila_mensajes (
   reportado_en TEXT,
   creado_en TEXT NOT NULL DEFAULT (datetime('now'))
 );
+-- Solo referencias de soporte. Las verificaciones siguen su circuito privado.
+CREATE TABLE IF NOT EXISTS soporte_medios_wa (
+  mensaje_id TEXT PRIMARY KEY REFERENCES camila_mensajes(id) ON DELETE CASCADE,
+  tipo TEXT NOT NULL CHECK(tipo IN ('image','audio','video','document')),
+  media_id TEXT NOT NULL
+);
 CREATE INDEX IF NOT EXISTS camila_mensajes_hilo ON camila_mensajes(persona_id, creado_en);
 CREATE TABLE IF NOT EXISTS camila_casos (
   id TEXT PRIMARY KEY,
@@ -8657,3 +8663,21 @@ UPDATE pedidos_linea SET estado = 'aceptada', resuelto_en = datetime('now')
       SELECT 1 FROM miembros_equipo m
       WHERE m.usuario_id = pedidos_linea.usuario_id AND m.equipo_id = pedidos_linea.equipo_id
     );
+-- FIN C-EQUIPO-GERENTE-DIRECTO
+
+-- Una fila por zona. La misma orden nacional comparte id. Intervalo UTC [inicio, fin).
+CREATE TABLE IF NOT EXISTS tarifas_especiales (
+ id TEXT NOT NULL,
+  zona TEXT NOT NULL,
+  pais TEXT NOT NULL,
+  nacional INTEGER NOT NULL,
+ porcentaje INTEGER NOT NULL CHECK(porcentaje BETWEEN 1 AND 100),
+ inicio INTEGER NOT NULL,
+  fin INTEGER NOT NULL CHECK(fin > inicio),
+ autor TEXT NOT NULL,
+  creada INTEGER NOT NULL,
+  cancelada INTEGER,
+  cancelo TEXT,
+ PRIMARY KEY(id,zona)
+);
+CREATE INDEX IF NOT EXISTS especiales_vigentes ON tarifas_especiales(zona,fin) WHERE cancelada IS NULL;
