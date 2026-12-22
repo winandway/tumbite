@@ -492,7 +492,7 @@ export const COLUMNAS: [tabla: string, columna: string, definicion: string][] = 
   // C-EMPRESA-LEGAL (LG1): los datos legales de la empresa de logística.
   ['empresas', 'numero_fiscal', "TEXT NOT NULL DEFAULT ''"],
   // C-FLEX-DUENO-CUENTA-EXISTENTE: el correo de la EMPRESA (avisos y soporte), aparte del de su dueño.
-  ['empresas', 'correo_contacto', "TEXT NOT NULL DEFAULT ''"],
+  ['empresas', 'correo', "TEXT NOT NULL DEFAULT ''"],
   ['empresas', 'direccion_fiscal', "TEXT NOT NULL DEFAULT ''"],
   ['empresas', 'representante', "TEXT NOT NULL DEFAULT ''"],
   ['empresas', 'telefono', "TEXT NOT NULL DEFAULT ''"],

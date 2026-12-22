@@ -75,7 +75,10 @@ const esquemaAlta = z.object({
   dueno: z.union([esquemaDuenoCuenta, esquemaDueno]),
   /** El correo de la EMPRESA (avisos y soporte). Nunca es el de recuperación de la cuenta del dueño. */
   correoEmpresa: z
-    .union([z.literal(''), z.email().max(254).refine(correoSinErrata, ERRATA_CORREO)])
+    .string()
+    .trim()
+    .toLowerCase()
+    .pipe(z.union([z.literal(''), z.email().max(254).refine(correoSinErrata, ERRATA_CORREO)]))
     .default(''),
   idioma: z.enum(['es', 'en']).default('es'),
 });
@@ -369,7 +372,7 @@ flexAltaAdmin.get(`${ADMIN}/:eid`, async (c) => {
   ]);
   return c.json({
     // C-FLEX-DUENO-CUENTA-EXISTENTE: el equipo ve también el correo de la empresa.
-    empresa: { ...filaEmpresa(e), correoEmpresa: String(e.correo_contacto ?? '') },
+    empresa: { ...filaEmpresa(e), correoEmpresa: String(e.correo ?? '') },
     centros: centros.results,
     miembros: miembros.results.map((m) => ({
       usuarioId: m.usuario_id,
@@ -435,7 +438,7 @@ flexAltaAdmin.post(ADMIN, async (c) => {
     db
       .prepare(
         `INSERT INTO empresas (id, nombre, razon_social, pais, moneda, dueno_id,
-           numero_fiscal, direccion_fiscal, representante, telefono, correo_contacto)
+           numero_fiscal, direccion_fiscal, representante, telefono, correo)
          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       )
       .bind(
@@ -449,7 +452,7 @@ flexAltaAdmin.post(ADMIN, async (c) => {
         d.empresa.direccionFiscal,
         d.empresa.representante,
         d.empresa.telefono,
-        d.correoEmpresa.trim(),
+        d.correoEmpresa,
       ),
     db
       .prepare(

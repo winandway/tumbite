@@ -327,7 +327,12 @@ describe('Flex · el dueño es una cuenta que ya existe (C-FLEX-DUENO-CUENTA-EXI
     const m = mundo(ENV);
     const persona = await registrar(m, 'jose.cuenta@ejemplo.com', 'José Prueba Martínez');
     const admin = await m.cuenta('admin');
-    const r = await m.llamar('POST', ADMIN, altaConCuenta(persona.id), admin.token);
+    const r = await m.llamar(
+      'POST',
+      ADMIN,
+      altaConCuenta(persona.id, ' Avisos@Importadora.example.com '),
+      admin.token,
+    );
     expect(r.estado).toBe(201);
     // La respuesta no trae el correo de la cuenta.
     expect(JSON.stringify(r.datos)).not.toContain('jose.cuenta@');
@@ -337,10 +342,11 @@ describe('Flex · el dueño es una cuenta que ya existe (C-FLEX-DUENO-CUENTA-EXI
     expect(correos.some((x) => x.para === 'avisos@importadora.example.com')).toBe(false);
     const id = r.datos.empresa.id as string;
     // El correo de la empresa queda guardado en la empresa, no en la cuenta.
-    const e = await m.DB.prepare('SELECT correo_contacto FROM empresas WHERE id = ?')
+    // En empresas.correo y en minúsculas: así lo reconoce Camila al leer el correo que entra.
+    const e = await m.DB.prepare('SELECT correo FROM empresas WHERE id = ?')
       .bind(id)
-      .first<{ correo_contacto: string }>();
-    expect(e?.correo_contacto).toBe('avisos@importadora.example.com');
+      .first<{ correo: string }>();
+    expect(e?.correo).toBe('avisos@importadora.example.com');
     const u = await m.DB.prepare('SELECT correo FROM usuarios WHERE id = ?')
       .bind(persona.id)
       .first<{ correo: string }>();
