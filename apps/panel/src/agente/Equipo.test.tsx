@@ -187,3 +187,40 @@ describe('C-EN-VIVO-NO-SE-ESCONDE: si una lectura falla, «En vivo» se queda co
     window.sessionStorage.clear();
   });
 });
+
+it('abrir WhatsApp no marca contacto y el registro cambia de grupo sin revelar diagnósticos', async () => {
+  const { TrabadasGerente } = await import('./Equipo');
+  const user = userEvent.setup();
+  const guardar = vi.fn();
+  vi.stubGlobal('fetch', async (_url: string, init: RequestInit) => {
+    if (init.method === 'POST') {
+      guardar();
+      return Response.json({ ok: true });
+    }
+    return Response.json({
+      cuentas: [
+        {
+          conductorId: 'a',
+          nombre: 'Conductor de prueba',
+          estado: guardar.mock.calls.length ? 'contactado' : 'pendiente',
+          incidentes: ['i'],
+          avisos: 2,
+          motivos: [{ motivo: 'ofertas_sin_respuesta' }],
+          caso: { porque: 'interno' },
+        },
+      ],
+    });
+  });
+  render(<TrabadasGerente idioma="es" personas={[persona({ id: 'a' })]} />);
+  const boton = await screen.findByRole('button', { name: 'Ya lo contacté' });
+  expect(screen.getByRole('link', { name: 'WhatsApp' }).getAttribute('href')).toContain('wa.me/');
+  expect(guardar).not.toHaveBeenCalled();
+  expect(screen.queryByText(/interno|no las ve/)).toBeNull();
+  await user.click(boton);
+  await screen.findByText(/Contacto registrado/);
+  expect(guardar).toHaveBeenCalledOnce();
+  expect(screen.queryByText('Conductor de prueba')).toBeNull();
+  await user.click(screen.getByRole('button', { name: /Contactados/ }));
+  expect(screen.getByText('Conductor de prueba')).toBeTruthy();
+  expect(screen.queryByText('Ya lo contacté')).toBeNull();
+});

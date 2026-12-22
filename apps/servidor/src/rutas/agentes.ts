@@ -1,3 +1,5 @@
+import { contarEquipo } from '../equipoLider';
+import { delVehiculo, registrarContacto, seguimientoZona } from '../seguimientoZona';
 import { buscarZona, casoZona, personaZona } from '../fichaZona';
 import { pedirDeNuevo } from './activacion';
 import { asegurarCuentaSistemaGerente } from '../cuentaSistemaGerente';
@@ -201,6 +203,7 @@ export async function exigirAgente(c: C): Promise<QuienOpera & { sesionId: strin
   const token = tokenAgente(c);
   const db = base(c);
   if (!token) throw new ErrorDatos('Tu sesión terminó. Vuelve a entrar.', undefined, 401);
+  c.header('Cache-Control', 'private, no-store');
   const sesionId = await sha256(token);
   const f = await db
     .prepare(
@@ -234,6 +237,7 @@ export async function exigirAgente(c: C): Promise<QuienOpera & { sesionId: strin
   // zonas; con ella, todo lo que filtra por la zona del panel trabaja en esa. Otra zona: 403, siempre.
   const pedida = (c.req.header(CABECERA_ZONA_AGENTE) ?? '').trim();
   if (pedida && pedida !== f.zona_id) {
+    if (operador) throw new ErrorDatos('Esa zona no es tuya.', undefined, 403, 'zona_ajena');
     const suyas = await zonasDelAgente(db, f);
     if (!suyas.some((z) => z.id === pedida))
       throw new ErrorDatos('Esa zona no es tuya.', undefined, 403, 'zona_ajena');
@@ -694,11 +698,22 @@ agentes.get('/agent/me', async (c) => {
   const r = await resumenAgente(db, a);
   // C-PALANCAS-GERENTE: lo que esta persona tiene encendido (el panel esconde lo que no ve).
   const permisos = await permisosDe(db, a);
-  if (!esOperador(a)) return c.json({ agente: { ...r, permisos } });
+  const alcanceEquipo = await sha256(
+    JSON.stringify([
+      'equipo',
+      a.sesionId,
+      a.zona_id,
+      a.operador?.vehiculo,
+      puedeKyc(a),
+      await gerenteActivo(db, a),
+    ]),
+  );
+  if (!esOperador(a)) return c.json({ agente: { ...r, permisos, alcanceEquipo } });
   // C-GERENTE-OPERACIONES: lo del Gerente de Operaciones, sin nada del dinero del Gerente.
   return c.json({
     agente: {
       permisos,
+      alcanceEquipo,
       ...(await resumenOperador(
         db,
         a,
@@ -835,18 +850,18 @@ agentes.get('/agent/team', async (c) => {
       : null;
   // C-GERENTE-POR-CIUDAD: el Gerente de Operaciones ve a los de su tipo de vehículo.
   if (equipo && a.operador?.vehiculo) {
-    const suyas = [];
-    for (const p of equipo.personas)
-      if (await conductorDelTipo(db, p.id, a.operador.vehiculo)) suyas.push(p);
-    equipo.personas = suyas;
+    const personas = await delVehiculo(db, a.operador.vehiculo, equipo.personas, (p) => p.id);
+    equipo.personas = personas;
+    equipo.contadores = contarEquipo(personas);
   }
   // C-PROMO-PASADA-A-SALDO: de cada persona, cuánto se le debe en efectivo y cuánto pasó a su saldo.
-  const dinero = equipo
-    ? await dineroDeConductores(
-        db,
-        equipo.personas.map((p) => p.id),
-      )
-    : null;
+  const dinero =
+    equipo && !a.operador
+      ? await dineroDeConductores(
+          db,
+          equipo.personas.map((p) => p.id),
+        )
+      : null;
   return c.json({
     esGerente,
     // C-GERENTE-OPERACIONES: quién está en el panel (el Gerente de Operaciones ve «Equipo de …»).
@@ -866,22 +881,64 @@ agentes.get('/agent/team', async (c) => {
       ? {
           codigo: equipo.codigo,
           contadores: equipo.contadores,
-          personas: equipo.personas.map((p) => ({ ...p, dinero: dinero?.get(p.id) ?? null })),
+          personas: equipo.personas.map(
+            ({
+              id,
+              nombre,
+              telefono,
+              conectado,
+              trabajando,
+              puede,
+              enEspera,
+              faltan,
+              vehiculo,
+              carreras,
+              activo,
+            }) => ({
+              id,
+              nombre,
+              telefono,
+              conectado,
+              trabajando,
+              puede,
+              enEspera,
+              faltan,
+              vehiculo,
+              carreras,
+              activo,
+              ...(dinero ? { dinero: dinero.get(id) ?? null } : {}),
+            }),
+          ),
         }
       : null,
   });
 });
 
-/**
- * C-CUENTAS-TRABADAS: el Gerente de Zona ve lo mismo que el superadmin, solo de SU ciudad: quién de
- * los que pueden trabajar no trabaja de verdad, el motivo y desde cuándo. Solo lee.
- */
+// Solo las señales y acciones de su zona. El diagnóstico sigue en administración.
 agentes.get('/agent/team/stuck', async (c) => {
   const a = await exigirAgente(c);
   const db = base(c);
   if (!(await gerenteActivo(db, a)) || !a.zona_id) return c.json({ cuentas: [] });
-  const { listarCuentasTrabadas } = await import('../cuentasTrabadas');
-  return c.json({ cuentas: await listarCuentasTrabadas(db, { zonas: [a.zona_id] }) });
+  return c.json({ cuentas: await seguimientoZona(db, a) });
+});
+
+agentes.post('/agent/team/stuck/:id/contact', limiteIntentos(90, 60000), async (c) => {
+  const a = await exigirAgente(c);
+  const db = base(c);
+  const id = c.req.param('id');
+  if (!id || id.length > 128) throw new ErrorDatos('Conductor no válido.', undefined, 400);
+  if (
+    !a.zona_id ||
+    !(await gerenteActivo(db, a)) ||
+    !(await conductorDelTipo(db, id, a.operador?.vehiculo ?? ''))
+  )
+    throw new ErrorDatos('No tienes acceso a este seguimiento.', undefined, 403);
+  const { incidentes } = await leerCuerpo(
+    c,
+    z.object({ incidentes: z.array(z.string().min(1).max(128)).min(1).max(10) }),
+  );
+  await registrarContacto(db, a, id, incidentes);
+  return c.json({ ok: true });
 });
 
 /**
@@ -894,6 +951,8 @@ agentes.post('/agent/team/stuck/:id/close-trip', limiteIntentos(20, 60_000), asy
   const db = base(c);
   if (!(await gerenteActivo(db, a)) || !a.zona_id || !a.usuario_id)
     throw new ErrorDatos('Solo el Gerente de Zona cierra un viaje trabado.', undefined, 403);
+  if (!(await conductorDelTipo(db, c.req.param('id'), a.operador?.vehiculo ?? '')))
+    throw new ErrorDatos('Este conductor no pertenece a tu equipo.', undefined, 403);
   const { cerrarViajeTrabado, leerViajeHecho } = await import('./cuentasTrabadas');
   return c.json(
     await cerrarViajeTrabado(c.env, db, {
@@ -1005,7 +1064,23 @@ agentes.get('/agent/team/disconnections', async (c) => {
   const db = base(c);
   if (!(await gerenteActivo(db, a)) || !a.zona_id) return c.json({ eventos: [] });
   const { leerHistorialConexion } = await import('../historialConexion');
-  return c.json({ eventos: await leerHistorialConexion(db, { zonas: [a.zona_id] }) });
+  const propios = await leerHistorialConexion(db, {
+    zonas: [a.zona_id],
+    filtro: {
+      sql: ' AND COALESCE((SELECT zona_id FROM repartidores WHERE usuario_id=h.conductor_id),u.zona_id)=h.zona_id',
+      valores: [],
+    },
+  });
+  const eventos = await delVehiculo(db, a.operador?.vehiculo, propios, (e) => e.conductor_id);
+  return c.json({
+    eventos: eventos.map(({ id, nombre, evento, motivo, en }) => ({
+      id,
+      nombre,
+      evento,
+      motivo,
+      en,
+    })),
+  });
 });
 
 /** C-REGISTRO-GERENTE: el Gerente registra y verifica a un conductor de SU zona con la misma alta. */
@@ -1038,6 +1113,8 @@ agentes.get('/agent/drivers/:id/verification', async (c) => {
   if (!(await gerenteActivo(base(c), a)))
     throw new ErrorDatos('Solo el Gerente de Zona ve las verificaciones.', undefined, 403);
   exigirPalancaKyc(a);
+  if (!(await conductorDelTipo(base(c), c.req.param('id'), a.operador?.vehiculo ?? '')))
+    throw new ErrorDatos('Este conductor no pertenece a tu equipo.', undefined, 403);
   return c.json(await estadoVerificacion(base(c), a, c.req.param('id')));
 });
 
@@ -1048,6 +1125,8 @@ agentes.post('/agent/drivers/:id/verification', limiteIntentos(20, 60_000), asyn
   if (!(await gerenteActivo(db, a)))
     throw new ErrorDatos('Solo el Gerente de Zona completa verificaciones.', undefined, 403);
   exigirPalancaKyc(a);
+  if (!(await conductorDelTipo(base(c), c.req.param('id'), a.operador?.vehiculo ?? '')))
+    throw new ErrorDatos('Este conductor no pertenece a tu equipo.', undefined, 403);
   let forma: Record<string, unknown>;
   try {
     forma = (await c.req.parseBody()) as Record<string, unknown>;

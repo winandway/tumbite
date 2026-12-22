@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { enIdioma, type Idioma } from '@tumbite/compartido';
 import { pedir } from './api';
+import { pedir as pedirZona } from '../agente/zonaPanel';
 import { haceCuanto } from './armazon/Campana';
 
 /**
@@ -82,25 +83,27 @@ const T = {
 };
 
 export function HistorialDesconexiones({ ruta, idioma }: { ruta: string; idioma: Idioma }) {
+  const zona = ruta.startsWith('/datos/agent/');
   const t = enIdioma(T, idioma);
   const [eventos, setEventos] = useState<EventoConexion[] | null>(null);
   const [fallo, setFallo] = useState(false);
   useEffect(() => {
     let vivo = true;
-    pedir<{ eventos: EventoConexion[] }>('GET', ruta)
+    const consultar = zona ? pedirZona : pedir;
+    consultar<{ eventos: EventoConexion[] }>('GET', ruta)
       .then((r) => vivo && setEventos(r.eventos ?? []))
       .catch(() => vivo && setFallo(true));
     return () => {
       vivo = false;
     };
-  }, [ruta]);
+  }, [ruta, zona]);
   const desconexiones = (eventos ?? []).filter((e) => e.evento === 'desconectado').length;
   return (
     <details className="historial-desconexiones" data-testid="historial-desconexiones">
       <summary>
         <strong>{t.titulo(desconexiones)}</strong>
       </summary>
-      <p className="suave">{t.detalle}</p>
+      {!zona && <p className="suave">{t.detalle}</p>}
       {fallo ? (
         <p className="error-general" role="alert">
           {t.error}
@@ -121,14 +124,16 @@ export function HistorialDesconexiones({ ruta, idioma }: { ruta: string; idioma:
               </span>
               <span className="historial-desconexion-que">
                 <strong>{e.evento === 'aviso_senal' ? t.aviso : t.desconectado}</strong>
-                <small>{t.motivos[e.motivo] ?? e.motivo}</small>
+                <small>{t.motivos[e.motivo] ?? (zona ? t.motivos.sin_motivo : e.motivo)}</small>
               </span>
-              <span className="historial-desconexion-donde">
-                <small>{t.origenes[e.origen] ?? e.origen}</small>
-                <small className="suave">
-                  {t.app}: {[e.plataforma, e.version ?? t.sinVersion].filter(Boolean).join(' ')}
-                </small>
-              </span>
+              {!zona && (
+                <span className="historial-desconexion-donde">
+                  <small>{t.origenes[e.origen] ?? e.origen}</small>
+                  <small className="suave">
+                    {t.app}: {[e.plataforma, e.version ?? t.sinVersion].filter(Boolean).join(' ')}
+                  </small>
+                </span>
+              )}
             </li>
           ))}
         </ul>

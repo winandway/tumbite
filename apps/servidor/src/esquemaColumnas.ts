@@ -5657,5 +5657,12 @@ export const COLUMNAS_DEL_ESQUEMA: Record<string, readonly string[]> = {
     "creada",
     "cancelada",
     "cancelo"
+  ],
+  "contactos_seguimiento_zona": [
+    "incidente_id",
+    "zona_id",
+    "agente_id",
+    "operador_id",
+    "contactado_en"
   ]
 };

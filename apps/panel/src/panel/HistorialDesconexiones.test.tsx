@@ -53,6 +53,7 @@ describe('C-HISTORIAL-DESCONEXIONES: la lista del panel', () => {
     render(<HistorialDesconexiones ruta="/datos/agent/team/disconnections" idioma="en" />);
     expect(await screen.findByText('Disconnections in the last 72 hours (2)')).toBeTruthy();
     expect(screen.getAllByText('Location not received')).toHaveLength(2);
+    expect(screen.queryByText(/android|0.1.96|Server/)).toBeNull();
     expect(rutas[1]).toContain('/datos/agent/team/disconnections');
   });
 });

@@ -11,14 +11,14 @@ import {
   Users,
 } from 'lucide-react';
 import {
-  arregloTrabada,
+  type MotivoTrabada,
+  DIAS_SIN_CONECTARSE,
   type Idioma,
-  textoMotivoTrabada,
   enIdioma,
   mensajeConductorTrabado,
 } from '@tumbite/compartido';
 import { CerrarViajeSinEmpezar } from '../panel/CerrarViajeSinEmpezar';
-import { type CuentaTrabada, EstadoCaso } from '../panel/CuentasTrabadas';
+
 import { type DineroConductor, DineroConductorLinea } from '../panel/DineroConductor';
 import { pedir } from './zonaPanel';
 import { HistorialDesconexiones } from '../panel/HistorialDesconexiones';
@@ -30,7 +30,7 @@ import { type Luz, T_KYC, textoFalta } from '../panel/KycSimple';
  * Zona… cuántas personas están en vivo») — todos los países.
  *
  * «En vivo»: lo que pasa ahora con el equipo del Gerente, con la MISMA vista que «Mi equipo» de Driver
- * (`GET /datos/agent/team` → `equipoDelLider`). Se refresca sola cada 30 segundos mientras la pestaña
+ * (`GET /datos/agent/team` → `equipoDelLider`). Se refresca sola cada minuto mientras la pestaña
  * está a la vista. Solo LEE: mirar no escribe nada. Sin documentos ni saldo de nadie.
  */
 
@@ -90,7 +90,7 @@ export const TEXTOS_EQUIPO = {
     verEquipo: 'Ver mi equipo',
     registrar: 'Registrar conductor',
     registrarAyuda: 'Verifica su identidad y su moto, y queda listo para trabajar.',
-    actualiza: 'Se actualiza solo cada 30 segundos.',
+    actualiza: 'Se actualiza solo cada minuto.',
     filtroTodos: 'Todos',
     filtroConectados: 'Conectados',
     filtroFalta: 'Les falta algo',
@@ -129,7 +129,7 @@ export const TEXTOS_EQUIPO = {
     verEquipo: 'See my team',
     registrar: 'Register driver',
     registrarAyuda: 'Verify their identity and vehicle, and they are ready to work.',
-    actualiza: 'Updates on its own every 30 seconds.',
+    actualiza: 'Updates on its own every minute.',
     filtroTodos: 'Everyone',
     filtroConectados: 'Online',
     filtroFalta: 'Missing something',
@@ -389,7 +389,7 @@ export function MiEquipo({
           {copiado ? t.copiado : t.compartir}
         </button>
       </div>
-      <TrabadasGerente idioma={idioma} personas={personas} />
+      <TrabadasGerente idioma={idioma} personas={personas} pais={vista.zona?.pais} />
       <HistorialDesconexiones ruta="/datos/agent/team/disconnections" idioma={idioma} />
       <div className="gerente-filtros" role="group">
         {(
@@ -504,126 +504,234 @@ export function MiEquipo({
   );
 }
 
-const T_TRABADAS = {
+const grupos = ['pendiente', 'contactado', 'resuelto'] as const;
+type Grupo = (typeof grupos)[number];
+type Seguimiento = {
+  conductorId: string;
+  nombre: string;
+  motivos: { motivo: MotivoTrabada }[];
+  incidentes: string[];
+  estado: Grupo;
+  avisos: number;
+};
+const mensajes = {
   es: {
+    pendiente: 'Pendientes',
+    contactado: 'Contactados',
+    resuelto: 'Resueltos',
     titulo: (n: number) =>
       n === 1
-        ? 'Un conductor puede trabajar y no está trabajando'
-        : `${n} conductores pueden trabajar y no están trabajando`,
-    whatsapp: 'Escribirle',
-    cerrado: 'Listo: el viaje se cerró y el conductor quedó libre.',
+        ? '1 conductor requiere seguimiento'
+        : n
+          ? n + ' conductores requieren seguimiento'
+          : 'Seguimiento de conductores',
+    ayuda: 'Si ya le escribiste, marca «Ya lo contacté». No hace falta repetir el mensaje.',
+    esperando: 'Ya hubo contacto. El caso se resolverá cuando deje de aparecer el motivo.',
+    resueltos: 'En los últimos 7 días dejaron de presentarse los motivos del seguimiento.',
+    vacio: 'No hay conductores en este grupo.',
+    aviso: (n: number) =>
+      n === 1 ? 'Divoox envió un aviso automático.' : `Divoox envió ${n} avisos automáticos.`,
+    marcar: 'Ya lo contacté',
+    guardado: 'Contacto registrado. Puedes verlo en Contactados.',
+    error:
+      'No pudimos actualizar el seguimiento. Vuelve a cargar la lista antes de contactar a alguien.',
+    recargar: 'Actualizar',
+    cerrado: 'El viaje se cerró.',
+    viaje_trabado:
+      'Hay un viaje sin finalizar. Confirma con el conductor qué pasó antes de cerrarlo.',
+    ofertas_sin_respuesta:
+      'Varias solicitudes vencieron sin respuesta. Pregúntale si le llegan los avisos de viaje.',
+    sin_avisos:
+      'Su celular no está registrado para recibir avisos. Ayúdale a activar las notificaciones de Divoox Driver.',
+    nunca_conectado: 'Aún no se ha conectado. Pregúntale si necesita ayuda para comenzar.',
+    sin_conectarse: `Lleva más de ${DIAS_SIN_CONECTARSE} días sin conectarse. Pregúntale si necesita ayuda para volver.`,
   },
   en: {
+    pendiente: 'Pending',
+    contactado: 'Contacted',
+    resuelto: 'Resolved',
     titulo: (n: number) =>
-      n === 1
-        ? 'One driver can work but isn’t working'
-        : `${n} drivers can work but aren’t working`,
-    whatsapp: 'Message them',
-    cerrado: 'Done: the trip was closed and the driver is free.',
+      n === 1 ? '1 driver needs follow-up' : n ? n + ' drivers need follow-up' : 'Driver follow-up',
+    ayuda:
+      'If you already reached out, select “Already contacted”. You don’t need to send another message.',
+    esperando: 'Already contacted. The case will close when the issue clears.',
+    resueltos: 'These drivers no longer need follow-up as of the last 7 days.',
+    vacio: 'No drivers in this group.',
+    aviso: (n: number) =>
+      n === 1 ? 'Divoox sent one automatic reminder.' : `Divoox sent ${n} automatic reminders.`,
+    marcar: 'Already contacted',
+    guardado: 'Contact recorded. Check the Contacted tab.',
+    error: 'We couldn’t update follow-up. Refresh the list before contacting anyone.',
+    recargar: 'Refresh',
+    cerrado: 'Trip closed.',
+    viaje_trabado: 'A trip is still open. Check with the driver before closing it.',
+    ofertas_sin_respuesta:
+      'Several requests expired without a reply. Ask if trip alerts are coming through.',
+    sin_avisos:
+      'No phone is registered for alerts. Help the driver enable Divoox Driver notifications.',
+    nunca_conectado: 'This driver has never gone online. Ask if they need help getting started.',
+    sin_conectarse: `Offline for more than ${DIAS_SIN_CONECTARSE} days. Ask if they need help going online.`,
   },
 };
-
-/**
- * C-CUENTAS-TRABADAS (8 dic 2026) — todos los países. Los de SU ciudad que pueden trabajar y no
- * trabajan, con el motivo y lo que lo arregla, y un WhatsApp con el mensaje ya escrito. Lo mismo que ve
- * el superadmin en «Cuentas trabadas», limitado a su zona (`GET /datos/agent/team/stuck`). Solo lee.
- */
 export function TrabadasGerente({
   idioma,
   personas,
+  pais,
 }: {
   idioma: Idioma;
   personas: PersonaEquipo[];
+  pais?: string;
 }) {
-  const t = enIdioma(T_TRABADAS, idioma);
-  const [lista, setLista] = useState<CuentaTrabada[]>([]);
+  const t = enIdioma(mensajes, idioma);
+  const [lista, setLista] = useState<Seguimiento[]>([]);
+  const [grupo, setGrupo] = useState<Grupo>('pendiente');
   const [aviso, setAviso] = useState('');
-  const [cerrando, setCerrando] = useState('');
-  /** C-ESPERA-CON-TOPE: el Gerente cierra el viaje trabado de un conductor de su ciudad. */
-  async function cerrarViaje(conductorId: string, hecho: boolean) {
-    setCerrando(conductorId);
-    setAviso('');
-    try {
-      await pedir('POST', `/datos/agent/team/stuck/${conductorId}/close-trip`, { hecho });
-      const r = await pedir<{ cuentas: CuentaTrabada[] }>('GET', '/datos/agent/team/stuck');
-      setLista(r.cuentas);
-      setAviso(t.cerrado);
-    } catch (x) {
-      setAviso(x instanceof Error ? x.message : String(x));
-    } finally {
-      setCerrando('');
-    }
-  }
+  const [fallo, setFallo] = useState(false);
+  const [ocupado, setOcupado] = useState(false);
+  const [vuelta, setVuelta] = useState(0);
   useEffect(() => {
     let vivo = true;
-    pedir<{ cuentas: CuentaTrabada[] }>('GET', '/datos/agent/team/stuck')
-      .then((r) => vivo && setLista(r.cuentas))
-      .catch((x: unknown) => console.warn('gerente: no se pudo leer las cuentas trabadas', x));
+    let leyendo = false;
+    const leer = async () => {
+      if (leyendo) return;
+      leyendo = true;
+      try {
+        const r = await pedir<{ cuentas: Seguimiento[] }>('GET', '/datos/agent/team/stuck');
+        if (vivo) {
+          setLista(r.cuentas);
+          setFallo(false);
+        }
+      } catch {
+        if (vivo) setFallo(true);
+      } finally {
+        leyendo = false;
+      }
+    };
+    if (!ocupado) void leer();
+    const reloj = window.setInterval(() => {
+      if (!ocupado && document.visibilityState === 'visible') void leer();
+    }, MS_REFRESCO_EQUIPO);
     return () => {
       vivo = false;
+      window.clearInterval(reloj);
     };
-  }, []);
-  if (lista.length === 0)
-    return aviso ? (
-      <p role="status" className="gerente-estado" data-testid="gerente-trabada-aviso">
-        {aviso}
-      </p>
-    ) : null;
+  }, [vuelta, ocupado]);
+  async function registrar(c: Seguimiento, hecho?: boolean) {
+    setOcupado(true);
+    setAviso('');
+    try {
+      const ruta = '/datos/agent/team/stuck/' + encodeURIComponent(c.conductorId);
+      if (hecho === undefined) {
+        await pedir('POST', ruta + '/contact', { incidentes: c.incidentes });
+        setLista((prev) => prev.map((x) => (x === c ? { ...x, estado: 'contactado' } : x)));
+        setAviso(t.guardado);
+      } else {
+        await pedir('POST', ruta + '/close-trip', { hecho });
+        setAviso(t.cerrado);
+      }
+    } catch {
+      setAviso(
+        idioma === 'es'
+          ? 'No se pudo confirmar el cambio. Revisa el estado antes de volver a intentar.'
+          : 'Could not confirm the change. Check the status before trying again.',
+      );
+      setFallo(true);
+    } finally {
+      setOcupado(false);
+    }
+  }
+  if (!lista.length && !aviso && !fallo) return null;
   const telefonos = new Map(personas.map((p) => [p.id, (p.telefono ?? '').replace(/\D/g, '')]));
+  const visibles = lista.filter((c) => c.estado === grupo);
+  const titulo = t.titulo(lista.filter((c) => c.estado === 'pendiente').length);
   return (
-    <section
-      className="gerente-trabadas"
-      data-testid="gerente-trabadas"
-      aria-label={t.titulo(lista.length)}
-    >
-      <strong>{t.titulo(lista.length)}</strong>
-      {aviso ? (
+    <section className="gerente-trabadas" data-testid="gerente-trabadas" aria-label={titulo}>
+      <strong>{titulo}</strong>
+      <div className="gerente-filtros" role="group" aria-label={titulo}>
+        {grupos.map((g) => (
+          <button
+            type="button"
+            key={g}
+            aria-pressed={grupo === g}
+            className={grupo === g ? 'activa' : ''}
+            onClick={() => {
+              setGrupo(g);
+              setAviso('');
+            }}
+          >
+            {g === 'pendiente' ? t.pendiente : g === 'contactado' ? t.contactado : t.resuelto} (
+            {lista.filter((c) => c.estado === g).length})
+          </button>
+        ))}
+      </div>
+      <small>
+        {grupo === 'pendiente' ? t.ayuda : grupo === 'contactado' ? t.esperando : t.resueltos}
+      </small>
+      {aviso && (
         <p role="status" data-testid="gerente-trabada-aviso">
           {aviso}
         </p>
-      ) : null}
+      )}
+      {fallo && (
+        <p role="alert">
+          {t.error}{' '}
+          <button
+            className="boton secundario"
+            type="button"
+            onClick={() => setVuelta((v) => v + 1)}
+          >
+            {t.recargar}
+          </button>
+        </p>
+      )}
+      {!fallo && !visibles.length && <small>{t.vacio}</small>}
       <ul className="gerente-personas">
-        {lista.map((c) => {
-          const numero = telefonos.get(c.conductorId) ?? '';
-          const motivo = c.motivos[0]?.motivo ?? 'nunca_conectado';
-          const suIdioma = c.zonaId?.startsWith('US-') ? 'en' : 'es';
+        {visibles.map((c) => {
+          const numero = telefonos.get(c.conductorId);
+          const motivo = c.motivos[0]?.motivo;
           return (
-            <li key={c.conductorId} data-testid="gerente-trabada">
+            <li key={c.conductorId} className="gerente-persona" data-testid="gerente-trabada">
               <div className="gerente-persona-datos">
                 <strong>{c.nombre}</strong>
                 {c.motivos.map((m) => (
-                  <span key={m.motivo} className="gerente-estado falta">
-                    {textoMotivoTrabada(m.motivo, idioma)}
-                  </span>
+                  <span key={m.motivo}>{t[m.motivo]}</span>
                 ))}
-                <small className="suave">{arregloTrabada(motivo, idioma)}</small>
-                {/* C-TRABADAS-AUTO: en qué va el caso (el aviso ya sale solo por el WhatsApp oficial). */}
-                <EstadoCaso c={c} idioma={idioma} />
+                {c.avisos > 0 && <small className="suave">{t.aviso(c.avisos)}</small>}
               </div>
-              {c.motivos.some((m) => m.motivo === 'viaje_trabado') ? (
+              {c.motivos.some((m) => m.motivo === 'viaje_trabado') && (
                 <div className="gerente-persona-botones">
                   <CerrarViajeSinEmpezar
                     idioma={idioma}
                     clase="boton"
                     testid="gerente-cerrar-viaje"
-                    ocupado={cerrando === c.conductorId}
-                    enviar={(hecho) => cerrarViaje(c.conductorId, hecho)}
+                    ocupado={ocupado || fallo}
+                    enviar={(hecho) => registrar(c, hecho)}
                   />
                 </div>
-              ) : null}
-              {numero ? (
+              )}
+              {grupo === 'pendiente' && !fallo && (
                 <div className="gerente-persona-botones">
-                  <a
-                    className="boton secundario"
-                    href={`https://wa.me/${numero}?text=${encodeURIComponent(mensajeConductorTrabado(motivo, c.nombre, suIdioma))}`}
-                    target="_blank"
-                    rel="noopener noreferrer"
+                  {numero && motivo && (
+                    <a
+                      className="boton secundario"
+                      href={`https://wa.me/${numero}?text=${encodeURIComponent(mensajeConductorTrabado(motivo, c.nombre, pais === 'US' ? 'en' : 'es'))}`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                    >
+                      <MessageCircle size={16} aria-hidden="true" />
+                      WhatsApp
+                    </a>
+                  )}
+                  <button
+                    type="button"
+                    className="boton"
+                    disabled={ocupado}
+                    onClick={() => void registrar(c)}
                   >
-                    <MessageCircle size={16} aria-hidden="true" />
-                    {t.whatsapp}
-                  </a>
+                    {t.marcar}
+                  </button>
                 </div>
-              ) : null}
+              )}
             </li>
           );
         })}

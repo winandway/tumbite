@@ -824,6 +824,8 @@
 }
 .gerente-persona-botones {
   display: flex;
+  max-width: 100%;
+  flex-wrap: wrap;
   gap: 8px;
 }
 .gerente-persona-botones .boton {
@@ -1426,9 +1428,7 @@ small.agente-op-perfil.completo {
   border-radius: 12px;
   padding: 12px 14px;
 }
-.gerente-trabadas > strong {
-  color: #c20a1a;
-}
+
 /* C-GERENTE-DOS-ZONAS: el selector de zona y «Todas mis zonas». */
 .agente-zonas-barra {
   display: flex;
@@ -2397,4 +2397,20 @@ small.agente-op-perfil.completo {
   border: 1px solid #c9ccd1;
   border-radius: 8px;
   font: inherit;
+}
+
+.gerente-trabadas {
+  min-width: 0;
+  grid-template-columns: minmax(0, 1fr);
+}
+.gerente-trabadas > strong {
+  color: #191919;
+}
+.gerente-trabadas .gerente-filtros {
+  flex-wrap: wrap;
+  margin: 0;
+}
+.gerente-trabadas .gerente-persona-datos {
+  gap: 6px;
+  line-height: 1.45;
 }

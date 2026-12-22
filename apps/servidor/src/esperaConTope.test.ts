@@ -130,6 +130,44 @@ describe('C-ESPERA-CON-TOPE: la espera del pasajero tiene tope y el Gerente de l
     ]);
   });
 
+  it('seguimiento por incidente sin información interna ni contactos repetidos', async () => {
+    const m = await mundo();
+    const g = await gerenteDeLaZona(m);
+    const v = await esperando(m, g, MINUTOS_ESPERA_TRABADA + 5);
+    await revisarCuentasTrabadas(undefined, m.DB, await detectarTrabadas(m.DB, []));
+    const leer = async () =>
+      (await m.como(g.cookie, 'GET', 'team/stuck')).datos as {
+        cuentas: { conductorId: string; incidentes: string[]; estado: string }[];
+      };
+    const caso = (await leer()).cuentas.find((x) => x.conductorId === v.conductor.id)!;
+    expect(caso).toMatchObject({ estado: 'pendiente' });
+    expect(Object.keys(caso).sort()).toEqual([
+      'avisos',
+      'conductorId',
+      'estado',
+      'incidentes',
+      'motivos',
+      'nombre',
+    ]);
+    const guardar = (incidentes: string[]) =>
+      m.como(g.cookie, 'POST', `team/stuck/${v.conductor.id}/contact`, { incidentes });
+    expect((await guardar(['ajeno'])).estado).toBe(409);
+    for (let i = 0; i < 2; i++) expect((await guardar(caso.incidentes)).estado).toBe(200);
+    expect((await leer()).cuentas).toContainEqual(
+      expect.objectContaining({ estado: 'contactado' }),
+    );
+    expect(await v.estado()).not.toBe('cancelado');
+    await m.DB.prepare(
+      "UPDATE cuentas_trabadas SET resuelta_en=datetime('now') WHERE conductor_id=?",
+    )
+      .bind(v.conductor.id)
+      .run();
+    expect((await leer()).cuentas).toContainEqual(expect.objectContaining({ estado: 'resuelto' }));
+    expect((await guardar(caso.incidentes)).estado).toBe(409);
+    await revisarCuentasTrabadas(undefined, m.DB, await detectarTrabadas(m.DB, []));
+    expect((await leer()).cuentas).toContainEqual(expect.objectContaining({ estado: 'pendiente' }));
+  });
+
   it('el Gerente de la zona lo cierra desde su panel: sin cargo, sin deuda y el conductor queda libre', async () => {
     const m = await mundo();
     const gerente = await gerenteDeLaZona(m);
@@ -174,6 +212,17 @@ describe('C-ESPERA-CON-TOPE: la espera del pasajero tiene tope y el Gerente de l
     const deOtra = await m.agente('Gerente de otra ciudad', 'VE-PRU-ZONADOS');
     const v = await esperando(m, await gerenteDeLaZona(m), MINUTOS_ESPERA_TRABADA + 5);
     await revisarCuentasTrabadas(undefined, m.DB, await detectarTrabadas(m.DB, []));
+    expect((await m.como(deOtra.cookie, 'GET', 'team/stuck')).datos.cuentas).toEqual([]);
+    const incidente = await m.DB.prepare('SELECT id FROM cuentas_trabadas WHERE conductor_id=?')
+      .bind(v.conductor.id)
+      .first<{ id: string }>();
+    expect(
+      (
+        await m.como(deOtra.cookie, 'POST', `team/stuck/${v.conductor.id}/contact`, {
+          incidentes: [incidente!.id],
+        })
+      ).estado,
+    ).toBe(409);
     const r = await m.como(deOtra.cookie, 'POST', `team/stuck/${v.conductor.id}/close-trip`);
     expect(r.estado).toBe(409);
     expect(await v.estado()).toBe('conductor_llego');

@@ -74,6 +74,10 @@ describe('C-PANEL-GERENTE · «En vivo» del Gerente de Zona', () => {
     const nombres = (r.datos.equipo.personas as { nombre: string }[]).map((p) => p.nombre);
     expect(nombres).toContain('Pedro Equipo');
     expect(nombres).not.toContain('Ajeno Ejemplo');
+    for (const persona of r.datos.equipo.personas) {
+      for (const campo of ['ubicacion', 'comparteUbicacion', 'vistoEn', 'directo'])
+        expect(persona).not.toHaveProperty(campo);
+    }
     // Nada sensible: ni documentos ni saldo.
     expect(JSON.stringify(r.datos)).not.toMatch(/cedula|selfie|doc_frente|"saldo":\d|"monto"/i);
   });
@@ -85,6 +89,12 @@ describe('C-PANEL-GERENTE · «En vivo» del Gerente de Zona', () => {
     expect(r.estado).toBe(200);
     expect(r.datos.esGerente).toBe(false);
     expect(r.datos.equipo).toBeNull();
+    expect((await m.como(legado.cookie, 'GET', 'owed')).datos).toEqual({ deudores: [] });
+    expect((await m.como(legado.cookie, 'GET', 'team/stuck')).datos).toEqual({ cuentas: [] });
+    expect(
+      (await m.como(legado.cookie, 'POST', 'team/stuck/otra/contact', { incidentes: ['x'] }))
+        .estado,
+    ).toBe(403);
   });
 
   it('sin sesión no se ve nada', async () => {

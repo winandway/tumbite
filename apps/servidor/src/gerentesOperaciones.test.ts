@@ -196,10 +196,20 @@ describe('C-GERENTE-OPERACIONES: ninguna ruta del Gerente le muestra su dinero',
     expect(yo.datos.agente.nombre).toBe('Carlos Ramírez');
     expect(yo.datos.agente.operaciones.gerente).toBe('José M.');
     expect(yo.datos.agente.operaciones.tuParte.monto).toBeGreaterThan(0);
+    expect((await m.como(op, 'GET', 'owed')).datos).toEqual({ deudores: [] });
+    expect((await m.como(op, 'GET', 'cities')).datos).toEqual({ ciudades: [] });
     const equipo = await revisar('GET', '/agent/team', 'team');
+    expect(JSON.stringify(equipo.datos)).not.toContain('"dinero":');
     expect(equipo.datos).toMatchObject({ esGerente: true, esOperaciones: true });
     // C-CUENTAS-TRABADAS: ve las cuentas trabadas de la zona, como su Gerente.
     expect((await revisar('GET', '/agent/team/stuck', 'team/stuck')).estado).toBe(200);
+    expect(
+      (
+        await revisar('POST', '/agent/team/stuck/:id/contact', `team/stuck/${c.id}/contact`, {
+          incidentes: ['ajeno'],
+        })
+      ).estado,
+    ).toBe(409);
     // C-ESPERA-CON-TOPE: cierra un viaje trabado de la zona (aquí no hay ninguno: nada que cerrar).
     expect(
       (await revisar('POST', '/agent/team/stuck/:id/close-trip', `team/stuck/${c.id}/close-trip`))

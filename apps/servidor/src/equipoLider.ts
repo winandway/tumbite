@@ -387,7 +387,6 @@ async function armarVista(
       activo: Number(r.carreras_7d) > 0,
     };
   });
-  const cuantos = (f: (p: PersonaEquipo) => boolean) => personas.filter(f).length;
   return {
     id: e.id,
     nombre: e.nombre,
@@ -395,18 +394,7 @@ async function armarVista(
     zonaId: e.zona_id,
     ciudad: String(e.ciudad ?? e.zona_id),
     linea: Number(e.linea) === 1,
-    contadores: {
-      registrados: personas.length,
-      aprobados: cuantos((p) => p.aprobado),
-      listos: cuantos((p) => p.puede),
-      conectados: cuantos((p) => p.conectado),
-      trabajando: cuantos((p) => p.trabajando),
-      directos: cuantos((p) => p.directo),
-      lesFalta: cuantos((p) => !p.puede),
-      solicitudes: cuantos((p) => p.estado === 'solicitud'),
-      activos: cuantos((p) => p.activo),
-      carreras: personas.reduce((s, p) => s + p.carreras, 0),
-    },
+    contadores: contarEquipo(personas),
     personas,
     // C-MIS-COMERCIOS: los comercios de su equipo, con su estado y lo que les falta.
     comercios: await comerciosDelEquipo(db, e.id),
@@ -509,4 +497,20 @@ export function ubicacionVisible(
   permitido: boolean,
 ): PersonaEquipo['ubicacion'] {
   return permitido && conectado && !enViaje ? ubicacionDe(donde) : null;
+}
+
+export function contarEquipo(personas: PersonaEquipo[]) {
+  const cuantos = (f: (p: PersonaEquipo) => boolean) => personas.filter(f).length;
+  return {
+    registrados: personas.length,
+    aprobados: cuantos((p) => p.aprobado),
+    listos: cuantos((p) => p.puede),
+    conectados: cuantos((p) => p.conectado),
+    trabajando: cuantos((p) => p.trabajando),
+    directos: cuantos((p) => p.directo),
+    lesFalta: cuantos((p) => !p.puede),
+    solicitudes: cuantos((p) => p.estado === 'solicitud'),
+    activos: cuantos((p) => p.activo),
+    carreras: personas.reduce((s, p) => s + p.carreras, 0),
+  };
 }

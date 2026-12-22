@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
-import { ErrorApi, type Idioma, enIdioma } from '@tumbite/compartido';
-import { pedir } from '../panel/api';
-import { type Deudor, TablaDeudores } from '../panel/CreditoConductores';
+import { formatearMonto, type Idioma, enIdioma } from '@tumbite/compartido';
+import { pedir } from './zonaPanel';
+import { type Deudor } from '../panel/CreditoConductores';
 
 /**
  * C-CREDITO-CONDUCTOR (8 dic 2026, Richard): el Gerente de Zona ve qué conductores de SU zona le deben
@@ -9,11 +9,13 @@ import { type Deudor, TablaDeudores } from '../panel/CreditoConductores';
  */
 const T = {
   es: {
+    error: 'No pudimos consultar los saldos pendientes. Vuelve a abrir Pagos.',
     titulo: 'Quién le debe a Divoox',
     ayuda:
       'Divoox les presta la comisión de sus carreras cuando su saldo no alcanza. Sus ganancias nuevas pagan primero la deuda; también pueden recargar contigo.',
   },
   en: {
+    error: 'Could not load outstanding balances. Reopen Payments.',
     titulo: 'Who owes Divoox',
     ayuda:
       'Divoox lends drivers the fee for their rides when their balance runs short. Their new earnings pay it first; they can also top up with you.',
@@ -22,7 +24,9 @@ const T = {
 
 export function Deudores({ idioma }: { idioma: Idioma }) {
   const t = enIdioma(T, idioma);
-  const [lista, setLista] = useState<Deudor[] | null>(null);
+  const [lista, setLista] = useState<
+    Pick<Deudor, 'conductorId' | 'nombre' | 'debe' | 'moneda'>[] | null
+  >(null);
   const [error, setError] = useState('');
   useEffect(() => {
     let vivo = true;
@@ -30,13 +34,14 @@ export function Deudores({ idioma }: { idioma: Idioma }) {
       .then((d) => {
         if (vivo) setLista(d.deudores);
       })
-      .catch((x: unknown) => {
-        if (vivo) setError(x instanceof ErrorApi ? x.message : String(x));
+      .catch(() => {
+        if (vivo) setError(t.error);
       });
     return () => {
       vivo = false;
     };
-  }, []);
+  }, [t.error]);
+  if (!error && !lista?.length) return null;
   return (
     <section className="agente-flujo" data-testid="agente-deudores">
       <h2>{t.titulo}</h2>
@@ -46,7 +51,14 @@ export function Deudores({ idioma }: { idioma: Idioma }) {
           {error}
         </p>
       ) : null}
-      {lista ? <TablaDeudores deudores={lista} idioma={idioma} /> : null}
+      <ul className="gerente-personas">
+        {lista?.map((d) => (
+          <li key={d.conductorId}>
+            <span>{d.nombre}</span>
+            <strong>{formatearMonto(d.debe, d.moneda, idioma)}</strong>
+          </li>
+        ))}
+      </ul>
     </section>
   );
 }

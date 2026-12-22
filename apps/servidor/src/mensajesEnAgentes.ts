@@ -3,6 +3,10 @@
  * (candado C-INGLES-PRINCIPAL).
  */
 export const MENSAJES_EN_AGENTES: [string, string][] = [
+  ['El seguimiento cambió. Actualiza la lista.', 'Follow-up changed. Refresh the list.'],
+  ['Conductor no válido.', 'Invalid driver.'],
+  ['No tienes acceso a este seguimiento.', 'You cannot access this follow-up.'],
+  ['Este conductor no pertenece a tu equipo.', 'This driver is not on your team.'],
   // C-FICHA-ZONA
   ['No encontramos al conductor en tu zona.', 'We couldn’t find this driver in your zone.'],
   ['Sin permiso para consultar fichas.', 'You don’t have permission to view driver records.'],

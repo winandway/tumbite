@@ -83,6 +83,7 @@ type T = (typeof TEXTOS_AGENTE)['es'];
 const WHATSAPP_DIVOOX = '18665695258';
 
 type Yo = {
+  alcanceEquipo?: string;
   nombre: string;
   ciudad: string;
   servicioActivo: boolean;
@@ -279,7 +280,7 @@ export function Agente({
     window.location.assign(rutaPanelGerente(idioma === 'en' ? 'en' : 'es'));
   }
   return (
-    <div className="agente" data-testid="agente">
+    <div className="agente notranslate" translate="no" lang={idioma} data-testid="agente">
       <header className="agente-cabecera">
         <div className="agente-marca">
           <img src="/marca/divoox-logo-oscuro.svg" alt="Divoox" width="104" height="28" />
@@ -349,7 +350,13 @@ export function Agente({
               <TodasLasZonas idioma={idioma} zonas={zonas} alAbrir={elegirZona} />
             </main>
           ) : (
-            <Dentro key={zonaSel || 'principal'} t={t} idioma={idioma} yo={yo} recargar={cargar} />
+            <Dentro
+              key={JSON.stringify([zonaSel, yo.alcanceEquipo])}
+              t={t}
+              idioma={idioma}
+              yo={yo}
+              recargar={cargar}
+            />
           )}
         </>
       ) : null}
@@ -702,7 +709,7 @@ function Dentro({
     setVista('verificar');
   };
   // C-PANEL-GERENTE: su equipo en vivo (conectados, en carrera, listos) y registrar conductores.
-  const equipo = useEquipo(yo.zona);
+  const equipo = useEquipo(JSON.stringify([yo.alcanceEquipo, yo.zona, !!op]));
   // C-PALANCA-KYC: sin el permiso no hay «Registrar conductor» ni «Verificación».
   const puedeKyc = equipo.vista?.puedeKyc !== false;
   const te = enIdioma(TEXTOS_EQUIPO, idioma);
@@ -987,7 +994,7 @@ function Dentro({
           alCambiar={() => void recargar()}
           conQuien={!op}
         />
-      ) : vista === 'operaciones' && !op ? (
+      ) : vista === 'operaciones' && !op && equipo.vista?.esGerente ? (
         <PestanaOperaciones idioma={idioma} />
       ) : vista === 'soporte' && veSoporte ? (
         <SoporteGerente
@@ -1031,9 +1038,9 @@ function Dentro({
         <>
           <RetirosPorPagar idioma={idioma} alCambiar={retiros.releer} />
           {/* C-CREDITO-CONDUCTOR: quién de su zona le debe a Divoox por comisiones. */}
-          <Deudores idioma={idioma} />
+          {!op && equipo.vista?.esGerente && <Deudores idioma={idioma} />}
         </>
-      ) : vista === 'billetera' && !op ? (
+      ) : vista === 'billetera' && !op && equipo.vista?.esGerente ? (
         <BilleteraGerente idioma={idioma} />
       ) : vista === 'caja' && op ? (
         <CajaOperador idioma={idioma} pagoMovil={yo.pais === 'VE'} />

@@ -12,7 +12,7 @@ import type { Env } from '../env';
 import { limiteIntentos } from '../seguridad';
 import { type Variables, base, exigir } from '../sesion';
 import { ErrorDatos, leerCuerpo } from '../validar';
-import { exigirAgente } from './agentes';
+import { exigirAgente, gerenteActivo } from './agentes';
 
 /**
  * C-CREDITO-CONDUCTOR (8 dic 2026): las rutas del crédito de Divoox para la comisión.
@@ -80,5 +80,15 @@ creditoConductor.put('/admin/credito-conductores/:zona', async (c) => {
 /** El Gerente de Zona: quién debe en su zona y cuánto. */
 creditoConductor.get('/agent/owed', async (c) => {
   const a = await exigirAgente(c);
-  return c.json({ deudores: await deudores(base(c), a.zona_id) });
+  if (a.operador || !a.zona_id || !(await gerenteActivo(base(c), a)))
+    return c.json({ deudores: [] });
+  const filas = await deudores(base(c), a.zona_id);
+  return c.json({
+    deudores: filas.map(({ conductorId, nombre, moneda, debe }) => ({
+      conductorId,
+      nombre,
+      moneda,
+      debe,
+    })),
+  });
 });

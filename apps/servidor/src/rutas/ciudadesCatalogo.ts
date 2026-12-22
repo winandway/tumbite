@@ -378,7 +378,8 @@ async function zonasDelGerente(db: D1Database, usuarioId: string | null): Promis
 ciudadesCatalogoRutas.get('/agent/cities', async (c) => {
   const a = await exigirAgente(c);
   const db = base(c);
-  const zonas = await zonasDelGerente(db, a.usuario_id ?? null);
+  if (a.operador) return c.json({ ciudades: [] });
+  const zonas = (await zonasDelGerente(db, a.usuario_id ?? null)).filter((z) => z === a.zona_id);
   if (!zonas.length) throw new ErrorDatos('Esta tabla es del Gerente de Zona.', 'permiso', 403);
   const ciudades = await leerCatalogo(db, { zonas });
   c.header('Cache-Control', 'no-store');

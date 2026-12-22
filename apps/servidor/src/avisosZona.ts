@@ -1,3 +1,4 @@
+import { delVehiculo } from './seguimientoZona';
 import { type QuienOpera, nombreCorto } from './gerentesOperaciones';
 import { correoNoDePruebaSql } from './correosDePrueba';
 import { type PublicoGrupo, leerEnlaceGrupo, sentenciaGrupoPublico } from './grupoZona';
@@ -561,7 +562,9 @@ export async function tareasDeZona(db: D1Database, a: QuienOpera, ahora = Date.n
       )
       .bind(zona.id)
       .first<{ nombre: string; puede_kyc: number }>(),
-    verificacionesPorCompletar(db, zona.id),
+    verificacionesPorCompletar(db, zona.id).then((filas) =>
+      delVehiculo(db, a.operador?.vehiculo, filas, (f) => f.id),
+    ),
     comerciosPorAprobar(db, zona.id),
   ]);
   const yo = !a.operador;
