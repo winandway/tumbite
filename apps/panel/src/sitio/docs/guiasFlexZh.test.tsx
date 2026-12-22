@@ -23,8 +23,6 @@ const ARCHIVOS = new Set([
   ...CAPTURAS_EN_ALMACEN,
 ]);
 const HAN = /\p{Script=Han}/u;
-/** La misma regla de C-SIN-MARCA-COMPETENCIA (sinMarcaCompetencia.test.ts). */
-const MARCA_VETADA = /\b(bera|br200|sbr|brx|brz|gbr)\b|\bbrf\b(?!-\d)/;
 const seccionZh = DOCS_ZH[0];
 const guiasZh = seccionZh?.guias ?? [];
 const flexEn =
@@ -118,7 +116,7 @@ describe('Docs de Divoox Flex en chino: los barridos de textos públicos', () =>
       expect(texto, id).not.toMatch(
         /DoorDash|Uber|Rappi|Grubhub|Amazon|Onfleet|菜鸟|顺丰|京东|美团|饿了么|滴滴/i,
       );
-      expect(MARCA_VETADA.test(texto.toLowerCase()), id).toBe(false);
+      // La marca vetada la revisa sinMarcaCompetencia.test.ts sobre DOCS_ZH (C-SIN-MARCA-COMPETENCIA).
     }
   });
 
