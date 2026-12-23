@@ -814,7 +814,10 @@ export async function recibirMensaje(
 ): Promise<ResultadoCerebro> {
   // C-CAMILA-IDIOMA-DEL-MENSAJE: se contesta en el idioma del MENSAJE (no en el de la página ni en el
   // guardado); si el mensaje no lo deja claro, en el que venía usando. El cambio queda guardado.
-  const delMensaje = idiomaDelMensaje(textoCrudo);
+  // Las marcas «(mandó una foto)» las escribe el servidor: no dicen en qué idioma escribe la persona.
+  const delMensaje = idiomaDelMensaje(
+    canal === 'whatsapp' ? separarFoto(textoCrudo).texto : textoCrudo,
+  );
   // C-CAMILA-CHINO: un mensaje en chino se contesta en chino. El modelo escribe en chino; los textos
   // fijos (que existen en español e inglés) se pasan al chino antes de salir.
   const chino = delMensaje === 'zh' || (!delMensaje && persona.idioma === 'zh');
@@ -1145,6 +1148,8 @@ export async function recibirMensaje(
   let respuesta: string;
   let modo: ResultadoCerebro['modo'] = 'fija';
   let marca: string | null = null;
+  /** Contó un problema con una foto: a la respuesta de su cuenta o de un texto fijo se le suma el caso. */
+  let sumarCaso = problemaConFoto && !senala;
   /** La respuesta la llevó la conversación de un reporte de fallo (abre y numera su propio caso). */
   let enReporteDelModelo = false;
   // C-CAMILA-REPORTE-CONVERSADO: si el mensaje abre o continúa un reporte de fallo, lo lleva su
@@ -1281,7 +1286,7 @@ export async function recibirMensaje(
   } else if (navegacion) {
     respuesta = navegacion;
     marca = 'orientacion_publica';
-  } else if (detalle) {
+  } else if (detalle && !problemaConFoto) {
     const anterior = await db
       .prepare(
         "SELECT herramienta FROM camila_mensajes WHERE persona_id=? AND canal=? AND autor<>'persona' AND creado_en>=datetime('now','-24 hours') ORDER BY creado_en DESC,rowid DESC LIMIT 1",
@@ -1373,6 +1378,7 @@ export async function recibirMensaje(
         }
       }
       if (problemaConFoto && marca !== 'traspaso') {
+        sumarCaso = false;
         if (c.noSupo) respuesta = segun(FOTO_CON_CASO, idioma);
         else if (!promesaDe(respuesta))
           respuesta = `${respuesta}\n\n${segun(TAMBIEN_CON_CASO, idioma)}`;
@@ -1401,6 +1407,10 @@ export async function recibirMensaje(
       }
     }
   }
+  // C-CAMILA-FOTO-WHATSAPP: su estado, sus papeles, el código que no llega o una guía contestan, pero el
+  // equipo también tiene que mirar la foto. Lo que ya abrió caso o cierra un saludo se queda como está.
+  if (sumarCaso && !cortesia && !contactoCambiado && !c.abrioCaso && !promesaDe(respuesta))
+    respuesta = `${respuesta}\n\n${segun(TAMBIEN_CON_CASO, idioma)}`;
   // C-CAMILA-PROMESA-CON-CASO: ¿lo que va a salir dice que el equipo tiene (o va a tener) su caso?
   // Lo del reporte de fallo y los textos fijos de traspaso ya abrieron el suyo.
   const conCasoPropio =
@@ -1544,6 +1554,14 @@ async function contestarFotoSola(
   const salida = await enviarPorCanal(env, db, persona, 'whatsapp', respuesta).catch(
     (e: unknown): Salida => ({ enviado: false, motivo: String(e) }),
   );
+  // Nunca en silencio: si no salió, queda en los errores del servidor (el canario lo muestra).
+  if (!salida.enviado)
+    await guardarError(
+      db,
+      'CAMILA',
+      'camila/foto',
+      new Error(`la respuesta no salió: ${salida.motivo ?? 'sin motivo'}`),
+    ).catch(() => undefined);
   return { respuesta, modo: 'fija', pideCaptura: false, salida };
 }
 

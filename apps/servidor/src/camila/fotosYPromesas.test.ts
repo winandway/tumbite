@@ -153,6 +153,49 @@ describe('C-CAMILA-FOTO-WHATSAPP: una foto que nadie pidió', () => {
     expect(e.alModelo).toHaveLength(0);
   });
 
+  it('con IA, un problema corto con la foto también abre su caso (antes solo pedía aclarar)', async () => {
+    for (const x of ['no me deja entrar', 'tengo un problema', 'no me funciona']) {
+      const e = await escenario('Cierra la app y vuelve a abrirla.');
+      await e.foto();
+      const r = await e.dice(x);
+      expect(r, x).toMatch(/abrí tu caso/);
+      expect((await e.casos())[0]?.resumen, x).toContain(x);
+    }
+  });
+
+  it('si la respuesta sale de su cuenta o de un texto fijo, el caso se abre igual', async () => {
+    const e = await escenario('No debería llamarse');
+    const r = await e.foto('No me llega el código, me da error');
+    expect(r).toMatch(/WhatsApp/);
+    expect(r).toMatch(/También abrí tu caso/);
+    expect(await e.casos()).toHaveLength(1);
+  });
+
+  it('la marca de foto del servidor no decide el idioma', async () => {
+    const e = await escenario();
+    await e.m.DB.prepare("UPDATE camila_personas SET idioma = 'en' WHERE usuario_id = ?")
+      .bind(e.rep.id)
+      .run();
+    expect(await e.foto('ok')).not.toMatch(/Recibí|Cuéntame|¿/);
+    expect(
+      await e.m.DB.prepare('SELECT idioma FROM camila_personas WHERE usuario_id = ?')
+        .bind(e.rep.id)
+        .first<string>('idioma'),
+    ).toBe('en');
+  });
+
+  it('si Meta rechaza la respuesta a la foto, el fallo queda anotado', async () => {
+    const e = await escenario();
+    vi.stubGlobal('fetch', async () => {
+      throw new Error('sin red');
+    });
+    await e.foto();
+    const n = await e.m.DB.prepare(
+      "SELECT COUNT(*) AS n FROM errores_servidor WHERE ruta = 'camila/foto'",
+    ).first<number>('n');
+    expect(n).toBe(1);
+  });
+
   it('una pregunta normal con la foto se contesta y no abre caso', async () => {
     const e = await escenario('El mínimo es de 2 dólares.');
     await e.foto();
@@ -197,9 +240,25 @@ describe('C-CAMILA-FOTO-WHATSAPP: una foto que nadie pidió', () => {
     });
     expect(separarFoto('(sent a photo)\nIt crashes')).toEqual({ hay: true, texto: 'It crashes' });
     expect(separarFoto('Te mando una foto')).toEqual({ hay: false, texto: 'Te mando una foto' });
-    for (const x of ['no me sale el botón', 'se cierra sola', 'me da error', 'It won’t load'])
+    for (const x of [
+      'no me sale el botón',
+      'se cierra sola',
+      'me da error',
+      'It won’t load',
+      'Me aparece en blanco',
+      'La pantalla se pone negra',
+      'the map is blank',
+      '地图打不开',
+    ])
       expect(cuentaProblema(x), x).toBe(true);
-    for (const x of ['¿cuánto cobran?', 'mi moto es roja', 'gracias'])
+    for (const x of [
+      '¿cuánto cobran?',
+      'mi moto es roja',
+      'gracias',
+      'no hay problema, gracias',
+      'mi moto es negra',
+      'no problem, thanks',
+    ])
       expect(cuentaProblema(x), x).toBe(false);
     for (const x of ['Así', 'La viste', 'Lo viste?', 'Yo abro y a si se ve'])
       expect(senalaLaFoto(x), x).toBe(true);
@@ -302,12 +361,30 @@ describe('C-CAMILA-PROMESA-CON-CASO: lo que promete, lo abre', () => {
       'Eso lo dejo claro en el reporte.',
       'I’ll pass this to the team.',
       '我已将您的问题转交给客服团队。',
+      'Sí, ya le pasé tu caso al equipo.',
+      'Sí, al equipo ya le paso tu caso.',
+      'Ya le pasé tu caso al equipo, si quieres puedes seguir contándome.',
+      'Ya he pasado tu caso al equipo.',
+      'Acabo de pasar tu caso al equipo.',
+      'He enviado tu caso a soporte.',
+      'Lo voy a escalar al equipo.',
+      'Ya informé al equipo.',
+      'Ya avisé al equipo para que lo revise.',
+      'Te lo paso al equipo ahora mismo.',
+      'Le paso al equipo lo que me cuentas.',
+      'I’ve let the team know.',
+      'Voy a pasar tu caso a una persona de mi equipo para que lo revise.',
+      'Ya lo reporté para que el equipo técnico lo revise.',
+      'Le paso tu pedido al equipo de Divoox.',
     ])
       expect(promesaDe(x), x).toBe('hace');
     for (const x of [
       'El caso queda con el equipo técnico, que te escribe por aquí.',
       'Eso ya está en el reporte del equipo técnico.',
       'Tu pregunta queda anotada para el equipo.',
+      'El equipo te va a contactar pronto.',
+      'El equipo de soporte se pondrá en contacto contigo.',
+      'The team will get back to you.',
     ])
       expect(promesaDe(x), x).toBe('ya_lo_tiene');
     for (const x of [
@@ -320,12 +397,24 @@ describe('C-CAMILA-PROMESA-CON-CASO: lo que promete, lo abre', () => {
       'Escribe por este chat y el equipo te lo pasa.',
       'Quedó reportado al equipo técnico con el número de caso F-8WGCQ.',
       'Tu pedido está en revisión.',
+      'En el siguiente paso eliges tu equipo.',
+      'En el último paso tocas «Unirme al equipo».',
+      'Te paso el enlace para que te unas al equipo: https://divoox.com/join',
+      'Te lo paso para que puedas unirte al equipo.',
+      'Envíe su documento a soporte@divoox.com.',
+      'Reporte el problema al equipo desde «Ayuda».',
+      'Le paso tu caso al equipo si quieres.',
+      'Si ya le pasé tu caso al equipo, solo falta esperar.',
+      'The team will review your documents.',
     ])
       expect(promesaDe(x), x).toBeNull();
     expect(ofrecePasarlo('Lo ve el equipo.\n\n¿Te lo paso?')).toBe(true);
     expect(ofrecePasarlo('Te dejo el texto para el grupo.\n\n¿Te lo paso así?')).toBe(false);
     expect(ofrecePasarlo('¿Te ayudo con algo más?')).toBe(false);
     for (const x of ['Sí', 'ok', 'sí por favor', 'Dale']) expect(aceptaLaOferta(x), x).toBe(true);
+    for (const x of ['Sí, gracias', 'Dale, gracias']) expect(aceptaLaOferta(x), x).toBe(true);
+    for (const x of ['ok gracias', 'bueno ya lo resolví gracias', 'listo, ya quedó'])
+      expect(aceptaLaOferta(x), x).toBe(false);
     for (const x of ['No', 'sí pero ya se arregló', 'sí tengo la app y no me sale nada de nada'])
       expect(aceptaLaOferta(x), x).toBe(false);
     expect(sinPromesas('Reinicia la app. Le paso tu caso al equipo.\n\n1. Abre Ajustes.')).toBe(
@@ -346,6 +435,7 @@ describe('C-CAMILA-CONTESTADORES: el contestador de otro negocio', () => {
     'Gracias por tu mensaje. En breves momentos le Responderé.',
     'Mensaje automático. En este momento el local está cerrado.',
     'Hola, mi nombre es Ana Ejemplo, asesora. ¿Me indicas cuál es tu nombre y cómo puedo ayudarte?',
+    '¡Hola! Te saluda el Lic. Ejemplo. En estos momentos no me encuentro disponible. Déjame tu nombre completo.',
     'Thank you for contacting Example Shop! We will get back to you as soon as possible.',
   ];
   const PERSONAS = [
@@ -359,6 +449,16 @@ describe('C-CAMILA-CONTESTADORES: el contestador de otro negocio', () => {
     'Hola, mi nombre es Ana y no puedo entrar a mi cuenta',
     'En este momento no puedo conectarme, estoy de viaje',
     '¿Cuál es el horario para trabajar?',
+    // Lo que el revisor de calidad encontró callado (23 dic): son personas con un problema.
+    'En este momento no puedo entrar a la app, ayúdenme lo antes posible',
+    'Por ahora no puedo recargar, ayúdenme lo antes posible por favor',
+    'Buenas, le saluda Carlos Ejemplo, soy conductor y me sale que no estoy disponible',
+    'Gracias por tu mensaje, pero pronto se me vence la promoción y no me cargan el saldo',
+    'Gracias por escribirme. ¿Cómo puedo registrarme como conductor?',
+    'Gracias por escribir, hemos recibido el pago pero el saldo no aparece',
+    'Gracias por escribirnos',
+    'Bienvenido a Divoox dice la pantalla y de ahí no pasa, como puedo hacer',
+    'Thanks for contacting me, we will need help with my account',
   ];
   it('se reconoce al negocio y no se confunde a una persona', () => {
     for (const x of NEGOCIOS) expect(esRespuestaAutomatica(x), x).toBe(true);

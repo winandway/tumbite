@@ -247,25 +247,44 @@ const AUTOMATICO: RegExp[] = [
   /\ba la brevedad (posible )?te (estaremos|estare) respondiendo\b/,
   /^(hola )?somos\b.{1,60}\b(que|en que) (te|le) (gustaria|podemos|puedo)\b/,
   /\b(horario de atencion|horario de lunes|domingo de descanso|domingos de descanso)\b/,
-  // C-CAMILA-CONTESTADORES (23 dic 2026): los que se escapaban, de tiendas, oficinas y personas.
-  /\bgracias por (comunicar|contactar|escribir)\w*\b.{0,220}\b((como|en que) (te |le )?(puedo|podemos) (ayudar|servir|apoyar|atender)\w*|(como|en que) (podemos|puedo)|en (breves?|lo mas|un momento|unos minutos)|te (atender|responder)\w*|hemos recibido|nuestr[oa]s? (menu|producto|productos|catalogo|horario|horarios|servicios))\b/,
-  /\bgracias por (contactar a|contactarnos|escribirnos|comunicarte a)\b/,
-  /\bgracias por (tu|su) mensaje\b.{0,60}\b(en breves?|pronto|te respondere|le respondere|le atender\w*|te atender\w*)\b/,
-  /\b(en (este|el) momento|por ahora|ahora mismo) no (puedo|podemos|podre|estoy disponible|estamos disponibles)\b.{0,60}\b(lo antes posible|a la brevedad|lo hare|lo haremos|deja (tu|su) mensaje|dejame (tu|su) mensaje)\b/,
-  /^(hola )?(este es un )?(mensaje|respuesta) automatic[oa]\b/,
-  /\beste (mensaje )?es un mensaje( en)? automatico\b/,
-  /^(hola )?bienvenid\w*( [oa])? (a|al)\b.{0,240}\b(gracias por|nuestro (menu|horario|catalogo)|(como|en que) (te |le )?(puedo|podemos)|como puedo|realizar un pedido)\b/,
+];
+/** Se declara a sí mismo: no hace falta mirar nada más. */
+const SE_DECLARA_AUTOMATICO =
+  /^(hola )?(este es un )?(mensaje|respuesta) automatic[oa]\b|\beste (mensaje )?es un mensaje( en)? automatico\b/;
+const AYUDARTE = '(te |le )?(puedo|podemos) (ayudar|servir|apoyar|atender)\\w*';
+/** C-CAMILA-CONTESTADORES (23 dic 2026): los que se escapaban, de tiendas, oficinas y personas. */
+const CONTESTADOR: RegExp[] = [
+  new RegExp(
+    `\\bgracias por (comunicar|contactar|escribir)\\w*\\b.{0,220}\\b((como|en que) ${AYUDARTE}|en (breves?|lo mas|un momento|unos minutos)|te (atender|responder)\\w*|hemos recibido (tu|su) mensaje|nuestr[oa]s? (menu|producto|productos|catalogo|horario|horarios|servicios))\\b`,
+  ),
+  /\bgracias por (tu|su) mensaje\b.{0,60}\b(en breves?|pronto te|te respondere|le respondere|le atender\w*|te atender\w*)\b/,
+  /\b(en (este|estos|el) momentos?|por ahora|ahora mismo) no (puedo (responder|contestar|atender)\w*|podemos (responder|contestar|atender)\w*|podre|estoy disponible|estamos disponibles)\b.{0,60}\b(lo antes posible|a la brevedad|lo hare|lo haremos|deja (tu|su) mensaje|dejame (tu|su) mensaje)\b/,
+  new RegExp(
+    `^(hola )?bienvenid\\w*( [oa])? (a|al)\\b.{0,240}\\b(gracias por|nuestro (menu|horario|catalogo)|(como|en que) ${AYUDARTE}|realizar un pedido)\\b`,
+  ),
   // Se presenta y pide el nombre para ayudar: así empieza un negocio, no quien nos pide ayuda.
   /\b(soy|mi nombre es|te saluda|le saluda)\b.{0,160}\b(indicame|me indicas|escribeme|dime)\b.{0,60}\b(tu|su) nombre\b.{0,80}\b(ayudar|servir|apoyar|atender)\w*\b/,
-  /\b(te|le) saluda\b.{0,120}\bno (me encuentro|estoy|estamos) disponibles?\b/,
-  /\bthanks? (you )?for (contacting|messaging|reaching out to)\b.{0,160}\b(how can we help|we will|we ll|get back to you|as soon as)\b/,
+  /\b(te|le) saluda\b.{0,120}\b(en (este|estos|el) momentos?|por ahora) no (me encuentro|estoy|estamos) disponibles?\b/,
+  /\bthanks? (you )?for (contacting|messaging|reaching out to)\b.{0,160}\b(how can we help|get back to you|we (will|ll) (reply|respond|answer|contact)|as soon as (possible|we can))\b/,
 ];
+/**
+ * Quien habla de LO SUYO es una persona, aunque empiece como un contestador («gracias por escribirme, no
+ * me cargan el saldo»). Ante la duda se le contesta: callar a una persona es peor que contestarle a un
+ * contestador.
+ */
+const HABLA_DE_LO_SUYO =
+  /\b(ayudenme|ayudeme|ayudame|me (pueden|puede|puedes) ayudar|no me (?!encuentro)\w+|me sale|me dice|se me|todavia no|aun no|no (puedo|pude|logro) (entrar|abrir|recargar|pedir|conectar\w*|iniciar|ver|usar|retirar|registrar\w*)|(mi|el|la) (saldo|cuenta|viaje|carrera|registro|recarga|promocion|app|aplicacion)|registrarme|inscribirme|afiliarme|soy (conductor|conductora|cliente|chofer|mototaxista)|divoox|my (account|ride|order|balance)|i (can t|cannot|need))\b/;
 /** Una lista de precios (el catálogo que manda un negocio): tres precios o más en un mensaje. */
 const CATALOGO = /\d\s?\$|\$\s?\d/g;
 export const esRespuestaAutomatica = (texto: string) => {
   // NFKC: las letras «de adorno» de muchos negocios (𝗴𝗿𝗮𝗰𝗶𝗮𝘀) se leen como letras normales.
   const t = normalizar(texto.normalize('NFKC'));
-  return AUTOMATICO.some((r) => r.test(t)) || (texto.match(CATALOGO)?.length ?? 0) >= 3;
+  return (
+    AUTOMATICO.some((r) => r.test(t)) ||
+    SE_DECLARA_AUTOMATICO.test(t) ||
+    (CONTESTADOR.some((r) => r.test(t)) && !HABLA_DE_LO_SUYO.test(t)) ||
+    (texto.match(CATALOGO)?.length ?? 0) >= 3
+  );
 };
 
 /** Solo caritas o pulgares: no hay nada que contestar. */

@@ -9,20 +9,54 @@ import { normalizar } from './conocimiento';
  *   dice que sí (`aceptaLaOferta`), también sin IA.
  * - Lo que solo informa («eso lo confirma el equipo», «el equipo revisa tus papeles») no es promesa.
  */
-const EQUIPO = '(equipo|soporte|companer[oa]s?|persona del equipo)';
+const EQUIPO = '(equipo|soporte|companer[oa]s?|persona (del|de mi|de nuestro) equipo)';
 
+/**
+ * La frase lista para mirar. Dos cosas que `normalizar` borraría cambian lo que significa:
+ * - «pasé» (ya lo hizo) y «pase» (que lo haga usted): la é final del verbo queda como «e1».
+ * - «Sí, ya le pasé…» no es una condición («si quieres…»): el «sí» que afirma se quita.
+ * Un correo (soporte@divoox.com) no es el equipo recibiendo nada.
+ */
+const preparar = (f: string) =>
+  normalizar(
+    f
+      .replace(/\S+@\S+/g, ' ')
+      .replace(/(?<!\p{L})(sí|si(?=\s*,))(?!\p{L})/giu, ' ')
+      .replace(/(\p{L}{2,})é(?!\p{L})/giu, '$1e1'),
+  );
+
+const RAIZ = '(pas|envi|mand|report|escal|inform|avis|notific|comunic|traslad|remit|transfier)';
+/** «Paso», «pasé», «pasaré»: Camila en primera persona. El paso de una guía («el siguiente paso») no. */
+const YO = `(?<!\\b(cada|el|un|este|ese|primer|segundo|tercer|ultimo|siguiente|proximo|otro|paso a) )\\b(${RAIZ}o|(pas|envi|mand|report|escal|inform|avis|notifiqu|comuniqu|traslad)e1|(pas|envi|mand|report|escal|inform|avis|notific|comunic)are1)\\b`;
+/** «He pasado», «acabo de pasar», «voy a escalar», «estoy pasando». */
+const PERIFRASIS = `\\b(he|hemos|acabo de|acabamos de|voy a|vamos a|estoy|estamos) ${RAIZ}(ado|ido|ar|ir|ando|iendo)(lo|la|le|les|los|las|selo|sela)?\\b`;
+/** Al equipo, y no «unirte al equipo» ni «a tu equipo» (el del conductor). */
+const AL_EQUIPO = `(?<!\\b(un|entr|pertene|invit|sum|incorpor|agreg|ingres)\\w{0,8} )\\b(al|a|a la|a una?|a mis?|con|con el|con la|con una?|con mis?|para (que )?el|para (que )?la) ${EQUIPO}\\b`;
+const LO_SUYO =
+  '(caso|reporte|problema|consulta|pregunta|solicitud|mensaje|conversacion|situacion|queja|reclamo|captura|foto|pedido|interes|datos|informacion|postulacion|esto|eso|todo)';
+
+/** Lo que ya hizo («ya le pasé tu caso»): lo que venga después («si quieres, sigue contándome») no lo quita. */
+const HECHO: RegExp[] = [
+  new RegExp(`(e1|\\b(he|hemos) ${RAIZ}\\w+|\\bacab(o|amos) de ${RAIZ}\\w+)\\b.{0,70}${AL_EQUIPO}`),
+  /\bya (se )?(lo|la|les|le) pase1\b/,
+  /\babri (un|tu|el) (caso|reporte|ticket)\b/,
+];
 /** «Le paso tu caso al equipo», «ya lo dejo reportado», «abrí un caso»: algo que Camila dice que hace. */
 const HACE: RegExp[] = [
-  new RegExp(
-    `\\b(?<!cada |el |un |este |primer |segundo |ese )(paso|pase|pasare|envio|envie|mando|mande|reporto|(lo|la) reporte)\\b.{0,70}\\b${EQUIPO}\\b`,
-  ),
-  /\bya (se )?(lo|la|les|le) pase\b/,
-  new RegExp(`\\b(voy a|vamos a) (pasar|reportar|enviar|mandar)\\w*\\b.{0,70}\\b${EQUIPO}\\b`),
-  /\b(abri|abro|abrire|voy a abrir) (un|tu|el) (caso|reporte|ticket)\b/,
-  /\b(dejo|deje|dejare) (tu |el |un )?(caso|reporte) (abierto|anotado|creado|listo)\b/,
-  /\b(lo|la) (dejo|deje|dejare) (reportad|anotad|registrad)[oa]\b/,
+  ...HECHO,
+  // Directo: «le paso al equipo…», «ya avisé al equipo».
+  new RegExp(`${YO} (ya |ahora |ahora mismo |enseguida )?${AL_EQUIPO}`),
+  // Con lo suyo en medio: «le paso tu caso … al equipo». «Te paso el enlace…» se lo da a la persona.
+  new RegExp(`(?<!\\bte )${YO}.{0,40}\\b${LO_SUYO}\\b.{0,50}${AL_EQUIPO}`),
+  new RegExp(`\\b(lo|la|los|las) ${YO}.{0,40}${AL_EQUIPO}`),
+  new RegExp(`${PERIFRASIS}.{0,70}${AL_EQUIPO}`),
+  // Al revés: «al equipo ya le paso tu caso».
+  new RegExp(`${AL_EQUIPO} (ya |ahora )?(le |se lo |se la )${YO}`),
+  /\b(abro|abrire1|voy a abrir) (un|tu|el) (caso|reporte|ticket)\b/,
+  /\b(dejo|deje1|dejare1) (tu |el |un )?(caso|reporte) (abierto|anotado|creado|listo)\b/,
+  /\b(lo|la) (dejo|deje1|dejare1) (reportad|anotad|registrad)[oa]\b/,
   /\b(sumo|agrego|anado|dejo claro) .{0,20}\b(al|en el) (reporte|caso)\b/,
-  /\bi (ve |have |ll |will |m |am )?(just )?(pass|passed|passing|sent|send|sending|report|reported|reporting|forward|forwarded|forwarding|escalate|escalated)\b.{0,60}\bteam\b/,
+  /\bi (ve |have |ll |will |m |am )?(just )?(pass|passed|passing|sent|send|sending|report|reported|reporting|forward|forwarded|forwarding|escalate|escalated|share|shared|notify|notified|tell|told|let)\b.{0,60}\bteam\b/,
   /\bi (ve |have |ll |will )?(just )?(open|opened) (a|your) (case|report|ticket)\b/,
 ];
 /** «El caso queda con el equipo», «ya está en el reporte»: afirma que el equipo ya lo tiene. */
@@ -38,8 +72,12 @@ const YA_LO_TIENE: RegExp[] = [
   new RegExp(
     `\\b${EQUIPO}( tecnico)?( de soporte)? (que )?(te|le) (escrib|respond|contest|contact)\\w*\\b.{0,20}\\b(por aqui|por este chat|aqui mismo)\\b`,
   ),
+  // «El equipo te va a contactar», «se pondrá en contacto contigo».
+  new RegExp(
+    `\\b${EQUIPO}( tecnico)?( de soporte)? (que )?((te|le) (va a |van a )?(contactar|escribir|responder|contestar|llamar)\\w*|se (va a |van a )?(pondra|poner|comunicar)\\w* (en contacto|contigo|con usted))\\b`,
+  ),
   /\byour (case|report) (is|has been) (now )?(with|opened|in)\b/,
-  /\bteam (already has|will (reply|write|get back|contact)\b.{0,20}\b(here|this chat))\b/,
+  /\bteam (already has\b.{0,20}\b(this|your|it)|(will|is going to) (reply|write|get back|contact|reach out|call)( to)? you)\b/,
 ];
 /** En chino («我已转交给团队»), que `normalizar` no conserva. */
 const EN_CHINO =
@@ -61,8 +99,11 @@ export type Promesa = 'hace' | 'ya_lo_tiene';
 function deLaFrase(f: string): Promesa | null {
   // El número de un reporte de fallo («F-ABCDE») ya es un caso abierto de verdad.
   if (pregunta(f) || /\bF-[A-Z0-9]{4,}\b/.test(f)) return null;
-  const t = normalizar(f);
-  if (CONDICIONAL.test(t) || CONDICIONAL.test(f) || LE_TOCA_A_LA_PERSONA.test(t)) return null;
+  const t = preparar(f);
+  if (LE_TOCA_A_LA_PERSONA.test(t)) return null;
+  const si = CONDICIONAL.exec(t);
+  if (si) return HECHO.some((r) => r.test(t.slice(0, si.index))) ? 'hace' : null;
+  if (CONDICIONAL.test(f)) return null;
   if (HACE.some((r) => r.test(t)) || EN_CHINO.test(f)) return 'hace';
   return YA_LO_TIENE.some((r) => r.test(t)) ? 'ya_lo_tiene' : null;
 }
@@ -109,5 +150,11 @@ const ACEPTA =
 /** Un «sí» corto a esa oferta («sí, por favor»); «sí pero ya lo resolví» sigue su conversación. */
 export const aceptaLaOferta = (escrito: string) => {
   const t = normalizar(escrito);
-  return ACEPTA.test(t) && t.split(' ').length <= 6 && !/\b(no|pero|not|but|don t)\b/.test(t);
+  if (!ACEPTA.test(t) || t.split(' ').length > 6) return false;
+  if (/\b(no|pero|not|but|don t|ya|resolvi\w*|solucion\w*|arregl\w*|quedo)\b/.test(t)) return false;
+  // «Ok gracias» se despide; «sí, gracias» acepta.
+  return (
+    !/\b(gracias|thanks|thank you)\b/.test(t) ||
+    /^(si|sii+|sip|claro|dale|yes|yeah|yep|sure)\b/.test(t)
+  );
 };

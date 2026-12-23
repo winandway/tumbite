@@ -54,9 +54,26 @@ export const SIN_EXPLICAR = 'Mandó una foto por WhatsApp y no explicó qué pas
 
 const PROBLEMA =
   /\b(no (me |se |le |la |lo |quiere |puedo |deja |ha )*(abre|abrir|carga\w*|deja|sale|aparece|refleja|registr\w*|funciona|sirve|suena|conect\w*|entra\w*|llega\w*|permite|guarda\w*|acepta\w*|ve|veo|puedo|quiere)|error\w*|falla\w*|fallo|problemas?|inconvenientes?|se (me )?(cierra|cerro|traba|trabo|pega|pego|congela|congelo|quedo|queda|sale)|no puedo|doesn t|won t|can t|cannot|isn t|not working|crash\w*|stuck|frozen|issue|problem)\b/;
+/** La pantalla vacía o negra («en blanco», «se pone negra», «blank»); «mi moto es negra» no. */
+const PANTALLA_VACIA =
+  /\b(en blanco|en negro|(pantalla|mapa|app|pone|queda|ve|sale|aparece) [a-z ]{0,20}(negr[oa]|blanc[oa]|vaci[oa])|blank|(black|white|empty) screen)\b/;
+/** En chino, que `normalizar` no conserva: no abre, no puede, error, se cierra, pantalla negra o blanca. */
+const PROBLEMA_ZH =
+  /打不开|打不開|不能|无法|無法|错误|錯誤|闪退|閃退|卡住|黑屏|白屏|空白|失败|失敗|没反应/;
+/** «No hay problema, gracias»: nombra la palabra, pero no cuenta ninguno. */
+const SIN_PROBLEMA =
+  /\b((no hay|no tengo|sin|ya no hay|ya no tengo) (ningun )?(problemas?|inconvenientes?|error(es)?)|(no|not a) (problem|issue)s?)\b/g;
 /** ¿Cuenta algo que falla? Una pregunta de cómo se hace («¿cómo recargo?») no lo es. */
-export const cuentaProblema = (texto: string) =>
-  Boolean(texto) && (detectarFallo(texto) !== null || PROBLEMA.test(normalizar(texto)));
+export const cuentaProblema = (texto: string) => {
+  const t = normalizar(texto).replace(SIN_PROBLEMA, ' ');
+  return (
+    Boolean(texto) &&
+    (detectarFallo(t) !== null ||
+      PROBLEMA.test(t) ||
+      PANTALLA_VACIA.test(t) ||
+      PROBLEMA_ZH.test(texto))
+  );
+};
 
 /** «Así», «la viste», «me aparece así»: la explicación es la foto, y esa la mira el equipo. */
 const SENALA =
