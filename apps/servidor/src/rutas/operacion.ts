@@ -24,6 +24,7 @@ import {
 import { TAREA_GERENTES_SEMANAL } from '../gerentesZona';
 import { TAREA_RECARGAS_AVISOS, TAREA_RECARGAS_VIGILAR } from '../recargasPagoMovil';
 import { TAREA_SIN_RESPONDER } from '../sinResponder';
+import { TAREA_FALTA_FONDO_CIUDAD } from '../cajaGerente';
 import { TAREA_CORREOS_PERDIDOS, contarPerdidos, reenviarPerdidos } from '../correosPerdidos';
 import { TAREA_COMPLETAR_DATOS_GERENTE } from '../gerenteContacto';
 import { ALTA_REPARTIDOR } from '../zonaConductor';
@@ -5075,6 +5076,9 @@ export const TAREAS_RELOJ: readonly TareaReloj[] = [
   TAREA_CAMILA_LIMPIEZA,
   // C-SIN-RESPONDER-ESCALA: lo que nadie responde, al Gerente de Zona a la hora y a Gerencia a las 4 h.
   TAREA_SIN_RESPONDER,
+  // C-FALTA-FONDO-CIUDAD (Venezuela, cada hora): retiros esperando que el fondo en bolívares de su
+  // Gerente no cubre, al equipo (campana y «Para revisar»), una vez al día por ciudad.
+  TAREA_FALTA_FONDO_CIUDAD,
   // C-CORREO-REENVIAR-PERDIDOS: los indispensables que el cupo tiró, cuando el cupo ya se reinició.
   TAREA_CORREOS_PERDIDOS,
   // C-CAMILA-FALLOS: el resumen diario de fallos reportados, por correo al equipo.

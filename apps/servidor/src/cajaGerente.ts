@@ -1,11 +1,14 @@
+import { equivalenteLocal } from '@tumbite/compartido';
 import {
   type estadoCaptura as EstadoCapturaFn,
   esperadoDelPago,
   estadoCaptura,
 } from './retirosPagoMovil';
+import { nuevoId } from './cripto';
 import { zonaRealSql } from './cuentaPais';
-import { fondoBsDelGerente } from './fondoBsGerente';
+import { bsTexto, fondoBsDelGerente } from './fondoBsGerente';
 import { sqlRetirable } from './retirable';
+import { tasaVigente } from './rutas/tasasReferencia';
 import { ErrorDatos } from './validar';
 
 /**
@@ -232,6 +235,10 @@ export async function cajaDelGerente(db: D1Database, agenteId: string) {
     .bind(agenteId)
     .first<{ s: number }>();
   const deuda = await deudaDeLaZona(db, ag.zona_id, fondoBs);
+  // C-FALTA-FONDO-CIUDAD: en Venezuela, con tasa del día, los retiros se pagan SOLO del fondo en
+  // bolívares (C-CAJA-SIN-NEGATIVO), aunque nunca se haya cargado. Ahí, los dólares para vender no
+  // son «dinero en la mano» para pagar: la caja que cuenta es el fondo.
+  const pagaDelFondoBs = fondoBs.cargado > 0 || (ag.pais === 'VE' && fondoBs.tasaHoy != null);
   return {
     agente: { id: ag.id, nombre: ag.nombre, zona: ag.zona ?? ag.zona_id, pais: ag.pais ?? '' },
     deuda,
@@ -258,7 +265,8 @@ export async function cajaDelGerente(db: D1Database, agenteId: string) {
     },
     /** Tiene dinero de Divoox en la mano y hay retiros de su zona esperando más de 24 horas. */
     // C-CAJA-EN-MANO-UNA-CAJA: se mira la caja con la que paga (con fondo en bolívares, ese fondo).
-    alerta: (fondoBs.cargado > 0 ? fondoBs.disponible > 0 : enMano > 0) && Number(e.n ?? 0) > 0,
+    alerta: (pagaDelFondoBs ? fondoBs.disponible > 0 : enMano > 0) && Number(e.n ?? 0) > 0,
+    pagaDelFondoBs,
     envios,
     pagos,
     fondoBs,
@@ -344,13 +352,100 @@ export async function alertasDeCaja(db: D1Database) {
       gerente: c.agente.nombre,
       zona: c.agente.zona,
       // C-GERENTE-DOS-CAJAS: con fondo en bolívares, lo que tiene en la mano se dice en bolívares.
-      enMano: c.fondoBs.cargado > 0 ? c.fondoBs.disponible : c.totales.enMano,
-      moneda: c.fondoBs.cargado > 0 ? 'VES' : 'USD',
+      enMano: c.pagaDelFondoBs ? c.fondoBs.disponible : c.totales.enMano,
+      moneda: c.pagaDelFondoBs ? 'VES' : 'USD',
       retiros: c.esperando.retiros,
       monto: c.esperando.monto,
       desde: c.esperando.desde,
     }));
 }
+
+/** Prefijo del objeto de la alerta «Falta cargar fondo en <ciudad>» (uno por ciudad). */
+export const OBJETO_FALTA_FONDO = 'sin-fondo:';
+
+/**
+ * C-FALTA-FONDO-CIUDAD (23 dic 2026, Gerencia) — Venezuela (donde el Gerente paga de su fondo en
+ * bolívares). Caso real: una ciudad con seis retiros esperando desde hacía días y un Gerente que
+ * nunca tuvo carga en su fondo. El servidor no lo dejaba pagar (C-CAJA-SIN-NEGATIVO) y el aviso de
+ * falta de fondo solo salía si él intentaba pagar. Ahora, cada hora, por ciudad: si hay retiros
+ * esperando y el fondo de quien debe pagarlos no los cubre (también con cero cargas), el equipo ve
+ * «Falta cargar fondo en <ciudad>: N retiros, X Bs, el más viejo de hace N horas» en la campana y en
+ * «Para revisar». Una fila por día y por ciudad (la llave de `agente_alertas`); se marca vista sola
+ * apenas el fondo los cubre (o ya no hay retiros esperando). Es para el equipo: no avisa al Gerente ni
+ * a los conductores. Sin falta de fondo, solo lee.
+ */
+export async function avisarRetirosSinFondo(db: D1Database) {
+  const tasa = await tasaVigente(db, 'VE');
+  const { results } = tasa
+    ? await db
+        .prepare(
+          `SELECT r.zona_id, z.nombre AS ciudad, COUNT(*) AS n, COALESCE(SUM(r.monto), 0) AS usd,
+                  MAX(CAST((julianday('now') - julianday(r.creado_en)) * 24 AS INTEGER)) AS horas,
+                  (SELECT a.id FROM agentes a WHERE a.zona_id = r.zona_id AND a.estado = 'activo'
+                    ORDER BY (a.usuario_id IS NULL), a.creado_en LIMIT 1) AS agente_id
+             FROM retiros_pago_movil r JOIN zonas z ON z.id = r.zona_id
+             JOIN usuarios u ON u.id = r.conductor_id
+            WHERE r.estado = 'pendiente' AND z.pais = 'VE' AND r.moneda = 'USD'
+              AND COALESCE(u.es_prueba, 0) = 0
+            GROUP BY r.zona_id, z.nombre`,
+        )
+        .all<{
+          zona_id: string;
+          ciudad: string;
+          n: number;
+          usd: number;
+          horas: number;
+          agente_id: string | null;
+        }>()
+    : { results: [] };
+  const faltan = new Set<string>();
+  let avisos = 0;
+  for (const z of results) {
+    if (!z.agente_id) continue;
+    const totalBs = equivalenteLocal(Number(z.usd), tasa!.tasa);
+    const fondo = await fondoBsDelGerente(db, z.agente_id);
+    if (fondo.disponible >= totalBs) continue;
+    faltan.add(z.zona_id);
+    const n = Number(z.n);
+    const horas = Number(z.horas);
+    const detalle = `Falta cargar fondo en ${z.ciudad}: ${n === 1 ? '1 retiro' : `${n} retiros`}, ${bsTexto(totalBs)}, el más viejo de hace ${horas === 1 ? '1 hora' : `${horas} horas`}.`;
+    const r = await db
+      .prepare(
+        "INSERT OR IGNORE INTO agente_alertas (id, agente_id, tipo, objeto, dia, detalle) VALUES (?, ?, 'fondo_bajo', ?, date('now'), ?)",
+      )
+      .bind(nuevoId(), z.agente_id, `${OBJETO_FALTA_FONDO}${z.zona_id}`, detalle.slice(0, 200))
+      .run();
+    avisos += r.meta.changes ? 1 : 0;
+  }
+  // Las de las ciudades que ya están cubiertas (o sin retiros esperando) se marcan vistas solas.
+  const { results: abiertas } = await db
+    .prepare(
+      `SELECT id, objeto FROM agente_alertas
+        WHERE vista_en IS NULL AND tipo = 'fondo_bajo' AND objeto LIKE '${OBJETO_FALTA_FONDO}%'`,
+    )
+    .all<{ id: string; objeto: string }>();
+  const resueltas = abiertas.filter((a) => !faltan.has(a.objeto.slice(OBJETO_FALTA_FONDO.length)));
+  if (resueltas.length)
+    await db.batch(
+      resueltas.map((a) =>
+        db
+          .prepare(
+            "UPDATE agente_alertas SET vista_en = datetime('now'), vista_por = 'sistema' WHERE id = ? AND vista_en IS NULL",
+          )
+          .bind(a.id),
+      ),
+    );
+  return { avisos, resueltas: resueltas.length };
+}
+
+export const TAREA_FALTA_FONDO_CIUDAD = {
+  nombre: 'falta_fondo_ciudad',
+  critica: false,
+  cada: 'hora' as const,
+  // Una alerta por ciudad y por día, más las que se marcan vistas.
+  escriturasEsperadas: 40,
+  correr: (_env: unknown, db: D1Database) => avisarRetirosSinFondo(db),
+};
 
 /** Lo que ve el propio Gerente: el dinero de Divoox que tiene en la mano (sin el detalle del equipo). */
 export async function enManoDelGerente(db: D1Database, agenteId: string) {

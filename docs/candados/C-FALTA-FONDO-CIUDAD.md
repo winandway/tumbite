@@ -1,0 +1,12 @@
+## C-FALTA-FONDO-CIUDAD · el equipo sabe a tiempo qué ciudad tiene retiros esperando sin fondo en bolívares (23 dic 2026, Gerencia) — Venezuela (donde el Gerente paga de su fondo en bolívares) · servidor, campana y «Para revisar» del superadmin
+
+- **Qué se rompió:** una ciudad tenía seis retiros esperando, el más viejo de cinco días antes. Su Gerente nunca tuvo carga en su fondo en bolívares. El servidor no lo dejaba pagar, y eso está bien (C-CAJA-SIN-NEGATIVO). Pero el aviso de falta de fondo solo salía cuando él intentaba pagar, y la alerta de la caja decía «tiene dinero en la mano» por sus 200 USD para vender, que era justo lo contrario.
+- **Causa real:** `avisarFaltaFondo` solo corría al intentar un pago. La alerta de `cajaDelGerente` miraba el fondo en bolívares solo si ya tenía alguna carga: con cero cargas, miraba los dólares para vender.
+- **Qué se hizo:**
+  - `avisarRetirosSinFondo` (`apps/servidor/src/cajaGerente.ts`) es una tarea del reloj que corre cada hora (`falta_fondo_ciudad`). Por cada ciudad de Venezuela con retiros esperando, compara lo que suman en bolívares a la tasa del día con el fondo disponible del Gerente que debe pagarlos. Si no alcanza, también con cero cargas, deja en `agente_alertas` (tipo `fondo_bajo`, objeto `sin-fondo:<zona>`) el aviso «Falta cargar fondo en <ciudad>: N retiros, X Bs, el más viejo de hace N horas». Se ve en la campana y en «Para revisar».
+  - Hay una fila por día y por ciudad, por la llave de la tabla. Sin falta de fondo, la tarea solo lee.
+  - El aviso se marca visto solo cuando el fondo cubre los retiros o ya no queda ninguno esperando. Pasa en la pasada siguiente y al cargar o firmar un fondo en bolívares.
+  - Es para el equipo: no avisa al Gerente ni a los conductores. Las cuentas de prueba quedan fuera.
+  - `pagaDelFondoBs`: en Venezuela, con tasa del día, la alerta de la caja y `alertasDeCaja` miran el fondo en bolívares aunque nunca se haya cargado. Los dólares para vender ya no se leen como dinero para pagar.
+- **Cómo comprobar (vista en ROJO antes):** `npx vitest run apps/servidor/src/cajaFaltaFondoCiudad.test.ts`. Con el código de antes fallan las tres pruebas. `apps/servidor/src/cajaGerente.test.ts` se ajustó: su alerta ahora carga el fondo en bolívares, porque sin él era el mismo fallo.
+- **Qué NO tocar:** no avisar al Gerente desde esta tarea; no quitar la llave por día y ciudad; no volver a mirar los dólares para vender donde se paga del fondo en bolívares; el CHECK de `agente_alertas.tipo` no se toca (por eso va como `fondo_bajo` con su objeto).

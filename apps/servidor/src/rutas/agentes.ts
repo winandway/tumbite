@@ -68,7 +68,13 @@ import {
 import { MODOS_COMISION_SALDO, MODO_COMISION_FABRICA, bonoDeCarga } from '../saldoPrepagoGerente';
 import { bienvenidaManual, esCorreoInterno } from '../agentesEntrada';
 import { agentePorCelular as agentePorCelularComun, asegurarPanelGerente } from '../gerentePanel';
-import { PREFIJO_RECARGA, alertasDeCaja, cajaDelGerente, cajaEnCsv } from '../cajaGerente';
+import {
+  PREFIJO_RECARGA,
+  alertasDeCaja,
+  avisarRetirosSinFondo,
+  cajaDelGerente,
+  cajaEnCsv,
+} from '../cajaGerente';
 import {
   ANOTACION_BS_MAXIMA,
   anotarFondoBs,
@@ -1839,6 +1845,11 @@ agentes.post('/admin/agentes/fondos/:id/firmar', async (c) => {
       ...(saldos ?? {}),
     },
   ).run();
+  // C-FALTA-FONDO-CIUDAD: un fondo en bolívares firmado también despeja el aviso de su ciudad.
+  if (aprobar)
+    await avisarRetirosSinFondo(db).catch((e: unknown) =>
+      console.error('caja: revisar la falta de fondo por ciudad', e),
+    );
   return c.json({ porFirmar: await fondosPorFirmar(db), agentes: await listarAgentes(db) });
 });
 
@@ -2609,6 +2620,10 @@ agentes.post('/admin/agentes/:id/libro', async (c) => {
       ...d,
       disponible: r.disponible,
     }).run();
+    // C-FALTA-FONDO-CIUDAD: al cargarlo, el aviso «Falta cargar fondo» de su ciudad se va solo.
+    await avisarRetirosSinFondo(db).catch((e: unknown) =>
+      console.error('caja: revisar la falta de fondo por ciudad', e),
+    );
     return c.json({ agente: (await listarAgentes(db, id))[0], caja: 'pagar', fondoBs: r });
   }
   // C-SALDO-VENDER-SIN-CAPTURA: cargar saldo para vender es una recarga directa (saldo digital).

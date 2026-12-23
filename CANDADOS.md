@@ -543,6 +543,7 @@ commit regenera este índice solo (C-CANDADOS-UN-ARCHIVO).
 - [C-EXPLORAR](docs/candados/C-EXPLORAR.md) · C-EXPLORAR (30 oct 2026) — todos los países
 - [C-F2-ZONA-PROPIA](docs/candados/C-F2-ZONA-PROPIA.md) · C-F2-ZONA-PROPIA — F2 del sitio de pruebas no choca con Carro y Moto (6 dic 2026)
 - [C-FALLOS-DINERO](docs/candados/C-FALLOS-DINERO.md) · C-FALLOS-DINERO: F6, F7, F8 y F10 de la auditoría final (18 oct 2026)
+- [C-FALTA-FONDO-CIUDAD](docs/candados/C-FALTA-FONDO-CIUDAD.md) · C-FALTA-FONDO-CIUDAD · el equipo sabe a tiempo qué ciudad tiene retiros esperando sin fondo en bolívares (23 dic 2026, Gerencia) — Venezuela (donde el Gerente paga de su fondo en bolívares) · servidor, campana y «Para revisar» del superadmin
 - [C-FAVORITOS-SIN-CARRERA](docs/candados/C-FAVORITOS-SIN-CARRERA.md) · C-FAVORITOS-SIN-CARRERA: la lista de favoritos que llega tarde no pisa el toque del corazón (16 nov 2026) — todos los países
 - [C-FECHA-MODERNA](docs/candados/C-FECHA-MODERNA.md) · C-FECHA-MODERNA — una sola casilla de fecha, con el orden del país (19 nov 2026, orden de Richard) — todos los países
 - [C-FICHA-CABECERA](docs/candados/C-FICHA-CABECERA.md) · C-FICHA-CABECERA — la ficha de verificación con cabecera fija, correo y teléfono a la vista y documentos en cuadros (1 dic 2026, orden directa de Richard por Gerencia) — todos los países
