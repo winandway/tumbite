@@ -1,8 +1,10 @@
-import { CARRERAS_SALDO_BAJO } from '@tumbite/compartido';
+import { CARRERAS_SALDO_BAJO, usaPagoMovil } from '@tumbite/compartido';
 
 /** Lo que devuelve `GET /datos/repartidor/saldo-prepago` y usa la tarjeta del inicio. */
 export type SaldoPrepagoInicio = {
   disponible: number;
+  pais?: string;
+  recargasStripe?: boolean;
   moneda?: string;
   comisionTipica?: number;
   carrerasAlcanzan?: number | null;
@@ -35,10 +37,12 @@ export type TarjetaSaldo = {
  * no cobra del saldo prepago (EE. UU. va con Stripe Connect): ahí no hay nada que recargar.
  */
 export function tarjetaSaldoInicio(p: SaldoPrepagoInicio | null): TarjetaSaldo | null {
-  if (!p) return null;
+  if (!p || p.pais === 'US') return null;
   const viajes = (p.comisionTipica ?? 0) > 0;
   const comida = (p.comisionTipicaComida ?? 0) > 0;
   const usaPrepago =
+    usaPagoMovil(p.pais) ||
+    p.recargasStripe ||
     viajes ||
     comida ||
     Boolean(p.efectivoActivo) ||

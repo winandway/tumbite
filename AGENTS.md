@@ -24,6 +24,10 @@ Las reglas globales de Richard aplican; estas se suman.
 - Estilo de referencia: Uber Eats (titular grande, buscador de dirección con pin, comida grande a la derecha), con PIZZAS, no hamburguesas.
 - Tipografías del manual: Poppins (titulares y botones) y Montserrat (textos).
 
+## Color del dinero en Driver
+
+La función del color prevalece sobre la paleta de marca. Ganancias disponibles, retiros y pagos de Divoox al usuario se muestran en verde. Usa texto blanco sobre verde para el total positivo. No apliques rojo de marca a dinero a favor. El traspaso irreversible a Saldo para viajes es neutro y requiere advertencia. Una deuda no se muestra como ganancia. Ver [candado de la billetera](docs/candados/C-BILLETERA-DRIVER-VIAJES.md).
+
 ## Kit de marca oficial
 
 - Carpeta `logo-imagenes-banner-marketing/` (solo en esta computadora, fuera de git por peso). Lo aprobado está en `Tumbite_Kit_Final_Aprobado_v1/` (logo, mascota, variantes, manuales). Leer su `LEEME_PRIMERO.txt` antes de usar nada.

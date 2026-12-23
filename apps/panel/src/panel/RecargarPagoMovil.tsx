@@ -1,3 +1,5 @@
+import { avisoLectura, montoDeRecarga, type Lectura } from '@tumbite/compartido/src/comprobante';
+import { leerComprobanteWeb } from '@tumbite/compartido/src/lecturaWeb';
 import { useCallback, useEffect, useId, useState } from 'react';
 import { CircleCheck, Copy } from 'lucide-react';
 import {
@@ -163,6 +165,7 @@ export function RecargarPagoMovil({ idioma }: { idioma: Idioma }) {
   const [error, setError] = useState('');
   const [ok, setOk] = useState('');
   const [abierto, setAbierto] = useState(false);
+  const [sugerencia, sugerir] = useState<Lectura>({});
   const [captura, setCaptura] = useState<string>('');
   const [subiendo, setSubiendo] = useState(false);
   const [enviando, setEnviando] = useState(false);
@@ -210,15 +213,26 @@ export function RecargarPagoMovil({ idioma }: { idioma: Idioma }) {
     Boolean(captura);
 
   async function subir(archivo: File | undefined) {
-    if (!archivo) return;
+    if (!archivo || subiendo || enviando) return;
     setError('');
     setSubiendo(true);
+    setCaptura('');
+    if (v.referencia === sugerencia.referencia) b.cambiar('referencia', '');
+    if (v.bancoOrigen === sugerencia.banco) b.cambiar('bancoOrigen', '');
+
     try {
       const r = await api.subirFotoCon<{ captura: string }>(
         await reducirFoto(archivo),
         '/datos/repartidor/recargas-pago-movil/captura',
         {},
       );
+      const d = await leerComprobanteWeb(archivo);
+      if (d.referencia && (!v.referencia || v.referencia === sugerencia.referencia))
+        b.cambiar('referencia', d.referencia);
+      if (d.banco && (!v.bancoOrigen || v.bancoOrigen === sugerencia.banco))
+        b.cambiar('bancoOrigen', d.banco);
+      if (!v.monto) b.cambiar('monto', montoDeRecarga(d, v.pagadoEn, estado?.tasa?.tasa));
+      sugerir(d);
       setCaptura(r.captura);
     } catch (x) {
       setError(mensaje(x));
@@ -241,6 +255,7 @@ export function RecargarPagoMovil({ idioma }: { idioma: Idioma }) {
         captura,
       });
       await b.limpiar();
+      sugerir({});
       setCaptura('');
       setAbierto(false);
       setOk(t.enviado);
@@ -326,114 +341,135 @@ export function RecargarPagoMovil({ idioma }: { idioma: Idioma }) {
                 idioma={idioma}
                 empezar={() => void b.empezarDeNuevo()}
               />
-              <label className="campo">
-                {t.monto}
-                <input
-                  type="text"
-                  inputMode="decimal"
-                  autoComplete="off"
-                  placeholder="0.00"
-                  value={v.monto}
-                  data-testid="recargar-monto"
-                  onChange={(e) => b.cambiar('monto', e.target.value.replace(/[^\d.,]/g, ''))}
-                />
-                <small className="pista" data-testid="recargar-limites">
-                  {t.limites(usd(estado.minimo, idioma), usd(estado.maximo, idioma))}
-                </small>
-                {motivoMonto ? (
-                  <small className="error-campo" data-testid="recargar-motivo">
-                    {motivoMonto}
+              <fieldset
+                disabled={subiendo || enviando}
+                style={{ padding: 0, border: 0, minWidth: 0, display: 'grid', gap: 12 }}
+              >
+                <div className="campo">
+                  <span>{t.captura}</span>
+                  <div className="agente-botones">
+                    <label className="boton secundario">
+                      {t.tomarFoto}
+                      <input
+                        type="file"
+                        accept="image/*"
+                        capture="environment"
+                        hidden
+                        onChange={(e) => void subir(e.target.files?.[0])}
+                      />
+                    </label>
+                    <label className="boton secundario">
+                      {t.galeria}
+                      <input
+                        type="file"
+                        accept="image/*"
+                        hidden
+                        data-testid="recargar-captura"
+                        onChange={(e) => void subir(e.target.files?.[0])}
+                      />
+                    </label>
+                  </div>
+                  <small className={captura ? 'pista exito' : 'pista'}>
+                    {subiendo
+                      ? idioma === 'en'
+                        ? 'Reading receipt…'
+                        : 'Leyendo comprobante…'
+                      : captura
+                        ? t.capturaLista
+                        : t.faltaCaptura}
                   </small>
-                ) : null}
-              </label>
-              <fieldset className="agente-medio">
-                <legend>{t.moneda}</legend>
-                {(
-                  [
-                    ['VES', t.enBolivares],
-                    ['USD', t.enDolares],
-                  ] as const
-                ).map(([valor, nombre]) => (
-                  <label key={valor}>
-                    <input
-                      type="radio"
-                      name={`${id}-moneda`}
-                      value={valor}
-                      data-testid={`recargar-moneda-${valor}`}
-                      checked={v.pagadoEn === valor}
-                      onChange={() => b.cambiar('pagadoEn', valor)}
-                    />
-                    {nombre}
-                  </label>
-                ))}
-                {v.pagadoEn === 'VES' ? (
-                  <small className="pista" data-testid="recargar-bs">
-                    {faltaTasa
-                      ? t.sinTasa
-                      : bs !== null && estado.tasa
-                        ? t.pagaBs(
-                            bsTexto(bs, idioma),
-                            estado.tasa.tasa.toLocaleString(idioma === 'en' ? 'en-US' : 'es-VE'),
-                          )
-                        : ''}
-                  </small>
-                ) : null}
-              </fieldset>
-              <label className="campo">
-                {t.referencia}
-                <input
-                  type="text"
-                  autoComplete="off"
-                  maxLength={60}
-                  value={v.referencia}
-                  data-testid="recargar-referencia"
-                  onChange={(e) => b.cambiar('referencia', e.target.value)}
-                />
-                <small className="pista">{t.referenciaAyuda}</small>
-              </label>
-              <label className="campo">
-                {t.bancoOrigen}
-                <select
-                  value={v.bancoOrigen}
-                  data-testid="recargar-banco"
-                  onChange={(e) => b.cambiar('bancoOrigen', e.target.value)}
-                >
-                  <option value="">{t.elegir}</option>
-                  {BANCOS_VENEZUELA.map((x) => (
-                    <option key={x.codigo} value={x.codigo}>
-                      {x.codigo} · {x.nombre}
-                    </option>
-                  ))}
-                </select>
-              </label>
-              <div className="campo">
-                <span>{t.captura}</span>
-                <div className="agente-botones">
-                  <label className="boton secundario">
-                    {t.tomarFoto}
-                    <input
-                      type="file"
-                      accept="image/*"
-                      capture="environment"
-                      hidden
-                      onChange={(e) => void subir(e.target.files?.[0])}
-                    />
-                  </label>
-                  <label className="boton secundario">
-                    {t.galeria}
-                    <input
-                      type="file"
-                      accept="image/*"
-                      hidden
-                      data-testid="recargar-captura"
-                      onChange={(e) => void subir(e.target.files?.[0])}
-                    />
-                  </label>
                 </div>
-                <small className={captura ? 'pista exito' : 'pista'}>
-                  {subiendo ? '…' : captura ? t.capturaLista : t.faltaCaptura}
-                </small>
-              </div>
+                {captura ? (
+                  <p role="status">
+                    {avisoLectura(
+                      sugerencia,
+                      idioma === 'en',
+                      v.pagadoEn,
+                      v.pagadoEn === 'VES' ? bs : centavos,
+                    )}
+                  </p>
+                ) : null}
+                <label className="campo">
+                  {t.monto}
+                  <input
+                    type="text"
+                    inputMode="decimal"
+                    autoComplete="off"
+                    placeholder="0.00"
+                    value={v.monto}
+                    data-testid="recargar-monto"
+                    onChange={(e) => b.cambiar('monto', e.target.value.replace(/[^\d.,]/g, ''))}
+                  />
+                  <small className="pista" data-testid="recargar-limites">
+                    {t.limites(usd(estado.minimo, idioma), usd(estado.maximo, idioma))}
+                  </small>
+                  {motivoMonto ? (
+                    <small className="error-campo" data-testid="recargar-motivo">
+                      {motivoMonto}
+                    </small>
+                  ) : null}
+                </label>
+                <fieldset className="agente-medio">
+                  <legend>{t.moneda}</legend>
+                  {(
+                    [
+                      ['VES', t.enBolivares],
+                      ['USD', t.enDolares],
+                    ] as const
+                  ).map(([valor, nombre]) => (
+                    <label key={valor}>
+                      <input
+                        type="radio"
+                        name={`${id}-moneda`}
+                        value={valor}
+                        data-testid={`recargar-moneda-${valor}`}
+                        checked={v.pagadoEn === valor}
+                        onChange={() => b.cambiar('pagadoEn', valor)}
+                      />
+                      {nombre}
+                    </label>
+                  ))}
+                  {v.pagadoEn === 'VES' ? (
+                    <small className="pista" data-testid="recargar-bs">
+                      {faltaTasa
+                        ? t.sinTasa
+                        : bs !== null && estado.tasa
+                          ? t.pagaBs(
+                              bsTexto(bs, idioma),
+                              estado.tasa.tasa.toLocaleString(idioma === 'en' ? 'en-US' : 'es-VE'),
+                            )
+                          : ''}
+                    </small>
+                  ) : null}
+                </fieldset>
+                <label className="campo">
+                  {t.referencia}
+                  <input
+                    type="text"
+                    autoComplete="off"
+                    maxLength={60}
+                    value={v.referencia}
+                    data-testid="recargar-referencia"
+                    onChange={(e) => b.cambiar('referencia', e.target.value)}
+                  />
+                  <small className="pista">{t.referenciaAyuda}</small>
+                </label>
+                <label className="campo">
+                  {t.bancoOrigen}
+                  <select
+                    value={v.bancoOrigen}
+                    data-testid="recargar-banco"
+                    onChange={(e) => b.cambiar('bancoOrigen', e.target.value)}
+                  >
+                    <option value="">{t.elegir}</option>
+                    {BANCOS_VENEZUELA.map((x) => (
+                      <option key={x.codigo} value={x.codigo}>
+                        {x.codigo} · {x.nombre}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              </fieldset>{' '}
               {error ? (
                 <p className="error-general" role="alert">
                   {error}

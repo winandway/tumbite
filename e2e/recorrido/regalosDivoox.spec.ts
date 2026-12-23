@@ -344,9 +344,7 @@ for (const idioma of ['es', 'en'] as const) {
       await expect(pr.getByTestId('regalos-por-cobrar')).toHaveCount(0);
       if (CAPTURAS) {
         await enRevision.scrollIntoViewIfNeeded();
-        await pr
-          .getByTestId('saldo-prepago')
-          .screenshot({ path: join(CARPETA, `conductor-revision-${idioma}.png`) });
+        await enRevision.screenshot({ path: join(CARPETA, `conductor-revision-${idioma}.png`) });
       }
       // El equipo lo ve en «Regalos en revisión» con el motivo, y lo aprueba.
       {
@@ -401,12 +399,33 @@ for (const idioma of ['es', 'en'] as const) {
       await pr.goto('/driver');
       await irAPestanaDriver(pr, 'ganancias');
       await pr.getByTestId('segmento-billetera').click();
-      const saldoBloque = pr.getByTestId('saldo-prepago');
-      await expect(saldoBloque).toBeVisible({ timeout: 30_000 });
-      await expect(pr.getByTestId('regalos-por-cobrar')).toBeVisible();
-      await expect(pr.getByTestId('cargas-saldo')).toBeVisible();
-      if (CAPTURAS)
-        await saldoBloque.screenshot({ path: join(CARPETA, `conductor-saldo-${idioma}.png`) });
+      if (z.pais === 'VE') {
+        await expect(pr.getByTestId('regalos-por-cobrar')).toBeVisible();
+        const fondos = async () =>
+          (await (
+            await request.get('/datos/repartidor/saldo-prepago', { headers: h(cond.token) })
+          ).json()) as { disponible: number; regalosPorCobrar: number };
+        const previo = await fondos();
+        await pr.getByTestId('pasar-saldo-abrir').click();
+        await expect(pr.getByTestId('pasar-saldo-nota')).toContainText('ya no se puede retirar');
+        await pr.getByTestId('regalos-por-cobrar').locator('input').fill('0.50');
+        await pr.getByTestId('pasar-saldo-confirmar').click();
+        await expect(pr.getByTestId('pasar-saldo-listo')).toBeVisible();
+        expect(await fondos()).toMatchObject({
+          disponible: previo.disponible + 50,
+          regalosPorCobrar: previo.regalosPorCobrar - 50,
+        });
+        await pr.getByTestId('bolsillo-viajes').click();
+        const saldoBloque = pr.getByTestId('saldo-prepago');
+        await expect(saldoBloque).toBeVisible({ timeout: 30_000 });
+
+        await expect(pr.getByTestId('cargas-saldo')).toBeVisible();
+        if (CAPTURAS)
+          await saldoBloque.screenshot({ path: join(CARPETA, `conductor-saldo-${idioma}.png`) });
+      } else {
+        await expect(pr.getByTestId('bolsillo-viajes')).toHaveCount(0);
+        await expect(pr.getByTestId('regalos-por-cobrar')).toHaveCount(0);
+      }
       // El saldo y los regalos son el modelo de Venezuela: van SOLO en la ficha en español (tercera
       // auditoría de tiendas, 18 nov 2026); el total de hoy ya no cuenta el regalo como una entrega
       // (C-GANANCIAS-COHERENTES).
@@ -449,13 +468,15 @@ for (const idioma of ['es', 'en'] as const) {
         await pr.screenshot({ path: join(carpetaRev, `inicio-${idioma}.png`) });
         await irAPestanaDriver(pr, 'ganancias');
         await pr.getByTestId('segmento-billetera').click();
+        await pr.getByTestId('bolsillo-viajes').click();
         await expect(pr.getByTestId('saldo-prepago')).toBeVisible({ timeout: 30_000 });
       }
       if (TIENDA && idioma === 'es') {
+        await pr.getByTestId('bolsillo-viajes').click();
         // Auditor de tiendas (18 nov 2026): en la ficha nada que parezca una promesa de ingresos
         // («te alcanza para unas 124 carreras»); el saldo, los regalos y las cargas, arriba.
         await pr.evaluate(() => {
-          for (const id of ['carreras-alcanzan', 'pedidos-alcanzan'])
+          for (const id of ['carreras-alcanzan', 'carreras-estimadas', 'pedidos-alcanzan'])
             document.querySelectorAll<HTMLElement>(`[data-testid="${id}"]`).forEach((e) => {
               e.style.display = 'none';
             });

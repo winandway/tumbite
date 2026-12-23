@@ -31,7 +31,7 @@ import { BORRADOR_RETIRO, type FalloRetiro, centavosDe, falloRetiro } from './lo
  */
 const T = {
   es: {
-    retirar: 'Retirar a mi banco',
+    retirar: 'Retirar',
     titulo: 'Retirar a mi pago móvil',
     ayuda: 'Tu Gerente de Zona te transfiere a tu pago móvil.',
     sinGerente:
@@ -45,7 +45,8 @@ const T = {
     monto: 'Monto (dólares)',
     todo: 'Todo',
     limites: (a: string, b: string) => `Entre ${a} y ${b}.`,
-    enBs: (bs: string, tasa: string) => `Te llegan ${bs} (tasa de hoy: Bs. ${tasa} por dólar).`,
+    enBs: (bs: string, tasa: string, fecha: string) =>
+      `Te llegan ${bs} (tasa del ${fecha}: Bs. ${tasa} por dólar).`,
     confirmar: 'Retirar',
     cancelar: 'Cancelar',
     listo:
@@ -70,7 +71,7 @@ const T = {
     } satisfies Record<FalloRetiro, string>,
   },
   en: {
-    retirar: 'Withdraw to my bank',
+    retirar: 'Withdraw',
     titulo: 'Withdraw to my mobile payment',
     ayuda: 'Your Zone Manager sends it to your mobile payment account.',
     sinGerente:
@@ -84,7 +85,8 @@ const T = {
     monto: 'Amount (dollars)',
     todo: 'All',
     limites: (a: string, b: string) => `Between ${a} and ${b}.`,
-    enBs: (bs: string, tasa: string) => `You receive ${bs} (today’s rate: Bs. ${tasa} per dollar).`,
+    enBs: (bs: string, tasa: string, fecha: string) =>
+      `You receive ${bs} (rate on ${fecha}: Bs. ${tasa} per dollar).`,
     confirmar: 'Withdraw',
     cancelar: 'Cancel',
     listo:
@@ -171,6 +173,8 @@ export function RetiroPagoMovil({
   enRojo?: boolean;
 }) {
   const t = enIdioma(T, idioma);
+  const [intento, reintentar] = useState(0);
+  const [falloLectura, setFalloLectura] = useState(false);
   const [e, setE] = useState<EstadoRetiroPagoMovil | null>(null);
   const [abierto, setAbierto] = useState(false);
   const [bancos, setBancos] = useState(false);
@@ -193,14 +197,35 @@ export function RetiroPagoMovil({
   useEffect(() => {
     let vivo = true;
     leer()
-      .then((d) => vivo && setE(d))
-      // Un servidor sin esta función: la billetera sigue como estaba.
-      .catch(() => undefined);
+      .then((d) => {
+        if (vivo) {
+          setE(d);
+          setFalloLectura(false);
+        }
+      })
+      .catch(() => {
+        if (vivo) setFalloLectura(true);
+      });
     return () => {
       vivo = false;
     };
-  }, [leer]);
-  if (!e) return null;
+  }, [leer, intento]);
+  if (falloLectura)
+    return (
+      <View>
+        <Text accessibilityRole="alert">
+          {idioma === 'en'
+            ? 'Check your withdrawal status before trying again.'
+            : 'Consulta el estado del retiro antes de volver a solicitarlo.'}
+        </Text>
+        <Boton
+          secundario
+          texto={idioma === 'en' ? 'Check status' : 'Consultar estado'}
+          alTocar={() => reintentar((x) => x + 1)}
+        />
+      </View>
+    );
+  if (!e) return <Text>{idioma === 'en' ? 'Loading withdrawals…' : 'Cargando retiros…'}</Text>;
   const dinero = (c: number) => formatearMonto(c, e.moneda, idioma);
   const bs = (c: number) => formatearMonto(c, 'VES', idioma);
   const tasaTexto = (n: number) =>
@@ -242,11 +267,12 @@ export function RetiroPagoMovil({
         telefono: b.valores.telefono.trim(),
       });
       // El monto se borra; banco, cédula y celular quedan para la próxima vez (los da el servidor).
-      await b.limpiar();
       setAbierto(false);
       setAviso(t.listo);
-      setE(await leer());
       alCambiar?.();
+      setE(null);
+      reintentar((x) => x + 1);
+      await b.limpiar();
     } catch (x) {
       setError(x instanceof ErrorApi ? x.message : String(x));
     } finally {
@@ -291,7 +317,7 @@ export function RetiroPagoMovil({
         <View style={tarjeta} testID="retiro-pm-pendiente">
           <Text style={{ fontWeight: '800', color: C.secundario }}>{t.esperando}</Text>
           <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-            <Text style={{ fontSize: 24, fontWeight: '800', color: C.secundario }}>
+            <Text style={{ fontSize: 24, fontWeight: '800', color: '#087442' }}>
               {dinero(e.pendiente.monto)}
             </Text>
           </View>
@@ -404,8 +430,12 @@ export function RetiroPagoMovil({
             {t.limites(dinero(e.minimo), dinero(e.maximo))}
           </Text>
           {e.tasa && monto && monto >= e.minimo ? (
-            <Text style={{ color: C.secundario, fontWeight: '700' }} testID="retiro-pm-bs">
-              {t.enBs(bs(equivalenteLocal(monto, e.tasa.tasa)), tasaTexto(e.tasa.tasa))}
+            <Text style={{ color: '#087442', fontWeight: '700' }} testID="retiro-pm-bs">
+              {t.enBs(
+                bs(equivalenteLocal(monto, e.tasa.tasa)),
+                tasaTexto(e.tasa.tasa),
+                e.tasa.fecha,
+              )}
             </Text>
           ) : null}
           <Boton
@@ -420,8 +450,7 @@ export function RetiroPagoMovil({
         </View>
       ) : (
         <>
-          {/* C-GANANCIAS-A-SALDO: retirar sigue igual, pero el botón principal es «Pasar a mi saldo». */}
-          <Boton texto={t.retirar} secundario alTocar={abrir} testID="retiro-pm-abrir" />
+          <Boton texto={t.retirar} exito alTocar={abrir} testID="retiro-pm-abrir" />
           {oficina}
         </>
       )}

@@ -103,6 +103,7 @@ export function BilleteraRepartidor({
   retirar,
   conectar,
   retiroGerente,
+  pasarSaldo,
 }: {
   datos: DatosBilletera;
   idioma: Idioma;
@@ -110,6 +111,7 @@ export function BilleteraRepartidor({
   conectar: () => void;
   /** C-RETIRO-PAGO-MOVIL: «Retirar a mi banco» con el Gerente de Zona (va en lugar de Stripe). */
   retiroGerente?: ReactNode;
+  pasarSaldo?: ReactNode;
 }) {
   const t = enIdioma(T, idioma);
   const movs = datos.movimientos ?? [];
@@ -135,14 +137,14 @@ export function BilleteraRepartidor({
     <View>
       <View
         style={{
-          backgroundColor: C.secundario,
+          backgroundColor: negativo ? C.secundario : '#087442',
           borderRadius: 20,
           padding: 20,
           marginBottom: 12,
         }}
         accessibilityRole="summary"
       >
-        <Text style={{ color: '#BDBDBD', fontWeight: '600' }}>
+        <Text style={{ color: '#FFFFFF', fontWeight: '600' }}>
           {negativo?.titulo ?? t.disponible}
         </Text>
         <Text style={{ color: '#FFFFFF', fontSize: 40, fontWeight: '800', marginVertical: 6 }}>
@@ -179,7 +181,7 @@ export function BilleteraRepartidor({
               ]
           ).map(([titulo, monto]) => (
             <View key={String(titulo)} style={{ flex: 1, minWidth: 120 }}>
-              <Text style={{ color: '#BDBDBD', fontSize: 12 }}>{titulo}</Text>
+              <Text style={{ color: '#FFFFFF', fontSize: 12 }}>{titulo}</Text>
               <Text style={{ color: '#FFFFFF', fontWeight: '700' }}>{dinero(Number(monto))}</Text>
             </View>
           ))}
@@ -198,9 +200,9 @@ export function BilleteraRepartidor({
                 paddingVertical: 4,
               }}
             >
-              <Text style={{ flexShrink: 0 }}>{dinero(r.monto)}</Text>
+              <Text style={{ flexShrink: 0, color: '#087442' }}>{dinero(r.monto)}</Text>
               <Text
-                style={{ fontWeight: '700', color: '#8A5300', flexShrink: 1, textAlign: 'right' }}
+                style={{ fontWeight: '700', color: '#087442', flexShrink: 1, textAlign: 'right' }}
               >
                 {t.enProceso}
               </Text>
@@ -215,7 +217,7 @@ export function BilleteraRepartidor({
         <Text style={{ color: '#666B73', marginBottom: 12 }}>{t.pausa}</Text>
       ) : datos.pagosActivos ? (
         datos.saldo >= 100 ? (
-          <Boton texto={t.retirar} alTocar={retirar} />
+          <Boton texto={t.retirar} exito alTocar={retirar} />
         ) : negativo ? null : (
           <Text style={{ color: '#666B73', marginBottom: 12 }}>{t.minimo}</Text>
         )
@@ -227,6 +229,7 @@ export function BilleteraRepartidor({
           </Text>
         </View>
       )}
+      {pasarSaldo}
       <Text style={{ fontSize: 18, fontWeight: '800', color: C.secundario, marginVertical: 8 }}>
         {t.movimientos}
       </Text>

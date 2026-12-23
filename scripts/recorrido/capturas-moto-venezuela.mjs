@@ -394,11 +394,12 @@ async function correr(M, idiomas) {
       .evaluate((x) => x.scrollIntoView({ block: 'start' }));
     await espera(600);
     await foto(d, 'driver-identidad', idioma);
-    await d.getByRole('tab', { name: en ? 'Earnings' : 'Ganancias' }).click();
+    await d.getByRole('tab', { name: en ? 'Wallet' : 'Billetera' }).click();
     if (M.pais === 'VE') {
-      // Desde el rediseño, el saldo vive en la pestaña «Billetera» de Ganancias.
+      // La barra abre directamente la billetera.
       const billetera = d.getByText(en ? 'Wallet' : 'Billetera', { exact: true }).first();
       if (await billetera.isVisible().catch(() => false)) await billetera.click();
+      await d.getByTestId('bolsillo-viajes').click();
       await d.getByTestId('saldo-prepago').waitFor({ timeout: 30_000 });
       await d.getByTestId('saldo-prepago').scrollIntoViewIfNeeded();
       await espera(800);

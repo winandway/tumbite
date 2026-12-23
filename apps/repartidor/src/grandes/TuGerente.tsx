@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Linking, Pressable, View } from 'react-native';
-import * as Clipboard from 'expo-clipboard';
+import { FilaCopiar } from './FilaCopiar';
 import { type Api, type Idioma, enIdioma } from '@tumbite/compartido';
 import { Boton, C, Text, abrirPagina } from '@tumbite/movil';
 import { comoLlegar } from '../comoLlegar';
@@ -302,46 +302,6 @@ export function TarjetaGerenteCuenta({
         <Text style={{ color: PETROLEO, fontWeight: '700', textAlign: 'center', padding: 6 }}>
           {t.verTodo} ›
         </Text>
-      </Pressable>
-    </View>
-  );
-}
-
-function FilaCopiar({
-  etiqueta,
-  valor,
-  idioma,
-  alCopiar,
-  testID,
-}: {
-  etiqueta: string;
-  valor: string;
-  idioma: Idioma;
-  alCopiar: (v: string) => void;
-  testID: string;
-}) {
-  const t = enIdioma(TEXTOS_TU_GERENTE, idioma);
-  return (
-    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-      <View style={{ flex: 1, minWidth: 0 }}>
-        <Text style={{ color: '#666B73', fontSize: 12 }}>{etiqueta}</Text>
-        <Text style={{ color: C.secundario, fontWeight: '700' }}>{valor}</Text>
-      </View>
-      <Pressable
-        onPress={() => {
-          void Clipboard.setStringAsync(valor).then(() => alCopiar(valor));
-        }}
-        accessibilityRole="button"
-        testID={testID}
-        style={{
-          borderWidth: 1,
-          borderColor: PETROLEO,
-          borderRadius: 10,
-          paddingHorizontal: 14,
-          paddingVertical: 8,
-        }}
-      >
-        <Text style={{ color: PETROLEO, fontWeight: '700' }}>{t.copiar}</Text>
       </Pressable>
     </View>
   );

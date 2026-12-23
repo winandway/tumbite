@@ -128,3 +128,7 @@ describe('C-SALDO-EN-INICIO: la tarjeta del saldo en el inicio de Driver', () =>
     expect(pieza).toContain('alRecargar');
   });
 });
+it('el país manda aun con efectivo en EE. UU. o sin comisión típica en Venezuela', () => {
+  expect(tarjetaSaldoInicio({ ...base, pais: 'US', efectivoActivo: true })).toBeNull();
+  expect(tarjetaSaldoInicio({ ...base, pais: 'VE', disponible: 1500 })).not.toBeNull();
+});

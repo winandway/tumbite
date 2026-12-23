@@ -1,3 +1,4 @@
+import * as lector from '@tumbite/compartido/src/lecturaWeb';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -60,6 +61,7 @@ function servidor() {
 describe('C-RETIRO-PAGO-MOVIL en el panel del Gerente', () => {
   afterEach(() => {
     cleanup();
+    vi.restoreAllMocks();
     vi.unstubAllGlobals();
   });
 
@@ -103,12 +105,39 @@ describe('C-RETIRO-PAGO-MOVIL en el panel del Gerente', () => {
     servidor();
     render(<RetirosPorPagar idioma="es" />);
     await screen.findByText('Carlos Ejemplo');
+    expect(screen.getByText(/2026-12-07/)).toBeTruthy();
     expect(screen.getByText('V-12345678')).toBeTruthy();
     expect(screen.getByText('0414-0000001')).toBeTruthy();
     expect(screen.getByText('$20.00')).toBeTruthy();
     expect(screen.getByTestId('agente-retiro-pagar')).toHaveProperty('disabled', true);
     expect(screen.getByTestId('agente-retiro-falta').textContent).toContain(
       'Adjunta la captura del pago',
+    );
+  });
+
+  it('sugiere referencia y monto sin pagar y permite corregirlos', async () => {
+    const pedidos = servidor();
+    vi.spyOn(lector, 'leerComprobanteWeb').mockResolvedValue({
+      referencia: '00012345',
+      centavos: 1000000,
+      moneda: 'VES',
+    });
+    render(<RetirosPorPagar idioma="es" />);
+    await userEvent.upload(
+      await screen.findByTestId('agente-retiro-subir'),
+      new File(['imagen'], 'pago.jpg', { type: 'image/jpeg' }),
+    );
+    const ref = await screen.findByDisplayValue('00012345');
+    expect(screen.getByTestId('agente-retiro-monto')).toHaveProperty('value', '10000.00');
+    await userEvent.clear(ref);
+    await userEvent.type(ref, '987654');
+    expect(pedidos.some((p) => p.ruta.endsWith('/pay'))).toBe(false);
+    await userEvent.click(screen.getByTestId('agente-retiro-pagar'));
+    await waitFor(() =>
+      expect(pedidos.find((p) => p.ruta.endsWith('/pay'))?.cuerpo).toMatchObject({
+        referencia: '987654',
+        montoCaptura: 1000000,
+      }),
     );
   });
 

@@ -1,3 +1,5 @@
+import { avisoLectura, type Lectura } from '@tumbite/compartido/src/comprobante';
+import { leerComprobanteWeb } from '@tumbite/compartido/src/lecturaWeb';
 import { textosOperaciones } from './Operaciones';
 import { useCallback, useEffect, useState } from 'react';
 import { Copy } from 'lucide-react';
@@ -20,7 +22,7 @@ export const TEXTOS_RETIROS = {
     ayuda:
       'Transfiere por pago móvil a cada conductor, adjunta la captura y márcalo como pagado. Tienes hasta 72 horas desde que lo pidió.',
     vacio: 'No hay retiros por pagar en tu zona.',
-    tasa: (t: string) => `Tasa de hoy: Bs. ${t} por dólar.`,
+    tasa: (t: string, fecha: string) => `Tasa del ${fecha}: Bs. ${t} por dólar.`,
     sinTasa: 'Todavía no hay tasa del día: transfiere el monto en dólares a la tasa oficial.',
     pidio: (h: number) => (h < 1 ? 'Lo pidió hace menos de una hora' : `Lo pidió hace ${h} h`),
     atrasado: 'Plazo de 72 horas vencido',
@@ -74,7 +76,7 @@ export const TEXTOS_RETIROS = {
     ayuda:
       'Send each driver a mobile payment, attach the screenshot, and mark it as paid. You have up to 72 hours from the request.',
     vacio: 'There are no payouts to send in your zone.',
-    tasa: (t: string) => `Today’s rate: Bs. ${t} per dollar.`,
+    tasa: (t: string, fecha: string) => `Rate on ${fecha}: Bs. ${t} per dollar.`,
     sinTasa: 'Today’s rate isn’t available yet: send the dollar amount at the official rate.',
     pidio: (h: number) => (h < 1 ? 'Requested less than an hour ago' : `Requested ${h} h ago`),
     atrasado: '72-hour deadline passed',
@@ -319,7 +321,9 @@ export function RetirosPorPagar({
 
       <p className="pista">{t.ayuda}</p>
       {porPagar.some((r) => r.pais === 'VE') ? (
-        <p className="pista">{lista.tasa ? t.tasa(tasaTexto(lista.tasa.tasa)) : t.sinTasa}</p>
+        <p className="pista">
+          {lista.tasa ? t.tasa(tasaTexto(lista.tasa.tasa), lista.tasa.fecha) : t.sinTasa}
+        </p>
       ) : null}
       {aviso ? (
         <p className="agente-aviso exito" role="status">
@@ -398,6 +402,8 @@ function PorPagar({
 }) {
   const t = enIdioma(TEXTOS_RETIROS, idioma);
   const [captura, setCaptura] = useState('');
+  const [sugerencia, sugerir] = useState<Lectura>({});
+  const monedaCaptura = r.montoLocal != null ? 'VES' : 'USD';
   const [montoCaptura, setMontoCaptura] = useState('');
   const [referencia, setReferencia] = useState('');
   const [subiendo, setSubiendo] = useState(false);
@@ -419,6 +425,11 @@ function PorPagar({
         archivo,
         `/datos/agent/withdrawals/${r.id}/proof`,
       );
+      const d = await leerComprobanteWeb(archivo);
+      sugerir(d);
+      if (d.moneda === monedaCaptura && d.centavos)
+        setMontoCaptura((actual) => actual || ((d.centavos ?? 0) / 100).toFixed(2));
+      setReferencia((actual) => actual || d.referencia || '');
       setCaptura(x.captura);
     } catch (x) {
       setError(mensaje(x));
@@ -491,7 +502,16 @@ function PorPagar({
         {captura ? (
           <p className="exito">
             {t.capturaLista}{' '}
-            <button type="button" className="enlace" onClick={() => setCaptura('')}>
+            <button
+              type="button"
+              className="enlace"
+              onClick={() => {
+                setCaptura('');
+                setReferencia('');
+                setMontoCaptura('');
+                sugerir({});
+              }}
+            >
               {t.quitar}
             </button>
           </p>
@@ -520,6 +540,11 @@ function PorPagar({
         )}
       </div>
       <div className="campo">
+        {captura ? (
+          <p role="status">
+            {avisoLectura(sugerencia, idioma === 'en', monedaCaptura, r.montoLocal ?? r.monto)}
+          </p>
+        ) : null}
         <label htmlFor={`monto-${r.id}`}>
           {t.montoCaptura(r.montoLocal != null ? 'Bs' : 'USD')}
         </label>

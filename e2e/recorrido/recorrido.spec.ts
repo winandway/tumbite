@@ -1551,13 +1551,18 @@ for (const idioma of ['en', 'es'] as const) {
       await foto(cli, 'cliente-cupon');
       await cli.getByLabel(/^(Remove|Quitar)$/).click();
       await expect(cuponAplicado).toHaveCount(0);
-      // El repartidor, con el efectivo encendido, ve su saldo para comisiones en la billetera.
+      // Miami usa Stripe incluso con efectivo habilitado. Nunca ofrece prepago ni pago móvil.
       await rep.goto('/driver/');
       await rep.getByText(L.verBilletera).filter({ visible: true }).click();
-      const saldoPrepago = rep.getByTestId('saldo-prepago');
-      await expect(saldoPrepago).toBeVisible({ timeout: 20_000 });
-      await saldoPrepago.scrollIntoViewIfNeeded();
-      await foto(rep, 'repartidor-prepago');
+      await expect(rep.getByTestId('segmento-billetera')).toBeVisible();
+      for (const id of [
+        'saldo-prepago',
+        'comprar-saldo',
+        'bolsillo-viajes',
+        'recarga-pm',
+        'retiro-pago-movil',
+      ])
+        await expect(rep.getByTestId(id)).toHaveCount(0);
       await rep.goto('/driver/');
     } finally {
       // Pase lo que pase, el país vuelve a quedar como estaba (en el sitio de pruebas también).

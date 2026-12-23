@@ -74,6 +74,7 @@ describe('C-RECARGA-PAGO-MOVIL: bandeja del Gerente', () => {
     expect(screen.getByTestId('recarga-referencia').textContent).toBe('ABC12345');
     expect(screen.getByText(/Bs 2\.000,00/)).toBeTruthy();
     expect(screen.getByText('Mercantil')).toBeTruthy();
+    expect(screen.queryByTestId('recarga-enviar-motivo')).toBeNull();
     await userEvent.click(screen.getByTestId('recarga-si'));
     expect((screen.getByTestId('recarga-acreditar') as HTMLButtonElement).disabled).toBe(true);
     await userEvent.type(screen.getByLabelText('Escribe tu PIN para confirmar'), '2580');

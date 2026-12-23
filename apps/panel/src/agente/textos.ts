@@ -77,7 +77,7 @@ export const TEXTOS_AGENTE = {
     pagadoHoy: 'Pagado hoy',
     vendidoHoy: 'Vendido hoy',
     de: 'de',
-    tasa: (t: string) => `Tasa de hoy: Bs. ${t} por dólar`,
+    tasa: (t: string, fecha: string) => `Tasa del ${fecha}: Bs. ${t} por dólar`,
     apagado: 'El servicio todavía no está encendido en tu ciudad. Divoox te avisa cuando arranque.',
     bloqueado:
       'Los pagos están bloqueados por varios códigos equivocados. Habla con Divoox para reactivarlos.',
@@ -262,7 +262,7 @@ export const TEXTOS_AGENTE = {
     pagadoHoy: 'Paid out today',
     vendidoHoy: 'Sold today',
     de: 'of',
-    tasa: (t: string) => `Today’s rate: Bs. ${t} per dollar`,
+    tasa: (t: string, fecha: string) => `Rate on ${fecha}: Bs. ${t} per dollar`,
     apagado:
       'The service isn’t turned on in your city yet. Divoox will let you know when it starts.',
     bloqueado: 'Payouts are locked after several wrong codes. Contact Divoox to turn them back on.',
