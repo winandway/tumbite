@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { FOTO_PRUEBA } from './pruebas/ayuda';
 import { type Mundo, mundo } from './pruebas/agentesMundo';
 import { saldoRetirable } from './retiros';
+import { fondoBsDelGerente } from './fondoBsGerente';
 import { datosPagoMovil, saludRetirosPagoMovil } from './retirosPagoMovil';
 
 /**
@@ -606,5 +607,53 @@ describe('C-REFERENCIA-UNICA-RETIRO: una referencia paga un solo retiro de ese G
     ).toBe(200);
     expect((await pagar(id1, '00123456')).estado).toBe(200);
     expect((await pagar(id2, '')).estado).toBe(200);
+  });
+
+  it('confirmado en revisión, igual baja el fondo en bolívares: no deja pagar más de lo que hay', async () => {
+    const m = await mundo();
+    const a = await m.agente('Gerente de Ejemplo');
+    await m.DB.prepare(
+      `INSERT OR REPLACE INTO tasas_cambio (pais, fecha, fuente, tasa) VALUES ('VE', date('now', '-4 hours'), 'bcv', 100)`,
+    ).run();
+    expect(
+      (
+        await m.admin('POST', `agentes/${a.id}/libro`, {
+          concepto: 'fondo',
+          caja: 'pagar',
+          bolivares: 250_000,
+          comprobante: '000123498',
+          captura: await m.capturaFondo(a.id),
+        })
+      ).estado,
+    ).toBe(200);
+    const ids: string[] = [];
+    for (const nombre of ['Carlos Rojas', 'Luis Díaz', 'Ana Pérez']) {
+      const c = await m.conductor(nombre, 3_000);
+      ids.push((await pedir(m, c.token, 1_000)).datos.retiro.id as string);
+    }
+    const pagar = async (id: string, referencia: string, extra: Record<string, unknown> = {}) => {
+      const s = await subirCaptura(m, a.cookie, id);
+      return m.como(a.cookie, 'POST', `withdrawals/${id}/pay`, {
+        montoCaptura: 100_000,
+        captura: s.datos.captura,
+        referencia,
+        ...extra,
+      });
+    };
+    // 2.500 Bs de fondo; cada retiro son 1.000 Bs.
+    expect((await pagar(ids[0] ?? '', '00123456')).estado).toBe(200);
+    expect((await pagar(ids[1] ?? '', '123456', { confirmarReferencia: true })).estado).toBe(200);
+    expect((await fondoBsDelGerente(m.DB, a.id)).disponible).toBe(50_000);
+    const r = await pagar(ids[2] ?? '', '99999999');
+    expect(r.estado, JSON.stringify(r.datos)).toBe(409);
+    expect(r.datos.campo).toBe('fondo');
+    // Si el equipo dice que no coincide, ese pago deja de restar y el fondo vuelve.
+    await m.e.m.llamar(
+      'POST',
+      `/datos/admin/retiros-pago-movil/${ids[1]}/revision`,
+      { resultado: 'no_coincide' },
+      m.e.admin.token,
+    );
+    expect((await fondoBsDelGerente(m.DB, a.id)).disponible).toBe(150_000);
   });
 });

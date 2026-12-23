@@ -429,7 +429,8 @@ export async function pagarRetiroPagoMovil(
   // C-CAJA-SIN-NEGATIVO: en un país donde el Gerente paga de su fondo en bolívares, el retiro solo
   // se marca pagado si ese fondo lo cubre, en la MISMA sentencia (nada de pagos «de su bolsillo»).
   const conFondo = f.pais === 'VE' && enBs != null;
-  const referencia = p.referencia.trim().slice(0, 40);
+  // Tabuladores o saltos de línea pegados se guardan como espacios: la base los limpia igual.
+  const referencia = p.referencia.replace(/\s+/g, ' ').trim().slice(0, 40);
   const limpia = referenciaLimpia(referencia);
   const repetida = `?11 <> '' AND EXISTS (SELECT 1 FROM retiros_pago_movil o
       WHERE o.agente_id = ?1 AND o.estado = 'pagado' AND o.id <> ?6

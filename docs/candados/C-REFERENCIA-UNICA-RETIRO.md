@@ -7,12 +7,16 @@
   - La referencia se compara limpia, sin espacios, puntos ni guiones, en mayúsculas y sin ceros delante (`referenciaLimpia` y `sqlReferenciaLimpia`). «0012-3456» es la misma que «123456». Una referencia vacía no frena.
   - Si está repetida, el retiro sigue por pagar y el Gerente lee «Esa referencia ya la usaste en otro retiro. Revisa el número en el comprobante de este pago.» (409, campo `referencia`, código `referencia_repetida`), en español y en inglés.
   - «El número es correcto» (`confirmarReferencia: true`) cubre el caso de dos bancos que repiten un número corto. El retiro se marca pagado con `revision = 'referencia_repetida'`, y `estadoCaptura` lo da como «revisar». No resta como válido en la caja hasta que el equipo lo marque «Sí coincide» o «No coincide».
+  - El fondo en bolívares sí lo resta mientras el equipo lo revisa, porque el dinero salió del fondo (`sqlFondoBsDisponible` y `fondoBsDelGerente`, a la vez). Así no se paga más de lo que hay (C-CAJA-SIN-NEGATIVO). Si el equipo dice «No coincide», deja de restar.
   - La caja del equipo lo muestra con «Usó esta referencia en otro retiro (número)».
   - Repetir el mismo pago porque se perdió la respuesta sigue devolviendo el mismo retiro, sin error.
   - Los cobros en efectivo no guardan referencia: no aplica.
+  - La referencia sigue siendo opcional. Un retiro sin referencia no se compara con nada.
+  - Los tabuladores o saltos de línea se guardan como espacios, para que la base los limpie igual que el servidor.
   - No hay índice único, porque producción ya tiene un par repetido y rompería la publicación. Los datos viejos no se tocaron.
-- **Cómo comprobar (vista en ROJO antes del arreglo):** `npx vitest run apps/servidor/src/retirosPagoMovil.test.ts -t REFERENCIA-UNICA` y `npx vitest run apps/panel/src/agente/Retiros.test.tsx apps/panel/src/panel/cajaGerente.test.tsx -t REFERENCIA-UNICA`. Con el código de antes, la segunda referencia marcaba pagado el otro retiro (200 en vez de 409).
+- **Cómo comprobar (vista en ROJO antes del arreglo):** `npx vitest run apps/servidor/src/retirosPagoMovil.test.ts -t REFERENCIA-UNICA` (incluida la del fondo: con el arreglo a medias, el fondo seguía en 1.500 Bs en vez de 500) y `npx vitest run apps/panel/src/agente/Retiros.test.tsx apps/panel/src/panel/cajaGerente.test.tsx -t REFERENCIA-UNICA`. Con el código de antes, la segunda referencia marcaba pagado el otro retiro (200 en vez de 409).
 - **Qué NO tocar:**
   - No poner un índice único sobre `referencia`.
   - No sacar la comprobación de la sentencia que paga.
+  - No dejar de restar del fondo en bolívares el pago confirmado con referencia repetida.
   - No mostrarle al conductor la marca de revisión (`aRetiro` no la lleva).
