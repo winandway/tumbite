@@ -52,7 +52,7 @@ export async function appDebajoDeMinima(
 
 /** En inglés está en mensajesEn.ts (C-INGLES-PRINCIPAL). */
 export const MENSAJE_DIVOOX_VIEJA =
-  'Tu versión de Divoox ya no sirve para pedir. Actualízala desde la tienda y vuelve a intentarlo. Tu cuenta y tu saldo se quedan igual.';
+  'Actualiza Divoox en Google Play para pedir tu viaje o tu pedido. Tu cuenta y tu saldo se quedan igual.';
 
 /**
  * C-VERSION-SOLA (22 dic 2026, Gerencia): una Divoox por debajo de la mínima no pide nada NUEVO (un

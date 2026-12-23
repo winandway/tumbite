@@ -71,8 +71,8 @@ export const MENSAJES_EN = new Map<string, string>([
   ],
   // C-VERSION-SOLA: una Divoox por debajo de la mínima no pide nada nuevo.
   [
-    'Tu versión de Divoox ya no sirve para pedir. Actualízala desde la tienda y vuelve a intentarlo. Tu cuenta y tu saldo se quedan igual.',
-    'Your version of Divoox can no longer place new requests. Update it from the store and try again. Your account and balance stay the same.',
+    'Actualiza Divoox en Google Play para pedir tu viaje o tu pedido. Tu cuenta y tu saldo se quedan igual.',
+    'Update Divoox on Google Play to request your ride or place your order. Your account and balance stay the same.',
   ],
   // C-VERSION-MINIMA-POR-PLATAFORMA: lo mismo en iPhone, con su tienda.
   [

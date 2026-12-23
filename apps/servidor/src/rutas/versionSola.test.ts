@@ -313,11 +313,25 @@ describe('C-VERSION-SOLA · la versión de la tienda se sube sola', () => {
     ).run();
     const cliente = await m.cuenta('cliente');
     for (const ruta of ['/datos/viajes', '/datos/pedidos']) {
+      // La app vieja manda su idioma en `x-idioma` (api.ts de la 0.1.106, c951c6a).
       const vieja = await m.llamar('POST', ruta, {}, cliente.token, {
         'x-tumbite-app': 'cliente/0.1.101 android',
+        'x-idioma': 'es',
       });
       expect(vieja.estado, ruta).toBe(426);
       expect(vieja.datos.codigo, ruta).toBe('actualizar_app');
+      // La app vieja no conoce el código: muestra el texto del servidor tal cual (carrito, PedirMoto,
+      // ConfirmarMismaRuta enseñan ErrorApi.message). Tiene que ser claro, nunca un código.
+      expect(vieja.datos.error, ruta).toBe(
+        'Actualiza Divoox en Google Play para pedir tu viaje o tu pedido. Tu cuenta y tu saldo se quedan igual.',
+      );
+      const ingles = await m.llamar('POST', ruta, {}, cliente.token, {
+        'x-tumbite-app': 'cliente/0.1.101 android',
+        'x-idioma': 'en',
+      });
+      expect(ingles.datos.error, ruta).toBe(
+        'Update Divoox on Google Play to request your ride or place your order. Your account and balance stay the same.',
+      );
       // Al día, en iPhone (la mínima de Google Play no rige) o en la web: pasa (aquí falla después
       // por el cuerpo vacío, nunca por la versión).
       for (const app of ['cliente/0.1.104 android', 'cliente/0.1.0 ios', 'cliente/0.1.0 web']) {

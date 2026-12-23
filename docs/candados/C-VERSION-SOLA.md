@@ -62,6 +62,11 @@ que hay una nueva actualización. Después de 3 descargas debe de forzar a todo 
   y `POST /datos/pedidos` leen la mínima de la base, así que vale desde la misma pasada que la sube,
   aunque la ruta pública siga cinco minutos en caché. Cierra el hueco de la app vieja que quedó abierta.
   Lo ya empezado nunca se toca. iPhone y web no se frenan.
+  La app vieja no conoce el código nuevo: muestra el texto del servidor tal cual (carrito, pedir viaje
+  y misma ruta enseñan el mensaje del error), en su idioma (`x-idioma`): «Actualiza Divoox en Google
+  Play para pedir tu viaje o tu pedido…». Ese texto no se cambia por uno técnico.
+- **Mientras la sesión carga, ninguna de las tres apps bloquea** (`trabajoEnCursoSegunSesion`):
+  Driver, Divoox y Merchant esperan a saber si hay algo en curso.
 - **Las versiones nuevas de Divoox y Merchant** usan `AvisoVersionQueEspera`: preguntan a
   `/datos/cliente/trabajo-en-curso` o `/datos/comercio/trabajo-en-curso` y, con algo en curso, muestran
   arriba «Actualiza … al terminar» en vez de la pantalla que no se cierra. En Android, «Actualizar»
