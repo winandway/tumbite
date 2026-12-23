@@ -313,6 +313,48 @@ describe('C-SEGUNDA-MIRADA · observar', () => {
     expect(e.pedidos).toHaveLength(1);
   });
 
+  it.each([
+    ['el almacén falla', true],
+    ['la foto ya no está', false],
+  ])(
+    'no se puede leer la foto guardada (%s): se registra, no se insiste y el robot hace lo demás por esa persona',
+    async (_n, lanza) => {
+      const e = await escenario();
+      const a = await e.conductor('Conductor Uno');
+      // Su moto lleva una captura de pantalla en vez de la foto: hoy el robot se la pide otra vez.
+      await e.m.DB.batch([
+        e.m.DB.prepare(
+          "INSERT INTO vehiculos (id, conductor_id, tipo, placa, placa_estado, anio, estado) VALUES ('moto-1', ?, 'moto', 'AA1B22C', 'VE', 2022, 'en_revision')",
+        ).bind(a.id),
+        e.m.DB.prepare(
+          "UPDATE repartidores SET vehiculo_activo_id = 'moto-1' WHERE usuario_id = ?",
+        ).bind(a.id),
+        e.m.DB.prepare(
+          "INSERT INTO vehiculo_documentos (id, vehiculo_id, tipo, clave, ia_que, ia_confianza) VALUES ('frente-1', 'moto-1', 'foto_frente', 'v/frente-1', 'pantalla', 95)",
+        ),
+      ]);
+      const cubo = e.m.extra.BUCKET as R2Bucket;
+      const leer = cubo.get.bind(cubo);
+      let lecturas = 0;
+      cubo.get = (async (clave: string) => {
+        if (clave !== `kyc/${a.id}/doc`) return leer(clave);
+        lecturas += 1;
+        if (lanza) throw new Error('el almacén no contesta');
+        return null;
+      }) as typeof cubo.get;
+      expect((await e.vuelta()).pedidas).toEqual([a.id]);
+      await e.vuelta();
+      expect(lecturas).toBe(1);
+      expect(e.pedidos).toHaveLength(0);
+      expect(await e.segundas(a.id)).toMatchObject([{ resultado: 'sin_ia', microdolares: 0 }]);
+      expect((await e.kyc(a.id))?.estado).toBe('pendiente');
+      const errores = await e.m.DB.prepare(
+        "SELECT COUNT(*) AS n FROM errores_servidor WHERE ruta = 'verificacion:segunda-mirada'",
+      ).first<{ n: number }>();
+      expect(errores?.n).toBe(1);
+    },
+  );
+
   it('con el tope del día lleno no mira ni gasta su única mirada', async () => {
     const e = await escenario({ env: { TOPE_VERIFICACION_IA_CENTAVOS: '1' } });
     const a = await e.conductor('Conductor Uno');
@@ -390,6 +432,25 @@ describe('C-SEGUNDA-MIRADA · activo', () => {
       .run();
     expect((await e.vuelta()).aprobadas).toEqual([]);
     expect((await e.kyc(a.id))?.estado).toBe('pendiente');
+  });
+
+  it('una mirada hecha antes de la última comparación no aprueba ni sale en la ficha', async () => {
+    const e = await escenario({ modo: 'activo' });
+    const a = await e.conductor('Conductor Uno');
+    // Las mismas dos fotos, miradas hace dos horas; la primera comparación se rehízo después.
+    await e.m.DB.prepare(
+      `INSERT INTO verificacion_segunda_mirada (conductor_id, cara_id, doc_id, resultado, confianza, color, creado_en)
+       SELECT ?1, (SELECT id FROM verificacion_fotos WHERE conductor_id = ?1 AND paso = 'cara'),
+              (SELECT id FROM verificacion_fotos WHERE conductor_id = ?1 AND paso = 'doc_frente'),
+              'misma', 99, 'verde', datetime('now', '-2 hours')`,
+    )
+      .bind(a.id)
+      .run();
+    expect((await e.vuelta()).aprobadas).toEqual([]);
+    expect((await e.kyc(a.id))?.estado).toBe('pendiente');
+    const f = await e.equipo('GET', `/datos/admin/conductores/${a.id}/kyc`);
+    const cara = f.datos.documentos.find((d: { clave: string }) => d.clave === 'cara');
+    expect(cara.segunda).toBeUndefined();
   });
 
   it('la mirada de una foto anterior no aprueba la foto nueva', async () => {

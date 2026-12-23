@@ -59,7 +59,7 @@ const T = {
     error: 'No se pudo cargar la verificación automática.',
     segunda: 'Segunda mirada de la cara',
     segundaAyuda:
-      'Cuando la primera comparación de la cara queda con dudas y todo lo demás está en verde, el sistema mira la cara otra vez, una sola vez por foto. Nunca rechaza: si sigue la duda, decide el equipo.',
+      'Cuando la primera comparación de la cara queda con dudas y todo lo demás está en verde, el sistema mira la cara otra vez, una sola vez por cada par de foto de la cara y documento: si llega una nueva de cualquiera de las dos, puede mirar de nuevo. Nunca rechaza: si sigue la duda, decide el equipo.',
     segundaModo: {
       apagado: 'Apagada',
       observar: 'Solo observar',
@@ -127,7 +127,7 @@ const T = {
     error: 'Automatic verification couldn’t be loaded.',
     segunda: 'Second look at the face',
     segundaAyuda:
-      'When the first face comparison is unsure and everything else is green, the system looks at the face again, only once per photo. It never rejects: if it is still unsure, the team decides.',
+      'When the first face comparison is unsure and everything else is green, the system looks at the face again, only once for each pair of face photo and ID: if a new one of either arrives, it may look again. It never rejects: if it is still unsure, the team decides.',
     segundaModo: {
       apagado: 'Off',
       observar: 'Observe only',

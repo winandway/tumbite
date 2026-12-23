@@ -1,4 +1,5 @@
 import type { Env } from './env';
+import { guardarError } from './errores';
 import { ROBOT_ID } from './rutas/kycBandeja';
 import { frenoParaPreguntar, mirarCaraOtraVez } from './verificacionIa';
 
@@ -12,8 +13,9 @@ import { frenoParaPreguntar, mirarCaraOtraVez } from './verificacionIa';
  *
  * - Tres estados: `apagado`, `observar` (nace así: mira, guarda y NO aprueba) y `activo` (lo firma solo
  *   el dueño). Un valor desconocido se lee como `observar`, nunca como `activo`.
- * - Una sola por foto: la llave de la tabla es el par de fotos y se aparta ANTES de preguntar. Si el
- *   lector falla, no se insiste: la decide una persona.
+ * - Una sola por par de fotos (cara y documento): esa es la llave de la tabla y se aparta ANTES de leer
+ *   y preguntar. Si falla el lector o no se pueden leer las fotos, no se insiste: la decide una persona.
+ * - Un fallo suyo se registra y no sale de aquí: el robot sigue con lo demás de ese conductor.
  * - Sin el «sí» GUARDADO del conductor sus fotos no salen (más estricto que la primera comparación).
  * - Nunca rechaza ni levanta una cara «distinta».
  */
@@ -62,19 +64,34 @@ const SQL_POR_MIRAR = `SELECT c.id AS caraId, c.clave AS cara, d.id AS docId, d.
 
 async function leerFoto(env: Env, clave: string) {
   const obj = await env.BUCKET?.get(clave);
-  if (!obj) return null;
+  if (!obj) throw new Error('segunda mirada: la foto guardada no está en el almacén');
   return {
     bytes: new Uint8Array(await obj.arrayBuffer()),
     mime: obj.httpMetadata?.contentType ?? 'image/jpeg',
   };
 }
 
-/** Hace la segunda mirada de UN conductor y la guarda. Devuelve false si no tocaba o no se pudo preguntar. */
+/**
+ * Hace la segunda mirada de UN conductor y la guarda. Devuelve false si no tocaba o no se pudo. Nunca
+ * lanza: un fallo suyo no le quita al conductor nada de lo que el robot ya hacía por él.
+ */
 export async function hacerSegundaMirada(
   env: Env,
   db: D1Database,
   conductorId: string,
 ): Promise<boolean> {
+  try {
+    return await mirarYGuardar(env, db, conductorId);
+  } catch (e) {
+    console.error('segunda mirada: no se pudo hacer', conductorId, String(e));
+    await guardarError(db, 'TAREA', 'verificacion:segunda-mirada', e, conductorId).catch(
+      (x: unknown) => console.error('segunda mirada: tampoco se pudo guardar el error', String(x)),
+    );
+    return false;
+  }
+}
+
+async function mirarYGuardar(env: Env, db: D1Database, conductorId: string): Promise<boolean> {
   const f = await db.prepare(SQL_POR_MIRAR).bind(conductorId).first<{
     caraId: string;
     cara: string;
@@ -84,9 +101,8 @@ export async function hacerSegundaMirada(
   }>();
   // Sin llave o con el tope del día lleno no se aparta nada: su única mirada queda para después.
   if (!f || (await frenoParaPreguntar(env, db))) return false;
-  const [cara, documento] = await Promise.all([leerFoto(env, f.cara), leerFoto(env, f.doc)]);
-  if (!cara || !documento) return false;
-  // Se aparta antes de preguntar: dos vueltas a la vez no miran (ni pagan) dos veces la misma foto.
+  // Se aparta antes de leer y preguntar: dos vueltas a la vez no miran (ni pagan) dos veces lo mismo, y
+  // una foto que no se puede leer queda como «sin_ia» en vez de intentarse en cada vuelta.
   const apartada = await db
     .prepare(
       `INSERT OR IGNORE INTO verificacion_segunda_mirada (conductor_id, cara_id, doc_id, primera_confianza)
@@ -95,6 +111,7 @@ export async function hacerSegundaMirada(
     .bind(conductorId, f.caraId, f.docId, f.confianza)
     .run();
   if (!apartada.meta.changes) return false;
+  const [cara, documento] = await Promise.all([leerFoto(env, f.cara), leerFoto(env, f.doc)]);
   const r = await mirarCaraOtraVez(env, db, { cara, documento });
   await db
     .prepare(

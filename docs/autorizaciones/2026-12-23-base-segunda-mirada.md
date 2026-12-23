@@ -21,7 +21,7 @@ Dos escrituras por mirada, unas ocho miradas al día con los números de hoy, m�
 
 ## Cómo se vuelve atrás
 
-Revertir el commit y publicarlo por el tren. La tabla puede quedarse vacía sin que nada la use; borrarla sería una orden aparte.
+Primero, en Verificaciones → Configuración, poner la segunda mirada en Apagada: deja de escribir desde la siguiente vuelta. Si además hay que revertir el código, se conservan la tabla y su índice en schema.sql, su lista en esquemaColumnas.ts y el DELETE de borrarCuenta.ts, porque las filas guardadas tienen que seguir borrándose con la cuenta. Borrar la tabla sería una orden aparte.
 
 ## Respuesta del dueño
 
