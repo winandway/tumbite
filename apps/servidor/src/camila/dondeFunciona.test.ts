@@ -1,9 +1,10 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { conPermisoIaDelChat, mundo } from '../pruebas/ayuda';
 import { instrucciones } from './cerebro';
 import { CONOCIMIENTO_DOCS } from './conocimiento';
+import { SIN_DATO_MODELO, dondeFunciona } from './dondeFunciona';
 import { usarModeloCamila } from './modelo';
 
 /**
@@ -140,5 +141,27 @@ describe('C-CAMILA-CIUDADES-DE-LA-BASE: Camila dice dónde funciona Divoox desde
       expect(t).not.toMatch(/Vig[ií]a|Tucan[ií]|Valencia|Guayana|M[ée]rida/);
     for (const archivo of ['cerebro.ts', 'conocimiento.ts', 'frecuentes.ts', 'identidad.ts'])
       expect(readFileSync(join(__dirname, archivo), 'utf8'), archivo).not.toMatch(NOMBRES_VIEJOS);
+  });
+
+  it('si la lectura de las ciudades falla, no nombra ciudades, no niega el servicio y lo deja en el registro', async () => {
+    const error = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    const rota = {
+      prepare: () => {
+        throw new Error('base caída');
+      },
+    } as unknown as D1Database;
+    for (const idioma of ['es', 'en'] as const) {
+      const d = await dondeFunciona(rota, {}, 'VE-CAR-VALENCIA', idioma);
+      expect(d.paraElModelo).toBe(SIN_DATO_MODELO);
+      expect(d.paraElModelo).toMatch(/NUNCA digas que una ciudad no tiene servicio/);
+      expect(d.paraLaPersona).not.toMatch(NIEGA);
+      expect(d.paraLaPersona).not.toMatch(/Valencia|Venezuela/);
+      expect(d.paraLaPersona).toMatch(/Avísame cuando llegue|Notify me when it arrives/);
+    }
+    expect(error).toHaveBeenCalledWith(
+      'camila/dondeFunciona: no se pudo leer las ciudades abiertas',
+      expect.any(Error),
+    );
+    error.mockRestore();
   });
 });
