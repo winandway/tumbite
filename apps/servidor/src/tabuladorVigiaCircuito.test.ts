@@ -493,7 +493,10 @@ describe('C-TABULADOR-VIGIA: lecturas por cotización con las rutas de El Vigía
 
 describe('Tarifas especiales en El Vigía', () => {
   it('aplica solo un aumento, conserva la cotización y vuelve a la tarifa nocturna', async () => {
-    const { m, admin, cliente, cotizar, fijarNoche } = await escenario({ especiales: true });
+    const e = await escenario({ especiales: true });
+    const { m, admin, cliente, cotizar, fijarNoche } = e;
+    const cond = await conductorDeMoto(m, CENTRO, EVG.id);
+    await recargar(e, cond.token, 1000);
     await fijarNoche(true);
     const ruta = '/datos/admin/tarifas-especiales';
     const normal = await cotizar(lugar('KM 9'));
@@ -513,11 +516,21 @@ describe('Tarifas especiales en El Vigía', () => {
         cliente.token,
       );
     expect((await pedir(normal.id)).estado).toBe(409);
-    expect((await pedir(especial.id)).estado).toBe(201);
+    const pedido = await pedir(especial.id);
+    expect(pedido.estado).toBe(201);
+    const viaje = pedido.datos.viaje.id;
+    expect(await cond.paso(viaje, 'aceptar')).toBe(200);
     expect(
       (await m.llamar('POST', ruta + '/cancelar', { id: crear.datos.id }, admin.token)).estado,
     ).toBe(200);
     expect((await cotizar(lugar('KM 9'))).total).toBe(390);
+    expect(
+      await m.DB.prepare(
+        'SELECT q.total FROM viajes v JOIN cotizaciones_viaje q ON q.id=v.cotizacion_id WHERE v.operacion_id=?',
+      )
+        .bind(viaje)
+        .first('total'),
+    ).toBe(510);
     expect(
       await m.DB.prepare('SELECT total FROM cotizaciones_viaje WHERE id=?')
         .bind(especial.id)

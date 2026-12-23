@@ -393,6 +393,10 @@ Solo simulación local. Ningún aumento programado ni desplegado. Antes de habil
 
 🔴 22 dic 2026 · Las altas de tarifas especiales nacionales y de zona quedan cerradas de forma independiente por defecto. Pruebas locales con datos simulados. Falta comprobar el circuito real por moneda y mercado, desde la cotización hasta el recibo y la liquidación, incluida la vuelta a la tarifa normal. No activar incrementos. Ver [control de programación](docs/candados/C-TARIFAS-ESPECIALES.md).
 
+### 22 dic 2026 · Navidad Venezuela
+
+🔴 Sin prueba real de cobro por método y mercado, recibo ni liquidación. No habilitar el control nacional hasta completar el circuito exigido. El ensayo usa saldo simulado y no mueve dinero. No se ha programado ninguna orden con este cambio. Ver [candado de tarifas](docs/candados/C-TARIFAS-ESPECIALES.md).
+
 ### 22 dic 2026 · Billetera Driver · Venezuela · pruebas locales
 
 🔴 Sin validar en el sitio remoto de pruebas ni con bancos reales. No anunciar ni habilitar por esta verificación. La rama usa un entorno local aislado, sin dinero real.

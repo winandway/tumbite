@@ -83,3 +83,60 @@ it('recupera la simulación sin activar ni trasladar el aumento a una nueva ciud
   expect(aceptar).not.toHaveBeenCalled();
   expect(llamada).toHaveBeenCalledTimes(2);
 });
+
+it('programa Venezuela desde el simulador nacional sin empezar ahora, con trece confirmaciones', async () => {
+  const enviados: unknown[] = [];
+  const tramos = [
+    { pais: 'VE', porcentaje: 10, desde: '2026-12-24T12:00', hasta: '2026-12-24T13:00' },
+    { pais: 'VE', porcentaje: 20, desde: '2026-12-24T13:00', hasta: '2026-12-24T14:00' },
+    { pais: 'VE', porcentaje: 30, desde: '2026-12-24T14:00', hasta: '2026-12-24T15:00' },
+    { pais: 'VE', porcentaje: 40, desde: '2026-12-24T15:00', hasta: '2026-12-24T16:00' },
+    { pais: 'VE', porcentaje: 50, desde: '2026-12-24T16:00', hasta: '2026-12-24T17:00' },
+    { pais: 'VE', porcentaje: 60, desde: '2026-12-24T17:00', hasta: '2026-12-24T18:00' },
+    { pais: 'VE', porcentaje: 70, desde: '2026-12-24T18:00', hasta: '2026-12-25T00:00' },
+    { pais: 'VE', porcentaje: 60, desde: '2026-12-25T00:00', hasta: '2026-12-25T01:00' },
+    { pais: 'VE', porcentaje: 50, desde: '2026-12-25T01:00', hasta: '2026-12-25T02:00' },
+    { pais: 'VE', porcentaje: 40, desde: '2026-12-25T02:00', hasta: '2026-12-25T03:00' },
+    { pais: 'VE', porcentaje: 30, desde: '2026-12-25T03:00', hasta: '2026-12-25T22:00' },
+    { pais: 'VE', porcentaje: 20, desde: '2026-12-25T22:00', hasta: '2026-12-25T23:00' },
+    { pais: 'VE', porcentaje: 10, desde: '2026-12-25T23:00', hasta: '2026-12-26T00:00' },
+  ];
+  vi.stubGlobal('fetch', async (url: string, op: RequestInit) => {
+    if (op.method === 'POST')
+      enviados.push({
+        ruta: new URL(url, window.location.origin).pathname,
+        datos: JSON.parse(String(op.body)),
+      });
+    return Response.json({
+      zonas: [
+        { id: 'VE-TEST', pais: 'VE', nombre: 'Zona', tz: 'America/Caracas' },
+        { id: 'CO-TEST', pais: 'CO', nombre: 'Zona CO', tz: 'America/Bogota' },
+      ],
+      historial: [],
+      puedeProgramar: true,
+      ahora: Date.parse('2026-12-22T21:05Z'),
+    });
+  });
+  const confirmar = vi.spyOn(window, 'confirm').mockReturnValue(true);
+  render(<TarifasEspeciales nacional idioma="es" />);
+  fireEvent.click(screen.getByText('Tarifas especiales'));
+  await screen.findByLabelText('Aumento (%)');
+  for (const [i, t] of tramos.entries()) {
+    const fijar = (e: HTMLElement, value: string) => fireEvent.change(e, { target: { value } });
+    fijar(screen.getByRole('combobox'), t.pais);
+    expect(screen.getByText(/America\/Caracas/)).toBeTruthy();
+    expect((screen.getByLabelText('Empezar ahora') as HTMLInputElement).checked).toBe(false);
+    fijar(screen.getByLabelText('Inicio'), t.desde);
+    fijar(screen.getByLabelText('Fin automático'), t.hasta);
+    fijar(screen.getByLabelText('Aumento (%)'), String(t.porcentaje));
+    fijar(screen.getByLabelText('Simular con un precio base'), '5');
+    expect(
+      screen.getByText('5,00 → ' + (5 + t.porcentaje / 20).toFixed(2).replace('.', ',')),
+    ).toBeTruthy();
+    fireEvent.click(screen.getByText('Programar aumento'));
+    await screen.findByText(/Tarifa guardada/);
+    expect(enviados[i]).toEqual({ ruta: '/datos/admin/tarifas-especiales', datos: t });
+  }
+  expect(confirmar).toHaveBeenCalledTimes(13);
+  expect(enviados).toHaveLength(13);
+}, 20000);

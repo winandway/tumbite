@@ -12,13 +12,32 @@ export function aplicarEspecial(d: DesgloseViaje, e: Especial): DesgloseViaje {
   const monto = Math.round((d.total * e.porcentaje) / 100);
   return { ...d, total: d.total + monto, especial: { ...e, monto } };
 }
-export function vigenteEspecial(db: D1Database, zona: string, cuando: Date) {
+export function ordenEspecial(db: D1Database, zona: string, cuando: Date) {
   return db
     .prepare(
-      'SELECT id, porcentaje FROM tarifas_especiales WHERE zona=? AND cancelada IS NULL AND fin>?2 AND inicio<=?2 LIMIT 1',
+      'SELECT id, porcentaje, nacional, pais FROM tarifas_especiales WHERE zona=? AND cancelada IS NULL AND fin>?2 AND inicio<=?2 LIMIT 1',
     )
     .bind(zona, cuando.getTime())
-    .first<Especial>();
+    .first<Especial & { nacional: number; pais: string }>();
+}
+
+export function especialDeServicio(
+  orden: Awaited<ReturnType<typeof ordenEspecial>>,
+  servicio: string,
+): Especial | null {
+  if (!orden) return null;
+  if (orden.pais === 'VE' && orden.nacional === 1 && servicio !== 'moto' && servicio !== 'carro')
+    return null;
+  return { id: orden.id, porcentaje: orden.porcentaje };
+}
+
+export async function vigenteEspecial(
+  db: D1Database,
+  zona: string,
+  cuando: Date,
+  servicio: string,
+) {
+  return especialDeServicio(await ordenEspecial(db, zona, cuando), servicio);
 }
 type Zona = { id: string; nombre: string; pais: string; tz: string };
 async function acceso(c: Ctx, nacional: boolean) {

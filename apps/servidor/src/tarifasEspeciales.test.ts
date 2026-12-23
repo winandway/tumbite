@@ -1,6 +1,6 @@
 import { it, expect, describe, vi, afterEach } from 'vitest';
 import { mundo } from './pruebas/ayuda';
-import { vigenteEspecial } from './tarifasEspeciales';
+import { aplicarEspecial, vigenteEspecial } from './tarifasEspeciales';
 const admin = '/datos/admin/tarifas-especiales',
   local = '/datos/gerente-zona/tarifas-especiales';
 async function escenario(
@@ -26,7 +26,7 @@ async function escenario(
   const tarifa = { zona, porcentaje: 35, desde: '2099-12-24T11:00', hasta: '2099-12-24T18:00' };
   const crear = (c: object) => m.llamar('POST', local, c, g.token);
   const ver = async (hora: string, z = zona) =>
-    (await vigenteEspecial(m.DB, z, new Date(hora)))?.porcentaje ?? 0;
+    (await vigenteEspecial(m.DB, z, new Date(hora), 'moto'))?.porcentaje ?? 0;
   return { m, a, g, tarifa, crear, ver };
 }
 afterEach(() => {
@@ -55,8 +55,8 @@ describe('Tarifas especiales', () => {
       expect(r.estado, JSON.stringify(r.datos)).toBe(201);
     }
     const valor = async (h: string) =>
-      (await vigenteEspecial(m.DB, 'VE-TEST', new Date('2026-12-' + h + '-04:00')))?.porcentaje ??
-      0;
+      (await vigenteEspecial(m.DB, 'VE-TEST', new Date('2026-12-' + h + '-04:00'), 'moto'))
+        ?.porcentaje ?? 0;
     expect(await valor('24T10:59')).toBe(0);
     expect(await valor('24T11:00')).toBe(35);
     expect(await valor('24T18:00')).toBe(70);
@@ -146,3 +146,82 @@ it('habilitar al administrador no habilita a los gerentes', async () => {
       .estado,
   ).toBe(201);
 });
+
+it('13 tramos nacionales VE · Caracas · solo Moto y Carro, sin apilar ni duplicar', async () => {
+  const { m, a, g } = await escenario({ TARIFAS_ESPECIALES_NACIONAL: '1' });
+  vi.spyOn(Date, 'now').mockReturnValue(Date.parse('2026-12-22T21:05Z'));
+  const tramos = [
+    { pais: 'VE', porcentaje: 10, desde: '2026-12-24T12:00', hasta: '2026-12-24T13:00' },
+    { pais: 'VE', porcentaje: 20, desde: '2026-12-24T13:00', hasta: '2026-12-24T14:00' },
+    { pais: 'VE', porcentaje: 30, desde: '2026-12-24T14:00', hasta: '2026-12-24T15:00' },
+    { pais: 'VE', porcentaje: 40, desde: '2026-12-24T15:00', hasta: '2026-12-24T16:00' },
+    { pais: 'VE', porcentaje: 50, desde: '2026-12-24T16:00', hasta: '2026-12-24T17:00' },
+    { pais: 'VE', porcentaje: 60, desde: '2026-12-24T17:00', hasta: '2026-12-24T18:00' },
+    { pais: 'VE', porcentaje: 70, desde: '2026-12-24T18:00', hasta: '2026-12-25T00:00' },
+    { pais: 'VE', porcentaje: 60, desde: '2026-12-25T00:00', hasta: '2026-12-25T01:00' },
+    { pais: 'VE', porcentaje: 50, desde: '2026-12-25T01:00', hasta: '2026-12-25T02:00' },
+    { pais: 'VE', porcentaje: 40, desde: '2026-12-25T02:00', hasta: '2026-12-25T03:00' },
+    { pais: 'VE', porcentaje: 30, desde: '2026-12-25T03:00', hasta: '2026-12-25T22:00' },
+    { pais: 'VE', porcentaje: 20, desde: '2026-12-25T22:00', hasta: '2026-12-25T23:00' },
+    { pais: 'VE', porcentaje: 10, desde: '2026-12-25T23:00', hasta: '2026-12-26T00:00' },
+  ];
+  for (let i = 0; i < 38; i++) {
+    const pais = i === 37 ? 'CO' : 'VE';
+    await m.DB.prepare(
+      'INSERT INTO zonas(id,pais,nombre,zona_horaria,lat,lng,activa) VALUES (?,?,?,?,8,-71,1)',
+    )
+      .bind('TEST-' + i, pais, 'Zona ' + i, pais === 'VE' ? 'America/Caracas' : 'America/Bogota')
+      .run();
+  }
+  const crear = (d: (typeof tramos)[number]) => m.llamar('POST', admin, d, a.token);
+  expect((await m.llamar('GET', local, undefined, g.token)).datos.puedeProgramar).toBe(false);
+  const ids = new Set<string>();
+  for (const t of tramos) {
+    const r = await crear(t);
+    expect(r.estado).toBe(201);
+    expect(r.datos.zonas).toBe(37);
+    ids.add(r.datos.id);
+  }
+  expect(ids.size).toBe(13);
+  expect((await crear(tramos[0]!)).estado).toBe(409);
+  const l = await m.llamar('GET', admin, undefined, a.token);
+  expect(l.datos.historial).toHaveLength(13);
+  expect(
+    await m.DB.prepare(
+      "SELECT COUNT(*) AS n FROM tarifas_especiales WHERE pais='VE' AND nacional=1 AND inicio>?",
+    )
+      .bind(Date.now())
+      .first('n'),
+  ).toBe(481);
+  const buscar = (ms: number, servicio: string, z = 0) =>
+    vigenteEspecial(m.DB, 'TEST-' + z, new Date(ms), servicio);
+  const momento = (s: string) => Date.parse(s + ':00-04:00');
+  expect(await buscar(Date.now(), 'moto')).toBeNull();
+  for (const [i, t] of tramos.entries()) {
+    const inicio = momento(t.desde),
+      fin = momento(t.hasta);
+    const previo = tramos[i - 1]?.porcentaje ?? 0;
+    const siguiente = tramos[i + 1]?.porcentaje ?? 0;
+    for (const servicio of ['moto', 'carro']) {
+      for (const [ms, pct] of [
+        [inicio - 1, previo],
+        [inicio, t.porcentaje],
+        [fin - 1, t.porcentaje],
+        [fin, siguiente],
+      ] as const) {
+        const e = await buscar(ms, servicio);
+        expect(e?.porcentaje ?? 0).toBe(pct);
+        if (e)
+          expect(
+            aplicarEspecial({ total: 500 } as Parameters<typeof aplicarEspecial>[0], e).total,
+          ).toBe(500 + 5 * pct);
+      }
+      expect(await buscar(inicio, servicio, 37)).toBeNull();
+    }
+    for (const servicio of ['envios', 'carga', 'motocarga', 'motocarro'])
+      expect(await buscar(inicio, servicio)).toBeNull();
+  }
+  for (const id of ids)
+    expect((await m.llamar('POST', admin + '/cancelar', { id }, a.token)).estado).toBe(200);
+  expect(await buscar(momento(tramos[0]!.desde), 'moto')).toBeNull();
+}, 30000);
