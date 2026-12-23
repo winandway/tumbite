@@ -421,6 +421,9 @@ for (const idioma of ['es', 'en'] as const) {
     }
     const tarjeta = pr.getByTestId('cobrar-efectivo');
     await expect(tarjeta).toBeVisible({ timeout: 30_000 });
+    await expect(tarjeta).toContainText(
+      idioma === 'es' ? 'Máximo en efectivo ahora' : 'Current cash limit',
+    );
     await tarjeta.scrollIntoViewIfNeeded();
     await foto(tarjeta, 'conductor-cobrar');
     await pr.getByTestId('cobro-abrir').click();
@@ -789,6 +792,14 @@ for (const idioma of ['es', 'en'] as const) {
       await pr.getByTestId('recarga-pm-monto').fill('5');
       await pr.getByTestId('recarga-pm-usd').click();
       await pr.getByTestId('recarga-pm-ya-pague').click();
+      await pr.getByTestId('recarga-pm-referencia').fill('1234');
+      await pr.getByTestId('recarga-pm-enviar').click();
+      const avisoBanco = pr.getByText('Elige el banco desde donde pagaste.');
+      await expect(avisoBanco).toBeVisible();
+      await pr.getByTestId('recarga-pm-banco').click();
+      await pr.getByText(/^0105 · Mercantil/).click({ timeout: 5000 });
+      await expect(avisoBanco).toHaveCount(0);
+      await pr.getByTestId('recarga-pm-referencia').fill('');
       const recibo = await browser.newPage({ viewport: { width: 740, height: 495 } });
       await recibo.setContent(
         '<main style="font:32px Arial;padding:40px"><b>Pago realizado</b><p>Banco origen: Mercantil</p><p>Referencia: 8745122228</p><p>Monto: USD 5.00</p><small>SIMULACION SIN VALIDEZ</small></main>',

@@ -293,3 +293,52 @@ test('El tope de movimientos deja visible que la cifra es parcial', async ({ pag
   await expect(page.getByTestId('ganancias-partidas')).toContainText('100 carreras');
   await foto(page, 'parcial');
 });
+test('Traspasos, retiros pendientes y límite de billetes enteros se distinguen de las ganancias', async ({
+  page,
+  request,
+}) => {
+  await abrir(page, request, 'VE');
+  const fecha = new Date().toISOString().slice(0, 19).replace('T', ' ');
+  await page.route('**/datos/billetera', (r) =>
+    r.fulfill({
+      json: {
+        saldo: 150,
+        cuentaConectada: false,
+        pagosActivos: false,
+        retiroPorGerente: true,
+        movimientos: [
+          { id: 'traslado', concepto: 'ajuste', monto: -150, origen: 'regalo_a_saldo', fecha },
+          { id: 'retiro', concepto: 'retiro', monto: -200, origen: 'pago_movil', fecha },
+          { id: 'ingreso', concepto: 'regalo', monto: 500, origen: 'saldo_divoox', fecha },
+        ],
+      },
+    }),
+  );
+  await page.route('**/datos/repartidor/cobro-efectivo', (r) =>
+    r.fulfill({
+      json: {
+        disponible: true,
+        moneda: 'USD',
+        pagaEn: 'USD',
+        minimo: 100,
+        maximo: 100,
+        ganancias: 150,
+        agentes: [],
+        historial: [],
+        vivo: null,
+      },
+    }),
+  );
+  await page.getByTestId('pestana-ganancias').click();
+  await expect(page.getByTestId('billetera-regla-promo')).toContainText('1.50');
+  await expect(
+    page.getByText('De tus ganancias al saldo para comisiones', { exact: true }),
+  ).toBeVisible();
+  await expect(page.getByText(/promoción de Divoox|Pagado con promoción/i)).toHaveCount(0);
+  await expect(page.getByText('Retiros del mes, incluidos los pendientes')).toBeVisible();
+  await expect(page.getByText('Ganado menos traspasos')).toBeVisible();
+  await expect(page.getByTestId('cobro-disponible')).toContainText('1.00');
+  await expect(page.getByText(/En efectivo se entregan dólares enteros/)).toBeVisible();
+  await page.getByTestId('cobro-disponible').scrollIntoViewIfNeeded();
+  await foto(page, 'traspaso');
+});

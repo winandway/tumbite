@@ -70,3 +70,9 @@ Al regresar al inicio, su lectura ligera conserva el país de cobro y la confirm
 Localizar con `git log --grep="evita duplicar devoluciones en el informe de Driver"`. Las devoluciones de un traspaso (`saldo_a_ganancias`) se ven en movimientos sin sumarse como ingreso. Las propinas posteriores (`propina_extra`) se incluyen en propinas. Se conservan base y bonos por pedido y en el resumen cuando concuerdan con lo acreditado. Si una lectura de ganancias falla sola, se repite tras 5, 10, 20, 40 y como máximo cada 60 segundos. Ningún envío de dinero se reintenta.
 
 Con 100 filas cuya última fecha cae dentro del periodo, Inicio y el informe advierten que la cifra es parcial. La prueba del navegador usa 100 carreras de 3 USD. Aún falta un total histórico calculado por el servidor. No inferir la anulación de una cancelación por coincidencia de importes, el movimiento de reversión requiere identificación inequívoca. Verificar además plural.test.ts, tono.test.ts y la vigencia de las guías de Camila.
+
+#### Traspasos, efectivo y retiros del mes · 23 dic 2026
+
+Ubicar con `git log --grep="aclara traspasos y retiros de Driver"`. El mismo origen contable `regalo_a_saldo` sirve para traslados voluntarios. No garantiza que una promoción financiara la carrera. La billetera, el nombre compartido del movimiento y el resumen usan una descripción neutral. Los retiros del mes incluyen las solicitudes pendientes. El máximo en efectivo se toma del servidor y se explica el redondeo a billetes enteros cuando corresponde. Elegir el banco de origen borra solo el aviso de banco faltante, sin tapar otros errores.
+
+En el recorrido local, verificar el traspaso de 1,50 USD, la solicitud de 2,00 y un máximo de 1,00 en billetes con 1,50 disponibles. En agenteDivoox, primero intentar enviar sin banco, elegirlo y comprobar que el aviso se va sin enviar. Repetir en el emulador. No se cambian los importes, las reglas de cobro ni las plantillas de avisos del servidor.

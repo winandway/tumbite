@@ -56,8 +56,8 @@ const T: Record<Idioma, Textos> = {
         'Lo ganaste con Divoox Rewards. Se usa en la app; no se retira.',
       ],
       regalo_a_saldo: [
-        'Pagado con promoción: pasado a tu saldo para comisiones',
-        'Son carreras que pagó una promoción de Divoox. Ese dinero no se perdió ni se te quitó: salió de lo que puedes retirar y está en tu saldo, para pagar las comisiones de tus próximas carreras.',
+        'De tus ganancias al saldo para comisiones',
+        'Ese dinero no se perdió. Pasó de tus ganancias al saldo para viajes, donde se usa para pagar comisiones. Ya no está disponible para retirar.',
       ],
       // C-DEVOLVER-A-GANANCIAS: la excepción que hace el equipo a mano.
       saldo_a_ganancias: [
@@ -102,8 +102,8 @@ const T: Record<Idioma, Textos> = {
         'You earned it with Divoox Rewards. It’s used in the app and can’t be withdrawn.',
       ],
       regalo_a_saldo: [
-        'Paid with a promotion: moved to your balance for commissions',
-        'These are trips a Divoox promotion paid for. That money was not lost or taken from you: it left what you can withdraw and is now in your balance, to pay the commissions on your next trips.',
+        'From earnings to your balance for commissions',
+        'This money was not lost. It moved from your earnings to your trip balance to cover fees. It is no longer available to withdraw.',
       ],
       saldo_a_ganancias: [
         'Divoox moved back to your earnings what you had moved to your balance',
