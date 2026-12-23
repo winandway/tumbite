@@ -334,6 +334,26 @@ for (const idioma of ['es', 'en'] as const) {
     await pr.goto('/driver');
     await pr.getByText(C.ganTab, { exact: true }).last().click();
     await expect(pr.getByTestId('cobrar-efectivo')).toBeVisible({ timeout: 30_000 });
+    if (z.pais === 'US') {
+      await expect(pr.getByTestId('bolsillo-viajes')).toHaveCount(0);
+      await expect(pr.getByText(/Stripe Connect/).first()).toBeVisible();
+    } else {
+      await expect(pr.getByTestId('bolsillo-viajes')).toBeVisible();
+    }
+    const ojo = pr.getByRole('button', { name: /^(Hide amounts|Ocultar importes)$/ });
+    await ojo.click();
+    await expect(pr.getByTestId('cobrar-efectivo')).toHaveCount(0);
+    await pr.getByRole('button', { name: /^(Show amounts|Mostrar importes)$/ }).click();
+    await expect(pr.getByTestId('cobrar-efectivo')).toBeVisible();
+    if (process.env.CAPTURAS_BILLETERA) {
+      const aviso = pr.getByText(/^(Ahora no|Not now)$/).first();
+      if (await aviso.isVisible()) await aviso.click();
+      await pr.setViewportSize({ width: 375, height: 812 });
+      await pr.screenshot({
+        path: process.env.CAPTURAS_BILLETERA + '/' + z.pais + '.png',
+        scale: 'css',
+      });
+    }
     const tarjeta = pr.getByTestId('cobrar-efectivo');
     await expect(tarjeta).toBeVisible({ timeout: 30_000 });
     await tarjeta.scrollIntoViewIfNeeded();
@@ -584,6 +604,9 @@ for (const idioma of ['es', 'en'] as const) {
     if (z.pais === 'VE') {
       await pr.getByTestId('bolsillo-viajes').click();
       await expect(pr.getByTestId('comprar-saldo')).toBeVisible();
+      if (process.env.CAPTURAS_BILLETERA) await pr.waitForLoadState('networkidle');
+      if (process.env.CAPTURAS_BILLETERA)
+        await pr.screenshot({ path: process.env.CAPTURAS_BILLETERA + '/saldo.png', scale: 'css' });
       await expect(pr.getByTestId('cargas-saldo')).toContainText(
         idioma === 'es' ? 'Gerente de Zona' : 'Zone Manager',
       );
@@ -665,11 +688,31 @@ for (const idioma of ['es', 'en'] as const) {
       await pr.getByTestId('saldo-inicio').click({ timeout: 15000 });
       await pr.getByTestId('comprar-saldo').click();
       await expect(pr.getByTestId('recarga-pm-no-disponible')).toContainText('en persona');
+      await expect(pr.getByTestId('recarga-pm-soporte')).toBeVisible();
+      await expect(pr.getByTestId('recarga-pm-receptor')).toHaveCount(0);
+      const rutaPm = '**/datos/repartidor/recargas-pago-movil';
+      for (const [motivo, mensaje] of [
+        ['sin_responsable', 'quién confirme'],
+        ['sin_pago_movil', 'No transfieras'],
+        ['sin_saldo', 'No le pagues'],
+        ['servicio_apagado', 'todavía no está encendida'],
+        ['sin_zona', 'no tiene ciudad'],
+      ] as const) {
+        await pr.route(
+          rutaPm,
+          (route) =>
+            route.fulfill({ json: { disponible: false, motivo, receptor: null, recargas: [] } }),
+          { times: 1 },
+        );
+        await pr.getByTestId('recarga-pm-revisar').click();
+        await expect(pr.getByTestId('recarga-pm-no-disponible')).toContainText(mensaje);
+        await expect(pr.getByTestId('recarga-pm-receptor')).toHaveCount(0);
+        await expect(pr.getByTestId('recarga-pm-monto')).toHaveCount(0);
+      }
       sql(
         `INSERT INTO gerente_contacto (usuario_id,pm_banco,pm_telefono,pm_documento) VALUES ('${gerente.usuario.id}','0102','04140000000','V-00000000') ON CONFLICT(usuario_id) DO UPDATE SET pm_banco='0102',pm_telefono='04140000000',pm_documento='V-00000000'`,
       );
-      await pr.getByTestId('comprar-saldo').click();
-      await pr.getByTestId('comprar-saldo').click();
+      await pr.getByTestId('recarga-pm-revisar').click();
       await expect(pr.getByTestId('recarga-pm-receptor')).toContainText('04140000000');
       const saldo = async () =>
         (

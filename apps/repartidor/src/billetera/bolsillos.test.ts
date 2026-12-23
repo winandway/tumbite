@@ -16,7 +16,7 @@ it('ganancias y retiros son verdes y los negativos no', () => {
   expect(retiro.includes('texto={t.retirar} exito')).toBe(true);
 });
 it('ofrece compra y alternativa sin pago móvil', () => {
-  expect(inicio.includes('testID="comprar-saldo"')).toBe(true);
+  expect(inicio.includes('id="comprar-saldo"')).toBe(true);
   expect(pago.includes('recarga-pm-reintentar')).toBe(true);
   expect(pago.includes('en persona')).toBe(true);
 });

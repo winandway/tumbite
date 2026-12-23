@@ -323,6 +323,15 @@ describe('C-AGENTE-DIVOOX: el agente vende saldo', () => {
     expect(await saldoLibro(m.DB, c.id, 'prepago', 'VE', 'USD')).toBe(1_000);
     // El conductor ve la recarga en su saldo para comisiones (tipo «agente», con el nombre del agente).
     const mio = await m.e.m.llamar('GET', '/datos/repartidor/saldo-prepago', undefined, c.token);
+    const detalle = await m.e.m.llamar(
+      'GET',
+      '/datos/repartidor/saldo-prepago?actividad=1',
+      undefined,
+      c.token,
+    );
+    expect(detalle.datos.actividad).toEqual([
+      { id: expect.any(String), tipo: 'recarga_agente', monto: 1000, creadoEn: expect.any(String) },
+    ]);
     expect(mio.datos.cargas[0]).toMatchObject({
       tipo: 'agente',
       monto: 1_000,

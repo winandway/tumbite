@@ -362,6 +362,7 @@ internacional.get('/repartidor/saldo-prepago', async (c) => {
     porCobrar,
     enRevision,
     saldoDivoox,
+    actividad,
   ] = await Promise.all([
     leerConfigPais(lote, pais),
     lote
@@ -384,6 +385,24 @@ internacional.get('/repartidor/saldo-prepago', async (c) => {
     porCobrarRegalos(lote, u.id),
     regalosEnRevision(lote, u.id),
     saldoEnRevisionDeConductor(lote, u.id),
+    // Solo movimientos del disponible. El cobro de una reserva no es un segundo débito.
+    pais === 'VE' && c.req.query('actividad') === '1'
+      ? lote
+          .prepare(
+            `SELECT p.id, p.monto, p.creado_en AS creadoEn,
+          COALESCE(c.concepto, p.concepto) AS tipo
+          FROM libro p LEFT JOIN libro c
+            ON c.referencia = substr(p.referencia,1,length(p.referencia)-8) || ':cobrada:reservado'
+            AND p.referencia GLOB 'reserva_viaje:*:prepago'
+            AND c.cuenta_id=p.cuenta_id AND c.pais=p.pais AND c.moneda=p.moneda
+            AND c.bolsillo='reservado' AND c.monto=p.monto
+            AND c.concepto IN ('comision_viaje','tarifa_servicio_viaje')
+          WHERE p.cuenta_id=? AND p.bolsillo='prepago' AND p.pais=? AND p.moneda=? AND p.monto<>0
+          ORDER BY p.creado_en DESC, p.rowid DESC LIMIT 100`,
+          )
+          .bind(u.id, pais, moneda)
+          .all()
+      : undefined,
   ]);
   // C-SALDO-CARRERAS: «te alcanza para unas N carreras» (saldo ÷ comisión de un viaje típico).
   const [comisionTipica, comisionTipicaComida] = await Promise.all([
@@ -438,6 +457,7 @@ internacional.get('/repartidor/saldo-prepago', async (c) => {
     // C-SALDO-CONDUCTOR: las cargas del equipo y los regalos de saldo; y lo que Divoox le debe por
     // los regalos de sus pasajeros (en ganancias), que puede pasar a su saldo con un toque.
     cargas,
+    ...(actividad ? { actividad: actividad.results } : {}),
     regalosPorCobrar: porCobrar?.monto ?? 0,
     // C-REGALO-VIAJE-REAL: lo que Divoox todavía está revisando (no se puede cobrar ni pasar al saldo).
     regalosEnRevision: enRevision,

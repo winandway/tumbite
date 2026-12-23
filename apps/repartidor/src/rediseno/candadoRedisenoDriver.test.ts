@@ -100,8 +100,14 @@ describe('C-REDISENO-DRIVER: las pantallas clave usan las piezas nuevas', () => 
     expect(leer('Inicio.tsx')).toContain('<CuentaDriver');
   });
 
-  it('ganancias con «Ganancias | Billetera» y seguridad con «Desliza para emergencias»', () => {
-    expect(leer('Inicio.tsx')).toContain('<SegmentadoDriver');
+  it('billetera con acceso al informe y seguridad con «Desliza para emergencias»', () => {
+    for (const parte of [
+      '<CabeceraBilletera',
+      'bolsillo-viajes',
+      'bolsillo-ganancias',
+      'segmento-ganancias',
+    ])
+      expect(leer('Inicio.tsx')).toContain(parte);
     const s = leer('grandes', 'Seguridad.tsx');
     expect(s).toMatch(/<Deslizador[\s\S]{0,120}testID="seguridad-emergencia"/);
     expect(s).toContain("deslizarEmergencia: 'Desliza para emergencias'");

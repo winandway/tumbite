@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useState } from 'react';
+import { Accion } from '../billetera/Portada';
+import { type ReactNode, useCallback, useEffect, useState } from 'react';
 import { Image, Pressable, View } from 'react-native';
 import {
   type Api,
@@ -159,6 +160,8 @@ export function RetiroPagoMovil({
   alCambiar,
   alPreferirOficina,
   enRojo,
+  pareja,
+  revision,
 }: {
   api: Api;
   idioma: Idioma;
@@ -172,8 +175,11 @@ export function RetiroPagoMovil({
   alPreferirOficina?: () => void;
   /** C-AJUSTE-CON-NOMBRE: el saldo está en negativo (no se le dice «necesitas al menos…»). */
   enRojo?: boolean;
+  revision?: number;
+  pareja?: (boton: ReactNode) => ReactNode;
 }) {
   const t = enIdioma(T, idioma);
+  const [explicar, verMotivo] = useState(false);
   const [intento, reintentar] = useState(0);
   const [falloLectura, setFalloLectura] = useState(false);
   const [e, setE] = useState<EstadoRetiroPagoMovil | null>(null);
@@ -210,7 +216,7 @@ export function RetiroPagoMovil({
     return () => {
       vivo = false;
     };
-  }, [leer, intento]);
+  }, [leer, intento, revision]);
   if (falloLectura)
     return (
       <View>
@@ -314,6 +320,21 @@ export function RetiroPagoMovil({
           {aviso}
         </Text>
       ) : null}
+      {pareja?.(
+        <Accion
+          id="retiro-pm-abrir"
+          texto={idioma === 'en' ? 'Withdraw' : 'Retirar'}
+          icono="push-outline"
+          tono="verde"
+          accion={() => {
+            if (e.pendiente || !e.disponible || e.maximo < e.minimo || enRojo) {
+              verMotivo(true);
+              return;
+            }
+            abrir();
+          }}
+        />,
+      )}
       {e.pendiente ? (
         <View style={tarjeta} testID="retiro-pm-pendiente">
           <Text style={{ fontWeight: '800', color: C.secundario }}>{t.esperando}</Text>
@@ -330,11 +351,15 @@ export function RetiroPagoMovil({
           </Text>
         </View>
       ) : !e.disponible ? (
-        <Text style={{ color: '#666B73' }}>{t.sinGerente}</Text>
+        <Text accessibilityRole="alert" style={{ color: explicar ? '#191919' : '#666B73' }}>
+          {t.sinGerente}
+        </Text>
       ) : e.maximo < e.minimo ? (
         // C-AJUSTE-CON-NOMBRE: con saldo negativo la tarjeta de arriba ya lo explica.
-        enRojo ? null : (
-          <Text style={{ color: '#666B73' }}>{t.pocas(dinero(e.minimo))}</Text>
+        (enRojo || pareja) && !explicar ? null : (
+          <Text accessibilityRole="alert" style={{ color: '#666B73' }}>
+            {t.pocas(dinero(e.minimo))}
+          </Text>
         )
       ) : abierto ? (
         <View style={tarjeta} testID="retiro-pm-formulario">
@@ -451,8 +476,10 @@ export function RetiroPagoMovil({
         </View>
       ) : (
         <>
-          <Boton texto={t.retirar} exito alTocar={abrir} testID="retiro-pm-abrir" />
-          {oficina}
+          {!pareja ? (
+            <Boton texto={t.retirar} exito alTocar={abrir} testID="retiro-pm-abrir" />
+          ) : null}
+          {!pareja ? oficina : null}
         </>
       )}
       {error ? (

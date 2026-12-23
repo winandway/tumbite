@@ -42,6 +42,7 @@ type Datos = {
   saldo: number;
   movimientos: Mov[];
   cuentaConectada: boolean;
+  retiroPorGerente?: boolean;
   pagosActivos: boolean;
   retirosActivos?: boolean;
   retirosEnProceso?: { id: string; monto: number; estado: string; fecha: string }[];
@@ -219,6 +220,12 @@ export function Billetera({ usuario, idioma }: { usuario: Usuario; idioma: Idiom
   }, []);
 
   // C-ALTA-COBROS-DENTRO: el alta se abre aquí mismo con el componente de Stripe.
+  const [bancoDriver] = useState(
+    () =>
+      usuario.rol === 'repartidor' &&
+      new URLSearchParams(window.location.search).get('banco') === '1',
+  );
+  const [finAlta, finalizar] = useState(false);
   const [dandoDeAlta, setDandoDeAlta] = useState(false);
 
   async function retirar(e: React.FormEvent) {
@@ -243,6 +250,41 @@ export function Billetera({ usuario, idioma }: { usuario: Usuario; idioma: Idiom
   }
 
   if (!d) return error ? <p className="error-general">{error}</p> : null;
+  if (bancoDriver && d.retiroPorGerente === false) {
+    const en = idioma === 'en';
+    return (
+      <section data-testid="banco-driver">
+        <h1>{en ? 'Bank account' : 'Cuenta bancaria'}</h1>
+        {error ? <p role="alert">{error}</p> : null}
+        {d.pagosActivos ? (
+          <p>
+            {en
+              ? 'Your account is connected. Return to Driver and refresh your bank status.'
+              : 'Tu cuenta está conectada. Vuelve a Driver y actualiza el estado del banco.'}
+          </p>
+        ) : finAlta ? (
+          <>
+            <p>
+              {en
+                ? 'Stripe has not confirmed payouts yet. Return to Driver to check the status.'
+                : 'Stripe todavía no ha confirmado los pagos. Vuelve a Driver para consultar el estado.'}
+            </p>
+            <button type="button" className="boton" onClick={() => finalizar(false)}>
+              {t.continuar}
+            </button>
+          </>
+        ) : (
+          <AltaCobros
+            idioma={idioma}
+            alTerminar={() => {
+              finalizar(true);
+              void cargar();
+            }}
+          />
+        )}
+      </section>
+    );
+  }
   return (
     <section>
       <h1>{t.titulo}</h1>
@@ -302,7 +344,13 @@ export function Billetera({ usuario, idioma }: { usuario: Usuario; idioma: Idiom
           </ul>
         </div>
       ) : null}
-      {d.pagosActivos && d.retirosActivos === false ? (
+      {usuario.rol === 'repartidor' && d.retiroPorGerente !== false ? (
+        <p className="tarjeta-form" data-testid="retiro-local">
+          {idioma === 'en'
+            ? 'Open Wallet in Divoox Driver to see the payout method for your area.'
+            : 'Abre Billetera en Divoox Driver para consultar el método de retiro de tu zona.'}
+        </p>
+      ) : d.pagosActivos && d.retirosActivos === false ? (
         <p className="tarjeta-form">{t.pausa}</p>
       ) : !d.pagosActivos ? (
         <div className="tarjeta-form">

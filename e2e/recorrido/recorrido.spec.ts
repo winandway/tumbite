@@ -1806,9 +1806,7 @@ for (const idioma of ['en', 'es'] as const) {
     expect(beneficios.url(), 'Driver abre «Beneficios» de Divoox, no la página de Stripe').toMatch(
       /\/panel\/earnings|\/cuentas\/puente/,
     );
-    await beneficios
-      .getByRole('button', { name: /Connect my bank account|Conectar mi cuenta bancaria/ })
-      .click();
+    // El único toque en Driver inicia el alta del banco.
     await expect
       .poll(
         () =>
@@ -1850,6 +1848,7 @@ for (const idioma of ['en', 'es'] as const) {
       await rep.goto('/driver/');
       await rep.getByText(L.verBilletera).filter({ visible: true }).click();
       await rep.getByText(L.retirar).filter({ visible: true }).click();
+      await rep.getByText(/^(Confirm withdrawal|Confirmar retiro)$/).click();
       await expect(rep.getByText(L.retiroEnCamino).filter({ visible: true })).toBeVisible();
       await foto(rep, 'repartidor-retiro');
       // Calificaciones visibles y la campana real (como los grandes, 18 oct).
