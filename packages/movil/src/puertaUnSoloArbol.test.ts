@@ -172,6 +172,35 @@ describe('C-FRANJA-SIN-RED-VUELVE · un solo árbol', () => {
     );
   });
 
+  it('T2 · con señal mala (el servidor no contesta), la app se ve a los 4 s; la puerta se aplica al llegar, sin taparla', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    try {
+      let contestar: (v: unknown) => void = () => {};
+      pedir.mockImplementation(() => new Promise((ok) => (contestar = ok)));
+      render(createElement(PuertaTelefono, null, createElement(Hija)));
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(3_900);
+      });
+      expect(screen.queryByText('cuenta 0')).toBeNull();
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(200);
+      });
+      // A los 4 s la app ya se ve, sin la franja de «sin conexión» (no se sabe que falte la red).
+      expect(screen.getByText('cuenta 0')).toBeTruthy();
+      expect(screen.queryByTestId('franja-sin-red')).toBeNull();
+      // Llega tarde la respuesta y pide confirmar el celular: no desmonta ni tapa; lo pide la franja.
+      await act(async () => {
+        contestar({ puerta: { obligatorio: true, motivo: 'registro', ultimos: '12' } });
+        await vi.advanceTimersByTimeAsync(10);
+      });
+      expect(screen.getByText('cuenta 0')).toBeTruthy();
+      expect(screen.getByTestId('franja-celular')).toBeTruthy();
+      expect(montajes).toBe(1);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it('T1 · la app va en su propio proveedor de bordes, siempre: el SafeAreaView nativo no suma el hueco bajo la franja', async () => {
     const { readFileSync } = await import('node:fs');
     const { join } = await import('node:path');

@@ -178,6 +178,10 @@ export function PuertaTelefono({
   const [montada, setMontada] = useState(estado === 'dentro');
   if (!montada && (estado === 'dentro' || estado === 'sinRed')) setMontada(true);
   const montadaRef = useRef(montada);
+  const estadoRef = useRef(estado);
+  useEffect(() => {
+    estadoRef.current = estado;
+  }, [estado]);
   useEffect(() => {
     montadaRef.current = montada;
   }, [montada]);
@@ -224,6 +228,18 @@ export function PuertaTelefono({
     const t = setTimeout(() => void mirar(), 0);
     return () => clearTimeout(t);
   }, [mirar]);
+
+  // T2 (23 dic 2026, Gerencia): con señal mala el servidor no contesta ni falla (la lectura espera hasta
+  // 15 s y se repite otros 30): la ruedita tapaba la app casi un minuto. Con la sesión guardada la app
+  // se ve a los 4 s igual; si la puerta llega después, se pide con la franja y bloquea la próxima vez
+  // (lo mismo que al volver la red), sin cortar lo que el conductor tenga abierto.
+  useEffect(() => {
+    if (montada) return;
+    const t = setTimeout(() => {
+      setMontada((m) => m || estadoRef.current === 'mirando');
+    }, ESPERA_MAXIMA_PRECARGA_MS);
+    return () => clearTimeout(t);
+  }, [montada]);
 
   // C-FRANJA-SIN-RED-VUELVE (23 dic 2026): con la franja «No pudimos conectarnos» a la vista se vuelve a
   // mirar sola (espera creciente; pregunta ya al volver la red o la app). Al lograrlo, la franja se va.
