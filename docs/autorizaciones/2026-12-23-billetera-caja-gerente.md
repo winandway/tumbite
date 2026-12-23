@@ -25,7 +25,7 @@ Se revierte el commit b8747dbc1a y se publica por el tren. Tarda minutos y no de
 
 ## Respuesta del dueño
 
-Contesta:
-Qué gana:
-Qué puede romper:
-¿Puede esperar a la 1.0?:
+Contesta: revisor-calidad
+Qué gana: «En mano» deja de bajar dos veces con cada pago hecho en bolívares, así que el equipo y el Gerente vuelven a ver en dólares lo que de verdad queda, y la alerta mira la caja con la que se paga.
+Qué puede romper: Solo lo que se lee en la caja del Gerente, su descarga y la alerta del equipo, donde un error mostraría un número equivocado o callaría un aviso, sin mover dinero, y la descarga trae ahora dos líneas de pagos donde antes traía una.
+¿Puede esperar a la 1.0?: No, porque con ese número se le piden cuentas al Gerente sobre dinero de Divoox y cada pago en bolívares lo aleja más de la verdad.
