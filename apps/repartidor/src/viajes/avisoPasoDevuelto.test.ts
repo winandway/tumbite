@@ -9,11 +9,13 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 type Boton = { onPress: () => void };
 type Opciones = { cancelable: boolean; onDismiss: () => void };
 const h = vi.hoisted(() => ({
+  sistema: { OS: 'android' },
   alert: vi.fn(),
   alVolver: null as null | ((e: string) => void),
 }));
 vi.mock('react-native', () => ({
   Alert: { alert: h.alert },
+  Platform: h.sistema,
   AppState: {
     addEventListener: (_e: string, f: (e: string) => void) => {
       h.alVolver = f;
@@ -38,6 +40,7 @@ const puesto = (n = h.alert.mock.calls.length - 1) => {
 beforeEach(() => {
   vi.useFakeTimers();
   h.alert.mockClear();
+  h.sistema.OS = 'android';
 });
 afterEach(() => {
   cleanup();
@@ -65,6 +68,14 @@ describe('C-RECHAZO-NO-SE-PIERDE: el aviso en pantalla', () => {
     act(() => puesto(0).opciones.onDismiss());
     act(() => void vi.advanceTimersByTime(REPETIR_AVISO_MS * 3));
     expect(h.alert).toHaveBeenCalledTimes(2);
+  });
+
+  it('en iPhone el sistema no cierra los avisos: volver a la app no apila copias', () => {
+    h.sistema.OS = 'ios';
+    renderHook(() => useAvisoPasoDevuelto(uno, () => undefined, 'es'));
+    act(() => h.alVolver?.('active'));
+    act(() => h.alVolver?.('active'));
+    expect(h.alert).toHaveBeenCalledTimes(1);
   });
 
   it('leído el primero sale el siguiente, y sin avisos no se repite nada', () => {

@@ -351,10 +351,16 @@ const CAMARA = {
 function confirmar(texto: string): Promise<boolean> {
   if (Platform.OS === 'web') return Promise.resolve(window.confirm(texto));
   return new Promise((resolver) =>
-    Alert.alert('Divoox', texto, [
-      { text: 'No', style: 'cancel', onPress: () => resolver(false) },
-      { text: 'OK', onPress: () => resolver(true) },
-    ]),
+    Alert.alert(
+      'Divoox',
+      texto,
+      [
+        { text: 'No', style: 'cancel', onPress: () => resolver(false) },
+        { text: 'OK', onPress: () => resolver(true) },
+      ],
+      // C-PASO-GUARDADO-ANTES: en Android otro aviso puede cerrar este sin respuesta: es «no».
+      { onDismiss: () => resolver(false) },
+    ),
   );
 }
 

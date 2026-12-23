@@ -13,6 +13,8 @@
   - `cierreTrasRechazo` (`viajes/cierreViaje.ts`) suelta el «Viaje terminado» de ESE viaje si se pintó sin conexión.
   - Un rechazo directo con la pantalla del viaje ya cerrada va al mismo aviso (`rechazadoSinPantalla`, `ViajeActivo.tsx`).
   - Cada paso y cada aviso lleva su `cuenta`: solo se manda y se dice lo de la sesión abierta. Lo de la otra cuenta espera guardado. Lo guardado antes de este cambio no lleva cuenta y sale como siempre.
+  - El mismo paso rechazado otra vez reemplaza su aviso y vuelve a soltar el cierre. La repetición es solo de Android; en iPhone apilaría copias.
+  - Los cuadros de sí o no (inicio, ubicación, Seguridad, Turnos, recarga y fotos de la puerta) responden «no» si otro aviso los cierra: antes la acción quedaba esperando para siempre.
 - **Cómo comprobar (vista en ROJO antes del arreglo):** `apps/repartidor/src/viajes/rechazoNoSePierde.test.ts`, `avisoPasoDevuelto.test.ts`, `cierreViaje.test.ts`, `llegadaNoQuedaOcupada.test.ts` y `packages/compartido/src/viajeSinSenal.test.ts` con `-t C-RECHAZO-NO-SE-PIERDE`. Falta verlo en un teléfono con la app detrás.
 - **Qué NO tocar:**
   - No sacar el paso de la fila antes de anotar su rechazo.

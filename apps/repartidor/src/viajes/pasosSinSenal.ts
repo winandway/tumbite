@@ -230,10 +230,11 @@ async function cambiarDevueltos(f: (lista: PasoDevuelto[]) => PasoDevuelto[]) {
 /** Anota lo que el servidor no aceptó (uno por viaje y paso) y se lo dice al inicio, si está abierto. */
 export const anotarDevueltos = (nuevos: readonly PasoDevuelto[]) =>
   cambiarDevueltos((lista) => [
-    ...lista,
-    ...nuevos
-      .filter((d) => !lista.some((q) => q.operacionId === d.operacionId && q.paso === d.paso))
-      .map((d) => ({ ...d, ...(cuenta ? { cuenta } : {}) })),
+    // El mismo paso rechazado otra vez toma el lugar del anterior: es un aviso nuevo.
+    ...lista.filter(
+      (q) => !nuevos.some((d) => d.operacionId === q.operacionId && d.paso === q.paso),
+    ),
+    ...nuevos.map((d) => ({ ...d, ...(cuenta ? { cuenta } : {}) })),
   ]);
 
 /** El conductor ya lo leyó. */

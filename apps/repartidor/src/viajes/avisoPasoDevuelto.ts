@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Alert, AppState } from 'react-native';
+import { Alert, AppState, Platform } from 'react-native';
 import { type PasoDevuelto, textosSinSenal } from '@tumbite/compartido';
 
 /** Si otro aviso del sistema lo tapó, vuelve a salir pasado este tiempo (o al volver a la app). */
@@ -37,7 +37,8 @@ export function useAvisoPasoDevuelto(
   }, [devuelto, vez, alLeer, idioma]);
   useEffect(() => {
     const sub = AppState.addEventListener('change', (e) => {
-      if (e === 'active' && dicho.current) setVez((n) => n + 1);
+      // Solo Android cierra o se come un aviso; en iPhone repetirlo apilaría copias.
+      if (Platform.OS === 'android' && e === 'active' && dicho.current) setVez((n) => n + 1);
     });
     return () => {
       sub.remove();

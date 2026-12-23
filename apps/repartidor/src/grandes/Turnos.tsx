@@ -78,10 +78,18 @@ const DURACIONES = [1, 2, 3, 4, 6, 8];
 function confirmar(mensaje: string, si: string, no: string): Promise<boolean> {
   if (Platform.OS === 'web') return Promise.resolve(window.confirm(mensaje));
   return new Promise((r) =>
-    Alert.alert('', mensaje, [
-      { text: no, style: 'cancel', onPress: () => r(false) },
-      { text: si, style: 'destructive', onPress: () => r(true) },
-    ]),
+    Alert.alert(
+      '',
+      mensaje,
+      [
+        { text: no, style: 'cancel', onPress: () => r(false) },
+        { text: si, style: 'destructive', onPress: () => r(true) },
+      ],
+      {
+        // C-PASO-GUARDADO-ANTES: en Android otro aviso puede cerrar este sin respuesta: es «no».
+        onDismiss: () => r(false),
+      },
+    ),
   );
 }
 

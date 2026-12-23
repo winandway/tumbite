@@ -288,10 +288,16 @@ function fallo(cuerpo: ReturnType<typeof cuerpoUbicacion>, yaEnCola = false) {
 /** Como Dasher: antes del cuadro del sistema, una explicación de para qué se usa la ubicación. */
 function explicar(t: { titulo: string; cuerpo: string; seguir: string; ahoraNo: string }) {
   return new Promise<boolean>((ok) =>
-    Alert.alert(t.titulo, t.cuerpo, [
-      { text: t.ahoraNo, style: 'cancel', onPress: () => ok(false) },
-      { text: t.seguir, onPress: () => ok(true) },
-    ]),
+    Alert.alert(
+      t.titulo,
+      t.cuerpo,
+      [
+        { text: t.ahoraNo, style: 'cancel', onPress: () => ok(false) },
+        { text: t.seguir, onPress: () => ok(true) },
+      ],
+      // C-PASO-GUARDADO-ANTES: en Android otro aviso puede cerrar este sin respuesta: es «no».
+      { onDismiss: () => ok(false) },
+    ),
   );
 }
 

@@ -100,8 +100,12 @@ describe('C-RECHAZO-NO-SE-PIERDE', () => {
   it('el mismo rechazo no se anota dos veces', async () => {
     const d = { paso: 'terminar' as const, operacionId: 'op-1', mensaje: 'No' };
     await m.anotarDevueltos([d]);
-    await m.anotarDevueltos([{ ...d }]);
-    expect(await m.leerDevueltos()).toHaveLength(1);
+    const [viejo] = await m.leerDevueltos();
+    await m.anotarDevueltos([{ ...d, mensaje: 'Otra vez no' }]);
+    // El segundo rechazo toma el lugar del primero: es otro objeto y el inicio suelta el cierre otra vez.
+    const lista = await m.leerDevueltos();
+    expect(lista.map((q) => q.mensaje)).toEqual(['Otra vez no']);
+    expect(lista[0]).not.toBe(viejo);
   });
 
   it('dos rechazos anotados en el mismo instante quedan los dos', async () => {
