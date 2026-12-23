@@ -84,7 +84,8 @@ export function entornoLocal(base = process.env) {
     // C-META-MEDICION: el token de cliente del SDK de Meta (Divoox y Driver). Opcional: sin él la app
     // compila igual, pero no mide los anuncios (plugins/meta-sdk-android.js lo avisa).
     ...tokenClienteMeta(base),
-    JAVA_HOME: base.JAVA_HOME ?? javaDeEstaMac(),
+    // Sin Java no se frena aquí: esto también prepara las compilaciones de iPhone, que no lo usan.
+    ...(base.JAVA_HOME || !buscarJava() ? {} : { JAVA_HOME: buscarJava() }),
     ANDROID_HOME: base.ANDROID_HOME ?? join(homedir(), 'Library', 'Android', 'sdk'),
     EXPO_NO_CAPABILITY_SYNC: '1',
   };
@@ -97,8 +98,9 @@ const LUGARES_JAVA = [
   join(homedir(), 'Library/Java/JavaVirtualMachines/temurin-17.jdk/Contents/Home'),
   '/Library/Java/JavaVirtualMachines/temurin-17.jdk/Contents/Home',
 ];
+const buscarJava = (existe = existsSync, lugares = LUGARES_JAVA) => lugares.find((p) => existe(p));
 export function javaDeEstaMac(existe = existsSync, lugares = LUGARES_JAVA) {
-  const java = lugares.find((p) => existe(p));
+  const java = buscarJava(existe, lugares);
   if (!java) throw new Error('No está Java 17 en esta computadora: sin él no se compila Android.');
   return java;
 }

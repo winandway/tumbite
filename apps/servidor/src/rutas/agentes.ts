@@ -1,3 +1,4 @@
+import { flotaZona } from '../flotaZona';
 import { contarEquipo } from '../equipoLider';
 import { delVehiculo, registrarContacto, seguimientoZona } from '../seguimientoZona';
 import { buscarZona, casoZona, personaZona } from '../fichaZona';
@@ -891,6 +892,7 @@ agentes.get('/agent/team', async (c) => {
     equipo: equipo
       ? {
           codigo: equipo.codigo,
+          flota: await flotaZona(db, a.zona_id, a.operador?.vehiculo),
           contadores: equipo.contadores,
           personas: equipo.personas.map(
             ({
@@ -983,6 +985,33 @@ agentes.post('/agent/team/stuck/:id/close-trip', limiteIntentos(20, 60_000), asy
  * C-AVISOS-ZONA-LOCALES: lo que la zona necesita y le toca resolver a quien está en el panel (tarea al
  * Gerente de Operaciones; reporte al Gerente de Zona). Solo SU zona, solo lee.
  */
+agentes.post('/agent/zone-tasks/follow-up', limiteIntentos(60, 60000), async (c) => {
+  const a = await exigirAgente(c);
+  const db = base(c);
+  const d = await leerCuerpo(
+    c,
+    z.object({
+      id: z.string().min(1).max(80),
+      dias: z.union([z.literal(0), z.literal(1), z.literal(3), z.literal(7)]),
+      motivo: z.enum(['sin_respuesta', 'contactado', 'desiste', 'otro']),
+    }),
+  );
+  const { tareasDeZona } = await import('../avisosZona');
+  const estado = await tareasDeZona(db, a);
+  const pendiente = estado.tareas
+    .find((x) => x.tipo === 'verificacion_por_completar')
+    ?.conductores?.find((x) => x.id === d.id);
+  if (!pendiente) throw new ErrorDatos('La tarea ya no está disponible.', undefined, 403);
+  const detalle = JSON.stringify({
+    autor: a.operador?.id ?? a.id,
+    dias: d.dias,
+    motivo: d.motivo,
+    que: pendiente.que,
+  });
+  await anotarAccion(db, a.id, 'registro:' + a.zona_id, d.id, detalle, ipDe(c));
+  return c.json(await tareasDeZona(db, a));
+});
+
 agentes.get('/agent/zone-tasks', async (c) => {
   const a = await exigirAgente(c);
   const { tareasDeZona } = await import('../avisosZona');

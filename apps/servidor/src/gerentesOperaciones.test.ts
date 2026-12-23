@@ -407,6 +407,12 @@ describe('C-GERENTE-OPERACIONES: ninguna ruta del Gerente le muestra su dinero',
     expect((await revisar('PUT', '/agent/language', 'language', { idioma: 'en' })).estado).toBe(
       200,
     );
+    const gestion = await revisar('POST', '/agent/zone-tasks/follow-up', 'zone-tasks/follow-up', {
+      id: 'fuera-de-zona',
+      dias: 3,
+      motivo: 'sin_respuesta',
+    });
+    expect(gestion.estado).toBe(403);
     expect((await revisar('POST', '/agent/logout', 'logout')).estado).toBe(200);
     // La entrada (antes de tener sesión) no trae nada del Gerente.
     for (const [patron, cuerpo] of [

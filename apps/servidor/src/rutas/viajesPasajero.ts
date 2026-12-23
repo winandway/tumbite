@@ -123,7 +123,7 @@ import { tasaDeOperacion, tasaParaFijar } from './tasasReferencia';
 import { ErrorDatos, leerCuerpo } from '../validar';
 import { esquemaParaOtro, llevaEfectivo, primerNombre, revisarParaOtro } from '../viajeTercero';
 import { abrirCobroViaje, propinaViaje, soltarCobroViaje } from '../viajesCobro';
-import { noAbordoDelViaje, pinParaViajeNuevo } from './viajeSinPin';
+import { noAbordoDelViaje } from './viajeSinPin';
 import { ESTADOS_ACTIVOS, crearViajeDeCotizacion, pinNuevo, programarViaje } from '../viajeCrear';
 import { revisarDesvio } from './seguridadViaje';
 import { enviarSms } from '../sms';
@@ -1616,14 +1616,6 @@ viajesPasajero.post('/viajes', async (c) => {
     pagoMovilParte,
     paraOtro: tercero,
   });
-  // C-VIAJE-SIN-PIN (21 dic 2026, orden de Richard): el código para empezar es una opción del
-  // cliente en su perfil (todas sus carreras o solo de noche); apagado de fábrica. Se decide al pedir.
-  // C-ENVIOS: un envío no lleva código al recoger (lleva foto); el PIN es de quien recibe.
-  // C-VIAJE-TERCERO: el viaje para otra persona SIEMPRE lo lleva (que no se lleven a quien no es).
-  // El regalo y el Saldo Divoox ya no lo obligan: los cuida el viaje real (C-REGALO-VIAJE-REAL) y el
-  // aviso «No estoy en el vehículo».
-  if (creado && (esEnvio || (!tercero && !(await pinParaViajeNuevo(db, u.id, cot.zona_id)))))
-    await db.prepare('UPDATE viajes SET pin_requerido = 0 WHERE operacion_id = ?').bind(op).run();
   // C-ESPERA-PUNTOS-PROMO: el viaje guarda la regla de su ciudad con que nació (un cambio de la
   // promoción vale solo para las esperas nuevas).
   if (creado && !esEnvio) await fijarReglaDelViaje(db, op, cot.zona_id);

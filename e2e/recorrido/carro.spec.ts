@@ -216,26 +216,7 @@ for (const idioma of ['es', 'en'] as const)
       .toBe(1);
     await foto(pp, 'pasajero-no-estoy-en-el-vehiculo-enviado');
 
-    // Su perfil: «Código de viaje», apagado; al encenderlo advierte y luego deja elegir cuándo.
     await pp.goto('/app/account');
-    const codigoViaje = pp.getByTestId('codigo-de-viaje');
-    await expect(codigoViaje).toBeVisible({ timeout: 45_000 });
-    await codigoViaje.scrollIntoViewIfNeeded();
-    await expect(pp.getByTestId('codigo-de-viaje-siempre')).toHaveCount(0);
-    await foto(pp, 'pasajero-codigo-de-viaje-apagado');
-    await pp.getByTestId('codigo-de-viaje-interruptor').click();
-    await expect(pp.getByTestId('codigo-de-viaje-siempre')).toBeVisible({ timeout: 30_000 });
-    await expect
-      .poll(
-        () =>
-          sql(`SELECT modo FROM codigo_viaje_cliente WHERE usuario_id = '${cli.usuario.id}'`)[0]
-            ?.modo,
-        {
-          timeout: 30_000,
-        },
-      )
-      .toBe('siempre');
-    await codigoViaje.scrollIntoViewIfNeeded();
-    await foto(pp, 'pasajero-codigo-de-viaje-encendido');
+    await expect(pp.getByTestId('codigo-de-viaje')).toHaveCount(0);
     await ctxP.close();
   });
