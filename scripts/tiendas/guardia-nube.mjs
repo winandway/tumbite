@@ -84,10 +84,23 @@ export function entornoLocal(base = process.env) {
     // C-META-MEDICION: el token de cliente del SDK de Meta (Divoox y Driver). Opcional: sin él la app
     // compila igual, pero no mide los anuncios (plugins/meta-sdk-android.js lo avisa).
     ...tokenClienteMeta(base),
-    JAVA_HOME: base.JAVA_HOME ?? '/opt/homebrew/opt/openjdk@17/libexec/openjdk.jdk/Contents/Home',
+    JAVA_HOME: base.JAVA_HOME ?? javaDeEstaMac(),
     ANDROID_HOME: base.ANDROID_HOME ?? join(homedir(), 'Library', 'Android', 'sdk'),
     EXPO_NO_CAPABILITY_SYNC: '1',
   };
+}
+
+/** Dónde queda Java 17 en cada Mac: Homebrew con chip Apple, Homebrew con Intel y el instalador Temurin. */
+const LUGARES_JAVA = [
+  '/opt/homebrew/opt/openjdk@17/libexec/openjdk.jdk/Contents/Home',
+  '/usr/local/opt/openjdk@17/libexec/openjdk.jdk/Contents/Home',
+  join(homedir(), 'Library/Java/JavaVirtualMachines/temurin-17.jdk/Contents/Home'),
+  '/Library/Java/JavaVirtualMachines/temurin-17.jdk/Contents/Home',
+];
+export function javaDeEstaMac(existe = existsSync, lugares = LUGARES_JAVA) {
+  const java = lugares.find((p) => existe(p));
+  if (!java) throw new Error('No está Java 17 en esta computadora: sin él no se compila Android.');
+  return java;
 }
 
 /** ~/.config/divoox/meta-client-token (Panel de apps de Meta → Configuración → Avanzada). */
