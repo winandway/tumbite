@@ -893,7 +893,14 @@ export function ViajeActivo({
       } catch (x) {
         if (sinSenal && esPasoGuardable(nombrePaso) && x instanceof ErrorApi && x.sinConexion)
           await seguirSinRespuesta();
-        else rechazado(x);
+        else {
+          // El servidor contestó (ocupado, un fallo suyo, la sesión): se le dice y él lo repite. Si el
+          // paso se quedara en la fila, los siguientes del viaje esperarían detrás.
+          await quitarPaso(llave).catch((y: unknown) =>
+            console.warn('sin señal: el paso contestado sigue en la fila', y),
+          );
+          rechazado(x);
+        }
       } finally {
         if (ultimoPaso.current === llave) setEnviando(false);
       }

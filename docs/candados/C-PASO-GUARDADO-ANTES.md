@@ -26,8 +26,10 @@
   - `apps/servidor/src/rutas/viajeSinSenal.test.ts -t C-PASO-GUARDADO-ANTES`: el mismo paso con la misma clave no se aplica dos veces; la espera corre desde que deslizó (la de la parada, vista en ROJO; las demás ya se cumplían).
   - `packages/compartido/src/api.test.ts -t C-PASO-GUARDADO-ANTES`: una red que ignora el corte.
 - **Qué NO tocar:**
+  - Un paso que el servidor contestó con error sale de la fila (ocupado, fallo suyo o sesión): si se queda, tranca a los siguientes.
   - Ninguna espera de parada cobrada sin una ubicación que la pruebe.
   - No volver a guardar solo cuando falla la red, ni poner el guardado detrás del envío.
   - Ningún `fetch` ni lectura de esta cadena sin tope.
   - No mandar un paso nuevo por delante de uno guardado del mismo viaje.
+- **Límite conocido:** si el teléfono no puede copiar la fila (memoria llena), el paso sale igual mientras la app siga abierta; cerrada a la fuerza, se pierde.
 - **Límite conocido:** el servidor reconoce la hora guardada desde 60 s de demora (`DEMORA_SIN_SENAL_S`, regla contra el fraude). Un paso que llega antes toma la hora de llegada: como mucho 59 s menos de espera.

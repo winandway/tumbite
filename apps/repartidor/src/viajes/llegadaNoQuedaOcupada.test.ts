@@ -312,6 +312,40 @@ describe('C-PASO-GUARDADO-ANTES: el deslizador nunca se queda «ocupado»', () =
     expect(p.r.container.textContent).toContain('Ese viaje ya no es tuyo.');
   });
 
+  it('el servidor contesta «ocupado» a un paso: se dice, y ese paso no tranca a los que siguen', async () => {
+    const { ErrorApi } = await import('@tumbite/compartido');
+    const original = h.ultima;
+    // Lejos de la parada: la pantalla lo deja sin revisar.
+    h.ultima = () =>
+      Promise.resolve({
+        coords: { latitude: 25.7, longitude: -80.3, accuracy: 10 },
+        timestamp: Date.now(),
+      });
+    try {
+      const pedir = vi.fn<(...a: unknown[]) => Promise<unknown>>(async () => ({ ok: true }));
+      pedir.mockImplementationOnce(() =>
+        Promise.reject(new ErrorApi('Hay mucho movimiento.', 503)),
+      );
+      const p = await montar(
+        {
+          estado: 'en_curso',
+          paradas: [{ orden: 1, ...PUNTO, direccion: 'P', estado: 'pendiente', esperaS: null }],
+        },
+        pedir,
+      );
+      await deslizar('viaje-parada-llegue');
+      expect(p.r.container.textContent).toContain('Hay mucho movimiento.');
+      const { leerFila } = await import('./pasosSinSenal');
+      expect(await leerFila()).toEqual([]);
+      // El paso siguiente sale directo, no se queda esperando detrás del que falló.
+      await deslizar('viaje-parada-llegue');
+      expect(pedir).toHaveBeenCalledTimes(2);
+      expect(await leerFila()).toEqual([]);
+    } finally {
+      h.ultima = original;
+    }
+  });
+
   it('una pregunta del sistema sin contestar no deja el deslizador ocupado', async () => {
     const { ErrorApi } = await import('@tumbite/compartido');
     const lejos = new ErrorApi('¿Ya tienes al pasajero?', 409, undefined, {
