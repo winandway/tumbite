@@ -1,11 +1,11 @@
-# Autorización: billetera · fase-referencia-unica-retiros-23dic (commit 25e45521da)
+# Autorización: billetera · fase-referencia-unica-retiros-23dic (commits 25e45521da y 600ddb776b)
 
 Módulo: billetera
 Tipo: normal
 Autor: sesión «Driver señal» (rama fase-referencia-unica-retiros-23dic)
 Ordenó: Gerencia
 Cita: «pagarRetiroPagoMovil (retirosPagoMovil.ts) guarda la referencia sin mirar si ese Gerente ya la usó en otro retiro. En la prueba, una sola referencia pagó dos retiros; en producción ya pasó una vez… La comprobación va en la MISMA sentencia que paga… No pongas un índice único.»
-Commit: 25e45521da
+Commit: 600ddb776b
 
 ## Qué se cambia
 
@@ -22,7 +22,11 @@ Fuera del módulo congelado, el commit también cambia:
 - la guía de Docs;
 - las pruebas y el candado C-REFERENCIA-UNICA-RETIRO.
 
-Lo del módulo congelado:
+El segundo commit, 600ddb776b, recoge lo que vio el suplente del dueño. Un pago confirmado con «El número es correcto» igual resta del fondo en bolívares mientras el equipo lo revisa, porque el dinero salió del fondo. Si el equipo dice «No coincide», vuelve. Resta en la sentencia (`sqlFondoBsDisponible`) y en `fondoBsDelGerente`. Los tabuladores pegados en la referencia se guardan como espacios.
+
+La referencia sigue siendo opcional, como hoy. Un retiro sin referencia no se compara con nada.
+
+Lo del módulo congelado (primer commit; el segundo toca fondoBsGerente.ts y retirosPagoMovil.ts, en `git diff 25e45521da 600ddb776b`):
 
 ```diff
 diff --git a/apps/servidor/src/cajaGerente.ts b/apps/servidor/src/cajaGerente.ts
@@ -183,7 +187,7 @@ Con una sola transferencia, un Gerente podía marcar pagados dos retiros, y la c
 
 ## Riesgo y consecuencias
 
-No cambia montos, no toca el libro, los disparadores ni el esquema. Tampoco cambia el fondo en bolívares.
+No cambia montos ni toca el libro, los disparadores o el esquema. En el fondo en bolívares, el pago confirmado resta igual que un pago que cuadra. El equipo puede devolverlo con «No coincide».
 
 Si saliera mal, pueden pasar dos cosas:
 
@@ -194,7 +198,7 @@ Las lecturas suman una consulta solo cuando el pago no entró.
 
 ## Cómo se vuelve atrás
 
-Se revierte el commit 25e45521da y se publica por el tren. Tarda minutos.
+Se revierten los commits 600ddb776b y 25e45521da y se publica por el tren. Tarda minutos.
 
 Los retiros que quedaron con la marca de revisión siguen pagados. Con el código de antes, esa marca se ignora: el pago vuelve a contar según su captura, como antes. No hay otros datos que limpiar.
 
