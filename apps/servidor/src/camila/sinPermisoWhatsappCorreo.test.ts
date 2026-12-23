@@ -4,6 +4,7 @@ import { VERSION_AVISO_IA, VERSION_LINEA_IA, VERSION_PERMISO_IA_CHAT } from '@tu
 import { usarTransporteCorreo } from '../correo';
 import { mundo } from '../pruebas/ayuda';
 import { type LlamadaModelo, hoy, usarModeloCamila } from './modelo';
+import { personaPorId, unirConCorreo } from './memoria';
 import { retomarCasosDeCamila } from './retomarCasos';
 
 /**
@@ -300,6 +301,68 @@ describe('C-CAMILA-IA-SIN-PREGUNTAR: lo de dentro de las apps no se mezcla', () 
     expect(e.llamadas.length).toBeGreaterThan(1);
     expect(enviado(e.llamadas)).toContain('perro grande');
     expect(enviado(e.llamadas)).not.toContain('SECRETO-DE-LA-APP');
+  });
+
+  it('tampoco sale al juntar mensajes seguidos ni al retomar un caso', async () => {
+    const e = await escenario();
+    const u = await e.cuenta('repartidor', 'Marina Ejemplo');
+    const id = await e.m.DB.prepare('SELECT id FROM camila_personas WHERE usuario_id = ?')
+      .bind(u.id)
+      .first<string>('id');
+    const enLaApp = (m: string, hace: string) =>
+      e.m.DB.prepare(
+        "INSERT INTO camila_mensajes (id, persona_id, canal, autor, texto, creado_en) VALUES (?, ?, 'app', 'persona', ?, datetime('now', ?))",
+      )
+        .bind(m, id, EN_LA_APP, hace)
+        .run();
+    // Dos mensajes seguidos: uno en la app y otro por WhatsApp.
+    await enLaApp('a1', '-1 minutes');
+    await e.wa(PREGUNTA);
+    expect(e.llamadas.length).toBeGreaterThan(0);
+    // Y una repregunta corta después de haber escrito en la app.
+    await enLaApp('a2', '-20 seconds');
+    await e.wa('¿y eso?');
+    expect(enviado(e.llamadas)).not.toContain('SECRETO-DE-LA-APP');
+    // Un caso viejo con lo de la app y lo de WhatsApp.
+    await e.m.DB.batch([
+      e.m.DB.prepare('DELETE FROM camila_mensajes WHERE persona_id = ?').bind(id),
+      e.m.DB.prepare("UPDATE camila_personas SET canal_ultimo = 'whatsapp' WHERE id = ?").bind(id),
+      e.m.DB.prepare(
+        "INSERT INTO camila_mensajes (id, persona_id, canal, autor, texto, creado_en) VALUES ('w1', ?, 'whatsapp', 'persona', ?, datetime('now', '-1 hours'))",
+      ).bind(id, PREGUNTA),
+      e.m.DB.prepare(
+        "INSERT INTO camila_casos (id, persona_id, resumen, motivo, creado_en) VALUES ('k9', ?, 'pregunta', 'no_supo', datetime('now', '-1 hours'))",
+      ).bind(id),
+    ]);
+    await enLaApp('a3', '-59 minutes');
+    const antes = e.llamadas.length;
+    await retomarCasosDeCamila(
+      {
+        ...META,
+        CAMILA_RAFAGA_MS: '0',
+        DB: e.m.DB,
+        DEEPSEEK_API_KEY: 'llave-de-prueba',
+        SITIO_URL: 'https://divoox.com',
+      } as unknown as Parameters<typeof retomarCasosDeCamila>[0],
+      e.m.DB,
+    );
+    expect(e.llamadas.length).toBeGreaterThan(antes);
+    expect(enviado(e.llamadas)).not.toContain('SECRETO-DE-LA-APP');
+  });
+
+  it('el «no» de un visitante de la web va con él al confirmar su correo', async () => {
+    const e = await escenario();
+    const u = await e.cuenta('cliente', 'Paula Persona');
+    await e.m.DB.prepare(
+      "INSERT INTO camila_personas (id, visitante_hash, permiso_ia, permiso_ia_version) VALUES ('anon', 'h', 0, ?)",
+    )
+      .bind(`explicito-${VERSION_PERMISO_IA_CHAT}/web`)
+      .run();
+    const anonima = (await personaPorId(e.m.DB, 'anon'))!;
+    expect(Number((await unirConCorreo(e.m.DB, anonima, u.correo)).permiso_ia)).toBe(0);
+    await e.wa(PREGUNTA);
+    expect(e.llamadas).toHaveLength(0);
+    expect(e.whatsapps).toHaveLength(1);
   });
 
   it('un «sí» de la web (la línea o el explícito) no abre la IA en el chat de Driver', async () => {

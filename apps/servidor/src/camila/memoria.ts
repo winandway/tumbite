@@ -289,6 +289,14 @@ export async function unirConCorreo(db: D1Database, anonima: Persona, correoCrud
     db
       .prepare('UPDATE camila_correos SET persona_id = ? WHERE persona_id = ?')
       .bind(destino.id, anonima.id),
+    // C-CAMILA-IA-SIN-PREGUNTAR: su «no» de visitante va con ella (por WhatsApp y correo ya no hace falta
+    // un «sí», así que perderlo mandaría lo suyo al modelo).
+    db
+      .prepare(
+        `UPDATE camila_personas SET permiso_ia = 0, permiso_ia_en = datetime('now')
+          WHERE id = ?1 AND EXISTS (SELECT 1 FROM camila_personas a WHERE a.id = ?2 AND a.permiso_ia = 0)`,
+      )
+      .bind(destino.id, anonima.id),
     db.prepare('DELETE FROM camila_personas WHERE id = ?').bind(anonima.id),
     // El navegador queda unido a la persona del correo: la próxima vez entra directo a su hilo.
     db
