@@ -1,9 +1,18 @@
 {
-  "actualizado": "2026-12-23T15:18:55Z",
+  "actualizado": "2026-12-23T16:42:09Z",
   "version": "fe71f3f",
-  "ahora": "Mejoras de la billetera de Driver: el servidor ya está en vivo y la app se prueba en un teléfono virtual, para Venezuela y Estados Unidos.",
-  "proximo": "Terminar esa prueba y, si sale sin fallos, enviar una sola versión de Driver a Google.",
+  "ahora": "La billetera de Driver ya se probó en un teléfono virtual. El dinero cuadra y se corrigen fallos de pantalla antes de enviarla a Google.",
+  "proximo": "Probar la versión corregida y enviar una sola actualización de Driver.",
   "esperando": [
+    {
+      "prioridad": "alta",
+      "titulo": "Transferir el fondo en bolívares al Gerente de Valencia",
+      "para": "Venezuela, Valencia",
+      "destraba": "Seis conductores esperan retiros por 14,16 dólares en total; el más antiguo es del 18 de diciembre. El Gerente no puede pagarlos porque su fondo para pagar está en cero. Se le transfieren los bolívares y se anota la carga en su ficha, con el comprobante.",
+      "hecho": false,
+      "numero": 52,
+      "id": "fondo-valencia-retiros"
+    },
     {
       "prioridad": "alta",
       "titulo": "Decidir la tarifa especial de Navidad en Venezuela",
@@ -1964,5 +1973,5 @@
       ]
     }
   ],
-  "siguienteProgreso": 52
+  "siguienteProgreso": 53
 }
