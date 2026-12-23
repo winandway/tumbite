@@ -22,6 +22,7 @@ export type EntradaDocs = {
 export const CONOCIMIENTO_DOCS: readonly EntradaDocs[] = [
   {
     // C-CAMILA-VISITANTE: lo primero que pregunta un visitante. También se contesta sin IA.
+    // C-CAMILA-CIUDADES-DE-LA-BASE: sin ciudades aquí; las suma la respuesta, leídas de la base.
     id: 'que-es-divoox',
     guia: 'ordering/where-divoox-works',
     palabras: [
@@ -31,8 +32,8 @@ export const CONOCIMIENTO_DOCS: readonly EntradaDocs[] = [
       ...['what is divoox', 'what do you do', 'what does this company do', 'what is this'],
       ...['what services', 'where do you operate', 'where does divoox work', 'which cities'],
     ],
-    es: 'Divoox es una app para pedir un viaje en moto o en carro, pedir comida, comprar en tiendas y mandar paquetes. También da trabajo a conductores y repartidores. Estamos arrancando en El Vigía y Tucaní (Mérida, Venezuela) y abrimos ciudad por ciudad: puedes crear tu cuenta desde cualquier lugar y, si tu ciudad todavía no tiene servicio, la app te avisa cuando llegue.',
-    en: 'Divoox is an app to request a moto or car ride, order food, shop at stores and send packages. It also gives work to drivers and couriers. We are starting in El Vigía and Tucaní (Mérida, Venezuela) and opening city by city: you can create your account from anywhere and, if your city does not have service yet, the app lets you know when it arrives.',
+    es: 'Divoox es una app para pedir un viaje en moto o en carro, pedir comida, comprar en tiendas y mandar paquetes. También da trabajo a conductores y repartidores. Puedes crear tu cuenta desde cualquier lugar.',
+    en: 'Divoox is an app to request a moto or car ride, order food, shop at stores and send packages. It also gives work to drivers and couriers. You can create your account from anywhere.',
   },
   {
     id: 'saldo-y-comision',

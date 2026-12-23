@@ -530,9 +530,9 @@ describe('C-CAMILA-VISITANTE: sin IA también se contesta la primera pregunta de
       /^Divoox es una app para pedir un viaje en moto o en carro/,
     ],
     ['¿qué es Divoox?', 'es', /^Divoox es una app/],
-    ['¿dónde funcionan?', 'es', /El Vigía y Tucaní/],
+    ['¿dónde funcionan?', 'es', /Hoy estamos en|Abrimos ciudad por ciudad/],
     ['what is Divoox?', 'en', /^Divoox is an app to request a moto or car ride/],
-    ['where do you operate?', 'en', /El Vigía and Tucaní/],
+    ['where do you operate?', 'en', /Today we are in|We are opening city by city/],
   ] as const)('«%s» (%s)', async (pregunta, idioma, espera) => {
     const e = await escenario({ DEEPSEEK_API_KEY: undefined });
     const r = await e.m.llamar('POST', '/datos/camila/mensaje', { texto: pregunta }, undefined, {

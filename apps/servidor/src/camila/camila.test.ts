@@ -767,7 +767,9 @@ describe('Revisión de calidad del 18 nov: borrado, fallo del modelo y chat anó
     expect(llamadas).toHaveLength(1);
     const sistema = (llamadas[0] as { sistema: string }).sistema;
     expect(sistema).toMatch(/Qué es Divoox/);
-    expect(sistema).toMatch(/El Vigía y Tucaní/);
+    // C-CAMILA-CIUDADES-DE-LA-BASE: dónde funciona, leído de la base (nunca una lista escrita a mano).
+    expect(sistema).toMatch(/- Dónde funciona hoy/);
+    expect(sistema).not.toMatch(/El Vigía y Tucaní/);
     expect(sistema).toMatch(/NUNCA respondas que no entendiste/);
     // Un visitante sin cuenta no recibe las herramientas de cuenta ni la del regalo.
     const nombres = (llamadas[0] as { herramientas: { name: string }[] }).herramientas.map(
