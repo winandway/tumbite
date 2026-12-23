@@ -691,6 +691,7 @@ commit regenera este índice solo (C-CANDADOS-UN-ARCHIVO).
 - [C-FOTOS](docs/candados/C-FOTOS.md) · C-FOTOS — Fotos de restaurantes y platos (11 oct 2026)
 - [C-FRANJA-LECTURA-FRESCA](docs/candados/C-FRANJA-LECTURA-FRESCA.md) · C-FRANJA-LECTURA-FRESCA — la comprobación de la franja «PRUEBAS» nunca lee una pantalla vieja (27 nov 2026) — todos los países
 - [C-FRANJA-NO-TAPA](docs/candados/C-FRANJA-NO-TAPA.md) · C-FRANJA-NO-TAPA — la franja «Abrir en la app» se esconde mientras hay una ventana abierta (30 nov 2026, hallado en el recorrido completo) — todos los países · web en Android
+- [C-FRANJA-SIN-RED-VUELVE](docs/candados/C-FRANJA-SIN-RED-VUELVE.md) · C-FRANJA-SIN-RED-VUELVE · la franja «No pudimos conectarnos» se va sola al volver la señal y no tapa la hora (23 dic 2026, prueba en el emulador de Gerencia) — todos los países · Driver, Divoox y Merchant (pieza compartida)
 - [C-FRANJA-SOLO-EN-PRUEBAS--2](docs/candados/C-FRANJA-SOLO-EN-PRUEBAS--2.md) · C-FRANJA-SOLO-EN-PRUEBAS, segunda parte: Restaurants y la puerta única de subida (19 nov 2026) — todos los países
 - [C-FRANJA-SOLO-EN-PRUEBAS](docs/candados/C-FRANJA-SOLO-EN-PRUEBAS.md) · C-FRANJA-SOLO-EN-PRUEBAS (18 nov 2026) — todos los países
 - [C-FRANQUICIA-CORREO-CONFIRMADO](docs/candados/C-FRANQUICIA-CORREO-CONFIRMADO.md) · C-FRANQUICIA-CORREO-CONFIRMADO · El acceso por correo exige el correo confirmado (27 oct 2026)

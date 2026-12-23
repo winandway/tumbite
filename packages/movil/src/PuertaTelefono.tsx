@@ -13,6 +13,7 @@ import { alSalirTelefono, almacenTelefono } from './almacen';
 import { AvisoBorrador } from './AvisoBorrador';
 import { SelectorPaisTelefono, usePaisSugerido } from './SelectorPaisTelefono';
 import { useSesion } from './sesion';
+import { useSondeo } from './useSondeo';
 import { abrirEnlaceWhatsapp, useSoporte } from './soporte';
 import { Boton, C, Campo, e } from './ui';
 import { COLOR_TEXTO_DE_FONDO } from './tokens';
@@ -167,7 +168,7 @@ export function PuertaTelefono({
   useEffect(() => {
     if (precargarRef.current) precargarRef.current = precargar;
   }, [precargar]);
-  const mirar = useCallback(async () => {
+  const mirar = useCallback(async (): Promise<boolean> => {
     const pedirPrecarga = precargarRef.current;
     precargarRef.current = undefined;
     const precarga = pedirPrecarga
@@ -183,8 +184,11 @@ export function PuertaTelefono({
       if (usuario) recordado.set(usuario.id, r.puerta);
       // Driver: la vuelta tras 14 días tiene su tarjeta en Inicio (no bloquea la app).
       setEstado((e) => (e === 'listo' ? e : abre(r.puerta)));
-    } catch {
+      return true;
+    } catch (x) {
+      console.warn('puerta del celular: sin respuesta del servidor', x);
       setEstado((e) => (e === 'mirando' ? 'sinRed' : e));
+      return false;
     }
   }, [api, usuario]);
 
@@ -192,6 +196,10 @@ export function PuertaTelefono({
     const t = setTimeout(() => void mirar(), 0);
     return () => clearTimeout(t);
   }, [mirar]);
+
+  // C-FRANJA-SIN-RED-VUELVE (23 dic 2026): con la franja «No pudimos conectarnos» a la vista se vuelve a
+  // mirar sola (espera creciente; pregunta ya al volver la red o la app). Al lograrlo, la franja se va.
+  useSondeo(mirar, 5_000, estado === 'sinRed', false, { topeMs: 30_000 });
 
   useEffect(() => {
     if (!usuario || puerta?.motivo !== 'sugerido') return;
@@ -288,9 +296,24 @@ function FranjaCelular({ alAbrir, alCerrar }: { alAbrir: () => void; alCerrar: (
 function SinRed({ children, alReintentar }: { children: ReactNode; alReintentar: () => void }) {
   const { idioma } = useSesion();
   const t = enIdioma(T, idioma);
+  // C-FRANJA-SIN-RED-VUELVE: debajo de la barra de estado, sin tapar la hora.
+  const arriba = useSafeAreaInsets().top;
   return (
     <View style={{ flex: 1 }}>
-      <View style={[e.aviso, { flexDirection: 'row', alignItems: 'center', gap: 8 }]}>
+      <View
+        testID="franja-sin-red"
+        style={[
+          e.aviso,
+          {
+            flexDirection: 'row',
+            alignItems: 'center',
+            gap: 8,
+            marginTop: arriba + 4,
+            marginHorizontal: 12,
+            marginBottom: 4,
+          },
+        ]}
+      >
         <Text style={{ flex: 1 }}>{t.sinConexion}</Text>
         <Pressable accessibilityRole="button" onPress={alReintentar}>
           <Text style={{ color: C.primario, fontWeight: '700' }}>{t.reintentar}</Text>
