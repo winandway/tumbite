@@ -1,0 +1,381 @@
+import { createHmac } from 'node:crypto';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { VERSION_AVISO_IA, VERSION_LINEA_IA, VERSION_PERMISO_IA_CHAT } from '@tumbite/compartido';
+import { usarTransporteCorreo } from '../correo';
+import { mundo } from '../pruebas/ayuda';
+import { type LlamadaModelo, hoy, usarModeloCamila } from './modelo';
+import { retomarCasosDeCamila } from './retomarCasos';
+
+/**
+ * C-CAMILA-IA-SIN-PREGUNTAR (23 dic 2026, orden de Richard: «no tenemos necesidad de estarle
+ * preguntando a nadie si firmó… todo el que nos pregunte cosas le vamos a responder con la IA») —
+ * todos los países. Por WhatsApp y por correo Camila contesta con el modelo a quien nunca contestó el
+ * permiso. Un «no» ya guardado se respeta. Lo de dentro de las apps no cambia: su permiso es aparte y
+ * lo que la persona escribió en la app nunca sale al proveedor desde otro canal.
+ */
+const META = {
+  META_WHATSAPP_TOKEN: 'token-meta-de-prueba',
+  META_WHATSAPP_PHONE_ID: '1000000000000001',
+  META_APP_SECRET: 'secreto-de-prueba-de-la-app',
+  WHATSAPP_HUELLA_SECRETO: 'huella-de-prueba-'.repeat(3),
+};
+const SECRETO_CORREO = 's'.repeat(48);
+const CELULAR = '584121234567';
+/** Una pregunta que las reglas no saben: solo la contesta el modelo. */
+const PREGUNTA = '¿Puedo viajar con mi perro grande y una bicicleta plegable?';
+const DEL_MODELO = 'Sí, avísale a tu conductor antes de salir.';
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+  usarModeloCamila(null);
+  usarTransporteCorreo(null);
+});
+
+async function escenario() {
+  const llamadas: Parameters<LlamadaModelo>[1][] = [];
+  usarModeloCamila(async (_env, p) => {
+    llamadas.push(p);
+    return { partes: [{ text: DEL_MODELO }], entrada: 900, salida: 60 };
+  });
+  const correos: { para: string; texto: string }[] = [];
+  usarTransporteCorreo(
+    async (_u, init) => {
+      const c = JSON.parse(String(init.body)) as {
+        to?: { address: string }[];
+        para?: string;
+        text?: string;
+        texto?: string;
+      };
+      correos.push({ para: c.para ?? c.to?.[0]?.address ?? '', texto: c.texto ?? c.text ?? '' });
+      return new Response(JSON.stringify({ ok: true, success: true, id: 'h1', message_id: 'm1' }));
+    },
+    { omitirDePrueba: false },
+  );
+  const whatsapps: string[] = [];
+  vi.stubGlobal('fetch', async (u: string, init?: RequestInit) => {
+    if (String(u).includes('graph.facebook.com')) {
+      const b = JSON.parse(String(init?.body)) as { text?: { body: string } };
+      whatsapps.push(b.text?.body ?? '');
+      return new Response(JSON.stringify({ messages: [{ id: `wamid.s${whatsapps.length}` }] }));
+    }
+    return new Response('{}');
+  });
+  const m = mundo({
+    ...META,
+    YAD_TOKEN: 'tok_prueba',
+    ADMIN_CORREOS: 'equipo@windoce.com',
+    DEEPSEEK_API_KEY: 'llave-de-prueba',
+    GERENTE_SECRETO: SECRETO_CORREO,
+    SITIO_URL: 'https://divoox.com',
+    CORREO_HILO_URL: 'https://hilo.ejemplo.com',
+  });
+  const cuenta = async (rol: 'cliente' | 'repartidor', nombre: string) => {
+    const u = await m.cuenta(rol, nombre);
+    await m.DB.prepare(
+      "UPDATE usuarios SET idioma = 'es', telefono = ?, telefono_canonico = ? WHERE id = ?",
+    )
+      .bind(`+${CELULAR}`, CELULAR, u.id)
+      .run();
+    // Su ficha del chat, en español y sin haber contestado el permiso.
+    await m.DB.prepare(
+      "INSERT OR IGNORE INTO camila_personas (id, usuario_id, nombre) VALUES ('p-' || ?1, ?1, ?2)",
+    )
+      .bind(u.id, nombre)
+      .run();
+    await m.DB.prepare("UPDATE camila_personas SET idioma = 'es', pais = 'VE' WHERE usuario_id = ?")
+      .bind(u.id)
+      .run();
+    const correo = (await m.DB.prepare('SELECT correo FROM usuarios WHERE id = ?')
+      .bind(u.id)
+      .first<{ correo: string }>())!.correo;
+    await m.confirmarCorreo(u.id);
+    return { ...u, correo };
+  };
+  let n = 0;
+  const wa = (texto: string, desde = CELULAR) => {
+    n++;
+    const cuerpo = JSON.stringify({
+      object: 'whatsapp_business_account',
+      entry: [
+        {
+          changes: [
+            {
+              field: 'messages',
+              value: {
+                messaging_product: 'whatsapp',
+                contacts: [{ profile: { name: 'Persona' }, wa_id: desde }],
+                messages: [
+                  {
+                    from: desde,
+                    timestamp: '1',
+                    id: `wamid.${n}`,
+                    type: 'text',
+                    text: { body: texto },
+                  },
+                ],
+              },
+            },
+          ],
+        },
+      ],
+    });
+    return m.crudo('/datos/whatsapp/aviso', {
+      method: 'POST',
+      headers: {
+        'content-type': 'application/json',
+        'x-hub-signature-256': `sha256=${createHmac('sha256', META.META_APP_SECRET).update(cuerpo).digest('hex')}`,
+      },
+      body: cuerpo,
+    });
+  };
+  const correo = (de: string, texto: string) => {
+    n++;
+    return m.crudo('/datos/gerente/camila/correo', {
+      method: 'POST',
+      headers: {
+        authorization: `Bearer ${SECRETO_CORREO}`,
+        'content-type': 'application/json',
+        'cf-connecting-ip': `10.77.${Math.floor(Math.random() * 250)}.${n}`,
+      },
+      body: JSON.stringify({
+        de,
+        asunto: 'Una pregunta',
+        texto,
+        messageId: `<c-${n}-${Math.random().toString(36).slice(2)}@buzon.test>`,
+        autenticado: true,
+      }),
+    });
+  };
+  /** Un mensaje del chat; `app` = la cabecera que manda la app instalada. */
+  const chat = async (token: string, texto: string, canal: 'web' | 'app', extra: object = {}) => {
+    const r = await m.crudo('/datos/camila/mensaje', {
+      method: 'POST',
+      headers: {
+        'content-type': 'application/json',
+        authorization: `Bearer ${token}`,
+        ...(canal === 'app' ? { 'x-tumbite-app': 'repartidor/0.1.165' } : {}),
+      },
+      body: JSON.stringify({ texto, canal, ...extra }),
+    });
+    return (await r.json()) as { respuesta: string | null; permisoIa: boolean | null };
+  };
+  const permiso = (id: string, valor: number | null, version: string | null) =>
+    m.DB.prepare(
+      'UPDATE camila_personas SET permiso_ia = ?, permiso_ia_version = ? WHERE usuario_id = ?',
+    )
+      .bind(valor, version, id)
+      .run();
+  const guardado = (id: string) =>
+    m.DB.prepare(
+      'SELECT permiso_ia AS permiso, permiso_ia_version AS version FROM camila_personas WHERE usuario_id = ?',
+    )
+      .bind(id)
+      .first<{ permiso: number | null; version: string | null }>();
+  return { m, llamadas, correos, whatsapps, cuenta, wa, correo, chat, permiso, guardado };
+}
+const enviado = (llamadas: unknown[]) => JSON.stringify(llamadas);
+
+describe('C-CAMILA-IA-SIN-PREGUNTAR: WhatsApp y correo contestan con el modelo sin pedir permiso', () => {
+  it('WhatsApp: quien nunca contestó recibe la respuesta del modelo, sin aviso, sin pregunta y sin guardar un «sí»', async () => {
+    const e = await escenario();
+    const u = await e.cuenta('cliente', 'Paula Persona');
+    expect((await e.wa(PREGUNTA)).status).toBe(200);
+    expect(e.llamadas.length).toBeGreaterThan(0);
+    expect(e.whatsapps).toHaveLength(1);
+    expect(e.whatsapps[0]).toContain('avísale a tu conductor');
+    expect(e.whatsapps[0]).not.toMatch(/permiso|inteligencia artificial|asistente virtual/i);
+    // WhatsApp no necesita permiso: por eso tampoco lo escribe.
+    expect(await e.guardado(u.id)).toEqual({ permiso: null, version: null });
+  });
+
+  it('WhatsApp: un «sí» que venció con el texto viejo cuenta como «nunca contestó», y un número sin cuenta también se contesta', async () => {
+    const e = await escenario();
+    const u = await e.cuenta('cliente', 'Paula Persona');
+    await e.permiso(u.id, 1, 'explicito-2026-11-21');
+    await e.wa(PREGUNTA);
+    expect(e.llamadas.length).toBeGreaterThan(0);
+    const antes = e.llamadas.length;
+    await e.wa(PREGUNTA, '584149990000');
+    expect(e.llamadas.length).toBeGreaterThan(antes);
+    expect(e.whatsapps).toHaveLength(2);
+  });
+
+  it('correo: quien nunca contestó recibe la respuesta del modelo', async () => {
+    const e = await escenario();
+    const u = await e.cuenta('cliente', 'Paula Persona');
+    await e.correo(u.correo, PREGUNTA);
+    expect(e.llamadas.length).toBeGreaterThan(0);
+    expect(e.correos.some((c) => c.texto.includes('avísale a tu conductor'))).toBe(true);
+    expect(await e.guardado(u.id)).toEqual({ permiso: null, version: null });
+  });
+
+  it('un «no» guardado se respeta en los dos: nada sale al proveedor y aun así se le contesta', async () => {
+    const e = await escenario();
+    const u = await e.cuenta('cliente', 'Paula Persona');
+    await e.permiso(u.id, 0, `explicito-${VERSION_PERMISO_IA_CHAT}`);
+    await e.wa(PREGUNTA);
+    const antes = e.correos.length;
+    await e.correo(u.correo, PREGUNTA);
+    expect(e.llamadas).toHaveLength(0);
+    expect(e.whatsapps).toHaveLength(1);
+    expect(e.correos.slice(antes).filter((c) => c.para === u.correo)).toHaveLength(1);
+  });
+
+  it('el «no» del aviso de Driver también se respeta por WhatsApp, aunque el chat tenga un «sí» viejo', async () => {
+    const e = await escenario();
+    const u = await e.cuenta('repartidor', 'Marina Ejemplo');
+    await e.permiso(u.id, 1, null);
+    await e.m.DB.prepare(
+      'INSERT INTO verificacion_permiso_ia (conductor_id, acepto, texto_version) VALUES (?, 0, ?)',
+    )
+      .bind(u.id, `${VERSION_AVISO_IA}/android/registro`)
+      .run();
+    await e.wa(PREGUNTA);
+    expect(e.llamadas).toHaveLength(0);
+  });
+
+  it('el tope del día alcanzado: sigue contestando sin IA y el equipo recibe el aviso una vez', async () => {
+    const e = await escenario();
+    await e.cuenta('cliente', 'Paula Persona');
+    await e.m.DB.prepare(
+      'INSERT INTO camila_gasto (dia, microdolares, llamadas) VALUES (?, 99000000, 1)',
+    )
+      .bind(hoy())
+      .run();
+    await e.wa('¿Cómo pido un viaje en moto?');
+    await e.wa(PREGUNTA);
+    expect(e.llamadas).toHaveLength(0);
+    expect(e.whatsapps).toHaveLength(2);
+    expect(e.correos.filter((c) => c.para === 'equipo@windoce.com')).toHaveLength(1);
+  });
+
+  it('el caso que quedó abierto sin respuesta se retoma con el modelo, una sola vez', async () => {
+    const e = await escenario();
+    const u = await e.cuenta('cliente', 'Paula Persona');
+    const p = `p-${u.id}`;
+    const { results } = await e.m.DB.prepare('SELECT id FROM camila_personas WHERE usuario_id = ?')
+      .bind(u.id)
+      .all<{ id: string }>();
+    const id = results[0]?.id ?? p;
+    await e.m.DB.prepare("UPDATE camila_personas SET canal_ultimo = 'whatsapp' WHERE id = ?")
+      .bind(id)
+      .run();
+    await e.m.DB.prepare(
+      "INSERT INTO camila_mensajes (id, persona_id, canal, autor, texto, creado_en) VALUES ('m1', ?, 'whatsapp', 'persona', ?, datetime('now', '-1 hours'))",
+    )
+      .bind(id, PREGUNTA)
+      .run();
+    await e.m.DB.prepare(
+      "INSERT INTO camila_casos (id, persona_id, resumen, motivo, creado_en) VALUES ('k1', ?, 'pregunta', 'sin_permiso_ia', datetime('now', '-1 hours'))",
+    )
+      .bind(id)
+      .run();
+    const env = {
+      ...META,
+      CAMILA_RAFAGA_MS: '0',
+      DB: e.m.DB,
+      DEEPSEEK_API_KEY: 'llave-de-prueba',
+      SITIO_URL: 'https://divoox.com',
+    } as unknown as Parameters<typeof retomarCasosDeCamila>[0];
+    expect(await retomarCasosDeCamila(env, e.m.DB)).toMatchObject({ revisados: 1, contestados: 1 });
+    expect(e.whatsapps).toHaveLength(1);
+    expect(await retomarCasosDeCamila(env, e.m.DB)).toMatchObject({ revisados: 0 });
+    expect(e.whatsapps).toHaveLength(1);
+  });
+});
+
+describe('C-CAMILA-IA-SIN-PREGUNTAR: lo de dentro de las apps no se mezcla', () => {
+  const EN_LA_APP = 'SECRETO-DE-LA-APP mi clave del portón es azul';
+
+  it('lo que escribió en la app sin su permiso no sale al proveedor desde WhatsApp ni desde el correo', async () => {
+    const e = await escenario();
+    const u = await e.cuenta('repartidor', 'Marina Ejemplo');
+    await e.chat(u.token, EN_LA_APP, 'app');
+    await e.m.DB.prepare('UPDATE camila_personas SET resumen = ? WHERE usuario_id = ?')
+      .bind(EN_LA_APP, u.id)
+      .run();
+    expect(e.llamadas).toHaveLength(0);
+    await e.wa(PREGUNTA);
+    await e.correo(u.correo, PREGUNTA);
+    expect(e.llamadas.length).toBeGreaterThan(1);
+    expect(enviado(e.llamadas)).toContain('perro grande');
+    expect(enviado(e.llamadas)).not.toContain('SECRETO-DE-LA-APP');
+  });
+
+  it('un «sí» de la web (la línea o el explícito) no abre la IA en el chat de Driver', async () => {
+    const e = await escenario();
+    const u = await e.cuenta('repartidor', 'Marina Ejemplo');
+    await e.permiso(u.id, 1, `${VERSION_LINEA_IA}/web`);
+    const r = await e.chat(u.token, PREGUNTA, 'app');
+    expect(e.llamadas).toHaveLength(0);
+    expect(r.respuesta).toMatch(/una persona de nuestro equipo/i);
+    // El explícito contestado en la página web queda como de la web.
+    await e.permiso(u.id, null, null);
+    await e.m.llamar(
+      'POST',
+      '/datos/camila/permiso-ia',
+      { acepto: true, version: VERSION_PERMISO_IA_CHAT },
+      u.token,
+    );
+    expect((await e.guardado(u.id))?.version).toBe(`explicito-${VERSION_PERMISO_IA_CHAT}/web`);
+    await e.chat(u.token, 'Otra pregunta distinta', 'app');
+    // Una app que dijera «web» en el mensaje sigue siendo la app.
+    await e.m.crudo('/datos/camila/mensaje', {
+      method: 'POST',
+      headers: {
+        'content-type': 'application/json',
+        authorization: `Bearer ${u.token}`,
+        'x-tumbite-app': 'repartidor/0.1.165',
+      },
+      body: JSON.stringify({ texto: 'Y otra más', canal: 'web' }),
+    });
+    expect(e.llamadas).toHaveLength(0);
+  });
+
+  it('el permiso dado en la app y el aviso de Driver siguen abriendo el chat de Driver', async () => {
+    const e = await escenario();
+    const u = await e.cuenta('repartidor', 'Marina Ejemplo');
+    await e.m.crudo('/datos/camila/permiso-ia', {
+      method: 'POST',
+      headers: {
+        'content-type': 'application/json',
+        authorization: `Bearer ${u.token}`,
+        'x-tumbite-app': 'repartidor/0.1.165',
+      },
+      body: JSON.stringify({ acepto: true, version: VERSION_PERMISO_IA_CHAT }),
+    });
+    await e.chat(u.token, PREGUNTA, 'app');
+    const conExplicito = e.llamadas.length;
+    expect(conExplicito).toBeGreaterThan(0);
+    // Con la línea de la web guardada, vale el aviso de Driver.
+    await e.permiso(u.id, 1, `${VERSION_LINEA_IA}/web`);
+    await e.m.DB.prepare(
+      'INSERT INTO verificacion_permiso_ia (conductor_id, acepto, texto_version) VALUES (?, 1, ?)',
+    )
+      .bind(u.id, `${VERSION_AVISO_IA}/android/registro`)
+      .run();
+    await e.chat(u.token, '¿Y con dos perros?', 'app');
+    expect(e.llamadas.length).toBeGreaterThan(conExplicito);
+  });
+
+  it('un «sí» de la web no abre la IA en un caso abierto desde la app; en uno de la web, sí', async () => {
+    const e = await escenario();
+    const u = await e.cuenta('cliente', 'Paula Persona');
+    await e.permiso(u.id, 1, `${VERSION_LINEA_IA}/web`);
+    const texto = 'Buenas, vendo empanadas en el centro, me interesa lo de ustedes';
+    const caso = (app: boolean) =>
+      e.m.crudo('/datos/quejas', {
+        method: 'POST',
+        headers: {
+          'content-type': 'application/json',
+          authorization: `Bearer ${u.token}`,
+          ...(app ? { 'x-tumbite-app': 'cliente/0.1.104' } : {}),
+        },
+        body: JSON.stringify({ texto }),
+      });
+    expect((await caso(true)).status).toBe(201);
+    expect(e.llamadas).toHaveLength(0);
+    expect((await caso(false)).status).toBe(201);
+    expect(e.llamadas).toHaveLength(1);
+  });
+});

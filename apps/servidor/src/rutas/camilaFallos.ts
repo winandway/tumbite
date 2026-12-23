@@ -7,6 +7,7 @@ import { MAX_ADJUNTO_BYTES, tipoAdjunto } from '../adjuntosTicket';
 import { correosEquipo } from '../avisosEquipo';
 import { enviarCorreo } from '../correo';
 import { nuevoId, sha256 } from '../cripto';
+import { desdeLaApp } from '../desdeLaApp';
 import type { Env } from '../env';
 import { rutaSinIds } from '../errores';
 import { guardarFoto } from '../fotoLimpia';
@@ -154,7 +155,7 @@ camilaFallos.post('/camila/fallos/captura', limiteIntentos(10, 60_000), async (c
   if (!p)
     throw new ErrorDatos('No pudimos abrir tu conversación. Intenta de nuevo.', undefined, 409);
   const adjunto = await guardarAdjunto(c, p);
-  const canal = p.canal_ultimo === 'app' ? 'app' : 'web';
+  const canal = desdeLaApp(c.req) || p.canal_ultimo === 'app' ? 'app' : 'web';
   const r = await recibirMensaje(c.env, base(c), p, canal, '', {
     adjunto,
     peticion: { app: c.req.header('x-tumbite-app'), aparato: c.req.header('user-agent') },

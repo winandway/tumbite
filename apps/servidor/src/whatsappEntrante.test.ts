@@ -129,7 +129,7 @@ describe('C-WHATSAPP-ENTRANTE', () => {
     expect(salidas).toHaveLength(0);
   });
 
-  it('BANDEJA: el mensaje entra al hilo del conductor con canal WhatsApp; sin permiso de IA, Camila contesta sin IA (C-CAMILA-CONTESTA-TODO)', async () => {
+  it('BANDEJA: el mensaje entra al hilo del conductor con canal WhatsApp; sin el proveedor de IA, Camila contesta sin IA (C-CAMILA-CONTESTA-TODO)', async () => {
     const s = await escenario();
     const salidas = simularMeta();
     const r = await s.entra([
@@ -579,7 +579,7 @@ describe('C-CAMILA-DOCUMENTOS', () => {
  * puedo pedirlo» de un conductor sin permiso de IA recibió «Una persona de nuestro equipo te
  * responderá», y la bandeja llegó a 29 casos de preguntas que Camila sabía contestar.
  */
-describe('C-CAMILA-CONTESTA-TODO: por WhatsApp sin permiso de IA, Camila contesta lo que sabe sin proveedor', () => {
+describe('C-CAMILA-CONTESTA-TODO: por WhatsApp, a quien dijo que no a la IA Camila le contesta lo que sabe sin proveedor', () => {
   const PREGUNTA = 'MUY buenos días cuando yo necesite un servicio como puedo pedirlo';
   /** Además de Meta, anota a quién más se llamó (el proveedor de IA no debe aparecer). */
   function conLlamadas() {
@@ -601,6 +601,9 @@ describe('C-CAMILA-CONTESTA-TODO: por WhatsApp sin permiso de IA, Camila contest
 
   it('«¿cómo pido un servicio?» se contesta, no abre caso y nada sale al proveedor de IA', async () => {
     const s = await escenario({ DEEPSEEK_API_KEY: 'llave-de-prueba' });
+    await s.m.DB.prepare('UPDATE camila_personas SET permiso_ia = 0 WHERE usuario_id = ?')
+      .bind(s.rep.id)
+      .run();
     const { salidas, alProveedor } = conLlamadas();
     await s.entra([{ id: 'wamid.p1', type: 'text', text: { body: PREGUNTA } }]);
     expect(salidas).toHaveLength(1);

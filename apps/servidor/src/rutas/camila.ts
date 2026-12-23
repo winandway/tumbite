@@ -5,6 +5,7 @@ import { z } from 'zod';
 import type { Env } from '../env';
 import { enviarCorreo } from '../correo';
 import { nuevoId, sha256 } from '../cripto';
+import { desdeLaApp } from '../desdeLaApp';
 import { limiteIntentos } from '../seguridad';
 import { type Variables, base, exigir } from '../sesion';
 import { ErrorDatos, leerCuerpo } from '../validar';
@@ -29,6 +30,7 @@ import {
   personaDeVisitante,
   personaPorId,
   unirConCorreo,
+  versionExplicita,
 } from '../camila/memoria';
 import { accesoDe, filtroAlcance } from '../accesoInterno';
 import { PERSONA_HABLO_SIN_RESOLVER_SQL, esperaDe, subidasADivoox } from '../soporteGerente';
@@ -112,7 +114,13 @@ usarPersonaDelChat(personaDelChat);
 
 const aSiONo = (v: number | null | undefined) => (v == null ? null : Number(v) === 1);
 
-async function hiloPublico(db: D1Database, p: Persona, versionDeLaApp = '') {
+async function hiloPublico(
+  db: D1Database,
+  p: Persona,
+  { enApp, version = '' }: { enApp: boolean; version?: string },
+) {
+  // C-CAMILA-IA-SIN-PREGUNTAR: a cada pantalla, el permiso que vale en ella.
+  const permiso = enApp ? p.permiso_app : p.permiso_ia;
   const { results } = await db
     .prepare(
       `SELECT m.id, m.autor, m.texto, m.creado_en, m.reportado_en IS NOT NULL AS reportado,
@@ -147,7 +155,7 @@ async function hiloPublico(db: D1Database, p: Persona, versionDeLaApp = '') {
     // C-PERMISO-DEL-TEXTO-DE-HOY: solo se le vuelve a preguntar a la pantalla que ya trae el texto
     // de hoy; la app vieja enseñaría el anterior una y otra vez.
     permisoIa: aSiONo(
-      versionDeLaApp === VERSION_PERMISO_IA_CHAT ? p.permiso_ia : p.permiso_ia_respondido,
+      version === VERSION_PERMISO_IA_CHAT ? permiso : (permiso ?? p.permiso_ia_respondido),
     ),
     mensajes: results.reverse().map((m) => ({ ...m, reportado: Number(m.reportado) === 1 })),
   };
@@ -166,7 +174,12 @@ camila.get('/camila/hilo', async (c) => {
       permisoIa: null,
       mensajes: [],
     });
-  return c.json(await hiloPublico(base(c), p, c.req.query('version')));
+  return c.json(
+    await hiloPublico(base(c), p, {
+      enApp: desdeLaApp(c.req),
+      version: c.req.query('version'),
+    }),
+  );
 });
 
 /**
@@ -186,12 +199,15 @@ camila.post('/camila/permiso-ia', async (c) => {
       : VERSION_PERMISO_IA_CHAT_ANTERIOR;
   const p = await personaQueEscribe(c);
   const valor = d.acepto ? 1 : 0;
-  if (p.permiso_ia == null || Number(p.permiso_ia) !== valor)
+  // C-CAMILA-IA-SIN-PREGUNTAR: queda guardado dónde lo contestó. El «sí» de la web no vale en las apps.
+  const origen = desdeLaApp(c.req) ? 'app' : 'web';
+  const suyo = origen === 'app' ? p.permiso_app : p.permiso_ia;
+  if (suyo == null || Number(suyo) !== valor)
     await base(c)
       .prepare(
         "UPDATE camila_personas SET permiso_ia = ?, permiso_ia_en = datetime('now'), permiso_ia_version = ? WHERE id = ?",
       )
-      .bind(valor, `explicito-${version}`, p.id)
+      .bind(valor, versionExplicita(version, origen), p.id)
       .run();
   return c.json({ ok: true, permisoIa: d.acepto });
 });
@@ -253,11 +269,14 @@ camila.post('/camila/mensaje', async (c) => {
   if (d.adjunto && !adjunto)
     throw new ErrorDatos('Esa captura ya no está disponible. Adjúntala otra vez.', 'adjunto', 409);
   if (!d.texto && !adjunto) throw new ErrorDatos('Escribe tu mensaje.', undefined, 400);
+  // C-CAMILA-IA-SIN-PREGUNTAR: si la petición salió de una app instalada, el canal es la app, diga lo que
+  // diga el mensaje: dentro de las apps solo vale el permiso dado en la app o el aviso de Driver.
+  const canal = desdeLaApp(c.req) ? 'app' : d.canal;
   // C-CHAT-WEB-SIN-MURO (23 nov 2026): en el chat de la web no hay muro; la línea debajo de
   // la casilla informa y su marca viaja con el mensaje. Si la persona nunca contestó (ni sí ni no), se
   // guarda UNA vez cuándo y con qué versión se le informó. Un «no» (prefiero una persona) no se toca.
   // Android e iPhone no valen (el patrón solo acepta la web) y las apps ya publicadas tampoco: siguen como hoy.
-  if (p.permiso_ia == null && d.avisoIa === marcaLineaIa('web')) {
+  if (canal === 'web' && p.permiso_ia == null && d.avisoIa === marcaLineaIa('web')) {
     await db
       .prepare(
         "UPDATE camila_personas SET permiso_ia = 1, permiso_ia_en = datetime('now'), permiso_ia_version = ? WHERE id = ? AND (permiso_ia IS NULL OR permiso_ia = 1)",
@@ -270,7 +289,7 @@ camila.post('/camila/mensaje', async (c) => {
     c.env,
     db,
     p,
-    d.canal,
+    canal,
     anonima ? d.texto.slice(0, LARGO_MENSAJE_ANONIMO) : d.texto,
     {
       // Lo que Camila adjunta sola a un reporte de fallo: la app y su versión, y el aparato.
@@ -280,7 +299,10 @@ camila.post('/camila/mensaje', async (c) => {
     },
   );
   const fresca = (await personaPorId(db, p.id)) ?? p;
-  return c.json({ respuesta: r.respuesta, ...(await hiloPublico(db, fresca)) });
+  return c.json({
+    respuesta: r.respuesta,
+    ...(await hiloPublico(db, fresca, { enApp: canal === 'app' })),
+  });
 });
 
 /**
@@ -408,7 +430,7 @@ camila.post('/camila/verificar/confirmar', async (c) => {
     throw new ErrorDatos('Ese código no es correcto o ya venció. Pide uno nuevo.', 'codigo', 422);
   await db.prepare('DELETE FROM camila_codigos WHERE persona_id = ?').bind(p.id).run();
   const unida = await unirConCorreo(db, p, f.correo);
-  return c.json(await hiloPublico(db, unida));
+  return c.json(await hiloPublico(db, unida, { enApp: desdeLaApp(c.req) }));
 });
 
 /**

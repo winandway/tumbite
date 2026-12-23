@@ -314,7 +314,7 @@ export async function conPermisoIaDelChat(db: D1Database) {
   await db
     .prepare(
       `CREATE TRIGGER IF NOT EXISTS prueba_permiso_ia_chat AFTER INSERT ON camila_personas
-       BEGIN UPDATE camila_personas SET permiso_ia = 1, permiso_ia_version = 'explicito-${VERSION_PERMISO_IA_CHAT}' WHERE id = NEW.id; END`,
+       BEGIN UPDATE camila_personas SET permiso_ia = 1, permiso_ia_version = 'explicito-${VERSION_PERMISO_IA_CHAT}/app' WHERE id = NEW.id; END`,
     )
     .run();
 }

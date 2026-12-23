@@ -373,6 +373,36 @@ describe('C-POLITICA-VERDAD-IA: la política dice lo que la app hace con las fot
   });
 });
 
+// C-CAMILA-IA-SIN-PREGUNTAR (23 dic 2026, orden de Richard): la política dice lo que hace cada canal.
+describe('C-CAMILA-IA-SIN-PREGUNTAR: la ayuda por WhatsApp, web y correo se procesa con un proveedor de IA', () => {
+  const todo = (d: (typeof PRIVACIDAD)['es']) => d.secciones.flatMap((x) => x.parrafos).join(' ');
+  it('en español: cada canal, los casos de las apps, el «no» y cómo pedir una persona', () => {
+    const es = todo(PRIVACIDAD.es);
+    expect(es).toContain('por el chat de nuestra web, por WhatsApp o por correo');
+    expect(es).toContain('un servicio de inteligencia artificial de un proveedor externo');
+    expect(es).toContain('Por WhatsApp y por correo no hay esa línea ni una pregunta');
+    expect(es).toContain('aceptar en la web no cuenta como permiso dentro de las apps');
+    expect(es).toContain('tampoco cuando después nos escribes por otro medio');
+    expect(es).toContain('Los casos que abres en las apps');
+    expect(es).toContain('puedes escribir «quiero hablar con una persona»');
+    expect(es).toContain('del chat de la web, de WhatsApp y del correo');
+    expect(es).not.toContain('solo si diste tu permiso en el chat, ayuda a preparar');
+    expect(es).not.toMatch(/deepseek|gemini|openai/i);
+  });
+  it('en inglés, lo mismo', () => {
+    const en = todo(PRIVACIDAD.en);
+    expect(en).toContain('in the chat on our website, on WhatsApp, or by email');
+    expect(en).toContain('On WhatsApp and by email there is no such line and no question');
+    expect(en).toContain('agreeing on the website does not count as permission inside the apps');
+    expect(en).toContain('not even when you later write to us another way');
+    expect(en).toContain('The cases you open in the apps');
+    expect(en).toContain('you can write “I want to talk to a person”');
+    expect(en).toContain('in the website chat, on WhatsApp, and by email');
+    expect(en).not.toContain('only if you gave your permission in the chat, it helps prepare');
+    expect(en).not.toMatch(/deepseek|gemini|openai/i);
+  });
+});
+
 // C-PRIVACIDAD-EVENTOS-DRIVER (24 nov 2026): Driver manda eventos de uso (cámara abierta, foto
 // tomada, subida fallida) ligados a la cuenta; Play exige declararlos y la política tiene que decirlo.
 describe('eventos de uso de Driver para soporte y diagnóstico', () => {
@@ -525,11 +555,11 @@ describe('fotos del catálogo leídas con inteligencia artificial', () => {
     // C-IA-SIN-MARCA (1 dic 2026, Richard): el proveedor se nombra por lo que es, sin su marca.
     expect(es).toMatch(/Fotos del catálogo de una tienda.*«Leer la foto».*proveedor externo/);
     expect(es).toMatch(
-      /proveedor de inteligencia artificial \(solo si.*lee las fotos de productos y de listas de precios/,
+      /proveedor de inteligencia artificial \(ayuda a preparar.*lee las fotos de productos y de listas de precios/,
     );
     expect(en).toMatch(/Store catalog photos.*“Read the photo”.*outside provider/);
     expect(en).toMatch(
-      /artificial intelligence provider \(only if.*reads the product and price list photos/,
+      /artificial intelligence provider \(it helps prepare.*reads the product and price list photos/,
     );
   });
 });

@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest';
+import { VERSION_AVISO_IA } from '@tumbite/compartido';
 import { usarTransporteCorreo } from '../correo';
 import { type CuentaFilas, contarFilas } from '../presupuestoFilas';
 import { FOTO_PRUEBA, mundo } from '../pruebas/ayuda';
@@ -375,6 +376,14 @@ describe('C-CAMILA-CORREO-CUENTA: los datos de una cuenta solo al correo confirm
   it('con el correo confirmado, Camila puede mirar la cuenta y recuerda lo hablado en el chat', async () => {
     const e = escenario();
     const a = await e.conductor(true);
+    // Dio su permiso en el aviso de Driver: lo del chat de la app puede acompañar a su correo. Sin él no
+    // viaja (C-CAMILA-IA-SIN-PREGUNTAR, sinPermisoWhatsappCorreo.test.ts).
+    await e.m.llamar(
+      'POST',
+      '/datos/conductor/aviso-ia',
+      { acepto: true, plataforma: 'android', desde: 'aviso', aviso: VERSION_AVISO_IA },
+      a.token,
+    );
     await e.m.llamar(
       'POST',
       '/datos/camila/mensaje',
