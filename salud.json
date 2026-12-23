@@ -16,7 +16,7 @@
     "avisosGenerales": "ok",
     "avisosGuardados": "ok",
     "avisosWeb": "ok",
-    "tasaBcv": "atrasado",
+    "tasaBcv": "ok",
     "sms": "ok",
     "smsVenezuela": "ok",
     "smsGasto": "ok",
@@ -67,5 +67,5 @@
     "capacidad": "ok",
     "respaldo": "ok"
   },
-  "medido": "2026-12-23T04:04:10.144940+00:00"
+  "medido": "2026-12-23T06:01:11.155300+00:00"
 }
