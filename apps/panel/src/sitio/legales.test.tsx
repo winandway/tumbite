@@ -346,7 +346,7 @@ describe('C-POLITICA-VERDAD-IA: la política dice lo que la app hace con las fot
     expect(es).toContain(
       'En el chat de nuestra web, una línea debajo de la casilla te lo dice antes de enviar',
     );
-    expect(es).toContain('En las apps te pedimos tu permiso explícito antes');
+    expect(es).toContain('En el chat propio de las apps te pedimos tu permiso explícito antes');
     expect(es).toContain('Prefiero que me atienda una persona');
     expect(es).toContain('nada de lo que escribas en ese chat se envía a ese servicio');
     expect(es).toContain('Puedes dar o retirar ese permiso cuando quieras');
@@ -354,7 +354,7 @@ describe('C-POLITICA-VERDAD-IA: la política dice lo que la app hace con las fot
     expect(en).toContain(
       'In the chat on our website, a line below the chat box tells you this before you send',
     );
-    expect(en).toContain('In the apps, we ask for your explicit permission first');
+    expect(en).toContain('In the apps’ own chat, we ask for your explicit permission first');
     expect(en).toContain('I’d rather talk to a person');
     expect(en).toContain('nothing you write in that chat is sent to that service');
     expect(en).toContain('You can give or withdraw that permission at any time');
@@ -370,6 +370,60 @@ describe('C-POLITICA-VERDAD-IA: la política dice lo que la app hace con las fot
     expect(en).not.toMatch(
       /stored privately, only the Divoox team can see them, and they’re deleted/,
     );
+  });
+});
+
+// C-CAMILA-IA-SIN-PREGUNTAR (23 dic 2026, orden de Richard): la política dice lo que hace cada canal.
+describe('C-CAMILA-IA-SIN-PREGUNTAR: la ayuda por WhatsApp, web y correo se procesa con un proveedor de IA', () => {
+  const todo = (d: (typeof PRIVACIDAD)['es']) => d.secciones.flatMap((x) => x.parrafos).join(' ');
+  it('en español: cada canal, los casos de las apps, el «no» y cómo pedir una persona', () => {
+    const es = todo(PRIVACIDAD.es);
+    expect(es).toContain('por el chat de nuestra web, por WhatsApp o por correo');
+    expect(es).toContain('un servicio de inteligencia artificial de un proveedor externo');
+    expect(es).toContain('Por WhatsApp y por correo no hay esa línea ni una pregunta');
+    expect(es).toContain(
+      'aceptar en la web no cuenta como permiso para el chat propio de las apps',
+    );
+    expect(es).toContain('tampoco cuando después nos escribes por otro medio');
+    expect(es).toContain('Los casos que abres en las apps con un formulario, fuera del chat');
+    expect(es).toContain('puedes escribir «quiero hablar con una persona»');
+    expect(es).toContain('del chat de la web, de WhatsApp y del correo');
+    expect(es).not.toContain('solo si diste tu permiso en el chat, ayuda a preparar');
+    // La sección de WhatsApp dice lo mismo que la 2, y nombra las fotos que sí se guardan y se revisan.
+    expect(es).not.toMatch(/solo si diste ese permiso|no lo descargamos/);
+    expect(es).toContain('para responderte, sin pedirte un permiso aparte');
+    expect(es).toContain('salvo las fotos de tu registro de conductor que te pedimos ahí');
+    expect(es).toContain('las guardamos con los documentos de tu cuenta');
+    expect(es).toContain('el chat de esa página es el de la web');
+    expect(es).toContain('en la app de iPhone y iPad, en cambio, ese chat sigue la regla');
+    // Qué más recibe el proveedor, y que pedir una persona no apaga a la asistente.
+    expect(es).toContain(
+      'también puede recibir datos de tu cuenta: tu nombre, tu país y tu ciudad',
+    );
+    expect(es).toContain('nuestra asistente virtual puede seguir contestando lo que escribas');
+    expect(es).not.toMatch(/deepseek|gemini|openai/i);
+  });
+  it('en inglés, lo mismo', () => {
+    const en = todo(PRIVACIDAD.en);
+    expect(en).toContain('in the chat on our website, on WhatsApp, or by email');
+    expect(en).toContain('On WhatsApp and by email there is no such line and no question');
+    expect(en).toContain(
+      'agreeing on the website does not count as permission for the apps’ own chat',
+    );
+    expect(en).toContain('not even when you later write to us another way');
+    expect(en).toContain('The cases you open in the apps with a form, outside the chat');
+    expect(en).toContain('you can write “I want to talk to a person”');
+    expect(en).toContain('in the website chat, on WhatsApp, and by email');
+    expect(en).not.toContain('only if you gave your permission in the chat, it helps prepare');
+    expect(en).not.toMatch(/only if you gave that permission|we do not download it/);
+    expect(en).toContain('to answer you, without asking you for a separate permission');
+    expect(en).toContain('except the photos for your driver sign-up that we ask you for there');
+    expect(en).toContain('we keep them with your account’s documents');
+    expect(en).toContain('the chat on that page is the website chat');
+    expect(en).toContain('in the iPhone and iPad app, however, that chat follows the rule');
+    expect(en).toContain('may also receive details from your account: your name, your country');
+    expect(en).toContain('our virtual assistant may keep answering what you write');
+    expect(en).not.toMatch(/deepseek|gemini|openai/i);
   });
 });
 
@@ -525,11 +579,11 @@ describe('fotos del catálogo leídas con inteligencia artificial', () => {
     // C-IA-SIN-MARCA (1 dic 2026, Richard): el proveedor se nombra por lo que es, sin su marca.
     expect(es).toMatch(/Fotos del catálogo de una tienda.*«Leer la foto».*proveedor externo/);
     expect(es).toMatch(
-      /proveedor de inteligencia artificial \(solo si.*lee las fotos de productos y de listas de precios/,
+      /proveedor de inteligencia artificial \(ayuda a preparar.*lee las fotos de productos y de listas de precios/,
     );
     expect(en).toMatch(/Store catalog photos.*“Read the photo”.*outside provider/);
     expect(en).toMatch(
-      /artificial intelligence provider \(only if.*reads the product and price list photos/,
+      /artificial intelligence provider \(it helps prepare.*reads the product and price list photos/,
     );
   });
 });

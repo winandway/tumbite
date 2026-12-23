@@ -26,6 +26,9 @@ afterEach(() => {
   usarTransporteCorreo(null);
 });
 
+/** La cabecera con la que se identifica la app instalada (ahí se da el permiso que vale en ella). */
+const APP = { 'x-tumbite-app': 'repartidor/0.1.165' };
+
 async function escenario() {
   usarTransporteCorreo(
     async () => new Response(JSON.stringify({ success: true, message_id: 'm' })),
@@ -41,9 +44,9 @@ async function escenario() {
   });
   const cliente = await m.cuenta('cliente', 'Paula Persona');
   const decir = (texto: string, token = cliente.token, canal: 'web' | 'app' = 'app') =>
-    m.llamar('POST', '/datos/camila/mensaje', { texto, canal }, token);
+    m.llamar('POST', '/datos/camila/mensaje', { texto, canal }, token, canal === 'app' ? APP : {});
   const permiso = (acepto: boolean, token = cliente.token) =>
-    m.llamar('POST', '/datos/camila/permiso-ia', { acepto, version: '2026-12-10' }, token);
+    m.llamar('POST', '/datos/camila/permiso-ia', { acepto, version: '2026-12-10' }, token, APP);
   const hilo = (token = cliente.token) => m.llamar('GET', '/datos/camila/hilo', undefined, token);
   const casos = async () =>
     Number(

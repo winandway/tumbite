@@ -125,6 +125,8 @@ import {
   humanoActivo,
   leerAjustes,
   sentenciaMensaje,
+  canalesParaElModelo,
+  escribioEnOtroCanal,
   ultimosMensajes,
 } from './memoria';
 import {
@@ -658,13 +660,22 @@ export function guiasParaUnCorreo(
 async function conModelo(c: Contexto, tope: number): Promise<string | null> {
   // C-CAMILA-CORREO-HILO: si quien escribe por correo no es el dueño confirmado de la cuenta de esta
   // ficha, el modelo no recibe ni el historial ni los casos de esa cuenta: solo este mensaje.
-  const [historial, casos] = c.sinCuenta
-    ? [[], []]
+  // C-CAMILA-IA-SIN-PREGUNTAR: solo lo escrito en los canales que pueden salir al proveedor. El resumen
+  // mezcla todos los canales: si escribió en uno que no puede salir, tampoco va.
+  const canales = canalesParaElModelo(c.persona);
+  const [historial, casos, conOtroCanal] = c.sinCuenta
+    ? [[], [], false]
     : await Promise.all([
-        ultimosMensajes(c.db, c.persona.id),
+        ultimosMensajes(c.db, c.persona.id, undefined, canales),
         casosDeLaPersona(c.db, c.persona.id),
+        c.persona.resumen ? escribioEnOtroCanal(c.db, c.persona.id, canales) : false,
       ]);
-  const turnos: Turno[] = fichaDeLaPersona(c.persona, casos, c.sinCuenta, papelDe(c));
+  const turnos: Turno[] = fichaDeLaPersona(
+    conOtroCanal ? { ...c.persona, resumen: '' } : c.persona,
+    casos,
+    c.sinCuenta,
+    papelDe(c),
+  );
   for (const m of historial)
     turnos.push({
       role: m.autor === 'persona' ? 'user' : 'model',
@@ -931,26 +942,20 @@ export async function recibirMensaje(
   }
 
   // C-PERMISO-IA-CHAT (21 nov 2026, Apple 5.1.2(i)): en el chat de la app y de la web, sin el permiso
-  // explícito de la persona NADA suyo sale al proveedor de IA: ni lo que escribe ni la captura. El
-  // mensaje ya quedó guardado; va a la bandeja del equipo y se le dice, una vez, que una persona le
-  // responderá. Este corte va antes de leer ajustes, herramientas o modelo: de aquí para abajo es
-  // donde vive toda llamada al modelo. El correo no pasa por aquí (se decide aparte).
-  // C-WHATSAPP-ENTRANTE: por WhatsApp vale la misma regla (el permiso que dio en Driver o en el chat).
+  // que vale en ese sitio NADA suyo sale al proveedor de IA: ni lo que escribe ni la captura. El mensaje
+  // ya quedó guardado; va a la bandeja del equipo y se le dice, una vez, que una persona le responderá.
+  // Este corte va antes de leer ajustes, herramientas o modelo: de aquí para abajo es donde vive toda
+  // llamada al modelo. WhatsApp y el correo no pasan por aquí (ver más abajo).
   const porWhatsapp = canal === 'whatsapp';
   // C-CAMILA-RAFAGA: se espera un momento y se contesta una sola vez a todo lo que escribió seguido.
   const callar = (silencio: 'rafaga' | 'repetido') =>
     ({ respuesta: null, silencio, modo: 'silencio' }) as const;
   if (porWhatsapp && !retomar) {
     await esperarRafaga(env);
-    if (await llegoOtro(db, persona.id, mensajeId)) return callar('rafaga');
-    escrito = (await pendientesJuntos(db, persona.id)) || escrito;
+    if (await llegoOtro(db, persona.id, mensajeId, canal)) return callar('rafaga');
+    escrito = (await pendientesJuntos(db, persona.id, canal)) || escrito;
     texto = escrito;
   }
-  // C-CAMILA-CONTESTA-TODO (12 dic 2026, Richard: «siempre le dice que manda soporte preguntas
-  // estúpidas que puede responder»): por WhatsApp, sin su permiso de IA no se corta aquí. Sigue el
-  // camino SIN IA (reglas, respuestas aprobadas, guías de Docs y lo de su cuenta): nada suyo sale al
-  // proveedor, y solo lo que de verdad lo pide (dinero, molestia, una persona, no supo dos veces) va al
-  // equipo. El chat de la app y de la web sigue igual: ahí la persona eligió en su pantalla.
   // C-CAMILA-FOTO-WHATSAPP: de aquí para abajo, lo escrito va sin las marcas de foto del servidor.
   const foto = porWhatsapp ? separarFoto(escrito) : { hay: false, texto: escrito };
   if (foto.hay && !foto.texto) {
@@ -958,8 +963,12 @@ export async function recibirMensaje(
     return contestarFotoSola(env, db, { ...persona, idioma }, idioma, sinCuenta);
   }
   if (foto.hay) texto = escrito = foto.texto;
-  const sinPermiso = Number(persona.permiso_ia ?? -1) !== 1;
-  const soloSinIa = porWhatsapp && sinPermiso;
+  // C-CAMILA-IA-SIN-PREGUNTAR (23 dic 2026, orden de Richard: «todo el que nos pregunte cosas le vamos a
+  // responder con la IA»): por WhatsApp y por correo Camila contesta con el modelo sin pedir permiso y
+  // sin escribir uno. Solo un «no» ya guardado se respeta: esa persona sigue por el camino SIN IA (reglas,
+  // respuestas aprobadas, guías de Docs y lo de su cuenta) y lo que no se sepa va al equipo.
+  const permisoDeAqui = canal === 'app' ? persona.permiso_app : persona.permiso_ia;
+  const soloSinIa = !enPantalla && Number(persona.permiso_ia ?? -1) === 0;
   if (porWhatsapp && soloAudios(escrito)) {
     const respuesta = formatoDeChat(segun(PIDE_ESCRITO, idioma));
     if (await yaLoDije(db, persona.id, respuesta, 60)) return callar('repetido');
@@ -975,7 +984,7 @@ export async function recibirMensaje(
     );
     return { respuesta, modo: 'fija', pideCaptura: false, salida };
   }
-  if (enPantalla && Number(persona.permiso_ia ?? -1) !== 1) {
+  if (enPantalla && Number(permisoDeAqui ?? -1) !== 1) {
     const abierto = await db
       .prepare("SELECT 1 FROM camila_casos WHERE persona_id = ? AND estado = 'abierto' LIMIT 1")
       .bind(persona.id)
@@ -1088,7 +1097,7 @@ export async function recibirMensaje(
   let iaMirada: { ok: boolean } | null = null;
   const hayIa = async () => {
     if (iaMirada) return iaMirada.ok;
-    // C-CAMILA-CONTESTA-TODO: sin su permiso, nada suyo va al modelo (ni se mira el tope).
+    // Dijo que no: nada suyo va al modelo (ni se mira el tope).
     if (soloSinIa) {
       iaMirada = { ok: false };
       return false;
@@ -1114,7 +1123,7 @@ export async function recibirMensaje(
   const vueltaDeReporte = async (r: Reporte): Promise<ResultadoTurno> => {
     if (adjunto) await ponerCaptura(db, r.id, adjunto);
     const conIa = await hayIa();
-    const historial = await ultimosMensajes(db, persona.id, 11);
+    const historial = await ultimosMensajes(db, persona.id, 11, canalesParaElModelo(persona));
     return turnoDeReporte(
       db,
       persona,
@@ -1473,7 +1482,7 @@ export async function recibirMensaje(
   // C-CAMILA-RAFAGA: si mientras pensaba escribió otra cosa, contesta esa con todo junto; y por
   // WhatsApp no se manda dos veces el mismo texto.
   if (porWhatsapp) {
-    if (await llegoOtro(db, persona.id, mensajeId)) return callar('rafaga');
+    if (await llegoOtro(db, persona.id, mensajeId, canal)) return callar('rafaga');
     if (await yaLoDije(db, persona.id, respuesta, 2)) return callar('repetido');
   }
   if (promesa) {

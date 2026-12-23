@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest';
+import { marcaLineaIa } from '@tumbite/compartido';
 import { usarTransporteCorreo } from '../correo';
 import { mundo } from '../pruebas/ayuda';
 import { camilaTicketsAtrasados } from '../rutas/tickets';
@@ -383,7 +384,7 @@ describe('C-CAMILA-TICKETS: el ticket de punta a punta', () => {
     expect(n?.n).toBe(2);
   });
 
-  it('el modelo solo elige la categoría, y solo con el permiso de IA de la persona', async () => {
+  it('el modelo solo elige la categoría, y solo en un caso de la web con el permiso de la web', async () => {
     buzon();
     const m = mundo({ ...ENV, DEEPSEEK_API_KEY: 'llave-de-prueba' });
     let llamadas = 0;
@@ -402,17 +403,19 @@ describe('C-CAMILA-TICKETS: el ticket de punta a punta', () => {
     expect(JSON.parse(f1!.datos_json).camila).toMatchObject({ motivo: 'no_segura' });
 
     const con = await m.cuenta('cliente', 'Carla Conpermiso');
-    await m.DB.prepare('UPDATE camila_personas SET permiso_ia = 1 WHERE usuario_id = ?')
-      .bind(con.id)
+    await m.DB.prepare(
+      'UPDATE camila_personas SET permiso_ia = 1, permiso_ia_version = ? WHERE usuario_id = ?',
+    )
+      .bind(marcaLineaIa('web'), con.id)
       .run();
     const hay = await m.DB.prepare('SELECT 1 AS x FROM camila_personas WHERE usuario_id = ?')
       .bind(con.id)
       .first();
     if (!hay)
       await m.DB.prepare(
-        "INSERT INTO camila_personas (id, usuario_id, permiso_ia) VALUES ('p-carla', ?, 1)",
+        "INSERT INTO camila_personas (id, usuario_id, permiso_ia, permiso_ia_version) VALUES ('p-carla', ?, 1, ?)",
       )
-        .bind(con.id)
+        .bind(con.id, marcaLineaIa('web'))
         .run();
     const r2 = await m.llamar('POST', '/datos/quejas', { texto: dudoso }, con.token);
     expect(llamadas).toBe(1);
