@@ -1,6 +1,7 @@
 import { baseCentral } from './celdas';
 import type { Env } from './env';
 import { PREFIJO_CAPTURA as PREFIJO_CAPTURA_RECARGA } from './recargasPagoMovil';
+import { borrarCarpeta } from './archivosPorBorrar';
 import { borrarPuertasDeUsuario } from './rutas/fotoPuerta';
 import { ErrorDatos } from './validar';
 import { capturasDeCamila, sentenciasBorrarDeCamila } from './camila/memoria';
@@ -45,6 +46,18 @@ export async function borrarCuenta(
   if (retiroPorPagar)
     throw new ErrorDatos(
       'Tienes un retiro esperando a tu Gerente de Zona. Espera a que te lo pague para borrar tu cuenta.',
+      undefined,
+      409,
+    );
+  // C-BORRADO-RECARGAS: tampoco con una compra de saldo que todavía no confirman. Si ya pagó, ese saldo
+  // es suyo: primero se confirma o se rechaza, y después puede borrar la cuenta.
+  const recargaPorConfirmar = await db
+    .prepare("SELECT 1 FROM recargas_pago_movil WHERE conductor_id = ? AND estado = 'pendiente'")
+    .bind(u.id)
+    .first();
+  if (recargaPorConfirmar)
+    throw new ErrorDatos(
+      'Tienes una compra de saldo esperando a que la confirmen. Si ya pagaste, ese saldo es tuyo: espera la respuesta y después podrás borrar tu cuenta.',
       undefined,
       409,
     );
@@ -796,14 +809,9 @@ export async function borrarCuenta(
       `verificacion/${u.id}/`,
       // C-BORRADO-RECARGAS: las capturas de sus compras de saldo, también las que nunca envió.
       `${PREFIJO_CAPTURA_RECARGA}${u.id}/`,
-    ]) {
-      let cursor: string | undefined;
-      do {
-        const lista = await env.BUCKET.list({ prefix, cursor });
-        if (lista.objects.length) await env.BUCKET.delete(lista.objects.map((o) => o.key));
-        cursor = lista.truncated ? lista.cursor : undefined;
-      } while (cursor);
-    }
+    ])
+      // C-BORRADO-RECARGAS: página por página; lo que falle queda anotado y se reintenta, nunca en silencio.
+      await borrarCarpeta(env.BUCKET, db, prefix);
   }
   // Y los archivos de las fotos que mandó en los chats.
   if (env.BUCKET && fotosChat.length) {
@@ -830,10 +838,7 @@ export async function borrarCuenta(
       .prepare('SELECT id FROM retiros_pago_movil WHERE conductor_id = ?')
       .bind(u.id)
       .all<{ id: string }>();
-    for (const r of retiros) {
-      const lista = await env.BUCKET.list({ prefix: `retiro-pm/${r.id}/` });
-      if (lista.objects.length) await env.BUCKET.delete(lista.objects.map((o) => o.key));
-    }
+    for (const r of retiros) await borrarCarpeta(env.BUCKET, db, `retiro-pm/${r.id}/`);
   }
   // Y los archivos de las fotos de la puerta (puertas/<usuario>/…), del almacén privado.
   await borrarPuertasDeUsuario(env, u.id);

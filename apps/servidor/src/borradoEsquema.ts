@@ -475,6 +475,8 @@ export const TABLAS_QUE_SE_CONSERVAN: Record<string, MotivoConservar> = {
   agentes_sesiones: 'agente',
   agente_cierres: 'agente',
   agente_alertas: 'agente',
+  // C-BORRADO-RECARGAS: la cola de carpetas del almacén por reintentar borrar (solo la ruta y el error).
+  archivos_por_borrar: 'sin_persona',
   // C-RECARGA-PAGO-MOVIL: el aviso diario al responsable (agente, tipo y día).
   recargas_pm_avisos: 'agente',
   // C-GERENTE-OPERACIONES: los Gerentes de Operaciones de un Gerente y la firma de cada movimiento.

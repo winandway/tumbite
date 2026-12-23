@@ -974,6 +974,12 @@ describe('C-BORRADO-RECARGAS: la compra de saldo en la política y en borrar cue
       /the person who handles top-ups in your city.*the Operations Managers who help them, and our team/,
     );
     expect(en).toMatch(/for up to 30 minutes and without the image/);
+    // Comprobado en el código: MINUTOS_ESCALAR = 60 avisa a los admins, que pueden ver y aprobar.
+    expect(es).toMatch(/si nadie la confirma en una hora, le avisamos a nuestro equipo/);
+    expect(en).toMatch(/if no one confirms it within an hour, we alert our team/);
+    // borrarCuenta responde 409 con una recarga pendiente.
+    expect(es).toMatch(/Mientras una compra de saldo espera respuesta no puedes borrar tu cuenta/);
+    expect(en).toMatch(/While a top-up is waiting for an answer you cannot delete your account/);
     expect(en).toMatch(/the receipt images and the bank of your balance top-ups/);
     expect(JSON.stringify(BORRAR_CUENTA.es)).toContain(
       'las imágenes de los comprobantes y el banco de tus compras de saldo',

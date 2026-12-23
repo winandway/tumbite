@@ -4325,6 +4325,13 @@ export const COLUMNAS_DEL_ESQUEMA: Record<string, readonly string[]> = {
     "escalada_en",
     "creado_en"
   ],
+  "archivos_por_borrar": [
+    "carpeta",
+    "intentos",
+    "ultimo_error",
+    "creado_en",
+    "actualizado_en"
+  ],
   "recargas_pm_avisos": [
     "agente_id",
     "tipo",

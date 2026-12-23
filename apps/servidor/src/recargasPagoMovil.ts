@@ -446,6 +446,13 @@ export async function aprobarRecarga(
     throw new ErrorDatos('Esa recarga no está en tu bandeja.', undefined, 404);
   if (r.estado === 'rechazada')
     throw new ErrorDatos('Esa recarga ya la marcaste como no llegó.', undefined, 409);
+  // C-BORRADO-RECARGAS: nunca se acredita saldo a una cuenta que ya no existe.
+  if (r.estado === 'pendiente' && (await cuentaBorrada(db, r.conductor_id)))
+    throw new ErrorDatos(
+      'La cuenta de ese conductor ya no existe. No se acreditó nada: escríbele a Gerencia para devolverle el pago.',
+      undefined,
+      409,
+    );
   const recibo = await venderSaldo(env, db, a, {
     conductorId: r.conductor_id,
     monto: Number(r.monto),
@@ -464,6 +471,15 @@ export async function aprobarRecarga(
     .run();
   // `nueva`: este toque fue el que la aprobó (el segundo toque no firma ni avisa otra vez).
   return { recarga: vista((await filaRecarga(db, id))!), recibo, nueva: Boolean(u.meta.changes) };
+}
+
+/** La cuenta se borró: no recibe saldo. */
+async function cuentaBorrada(db: D1Database, usuarioId: string) {
+  const u = await db
+    .prepare('SELECT clave_hash FROM usuarios WHERE id = ?')
+    .bind(usuarioId)
+    .first<{ clave_hash: string }>();
+  return !u || u.clave_hash === 'borrada';
 }
 
 /** «No llegó»: con su motivo. El conductor lo ve y puede corregir y enviar de nuevo. */

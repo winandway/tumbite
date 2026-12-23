@@ -268,6 +268,7 @@ import {
 import { enviarCorreo, enviarCorreosAplazados } from '../correo';
 import { cuentasCorreoDia, LOTE_APLAZADOS } from '../correoCupo';
 import { conciliarAyer, depurarFotos } from '../conciliacion';
+import { reintentarArchivosPorBorrar } from '../archivosPorBorrar';
 import { resolverTickets, camilaTicketsAtrasados, crearTicket } from './tickets';
 import { PRESUPUESTO_TICKETS_CAMILA } from '../camila/ticketsCamila';
 import { anotarRechazoConectar, origenDePeticion } from '../rastro';
@@ -5029,9 +5030,16 @@ export const TAREAS_RELOJ: readonly TareaReloj[] = [
     nombre: 'fotos',
     critica: false,
     cada: 'hora',
-    // 200 evidencias + 200 tickets + hasta 200 filas viejas del registro de lo que vio el equipo.
-    escriturasEsperadas: 600,
-    correr: (env, db) => (env.BUCKET ? depurarFotos(db, env.BUCKET) : Promise.resolve(0)),
+    // 200 evidencias + 200 tickets + hasta 200 filas viejas del registro de lo que vio el equipo, y
+    // C-BORRADO-RECARGAS: hasta 50 carpetas de cuentas borradas que no se pudieron borrar.
+    escriturasEsperadas: 650,
+    correr: async (env, db) => {
+      if (!env.BUCKET) return 0;
+      const reintento = await reintentarArchivosPorBorrar(db, env.BUCKET);
+      if (reintento.revisadas && reintento.borradas < reintento.revisadas)
+        console.error('reloj: quedan carpetas de cuentas borradas por borrar', reintento);
+      return depurarFotos(db, env.BUCKET);
+    },
   },
   // C-TASA-BCV-AUTO (Venezuela): la tasa oficial del día, a las 14:00 UTC (y a las 20:00 si no
   // hubo lectura). Una fila al día (dos si la portada trae la del lunes y falta la de hoy:

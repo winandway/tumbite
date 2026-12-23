@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { equivalenteLocal } from '@tumbite/compartido';
 import { FOTO_PRUEBA } from './pruebas/ayuda';
 import { mundo } from './pruebas/agentesMundo';
+import { reintentarArchivosPorBorrar } from './archivosPorBorrar';
 import { avisosDeRecargas, contadorRecargas, vigilarRecargas } from './recargasPagoMovil';
 
 /**
@@ -296,5 +297,159 @@ describe('C-BORRADO-RECARGAS al borrar la cuenta', () => {
       creado_en: fechaAntes,
       estado: 'aprobada',
     });
+  });
+
+  const borrar = (p: Awaited<ReturnType<typeof listo>>) =>
+    p.m.e.m.llamar('DELETE', '/datos/cuentas/yo', undefined, p.token);
+  const subirSinEnviar = async (p: Awaited<ReturnType<typeof listo>>) => {
+    const res = await p.m.e.m.crudo('/datos/repartidor/recargas-pago-movil/captura', {
+      method: 'POST',
+      headers: {
+        authorization: `Bearer ${p.token}`,
+        'content-type': 'image/webp',
+        'cf-connecting-ip': otraRed(),
+      },
+      body: FOTO_PRUEBA as BodyInit,
+    });
+    expect(res.status).toBe(201);
+  };
+
+  it('con una compra pendiente no se borra (409) y no se toca nada; rechazada, sí', async () => {
+    const p = await listo({ fondo: 20_000 });
+    const bucket = p.m.e.m.extra.BUCKET as R2Bucket;
+    const r = await p.yaPague();
+    expect(r.estado).toBe(201);
+    const id = r.datos.recarga.id as string;
+    const b = await borrar(p);
+    expect(b.estado).toBe(409);
+    expect(JSON.stringify(b.datos)).toMatch(/compra de saldo esperando/);
+    expect((await bucket.list({ prefix: `recarga-pm/${p.c.id}/` })).objects).toHaveLength(1);
+    expect((await p.rechazar(id)).estado).toBe(200);
+    expect((await borrar(p)).estado).toBe(200);
+    expect((await bucket.list({ prefix: `recarga-pm/${p.c.id}/` })).objects).toEqual([]);
+    const fila = await p.m.DB.prepare(
+      'SELECT captura, banco_origen, estado FROM recargas_pago_movil WHERE id = ?',
+    )
+      .bind(id)
+      .first();
+    expect(fila).toMatchObject({ captura: '', banco_origen: '', estado: 'rechazada' });
+  });
+
+  it('el Gerente no puede acreditar saldo a una cuenta que ya no existe', async () => {
+    const p = await listo({ fondo: 20_000 });
+    const r = await p.yaPague();
+    const id = r.datos.recarga.id as string;
+    // La cuenta se borró por otro camino (con la pendiente, el borrado normal se niega).
+    await p.m.DB.prepare(
+      "UPDATE usuarios SET clave_hash = 'borrada', activo = 0, nombre = 'Cuenta borrada' WHERE id = ?",
+    )
+      .bind(p.c.id)
+      .run();
+    const a = await p.aprobar(id);
+    expect(a.estado).toBe(409);
+    expect(JSON.stringify(a.datos)).toMatch(/ya no existe/);
+    expect(await p.saldo()).toBe(0);
+    const fila = await p.m.DB.prepare('SELECT estado FROM recargas_pago_movil WHERE id = ?')
+      .bind(id)
+      .first();
+    expect(fila).toMatchObject({ estado: 'pendiente' });
+  });
+
+  it('borra todas las páginas de la carpeta', async () => {
+    const p = await listo({ fondo: 20_000 });
+    const bucket = p.m.e.m.extra.BUCKET as R2Bucket;
+    for (let i = 0; i < 5; i++)
+      await bucket.put(`recarga-pm/${p.c.id}/vieja-${i}`, new Uint8Array([i]));
+    // El almacén de verdad entrega por páginas: aquí, de dos en dos.
+    const listar = bucket.list.bind(bucket);
+    let paginas = 0;
+    bucket.list = ((op?: R2ListOptions) => {
+      if (op?.prefix === `recarga-pm/${p.c.id}/`) paginas++;
+      return listar({ ...op, limit: 2 });
+    }) as R2Bucket['list'];
+    expect((await borrar(p)).estado).toBe(200);
+    bucket.list = listar;
+    expect(paginas).toBeGreaterThanOrEqual(3);
+    expect((await bucket.list({ prefix: `recarga-pm/${p.c.id}/` })).objects).toEqual([]);
+  });
+
+  it('si el almacén falla, la cuenta se borra, el fallo queda anotado y el reloj lo reintenta', async () => {
+    const p = await listo({ fondo: 20_000 });
+    const bucket = p.m.e.m.extra.BUCKET as R2Bucket;
+    await subirSinEnviar(p);
+    const carpeta = `recarga-pm/${p.c.id}/`;
+    const borrarArchivos = bucket.delete.bind(bucket);
+    bucket.delete = (async (k: string | string[]) => {
+      if ([k].flat().some((x) => x.startsWith(carpeta))) throw new Error('R2 no respondió');
+      return borrarArchivos(k);
+    }) as R2Bucket['delete'];
+    expect((await borrar(p)).estado).toBe(200);
+    expect((await bucket.list({ prefix: carpeta })).objects).toHaveLength(1);
+    const anotada = await p.m.DB.prepare(
+      'SELECT intentos, ultimo_error FROM archivos_por_borrar WHERE carpeta = ?',
+    )
+      .bind(carpeta)
+      .first();
+    expect(anotada).toMatchObject({ intentos: 1 });
+    expect(String(anotada?.ultimo_error)).toMatch(/R2 no respondió/);
+    const error = await p.m.DB.prepare(
+      "SELECT mensaje FROM errores_servidor WHERE ruta = 'borrar-cuenta/archivos'",
+    ).first();
+    expect(String(error?.mensaje)).toMatch(/R2 no respondió/);
+    // Sigue fallando: suma un intento y no se borra la nota.
+    expect(await reintentarArchivosPorBorrar(p.m.DB, bucket)).toEqual({
+      revisadas: 1,
+      borradas: 0,
+    });
+    expect(
+      await p.m.DB.prepare('SELECT intentos FROM archivos_por_borrar WHERE carpeta = ?')
+        .bind(carpeta)
+        .first(),
+    ).toMatchObject({ intentos: 2 });
+    // El almacén vuelve: el reintento lo borra y quita la nota.
+    bucket.delete = borrarArchivos;
+    expect(await reintentarArchivosPorBorrar(p.m.DB, bucket)).toEqual({
+      revisadas: 1,
+      borradas: 1,
+    });
+    expect((await bucket.list({ prefix: carpeta })).objects).toEqual([]);
+    expect(
+      await p.m.DB.prepare('SELECT 1 FROM archivos_por_borrar WHERE carpeta = ?')
+        .bind(carpeta)
+        .first(),
+    ).toBeNull();
+  });
+
+  it('la referencia de una compra de una cuenta borrada no se puede volver a usar con ese Gerente', async () => {
+    const p = await listo({ fondo: 20_000 });
+    const r = await p.yaPague({ referencia: 'REF55443322' });
+    expect((await p.aprobar(r.datos.recarga.id as string)).estado).toBe(200);
+    expect((await borrar(p)).estado).toBe(200);
+    const otro = await p.m.conductor('Otro Conductor');
+    const tokenOtro = (otro as { token: string }).token;
+    const res = await p.m.e.m.crudo('/datos/repartidor/recargas-pago-movil/captura', {
+      method: 'POST',
+      headers: {
+        authorization: `Bearer ${tokenOtro}`,
+        'content-type': 'image/webp',
+        'cf-connecting-ip': otraRed(),
+      },
+      body: FOTO_PRUEBA as BodyInit,
+    });
+    const captura = ((await res.json()) as { captura: string }).captura;
+    const repetida = await p.m.e.m.llamar(
+      'POST',
+      '/datos/repartidor/recargas-pago-movil',
+      {
+        monto: 500,
+        pagadoEn: 'VES',
+        tasaVista: TASA,
+        referencia: 'REF55443322',
+        bancoOrigen: '0105',
+        captura,
+      },
+      tokenOtro,
+    );
+    expect(repetida.estado).toBe(409);
   });
 });
