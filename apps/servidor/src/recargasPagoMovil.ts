@@ -13,6 +13,7 @@ import { nuevoId } from './cripto';
 import type { Env } from './env';
 import { leerConfigPais } from './internacional/paises';
 import { notificar } from './notificaciones';
+import { motivoEnFrase } from './motivoEnFrase';
 import { pagoMovilDeQuienAtiende } from './pagoMovilQuienAtiende';
 import { tasaVigente } from './rutas/tasasReferencia';
 import { saldoPrepago } from './saldoPrepagoGerente';
@@ -512,12 +513,14 @@ export async function rechazarRecarga(
       throw new ErrorDatos('Esa recarga ya quedó aprobada y el saldo acreditado.', undefined, 409);
     return vista(r);
   }
+  // C-MOTIVO-SIN-DOBLE-PUNTO: el motivo trae su punto; la frase no le suma otro.
+  const enFrase = motivoEnFrase(motivo);
   await notificar(env, db, { id: r.conductor_id, app: 'repartidor' }, (i) => ({
     titulo: i === 'es' ? 'No se encontró tu pago' : 'Your payment was not found',
     cuerpo:
       i === 'es'
-        ? `Tu Gerente no encontró el pago de ${dolaresEnPalabras(Number(r.monto))}: ${motivo}. Corrígelo y envíalo de nuevo.`
-        : `Your Manager could not find the payment of $${(Number(r.monto) / 100).toFixed(2)}: ${motivo}. Fix it and send it again.`,
+        ? `Tu Gerente no encontró el pago de ${dolaresEnPalabras(Number(r.monto))}: ${enFrase} Corrígelo y envíalo de nuevo.`
+        : `Your Manager could not find the payment of $${(Number(r.monto) / 100).toFixed(2)}: ${enFrase} Fix it and send it again.`,
     canal: 'dinero',
   })).catch((e: unknown) => console.error('recargas: aviso de no llegó', String(e)));
   return vista((await filaRecarga(db, id))!);

@@ -119,6 +119,8 @@ dinero.get('/billetera', async (c) => {
                    WHEN m.referencia LIKE 'retiro-pago-movil%' THEN 'pago_movil'
                    -- C-AJUSTE-CON-NOMBRE: de dónde salió, para que la app lo diga en palabras.
                    WHEN m.referencia LIKE 'deuda-viaje:%:cobrador' THEN 'cancelacion_cobrada'
+                   -- C-ORIGEN-ANULACION: el equipo anuló ese cargo y le devolvió el descuento.
+                   WHEN m.referencia LIKE 'deuda-viaje:%:anulada' THEN 'anulacion_cancelacion'
                    WHEN m.referencia LIKE 'cargo-viaje-%' THEN 'cancelacion_pagada'
                    WHEN m.referencia LIKE 'propina-extra-%' THEN 'propina_extra'
                    WHEN m.referencia LIKE 'devolucion:%' THEN 'devolucion'

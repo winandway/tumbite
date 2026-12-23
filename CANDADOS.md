@@ -543,6 +543,7 @@ commit regenera este índice solo (C-CANDADOS-UN-ARCHIVO).
 - [C-EXPLORAR](docs/candados/C-EXPLORAR.md) · C-EXPLORAR (30 oct 2026) — todos los países
 - [C-F2-ZONA-PROPIA](docs/candados/C-F2-ZONA-PROPIA.md) · C-F2-ZONA-PROPIA — F2 del sitio de pruebas no choca con Carro y Moto (6 dic 2026)
 - [C-FALLOS-DINERO](docs/candados/C-FALLOS-DINERO.md) · C-FALLOS-DINERO: F6, F7, F8 y F10 de la auditoría final (18 oct 2026)
+- [C-FALTA-FONDO-CIUDAD](docs/candados/C-FALTA-FONDO-CIUDAD.md) · C-FALTA-FONDO-CIUDAD · el equipo sabe a tiempo qué ciudad tiene retiros esperando sin fondo en bolívares (23 dic 2026, Gerencia) — Venezuela (donde el Gerente paga de su fondo en bolívares) · servidor, campana y «Para revisar» del superadmin
 - [C-FAVORITOS-SIN-CARRERA](docs/candados/C-FAVORITOS-SIN-CARRERA.md) · C-FAVORITOS-SIN-CARRERA: la lista de favoritos que llega tarde no pisa el toque del corazón (16 nov 2026) — todos los países
 - [C-FECHA-MODERNA](docs/candados/C-FECHA-MODERNA.md) · C-FECHA-MODERNA — una sola casilla de fecha, con el orden del país (19 nov 2026, orden de Richard) — todos los países
 - [C-FICHA-CABECERA](docs/candados/C-FICHA-CABECERA.md) · C-FICHA-CABECERA — la ficha de verificación con cabecera fija, correo y teléfono a la vista y documentos en cuadros (1 dic 2026, orden directa de Richard por Gerencia) — todos los países
@@ -899,6 +900,7 @@ commit regenera este índice solo (C-CANDADOS-UN-ARCHIVO).
 - [C-MONEDA-LOCAL](docs/candados/C-MONEDA-LOCAL.md) · C-MONEDA-LOCAL: formato de montos por moneda (19 oct 2026)
 - [C-MONEDA-RECORRIDO](docs/candados/C-MONEDA-RECORRIDO.md) · C-MONEDA-RECORRIDO: la moneda del pedido de punta a punta (19 oct 2026)
 - [C-MONITOREO-SERVICIOS](docs/candados/C-MONITOREO-SERVICIOS.md) · C-MONITOREO-SERVICIOS: «Pedidos en curso» separa comida, tiendas, viajes en auto, en moto y envíos (15 nov 2026, pedido de Richard) — todos los países
+- [C-MOTIVO-SIN-DOBLE-PUNTO](docs/candados/C-MOTIVO-SIN-DOBLE-PUNTO.md) · C-MOTIVO-SIN-DOBLE-PUNTO · el motivo escrito a mano dentro de una frase lleva un solo cierre (23 dic 2026, Gerencia) — todos los países · servidor (avisos de Driver: recarga rechazada y documento por reenviar)
 - [C-MOTO-CIUDAD](docs/candados/C-MOTO-CIUDAD.md) · C-MOTO-CIUDAD (30 oct 2026) — todos los países (Moto, solo en pruebas)
 - [C-MOTO-PANTALLAS](docs/candados/C-MOTO-PANTALLAS.md) · C-MOTO-PANTALLAS · Pantallas de Moto en las apps y en el panel (13 nov 2026) — Venezuela y todos los países
 - [C-MOTO-SOLO-PRUEBAS](docs/candados/C-MOTO-SOLO-PRUEBAS.md) · C-MOTO-SOLO-PRUEBAS · Moto existe solo en el sitio de pruebas (28 oct 2026)
@@ -952,6 +954,7 @@ commit regenera este índice solo (C-CANDADOS-UN-ARCHIVO).
 - [C-OPERACIONES-EN-PRIVACIDAD](docs/candados/C-OPERACIONES-EN-PRIVACIDAD.md) · C-OPERACIONES-EN-PRIVACIDAD · La política dice qué ven los gerentes de la zona (10 dic 2026, auditor de tiendas) — todos los países
 - [C-OPERACIONES-PERFIL](docs/candados/C-OPERACIONES-PERFIL.md) · C-OPERACIONES-PERFIL · el alta del Gerente de Operaciones pide solo lo mínimo y él completa «Mi perfil» (8 dic 2026, orden de Richard por la sesión del panel de gerentes) — todos los países; el RIF y el pago móvil, solo donde el país usa pago móvil (Venezuela)
 - [C-ORDENAR-COMIDA](docs/candados/C-ORDENAR-COMIDA.md) · C-ORDENAR-COMIDA (2 nov 2026) — todos los países
+- [C-ORIGEN-ANULACION](docs/candados/C-ORIGEN-ANULACION.md) · C-ORIGEN-ANULACION · la devolución de un cargo por cancelación anulado dice de dónde viene (23 dic 2026, Gerencia) — todos los países · servidor (billetera de Driver)
 - [C-PAGINA-EN-APP](docs/candados/C-PAGINA-EN-APP.md) · C-PAGINA-EN-APP — términos, privacidad y guías se abren dentro de la app (2 nov 2026) — todos los países
 - [C-PAGINA-ESTADO-MINUTOS](docs/candados/C-PAGINA-ESTADO-MINUTOS.md) · C-PAGINA-ESTADO-MINUTOS · la página de estado no corre en los minutos de la base saturada (16 dic 2026) — todos los países · servidor
 - [C-PAGINA-ESTADO](docs/candados/C-PAGINA-ESTADO.md) · C-PAGINA-ESTADO · la página pública de estado (divoox.com/status y /es/estado): franja verde, amarilla, roja o gris, incidentes del equipo con sus actualizaciones, detección automática, mantenimiento de cada publicación y barras de 90 días (15 dic 2026, Richard por Gerencia, tras la saturación de la base de 21:27 a 21:42 UTC) — todos los países · servidor, web pública, superadmin y flujo de publicación
@@ -1157,6 +1160,8 @@ commit regenera este índice solo (C-CANDADOS-UN-ARCHIVO).
 - [C-RED-NO-SE-CUELGA](docs/candados/C-RED-NO-SE-CUELGA.md) · C-RED-NO-SE-CUELGA · ninguna petición de las apps se cuelga al cambiar de wifi a datos (22 dic 2026, Gerencia por la carrera de Richard en Novi) — todos los países · Driver, Divoox y Merchant en Android
 - [C-REDES-SOCIALES](docs/candados/C-REDES-SOCIALES.md) · C-REDES-SOCIALES · Los cuatro íconos de las redes de Divoox en la web y en las tres apps, de una sola lista (29 nov 2026, orden de Richard por Gerencia) — todos los países · compartido, web y las tres apps
 - [C-REDISENO-DRIVER](docs/candados/C-REDISENO-DRIVER.md) · C-REDISENO-DRIVER y C-DESBORDES-360 (Driver a 360, 430 y tableta) · Divoox Driver con el diseño del borrador aprobado (Richard, 24 nov 2026) — todos los países · necesita app nueva de Driver; la versión web sale al publicar
+- [C-REFERENCIA-OBLIGATORIA](docs/candados/C-REFERENCIA-OBLIGATORIA.md) · C-REFERENCIA-OBLIGATORIA · en Venezuela el Gerente no marca pagado un retiro por pago móvil sin el número de referencia (23 dic 2026, Gerencia) — Venezuela · servidor y panel del Gerente
+- [C-REFERENCIA-UNICA-RETIRO](docs/candados/C-REFERENCIA-UNICA-RETIRO.md) · C-REFERENCIA-UNICA-RETIRO · una referencia paga un solo retiro de ese Gerente (23 dic 2026, Gerencia) — todos los países · servidor y panel del Gerente
 - [C-REFERIDOS-CLIENTES-CONDUCTOR](docs/candados/C-REFERIDOS-CLIENTES-CONDUCTOR.md) · C-REFERIDOS-CLIENTES-CONDUCTOR · el conductor gana con cada viaje pagado de los clientes que trae (8 dic 2026, orden de Richard) — todos los países, Venezuela primero
 - [C-REFERIDOS-EQUIPOS](docs/candados/C-REFERIDOS-EQUIPOS.md) · C-REFERIDOS-EQUIPOS · Referidos de conductores y clientes, y equipos con su líder (17 nov 2026) — todos los países, piloto Venezuela
 - [C-REFERIDOS-SIN-TRAMPA](docs/candados/C-REFERIDOS-SIN-TRAMPA.md) · C-REFERIDOS-SIN-TRAMPA · Arreglos del dictamen del revisor a referidos y regalos (18 nov 2026) — todos los países
