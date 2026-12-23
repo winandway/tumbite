@@ -1,4 +1,4 @@
-import {temporal} from './ampliar.mjs';
+
 import { readFileSync as read } from 'node:fs';
 import { DatabaseSync } from 'node:sqlite';
 import { randomBytes } from 'node:crypto';
@@ -111,7 +111,7 @@ const q = await consulta(
   "SELECT (SELECT count(*) FROM usuarios) n,(SELECT count(*) FROM repartidores) r,(SELECT count(*) FROM sesiones) s,(SELECT count(*) FROM pedidos) p,(SELECT count(*) FROM operaciones) o, (SELECT valor FROM config WHERE clave='vista_previa_base') destino FROM f13_importacion WHERE valido=1",
 );
 exigir(
-  [300,500].includes(q.n) && q.r === q.n && q.s === q.n && q.p === 0 && q.o === 0 && q.destino === nombre,
+  q.n === 500 && q.r === q.n && q.s === q.n && q.p === 0 && q.o === 0 && q.destino === nombre,
   'Carga incompleta',
 );
 exigir((await consulta('PRAGMA quick_check')).quick_check === 'ok', 'Integridad D1');
@@ -123,12 +123,12 @@ const [fk] = await api(db + '/query', {
 exigir(fk.success && fk.results.length === 0, 'Relaciones incorrectas');
 console.log('D1 de ensayo verificada');
 validarTodo();
-async function publicar(sembrar) {
+async function publicar() {
 const form = new FormData();
 form.append(
   'metadata',
   JSON.stringify({
-    main_module: sembrar ? 'temporal.mjs' : 'entrada.mjs',
+    main_module: 'entrada.mjs',
     compatibility_date: cfg.compatibility_date,
     compatibility_flags: cfg.compatibility_flags,
     observability: { enabled: false },
@@ -140,7 +140,7 @@ form.append(
   }),
 );
 for (const [archivo, contenido] of Object.entries({
-  ...(sembrar ? {'temporal.mjs':temporal(Date.now())} : {}),
+
   'entrada.mjs': read(dir + 'entrada.mjs'),
   'lecturas.mjs': read(dir + 'lecturas.mjs'),
   'worker.mjs': js,
@@ -155,16 +155,7 @@ async function perfiles(n) {
  exigir(ver.n===n,'Perfiles sintéticos no vigentes');
 }
 await perfiles(q.n);
-if(q.n===300){
- try{
-   await publicar(true);
-   await esperar(35000);
-   exigir((await control(clave)).ok,'Propagación inicial');
-   const alta=await fetch(host+'/f13/alta500',{method:'POST',headers:{'x-carga-sondeo':clave},redirect:'error',signal:AbortSignal.timeout(15000)});
-   exigir(alta.status===204,'Alta no confirmada '+alta.status);
-   console.log('200 altas de prueba en un lote');
- }finally{await publicar(false)}
-}else await publicar(false);
+await publicar();
 await perfiles(500);
 console.log('Worker de ensayo publicado');
 await esperar(35000);

@@ -2,7 +2,7 @@
 // Solo se conserva la marca técnica por enlace D1 hasta 750 ms para GET de datos.
 // Sin caché de sesiones, datos de conductores ni respuestas de aplicación.
 const adaptadores = new WeakMap();
-const ventana = 28;
+const ventana = 55;
 const contadores = new WeakMap();
 export function recoger(db) {
   const c = contadores.get(db);
@@ -73,7 +73,7 @@ export function agrupar(db, reutilizar = false) {
     if (marca) { pendiente.inicio=Date.now(); enCurso=pendiente; }
     cola.push(pendiente);
     cantidad += st.length;
-    await esperar(marca ? 14 : st.length > 3 ? 3 : ventana);
+    await esperar(marca ? 20 : st.length > 3 ? 12 : ventana);
     if (cola.includes(pendiente)) await vaciar();
     for (let i=0; i<500 && !pendiente.datos && !pendiente.error; i++) await esperar(8);
     if (pendiente.error || !pendiente.datos) throw Error(pendiente.error || 'Tanda sin respuesta');
