@@ -1,15 +1,15 @@
-# Autorización: camila · Camila ya no toma postulaciones a Gerente de Zona (commit 5e614cb183)
+# Autorización: camila · Camila ya no toma postulaciones a Gerente de Zona (commits 5e614cb183 y 76228e10db)
 
 Módulo: camila
 Tipo: normal
 Autor: sesión «sesión persistente» (rama fase-gerente-camila-23dic)
 Ordenó: Gerencia
 Cita: «Richard dijo que la postulación "es un formulario que está en la página", así que Camila deja de llenarla en todos los canales y contesta con el enlace completo https://divoox.com/zone-managers, sin ofrecerla nunca por su cuenta. Quien tenga una a medias la puede terminar.»
-Commit: 5e614cb183
+Commit: 76228e10db
 
 ## Qué se cambia
 
-En formulario.ts, a «quiero ser Gerente de Zona» Camila ya no empieza las preguntas: contesta con la página donde está el formulario. Siguen igual dos respuestas: «Ya eres Gerente de Zona» y «Ya recibimos tu postulación». Quien tenía una postulación a medias la termina como antes. El reconocimiento de la frase es más preciso: también entiende «cómo me postulo», y ya no salta con «puede ser que el gerente no me contesta». En herramientas.ts, al preguntar por «mi equipo» sin tener uno, deja de ofrecer el puesto. En cerebro.ts, sus instrucciones suman una regla: nunca ofrecerlo y, si se lo piden, mandar a la página. La guía pública «Completa tus datos con Camila» deja de enseñarlo, en español y en inglés, y salen sus dos capturas.
+En formulario.ts, a «quiero ser Gerente de Zona» Camila ya no empieza las preguntas: contesta con la página donde está el formulario. Siguen igual dos respuestas: «Ya eres Gerente de Zona» y «Ya recibimos tu postulación». Quien tenía una postulación a medias la termina como antes. El reconocimiento de la frase es más preciso (76228e10db): el enlace sale cuando la persona lo pide para sí («quiero ser el nuevo gerente», «cómo me postulo a Gerente», «I want to be a Zone Manager») y no cuando solo habla de su Gerente («quién va a ser el gerente de mi zona», «puede ser que el gerente no me contesta»). En herramientas.ts, al preguntar por «mi equipo» sin tener uno, deja de ofrecer el puesto. En cerebro.ts, sus instrucciones suman una regla: nunca ofrecerlo y, si se lo piden, mandar a la página. La guía pública «Completa tus datos con Camila» deja de enseñarlo, en español y en inglés, y salen sus dos capturas.
 
 ## Por qué
 
@@ -17,11 +17,11 @@ Richard ordenó el 23 de diciembre que la postulación viva solo en la página, 
 
 ## Riesgo y consecuencias
 
-Lo peor que puede pasar es que a alguien que pregunta otra cosa sobre su Gerente le llegue el enlace de la página. Hay una prueba para la frase más parecida. No toca dinero, cuentas ni postulaciones guardadas. No borra nada. Por correo no hay respuesta fija: ahí depende de que el modelo siga su instrucción, igual que las demás reglas.
+Lo peor que puede pasar es que a alguien que pregunta otra cosa sobre su Gerente le llegue el enlace de la página. Hay pruebas para cinco frases parecidas. No toca dinero, cuentas ni postulaciones guardadas. No borra nada. Por correo no hay respuesta fija: ahí depende de que el modelo siga su instrucción, igual que las demás reglas.
 
 ## Cómo se vuelve atrás
 
-Se revierte el commit 5e614cb183 y se publica por el tren. Tarda minutos. Al revertir, Camila vuelve a tomar postulaciones por conversación.
+Se revierten los commits 76228e10db y 5e614cb183 y se publica por el tren. Tarda minutos. Al revertir, Camila vuelve a tomar postulaciones por conversación.
 
 ## Respuesta del dueño
 

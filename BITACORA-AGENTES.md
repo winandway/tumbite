@@ -1,3 +1,5 @@
+2026-12-23 · revisor-calidad · firmé camila, deja de tomar la postulación a Gerente (5e614cb183) · ok, APROBADO · firma 5728f6d6379
+2026-12-23 · revisor de calidad · fase-gerente-solo-pagina-23dic (C-GERENTE-SOLO-EN-LA-PAGINA): APROBADO, publicar junto con la rama de Driver · ok · 72bdf073ad
 2026-12-23 · revisor-calidad · camila, prueba del camino de fallo corregida y candado (ace97b1005 y 1e88c29243, todos los países), 5 de 5 en verde y salida 0 · ok, APROBADO y firmado · 1e88c29243
 2026-12-23 · revisor-calidad · camila, prueba del camino de fallo (ace97b1005, todos los países): DEVUELTO sin firma, apps/servidor/src/camila/dondeFunciona.test.ts deja 2 rechazos sin atender (la base falsa lanza en prepare) y vitest sale con 1 aunque las 5 pruebas pasan [para: desarrollador] · falló · ace97b1005
 2026-12-23 · revisor-calidad · firmé el papel de camila, ciudades leídas de la base (7c37ea4e6a, todos los países), 155 pruebas focales en verde y las 4 nuevas en rojo con el código viejo · ok, APROBADO · firma e9ed26d87c
