@@ -25,7 +25,7 @@ Se revierte el commit 15e205c5a6 y se publica por el tren. Tarda minutos. Las al
 
 ## Respuesta del dueño
 
-Contesta:
-Qué gana:
-Qué puede romper:
-¿Puede esperar a la 1.0?:
+Contesta: revisor-calidad
+Qué gana: el equipo se entera de qué ciudad tiene retiros esperando que el fondo en bolívares no cubre, aunque el Gerente nunca haya intentado pagar, y la caja deja de tomar sus dólares para vender como dinero para pagar.
+Qué puede romper: no mueve dinero, pero mientras una ciudad siga sin fondo se suma un aviso por día con las cifras de esa mañana y los anteriores siguen abiertos, y si se cubre y vuelve a faltar el mismo día no reaparece hasta el día siguiente.
+¿Puede esperar a la 1.0?: No, porque hay conductores esperando su dinero desde hace días y hoy el equipo no recibe ninguna señal para cargar el fondo.
