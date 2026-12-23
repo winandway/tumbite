@@ -4,7 +4,7 @@ import { sqlEnFlota } from './flotaRegimen';
 import type { BonoBienvenida } from '@tumbite/compartido';
 import type { Env } from './env';
 import { avisarSaldoRecargado } from './avisoSaldo';
-import { nuevoId } from './cripto';
+import { nuevoId, sha256 } from './cripto';
 import { loteClienteIntacto, sentenciasPasarBonoCliente } from './saldoLotes';
 import { ErrorDatos } from './validar';
 import { sqlGanancias } from './retirable';
@@ -653,13 +653,47 @@ export async function cargasDeConductor(db: D1Database, conductorId: string) {
  * C-GANANCIAS-A-SALDO (8 dic 2026, Richard): con `pedido` pasa solo esa parte («Pasar todo» o el monto
  * que escribe); si pide más de lo que tiene, pasa lo que tiene, nunca de más.
  */
-export async function regalosASaldo(db: D1Database, conductorId: string, pedido?: number) {
+export async function regalosASaldo(
+  db: D1Database,
+  conductorId: string,
+  pedido?: number,
+  clave?: string,
+) {
+  // C-TRASPASO-UNICO. La clave se limita al conductor autenticado. Las apps anteriores
+  // y el uso interno de crédito conservan el identificador nuevo por operación.
+  const id = clave ? await sha256(`traspaso:${conductorId}:${clave}`) : nuevoId();
+  async function recuperar() {
+    if (!clave) return null;
+    const anterior = await db
+      .prepare(
+        `SELECT monto, moneda, pais FROM cargas_saldo_conductor
+        WHERE id = ? AND conductor_id = ? AND tipo = 'regalo_a_saldo'`,
+      )
+      .bind(id, conductorId)
+      .first<{ monto: number; moneda: string; pais: string }>();
+    if (!anterior) return null;
+    if (anterior.monto !== pedido)
+      throw new ErrorDatos('Ese traspaso ya se confirmó con otro monto.', undefined, 409);
+    return {
+      monto: anterior.monto,
+      moneda: anterior.moneda,
+      saldo: await saldoLibro(db, conductorId, 'prepago', anterior.pais, anterior.moneda),
+      repetido: true,
+    };
+  }
+  async function recuperarORechazar(mensaje: string) {
+    // Otra petición pudo confirmar entre la lectura inicial y el lote.
+    const hecho = await recuperar();
+    if (hecho) return hecho;
+    throw new ErrorDatos(mensaje, undefined, 409);
+  }
+  const confirmado = await recuperar();
+  if (confirmado) return confirmado;
   const { porCobrarRegalos, COBRADO_POR_DIVOOX } = await import('./regalosDivoox');
   const pendiente = await porCobrarRegalos(db, conductorId);
   if (!pendiente || pendiente.monto <= 0)
-    throw new ErrorDatos('No tienes regalos por pasar a tu saldo.', undefined, 409);
+    return recuperarORechazar('No tienes regalos por pasar a tu saldo.');
   const cuenta = await cuentaDeConductor(db, conductorId);
-  const id = nuevoId();
   // C-RETIRO-SOLO-GANANCIAS: lo de los regalos está en sus ganancias; si ya lo retiró (pago móvil o
   // cobro en la oficina), no se pasa otra vez al saldo. Nunca más de lo que queda en ganancias.
   const g = await db
@@ -671,10 +705,13 @@ export async function regalosASaldo(db: D1Database, conductorId: string, pedido?
     Math.max(0, Number(g?.ganancias ?? 0)),
     pedido && pedido > 0 ? Math.floor(pedido) : Number.POSITIVE_INFINITY,
   );
-  if (m <= 0) throw new ErrorDatos('Lo de tus regalos ya salió de tus ganancias.', undefined, 409);
+  if (m <= 0) return recuperarORechazar('Lo de tus regalos ya salió de tus ganancias.');
+  if (clave && pedido !== m)
+    return recuperarORechazar('Cambiaron tus ganancias. Revisa el saldo antes de confirmar.');
   // C-SALDO-CLIENTE: lo acreditado suma los regalos por código Y lo cubierto por el Saldo Divoox.
   // La carga nace SOLO si lo acreditado menos lo ya pagado o pasado sigue cubriendo el monto: dos
-  // toques a la vez no pasan dos veces lo mismo.
+  // toques a la vez no pasan dos veces lo mismo. Carga y pago usan el mismo id, libro
+  // tiene referencia única y el ajuste necesita también su propia clave primaria estable.
   const [, , , mov] = await db.batch([
     db
       .prepare(
@@ -710,10 +747,9 @@ export async function regalosASaldo(db: D1Database, conductorId: string, pedido?
         `INSERT OR IGNORE INTO movimientos (id, usuario_id, monto, concepto, referencia)
          SELECT ?, ?, ?, 'ajuste', ? WHERE EXISTS (SELECT 1 FROM pagos_regalo_conductor WHERE id = ?)`,
       )
-      .bind(nuevoId(), conductorId, -m, `regalo-a-saldo:${id}`, id),
+      .bind(clave ? id : nuevoId(), conductorId, -m, `regalo-a-saldo:${id}`, id),
   ]);
-  if (!mov?.meta.changes)
-    throw new ErrorDatos('No tienes regalos por pasar a tu saldo.', undefined, 409);
+  if (!mov?.meta.changes) return recuperarORechazar('No tienes regalos por pasar a tu saldo.');
   return {
     monto: m,
     moneda: pendiente.moneda,
