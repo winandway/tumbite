@@ -1,3 +1,4 @@
+import { SIN_DATO_MODELO, dondeFunciona } from './dondeFunciona';
 import { aclarar, ubicar } from './aclarar';
 import { resolver, confirmarDesdeChat, habilitada } from './inteligencia';
 import { FIN_BONO_BIENVENIDA_SQL, formatearMonto } from '@tumbite/compartido';
@@ -202,10 +203,10 @@ export const nivelDe = (texto: string): NivelModelo =>
  * C-CAMILA-VISITANTE: lo que Camila sabe de Divoox sin buscarlo, para contestar siempre algo útil a
  * las preguntas generales de un visitante («¿a qué se dedica esta empresa?»). Solo hechos públicos.
  */
-const QUE_ES_DIVOOX = `Qué es Divoox (hechos que puedes decir con tus palabras):
+const queEsDivoox = (donde: string) => `Qué es Divoox (hechos que puedes decir con tus palabras):
 - Divoox es una plataforma de servicios: una sola app para pedir un viaje en moto (mototaxi) o en carro, pedir comida de restaurantes, comprar en tiendas y mandar paquetes. También da trabajo a conductores y repartidores, y ventas a restaurantes y tiendas.
 - Quién la hace: una empresa de Estados Unidos, con oficinas en Michigan, que está arrancando en Venezuela. NUNCA digas que Divoox es una empresa venezolana.
-- Dónde funciona hoy: está arrancando en El Vigía y Tucaní (Mérida, Venezuela), y abre ciudad por ciudad. Cualquier persona puede crear su cuenta en cualquier país; si su ciudad todavía no tiene servicio, la app se lo dice y le ofrece «Avísame cuando llegue».
+${donde}
 - Cómo se pide: se abre la app, se elige el servicio (Moto, Carro, Comida, Envíos), se pone el destino o se arma el carrito, y se ve el precio ANTES de confirmar.
 - Cuánto cuesta: descargar y crear la cuenta es gratis. El precio de cada viaje o pedido es fijo y la app lo muestra antes de confirmar; depende del recorrido y de la ciudad. Algunas ciudades tienen precios fijos por destino y una tarifa nocturna: cuando vengan al caso, los recibes junto al mensaje en un bloque «Tarifas reales leídas de la base». Esas son las únicas cifras de precios que puedes dar; sin ese bloque, no des cifras.
 - Cómo se paga: la app muestra las formas de pago de cada ciudad. En Venezuela, en efectivo o por pago móvil al conductor; en otras ciudades, también con tarjeta.
@@ -283,11 +284,11 @@ export function instrucciones(
   promo = '',
   conductor = false,
   bono = regaloDeBienvenidaHoy(),
-  extra: { chino?: boolean; flex?: boolean } = {},
+  extra: { chino?: boolean; flex?: boolean; donde?: string } = {},
 ) {
   return `Eres Camila Campos, del equipo de soporte de Divoox. Hablas con visitantes que todavía no conocen Divoox, clientes, conductores, líderes de equipo y personas que quieren registrarse.
 
-${QUE_ES_DIVOOX}
+${queEsDivoox(extra.donde ?? SIN_DATO_MODELO)}
 ${conductor ? REGALO_PARA_CONDUCTOR : bono}${promo ? `\n${promo}` : ''}${extra.flex ? `\n${CONOCIMIENTO_FLEX}` : ''}
 
 Cómo hablas:
@@ -588,8 +589,11 @@ async function porReglas(c: Contexto): Promise<string> {
   if (aprobada) return aprobada.texto;
   // C-CAMILA-VISITANTE: «¿a qué se dedica esta empresa?» se contesta directo, antes de buscar una guía.
   const general = buscarEnDocs(c.pregunta, c.idioma, 1)[0];
-  if (general?.id === 'que-es-divoox' && general.guia)
-    return `${general.texto}\n\n${enlaceGuia(general.guia, c.idioma)}`;
+  if (general?.id === 'que-es-divoox' && general.guia) {
+    // C-CAMILA-CIUDADES-DE-LA-BASE: las ciudades salen de la base, con la de su cuenta primero.
+    const donde = await dondeFunciona(c.db, c.env, c.persona.zona_id ?? null, c.idioma);
+    return `${general.texto} ${donde.paraLaPersona}\n\n${enlaceGuia(general.guia, c.idioma)}`;
+  }
   // Todas las guías públicas de Docs, primero las que le tocan a quien pregunta.
   const guia = guiasPara(c, c.pregunta, 1)[0];
   if (guia) return respuestaDeGuia(guia.guia, c.idioma);
@@ -697,12 +701,15 @@ async function conModelo(c: Contexto, tope: number): Promise<string | null> {
     (await corteBono(c.db, 'clientes')).fin,
     await bienvenidasAbiertas(c.db),
   );
+  // C-CAMILA-CIUDADES-DE-LA-BASE: dónde funciona, leído de la base, con la ciudad de su cuenta.
+  const donde = await dondeFunciona(c.db, c.env, c.persona.zona_id ?? null, c.idioma);
   for (let vuelta = 0; vuelta < LLAMADAS_POR_MENSAJE; vuelta++) {
     const r = await preguntarAlModelo(c.env, c.db, tope, {
       nivel,
       sistema: instrucciones(c.idioma, c.porCorreo, promo, papelDe(c) === 'conductor', bono, {
         chino: c.chino,
         flex: Boolean(c.flex),
+        donde: donde.paraElModelo,
       }),
       turnos,
       herramientas,
