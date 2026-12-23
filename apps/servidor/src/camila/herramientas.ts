@@ -460,8 +460,8 @@ export async function miEquipo(c: Contexto): Promise<ResultadoHerramienta> {
       ok: false,
       texto: t(
         c.idioma,
-        'Todavía no tienes un equipo a tu nombre. Si quieres ser Gerente de Zona, le paso tu pedido al equipo de Divoox.',
-        'You do not have a team in your name yet. If you want to be a Zone Manager, I will pass your request to the Divoox team.',
+        'Todavía no tienes un equipo a tu nombre.',
+        'You do not have a team in your name yet.',
       ),
     };
   if (n.porCiudad)

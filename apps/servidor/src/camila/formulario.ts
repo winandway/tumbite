@@ -18,7 +18,9 @@ import type { IdiomaCamila } from './identidad';
  * lo valida con las mismas reglas del formulario de la web y del registro, lo guarda y sigue con el
  * próximo. Al final confirma qué quedó guardado y qué le falta.
  *
- * - «Postulación a Gerente de Zona»: los mismos datos del formulario de divoox.com/zone-managers, se
+ * - «Postulación a Gerente de Zona»: desde el 23 dic 2026 Camila NO la toma (Richard: «es un formulario
+ *   que está en la página», C-GERENTE-SOLO-EN-LA-PAGINA): contesta con el enlace. Estas preguntas quedan
+ *   solo para quien la tenía a medias. Son los datos del formulario de divoox.com/zone-managers y se
  *   guarda con `guardarPostulacionGerente` (la misma tabla, el mismo aviso al equipo, visible en
  *   «Postulaciones de Gerente de Zona»). La puede hacer cualquiera (la web también es pública); el
  *   celular sale del número que escribe por WhatsApp.
@@ -58,8 +60,14 @@ const SALIR =
   /^(cancelar|cancela|salir|despues|luego|ahora no|no gracias|parar|stop|cancel|later|exit|not now)\b/;
 const SI = /^(si|sii|claro|ok|okay|dale|de una|por supuesto|acepto|yes|yeah|sure|i accept)\b/;
 const NO = /^(no|nop|nope|negativo)\b/;
-export const QUIERE_SER_GERENTE =
-  /\b(ser|quiero ser|postular(me)?|postularme|aplicar|como (me hago|ser|llego a ser))\b.{0,30}\bgerente\b|\b(become|apply).{0,30}\bzone manager\b/;
+/** Lo pide para sí («quiero ser…», «cómo me postulo a…»). «¿Quién va a ser el gerente?» no es pedirlo. */
+const PIDE_SER_GERENTE = [
+  /(?:^|\b(?:quiero|quisiera|deseo|gustaria|puedo|podria|necesito|para|como|llegar a|llego a) )(?:ser|hacerme|volverme) (?:(?:el|la|un|una|nuevo|nueva|buen) ){0,3}gerente\b/,
+  /\b(?:postul\w*|aplicar|me hago)\b.{0,30}\bgerente\b/,
+  /\b(?:become|apply)\b.{0,30}\bzone manager\b/,
+  /\b(?:want|like|how|can i) (?:to )?be (?:a |the )?(?:new )?zone manager\b/,
+];
+export const quiereSerGerente = (n: string) => PIDE_SER_GERENTE.some((r) => r.test(n));
 export const QUIERE_MANDAR_DOCUMENTOS =
   /\b(mandar|enviar|subir|mando|envio|te mando|te envio)\b.{0,25}\b(cedula|documento|identificacion|fotos?|send|upload)\b|\b(send|upload)\b.{0,20}\b(id|documents?|photos?)\b/;
 /** C-CAMILA-SEGURIDAD: cambiar el correo o el celular nunca se hace por aquí (pide su código en la app). */
@@ -353,30 +361,18 @@ const PASOS_POSTULACION: Paso[] = [
   },
 ];
 
-async function prellenarPostulacion(c: Ctx): Promise<Datos> {
-  const d: Datos = {};
-  if (c.persona.telefono) d.celular = c.persona.telefono;
-  if (!c.persona.usuario_id || c.sinCuenta) return d;
+/** Dónde se postula: solo en la página, con entrevistas (Richard, 23 dic 2026). Nunca se ofrece. */
+export const PAGINA_GERENTES = 'https://divoox.com/zone-managers';
+
+/** El celular de quien escribe: el de WhatsApp o el de su cuenta. */
+async function celularDeQuienEscribe(c: Ctx): Promise<string> {
+  if (c.persona.telefono) return c.persona.telefono;
+  if (!c.persona.usuario_id || c.sinCuenta) return '';
   const u = await c.db
-    .prepare(
-      `SELECT u.nombre, u.correo, u.correo_confirmado_en, u.telefono, z.pais, z.nombre AS ciudad
-         FROM usuarios u LEFT JOIN zonas z ON z.id = u.zona_id WHERE u.id = ?`,
-    )
+    .prepare('SELECT telefono FROM usuarios WHERE id = ?')
     .bind(c.persona.usuario_id)
-    .first<{
-      nombre: string;
-      correo: string;
-      correo_confirmado_en: string | null;
-      telefono: string | null;
-      pais: string | null;
-      ciudad: string | null;
-    }>();
-  if (!u) return d;
-  if (!errorNombre(u.nombre, c.idioma as Idioma, true)) d.nombre = nombreLimpio(u.nombre);
-  if (u.correo_confirmado_en && u.correo) d.correo = u.correo.toLowerCase();
-  if (!d.celular && u.telefono?.startsWith('+')) d.celular = u.telefono;
-  if (u.pais) d.pais = u.pais === 'VE' ? 'Venezuela' : u.pais === 'US' ? 'Estados Unidos' : u.pais;
-  return d;
+    .first<{ telefono: string | null }>();
+  return u?.telefono?.startsWith('+') ? u.telefono : '';
 }
 
 // ───────────────────────── mi ficha ─────────────────────────
@@ -694,7 +690,7 @@ export async function turnoDeFormulario(entrada: Ctx, escrito: string): Promise<
           'For your security, I don’t change your email or phone number here.\n\nYou change them inside your Divoox app, with the verification code we send you.',
         ),
       };
-    if (QUIERE_SER_GERENTE.test(n)) {
+    if (quiereSerGerente(n)) {
       if (c.persona.usuario_id) {
         const ya = await c.db
           .prepare('SELECT 1 FROM gerentes_zona WHERE usuario_id = ? AND fin_en IS NULL')
@@ -710,13 +706,13 @@ export async function turnoDeFormulario(entrada: Ctx, escrito: string): Promise<
             ),
           };
       }
-      const datos = await prellenarPostulacion(c);
-      if (datos.celular) {
+      const celular = await celularDeQuienEscribe(c);
+      if (celular) {
         const repetida = await c.db
           .prepare(
             "SELECT 1 FROM postulaciones_gerente WHERE celular = ? AND estado IN ('nueva', 'en_revision') LIMIT 1",
           )
-          .bind(datos.celular.replace(/[^\d+]/g, ''))
+          .bind(celular.replace(/[^\d+]/g, ''))
           .first();
         if (repetida)
           return {
@@ -728,12 +724,13 @@ export async function turnoDeFormulario(entrada: Ctx, escrito: string): Promise<
             ),
           };
       }
-      const paso = siguientePaso(PASOS_POSTULACION, datos);
-      if (!paso) return null;
-      await guardarEstado(c, { tipo: 'postulacion', campo: paso.campo, datos });
       return {
-        herramienta: 'formulario',
-        respuesta: `${t(c, '¡Qué bueno! Te ayudo con tu postulación como Gerente de Zona.\nTe hago unas preguntas, una por una.', 'Great! I’ll help you apply as a Zone Manager.\nI’ll ask you a few questions, one at a time.')}\n\n${paso.pregunta(c, datos)}`,
+        herramienta: 'postulacion_en_la_pagina',
+        respuesta: t(
+          c,
+          `Para ser Gerente de Zona, llena el formulario de esta página:\n${PAGINA_GERENTES}\n\nLa Gerencia revisa cada postulación y te contacta si tu perfil encaja.`,
+          `To become a Zone Manager, fill out the form on this page:\n${PAGINA_GERENTES}\n\nDivoox Management reviews every application and contacts you if your profile is a match.`,
+        ),
       };
     }
     if (QUIERE_MANDAR_DOCUMENTOS.test(n) && c.canal === 'whatsapp') {

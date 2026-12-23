@@ -1,12 +1,13 @@
 import type { NovedadConductores } from './tipo';
 
+// C-GERENTE-SOLO-EN-LA-PAGINA (23 dic 2026): la app ya no invita a postularse; se hace en la página.
 export default {
   clave: 'novedad-2026-12-15-gerente-de-zona',
-  desde: 'Invitación a ser Gerente de Zona (15 dic 2026)',
-  tituloEs: 'Lleva Divoox a tu ciudad',
+  desde: 'Mensaje a quien espera su ciudad (15 dic 2026, corregido el 23)',
+  tituloEs: 'Eres de los primeros en tu ciudad',
   cuerpoEs:
-    'Si en tu ciudad Divoox todavía no abre o no tiene Gerente de Zona, en el inicio de la app vas a ver «Puedes ser el Gerente de Zona». Tócalo, llena el formulario corto y el equipo de Divoox te llama para conversar.',
-  tituloEn: 'Bring Divoox to your city',
+    'Si te registraste en una ciudad a la que Divoox todavía va a llegar, tu cuenta queda guardada con tu ciudad. Mientras tanto puedes subir tus fotos y tus papeles, y te avisamos apenas lleguemos.',
+  tituloEn: 'You’re one of the first in your city',
   cuerpoEn:
-    'If Divoox has not opened in your city yet or it has no Zone Manager, you will see “You can be the Zone Manager” on the app home screen. Tap it, fill out the short form, and the Divoox team will call you to talk.',
+    'If you signed up in a city Divoox has yet to reach, your account is saved with your city. In the meantime you can upload your photos and documents, and we’ll let you know as soon as we arrive.',
 } satisfies NovedadConductores;

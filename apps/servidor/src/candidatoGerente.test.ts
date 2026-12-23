@@ -1,13 +1,15 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { mensajeInvitacionGerente, textosFormularioCandidato } from '@tumbite/compartido';
+import { MENSAJE_POSTULACION_EN_LA_PAGINA } from './candidatoGerente';
 import { usarTransporteCorreo } from './correo';
-import { invitacionGerente } from './invitacionGerente';
+import { enIdiomaDePeticion } from './mensajesEn';
 import { mundo } from './pruebas/ayuda';
 
 /**
- * C-CANDIDATO-GERENTE (15 dic 2026, orden de Richard por Gerencia; todos los países). Quien se registra
- * en una ciudad sin servicio o sin Gerente de Zona recibe las gracias y la invitación a ser el Gerente
- * de Zona; el formulario corto entra a la lista de candidatos del superadmin, que ve la demanda por zona.
+ * C-CANDIDATO-GERENTE (15 dic 2026) y C-GERENTE-SOLO-EN-LA-PAGINA (23 dic 2026, orden de Richard por
+ * Gerencia; todos los países). El servidor nunca invita a una cuenta a ser Gerente de Zona ni recibe su
+ * postulación: eso vive solo en la página pública. Lo que ya entró desde el registro sigue en la lista
+ * del superadmin, con su filtro, su demanda por zona y su borrado con la cuenta.
  */
 const ENV = {
   YAD_TOKEN: 'token-de-prueba-'.padEnd(40, 'x'),
@@ -18,7 +20,7 @@ const ENV = {
 const CANDIDATO = {
   nombre: 'Luisa Méndez',
   celular: '+58 412 000 0000',
-  correo: '',
+  correo: 'luisa@negocio-real.co',
   pais: 'Venezuela',
   zona: 'Ciudad Ojeda',
   areas: ['ventas', 'equipos'],
@@ -30,6 +32,21 @@ const CANDIDATO = {
   horario: 'tarde',
   idioma: 'es',
 };
+
+/** Una postulación que entró por el formulario corto de las apps antes del 23 dic (origen «registro»). */
+async function yaPostulado(DB: D1Database, cuentaId: string, celular = '+584120000000') {
+  const id = `reg-${cuentaId}`;
+  await DB.prepare(
+    `INSERT INTO postulaciones_gerente (id, nombre, documento, celular, correo, pais, zona, experiencia,
+         horas, conoce_lineas, lineas_detalle, porque, idioma, es_prueba, origen, cuenta_id, areas,
+         inversion, horario_llamada)
+       VALUES (?, 'Luisa Méndez', '', ?, '', 'Venezuela', 'Ciudad Ojeda', 'Ventas', '3-4', 1, '',
+         'Quiero traer Divoox a mi ciudad.', 'es', 0, 'registro', ?, 'ventas,equipos', '100_500', 'tarde')`,
+  )
+    .bind(id, celular, cuentaId)
+    .run();
+  return id;
+}
 
 type Enviado = { to: { address: string }[]; subject: string; text: string };
 function buzon() {
@@ -74,73 +91,61 @@ describe('candidatos a Gerente de Zona (C-CANDIDATO-GERENTE)', () => {
     );
   });
 
-  it('a quien espera su ciudad lo invita «sin servicio»; a una zona sin Gerente, «sin gerente»; con Gerente, nada', async () => {
+  it('C-GERENTE-SOLO-EN-LA-PAGINA: ni el registro ni el lugar de la cuenta invitan, sin servicio o sin Gerente', async () => {
     const m = mundo(ENV);
-    const cliente = await m.cuenta('cliente');
-    await enEspera(m.DB, cliente.id, 'Ciudad Ojeda');
-    const r = await m.llamar('GET', '/datos/cuentas/lugar', undefined, cliente.token);
-    expect(r.estado).toBe(200);
-    expect(r.datos.invitarGerente).toEqual({ motivo: 'sin_servicio', zona: 'Ciudad Ojeda' });
-
     await m.DB.prepare(
       "INSERT INTO zonas (id, nombre, pais, moneda, zona_horaria, lat, lng, radio_km, activa) VALUES ('Z-SIN', 'Cabimas (pruebas)', 'VE', 'VES', 'America/Caracas', 10.4, -71.4, 10, 1)",
     ).run();
-    const zona = { id: 'Z-SIN', nombre: 'Cabimas (pruebas)' };
-    expect(await invitacionGerente(m.DB, { enEspera: false, zona, lugar: null })).toEqual({
-      motivo: 'sin_gerente',
-      zona: 'Cabimas',
+    for (const rol of ['cliente', 'repartidor', 'restaurante'] as const) {
+      const cuenta = await m.cuenta(rol);
+      const conZona = await m.llamar('GET', '/datos/cuentas/lugar', undefined, cuenta.token);
+      expect(conZona.estado).toBe(200);
+      expect(conZona.datos.invitarGerente).toBeNull();
+      await enEspera(m.DB, cuenta.id, 'Ciudad Ojeda');
+      const r = await m.llamar('GET', '/datos/cuentas/lugar', undefined, cuenta.token);
+      // Sigue sabiendo que espera y qué ciudad es: de ahí sale el mensaje amable de las apps y la web.
+      expect(r.datos).toMatchObject({
+        enEspera: true,
+        lugar: { ciudad: 'Ciudad Ojeda' },
+        invitarGerente: null,
+      });
+    }
+    const registro = await m.llamar('POST', '/datos/cuentas/registro', {
+      nombre: 'Mariana Rojas',
+      correo: 'mariana@negocio-real.co',
+      clave: 'Clave-larga-de-prueba-9',
+      rol: 'cliente',
+      idioma: 'es',
     });
-    await m.DB.prepare(
-      "INSERT INTO gerentes_zona (id, usuario_id, zona_id, equipo_id, cargo, inicio_en) VALUES ('g1', ?, 'Z-SIN', 'eq1', 'gerente', datetime('now'))",
-    )
-      .bind(cliente.id)
-      .run();
-    expect(await invitacionGerente(m.DB, { enEspera: false, zona, lugar: null })).toBeNull();
+    expect(registro.estado).toBe(201);
+    expect(registro.datos).toHaveProperty('invitarGerente', null);
   });
 
-  it('al Socio de Flota no se le ofrece ser Gerente de Zona: ya tiene su flota (C-FLOTA-REGIMEN)', async () => {
-    const m = mundo(ENV);
-    const socio = await m.cuenta('cliente');
-    await enEspera(m.DB, socio.id, 'Ciudad Ojeda');
-    const antes = await m.llamar('GET', '/datos/cuentas/lugar', undefined, socio.token);
-    expect(antes.datos.invitarGerente).toEqual({ motivo: 'sin_servicio', zona: 'Ciudad Ojeda' });
-    await m.DB.prepare(
-      "INSERT INTO socios_flota (id, nombre, zona_id, codigo, usuario_id) VALUES ('sf-1', 'Socio Ejemplo', 'Z-X', 'EJEMPLO01', ?)",
-    )
-      .bind(socio.id)
-      .run();
-    const r = await m.llamar('GET', '/datos/cuentas/lugar', undefined, socio.token);
-    expect(r.estado).toBe(200);
-    expect(r.datos.invitarGerente).toBeNull();
-    // Si su flota se apaga, vuelve a ser una cuenta como cualquier otra.
-    await m.DB.prepare("UPDATE socios_flota SET activo = 0 WHERE id = 'sf-1'").run();
-    const apagado = await m.llamar('GET', '/datos/cuentas/lugar', undefined, socio.token);
-    expect(apagado.datos.invitarGerente).toEqual({ motivo: 'sin_servicio', zona: 'Ciudad Ojeda' });
-  });
-
-  it('el formulario corto entra a la lista del superadmin, avisa al equipo y filtra por país y ciudad', async () => {
+  it('C-GERENTE-SOLO-EN-LA-PAGINA: la app vieja con el formulario abierto lee dónde se hace; no se guarda nada', async () => {
     const enviados = buzon();
     const m = mundo(ENV);
     const cliente = await m.cuenta('cliente');
-    const sinContacto = await m.llamar(
-      'POST',
-      '/datos/cuentas/candidato-gerente',
-      { ...CANDIDATO, celular: '', correo: '' },
-      cliente.token,
+    for (const cuerpo of [CANDIDATO, {}]) {
+      const r = await m.llamar('POST', '/datos/cuentas/candidato-gerente', cuerpo, cliente.token);
+      expect(r.estado).toBe(410);
+      // Amable y en el idioma de quien lee (aquí, inglés): dice dónde se hace, nunca un error seco.
+      expect(r.datos.error).toBe('Zone Manager applications are made at divoox.com/zone-managers.');
+    }
+    expect(enIdiomaDePeticion(MENSAJE_POSTULACION_EN_LA_PAGINA, 'es')).toBe(
+      'Las postulaciones para Gerente de Zona se hacen en divoox.com/zone-managers.',
     );
-    expect(sinContacto.estado).toBe(400);
-    const ok = await m.llamar('POST', '/datos/cuentas/candidato-gerente', CANDIDATO, cliente.token);
-    expect(ok.estado).toBe(201);
-    const aJefe = enviados.find((e) => e.to.some((t) => t.address === 'jefe@empresa-real.co'));
-    expect(aJefe?.subject).toContain('Candidato a Gerente de Zona · Luisa Méndez · Ciudad Ojeda');
-    for (const dato of [
-      'Ventas, Liderar equipos',
-      'Entre 100 y 500 US$',
-      'En la tarde',
-      'mototaxi',
-    ])
-      expect(aJefe?.text).toContain(dato);
+    const f = await m.DB.prepare('SELECT COUNT(*) AS n FROM postulaciones_gerente').first<{
+      n: number;
+    }>();
+    expect(f?.n).toBe(0);
+    // El único correo es el de su cuenta nueva: ni el equipo ni la persona reciben una postulación.
+    expect(enviados.filter((e) => /gerente|zone manager|postulaci/i.test(e.subject))).toEqual([]);
+  });
 
+  it('lo que ya entró desde el registro sigue en la lista del superadmin, con sus filtros y sus estados', async () => {
+    const m = mundo(ENV);
+    const cliente = await m.cuenta('cliente');
+    const id = await yaPostulado(m.DB, cliente.id);
     const admin = await m.cuenta('admin');
     const lista = await m.llamar(
       'GET',
@@ -148,8 +153,8 @@ describe('candidatos a Gerente de Zona (C-CANDIDATO-GERENTE)', () => {
       undefined,
       admin.token,
     );
-    const p = (lista.datos.postulaciones as Record<string, unknown>[])[0];
-    expect(p).toMatchObject({
+    expect((lista.datos.postulaciones as Record<string, unknown>[])[0]).toMatchObject({
+      id,
       origen: 'registro',
       cuentaId: cliente.id,
       areas: ['ventas', 'equipos'],
@@ -168,7 +173,7 @@ describe('candidatos a Gerente de Zona (C-CANDIDATO-GERENTE)', () => {
     // El camino del candidato: nuevo → llamado → entrevista → aprobado o descartado.
     const entrevista = await m.llamar(
       'PUT',
-      `/datos/admin/postulaciones-gerente/${String(p?.id)}`,
+      `/datos/admin/postulaciones-gerente/${id}`,
       { estado: 'entrevista', nota: 'Entrevista el jueves.' },
       admin.token,
     );
@@ -182,7 +187,7 @@ describe('candidatos a Gerente de Zona (C-CANDIDATO-GERENTE)', () => {
     const c = await m.cuenta('cliente');
     for (const x of [a, b, c]) await enEspera(m.DB, x.id, 'Ciudad Ojeda');
     await m.DB.prepare('UPDATE usuarios SET es_prueba = 1 WHERE id = ?').bind(c.id).run();
-    await m.llamar('POST', '/datos/cuentas/candidato-gerente', CANDIDATO, a.token);
+    await yaPostulado(m.DB, a.id);
     const admin = await m.cuenta('admin');
     const cliente = await m.llamar(
       'GET',
@@ -223,15 +228,8 @@ describe('borrar la cuenta borra su postulación aunque escribiera otro contacto
     const m = mundo(ENV);
     const cliente = await m.cuenta('cliente');
     const otro = await m.cuenta('cliente');
-    const enviar = (token: string, celular: string) =>
-      m.llamar(
-        'POST',
-        '/datos/cuentas/candidato-gerente',
-        { ...CANDIDATO, celular, correo: '' },
-        token,
-      );
-    expect((await enviar(cliente.token, '+58 414 111 1111')).estado).toBeLessThan(300);
-    expect((await enviar(otro.token, '+58 416 222 2222')).estado).toBeLessThan(300);
+    await yaPostulado(m.DB, cliente.id, '+584141111111');
+    await yaPostulado(m.DB, otro.id, '+584162222222');
 
     expect((await m.llamar('DELETE', '/datos/cuentas/yo', undefined, cliente.token)).estado).toBe(
       200,
@@ -257,15 +255,8 @@ describe('borrar la cuenta borra los correos y la conversación de su postulaci�
     const m = mundo(ENV);
     const cliente = await m.cuenta('cliente');
     const otro = await m.cuenta('cliente');
-    const enviar = (token: string, celular: string) =>
-      m.llamar(
-        'POST',
-        '/datos/cuentas/candidato-gerente',
-        { ...CANDIDATO, celular, correo: '' },
-        token,
-      );
-    expect((await enviar(cliente.token, '+58 414 111 1111')).estado).toBeLessThan(300);
-    expect((await enviar(otro.token, '+58 416 222 2222')).estado).toBeLessThan(300);
+    await yaPostulado(m.DB, cliente.id, '+584141111111');
+    await yaPostulado(m.DB, otro.id, '+584162222222');
     const { results: fichas } = await m.DB.prepare(
       'SELECT id, cuenta_id FROM postulaciones_gerente',
     ).all<{ id: string; cuenta_id: string }>();

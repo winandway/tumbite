@@ -172,28 +172,25 @@ try {
     for (let i = 0; i < c.conductores; i++)
       await cuenta(`Conductor ${NOMBRES.at(i)}`, 'repartidor', c);
   }
-  let primero = '';
   for (const c of CANDIDATOS) {
-    const r = await cuenta(c.nombre, 'cliente', c.lugar);
-    const d = await pedir(
-      'POST',
-      '/datos/cuentas/candidato-gerente',
-      {
-        nombre: c.nombre,
-        celular: c.celular,
-        correo: '',
-        pais: c.pais,
-        zona: c.lugar.ciudad,
-        horas: c.horas,
-        horario: c.horario,
-        idioma: c.lugar.pais === 'US' ? 'en' : 'es',
-        // C-CANDIDATO-CAPITAL v2: el perfil de la versión nueva de la app.
-        ...c.perfil,
-      },
-      r.token,
-    );
-    if (!primero) primero = d.id;
+    // C-GERENTE-SOLO-EN-LA-PAGINA: solo se postula en la página. Las fichas «Desde el registro» son de
+    // antes del 23 dic 2026: se crean por la página y se les pone su origen aquí.
+    await pedir('POST', '/datos/publico/gerentes/postulaciones', {
+      nombre: c.nombre,
+      documento: c.lugar.pais === 'US' ? '12-3456789' : 'V-12345678',
+      celular: c.celular,
+      correo: `candidato.${marca}.${++ip}@recorrido.test`,
+      acepta: true,
+      pais: c.pais,
+      zona: c.lugar.ciudad,
+      horas: c.horas,
+      horario: c.horario,
+      idioma: c.lugar.pais === 'US' ? 'en' : 'es',
+      // C-CANDIDATO-CAPITAL v2: el perfil de la versión nueva de la app.
+      ...c.perfil,
+    });
   }
+  await sql("UPDATE postulaciones_gerente SET origen = 'registro', correo = '', es_prueba = 0");
   // Uno ya llamado, para que la lista muestre los estados.
   const lista = await pedir('GET', '/datos/admin/postulaciones-gerente?estado=', undefined, token);
   const jose = lista.postulaciones.find((p) => p.nombre === 'José Rivas');

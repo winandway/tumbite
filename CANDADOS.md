@@ -722,6 +722,7 @@ commit regenera este índice solo (C-CANDADOS-UN-ARCHIVO).
 - [C-GERENTE-POR-CIUDAD](docs/candados/C-GERENTE-POR-CIUDAD.md) · C-GERENTE-POR-CIUDAD · El Gerente de Zona lo decide la ciudad, sin código (11 dic 2026, orden de Richard por Gerencia) — todos los países · necesita compilar las apps
 - [C-GERENTE-POR-VIAJE](docs/candados/C-GERENTE-POR-VIAJE.md) · C-GERENTE-POR-VIAJE · la parte del Gerente de Zona guardada viaje por viaje, cuadrando al centavo con la semana (2 dic 2026, Richard por Gerencia) — todos los países
 - [C-GERENTE-SIN-SALDO-EN-EEUU](docs/candados/C-GERENTE-SIN-SALDO-EN-EEUU.md) · C-GERENTE-SIN-SALDO-EN-EEUU (16 dic 2026, Estados Unidos · Driver)
+- [C-GERENTE-SOLO-EN-LA-PAGINA](docs/candados/C-GERENTE-SOLO-EN-LA-PAGINA.md) · C-GERENTE-SOLO-EN-LA-PAGINA · nadie se postula a Gerente de Zona desde una app ni desde una pantalla con sesión (23 dic 2026, orden de Richard por Gerencia) — todos los países · servidor, web, app Divoox y Divoox Driver
 - [C-GERENTE-TICKETS](docs/candados/C-GERENTE-TICKETS.md) · C-GERENTE-TICKETS y C-AYUDA-EN-LA-APP — el gerente de correo contesta los casos y las apps los muestran (1 nov 2026, pedido de Richard, todos los países)
 - [C-GERENTE-VE-CON-PERMISO](docs/candados/C-GERENTE-VE-CON-PERMISO.md) · C-GERENTE-VE-CON-PERMISO (7 dic 2026) — todos los países
 - [C-GERENTE-ZONA](docs/candados/C-GERENTE-ZONA.md) · C-GERENTE-ZONA · Gerentes de Zona: «Hacer Gerente de Zona», su sección del panel, el chulito azul y sus ganancias (30 nov 2026, roadmap 0.42 y 1c, orden de Richard por Gerencia) — todos los países · base, servidor, panel y Driver
@@ -1215,6 +1216,7 @@ commit regenera este índice solo (C-CANDADOS-UN-ARCHIVO).
 - [C-RELOJ-PRUEBAS-PAUSA](docs/candados/C-RELOJ-PRUEBAS-PAUSA.md) · C-RELOJ-PRUEBAS-PAUSA: el reloj del sitio de pruebas en pausa (7 nov 2026, todos los países)
 - [C-RELOJ-SIEMBRA](docs/candados/C-RELOJ-SIEMBRA.md) · C-RELOJ-SIEMBRA y C-RELOJ-MEDIA-PRIMERO · una tarea periódica sin marca nace con el turno anterior y no pone la salud en rojo al publicar (12 dic 2026) — todos los países
 - [C-RELOJ-SOLO-FALLAS](docs/candados/C-RELOJ-SOLO-FALLAS.md) · C-RELOJ-SOLO-FALLAS — el reloj guarda solo lo que falló (7 nov 2026, todos los países)
+- [C-RELOJ-TURNO-PERDIDO](docs/candados/C-RELOJ-TURNO-PERDIDO.md) · C-RELOJ-TURNO-PERDIDO · una tarea que perdió su turno se recupera en la vuelta siguiente (23 dic 2026, Gerencia) — todos los países · reloj
 - [C-RELOJ](docs/candados/C-RELOJ.md) · C-RELOJ — Reloj externo (11 oct 2026)
 - [C-RENDIMIENTO-REST](docs/candados/C-RENDIMIENTO-REST.md) · C-RENDIMIENTO-REST (29 oct 2026) — todos los países
 - [C-REOFERTA-TOPE](docs/candados/C-REOFERTA-TOPE.md) · C-REOFERTA-TOPE, C-REOFERTA-LECTURAS y C-GANANCIAS-CARRERAS · Lo que pidió el revisor sobre 0f5881e..20d295d (18 nov 2026) — todos los países

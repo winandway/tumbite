@@ -3,7 +3,8 @@ import type { CapturaAyuda, GuiaAyuda, IdiomaAyuda } from './guias';
 /**
  * C-POSTULACION-GERENTE (30 nov 2026) y C-CANDIDATO-GERENTE (15 dic 2026, orden de Richard por
  * Gerencia) — todos los países. Cómo atender en el panel a los candidatos a Gerente de Zona: los que se
- * postulan en divoox.com/zone-managers y los que se registran en una ciudad sin servicio o sin Gerente.
+ * postulan en divoox.com/zone-managers. Los que entraron por el registro son de antes del 23 dic 2026
+ * (C-GERENTE-SOLO-EN-LA-PAGINA): desde ese día ninguna app ni el registro invita a postularse.
  * C-CANDIDATO-CAPITAL v2 y C-CANDIDATO-ESCRIBIRLE (16 dic 2026): la prioridad, el estimado y la
  * conversación por el WhatsApp oficial o el correo de Divoox dentro de la ficha.
  * Solo ayuda interna: nunca va a las Docs públicas.
@@ -19,13 +20,13 @@ export const postulacionesGerente: Record<IdiomaAyuda, GuiaAyuda> = {
     id: 'zone-manager-applications',
     titulo: 'Candidatos a Gerente de Zona y demanda por zona',
     resumen:
-      'En Personas → «Candidatos a Gerente de Zona» llegan quienes quieren ser Gerente de Zona: los que se postulan en divoox.com y los que se registran en una ciudad sin servicio o sin Gerente. Al lado, «Demanda por zona» dice dónde se registra gente y todavía no hay Gerente.',
+      'En Personas → «Candidatos a Gerente de Zona» llegan quienes quieren ser Gerente de Zona. La postulación se hace solo en la página divoox.com/zone-managers. Al lado, «Demanda por zona» dice dónde se registra gente y todavía no hay Gerente.',
     explicacion: [
-      'Cuando alguien se registra (app de clientes, Driver o la web) en una ciudad donde Divoox no abre, o que no tiene Gerente de Zona, ve las gracias y la invitación «Puedes ser el Gerente de Zona». Si llena el formulario corto, llega aquí con «Desde el registro». Los que se postulan en la página de Gerentes de Zona llegan con «Desde la web».',
+      'El Gerente de Zona es un socio que aporta su capital, y se elige por medio de entrevistas. Por eso la postulación vive solo en la página de Gerentes de Zona, a la que la persona llega desde una campaña; esas dicen «Desde la web». Ninguna app ni el registro invita a postularse. Las que dicen «Desde el registro» entraron por las apps hasta el 23 de diciembre de 2026 y se atienden igual.',
       'Cada candidato nuevo suma uno al número del menú y te llega un correo con sus datos y el enlace a su ficha. Los marcados como prueba no cuentan.',
       'Arriba filtras por país y por ciudad o zona, y por estado: «Nuevo», «Llamado», «Entrevista», «Aprobado», «Descartado» o «Todos». Por orden, arriba va la prioridad más alta y, entre iguales, quien lleva más tiempo esperando una respuesta; lo ya aprobado o descartado va al final. «Orden: Lo más reciente» pone arriba lo último que llegó.',
       'Cada candidato muestra en la lista su marca de prioridad (alta, media o baja), su estimado del lanzamiento en dólares y cuándo podría lanzar. La prioridad solo la ve el equipo: la calcula el sistema con la gente que ha dirigido, la publicidad que ha pagado, los conductores y comercios que puede sumar, su estimado y lo completo de su plan. Los que llegaron con un formulario anterior dicen «Sin perfil».',
-      'La ficha del que llegó desde el registro trae su celular o correo, su ciudad, su experiencia, si conoce conductores o grupos de taxi o moto, las horas que puede dedicarle, cuánto invertiría en publicidad local (por rangos), por qué le interesa y el mejor horario para llamarlo. La del que llegó desde la web trae además su cédula o RIF, su local y sus redes.',
+      'La ficha del que entró desde el registro trae su celular o correo, su ciudad, su experiencia, si conoce conductores o grupos de taxi o moto, las horas que puede dedicarle, cuánto invertiría en publicidad local (por rangos), por qué le interesa y el mejor horario para llamarlo. La del que llegó desde la web trae además su cédula o RIF, su local y sus redes.',
       'Arriba de la ficha va su estimado: con cuánto cree que se hace el lanzamiento de una app de reparto en su ciudad. En la entrevista, pregúntale si cuenta con ese monto para el lanzamiento, y marca «Cuenta con el monto: Sí, En parte o No». Sí y En parte suben su prioridad. Nunca se le pregunta en el formulario cuánto capital tiene ni de dónde sale.',
       'Debajo va su «Perfil de emprendedor»: su cargo más importante, cuántas personas tuvo a cargo y por cuántos años; si ha pagado publicidad y cuánto en un mes; cuántos conductores y comercios podría sumar el primer mes; si dirige o conoce una línea de taxi o moto (solo se invitan a unirse al equipo); si tiene empresa registrada y local; su Instagram, y su plan para los primeros tres meses. Marcó que el capital es suyo y lo invierte en su propia operación: Divoox no cobra nada para entrar, y eso nunca se le pide.',
       '«Correos al candidato» dice qué le llegó y cuándo. Al postularse le llega «Recibimos tu postulación». Al pasarlo a «Entrevista» le llega la invitación a una llamada, y al pasarlo a «Descartado» un agradecimiento amable, nunca «no calificas». Antes de cambiar el estado el panel te pregunta si seguimos, porque le escribe a la persona. Cada correo sale una sola vez aunque cambies el estado varias veces. Si no dejó correo, la ficha dice «no dejó correo: llámalo».',
@@ -78,9 +79,9 @@ export const postulacionesGerente: Record<IdiomaAyuda, GuiaAyuda> = {
     id: 'zone-manager-applications',
     titulo: 'Zone Manager candidates and demand by area',
     resumen:
-      'People → “Zone Manager candidates” collects everyone who wants to be a Zone Manager: those who apply on divoox.com and those who sign up in a city without service or without a Zone Manager. Next to it, “Demand by area” shows where people are signing up and there is no Zone Manager yet.',
+      'People → “Zone Manager candidates” collects everyone who wants to be a Zone Manager. Applications are made only on the divoox.com/zone-managers page. Next to it, “Demand by area” shows where people are signing up and there is no Zone Manager yet.',
     explicacion: [
-      'When someone signs up (customer app, Driver or the web) in a city where Divoox has not opened, or that has no Zone Manager, they see a thank-you and the invitation “You can be the Zone Manager.” If they fill out the short form, they show up here as “From sign-up.” Those who apply on the Zone Managers page show up as “From the website.”',
+      'A Zone Manager is a partner who puts in their own capital, and is chosen through interviews. That is why applications live only on the Zone Managers page, which people reach from a campaign; those say “From the website.” No app and no sign-up invites anyone to apply. The ones that say “From sign-up” came in through the apps until December 23, 2026, and are handled the same way.',
       'Every new candidate adds one to the menu number and you get an email with their details and the link to their file. Candidates marked as tests don’t count.',
       'At the top you filter by country and by city or area, and by status: “New,” “Called,” “Interview,” “Approved,” “Dismissed” or “All.” By default, the highest priority comes first and, among equals, whoever has been waiting longest for an answer; approved or dismissed candidates go last. “Order: Most recent” puts the latest one first.',
       'Each candidate shows their priority mark (high, medium or low), their launch estimate in US dollars and when they could launch. Only the team sees the priority: the system calculates it from the people they’ve led, the advertising they’ve paid for, the drivers and businesses they can bring, their estimate and how complete their plan is. Those who applied with an earlier form say “No profile.”',

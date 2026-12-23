@@ -1,5 +1,6 @@
 ## C-CANDIDATO-CAPITAL · el candidato a Gerente de Zona responde el formulario aprobado por Richard (experiencia, estimado del lanzamiento, publicidad, red, presencia, arranque y plan), recibe sus correos una sola vez y el superadmin ve primero la prioridad más alta que más espera (16 dic 2026, Richard por Gerencia; versión 2 con el diseño «antes y después» aprobado) — todos los países · servidor, panel, Divoox y Driver
 
+- **Cambió el 23 dic 2026 (C-GERENTE-SOLO-EN-LA-PAGINA):** el perfil se llena solo en la página pública; `/cuentas/candidato-gerente` ya no recibe postulaciones.
 - **Qué se rompió:** el formulario de candidatos no decía qué prepara un Gerente de Zona para el lanzamiento y Richard revisaba cada postulación sin saber quién tenía experiencia dirigiendo gente, red ni plan. La primera versión preguntaba cuánto capital tenía y de dónde salía: Richard pidió quitarlo y preguntar en cambio con cuánto cree que se hace el lanzamiento en su ciudad, y que el equipo vea una prioridad.
 - **Causa real:** el formulario se hizo para recoger contacto (C-POSTULACION-GERENTE, C-CANDIDATO-GERENTE), sin perfil de emprendedor ni orden por calidad.
 - **Qué se hizo:**

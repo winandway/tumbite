@@ -4,7 +4,7 @@
 // Camila», en el SITIO DE PRUEBAS. Un conductor de guion (correo .test, «… Ejemplo») abre Divoox
 // Driver → Cuenta → Ayuda → «Habla con soporte», escribe «quiero completar mis datos» y contesta una
 // pregunta a la vez (con su ciudad ya elegida: Driver la pide al entrar). En español con El Vigía y en inglés con Detroit (C-CAPTURAS-POR-IDIOMA).
-// Deja tres capturas por idioma: la original en docs/capturas/camila, la WebP liviana (540 de ancho)
+// Deja dos capturas por idioma: la original en docs/capturas/camila, la WebP liviana (540 de ancho)
 // en apps/panel/public/docs/ y una copia en la entrega.
 // Uso: node scripts/staging/capturas-camila-ficha-docs.mjs
 import { execFileSync } from 'node:child_process';
@@ -30,7 +30,6 @@ const IDIOMAS = {
     zona: 'VE-MER-ELVIGIA',
     nombre: 'Andrea Ejemplo',
     pide: 'Hola, quiero completar mis datos',
-    gerente: 'Quiero ser Gerente de Zona',
     ayuda: 'Ayuda',
     enviar: 'Enviar',
     respuestas: [
@@ -48,7 +47,6 @@ const IDIOMAS = {
     zona: 'US-MI-DETROIT',
     nombre: 'Andrea Example',
     pide: 'Hi, I want to complete my details',
-    gerente: 'I want to become a Zone Manager',
     ayuda: 'Help',
     enviar: 'Send',
     respuestas: [
@@ -185,9 +183,6 @@ try {
     }
     if (!/Quedó guardado|Saved:/.test(resp)) throw new Error(`(${idioma}) no cerró: ${resp}`);
     await foto('camila-ficha-guardado');
-    // La postulación a Gerente de Zona empieza igual: una pregunta a la vez.
-    await decir(C.gerente);
-    await foto('camila-ficha-gerente');
     await ctx.close();
   }
 } finally {

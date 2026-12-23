@@ -1,6 +1,9 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { usarTransporteCorreo } from '../correo';
 import { mundo } from '../pruebas/ayuda';
+import { instrucciones } from './cerebro';
+import { turnoDeFormulario } from './formulario';
+import { miEquipo } from './herramientas';
 
 /**
  * C-CAMILA-FORMULARIO (1 dic 2026, Richard por Gerencia) — todos los países. Camila pide los datos por
@@ -36,25 +39,97 @@ async function escenario() {
         })
       ).datos.respuesta ?? '',
     );
-  return { m, correos, decir };
+  /** Quien ya había empezado su postulación con Camila antes del 23 dic 2026. */
+  const aMedias = async (usuarioId: string, datos: Record<string, string>) => {
+    await m.DB.prepare(
+      "INSERT INTO camila_formularios (persona_id, tipo, campo, datos_json) SELECT id, 'postulacion', 'documento', ? FROM camila_personas WHERE usuario_id = ?",
+    )
+      .bind(JSON.stringify({ ...datos, _idioma: 'es' }), usuarioId)
+      .run();
+  };
+  const postulaciones = async () =>
+    (
+      await m.DB.prepare(
+        'SELECT (SELECT COUNT(*) FROM postulaciones_gerente) + (SELECT COUNT(*) FROM camila_formularios) AS n',
+      ).first<{ n: number }>()
+    )?.n;
+  return { m, correos, decir, aMedias, postulaciones };
 }
 
 const preguntas = (t: string) => (t.match(/\?/g) ?? []).length;
 
-describe('C-CAMILA-FORMULARIO · postulación a Gerente de Zona por conversación', () => {
-  it('pregunta una por una, valida, guarda la postulación y avisa al equipo', async () => {
-    const { m, correos, decir } = await escenario();
+const PAGINA = 'https://divoox.com/zone-managers';
+
+describe('C-GERENTE-SOLO-EN-LA-PAGINA · Camila no toma postulaciones a Gerente de Zona', () => {
+  it.each([
+    ['es', 'Hola, quiero ser gerente de zona'],
+    ['es', '¿Cómo me postulo a Gerente de Zona?'],
+    ['es', 'cómo me hago gerente'],
+    ['es', 'Quisiera ser el nuevo gerente de mi ciudad'],
+    ['es', 'quiero hacerme gerente'],
+    ['es', '¿Qué requisitos hay para ser Gerente de Zona?'],
+    ['en', 'I want to be a Zone Manager'],
+    ['en', 'I want to become a Zone Manager'],
+  ] as const)('en %s, a «%s» contesta con la página y no guarda nada', async (idioma, texto) => {
+    const { m, correos, decir, postulaciones } = await escenario();
+    const c = await m.cuenta('repartidor', 'Marta Ejemplo');
+    const r = await decir(c.token, texto, idioma);
+    expect(r).toContain(PAGINA);
+    expect(preguntas(r)).toBe(0);
+    expect(await postulaciones()).toBe(0);
+    expect(correos.some((s) => /Postulaci|application/i.test(s))).toBe(false);
+  });
+
+  it('por WhatsApp y sin cuenta, lo mismo', async () => {
+    const { m, postulaciones } = await escenario();
+    await m.cuenta('cliente');
+    await m.DB.prepare(
+      "INSERT INTO camila_personas (id, telefono) VALUES ('p-visita', '+584120000009')",
+    ).run();
+    const persona = { id: 'p-visita', telefono: '+584120000009', usuario_id: null } as never;
+    const turno = await turnoDeFormulario(
+      { env: {}, db: m.DB, persona, idioma: 'es', sinCuenta: true, canal: 'whatsapp' } as never,
+      'quiero ser gerente',
+    );
+    expect(turno?.respuesta).toContain(PAGINA);
+    expect(await postulaciones()).toBe(0);
+  });
+
+  it('nunca lo ofrece por su cuenta: ni al hablar del equipo ni si solo nombran al Gerente', async () => {
+    const { m, decir } = await escenario();
+    const c = await m.cuenta('repartidor', 'Luis Ejemplo');
+    const persona = { id: 'p-1', usuario_id: c.id } as never;
+    for (const idioma of ['es', 'en'] as const) {
+      const r = await miEquipo({ db: m.DB, env: {}, persona, idioma } as never);
+      expect(r.texto).not.toMatch(/ser Gerente|be a Zone Manager|zone-managers/i);
+    }
+    for (const frase of [
+      'puede ser que el gerente no me contesta',
+      '¿Cómo puede ser que el gerente no me atienda?',
+      'quién va a ser el gerente de mi zona',
+      'debe ser el gerente quien me aprueba',
+      'quiero ser atendido por el gerente',
+    ])
+      expect(await decir(c.token, frase), frase).not.toContain(PAGINA);
+    const reglas = instrucciones('es');
+    expect(reglas).toContain(PAGINA);
+    expect(reglas).toMatch(/Nunca ofrezcas ser Gerente de Zona/);
+  });
+});
+
+describe('C-CAMILA-FORMULARIO · quien tenía su postulación a medias la termina', () => {
+  it('sigue donde quedó, una por una, valida, la guarda y avisa al equipo', async () => {
+    const { m, correos, decir, aMedias } = await escenario();
     const c = await m.cuenta('cliente', 'Marta Ejemplo');
     await m.DB.prepare(
       "UPDATE usuarios SET telefono = '+584120000001', telefono_canonico = '584120000001' WHERE id = ?",
     )
       .bind(c.id)
       .run();
-    let r = await decir(c.token, 'Hola, quiero ser gerente de zona');
-    expect(r).toMatch(/una por una/);
-    expect(preguntas(r)).toBeLessThanOrEqual(1);
+    await decir(c.token, 'Hola');
+    await aMedias(c.id, { nombre: 'Marta Ejemplo', celular: '+584120000001' });
+    let r = await decir(c.token, 'V12345678');
     const respuestas: [RegExp, string][] = [
-      [/documento/, 'V12345678'],
       [/correo/, 'marta@gmial.com'],
       [/Quisiste decir marta@gmail\.com/, 'sí'],
       [/país/, 'Venezuela'],
@@ -94,11 +169,11 @@ describe('C-CAMILA-FORMULARIO · postulación a Gerente de Zona por conversació
   });
 
   it('un dato que no pasa la regla se vuelve a pedir, y «cancelar» lo detiene', async () => {
-    const { m, decir } = await escenario();
+    const { m, decir, aMedias } = await escenario();
     const c = await m.cuenta('cliente', 'Luisa Ejemplo');
-    let r = await decir(c.token, 'quiero ser gerente de zona');
-    expect(r).toMatch(/documento/);
-    r = await decir(c.token, 'V1234567');
+    await decir(c.token, 'Hola');
+    await aMedias(c.id, { nombre: 'Luisa Ejemplo' });
+    let r = await decir(c.token, 'V1234567');
     expect(r).toMatch(/correo/);
     r = await decir(c.token, 'luisa-sin-arroba');
     expect(r).toMatch(/no se ve completo/);

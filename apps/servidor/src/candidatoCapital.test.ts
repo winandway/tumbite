@@ -64,33 +64,6 @@ const WEB = {
   idioma: 'es',
   ...PERFIL,
 };
-const APP_VIEJA = {
-  nombre: 'Luisa Méndez',
-  celular: '+58 412 000 0001',
-  correo: 'luisa@negocio-real.co',
-  pais: 'Venezuela',
-  zona: 'Ciudad Ojeda',
-  areas: ['ventas'],
-  conoceConductores: 'no',
-  conoceDetalle: '',
-  horas: '3-4',
-  inversion: '100_500',
-  porque: 'Quiero traer Divoox a mi ciudad y armar el equipo.',
-  horario: 'tarde',
-  idioma: 'es',
-};
-const APP_NUEVA = {
-  nombre: 'Luisa Méndez',
-  celular: '+58 412 000 0002',
-  correo: 'luisa2@negocio-real.co',
-  pais: 'Venezuela',
-  zona: 'Ciudad Ojeda',
-  horas: '3-4',
-  horario: 'tarde',
-  idioma: 'es',
-  ...PERFIL,
-};
-
 type Enviado = {
   to: { address: string }[];
   subject: string;
@@ -291,52 +264,23 @@ describe('candidato a Gerente de Zona: perfil, prioridad y correos (C-CANDIDATO-
     expect(bad.estado).toBe(400);
   });
 
-  it('la app vieja sigue enviando sin perfil; la nueva lo manda entero', async () => {
-    const enviados = buzon();
+  it('lo que entró sin perfil por el formulario viejo de la app se ve entero, sin prioridad', async () => {
     const m = mundo(ENV);
-    const cliente = await m.cuenta('cliente');
-    const viejo = await m.llamar(
-      'POST',
-      '/datos/cuentas/candidato-gerente',
-      APP_VIEJA,
-      cliente.token,
-    );
-    expect(viejo.estado).toBe(201);
-    const aMedias = await m.llamar(
-      'POST',
-      '/datos/cuentas/candidato-gerente',
-      { ...APP_VIEJA, correo: 'otra@negocio-real.co', estimado: '12000' },
-      cliente.token,
-    );
-    expect(aMedias.estado).toBe(400);
-    const nuevaSinLoViejo = await m.llamar(
-      'POST',
-      '/datos/cuentas/candidato-gerente',
-      APP_NUEVA,
-      cliente.token,
-    );
-    expect(nuevaSinLoViejo.estado).toBe(201);
-    const aJefe = a(enviados, 'jefe@empresa-real.co');
-    expect(aJefe[0]?.text).toContain('no lo trae');
-    expect(aJefe.at(-1)?.text).toContain('Prioridad (la calcula el sistema');
     const admin = await m.cuenta('admin');
+    await m.DB.prepare(
+      `INSERT INTO postulaciones_gerente (id, nombre, documento, celular, correo, pais, zona, experiencia,
+           horas, conoce_lineas, lineas_detalle, porque, idioma, es_prueba, origen)
+         VALUES ('vieja', 'Luisa Méndez', '', '+584120000001', '', 'Venezuela', 'Ciudad Ojeda', 'Ventas',
+           '3-4', 0, '', 'Quiero traer Divoox a mi ciudad.', 'es', 0, 'registro')`,
+    ).run();
     const ficha = await m.llamar(
       'GET',
-      `/datos/admin/postulaciones-gerente/${String(nuevaSinLoViejo.datos.id)}`,
+      '/datos/admin/postulaciones-gerente/vieja',
       undefined,
       admin.token,
     );
     expect(ficha.datos.postulacion).toMatchObject({
-      estimado: '25000',
-      perfil: { lanzar: 'este_mes' },
-    });
-    const sinPerfil = await m.llamar(
-      'GET',
-      `/datos/admin/postulaciones-gerente/${String(viejo.datos.id)}`,
-      undefined,
-      admin.token,
-    );
-    expect(sinPerfil.datos.postulacion).toMatchObject({
+      origen: 'registro',
       estimado: '',
       perfil: null,
       prioridad: 0,
