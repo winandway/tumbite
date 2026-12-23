@@ -1,3 +1,4 @@
+import { esRutaLector, esMensajeLector } from './rutaLector';
 import { useEffect, useRef, useState } from 'react';
 import { Platform, View } from 'react-native';
 import { WebView } from 'react-native-webview';
@@ -8,6 +9,7 @@ import { leerComprobanteWeb } from '@tumbite/compartido/src/lecturaWeb';
 // El WebView carga solo el lector estático propio. La captura viaja por el puente en memoria.
 export function useLectorComprobante() {
   const [imagen, setImagen] = useState('');
+  const inyectado = useRef(false);
   const vista = useRef<WebView>(null);
   const activo = useRef<{ fin: (d: Lectura) => void; reloj: ReturnType<typeof setTimeout> } | null>(
     null,
@@ -18,6 +20,7 @@ export function useLectorComprobante() {
     if (!actual) return;
     clearTimeout(actual.reloj);
     activo.current = null;
+    inyectado.current = false;
     setImagen('');
     actual.fin(extraerComprobante(texto));
   }
@@ -57,17 +60,24 @@ export function useLectorComprobante() {
       <WebView
         ref={vista}
         source={{ uri }}
-        onShouldStartLoadWithRequest={(r) => r.url === uri}
+        onShouldStartLoadWithRequest={(r) => esRutaLector(URL_SERVIDOR, r.url)}
         onLoad={({ nativeEvent }) => {
-          if (nativeEvent.url !== uri) {
+          if (!esRutaLector(URL_SERVIDOR, nativeEvent.url)) {
             terminar();
             return;
           }
+          inyectado.current = true;
           vista.current?.injectJavaScript(
             'window.recibirPago && window.recibirPago(' + JSON.stringify(imagen) + ');true;',
           );
         }}
-        onMessage={(e) => terminar(e.nativeEvent.url === uri ? e.nativeEvent.data : '')}
+        onMessage={(e) =>
+          terminar(
+            esMensajeLector(URL_SERVIDOR, e.nativeEvent.url, inyectado.current)
+              ? e.nativeEvent.data
+              : '',
+          )
+        }
         onError={() => terminar()}
         onHttpError={() => terminar()}
       />

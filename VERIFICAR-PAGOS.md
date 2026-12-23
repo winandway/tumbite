@@ -419,4 +419,4 @@ En la segunda prueba Chrome instaló y lanzó la aplicación web del Gerente en 
 
 Driver web local y Gerente, recarga simulada de USD 5. La captura completó el banco y la referencia, se corrigió antes de enviar y el saldo solo aumentó una vez tras dos aprobaciones. Se comprobó también el reconocimiento de Bs. 4.703,85 con imagen simulada. El formulario del Gerente se probó con lectura simulada y corrección antes de confirmar. Ver C-BILLETERA-DRIVER-VIAJES.
 
-🔴 Sin transferencia bancaria real. La lectura nueva no se verificó todavía en producción ni en la app nativa instalada. Las pruebas anteriores en el sitio de pruebas corresponden al flujo manual.
+🔴 Sin transferencia bancaria real. En el APK de depuración instalado en el emulador Android se probó el lector aislado con redirección 307 y una imagen simulada. Devolvió 0105, referencia 8745122228 y 470385 centavos VES. Falta verificar la versión integrada en el sitio de pruebas y producción. Las pruebas anteriores en el sitio de pruebas corresponden al flujo manual.
