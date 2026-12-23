@@ -1,8 +1,8 @@
 {
-  "actualizado": "2026-12-23T06:01:03Z",
+  "actualizado": "2026-12-23T09:07:22Z",
   "version": "fe71f3f",
-  "ahora": "La billetera nueva ya está en la web. En Driver se corrige el formulario de recarga, que se borraba al salir de la billetera. Después se prueba otra vez y se manda a Google.",
-  "proximo": "Driver con la billetera nueva en una sola versión para las tiendas, después de pasar la prueba y la auditoría.",
+  "ahora": "Driver con la billetera nueva está en revisión de Google Play. Se envió a las cuatro y tres de la madrugada, hora de Detroit.",
+  "proximo": "Cuando Google apruebe Driver, comprobar que llegue a los teléfonos y renovar las capturas de la tienda.",
   "esperando": [
     {
       "prioridad": "alta",
@@ -609,6 +609,16 @@
     }
   ],
   "bitacora": [
+    {
+      "fecha": "2026-12-23",
+      "titulo": "Driver con la billetera nueva: enviado a Google Play",
+      "texto": "Pasó dos revisiones a favor antes de enviarse. Incluye comprar saldo para viajes, retirar ganancias y leer el comprobante de pago. Falta que Google lo apruebe."
+    },
+    {
+      "fecha": "2026-12-23",
+      "titulo": "Borrar la cuenta y política de privacidad: publicado",
+      "texto": "Al borrar la cuenta también se borran las fotos y el banco de las compras de saldo. Con una compra por confirmar, primero se responde y después se puede borrar. La política lo explica en español y en inglés."
+    },
     {
       "fecha": "2026-12-23",
       "titulo": "Billetera nueva de Driver: publicada en la web",
