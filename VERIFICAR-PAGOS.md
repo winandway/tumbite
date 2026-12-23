@@ -414,3 +414,9 @@ Servidor de pruebas e45f94b. APK de depuración Driver PRUEBAS en emulador Andro
 | Segundo par de cuentas, solicitud por API y panel corregido | Una recarga aprobada de 5 USD y un retiro pagado de 1 USD. Totales de 41,50 USD y 5 USD. Sin retiros pendientes |
 
 En la segunda prueba Chrome instaló y lanzó la aplicación web del Gerente en un perfil aislado de escritorio. Se sirvieron los archivos de la rama solo a esa ventana y las operaciones se realizaron contra el servidor de pruebas. Al volver a abrir la aplicación instalada se verificó el modo independiente y se consultaron ambos historiales directamente en el sitio de pruebas. La corrección quedó en 21532c04ff. Google Play del emulador no completó la instalación del Gerente por falta de cuenta. La versión compartida del sitio no se reemplazó. Se verificó la fecha de la tasa de pruebas (18 dic) al mostrar el monto y se corrigió el mensaje de aprobación. La doble aprobación de una misma referencia se comprobó en el recorrido local aislado.
+
+### 22 dic 2026 · Lectura de comprobantes
+
+Driver web local y Gerente, recarga simulada de USD 5. La captura completó el banco y la referencia, se corrigió antes de enviar y el saldo solo aumentó una vez tras dos aprobaciones. Se comprobó también el reconocimiento de Bs. 4.703,85 con imagen simulada. El formulario del Gerente se probó con lectura simulada y corrección antes de confirmar. Ver C-BILLETERA-DRIVER-VIAJES.
+
+🔴 Sin transferencia bancaria real. La lectura nueva no se verificó todavía en producción ni en la app nativa instalada. Las pruebas anteriores en el sitio de pruebas corresponden al flujo manual.

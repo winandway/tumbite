@@ -681,15 +681,24 @@ for (const idioma of ['es', 'en'] as const) {
       await pr.getByTestId('recarga-pm-monto').fill('5');
       await pr.getByTestId('recarga-pm-usd').click();
       await pr.getByTestId('recarga-pm-ya-pague').click();
-      await pr.getByTestId('recarga-pm-referencia').fill(sufijo + '1234');
-      await pr.getByTestId('recarga-pm-banco').click();
-      await pr.getByText(/0105/).first().click();
+      const recibo = await browser.newPage({ viewport: { width: 740, height: 495 } });
+      await recibo.setContent(
+        '<main style="font:32px Arial;padding:40px"><b>Pago realizado</b><p>Banco origen: Mercantil</p><p>Referencia: 8745122228</p><p>Monto: USD 5.00</p><small>SIMULACION SIN VALIDEZ</small></main>',
+      );
+      const png = await recibo.screenshot();
+      await recibo.close();
       const archivo = pr.waitForEvent('filechooser', { timeout: 10000 });
       await pr.getByTestId('recarga-pm-galeria').click();
-      await (
-        await archivo
-      ).setFiles(join(RAIZ, 'e2e', 'recorrido', 'fotos', 'comprobante-pago-es.jpg'));
-      await expect(pr.getByText('Captura lista')).toBeVisible({ timeout: 15000 });
+      await (await archivo).setFiles({ name: 'prueba.png', mimeType: 'image/png', buffer: png });
+      await expect(pr.getByText('Captura lista')).toBeVisible({ timeout: 32000 });
+      await expect(pr.getByTestId('recarga-pm-referencia')).toHaveValue('8745122228');
+      await expect(pr.getByTestId('recarga-pm-banco')).toContainText('Mercantil');
+      await expect(pr.getByTestId('lectura-comprobante')).toContainText('USD 5');
+      if (process.env.FICHA_DIR)
+        await pr
+          .getByTestId('recarga-pm-form')
+          .screenshot({ path: join(process.env.FICHA_DIR, 'ocr-final.png') });
+      await pr.getByTestId('recarga-pm-referencia').fill(sufijo + '1234');
       await pr.getByTestId('recarga-pm-enviar').click();
       await expect(pr.getByTestId('recarga-pm-mis')).toContainText('Enviado');
       expect(await saldo()).toBe(antes);

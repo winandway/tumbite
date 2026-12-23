@@ -1,3 +1,5 @@
+import { avisoLectura, montoDeRecarga, type Lectura } from '@tumbite/compartido/src/comprobante';
+import { useLectorComprobante } from './LectorComprobante';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Pressable, View } from 'react-native';
 import {
@@ -195,6 +197,8 @@ export function RecargaPagoMovil({
   const [referencia, setReferencia] = useState('');
   const [banco, setBanco] = useState('');
   const [verBancos, setVerBancos] = useState(false);
+  const { leer, lector } = useLectorComprobante();
+  const [sugerencia, sugerir] = useState<Lectura>({});
   const [captura, setCaptura] = useState('');
   const [subiendo, setSubiendo] = useState(false);
   const [enviando, setEnviando] = useState(false);
@@ -278,7 +282,12 @@ export function RecargaPagoMovil({
       return null;
     });
     if (!foto) return;
+    if (subiendo || enviando) return;
     setSubiendo(true);
+    setCaptura('');
+    if (referencia === sugerencia.referencia) setReferencia('');
+    if (banco === sugerencia.banco) setBanco('');
+    sugerir({});
     try {
       const blob = await (await fetch(foto.uri)).blob();
       const s = await api.subirFotoCon<{ captura: string }>(
@@ -286,6 +295,11 @@ export function RecargaPagoMovil({
         '/datos/repartidor/recargas-pago-movil/captura',
         {},
       );
+      const d = await leer(blob);
+      setReferencia((actual) => actual || d.referencia || '');
+      setBanco((actual) => actual || d.banco || '');
+      setMonto((actual) => actual || montoDeRecarga(d, pagadoEn, estado?.tasa?.tasa));
+      sugerir(d);
       setCaptura(s.captura);
     } catch (x) {
       setError(x instanceof ErrorApi ? x.message : String(x));
@@ -333,6 +347,7 @@ export function RecargaPagoMovil({
       setBanco('');
       setCaptura('');
       setAbierto(false);
+      sugerir({});
       setEnviada(respuesta.recarga.id);
       cargar();
     } catch (x) {
@@ -413,6 +428,7 @@ export function RecargaPagoMovil({
 
   return (
     <View style={{ gap: 12 }} testID="recarga-pm">
+      {lector}
       {ok ? (
         <Text
           style={{
@@ -520,6 +536,47 @@ export function RecargaPagoMovil({
         </View>
       ) : (
         <View style={tarjeta} testID="recarga-pm-form">
+          <Text style={{ fontWeight: '700', color: C.secundario }}>{t.captura}</Text>
+          <View style={{ flexDirection: 'row', gap: 8 }}>
+            <View style={{ flex: 1 }}>
+              <Boton
+                texto={t.tomarFoto}
+                secundario
+                icono="camera-outline"
+                cargando={subiendo || enviando}
+                alTocar={() => void adjuntar('camara')}
+                testID="recarga-pm-foto"
+              />
+            </View>
+            <View style={{ flex: 1 }}>
+              <Boton
+                texto={t.galeria}
+                secundario
+                icono="images-outline"
+                cargando={subiendo || enviando}
+                alTocar={() => void adjuntar('galeria')}
+                testID="recarga-pm-galeria"
+              />
+            </View>
+          </View>
+          <Text style={{ color: captura ? C.exito : '#666B73' }}>
+            {subiendo
+              ? en
+                ? 'Reading receipt…'
+                : 'Leyendo comprobante…'
+              : captura
+                ? t.capturaLista
+                : t.faltaCaptura}
+          </Text>
+          {captura ? (
+            <Text
+              testID="lectura-comprobante"
+              accessibilityLiveRegion="polite"
+              style={{ color: C.secundario }}
+            >
+              {avisoLectura(sugerencia, en, pagadoEn, pagadoEn === 'VES' ? bs : centavos)}
+            </Text>
+          ) : null}
           <Campo
             etiqueta={t.referencia}
             value={referencia}
@@ -565,30 +622,6 @@ export function RecargaPagoMovil({
               ))}
             </View>
           ) : null}
-          <Text style={{ fontWeight: '700', color: C.secundario }}>{t.captura}</Text>
-          <View style={{ flexDirection: 'row', gap: 8 }}>
-            <View style={{ flex: 1 }}>
-              <Boton
-                texto={t.tomarFoto}
-                secundario
-                icono="camera-outline"
-                alTocar={() => void adjuntar('camara')}
-                testID="recarga-pm-foto"
-              />
-            </View>
-            <View style={{ flex: 1 }}>
-              <Boton
-                texto={t.galeria}
-                secundario
-                icono="images-outline"
-                alTocar={() => void adjuntar('galeria')}
-                testID="recarga-pm-galeria"
-              />
-            </View>
-          </View>
-          <Text style={{ color: captura ? C.exito : '#666B73' }}>
-            {subiendo ? '…' : captura ? t.capturaLista : t.faltaCaptura}
-          </Text>
           {error ? (
             <Text style={{ color: C.primario }} accessibilityRole="alert">
               {error}
@@ -604,6 +637,7 @@ export function RecargaPagoMovil({
           <Boton
             texto={t.cancelar}
             secundario
+            cargando={subiendo || enviando}
             alTocar={() => setAbierto(false)}
             testID="recarga-pm-cancelar"
           />

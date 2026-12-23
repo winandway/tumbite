@@ -17,3 +17,9 @@ La primera implementación fue 2b5035fde0. Localiza el cambio posterior con `git
 - La tasa se presentaba como actual aunque la fecha recibida fuera anterior. Mostrar la fecha de la tasa devuelta para la compra y el retiro, también en el panel de la zona. Nunca sustituirla por la del dispositivo.
 - El panel pedía el motivo de rechazo al abrir una solicitud. Recargas solo muestra el motivo al elegir «No llegó». Cancelar vuelve a las dos opciones. «Sí llegó» exige PIN.
 - Repetir bolsillos.test.ts, recargasPagoMovil.test.tsx y Retiros.test.tsx, más los recorridos agenteDivoox, regalosDivoox y redisenoDriver de registro. En la app instalada revisar el margen de los tres botones Android, el comprobante del retiro y los totales después de volver a abrir la billetera. Usar solo cuentas de ensayo. Ver VERIFICAR-PAGOS.md.
+
+### Lectura de comprobantes · 22 dic 2026
+
+Antes había que transcribir los datos después de subir la captura. Ahora el navegador y el lector integrado de Driver usan Tesseract desde /lector/ en el propio sitio. El procesamiento se hace en el dispositivo. La foto sigue el envío normal a Divoox. Solo se sugieren valores con etiquetas reconocibles y sin conflicto. Se conserva la entrada manual. El Gerente verifica el abono en el banco y confirma por separado.
+
+Conservar la copia de los archivos del motor en el build del panel. Comprobar con comprobante.test.ts, Retiros.test.tsx y el recorrido agenteDivoox en español. Este adjunta una captura simulada, comprueba la sugerencia, edita la referencia, envía y exige que dos aprobaciones acrediten una sola vez. No usar el reconocimiento como autorización ni como fuente del monto a acreditar.

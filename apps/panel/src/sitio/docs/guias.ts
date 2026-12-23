@@ -3213,7 +3213,7 @@ const es: SeccionDocs[] = [
         explicacion: [
           'Desde Inicio, toca «Recargar saldo» o «Ver mi saldo». En «Saldo para viajes», toca «Comprar saldo». También puedes entrar por Billetera. Las comisiones se descuentan de este saldo y no se puede retirar.',
           'Escribe el monto en dólares dentro de los límites de tu ciudad. Elige la moneda y verifica el total antes de transferir. En bolívares, usa el monto exacto que indica la app a la tasa BCV. Copia los datos de quien atiende tu zona. Si falta el pago móvil, no transfieras. Consulta el punto de venta o pregunta a soporte dónde comprar en persona.',
-          'Después de pagar, toca «Ya pagué», escribe la referencia, elige tu banco y adjunta la captura. Envía una sola vez. Si pierdes la conexión, revisa «Mis recargas» antes de volver a enviar.',
+          'Después de pagar, toca «Ya pagué», adjunta la captura y compara la referencia, el banco de origen y el monto con tu comprobante. Corrige o completa los datos antes de enviar. La lectura de la imagen no confirma el pago. Envía una sola vez. Si pierdes la conexión, revisa «Mis recargas» antes de volver a enviar.',
           'Tu solicitud queda en «Mis recargas» como «Enviado a tu Gerente». Cuando la confirma, cambia a «Aprobado, ya tienes tu saldo» y te llega el aviso. Si no encuentra el pago, verás «No se encontró el pago» con el motivo: corrige lo que haga falta y envíala de nuevo.',
           'Si tu Gerente no tiene saldo para vender en ese momento, no verás «Ya pagué»: verás un aviso para que no le pagues todavía.',
           'Si te atiende un Gerente de Operaciones de tu equipo con su pago móvil cargado, ves el suyo y le pagas a esa persona. Si todavía no hay ningún pago móvil cargado, en esa misma pantalla ves un aviso para que le escribas por WhatsApp.',
@@ -10724,7 +10724,7 @@ const en: SeccionDocs[] = [
           'The commission is a percentage of the trip price. For example, with a 10% commission, a 2.00-dollar trip takes off 0.20. Under Wallet → Trip balance, you see how much you have and how many trips it covers.',
           'Without balance for the commission you don’t get trips. When you’re running low, the app tells you.',
           'Tap your balance on Home to open Trip balance, or go to Wallet. Your trip balance covers fees and cannot be withdrawn.',
-          'In cities that use prepaid balances, tap “Buy balance” to see the options in your area. Check your top-up history before submitting another request. If you need to buy in person, contact your local team.',
+          'In cities that use prepaid balances, tap “Buy balance” to see the options in your area. If you attach a receipt, check the suggested details and fill in any missing information. A receipt alone does not confirm payment. Check your top-up history before submitting another request. If you need to buy in person, contact your local team.',
           'When you sign up, Divoox may give you a starter gift: balance for your first trips. It arrives on its own, only once, when your account is ready to drive, and you see it in your balance with its expiration date. The gift is used first; if you don’t use it by that date, whatever is left of it is removed. Your own money is never touched.',
           'If your rider used a Divoox gift, they pay you less in person and Divoox pays you the difference in your earnings.',
           'The green card under Wallet → My earnings shows what you can withdraw. You can transfer eligible earnings to your trip balance.',

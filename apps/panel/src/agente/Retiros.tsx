@@ -1,3 +1,5 @@
+import { avisoLectura, type Lectura } from '@tumbite/compartido/src/comprobante';
+import { leerComprobanteWeb } from '@tumbite/compartido/src/lecturaWeb';
 import { textosOperaciones } from './Operaciones';
 import { useCallback, useEffect, useState } from 'react';
 import { Copy } from 'lucide-react';
@@ -400,6 +402,8 @@ function PorPagar({
 }) {
   const t = enIdioma(TEXTOS_RETIROS, idioma);
   const [captura, setCaptura] = useState('');
+  const [sugerencia, sugerir] = useState<Lectura>({});
+  const monedaCaptura = r.montoLocal != null ? 'VES' : 'USD';
   const [montoCaptura, setMontoCaptura] = useState('');
   const [referencia, setReferencia] = useState('');
   const [subiendo, setSubiendo] = useState(false);
@@ -421,6 +425,11 @@ function PorPagar({
         archivo,
         `/datos/agent/withdrawals/${r.id}/proof`,
       );
+      const d = await leerComprobanteWeb(archivo);
+      sugerir(d);
+      if (d.moneda === monedaCaptura && d.centavos)
+        setMontoCaptura((actual) => actual || ((d.centavos ?? 0) / 100).toFixed(2));
+      setReferencia((actual) => actual || d.referencia || '');
       setCaptura(x.captura);
     } catch (x) {
       setError(mensaje(x));
@@ -493,7 +502,16 @@ function PorPagar({
         {captura ? (
           <p className="exito">
             {t.capturaLista}{' '}
-            <button type="button" className="enlace" onClick={() => setCaptura('')}>
+            <button
+              type="button"
+              className="enlace"
+              onClick={() => {
+                setCaptura('');
+                setReferencia('');
+                setMontoCaptura('');
+                sugerir({});
+              }}
+            >
               {t.quitar}
             </button>
           </p>
@@ -522,6 +540,11 @@ function PorPagar({
         )}
       </div>
       <div className="campo">
+        {captura ? (
+          <p role="status">
+            {avisoLectura(sugerencia, idioma === 'en', monedaCaptura, r.montoLocal ?? r.monto)}
+          </p>
+        ) : null}
         <label htmlFor={`monto-${r.id}`}>
           {t.montoCaptura(r.montoLocal != null ? 'Bs' : 'USD')}
         </label>
