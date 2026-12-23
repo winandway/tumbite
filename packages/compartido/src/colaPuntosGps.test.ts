@@ -64,3 +64,17 @@ describe('C-UN-VIAJE-UN-CONDUCTOR · cola de puntos sin señal', () => {
     expect(esViajeNoEsTuyo(null)).toBe(false);
   });
 });
+
+describe('C-PASO-GUARDADO-ANTES: dos envíos cruzados no se llevan puntos sin mandar', () => {
+  it('el lote que contesta tarde suelta solo lo suyo', () => {
+    const c = colaPuntos();
+    const punto = (lat: number) => ({ lat, lng: 1 }) as never;
+    [1, 2, 3].forEach((n) => c.agregar(punto(n)));
+    const a = c.tomarLote();
+    const b = c.tomarLote();
+    [4, 5, 6].forEach((n) => c.agregar(punto(n)));
+    b.soltar();
+    a.soltar();
+    expect(c.lote().map((p) => p.lat)).toEqual([4, 5, 6]);
+  });
+});

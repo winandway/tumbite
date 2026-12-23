@@ -51,6 +51,7 @@ commit regenera este índice solo (C-CANDADOS-UN-ARCHIVO).
 - [C-APTO-SIN-CONECTAR](docs/candados/C-APTO-SIN-CONECTAR.md) · C-APTO-SIN-CONECTAR · Desconectarse no es «le falta un requisito del equipo» (1 dic 2026, Richard por Gerencia, conductor real de Guayana) — todos los países
 - [C-ARRANQUE-RAPIDO](docs/candados/C-ARRANQUE-RAPIDO.md) · C-ARRANQUE-RAPIDO: la revisión de columnas al arrancar va en un solo lote (18 oct 2026)
 - [C-ARRANQUE-SESION](docs/candados/C-ARRANQUE-SESION.md) · C-ARRANQUE-SESION · cada sesión de Claude repara los ganchos y mide la Mac al empezar (16 dic 2026, sesión DevEx por orden de Gerencia: contrapropuesta CI/CD, fase 1 punto f) — todos los países · repositorio
+- [C-ARRANQUE-SIN-SENAL](docs/candados/C-ARRANQUE-SIN-SENAL.md) · C-ARRANQUE-SIN-SENAL · con la sesión guardada, la app se ve en 4 s aunque no haya señal (23 dic 2026, Gerencia, T2 de la prueba del tren f3558841f0) — todos los países · Driver, Divoox y Merchant
 - [C-ASIGNAR-EQUIPO-FICHA](docs/candados/C-ASIGNAR-EQUIPO-FICHA.md) · C-ASIGNAR-EQUIPO-FICHA · «Asignar al equipo de…» en la ficha del conductor, solo con los Gerentes de Zona de su ciudad (30 nov 2026, Richard por Gerencia) — todos los países · servidor y panel
 - [C-ASIGNAR-EQUIPO](docs/candados/C-ASIGNAR-EQUIPO.md) · C-ASIGNAR-EQUIPO y C-PANEL-DATOS · «Asignar a un equipo» desde la ficha, Repartidores y Verificaciones, en lote, cambiar y sacar; filtro «Sin equipo» (30 nov 2026, orden de Richard) — todos los países · servidor y panel
 - [C-ATENDER-SIN-HISTORIAL](docs/candados/C-ATENDER-SIN-HISTORIAL.md) · C-ATENDER-SIN-HISTORIAL · atender a una persona no lee los viajes de las demás (16 dic 2026, fase cero F0-3, autorizada por Richard) — todos los países · servidor (esquema)
@@ -124,6 +125,7 @@ commit regenera este índice solo (C-CANDADOS-UN-ARCHIVO).
 - [C-BORRADO-SERVICIOS](docs/candados/C-BORRADO-SERVICIOS.md) · C-BORRADO-SERVICIOS: al borrar la cuenta se van los datos de viajes, envíos, fotos de entrega, cobro del conductor, selfie con casco y respuestas del restaurante (16 nov 2026, segundo NO APTO de Google Play) — todos los países (encendido hoy en Venezuela)
 - [C-BORRADO-VEHICULO](docs/candados/C-BORRADO-VEHICULO.md) · C-BORRADO-VEHICULO: borrar la cuenta borra también los documentos del vehículo (20 oct 2026)
 - [C-BORRADOR-1](docs/candados/C-BORRADOR-1.md) · C-BORRADOR-1 · Ningún formulario pierde lo escrito
+- [C-BORRADOR-ACCESO-SIN-AVISO](docs/candados/C-BORRADOR-ACCESO-SIN-AVISO.md) · C-BORRADOR-ACCESO-SIN-AVISO · «Entrar» no dice «Recuperamos lo que estabas escribiendo» con las casillas vacías (23 dic 2026, prueba en el emulador de Gerencia) — todos los países · Driver, Divoox y Merchant
 - [C-BORRADOR-BASE](docs/candados/C-BORRADOR-BASE.md) · C-BORRADOR-BASE — Lo guardado no reaparece como borrador (11 oct 2026)
 - [C-BORRADOR-ELECCION-SOLA](docs/candados/C-BORRADOR-ELECCION-SOLA.md) · C-BORRADOR-ELECCION-SOLA · Una elección de una lista, sola, no es un borrador (Gerencia en vivo, 26 nov 2026) — todos los países · compartido y panel
 - [C-BORRADOR-SIN-AVISO-VACIO--2](docs/candados/C-BORRADOR-SIN-AVISO-VACIO--2.md) · C-BORRADOR-SIN-AVISO-VACIO · «Recuperamos lo que estabas escribiendo» solo si de verdad se escribió (Richard, 25 nov 2026) — todos los formularios · compartido y panel
@@ -152,6 +154,7 @@ commit regenera este índice solo (C-CANDADOS-UN-ARCHIVO).
 - [C-CALIFICAR-TIENDA](docs/candados/C-CALIFICAR-TIENDA.md) · C-CALIFICAR-TIENDA · al calificar una tienda no se habla de comida, y una recarga entregada dice «Entregados» (11 dic 2026) — todos los países
 - [C-CALLE-CON-LIMITE](docs/candados/C-CALLE-CON-LIMITE.md) · C-CALLE-CON-LIMITE y C-ABRIR-AJUSTES · Lo que pidió el revisor sobre ee39dd5696 (18 nov 2026) — todos los países
 - [C-CALORIAS](docs/candados/C-CALORIAS.md) · C-CALORIAS (2 nov 2026) — EE. UU.
+- [C-CAMARA-CARA-TRASERA](docs/candados/C-CAMARA-CARA-TRASERA.md) · C-CAMARA-CARA-TRASERA · si la cámara de adelante no abre, la foto de la cara se toma con la de atrás; un aviso por intento (23 dic 2026, Gerencia) — todos los países · Driver
 - [C-CAMARA-EN-TODA-SUBIDA](docs/candados/C-CAMARA-EN-TODA-SUBIDA.md) · C-CAMARA-EN-TODA-SUBIDA: toda casilla de subir imagen ofrece «Tomar foto» (regla global de Richard del 9 nov 2026, punto D8; hecho el 10 nov) — todos los países
 - [C-CAMARA-SIN-CAMARA](docs/candados/C-CAMARA-SIN-CAMARA.md) · C-CAMARA-SIN-CAMARA — un aparato sin cámara lo dice en palabras y deja los archivos (18 nov 2026) — todos los países
 - [C-CAMARA-WEB-NATIVA](docs/candados/C-CAMARA-WEB-NATIVA.md) · C-CAMARA-WEB-NATIVA: en Driver abierta en el navegador del celular, cada foto de verificación usa la cámara del teléfono (29 nov 2026, orden de Richard) — todos los países
@@ -422,6 +425,7 @@ commit regenera este índice solo (C-CANDADOS-UN-ARCHIVO).
 - [C-DISPONIBLE-MUNDO](docs/candados/C-DISPONIBLE-MUNDO.md) · C-DISPONIBLE-MUNDO: la app dice dónde funciona Divoox y nadie queda fuera del registro (10 nov 2026, pedido de Richard, punto B2) — todos los países
 - [C-DISPUTAS-PRUEBAS](docs/candados/C-DISPUTAS-PRUEBAS.md) · C-DISPUTAS-PRUEBAS (29 oct 2026) — todos los países
 - [C-DISTANCIA-POR-PAIS](docs/candados/C-DISTANCIA-POR-PAIS.md) · C-DISTANCIA-POR-PAIS (31 oct 2026) — EE. UU. y todos los países
+- [C-DISTANCIA-UN-FORMATO](docs/candados/C-DISTANCIA-UN-FORMATO.md) · C-DISTANCIA-UN-FORMATO · la distancia con el mismo separador en toda la pantalla del viaje (23 dic 2026, prueba en el emulador de Gerencia) — todos los países · Driver
 - [C-DIVOOX-ONE](docs/candados/C-DIVOOX-ONE.md) · C-DIVOOX-ONE · Pedir Moto o Carro hablando o escribiendo, sin ningún viaje sin el toque de la persona (13 dic 2026, Richard por Gerencia) — todos los países · servidor, app del cliente, panel y Docs
 - [C-DOCS-404](docs/candados/C-DOCS-404.md) · C-DOCS-404 con la dieta · La dirección de Docs que no existe da 404 de verdad y sale armada (12 dic 2026, unión del tren 15) — todos los países · servidor
 - [C-DOCS-AL-GRANO](docs/candados/C-DOCS-AL-GRANO.md) · C-DOCS-AL-GRANO y C-SEO-DESCRIPCION — la guía abre directo en su contenido y cada página lleva su propia descripción (18 nov 2026, Richard) — todos los países
@@ -693,6 +697,7 @@ commit regenera este índice solo (C-CANDADOS-UN-ARCHIVO).
 - [C-FOTOS](docs/candados/C-FOTOS.md) · C-FOTOS — Fotos de restaurantes y platos (11 oct 2026)
 - [C-FRANJA-LECTURA-FRESCA](docs/candados/C-FRANJA-LECTURA-FRESCA.md) · C-FRANJA-LECTURA-FRESCA — la comprobación de la franja «PRUEBAS» nunca lee una pantalla vieja (27 nov 2026) — todos los países
 - [C-FRANJA-NO-TAPA](docs/candados/C-FRANJA-NO-TAPA.md) · C-FRANJA-NO-TAPA — la franja «Abrir en la app» se esconde mientras hay una ventana abierta (30 nov 2026, hallado en el recorrido completo) — todos los países · web en Android
+- [C-FRANJA-SIN-RED-VUELVE](docs/candados/C-FRANJA-SIN-RED-VUELVE.md) · C-FRANJA-SIN-RED-VUELVE · la franja «No pudimos conectarnos» se va sola al volver la señal y no tapa la hora (23 dic 2026, prueba en el emulador de Gerencia) — todos los países · Driver, Divoox y Merchant (pieza compartida)
 - [C-FRANJA-SOLO-EN-PRUEBAS--2](docs/candados/C-FRANJA-SOLO-EN-PRUEBAS--2.md) · C-FRANJA-SOLO-EN-PRUEBAS, segunda parte: Restaurants y la puerta única de subida (19 nov 2026) — todos los países
 - [C-FRANJA-SOLO-EN-PRUEBAS](docs/candados/C-FRANJA-SOLO-EN-PRUEBAS.md) · C-FRANJA-SOLO-EN-PRUEBAS (18 nov 2026) — todos los países
 - [C-FRANQUICIA-CORREO-CONFIRMADO](docs/candados/C-FRANQUICIA-CORREO-CONFIRMADO.md) · C-FRANQUICIA-CORREO-CONFIRMADO · El acceso por correo exige el correo confirmado (27 oct 2026)
@@ -1002,6 +1007,7 @@ commit regenera este índice solo (C-CANDADOS-UN-ARCHIVO).
 - [C-PAPELES-CONDUCTOR](docs/candados/C-PAPELES-CONDUCTOR.md) · C-PAPELES-CONDUCTOR · Requisitos del conductor de pasajeros por país (13 nov 2026) — Venezuela y todos los países
 - [C-PAPELES-POR-PAIS--2](docs/candados/C-PAPELES-POR-PAIS--2.md) · C-PAPELES-POR-PAIS — los papeles se llaman como en el país del conductor (19 nov 2026) — Perú
 - [C-PAPELES-POR-PAIS](docs/candados/C-PAPELES-POR-PAIS.md) · C-PAPELES-POR-PAIS, segunda parte · La lista de papeles de cada país se configura en Ajustes, apagada de fábrica (24 nov 2026, orden de Richard por Gerencia) — Venezuela lista para encender; Estados Unidos sin cambios; todos los países por configuración · necesita Driver nuevo para encender
+- [C-PAPELES-SE-RECUPERAN](docs/candados/C-PAPELES-SE-RECUPERAN.md) · C-PAPELES-SE-RECUPERAN · «No pudimos cargar tus papeles» se quita solo al volver la señal (23 dic 2026, Gerencia, T3 de la prueba del tren f3558841f0) — todos los países · Driver
 - [C-PAPELES-SOLO-CAMARA](docs/candados/C-PAPELES-SOLO-CAMARA.md) · C-PAPELES-SOLO-CAMARA: toda foto de verificación del conductor se toma en vivo con la cámara de la app (20 nov 2026, orden de Richard) — países con asistente (hoy Venezuela y Perú); Estados Unidos sin cambios
 - [C-PAPELES-SOLO-PASAJEROS](docs/candados/C-PAPELES-SOLO-PASAJEROS.md) · C-PAPELES-SOLO-PASAJEROS · El papel venezolano cumple solo lo de pasajeros (13 nov 2026) — Venezuela y todos los países
 - [C-PAPELES-TRAS-CIUDAD](docs/candados/C-PAPELES-TRAS-CIUDAD.md) · C-PAPELES-TRAS-CIUDAD: al fijarse la ciudad por la ubicación, Driver vuelve a leer los papeles (22 nov 2026, Gerencia) — Venezuela y todo país con asistente
@@ -1013,6 +1019,7 @@ commit regenera este índice solo (C-CANDADOS-UN-ARCHIVO).
 - [C-PAQUETE-MARGEN](docs/candados/C-PAQUETE-MARGEN.md) · C-PAQUETE-MARGEN · el peso se avisa antes de que frene una publicación (12 dic 2026) — todos los países · revisor de paquetes
 - [C-PAQUETE-TOPE](docs/candados/C-PAQUETE-TOPE.md) · C-PAQUETE-TOPE: el paquete del sitio no pasa de 120 MB (15 nov 2026) — todos los países
 - [C-PASAR-A-SALDO-CONFIRMA](docs/candados/C-PASAR-A-SALDO-CONFIRMA.md) · C-PASAR-A-SALDO-CONFIRMA · «Pasar a mi saldo» no se confunde con «Retirar» (9 dic 2026, Gerencia; caso José Guerrero, Guayana) — todos los países con saldo prepago · Driver
+- [C-PASO-GUARDADO-ANTES](docs/candados/C-PASO-GUARDADO-ANTES.md) · C-PASO-GUARDADO-ANTES · el paso del viaje se guarda en el teléfono antes de salir a la red y el deslizador nunca pasa de 8 segundos «ocupado» (23 dic 2026, Gerencia, T6) — todos los países · Driver y servidor
 - [C-PASOS-DESLIZANDO](docs/candados/C-PASOS-DESLIZANDO.md) · C-PASOS-DESLIZANDO · Los pasos del trabajo en Driver se deslizan, no se tocan (paquete 12, 19 nov 2026) — todos los países
 - [C-PAUSA-POR-ESTADO](docs/candados/C-PAUSA-POR-ESTADO.md) · C-PAUSA-POR-ESTADO · el interruptor de cada estado en Configuración (16 dic 2026, Richard por Gerencia: «uno falla, quedan otros trabajando») — Venezuela · servidor y panel
 - [C-PEDIDO-A-LA-VISTA](docs/candados/C-PEDIDO-A-LA-VISTA.md) · C-PEDIDO-A-LA-VISTA · lo que el equipo pide de nuevo se ve en ámbar en el panel y «por corregir» en la app del conductor (7 dic 2026, Richard con la ficha de un conductor de Guayana) — todos los países · servidor y panel del superadmin
@@ -1136,6 +1143,7 @@ commit regenera este índice solo (C-CANDADOS-UN-ARCHIVO).
 - [C-RECARGA-PAGO-MOVIL](docs/candados/C-RECARGA-PAGO-MOVIL.md) · C-RECARGA-PAGO-MOVIL (13 dic 2026, Richard por Gerencia) — Venezuela · servidor, paneles y app Driver
 - [C-RECARGA-TARJETA-MINIMO](docs/candados/C-RECARGA-TARJETA-MINIMO.md) · C-RECARGA-TARJETA-MINIMO y C-RECARGA-TARJETA-ALOJADA — recargar el saldo con tarjeta, con mínimo propio y en la página del procesador (19 nov 2026) — Perú; el mínimo sirve a cualquier país
 - [C-RECARGO-NOCHE](docs/candados/C-RECARGO-NOCHE.md) · C-RECARGO-NOCHE · Tarifa nocturna por ciudad y servicio (Richard, 25 nov 2026; corregido tras la devolución del revisor) — Venezuela (El Vigía, Moto, +30 %) y cualquier ciudad que la encienda · servidor, panel, Docs; la línea en la app de clientes necesita app nueva
+- [C-RECHAZO-NO-SE-PIERDE](docs/candados/C-RECHAZO-NO-SE-PIERDE.md) · C-RECHAZO-NO-SE-PIERDE · si el servidor no acepta un paso guardado sin conexión, el conductor siempre se entera (23 dic 2026, dictamen del dueño de app-driver, Gerencia) — todos los países · Driver
 - [C-RECIBOS-AVISOS](docs/candados/C-RECIBOS-AVISOS.md) · C-RECIBOS-AVISOS: cada aviso de campaña guarda su ticket y el reloj pide el recibo de entrega (6 dic 2026, apertura de Guayana) — todos los países
 - [C-RECOGER-MAPA](docs/candados/C-RECOGER-MAPA.md) · C-RECOGER-MAPA (29 oct 2026) — todos los países
 - [C-RECOGER-PUNTA-A-PUNTA](docs/candados/C-RECOGER-PUNTA-A-PUNTA.md) · C-RECOGER-PUNTA-A-PUNTA (2 nov 2026, BRE-7) — todos los países
@@ -1346,6 +1354,7 @@ commit regenera este índice solo (C-CANDADOS-UN-ARCHIVO).
 - [C-SIN-MARCA-COMPETENCIA](docs/candados/C-SIN-MARCA-COMPETENCIA.md) · C-SIN-MARCA-COMPETENCIA · Nada nuestro nombra la marca de motos de la competencia (22 nov 2026, Richard vía Gerencia) — todos los países
 - [C-SIN-PROMESA-COMPARTIDA](docs/candados/C-SIN-PROMESA-COMPARTIDA.md) · C-SIN-PROMESA-COMPARTIDA · Entre peticiones se comparte el estado o el resultado, nunca una promesa (1 dic 2026, vistas previas en rojo) — todos los países · servidor
 - [C-SIN-PROMESA-REGALO](docs/candados/C-SIN-PROMESA-REGALO.md) · C-SIN-PROMESA-REGALO (8 dic 2026, orden de Richard) — todos los países
+- [C-SIN-RED-LECTURA](docs/candados/C-SIN-RED-LECTURA.md) · C-SIN-RED-LECTURA · sin señal, una lectura dice solo «Sin conexión», sin hablar de lo escrito (23 dic 2026, prueba en el emulador de Gerencia) — todos los países · las tres apps y la web (api compartida)
 - [C-SIN-VENTANA-ENCIMA](docs/candados/C-SIN-VENTANA-ENCIMA.md) · C-SIN-VENTANA-ENCIMA: las apps no piden «mostrar encima de otras apps» ni el servicio de ubicación que no usan (16 nov 2026, envío a Google Play) — todos los países
 - [C-SIN-ZONA-VISIBLE](docs/candados/C-SIN-ZONA-VISIBLE.md) · C-SIN-ZONA-VISIBLE: ninguna cuenta cae en una ciudad inventada; sin ciudad, «sin zona» con aviso en el panel (21 nov 2026, condición de Gerencia) — todos los países
 - [C-SMS-CONSENTIMIENTO](docs/candados/C-SMS-CONSENTIMIENTO.md) · C-SMS-CONSENTIMIENTO — la casilla de SMS, aparte y sin marcar (9 nov 2026, todos los países)

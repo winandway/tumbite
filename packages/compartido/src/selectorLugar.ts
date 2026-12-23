@@ -70,10 +70,11 @@ const ES = {
   faltaLugar: 'Elige dónde vives.',
   credito: 'Lugares: GeoNames (CC BY 4.0)',
   // Después de crear la cuenta (C-REGISTRO-TODO-EL-PAIS, punto 5).
+  /** C-GERENTE-SOLO-EN-LA-PAGINA: el mensaje amable, con su ciudad; nunca «no hay servicio». */
+  primeros: (ciudad: string) => `Eres de los primeros en ${ciudad}.`,
   enEsperaConductor:
     'Tu cuenta quedó creada. En tu ciudad todavía no hay viajes; te avisamos apenas abramos.',
-  enEsperaCliente:
-    'Tu cuenta quedó creada. En tu ciudad todavía no hay servicio; te avisamos apenas abramos.',
+  enEsperaCliente: 'Tu cuenta quedó creada. Te avisamos apenas lleguemos.',
   sigueSubiendo: 'Mientras tanto, puedes subir tus fotos y tus papeles.',
   preguntaTitulo: '¿Dónde vives?',
   preguntaAyuda: 'Elige tu ciudad para terminar tu cuenta. No pierdes nada de lo que ya subiste.',
@@ -121,10 +122,10 @@ const EN: typeof ES = {
   condado: 'County',
   faltaLugar: 'Choose where you live.',
   credito: 'Places: GeoNames (CC BY 4.0)',
+  primeros: (ciudad: string) => `You’re one of the first in ${ciudad}.`,
   enEsperaConductor:
     'Your account was created. There are no trips in your city yet; we’ll let you know as soon as we open.',
-  enEsperaCliente:
-    'Your account was created. There’s no service in your city yet; we’ll let you know as soon as we open.',
+  enEsperaCliente: 'Your account was created. We’ll let you know as soon as we arrive.',
   sigueSubiendo: 'In the meantime, you can upload your photos and documents.',
   preguntaTitulo: 'Where do you live?',
   preguntaAyuda: 'Choose your city to finish your account. Nothing you already uploaded is lost.',
@@ -172,8 +173,9 @@ const ZH: typeof ES = {
   condado: '县',
   faltaLugar: '请选择您所在的城市。',
   credito: '地点数据：GeoNames（CC BY 4.0）',
+  primeros: (ciudad: string) => `您是${ciudad}的首批用户之一。`,
   enEsperaConductor: '您的账户已创建。您所在的城市暂未开通行程服务，开通后我们会第一时间通知您。',
-  enEsperaCliente: '您的账户已创建。您所在的城市暂未开通服务，开通后我们会第一时间通知您。',
+  enEsperaCliente: '您的账户已创建。我们一到您的城市就会通知您。',
   sigueSubiendo: '在此期间，您可以先上传照片和证件。',
   preguntaTitulo: '您在哪个城市？',
   preguntaAyuda: '选择所在城市即可完成账户设置，已上传的内容不会丢失。',

@@ -36,7 +36,7 @@ export type PruebaPaso = {
 /** Un paso guardado en el teléfono, esperando señal. */
 export type PasoGuardado = {
   operacionId: string;
-  paso: PasoConductor;
+  paso: PasoGuardable;
   cuerpo: Record<string, unknown>;
   /** La misma clave en cada reintento: el servidor no repite nada. */
   clave: string;
@@ -44,9 +44,19 @@ export type PasoGuardado = {
   lectura: LecturaPaso | null;
   /** C-ENVIOS: la foto del paquete tomada sin conexión; se sube antes de mandar el paso. */
   fotoUri?: string | null;
+  /**
+   * C-PASO-GUARDADO-ANTES: todavía falta una comprobación de la pantalla (lejos del destino o de la
+   * parada, el código, la foto). No sale por la fila y, si la app se cierra así, no se da por hecho.
+   */
+  sinRevisar?: boolean;
+  /** De qué conductor es: en un teléfono con dos cuentas, lo de una no sale con la sesión de la otra. */
+  cuenta?: string;
 };
 
 export type PasoConductor = 'llegue' | 'iniciar' | 'terminar' | 'no-se-presento';
+/** C-PASO-GUARDADO-ANTES (23 dic 2026): los pasos de una parada también se guardan. */
+export type PasoParada = `paradas/${number}/${'llegue' | 'seguir' | 'saltar'}`;
+export type PasoGuardable = PasoConductor | PasoParada;
 
 const ESTADO_TRAS_PASO = new Map<PasoConductor, { desde: string[]; hacia: string }>([
   ['llegue', { desde: ['asignado'], hacia: 'conductor_llego' }],
@@ -56,13 +66,73 @@ const ESTADO_TRAS_PASO = new Map<PasoConductor, { desde: string[]; hacia: string
   ['no-se-presento', { desde: ['conductor_llego'], hacia: 'no_show' }],
 ]);
 
-export const esPasoGuardable = (paso: string): paso is PasoConductor =>
-  ESTADO_TRAS_PASO.has(paso as PasoConductor);
+const ES_PASO_PARADA = /^paradas\/(\d{1,2})\/(llegue|seguir|saltar)$/;
+/** «paradas/2/llegue» → la parada 2 y su acción (null si es un paso del viaje). */
+export function pasoDeParada(paso: string) {
+  const m = ES_PASO_PARADA.exec(paso);
+  return m ? { orden: Number(m[1]), accion: m[2] as 'llegue' | 'seguir' | 'saltar' } : null;
+}
+
+/**
+ * Qué parada es, sin depender de su número: el servidor las numera de nuevo cuando se salta una, y el
+ * teléfono sin señal conserva los números viejos. Cuántas quedan detrás no cambia.
+ */
+export type MarcaParada = { lat: number; lng: number; despues: number };
+type ParadaMinima = { orden: number; lat?: number; lng?: number };
+
+export function marcaDeParada(
+  paradas: readonly ParadaMinima[] | undefined,
+  orden: number,
+): MarcaParada | null {
+  const i = paradas?.findIndex((q) => q.orden === orden) ?? -1;
+  const q = paradas?.find((x) => x.orden === orden);
+  if (!paradas || q?.lat == null || q.lng == null) return null;
+  return { lat: q.lat, lng: q.lng, despues: paradas.length - 1 - i };
+}
+
+/** La parada de un paso: por su número o, si ya no existe, por su sitio en la lista y su punto. */
+export function paradaDelPaso<P extends ParadaMinima>(
+  paradas: readonly P[],
+  orden: number,
+  marca: unknown,
+): P | undefined {
+  const porNumero = paradas.find((q) => q.orden === orden);
+  const m = marca as Partial<MarcaParada> | null | undefined;
+  if (porNumero || typeof m?.despues !== 'number') return porNumero;
+  const q = paradas[paradas.length - 1 - m.despues];
+  return q && q.lat === m.lat && q.lng === m.lng ? q : undefined;
+}
+
+export const esPasoGuardable = (paso: string): paso is PasoGuardable =>
+  ESTADO_TRAS_PASO.has(paso as PasoConductor) || pasoDeParada(paso) !== null;
 
 /** A qué estado lleva un paso (para pintar la pantalla mientras no hay señal). */
 export const estadoTrasPaso = (paso: PasoConductor) => ESTADO_TRAS_PASO.get(paso)?.hacia ?? null;
 
 const hora = (ms: number) => new Date(ms).toISOString().slice(0, 19).replace('T', ' ');
+
+/** La parada con su paso guardado encima: llegó, siguió o la saltó. Lo que ya no corresponde se ignora. */
+function conParadaGuardada<
+  T extends { paradas?: (ParadaMinima & { estado: string; llegoEn?: string | null })[] },
+>(
+  v: T,
+  { orden, accion }: NonNullable<ReturnType<typeof pasoDeParada>>,
+  marca: unknown,
+  en: string,
+): T {
+  const toca = paradaDelPaso(v.paradas ?? [], orden, marca);
+  if (!toca || toca.estado !== (accion === 'seguir' ? 'en_parada' : 'pendiente')) return v;
+  const paradas = (v.paradas ?? []).flatMap((q) => {
+    if (q !== toca) return [q];
+    if (accion === 'saltar') return [];
+    return [
+      accion === 'llegue'
+        ? { ...q, estado: 'en_parada', llegoEn: en }
+        : { ...q, estado: 'visitada' },
+    ];
+  });
+  return { ...v, paradas };
+}
 
 /**
  * El viaje como lo ve el conductor con sus pasos guardados encima de lo último que dijo el servidor:
@@ -70,12 +140,22 @@ const hora = (ms: number) => new Date(ms).toISOString().slice(0, 19).replace('T'
  * ignora. Devuelve el mismo objeto si no hay nada que aplicar.
  */
 export function viajeConPasosGuardados<
-  T extends { id: string; estado: string; llego_en?: string | null },
+  T extends {
+    id: string;
+    estado: string;
+    llego_en?: string | null;
+    paradas?: (ParadaMinima & { estado: string; llegoEn?: string | null })[];
+  },
 >(viaje: T, fila: readonly PasoGuardado[]): T {
   let v = viaje;
   for (const p of fila) {
     if (p.operacionId !== viaje.id) continue;
-    const regla = ESTADO_TRAS_PASO.get(p.paso);
+    const parada = pasoDeParada(p.paso);
+    if (parada) {
+      v = conParadaGuardada(v, parada, p.cuerpo.parada, hora(p.hechoEn));
+      continue;
+    }
+    const regla = ESTADO_TRAS_PASO.get(p.paso as PasoConductor);
     if (!regla || !regla.desde.includes(v.estado)) continue;
     v = {
       ...v,
@@ -100,7 +180,11 @@ export function filaVigente(
       quedan.push(p);
       continue;
     }
-    const regla = ESTADO_TRAS_PASO.get(p.paso);
+    if (pasoDeParada(p.paso)) {
+      if (estado === 'en_curso') quedan.push(p);
+      continue;
+    }
+    const regla = ESTADO_TRAS_PASO.get(p.paso as PasoConductor);
     if (!regla || !regla.desde.includes(estado)) continue;
     estado = regla.hacia;
     quedan.push(p);
@@ -227,6 +311,10 @@ export const TEXTOS_SIN_SENAL = {
     iniciar: 'Sin conexión: guardamos el inicio del viaje y lo enviamos apenas vuelva la señal.',
     terminar: 'Sin conexión: guardamos el final del viaje y lo enviamos apenas vuelva la señal.',
     noSePresento: 'Sin conexión: guardamos tu reporte y lo enviamos apenas vuelva la señal.',
+    paradaLlegue:
+      'Sin conexión: guardamos tu llegada a la parada y la enviamos apenas vuelva la señal.',
+    parada: 'Sin conexión: guardamos lo de la parada y lo enviamos apenas vuelva la señal.',
+    paradaLejos: 'Todavía no estás en la parada. Acércate y vuelve a intentarlo.',
     franja:
       'Sin conexión. Sigue con tu viaje: lo guardamos en tu teléfono y se envía solo al volver la señal.',
     enviando: 'Volvió la señal. Enviando lo que guardamos…',
@@ -243,7 +331,10 @@ export const TEXTOS_SIN_SENAL = {
       'Sin conexión: guardamos la foto del paquete y la enviamos apenas vuelva la señal.',
     guardadoTitulo: 'Guardado en tu teléfono',
     guardadoTexto: 'Lo enviamos apenas vuelva la señal. No tienes que volver ni hacer nada más.',
-    devuelto: 'Volvió la señal y el servidor nos dio una indicación para este viaje:',
+    devuelto:
+      'Volvió la señal y el servidor nos dio una indicación sobre un paso que guardamos sin conexión:',
+    deOtroViaje: 'Es de un viaje anterior, no del que llevas ahora.',
+    entendido: 'Entendido',
   },
   en: {
     llegue: 'No connection: we saved your arrival and will send it as soon as the signal is back.',
@@ -253,6 +344,11 @@ export const TEXTOS_SIN_SENAL = {
       'No connection: we saved the trip end and will send it as soon as the signal is back.',
     noSePresento:
       'No connection: we saved your report and will send it as soon as the signal is back.',
+    paradaLlegue:
+      'No connection: we saved your arrival at the stop and will send it as soon as the signal is back.',
+    parada:
+      'No connection: we saved your stop update and will send it as soon as the signal is back.',
+    paradaLejos: 'You’re not at the stop yet. Get closer and try again.',
     franja:
       'No connection. Keep going: your trip is saved on your phone and sent automatically when the signal is back.',
     enviando: 'Signal is back. Sending what we saved…',
@@ -268,7 +364,10 @@ export const TEXTOS_SIN_SENAL = {
     guardadoTitulo: 'Saved on your phone',
     guardadoTexto:
       'We’ll send it as soon as the signal is back. You don’t need to go back or do anything else.',
-    devuelto: 'The signal is back and the server gave us a note for this trip:',
+    devuelto:
+      'The signal is back and the server gave us a note about a step we saved while you were offline:',
+    deOtroViaje: 'It’s about an earlier trip, not the one you’re on now.',
+    entendido: 'Got it',
   },
 } as const;
 
@@ -277,8 +376,10 @@ export const textosSinSenal = (idioma: string) =>
   idioma === 'en' ? TEXTOS_SIN_SENAL.en : TEXTOS_SIN_SENAL.es;
 
 /** El texto «guardamos tu …» de cada paso. */
-export function textoPasoGuardado(paso: PasoConductor, idioma: 'es' | 'en'): string {
+export function textoPasoGuardado(paso: PasoGuardable, idioma: 'es' | 'en'): string {
   const t = textosSinSenal(idioma);
+  const parada = pasoDeParada(paso);
+  if (parada) return parada.accion === 'llegue' ? t.paradaLlegue : t.parada;
   if (paso === 'llegue') return t.llegue;
   if (paso === 'iniciar') return t.iniciar;
   if (paso === 'terminar') return t.terminar;
@@ -291,8 +392,17 @@ export type ResultadoFilaSinSenal = {
   /** Lo que sigue guardado (no hubo señal, o el servidor no respondió). */
   fila: PasoGuardado[];
   enviados: number;
-  /** El servidor respondió que un paso no corresponde: se le dice al conductor con sus palabras. */
-  devuelto: { paso: PasoConductor; operacionId: string; mensaje: string } | null;
+  /**
+   * Los pasos que el servidor no aceptó (uno por viaje como mucho): se le dicen TODOS al conductor, con
+   * las palabras del servidor (C-RECHAZO-NO-SE-PIERDE).
+   */
+  devueltos: PasoDevuelto[];
+};
+export type PasoDevuelto = {
+  paso: PasoGuardable;
+  operacionId: string;
+  mensaje: string;
+  cuenta?: string;
 };
 
 /**
@@ -306,39 +416,39 @@ export function seReintenta(x: unknown): boolean {
 }
 
 /**
- * Manda la fila en orden. Se detiene en el primer paso que no sale por falta de señal (nada se
- * pierde ni se desordena). Si el servidor devuelve un paso, ese y los siguientes del MISMO viaje se
- * sueltan: la pantalla vuelve a lo que diga el servidor y muestra su mensaje.
+ * Manda la fila en orden, viaje por viaje. Un viaje se detiene en su primer paso que no sale por falta
+ * de señal (nada se pierde ni se desordena), pero nunca detiene a otro: primero va el viaje del último
+ * paso guardado, que es el de ahora, y después lo que quedó de los anteriores. Si el servidor devuelve
+ * un paso, ese y los siguientes del MISMO viaje se sueltan: la pantalla vuelve a lo que diga el
+ * servidor y muestra su mensaje.
  */
 export async function enviarPasosGuardados(
   fila: readonly PasoGuardado[],
   mandar: (p: PasoGuardado) => Promise<void>,
 ): Promise<ResultadoFilaSinSenal> {
   let enviados = 0;
-  let devuelto: ResultadoFilaSinSenal['devuelto'] = null;
-  const soltados = new Set<string>();
-  for (let i = 0; i < fila.length; i++) {
-    const p = fila.at(i);
-    if (!p || soltados.has(p.operacionId)) continue;
-    try {
-      await mandar(p);
-      enviados++;
-    } catch (x) {
-      if (seReintenta(x))
-        return {
-          fila: fila.slice(i).filter((q) => !soltados.has(q.operacionId)),
-          enviados,
-          devuelto,
-        };
-      soltados.add(p.operacionId);
-      devuelto ??= {
-        paso: p.paso,
-        operacionId: p.operacionId,
-        mensaje: x instanceof Error ? x.message : String(x),
-      };
+  const devueltos: PasoDevuelto[] = [];
+  const quedan = new Set<PasoGuardado>();
+  const viajes = [...new Set([...fila].reverse().map((p) => p.operacionId))];
+  for (const viaje of viajes) {
+    const suyos = fila.filter((p) => p.operacionId === viaje);
+    for (const [i, p] of suyos.entries()) {
+      try {
+        await mandar(p);
+        enviados++;
+      } catch (x) {
+        if (seReintenta(x)) suyos.slice(i).forEach((q) => quedan.add(q));
+        else
+          devueltos.push({
+            paso: p.paso,
+            operacionId: p.operacionId,
+            mensaje: x instanceof Error ? x.message : String(x),
+          });
+        break;
+      }
     }
   }
-  return { fila: [], enviados, devuelto };
+  return { fila: fila.filter((p) => quedan.has(p)), enviados, devueltos };
 }
 
 /**
