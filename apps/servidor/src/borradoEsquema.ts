@@ -344,8 +344,6 @@ export const TABLAS_QUE_SE_CONSERVAN: Record<string, MotivoConservar> = {
   tarjetas_regalo: 'dinero',
   usos_cupon: 'dinero',
   ventas_saldo_agente: 'dinero',
-  // C-RECARGA-PAGO-MOVIL: la recarga por pago móvil (importe, referencia del banco y su comprobante).
-  recargas_pago_movil: 'dinero',
   // C-VENTA-COMERCIO: la venta de saldo del Gerente a un comercio (importes y números internos).
   ventas_saldo_comercio: 'dinero',
   // C-GERENTE-ZONA: lo que ganó cada semana el Gerente de Zona y su pago.

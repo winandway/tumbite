@@ -1,5 +1,6 @@
 import { baseCentral } from './celdas';
 import type { Env } from './env';
+import { PREFIJO_CAPTURA as PREFIJO_CAPTURA_RECARGA } from './recargasPagoMovil';
 import { borrarPuertasDeUsuario } from './rutas/fotoPuerta';
 import { ErrorDatos } from './validar';
 import { capturasDeCamila, sentenciasBorrarDeCamila } from './camila/memoria';
@@ -510,6 +511,13 @@ export async function borrarCuenta(
         "UPDATE retiros_pago_movil SET banco = '', cedula = '', telefono = '' WHERE conductor_id = ?",
       )
       .bind(u.id),
+    // C-BORRADO-RECARGAS: el banco y la captura de sus compras de saldo (monto, fecha y referencia se
+    // quedan, sin nombre, por contabilidad).
+    db
+      .prepare(
+        "UPDATE recargas_pago_movil SET banco_origen = '', captura = '' WHERE conductor_id = ?",
+      )
+      .bind(u.id),
     db.prepare('DELETE FROM selfies_casco WHERE usuario_id = ?').bind(u.id),
     db.prepare("UPDATE selfies_control SET clave = '' WHERE usuario_id = ?").bind(u.id),
     // Restaurante: sus respuestas públicas a las reseñas (la reseña es del cliente y se queda).
@@ -786,6 +794,8 @@ export async function borrarCuenta(
       `conductores/${u.id}/`,
       // C-BORRADO-PAPELES: las fotos del asistente (documento, licencia, seguro y cara).
       `verificacion/${u.id}/`,
+      // C-BORRADO-RECARGAS: las capturas de sus compras de saldo, también las que nunca envió.
+      `${PREFIJO_CAPTURA_RECARGA}${u.id}/`,
     ]) {
       let cursor: string | undefined;
       do {

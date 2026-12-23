@@ -12,6 +12,8 @@ import { avisosDeRecargas, contadorRecargas, vigilarRecargas } from './recargasP
  * y a la hora sube a Gerencia.
  */
 const TASA = 400;
+let red = 0;
+const otraRed = () => `10.31.${Math.floor(++red / 200)}.${(red % 200) + 1}`;
 
 async function listo(o: { pagaEn?: 'USD' | 'VES'; fondo?: number; sinPagoMovil?: boolean } = {}) {
   const m = await mundo();
@@ -34,7 +36,12 @@ async function listo(o: { pagaEn?: 'USD' | 'VES'; fondo?: number; sinPagoMovil?:
   const captura = async () => {
     const res = await m.e.m.crudo('/datos/repartidor/recargas-pago-movil/captura', {
       method: 'POST',
-      headers: { authorization: `Bearer ${token}`, 'content-type': 'image/webp' },
+      headers: {
+        authorization: `Bearer ${token}`,
+        'content-type': 'image/webp',
+        // Cada subida desde su propia red: el límite de 10 por minuto no cruza entre pruebas.
+        'cf-connecting-ip': otraRed(),
+      },
       body: FOTO_PRUEBA as BodyInit,
     });
     expect(res.status).toBe(201);
@@ -230,5 +237,64 @@ describe('C-RECARGA-PAGO-MOVIL: de punta a punta', () => {
       ).estado,
     ).toBe(404);
     expect(await p.saldo()).toBe(0);
+  });
+});
+
+/**
+ * C-BORRADO-RECARGAS (23 dic 2026, dictamen del auditor de tiendas para Driver 0.1.174) — todos los
+ * países con compra de saldo por pago móvil. Al borrar la cuenta se van las capturas de sus compras de
+ * saldo (también las subidas que nunca se enviaron) y el banco desde el que pagó; de cada compra
+ * quedan, sin nombre, el monto, la fecha y la referencia (contabilidad). Las fotos de otro conductor
+ * cuyo id empieza igual no se tocan.
+ */
+describe('C-BORRADO-RECARGAS al borrar la cuenta', () => {
+  it('se van las capturas (enviadas y sin enviar) y el banco; quedan monto, fecha y referencia', async () => {
+    const p = await listo({ fondo: 20_000 });
+    const bucket = p.m.e.m.extra.BUCKET as R2Bucket;
+    const r = await p.yaPague({ referencia: 'REF77665544' });
+    expect(r.estado, JSON.stringify(r.datos)).toBe(201);
+    const id = r.datos.recarga.id as string;
+    expect((await p.aprobar(id)).estado).toBe(200);
+    // Una captura que subió y nunca mandó.
+    const res = await p.m.e.m.crudo('/datos/repartidor/recargas-pago-movil/captura', {
+      method: 'POST',
+      headers: {
+        authorization: `Bearer ${p.token}`,
+        'content-type': 'image/webp',
+        'cf-connecting-ip': otraRed(),
+      },
+      body: FOTO_PRUEBA as BodyInit,
+    });
+    expect(res.status).toBe(201);
+    // Otro conductor cuyo id empieza igual: lo suyo no se toca.
+    const ajena = `recarga-pm/${p.c.id}0/captura-ajena`;
+    await bucket.put(ajena, new Uint8Array([1, 2, 3]));
+    const mias = async () =>
+      (await bucket.list({ prefix: `recarga-pm/${p.c.id}/` })).objects.map((o) => o.key);
+    expect(await mias()).toHaveLength(2);
+    const fechaAntes = (
+      await p.m.DB.prepare('SELECT creado_en FROM recargas_pago_movil WHERE id = ?')
+        .bind(id)
+        .first<{ creado_en: string }>()
+    )?.creado_en;
+
+    const b = await p.m.e.m.llamar('DELETE', '/datos/cuentas/yo', undefined, p.token);
+    expect(b.estado, JSON.stringify(b.datos)).toBe(200);
+
+    expect(await mias()).toEqual([]);
+    expect(await bucket.head(ajena)).not.toBeNull();
+    const fila = await p.m.DB.prepare(
+      'SELECT captura, banco_origen, monto, referencia, creado_en, estado FROM recargas_pago_movil WHERE id = ?',
+    )
+      .bind(id)
+      .first();
+    expect(fila).toMatchObject({
+      captura: '',
+      banco_origen: '',
+      monto: 500,
+      referencia: 'REF77665544',
+      creado_en: fechaAntes,
+      estado: 'aprobada',
+    });
   });
 });

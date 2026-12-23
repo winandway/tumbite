@@ -223,8 +223,9 @@ describe('C-PRIVACIDAD-REGALO-LINEAS · la política cuenta el regalo y las lín
   it('la fecha de la política es la del cambio', () => {
     // C-PLACA-CON-PERMISO (6 dic 2026): la placa y el título del vehículo en la lista de la IA.
     // C-CAMILA-DEEPSEEK (10 dic 2026): el proveedor del texto del chat puede guardarlo en China.
-    expect(PRIVACIDAD.es.actualizado).toContain('22 de diciembre de 2026');
-    expect(PRIVACIDAD.en.actualizado).toContain('December 22, 2026');
+    // C-BORRADO-RECARGAS (23 dic 2026): la compra de saldo con su comprobante.
+    expect(PRIVACIDAD.es.actualizado).toContain('23 de diciembre de 2026');
+    expect(PRIVACIDAD.en.actualizado).toContain('December 23, 2026');
     // C-PERMISO-IA-COMERCIO (22 dic 2026): sin permiso, la foto del catálogo no se manda.
     expect(texto(PRIVACIDAD.es)).toMatch(
       /te pedimos permiso: si dices que no, la foto no se manda/,
@@ -444,8 +445,8 @@ describe('C-PRIVACIDAD-REGRESO: ciudad base y regreso en la política', () => {
     expect(en).toMatch(/home city/);
     expect(en).toMatch(/“Heading home”/);
     expect(en).toMatch(/heading-home setting/);
-    expect(PRIVACIDAD.es.actualizado).toBe('Actualizado: 22 de diciembre de 2026');
-    expect(PRIVACIDAD.en.actualizado).toBe('Last updated: December 22, 2026');
+    expect(PRIVACIDAD.es.actualizado).toBe('Actualizado: 23 de diciembre de 2026');
+    expect(PRIVACIDAD.en.actualizado).toBe('Last updated: December 23, 2026');
   });
 });
 
@@ -937,5 +938,50 @@ describe('C-PRIVACIDAD-AMBULANCIA: la política cuenta qué recibe el dueño de 
     expect(s5).toMatch(
       /If you own an ambulance.*customers in your zone.*license plate, photos, health permit, insurance, and phone number/,
     );
+  });
+});
+
+/**
+ * C-BORRADO-RECARGAS (23 dic 2026, dictamen del auditor de tiendas para Driver 0.1.174) — todos los
+ * países con pago móvil. La política cuenta la compra de saldo con su comprobante: quién lo ve, que la
+ * lectura se hace en el teléfono, el borrador de 30 minutos y que al borrar la cuenta se van las
+ * imágenes y el banco. El líder ya no «nunca ve tus fotos» salvo el retiro. Igual la página de borrar.
+ */
+describe('C-BORRADO-RECARGAS: la compra de saldo en la política y en borrar cuenta', () => {
+  it('lo cuenta en los dos idiomas', async () => {
+    const { BORRAR_CUENTA } = await import('./legales');
+    const es = texto(PRIVACIDAD.es);
+    const en = texto(PRIVACIDAD.en);
+    expect(es).toMatch(
+      /Las únicas excepciones son los datos que le das para un retiro o una compra de saldo/,
+    );
+    expect(es).not.toMatch(/La única excepción son los datos que tú le das para un retiro/);
+    expect(es).toMatch(/Compra de saldo por pago móvil.*captura o foto del comprobante/);
+    expect(es).toMatch(/esa lectura se hace en tu teléfono/);
+    expect(es).toMatch(
+      /quien atiende las recargas en tu ciudad.*los Gerentes de Operaciones que le ayudan y nuestro equipo/,
+    );
+    expect(es).toMatch(/por un máximo de 30 minutos y sin la imagen/);
+    expect(es).toMatch(/las imágenes de los comprobantes y el banco de tus compras de saldo/);
+    expect(en).toMatch(
+      /The only exceptions are the information you give them for a mobile payment withdrawal or a balance top-up/,
+    );
+    expect(en).toMatch(
+      /Balance top-ups by mobile payment.*screenshot or photo of your payment receipt/,
+    );
+    expect(en).toMatch(/that reading happens on your phone/);
+    expect(en).toMatch(
+      /the person who handles top-ups in your city.*the Operations Managers who help them, and our team/,
+    );
+    expect(en).toMatch(/for up to 30 minutes and without the image/);
+    expect(en).toMatch(/the receipt images and the bank of your balance top-ups/);
+    expect(JSON.stringify(BORRAR_CUENTA.es)).toContain(
+      'las imágenes de los comprobantes y el banco de tus compras de saldo',
+    );
+    expect(JSON.stringify(BORRAR_CUENTA.en)).toContain(
+      'the receipt images and the bank of your balance top-ups',
+    );
+    expect(BORRAR_CUENTA.es.actualizado).toBe('Actualizado: 23 de diciembre de 2026');
+    expect(BORRAR_CUENTA.en.actualizado).toBe('Last updated: December 23, 2026');
   });
 });
