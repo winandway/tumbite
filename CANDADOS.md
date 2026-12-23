@@ -152,6 +152,7 @@ commit regenera este índice solo (C-CANDADOS-UN-ARCHIVO).
 - [C-CALIFICAR-TIENDA](docs/candados/C-CALIFICAR-TIENDA.md) · C-CALIFICAR-TIENDA · al calificar una tienda no se habla de comida, y una recarga entregada dice «Entregados» (11 dic 2026) — todos los países
 - [C-CALLE-CON-LIMITE](docs/candados/C-CALLE-CON-LIMITE.md) · C-CALLE-CON-LIMITE y C-ABRIR-AJUSTES · Lo que pidió el revisor sobre ee39dd5696 (18 nov 2026) — todos los países
 - [C-CALORIAS](docs/candados/C-CALORIAS.md) · C-CALORIAS (2 nov 2026) — EE. UU.
+- [C-CAMARA-CARA-TRASERA](docs/candados/C-CAMARA-CARA-TRASERA.md) · C-CAMARA-CARA-TRASERA · si la cámara de adelante no abre, la foto de la cara se toma con la de atrás; un aviso por intento (23 dic 2026, Gerencia) — todos los países · Driver
 - [C-CAMARA-EN-TODA-SUBIDA](docs/candados/C-CAMARA-EN-TODA-SUBIDA.md) · C-CAMARA-EN-TODA-SUBIDA: toda casilla de subir imagen ofrece «Tomar foto» (regla global de Richard del 9 nov 2026, punto D8; hecho el 10 nov) — todos los países
 - [C-CAMARA-SIN-CAMARA](docs/candados/C-CAMARA-SIN-CAMARA.md) · C-CAMARA-SIN-CAMARA — un aparato sin cámara lo dice en palabras y deja los archivos (18 nov 2026) — todos los países
 - [C-CAMARA-WEB-NATIVA](docs/candados/C-CAMARA-WEB-NATIVA.md) · C-CAMARA-WEB-NATIVA: en Driver abierta en el navegador del celular, cada foto de verificación usa la cámara del teléfono (29 nov 2026, orden de Richard) — todos los países
