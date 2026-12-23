@@ -1,3 +1,4 @@
+2026-12-22 · revisor-calidad · versión obligatoria en las tres apps (5e78726194, todos los países): DEVUELTO, mínima que corta un viaje sin token de avisos, se traba con un programado vencido, revierte la mínima puesta a mano y cuenta instalaciones de cero; 76 pruebas focales en verde; los cambios sin guardar del árbol no se revisaron · falló · 5e78726194
 2026-12-22 · revisor-calidad · papel del módulo web para C-FLEX-NUMERO-VERAZ (cambio 764c85026c), 1012 pruebas focales en verde, solo el módulo web, sin verificación general · ok, APROBADO y firmado en 18a2c153a6
 2026-12-22 · revisor-calidad · revisé C-ENLACE-EN-FRASE y firmé el papel de camila · ok · 2df88e394c (firma ad827f6e09)
 2026-12-22 · revisor-calidad · firmé camila, correo en chino (C-CORREO-CHINO) · ok · 0fd04b6b97, firma 91327cfafe

@@ -172,6 +172,7 @@ import { marcasVerificadoSql } from '../marcasVerificado';
 import { llamadaOcultaDisponible } from './llamadaViaje';
 import { llamadaAppDelViaje } from './llamadaApp';
 import { recogidaParaPasajero } from './recogidaViaje';
+import { frenarDivooxVieja } from '../appVieja';
 
 /**
  * Divoox Moto · Fase M1 (docs/PLAN-MOTO-PASAJEROS.md): la tarifa por ciudad que guarda el
@@ -1265,6 +1266,8 @@ function puntosDeLaCotizacion(desglose: string | null): PuntosEsperaDelViaje | n
 viajesPasajero.post('/viajes', async (c) => {
   const u = exigir(c, 'cliente');
   const db = base(c);
+  // C-VERSION-SOLA: una Divoox por debajo de la mínima no pide nada nuevo (lo ya empezado sigue).
+  await frenarDivooxVieja(db, c.env, c.req.header('x-tumbite-app'), u.id);
   await frenarSinCelularConfirmado(c.env, db, u.id);
   const d = await leerCuerpo(
     c,

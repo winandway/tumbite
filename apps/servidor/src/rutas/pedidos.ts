@@ -124,6 +124,7 @@ import { enviarCorreo } from '../correo';
 import { cortoRegalo } from '../smsVenezuelaTextos';
 import { alcoholAhora, lineasDeTienda } from './tiendas';
 import { aceptarSiEsAutomatico } from './operacion';
+import { frenarDivooxVieja } from '../appVieja';
 
 export const pedidos = new Hono<{ Bindings: Env; Variables: Variables }>();
 
@@ -828,6 +829,8 @@ const SIN_PAGAR_STRIPE = new Set([
 
 pedidos.post('/pedidos', async (c) => {
   const u = exigir(c, 'cliente');
+  // C-VERSION-SOLA: una Divoox por debajo de la mínima no pide nada nuevo (lo ya empezado sigue).
+  await frenarDivooxVieja(base(c), c.env, c.req.header('x-tumbite-app'), u.id);
   // C-TELEFONO-AL-REGISTRARSE: antes que nada, la cuenta nueva confirma su celular.
   await frenarSinCelularConfirmado(c.env, base(c), u.id);
   const d = await leerCuerpo(c, esquemaNuevoPedido);

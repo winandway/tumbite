@@ -296,12 +296,14 @@ export function AvisoVersionQueEspera({
   app: 'cliente' | 'restaurante';
   actualizarDentro?: () => Promise<boolean>;
 }) {
-  const { api, usuario } = useSesion();
+  const { api, usuario, cargando } = useSesion();
   const enCurso = useCallback(async () => {
+    // Mientras la sesión carga no se sabe: no se bloquea todavía (se vuelve a preguntar al cargar).
+    if (cargando) throw new Error('sesión cargando');
     if (!usuario) return false;
     const r =
       app === 'cliente' ? await api.trabajoEnCursoCliente() : await api.trabajoEnCursoComercio();
     return r.enCurso;
-  }, [api, usuario, app]);
+  }, [api, usuario, cargando, app]);
   return <AvisoVersion app={app} enCurso={enCurso} actualizarDentro={actualizarDentro} />;
 }

@@ -69,6 +69,11 @@ export const MENSAJES_EN = new Map<string, string>([
     'Tu versión de Divoox Driver ya no sirve para conectarse. Actualízala desde Google Play y vuelve a conectarte. Tu cuenta y tu saldo se quedan igual.',
     'Your version of Divoox Driver can no longer go online. Update it from Google Play and go online again. Your account and balance stay the same.',
   ],
+  // C-VERSION-SOLA: una Divoox por debajo de la mínima no pide nada nuevo.
+  [
+    'Tu versión de Divoox ya no sirve para pedir. Actualízala desde la tienda y vuelve a intentarlo. Tu cuenta y tu saldo se quedan igual.',
+    'Your version of Divoox can no longer place new requests. Update it from the store and try again. Your account and balance stay the same.',
+  ],
   // C-VERSION-MINIMA-POR-PLATAFORMA: lo mismo en iPhone, con su tienda.
   [
     'Tu versión de Divoox Driver ya no sirve para conectarse. Actualízala desde la App Store o TestFlight y vuelve a conectarte. Tu cuenta y tu saldo se quedan igual.',
