@@ -198,7 +198,7 @@ export const MINIMA_SIGUE_A_LA_ULTIMA: ReadonlySet<AppConVersion> = new Set([
  */
 const QUIEN_ACTUALIZO_DESDE_LA_TIENDA = `d.creado_en <= datetime(d.visto_en, '-1 day')
   AND NOT EXISTS (SELECT 1 FROM usuarios u WHERE u.id = d.usuario_id
-    AND (lower(COALESCE(u.correo, '')) LIKE '%@windoce.com' OR lower(COALESCE(u.correo, '')) LIKE '%@divoox.com'))`;
+    AND lower(substr(u.correo, instr(u.correo, '@') + 1)) IN ('windoce.com', 'divoox.com'))`;
 
 /**
  * C-VERSION-SOLA (22 dic 2026): las Divoox y Merchant que ya están instaladas no saben esperar un
