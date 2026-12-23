@@ -1,5 +1,5 @@
 {
-  "actualizado": "2026-12-23T21:44:46Z",
+  "actualizado": "2026-12-23T22:04:05Z",
   "version": "3e6bf90",
   "ahora": "Camila va a contestar completa a todos por WhatsApp, la web y el correo, sin preguntas previas. En revisión: la billetera y el viaje sin internet de Driver.",
   "proximo": "Publicar lo de Camila. Después, unir las dos partes de Driver, probarlas en un teléfono y enviar una sola actualización.",
@@ -452,10 +452,10 @@
     {
       "id": "cargos-cancelacion-y-regalo",
       "prioridad": "media",
-      "titulo": "Decidir si se perdonan tres cargos por cancelar y se devuelve un regalo de 5 dólares",
-      "para": "Los tres cargos suman $6.31 y son de personas que esperaron mucho o se quejaron del servicio. El regalo decía que vencía el 6 de enero y se retiró el 13 de diciembre. Responde a Claude: «perdona los cargos», «devuelve el regalo», las dos cosas o ninguna.",
+      "titulo": "Decidir si se devuelve un regalo de 5 dólares",
+      "para": "La app decía que vencía el 6 de enero y se retiró el 13 de diciembre, cuando terminó esa promoción. Responde a Claude: «devuelve el regalo» o «déjalo así».",
       "numero": 55,
-      "destraba": "Cerrar bien esos cuatro reclamos."
+      "destraba": "Cerrar bien ese reclamo."
     }
   ],
   "terceros": [
@@ -635,6 +635,11 @@
     }
   ],
   "bitacora": [
+    {
+      "fecha": "2026-12-23",
+      "titulo": "Tres cargos por cancelar quedaron perdonados",
+      "texto": "Eran personas que esperaron mucho o se quejaron del servicio. Ya no deben nada y se les avisó."
+    },
     {
       "fecha": "2026-12-23",
       "titulo": "27 personas con preguntas pendientes ya tienen respuesta",
