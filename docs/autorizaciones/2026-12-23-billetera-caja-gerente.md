@@ -17,7 +17,7 @@ En la prueba del 23 de diciembre, un retiro de 2 USD pagado en bolívares bajó 
 
 ## Riesgo y consecuencias
 
-Es una lectura: no escribe en la base, ni toca el libro, ni los disparadores, ni ningún pago. Si sale mal, lo peor es un número equivocado en la caja del Gerente, en su CSV o en la alerta del equipo. Nadie cobra ni paga de más por esto. El Gerente que solo maneja dólares ve lo mismo que antes, y la prueba lo comprueba.
+Es una lectura: no escribe en la base, ni toca el libro, ni los disparadores, ni ningún pago. Si sale mal, lo peor es un número equivocado en la caja del Gerente, en su CSV o en la alerta del equipo. Nadie cobra ni paga de más por esto. El Gerente que solo maneja dólares ve las mismas cifras que antes, y la prueba lo comprueba. Lo único distinto para él es su CSV, que trae una línea más, la de lo pagado desde el fondo en bolívares, en 0,00.
 
 ## Cómo se vuelve atrás
 
