@@ -1,8 +1,8 @@
 {
-  "actualizado": "2026-12-23T00:59:33Z",
+  "actualizado": "2026-12-23T04:03:41Z",
   "version": "fe71f3f",
-  "ahora": "La actualización obligatoria pasa a las tres apps: hoy solo obliga en Driver. Se construye sin cortar viajes ni pedidos en curso.",
-  "proximo": "La billetera de Driver con dos pantallas, «Mis ganancias» y «Mi saldo para rodar», y el botón «Comprar saldo»; la obligación de actualizar en Divoox y Merchant.",
+  "ahora": "La actualización obligatoria de Divoox y Merchant ya está publicada. Se activa sola en un momento sin viajes ni pedidos en curso. Se vigila la primera hora.",
+  "proximo": "La billetera nueva de Driver: primero en la web y después en una sola versión para las tiendas.",
   "esperando": [
     {
       "prioridad": "alta",
@@ -600,6 +600,11 @@
     }
   ],
   "bitacora": [
+    {
+      "fecha": "2026-12-22",
+      "titulo": "Actualización obligatoria en las tres apps",
+      "texto": "Quedó publicada a las once y tres de la noche, hora de Detroit. Cuando tres personas usan una versión nueva, la app pide a todos actualizar. Nunca corta un viaje ni un pedido en curso. En Driver ya funcionaba; ahora también en Divoox y Merchant."
+    },
     {
       "fecha": "2026-12-22",
       "titulo": "Videos de Navidad y Fin de Año programados",
