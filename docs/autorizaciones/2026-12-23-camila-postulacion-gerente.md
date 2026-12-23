@@ -25,7 +25,7 @@ Se revierte el commit 5e614cb183 y se publica por el tren. Tarda minutos. Al rev
 
 ## Respuesta del dueño
 
-Contesta:
-Qué gana:
-Qué puede romper:
-¿Puede esperar a la 1.0?:
+Contesta: revisor-calidad
+Qué gana: la orden de Richard queda cumplida también por el chat. A «quiero ser Gerente de Zona» Camila contesta con la página, no guarda datos ni avisa al equipo, deja de ofrecer el puesto en «mi equipo» y quien tenía una postulación a medias la termina.
+Qué puede romper: a quien pregunta por su Gerente con «ser gerente» dentro de la frase («quién va a ser el gerente de mi zona», «debe ser el gerente quien me aprueba») le llega el formulario en vez de su respuesta; antes a esa persona se le empezaba la postulación, así que no empeora, y queda por afinar. Otras frases («I want to be a Zone Manager», «quiero hacerme gerente», «quiero ser el nuevo gerente», el chino y el correo) no tienen respuesta fija y dependen de que el modelo siga su regla.
+¿Puede esperar a la 1.0?: No, porque mientras Camila tome postulaciones por conversación, lo que Richard ordenó cerrar sigue abierto en la app, la web y WhatsApp.
