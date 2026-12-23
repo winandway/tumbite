@@ -5,3 +5,4 @@
 - **Qué se hizo:** cuando la de adelante no abre o no arranca, aparece «Usar la cámara de atrás» / «Use the back camera». Al tocarlo, la cámara se vuelve a montar con la de atrás y el texto explica cómo tomarse la foto. Nunca se ofrecen archivos ni la galería (C-PAPELES-SOLO-CAMARA). Todo aviso pasa por `avisarUnaVez`: uno por motivo en cada intento, y el permiso una sola vez. La espera de «no arranca» ya no se reinicia en cada dibujo del padre.
 - **Cómo comprobar (vista en ROJO antes del arreglo):** `apps/repartidor/src/papeles/camaraTraseraUnAviso.test.ts`.
 - **Qué NO tocar:** no llamar `alFallo` ni `avisarFalloApp` fuera de `avisarUnaVez`, y no ofrecer subir archivos.
+- **Segunda parte (23 dic 2026, revisión del dueño):** «no abrió» (montaje) y «no arrancó» (espera de 8 s) eran dos avisos del mismo intento. Ahora comparten la llave del intento: un solo aviso entre los dos. Vista en ROJO en `camaraTraseraUnAviso.test.ts`.

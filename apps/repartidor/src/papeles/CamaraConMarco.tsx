@@ -127,7 +127,9 @@ export function CamaraConMarco({
   }, [alFallo]);
   const avisarUnaVez = useCallback(
     function avisarUnaVez(motivo: 'no_arranca' | 'montaje' | 'disparo' | 'permiso', error?: Error) {
-      const llave = motivo === 'permiso' ? motivo : `${intento}:${motivo}`;
+      // «No abrió» y «no arrancó» son el mismo fallo de este intento: un solo aviso entre los dos.
+      const llave =
+        motivo === 'permiso' ? motivo : `${intento}:${motivo === 'disparo' ? 'disparo' : 'abrir'}`;
       if (avisados.current.has(llave)) return;
       avisados.current.add(llave);
       if (error) avisarFalloApp('repartidor', error, `papeles:camara:${paso}`);

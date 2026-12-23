@@ -27,6 +27,8 @@ describe('C-CAMARA-CARA-TRASERA', () => {
   it('cada intento avisa una sola vez por motivo (al embudo y al reporte de errores)', () => {
     expect(codigo).toMatch(/function avisarUnaVez\(/);
     expect(codigo).toMatch(/avisados\.current\.has\(llave\)/);
+    // «No abrió» (montaje) y «no arrancó» comparten la llave del intento: uno solo entre los dos.
+    expect(codigo).toMatch(/`\$\{intento\}:\$\{motivo === 'disparo' \? 'disparo' : 'abrir'\}`/);
     // Ningún aviso suelto: alFallo y avisarFalloApp solo se llaman dentro de avisarUnaVez.
     const fuera = codigo.replace(/function avisarUnaVez\([\s\S]*?\n {4}\},\n/, '');
     expect(fuera).not.toMatch(/alFallo(Ref\.current)?\?\.\(/);
