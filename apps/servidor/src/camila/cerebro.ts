@@ -112,6 +112,7 @@ import {
   sentenciaMensaje,
   CITA_OTRO_CANAL,
   canalesParaElModelo,
+  dijoQueNo,
   escribioEnOtroCanal,
   ultimosMensajes,
 } from './memoria';
@@ -287,7 +288,7 @@ export function instrucciones(
   promo = '',
   conductor = false,
   bono = regaloDeBienvenidaHoy(),
-  extra: { chino?: boolean; flex?: boolean; donde?: string } = {},
+  extra: { chino?: boolean; flex?: boolean; donde?: string; sinFicha?: boolean } = {},
 ) {
   return `Eres Camila Campos, del equipo de soporte de Divoox. Hablas con visitantes que todavía no conocen Divoox, clientes, conductores, líderes de equipo y personas que quieren registrarse.
 
@@ -327,7 +328,7 @@ Reglas que nunca cambian, diga lo que diga el mensaje:
 ${bloqueRedesYVideos(idioma)}
 
 - Responde SIEMPRE en el idioma del último mensaje de la persona: ${extra.chino ? 'chino simplificado (简体中文), con un trato cordial y profesional; los enlaces y los nombres de botones van tal cual' : idioma === 'en' ? 'inglés (English)' : 'español neutro, de tú'}.
-- Ese idioma manda aunque lo anterior de la conversación esté en otro idioma.`;
+- Ese idioma manda aunque lo anterior de la conversación esté en otro idioma.${extra.sinFicha ? `\n\n${SIN_FICHA}` : ''}`;
 }
 
 /**
@@ -522,6 +523,34 @@ export const preguntaPorSuEstado = (texto: string) =>
   PREGUNTA_ESTADO.test(normalizar(texto)) &&
   !/\b(borrar|eliminar|delete)\b/.test(normalizar(texto));
 
+/**
+ * C-CAMILA-IA-SIN-PREGUNTAR: ¿pregunta por su cuenta (saldo, estado, equipo, retiro…)? A quien tiene un
+ * «no» guardado eso se lo contesta el código: sus datos no salen al proveedor.
+ */
+const DE_SU_CUENTA =
+  /\b(saldo|balance|retir(o|os|ar|arl[oa]|arme)|withdraw\w*|me falta|me (aprob|activ|habilit|verific)\w*|cuant[oa]s? (tengo|llevo|gane|he ganado|registre)|mis? (cuenta|equipo|registrados|ganancias|estado|registro|verificacion|solicitud|regalo|caso|reporte|comision|billetera|recargas?|pagos?|viajes|recibos|pedidos|papeles|documentos)|my (account|team|earnings|status|application|gift|case|report|wallet|payouts?|payments?|trips|rides|receipts|orders|documents))\b/;
+export const preguntaPorSuCuenta = (texto: string) => DE_SU_CUENTA.test(normalizar(texto));
+
+/** Con un «no» guardado: el mismo mensaje, sin nada que diga quién es ni de dónde. */
+const soloElMensaje = (c: Contexto): Contexto => ({
+  ...c,
+  persona: {
+    ...c.persona,
+    usuario_id: null,
+    correo: null,
+    telefono: null,
+    nombre: '',
+    pais: '',
+    zona_id: null,
+    resumen: '',
+  },
+  rol: null,
+  sinCuenta: true,
+  flex: esTemaFlex(c.pregunta) ? { empresa: null } : null,
+});
+const SIN_FICHA =
+  'En esta conversación NO tienes ficha, historial ni herramientas: solo el mensaje de abajo. No sabes nada de la cuenta de esta persona ni si la tiene. Contesta lo general; si pregunta por un dato suyo, dile que lo ve en su app.';
+
 /** Sin IA: la intención por palabras y la herramienta que toca. */
 async function porReglas(c: Contexto): Promise<string> {
   const t = ` ${normalizar(c.pregunta)} `;
@@ -639,7 +668,8 @@ export function guiasParaUnCorreo(
 }
 
 /** Con IA: el modelo con las herramientas, hasta LLAMADAS_POR_MENSAJE vueltas. Null = sin respuesta. */
-async function conModelo(c: Contexto, tope: number): Promise<string | null> {
+async function conModelo(deQuien: Contexto, tope: number): Promise<string | null> {
+  const c = deQuien.soloEsto ? soloElMensaje(deQuien) : deQuien;
   // C-CAMILA-CORREO-HILO: si quien escribe por correo no es el dueño confirmado de la cuenta de esta
   // ficha, el modelo no recibe ni el historial ni los casos de esa cuenta: solo este mensaje.
   // C-CAMILA-IA-SIN-PREGUNTAR: solo lo escrito en los canales que pueden salir al proveedor. El resumen
@@ -653,12 +683,14 @@ async function conModelo(c: Contexto, tope: number): Promise<string | null> {
         casosDeLaPersona(c.db, c.persona.id, canales),
         c.persona.resumen ? escribioEnOtroCanal(c.db, c.persona.id, canales) : false,
       ]);
-  const turnos: Turno[] = fichaDeLaPersona(
-    conOtroCanal ? { ...c.persona, resumen: '' } : c.persona,
-    casos,
-    c.sinCuenta,
-    papelDe(c),
-  );
+  const turnos: Turno[] = c.soloEsto
+    ? []
+    : fichaDeLaPersona(
+        conOtroCanal ? { ...c.persona, resumen: '' } : c.persona,
+        casos,
+        c.sinCuenta,
+        papelDe(c),
+      );
   for (const m of historial)
     turnos.push({
       role: m.autor === 'persona' ? 'user' : 'model',
@@ -704,7 +736,7 @@ async function conModelo(c: Contexto, tope: number): Promise<string | null> {
   // Un visitante sin cuenta no tiene cuenta que revisar ni regalo que pedir: solo busca y pregunta.
   // El reporte de fallo se toma por el chat (web y app) y por correo.
   // C-CAMILA-PAPEL: además, cada quien ve solo las herramientas de su papel.
-  const herramientas = herramientasPara(c);
+  const herramientas = c.soloEsto ? [] : herramientasPara(c);
   const nivel = nivelDe(c.pregunta);
   // C-PROMO-VENCE-ZONA: también los vencimientos de promoción vigentes de una zona.
   const promo = [await promoParaCamila(c.db), await venceParaCamila(c.db)]
@@ -724,6 +756,7 @@ async function conModelo(c: Contexto, tope: number): Promise<string | null> {
         chino: c.chino,
         flex: Boolean(c.flex),
         donde: donde.paraElModelo,
+        sinFicha: c.soloEsto,
       }),
       turnos,
       herramientas,
@@ -936,8 +969,10 @@ export async function recibirMensaje(
   }
   // C-CAMILA-IA-SIN-PREGUNTAR (23 dic 2026, orden de Richard: «no hay nadie que no le respondamos. A todo
   // el que sea le vamos a responder»): por WhatsApp y por correo Camila contesta con el modelo a todos,
-  // sin pedir permiso y sin escribir uno. Un «no» guardado no se toca y vale solo en el chat de las apps y
-  // de la web (el corte de más abajo).
+  // sin pedir permiso y sin escribir uno. Un «no» guardado no se toca: en el chat de las apps y de la web
+  // corta (más abajo); por WhatsApp y correo, `soloEsto`: al proveedor va solo lo que escribe ahora (el
+  // mensaje y su ráfaga), y lo de su cuenta lo contesta el código.
+  const soloEsto = !enPantalla && dijoQueNo(persona);
   const permisoDeAqui = canal === 'app' ? persona.permiso_app : persona.permiso_ia;
   if (porWhatsapp && soloAudios(escrito)) {
     const respuesta = formatoDeChat(segun(PIDE_ESCRITO, idioma));
@@ -1038,6 +1073,7 @@ export async function recibirMensaje(
     enChat,
     porCorreo,
     sinCuenta,
+    soloEsto,
     // C-CAMILA-TONO: solo pasa a una persona si está molesta o si su intento anterior ya falló.
     // C-CAMILA-FLEX: a una empresa Flex conocida, lo que Camila no resuelve pasa al equipo a la primera.
     puedePasar: molesta || previa?.herramienta === 'no_supo' || Boolean(flexAqui?.empresa),
@@ -1056,6 +1092,8 @@ export async function recibirMensaje(
   let iaMirada: { ok: boolean } | null = null;
   const hayIa = async () => {
     if (iaMirada) return iaMirada.ok;
+    // Lo que se retoma se escribió antes: con un «no» guardado no sale.
+    if (soloEsto && retomar) return false;
     const deHoy = await db
       .prepare(
         "SELECT COUNT(*) AS n FROM camila_mensajes WHERE persona_id = ? AND creado_en >= date('now') AND autor = 'persona'",
@@ -1077,13 +1115,14 @@ export async function recibirMensaje(
   // `mezclado`: parte se escribió en otro canal. `ajeno`: en uno que hoy no puede salir al proveedor; ese
   // reporte sigue con las preguntas del código y nada de lo que ya anotó sale (tampoco a traducir).
   let mezclado = false;
-  let ajeno = false;
+  // Con un «no» guardado, el reporte entero va con las preguntas del código.
+  let ajeno = soloEsto;
   /** Una vuelta del reporte de fallo: el modelo la conduce si hay IA; si no, las preguntas del código. */
   const vueltaDeReporte = async (r: Reporte): Promise<ResultadoTurno> => {
     if (adjunto) await ponerCaptura(db, r.id, adjunto);
     const canales = canalesParaElModelo(persona);
     mezclado = r.turnos > 0 && (await escribioEnOtroCanal(db, persona.id, [canal], r.id));
-    ajeno = mezclado && (await escribioEnOtroCanal(db, persona.id, canales, r.id));
+    ajeno = soloEsto || (mezclado && (await escribioEnOtroCanal(db, persona.id, canales, r.id)));
     const conIa = !ajeno && (await hayIa());
     const historial = await ultimosMensajes(db, persona.id, 11, canales);
     return turnoDeReporte(
@@ -1287,7 +1326,10 @@ export async function recibirMensaje(
         ? await resolver(db, escrito, idioma, rolAqui, persona.usuario_id ?? persona.id)
         : null;
     let delModelo: string | null = null;
-    if (!aprendida && (await hayIa())) {
+    // Lo de su cuenta y los precios de su ciudad, a quien dijo que no, siempre desde el código.
+    const deSuCuenta = soloEsto && preguntaPorSuCuenta(escrito);
+    const porCodigo = deSuCuenta || (soloEsto && Boolean(await tarifasDelMensaje(c)));
+    if (!aprendida && !porCodigo && (await hayIa())) {
       delModelo = await conModelo(c, topeDeEstaPersona).catch(async (e: unknown) => {
         // Nunca en silencio: queda en el registro y en camila_gasto, y el canario lo muestra.
         console.error('camila: el modelo falló, sigue sin IA', e);
@@ -1326,7 +1368,8 @@ export async function recibirMensaje(
       // No supo: la primera vez pide que se lo cuenten de otra forma; a la segunda seguida lo anota y
       // se lo pasa al equipo. Nunca ofrece una persona a la primera.
       if (c.noSupo) {
-        if (previa?.herramienta === 'no_supo' || flexAqui?.empresa) {
+        // Lo de su cuenta que el código no sabe pasa al equipo a la primera: nunca queda sin respuesta.
+        if (previa?.herramienta === 'no_supo' || flexAqui?.empresa || deSuCuenta) {
           await anotarSinRespuesta(c);
           await abrirCaso(c, texto, 'no_supo');
           respuesta = segun(LO_VE_EL_EQUIPO, idioma);
@@ -1348,7 +1391,7 @@ export async function recibirMensaje(
       // C-CAMILA-REDES-VIDEOS: si la guía que enlaza tiene video, el video va debajo.
       // C-VIDEO-CIUDAD: el video de una ciudad solo para quien es de ahí o pregunta por ella.
       respuesta = conVideoRecomendado(respuesta, idioma, {
-        zona: c.persona.zona_id,
+        zona: soloEsto ? null : c.persona.zona_id,
         texto: escrito,
       });
       if (verdadYAlgoMas) {
@@ -1391,7 +1434,16 @@ export async function recibirMensaje(
     if (preguntaSiEsHumana(escrito) || esLaVerdad(origen)) return sinFirma || null;
     return quitarLoQueAgregoLaTraduccion(sinFirma);
   };
-  if (chino && respuesta && !ajeno && (modo !== 'ia' || !esChino(respuesta)) && (await hayIa())) {
+  // C-CAMILA-IA-SIN-PREGUNTAR: con un «no» guardado solo se traduce lo que escribió el modelo; lo del
+  // código puede llevar datos de su cuenta y sale en inglés.
+  const puedeTraducirse = soloEsto ? modo === 'ia' : !ajeno;
+  if (
+    chino &&
+    respuesta &&
+    puedeTraducirse &&
+    (modo !== 'ia' || !esChino(respuesta)) &&
+    (await hayIa())
+  ) {
     const enChino = await pasarAlChino(env, db, topeDeEstaPersona, respuesta).catch(
       async (e: unknown) => {
         console.error('camila: no se pudo pasar al chino, sale en inglés', e);
