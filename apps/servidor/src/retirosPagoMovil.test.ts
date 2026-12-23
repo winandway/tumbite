@@ -249,10 +249,12 @@ describe('C-RETIRO-PAGO-MOVIL: el Gerente paga', () => {
       m.como(a.cookie, 'POST', `withdrawals/${id}/pay`, {
         montoCaptura: 1,
         captura: s.datos.captura,
+        referencia: '00451201',
       }),
       m.como(otro.cookie, 'POST', `withdrawals/${id}/pay`, {
         montoCaptura: 1,
         captura: s2.datos.captura,
+        referencia: '00451202',
       }),
     ]);
     expect([x.estado, y.estado].sort()).toEqual([200, 409]);
@@ -262,6 +264,7 @@ describe('C-RETIRO-PAGO-MOVIL: el Gerente paga', () => {
     const repetido = await m.como(ganador.cookie, 'POST', `withdrawals/${id}/pay`, {
       montoCaptura: 1,
       captura: capt,
+      referencia: x.estado === 200 ? '00451201' : '00451202',
     });
     expect(repetido.estado).toBe(200);
     // Ya pagado: no se sube otra captura ni se cambia lo pagado en la base.
@@ -372,6 +375,7 @@ describe('C-RETIRO-PAGO-MOVIL al borrar la cuenta', () => {
     const r = await m.como(a.cookie, 'POST', `withdrawals/${id}/pay`, {
       montoCaptura: 1,
       captura: s.datos.captura,
+      referencia: '00451203',
     });
     expect(r.estado, JSON.stringify(r.datos)).toBe(200);
     const ver = () => m.admin('GET', `retiros-pago-movil/${id}/captura`);
@@ -590,7 +594,7 @@ describe('C-REFERENCIA-UNICA-RETIRO: una referencia paga un solo retiro de ese G
     expect((await caja()).pagos.find((p: { id: string }) => p.id === id2)?.estado).toBe('coincide');
   });
 
-  it('la referencia de otro Gerente o un retiro sin referencia no frenan', async () => {
+  it('la referencia de otro Gerente no frena', async () => {
     const { m, id1, id2, pagar } = await dosRetiros();
     const otro = await m.agente('Otro Gerente de Ejemplo');
     const c3 = await m.conductor('Ana Pérez', 3_000);
@@ -606,7 +610,25 @@ describe('C-REFERENCIA-UNICA-RETIRO: una referencia paga un solo retiro de ese G
       ).estado,
     ).toBe(200);
     expect((await pagar(id1, '00123456')).estado).toBe(200);
-    expect((await pagar(id2, '')).estado).toBe(200);
+    expect((await pagar(id2, '00123457')).estado).toBe(200);
+  });
+
+  it('C-REFERENCIA-OBLIGATORIA · en Venezuela el pago móvil exige la referencia, con 4 dígitos o más', async () => {
+    const { id1, pagar, fila } = await dosRetiros();
+    // Puros ceros no valen: la referencia limpia quedaría vacía y se saltaría la de repetida.
+    for (const referencia of ['', '   ', '123', 'AB-12', '0000', '0000-0000', '00000000']) {
+      const r = await pagar(id1, referencia);
+      expect(r.estado).toBe(422);
+      expect(r.datos).toMatchObject({
+        campo: 'referencia',
+        codigo: 'referencia_falta',
+        // En inglés por defecto (C-INGLES-PRINCIPAL); en español, «Escribe el número de referencia del comprobante.».
+        error: 'Enter the reference number from the receipt.',
+      });
+      expect(await fila(id1)).toMatchObject({ estado: 'pendiente' });
+    }
+    expect((await pagar(id1, '0001-234')).estado).toBe(200);
+    expect(await fila(id1)).toMatchObject({ estado: 'pagado' });
   });
 
   it('confirmado en revisión, igual baja el fondo en bolívares: no deja pagar más de lo que hay', async () => {

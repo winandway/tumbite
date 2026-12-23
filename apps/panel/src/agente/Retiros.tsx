@@ -3,7 +3,14 @@ import { leerComprobanteWeb } from '@tumbite/compartido/src/lecturaWeb';
 import { textosOperaciones } from './Operaciones';
 import { useCallback, useEffect, useState } from 'react';
 import { Copy } from 'lucide-react';
-import { ErrorApi, type Idioma, enIdioma, formatearMonto } from '@tumbite/compartido';
+import {
+  ErrorApi,
+  type Idioma,
+  enIdioma,
+  exigeReferenciaPagoMovil,
+  formatearMonto,
+  referenciaPagoMovilCompleta,
+} from '@tumbite/compartido';
 import { BotonCamara } from '../panel/camara';
 import { pedir, subirFotoAgente, verFotoAgente } from './zonaPanel';
 
@@ -38,6 +45,8 @@ export const TEXTOS_RETIROS = {
     capturaLista: 'Captura adjunta.',
     quitar: 'Cambiarla',
     referencia: 'Número de referencia (opcional)',
+    referenciaObligatoria: 'Número de referencia',
+    faltaReferencia: 'Escribe el número de referencia del comprobante.',
     referenciaCorrecta: 'El número es correcto',
     referenciaCorrectaAyuda:
       'Si de verdad es el número de este pago, se marca pagado y el equipo de Divoox lo revisa.',
@@ -95,6 +104,8 @@ export const TEXTOS_RETIROS = {
     capturaLista: 'Screenshot attached.',
     quitar: 'Change it',
     referencia: 'Reference number (optional)',
+    referenciaObligatoria: 'Reference number',
+    faltaReferencia: 'Enter the reference number from the receipt.',
     referenciaCorrecta: 'The number is correct',
     referenciaCorrectaAyuda:
       'If it really is the number for this payment, it’s marked as paid and the Divoox team reviews it.',
@@ -417,6 +428,9 @@ function PorPagar({
   const [error, setError] = useState('');
   // C-REFERENCIA-UNICA-RETIRO: el servidor dice que ya usó esa referencia; puede confirmarla.
   const [referenciaRepetida, setReferenciaRepetida] = useState(false);
+  // C-REFERENCIA-OBLIGATORIA: en Venezuela todo pago móvil trae su número (4 dígitos o más).
+  const exigeReferencia = exigeReferenciaPagoMovil(r.pais);
+  const [faltaReferencia, setFaltaReferencia] = useState(false);
   const bsNumero =
     r.montoLocal != null
       ? (r.montoLocal / 100).toLocaleString('es', {
@@ -453,6 +467,11 @@ function PorPagar({
       : montoCaptura;
     const centavos = Math.round(Number(normal) * 100);
     if (!Number.isFinite(centavos) || centavos <= 0) return setError(t.faltaMonto);
+    if (exigeReferencia && !referenciaPagoMovilCompleta(referencia)) {
+      setFaltaReferencia(true);
+      return setError(t.faltaReferencia);
+    }
+    setFaltaReferencia(false);
     setError('');
     setReferenciaRepetida(false);
     setPagando(true);
@@ -568,14 +587,22 @@ function PorPagar({
         />
       </div>
       <div className="campo">
-        <label htmlFor={`ref-${r.id}`}>{t.referencia}</label>
+        <label htmlFor={`ref-${r.id}`}>
+          {exigeReferencia ? t.referenciaObligatoria : t.referencia}
+        </label>
         <input
           id={`ref-${r.id}`}
           inputMode="numeric"
           maxLength={40}
+          required={exigeReferencia}
+          aria-invalid={faltaReferencia || undefined}
           value={referencia}
           onChange={(e) => {
             setReferencia(e.target.value.replace(/[^\dA-Za-z-]/g, ''));
+            if (faltaReferencia) {
+              setFaltaReferencia(false);
+              setError('');
+            }
             if (referenciaRepetida) {
               setReferenciaRepetida(false);
               setError('');

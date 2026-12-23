@@ -1,0 +1,27 @@
+## C-REFERENCIA-OBLIGATORIA · en Venezuela el Gerente no marca pagado un retiro por pago móvil sin el número de referencia (23 dic 2026, Gerencia) — Venezuela · servidor y panel del Gerente
+
+- **Qué se rompió:**
+  - La referencia era opcional: un retiro podía quedar pagado sin número.
+  - Ese retiro se saltaba la comprobación de referencia repetida (C-REFERENCIA-UNICA-RETIRO). No dejaba con qué cruzarlo contra el banco.
+- **Causa real:** la ruta aceptaba `referencia: ''` y `pagarRetiroPagoMovil` solo comparaba la referencia cuando venía escrita.
+- **Orden de Gerencia (23 dic 2026):**
+  - Todo pago móvil trae su número, y los pagos hechos hasta hoy lo llevan.
+  - Va obligatoria donde el Gerente paga por pago móvil en Venezuela, con un mínimo de 4 dígitos.
+  - El texto es «Escribe el número de referencia del comprobante.».
+- **Qué se hizo:**
+  - Una sola regla en `packages/compartido/src/referenciaPagoMovil.ts`:
+    - `referenciaPagoMovilCompleta` cuenta solo los dígitos (4 o más) y no acepta puros ceros (el suplente del dueño lo vio: «0000» se habría saltado la comprobación de repetida);
+    - `exigeReferenciaPagoMovil(pais)` vale solo para Venezuela.
+  - El servidor la exige en `pagarRetiroPagoMovil` antes de pagar: responde 422, `campo: 'referencia'`, `codigo: 'referencia_falta'`. El inglés va en `mensajesEnRetirosPagoMovil.ts`.
+  - El panel del Gerente:
+    - la etiqueta dice «Número de referencia», sin «(opcional)»;
+    - al tocar «Marcar como pagado» sin el número, lo dice, marca la casilla y no envía nada.
+  - En los demás países sigue opcional.
+  - La guía de Docs en español y sus dos capturas, con y sin captura del pago, están al día.
+- **Cómo comprobar (vistas en ROJO antes del arreglo):**
+  - `retirosPagoMovil.test.ts -t C-REFERENCIA-OBLIGATORIA`
+  - `apps/panel/src/agente/Retiros.test.tsx -t C-REFERENCIA-OBLIGATORIA`
+- **Qué NO tocar:**
+  - No volverla opcional en Venezuela sin orden escrita.
+  - No contar letras ni signos como dígitos, ni aceptar puros ceros.
+  - La comprobación va en el servidor, no solo en la pantalla.

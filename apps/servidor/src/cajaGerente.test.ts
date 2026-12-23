@@ -37,6 +37,8 @@ const subirCapturaFondo = async (m: Mundo, agenteId: string) => {
   return ((await res.json()) as { captura: string }).captura;
 };
 
+/** C-REFERENCIA-OBLIGATORIA: cada pago lleva su número de referencia, distinto en cada retiro. */
+let referencias = 0;
 /** Un conductor pide su retiro y el Gerente lo paga declarando lo que dice su captura. */
 async function retiroPagado(
   m: Mundo,
@@ -62,6 +64,7 @@ async function retiroPagado(
   const captura = ((await res.json()) as { captura: string }).captura;
   const r = await m.como(a.cookie, 'POST', `withdrawals/${id}/pay`, {
     captura,
+    referencia: String(7_000_000 + ++referencias),
     ...(montoCaptura === undefined ? {} : { montoCaptura }),
   });
   return { id, r };
