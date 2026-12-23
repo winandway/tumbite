@@ -1,8 +1,8 @@
 {
-  "actualizado": "2026-12-23T09:07:22Z",
+  "actualizado": "2026-12-23T13:25:12Z",
   "version": "fe71f3f",
-  "ahora": "Driver con la billetera nueva está en revisión de Google Play. Se envió a las cuatro y tres de la madrugada, hora de Detroit.",
-  "proximo": "Cuando Google apruebe Driver, comprobar que llegue a los teléfonos y renovar las capturas de la tienda.",
+  "ahora": "Driver con la billetera nueva ya llega a los teléfonos. Se revisan los reclamos de los conductores y se corrige un dato viejo de Camila sobre las ciudades con servicio.",
+  "proximo": "Publicar el arreglo de Camila y, cuando estén probadas, las mejoras de la billetera de Driver.",
   "esperando": [
     {
       "prioridad": "alta",
@@ -609,6 +609,11 @@
     }
   ],
   "bitacora": [
+    {
+      "fecha": "2026-12-23",
+      "titulo": "Driver con la billetera nueva: ya se actualiza en los teléfonos",
+      "texto": "Más de cien conductores ya tienen la versión nueva. El sistema la puso sola como versión obligatoria."
+    },
     {
       "fecha": "2026-12-23",
       "titulo": "Driver con la billetera nueva: enviado a Google Play",
