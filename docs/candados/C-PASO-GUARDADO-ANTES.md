@@ -25,7 +25,9 @@
   - `apps/repartidor/src/viajes/llegadaNoQuedaOcupada.test.ts`: la pantalla del viaje montada.
   - `apps/servidor/src/rutas/viajeSinSenal.test.ts -t C-PASO-GUARDADO-ANTES`: el mismo paso con la misma clave no se aplica dos veces; la espera corre desde que deslizó (la de la parada, vista en ROJO; las demás ya se cumplían).
   - `packages/compartido/src/api.test.ts -t C-PASO-GUARDADO-ANTES`: una red que ignora el corte.
+- **Un viaje nunca frena a otro (23 dic 2026, Gerencia):** una llegada vieja sin confirmar, de otro viaje, no bloquea ni ensucia la nueva. La fila se manda viaje por viaje, primero el del último paso guardado; un paso que no sale, va en camino o quedó sin revisar solo detiene lo de su viaje, y sigue guardado. Si el servidor devuelve un paso viejo, el aviso dice que es de un viaje anterior. Lo que conteste tarde un viaje que ya no está en pantalla no toca el cierre del nuevo. Cinco pruebas vistas en ROJO: `pasoGuardadoAntes.test.ts`, `llegadaNoQuedaOcupada.test.ts` y `packages/compartido/src/viajeSinSenal.test.ts`.
 - **Qué NO tocar:**
+  - No volver a cortar la fila entera por un paso que no sale: solo lo de su viaje.
   - `conCorte` manda la petición en el mismo momento en que se le pide. Un instante después, lo que se guarda al cerrar una pantalla del panel no alcanzaba a salir (visto en rojo en la nube el 23 dic).
   - Un paso que el servidor contestó con error sale de la fila (ocupado, fallo suyo o sesión): si se queda, tranca a los siguientes.
   - Ninguna espera de parada cobrada sin una ubicación que la pruebe.

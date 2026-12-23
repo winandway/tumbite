@@ -312,6 +312,27 @@ describe('C-PASO-GUARDADO-ANTES: el deslizador nunca se queda «ocupado»', () =
     expect(p.r.container.textContent).toContain('Ese viaje ya no es tuyo.');
   });
 
+  it('un viaje anterior que contesta tarde no toca el cierre ni la pantalla del viaje nuevo', async () => {
+    const { ErrorApi } = await import('@tumbite/compartido');
+    let rechazar: (x: unknown) => void = () => undefined;
+    const viejo = await montar(
+      { estado: 'en_curso' },
+      () => new Promise<never>((_, mal) => (rechazar = mal)),
+    );
+    await deslizar('viaje-terminar');
+    await act(() => vi.advanceTimersByTimeAsync(8_000));
+    // El conductor ya lleva otro viaje: la pantalla del viejo se fue.
+    viejo.r.unmount();
+    viejo.alCierre.mockClear();
+    await act(async () => {
+      rechazar(new ErrorApi('Ese viaje ya terminó.', 409));
+      await vi.advanceTimersByTimeAsync(10);
+    });
+    expect(viejo.alCierre).not.toHaveBeenCalled();
+    expect(enDisco()).toEqual([]);
+    expect(viejo.alCambiar).toHaveBeenCalled();
+  });
+
   it('el servidor contesta «ocupado» a un paso: se dice, y ese paso no tranca a los que siguen', async () => {
     const { ErrorApi } = await import('@tumbite/compartido');
     const original = h.ultima;

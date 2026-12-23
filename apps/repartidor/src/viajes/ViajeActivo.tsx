@@ -49,6 +49,7 @@ import {
   guardarPaso,
   leerFila,
   pasoConRespaldo,
+  fijarViajeEnPantalla,
   quitarPaso,
   revisarGuardado,
 } from './pasosSinSenal';
@@ -659,6 +660,15 @@ export function ViajeActivo({
       cierreAhora.current = null;
     };
   }, [cierre]);
+  /** Esta pantalla ya se fue (el conductor lleva otro viaje): lo que conteste tarde no toca la nueva. */
+  const aLaVista = useRef(true);
+  useEffect(() => {
+    aLaVista.current = true;
+    return () => {
+      aLaVista.current = false;
+    };
+  }, []);
+  useEffect(() => fijarViajeEnPantalla(viaje.id, idioma), [viaje.id, idioma]);
   const paso = useCallback(
     async (nombrePaso: string, cuerpo: unknown = {}, final?: 'terminado' | 'no_show') => {
       setEnviando(true);
@@ -831,6 +841,7 @@ export function ViajeActivo({
           console.warn('sin señal: el paso contestado sigue en la fila', x),
         );
         sinSenal?.alGuardar(await leerFila());
+        if (!aLaVista.current) return alCambiar();
         // Ya deslizó otro paso: igual se le dice que este no valió.
         if (ultimoPaso.current !== llave) {
           if (fin.tipo === 'error') setError(mensajeDe(fin.x));

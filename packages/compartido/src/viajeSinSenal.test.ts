@@ -120,6 +120,23 @@ describe('C-VIAJE-SIN-SENAL: el envío cuando vuelve la señal', () => {
     });
   });
 
+  it('un paso viejo de OTRO viaje que no sale nunca frena lo del viaje de ahora', async () => {
+    const vieja = paso('llegue', 'viejo');
+    for (const falla of [sinRed, Object.assign(new Error('caído'), { estado: 500 })]) {
+      const mandados: string[] = [];
+      const r = await enviarPasosGuardados(
+        [vieja, paso('llegue', 'nuevo'), paso('iniciar', 'nuevo')],
+        async (p) => {
+          if (p.operacionId === 'viejo') throw falla;
+          mandados.push(`${p.operacionId}:${p.paso}`);
+        },
+      );
+      expect(mandados).toEqual(['nuevo:llegue', 'nuevo:iniciar']);
+      // La vieja no se pierde: sigue guardada para el próximo intento.
+      expect(r).toEqual({ fila: [vieja], enviados: 2, devuelto: null });
+    }
+  });
+
   it('sin conexión, sesión por renovar o servidor caído se reintenta; una respuesta clara no', () => {
     expect([0, 401, 408, 500, 503].every((estado) => seReintenta({ estado }))).toBe(true);
     expect([400, 404, 409, 429].some((estado) => seReintenta({ estado }))).toBe(false);

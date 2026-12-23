@@ -329,7 +329,9 @@ export const TEXTOS_SIN_SENAL = {
       'Sin conexión: guardamos la foto del paquete y la enviamos apenas vuelva la señal.',
     guardadoTitulo: 'Guardado en tu teléfono',
     guardadoTexto: 'Lo enviamos apenas vuelva la señal. No tienes que volver ni hacer nada más.',
-    devuelto: 'Volvió la señal y el servidor nos dio una indicación para este viaje:',
+    devuelto:
+      'Volvió la señal y el servidor nos dio una indicación sobre un paso que guardamos sin conexión:',
+    deOtroViaje: 'Es de un viaje anterior. El viaje que llevas ahora sigue igual.',
   },
   en: {
     llegue: 'No connection: we saved your arrival and will send it as soon as the signal is back.',
@@ -359,7 +361,9 @@ export const TEXTOS_SIN_SENAL = {
     guardadoTitulo: 'Saved on your phone',
     guardadoTexto:
       'We’ll send it as soon as the signal is back. You don’t need to go back or do anything else.',
-    devuelto: 'The signal is back and the server gave us a note for this trip:',
+    devuelto:
+      'The signal is back and the server gave us a note about a step we saved while you were offline:',
+    deOtroViaje: 'It’s from an earlier trip. The trip you’re on now hasn’t changed.',
   },
 } as const;
 
@@ -399,9 +403,11 @@ export function seReintenta(x: unknown): boolean {
 }
 
 /**
- * Manda la fila en orden. Se detiene en el primer paso que no sale por falta de señal (nada se
- * pierde ni se desordena). Si el servidor devuelve un paso, ese y los siguientes del MISMO viaje se
- * sueltan: la pantalla vuelve a lo que diga el servidor y muestra su mensaje.
+ * Manda la fila en orden, viaje por viaje. Un viaje se detiene en su primer paso que no sale por falta
+ * de señal (nada se pierde ni se desordena), pero nunca detiene a otro: primero va el viaje del último
+ * paso guardado, que es el de ahora, y después lo que quedó de los anteriores. Si el servidor devuelve
+ * un paso, ese y los siguientes del MISMO viaje se sueltan: la pantalla vuelve a lo que diga el
+ * servidor y muestra su mensaje.
  */
 export async function enviarPasosGuardados(
   fila: readonly PasoGuardado[],
@@ -409,29 +415,27 @@ export async function enviarPasosGuardados(
 ): Promise<ResultadoFilaSinSenal> {
   let enviados = 0;
   let devuelto: ResultadoFilaSinSenal['devuelto'] = null;
-  const soltados = new Set<string>();
-  for (let i = 0; i < fila.length; i++) {
-    const p = fila.at(i);
-    if (!p || soltados.has(p.operacionId)) continue;
-    try {
-      await mandar(p);
-      enviados++;
-    } catch (x) {
-      if (seReintenta(x))
-        return {
-          fila: fila.slice(i).filter((q) => !soltados.has(q.operacionId)),
-          enviados,
-          devuelto,
-        };
-      soltados.add(p.operacionId);
-      devuelto ??= {
-        paso: p.paso,
-        operacionId: p.operacionId,
-        mensaje: x instanceof Error ? x.message : String(x),
-      };
+  const quedan = new Set<PasoGuardado>();
+  const viajes = [...new Set([...fila].reverse().map((p) => p.operacionId))];
+  for (const viaje of viajes) {
+    const suyos = fila.filter((p) => p.operacionId === viaje);
+    for (const [i, p] of suyos.entries()) {
+      try {
+        await mandar(p);
+        enviados++;
+      } catch (x) {
+        if (seReintenta(x)) suyos.slice(i).forEach((q) => quedan.add(q));
+        else
+          devuelto ??= {
+            paso: p.paso,
+            operacionId: p.operacionId,
+            mensaje: x instanceof Error ? x.message : String(x),
+          };
+        break;
+      }
     }
   }
-  return { fila: [], enviados, devuelto };
+  return { fila: fila.filter((p) => quedan.has(p)), enviados, devuelto };
 }
 
 /**

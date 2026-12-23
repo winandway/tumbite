@@ -7,6 +7,7 @@ import {
   enviarPasosGuardados,
   pruebaDePaso,
   seReintenta,
+  textosSinSenal,
   tocaVaciarFilaDesdeFondo,
 } from '@tumbite/compartido';
 import { almacenTelefono } from '@tumbite/movil';
@@ -228,9 +229,13 @@ export function fijarAntesDeLosPasos(f: (() => Promise<void>) | null) {
 export const sincronizarFila = (api: ApiPasos): Promise<ResultadoFilaSinSenal> =>
   enTurno(async () => {
     const todo = await leerFila();
-    // Un paso que va en camino frena a los que siguen: nada se desordena ni sale dos veces a la vez.
-    const corte = todo.findIndex((p) => vaEnCamino(p.clave) || p.sinRevisar);
-    const fila = corte < 0 ? todo : todo.slice(0, corte);
+    // Un paso que va en camino frena a los que siguen de SU viaje: nada se desordena ni sale dos veces a
+    // la vez. Lo de un viaje anterior nunca detiene lo del viaje de ahora.
+    const detenidos = new Set<string>();
+    const fila = todo.filter((p) => {
+      if (vaEnCamino(p.clave) || p.sinRevisar) detenidos.add(p.operacionId);
+      return !detenidos.has(p.operacionId);
+    });
     if (!fila.length) return { fila: todo, enviados: 0, devuelto: null };
     const antes = antesDeLosPasos;
     if (antes)
@@ -340,6 +345,22 @@ export const lecturaDe = (p: {
   ...(p.mocked === true ? { simulada: true } : {}),
 });
 
+/** El viaje que el conductor tiene en pantalla, para no confundirlo con un paso viejo de otro. */
+let enPantalla: { id: string; idioma: string } | null = null;
+export function fijarViajeEnPantalla(id: string, idioma: string) {
+  const este = { id, idioma };
+  enPantalla = este;
+  return () => {
+    if (enPantalla === este) enPantalla = null;
+  };
+}
+
+/** Lo que el servidor dijo de un paso viejo, dejando claro que no es del viaje que lleva ahora. */
+export const avisoDevuelto = (d: NonNullable<ResultadoFilaSinSenal['devuelto']>) =>
+  enPantalla && enPantalla.id !== d.operacionId
+    ? { ...d, mensaje: `${textosSinSenal(enPantalla.idioma).deOtroViaje}\n\n${d.mensaje}` }
+    : d;
+
 const CADA_MS = 7000;
 
 /**
@@ -367,7 +388,7 @@ export function useFilaSinSenal(api: ApiPasos, alEnviar: () => void) {
     });
     if (!r) return;
     setFila(r.fila);
-    if (r.devuelto) setDevuelto(r.devuelto);
+    if (r.devuelto) setDevuelto(avisoDevuelto(r.devuelto));
     if (r.enviados && !r.fila.length && !r.devuelto) setEnviado(true);
     if (r.enviados || r.devuelto) avisar.current();
   }, [api]);

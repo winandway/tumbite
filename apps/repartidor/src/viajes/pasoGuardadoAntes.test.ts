@@ -149,3 +149,59 @@ describe('C-PASO-GUARDADO-ANTES: el paso sale a la red con respaldo en el teléf
     expect(enDisco().map((q) => q.clave)).toEqual(['clave-directa-4']);
   });
 });
+
+describe('C-PASO-GUARDADO-ANTES: una llegada vieja, de otro viaje, no bloquea ni ensucia la nueva', () => {
+  const vieja = { ...paso('llegue', 'clave-vieja-1'), operacionId: 'op-viejo' };
+  const rutas = (pedir: ReturnType<typeof vi.fn>) => pedir.mock.calls.map((c) => String(c[1]));
+
+  it('con la vieja en la fila, la llegada nueva sale directo y se confirma', async () => {
+    await m.guardarPaso(vieja);
+    const r = await m.pasoConRespaldo(paso('llegue', 'clave-nueva-1'), () =>
+      Promise.resolve({ ok: true }),
+    );
+    expect(r).toEqual({ tipo: 'respuesta', r: { ok: true } });
+    expect(enDisco().map((q) => q.clave)).toEqual(['clave-vieja-1']);
+  });
+
+  it('la vieja que el servidor nunca contesta no hace esperar a la nueva guardada', async () => {
+    await m.guardarPaso(vieja);
+    await m.guardarPaso(paso('llegue', 'clave-nueva-2'));
+    const pedir = vi.fn((_m: string, ruta: string) =>
+      ruta.includes('op-viejo') ? nunca() : Promise.resolve({}),
+    );
+    const envio = m.sincronizarFila({ pedir, subirFoto: nunca } as never);
+    await vi.advanceTimersByTimeAsync(0);
+    expect(rutas(pedir)).toContain('/datos/conductor/operaciones/op-1/llegue');
+    await vi.advanceTimersByTimeAsync(MIN);
+    await envio;
+    expect(enDisco().map((q) => q.clave)).toEqual(['clave-vieja-1']);
+  });
+
+  it('la vieja en camino o sin revisar solo detiene lo de SU viaje', async () => {
+    const directa = m.pasoConRespaldo(vieja, nunca);
+    await vi.advanceTimersByTimeAsync(8_000);
+    await directa;
+    await m.guardarPaso({
+      ...vieja,
+      operacionId: 'op-otro',
+      clave: 'clave-otro',
+      sinRevisar: true,
+    });
+    await m.guardarPaso(paso('llegue', 'clave-nueva-3'));
+    const pedir = vi.fn(() => Promise.resolve({}));
+    await m.sincronizarFila({ pedir, subirFoto: nunca } as never);
+    expect(rutas(pedir)).toEqual(['/datos/conductor/operaciones/op-1/llegue']);
+    expect(enDisco().map((q) => q.clave)).toEqual(['clave-vieja-1', 'clave-otro']);
+  });
+
+  it('si el servidor devuelve la vieja, el aviso dice que es de un viaje anterior', () => {
+    const devuelto = { paso: 'llegue' as const, operacionId: 'op-viejo', mensaje: 'Ya terminó.' };
+    m.fijarViajeEnPantalla('op-1', 'en');
+    expect(m.avisoDevuelto(devuelto).mensaje).toMatch(/earlier trip[\s\S]*Ya terminó\./);
+    const quitar = m.fijarViajeEnPantalla('op-1', 'es');
+    expect(m.avisoDevuelto(devuelto).mensaje).toMatch(/viaje anterior[\s\S]*Ya terminó\./);
+    expect(m.avisoDevuelto({ ...devuelto, operacionId: 'op-1' }).mensaje).toBe('Ya terminó.');
+    quitar();
+    expect(m.avisoDevuelto(devuelto).mensaje).toBe('Ya terminó.');
+  });
+});
