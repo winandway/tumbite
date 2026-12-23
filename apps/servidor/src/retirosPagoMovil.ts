@@ -58,6 +58,14 @@ export const sqlDeRevision = (u: string, extra: string) =>
   `(EXISTS (SELECT 1 FROM revisores rv WHERE lower(rv.correo) = lower(${u}.correo))
     OR lower(${u}.correo) IN (SELECT lower(value) FROM json_each(${extra})))`;
 
+/**
+ * C-FALTA-FONDO-CIUDAD: los retiros (alias `r`, su conductor `u`) que un Gerente puede pagar: ni de
+ * cuentas de prueba ni apartados por revisión (C-RETIRO-REVISION-APARTADO). La usa el aviso «Falta
+ * cargar fondo», para que quien cuenta lo que falta no tenga que saber de las cuentas de revisión.
+ */
+export const sqlRetiroQueGerentePuedePagar = (extra: string) =>
+  `COALESCE(u.es_prueba, 0) = 0 AND NOT ${sqlDeRevision('u', extra)}`;
+
 /** Los correos de la variable CORREOS_REVISOR como lista JSON (para `json_each`). */
 export const correosRevisorExtra = (env: { CORREOS_REVISOR?: string }) =>
   JSON.stringify(

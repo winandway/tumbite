@@ -217,6 +217,15 @@ describe('C-CAJA-GERENTE: solo vale lo que está en el sistema', () => {
       comprobante: 'TRF-ALERTA',
       captura,
     });
+    // C-FALTA-FONDO-CIUDAD: en Venezuela los retiros se pagan del fondo en bolívares; sin él, los
+    // dólares para vender no cuentan como «dinero en la mano» (eso lo prueba cajaFaltaFondoCiudad).
+    await m.admin('POST', `agentes/${a.id}/libro`, {
+      concepto: 'fondo',
+      caja: 'pagar',
+      bolivares: 1_000_000,
+      comprobante: '000038910',
+      captura: await subirCapturaFondo(m, a.id),
+    });
     const c = await m.conductor('Luis Díaz', 1_500);
     const p = await m.e.m.llamar(
       'POST',
@@ -232,7 +241,13 @@ describe('C-CAJA-GERENTE: solo vale lo que está en el sistema', () => {
       .run();
     const alertas = (await m.admin('GET', 'agentes/caja/alertas')).datos.alertas;
     expect(alertas).toEqual([
-      expect.objectContaining({ agenteId: a.id, enMano: 5_000, retiros: 1, monto: 1_500 }),
+      expect.objectContaining({
+        agenteId: a.id,
+        enMano: 1_000_000,
+        moneda: 'VES',
+        retiros: 1,
+        monto: 1_500,
+      }),
     ]);
     expect((await m.admin('GET', `agentes/${a.id}/caja`)).datos.alerta).toBe(true);
   });
