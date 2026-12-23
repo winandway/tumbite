@@ -431,26 +431,23 @@ describe(
   'C-PASO-GUARDADO-ANTES: el mismo paso por las dos vías se aplica una sola vez',
   { timeout: 30_000 },
   () => {
-    const mandar = (
+    const mandar = async (
       e: Awaited<ReturnType<typeof ciudad>>,
       nombre: string,
       clave: string,
       cuerpo: unknown,
-    ) =>
-      e.m
-        .crudo(`/datos/conductor/operaciones/${e.id}/${nombre}`, {
-          method: 'POST',
-          headers: {
-            authorization: `Bearer ${e.c.token}`,
-            'content-type': 'application/json',
-            'idempotency-key': clave,
-          },
-          body: JSON.stringify(cuerpo),
-        })
-        .then(async (r) => ({
-          estado: r.status,
-          datos: (await r.json().catch(() => ({}))) as object,
-        }));
+    ) => {
+      const r = await e.m.crudo(`/datos/conductor/operaciones/${e.id}/${nombre}`, {
+        method: 'POST',
+        headers: {
+          authorization: `Bearer ${e.c.token}`,
+          'content-type': 'application/json',
+          'idempotency-key': clave,
+        },
+        body: JSON.stringify(cuerpo),
+      });
+      return { estado: r.status, datos: (await r.json().catch(() => ({}))) as object };
+    };
 
     it('«Llegué» llegó directo y la fila lo repite con la misma clave y su prueba: 200, una sola llegada y la hora no cambia', async () => {
       const e = await ciudad();
@@ -486,6 +483,95 @@ describe(
       expect(v?.estado).toBe('conductor_llego');
       expect(v?.hace_llego).toBeGreaterThan(5 * 60);
       expect(v?.hace_llego).toBeLessThan(7 * 60);
+    });
+
+    it('iniciar, terminar y «no se presentó» repetidos con la misma clave se aplican una sola vez', async () => {
+      const cuentaPasos = (e: Awaited<ReturnType<typeof ciudad>>) =>
+        e.m.DB.prepare(
+          `SELECT (SELECT COUNT(*) FROM eventos_operacion WHERE operacion_id = ?1 AND tipo = 'transicion') AS pasos,
+                  (SELECT COUNT(*) FROM pasos_sin_senal WHERE operacion_id = ?1) AS guardados,
+                  (SELECT iniciado_en || '|' || COALESCE(terminado_en, '') FROM viajes WHERE operacion_id = ?1) AS horas`,
+        )
+          .bind(e.id)
+          .first();
+      const a = await ciudad();
+      await a.ir(ORIGEN);
+      expect((await mandar(a, 'llegue', 'repetido-llegue-1', {})).estado).toBe(200);
+      for (const [nombre, cuerpo, donde] of [
+        ['iniciar', { pin: a.pin }, ORIGEN],
+        ['terminar', { fueraDestino: 'preguntar' }, DESTINO],
+      ] as const) {
+        await a.ir(donde);
+        const primero = await mandar(a, nombre, `repetido-${nombre}-1`, cuerpo);
+        expect(primero.estado, JSON.stringify(primero.datos)).toBe(200);
+        const antes = await cuentaPasos(a);
+        const otra = await mandar(a, nombre, `repetido-${nombre}-1`, {
+          ...cuerpo,
+          ...a.guardado(2, donde),
+        });
+        expect(otra.estado, JSON.stringify(otra.datos)).toBe(200);
+        expect(await cuentaPasos(a)).toEqual(antes);
+      }
+      const b = await ciudad();
+      await b.ir(ORIGEN);
+      // Llegó hace 40 minutos: la espera gratis ya pasó.
+      expect((await mandar(b, 'llegue', 'repetido-llegue-2', b.guardado(40, ORIGEN))).estado).toBe(
+        200,
+      );
+      const no = await mandar(b, 'no-se-presento', 'repetido-no-show-1', {});
+      expect(no.estado, JSON.stringify(no.datos)).toBe(200);
+      const antes = await cuentaPasos(b);
+      const otra = await mandar(b, 'no-se-presento', 'repetido-no-show-1', b.guardado(2, ORIGEN));
+      expect(otra.estado, JSON.stringify(otra.datos)).toBe(200);
+      expect(await cuentaPasos(b)).toEqual(antes);
+    });
+
+    it('la parada guardada sin conexión vale con su lectura y su hora; lejos sigue sin valer y repetida no cambia nada', async () => {
+      const e = await ciudad();
+      const PARADA = { lat: 25.775, lng: -80.16 };
+      await e.ir(ORIGEN);
+      expect((await mandar(e, 'llegue', 'parada-llegue-0', e.guardado(40, ORIGEN))).estado).toBe(
+        200,
+      );
+      expect(
+        (await mandar(e, 'iniciar', 'parada-iniciar-0', { pin: e.pin, ...e.guardado(35, ORIGEN) }))
+          .estado,
+      ).toBe(200);
+      await e.m.DB.prepare(
+        "INSERT INTO paradas_viaje (operacion_id, orden, lat, lng, direccion) VALUES (?, 1, ?, ?, 'Parada de prueba')",
+      )
+        .bind(e.id, PARADA.lat, PARADA.lng)
+        .run();
+      const parada = () =>
+        e.m.DB.prepare(
+          `SELECT estado, llego_en, salio_en,
+                  CAST((julianday('now') - julianday(llego_en)) * 86400 AS INTEGER) AS hace,
+                  CAST((julianday(salio_en) - julianday(llego_en)) * 86400 AS INTEGER) AS espera
+             FROM paradas_viaje WHERE operacion_id = ?`,
+        )
+          .bind(e.id)
+          .first<{ estado: string; hace: number; espera: number }>();
+      await e.ir(LEJOS);
+      // Deslizó lejos de la parada: igual que con señal, no vale.
+      expect(
+        (await mandar(e, 'paradas/1/llegue', 'parada-lejos-01', e.guardado(20, LEJOS))).estado,
+      ).toBe(409);
+      // Deslizó en la parada y la señal volvió cuando ya iba lejos: vale, con su hora.
+      const r = await mandar(e, 'paradas/1/llegue', 'parada-llegue-1', e.guardado(20, PARADA));
+      expect(r.estado, JSON.stringify(r.datos)).toBe(200);
+      const p = await parada();
+      expect(p?.estado).toBe('en_parada');
+      expect(p?.hace).toBeGreaterThan(19 * 60);
+      expect(p?.hace).toBeLessThan(21 * 60);
+      await mandar(e, 'paradas/1/llegue', 'parada-llegue-1', e.guardado(3, PARADA));
+      expect((await parada())?.hace).toBeGreaterThan(19 * 60);
+      expect(
+        (await mandar(e, 'paradas/1/seguir', 'parada-seguir-1', e.guardado(12, null))).estado,
+      ).toBe(200);
+      const s = await parada();
+      expect(s?.estado).toBe('visitada');
+      expect(s?.espera).toBeGreaterThan(7 * 60);
+      expect(s?.espera).toBeLessThan(9 * 60);
     });
   },
 );

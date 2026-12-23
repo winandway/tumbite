@@ -215,16 +215,24 @@ export async function enviarUbicacionConCola(
 }
 
 /** Manda la cola de puntos en un lote; lo recibido (o lo de un viaje que ya no es suyo) se suelta. */
+/**
+ * C-PASO-GUARDADO-ANTES (23 dic 2026, T6): este envío no tenía tope. Con la señal cortada quedaba
+ * colgado minutos, y detrás de él la fila de pasos del viaje.
+ */
+const TOPE_LOTE_MS = 20_000;
 async function mandarLote(cabeceras: Record<string, string>): Promise<Response> {
   const lote = cola.lote();
+  const corte = new AbortController();
+  const reloj = setTimeout(() => corte.abort(), TOPE_LOTE_MS);
   const r = await fetch(`${URL_SERVIDOR}/datos/repartidor/ubicaciones`, {
     method: 'POST',
+    signal: corte.signal,
     headers: cabeceras,
     body: JSON.stringify({
       puntos: lote,
       ...(viajeRastreado ? { viajeId: viajeRastreado } : {}),
     }),
-  });
+  }).finally(() => clearTimeout(reloj));
   if (r.ok || r.status === 409 || r.status === 422) {
     cola.confirmar(lote.length);
     guardarCola();

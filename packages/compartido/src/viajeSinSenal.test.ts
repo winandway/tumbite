@@ -11,6 +11,7 @@ import {
   sha256Texto,
   textoPasoGuardado,
   viajeConPasosGuardados,
+  esPasoGuardable,
 } from './viajeSinSenal';
 
 /**
@@ -121,6 +122,45 @@ describe('C-VIAJE-SIN-SENAL: el envío cuando vuelve la señal', () => {
     expect([0, 401, 408, 500, 503].every((estado) => seReintenta({ estado }))).toBe(true);
     expect([400, 404, 409, 429].some((estado) => seReintenta({ estado }))).toBe(false);
     expect(seReintenta(new TypeError('Network request failed'))).toBe(true);
+  });
+});
+
+describe('C-PASO-GUARDADO-ANTES: los pasos de una parada también se guardan', () => {
+  const viaje = {
+    id: 'v1',
+    estado: 'en_curso',
+    paradas: [
+      { orden: 1, estado: 'pendiente', llegoEn: null },
+      { orden: 2, estado: 'pendiente', llegoEn: null },
+    ],
+  };
+  const guardado = (p: string) =>
+    ({
+      operacionId: 'v1',
+      paso: p,
+      cuerpo: {},
+      clave: p,
+      hechoEn: 0,
+      lectura: null,
+    }) as PasoGuardado;
+
+  it('llegar, seguir y saltar se guardan; cualquier otra ruta no', () => {
+    for (const p of ['llegue', 'seguir', 'saltar'])
+      expect(esPasoGuardable(`paradas/1/${p}`)).toBe(true);
+    for (const p of ['paradas/x/llegue', 'paradas/1/borrar', 'calificar', 'paradas/1/llegue/2'])
+      expect(esPasoGuardable(p)).toBe(false);
+  });
+
+  it('la pantalla avanza de parada en parada sin señal, con la hora en que deslizó', () => {
+    const v = viajeConPasosGuardados(viaje, [guardado('paradas/1/llegue')]);
+    expect(v.paradas[0]).toEqual({ orden: 1, estado: 'en_parada', llegoEn: '1970-01-01 00:00:00' });
+    const w = viajeConPasosGuardados(
+      viaje,
+      ['paradas/1/llegue', 'paradas/1/seguir', 'paradas/2/saltar'].map(guardado),
+    );
+    expect(w.paradas.map((q) => [q.orden, q.estado])).toEqual([[1, 'visitada']]);
+    // Lo que ya no corresponde se ignora: el mismo viaje.
+    expect(viajeConPasosGuardados(viaje, [guardado('paradas/1/seguir')])).toBe(viaje);
   });
 });
 

@@ -79,7 +79,7 @@ async function cargar(): Promise<PasoGuardado[]> {
   let fila: unknown = [];
   try {
     const crudo = await conTope(
-      () => almacenTelefono.leer(LLAVE_FILA),
+      async () => almacenTelefono.leer(LLAVE_FILA),
       TOPE_GUARDAR_MS,
       'la lectura de la fila',
     );
@@ -132,6 +132,12 @@ export const guardarPaso = (p: PasoGuardado) =>
 export const quitarPaso = (clave: string) =>
   cambiar((fila) => fila.filter((q) => q.clave !== clave));
 
+/** Le pone al paso guardado su lectura del GPS, si todavía está en la fila. */
+export const completarLectura = (clave: string, lectura: LecturaPaso, soloSiFalta = false) =>
+  cambiar((fila) =>
+    fila.map((q) => (q.clave === clave && !(soloSiFalta && q.lectura) ? { ...q, lectura } : q)),
+  );
+
 /**
  * Pasos que van en camino al servidor ahora mismo (clave → hasta cuándo se le espera): la fila no los
  * manda a la vez. Vive solo en memoria: si la app se cierra a la fuerza, el paso guardado sale al abrir.
@@ -144,21 +150,27 @@ export type FinPaso<R> = { tipo: 'respuesta'; r: R } | { tipo: 'error'; x: unkno
 /**
  * C-PASO-GUARDADO-ANTES: el paso se guarda en el teléfono, con su hora y su clave, ANTES de salir a la
  * red, y se borra cuando el servidor contesta. Si no hay respuesta en 8 segundos devuelve «demorado»:
- * la pantalla sigue y `sigue` avisa cuando el servidor conteste.
+ * la pantalla sigue y `sigue` avisa cuando el servidor conteste. «enFila»: hay un paso anterior del
+ * mismo viaje sin mandar; este sale detrás, en su orden, y no se adelanta.
  */
 export async function pasoConRespaldo<R>(
   p: PasoGuardado,
   mandar: () => Promise<R>,
-): Promise<FinPaso<R> | { tipo: 'demorado'; sigue: Promise<FinPaso<R>> }> {
+): Promise<FinPaso<R> | { tipo: 'demorado'; sigue: Promise<FinPaso<R>> } | { tipo: 'enFila' }> {
   let reloj: ReturnType<typeof setTimeout> | undefined;
   const demora = new Promise<'demorado'>((ok) => {
     reloj = setTimeout(() => ok('demorado'), ESPERA_PASO_MS);
   });
   enCamino.set(p.clave, Date.now() + TOPE_EN_CAMINO_MS);
-  const avisar = (x: unknown) => console.warn('sin señal: el paso no se pudo copiar', x);
-  const mandado = async (): Promise<FinPaso<R>> => {
+  const avisar = (x: unknown) => {
+    console.warn('sin señal: el paso no se pudo copiar', x);
+    return null;
+  };
+  const mandado = async (): Promise<FinPaso<R> | { tipo: 'enFila' }> => {
     try {
-      await guardarPaso(p).catch(avisar);
+      const fila = await guardarPaso(p).catch(avisar);
+      if (fila?.some((q) => q.operacionId === p.operacionId && q.clave !== p.clave))
+        return { tipo: 'enFila' };
       const r = await mandar();
       await quitarPaso(p.clave).catch(avisar);
       return { tipo: 'respuesta', r };
@@ -169,7 +181,7 @@ export async function pasoConRespaldo<R>(
       enCamino.delete(p.clave);
     }
   };
-  const sigue = mandado();
+  const sigue = mandado() as Promise<FinPaso<R>>;
   const gano = await Promise.race([sigue, demora]);
   clearTimeout(reloj);
   return gano === 'demorado' ? { tipo: 'demorado', sigue } : gano;
@@ -317,7 +329,9 @@ export function useFilaSinSenal(api: ApiPasos, alEnviar: () => void) {
     avisar.current = alEnviar;
   }, [alEnviar]);
   useEffect(() => {
-    void leerFila().then(setFila);
+    void leerFila()
+      .then(setFila)
+      .catch((x: unknown) => console.warn('sin señal: la fila no se pudo leer al abrir', x));
   }, []);
   const sincronizar = useCallback(async () => {
     const r = await sincronizarFila(api).catch((x: unknown) => {

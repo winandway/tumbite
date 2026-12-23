@@ -1,0 +1,26 @@
+## C-PASO-GUARDADO-ANTES · el paso del viaje se guarda en el teléfono antes de salir a la red y el deslizador nunca pasa de 8 segundos «ocupado» (23 dic 2026, Gerencia, T6) — todos los países · Driver y servidor
+
+- **Qué se rompió:**
+  - Con el viaje activo y la señal cortada, «Desliza al llegar» quedaba «ocupado» más de cinco minutos, también después de volver la red. No había aviso.
+  - El servidor no recibía la llegada y, al cerrar la app a la fuerza, se perdía.
+- **Causa real:**
+  - El paso solo se guardaba DESPUÉS de fallar la red, y antes había que esperar al GPS, al envío de la ubicación y al del paso (hasta 78 s).
+  - El guardado hacía turno detrás del envío de la fila. Ese envío sube primero los puntos del GPS con un `fetch` sin tope (`mandarLote`): colgado, todo lo de atrás esperaba para siempre.
+  - La pregunta del sistema («¿ya va contigo?») sin contestar también dejaba el deslizador ocupado.
+  - Los pasos de las paradas no se guardaban nunca.
+- **Qué se hizo:**
+  - `pasoConRespaldo` (`viajes/pasosSinSenal.ts`): guarda el paso con su hora y su clave, después sale a la red y lo borra cuando el servidor contesta. Sin respuesta en 8 s la pantalla sigue con «guardamos tu…» y el envío continúa detrás.
+  - Guardar ya no hace turno con la red. La fila vive en memoria y se copia al teléfono en cada cambio; un envío viejo que contesta tarde se lleva solo lo suyo.
+  - Cada eslabón tiene su tope: almacén, puntos del GPS, foto y envío del paso.
+  - Un paso en camino no sale a la vez por la fila (hasta 90 s). Si hay un paso anterior del mismo viaje sin mandar, el nuevo sale detrás, en orden.
+  - La lectura guardada es la de ESTE paso o la última del teléfono (un minuto como mucho), nunca la del paso anterior.
+  - Las paradas (llegar, seguir, saltar) también se guardan. El servidor valida la llegada con la lectura de ese momento, con el mismo radio, y usa su hora. Sin una lectura que sirva la acepta y deja la alerta para el equipo.
+- **Cómo comprobar (vistas en ROJO antes del arreglo):**
+  - `apps/repartidor/src/viajes/pasoGuardadoAntes.test.ts`: una promesa que nunca responde en cada eslabón.
+  - `apps/repartidor/src/viajes/llegadaNoQuedaOcupada.test.ts`: la pantalla del viaje montada.
+  - `apps/servidor/src/rutas/viajeSinSenal.test.ts -t C-PASO-GUARDADO-ANTES`: el mismo paso con la misma clave no se aplica dos veces; la espera corre desde que deslizó (la de la parada, vista en ROJO; las demás ya se cumplían).
+- **Qué NO tocar:**
+  - No volver a guardar solo cuando falla la red, ni poner el guardado detrás del envío.
+  - Ningún `fetch` ni lectura de esta cadena sin tope.
+  - No mandar un paso nuevo por delante de uno guardado del mismo viaje.
+- **Límite conocido:** el servidor reconoce la hora guardada desde 60 s de demora (`DEMORA_SIN_SENAL_S`, regla contra el fraude). Un paso que llega antes toma la hora de llegada: como mucho 59 s menos de espera.

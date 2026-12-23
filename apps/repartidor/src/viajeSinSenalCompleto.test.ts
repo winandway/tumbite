@@ -35,9 +35,15 @@ describe('C-VIAJE-SIN-SENAL-COMPLETO · Driver sin internet', () => {
   it('los puntos guardados salen ANTES que los pasos guardados', () => {
     expect(leer('ubicacionFondo.ts')).toContain('fijarAntesDeLosPasos(vaciarColaGps);');
     const fila = leer('viajes/pasosSinSenal.ts');
-    const antes = fila.indexOf('await antesDeLosPasos?.()');
+    const antes = fila.indexOf('await conTope(antes, TOPE_ANTES_DE_LOS_PASOS_MS');
     expect(antes).toBeGreaterThan(-1);
     expect(antes).toBeLessThan(fila.indexOf('await enviarPasosGuardados(fila'));
+  });
+
+  it('C-PASO-GUARDADO-ANTES: la subida de los puntos tiene tope (colgada, frenaba la fila de pasos)', () => {
+    const lote = leer('ubicacionFondo.ts').split('async function mandarLote')[1]?.slice(0, 700);
+    expect(lote).toContain('setTimeout(() => corte.abort(), TOPE_LOTE_MS)');
+    expect(lote).toContain('signal: corte.signal');
   });
 
   it('la pantalla del viaje muestra «Sin conexión» mientras no hay red', () => {

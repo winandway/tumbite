@@ -32,13 +32,24 @@ import {
   metrosDeLectura,
   radioConPrecision,
   textoPasoGuardado,
+  pasoDeParada,
+  seReintenta,
+  llego as estaEn,
   METROS_LLEGUE_LEJOS,
   metrosEntre,
   textoDistanciaLlegada,
   textoLocal,
   usaMillas,
 } from '@tumbite/compartido';
-import { guardarPaso } from './pasosSinSenal';
+import {
+  type FinPaso,
+  completarLectura,
+  guardarPaso,
+  leerFila,
+  pasoConRespaldo,
+  quitarPaso,
+} from './pasosSinSenal';
+import { lecturaAlInstante } from './lecturaAlInstante';
 import { useSinRed } from '../estadoRed';
 import { TEXTOS_FUNDADOR } from '../fundador/textos';
 import * as ImagePicker from 'expo-image-picker';
@@ -636,6 +647,15 @@ export function ViajeActivo({
   const repetirPaso = useRef<((nombrePaso: string, cuerpo?: unknown) => Promise<void>) | null>(
     null,
   );
+  /** El último paso deslizado y el cierre a la vista: una respuesta tardía no pisa lo que vino después. */
+  const ultimoPaso = useRef('');
+  const cierreAhora = useRef(cierre);
+  useEffect(() => {
+    cierreAhora.current = cierre;
+    return () => {
+      cierreAhora.current = null;
+    };
+  }, [cierre]);
   const paso = useCallback(
     async (nombrePaso: string, cuerpo: unknown = {}, final?: 'terminado' | 'no_show') => {
       setEnviando(true);
@@ -644,85 +664,111 @@ export function ViajeActivo({
       // C-VIAJE-SIN-SENAL: la hora de ESTE momento, por si no hay conexión.
       const hechoEn = ahoraMs();
       const llave = clave();
+      ultimoPaso.current = llave;
       // C-CIERRE-VIAJE-QUEDA: el cierre se guarda en el inicio ANTES de mandar el paso final; si el
       // sondeo deja de ver el viaje antes de la respuesta, el inicio no lo suelta.
       const enCierre = final ? empezarCierre<ViajeConductor, RespuestaCierre>(viaje, final) : null;
       if (enCierre) alCierre(enCierre);
-      try {
-        const r = await api.pedir<RespuestaCierre>(
+      const datos = (cuerpo ?? {}) as Record<string, unknown>;
+      const mandar = () =>
+        api.pedir<RespuestaCierre>(
           'POST',
           `/datos/conductor/operaciones/${viaje.id}/${nombrePaso}`,
           cuerpo,
           { cabeceras: { 'idempotency-key': llave } },
         );
-        // C-CUPON-DIVOOX: lo que cobra en mano ya descuenta el regalo que paga Divoox.
-        if (enCierre) alCierre(cierreConRespuesta(enCierre, r ?? {}));
-        else alCambiar();
-        avisarVozDelPaso(nombrePaso, final, viaje, idioma);
-      } catch (x) {
-        // C-VIAJE-SIN-SENAL: sin conexión el paso no se pierde ni se le devuelve al conductor: se
-        // guarda en el teléfono con su lectura y la pantalla sigue. Sale solo al volver la señal.
-        if (sinSenal && esPasoGuardable(nombrePaso) && x instanceof ErrorApi && x.sinConexion) {
-          const datos = (cuerpo ?? {}) as Record<string, unknown>;
-          // La lectura es la que se tomó para ESTE paso, justo antes de intentar mandarlo.
-          const lectura = await sinSenal.tomarLectura().catch(() => null);
-          const frenar = (mensaje: string) => {
-            if (final) alCierre(null);
-            setError(mensaje);
-          };
-          // El código se comprueba aquí mismo con su huella (el servidor lo vuelve a comparar).
-          const escrito =
-            nombrePaso === 'iniciar' && typeof datos.pin === 'string'
-              ? { codigo: datos.pin, huella: viaje.codigo_huella, uso: 'recogida' as const }
-              : nombrePaso === 'terminar' && typeof datos.pinEntrega === 'string'
-                ? {
-                    codigo: datos.pinEntrega,
-                    huella: viaje.entrega_huella,
-                    uso: 'entrega' as const,
-                  }
-                : null;
-          if (escrito) {
-            if (intentosSinSenal >= INTENTOS_CODIGO_SIN_SENAL) return frenar(ts.codigoTope);
-            if (codigoCoincide(escrito.huella, viaje.id, escrito.codigo, escrito.uso) === false) {
-              setIntentosSinSenal((n) => n + 1);
-              return frenar(escrito.uso === 'entrega' ? ts.codigoEntregaMal : ts.codigoMal);
-            }
+      const lecturaAntes = sinSenal ? await sinSenal.tomarLectura().catch(() => null) : null;
+      // La lectura es la que se tomó para ESTE paso. Si el GPS todavía no contestó, la última que tiene
+      // el teléfono; nunca la del paso anterior, que era en otro sitio.
+      const lecturaDeEstePaso = async () => {
+        const l = (await sinSenal?.tomarLectura().catch(() => null)) ?? null;
+        return l && l !== lecturaAntes ? l : lecturaAlInstante();
+      };
+
+      // C-VIAJE-SIN-SENAL: sin conexión (o sin respuesta a tiempo) el paso no se pierde ni se le
+      // devuelve al conductor: queda guardado con su lectura y la pantalla sigue. Sale solo.
+      const guardarYSeguir = async () => {
+        if (!sinSenal || !esPasoGuardable(nombrePaso)) return;
+        const lectura = await lecturaDeEstePaso();
+        const soltar = () =>
+          quitarPaso(llave).catch((x: unknown) =>
+            console.warn('sin señal: el paso frenado sigue en la fila', x),
+          );
+        const frenar = async (mensaje: string) => {
+          await soltar();
+          if (final) alCierre(null);
+          setError(mensaje);
+        };
+        // El código se comprueba aquí mismo con su huella (el servidor lo vuelve a comparar).
+        const escrito =
+          nombrePaso === 'iniciar' && typeof datos.pin === 'string'
+            ? { codigo: datos.pin, huella: viaje.codigo_huella, uso: 'recogida' as const }
+            : nombrePaso === 'terminar' && typeof datos.pinEntrega === 'string'
+              ? {
+                  codigo: datos.pinEntrega,
+                  huella: viaje.entrega_huella,
+                  uso: 'entrega' as const,
+                }
+              : null;
+        if (escrito) {
+          if (intentosSinSenal >= INTENTOS_CODIGO_SIN_SENAL) return frenar(ts.codigoTope);
+          if (codigoCoincide(escrito.huella, viaje.id, escrito.codigo, escrito.uso) === false) {
+            setIntentosSinSenal((n) => n + 1);
+            return frenar(escrito.uso === 'entrega' ? ts.codigoEntregaMal : ts.codigoMal);
           }
-          // C-ENVIOS: la foto del paquete se toma igual (la cámara no necesita señal).
-          if (nombrePaso === 'iniciar' && esEnvio && !viaje.paquete_foto && !fotoLocal)
-            return frenar(ts.fotoAntes);
-          // C-VIAJE-DESTINO-TOLERANTE: lejos del destino, la misma pregunta de siempre, aquí.
-          if (nombrePaso === 'terminar' && datos.fueraDestino === 'preguntar') {
-            const metros = metrosDeLectura(lectura, {
-              lat: viaje.destino_lat,
-              lng: viaje.destino_lng,
-            });
-            if (
-              metros != null &&
-              metros > radioConPrecision(RADIO_DESTINO_VIAJE_M, lectura?.precisionM)
-            ) {
-              if (final) alCierre(null);
-              setPreguntaBajoAntes(true);
-              return;
-            }
-          }
-          const fila = await guardarPaso({
-            operacionId: viaje.id,
-            paso: nombrePaso,
-            cuerpo: datos,
-            clave: llave,
-            hechoEn,
-            lectura,
-            ...(nombrePaso === 'iniciar' && fotoLocal ? { fotoUri: fotoLocal } : {}),
-          });
-          sinSenal.alGuardar(fila);
-          avisarVozDelPaso(nombrePaso, final, viaje, idioma);
-          setAvisoGuardado(textoPasoGuardado(nombrePaso, idioma === 'en' ? 'en' : 'es'));
-          // El cierre se pinta con lo que la app ya sabe; el monto final llega con la señal.
-          if (enCierre) alCierre(cierreConRespuesta(enCierre, { sinSenal: true }));
-          return;
         }
-        // El paso no se hizo: el cierre se suelta y vuelve el viaje en curso (o el inicio).
+        // C-ENVIOS: la foto del paquete se toma igual (la cámara no necesita señal).
+        if (nombrePaso === 'iniciar' && esEnvio && !viaje.paquete_foto && !fotoLocal)
+          return frenar(ts.fotoAntes);
+        // C-VIAJE-PARADAS: lejos de la parada, lo mismo que diría el servidor.
+        const enLaParada = pasoDeParada(nombrePaso);
+        if (enLaParada?.accion === 'llegue' && lectura) {
+          const punto = viaje.paradas?.find((q) => q.orden === enLaParada.orden) ?? null;
+          if (!estaEn(lectura, punto)) return frenar(ts.paradaLejos);
+        }
+        // C-VIAJE-DESTINO-TOLERANTE: lejos del destino, la misma pregunta de siempre, aquí.
+        if (nombrePaso === 'terminar' && datos.fueraDestino === 'preguntar') {
+          const metros = metrosDeLectura(lectura, {
+            lat: viaje.destino_lat,
+            lng: viaje.destino_lng,
+          });
+          if (
+            metros != null &&
+            metros > radioConPrecision(RADIO_DESTINO_VIAJE_M, lectura?.precisionM)
+          ) {
+            await soltar();
+            if (final) alCierre(null);
+            setPreguntaBajoAntes(true);
+            return;
+          }
+        }
+        const fila = await guardarPaso({
+          operacionId: viaje.id,
+          paso: nombrePaso,
+          cuerpo: datos,
+          clave: llave,
+          hechoEn,
+          lectura,
+          ...(nombrePaso === 'iniciar' && fotoLocal ? { fotoUri: fotoLocal } : {}),
+        });
+        sinSenal.alGuardar(fila);
+        avisarVozDelPaso(nombrePaso, final, viaje, idioma);
+        setAvisoGuardado(textoPasoGuardado(nombrePaso, idioma === 'en' ? 'en' : 'es'));
+        // El cierre se pinta con lo que la app ya sabe; el monto final llega con la señal.
+        if (enCierre) alCierre(cierreConRespuesta(enCierre, { sinSenal: true }));
+      };
+
+      const seguirSinRespuesta = () =>
+        guardarYSeguir().catch((y: unknown) => {
+          // El teléfono no dejó guardar: se dice y el deslizador queda listo para repetir.
+          console.warn('sin señal: el paso no se pudo guardar', y);
+          if (final) alCierre(null);
+          setError(ts.sinSenalAhora);
+        });
+
+      /** El servidor contestó que no: el paso no se hizo. */
+      const rechazado = (x: unknown) => {
+        // El cierre se suelta y vuelve el viaje en curso (o el inicio).
         if (final) alCierre(null);
         if (x instanceof ErrorApi && x.campo === 'confirmar_fuera_destino') {
           setPreguntaBajoAntes(true);
@@ -739,17 +785,83 @@ export function ViajeActivo({
           !(cuerpo as { conPasajero?: boolean } | null)?.conPasajero
         ) {
           const q = t.confirmarLejos;
-          if (await confirmarConSistema(q.pregunta, q.si, q.no)) {
-            setEnviando(false);
-            await repetirPaso.current?.('iniciar', { ...(cuerpo as object), conPasajero: true });
-            return;
-          }
+          // La pregunta no deja el deslizador «ocupado»: si nadie la contesta, se puede volver a deslizar.
+          void confirmarConSistema(q.pregunta, q.si, q.no).then((si) => {
+            if (si)
+              return repetirPaso.current?.('iniciar', { ...(cuerpo as object), conPasajero: true });
+            setError(mensajeDe(x));
+            alCambiar();
+          });
+          return;
         }
         // C-VIAJE-MAPA-COMPLETO: y se abre la pantalla del código.
         if (x instanceof ErrorApi && x.datos?.codigo === 'PIN_PARA_INICIAR') setCodigoAbierto(true);
         setError(mensajeDe(x));
         // C-CODIGO-A-LA-VISTA: tras un código equivocado se relee el viaje (los intentos que quedan).
         if (!final) alCambiar();
+      };
+
+      /** C-PASO-GUARDADO-ANTES: la pantalla ya siguió y el envío directo contestó después. */
+      const contestoDespues = async (fin: FinPaso<RespuestaCierre>) => {
+        if (fin.tipo === 'error' && seReintenta(fin.x)) {
+          // Sigue en la fila y sale sola; si el GPS contestó mientras tanto, con su lectura.
+          const l = (await sinSenal?.tomarLectura().catch(() => null)) ?? null;
+          if (l && l !== lecturaAntes && ultimoPaso.current === llave)
+            await completarLectura(llave, l);
+          return;
+        }
+        sinSenal?.alGuardar(await leerFila());
+        if (ultimoPaso.current === llave) {
+          setAvisoGuardado('');
+          if (fin.tipo === 'error') rechazado(fin.x);
+          else if (enCierre && cierreAhora.current)
+            alCierre({
+              ...cierreConRespuesta(enCierre, fin.r ?? {}),
+              estrellas: cierreAhora.current.estrellas,
+            });
+        }
+        if (!enCierre || fin.tipo === 'error') alCambiar();
+      };
+
+      try {
+        let r: RespuestaCierre;
+        if (sinSenal && esPasoGuardable(nombrePaso)) {
+          // C-PASO-GUARDADO-ANTES (23 dic 2026, T6): guardado en el teléfono antes de salir a la red.
+          const salida = pasoConRespaldo<RespuestaCierre>(
+            {
+              operacionId: viaje.id,
+              paso: nombrePaso,
+              cuerpo: datos,
+              clave: llave,
+              hechoEn,
+              lectura: null,
+              ...(nombrePaso === 'iniciar' && fotoLocal ? { fotoUri: fotoLocal } : {}),
+            },
+            mandar,
+          );
+          void lecturaAlInstante()
+            .then((l) => (l ? completarLectura(llave, l, true) : undefined))
+            .catch((x: unknown) => console.warn('sin señal: la lectura no se pudo guardar', x));
+          const fin = await salida;
+          if (fin.tipo === 'demorado' || fin.tipo === 'enFila') {
+            await seguirSinRespuesta();
+            if (fin.tipo === 'demorado')
+              void fin.sigue
+                .then(contestoDespues)
+                .catch((x: unknown) => console.warn('sin señal: la respuesta tardía falló', x));
+            return;
+          }
+          if (fin.tipo === 'error') throw fin.x;
+          r = fin.r;
+        } else r = await mandar();
+        // C-CUPON-DIVOOX: lo que cobra en mano ya descuenta el regalo que paga Divoox.
+        if (enCierre) alCierre(cierreConRespuesta(enCierre, r ?? {}));
+        else alCambiar();
+        avisarVozDelPaso(nombrePaso, final, viaje, idioma);
+      } catch (x) {
+        if (sinSenal && esPasoGuardable(nombrePaso) && x instanceof ErrorApi && x.sinConexion)
+          await seguirSinRespuesta();
+        else rechazado(x);
       } finally {
         setEnviando(false);
       }

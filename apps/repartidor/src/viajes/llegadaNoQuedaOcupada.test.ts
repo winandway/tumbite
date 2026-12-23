@@ -1,0 +1,233 @@
+// @vitest-environment jsdom
+import { act, cleanup, render } from '@testing-library/react';
+import { Fragment, type ReactNode, createElement, isValidElement } from 'react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+
+/**
+ * C-PASO-GUARDADO-ANTES (T6, 23 dic 2026) — todos los países. La pantalla del viaje de verdad: con la
+ * señal cortada, «Desliza al llegar» no puede quedar «ocupado». El envío es una promesa que nunca
+ * responde. Vista en ROJO con la pantalla de antes: el deslizador no se soltaba nunca.
+ */
+const h = vi.hoisted(() => {
+  const disco = new Map<string, string>();
+  const deslizadores = new Map<string, { ocupado?: boolean; alConfirmar: () => unknown }>();
+  return { disco, deslizadores };
+});
+
+/** Una pieza de mentira que pinta sus hijos y todo lo que le llega como pantalla. */
+const pieza = (p: Record<string, unknown>) =>
+  createElement(
+    Fragment,
+    null,
+    ...Object.values(p)
+      .flatMap((v) => (Array.isArray(v) ? v : [v]))
+      .filter((v): v is ReactNode => isValidElement(v) || typeof v === 'string'),
+  );
+const nada = () => null;
+
+vi.mock('react-native', () => ({
+  AppState: { addEventListener: () => ({ remove: () => undefined }), currentState: 'active' },
+  Image: nada,
+  Linking: {},
+  Pressable: pieza,
+  View: pieza,
+}));
+vi.mock('expo-location', () => ({ getLastKnownPositionAsync: () => new Promise(() => undefined) }));
+vi.mock('expo-image-picker', () => ({}));
+vi.mock('expo-image-manipulator', () => ({ SaveFormat: {}, manipulateAsync: nada }));
+vi.mock('@tumbite/movil', () => ({
+  almacenTelefono: {
+    leer: (k: string) => Promise.resolve(h.disco.get(k) ?? null),
+    guardar: (k: string, v: string) => Promise.resolve(void h.disco.set(k, v)),
+    borrar: (k: string) => Promise.resolve(void h.disco.delete(k)),
+  },
+  Deslizador: (p: { testID: string; ocupado?: boolean; alConfirmar: () => unknown }) => {
+    h.deslizadores.set(p.testID, p);
+    return null;
+  },
+  confirmarConSistema: () => new Promise(() => undefined),
+  Boton: nada,
+  C: {},
+  COLOR: {},
+  DK: {},
+  ChatPedido: nada,
+  MontoEnMano: nada,
+  AnchoDriver: pieza,
+  BarraPasosDriver: nada,
+  BotonDriver: nada,
+  HojaDriver: pieza,
+  Modal: nada,
+  Icono: nada,
+  TarjetaChatViaje: nada,
+  EtiquetaServicioDriver: nada,
+  TituloPasoDriver: nada,
+  achicarFotoEvidencia: nada,
+  fotoConCamara: nada,
+  Text: pieza,
+  AsiSeVeElLugar: nada,
+  PreguntaPanico: nada,
+}));
+vi.mock('@tumbite/movil/src/LlamadaPorApp', () => ({ LlamadaPorApp: nada }));
+vi.mock('@tumbite/movil/src/llamadaApp', () => ({ opcionesDeLlamada: () => [] }));
+vi.mock('../piezas/AccionFija', () => ({
+  AccionFija: pieza,
+  AccionFijaEnLinea: pieza,
+  ZonaAccionFija: pieza,
+  useRegistroAccionFija: () => ({ activa: null, registrar: () => () => undefined }),
+}));
+vi.mock('./CuentaTarifa', () => ({ CuentaTarifa: nada }));
+vi.mock('../comoLlegar', () => ({ comoLlegar: nada }));
+vi.mock('../estadoRed', () => ({ useSinRed: () => false }));
+vi.mock('./AvisoDestinoCambiado', () => ({ AvisoDestinoCambiado: nada }));
+vi.mock('./AvisoRecogidaCambiada', () => ({ AvisoRecogidaCambiada: nada }));
+vi.mock('../piezas/MapaViaje', () => ({ MapaViaje: nada }));
+vi.mock('./PantallaViajeMapa', () => ({
+  BotonHojaViaje: nada,
+  BotonNavegarMapa: nada,
+  BotonRedondoMapa: nada,
+  HUECO_LOGO_MAPA: 0,
+  HojaViaje: pieza,
+  LetreroViaje: nada,
+  PantallaCodigo: nada,
+}));
+vi.mock('../piezas/FotosPuerta', () => ({ TarjetaRecogida: nada }));
+vi.mock('./useRutaMapa', () => ({
+  useRutaMapa: () => ({ linea: null, pasos: [], segundosPorMetro: null }),
+}));
+vi.mock('../voz/BotonVozViaje', () => ({ BotonVozViaje: nada }));
+vi.mock('../voz/vozDelViaje', () => ({ avisarVozDelPaso: nada }));
+
+const LLAVE = 'divoox.driver.pasosSinSenal.v1';
+const PUNTO = { lat: 25.76, lng: -80.19 };
+const viaje = {
+  id: 'op-1',
+  servicio_id: 'moto',
+  estado: 'asignado',
+  origen: 'Entrada',
+  destino: 'Avenida',
+  origen_lat: PUNTO.lat,
+  origen_lng: PUNTO.lng,
+  destino_lat: 25.79,
+  destino_lng: -80.13,
+  llego_en: null,
+  espera_gratis_s: 300,
+  intentos_pin_quedan: 5,
+  pin_requerido: 0,
+  total: 800,
+  moneda: 'USD',
+  metodo_pago: 'efectivo',
+  pasajero: 'Ana',
+  paradas: [],
+};
+const enDisco = () => JSON.parse(h.disco.get(LLAVE) ?? '[]') as Record<string, unknown>[];
+
+async function montar(
+  extra: Record<string, unknown>,
+  pedir: (...a: unknown[]) => Promise<unknown>,
+) {
+  const { ViajeActivo } = await import('./ViajeActivo');
+  const alGuardar = vi.fn();
+  const alCambiar = vi.fn();
+  const alCierre = vi.fn();
+  const r = render(
+    createElement(ViajeActivo as never, {
+      viaje: { ...viaje, ...extra },
+      idioma: 'es',
+      api: { pedir, subirFoto: nada },
+      yo: PUNTO,
+      alCambiar,
+      alCierre,
+      sinSenal: { pendientes: 0, tomarLectura: () => Promise.resolve(null), alGuardar },
+    }),
+  );
+  await act(() => vi.advanceTimersByTimeAsync(0));
+  return { r, alGuardar, alCambiar, alCierre };
+}
+const deslizar = async (id: string) => {
+  await act(async () => {
+    void h.deslizadores.get(id)?.alConfirmar();
+    await vi.advanceTimersByTimeAsync(100);
+  });
+};
+
+describe('C-PASO-GUARDADO-ANTES: el deslizador nunca se queda «ocupado»', () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+    vi.resetModules();
+    h.disco.clear();
+    h.deslizadores.clear();
+  });
+  afterEach(() => {
+    cleanup();
+    vi.useRealTimers();
+  });
+
+  it.each([
+    ['viaje-llegue', {}, 'llegue', 'guardamos tu llegada'],
+    ['viaje-terminar', { estado: 'en_curso' }, 'terminar', 'guardamos el final'],
+    [
+      'viaje-parada-llegue',
+      {
+        estado: 'en_curso',
+        paradas: [{ orden: 1, ...PUNTO, direccion: 'P', estado: 'pendiente', esperaS: null }],
+      },
+      'paradas/1/llegue',
+      'guardamos tu llegada a la parada',
+    ],
+  ])(
+    '%s sin respuesta: guardado al deslizar y suelto a los 8 segundos',
+    async (id, extra, paso, texto) => {
+      const pedir = vi.fn(() => new Promise<never>(() => undefined));
+      const p = await montar(extra, pedir);
+      expect([...h.deslizadores.keys()]).toContain(id);
+      await deslizar(id);
+      expect(h.deslizadores.get(id)?.ocupado).toBe(true);
+      // Ya está en el teléfono, con su clave y su hora: cerrar la app a la fuerza no lo pierde.
+      expect(enDisco()).toMatchObject([{ paso, operacionId: 'op-1' }]);
+      const clave = (
+        pedir.mock.calls.at(0) as unknown as [
+          string,
+          string,
+          unknown,
+          { cabeceras: Record<string, string> },
+        ]
+      )[3].cabeceras['idempotency-key'];
+      expect(enDisco().at(0)?.clave).toBe(clave);
+      await act(() => vi.advanceTimersByTimeAsync(11_000));
+      expect(h.deslizadores.get(id)?.ocupado).toBe(false);
+      expect(p.alGuardar).toHaveBeenCalled();
+      if (paso !== 'terminar') expect(p.r.container.textContent).toContain(texto);
+      else
+        expect(p.alCierre).toHaveBeenLastCalledWith(
+          expect.objectContaining({ respuesta: { sinSenal: true } }),
+        );
+    },
+  );
+
+  it('el servidor contesta tarde: el paso sale de la fila y el viaje se vuelve a leer', async () => {
+    let contestar: (v: unknown) => void = () => undefined;
+    const p = await montar({}, () => new Promise((ok) => (contestar = ok)));
+    await deslizar('viaje-llegue');
+    await act(() => vi.advanceTimersByTimeAsync(11_000));
+    expect(enDisco()).toHaveLength(1);
+    await act(async () => {
+      contestar({ ok: true });
+      await vi.advanceTimersByTimeAsync(10);
+    });
+    expect(enDisco()).toEqual([]);
+    expect(p.alGuardar).toHaveBeenLastCalledWith([]);
+    expect(p.alCambiar).toHaveBeenCalled();
+  });
+
+  it('una pregunta del sistema sin contestar no deja el deslizador ocupado', async () => {
+    const { ErrorApi } = await import('@tumbite/compartido');
+    const lejos = new ErrorApi('¿Ya tienes al pasajero?', 409, undefined, {
+      codigo: 'CONFIRMAR_LEJOS',
+    } as never);
+    await montar({ estado: 'conductor_llego' }, () => Promise.reject(lejos));
+    const id = [...h.deslizadores.keys()].find((k) => /iniciar|empezar/.test(k)) ?? '';
+    expect(id, [...h.deslizadores.keys()].join()).not.toBe('');
+    await deslizar(id);
+    expect(h.deslizadores.get(id)?.ocupado).toBe(false);
+  });
+});

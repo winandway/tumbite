@@ -22,6 +22,8 @@ import {
 } from '@tumbite/compartido';
 import type { Env } from '../env';
 import { nuevoId } from '../cripto';
+import { alerta } from '../regalosDivoox';
+import { leerPasoSinSenal } from '../viajeSinSenal';
 import { reajustarReservaViaje, servicioFinancieroViaje } from '../finanzas/conductor';
 import { SQL_QUIEN_PAGA, SQL_TARIFA_SERVICIO, tarifaServicioViaje } from '../finanzas/quienPaga';
 import { notificar } from '../notificaciones';
@@ -528,6 +530,10 @@ function ordenDe(texto: string): number {
 /**
  * «Llegué a la parada», «Seguir» y «Saltar parada». Cada paso es repetible: si ya se hizo, responde
  * igual (doble toque, respuesta perdida).
+ *
+ * C-PASO-GUARDADO-ANTES (23 dic 2026): el paso guardado sin conexión se valida con la lectura del GPS
+ * de ESE momento y vale su hora (de ahí sale la espera de la parada), como los demás pasos del viaje.
+ * Sin una lectura que sirva se acepta y queda la alerta para la revisión del equipo.
  */
 paradasViaje.post(
   '/conductor/operaciones/:id/paradas/:orden/:paso{llegue|seguir|saltar}',
@@ -542,6 +548,9 @@ paradasViaje.post(
     const paradas = await paradasDe(db, v.id);
     const parada = paradas.find((p) => p.orden === orden);
     const responder = async () => c.json({ ok: true, paradas: await paradasDe(db, v.id) });
+    const sinSenal = leerPasoSinSenal(await c.req.json().catch(() => ({})));
+    /** Cuándo deslizó, contado hacia atrás desde ahora. */
+    const hace = `-${sinSenal?.demoraS ?? 0} seconds`;
     if (paso === 'llegue') {
       if (parada?.estado === 'en_parada' || parada?.estado === 'visitada') return responder();
       const siguiente = paradas.find((p) => p.estado === 'pendiente');
@@ -551,13 +560,16 @@ paradasViaje.post(
           undefined,
           409,
         );
-      const yo = await db
-        .prepare(
-          "SELECT lat, lng FROM repartidores WHERE usuario_id = ? AND lat IS NOT NULL AND ubicacion_en > datetime('now', ?)",
-        )
-        .bind(u.id, `-${MINUTOS_UBICACION_PARADA} minutes`)
-        .first<{ lat: number; lng: number }>();
-      if (!llego(yo ?? null, { lat: parada.lat, lng: parada.lng }, RADIO_LLEGADA_M))
+      const yo = sinSenal
+        ? sinSenal.lectura
+        : await db
+            .prepare(
+              "SELECT lat, lng FROM repartidores WHERE usuario_id = ? AND lat IS NOT NULL AND ubicacion_en > datetime('now', ?)",
+            )
+            .bind(u.id, `-${MINUTOS_UBICACION_PARADA} minutes`)
+            .first<{ lat: number; lng: number }>();
+      const sinLectura = Boolean(sinSenal && !sinSenal.lectura);
+      if (!sinLectura && !llego(yo ?? null, { lat: parada.lat, lng: parada.lng }, RADIO_LLEGADA_M))
         throw new ErrorDatos(
           'Todavía no estás en la parada. Acércate y vuelve a intentarlo.',
           undefined,
@@ -565,10 +577,21 @@ paradasViaje.post(
         );
       await db
         .prepare(
-          "UPDATE paradas_viaje SET estado = 'en_parada', llego_en = datetime('now') WHERE operacion_id = ? AND orden = ? AND estado = 'pendiente'",
+          // Nunca antes del paso anterior: el inicio del viaje o la salida de la parada de antes.
+          `UPDATE paradas_viaje SET estado = 'en_parada', llego_en = MAX(datetime('now', ?3),
+              COALESCE((SELECT iniciado_en FROM viajes WHERE operacion_id = ?1), datetime('now', ?3)),
+              COALESCE((SELECT MAX(a.salio_en) FROM paradas_viaje a WHERE a.operacion_id = ?1), datetime('now', ?3)))
+            WHERE operacion_id = ?1 AND orden = ?2 AND estado = 'pendiente'`,
         )
-        .bind(v.id, orden)
+        .bind(v.id, orden, hace)
         .run();
+      if (sinSenal)
+        await alerta(db, {
+          tipo: 'paso_sin_senal',
+          operacionId: v.id,
+          conductorId: u.id,
+          detalle: `Llegada a la parada ${orden} guardada sin conexión${sinLectura ? ', sin una lectura del GPS que la pruebe' : ''}; llegó ${Math.max(1, Math.round(sinSenal.demoraS / 60))} min después.`,
+        }).catch((e: unknown) => console.error('viajes: parada sin conexión', v.id, e));
       return responder();
     }
     if (paso === 'seguir') {
@@ -577,9 +600,9 @@ paradasViaje.post(
         throw new ErrorDatos('Primero marca que llegaste a la parada.', undefined, 409);
       await db
         .prepare(
-          "UPDATE paradas_viaje SET estado = 'visitada', salio_en = datetime('now') WHERE operacion_id = ? AND orden = ? AND estado = 'en_parada'",
+          "UPDATE paradas_viaje SET estado = 'visitada', salio_en = MAX(datetime('now', ?3), COALESCE(llego_en, datetime('now', ?3))) WHERE operacion_id = ?1 AND orden = ?2 AND estado = 'en_parada'",
         )
-        .bind(v.id, orden)
+        .bind(v.id, orden, hace)
         .run();
       return responder();
     }
