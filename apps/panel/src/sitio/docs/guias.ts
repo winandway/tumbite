@@ -5808,6 +5808,7 @@ const es: SeccionDocs[] = [
           'Tu saldo para vender va aparte, en dólares: «Saldo para vender (USD)» en tu Inicio. Divoox te lo carga antes y cada venta lo baja: si vendes 10 dólares, cobras 10 a la tasa del día y te salen 10 dólares de tu saldo. Si no te alcanza para una venta, la pantalla te lo dice.',
           'Toca «Marcar como pagado». Al conductor le llega el aviso «Tu retiro fue pagado» y ve tu captura en su historial.',
           'Un retiro se paga una sola vez. Si tocas dos veces, la app te avisa que ya se pagó para que no transfieras otra vez.',
+          'Cada referencia vale para un solo retiro. Si escribes una que ya usaste en otro retiro, el retiro no se marca pagado y la pantalla te lo dice: revisa el número en el comprobante de este pago. Si de verdad es el número correcto (dos bancos a veces repiten un número corto), toca «El número es correcto»: el retiro queda pagado y el equipo de Divoox lo revisa antes de contarlo como válido.',
           'Tienes un plazo de 24 a 72 horas para pagar. Los retiros que pasan de 72 horas los revisa el equipo de Divoox. Si los datos del conductor están mal, escríbenos por Ayuda antes de transferir.',
         ],
         capturas: [
@@ -12844,6 +12845,7 @@ const en: SeccionDocs[] = [
           'At the top of the tab you see “Divoox money on hand”: what Divoox sent you to pay payouts, minus the payouts you paid here with their screenshot. Only what is in the system counts: a payment you make outside the panel isn’t deducted. If the amount on your screenshot doesn’t match what had to be sent, the payout is marked paid but stays under review until Divoox checks your screenshot.',
           'Tap “Mark as paid.” The driver gets the notification “Your withdrawal was paid” and sees your screenshot in their history.',
           'A payout is paid only once. If you tap twice, the app tells you it’s already paid so you don’t send the money again.',
+          'Each reference counts for one payout only. If you enter one you already used on another payout, it isn’t marked as paid and the screen tells you: check the number on the receipt for this payment. If it really is the right number (two banks sometimes repeat a short number), tap “The number is correct”: the payout is marked as paid and the Divoox team reviews it before it counts as valid.',
           'You have 24 to 72 hours to pay. Payouts older than 72 hours are reviewed by the Divoox team. If a driver’s details are wrong, write to us through Help before sending the transfer.',
         ],
         capturas: [

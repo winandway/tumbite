@@ -163,4 +163,82 @@ describe('C-RETIRO-PAGO-MOVIL en el panel del Gerente', () => {
     const pago = pedidos.find((p) => p.ruta === '/datos/agent/withdrawals/r1/pay');
     expect(pago?.cuerpo).toMatchObject({ captura: 'foto:retiro-pm/r1/abc', montoCaptura: 730_050 });
   });
+
+  it('C-REFERENCIA-UNICA-RETIRO: referencia ya usada → lo dice y «El número es correcto» paga en revisión', async () => {
+    const pedidos = servidor();
+    const base = globalThis.fetch;
+    vi.stubGlobal('fetch', async (url: string, init?: RequestInit) => {
+      const r = await base(url, init);
+      const cuerpo = typeof init?.body === 'string' ? JSON.parse(init.body) : {};
+      if (String(url).endsWith('/pay') && !cuerpo.confirmarReferencia)
+        return new Response(
+          JSON.stringify({
+            error:
+              'Esa referencia ya la usaste en otro retiro. Revisa el número en el comprobante de este pago.',
+            campo: 'referencia',
+            codigo: 'referencia_repetida',
+          }),
+          { status: 409, headers: { 'content-type': 'application/json' } },
+        );
+      return r;
+    });
+    render(<RetirosPorPagar idioma="es" />);
+    await screen.findByText('Carlos Ejemplo');
+    const archivo = new File([new Uint8Array([0xff, 0xd8, 0xff, 0xe0])], 'pago.jpg', {
+      type: 'image/jpeg',
+    });
+    await userEvent.upload(screen.getByTestId('agente-retiro-subir'), archivo);
+    await userEvent.type(screen.getByTestId('agente-retiro-monto'), '10.000,00');
+    await userEvent.type(screen.getByLabelText('Número de referencia (opcional)'), '00123456');
+    await waitFor(() =>
+      expect(screen.getByTestId('agente-retiro-pagar')).toHaveProperty('disabled', false),
+    );
+    await userEvent.click(screen.getByTestId('agente-retiro-pagar'));
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Esa referencia ya la usaste en otro retiro.',
+    );
+    await userEvent.click(screen.getByTestId('agente-retiro-referencia-correcta'));
+    await waitFor(() =>
+      expect(
+        pedidos.filter((p) => p.ruta === '/datos/agent/withdrawals/r1/pay').map((p) => p.cuerpo),
+      ).toEqual([
+        expect.objectContaining({ referencia: '00123456', confirmarReferencia: false }),
+        expect.objectContaining({ referencia: '00123456', confirmarReferencia: true }),
+      ]),
+    );
+  });
+
+  it('C-REFERENCIA-UNICA-RETIRO: si cambia la referencia, el botón de confirmar se va', async () => {
+    servidor();
+    const base = globalThis.fetch;
+    vi.stubGlobal('fetch', async (url: string, init?: RequestInit) =>
+      String(url).endsWith('/pay')
+        ? new Response(
+            JSON.stringify({
+              error:
+                'You already used that reference on another withdrawal. Check the number on the receipt for this payment.',
+              campo: 'referencia',
+            }),
+            { status: 409, headers: { 'content-type': 'application/json' } },
+          )
+        : base(url, init),
+    );
+    render(<RetirosPorPagar idioma="en" />);
+    await screen.findByText('Carlos Ejemplo');
+    await userEvent.upload(
+      screen.getByTestId('agente-retiro-subir'),
+      new File([new Uint8Array([0xff, 0xd8, 0xff, 0xe0])], 'pago.jpg', { type: 'image/jpeg' }),
+    );
+    await userEvent.type(screen.getByTestId('agente-retiro-monto'), '10000');
+    await userEvent.type(screen.getByLabelText('Reference number (optional)'), '123');
+    await waitFor(() =>
+      expect(screen.getByTestId('agente-retiro-pagar')).toHaveProperty('disabled', false),
+    );
+    await userEvent.click(screen.getByTestId('agente-retiro-pagar'));
+    expect(await screen.findByTestId('agente-retiro-referencia-correcta')).toHaveTextContent(
+      'The number is correct',
+    );
+    await userEvent.type(screen.getByLabelText('Reference number (optional)'), '4');
+    expect(screen.queryByTestId('agente-retiro-referencia-correcta')).toBeNull();
+  });
 });

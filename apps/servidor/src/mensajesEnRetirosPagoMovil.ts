@@ -20,6 +20,10 @@ export const MENSAJES_EN_RETIROS_PAGO_MOVIL: [string, string][] = [
   ['Ese retiro no es de tu zona.', 'That withdrawal isn’t from your zone.'],
   ['Ese retiro ya no está por pagar.', 'That withdrawal is no longer waiting to be paid.'],
   [
+    'Esa referencia ya la usaste en otro retiro. Revisa el número en el comprobante de este pago.',
+    'You already used that reference on another withdrawal. Check the number on the receipt for this payment.',
+  ],
+  [
     'Ese retiro ya se pagó. No transfieras otra vez.',
     'That withdrawal was already paid. Don’t send another transfer.',
   ],
