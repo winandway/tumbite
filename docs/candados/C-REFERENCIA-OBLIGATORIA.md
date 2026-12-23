@@ -10,7 +10,7 @@
   - El texto es «Escribe el número de referencia del comprobante.».
 - **Qué se hizo:**
   - Una sola regla en `packages/compartido/src/referenciaPagoMovil.ts`:
-    - `referenciaPagoMovilCompleta` cuenta solo los dígitos (4 o más);
+    - `referenciaPagoMovilCompleta` cuenta solo los dígitos (4 o más) y no acepta puros ceros (el suplente del dueño lo vio: «0000» se habría saltado la comprobación de repetida);
     - `exigeReferenciaPagoMovil(pais)` vale solo para Venezuela.
   - El servidor la exige en `pagarRetiroPagoMovil` antes de pagar: responde 422, `campo: 'referencia'`, `codigo: 'referencia_falta'`. El inglés va en `mensajesEnRetirosPagoMovil.ts`.
   - El panel del Gerente:
@@ -23,5 +23,5 @@
   - `apps/panel/src/agente/Retiros.test.tsx -t C-REFERENCIA-OBLIGATORIA`
 - **Qué NO tocar:**
   - No volverla opcional en Venezuela sin orden escrita.
-  - No contar letras ni signos como dígitos.
+  - No contar letras ni signos como dígitos, ni aceptar puros ceros.
   - La comprobación va en el servidor, no solo en la pantalla.

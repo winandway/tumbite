@@ -615,7 +615,8 @@ describe('C-REFERENCIA-UNICA-RETIRO: una referencia paga un solo retiro de ese G
 
   it('C-REFERENCIA-OBLIGATORIA · en Venezuela el pago móvil exige la referencia, con 4 dígitos o más', async () => {
     const { id1, pagar, fila } = await dosRetiros();
-    for (const referencia of ['', '   ', '123', 'AB-12']) {
+    // Puros ceros no valen: la referencia limpia quedaría vacía y se saltaría la de repetida.
+    for (const referencia of ['', '   ', '123', 'AB-12', '0000', '0000-0000', '00000000']) {
       const r = await pagar(id1, referencia);
       expect(r.estado).toBe(422);
       expect(r.datos).toMatchObject({

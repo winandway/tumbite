@@ -12842,7 +12842,7 @@ const en: SeccionDocs[] = [
         explicacion: [
           'Open your Zone Manager panel and go to the “Payouts” tab. You see each payout to pay with the driver’s name, the amount, and their payment details: bank, ID number, and phone number.',
           'Each detail has its own “Copy” button so you can paste it into your banking app. Send the exact amount.',
-          'Upload the payment screenshot with “Take photo” or “Upload image,” and enter the amount you sent, exactly as it shows on your screenshot. Both are required: without them, “Mark as paid” stays disabled and the screen tells you why. You can also add the reference number.',
+          'Upload the payment screenshot with “Take photo” or “Upload image,” and enter the amount you sent, exactly as it shows on your screenshot. Both are required: without them, “Mark as paid” stays disabled and the screen tells you why. You can also add the reference number. In countries where the reference number is required, the screen asks for it (at least 4 digits) and won’t mark the payout as paid without it.',
           'At the top of the tab you see “Divoox money on hand”: what Divoox sent you to pay payouts, minus the payouts you paid here with their screenshot. Only what is in the system counts: a payment you make outside the panel isn’t deducted. If the amount on your screenshot doesn’t match what had to be sent, the payout is marked paid but stays under review until Divoox checks your screenshot.',
           'Tap “Mark as paid.” The driver gets the notification “Your withdrawal was paid” and sees your screenshot in their history.',
           'A payout is paid only once. If you tap twice, the app tells you it’s already paid so you don’t send the money again.',

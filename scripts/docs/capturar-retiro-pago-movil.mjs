@@ -381,6 +381,8 @@ for (const idioma of ['es', 'en']) {
   // C-CAJA-GERENTE: el monto que dice la captura (obligatorio).
   await tarjeta.getByTestId('agente-retiro-monto').fill(en ? '20.00' : '10.000,00');
   await tarjeta.locator('input[inputmode="numeric"]').fill('00123456');
+  // Sin el borde del foco: en una guía se leería como un error.
+  await tarjeta.locator('input[inputmode="numeric"]').blur();
   await tarjeta.getByTestId('agente-retiro-pagar').scrollIntoViewIfNeeded();
   await foto(p2, 'gerente-retiros-con-captura');
   await tarjeta.getByTestId('agente-retiro-pagar').click();
