@@ -49,13 +49,11 @@ const LINEA_IA = {
     linea:
       'Al enviar, la inteligencia artificial de un proveedor externo procesa tus mensajes, capturas y datos de tu cuenta; puede guardarlos fuera de tu país, incluida China.',
     privacidad: 'Privacidad',
-    conPersona: 'Te atiende una persona de nuestro equipo.',
   },
   en: {
     linea:
       'When you send, an outside provider’s artificial intelligence processes your messages, screenshots, and account details; it may store them outside your country, including in China.',
     privacidad: 'Privacy',
-    conPersona: 'A person on our team is helping you.',
   },
 } as const;
 export const textosLineaIa = (idioma: Idioma) => (idioma === 'en' ? LINEA_IA.en : LINEA_IA.es);

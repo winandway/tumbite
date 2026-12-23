@@ -57,14 +57,6 @@ export type Persona = {
 /** Con qué versión queda guardado un «sí» o un «no» explícito, según dónde se contestó. */
 export const versionExplicita = (version: string, origen: 'app' | 'web') =>
   `explicito-${version}/${origen}`;
-/** El «no» que la persona escribió en el chat, por WhatsApp o por correo. Vale en todos los sitios. */
-export const guardarNoALaIa = (db: D1Database, personaId: string, origen: 'app' | 'web') =>
-  db
-    .prepare(
-      "UPDATE camila_personas SET permiso_ia = 0, permiso_ia_en = datetime('now'), permiso_ia_version = ? WHERE id = ?",
-    )
-    .bind(versionExplicita(VERSION_PERMISO_IA_CHAT, origen), personaId)
-    .run();
 const VERSIONES_APP = `'${versionExplicita(VERSION_PERMISO_IA_CHAT, 'app')}'`;
 const VERSIONES_WEB = `${VERSIONES_APP}, '${versionExplicita(VERSION_PERMISO_IA_CHAT, 'web')}', 'explicito-${VERSION_PERMISO_IA_CHAT}', '${VERSION_LINEA_IA}/web'`;
 /** El permiso que vale hoy: un «no» vale siempre; un «sí», solo con el texto de hoy y de ese sitio. */
@@ -331,8 +323,7 @@ export type MensajeHilo = {
  * proveedor lo que la persona escribió dentro de la app sin dar su permiso.
  */
 export function canalesParaElModelo(p: Persona): Canal[] {
-  const canales: Canal[] = ['whatsapp', 'correo', 'sms'];
-  if (Number(p.permiso_ia ?? -1) === 1) canales.push('web');
+  const canales: Canal[] = ['whatsapp', 'correo', 'sms', 'web'];
   if (Number(p.permiso_app ?? -1) === 1) canales.push('app');
   return canales;
 }

@@ -408,30 +408,42 @@ describe('C-CHAT-WEB-SIN-MURO: el chat de la web deja escribir de una vez', () =
     }
   });
 
-  it('el permiso se puede cambiar después, al pie del chat: de «No permitido» a «Permitido»', async () => {
+  it('en el navegador, quien antes dijo que no ve la misma línea y escribe; el ajuste es solo de la app de iPhone', async () => {
+    const hilo = { ...SIN_CONTESTAR, permisoIa: false };
     localStorage.setItem(LLAVE_VISITA_CAMILA, 'visita-de-prueba-0123456789abcdefghij');
-    const llamadas = servidor((l) =>
-      l.url.endsWith('/datos/camila/permiso-ia')
-        ? json({ ok: true, permisoIa: (l.cuerpo as { acepto: boolean }).acepto })
-        : json({ ...SIN_CONTESTAR, permisoIa: false }),
-    );
-    render(<ChatSoporte idioma="es" conSesion />);
+    servidor(() => json(hilo));
+    const { unmount } = render(<ChatSoporte idioma="es" conSesion />);
     await userEvent.click(screen.getByRole('button', { name: /soporte/i }));
-    const abrir = await screen.findByTestId('chat-ajuste-ia-abrir');
-    expect(abrir.textContent).toBe('Ayuda con inteligencia artificial: No permitido');
-    // Ya contestó: no se le vuelve a preguntar y puede escribir.
-    expect(screen.queryByTestId('chat-permiso-ia')).toBeNull();
+    expect(await screen.findByTestId('chat-linea-ia')).toHaveTextContent(
+      'inteligencia artificial de un proveedor externo',
+    );
     expect(screen.getByRole('textbox')).toBeInTheDocument();
-    await userEvent.click(abrir);
-    await userEvent.click(screen.getByRole('button', { name: 'Dar mi permiso' }));
-    // En la web (línea, sin muro) con el permiso dado vuelve la línea discreta.
-    expect(
-      await screen.findByText(/inteligencia artificial de un proveedor externo/),
-    ).toBeInTheDocument();
     expect(screen.queryByTestId('chat-ajuste-ia-abrir')).toBeNull();
-    expect(llamadas.find((l) => l.url.endsWith('/datos/camila/permiso-ia'))?.cuerpo).toEqual({
-      acepto: true,
-      version: '2026-12-10',
-    });
+    unmount();
+    // Dentro del iPhone, su «no» vale y lo puede cambiar al pie del chat.
+    document.documentElement.classList.add('en-app-ios');
+    try {
+      const llamadas = servidor((l) =>
+        l.url.endsWith('/datos/camila/permiso-ia')
+          ? json({ ok: true, permisoIa: (l.cuerpo as { acepto: boolean }).acepto })
+          : json(hilo),
+      );
+      render(<ChatSoporte idioma="es" conSesion />);
+      await userEvent.click(screen.getByRole('button', { name: /soporte/i }));
+      const abrir = await screen.findByTestId('chat-ajuste-ia-abrir');
+      expect(abrir.textContent).toBe('Ayuda con inteligencia artificial: No permitido');
+      expect(screen.queryByTestId('chat-permiso-ia')).toBeNull();
+      await userEvent.click(abrir);
+      await userEvent.click(screen.getByRole('button', { name: 'Dar mi permiso' }));
+      await waitFor(() =>
+        expect(screen.getByTestId('chat-ajuste-ia-abrir')).toHaveTextContent('Permitido'),
+      );
+      expect(llamadas.find((l) => l.url.endsWith('/datos/camila/permiso-ia'))?.cuerpo).toEqual({
+        acepto: true,
+        version: '2026-12-10',
+      });
+    } finally {
+      document.documentElement.classList.remove('en-app-ios');
+    }
   });
 });

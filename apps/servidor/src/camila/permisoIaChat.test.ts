@@ -117,28 +117,21 @@ describe('C-PERMISO-IA-CHAT: sin un «sí», nada sale al proveedor de IA', () =
     const otra = await e.m.cuenta('cliente', 'Otra Persona');
     await e.decir('¿Y yo cómo pago?', otra.token);
     expect(llamadas).toHaveLength(propias);
-    // Un visitante de la web, sin sesión: tampoco, hasta que diga que sí.
-    const visitante = (ruta: string, cuerpo: object) =>
-      e.m.crudo(ruta, {
+    // Un visitante, sin sesión: dentro de la app de iPhone tampoco; en el navegador no se mira el permiso.
+    const visitante = (texto: string, agente: string) =>
+      e.m.crudo('/datos/camila/mensaje', {
         method: 'POST',
         headers: {
           'content-type': 'application/json',
           'x-camila-visita': 'visita-de-prueba-0123456789abcdefghij',
+          'user-agent': agente,
         },
-        body: JSON.stringify(cuerpo),
+        body: JSON.stringify({ texto, canal: 'web' }),
       });
-    const visita = await visitante('/datos/camila/mensaje', {
-      texto: '¿Divoox llega a mi ciudad?',
-      canal: 'web',
-    });
-    expect(visita.status).toBe(200);
+    const iphone = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0) DivooxApp';
+    expect((await visitante('¿Divoox llega a mi ciudad?', iphone)).status).toBe(200);
     expect(llamadas).toHaveLength(propias);
-    // Con su «sí», el visitante sí se atiende como siempre.
-    expect(
-      (await visitante('/datos/camila/permiso-ia', { acepto: true, version: '2026-12-10' })).status,
-    ).toBe(200);
-    await e.m.DB.prepare("UPDATE camila_casos SET estado = 'cerrado'").run();
-    await visitante('/datos/camila/mensaje', { texto: '¿Cómo me registro?', canal: 'web' });
+    await visitante('¿Cómo me registro?', 'Mozilla/5.0 (Macintosh) Safari/605');
     expect(llamadas.length).toBeGreaterThan(propias);
   });
 
