@@ -103,8 +103,12 @@ export type DondeFunciona = {
   paraLaPersona: string;
 };
 
-export const SIN_DATO_MODELO =
-  '- Dónde funciona hoy: en varias ciudades de Venezuela, y abre ciudad por ciudad. Ahora no tienes la lista de ciudades: NUNCA digas que una ciudad no tiene servicio; di que la app muestra lo que hay en su dirección y, si todavía no llegamos, le ofrece «Avísame cuando llegue». Cualquier persona puede crear su cuenta en cualquier país.';
+/** El botón con el nombre que tiene en la app de esa persona (el modelo lo copia tal cual). */
+const botonAvisame = (idioma: IdiomaCamila) =>
+  idioma === 'en' ? '«Notify me when it arrives»' : '«Avísame cuando llegue»';
+
+export const sinDatoModelo = (idioma: IdiomaCamila) =>
+  `- Dónde funciona hoy: en varias ciudades de Venezuela, y abre ciudad por ciudad. Ahora no tienes la lista de ciudades: NUNCA digas que una ciudad no tiene servicio; di que la app muestra lo que hay en su dirección y, si todavía no llegamos, le ofrece ${botonAvisame(idioma)}. Cualquier persona puede crear su cuenta en cualquier país.`;
 
 /** Dónde funciona Divoox, leído de la base, con la ciudad de la cuenta si la hay. */
 export async function dondeFunciona(
@@ -130,7 +134,7 @@ export async function dondeFunciona(
       : 'La app te muestra lo que hay en tu dirección y, si todavía no llegamos, te ofrece «Avísame cuando llegue».';
   if (!ciudades.length)
     return {
-      paraElModelo: SIN_DATO_MODELO,
+      paraElModelo: sinDatoModelo(idioma),
       paraLaPersona:
         idioma === 'en'
           ? `We are opening city by city. ${avisame}`
@@ -138,8 +142,15 @@ export async function dondeFunciona(
     };
   const porPais = new Map<string, string[]>();
   for (const c of ciudades) porPais.set(c.pais, [...(porPais.get(c.pais) ?? []), c.nombre]);
-  const listaModelo = [...porPais]
-    .map(([p, ns]) => `${nombrePais(p, 'es')}: ${ns.join(', ')}`)
+  // Cada ciudad con lo que tiene abierto: sin eso el modelo sumaba servicios que ahí no hay.
+  const listaModelo = [...porPais.keys()]
+    .map(
+      (p) =>
+        `${nombrePais(p, 'es')}: ${ciudades
+          .filter((c) => c.pais === p)
+          .map((c) => `${c.nombre} (${c.servicios.map((x) => x.es).join(', ')})`)
+          .join(', ')}`,
+    )
     .join('; ');
   const listaPersona = [...porPais]
     .map(([p, ns]) =>
@@ -164,7 +175,7 @@ export async function dondeFunciona(
       : ` En tu ciudad, ${suya.nombre}, ya funcionan ${servicios(suya, 'es')}.`
     : '';
   return {
-    paraElModelo: `- Dónde funciona hoy (leído ahora de la base; es la única lista válida): ${listaModelo}. Abre ciudad por ciudad. Cualquier persona puede crear su cuenta en cualquier país. NUNCA digas que una ciudad no tiene servicio: si no la ves en la lista, di que la app muestra lo que hay en su dirección y, si todavía no llegamos, le ofrece «Avísame cuando llegue».${deLaCuentaModelo}`,
+    paraElModelo: `- Dónde funciona hoy (leído ahora de la base; es la única lista válida): ${listaModelo}. Abre ciudad por ciudad. Cualquier persona puede crear su cuenta en cualquier país. NUNCA digas que una ciudad no tiene servicio: si no la ves en la lista, di que la app muestra lo que hay en su dirección y, si todavía no llegamos, le ofrece ${botonAvisame(idioma)}. Si hablas de una ciudad, nombra SOLO los servicios que tiene entre paréntesis; no sumes otros.${deLaCuentaModelo}`,
     paraLaPersona: `${idioma === 'en' ? `Today we are ${listaPersona}.` : `Hoy estamos ${listaPersona}.`}${deLaCuentaPersona} ${avisame}`,
   };
 }

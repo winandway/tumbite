@@ -11,6 +11,7 @@ import {
 import type { Env } from '../env';
 import type { Persona } from './memoria';
 import type { IdiomaCamila } from './identidad';
+import { separarFoto } from './fotoWhatsapp';
 
 /**
  * C-CAMILA-FORMULARIO (1 dic 2026, Richard por Gerencia: «que tome el control por WhatsApp de los datos
@@ -69,7 +70,9 @@ const PIDE_SER_GERENTE = [
 ];
 export const quiereSerGerente = (n: string) => PIDE_SER_GERENTE.some((r) => r.test(n));
 export const QUIERE_MANDAR_DOCUMENTOS =
-  /\b(mandar|enviar|subir|mando|envio|te mando|te envio)\b.{0,25}\b(cedula|documento|identificacion|fotos?|send|upload)\b|\b(send|upload)\b.{0,20}\b(id|documents?|photos?)\b/;
+  /\b(mandar|enviar|subir|mando|envio|te mando|te envio)\b.{0,25}\b(cedula|documentos?|identificacion|fotos?|send|upload)\b|\b(send|upload)\b.{0,20}\b(id|documents?|photos?)\b/;
+/** Nombra el documento («mi cédula»), no solo «una foto», que puede ser de cualquier cosa. */
+const NOMBRA_DOCUMENTO = /\b(cedula|documentos?|identificacion|id|documents?)\b/;
 /** C-CAMILA-SEGURIDAD: cambiar el correo o el celular nunca se hace por aquí (pide su código en la app). */
 export const QUIERE_CAMBIO_SENSIBLE =
   /\b(cambiar|cambia|cambiarme|actualizar|modificar|corregir|poner otro|otro)\b.{0,25}\b(correo|email|mail|celular|telefono|numero de telefono)\b|\b(change|update)\b.{0,20}\b(email|phone|phone number)\b/;
@@ -665,10 +668,22 @@ async function guardarEnFicha(
  * El turno del formulario: si la persona está en uno, toma su respuesta; si pide empezar uno, lo empieza.
  * Devuelve null cuando el mensaje no es para el formulario (sigue la conversación de siempre).
  */
-export async function turnoDeFormulario(entrada: Ctx, escrito: string): Promise<Turno | null> {
+export async function turnoDeFormulario(entrada: Ctx, recibido: string): Promise<Turno | null> {
+  // C-CAMILA-FOTO-WHATSAPP: «(mandó una foto)» la escribe el servidor; no es algo que la persona pida.
+  const { hay: mandoFoto, texto: escrito } = separarFoto(recibido);
   const n = normal(escrito);
   let estado = await leerEstado(entrada.db, entrada.persona.id);
   const c = conIdiomaDelFormulario(entrada, estado);
+  if (mandoFoto && !escrito && estado?.tipo !== 'documentos') {
+    const pasos = estado?.tipo === 'postulacion' ? PASOS_POSTULACION : PASOS_FICHA;
+    const paso = estado ? pasos.find((p) => p.campo === estado!.campo) : undefined;
+    if (!estado || !paso) return null;
+    // Está llenando sus datos: una foto no es la respuesta (antes se guardaba la marca como dato).
+    return {
+      herramienta: 'formulario',
+      respuesta: `${t(c, 'Este dato lo necesito por escrito.', 'I need this one in writing.')}\n\n${paso.pregunta(c, estado.datos)}`,
+    };
+  }
   if (estado && SALIR.test(n)) {
     await borrarEstado(c.db, c.persona.id);
     return {
@@ -738,6 +753,8 @@ export async function turnoDeFormulario(entrada: Ctx, escrito: string): Promise<
       if (f) {
         const turno = await empezarDocumentos(c, f, '');
         if (turno) return turno;
+        // «Te mando la foto del error» no es un documento: sigue la conversación de siempre.
+        if (!NOMBRA_DOCUMENTO.test(n)) return null;
         return {
           herramienta: 'formulario',
           respuesta: t(
@@ -955,6 +972,12 @@ const pedirPieza = (c: Ctx, campo: string) => {
   const que = p ? (es(c) ? p.que.es : p.que.en) : '';
   return t(c, `Mándame por aquí ${que}.`, `Send me ${que} here.`);
 };
+
+/** ¿Le falta alguna foto de su registro que se pueda mandar por aquí? (para ofrecérselo, sin empezar). */
+export async function faltanFotosDelRegistro(c: Ctx) {
+  const f = await leerFicha(c);
+  return Boolean(f && (await piezasQueFaltan(c, f)).campos.length);
+}
 
 /** Empieza a pedir las fotos que faltan (solo por WhatsApp, solo de SU cuenta). */
 async function empezarDocumentos(c: Ctx, f: DatosFicha, intro: string): Promise<Turno | null> {

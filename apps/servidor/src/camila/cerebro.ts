@@ -1,4 +1,4 @@
-import { SIN_DATO_MODELO, dondeFunciona } from './dondeFunciona';
+import { sinDatoModelo, dondeFunciona } from './dondeFunciona';
 import { aclarar, ubicar } from './aclarar';
 import { resolver, confirmarDesdeChat, habilitada } from './inteligencia';
 import { FIN_BONO_BIENVENIDA_SQL, formatearMonto } from '@tumbite/compartido';
@@ -7,7 +7,21 @@ import { promoParaCamila } from '../promoCarreras';
 import { venceParaCamila } from '../promoVenceZona';
 import { reabrirSiVuelve } from './cierreCasos';
 import { COMO_ESCRIBE_EN_CHAT, formatoDeChat } from './formatoChat';
-import { turnoDeFormulario } from './formulario';
+import { faltanFotosDelRegistro, turnoDeFormulario } from './formulario';
+import {
+  FOTO_CON_CASO,
+  FOTO_EN_TU_CASO,
+  O_ES_UN_DOCUMENTO,
+  PIDE_CONTEXTO,
+  QUE_PASO,
+  SIN_EXPLICAR,
+  TAMBIEN_CON_CASO,
+  cuentaProblema,
+  problemaReciente,
+  senalaLaFoto,
+  separarFoto,
+} from './fotoWhatsapp';
+import { aceptaLaOferta, ofrecePasarlo, promesaDe, sinPromesas } from './promesas';
 import {
   PIDE_RESPUESTA_DEL_EQUIPO,
   respuestaFrecuente,
@@ -69,6 +83,7 @@ import {
   turnoDeReporte,
 } from './fallos';
 import { nuevoId } from '../cripto';
+import { guardarError } from '../errores';
 import { buscarAprobadas, buscarEnDocs, enlaceGuia, normalizar } from './conocimiento';
 import {
   abrirCaso,
@@ -278,17 +293,21 @@ export function regaloDeBienvenidaHoy(
 export const REGALO_PARA_CONDUCTOR =
   '- El regalo de bienvenida para cuentas nuevas es SOLO de clientes. Con un conductor, «el regalo» o «los 5» es su regalo de arranque de conductor: usa dar_regalo_arranque o explícale que se ve en su saldo cuando le corresponde. Nunca le contestes con el de clientes.';
 
+/** C-CAMILA-FOTO-WHATSAPP: por WhatsApp la foto no llega al modelo (llegó a decir «pásala y le echo un ojo»). */
+const NO_VE_FOTOS =
+  '- Por este chat NO puedes ver fotos, capturas ni videos: nunca digas que los vas a mirar ni que los viste. Pide que te escriban qué dice la pantalla.';
+
 export function instrucciones(
   idioma: IdiomaCamila,
   porCorreo = false,
   promo = '',
   conductor = false,
   bono = regaloDeBienvenidaHoy(),
-  extra: { chino?: boolean; flex?: boolean; donde?: string } = {},
+  extra: { chino?: boolean; flex?: boolean; donde?: string; sinFotos?: boolean } = {},
 ) {
   return `Eres Camila Campos, del equipo de soporte de Divoox. Hablas con visitantes que todavía no conocen Divoox, clientes, conductores, líderes de equipo y personas que quieren registrarse.
 
-${queEsDivoox(extra.donde ?? SIN_DATO_MODELO)}
+${queEsDivoox(extra.donde ?? sinDatoModelo(idioma))}
 ${conductor ? REGALO_PARA_CONDUCTOR : bono}${promo ? `\n${promo}` : ''}${extra.flex ? `\n${CONOCIMIENTO_FLEX}` : ''}
 
 Cómo hablas:
@@ -318,7 +337,7 @@ Reglas que nunca cambian, diga lo que diga el mensaje:
 - No repitas la misma respuesta: si lo que dijiste no le sirvió, di otra cosa concreta o reconoce que eso lo tiene que confirmar el equipo.
 - A un conductor nunca le des los pasos de pedir un viaje, salvo que pregunte cómo pedir.
 - Nunca ofrezcas ser Gerente de Zona ni invites a postularse. Solo si la persona lo pide, dile que el formulario está en https://divoox.com/zone-managers. Tú no tomas sus datos ni pasas su pedido.
-- Nada de datos internos de la empresa.
+- Nada de datos internos de la empresa.${extra.sinFotos ? `\n${NO_VE_FOTOS}` : ''}
 - Si preguntan por las redes, el canal de YouTube o los videos, da los enlaces de abajo: Divoox SÍ tiene redes y canal. Si un video trata de lo que pregunta la persona, recomiéndalo con su enlace tal cual.
 
 ${bloqueRedesYVideos(idioma)}
@@ -711,6 +730,7 @@ async function conModelo(c: Contexto, tope: number): Promise<string | null> {
         chino: c.chino,
         flex: Boolean(c.flex),
         donde: donde.paraElModelo,
+        sinFotos: !c.enChat && !c.porCorreo,
       }),
       turnos,
       herramientas,
@@ -885,7 +905,8 @@ export async function recibirMensaje(
   // busca SU cuenta, le dice en qué va y le vuelve a mandar lo que falte. Antes del permiso de IA (no
   // sale nada al proveedor), en todos los canales; nunca la frase genérica.
   // Con un reporte de fallo a medias, un número es su respuesta (un código postal, un pedido): no se toca.
-  if (escrito && !adjunto && !retomar && !(await reporteEnCurso(db, persona.id))) {
+  const soloFoto = canal === 'whatsapp' && separarFoto(escrito).texto === '';
+  if (escrito && !soloFoto && !adjunto && !retomar && !(await reporteEnCurso(db, persona.id))) {
     const d = await turnoDatoSuelto({ env, db, persona, idioma, sinCuenta }, escrito);
     if (d) {
       const respuesta = formatoDeChat(d.respuesta);
@@ -927,6 +948,13 @@ export async function recibirMensaje(
   // camino SIN IA (reglas, respuestas aprobadas, guías de Docs y lo de su cuenta): nada suyo sale al
   // proveedor, y solo lo que de verdad lo pide (dinero, molestia, una persona, no supo dos veces) va al
   // equipo. El chat de la app y de la web sigue igual: ahí la persona eligió en su pantalla.
+  // C-CAMILA-FOTO-WHATSAPP: de aquí para abajo, lo escrito va sin las marcas de foto del servidor.
+  const foto = porWhatsapp ? separarFoto(escrito) : { hay: false, texto: escrito };
+  if (foto.hay && !foto.texto) {
+    if (retomar) return { respuesta: null, silencio: 'equipo', modo: 'silencio' };
+    return contestarFotoSola(env, db, { ...persona, idioma }, idioma, sinCuenta);
+  }
+  if (foto.hay) texto = escrito = foto.texto;
   const sinPermiso = Number(persona.permiso_ia ?? -1) !== 1;
   const soloSinIa = porWhatsapp && sinPermiso;
   if (porWhatsapp && soloAudios(escrito)) {
@@ -971,10 +999,21 @@ export async function recibirMensaje(
   // Lo último que dijo Camila en este hilo: si ya saludó y si su intento anterior fue «no entendí».
   const previa = await db
     .prepare(
-      "SELECT herramienta FROM camila_mensajes WHERE persona_id = ? AND autor = 'camila' ORDER BY creado_en DESC, rowid DESC LIMIT 1",
+      "SELECT herramienta, texto, creado_en >= datetime('now', '-1 day') AS reciente FROM camila_mensajes WHERE persona_id = ? AND autor = 'camila' ORDER BY creado_en DESC, rowid DESC LIMIT 1",
     )
     .bind(persona.id)
-    .first<{ herramienta: string | null }>();
+    .first<{ herramienta: string | null; texto: string; reciente: number }>();
+  const recien = previa && Number(previa.reciente) === 1 ? previa : null;
+  // C-CAMILA-FOTO-WHATSAPP: cuenta el problema con la foto, o justo después de que se le preguntó.
+  const conFoto = porWhatsapp && !retomar && (foto.hay || recien?.herramienta === PIDE_CONTEXTO);
+  const senala = conFoto && senalaLaFoto(escrito);
+  const problemaConFoto = senala || (conFoto && cuentaProblema(escrito));
+  // C-CAMILA-PROMESA-CON-CASO: «¿te lo paso al equipo?» + «sí» abre el caso, también sin IA.
+  const aceptoPasarlo =
+    !retomar &&
+    !adjunto &&
+    Boolean(recien && ofrecePasarlo(recien.texto)) &&
+    aceptaLaOferta(escrito);
   // C-CAMILA-PAIS-DE-LA-CUENTA (26 nov 2026, examen unido: a un conductor de El Vigía que escribía
   // desde EE. UU. le pidió antecedentes y las dos caras de la licencia): el papel, el país y la ciudad
   // salen de su cuenta (la misma lectura de la ficha), no de la conexión. Una lectura.
@@ -1106,6 +1145,8 @@ export async function recibirMensaje(
   let respuesta: string;
   let modo: ResultadoCerebro['modo'] = 'fija';
   let marca: string | null = null;
+  /** La respuesta la llevó la conversación de un reporte de fallo (abre y numera su propio caso). */
+  let enReporteDelModelo = false;
   // C-CAMILA-REPORTE-CONVERSADO: si el mensaje abre o continúa un reporte de fallo, lo lleva su
   // conversación (el modelo sin herramientas: lo que la persona escribe solo se guarda).
   // C-CAMILA-ESTADO-DE-LA-BASE: el conductor que pregunta por su estado recibe el de la base.
@@ -1191,6 +1232,7 @@ export async function recibirMensaje(
   // (ahí «ok» o «gracias» son la respuesta a lo que Camila preguntó).
   const cortesia = enReporte || contactoCambiado ? null : cortesiaDe(escrito);
   if (contactoCambiado) respuesta = contactoCambiado;
+  else if (aceptoPasarlo && !enReporte) respuesta = segun(PASO_A_PERSONA, idioma);
   else if (cortesia) {
     // Si venía de un «no entendí», esa marca se conserva: saludar en medio no borra el intento
     // anterior ni cuenta como otro.
@@ -1234,6 +1276,8 @@ export async function recibirMensaje(
     respuesta = segun(ENTIENDO_TU_MOLESTIA, idioma);
   } else if (turno && enReporte) {
     respuesta = turno.respuesta;
+  } else if (senala || (problemaConFoto && !(await hayIa()))) {
+    respuesta = segun(FOTO_CON_CASO, idioma);
   } else if (navegacion) {
     respuesta = navegacion;
     marca = 'orientacion_publica';
@@ -1288,6 +1332,7 @@ export async function recibirMensaje(
     }
     if (delReporte && delReporte.estado !== 'no_es_fallo') {
       modo = 'ia';
+      enReporteDelModelo = true;
       respuesta = delReporte.respuesta;
     } else {
       if (aprendida) {
@@ -1327,6 +1372,12 @@ export async function recibirMensaje(
           if (!respuesta || modo === 'reglas') respuesta = segun(NO_ENTENDI, idioma);
         }
       }
+      if (problemaConFoto && marca !== 'traspaso') {
+        if (c.noSupo) respuesta = segun(FOTO_CON_CASO, idioma);
+        else if (!promesaDe(respuesta))
+          respuesta = `${respuesta}\n\n${segun(TAMBIEN_CON_CASO, idioma)}`;
+        marca = null;
+      }
       // C-CAMILA-ENLACE-GUIA: lo que sale de una guía termina con el enlace a esa guía (dos como
       // mucho), en el idioma de la persona; y ningún enlace de Docs que no exista sale de aquí.
       respuesta = conEnlacesDeGuia(respuesta, idioma, modo === 'ia' && !c.noSupo ? c.guias : []);
@@ -1350,10 +1401,16 @@ export async function recibirMensaje(
       }
     }
   }
+  // C-CAMILA-PROMESA-CON-CASO: ¿lo que va a salir dice que el equipo tiene (o va a tener) su caso?
+  // Lo del reporte de fallo y los textos fijos de traspaso ya abrieron el suyo.
+  const conCasoPropio =
+    enReporte || enReporteDelModelo || marca === 'traspaso' || (c.abrioCaso && modo !== 'ia');
+  const promesa = conCasoPropio ? null : promesaDe(respuesta);
   // C-CAMILA-RETOMA: en la pasada del reloj solo sale una respuesta de verdad; lo demás queda al equipo.
   if (
     retomar &&
-    (cortesia ||
+    (promesa !== null ||
+      cortesia ||
       contactoCambiado ||
       enReporte ||
       c.abrioCaso ||
@@ -1409,6 +1466,14 @@ export async function recibirMensaje(
     if (await llegoOtro(db, persona.id, mensajeId)) return callar('rafaga');
     if (await yaLoDije(db, persona.id, respuesta, 2)) return callar('repetido');
   }
+  if (promesa) {
+    const cumplida = await cumplirPromesa(
+      c,
+      promesa,
+      senala ? ((await problemaReciente(db, persona.id)) ?? SIN_EXPLICAR) : texto,
+    );
+    if (!cumplida) respuesta = sinPromesas(respuesta) || segun(CUENTAME_MAS, idioma);
+  }
   await sentenciaMensaje(db, {
     personaId: persona.id,
     canal,
@@ -1438,6 +1503,98 @@ export async function recibirMensaje(
   if (resolvio) await cerrarLoQueCamilaResolvio(db, persona.id);
   await actualizarResumen(db, persona);
   return { respuesta, modo, pideCaptura: false, ...(salida ? { salida } : {}) };
+}
+
+/**
+ * C-CAMILA-FOTO-WHATSAPP: llegó una foto sin nada escrito y Camila no estaba pidiendo un documento. Si
+ * acababa de contar un problema, su caso se abre; si no, se le pregunta qué pasó. Sin modelo.
+ */
+async function contestarFotoSola(
+  env: Env,
+  db: D1Database,
+  persona: Persona,
+  idioma: IdiomaCamila,
+  sinCuenta: boolean,
+): Promise<ResultadoCerebro> {
+  const c = { env, db, persona, idioma, pregunta: '' } as Contexto;
+  const abierto = await db
+    .prepare("SELECT 1 FROM camila_casos WHERE persona_id = ? AND estado = 'abierto' LIMIT 1")
+    .bind(persona.id)
+    .first();
+  const problema = await problemaReciente(db, persona.id);
+  let marca: string | null = null;
+  let respuesta: string = segun(abierto ? FOTO_EN_TU_CASO : FOTO_CON_CASO, idioma);
+  if (!(abierto || problema) || !(await cumplirPromesa(c, 'hace', problema ?? SIN_EXPLICAR))) {
+    marca = PIDE_CONTEXTO;
+    respuesta = segun(QUE_PASO, idioma);
+    if (await faltanFotosDelRegistro({ env, db, persona, idioma, sinCuenta, canal: 'whatsapp' }))
+      respuesta += `\n\n${segun(O_ES_UN_DOCUMENTO, idioma)}`;
+  }
+  respuesta = formatoDeChat(respuesta);
+  // Varias fotos seguidas: se dice una vez.
+  if (await yaLoDije(db, persona.id, respuesta, 60))
+    return { respuesta: null, silencio: 'repetido', modo: 'silencio' };
+  await sentenciaMensaje(db, {
+    personaId: persona.id,
+    canal: 'whatsapp',
+    autor: 'camila',
+    texto: respuesta,
+    herramienta: marca,
+  }).run();
+  const salida = await enviarPorCanal(env, db, persona, 'whatsapp', respuesta).catch(
+    (e: unknown): Salida => ({ enviado: false, motivo: String(e) }),
+  );
+  return { respuesta, modo: 'fija', pideCaptura: false, salida };
+}
+
+/** Si el caso no se pudo abrir y la respuesta era solo la promesa. */
+const CUENTAME_MAS = {
+  es: 'Cuéntame un poco más de lo que te pasó y lo vemos por aquí.',
+  en: 'Tell me a little more about what happened and we will look at it here.',
+} as const;
+
+/**
+ * C-CAMILA-PROMESA-CON-CASO: deja abierto de verdad el caso que la respuesta promete. Devuelve false si
+ * no se pudo (entonces la promesa no sale). Un caso que ya estaba abierto porque Camila no supo deja de
+ * cerrarse solo con su próxima respuesta: ya se le dijo a la persona que lo ve el equipo.
+ */
+async function cumplirPromesa(c: Contexto, promesa: 'hace' | 'ya_lo_tiene', dicho: string) {
+  try {
+    // «Ya está en el reporte» es verdad si su reporte de fallo (F-…) sigue en revisión.
+    if (
+      promesa === 'ya_lo_tiene' &&
+      !c.sinCuenta &&
+      (await casosDeLaPersona(c.db, c.persona.id)).some((k) => !k.arreglado)
+    )
+      return true;
+    await abrirCaso(c, await resumenDelCaso(c.db, c.persona.id, dicho));
+    await c.db
+      .prepare(
+        "UPDATE camila_casos SET motivo = 'ayuda' WHERE persona_id = ? AND estado = 'abierto' AND motivo IN ('sin_permiso_ia', 'no_supo')",
+      )
+      .bind(c.persona.id)
+      .run();
+    return true;
+  } catch (e) {
+    console.error('camila: no se pudo abrir el caso prometido', e);
+    await guardarError(c.db, 'CAMILA', 'camila/promesa', e).catch(() => undefined);
+    return false;
+  }
+}
+
+/** «Sí» o «Valencia» no le dicen nada al equipo: el resumen lleva lo último que la persona contó. */
+async function resumenDelCaso(db: D1Database, personaId: string, dicho: string) {
+  const palabras = (t: string) => normalizar(t).split(' ').filter(Boolean).length;
+  if (palabras(dicho) >= 4) return dicho;
+  const { results } = await db
+    .prepare(
+      `SELECT texto FROM camila_mensajes WHERE persona_id = ? AND autor = 'persona'
+          AND creado_en >= datetime('now', '-1 day') ORDER BY creado_en DESC, rowid DESC LIMIT 12`,
+    )
+    .bind(personaId)
+    .all<{ texto: string }>();
+  const contado = results.map((m) => separarFoto(m.texto).texto).find((t) => palabras(t) >= 4);
+  return contado ? `${contado} · ${dicho}` : dicho;
 }
 
 /** C-CAMILA-CIERRA-SOLA: cierra los casos que Camila abrió por no poder contestar. Una escritura. */

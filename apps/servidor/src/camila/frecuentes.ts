@@ -247,11 +247,24 @@ const AUTOMATICO: RegExp[] = [
   /\ba la brevedad (posible )?te (estaremos|estare) respondiendo\b/,
   /^(hola )?somos\b.{1,60}\b(que|en que) (te|le) (gustaria|podemos|puedo)\b/,
   /\b(horario de atencion|horario de lunes|domingo de descanso|domingos de descanso)\b/,
+  // C-CAMILA-CONTESTADORES (23 dic 2026): los que se escapaban, de tiendas, oficinas y personas.
+  /\bgracias por (comunicar|contactar|escribir)\w*\b.{0,220}\b((como|en que) (te |le )?(puedo|podemos) (ayudar|servir|apoyar|atender)\w*|(como|en que) (podemos|puedo)|en (breves?|lo mas|un momento|unos minutos)|te (atender|responder)\w*|hemos recibido|nuestr[oa]s? (menu|producto|productos|catalogo|horario|horarios|servicios))\b/,
+  /\bgracias por (contactar a|contactarnos|escribirnos|comunicarte a)\b/,
+  /\bgracias por (tu|su) mensaje\b.{0,60}\b(en breves?|pronto|te respondere|le respondere|le atender\w*|te atender\w*)\b/,
+  /\b(en (este|el) momento|por ahora|ahora mismo) no (puedo|podemos|podre|estoy disponible|estamos disponibles)\b.{0,60}\b(lo antes posible|a la brevedad|lo hare|lo haremos|deja (tu|su) mensaje|dejame (tu|su) mensaje)\b/,
+  /^(hola )?(este es un )?(mensaje|respuesta) automatic[oa]\b/,
+  /\beste (mensaje )?es un mensaje( en)? automatico\b/,
+  /^(hola )?bienvenid\w*( [oa])? (a|al)\b.{0,240}\b(gracias por|nuestro (menu|horario|catalogo)|(como|en que) (te |le )?(puedo|podemos)|como puedo|realizar un pedido)\b/,
+  // Se presenta y pide el nombre para ayudar: así empieza un negocio, no quien nos pide ayuda.
+  /\b(soy|mi nombre es|te saluda|le saluda)\b.{0,160}\b(indicame|me indicas|escribeme|dime)\b.{0,60}\b(tu|su) nombre\b.{0,80}\b(ayudar|servir|apoyar|atender)\w*\b/,
+  /\b(te|le) saluda\b.{0,120}\bno (me encuentro|estoy|estamos) disponibles?\b/,
+  /\bthanks? (you )?for (contacting|messaging|reaching out to)\b.{0,160}\b(how can we help|we will|we ll|get back to you|as soon as)\b/,
 ];
 /** Una lista de precios (el catálogo que manda un negocio): tres precios o más en un mensaje. */
 const CATALOGO = /\d\s?\$|\$\s?\d/g;
 export const esRespuestaAutomatica = (texto: string) => {
-  const t = normalizar(texto).replace(/^hola,/, 'hola');
+  // NFKC: las letras «de adorno» de muchos negocios (𝗴𝗿𝗮𝗰𝗶𝗮𝘀) se leen como letras normales.
+  const t = normalizar(texto.normalize('NFKC'));
   return AUTOMATICO.some((r) => r.test(t)) || (texto.match(CATALOGO)?.length ?? 0) >= 3;
 };
 
