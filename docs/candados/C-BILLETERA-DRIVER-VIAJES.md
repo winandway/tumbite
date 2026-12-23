@@ -27,3 +27,7 @@ Conservar la copia de los archivos del motor en el build del panel. Comprobar co
 En 89888ae590 se incorporó la lectura. En Android, el servidor puede responder con 307 de /lector/movil.html a /lector/movil. El puente WebMessageListener devuelve el origen sin la ruta. Aceptar ese origen exacto solo después de verificar la página y pasarle la imagen. La navegación sigue limitada a esas dos rutas. Probar rutaLector.test.ts y la lectura desde el dispositivo.
 
 La verificación de a8bbcb6613 encontró que el filtro de mensajes ocultaba también el resultado del retiro a banco. Mantener el aviso verde y la línea de error en Billetera, sin duplicar invitaciones ni ajustes de otros módulos. Comprobar billeteraMensajes.test.ts y recorrido.spec.ts en ambos idiomas. Al cambiar las guías regenerar el índice de Camila con node scripts/camila/generar-docs.mjs.
+
+### Permiso de cámara para comprobantes · 23 dic 2026 UTC
+
+La opción Tomar foto de la recarga permite fotografiar un comprobante. El aviso de cámara de iOS omitía ese uso. Mantener el texto inglés en infoPlist y en cada complemento, y el español en idiomas/es.json. Conservar los usos de pedidos, códigos e identidad. La prueba permisoComprobante.test.ts falló con el texto anterior. Verificar ambos idiomas al abrir la cámara desde Comprar saldo por primera vez en el paquete firmado. Localizar el cambio con git log --diff-filter=A -- apps/repartidor/src/grandes/permisoComprobante.test.ts.
