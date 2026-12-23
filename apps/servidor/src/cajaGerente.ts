@@ -4,7 +4,7 @@ import {
   esperadoDelPago,
   estadoCaptura,
   correosRevisorExtra,
-  sqlDeRevision,
+  sqlRetiroQueGerentePuedePagar,
 } from './retirosPagoMovil';
 import { nuevoId } from './cripto';
 import { zonaRealSql } from './cuentaPais';
@@ -375,9 +375,9 @@ export const OBJETO_FALTA_FONDO = 'sin-fondo:';
  * «Para revisar». Una fila por día y por ciudad (la llave de `agente_alertas`): la de hoy reemplaza a
  * la de ayer (que se marca vista, con sus cifras viejas), y si se resolvió hoy y vuelve a faltar, se
  * reabre. Se marca vista sola apenas el fondo los cubre (o ya no hay retiros esperando). Es para el
- * equipo: no avisa al Gerente ni a los conductores. Los retiros de cuentas de prueba y de revisión de
- * las tiendas (que ningún Gerente puede pagar, C-RETIRO-REVISION-APARTADO) no cuentan. `extra`: la
- * lista de `correosRevisorExtra`. Sin falta de fondo, solo lee.
+ * equipo: no avisa al Gerente ni a los conductores. Solo cuentan los retiros que un Gerente puede
+ * pagar (`sqlRetiroQueGerentePuedePagar`, la regla vive en retirosPagoMovil.ts). `extra`: la lista de
+ * `correosRevisorExtra`. Sin falta de fondo, solo lee.
  */
 export async function avisarRetirosSinFondo(db: D1Database, extra = '[]') {
   const tasa = await tasaVigente(db, 'VE');
@@ -391,7 +391,7 @@ export async function avisarRetirosSinFondo(db: D1Database, extra = '[]') {
              FROM retiros_pago_movil r JOIN zonas z ON z.id = r.zona_id
              JOIN usuarios u ON u.id = r.conductor_id
             WHERE r.estado = 'pendiente' AND z.pais = 'VE' AND r.moneda = 'USD'
-              AND COALESCE(u.es_prueba, 0) = 0 AND NOT ${sqlDeRevision('u', '?1')}
+              AND ${sqlRetiroQueGerentePuedePagar('?1')}
             GROUP BY r.zona_id, z.nombre`,
         )
         .bind(extra)
@@ -469,7 +469,7 @@ export const TAREA_FALTA_FONDO_CIUDAD = {
   cada: 'hora' as const,
   // Una alerta por ciudad y por día, más las que se marcan vistas.
   escriturasEsperadas: 40,
-  correr: (env: { CORREOS_REVISOR?: string }, db: D1Database) =>
+  correr: (env: Parameters<typeof correosRevisorExtra>[0], db: D1Database) =>
     avisarRetirosSinFondo(db, correosRevisorExtra(env)),
 };
 
