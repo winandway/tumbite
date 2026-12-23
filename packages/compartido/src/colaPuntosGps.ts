@@ -57,6 +57,19 @@ export function colaPuntos(max = MAX_PUNTOS_GUARDADOS) {
     lote(n = PUNTOS_POR_LOTE, ahora = Date.now()) {
       return puntos.slice(0, n).map((p) => paraEnviarUbicacion(p, ahora));
     },
+    /**
+     * C-PASO-GUARDADO-ANTES: un lote y cómo soltarlo cuando el servidor lo reciba. Suelta ESOS puntos,
+     * no «los primeros n»: con dos envíos cruzados (uno que contesta tarde) no se lleva los que faltan.
+     */
+    tomarLote(n = PUNTOS_POR_LOTE, ahora = Date.now()) {
+      const van = new Set(puntos.slice(0, n));
+      return {
+        puntos: [...van].map((p) => paraEnviarUbicacion(p, ahora)),
+        soltar: () => {
+          puntos = puntos.filter((p) => !van.has(p));
+        },
+      };
+    },
     /** El servidor recibió los primeros `n`: se sueltan. */
     confirmar(n: number) {
       puntos = puntos.slice(n);

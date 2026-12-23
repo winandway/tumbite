@@ -41,9 +41,10 @@ describe('C-VIAJE-SIN-SENAL-COMPLETO · Driver sin internet', () => {
   });
 
   it('C-PASO-GUARDADO-ANTES: la subida de los puntos tiene tope (colgada, frenaba la fila de pasos)', () => {
-    const lote = leer('ubicacionFondo.ts').split('async function mandarLote')[1]?.slice(0, 700);
-    expect(lote).toContain('setTimeout(() => corte.abort(), TOPE_LOTE_MS)');
-    expect(lote).toContain('signal: corte.signal');
+    const f = leer('ubicacionFondo.ts');
+    // El único `fetch` del archivo es el de la pieza con tope.
+    expect(f.match(/\bfetch\(/g)).toHaveLength(1);
+    expect(f).toContain('conCorte((signal) => fetch(url, { ...init, signal }), TOPE_ENVIO_MS)');
   });
 
   it('la pantalla del viaje muestra «Sin conexión» mientras no hay red', () => {

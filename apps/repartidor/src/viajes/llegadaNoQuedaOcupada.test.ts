@@ -11,7 +11,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 const h = vi.hoisted(() => {
   const disco = new Map<string, string>();
   const deslizadores = new Map<string, { ocupado?: boolean; alConfirmar: () => unknown }>();
-  return { disco, deslizadores };
+  const tomarLectura = (): Promise<null> => Promise.resolve(null);
+  return { disco, deslizadores, tomarLectura };
 });
 
 /** Una pieza de mentira que pinta sus hijos y todo lo que le llega como pantalla. */
@@ -137,7 +138,7 @@ async function montar(
       yo: PUNTO,
       alCambiar,
       alCierre,
-      sinSenal: { pendientes: 0, tomarLectura: () => Promise.resolve(null), alGuardar },
+      sinSenal: { pendientes: 0, tomarLectura: h.tomarLectura, alGuardar },
     }),
   );
   await act(() => vi.advanceTimersByTimeAsync(0));
@@ -234,6 +235,23 @@ describe('C-PASO-GUARDADO-ANTES: el deslizador nunca se queda «ocupado»', () =
       expect(await leerFila()).toMatchObject([{ paso: 'llegue' }]);
     } finally {
       movil.almacenTelefono.guardar = original;
+    }
+  });
+
+  it('la lectura del inicio nunca contesta: el paso se guarda y se manda igual', async () => {
+    const original = h.tomarLectura;
+    h.tomarLectura = () => new Promise(() => undefined);
+    try {
+      const pedir = vi.fn(() => new Promise<never>(() => undefined));
+      await montar({}, pedir);
+      await deslizar('viaje-llegue');
+      await act(() => vi.advanceTimersByTimeAsync(1_000));
+      expect(enDisco()).toMatchObject([{ paso: 'llegue' }]);
+      expect(pedir).toHaveBeenCalled();
+      await act(() => vi.advanceTimersByTimeAsync(8_000));
+      expect(h.deslizadores.get('viaje-llegue')?.ocupado).toBe(false);
+    } finally {
+      h.tomarLectura = original;
     }
   });
 

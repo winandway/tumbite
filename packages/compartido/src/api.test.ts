@@ -210,3 +210,32 @@ describe('C-SIN-RED-LECTURA · el aviso sin red de una lectura no habla de lo es
     });
   }
 });
+
+describe('C-PASO-GUARDADO-ANTES · el tope no depende de que la red obedezca al corte (T6, 23 dic 2026)', () => {
+  const nunca = () => new Promise<never>(() => undefined);
+  const lento = { base: '', tiempoMs: 20, tiempoFotoMs: 20 };
+
+  it('una red que ignora el corte no deja la petición esperando para siempre', async () => {
+    const api = crearApi({ ...lento, fetch: nunca as never });
+    await expect(api.pedir('POST', '/x', {})).rejects.toMatchObject({ estado: 0 });
+    await expect(api.pedir('GET', '/x')).rejects.toMatchObject({ estado: 0 });
+    await expect(api.subirFoto(new Blob(['x']))).rejects.toMatchObject({
+      estado: 0,
+      datos: { motivo: 'tiempo' },
+    });
+  });
+
+  it('llegó el encabezado y el resto nunca: también se corta', async () => {
+    const aMedias = async () => ({ ok: true, status: 200, headers: new Headers(), json: nunca });
+    const api = crearApi({ ...lento, fetch: aMedias as never });
+    await expect(api.pedir('POST', '/x', {})).rejects.toMatchObject({ estado: 0 });
+  });
+
+  it('cancelar a propósito suelta la espera aunque la red no conteste', async () => {
+    const corte = new AbortController();
+    const api = crearApi({ base: '', fetch: nunca as never });
+    const p = api.pedir('GET', '/x', undefined, { senal: corte.signal });
+    corte.abort();
+    await expect(p).rejects.toMatchObject({ estado: -1 });
+  });
+});

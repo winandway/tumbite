@@ -12,6 +12,7 @@ import { type ReactNode, useCallback, useEffect, useRef, useState } from 'react'
 import { AppState, Image, Linking, Pressable, View } from 'react-native';
 import {
   ErrorApi,
+  conCorte,
   type Idioma,
   type DestinoCambiado,
   type RecogidaCambiada,
@@ -677,12 +678,15 @@ export function ViajeActivo({
           cuerpo,
           { cabeceras: { 'idempotency-key': llave } },
         );
-      const lecturaAntes = sinSenal ? await sinSenal.tomarLectura().catch(() => null) : null;
+      /** La lectura del inicio, con tope: nada antes de guardar el paso puede esperar sin fin. */
+      const lecturaDelInicio = async () =>
+        sinSenal ? conCorte(() => sinSenal.tomarLectura(), 1_000).catch(() => null) : null;
+      const lecturaAntes = await lecturaDelInicio();
       // La lectura es la que se tomó para ESTE paso. Si el GPS todavía no contestó, la última que tiene
       // el teléfono; nunca la del paso anterior, que era en otro sitio.
       const lecturaInicial = sinSenal ? lecturaAlInstante() : Promise.resolve(null);
       const lecturaDeEstePaso = async () => {
-        const l = (await sinSenal?.tomarLectura().catch(() => null)) ?? null;
+        const l = await lecturaDelInicio();
         return l && l !== lecturaAntes ? l : lecturaInicial;
       };
 
@@ -806,7 +810,7 @@ export function ViajeActivo({
       const contestoDespues = async (fin: FinPaso<RespuestaCierre>) => {
         if (fin.tipo === 'error' && seReintenta(fin.x)) {
           // Sigue en la fila y sale sola; si el GPS contestó mientras tanto, con su lectura.
-          const l = (await sinSenal?.tomarLectura().catch(() => null)) ?? null;
+          const l = await lecturaDelInicio();
           if (l && l !== lecturaAntes && ultimoPaso.current === llave)
             await completarLectura(llave, l);
           return;

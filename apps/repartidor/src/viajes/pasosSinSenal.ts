@@ -61,8 +61,24 @@ function conTope<T>(hacer: () => Promise<T>, ms: number, que: string): Promise<T
 
 /** Un envío de la fila a la vez. Guardar un paso NO espera aquí: nunca queda detrás de la red. */
 let turno: Promise<unknown> = Promise.resolve();
+/** Cuándo empezó el envío en curso (0 = ninguno). */
+let turnoDesde = 0;
+/**
+ * Con la app detrás Android detiene los relojes de JavaScript y los topes de abajo no corren: un envío
+ * más viejo que esto ya no hace esperar al siguiente (la misma clave no se aplica dos veces).
+ */
+export const TOPE_TURNO_MS = 120_000;
 function enTurno<T>(hacer: () => Promise<T>): Promise<T> {
-  const r = turno.then(hacer, hacer);
+  if (turnoDesde && Date.now() - turnoDesde > TOPE_TURNO_MS) turno = Promise.resolve();
+  const mio = async () => {
+    const desde = (turnoDesde = Date.now());
+    try {
+      return await hacer();
+    } finally {
+      if (turnoDesde === desde) turnoDesde = 0;
+    }
+  };
+  const r = turno.then(mio, mio);
   turno = r.catch(() => undefined);
   return r;
 }

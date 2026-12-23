@@ -225,3 +225,5 @@ export * from './precarga';
 // C-LLEGUE-LEJOS-HONESTO: el radio de «Llegué» lejos y el texto de una distancia corta.
 export * from './llegadaLejos';
 export * from './divisiones';
+// C-PASO-GUARDADO-ANTES: el tope de una petición lo pone la app, no la red.
+export * from './conCorte';
