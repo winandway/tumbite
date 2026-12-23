@@ -2,7 +2,7 @@ import type { Env } from '../env';
 import { nuevoId } from '../cripto';
 import { normalizar } from './conocimiento';
 import { type IdiomaCamila, segun } from './identidad';
-import type { MensajeHilo, Persona } from './memoria';
+import type { Canal, MensajeHilo, Persona } from './memoria';
 import type { Parte, Turno } from './modelo';
 
 /**
@@ -1100,14 +1100,27 @@ async function completar(db: D1Database, r: Reporte, p: Persona, c: Campos, resu
 
 export type CasoDeLaPersona = { codigo: string; resumen: string; arreglado: boolean };
 
-/** Los últimos casos de la persona (para que Camila los recuerde cuando vuelva). Una lectura. */
-export async function casosDeLaPersona(db: D1Database, personaId: string) {
+/**
+ * Los últimos casos de la persona (para que Camila los recuerde cuando vuelva). Una lectura.
+ * C-CAMILA-IA-SIN-PREGUNTAR: con `canales` (lo que va al modelo), el resumen solo viene si consta que el
+ * reporte nació en uno de ellos: la persona escribió ahí durante el reporte y hasta su cierre nunca en un
+ * canal que no puede salir. Si no consta, viene vacío: quedan el número y el estado.
+ */
+export async function casosDeLaPersona(db: D1Database, personaId: string, canales?: Canal[]) {
+  const suyos = `SELECT 1 FROM camila_mensajes m WHERE m.persona_id = r.persona_id AND m.autor = 'persona'
+              AND m.creado_en <= datetime(r.completo_en, '+1 minutes')`;
+  const permitidos = '(SELECT value FROM json_each(?2))';
   const { results } = await db
     .prepare(
-      `SELECT f.codigo, r.resumen, f.estado FROM camila_reportes_fallo r JOIN camila_fallos f ON f.id = r.fallo_id
-        WHERE r.persona_id = ? AND r.estado = 'completo' ORDER BY r.completo_en DESC LIMIT 3`,
+      `SELECT f.codigo, f.estado, ${
+        canales
+          ? `CASE WHEN EXISTS (${suyos} AND m.creado_en >= datetime(r.creado_en, '-1 minutes') AND m.canal IN ${permitidos})
+              AND NOT EXISTS (${suyos} AND m.canal NOT IN ${permitidos}) THEN r.resumen ELSE '' END AS resumen`
+          : 'r.resumen'
+      } FROM camila_reportes_fallo r JOIN camila_fallos f ON f.id = r.fallo_id
+        WHERE r.persona_id = ?1 AND r.estado = 'completo' ORDER BY r.completo_en DESC LIMIT 3`,
     )
-    .bind(personaId)
+    .bind(personaId, ...(canales ? [JSON.stringify(canales)] : []))
     .all<{ codigo: string; resumen: string; estado: string }>();
   return results.map<CasoDeLaPersona>((f) => ({
     codigo: f.codigo,

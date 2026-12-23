@@ -15,7 +15,7 @@ const EQUIPO = '(equipo|soporte|companer[oa]s?|persona (del|de mi|de nuestro) eq
  * La frase lista para mirar. Dos cosas que `normalizar` borraría cambian lo que significa:
  * - «pasé» (ya lo hizo) y «pase» (que lo haga usted): la é final del verbo queda como «e1».
  * - «Sí, ya le pasé…» no es una condición («si quieres…»): el «sí» que afirma se quita.
- * Un correo (soporte@divoox.com) no es el equipo recibiendo nada.
+ * Un correo que empieza por «soporte» no es el equipo recibiendo nada.
  */
 const preparar = (f: string) =>
   normalizar(
