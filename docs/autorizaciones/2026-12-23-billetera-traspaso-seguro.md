@@ -5,7 +5,7 @@ Tipo: normal
 Autor: Astra (codex/driver-traspaso-seguro-23dic)
 Ordenó: Gerencia
 Cita: «Propuesta: idempotency-key como en los pasos del viaje, releer al fallar, prueba en rojo en servidor y app. Rama aparte, después de C069; no frena este tren.»
-Commit:
+Commit: 0d3f2c609d1f3d7bdfd1e3a703507da7b3a22ce2
 
 ## Qué se cambia
 
@@ -25,4 +25,9 @@ Antes de integrar, dejar esta rama fuera de Trenes. Si ya se publicó, detener l
 
 ## Respuesta del dueño
 
-<!-- Pendiente del dictamen independiente solicitado en A080. La autoría del cambio no puede llenar ni firmar esta sección. -->
+Contesta: tesorero
+Qué gana: si se pierde la respuesta al pasar ganancias a saldo, repetir la misma solicitud ya no descuenta dos veces. El conductor no pierde ganancias retirables, y la app vuelve a leer sus saldos y avisa cuando no pudo confirmarlos.
+Qué puede romper: el traspaso de ganancias a saldo de los conductores en todos los países. Si se cambia el identificador fijo del ajuste, dos envíos a la vez descuentan dos veces y acreditan una. «Pasar todo» puede ser rechazado si parte de las ganancias tiene su cobro pendiente. Las apps sin clave siguen expuestas. El servidor se publica antes que la app.
+¿Puede esperar a la 1.0?: No, porque el doble descuento está reproducido y convierte ganancias que el conductor puede retirar en saldo que ya no puede retirar. No hay un caso real identificado, así que no es una emergencia y va por el tren normal.
+
+Respuesta del puesto transmitida en C083. No constituye aprobación. La revisión del cambio posterior y la firma de Gerencia quedan pendientes.

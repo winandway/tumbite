@@ -707,7 +707,9 @@ export async function regalosASaldo(
   );
   if (m <= 0) return recuperarORechazar('Lo de tus regalos ya salió de tus ganancias.');
   if (clave && pedido !== m)
-    return recuperarORechazar('Cambiaron tus ganancias. Revisa el saldo antes de confirmar.');
+    return recuperarORechazar(
+      `Cambiaron tus ganancias. Puedes pasar hasta ${(m / 100).toFixed(2)} ${pendiente.moneda}. Revisa el monto antes de confirmar.`,
+    );
   // C-SALDO-CLIENTE: lo acreditado suma los regalos por código Y lo cubierto por el Saldo Divoox.
   // La carga nace SOLO si lo acreditado menos lo ya pagado o pasado sigue cubriendo el monto: dos
   // toques a la vez no pasan dos veces lo mismo. Carga y pago usan el mismo id, libro

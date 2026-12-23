@@ -6,7 +6,7 @@
 
 🔴 **Prueba local únicamente.** Falta aprobación del módulo, verificación conjunta en el entorno de pruebas, app instalada y conciliación del circuito real. No anunciar esta protección. No se enviaron pagos reales ni se modificó producción.
 
-- En el servidor local, al repetir la misma petición de 50 centavos con 314 en ganancias, quedaban 214. Con el arreglo quedan 264. Dos solicitudes simultáneas con la misma clave generan una sola carga, un asiento de prepago, un pago de regalo y un ajuste de ganancias. Se comprobó el reintento después de pasar todo.
+- En el servidor local, al repetir la misma petición de 50 centavos con 314 en ganancias, quedaban 214. Con el arreglo quedan 264. Dos solicitudes simultáneas con la misma clave generan una sola carga, un asiento de prepago, un pago de regalo y un ajuste de ganancias. Se comprobó el reintento después de pasar todo. La prueba fuerza a ambos envíos a terminar sus lecturas antes de escribir y mide tanto lo descontado como lo acreditado.
 - Driver web local conserva la clave por cuenta, moneda e importe hasta la confirmación, consulta los saldos al perder la respuesta y avisa si la lectura posterior al retiro falló. El saldo para viajes sigue dedicado a comisiones y no se retira.
 - Publicar el servidor compatible antes de distribuir Driver. La protección requiere una clave por operación. Las versiones anteriores sin esa clave siguen expuestas. Probar con conexión interrumpida tras el envío y verificar ambos bolsillos y el libro antes y después de reintentar. Ver [C-TRASPASO-UNICO](docs/candados/C-BILLETERA-DRIVER-VIAJES.md#c-traspaso-unico).
 

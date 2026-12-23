@@ -114,6 +114,11 @@ export const MENSAJES_EN_REGALOS: [string, string][] = [
     'El presupuesto no puede quedar por debajo de lo que ya se regaló.',
     'The budget cannot be lower than what was already given.',
   ],
+  ['Revisa el monto y la clave de la solicitud.', 'Check the amount and the request key.'],
+  [
+    'Ese traspaso ya se confirmó con otro monto.',
+    'This transfer was already confirmed for a different amount.',
+  ],
   ['No tienes regalos por pasar a tu saldo.', 'You have no gifts to move to your balance.'],
   // C-DEVOLVER-A-GANANCIAS
   [
