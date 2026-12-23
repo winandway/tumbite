@@ -8,7 +8,12 @@ import {
   TextInput,
   View,
 } from 'react-native';
-import { SafeAreaInsetsContext, useSafeAreaInsets } from 'react-native-safe-area-context';
+import {
+  type Metrics,
+  SafeAreaProvider,
+  useSafeAreaFrame,
+  useSafeAreaInsets,
+} from 'react-native-safe-area-context';
 import {
   ESPERA_MAXIMA_PRECARGA_MS,
   ErrorApi,
@@ -243,10 +248,20 @@ export function PuertaTelefono({
   // flotando: taparían «Seguridad», «Modo destino» o el letrero del viaje). Si coinciden, solo la de
   // sin red. Con una franja arriba, la app ya está debajo de la barra de estado: no vuelve a sumar el
   // borde de arriba (sin hueco). El árbol es el mismo con franja o sin ella.
+  // T1 (23 dic 2026, Gerencia): la app va SIEMPRE en su propio SafeAreaProvider. El proveedor nativo
+  // mide los bordes desde su posición real (debajo de la franja, el de arriba queda en cero) y el
+  // SafeAreaView NATIVO de las pantallas mide con ese proveedor; un contexto de JS falso no le llegaba
+  // y sumaba otra vez el alto de la barra de estado (el hueco blanco). Arranca con los bordes que ya
+  // sabemos, para no parpadear; abajo y a los lados son los mismos de siempre.
   const franjaArriba = montada && (estado === 'sinRed' || franjaCelularVisible);
-  const insetsApp = useMemo(
-    () => (franjaArriba ? { ...insets, top: 0 } : insets),
-    [franjaArriba, insets],
+  const marco = useSafeAreaFrame();
+  // Solo cuenta el valor del momento en que se monta la app (el proveedor lo lee una vez; después
+  // mide él solo), por eso depende solo de `montada`.
+  const bordesIniciales = useMemo<Metrics | null>(
+    () =>
+      montada ? { frame: marco, insets: franjaArriba ? { ...insets, top: 0 } : insets } : null,
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [montada],
   );
   // Con «Confirma tu celular» abierto encima de la app, el botón atrás de Android cierra la capa y no
   // actúa sobre la pantalla de abajo.
@@ -318,9 +333,9 @@ export function PuertaTelefono({
   return (
     <View style={{ flex: 1 }}>
       {franja}
-      <SafeAreaInsetsContext.Provider value={insetsApp}>
+      <SafeAreaProvider style={{ flex: 1 }} initialMetrics={bordesIniciales}>
         <View style={{ flex: 1 }}>{children}</View>
-      </SafeAreaInsetsContext.Provider>
+      </SafeAreaProvider>
       {abiertaPorFranja ? <Capa>{confirmar}</Capa> : null}
       {estado === 'listo' ? (
         <Capa>

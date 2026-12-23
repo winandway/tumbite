@@ -4,7 +4,9 @@
 - **Causa real:** la puerta miraba al servidor una sola vez; sin respuesta pasaba a «sin red» y solo volvía a mirar con el botón «Reintentar». La franja no tenía en cuenta el borde de arriba del teléfono.
 - **Qué se hizo:** mientras la franja está a la vista, la puerta vuelve a mirar sola con `useSondeo` (cada 5 s, con espera creciente hasta 30 s; pregunta ya al volver la red o al volver la app al frente). Al lograrlo, la franja se va. La franja baja por debajo de la barra de estado (`useSafeAreaInsets().top`). La pieza es la misma en las tres apps.
 - **Cómo comprobar (vista en ROJO antes del arreglo):** `packages/movil/src/franjaSinRedVuelve.test.ts`.
-- **Qué NO tocar:** no apagar el sondeo en el estado «sin red» ni dejar que `mirar` deje de decir si falló (el sondeo espera más con cada fallo, para no saturar la base cuando vuelve la red en muchos teléfonos).
+- **Hueco blanco bajo la franja (T1, 23 dic 2026, Gerencia; capturas a2 y a3 del tren f3558841f0):** el `SafeAreaInsetsContext.Provider` con `top: 0` solo llegaba a los hooks de JS. El `SafeAreaView` NATIVO de Inicio y Billetera mide con el proveedor nativo más cercano y volvía a sumar el alto de la barra de estado. Ahora la app va SIEMPRE en su propio `SafeAreaProvider`, haya franja o no, para no remontarse. Ese proveedor mide desde su posición real, tanto en Android (`getGlobalVisibleRect`) como en iOS (`UIView.safeAreaInsets`): debajo de la franja el borde de arriba queda en cero, y el de abajo no cambia. Arranca con los bordes ya conocidos (`initialMetrics`) para no parpadear. Vale para las tres apps, porque todas pasan por `ConSesion`. Prueba: `puertaUnSoloArbol.test.ts -t T1`, vista en ROJO.
+- **Qué NO tocar:**
+  - No volver a un `SafeAreaInsetsContext.Provider` falso alrededor de la app, ni montar el `SafeAreaProvider` propio solo cuando hay franja (remonta la app). no apagar el sondeo en el estado «sin red» ni dejar que `mirar` deje de decir si falló (el sondeo espera más con cada fallo, para no saturar la base cuando vuelve la red en muchos teléfonos).
 
 ### Segunda parte · un solo árbol (23 dic 2026, revisión del dueño por Gerencia)
 

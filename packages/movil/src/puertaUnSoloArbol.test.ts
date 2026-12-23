@@ -16,6 +16,7 @@ const sondeo: { fn: null | (() => Promise<boolean>); activo: boolean } = {
   activo: false,
 };
 const pedir = vi.fn();
+const proveedores: number[] = [];
 const atras: Array<() => boolean> = [];
 let usuarioId = 'u0';
 
@@ -42,7 +43,19 @@ vi.mock('react-native-safe-area-context', async () => {
   const { createContext } = await import('react');
   return {
     useSafeAreaInsets: () => ({ top: 24, bottom: 0, left: 0, right: 0 }),
+    useSafeAreaFrame: () => ({ x: 0, y: 0, width: 400, height: 800 }),
     SafeAreaInsetsContext: createContext(null),
+    // El proveedor propio de la app: guarda con qué bordes arrancó.
+    SafeAreaProvider: ({
+      children,
+      initialMetrics,
+    }: {
+      children?: ReactNode;
+      initialMetrics?: { insets: { top: number } };
+    }) => {
+      proveedores.push(initialMetrics?.insets.top ?? -1);
+      return createElement('div', { 'data-testid': 'bordes-app' }, children);
+    },
   };
 });
 vi.mock('./diseno', () => ({ Text: caja('span') }));
@@ -153,11 +166,35 @@ describe('C-FRANJA-SIN-RED-VUELVE · un solo árbol', () => {
     expect(franja).toMatch(/paddingTop: arriba \+ 8/);
     // Un solo hueco antes de la app; si coinciden, la de sin red. La app no suma otra vez el borde.
     expect(codigo).toMatch(/estado === 'sinRed' \? \(\s*<FranjaSinRed/);
-    expect(codigo).toMatch(/\{franja\}\s*<SafeAreaInsetsContext\.Provider value=\{insetsApp\}>/);
+    expect(codigo).toMatch(/\{franja\}\s*<SafeAreaProvider/);
     expect(codigo).toMatch(
       /const franjaArriba = montada && \(estado === 'sinRed' \|\| franjaCelularVisible\)/,
     );
-    expect(codigo).toMatch(/franjaArriba \? \{ \.\.\.insets, top: 0 \} : insets/);
+  });
+
+  it('T1 · la app va en su propio proveedor de bordes, siempre: el SafeAreaView nativo no suma el hueco bajo la franja', async () => {
+    const { readFileSync } = await import('node:fs');
+    const { join } = await import('node:path');
+    const codigo = readFileSync(join(__dirname, 'PuertaTelefono.tsx'), 'utf8');
+    // Un contexto falso no le llega al SafeAreaView nativo (mide con el proveedor nativo más cercano).
+    expect(codigo).not.toMatch(/<SafeAreaInsetsContext\.Provider/);
+    proveedores.length = 0;
+    pedir.mockImplementation(sinRed);
+    render(createElement(PuertaTelefono, null, createElement(Hija)));
+    await esperar();
+    // Abre sin señal: la franja arriba y la app dentro de su proveedor, que arranca sin borde arriba.
+    expect(screen.getByTestId('franja-sin-red')).toBeTruthy();
+    expect(screen.getByTestId('bordes-app').textContent).toContain('cuenta 0');
+    expect(proveedores[0]).toBe(0);
+    // Vuelve la señal: la franja se va, el proveedor sigue (no se remonta la app).
+    pedir.mockImplementation(async () => ({ puerta: null }));
+    await act(async () => {
+      await sondeo.fn?.();
+    });
+    await esperar();
+    expect(screen.queryByTestId('franja-sin-red')).toBeNull();
+    expect(screen.getByTestId('bordes-app').textContent).toContain('cuenta 0');
+    expect(montajes).toBe(1);
   });
 
   it('con «Confirma tu celular» abierto, el botón atrás cierra la capa y la app sigue igual', async () => {
