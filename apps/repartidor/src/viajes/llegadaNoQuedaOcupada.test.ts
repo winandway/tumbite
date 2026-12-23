@@ -193,7 +193,7 @@ describe('C-PASO-GUARDADO-ANTES: el deslizador nunca se queda «ocupado»', () =
         ]
       )[3].cabeceras['idempotency-key'];
       expect(enDisco().at(0)?.clave).toBe(clave);
-      await act(() => vi.advanceTimersByTimeAsync(11_000));
+      await act(() => vi.advanceTimersByTimeAsync(8_000));
       expect(h.deslizadores.get(id)?.ocupado).toBe(false);
       expect(p.alGuardar).toHaveBeenCalled();
       if (paso !== 'terminar') expect(p.r.container.textContent).toContain(texto);
@@ -208,7 +208,7 @@ describe('C-PASO-GUARDADO-ANTES: el deslizador nunca se queda «ocupado»', () =
     let contestar: (v: unknown) => void = () => undefined;
     const p = await montar({}, () => new Promise((ok) => (contestar = ok)));
     await deslizar('viaje-llegue');
-    await act(() => vi.advanceTimersByTimeAsync(11_000));
+    await act(() => vi.advanceTimersByTimeAsync(8_000));
     expect(enDisco()).toHaveLength(1);
     await act(async () => {
       contestar({ ok: true });
@@ -217,6 +217,24 @@ describe('C-PASO-GUARDADO-ANTES: el deslizador nunca se queda «ocupado»', () =
     expect(enDisco()).toEqual([]);
     expect(p.alGuardar).toHaveBeenLastCalledWith([]);
     expect(p.alCambiar).toHaveBeenCalled();
+  });
+
+  it('el teléfono tampoco contesta al guardar: a los 8 segundos se suelta igual y el paso queda en la fila', async () => {
+    const movil = (await import('@tumbite/movil')) as unknown as {
+      almacenTelefono: { guardar: () => Promise<void> };
+    };
+    const original = movil.almacenTelefono.guardar;
+    movil.almacenTelefono.guardar = () => new Promise(() => undefined);
+    try {
+      await montar({}, () => new Promise<never>(() => undefined));
+      await deslizar('viaje-llegue');
+      await act(() => vi.advanceTimersByTimeAsync(7_950));
+      expect(h.deslizadores.get('viaje-llegue')?.ocupado).toBe(false);
+      const { leerFila } = await import('./pasosSinSenal');
+      expect(await leerFila()).toMatchObject([{ paso: 'llegue' }]);
+    } finally {
+      movil.almacenTelefono.guardar = original;
+    }
   });
 
   it('una pregunta del sistema sin contestar no deja el deslizador ocupado', async () => {

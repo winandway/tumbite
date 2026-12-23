@@ -680,9 +680,10 @@ export function ViajeActivo({
       const lecturaAntes = sinSenal ? await sinSenal.tomarLectura().catch(() => null) : null;
       // La lectura es la que se tomó para ESTE paso. Si el GPS todavía no contestó, la última que tiene
       // el teléfono; nunca la del paso anterior, que era en otro sitio.
+      const lecturaInicial = sinSenal ? lecturaAlInstante() : Promise.resolve(null);
       const lecturaDeEstePaso = async () => {
         const l = (await sinSenal?.tomarLectura().catch(() => null)) ?? null;
-        return l && l !== lecturaAntes ? l : lecturaAlInstante();
+        return l && l !== lecturaAntes ? l : lecturaInicial;
       };
 
       // C-VIAJE-SIN-SENAL: sin conexión (o sin respuesta a tiempo) el paso no se pierde ni se le
@@ -810,6 +811,10 @@ export function ViajeActivo({
             await completarLectura(llave, l);
           return;
         }
+        // Contestó mientras la pantalla lo volvía a guardar: ya no tiene que salir.
+        await quitarPaso(llave).catch((x: unknown) =>
+          console.warn('sin señal: el paso contestado sigue en la fila', x),
+        );
         sinSenal?.alGuardar(await leerFila());
         if (ultimoPaso.current === llave) {
           setAvisoGuardado('');
@@ -839,11 +844,13 @@ export function ViajeActivo({
             },
             mandar,
           );
-          void lecturaAlInstante()
+          void lecturaInicial
             .then((l) => (l ? completarLectura(llave, l, true) : undefined))
             .catch((x: unknown) => console.warn('sin señal: la lectura no se pudo guardar', x));
           const fin = await salida;
           if (fin.tipo === 'demorado' || fin.tipo === 'enFila') {
+            // A los 8 segundos el deslizador se suelta, pase lo que pase con lo que sigue.
+            if (fin.tipo === 'demorado') setEnviando(false);
             await seguirSinRespuesta();
             if (fin.tipo === 'demorado')
               void fin.sigue
@@ -863,7 +870,7 @@ export function ViajeActivo({
           await seguirSinRespuesta();
         else rechazado(x);
       } finally {
-        setEnviando(false);
+        if (ultimoPaso.current === llave) setEnviando(false);
       }
     },
     // eslint-disable-next-line react-hooks/exhaustive-deps -- `ts` y `mensajeDe` salen del idioma.

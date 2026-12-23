@@ -105,6 +105,40 @@ describe('C-PAPELES-SE-RECUPERAN', () => {
     expect(result.current.v).toBe(papeles);
   });
 
+  it('tras una subida con otra lectura en camino, se lee de nuevo al acabar esa (una sola vez)', async () => {
+    const soltar: ((v: unknown) => void)[] = [];
+    const pedir = vi.fn<(...a: unknown[]) => Promise<unknown>>(
+      () => new Promise((ok) => soltar.push(ok)),
+    );
+    const { result } = renderHookPapeles(pedir);
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(1);
+    });
+    // La lectura en camino salió ANTES de la subida: su respuesta no trae la foto nueva.
+    const conFoto = { pasos: [{ paso: 'cara' }] };
+    let a: unknown;
+    let b: unknown;
+    await act(async () => {
+      void result.current.recargar().then((r) => (a = r));
+      void result.current.recargar().then((r) => (b = r));
+      await vi.advanceTimersByTimeAsync(1);
+    });
+    expect(pedir).toHaveBeenCalledTimes(1);
+    await act(async () => {
+      soltar[0]?.(papeles);
+      await vi.advanceTimersByTimeAsync(1);
+    });
+    expect(pedir).toHaveBeenCalledTimes(2);
+    await act(async () => {
+      soltar[1]?.(conFoto);
+      await vi.advanceTimersByTimeAsync(1);
+    });
+    expect(a).toBe(conFoto);
+    expect(b).toBe(conFoto);
+    expect(result.current.v).toBe(conFoto);
+    expect(pedir).toHaveBeenCalledTimes(2);
+  });
+
   it('si ya había papeles leídos, una relectura fallida los conserva y no muestra el error', async () => {
     const pedir = vi.fn<(...a: unknown[]) => Promise<unknown>>(async () => papeles);
     const { result } = renderHookPapeles(pedir);

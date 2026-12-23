@@ -8,9 +8,9 @@ export default {
   desde: 'Driver abre rápido con señal débil y tus papeles se ponen al día solos (23 dic 2026)',
   tituloEs: 'Driver abre rápido aunque tengas poca señal',
   cuerpoEs:
-    'Con señal débil, Driver ya no se queda en el logo: abre en pocos segundos con tu cuenta. Si «Tus papeles» no cargó, se vuelve a cargar solo cuando regresa el internet. Y la pantalla ya no deja un espacio en blanco arriba. Actualiza Divoox Driver para tenerlo.',
+    'Con señal débil, Driver ya no se queda en el logo: abre en pocos segundos con tu cuenta. Si deslizas «Llegué» o cualquier paso del viaje sin internet, queda guardado en tu teléfono con su hora y sale solo cuando vuelve la señal. Y si «Tus papeles» no cargó, se vuelve a cargar solo. Actualiza Divoox Driver para tenerlo.',
   tituloEn: 'Driver opens fast, even with weak signal',
   cuerpoEn:
-    'With weak signal, Driver no longer stays on the logo: it opens with your account in a few seconds. If «Your documents» didn’t load, it reloads by itself when the internet is back. And the screen no longer leaves a blank space at the top. Update Divoox Driver to get it.',
+    'With weak signal, Driver no longer stays on the logo: it opens with your account in a few seconds. If you slide “I’ve arrived” or any trip step without internet, it’s saved on your phone with its time and goes out by itself when the signal is back. And if «Your documents» didn’t load, it reloads by itself. Update Divoox Driver to get it.',
   boton: 'actualizar',
 } satisfies NovedadConductores;

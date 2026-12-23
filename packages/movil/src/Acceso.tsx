@@ -340,7 +340,7 @@ export function Acceso({
   const accion = accionDeError(error?.codigo, modo);
   function hacerAccion() {
     if (accion === 'olvide') {
-      abrirPagina(`${URL_SERVIDOR}/forgot-password`);
+      abrirPagina(`${URL_SERVIDOR}${enIdiomaDireccion('/forgot-password', idioma)}`);
       return;
     }
     if ((accion === 'crear' && !rolRegistro) || !accion) return;
@@ -1062,7 +1062,9 @@ export function Acceso({
       {modo === 'entrar' ? (
         <Text
           style={e.enlace}
-          onPress={() => abrirPagina(`${URL_SERVIDOR}/forgot-password`)}
+          onPress={() =>
+            abrirPagina(`${URL_SERVIDOR}${enIdiomaDireccion('/forgot-password', idioma)}`)
+          }
           accessibilityRole="link"
         >
           {t.olvide}

@@ -178,6 +178,8 @@ export function PuertaTelefono({
   const [montada, setMontada] = useState(estado === 'dentro');
   if (!montada && (estado === 'dentro' || estado === 'sinRed')) setMontada(true);
   const montadaRef = useRef(montada);
+  // La puerta ya contestó que bloquea: el reloj de los 4 s no monta la app por detrás.
+  const bloqueaRef = useRef(false);
   const estadoRef = useRef(estado);
   useEffect(() => {
     estadoRef.current = estado;
@@ -206,7 +208,9 @@ export function PuertaTelefono({
       : null;
     try {
       const r = await api.pedir<{ puerta: Puerta | null }>('GET', '/datos/cuentas/telefono');
-      if (precarga) await precarga;
+      bloqueaRef.current = abre(r.puerta) === 'puerta' && !montadaRef.current;
+      // Si la puerta bloquea, lo de Inicio no hace falta todavía: no se espera.
+      if (precarga && !bloqueaRef.current) await precarga;
       setPuerta(r.puerta);
       if (usuario) recordado.set(usuario.id, r.puerta);
       // Driver: la vuelta tras 14 días tiene su tarjeta en Inicio (no bloquea la app).
@@ -236,7 +240,7 @@ export function PuertaTelefono({
   useEffect(() => {
     if (montada) return;
     const t = setTimeout(() => {
-      setMontada((m) => m || estadoRef.current === 'mirando');
+      setMontada((m) => m || (estadoRef.current === 'mirando' && !bloqueaRef.current));
     }, ESPERA_MAXIMA_PRECARGA_MS);
     return () => clearTimeout(t);
   }, [montada]);

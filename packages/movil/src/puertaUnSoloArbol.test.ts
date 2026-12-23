@@ -201,6 +201,29 @@ describe('C-FRANJA-SIN-RED-VUELVE · un solo árbol', () => {
     }
   });
 
+  it('T2 · si la puerta ya contestó que bloquea, el reloj de los 4 s no monta la app (la precarga seguía en camino)', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    try {
+      pedir.mockImplementation(async () => ({
+        puerta: { obligatorio: true, motivo: 'registro', ultimos: '12' },
+      }));
+      render(
+        createElement(
+          PuertaTelefono,
+          { precargar: () => new Promise(() => undefined) } as never,
+          createElement(Hija),
+        ),
+      );
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(6_000);
+      });
+      expect(screen.queryByText('cuenta 0')).toBeNull();
+      expect(montajes).toBe(0);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it('T1 · la app va en su propio proveedor de bordes, siempre: el SafeAreaView nativo no suma el hueco bajo la franja', async () => {
     const { readFileSync } = await import('node:fs');
     const { join } = await import('node:path');
