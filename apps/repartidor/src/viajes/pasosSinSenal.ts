@@ -32,7 +32,34 @@ type ApiPasos = {
   subirFoto: (foto: Blob, ruta: string) => Promise<unknown>;
 };
 
-/** Una operación a la vez sobre la fila: guardar un paso nunca pisa un envío en curso. */
+/**
+ * C-PASO-GUARDADO-ANTES (23 dic 2026, T6): cada eslabón tiene su tope. Antes, los puntos del GPS que
+ * no terminaban de subir (un envío sin tope, con la señal cortada) dejaban colgada la fila, y el
+ * guardado de «Llegué» esperaba detrás para siempre con el deslizador «ocupado».
+ */
+export const TOPE_GUARDAR_MS = 4_000;
+export const TOPE_ANTES_DE_LOS_PASOS_MS = 10_000;
+export const TOPE_FOTO_MS = 45_000;
+export const TOPE_PASO_MS = 45_000;
+/** Sin respuesta en este tiempo, la pantalla sigue y el envío continúa detrás. */
+export const ESPERA_PASO_MS = 8_000;
+/** Pasado esto, un envío que no contestó ya no reserva su paso: la fila lo manda con la misma clave. */
+export const TOPE_EN_CAMINO_MS = 90_000;
+
+/** `estado: 0` = como un corte de conexión: el paso se queda guardado y se reintenta. */
+function conTope<T>(hacer: () => Promise<T>, ms: number, que: string): Promise<T> {
+  return new Promise<T>((ok, mal) => {
+    const reloj = setTimeout(
+      () => mal(Object.assign(new Error(`sin señal: ${que} no respondió a tiempo`), { estado: 0 })),
+      ms,
+    );
+    hacer()
+      .then(ok, mal)
+      .finally(() => clearTimeout(reloj));
+  });
+}
+
+/** Un envío de la fila a la vez. Guardar un paso NO espera aquí: nunca queda detrás de la red. */
 let turno: Promise<unknown> = Promise.resolve();
 function enTurno<T>(hacer: () => Promise<T>): Promise<T> {
   const r = turno.then(hacer, hacer);
@@ -40,39 +67,118 @@ function enTurno<T>(hacer: () => Promise<T>): Promise<T> {
   return r;
 }
 
-async function leer(): Promise<PasoGuardado[]> {
+/**
+ * La fila vive en memoria y se copia al teléfono en cada cambio. Los cambios son inmediatos y siempre
+ * sobre lo último: un envío viejo que contesta tarde se lleva solo lo suyo, nunca lo que se guardó
+ * después.
+ */
+let memoria: PasoGuardado[] | null = null;
+
+async function cargar(): Promise<PasoGuardado[]> {
+  if (memoria) return memoria;
+  let fila: unknown = [];
   try {
-    const crudo = await almacenTelefono.leer(LLAVE_FILA);
-    const fila: unknown = crudo ? JSON.parse(crudo) : [];
-    return Array.isArray(fila) ? (fila as PasoGuardado[]) : [];
+    const crudo = await conTope(
+      () => almacenTelefono.leer(LLAVE_FILA),
+      TOPE_GUARDAR_MS,
+      'la lectura de la fila',
+    );
+    fila = crudo ? JSON.parse(crudo) : [];
   } catch (x) {
+    // Si el teléfono no contestó, no se da por vacía: se vuelve a leer la próxima vez.
     console.warn('sin señal: la fila guardada no se pudo leer', x);
-    return [];
+    if ((x as { estado?: unknown } | null)?.estado === 0) throw x;
   }
+  memoria ??= Array.isArray(fila) ? (fila as PasoGuardado[]) : [];
+  return memoria;
 }
 
-const escribir = (fila: readonly PasoGuardado[]) =>
-  fila.length
-    ? almacenTelefono.guardar(LLAVE_FILA, JSON.stringify(fila))
-    : almacenTelefono.borrar(LLAVE_FILA);
+/** Las copias al teléfono salen en orden y cada una escribe lo ÚLTIMO, no lo de cuando se pidió. */
+let escritura: Promise<unknown> = Promise.resolve();
+function copiar(): Promise<void> {
+  const una = () =>
+    conTope(
+      async () => {
+        const fila = memoria ?? [];
+        if (fila.length) await almacenTelefono.guardar(LLAVE_FILA, JSON.stringify(fila));
+        else await almacenTelefono.borrar(LLAVE_FILA);
+      },
+      TOPE_GUARDAR_MS,
+      'la copia de la fila',
+    );
+  const r = escritura.then(una, una);
+  escritura = r.catch(() => undefined);
+  return r;
+}
 
-export const leerFila = () => enTurno(leer);
+async function cambiar(f: (fila: PasoGuardado[]) => PasoGuardado[]): Promise<PasoGuardado[]> {
+  await cargar();
+  const nueva = f(memoria ?? []);
+  memoria = nueva;
+  await copiar();
+  return nueva;
+}
+
+export const leerFila = async () => [...(await cargar())];
 
 /** Guarda un paso (uno por viaje y paso: deslizar dos veces no lo duplica). */
 export const guardarPaso = (p: PasoGuardado) =>
-  enTurno(async () => {
-    const fila = (await leer()).filter(
-      (q) => !(q.operacionId === p.operacionId && q.paso === p.paso),
-    );
-    fila.push(p);
-    await escribir(fila);
-    return fila;
+  cambiar((fila) => [
+    ...fila.filter((q) => !(q.operacionId === p.operacionId && q.paso === p.paso)),
+    p,
+  ]);
+
+/** Saca un paso: el servidor ya contestó o la app lo frenó. */
+export const quitarPaso = (clave: string) =>
+  cambiar((fila) => fila.filter((q) => q.clave !== clave));
+
+/**
+ * Pasos que van en camino al servidor ahora mismo (clave → hasta cuándo se le espera): la fila no los
+ * manda a la vez. Vive solo en memoria: si la app se cierra a la fuerza, el paso guardado sale al abrir.
+ */
+const enCamino = new Map<string, number>();
+const vaEnCamino = (clave: string) => (enCamino.get(clave) ?? 0) > Date.now();
+
+export type FinPaso<R> = { tipo: 'respuesta'; r: R } | { tipo: 'error'; x: unknown };
+
+/**
+ * C-PASO-GUARDADO-ANTES: el paso se guarda en el teléfono, con su hora y su clave, ANTES de salir a la
+ * red, y se borra cuando el servidor contesta. Si no hay respuesta en 8 segundos devuelve «demorado»:
+ * la pantalla sigue y `sigue` avisa cuando el servidor conteste.
+ */
+export async function pasoConRespaldo<R>(
+  p: PasoGuardado,
+  mandar: () => Promise<R>,
+): Promise<FinPaso<R> | { tipo: 'demorado'; sigue: Promise<FinPaso<R>> }> {
+  let reloj: ReturnType<typeof setTimeout> | undefined;
+  const demora = new Promise<'demorado'>((ok) => {
+    reloj = setTimeout(() => ok('demorado'), ESPERA_PASO_MS);
   });
+  enCamino.set(p.clave, Date.now() + TOPE_EN_CAMINO_MS);
+  const avisar = (x: unknown) => console.warn('sin señal: el paso no se pudo copiar', x);
+  const mandado = async (): Promise<FinPaso<R>> => {
+    try {
+      await guardarPaso(p).catch(avisar);
+      const r = await mandar();
+      await quitarPaso(p.clave).catch(avisar);
+      return { tipo: 'respuesta', r };
+    } catch (x) {
+      if (!seReintenta(x)) await quitarPaso(p.clave).catch(avisar);
+      return { tipo: 'error', x };
+    } finally {
+      enCamino.delete(p.clave);
+    }
+  };
+  const sigue = mandado();
+  const gano = await Promise.race([sigue, demora]);
+  clearTimeout(reloj);
+  return gano === 'demorado' ? { tipo: 'demorado', sigue } : gano;
+}
 
 /**
  * C-VIAJE-SIN-SENAL-COMPLETO (22 dic 2026): lo que tiene que salir ANTES que los pasos (los puntos del
  * GPS guardados sin internet, que fija la tarea de ubicación). Así el viaje recibe su camino antes de
- * que el «terminar» lo cierre. Si falla, los pasos salen igual.
+ * que el «terminar» lo cierre. Si falla o no contesta a tiempo, los pasos salen igual.
  */
 let antesDeLosPasos: (() => Promise<void>) | null = null;
 export function fijarAntesDeLosPasos(f: (() => Promise<void>) | null) {
@@ -82,16 +188,31 @@ export function fijarAntesDeLosPasos(f: (() => Promise<void>) | null) {
 /** Manda la fila en orden; lo que no sale por falta de señal sigue guardado. */
 export const sincronizarFila = (api: ApiPasos): Promise<ResultadoFilaSinSenal> =>
   enTurno(async () => {
-    const fila = await leer();
-    if (!fila.length) return { fila, enviados: 0, devuelto: null };
-    await antesDeLosPasos?.().catch((x: unknown) =>
-      console.warn('sin señal: los puntos guardados todavía no salen', x),
-    );
+    const todo = await leerFila();
+    // Un paso que va en camino frena a los que siguen: nada se desordena ni sale dos veces a la vez.
+    const corte = todo.findIndex((p) => vaEnCamino(p.clave));
+    const fila = corte < 0 ? todo : todo.slice(0, corte);
+    if (!fila.length) return { fila: todo, enviados: 0, devuelto: null };
+    const antes = antesDeLosPasos;
+    if (antes)
+      await conTope(antes, TOPE_ANTES_DE_LOS_PASOS_MS, 'la subida de los puntos').catch(
+        (x: unknown) => console.warn('sin señal: los puntos guardados todavía no salen', x),
+      );
     const r = await enviarPasosGuardados(fila, async (p) => {
-      if (p.fotoUri) {
+      const { fotoUri } = p;
+      if (fotoUri) {
         try {
-          const foto = await (await fetch(p.fotoUri)).blob();
-          await api.subirFoto(foto, `/datos/conductor/operaciones/${p.operacionId}/foto-paquete`);
+          await conTope(
+            async () => {
+              const foto = await (await fetch(fotoUri)).blob();
+              await api.subirFoto(
+                foto,
+                `/datos/conductor/operaciones/${p.operacionId}/foto-paquete`,
+              );
+            },
+            TOPE_FOTO_MS,
+            'la foto del paquete',
+          );
         } catch (x) {
           // Sin señal todavía: se espera. Si la foto ya no está o el servidor no la quiso, el paso
           // sale igual (el servidor lo deja marcado para el equipo).
@@ -99,15 +220,23 @@ export const sincronizarFila = (api: ApiPasos): Promise<ResultadoFilaSinSenal> =
           console.warn('sin señal: la foto guardada del paquete no se pudo subir', x);
         }
       }
-      await api.pedir(
-        'POST',
-        `/datos/conductor/operaciones/${p.operacionId}/${p.paso}`,
-        { ...p.cuerpo, sinSenal: pruebaDePaso(p, Date.now()) },
-        { cabeceras: { 'idempotency-key': p.clave } },
+      await conTope(
+        () =>
+          api.pedir(
+            'POST',
+            `/datos/conductor/operaciones/${p.operacionId}/${p.paso}`,
+            { ...p.cuerpo, sinSenal: pruebaDePaso(p, Date.now()) },
+            { cabeceras: { 'idempotency-key': p.clave } },
+          ),
+        TOPE_PASO_MS,
+        'el envío del paso',
       );
     });
-    await escribir(r.fila);
-    return r;
+    // Sale solo lo que se mandó: lo que se guardó mientras tanto se queda.
+    const quedan = new Set(r.fila.map((q) => q.clave));
+    const salieron = new Set(fila.filter((q) => !quedan.has(q.clave)).map((q) => q.clave));
+    const nueva = await cambiar((f) => f.filter((q) => !salieron.has(q.clave)));
+    return { ...r, fila: nueva };
   });
 
 /**
