@@ -120,7 +120,7 @@ describe('C-CAJA-EN-MANO-UNA-CAJA: cada pago baja una sola caja', () => {
     expect(texto).toContain('Debe tener en la mano (USD),50.00');
   });
 
-  it('Gerente de dos cajas sin fondo en bolívares: sus dólares para vender no encienden la alerta de la caja', async () => {
+  it('Gerente de dos cajas con el fondo en bolívares gastado: sus dólares para vender no encienden la alerta de la caja', async () => {
     const m = await mundo();
     await m.DB.prepare(
       "INSERT INTO tasas_cambio (pais, fecha, fuente, tasa) VALUES ('VE', date('now', '-4 hours'), 'bcv', 1000)",
