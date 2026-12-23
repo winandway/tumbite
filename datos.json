@@ -1,8 +1,8 @@
 {
-  "actualizado": "2026-12-23T16:42:09Z",
+  "actualizado": "2026-12-23T19:47:03Z",
   "version": "fe71f3f",
-  "ahora": "La billetera de Driver ya se probó en un teléfono virtual. El dinero cuadra y se corrigen fallos de pantalla antes de enviarla a Google.",
-  "proximo": "Probar la versión corregida y enviar una sola actualización de Driver.",
+  "ahora": "Las dos últimas partes de Driver, la billetera y el viaje sin internet, están en revisión para salir juntas.",
+  "proximo": "Unir Driver con el retiro de la invitación a ser Gerente de Zona, probarlo en un teléfono y enviar una sola actualización.",
   "esperando": [
     {
       "prioridad": "alta",
@@ -12,6 +12,15 @@
       "hecho": false,
       "numero": 52,
       "id": "fondo-valencia-retiros"
+    },
+    {
+      "prioridad": "media",
+      "titulo": "Decir si la página de Gerentes acepta solo las ciudades que tú abras",
+      "para": "Venezuela",
+      "destraba": "Evita que varias personas pidan una ciudad que ya tiene Gerente. Tú abres una ciudad, haces la campaña y la cierras al nombrar a la persona.",
+      "hecho": false,
+      "numero": 53,
+      "id": "gerentes-ciudades-abiertas"
     },
     {
       "prioridad": "alta",
@@ -618,6 +627,16 @@
     }
   ],
   "bitacora": [
+    {
+      "fecha": "2026-12-23",
+      "titulo": "Pago móvil más ordenado: en vivo",
+      "texto": "Cada Gerente de Zona ve en su caja los bolívares para pagar y el saldo para vender. Si el fondo no alcanza para los retiros, el sistema avisa. En Venezuela, la referencia del pago es obligatoria y no se puede repetir."
+    },
+    {
+      "fecha": "2026-12-23",
+      "titulo": "Ser Gerente de Zona se pide solo en la página",
+      "texto": "La invitación sale de las apps. El formulario queda en la página pública, para llegar desde una campaña y pasar por entrevista. Está hecho y en revisión; todavía no está en vivo."
+    },
     {
       "fecha": "2026-12-23",
       "titulo": "Billetera de Driver por país: servidor en vivo",
@@ -1973,5 +1992,5 @@
       ]
     }
   ],
-  "siguienteProgreso": 53
+  "siguienteProgreso": 54
 }
