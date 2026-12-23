@@ -17,6 +17,10 @@
 - [x] [para: desarrollador] C-VERSION-SOLA devuelto en 5e78726194 (todos los países): corte a pasajero sin token de avisos, programado vencido que traba la mínima, mínima manual revertida e instalación de cero que sí cuenta (`apps/servidor/src/rutas/versionesApp.ts`).
 - [x] [para: desarrollador] C-FLEX-NUMERO-VERAZ (todos los países · Docs) — hecho en 764c85026c: quitar «sin que ninguno vea el número del otro» / «without either of you seeing the other’s number» de las guías de Flex en guias.ts (líneas 328, 4151, 7409, 11189) y de docsPublicos.ts, y ampliar el candado para que esa frase salga en rojo.
 
+## Camila contesta a todos por WhatsApp y correo (23 dic 2026, orden de Richard, C-CAMILA-IA-SIN-PREGUNTAR) — todos los países · rama `fase-camila-sin-permiso-23dic`
+
+- [ ] [para: revisor-calidad] Nueva revisión de a1866705d6 y e9a85bdf51: cambian la regla del «no» guardado después del visto bueno de ac89427499. Faltan la respuesta del dueño en los dos papeles, el dictamen del auditor de tiendas sobre las frases nuevas de la política y las firmas.
+
 ## Chino mandarín en el panel de empresas (22 dic 2026, C-FLEX-IDIOMA-CHINO, Richard por Gerencia) — todos los países · rama `fase-flex-china-mandarin`
 
 - [x] [para: revisor-calidad] Revisar la rama `fase-flex-china-mandarin` (commits ccd501578a y bcfdbf11d1): tercer idioma chino en apps/flex, selector de tres idiomas, piezas compartidas con su chino, etiqueta 4 × 6 y manifiesto trilingües. Contestar como dueño los dos papeles (superadmin-armazon y web) de docs/autorizaciones/2026-12-22-*-idioma-chino.md. Al subir, pedir las pantallas del tren (toca el armazón y el selector).
