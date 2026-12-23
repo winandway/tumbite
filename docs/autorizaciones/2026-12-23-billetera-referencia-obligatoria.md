@@ -1,15 +1,17 @@
-# Autorización: billetera · fase-referencia-obligatoria-23dic (commit 1b1276a2a5)
+# Autorización: billetera · fase-referencia-obligatoria-23dic (commits 1b1276a2a5 y 3defd9a159)
 
 Módulo: billetera
 Tipo: normal
 Autor: sesión «Driver señal» (rama fase-referencia-obligatoria-23dic, sobre fase-referencia-unica-retiros-23dic)
 Ordenó: Gerencia
 Cita: «Referencia obligatoria: SÍ, donde el Gerente paga por pago móvil en Venezuela. Todo pago móvil trae número y los pagos hechos hasta hoy lo llevan. Exígela en el servidor y en la pantalla, con un mínimo de 4 dígitos y el texto «Escribe el número de referencia del comprobante.», y ajusta la guía… Va en commit aparte, con su papel, y no retrasa lo firmado.»
-Commit: 1b1276a2a5
+Commit: 3defd9a159
 
 ## Qué se cambia
 
 En Venezuela, `pagarRetiroPagoMovil` no marca pagado un retiro si la referencia no tiene al menos 4 dígitos. Se cuentan solo los dígitos: espacios, puntos, guiones y letras no suman. La respuesta es 422, con el campo `referencia` y el código `referencia_falta`. En español dice «Escribe el número de referencia del comprobante.»; en inglés, «Enter the reference number from the receipt.». La comprobación va antes de la sentencia que paga, así que el retiro sigue por pagar.
+
+Puros ceros («0000», «0000-0000») no valen: la referencia limpia, sin los ceros de delante, quedaría vacía y se saltaría la comprobación de repetida. Lo vio el suplente del dueño y va en el segundo commit, con su prueba en ROJO.
 
 La regla vive en una sola pieza, `packages/compartido/src/referenciaPagoMovil.ts`, y la usan el servidor y el panel. En los demás países la referencia sigue opcional.
 
