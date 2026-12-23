@@ -158,7 +158,7 @@ async function seguir(primera, fin) {
   }
   return resp;
 }
-await seguir('quiero ser gerente de zona', /Recibí tu postulación|Ya recibimos/);
+await seguir('quiero ser gerente de zona', /divoox\.com\/zone-managers|Ya recibimos/);
 
 // ── 3. Mi ficha: ciudad y vehículo ──────────────────────────────────────────────────────────────
 const letra = () => 'ABCDEFGHJKLMNPRSTUVWXYZ'[randomInt(23)];
