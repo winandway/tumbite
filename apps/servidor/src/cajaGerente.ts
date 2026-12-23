@@ -2,6 +2,7 @@ import {
   type estadoCaptura as EstadoCapturaFn,
   esperadoDelPago,
   estadoCaptura,
+  REVISION_REFERENCIA_REPETIDA,
 } from './retirosPagoMovil';
 import { zonaRealSql } from './cuentaPais';
 import { fondoBsDelGerente } from './fondoBsGerente';
@@ -69,6 +70,8 @@ export type LineaPago = {
   montoCaptura: number | null;
   referencia: string;
   estado: EstadoCaptura;
+  /** C-REFERENCIA-UNICA-RETIRO: en revisión porque ese Gerente ya había usado esa referencia. */
+  referenciaRepetida?: boolean;
   captura: string | null;
 };
 
@@ -174,6 +177,8 @@ export async function cajaDelGerente(db: D1Database, agenteId: string) {
     montoCaptura: r.monto_captura == null ? null : Number(r.monto_captura),
     referencia: r.referencia,
     estado: estadoCaptura(r),
+    // C-REFERENCIA-UNICA-RETIRO: en revisión porque ese Gerente ya había usado esa referencia.
+    referenciaRepetida: r.revision === REVISION_REFERENCIA_REPETIDA,
     captura: `/datos/admin/retiros-pago-movil/${r.id}/captura`,
   }));
   for (const c of (efectivo?.results ?? []) as {

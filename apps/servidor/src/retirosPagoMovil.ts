@@ -141,6 +141,21 @@ export function capturaCoincide(esperado: number, enCaptura: number | null) {
   if (enCaptura == null || enCaptura <= 0) return false;
   return Math.abs(enCaptura - esperado) <= Math.max(100, Math.round(esperado * 0.005));
 }
+/**
+ * C-REFERENCIA-UNICA-RETIRO (23 dic 2026, Gerencia): la referencia de un pago, limpia para comparar:
+ * sin espacios, puntos ni guiones, en mayúsculas y sin ceros delante («0012-3456» = «123456»).
+ * `sqlReferenciaLimpia` hace lo mismo en la base, sobre una columna.
+ */
+export const referenciaLimpia = (ref: string) =>
+  ref
+    .toUpperCase()
+    .replace(/[\s.-]/g, '')
+    .replace(/^0+/, '');
+const sqlReferenciaLimpia = (col: string) =>
+  `ltrim(replace(replace(replace(upper(trim(${col})), ' ', ''), '.', ''), '-', ''), '0')`;
+/** Marca de un retiro pagado con una referencia que ese Gerente ya usó: queda en revisión del equipo. */
+export const REVISION_REFERENCIA_REPETIDA = 'referencia_repetida';
+
 /** Cómo cuenta un retiro pagado en la caja del Gerente: válido, en revisión o rechazado por el equipo. */
 export function estadoCaptura(f: {
   monto: number;
@@ -150,6 +165,8 @@ export function estadoCaptura(f: {
 }): 'coincide' | 'revisar' | 'no_coincide' {
   if (f.revision === 'ok') return 'coincide';
   if (f.revision === 'no_coincide') return 'no_coincide';
+  // Pagado con una referencia que ya usó en otro retiro: no cuenta como válido hasta que el equipo lo mire.
+  if (f.revision === REVISION_REFERENCIA_REPETIDA) return 'revisar';
   return capturaCoincide(
     esperadoDelPago(f),
     f.monto_captura == null ? null : Number(f.monto_captura),
@@ -374,12 +391,21 @@ export const prefijoCaptura = (id: string) => `retiro-pm/${id}/`;
  * Marcar pagado: UNA sentencia que solo entra si el retiro sigue por pagar, es de su zona y la
  * captura es de ese retiro y existe. Repetir el toque (respuesta perdida) devuelve el mismo retiro
  * sin mover nada; otro Gerente que lo intente después recibe «ya se pagó».
+ * C-REFERENCIA-UNICA-RETIRO: en esa misma sentencia, una referencia que el Gerente ya usó en otro retiro
+ * pagado no lo marca pagado. Con `confirmarReferencia` («El número es correcto»: dos bancos pueden
+ * repetir un número corto) sí se marca, pero queda en revisión del equipo y no cuenta como válido.
  */
 export async function pagarRetiroPagoMovil(
   env: Env,
   db: D1Database,
   a: Agente,
-  p: { id: string; captura: string; referencia: string; montoCaptura: number },
+  p: {
+    id: string;
+    captura: string;
+    referencia: string;
+    montoCaptura: number;
+    confirmarReferencia?: boolean;
+  },
 ) {
   if (a.estado !== 'activo')
     throw new ErrorDatos('Tu cuenta está suspendida. Habla con Divoox.', undefined, 403);
@@ -403,21 +429,28 @@ export async function pagarRetiroPagoMovil(
   // C-CAJA-SIN-NEGATIVO: en un país donde el Gerente paga de su fondo en bolívares, el retiro solo
   // se marca pagado si ese fondo lo cubre, en la MISMA sentencia (nada de pagos «de su bolsillo»).
   const conFondo = f.pais === 'VE' && enBs != null;
+  const referencia = p.referencia.trim().slice(0, 40);
+  const limpia = referenciaLimpia(referencia);
+  const repetida = `?11 <> '' AND EXISTS (SELECT 1 FROM retiros_pago_movil o
+      WHERE o.agente_id = ?1 AND o.estado = 'pagado' AND o.id <> ?6
+        AND ${sqlReferenciaLimpia('o.referencia')} = ?11)`;
   const r = await db
     .prepare(
       `UPDATE retiros_pago_movil SET estado = 'pagado', agente_id = ?1, captura = ?2, referencia = ?3,
               pago_tasa = ?4, pago_monto_local = ?5, monto_captura = ?8,
+              revision = CASE WHEN ${repetida} THEN '${REVISION_REFERENCIA_REPETIDA}' ELSE revision END,
               pagado_en = ${ahoraSql}, cerrado_en = ${ahoraSql}
         WHERE id = ?6 AND zona_id = ?7 AND estado = 'pendiente'
           AND EXISTS (SELECT 1 FROM agentes g WHERE g.id = ?1 AND g.estado = 'activo')
           AND NOT EXISTS (SELECT 1 FROM usuarios u WHERE u.id = retiros_pago_movil.conductor_id
                             AND ${sqlDeRevision('u', '?9')})
-          AND (?10 = 0 OR ${sqlFondoBsDisponible('?1')} >= ?5)`,
+          AND (?10 = 0 OR ${sqlFondoBsDisponible('?1')} >= ?5)
+          AND (?12 = 1 OR NOT (${repetida}))`,
     )
     .bind(
       a.id,
       clave,
-      p.referencia.trim().slice(0, 40),
+      referencia,
       tasa?.tasa ?? null,
       enBs,
       p.id,
@@ -425,6 +458,8 @@ export async function pagarRetiroPagoMovil(
       p.montoCaptura,
       extra,
       conFondo ? 1 : 0,
+      limpia,
+      p.confirmarReferencia ? 1 : 0,
     )
     .run();
   const ahora = await retiroDeZona(db, a, p.id, extra);
@@ -433,6 +468,23 @@ export async function pagarRetiroPagoMovil(
     if (ahora.estado === 'pagado' && ahora.agente_id === a.id) return aRetiro(ahora);
     if (ahora.estado === 'pagado')
       throw new ErrorDatos('Ese retiro ya se pagó. No transfieras otra vez.', undefined, 409);
+    if (ahora.estado === 'pendiente' && !p.confirmarReferencia && limpia) {
+      const usada = await db
+        .prepare(
+          `SELECT 1 AS si FROM retiros_pago_movil o
+            WHERE o.agente_id = ?1 AND o.estado = 'pagado' AND o.id <> ?2
+              AND ${sqlReferenciaLimpia('o.referencia')} = ?3 LIMIT 1`,
+        )
+        .bind(a.id, p.id, limpia)
+        .first<{ si: number }>();
+      if (usada)
+        throw new ErrorDatos(
+          'Esa referencia ya la usaste en otro retiro. Revisa el número en el comprobante de este pago.',
+          'referencia',
+          409,
+          'referencia_repetida',
+        );
+    }
     if (ahora.estado === 'pendiente' && conFondo && enBs != null) {
       const fondo = await fondoBsDelGerente(db, a.id);
       const falta = enBs - fondo.disponible;

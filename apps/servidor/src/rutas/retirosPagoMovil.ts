@@ -128,6 +128,8 @@ retirosPagoMovil.post('/agent/withdrawals/:id/pay', limiteIntentos(20, 60_000), 
       // C-CAJA-GERENTE: lo que muestra la captura (centavos de bolívares, o de dólares sin tasa).
       // Si no cuadra con lo que había que transferir, queda «en revisión» en su caja.
       montoCaptura: z.number().int().min(1).max(1_000_000_000_00),
+      // C-REFERENCIA-UNICA-RETIRO: «El número es correcto» (paga, pero queda en revisión del equipo).
+      confirmarReferencia: z.boolean().default(false),
     }),
   );
   const db = base(c);

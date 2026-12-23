@@ -38,6 +38,9 @@ export const TEXTOS_RETIROS = {
     capturaLista: 'Captura adjunta.',
     quitar: 'Cambiarla',
     referencia: 'Número de referencia (opcional)',
+    referenciaCorrecta: 'El número es correcto',
+    referenciaCorrectaAyuda:
+      'Si de verdad es el número de este pago, se marca pagado y el equipo de Divoox lo revisa.',
     pagar: 'Marcar como pagado',
     pagando: 'Guardando…',
     falta: 'Adjunta la captura del pago para poder marcarlo como pagado.',
@@ -92,6 +95,9 @@ export const TEXTOS_RETIROS = {
     capturaLista: 'Screenshot attached.',
     quitar: 'Change it',
     referencia: 'Reference number (optional)',
+    referenciaCorrecta: 'The number is correct',
+    referenciaCorrectaAyuda:
+      'If it really is the number for this payment, it’s marked as paid and the Divoox team reviews it.',
     pagar: 'Mark as paid',
     pagando: 'Saving…',
     falta: 'Attach the payment screenshot to mark it as paid.',
@@ -409,6 +415,8 @@ function PorPagar({
   const [subiendo, setSubiendo] = useState(false);
   const [pagando, setPagando] = useState(false);
   const [error, setError] = useState('');
+  // C-REFERENCIA-UNICA-RETIRO: el servidor dice que ya usó esa referencia; puede confirmarla.
+  const [referenciaRepetida, setReferenciaRepetida] = useState(false);
   const bsNumero =
     r.montoLocal != null
       ? (r.montoLocal / 100).toLocaleString('es', {
@@ -437,7 +445,7 @@ function PorPagar({
       setSubiendo(false);
     }
   }
-  async function pagar() {
+  async function pagar(confirmarReferencia = false) {
     if (!captura) return setError(t.falta);
     // «7.300,50» (como escriben en Venezuela) o «7300.50».
     const normal = montoCaptura.includes(',')
@@ -446,15 +454,17 @@ function PorPagar({
     const centavos = Math.round(Number(normal) * 100);
     if (!Number.isFinite(centavos) || centavos <= 0) return setError(t.faltaMonto);
     setError('');
+    setReferenciaRepetida(false);
     setPagando(true);
     try {
       const x = await pedir<{ retiro: { estadoCaptura: string | null } }>(
         'POST',
         `/datos/agent/withdrawals/${r.id}/pay`,
-        { captura, referencia, montoCaptura: centavos },
+        { captura, referencia, montoCaptura: centavos, confirmarReferencia },
       );
       alPagar(r.conductor, x.retiro.estadoCaptura !== 'revisar');
     } catch (x) {
+      setReferenciaRepetida(x instanceof ErrorApi && x.estado === 409 && x.campo === 'referencia');
       setError(mensaje(x));
     } finally {
       setPagando(false);
@@ -564,7 +574,13 @@ function PorPagar({
           inputMode="numeric"
           maxLength={40}
           value={referencia}
-          onChange={(e) => setReferencia(e.target.value.replace(/[^\dA-Za-z-]/g, ''))}
+          onChange={(e) => {
+            setReferencia(e.target.value.replace(/[^\dA-Za-z-]/g, ''));
+            if (referenciaRepetida) {
+              setReferenciaRepetida(false);
+              setError('');
+            }
+          }}
         />
       </div>
       {!captura ? (
@@ -576,6 +592,20 @@ function PorPagar({
         <p className="error-general" role="alert">
           {error}
         </p>
+      ) : null}
+      {referenciaRepetida ? (
+        <div className="campo">
+          <p className="pista">{t.referenciaCorrectaAyuda}</p>
+          <button
+            type="button"
+            className="boton secundario"
+            data-testid="agente-retiro-referencia-correcta"
+            disabled={pagando}
+            onClick={() => void pagar(true)}
+          >
+            {t.referenciaCorrecta}
+          </button>
+        </div>
       ) : null}
       <button
         type="button"

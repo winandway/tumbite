@@ -507,3 +507,104 @@ describe('C-RETIRO-REVISION-APARTADO: la cuenta de revisión de las tiendas', ()
     expect(r.datos.retiros).toHaveLength(1);
   });
 });
+
+describe('C-REFERENCIA-UNICA-RETIRO: una referencia paga un solo retiro de ese Gerente', () => {
+  async function dosRetiros() {
+    const m = await mundo();
+    const a = await m.agente('Gerente de Ejemplo');
+    const c1 = await m.conductor('Carlos Rojas', 3_000);
+    const c2 = await m.conductor('Luis Díaz', 3_000);
+    const id1 = (await pedir(m, c1.token, 1_000)).datos.retiro.id as string;
+    const id2 = (await pedir(m, c2.token, 1_000)).datos.retiro.id as string;
+    const pagar = async (id: string, referencia: string, extra: Record<string, unknown> = {}) => {
+      const s = await subirCaptura(m, a.cookie, id);
+      return m.como(a.cookie, 'POST', `withdrawals/${id}/pay`, {
+        montoCaptura: 1_000,
+        captura: s.datos.captura,
+        referencia,
+        ...extra,
+      });
+    };
+    const fila = (id: string) =>
+      m.DB.prepare('SELECT estado, revision FROM retiros_pago_movil WHERE id = ?')
+        .bind(id)
+        .first<{ estado: string; revision: string | null }>();
+    return { m, a, id1, id2, pagar, fila };
+  }
+
+  it('la misma referencia (con espacios, guiones o ceros delante) no marca pagado otro retiro', async () => {
+    const { id1, id2, pagar, fila } = await dosRetiros();
+    expect((await pagar(id1, '00123456')).estado).toBe(200);
+    for (const igual of ['123456', ' 0012-3456 ', '0 0 1 2 3 4 5 6']) {
+      const r = await pagar(id2, igual);
+      expect(r.estado, JSON.stringify(r.datos)).toBe(409);
+      expect(r.datos).toMatchObject({
+        // En inglés por defecto (C-INGLES-PRINCIPAL); en español, «Esa referencia ya la usaste…».
+        error:
+          'You already used that reference on another withdrawal. Check the number on the receipt for this payment.',
+        campo: 'referencia',
+      });
+    }
+    expect((await fila(id2))?.estado).toBe('pendiente');
+    // Otra referencia sí paga.
+    expect((await pagar(id2, '00123457')).estado).toBe(200);
+  });
+
+  it('«El número es correcto»: se marca pagado, pero queda en revisión y no cuenta como válido', async () => {
+    const { m, a, id1, id2, pagar, fila } = await dosRetiros();
+    expect((await pagar(id1, '00123456')).estado).toBe(200);
+    const r = await pagar(id2, '123456', { confirmarReferencia: true });
+    expect(r.estado, JSON.stringify(r.datos)).toBe(200);
+    expect(r.datos.retiro).toMatchObject({ estado: 'pagado', estadoCaptura: 'revisar' });
+    expect(await fila(id2)).toEqual({ estado: 'pagado', revision: 'referencia_repetida' });
+    // El primero sigue válido; confirmar sin repetida no deja nada en revisión.
+    expect(await fila(id1)).toEqual({ estado: 'pagado', revision: null });
+    // Repetir el mismo pago (respuesta perdida) devuelve el mismo retiro, sin error.
+    const s = await m.DB.prepare('SELECT captura FROM retiros_pago_movil WHERE id = ?')
+      .bind(id2)
+      .first<{ captura: string }>();
+    const otra = await m.como(a.cookie, 'POST', `withdrawals/${id2}/pay`, {
+      montoCaptura: 1_000,
+      captura: `foto:${s?.captura}`,
+      referencia: '123456',
+    });
+    expect(otra.estado).toBe(200);
+    // El equipo lo mira y lo da por bueno: pasa a válido.
+    const caja = async () =>
+      (await m.e.m.llamar('GET', `/datos/admin/agentes/${a.id}/caja`, undefined, m.e.admin.token))
+        .datos;
+    const antes = await caja();
+    const pago = antes.pagos.find((p: { id: string }) => p.id === id2);
+    expect(pago).toMatchObject({ estado: 'revisar', referenciaRepetida: true });
+    expect(
+      (
+        await m.e.m.llamar(
+          'POST',
+          `/datos/admin/retiros-pago-movil/${id2}/revision`,
+          { resultado: 'ok' },
+          m.e.admin.token,
+        )
+      ).estado,
+    ).toBe(200);
+    expect((await caja()).pagos.find((p: { id: string }) => p.id === id2)?.estado).toBe('coincide');
+  });
+
+  it('la referencia de otro Gerente o un retiro sin referencia no frenan', async () => {
+    const { m, id1, id2, pagar } = await dosRetiros();
+    const otro = await m.agente('Otro Gerente de Ejemplo');
+    const c3 = await m.conductor('Ana Pérez', 3_000);
+    const id3 = (await pedir(m, c3.token, 1_000)).datos.retiro.id as string;
+    const s = await subirCaptura(m, otro.cookie, id3);
+    expect(
+      (
+        await m.como(otro.cookie, 'POST', `withdrawals/${id3}/pay`, {
+          montoCaptura: 1_000,
+          captura: s.datos.captura,
+          referencia: '00123456',
+        })
+      ).estado,
+    ).toBe(200);
+    expect((await pagar(id1, '00123456')).estado).toBe(200);
+    expect((await pagar(id2, '')).estado).toBe(200);
+  });
+});

@@ -166,6 +166,21 @@ describe('C-CAJA-GERENTE en el superadmin', () => {
     );
   });
 
+  it('C-REFERENCIA-UNICA-RETIRO: el pago en revisión dice que usó la referencia en otro retiro', async () => {
+    const pago0 = CAJA.pagos[0] as Record<string, unknown>;
+    pago0.referenciaRepetida = true;
+    try {
+      servidor();
+      render(<CajaGerente agenteId="ag-1" idioma="es" />);
+      const pago = await screen.findByTestId('caja-gerente-pago-r-1');
+      expect(within(pago).getByTestId('caja-gerente-referencia-repetida')).toHaveTextContent(
+        'Usó esta referencia en otro retiro (123)',
+      );
+    } finally {
+      delete pago0.referenciaRepetida;
+    }
+  });
+
   it('la alerta del equipo dice quién tiene dinero en la mano con retiros esperando', async () => {
     servidor();
     render(<AlertasCaja idioma="es" />);
