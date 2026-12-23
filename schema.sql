@@ -6650,6 +6650,16 @@ CREATE INDEX IF NOT EXISTS recargas_pm_pendientes ON recargas_pago_movil (estado
 CREATE INDEX IF NOT EXISTS recargas_pm_agente ON recargas_pago_movil (agente_id, estado, creado_en);
 CREATE INDEX IF NOT EXISTS recargas_pm_conductor ON recargas_pago_movil (conductor_id, creado_en);
 
+-- C-BORRADO-RECARGAS: una carpeta del almacén que no se pudo borrar al borrar una cuenta queda aquí
+-- (sin datos de la persona) y la tarea «fotos» del reloj la reintenta cada hora hasta borrarla.
+CREATE TABLE IF NOT EXISTS archivos_por_borrar (
+  carpeta TEXT PRIMARY KEY,
+  intentos INTEGER NOT NULL DEFAULT 1,
+  ultimo_error TEXT,
+  creado_en TEXT NOT NULL DEFAULT (datetime('now')),
+  actualizado_en TEXT NOT NULL DEFAULT (datetime('now'))
+) WITHOUT ROWID;
+
 -- C-RECARGA-PAGO-MOVIL: el aviso diario «sin saldo» o «sin pago móvil» sale una vez por día.
 CREATE TABLE IF NOT EXISTS recargas_pm_avisos (
   agente_id TEXT NOT NULL,
