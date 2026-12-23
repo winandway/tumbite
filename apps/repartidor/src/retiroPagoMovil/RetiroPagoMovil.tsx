@@ -186,6 +186,7 @@ export function RetiroPagoMovil({
   const t = enIdioma(T, idioma);
   const [explicar, verMotivo] = useState(false);
   const [intento, reintentar] = useState(0);
+  const [verificarEnvio, pedirVerificacion] = useState(false);
   const [falloLectura, setFalloLectura] = useState(false);
   const [e, setE] = useState<EstadoRetiroPagoMovil | null>(null);
   const [abierto, setAbierto] = useState(false);
@@ -213,6 +214,7 @@ export function RetiroPagoMovil({
         if (vivo) {
           setE(d);
           setFalloLectura(false);
+          pedirVerificacion(false);
         }
       })
       .catch(() => {
@@ -222,28 +224,46 @@ export function RetiroPagoMovil({
       vivo = false;
     };
   }, [leer, intento, revision]);
+  const repetirLectura = () => {
+    if (verificarEnvio) alCambiar?.();
+    reintentar((x) => x + 1);
+  };
   const consulta = pareja?.(
     <Accion
       id="retiro-pm-abrir"
       texto={idioma === 'en' ? 'Withdraw' : 'Retirar'}
       tono="verde"
       icono="push-outline"
-      accion={() => reintentar((x) => x + 1)}
+      accion={repetirLectura}
     />,
   );
+  const posibleRetiro = Boolean(e?.pendiente || verificarEnvio);
   if (falloLectura)
     return (
       <View>
         {consulta}
         <Text accessibilityRole="alert">
-          {idioma === 'en'
-            ? 'Check your withdrawal status before trying again.'
-            : 'Consulta el estado del retiro antes de volver a solicitarlo.'}
+          {!posibleRetiro
+            ? idioma === 'en'
+              ? 'Unable to load withdrawal options.'
+              : 'No pudimos cargar las opciones de retiro.'
+            : idioma === 'en'
+              ? 'Check your withdrawal status before trying again.'
+              : 'Consulta el estado del retiro antes de volver a solicitarlo.'}
         </Text>
         <Boton
+          testID="retiro-pm-reintentar"
           secundario
-          texto={idioma === 'en' ? 'Check status' : 'Consultar estado'}
-          alTocar={() => reintentar((x) => x + 1)}
+          texto={
+            !posibleRetiro
+              ? idioma === 'en'
+                ? 'Retry'
+                : 'Reintentar'
+              : idioma === 'en'
+                ? 'Check status'
+                : 'Consultar estado'
+          }
+          alTocar={repetirLectura}
         />
       </View>
     );
@@ -296,13 +316,18 @@ export function RetiroPagoMovil({
       });
       // El monto se borra; banco, cédula y celular quedan para la próxima vez (los da el servidor).
       setAbierto(false);
+      pedirVerificacion(true);
       setAviso(t.listo);
       alCambiar?.();
       setE(null);
       reintentar((x) => x + 1);
       await b.limpiar();
     } catch (x) {
-      setError(x instanceof ErrorApi ? x.message : String(x));
+      if (!(x instanceof ErrorApi) || x.sinConexion || x.estado >= 500) {
+        // No repetir un envío con respuesta incierta. Primero se lee el estado.
+        pedirVerificacion(true);
+        setFalloLectura(true);
+      } else setError(x.message);
     } finally {
       setOcupado(false);
     }

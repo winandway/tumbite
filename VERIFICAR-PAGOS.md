@@ -2,6 +2,14 @@
 
 > **Estado vigente:** el registro único es `docs/RECONCILIACION-FASE-2.md` (fallos F5–F20, puntos 1–67, compuerta del MVP y estado por país y método). Si este documento dice otra cosa, manda el registro.
 
+## Driver · informes y retiros sin señal · 23 dic 2026 · C-DRIVER-EMULADOR
+
+🔴 Sin liquidación real verificada en esta corrección. No anunciar retiros ni recargas. Solo cambia la presentación y la consulta en Driver. No cambia el cobro, la comisión, el saldo, el libro ni el servidor.
+
+- Pruebas locales con proveedores simulados. Un día mixto suma 8,00 USD por la app, 3,50 en mano, 4,50 de entrega y 1,00 de propina. El total y las partidas dan 17,00 USD. La comisión del saldo prepago no se resta otra vez.
+- En la prueba local, cortar la respuesta después del envío de un retiro de 1 USD permite consultar el pendiente con un solo envío. La consulta inicial sin red solo ofrece reintentar.
+- Falta repetir estos casos en la compilación instalada por Gerencia y comprobar el circuito indicado abajo antes de anunciar disponibilidad.
+
 ## Driver por mercado · 23 dic 2026 · C-BILLETERA-DRIVER-VIAJES
 
 🔴 Sin prueba real completa en esta corrección. No anunciar recargas, retiros ni depósitos bancarios. Los recorridos locales usan datos y proveedores simulados. Sin cambios en cobros, tasas o habilitación de retiros.

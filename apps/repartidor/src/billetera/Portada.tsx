@@ -213,7 +213,7 @@ export function Accion({
   texto: string;
   accion: () => void;
   tono: 'verde' | 'gris' | 'rojo';
-  icono: 'add' | 'push-outline' | 'swap-horizontal-outline' | 'business-outline';
+  icono: 'add' | 'close' | 'push-outline' | 'swap-horizontal-outline' | 'business-outline';
 }) {
   const color = tono === 'gris' ? tinta : 'white';
   return (

@@ -413,9 +413,10 @@ for (const idioma of ['es', 'en'] as const) {
       );
       await pr.getByTestId('bolsillo-viajes').click();
       await pr.getByTestId('bolsillo-ganancias').click();
-      await expect(pr.getByText('Consultar estado', { exact: true }).first()).toBeVisible();
+      await expect(pr.getByText('No pudimos cargar las opciones de retiro.')).toBeVisible();
+      await expect(pr.getByText('Consultar estado', { exact: true })).toHaveCount(0);
       await expect(pr.getByTestId('pasar-saldo-abrir')).toBeVisible();
-      await pr.getByText('Consultar estado', { exact: true }).first().click();
+      await pr.getByTestId('retiro-pm-reintentar').click();
       await expect(pr.getByTestId('retiro-pago-movil')).toBeVisible();
     }
     const tarjeta = pr.getByTestId('cobrar-efectivo');
@@ -835,8 +836,20 @@ for (const idioma of ['es', 'en'] as const) {
       await forma.locator('input').nth(0).fill('V-12345678');
       await forma.locator('input').nth(1).fill('04140000001');
       await forma.locator('input').last().fill('1');
+      // Se corta la respuesta después del envío en el servidor local. Consultar nunca repite el POST.
+      let envios = 0;
+      await pr.route('**/datos/repartidor/retiro-pago-movil', async (route) => {
+        if (route.request().method() !== 'POST') return route.fallback();
+        envios++;
+        const respuesta = await route.fetch();
+        expect(respuesta.ok()).toBeTruthy();
+        await route.abort();
+      });
       await forma.getByTestId('retiro-pm-confirmar').click();
+      await expect(pr.getByTestId('retiro-pm-reintentar')).toContainText('Consultar estado');
+      await pr.getByTestId('retiro-pm-reintentar').click();
       await expect(pr.getByTestId('retiro-pm-pendiente')).toContainText('En proceso');
+      expect(envios).toBe(1);
       const fondos = await (
         await request.get('/datos/billetera', { headers: h(conductor.token) })
       ).json();
