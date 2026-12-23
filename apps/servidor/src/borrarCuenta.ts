@@ -639,6 +639,8 @@ export async function borrarCuenta(
     // C-FECHA-GUARDADA: lo leído de su documento se borra con la cuenta.
     db.prepare('DELETE FROM datos_documento WHERE usuario_id = ?').bind(u.id),
     db.prepare('DELETE FROM verificacion_caras WHERE conductor_id = ?').bind(u.id),
+    // C-SEGUNDA-MIRADA: el veredicto de su segunda comparación se va con la cuenta.
+    db.prepare('DELETE FROM verificacion_segunda_mirada WHERE conductor_id = ?').bind(u.id),
     db.prepare('DELETE FROM verificacion_avisos WHERE conductor_id = ?').bind(u.id),
     db.prepare('DELETE FROM verificacion_permiso_ia WHERE conductor_id = ?').bind(u.id),
     // C-PERMISO-IA-COMERCIO: el permiso de IA de sus comercios se va con la cuenta del dueño.

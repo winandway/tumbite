@@ -115,6 +115,8 @@ export type DocKyc = {
     /** C-SEGURO-NO-CERTIFICADO: en la casilla del seguro subió su certificado médico vial. */
     certificadoMedico?: boolean;
   } | null;
+  /** C-SEGUNDA-MIRADA: solo en la cara, lo que vio la segunda comparación de estas mismas fotos. */
+  segunda?: { resultado: string; confianza: number | null; color: string };
   motivo: string;
   accion: AccionDoc | null;
   /** C-PEDIDO-A-LA-VISTA: pedido de nuevo y todavía sin mandar; hasta cuándo y si ya lo frena. */
@@ -416,6 +418,15 @@ export const T_KYC = {
       veh_pantalla: 'Ve una captura o una pantalla, no el vehículo',
       veh_otra_cosa: 'No ve un vehículo',
     } as Record<string, string>,
+    // C-SEGUNDA-MIRADA: las dos comparaciones de la cara, una junto a la otra.
+    primeraMirada: 'Primera mirada',
+    segundaMirada: 'Segunda mirada',
+    caras: {
+      misma: 'la misma persona',
+      distinta: 'otra persona',
+      dudoso: 'con dudas',
+      sin_ia: 'no se pudo leer',
+    } as Record<string, string>,
     nombre: 'Nombre',
     numero: 'Número',
     vence: 'Vence',
@@ -605,6 +616,14 @@ export const T_KYC = {
       veh_documento: 'Sees a paper, not the vehicle',
       veh_pantalla: 'Sees a screenshot or a screen, not the vehicle',
       veh_otra_cosa: 'Does not see a vehicle',
+    } as Record<string, string>,
+    primeraMirada: 'First look',
+    segundaMirada: 'Second look',
+    caras: {
+      misma: 'the same person',
+      distinta: 'another person',
+      dudoso: 'unsure',
+      sin_ia: 'couldn’t be read',
     } as Record<string, string>,
     nombre: 'Name',
     numero: 'Number',
@@ -797,6 +816,9 @@ const SERVICIOS: Record<string, string> = {
   envios: 'Envíos',
   flex: 'Flex',
 };
+/** «con dudas (50 %)»: lo que vio una comparación de la cara, con su confianza si la hubo. */
+const conConfianza = (texto: string, confianza: number | null) =>
+  confianza === null ? texto : `${texto} (${Math.round(confianza)} %)`;
 const nombreServicio = (s: string) => palabra(SERVICIOS, s);
 
 /** Las luces de una página de una lista (Verificaciones, Repartidores): una sola petición. */
@@ -1317,6 +1339,17 @@ function TarjetaDoc({
             </span>
           ) : null}
         </div>
+      ) : null}
+      {/* C-SEGUNDA-MIRADA: la segunda comparación junto a la primera. La decisión sigue siendo del equipo. */}
+      {d.segunda && d.ia ? (
+        <p className="kyc-doc-ia" data-color={d.segunda.color} data-testid="kyc-segunda-mirada">
+          <span className="suave">{t.primeraMirada}:</span>{' '}
+          {conConfianza(palabra(t.caras, d.ia.clase ?? 'sin_ia'), d.ia.confianza)} ·{' '}
+          <span className="suave">{t.segundaMirada}:</span>{' '}
+          <strong>
+            {conConfianza(palabra(t.caras, d.segunda.resultado), d.segunda.confianza)}
+          </strong>
+        </p>
       ) : null}
       {/* C-LECTURA-PAPELES: el dueño que dice el título. Si no es el conductor, lo decide el equipo. */}
       {d.titular && d.titular.nombre ? (

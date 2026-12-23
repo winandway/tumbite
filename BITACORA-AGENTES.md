@@ -1,3 +1,4 @@
+2026-12-23 · desarrollador · C-SEGUNDA-MIRADA (todos los países, hoy Venezuela): la cara que quedó «dudoso» se mira otra vez; nace en «observar» y no aprueba a nadie; panel, ayuda interna y candado; vista en rojo; 2250 pruebas de los módulos tocados en verde; acierto con fotos reales sin medir · ok, falta revisor y verificación en la nube · rama fase-kyc-segunda-mirada-23dic
 2026-12-23 · revisor-calidad · firmé camila, deja de tomar la postulación a Gerente (5e614cb183) · ok, APROBADO · firma 5728f6d6379
 2026-12-23 · revisor de calidad · fase-gerente-solo-pagina-23dic (C-GERENTE-SOLO-EN-LA-PAGINA): APROBADO, publicar junto con la rama de Driver · ok · 72bdf073ad
 2026-12-23 · revisor-calidad · camila, prueba del camino de fallo corregida y candado (ace97b1005 y 1e88c29243, todos los países), 5 de 5 en verde y salida 0 · ok, APROBADO y firmado · 1e88c29243
