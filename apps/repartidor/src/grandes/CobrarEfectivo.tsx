@@ -32,7 +32,8 @@ const T = {
   es: {
     titulo: 'Cobrar en efectivo',
     ayuda: 'Pide un código y cóbralo con el Gerente de Zona de tu ciudad.',
-    disponibles: 'Ganancias que puedes cobrar',
+    disponibles: 'Máximo en efectivo ahora',
+    tope: 'Este máximo depende del límite diario y del monto que puede entregar el punto de pago. El resto sigue en tu billetera.',
     cobrar: 'Cobrar en efectivo',
     monto: 'Monto (dólares)',
     todo: 'Todo lo que puedo',
@@ -63,7 +64,8 @@ const T = {
   en: {
     titulo: 'Cash out',
     ayuda: 'Get a code and collect your cash from the Zone Manager in your city.',
-    disponibles: 'Earnings you can cash out',
+    disponibles: 'Current cash limit',
+    tope: 'This limit depends on your daily allowance and the payout location’s limit. The rest stays in your wallet.',
     cobrar: 'Cash out',
     monto: 'Amount (dollars)',
     todo: 'Everything I can',
@@ -330,6 +332,13 @@ export function CobrarEfectivo({
               {dinero(e.maximo)}
             </Text>
           </View>
+          {e.maximo < e.ganancias ? (
+            <Text style={{ color: '#666B73', fontSize: 12 }}>
+              {e.pagaEn === 'USD' && e.maximo === e.ganancias - (e.ganancias % 100)
+                ? t.enteros
+                : t.tope}
+            </Text>
+          ) : null}
           {e.maximo < e.minimo ? (
             <Text style={{ color: '#666B73', fontSize: 12 }}>{t.pocas(dinero(e.minimo))}</Text>
           ) : e.sinTasa ? (

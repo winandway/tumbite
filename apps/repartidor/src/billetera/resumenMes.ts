@@ -34,7 +34,7 @@ export function resumenDelMes(movs: MovimientoMes[], mes: string): ResumenMes {
     ganado,
     pasadoASaldo,
     ganadoRetirable: Math.max(0, ganado - pasadoASaldo),
-    propinas: suma((m) => m.concepto === 'propina'),
+    propinas: suma((m) => m.concepto === 'propina' || m.origen === 'propina_extra'),
     retirado: Math.max(0, -suma((m) => m.concepto === 'retiro')),
   };
 }

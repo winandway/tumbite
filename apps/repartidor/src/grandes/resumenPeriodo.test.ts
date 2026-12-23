@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import {
   cobrosDelPeriodo,
+  desgloseCobrado,
+  periodoIncompleto,
   resumenConEnMano,
   resumenPeriodo,
   textoTrabajos,
@@ -148,5 +150,92 @@ describe('C-RESUMEN-SALDO-DIVOOX: el Saldo Divoox del pasajero, aparte de los cu
       { id: 'd', monto: -900, concepto: 'retiro', origen: 'cobro_efectivo' },
     ]);
     expect(r).toMatchObject({ regalos: 972, cupones: 300, carreras: 3 });
+  });
+});
+
+describe('C-DRIVER-EMULADOR: cada centavo del total tiene un renglón', () => {
+  it('día mixto con efectivo, tarjeta, entrega, propina y un abono parcial sin duplicar la carrera', () => {
+    const movimientos = [
+      { id: 'a', concepto: 'entrega', operacionId: 'tarjeta', monto: 800 },
+      { id: 'b', concepto: 'entrega', pedidoId: 'pedido', monto: 450 },
+      { id: 'c', concepto: 'propina', pedidoId: 'pedido', monto: 100 },
+      { id: 'd', concepto: 'regalo', operacionId: 'efectivo', monto: 50 },
+      { id: 'e', concepto: 'retiro', monto: 200 },
+      { id: 'f', concepto: 'ajuste', monto: -40 },
+    ];
+    const cobros = [
+      {
+        id: 'v:efectivo',
+        tipo: 'carrera' as const,
+        fecha: '2026-12-23 12:00:00',
+        moneda: 'USD',
+        monto: 350,
+      },
+    ];
+    const arriba = resumenConEnMano(movimientos, cobros);
+    const abajo = desgloseCobrado(movimientos, cobros);
+    expect(arriba).toMatchObject({
+      carreras: 2,
+      entregas: 1,
+      partes: [{ moneda: 'USD', monto: 1750 }],
+    });
+    expect(abajo).toEqual([
+      {
+        moneda: 'USD',
+        carrerasApp: 850,
+        carrerasMano: 350,
+        entregas: 450,
+        propinas: 100,
+        otros: 0,
+      },
+    ]);
+    for (const { moneda, ...lineas } of abajo)
+      expect(Object.values(lineas).reduce((a, b) => a + b, 0)).toBe(
+        arriba.partes.find((x) => x.moneda === moneda)?.monto,
+      );
+  });
+  it('no mezcla monedas ni aplica la comisión otra vez', () => {
+    const cobros = [
+      {
+        id: 'p:otro',
+        tipo: 'entrega' as const,
+        fecha: '2026-12-23 14:00:00',
+        moneda: 'PEN',
+        monto: 400,
+      },
+    ];
+    expect(
+      desgloseCobrado([{ id: 'viejo', concepto: 'entrega', monto: 600 }], cobros),
+    ).toMatchObject([
+      { moneda: 'USD', carrerasApp: 600 },
+      { moneda: 'PEN', entregas: 400 },
+    ]);
+  });
+});
+
+describe('C-DRIVER-EMULADOR: devoluciones, propinas y límite del historial', () => {
+  it('una ganancia trasladada y devuelta se cuenta una sola vez', () => {
+    const movs = [
+      { id: '1', concepto: 'regalo', monto: 500, operacionId: 'a' },
+      { id: '2', concepto: 'ajuste', monto: -500, origen: 'regalo_a_saldo' },
+      { id: '3', concepto: 'ajuste', monto: 500, origen: 'saldo_a_ganancias' },
+    ];
+    expect(resumenConEnMano(movs, []).partes).toEqual([{ moneda: 'USD', monto: 500 }]);
+    expect(desgloseCobrado(movs, [])).toMatchObject([{ carrerasApp: 500, otros: 0 }]);
+  });
+  it('la propina extra es propina aunque el movimiento sea un ajuste', () => {
+    const movs = [{ id: 'a', concepto: 'ajuste', monto: 120, origen: 'propina_extra' }];
+    expect(desgloseCobrado(movs, [])).toMatchObject([{ propinas: 120, otros: 0 }]);
+  });
+  it('el límite se evalúa con las 100 filas originales, incluidos retiros', () => {
+    const cien = Array.from({ length: 100 }, () => ({
+      fecha: '2026-12-10 12:00:00',
+      concepto: 'retiro',
+    }));
+    const enMes = (m: { fecha: string }) => m.fecha.startsWith('2026-12');
+    expect(periodoIncompleto(cien, enMes)).toBe(true);
+    expect(periodoIncompleto(cien.slice(0, 99), enMes)).toBe(false);
+    cien[99] = { fecha: '2026-11-29 12:00:00', concepto: 'retiro' };
+    expect(periodoIncompleto(cien, enMes)).toBe(false);
   });
 });
