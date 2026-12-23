@@ -239,7 +239,6 @@ const AUTOMATICO: RegExp[] = [
   /\b(gracias por comunicarte con|te has comunicado con|thank you for contacting)\b/,
   /\bgracias por (tu|su) mensaje\b.{0,60}\b(no podemos|no puedo|no podre|lo antes posible)\b/,
   /\beste es un (msj|mensaje) automatico\b/,
-  /\bes tu codigo de (instagram|facebook|whatsapp|tiktok)\b/,
   /\b(estoy de vacaciones|fuera de la oficina|fuera de oficina|con acceso limitado|out of office|out of the office)\b/,
   /\bmi nombre es\b.{0,80}\ben (que|q) (te |le )?(puedo|podemos) (ayudar|servir)/,
   /\ben breve (estaremos|te) (atendiendo|atenderemos|responderemos)\b/,
@@ -251,6 +250,7 @@ const AUTOMATICO: RegExp[] = [
 /** Se declara a sí mismo: no hace falta mirar nada más. */
 const SE_DECLARA_AUTOMATICO =
   /^(hola )?(este es un )?(mensaje|respuesta) automatic[oa]\b|\beste (mensaje )?es un mensaje( en)? automatico\b/;
+const CODIGO_AJENO = /\bes tu codigo de (instagram|facebook|whatsapp|tiktok)\b/;
 const AYUDARTE = '(te |le )?(puedo|podemos) (ayudar|servir|apoyar|atender)\\w*';
 /** C-CAMILA-CONTESTADORES (23 dic 2026): los que se escapaban, de tiendas, oficinas y personas. */
 const CONTESTADOR: RegExp[] = [
@@ -273,16 +273,18 @@ const CONTESTADOR: RegExp[] = [
  * contestador.
  */
 const HABLA_DE_LO_SUYO =
-  /\b(ayudenme|ayudeme|ayudame|me (pueden|puede|puedes) ayudar|no me (?!encuentro)\w+|me sale|me dice|se me|todavia no|aun no|no (puedo|pude|logro) (entrar|abrir|recargar|pedir|conectar\w*|iniciar|ver|usar|retirar|registrar\w*)|(mi|el|la) (saldo|cuenta|viaje|carrera|registro|recarga|promocion|app|aplicacion)|registrarme|inscribirme|afiliarme|soy (conductor|conductora|cliente|chofer|mototaxista)|divoox|my (account|ride|order|balance)|i (can t|cannot|need))\b/;
+  /\b(ayudenme|ayudeme|ayudame|me (pueden|puede|puedes) ayudar|no me (?!encuentro)\w+|me sale|me dice|se me|todavia no|aun no|no (puedo|pude|logro) (entrar|abrir|recargar|pedir|conectar\w*|iniciar|ver|usar|retirar|registrar\w*)|me (cobr|descont|debit|quit)\w+|(una|la) captura|mi (cedula|licencia|foto|documento)|(mi|el|la) (saldo|cuenta|viaje|carrera|registro|recarga|promocion|app|aplicacion)|registrarme|inscribirme|afiliarme|soy (conductor|conductora|cliente|chofer|mototaxista)|divoox|my (account|ride|order|balance)|i (can t|cannot|need))\b/;
 /** Una lista de precios (el catálogo que manda un negocio): tres precios o más en un mensaje. */
 const CATALOGO = /\d\s?\$|\$\s?\d/g;
 export const esRespuestaAutomatica = (texto: string) => {
   // NFKC: las letras «de adorno» de muchos negocios (𝗴𝗿𝗮𝗰𝗶𝗮𝘀) se leen como letras normales.
   const t = normalizar(texto.normalize('NFKC'));
+  if (SE_DECLARA_AUTOMATICO.test(t) || CODIGO_AJENO.test(t)) return true;
+  // «Me cobraron 3$ y eran 2$, ayer también 5$» es una queja de dinero, no un catálogo.
+  if (HABLA_DE_LO_SUYO.test(t)) return false;
   return (
     AUTOMATICO.some((r) => r.test(t)) ||
-    SE_DECLARA_AUTOMATICO.test(t) ||
-    (CONTESTADOR.some((r) => r.test(t)) && !HABLA_DE_LO_SUYO.test(t)) ||
+    CONTESTADOR.some((r) => r.test(t)) ||
     (texto.match(CATALOGO)?.length ?? 0) >= 3
   );
 };

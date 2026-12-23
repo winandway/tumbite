@@ -361,6 +361,7 @@ describe('C-CAMILA-PROMESA-CON-CASO: lo que promete, lo abre', () => {
       'Eso lo dejo claro en el reporte.',
       'I’ll pass this to the team.',
       '我已将您的问题转交给客服团队。',
+      '工作人员会联系您。',
       'Sí, ya le pasé tu caso al equipo.',
       'Sí, al equipo ya le paso tu caso.',
       'Ya le pasé tu caso al equipo, si quieres puedes seguir contándome.',
@@ -376,6 +377,10 @@ describe('C-CAMILA-PROMESA-CON-CASO: lo que promete, lo abre', () => {
       'Voy a pasar tu caso a una persona de mi equipo para que lo revise.',
       'Ya lo reporté para que el equipo técnico lo revise.',
       'Le paso tu pedido al equipo de Divoox.',
+      'Ya lo escalé.',
+      'Reporté tu problema.',
+      'Lo dejo en manos del equipo.',
+      'I’ve forwarded your case to support.',
     ])
       expect(promesaDe(x), x).toBe('hace');
     for (const x of [
@@ -385,6 +390,10 @@ describe('C-CAMILA-PROMESA-CON-CASO: lo que promete, lo abre', () => {
       'El equipo te va a contactar pronto.',
       'El equipo de soporte se pondrá en contacto contigo.',
       'The team will get back to you.',
+      'El equipo lo va a revisar y te avisa.',
+      'El equipo te avisará por aquí.',
+      'Ya está reportado.',
+      'Someone from our team will reach out.',
     ])
       expect(promesaDe(x), x).toBe('ya_lo_tiene');
     for (const x of [
@@ -406,6 +415,10 @@ describe('C-CAMILA-PROMESA-CON-CASO: lo que promete, lo abre', () => {
       'Le paso tu caso al equipo si quieres.',
       'Si ya le pasé tu caso al equipo, solo falta esperar.',
       'The team will review your documents.',
+      'Después de registrarte, el equipo te va a contactar.',
+      'En cuanto lo hagas, el equipo lo revisará y te notificará.',
+      'Si necesitas una nueva, escríbeme por aquí y el equipo la revisará otra vez.',
+      'El equipo te va a contactar solo si falta algún documento.',
     ])
       expect(promesaDe(x), x).toBeNull();
     expect(ofrecePasarlo('Lo ve el equipo.\n\n¿Te lo paso?')).toBe(true);
@@ -459,6 +472,12 @@ describe('C-CAMILA-CONTESTADORES: el contestador de otro negocio', () => {
     'Gracias por escribirnos',
     'Bienvenido a Divoox dice la pantalla y de ahí no pasa, como puedo hacer',
     'Thanks for contacting me, we will need help with my account',
+    'Me cobraron 3$ y eran 2$, ayer también 5$',
+    'No me deja guardar el horario de atención',
+    'Estoy fuera de la oficina y no puedo abrir la app, ¿qué hago?',
+    'Gracias por tu mensaje, no puedo recargar',
+    'Gracias por tu mensaje, pronto te mando la captura',
+    'Gracias por escribir. En un momento le paso mi cédula',
   ];
   it('se reconoce al negocio y no se confunde a una persona', () => {
     for (const x of NEGOCIOS) expect(esRespuestaAutomatica(x), x).toBe(true);

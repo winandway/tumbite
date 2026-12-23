@@ -40,6 +40,7 @@ const HECHO: RegExp[] = [
   new RegExp(`(e1|\\b(he|hemos) ${RAIZ}\\w+|\\bacab(o|amos) de ${RAIZ}\\w+)\\b.{0,70}${AL_EQUIPO}`),
   /\bya (se )?(lo|la|les|le) pase1\b/,
   /\babri (un|tu|el) (caso|reporte|ticket)\b/,
+  /\b(ya (lo|la) (reporte1|escale1)|(reporte1|escale1) (tu|el|este|la|lo que))\b/,
 ];
 /** «Le paso tu caso al equipo», «ya lo dejo reportado», «abrí un caso»: algo que Camila dice que hace. */
 const HACE: RegExp[] = [
@@ -54,9 +55,10 @@ const HACE: RegExp[] = [
   new RegExp(`${AL_EQUIPO} (ya |ahora )?(le |se lo |se la )${YO}`),
   /\b(abro|abrire1|voy a abrir) (un|tu|el) (caso|reporte|ticket)\b/,
   /\b(dejo|deje1|dejare1) (tu |el |un )?(caso|reporte) (abierto|anotado|creado|listo)\b/,
+  new RegExp(`\\b(dejo|deje1|dejare1) en manos (del|de la|de mi|de nuestro) ${EQUIPO}\\b`),
   /\b(lo|la) (dejo|deje1|dejare1) (reportad|anotad|registrad)[oa]\b/,
   /\b(sumo|agrego|anado|dejo claro) .{0,20}\b(al|en el) (reporte|caso)\b/,
-  /\bi (ve |have |ll |will |m |am )?(just )?(pass|passed|passing|sent|send|sending|report|reported|reporting|forward|forwarded|forwarding|escalate|escalated|share|shared|notify|notified|tell|told|let)\b.{0,60}\bteam\b/,
+  /\bi (ve |have |ll |will |m |am )?(just )?(pass|passed|passing|sent|send|sending|report|reported|reporting|forward|forwarded|forwarding|escalate|escalated|share|shared|notify|notified|tell|told|let)\b.{0,60}\b(team|to support)\b/,
   /\bi (ve |have |ll |will )?(just )?(open|opened) (a|your) (case|report|ticket)\b/,
 ];
 /** «El caso queda con el equipo», «ya está en el reporte»: afirma que el equipo ya lo tiene. */
@@ -66,25 +68,30 @@ const YA_LO_TIENE: RegExp[] = [
     `\\b(ya )?(queda|quedo|sigue) (anotad|reportad|registrad)[oa]\\b.{0,60}\\b(${EQUIPO}|contactar|abre)\\b`,
   ),
   /\b(ya )?(esta|sigue|va) en el (mismo )?reporte\b/,
+  /\bya (esta|quedo|queda) (reportad|escalad)[oa]\b/,
+  new RegExp(`\\b${EQUIPO}( tecnico)? (lo|la) (va a revisar|revisara1?|esta revisando)\\b`),
   new RegExp(
     `\\bya (lo|la) tiene (el|la) ${EQUIPO}\\b|\\b${EQUIPO}( tecnico)? (que )?ya tiene (tu|el) (caso|reporte)\\b`,
   ),
   new RegExp(
-    `\\b${EQUIPO}( tecnico)?( de soporte)? (que )?(te|le) (escrib|respond|contest|contact)\\w*\\b.{0,20}\\b(por aqui|por este chat|aqui mismo)\\b`,
+    `\\b${EQUIPO}( tecnico)?( de soporte)? (que )?(te|le) (escrib|respond|contest|contact|avis)\\w*\\b.{0,20}\\b(por aqui|por este chat|aqui mismo)\\b`,
   ),
   // «El equipo te va a contactar», «se pondrá en contacto contigo».
   new RegExp(
     `\\b${EQUIPO}( tecnico)?( de soporte)? (que )?((te|le) (va a |van a )?(contactar|escribir|responder|contestar|llamar)\\w*|se (va a |van a )?(pondra|poner|comunicar)\\w* (en contacto|contigo|con usted))\\b`,
   ),
   /\byour (case|report) (is|has been) (now )?(with|opened|in)\b/,
-  /\bteam (already has\b.{0,20}\b(this|your|it)|(will|is going to) (reply|write|get back|contact|reach out|call)( to)? you)\b/,
+  /\bteam (already has\b.{0,20}\b(this|your|it)|(will|is going to) (reply|write|get back|contact|reach out|call)( to)? you|will (reach out|be in touch))\b/,
 ];
 /** En chino («我已转交给团队»), que `normalizar` no conserva. */
 const EN_CHINO =
-  /(转交|转给|反馈给|提交给|上报|转达).{0,14}(团队|同事|客服|技术)|(团队|同事|客服).{0,6}(会|将).{0,6}(回复|联系)/;
+  /(转交|转给|反馈给|提交给|上报|转达).{0,14}(团队|同事|客服|技术|工作人员)|(团队|同事|客服|工作人员).{0,6}(会|将).{0,6}(回复|联系)/;
 /** Lo que depende de algo que la persona todavía no dijo («si quieres, le paso…», «dime y lo paso»). */
 const CONDICIONAL =
   /\b(si (quieres|prefieres|deseas|gustas|te parece|sigue|vuelve|al |algo|no te|ya )|cuando quieras|dime y|avisame y|if (you|it)|let me know and)\b|如果/;
+/** Cómo funciona un proceso («después de registrarte, el equipo te va a contactar»): solo informa. */
+const PROCESO =
+  /^(despues de|una vez|cuando|en cuanto|al (terminar|completar|enviar)|after|once|when)\b|\bsi (te )?(falta|hace falta|necesitas)\b/;
 /** «Escribe aquí y el equipo te lo pasa»: le pide a la persona que lo haga ella. */
 const LE_TOCA_A_LA_PERSONA =
   /^(por este mismo chat )?(escribe|escribelo|escribenos|manda|write|send)\b/;
@@ -105,7 +112,7 @@ function deLaFrase(f: string): Promesa | null {
   if (si) return HECHO.some((r) => r.test(t.slice(0, si.index))) ? 'hace' : null;
   if (CONDICIONAL.test(f)) return null;
   if (HACE.some((r) => r.test(t)) || EN_CHINO.test(f)) return 'hace';
-  return YA_LO_TIENE.some((r) => r.test(t)) ? 'ya_lo_tiene' : null;
+  return !PROCESO.test(t) && YA_LO_TIENE.some((r) => r.test(t)) ? 'ya_lo_tiene' : null;
 }
 
 /** Lo que promete el texto entero: «hace» manda sobre «ya lo tiene». */
