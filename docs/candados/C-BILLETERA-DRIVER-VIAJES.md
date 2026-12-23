@@ -106,3 +106,11 @@ Localizar el cambio con `git log --grep="recupera la billetera y avisa al perder
 La corrección 36431abdda cubría la apertura. Al pasar a Saldo para viajes, cargarPrepago todavía ejecutaba una consulta separada que podía quedar en error. Localizar el ajuste con `git log --grep="recupera el saldo al cambiar de bolsillo"`. En la billetera, los cambios de pestaña y las actualizaciones tras una operación vuelven a usar la lectura recuperable de actividad. Cuando una lectura empezó antes de la operación se espera su cierre y se solicita una nueva. Fuera de la billetera se conserva la lectura de Inicio.
 
 Comprobar ambas rutas. En billeteraEmulador cortar solo la lectura de actividad al tocar Saldo para viajes, devolver la conexión y observar la recuperación sin pulsar nada. En agenteDivoox mantener el corte hasta ver el botón Reintentar, restablecer la respuesta, tocar el botón y comprobar que llega un saldo válido. Una falla aislada podía desaparecer antes del toque. Conservar también la prueba de respuesta perdida después del retiro, que exige un único envío.
+
+### Ganancias después de un retiro o traspaso · 23 dic 2026
+
+En `12079f4467`, si la consulta iniciada al abrir la billetera seguía en curso al confirmar el movimiento, la carga posterior podía compartir esa misma respuesta. La pantalla conservaba el importe retirable anterior. Se reprodujo en ambos recorridos con 12,00 USD.
+
+- En `Inicio.tsx`, `cargarTrasMovimiento` espera a que la consulta anterior termine, incluso si falla, y vuelve a cargar. Se usa tras retiros y traspasos desde Inicio, Mis ganancias e informes, incluidos los avisos de Pago Móvil y efectivo. Conservar la lectura compartida para consultas simultáneas normales. Nunca reintentar el envío de dinero.
+- En `billeteraEmulador.spec.ts`, retener la lectura al abrir Mis ganancias, confirmar una sola operación y soltar la lectura. Comprobar 0,00 USD al retirar todo y 7,00 USD al pasar 5,00 al saldo de viajes. Exigir una lectura nueva y un único envío.
+- Localizar el cambio con `git log -1 --format=%H --grep="relee las ganancias después de retirar o pasar a saldo"`. Sin cambios en el cálculo del servidor, el destino del dinero ni la posibilidad de retirar el saldo para viajes.

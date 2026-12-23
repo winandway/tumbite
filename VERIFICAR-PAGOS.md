@@ -2,6 +2,13 @@
 
 > **Estado vigente:** el registro único es `docs/RECONCILIACION-FASE-2.md` (fallos F5–F20, puntos 1–67, compuerta del MVP y estado por país y método). Si este documento dice otra cosa, manda el registro.
 
+## Driver · saldo después de retirar o pasar a saldo · 23 dic 2026
+
+🔴 El retiro y el traspaso se probaron con respuestas simuladas en Driver web local. Falta comprobar la app instalada y la liquidación real de cada mercado antes de anunciar disponibilidad.
+
+- Con una consulta de ganancias demorada, el retiro de prueba en EE. UU. dejó el importe retirable en 0,00 USD y el traspaso de prueba en Venezuela lo bajó de 12,00 a 7,00 USD al pasar 5,00 USD al saldo para viajes. Un envío por operación. La corrección solo vuelve a consultar los datos.
+- Repetir ambos recorridos de lectura anterior en `e2e/recorrido/billeteraEmulador.spec.ts`. Seguir el circuito real ya descrito por mercado, incluida la confirmación del Gerente para las recargas. Ver [el candado de Driver](docs/candados/C-BILLETERA-DRIVER-VIAJES.md).
+
 ## Driver · recuperación de señal y lector de Pago Móvil · 23 dic 2026
 
 🔴 Sin prueba de liquidación real ni confirmación en la app instalada. No anunciar recargas ni retiros. No se movió dinero. La causa de los errores del lector de la versión instalada sigue sin confirmar.

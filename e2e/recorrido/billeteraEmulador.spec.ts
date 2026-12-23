@@ -793,3 +793,92 @@ test('T9 · la consulta al cambiar de bolsillo también se recupera sin pulsar e
   expect(intentos).toBe(3);
   await expect(page.getByTestId('comprar-saldo')).toBeVisible();
 });
+
+for (const retiro of [true, false]) {
+  const operacion = retiro ? 'retiro' : 'traspaso';
+  test(`Una lectura anterior al ${operacion} no deja el importe anterior en Mis ganancias`, async ({
+    page,
+    request,
+  }) => {
+    const inicial = page.waitForResponse('**/datos/billetera');
+    await abrir(page, request, retiro ? 'US' : 'VE', false, true, 'es', false, false, false, 500);
+    await inicial;
+    let envios = 0;
+    let nuevas = 0;
+    let soltar!: () => void;
+    const demora = new Promise<void>((ok) => {
+      soltar = ok;
+    });
+    if (!retiro) {
+      await page.route('**/datos/repartidor/retiro-pago-movil', (r) =>
+        r.fulfill({
+          json: {
+            disponible: true,
+            conGerente: true,
+            pais: 'VE',
+            moneda: 'USD',
+            gerente: null,
+            ganancias: envios ? 700 : 1200,
+            minimo: 100,
+            maximo: 1200,
+            tasa: null,
+            guardado: null,
+            pendiente: null,
+            historial: [],
+          },
+        }),
+      );
+    }
+    const ruta = retiro ? '**/datos/billetera/retirar' : '**/datos/repartidor/regalos/a-saldo';
+    await page.route(ruta, (r) => {
+      envios++;
+      return r.fulfill({ json: retiro ? { retiro: { estado: 'pagado' } } : { monto: 500 } });
+    });
+    await page.route('**/datos/billetera', async (r) => {
+      if (!envios) {
+        await demora;
+        return r.fallback();
+      }
+      nuevas++;
+      return r.fulfill({
+        json: {
+          saldo: retiro ? 0 : 700,
+          pagosActivos: true,
+          cuentaConectada: true,
+          retirosActivos: true,
+          retiroPorGerente: !retiro,
+          movimientos: [],
+        },
+      });
+    });
+    const anterior = page.waitForRequest('**/datos/billetera');
+    const tarjeta = page
+      .getByText('Disponible para retirar', { exact: true })
+      .first()
+      .locator('..');
+    try {
+      await page.getByTestId('pestana-ganancias').click();
+      await anterior;
+      await expect(tarjeta).toContainText('12.00');
+      const respuesta = page.waitForResponse(ruta);
+      if (retiro) {
+        await page.getByTestId('retiro-stripe').click();
+        await page.getByText('Confirmar retiro', { exact: true }).click();
+      } else {
+        await page.getByTestId('pasar-saldo-abrir').click();
+        await page.getByTestId('pasar-saldo-todo').click();
+        await page.getByTestId('pasar-saldo-confirmar').click();
+      }
+      await respuesta;
+      // El GET anterior queda detenido mientras la pantalla procesa el envío confirmado.
+      await new Promise((ok) => setTimeout(ok, 800));
+    } finally {
+      soltar();
+    }
+    await expect(tarjeta).toContainText(retiro ? '0.00' : '7.00');
+    expect(nuevas).toBeGreaterThan(0);
+    expect(envios).toBe(1);
+    await page.getByTestId('cabecera-titulo').scrollIntoViewIfNeeded();
+    await foto(page, 'saldo-tras-' + operacion);
+  });
+}

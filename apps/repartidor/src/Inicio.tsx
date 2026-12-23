@@ -2566,6 +2566,14 @@ export function Inicio() {
     }
   }
 
+  // Un GET en curso puede traer el saldo de antes del retiro o traspaso.
+  // Esperar incluso si falla. La nueva carga solo consulta, nunca repite el envío.
+  async function cargarTrasMovimiento() {
+    const anterior = consultaFondos.current?.promesa;
+    if (anterior) await Promise.allSettled([anterior]);
+    await cargar();
+  }
+
   async function retirar() {
     if (!billetera) return;
     try {
@@ -2578,7 +2586,7 @@ export function Inicio() {
       );
       // Fase 0: si Stripe todavía no confirmó, se dice «en proceso», no «retirado».
       const mensaje = r.retiro?.estado === 'en_proceso' ? t.retiroEnProceso : t.retirado;
-      await cargar();
+      await cargarTrasMovimiento();
       return mensaje;
     } catch (x) {
       setError(x instanceof ErrorApi ? x.message : String(x));
@@ -3173,7 +3181,7 @@ export function Inicio() {
       actualizarOficina((x) => x + 1);
       actualizarRetiro((x) => x + 1);
       void cargarPrepago();
-      void cargar();
+      void cargarTrasMovimiento();
     };
 
     const g = miGerente?.gerente;
@@ -3377,7 +3385,7 @@ export function Inicio() {
                 alPasado={() => {
                   actualizarRetiro((x) => x + 1);
                   void cargarPrepago();
-                  void cargar();
+                  void cargarTrasMovimiento();
                 }}
               />
             ) : null}
@@ -3769,7 +3777,7 @@ export function Inicio() {
                       cuenta={usuario?.id}
                       alCambiar={() => {
                         actualizarOficina((x) => x + 1);
-                        void cargar();
+                        void cargarTrasMovimiento();
                         void cargarPrepago();
                       }}
                       enRojo={billetera.saldo < 0}
@@ -3795,7 +3803,7 @@ export function Inicio() {
                           actualizarOficina((x) => x + 1);
                           actualizarRetiro((x) => x + 1);
                           void cargarPrepago();
-                          void cargar();
+                          void cargarTrasMovimiento();
                         }}
                       />
                     ) : null
@@ -3829,7 +3837,7 @@ export function Inicio() {
                       cuenta={usuario?.id}
                       alCambiar={() => {
                         void cargarPrepago();
-                        void cargar();
+                        void cargarTrasMovimiento();
                         actualizarRetiro((x) => x + 1);
                       }}
                       abrir={abrirOficina}
@@ -5595,7 +5603,7 @@ export function Inicio() {
           enInicio
           alPasado={() => {
             void cargarPrepago();
-            void cargar();
+            void cargarTrasMovimiento();
           }}
         />
       ) : null}
