@@ -1,5 +1,13 @@
 import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ActivityIndicator, Linking, Pressable, ScrollView, TextInput, View } from 'react-native';
+import {
+  ActivityIndicator,
+  BackHandler,
+  Linking,
+  Pressable,
+  ScrollView,
+  TextInput,
+  View,
+} from 'react-native';
 import { SafeAreaInsetsContext, useSafeAreaInsets } from 'react-native-safe-area-context';
 import {
   ESPERA_MAXIMA_PRECARGA_MS,
@@ -230,13 +238,26 @@ export function PuertaTelefono({
   };
 
   const insets = useSafeAreaInsets();
-  const franjaArriba = puertaAplazada || (puerta?.motivo === 'sugerido' && !franjaCerrada);
-  // Con la franja del celular arriba, la app ya está debajo de la barra de estado: no vuelve a sumar
-  // el borde de arriba (sin hueco). El árbol es el mismo con franja o sin ella.
+  const franjaCelularVisible = puertaAplazada || (puerta?.motivo === 'sugerido' && !franjaCerrada);
+  // C-FRANJA-SIN-RED-VUELVE: las dos franjas van en el MISMO hueco, antes de la app y en el flujo (nunca
+  // flotando: taparían «Seguridad», «Modo destino» o el letrero del viaje). Si coinciden, solo la de
+  // sin red. Con una franja arriba, la app ya está debajo de la barra de estado: no vuelve a sumar el
+  // borde de arriba (sin hueco). El árbol es el mismo con franja o sin ella.
+  const franjaArriba = montada && (estado === 'sinRed' || franjaCelularVisible);
   const insetsApp = useMemo(
     () => (franjaArriba ? { ...insets, top: 0 } : insets),
     [franjaArriba, insets],
   );
+  // Con «Confirma tu celular» abierto encima de la app, el botón atrás de Android cierra la capa y no
+  // actúa sobre la pantalla de abajo.
+  useEffect(() => {
+    if (!abiertaPorFranja) return;
+    const sub = BackHandler.addEventListener('hardwareBackPress', () => {
+      setAbiertaPorFranja(false);
+      return true;
+    });
+    return () => sub.remove();
+  }, [abiertaPorFranja]);
   const confirmar = (
     <ConfirmaTuCelular
       ultimosInicial={puerta?.ultimos ?? null}
@@ -282,22 +303,24 @@ export function PuertaTelefono({
   // C-FRANJA-SIN-RED-VUELVE (segunda parte): UN solo árbol desde que la app se mostró. La app va
   // siempre en el mismo lugar; las franjas y las pantallas de la puerta son capas aparte. Sin red no
   // se bloquea a nadie por esta puerta: se reintenta, y el servidor frena lo que haga falta.
-  const franjaCelular = franjaArriba ? (
-    <FranjaCelular
-      alAbrir={() => setAbiertaPorFranja(true)}
-      alCerrar={() => {
-        setPuertaAplazada(false);
-        cerrarFranja();
-      }}
-    />
-  ) : null;
+  const franja =
+    estado === 'sinRed' ? (
+      <FranjaSinRed alReintentar={() => void mirar()} />
+    ) : franjaCelularVisible ? (
+      <FranjaCelular
+        alAbrir={() => setAbiertaPorFranja(true)}
+        alCerrar={() => {
+          setPuertaAplazada(false);
+          cerrarFranja();
+        }}
+      />
+    ) : null;
   return (
     <View style={{ flex: 1 }}>
-      {franjaCelular}
+      {franja}
       <SafeAreaInsetsContext.Provider value={insetsApp}>
         <View style={{ flex: 1 }}>{children}</View>
       </SafeAreaInsetsContext.Provider>
-      {estado === 'sinRed' ? <FranjaSinRed alReintentar={() => void mirar()} /> : null}
       {abiertaPorFranja ? <Capa>{confirmar}</Capa> : null}
       {estado === 'listo' ? (
         <Capa>
@@ -364,8 +387,8 @@ function FranjaCelular({ alAbrir, alCerrar }: { alAbrir: () => void; alCerrar: (
 }
 
 /**
- * C-FRANJA-SIN-RED-VUELVE: la franja «No pudimos conectarnos» flota encima de la app, debajo de la
- * barra de estado: no tapa la hora, no empuja la pantalla y no suma otra vez el borde de arriba.
+ * C-FRANJA-SIN-RED-VUELVE: la franja «No pudimos conectarnos» va arriba, en el flujo y debajo de la
+ * barra de estado (no tapa la hora ni los botones de la app; la app no vuelve a sumar el borde).
  */
 function FranjaSinRed({ alReintentar }: { alReintentar: () => void }) {
   const { idioma } = useSesion();
@@ -374,25 +397,21 @@ function FranjaSinRed({ alReintentar }: { alReintentar: () => void }) {
   return (
     <View
       testID="franja-sin-red"
-      style={[
-        e.aviso,
-        {
-          position: 'absolute',
-          top: arriba + 4,
-          left: 12,
-          right: 12,
-          marginBottom: 0,
-          zIndex: 30,
-          elevation: 6,
-          flexDirection: 'row',
-          alignItems: 'center',
-          gap: 8,
-        },
-      ]}
+      style={{
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: 10,
+        paddingTop: arriba + 8,
+        paddingBottom: 8,
+        paddingHorizontal: 14,
+        backgroundColor: e.aviso.backgroundColor,
+        borderBottomWidth: 1,
+        borderBottomColor: e.aviso.borderColor,
+      }}
     >
-      <Text style={{ flex: 1 }}>{t.sinConexion}</Text>
-      <Pressable accessibilityRole="button" onPress={alReintentar}>
-        <Text style={{ color: C.primario, fontWeight: '700' }}>{t.reintentar}</Text>
+      <Text style={{ flex: 1, fontSize: 14 }}>{t.sinConexion}</Text>
+      <Pressable accessibilityRole="button" onPress={alReintentar} hitSlop={8}>
+        <Text style={{ color: C.primario, fontWeight: '700', fontSize: 14 }}>{t.reintentar}</Text>
       </Pressable>
     </View>
   );

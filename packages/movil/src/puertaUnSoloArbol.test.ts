@@ -16,6 +16,7 @@ const sondeo: { fn: null | (() => Promise<boolean>); activo: boolean } = {
   activo: false,
 };
 const pedir = vi.fn();
+const atras: Array<() => boolean> = [];
 let usuarioId = 'u0';
 
 const caja =
@@ -30,6 +31,12 @@ vi.mock('react-native', () => ({
   Pressable: ({ children, onPress }: { children?: ReactNode; onPress?: () => void }) =>
     createElement('button', { onClick: onPress }, children),
   Linking: { openURL: vi.fn() },
+  BackHandler: {
+    addEventListener: (_e: string, f: () => boolean) => {
+      atras.push(f);
+      return { remove: () => atras.splice(atras.indexOf(f), 1) };
+    },
+  },
 }));
 vi.mock('react-native-safe-area-context', async () => {
   const { createContext } = await import('react');
@@ -134,14 +141,52 @@ describe('C-FRANJA-SIN-RED-VUELVE · un solo árbol', () => {
     expect(screen.getByTestId('franja-celular')).toBeTruthy();
   });
 
-  it('la franja sin red va como capa aparte, sin sumar otra vez el borde de arriba a la app', async () => {
+  it('la franja sin red va en el flujo, en el hueco de la franja del celular (nunca flota)', async () => {
     const { readFileSync } = await import('node:fs');
     const { join } = await import('node:path');
     const codigo = readFileSync(join(__dirname, 'PuertaTelefono.tsx'), 'utf8');
-    const franja = codigo.slice(codigo.indexOf('function FranjaSinRed'));
-    expect(franja).toMatch(/position: 'absolute'/);
-    // Con la franja del celular arriba, la app no vuelve a sumar el borde de arriba.
+    const franja = codigo.slice(
+      codigo.indexOf('function FranjaSinRed'),
+      codigo.indexOf('function Listo'),
+    );
+    expect(franja).not.toMatch(/position: 'absolute'/);
+    expect(franja).toMatch(/paddingTop: arriba \+ 8/);
+    // Un solo hueco antes de la app; si coinciden, la de sin red. La app no suma otra vez el borde.
+    expect(codigo).toMatch(/estado === 'sinRed' \? \(\s*<FranjaSinRed/);
+    expect(codigo).toMatch(/\{franja\}\s*<SafeAreaInsetsContext\.Provider value=\{insetsApp\}>/);
+    expect(codigo).toMatch(
+      /const franjaArriba = montada && \(estado === 'sinRed' \|\| franjaCelularVisible\)/,
+    );
     expect(codigo).toMatch(/franjaArriba \? \{ \.\.\.insets, top: 0 \} : insets/);
-    expect(codigo).toMatch(/<SafeAreaInsetsContext\.Provider value=\{insetsApp\}>/);
+  });
+
+  it('con «Confirma tu celular» abierto, el botón atrás cierra la capa y la app sigue igual', async () => {
+    pedir.mockImplementation(sinRed);
+    render(createElement(PuertaTelefono, null, createElement(Hija)));
+    await esperar();
+    fireEvent.click(screen.getByText('cuenta 0'));
+    pedir.mockImplementation(async (_m: string, ruta: string) =>
+      ruta === '/datos/cuentas/telefono'
+        ? { puerta: { obligatorio: true, motivo: 'registro', ultimos: '12' } }
+        : {},
+    );
+    await act(async () => {
+      await sondeo.fn?.();
+    });
+    await esperar();
+    const franja = screen.getByTestId('franja-celular');
+    const botones = franja.querySelectorAll('button');
+    fireEvent.click(botones[0]!);
+    await esperar();
+    expect(atras.length).toBeGreaterThan(0);
+    let usado = false;
+    act(() => {
+      usado = atras[atras.length - 1]!();
+    });
+    expect(usado).toBe(true);
+    await esperar();
+    expect(atras.length).toBe(0);
+    expect(screen.getByText('cuenta 1')).toBeTruthy();
+    expect(montajes).toBe(1);
   });
 });
