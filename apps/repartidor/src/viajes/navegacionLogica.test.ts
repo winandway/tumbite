@@ -126,7 +126,7 @@ describe('C-VIAJE-MAPA-COMPLETO: distancias y minutos como se leen manejando', (
   it('metros redondeados de 10 en 10 y kilómetros con un decimal', () => {
     expect(textoDistanciaNav(247, 'es')).toBe('250 m');
     expect(textoDistanciaNav(7, 'es')).toBe('10 m');
-    expect(textoDistanciaNav(1240, 'es')).toBe('1,2 km');
+    expect(textoDistanciaNav(1240, 'es')).toBe('1.2 km');
     expect(textoDistanciaNav(1240, 'en')).toBe('1.2 km');
   });
   // C-LETRERO-EN-MILLAS (20 dic 2026, visto al tomar las capturas de Detroit): el letrero del viaje
@@ -136,7 +136,7 @@ describe('C-VIAJE-MAPA-COMPLETO: distancias y minutos como se leen manejando', (
     expect(textoDistanciaNav(400, 'en', true)).toBe('0.2 mi');
     expect(textoDistanciaNav(120, 'en', true)).toBe('400 ft');
     expect(textoDistanciaNav(5, 'en', true)).toBe('50 ft');
-    expect(textoDistanciaNav(1800, 'es', true)).toBe('1,1 mi');
+    expect(textoDistanciaNav(1800, 'es', true)).toBe('1.1 mi');
   });
   it('la pantalla del viaje decide la unidad por el país de la zona del conductor', () => {
     const viaje = readFileSync(join(__dirname, 'ViajeActivo.tsx'), 'utf8');

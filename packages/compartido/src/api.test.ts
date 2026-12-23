@@ -184,3 +184,29 @@ describe('cliente del servidor', () => {
     expect(llamadas).toBe(1);
   });
 });
+
+/**
+ * C-SIN-RED-LECTURA (23 dic 2026, prueba en el emulador de Gerencia) — todos los países. Al solo leer
+ * (abrir la billetera, el inicio) sin señal salía «Sin conexión. Lo que escribiste sigue aquí», sin
+ * haber escrito nada. En una lectura el aviso habla solo de la conexión; en un envío se queda como
+ * estaba. Vista en ROJO antes del arreglo.
+ */
+describe('C-SIN-RED-LECTURA · el aviso sin red de una lectura no habla de lo escrito', () => {
+  const sinRed: typeof fetch = () => Promise.reject(new Error('sin red'));
+  for (const idioma of ['es', 'en'] as const) {
+    it(`lectura (${idioma}): solo la conexión`, async () => {
+      const api = crearApi({ base: '', idioma: () => idioma, fetch: sinRed });
+      const e = (await api.pedir('GET', '/datos/billetera').catch((x: unknown) => x)) as ErrorApi;
+      expect(e).toMatchObject({ estado: 0 });
+      expect(e.message).toMatch(idioma === 'es' ? /^Sin conexión\./ : /^No connection\./);
+      expect(e.message).not.toMatch(/escribiste|sigue aquí|your info|is safe/i);
+    });
+    it(`envío (${idioma}): lo escrito sigue aquí`, async () => {
+      const api = crearApi({ base: '', idioma: () => idioma, fetch: sinRed });
+      const e = (await api.pedir('POST', '/datos/algo', {}).catch((x: unknown) => x)) as ErrorApi;
+      expect(e.message).toMatch(
+        idioma === 'es' ? /Lo que escribiste sigue aquí/ : /Your info is safe here/,
+      );
+    });
+  }
+});

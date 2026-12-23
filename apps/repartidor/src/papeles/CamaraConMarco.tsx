@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   type LayoutRectangle,
@@ -46,6 +46,9 @@ const T = {
       'La cámara no arrancó. Toca Reintentar. Si sigue igual, revisa que este navegador tenga permiso para usar la cámara.',
     reintentar: 'Reintentar',
     revisarPermiso: 'Revisar el permiso',
+    usarTrasera: 'Usar la cámara de atrás',
+    conTrasera:
+      'Con la cámara de atrás: pide a alguien que te tome la foto, o voltea el teléfono hacia tu cara.',
   },
   en: {
     volver: 'Back',
@@ -66,6 +69,9 @@ const T = {
       'The camera didn’t start. Tap Retry. If it still doesn’t, check that this browser is allowed to use the camera.',
     reintentar: 'Retry',
     revisarPermiso: 'Check the permission',
+    usarTrasera: 'Use the back camera',
+    conTrasera:
+      'With the back camera: ask someone to take the photo, or turn the phone toward your face.',
   },
 };
 
@@ -109,25 +115,39 @@ export function CamaraConMarco({
   // C-FOTO-CARA-A-LA-VISTA: la cámara que no arranca no deja el disparador apagado para siempre.
   const [noArranca, setNoArranca] = useState(false);
   const [intento, setIntento] = useState(0);
-  const avisado = useRef(false);
+  // C-CAMARA-CARA-TRASERA: si la de adelante no abre, la persona puede pasar a la de atrás.
+  const [trasera, setTrasera] = useState(false);
+  // C-CAMARA-CARA-TRASERA (23 dic 2026): un teléfono mandó diez avisos en cinco segundos. Cada
+  // intento (cada vez que se monta la cámara) avisa UNA sola vez por motivo; el permiso, una vez.
+  const avisados = useRef(new Set<string>());
+  // El padre pasa una función nueva en cada dibujo: se lee de aquí para no reiniciar las esperas.
+  const alFalloRef = useRef(alFallo);
+  useEffect(() => {
+    alFalloRef.current = alFallo;
+  }, [alFallo]);
+  const avisarUnaVez = useCallback(
+    function avisarUnaVez(motivo: 'no_arranca' | 'montaje' | 'disparo' | 'permiso', error?: Error) {
+      // «No abrió» y «no arrancó» son el mismo fallo de este intento: un solo aviso entre los dos.
+      const llave =
+        motivo === 'permiso' ? motivo : `${intento}:${motivo === 'disparo' ? 'disparo' : 'abrir'}`;
+      if (avisados.current.has(llave)) return;
+      avisados.current.add(llave);
+      if (error) avisarFalloApp('repartidor', error, `papeles:camara:${paso}`);
+      alFalloRef.current?.(motivo);
+    },
+    [intento, paso],
+  );
   useEffect(() => {
     if (!permiso?.granted || lista) return;
     const reloj = setTimeout(() => {
       setNoArranca(true);
-      if (!avisado.current) {
-        avisado.current = true;
-        alFallo?.('no_arranca');
-      }
+      avisarUnaVez('no_arranca');
     }, ESPERA_CAMARA_MS);
     return () => clearTimeout(reloj);
-  }, [permiso?.granted, lista, intento, alFallo]);
-  const permisoAvisado = useRef(false);
+  }, [permiso?.granted, lista, avisarUnaVez]);
   useEffect(() => {
-    if (permiso && !permiso.granted && permiso.canAskAgain === false && !permisoAvisado.current) {
-      permisoAvisado.current = true;
-      alFallo?.('permiso');
-    }
-  }, [permiso, alFallo]);
+    if (permiso && !permiso.granted && permiso.canAskAgain === false) avisarUnaVez('permiso');
+  }, [permiso, avisarUnaVez]);
   const reintentar = () => {
     setNoArranca(false);
     setError('');
@@ -170,12 +190,7 @@ export function CamaraConMarco({
       alTomar({ uri: r.uri });
     } catch (x) {
       // Nunca en silencio: queda en el reporte de errores de la app y en el embudo.
-      avisarFalloApp(
-        'repartidor',
-        x instanceof Error ? x : new Error(String(x)),
-        `papeles:camara:${paso}`,
-      );
-      alFallo?.('disparo');
+      avisarUnaVez('disparo', x instanceof Error ? x : new Error(String(x)));
       setError(t.fallo);
     } finally {
       setTomando(false);
@@ -195,18 +210,18 @@ export function CamaraConMarco({
             key={intento}
             ref={camara}
             style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }}
-            facing={redonda ? 'front' : 'back'}
+            facing={redonda && !trasera ? 'front' : 'back'}
             onCameraReady={() => {
               setLista(true);
               setNoArranca(false);
             }}
             onMountError={(ev) => {
-              avisarFalloApp(
-                'repartidor',
-                new Error(`la cámara no abrió: ${ev?.message ?? ''}`),
-                `papeles:camara:${paso}`,
+              avisarUnaVez(
+                'montaje',
+                new Error(
+                  `la cámara ${redonda && !trasera ? 'de adelante' : 'de atrás'} no abrió: ${ev?.message ?? ''}`,
+                ),
               );
-              alFallo?.('montaje');
               setError(t.sinCamara);
             }}
           />
@@ -314,7 +329,7 @@ export function CamaraConMarco({
                 textShadowRadius: 6,
               }}
             >
-              {tx.marco}
+              {redonda && trasera ? t.conTrasera : tx.marco}
             </Text>
           </View>
           <View style={{ flex: 1 }} />
@@ -357,6 +372,19 @@ export function CamaraConMarco({
                     </View>
                   )}
                 </View>
+              ) : null}
+              {redonda && !trasera && (noArranca || error === t.sinCamara) ? (
+                <Boton
+                  texto={t.usarTrasera}
+                  icono="camera-reverse-outline"
+                  alTocar={() => {
+                    setTrasera(true);
+                    reintentar();
+                  }}
+                  secundario
+                  oscuro
+                  testID="camara-usar-trasera"
+                />
               ) : null}
             </View>
           ) : null}

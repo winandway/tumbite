@@ -1,0 +1,7 @@
+## C-BORRADOR-ACCESO-SIN-AVISO · «Entrar» no dice «Recuperamos lo que estabas escribiendo» con las casillas vacías (23 dic 2026, prueba en el emulador de Gerencia) — todos los países · Driver, Divoox y Merchant
+
+- **Qué se rompió:** tras instalar Driver 0.1.176 encima de la 0.1.174, sin haber escrito nada, «Entrar» mostraba «Recuperamos lo que estabas escribiendo» con el correo y la contraseña vacíos (captura 12b de la prueba del 23 dic).
+- **Causa real:** «Entrar» y «Crear cuenta» (`packages/movil/src/Acceso.tsx`) comparten un formulario cuyo país del celular la app llena sola con el país donde está la persona (C-TELEFONO-E164), y que lleva el paso del registro. Ese valor, distinto de la base vacía, se guardaba como borrador; al volver, la pieza única lo «recuperaba» y avisaba. C-BORRADOR-SIN-AVISO-VACIO no lo cubría porque compara con la base y no puede saber que un valor lo puso la app y no la persona.
+- **Qué se hizo:** `CAMPOS_SOLOS_ACCESO` (`packages/compartido/src/borradorAcceso.ts`: país del celular, paso del registro y el sí a los SMS) va como `noBastan` del borrador de Acceso: solos no se guardan ni se avisa, y un borrador viejo con solo eso se tira. Con algo escrito (un correo, un nombre) vuelven con ello.
+- **Cómo comprobar (vista en ROJO antes del arreglo):** `packages/compartido/src/borradorAccesoSinAviso.test.tsx`.
+- **Qué NO tocar:** todo campo que la app llene sola en «Entrar» o «Crear cuenta» va en `CAMPOS_SOLOS_ACCESO`.
