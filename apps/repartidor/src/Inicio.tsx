@@ -1,3 +1,5 @@
+import { type Consulta, recuperarLectura, unaLectura } from './billetera/recuperarLectura';
+import { useSinRed } from './estadoRed';
 import { AjusteIaChat } from './soporte/AjusteIaChat';
 import { AjusteNavegacion } from './AjusteNavegacion';
 import { AjusteVoz } from './voz/AjusteVoz';
@@ -1228,6 +1230,9 @@ export function Inicio() {
   // Desde cuándo está conectado en esta sesión (el servidor no lo guarda).
   const [conectadoDesde, setConectadoDesde] = useState<number | null>(null);
   // El error de la recarga automática va aparte: si no, cada recarga borraba el aviso de un botón.
+  const sinRedUbicacion = useSinRed();
+  const [sinRedOfertas, indicarSinRed] = useState(false);
+  const consultaFondos = useRef<Consulta<Billetera>>(null);
   const [errorCarga, setErrorCarga] = useState('');
   const [aviso, setAviso] = useState('');
   // C-BATERIA-AL-CONECTAR: la hoja que pide dejar Driver sin ahorro de batería (Android).
@@ -1345,8 +1350,19 @@ export function Inicio() {
   const apiUltima = useRef(api);
   const [preguntaCorta] = useState(() =>
     crearPreguntaCorta({
-      preguntar: () =>
-        apiUltima.current.pedir<RespuestaPreguntaCorta>('GET', '/datos/pregunta-corta?app=driver'),
+      preguntar: async () => {
+        try {
+          const r = await apiUltima.current.pedir<RespuestaPreguntaCorta>(
+            'GET',
+            '/datos/pregunta-corta?app=driver',
+          );
+          indicarSinRed(false);
+          return r;
+        } catch (x) {
+          if (x instanceof ErrorApi) indicarSinRed(x.sinConexion);
+          throw x;
+        }
+      },
       cargar: (alcance) => cargarUltima.current?.(alcance) ?? false,
       // C-DRIVER-POCOS-MEGAS: con la pregunta apagada, servicios, billetera y Flex una vez por minuto
       // (no en cada vuelta de 5 s); estado, ofertas y viaje siguen en cada vuelta.
@@ -1421,6 +1437,7 @@ export function Inicio() {
           alOfertasViaje: setOfertasViaje,
         }).then((r) => {
           const { estado: s, viaje: v } = r;
+          indicarSinRed(false);
           libreAntes.current = r.libre;
           // C-CIERRE-VIAJE-QUEDA: un viaje NUEVO en curso, o un pedido de comida aceptado, suelta el
           // cierre del anterior.
@@ -1428,13 +1445,20 @@ export function Inicio() {
           return r;
         });
         if (todo) {
-          setBilletera(await api.pedir<Billetera>('GET', '/datos/billetera'));
+          setBilletera(
+            await unaLectura(
+              consultaFondos,
+              () => api.pedir<Billetera>('GET', '/datos/billetera'),
+              api,
+            ),
+          );
           marcarFalloFondos(false);
         }
         setErrorCarga('');
         // Una carga hecha por una acción, un aviso o al volver al frente cuenta como la última.
         preguntaCorta.cargado(alcance);
       } catch (x) {
+        if (x instanceof ErrorApi) indicarSinRed(x.sinConexion);
         setErrorCarga(x instanceof ErrorApi ? x.message : String(x));
         return false;
       }
@@ -2398,40 +2422,36 @@ export function Inicio() {
       vivo = false;
     };
   }, [api, vista, entregaActiva, hojaLugar]);
+  const consultaPrepago = useRef<Consulta<typeof prepago>>(null);
   useEffect(() => {
     if (vista !== 'billetera') return;
     verificarAlVolver.current = true;
-    let vivo = true;
-    // C-PREGUNTA-CORTA: la billetera se lee al abrir su pantalla (en el sondeo va cada cinco minutos
-    // o cuando hay algo nuevo).
-    api
-      .pedir<Billetera>('GET', '/datos/billetera')
-      .then((b) => {
-        if (vivo) {
-          setBilletera(b);
-          marcarFalloFondos(false);
-        }
-      })
-      .catch((x: unknown) => {
-        if (vivo) marcarFalloFondos(true);
-        console.warn('billetera: no se pudo leer', x);
-      });
-    void (async () => {
-      try {
-        const s = await api.pedir<typeof prepago>(
-          'GET',
-          '/datos/repartidor/saldo-prepago?actividad=1',
-        );
-        if (vivo) {
-          setPrepago(s);
-          marcarFalloPrepago(s?.pais === 'US' && s.ciudadElegida === undefined);
-        }
-      } catch {
-        if (vivo) marcarFalloPrepago(true);
-      }
-    })();
+    const detenerFondos = recuperarLectura(
+      () => unaLectura(consultaFondos, () => api.pedir<Billetera>('GET', '/datos/billetera'), api),
+      (b) => {
+        setBilletera(b);
+        marcarFalloFondos(false);
+      },
+      () => marcarFalloFondos(true),
+    );
+    const detenerPrepago = recuperarLectura(
+      () =>
+        unaLectura(
+          consultaPrepago,
+          () => api.pedir<typeof prepago>('GET', '/datos/repartidor/saldo-prepago?actividad=1'),
+          api,
+          estado?.zonaId,
+          hojaLugar,
+        ),
+      (s) => {
+        setPrepago(s);
+        marcarFalloPrepago(s?.pais === 'US' && s.ciudadElegida === undefined);
+      },
+      () => marcarFalloPrepago(true),
+    );
     return () => {
-      vivo = false;
+      detenerFondos();
+      detenerPrepago();
     };
   }, [vista, api, intentoFondos, estado?.zonaId, hojaLugar]);
   async function cobre(pedidoId: string) {
@@ -5601,9 +5621,17 @@ export function Inicio() {
   // Cada espera nueva vuelve a seguir al conductor (aunque antes hubiera movido el mapa con el dedo).
   if (espera.era !== esperandoCarreras && !sigueInicio) setSigueInicio(true);
   const hojaRecogida = esperandoCarreras && !espera.abierta;
+  // La pérdida de señal cambia el aviso, nunca el estado del servicio ni su deslizador.
+  const avisoRed =
+    (sinRedUbicacion || sinRedOfertas) && !activo && !estado?.ocupadoEn && !estado?.pausado
+      ? idioma === 'en'
+        ? { titulo: 'No connection', detalle: 'You’re not receiving offers.' }
+        : { titulo: 'Sin conexión', detalle: 'No estás recibiendo ofertas.' }
+      : undefined;
   const panelInicio = servicios.panel ? (
     <PanelServiciosInicio
       panel={servicios.panel}
+      avisoRed={avisoRed}
       idioma={idioma}
       compacto={hojaRecogida}
       alAbrir={() => setEspera({ era: true, abierta: true })}
@@ -5874,12 +5902,12 @@ export function Inicio() {
         >
           {servicios.panel ? null : (
             <EstadoConexionDriver
-              conectado={Boolean(estado?.conectado)}
+              conectado={Boolean(estado?.conectado) && !avisoRed}
               buscando={Boolean(
                 estado?.conectado && !estado.ocupadoEn && !estado.pausado && !activo,
               )}
-              titulo={tituloEstado}
-              detalle={detalleEstado}
+              titulo={estado?.conectado && avisoRed ? avisoRed.titulo : tituloEstado}
+              detalle={estado?.conectado && avisoRed ? avisoRed.detalle : detalleEstado}
             />
           )}
           {panelInicio}

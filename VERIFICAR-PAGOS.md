@@ -2,6 +2,14 @@
 
 > **Estado vigente:** el registro único es `docs/RECONCILIACION-FASE-2.md` (fallos F5–F20, puntos 1–67, compuerta del MVP y estado por país y método). Si este documento dice otra cosa, manda el registro.
 
+## Driver · recuperación de señal y lector de Pago Móvil · 23 dic 2026
+
+🔴 Sin prueba de liquidación real ni confirmación en la app instalada. No anunciar recargas ni retiros. No se movió dinero. La causa de los errores del lector de la versión instalada sigue sin confirmar.
+
+- Con datos simulados y pantalla de Driver web local, se perdió la señal y se recuperaron los avisos, saldo y opciones de retiro sin tocar Reintentar. El formulario conservó 5,00 USD sin enviar el traspaso. Solo se reintentan consultas. Un envío incierto debe seguir requiriendo consulta de estado.
+- Se conservó la referencia escrita durante una lectura fallida. Dos lecturas locales reconocieron el importe con una sola descarga del diccionario. Falta medir la transferencia del motor en Android y iPhone con caché fría y caliente y verificar los códigos en una compilación instalada.
+- Repetir el circuito de Venezuela con comprobante y validación del Gerente y el de Estados Unidos con Stripe antes de anunciar disponibilidad. Ver docs/candados/C-BILLETERA-DRIVER-VIAJES.md.
+
 ## Driver · informes y retiros sin señal · 23 dic 2026 · C-DRIVER-EMULADOR
 
 🔴 Sin liquidación real verificada en esta corrección. No anunciar retiros ni recargas. Solo cambia la presentación y la consulta en Driver. No cambia el cobro, la comisión, el saldo, el libro ni el servidor.

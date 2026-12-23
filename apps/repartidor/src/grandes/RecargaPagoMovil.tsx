@@ -593,8 +593,8 @@ export function RecargaPagoMovil({
           <Text style={{ color: captura ? C.exito : '#666B73' }}>
             {subiendo
               ? en
-                ? 'Reading receipt…'
-                : 'Leyendo comprobante…'
+                ? 'Reading receipt… You can enter the details manually now.'
+                : 'Leyendo comprobante… Puedes escribir los datos a mano mientras tanto.'
               : captura
                 ? t.capturaLista
                 : borradorRecarga.restaurado

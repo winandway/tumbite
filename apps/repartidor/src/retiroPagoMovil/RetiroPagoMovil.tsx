@@ -1,3 +1,4 @@
+import { type Consulta, recuperarLectura, unaLectura } from '../billetera/recuperarLectura';
 import { Accion } from '../billetera/Portada';
 import { type ReactNode, useCallback, useEffect, useEffectEvent, useRef, useState } from 'react';
 import { Image, Pressable, View } from 'react-native';
@@ -227,31 +228,35 @@ export function RetiroPagoMovil({
     abrirAlCargar.current = false;
     if (!verificarEnvio) abrir(datos);
   });
+  const consultaActiva = useRef<Consulta<EstadoRetiroPagoMovil>>(null);
   const leer = useCallback(
-    () => api.pedir<EstadoRetiroPagoMovil>('GET', '/datos/repartidor/retiro-pago-movil'),
-    [api],
+    () =>
+      unaLectura(
+        consultaActiva,
+        () => api.pedir<EstadoRetiroPagoMovil>('GET', '/datos/repartidor/retiro-pago-movil'),
+        api,
+        cuenta,
+        revision,
+      ),
+    [api, cuenta, revision],
   );
-  useEffect(() => {
-    let vivo = true;
-    leer()
-      .then((d) => {
-        if (vivo) {
+  useEffect(
+    () =>
+      recuperarLectura(
+        leer,
+        (d) => {
           setE(d);
           alLeer(d);
           setFalloLectura(false);
           pedirVerificacion(false);
-        }
-      })
-      .catch(() => {
-        if (vivo) {
+        },
+        () => {
           abrirAlCargar.current = false;
           setFalloLectura(true);
-        }
-      });
-    return () => {
-      vivo = false;
-    };
-  }, [leer, intento, revision]);
+        },
+      ),
+    [leer, intento, revision],
+  );
   const repetirLectura = () => {
     if (verificarEnvio) alCambiar?.();
     reintentar((x) => x + 1);
@@ -272,7 +277,7 @@ export function RetiroPagoMovil({
     />,
   );
   const posibleRetiro = Boolean(e?.pendiente || verificarEnvio);
-  if (falloLectura)
+  if (falloLectura && (!e || verificarEnvio))
     return (
       <View>
         {consulta}
@@ -317,7 +322,7 @@ export function RetiroPagoMovil({
     });
 
   async function retirar() {
-    if (!e) return;
+    if (!e || falloLectura || ocupado) return;
     const f = falloRetiro(b.valores, e.pais, e.minimo, e.maximo);
     setFallo(f);
     if (f)
@@ -383,6 +388,21 @@ export function RetiroPagoMovil({
   ) : null;
   return (
     <View style={{ marginBottom: 12, gap: 8 }} testID="retiro-pago-movil">
+      {falloLectura ? (
+        <View>
+          <Text accessibilityRole="alert">
+            {idioma === 'en'
+              ? 'Reconnecting. Check your withdrawal options before sending.'
+              : 'Reconectando. Verifica las opciones de retiro antes de enviar.'}
+          </Text>
+          <Boton
+            testID="retiro-pm-reintentar"
+            secundario
+            texto={idioma === 'en' ? 'Retry' : 'Reintentar'}
+            alTocar={repetirLectura}
+          />
+        </View>
+      ) : null}
       {!mostrarImportes && aviso ? (
         <Text accessibilityRole="alert" style={{ color: C.exito, fontWeight: '700' }}>
           {aviso}
@@ -552,7 +572,7 @@ export function RetiroPagoMovil({
           <Boton
             texto={t.confirmar}
             exito
-            cargando={ocupado}
+            cargando={ocupado || falloLectura}
             testID="retiro-pm-confirmar"
             alTocar={() => void retirar()}
           />

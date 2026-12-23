@@ -553,3 +553,213 @@ test('Comprar saldo conserva el primer toque y se puede cerrar antes de que lleg
   await expect(page.getByTestId('recarga-pm-no-disponible')).toBeVisible();
   await expect(boton).toContainText('Cerrar compra');
 });
+
+test('T8 · al perder señal se detiene el aviso de ofertas sin mover el deslizador', async ({
+  page,
+  request,
+}) => {
+  await abrir(page, request, 'VE');
+  let sinRed = false;
+  await page.route('**/datos/conductor/panel-servicios', (r) =>
+    r.fulfill({ json: { conectadoGeneral: true, conectados: 1, servicios: [], lleva: null } }),
+  );
+  await page.route('**/datos/repartidor/estado', async (r) => {
+    if (sinRed) return r.abort();
+    const original = await r.fetch();
+    await r.fulfill({ response: original, json: { ...(await original.json()), conectado: true } });
+  });
+  await page.route('**/datos/pregunta-corta?*', (r) =>
+    sinRed ? r.abort() : r.fulfill({ json: { activa: false } }),
+  );
+  await page.reload();
+  const estado = page.getByTestId('estado-servicios').first();
+  await expect(estado).toContainText('Conectado a 1 servicio', { timeout: 15000 });
+  sinRed = true;
+  await expect(estado).toContainText('Sin conexión', { timeout: 16000 });
+  await expect(estado).toContainText('No estás recibiendo ofertas');
+  await expect(page.getByTestId('desconectarme').first()).toBeVisible();
+  await foto(page, 't8-sin-red');
+  sinRed = false;
+  await expect(estado).toContainText('Conectado a 1 servicio', { timeout: 24000 });
+  await expect(page.getByTestId('desconectarme').first()).toBeVisible();
+  await foto(page, 't8-con-red');
+});
+
+test('T9 · se recuperan saldo y retiros sin tocar Reintentar ni perder el monto', async ({
+  page,
+  request,
+}) => {
+  await abrir(page, request, 'VE', false, true, 'es', false, false, false, 500);
+  let sinRed = true;
+  let envios = 0;
+  let activas = 0;
+  let maximo = 0;
+  await page.route('**/datos/repartidor/saldo-prepago?*', (r) =>
+    sinRed ? r.abort() : r.fallback(),
+  );
+  await page.route('**/datos/repartidor/retiro-pago-movil', async (r) => {
+    if (r.request().method() !== 'GET') {
+      envios++;
+      return r.abort();
+    }
+    if (sinRed) return r.abort();
+    activas++;
+    maximo = Math.max(maximo, activas);
+    try {
+      await new Promise((resolve) => setTimeout(resolve, 350));
+      await r.fulfill({
+        json: {
+          disponible: true,
+          conGerente: true,
+          pais: 'VE',
+          moneda: 'USD',
+          gerente: null,
+          ganancias: 1200,
+          minimo: 100,
+          maximo: 1200,
+          tasa: null,
+          guardado: null,
+          pendiente: null,
+          historial: [],
+        },
+      });
+    } finally {
+      activas--;
+    }
+  });
+  await page.getByTestId('pestana-ganancias').click();
+  await expect(page.getByTestId('fondos-reintentar')).toBeVisible();
+  await expect(page.getByTestId('retiro-pm-reintentar')).toBeVisible();
+  await page.getByTestId('pasar-saldo-abrir').click();
+  await page.getByTestId('pasar-saldo-todo').click();
+  const monto = page.getByTestId('regalos-por-cobrar').locator('input');
+  await expect(monto).toHaveValue('5.00');
+  await foto(page, 't9-antes');
+  sinRed = false;
+  await expect(page.getByTestId('fondos-reintentar')).toHaveCount(0, { timeout: 14000 });
+  await expect(page.getByTestId('retiro-pago-movil')).toBeVisible({ timeout: 8000 });
+  await expect(monto).toHaveValue('5.00');
+  expect(maximo).toBe(1);
+  expect(envios).toBe(0);
+  await foto(page, 't9-despues');
+});
+
+test('C064 · se puede escribir durante la lectura y conservar los datos al fallar', async ({
+  page,
+  request,
+}) => {
+  await abrir(page, request, 'VE');
+  await page.route('**/datos/repartidor/recargas-pago-movil', (r) =>
+    r.fulfill({
+      json: {
+        disponible: true,
+        motivo: null,
+        receptor: null,
+        tasa: null,
+        minimo: 100,
+        maximo: 1000,
+        recargas: [],
+      },
+    }),
+  );
+  await page.route('**/datos/repartidor/recargas-pago-movil/captura', (r) =>
+    r.fulfill({ json: { captura: 'prueba-local' } }),
+  );
+  let liberar!: () => void;
+  const bloqueo = new Promise<void>((ok) => {
+    liberar = ok;
+  });
+  await page.route('**/lector/leer.js', async (r) => {
+    await bloqueo;
+    await r.abort();
+  });
+  await page.getByTestId('pestana-ganancias').click();
+  await page.getByTestId('bolsillo-viajes').click();
+  await page.getByTestId('comprar-saldo').click();
+  await page.getByTestId('recarga-pm-monto').fill('5', { timeout: 5000 });
+  await page.getByTestId('recarga-pm-usd').click();
+  await page.getByTestId('recarga-pm-ya-pague').click();
+  const png = await page.screenshot();
+  const archivo = page.waitForEvent('filechooser', { timeout: 8000 });
+  await page.getByTestId('recarga-pm-galeria').click();
+  await (await archivo).setFiles({ name: 'ensayo.png', mimeType: 'image/png', buffer: png });
+  const referencia = page.getByTestId('recarga-pm-referencia');
+  try {
+    await expect(page.getByText(/Puedes escribir los datos a mano/)).toBeVisible();
+    await referencia.fill('9999');
+    await foto(page, 'c064-leyendo');
+  } finally {
+    liberar();
+  }
+  await expect(page.getByTestId('lectura-comprobante')).toContainText('Completa los datos a mano');
+  await expect(referencia).toHaveValue('9999');
+  await foto(page, 'c064-manual');
+});
+
+test('C064 · el lector distingue tiempo, carga y procesamiento sin exhibir la excepción', async ({
+  page,
+}) => {
+  await page.goto('/lector/movil.html');
+  const codigos = await page.evaluate(async () => {
+    type Motor = { crear?: unknown; createWorker: () => Promise<unknown> };
+    const w = window as Window & {
+      leerPagoLocal: (f: string) => Promise<string>;
+      Tesseract: Motor;
+    };
+    const codigos: string[] = [];
+    const temporizador = window.setTimeout;
+    for (const fase of ['carga', 'procesamiento', 'tiempo']) {
+      w.Tesseract = {
+        createWorker: async () => {
+          if (fase === 'carga') throw new Error('contenido-privado');
+          return {
+            setParameters: async () => {},
+            terminate: async () => {},
+            recognize: async () => {
+              if (fase === 'tiempo') return new Promise(() => {});
+              throw new Error('contenido-privado');
+            },
+          };
+        },
+      };
+      if (fase === 'tiempo')
+        window.setTimeout = ((f: () => void) => temporizador(f, 2)) as typeof window.setTimeout;
+      try {
+        await w.leerPagoLocal('ensayo');
+      } catch (error) {
+        codigos.push((error as Error).message);
+      } finally {
+        window.setTimeout = temporizador;
+      }
+    }
+    return codigos;
+  });
+  expect(codigos).toEqual(['carga-motor', 'motor-error', 'tiempo-lectura']);
+});
+
+test('C064 · el segundo comprobante reutiliza el diccionario local', async ({ page }) => {
+  let descargas = 0;
+  await page.route('**/lector/eng.traineddata.gz', (r) =>
+    ++descargas === 1 ? r.continue() : r.abort(),
+  );
+  await page.goto('/lector/movil.html');
+  for (let intento = 0; intento < 2; intento++) {
+    if (intento) await page.reload();
+    const texto = await page.evaluate(async () => {
+      const c = document.createElement('canvas');
+      c.width = 620;
+      c.height = 150;
+      const ctx = c.getContext('2d')!;
+      ctx.fillStyle = 'white';
+      ctx.fillRect(0, 0, c.width, c.height);
+      ctx.fillStyle = 'black';
+      ctx.font = '42px Arial';
+      ctx.fillText('USD 5.00', 50, 85);
+      return (window as Window & { leerPagoLocal: (f: string) => Promise<string> }).leerPagoLocal(
+        c.toDataURL(),
+      );
+    });
+    expect(texto).toContain('5.00');
+  }
+  expect(descargas).toBe(1);
+});
