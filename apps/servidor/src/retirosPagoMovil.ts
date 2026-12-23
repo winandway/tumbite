@@ -1,4 +1,9 @@
-import { bancoVenezuela, equivalenteLocal } from '@tumbite/compartido';
+import {
+  bancoVenezuela,
+  equivalenteLocal,
+  exigeReferenciaPagoMovil,
+  referenciaPagoMovilCompleta,
+} from '@tumbite/compartido';
 import { nuevoId } from './cripto';
 import type { Env } from './env';
 import {
@@ -431,6 +436,14 @@ export async function pagarRetiroPagoMovil(
   const conFondo = f.pais === 'VE' && enBs != null;
   // Tabuladores o saltos de línea pegados se guardan como espacios: la base los limpia igual.
   const referencia = p.referencia.replace(/\s+/g, ' ').trim().slice(0, 40);
+  // C-REFERENCIA-OBLIGATORIA: en Venezuela todo pago móvil trae su número; sin él no se marca pagado.
+  if (exigeReferenciaPagoMovil(f.pais) && !referenciaPagoMovilCompleta(referencia))
+    throw new ErrorDatos(
+      'Escribe el número de referencia del comprobante.',
+      'referencia',
+      422,
+      'referencia_falta',
+    );
   const limpia = referenciaLimpia(referencia);
   const repetida = `?11 <> '' AND EXISTS (SELECT 1 FROM retiros_pago_movil o
       WHERE o.agente_id = ?1 AND o.estado = 'pagado' AND o.id <> ?6

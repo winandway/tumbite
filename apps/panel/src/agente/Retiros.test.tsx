@@ -156,12 +156,43 @@ describe('C-RETIRO-PAGO-MOVIL en el panel del Gerente', () => {
     await waitFor(() =>
       expect(screen.getByTestId('agente-retiro-pagar')).toHaveProperty('disabled', false),
     );
+    await userEvent.type(screen.getByLabelText('Número de referencia'), '00451234');
     await userEvent.click(screen.getByTestId('agente-retiro-pagar'));
     await waitFor(() =>
       expect(pedidos.some((p) => p.ruta === '/datos/agent/withdrawals/r1/pay')).toBe(true),
     );
     const pago = pedidos.find((p) => p.ruta === '/datos/agent/withdrawals/r1/pay');
-    expect(pago?.cuerpo).toMatchObject({ captura: 'foto:retiro-pm/r1/abc', montoCaptura: 730_050 });
+    expect(pago?.cuerpo).toMatchObject({
+      captura: 'foto:retiro-pm/r1/abc',
+      montoCaptura: 730_050,
+      referencia: '00451234',
+    });
+  });
+
+  it('C-REFERENCIA-OBLIGATORIA: en Venezuela sin el número de referencia no se marca pagado y dice por qué', async () => {
+    const pedidos = servidor();
+    render(<RetirosPorPagar idioma="es" />);
+    await screen.findByText('Carlos Ejemplo');
+    const archivo = new File([new Uint8Array([0xff, 0xd8, 0xff, 0xe0])], 'pago.jpg', {
+      type: 'image/jpeg',
+    });
+    await userEvent.upload(screen.getByTestId('agente-retiro-subir'), archivo);
+    await waitFor(() => expect(screen.queryByTestId('agente-retiro-falta')).toBeNull());
+    await userEvent.type(screen.getByTestId('agente-retiro-monto'), '7.300,50');
+    // Sin «(opcional)»: es obligatoria.
+    const campo = screen.getByLabelText('Número de referencia');
+    await userEvent.type(campo, '123');
+    await userEvent.click(screen.getByTestId('agente-retiro-pagar'));
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Escribe el número de referencia del comprobante.',
+    );
+    expect(campo).toHaveAttribute('aria-invalid', 'true');
+    expect(pedidos.some((p) => p.ruta === '/datos/agent/withdrawals/r1/pay')).toBe(false);
+    await userEvent.type(campo, '4');
+    await userEvent.click(screen.getByTestId('agente-retiro-pagar'));
+    await waitFor(() =>
+      expect(pedidos.some((p) => p.ruta === '/datos/agent/withdrawals/r1/pay')).toBe(true),
+    );
   });
 
   it('C-REFERENCIA-UNICA-RETIRO: referencia ya usada → lo dice y «El número es correcto» paga en revisión', async () => {
@@ -189,7 +220,7 @@ describe('C-RETIRO-PAGO-MOVIL en el panel del Gerente', () => {
     });
     await userEvent.upload(screen.getByTestId('agente-retiro-subir'), archivo);
     await userEvent.type(screen.getByTestId('agente-retiro-monto'), '10.000,00');
-    await userEvent.type(screen.getByLabelText('Número de referencia (opcional)'), '00123456');
+    await userEvent.type(screen.getByLabelText('Número de referencia'), '00123456');
     await waitFor(() =>
       expect(screen.getByTestId('agente-retiro-pagar')).toHaveProperty('disabled', false),
     );
@@ -230,7 +261,7 @@ describe('C-RETIRO-PAGO-MOVIL en el panel del Gerente', () => {
       new File([new Uint8Array([0xff, 0xd8, 0xff, 0xe0])], 'pago.jpg', { type: 'image/jpeg' }),
     );
     await userEvent.type(screen.getByTestId('agente-retiro-monto'), '10000');
-    await userEvent.type(screen.getByLabelText('Reference number (optional)'), '123');
+    await userEvent.type(screen.getByLabelText('Reference number'), '00451230');
     await waitFor(() =>
       expect(screen.getByTestId('agente-retiro-pagar')).toHaveProperty('disabled', false),
     );
@@ -238,7 +269,7 @@ describe('C-RETIRO-PAGO-MOVIL en el panel del Gerente', () => {
     expect(await screen.findByTestId('agente-retiro-referencia-correcta')).toHaveTextContent(
       'The number is correct',
     );
-    await userEvent.type(screen.getByLabelText('Reference number (optional)'), '4');
+    await userEvent.type(screen.getByLabelText('Reference number'), '4');
     expect(screen.queryByTestId('agente-retiro-referencia-correcta')).toBeNull();
   });
 });
