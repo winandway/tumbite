@@ -1,7 +1,7 @@
 import { nuevoId } from './cripto';
 import type { Env } from './env';
 import { notificar } from './notificaciones';
-import { estadoCaptura } from './retirosPagoMovil';
+import { REVISION_REFERENCIA_REPETIDA, estadoCaptura } from './retirosPagoMovil';
 import { tasaVigente } from './rutas/tasasReferencia';
 import { ErrorDatos } from './validar';
 
@@ -34,6 +34,8 @@ export type MovimientoFondoBs = {
   conductor: string | null;
   referencia: string;
   estado: 'coincide' | 'revisar' | 'no_coincide';
+  /** C-REFERENCIA-UNICA-RETIRO: en revisión, pero resta del fondo (el Gerente confirmó que pagó). */
+  restaDelFondo?: boolean;
   conCaptura: boolean;
 };
 
@@ -113,6 +115,8 @@ export async function fondoBsDelGerente(db: D1Database, agenteId: string) {
       conductor: r.conductor,
       referencia: r.referencia ?? '',
       estado: estadoCaptura(r),
+      // C-REFERENCIA-UNICA-RETIRO: confirmado por el Gerente; resta del fondo mientras se revisa.
+      restaDelFondo: r.revision === REVISION_REFERENCIA_REPETIDA,
       conCaptura: true,
     });
   for (const c of (efectivo?.results ?? []) as {
@@ -144,8 +148,11 @@ export async function fondoBsDelGerente(db: D1Database, agenteId: string) {
   const suma = (f: (m: MovimientoFondoBs) => boolean) =>
     movimientos.filter(f).reduce((a, m) => a + m.bs, 0);
   const cargado = suma((m) => m.tipo === 'carga' || m.tipo === 'devolucion');
-  const pagado = -suma((m) => m.bs < 0 && m.tipo !== 'devolucion' && m.estado === 'coincide');
-  const enRevision = -suma((m) => m.bs < 0 && m.tipo !== 'devolucion' && m.estado === 'revisar');
+  const resta = (m: MovimientoFondoBs) => m.estado === 'coincide' || m.restaDelFondo === true;
+  const pagado = -suma((m) => m.bs < 0 && m.tipo !== 'devolucion' && resta(m));
+  const enRevision = -suma(
+    (m) => m.bs < 0 && m.tipo !== 'devolucion' && m.estado === 'revisar' && !resta(m),
+  );
   const disponible = cargado - pagado;
   // Fondo bajo: el umbral en bolívares que puso el equipo (C-CAJA-SIN-NEGATIVO); sin él, el de
   // dólares pasado a bolívares con la tasa de hoy.
@@ -182,12 +189,14 @@ export type FondoBs = Awaited<ReturnType<typeof fondoBsDelGerente>>;
  * DENTRO de la sentencia que marca un pago (dos toques a la vez no pagan dos veces con el mismo
  * fondo). Cuenta igual: las cargas y devoluciones, menos los retiros pagados cuya captura cuadra (o
  * que el equipo aprobó) y los cobros en efectivo en bolívares. `agente` es el parámetro SQL (`?1`).
+ * C-REFERENCIA-UNICA-RETIRO: el pagado con una referencia repetida que el Gerente confirmó también
+ * resta mientras el equipo lo revisa (el dinero salió del fondo); si el equipo dice «no coincide», vuelve.
  */
 export const sqlFondoBsDisponible = (agente: string) => `(
   (SELECT COALESCE(SUM(fb.monto), 0) FROM gerente_fondo_bs fb WHERE fb.agente_id = ${agente})
   - (SELECT COALESCE(SUM(rp.pago_monto_local), 0) FROM retiros_pago_movil rp
       WHERE rp.agente_id = ${agente} AND rp.estado = 'pagado' AND rp.pago_monto_local IS NOT NULL
-        AND (rp.revision = 'ok' OR (rp.revision IS NULL AND rp.monto_captura > 0
+        AND (rp.revision IN ('ok', '${REVISION_REFERENCIA_REPETIDA}') OR (rp.revision IS NULL AND rp.monto_captura > 0
           AND ABS(rp.monto_captura - rp.pago_monto_local) <= MAX(100, ROUND(rp.pago_monto_local * 0.005)))))
   - (SELECT COALESCE(SUM(ce.ref_monto), 0) FROM cobros_efectivo ce
       WHERE ce.agente_id = ${agente} AND ce.estado = 'pagado' AND ce.paga_en = 'VES' AND ce.ref_monto IS NOT NULL))`;

@@ -600,6 +600,17 @@ export async function sembrarMarcasPeriodicas(
 export const lePeriodicaToca = (marca: string | undefined, turno: string) => marca !== turno;
 
 /**
+ * C-RELOJ-TURNO-PERDIDO (23 dic 2026): ¿se quedó sin correr en todo su turno anterior? Es la misma
+ * cuenta con la que el canario la da por atrasada (`saludRelojHorarias`). Una sin marca no perdió
+ * nada: nace con el turno anterior (C-RELOJ-SIEMBRA).
+ */
+export const perdioTurno = (
+  marca: string | undefined,
+  cada: 'hora' | 'media_hora',
+  ventana: string,
+) => marca !== undefined && marca < turnoPrevioDe(cada, ventana);
+
+/**
  * C-RELOJ-HORARIAS: pieza del canario. En rojo si alguna tarea periódica lleva más de un turno sin
  * correr (ni en el turno de ahora ni en el anterior). Pendiente sin marcas (la primera vuelta
  * después de publicar las escribe). Solo lee una fila.

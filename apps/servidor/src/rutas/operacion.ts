@@ -24,6 +24,7 @@ import {
 import { TAREA_GERENTES_SEMANAL } from '../gerentesZona';
 import { TAREA_RECARGAS_AVISOS, TAREA_RECARGAS_VIGILAR } from '../recargasPagoMovil';
 import { TAREA_SIN_RESPONDER } from '../sinResponder';
+import { TAREA_FALTA_FONDO_CIUDAD } from '../cajaGerente';
 import { TAREA_CORREOS_PERDIDOS, contarPerdidos, reenviarPerdidos } from '../correosPerdidos';
 import { TAREA_COMPLETAR_DATOS_GERENTE } from '../gerenteContacto';
 import { ALTA_REPARTIDOR } from '../zonaConductor';
@@ -111,6 +112,7 @@ import {
   leerMarcasPeriodicas,
   lePeriodicaToca,
   marcarPeriodica,
+  perdioTurno,
   sembrarMarcasPeriodicas,
   relojEnPausa,
   tomarMinuto,
@@ -4134,11 +4136,22 @@ export async function correrRelojUnaVez(
   // C-RELOJ-MEDIA-PRIMERO: de las que les toca, primero las de media hora (su turno dura la mitad)
   // y, dentro de cada grupo, la que lleva más tiempo sin correr. Así una pasada lenta no deja para
   // después de la media hora a las del final de la lista.
+  // C-RELOJ-TURNO-PERDIDO: la que perdió su turno anterior entero no espera otra vez su minuto: se
+  // recupera en esta vuelta. Una sola por vuelta (la de media hora y más atrasada primero), para no
+  // juntar las pesadas que C-RELOJ-ESCALONADO separó; las demás, en las vueltas siguientes.
+  const recupera = todasPeriodicas
+    .filter((t) => !yaEsSuMinuto(t, ventana) && perdioTurno(marcas[t.nombre], t.cada, ventana))
+    .sort(
+      (a, b) =>
+        Number(b.cada === 'media_hora') - Number(a.cada === 'media_hora') ||
+        ((marcas[a.nombre] ?? '') < (marcas[b.nombre] ?? '') ? -1 : 1),
+    )[0];
   const periodicas = todasPeriodicas
     // C-RELOJ-ESCALONADO: cada pesada en su minuto, no todas en la primera vuelta de la hora.
     .filter(
       (t) =>
-        lePeriodicaToca(marcas[t.nombre], turnoDe(t.cada, ventana)) && yaEsSuMinuto(t, ventana),
+        t === recupera ||
+        (lePeriodicaToca(marcas[t.nombre], turnoDe(t.cada, ventana)) && yaEsSuMinuto(t, ventana)),
     )
     .map((t, i) => ({ t, i, marca: marcas[t.nombre] ?? faltan[t.nombre] ?? '' }))
     .sort(
@@ -4155,7 +4168,8 @@ export async function correrRelojUnaVez(
     // C-RELOJ-HORA-PICO: en hora pico, las que no son de dinero ni despacho, cada cinco minutos.
     ...lista.filter((t) => !t.cada && !t.fondo && (!espaciar || cadaMinutoLeToca(t, ventana))),
     ...periodicas.map((t) => {
-      const turno = turnoDe(t.cada, ventana);
+      // La recuperada anota el turno que perdió: el de ahora lo corre después, en su minuto.
+      const turno = t === recupera ? turnoPrevioDe(t.cada, ventana) : turnoDe(t.cada, ventana);
       return {
         ...t,
         correr: async (e: Env, d: D1Database) => {
@@ -5075,6 +5089,9 @@ export const TAREAS_RELOJ: readonly TareaReloj[] = [
   TAREA_CAMILA_LIMPIEZA,
   // C-SIN-RESPONDER-ESCALA: lo que nadie responde, al Gerente de Zona a la hora y a Gerencia a las 4 h.
   TAREA_SIN_RESPONDER,
+  // C-FALTA-FONDO-CIUDAD (Venezuela, cada hora): retiros esperando que el fondo en bolívares de su
+  // Gerente no cubre, al equipo (campana y «Para revisar»), una vez al día por ciudad.
+  TAREA_FALTA_FONDO_CIUDAD,
   // C-CORREO-REENVIAR-PERDIDOS: los indispensables que el cupo tiró, cuando el cupo ya se reinició.
   TAREA_CORREOS_PERDIDOS,
   // C-CAMILA-FALLOS: el resumen diario de fallos reportados, por correo al equipo.

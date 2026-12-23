@@ -321,6 +321,27 @@ describe('C-UN-VIAJE-UN-CONDUCTOR · anular el cargo y devolver el dinero (ruta 
       )?.s,
     );
 
+  it('C-ORIGEN-ANULACION: la devolución dice su origen y el cargo original sigue igual; el saldo suma bien', async () => {
+    const e = await escenario();
+    const { a, deudaId } = await deudaCobradaEnMano(e);
+    const billetera = async () =>
+      (await e.m.llamar('GET', '/datos/billetera', undefined, a.token)).datos as {
+        saldo: number;
+        movimientos: { monto: number; origen: string | null; concepto: string }[];
+      };
+    const antes = await billetera();
+    expect((await anular(e, deudaId, { motivo: 'Viaje reofrecido (prueba)' })).estado).toBe(200);
+    const despues = await billetera();
+    const deDeuda = despues.movimientos.filter((m) => m.monto === 200 || m.monto === -200);
+    expect(deDeuda.map((m) => [m.monto, m.origen]).sort()).toEqual([
+      [-200, 'cancelacion_cobrada'],
+      [200, 'anulacion_cancelacion'],
+    ]);
+    // El cargo y su anulación se cancelan: el saldo vuelve a lo de antes del cargo, nada más.
+    expect(despues.saldo - antes.saldo).toBe(200);
+    expect(await neto(e, a.id)).toBe(0);
+  });
+
   it('perdona la deuda, le devuelve al conductor su descuento y al pasajero su saldo; una sola vez', async () => {
     const e = await escenario();
     const { a, deudaId } = await deudaCobradaEnMano(e);

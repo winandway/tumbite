@@ -50,6 +50,7 @@ export const TEXTOS_CAJA = {
     efectivoAyuda: 'Lo confirmó el conductor con su código',
     valido: 'Válido',
     enRevision: 'En revisión',
+    referenciaRepetida: 'Usó esta referencia en otro retiro',
     noCoincideEstado: 'No coincide',
     siCoincide: 'Sí coincide',
     noCoincideBoton: 'No coincide',
@@ -113,6 +114,7 @@ export const TEXTOS_CAJA = {
     efectivoAyuda: 'Confirmed by the driver with their code',
     valido: 'Valid',
     enRevision: 'Under review',
+    referenciaRepetida: 'Used this reference on another withdrawal',
     noCoincideEstado: 'Doesn’t match',
     siCoincide: 'It matches',
     noCoincideBoton: 'Doesn’t match',
@@ -163,6 +165,8 @@ type Pago = {
   montoCaptura: number | null;
   referencia: string;
   estado: 'coincide' | 'revisar' | 'no_coincide';
+  /** C-REFERENCIA-UNICA-RETIRO: en revisión porque ese Gerente ya había usado esa referencia. */
+  referenciaRepetida?: boolean;
   captura: string | null;
 };
 export type Caja = {
@@ -502,6 +506,13 @@ export function CajaGerente({ agenteId, idioma }: { agenteId: string; idioma: Id
                       <td>{local(p.montoCaptura, p.monedaPago)}</td>
                       <td className={p.estado === 'coincide' ? undefined : 'peligro'}>
                         {estadoPago(p.estado)}
+                        {p.estado === 'revisar' && p.referenciaRepetida ? (
+                          <small className="pista" data-testid="caja-gerente-referencia-repetida">
+                            {' '}
+                            · {t.referenciaRepetida}
+                            {p.referencia ? ` (${p.referencia})` : ''}
+                          </small>
+                        ) : null}
                       </td>
                       <td>
                         <span className="fila-botones">

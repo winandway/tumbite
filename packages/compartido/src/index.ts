@@ -142,6 +142,7 @@ export * from './plural';
 export * from './comidaVenezuela';
 export * from './viajesProgramados';
 export * from './formaDePago';
+export * from './referenciaPagoMovil';
 export * from './fotoPuerta';
 export * from './busquedaInterna';
 export * from './cierresViaje';

@@ -13,6 +13,7 @@ import { llegaSoloARevision } from './verificacionConductor';
 import { abrirPedido, diasReemplazo, guardarDiasReemplazo } from '../pedidosReemplazo';
 import { enviarUno } from '../whatsappFalta';
 import { personaDe } from './whatsappFalta';
+import { motivoEnFrase } from '../motivoEnFrase';
 
 /**
  * C-BARRA-ACTIVACION (23 nov 2026) — todos los países. La barra de activación de un conductor para el
@@ -245,6 +246,8 @@ export function textoPedido(
   dias: number,
   bloqueado: boolean,
 ) {
+  // C-MOTIVO-SIN-DOBLE-PUNTO: el motivo trae su punto; la frase no le suma otro.
+  const enFrase = motivoEnFrase(motivo);
   const plazoEs = bloqueado
     ? 'Mientras tanto quedas en pausa; vuelves a trabajar apenas la mandes.'
     : `Tienes ${dias} días y mientras tanto sigues trabajando.`;
@@ -254,11 +257,11 @@ export function textoPedido(
   return {
     es: {
       titulo: 'Necesitamos algo otra vez',
-      cuerpo: `Envía de nuevo ${nombre.es} en Divoox Driver. Motivo: ${motivo}. ${plazoEs}`,
+      cuerpo: `Envía de nuevo ${nombre.es} en Divoox Driver. Motivo: ${enFrase} ${plazoEs}`,
     },
     en: {
       titulo: 'We need something again',
-      cuerpo: `Please send ${nombre.en} again in Divoox Driver. Reason: ${motivo}. ${plazoEn}`,
+      cuerpo: `Please send ${nombre.en} again in Divoox Driver. Reason: ${enFrase} ${plazoEn}`,
     },
     falta: {
       es: `enviar de nuevo ${nombre.es} (${motivo}). ${plazoEs}`,
