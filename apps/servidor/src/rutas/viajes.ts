@@ -1416,7 +1416,7 @@ viajes.post(
           undefined,
           409,
           // C-PIN-MATA-MAPA: Driver ofrece «¿Ya estás con el pasajero? Pídele su PIN».
-          nombre === 'llegue' && op.tipo_operacion === 'viaje_pasajero'
+          nombre === 'llegue' && op.tipo_operacion === 'viaje_pasajero' && op.pin_requerido
             ? CODIGO_PIN_PARA_INICIAR
             : undefined,
         );
@@ -1436,7 +1436,7 @@ viajes.post(
     // ciudades sin código el PIN es opcional y sirve igual cuando el conductor está lejos.
     const esPasajero = op.tipo_operacion === 'viaje_pasajero';
     // C-VIAJE-SIN-PIN (21 dic 2026, orden de Richard): el código solo existe en los viajes que lo
-    // llevan (el pasajero lo encendió en su perfil, o es para otra persona o de un menor). Sin código,
+    // llevan (para otra persona o de un menor). Sin código,
     // el conductor marca «Llegué» y luego «Ya tengo al pasajero · Iniciar viaje»; un código que mande
     // una app vieja no se mira ni cuenta.
     const conCodigo = Number(op.pin_requerido) === 1;

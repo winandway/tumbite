@@ -46,8 +46,7 @@ async function ciudad() {
   );
   const admin = await m.cuenta('admin', 'Soporte Divoox');
   const cliente = await m.cuenta('cliente', 'Ana Pasajera');
-  // C-VIAJE-SIN-PIN: estas pruebas cuidan el camino con código, que el pasajero enciende en su perfil.
-  await m.llamar('PUT', '/datos/cuentas/codigo-viaje', { modo: 'siempre' }, cliente.token);
+
   await m.llamar('PUT', '/datos/admin/servicios/moto', { estado: 'disponible' }, admin.token);
   await m.llamar(
     'PUT',
@@ -79,6 +78,8 @@ async function ciudad() {
   );
   expect(r.estado, JSON.stringify(r.datos)).toBe(201);
   const id = r.datos.viaje.id as string;
+  // Viaje con código creado antes de retirar la preferencia.
+  await m.DB.prepare('UPDATE viajes SET pin_requerido=1 WHERE operacion_id=?').bind(id).run();
   expect(await c.paso(id, 'aceptar')).toBe(200);
   // El viaje se aceptó hace una hora (la hora real de un paso nunca queda antes del paso anterior).
   await m.DB.prepare(

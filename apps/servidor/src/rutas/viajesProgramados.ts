@@ -15,7 +15,7 @@ import { ErrorDatos } from '../validar';
 import { crearViajeDeCotizacion, pinNuevo } from '../viajeCrear';
 import { guardarSectoresDelViaje } from '../sectorPunto';
 import { anularAutorizacionProgramada, autorizarViajeProgramado } from '../viajesCobro';
-import { pinParaViajeNuevo } from './viajeSinPin';
+
 import { estadoServicioEnZona } from './servicios';
 import { avisarDestinatario } from './viajesPasajero';
 import type { TareaReloj } from '../reloj';
@@ -285,10 +285,6 @@ async function activarUna(env: Env, db: D1Database, f: FilaProgramado): Promise<
   if (!tomada) return false;
   // C-SECTOR-EN-OFERTA: la ciudad y el sector de cada punto (el reloj ya va en segundo plano).
   await guardarSectoresDelViaje(env, db, f.id);
-  // C-VIAJES-FIJOS: el viaje de un menor SIEMPRE lleva PIN, aunque el cliente no lo pida.
-  // C-VIAJE-SIN-PIN: los demás, según la preferencia del cliente en su perfil (apagado de fábrica).
-  if (envio || (!f.menor_nombre && !(await pinParaViajeNuevo(db, f.cliente_id, f.zona_id))))
-    await db.prepare('UPDATE viajes SET pin_requerido = 0 WHERE operacion_id = ?').bind(f.id).run();
   if (tarjeta) {
     const cliente = await db
       .prepare('SELECT stripe_cliente FROM usuarios WHERE id = ?')

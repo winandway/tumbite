@@ -63,8 +63,6 @@ async function preparar(ajuste?: { pin: string; selfieCasco: boolean }, codigoCl
 }
 
 describe('interruptores de Moto por ciudad (C-MOTO-CIUDAD)', () => {
-  // C-VIAJE-SIN-PIN (21 dic 2026, orden de Richard): el código ya no lo decide la ciudad sino el
-  // pasajero en su perfil. Sin ajuste y sin preferencia, el viaje empieza sin código.
   it('sin preferencia del pasajero: sin código, aunque la ciudad diga «siempre»', async () => {
     const v = await preparar({ pin: 'siempre', selfieCasco: false });
     const visto = (await v.m.llamar('GET', '/datos/viajes/actual', undefined, v.cliente.token))
@@ -80,16 +78,15 @@ describe('interruptores de Moto por ciudad (C-MOTO-CIUDAD)', () => {
     expect(await v.cond.paso(v.id, 'iniciar', {})).toBe(200);
   });
 
-  it('con el código encendido por el pasajero: lo pide, aunque la ciudad diga «nunca»', async () => {
+  it('el interruptor viejo no puede exigir un PIN', async () => {
     const v = await preparar({ pin: 'nunca', selfieCasco: false }, 'siempre');
     expect(
       (await v.m.llamar('GET', '/datos/viajes/actual', undefined, v.cliente.token)).datos.viaje.pin,
-    ).toMatch(/^\d{4}$/);
+    ).toBeNull();
     expect(await v.cond.paso(v.id, 'aceptar')).toBe(200);
     expect(await v.cond.paso(v.id, 'llegue')).toBe(200);
-    expect(await v.cond.paso(v.id, 'iniciar', {})).toBe(400);
+    expect(await v.cond.paso(v.id, 'iniciar', {})).toBe(200);
   });
-
   it('el panel nuevo guarda la selfie sin mandar el código (el de antes se conserva)', async () => {
     const v = await preparar({ pin: 'noche', selfieCasco: false });
     expect(

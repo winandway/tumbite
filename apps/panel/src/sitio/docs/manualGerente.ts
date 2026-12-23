@@ -97,7 +97,7 @@ const es: Guia[] = [
     resumen:
       'Al entrar a tu panel ves primero «En vivo»: cuántos de tu equipo están conectados ahora, cuántos están en una carrera, cuántos pueden trabajar y cuántos son en total. En «Ver mi equipo» está cada persona con lo que le falta y un botón para escribirle o llamarla.',
     explicacion: [
-      '«En vivo» es lo primero de tu inicio. El número grande en verde es «Conectados ahora»: la gente de tu equipo que está recibiendo carreras en este momento. Al lado ves cuántos están en una carrera, cuántos pueden trabajar y cuántos hay en tu equipo. Se actualiza cada minuto mientras tienes la pestaña abierta.',
+      'En vivo muestra el total de la zona por vehículo y cuántos están conectados o en viaje. Conectados ahora cuenta a quienes tienen señal reciente, incluidos los que están en pausa o en viaje. Se actualiza cada minuto. La lista individual muestra hasta 200 personas del equipo.',
       'En «Ver mi equipo», o en la pestaña «En vivo», está el botón para compartir la app y la lista de tu gente (todo el que se registra en tu ciudad entra solo): primero los conectados. Cada persona trae su vehículo y su placa, cómo está («En una carrera», «Conectado ahora», «Puede trabajar») o, en rojo, lo que le falta para trabajar.',
       'En Pendientes verás por qué conviene hablar con cada conductor. Si ya le escribiste, pulsa «Ya lo contacté», incluso si lo hiciste antes de esta actualización. Abrir WhatsApp o recibir un aviso automático no registra un contacto personal.',
       'En Contactados verás a quién atendió tu equipo. Cuando desaparezcan todos los motivos, el conductor pasará a Resueltos durante siete días. Si surge un motivo nuevo volverá a Pendientes. Marcar el contacto no cierra un viaje.',
@@ -889,7 +889,7 @@ const en: Guia[] = [
     resumen:
       'When you open your panel you first see “Live”: how many people on your team are online now, how many are on a trip, how many are ready to work and how many there are in total. “See my team” shows each person, what they are missing and a button to message or call them.',
     explicacion: [
-      '“Live” is the first thing on your home screen. The big green number is “Online now”: the people on your team getting trips right now. Next to it you see how many are on a trip, how many are ready to work and how many are on your team. It updates every minute while the tab is visible.',
+      'Live shows drivers in your zone by vehicle, including how many are online and on a trip. Online drivers have a recent signal and may be on a break or on a trip. Counts refresh every minute. The directory lists up to 200 team members.',
       'In “See my team,” or the “Live” tab, you have the button to share the app and the list of your people (everyone who signs up in your city joins on their own): online first. Each person shows their vehicle and plate, their status (“On a trip,” “Online now,” “Ready to work”) or, in red, what they still need to work.',
       'Pending shows why a driver may need help. If you reached out before or after this update, select “Already contacted”. Opening WhatsApp or receiving an automated alert does not record personal contact.',
       'Contacted shows who your team has reached. Once all issues clear, the driver appears in Resolved for seven days. New issues return to Pending. Recording a contact does not close a trip.',
