@@ -33,7 +33,7 @@ Se revierte el commit ebcc2356be y se publica por el tren. Tarda minutos y no de
 
 ## Respuesta del dueño
 
-Contesta:
-Qué gana:
-Qué puede romper:
-¿Puede esperar a la 1.0?:
+Contesta: revisor-calidad
+Qué gana: la devolución de un cargo por cancelación anulado llega con su nombre, para que la app pueda dejar de sumarla como ganancia; el número no cambia hasta que la app use ese dato.
+Qué puede romper: no toca montos ni lo retirable, y una app que no conoce el origen nuevo sigue leyendo la línea por su concepto, así que lo peor es una etiqueta equivocada en el historial.
+¿Puede esperar a la 1.0?: No, porque el conductor puede ver como ganado un dinero que solo se le devolvió y sin este dato la app no tiene cómo distinguirlo.
