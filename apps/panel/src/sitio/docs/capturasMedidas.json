@@ -1,4 +1,10 @@
 {
+  "driver-ganancias-ve-en": [375, 812],
+  "driver-saldo-ve-en": [375, 812],
+  "driver-banco-us-en": [375, 812],
+  "driver-ganancias-ve-es": [375, 812],
+  "driver-saldo-ve-es": [375, 812],
+  "driver-banco-us-es": [375, 812],
   "recorrido-llegue-lejos-confirmada-es": [480, 1631, 1082, 3675, "f1831216"],
   "recorrido-llegue-lejos-pasajero-en": [480, 1631, 1082, 3675, "3244e3b3"],
   "recorrido-llegue-lejos-pasajero-es": [480, 1631, 1082, 3675, "4794d366"],

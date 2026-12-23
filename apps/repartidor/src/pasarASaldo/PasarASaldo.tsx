@@ -55,7 +55,10 @@ export function PasarASaldo({
   enInicio,
   retiro,
   alPasado,
+  mostrarImportes,
 }: {
+  mostrarImportes?: () => void;
+
   api: Api;
   idioma: Idioma;
   /** Lo que puede pasar (centavos): `regalosPorCobrar` del saldo prepago. */
@@ -73,7 +76,7 @@ export function PasarASaldo({
   const [error, setError] = useState('');
   const [listo, setListo] = useState('');
   const [ocupado, setOcupado] = useState(false);
-  const dinero = (c: number) => formatearMonto(c, moneda, idioma);
+  const dinero = (c: number) => (mostrarImportes ? '••••' : formatearMonto(c, moneda, idioma));
 
   const pasar = async () => {
     const r = montoAPasar(texto, porCobrar);
@@ -103,11 +106,12 @@ export function PasarASaldo({
     }
   };
 
-  const aviso = listo ? (
-    <Text testID="pasar-saldo-listo" style={{ color: C.exito, fontWeight: '700' }}>
-      {listo}
-    </Text>
-  ) : null;
+  const aviso =
+    listo && !mostrarImportes ? (
+      <Text testID="pasar-saldo-listo" style={{ color: C.exito, fontWeight: '700' }}>
+        {listo}
+      </Text>
+    ) : null;
   // Sin ganancias por pasar no se ofrece nada; el «ya están en tu saldo» sí queda a la vista.
   const puede = mostrarPasarASaldo({ regalosPorCobrar: porCobrar });
   const en = idioma === 'en';
@@ -122,6 +126,7 @@ export function PasarASaldo({
             tono="gris"
             icono="swap-horizontal-outline"
             accion={() => {
+              mostrarImportes?.();
               setListo('');
               setAbierto(!abierto);
             }}
@@ -169,7 +174,7 @@ export function PasarASaldo({
       }
     >
       {pareja}
-      {!retiro || abierto ? (
+      {!retiro || (abierto && !mostrarImportes) ? (
         <>
           <Text style={{ fontWeight: '800', fontSize: 17, color: '#087442' }}>
             {t.titulo(dinero(porCobrar))}
@@ -180,7 +185,7 @@ export function PasarASaldo({
         </>
       ) : null}
       {aviso}
-      {abierto ? (
+      {abierto && !mostrarImportes ? (
         <View style={{ gap: 8 }}>
           <Text style={{ fontWeight: '700', color: C.secundario }}>{t.cuanto}</Text>
           {/* C-PASAR-A-SALDO-CONFIRMA: antes de confirmar dice que ese dinero ya no se retira. */}

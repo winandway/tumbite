@@ -154,7 +154,10 @@ export function CobrarEfectivo({
   revision = 0,
   abrir = 0,
   alDisponible,
+  mostrarImportes,
 }: {
+  mostrarImportes?: () => void;
+
   api: Api;
   idioma: Idioma;
   /** El id del conductor: el borrador del monto es suyo. */
@@ -212,7 +215,7 @@ export function CobrarEfectivo({
   }, [e, alDisponible]);
   // Sin el servicio en su ciudad y sin cobros anteriores no se muestra nada.
   if (!e || (!e.disponible && !e.vivo && e.historial.length === 0)) return null;
-  const dinero = (c: number) => formatearMonto(c, e.moneda, idioma);
+  const dinero = (c: number) => (mostrarImportes ? '••••' : formatearMonto(c, e.moneda, idioma));
   // El monto como lo pinta la pieza única: dólares y, si la ciudad paga en bolívares, su equivalente.
   const enMano = (
     centavos: number,
@@ -258,6 +261,12 @@ export function CobrarEfectivo({
       await api.pedir('DELETE', '/datos/repartidor/cobro-efectivo');
       setCancelando(false);
     });
+  if (mostrarImportes)
+    return (
+      <View style={tarjeta} testID="cobrar-efectivo">
+        <Boton texto={t.titulo} alTocar={mostrarImportes} />
+      </View>
+    );
   const vivo = e.vivo;
   return (
     <View style={tarjeta} testID="cobrar-efectivo">

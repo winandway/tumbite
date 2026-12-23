@@ -42,7 +42,10 @@ export function CabeceraBilletera({
           style={{ flex: 1, flexDirection: 'row', alignItems: 'center' }}
         >
           {informe ? <Icono nombre="chevron-back" tamano={22} color={tinta} /> : null}
-          <Text style={{ fontSize: 25, fontWeight: '800', color: tinta }}>
+          <Text
+            testID="cabecera-titulo"
+            style={{ flexShrink: 1, fontSize: 25, fontWeight: '800', color: tinta }}
+          >
             {en ? 'Wallet' : 'Billetera'}
           </Text>
         </Pressable>

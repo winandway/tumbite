@@ -970,6 +970,7 @@ export function Inicio() {
   const [hojaDestino, setHojaDestino] = useState(false);
   const [oculto, ocultar] = useState(false);
   const [intentoFondos, releerFondos] = useState(0);
+  const [falloPrepago, marcarFalloPrepago] = useState(false);
   const [falloFondos, marcarFalloFondos] = useState(false);
   const [todasCargas, verTodasCargas] = useState(false);
   const [pestanaGan, setPestanaGan] = useState<'ganancias' | 'billetera'>('ganancias');
@@ -1422,7 +1423,10 @@ export function Inicio() {
           setCierreViaje((c) => cierreVigente(c, v.operacion, Boolean(s.activo)));
           return r;
         });
-        if (todo) setBilletera(await api.pedir<Billetera>('GET', '/datos/billetera'));
+        if (todo) {
+          setBilletera(await api.pedir<Billetera>('GET', '/datos/billetera'));
+          marcarFalloFondos(false);
+        }
         setErrorCarga('');
         // Una carga hecha por una acción, un aviso o al volver al frente cuenta como la última.
         preguntaCorta.cargado(alcance);
@@ -2239,6 +2243,8 @@ export function Inicio() {
   const [nombreRecibe, setNombreRecibe] = useState('');
   const [codigoRecarga, setCodigoRecarga] = useState('');
   const [prepago, setPrepago] = useState<{
+    ciudadElegida?: boolean;
+    paisCobro?: string | null;
     pais: string;
     /** Moneda del país del repartidor (el saldo va en su unidad menor). */
     moneda?: string;
@@ -2347,8 +2353,9 @@ export function Inicio() {
   const cargarPrepago = useCallback(async () => {
     try {
       setPrepago(await api.pedir('GET', '/datos/repartidor/saldo-prepago?actividad=1'));
+      marcarFalloPrepago(false);
     } catch {
-      setPrepago(null);
+      marcarFalloPrepago(true);
     }
   }, [api]);
   // C-SALDO-EN-INICIO: el saldo a la vista en el inicio (solo LEE: mirar el inicio no escribe en la
@@ -2359,9 +2366,12 @@ export function Inicio() {
     void (async () => {
       try {
         const s = await api.pedir<typeof prepago>('GET', '/datos/repartidor/saldo-prepago');
-        if (vivo) setPrepago(s);
+        if (vivo) {
+          setPrepago(s);
+          marcarFalloPrepago(false);
+        }
       } catch {
-        if (vivo) setPrepago(null);
+        if (vivo) marcarFalloPrepago(true);
       }
     })();
     return () => {
@@ -2392,9 +2402,12 @@ export function Inicio() {
           'GET',
           '/datos/repartidor/saldo-prepago?actividad=1',
         );
-        if (vivo) setPrepago(s);
+        if (vivo) {
+          setPrepago(s);
+          marcarFalloPrepago(false);
+        }
       } catch {
-        if (vivo) setPrepago(null);
+        if (vivo) marcarFalloPrepago(true);
       }
     })();
     return () => {
@@ -3038,15 +3051,19 @@ export function Inicio() {
     );
 
   // ───────── Ganancias: Hoy / Semana / Mes con los movimientos reales, y la billetera ─────────
-  if (vista === 'billetera' && (!billetera || !prepago?.pais || falloFondos)) {
+  if (vista === 'billetera' && (!billetera || !prepago?.pais)) {
     return lienzo(
       'ganancias',
       <View style={{ padding: 20, gap: 16 }}>
         <Text style={{ fontSize: 24, fontWeight: '800' }}>{td.nav.billetera}</Text>
         <Text>
-          {idioma === 'en'
-            ? 'Checking your balance and payment methods. If this takes too long, try again.'
-            : 'Consultando tu saldo y tus métodos de pago. Si tarda, vuelve a intentarlo.'}
+          {falloPrepago || falloFondos
+            ? idioma === 'en'
+              ? 'Unable to load your balance. Please try again.'
+              : 'No pudimos cargar tu saldo. Vuelve a intentarlo.'
+            : idioma === 'en'
+              ? 'Checking your balance and payment methods. If this takes too long, try again.'
+              : 'Consultando tu saldo y tus métodos de pago. Si tarda, vuelve a intentarlo.'}
         </Text>
         <Boton
           texto={idioma === 'en' ? 'Retry loading balance' : 'Volver a cargar saldo'}
@@ -3056,8 +3073,11 @@ export function Inicio() {
     );
   }
   if (vista === 'billetera' && billetera && prepago) {
+    const ciudadPendiente =
+      prepago.ciudadElegida === false ||
+      (prepago.ciudadElegida === true && prepago.paisCobro !== prepago.pais);
     const ve = prepago.pais === 'VE',
-      us = prepago.pais === 'US';
+      us = prepago.pais === 'US' && prepago.paisCobro === 'US' && prepago.ciudadElegida === true;
     const en = idioma === 'en';
     const actividad = prepago.actividad ?? prepago.cargas ?? [];
     const etiquetaSaldo = (tipo: string) => {
@@ -3069,7 +3089,8 @@ export function Inicio() {
       if (tipo === 'tarifa_servicio_viaje')
         return en ? 'Rider service fee' : 'Tarifa de servicio del pasajero';
       if (tipo.startsWith('reserva_')) return en ? 'Amount held' : 'Saldo apartado';
-      if (tipo.startsWith('liber')) return en ? 'Amount released' : 'Saldo liberado';
+      if (tipo.startsWith('liber') || tipo.startsWith('devolucion_viaje:'))
+        return en ? 'Amount released' : 'Saldo liberado';
       if (tipo === 'recarga_agente_anulada') return en ? 'Top-up reversed' : 'Recarga anulada';
       if (tipo.startsWith('recarga_')) return en ? 'Balance purchase' : 'Compra de saldo';
       return en ? 'Balance movement' : 'Movimiento de saldo';
@@ -3127,7 +3148,38 @@ export function Inicio() {
           volver={() => verBilletera()}
         />
         {mensajes}
-        {pestanaGan === 'ganancias' ? (
+        {falloFondos || falloPrepago ? (
+          <View testID="fondos-reintentar">
+            <Text accessibilityRole="alert">
+              {en
+                ? 'Could not refresh. Showing the last known balance.'
+                : 'No pudimos actualizar. Estás viendo el último saldo recibido.'}
+            </Text>
+            <Boton texto={en ? 'Retry' : 'Reintentar'} alTocar={() => releerFondos((n) => n + 1)} />
+          </View>
+        ) : null}
+        {ciudadPendiente && !informe ? (
+          <View testID="billetera-sin-ciudad">
+            <Text>
+              {en
+                ? 'Choose your city to use your wallet.'
+                : 'Elige tu ciudad para usar tu billetera.'}
+            </Text>
+            <Boton
+              texto={en ? 'Help' : 'Ayuda'}
+              alTocar={() => {
+                setAyudaEnChat(true);
+                setVista('ayuda');
+              }}
+            />
+            <Boton
+              secundario
+              testID="segmento-ganancias"
+              texto={en ? 'Earnings reports' : 'Informes de ganancias'}
+              alTocar={() => setPestanaGan('ganancias')}
+            />
+          </View>
+        ) : pestanaGan === 'ganancias' ? (
           <>
             {/* 0.5b-3: las metas con bono de su ciudad, con su avance. */}
             <MetasBono api={api} idioma={idioma} />
@@ -3219,7 +3271,7 @@ export function Inicio() {
               ))}
             </View>
             {/* C-GANANCIAS-A-SALDO: en Ganancias, el mismo botón principal. */}
-            {tieneViajes && prepago ? (
+            {!ciudadPendiente && tieneViajes && prepago ? (
               <PasarASaldo
                 api={api}
                 idioma={idioma}
@@ -3397,7 +3449,7 @@ export function Inicio() {
                               justifyContent: 'space-between',
                             }}
                           >
-                            <Text style={{ fontSize: 18, fontWeight: '800' }}>
+                            <Text style={{ flexShrink: 1, fontSize: 18, fontWeight: '800' }}>
                               {en ? 'Transactions' : 'Movimientos'}
                             </Text>
                             {actividad.length > 4 ? (
@@ -3459,7 +3511,7 @@ export function Inicio() {
                               <Text
                                 style={{
                                   fontWeight: '700',
-                                  color: k.monto > 0 ? '#087442' : '#191919',
+                                  color: k.monto > 0 ? '#087442' : '#EB1700',
                                 }}
                               >
                                 {k.monto > 0 ? '+' : '−'}
@@ -3543,8 +3595,9 @@ export function Inicio() {
                   ) : null}
                 </View>
                 {/* C-CREDITO-CONDUCTOR: con deuda, lo que debe y cómo pagarlo. */}
-                {!oculto && prepago ? (
+                {prepago ? (
                   <BannerCredito
+                    mostrarImportes={oculto ? () => ocultar(false) : undefined}
                     api={api}
                     idioma={idioma}
                     credito={prepago.credito}
@@ -3563,6 +3616,7 @@ export function Inicio() {
                   ve={ve}
                   us={us}
                   oculto={oculto}
+                  mostrarImportes={() => ocultar(false)}
                   refrescar={() => releerFondos((n) => n + 1)}
                   datos={billetera}
                   idioma={idioma}
@@ -3570,12 +3624,18 @@ export function Inicio() {
                   conectar={() => void banco()}
                   retiroGerente={
                     <RetiroPagoMovil
+                      mostrarImportes={oculto ? () => ocultar(false) : undefined}
+                      alAyuda={() => {
+                        setAyudaEnChat(true);
+                        setVista('ayuda');
+                      }}
                       revision={revisionRetiro}
                       pareja={
                         ve
                           ? (retiro) => (
                               <PasarASaldo
                                 retiro={retiro}
+                                mostrarImportes={oculto ? () => ocultar(false) : undefined}
                                 api={api}
                                 idioma={idioma}
                                 porCobrar={prepago.regalosPorCobrar ?? 0}
@@ -3640,9 +3700,10 @@ export function Inicio() {
                   </View>
                 ) : null}
                 {/* C-AGENTE-DIVOOX: cobrar las ganancias en efectivo con un Agente Divoox (si la ciudad lo tiene). */}
-                {!oculto ? (
+                {
                   <>
                     <CobrarEfectivo
+                      mostrarImportes={oculto ? () => ocultar(false) : undefined}
                       revision={revisionOficina}
                       api={api}
                       idioma={idioma}
@@ -3659,7 +3720,7 @@ export function Inicio() {
                       <CuentaCobro tipos={prepago.cuentasACelular} idioma={idioma} />
                     ) : null}
                   </>
-                ) : null}
+                }
               </>
             )}
             <Pressable

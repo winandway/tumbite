@@ -603,7 +603,7 @@ for (const idioma of ['es', 'en'] as const)
       await expect(d.getByTestId('ganancias-desglose')).toBeVisible({ timeout: 30_000 });
       // Ganancias empieza en su título (arriba de la pestaña va el modo destino).
       await d
-        .getByText('Earnings', { exact: true })
+        .getByTestId('segmento-billetera')
         .first()
         .evaluate((x) => x.scrollIntoView({ block: 'start' }));
       await foto(d, carpetaDriver, '04-ganancias.png', false);

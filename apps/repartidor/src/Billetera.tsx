@@ -104,6 +104,7 @@ export function BilleteraRepartidor({
   ve,
   us,
   oculto,
+  mostrarImportes,
   refrescar,
   idioma,
   retirar,
@@ -115,6 +116,7 @@ export function BilleteraRepartidor({
   ve: boolean;
   us: boolean;
   oculto: boolean;
+  mostrarImportes: () => void;
   refrescar: () => void;
   idioma: Idioma;
   retirar: () => Promise<void>;
@@ -137,7 +139,7 @@ export function BilleteraRepartidor({
     new Date().toISOString().slice(0, 7),
   );
   // Billetera de Stripe: solo pedidos con tarjeta, que hoy solo se cobran en USD (C-TARIFAS-PAIS).
-  const dinero = (c: number) => formatearMonto(c, 'USD', idioma);
+  const dinero = (c: number) => (oculto ? '••••' : formatearMonto(c, 'USD', idioma));
   // C-AJUSTE-CON-NOMBRE: con saldo negativo no se habla de «retirar»: se explica de qué es.
   const negativo = explicarNegativo(datos.saldo, movs, idioma);
   const fecha = (f: string) =>
@@ -178,7 +180,7 @@ export function BilleteraRepartidor({
           oculto={oculto}
         />
       </View>
-      {oculto ? null : (
+      {
         <>
           {negativo || pasadoASaldo > 0 ? (
             <View
@@ -264,7 +266,7 @@ export function BilleteraRepartidor({
               ) : datos.retirosActivos !== true || minimo === null ? (
                 <Text>{t.pausa}</Text>
               ) : datos.saldo >= minimo ? (
-                confirmando === datos.saldo ? (
+                !oculto && confirmando === datos.saldo ? (
                   <>
                     <Text>
                       {en
@@ -297,7 +299,10 @@ export function BilleteraRepartidor({
                   <Accion
                     id="retiro-stripe"
                     texto={t.retirar}
-                    accion={() => confirmar(datos.saldo)}
+                    accion={() => {
+                      mostrarImportes();
+                      confirmar(datos.saldo);
+                    }}
                     tono="verde"
                     icono="push-outline"
                   />
@@ -341,7 +346,13 @@ export function BilleteraRepartidor({
             }}
           >
             <Text
-              style={{ fontSize: 18, fontWeight: '800', color: C.secundario, marginVertical: 8 }}
+              style={{
+                flexShrink: 1,
+                fontSize: 18,
+                fontWeight: '800',
+                color: C.secundario,
+                marginVertical: 8,
+              }}
             >
               {t.movimientos}
             </Text>
@@ -409,9 +420,7 @@ export function BilleteraRepartidor({
                           : ''}
                       </Text>
                     </View>
-                    <Text
-                      style={{ fontWeight: '800', color: m.monto < 0 ? C.secundario : '#0D7A3A' }}
-                    >
+                    <Text style={{ fontWeight: '800', color: m.monto < 0 ? '#EB1700' : '#0D7A3A' }}>
                       {m.monto > 0 ? '+' : ''}
                       {dinero(m.monto)}
                     </Text>
@@ -439,7 +448,7 @@ export function BilleteraRepartidor({
               ).map(([titulo, monto]) => (
                 <View key={String(titulo)} style={{ flex: 1, minWidth: 120 }}>
                   <Text style={{ color: C.secundario, fontSize: 12 }}>{titulo}</Text>
-                  <Text style={{ color: C.secundario, fontWeight: '700' }}>
+                  <Text style={{ color: '#087442', fontWeight: '700' }}>
                     {dinero(Number(monto))}
                   </Text>
                 </View>
@@ -447,7 +456,7 @@ export function BilleteraRepartidor({
             </View>
           </View>
         </>
-      )}
+      }
     </View>
   );
 }

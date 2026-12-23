@@ -162,7 +162,12 @@ export function RetiroPagoMovil({
   enRojo,
   pareja,
   revision,
+  mostrarImportes,
+  alAyuda,
 }: {
+  mostrarImportes?: () => void;
+  alAyuda?: () => void;
+
   api: Api;
   idioma: Idioma;
   cuenta?: string;
@@ -217,9 +222,19 @@ export function RetiroPagoMovil({
       vivo = false;
     };
   }, [leer, intento, revision]);
+  const consulta = pareja?.(
+    <Accion
+      id="retiro-pm-abrir"
+      texto={idioma === 'en' ? 'Withdraw' : 'Retirar'}
+      tono="verde"
+      icono="push-outline"
+      accion={() => reintentar((x) => x + 1)}
+    />,
+  );
   if (falloLectura)
     return (
       <View>
+        {consulta}
         <Text accessibilityRole="alert">
           {idioma === 'en'
             ? 'Check your withdrawal status before trying again.'
@@ -232,8 +247,14 @@ export function RetiroPagoMovil({
         />
       </View>
     );
-  if (!e) return <Text>{idioma === 'en' ? 'Loading withdrawals…' : 'Cargando retiros…'}</Text>;
-  const dinero = (c: number) => formatearMonto(c, e.moneda, idioma);
+  if (!e)
+    return (
+      <View>
+        {consulta}
+        <Text>{idioma === 'en' ? 'Loading withdrawals…' : 'Cargando retiros…'}</Text>
+      </View>
+    );
+  const dinero = (c: number) => (mostrarImportes ? '••••' : formatearMonto(c, e.moneda, idioma));
   const bs = (c: number) => textoLocal({ moneda: 'VES', monto: c, tasa: 0, fecha: '' }, idioma);
   const tasaTexto = (n: number) =>
     n.toLocaleString(idioma === 'es' ? 'es' : 'en-US', {
@@ -315,7 +336,7 @@ export function RetiroPagoMovil({
   ) : null;
   return (
     <View style={{ marginBottom: 12, gap: 8 }} testID="retiro-pago-movil">
-      {aviso ? (
+      {!mostrarImportes && aviso ? (
         <Text accessibilityRole="alert" style={{ color: C.exito, fontWeight: '700' }}>
           {aviso}
         </Text>
@@ -327,6 +348,7 @@ export function RetiroPagoMovil({
           icono="push-outline"
           tono="verde"
           accion={() => {
+            mostrarImportes?.();
             if (e.pendiente || !e.disponible || e.maximo < e.minimo || enRojo) {
               verMotivo(true);
               return;
@@ -335,6 +357,29 @@ export function RetiroPagoMovil({
           }}
         />,
       )}
+      {explicar && (e.pendiente || !e.disponible || enRojo) ? (
+        <View>
+          <Text accessibilityRole="alert">
+            {idioma === 'en'
+              ? e.pendiente
+                ? 'Wait until your current withdrawal is complete.'
+                : enRojo
+                  ? 'Review your balance adjustment first.'
+                  : 'Ask support to check who handles withdrawals.'
+              : e.pendiente
+                ? 'Espera a que termine el retiro en proceso.'
+                : enRojo
+                  ? 'Revisa primero el ajuste de tu saldo.'
+                  : 'Consulta con soporte quién atiende los retiros de tu zona.'}
+          </Text>
+          {alAyuda ? (
+            <Boton
+              texto={idioma === 'en' ? 'Ask support' : 'Consultar a soporte'}
+              alTocar={alAyuda}
+            />
+          ) : null}
+        </View>
+      ) : null}
       {e.pendiente ? (
         <View style={tarjeta} testID="retiro-pm-pendiente">
           <Text style={{ fontWeight: '800', color: C.secundario }}>{t.esperando}</Text>
@@ -356,12 +401,12 @@ export function RetiroPagoMovil({
         </Text>
       ) : e.maximo < e.minimo ? (
         // C-AJUSTE-CON-NOMBRE: con saldo negativo la tarjeta de arriba ya lo explica.
-        (enRojo || pareja) && !explicar ? null : (
+        enRojo || (pareja && !explicar) ? null : (
           <Text accessibilityRole="alert" style={{ color: '#666B73' }}>
             {t.pocas(dinero(e.minimo))}
           </Text>
         )
-      ) : abierto ? (
+      ) : abierto && !mostrarImportes ? (
         <View style={tarjeta} testID="retiro-pm-formulario">
           <Text style={{ fontWeight: '800', fontSize: 18, color: C.secundario }}>{t.titulo}</Text>
           <Text style={{ color: '#666B73' }}>{t.ayuda}</Text>

@@ -299,6 +299,27 @@ describe('C-AGENTE-DIVOOX: el agente paga', () => {
 });
 
 describe('C-AGENTE-DIVOOX: el agente vende saldo', () => {
+  it('no ofrece banco estadounidense a la cuenta venezolana sin ciudad', async () => {
+    const m = await mundo();
+    await m.ciudad();
+    const c = await m.conductor('Sin ciudad');
+    await m.DB.prepare("UPDATE usuarios SET zona_id=NULL,lugar_pais='VE' WHERE id=?")
+      .bind(c.id)
+      .run();
+    await m.DB.prepare(
+      "UPDATE repartidores SET zona_id='US-FL-MIAMI',ciudad_elegida_en=NULL,lat=NULL,lng=NULL WHERE usuario_id=?",
+    )
+      .bind(c.id)
+      .run();
+    const dato = await m.e.m.llamar(
+      'GET',
+      '/datos/repartidor/saldo-prepago?mercado=1',
+      undefined,
+      c.token,
+    );
+    expect(dato.datos).toMatchObject({ paisCobro: 'VE', ciudadElegida: false });
+  });
+
   it('busca por teléfono completo, acredita al instante y sube lo que debe', async () => {
     const m = await mundo();
     await m.ciudad();

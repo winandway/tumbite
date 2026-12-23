@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import {
   ErrorApi,
   type Idioma,
@@ -198,10 +198,33 @@ export function Billetera({ usuario, idioma }: { usuario: Usuario; idioma: Idiom
   const [error, setError] = useState('');
   const [aviso, setAviso] = useState('');
 
-  const cargar = () =>
-    pedir<Datos>('GET', '/datos/billetera')
-      .then(setD)
-      .catch((e: unknown) => setError(e instanceof ErrorApi ? e.message : String(e)));
+  const cargar = useCallback(
+    () =>
+      Promise.all([
+        pedir<Datos>('GET', '/datos/billetera'),
+        usuario.rol === 'repartidor'
+          ? pedir<{ paisCobro?: string; ciudadElegida?: boolean }>(
+              'GET',
+              '/datos/repartidor/saldo-prepago?mercado=1',
+            )
+          : null,
+      ])
+        .then(([fondos, mercado]) =>
+          setD(
+            mercado
+              ? {
+                  ...fondos,
+                  retiroPorGerente:
+                    fondos.retiroPorGerente !== false ||
+                    mercado.paisCobro !== 'US' ||
+                    mercado.ciudadElegida !== true,
+                }
+              : fondos,
+          ),
+        )
+        .catch((e: unknown) => setError(e instanceof ErrorApi ? e.message : String(e))),
+    [usuario.rol],
+  );
   useEffect(() => {
     void cargar();
     pedir<{
@@ -217,7 +240,7 @@ export function Billetera({ usuario, idioma }: { usuario: Usuario; idioma: Idiom
         if (r.comision) setComision(r.comision);
       })
       .catch(() => setHoy(null));
-  }, []);
+  }, [cargar]);
 
   // C-ALTA-COBROS-DENTRO: el alta se abre aquí mismo con el componente de Stripe.
   const [bancoDriver] = useState(
@@ -347,8 +370,8 @@ export function Billetera({ usuario, idioma }: { usuario: Usuario; idioma: Idiom
       {usuario.rol === 'repartidor' && d.retiroPorGerente !== false ? (
         <p className="tarjeta-form" data-testid="retiro-local">
           {idioma === 'en'
-            ? 'Open Wallet in Divoox Driver to see the payout method for your area.'
-            : 'Abre Billetera en Divoox Driver para consultar el método de retiro de tu zona.'}
+            ? 'Check your city in Divoox Driver, then open Wallet for local payouts.'
+            : 'Verifica tu ciudad en Divoox Driver y abre Billetera para consultar cómo retirar en tu zona.'}
         </p>
       ) : d.pagosActivos && d.retirosActivos === false ? (
         <p className="tarjeta-form">{t.pausa}</p>

@@ -26,6 +26,11 @@ function servidor(sesion: { estado: number; cuerpo: unknown }, retiroPorGerente 
   vi.stubGlobal('fetch', async (url: string) => {
     const u = String(url);
     llamadas.push(u);
+    if (u.includes('/datos/repartidor/saldo-prepago'))
+      return Response.json({
+        paisCobro: retiroPorGerente ? 'VE' : 'US',
+        ciudadElegida: !retiroPorGerente,
+      });
     if (u.includes('/datos/billetera/sesion'))
       return new Response(JSON.stringify(sesion.cuerpo), { status: sesion.estado });
     if (u.includes('/datos/billetera/conectar'))
@@ -38,7 +43,7 @@ function servidor(sesion: { estado: number; cuerpo: unknown }, retiroPorGerente 
           saldo: 0,
           movimientos: [],
           cuentaConectada: false,
-          retiroPorGerente,
+          retiroPorGerente: false,
           pagosActivos: false,
           retirosActivos: true,
           retirosEnProceso: [],

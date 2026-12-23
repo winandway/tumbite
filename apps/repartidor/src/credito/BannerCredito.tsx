@@ -43,7 +43,10 @@ export function BannerCredito({
   comisionTipica,
   alRecargar,
   alPagado,
+  mostrarImportes,
 }: {
+  mostrarImportes?: () => void;
+
   api: Api;
   idioma: Idioma;
   credito: Credito | null | undefined;
@@ -56,7 +59,7 @@ export function BannerCredito({
   const [ocupado, setOcupado] = useState(false);
   const [error, setError] = useState('');
   const [listo, setListo] = useState('');
-  const dinero = (c: number) => formatearMonto(c, moneda, idioma);
+  const dinero = (c: number) => (mostrarImportes ? '••••' : formatearMonto(c, moneda, idioma));
   const nivel = nivelCredito(credito, comisionTipica);
   const aviso = listo ? (
     <Text testID="credito-pagado" style={{ color: C.exito, fontWeight: '700' }}>
@@ -101,14 +104,14 @@ export function BannerCredito({
       <Text style={{ color: '#666B73' }}>
         {enLimite ? t.limite(dinero(credito.debe)) : t.debe(dinero(credito.disponible))}
       </Text>
-      {aviso}
+      {!mostrarImportes ? aviso : null}
       {credito.ganancias > 0 ? (
         <Boton
           texto={t.pagar(dinero(Math.min(credito.ganancias, credito.debe)))}
           exito
           cargando={ocupado}
           testID="credito-pagar"
-          alTocar={() => void pagar()}
+          alTocar={mostrarImportes ?? (() => void pagar())}
         />
       ) : null}
       {alRecargar ? (
