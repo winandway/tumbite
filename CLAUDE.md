@@ -16,6 +16,18 @@ Las reglas globales de Richard aplican; estas se suman.
 - **Medir (C-MEDICION-DEVEX).** `node scripts/devex/eventos.mjs informe --dias 7`: p50, p90 y p95 de cada tramo, del commit a la versión confirmada en producción. No escribe en ninguna base.
 - **Las pruebas de verdad corren en la nube** (verify por commit). En la Mac no se corren baterías completas. Ninguna prueba se borra ni se salta para poner algo en verde.
 
+## CADA COMPUTADORA PUEDE TRABAJAR SOLA (REGLA PRINCIPAL, Richard, 23 dic 2026)
+
+> Sus palabras: _«meta como regla que puedas tener todo desde acá… que cuando vuelva a pasar esto, que la otra computadora se apague y no tengamos contacto… nosotros podamos sobrevivir solos»_.
+
+- Ningún trabajo depende de que otra computadora esté encendida. Lo que solo vive en una (claves, guiones, memoria, ramas sin subir, herramientas para compilar, tareas programadas) se copia a la otra apenas se pueda.
+- Toda rama se sube a GitHub el mismo día. Lo que solo está en una carpeta local cuenta como perdido.
+- Si la otra computadora no responde, su parte se aparta y se sigue con lo demás. Nunca se para todo por esperarla.
+- Se trabaja en varias partes a la vez, cada una en su copia y su rama, avisando antes quién toca qué archivo. A main sube una sola sesión a la vez.
+- Lo que falta para la independencia se lleva en una lista fuera del repositorio (es público): qué falta, dónde está y cómo se comprueba.
+- Las claves nunca viajan por GitHub ni por mensajes: solo por la red de la casa, de una computadora a la otra.
+- Para instalar los paquetes hace falta la misma versión de Node que usa la nube. Con una vieja, `npm ci` falla diciendo que falta `msw`: se corre `npx -y npm@11 ci`.
+
 ## NINGÚN ANUNCIO EMERGENTE SIN TOPE (REGLA PRINCIPAL, Richard, 16 dic 2026)
 
 > Sus palabras: _«molesta mucho… una página profesional no puede tener el mismo banner mostrándose cada rato. Eso es inaudito… Registra un camión cuando ese no es el fuerte… lo que buscamos son restaurantes… si hay un toggle, desconéctalo, que no salga más desde el servidor»_.
