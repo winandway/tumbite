@@ -72,7 +72,7 @@ Si saliera mal, pueden pasar dos cosas:
 
 ## Cómo se vuelve atrás
 
-Se revierte el commit 1b1276a2a5 y se publica por el tren. Tarda minutos. No hay datos que limpiar.
+Se revierten los commits 3defd9a159 y 1b1276a2a5, en ese orden, y se publica por el tren. Tarda minutos. No hay datos que limpiar.
 
 ## Respuesta del dueño
 
