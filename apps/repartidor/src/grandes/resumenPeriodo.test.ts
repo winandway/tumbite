@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   cobrosDelPeriodo,
   desgloseCobrado,
+  periodoIncompleto,
   resumenConEnMano,
   resumenPeriodo,
   textoTrabajos,
@@ -209,5 +210,32 @@ describe('C-DRIVER-EMULADOR: cada centavo del total tiene un renglón', () => {
       { moneda: 'USD', carrerasApp: 600 },
       { moneda: 'PEN', entregas: 400 },
     ]);
+  });
+});
+
+describe('C-DRIVER-EMULADOR: devoluciones, propinas y límite del historial', () => {
+  it('una ganancia trasladada y devuelta se cuenta una sola vez', () => {
+    const movs = [
+      { id: '1', concepto: 'regalo', monto: 500, operacionId: 'a' },
+      { id: '2', concepto: 'ajuste', monto: -500, origen: 'regalo_a_saldo' },
+      { id: '3', concepto: 'ajuste', monto: 500, origen: 'saldo_a_ganancias' },
+    ];
+    expect(resumenConEnMano(movs, []).partes).toEqual([{ moneda: 'USD', monto: 500 }]);
+    expect(desgloseCobrado(movs, [])).toMatchObject([{ carrerasApp: 500, otros: 0 }]);
+  });
+  it('la propina extra es propina aunque el movimiento sea un ajuste', () => {
+    const movs = [{ id: 'a', concepto: 'ajuste', monto: 120, origen: 'propina_extra' }];
+    expect(desgloseCobrado(movs, [])).toMatchObject([{ propinas: 120, otros: 0 }]);
+  });
+  it('el límite se evalúa con las 100 filas originales, incluidos retiros', () => {
+    const cien = Array.from({ length: 100 }, () => ({
+      fecha: '2026-12-10 12:00:00',
+      concepto: 'retiro',
+    }));
+    const enMes = (m: { fecha: string }) => m.fecha.startsWith('2026-12');
+    expect(periodoIncompleto(cien, enMes)).toBe(true);
+    expect(periodoIncompleto(cien.slice(0, 99), enMes)).toBe(false);
+    cien[99] = { fecha: '2026-11-29 12:00:00', concepto: 'retiro' };
+    expect(periodoIncompleto(cien, enMes)).toBe(false);
   });
 });

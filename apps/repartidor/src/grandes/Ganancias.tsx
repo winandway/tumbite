@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Pressable, Share, View } from 'react-native';
 import { type Idioma, formatearMonto, planillaGanancias, textoLocal } from '@tumbite/compartido';
 import { C, e, FilaMonto, Text } from '@tumbite/movil';
-import { type desgloseCobrado } from './resumenPeriodo';
+import { type desgloseCobrado, textoTrabajos } from './resumenPeriodo';
 import { textosGrandes } from './textos';
 
 type PedidoGanado = {
@@ -38,7 +38,9 @@ export function Ganancias({
   datos: d,
   idioma,
   filas,
+  trabajos,
 }: {
+  trabajos: { entregas: number; carreras: number };
   datos: DatosGanancias;
   idioma: Idioma;
   filas: ReturnType<typeof desgloseCobrado>;
@@ -97,7 +99,9 @@ export function Ganancias({
           {x.entregas || x.propinas ? detalleEntrega(x) : null}
           {x.otros ? linea(en ? 'Other credits' : 'Otros abonos', x.otros, x.moneda) : null}
           {linea(
-            t.total,
+            filas.length === 1 && (trabajos.entregas || trabajos.carreras)
+              ? `${t.total} · ${textoTrabajos(trabajos.entregas, trabajos.carreras, idioma)}`
+              : t.total,
             x.carrerasApp + x.carrerasMano + x.entregas + x.propinas + x.otros,
             x.moneda,
             true,

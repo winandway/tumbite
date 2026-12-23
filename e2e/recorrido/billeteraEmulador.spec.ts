@@ -14,6 +14,8 @@ async function abrir(
   ciudad = true,
   idioma = 'es',
   mixto = false,
+  reintento = false,
+  tope = false,
 ) {
   const { clave, url } = JSON.parse(
     readFileSync(join(__dirname, '../../.recorrido/datos.json'), 'utf8'),
@@ -66,31 +68,40 @@ async function abrir(
             cuentaConectada: true,
             retirosActivos: true,
             retiroPorGerente: ve,
-            movimientos: mixto
-              ? [
-                  {
-                    id: 'carrera',
-                    operacionId: 'app',
-                    fecha,
-                    monto: 800,
-                    concepto: 'entrega',
-                    pedidoId: null,
-                  },
-                  { id: 'pago', pedidoId: 'pedido', fecha, monto: 450, concepto: 'entrega' },
-                  { id: 'propina', pedidoId: 'pedido', fecha, monto: 100, concepto: 'propina' },
-                ]
-              : ve
-                ? []
-                : [
+            movimientos: tope
+              ? Array.from({ length: 100 }, (_, n) => ({
+                  id: String(n),
+                  operacionId: String(n),
+                  monto: 300,
+                  concepto: 'entrega',
+                  fecha,
+                  pedidoId: null,
+                }))
+              : mixto
+                ? [
                     {
                       id: 'carrera',
-                      operacionId: 'viaje',
+                      operacionId: 'app',
                       fecha,
                       monto: 800,
                       concepto: 'entrega',
                       pedidoId: null,
                     },
-                  ],
+                    { id: 'pago', pedidoId: 'pedido', fecha, monto: 450, concepto: 'entrega' },
+                    { id: 'propina', pedidoId: 'pedido', fecha, monto: 100, concepto: 'propina' },
+                  ]
+                : ve
+                  ? []
+                  : [
+                      {
+                        id: 'carrera',
+                        operacionId: 'viaje',
+                        fecha,
+                        monto: 800,
+                        concepto: 'entrega',
+                        pedidoId: null,
+                      },
+                    ],
           },
         }),
   );
@@ -134,6 +145,13 @@ async function abrir(
     }),
   );
   await page.route('**/datos/repartidor/retiro-pago-movil', (r) => r.abort());
+  if (reintento) {
+    let hasta = 0;
+    await page.route('**/datos/repartidor/ganancias?*', (r) => {
+      if (!hasta) hasta = Date.now() + 2300;
+      return Date.now() < hasta ? r.abort() : r.fallback();
+    });
+  }
   await page.goto('/driver');
   await expect(page.getByTestId('inicio-cuenta-cargada')).toBeAttached({ timeout: 20000 });
   return mercado;
@@ -254,3 +272,24 @@ for (const idioma of ['es', 'en']) {
     },
   );
 }
+
+test('Si falla solamente la lectura de ganancias, Inicio se recupera sin tocar nada', async ({
+  page,
+  request,
+}) => {
+  await abrir(page, request, 'US', false, true, 'es', false, true);
+  const p = page.getByTestId('pildora-ganancias');
+  await expect(p).toContainText('—');
+  await expect(p).toContainText('8.00', { timeout: 15000 });
+});
+
+test('El tope de movimientos deja visible que la cifra es parcial', async ({ page, request }) => {
+  await abrir(page, request, 'US', false, true, 'es', false, false, true);
+  const p = page.getByTestId('pildora-ganancias');
+  await expect(p).toContainText('parcial');
+  await p.click();
+  await expect(page.getByTestId('ganancias-total')).toContainText('300.00');
+  await expect(page.getByTestId('ganancias-parcial')).toContainText('100 movimientos');
+  await expect(page.getByTestId('ganancias-partidas')).toContainText('100 carreras');
+  await foto(page, 'parcial');
+});

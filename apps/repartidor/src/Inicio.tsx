@@ -204,6 +204,8 @@ import {
   type CobroEnMano,
   cobrosDelPeriodo,
   desgloseCobrado,
+  periodoIncompleto,
+  avisoParcial,
   textoBruto,
   resumenConEnMano,
   textoTrabajos,
@@ -2333,19 +2335,33 @@ export function Inicio() {
     let vivo = true;
     // C-BASE-CARGA: la misma fecha que pide el arranque (así sale de lo que ya trajo).
     const desde = desdeGananciasInicio();
-    api
-      .pedir<DatosGanancias>('GET', `/datos/repartidor/ganancias?desde=${desde}`)
-      .then((g) => {
-        if (!vivo) return;
-        setGanancias(g);
-        marcarFalloGanancias(false);
-      })
-      .catch((x: unknown) => {
-        if (vivo) marcarFalloGanancias(true);
-        console.warn('cobros en mano', x);
-      });
+    // Si falla solo esta lectura, el sondeo general puede seguir verde. Reintentar
+    // únicamente ganancias, con espera creciente y sin consultas simultáneas.
+    let espera = 5000;
+    let proximo: ReturnType<typeof setTimeout> | undefined;
+    const leer = () => {
+      if (!vivo) return;
+      void api
+        .pedir<DatosGanancias>('GET', `/datos/repartidor/ganancias?desde=${desde}`)
+        .then((g) => {
+          if (!vivo) return;
+          setGanancias(g);
+          marcarFalloGanancias(false);
+        })
+        .catch((x: unknown) => {
+          if (!vivo) return;
+          marcarFalloGanancias(true);
+          console.warn('cobros en mano', x);
+          if (!sinLectura) {
+            proximo = setTimeout(leer, espera);
+            espera = Math.min(espera * 2, 60000);
+          }
+        });
+    };
+    leer();
     return () => {
       vivo = false;
+      clearTimeout(proximo);
     };
   }, [api, movimientosVistos, entregaActiva, viajeActivoId, intentoFondos, sinLectura]);
   const cargarPrepago = useCallback(async () => {
@@ -2760,6 +2776,12 @@ export function Inicio() {
   const hoyDisponible = Boolean(
     billetera && ganancias && !falloGanancias && !falloFondos && !sinLectura,
   );
+  const parcialHoy =
+    hoyDisponible &&
+    periodoIncompleto(
+      billetera?.movimientos ?? [],
+      (m) => diaDelTelefonoDeServidor(m.fecha) === hoyLocal,
+    );
   const brutoHoy = hoyDisponible && prepago?.pais === 'VE' && hoyConEnMano.enMano.length > 0;
   const entregasHoy = hoyConEnMano.entregas + hoyConEnMano.carreras;
   const palabraHoy = palabraDeHoy(hoyConEnMano.entregas, hoyConEnMano.carreras);
@@ -3143,6 +3165,7 @@ export function Inicio() {
         : periodo === 'semana'
           ? fechaDe(m) >= inicioSemana
           : fechaDe(m) >= inicioMes;
+    const parcial = periodoIncompleto(billetera.movimientos ?? [], enFecha);
     const enPeriodo = movs.filter(enFecha);
     const enManoPeriodo = cobrosDelPeriodo(cobrosEnMano, periodo, ahora);
     // C-GANANCIAS-COHERENTES: un regalo de Divoox suma al total, no es una entrega.
@@ -3264,6 +3287,15 @@ export function Inicio() {
                 {/* C-GANANCIAS-EN-MANO: billetera (dólares) y cobrado en mano, cada moneda aparte. */}
                 {partes.map((x) => formatearMonto(x.monto, x.moneda, idioma)).join(' + ')}
               </Text>
+              {parcial ? (
+                <Text
+                  testID="ganancias-parcial"
+                  accessibilityRole="alert"
+                  style={{ color: '#664300' }}
+                >
+                  {avisoParcial(idioma)}
+                </Text>
+              ) : null}
               {ve && enMano.length ? (
                 <Text style={{ color: '#555' }}>{textoBruto(idioma)}</Text>
               ) : null}
@@ -3329,6 +3361,7 @@ export function Inicio() {
                   ),
                 }}
                 idioma={idioma}
+                trabajos={{ entregas, carreras }}
                 filas={desgloseCobrado(enPeriodo, enManoPeriodo)}
               />
             ) : null}
@@ -3379,7 +3412,7 @@ export function Inicio() {
             ) : null}
             {brutoHoy && ve && !oculto ? (
               <Text style={{ color: '#555' }}>
-                {td.hoy} ·{' '}
+                {parcialHoy ? (en ? 'Partial today' : 'Hoy parcial') : td.hoy} ·{' '}
                 {hoyConEnMano.partes
                   .map((x) => formatearMonto(x.monto, x.moneda, idioma))
                   .join(' + ')}{' '}
@@ -5467,6 +5500,11 @@ export function Inicio() {
   ) : null;
   const mensajesInicio = (
     <>
+      {parcialHoy ? (
+        <Text accessibilityRole="alert" style={{ color: '#664300' }}>
+          {avisoParcial(idioma)}
+        </Text>
+      ) : null}
       {brutoHoy ? <Text style={{ color: '#555' }}>{textoBruto(idioma)}</Text> : null}
       {estado?.activo ? lineaError : null}
       {estado?.activo ? puertas() : lineaError}
@@ -5750,13 +5788,17 @@ export function Inicio() {
                 hoyDisponible ? formatearMonto(ganadoHoy.monto, ganadoHoy.moneda, idioma) : '—'
               }
               hoy={
-                brutoHoy
+                parcialHoy
                   ? idioma === 'en'
-                    ? 'gross today'
-                    : 'bruto hoy'
-                  : idioma === 'en'
-                    ? 'today'
-                    : 'hoy'
+                    ? 'partial today'
+                    : 'hoy parcial'
+                  : brutoHoy
+                    ? idioma === 'en'
+                      ? 'gross today'
+                      : 'bruto hoy'
+                    : idioma === 'en'
+                      ? 'today'
+                      : 'hoy'
               }
               alTocar={() => {
                 irAPestana('ganancias');

@@ -38,6 +38,24 @@ export type MovimientoGanancia = {
 const esSaldoDivoox = (m: MovimientoGanancia) =>
   m.origen === undefined || m.origen === 'saldo_divoox';
 
+// El traslado devuelto ya se contó al ganar el dinero. Sí aparece en Movimientos.
+const esIngreso = (m: MovimientoGanancia) =>
+  m.concepto !== 'retiro' && m.monto > 0 && m.origen !== 'saldo_a_ganancias';
+
+// La ruta entrega primero lo más nuevo y limita la lista a 100, incluidos retiros.
+export function periodoIncompleto(
+  movs: { fecha: string }[],
+  enFecha: (m: { fecha: string }) => boolean,
+) {
+  const ultima = movs.at(-1);
+  return movs.length >= 100 && !!ultima && enFecha(ultima);
+}
+export function avisoParcial(idioma: Idioma) {
+  return idioma === 'en'
+    ? 'Partial total. Only the latest 100 wallet transactions are available for this period.'
+    : 'Total parcial. Solo se muestran los últimos 100 movimientos de la billetera para este periodo.';
+}
+
 export function resumenPeriodo(movs: MovimientoGanancia[]): {
   total: number;
   entregas: number;
@@ -45,7 +63,7 @@ export function resumenPeriodo(movs: MovimientoGanancia[]): {
   regalos: number;
   cupones: number;
 } {
-  const ganado = movs.filter((m) => m.concepto !== 'retiro' && m.monto > 0);
+  const ganado = movs.filter(esIngreso);
   const deTrabajo = ganado.filter((m) => m.concepto === 'entrega');
   const entregados = new Set(deTrabajo.filter((m) => m.pedidoId).map((m) => m.pedidoId));
   // Robot (18 nov 2026): un viaje pagado entero con regalo no tiene «entrega»; su regalo dice el
@@ -126,12 +144,10 @@ export function resumenConEnMano(
     .map(([moneda, monto]) => ({ moneda, monto }));
   // Un viaje con regalo ya cuenta como carrera por su regalo en la billetera: no se cuenta dos veces.
   const yaContados = new Set(
-    movs
-      .filter((m) => m.monto > 0 && m.operacionId && m.concepto !== 'retiro')
-      .map((m) => `v:${m.operacionId}`),
+    movs.filter((m) => esIngreso(m) && m.operacionId).map((m) => `v:${m.operacionId}`),
   );
   const pedidosBilletera = new Set(
-    movs.filter((m) => m.monto > 0 && m.pedidoId).map((m) => `p:${m.pedidoId}`),
+    movs.filter((m) => esIngreso(m) && m.pedidoId).map((m) => `p:${m.pedidoId}`),
   );
   return {
     partes: partes.length ? partes : [{ moneda: 'USD', monto: 0 }],
@@ -190,9 +206,9 @@ export function desgloseCobrado(movs: MovimientoGanancia[], cobros: CobroEnMano[
     return f;
   }
   for (const m of movs) {
-    if (m.monto <= 0 || m.concepto === 'retiro') continue;
+    if (!esIngreso(m)) continue;
     const f = de('USD');
-    if (m.concepto === 'propina') f.propinas += m.monto;
+    if (m.concepto === 'propina' || m.origen === 'propina_extra') f.propinas += m.monto;
     else if (
       (m.concepto === 'entrega' && !m.pedidoId) ||
       (m.concepto === 'regalo' && m.operacionId)
