@@ -1,4 +1,5 @@
-import { avisoLectura, montoDeRecarga, type Lectura } from '@tumbite/compartido/src/comprobante';
+import type { BorradorRecarga } from './borradorRecarga';
+import { avisoLectura, montoDeRecarga } from '@tumbite/compartido/src/comprobante';
 import { useLectorComprobante } from './LectorComprobante';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Pressable, View } from 'react-native';
@@ -73,7 +74,7 @@ export const TEXTOS_RECARGA_PM = {
     faltaCaptura: 'Adjunta la captura del pago.',
     permiso: 'Permite la cámara o la galería para adjuntar la captura.',
     enviar: 'Enviar a mi Gerente',
-    cancelar: 'Cancelar',
+    cancelar: 'Descartar recarga',
     enviado: 'Enviado a tu Gerente. Te avisamos cuando lo confirme.',
     mis: 'Mis recargas',
     estado: {
@@ -114,7 +115,7 @@ export const TEXTOS_RECARGA_PM = {
     faltaCaptura: 'Attach the payment screenshot.',
     permiso: 'Allow the camera or the gallery to attach the screenshot.',
     enviar: 'Send to my Manager',
-    cancelar: 'Cancel',
+    cancelar: 'Discard top-up',
     enviado: 'Sent to your Manager. We will let you know when they confirm it.',
     mis: 'My top-ups',
     estado: {
@@ -183,25 +184,39 @@ function Opcion({
 export function RecargaPagoMovil({
   api,
   idioma,
+  borradorRecarga,
   alActualizar,
 }: {
   api: Api;
   idioma: Idioma;
+  borradorRecarga: BorradorRecarga;
   alActualizar?: () => void;
 }) {
   const t = enIdioma(TEXTOS_RECARGA_PM, idioma);
   const [estado, setEstado] = useState<Estado | null>(null);
-  const [abierto, setAbierto] = useState(false);
-  const [monto, setMonto] = useState('');
-  const [pagadoEn, setPagadoEn] = useState<'VES' | 'USD'>('VES');
-  const [referencia, setReferencia] = useState('');
-  const [banco, setBanco] = useState('');
+  const {
+    abierto,
+    setAbierto,
+    monto,
+    setMonto,
+    pagadoEn,
+    setPagadoEn,
+    referencia,
+    setReferencia,
+    banco,
+    setBanco,
+    sugerencia,
+    sugerir,
+    captura,
+    setCaptura,
+    subiendo,
+    setSubiendo,
+    enviando,
+    setEnviando,
+    descartar,
+  } = borradorRecarga;
   const [verBancos, setVerBancos] = useState(false);
   const { leer, lector } = useLectorComprobante();
-  const [sugerencia, sugerir] = useState<Lectura>({});
-  const [captura, setCaptura] = useState('');
-  const [subiendo, setSubiendo] = useState(false);
-  const [enviando, setEnviando] = useState(false);
   const [error, setError] = useState('');
   const [copiado, setCopiado] = useState('');
   const [enviada, setEnviada] = useState('');
@@ -342,12 +357,7 @@ export function RecargaPagoMovil({
           captura,
         },
       );
-      setMonto('');
-      setReferencia('');
-      setBanco('');
-      setCaptura('');
-      setAbierto(false);
-      sugerir({});
+      descartar();
       setEnviada(respuesta.recarga.id);
       cargar();
     } catch (x) {
@@ -387,7 +397,7 @@ export function RecargaPagoMovil({
             {t.estado[r.estado]}
             {r.estado === 'rechazada' && r.motivo ? `: ${r.motivo}` : ''}
           </Text>
-          {r.estado === 'rechazada' && estado.disponible ? (
+          {r.estado === 'rechazada' && estado.disponible && !abierto ? (
             <Boton
               texto={t.corregir}
               secundario
@@ -638,7 +648,11 @@ export function RecargaPagoMovil({
             texto={t.cancelar}
             secundario
             cargando={subiendo || enviando}
-            alTocar={() => setAbierto(false)}
+            alTocar={() => {
+              setVerBancos(false);
+              setError('');
+              descartar();
+            }}
             testID="recarga-pm-cancelar"
           />
         </View>

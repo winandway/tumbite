@@ -169,6 +169,7 @@ import { Progreso } from './piezas/Progreso';
 import { MiniaturaPuerta } from './piezas/FotosPuerta';
 import { ResumenDia } from './piezas/ResumenDia';
 import { palabraDeHoy } from './piezas/resumenDiaLogica';
+import { useBorradorRecarga } from './grandes/borradorRecarga';
 import { RecargaPagoMovil } from './grandes/RecargaPagoMovil';
 import { muestraRecarga } from './grandes/recargaVisible';
 import { usaPagoMovil } from '@tumbite/compartido';
@@ -969,6 +970,8 @@ export function Inicio() {
   const [hojaDestino, setHojaDestino] = useState(false);
   const [pestanaGan, setPestanaGan] = useState<'ganancias' | 'billetera'>('ganancias');
   // C-RETIRO-PAGO-MOVIL: «Prefiero cobrar en la oficina de mi Gerente» abre el cobro con clave.
+  const borradorRecarga = useBorradorRecarga(usuario?.id);
+  const [revisionOficina, actualizarOficina] = useState(0);
   const [revisionRetiro, actualizarRetiro] = useState(0);
   const [abrirOficina, setAbrirOficina] = useState(0);
   const [oficinaDisponible, setOficinaDisponible] = useState(false);
@@ -977,7 +980,7 @@ export function Inicio() {
   const [comprando, setComprando] = useState(false);
   const verBilletera = (saldo = false) => {
     setViajes(saldo);
-    setComprando(false);
+    setComprando(saldo && borradorRecarga.abierto);
     scrollLienzo.current?.scrollTo({ y: 0, animated: false });
     setPestanaGan('billetera');
     setUltimaPestana('ganancias');
@@ -3188,7 +3191,7 @@ export function Inicio() {
                     onPress={() => {
                       if (v !== viajes) {
                         setViajes(v);
-                        setComprando(false);
+                        setComprando(v && borradorRecarga.abierto);
                         void cargarPrepago();
                         scrollLienzo.current?.scrollTo({ y: 0, animated: false });
                       }
@@ -3287,7 +3290,12 @@ export function Inicio() {
                   {comprando ? (
                     <>
                       {pagoLocal ? (
-                        <RecargaPagoMovil api={api} idioma={idioma} alActualizar={cargarPrepago} />
+                        <RecargaPagoMovil
+                          borradorRecarga={borradorRecarga}
+                          api={api}
+                          idioma={idioma}
+                          alActualizar={cargarPrepago}
+                        />
                       ) : null}
                       {prepago.recargasPuntoVenta ? (
                         <>
@@ -3466,6 +3474,7 @@ export function Inicio() {
                       idioma={idioma}
                       cuenta={usuario?.id}
                       alCambiar={() => {
+                        actualizarOficina((x) => x + 1);
                         void cargar();
                         void cargarPrepago();
                       }}
@@ -3489,6 +3498,7 @@ export function Inicio() {
                         porCobrar={prepago.regalosPorCobrar ?? 0}
                         moneda={prepago.moneda ?? 'USD'}
                         alPasado={() => {
+                          actualizarOficina((x) => x + 1);
                           actualizarRetiro((x) => x + 1);
                           void cargarPrepago();
                           void cargar();
@@ -3499,6 +3509,7 @@ export function Inicio() {
                 />
                 {/* C-AGENTE-DIVOOX: cobrar las ganancias en efectivo con un Agente Divoox (si la ciudad lo tiene). */}
                 <CobrarEfectivo
+                  revision={revisionOficina}
                   api={api}
                   idioma={idioma}
                   cuenta={usuario?.id}
@@ -3546,6 +3557,7 @@ export function Inicio() {
         {/* C-GERENTE-CONTACTO: arriba, su Gerente de Zona (o Soporte Divoox). */}
         <View style={{ paddingHorizontal: 16, paddingTop: 16 }}>
           <TuGerente
+            borradorRecarga={borradorRecarga}
             datos={miGerente}
             idioma={idioma}
             api={api}

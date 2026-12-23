@@ -8,6 +8,7 @@ import {
   bancoVenezuela,
   enIdioma,
   equivalenteLocal,
+  textoLocal,
   formatearMonto,
   useBorrador,
 } from '@tumbite/compartido';
@@ -227,7 +228,7 @@ export function RetiroPagoMovil({
     );
   if (!e) return <Text>{idioma === 'en' ? 'Loading withdrawals…' : 'Cargando retiros…'}</Text>;
   const dinero = (c: number) => formatearMonto(c, e.moneda, idioma);
-  const bs = (c: number) => formatearMonto(c, 'VES', idioma);
+  const bs = (c: number) => textoLocal({ moneda: 'VES', monto: c, tasa: 0, fecha: '' }, idioma);
   const tasaTexto = (n: number) =>
     n.toLocaleString(idioma === 'es' ? 'es' : 'en-US', {
       minimumFractionDigits: 2,

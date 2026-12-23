@@ -1,3 +1,4 @@
+import type { BorradorRecarga } from './borradorRecarga';
 import { useEffect, useState } from 'react';
 import { Linking, Pressable, View } from 'react-native';
 import { FilaCopiar } from './FilaCopiar';
@@ -312,6 +313,7 @@ export function TuGerente({
   datos,
   idioma,
   alEscribirSoporte,
+  borradorRecarga,
   alRecargar,
   alEditar,
   api,
@@ -321,6 +323,7 @@ export function TuGerente({
   datos: MiGerente | null;
   idioma: Idioma;
   alEscribirSoporte: () => void;
+  borradorRecarga: BorradorRecarga;
   alRecargar: () => void;
   /** El propio Gerente: abre «Datos para mi equipo» en su panel. */
   alEditar: () => void;
@@ -450,7 +453,7 @@ export function TuGerente({
       ) : null}
       {/* C-PAGO-MOVIL-QUIEN-ATIENDE: sin pago móvil a la vista, la misma pieza dice el motivo. */}
       {api && muestraRecarga(g, Boolean(api)) ? (
-        <RecargaPagoMovil api={api} idioma={idioma} />
+        <RecargaPagoMovil borradorRecarga={borradorRecarga} api={api} idioma={idioma} />
       ) : null}
       {g.pagoMovil ? null : g.formasPago.length ? (
         <View style={tarjeta} testID="gerente-formas-pago">

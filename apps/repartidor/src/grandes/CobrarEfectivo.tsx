@@ -151,6 +151,7 @@ export function CobrarEfectivo({
   idioma,
   cuenta,
   alCambiar,
+  revision = 0,
   abrir = 0,
   alDisponible,
 }: {
@@ -164,6 +165,7 @@ export function CobrarEfectivo({
    * C-RETIRO-PAGO-MOVIL: cada vez que sube, se abre el formulario del monto (el conductor eligió
    * «Prefiero cobrar en la oficina de mi Gerente» en el retiro).
    */
+  revision?: number;
   abrir?: number;
   /** Avisa si su ciudad tiene el cobro en la oficina, para ofrecerlo en el retiro. */
   alDisponible?: (si: boolean) => void;
@@ -192,11 +194,13 @@ export function CobrarEfectivo({
         if (vivo) setE(d);
       })
       // Una versión del servidor sin esta función, o sin ciudad: la tarjeta no aparece.
-      .catch(() => undefined);
+      .catch(() => {
+        if (vivo) setE(null);
+      });
     return () => {
       vivo = false;
     };
-  }, [leer]);
+  }, [leer, revision]);
   // Cada vez que «abrir» sube se abre el formulario (sin efecto: se ajusta al pintar, como pide React).
   const [abrirVisto, setAbrirVisto] = useState(abrir);
   if (abrir !== abrirVisto) {
