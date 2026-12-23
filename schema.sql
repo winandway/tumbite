@@ -73,7 +73,8 @@ CREATE INDEX IF NOT EXISTS dispositivos_usuario ON dispositivos(usuario_id, acti
 -- mínima de Divoox sabe si alguien con un viaje en curso tiene la app vieja. Una fila por persona y
 -- app; no se reescribe si la versión no cambió.
 CREATE TABLE IF NOT EXISTS version_usuario (
-  usuario_id TEXT NOT NULL REFERENCES usuarios(id),
+  -- Se va sola con la cuenta (las limpiezas de pruebas y el borrado de cuenta).
+  usuario_id TEXT NOT NULL REFERENCES usuarios(id) ON DELETE CASCADE,
   app TEXT NOT NULL,
   plataforma TEXT NOT NULL,
   version TEXT NOT NULL,
