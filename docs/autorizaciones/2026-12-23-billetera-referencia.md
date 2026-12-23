@@ -183,7 +183,7 @@ diff --git a/apps/servidor/src/retirosPagoMovil.ts b/apps/servidor/src/retirosPa
 
 ## Por qué
 
-Con una sola transferencia, un Gerente podía marcar pagados dos retiros, y la caja contaba los dos como válidos. En producción ya pasó una vez. La prueba lo muestra en ROJO con el código de antes: la segunda referencia igual marcaba pagado el otro retiro.
+El mismo número de referencia podía quedar en dos retiros pagados, y la caja contaba los dos como válidos. En producción, el mismo número de referencia apareció en dos retiros. La prueba lo muestra en ROJO con el código de antes: la segunda referencia igual marcaba pagado el otro retiro.
 
 ## Riesgo y consecuencias
 
@@ -207,4 +207,4 @@ Los retiros que quedaron con la marca de revisión siguen pagados. Con el códig
 Contesta: revisor-calidad
 Qué gana: una referencia ya usada deja de marcar pagado otro retiro sin que el Gerente lo confirme, y lo confirmado queda señalado para el equipo y baja el fondo en bolívares como cualquier pago.
 Qué puede romper: un número corto legítimo que se repite queda en revisión hasta que el equipo lo mire, y como la referencia sigue siendo opcional, quien la deje en blanco no pasa por la comprobación.
-¿Puede esperar a la 1.0?: No, porque en producción ya pasó una vez que una sola transferencia marcó pagados dos retiros y un conductor puede quedarse sin su dinero.
+¿Puede esperar a la 1.0?: No, porque en producción el mismo número de referencia apareció en dos retiros y un conductor puede quedarse sin su dinero.

@@ -1,6 +1,6 @@
 ## C-REFERENCIA-UNICA-RETIRO · una referencia paga un solo retiro de ese Gerente (23 dic 2026, Gerencia) — todos los países · servidor y panel del Gerente
 
-- **Qué se rompió:** `pagarRetiroPagoMovil` guardaba la referencia del pago sin mirar si ese Gerente ya la había usado en otro retiro. Con una sola transferencia, un Gerente podía marcar pagados dos retiros. En producción ya pasó una vez. El fondo del Gerente y las recargas ya frenaban el comprobante repetido; los retiros no.
+- **Qué se rompió:** `pagarRetiroPagoMovil` guardaba la referencia del pago sin mirar si ese Gerente ya la había usado en otro retiro. El mismo número de referencia podía quedar en dos retiros pagados. En producción, el mismo número de referencia apareció en dos retiros. El fondo del Gerente y las recargas ya frenaban el comprobante repetido; los retiros no.
 - **Causa real:** el UPDATE que marca pagado no tenía ninguna condición sobre la referencia.
 - **Qué se hizo:**
   - La comprobación va en la MISMA sentencia que paga: `AND (?12 = 1 OR NOT (<repetida>))`. Así dos toques a la vez no la saltan. Solo cuentan los retiros pagados por ese mismo Gerente, sin contar el propio retiro.
