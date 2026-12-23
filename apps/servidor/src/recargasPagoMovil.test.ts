@@ -146,6 +146,28 @@ describe('C-RECARGA-PAGO-MOVIL: de punta a punta', () => {
     expect((await p.aprobar(r.datos.recarga.id)).estado).toBe(409);
   });
 
+  it('C-MOTIVO-SIN-DOBLE-PUNTO: el aviso de «No llegó» lleva un solo punto después del motivo, en los dos idiomas', async () => {
+    const p = await listo({ fondo: 20_000 });
+    const uno = await p.yaPague({ referencia: 'ABC12346' });
+    expect((await p.rechazar(uno.datos.recarga.id, 'Revisa la referencia.')).estado).toBe(200);
+    const dos = await p.yaPague({ referencia: 'ABC12347' });
+    expect((await p.rechazar(dos.datos.recarga.id, '¿Seguro que es de Banesco?')).estado).toBe(200);
+    // C-AVISOS-GUARDADOS: el aviso queda en la campana con su texto en los dos idiomas.
+    const { results } = await p.m.DB.prepare(
+      "SELECT cuerpo_es, cuerpo_en FROM avisos_enviados WHERE usuario_id = ? AND titulo_es = 'No se encontró tu pago'",
+    )
+      .bind(p.c.id)
+      .all<{ cuerpo_es: string; cuerpo_en: string }>();
+    expect(results).toHaveLength(2);
+    const cuerpos = results.flatMap((r) => [r.cuerpo_es, r.cuerpo_en]);
+    for (const cuerpo of cuerpos) expect(cuerpo).not.toMatch(/\.\.|\?\./);
+    expect(cuerpos.some((c) => c.includes(': Revisa la referencia. Corrígelo'))).toBe(true);
+    expect(cuerpos.some((c) => c.includes(': ¿Seguro que es de Banesco? Corrígelo'))).toBe(true);
+    expect(cuerpos.some((c) => c.includes(': Revisa la referencia. Fix it'))).toBe(true);
+    // El motivo guardado no se toca: el conductor lo ve tal como lo escribió su Gerente.
+    expect((await p.estado()).datos.recargas[0].motivo).toBe('¿Seguro que es de Banesco?');
+  });
+
   it('la misma referencia no se usa dos veces con el mismo Gerente', async () => {
     const p = await listo({ fondo: 20_000 });
     expect((await p.yaPague({ referencia: 'ref-0001-x' })).estado).toBe(201);
