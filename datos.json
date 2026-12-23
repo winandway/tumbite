@@ -1,18 +1,9 @@
 {
-  "actualizado": "2026-12-23T21:09:53Z",
+  "actualizado": "2026-12-23T21:26:42Z",
   "version": "fe71f3f",
-  "ahora": "Las dos últimas partes de Driver, la billetera y el viaje sin internet, están en revisión para salir juntas.",
+  "ahora": "Camila va a contestar completa a todos por WhatsApp, la web y el correo, sin preguntas previas. En revisión: la billetera y el viaje sin internet de Driver.",
   "proximo": "Unir Driver con el retiro de la invitación a ser Gerente de Zona, probarlo en un teléfono y enviar una sola actualización.",
   "esperando": [
-    {
-      "prioridad": "alta",
-      "titulo": "Autorizar el aviso de privacidad de Camila por WhatsApp",
-      "para": "Todos los países",
-      "destraba": "Con ese aviso en su primera respuesta, Camila puede contestar por WhatsApp con la misma calidad que en la app. Quien ya dijo que no, se respeta.",
-      "hecho": false,
-      "numero": 54,
-      "id": "camila-aviso-whatsapp"
-    },
     {
       "prioridad": "alta",
       "titulo": "Transferir el fondo en bolívares al Gerente de Valencia",
@@ -636,6 +627,11 @@
     }
   ],
   "bitacora": [
+    {
+      "fecha": "2026-12-23",
+      "titulo": "Camila contestará a todos sin preguntas previas",
+      "texto": "Se decidió quitar el permiso que se pedía antes de recibir ayuda completa. El cambio está en construcción para WhatsApp, la web y el correo."
+    },
     {
       "fecha": "2026-12-23",
       "titulo": "Repaso completo de Camila y de la verificación de documentos",
