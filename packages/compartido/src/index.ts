@@ -7,6 +7,7 @@ export * from './esquemas';
 export * from './appDeCuenta';
 export * from './api';
 export * from './borrador';
+export * from './borradorAcceso';
 export * from './formularioPorPasos';
 export * from './catalogo';
 export * from './agua';

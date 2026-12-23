@@ -15,6 +15,7 @@ import {
   soloNumerosTelefono,
   textosRevisar,
   useBorrador,
+  CAMPOS_SOLOS_ACCESO,
   pistaDeEntrada,
   validarRegistro,
   accionDeError,
@@ -135,6 +136,8 @@ export function Acceso({
     inicial: INICIAL,
     almacen: almacenTelefono,
     sensibles: ['clave'],
+    // C-BORRADOR-ACCESO-SIN-AVISO: lo que la app llena sola (país del celular, paso) no es un borrador.
+    noBastan: [...CAMPOS_SOLOS_ACCESO],
     alSalir: alSalirTelefono,
   });
   const [otraApp, setOtraApp] = useState<ReturnType<typeof appDeLaCuenta>>(null);

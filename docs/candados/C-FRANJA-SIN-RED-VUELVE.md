@@ -1,0 +1,7 @@
+## C-FRANJA-SIN-RED-VUELVE · la franja «No pudimos conectarnos» se va sola al volver la señal y no tapa la hora (23 dic 2026, prueba en el emulador de Gerencia) — todos los países · Driver, Divoox y Merchant (pieza compartida)
+
+- **Qué se rompió:** al abrir la app sin señal, la puerta del celular (`packages/movil/src/PuertaTelefono.tsx`) mostraba la franja «No pudimos conectarnos» arriba de toda la app. Al volver la señal seguía ahí hasta reiniciar la app, tapaba la barra de estado (la hora) y empujaba la pantalla. Capturas 02i, 08a y 11a de la prueba del 23 dic.
+- **Causa real:** la puerta miraba al servidor una sola vez; sin respuesta pasaba a «sin red» y solo volvía a mirar con el botón «Reintentar». La franja no tenía en cuenta el borde de arriba del teléfono.
+- **Qué se hizo:** mientras la franja está a la vista, la puerta vuelve a mirar sola con `useSondeo` (cada 5 s, con espera creciente hasta 30 s; pregunta ya al volver la red o al volver la app al frente). Al lograrlo, la franja se va. La franja baja por debajo de la barra de estado (`useSafeAreaInsets().top`). La pieza es la misma en las tres apps.
+- **Cómo comprobar (vista en ROJO antes del arreglo):** `packages/movil/src/franjaSinRedVuelve.test.ts`.
+- **Qué NO tocar:** no apagar el sondeo en el estado «sin red» ni dejar que `mirar` deje de decir si falló (el sondeo espera más con cada fallo, para no saturar la base cuando vuelve la red en muchos teléfonos).

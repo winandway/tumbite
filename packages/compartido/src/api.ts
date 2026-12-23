@@ -385,10 +385,17 @@ export function crearApi(op: OpcionesApi) {
     } catch {
       if (extra?.senal?.aborted) throw new ErrorApi('', ESTADO_CANCELADA);
       avisarRed(false);
+      const en = op.idioma?.() === 'en';
+      // C-SIN-RED-LECTURA (23 dic 2026): al solo leer no hay nada escrito que cuidar; el aviso habla
+      // solo de la conexión. En un envío se dice que lo escrito sigue en la pantalla.
       throw new ErrorApi(
-        op.idioma?.() === 'en'
-          ? 'No connection. Your info is safe here; try again in a moment.'
-          : 'Sin conexión. Lo que escribiste sigue aquí; intenta de nuevo en un momento.',
+        metodo === 'GET'
+          ? en
+            ? 'No connection. Check your internet and try again in a moment.'
+            : 'Sin conexión. Revisa tu internet e intenta de nuevo en un momento.'
+          : en
+            ? 'No connection. Your info is safe here; try again in a moment.'
+            : 'Sin conexión. Lo que escribiste sigue aquí; intenta de nuevo en un momento.',
         0,
       );
     }
