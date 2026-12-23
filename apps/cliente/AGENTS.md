@@ -29,13 +29,21 @@ Run lint and typecheck before declaring any task done.
 - Import `Link`, `router`, and `useLocalSearchParams` from `expo-router`.
 - Docs: https://docs.expo.dev/router/introduction.md
 
-## Building with EAS
+## Building — on this Mac only, never in the Expo cloud
 
-Use EAS to build, sign, and submit the app in the cloud (`eas build`, `eas submit`) and to ship over-the-air updates (`eas update`) — no local Xcode or Android Studio required. Run EAS CLI as `bunx eas-cli <command>` in Bun projects, or `npx eas-cli@latest <command>` otherwise; substitute that for bare `eas` in docs examples.
-Docs: https://docs.expo.dev/eas/index.md
+Every build of this app runs on the Mac with the project script, which uses `eas build --local` (free) and the signing credentials stored in Expo:
+
+```bash
+node scripts/tiendas/compilar.mjs <cliente|repartidor|restaurante> <android|ios> <perfil>
+```
+
+- The Expo cloud is forbidden: never run `eas build` / `npx eas-cli build` without `--local`, and never pass `--nube` to the scripts. Each cloud build is billed and Richard's card cannot cover it (22 Dec 2026). This includes test builds and builds of old versions.
+- If the local build fails, stop and tell Gerencia; do not fall back to the cloud. A yellow or red Mac memory light is not a reason to use the cloud: wait or ask.
+- Store uploads, iPhone builds and everything else: see `docs/candados/C-COMPILA-EN-ESTA-MAC.md` (the single gate is `scripts/tiendas/guardia-nube.mjs`).
+- Commands that do not build (`eas submit` of a file built here, `eas build:view`, `eas credentials`) are fine.
 
 ## Rules
 
 - If `ios/` and `android/` directories do not exist, they are generated (Continuous Native Generation). Never create or edit them by hand — configure native behavior in `app.json` and config plugins.
-- Expo Go only includes its bundled native modules. After adding a library with native code, the app needs a development build: `npx expo run:ios|android` locally, or `eas build --profile development`.
+- Expo Go only includes its bundled native modules. After adding a library with native code, the app needs a development build: `npx expo run:ios|android` locally, or `node scripts/tiendas/compilar.mjs <app> <android|ios> development` (never in the Expo cloud).
 - Prefer recommended Expo modules over third-party libraries, and check your available skills before adding dependencies. Docs: https://docs.expo.dev/versions/latest/index.md

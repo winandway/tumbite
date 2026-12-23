@@ -129,4 +129,18 @@ describe('C-COMPILA-EN-ESTA-MAC', () => {
     expect(android).toContain('PON_AQUI_LA_LLAVE');
     expect(android).toContain('archivoSinSdkMeta(');
   });
+
+  // 23 dic 2026 (Gerencia): el AGENTS.md de cada app traía la plantilla de Expo («Use EAS to build…
+  // in the cloud»), que contradice este candado y la leen los agentes (Claude y Astra). Esa noche
+  // salieron dos compilaciones en la nube a mano, saltándose la puerta. Cada AGENTS.md dice la regla.
+  it('el AGENTS.md de cada app manda a compilar aquí y prohíbe la nube de Expo', () => {
+    for (const app of ['cliente', 'repartidor', 'restaurante']) {
+      const texto = readFileSync(join(RAIZ, 'apps', app, 'AGENTS.md'), 'utf8');
+      expect(texto, app).toContain('scripts/tiendas/compilar.mjs');
+      expect(texto, app).toContain('docs/candados/C-COMPILA-EN-ESTA-MAC.md');
+      expect(texto, app).toMatch(/Expo cloud is forbidden/);
+      expect(texto, app).not.toMatch(/in the cloud \(`eas build`/);
+      expect(texto, app).not.toMatch(/`eas build --profile development`/);
+    }
+  });
 });
