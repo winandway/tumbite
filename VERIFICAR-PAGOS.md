@@ -7,6 +7,7 @@
 🔴 Sin prueba de liquidación real ni confirmación en la app instalada. No anunciar recargas ni retiros. No se movió dinero. La causa de los errores del lector de la versión instalada sigue sin confirmar.
 
 - Con datos simulados y pantalla de Driver web local, se perdió la señal y se recuperaron los avisos, saldo y opciones de retiro sin tocar Reintentar. El formulario conservó 5,00 USD sin enviar el traspaso. Solo se reintentan consultas. Un envío incierto debe seguir requiriendo consulta de estado.
+- Al cambiar a Saldo para viajes se detectó una lectura adicional sin recuperación. El ajuste usa la lectura recuperable de actividad. Probar por separado el reintento manual y la recuperación automática tras cambiar de bolsillo. No reenvía operaciones.
 - Se conservó la referencia escrita durante una lectura fallida. Dos lecturas locales reconocieron el importe con una sola descarga del diccionario. Falta medir la transferencia del motor en Android y iPhone con caché fría y caliente y verificar los códigos en una compilación instalada.
 - Repetir el circuito de Venezuela con comprobante y validación del Gerente y el de Estados Unidos con Stripe antes de anunciar disponibilidad. Ver docs/candados/C-BILLETERA-DRIVER-VIAJES.md.
 

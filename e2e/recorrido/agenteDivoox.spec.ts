@@ -347,15 +347,23 @@ for (const idioma of ['es', 'en'] as const) {
     }
     if (z.pais === 'VE') {
       const rutaPrepago = '**/datos/repartidor/saldo-prepago?actividad=1';
-      await pr.route(
-        rutaPrepago,
-        (route) => route.fulfill({ status: 503, json: { error: 'offline' } }),
-        { times: 1 },
+      // Sostener el corte mientras se comprueba el aviso. La recuperación automática
+      // se prueba por separado en billeteraEmulador y puede retirar el aviso por sí sola.
+      await pr.route(rutaPrepago, (route) =>
+        route.fulfill({ status: 503, json: { error: 'offline' } }),
       );
       await pr.getByTestId('bolsillo-viajes').click();
       await expect(pr.getByTestId('fondos-reintentar')).toBeVisible({ timeout: 8000 });
       await expect(pr.getByTestId('comprar-saldo')).toBeVisible();
-      await pr.getByTestId('fondos-reintentar').click();
+      const reintentar = pr.getByTestId('fondos-reintentar').getByRole('button');
+      await expect(reintentar).toBeVisible();
+      await pr.unroute(rutaPrepago);
+      const actualizado = pr.waitForResponse(
+        (r) => r.url().endsWith('/datos/repartidor/saldo-prepago?actividad=1') && r.ok(),
+        { timeout: 10000 },
+      );
+      await reintentar.click({ timeout: 5000 });
+      await actualizado;
       await expect(pr.getByTestId('fondos-reintentar')).toHaveCount(0);
       await pr.getByTestId('bolsillo-ganancias').click();
     }

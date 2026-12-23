@@ -763,3 +763,30 @@ test('C064 · el segundo comprobante reutiliza el diccionario local', async ({ p
   }
   expect(descargas).toBe(1);
 });
+
+test('T9 · la consulta al cambiar de bolsillo también se recupera sin pulsar el aviso', async ({
+  page,
+  request,
+}) => {
+  await abrir(page, request, 'VE');
+  const actividad = page.waitForResponse(
+    (r) => r.url().includes('saldo-prepago?actividad=1') && r.ok(),
+    { timeout: 12000 },
+  );
+  await page.getByTestId('pestana-ganancias').click();
+  await actividad;
+  await expect(page.getByTestId('bolsillo-viajes')).toBeVisible();
+  let sinRed = true;
+  let intentos = 0;
+  await page.route('**/datos/repartidor/saldo-prepago?actividad=1', (r) => {
+    intentos++;
+    return sinRed ? r.abort() : r.fallback();
+  });
+  await page.getByTestId('bolsillo-viajes').click();
+  await expect(page.getByTestId('fondos-reintentar')).toBeVisible();
+  await expect(page.getByTestId('comprar-saldo')).toBeVisible();
+  sinRed = false;
+  await expect(page.getByTestId('fondos-reintentar')).toHaveCount(0, { timeout: 14000 });
+  expect(intentos).toBe(2);
+  await expect(page.getByTestId('comprar-saldo')).toBeVisible();
+});

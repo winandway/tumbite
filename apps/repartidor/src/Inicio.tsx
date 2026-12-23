@@ -2388,14 +2388,25 @@ export function Inicio() {
       clearTimeout(proximo);
     };
   }, [api, movimientosVistos, entregaActiva, viajeActivoId, intentoFondos, sinLectura]);
+  const consultaPrepago = useRef<Consulta<typeof prepago>>(null);
+  const [revisionPrepago, pedirPrepago] = useState(0);
   const cargarPrepago = useCallback(async () => {
+    // Dentro de Billetera los cambios de bolsillo y las actualizaciones tras una operación
+    // usan la misma lectura recuperable que la apertura. No dejar un GET suelto en paralelo.
+    if (vista === 'billetera') {
+      // Si la lectura empezó antes de una operación, esperar su cierre y pedir datos nuevos.
+      const anterior = consultaPrepago.current?.promesa;
+      if (anterior) await Promise.allSettled([anterior]);
+      pedirPrepago((n) => n + 1);
+      return;
+    }
     try {
       setPrepago(await api.pedir('GET', '/datos/repartidor/saldo-prepago?actividad=1'));
       marcarFalloPrepago(false);
     } catch {
       marcarFalloPrepago(true);
     }
-  }, [api]);
+  }, [api, vista]);
   // C-SALDO-EN-INICIO: el saldo a la vista en el inicio (solo LEE: mirar el inicio no escribe en la
   // base). Se vuelve a leer al volver al inicio y cuando termina o empieza un trabajo.
   // Tras abrir la billetera, revalidar la ciudad al volver incluso si sigue en el mismo país.
@@ -2422,11 +2433,10 @@ export function Inicio() {
       vivo = false;
     };
   }, [api, vista, entregaActiva, hojaLugar]);
-  const consultaPrepago = useRef<Consulta<typeof prepago>>(null);
   useEffect(() => {
     if (vista !== 'billetera') return;
     verificarAlVolver.current = true;
-    const detenerFondos = recuperarLectura(
+    return recuperarLectura(
       () => unaLectura(consultaFondos, () => api.pedir<Billetera>('GET', '/datos/billetera'), api),
       (b) => {
         setBilletera(b);
@@ -2434,7 +2444,10 @@ export function Inicio() {
       },
       () => marcarFalloFondos(true),
     );
-    const detenerPrepago = recuperarLectura(
+  }, [vista, api, intentoFondos, estado?.zonaId, hojaLugar]);
+  useEffect(() => {
+    if (vista !== 'billetera') return;
+    return recuperarLectura(
       () =>
         unaLectura(
           consultaPrepago,
@@ -2449,11 +2462,7 @@ export function Inicio() {
       },
       () => marcarFalloPrepago(true),
     );
-    return () => {
-      detenerFondos();
-      detenerPrepago();
-    };
-  }, [vista, api, intentoFondos, estado?.zonaId, hojaLugar]);
+  }, [vista, api, intentoFondos, estado?.zonaId, hojaLugar, revisionPrepago]);
   async function cobre(pedidoId: string) {
     const monto = textoAMonto(montoCobro, activo?.moneda);
     if (!Number.isFinite(monto) || monto < 0) return setError(tg.prepago.codigo);
