@@ -31,3 +31,9 @@ La verificación de a8bbcb6613 encontró que el filtro de mensajes ocultaba tamb
 ### Permiso de cámara para comprobantes · 23 dic 2026 UTC
 
 La opción Tomar foto de la recarga permite fotografiar un comprobante. El aviso de cámara de iOS omitía ese uso. Mantener el texto inglés en infoPlist y en cada complemento, y el español en idiomas/es.json. Conservar los usos de pedidos, códigos e identidad. La prueba permisoComprobante.test.ts falló con el texto anterior. Verificar ambos idiomas al abrir la cámara desde Comprar saldo por primera vez en el paquete firmado. Localizar el cambio con git log --diff-filter=A -- apps/repartidor/src/grandes/permisoComprobante.test.ts.
+
+### Diagnóstico de lectura nativa · 23 dic 2026 UTC
+
+En la 170 Android se adjuntó la imagen y se ofreció entrada manual de inmediato, aunque la misma imagen se leyó en navegador. No atribuir ese caso a una causa concreta sin registro del dispositivo. La prueba rutaLector.test.ts reprodujo en rojo el rechazo del origen HTTPS con barra o puerto estándar. El código nativo de FileReader también permite application/octet-stream, que antes se descartaba sin examinar los bytes.
+
+La app reconstruye el tipo de JPEG, PNG o WebP desde la cabecera de los bytes y verifica la página propia antes de enviar la imagen. Solo después de inyectar permite el origen exacto de Android o la ruta del lector. Llama a leerPagoLocal con respuesta de texto o error identificable, conserva el ingreso manual y separa eventos de lecturas sucesivas. No registrar datos del comprobante, la imagen, direcciones ni texto reconocido. Buscar [lector-pago] en el registro del dispositivo y billetera:comprobante en errores de app. Comprobar foto y galería, imagen ambigua, entrada manual y desconexión. Repetir con la misma captura simulada en la vista previa aislada. El navegador no acredita la prueba nativa. Localizar el cambio con git log -S'solicitudLector' -- apps/repartidor/src/grandes/rutaLector.ts.
