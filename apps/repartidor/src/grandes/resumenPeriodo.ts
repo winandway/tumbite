@@ -171,3 +171,47 @@ export function cobrosDelPeriodo(
         : fechaDe(c) >= inicioMes,
   );
 }
+
+// C-DRIVER-EMULADOR. La planilla por pedido es un detalle, no un ingreso adicional.
+// Usar exactamente los mismos movimientos y cobros que la tarjeta, nunca el saldo de comisiones.
+export function desgloseCobrado(movs: MovimientoGanancia[], cobros: CobroEnMano[]) {
+  const fila = (moneda: string) => ({
+    moneda,
+    carrerasApp: 0,
+    carrerasMano: 0,
+    entregas: 0,
+    propinas: 0,
+    otros: 0,
+  });
+  const filas = new Map<string, ReturnType<typeof fila>>();
+  function de(moneda: string) {
+    const f = filas.get(moneda) ?? fila(moneda);
+    filas.set(moneda, f);
+    return f;
+  }
+  for (const m of movs) {
+    if (m.monto <= 0 || m.concepto === 'retiro') continue;
+    const f = de('USD');
+    if (m.concepto === 'propina') f.propinas += m.monto;
+    else if (
+      (m.concepto === 'entrega' && !m.pedidoId) ||
+      (m.concepto === 'regalo' && m.operacionId)
+    )
+      f.carrerasApp += m.monto;
+    else if (m.concepto === 'entrega') f.entregas += m.monto;
+    else f.otros += m.monto;
+  }
+  for (const c of cobros) {
+    const f = de(c.moneda);
+    if (c.tipo === 'carrera') f.carrerasMano += c.monto;
+    else f.entregas += c.monto;
+  }
+  return [...filas.values()].sort((a, b) =>
+    a.moneda === 'USD' ? -1 : b.moneda === 'USD' ? 1 : a.moneda.localeCompare(b.moneda),
+  );
+}
+export function textoBruto(idioma: Idioma) {
+  return idioma === 'en'
+    ? 'Gross amount collected. Trip fees are deducted separately from your balance.'
+    : 'Cobrado bruto. Las comisiones se descuentan aparte del saldo para viajes.';
+}

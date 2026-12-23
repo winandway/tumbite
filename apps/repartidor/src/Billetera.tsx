@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { View, Pressable } from 'react-native';
 import {
   type Idioma,
@@ -119,7 +119,7 @@ export function BilleteraRepartidor({
   mostrarImportes: () => void;
   refrescar: () => void;
   idioma: Idioma;
-  retirar: () => Promise<void>;
+  retirar: () => Promise<string | undefined>;
   conectar: () => void;
   /** C-RETIRO-PAGO-MOVIL: «Retirar a mi banco» con el Gerente de Zona (va en lugar de Stripe). */
   retiroGerente?: ReactNode;
@@ -130,6 +130,13 @@ export function BilleteraRepartidor({
   const [todos, ampliar] = useState(false);
   const [confirmando, confirmar] = useState<number | null>(null);
   const [ocupado, procesar] = useState(false);
+  // El comprobante vive solo en esta pantalla. El estado pendiente real permanece en retirosEnProceso.
+  const [recibo, mostrarRecibo] = useState<string>();
+  useEffect(() => {
+    if (!recibo) return;
+    const fin = setTimeout(() => mostrarRecibo(undefined), 8000);
+    return () => clearTimeout(fin);
+  }, [recibo]);
   const minimo = retiroMinimo('USD');
   const movs = datos.movimientos ?? [];
   // C-PROMO-PASADA-A-SALDO: lo que salió de sus ganancias hacia su saldo para comisiones (carreras
@@ -209,6 +216,11 @@ export function BilleteraRepartidor({
               ) : null}
             </View>
           ) : null}
+          {recibo && us && !oculto ? (
+            <Text accessibilityRole="alert" style={{ color: C.exito, fontWeight: '700' }}>
+              {recibo}
+            </Text>
+          ) : null}
           {datos.retirosEnProceso?.length ? (
             <View style={e.tarjeta} accessibilityLabel={t.enProcesoTitulo}>
               <Text style={{ fontWeight: '800', marginBottom: 4 }}>{t.enProcesoTitulo}</Text>
@@ -282,7 +294,7 @@ export function BilleteraRepartidor({
                         if (ocupado) return;
                         procesar(true);
                         try {
-                          await retirar();
+                          mostrarRecibo(await retirar());
                         } finally {
                           procesar(false);
                           confirmar(null);

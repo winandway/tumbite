@@ -1,19 +1,13 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { Pressable, Share, View } from 'react-native';
-import {
-  type Api,
-  type Idioma,
-  formatearMonto,
-  planillaGanancias,
-  textoLocal,
-  contar,
-  diaDelTelefono,
-} from '@tumbite/compartido';
+import { type Idioma, formatearMonto, planillaGanancias, textoLocal } from '@tumbite/compartido';
 import { C, e, FilaMonto, Text } from '@tumbite/movil';
+import { type desgloseCobrado } from './resumenPeriodo';
 import { textosGrandes } from './textos';
 
 type PedidoGanado = {
   pedidoId: string;
+  cobradoEnMano?: boolean;
   codigo: string;
   restaurante: string;
   entregadoEn: string;
@@ -25,12 +19,8 @@ type PedidoGanado = {
   /** C-MONEDA-RECORRIDO: la moneda del pedido. */
   moneda?: string;
 };
-type Totales = { entregas: number; base: number; bonos: number; propinas: number; total: number };
-type Datos = {
+export type DatosGanancias = {
   pedidos: PedidoGanado[];
-  totales: Totales;
-  /** Un total por moneda (nunca se suman monedas distintas). */
-  totalesPorMoneda?: (Totales & { moneda: string })[];
   /** C-GANANCIAS-EN-MANO: viajes cobrados en mano (no pasan por la billetera). */
   viajesEnMano?: {
     viajeId: string;
@@ -42,43 +32,43 @@ type Datos = {
   }[];
 };
 
-const fechaIso = diaDelTelefono;
-
-/** Pestaña Earnings de Dasher: desglose base + bonos + propinas por periodo y por pedido. */
+// Inicio ya leyó el periodo completo. La cabecera y este desglose comparten esa lectura
+// y el mismo día local, incluso cuando el servidor ya cambió de fecha en UTC.
 export function Ganancias({
-  api,
+  datos: d,
   idioma,
-  periodo,
+  filas,
 }: {
-  api: Api;
+  datos: DatosGanancias;
   idioma: Idioma;
-  periodo: 'hoy' | 'semana' | 'mes';
+  filas: ReturnType<typeof desgloseCobrado>;
 }) {
   const t = textosGrandes(idioma).gan;
-  const [d, setD] = useState<Datos | null>(null);
+  const en = idioma === 'en';
   const [abierto, setAbierto] = useState<string | null>(null);
-  const ahora = new Date();
-  const inicioSemana = new Date(ahora);
-  inicioSemana.setDate(ahora.getDate() - ((ahora.getDay() + 6) % 7));
-  const desde =
-    periodo === 'hoy'
-      ? fechaIso(ahora)
-      : periodo === 'semana'
-        ? fechaIso(inicioSemana)
-        : fechaIso(new Date(ahora.getFullYear(), ahora.getMonth(), 1));
-  useEffect(() => {
-    let vivo = true;
-    void api
-      .pedir<Datos>('GET', `/datos/repartidor/ganancias?desde=${desde}`)
-      .then((r) => {
-        if (vivo) setD(r);
-      })
-      .catch((x: unknown) => console.warn('ganancias', x));
-    return () => {
-      vivo = false;
-    };
-  }, [api, desde]);
-  if (!d) return null;
+  // Base y bonos detallan la misma partida de entregas. Si la planilla aún no
+  // concuerda con la billetera, se conserva la cifra acreditada, sin inventar importes.
+  const detalleEntrega = (x: (typeof filas)[number]) => {
+    const pedidos = d.pedidos.filter((p) => (p.moneda ?? 'USD') === x.moneda);
+    const base = pedidos.reduce((s, p) => s + p.base, 0);
+    const bonos = pedidos.reduce((s, p) => s + p.bono, 0);
+    const propinas = pedidos.reduce((s, p) => s + p.propina + p.propinaPosterior, 0);
+    if (pedidos.length && base + bonos + propinas === x.entregas + x.propinas) {
+      return (
+        <>
+          {linea(t.base, base, x.moneda)}
+          {bonos ? linea(t.bonos, bonos, x.moneda) : null}
+          {propinas ? linea(t.propinas, propinas, x.moneda) : null}
+        </>
+      );
+    }
+    return (
+      <>
+        {x.entregas ? linea(en ? 'Deliveries' : 'Entregas', x.entregas, x.moneda) : null}
+        {x.propinas ? linea(t.propinas, x.propinas, x.moneda) : null}
+      </>
+    );
+  };
   const linea = (nombre: string, valor: number, moneda: string, fuerte = false) => (
     <FilaMonto
       estilo={{ marginTop: 4 }}
@@ -94,19 +84,27 @@ export function Ganancias({
   );
   return (
     <View style={{ gap: 12 }} testID="ganancias-desglose">
-      {/* Sin entregas pero con carreras en mano (Venezuela, Perú) no se dibuja un desglose en cero. */}
-      {(d.totalesPorMoneda?.length
-        ? d.totalesPorMoneda
-        : d.viajesEnMano?.length
-          ? []
-          : [{ moneda: 'USD', ...d.totales }]
-      ).map((x) => (
-        <View style={e.tarjeta} key={x.moneda}>
-          {linea(t.base, x.base, x.moneda)}
-          {x.bonos ? linea(t.bonos, x.bonos, x.moneda) : null}
-          {linea(t.propinas, x.propinas, x.moneda)}
-          {linea(`${t.total} · ${contar(x.entregas, 'entrega', idioma)}`, x.total, x.moneda, true)}
-          <Text style={{ color: '#6B7078', fontSize: 12, marginTop: 6 }}>{t.garantia}</Text>
+      {filas.map((x) => (
+        <View style={e.tarjeta} key={x.moneda} testID="ganancias-partidas">
+          {x.carrerasApp
+            ? linea(
+                en ? 'Rides paid through the app' : 'Carreras pagadas por la app',
+                x.carrerasApp,
+                x.moneda,
+              )
+            : null}
+          {x.carrerasMano ? linea(t.enMano, x.carrerasMano, x.moneda) : null}
+          {x.entregas || x.propinas ? detalleEntrega(x) : null}
+          {x.otros ? linea(en ? 'Other credits' : 'Otros abonos', x.otros, x.moneda) : null}
+          {linea(
+            t.total,
+            x.carrerasApp + x.carrerasMano + x.entregas + x.propinas + x.otros,
+            x.moneda,
+            true,
+          )}
+          {x.entregas ? (
+            <Text style={{ color: '#6B7078', fontSize: 12, marginTop: 6 }}>{t.garantia}</Text>
+          ) : null}
         </View>
       ))}
       {d.pedidos.length ? (
@@ -151,7 +149,7 @@ export function Ganancias({
                 </Text>
               </View>
               <View style={{ alignItems: 'flex-end' }}>
-                <Text style={{ fontWeight: '800', color: C.secundario }}>
+                <Text style={{ fontWeight: '800', color: C.exito }}>
                   {formatearMonto(v.monto, v.moneda, idioma)}
                 </Text>
                 {v.montoLocal ? (
@@ -165,7 +163,7 @@ export function Ganancias({
         </View>
       ) : null}
       {d.pedidos.length === 0 ? (
-        d.viajesEnMano?.length ? null : (
+        filas.length || d.viajesEnMano?.length ? null : (
           <Text style={{ color: '#666B73' }}>{t.sin}</Text>
         )
       ) : (
