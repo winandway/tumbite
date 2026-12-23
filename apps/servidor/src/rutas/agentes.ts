@@ -75,6 +75,7 @@ import {
   cajaDelGerente,
   cajaEnCsv,
 } from '../cajaGerente';
+import { correosRevisorExtra } from '../retirosPagoMovil';
 import {
   ANOTACION_BS_MAXIMA,
   anotarFondoBs,
@@ -1847,7 +1848,7 @@ agentes.post('/admin/agentes/fondos/:id/firmar', async (c) => {
   ).run();
   // C-FALTA-FONDO-CIUDAD: un fondo en bolívares firmado también despeja el aviso de su ciudad.
   if (aprobar)
-    await avisarRetirosSinFondo(db).catch((e: unknown) =>
+    await avisarRetirosSinFondo(db, correosRevisorExtra(c.env)).catch((e: unknown) =>
       console.error('caja: revisar la falta de fondo por ciudad', e),
     );
   return c.json({ porFirmar: await fondosPorFirmar(db), agentes: await listarAgentes(db) });
@@ -2621,7 +2622,7 @@ agentes.post('/admin/agentes/:id/libro', async (c) => {
       disponible: r.disponible,
     }).run();
     // C-FALTA-FONDO-CIUDAD: al cargarlo, el aviso «Falta cargar fondo» de su ciudad se va solo.
-    await avisarRetirosSinFondo(db).catch((e: unknown) =>
+    await avisarRetirosSinFondo(db, correosRevisorExtra(c.env)).catch((e: unknown) =>
       console.error('caja: revisar la falta de fondo por ciudad', e),
     );
     return c.json({ agente: (await listarAgentes(db, id))[0], caja: 'pagar', fondoBs: r });

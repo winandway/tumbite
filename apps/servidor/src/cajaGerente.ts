@@ -3,6 +3,8 @@ import {
   type estadoCaptura as EstadoCapturaFn,
   esperadoDelPago,
   estadoCaptura,
+  correosRevisorExtra,
+  sqlDeRevision,
 } from './retirosPagoMovil';
 import { nuevoId } from './cripto';
 import { zonaRealSql } from './cuentaPais';
@@ -370,11 +372,14 @@ export const OBJETO_FALTA_FONDO = 'sin-fondo:';
  * falta de fondo solo salía si él intentaba pagar. Ahora, cada hora, por ciudad: si hay retiros
  * esperando y el fondo de quien debe pagarlos no los cubre (también con cero cargas), el equipo ve
  * «Falta cargar fondo en <ciudad>: N retiros, X Bs, el más viejo de hace N horas» en la campana y en
- * «Para revisar». Una fila por día y por ciudad (la llave de `agente_alertas`); se marca vista sola
- * apenas el fondo los cubre (o ya no hay retiros esperando). Es para el equipo: no avisa al Gerente ni
- * a los conductores. Sin falta de fondo, solo lee.
+ * «Para revisar». Una fila por día y por ciudad (la llave de `agente_alertas`): la de hoy reemplaza a
+ * la de ayer (que se marca vista, con sus cifras viejas), y si se resolvió hoy y vuelve a faltar, se
+ * reabre. Se marca vista sola apenas el fondo los cubre (o ya no hay retiros esperando). Es para el
+ * equipo: no avisa al Gerente ni a los conductores. Los retiros de cuentas de prueba y de revisión de
+ * las tiendas (que ningún Gerente puede pagar, C-RETIRO-REVISION-APARTADO) no cuentan. `extra`: la
+ * lista de `correosRevisorExtra`. Sin falta de fondo, solo lee.
  */
-export async function avisarRetirosSinFondo(db: D1Database) {
+export async function avisarRetirosSinFondo(db: D1Database, extra = '[]') {
   const tasa = await tasaVigente(db, 'VE');
   const { results } = tasa
     ? await db
@@ -386,9 +391,10 @@ export async function avisarRetirosSinFondo(db: D1Database) {
              FROM retiros_pago_movil r JOIN zonas z ON z.id = r.zona_id
              JOIN usuarios u ON u.id = r.conductor_id
             WHERE r.estado = 'pendiente' AND z.pais = 'VE' AND r.moneda = 'USD'
-              AND COALESCE(u.es_prueba, 0) = 0
+              AND COALESCE(u.es_prueba, 0) = 0 AND NOT ${sqlDeRevision('u', '?1')}
             GROUP BY r.zona_id, z.nombre`,
         )
+        .bind(extra)
         .all<{
           zona_id: string;
           ciudad: string;
@@ -398,14 +404,15 @@ export async function avisarRetirosSinFondo(db: D1Database) {
           agente_id: string | null;
         }>()
     : { results: [] };
-  const faltan = new Set<string>();
+  /** Ciudad que no alcanza → el Gerente que debe pagarla (su alerta es la que vale). */
+  const faltan = new Map<string, string>();
   let avisos = 0;
   for (const z of results) {
     if (!z.agente_id) continue;
     const totalBs = equivalenteLocal(Number(z.usd), tasa!.tasa);
     const fondo = await fondoBsDelGerente(db, z.agente_id);
     if (fondo.disponible >= totalBs) continue;
-    faltan.add(z.zona_id);
+    faltan.set(z.zona_id, z.agente_id);
     const n = Number(z.n);
     const horas = Number(z.horas);
     const detalle = `Falta cargar fondo en ${z.ciudad}: ${n === 1 ? '1 retiro' : `${n} retiros`}, ${bsTexto(totalBs)}, el más viejo de hace ${horas === 1 ? '1 hora' : `${horas} horas`}.`;
@@ -415,16 +422,34 @@ export async function avisarRetirosSinFondo(db: D1Database) {
       )
       .bind(nuevoId(), z.agente_id, `${OBJETO_FALTA_FONDO}${z.zona_id}`, detalle.slice(0, 200))
       .run();
-    avisos += r.meta.changes ? 1 : 0;
+    if (r.meta.changes) avisos++;
+    else {
+      // Se resolvió sola hoy y volvió a faltar: se reabre con las cifras de ahora. Una que marcó vista
+      // una persona del equipo no se reabre hasta mañana.
+      const re = await db
+        .prepare(
+          `UPDATE agente_alertas SET vista_en = NULL, vista_por = NULL, detalle = ?
+            WHERE agente_id = ? AND tipo = 'fondo_bajo' AND objeto = ? AND dia = date('now')
+              AND vista_por = 'sistema'`,
+        )
+        .bind(detalle.slice(0, 200), z.agente_id, `${OBJETO_FALTA_FONDO}${z.zona_id}`)
+        .run();
+      if (re.meta.changes) avisos++;
+    }
   }
-  // Las de las ciudades que ya están cubiertas (o sin retiros esperando) se marcan vistas solas.
+  // Se marcan vistas solas: las de ciudades ya cubiertas (o sin retiros esperando), las de días
+  // anteriores (la de hoy las reemplaza) y las de un Gerente que ya no es quien paga esa ciudad.
   const { results: abiertas } = await db
     .prepare(
-      `SELECT id, objeto FROM agente_alertas
+      `SELECT id, objeto, agente_id, dia < date('now') AS vieja FROM agente_alertas
         WHERE vista_en IS NULL AND tipo = 'fondo_bajo' AND objeto LIKE '${OBJETO_FALTA_FONDO}%'`,
     )
-    .all<{ id: string; objeto: string }>();
-  const resueltas = abiertas.filter((a) => !faltan.has(a.objeto.slice(OBJETO_FALTA_FONDO.length)));
+    .all<{ id: string; objeto: string; agente_id: string; vieja: number }>();
+  const resueltas = abiertas.filter(
+    (a) =>
+      faltan.get(a.objeto.slice(OBJETO_FALTA_FONDO.length)) !== a.agente_id ||
+      Number(a.vieja) === 1,
+  );
   if (resueltas.length)
     await db.batch(
       resueltas.map((a) =>
@@ -444,7 +469,8 @@ export const TAREA_FALTA_FONDO_CIUDAD = {
   cada: 'hora' as const,
   // Una alerta por ciudad y por día, más las que se marcan vistas.
   escriturasEsperadas: 40,
-  correr: (_env: unknown, db: D1Database) => avisarRetirosSinFondo(db),
+  correr: (env: { CORREOS_REVISOR?: string }, db: D1Database) =>
+    avisarRetirosSinFondo(db, correosRevisorExtra(env)),
 };
 
 /** Lo que ve el propio Gerente: el dinero de Divoox que tiene en la mano (sin el detalle del equipo). */

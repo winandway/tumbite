@@ -140,4 +140,63 @@ describe('C-FALTA-FONDO-CIUDAD: retiros esperando sin fondo en bolívares que lo
     const otro = await mundo();
     expect(await avisarRetirosSinFondo(otro.DB)).toEqual({ avisos: 0, resueltas: 0 });
   });
+
+  it('la de hoy reemplaza a la de ayer, y si se resolvió hoy y vuelve a faltar, se reabre', async () => {
+    const { m, a } = await conRetirosEsperando();
+    await avisarRetirosSinFondo(m.DB);
+    // La alerta abierta pasa a ser de ayer: la pasada de hoy deja una nueva y cierra la vieja.
+    await m.DB.prepare(
+      "UPDATE agente_alertas SET dia = date('now', '-1 day') WHERE objeto LIKE 'sin-fondo:%'",
+    ).run();
+    expect(await avisarRetirosSinFondo(m.DB)).toMatchObject({ avisos: 1, resueltas: 1 });
+    const filas = async () =>
+      (
+        await m.DB.prepare(
+          "SELECT dia = date('now') AS hoy, vista_en IS NULL AS abierta FROM agente_alertas WHERE objeto LIKE 'sin-fondo:%' ORDER BY dia",
+        ).all<{ hoy: number; abierta: number }>()
+      ).results.map((r) => [Number(r.hoy), Number(r.abierta)]);
+    expect(await filas()).toEqual([
+      [0, 0],
+      [1, 1],
+    ]);
+    // Se cubre y se resuelve sola…
+    await m.admin('POST', `agentes/${a.id}/libro`, {
+      concepto: 'fondo',
+      caja: 'pagar',
+      bolivares: 1_300_000,
+      comprobante: '000038911',
+      captura: await m.capturaFondo(a.id),
+    });
+    expect(await filas()).toEqual([
+      [0, 0],
+      [1, 0],
+    ]);
+    // …y vuelve a faltar el mismo día (un retiro nuevo): se reabre, sin otra fila.
+    const c = await m.conductor('Luis Díaz', 3_000);
+    expect(
+      (
+        await m.e.m.llamar(
+          'POST',
+          '/datos/repartidor/retiro-pago-movil',
+          { monto: 1_500, ...PM },
+          c.token,
+        )
+      ).estado,
+    ).toBe(201);
+    expect(await avisarRetirosSinFondo(m.DB)).toMatchObject({ avisos: 1 });
+    expect(await filas()).toEqual([
+      [0, 0],
+      [1, 1],
+    ]);
+  });
+
+  it('los retiros de cuentas de revisión de las tiendas (que ningún Gerente paga) no cuentan', async () => {
+    const { m } = await conRetirosEsperando();
+    await m.DB.prepare(
+      `INSERT INTO revisores (correo, rol)
+         SELECT u.correo, 'repartidor' FROM retiros_pago_movil r JOIN usuarios u ON u.id = r.conductor_id
+          WHERE r.estado = 'pendiente'`,
+    ).run();
+    expect(await avisarRetirosSinFondo(m.DB)).toEqual({ avisos: 0, resueltas: 0 });
+  });
 });
