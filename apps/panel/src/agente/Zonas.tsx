@@ -83,7 +83,7 @@ type Resumen = {
   conectados: number;
   trabajando: number;
   porPagar: number;
-  enMano: number | null;
+  enMano: EnMano | null;
   fallo: boolean;
 };
 
@@ -92,7 +92,22 @@ type Equipo = {
     contadores: { registrados: number; conectados: number; trabajando: number };
   } | null;
 };
-type Retiros = { retiros: { estado: string }[]; caja?: { enMano: number } };
+type Retiros = {
+  retiros: { estado: string }[];
+  caja?: { enMano: number; fondoBs?: { disponible: number; cargado: number } };
+};
+type EnMano = { monto: number; moneda: 'USD' | 'VES' };
+
+/**
+ * C-CAJA-EN-MANO-UNA-CAJA: con fondo en bolívares, lo que tiene para pagar es ese fondo (como en su
+ * pestaña de Retiros); los dólares en la mano solo cuentan para quien no tiene fondo en bolívares.
+ */
+const enManoDeLaCaja = (caja: Retiros['caja']): EnMano | null =>
+  !caja
+    ? null
+    : caja.fondoBs && caja.fondoBs.cargado > 0
+      ? { monto: caja.fondoBs.disponible, moneda: 'VES' }
+      : { monto: caja.enMano, moneda: 'USD' };
 
 /** «Todas mis zonas»: cada zona se lee con SU zona (el servidor no deja leer otra) y se suma aquí. */
 export function TodasLasZonas({
@@ -122,7 +137,7 @@ export function TodasLasZonas({
             conectados: c?.conectados ?? 0,
             trabajando: c?.trabajando ?? 0,
             porPagar: r.retiros.filter((x) => x.estado === 'pendiente').length,
-            enMano: r.caja?.enMano ?? null,
+            enMano: enManoDeLaCaja(r.caja),
             fallo: false,
           };
         } catch {
@@ -158,7 +173,7 @@ export function TodasLasZonas({
       {enMano !== null ? (
         <div className="agente-en-mano">
           <span>{t.enMano}</span>
-          <strong>{formatearMonto(enMano, 'USD', idioma)}</strong>
+          <strong>{formatearMonto(enMano.monto, enMano.moneda, idioma)}</strong>
           <small>{t.enManoPista}</small>
         </div>
       ) : null}

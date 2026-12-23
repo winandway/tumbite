@@ -23,7 +23,13 @@ import { ErrorDatos } from './validar';
  *   que pagó en el sistema con el código del conductor (los confirma el conductor; no llevan captura).
  * - En revisión: pagados cuya captura no cuadra (o sin monto declarado). No cuentan como pagados hasta
  *   que el equipo los mire. Los que el equipo marcó «no coincide» tampoco cuentan.
- * - Debe tener en la mano = enviado − pagado válido.
+ * - Debe tener en la mano = enviado − pagado válido EN DÓLARES.
+ *
+ * C-CAJA-EN-MANO-UNA-CAJA (23 dic 2026, Gerencia): cada pago baja una sola caja, la suya. Lo pagado en
+ * bolívares (retiros con `pago_monto_local` y cobros en efectivo en VES) ya baja el «Fondo para pagar
+ * (Bs.)» (`fondoBsDelGerente`); antes además bajaba «en mano» en dólares (2 USD pagados en bolívares
+ * bajaban el fondo de 5.000 a 3.118,46 Bs Y «en mano» de 50 a 48 USD). Ahora «en mano» resta solo lo
+ * pagado en dólares. El total pagado válido se conserva, partido en sus dos cajas.
  *
  * Cada línea lleva su captura para abrirla. Es una lectura: nada aquí escribe en la base.
  */
@@ -204,7 +210,11 @@ export async function cajaDelGerente(db: D1Database, agenteId: string) {
   pagos.sort((x, y) => (x.fecha < y.fecha ? 1 : x.fecha > y.fecha ? -1 : 0));
   const suma = (xs: number[]) => xs.reduce((a, b) => a + b, 0);
   const enviado = suma(envios.map((e) => e.monto));
-  const pagadoValido = suma(pagos.filter((p) => p.estado === 'coincide').map((p) => p.monto));
+  const validos = pagos.filter((p) => p.estado === 'coincide');
+  const pagadoValido = suma(validos.map((p) => p.monto));
+  // C-CAJA-EN-MANO-UNA-CAJA: cada pago, a su caja (los montos siguen en centavos de dólar).
+  const pagadoValidoUsd = suma(validos.filter((p) => p.monedaPago === 'USD').map((p) => p.monto));
+  const pagadoValidoDesdeFondoBs = pagadoValido - pagadoValidoUsd;
   const enRevision = suma(pagos.filter((p) => p.estado === 'revisar').map((p) => p.monto));
   const noCoincide = suma(pagos.filter((p) => p.estado === 'no_coincide').map((p) => p.monto));
   const e = (esperando?.results?.[0] ?? {}) as {
@@ -212,7 +222,7 @@ export async function cajaDelGerente(db: D1Database, agenteId: string) {
     total?: number;
     desde?: string | null;
   };
-  const enMano = enviado - pagadoValido;
+  const enMano = enviado - pagadoValidoUsd;
   // C-GERENTE-DOS-CAJAS: el fondo para pagar conductores, en bolívares, y el saldo para vender, en dólares.
   const fondoBs = await fondoBsDelGerente(db, agenteId);
   const saldoVender = await db
@@ -227,7 +237,12 @@ export async function cajaDelGerente(db: D1Database, agenteId: string) {
     deuda,
     totales: {
       enviado,
+      /** Todo lo pagado válido (las dos cajas), en su equivalente en dólares. */
       pagadoValido,
+      /** Lo pagado en dólares: lo único que baja «en mano». */
+      pagadoValidoUsd,
+      /** Lo pagado desde el fondo en bolívares (en dólares): ya bajó el fondo en Bs., no «en mano». */
+      pagadoValidoDesdeFondoBs,
       enRevision,
       noCoincide,
       enMano,
@@ -242,7 +257,8 @@ export async function cajaDelGerente(db: D1Database, agenteId: string) {
       horas: HORAS_ALERTA_CAJA,
     },
     /** Tiene dinero de Divoox en la mano y hay retiros de su zona esperando más de 24 horas. */
-    alerta: (enMano > 0 || fondoBs.disponible > 0) && Number(e.n ?? 0) > 0,
+    // C-CAJA-EN-MANO-UNA-CAJA: se mira la caja con la que paga (con fondo en bolívares, ese fondo).
+    alerta: (fondoBs.cargado > 0 ? fondoBs.disponible > 0 : enMano > 0) && Number(e.n ?? 0) > 0,
     envios,
     pagos,
     fondoBs,
@@ -366,7 +382,12 @@ export function cajaEnCsv(c: CajaGerente, origen: string) {
   const filas: (string | number | null)[][] = [
     ['Caja del Gerente de Zona', c.agente.nombre, c.agente.zona],
     ['Enviado por Divoox (USD)', dinero(c.totales.enviado)],
-    ['Pagado a conductores, válido (USD)', dinero(c.totales.pagadoValido)],
+    // C-CAJA-EN-MANO-UNA-CAJA: cada pago en su caja; las dos líneas suman el total de antes.
+    ['Pagado a conductores en dólares, válido (USD)', dinero(c.totales.pagadoValidoUsd)],
+    [
+      'Pagado a conductores desde el fondo en bolívares, válido (equivalente en USD)',
+      dinero(c.totales.pagadoValidoDesdeFondoBs),
+    ],
     ['Pagos en revisión (USD)', dinero(c.totales.enRevision)],
     ['Pagos que no coinciden (USD)', dinero(c.totales.noCoincide)],
     ['Debe tener en la mano (USD)', dinero(c.totales.enMano)],
@@ -392,7 +413,8 @@ export function cajaEnCsv(c: CajaGerente, origen: string) {
       p.fecha,
       p.conductor,
       dinero(p.monto),
-      p.monedaPago === 'VES' ? dinero(p.montoCaptura) : '',
+      // El cobro en efectivo en bolívares no lleva captura: sus bolívares son los que salieron del fondo.
+      p.monedaPago === 'VES' ? dinero(p.tipo === 'efectivo' ? p.esperado : p.montoCaptura) : '',
       '',
       p.referencia,
       p.estado === 'coincide' ? 'Válido' : p.estado === 'revisar' ? 'En revisión' : 'No coincide',

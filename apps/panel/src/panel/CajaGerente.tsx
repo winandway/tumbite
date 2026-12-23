@@ -169,6 +169,10 @@ export type Caja = {
   totales: {
     enviado: number;
     pagadoValido: number;
+    /** C-CAJA-EN-MANO-UNA-CAJA: lo pagado en dólares (lo único que baja «en mano»). */
+    pagadoValidoUsd?: number;
+    /** Lo pagado desde el fondo en bolívares, en su equivalente en dólares. */
+    pagadoValidoDesdeFondoBs?: number;
     enRevision: number;
     noCoincide: number;
     enMano: number;
