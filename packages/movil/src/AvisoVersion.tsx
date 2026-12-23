@@ -157,9 +157,17 @@ export function AvisoVersion({
             <Icono nombre="download-outline" tamano={22} color={C.secundario} />
             <View style={{ flex: 1, gap: 2 }}>
               <Text style={{ fontWeight: '700', fontSize: 16, color: C.secundario }}>
-                {t.tituloAlTerminar(nombre)}
+                {app === 'repartidor'
+                  ? t.tituloAlTerminar(nombre)
+                  : t.tituloAlTerminarSinViaje(nombre)}
               </Text>
-              <Text style={{ color: COLOR.textoSuave }}>{t.cuerpoAlTerminar}</Text>
+              <Text style={{ color: COLOR.textoSuave }}>
+                {app === 'cliente'
+                  ? t.cuerpoAlTerminarCliente
+                  : app === 'restaurante'
+                    ? t.cuerpoAlTerminarComercio
+                    : t.cuerpoAlTerminar}
+              </Text>
             </View>
           </View>
         </View>
@@ -273,4 +281,27 @@ export function AvisoVersion({
       </View>
     </SafeAreaView>
   );
+}
+
+/**
+ * C-VERSION-SOLA (22 dic 2026, Richard: «eso es para las 3 aplicaciones»): Divoox y Merchant también
+ * esperan el trabajo en curso antes de la pantalla que no se cierra, como Driver. Cliente: un viaje,
+ * un pedido o un viaje programado próximo. Comercio: un pedido por atender. `actualizarDentro` lo
+ * pasa la app (el flujo inmediato de Google Play vive en su módulo nativo).
+ */
+export function AvisoVersionQueEspera({
+  app,
+  actualizarDentro,
+}: {
+  app: 'cliente' | 'restaurante';
+  actualizarDentro?: () => Promise<boolean>;
+}) {
+  const { api, usuario } = useSesion();
+  const enCurso = useCallback(async () => {
+    if (!usuario) return false;
+    const r =
+      app === 'cliente' ? await api.trabajoEnCursoCliente() : await api.trabajoEnCursoComercio();
+    return r.enCurso;
+  }, [api, usuario, app]);
+  return <AvisoVersion app={app} enCurso={enCurso} actualizarDentro={actualizarDentro} />;
 }

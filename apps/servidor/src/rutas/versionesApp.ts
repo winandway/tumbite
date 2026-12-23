@@ -102,6 +102,19 @@ versionesApp.get('/conductor/trabajo-en-curso', async (c) => {
   return c.json({ enCurso: await trabajoEnCurso(base(c), u.id) });
 });
 
+/**
+ * C-VERSION-SOLA (22 dic 2026): lo mismo para Divoox y Merchant. Con un viaje, pedido o viaje
+ * programado próximo (cliente) o un pedido por atender (comercio), la pantalla que no se cierra espera.
+ */
+versionesApp.get('/cliente/trabajo-en-curso', async (c) => {
+  const u = exigir(c);
+  return c.json({ enCurso: await trabajoEnCursoDe(base(c), 'cliente', u.id) });
+});
+versionesApp.get('/comercio/trabajo-en-curso', async (c) => {
+  const u = exigir(c);
+  return c.json({ enCurso: await trabajoEnCursoDe(base(c), 'restaurante', u.id) });
+});
+
 versionesApp.get('/admin/versiones-app', async (c) => {
   exigir(c, 'admin');
   const { results } = await base(c)
@@ -161,27 +174,116 @@ versionesApp.put('/admin/versiones-app', async (c) => {
  * diciembre: con Driver 0.1.155 ya en la tienda, el servidor seguía diciendo 0.1.125 y nadie veía el
  * aviso ni la pantalla de actualizar.
  * Ahora el reloj las sube solo: una versión que ya usan en Android al menos
- * `USUARIOS_PARA_VERSION_EN_TIENDA` personas distintas en los últimos dos días está en Google Play
- * (las compilaciones de prueba hablan con el sitio de pruebas, no con esta base). Si es más nueva
- * que la «última», pasa a ser la «última». En Driver también la «mínima» (la última es la frontera):
- * la pantalla que no se cierra espera a que termine el viaje en curso (C-ACTUALIZAR-OBLIGATORIO).
- * En Divoox y Merchant la mínima no se toca sola: esa pantalla no sabe esperar un pedido en curso.
- * Nunca baja una versión. Lo que pone el equipo a mano sigue valiendo.
+ * `USUARIOS_PARA_VERSION_EN_TIENDA` personas distintas en los últimos dos días está en Google Play.
+ * Si es más nueva que la «última», pasa a ser la «última», y la «mínima» la sigue en las tres apps
+ * (22 dic 2026, Richard: «eso es para las 3 aplicaciones… Después de 3 descargas debe de forzar a
+ * todo el mundo»). Nunca baja una versión. Lo que pone el equipo a mano sigue valiendo.
  * Tres personas (Richard, 21 dic 2026: «tan pronto esté la aplicación disponible, ya la comiencen a
  * descargar»). Menos de tres no: uno o dos pueden ser nuestros celulares de prueba.
  */
 export const USUARIOS_PARA_VERSION_EN_TIENDA = 3;
-export const MINIMA_SIGUE_A_LA_ULTIMA: ReadonlySet<AppConVersion> = new Set(['repartidor']);
+export const MINIMA_SIGUE_A_LA_ULTIMA: ReadonlySet<AppConVersion> = new Set([
+  'repartidor',
+  'cliente',
+  'restaurante',
+]);
+
+/**
+ * C-VERSION-SOLA (22 dic 2026): solo cuenta quien ACTUALIZÓ una instalación que ya tenía (su
+ * teléfono estaba registrado desde al menos un día antes de usar esta versión). Eso pasa solo desde
+ * Google Play. Una instalación nueva no cuenta: los revisores de Google y su informe previo instalan
+ * de cero, y con Divoox 0.1.106 en revisión ya eran dos «personas» (la cuenta de revisión que les
+ * damos y una cuenta nueva) sin que la versión estuviera en la tienda. Tampoco cuentan nuestras
+ * cuentas (correo de windoce.com o divoox.com: la de revisión, las de soporte).
+ */
+const QUIEN_ACTUALIZO_DESDE_LA_TIENDA = `d.creado_en <= datetime(d.visto_en, '-1 day')
+  AND NOT EXISTS (SELECT 1 FROM usuarios u WHERE u.id = d.usuario_id
+    AND (lower(COALESCE(u.correo, '')) LIKE '%@windoce.com' OR lower(COALESCE(u.correo, '')) LIKE '%@divoox.com'))`;
+
+/**
+ * C-VERSION-SOLA (22 dic 2026): las Divoox y Merchant que ya están instaladas no saben esperar un
+ * viaje o pedido en curso: con la mínima por encima, bloquean en seco. La ruta pública de la versión
+ * llega sin sesión (y con caché público), así que el servidor no puede eximir a una persona. Por eso,
+ * en esas dos apps, la mínima sube solo en una pasada del reloj en la que NADIE con esa app atrasada
+ * en Android tiene trabajo en curso; si alguien lo tiene, se espera a la pasada siguiente (media hora).
+ * Driver no espera: su app y el servidor ya dejan terminar lo que lleva (C-ACTUALIZAR-OBLIGATORIO).
+ */
+export const MINIMA_EN_MOMENTO_SEGURO: ReadonlySet<AppConVersion> = new Set([
+  'cliente',
+  'restaurante',
+]);
+
+/** Lo abierto de hace más de esto no cuenta: un pedido o viaje abandonado no frena para siempre. */
+const HORAS_TRABAJO_ABIERTO = 12;
+/** Un viaje programado que sale dentro de esto cuenta como trabajo en curso. */
+export const HORAS_VIAJE_PROGRAMADO_PROXIMO = 2;
+
+/**
+ * Las personas con trabajo en curso en esta app (SQL que devuelve `usuario_id`; `?1` = una persona,
+ * o NULL para todas). Cliente: un viaje o envío abierto, un pedido de comida sin entregar o un viaje
+ * programado que sale pronto. Comercio: un pedido de su negocio que todavía tiene que atender.
+ */
+function sqlConTrabajoEnCurso(app: 'cliente' | 'restaurante'): string {
+  const reciente = `datetime('now', '-${HORAS_TRABAJO_ABIERTO} hours')`;
+  if (app === 'cliente')
+    return `SELECT cliente_id AS usuario_id FROM operaciones
+              WHERE estado_general IN ('pago_pendiente','buscando','asignada','en_curso')
+                AND actualizado_en >= ${reciente} AND (?1 IS NULL OR cliente_id = ?1)
+            UNION SELECT cliente_id FROM pedidos
+              WHERE estado IN ('pago_pendiente','pagado','aceptado','listo','en_camino')
+                AND creado_en >= ${reciente} AND (?1 IS NULL OR cliente_id = ?1)
+            UNION SELECT cliente_id FROM viajes_programados
+              WHERE estado = 'programado'
+                AND programado_para <= datetime('now', '+${HORAS_VIAJE_PROGRAMADO_PROXIMO} hours')
+                AND (?1 IS NULL OR cliente_id = ?1)`;
+  return `SELECT r.dueno_id AS usuario_id FROM pedidos p JOIN restaurantes r ON r.id = p.restaurante_id
+            WHERE p.estado IN ('pagado','aceptado','listo')
+              AND p.creado_en >= ${reciente} AND (?1 IS NULL OR r.dueno_id = ?1)`;
+}
+
+/** ¿Esta persona tiene trabajo en curso en Divoox (cliente) o en Merchant (comercio)? */
+export async function trabajoEnCursoDe(
+  db: D1Database,
+  app: 'cliente' | 'restaurante',
+  usuarioId: string,
+): Promise<boolean> {
+  const f = await db
+    .prepare(`SELECT EXISTS (${sqlConTrabajoEnCurso(app)}) AS ocupado`)
+    .bind(usuarioId)
+    .first<{ ocupado: number }>();
+  return Number(f?.ocupado ?? 0) === 1;
+}
+
+/**
+ * ¿Se puede subir ya la mínima de esta app a `version`? Sí, si ninguna persona con trabajo en curso
+ * tiene un teléfono Android con esa app por debajo de `version`.
+ */
+export async function momentoSeguroParaMinima(
+  db: D1Database,
+  app: 'cliente' | 'restaurante',
+  version: string,
+): Promise<boolean> {
+  const { results } = await db
+    .prepare(
+      `SELECT version FROM dispositivos
+        WHERE app = ?2 AND activo = 1 AND plataforma = 'android' AND version IS NOT NULL
+          AND usuario_id IN (${sqlConTrabajoEnCurso(app)})`,
+    )
+    .bind(null, app)
+    .all<{ version: string }>();
+  return !results.some((r) => versionMenor(r.version, version));
+}
 
 export async function subirVersionPorUso(db: D1Database) {
   const subidas: { app: AppConVersion; ultima: string; minima: string | null }[] = [];
   for (const app of APPS_CON_VERSION) {
     const { results } = await db
       .prepare(
-        `SELECT version, COUNT(DISTINCT usuario_id) AS personas FROM dispositivos
-         WHERE app = ? AND plataforma = 'android' AND version IS NOT NULL
-           AND visto_en >= datetime('now', '-2 days')
-         GROUP BY version`,
+        `SELECT d.version, COUNT(DISTINCT d.usuario_id) AS personas FROM dispositivos d
+         WHERE d.app = ? AND d.plataforma = 'android' AND d.version IS NOT NULL
+           AND d.visto_en >= datetime('now', '-2 days')
+           AND ${QUIEN_ACTUALIZO_DESDE_LA_TIENDA}
+         GROUP BY d.version`,
       )
       .bind(app)
       .all<{ version: string; personas: number }>();
@@ -194,10 +296,18 @@ export async function subirVersionPorUso(db: D1Database) {
       .prepare('SELECT ultima, minima FROM versiones_app WHERE app = ?')
       .bind(app)
       .first<{ ultima: string | null; minima: string | null }>();
-    if (f?.ultima && !versionMenor(f.ultima, enTienda)) continue;
-    const minima = MINIMA_SIGUE_A_LA_ULTIMA.has(app)
-      ? versionMayor(f?.minima ?? null, enTienda)
-      : (f?.minima ?? null);
+    // Una «última» puesta a mano más nueva manda: no se toca nada.
+    if (f?.ultima && versionMenor(enTienda, f.ultima)) continue;
+    const minimaAntes = f?.minima ?? null;
+    let minima = minimaAntes;
+    if (
+      MINIMA_SIGUE_A_LA_ULTIMA.has(app) &&
+      (!minimaAntes || versionMenor(minimaAntes, enTienda)) &&
+      (!MINIMA_EN_MOMENTO_SEGURO.has(app) ||
+        (await momentoSeguroParaMinima(db, app as 'cliente' | 'restaurante', enTienda)))
+    )
+      minima = enTienda;
+    if (f?.ultima === enTienda && minima === minimaAntes) continue;
     await db
       .prepare(
         `INSERT INTO versiones_app (app, ultima, minima, actualizado_por) VALUES (?, ?, ?, NULL)

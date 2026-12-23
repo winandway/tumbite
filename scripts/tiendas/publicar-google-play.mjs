@@ -23,6 +23,16 @@ if (!paquete || !aab || !nombre) {
   );
   process.exit(1);
 }
+// C-VERSION-SOLA (22 dic 2026): en las tres apps, la versión que usan tres personas pasa a ser la
+// MÍNIMA para todos. Con un lanzamiento escalonado, Google Play todavía no se la ofrece al resto y
+// quedarían frente a una pantalla de actualizar sin nada que instalar. Por eso las tres van siempre
+// al 100 %: FRACCION ya no se acepta.
+if (process.env.FRACCION) {
+  console.error(
+    'FRACCION ya no se usa: la versión pasa a ser la mínima para todos y tiene que salir al 100 % (C-VERSION-SOLA).',
+  );
+  process.exit(2);
+}
 // C-PLAY-NO-CANCELAR (30 oct 2026): cada versión nueva CANCELA el envío que Google está revisando y
 // la fila vuelve a empezar (las apps Divoox y Driver tenían 9 envíos cancelados así). Mientras una app
 // espera su primera aprobación no se sube nada: el candado es ~/.config/tumbite/play-en-revision/<paquete>.
@@ -43,11 +53,6 @@ const notas = [
 ]
   .filter(([, texto]) => texto)
   .map(([language, text]) => ({ language, text }));
-const fraccion = process.env.FRACCION ? Number(process.env.FRACCION) : undefined;
-if (fraccion !== undefined && !(fraccion > 0 && fraccion < 1)) {
-  console.error('FRACCION tiene que ser mayor que 0 y menor que 1 (por ejemplo 0.2).');
-  process.exit(2);
-}
 const { pedir, editar } = await googlePlay(paquete);
 await editar(async (id) => {
   // YA_SUBIDA=<compilación>: el mismo archivo ya está en Play (por ejemplo en prueba interna) y solo
@@ -116,10 +121,8 @@ await editar(async (id) => {
       releases: [
         {
           name: nombre,
-          // FRACCION=0.2: despliegue escalonado (24 nov 2026); sin ella, al 100 %.
-          ...(fraccion
-            ? { status: 'inProgress', userFraction: fraccion }
-            : { status: 'completed' }),
+          // Siempre al 100 % (C-VERSION-SOLA): la versión pasa a ser la mínima para todos.
+          status: 'completed',
           versionCodes: [String(subido.versionCode)],
           // Notas de la versión (aprobadas por el auditor), si se pasan: NOTAS_ES y NOTAS_EN.
           ...(notas.length ? { releaseNotes: notas } : {}),

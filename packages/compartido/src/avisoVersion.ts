@@ -120,6 +120,12 @@ export const TEXTOS_AVISO_VERSION = {
     tituloAlTerminar: (app: string) => `Actualiza ${app} al terminar`,
     cuerpoAlTerminar:
       'Termina lo que llevas en curso. Después tendrás que actualizar para recibir viajes y pedidos nuevos.',
+    // C-VERSION-SOLA (22 dic 2026): Divoox y Merchant también esperan lo que está en curso.
+    tituloAlTerminarSinViaje: (app: string) => `Actualiza ${app} al terminar`,
+    cuerpoAlTerminarCliente:
+      'Termina lo que llevas en curso. Después tendrás que actualizar para pedir de nuevo.',
+    cuerpoAlTerminarComercio:
+      'Atiende los pedidos que tienes abiertos. Después tendrás que actualizar para recibir pedidos nuevos.',
     tituloPlay: 'Pásate a la app de Google Play',
     cuerpoPlay:
       'Esta app se instaló sin la tienda y no recibe las actualizaciones. Desinstálala y bájala de Google Play: ahí se actualiza sola. Tu cuenta y tu saldo se quedan igual.',
@@ -137,6 +143,11 @@ export const TEXTOS_AVISO_VERSION = {
     tituloAlTerminar: (app: string) => `Update ${app} after this trip`,
     cuerpoAlTerminar:
       'Finish what you have in progress. Then you’ll need to update to get new trips and orders.',
+    tituloAlTerminarSinViaje: (app: string) => `Update ${app} when you’re done`,
+    cuerpoAlTerminarCliente:
+      'Finish what you have in progress. Then you’ll need to update to order again.',
+    cuerpoAlTerminarComercio:
+      'Handle the orders you have open. Then you’ll need to update to get new orders.',
     tituloPlay: 'Switch to the Google Play app',
     cuerpoPlay:
       'This app was installed outside the store and doesn’t get updates. Uninstall it and get it from Google Play, where it updates on its own. Your account and balance stay the same.',
