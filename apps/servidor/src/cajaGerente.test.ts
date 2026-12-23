@@ -104,7 +104,11 @@ describe('C-CAJA-GERENTE: solo vale lo que está en el sistema', () => {
       enviado: 10_000,
       pagadoValido: 2_000,
       enRevision: 1_000,
-      enMano: 8_000,
+      // C-CAJA-EN-MANO-UNA-CAJA: los dos retiros se pagaron en bolívares, desde su fondo en Bs.;
+      // no bajan los dólares que debe tener en la mano.
+      pagadoValidoUsd: 0,
+      pagadoValidoDesdeFondoBs: 2_000,
+      enMano: 10_000,
       enviosSinCaptura: 0,
     });
     expect(caja.envios[0]).toMatchObject({
@@ -132,20 +136,20 @@ describe('C-CAJA-GERENTE: solo vale lo que está en el sistema', () => {
 
     // El Gerente ve el dinero de Divoox que tiene en la mano.
     const suyo = (await m.como(a.cookie, 'GET', 'withdrawals')).datos;
-    expect(suyo.caja).toMatchObject({ enMano: 8_000, enRevision: 1 });
+    expect(suyo.caja).toMatchObject({ enMano: 10_000, enRevision: 1 });
 
     // El equipo mira la captura: sí era ese pago. Ahora cuenta.
     expect(
       (await m.admin('POST', `retiros-pago-movil/${mal.id}/revision`, { resultado: 'ok' })).estado,
     ).toBe(200);
     const despues = (await m.admin('GET', `agentes/${a.id}/caja`)).datos.totales;
-    expect(despues).toMatchObject({ pagadoValido: 3_000, enRevision: 0, enMano: 7_000 });
+    expect(despues).toMatchObject({ pagadoValido: 3_000, enRevision: 0, enMano: 10_000 });
     // «No coincide»: deja de contar como pagado.
     await m.admin('POST', `retiros-pago-movil/${bien.id}/revision`, { resultado: 'no_coincide' });
     expect((await m.admin('GET', `agentes/${a.id}/caja`)).datos.totales).toMatchObject({
       pagadoValido: 1_000,
       noCoincide: 2_000,
-      enMano: 9_000,
+      enMano: 10_000,
     });
 
     // Exportable.
@@ -155,7 +159,7 @@ describe('C-CAJA-GERENTE: solo vale lo que está en el sistema', () => {
     expect(csv.status).toBe(200);
     expect(csv.headers.get('content-type')).toMatch(/text\/csv/);
     const texto = await csv.text();
-    expect(texto).toContain('Debe tener en la mano (USD),90.00');
+    expect(texto).toContain('Debe tener en la mano (USD),100.00');
     expect(texto).toContain('Enviado por Divoox');
     expect(texto).toContain('000038905');
   });
