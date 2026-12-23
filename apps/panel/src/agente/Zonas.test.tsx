@@ -7,6 +7,7 @@ import userEvent from '@testing-library/user-event';
  * lee cada zona con SU cabecera, suma lo que se suma y muestra la caja una sola vez (es de la persona).
  */
 const llamadas: { ruta: string; zona: string | null | undefined }[] = [];
+let fondoBs: { disponible: number; cargado: number } | undefined;
 vi.mock('./zonaPanel', () => ({
   pedir: vi.fn(async (_m: string, ruta: string, _c: unknown, extra?: { zona?: string | null }) => {
     llamadas.push({ ruta, zona: extra?.zona });
@@ -20,7 +21,7 @@ vi.mock('./zonaPanel', () => ({
       };
     return {
       retiros: uno ? [{ estado: 'pendiente' }, { estado: 'pagado' }] : [{ estado: 'pendiente' }],
-      caja: { enMano: 2500 },
+      caja: { enMano: 2500, ...(fondoBs ? { fondoBs } : {}) },
     };
   }),
 }));
@@ -34,6 +35,7 @@ const ZONAS = [
 afterEach(() => {
   cleanup();
   llamadas.length = 0;
+  fondoBs = undefined;
 });
 
 describe('C-GERENTE-DOS-ZONAS · panel', () => {
@@ -69,5 +71,20 @@ describe('C-GERENTE-DOS-ZONAS · panel', () => {
       within(screen.getByTestId('agente-zona-Z2')).getByRole('button', { name: 'Abrir' }),
     );
     expect(abrir).toHaveBeenCalledWith('Z2');
+  });
+
+  it('C-CAJA-EN-MANO-UNA-CAJA: con fondo en bolívares, la caja dice ese fondo; sin él, los dólares', async () => {
+    const { container, unmount } = render(
+      <TodasLasZonas idioma="es" zonas={ZONAS} alAbrir={() => undefined} />,
+    );
+    await screen.findByTestId('agente-zonas-total');
+    expect(container.querySelector('.agente-en-mano strong')?.textContent).toMatch(/25[.,]00/);
+    unmount();
+    fondoBs = { disponible: 300_000, cargado: 1_000_000 };
+    const otro = render(<TodasLasZonas idioma="es" zonas={ZONAS} alAbrir={() => undefined} />);
+    await screen.findByTestId('agente-zonas-total');
+    const texto = otro.container.querySelector('.agente-en-mano strong')?.textContent ?? '';
+    expect(texto).toMatch(/Bs/);
+    expect(texto).toMatch(/3[.,]?000/);
   });
 });
