@@ -5,7 +5,7 @@ Tipo: normal
 Autor: Astra (codex/driver-traspaso-seguro-23dic)
 Ordenó: Gerencia
 Cita: «Propuesta: idempotency-key como en los pasos del viaje, releer al fallar, prueba en rojo en servidor y app. Rama aparte, después de C069; no frena este tren.»
-Commit: 0d3f2c609d1f3d7bdfd1e3a703507da7b3a22ce2
+Commit: 0d3f2c609d1f3d7bdfd1e3a703507da7b3a22ce2, 7cf46e2a946bbd6d46bd3d32fcf43e74a2f1718e
 
 ## Qué se cambia
 
@@ -30,4 +30,10 @@ Qué gana: si se pierde la respuesta al pasar ganancias a saldo, repetir la mism
 Qué puede romper: el traspaso de ganancias a saldo de los conductores en todos los países. Si se cambia el identificador fijo del ajuste, dos envíos a la vez descuentan dos veces y acreditan una. «Pasar todo» puede ser rechazado si parte de las ganancias tiene su cobro pendiente. Las apps sin clave siguen expuestas. El servidor se publica antes que la app.
 ¿Puede esperar a la 1.0?: No, porque el doble descuento está reproducido y convierte ganancias que el conductor puede retirar en saldo que ya no puede retirar. No hay un caso real identificado, así que no es una emergencia y va por el tren normal.
 
-Respuesta del puesto transmitida en C083. No constituye aprobación. La revisión del cambio posterior y la firma de Gerencia quedan pendientes.
+## Visto bueno y firma
+
+El tesorero devolvió 0d3f2c609d (C083) y dio el visto bueno a 7cf46e2a94 el 23 de diciembre: 181 pruebas en verde en una copia local, y la prueba de concurrencia vista en rojo al cambiar el identificador del ajuste.
+
+Gerencia leyó el cambio completo del servidor y de `traspasar.ts` y lo firma en este commit. La firma no autoriza a publicar: faltan la verificación completa en la nube y la app instalada. El servidor va antes que Driver.
+
+Queda anotado y no impide: el monto del aviso 409 y la casilla de la app dividen siempre entre cien. Hay que corregirlo antes de ofrecer este traspaso en monedas sin decimales (Colombia, Chile, Paraguay).
