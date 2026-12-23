@@ -423,6 +423,7 @@ commit regenera este índice solo (C-CANDADOS-UN-ARCHIVO).
 - [C-DISPONIBLE-MUNDO](docs/candados/C-DISPONIBLE-MUNDO.md) · C-DISPONIBLE-MUNDO: la app dice dónde funciona Divoox y nadie queda fuera del registro (10 nov 2026, pedido de Richard, punto B2) — todos los países
 - [C-DISPUTAS-PRUEBAS](docs/candados/C-DISPUTAS-PRUEBAS.md) · C-DISPUTAS-PRUEBAS (29 oct 2026) — todos los países
 - [C-DISTANCIA-POR-PAIS](docs/candados/C-DISTANCIA-POR-PAIS.md) · C-DISTANCIA-POR-PAIS (31 oct 2026) — EE. UU. y todos los países
+- [C-DISTANCIA-UN-FORMATO](docs/candados/C-DISTANCIA-UN-FORMATO.md) · C-DISTANCIA-UN-FORMATO · la distancia con el mismo separador en toda la pantalla del viaje (23 dic 2026, prueba en el emulador de Gerencia) — todos los países · Driver
 - [C-DIVOOX-ONE](docs/candados/C-DIVOOX-ONE.md) · C-DIVOOX-ONE · Pedir Moto o Carro hablando o escribiendo, sin ningún viaje sin el toque de la persona (13 dic 2026, Richard por Gerencia) — todos los países · servidor, app del cliente, panel y Docs
 - [C-DOCS-404](docs/candados/C-DOCS-404.md) · C-DOCS-404 con la dieta · La dirección de Docs que no existe da 404 de verdad y sale armada (12 dic 2026, unión del tren 15) — todos los países · servidor
 - [C-DOCS-AL-GRANO](docs/candados/C-DOCS-AL-GRANO.md) · C-DOCS-AL-GRANO y C-SEO-DESCRIPCION — la guía abre directo en su contenido y cada página lleva su propia descripción (18 nov 2026, Richard) — todos los países
