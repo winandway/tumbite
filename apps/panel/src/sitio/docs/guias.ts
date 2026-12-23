@@ -10724,12 +10724,12 @@ const en: SeccionDocs[] = [
           'The commission is a percentage of the trip price. For example, with a 10% commission, a 2.00-dollar trip takes off 0.20. Under Earnings → Wallet → Trip balance, you see how much you have and how many trips it covers.',
           'Without balance for the commission you don’t get trips. When you’re running low, the app tells you.',
           'Tap your balance on Home to open Trip balance, or go to Earnings → Wallet. Your trip balance covers fees and cannot be withdrawn.',
-          'Tap “Buy balance” to see the options for your area. Where mobile payments are supported, enter the amount, check the currency and recipient, and pay. Tap “I paid”, enter your reference, select your bank and attach the receipt. Check My top-ups before trying again. If payment details are missing, ask support where to buy in person.',
+          'In cities that use prepaid balances, tap “Buy balance” to see the options in your area. Check your top-up history before submitting another request. If you need to buy in person, contact your local team.',
           'When you sign up, Divoox may give you a starter gift: balance for your first trips. It arrives on its own, only once, when your account is ready to drive, and you see it in your balance with its expiration date. The gift is used first; if you don’t use it by that date, whatever is left of it is removed. Your own money is never touched.',
           'If your rider used a Divoox gift, they pay you less in person and Divoox pays you the difference in your earnings.',
           'The green card under Earnings → Wallet → My earnings shows what you can withdraw. You can transfer eligible earnings to your trip balance.',
           'Choose “Move to my balance for commissions”, enter the amount or select all, and review it before confirming. You cannot withdraw transferred funds.',
-          'To receive your money, tap “Withdraw”. In Venezuela, withdrawals start at $1. Your Zone Manager sends the payment within 24 to 72 hours.',
+          'If you see “Withdraw” under My earnings, tap it to review the payout options available in your area.',
         ],
         capturas: [
           {
