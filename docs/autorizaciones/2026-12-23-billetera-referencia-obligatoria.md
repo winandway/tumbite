@@ -76,4 +76,7 @@ Se revierte el commit 1b1276a2a5 y se publica por el tren. Tarda minutos. No hay
 
 ## Respuesta del dueño
 
-Contesta: (la llena revisor-calidad)
+Contesta: revisor-calidad
+Qué gana: en Venezuela ningún retiro queda marcado pagado sin un número que se pueda cruzar contra el banco, y ya no se puede saltar la comprobación de repetida dejando la referencia en blanco o en puros ceros.
+Qué puede romper: un Gerente cuyo comprobante traiga menos de cuatro dígitos no puede marcar el pago hasta que el equipo lo resuelva, y la regla exige que haya un número, no que sea el verdadero, así que la captura se sigue revisando.
+¿Puede esperar a la 1.0?: No, porque es dinero de los conductores: un pago sin referencia se salta la comprobación que evita que una sola transferencia pague dos retiros.
