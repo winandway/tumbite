@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { motivoEnFrase } from './motivoEnFrase';
+import { textoPedido } from './rutas/activacion';
 
 /**
  * C-MOTIVO-SIN-DOBLE-PUNTO (23 dic 2026) — todos los países. El aviso de una recarga rechazada salía
@@ -18,5 +19,19 @@ describe('C-MOTIVO-SIN-DOBLE-PUNTO: el motivo dentro de una frase lleva un solo 
     expect(motivoEnFrase('¡El monto no cuadra!')).toBe('¡El monto no cuadra!');
     expect(motivoEnFrase('Llegó otro monto…')).toBe('Llegó otro monto…');
     expect(motivoEnFrase('Llegó otro monto...')).toBe('Llegó otro monto...');
+  });
+
+  it('el aviso de «envía de nuevo» tampoco suma un punto al motivo, en los dos idiomas', () => {
+    const r = textoPedido(
+      { es: 'tu licencia', en: 'your license' },
+      'La foto salió borrosa.',
+      3,
+      false,
+    );
+    expect(r.es.cuerpo).toContain('Motivo: La foto salió borrosa. Tienes 3 días');
+    expect(r.en.cuerpo).toContain('Reason: La foto salió borrosa. You have 3 days');
+    const q = textoPedido({ es: 'tu licencia', en: 'your license' }, '¿Es la vigente?', 3, true);
+    for (const c of [r.es.cuerpo, r.en.cuerpo, q.es.cuerpo, q.en.cuerpo])
+      expect(c).not.toMatch(/\.\.|\?\./);
   });
 });
