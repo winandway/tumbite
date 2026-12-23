@@ -58,6 +58,8 @@ export type Contexto = {
   chino?: boolean;
   /** C-CAMILA-FLEX: conversación de Divoox Flex; `empresa` si se sabe cuál es. */
   flex?: { empresa: string | null } | null;
+  /** C-CAMILA-IA-SIN-PREGUNTAR: tiene un «no» guardado; al modelo va solo lo que escribe ahora. */
+  soloEsto?: boolean;
 };
 
 export type ResultadoHerramienta = { ok: boolean; texto: string; datos?: Record<string, unknown> };

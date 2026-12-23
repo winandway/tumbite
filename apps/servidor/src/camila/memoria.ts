@@ -317,8 +317,16 @@ export type MensajeHilo = {
 };
 
 /**
+ * ¿Tiene un «no» guardado (el del chat de la web o de la app, o el del aviso de Driver)? Por WhatsApp,
+ * por correo y en la web del navegador se le contesta, pero al proveedor le va solo lo que escribe ahora.
+ */
+export const dijoQueNo = (p: Persona) =>
+  Number(p.permiso_ia ?? -1) === 0 || Number(p.permiso_app ?? -1) === 0;
+
+/**
  * C-CAMILA-IA-SIN-PREGUNTAR (23 dic 2026): de qué canales puede salir al proveedor de IA lo que está en
- * el hilo de esta persona. WhatsApp, correo y mensajes de texto, siempre (también con un «no» guardado);
+ * el hilo de esta persona. WhatsApp, correo y mensajes de texto, siempre (con un «no» guardado no se usa: ver
+ * `dijoQueNo`);
  * la web y las apps, solo con el permiso que vale en cada una. El hilo es uno solo: sin esto, contestar por WhatsApp mandaría al
  * proveedor lo que la persona escribió dentro de la app sin dar su permiso.
  */
@@ -338,13 +346,6 @@ export const CITA_OTRO_CANAL = 'cita_otro_canal';
 /** También el formulario: «Quedó guardado: …» puede repetir lo que llenó en la app y terminó por WhatsApp. */
 const REPITEN_OTRO_CANAL = `'${CITA_OTRO_CANAL}', 'formulario', 'ficha_lista', 'documentos_listos'`;
 
-/**
- * C-CAMILA-IA-SIN-PREGUNTAR: desde cuándo (hora universal) la web del navegador contesta a todos. A quien
- * dijo que no, o nunca aceptó, se le prometió que lo escrito en ese chat no salía al proveedor: lo anterior
- * a esta hora no entra al historial. Va DESPUÉS de la publicación: si se publica más tarde, se corre.
- */
-export const WEB_A_TODOS_DESDE = '2026-12-25 00:00:00';
-
 export async function ultimosMensajes(
   db: D1Database,
   personaId: string,
@@ -355,7 +356,7 @@ export async function ultimosMensajes(
   const { results } = await db
     .prepare(
       `SELECT id, canal, autor, texto, creado_en FROM camila_mensajes
-        WHERE persona_id = ? ${canales ? `AND (canal IN (SELECT value FROM json_each(?)) OR (canal = 'web' AND creado_en >= '${WEB_A_TODOS_DESDE}'))` : ''}
+        WHERE persona_id = ? ${canales ? 'AND canal IN (SELECT value FROM json_each(?))' : ''}
           ${sinCitas ? `AND COALESCE(herramienta, '') NOT IN (${REPITEN_OTRO_CANAL})` : ''}
         ORDER BY creado_en DESC, rowid DESC LIMIT ?`,
     )
