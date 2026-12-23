@@ -23,7 +23,8 @@ export function temporal(ahora) {
     const u=new URL(req.url);
     if (u.pathname!=='/f13/alta500') return app.fetch(req,env,ctx);
     const cerrado=()=>new Response(null,{status:403});
-    if(req.method!=='POST'||req.body||u.search||Date.now()>${ahora+150000})return cerrado();
+    if(req.method!=='POST'||req.headers.get('transfer-encoding')||Number(req.headers.get('content-length')??0)!==0||u.search||Date.now()>${ahora+150000})return cerrado();
+    if(req.body && !(await req.body.getReader().read()).done)return cerrado();
     u.pathname='/f13/comprobar';
     const control=await app.fetch(new Request(u,{headers:req.headers}),env,ctx);
     if(control.status!==200)return cerrado();
