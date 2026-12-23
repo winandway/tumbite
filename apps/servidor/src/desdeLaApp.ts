@@ -6,8 +6,16 @@
  */
 type Peticion = { header(nombre: string): string | undefined };
 
-export const desdeLaApp = (req: Peticion) => Boolean((req.header('x-tumbite-app') ?? '').trim());
+const agente = (req: Peticion) => req.header('user-agent') ?? '';
 
 /** Una página de divoox.com abierta por dentro de una app (la app pone «DivooxApp» en su agente). */
-export const paginaDentroDeLaApp = (req: Peticion) =>
-  (req.header('user-agent') ?? '').includes('DivooxApp');
+export const paginaDentroDeLaApp = (req: Peticion) => agente(req).includes('DivooxApp');
+
+/**
+ * La app, o una página de divoox.com abierta dentro de la app de iPhone o iPad: Apple pide ahí el mismo
+ * permiso explícito. En Android el chat de esa página es el de la web, con su línea. Un iPad puede
+ * presentarse como «Macintosh», así que cuenta todo lo que no diga Android.
+ */
+export const desdeLaApp = (req: Peticion) =>
+  Boolean((req.header('x-tumbite-app') ?? '').trim()) ||
+  (paginaDentroDeLaApp(req) && !/android/i.test(agente(req)));

@@ -269,7 +269,8 @@ camila.post('/camila/mensaje', async (c) => {
   if (d.adjunto && !adjunto)
     throw new ErrorDatos('Esa captura ya no está disponible. Adjúntala otra vez.', 'adjunto', 409);
   if (!d.texto && !adjunto) throw new ErrorDatos('Escribe tu mensaje.', undefined, 400);
-  // C-CAMILA-IA-SIN-PREGUNTAR: si la petición salió de una app instalada, el canal es la app, diga lo que
+  // C-CAMILA-IA-SIN-PREGUNTAR: si la petición salió de una app instalada
+  // (o de una página abierta dentro de la de iPhone), el canal es la app, diga lo que
   // diga el mensaje: dentro de las apps solo vale el permiso dado en la app o el aviso de Driver.
   const canal = desdeLaApp(c.req) ? 'app' : d.canal;
   // C-CHAT-WEB-SIN-MURO (23 nov 2026): en el chat de la web no hay muro; la línea debajo de

@@ -395,6 +395,27 @@ describe('C-CAMILA-IA-SIN-PREGUNTAR: lo de dentro de las apps no se mezcla', () 
     expect(e.llamadas).toHaveLength(0);
   });
 
+  it('el chat de una página abierta dentro del iPhone pide el permiso de la app; en Android vale la línea', async () => {
+    const e = await escenario();
+    const u = await e.cuenta('cliente', 'Paula Persona');
+    const desde = (agente: string, texto: string) =>
+      e.m.crudo('/datos/camila/mensaje', {
+        method: 'POST',
+        headers: {
+          'content-type': 'application/json',
+          authorization: `Bearer ${u.token}`,
+          'user-agent': agente,
+        },
+        body: JSON.stringify({ texto, canal: 'web', avisoIa: `${VERSION_LINEA_IA}/web` }),
+      });
+    for (const equipo of ['iPhone; CPU iPhone OS 18_0', 'Macintosh; Intel Mac OS X 10_15_7'])
+      expect((await desde(`Mozilla/5.0 (${equipo}) DivooxApp`, PREGUNTA)).status).toBe(200);
+    expect(e.llamadas).toHaveLength(0);
+    expect(await e.guardado(u.id)).toEqual({ permiso: null, version: null });
+    await desde('Mozilla/5.0 (Linux; Android 15) DivooxApp', '¿Y con dos perros?');
+    expect(e.llamadas.length).toBeGreaterThan(0);
+  });
+
   it('el permiso dado en la app y el aviso de Driver siguen abriendo el chat de Driver', async () => {
     const e = await escenario();
     const u = await e.cuenta('repartidor', 'Marina Ejemplo');
