@@ -1,9 +1,18 @@
 {
-  "actualizado": "2026-12-23T19:47:03Z",
+  "actualizado": "2026-12-23T21:09:53Z",
   "version": "fe71f3f",
   "ahora": "Las dos últimas partes de Driver, la billetera y el viaje sin internet, están en revisión para salir juntas.",
   "proximo": "Unir Driver con el retiro de la invitación a ser Gerente de Zona, probarlo en un teléfono y enviar una sola actualización.",
   "esperando": [
+    {
+      "prioridad": "alta",
+      "titulo": "Autorizar el aviso de privacidad de Camila por WhatsApp",
+      "para": "Todos los países",
+      "destraba": "Con ese aviso en su primera respuesta, Camila puede contestar por WhatsApp con la misma calidad que en la app. Quien ya dijo que no, se respeta.",
+      "hecho": false,
+      "numero": 54,
+      "id": "camila-aviso-whatsapp"
+    },
     {
       "prioridad": "alta",
       "titulo": "Transferir el fondo en bolívares al Gerente de Valencia",
@@ -627,6 +636,11 @@
     }
   ],
   "bitacora": [
+    {
+      "fecha": "2026-12-23",
+      "titulo": "Repaso completo de Camila y de la verificación de documentos",
+      "texto": "Se midió cómo contesta Camila y cómo se aprueban los documentos. Quedó una lista de siete mejoras en orden: primero WhatsApp, luego las fotos, los casos y la comparación de la cara."
+    },
     {
       "fecha": "2026-12-23",
       "titulo": "Pago móvil más ordenado: en vivo",
@@ -1992,5 +2006,5 @@
       ]
     }
   ],
-  "siguienteProgreso": 54
+  "siguienteProgreso": 55
 }
