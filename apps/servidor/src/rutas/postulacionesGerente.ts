@@ -21,7 +21,7 @@ import { pasaTurnstile } from '../turnstile';
 import { rutaSuperadmin } from '../superadmin';
 import { ErrorDatos, leerCuerpo } from '../validar';
 import { sitioPublico } from './programaReferidos';
-import { demandaPorZona, esquemaCandidato, guardarCandidato } from '../candidatoGerente';
+import { MENSAJE_POSTULACION_EN_LA_PAGINA, demandaPorZona } from '../candidatoGerente';
 import {
   camposPerfil,
   columnasPerfil,
@@ -401,32 +401,16 @@ postulacionesGerente.post(
   },
 );
 
-// ───────────── Con sesión: el formulario corto después de registrarse ─────────────
+// ───────────── Con sesión: ya no se postula nadie ─────────────
 
 /**
- * C-CANDIDATO-GERENTE: quien se registró en una ciudad sin servicio o sin Gerente de Zona y tocó «Puedes
- * ser el Gerente de Zona». Con su sesión (sin escudo de robots: ya es una cuenta), con tope por persona.
+ * C-GERENTE-SOLO-EN-LA-PAGINA: el formulario corto de las apps ya no se recibe. Quien lo tenga abierto en
+ * una versión instalada lee dónde se hace; no se guarda nada ni sale ningún correo.
  */
-postulacionesGerente.post(
-  '/cuentas/candidato-gerente',
-  limiteIntentosPersistente(5, 3_600_000),
-  async (c) => {
-    const u = exigir(c);
-    const crudo = (await c.req.raw
-      .clone()
-      .json()
-      .catch(() => ({}))) as { idioma?: unknown };
-    const idioma: Idioma = crudo.idioma === 'en' ? 'en' : 'es';
-    const d = await leerCuerpo(c, esquemaCandidato(idioma));
-    const db = base(c);
-    const cuenta = await db
-      .prepare('SELECT es_prueba FROM usuarios WHERE id = ?')
-      .bind(u.id)
-      .first<{ es_prueba: number | null }>();
-    const id = await guardarCandidato(c.env, db, d, u.id, sitioPublico(c), cuenta?.es_prueba === 1);
-    return c.json({ ok: true, id }, 201);
-  },
-);
+postulacionesGerente.post('/cuentas/candidato-gerente', (c) => {
+  exigir(c);
+  throw new ErrorDatos(MENSAJE_POSTULACION_EN_LA_PAGINA, undefined, 410);
+});
 
 // ───────────── Superadmin: revisar ─────────────
 

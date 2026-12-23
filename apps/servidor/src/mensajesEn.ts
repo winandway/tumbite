@@ -551,6 +551,11 @@ export const MENSAJES_EN = new Map<string, string>([
     'Tu cuenta quedó creada. En tu ciudad todavía no hay viajes; te avisamos apenas abramos. Mientras tanto, ya puedes subir tus papeles.',
     'Your account is set up. There are no trips in your city yet; we’ll let you know as soon as we open. In the meantime, you can upload your documents.',
   ],
+  // C-GERENTE-SOLO-EN-LA-PAGINA (23 dic 2026).
+  [
+    'Las postulaciones para Gerente de Zona se hacen en divoox.com/zone-managers.',
+    'Zone Manager applications are made at divoox.com/zone-managers.',
+  ],
   [
     'Elige tu país, tu estado y tu ciudad de la lista.',
     'Choose your country, state, and city from the list.',

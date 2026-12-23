@@ -1,5 +1,4 @@
 import {
-  type InvitacionGerente,
   type LugarCuenta,
   leerLugarCuenta,
   lugarEnSuEstado,
@@ -12,7 +11,6 @@ import { mensajeDeCamila } from './camila/cerebro';
 import { personaDeUsuario } from './camila/memoria';
 import { alSaberseLaCiudad, asignarCiudadElegida } from './ciudadConductor';
 import { zonaRealDe } from './cuentaPais';
-import { invitacionGerente } from './invitacionGerente';
 import type { Env } from './env';
 import { guardarError } from './errores';
 import { ZONA_REVISION_TIENDAS } from './panicoZona';
@@ -196,10 +194,10 @@ export type RespuestaLugar = {
    */
   falta: boolean;
   /**
-   * C-CANDIDATO-GERENTE (15 dic 2026): su ciudad no tiene servicio o no tiene Gerente de Zona. La app y
-   * la web le dan las gracias y la invitan a ser el Gerente de Zona (nunca «no hay servicio»).
+   * C-GERENTE-SOLO-EN-LA-PAGINA (23 dic 2026): siempre null. Las apps ya instaladas muestran su
+   * invitación solo si viene algo aquí; así desaparece sin esperar a la tienda.
    */
-  invitarGerente: InvitacionGerente | null;
+  invitarGerente: null;
 };
 
 /**
@@ -249,7 +247,7 @@ export async function respuestaLugar(
     enEspera,
     lugarEscrito: lugar ? lugarEscrito(lugar) : null,
     falta: Boolean(l) && !lugar && !conZona,
-    invitarGerente: await invitacionGerente(db, { enEspera, zona, lugar, usuarioId }),
+    invitarGerente: null,
   };
 }
 

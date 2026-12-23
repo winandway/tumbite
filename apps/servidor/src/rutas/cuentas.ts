@@ -130,7 +130,6 @@ import { unirLineaQueEspera } from '../lineas';
 import { asignarCiudadElegida } from '../ciudadConductor';
 import { leerLugarDeFuera } from '../lugarEspera';
 import { zonaDelRegistro } from '../zonaDelRegistro';
-import { invitacionGerente } from '../invitacionGerente';
 import { ciudadDelNegocio } from '../negocioCiudad';
 import {
   algunSmsEncendido,
@@ -768,22 +767,12 @@ cuentas.post('/registro', async (c) => {
     );
   }
   c.header('Set-Cookie', cookie(token));
-  // C-CANDIDATO-GERENTE: ciudad sin servicio o sin Gerente de Zona → gracias e invitación (nunca un
-  // «no hay servicio» seco). Nunca frena el registro.
-  const invitarGerente = await invitacionGerente(db, {
-    enEspera: Boolean(lugar) && !zonaCuenta,
-    zona: zonaCuenta
-      ? ((await db
-          .prepare('SELECT id, nombre FROM zonas WHERE id = ?')
-          .bind(zonaCuenta)
-          .first<{ id: string; nombre: string }>()) ?? null)
-      : null,
-    lugar: lugar ?? null,
-  }).catch((e: unknown) => {
-    console.warn('registro: invitación a Gerente de Zona', e);
-    return null;
-  });
-  return c.json({ token, usuario, correoEnviado: envio.ok, metaEventId, invitarGerente }, 201);
+  // C-GERENTE-SOLO-EN-LA-PAGINA: el registro nunca invita a ser Gerente de Zona. El campo queda en
+  // null para las apps ya instaladas.
+  return c.json(
+    { token, usuario, correoEnviado: envio.ok, metaEventId, invitarGerente: null },
+    201,
+  );
 });
 
 cuentas.post('/entrar', async (c) => {

@@ -1,15 +1,16 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { readFileSync, readdirSync } from 'node:fs';
+import { join } from 'node:path';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { PuertaCiudad } from './PuertaCiudad';
 
 /**
- * C-CANDIDATO-GERENTE (15 dic 2026) — todos los países. En la web, la cuenta cuya ciudad no tiene
- * servicio (o no tiene Gerente de Zona) ve las gracias y la invitación a ser el Gerente de Zona, con
- * el enlace al formulario. Nunca «no hay servicio» ni «no hay gerente». «Ahora no» no la repite.
- * Comprobado en ROJO: sin leer `invitarGerente`, la cuenta pasaba directo a su panel sin invitación.
+ * C-GERENTE-SOLO-EN-LA-PAGINA (23 dic 2026, orden de Richard por Gerencia) — todos los países. En la web
+ * con sesión nadie recibe la invitación a ser Gerente de Zona, aunque un servidor viejo la mande. Quien
+ * espera su ciudad lee un mensaje amable, sin tapar su pantalla. Vista en ROJO con la puerta de antes.
  */
-function servidor() {
+function servidor(cambios: object = {}) {
   vi.stubGlobal(
     'fetch',
     async () =>
@@ -21,69 +22,76 @@ function servidor() {
           lugarEscrito: 'Novi, Michigan',
           falta: false,
           invitarGerente: { motivo: 'sin_servicio', zona: 'Novi' },
+          ...cambios,
         }),
         { status: 200 },
       ),
   );
 }
+const abrir = (idioma: 'es' | 'en', negocio = false) =>
+  render(
+    <PuertaCiudad activa negocio={negocio} idioma={idioma}>
+      <p>My panel</p>
+    </PuertaCiudad>,
+  );
+const INVITA = /gerente|manager|no hay servicio|no service|not in|todavía no/i;
 
-describe('C-CANDIDATO-GERENTE · invitación a ser Gerente de Zona en la web', () => {
+describe('C-GERENTE-SOLO-EN-LA-PAGINA · la web con sesión', () => {
+  beforeEach(() => window.localStorage.clear());
   afterEach(() => vi.unstubAllGlobals());
 
-  it('da las gracias, invita y enlaza al formulario; «Ahora no» deja pasar y no vuelve', async () => {
-    window.localStorage.clear();
+  it('quien espera su ciudad lee el mensaje amable encima de su panel; «Entendido» no lo repite', async () => {
     servidor();
-    const { unmount } = render(
-      <PuertaCiudad activa negocio={false} idioma="en">
-        <p>My panel</p>
-      </PuertaCiudad>,
-    );
-    const tarjeta = await screen.findByTestId('invitacion-gerente');
-    expect(tarjeta.textContent).toContain('Thanks for signing up!');
-    expect(tarjeta.textContent).toContain('Novi');
-    expect(tarjeta.textContent ?? '').not.toMatch(/no service|no manager|coming soon|beta/i);
-    expect(screen.getByTestId('invitacion-gerente-abrir').getAttribute('href')).toBe(
-      '/zone-managers?zona=Novi',
-    );
-    await userEvent.click(screen.getByTestId('invitacion-gerente-ahora-no'));
-    expect(await screen.findByText('My panel')).toBeTruthy();
+    const { unmount } = abrir('en', true);
+    const aviso = await screen.findByTestId('espera-ciudad');
+    expect(aviso.textContent).toContain('You’re one of the first in Novi.');
+    expect(aviso.textContent).toContain('We’ll let you know as soon as we arrive.');
+    expect(aviso.textContent ?? '').not.toMatch(INVITA);
+    expect(aviso.querySelector('a')).toBeNull();
+    // C-INVITACION-SIN-EMPUJAR: el panel está a la vista, no detrás de una pantalla.
+    expect(screen.getByText('My panel')).toBeTruthy();
+    expect(screen.queryByTestId('invitacion-gerente')).toBeNull();
+    await userEvent.click(screen.getByTestId('espera-ciudad-entendido'));
+    expect(screen.queryByTestId('espera-ciudad')).toBeNull();
     unmount();
-    render(
-      <PuertaCiudad activa negocio={false} idioma="en">
-        <p>My panel</p>
-      </PuertaCiudad>,
-    );
+    abrir('en', true);
     expect(await screen.findByText('My panel')).toBeTruthy();
+    expect(screen.queryByTestId('espera-ciudad')).toBeNull();
+  });
+
+  it('en español también', async () => {
+    servidor();
+    abrir('es');
+    const aviso = await screen.findByTestId('espera-ciudad');
+    expect(aviso.textContent).toContain(
+      'Eres de los primeros en Novi. Te avisamos apenas lleguemos.',
+    );
+    expect(aviso.textContent ?? '').not.toMatch(INVITA);
+  });
+
+  it('con servicio y sin Gerente en su zona entra directo, sin ningún aviso', async () => {
+    servidor({
+      zona: { id: 'z', nombre: 'Novi' },
+      enEspera: false,
+      invitarGerente: { motivo: 'sin_gerente', zona: 'Novi' },
+    });
+    abrir('es');
+    expect(await screen.findByText('My panel')).toBeTruthy();
+    expect(screen.queryByRole('status')).toBeNull();
     expect(screen.queryByTestId('invitacion-gerente')).toBeNull();
   });
 
-  it('C-INVITACION-SIN-EMPUJAR: al volver a entrar, la invitación no tapa el panel de la persona', async () => {
-    // Rojo comprobado: con la invitación a pantalla completa, un restaurante no llegaba a «Mis
-    // repartidores» hasta tocar «Ahora no» (recorrido de las novedades del 10 nov).
-    window.localStorage.clear();
-    servidor();
-    render(
-      <PuertaCiudad activa negocio idioma="en">
-        <p>My panel</p>
-      </PuertaCiudad>,
-    );
-    expect(await screen.findByTestId('invitacion-gerente')).toBeTruthy();
-    expect(screen.getByText('My panel')).toBeTruthy();
-  });
-
-  it('en español enlaza a la página en español', async () => {
-    window.localStorage.clear();
-    servidor();
-    render(
-      <PuertaCiudad activa negocio={false} idioma="es">
-        <p>Mi panel</p>
-      </PuertaCiudad>,
-    );
-    expect((await screen.findByTestId('invitacion-gerente')).textContent).toContain(
-      '¡Gracias por registrarte!',
-    );
-    expect(screen.getByTestId('invitacion-gerente-abrir').getAttribute('href')).toBe(
-      '/es/zone-managers?zona=Novi',
-    );
+  it('ninguna pantalla con sesión enlaza a la página de Gerentes ni ofrece el cargo', () => {
+    const malos = (readdirSync(import.meta.dirname, { recursive: true }) as string[])
+      // `Super…` es el panel del equipo: ahí se revisan las postulaciones, nadie se postula.
+      .filter((f) => /\.tsx?$/.test(f) && !/\.test\.|(^|\/)Super[A-Z]/.test(f))
+      .filter((f) =>
+        /mensajeInvitacionGerente|PAGINAS\.zoneManagers|zone-managers\?zona|puedes ser el Gerente|sé (el )?Gerente de Zona|(be|become) (the|a) Zone Manager/i.test(
+          readFileSync(join(import.meta.dirname, f), 'utf8')
+            .replace(/\/\*[\s\S]*?\*\//g, '')
+            .replace(/^\s*\/\/.*$/gm, ''),
+        ),
+      );
+    expect(malos).toEqual([]);
   });
 });
