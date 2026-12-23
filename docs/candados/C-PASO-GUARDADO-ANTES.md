@@ -26,6 +26,7 @@
   - `apps/servidor/src/rutas/viajeSinSenal.test.ts -t C-PASO-GUARDADO-ANTES`: el mismo paso con la misma clave no se aplica dos veces; la espera corre desde que deslizó (la de la parada, vista en ROJO; las demás ya se cumplían).
   - `packages/compartido/src/api.test.ts -t C-PASO-GUARDADO-ANTES`: una red que ignora el corte.
 - **Qué NO tocar:**
+  - `conCorte` manda la petición en el mismo momento en que se le pide. Un instante después, lo que se guarda al cerrar una pantalla del panel no alcanzaba a salir (visto en rojo en la nube el 23 dic).
   - Un paso que el servidor contestó con error sale de la fila (ocupado, fallo suyo o sesión): si se queda, tranca a los siguientes.
   - Ninguna espera de parada cobrada sin una ubicación que la pruebe.
   - No volver a guardar solo cuando falla la red, ni poner el guardado detrás del envío.

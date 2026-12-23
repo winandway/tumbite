@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { ESTADO_CANCELADA, ErrorApi, crearApi } from './api';
 
 // C-FOTO-CARA-A-LA-VISTA (23 nov 2026): con mala señal la subida de la foto de la cara se quedaba
@@ -229,6 +229,14 @@ describe('C-PASO-GUARDADO-ANTES · el tope no depende de que la red obedezca al 
     const aMedias = async () => ({ ok: true, status: 200, headers: new Headers(), json: nunca });
     const api = crearApi({ ...lento, fetch: aMedias as never });
     await expect(api.pedir('POST', '/x', {})).rejects.toMatchObject({ estado: 0 });
+  });
+
+  it('la petición sale en el mismo momento: lo que se guarda al cerrar una pantalla alcanza a salir', () => {
+    // Rojo comprobado (23 dic): salía un instante después y el filtro del panel no se guardaba al salir.
+    const hacer = vi.fn(nunca);
+    const api = crearApi({ ...lento, fetch: hacer as never });
+    api.pedir('PUT', '/x', {}).catch(() => undefined);
+    expect(hacer).toHaveBeenCalledTimes(1);
   });
 
   it('cancelar a propósito suelta la espera aunque la red no conteste', async () => {

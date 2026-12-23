@@ -28,9 +28,19 @@ export function conCorte<T>(
       return;
     }
     cancelar?.addEventListener('abort', cancelada, { once: true });
-    Promise.resolve()
-      .then(() => hacer(corte?.signal))
-      .then(ok, mal)
-      .finally(limpiar);
+    const fin = (x: () => void) => {
+      limpiar();
+      x();
+    };
+    // La petición sale en este mismo momento, no un instante después: lo que se guarda al cerrar una
+    // pantalla o la página tiene que alcanzar a salir.
+    try {
+      hacer(corte?.signal).then(
+        (r) => fin(() => ok(r)),
+        (e: unknown) => fin(() => mal(e)),
+      );
+    } catch (e) {
+      fin(() => mal(e));
+    }
   });
 }

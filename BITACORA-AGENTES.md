@@ -1,3 +1,4 @@
+2026-12-23 · revisor de calidad · fase-driver-senal-23dic (T10, cámara y color del botón): APROBADO, sin verlo en teléfono · ok · 4aea4eefdb
 2026-12-23 · revisor de calidad · fase-driver-senal-23dic (C-PASO-GUARDADO-ANTES), tercera vuelta: APROBADO · ok · eb3376cf23
 2026-12-23 · revisor-calidad · camila, prueba del camino de fallo corregida y candado (ace97b1005 y 1e88c29243, todos los países), 5 de 5 en verde y salida 0 · ok, APROBADO y firmado · 1e88c29243
 2026-12-23 · revisor-calidad · camila, prueba del camino de fallo (ace97b1005, todos los países): DEVUELTO sin firma, apps/servidor/src/camila/dondeFunciona.test.ts deja 2 rechazos sin atender (la base falsa lanza en prepare) y vitest sale con 1 aunque las 5 pruebas pasan [para: desarrollador] · falló · ace97b1005
