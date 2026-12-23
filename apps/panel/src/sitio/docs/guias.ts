@@ -3159,7 +3159,7 @@ const es: SeccionDocs[] = [
         pasos: [
           'En «Beneficios» ves el día de hoy: pedidos entregados, ventas, regalos, comisión y, en verde, lo que te toca.',
           'La primera vez, toca «Conectar mi cuenta bancaria»: se abre ahí mismo, dentro de Divoox, el formulario seguro de Stripe: escribes tus datos una sola vez y Divoox nunca los ve.',
-          'Tu saldo disponible se acumula con cada pedido entregado y abajo ves cada venta con su número de pedido. Retira cuando quieras, desde un dólar.',
+          'Tu saldo disponible se acumula con cada pedido entregado y abajo ves cada venta con su número de pedido. El retiro mínimo por Stripe es de 10 USD.',
           'Tu comisión es del 10 % tus tres primeros meses desde que tu comercio queda aprobado, y del 13 % desde el cuarto mes. Esos 3 puntos se invierten en publicidad para traerte más clientes, prioridad en el posicionamiento dentro de la app (más arriba en las listas y en las búsquedas de Divoox) y un banner de tu negocio en la app. El cambio es automático, te avisamos antes y lo ves en tu panel y en cada pedido.',
           'En «Comparado con otras apps» ves, con tus ventas reales de los últimos 30 días, cuánto te queda con Divoox y cuánto te quedaría con DoorDash o Uber Eats.',
         ],
@@ -4635,9 +4635,9 @@ const es: SeccionDocs[] = [
         ],
         capturas: [
           {
-            src: '/docs/driver-banco-us-es.webp',
-            alt: 'Pestaña Ganancias de la app de repartidores con el total del periodo separado en pago base, bonos y propinas, y un pedido con su desglose abierto.',
-            pie: 'Cada pedido con su pago base, su bono y su propina.',
+            src: '/docs/driver-ganancias-planilla-es.webp',
+            alt: 'Informe de ganancias en Divoox Driver.',
+            pie: 'En Billetera, abre Informes de ganancias.',
           },
           {
             src: '/docs/driver-ganancias-planilla-es.webp',
@@ -4812,21 +4812,21 @@ const es: SeccionDocs[] = [
         ],
         capturas: [
           {
-            src: '/docs/driver-banco-us-es.webp',
-            alt: 'Billetera de la app de repartidores de Divoox con el saldo disponible, lo ganado, las propinas y lo retirado del mes, y cada entrega y propina con su pedido.',
-            pie: 'Tu billetera: cuánto tienes, cuánto ganaste en el mes y cada movimiento.',
+            src: '/docs/driver-ganancias-planilla-es.webp',
+            alt: 'Informe de ganancias en Divoox Driver.',
+            pie: 'En Billetera, abre Informes de ganancias.',
           },
           {
             src: '/docs/recorrido-repartidor-retiro-es.webp',
             alt: 'Billetera del repartidor después de retirar: «Retiro en camino a tu banco», el saldo en cero y el retiro en los movimientos.',
-            pie: 'Retiras todo con un toque y el dinero va camino a tu banco.',
+            pie: 'Revisa el total antes de confirmar el retiro a tu banco.',
           },
         ],
         preguntas: ['¿Cómo retiro mis ganancias?', '¿Me quedo con toda la propina?'],
         pasos: [
           'Toca «Billetera» en la barra de abajo, o toca «Ver mi billetera» en la pantalla de inicio.',
           'La primera vez, toca «Conectar mi cuenta bancaria» y completa tus datos en Stripe. Se hace una sola vez.',
-          'Retira cuando quieras, desde un dólar. El dinero llega a tu banco por Stripe.',
+          'En Estados Unidos, el retiro mínimo por Stripe es de 10 USD. Revisa el monto y confirma el retiro.',
           'Si un movimiento no cuadra, toca «Tengo un problema» y te contesta una persona.',
         ],
       },
@@ -10221,7 +10221,7 @@ const en: SeccionDocs[] = [
         pasos: [
           'In “Earnings” you see today: delivered orders, sales, gifts, commission, and, in green, your payout.',
           'The first time, tap “Connect my bank account”: Stripe’s secure form opens right there, inside Divoox: you enter your details once and Divoox never sees them.',
-          'Your available balance grows with every delivered order, and below you see each sale with its order number. Cash out anytime, from one dollar.',
+          'Your available balance grows with every delivered order, and below you see each sale with its order number. The minimum Stripe withdrawal is USD 10.',
           'Your commission is 10% for your first three months after your business is approved, and 13% from month four. Those 3 points are invested in advertising to bring you more customers, priority placement in the app (higher in Divoox lists and search results), and a banner for your business in the app. The change is automatic, we let you know ahead of time, and you see it in your dashboard and on every order.',
           'In “Compared with other apps” you see, with your real sales from the last 30 days, what you keep with Divoox and what you’d keep with DoorDash or Uber Eats.',
         ],
@@ -10740,8 +10740,8 @@ const en: SeccionDocs[] = [
           },
           {
             src: '/docs/driver-banco-us-en.webp',
-            alt: 'Wallet in the United States showing the button to connect a bank account.',
-            pie: 'In the U.S., connect your bank through Stripe Connect. Other areas may offer local payouts.',
+            alt: 'U.S. Wallet with the Connect my bank account button.',
+            pie: 'In the U.S., tap Connect my bank account and follow the steps in Stripe Connect.',
           },
           {
             src: '/docs/ganancias-a-saldo-inicio-en.webp',
@@ -10980,8 +10980,8 @@ const en: SeccionDocs[] = [
         capturas: [
           {
             src: '/docs/driver-banco-us-en.webp',
-            alt: 'Wallet in the United States showing the button to connect a bank account.',
-            pie: 'In the U.S., connect your bank through Stripe Connect. Other areas may offer local payouts.',
+            alt: 'U.S. Wallet with the Connect my bank account button.',
+            pie: 'In the U.S., tap Connect my bank account and follow the steps in Stripe Connect.',
           },
           {
             src: '/docs/retiro-pm-formulario-en.webp',
@@ -11847,21 +11847,21 @@ const en: SeccionDocs[] = [
         ],
         capturas: [
           {
-            src: '/docs/driver-banco-us-en.webp',
-            alt: 'Wallet in the Divoox driver app with the available balance, earnings, tips, and withdrawals for the month, and each delivery and tip with its order.',
-            pie: 'Your wallet: what you have, what you earned this month, and every transaction.',
+            src: '/docs/driver-ganancias-planilla-en.webp',
+            alt: 'Earnings report in Divoox Driver.',
+            pie: 'In Wallet, open Earnings reports.',
           },
           {
             src: '/docs/recorrido-repartidor-retiro-en.webp',
             alt: 'Driver wallet after cashing out: “Cash-out on its way to your bank,” the balance at zero, and the withdrawal in the activity.',
-            pie: 'Cash out everything with one tap and the money heads to your bank.',
+            pie: 'Review the total before confirming your bank withdrawal.',
           },
         ],
         preguntas: ['How do I cash out my earnings?', 'Do I keep the whole tip?'],
         pasos: [
           'Tap “Wallet” in the bottom bar, or tap “See my wallet” on the home screen.',
           'The first time, tap “Connect my bank account” and fill in your details in Stripe. You only do this once.',
-          'Cash out whenever you want, from one dollar. The money reaches your bank through Stripe.',
+          'The minimum U.S. bank withdrawal through Stripe is USD 10. Review the amount and confirm.',
           'If a movement doesn’t look right, tap “I have a problem” and a real person will answer.',
         ],
       },

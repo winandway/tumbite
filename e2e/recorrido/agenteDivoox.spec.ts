@@ -331,8 +331,13 @@ for (const idioma of ['es', 'en'] as const) {
     // C-GERENTE-VE-CON-PERMISO: con su ciudad, el conductor ya es del equipo de su Gerente y la app le
     // pregunta si comparte su ubicación; la hoja puede salir en cualquier momento: «Ahora no».
     await pr.addLocatorHandler(pr.getByTestId('permiso-ubicacion-ahora-no'), (b) => b.click());
+    const abrirBilletera = async () => {
+      await expect(pr.getByTestId('inicio-cuenta-cargada')).toBeAttached({ timeout: 30000 });
+      await pr.getByTestId('pestana-ganancias').click();
+      await expect(pr.getByTestId('cabecera-titulo')).toHaveText(C.ganTab);
+    };
     await pr.goto('/driver');
-    await pr.getByText(C.ganTab, { exact: true }).last().click();
+    await abrirBilletera();
     await expect(pr.getByTestId('cobrar-efectivo')).toBeVisible({ timeout: 30_000 });
     if (z.pais === 'US') {
       await expect(pr.getByTestId('bolsillo-viajes')).toHaveCount(0);
@@ -437,7 +442,7 @@ for (const idioma of ['es', 'en'] as const) {
         await ruta.fulfill({ response: r, json: d });
       });
       await pr.reload();
-      await pr.getByText(C.ganTab, { exact: true }).last().click();
+      await abrirBilletera();
       await expect(pr.getByTestId('cobrar-efectivo')).toBeVisible({ timeout: 30_000 });
       await expect(pr.getByTestId('cobro-vivo')).toBeVisible({ timeout: 30_000 });
       await pr.getByTestId('cobrar-efectivo').scrollIntoViewIfNeeded();
@@ -654,7 +659,7 @@ for (const idioma of ['es', 'en'] as const) {
     expect(tel).toBeTruthy();
     // El conductor ve su cobro en el historial de la tarjeta.
     await pr.reload();
-    await pr.getByText(C.ganTab, { exact: true }).last().click();
+    await abrirBilletera();
     await expect(pr.getByTestId('cobrar-efectivo')).toBeVisible({ timeout: 30_000 });
     await expect(pr.getByTestId('cobro-historial')).toBeVisible({ timeout: 30_000 });
     await pr.getByTestId('cobrar-efectivo').scrollIntoViewIfNeeded();

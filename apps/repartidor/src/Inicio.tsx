@@ -2367,7 +2367,12 @@ export function Inicio() {
       try {
         const s = await api.pedir<typeof prepago>('GET', '/datos/repartidor/saldo-prepago');
         if (vivo) {
-          setPrepago(s);
+          // Inicio no pide actividad. No borrar el mercado ya validado al volver del banco.
+          setPrepago((anterior) =>
+            s && anterior && s.pais === anterior.pais && s.ciudadElegida === undefined
+              ? { ...s, paisCobro: anterior.paisCobro, ciudadElegida: anterior.ciudadElegida }
+              : s,
+          );
           marcarFalloPrepago(false);
         }
       } catch {
@@ -2404,7 +2409,7 @@ export function Inicio() {
         );
         if (vivo) {
           setPrepago(s);
-          marcarFalloPrepago(false);
+          marcarFalloPrepago(s?.pais === 'US' && s.ciudadElegida === undefined);
         }
       } catch {
         if (vivo) marcarFalloPrepago(true);
@@ -3051,7 +3056,12 @@ export function Inicio() {
     );
 
   // ───────── Ganancias: Hoy / Semana / Mes con los movimientos reales, y la billetera ─────────
-  if (vista === 'billetera' && (!billetera || !prepago?.pais)) {
+  if (
+    vista === 'billetera' &&
+    (!billetera ||
+      !prepago?.pais ||
+      (prepago.pais === 'US' && prepago.ciudadElegida === undefined && !falloPrepago))
+  ) {
     return lienzo(
       'ganancias',
       <View style={{ padding: 20, gap: 16 }}>

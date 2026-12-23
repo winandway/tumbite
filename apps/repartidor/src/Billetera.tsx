@@ -196,7 +196,7 @@ export function BilleteraRepartidor({
                   testID="billetera-negativo"
                   style={{ color: '#FFFFFF', lineHeight: 20, marginBottom: 8 }}
                 >
-                  {negativo.texto}
+                  {oculto ? '••••' : negativo.texto}
                 </Text>
               ) : null}
               {pasadoASaldo > 0 ? (

@@ -2321,7 +2321,7 @@ export const DOCS_PUBLICOS: readonly GuiaPublica[] = [
   "pasos": [
    "Toca «Billetera» en la barra de abajo, o toca «Ver mi billetera» en la pantalla de inicio.",
    "La primera vez, toca «Conectar mi cuenta bancaria» y completa tus datos en Stripe. Se hace una sola vez.",
-   "Retira cuando quieras, desde un dólar. El dinero llega a tu banco por Stripe.",
+   "En Estados Unidos, el retiro mínimo por Stripe es de 10 USD. Revisa el monto y confirma el retiro.",
    "Si un movimiento no cuadra, toca «Tengo un problema» y te contesta una persona."
   ],
   "cuerpo": "Cada entrega suma dos movimientos: el pago de la entrega y la propina, que es 100 % tuya y nunca se usa para completar tu pago. Todo queda anotado con la fecha y el número del pedido, para que puedas revisarlo cuando quieras. Arriba ves lo disponible para retirar y, debajo, lo ganado, las propinas y lo retirado en el mes. Tus datos bancarios los escribes en Stripe, el procesador de pagos: Divoox nunca los ve."
@@ -6115,7 +6115,7 @@ export const DOCS_PUBLICOS: readonly GuiaPublica[] = [
   "pasos": [
    "Tap “Wallet” in the bottom bar, or tap “See my wallet” on the home screen.",
    "The first time, tap “Connect my bank account” and fill in your details in Stripe. You only do this once.",
-   "Cash out whenever you want, from one dollar. The money reaches your bank through Stripe.",
+   "The minimum U.S. bank withdrawal through Stripe is USD 10. Review the amount and confirm.",
    "If a movement doesn’t look right, tap “I have a problem” and a real person will answer."
   ],
   "cuerpo": "Every delivery adds two movements: the delivery pay and the tip, which is 100% yours and never used to top up your pay. Everything is logged with the date and order number, so you can check it anytime. At the top you see what’s available to withdraw and, below, what you earned, your tips, and what you withdrew this month. You enter your bank details in Stripe, our payment processor: Divoox never sees them."

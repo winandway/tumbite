@@ -549,16 +549,18 @@ export function RetiroPagoMovil({
                 </Text>
               </View>
               {r.estado === 'pagado' && r.pagoMontoLocal ? (
-                <Text style={{ color: '#666B73', fontSize: 12 }}>{bs(r.pagoMontoLocal)}</Text>
+                <Text style={{ color: '#666B73', fontSize: 12 }}>
+                  {mostrarImportes ? '••••' : bs(r.pagoMontoLocal)}
+                </Text>
               ) : null}
-              {r.conCaptura ? (
+              {!mostrarImportes && r.conCaptura ? (
                 <Pressable accessibilityRole="button" onPress={() => void verCaptura(r.id)}>
                   <Text style={{ color: C.secundario, fontWeight: '700' }}>
                     {captura?.id === r.id ? t.ocultarCaptura : t.verCaptura}
                   </Text>
                 </Pressable>
               ) : null}
-              {captura?.id === r.id ? (
+              {!mostrarImportes && captura?.id === r.id ? (
                 <Image
                   source={{ uri: captura.imagen }}
                   accessibilityLabel={t.verCaptura}
