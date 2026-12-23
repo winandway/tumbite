@@ -1339,6 +1339,7 @@ commit regenera este índice solo (C-CANDADOS-UN-ARCHIVO).
 - [C-SIN-MARCA-COMPETENCIA](docs/candados/C-SIN-MARCA-COMPETENCIA.md) · C-SIN-MARCA-COMPETENCIA · Nada nuestro nombra la marca de motos de la competencia (22 nov 2026, Richard vía Gerencia) — todos los países
 - [C-SIN-PROMESA-COMPARTIDA](docs/candados/C-SIN-PROMESA-COMPARTIDA.md) · C-SIN-PROMESA-COMPARTIDA · Entre peticiones se comparte el estado o el resultado, nunca una promesa (1 dic 2026, vistas previas en rojo) — todos los países · servidor
 - [C-SIN-PROMESA-REGALO](docs/candados/C-SIN-PROMESA-REGALO.md) · C-SIN-PROMESA-REGALO (8 dic 2026, orden de Richard) — todos los países
+- [C-SIN-RED-LECTURA](docs/candados/C-SIN-RED-LECTURA.md) · C-SIN-RED-LECTURA · sin señal, una lectura dice solo «Sin conexión», sin hablar de lo escrito (23 dic 2026, prueba en el emulador de Gerencia) — todos los países · las tres apps y la web (api compartida)
 - [C-SIN-VENTANA-ENCIMA](docs/candados/C-SIN-VENTANA-ENCIMA.md) · C-SIN-VENTANA-ENCIMA: las apps no piden «mostrar encima de otras apps» ni el servicio de ubicación que no usan (16 nov 2026, envío a Google Play) — todos los países
 - [C-SIN-ZONA-VISIBLE](docs/candados/C-SIN-ZONA-VISIBLE.md) · C-SIN-ZONA-VISIBLE: ninguna cuenta cae en una ciudad inventada; sin ciudad, «sin zona» con aviso en el panel (21 nov 2026, condición de Gerencia) — todos los países
 - [C-SMS-CONSENTIMIENTO](docs/candados/C-SMS-CONSENTIMIENTO.md) · C-SMS-CONSENTIMIENTO — la casilla de SMS, aparte y sin marcar (9 nov 2026, todos los países)
