@@ -157,6 +157,9 @@ export function CamaraConMarco({
   // C-PAPELES-SOLO-CAMARA: sin permiso o sin cámara se explica cómo darlo; nunca se ofrecen archivos.
   const bloqueada = Boolean(permiso && !permiso.granted && permiso.canAskAgain === false);
   const redonda = esRedonda(paso);
+  // La cámara no abrió: los botones van uno debajo del otro. Para que quepan en un celular pequeño,
+  // el marco se achica y se quitan la indicación y el disparador, que sin cámara no sirven.
+  const sinImagen = !lista && (noArranca || error === t.sinCamara);
   const proporcion = proporcionDeHorma(paso);
 
   async function disparar() {
@@ -277,7 +280,7 @@ export function CamaraConMarco({
               style={{
                 marginTop: 30,
                 width: redonda ? '62%' : '92%',
-                maxWidth: redonda ? 250 : 380,
+                maxWidth: sinImagen ? (redonda ? 130 : 200) : redonda ? 250 : 380,
                 aspectRatio: proporcion,
                 zIndex: 1,
               }}
@@ -316,26 +319,28 @@ export function CamaraConMarco({
                 )}
               </View>
             </View>
-            <Text
-              style={{
-                color: '#FFFFFF',
-                fontFamily: FUENTE.textoMedio,
-                fontSize: 16,
-                lineHeight: 22,
-                textAlign: 'center',
-                marginTop: 24,
-                zIndex: 2,
-                textShadowColor: 'rgba(0,0,0,0.7)',
-                textShadowRadius: 6,
-              }}
-            >
-              {redonda && trasera ? t.conTrasera : tx.marco}
-            </Text>
+            {sinImagen ? null : (
+              <Text
+                style={{
+                  color: '#FFFFFF',
+                  fontFamily: FUENTE.textoMedio,
+                  fontSize: 16,
+                  lineHeight: 22,
+                  textAlign: 'center',
+                  marginTop: 24,
+                  zIndex: 2,
+                  textShadowColor: 'rgba(0,0,0,0.7)',
+                  textShadowRadius: 6,
+                }}
+              >
+                {redonda && trasera ? t.conTrasera : tx.marco}
+              </Text>
+            )}
           </View>
           <View style={{ flex: 1 }} />
           {/* C-FOTO-CARA-A-LA-VISTA: el error y la cámara que no arranca, junto al disparador. */}
           {error || noArranca ? (
-            <View style={{ paddingHorizontal: 20, gap: 10, zIndex: 3 }}>
+            <View style={{ paddingHorizontal: 20, paddingBottom: sinImagen ? 20 : 0, zIndex: 3 }}>
               <Text
                 accessibilityRole="alert"
                 testID={noArranca && !error ? 'camara-no-arranca' : 'camara-error'}
@@ -343,6 +348,7 @@ export function CamaraConMarco({
                   color: '#FFFFFF',
                   textAlign: 'center',
                   fontWeight: '700',
+                  marginBottom: 10,
                   fontSize: 15,
                   lineHeight: 21,
                   textShadowColor: 'rgba(0,0,0,0.7)',
@@ -352,26 +358,7 @@ export function CamaraConMarco({
                 {error || (Platform.OS === 'web' ? t.noArrancaWeb : t.noArranca)}
               </Text>
               {noArranca || error === t.sinCamara ? (
-                <View style={{ flexDirection: 'row', gap: 10 }}>
-                  <View style={{ flex: 1 }}>
-                    <Boton texto={t.reintentar} alTocar={reintentar} testID="camara-reintentar" />
-                  </View>
-                  {Platform.OS === 'web' ? null : (
-                    <View style={{ flex: 1 }}>
-                      <Boton
-                        texto={t.revisarPermiso}
-                        alTocar={() =>
-                          void Linking.openSettings().catch((x: unknown) =>
-                            console.warn('papeles: no se abrieron los ajustes', x),
-                          )
-                        }
-                        secundario
-                        oscuro
-                        testID="camara-revisar-permiso"
-                      />
-                    </View>
-                  )}
-                </View>
+                <Boton texto={t.reintentar} alTocar={reintentar} testID="camara-reintentar" />
               ) : null}
               {redonda && !trasera && (noArranca || error === t.sinCamara) ? (
                 <Boton
@@ -384,6 +371,19 @@ export function CamaraConMarco({
                   secundario
                   oscuro
                   testID="camara-usar-trasera"
+                />
+              ) : null}
+              {Platform.OS !== 'web' && (noArranca || error === t.sinCamara) ? (
+                <Boton
+                  texto={t.revisarPermiso}
+                  alTocar={() =>
+                    void Linking.openSettings().catch((x: unknown) =>
+                      console.warn('papeles: no se abrieron los ajustes', x),
+                    )
+                  }
+                  secundario
+                  oscuro
+                  testID="camara-revisar-permiso"
                 />
               ) : null}
             </View>
@@ -413,7 +413,7 @@ export function CamaraConMarco({
                 <Boton texto={t.permitir} alTocar={() => void pedirPermiso()} />
               )}
             </View>
-          ) : (
+          ) : sinImagen ? null : (
             <View style={{ alignItems: 'center', paddingBottom: 28, zIndex: 3 }}>
               <Pressable
                 testID="camara-disparo"
