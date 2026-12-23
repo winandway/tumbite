@@ -322,7 +322,7 @@ describe('C-BORRADO-RECARGAS al borrar la cuenta', () => {
     const id = r.datos.recarga.id as string;
     const b = await borrar(p);
     expect(b.estado).toBe(409);
-    expect(JSON.stringify(b.datos)).toMatch(/compra de saldo esperando/);
+    expect(JSON.stringify(b.datos)).toMatch(/compra de saldo esperando|balance top-up waiting/);
     expect((await bucket.list({ prefix: `recarga-pm/${p.c.id}/` })).objects).toHaveLength(1);
     expect((await p.rechazar(id)).estado).toBe(200);
     expect((await borrar(p)).estado).toBe(200);
@@ -352,7 +352,7 @@ describe('C-BORRADO-RECARGAS al borrar la cuenta', () => {
       .run();
     const a = await p.aprobar(id);
     expect(a.estado).toBe(409);
-    expect(JSON.stringify(a.datos)).toMatch(/ya no existe/);
+    expect(JSON.stringify(a.datos)).toMatch(/ya no existe|no longer exists/);
     expect(await p.saldo()).toBe(0);
     const fila = await p.m.DB.prepare('SELECT estado FROM recargas_pago_movil WHERE id = ?')
       .bind(id)
