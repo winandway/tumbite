@@ -24,7 +24,7 @@ describe('C-PREGUNTA-CORTA · Driver pregunta primero si hay algo nuevo', () => 
     expect(desde).toBeGreaterThan(0);
     expect(cargar).toMatch(/if \(vivo\) void recargarPanel\(\)/);
     expect(cargar).toMatch(/if \(vivo\)\s+api\s+\.pedir<\{ rutas: RutaFlexInicio\[\] \}>/);
-    expect(cargar).toMatch(/if \(todo\) setBilletera\(/);
+    expect(cargar).toMatch(/if \(todo\)\s*\{?\s*setBilletera\(/);
   });
 
   it('el estado, las ofertas y el viaje van en las dos cargas', () => {

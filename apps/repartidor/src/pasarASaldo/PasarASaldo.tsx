@@ -1,4 +1,5 @@
-import { useState } from 'react';
+import { Accion, Nota } from '../billetera/Portada';
+import { type ReactNode, useState } from 'react';
 import { View } from 'react-native';
 import { type Api, type Idioma, enIdioma, formatearMonto } from '@tumbite/compartido';
 import { Boton, C, Campo, Text } from '@tumbite/movil';
@@ -52,8 +53,12 @@ export function PasarASaldo({
   porCobrar,
   moneda,
   enInicio,
+  retiro,
   alPasado,
+  mostrarImportes,
 }: {
+  mostrarImportes?: () => void;
+
   api: Api;
   idioma: Idioma;
   /** Lo que puede pasar (centavos): `regalosPorCobrar` del saldo prepago. */
@@ -61,6 +66,7 @@ export function PasarASaldo({
   moneda: string;
   /** En Inicio la tarjeta habla de seguir trabajando sin comprar recarga. */
   enInicio?: boolean;
+  retiro?: ReactNode;
   alPasado: () => void;
 }) {
   const t = enIdioma(T, idioma);
@@ -70,7 +76,7 @@ export function PasarASaldo({
   const [error, setError] = useState('');
   const [listo, setListo] = useState('');
   const [ocupado, setOcupado] = useState(false);
-  const dinero = (c: number) => formatearMonto(c, moneda, idioma);
+  const dinero = (c: number) => (mostrarImportes ? '••••' : formatearMonto(c, moneda, idioma));
 
   const pasar = async () => {
     const r = montoAPasar(texto, porCobrar);
@@ -100,33 +106,86 @@ export function PasarASaldo({
     }
   };
 
-  const aviso = listo ? (
-    <Text testID="pasar-saldo-listo" style={{ color: C.exito, fontWeight: '700' }}>
-      {listo}
-    </Text>
-  ) : null;
+  const aviso =
+    listo && !mostrarImportes ? (
+      <Text testID="pasar-saldo-listo" style={{ color: C.exito, fontWeight: '700' }}>
+        {listo}
+      </Text>
+    ) : null;
   // Sin ganancias por pasar no se ofrece nada; el «ya están en tu saldo» sí queda a la vista.
-  if (!mostrarPasarASaldo({ regalosPorCobrar: porCobrar })) return aviso;
+  const puede = mostrarPasarASaldo({ regalosPorCobrar: porCobrar });
+  const en = idioma === 'en';
+  const pareja = retiro ? (
+    <View style={{ gap: 12 }}>
+      <View style={{ flexDirection: 'row', gap: 9 }}>
+        <View style={{ flex: 0.86 }}>{retiro}</View>
+        <View style={{ flex: 1.14 }}>
+          <Accion
+            id="pasar-saldo-abrir"
+            texto={en ? 'Move to balance' : 'Pasar a mi saldo'}
+            tono="gris"
+            icono="swap-horizontal-outline"
+            accion={() => {
+              mostrarImportes?.();
+              setListo('');
+              setAbierto(!abierto);
+            }}
+          />
+        </View>
+      </View>
+      <Nota>
+        {en
+          ? 'When a rider pays with a Divoox gift, you receive the money here.'
+          : 'Si un cliente paga con un regalo de Divoox, recibes el dinero aquí.'}
+      </Nota>
+      {abierto && !puede ? (
+        <Text accessibilityRole="alert">
+          {en
+            ? 'You have no eligible earnings to move.'
+            : 'No tienes ganancias disponibles para pasar a tu saldo.'}
+        </Text>
+      ) : null}
+    </View>
+  ) : null;
+  if (!puede)
+    return (
+      <>
+        {pareja}
+        {aviso}
+      </>
+    );
+
   const elegido = montoAPasar(texto, porCobrar);
 
   return (
     <View
       testID={enInicio ? 'pasar-saldo-inicio' : 'regalos-por-cobrar'}
-      style={{
-        borderWidth: 1,
-        borderColor: '#D6D8DC',
-        borderRadius: 12,
-        padding: 14,
-        gap: 10,
-        backgroundColor: '#fff',
-      }}
+      style={
+        retiro
+          ? { gap: 10 }
+          : {
+              borderWidth: 1,
+              borderColor: '#D6D8DC',
+              borderRadius: 12,
+              padding: 14,
+              gap: 10,
+              backgroundColor: '#fff',
+            }
+      }
     >
-      <Text style={{ fontWeight: '800', fontSize: 17, color: '#087442' }}>
-        {t.titulo(dinero(porCobrar))}
-      </Text>
-      <Text style={{ color: '#666B73' }}>{enInicio ? t.inicio(dinero(porCobrar)) : t.ayuda}</Text>
+      {pareja}
+      {!retiro || (abierto && !mostrarImportes) ? (
+        <>
+          <Text style={{ fontWeight: '800', fontSize: 17, color: '#087442' }}>
+            {t.titulo(dinero(porCobrar))}
+          </Text>
+          <Text style={{ color: '#666B73' }}>
+            {enInicio ? t.inicio(dinero(porCobrar)) : t.ayuda}
+          </Text>
+        </>
+      ) : null}
       {aviso}
-      {abierto ? (
+      {abierto && !mostrarImportes ? (
         <View style={{ gap: 8 }}>
           <Text style={{ fontWeight: '700', color: C.secundario }}>{t.cuanto}</Text>
           {/* C-PASAR-A-SALDO-CONFIRMA: antes de confirmar dice que ese dinero ya no se retira. */}
@@ -168,7 +227,7 @@ export function PasarASaldo({
           />
           <Boton texto={t.cancelar} secundario alTocar={() => setAbierto(false)} />
         </View>
-      ) : (
+      ) : retiro ? null : (
         // C-PASAR-A-SALDO-CONFIRMA (9 dic 2026, Gerencia): no se parece a «Retirar» (no va en verde) y
         // dice para qué es el saldo.
         <Boton

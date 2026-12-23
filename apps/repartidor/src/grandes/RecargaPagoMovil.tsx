@@ -184,11 +184,13 @@ function Opcion({
 export function RecargaPagoMovil({
   api,
   idioma,
+  alAyuda,
   borradorRecarga,
   alActualizar,
 }: {
   api: Api;
   idioma: Idioma;
+  alAyuda?: () => void;
   borradorRecarga: BorradorRecarga;
   alActualizar?: () => void;
 }) {
@@ -435,6 +437,22 @@ export function RecargaPagoMovil({
               ? 'To buy in person, check the sales location or ask support before going.'
               : 'Para comprar en persona, consulta el punto de venta o pregunta a soporte antes de ir.'}
           </Text>
+          {alAyuda ? (
+            <>
+              <Boton
+                secundario
+                texto={en ? 'Check availability' : 'Consultar disponibilidad'}
+                alTocar={cargar}
+                testID="recarga-pm-revisar"
+              />
+
+              <Boton
+                texto={en ? 'Ask support' : 'Consultar a soporte'}
+                alTocar={alAyuda}
+                testID="recarga-pm-soporte"
+              />
+            </>
+          ) : null}
         </View>
         {lista}
       </View>

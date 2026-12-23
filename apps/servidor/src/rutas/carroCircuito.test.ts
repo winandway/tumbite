@@ -287,6 +287,11 @@ describe('C-CARRO-CIRCUITO: taxi en El Vigía de punta a punta', () => {
     const comision = Math.round(v.total / 10);
     const s = await saldo(c);
     expect(s.disponible).toBe(1000 - comision);
+    const detalle = await c.yo('GET', '/datos/repartidor/saldo-prepago?actividad=1');
+    expect(detalle.datos.actividad.filter((m: { monto: number }) => m.monto < 0)).toEqual([
+      expect.objectContaining({ tipo: 'comision_viaje', monto: -comision }),
+    ]);
+    expect(s.actividad).toBeUndefined();
     expect(s.reservado).toBe(0);
     expect(await comisionesVe(e)).toEqual({ s: comision, n: 1 });
   });

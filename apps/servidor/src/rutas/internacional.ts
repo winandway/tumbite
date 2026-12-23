@@ -1,3 +1,4 @@
+import { ZONA_REAL_SQL, PAIS_CONDUCTOR_SQL } from '../cuentaPais';
 import { estadoCredito } from '../creditoConductor';
 import { agrupador } from '../agrupador';
 import { avisarSaldoRecargado } from '../avisoSaldo';
@@ -333,10 +334,26 @@ internacional.post('/admin/codigos-recarga/:id/anular', async (c) => {
 internacional.get('/repartidor/saldo-prepago', async (c) => {
   const u = exigir(c, 'repartidor');
   const db = base(c);
+  const detalle = c.req.query('actividad') === '1';
+  const mercado = (baseLectura: typeof db) =>
+    baseLectura
+      .prepare(
+        `SELECT ${PAIS_CONDUCTOR_SQL} AS paisCobro,z.id AS ciudad
+     FROM usuarios u LEFT JOIN repartidores r ON r.usuario_id=u.id
+     LEFT JOIN zonas z ON z.id=${ZONA_REAL_SQL} WHERE u.id=?`,
+      )
+      .bind(u.id)
+      .first<{ paisCobro: string | null; ciudad: string | null }>();
+  const publicable = (dato: { paisCobro: string | null; ciudad: string | null } | null) => ({
+    paisCobro: dato?.paisCobro ?? null,
+    ciudadElegida: Boolean(dato?.ciudad),
+  });
+  if (c.req.query('mercado') === '1') return c.json(publicable(await mercado(db)));
+
   // C-BASE-CARGA (18 dic 2026): eran 20 llamadas a la base una detrás de otra; lo que no depende de
   // otra cosa se pide a la vez y sale junto (agrupador.ts). Mismas piezas, misma respuesta.
   const lote = agrupador(db);
-  const [{ pais, moneda }, zona, porVencer] = await Promise.all([
+  const [{ pais, moneda }, zona, porVencer, destino] = await Promise.all([
     paisDelRepartidor(lote, u.id),
     lote
       .prepare(
@@ -345,6 +362,7 @@ internacional.get('/repartidor/saldo-prepago', async (c) => {
       .bind(u.id)
       .first<{ id: string | null }>(),
     sentenciaHayRegaloPorVencer(lote, u.id).first<{ hay: number }>(),
+    detalle ? mercado(lote) : null,
   ]);
   // C-REGALO-CONDUCTOR-TOPE-VENCE: el regalo de arranque vencido sale antes de mostrar el saldo
   // (la escritura va sola y primero: todo lo que sigue ya la ve). C-ESCUDO-BASE: solo si hay uno por
@@ -362,6 +380,7 @@ internacional.get('/repartidor/saldo-prepago', async (c) => {
     porCobrar,
     enRevision,
     saldoDivoox,
+    actividad,
   ] = await Promise.all([
     leerConfigPais(lote, pais),
     lote
@@ -384,6 +403,25 @@ internacional.get('/repartidor/saldo-prepago', async (c) => {
     porCobrarRegalos(lote, u.id),
     regalosEnRevision(lote, u.id),
     saldoEnRevisionDeConductor(lote, u.id),
+    // Solo movimientos del disponible. El cobro de una reserva no es un segundo débito.
+    pais === 'VE' && c.req.query('actividad') === '1'
+      ? lote
+          .prepare(
+            `SELECT p.id, p.monto, p.creado_en AS creadoEn,
+          COALESCE(c.concepto, p.concepto) AS tipo
+          FROM (SELECT rowid AS fila,id,monto,creado_en,concepto,referencia,cuenta_id,pais,moneda FROM libro
+              WHERE cuenta_id=? AND bolsillo='prepago' AND pais=? AND moneda=? AND monto<>0
+              ORDER BY creado_en DESC,rowid DESC LIMIT 100) p LEFT JOIN libro c
+            ON c.referencia = substr(p.referencia,1,length(p.referencia)-8) || ':cobrada:reservado'
+            AND p.referencia GLOB 'reserva_viaje:*:prepago'
+            AND c.cuenta_id=p.cuenta_id AND c.pais=p.pais AND c.moneda=p.moneda
+            AND c.bolsillo='reservado' AND c.monto=p.monto
+            AND c.concepto IN ('comision_viaje','tarifa_servicio_viaje')
+          ORDER BY p.creado_en DESC, p.fila DESC`,
+          )
+          .bind(u.id, pais, moneda)
+          .all()
+      : undefined,
   ]);
   // C-SALDO-CARRERAS: «te alcanza para unas N carreras» (saldo ÷ comisión de un viaje típico).
   const [comisionTipica, comisionTipicaComida] = await Promise.all([
@@ -396,6 +434,7 @@ internacional.get('/repartidor/saldo-prepago', async (c) => {
   // «Sin saldo» solo cuando ni con saldo, ganancias y crédito le alcanza.
   const puede = Math.max(0, disponible) + credito.ganancias + credito.disponible;
   return c.json({
+    ...(detalle ? publicable(destino) : {}),
     credito,
     pais,
     moneda,
@@ -438,6 +477,7 @@ internacional.get('/repartidor/saldo-prepago', async (c) => {
     // C-SALDO-CONDUCTOR: las cargas del equipo y los regalos de saldo; y lo que Divoox le debe por
     // los regalos de sus pasajeros (en ganancias), que puede pasar a su saldo con un toque.
     cargas,
+    ...(actividad ? { actividad: actividad.results } : {}),
     regalosPorCobrar: porCobrar?.monto ?? 0,
     // C-REGALO-VIAJE-REAL: lo que Divoox todavía está revisando (no se puede cobrar ni pasar al saldo).
     regalosEnRevision: enRevision,

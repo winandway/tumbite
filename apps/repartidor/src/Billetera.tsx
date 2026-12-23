@@ -1,13 +1,15 @@
-import type { ReactNode } from 'react';
-import { View } from 'react-native';
+import { useState, type ReactNode } from 'react';
+import { View, Pressable } from 'react-native';
 import {
   type Idioma,
   enIdioma,
   explicarNegativo,
   formatearMonto,
+  retiroMinimo,
   nombrarMovimiento,
 } from '@tumbite/compartido';
-import { Boton, C, e, Text } from '@tumbite/movil';
+import { TarjetaFondos, Accion } from './billetera/Portada';
+import { Icono, Boton, C, e, Text } from '@tumbite/movil';
 import { etiquetaMovimiento } from './billetera/etiquetaMovimiento';
 import { resumenDelMes } from './billetera/resumenMes';
 
@@ -57,7 +59,7 @@ const T = {
     propinasMes: 'Propinas este mes',
     retirado: 'Retirado este mes',
     retirar: 'Retirar a mi banco',
-    minimo: 'Puedes retirar desde 1 dólar.',
+
     conectar: 'Conectar mi cuenta bancaria',
     conectarAyuda: 'Tus datos bancarios los escribes en Stripe. Divoox nunca los ve.',
     movimientos: 'Movimientos',
@@ -79,7 +81,7 @@ const T = {
     propinasMes: 'Tips this month',
     retirado: 'Withdrawn this month',
     retirar: 'Withdraw to my bank',
-    minimo: 'You can withdraw from $1.',
+
     conectar: 'Connect my bank account',
     conectarAyuda: 'You enter your bank details on Stripe. Divoox never sees them.',
     movimientos: 'Activity',
@@ -99,6 +101,11 @@ const T = {
  */
 export function BilleteraRepartidor({
   datos,
+  ve,
+  us,
+  oculto,
+  mostrarImportes,
+  refrescar,
   idioma,
   retirar,
   conectar,
@@ -106,14 +113,24 @@ export function BilleteraRepartidor({
   pasarSaldo,
 }: {
   datos: DatosBilletera;
+  ve: boolean;
+  us: boolean;
+  oculto: boolean;
+  mostrarImportes: () => void;
+  refrescar: () => void;
   idioma: Idioma;
-  retirar: () => void;
+  retirar: () => Promise<void>;
   conectar: () => void;
   /** C-RETIRO-PAGO-MOVIL: «Retirar a mi banco» con el Gerente de Zona (va en lugar de Stripe). */
   retiroGerente?: ReactNode;
   pasarSaldo?: ReactNode;
 }) {
   const t = enIdioma(T, idioma);
+  const en = idioma === 'en';
+  const [todos, ampliar] = useState(false);
+  const [confirmando, confirmar] = useState<number | null>(null);
+  const [ocupado, procesar] = useState(false);
+  const minimo = retiroMinimo('USD');
   const movs = datos.movimientos ?? [];
   // C-PROMO-PASADA-A-SALDO: lo que salió de sus ganancias hacia su saldo para comisiones (carreras
   // pagadas con promoción) nunca se suma como retirable.
@@ -122,7 +139,7 @@ export function BilleteraRepartidor({
     new Date().toISOString().slice(0, 7),
   );
   // Billetera de Stripe: solo pedidos con tarjeta, que hoy solo se cobran en USD (C-TARIFAS-PAIS).
-  const dinero = (c: number) => formatearMonto(c, 'USD', idioma);
+  const dinero = (c: number) => (oculto ? '••••' : formatearMonto(c, 'USD', idioma));
   // C-AJUSTE-CON-NOMBRE: con saldo negativo no se habla de «retirar»: se explica de qué es.
   const negativo = explicarNegativo(datos.saldo, movs, idioma);
   const fecha = (f: string) =>
@@ -138,144 +155,308 @@ export function BilleteraRepartidor({
       <View
         style={{
           backgroundColor: negativo ? C.secundario : '#087442',
-          borderRadius: 20,
-          padding: 20,
-          marginBottom: 12,
+          borderRadius: 22,
+          marginBottom: 14,
         }}
-        accessibilityRole="summary"
       >
-        <Text style={{ color: '#FFFFFF', fontWeight: '600' }}>
-          {negativo?.titulo ?? t.disponible}
-        </Text>
-        <Text style={{ color: '#FFFFFF', fontSize: 40, fontWeight: '800', marginVertical: 6 }}>
-          {dinero(Math.abs(datos.saldo))}
-        </Text>
-        {negativo ? (
-          <Text
-            testID="billetera-negativo"
-            style={{ color: '#FFFFFF', lineHeight: 20, marginBottom: 8 }}
-          >
-            {negativo.texto}
-          </Text>
-        ) : null}
-        {pasadoASaldo > 0 ? (
-          <Text
-            testID="billetera-regla-promo"
-            style={{ color: '#FFFFFF', lineHeight: 20, marginBottom: 8 }}
-          >
-            {t.reglaPromo(dinero(pasadoASaldo))}
-          </Text>
-        ) : null}
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12, marginTop: 6 }}>
-          {(pasadoASaldo > 0
-            ? [
-                [t.ganadoRetirable, ganadoRetirable],
-                [t.pasadoASaldo, pasadoASaldo],
-                [t.propinasMes, propinas],
-                [t.retirado, retirado],
-              ]
-            : [
-                [t.ganadoMes, ganado],
-                [t.propinasMes, propinas],
-                [t.retirado, retirado],
-              ]
-          ).map(([titulo, monto]) => (
-            <View key={String(titulo)} style={{ flex: 1, minWidth: 120 }}>
-              <Text style={{ color: '#FFFFFF', fontSize: 12 }}>{titulo}</Text>
-              <Text style={{ color: '#FFFFFF', fontWeight: '700' }}>{dinero(Number(monto))}</Text>
-            </View>
-          ))}
-        </View>
+        <TarjetaFondos
+          titulo={negativo?.titulo ?? t.disponible}
+          importe={dinero(Math.abs(datos.saldo))}
+          moneda="USD"
+          pie={
+            ve
+              ? en
+                ? 'Withdraw or move to your trip balance.'
+                : 'Retira o pasa a tu saldo.'
+              : us
+                ? en
+                  ? 'U.S. bank payouts via Stripe Connect'
+                  : 'Pagos a tu banco por Stripe Connect'
+                : en
+                  ? 'My earnings'
+                  : 'Mis ganancias'
+          }
+          oscura={!!negativo}
+          oculto={oculto}
+        />
       </View>
-      {datos.retirosEnProceso?.length ? (
-        <View style={e.tarjeta} accessibilityLabel={t.enProcesoTitulo}>
-          <Text style={{ fontWeight: '800', marginBottom: 4 }}>{t.enProcesoTitulo}</Text>
-          {datos.retirosEnProceso.map((r) => (
+      {
+        <>
+          {negativo || pasadoASaldo > 0 ? (
             <View
-              key={r.id}
               style={{
-                flexDirection: 'row',
-                justifyContent: 'space-between',
-                gap: 8,
-                paddingVertical: 4,
+                padding: 14,
+                borderRadius: 16,
+                marginBottom: 12,
+                backgroundColor: negativo ? C.secundario : '#087442',
               }}
             >
-              <Text style={{ flexShrink: 0, color: '#087442' }}>{dinero(r.monto)}</Text>
-              <Text
-                style={{ fontWeight: '700', color: '#087442', flexShrink: 1, textAlign: 'right' }}
-              >
-                {t.enProceso}
-              </Text>
+              {negativo ? (
+                <Text
+                  testID="billetera-negativo"
+                  style={{ color: '#FFFFFF', lineHeight: 20, marginBottom: 8 }}
+                >
+                  {oculto ? '••••' : negativo.texto}
+                </Text>
+              ) : null}
+              {pasadoASaldo > 0 ? (
+                <Text
+                  testID="billetera-regla-promo"
+                  style={{ color: '#FFFFFF', lineHeight: 20, marginBottom: 8 }}
+                >
+                  {t.reglaPromo(dinero(pasadoASaldo))}
+                </Text>
+              ) : null}
             </View>
-          ))}
-          <Text style={{ color: '#666B73', fontSize: 13, marginTop: 4 }}>{t.enProcesoAyuda}</Text>
-        </View>
-      ) : null}
-      {datos.retiroPorGerente && retiroGerente ? (
-        retiroGerente
-      ) : datos.pagosActivos && datos.retirosActivos === false ? (
-        <Text style={{ color: '#666B73', marginBottom: 12 }}>{t.pausa}</Text>
-      ) : datos.pagosActivos ? (
-        datos.saldo >= 100 ? (
-          <Boton texto={t.retirar} exito alTocar={retirar} />
-        ) : negativo ? null : (
-          <Text style={{ color: '#666B73', marginBottom: 12 }}>{t.minimo}</Text>
-        )
-      ) : (
-        <View style={{ marginBottom: 8 }}>
-          <Boton texto={t.conectar} alTocar={conectar} secundario />
-          <Text style={{ color: '#666B73', marginTop: -4, marginBottom: 8 }}>
-            {t.conectarAyuda}
-          </Text>
-        </View>
-      )}
-      {pasarSaldo}
-      <Text style={{ fontSize: 18, fontWeight: '800', color: C.secundario, marginVertical: 8 }}>
-        {t.movimientos}
-      </Text>
-      {movs.length === 0 ? <Text style={e.tarjeta}>{t.sinMovimientos}</Text> : null}
-      {movs.length > 0 ? (
-        <View style={e.tarjeta}>
-          {movs.map((m, i) => {
-            const nombre = nombrarMovimiento(m, idioma);
-            return (
-              <View
-                key={m.id}
-                style={{
-                  flexDirection: 'row',
-                  alignItems: 'center',
-                  paddingVertical: 10,
-                  borderTopWidth: i === 0 ? 0 : 1,
-                  borderTopColor: '#EEEEEE',
-                }}
-              >
-                <View style={{ flex: 1, paddingRight: 8 }}>
-                  <Text style={{ fontWeight: '700' }}>
-                    {/* C-ETIQUETAS-BILLETERA: el nombre sale de una sola pieza, por su origen;
-                        C-AJUSTE-CON-NOMBRE pone antes el nombre que explica una cancelación. */}
-                    {m.origen === 'saldo_divoox' || m.origen === 'pago_movil'
-                      ? etiquetaMovimiento(m, idioma)
-                      : (nombre?.titulo ?? etiquetaMovimiento(m, idioma))}
-                  </Text>
-                  {nombre?.explicacion ? (
-                    <Text style={{ color: '#4A4F57', fontSize: 13, marginVertical: 2 }}>
-                      {nombre.explicacion}
-                    </Text>
-                  ) : null}
-                  <Text style={{ color: '#666B73', fontSize: 13 }}>
-                    {fecha(m.fecha)}
-                    {m.pedidoId ? ` · ${t.pedido} #${m.pedidoId.slice(0, 4).toUpperCase()}` : ''}
+          ) : null}
+          {datos.retirosEnProceso?.length ? (
+            <View style={e.tarjeta} accessibilityLabel={t.enProcesoTitulo}>
+              <Text style={{ fontWeight: '800', marginBottom: 4 }}>{t.enProcesoTitulo}</Text>
+              {datos.retirosEnProceso.map((r) => (
+                <View
+                  key={r.id}
+                  style={{
+                    flexDirection: 'row',
+                    justifyContent: 'space-between',
+                    gap: 8,
+                    paddingVertical: 4,
+                  }}
+                >
+                  <Text style={{ flexShrink: 0, color: '#087442' }}>{dinero(r.monto)}</Text>
+                  <Text
+                    style={{
+                      fontWeight: '700',
+                      color: '#087442',
+                      flexShrink: 1,
+                      textAlign: 'right',
+                    }}
+                  >
+                    {t.enProceso}
                   </Text>
                 </View>
-                <Text style={{ fontWeight: '800', color: m.monto < 0 ? C.secundario : '#0D7A3A' }}>
-                  {m.monto > 0 ? '+' : ''}
-                  {dinero(m.monto)}
+              ))}
+              <Text style={{ color: '#666B73', fontSize: 13, marginTop: 4 }}>
+                {t.enProcesoAyuda}
+              </Text>
+            </View>
+          ) : null}
+          {us && datos.retiroPorGerente === false ? (
+            <View style={{ gap: 12, marginBottom: 18 }}>
+              {!datos.pagosActivos ? (
+                <>
+                  <Accion
+                    accion={conectar}
+                    id="banco-stripe"
+                    tono="verde"
+                    icono="business-outline"
+                    texto={
+                      datos.cuentaConectada
+                        ? en
+                          ? 'Finish linking my bank'
+                          : 'Terminar de conectar mi banco'
+                        : t.conectar
+                    }
+                  />
+                  <Text style={{ color: '#555' }}>
+                    {en
+                      ? 'Enter your U.S. bank details securely with Stripe Connect. Divoox does not see your bank details.'
+                      : 'Ingresa tu cuenta bancaria de Estados Unidos en Stripe Connect. Divoox no ve tus datos bancarios.'}
+                  </Text>
+                </>
+              ) : datos.retirosActivos !== true || minimo === null ? (
+                <Text>{t.pausa}</Text>
+              ) : datos.saldo >= minimo ? (
+                !oculto && confirmando === datos.saldo ? (
+                  <>
+                    <Text>
+                      {en
+                        ? 'Send the full balance to your linked bank?'
+                        : '¿Enviar todo el saldo a tu banco conectado?'}{' '}
+                      {dinero(datos.saldo)}
+                    </Text>
+                    <Boton
+                      texto={en ? 'Confirm withdrawal' : 'Confirmar retiro'}
+                      exito
+                      cargando={ocupado}
+                      alTocar={async () => {
+                        if (ocupado) return;
+                        procesar(true);
+                        try {
+                          await retirar();
+                        } finally {
+                          procesar(false);
+                          confirmar(null);
+                        }
+                      }}
+                    />
+                    <Boton
+                      texto={en ? 'Cancel' : 'Cancelar'}
+                      secundario
+                      alTocar={() => confirmar(null)}
+                    />
+                  </>
+                ) : (
+                  <Accion
+                    id="retiro-stripe"
+                    texto={t.retirar}
+                    accion={() => {
+                      mostrarImportes();
+                      confirmar(datos.saldo);
+                    }}
+                    tono="verde"
+                    icono="push-outline"
+                  />
+                )
+              ) : (
+                <Text>
+                  {en ? 'The minimum bank withdrawal is ' : 'El retiro mínimo a tu banco es de '}
+                  {dinero(minimo)}.
                 </Text>
-              </View>
-            );
-          })}
-        </View>
-      ) : null}
+              )}
+              <Pressable
+                testID="actualizar-banco"
+                accessibilityRole="button"
+                onPress={refrescar}
+                style={{ paddingVertical: 10 }}
+              >
+                <Text style={{ color: '#087442', fontWeight: '700' }}>
+                  {en ? 'Refresh bank status' : 'Actualizar estado del banco'}
+                </Text>
+              </Pressable>
+            </View>
+          ) : !us && datos.retiroPorGerente ? (
+            retiroGerente
+          ) : (
+            <View>
+              <Text>
+                {en
+                  ? 'We could not verify your payout method.'
+                  : 'No pudimos verificar tu método de retiro.'}
+              </Text>
+              <Boton texto={en ? 'Retry' : 'Reintentar'} alTocar={refrescar} />
+            </View>
+          )}
+          {pasarSaldo}
+          <View
+            style={{
+              flexDirection: 'row',
+              justifyContent: 'space-between',
+              alignItems: 'center',
+              marginTop: 8,
+            }}
+          >
+            <Text
+              style={{
+                flexShrink: 1,
+                fontSize: 18,
+                fontWeight: '800',
+                color: C.secundario,
+                marginVertical: 8,
+              }}
+            >
+              {t.movimientos}
+            </Text>
+            {movs.length > 4 ? (
+              <Pressable accessibilityRole="button" onPress={() => ampliar(!todos)}>
+                <Text style={{ fontWeight: '700', color: '#087442' }}>
+                  {todos ? (en ? 'Show less' : 'Ver menos') : en ? 'View all' : 'Ver todos'}
+                </Text>
+              </Pressable>
+            ) : null}
+          </View>
+          {movs.length === 0 ? <Text style={e.tarjeta}>{t.sinMovimientos}</Text> : null}
+          {movs.length > 0 ? (
+            <View style={e.tarjeta}>
+              {movs.slice(0, todos ? undefined : 4).map((m, i) => {
+                const nombre = nombrarMovimiento(m, idioma);
+                return (
+                  <View
+                    key={m.id}
+                    style={{
+                      flexDirection: 'row',
+                      alignItems: 'center',
+                      paddingVertical: 10,
+                      borderTopWidth: i === 0 ? 0 : 1,
+                      borderTopColor: '#EEEEEE',
+                    }}
+                  >
+                    <View
+                      style={{
+                        marginRight: 10,
+                        backgroundColor: m.monto > 0 ? '#E4F5EC' : '#F4F4F4',
+                        borderRadius: 21,
+                        padding: 10,
+                      }}
+                    >
+                      <Icono
+                        nombre={
+                          m.concepto === 'regalo'
+                            ? 'gift-outline'
+                            : m.concepto === 'retiro'
+                              ? 'push-outline'
+                              : 'swap-horizontal-outline'
+                        }
+                        tamano={19}
+                        color={m.monto > 0 ? '#087442' : C.secundario}
+                      />
+                    </View>
+                    <View style={{ flex: 1, paddingRight: 8 }}>
+                      <Text style={{ fontWeight: '700' }}>
+                        {/* C-ETIQUETAS-BILLETERA: el nombre sale de una sola pieza, por su origen;
+                        C-AJUSTE-CON-NOMBRE pone antes el nombre que explica una cancelación. */}
+                        {m.origen === 'saldo_divoox' || m.origen === 'pago_movil'
+                          ? etiquetaMovimiento(m, idioma)
+                          : (nombre?.titulo ?? etiquetaMovimiento(m, idioma))}
+                      </Text>
+                      {nombre?.explicacion ? (
+                        <Text style={{ color: '#4A4F57', fontSize: 13, marginVertical: 2 }}>
+                          {nombre.explicacion}
+                        </Text>
+                      ) : null}
+                      <Text style={{ color: '#666B73', fontSize: 13 }}>
+                        {fecha(m.fecha)}
+                        {m.pedidoId
+                          ? ` · ${t.pedido} #${m.pedidoId.slice(0, 4).toUpperCase()}`
+                          : ''}
+                      </Text>
+                    </View>
+                    <Text style={{ fontWeight: '800', color: m.monto < 0 ? '#EB1700' : '#0D7A3A' }}>
+                      {m.monto > 0 ? '+' : ''}
+                      {dinero(m.monto)}
+                    </Text>
+                  </View>
+                );
+              })}
+            </View>
+          ) : null}
+          <View
+            style={{ padding: 14, marginTop: 14, borderRadius: 16, backgroundColor: '#F6F6F6' }}
+          >
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12, marginTop: 6 }}>
+              {(pasadoASaldo > 0
+                ? [
+                    [t.ganadoRetirable, ganadoRetirable],
+                    [t.pasadoASaldo, pasadoASaldo],
+                    [t.propinasMes, propinas],
+                    [t.retirado, retirado],
+                  ]
+                : [
+                    [t.ganadoMes, ganado],
+                    [t.propinasMes, propinas],
+                    [t.retirado, retirado],
+                  ]
+              ).map(([titulo, monto]) => (
+                <View key={String(titulo)} style={{ flex: 1, minWidth: 120 }}>
+                  <Text style={{ color: C.secundario, fontSize: 12 }}>{titulo}</Text>
+                  <Text style={{ color: '#087442', fontWeight: '700' }}>
+                    {dinero(Number(monto))}
+                  </Text>
+                </View>
+              ))}
+            </View>
+          </View>
+        </>
+      }
     </View>
   );
 }

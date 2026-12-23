@@ -21,11 +21,16 @@ const usuario = {
   idioma: 'es' as const,
 };
 
-function servidor(sesion: { estado: number; cuerpo: unknown }) {
+function servidor(sesion: { estado: number; cuerpo: unknown }, retiroPorGerente = false) {
   const llamadas: string[] = [];
   vi.stubGlobal('fetch', async (url: string) => {
     const u = String(url);
     llamadas.push(u);
+    if (u.includes('/datos/repartidor/saldo-prepago'))
+      return Response.json({
+        paisCobro: retiroPorGerente ? 'VE' : 'US',
+        ciudadElegida: !retiroPorGerente,
+      });
     if (u.includes('/datos/billetera/sesion'))
       return new Response(JSON.stringify(sesion.cuerpo), { status: sesion.estado });
     if (u.includes('/datos/billetera/conectar'))
@@ -38,6 +43,7 @@ function servidor(sesion: { estado: number; cuerpo: unknown }) {
           saldo: 0,
           movimientos: [],
           cuentaConectada: false,
+          retiroPorGerente: false,
           pagosActivos: false,
           retirosActivos: true,
           retirosEnProceso: [],
@@ -98,5 +104,28 @@ describe('C-ALTA-COBROS-DENTRO (SIG-5b): Driver abre «Beneficios» en el panel'
     expect(
       await screen.findByRole('button', { name: /Conectar mi cuenta bancaria/i }),
     ).toBeInTheDocument();
+  });
+});
+
+describe('Driver de Estados Unidos inicia el alta desde la app', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    history.replaceState(null, '', '/');
+  });
+  it('abre Stripe Connect sin otro paso por Beneficios', async () => {
+    history.replaceState(null, '', '/panel/earnings?banco=1&idioma=es');
+    const llamadas = servidor({ estado: 200, cuerpo: { clientSecret: 's', clavePublica: 'pk' } });
+    render(<Billetera usuario={usuario} idioma="es" />);
+    expect(await screen.findByTestId('formulario-stripe')).toBeVisible();
+    expect(llamadas.filter((x) => x.includes('/datos/billetera/sesion'))).toHaveLength(1);
+    expect(llamadas.some((x) => x.includes('/retirar'))).toBe(false);
+  });
+  it('no ofrece Stripe a Driver con retiro por gerente aunque llegue por el enlace del banco', async () => {
+    history.replaceState(null, '', '/panel/earnings?banco=1');
+    const llamadas = servidor({ estado: 200, cuerpo: {} }, true);
+    render(<Billetera usuario={usuario} idioma="es" />);
+    expect(await screen.findByTestId('retiro-local')).toBeVisible();
+    expect(screen.queryByRole('button', { name: /Conectar mi cuenta bancaria/i })).toBeNull();
+    expect(llamadas.some((x) => x.includes('/datos/billetera/sesion'))).toBe(false);
   });
 });

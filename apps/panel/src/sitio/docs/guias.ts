@@ -2379,16 +2379,16 @@ const es: SeccionDocs[] = [
           'Si eres restaurante o repartidor en Estados Unidos, tus pagos los hace Stripe Connect, la plataforma de pagos de muchas apps grandes. Conectas tu cuenta bancaria una sola vez y Stripe te deposita.',
         explicacion: [
           'Quién te paga: Stripe Connect. Divoox anota en tu saldo cada venta o cada entrega con su propina, y Stripe envía ese dinero a tu banco. Tus datos bancarios los escribes en Stripe: Divoox nunca los ve.',
-          'Cómo conectas tu banco: repartidores, en Divoox Driver → «Ganancias» → «Billetera» → «Conectar mi cuenta bancaria»; restaurantes, en el panel → «Beneficios». El formulario seguro de Stripe se abre dentro de Divoox, sin salir a otra página: te pide tus datos y los de tu cuenta, y verifica tu identidad. Se hace una sola vez.',
+          'Cómo conectas tu banco: repartidores, en Divoox Driver → «Billetera» → «Conectar mi cuenta bancaria»; restaurantes, en el panel → «Beneficios». Al abrir el formulario seguro, Stripe te pide tus datos y los de tu cuenta, y verifica tu identidad. Al volver a Driver, toca «Actualizar estado del banco». Para retirar a tu banco necesitas al menos 10 USD y retiros habilitados. Revisa el total antes de confirmar.',
           'Qué cuenta sirve: una cuenta bancaria de Estados Unidos, corriente o de ahorros, a tu nombre. Si eres un restaurante, la cuenta de tu negocio, a nombre de la empresa que registraste.',
           'Cuándo te llega: el primer pago suele tardar entre 7 y 14 días desde tu primer cobro, porque Stripe revisa la cuenta nueva. Después, cada retiro llega normalmente en 2 o 3 días hábiles. Tu banco puede tardar un poco más en mostrarlo.',
           'Si un pago no llega o el banco lo rechaza, la app te avisa y te dice qué corregir (ver «Si un abono a tu banco falla»). Si algo no cuadra, escríbenos desde «Tengo un problema» y te responde una persona.',
         ],
         capturas: [
           {
-            src: '/docs/recorrido-repartidor-billetera-es.webp',
-            alt: 'Billetera de la app Divoox Driver con el saldo disponible, lo ganado, las propinas y cada movimiento con su pedido.',
-            pie: 'Repartidores: tu saldo y cada movimiento, en «Ganancias» → «Billetera».',
+            src: '/docs/driver-banco-us-es.webp',
+            alt: 'Billetera en Estados Unidos con el botón para conectar tu banco.',
+            pie: 'Repartidores: tu saldo y cada movimiento, en «Billetera».',
           },
           {
             src: '/docs/recorrido-repartidor-retiro-es.webp',
@@ -2407,7 +2407,7 @@ const es: SeccionDocs[] = [
           '¿Qué cuenta bancaria necesito?',
         ],
         pasos: [
-          'Repartidores: Divoox Driver → «Ganancias» → «Billetera» → «Conectar mi cuenta bancaria». Comercios: panel → «Beneficios».',
+          'Repartidores: Divoox Driver → «Billetera» → «Conectar mi cuenta bancaria». Comercios: panel → «Beneficios».',
           'Completa tus datos y los de tu cuenta en Stripe (una sola vez).',
           'Retira tu saldo: el primer pago tarda de 7 a 14 días; los siguientes, unos 2 o 3 días hábiles.',
         ],
@@ -3159,7 +3159,7 @@ const es: SeccionDocs[] = [
         pasos: [
           'En «Beneficios» ves el día de hoy: pedidos entregados, ventas, regalos, comisión y, en verde, lo que te toca.',
           'La primera vez, toca «Conectar mi cuenta bancaria»: se abre ahí mismo, dentro de Divoox, el formulario seguro de Stripe: escribes tus datos una sola vez y Divoox nunca los ve.',
-          'Tu saldo disponible se acumula con cada pedido entregado y abajo ves cada venta con su número de pedido. Retira cuando quieras, desde un dólar.',
+          'Tu saldo disponible se acumula con cada pedido entregado y abajo ves cada venta con su número de pedido. El retiro mínimo por Stripe es de 10 USD.',
           'Tu comisión es del 10 % tus tres primeros meses desde que tu comercio queda aprobado, y del 13 % desde el cuarto mes. Esos 3 puntos se invierten en publicidad para traerte más clientes, prioridad en el posicionamiento dentro de la app (más arriba en las listas y en las búsquedas de Divoox) y un banner de tu negocio en la app. El cambio es automático, te avisamos antes y lo ves en tu panel y en cada pedido.',
           'En «Comparado con otras apps» ves, con tus ventas reales de los últimos 30 días, cuánto te queda con Divoox y cuánto te quedaría con DoorDash o Uber Eats.',
         ],
@@ -3689,7 +3689,7 @@ const es: SeccionDocs[] = [
           'Toca «Comprar saldo». Para recargar tu saldo puedes pagarle al equipo de Divoox de tu ciudad por pago móvil si aparece esa opción. También puedes canjear un código o consultar dónde comprar en persona. En «Cargas y regalos de saldo» ves los abonos. El saldo para viajes paga comisiones y no se puede retirar.',
           'Al registrarte, Divoox puede darte un regalo de arranque: saldo para tus primeras carreras. Te llega solo, una sola vez, cuando tu cuenta queda lista para trabajar, y lo ves en tu saldo con la fecha en que vence. El regalo se usa primero; si no lo usas antes de esa fecha, lo que quede sin usar se retira. Tu propio dinero nunca se toca.',
           'Si tu pasajero usó un regalo de Divoox, te paga menos en mano y Divoox te paga la diferencia en tus ganancias.',
-          'En Billetera → Mis ganancias, la tarjeta verde muestra el dinero disponible para retirar. El botón «Pasar a mi saldo para comisiones» solo aparece si tienes ganancias que puedes transferir.',
+          'En Billetera → Mis ganancias, la tarjeta verde muestra el dinero disponible para retirar. Toca «Pasar a mi saldo» para ver cuánto puedes transferir.',
           'Puedes pasar todo el monto habilitado o escribir una parte. Revisa el importe antes de confirmar. Una vez transferido a «Saldo para viajes», ese dinero ya no se puede retirar.',
           'Para recibir tu dinero, toca «Retirar». En Venezuela el mínimo es de 1 dólar. La solicitud queda en proceso y tu Gerente de Zona transfiere a tu pago móvil en 24 a 72 horas.',
         ],
@@ -3700,9 +3700,9 @@ const es: SeccionDocs[] = [
             pie: 'Tu saldo, siempre a la vista en el inicio.',
           },
           {
-            src: '/docs/regalos-divoox-conductor-saldo-es.webp',
-            alt: 'Ganancias en Divoox Driver con el saldo para comisiones, lo apartado, los regalos de pasajeros por cobrar con el botón «Pasar a mi saldo» y las cargas de saldo.',
-            pie: 'Tu saldo, lo apartado, los regalos por cobrar y tus cargas de saldo.',
+            src: '/docs/driver-saldo-ve-es.webp',
+            alt: 'Saldo para viajes y botón Comprar saldo en Divoox Driver.',
+            pie: 'Este saldo paga comisiones. No se retira.',
           },
           {
             src: '/docs/ganancias-a-saldo-inicio-es.webp',
@@ -3929,18 +3929,18 @@ const es: SeccionDocs[] = [
         resumen:
           'En Venezuela retiras tus ganancias a tu pago móvil desde la billetera de Divoox Driver. El dinero queda apartado y tu Gerente de Zona te lo transfiere en un plazo de 24 a 72 horas.',
         explicacion: [
-          'En Billetera → Mis ganancias, toca «Retirar». Se abre el formulario de pago móvil: tu banco, tu cédula y tu celular. La primera vez los escribes; la próxima ya salen guardados.',
+          'Solo se retiran tus ganancias: lo que ganaste en tus carreras, incluido lo que el pasajero pagó con su regalo. El bono de bienvenida y el saldo promocional son para usarlos en la app y no se retiran.',
+          'En «Saldo para viajes» toca «Comprar saldo». Sin destinatario confirmado, consulta con soporte antes de pagar. En «Mis ganancias» toca «Retirar». Ingresa banco, cédula y celular. La primera vez los escribes; la próxima ya salen guardados.',
           'Escribe cuánto quieres retirar o toca «Todo». Ves el monto en dólares y lo que recibes en bolívares a la tasa del día. Hay un monto mínimo y un máximo, y la app te los dice.',
           'Toca «Retirar». La app te dice: «Tu Gerente de Zona te transferirá el dinero a ese pago móvil en un plazo de 24 a 72 horas». Ese dinero queda apartado de tus ganancias para que no se use en otra cosa.',
           'Mientras esperas, ves tu retiro «En proceso», con el monto congelado y tus datos. Puedes tener un solo retiro en camino a la vez.',
           'Cuando tu Gerente de Zona te paga, te llega el aviso «Tu retiro fue pagado». En tu historial el retiro sale como pagado, y con «Ver la captura» ves el comprobante de la transferencia.',
           'Revisa bien tus datos antes de tocar «Retirar»: tu Gerente transfiere a lo que escribiste. Si te equivocaste, escríbenos por Ayuda antes de que te paguen.',
           'Si prefieres el efectivo, toca «Prefiero cobrar en la oficina de mi Gerente»: pides un código y lo cobras en persona. Ese dinero también queda «En proceso» hasta que lo cobres. No hace falta ir a ninguna oficina para retirar a tu pago móvil.',
-          'Solo se retiran tus ganancias: lo que ganaste en tus carreras, incluido lo que el pasajero pagó con su regalo. El bono de bienvenida y el saldo promocional son para usarlos en la app y no se retiran.',
         ],
         capturas: [
           {
-            src: '/docs/retiro-pm-boton-es.webp',
+            src: '/docs/driver-ganancias-ve-es.webp',
             alt: 'La billetera de Divoox Driver con el saldo y el botón «Retirar» para retirar al pago móvil.',
             pie: 'En tu billetera tocas «Retirar».',
           },
@@ -3983,7 +3983,7 @@ const es: SeccionDocs[] = [
           'El Gerente de Zona comprueba tu nombre, tú le pagas en efectivo y él confirma. Si en tu ciudad se paga en bolívares, el Gerente de Zona te dice cuánto es a la tasa del día.',
           'El saldo entra a tu cuenta en el momento. Te llega un aviso con el número de recibo y la recarga aparece en Billetera → «Saldo para viajes».',
           'Paga solo el monto que vas a recargar. El Gerente de Zona no te cobra nada extra por la recarga. Si alguien te pide más, escríbenos por Ayuda.',
-          'En Ganancias, en tu billetera, «Equipo Divoox de tu ciudad» te muestra al Gerente de Zona y a los Gerentes de Operaciones de tu ciudad que atienden tu vehículo, con su dirección, su horario y un botón para escribirles por WhatsApp antes de ir. También los tienes en Cuenta, en «Tu zona y soporte».',
+          'En Billetera, «Equipo Divoox de tu ciudad» te muestra al Gerente de Zona y a los Gerentes de Operaciones de tu ciudad que atienden tu vehículo, con su dirección, su horario y un botón para escribirles por WhatsApp antes de ir. También los tienes en Cuenta, en «Tu zona y soporte».',
           'Si el Gerente de Zona se equivocó, puede anular la recarga en sus primeros 10 minutos, siempre que no hayas usado ese saldo. Te llega un aviso y él te devuelve tu dinero en la mano.',
         ],
         capturas: [
@@ -4635,9 +4635,9 @@ const es: SeccionDocs[] = [
         ],
         capturas: [
           {
-            src: '/docs/recorrido-repartidor-billetera-es.webp',
-            alt: 'Pestaña Ganancias de la app de repartidores con el total del periodo separado en pago base, bonos y propinas, y un pedido con su desglose abierto.',
-            pie: 'Cada pedido con su pago base, su bono y su propina.',
+            src: '/docs/driver-ganancias-planilla-es.webp',
+            alt: 'Informe de ganancias en Divoox Driver.',
+            pie: 'En Billetera, abre Informes de ganancias.',
           },
           {
             src: '/docs/driver-ganancias-planilla-es.webp',
@@ -4812,21 +4812,21 @@ const es: SeccionDocs[] = [
         ],
         capturas: [
           {
-            src: '/docs/recorrido-repartidor-billetera-es.webp',
-            alt: 'Billetera de la app de repartidores de Divoox con el saldo disponible, lo ganado, las propinas y lo retirado del mes, y cada entrega y propina con su pedido.',
-            pie: 'Tu billetera: cuánto tienes, cuánto ganaste en el mes y cada movimiento.',
+            src: '/docs/driver-ganancias-planilla-es.webp',
+            alt: 'Informe de ganancias en Divoox Driver.',
+            pie: 'En Billetera, abre Informes de ganancias.',
           },
           {
             src: '/docs/recorrido-repartidor-retiro-es.webp',
             alt: 'Billetera del repartidor después de retirar: «Retiro en camino a tu banco», el saldo en cero y el retiro en los movimientos.',
-            pie: 'Retiras todo con un toque y el dinero va camino a tu banco.',
+            pie: 'Revisa el total antes de confirmar el retiro a tu banco.',
           },
         ],
         preguntas: ['¿Cómo retiro mis ganancias?', '¿Me quedo con toda la propina?'],
         pasos: [
-          'Toca «Ganancias» en la barra de abajo y elige «Billetera», o toca «Ver mi billetera» en la pantalla de inicio.',
+          'Toca «Billetera» en la barra de abajo, o toca «Ver mi billetera» en la pantalla de inicio.',
           'La primera vez, toca «Conectar mi cuenta bancaria» y completa tus datos en Stripe. Se hace una sola vez.',
-          'Retira cuando quieras, desde un dólar. El dinero llega a tu banco por Stripe.',
+          'En Estados Unidos, el retiro mínimo por Stripe es de 10 USD. Revisa el monto y confirma el retiro.',
           'Si un movimiento no cuadra, toca «Tengo un problema» y te contesta una persona.',
         ],
       },
@@ -9439,15 +9439,15 @@ const en: SeccionDocs[] = [
           'If you’re a restaurant or a driver in the United States, your payouts are made by Stripe Connect, the payments platform behind many large apps. You connect your bank account once and Stripe deposits to it.',
         explicacion: [
           'Who pays you: Stripe Connect. Divoox records every sale or every delivery with its tip in your balance, and Stripe sends that money to your bank. You enter your bank details at Stripe: Divoox never sees them.',
-          'How you connect your bank: drivers, in Divoox Driver → “Earnings” → “Wallet” → “Connect my bank account”; restaurants, in the panel → “Earnings.” Stripe’s secure form opens inside Divoox, without leaving for another page: it asks for your details and your account’s, and verifies your identity. You do it only once.',
+          'How you connect your bank: drivers, in Divoox Driver → “Wallet” → “Connect my bank account”; restaurants, in the panel → “Earnings.” Stripe verifies your identity and bank details. Back in Driver, tap “Refresh bank status.” Bank withdrawals require at least USD 10 and enabled payouts. Review the total before confirming.',
           'Which account works: a U.S. bank account, checking or savings, in your name. If you’re a restaurant, your business account, in the name of the company you registered.',
           'When it arrives: your first payout usually takes 7 to 14 days from your first charge, because Stripe reviews new accounts. After that, each withdrawal normally arrives in 2 to 3 business days. Your bank may take a little longer to show it.',
           'If a payout doesn’t arrive or the bank rejects it, the app tells you and what to fix (see “If a payout to your bank fails”). If something doesn’t add up, write to us from “I have a problem” and a person replies.',
         ],
         capturas: [
           {
-            src: '/docs/recorrido-repartidor-billetera-en.webp',
-            alt: 'Wallet in the Divoox Driver app with the available balance, earnings, tips and every movement with its order.',
+            src: '/docs/driver-banco-us-en.webp',
+            alt: 'Wallet in the U.S. with the button to link your bank account.',
             pie: 'Drivers: your balance and every movement, in “My wallet.”',
           },
           {
@@ -9467,7 +9467,7 @@ const en: SeccionDocs[] = [
           'Which bank account do I need?',
         ],
         pasos: [
-          'Drivers: Divoox Driver → “Earnings” → “Wallet” → “Connect my bank account.” Merchants: panel → “Earnings.”',
+          'Drivers: Divoox Driver → “Wallet” → “Connect my bank account.” Merchants: panel → “Earnings.”',
           'Complete your details and your account’s at Stripe (only once).',
           'Withdraw your balance: the first payout takes 7 to 14 days; after that, about 2 to 3 business days.',
         ],
@@ -10221,7 +10221,7 @@ const en: SeccionDocs[] = [
         pasos: [
           'In “Earnings” you see today: delivered orders, sales, gifts, commission, and, in green, your payout.',
           'The first time, tap “Connect my bank account”: Stripe’s secure form opens right there, inside Divoox: you enter your details once and Divoox never sees them.',
-          'Your available balance grows with every delivered order, and below you see each sale with its order number. Cash out anytime, from one dollar.',
+          'Your available balance grows with every delivered order, and below you see each sale with its order number. The minimum Stripe withdrawal is USD 10.',
           'Your commission is 10% for your first three months after your business is approved, and 13% from month four. Those 3 points are invested in advertising to bring you more customers, priority placement in the app (higher in Divoox lists and search results), and a banner for your business in the app. The change is automatic, we let you know ahead of time, and you see it in your dashboard and on every order.',
           'In “Compared with other apps” you see, with your real sales from the last 30 days, what you keep with Divoox and what you’d keep with DoorDash or Uber Eats.',
         ],
@@ -10716,7 +10716,8 @@ const en: SeccionDocs[] = [
         resumen:
           'In cities where the rider pays you everything in person, the Divoox commission comes out of a balance you top up in advance. Without balance you don’t get trips. Here’s how it works and how to top it up.',
         explicacion: [
-          'You have two wallets. Your “balance” is the money you top up to pay the Divoox commission. Your “earnings” are what Divoox owes you, for example what your riders’ gifts cover.',
+          'In the U.S., use Wallet to connect your bank through Stripe Connect. Trip balance and top-ups are not available there.',
+          'In areas with prepaid fees, you have two balances. Your “balance” is the money you top up to pay the Divoox commission. Your “earnings” are what Divoox owes you, for example what your riders’ gifts cover.',
           'The rider pays you the full trip in person. Divoox never touches that money.',
           'What you collect in hand is added to your total for today, the week and the month under Earnings, in dollars and, where it applies, with what you received in local currency. Below it you see each trip collected in hand.',
           'Where riders can pay you by transfer from their phone, add your details under Earnings, “Where riders pay you”. The rider sees them when they choose that way to pay.',
@@ -10728,7 +10729,7 @@ const en: SeccionDocs[] = [
           'When you sign up, Divoox may give you a starter gift: balance for your first trips. It arrives on its own, only once, when your account is ready to drive, and you see it in your balance with its expiration date. The gift is used first; if you don’t use it by that date, whatever is left of it is removed. Your own money is never touched.',
           'If your rider used a Divoox gift, they pay you less in person and Divoox pays you the difference in your earnings.',
           'The green card under Wallet → My earnings shows what you can withdraw. You can transfer eligible earnings to your trip balance.',
-          'Choose “Move to my balance for commissions”, enter the amount or select all, and review it before confirming. You cannot withdraw transferred funds.',
+          'Choose “Move to balance”, enter the amount or select all, and review it before confirming. You cannot withdraw transferred funds.',
           'If you see “Withdraw” under My earnings, tap it to review the payout options available in your area.',
         ],
         capturas: [
@@ -10738,9 +10739,9 @@ const en: SeccionDocs[] = [
             pie: 'Your balance, always on the home screen.',
           },
           {
-            src: '/docs/regalos-divoox-conductor-saldo-en.webp',
-            alt: 'Earnings in Divoox Driver with the balance for fees, the amount set aside, rider gifts to collect with the “Move to my balance” button, and balance top-ups.',
-            pie: 'Your balance, what’s set aside, gifts to collect and your top-ups.',
+            src: '/docs/driver-banco-us-en.webp',
+            alt: 'U.S. Wallet with the Connect my bank account button.',
+            pie: 'In the U.S., tap Connect my bank account and follow the steps in Stripe Connect.',
           },
           {
             src: '/docs/ganancias-a-saldo-inicio-en.webp',
@@ -10966,7 +10967,7 @@ const en: SeccionDocs[] = [
         resumen:
           'In countries where withdrawals are paid by your Zone Manager, you request them from your Divoox Driver wallet. The money is set aside and your Zone Manager sends it to your account within 24 to 72 hours.',
         explicacion: [
-          'In Wallet, tap “Withdraw.” A form opens for your payment details: your bank, your ID number, and your phone number. You enter them the first time; next time they’re already saved.',
+          'In areas with local payouts, open Wallet and tap “Withdraw” under “My earnings.” Enter your payment details: your bank, your ID number, and your phone number. You enter them the first time; next time they’re already saved.',
           'Enter how much you want to withdraw or tap “All.” There’s a minimum and a maximum, and the app shows both.',
           'Tap “Withdraw.” The app tells you that your Zone Manager will send the money to that account within 24 to 72 hours. That money is set aside from your earnings so it can’t be used for anything else.',
           'While you wait, you see your withdrawal “In process,” with the amount set aside and your details. You can have only one withdrawal on its way at a time.',
@@ -10978,9 +10979,9 @@ const en: SeccionDocs[] = [
         ],
         capturas: [
           {
-            src: '/docs/retiro-pm-boton-en.webp',
-            alt: 'The Divoox Driver wallet with the balance and the “Withdraw” button for withdrawals paid by the Zone Manager.',
-            pie: 'In your wallet, tap “Withdraw.”',
+            src: '/docs/driver-banco-us-en.webp',
+            alt: 'U.S. Wallet with the Connect my bank account button.',
+            pie: 'In the U.S., tap Connect my bank account and follow the steps in Stripe Connect.',
           },
           {
             src: '/docs/retiro-pm-formulario-en.webp',
@@ -11004,7 +11005,7 @@ const en: SeccionDocs[] = [
           'How do I know my withdrawal was paid?',
         ],
         pasos: [
-          'Open Earnings, go to your wallet, and tap “Withdraw.”',
+          'Open Wallet and tap “Withdraw” under “My earnings.”',
           'Enter your bank, your ID number, your phone number, and the amount.',
           'Tap “Withdraw.” The money is set aside.',
           'Wait for the “Your withdrawal was paid” notification and see the screenshot in your history.',
@@ -11846,21 +11847,21 @@ const en: SeccionDocs[] = [
         ],
         capturas: [
           {
-            src: '/docs/recorrido-repartidor-billetera-en.webp',
-            alt: 'Wallet in the Divoox driver app with the available balance, earnings, tips, and withdrawals for the month, and each delivery and tip with its order.',
-            pie: 'Your wallet: what you have, what you earned this month, and every transaction.',
+            src: '/docs/driver-ganancias-planilla-en.webp',
+            alt: 'Earnings report in Divoox Driver.',
+            pie: 'In Wallet, open Earnings reports.',
           },
           {
             src: '/docs/recorrido-repartidor-retiro-en.webp',
             alt: 'Driver wallet after cashing out: “Cash-out on its way to your bank,” the balance at zero, and the withdrawal in the activity.',
-            pie: 'Cash out everything with one tap and the money heads to your bank.',
+            pie: 'Review the total before confirming your bank withdrawal.',
           },
         ],
         preguntas: ['How do I cash out my earnings?', 'Do I keep the whole tip?'],
         pasos: [
-          'Tap “Earnings” in the bottom bar and choose “Wallet,” or tap “See my wallet” on the home screen.',
+          'Tap “Wallet” in the bottom bar, or tap “See my wallet” on the home screen.',
           'The first time, tap “Connect my bank account” and fill in your details in Stripe. You only do this once.',
-          'Cash out whenever you want, from one dollar. The money reaches your bank through Stripe.',
+          'The minimum U.S. bank withdrawal through Stripe is USD 10. Review the amount and confirm.',
           'If a movement doesn’t look right, tap “I have a problem” and a real person will answer.',
         ],
       },

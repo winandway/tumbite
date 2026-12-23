@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useState } from 'react';
+import { Accion } from '../billetera/Portada';
+import { type ReactNode, useCallback, useEffect, useState } from 'react';
 import { Image, Pressable, View } from 'react-native';
 import {
   type Api,
@@ -159,7 +160,14 @@ export function RetiroPagoMovil({
   alCambiar,
   alPreferirOficina,
   enRojo,
+  pareja,
+  revision,
+  mostrarImportes,
+  alAyuda,
 }: {
+  mostrarImportes?: () => void;
+  alAyuda?: () => void;
+
   api: Api;
   idioma: Idioma;
   cuenta?: string;
@@ -172,8 +180,11 @@ export function RetiroPagoMovil({
   alPreferirOficina?: () => void;
   /** C-AJUSTE-CON-NOMBRE: el saldo está en negativo (no se le dice «necesitas al menos…»). */
   enRojo?: boolean;
+  revision?: number;
+  pareja?: (boton: ReactNode) => ReactNode;
 }) {
   const t = enIdioma(T, idioma);
+  const [explicar, verMotivo] = useState(false);
   const [intento, reintentar] = useState(0);
   const [falloLectura, setFalloLectura] = useState(false);
   const [e, setE] = useState<EstadoRetiroPagoMovil | null>(null);
@@ -210,10 +221,20 @@ export function RetiroPagoMovil({
     return () => {
       vivo = false;
     };
-  }, [leer, intento]);
+  }, [leer, intento, revision]);
+  const consulta = pareja?.(
+    <Accion
+      id="retiro-pm-abrir"
+      texto={idioma === 'en' ? 'Withdraw' : 'Retirar'}
+      tono="verde"
+      icono="push-outline"
+      accion={() => reintentar((x) => x + 1)}
+    />,
+  );
   if (falloLectura)
     return (
       <View>
+        {consulta}
         <Text accessibilityRole="alert">
           {idioma === 'en'
             ? 'Check your withdrawal status before trying again.'
@@ -226,8 +247,14 @@ export function RetiroPagoMovil({
         />
       </View>
     );
-  if (!e) return <Text>{idioma === 'en' ? 'Loading withdrawals…' : 'Cargando retiros…'}</Text>;
-  const dinero = (c: number) => formatearMonto(c, e.moneda, idioma);
+  if (!e)
+    return (
+      <View>
+        {consulta}
+        <Text>{idioma === 'en' ? 'Loading withdrawals…' : 'Cargando retiros…'}</Text>
+      </View>
+    );
+  const dinero = (c: number) => (mostrarImportes ? '••••' : formatearMonto(c, e.moneda, idioma));
   const bs = (c: number) => textoLocal({ moneda: 'VES', monto: c, tasa: 0, fecha: '' }, idioma);
   const tasaTexto = (n: number) =>
     n.toLocaleString(idioma === 'es' ? 'es' : 'en-US', {
@@ -309,10 +336,49 @@ export function RetiroPagoMovil({
   ) : null;
   return (
     <View style={{ marginBottom: 12, gap: 8 }} testID="retiro-pago-movil">
-      {aviso ? (
+      {!mostrarImportes && aviso ? (
         <Text accessibilityRole="alert" style={{ color: C.exito, fontWeight: '700' }}>
           {aviso}
         </Text>
+      ) : null}
+      {pareja?.(
+        <Accion
+          id="retiro-pm-abrir"
+          texto={idioma === 'en' ? 'Withdraw' : 'Retirar'}
+          icono="push-outline"
+          tono="verde"
+          accion={() => {
+            mostrarImportes?.();
+            if (e.pendiente || !e.disponible || e.maximo < e.minimo || enRojo) {
+              verMotivo(true);
+              return;
+            }
+            abrir();
+          }}
+        />,
+      )}
+      {explicar && (e.pendiente || !e.disponible || enRojo) ? (
+        <View>
+          <Text accessibilityRole="alert">
+            {idioma === 'en'
+              ? e.pendiente
+                ? 'Wait until your current withdrawal is complete.'
+                : enRojo
+                  ? 'Review your balance adjustment first.'
+                  : 'Ask support to check who handles withdrawals.'
+              : e.pendiente
+                ? 'Espera a que termine el retiro en proceso.'
+                : enRojo
+                  ? 'Revisa primero el ajuste de tu saldo.'
+                  : 'Consulta con soporte quién atiende los retiros de tu zona.'}
+          </Text>
+          {alAyuda ? (
+            <Boton
+              texto={idioma === 'en' ? 'Ask support' : 'Consultar a soporte'}
+              alTocar={alAyuda}
+            />
+          ) : null}
+        </View>
       ) : null}
       {e.pendiente ? (
         <View style={tarjeta} testID="retiro-pm-pendiente">
@@ -330,13 +396,17 @@ export function RetiroPagoMovil({
           </Text>
         </View>
       ) : !e.disponible ? (
-        <Text style={{ color: '#666B73' }}>{t.sinGerente}</Text>
+        <Text accessibilityRole="alert" style={{ color: explicar ? '#191919' : '#666B73' }}>
+          {t.sinGerente}
+        </Text>
       ) : e.maximo < e.minimo ? (
         // C-AJUSTE-CON-NOMBRE: con saldo negativo la tarjeta de arriba ya lo explica.
-        enRojo ? null : (
-          <Text style={{ color: '#666B73' }}>{t.pocas(dinero(e.minimo))}</Text>
+        enRojo || (pareja && !explicar) ? null : (
+          <Text accessibilityRole="alert" style={{ color: '#666B73' }}>
+            {t.pocas(dinero(e.minimo))}
+          </Text>
         )
-      ) : abierto ? (
+      ) : abierto && !mostrarImportes ? (
         <View style={tarjeta} testID="retiro-pm-formulario">
           <Text style={{ fontWeight: '800', fontSize: 18, color: C.secundario }}>{t.titulo}</Text>
           <Text style={{ color: '#666B73' }}>{t.ayuda}</Text>
@@ -451,8 +521,10 @@ export function RetiroPagoMovil({
         </View>
       ) : (
         <>
-          <Boton texto={t.retirar} exito alTocar={abrir} testID="retiro-pm-abrir" />
-          {oficina}
+          {!pareja ? (
+            <Boton texto={t.retirar} exito alTocar={abrir} testID="retiro-pm-abrir" />
+          ) : null}
+          {!pareja ? oficina : null}
         </>
       )}
       {error ? (
@@ -477,16 +549,18 @@ export function RetiroPagoMovil({
                 </Text>
               </View>
               {r.estado === 'pagado' && r.pagoMontoLocal ? (
-                <Text style={{ color: '#666B73', fontSize: 12 }}>{bs(r.pagoMontoLocal)}</Text>
+                <Text style={{ color: '#666B73', fontSize: 12 }}>
+                  {mostrarImportes ? '••••' : bs(r.pagoMontoLocal)}
+                </Text>
               ) : null}
-              {r.conCaptura ? (
+              {!mostrarImportes && r.conCaptura ? (
                 <Pressable accessibilityRole="button" onPress={() => void verCaptura(r.id)}>
                   <Text style={{ color: C.secundario, fontWeight: '700' }}>
                     {captura?.id === r.id ? t.ocultarCaptura : t.verCaptura}
                   </Text>
                 </Pressable>
               ) : null}
-              {captura?.id === r.id ? (
+              {!mostrarImportes && captura?.id === r.id ? (
                 <Image
                   source={{ uri: captura.imagen }}
                   accessibilityLabel={t.verCaptura}

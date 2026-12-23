@@ -2,6 +2,13 @@
 
 > **Estado vigente:** el registro único es `docs/RECONCILIACION-FASE-2.md` (fallos F5–F20, puntos 1–67, compuerta del MVP y estado por país y método). Si este documento dice otra cosa, manda el registro.
 
+## Driver por mercado · 23 dic 2026 · C-BILLETERA-DRIVER-VIAJES
+
+🔴 Sin prueba real completa en esta corrección. No anunciar recargas, retiros ni depósitos bancarios. Los recorridos locales usan datos y proveedores simulados. Sin cambios en cobros, tasas o habilitación de retiros.
+
+- Venezuela (USD y VES). Se ensayaron la recarga de prueba con confirmación del Gerente, el traspaso de 0,50 USD, la solicitud de retiro y el historial. Falta verificar cuenta receptora y disponibilidad de cada zona y cotejar un pago móvil autorizado con el comprobante, la aprobación, el saldo y el retiro recibido.
+- Estados Unidos (USD). Se ensayaron el enlace a Stripe Connect desde Driver, pagos pausados y la confirmación del retiro con simulador. Falta verificar el alta real, la vuelta al dispositivo, el evento de Stripe, la conciliación y el depósito bancario. Ver [candado](docs/candados/C-BILLETERA-DRIVER-VIAJES.md).
+
 ## Traslado de bienvenida · 22 dic 2026 · C-BONO-PASA-A-CONDUCTOR
 
 Dos cuentas de Valencia verificadas en producción. Cada una pasó de 100 a 200 centavos USD de prepago mediante un asiento único de 100. La consulta cotejó los 36 cierres con sus créditos de conductor. La reparación no cobró a nadie.

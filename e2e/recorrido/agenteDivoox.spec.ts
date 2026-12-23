@@ -331,9 +331,93 @@ for (const idioma of ['es', 'en'] as const) {
     // C-GERENTE-VE-CON-PERMISO: con su ciudad, el conductor ya es del equipo de su Gerente y la app le
     // pregunta si comparte su ubicación; la hoja puede salir en cualquier momento: «Ahora no».
     await pr.addLocatorHandler(pr.getByTestId('permiso-ubicacion-ahora-no'), (b) => b.click());
+    const abrirBilletera = async () => {
+      await expect(pr.getByTestId('inicio-cuenta-cargada')).toBeAttached({ timeout: 30000 });
+      await pr.getByTestId('pestana-ganancias').click();
+      await expect(pr.getByTestId('cabecera-titulo')).toHaveText(C.ganTab);
+    };
     await pr.goto('/driver');
-    await pr.getByText(C.ganTab, { exact: true }).last().click();
+    await abrirBilletera();
     await expect(pr.getByTestId('cobrar-efectivo')).toBeVisible({ timeout: 30_000 });
+    if (z.pais === 'US') {
+      await expect(pr.getByTestId('bolsillo-viajes')).toHaveCount(0);
+      await expect(pr.getByText(/Stripe Connect/).first()).toBeVisible();
+    } else {
+      await expect(pr.getByTestId('bolsillo-viajes')).toBeVisible();
+    }
+    if (z.pais === 'VE') {
+      const rutaPrepago = '**/datos/repartidor/saldo-prepago?actividad=1';
+      await pr.route(
+        rutaPrepago,
+        (route) => route.fulfill({ status: 503, json: { error: 'offline' } }),
+        { times: 1 },
+      );
+      await pr.getByTestId('bolsillo-viajes').click();
+      await expect(pr.getByTestId('fondos-reintentar')).toBeVisible({ timeout: 8000 });
+      await expect(pr.getByTestId('comprar-saldo')).toBeVisible();
+      await pr.getByTestId('fondos-reintentar').click();
+      await expect(pr.getByTestId('fondos-reintentar')).toHaveCount(0);
+      await pr.getByTestId('bolsillo-ganancias').click();
+    }
+    const ojo = pr.getByRole('button', { name: /^(Hide amounts|Ocultar importes)$/ });
+    await ojo.click();
+    await expect(pr.getByTestId('cobrar-efectivo')).toBeVisible();
+    if (z.pais === 'VE') {
+      await expect(pr.getByTestId('retiro-pm-abrir')).toBeVisible();
+      await expect(pr.getByTestId('pasar-saldo-abrir')).toBeVisible();
+    } else await expect(pr.getByTestId('banco-stripe')).toBeVisible();
+    await pr.getByRole('button', { name: /^(Show amounts|Mostrar importes)$/ }).click();
+    await expect(pr.getByTestId('cobrar-efectivo')).toBeVisible();
+    if (process.env.CAPTURAS_BILLETERA) {
+      const aviso = pr.getByText(/^(Ahora no|Not now)$/).first();
+      if (await aviso.isVisible()) await aviso.click();
+      await pr.setViewportSize({ width: 375, height: 812 });
+      await pr.screenshot({
+        path: process.env.CAPTURAS_BILLETERA + '/' + z.pais + '.png',
+        scale: 'css',
+      });
+    }
+    if (process.env.CAPTURAS_BILLETERA) {
+      const extra = await ctxRep.newPage();
+      const otro = idioma === 'es' ? 'en' : 'es';
+      await extra.addInitScript((idi) => localStorage.setItem('tumbite.idioma', idi), otro);
+      await extra.setViewportSize({ width: 375, height: 812 });
+      await extra.addLocatorHandler(extra.getByTestId('permiso-ubicacion-ahora-no'), (b) =>
+        b.click(),
+      );
+      await extra.goto('/driver');
+      await extra.getByTestId('pestana-ganancias').click();
+      await expect(extra.getByTestId('cobrar-efectivo')).toBeVisible();
+      const aviso = extra.getByText(/^(Ahora no|Not now)$/).first();
+      if (await aviso.isVisible()) await aviso.click();
+      await extra.screenshot({
+        path: process.env.CAPTURAS_BILLETERA + '/' + z.pais + '-otro.png',
+        scale: 'css',
+      });
+      if (z.pais === 'VE') {
+        await extra.getByTestId('bolsillo-viajes').click();
+        await expect(extra.getByTestId('comprar-saldo')).toBeVisible();
+        await extra.waitForLoadState('networkidle');
+        await extra.screenshot({
+          path: process.env.CAPTURAS_BILLETERA + '/saldo-otro.png',
+          scale: 'css',
+        });
+      }
+      await extra.close();
+    }
+    if (z.pais === 'VE') {
+      await pr.route(
+        '**/datos/repartidor/retiro-pago-movil',
+        (route) => route.fulfill({ status: 503, json: { error: 'offline' } }),
+        { times: 1 },
+      );
+      await pr.getByTestId('bolsillo-viajes').click();
+      await pr.getByTestId('bolsillo-ganancias').click();
+      await expect(pr.getByText('Consultar estado', { exact: true }).first()).toBeVisible();
+      await expect(pr.getByTestId('pasar-saldo-abrir')).toBeVisible();
+      await pr.getByText('Consultar estado', { exact: true }).first().click();
+      await expect(pr.getByTestId('retiro-pago-movil')).toBeVisible();
+    }
     const tarjeta = pr.getByTestId('cobrar-efectivo');
     await expect(tarjeta).toBeVisible({ timeout: 30_000 });
     await tarjeta.scrollIntoViewIfNeeded();
@@ -358,7 +442,7 @@ for (const idioma of ['es', 'en'] as const) {
         await ruta.fulfill({ response: r, json: d });
       });
       await pr.reload();
-      await pr.getByText(C.ganTab, { exact: true }).last().click();
+      await abrirBilletera();
       await expect(pr.getByTestId('cobrar-efectivo')).toBeVisible({ timeout: 30_000 });
       await expect(pr.getByTestId('cobro-vivo')).toBeVisible({ timeout: 30_000 });
       await pr.getByTestId('cobrar-efectivo').scrollIntoViewIfNeeded();
@@ -575,7 +659,7 @@ for (const idioma of ['es', 'en'] as const) {
     expect(tel).toBeTruthy();
     // El conductor ve su cobro en el historial de la tarjeta.
     await pr.reload();
-    await pr.getByText(C.ganTab, { exact: true }).last().click();
+    await abrirBilletera();
     await expect(pr.getByTestId('cobrar-efectivo')).toBeVisible({ timeout: 30_000 });
     await expect(pr.getByTestId('cobro-historial')).toBeVisible({ timeout: 30_000 });
     await pr.getByTestId('cobrar-efectivo').scrollIntoViewIfNeeded();
@@ -584,6 +668,9 @@ for (const idioma of ['es', 'en'] as const) {
     if (z.pais === 'VE') {
       await pr.getByTestId('bolsillo-viajes').click();
       await expect(pr.getByTestId('comprar-saldo')).toBeVisible();
+      if (process.env.CAPTURAS_BILLETERA) await pr.waitForLoadState('networkidle');
+      if (process.env.CAPTURAS_BILLETERA)
+        await pr.screenshot({ path: process.env.CAPTURAS_BILLETERA + '/saldo.png', scale: 'css' });
       await expect(pr.getByTestId('cargas-saldo')).toContainText(
         idioma === 'es' ? 'Gerente de Zona' : 'Zone Manager',
       );
@@ -665,11 +752,31 @@ for (const idioma of ['es', 'en'] as const) {
       await pr.getByTestId('saldo-inicio').click({ timeout: 15000 });
       await pr.getByTestId('comprar-saldo').click();
       await expect(pr.getByTestId('recarga-pm-no-disponible')).toContainText('en persona');
+      await expect(pr.getByTestId('recarga-pm-soporte')).toBeVisible();
+      await expect(pr.getByTestId('recarga-pm-receptor')).toHaveCount(0);
+      const rutaPm = '**/datos/repartidor/recargas-pago-movil';
+      for (const [motivo, mensaje] of [
+        ['sin_responsable', 'quién confirme'],
+        ['sin_pago_movil', 'No transfieras'],
+        ['sin_saldo', 'No le pagues'],
+        ['servicio_apagado', 'todavía no está encendida'],
+        ['sin_zona', 'no tiene ciudad'],
+      ] as const) {
+        await pr.route(
+          rutaPm,
+          (route) =>
+            route.fulfill({ json: { disponible: false, motivo, receptor: null, recargas: [] } }),
+          { times: 1 },
+        );
+        await pr.getByTestId('recarga-pm-revisar').click();
+        await expect(pr.getByTestId('recarga-pm-no-disponible')).toContainText(mensaje);
+        await expect(pr.getByTestId('recarga-pm-receptor')).toHaveCount(0);
+        await expect(pr.getByTestId('recarga-pm-monto')).toHaveCount(0);
+      }
       sql(
         `INSERT INTO gerente_contacto (usuario_id,pm_banco,pm_telefono,pm_documento) VALUES ('${gerente.usuario.id}','0102','04140000000','V-00000000') ON CONFLICT(usuario_id) DO UPDATE SET pm_banco='0102',pm_telefono='04140000000',pm_documento='V-00000000'`,
       );
-      await pr.getByTestId('comprar-saldo').click();
-      await pr.getByTestId('comprar-saldo').click();
+      await pr.getByTestId('recarga-pm-revisar').click();
       await expect(pr.getByTestId('recarga-pm-receptor')).toContainText('04140000000');
       const saldo = async () =>
         (
@@ -739,6 +846,20 @@ for (const idioma of ['es', 'en'] as const) {
       expect(retiros.retiros).toEqual(
         expect.arrayContaining([expect.objectContaining({ monto: 100 })]),
       );
+    }
+    if (z.pais === 'US') {
+      // La cuenta no eligió zona, aunque el prepago histórico use USD y un país por defecto.
+      await pr.route('**/datos/repartidor/saldo-prepago?actividad=1', async (route) => {
+        const respuesta = await route.fetch();
+        await route.fulfill({
+          response: respuesta,
+          json: { ...(await respuesta.json()), pais: 'US', paisCobro: 'VE', ciudadElegida: false },
+        });
+      });
+      await pr.reload();
+      await pr.getByTestId('pestana-ganancias').click();
+      await expect(pr.getByTestId('billetera-sin-ciudad')).toBeVisible();
+      await expect(pr.getByTestId('banco-stripe')).toHaveCount(0);
     }
     // ── Salir cierra de verdad la sesión del agente. ──
     await pa.getByRole('button', { name: idioma === 'es' ? 'Salir' : 'Sign out' }).click();
