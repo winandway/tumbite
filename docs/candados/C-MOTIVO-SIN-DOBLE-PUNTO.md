@@ -1,0 +1,7 @@
+## C-MOTIVO-SIN-DOBLE-PUNTO · el motivo escrito a mano dentro de una frase lleva un solo cierre (23 dic 2026, Gerencia) — todos los países · servidor (aviso de recarga rechazada en Driver)
+
+- **Qué se rompió:** el aviso de una recarga por pago móvil rechazada salía con doble punto: «Tu Gerente no encontró el pago de …: Revisa la referencia.. Corrígelo y envíalo de nuevo.». Lo mismo pasaba en inglés.
+- **Causa real:** en `rechazarRecarga` (`apps/servidor/src/recargasPagoMovil.ts`), la plantilla ponía `${motivo}.` y el motivo que escribe el Gerente ya traía su punto. Después de «?» o «!» también le sumaba un punto.
+- **Qué se hizo:** una pieza nueva, `motivoEnFrase` (`apps/servidor/src/motivoEnFrase.ts`), le quita al motivo su punto final y le pone uno solo. Si el motivo ya termina en «?», «!», «…» o «...», lo deja tal cual. El aviso la usa en español y en inglés. El motivo guardado no cambia: el conductor lo sigue viendo tal como lo escribió su Gerente.
+- **Cómo comprobar (vista en ROJO antes del arreglo):** `npx vitest run apps/servidor/src/motivoEnFrase.test.ts apps/servidor/src/recargasPagoMovil.test.ts -t DOBLE-PUNTO`. Lee los dos avisos guardados en la campana (`avisos_enviados`), en los dos idiomas.
+- **Qué NO tocar:** no volver a poner `${motivo}.` en una plantilla. El mismo patrón sigue en `saldoCliente.ts` (Saldo Divoox no aprobado) y en `rutas/activacion.ts` (documento por reenviar), que esperan la orden de Gerencia porque son otros módulos congelados. Cuando se toquen, usan esta pieza.
