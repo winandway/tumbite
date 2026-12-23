@@ -408,6 +408,24 @@ describe('C-CHAT-WEB-SIN-MURO: el chat de la web deja escribir de una vez', () =
     }
   });
 
+  it('en una página abierta dentro de la app de Android, a quien dijo que no lo atiende una persona y lo puede cambiar', async () => {
+    const agente = vi
+      .spyOn(navigator, 'userAgent', 'get')
+      .mockReturnValue('Mozilla/5.0 (Linux; Android 15) DivooxApp');
+    try {
+      localStorage.setItem(LLAVE_VISITA_CAMILA, 'visita-de-prueba-0123456789abcdefghij');
+      servidor(() => json({ ...SIN_CONTESTAR, permisoIa: false }));
+      render(<ChatSoporte idioma="es" conSesion />);
+      await userEvent.click(screen.getByRole('button', { name: /soporte/i }));
+      expect(await screen.findByTestId('chat-linea-ia')).toHaveTextContent(
+        /^Te atiende una persona de nuestro equipo\. Privacidad$/,
+      );
+      expect(screen.getByRole('textbox')).toBeInTheDocument();
+      expect(screen.getByTestId('chat-ajuste-ia-abrir')).toHaveTextContent('No permitido');
+    } finally {
+      agente.mockRestore();
+    }
+  });
   it('en el navegador, quien antes dijo que no ve la misma línea y escribe; el ajuste es solo de la app de iPhone', async () => {
     const hilo = { ...SIN_CONTESTAR, permisoIa: false };
     localStorage.setItem(LLAVE_VISITA_CAMILA, 'visita-de-prueba-0123456789abcdefghij');

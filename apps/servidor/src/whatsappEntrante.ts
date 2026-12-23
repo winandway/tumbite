@@ -31,7 +31,8 @@ import {
  * - La cuenta se busca por el celular canónico (personaDeTelefono). Un número desconocido deja una
  *   ficha SIN cuenta y se atiende como visitante (sin datos de cuenta).
  * - Camila responde con sus reglas de siempre (cerebro.ts) y con el modelo, sin pedir permiso
- *   (C-CAMILA-IA-SIN-PREGUNTAR), dentro de su tope de gasto. A quien ya dijo que no, sin modelo. Su respuesta sale por WhatsApp como mensaje de sesión, solo dentro de la ventana de
+ *   (C-CAMILA-IA-SIN-PREGUNTAR: también a quien dijo que no en una app o en la web), dentro de su tope
+ *   de gasto. Su respuesta sale por WhatsApp como mensaje de sesión, solo dentro de la ventana de
  *   24 horas (camila/canales.ts). El equipo responde desde el panel, con la misma ventana.
  * - Foto, audio, video o documento: se anota «mandó una foto», etc. el equipo autorizado puede abrirlo bajo demanda.
  * - «BAJA», «STOP», «no más»: baja de los avisos de registro (rezagados_bajas, la misma baja del

@@ -77,6 +77,8 @@ export function ChatSoporte({ idioma, conSesion }: { idioma: Idioma; conSesion?:
   // app de iPhone o iPad, el permiso explícito antes del primer mensaje (Apple 5.1.2(i)). El servidor
   // exige lo mismo (`desdeLaApp`).
   const modoPermiso = modoPermisoIa(enAppIos() ? 'ios' : 'web');
+  // Una página abierta dentro de una app (también la de Android): ahí el «no» vale y se puede cambiar.
+  const enApp = modoPermiso === 'explicito' || /\bDivooxApp\b/.test(navigator.userAgent);
   const [abierto, setAbierto] = useState(false);
   const [visita] = useState(() => visitaCamila(almacenLocal()));
   const [hilo, setHilo] = useState<HiloCamila | null>(null);
@@ -489,7 +491,9 @@ export function ChatSoporte({ idioma, conSesion }: { idioma: Idioma; conSesion?:
                   {respondiendo ? t.unMomento : enviando ? t.enviando : t.enviar}
                 </button>
               </form>
-              {modoPermiso === 'linea' ? <LineaIa idioma={idioma} /> : null}
+              {modoPermiso === 'linea' ? (
+                <LineaIa idioma={idioma} conPersona={enApp && hilo?.permisoIa === false} />
+              ) : null}
             </>
           )}
           {hilo?.verificada || conCuenta ? (
@@ -523,7 +527,7 @@ export function ChatSoporte({ idioma, conSesion }: { idioma: Idioma; conSesion?:
           <p className="chat-soporte-pie">
             {t.prefieresCorreo} <a href={enIdiomaDireccion('/contact', idioma)}>{t.formulario}</a>
           </p>
-          {hilo?.permisoIa != null && modoPermiso === 'explicito' ? (
+          {hilo?.permisoIa != null && enApp ? (
             // C-PERMISO-IA-CHAT: el permiso se puede dar o retirar cuando se quiera, aquí mismo.
             <AjusteIaChat
               idioma={idioma}
@@ -821,6 +825,11 @@ function PermisoIaChat({
       <div className="chat-soporte-permiso-caja">
         <strong>{t.titulo}</strong>
         <p>{t.texto}</p>
+        <p>
+          <a href={enlacePrivacidad(idioma)} target="_blank" rel="noopener noreferrer">
+            {t.privacidad}
+          </a>
+        </p>
         <p className="chat-soporte-permiso-nota">{t.nota}</p>
       </div>
       <button
@@ -852,14 +861,15 @@ function PermisoIaChat({
 
 /**
  * C-CHAT-WEB-SIN-MURO: la línea discreta debajo de la casilla (web, sin muro). Dice cómo se procesa el
- * mensaje y enlaza la política; nada más (23 dic 2026, orden de Richard). Sale igual a todos, también a
- * quien antes dijo que no: en el navegador Camila contesta a todos. Quien quiera una persona, la pide.
+ * mensaje y enlaza la política; nada más (23 dic 2026, orden de Richard). En el navegador sale igual a
+ * todos, también a quien antes dijo que no: ahí Camila contesta a todos. En una página abierta dentro de
+ * la app de Android, a quien dijo que no lo atiende una persona, y la línea lo dice.
  */
-function LineaIa({ idioma }: { idioma: Idioma }) {
+function LineaIa({ idioma, conPersona }: { idioma: Idioma; conPersona: boolean }) {
   const t = textosLineaIa(idioma);
   return (
     <p className="chat-soporte-linea-ia" data-testid="chat-linea-ia">
-      {t.linea}{' '}
+      {conPersona ? t.conPersona : t.linea}{' '}
       <a href={enlacePrivacidad(idioma)} target="_blank" rel="noopener noreferrer">
         {t.privacidad}
       </a>
@@ -867,7 +877,7 @@ function LineaIa({ idioma }: { idioma: Idioma }) {
   );
 }
 
-/** C-PERMISO-IA-CHAT: el ajuste del permiso, al pie del chat, dentro de la app de iPhone o iPad. */
+/** C-PERMISO-IA-CHAT: el ajuste del permiso, al pie del chat, en las páginas abiertas dentro de una app. */
 function AjusteIaChat({
   idioma,
   cabeceras,

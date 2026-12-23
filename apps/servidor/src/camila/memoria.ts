@@ -289,8 +289,8 @@ export async function unirConCorreo(db: D1Database, anonima: Persona, correoCrud
     db
       .prepare('UPDATE camila_correos SET persona_id = ? WHERE persona_id = ?')
       .bind(destino.id, anonima.id),
-    // C-CAMILA-IA-SIN-PREGUNTAR: su «no» de visitante va con ella (por WhatsApp y correo ya no hace falta
-    // un «sí», así que perderlo mandaría lo suyo al modelo).
+    // C-CAMILA-IA-SIN-PREGUNTAR: su «no» de visitante va con ella: vale en el chat de la web y de las
+    // apps (perderlo mandaría al modelo lo que escriba o escribió ahí).
     db
       .prepare(
         `UPDATE camila_personas SET permiso_ia = 0, permiso_ia_en = datetime('now')
@@ -318,15 +318,32 @@ export type MensajeHilo = {
 
 /**
  * C-CAMILA-IA-SIN-PREGUNTAR (23 dic 2026): de qué canales puede salir al proveedor de IA lo que está en
- * el hilo de esta persona. WhatsApp, correo y mensajes de texto, siempre; la web y las apps, solo con el
- * permiso que vale en cada una. El hilo es uno solo: sin esto, contestar por WhatsApp mandaría al
+ * el hilo de esta persona. WhatsApp, correo y mensajes de texto, siempre (también con un «no» guardado);
+ * la web y las apps, solo con el permiso que vale en cada una. El hilo es uno solo: sin esto, contestar por WhatsApp mandaría al
  * proveedor lo que la persona escribió dentro de la app sin dar su permiso.
  */
 export function canalesParaElModelo(p: Persona): Canal[] {
-  const canales: Canal[] = ['whatsapp', 'correo', 'sms', 'web'];
+  const canales: Canal[] = ['whatsapp', 'correo', 'sms'];
+  if (Number(p.permiso_ia ?? -1) === 1) canales.push('web');
   if (Number(p.permiso_app ?? -1) === 1) canales.push('app');
   return canales;
 }
+
+/**
+ * La marca de una respuesta de Camila que puede repetir lo que la persona escribió en otro canal (el
+ * cierre de un reporte empezado en la app y terminado por correo). Sin permiso en la web y en las apps,
+ * esa respuesta tampoco va al proveedor.
+ */
+export const CITA_OTRO_CANAL = 'cita_otro_canal';
+/** También el formulario: «Quedó guardado: …» puede repetir lo que llenó en la app y terminó por WhatsApp. */
+const REPITEN_OTRO_CANAL = `'${CITA_OTRO_CANAL}', 'formulario', 'ficha_lista', 'documentos_listos'`;
+
+/**
+ * C-CAMILA-IA-SIN-PREGUNTAR: desde cuándo (hora universal) la web del navegador contesta a todos. A quien
+ * dijo que no, o nunca aceptó, se le prometió que lo escrito en ese chat no salía al proveedor: lo anterior
+ * a esta hora no entra al historial. Va DESPUÉS de la publicación: si se publica más tarde, se corre.
+ */
+export const WEB_A_TODOS_DESDE = '2026-12-25 00:00:00';
 
 export async function ultimosMensajes(
   db: D1Database,
@@ -334,10 +351,12 @@ export async function ultimosMensajes(
   n = HISTORIAL_AL_MODELO,
   canales?: Canal[],
 ) {
+  const sinCitas = canales && !(canales.includes('web') && canales.includes('app'));
   const { results } = await db
     .prepare(
       `SELECT id, canal, autor, texto, creado_en FROM camila_mensajes
-        WHERE persona_id = ? ${canales ? 'AND canal IN (SELECT value FROM json_each(?))' : ''}
+        WHERE persona_id = ? ${canales ? `AND (canal IN (SELECT value FROM json_each(?)) OR (canal = 'web' AND creado_en >= '${WEB_A_TODOS_DESDE}'))` : ''}
+          ${sinCitas ? `AND COALESCE(herramienta, '') NOT IN (${REPITEN_OTRO_CANAL})` : ''}
         ORDER BY creado_en DESC, rowid DESC LIMIT ?`,
     )
     .bind(personaId, ...(canales ? [JSON.stringify(canales)] : []), n)
@@ -345,14 +364,25 @@ export async function ultimosMensajes(
   return results.reverse();
 }
 
-/** ¿El hilo tiene mensajes de la persona en un canal que no puede salir al proveedor? */
-export async function escribioEnOtroCanal(db: D1Database, personaId: string, canales: Canal[]) {
+/**
+ * ¿El hilo tiene mensajes de la persona en un canal que no puede salir al proveedor? Con `reporteId`, solo
+ * los de ese reporte de fallo (desde el mensaje que lo abrió, que se guarda un instante antes).
+ */
+export async function escribioEnOtroCanal(
+  db: D1Database,
+  personaId: string,
+  canales: Canal[],
+  reporteId: string | null = null,
+) {
   const r = await db
     .prepare(
-      `SELECT 1 FROM camila_mensajes WHERE persona_id = ? AND autor = 'persona'
-          AND canal NOT IN (SELECT value FROM json_each(?)) LIMIT 1`,
+      `SELECT 1 FROM camila_mensajes WHERE persona_id = ?1 AND autor = 'persona'
+          AND canal NOT IN (SELECT value FROM json_each(?2))
+          AND (?3 IS NULL OR creado_en >=
+            (SELECT datetime(creado_en, '-1 minutes') FROM camila_reportes_fallo WHERE id = ?3))
+        LIMIT 1`,
     )
-    .bind(personaId, JSON.stringify(canales))
+    .bind(personaId, JSON.stringify(canales), reporteId)
     .first();
   return Boolean(r);
 }

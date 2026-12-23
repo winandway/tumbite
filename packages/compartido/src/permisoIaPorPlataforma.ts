@@ -48,11 +48,14 @@ const LINEA_IA = {
   es: {
     linea:
       'Al enviar, la inteligencia artificial de un proveedor externo procesa tus mensajes, capturas y datos de tu cuenta; puede guardarlos fuera de tu país, incluida China.',
+    // Solo dentro de la app de Android, con un «no» guardado.
+    conPersona: 'Te atiende una persona de nuestro equipo.',
     privacidad: 'Privacidad',
   },
   en: {
     linea:
       'When you send, an outside provider’s artificial intelligence processes your messages, screenshots, and account details; it may store them outside your country, including in China.',
+    conPersona: 'A person on our team is helping you.',
     privacidad: 'Privacy',
   },
 } as const;

@@ -110,6 +110,7 @@ import {
   humanoActivo,
   leerAjustes,
   sentenciaMensaje,
+  CITA_OTRO_CANAL,
   canalesParaElModelo,
   escribioEnOtroCanal,
   ultimosMensajes,
@@ -420,7 +421,7 @@ function fichaDeLaPersona(
     // C-CAMILA-REPORTE-CONVERSADO: Camila recuerda los casos que la persona ya reportó.
     casos_reportados: casos.map((k) => ({
       numero: k.codigo,
-      de_que_trata: k.resumen,
+      ...(k.resumen ? { de_que_trata: k.resumen } : {}),
       estado: k.arreglado ? 'arreglado' : 'en revisión',
     })),
   };
@@ -642,13 +643,14 @@ async function conModelo(c: Contexto, tope: number): Promise<string | null> {
   // C-CAMILA-CORREO-HILO: si quien escribe por correo no es el dueño confirmado de la cuenta de esta
   // ficha, el modelo no recibe ni el historial ni los casos de esa cuenta: solo este mensaje.
   // C-CAMILA-IA-SIN-PREGUNTAR: solo lo escrito en los canales que pueden salir al proveedor. El resumen
-  // mezcla todos los canales: si escribió en uno que no puede salir, tampoco va.
+  // mezcla todos los canales: si escribió en uno que no puede salir, tampoco va. De un fallo reportado que
+  // no se pueda acreditar como de un canal permitido van solo su número y su estado.
   const canales = canalesParaElModelo(c.persona);
   const [historial, casos, conOtroCanal] = c.sinCuenta
     ? [[], [], false]
     : await Promise.all([
         ultimosMensajes(c.db, c.persona.id, undefined, canales),
-        casosDeLaPersona(c.db, c.persona.id),
+        casosDeLaPersona(c.db, c.persona.id, canales),
         c.persona.resumen ? escribioEnOtroCanal(c.db, c.persona.id, canales) : false,
       ]);
   const turnos: Turno[] = fichaDeLaPersona(
@@ -932,11 +934,10 @@ export async function recibirMensaje(
     escrito = (await pendientesJuntos(db, persona.id, canal)) || escrito;
     texto = escrito;
   }
-  // C-CAMILA-IA-SIN-PREGUNTAR (23 dic 2026, orden de Richard: «todo el que nos pregunte cosas le vamos a
-  // responder con la IA»): por WhatsApp y por correo Camila contesta con el modelo sin pedir permiso y
-  // sin escribir uno. Solo un «no» ya guardado se respeta: esa persona sigue por el camino SIN IA (reglas,
-  // respuestas aprobadas, guías de Docs y lo de su cuenta) y lo que no se sepa va al equipo.
-  const soloSinIa = !enPantalla && Number(persona.permiso_ia ?? -1) === 0;
+  // C-CAMILA-IA-SIN-PREGUNTAR (23 dic 2026, orden de Richard: «no hay nadie que no le respondamos. A todo
+  // el que sea le vamos a responder»): por WhatsApp, por correo y en la web del navegador Camila contesta
+  // con el modelo a todos, sin pedir permiso y sin escribir uno. Un «no» guardado no se toca y vale
+  // dentro de las apps (el corte de más abajo).
   if (porWhatsapp && soloAudios(escrito)) {
     const respuesta = formatoDeChat(segun(PIDE_ESCRITO, idioma));
     if (await yaLoDije(db, persona.id, respuesta, 60)) return callar('repetido');
@@ -1054,11 +1055,6 @@ export async function recibirMensaje(
   let iaMirada: { ok: boolean } | null = null;
   const hayIa = async () => {
     if (iaMirada) return iaMirada.ok;
-    // Dijo que no: nada suyo va al modelo (ni se mira el tope).
-    if (soloSinIa) {
-      iaMirada = { ok: false };
-      return false;
-    }
     const deHoy = await db
       .prepare(
         "SELECT COUNT(*) AS n FROM camila_mensajes WHERE persona_id = ? AND creado_en >= date('now') AND autor = 'persona'",
@@ -1076,11 +1072,19 @@ export async function recibirMensaje(
     return ia.ok;
   };
 
+  // C-CAMILA-IA-SIN-PREGUNTAR: un reporte de fallo puede empezar en la app o en la web y seguir por correo.
+  // `mezclado`: parte se escribió en otro canal. `ajeno`: en uno que hoy no puede salir al proveedor; ese
+  // reporte sigue con las preguntas del código y nada de lo que ya anotó sale (tampoco a traducir).
+  let mezclado = false;
+  let ajeno = false;
   /** Una vuelta del reporte de fallo: el modelo la conduce si hay IA; si no, las preguntas del código. */
   const vueltaDeReporte = async (r: Reporte): Promise<ResultadoTurno> => {
     if (adjunto) await ponerCaptura(db, r.id, adjunto);
-    const conIa = await hayIa();
-    const historial = await ultimosMensajes(db, persona.id, 11, canalesParaElModelo(persona));
+    const canales = canalesParaElModelo(persona);
+    mezclado = r.turnos > 0 && (await escribioEnOtroCanal(db, persona.id, [canal], r.id));
+    ajeno = mezclado && (await escribioEnOtroCanal(db, persona.id, canales, r.id));
+    const conIa = !ajeno && (await hayIa());
+    const historial = await ultimosMensajes(db, persona.id, 11, canales);
     return turnoDeReporte(
       db,
       persona,
@@ -1188,7 +1192,7 @@ export async function recibirMensaje(
       reporte = await abrirReporte(db, persona, tipo ?? 'otro', texto, opciones.peticion ?? {});
     if (reporte) {
       turno = await vueltaDeReporte(reporte);
-      if (turno.estado !== 'no_es_fallo') modo = (await hayIa()) ? 'ia' : 'reglas';
+      if (turno.estado !== 'no_es_fallo') modo = !ajeno && (await hayIa()) ? 'ia' : 'reglas';
     }
   }
   // No era un fallo: lo que se leyó en la captura acompaña a la pregunta.
@@ -1242,6 +1246,8 @@ export async function recibirMensaje(
     respuesta = segun(ENTIENDO_TU_MOLESTIA, idioma);
   } else if (turno && enReporte) {
     respuesta = turno.respuesta;
+    // La respuesta puede repetir lo que contó en otro canal: queda marcada para no entrar al historial.
+    if (mezclado) marca = CITA_OTRO_CANAL;
   } else if (navegacion) {
     respuesta = navegacion;
     marca = 'orientacion_publica';
@@ -1384,7 +1390,7 @@ export async function recibirMensaje(
     if (preguntaSiEsHumana(escrito) || esLaVerdad(origen)) return sinFirma || null;
     return quitarLoQueAgregoLaTraduccion(sinFirma);
   };
-  if (chino && respuesta && (modo !== 'ia' || !esChino(respuesta)) && (await hayIa())) {
+  if (chino && respuesta && !ajeno && (modo !== 'ia' || !esChino(respuesta)) && (await hayIa())) {
     const enChino = await pasarAlChino(env, db, topeDeEstaPersona, respuesta).catch(
       async (e: unknown) => {
         console.error('camila: no se pudo pasar al chino, sale en inglés', e);

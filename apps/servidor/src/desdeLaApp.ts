@@ -19,3 +19,13 @@ export const paginaDentroDeLaApp = (req: Peticion) => agente(req).includes('Divo
 export const desdeLaApp = (req: Peticion) =>
   Boolean((req.header('x-tumbite-app') ?? '').trim()) ||
   (paginaDentroDeLaApp(req) && !/android/i.test(agente(req)));
+
+/**
+ * ¿Qué permiso manda en el chat que hace esta petición: el de las apps o el de la web? Igual que
+ * `desdeLaApp`, y además en una página abierta dentro de la app de Android cuando la persona dijo que no:
+ * ese «no» vale dentro de las apps (condición del auditor de tiendas, 23 dic 2026).
+ */
+export const mandaElPermisoDeLaApp = (
+  req: Peticion,
+  p: { permiso_app?: number | null | undefined },
+) => desdeLaApp(req) || (paginaDentroDeLaApp(req) && Number(p.permiso_app ?? -1) === 0);
