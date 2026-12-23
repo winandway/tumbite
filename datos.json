@@ -1,7 +1,7 @@
 {
-  "actualizado": "2026-12-22T23:50:14Z",
+  "actualizado": "2026-12-23T00:59:33Z",
   "version": "fe71f3f",
-  "ahora": "La actualización obligatoria pasa a las tres apps: hoy solo obliga en Driver. Se construye sin cortar viajes ni pedidos en curso. Además, se prueba en vivo el correo de Camila en chino.",
+  "ahora": "La actualización obligatoria pasa a las tres apps: hoy solo obliga en Driver. Se construye sin cortar viajes ni pedidos en curso.",
   "proximo": "La billetera de Driver con dos pantallas, «Mis ganancias» y «Mi saldo para rodar», y el botón «Comprar saldo»; la obligación de actualizar en Divoox y Merchant.",
   "esperando": [
     {
@@ -600,6 +600,11 @@
     }
   ],
   "bitacora": [
+    {
+      "fecha": "2026-12-22",
+      "titulo": "Videos de Navidad y Fin de Año programados",
+      "texto": "Los dos videos quedaron programados en Facebook, Instagram, TikTok y YouTube. Navidad sale el 24 de diciembre y Fin de Año el 31, los dos a las doce y cinco de la madrugada, hora de Venezuela."
+    },
     {
       "fecha": "2026-12-22",
       "titulo": "Driver muestra el pago móvil de quien atiende a los conductores",
