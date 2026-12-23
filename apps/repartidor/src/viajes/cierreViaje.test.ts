@@ -9,6 +9,7 @@ import {
   ofertasEncimaDelCierre,
   pantallaViaje,
   viajeEnPantalla,
+  cierreTrasRechazo,
 } from './cierreViaje';
 
 /**
@@ -136,5 +137,23 @@ describe('C-CIERRE-VIAJE-QUEDA: el inicio y la pantalla del viaje la usan', () =
       );
     expect(a).toMatch(/if \(cierre\?\.respondido && cierre\.viaje\.id === viaje\.id\)/);
     expect(a).toMatch(/alCierre\(null\);\s*alCambiar\(\);/);
+  });
+});
+
+describe('C-RECHAZO-NO-SE-PIERDE: el rechazo suelta el «Viaje terminado» que no fue', () => {
+  const cierre = (sinSenal?: boolean) =>
+    cierreConRespuesta(
+      empezarCierre<{ id: string }, { sinSenal?: boolean }>({ id: 'v1' }, 'terminado'),
+      sinSenal ? { sinSenal } : {},
+    );
+  const sinConfirmar = cierre(true);
+  it('suelta el de ese viaje si se cerró sin conexión; el de otro viaje se queda', () => {
+    expect(cierreTrasRechazo(sinConfirmar, 'v1')).toBeNull();
+    expect(cierreTrasRechazo(sinConfirmar, 'v2')).toBe(sinConfirmar);
+    expect(cierreTrasRechazo(null, 'v1')).toBeNull();
+  });
+  it('el que el servidor ya confirmó no se quita por un paso viejo', () => {
+    const confirmado = cierre();
+    expect(cierreTrasRechazo(confirmado, 'v1')).toBe(confirmado);
   });
 });

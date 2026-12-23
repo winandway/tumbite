@@ -332,6 +332,7 @@ export const TEXTOS_SIN_SENAL = {
     devuelto:
       'Volvió la señal y el servidor nos dio una indicación sobre un paso que guardamos sin conexión:',
     deOtroViaje: 'Es de un viaje anterior, no del que llevas ahora.',
+    entendido: 'Entendido',
   },
   en: {
     llegue: 'No connection: we saved your arrival and will send it as soon as the signal is back.',
@@ -364,6 +365,7 @@ export const TEXTOS_SIN_SENAL = {
     devuelto:
       'The signal is back and the server gave us a note about a step we saved while you were offline:',
     deOtroViaje: 'It’s about an earlier trip, not the one you’re on now.',
+    entendido: 'Got it',
   },
 } as const;
 
@@ -388,9 +390,13 @@ export type ResultadoFilaSinSenal = {
   /** Lo que sigue guardado (no hubo señal, o el servidor no respondió). */
   fila: PasoGuardado[];
   enviados: number;
-  /** El servidor respondió que un paso no corresponde: se le dice al conductor con sus palabras. */
-  devuelto: { paso: PasoGuardable; operacionId: string; mensaje: string } | null;
+  /**
+   * Los pasos que el servidor no aceptó (uno por viaje como mucho): se le dicen TODOS al conductor, con
+   * las palabras del servidor (C-RECHAZO-NO-SE-PIERDE).
+   */
+  devueltos: PasoDevuelto[];
 };
+export type PasoDevuelto = { paso: PasoGuardable; operacionId: string; mensaje: string };
 
 /**
  * ¿Se guarda y se reintenta (true) o el servidor ya decidió (false)? Sin conexión, la sesión por
@@ -414,7 +420,7 @@ export async function enviarPasosGuardados(
   mandar: (p: PasoGuardado) => Promise<void>,
 ): Promise<ResultadoFilaSinSenal> {
   let enviados = 0;
-  let devuelto: ResultadoFilaSinSenal['devuelto'] = null;
+  const devueltos: PasoDevuelto[] = [];
   const quedan = new Set<PasoGuardado>();
   const viajes = [...new Set([...fila].reverse().map((p) => p.operacionId))];
   for (const viaje of viajes) {
@@ -426,16 +432,16 @@ export async function enviarPasosGuardados(
       } catch (x) {
         if (seReintenta(x)) suyos.slice(i).forEach((q) => quedan.add(q));
         else
-          devuelto ??= {
+          devueltos.push({
             paso: p.paso,
             operacionId: p.operacionId,
             mensaje: x instanceof Error ? x.message : String(x),
-          };
+          });
         break;
       }
     }
   }
-  return { fila: fila.filter((p) => quedan.has(p)), enviados, devuelto };
+  return { fila: fila.filter((p) => quedan.has(p)), enviados, devueltos };
 }
 
 /**

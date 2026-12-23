@@ -85,7 +85,7 @@ describe('C-VIAJE-SIN-SENAL: el envío cuando vuelve la señal', () => {
     const r = await enviarPasosGuardados(fila, async () => {
       throw sinRed;
     });
-    expect(r).toEqual({ fila, enviados: 0, devuelto: null });
+    expect(r).toEqual({ fila, enviados: 0, devueltos: [] });
   });
 
   it('manda en orden y se detiene donde se corta la señal', async () => {
@@ -113,11 +113,20 @@ describe('C-VIAJE-SIN-SENAL: el envío cuando vuelve la señal', () => {
     );
     expect(mandados).toEqual(['otro:llegue']);
     expect(r.fila).toEqual([]);
-    expect(r.devuelto).toEqual({
-      paso: 'iniciar',
-      operacionId: 'v1',
-      mensaje: 'El código no coincide.',
-    });
+    expect(r.devueltos).toEqual([
+      { paso: 'iniciar', operacionId: 'v1', mensaje: 'El código no coincide.' },
+    ]);
+  });
+
+  it('C-RECHAZO-NO-SE-PIERDE: si devuelve pasos de dos viajes, se dicen los dos', async () => {
+    const r = await enviarPasosGuardados(
+      [paso('terminar', 'viejo'), paso('llegue', 'nuevo')],
+      async () => {
+        throw rechazo;
+      },
+    );
+    expect(r.fila).toEqual([]);
+    expect(r.devueltos.map((d) => d.operacionId)).toEqual(['nuevo', 'viejo']);
   });
 
   it('un paso viejo de OTRO viaje que no sale nunca frena lo del viaje de ahora', async () => {
@@ -133,7 +142,7 @@ describe('C-VIAJE-SIN-SENAL: el envío cuando vuelve la señal', () => {
       );
       expect(mandados).toEqual(['nuevo:llegue', 'nuevo:iniciar']);
       // La vieja no se pierde: sigue guardada para el próximo intento.
-      expect(r).toEqual({ fila: [vieja], enviados: 2, devuelto: null });
+      expect(r).toEqual({ fila: [vieja], enviados: 2, devueltos: [] });
     }
   });
 

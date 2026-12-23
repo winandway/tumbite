@@ -326,7 +326,7 @@ describe('C-PASO-GUARDADO-ANTES: el deslizador nunca se queda «ocupado»', () =
       const { ErrorApi } = await import('@tumbite/compartido');
       const pasos = await import('./pasosSinSenal');
       const dicho = vi.fn();
-      pasos.oirDevueltos(dicho);
+      pasos.oirDevueltos((l) => l.forEach((d) => dicho(pasos.avisoDevuelto(d))));
       let rechazar: (x: unknown) => void = () => undefined;
       const p = await montar(
         { estado: 'en_curso' },
@@ -360,6 +360,30 @@ describe('C-PASO-GUARDADO-ANTES: el deslizador nunca se queda «ocupado»', () =
       expect(p.alCambiar).toHaveBeenCalled();
     },
   );
+
+  it('C-RECHAZO-NO-SE-PIERDE: un rechazo rápido con la pantalla ya cerrada también se dice', async () => {
+    const { ErrorApi } = await import('@tumbite/compartido');
+    const pasos = await import('./pasosSinSenal');
+    let rechazar: (x: unknown) => void = () => undefined;
+    const p = await montar(
+      { estado: 'en_curso' },
+      () => new Promise<never>((_ok, mal) => (rechazar = mal)),
+    );
+    await deslizar('viaje-terminar');
+    p.r.unmount();
+    p.alCierre.mockClear();
+    await act(async () => {
+      rechazar(new ErrorApi('El pasajero sigue a bordo.', 409));
+      await vi.advanceTimersByTimeAsync(10);
+    });
+    expect((await pasos.leerDevueltos()).map((d) => d.mensaje)).toEqual([
+      'El pasajero sigue a bordo.',
+    ]);
+    // Suelta solo el cierre de ESTE viaje: el de otro se queda.
+    const [suelta] = p.alCierre.mock.calls[0] as [(c: unknown) => unknown];
+    expect(suelta({ viaje: { id: 'op-1' } })).toBeNull();
+    expect(suelta({ viaje: { id: 'op-2' } })).toEqual({ viaje: { id: 'op-2' } });
+  });
 
   it('el servidor contesta «ocupado» a un paso: se dice, y ese paso no tranca a los que siguen', async () => {
     const { ErrorApi } = await import('@tumbite/compartido');

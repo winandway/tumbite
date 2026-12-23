@@ -49,7 +49,7 @@ import {
   guardarPaso,
   leerFila,
   pasoConRespaldo,
-  decirDevuelto,
+  anotarDevueltos,
   fijarViajeEnPantalla,
   quitarPaso,
   revisarGuardado,
@@ -797,8 +797,24 @@ export function ViajeActivo({
           setError(ts.sinSenalAhora);
         });
 
+      /**
+       * C-RECHAZO-NO-SE-PIERDE: la pantalla de este viaje ya no está. El rechazo se dice igual, por el
+       * aviso del inicio, y se suelta el cierre de ESTE viaje (si el puesto es de otro, se queda).
+       */
+      const rechazadoSinPantalla = (x: unknown) => {
+        if (final) alCierre((c) => (c?.viaje.id === viaje.id ? null : c));
+        if (esPasoGuardable(nombrePaso))
+          void anotarDevueltos([
+            { paso: nombrePaso, operacionId: viaje.id, mensaje: mensajeDe(x) },
+          ]);
+      };
+
       /** El servidor contestó que no: el paso no se hizo. */
       const rechazado = (x: unknown) => {
+        if (!aLaVista.current) {
+          rechazadoSinPantalla(x);
+          return alCambiar();
+        }
         // El cierre se suelta y vuelve el viaje en curso (o el inicio).
         if (final) alCierre(null);
         if (x instanceof ErrorApi && x.campo === 'confirmar_fuera_destino') {
@@ -847,17 +863,7 @@ export function ViajeActivo({
         );
         sinSenal?.alGuardar(await leerFila());
         if (!aLaVista.current) {
-          // El rechazo se dice igual, por el aviso del inicio, y se suelta el cierre de ESTE viaje (si el
-          // que está puesto es de otro, se queda).
-          if (fin.tipo === 'error') {
-            if (final) alCierre((c) => (c?.viaje.id === viaje.id ? null : c));
-            if (esPasoGuardable(nombrePaso))
-              decirDevuelto({
-                paso: nombrePaso,
-                operacionId: viaje.id,
-                mensaje: mensajeDe(fin.x),
-              });
-          }
+          if (fin.tipo === 'error') rechazadoSinPantalla(fin.x);
           return alCambiar();
         }
         // Ya deslizó otro paso: igual se le dice que este no valió.

@@ -138,7 +138,12 @@ import { Seguridad } from './grandes/Seguridad';
 import { cargarAccesibilidad } from './grandes/accesibilidad';
 import { CalificarCliente } from './grandes/CalificarCliente';
 import { MisViajesConductor } from './viajes/MisViajesConductor';
-import { type CierreViaje, cierreVigente, pantallaViaje } from './viajes/cierreViaje';
+import {
+  type CierreViaje,
+  cierreTrasRechazo,
+  cierreVigente,
+  pantallaViaje,
+} from './viajes/cierreViaje';
 import { ClientesFijos } from './viajes/ClientesFijos';
 import { faltaParaVolverASeguir, ritmoGpsAlFrente } from './viajes/navegacionLogica';
 import { ConfirmarTelefono } from './ConfirmarTelefono';
@@ -1443,18 +1448,26 @@ export function Inicio() {
   }, [cargar, api]);
 
   // C-VIAJE-SIN-SENAL: cuando la fila guardada sale, se relee el estado; si el servidor devolvió un
-  // paso, se le dice al conductor con las palabras del servidor (una vez).
+  // paso, se le dice al conductor con las palabras del servidor. C-RECHAZO-NO-SE-PIERDE: se da por
+  // leído cuando lo cierra (no al abrirlo), y si hay otro sale después; el «Viaje terminado» que se
+  // pintó sin conexión y el servidor no aceptó se suelta.
   useEffect(() => {
     recargarTrasEnvio.current = () => void cargar();
   }, [cargar]);
   const pasoDevuelto = sinSenal.devuelto;
   const cerrarAvisoSinSenal = sinSenal.cerrarAviso;
+  const pasoDicho = useRef<typeof pasoDevuelto>(null);
   useEffect(() => {
-    if (!pasoDevuelto) return;
-    Alert.alert(textosSinSenal(idioma).devuelto, pasoDevuelto.mensaje, undefined, {
-      onDismiss: cerrarAvisoSinSenal,
-    });
-    cerrarAvisoSinSenal();
+    if (!pasoDevuelto || pasoDicho.current === pasoDevuelto) return;
+    pasoDicho.current = pasoDevuelto;
+    setCierreViaje((c) => cierreTrasRechazo(c, pasoDevuelto.operacionId));
+    const ts = textosSinSenal(idioma);
+    Alert.alert(
+      ts.devuelto,
+      pasoDevuelto.mensaje,
+      [{ text: ts.entendido, onPress: cerrarAvisoSinSenal }],
+      { cancelable: true, onDismiss: cerrarAvisoSinSenal },
+    );
   }, [pasoDevuelto, cerrarAvisoSinSenal, idioma]);
   // C-SESION-TERMINADA: el estado cada 5 s; si falla, cada vez más espaciado (antes cada 5 s pasara
   // lo que pasara, también con la sesión vencida).
