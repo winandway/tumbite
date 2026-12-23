@@ -145,11 +145,10 @@ describe('C-CAMILA-CIUDADES-DE-LA-BASE: Camila dice dónde funciona Divoox desde
 
   it('si la lectura de las ciudades falla, no nombra ciudades, no niega el servicio y lo deja en el registro', async () => {
     const error = vi.spyOn(console, 'error').mockImplementation(() => undefined);
-    const rota = {
-      prepare: () => {
-        throw new Error('base caída');
-      },
-    } as unknown as D1Database;
+    // La base falla al ejecutar (como D1 real), no al preparar.
+    const falla = () => Promise.reject(new Error('base caída'));
+    const sentencia = { bind: () => sentencia, all: falla, first: falla, run: falla };
+    const rota = { prepare: () => sentencia } as unknown as D1Database;
     for (const idioma of ['es', 'en'] as const) {
       const d = await dondeFunciona(rota, {}, 'VE-CAR-VALENCIA', idioma);
       expect(d.paraElModelo).toBe(SIN_DATO_MODELO);
