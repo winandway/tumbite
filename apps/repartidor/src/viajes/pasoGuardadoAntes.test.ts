@@ -198,10 +198,8 @@ describe('C-PASO-GUARDADO-ANTES: una llegada vieja, de otro viaje, no bloquea ni
     const devuelto = { paso: 'llegue' as const, operacionId: 'op-viejo', mensaje: 'Ya terminó.' };
     m.fijarViajeEnPantalla('op-1', 'en');
     expect(m.avisoDevuelto(devuelto).mensaje).toMatch(/earlier trip[\s\S]*Ya terminó\./);
-    const quitar = m.fijarViajeEnPantalla('op-1', 'es');
+    m.fijarViajeEnPantalla('op-1', 'es');
     expect(m.avisoDevuelto(devuelto).mensaje).toMatch(/viaje anterior[\s\S]*Ya terminó\./);
     expect(m.avisoDevuelto({ ...devuelto, operacionId: 'op-1' }).mensaje).toBe('Ya terminó.');
-    quitar();
-    expect(m.avisoDevuelto(devuelto).mensaje).toBe('Ya terminó.');
   });
 });

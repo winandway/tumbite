@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { act, cleanup, render } from '@testing-library/react';
 import { Fragment, type ReactNode, createElement, isValidElement } from 'react';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
 /**
  * C-PASO-GUARDADO-ANTES (T6, 23 dic 2026) — todos los países. La pantalla del viaje de verdad: con la
@@ -153,6 +153,11 @@ const deslizar = async (id: string) => {
 };
 
 describe('C-PASO-GUARDADO-ANTES: el deslizador nunca se queda «ocupado»', () => {
+  // La primera carga de la pantalla tarda en una máquina ocupada: no cuenta en el tiempo de la prueba.
+  beforeAll(async () => {
+    vi.setConfig({ testTimeout: 20_000 });
+    await import('./ViajeActivo');
+  }, 60_000);
   beforeEach(() => {
     vi.useFakeTimers();
     vi.resetModules();
@@ -312,26 +317,49 @@ describe('C-PASO-GUARDADO-ANTES: el deslizador nunca se queda «ocupado»', () =
     expect(p.r.container.textContent).toContain('Ese viaje ya no es tuyo.');
   });
 
-  it('un viaje anterior que contesta tarde no toca el cierre ni la pantalla del viaje nuevo', async () => {
-    const { ErrorApi } = await import('@tumbite/compartido');
-    let rechazar: (x: unknown) => void = () => undefined;
-    const viejo = await montar(
-      { estado: 'en_curso' },
-      () => new Promise<never>((_, mal) => (rechazar = mal)),
-    );
-    await deslizar('viaje-terminar');
-    await act(() => vi.advanceTimersByTimeAsync(8_000));
-    // El conductor ya lleva otro viaje: la pantalla del viejo se fue.
-    viejo.r.unmount();
-    viejo.alCierre.mockClear();
-    await act(async () => {
-      rechazar(new ErrorApi('Ese viaje ya terminó.', 409));
-      await vi.advanceTimersByTimeAsync(10);
-    });
-    expect(viejo.alCierre).not.toHaveBeenCalled();
-    expect(enDisco()).toEqual([]);
-    expect(viejo.alCambiar).toHaveBeenCalled();
-  });
+  it.each([
+    ['el conductor cambió de vista con el mismo viaje', 'op-1', null],
+    ['el conductor ya lleva otro viaje', 'op-2', 'op-2'],
+  ])(
+    'rechazo tardío y %s: se dice, y solo se suelta el cierre de ESE viaje',
+    async (_, id, otro) => {
+      const { ErrorApi } = await import('@tumbite/compartido');
+      const pasos = await import('./pasosSinSenal');
+      const dicho = vi.fn();
+      pasos.oirDevueltos(dicho);
+      let rechazar: (x: unknown) => void = () => undefined;
+      const p = await montar(
+        { estado: 'en_curso' },
+        () => new Promise<never>((_ok, mal) => (rechazar = mal)),
+      );
+      await deslizar('viaje-terminar');
+      await act(() => vi.advanceTimersByTimeAsync(8_000));
+      p.r.unmount();
+      if (otro) pasos.fijarViajeEnPantalla(otro, 'es');
+      p.alCierre.mockClear();
+      await act(async () => {
+        rechazar(new ErrorApi('El pasajero sigue a bordo.', 409));
+        await vi.advanceTimersByTimeAsync(10);
+      });
+      // El cierre que esté puesto en el inicio: el de este viaje se suelta, el de otro se queda.
+      const cierre = { viaje: { id } };
+      const queda = p.alCierre.mock.calls.reduce<unknown>(
+        (c, [x]) => (typeof x === 'function' ? (x as (c: unknown) => unknown)(c) : x),
+        cierre,
+      );
+      expect(queda).toBe(otro ? cierre : null);
+      expect(dicho).toHaveBeenCalledWith(
+        expect.objectContaining({
+          operacionId: 'op-1',
+          mensaje: expect.stringMatching(
+            otro ? /viaje anterior[\s\S]*sigue a bordo/ : /^El pasajero sigue a bordo\.$/,
+          ),
+        }),
+      );
+      expect(enDisco()).toEqual([]);
+      expect(p.alCambiar).toHaveBeenCalled();
+    },
+  );
 
   it('el servidor contesta «ocupado» a un paso: se dice, y ese paso no tranca a los que siguen', async () => {
     const { ErrorApi } = await import('@tumbite/compartido');

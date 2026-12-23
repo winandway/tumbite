@@ -49,6 +49,7 @@ import {
   guardarPaso,
   leerFila,
   pasoConRespaldo,
+  decirDevuelto,
   fijarViajeEnPantalla,
   quitarPaso,
   revisarGuardado,
@@ -292,6 +293,8 @@ export function viajeEnMapa(
   return ['asignado', 'conductor_llego', 'en_curso'].includes(viaje.estado);
 }
 
+type CierrePuesto = CierreViaje<ViajeConductor, RespuestaCierre>;
+
 /**
  * El viaje de Moto en curso del conductor (M4), paso a paso como Uber Driver: ir a recoger con
  * navegación y «Llegué»; esperar con la cuenta de la espera gratis y el código
@@ -325,7 +328,7 @@ export function ViajeActivo({
    * montar (ver `cierreViaje.ts`). `alCierre` lo guarda, lo completa o lo suelta (`null`).
    */
   cierre?: CierreViaje<ViajeConductor, RespuestaCierre> | null;
-  alCierre?: (c: CierreViaje<ViajeConductor, RespuestaCierre> | null) => void;
+  alCierre?: (c: CierrePuesto | null | ((c: CierrePuesto | null) => CierrePuesto | null)) => void;
   /** C-MAPA-VIAJE-DRIVER: dónde está el conductor (para dibujarlo en el mapa del viaje). */
   yo?: { lat: number; lng: number } | null;
   /** C-MAPA-SIGUE-AL-CONDUCTOR: lo que dice el GPS (hacia dónde va y a qué velocidad). */
@@ -660,7 +663,7 @@ export function ViajeActivo({
       cierreAhora.current = null;
     };
   }, [cierre]);
-  /** Esta pantalla ya se fue (el conductor lleva otro viaje): lo que conteste tarde no toca la nueva. */
+  /** Esta pantalla ya se fue: el conductor cambió de vista o ya lleva otro viaje. */
   const aLaVista = useRef(true);
   useEffect(() => {
     aLaVista.current = true;
@@ -668,7 +671,9 @@ export function ViajeActivo({
       aLaVista.current = false;
     };
   }, []);
-  useEffect(() => fijarViajeEnPantalla(viaje.id, idioma), [viaje.id, idioma]);
+  useEffect(() => {
+    fijarViajeEnPantalla(viaje.id, idioma);
+  }, [viaje.id, idioma]);
   const paso = useCallback(
     async (nombrePaso: string, cuerpo: unknown = {}, final?: 'terminado' | 'no_show') => {
       setEnviando(true);
@@ -841,7 +846,20 @@ export function ViajeActivo({
           console.warn('sin señal: el paso contestado sigue en la fila', x),
         );
         sinSenal?.alGuardar(await leerFila());
-        if (!aLaVista.current) return alCambiar();
+        if (!aLaVista.current) {
+          // El rechazo se dice igual, por el aviso del inicio, y se suelta el cierre de ESTE viaje (si el
+          // que está puesto es de otro, se queda).
+          if (fin.tipo === 'error') {
+            if (final) alCierre((c) => (c?.viaje.id === viaje.id ? null : c));
+            if (esPasoGuardable(nombrePaso))
+              decirDevuelto({
+                paso: nombrePaso,
+                operacionId: viaje.id,
+                mensaje: mensajeDe(fin.x),
+              });
+          }
+          return alCambiar();
+        }
         // Ya deslizó otro paso: igual se le dice que este no valió.
         if (ultimoPaso.current !== llave) {
           if (fin.tipo === 'error') setError(mensajeDe(fin.x));

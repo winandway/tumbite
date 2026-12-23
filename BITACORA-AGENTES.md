@@ -1,3 +1,4 @@
+2026-12-23 · revisor de calidad · fase-driver-senal-23dic (fila viaje por viaje): DEVUELTO, rechazo tardío perdido y cierre falso, ViajeActivo.tsx:844 [para: desarrollador] · falló · 8999c2f708
 2026-12-23 · revisor de calidad · fase-driver-senal-23dic (petición inmediata y Gerente fuera de las apps): APROBADO · ok · 096bcc6751
 2026-12-23 · revisor de calidad · fase-driver-senal-23dic (T10, cámara y color del botón): APROBADO, sin verlo en teléfono · ok · 4aea4eefdb
 2026-12-23 · revisor de calidad · fase-driver-senal-23dic (C-PASO-GUARDADO-ANTES), tercera vuelta: APROBADO · ok · eb3376cf23

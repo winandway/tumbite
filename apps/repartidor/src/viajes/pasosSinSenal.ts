@@ -345,14 +345,10 @@ export const lecturaDe = (p: {
   ...(p.mocked === true ? { simulada: true } : {}),
 });
 
-/** El viaje que el conductor tiene en pantalla, para no confundirlo con un paso viejo de otro. */
+/** El último viaje que el conductor vio en pantalla, para no confundirlo con un paso viejo de otro. */
 let enPantalla: { id: string; idioma: string } | null = null;
 export function fijarViajeEnPantalla(id: string, idioma: string) {
-  const este = { id, idioma };
-  enPantalla = este;
-  return () => {
-    if (enPantalla === este) enPantalla = null;
-  };
+  enPantalla = { id, idioma };
 }
 
 /** Lo que el servidor dijo de un paso viejo, dejando claro que no es del viaje que lleva ahora. */
@@ -360,6 +356,17 @@ export const avisoDevuelto = (d: NonNullable<ResultadoFilaSinSenal['devuelto']>)
   enPantalla && enPantalla.id !== d.operacionId
     ? { ...d, mensaje: `${textosSinSenal(enPantalla.idioma).deOtroViaje}\n\n${d.mensaje}` }
     : d;
+
+/** Lo que el servidor rechazó cuando la pantalla de ese viaje ya no estaba: lo dice el inicio. */
+type Devuelto = NonNullable<ResultadoFilaSinSenal['devuelto']>;
+let oido: ((d: Devuelto) => void) | null = null;
+export function oirDevueltos(f: (d: Devuelto) => void) {
+  oido = f;
+  return () => {
+    if (oido === f) oido = null;
+  };
+}
+export const decirDevuelto = (d: Devuelto) => oido?.(avisoDevuelto(d));
 
 const CADA_MS = 7000;
 
@@ -372,6 +379,7 @@ export function useFilaSinSenal(api: ApiPasos, alEnviar: () => void) {
   const [fila, setFila] = useState<PasoGuardado[]>([]);
   const [devuelto, setDevuelto] = useState<ResultadoFilaSinSenal['devuelto']>(null);
   const [enviado, setEnviado] = useState(false);
+  useEffect(() => oirDevueltos(setDevuelto), []);
   const avisar = useRef(alEnviar);
   useEffect(() => {
     avisar.current = alEnviar;

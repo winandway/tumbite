@@ -331,7 +331,7 @@ export const TEXTOS_SIN_SENAL = {
     guardadoTexto: 'Lo enviamos apenas vuelva la señal. No tienes que volver ni hacer nada más.',
     devuelto:
       'Volvió la señal y el servidor nos dio una indicación sobre un paso que guardamos sin conexión:',
-    deOtroViaje: 'Es de un viaje anterior. El viaje que llevas ahora sigue igual.',
+    deOtroViaje: 'Es de un viaje anterior, no del que llevas ahora.',
   },
   en: {
     llegue: 'No connection: we saved your arrival and will send it as soon as the signal is back.',
@@ -363,7 +363,7 @@ export const TEXTOS_SIN_SENAL = {
       'We’ll send it as soon as the signal is back. You don’t need to go back or do anything else.',
     devuelto:
       'The signal is back and the server gave us a note about a step we saved while you were offline:',
-    deOtroViaje: 'It’s from an earlier trip. The trip you’re on now hasn’t changed.',
+    deOtroViaje: 'It’s about an earlier trip, not the one you’re on now.',
   },
 } as const;
 
