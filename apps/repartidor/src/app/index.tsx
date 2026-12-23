@@ -1,3 +1,5 @@
+import { useEffect } from 'react';
+import { limpiarRecarga } from '../grandes/recargaLocal';
 import { Image, View } from 'react-native';
 import {
   Acceso,
@@ -49,6 +51,9 @@ function Portada() {
 
 export default function Entrada() {
   const { api, cargando, usuario } = useSesion();
+  useEffect(() => {
+    if (!cargando && !usuario) limpiarRecarga();
+  }, [cargando, usuario]);
   // C-ARRANQUE-CON-MARCA: la pantalla de carga con la marca de la app mientras se lee la sesión.
   if (cargando) return <PantallaCarga />;
   // C-TELEFONO-AL-REGISTRARSE: la cuenta nueva confirma su celular por SMS antes de entrar.

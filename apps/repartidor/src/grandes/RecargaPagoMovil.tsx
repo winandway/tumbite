@@ -2,7 +2,7 @@ import type { BorradorRecarga } from './borradorRecarga';
 import { avisoLectura, montoDeRecarga } from '@tumbite/compartido/src/comprobante';
 import { useLectorComprobante } from './LectorComprobante';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Pressable, View } from 'react-native';
+import { AppState, Pressable, View } from 'react-native';
 import {
   type Api,
   BANCOS_VENEZUELA,
@@ -240,8 +240,12 @@ export function RecargaPagoMovil({
   }, [api, alActualizar]);
   useEffect(() => {
     cargar();
+    const vuelta = AppState.addEventListener('change', (e) => {
+      if (e === 'active') cargar();
+    });
     const referenciaLectura = lectura;
     return () => {
+      vuelta.remove();
       referenciaLectura.current++;
     };
   }, [cargar]);
@@ -576,7 +580,11 @@ export function RecargaPagoMovil({
                 : 'Leyendo comprobante…'
               : captura
                 ? t.capturaLista
-                : t.faltaCaptura}
+                : borradorRecarga.restaurado
+                  ? en
+                    ? 'Draft recovered. Check the amount and attach the receipt again.'
+                    : 'Recuperamos tu borrador. Revisa el monto y vuelve a adjuntar el comprobante.'
+                  : t.faltaCaptura}
           </Text>
           {captura ? (
             <Text
