@@ -111,7 +111,7 @@ describe('C-CAMILA-CHAT: la burbuja de soporte de la web', () => {
     expect(envio.cuerpo).toEqual({
       texto: '¿Cómo recargo mi saldo?',
       canal: 'web',
-      avisoIa: 'linea-2026-12-10/web',
+      avisoIa: 'linea-2026-12-23/web',
     });
     const visita = envio.cabeceras.get('x-camila-visita');
     expect(esVisitaCamila(visita)).toBe(true);
@@ -294,7 +294,7 @@ describe('C-CAMILA-CHAT: la burbuja de soporte de la web', () => {
 /**
  * C-CHAT-WEB-SIN-MURO (23 nov 2026, orden de Richard) — todos los países. La web NO tiene muro:
  * la persona escribe de una vez. Debajo de la casilla, una línea discreta con la política de privacidad
- * y «Prefiero que me atienda una persona». El mensaje viaja con la marca de la línea para que el
+ * y nada más (23 dic 2026). El mensaje viaja con la marca de la línea para que el
  * servidor registre cuándo y con qué versión se informó. (Antes: C-PERMISO-IA-CHAT, el muro «Antes de
  * escribirnos: tu permiso», que sigue siendo la regla en iPhone.)
  */
@@ -354,28 +354,58 @@ describe('C-CHAT-WEB-SIN-MURO: el chat de la web deja escribir de una vez', () =
       expect(llamadas.find((l) => l.url.endsWith('/camila/mensaje'))?.cuerpo).toMatchObject({
         texto: '¿Cómo pago?',
         canal: 'web',
-        avisoIa: 'linea-2026-12-10/web',
+        avisoIa: 'linea-2026-12-23/web',
       }),
     );
   });
 
-  it('«Prefiero que me atienda una persona» guarda el «no» y la línea lo dice', async () => {
-    const llamadas = servidor((l) =>
-      l.url.endsWith('/datos/camila/permiso-ia')
-        ? json({ ok: true, permisoIa: (l.cuerpo as { acepto: boolean }).acepto })
-        : json(SIN_CONTESTAR),
-    );
-    render(<ChatSoporte idioma="es" />);
-    await userEvent.click(screen.getByRole('button', { name: /soporte/i }));
-    await userEvent.click(await screen.findByTestId('chat-linea-ia-persona'));
-    await waitFor(() =>
-      expect(llamadas.find((l) => l.url.endsWith('/datos/camila/permiso-ia'))?.cuerpo).toEqual({
-        acepto: false,
-        version: '2026-12-10',
-      }),
-    );
-    expect(await screen.findByTestId('chat-ajuste-ia-abrir')).toHaveTextContent('No permitido');
-    expect(screen.getByRole('textbox')).toBeInTheDocument();
+  it('la línea lleva solo «Privacidad»: sin «Prefiero que me atienda una persona» (23 dic, orden de Richard)', async () => {
+    for (const idioma of ['es', 'en'] as const) {
+      servidor(() => json(SIN_CONTESTAR));
+      const { unmount } = render(<ChatSoporte idioma={idioma} />);
+      await userEvent.click(screen.getByRole('button', { name: /soporte|support/i }));
+      const linea = await screen.findByTestId('chat-linea-ia');
+      expect(linea.querySelectorAll('button')).toHaveLength(0);
+      expect(linea.querySelectorAll('a')).toHaveLength(1);
+      expect(screen.getByTestId('chat-soporte').textContent).not.toMatch(
+        /Prefiero que me atienda|rather talk to a person/,
+      );
+      unmount();
+    }
+  });
+
+  it('dentro de la app de iPhone pide el permiso explícito, sin la línea ni su marca; en el navegador, no', async () => {
+    document.documentElement.classList.add('en-app-ios');
+    try {
+      let permisoIa: boolean | null = null;
+      const llamadas = servidor((l) => {
+        if (l.url.endsWith('/datos/camila/permiso-ia')) {
+          permisoIa = (l.cuerpo as { acepto: boolean }).acepto;
+          return json({ ok: true, permisoIa });
+        }
+        return l.url.endsWith('/camila/mensaje')
+          ? json({ ...SIN_CONTESTAR, permisoIa, respuesta: 'Hola.', mensajes: [] })
+          : json({ ...SIN_CONTESTAR, permisoIa });
+      });
+      render(<ChatSoporte idioma="es" />);
+      await userEvent.click(screen.getByRole('button', { name: /soporte/i }));
+      expect(await screen.findByTestId('chat-permiso-ia')).toBeInTheDocument();
+      expect(screen.queryByRole('textbox')).toBeNull();
+      expect(screen.queryByTestId('chat-linea-ia')).toBeNull();
+      await userEvent.click(screen.getByTestId('chat-permiso-ia-si'));
+      await userEvent.type(await screen.findByRole('textbox'), '¿Cómo pago?');
+      await userEvent.click(screen.getByRole('button', { name: 'Enviar' }));
+      await waitFor(() =>
+        expect(llamadas.some((l) => l.url.endsWith('/camila/mensaje'))).toBe(true),
+      );
+      const enviado = llamadas.find((l) => l.url.endsWith('/camila/mensaje'))?.cuerpo;
+      expect(enviado).not.toHaveProperty('avisoIa');
+      expect(screen.queryByTestId('chat-linea-ia')).toBeNull();
+      // Se puede retirar ahí mismo.
+      expect(await screen.findByTestId('chat-ajuste-ia-abrir')).toHaveTextContent('Permitido');
+    } finally {
+      document.documentElement.classList.remove('en-app-ios');
+    }
   });
 
   it('el permiso se puede cambiar después, al pie del chat: de «No permitido» a «Permitido»', async () => {
@@ -394,8 +424,10 @@ describe('C-CHAT-WEB-SIN-MURO: el chat de la web deja escribir de una vez', () =
     expect(screen.getByRole('textbox')).toBeInTheDocument();
     await userEvent.click(abrir);
     await userEvent.click(screen.getByRole('button', { name: 'Dar mi permiso' }));
-    // En la web (línea, sin muro) con el permiso dado vuelve la línea discreta con «Prefiero…».
-    expect(await screen.findByTestId('chat-linea-ia-persona')).toBeInTheDocument();
+    // En la web (línea, sin muro) con el permiso dado vuelve la línea discreta.
+    expect(
+      await screen.findByText(/inteligencia artificial de un proveedor externo/),
+    ).toBeInTheDocument();
     expect(screen.queryByTestId('chat-ajuste-ia-abrir')).toBeNull();
     expect(llamadas.find((l) => l.url.endsWith('/datos/camila/permiso-ia'))?.cuerpo).toEqual({
       acepto: true,

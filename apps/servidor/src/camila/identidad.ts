@@ -268,6 +268,29 @@ const PIDE_HUMANO = [
 ] as const;
 export const pideHumano = (t: string) => contiene(t, PIDE_HUMANO);
 
+/**
+ * C-CAMILA-IA-SIN-PREGUNTAR: ¿dice que no quiere que la inteligencia artificial procese lo suyo? El chat no
+ * lleva botón para eso, así que se escribe, por cualquier canal. Una pregunta («¿usan inteligencia
+ * artificial?») no es un «no», y una queja larga que la nombra tampoco.
+ */
+const LA_IA = '(inteligencia artificial|ia|artificial intelligence|ai)';
+const NO_QUIERE_IA = [
+  new RegExp(
+    `\\bno (quiero|autorizo|acepto|permito|deseo|doy|usen|uses|use|utilicen|manden|procesen)\\b.{0,60}\\b${LA_IA}\\b`,
+  ),
+  new RegExp(
+    `\\b(don t|do not|not) (want|use|agree|consent|allow|authorize|accept|process|send)\\b.{0,60}\\b${LA_IA}\\b`,
+  ),
+  new RegExp(`^(sin|no|no ai|without) ${LA_IA}$`),
+];
+const NO_QUIERE_IA_ZH = /(不要|不想|不同意|不允许|拒绝|别用|别让).{0,10}(人工智能|AI)/i;
+export const rechazaLaIa = (texto: string) => {
+  if (/[?¿？]/.test(texto)) return false;
+  if (NO_QUIERE_IA_ZH.test(texto)) return true;
+  const t = plano(texto).trim();
+  return t.split(' ').length <= 25 && NO_QUIERE_IA.some((r) => r.test(t));
+};
+
 /** ¿Está molesta? (insultos, «estafa», «pésimo servicio»…). Entonces sí pasa a una persona. */
 const ENOJO = [
   ...[

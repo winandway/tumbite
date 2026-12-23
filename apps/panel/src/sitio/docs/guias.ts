@@ -4828,7 +4828,7 @@ const es: SeccionDocs[] = [
           'Escríbenos por el chat de divoox.com, por el chat de Divoox Driver o por correo. Es la misma conversación por cualquier camino, te responde Camila Campos, del equipo de soporte, y una persona del equipo cuando lo pidas.',
         explicacion: [
           'Camila Campos, del equipo de soporte de Divoox, te ayuda a registrarte, a mandar tus papeles, a entender tu saldo y la comisión, a recibir tu regalo de arranque cuando te toca y a revisar qué le falta a tu cuenta para activarse.',
-          'En el chat de la web escribes de una vez. Debajo de la casilla, una línea te dice cómo procesamos tus mensajes y tiene el enlace a la privacidad y «Prefiero que me atienda una persona»: si lo tocas, tu mensaje llega al equipo y te responde una persona, aquí mismo. En Divoox Driver vale el permiso que diste en la pantalla «Verificamos tus documentos en segundos»; lo cambias cuando quieras en Perfil.',
+          'En el chat de la web escribes de una vez. Debajo de la casilla, una línea te dice cómo procesamos tus mensajes y tiene el enlace a la privacidad. Si no quieres que usemos inteligencia artificial con lo que nos escribes, dilo con esas palabras, «no quiero inteligencia artificial», en el chat, por WhatsApp o por correo: desde ese momento te responde una persona. En Divoox Driver vale el permiso que diste en la pantalla «Verificamos tus documentos en segundos»; lo cambias cuando quieras en Perfil.',
           'Si le preguntas si es una persona, siempre te dice la verdad. Y si prefieres hablar con alguien del equipo, escribe «hablar con una persona»: abre un caso y una persona del equipo te responde en la misma conversación.',
           'Es una sola conversación por persona. Si empiezas por correo y sigues por el chat de la app, Camila ya sabe lo que hablaron. En la web, sin entrar a tu cuenta, puedes unir el chat con tu correo con un código de seis números.',
           'Para mirar tu cuenta, Camila necesita saber que es la tuya: entra al chat desde Divoox Driver con tu cuenta o escríbele desde el correo con el que te registraste. Nunca te pide tu contraseña.',
@@ -4859,7 +4859,7 @@ const es: SeccionDocs[] = [
           },
           {
             src: '/docs/camila-permiso-web-es.webp',
-            alt: 'El chat de soporte de la web listo para escribir, con la línea de privacidad y «Prefiero que me atienda una persona» debajo de la casilla.',
+            alt: 'El chat de soporte de la web listo para escribir, con la línea de privacidad debajo de la casilla.',
             pie: 'En la web escribes de una vez; la línea de debajo explica cómo procesamos tus mensajes.',
           },
           {
@@ -11842,7 +11842,7 @@ const en: SeccionDocs[] = [
           'Write to us through the chat on divoox.com, the chat in Divoox Driver or by email. It is the same conversation on every channel, Camila Campos from the support team replies, and a person on the team does whenever you ask.',
         explicacion: [
           'Camila Campos, from the Divoox support team, helps you sign up, send your documents, understand your balance and the commission, get your starter gift when it applies, and check what your account still needs to be activated.',
-          'In the chat on the website you write right away. Below the box, a line tells you how we process your messages, with the privacy link and “I’d rather talk to a person”: if you tap it, your message goes to the team and a person replies, right here. In Divoox Driver, the permission you gave on the “We verify your documents in seconds” screen applies; change it anytime under Profile.',
+          'In the chat on the website you write right away. Below the box, a line tells you how we process your messages, with the privacy link. If you don’t want us to use artificial intelligence with what you write, say so in those words, “I don’t want artificial intelligence”, in the chat, on WhatsApp, or by email: from then on, a person replies. In Divoox Driver, the permission you gave on the “We verify your documents in seconds” screen applies; change it anytime under Profile.',
           'If you ask whether she is a person, she always tells you the truth. And if you would rather talk to someone on the team, write “talk to a person”: she opens a case and a person on the team replies in the same conversation.',
           'There is one conversation per person. If you start by email and continue in the app chat, Camila already knows what you talked about. On the web, without signing in, you can link the chat to your email with a six-digit code.',
           'To look at your account, Camila needs to know it is yours: open the chat from Divoox Driver with your account, or write from the email you signed up with. She never asks for your password.',
@@ -11873,7 +11873,7 @@ const en: SeccionDocs[] = [
           },
           {
             src: '/docs/camila-permiso-web-en.webp',
-            alt: 'The web support chat ready to write, with the privacy line and “I’d rather talk to a person” below the box.',
+            alt: 'The web support chat ready to write, with the privacy line below the box.',
             pie: 'On the website you write right away; the line below explains how we process your messages.',
           },
           {

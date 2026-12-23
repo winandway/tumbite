@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { VERSION_AVISO_IA, VERSION_LINEA_IA, VERSION_PERMISO_IA_CHAT } from '@tumbite/compartido';
 import { usarTransporteCorreo } from '../correo';
 import { mundo } from '../pruebas/ayuda';
+import { rechazaLaIa } from './identidad';
 import { type LlamadaModelo, hoy, usarModeloCamila } from './modelo';
 import { personaPorId, unirConCorreo } from './memoria';
 import { retomarCasosDeCamila } from './retomarCasos';
@@ -461,5 +462,53 @@ describe('C-CAMILA-IA-SIN-PREGUNTAR: lo de dentro de las apps no se mezcla', () 
     expect(e.llamadas).toHaveLength(0);
     expect((await caso(false)).status).toBe(201);
     expect(e.llamadas).toHaveLength(1);
+  });
+
+  it('«no quiero inteligencia artificial», escrito por cualquier canal, guarda el «no» y ese mensaje ya no sale', async () => {
+    for (const via of ['whatsapp', 'correo', 'web'] as const) {
+      const e = await escenario();
+      const u = await e.cuenta('cliente', 'Paula Persona');
+      const texto = 'Hola, no quiero que me atienda la inteligencia artificial';
+      if (via === 'whatsapp') await e.wa(texto);
+      else if (via === 'correo') await e.correo(u.correo, texto);
+      else {
+        const r = await e.chat(u.token, texto, 'web', { avisoIa: `${VERSION_LINEA_IA}/web` });
+        expect(r.permisoIa).toBe(false);
+        expect(r.respuesta).toContain('Una persona de nuestro equipo te responde por aquí');
+      }
+      if (via === 'whatsapp') expect(e.whatsapps[0]).toContain('ya no pasa por inteligencia');
+      expect((await e.guardado(u.id))?.permiso, via).toBe(0);
+      const caso = await e.m.DB.prepare(
+        "SELECT COUNT(*) AS n FROM camila_casos WHERE persona_id = ? AND estado = 'abierto'",
+      )
+        .bind(`p-${u.id}`)
+        .first<{ n: number }>();
+      expect(Number(caso?.n), via).toBe(1);
+      // Lo siguiente tampoco sale, por ningún canal.
+      await e.wa(PREGUNTA);
+      await e.chat(u.token, PREGUNTA, 'web', { avisoIa: `${VERSION_LINEA_IA}/web` });
+      expect(e.llamadas, via).toHaveLength(0);
+    }
+  });
+
+  it('qué es un «no» a la IA y qué no lo es', () => {
+    for (const x of [
+      'no quiero inteligencia artificial',
+      'No autorizo que la IA procese mis mensajes',
+      'No usen inteligencia artificial con lo mío',
+      'I don’t want artificial intelligence',
+      'Do not use AI with my messages',
+      '我不想使用人工智能',
+    ])
+      expect(rechazaLaIa(x), x).toBe(true);
+    for (const x of [
+      '¿Usan inteligencia artificial?',
+      'no quiero esperar más',
+      'No quiero ir a la Avenida Bolívar',
+      'No me aparece la foto que tomé',
+      'Me gusta la inteligencia artificial',
+      'quiero hablar con una persona',
+    ])
+      expect(rechazaLaIa(x), x).toBe(false);
   });
 });

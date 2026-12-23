@@ -347,7 +347,8 @@ describe('C-POLITICA-VERDAD-IA: la política dice lo que la app hace con las fot
       'En el chat de nuestra web, una línea debajo de la casilla te lo dice antes de enviar',
     );
     expect(es).toContain('En el chat propio de las apps te pedimos tu permiso explícito antes');
-    expect(es).toContain('Prefiero que me atienda una persona');
+    expect(es).not.toContain('Prefiero que me atienda una persona');
+    expect(es).toContain('escríbenos «no quiero inteligencia artificial»');
     expect(es).toContain('nada de lo que escribas en ese chat se envía a ese servicio');
     expect(es).toContain('Puedes dar o retirar ese permiso cuando quieras');
     expect(es).toContain('salvo que hayas elegido que te atienda una persona');
@@ -355,7 +356,8 @@ describe('C-POLITICA-VERDAD-IA: la política dice lo que la app hace con las fot
       'In the chat on our website, a line below the chat box tells you this before you send',
     );
     expect(en).toContain('In the apps’ own chat, we ask for your explicit permission first');
-    expect(en).toContain('I’d rather talk to a person');
+    expect(en).not.toContain('I’d rather talk to a person');
+    expect(en).toContain('write “I don’t want artificial intelligence”');
     expect(en).toContain('nothing you write in that chat is sent to that service');
     expect(en).toContain('You can give or withdraw that permission at any time');
     expect(en).toContain('unless you chose to be helped by a person');

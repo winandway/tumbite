@@ -7,8 +7,9 @@ import type { Idioma } from './idiomas';
  * corre. Nada de condiciones sueltas por pantalla.
  *
  *  - Web (`web`, el chat de divoox.com en el navegador): SIN muro. Una línea discreta debajo de la
- *    casilla informa, con enlace a la política de privacidad y «Prefiero que me atienda una persona».
- *    Al enviar, el servidor guarda una vez cuándo y con qué versión del texto se informó.
+ *    casilla informa, con un solo enlace: la política de privacidad (23 dic 2026, orden de Richard).
+ *    Al enviar, el servidor guarda una vez cuándo y con qué versión del texto se informó. En la
+ *    página abierta dentro de la app de iPhone o iPad, ese chat pide el permiso explícito (`ios`).
  *  - Apps nativas (`ios`, `android`): permiso EXPLÍCITO, exactamente como hoy (Apple 5.1.2(i); para
  *    Android, Gerencia espera el dictamen del auditor de tiendas). Los papeles del conductor («Cómo
  *    revisamos tus documentos») NO pasan por aquí: siguen con su pantalla en todas las plataformas.
@@ -32,7 +33,7 @@ export const modoPermisoIa = (p: PlataformaIa): ModoPermisoIa =>
  * La versión del texto de la línea. Cambiar una palabra de `LINEA_IA` exige subir esta fecha: queda
  * guardada con la persona como prueba de qué se le dijo.
  */
-export const VERSION_LINEA_IA = 'linea-2026-12-10';
+export const VERSION_LINEA_IA = 'linea-2026-12-23';
 
 /** La marca que viaja con el mensaje para que el servidor registre que se informó. */
 export const marcaLineaIa = (p: 'web') => `${VERSION_LINEA_IA}/${p}`;
@@ -46,19 +47,15 @@ export const esMarcaLineaIa = (s: unknown): s is string =>
 const LINEA_IA = {
   es: {
     linea:
-      'Al enviar, la inteligencia artificial de un proveedor externo procesa tus mensajes y capturas; puede guardarlos fuera de tu país, incluida China.',
+      'Al enviar, la inteligencia artificial de un proveedor externo procesa tus mensajes, capturas y datos de tu cuenta; puede guardarlos fuera de tu país, incluida China.',
     privacidad: 'Privacidad',
-    prefieroPersona: 'Prefiero que me atienda una persona',
     conPersona: 'Te atiende una persona de nuestro equipo.',
-    error: 'No se pudo guardar tu elección. Inténtalo otra vez.',
   },
   en: {
     linea:
-      'When you send, an outside provider’s artificial intelligence processes your messages and screenshots; it may store them outside your country, including in China.',
+      'When you send, an outside provider’s artificial intelligence processes your messages, screenshots, and account details; it may store them outside your country, including in China.',
     privacidad: 'Privacy',
-    prefieroPersona: 'I’d rather talk to a person',
     conPersona: 'A person on our team is helping you.',
-    error: 'Couldn’t save your choice. Please try again.',
   },
 } as const;
 export const textosLineaIa = (idioma: Idioma) => (idioma === 'en' ? LINEA_IA.en : LINEA_IA.es);

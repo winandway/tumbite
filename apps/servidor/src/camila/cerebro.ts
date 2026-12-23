@@ -101,6 +101,7 @@ import {
   estaMolesta,
   pideHumano,
   preguntaSiEsHumana,
+  rechazaLaIa,
   segun,
   type IdiomaCamila,
 } from './identidad';
@@ -112,6 +113,7 @@ import {
   sentenciaMensaje,
   canalesParaElModelo,
   escribioEnOtroCanal,
+  guardarNoALaIa,
   ultimosMensajes,
 } from './memoria';
 import {
@@ -142,6 +144,11 @@ import {
  *    y, si no sabe, lo anota y abre un caso. Nunca se queda sin responder.
  */
 /** C-PERMISO-IA-CHAT: lo que se le dice a quien no dio su permiso (su mensaje lo lee el equipo). */
+const SIN_IA_DESDE_AHORA = {
+  es: 'Entendido, queda anotado: lo que nos escribas ya no pasa por inteligencia artificial. Una persona de nuestro equipo te responde por aquí.',
+  en: 'Got it, that’s noted: what you write to us no longer goes through artificial intelligence. A person on our team will reply here.',
+  zh: '好的，已记录：您写给我们的内容不再经过人工智能处理。我们团队的同事会在这里回复您。',
+};
 const LO_ATIENDE_UNA_PERSONA = {
   es: 'Recibimos tu mensaje. Una persona de nuestro equipo te responderá aquí mismo.',
   en: 'We got your message. A person on our team will reply right here.',
@@ -936,6 +943,33 @@ export async function recibirMensaje(
   // responder con la IA»): por WhatsApp y por correo Camila contesta con el modelo sin pedir permiso y
   // sin escribir uno. Solo un «no» ya guardado se respeta: esa persona sigue por el camino SIN IA (reglas,
   // respuestas aprobadas, guías de Docs y lo de su cuenta) y lo que no se sepa va al equipo.
+  // Quien escribe que no quiere IA queda con su «no» guardado, y este mismo mensaje ya no sale.
+  if (escrito && !retomar && Number(persona.permiso_ia ?? -1) !== 0 && rechazaLaIa(escrito)) {
+    await guardarNoALaIa(db, persona.id, canal === 'app' ? 'app' : 'web');
+    persona = { ...persona, permiso_ia: 0, permiso_app: 0 };
+    await abrirCaso(
+      { env, db, persona, idioma, pregunta: escrito } as Contexto,
+      texto,
+      'sin_permiso_ia',
+    );
+    const respuesta = formatoDeChat(
+      chino ? SIN_IA_DESDE_AHORA.zh : segun(SIN_IA_DESDE_AHORA, idioma),
+    );
+    await sentenciaMensaje(db, {
+      personaId: persona.id,
+      canal,
+      autor: 'camila',
+      texto: respuesta,
+      herramienta: 'sin_permiso_ia',
+    }).run();
+    const salida = enPantalla
+      ? null
+      : await enviarPorCanal(env, db, persona, canal, respuesta).catch((e: unknown): Salida => ({
+          enviado: false,
+          motivo: String(e),
+        }));
+    return { respuesta, modo: 'fija', pideCaptura: false, ...(salida ? { salida } : {}) };
+  }
   const permisoDeAqui = canal === 'app' ? persona.permiso_app : persona.permiso_ia;
   const soloSinIa = !enPantalla && Number(persona.permiso_ia ?? -1) === 0;
   if (porWhatsapp && soloAudios(escrito)) {

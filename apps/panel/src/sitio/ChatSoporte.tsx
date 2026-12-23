@@ -26,6 +26,7 @@ import {
 } from '@tumbite/compartido';
 import { api, pedir } from '../panel/api';
 import { BotonCamara } from '../panel/camara';
+import { enAppIos } from './enAppIos';
 import { Icono } from './Icono';
 import { SugerenciaCorreo } from '../panel/SugerenciaCorreo';
 
@@ -70,14 +71,12 @@ function almacenLocal() {
 
 const ESPERA_RECARGA_MS = 8_000;
 
-/**
- * C-CHAT-WEB-SIN-MURO (23 nov 2026, orden de Richard): este chat corre en el navegador, así que
- * va por la línea informativa (sin muro). La decisión vive en la pieza única `modoPermisoIa`.
- */
-const MODO_PERMISO_IA = modoPermisoIa('web');
-
 export function ChatSoporte({ idioma, conSesion }: { idioma: Idioma; conSesion?: boolean }) {
   const t = enIdioma(TEXTOS_CHAT_SOPORTE, idioma);
+  // C-CHAT-WEB-SIN-MURO: en el navegador (y dentro de Android), la línea informativa, sin muro. Dentro de la
+  // app de iPhone o iPad, el permiso explícito antes del primer mensaje (Apple 5.1.2(i)). El servidor
+  // exige lo mismo (`desdeLaApp`).
+  const modoPermiso = modoPermisoIa(enAppIos() ? 'ios' : 'web');
   const [abierto, setAbierto] = useState(false);
   const [visita] = useState(() => visitaCamila(almacenLocal()));
   const [hilo, setHilo] = useState<HiloCamila | null>(null);
@@ -110,7 +109,7 @@ export function ChatSoporte({ idioma, conSesion }: { idioma: Idioma; conSesion?:
   // C-PERMISO-IA-CHAT: el permiso se pide antes del primer mensaje. Con el hilo leído, lo dice el
   // servidor; un visitante nuevo (sin hilo que leer) todavía no ha contestado nada.
   const pidePermiso =
-    MODO_PERMISO_IA === 'explicito' &&
+    modoPermiso === 'explicito' &&
     (hilo ? faltaPermisoIaChat(hilo) : abierto && !cargando && !(conSesion || yaConverso()));
 
   const cargar = useCallback(
@@ -210,7 +209,7 @@ export function ChatSoporte({ idioma, conSesion }: { idioma: Idioma; conSesion?:
           canal: 'web',
           ...(conAdjunto ? { adjunto: conAdjunto.id } : {}),
           // C-CHAT-WEB-SIN-MURO: la marca de la línea que la persona tiene a la vista.
-          ...(MODO_PERMISO_IA === 'linea' ? { avisoIa: marcaLineaIa('web') } : {}),
+          ...(modoPermiso === 'linea' ? { avisoIa: marcaLineaIa('web') } : {}),
         },
         { cabeceras },
       );
@@ -490,20 +489,8 @@ export function ChatSoporte({ idioma, conSesion }: { idioma: Idioma; conSesion?:
                   {respondiendo ? t.unMomento : enviando ? t.enviando : t.enviar}
                 </button>
               </form>
-              {MODO_PERMISO_IA === 'linea' ? (
-                <LineaIa
-                  idioma={idioma}
-                  cabeceras={cabeceras}
-                  permiso={hilo?.permisoIa ?? null}
-                  alCambiar={(permisoIa) => {
-                    guardarConverso();
-                    setHilo((h) =>
-                      h
-                        ? { ...h, permisoIa }
-                        : { verificada: false, equipoAtendiendo: false, mensajes: [], permisoIa },
-                    );
-                  }}
-                />
+              {modoPermiso === 'linea' ? (
+                <LineaIa idioma={idioma} permiso={hilo?.permisoIa ?? null} />
               ) : null}
             </>
           )}
@@ -538,8 +525,7 @@ export function ChatSoporte({ idioma, conSesion }: { idioma: Idioma; conSesion?:
           <p className="chat-soporte-pie">
             {t.prefieresCorreo} <a href={enIdiomaDireccion('/contact', idioma)}>{t.formulario}</a>
           </p>
-          {hilo?.permisoIa != null &&
-          (MODO_PERMISO_IA === 'explicito' || hilo.permisoIa === false) ? (
+          {hilo?.permisoIa != null && (modoPermiso === 'explicito' || hilo.permisoIa === false) ? (
             // C-PERMISO-IA-CHAT: el permiso se puede dar o retirar cuando se quiera, aquí mismo.
             <AjusteIaChat
               idioma={idioma}
@@ -867,68 +853,18 @@ function PermisoIaChat({
 }
 
 /**
- * C-CHAT-WEB-SIN-MURO (23 nov 2026): la línea discreta debajo de la casilla (web, sin muro).
- * Dice cómo se procesa el mensaje y enlaza la política; «Prefiero que me atienda una persona» guarda
- * el «no» (el servidor deja de mandar nada al proveedor). Sin botones grandes y sin bloquear nada.
+ * C-CHAT-WEB-SIN-MURO: la línea discreta debajo de la casilla (web, sin muro). Dice cómo se procesa el
+ * mensaje y enlaza la política; nada más (23 dic 2026, orden de Richard). Quien quiera una persona, o
+ * no quiera IA, lo escribe.
  */
-function LineaIa({
-  idioma,
-  cabeceras,
-  permiso,
-  alCambiar,
-}: {
-  idioma: Idioma;
-  cabeceras: Record<string, string>;
-  permiso: boolean | null;
-  alCambiar: (permisoIa: boolean) => void;
-}) {
+function LineaIa({ idioma, permiso }: { idioma: Idioma; permiso: boolean | null }) {
   const t = textosLineaIa(idioma);
-  const [ocupado, setOcupado] = useState(false);
-  const [error, setError] = useState('');
-  async function prefieroPersona() {
-    if (ocupado) return;
-    setOcupado(true);
-    setError('');
-    try {
-      const r = await pedir<{ permisoIa: boolean }>(
-        'POST',
-        '/datos/camila/permiso-ia',
-        { acepto: false, version: VERSION_PERMISO_IA_CHAT },
-        { cabeceras },
-      );
-      alCambiar(r.permisoIa);
-    } catch (x) {
-      setError(x instanceof ErrorApi ? x.message : t.error);
-    } finally {
-      setOcupado(false);
-    }
-  }
   return (
     <p className="chat-soporte-linea-ia" data-testid="chat-linea-ia">
       {permiso === false ? t.conPersona : t.linea}{' '}
       <a href={enlacePrivacidad(idioma)} target="_blank" rel="noopener noreferrer">
         {t.privacidad}
       </a>
-      {permiso === false ? null : (
-        <>
-          {' · '}
-          <button
-            type="button"
-            className="enlace"
-            disabled={ocupado}
-            onClick={() => void prefieroPersona()}
-            data-testid="chat-linea-ia-persona"
-          >
-            {t.prefieroPersona}
-          </button>
-        </>
-      )}
-      {error ? (
-        <span className="chat-soporte-error" role="alert">
-          {' '}
-          {error}
-        </span>
-      ) : null}
     </p>
   );
 }
