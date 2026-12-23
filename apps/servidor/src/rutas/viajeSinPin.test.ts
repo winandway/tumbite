@@ -4,14 +4,13 @@ import { conductorDeMoto } from '../pruebas/conductorMoto';
 import { olvidarPaisesDePuntos } from '../destinoEnElPais';
 import { evaluarViajeReal } from '../viajeReal';
 import { medirViajeReal } from '../regalosDivoox';
-import { CODIGO_CONFIRMAR_LEJOS, codigoPorPreferencia } from './viajeSinPin';
+import { CODIGO_CONFIRMAR_LEJOS } from './viajeSinPin';
 import { CODIGO_PRECIO_PUNTO_REAL } from './pinMataMapa';
 
 /**
  * C-VIAJE-SIN-PIN (21 dic 2026, orden directa de Richard) — todos los países, Moto, Carro y todo
  * viaje de pasajeros. El pasajero ya no le da un código al conductor: el conductor marca «Llegué» y
- * «Ya tengo al pasajero · Iniciar viaje». El código queda como opción que el cliente enciende en su
- * perfil (como «Verify your rides» de Uber: en todos sus viajes o solo de noche). Las cuentas nacen
+ * «Ya tengo al pasajero · Iniciar viaje». Las cuentas nacen
  * sin código y las que ya existían también quedan sin él. Al empezar, el pasajero puede avisar «No
  * estoy en el vehículo» y el viaje va a revisión. Ficha: docs/investigaciones-rea/2026-12-21-viaje-sin-pin.md.
  */
@@ -59,13 +58,9 @@ async function ciudad(opciones: { modo?: 'siempre' | 'noche' } = {}) {
   );
   expect(t.estado).toBeLessThan(300);
   if (opciones.modo) {
-    const r = await m.llamar(
-      'PUT',
-      '/datos/cuentas/codigo-viaje',
-      { modo: opciones.modo },
-      cliente.token,
-    );
-    expect(r.estado, JSON.stringify(r.datos)).toBe(200);
+    await m.DB.prepare('INSERT INTO codigo_viaje_cliente(usuario_id,modo) VALUES (?,?)')
+      .bind(cliente.id, opciones.modo)
+      .run();
   }
   const c = await conductorDeMoto(m, ORIGEN, ZONA, 'moto');
   const cot = (
@@ -143,46 +138,26 @@ describe('C-VIAJE-SIN-PIN: el viaje de pasajeros empieza sin código', { timeout
     expect(intentos?.n).toBe(0);
   });
 
-  it('con el código encendido en el perfil, el viaje lo pide como siempre', async () => {
-    const e = await ciudad({ modo: 'siempre' });
-    expect((await e.estado()).pin_requerido).toBe(1);
-    const v = await e.viaje();
-    expect(v.pinRequerido).toBe(true);
-    expect(v.pin).toMatch(/^\d{4}$/);
-    expect((await e.paso('llegue')).estado).toBe(200);
-    expect((await e.paso('iniciar')).estado).toBe(400);
-    expect((await e.paso('iniciar', { pin: v.pin })).estado).toBe(200);
+  it.each(['siempre', 'noche'] as const)(
+    'ignora la preferencia histórica %s y permite iniciar sin código',
+    async (modo) => {
+      const e = await ciudad({ modo });
+      expect((await e.estado()).pin_requerido).toBe(0);
+      expect((await e.viaje()).pin).toBeNull();
+      expect((await e.paso('llegue')).estado).toBe(200);
+      expect((await e.paso('iniciar')).estado).toBe(200);
+    },
+  );
+  it('las apps antiguas no reactivan el código', async () => {
+    const m = mundo({}, { host: 'staging.tumbite.com' }),
+      cli = await m.cuenta('cliente', 'Pasajero Prueba');
+    const ruta = '/datos/cuentas/codigo-viaje';
+    expect((await m.llamar('PUT', ruta, { modo: 'siempre' }, cli.token)).estado).toBe(409);
+    expect((await m.llamar('PUT', ruta, { modo: 'apagado' }, cli.token)).estado).toBe(200);
+    expect((await m.llamar('GET', ruta, undefined, cli.token)).datos.modo).toBe('apagado');
+    expect((await m.llamar('PUT', ruta, { modo: 'otro' }, cli.token)).estado).toBe(400);
+    expect((await m.llamar('PUT', ruta, { modo: 'siempre' })).estado).toBe(401);
   });
-
-  it('el cliente enciende y apaga su código; solo acepta los tres modos', async () => {
-    const m = mundo();
-    const cli = await m.cuenta('cliente', 'Luis Pasajero');
-    const poner = (modo: unknown) =>
-      m.llamar('PUT', '/datos/cuentas/codigo-viaje', { modo }, cli.token);
-    expect((await poner('noche')).estado).toBe(200);
-    expect(
-      (await m.llamar('GET', '/datos/cuentas/codigo-viaje', undefined, cli.token)).datos,
-    ).toEqual({ modo: 'noche' });
-    expect((await poner('apagado')).estado).toBe(200);
-    expect(
-      (await m.llamar('GET', '/datos/cuentas/codigo-viaje', undefined, cli.token)).datos,
-    ).toEqual({ modo: 'apagado' });
-    expect((await poner('a veces')).estado).toBe(400);
-    // Nadie más que el propio cliente: sin sesión, no.
-    expect((await m.llamar('PUT', '/datos/cuentas/codigo-viaje', { modo: 'siempre' })).estado).toBe(
-      401,
-    );
-  });
-
-  it('«solo de noche» pide el código de 9 p. m. a 6 a. m. en la hora de la ciudad', () => {
-    const tz = 'America/New_York';
-    expect(codigoPorPreferencia('apagado', new Date('2026-12-21T03:00:00Z'), tz)).toBe(false);
-    expect(codigoPorPreferencia('siempre', new Date('2026-12-21T17:00:00Z'), tz)).toBe(true);
-    // 22:00 en Nueva York (03:00 UTC) es de noche; 12:00 (17:00 UTC) es de día.
-    expect(codigoPorPreferencia('noche', new Date('2026-12-21T03:00:00Z'), tz)).toBe(true);
-    expect(codigoPorPreferencia('noche', new Date('2026-12-21T17:00:00Z'), tz)).toBe(false);
-  });
-
   it('a más de 1 km del punto: Driver confirma que va con el pasajero, y el pasajero acepta el precio desde ahí', async () => {
     const e = await ciudad();
     expect((await e.paso('llegue')).estado).toBe(200);

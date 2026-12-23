@@ -1,3 +1,11 @@
+## Vigente desde el 23 de diciembre de 2026
+
+Los viajes propios nuevos se crean sin PIN en la misma escritura de viajeCrear, incluso con preferencias antiguas. Se retiró el interruptor en los dos perfiles. Antes se creaban con código y se corregían con una segunda escritura. Driver interpretaba la ausencia del campo como código obligatorio. Son riesgos reproducibles, sin atribuir una causa a un teléfono concreto. Una aplicación anterior puede conservar la interfaz anterior. La API rechaza reactivar el código. Se respetan viajes en curso, terceros, menores y códigos de entrega.
+
+Comprobar viajeSinPin.test.ts, ajustesViaje.test.ts y viajeTercero.test.ts. La prueba de preferencia antigua falló antes del cambio. Ver también [seguimiento de gerentes](C-GERENCIA-FLOTA-REGISTROS.md).
+
+## Historial del 21 de diciembre, sustituido en lo relativo a la preferencia
+
 ## C-VIAJE-SIN-PIN · el viaje de pasajeros empieza sin código; el código es opcional y lo enciende el pasajero en su perfil (21 dic 2026, orden de Richard por Gerencia) — todos los países · servidor, Driver, Divoox, panel y Docs
 
 - **Qué se rompió:** el código de cuatro números frenaba cada viaje de Moto y Carro: el conductor llegaba, el pasajero ya estaba en el vehículo y había que dictar, teclear y reintentar (C-PIN-CON-SALIDA nació de eso). Richard: «La clave sería yo mismo dándole al botón, ya tengo el pasajero… el pin es bueno, pero para paquetes… vamos a ponerlo opcional».

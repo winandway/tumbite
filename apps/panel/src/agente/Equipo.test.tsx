@@ -224,3 +224,18 @@ it('abrir WhatsApp no marca contacto y el registro cambia de grupo sin revelar d
   expect(screen.getByText('Conductor de prueba')).toBeTruthy();
   expect(screen.queryByText('Ya lo contacté')).toBeNull();
 });
+
+it('la tarjeta y la tabla cuentan la zona completa, incluidos los camiones', () => {
+  const vista = {
+    ...VISTA,
+    equipo: { ...VISTA.equipo!, flota: { camion: [205, 4, 1] as [number, number, number] } },
+  };
+  render(
+    <>
+      <TarjetaEnVivo vista={vista} idioma="es" alVer={vi.fn()} alRegistrar={vi.fn()} />
+      <MiEquipo idioma="es" vista={vista} fallo={false} />
+    </>,
+  );
+  expect(screen.getByTestId('gerente-conectados').textContent).toBe('4');
+  expect(screen.getByText('Camiones').parentElement?.textContent).toContain('20541');
+});

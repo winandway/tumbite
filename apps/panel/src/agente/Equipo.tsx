@@ -74,9 +74,87 @@ export type VistaEquipo = {
    */
   puedeKyc?: boolean;
   zona: ZonaGerente | null;
-  equipo: { codigo: string; contadores: Contadores; personas: PersonaEquipo[] } | null;
+  equipo: {
+    flota?: Flota;
+    codigo: string;
+    contadores: Contadores;
+    personas: PersonaEquipo[];
+  } | null;
 };
 
+type Flota = Record<string, [number, number, number]>;
+function cifras(e: VistaEquipo['equipo']) {
+  if (!e?.flota) return e?.contadores;
+  const filas = Object.values(e.flota);
+  return {
+    ...e.contadores,
+    registrados: filas.reduce((n, f) => n + f[0], 0),
+    conectados: filas.reduce((n, f) => n + f[1], 0),
+    trabajando: filas.reduce((n, f) => n + f[2], 0),
+  };
+}
+function PorVehiculo({ flota, idioma }: { flota: Flota; idioma: Idioma }) {
+  const en = idioma === 'en';
+  const nombres = new Map(
+    Object.entries(
+      en
+        ? {
+            moto: 'Motorcycles',
+            carro: 'Cars',
+            camion: 'Trucks',
+            sin: 'Unspecified',
+            bicicleta: 'Bikes',
+            a_pie: 'On foot',
+            scooter: 'Scooters',
+          }
+        : {
+            moto: 'Motos',
+            carro: 'Carros',
+            camion: 'Camiones',
+            sin: 'Sin vehículo',
+            bicicleta: 'Bicicletas',
+            a_pie: 'A pie',
+            scooter: 'Scooters',
+          },
+    ),
+  );
+  return (
+    <section className="flota-zona">
+      <table>
+        <caption>{en ? 'Drivers in your zone' : 'Conductores de tu zona'}</caption>
+        <thead>
+          <tr>
+            {(en
+              ? ['Vehicle', 'Total', 'Online', 'On trip']
+              : ['Vehículo', 'Total', 'En línea', 'En viaje']
+            ).map((t) => (
+              <th key={t} scope="col">
+                {t}
+              </th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {Object.entries(flota).map(([k, [total, vivos, viaje]]) => (
+            <tr key={k}>
+              <th scope="row">{nombres.get(k) ?? k}</th>
+              <td>{total}</td>
+              <td>
+                <strong>{vivos}</strong>
+              </td>
+              <td>{viaje}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      <p className="pista">
+        {en
+          ? 'Online includes drivers with a recent signal, even on break or on a trip. Updates every minute.'
+          : 'En línea incluye a quienes tienen señal reciente, incluso en pausa o en viaje. Se actualiza cada minuto.'}
+      </p>
+    </section>
+  );
+}
 export const TEXTOS_EQUIPO = {
   es: {
     enVivo: 'En vivo',
@@ -241,7 +319,7 @@ export function TarjetaEnVivo({
 }) {
   const t = enIdioma(TEXTOS_EQUIPO, idioma);
   if (!vista?.esGerente) return null;
-  const c = vista.equipo?.contadores;
+  const c = cifras(vista.equipo);
   return (
     <section className="gerente-vivo" data-testid="gerente-en-vivo" aria-label={t.enVivo}>
       <div className="gerente-vivo-cabeza">
@@ -264,7 +342,13 @@ export function TarjetaEnVivo({
         </div>
         <div className="gerente-numero">
           <strong>{c?.registrados ?? 0}</strong>
-          <span>{t.registrados}</span>
+          <span>
+            {vista.equipo?.flota
+              ? idioma === 'en'
+                ? 'In your zone'
+                : 'En tu zona'
+              : t.registrados}
+          </span>
         </div>
       </div>
       <div className="gerente-vivo-botones">
@@ -323,7 +407,8 @@ export function MiEquipo({
         {t.sinEquipo}
       </p>
     );
-  const { contadores: c, personas } = vista.equipo;
+  const { personas } = vista.equipo;
+  const c = cifras(vista.equipo)!;
   const reintentando = fallo ? (
     <p className="agente-aviso" role="status" data-testid="gerente-reintentando">
       {t.reintentando}
@@ -379,6 +464,7 @@ export function MiEquipo({
           <strong>{c.activos}</strong>
         </div>
       </div>
+      {vista.equipo.flota && <PorVehiculo idioma={idioma} flota={vista.equipo.flota} />}
       <div className="gerente-codigo">
         <div>
           <small>{t.tuCiudad}</small>

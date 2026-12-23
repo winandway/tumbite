@@ -487,12 +487,13 @@ export function ViajeActivo({
     }
   }
   // C-MOTO-CIUDAD: en las ciudades (u horas) sin código, no se pide.
-  const conCodigo = viaje.pin_requerido !== 0;
+  const conCodigo =
+    Number(viaje.pin_requerido) === 1 || Boolean(viaje.paraOtro || viaje.menor_nombre);
   // C-PIN-MATA-MAPA (8 dic 2026): lejos del punto (un campus o una residencia que no deja entrar),
   // el PIN del pasajero basta para empezar; el mapa ya no bloquea. Se abre con el botón o cuando el
   // servidor dice que está lejos. Los envíos no: llevan la foto del paquete al recoger.
   const [conPinLejos, setConPinLejos] = useState(false);
-  const pinLejos = conPinLejos && !esEnvio;
+  const pinLejos = conCodigo && conPinLejos && !esEnvio;
   // C-PIN-CON-SALIDA (20 dic 2026): si el pasajero confirmó en su app que va con este conductor, el
   // código ya no se pide: se desliza y empieza.
   const abordaje = viaje.abordaje_confirmado === true && !esEnvio;
@@ -728,7 +729,8 @@ export function ViajeActivo({
           setPreguntaBajoAntes(true);
           return;
         }
-        if (x instanceof ErrorApi && x.datos?.codigo === 'PIN_PARA_INICIAR') setConPinLejos(true);
+        if (conCodigo && x instanceof ErrorApi && x.datos?.codigo === 'PIN_PARA_INICIAR')
+          setConPinLejos(true);
         // C-VIAJE-SIN-PIN: lejos del punto (más de 1 km) y sin código, se pregunta si el pasajero
         // ya va en el vehículo; con el sí, el servidor empieza (y, si el precio cambia, el pasajero
         // lo acepta en su app).
@@ -746,7 +748,8 @@ export function ViajeActivo({
           }
         }
         // C-VIAJE-MAPA-COMPLETO: y se abre la pantalla del código.
-        if (x instanceof ErrorApi && x.datos?.codigo === 'PIN_PARA_INICIAR') setCodigoAbierto(true);
+        if (conCodigo && x instanceof ErrorApi && x.datos?.codigo === 'PIN_PARA_INICIAR')
+          setCodigoAbierto(true);
         setError(mensajeDe(x));
         // C-CODIGO-A-LA-VISTA: tras un código equivocado se relee el viaje (los intentos que quedan).
         if (!final) alCambiar();
