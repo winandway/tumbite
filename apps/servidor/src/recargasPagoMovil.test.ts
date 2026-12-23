@@ -328,11 +328,16 @@ describe('C-BORRADO-RECARGAS al borrar la cuenta', () => {
     expect((await borrar(p)).estado).toBe(200);
     expect((await bucket.list({ prefix: `recarga-pm/${p.c.id}/` })).objects).toEqual([]);
     const fila = await p.m.DB.prepare(
-      'SELECT captura, banco_origen, estado FROM recargas_pago_movil WHERE id = ?',
+      'SELECT captura, banco_origen, motivo, estado FROM recargas_pago_movil WHERE id = ?',
     )
       .bind(id)
       .first();
-    expect(fila).toMatchObject({ captura: '', banco_origen: '', estado: 'rechazada' });
+    expect(fila).toMatchObject({
+      captura: '',
+      banco_origen: '',
+      motivo: null,
+      estado: 'rechazada',
+    });
   });
 
   it('el Gerente no puede acreditar saldo a una cuenta que ya no existe', async () => {

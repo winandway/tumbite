@@ -961,7 +961,11 @@ describe('C-BORRADO-RECARGAS: la compra de saldo en la política y en borrar cue
     expect(es).toMatch(
       /quien atiende las recargas en tu ciudad.*los Gerentes de Operaciones que le ayudan y nuestro equipo/,
     );
-    expect(es).toMatch(/por un máximo de 30 minutos y sin la imagen/);
+    // El llavero no vence solo: el borrador se borra al vencer con la app abierta o al volver a abrirla.
+    expect(es).toMatch(
+      /Ese borrador sirve por 30 minutos: se borra al vencer \(o, si la app está cerrada, la próxima vez que la abras\)/,
+    );
+    expect(es).not.toMatch(/por un máximo de 30 minutos/);
     expect(es).toMatch(/las imágenes de los comprobantes y el banco de tus compras de saldo/);
     expect(en).toMatch(
       /The only exceptions are the information you give them for a mobile payment withdrawal or a balance top-up/,
@@ -973,10 +977,24 @@ describe('C-BORRADO-RECARGAS: la compra de saldo en la política y en borrar cue
     expect(en).toMatch(
       /the person who handles top-ups in your city.*the Operations Managers who help them, and our team/,
     );
-    expect(en).toMatch(/for up to 30 minutes and without the image/);
+    expect(en).toMatch(
+      /That draft is good for 30 minutes: it is erased when it expires \(or, if the app is closed, the next time you open it\)/,
+    );
+    expect(en).not.toMatch(/for up to 30 minutes/);
     // Comprobado en el código: MINUTOS_ESCALAR = 60 avisa a los admins, que pueden ver y aprobar.
-    expect(es).toMatch(/si nadie la confirma en una hora, le avisamos a nuestro equipo/);
-    expect(en).toMatch(/if no one confirms it within an hour, we alert our team/);
+    // HORA_ABRE = 7 y HORA_CIERRA = 22: fuera de ese horario el aviso espera.
+    expect(es).toMatch(
+      /si nadie la confirma en una hora \(entre las 7 de la mañana y las 10 de la noche, hora de tu ciudad\), le avisamos a nuestro equipo/,
+    );
+    expect(es).toMatch(
+      /los datos contables \(el monto, la moneda, la tasa, la fecha y el número de referencia\) y si se aprobó o no/,
+    );
+    expect(en).toMatch(
+      /if no one confirms it within an hour \(between 7 a\.m\. and 10 p\.m\., your city’s time\), we alert our team/,
+    );
+    expect(en).toMatch(
+      /the accounting data \(the amount, currency, rate, date, and reference number\) and whether it was approved remain/,
+    );
     // borrarCuenta responde 409 con una recarga pendiente.
     expect(es).toMatch(/Mientras una compra de saldo espera respuesta no puedes borrar tu cuenta/);
     expect(en).toMatch(/While a top-up is waiting for an answer you cannot delete your account/);

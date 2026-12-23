@@ -524,11 +524,11 @@ export async function borrarCuenta(
         "UPDATE retiros_pago_movil SET banco = '', cedula = '', telefono = '' WHERE conductor_id = ?",
       )
       .bind(u.id),
-    // C-BORRADO-RECARGAS: el banco y la captura de sus compras de saldo (monto, fecha y referencia se
-    // quedan, sin nombre, por contabilidad).
+    // C-BORRADO-RECARGAS: el banco, la captura y el motivo escrito por quien la revisó (texto libre) de
+    // sus compras de saldo; los datos contables y el estado se quedan, sin nombre.
     db
       .prepare(
-        "UPDATE recargas_pago_movil SET banco_origen = '', captura = '' WHERE conductor_id = ?",
+        "UPDATE recargas_pago_movil SET banco_origen = '', captura = '', motivo = NULL WHERE conductor_id = ?",
       )
       .bind(u.id),
     db.prepare('DELETE FROM selfies_casco WHERE usuario_id = ?').bind(u.id),
