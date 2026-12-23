@@ -10716,7 +10716,8 @@ const en: SeccionDocs[] = [
         resumen:
           'In cities where the rider pays you everything in person, the Divoox commission comes out of a balance you top up in advance. Without balance you don’t get trips. Here’s how it works and how to top it up.',
         explicacion: [
-          'You have two wallets. Your “balance” is the money you top up to pay the Divoox commission. Your “earnings” are what Divoox owes you, for example what your riders’ gifts cover.',
+          'In the U.S., use Wallet to connect your bank through Stripe Connect. Trip balance and top-ups are not available there.',
+          'In areas with prepaid fees, you have two balances. Your “balance” is the money you top up to pay the Divoox commission. Your “earnings” are what Divoox owes you, for example what your riders’ gifts cover.',
           'The rider pays you the full trip in person. Divoox never touches that money.',
           'What you collect in hand is added to your total for today, the week and the month under Earnings, in dollars and, where it applies, with what you received in local currency. Below it you see each trip collected in hand.',
           'Where riders can pay you by transfer from their phone, add your details under Earnings, “Where riders pay you”. The rider sees them when they choose that way to pay.',
@@ -10738,9 +10739,9 @@ const en: SeccionDocs[] = [
             pie: 'Your balance, always on the home screen.',
           },
           {
-            src: '/docs/driver-saldo-ve-en.webp',
-            alt: 'Trip balance and the Buy balance button in Divoox Driver.',
-            pie: 'This balance covers fees. You cannot withdraw it.',
+            src: '/docs/driver-banco-us-en.webp',
+            alt: 'Wallet in the United States showing the button to connect a bank account.',
+            pie: 'In the U.S., connect your bank through Stripe Connect. Other areas may offer local payouts.',
           },
           {
             src: '/docs/ganancias-a-saldo-inicio-en.webp',
@@ -10966,7 +10967,7 @@ const en: SeccionDocs[] = [
         resumen:
           'In countries where withdrawals are paid by your Zone Manager, you request them from your Divoox Driver wallet. The money is set aside and your Zone Manager sends it to your account within 24 to 72 hours.',
         explicacion: [
-          'In Venezuela, open Wallet. Use “Trip balance” to buy balance. If no recipient is confirmed, ask support before paying. Under “My earnings” tap “Withdraw.” Enter your payment details: your bank, your ID number, and your phone number. You enter them the first time; next time they’re already saved.',
+          'In areas with local payouts, open Wallet and tap “Withdraw” under “My earnings.” Enter your payment details: your bank, your ID number, and your phone number. You enter them the first time; next time they’re already saved.',
           'Enter how much you want to withdraw or tap “All.” There’s a minimum and a maximum, and the app shows both.',
           'Tap “Withdraw.” The app tells you that your Zone Manager will send the money to that account within 24 to 72 hours. That money is set aside from your earnings so it can’t be used for anything else.',
           'While you wait, you see your withdrawal “In process,” with the amount set aside and your details. You can have only one withdrawal on its way at a time.',
@@ -10978,9 +10979,9 @@ const en: SeccionDocs[] = [
         ],
         capturas: [
           {
-            src: '/docs/driver-ganancias-ve-en.webp',
-            alt: 'The Divoox Driver wallet with the balance and the “Withdraw” button for withdrawals paid by the Zone Manager.',
-            pie: 'In your wallet, tap “Withdraw.”',
+            src: '/docs/driver-banco-us-en.webp',
+            alt: 'Wallet in the United States showing the button to connect a bank account.',
+            pie: 'In the U.S., connect your bank through Stripe Connect. Other areas may offer local payouts.',
           },
           {
             src: '/docs/retiro-pm-formulario-en.webp',
@@ -11004,7 +11005,7 @@ const en: SeccionDocs[] = [
           'How do I know my withdrawal was paid?',
         ],
         pasos: [
-          'Open Earnings, go to your wallet, and tap “Withdraw.”',
+          'Open Wallet and tap “Withdraw” under “My earnings.”',
           'Enter your bank, your ID number, your phone number, and the amount.',
           'Tap “Withdraw.” The money is set aside.',
           'Wait for the “Your withdrawal was paid” notification and see the screenshot in your history.',
