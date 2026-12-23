@@ -785,8 +785,11 @@ test('T9 · la consulta al cambiar de bolsillo también se recupera sin pulsar e
   await page.getByTestId('bolsillo-viajes').click();
   await expect(page.getByTestId('fondos-reintentar')).toBeVisible();
   await expect(page.getByTestId('comprar-saldo')).toBeVisible();
+  // La API reintenta una vez cada GET sin respuesta. Ambas peticiones ocurrieron
+  // sin red. La recuperación debe añadir una sola petición al regresar la señal.
+  expect(intentos).toBe(2);
   sinRed = false;
   await expect(page.getByTestId('fondos-reintentar')).toHaveCount(0, { timeout: 14000 });
-  expect(intentos).toBe(2);
+  expect(intentos).toBe(3);
   await expect(page.getByTestId('comprar-saldo')).toBeVisible();
 });
