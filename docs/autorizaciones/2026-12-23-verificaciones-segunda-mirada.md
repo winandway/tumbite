@@ -5,7 +5,7 @@ Tipo: normal
 Autor: desarrollador (rama fase-kyc-segunda-mirada-23dic)
 Ordenó: Gerencia
 Cita: «CONSTRUYE una segunda mirada, solo cuando la primera salió «dudoso» y todo lo demás está en verde […] Interruptor con tres estados: apagado, observar, activo. Nace en «observar»: hace la segunda mirada y guarda el resultado, pero NO aprueba a nadie. Encenderlo es decisión de Richard.»
-Commit: el de esta rama que trae este archivo.
+Commit: 1582b8c114f78dac35078f9296dc4b9fde247ceb
 
 ## Qué se cambia
 

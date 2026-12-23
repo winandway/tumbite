@@ -5,7 +5,7 @@ Tipo: normal
 Autor: desarrollador (rama fase-kyc-segunda-mirada-23dic)
 Ordenó: Gerencia
 Cita: «hace la segunda mirada y guarda el resultado […] Columnas nuevas por COLUMNAS, según el CLAUDE.md. Nada de escribir por mirar.»
-Commit: el de esta rama que trae este archivo.
+Commit: 5506e7232e1830190eccbd0e859518b9341ac60b
 
 ## Qué se cambia
 
