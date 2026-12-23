@@ -4626,7 +4626,7 @@ const es: SeccionDocs[] = [
         resumen:
           'En Ganancias ves por día, semana o mes cuánto fue pago base, cuánto bonos y cuánto propinas, y cada pedido con su desglose. La propina que llega después de entregar también se suma ahí.',
         explicacion: [
-          'El informe distingue carreras pagadas por la app, carreras cobradas en mano, entregas y propinas. En Venezuela, el cobrado bruto incluye el efectivo recibido. Las comisiones se descuentan aparte del saldo para viajes.',
+          'El informe distingue carreras pagadas por la app, carreras cobradas en mano, entregas y propinas. En Venezuela, el importe bruto incluye el efectivo recibido. Las comisiones se descuentan aparte del saldo para viajes.',
           'Debajo, cada pedido con el restaurante, la hora y su total. Toca «Ver desglose» para ver base, bono y propina de ese pedido.',
           '«Exportar en planilla (CSV)» manda las entregas del periodo (fecha, pedido, restaurante, base, bonos, propinas y total) a donde elijas: tu correo, tus notas o tus archivos. Sirve para llevar tus cuentas o dárselas a tu contador.',
           'Si el cliente da propina después de entregar, te llega un aviso y aparece como «propina después de entregar» en ese pedido y en el total de propinas.',
@@ -11661,7 +11661,7 @@ const en: SeccionDocs[] = [
         resumen:
           'Under Earnings you see, by day, week, or month, how much was base pay, how much bonuses, and how much tips, and every order with its breakdown. A tip that arrives after delivery is added there too.',
         explicacion: [
-          'The report separates rides paid through the app, rides paid directly to you, deliveries and tips. In Venezuela, the gross amount collected includes cash. Trip fees are deducted separately from your balance.',
+          'The report separates rides paid through the app, rides paid directly to you, deliveries and tips. The amount collected includes cash. Check Wallet for the amount available to withdraw to your linked bank.',
           'Below, every order with the restaurant, the time, and its total. Tap “See breakdown” for that order’s base, bonus, and tip.',
           '“Export as a spreadsheet (CSV)” sends the period’s deliveries (date, order, restaurant, base pay, bonuses, tips, and total) wherever you choose: your email, your notes, or your files. Use it to keep your books or give them to your accountant.',
           'If the customer tips after delivery, you get a notification and it shows as “tip after delivery” on that order and in the tips total.',
