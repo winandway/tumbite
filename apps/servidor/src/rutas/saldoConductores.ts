@@ -183,7 +183,10 @@ saldoConductores.post('/repartidor/regalos/a-saldo', async (c) => {
     c,
     z.object({ monto: z.number().int().min(1).max(100_000_000).optional() }),
   );
-  return c.json(await regalosASaldo(base(c), u.id, d.monto));
+  const clave = c.req.header('idempotency-key');
+  if (clave !== undefined && (!/^[A-Za-z0-9_-]{8,80}$/.test(clave) || !d.monto))
+    throw new ErrorDatos('Revisa el monto y la clave de la solicitud.', undefined, 400);
+  return c.json(await regalosASaldo(base(c), u.id, d.monto, clave));
 });
 
 // C-REGALO-COMERCIO-NUEVO: el regalo de bienvenida del negocio por ciudad (mismas reglas que el del
