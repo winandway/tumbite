@@ -1,9 +1,18 @@
 {
-  "actualizado": "2026-12-23T04:03:41Z",
+  "actualizado": "2026-12-23T06:01:03Z",
   "version": "fe71f3f",
-  "ahora": "La actualización obligatoria de Divoox y Merchant ya está publicada. Se activa sola en un momento sin viajes ni pedidos en curso. Se vigila la primera hora.",
-  "proximo": "La billetera nueva de Driver: primero en la web y después en una sola versión para las tiendas.",
+  "ahora": "La billetera nueva ya está en la web. En Driver se corrige el formulario de recarga, que se borraba al salir de la billetera. Después se prueba otra vez y se manda a Google.",
+  "proximo": "Driver con la billetera nueva en una sola versión para las tiendas, después de pasar la prueba y la auditoría.",
   "esperando": [
+    {
+      "prioridad": "alta",
+      "titulo": "Decidir la tarifa especial de Navidad en Venezuela",
+      "para": "Venezuela, Moto y Carro",
+      "destraba": "Los porcentajes propuestos necesitan tu sí antes del mediodía del 24 de diciembre, hora de Caracas. Después se prueba el cobro completo y se programa. Hoy está apagada: nadie paga recargo.",
+      "hecho": false,
+      "numero": 51,
+      "id": "tarifa-navidad-decidir"
+    },
     {
       "prioridad": "alta",
       "titulo": "Autorizar que Soporte confirme el celular de las dos cuentas de revisión de Divoox Merchant",
@@ -600,6 +609,16 @@
     }
   ],
   "bitacora": [
+    {
+      "fecha": "2026-12-23",
+      "titulo": "Billetera nueva de Driver: publicada en la web",
+      "texto": "Está en vivo desde las once y cincuenta y ocho de la noche, hora de Detroit. En la prueba con dinero simulado, cada recarga y cada retiro se registró una sola vez. El lector de comprobantes fallaba dentro de la app; el arreglo ya pasó la prueba. Falta que llegue a los teléfonos con la próxima versión."
+    },
+    {
+      "fecha": "2026-12-23",
+      "titulo": "Actualización obligatoria activa en Divoox y Merchant",
+      "texto": "Se activó sola a las once y veintiséis de la noche, hora de Detroit. La primera hora terminó sin errores ni viajes afectados."
+    },
     {
       "fecha": "2026-12-22",
       "titulo": "Actualización obligatoria en las tres apps",
@@ -1920,5 +1939,5 @@
       ]
     }
   ],
-  "siguienteProgreso": 51
+  "siguienteProgreso": 52
 }
