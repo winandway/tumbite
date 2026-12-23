@@ -25,6 +25,7 @@ import {
 } from '@tumbite/movil';
 import { MetaEventos } from '@tumbite/meta-eventos';
 import { ActualizarPlay } from '@tumbite/actualizar-play';
+import { trabajoEnCursoSegunSesion } from '@tumbite/compartido';
 import { DivulgacionFondo } from '../piezas/DivulgacionFondo';
 
 // C-ARRANQUE-CON-MARCA: la pantalla de carga (después del arranque del sistema) con el color y el
@@ -152,10 +153,15 @@ export default function Raiz() {
  * flujo inmediato de Google Play (si Play no lo ofrece, la ficha de la tienda).
  */
 function AvisoVersionDriver() {
-  const { api, usuario } = useSesion();
+  const { api, usuario, cargando } = useSesion();
+  // C-VERSION-SOLA (22 dic 2026): mientras la sesión carga no se sabe si lleva un viaje; no bloquea
+  // todavía (se vuelve a preguntar al cargar), igual que Divoox y Merchant.
   const enCurso = useCallback(
-    async () => (usuario ? (await api.trabajoEnCurso()).enCurso : false),
-    [api, usuario],
+    () =>
+      trabajoEnCursoSegunSesion({ cargando, conUsuario: Boolean(usuario) }, () =>
+        api.trabajoEnCurso(),
+      ),
+    [api, usuario, cargando],
   );
   const actualizarDentro = useCallback(
     async () => (ActualizarPlay ? ActualizarPlay.inmediato() : false),

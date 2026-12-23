@@ -5,7 +5,7 @@ import logoArranque from '../../assets/splash-logo.png';
 import {
   fijarPantallaCarga,
   SesionProvider,
-  AvisoVersion,
+  AvisoVersionQueEspera,
   RegionNoDisponible,
   SobreLosBotones,
   PantallaConFallo,
@@ -18,9 +18,17 @@ import {
   fijarDetectorDeLugar,
   fijarMedidorMeta,
 } from '@tumbite/movil';
+import { ActualizarPlay } from '@tumbite/actualizar-play';
 import { MetaEventos } from '@tumbite/meta-eventos';
 import { AbrirAvisosViajes } from '../soloViajes/AbrirAvisosViajes';
 import { lugarPorMiUbicacion } from '../ubicacion';
+
+/**
+ * C-VERSION-SOLA (22 dic 2026): con la versión por debajo de la mínima, la pantalla que no se cierra
+ * espera lo que está en curso y en Android «Actualizar» abre el flujo inmediato de Google Play (si
+ * Play no lo ofrece, la ficha de la tienda), como en Driver.
+ */
+const actualizarConPlay = async () => (ActualizarPlay ? ActualizarPlay.inmediato() : false);
 
 // C-ARRANQUE-CON-MARCA: la pantalla de carga (después del arranque del sistema) con el color y el
 // logo de esta app, iguales a los de expo-splash-screen en app.json.
@@ -85,7 +93,7 @@ export default function Raiz() {
         <SobreLosBotones>
           <Stack screenOptions={{ headerShown: false }} />
           {/* C-AVISO-ACTUALIZAR: versión nueva en la tienda o instalada sin la tienda. */}
-          <AvisoVersion app="cliente" />
+          <AvisoVersionQueEspera app="cliente" actualizarDentro={actualizarConPlay} />
           {/* C-GEOBLOQUEO-SANCIONES: pantalla «no disponible en tu región» si el servidor responde 451. */}
           <RegionNoDisponible />
           {/* Sin el anuncio interno: habla de camiones de carga, que esta variante no lleva. */}

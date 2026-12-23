@@ -1044,6 +1044,10 @@ cuentas.post('/dispositivo', async (c) => {
          idioma = COALESCE(excluded.idioma, dispositivos.idioma),
          capacidades = COALESCE(excluded.capacidades, dispositivos.capacidades),
          app = COALESCE(excluded.app, dispositivos.app),
+         -- C-VERSION-SOLA: el mismo teléfono cambió de versión (una actualización desde la tienda).
+         version_anterior = CASE WHEN excluded.version IS NOT NULL AND dispositivos.version IS NOT NULL
+             AND excluded.version <> dispositivos.version
+           THEN dispositivos.version ELSE dispositivos.version_anterior END,
          version = COALESCE(excluded.version, dispositivos.version),
          fabricante = COALESCE(excluded.fabricante, dispositivos.fabricante),
          modelo = COALESCE(excluded.modelo, dispositivos.modelo)

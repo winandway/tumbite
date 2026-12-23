@@ -269,6 +269,8 @@ export async function borrarCuenta(
     db.prepare('DELETE FROM one_frases WHERE usuario_id = ?').bind(u.id),
     db.prepare('DELETE FROM one_propuestas WHERE usuario_id = ?').bind(u.id),
     db.prepare('DELETE FROM dispositivos WHERE usuario_id = ?').bind(u.id),
+    // C-VERSION-SOLA: con qué versión de la app pidió (por persona).
+    db.prepare('DELETE FROM version_usuario WHERE usuario_id = ?').bind(u.id),
     // C-PRACTICA-SIN-ATAJOS: dónde estaba el repartidor al aceptar una práctica (su ubicación).
     db.prepare('DELETE FROM practica_ancla WHERE repartidor_id = ?').bind(u.id),
     // C-CUENTA-UNICA: sus papeles y el vínculo con restaurantes ya cerrados se van con la persona.

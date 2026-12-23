@@ -60,9 +60,27 @@ CREATE TABLE IF NOT EXISTS dispositivos (
   -- C-RASTREO-NO-SE-APAGA (15 dic 2026): marca y modelo del teléfono (de la app), para medir las
   -- desconexiones por fabricante (Xiaomi, Samsung, Tecno…). También en COLUMNAS.
   fabricante TEXT,
-  modelo TEXT
+  modelo TEXT,
+  -- C-VERSION-SOLA (22 dic 2026): la versión que tenía antes de la de ahora. Solo se llena cuando el
+  -- MISMO teléfono cambia de versión (una actualización, lo que pasa desde Google Play); una
+  -- instalación de cero (los revisores de Google) la deja vacía. También en COLUMNAS.
+  version_anterior TEXT
 );
 CREATE INDEX IF NOT EXISTS dispositivos_usuario ON dispositivos(usuario_id, activo);
+
+-- C-VERSION-SOLA (22 dic 2026): con qué versión de la app pidió cada persona lo último que pidió (un
+-- viaje, un envío, un pedido). Se anota al pedir, aunque no haya dado permiso de avisos: así la
+-- mínima de Divoox sabe si alguien con un viaje en curso tiene la app vieja. Una fila por persona y
+-- app; no se reescribe si la versión no cambió.
+CREATE TABLE IF NOT EXISTS version_usuario (
+  -- Se va sola con la cuenta (las limpiezas de pruebas y el borrado de cuenta).
+  usuario_id TEXT NOT NULL REFERENCES usuarios(id) ON DELETE CASCADE,
+  app TEXT NOT NULL,
+  plataforma TEXT NOT NULL,
+  version TEXT NOT NULL,
+  visto_en TEXT NOT NULL DEFAULT (datetime('now')),
+  PRIMARY KEY (usuario_id, app)
+);
 
 -- C-AVISO-ACTUALIZAR (6 dic 2026): la última versión aprobada en la tienda y la mínima que sigue
 -- sirviendo, por app. La pone el equipo en Configuración → Versiones de las apps. Sin fila, sin aviso.
@@ -3281,6 +3299,8 @@ CREATE TABLE IF NOT EXISTS operaciones (
 );
 CREATE INDEX IF NOT EXISTS operaciones_cliente ON operaciones(cliente_id, creado_en);
 CREATE INDEX IF NOT EXISTS operaciones_busqueda ON operaciones(zona_id, servicio_id, creado_en) WHERE estado_general = 'buscando';
+-- C-VERSION-SOLA (22 dic 2026): lo abierto, para que el reloj de la versión mínima no recorra la tabla.
+CREATE INDEX IF NOT EXISTS operaciones_abiertas ON operaciones(actualizado_en) WHERE estado_general IN ('pago_pendiente', 'buscando', 'asignada', 'en_curso');
 CREATE UNIQUE INDEX IF NOT EXISTS operaciones_una_activa ON operaciones(conductor_id) WHERE estado_general IN ('asignada', 'en_curso');
 
 CREATE TABLE IF NOT EXISTS viajes (

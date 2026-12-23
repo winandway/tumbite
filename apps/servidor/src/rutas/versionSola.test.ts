@@ -12,27 +12,38 @@ import { usarTransporteAvisos } from '../notificaciones';
  * diciendo «última 0.1.125», así que nadie veía el aviso ni la pantalla de actualizar. El reloj
  * sube solo la última (y en Driver la mínima) cuando la versión ya la usan varias personas.
  */
+/**
+ * Personas que ACTUALIZARON desde la tienda: su teléfono ya estaba registrado desde hace días.
+ * Con `nuevas`, instalaciones de cero (como las de los revisores de Google). Devuelve las cuentas.
+ */
 async function conductores(
   m: ReturnType<typeof mundo>,
   cuantos: number,
   version: string,
   app = 'repartidor',
+  { nuevas = false, nombre }: { nuevas?: boolean; nombre?: string } = {},
 ) {
+  const cuentas: { id: string; token: string }[] = [];
   for (let i = 0; i < cuantos; i++) {
-    const c = await m.cuenta(app === 'repartidor' ? 'repartidor' : 'cliente');
-    const r = await m.llamar(
-      'POST',
-      '/datos/cuentas/dispositivo',
-      {
-        token: `ExponentPushToken[${version.replaceAll('.', 'x')}${app}${i}]`,
-        plataforma: 'android',
-        idioma: 'es',
-      },
-      c.token,
-      { 'x-tumbite-app': `${app}/${version} android` },
+    const c = await m.cuenta(
+      app === 'repartidor' ? 'repartidor' : app === 'restaurante' ? 'restaurante' : 'cliente',
+      nombre,
     );
-    expect(r.estado).toBe(200);
+    const token = `ExponentPushToken[${version.replaceAll('.', 'x')}${app}${nuevas ? 'n' : ''}${i}${c.id.slice(0, 6)}]`;
+    // Quien actualiza tenía antes otra versión en el MISMO teléfono.
+    for (const v of nuevas ? [version] : ['0.1.1', version]) {
+      const r = await m.llamar(
+        'POST',
+        '/datos/cuentas/dispositivo',
+        { token, plataforma: 'android', idioma: 'es' },
+        c.token,
+        { 'x-tumbite-app': `${app}/${v} android` },
+      );
+      expect(r.estado).toBe(200);
+    }
+    cuentas.push({ id: c.id, token: c.token });
   }
+  return cuentas;
 }
 
 const leer = async (m: ReturnType<typeof mundo>, app = 'repartidor') =>
@@ -92,11 +103,277 @@ describe('C-VERSION-SOLA · la versión de la tienda se sube sola', () => {
     expect(await leer(tres)).toMatchObject({ ultima: '0.1.160', minima: '0.1.160' });
   });
 
-  it('en Divoox sube la última pero no obliga (no sabe esperar un pedido en curso)', async () => {
+  // 22 dic 2026: con Divoox 0.1.106 en revisión, la cuenta de revisión que le damos a Google y una
+  // cuenta nueva ya la usaban en tres aparatos instalados de cero. Una tercera habría obligado a todos
+  // a una versión que la tienda todavía no tenía.
+  it('las instalaciones de cero (los revisores de Google) no cuentan', async () => {
     const m = mundo();
-    await conductores(m, 6, '0.1.102', 'cliente');
+    await conductores(m, 8, '0.1.104', 'cliente');
+    await conductores(m, 5, '0.1.106', 'cliente', { nuevas: true });
     await subirVersionPorUso(m.DB);
-    expect(await leer(m, 'cliente')).toMatchObject({ ultima: '0.1.102', minima: null });
+    expect(await leer(m, 'cliente')).toMatchObject({ ultima: '0.1.104', minima: '0.1.104' });
+  });
+
+  // Revisor de calidad, 22 dic 2026: «un día registrado» no basta, el revisor vuelve a abrir la app.
+  it('una instalación de cero que se vuelve a abrir días después tampoco cuenta', async () => {
+    const m = mundo();
+    await conductores(m, 4, '0.1.107', 'cliente', { nuevas: true });
+    await m.DB.prepare(
+      "UPDATE dispositivos SET creado_en = datetime('now', '-3 days') WHERE version = '0.1.107'",
+    ).run();
+    expect(await subirVersionPorUso(m.DB)).toEqual([]);
+  });
+
+  it('nuestras cuentas (la de revisión, soporte) no cuentan', async () => {
+    const m = mundo();
+    const admin = await m.cuenta('admin', 'Soporte Divoox');
+    await m.llamar(
+      'PUT',
+      '/datos/admin/versiones-app',
+      { app: 'repartidor', ultima: '0.1.160', minima: '0.1.160' },
+      admin.token,
+    );
+    const nuestras = await conductores(m, 4, '0.1.161');
+    for (const [i, c] of nuestras.entries())
+      await m.DB.prepare('UPDATE usuarios SET correo = ? WHERE id = ?')
+        .bind(i % 2 ? `revision${i}@windoce.com` : `soporte${i}@DIVOOX.com`, c.id)
+        .run();
+    expect(await subirVersionPorUso(m.DB)).toEqual([]);
+    expect(await leer(m)).toMatchObject({ ultima: '0.1.160', minima: '0.1.160' });
+  });
+
+  // Richard, 22 dic 2026: «eso es para las 3 aplicaciones… Después de 3 descargas debe de forzar a
+  // todo el mundo».
+  it('en Divoox y Merchant la mínima también sigue a la última', async () => {
+    const m = mundo();
+    await conductores(m, 6, '0.1.106', 'cliente');
+    await conductores(m, 3, '0.1.38', 'restaurante');
+    await subirVersionPorUso(m.DB);
+    expect(await leer(m, 'cliente')).toMatchObject({ ultima: '0.1.106', minima: '0.1.106' });
+    expect(await leer(m, 'restaurante')).toMatchObject({ ultima: '0.1.38', minima: '0.1.38' });
+  });
+
+  it('Divoox: con un pasajero atrasado en pleno viaje, la mínima espera a que termine', async () => {
+    const m = mundo();
+    await conductores(m, 4, '0.1.106', 'cliente');
+    const [pasajero] = await conductores(m, 1, '0.1.101', 'cliente');
+    const op = 'op-version-sola';
+    await m.DB.prepare(
+      "INSERT INTO operaciones (id, servicio_id, tipo_operacion, cliente_id, zona_id, estado_general) VALUES (?, 'carro', 'viaje_pasajero', ?, 'US-FL-MIAMI', 'buscando')",
+    )
+      .bind(op, pasajero!.id)
+      .run();
+    await subirVersionPorUso(m.DB);
+    // La «última» sube (tarjeta y aviso), la mínima no: nadie queda cortado en pleno viaje.
+    expect(await leer(m, 'cliente')).toMatchObject({ ultima: '0.1.106', minima: null });
+    const r = await m.llamar('GET', '/datos/cliente/trabajo-en-curso', undefined, pasajero!.token);
+    expect(r.datos).toEqual({ enCurso: true });
+    await m.DB.prepare("UPDATE operaciones SET estado_general = 'terminada' WHERE id = ?")
+      .bind(op)
+      .run();
+    await subirVersionPorUso(m.DB);
+    expect(await leer(m, 'cliente')).toMatchObject({ ultima: '0.1.106', minima: '0.1.106' });
+  });
+
+  it('Divoox: un pasajero ya al día en pleno viaje no frena la mínima', async () => {
+    const m = mundo();
+    const [pasajero] = await conductores(m, 4, '0.1.106', 'cliente');
+    await m.DB.prepare(
+      "INSERT INTO operaciones (id, servicio_id, tipo_operacion, cliente_id, zona_id, estado_general) VALUES ('op-al-dia', 'carro', 'viaje_pasajero', ?, 'US-FL-MIAMI', 'buscando')",
+    )
+      .bind(pasajero!.id)
+      .run();
+    await subirVersionPorUso(m.DB);
+    expect(await leer(m, 'cliente')).toMatchObject({ minima: '0.1.106' });
+  });
+
+  // Revisor de calidad, 22 dic 2026: quien no dio permiso de avisos no tiene teléfono registrado.
+  it('Divoox: un pasajero en pleno viaje del que no se sabe la versión frena la mínima', async () => {
+    const m = mundo();
+    await conductores(m, 4, '0.1.106', 'cliente');
+    const pasajero = await m.cuenta('cliente');
+    await m.DB.prepare(
+      "INSERT INTO operaciones (id, servicio_id, tipo_operacion, cliente_id, zona_id, estado_general) VALUES ('op-sin-telefono', 'carro', 'viaje_pasajero', ?, 'US-FL-MIAMI', 'buscando')",
+    )
+      .bind(pasajero.id)
+      .run();
+    await subirVersionPorUso(m.DB);
+    expect(await leer(m, 'cliente')).toMatchObject({ ultima: '0.1.106', minima: null });
+    // Pidió con la versión al día (se anota al pedir, aunque no tenga avisos): ya no frena.
+    await m.llamar('POST', '/datos/viajes', {}, pasajero.token, {
+      'x-tumbite-app': 'cliente/0.1.106 android',
+    });
+    await subirVersionPorUso(m.DB);
+    expect(await leer(m, 'cliente')).toMatchObject({ minima: '0.1.106' });
+  });
+
+  it('Divoox: quien pidió desde la web (sin cabecera de versión) no frena la mínima', async () => {
+    const m = mundo();
+    await conductores(m, 4, '0.1.106', 'cliente');
+    const web = await m.cuenta('cliente');
+    await m.DB.prepare(
+      "INSERT INTO operaciones (id, servicio_id, tipo_operacion, cliente_id, zona_id, estado_general) VALUES ('op-web', 'carro', 'viaje_pasajero', ?, 'US-FL-MIAMI', 'buscando')",
+    )
+      .bind(web.id)
+      .run();
+    await m.llamar('POST', '/datos/pedidos', {}, web.token);
+    await subirVersionPorUso(m.DB);
+    expect(await leer(m, 'cliente')).toMatchObject({ minima: '0.1.106' });
+  });
+
+  it('Divoox: lo abandonado no frena (un pago de hace dos horas, un programado de enero)', async () => {
+    const m = mundo();
+    await conductores(m, 4, '0.1.106', 'cliente');
+    const [pasajero] = await conductores(m, 1, '0.1.101', 'cliente');
+    await m.DB.prepare(
+      "INSERT INTO operaciones (id, servicio_id, tipo_operacion, cliente_id, zona_id, estado_general, actualizado_en) VALUES ('op-abandonada', 'carro', 'viaje_pasajero', ?, 'US-FL-MIAMI', 'pago_pendiente', datetime('now', '-2 hours'))",
+    )
+      .bind(pasajero!.id)
+      .run();
+    await m.DB.exec('PRAGMA foreign_keys = OFF');
+    await m.DB.prepare(
+      "INSERT INTO viajes_programados (id, cliente_id, cotizacion_id, servicio_id, zona_id, programado_para, metodo_pago) VALUES ('vp-enero', ?, 'cot-vieja', 'carro', 'US-FL-MIAMI', '2026-01-10 12:00:00', 'efectivo')",
+    )
+      .bind(pasajero!.id)
+      .run();
+    await subirVersionPorUso(m.DB);
+    expect(await leer(m, 'cliente')).toMatchObject({ minima: '0.1.106' });
+  });
+
+  it('Merchant: con un pedido por atender en una app atrasada, la mínima espera', async () => {
+    const m = mundo();
+    await conductores(m, 3, '0.1.38', 'restaurante');
+    const [dueno] = await conductores(m, 1, '0.1.37', 'restaurante');
+    const cliente = await m.cuenta('cliente');
+    await m.DB.prepare(
+      "INSERT INTO restaurantes (id, dueno_id, nombre, estado) VALUES ('r-version', ?, 'Restaurante Versión', 'aprobado')",
+    )
+      .bind(dueno!.id)
+      .run();
+    await m.DB.prepare(
+      `INSERT INTO pedidos (id, cliente_id, restaurante_id, estado, lineas_json, subtotal, envio, servicio, cargo_pequeno, propina, total, comision, pago_restaurante, pago_repartidor, complemento, ganancia, plan, direccion, stripe_pago, pagado_en)
+       VALUES ('p-version', ?, 'r-version', 'pagado', '[]', 1000, 0, 0, 0, 0, 1000, 0, 0, 0, 0, 0, 'basico', 'Dirección de prueba', 'pi_version', datetime('now'))`,
+    )
+      .bind(cliente.id)
+      .run();
+    await subirVersionPorUso(m.DB);
+    expect(await leer(m, 'restaurante')).toMatchObject({ ultima: '0.1.38', minima: null });
+    const r = await m.llamar('GET', '/datos/comercio/trabajo-en-curso', undefined, dueno!.token);
+    expect(r.datos).toEqual({ enCurso: true });
+    await m.DB.prepare("UPDATE pedidos SET estado = 'cancelado' WHERE id = 'p-version'").run();
+    await subirVersionPorUso(m.DB);
+    expect(await leer(m, 'restaurante')).toMatchObject({ minima: '0.1.38' });
+  });
+
+  it('las cuentas de prueba del equipo no cuentan', async () => {
+    const m = mundo();
+    const prueba = await conductores(m, 4, '0.1.107', 'cliente');
+    for (const [i, c] of prueba.entries())
+      await m.DB.prepare(
+        i < 2
+          ? 'UPDATE usuarios SET es_prueba = 1 WHERE id = ?'
+          : `UPDATE usuarios SET correo = 'soporte.prueba${i}@prueba.invalid' WHERE id = ?`,
+      )
+        .bind(c.id)
+        .run();
+    expect(await subirVersionPorUso(m.DB)).toEqual([]);
+  });
+
+  // Gerencia, 22 dic 2026: Divoox estaba en última 0.1.104 y mínima vacía. Sin versión nueva, la
+  // mínima tiene que subir igual hasta la última vigente (ya publicada).
+  it('sin versión nueva, la mínima sube hasta la última vigente', async () => {
+    const m = mundo();
+    await m.DB.prepare(
+      "INSERT INTO versiones_app (app, ultima, minima, actualizado_por) VALUES ('cliente', '0.1.104', NULL, NULL), ('restaurante', '0.1.37', NULL, NULL)",
+    ).run();
+    await subirVersionPorUso(m.DB);
+    expect(await leer(m, 'cliente')).toMatchObject({ ultima: '0.1.104', minima: '0.1.104' });
+    expect(await leer(m, 'restaurante')).toMatchObject({ ultima: '0.1.37', minima: '0.1.37' });
+  });
+
+  it('una mínima puesta a mano por el equipo se respeta si no hay versión más nueva', async () => {
+    const m = mundo();
+    const admin = await m.cuenta('admin', 'Soporte Divoox');
+    await m.llamar(
+      'PUT',
+      '/datos/admin/versiones-app',
+      { app: 'cliente', ultima: '0.1.104', minima: '0.1.100' },
+      admin.token,
+    );
+    expect(await subirVersionPorUso(m.DB)).toEqual([]);
+    expect(await leer(m, 'cliente')).toMatchObject({ minima: '0.1.100' });
+  });
+
+  // Gerencia, 22 dic 2026: con la app vieja abierta (solo pregunta la versión al abrirse o al volver,
+  // y la ruta pública tiene cinco minutos de caché) alguien podía pedir justo después de la subida.
+  it('una Divoox por debajo de la mínima no pide un viaje ni un pedido NUEVO', async () => {
+    const m = mundo();
+    await m.DB.prepare(
+      "INSERT INTO versiones_app (app, ultima, minima, actualizado_por) VALUES ('cliente', '0.1.104', '0.1.104', NULL)",
+    ).run();
+    const cliente = await m.cuenta('cliente');
+    for (const ruta of ['/datos/viajes', '/datos/pedidos']) {
+      // La app vieja manda su idioma en `x-idioma` (api.ts de la 0.1.106, c951c6a).
+      const vieja = await m.llamar('POST', ruta, {}, cliente.token, {
+        'x-tumbite-app': 'cliente/0.1.101 android',
+        'x-idioma': 'es',
+      });
+      expect(vieja.estado, ruta).toBe(426);
+      expect(vieja.datos.codigo, ruta).toBe('actualizar_app');
+      // La app vieja no conoce el código: muestra el texto del servidor tal cual (carrito, PedirMoto,
+      // ConfirmarMismaRuta enseñan ErrorApi.message). Tiene que ser claro, nunca un código.
+      expect(vieja.datos.error, ruta).toBe(
+        'Actualiza Divoox en Google Play para pedir tu viaje o tu pedido. Tu cuenta y tu saldo se quedan igual.',
+      );
+      const ingles = await m.llamar('POST', ruta, {}, cliente.token, {
+        'x-tumbite-app': 'cliente/0.1.101 android',
+        'x-idioma': 'en',
+      });
+      expect(ingles.datos.error, ruta).toBe(
+        'Update Divoox on Google Play to request your ride or place your order. Your account and balance stay the same.',
+      );
+      // Al día, en iPhone (la mínima de Google Play no rige) o en la web: pasa (aquí falla después
+      // por el cuerpo vacío, nunca por la versión).
+      for (const app of ['cliente/0.1.104 android', 'cliente/0.1.0 ios', 'cliente/0.1.0 web']) {
+        const r = await m.llamar('POST', ruta, {}, cliente.token, { 'x-tumbite-app': app });
+        expect(r.estado, `${ruta} ${app}`).not.toBe(426);
+      }
+    }
+  });
+
+  it('si en 24 horas no hubo un momento seguro, avisa al equipo sin forzar el corte', async () => {
+    const m = mundo();
+    await m.DB.prepare(
+      "INSERT INTO versiones_app (app, ultima, minima, actualizado_por, actualizado_en) VALUES ('cliente', '0.1.104', NULL, NULL, datetime('now', '-25 hours'))",
+    ).run();
+    const [pasajero] = await conductores(m, 1, '0.1.101', 'cliente');
+    await m.DB.prepare(
+      "INSERT INTO operaciones (id, servicio_id, tipo_operacion, cliente_id, zona_id, estado_general) VALUES ('op-trabada', 'carro', 'viaje_pasajero', ?, 'US-FL-MIAMI', 'en_curso')",
+    )
+      .bind(pasajero!.id)
+      .run()
+      .catch(async () =>
+        m.DB.prepare(
+          "INSERT INTO operaciones (id, servicio_id, tipo_operacion, cliente_id, zona_id, estado_general) VALUES ('op-trabada', 'carro', 'viaje_pasajero', ?, 'US-FL-MIAMI', 'buscando')",
+        )
+          .bind(pasajero!.id)
+          .run(),
+      );
+    const estado = async () =>
+      (
+        await m.DB.prepare(
+          "SELECT estado FROM alertas_canario WHERE pieza = 'version_minima_cliente'",
+        ).first<{ estado: string }>()
+      )?.estado;
+    await subirVersionPorUso(m.DB, {} as never);
+    expect(await leer(m, 'cliente')).toMatchObject({ minima: null });
+    expect(await estado()).toBe('error');
+    await m.DB.prepare(
+      "UPDATE operaciones SET estado_general = 'cancelada' WHERE id = 'op-trabada'",
+    ).run();
+    await subirVersionPorUso(m.DB, {} as never);
+    expect(await leer(m, 'cliente')).toMatchObject({ minima: '0.1.104' });
+    expect(await estado()).toBe('ok');
   });
 
   it('la tarea del reloj la sube antes de avisar a los celulares', async () => {

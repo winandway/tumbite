@@ -1,5 +1,6 @@
 import { versionMenor } from '@tumbite/compartido';
 import type { Env } from './env';
+import { ErrorDatos } from './validar';
 import { versionesDe } from './rutas/versionesApp';
 import { leerCabeceraApp, plataformaDeCabeceraApp } from './versionApp';
 
@@ -38,14 +39,63 @@ export async function appDebajoDeMinima(
   db: D1Database,
   env: Pick<Env, 'APP_VERSION_MINIMA'>,
   cabecera: string | undefined,
+  app: 'repartidor' | 'cliente' = 'repartidor',
 ): Promise<string | null> {
   const cab = leerCabeceraApp(cabecera);
-  if (!cab || cab.app !== 'repartidor') return null;
+  if (!cab || cab.app !== app) return null;
   if (plataformaDeCabeceraApp(cabecera) === 'web') return null;
   // C-VERSION-MINIMA-POR-PLATAFORMA: el mínimo de Android no corta al iPhone.
-  const { minima } = await versionesDe(db, env, 'repartidor', plataformaDeCabeceraApp(cabecera));
+  const { minima } = await versionesDe(db, env, app, plataformaDeCabeceraApp(cabecera));
   if (!minima) return null;
   return versionMenor(cab.version.join('.'), minima) ? minima : null;
+}
+
+/** En inglés está en mensajesEn.ts (C-INGLES-PRINCIPAL). */
+export const MENSAJE_DIVOOX_VIEJA =
+  'Actualiza Divoox en Google Play para pedir tu viaje o tu pedido. Tu cuenta y tu saldo se quedan igual.';
+
+/**
+ * C-VERSION-SOLA (22 dic 2026, Gerencia): una Divoox por debajo de la mínima no pide nada NUEVO (un
+ * viaje, un envío, un pedido). Cierra el hueco de la app vieja que quedó abierta: solo pregunta la
+ * versión al abrirse o al volver, y la ruta pública tiene cinco minutos de caché. Esto lee la base,
+ * así que vale desde la misma pasada del reloj que sube la mínima. Lo ya empezado nunca se toca.
+ */
+export async function frenarDivooxVieja(
+  db: D1Database,
+  env: Pick<Env, 'APP_VERSION_MINIMA'>,
+  cabecera: string | undefined,
+  usuarioId: string,
+): Promise<void> {
+  await anotarVersionAlPedir(db, cabecera, usuarioId);
+  if (await appDebajoDeMinima(db, env, cabecera, 'cliente'))
+    throw new ErrorDatos(MENSAJE_DIVOOX_VIEJA, 'version', 426, 'actualizar_app');
+}
+
+/**
+ * C-VERSION-SOLA: con qué versión pidió esta persona (la usa el reloj para saber si alguien con un
+ * viaje en curso tiene la app vieja). No escribe si la versión no cambió. Lo llaman solo las rutas
+ * de Divoox (pedir un viaje o un pedido).
+ */
+export async function anotarVersionAlPedir(
+  db: D1Database,
+  cabecera: string | undefined,
+  usuarioId: string,
+): Promise<void> {
+  const cab = leerCabeceraApp(cabecera);
+  // Sin cabecera pide desde la web (el sitio no la manda): la mínima no le corta nada.
+  const app = cab?.app ?? 'cliente';
+  const plataforma = cab ? (plataformaDeCabeceraApp(cabecera) ?? 'android') : 'web';
+  const version = cab ? cab.version.join('.') : '0.0.0';
+  await db
+    .prepare(
+      `INSERT INTO version_usuario (usuario_id, app, plataforma, version) VALUES (?1, ?2, ?3, ?4)
+       ON CONFLICT(usuario_id, app) DO UPDATE SET plataforma = excluded.plataforma,
+         version = excluded.version, visto_en = datetime('now')
+       WHERE version_usuario.version <> excluded.version
+          OR version_usuario.plataforma <> excluded.plataforma`,
+    )
+    .bind(usuarioId, app, plataforma, version)
+    .run();
 }
 
 /**

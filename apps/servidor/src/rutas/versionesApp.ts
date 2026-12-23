@@ -17,6 +17,7 @@ import { type Variables, base, exigir } from '../sesion';
 import { ErrorDatos, leerCuerpo } from '../validar';
 import { minimoParaPlataforma, minimosDe, plataformaDeCabeceraApp } from '../versionApp';
 import { trabajoEnCurso } from '../appVieja';
+import { alertarCanario } from '../canario';
 
 /**
  * C-AVISO-ACTUALIZAR (6 dic 2026, orden de Richard por Gerencia). La última versión aprobada en la
@@ -102,6 +103,19 @@ versionesApp.get('/conductor/trabajo-en-curso', async (c) => {
   return c.json({ enCurso: await trabajoEnCurso(base(c), u.id) });
 });
 
+/**
+ * C-VERSION-SOLA (22 dic 2026): lo mismo para Divoox y Merchant. Con un viaje, pedido o viaje
+ * programado próximo (cliente) o un pedido por atender (comercio), la pantalla que no se cierra espera.
+ */
+versionesApp.get('/cliente/trabajo-en-curso', async (c) => {
+  const u = exigir(c);
+  return c.json({ enCurso: await trabajoEnCursoDe(base(c), 'cliente', u.id) });
+});
+versionesApp.get('/comercio/trabajo-en-curso', async (c) => {
+  const u = exigir(c);
+  return c.json({ enCurso: await trabajoEnCursoDe(base(c), 'restaurante', u.id) });
+});
+
 versionesApp.get('/admin/versiones-app', async (c) => {
   exigir(c, 'admin');
   const { results } = await base(c)
@@ -161,27 +175,149 @@ versionesApp.put('/admin/versiones-app', async (c) => {
  * diciembre: con Driver 0.1.155 ya en la tienda, el servidor seguía diciendo 0.1.125 y nadie veía el
  * aviso ni la pantalla de actualizar.
  * Ahora el reloj las sube solo: una versión que ya usan en Android al menos
- * `USUARIOS_PARA_VERSION_EN_TIENDA` personas distintas en los últimos dos días está en Google Play
- * (las compilaciones de prueba hablan con el sitio de pruebas, no con esta base). Si es más nueva
- * que la «última», pasa a ser la «última». En Driver también la «mínima» (la última es la frontera):
- * la pantalla que no se cierra espera a que termine el viaje en curso (C-ACTUALIZAR-OBLIGATORIO).
- * En Divoox y Merchant la mínima no se toca sola: esa pantalla no sabe esperar un pedido en curso.
- * Nunca baja una versión. Lo que pone el equipo a mano sigue valiendo.
+ * `USUARIOS_PARA_VERSION_EN_TIENDA` personas distintas en los últimos dos días está en Google Play.
+ * Si es más nueva que la «última», pasa a ser la «última», y la «mínima» la sigue en las tres apps
+ * (22 dic 2026, Richard: «eso es para las 3 aplicaciones… Después de 3 descargas debe de forzar a
+ * todo el mundo»). Nunca baja una versión. Lo que pone el equipo a mano sigue valiendo.
  * Tres personas (Richard, 21 dic 2026: «tan pronto esté la aplicación disponible, ya la comiencen a
  * descargar»). Menos de tres no: uno o dos pueden ser nuestros celulares de prueba.
  */
 export const USUARIOS_PARA_VERSION_EN_TIENDA = 3;
-export const MINIMA_SIGUE_A_LA_ULTIMA: ReadonlySet<AppConVersion> = new Set(['repartidor']);
+export const MINIMA_SIGUE_A_LA_ULTIMA: ReadonlySet<AppConVersion> = new Set([
+  'repartidor',
+  'cliente',
+  'restaurante',
+]);
 
-export async function subirVersionPorUso(db: D1Database) {
+/**
+ * C-VERSION-SOLA (22 dic 2026): solo cuenta quien ACTUALIZÓ: el mismo teléfono tenía otra versión antes
+ * (`version_anterior`), y eso pasa solo desde Google Play. Una instalación de cero no cuenta, ni al día
+ * siguiente: los revisores de Google y su informe previo instalan de cero, y con Divoox 0.1.106 en
+ * revisión ya eran dos «personas» (la cuenta de revisión que les damos y una cuenta nueva) sin que la
+ * versión estuviera en la tienda. Tampoco cuentan nuestras cuentas: las marcadas como de prueba
+ * (C-CUENTA-PRUEBA) y las de windoce.com, divoox.com o prueba.invalid (revisión, soporte, pruebas).
+ */
+const QUIEN_ACTUALIZO_DESDE_LA_TIENDA = `d.version_anterior IS NOT NULL AND d.version_anterior <> d.version
+  AND NOT EXISTS (SELECT 1 FROM usuarios u WHERE u.id = d.usuario_id
+    AND (u.es_prueba = 1 OR lower(substr(u.correo, instr(u.correo, '@') + 1))
+      IN ('windoce.com', 'divoox.com', 'prueba.invalid')))`;
+
+/**
+ * C-VERSION-SOLA (22 dic 2026): las Divoox y Merchant que ya están instaladas no saben esperar un
+ * viaje o pedido en curso: con la mínima por encima, bloquean en seco. La ruta pública de la versión
+ * llega sin sesión (y con caché público), así que el servidor no puede eximir a una persona. Por eso,
+ * en esas dos apps, la mínima sube solo en una pasada del reloj en la que NADIE con esa app atrasada
+ * en Android tiene trabajo en curso; si alguien lo tiene, se espera a la pasada siguiente (media hora).
+ * Driver no espera: su app y el servidor ya dejan terminar lo que lleva (C-ACTUALIZAR-OBLIGATORIO).
+ */
+export const MINIMA_EN_MOMENTO_SEGURO: ReadonlySet<AppConVersion> = new Set([
+  'cliente',
+  'restaurante',
+]);
+
+/** Lo abierto de hace más de esto no cuenta: un pedido o viaje abandonado no frena para siempre. */
+const HORAS_TRABAJO_ABIERTO = 12;
+/** Un pago sin terminar o una búsqueda sin conductor de hace más de esto ya está abandonado. */
+const HORAS_SIN_EMPEZAR = 1;
+/** Un viaje programado que sale dentro de esto cuenta como trabajo en curso. */
+export const HORAS_VIAJE_PROGRAMADO_PROXIMO = 2;
+
+/**
+ * Las personas con trabajo en curso en esta app (SQL que devuelve `usuario_id`; `?1` = una persona,
+ * o NULL para todas). Cliente: un viaje o envío abierto, un pedido de comida sin entregar o un viaje
+ * programado que sale pronto. Comercio: un pedido de su negocio que todavía tiene que atender. Lo que
+ * no empezó (pago pendiente, buscando conductor) cuenta solo una hora; lo empezado, doce.
+ */
+function sqlConTrabajoEnCurso(app: 'cliente' | 'restaurante'): string {
+  const reciente = `datetime('now', '-${HORAS_TRABAJO_ABIERTO} hours')`;
+  const sinEmpezar = `datetime('now', '-${HORAS_SIN_EMPEZAR} hours')`;
+  if (app === 'cliente')
+    return `SELECT cliente_id AS usuario_id FROM operaciones
+              WHERE estado_general IN ('pago_pendiente', 'buscando', 'asignada', 'en_curso')
+                AND actualizado_en >= ${reciente}
+                AND (estado_general IN ('asignada', 'en_curso') OR actualizado_en >= ${sinEmpezar})
+                AND (?1 IS NULL OR cliente_id = ?1)
+            UNION SELECT cliente_id FROM pedidos
+              WHERE estado IN ('pago_pendiente', 'pagado', 'aceptado', 'listo', 'en_camino')
+                AND creado_en >= ${reciente}
+                AND (estado <> 'pago_pendiente' OR creado_en >= ${sinEmpezar})
+                AND (?1 IS NULL OR cliente_id = ?1)
+            UNION SELECT cliente_id FROM viajes_programados
+              WHERE estado = 'programado'
+                AND programado_para >= ${reciente}
+                AND programado_para <= datetime('now', '+${HORAS_VIAJE_PROGRAMADO_PROXIMO} hours')
+                AND (?1 IS NULL OR cliente_id = ?1)`;
+  return `SELECT r.dueno_id AS usuario_id FROM pedidos p JOIN restaurantes r ON r.id = p.restaurante_id
+            WHERE p.estado IN ('pagado', 'aceptado', 'listo')
+              AND p.creado_en >= ${reciente} AND (?1 IS NULL OR r.dueno_id = ?1)`;
+}
+
+/** ¿Esta persona tiene trabajo en curso en Divoox (cliente) o en Merchant (comercio)? */
+export async function trabajoEnCursoDe(
+  db: D1Database,
+  app: 'cliente' | 'restaurante',
+  usuarioId: string,
+): Promise<boolean> {
+  const f = await db
+    .prepare(`SELECT EXISTS (${sqlConTrabajoEnCurso(app)}) AS ocupado`)
+    .bind(usuarioId)
+    .first<{ ocupado: number }>();
+  return Number(f?.ocupado ?? 0) === 1;
+}
+
+/**
+ * ¿Se puede subir ya la mínima de esta app a `version`? Solo si de NADIE con trabajo en curso se sabe
+ * que puede tener la app de Android por debajo. La versión de cada persona sale de con qué pidió lo
+ * último (`version_usuario`, se anota aunque no haya dado permiso de avisos); si no, de sus teléfonos
+ * registrados. De quien no se sabe nada, se asume lo peor (revisor de calidad, 22 dic 2026: un
+ * pasajero sin permiso de avisos y con un viaje abierto quedaba bloqueado).
+ */
+export async function momentoSeguroParaMinima(
+  db: D1Database,
+  app: 'cliente' | 'restaurante',
+  version: string,
+): Promise<boolean> {
+  const { results } = await db
+    .prepare(
+      `SELECT ocupados.usuario_id,
+         (SELECT plataforma || ' ' || version FROM version_usuario v
+            WHERE v.usuario_id = ocupados.usuario_id AND v.app = ?2) AS alPedir,
+         (SELECT group_concat(d.plataforma || ' ' || d.version, ',') FROM dispositivos d
+            WHERE d.usuario_id = ocupados.usuario_id AND d.app = ?2 AND d.activo = 1
+              AND d.version IS NOT NULL) AS telefonos
+       FROM (${sqlConTrabajoEnCurso(app)}) AS ocupados`,
+    )
+    .bind(null, app)
+    .all<{ usuario_id: string; alPedir: string | null; telefonos: string | null }>();
+  return !results.some((r) => puedeTenerAppVieja(r.alPedir ?? r.telefonos, version));
+}
+
+/** «android 0.1.101,ios 0.1.0» → ¿alguna de Android por debajo de `version`? Sin datos, sí. */
+function puedeTenerAppVieja(versiones: string | null, version: string): boolean {
+  const lista = (versiones ?? '').split(',').filter(Boolean);
+  if (!lista.length) return true;
+  return lista.some((x) => {
+    const [plataforma, v] = x.split(' ');
+    if (plataforma === 'ios' || plataforma === 'web') return false;
+    return !v || !partesVersion(v) || versionMenor(v, version);
+  });
+}
+
+/** C-VERSION-SOLA: si la mínima lleva más de esto sin poder subir, se avisa al equipo. */
+export const HORAS_ALERTA_MINIMA_TRABADA = 24;
+
+export async function subirVersionPorUso(db: D1Database, env?: Env) {
   const subidas: { app: AppConVersion; ultima: string; minima: string | null }[] = [];
+  const alertas: Record<string, 'ok' | 'error'> = {};
+  const detalles: Record<string, string> = {};
   for (const app of APPS_CON_VERSION) {
     const { results } = await db
       .prepare(
-        `SELECT version, COUNT(DISTINCT usuario_id) AS personas FROM dispositivos
-         WHERE app = ? AND plataforma = 'android' AND version IS NOT NULL
-           AND visto_en >= datetime('now', '-2 days')
-         GROUP BY version`,
+        `SELECT d.version, COUNT(DISTINCT d.usuario_id) AS personas FROM dispositivos d
+         WHERE d.app = ? AND d.plataforma = 'android' AND d.version IS NOT NULL
+           AND d.visto_en >= datetime('now', '-2 days')
+           AND ${QUIEN_ACTUALIZO_DESDE_LA_TIENDA}
+         GROUP BY d.version`,
       )
       .bind(app)
       .all<{ version: string; personas: number }>();
@@ -189,25 +325,66 @@ export async function subirVersionPorUso(db: D1Database) {
     for (const r of results)
       if (r.personas >= USUARIOS_PARA_VERSION_EN_TIENDA && partesVersion(r.version))
         enTienda = versionMayor(enTienda, r.version);
-    if (!enTienda) continue;
     const f = await db
-      .prepare('SELECT ultima, minima FROM versiones_app WHERE app = ?')
+      .prepare(
+        `SELECT ultima, minima, actualizado_por AS aMano,
+           actualizado_en <= datetime('now', '-${HORAS_ALERTA_MINIMA_TRABADA} hours') AS vieja
+         FROM versiones_app WHERE app = ?`,
+      )
       .bind(app)
-      .first<{ ultima: string | null; minima: string | null }>();
-    if (f?.ultima && !versionMenor(f.ultima, enTienda)) continue;
-    const minima = MINIMA_SIGUE_A_LA_ULTIMA.has(app)
-      ? versionMayor(f?.minima ?? null, enTienda)
-      : (f?.minima ?? null);
+      .first<{
+        ultima: string | null;
+        minima: string | null;
+        aMano: string | null;
+        vieja: number;
+      }>();
+    // La «última» sube con la versión que ya está en la tienda; una puesta a mano más nueva manda.
+    let ultima = f?.ultima ?? null;
+    if (enTienda && (!ultima || versionMenor(ultima, enTienda))) ultima = enTienda;
+    if (!ultima || !partesVersion(ultima)) continue;
+    // 22 dic 2026 (Gerencia): la mínima sube hasta la «última» vigente aunque no haya versión nueva
+    // (Divoox estaba en última 0.1.104 y mínima vacía). Si el equipo la puso a mano y no hay nada más
+    // nuevo, se respeta lo que puso.
+    const aMano = ultima === f?.ultima && Boolean(f?.aMano);
+    const minimaAntes = f?.minima ?? null;
+    let minima = minimaAntes;
+    const pendiente =
+      !aMano &&
+      MINIMA_SIGUE_A_LA_ULTIMA.has(app) &&
+      (!minimaAntes || versionMenor(minimaAntes, ultima));
+    if (
+      pendiente &&
+      (!MINIMA_EN_MOMENTO_SEGURO.has(app) ||
+        (await momentoSeguroParaMinima(db, app as 'cliente' | 'restaurante', ultima)))
+    )
+      minima = ultima;
+    if (MINIMA_EN_MOMENTO_SEGURO.has(app)) {
+      // C-VERSION-SOLA (22 dic 2026): nunca se fuerza el corte, pero si pasan 24 horas sin un momento
+      // seguro, el equipo se entera (una vez, por el canario; otro aviso cuando se resuelve).
+      const trabada =
+        pendiente && minima !== ultima && ultima === f?.ultima && Number(f?.vieja) === 1;
+      alertas[`version_minima_${app}`] = trabada ? 'error' : 'ok';
+      if (trabada)
+        detalles[`version_minima_${app}`] =
+          `La versión mínima de ${nombreApp(app)} lleva más de ${HORAS_ALERTA_MINIMA_TRABADA} horas sin poder subir a ${ultima}: ` +
+          'en cada pasada del reloj hay alguien con la app atrasada en un viaje o pedido en curso. No se fuerza el corte. ' +
+          'Si hace falta, se pone la mínima a mano en Configuración en un momento tranquilo.';
+    }
+    if (ultima === f?.ultima && minima === minimaAntes) continue;
     await db
       .prepare(
         `INSERT INTO versiones_app (app, ultima, minima, actualizado_por) VALUES (?, ?, ?, NULL)
          ON CONFLICT(app) DO UPDATE SET ultima = excluded.ultima, minima = excluded.minima,
            actualizado_por = NULL, actualizado_en = datetime('now')`,
       )
-      .bind(app, enTienda, minima)
+      .bind(app, ultima, minima)
       .run();
-    subidas.push({ app, ultima: enTienda, minima });
+    subidas.push({ app, ultima, minima });
   }
+  if (env && Object.keys(alertas).length)
+    await alertarCanario(env, db, alertas, detalles).catch((e: unknown) =>
+      console.error('versión mínima: aviso al equipo', e),
+    );
   return subidas;
 }
 
@@ -284,10 +461,11 @@ export const TAREA_AVISO_VERSION = {
   cada: 'media_hora' as const,
   minuto: 26, // C-RELOJ-MEDIA-HORA-ESCALONADA
   // Hasta un lote por app: marcar los 100 teléfonos revisados de cada una.
-  // (más una por app cuando C-VERSION-SOLA sube su versión).
-  escriturasEsperadas: (LOTE_AVISO_VERSION + 1) * APPS_CON_VERSION.length,
+  // (más una por app cuando C-VERSION-SOLA sube su versión, y una por el aviso de mínima trabada).
+  escriturasEsperadas:
+    (LOTE_AVISO_VERSION + 1) * APPS_CON_VERSION.length + MINIMA_EN_MOMENTO_SEGURO.size,
   correr: async (env: Env, db: D1Database) => {
-    await subirVersionPorUso(db);
+    await subirVersionPorUso(db, env);
     return avisarVersionNueva(env, db);
   },
 };

@@ -719,6 +719,14 @@ export function crearApi(op: OpcionesApi) {
     yo: () => pedir<{ usuario: Usuario }>('GET', '/datos/cuentas/yo'),
     /** C-ACTUALIZAR-OBLIGATORIO: ¿el conductor tiene un viaje, pedido o ruta en curso? */
     trabajoEnCurso: () => pedir<{ enCurso: boolean }>('GET', '/datos/conductor/trabajo-en-curso'),
+    /**
+     * C-VERSION-SOLA (22 dic 2026): lo mismo para Divoox (un viaje, pedido o viaje programado
+     * próximo) y Merchant (un pedido por atender).
+     */
+    trabajoEnCursoCliente: () =>
+      pedir<{ enCurso: boolean }>('GET', '/datos/cliente/trabajo-en-curso'),
+    trabajoEnCursoComercio: () =>
+      pedir<{ enCurso: boolean }>('GET', '/datos/comercio/trabajo-en-curso'),
     borrarCuenta: () => pedir<{ ok: true }>('DELETE', '/datos/cuentas/yo'),
     /** C-REGISTRO-TODO-EL-PAIS: dónde vive la cuenta, su zona (si la hay) y si espera que abramos. */
     lugarCuenta: () => pedir<RespuestaLugarCuenta>('GET', '/datos/cuentas/lugar'),

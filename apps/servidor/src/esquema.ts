@@ -669,6 +669,8 @@ export const COLUMNAS: [tabla: string, columna: string, definicion: string][] = 
   ['sesiones', 'papel', 'TEXT'],
   ['sesiones', 'actua_como', 'TEXT'],
   ['dispositivos', 'app', 'TEXT'],
+  // C-VERSION-SOLA (22 dic 2026): la versión de antes, para contar solo a quien actualizó.
+  ['dispositivos', 'version_anterior', 'TEXT'],
   // C-AVISO-ACTUALIZAR (6 dic 2026): versión instalada y última versión avisada de cada teléfono.
   ['dispositivos', 'version', 'TEXT'],
   ['dispositivos', 'aviso_version', 'TEXT'],
