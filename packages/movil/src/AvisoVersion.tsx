@@ -11,6 +11,7 @@ import {
   modoObligatorio,
   nombreApp,
   textosAvisoVersion,
+  trabajoEnCursoSegunSesion,
 } from '@tumbite/compartido';
 import { abrirOtraApp } from './abrirOtraApp';
 import { almacenTelefono } from './almacen';
@@ -297,13 +298,13 @@ export function AvisoVersionQueEspera({
   actualizarDentro?: () => Promise<boolean>;
 }) {
   const { api, usuario, cargando } = useSesion();
-  const enCurso = useCallback(async () => {
-    // Mientras la sesión carga no se sabe: no se bloquea todavía (se vuelve a preguntar al cargar).
-    if (cargando) throw new Error('sesión cargando');
-    if (!usuario) return false;
-    const r =
-      app === 'cliente' ? await api.trabajoEnCursoCliente() : await api.trabajoEnCursoComercio();
-    return r.enCurso;
-  }, [api, usuario, cargando, app]);
+  // Mientras la sesión carga no se sabe: no se bloquea todavía (se vuelve a preguntar al cargar).
+  const enCurso = useCallback(
+    () =>
+      trabajoEnCursoSegunSesion({ cargando, conUsuario: Boolean(usuario) }, () =>
+        app === 'cliente' ? api.trabajoEnCursoCliente() : api.trabajoEnCursoComercio(),
+      ),
+    [api, usuario, cargando, app],
+  );
   return <AvisoVersion app={app} enCurso={enCurso} actualizarDentro={actualizarDentro} />;
 }

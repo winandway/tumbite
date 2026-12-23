@@ -73,7 +73,8 @@ export async function frenarDivooxVieja(
 
 /**
  * C-VERSION-SOLA: con qué versión pidió esta persona (la usa el reloj para saber si alguien con un
- * viaje en curso tiene la app vieja). No escribe si la versión no cambió.
+ * viaje en curso tiene la app vieja). No escribe si la versión no cambió. Lo llaman solo las rutas
+ * de Divoox (pedir un viaje o un pedido).
  */
 export async function anotarVersionAlPedir(
   db: D1Database,
@@ -81,9 +82,10 @@ export async function anotarVersionAlPedir(
   usuarioId: string,
 ): Promise<void> {
   const cab = leerCabeceraApp(cabecera);
-  if (!cab) return;
-  const plataforma = plataformaDeCabeceraApp(cabecera) ?? 'android';
-  const version = cab.version.join('.');
+  // Sin cabecera pide desde la web (el sitio no la manda): la mínima no le corta nada.
+  const app = cab?.app ?? 'cliente';
+  const plataforma = cab ? (plataformaDeCabeceraApp(cabecera) ?? 'android') : 'web';
+  const version = cab ? cab.version.join('.') : '0.0.0';
   await db
     .prepare(
       `INSERT INTO version_usuario (usuario_id, app, plataforma, version) VALUES (?1, ?2, ?3, ?4)
@@ -92,7 +94,7 @@ export async function anotarVersionAlPedir(
        WHERE version_usuario.version <> excluded.version
           OR version_usuario.plataforma <> excluded.plataforma`,
     )
-    .bind(usuarioId, cab.app, plataforma, version)
+    .bind(usuarioId, app, plataforma, version)
     .run();
 }
 

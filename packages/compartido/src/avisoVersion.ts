@@ -100,6 +100,20 @@ export function modoObligatorio(enCurso: boolean | null): 'bloquear' | 'al-termi
   return enCurso === false ? 'bloquear' : 'al-terminar';
 }
 
+/**
+ * C-VERSION-SOLA (22 dic 2026): ¿tiene trabajo en curso según su sesión? Mientras la sesión carga no
+ * se sabe (falla, y la pantalla que no se cierra espera en «al terminar»); sin sesión, nada en curso;
+ * con sesión, lo que diga el servidor.
+ */
+export async function trabajoEnCursoSegunSesion(
+  sesion: { cargando: boolean; conUsuario: boolean },
+  preguntar: () => Promise<{ enCurso: boolean }>,
+): Promise<boolean> {
+  if (sesion.cargando) throw new Error('sesión cargando');
+  if (!sesion.conUsuario) return false;
+  return (await preguntar()).enCurso;
+}
+
 /** A dónde lleva «Actualizar» en este teléfono (Google Play en Android, el App Store en iPhone). */
 export function enlaceTienda(v: VersionesTienda, plataforma: string): string | null {
   if (plataforma === 'android') return v.tienda.android;

@@ -57,3 +57,12 @@ describe('C-VERSION-SOLA: las tres apps esperan lo que está en curso antes de o
     },
   );
 });
+
+describe('C-VERSION-SOLA: la pantalla que espera no bloquea mientras la sesión carga', () => {
+  it('AvisoVersionQueEspera pregunta con la sesión cargada', () => {
+    const codigo = readFileSync('packages/movil/src/AvisoVersion.tsx', 'utf8');
+    expect(codigo).toMatch(
+      /trabajoEnCursoSegunSesion\(\{ cargando, conUsuario: Boolean\(usuario\) \}/,
+    );
+  });
+});

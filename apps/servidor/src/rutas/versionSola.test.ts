@@ -207,6 +207,20 @@ describe('C-VERSION-SOLA · la versión de la tienda se sube sola', () => {
     expect(await leer(m, 'cliente')).toMatchObject({ minima: '0.1.106' });
   });
 
+  it('Divoox: quien pidió desde la web (sin cabecera de versión) no frena la mínima', async () => {
+    const m = mundo();
+    await conductores(m, 4, '0.1.106', 'cliente');
+    const web = await m.cuenta('cliente');
+    await m.DB.prepare(
+      "INSERT INTO operaciones (id, servicio_id, tipo_operacion, cliente_id, zona_id, estado_general) VALUES ('op-web', 'carro', 'viaje_pasajero', ?, 'US-FL-MIAMI', 'buscando')",
+    )
+      .bind(web.id)
+      .run();
+    await m.llamar('POST', '/datos/pedidos', {}, web.token);
+    await subirVersionPorUso(m.DB);
+    expect(await leer(m, 'cliente')).toMatchObject({ minima: '0.1.106' });
+  });
+
   it('Divoox: lo abandonado no frena (un pago de hace dos horas, un programado de enero)', async () => {
     const m = mundo();
     await conductores(m, 4, '0.1.106', 'cliente');

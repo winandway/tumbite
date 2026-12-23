@@ -3,6 +3,7 @@ import {
   TEXTOS_AVISO_VERSION,
   decidirAviso,
   modoObligatorio,
+  trabajoEnCursoSegunSesion,
   versionMayor,
   versionMenor,
 } from './avisoVersion';
@@ -91,5 +92,25 @@ describe('C-ACTUALIZAR-OBLIGATORIO · la pantalla que no se cierra espera al via
   it('el aviso de «al terminar» está en los dos idiomas', () => {
     expect(TEXTOS_AVISO_VERSION.es.tituloAlTerminar('Divoox Driver')).toContain('al terminar');
     expect(TEXTOS_AVISO_VERSION.en.tituloAlTerminar('Divoox Driver')).toContain('after this');
+  });
+});
+
+describe('C-VERSION-SOLA · trabajo en curso según la sesión (Divoox y Merchant)', () => {
+  const servidor = async () => ({ enCurso: true });
+  it('mientras la sesión carga no se sabe: falla y la pantalla no bloquea todavía', async () => {
+    await expect(
+      trabajoEnCursoSegunSesion({ cargando: true, conUsuario: false }, servidor),
+    ).rejects.toThrow();
+    expect(modoObligatorio(null)).toBe('al-terminar');
+  });
+  it('sin sesión no hay nada en curso', async () => {
+    await expect(
+      trabajoEnCursoSegunSesion({ cargando: false, conUsuario: false }, servidor),
+    ).resolves.toBe(false);
+  });
+  it('con sesión dice lo que contesta el servidor', async () => {
+    await expect(
+      trabajoEnCursoSegunSesion({ cargando: false, conUsuario: true }, servidor),
+    ).resolves.toBe(true);
   });
 });
