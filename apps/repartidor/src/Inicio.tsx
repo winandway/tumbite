@@ -334,6 +334,7 @@ import {
   leerTokenGuardado,
   abrirOtraApp,
   almacenTelefono,
+  conVentanaPrecision,
 } from '@tumbite/movil';
 import {
   AnuncioInterno,
@@ -502,8 +503,14 @@ type Billetera = DatosBilletera;
  */
 async function ubicacionConLimite(): Promise<Location.LocationObject | null> {
   const tope = new Promise<null>((r) => setTimeout(() => r(null), 15000));
-  const actual = Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.High })
-    .catch(() => Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced }))
+  const actual = Location.getCurrentPositionAsync(
+    conVentanaPrecision({ accuracy: Location.Accuracy.High }),
+  )
+    .catch(() =>
+      Location.getCurrentPositionAsync(
+        conVentanaPrecision({ accuracy: Location.Accuracy.Balanced }),
+      ),
+    )
     .catch(() => null);
   const p = await Promise.race([actual, tope]);
   if (p) return p;
@@ -1728,11 +1735,11 @@ export function Inicio() {
     // lo sigue decidiendo `tocaMandarSegunModo` (no escribe más por leer más seguido).
     const ritmo = ritmoGpsAlFrente(modoGps === 'activo');
     void Location.watchPositionAsync(
-      {
+      conVentanaPrecision({
         accuracy: ritmo.navegacion ? Location.Accuracy.BestForNavigation : Location.Accuracy.High,
         distanceInterval: ritmo.cadaMetros,
         timeInterval: ritmo.cadaMs,
-      },
+      }),
       (p) => {
         // Descontar también el tiempo en caché del sistema.
         ultimaLectura.current = marcarRecibida(p);
@@ -2037,8 +2044,12 @@ export function Inicio() {
       reciente: ultimaLectura.current,
       ahora: Date.now(),
       leer: () =>
-        Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.High }).catch(() =>
-          Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced }),
+        Location.getCurrentPositionAsync(
+          conVentanaPrecision({ accuracy: Location.Accuracy.High }, true),
+        ).catch(() =>
+          Location.getCurrentPositionAsync(
+            conVentanaPrecision({ accuracy: Location.Accuracy.Balanced }),
+          ),
         ),
       ultimaConocida: () =>
         Location.getLastKnownPositionAsync({ maxAge: 60000, requiredAccuracy: 100 }),
