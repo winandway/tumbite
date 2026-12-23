@@ -4,7 +4,9 @@
 # Uso: bash scripts/tiendas/compilar-local-y-subir.sh [cliente repartidor restaurante]
 set -euo pipefail
 cd "$(dirname "$0")/../.."
-export JAVA_HOME=/opt/homebrew/opt/openjdk@17/libexec/openjdk.jdk/Contents/Home
+# El Java 17 de esta computadora (cada Mac lo tiene en otro sitio).
+JAVA_HOME="${JAVA_HOME:-$(node --input-type=module -e "import('./scripts/tiendas/guardia-nube.mjs').then((g) => console.log(g.javaDeEstaMac()))")}"
+export JAVA_HOME
 export ANDROID_HOME="$HOME/Library/Android/sdk"
 export EXPO_TOKEN="$(cat "$HOME/.config/tumbite/expo-token")"
 # Lo que la nube de Expo pone sola y esta Mac no: avisos y llave del mapa (C-COMPILA-EN-ESTA-MAC).

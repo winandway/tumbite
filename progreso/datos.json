@@ -1,9 +1,36 @@
 {
-  "actualizado": "2026-12-22 01:00",
-  "version": "fe71f3f",
-  "ahora": "Driver 0.1.160 está en revisión de Google: con el celular bloqueado, la oferta se abre sola encima del bloqueo, a pantalla completa, como una llamada. Al aceptar, el mapa se orienta solo hacia donde vas y la pantalla del viaje abre enseguida.",
-  "proximo": "Cuando Google apruebe la 0.1.160 de Driver: confirmarla publicada y que pase a ser la obligatoria. Después, la entrada por primera vez más simple, iPhone con las mismas pantallas, las capturas de Docs y de la web con el mapa nuevo y la distancia por país en la app del cliente.",
+  "actualizado": "2026-12-23T21:32:07Z",
+  "version": "3e6bf90",
+  "ahora": "Camila va a contestar completa a todos por WhatsApp, la web y el correo, sin preguntas previas. En revisión: la billetera y el viaje sin internet de Driver.",
+  "proximo": "Publicar lo de Camila. Después, unir las dos partes de Driver, probarlas en un teléfono y enviar una sola actualización.",
   "esperando": [
+    {
+      "prioridad": "alta",
+      "titulo": "Transferir el fondo en bolívares al Gerente de Valencia",
+      "para": "Venezuela, Valencia",
+      "destraba": "Seis conductores esperan retiros por 14,16 dólares en total; el más antiguo es del 18 de diciembre. El Gerente no puede pagarlos porque su fondo para pagar está en cero. Se le transfieren los bolívares y se anota la carga en su ficha, con el comprobante.",
+      "hecho": false,
+      "numero": 52,
+      "id": "fondo-valencia-retiros"
+    },
+    {
+      "prioridad": "media",
+      "titulo": "Decir si la página de Gerentes acepta solo las ciudades que tú abras",
+      "para": "Venezuela",
+      "destraba": "Evita que varias personas pidan una ciudad que ya tiene Gerente. Tú abres una ciudad, haces la campaña y la cierras al nombrar a la persona.",
+      "hecho": false,
+      "numero": 53,
+      "id": "gerentes-ciudades-abiertas"
+    },
+    {
+      "prioridad": "alta",
+      "titulo": "Decidir la tarifa especial de Navidad en Venezuela",
+      "para": "Venezuela, Moto y Carro",
+      "destraba": "Los porcentajes propuestos necesitan tu sí antes del mediodía del 24 de diciembre, hora de Caracas. Después se prueba el cobro completo y se programa. Hoy está apagada: nadie paga recargo.",
+      "hecho": false,
+      "numero": 51,
+      "id": "tarifa-navidad-decidir"
+    },
     {
       "prioridad": "alta",
       "titulo": "Autorizar que Soporte confirme el celular de las dos cuentas de revisión de Divoox Merchant",
@@ -601,9 +628,114 @@
   ],
   "bitacora": [
     {
+      "fecha": "2026-12-23",
+      "titulo": "Camila contestará a todos sin preguntas previas",
+      "texto": "Se decidió quitar el permiso que se pedía antes de recibir ayuda completa. El cambio está en construcción para WhatsApp, la web y el correo."
+    },
+    {
+      "fecha": "2026-12-23",
+      "titulo": "Repaso completo de Camila y de la verificación de documentos",
+      "texto": "Se midió cómo contesta Camila y cómo se aprueban los documentos. Quedó una lista de siete mejoras en orden: primero WhatsApp, luego las fotos, los casos y la comparación de la cara."
+    },
+    {
+      "fecha": "2026-12-23",
+      "titulo": "Pago móvil más ordenado: en vivo",
+      "texto": "Cada Gerente de Zona ve en su caja los bolívares para pagar y el saldo para vender. Si el fondo no alcanza para los retiros, el sistema avisa. En Venezuela, la referencia del pago es obligatoria y no se puede repetir."
+    },
+    {
+      "fecha": "2026-12-23",
+      "titulo": "Ser Gerente de Zona se pide solo en la página: en vivo",
+      "texto": "La invitación ya no sale en las apps, ni en las que están instaladas. El formulario queda en la página pública, para llegar desde una campaña y pasar por entrevista. También quedó en vivo que una tarea automática que pierde su turno se recupere sola."
+    },
+    {
+      "fecha": "2026-12-23",
+      "titulo": "Billetera de Driver por país: servidor en vivo",
+      "texto": "Cada país ve su propia forma de cobrar. La billetera aguanta los cortes de señal. La app todavía no está en los teléfonos: se prueba antes de enviarla a Google."
+    },
+    {
+      "fecha": "2026-12-23",
+      "titulo": "Camila: ciudades con servicio al día",
+      "texto": "Camila ahora lee la lista real de ciudades abiertas, en lugar de un texto viejo."
+    },
+    {
+      "fecha": "2026-12-23",
+      "titulo": "Driver con la billetera nueva: ya se actualiza en los teléfonos",
+      "texto": "Más de cien conductores ya tienen la versión nueva. El sistema la puso sola como versión obligatoria."
+    },
+    {
+      "fecha": "2026-12-23",
+      "titulo": "Driver con la billetera nueva: enviado a Google Play",
+      "texto": "Pasó dos revisiones a favor antes de enviarse. Incluye comprar saldo para viajes, retirar ganancias y leer el comprobante de pago. Falta que Google lo apruebe."
+    },
+    {
+      "fecha": "2026-12-23",
+      "titulo": "Borrar la cuenta y política de privacidad: publicado",
+      "texto": "Al borrar la cuenta también se borran las fotos y el banco de las compras de saldo. Con una compra por confirmar, primero se responde y después se puede borrar. La política lo explica en español y en inglés."
+    },
+    {
+      "fecha": "2026-12-23",
+      "titulo": "Billetera nueva de Driver: publicada en la web",
+      "texto": "Está en vivo desde las once y cincuenta y ocho de la noche, hora de Detroit. En la prueba con dinero simulado, cada recarga y cada retiro se registró una sola vez. El lector de comprobantes fallaba dentro de la app; el arreglo ya pasó la prueba. Falta que llegue a los teléfonos con la próxima versión."
+    },
+    {
+      "fecha": "2026-12-23",
+      "titulo": "Actualización obligatoria activa en Divoox y Merchant",
+      "texto": "Se activó sola a las once y veintiséis de la noche, hora de Detroit. La primera hora terminó sin errores ni viajes afectados."
+    },
+    {
+      "fecha": "2026-12-22",
+      "titulo": "Actualización obligatoria en las tres apps",
+      "texto": "Quedó publicada a las once y tres de la noche, hora de Detroit. Cuando tres personas usan una versión nueva, la app pide a todos actualizar. Nunca corta un viaje ni un pedido en curso. En Driver ya funcionaba; ahora también en Divoox y Merchant."
+    },
+    {
+      "fecha": "2026-12-22",
+      "titulo": "Videos de Navidad y Fin de Año programados",
+      "texto": "Los dos videos quedaron programados en Facebook, Instagram, TikTok y YouTube. Navidad sale el 24 de diciembre y Fin de Año el 31, los dos a las doce y cinco de la madrugada, hora de Venezuela."
+    },
+    {
+      "fecha": "2026-12-22",
+      "titulo": "Driver muestra el pago móvil de quien atiende a los conductores",
+      "texto": "En Valencia los conductores ya reciben el pago móvil de la persona de operaciones que los atiende. Si falta ese dato, el panel del Gerente lo avisa en rojo. En El Vigía y Tucaní todavía falta cargarlo."
+    },
+    {
+      "fecha": "2026-12-22",
+      "titulo": "Los correos de Camila conservan la frase completa",
+      "texto": "Cuando una dirección es parte de la frase, se queda en su lugar y el botón sale igual, en español, inglés y chino."
+    },
+    {
+      "fecha": "2026-12-22",
+      "titulo": "La importadora de China ya tiene su cuenta de Divoox Flex",
+      "texto": "La empresa quedó creada en el panel con la cuenta que su dueño ya tenía, y la invitación salió a su correo. La ficha ahora dice «Empresa nueva · Ya tiene cuenta en Divoox», y flex.divoox.com abre directo el panel de empresas."
+    },
+    {
+      "fecha": "2026-12-22",
+      "titulo": "Divoox Flex en chino ya está en vivo",
+      "texto": "El panel de empresas, la etiqueta, el manifiesto y las guías de Flex ya están en producción en chino, inglés y español. También se corrigió que, en los bloques abiertos, Driver diga la distancia en millas o kilómetros según el país. Sigue crear la cuenta de la importadora desde el panel."
+    },
+    {
+      "fecha": "2026-12-22",
+      "titulo": "Llamar: ya está en Google Play y ahora es de un toque",
+      "texto": "Venezuela. Divoox y Divoox Driver ya están publicadas en Google Play con las tres formas de llamar: por la app, a su número y por WhatsApp. Con las capturas se mejoraron dos cosas: en Driver, el teléfono del mapa abre la lista de un toque, y el chat ya no dice «sin compartir tu número», porque en el viaje cada uno ve el del otro. Esas dos mejoras ya están en la web y van en la versión de las apps de esta noche."
+    },
+    {
+      "fecha": "2026-12-22",
+      "titulo": "Orden y limpieza después del reinicio de la computadora",
+      "texto": "Todos los países. Ya están en la tienda Driver 0.1.164 y Divoox 0.1.104, con el mapa nuevo, el viaje sin código y las tres formas de llamar. Después del reinicio se retomaron el tren, las compilaciones de Driver y Merchant y la vigilancia de cada hora. Se archivaron cuarenta y siete sesiones terminadas y se borraron treinta y una copias de trabajo que ya estaban en producción: el disco pasó de 76 a 146 GB libres. Desde el 23 de diciembre la Gerencia trabaja desde la otra computadora."
+    },
+    {
       "fecha": "2026-12-22",
       "titulo": "Driver saluda y despide al pasajero por su nombre, con la voz de Divoox",
-      "texto": "Todos los países, Moto y Carro. Al deslizar «Ya tengo al pasajero», el celular del conductor dice «¡Hola, Gloria! Te damos la bienvenida a Divoox…», y al terminar lo despide por su nombre y le recuerda calificar. Cinco frases distintas por momento, en español con voz latina neutra y en inglés con voz de Estados Unidos, según el idioma del pasajero. Mientras habla baja la música. Bocina «Voz» en la pantalla del viaje e interruptor en la cuenta, encendido de fábrica. Los audios se hicieron una sola vez (unos 3,40 dólares del plan ya pagado), sin costo por viaje. Guía en Docs en los dos idiomas. Llega a los conductores en la próxima versión de Driver."
+      "texto": "Todos los países, Moto y Carro. Al deslizar «Ya tengo al pasajero», el celular del conductor dice «¡Hola, Gloria! Te damos la bienvenida a Divoox…», y al terminar lo despide por su nombre y le recuerda calificar. Cinco frases distintas por momento, en español con voz latina neutra y en inglés con voz de Estados Unidos, según el idioma del pasajero. Mientras habla baja la música. Bocina «Voz» en la pantalla del viaje e interruptor en la cuenta, encendido de fábrica. Los audios se hicieron una sola vez (unos 3,40 dólares del plan ya pagado), sin costo por viaje. En producción desde las 9:23 de la mañana, hora universal, del 22 de diciembre: los audios y la guía de Docs, en los dos idiomas, ya responden en vivo. Llega a los conductores en la próxima versión de Driver, que se compila junto con el mapa nuevo."
+    },
+    {
+      "fecha": "2026-12-22",
+      "titulo": "Divoox Flex habla chino: el panel de empresas, la etiqueta y las guías de ayuda",
+      "texto": "Todos los países. El panel de empresas de Divoox Flex suma el chino mandarín simplificado como tercer idioma, con su selector de idiomas. La etiqueta y el manifiesto llevan los títulos también en chino. Las guías públicas de Flex tienen su versión en chino, con capturas del panel en chino y ejemplos de Yiwu y Shenzhen. Las fechas del panel salen en la hora y el idioma de quien mira. Todo pasó sus pruebas en la nube y espera su turno para subir a producción."
+    },
+    {
+      "fecha": "2026-12-22",
+      "titulo": "Divoox Flex para la importadora de China: dueño con su cuenta de siempre y etiquetas con chino",
+      "texto": "Todos los países. Al crear la cuenta de una empresa, el equipo puede elegir como dueño una cuenta que ya existe en Divoox: la busca por correo, celular o nombre y la elige. La invitación le llega al correo de su cuenta y la acepta con su sesión de siempre, sin clave nueva. El correo de la empresa queda aparte, para avisos y soporte. Además, el chino de la etiqueta térmica y del manifiesto sale bien escrito, ya no como signos de pregunta. Las dos cosas pasan por sus pruebas en la nube y van al tren. El panel de empresas como sitio aparte y en chino mandarín sigue en camino."
     },
     {
       "fecha": "2026-12-21",
@@ -618,7 +750,7 @@
     {
       "fecha": "2026-12-21",
       "titulo": "El comprador sigue su paquete de Divoox Flex en la app Divoox",
-      "texto": "Todos los países. Quien recibe un paquete de una empresa lo ve solo en «Mis paquetes» al entrar con el celular al que se lo enviaron, confirmado por SMS. La ficha del paquete trae la foto del producto, la empresa que lo envía, cada etapa con su fecha (de China, la aduana y la llegada al país hasta la puerta), el conductor en el mapa con la hora de llegada, y mensajes y llamadas por la app sin mostrar números. Driver ve cuándo el cliente le escribe y la llamada le suena en toda la ruta. La página del seguimiento invita a la app. Guía nueva en Docs, en español y en inglés, con capturas reales. Falta llegar a main por el tren y compilar Divoox y Driver cuando Google libere la revisión."
+      "texto": "Todos los países. Quien recibe un paquete de una empresa lo ve solo en «Mis paquetes» al entrar con el celular al que se lo enviaron, confirmado por SMS. La ficha del paquete trae la foto del producto, la empresa que lo envía, cada etapa con su fecha (de China, la aduana y la llegada al país hasta la puerta), el conductor en el mapa con la hora de llegada, y mensajes y llamadas por la app sin mostrar números. Driver ve cuándo el cliente le escribe y la llamada le suena en toda la ruta. La página del seguimiento invita a la app. Guía nueva en Docs, en español y en inglés, con capturas reales. En vivo desde el 22 de diciembre. Falta compilar Divoox y Driver cuando Google libere la revisión que tienen en curso."
     },
     {
       "fecha": "2026-12-21",
@@ -1870,5 +2002,5 @@
       ]
     }
   ],
-  "siguienteProgreso": 51
+  "siguienteProgreso": 55
 }
