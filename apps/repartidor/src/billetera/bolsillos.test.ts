@@ -24,3 +24,16 @@ it('viajes queda fuera de Estados Unidos y la recarga refleja el saldo del servi
   expect(inicio.includes("prepago.pais !== 'US'")).toBe(true);
   expect(inicio.includes('alActualizar={cargarPrepago}')).toBe(true);
 });
+it('la barra abre Billetera con una cartera y conserva el informe', () => {
+  const barra = readFileSync(new URL('../piezas/BarraInferior.tsx', import.meta.url), 'utf8');
+  expect(barra).toContain("icono: 'wallet-outline'");
+  expect(barra).toContain("iconoActivo: 'wallet'");
+  expect(barra).toContain('texto: t.billetera');
+  expect(inicio).toContain("if (p === 'ganancias') return verBilletera()");
+  expect(inicio).toContain('<Ganancias api=');
+});
+it('la notificación sigue la solicitud enviada y la tasa indica su fecha', () => {
+  expect(pago).toContain('r.id === enviada');
+  expect(pago).toContain('estado.tasa.fecha');
+  expect(retiro).toContain('e.tasa.fecha');
+});

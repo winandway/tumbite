@@ -45,7 +45,8 @@ const T = {
     monto: 'Monto (dólares)',
     todo: 'Todo',
     limites: (a: string, b: string) => `Entre ${a} y ${b}.`,
-    enBs: (bs: string, tasa: string) => `Te llegan ${bs} (tasa de hoy: Bs. ${tasa} por dólar).`,
+    enBs: (bs: string, tasa: string, fecha: string) =>
+      `Te llegan ${bs} (tasa del ${fecha}: Bs. ${tasa} por dólar).`,
     confirmar: 'Retirar',
     cancelar: 'Cancelar',
     listo:
@@ -84,7 +85,8 @@ const T = {
     monto: 'Amount (dollars)',
     todo: 'All',
     limites: (a: string, b: string) => `Between ${a} and ${b}.`,
-    enBs: (bs: string, tasa: string) => `You receive ${bs} (today’s rate: Bs. ${tasa} per dollar).`,
+    enBs: (bs: string, tasa: string, fecha: string) =>
+      `You receive ${bs} (rate on ${fecha}: Bs. ${tasa} per dollar).`,
     confirmar: 'Withdraw',
     cancelar: 'Cancel',
     listo:
@@ -429,7 +431,11 @@ export function RetiroPagoMovil({
           </Text>
           {e.tasa && monto && monto >= e.minimo ? (
             <Text style={{ color: '#087442', fontWeight: '700' }} testID="retiro-pm-bs">
-              {t.enBs(bs(equivalenteLocal(monto, e.tasa.tasa)), tasaTexto(e.tasa.tasa))}
+              {t.enBs(
+                bs(equivalenteLocal(monto, e.tasa.tasa)),
+                tasaTexto(e.tasa.tasa),
+                e.tasa.fecha,
+              )}
             </Text>
           ) : null}
           <Boton

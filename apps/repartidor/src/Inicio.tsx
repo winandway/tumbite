@@ -972,7 +972,7 @@ export function Inicio() {
   const [revisionRetiro, actualizarRetiro] = useState(0);
   const [abrirOficina, setAbrirOficina] = useState(0);
   const [oficinaDisponible, setOficinaDisponible] = useState(false);
-  // La billetera (saldo, recargas, retiros) dentro de Ganancias, en su pestaña.
+  // La billetera (saldo, recargas, retiros) con los informes en su propia pestaña.
   const [viajes, setViajes] = useState(false);
   const [comprando, setComprando] = useState(false);
   const verBilletera = (saldo = false) => {
@@ -2801,15 +2801,11 @@ export function Inicio() {
   // C-REDISENO-DRIVER: las cuatro pestañas de abajo y a qué pantalla lleva cada una. Abrir «Avisos»
   // deja la campana en cero (C-CAMPANA-SE-VACIA).
   const irAPestana = (p: Pestana) => {
-    setUltimaPestana(p);
-    if (p === 'ganancias') {
-      setPestanaGan('ganancias');
-      setViajes(false);
-      setComprando(false);
-    }
     setAyudaEnChat(false);
+    if (p === 'ganancias') return verBilletera();
+    setUltimaPestana(p);
     if (p === 'avisos') setCampanaSinLeer(0);
-    setVista(p === 'ganancias' ? 'billetera' : p);
+    setVista(p);
   };
   const pestanaDeVista = (): Pestana =>
     vista === 'inicio' || vista === 'agregar'
@@ -3054,7 +3050,7 @@ export function Inicio() {
         <SegmentadoDriver
           opciones={[
             { clave: 'ganancias', texto: td.nav.ganancias },
-            { clave: 'billetera', texto: idioma === 'en' ? 'Wallet' : 'Billetera' },
+            { clave: 'billetera', texto: td.nav.billetera },
           ]}
           activa={pestanaGan}
           alElegir={(p) => {
@@ -5473,7 +5469,10 @@ export function Inicio() {
             <PildoraGanancias
               monto={formatearMonto(ganadoHoy.monto, ganadoHoy.moneda, idioma)}
               hoy={idioma === 'en' ? 'today' : 'hoy'}
-              alTocar={() => irAPestana('ganancias')}
+              alTocar={() => {
+                irAPestana('ganancias');
+                setPestanaGan('ganancias');
+              }}
             />
           }
           derecha={

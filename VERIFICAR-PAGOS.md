@@ -398,3 +398,19 @@ Solo simulación local. Ningún aumento programado ni desplegado. Antes de habil
 🔴 Sin validar en el sitio remoto de pruebas ni con bancos reales. No anunciar ni habilitar por esta verificación. La rama usa un entorno local aislado, sin dinero real.
 
 En el recorrido de Venezuela en español se probó la compra con captura, la aprobación repetida mediante la API autenticada del gerente (15 + 5 = 20 USD una sola vez), la alternativa presencial, el retiro de 1 USD en proceso y la transferencia parcial. El retiro no acredita una dispersión bancaria. Repetir en el sitio de pruebas con Gerente y conductor antes de liberar. Ver [candado](docs/candados/C-BILLETERA-DRIVER-VIAJES.md).
+
+### 22 dic 2026 · Billetera de Driver · segunda verificación con tumbite-pruebas
+
+🔴 Sin dinero real ni liquidación bancaria. Estas pruebas no certifican bancos, notificaciones push, tiendas ni producción.
+
+Servidor de pruebas e45f94b. APK de depuración Driver PRUEBAS en emulador Android arm64 con tres botones. Panel del Gerente en el sitio de pruebas. Cuentas exclusivas de ensayo. No se hicieron transferencias. Los comprobantes estaban marcados como simulaciones.
+
+| Comprobación                                                | Resultado en el servidor de pruebas                                                                             |
+| ----------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
+| Sin pago móvil del responsable                              | Driver advierte que no se debe transferir y permite consultar la compra presencial                              |
+| Dos solicitudes distintas de 5 USD desde Driver             | Capturas recibidas y aprobadas con PIN. El saldo avanzó de 0 a 5 y a 10 USD                                     |
+| Retiro de 1 USD                                             | 42,50 → 41,50 USD. Quedó apartado, después pagado con la captura del Gerente visible en Driver                  |
+| Traspaso de 2,50 USD                                        | Totales consultados de nuevo en el servidor. Ganancias 39 USD y saldo 12,50 USD                                 |
+| Segundo par de cuentas, solicitud por API y panel corregido | Una recarga aprobada de 5 USD y un retiro pagado de 1 USD. Totales de 41,50 USD y 5 USD. Sin retiros pendientes |
+
+En la segunda prueba Chrome instaló y lanzó la aplicación web del Gerente en un perfil aislado de escritorio. Se sirvieron los archivos de la rama solo a esa ventana y las operaciones se realizaron contra el servidor de pruebas. El modo independiente no quedó confirmado. Google Play del emulador no completó la instalación del Gerente por falta de cuenta. La versión compartida del sitio no se reemplazó. Se verificó la fecha de la tasa de pruebas (18 dic) al mostrar el monto y se corrigió el mensaje de aprobación. La doble aprobación de una misma referencia se comprobó en el recorrido local aislado.

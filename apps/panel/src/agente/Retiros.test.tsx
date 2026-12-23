@@ -103,6 +103,7 @@ describe('C-RETIRO-PAGO-MOVIL en el panel del Gerente', () => {
     servidor();
     render(<RetirosPorPagar idioma="es" />);
     await screen.findByText('Carlos Ejemplo');
+    expect(screen.getByText(/2026-12-07/)).toBeTruthy();
     expect(screen.getByText('V-12345678')).toBeTruthy();
     expect(screen.getByText('0414-0000001')).toBeTruthy();
     expect(screen.getByText('$20.00')).toBeTruthy();

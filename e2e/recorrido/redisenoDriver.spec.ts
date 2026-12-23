@@ -192,9 +192,12 @@ for (const idioma of ['es', 'en'] as const)
       await revisar(p, t, 'avisos');
       await foto(p, t, '05-avisos', idioma);
 
-      // Ganancias.
+      // La cartera abre Billetera y mantiene los informes dentro.
       await p.getByTestId('pestana-ganancias').click();
-      await expect(p.getByTestId('cabecera-titulo')).toHaveText(en ? 'Earnings' : 'Ganancias');
+      await expect(p.getByTestId('cabecera-titulo')).toHaveText(en ? 'Wallet' : 'Billetera');
+      await expect(p.getByTestId('pestana-ganancias')).toContainText(en ? 'Wallet' : 'Billetera');
+      await revisar(p, t, 'billetera');
+      await p.getByTestId('segmento-ganancias').click();
       await revisar(p, t, 'ganancias');
       await foto(p, t, '06-ganancias', idioma, 'driver-rediseno-ganancias');
       await ctx.close();

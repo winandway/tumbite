@@ -59,7 +59,8 @@ export const TEXTOS_RECARGA_PM = {
     moneda: 'Moneda del pago',
     enBolivares: 'Bolívares',
     enDolares: 'Dólares',
-    pagaBs: (bs: string, tasa: string) => `Paga exactamente ${bs} (tasa BCV de hoy: ${tasa}).`,
+    pagaBs: (bs: string, tasa: string, fecha: string) =>
+      `Paga exactamente ${bs} (tasa BCV del ${fecha}: ${tasa}).`,
     sinTasa: 'Todavía no hay tasa BCV de hoy. Paga en dólares o espera unos minutos.',
     referencia: 'Referencia del pago',
     bancoOrigen: 'Banco desde donde pagaste',
@@ -99,7 +100,8 @@ export const TEXTOS_RECARGA_PM = {
     moneda: 'Payment currency',
     enBolivares: 'Bolívares',
     enDolares: 'Dollars',
-    pagaBs: (bs: string, tasa: string) => `Pay exactly ${bs} (today’s BCV rate: ${tasa}).`,
+    pagaBs: (bs: string, tasa: string, fecha: string) =>
+      `Pay exactly ${bs} (BCV rate on ${fecha}: ${tasa}).`,
     sinTasa: 'Today’s BCV rate is not in yet. Pay in dollars or wait a few minutes.',
     referencia: 'Payment reference',
     bancoOrigen: 'Bank you paid from',
@@ -198,7 +200,7 @@ export function RecargaPagoMovil({
   const [enviando, setEnviando] = useState(false);
   const [error, setError] = useState('');
   const [copiado, setCopiado] = useState('');
-  const [ok, setOk] = useState('');
+  const [enviada, setEnviada] = useState('');
   const [falloLectura, setFalloLectura] = useState(false);
   const lectura = useRef(0);
   const cargar = useCallback(() => {
@@ -314,20 +316,24 @@ export function RecargaPagoMovil({
     setError('');
     setEnviando(true);
     try {
-      await api.pedir('POST', '/datos/repartidor/recargas-pago-movil', {
-        monto: centavos,
-        pagadoEn,
-        tasaVista: pagadoEn === 'VES' ? (estado?.tasa?.tasa ?? null) : null,
-        referencia,
-        bancoOrigen: banco,
-        captura,
-      });
+      const respuesta = await api.pedir<{ recarga: { id: string } }>(
+        'POST',
+        '/datos/repartidor/recargas-pago-movil',
+        {
+          monto: centavos,
+          pagadoEn,
+          tasaVista: pagadoEn === 'VES' ? (estado?.tasa?.tasa ?? null) : null,
+          referencia,
+          bancoOrigen: banco,
+          captura,
+        },
+      );
       setMonto('');
       setReferencia('');
       setBanco('');
       setCaptura('');
       setAbierto(false);
-      setOk(t.enviado);
+      setEnviada(respuesta.recarga.id);
       cargar();
     } catch (x) {
       setError(x instanceof ErrorApi ? x.message : String(x));
@@ -336,6 +342,12 @@ export function RecargaPagoMovil({
     }
   }
 
+  const ultima = estado.recargas.find((r) => r.id === enviada);
+  const ok = !enviada
+    ? ''
+    : ultima && ultima.estado !== 'pendiente'
+      ? t.estado[ultima.estado]
+      : t.enviado;
   const lista = estado.recargas.length ? (
     <View style={tarjeta} testID="recarga-pm-mis">
       <Text style={{ fontWeight: '800', color: C.secundario }}>{t.mis}</Text>
@@ -367,7 +379,7 @@ export function RecargaPagoMovil({
               alTocar={() => {
                 setMonto(String(r.monto / 100));
                 setPagadoEn(r.pagadoEn);
-                setOk('');
+                setEnviada('');
                 setAbierto(true);
               }}
               testID={`recarga-pm-corregir-${r.id}`}
@@ -402,7 +414,13 @@ export function RecargaPagoMovil({
   return (
     <View style={{ gap: 12 }} testID="recarga-pm">
       {ok ? (
-        <Text style={{ color: C.exito, fontWeight: '700' }} accessibilityLiveRegion="polite">
+        <Text
+          style={{
+            color: ultima?.estado === 'rechazada' ? C.primario : C.exito,
+            fontWeight: '700',
+          }}
+          accessibilityLiveRegion="polite"
+        >
           {ok}
         </Text>
       ) : null}
@@ -441,7 +459,10 @@ export function RecargaPagoMovil({
               : bs !== null && estado.tasa
                 ? t.pagaBs(
                     bsTexto(bs, idioma),
-                    estado.tasa.tasa.toLocaleString(idioma === 'en' ? 'en-US' : 'es-VE'),
+                    estado.tasa.tasa.toLocaleString(idioma === 'en' ? 'en-US' : 'es-VE', {
+                      maximumFractionDigits: 6,
+                    }),
+                    estado.tasa.fecha,
                   )
                 : ''}
           </Text>
@@ -491,7 +512,7 @@ export function RecargaPagoMovil({
             texto={t.yaPague}
             exito
             alTocar={() => {
-              setOk('');
+              setEnviada('');
               setAbierto(true);
             }}
             testID="recarga-pm-ya-pague"

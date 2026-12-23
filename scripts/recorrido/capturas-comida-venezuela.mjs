@@ -379,8 +379,8 @@ async function correrVe(idiomas) {
 
     // ───────── Driver: el saldo para comisiones y la recarga por código
     await d.goto('/driver/');
-    await d.getByRole('tab', { name: en ? 'Earnings' : 'Ganancias' }).click({ timeout: 60_000 });
-    // Desde el rediseño, el saldo vive en la pestaña «Billetera» de Ganancias.
+    await d.getByRole('tab', { name: en ? 'Wallet' : 'Billetera' }).click({ timeout: 60_000 });
+    // La barra abre directamente la billetera.
     const billetera = d.getByText(en ? 'Wallet' : 'Billetera', { exact: true }).first();
     if (await billetera.isVisible().catch(() => false)) await billetera.click();
     await d.getByTestId('bolsillo-viajes').click();

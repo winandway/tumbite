@@ -598,7 +598,8 @@ for (const idioma of ['es', 'en'] as const)
       );
       expect(entrega.ok(), await entrega.text()).toBe(true);
       await d.goto('/driver/');
-      await d.getByText('Earnings', { exact: true }).last().click({ timeout: 30_000 });
+      await d.getByTestId('pestana-ganancias').click({ timeout: 30_000 });
+      await d.getByTestId('segmento-ganancias').click();
       await expect(d.getByTestId('ganancias-desglose')).toBeVisible({ timeout: 30_000 });
       // Ganancias empieza en su título (arriba de la pestaña va el modo destino).
       await d

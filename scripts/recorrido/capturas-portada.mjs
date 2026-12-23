@@ -325,7 +325,8 @@ async function correr(idioma) {
     const p = await ctx.newPage();
     await p.goto('/driver/');
     await despejar(p, en);
-    await p.getByRole('tab', { name: en ? 'Earnings' : 'Ganancias' }).click({ timeout: 40_000 });
+    await p.getByRole('tab', { name: en ? 'Wallet' : 'Billetera' }).click({ timeout: 40_000 });
+    await p.getByTestId('segmento-ganancias').click();
     await espera(1_000);
     const semana = p.getByText(en ? 'Week' : 'Semana', { exact: true }).first();
     if (await semana.isVisible().catch(() => false)) await semana.click();

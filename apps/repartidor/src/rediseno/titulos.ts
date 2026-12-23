@@ -8,7 +8,7 @@ import type { Idioma } from '@tumbite/compartido';
 const TITULOS: Record<string, { es: string; en: string } | null> = {
   inicio: null,
   cuenta: null,
-  billetera: { es: 'Ganancias', en: 'Earnings' },
+  billetera: { es: 'Billetera', en: 'Wallet' },
   avisos: { es: 'Avisos', en: 'Inbox' },
   datos: { es: 'Mis datos y vehículo', en: 'My details and vehicle' },
   pedidos: { es: 'Mis entregas', en: 'My deliveries' },

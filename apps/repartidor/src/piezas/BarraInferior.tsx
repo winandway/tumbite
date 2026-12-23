@@ -8,7 +8,7 @@ export type Pestana = 'inicio' | 'ganancias' | 'avisos' | 'cuenta';
 
 /**
  * C-REDISENO-DRIVER (24 nov 2026, borrador aprobado por Richard): una sola barra de abajo con cuatro
- * lugares, como Uber Driver y DoorDash Dasher: Inicio, Ganancias, Avisos (con el número de lo que no
+ * lugares, como Uber Driver y DoorDash Dasher: Inicio, Billetera, Avisos (con el número de lo que no
  * ha visto; se va a cero al abrirla, C-CAMPANA-SE-VACIA) y Cuenta. Íconos de línea, el elegido en
  * negro. Nada se repite en otra pantalla.
  *
@@ -44,9 +44,9 @@ export function BarraInferior({
             { clave: 'inicio', texto: t.inicio, icono: 'home-outline', iconoActivo: 'home' },
             {
               clave: 'ganancias',
-              texto: t.ganancias,
-              icono: 'stats-chart-outline',
-              iconoActivo: 'stats-chart',
+              texto: t.billetera,
+              icono: 'wallet-outline',
+              iconoActivo: 'wallet',
             },
             {
               clave: 'avisos',

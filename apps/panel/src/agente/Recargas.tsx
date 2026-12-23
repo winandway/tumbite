@@ -278,7 +278,7 @@ function Tarjeta({
             </button>
           </div>
         </div>
-      ) : (
+      ) : modo === 'no' ? (
         <div className="agente-confirmar">
           <fieldset className="agente-medio">
             <legend>{t.motivo}</legend>
@@ -324,7 +324,7 @@ function Tarjeta({
             </button>
           </div>
         </div>
-      )}
+      ) : null}
     </TarjetaCaso>
   );
 }

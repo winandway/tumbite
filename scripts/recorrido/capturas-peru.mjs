@@ -161,7 +161,7 @@ try {
 
   // ───────── Driver: Ganancias (saldo en soles, recargar con tarjeta, dónde te pagan)
   await d.goto('/driver/');
-  await d.getByRole('tab', { name: 'Ganancias' }).click({ timeout: 60_000 });
+  await d.getByRole('tab', { name: 'Billetera' }).click({ timeout: 60_000 });
   await d.getByTestId('segmento-billetera').click();
   await d.getByTestId('bolsillo-viajes').click();
   await d.getByTestId('saldo-prepago').waitFor({ timeout: 30_000 });

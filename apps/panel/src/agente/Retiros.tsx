@@ -20,7 +20,7 @@ export const TEXTOS_RETIROS = {
     ayuda:
       'Transfiere por pago móvil a cada conductor, adjunta la captura y márcalo como pagado. Tienes hasta 72 horas desde que lo pidió.',
     vacio: 'No hay retiros por pagar en tu zona.',
-    tasa: (t: string) => `Tasa de hoy: Bs. ${t} por dólar.`,
+    tasa: (t: string, fecha: string) => `Tasa del ${fecha}: Bs. ${t} por dólar.`,
     sinTasa: 'Todavía no hay tasa del día: transfiere el monto en dólares a la tasa oficial.',
     pidio: (h: number) => (h < 1 ? 'Lo pidió hace menos de una hora' : `Lo pidió hace ${h} h`),
     atrasado: 'Plazo de 72 horas vencido',
@@ -74,7 +74,7 @@ export const TEXTOS_RETIROS = {
     ayuda:
       'Send each driver a mobile payment, attach the screenshot, and mark it as paid. You have up to 72 hours from the request.',
     vacio: 'There are no payouts to send in your zone.',
-    tasa: (t: string) => `Today’s rate: Bs. ${t} per dollar.`,
+    tasa: (t: string, fecha: string) => `Rate on ${fecha}: Bs. ${t} per dollar.`,
     sinTasa: 'Today’s rate isn’t available yet: send the dollar amount at the official rate.',
     pidio: (h: number) => (h < 1 ? 'Requested less than an hour ago' : `Requested ${h} h ago`),
     atrasado: '72-hour deadline passed',
@@ -319,7 +319,9 @@ export function RetirosPorPagar({
 
       <p className="pista">{t.ayuda}</p>
       {porPagar.some((r) => r.pais === 'VE') ? (
-        <p className="pista">{lista.tasa ? t.tasa(tasaTexto(lista.tasa.tasa)) : t.sinTasa}</p>
+        <p className="pista">
+          {lista.tasa ? t.tasa(tasaTexto(lista.tasa.tasa), lista.tasa.fecha) : t.sinTasa}
+        </p>
       ) : null}
       {aviso ? (
         <p className="agente-aviso exito" role="status">

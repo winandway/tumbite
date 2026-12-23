@@ -1201,6 +1201,7 @@ function Inicio({
               minimumFractionDigits: 2,
               maximumFractionDigits: 4,
             }),
+            yo.tasa.fecha,
           )}
         </p>
       ) : null}

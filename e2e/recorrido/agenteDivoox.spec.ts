@@ -48,7 +48,7 @@ const CASOS = {
     entrega: 'Bs. 23.403,39',
     venta: '10',
     cobra: 'Bs. 9.177,80',
-    ganTab: 'Ganancias',
+    ganTab: 'Billetera',
   },
   en: {
     zona: { id: 'US-SAMPLE', nombre: 'Sample City', pais: 'US', tz: 'America/New_York' },
@@ -64,7 +64,7 @@ const CASOS = {
     entrega: '$25.00',
     venta: '10',
     cobra: '$10.00',
-    ganTab: 'Earnings',
+    ganTab: 'Wallet',
   },
 } as const;
 
@@ -333,7 +333,7 @@ for (const idioma of ['es', 'en'] as const) {
     await pr.addLocatorHandler(pr.getByTestId('permiso-ubicacion-ahora-no'), (b) => b.click());
     await pr.goto('/driver');
     await pr.getByText(C.ganTab, { exact: true }).last().click();
-    await pr.getByTestId('segmento-billetera').click();
+    await expect(pr.getByTestId('cobrar-efectivo')).toBeVisible({ timeout: 30_000 });
     const tarjeta = pr.getByTestId('cobrar-efectivo');
     await expect(tarjeta).toBeVisible({ timeout: 30_000 });
     await tarjeta.scrollIntoViewIfNeeded();
@@ -359,7 +359,7 @@ for (const idioma of ['es', 'en'] as const) {
       });
       await pr.reload();
       await pr.getByText(C.ganTab, { exact: true }).last().click();
-      await pr.getByTestId('segmento-billetera').click();
+      await expect(pr.getByTestId('cobrar-efectivo')).toBeVisible({ timeout: 30_000 });
       await expect(pr.getByTestId('cobro-vivo')).toBeVisible({ timeout: 30_000 });
       await pr.getByTestId('cobrar-efectivo').scrollIntoViewIfNeeded();
       await foto(pr.getByTestId('cobrar-efectivo'), 'conductor-codigo');
@@ -576,7 +576,7 @@ for (const idioma of ['es', 'en'] as const) {
     // El conductor ve su cobro en el historial de la tarjeta.
     await pr.reload();
     await pr.getByText(C.ganTab, { exact: true }).last().click();
-    await pr.getByTestId('segmento-billetera').click();
+    await expect(pr.getByTestId('cobrar-efectivo')).toBeVisible({ timeout: 30_000 });
     await expect(pr.getByTestId('cobro-historial')).toBeVisible({ timeout: 30_000 });
     await pr.getByTestId('cobrar-efectivo').scrollIntoViewIfNeeded();
     await foto(pr.getByTestId('cobrar-efectivo'), 'conductor-historial');
@@ -707,6 +707,7 @@ for (const idioma of ['es', 'en'] as const) {
       }
       await pr.getByTestId('recarga-pm-actualizar').click();
       await expect(pr.getByTestId('recarga-pm-mis')).toContainText('Aprobado');
+      await expect(pr.getByText(/Te avisamos cuando lo confirme/)).toHaveCount(0);
       await expect(pr.getByTestId('saldo-fila-disponible')).toContainText(
         ((antes + 500) / 100).toFixed(2),
       );
