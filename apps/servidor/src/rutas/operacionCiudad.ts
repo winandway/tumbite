@@ -1,4 +1,4 @@
-import { tipoDe } from '../tipoOperador';
+import { claseFlota } from '../flotaZona';
 import { Hono } from 'hono';
 import { accesoDe, filtroAlcance, tienePermiso } from '../accesoInterno';
 import type { Env } from '../env';
@@ -226,10 +226,7 @@ operacionCiudad.get('/admin/operacion-ciudad', async (c) => {
       telefono: f.telefono ?? '',
       vehiculo: f.tipo
         ? {
-            tipo:
-              f.tipo === 'carro' && tipoDe({ tipo: f.tipo, carroceria: f.carroceria }) === 'camion'
-                ? 'camion'
-                : f.tipo,
+            tipo: claseFlota(f.tipo, f.carroceria),
             detalle: [f.marca, f.modelo, f.color].filter(Boolean).join(' '),
             placa: f.placa ?? '',
           }

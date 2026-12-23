@@ -8,6 +8,12 @@ type Fila = {
   ocupado: number;
 };
 type Cuenta = [registrados: number, conectados: number, enCarrera: number];
+// El permiso «camión» abarca toda la carga, pero una pickup no es un camión.
+export function claseFlota(tipo: string | null, carroceria: string | null) {
+  if (tipo !== 'carro') return tipo ?? 'sin';
+  if (carroceria?.startsWith('camion_')) return 'camion';
+  return !carroceria || carroceria === 'auto' ? 'carro' : carroceria;
+}
 export function resumirFlota(filas: Fila[], ahora = Date.now()) {
   const resumen = new Map<string, Cuenta>([
     ['moto', [0, 0, 0]],
@@ -15,10 +21,7 @@ export function resumirFlota(filas: Fila[], ahora = Date.now()) {
     ['camion', [0, 0, 0]],
   ]);
   for (const f of filas) {
-    const tipo =
-      f.tipo === 'carro'
-        ? (tipoDe({ tipo: f.tipo, carroceria: f.carroceria }) ?? 'carro')
-        : (f.tipo ?? 'sin');
+    const tipo = claseFlota(f.tipo, f.carroceria);
     const fila: Cuenta = resumen.get(tipo) ?? [0, 0, 0];
     resumen.set(tipo, fila);
     fila[0]++;

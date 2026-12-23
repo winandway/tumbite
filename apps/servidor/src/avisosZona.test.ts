@@ -518,3 +518,19 @@ it('el resumen incluye al conductor 201 y distingue camión, moto y señal venci
   expect(r.camion).toEqual([1, 1, 1]);
   expect(r.moto).toEqual([200, 199, 0]);
 });
+it('una van y una pickup de carga no se suman a los camiones', async () => {
+  const { resumirFlota } = await import('./flotaZona');
+  const r = resumirFlota(
+    ['van', 'pickup_doble', 'camion_cerrado', 'camioneta'].map((carroceria) => ({
+      tipo: 'carro',
+      carroceria,
+      conectado: 0,
+      ubicacion_en: null,
+      ocupado: 0,
+    })),
+  );
+  expect(r.camion).toEqual([1, 0, 0]);
+  expect(r.pickup_doble).toEqual([1, 0, 0]);
+  expect(r.van).toEqual([1, 0, 0]);
+  expect(r.camioneta).toEqual([1, 0, 0]);
+});
