@@ -3,23 +3,30 @@
 - **Qué se rompió:**
   - Con el viaje activo y la señal cortada, «Desliza al llegar» quedaba «ocupado» más de cinco minutos, también después de volver la red. No había aviso.
   - El servidor no recibía la llegada y, al cerrar la app a la fuerza, se perdía.
-- **Causa real:**
+- **Causa:** salió una vez de cada tres, así que es una carrera. Estos son los eslabones sin tope que se encontraron leyendo el código; cuál fue el de esa captura no se pudo probar en un teléfono.
   - El paso solo se guardaba DESPUÉS de fallar la red, y antes había que esperar al GPS, al envío de la ubicación y al del paso (hasta 78 s).
-  - El guardado hacía turno detrás del envío de la fila. Ese envío sube primero los puntos del GPS con un `fetch` sin tope (`mandarLote`): colgado, todo lo de atrás esperaba para siempre.
+  - El guardado hacía turno detrás del envío de la fila. Con algo en la fila, ese envío sube primero los puntos del GPS con un `fetch` sin tope (`mandarLote`): colgado, todo lo de atrás esperaba para siempre.
+  - La función de red de Expo en Android puede perder el aviso de una petición que falla al instante, lo normal sin señal: `NativeResponse.onFailure` lo descarta si llega antes que `onStarted`. Sin un corte propio, esa promesa no termina nunca.
   - La pregunta del sistema («¿ya va contigo?») sin contestar también dejaba el deslizador ocupado.
   - Los pasos de las paradas no se guardaban nunca.
 - **Qué se hizo:**
   - `pasoConRespaldo` (`viajes/pasosSinSenal.ts`): guarda el paso con su hora y su clave, después sale a la red y lo borra cuando el servidor contesta. Sin respuesta en 8 s la pantalla sigue con «guardamos tu…» y el envío continúa detrás.
   - Guardar ya no hace turno con la red. La fila vive en memoria y se copia al teléfono en cada cambio; un envío viejo que contesta tarde se lleva solo lo suyo.
-  - Cada eslabón tiene su tope: almacén, puntos del GPS, foto y envío del paso.
+  - Cada eslabón tiene su tope: almacén, puntos del GPS, foto y envío del paso. Un envío de más de 2 min (con la app detrás los relojes se detienen) ya no hace esperar al siguiente.
+  - `conCorte` (`packages/compartido/src/conCorte.ts`): el tope de una petición lo pone la app aunque la red no obedezca al corte. Lo usan `api.pedir`, las subidas y la tarea de ubicación, en las tres apps y el panel.
+  - Dos lotes de puntos cruzados sueltan solo lo suyo (`tomarLote`), no «los primeros n».
+  - Lo que la pantalla todavía no comprobó (lejos del destino, el código, la foto) se guarda marcado `sinRevisar`: si la app se cierra ahí, no sale solo y el conductor lo vuelve a deslizar.
   - Un paso en camino no sale a la vez por la fila (hasta 90 s). Si hay un paso anterior del mismo viaje sin mandar, el nuevo sale detrás, en orden.
   - La lectura guardada es la de ESTE paso o la última del teléfono (un minuto como mucho), nunca la del paso anterior.
-  - Las paradas (llegar, seguir, saltar) también se guardan. El servidor valida la llegada con la lectura de ese momento, con el mismo radio, y usa su hora. Sin una lectura que sirva la acepta y deja la alerta para el equipo.
+  - Las paradas (llegar, seguir, saltar) también se guardan. El servidor valida la llegada con la lectura de ese momento, con el mismo radio, y usa su hora. Sin una lectura que sirva, y sin estar ahí según el servidor, cierra la parada SIN hora de llegada: no cobra espera, y deja la alerta para el equipo.
+  - Cada paso de parada lleva qué parada es (su punto y cuántas quedan detrás): el servidor las numera de nuevo al saltar una, y con el número viejo se perdían las siguientes y el «terminar».
 - **Cómo comprobar (vistas en ROJO antes del arreglo):**
   - `apps/repartidor/src/viajes/pasoGuardadoAntes.test.ts`: una promesa que nunca responde en cada eslabón.
   - `apps/repartidor/src/viajes/llegadaNoQuedaOcupada.test.ts`: la pantalla del viaje montada.
   - `apps/servidor/src/rutas/viajeSinSenal.test.ts -t C-PASO-GUARDADO-ANTES`: el mismo paso con la misma clave no se aplica dos veces; la espera corre desde que deslizó (la de la parada, vista en ROJO; las demás ya se cumplían).
+  - `packages/compartido/src/api.test.ts -t C-PASO-GUARDADO-ANTES`: una red que ignora el corte.
 - **Qué NO tocar:**
+  - Ninguna espera de parada cobrada sin una ubicación que la pruebe.
   - No volver a guardar solo cuando falla la red, ni poner el guardado detrás del envío.
   - Ningún `fetch` ni lectura de esta cadena sin tope.
   - No mandar un paso nuevo por delante de uno guardado del mismo viaje.

@@ -573,5 +573,79 @@ describe(
       expect(s?.espera).toBeGreaterThan(7 * 60);
       expect(s?.espera).toBeLessThan(9 * 60);
     });
+
+    /** Un viaje en curso con paradas y con la ubicación del servidor lejos de todas. */
+    async function conParadas(...puntos: { lat: number; lng: number }[]) {
+      const e = await ciudad();
+      await e.ir(ORIGEN);
+      await mandar(e, 'llegue', 'paradas-llegue-0', e.guardado(40, ORIGEN));
+      const r = await mandar(e, 'iniciar', 'paradas-iniciar-0', {
+        pin: e.pin,
+        ...e.guardado(35, ORIGEN),
+      });
+      expect(r.estado, JSON.stringify(r.datos)).toBe(200);
+      for (const [i, q] of puntos.entries())
+        await e.m.DB.prepare(
+          "INSERT INTO paradas_viaje (operacion_id, orden, lat, lng, direccion) VALUES (?, ?, ?, ?, 'Parada de prueba')",
+        )
+          .bind(e.id, i + 1, q.lat, q.lng)
+          .run();
+      await e.ir(LEJOS);
+      const paradas = async () =>
+        (
+          await e.m.DB.prepare(
+            "SELECT orden, estado, llego_en FROM paradas_viaje WHERE operacion_id = ? AND estado != 'quitada' ORDER BY orden",
+          )
+            .bind(e.id)
+            .all<{ orden: number; estado: string; llego_en: string | null }>()
+        ).results;
+      return { e, paradas };
+    }
+    const P1 = { lat: 25.775, lng: -80.16 };
+    const P2 = { lat: 25.78, lng: -80.15 };
+
+    it.each([
+      ['sin lectura', null],
+      ['con una ubicación falsa', { simulada: true }],
+      ['con una lectura vieja', { tomadaEn: 0 }],
+    ])(
+      'parada guardada %s y lejos: se cierra, pero no cobra ni un segundo de espera',
+      async (_n, mala) => {
+        const { e, paradas } = await conParadas(P1);
+        const cuerpo = e.guardado(30, P1) as { sinSenal: { lectura: object | null } };
+        cuerpo.sinSenal.lectura = mala && { ...cuerpo.sinSenal.lectura, ...mala };
+        expect((await mandar(e, 'paradas/1/llegue', 'sin-prueba-1', cuerpo)).estado).toBe(200);
+        expect(await paradas()).toEqual([{ orden: 1, estado: 'en_parada', llego_en: null }]);
+        expect((await mandar(e, 'paradas/1/seguir', 'sin-prueba-2', {})).estado).toBe(200);
+        const { paradasDe } = await import('./paradasViaje');
+        expect((await paradasDe(e.m.DB, e.id)).map((q) => q.esperaS)).toEqual([null]);
+        const alerta = await e.m.DB.prepare(
+          "SELECT detalle FROM alertas_regalo WHERE operacion_id = ? AND tipo = 'paso_sin_senal' AND detalle LIKE '%no cobra espera%'",
+        )
+          .bind(e.id)
+          .first();
+        expect(alerta).not.toBeNull();
+      },
+    );
+
+    it('sin señal: saltar la primera, llegar a la segunda, seguir y terminar. Nada se pierde aunque cambien los números', async () => {
+      const { e, paradas } = await conParadas(P1, P2);
+      const pasos = [
+        ['paradas/1/saltar', { parada: { ...P1, despues: 1 }, ...e.guardado(20, P1) }],
+        ['paradas/2/llegue', { parada: { ...P2, despues: 0 }, ...e.guardado(15, P2) }],
+        ['paradas/2/seguir', { parada: { ...P2, despues: 0 }, ...e.guardado(12, P2) }],
+      ] as const;
+      for (const [i, [nombre, cuerpo]] of pasos.entries()) {
+        const r = await mandar(e, nombre, `salto-${i}-abcdef`, cuerpo);
+        expect(r.estado, `${nombre} ${JSON.stringify(r.datos)}`).toBe(200);
+        // Repetido (la respuesta se perdió): igual, sin saltar ni cerrar otra.
+        const antes = await paradas();
+        expect((await mandar(e, nombre, `salto-${i}-abcdef`, cuerpo)).estado).toBe(200);
+        expect(await paradas()).toEqual(antes);
+      }
+      expect((await paradas()).map((q) => q.estado)).toEqual(['visitada']);
+      const fin = await mandar(e, 'terminar', 'salto-fin-abcdef', e.guardado(2, DESTINO));
+      expect(fin.estado, JSON.stringify(fin.datos)).toBe(200);
+    });
   },
 );

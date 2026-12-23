@@ -44,6 +44,11 @@ export type PasoGuardado = {
   lectura: LecturaPaso | null;
   /** C-ENVIOS: la foto del paquete tomada sin conexión; se sube antes de mandar el paso. */
   fotoUri?: string | null;
+  /**
+   * C-PASO-GUARDADO-ANTES: todavía falta una comprobación de la pantalla (lejos del destino o de la
+   * parada, el código, la foto). No sale por la fila y, si la app se cierra así, no se da por hecho.
+   */
+  sinRevisar?: boolean;
 };
 
 export type PasoConductor = 'llegue' | 'iniciar' | 'terminar' | 'no-se-presento';
@@ -66,6 +71,36 @@ export function pasoDeParada(paso: string) {
   return m ? { orden: Number(m[1]), accion: m[2] as 'llegue' | 'seguir' | 'saltar' } : null;
 }
 
+/**
+ * Qué parada es, sin depender de su número: el servidor las numera de nuevo cuando se salta una, y el
+ * teléfono sin señal conserva los números viejos. Cuántas quedan detrás no cambia.
+ */
+export type MarcaParada = { lat: number; lng: number; despues: number };
+type ParadaMinima = { orden: number; lat?: number; lng?: number };
+
+export function marcaDeParada(
+  paradas: readonly ParadaMinima[] | undefined,
+  orden: number,
+): MarcaParada | null {
+  const i = paradas?.findIndex((q) => q.orden === orden) ?? -1;
+  const q = paradas?.find((x) => x.orden === orden);
+  if (!paradas || q?.lat == null || q.lng == null) return null;
+  return { lat: q.lat, lng: q.lng, despues: paradas.length - 1 - i };
+}
+
+/** La parada de un paso: por su número o, si ya no existe, por su sitio en la lista y su punto. */
+export function paradaDelPaso<P extends ParadaMinima>(
+  paradas: readonly P[],
+  orden: number,
+  marca: unknown,
+): P | undefined {
+  const porNumero = paradas.find((q) => q.orden === orden);
+  const m = marca as Partial<MarcaParada> | null | undefined;
+  if (porNumero || typeof m?.despues !== 'number') return porNumero;
+  const q = paradas[paradas.length - 1 - m.despues];
+  return q && q.lat === m.lat && q.lng === m.lng ? q : undefined;
+}
+
 export const esPasoGuardable = (paso: string): paso is PasoGuardable =>
   ESTADO_TRAS_PASO.has(paso as PasoConductor) || pasoDeParada(paso) !== null;
 
@@ -76,9 +111,14 @@ const hora = (ms: number) => new Date(ms).toISOString().slice(0, 19).replace('T'
 
 /** La parada con su paso guardado encima: llegó, siguió o la saltó. Lo que ya no corresponde se ignora. */
 function conParadaGuardada<
-  T extends { paradas?: { orden: number; estado: string; llegoEn?: string | null }[] },
->(v: T, { orden, accion }: NonNullable<ReturnType<typeof pasoDeParada>>, en: string): T {
-  const toca = v.paradas?.find((q) => q.orden === orden);
+  T extends { paradas?: (ParadaMinima & { estado: string; llegoEn?: string | null })[] },
+>(
+  v: T,
+  { orden, accion }: NonNullable<ReturnType<typeof pasoDeParada>>,
+  marca: unknown,
+  en: string,
+): T {
+  const toca = paradaDelPaso(v.paradas ?? [], orden, marca);
   if (!toca || toca.estado !== (accion === 'seguir' ? 'en_parada' : 'pendiente')) return v;
   const paradas = (v.paradas ?? []).flatMap((q) => {
     if (q !== toca) return [q];
@@ -102,7 +142,7 @@ export function viajeConPasosGuardados<
     id: string;
     estado: string;
     llego_en?: string | null;
-    paradas?: { orden: number; estado: string; llegoEn?: string | null }[];
+    paradas?: (ParadaMinima & { estado: string; llegoEn?: string | null })[];
   },
 >(viaje: T, fila: readonly PasoGuardado[]): T {
   let v = viaje;
@@ -110,7 +150,7 @@ export function viajeConPasosGuardados<
     if (p.operacionId !== viaje.id) continue;
     const parada = pasoDeParada(p.paso);
     if (parada) {
-      v = conParadaGuardada(v, parada, hora(p.hechoEn));
+      v = conParadaGuardada(v, parada, p.cuerpo.parada, hora(p.hechoEn));
       continue;
     }
     const regla = ESTADO_TRAS_PASO.get(p.paso as PasoConductor);

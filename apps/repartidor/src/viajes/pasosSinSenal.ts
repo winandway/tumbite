@@ -105,7 +105,9 @@ async function cargar(): Promise<PasoGuardado[]> {
     console.warn('sin señal: la fila guardada no se pudo leer', x);
     if ((x as { estado?: unknown } | null)?.estado === 0) throw x;
   }
-  memoria ??= Array.isArray(fila) ? (fila as PasoGuardado[]) : [];
+  // Lo que quedó sin revisar al cerrarse la app no se da por hecho: el viaje sigue como estaba y el
+  // conductor lo vuelve a deslizar.
+  memoria ??= Array.isArray(fila) ? (fila as PasoGuardado[]).filter((q) => !q.sinRevisar) : [];
   return memoria;
 }
 
@@ -131,7 +133,9 @@ async function cambiar(f: (fila: PasoGuardado[]) => PasoGuardado[]): Promise<Pas
   await cargar();
   const nueva = f(memoria ?? []);
   memoria = nueva;
-  await copiar();
+  // Ya está en la fila y va a salir: si el teléfono tarda en copiarla o no puede, no se dice «no se
+  // guardó» de algo que sí se manda.
+  await copiar().catch((x: unknown) => console.warn('sin señal: la fila no se pudo copiar', x));
   return nueva;
 }
 
@@ -149,9 +153,16 @@ export const quitarPaso = (clave: string) =>
   cambiar((fila) => fila.filter((q) => q.clave !== clave));
 
 /** Le pone al paso guardado su lectura del GPS, si todavía está en la fila. */
-export const completarLectura = (clave: string, lectura: LecturaPaso, soloSiFalta = false) =>
+export const completarLectura = (clave: string, lectura: LecturaPaso) =>
+  cambiar((fila) => fila.map((q) => (q.clave === clave ? { ...q, lectura } : q)));
+
+/** La primera lectura del paso y si con ella la pantalla lo dio por bueno (`ok`). */
+export const revisarGuardado = (clave: string, lectura: LecturaPaso | null, ok: boolean) =>
   cambiar((fila) =>
-    fila.map((q) => (q.clave === clave && !(soloSiFalta && q.lectura) ? { ...q, lectura } : q)),
+    fila.map((q) => {
+      if (q.clave !== clave) return q;
+      return { ...q, lectura: q.lectura ?? lectura, sinRevisar: q.sinRevisar && !ok };
+    }),
   );
 
 /**
@@ -218,7 +229,7 @@ export const sincronizarFila = (api: ApiPasos): Promise<ResultadoFilaSinSenal> =
   enTurno(async () => {
     const todo = await leerFila();
     // Un paso que va en camino frena a los que siguen: nada se desordena ni sale dos veces a la vez.
-    const corte = todo.findIndex((p) => vaEnCamino(p.clave));
+    const corte = todo.findIndex((p) => vaEnCamino(p.clave) || p.sinRevisar);
     const fila = corte < 0 ? todo : todo.slice(0, corte);
     if (!fila.length) return { fila: todo, enviados: 0, devuelto: null };
     const antes = antesDeLosPasos;
@@ -374,8 +385,14 @@ export function useFilaSinSenal(api: ApiPasos, alEnviar: () => void) {
     });
     return () => sub.remove();
   }, [sincronizar]);
+  const vistas = useRef<ReadonlySet<string>>(new Set());
   const alGuardar = useCallback((nueva: PasoGuardado[]) => {
     setFila(nueva);
+    // Un paso nuevo limpia los avisos de antes; quitar uno que ya contestó, no (el conductor todavía no
+    // leyó lo que dijo el servidor).
+    const hayNuevo = nueva.some((q) => !vistas.current.has(q.clave));
+    vistas.current = new Set(nueva.map((q) => q.clave));
+    if (!hayNuevo) return;
     setDevuelto(null);
     setEnviado(false);
   }, []);

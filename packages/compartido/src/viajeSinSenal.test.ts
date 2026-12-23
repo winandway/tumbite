@@ -12,6 +12,8 @@ import {
   textoPasoGuardado,
   viajeConPasosGuardados,
   esPasoGuardable,
+  marcaDeParada,
+  paradaDelPaso,
 } from './viajeSinSenal';
 
 /**
@@ -161,6 +163,30 @@ describe('C-PASO-GUARDADO-ANTES: los pasos de una parada también se guardan', (
     expect(w.paradas.map((q) => [q.orden, q.estado])).toEqual([[1, 'visitada']]);
     // Lo que ya no corresponde se ignora: el mismo viaje.
     expect(viajeConPasosGuardados(viaje, [guardado('paradas/1/seguir')])).toBe(viaje);
+  });
+});
+
+describe('C-PASO-GUARDADO-ANTES: la parada se reconoce aunque cambie de número', () => {
+  const A = { lat: 1, lng: 1 };
+  const B = { lat: 2, lng: 2 };
+  const antes = [
+    { orden: 1, ...A },
+    { orden: 2, ...B },
+    { orden: 3, ...A },
+  ];
+  it('por su número y, si el servidor la numeró de nuevo, por su sitio y su punto', () => {
+    const marca = marcaDeParada(antes, 2);
+    expect(marca).toEqual({ ...B, despues: 1 });
+    expect(paradaDelPaso(antes, 2, marca)?.orden).toBe(2);
+    const despues = [
+      { orden: 4, ...B },
+      { orden: 5, ...A },
+    ];
+    expect(paradaDelPaso(despues, 2, marca)?.orden).toBe(4);
+    // La primera ya se saltó: repetir el salto no toma la última, que está en el mismo punto.
+    expect(paradaDelPaso(despues, 1, marcaDeParada(antes, 1))).toBeUndefined();
+    // Un paso guardado por una versión sin la marca: solo por número.
+    expect(paradaDelPaso(despues, 2, undefined)).toBeUndefined();
   });
 });
 
