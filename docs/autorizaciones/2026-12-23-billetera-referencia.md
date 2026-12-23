@@ -204,7 +204,7 @@ Los retiros que quedaron con la marca de revisión siguen pagados. Con el códig
 
 ## Respuesta del dueño
 
-Contesta:
-Qué gana:
-Qué puede romper:
-¿Puede esperar a la 1.0?:
+Contesta: revisor-calidad
+Qué gana: una referencia ya usada deja de marcar pagado otro retiro sin que el Gerente lo confirme, y lo confirmado queda señalado para el equipo y baja el fondo en bolívares como cualquier pago.
+Qué puede romper: un número corto legítimo que se repite queda en revisión hasta que el equipo lo mire, y como la referencia sigue siendo opcional, quien la deje en blanco no pasa por la comprobación.
+¿Puede esperar a la 1.0?: No, porque en producción ya pasó una vez que una sola transferencia marcó pagados dos retiros y un conductor puede quedarse sin su dinero.
