@@ -1,7 +1,10 @@
+import { diaDelTelefonoDeServidor } from '@tumbite/compartido';
+import { esIngreso } from '../grandes/resumenPeriodo';
+
 /**
  * C-PROMO-PASADA-A-SALDO (12 dic 2026, Gerencia) — todos los países. Los números del mes de la pestaña
  * Ganancias de Driver, en una pieza que se puede probar. Lo que salió de las ganancias hacia el saldo
- * para comisiones (carreras pagadas con promoción) NUNCA se suma como retirable: va en su propio renglón.
+ * para comisiones NUNCA se suma como retirable: va en su propio renglón.
  */
 export type MovimientoMes = {
   monto: number;
@@ -21,12 +24,15 @@ export type ResumenMes = {
   retirado: number;
 };
 
+export const perteneceAlMes = (m: { fecha: string }, mes: string) =>
+  diaDelTelefonoDeServidor(m.fecha).slice(0, 7) === mes;
+
 export function resumenDelMes(movs: MovimientoMes[], mes: string): ResumenMes {
-  const delMes = movs.filter((m) => m.fecha.slice(0, 7) === mes);
+  const delMes = movs.filter((m) => perteneceAlMes(m, mes));
   const suma = (f: (m: MovimientoMes) => boolean) =>
     delMes.filter(f).reduce((s, m) => s + m.monto, 0);
   // La devolución no es dinero nuevo: es el mismo que ya se contó al ganarlo.
-  const ganado = suma((m) => m.monto > 0 && m.origen !== 'saldo_a_ganancias');
+  const ganado = suma(esIngreso);
   // C-DEVOLVER-A-GANANCIAS: lo que el equipo devolvió a sus ganancias ya no está en el saldo.
   const devuelto = suma((m) => m.origen === 'saldo_a_ganancias');
   const pasadoASaldo = Math.max(0, -suma((m) => m.origen === 'regalo_a_saldo') - devuelto);
@@ -34,7 +40,7 @@ export function resumenDelMes(movs: MovimientoMes[], mes: string): ResumenMes {
     ganado,
     pasadoASaldo,
     ganadoRetirable: Math.max(0, ganado - pasadoASaldo),
-    propinas: suma((m) => m.concepto === 'propina'),
+    propinas: suma((m) => m.concepto === 'propina' || m.origen === 'propina_extra'),
     retirado: Math.max(0, -suma((m) => m.concepto === 'retiro')),
   };
 }

@@ -64,7 +64,10 @@ export function usePanelServicios(api: Api, cadaMs = 10_000) {
  * («Conectado a N servicios»), o el punto gris («Desconectado»), sin tarjeta negra. `titulo` y
  * `detalle` lo cambian cuando el registro no está terminado («Todavía no puedes conectarte»).
  */
+type AvisoRed = { titulo: string; detalle: string };
+
 function TarjetaEstado({
+  avisoRed,
   panel,
   idioma,
   pausado,
@@ -73,6 +76,7 @@ function TarjetaEstado({
   detalle,
   corto = false,
 }: {
+  avisoRed?: AvisoRed;
   panel: Panel;
   idioma: Idioma;
   pausado: boolean;
@@ -84,20 +88,25 @@ function TarjetaEstado({
 }) {
   const t = textosServicios(idioma);
   const conectado = panel.conectadoGeneral && panel.conectados > 0;
+  const aviso = conectado && !pausado ? avisoRed : undefined;
   return (
     <View testID="estado-servicios" accessibilityRole="summary">
       <EstadoConexionDriver
-        conectado={conectado}
-        buscando={conectado && !pausado}
-        titulo={conectado ? t.conectadoA(panel.conectados) : (titulo ?? t.desconectadoTitulo)}
+        conectado={conectado && !aviso}
+        buscando={conectado && !pausado && !aviso}
+        titulo={
+          aviso?.titulo ??
+          (conectado ? t.conectadoA(panel.conectados) : (titulo ?? t.desconectadoTitulo))
+        }
         detalle={
-          conectado
+          aviso?.detalle ??
+          (conectado
             ? pausado
               ? textoPausado
               : corto
                 ? undefined
                 : t.esperando
-            : (detalle ?? t.desconectadoTexto)
+            : (detalle ?? t.desconectadoTexto))
         }
       />
     </View>
@@ -114,6 +123,7 @@ export type RutaFlexPanel = {
 };
 
 export function PanelServiciosInicio({
+  avisoRed,
   panel,
   idioma,
   resumen,
@@ -146,6 +156,7 @@ export function PanelServiciosInicio({
   compacto?: boolean;
   alAbrir?: () => void;
   /** C-REDISENO-DRIVER: el título y el detalle del estado desconectado (registro sin terminar). */
+  avisoRed?: AvisoRed;
   tituloEstado?: string;
   detalleEstado?: string;
   panel: Panel;
@@ -197,6 +208,7 @@ export function PanelServiciosInicio({
           <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 12 }}>
             <View style={{ flex: 1 }}>
               <TarjetaEstado
+                avisoRed={avisoRed}
                 panel={panel}
                 idioma={idioma}
                 pausado={pausado}
@@ -253,6 +265,7 @@ export function PanelServiciosInicio({
           </>
         ) : (
           <TarjetaEstado
+            avisoRed={avisoRed}
             panel={panel}
             idioma={idioma}
             pausado={pausado}
@@ -291,7 +304,7 @@ export function PanelServiciosInicio({
               >
                 {t.serviciosAlMomento}
               </Text>
-              {conectado ? (
+              {conectado && !avisoRed ? (
                 <Text
                   testID="servicios-pista"
                   style={{ fontSize: 13, lineHeight: 18, color: COLOR.textoSuave }}

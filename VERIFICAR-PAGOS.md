@@ -2,6 +2,33 @@
 
 > **Estado vigente:** el registro único es `docs/RECONCILIACION-FASE-2.md` (fallos F5–F20, puntos 1–67, compuerta del MVP y estado por país y método). Si este documento dice otra cosa, manda el registro.
 
+## Driver · saldo después de retirar o pasar a saldo · 23 dic 2026
+
+🔴 El retiro y el traspaso se probaron con respuestas simuladas en Driver web local. Falta comprobar la app instalada y la liquidación real de cada mercado antes de anunciar disponibilidad.
+
+- Con una consulta de ganancias demorada, el retiro de prueba en EE. UU. dejó el importe retirable en 0,00 USD y el traspaso de prueba en Venezuela lo bajó de 12,00 a 7,00 USD al pasar 5,00 USD al saldo para viajes. Un envío por operación. La corrección solo vuelve a consultar los datos.
+- Repetir ambos recorridos de lectura anterior en `e2e/recorrido/billeteraEmulador.spec.ts`. Seguir el circuito real ya descrito por mercado, incluida la confirmación del Gerente para las recargas. Ver [el candado de Driver](docs/candados/C-BILLETERA-DRIVER-VIAJES.md).
+
+## Driver · recuperación de señal y lector de Pago Móvil · 23 dic 2026
+
+🔴 Sin prueba de liquidación real ni confirmación en la app instalada. No anunciar recargas ni retiros. No se movió dinero. La causa de los errores del lector de la versión instalada sigue sin confirmar.
+
+- Con datos simulados y pantalla de Driver web local, se perdió la señal y se recuperaron los avisos, saldo y opciones de retiro sin tocar Reintentar. El formulario conservó 5,00 USD sin enviar el traspaso. Solo se reintentan consultas. Un envío incierto debe seguir requiriendo consulta de estado.
+- Al cambiar a Saldo para viajes se detectó una lectura adicional sin recuperación. El ajuste usa la lectura recuperable de actividad. Probar por separado el reintento manual y la recuperación automática tras cambiar de bolsillo. No reenvía operaciones.
+- Se conservó la referencia escrita durante una lectura fallida. Dos lecturas locales reconocieron el importe con una sola descarga del diccionario. Falta medir la transferencia del motor en Android y iPhone con caché fría y caliente y verificar los códigos en una compilación instalada.
+- Repetir el circuito de Venezuela con comprobante y validación del Gerente y el de Estados Unidos con Stripe antes de anunciar disponibilidad. Ver docs/candados/C-BILLETERA-DRIVER-VIAJES.md.
+
+## Driver · informes y retiros sin señal · 23 dic 2026 · C-DRIVER-EMULADOR
+
+🔴 Sin liquidación real verificada en esta corrección. No anunciar retiros ni recargas. Solo cambia la presentación y la consulta en Driver. No cambia el cobro, la comisión, el saldo, el libro ni el servidor.
+
+- Pruebas locales con proveedores simulados. Un día mixto suma 8,00 USD por la app, 3,50 en mano, 4,50 de entrega y 1,00 de propina. El total y las partidas dan 17,00 USD. La comisión del saldo prepago no se resta otra vez.
+- En la prueba local, cortar la respuesta después del envío de un retiro de 1 USD permite consultar el pendiente con un solo envío. La consulta inicial sin red solo ofrece reintentar.
+- Con datos simulados, un cargo de cancelación anulado por 1,50 USD no aumenta el ingreso de 14,00 USD. Requiere que el servidor entregue el origen `anulacion_cancelacion`. Falta verificarlo con ambos cambios juntos. Probados también el aviso del mes parcial y el máximo de efectivo inferior al mínimo sin crear códigos reales.
+- Con la lectura inicial de Pago Móvil detenida, tocar Retirar y soltar la respuesta abre el formulario si procede o muestra el pendiente. En ambos casos hubo una sola lectura y cero envíos.
+- Una lectura demorada también cerraba el traspaso. Probado en local que siguen visibles el importe y el formulario de efectivo, sin envíos. Comprar saldo permite cerrar y volver a abrir durante la consulta.
+- Falta repetir estos casos en la compilación instalada por Gerencia y comprobar el circuito indicado abajo antes de anunciar disponibilidad.
+
 ## Driver por mercado · 23 dic 2026 · C-BILLETERA-DRIVER-VIAJES
 
 🔴 Sin prueba real completa en esta corrección. No anunciar recargas, retiros ni depósitos bancarios. Los recorridos locales usan datos y proveedores simulados. Sin cambios en cobros, tasas o habilitación de retiros.

@@ -1,3 +1,5 @@
+import { type Consulta, recuperarLectura, unaLectura } from './billetera/recuperarLectura';
+import { useSinRed } from './estadoRed';
 import { AjusteIaChat } from './soporte/AjusteIaChat';
 import { AjusteNavegacion } from './AjusteNavegacion';
 import { AjusteVoz } from './voz/AjusteVoz';
@@ -204,10 +206,14 @@ import { AsiTeVen } from './grandes/AsiTeVen';
 import { CobrarEfectivo } from './grandes/CobrarEfectivo';
 import { RetiroPagoMovil } from './retiroPagoMovil/RetiroPagoMovil';
 import { AgentesCerca } from './grandes/AgentesCerca';
-import { Ganancias } from './grandes/Ganancias';
+import { Ganancias, type DatosGanancias } from './grandes/Ganancias';
 import {
   type CobroEnMano,
   cobrosDelPeriodo,
+  desgloseCobrado,
+  periodoIncompleto,
+  avisoParcial,
+  textoBruto,
   resumenConEnMano,
   textoTrabajos,
 } from './grandes/resumenPeriodo';
@@ -1235,6 +1241,9 @@ export function Inicio() {
   // Desde cuándo está conectado en esta sesión (el servidor no lo guarda).
   const [conectadoDesde, setConectadoDesde] = useState<number | null>(null);
   // El error de la recarga automática va aparte: si no, cada recarga borraba el aviso de un botón.
+  const sinRedUbicacion = useSinRed();
+  const [sinRedOfertas, indicarSinRed] = useState(false);
+  const consultaFondos = useRef<Consulta<Billetera>>(null);
   const [errorCarga, setErrorCarga] = useState('');
   const [aviso, setAviso] = useState('');
   // C-BATERIA-AL-CONECTAR: la hoja que pide dejar Driver sin ahorro de batería (Android).
@@ -1352,8 +1361,19 @@ export function Inicio() {
   const apiUltima = useRef(api);
   const [preguntaCorta] = useState(() =>
     crearPreguntaCorta({
-      preguntar: () =>
-        apiUltima.current.pedir<RespuestaPreguntaCorta>('GET', '/datos/pregunta-corta?app=driver'),
+      preguntar: async () => {
+        try {
+          const r = await apiUltima.current.pedir<RespuestaPreguntaCorta>(
+            'GET',
+            '/datos/pregunta-corta?app=driver',
+          );
+          indicarSinRed(false);
+          return r;
+        } catch (x) {
+          if (x instanceof ErrorApi) indicarSinRed(x.sinConexion);
+          throw x;
+        }
+      },
       cargar: (alcance) => cargarUltima.current?.(alcance) ?? false,
       // C-DRIVER-POCOS-MEGAS: con la pregunta apagada, servicios, billetera y Flex una vez por minuto
       // (no en cada vuelta de 5 s); estado, ofertas y viaje siguen en cada vuelta.
@@ -1428,6 +1448,7 @@ export function Inicio() {
           alOfertasViaje: setOfertasViaje,
         }).then((r) => {
           const { estado: s, viaje: v } = r;
+          indicarSinRed(false);
           libreAntes.current = r.libre;
           // C-CIERRE-VIAJE-QUEDA: un viaje NUEVO en curso, o un pedido de comida aceptado, suelta el
           // cierre del anterior.
@@ -1435,13 +1456,20 @@ export function Inicio() {
           return r;
         });
         if (todo) {
-          setBilletera(await api.pedir<Billetera>('GET', '/datos/billetera'));
+          setBilletera(
+            await unaLectura(
+              consultaFondos,
+              () => api.pedir<Billetera>('GET', '/datos/billetera'),
+              api,
+            ),
+          );
           marcarFalloFondos(false);
         }
         setErrorCarga('');
         // Una carga hecha por una acción, un aviso o al volver al frente cuenta como la última.
         preguntaCorta.cargado(alcance);
       } catch (x) {
+        if (x instanceof ErrorApi) indicarSinRed(x.sinConexion);
         setErrorCarga(x instanceof ErrorApi ? x.message : String(x));
         return false;
       }
@@ -2312,7 +2340,32 @@ export function Inicio() {
   // C-GANANCIAS-EN-MANO: pedidos y viajes cobrados en mano del mes (y de la semana en curso). No pasan
   // por la billetera, así que «Hoy» y el total de Ganancias los suman desde aquí. Se pide siempre:
   // un viaje en efectivo existe también donde el saldo prepago no rige (una lectura, ninguna escritura).
-  const [cobrosEnMano, setCobrosEnMano] = useState<CobroEnMano[]>([]);
+  const [ganancias, setGanancias] = useState<DatosGanancias | null>(null);
+  const [falloGanancias, marcarFalloGanancias] = useState(false);
+  const sinLectura = Boolean(errorCarga);
+  const cobrosEnMano = useMemo<CobroEnMano[]>(() => {
+    if (!ganancias) return [];
+    const g = ganancias;
+    return [
+      ...g.pedidos
+        .filter((p) => p.cobradoEnMano)
+        .map((p) => ({
+          id: `p:${p.pedidoId}`,
+          tipo: 'entrega' as const,
+          fecha: p.entregadoEn,
+          monto: p.total,
+          moneda: p.moneda ?? 'USD',
+        })),
+      ...(g.viajesEnMano ?? []).map((v) => ({
+        id: `v:${v.viajeId}`,
+        tipo: 'carrera' as const,
+        fecha: v.terminadoEn,
+        monto: v.monto,
+        moneda: v.moneda,
+        montoLocal: v.montoLocal,
+      })),
+    ];
+  }, [ganancias]);
   const movimientosVistos = billetera?.movimientos?.length ?? 0;
   const entregaActiva = estado?.activo?.id ?? null;
   const viajeActivoId = viajeActivo?.id ?? null;
@@ -2320,73 +2373,70 @@ export function Inicio() {
     let vivo = true;
     // C-BASE-CARGA: la misma fecha que pide el arranque (así sale de lo que ya trajo).
     const desde = desdeGananciasInicio();
-    api
-      .pedir<{
-        pedidos: {
-          pedidoId: string;
-          entregadoEn: string;
-          total: number;
-          moneda: string;
-          cobradoEnMano?: boolean;
-        }[];
-        viajesEnMano?: {
-          viajeId: string;
-          terminadoEn: string;
-          monto: number;
-          moneda: string;
-          montoLocal: number | null;
-        }[];
-      }>('GET', `/datos/repartidor/ganancias?desde=${desde}`)
-      .then((g) => {
-        if (!vivo) return;
-        setCobrosEnMano([
-          ...g.pedidos
-            .filter((p) => p.cobradoEnMano)
-            .map((p) => ({
-              id: `p:${p.pedidoId}`,
-              tipo: 'entrega' as const,
-              fecha: p.entregadoEn,
-              monto: p.total,
-              moneda: p.moneda,
-            })),
-          ...(g.viajesEnMano ?? []).map((v) => ({
-            id: `v:${v.viajeId}`,
-            tipo: 'carrera' as const,
-            fecha: v.terminadoEn,
-            monto: v.monto,
-            moneda: v.moneda,
-            montoLocal: v.montoLocal,
-          })),
-        ]);
-      })
-      .catch((x: unknown) => console.warn('cobros en mano', x));
+    // Si falla solo esta lectura, el sondeo general puede seguir verde. Reintentar
+    // únicamente ganancias, con espera creciente y sin consultas simultáneas.
+    let espera = 5000;
+    let proximo: ReturnType<typeof setTimeout> | undefined;
+    const leer = () => {
+      if (!vivo) return;
+      void api
+        .pedir<DatosGanancias>('GET', `/datos/repartidor/ganancias?desde=${desde}`)
+        .then((g) => {
+          if (!vivo) return;
+          setGanancias(g);
+          marcarFalloGanancias(false);
+        })
+        .catch((x: unknown) => {
+          if (!vivo) return;
+          marcarFalloGanancias(true);
+          console.warn('cobros en mano', x);
+          if (!sinLectura) {
+            proximo = setTimeout(leer, espera);
+            espera = Math.min(espera * 2, 60000);
+          }
+        });
+    };
+    leer();
     return () => {
       vivo = false;
+      clearTimeout(proximo);
     };
-  }, [api, movimientosVistos, entregaActiva, viajeActivoId]);
+  }, [api, movimientosVistos, entregaActiva, viajeActivoId, intentoFondos, sinLectura]);
+  const consultaPrepago = useRef<Consulta<typeof prepago>>(null);
+  const [revisionPrepago, pedirPrepago] = useState(0);
   const cargarPrepago = useCallback(async () => {
+    // Dentro de Billetera los cambios de bolsillo y las actualizaciones tras una operación
+    // usan la misma lectura recuperable que la apertura. No dejar un GET suelto en paralelo.
+    if (vista === 'billetera') {
+      // Si la lectura empezó antes de una operación, esperar su cierre y pedir datos nuevos.
+      const anterior = consultaPrepago.current?.promesa;
+      if (anterior) await Promise.allSettled([anterior]);
+      pedirPrepago((n) => n + 1);
+      return;
+    }
     try {
       setPrepago(await api.pedir('GET', '/datos/repartidor/saldo-prepago?actividad=1'));
       marcarFalloPrepago(false);
     } catch {
       marcarFalloPrepago(true);
     }
-  }, [api]);
+  }, [api, vista]);
   // C-SALDO-EN-INICIO: el saldo a la vista en el inicio (solo LEE: mirar el inicio no escribe en la
   // base). Se vuelve a leer al volver al inicio y cuando termina o empieza un trabajo.
+  // Tras abrir la billetera, revalidar la ciudad al volver incluso si sigue en el mismo país.
+  // El primer inicio conserva la precarga ligera. No heredar el permiso de la ciudad anterior.
+  const verificarAlVolver = useRef(false);
   useEffect(() => {
     if (vista !== 'inicio') return;
     let vivo = true;
     void (async () => {
       try {
-        const s = await api.pedir<typeof prepago>('GET', '/datos/repartidor/saldo-prepago');
+        const s = !verificarAlVolver.current
+          ? await api.pedir<typeof prepago>('GET', '/datos/repartidor/saldo-prepago')
+          : await api.pedir<typeof prepago>('GET', '/datos/repartidor/saldo-prepago?actividad=1');
         if (vivo) {
-          // Inicio no pide actividad. No borrar el mercado ya validado al volver del banco.
-          setPrepago((anterior) =>
-            s && anterior && s.pais === anterior.pais && s.ciudadElegida === undefined
-              ? { ...s, paisCobro: anterior.paisCobro, ciudadElegida: anterior.ciudadElegida }
-              : s,
-          );
+          verificarAlVolver.current = false;
+          setPrepago(s);
           marcarFalloPrepago(false);
         }
       } catch {
@@ -2396,43 +2446,37 @@ export function Inicio() {
     return () => {
       vivo = false;
     };
-  }, [api, vista, entregaActiva]);
+  }, [api, vista, entregaActiva, hojaLugar]);
   useEffect(() => {
     if (vista !== 'billetera') return;
-
-    let vivo = true;
-    // C-PREGUNTA-CORTA: la billetera se lee al abrir su pantalla (en el sondeo va cada cinco minutos
-    // o cuando hay algo nuevo).
-    api
-      .pedir<Billetera>('GET', '/datos/billetera')
-      .then((b) => {
-        if (vivo) {
-          setBilletera(b);
-          marcarFalloFondos(false);
-        }
-      })
-      .catch((x: unknown) => {
-        if (vivo) marcarFalloFondos(true);
-        console.warn('billetera: no se pudo leer', x);
-      });
-    void (async () => {
-      try {
-        const s = await api.pedir<typeof prepago>(
-          'GET',
-          '/datos/repartidor/saldo-prepago?actividad=1',
-        );
-        if (vivo) {
-          setPrepago(s);
-          marcarFalloPrepago(s?.pais === 'US' && s.ciudadElegida === undefined);
-        }
-      } catch {
-        if (vivo) marcarFalloPrepago(true);
-      }
-    })();
-    return () => {
-      vivo = false;
-    };
-  }, [vista, api, intentoFondos]);
+    verificarAlVolver.current = true;
+    return recuperarLectura(
+      () => unaLectura(consultaFondos, () => api.pedir<Billetera>('GET', '/datos/billetera'), api),
+      (b) => {
+        setBilletera(b);
+        marcarFalloFondos(false);
+      },
+      () => marcarFalloFondos(true),
+    );
+  }, [vista, api, intentoFondos, estado?.zonaId, hojaLugar]);
+  useEffect(() => {
+    if (vista !== 'billetera') return;
+    return recuperarLectura(
+      () =>
+        unaLectura(
+          consultaPrepago,
+          () => api.pedir<typeof prepago>('GET', '/datos/repartidor/saldo-prepago?actividad=1'),
+          api,
+          estado?.zonaId,
+          hojaLugar,
+        ),
+      (s) => {
+        setPrepago(s);
+        marcarFalloPrepago(s?.pais === 'US' && s.ciudadElegida === undefined);
+      },
+      () => marcarFalloPrepago(true),
+    );
+  }, [vista, api, intentoFondos, estado?.zonaId, hojaLugar, revisionPrepago]);
   async function cobre(pedidoId: string) {
     const monto = textoAMonto(montoCobro, activo?.moneda);
     if (!Number.isFinite(monto) || monto < 0) return setError(tg.prepago.codigo);
@@ -2536,6 +2580,14 @@ export function Inicio() {
     }
   }
 
+  // Un GET en curso puede traer el saldo de antes del retiro o traspaso.
+  // Esperar incluso si falla. La nueva carga solo consulta, nunca repite el envío.
+  async function cargarTrasMovimiento() {
+    const anterior = consultaFondos.current?.promesa;
+    if (anterior) await Promise.allSettled([anterior]);
+    await cargar();
+  }
+
   async function retirar() {
     if (!billetera) return;
     try {
@@ -2547,8 +2599,9 @@ export function Inicio() {
         },
       );
       // Fase 0: si Stripe todavía no confirmó, se dice «en proceso», no «retirado».
-      setAviso(r.retiro?.estado === 'en_proceso' ? t.retiroEnProceso : t.retirado);
-      await cargar();
+      const mensaje = r.retiro?.estado === 'en_proceso' ? t.retiroEnProceso : t.retirado;
+      await cargarTrasMovimiento();
+      return mensaje;
     } catch (x) {
       setError(x instanceof ErrorApi ? x.message : String(x));
     }
@@ -2771,6 +2824,16 @@ export function Inicio() {
   );
   // C-GANANCIAS-CARRERAS y C-GANANCIAS-EN-MANO: billetera y cobrado en mano, cada moneda aparte.
   const hoyConEnMano = resumenConEnMano(deHoy, cobrosDelPeriodo(cobrosEnMano, 'hoy', new Date()));
+  const hoyDisponible = Boolean(
+    billetera && ganancias && !falloGanancias && !falloFondos && !sinLectura,
+  );
+  const parcialHoy =
+    hoyDisponible &&
+    periodoIncompleto(
+      billetera?.movimientos ?? [],
+      (m) => diaDelTelefonoDeServidor(m.fecha) === hoyLocal,
+    );
+  const brutoHoy = hoyDisponible && prepago?.pais === 'VE' && hoyConEnMano.enMano.length > 0;
   const entregasHoy = hoyConEnMano.entregas + hoyConEnMano.carreras;
   const palabraHoy = palabraDeHoy(hoyConEnMano.entregas, hoyConEnMano.carreras);
   const segundosConectado =
@@ -3132,7 +3195,7 @@ export function Inicio() {
       actualizarOficina((x) => x + 1);
       actualizarRetiro((x) => x + 1);
       void cargarPrepago();
-      void cargar();
+      void cargarTrasMovimiento();
     };
 
     const g = miGerente?.gerente;
@@ -3147,17 +3210,19 @@ export function Inicio() {
       (m) => m.concepto !== 'retiro' && m.monto > 0,
     );
     const fechaDe = (m: { fecha: string }) => new Date(`${m.fecha.replace(' ', 'T')}Z`);
-    const enPeriodo = movs.filter((m) =>
+    const enFecha = (m: { fecha: string }) =>
       periodo === 'hoy'
         ? diaDelTelefono(fechaDe(m)) === hoyLocal
         : periodo === 'semana'
           ? fechaDe(m) >= inicioSemana
-          : fechaDe(m) >= inicioMes,
-    );
+          : fechaDe(m) >= inicioMes;
+    const parcial = periodoIncompleto(billetera.movimientos ?? [], enFecha);
+    const enPeriodo = movs.filter(enFecha);
+    const enManoPeriodo = cobrosDelPeriodo(cobrosEnMano, periodo, ahora);
     // C-GANANCIAS-COHERENTES: un regalo de Divoox suma al total, no es una entrega.
     const { partes, enMano, bolivares, entregas, carreras, regalos, cupones } = resumenConEnMano(
       enPeriodo,
-      cobrosDelPeriodo(cobrosEnMano, periodo, ahora),
+      enManoPeriodo,
     );
     return lienzo(
       'ganancias',
@@ -3182,7 +3247,25 @@ export function Inicio() {
             <Boton texto={en ? 'Retry' : 'Reintentar'} alTocar={() => releerFondos((n) => n + 1)} />
           </View>
         ) : null}
-        {ciudadPendiente && !informe ? (
+        {informe && (!ganancias || falloGanancias) ? (
+          <View>
+            <Text>
+              {falloGanancias
+                ? en
+                  ? 'Could not load your earnings.'
+                  : 'No pudimos cargar tus ganancias.'
+                : en
+                  ? 'Loading earnings…'
+                  : 'Cargando ganancias…'}
+            </Text>
+            {falloGanancias ? (
+              <Boton
+                texto={en ? 'Retry' : 'Reintentar'}
+                alTocar={() => releerFondos((n) => n + 1)}
+              />
+            ) : null}
+          </View>
+        ) : ciudadPendiente && !informe ? (
           <View testID="billetera-sin-ciudad">
             <Text>
               {en
@@ -3255,6 +3338,18 @@ export function Inicio() {
                 {/* C-GANANCIAS-EN-MANO: billetera (dólares) y cobrado en mano, cada moneda aparte. */}
                 {partes.map((x) => formatearMonto(x.monto, x.moneda, idioma)).join(' + ')}
               </Text>
+              {parcial ? (
+                <Text
+                  testID="ganancias-parcial"
+                  accessibilityRole="alert"
+                  style={{ color: '#664300' }}
+                >
+                  {avisoParcial(idioma)}
+                </Text>
+              ) : null}
+              {ve && enMano.length ? (
+                <Text style={{ color: '#555' }}>{textoBruto(idioma)}</Text>
+              ) : null}
               {enMano.length ? (
                 <Text style={{ color: '#666B73' }} testID="ganancias-incluye-en-mano">
                   {td.incluyeEnMano.replace(
@@ -3304,11 +3399,23 @@ export function Inicio() {
                 alPasado={() => {
                   actualizarRetiro((x) => x + 1);
                   void cargarPrepago();
-                  void cargar();
+                  void cargarTrasMovimiento();
                 }}
               />
             ) : null}
-            <Ganancias api={api} idioma={idioma} periodo={periodo} />
+            {ganancias ? (
+              <Ganancias
+                datos={{
+                  pedidos: ganancias.pedidos.filter((p) => enFecha({ fecha: p.entregadoEn })),
+                  viajesEnMano: ganancias.viajesEnMano?.filter((v) =>
+                    enFecha({ fecha: v.terminadoEn }),
+                  ),
+                }}
+                idioma={idioma}
+                trabajos={{ entregas, carreras }}
+                filas={desgloseCobrado(enPeriodo, enManoPeriodo)}
+              />
+            ) : null}
             <ResumenAnual
               api={api}
               idioma={idioma}
@@ -3354,6 +3461,15 @@ export function Inicio() {
                 ))}
               </View>
             ) : null}
+            {brutoHoy && ve && !oculto ? (
+              <Text style={{ color: '#555' }}>
+                {parcialHoy ? (en ? 'Partial today' : 'Hoy parcial') : td.hoy} ·{' '}
+                {hoyConEnMano.partes
+                  .map((x) => formatearMonto(x.monto, x.moneda, idioma))
+                  .join(' + ')}{' '}
+                · {textoBruto(idioma)}
+              </Text>
+            ) : null}
             {viajes && tieneViajes && prepago ? (
               <>
                 <View style={{ gap: 12 }} testID="saldo-prepago">
@@ -3382,7 +3498,7 @@ export function Inicio() {
                       setComprando(!comprando);
                     }}
                     tono={comprando ? 'gris' : 'rojo'}
-                    icono="add"
+                    icono={comprando ? 'close' : 'add'}
                     texto={
                       comprando
                         ? en
@@ -3658,6 +3774,7 @@ export function Inicio() {
                         ve
                           ? (retiro) => (
                               <PasarASaldo
+                                key="pasar-saldo"
                                 retiro={retiro}
                                 mostrarImportes={oculto ? () => ocultar(false) : undefined}
                                 api={api}
@@ -3674,7 +3791,7 @@ export function Inicio() {
                       cuenta={usuario?.id}
                       alCambiar={() => {
                         actualizarOficina((x) => x + 1);
-                        void cargar();
+                        void cargarTrasMovimiento();
                         void cargarPrepago();
                       }}
                       enRojo={billetera.saldo < 0}
@@ -3700,7 +3817,7 @@ export function Inicio() {
                           actualizarOficina((x) => x + 1);
                           actualizarRetiro((x) => x + 1);
                           void cargarPrepago();
-                          void cargar();
+                          void cargarTrasMovimiento();
                         }}
                       />
                     ) : null
@@ -3734,7 +3851,7 @@ export function Inicio() {
                       cuenta={usuario?.id}
                       alCambiar={() => {
                         void cargarPrepago();
-                        void cargar();
+                        void cargarTrasMovimiento();
                         actualizarRetiro((x) => x + 1);
                       }}
                       abrir={abrirOficina}
@@ -5435,6 +5552,12 @@ export function Inicio() {
   ) : null;
   const mensajesInicio = (
     <>
+      {parcialHoy ? (
+        <Text accessibilityRole="alert" style={{ color: '#664300' }}>
+          {avisoParcial(idioma)}
+        </Text>
+      ) : null}
+      {brutoHoy ? <Text style={{ color: '#555' }}>{textoBruto(idioma)}</Text> : null}
       {estado?.activo ? lineaError : null}
       {estado?.activo ? puertas() : lineaError}
       {/* C-ASISTENTE-DRIVER: «Tus papeles», con los días que le quedan. Con la cara pendiente va
@@ -5494,7 +5617,7 @@ export function Inicio() {
           enInicio
           alPasado={() => {
             void cargarPrepago();
-            void cargar();
+            void cargarTrasMovimiento();
           }}
         />
       ) : null}
@@ -5529,15 +5652,25 @@ export function Inicio() {
   // Cada espera nueva vuelve a seguir al conductor (aunque antes hubiera movido el mapa con el dedo).
   if (espera.era !== esperandoCarreras && !sigueInicio) setSigueInicio(true);
   const hojaRecogida = esperandoCarreras && !espera.abierta;
+  // La pérdida de señal cambia el aviso, nunca el estado del servicio ni su deslizador.
+  const avisoRed =
+    (sinRedUbicacion || sinRedOfertas) && !activo && !estado?.ocupadoEn && !estado?.pausado
+      ? idioma === 'en'
+        ? { titulo: 'No connection', detalle: 'You’re not receiving offers.' }
+        : { titulo: 'Sin conexión', detalle: 'No estás recibiendo ofertas.' }
+      : undefined;
   const panelInicio = servicios.panel ? (
     <PanelServiciosInicio
       panel={servicios.panel}
+      avisoRed={avisoRed}
       idioma={idioma}
       compacto={hojaRecogida}
       alAbrir={() => setEspera({ era: true, abierta: true })}
       resumen={
         <ResumenDia
           idioma={idioma}
+          disponible={hoyDisponible}
+          bruto={brutoHoy}
           partes={hoyConEnMano.partes}
           entregas={entregasHoy}
           palabra={palabraHoy}
@@ -5586,6 +5719,8 @@ export function Inicio() {
       {motivoInicio}
       <ResumenDia
         idioma={idioma}
+        disponible={hoyDisponible}
+        bruto={brutoHoy}
         partes={hoyConEnMano.partes}
         entregas={entregasHoy}
         palabra={palabraHoy}
@@ -5709,8 +5844,22 @@ export function Inicio() {
           }
           centro={
             <PildoraGanancias
-              monto={formatearMonto(ganadoHoy.monto, ganadoHoy.moneda, idioma)}
-              hoy={idioma === 'en' ? 'today' : 'hoy'}
+              monto={
+                hoyDisponible ? formatearMonto(ganadoHoy.monto, ganadoHoy.moneda, idioma) : '—'
+              }
+              hoy={
+                parcialHoy
+                  ? idioma === 'en'
+                    ? 'partial today'
+                    : 'hoy parcial'
+                  : brutoHoy
+                    ? idioma === 'en'
+                      ? 'gross today'
+                      : 'bruto hoy'
+                    : idioma === 'en'
+                      ? 'today'
+                      : 'hoy'
+              }
               alTocar={() => {
                 irAPestana('ganancias');
                 setPestanaGan('ganancias');
@@ -5784,12 +5933,12 @@ export function Inicio() {
         >
           {servicios.panel ? null : (
             <EstadoConexionDriver
-              conectado={Boolean(estado?.conectado)}
+              conectado={Boolean(estado?.conectado) && !avisoRed}
               buscando={Boolean(
                 estado?.conectado && !estado.ocupadoEn && !estado.pausado && !activo,
               )}
-              titulo={tituloEstado}
-              detalle={detalleEstado}
+              titulo={estado?.conectado && avisoRed ? avisoRed.titulo : tituloEstado}
+              detalle={estado?.conectado && avisoRed ? avisoRed.detalle : detalleEstado}
             />
           )}
           {panelInicio}

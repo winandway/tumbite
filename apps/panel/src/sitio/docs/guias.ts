@@ -4610,11 +4610,11 @@ const es: SeccionDocs[] = [
         resumen:
           'En Ganancias ves por día, semana o mes cuánto fue pago base, cuánto bonos y cuánto propinas, y cada pedido con su desglose. La propina que llega después de entregar también se suma ahí.',
         explicacion: [
-          'Arriba, el total del periodo separado en pago base, bonos y propinas, y el número de entregas. El pago base nunca cambia por la propina: la propina se suma encima.',
+          'El informe distingue carreras pagadas por la app, carreras cobradas en mano, entregas y propinas. En Venezuela, el importe bruto incluye el efectivo recibido. Las comisiones se descuentan aparte del saldo para viajes.',
           'Debajo, cada pedido con el restaurante, la hora y su total. Toca «Ver desglose» para ver base, bono y propina de ese pedido.',
           '«Exportar en planilla (CSV)» manda las entregas del periodo (fecha, pedido, restaurante, base, bonos, propinas y total) a donde elijas: tu correo, tus notas o tus archivos. Sirve para llevar tus cuentas o dárselas a tu contador.',
           'Si el cliente da propina después de entregar, te llega un aviso y aparece como «propina después de entregar» en ese pedido y en el total de propinas.',
-          'Más abajo sigue tu billetera: saldo disponible, retiros y movimientos.',
+          'Si no se pueden consultar los datos, Inicio muestra un guion. Vuelve a Billetera para consultar tu saldo, retiros y movimientos.',
           'Cada pedido se muestra en la moneda de su ciudad, en las ciudades donde Divoox opere. Si haces pedidos en ciudades con monedas distintas, ves un total por cada moneda: nunca se suman entre sí.',
         ],
         capturas: [
@@ -4635,7 +4635,7 @@ const es: SeccionDocs[] = [
           '¿Qué pasa si el cliente da propina después?',
         ],
         pasos: [
-          'Toca Ganancias en la barra de abajo y elige Hoy, Semana o Mes.',
+          'Abre Billetera, toca Reportes de ganancias y elige Hoy, Semana o Mes. También puedes tocar el importe de hoy en Inicio.',
           'Toca un pedido y «Ver desglose».',
           'Retira desde tu billetera cuando quieras.',
         ],
@@ -11624,11 +11624,11 @@ const en: SeccionDocs[] = [
         resumen:
           'Under Earnings you see, by day, week, or month, how much was base pay, how much bonuses, and how much tips, and every order with its breakdown. A tip that arrives after delivery is added there too.',
         explicacion: [
-          'At the top, the period total split into base pay, bonuses, and tips, plus the number of deliveries. Base pay never changes because of the tip: the tip is added on top.',
+          'The report separates rides paid through the app, rides paid directly to you, deliveries and tips. The amount collected includes cash. Check Wallet for the amount available to withdraw to your linked bank.',
           'Below, every order with the restaurant, the time, and its total. Tap “See breakdown” for that order’s base, bonus, and tip.',
           '“Export as a spreadsheet (CSV)” sends the period’s deliveries (date, order, restaurant, base pay, bonuses, tips, and total) wherever you choose: your email, your notes, or your files. Use it to keep your books or give them to your accountant.',
           'If the customer tips after delivery, you get a notification and it shows as “tip after delivery” on that order and in the tips total.',
-          'Further down is your wallet: available balance, payouts, and activity.',
+          'If the totals are unavailable, Home shows a dash. Return to Wallet to check your available balance, withdrawals and activity.',
           'Each order is shown in the local currency of its city, in the cities where Divoox operates. If you deliver in cities with different currencies, you see one total per currency: they are never added together.',
         ],
         capturas: [
@@ -11649,7 +11649,7 @@ const en: SeccionDocs[] = [
           'What happens if the customer tips later?',
         ],
         pasos: [
-          'Tap Earnings in the bottom bar and pick Today, Week, or Month.',
+          'Open Wallet, tap Earnings reports and choose Today, Week or Month. You can also tap the amount at the top of Home.',
           'Tap an order and “See breakdown”.',
           'Withdraw from your wallet whenever you want.',
         ],

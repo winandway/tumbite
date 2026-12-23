@@ -6,7 +6,7 @@ import { Dialogo } from './SuperRezagados';
 /**
  * C-PROMO-PASADA-A-SALDO (12 dic 2026, Gerencia) — todos los países. Lo que el equipo y el Gerente de
  * Zona ven del dinero de un conductor, con la misma explicación que ve él en Driver: cuánto se le debe
- * en efectivo y cuánto ganó en carreras pagadas con promoción que ya está en su saldo para comisiones
+ * en efectivo y cuánto pasó de sus ganancias al saldo para comisiones
  * (eso no se le debe). Una sola pieza para la ficha del superadmin y la tarjeta del equipo del Gerente.
  */
 export type DineroConductor = {
@@ -20,20 +20,20 @@ export const TEXTOS_DINERO_CONDUCTOR = {
   es: {
     titulo: 'Dinero del conductor',
     debemos: 'Le debemos en efectivo',
-    conPromocion: 'Ganado en carreras pagadas con promoción',
-    pasado: 'De eso, ya está en su saldo para comisiones',
+    conPromocion: 'Pagos con Saldo Divoox o regalos',
+    pasado: 'Transferido al saldo para comisiones',
     regla:
-      'Lo que pasó a su saldo no se le debe en efectivo: salió de lo que podía retirar y lo usa para pagar las comisiones de sus carreras. En su app se llama «Pagado con promoción: pasado a tu saldo para comisiones». Si su app es vieja, lo ve como «Ajuste»: pídele que la actualice.',
-    nada: 'No tiene dinero por cobrar ni carreras pagadas con promoción.',
+      'Lo que pasó a su saldo no se le debe en efectivo. Lo usa para pagar comisiones. En la app aparece como «De tus ganancias al saldo para comisiones».',
+    nada: 'No tiene dinero por cobrar ni pagos con Saldo Divoox o regalos.',
   },
   en: {
     titulo: 'Driver’s money',
     debemos: 'We owe them in cash',
-    conPromocion: 'Earned on trips paid with a promotion',
-    pasado: 'Of that, already in their balance for commissions',
+    conPromocion: 'Payments with Divoox Balance or gifts',
+    pasado: 'Transferred to the balance for commissions',
     regla:
-      'What moved to their balance is not owed in cash: it left what they could withdraw and they use it to pay the commissions on their trips. In their app it reads “Paid with a promotion: moved to your balance for commissions.” If their app is old, it shows as “Adjustment”: ask them to update it.',
-    nada: 'No money to collect and no trips paid with a promotion.',
+      'The amount moved to the balance is used to pay commissions. It is no longer available to withdraw. The app shows “From earnings to your balance for commissions”.',
+    nada: 'No cash due or payments with Divoox Balance or gifts.',
   },
 };
 
