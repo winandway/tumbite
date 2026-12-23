@@ -65,6 +65,10 @@ describe('C-GERENTE-SOLO-EN-LA-PAGINA · Camila no toma postulaciones a Gerente 
     ['es', 'Hola, quiero ser gerente de zona'],
     ['es', '¿Cómo me postulo a Gerente de Zona?'],
     ['es', 'cómo me hago gerente'],
+    ['es', 'Quisiera ser el nuevo gerente de mi ciudad'],
+    ['es', 'quiero hacerme gerente'],
+    ['es', '¿Qué requisitos hay para ser Gerente de Zona?'],
+    ['en', 'I want to be a Zone Manager'],
     ['en', 'I want to become a Zone Manager'],
   ] as const)('en %s, a «%s» contesta con la página y no guarda nada', async (idioma, texto) => {
     const { m, correos, decir, postulaciones } = await escenario();
@@ -99,7 +103,14 @@ describe('C-GERENTE-SOLO-EN-LA-PAGINA · Camila no toma postulaciones a Gerente 
       const r = await miEquipo({ db: m.DB, env: {}, persona, idioma } as never);
       expect(r.texto).not.toMatch(/ser Gerente|be a Zone Manager|zone-managers/i);
     }
-    expect(await decir(c.token, 'puede ser que el gerente no me contesta')).not.toContain(PAGINA);
+    for (const frase of [
+      'puede ser que el gerente no me contesta',
+      '¿Cómo puede ser que el gerente no me atienda?',
+      'quién va a ser el gerente de mi zona',
+      'debe ser el gerente quien me aprueba',
+      'quiero ser atendido por el gerente',
+    ])
+      expect(await decir(c.token, frase), frase).not.toContain(PAGINA);
     const reglas = instrucciones('es');
     expect(reglas).toContain(PAGINA);
     expect(reglas).toMatch(/Nunca ofrezcas ser Gerente de Zona/);

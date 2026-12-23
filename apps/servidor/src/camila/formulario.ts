@@ -60,8 +60,14 @@ const SALIR =
   /^(cancelar|cancela|salir|despues|luego|ahora no|no gracias|parar|stop|cancel|later|exit|not now)\b/;
 const SI = /^(si|sii|claro|ok|okay|dale|de una|por supuesto|acepto|yes|yeah|sure|i accept)\b/;
 const NO = /^(no|nop|nope|negativo)\b/;
-export const QUIERE_SER_GERENTE =
-  /\bser (?:(?:el|la|un|una|su) )?gerente\b|\b(?:postul\w*|aplicar|me hago)\b.{0,30}\bgerente\b|\b(become|apply).{0,30}\bzone manager\b/;
+/** Lo pide para sí («quiero ser…», «cómo me postulo a…»). «¿Quién va a ser el gerente?» no es pedirlo. */
+const PIDE_SER_GERENTE = [
+  /(?:^|\b(?:quiero|quisiera|deseo|gustaria|puedo|podria|necesito|para|como|llegar a|llego a) )(?:ser|hacerme|volverme) (?:(?:el|la|un|una|nuevo|nueva|buen) ){0,3}gerente\b/,
+  /\b(?:postul\w*|aplicar|me hago)\b.{0,30}\bgerente\b/,
+  /\b(?:become|apply)\b.{0,30}\bzone manager\b/,
+  /\b(?:want|like|how|can i) (?:to )?be (?:a |the )?(?:new )?zone manager\b/,
+];
+export const quiereSerGerente = (n: string) => PIDE_SER_GERENTE.some((r) => r.test(n));
 export const QUIERE_MANDAR_DOCUMENTOS =
   /\b(mandar|enviar|subir|mando|envio|te mando|te envio)\b.{0,25}\b(cedula|documento|identificacion|fotos?|send|upload)\b|\b(send|upload)\b.{0,20}\b(id|documents?|photos?)\b/;
 /** C-CAMILA-SEGURIDAD: cambiar el correo o el celular nunca se hace por aquí (pide su código en la app). */
@@ -684,7 +690,7 @@ export async function turnoDeFormulario(entrada: Ctx, escrito: string): Promise<
           'For your security, I don’t change your email or phone number here.\n\nYou change them inside your Divoox app, with the verification code we send you.',
         ),
       };
-    if (QUIERE_SER_GERENTE.test(n)) {
+    if (quiereSerGerente(n)) {
       if (c.persona.usuario_id) {
         const ya = await c.db
           .prepare('SELECT 1 FROM gerentes_zona WHERE usuario_id = ? AND fin_en IS NULL')
