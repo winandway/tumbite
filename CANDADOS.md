@@ -1509,7 +1509,7 @@ commit regenera este índice solo (C-CANDADOS-UN-ARCHIVO).
 - [C-VIAJE-REAL-BAJO-ANTES](docs/candados/C-VIAJE-REAL-BAJO-ANTES.md) · C-VIAJE-REAL-BAJO-ANTES y C-VIAJE-REAL-SIN-TRAZA · El Saldo Divoox y el regalo no retienen un viaje que sí se hizo (11 dic 2026, Guayana) — todos los países · servidor
 - [C-VIAJE-SEGURIDAD-2](docs/candados/C-VIAJE-SEGURIDAD-2.md) · C-VIAJE-SEGURIDAD-2 (30 oct 2026) — todos los países (Moto, solo en pruebas)
 - [C-VIAJE-SEGURIDAD](docs/candados/C-VIAJE-SEGURIDAD.md) · C-VIAJE-SEGURIDAD · Emergencia y viaje compartido (28 oct 2026)
-- [C-VIAJE-SIN-PIN](docs/candados/C-VIAJE-SIN-PIN.md) · Vigente desde el 23 de diciembre de 2026
+- [C-VIAJE-SIN-PIN](docs/candados/C-VIAJE-SIN-PIN.md) · Vigente desde el 23 de diciembre de 2026 · `2e5cea8a47d`
 - [C-VIAJE-SIN-SENAL-COMPLETO](docs/candados/C-VIAJE-SIN-SENAL-COMPLETO.md) · C-VIAJE-SIN-SENAL-COMPLETO · el viaje hecho sin internet queda con su hora, su punto, su duración y su camino (22 dic 2026, Gerencia por la carrera de Richard en Novi) — todos los países · servidor, Driver y Divoox
 - [C-VIAJE-SIN-SENAL](docs/candados/C-VIAJE-SIN-SENAL.md) · C-VIAJE-SIN-SENAL · el conductor nunca queda atrapado por falta de internet: cada paso se guarda en el teléfono con su lectura del GPS y sale solo (12 dic 2026, orden de Richard por Gerencia) — todos los países · Moto, Carro, Envíos y Camiones · servidor y Driver
 - [C-VIAJE-TARJETA](docs/candados/C-VIAJE-TARJETA.md) · C-VIAJE-TARJETA (29 oct 2026) — todos los países; solo donde Moto esté encendido (hoy, el sitio de pruebas)

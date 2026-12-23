@@ -1,4 +1,4 @@
-## Vigente desde el 23 de diciembre de 2026
+## Vigente desde el 23 de diciembre de 2026 · `2e5cea8a47d`
 
 Los viajes propios nuevos se crean sin PIN en la misma escritura de viajeCrear, incluso con preferencias antiguas. Se retiró el interruptor en los dos perfiles. Antes se creaban con código y se corregían con una segunda escritura. Driver interpretaba la ausencia del campo como código obligatorio. Son riesgos reproducibles, sin atribuir una causa a un teléfono concreto. Una aplicación anterior puede conservar la interfaz anterior. La API rechaza reactivar el código. Se respetan viajes en curso, terceros, menores y códigos de entrega.
 
