@@ -24,9 +24,9 @@ export function validar(c, ahora = Date.now()) {
   )
     throw Error('Actualizar consumo de Global');
   for (const [usado, limite] of [
-    [c.solicitudes, 50000],
-    [c.lecturas, 1000000],
-    [c.escrituras, 30000],
+    [c.solicitudes, 10000],
+    [c.lecturas, 500000],
+    [c.escrituras, 10000],
   ]) {
     if (!Number.isSafeInteger(usado) || usado < 0 || usado > limite)
       throw Error('Margen insuficiente o desconocido');
@@ -36,11 +36,11 @@ export function evaluar(r) {
   const a = r.nuevo,
     b = r.viejo;
   return (
-    r.conectados === 300 &&
-    r.viejos === 15 &&
+    r.conectados === 500 &&
+    r.viejos === 25 &&
     r.minutos === 5 &&
-    a.aperturas === 285 &&
-    b.aperturas === 15 &&
+    a.aperturas === 475 &&
+    b.aperturas === 25 &&
     [a, b].every(
       (g) =>
         g.iniciosPrimerMinuto === g.aperturas &&
@@ -49,11 +49,11 @@ export function evaluar(r) {
         g.saturaciones === 0 &&
         g.otros5xx === 0 &&
         g.agotadas === 0 &&
-        g.fallosHttp / g.peticiones < 0.001 &&
+        g.fallosHttp === 0 &&
         g.datosEnPantalla.bien === 40 * g.aperturas &&
         g.datosEnPantalla.mal === 0,
     ) &&
-    a.esencialesMedidos === 285 &&
+    a.esencialesMedidos === 475 &&
     a.esencialMs.p95 > 0 &&
     a.esencialMs.p95 <= 1500
   );
@@ -116,7 +116,7 @@ export async function medir(c, clave) {
   };
   const transportar = async (ruta, init) => {
     if (parada) throw Error(parada);
-    if (enviados >= 40000 || Date.now() - inicio > 330000) cancelar('Tope del ensayo');
+    if (enviados >= 67000 || Date.now() - inicio > 330000) cancelar('Tope del ensayo');
     if (!ruta.startsWith('/datos/') || new URL(origen + ruta).origin !== origen)
       cancelar('Destino incorrecto');
     enviados++;
@@ -145,9 +145,9 @@ export async function medir(c, clave) {
     }
   };
   const { fondo } = simulador(undefined, transportar, clave, () => Boolean(parada));
-  const r = await fondo(300, 5, 0.05).finally(()=>canales.forEach(c=>c.s.close()));
+  const r = await fondo(500, 5, 0.05).finally(()=>canales.forEach(c=>c.s.close()));
   return {
-    aprobado: !parada && activas > 0 && evaluar(r),
+    aprobado: !parada && Date.now()-inicio>=300000 && activas > 0 && evaluar(r),
     enviados, lotesD1, conexionesH2:canales.length, porCanal:canales.map(c=>c.usos),
     activas,
     parada,

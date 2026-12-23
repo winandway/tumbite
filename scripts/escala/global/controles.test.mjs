@@ -44,14 +44,14 @@ const grupo = (n) => ({
   esencialesMedidos: n,
   esencialMs: { p95: 1500 },
 });
-const r = { conectados: 300, viejos: 15, minutos: 5, nuevo: grupo(285), viejo: grupo(15) };
+const r = { conectados: 500, viejos: 25, minutos: 5, nuevo: grupo(475), viejo: grupo(25) };
 assert.equal(evaluar(r), true);
 for (const cambio of [
   { saturaciones: 1 },
   { fallosHttp: 2 },
-  { iniciosPrimerMinuto: 284 },
+  { iniciosPrimerMinuto: 474 },
   { esencialMs: { p95: 1501 } },
-  { datosEnPantalla: { bien: 11399, mal: 1 } },
+  { datosEnPantalla: { bien: 18999, mal: 1 } },
 ])
   assert.equal(evaluar({ ...r, nuevo: { ...r.nuevo, ...cambio } }), false);
 process.stdout.write('Controles de destino, cuotas y certificación correctos. Sin red.\n');

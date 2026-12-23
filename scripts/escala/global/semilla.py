@@ -20,8 +20,8 @@ def validar(db):
     exigir(db.execute("SELECT valor FROM config WHERE clave='vista_previa_base'").fetchone()==
            ('divoox-preview-f13-global',), 'marca')
     exigir(db.execute("SELECT id,correo,rol FROM usuarios ORDER BY rowid").fetchall()==[
-        (f'carga-arr-{i}',f'carga-arr{i}@carga.invalid','repartidor') for i in range(1,301)],'perfiles')
-    for tabla, n in [('sesiones',300),('repartidores',300),('pedidos',0),('operaciones',0)]:
+        (f'carga-arr-{i}',f'carga-arr{i}@carga.invalid','repartidor') for i in range(1,501)],'perfiles')
+    for tabla, n in [('sesiones',500),('repartidores',500),('pedidos',0),('operaciones',0)]:
         exigir(db.execute(f'SELECT count(*) FROM {tabla}').fetchone()==(n,),tabla)
 validar(origen)
 # No se importa la tabla de aislamiento que ya está en D1. Su clave debe coincidir.

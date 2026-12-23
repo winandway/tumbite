@@ -38,7 +38,7 @@ export default {
     const control = req.method === 'GET' && url.pathname === '/f13/comprobar';
     if (!control) {
       const perfil = /^Bearer carga-arranque-(\d{6})$/.exec(req.headers.get('authorization') ?? '');
-      if (!perfil || Number(perfil[1]) < 1 || Number(perfil[1]) > 300) return fallo();
+      if (!perfil || Number(perfil[1]) < 1 || Number(perfil[1]) > 500) return fallo();
       if (
         !(req.method === 'GET' && lecturas.has(url.pathname)) &&
         !(req.method === 'POST' && url.pathname === '/datos/repartidor/ubicacion')

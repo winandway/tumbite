@@ -69,7 +69,7 @@ it('comprueba el paquete compilado de Global y prepara solo SQLite local', async
   expect((await llamar(control)).status).toBe(503);
   await db.exec("UPDATE f13_aislamiento SET destino='divoox-preview-f13-global'");
   const { sembrar } = simulador((q: string) => db.exec(q), null, clave);
-  await sembrar(300);
+  await sembrar(500);
   // Copia anterior al GPS y a las escrituras de la primera apertura.
   await db.exec("VACUUM INTO '" + join(dir, 'semilla.sqlite').replaceAll("'", "''") + "'");
   const { default: frio } = cargar(
