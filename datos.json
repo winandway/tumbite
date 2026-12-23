@@ -1,8 +1,8 @@
 {
-  "actualizado": "2026-12-23T13:25:12Z",
+  "actualizado": "2026-12-23T15:18:55Z",
   "version": "fe71f3f",
-  "ahora": "Driver con la billetera nueva ya llega a los teléfonos. Se revisan los reclamos de los conductores y se corrige un dato viejo de Camila sobre las ciudades con servicio.",
-  "proximo": "Publicar el arreglo de Camila y, cuando estén probadas, las mejoras de la billetera de Driver.",
+  "ahora": "Mejoras de la billetera de Driver: el servidor ya está en vivo y la app se prueba en un teléfono virtual, para Venezuela y Estados Unidos.",
+  "proximo": "Terminar esa prueba y, si sale sin fallos, enviar una sola versión de Driver a Google.",
   "esperando": [
     {
       "prioridad": "alta",
@@ -609,6 +609,16 @@
     }
   ],
   "bitacora": [
+    {
+      "fecha": "2026-12-23",
+      "titulo": "Billetera de Driver por país: servidor en vivo",
+      "texto": "Cada país ve su propia forma de cobrar. La billetera aguanta los cortes de señal. La app todavía no está en los teléfonos: se prueba antes de enviarla a Google."
+    },
+    {
+      "fecha": "2026-12-23",
+      "titulo": "Camila: ciudades con servicio al día",
+      "texto": "Camila ahora lee la lista real de ciudades abiertas, en lugar de un texto viejo."
+    },
     {
       "fecha": "2026-12-23",
       "titulo": "Driver con la billetera nueva: ya se actualiza en los teléfonos",
