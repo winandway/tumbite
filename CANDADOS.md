@@ -124,6 +124,7 @@ commit regenera este índice solo (C-CANDADOS-UN-ARCHIVO).
 - [C-BORRADO-SERVICIOS](docs/candados/C-BORRADO-SERVICIOS.md) · C-BORRADO-SERVICIOS: al borrar la cuenta se van los datos de viajes, envíos, fotos de entrega, cobro del conductor, selfie con casco y respuestas del restaurante (16 nov 2026, segundo NO APTO de Google Play) — todos los países (encendido hoy en Venezuela)
 - [C-BORRADO-VEHICULO](docs/candados/C-BORRADO-VEHICULO.md) · C-BORRADO-VEHICULO: borrar la cuenta borra también los documentos del vehículo (20 oct 2026)
 - [C-BORRADOR-1](docs/candados/C-BORRADOR-1.md) · C-BORRADOR-1 · Ningún formulario pierde lo escrito
+- [C-BORRADOR-ACCESO-SIN-AVISO](docs/candados/C-BORRADOR-ACCESO-SIN-AVISO.md) · C-BORRADOR-ACCESO-SIN-AVISO · «Entrar» no dice «Recuperamos lo que estabas escribiendo» con las casillas vacías (23 dic 2026, prueba en el emulador de Gerencia) — todos los países · Driver, Divoox y Merchant
 - [C-BORRADOR-BASE](docs/candados/C-BORRADOR-BASE.md) · C-BORRADOR-BASE — Lo guardado no reaparece como borrador (11 oct 2026)
 - [C-BORRADOR-ELECCION-SOLA](docs/candados/C-BORRADOR-ELECCION-SOLA.md) · C-BORRADOR-ELECCION-SOLA · Una elección de una lista, sola, no es un borrador (Gerencia en vivo, 26 nov 2026) — todos los países · compartido y panel
 - [C-BORRADOR-SIN-AVISO-VACIO--2](docs/candados/C-BORRADOR-SIN-AVISO-VACIO--2.md) · C-BORRADOR-SIN-AVISO-VACIO · «Recuperamos lo que estabas escribiendo» solo si de verdad se escribió (Richard, 25 nov 2026) — todos los formularios · compartido y panel
