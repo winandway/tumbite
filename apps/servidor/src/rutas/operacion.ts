@@ -112,6 +112,7 @@ import {
   leerMarcasPeriodicas,
   lePeriodicaToca,
   marcarPeriodica,
+  perdioTurno,
   sembrarMarcasPeriodicas,
   relojEnPausa,
   tomarMinuto,
@@ -4135,11 +4136,22 @@ export async function correrRelojUnaVez(
   // C-RELOJ-MEDIA-PRIMERO: de las que les toca, primero las de media hora (su turno dura la mitad)
   // y, dentro de cada grupo, la que lleva más tiempo sin correr. Así una pasada lenta no deja para
   // después de la media hora a las del final de la lista.
+  // C-RELOJ-TURNO-PERDIDO: la que perdió su turno anterior entero no espera otra vez su minuto: se
+  // recupera en esta vuelta. Una sola por vuelta (la de media hora y más atrasada primero), para no
+  // juntar las pesadas que C-RELOJ-ESCALONADO separó; las demás, en las vueltas siguientes.
+  const recupera = todasPeriodicas
+    .filter((t) => !yaEsSuMinuto(t, ventana) && perdioTurno(marcas[t.nombre], t.cada, ventana))
+    .sort(
+      (a, b) =>
+        Number(b.cada === 'media_hora') - Number(a.cada === 'media_hora') ||
+        ((marcas[a.nombre] ?? '') < (marcas[b.nombre] ?? '') ? -1 : 1),
+    )[0];
   const periodicas = todasPeriodicas
     // C-RELOJ-ESCALONADO: cada pesada en su minuto, no todas en la primera vuelta de la hora.
     .filter(
       (t) =>
-        lePeriodicaToca(marcas[t.nombre], turnoDe(t.cada, ventana)) && yaEsSuMinuto(t, ventana),
+        t === recupera ||
+        (lePeriodicaToca(marcas[t.nombre], turnoDe(t.cada, ventana)) && yaEsSuMinuto(t, ventana)),
     )
     .map((t, i) => ({ t, i, marca: marcas[t.nombre] ?? faltan[t.nombre] ?? '' }))
     .sort(
@@ -4156,7 +4168,8 @@ export async function correrRelojUnaVez(
     // C-RELOJ-HORA-PICO: en hora pico, las que no son de dinero ni despacho, cada cinco minutos.
     ...lista.filter((t) => !t.cada && !t.fondo && (!espaciar || cadaMinutoLeToca(t, ventana))),
     ...periodicas.map((t) => {
-      const turno = turnoDe(t.cada, ventana);
+      // La recuperada anota el turno que perdió: el de ahora lo corre después, en su minuto.
+      const turno = t === recupera ? turnoPrevioDe(t.cada, ventana) : turnoDe(t.cada, ventana);
       return {
         ...t,
         correr: async (e: Env, d: D1Database) => {

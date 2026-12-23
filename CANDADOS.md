@@ -1214,6 +1214,7 @@ commit regenera este índice solo (C-CANDADOS-UN-ARCHIVO).
 - [C-RELOJ-PRUEBAS-PAUSA](docs/candados/C-RELOJ-PRUEBAS-PAUSA.md) · C-RELOJ-PRUEBAS-PAUSA: el reloj del sitio de pruebas en pausa (7 nov 2026, todos los países)
 - [C-RELOJ-SIEMBRA](docs/candados/C-RELOJ-SIEMBRA.md) · C-RELOJ-SIEMBRA y C-RELOJ-MEDIA-PRIMERO · una tarea periódica sin marca nace con el turno anterior y no pone la salud en rojo al publicar (12 dic 2026) — todos los países
 - [C-RELOJ-SOLO-FALLAS](docs/candados/C-RELOJ-SOLO-FALLAS.md) · C-RELOJ-SOLO-FALLAS — el reloj guarda solo lo que falló (7 nov 2026, todos los países)
+- [C-RELOJ-TURNO-PERDIDO](docs/candados/C-RELOJ-TURNO-PERDIDO.md) · C-RELOJ-TURNO-PERDIDO · una tarea que perdió su turno se recupera en la vuelta siguiente (23 dic 2026, Gerencia) — todos los países · reloj
 - [C-RELOJ](docs/candados/C-RELOJ.md) · C-RELOJ — Reloj externo (11 oct 2026)
 - [C-RENDIMIENTO-REST](docs/candados/C-RENDIMIENTO-REST.md) · C-RENDIMIENTO-REST (29 oct 2026) — todos los países
 - [C-REOFERTA-TOPE](docs/candados/C-REOFERTA-TOPE.md) · C-REOFERTA-TOPE, C-REOFERTA-LECTURAS y C-GANANCIAS-CARRERAS · Lo que pidió el revisor sobre 0f5881e..20d295d (18 nov 2026) — todos los países
