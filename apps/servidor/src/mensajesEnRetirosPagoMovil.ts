@@ -55,6 +55,15 @@ export const MENSAJES_EN_RETIROS_PAGO_MOVIL: [string, string][] = [
     'Tienes un retiro esperando a tu Gerente de Zona. Espera a que te lo pague para borrar tu cuenta.',
     'You have a withdrawal waiting for your Zone Manager. Wait until it’s paid to delete your account.',
   ],
+  // C-BORRADO-RECARGAS (23 dic 2026)
+  [
+    'Tienes una compra de saldo esperando a que la confirmen. Si ya pagaste, ese saldo es tuyo: espera la respuesta y después podrás borrar tu cuenta.',
+    'You have a balance top-up waiting to be confirmed. If you already paid, that balance is yours: wait for the answer and then you can delete your account.',
+  ],
+  [
+    'La cuenta de ese conductor ya no existe. No se acreditó nada: escríbele a Gerencia para devolverle el pago.',
+    'That driver’s account no longer exists. Nothing was credited: write to Management to return the payment.',
+  ],
   // C-CAJA-GERENTE (8 dic 2026)
   [
     'Solo se revisa la captura de un retiro ya pagado.',
