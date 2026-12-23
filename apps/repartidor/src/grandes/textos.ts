@@ -174,9 +174,9 @@ const es = {
       'Queda en la evidencia de la entrega. Si la persona es menor o no muestra documento, no entregues.',
   },
   prepago: {
-    titulo: 'Saldo para comisiones',
+    titulo: 'Saldo para viajes',
     // C-SALDO-EN-INICIO (19 nov 2026): la tarjeta del saldo en el inicio de Driver.
-    inicioTitulo: 'Tu saldo para comisiones',
+    inicioTitulo: 'Saldo para viajes',
     inicioRecargar: 'Recargar saldo',
     inicioVer: 'Ver mi saldo',
     inicioRegalo: (m: string, f: string) => `Incluye ${m} de regalo de Divoox · vence el ${f}`,
@@ -187,8 +187,7 @@ const es = {
     inicioSinCarreras: 'Sin saldo no te llegan carreras. Recarga para volver a recibirlas.',
     comidaEnvioEntero:
       'En los pedidos de comida cobras el envío entero: Divoox no te descuenta nada y no necesitas saldo para recibirlos.',
-    ayuda:
-      'La comisión de Divoox de las carreras y los pedidos que cobras en mano sale de este saldo. Se aparta al aceptar y se cobra al terminar; sin saldo no te llegan. Recarga con un código de un punto de venta o con el equipo de Divoox de tu ciudad.',
+    ayuda: 'Este saldo paga las comisiones de tus viajes y pedidos. No se puede retirar.',
     disponible: 'Disponible',
     reservado: 'Apartado en carreras y pedidos',
     codigo: 'Código de recarga',
@@ -428,8 +427,8 @@ const en: T = {
       'It stays in the delivery evidence. If the person is underage or shows no ID, don’t deliver.',
   },
   prepago: {
-    titulo: 'Balance for fees',
-    inicioTitulo: 'Your balance for fees',
+    titulo: 'Trip balance',
+    inicioTitulo: 'Trip balance',
     inicioRecargar: 'Top up balance',
     inicioVer: 'View my balance',
     inicioRegalo: (m: string, f: string) => `Includes ${m} Divoox gift · expires ${f}`,
@@ -439,8 +438,7 @@ const en: T = {
     inicioSinCarreras: 'Without balance you won’t get trips. Top up to start receiving them again.',
     comidaEnvioEntero:
       'On food orders you keep the whole delivery fee: Divoox takes nothing and you need no balance to receive them.',
-    ayuda:
-      'The Divoox fee for the trips and orders you collect in person comes out of this balance. It’s set aside when you accept and charged when you finish; without balance you don’t get them. Top up with a sales point code or through the Divoox team in your city.',
+    ayuda: 'This balance covers fees for trips and deliveries. You cannot withdraw it.',
     disponible: 'Available',
     reservado: 'Set aside in trips and orders',
     codigo: 'Top-up code',

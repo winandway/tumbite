@@ -11,7 +11,13 @@ describe('Cobrar en efectivo en Divoox Driver', () => {
   const inicio = readFileSync(join(import.meta.dirname, '..', 'Inicio.tsx'), 'utf8');
   it('está en Ganancias y refresca el saldo al cambiar', () => {
     expect(inicio).toMatch(/<CobrarEfectivo\s/);
-    expect(inicio).toMatch(/alCambiar=\{\(\) => void cargarPrepago\(\)\}/);
+    const cobro = inicio.slice(
+      inicio.indexOf('<CobrarEfectivo'),
+      inicio.indexOf('/>', inicio.indexOf('<CobrarEfectivo')),
+    );
+    expect(cobro).toMatch(
+      /alCambiar=\{\(\) => \{\s*void cargarPrepago\(\);\s*void cargar\(\);\s*actualizarRetiro\(/,
+    );
   });
   it('sin el servicio en la ciudad y sin cobros anteriores no muestra nada', () => {
     expect(s).toMatch(

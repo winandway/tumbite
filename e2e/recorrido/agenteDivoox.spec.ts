@@ -581,11 +581,19 @@ for (const idioma of ['es', 'en'] as const) {
     await pr.getByTestId('cobrar-efectivo').scrollIntoViewIfNeeded();
     await foto(pr.getByTestId('cobrar-efectivo'), 'conductor-historial');
     // La recarga con el agente aparece en su saldo para comisiones.
-    await expect(pr.getByTestId('cargas-saldo')).toContainText(
-      idioma === 'es' ? 'Gerente de Zona' : 'Zone Manager',
-    );
-    await pr.getByTestId('saldo-prepago').scrollIntoViewIfNeeded();
-    await foto(pr.getByTestId('saldo-prepago'), 'conductor-saldo');
+    if (z.pais === 'VE') {
+      await pr.getByTestId('bolsillo-viajes').click();
+      await expect(pr.getByTestId('comprar-saldo')).toBeVisible();
+      await expect(pr.getByTestId('cargas-saldo')).toContainText(
+        idioma === 'es' ? 'Gerente de Zona' : 'Zone Manager',
+      );
+      await pr.getByTestId('saldo-prepago').scrollIntoViewIfNeeded();
+      await foto(pr.getByTestId('saldo-prepago'), 'conductor-saldo');
+    } else {
+      await expect(pr.getByTestId('bolsillo-viajes')).toHaveCount(0);
+      await expect(pr.getByTestId('saldo-prepago')).toHaveCount(0);
+      await expect(pr.getByTestId('recarga-pm')).toHaveCount(0);
+    }
     // C-AGENTES-CERCA: el agente de su ciudad, con su WhatsApp.
     const cerca = pr.getByTestId('agentes-cerca');
     await expect(cerca).toContainText(C.agente, { timeout: 30_000 });
@@ -651,6 +659,77 @@ for (const idioma of ['es', 'en'] as const) {
       filas.filter({ hasText: idioma === 'es' ? 'Saldo promocional' : 'Promotional balance' }),
     ).toHaveCount(1);
 
+    if (z.pais === 'VE') {
+      // El mismo conductor y la sesión real del Gerente del recorrido local.
+      await pr.reload();
+      await pr.getByTestId('saldo-inicio').click({ timeout: 15000 });
+      await pr.getByTestId('comprar-saldo').click();
+      await expect(pr.getByTestId('recarga-pm-no-disponible')).toContainText('en persona');
+      sql(
+        `INSERT INTO gerente_contacto (usuario_id,pm_banco,pm_telefono,pm_documento) VALUES ('${gerente.usuario.id}','0102','04140000000','V-00000000') ON CONFLICT(usuario_id) DO UPDATE SET pm_banco='0102',pm_telefono='04140000000',pm_documento='V-00000000'`,
+      );
+      await pr.getByTestId('comprar-saldo').click();
+      await pr.getByTestId('comprar-saldo').click();
+      await expect(pr.getByTestId('recarga-pm-receptor')).toContainText('04140000000');
+      const saldo = async () =>
+        (
+          await (
+            await request.get('/datos/repartidor/saldo-prepago', { headers: h(conductor.token) })
+          ).json()
+        ).disponible as number;
+      const antes = await saldo();
+      await pr.getByTestId('recarga-pm-monto').fill('5');
+      await pr.getByTestId('recarga-pm-usd').click();
+      await pr.getByTestId('recarga-pm-ya-pague').click();
+      await pr.getByTestId('recarga-pm-referencia').fill(sufijo + '1234');
+      await pr.getByTestId('recarga-pm-banco').click();
+      await pr.getByText(/0105/).first().click();
+      const archivo = pr.waitForEvent('filechooser', { timeout: 10000 });
+      await pr.getByTestId('recarga-pm-galeria').click();
+      await (
+        await archivo
+      ).setFiles(join(RAIZ, 'e2e', 'recorrido', 'fotos', 'comprobante-pago-es.jpg'));
+      await expect(pr.getByText('Captura lista')).toBeVisible({ timeout: 15000 });
+      await pr.getByTestId('recarga-pm-enviar').click();
+      await expect(pr.getByTestId('recarga-pm-mis')).toContainText('Enviado');
+      expect(await saldo()).toBe(antes);
+      const solicitudes = await (await pa.request.get('/datos/agent/recharges')).json();
+      const pendiente = solicitudes.pendientes.find(
+        (r: { referencia: string }) => r.referencia === sufijo + '1234',
+      );
+      expect(pendiente.monto).toBe(500);
+      for (let i = 0; i < 2; i++) {
+        const ok = await pa.request.post('/datos/agent/recharges/' + pendiente.id + '/approve', {
+          data: { pin: PIN },
+        });
+        expect(ok.ok(), await ok.text()).toBe(true);
+        expect(await saldo()).toBe(antes + 500);
+      }
+      await pr.getByTestId('recarga-pm-actualizar').click();
+      await expect(pr.getByTestId('recarga-pm-mis')).toContainText('Aprobado');
+      await expect(pr.getByTestId('saldo-fila-disponible')).toContainText(
+        ((antes + 500) / 100).toFixed(2),
+      );
+      await pr.getByTestId('bolsillo-ganancias').click();
+      await pr.getByTestId('retiro-pm-abrir').click({ timeout: 15000 });
+      const forma = pr.getByTestId('retiro-pm-formulario');
+      await forma.getByTestId('retiro-pm-banco').click();
+      await forma.getByText(/^0102/).click();
+      await forma.locator('input').nth(0).fill('V-12345678');
+      await forma.locator('input').nth(1).fill('04140000001');
+      await forma.locator('input').last().fill('1');
+      await forma.getByTestId('retiro-pm-confirmar').click();
+      await expect(pr.getByTestId('retiro-pm-pendiente')).toContainText('En proceso');
+      const fondos = await (
+        await request.get('/datos/billetera', { headers: h(conductor.token) })
+      ).json();
+      expect(fondos.saldo).toBe(despues.ganancias - 100);
+      expect(await saldo()).toBe(antes + 500);
+      const retiros = await (await pa.request.get('/datos/agent/withdrawals')).json();
+      expect(retiros.retiros).toEqual(
+        expect.arrayContaining([expect.objectContaining({ monto: 100 })]),
+      );
+    }
     // ── Salir cierra de verdad la sesión del agente. ──
     await pa.getByRole('button', { name: idioma === 'es' ? 'Salir' : 'Sign out' }).click();
     await expect(pa.getByTestId('agente-entrar')).toBeVisible({ timeout: 30_000 });

@@ -399,6 +399,7 @@ async function correr(M, idiomas) {
       // Desde el rediseño, el saldo vive en la pestaña «Billetera» de Ganancias.
       const billetera = d.getByText(en ? 'Wallet' : 'Billetera', { exact: true }).first();
       if (await billetera.isVisible().catch(() => false)) await billetera.click();
+      await d.getByTestId('bolsillo-viajes').click();
       await d.getByTestId('saldo-prepago').waitFor({ timeout: 30_000 });
       await d.getByTestId('saldo-prepago').scrollIntoViewIfNeeded();
       await espera(800);

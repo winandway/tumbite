@@ -169,6 +169,10 @@ import { Progreso } from './piezas/Progreso';
 import { MiniaturaPuerta } from './piezas/FotosPuerta';
 import { ResumenDia } from './piezas/ResumenDia';
 import { palabraDeHoy } from './piezas/resumenDiaLogica';
+import { RecargaPagoMovil } from './grandes/RecargaPagoMovil';
+import { muestraRecarga } from './grandes/recargaVisible';
+import { usaPagoMovil } from '@tumbite/compartido';
+import { tarjetaSaldoInicio } from './piezas/saldoInicioLogica';
 import { SaldoInicio } from './piezas/SaldoInicio';
 import { PasarASaldo } from './pasarASaldo/PasarASaldo';
 import { BannerCredito } from './credito/BannerCredito';
@@ -630,7 +634,7 @@ const T = {
     provisional: 'Provisional: se afina con tus próximas entregas.',
     niveles: { inicial: 'Inicial', plata: 'Plata', oro: 'Oro', diamante: 'Diamante' },
     para: 'para',
-    saldo: 'Tu saldo',
+    saldo: 'Mis ganancias',
     menu: 'Menú',
     vistaInicio: 'Inicio',
     vistaBilletera: 'Mi billetera',
@@ -778,7 +782,7 @@ const T = {
     provisional: 'Provisional: it gets sharper with your next deliveries.',
     niveles: { inicial: 'Starter', plata: 'Silver', oro: 'Gold', diamante: 'Diamond' },
     para: 'to reach',
-    saldo: 'Your balance',
+    saldo: 'My earnings',
     menu: 'Menu',
     vistaInicio: 'Home',
     vistaBilletera: 'My wallet',
@@ -965,14 +969,21 @@ export function Inicio() {
   const [hojaDestino, setHojaDestino] = useState(false);
   const [pestanaGan, setPestanaGan] = useState<'ganancias' | 'billetera'>('ganancias');
   // C-RETIRO-PAGO-MOVIL: «Prefiero cobrar en la oficina de mi Gerente» abre el cobro con clave.
+  const [revisionRetiro, actualizarRetiro] = useState(0);
   const [abrirOficina, setAbrirOficina] = useState(0);
   const [oficinaDisponible, setOficinaDisponible] = useState(false);
   // La billetera (saldo, recargas, retiros) dentro de Ganancias, en su pestaña.
-  const verBilletera = () => {
+  const [viajes, setViajes] = useState(false);
+  const [comprando, setComprando] = useState(false);
+  const verBilletera = (saldo = false) => {
+    setViajes(saldo);
+    setComprando(false);
+    scrollLienzo.current?.scrollTo({ y: 0, animated: false });
     setPestanaGan('billetera');
     setUltimaPestana('ganancias');
     setVista('billetera');
   };
+  const verSaldoViajes = () => verBilletera(true);
   const [altoInicio, setAltoInicio] = useState(0);
   // Cada pantalla nueva arranca arriba (antes heredaba lo deslizado de la anterior).
   useEffect(() => {
@@ -2126,8 +2137,9 @@ export function Inicio() {
         return;
       }
       case 'recargar':
+        return verSaldoViajes();
       case 'pago_movil':
-        return verBilletera();
+        return verSaldoViajes();
       case 'ubicacion': {
         if (!(await permisoUbicacion())) return t.sinUbicacion;
         const p = await ubicacionAlConectar();
@@ -2219,6 +2231,7 @@ export function Inicio() {
   const [nombreRecibe, setNombreRecibe] = useState('');
   const [codigoRecarga, setCodigoRecarga] = useState('');
   const [prepago, setPrepago] = useState<{
+    pais: string;
     /** Moneda del país del repartidor (el saldo va en su unidad menor). */
     moneda?: string;
     disponible: number;
@@ -2254,6 +2267,17 @@ export function Inicio() {
     cargas?: { id: string; monto: number; tipo: string; motivo: string; creadoEn: string }[];
   } | null>(null);
   // C-REGALO-TODAS: la tarjeta regalo (se vuelve a leer cuando cambia el saldo).
+  const tieneViajes =
+    prepago &&
+    prepago.pais !== 'US' &&
+    Boolean(
+      tarjetaSaldoInicio(prepago) ||
+      prepago.recargasStripe ||
+      prepago.cargas?.length ||
+      prepago.regalosPorCobrar ||
+      prepago.regalosEnRevision?.monto ||
+      usaPagoMovil(prepago.pais),
+    );
   const regaloCuenta = useRegaloCuenta(prepago?.disponible ?? -1);
   // C-GANANCIAS-EN-MANO: pedidos y viajes cobrados en mano del mes (y de la semana en curso). No pasan
   // por la billetera, así que «Hoy» y el total de Ganancias los suman desde aquí. Se pide siempre:
@@ -2778,7 +2802,11 @@ export function Inicio() {
   // deja la campana en cero (C-CAMPANA-SE-VACIA).
   const irAPestana = (p: Pestana) => {
     setUltimaPestana(p);
-    if (p === 'ganancias') setPestanaGan('ganancias');
+    if (p === 'ganancias') {
+      setPestanaGan('ganancias');
+      setViajes(false);
+      setComprando(false);
+    }
     setAyudaEnChat(false);
     if (p === 'avisos') setCampanaSinLeer(0);
     setVista(p === 'ganancias' ? 'billetera' : p);
@@ -2994,6 +3022,10 @@ export function Inicio() {
 
   // ───────── Ganancias: Hoy / Semana / Mes con los movimientos reales, y la billetera ─────────
   if (vista === 'billetera' && billetera) {
+    const en = idioma === 'en';
+    const g = miGerente?.gerente;
+    const pagoLocal =
+      prepago && usaPagoMovil(prepago.pais) && (!g || muestraRecarga(g, Boolean(api)));
     const ahora = new Date();
     const inicioSemana = new Date(ahora);
     inicioSemana.setDate(ahora.getDate() - ((ahora.getDay() + 6) % 7));
@@ -3025,9 +3057,22 @@ export function Inicio() {
             { clave: 'billetera', texto: idioma === 'en' ? 'Wallet' : 'Billetera' },
           ]}
           activa={pestanaGan}
-          alElegir={setPestanaGan}
+          alElegir={(p) => {
+            if (p !== pestanaGan) {
+              setViajes(false);
+              setComprando(false);
+              setPestanaGan(p);
+            }
+          }}
         />
-        {mensajes}
+        {pestanaGan === 'ganancias' ? (
+          mensajes
+        ) : (
+          <>
+            {lineaError}
+            {puertas()}
+          </>
+        )}
         {pestanaGan === 'ganancias' ? (
           <>
             {/* 0.5b-3: las metas con bono de su ciudad, con su avance. */}
@@ -3120,13 +3165,14 @@ export function Inicio() {
               ))}
             </View>
             {/* C-GANANCIAS-A-SALDO: en Ganancias, el mismo botón principal. */}
-            {prepago ? (
+            {tieneViajes && prepago ? (
               <PasarASaldo
                 api={api}
                 idioma={idioma}
                 porCobrar={prepago.regalosPorCobrar ?? 0}
                 moneda={prepago.moneda ?? 'USD'}
                 alPasado={() => {
+                  actualizarRetiro((x) => x + 1);
                   void cargarPrepago();
                   void cargar();
                 }}
@@ -3141,148 +3187,267 @@ export function Inicio() {
           </>
         ) : (
           <>
-            {/* C-CREDITO-CONDUCTOR: con deuda, lo que debe y cómo pagarlo. */}
-            {prepago ? (
-              <BannerCredito
-                api={api}
-                idioma={idioma}
-                credito={prepago.credito}
-                moneda={prepago.moneda ?? 'USD'}
-                comisionTipica={prepago.comisionTipica ?? 0}
-                alPagado={() => {
-                  void cargarPrepago();
-                  void cargar();
-                }}
-              />
-            ) : null}
-            {/* C-GANANCIAS-A-SALDO: lo primero de la billetera es usar las ganancias como saldo;
-                «Retirar» sigue abajo, igual que siempre. */}
-            {prepago ? (
-              <PasarASaldo
-                api={api}
-                idioma={idioma}
-                porCobrar={prepago.regalosPorCobrar ?? 0}
-                moneda={prepago.moneda ?? 'USD'}
-                alPasado={() => {
-                  void cargarPrepago();
-                  void cargar();
-                }}
-              />
-            ) : null}
-            {/* C-AGENTE-DIVOOX: cobrar las ganancias en efectivo con un Agente Divoox (si la ciudad lo tiene). */}
-            <CobrarEfectivo
-              api={api}
-              idioma={idioma}
-              cuenta={usuario?.id}
-              alCambiar={() => void cargarPrepago()}
-              abrir={abrirOficina}
-              alDisponible={setOficinaDisponible}
-            />
-            {/* C-AGENTES-CERCA: los Agentes Divoox de su ciudad, con su WhatsApp. */}
-            <AgentesCerca api={api} idioma={idioma} />
-            {prepago &&
-            (prepago.efectivoActivo ||
-              prepago.transferenciaActiva ||
-              prepago.recargasPuntoVenta ||
-              prepago.recargasStripe ||
-              (prepago.comisionTipica ?? 0) > 0 ||
-              // C-SALDO-CONDUCTOR: con regalos por cobrar o cargas de saldo, también se ve.
-              (prepago.regalosPorCobrar ?? 0) > 0 ||
-              (prepago.regalosEnRevision?.monto ?? 0) > 0 ||
-              (prepago.cargas?.length ?? 0) > 0) ? (
-              <View
-                style={{
-                  borderWidth: 1,
-                  borderColor: '#D6D8DC',
-                  borderRadius: 12,
-                  padding: 12,
-                  gap: 8,
-                  backgroundColor: '#fff',
-                }}
-                testID="saldo-prepago"
-              >
-                <Text style={{ fontWeight: '800', color: C.secundario }}>{tg.prepago.titulo}</Text>
-                <Text style={{ color: '#666B73', fontSize: 12 }}>{tg.prepago.ayuda}</Text>
-                {(prepago.credito?.limite ?? 0) > 0 ? (
-                  <Text testID="credito-ayuda" style={{ color: '#666B73', fontSize: 12 }}>
-                    {tg.prepago.creditoAyuda(
-                      formatearMonto(prepago.credito?.limite ?? 0, prepago.moneda, idioma),
-                    )}
-                  </Text>
-                ) : null}
-                {/* C-FILA-CABE: la etiqueta se parte en renglones y el monto nunca se corta. */}
-                <FilaMonto
-                  testID="saldo-fila-disponible"
-                  etiqueta={tg.prepago.disponible}
-                  monto={formatearMonto(prepago.disponible, prepago.moneda, idioma)}
-                  estiloEtiqueta={{ color: C.secundario }}
-                  estiloMonto={{
-                    fontWeight: '800',
-                    color: prepago.disponible > 0 ? '#0D7A3A' : C.primario,
-                  }}
-                />
-                <FilaMonto
-                  testID="saldo-fila-apartado"
-                  etiqueta={tg.prepago.reservado}
-                  monto={formatearMonto(prepago.reservado, prepago.moneda, idioma)}
-                  estiloEtiqueta={{ color: C.secundario }}
-                  estiloMonto={{ fontWeight: '800', color: C.secundario }}
-                />
-                {prepago.carrerasAlcanzan != null && prepago.comisionTipica ? (
-                  <View testID="carreras-alcanzan">
+            {tieneViajes ? (
+              <View style={{ flexDirection: 'row', borderBottomWidth: 1, borderColor: '#ddd' }}>
+                {([false, true] as const).map((v) => (
+                  <Pressable
+                    key={String(v)}
+                    accessibilityRole="tab"
+                    accessibilityState={{ selected: viajes === v }}
+                    testID={v ? 'bolsillo-viajes' : 'bolsillo-ganancias'}
+                    onPress={() => {
+                      if (v !== viajes) {
+                        setViajes(v);
+                        setComprando(false);
+                        void cargarPrepago();
+                        scrollLienzo.current?.scrollTo({ y: 0, animated: false });
+                      }
+                    }}
+                    style={{
+                      flex: 1,
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      minHeight: 48,
+                      paddingVertical: 8,
+                      borderBottomWidth: 3,
+                      borderColor: viajes === v ? (v ? C.secundario : '#087442') : 'transparent',
+                    }}
+                  >
                     <Text
                       style={{
                         fontWeight: '800',
-                        color: prepago.saldoBajo ? C.primario : '#0D7A3A',
+                        textAlign: 'center',
+                        color: viajes === v ? (v ? C.secundario : '#087442') : '#666B73',
                       }}
                     >
-                      {tg.prepago.carreras(prepago.carrerasAlcanzan)}
+                      {v ? tg.prepago.titulo : en ? 'My earnings' : 'Mis ganancias'}
                     </Text>
-                    <Text style={{ color: '#666B73', fontSize: 12 }}>
-                      {tg.prepago.carrerasAyuda(
-                        formatearMonto(prepago.comisionTipica, prepago.moneda, idioma),
-                      )}
-                    </Text>
-                  </View>
-                ) : null}
-                {prepago.pedidosAlcanzan != null && prepago.comisionTipicaComida ? (
-                  <View testID="pedidos-alcanzan">
+                  </Pressable>
+                ))}
+              </View>
+            ) : null}
+            {viajes && !prepago ? (
+              <Boton
+                secundario
+                texto={en ? 'Retry loading balance' : 'Volver a cargar saldo'}
+                alTocar={() => void cargarPrepago()}
+              />
+            ) : viajes && tieneViajes && prepago ? (
+              <>
+                <View style={{ gap: 12 }} testID="saldo-prepago">
+                  {!comprando ? (
+                    <View
+                      style={{ backgroundColor: '#191919', borderRadius: 20, padding: 18, gap: 6 }}
+                    >
+                      <Text style={{ color: '#fff', fontWeight: '600' }}>
+                        {en ? 'Available for fees' : 'Disponible para comisiones'}
+                      </Text>
+                      <View
+                        style={{
+                          flexDirection: 'row',
+                          alignItems: 'center',
+                          flexWrap: 'wrap',
+                          justifyContent: 'space-between',
+                        }}
+                      >
+                        <Text
+                          testID="saldo-fila-disponible"
+                          style={{ color: '#fff', fontSize: 34, fontWeight: '800' }}
+                        >
+                          {formatearMonto(prepago.disponible, prepago.moneda, idioma)}
+                        </Text>
+                        <Image
+                          source={IMG.flotaCarro}
+                          resizeMode="contain"
+                          style={{ width: 100, height: 48 }}
+                        />
+                      </View>
+                      {prepago.carrerasAlcanzan != null && prepago.comisionTipica ? (
+                        <Text
+                          testID="carreras-estimadas"
+                          style={{ color: '#fff', fontWeight: '600' }}
+                        >
+                          {tg.prepago.carreras(prepago.carrerasAlcanzan)}
+                        </Text>
+                      ) : null}
+                    </View>
+                  ) : (
                     <Text
-                      style={{
-                        fontWeight: '800',
-                        color: prepago.pedidosAlcanzan < 3 ? C.primario : '#0D7A3A',
-                      }}
+                      testID="saldo-fila-disponible"
+                      style={{ fontWeight: '800', fontSize: 17, color: C.secundario }}
                     >
-                      {tg.prepago.pedidos(prepago.pedidosAlcanzan)}
+                      {tg.prepago.titulo} ·{' '}
+                      {formatearMonto(prepago.disponible, prepago.moneda, idioma)}
                     </Text>
-                    <Text style={{ color: '#666B73', fontSize: 12 }}>
-                      {tg.prepago.pedidosAyuda(
-                        formatearMonto(prepago.comisionTipicaComida, prepago.moneda, idioma),
+                  )}
+                  <Boton
+                    texto={
+                      comprando
+                        ? en
+                          ? 'Close purchase'
+                          : 'Cerrar compra'
+                        : en
+                          ? 'Buy balance'
+                          : 'Comprar saldo'
+                    }
+                    secundario={comprando}
+                    testID="comprar-saldo"
+                    alTocar={() => setComprando(!comprando)}
+                  />
+                  {comprando ? (
+                    <>
+                      {pagoLocal ? (
+                        <RecargaPagoMovil api={api} idioma={idioma} alActualizar={cargarPrepago} />
+                      ) : null}
+                      {prepago.recargasPuntoVenta ? (
+                        <>
+                          <TextInput
+                            placeholderTextColor={COLOR_TEXTO_DE_FONDO}
+                            value={codigoRecarga}
+                            onChangeText={setCodigoRecarga}
+                            placeholder={tg.prepago.codigo}
+                            accessibilityLabel={tg.prepago.codigo}
+                            autoCapitalize="characters"
+                            style={e.input}
+                          />
+                          <Boton texto={tg.prepago.canjear} alTocar={() => void canjear()} />
+                        </>
+                      ) : null}
+                      {prepago.recargasStripe && (prepago.recargaTarjetaMin ?? 0) > 0 ? (
+                        <RecargaTarjeta
+                          moneda={prepago.moneda ?? 'USD'}
+                          min={prepago.recargaTarjetaMin ?? 0}
+                          max={prepago.recargaTarjetaMax ?? 0}
+                          idioma={idioma}
+                          alVolver={cargarPrepago}
+                        />
+                      ) : null}
+                      {g?.venta ? (
+                        <View style={{ gap: 4 }}>
+                          <Text style={{ fontWeight: '800' }}>
+                            {en ? 'Buy in person' : 'Comprar en persona'}
+                          </Text>
+                          <Text>{g.venta.direccion}</Text>
+                          <Text>{g.venta.horario}</Text>
+                        </View>
+                      ) : null}
+                      {!g?.venta ? (
+                        <Boton
+                          secundario
+                          texto={
+                            en
+                              ? 'Ask support where to buy in person'
+                              : 'Consultar dónde comprar en persona'
+                          }
+                          alTocar={() => {
+                            setAyudaEnChat(true);
+                            setVista('ayuda');
+                          }}
+                        />
+                      ) : null}
+                    </>
+                  ) : null}
+                  <Text style={{ color: '#666B73', fontSize: 12 }}>{tg.prepago.ayuda}</Text>
+                  {(prepago.credito?.limite ?? 0) > 0 ? (
+                    <Text testID="credito-ayuda" style={{ color: '#666B73', fontSize: 12 }}>
+                      {tg.prepago.creditoAyuda(
+                        formatearMonto(prepago.credito?.limite ?? 0, prepago.moneda, idioma),
                       )}
                     </Text>
-                  </View>
+                  ) : null}
+                  <FilaMonto
+                    testID="saldo-fila-apartado"
+                    etiqueta={tg.prepago.reservado}
+                    monto={formatearMonto(prepago.reservado, prepago.moneda, idioma)}
+                    estiloEtiqueta={{ color: C.secundario }}
+                    estiloMonto={{ fontWeight: '800', color: C.secundario }}
+                  />
+                  {prepago.carrerasAlcanzan != null && prepago.comisionTipica ? (
+                    <View testID="carreras-alcanzan">
+                      <Text style={{ color: '#666B73', fontSize: 12 }}>
+                        {tg.prepago.carrerasAyuda(
+                          formatearMonto(prepago.comisionTipica, prepago.moneda, idioma),
+                        )}
+                      </Text>
+                    </View>
+                  ) : null}
+                  {prepago.pedidosAlcanzan != null && prepago.comisionTipicaComida ? (
+                    <View testID="pedidos-alcanzan">
+                      <Text
+                        style={{
+                          fontWeight: '800',
+                          color: prepago.pedidosAlcanzan < 3 ? C.primario : '#0D7A3A',
+                        }}
+                      >
+                        {tg.prepago.pedidos(prepago.pedidosAlcanzan)}
+                      </Text>
+                      <Text style={{ color: '#666B73', fontSize: 12 }}>
+                        {tg.prepago.pedidosAyuda(
+                          formatearMonto(prepago.comisionTipicaComida, prepago.moneda, idioma),
+                        )}
+                      </Text>
+                    </View>
+                  ) : null}
+                  {prepago.comidaEnvioEntero ? (
+                    <Text testID="comida-envio-entero" style={{ color: '#0D7A3A', fontSize: 12 }}>
+                      {tg.prepago.comidaEnvioEntero}
+                    </Text>
+                  ) : null}
+                  {prepago.sinSaldoComida ? (
+                    <Text style={{ color: C.primario, fontSize: 12 }}>
+                      {tg.prepago.sinSaldoPedidos}
+                    </Text>
+                  ) : null}
+                  {prepago.sinSaldo ? (
+                    <Text style={{ color: C.primario, fontSize: 12 }}>
+                      {tg.prepago.sinSaldoViajes}
+                    </Text>
+                  ) : prepago.saldoBajo ? (
+                    <Text style={{ color: C.primario, fontSize: 12 }}>{tg.prepago.saldoBajo}</Text>
+                  ) : prepago.disponible <= 0 &&
+                    (prepago.comisionTipica ?? 0) + (prepago.comisionTipicaComida ?? 0) > 0 ? (
+                    <Text style={{ color: C.primario, fontSize: 12 }}>{tg.prepago.sinSaldo}</Text>
+                  ) : null}
+                  {prepago.cargas?.length ? (
+                    <View
+                      testID="cargas-saldo"
+                      style={{ gap: 10, backgroundColor: '#fff', padding: 16, borderRadius: 16 }}
+                    >
+                      <Text style={{ fontWeight: '800', color: C.secundario }}>
+                        {tg.prepago.cargasTitulo}
+                      </Text>
+                      {prepago.cargas.map((k) => (
+                        <FilaMonto
+                          key={k.id}
+                          etiqueta={
+                            new Map(Object.entries(tg.prepago.tipoCarga)).get(k.tipo) ?? k.motivo
+                          }
+                          monto={`+${formatearMonto(k.monto, prepago.moneda, idioma)}`}
+                          estiloEtiqueta={{ color: '#666B73' }}
+                          estiloMonto={{ fontWeight: '700', color: '#0D7A3A' }}
+                        />
+                      ))}
+                    </View>
+                  ) : null}
+                </View>
+                {/* C-CREDITO-CONDUCTOR: con deuda, lo que debe y cómo pagarlo. */}
+                {prepago ? (
+                  <BannerCredito
+                    api={api}
+                    idioma={idioma}
+                    credito={prepago.credito}
+                    moneda={prepago.moneda ?? 'USD'}
+                    comisionTipica={prepago.comisionTipica ?? 0}
+                    alPagado={() => {
+                      void cargarPrepago();
+                      void cargar();
+                    }}
+                  />
                 ) : null}
-                {prepago.comidaEnvioEntero ? (
-                  <Text testID="comida-envio-entero" style={{ color: '#0D7A3A', fontSize: 12 }}>
-                    {tg.prepago.comidaEnvioEntero}
-                  </Text>
-                ) : null}
-                {prepago.sinSaldoComida ? (
-                  <Text style={{ color: C.primario, fontSize: 12 }}>
-                    {tg.prepago.sinSaldoPedidos}
-                  </Text>
-                ) : null}
-                {prepago.sinSaldo ? (
-                  <Text style={{ color: C.primario, fontSize: 12 }}>
-                    {tg.prepago.sinSaldoViajes}
-                  </Text>
-                ) : prepago.saldoBajo ? (
-                  <Text style={{ color: C.primario, fontSize: 12 }}>{tg.prepago.saldoBajo}</Text>
-                ) : prepago.disponible <= 0 &&
-                  (prepago.comisionTipica ?? 0) + (prepago.comisionTipicaComida ?? 0) > 0 ? (
-                  <Text style={{ color: C.primario, fontSize: 12 }}>{tg.prepago.sinSaldo}</Text>
-                ) : null}
-                {(prepago.regalosEnRevision?.monto ?? 0) > 0 ? (
+              </>
+            ) : (
+              <>
+                {prepago && (prepago.regalosEnRevision?.monto ?? 0) > 0 ? (
                   <View testID="regalos-en-revision" style={{ gap: 4 }}>
                     <FilaMonto
                       etiqueta={tg.prepago.regalosEnRevision}
@@ -3299,76 +3464,69 @@ export function Inicio() {
                     </Text>
                   </View>
                 ) : null}
-                {prepago.cargas?.length ? (
-                  <View testID="cargas-saldo" style={{ gap: 4 }}>
-                    <Text style={{ fontWeight: '800', color: C.secundario }}>
-                      {tg.prepago.cargasTitulo}
-                    </Text>
-                    {prepago.cargas.slice(0, 5).map((k) => (
-                      <FilaMonto
-                        key={k.id}
-                        etiqueta={
-                          new Map(Object.entries(tg.prepago.tipoCarga)).get(k.tipo) ?? k.motivo
-                        }
-                        monto={`+${formatearMonto(k.monto, prepago.moneda, idioma)}`}
-                        estiloEtiqueta={{ color: '#666B73' }}
-                        estiloMonto={{ fontWeight: '700', color: '#0D7A3A' }}
-                      />
-                    ))}
-                  </View>
-                ) : null}
-                {prepago.recargasPuntoVenta ? (
-                  <>
-                    <TextInput
-                      placeholderTextColor={COLOR_TEXTO_DE_FONDO}
-                      value={codigoRecarga}
-                      onChangeText={setCodigoRecarga}
-                      placeholder={tg.prepago.codigo}
-                      accessibilityLabel={tg.prepago.codigo}
-                      autoCapitalize="characters"
-                      style={e.input}
+                <BilleteraRepartidor
+                  datos={billetera}
+                  idioma={idioma}
+                  retirar={() => void retirar()}
+                  conectar={() => void banco()}
+                  retiroGerente={
+                    <RetiroPagoMovil
+                      key={revisionRetiro}
+                      api={api}
+                      idioma={idioma}
+                      cuenta={usuario?.id}
+                      alCambiar={() => {
+                        void cargar();
+                        void cargarPrepago();
+                      }}
+                      enRojo={billetera.saldo < 0}
+                      alPreferirOficina={
+                        oficinaDisponible
+                          ? () => {
+                              // El cobro con clave está arriba, en esta misma pestaña: se abre y se sube.
+                              setAbrirOficina((n) => n + 1);
+                              scrollLienzo.current?.scrollTo({ y: 0, animated: true });
+                            }
+                          : undefined
+                      }
                     />
-                    <Boton texto={tg.prepago.canjear} alTocar={() => void canjear()} />
-                  </>
-                ) : null}
-                {prepago.recargasStripe && (prepago.recargaTarjetaMin ?? 0) > 0 ? (
-                  <RecargaTarjeta
-                    moneda={prepago.moneda ?? 'USD'}
-                    min={prepago.recargaTarjetaMin ?? 0}
-                    max={prepago.recargaTarjetaMax ?? 0}
-                    idioma={idioma}
-                    alVolver={cargarPrepago}
-                  />
-                ) : null}
-              </View>
-            ) : null}
-            {prepago?.cuentasACelular?.length ? (
-              <CuentaCobro tipos={prepago.cuentasACelular} idioma={idioma} />
-            ) : null}
-            <BilleteraRepartidor
-              datos={billetera}
-              idioma={idioma}
-              retirar={() => void retirar()}
-              conectar={() => void banco()}
-              retiroGerente={
-                <RetiroPagoMovil
+                  }
+                  pasarSaldo={
+                    tieneViajes && prepago ? (
+                      <PasarASaldo
+                        api={api}
+                        idioma={idioma}
+                        porCobrar={prepago.regalosPorCobrar ?? 0}
+                        moneda={prepago.moneda ?? 'USD'}
+                        alPasado={() => {
+                          actualizarRetiro((x) => x + 1);
+                          void cargarPrepago();
+                          void cargar();
+                        }}
+                      />
+                    ) : null
+                  }
+                />
+                {/* C-AGENTE-DIVOOX: cobrar las ganancias en efectivo con un Agente Divoox (si la ciudad lo tiene). */}
+                <CobrarEfectivo
                   api={api}
                   idioma={idioma}
                   cuenta={usuario?.id}
-                  alCambiar={() => void cargar()}
-                  enRojo={billetera.saldo < 0}
-                  alPreferirOficina={
-                    oficinaDisponible
-                      ? () => {
-                          // El cobro con clave está arriba, en esta misma pestaña: se abre y se sube.
-                          setAbrirOficina((n) => n + 1);
-                          scrollLienzo.current?.scrollTo({ y: 0, animated: true });
-                        }
-                      : undefined
-                  }
+                  alCambiar={() => {
+                    void cargarPrepago();
+                    void cargar();
+                    actualizarRetiro((x) => x + 1);
+                  }}
+                  abrir={abrirOficina}
+                  alDisponible={setOficinaDisponible}
                 />
-              }
-            />
+                {prepago?.cuentasACelular?.length ? (
+                  <CuentaCobro tipos={prepago.cuentasACelular} idioma={idioma} />
+                ) : null}
+              </>
+            )}
+            {/* C-AGENTES-CERCA: los Agentes Divoox de su ciudad, con su WhatsApp. */}
+            <AgentesCerca api={api} idioma={idioma} />
           </>
         )}
       </View>,
@@ -3405,7 +3563,7 @@ export function Inicio() {
               setAyudaEnChat(true);
               setVista('ayuda');
             }}
-            alRecargar={() => verBilletera()}
+            alRecargar={verSaldoViajes}
             alEditar={() =>
               void abrirPanel(api, URL_SERVIDOR, '/panel/team-details', idioma).catch(() => {})
             }
@@ -5077,30 +5235,37 @@ export function Inicio() {
       <TarjetaMapaSinSenal conectado={Boolean(estado?.conectado) && !estado?.activo} />
       {/* C-SALDO-EN-INICIO: el saldo prepago (donde el país lo usa), con aviso si se acaba. */}
       {/* C-CREDITO-CONDUCTOR: con deuda, lo que debe y cómo pagarlo, arriba de todo. */}
-      {!estado?.activo && prepago ? (
+      {!estado?.activo && tieneViajes && prepago ? (
         <BannerCredito
           api={api}
           idioma={idioma}
           credito={prepago.credito}
           moneda={prepago.moneda ?? 'USD'}
           comisionTipica={prepago.comisionTipica ?? 0}
-          alRecargar={() => verBilletera()}
+          alRecargar={verSaldoViajes}
           alPagado={() => void cargarPrepago()}
         />
       ) : null}
       {/* C-GANANCIAS-A-SALDO: con ganancias por pasar, la tarjeta arriba del saldo. */}
-      {!estado?.activo && prepago ? (
+      {!estado?.activo && tieneViajes && prepago ? (
         <PasarASaldo
           api={api}
           idioma={idioma}
           porCobrar={prepago.regalosPorCobrar ?? 0}
           moneda={prepago.moneda ?? 'USD'}
           enInicio
-          alPasado={() => void cargarPrepago()}
+          alPasado={() => {
+            void cargarPrepago();
+            void cargar();
+          }}
         />
       ) : null}
       {!estado?.activo ? (
-        <SaldoInicio saldo={prepago} idioma={idioma} alRecargar={() => verBilletera()} />
+        <SaldoInicio
+          saldo={tieneViajes ? prepago : null}
+          idioma={idioma}
+          alRecargar={verSaldoViajes}
+        />
       ) : null}
       {/* C-CANDIDATO-GERENTE: ciudad sin servicio o sin Gerente: gracias e invitación. Va DEBAJO de
           lo que el conductor usa para trabajar: llega un momento después (lee su ciudad) y arriba
@@ -5556,9 +5721,12 @@ export function Inicio() {
                 <Pressable
                   onPress={() => verBilletera()}
                   accessibilityRole="link"
-                  style={[e.tarjeta, { backgroundColor: C.secundario }]}
+                  style={[
+                    e.tarjeta,
+                    { backgroundColor: billetera.saldo < 0 ? C.secundario : '#087442' },
+                  ]}
                 >
-                  <Text style={{ color: '#BDBDBD', fontWeight: '600' }}>{t.saldo}</Text>
+                  <Text style={{ color: '#FFFFFF', fontWeight: '600' }}>{t.saldo}</Text>
                   <Text style={{ color: '#FFFFFF', fontSize: 28, fontWeight: '800' }}>
                     {formatearMonto(billetera.saldo, 'USD', idioma)}
                   </Text>

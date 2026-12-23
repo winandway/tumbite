@@ -295,6 +295,8 @@ async function correr(idioma, tokens) {
     );
     await d.reload();
     await tab('Ganancias', 'Earnings');
+    await d.getByTestId('segmento-billetera').click();
+    await d.getByTestId('bolsillo-viajes').click();
     await d.getByTestId('saldo-prepago').waitFor({ timeout: 30_000 });
     // «Ganancias» arriba (el enlace de invitaciones queda fuera) y el total de hoy entero abajo.
     await d

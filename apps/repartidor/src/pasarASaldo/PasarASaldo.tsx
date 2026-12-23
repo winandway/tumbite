@@ -15,8 +15,7 @@ const T = {
   es: {
     titulo: (x: string) => `Tienes ${x} en ganancias`,
     inicio: (x: string) => `Usa tus ${x} como saldo y sigue trabajando sin comprar recarga.`,
-    ayuda:
-      'Pásalas a tu saldo y trabaja sin comprar recarga. También puedes retirarlas cuando quieras.',
+    ayuda: 'Si las pasas a Saldo para viajes, solo podrás pagar comisiones. No podrás retirarlas.',
     pasar: 'Pasar a mi saldo',
     cuanto: '¿Cuánto pasas a tu saldo?',
     monto: 'Monto',
@@ -32,8 +31,7 @@ const T = {
   en: {
     titulo: (x: string) => `You have ${x} in earnings`,
     inicio: (x: string) => `Use your ${x} as balance and keep driving without buying a top-up.`,
-    ayuda:
-      'Move them to your balance and drive without buying a top-up. You can also cash them out anytime.',
+    ayuda: 'Funds moved to Trip balance can only cover fees. You cannot withdraw them.',
     pasar: 'Move to my balance',
     cuanto: 'How much do you move to your balance?',
     monto: 'Amount',
@@ -123,7 +121,7 @@ export function PasarASaldo({
         backgroundColor: '#fff',
       }}
     >
-      <Text style={{ fontWeight: '800', fontSize: 17, color: C.secundario }}>
+      <Text style={{ fontWeight: '800', fontSize: 17, color: '#087442' }}>
         {t.titulo(dinero(porCobrar))}
       </Text>
       <Text style={{ color: '#666B73' }}>{enInicio ? t.inicio(dinero(porCobrar)) : t.ayuda}</Text>
@@ -163,7 +161,7 @@ export function PasarASaldo({
           />
           <Boton
             texto={t.confirmar(dinero('monto' in elegido ? elegido.monto : porCobrar))}
-            exito
+            secundario
             cargando={ocupado}
             testID="pasar-saldo-confirmar"
             alTocar={() => void pasar()}

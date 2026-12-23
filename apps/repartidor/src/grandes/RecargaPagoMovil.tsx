@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Pressable, View } from 'react-native';
 import {
   type Api,
@@ -9,6 +9,8 @@ import {
   equivalenteLocal,
 } from '@tumbite/compartido';
 import { Boton, C, Campo, Text, fotoConOrigen } from '@tumbite/movil';
+import { FilaCopiar } from './FilaCopiar';
+import { centavosDe } from '../retiroPagoMovil/logica';
 import { CAMARA, deArchivos } from '../viajes/AltaPasajeros';
 
 /**
@@ -49,12 +51,12 @@ export const TEXTOS_RECARGA_PM = {
   es: {
     yaPague: 'Ya pagué',
     yaPagueAyuda: 'Cuando le pagues por pago móvil, avísale aquí con la captura.',
-    pagaA: (n: string) => `Las recargas las confirma ${n}. Págale a este pago móvil:`,
+    pagaA: (n: string) => `Pago móvil de ${n}`,
     monto: 'Saldo que recargas (dólares)',
     limites: (min: string, max: string) => `Desde ${min} hasta ${max}.`,
     bajoMinimo: (m: string) => `La recarga mínima en tu ciudad es de ${m}.`,
     sobreMaximo: (m: string) => `Lo más que puedes recargar ahora es ${m}.`,
-    moneda: '¿En qué moneda pagaste?',
+    moneda: 'Moneda del pago',
     enBolivares: 'Bolívares',
     enDolares: 'Dólares',
     pagaBs: (bs: string, tasa: string) => `Paga exactamente ${bs} (tasa BCV de hoy: ${tasa}).`,
@@ -80,7 +82,7 @@ export const TEXTOS_RECARGA_PM = {
     noDisponible: {
       servicio_apagado: 'La recarga con tu Gerente todavía no está encendida en tu ciudad.',
       sin_responsable: 'Tu ciudad todavía no tiene quién confirme recargas. Escribe a soporte.',
-      sin_pago_movil: 'Tu Gerente todavía no cargó su pago móvil. Escríbele por WhatsApp.',
+      sin_pago_movil: 'No hay un pago móvil disponible en tu zona. No transfieras dinero.',
       sin_saldo:
         'Tu Gerente no tiene saldo para vender en este momento. No le pagues todavía: ya le avisamos.',
       sin_zona: 'Tu cuenta todavía no tiene ciudad. Escribe a soporte.',
@@ -94,7 +96,7 @@ export const TEXTOS_RECARGA_PM = {
     limites: (min: string, max: string) => `From ${min} up to ${max}.`,
     bajoMinimo: (m: string) => `The minimum top-up in your city is ${m}.`,
     sobreMaximo: (m: string) => `The most you can top up right now is ${m}.`,
-    moneda: 'Which currency did you pay in?',
+    moneda: 'Payment currency',
     enBolivares: 'Bolívares',
     enDolares: 'Dollars',
     pagaBs: (bs: string, tasa: string) => `Pay exactly ${bs} (today’s BCV rate: ${tasa}).`,
@@ -120,8 +122,7 @@ export const TEXTOS_RECARGA_PM = {
     noDisponible: {
       servicio_apagado: 'Top-ups with your Manager are not on in your city yet.',
       sin_responsable: 'Your city has no one to confirm top-ups yet. Write to support.',
-      sin_pago_movil:
-        'Your Manager has not added their mobile payment yet. Message them on WhatsApp.',
+      sin_pago_movil: 'No mobile payment account is available in your area. Do not send money.',
       sin_saldo:
         'Your Manager has no balance to sell right now. Do not pay yet: we already let them know.',
       sin_zona: 'Your account has no city yet. Write to support.',
@@ -175,7 +176,15 @@ function Opcion({
   );
 }
 
-export function RecargaPagoMovil({ api, idioma }: { api: Api; idioma: Idioma }) {
+export function RecargaPagoMovil({
+  api,
+  idioma,
+  alActualizar,
+}: {
+  api: Api;
+  idioma: Idioma;
+  alActualizar?: () => void;
+}) {
   const t = enIdioma(TEXTOS_RECARGA_PM, idioma);
   const [estado, setEstado] = useState<Estado | null>(null);
   const [abierto, setAbierto] = useState(false);
@@ -188,18 +197,52 @@ export function RecargaPagoMovil({ api, idioma }: { api: Api; idioma: Idioma }) 
   const [subiendo, setSubiendo] = useState(false);
   const [enviando, setEnviando] = useState(false);
   const [error, setError] = useState('');
+  const [copiado, setCopiado] = useState('');
   const [ok, setOk] = useState('');
+  const [falloLectura, setFalloLectura] = useState(false);
+  const lectura = useRef(0);
   const cargar = useCallback(() => {
+    const turno = ++lectura.current;
+
     api
       .pedir<Estado>('GET', '/datos/repartidor/recargas-pago-movil')
-      .then(setEstado)
-      // Sin señal no dibuja nada: el pago móvil de su Gerente sigue a la vista.
-      .catch(() => undefined);
-  }, [api]);
-  useEffect(cargar, [cargar]);
-  if (!estado) return null;
-
-  const centavos = Math.round(Number(monto.replace(',', '.')) * 100);
+      .then((d) => {
+        if (turno === lectura.current) {
+          setFalloLectura(false);
+          setEstado(d);
+          alActualizar?.();
+        }
+      })
+      .catch(() => {
+        if (turno === lectura.current) setFalloLectura(true);
+      });
+  }, [api, alActualizar]);
+  useEffect(() => {
+    cargar();
+    const referenciaLectura = lectura;
+    return () => {
+      referenciaLectura.current++;
+    };
+  }, [cargar]);
+  const en = idioma === 'en';
+  if (falloLectura)
+    return (
+      <View>
+        <Text accessibilityRole="alert">
+          {en
+            ? 'Could not load payments. Check your requests before paying again.'
+            : 'No se pudieron cargar los pagos. Revisa tus solicitudes antes de volver a pagar.'}
+        </Text>
+        <Boton
+          testID="recarga-pm-reintentar"
+          secundario
+          texto={en ? 'Retry' : 'Reintentar'}
+          alTocar={cargar}
+        />
+      </View>
+    );
+  if (!estado) return <Text>{en ? 'Loading payment details…' : 'Cargando datos de pago…'}</Text>;
+  const centavos = centavosDe(monto) ?? 0;
   const enRango =
     Number.isSafeInteger(centavos) && centavos >= estado.minimo && centavos <= estado.maximo;
   const motivoMonto =
@@ -249,7 +292,25 @@ export function RecargaPagoMovil({ api, idioma }: { api: Api; idioma: Idioma }) 
     }
   }
   async function enviar() {
-    if (!listo || enviando) return;
+    if (enviando || subiendo) return;
+    if (!listo) {
+      setError(
+        !enRango
+          ? t.limites(usd(estado?.minimo ?? 0, idioma), usd(estado?.maximo ?? 0, idioma))
+          : faltaTasa
+            ? t.sinTasa
+            : referencia.replace(/[^A-Za-z0-9]/g, '').length < 4
+              ? en
+                ? 'Enter at least four reference characters.'
+                : 'Escribe al menos cuatro letras o números de la referencia.'
+              : !banco
+                ? en
+                  ? 'Select the bank you paid from.'
+                  : 'Elige el banco desde donde pagaste.'
+                : t.faltaCaptura,
+      );
+      return;
+    }
     setError('');
     setEnviando(true);
     try {
@@ -322,7 +383,16 @@ export function RecargaPagoMovil({ api, idioma }: { api: Api; idioma: Idioma }) 
       <View style={{ gap: 12 }}>
         <View style={tarjeta} testID="recarga-pm-no-disponible">
           <Text style={{ color: C.secundario }}>
-            {estado.motivo ? t.noDisponible[estado.motivo] : ''}
+            {estado.motivo
+              ? t.noDisponible[estado.motivo]
+              : en
+                ? 'Payment unavailable.'
+                : 'Pago no disponible.'}
+          </Text>
+          <Text>
+            {en
+              ? 'To buy in person, check the sales location or ask support before going.'
+              : 'Para comprar en persona, consulta el punto de venta o pregunta a soporte antes de ir.'}
           </Text>
         </View>
         {lista}
@@ -336,22 +406,84 @@ export function RecargaPagoMovil({ api, idioma }: { api: Api; idioma: Idioma }) 
           {ok}
         </Text>
       ) : null}
+      <View style={tarjeta}>
+        <Campo
+          etiqueta={t.monto}
+          value={monto}
+          onChangeText={(x) => setMonto(x.replace(/[^\d.,]/g, ''))}
+          keyboardType="decimal-pad"
+          placeholder="0.00"
+          error={motivoMonto || undefined}
+          testID="recarga-pm-monto"
+        />
+        <Text style={{ color: '#666B73' }}>
+          {t.limites(usd(estado.minimo, idioma), usd(estado.maximo, idioma))}
+        </Text>
+        <Text style={{ fontWeight: '700', color: C.secundario }}>{t.moneda}</Text>
+        <View style={{ flexDirection: 'row', gap: 8 }}>
+          <Opcion
+            texto={t.enBolivares}
+            elegida={pagadoEn === 'VES'}
+            alTocar={() => setPagadoEn('VES')}
+            testID="recarga-pm-ves"
+          />
+          <Opcion
+            texto={t.enDolares}
+            elegida={pagadoEn === 'USD'}
+            alTocar={() => setPagadoEn('USD')}
+            testID="recarga-pm-usd"
+          />
+        </View>
+        {pagadoEn === 'VES' ? (
+          <Text style={{ color: C.secundario, fontWeight: '700' }} testID="recarga-pm-bs">
+            {faltaTasa
+              ? t.sinTasa
+              : bs !== null && estado.tasa
+                ? t.pagaBs(
+                    bsTexto(bs, idioma),
+                    estado.tasa.tasa.toLocaleString(idioma === 'en' ? 'en-US' : 'es-VE'),
+                  )
+                : ''}
+          </Text>
+        ) : null}
+      </View>
       {!abierto ? (
         <View style={tarjeta}>
           {estado.receptor ? (
-            <View style={{ gap: 2 }} testID="recarga-pm-receptor">
+            <View style={{ gap: 10 }} testID="recarga-pm-receptor">
               <Text style={{ color: C.secundario, fontWeight: '700' }}>
                 {t.pagaA(estado.receptor.nombre)}
               </Text>
-              <Text style={{ color: C.secundario }}>
-                {[
-                  `${estado.receptor.pagoMovil.bancoNombre} (${estado.receptor.pagoMovil.banco})`,
-                  estado.receptor.pagoMovil.telefono,
-                  estado.receptor.pagoMovil.documento,
-                ]
-                  .filter(Boolean)
-                  .join(' · ')}
-              </Text>
+              <FilaCopiar
+                etiqueta={estado.receptor.pagoMovil.bancoNombre}
+                valor={estado.receptor.pagoMovil.banco}
+                idioma={idioma}
+                alCopiar={setCopiado}
+                testID="recarga-copiar-banco"
+              />
+              {estado.receptor.pagoMovil.telefono ? (
+                <FilaCopiar
+                  etiqueta={en ? 'Phone' : 'Celular'}
+                  valor={estado.receptor.pagoMovil.telefono}
+                  idioma={idioma}
+                  alCopiar={setCopiado}
+                  testID="recarga-copiar-telefono"
+                />
+              ) : null}
+              {estado.receptor.pagoMovil.documento ? (
+                <FilaCopiar
+                  etiqueta={en ? 'ID' : 'Cédula o RIF'}
+                  valor={estado.receptor.pagoMovil.documento}
+                  idioma={idioma}
+                  alCopiar={setCopiado}
+                  testID="recarga-copiar-documento"
+                />
+              ) : null}
+              {copiado ? (
+                <Text accessibilityLiveRegion="polite" style={{ color: C.exito }}>
+                  {en ? 'Copied' : 'Copiado'} · {copiado}
+                </Text>
+              ) : null}
             </View>
           ) : null}
           <Text style={{ color: '#666B73' }}>{t.yaPagueAyuda}</Text>
@@ -367,45 +499,6 @@ export function RecargaPagoMovil({ api, idioma }: { api: Api; idioma: Idioma }) 
         </View>
       ) : (
         <View style={tarjeta} testID="recarga-pm-form">
-          <Campo
-            etiqueta={t.monto}
-            value={monto}
-            onChangeText={(x) => setMonto(x.replace(/[^\d.,]/g, ''))}
-            keyboardType="decimal-pad"
-            placeholder="0.00"
-            error={motivoMonto || undefined}
-            testID="recarga-pm-monto"
-          />
-          <Text style={{ color: '#666B73' }}>
-            {t.limites(usd(estado.minimo, idioma), usd(estado.maximo, idioma))}
-          </Text>
-          <Text style={{ fontWeight: '700', color: C.secundario }}>{t.moneda}</Text>
-          <View style={{ flexDirection: 'row', gap: 8 }}>
-            <Opcion
-              texto={t.enBolivares}
-              elegida={pagadoEn === 'VES'}
-              alTocar={() => setPagadoEn('VES')}
-              testID="recarga-pm-ves"
-            />
-            <Opcion
-              texto={t.enDolares}
-              elegida={pagadoEn === 'USD'}
-              alTocar={() => setPagadoEn('USD')}
-              testID="recarga-pm-usd"
-            />
-          </View>
-          {pagadoEn === 'VES' ? (
-            <Text style={{ color: C.secundario, fontWeight: '700' }} testID="recarga-pm-bs">
-              {faltaTasa
-                ? t.sinTasa
-                : bs !== null && estado.tasa
-                  ? t.pagaBs(
-                      bsTexto(bs, idioma),
-                      estado.tasa.tasa.toLocaleString(idioma === 'en' ? 'en-US' : 'es-VE'),
-                    )
-                  : ''}
-            </Text>
-          ) : null}
           <Campo
             etiqueta={t.referencia}
             value={referencia}
@@ -496,6 +589,14 @@ export function RecargaPagoMovil({ api, idioma }: { api: Api; idioma: Idioma }) 
         </View>
       )}
       {lista}
+      {!abierto && (
+        <Boton
+          secundario
+          testID="recarga-pm-actualizar"
+          texto={en ? 'Refresh requests' : 'Actualizar solicitudes'}
+          alTocar={cargar}
+        />
+      )}
     </View>
   );
 }

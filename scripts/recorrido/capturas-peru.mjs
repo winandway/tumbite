@@ -162,14 +162,18 @@ try {
   // ───────── Driver: Ganancias (saldo en soles, recargar con tarjeta, dónde te pagan)
   await d.goto('/driver/');
   await d.getByRole('tab', { name: 'Ganancias' }).click({ timeout: 60_000 });
+  await d.getByTestId('segmento-billetera').click();
+  await d.getByTestId('bolsillo-viajes').click();
   await d.getByTestId('saldo-prepago').waitFor({ timeout: 30_000 });
   await alCentro(d.getByTestId('saldo-prepago'), 'start');
   await espera(800);
   await foto(d, 'driver-saldo');
+  await d.getByTestId('comprar-saldo').click();
   await d.getByTestId('recarga-tarjeta').waitFor({ timeout: 30_000 });
   await alCentro(d.getByTestId('recarga-tarjeta'));
   await espera(800);
   await foto(d, 'driver-recarga-tarjeta');
+  await d.getByTestId('bolsillo-ganancias').click();
   await d.getByTestId('cuenta-cobro').waitFor({ timeout: 30_000 });
   await alCentro(d.getByTestId('cuenta-cobro'));
   await espera(800);

@@ -3211,9 +3211,9 @@ const es: SeccionDocs[] = [
         resumen:
           'Pagas al pago móvil de tu Gerente, tocas «Ya pagué» y adjuntas la captura. Cuando confirma el pago, el saldo te llega al instante.',
         explicacion: [
-          'Tu saldo paga la comisión de Divoox de cada viaje. Para recargarlo no tienes que ir al punto de tu Gerente: le pagas por pago móvil y le avisas desde la app Divoox Driver, en «Mi equipo», o desde la web, en divoox.com/panel/top-up.',
-          'Ahí ves a quién pagarle: su banco, su teléfono y su cédula, con un botón para copiar cada dato. Escribe el saldo que recargas en dólares (desde 2 dólares). Si pagas en bolívares, la pantalla te dice el monto exacto a la tasa BCV del día: paga exactamente ese monto.',
-          'Después de pagar, toca «Ya pagué», escribe la referencia que te dio tu banco, elige el banco desde donde pagaste y adjunta la captura del pago con «Tomar foto» o «Elegir de la galería». Toca «Enviar a mi Gerente».',
+          'Desde Inicio, toca «Recargar saldo» o «Ver mi saldo». En «Saldo para viajes», toca «Comprar saldo». También puedes entrar por Ganancias → Billetera. Las comisiones se descuentan de este saldo y no se puede retirar.',
+          'Escribe el monto en dólares dentro de los límites de tu ciudad. Elige la moneda y verifica el total antes de transferir. En bolívares, usa el monto exacto que indica la app a la tasa BCV. Copia los datos de quien atiende tu zona. Si falta el pago móvil, no transfieras. Consulta el punto de venta o pregunta a soporte dónde comprar en persona.',
+          'Después de pagar, toca «Ya pagué», escribe la referencia, elige tu banco y adjunta la captura. Envía una sola vez. Si pierdes la conexión, revisa «Mis recargas» antes de volver a enviar.',
           'Tu solicitud queda en «Mis recargas» como «Enviado a tu Gerente». Cuando la confirma, cambia a «Aprobado, ya tienes tu saldo» y te llega el aviso. Si no encuentra el pago, verás «No se encontró el pago» con el motivo: corrige lo que haga falta y envíala de nuevo.',
           'Si tu Gerente no tiene saldo para vender en ese momento, no verás «Ya pagué»: verás un aviso para que no le pagues todavía.',
           'Si te atiende un Gerente de Operaciones de tu equipo con su pago móvil cargado, ves el suyo y le pagas a esa persona. Si todavía no hay ningún pago móvil cargado, en esa misma pantalla ves un aviso para que le escribas por WhatsApp.',
@@ -3241,7 +3241,7 @@ const es: SeccionDocs[] = [
           '¿Qué hago si dice «No se encontró el pago»?',
         ],
         pasos: [
-          'Abre «Mi equipo» en la app Divoox Driver o entra a divoox.com/panel/top-up.',
+          'En Inicio, toca tu saldo y después «Comprar saldo». También puedes entrar por Cuenta → Mi equipo.',
           'Paga al pago móvil de tu Gerente el monto exacto que te indica la pantalla.',
           'Toca «Ya pagué», escribe el saldo, la referencia y tu banco, y adjunta la captura.',
           'Toca «Enviar a mi Gerente» y espera el aviso de «Aprobado».',
@@ -3683,20 +3683,20 @@ const es: SeccionDocs[] = [
           'Lo que cobras en mano se suma a tu total de hoy, de la semana y del mes en Ganancias, en dólares y con lo que recibiste en bolívares. Debajo ves cada carrera cobrada en mano.',
           'Para recibir pagos móviles, carga tus datos en Ganancias, «Dónde te pagan los pasajeros»: banco, titular, teléfono y cédula. El pasajero los ve cuando elige pago móvil.',
           'Al aceptar una carrera, la comisión de Divoox se aparta de tu saldo. Al terminar, se descuenta. Si la carrera se cancela, no se hace o la sueltas, lo apartado vuelve a tu saldo entero. Nunca se cobra dos veces.',
-          'La comisión es un porcentaje del precio de la carrera. Por ejemplo, con una comisión del 10 %, en una carrera de 2,00 dólares se descuentan 0,20. En Ganancias, «Saldo para comisiones», ves cuánto tienes y para cuántas carreras te alcanza.',
+          'La comisión es un porcentaje del precio de la carrera. Por ejemplo, con una comisión del 10 %, en una carrera de 2,00 dólares se descuentan 0,20. En Ganancias → Billetera → «Saldo para viajes», ves cuánto tienes y para cuántas carreras te alcanza.',
           'Sin saldo para la comisión no te llegan carreras. Cuando te queda poco, la app te avisa.',
-          'Tu saldo para comisiones está a la vista en el inicio de Divoox Driver: en verde cuando te alcanza y en rojo, con el aviso, cuando se está acabando. Tócalo para ir a Ganancias y recargar.',
-          'Para recargar: compra un código en un punto de venta autorizado y canjéalo en Ganancias, «Saldo para comisiones». También puedes pagarle al equipo de Divoox de tu ciudad por pago móvil: el equipo te carga el saldo y lo ves en «Cargas y regalos de saldo».',
+          'En Inicio, toca «Recargar saldo» o «Ver mi saldo» para abrir «Saldo para viajes». También puedes entrar por Ganancias → Billetera.',
+          'Toca «Comprar saldo». Según tu ciudad, puedes informar un pago móvil, canjear un código o consultar dónde comprar en persona. En «Cargas y regalos de saldo» ves los abonos. El saldo para viajes paga comisiones y no se puede retirar.',
           'Al registrarte, Divoox puede darte un regalo de arranque: saldo para tus primeras carreras. Te llega solo, una sola vez, cuando tu cuenta queda lista para trabajar, y lo ves en tu saldo con la fecha en que vence. El regalo se usa primero; si no lo usas antes de esa fecha, lo que quede sin usar se retira. Tu propio dinero nunca se toca.',
           'Si tu pasajero usó un regalo de Divoox, te paga menos en mano y Divoox te paga la diferencia en tus ganancias.',
-          'Usa tus ganancias como saldo y sigue trabajando sin comprar recarga. Cuando tienes ganancias, el inicio de Divoox Driver te lo dice en una tarjeta con el botón «Pasar a mi saldo». El mismo botón está en Ganancias y arriba de todo en la Billetera.',
-          'Toca «Pasar a mi saldo». Elige «Pasar todo» o escribe cuánto quieres pasar, y confirma. Al instante ves «Tus $X ya están en tu saldo para trabajar», y tu saldo para comisiones sube.',
-          'Es tu dinero: si prefieres retirarlo, «Retirar a mi banco» sigue en la Billetera, igual que siempre.',
+          'En Ganancias → Billetera → Mis ganancias, la tarjeta verde muestra el dinero disponible para retirar. El botón «Pasar a mi saldo para comisiones» solo aparece si tienes ganancias que puedes transferir.',
+          'Puedes pasar todo el monto habilitado o escribir una parte. Revisa el importe antes de confirmar. Una vez transferido a «Saldo para viajes», ese dinero ya no se puede retirar.',
+          'Para recibir tu dinero, toca «Retirar». En Venezuela el mínimo es de 1 dólar. La solicitud queda en proceso y tu Gerente de Zona transfiere a tu pago móvil en 24 a 72 horas.',
         ],
         capturas: [
           {
             src: '/docs/recorrido-moto-ve-driver-inicio-saldo-v2-es.webp',
-            alt: 'Inicio de Divoox Driver con la tarjeta «Tu saldo para comisiones»: el saldo, para cuántas carreras alcanza y «Ver mi saldo».',
+            alt: 'Inicio de Divoox Driver con la tarjeta «Saldo para viajes»: el saldo, para cuántas carreras alcanza y «Ver mi saldo».',
             pie: 'Tu saldo, siempre a la vista en el inicio.',
           },
           {
@@ -3732,10 +3732,10 @@ const es: SeccionDocs[] = [
           '¿Puedo usar mis ganancias como saldo?',
         ],
         pasos: [
-          'Mira tu saldo en el inicio de la app; tócalo para ver el detalle en Ganancias, «Saldo para comisiones».',
-          'Si te queda poco, recarga con un código o pídele al equipo de tu ciudad que te cargue el saldo.',
+          'Toca el saldo en Inicio para ver «Saldo para viajes» y las carreras que te alcanza a cubrir.',
+          'Toca «Comprar saldo» y elige un método disponible en tu zona.',
           'Acepta la carrera: la comisión se aparta. Al terminar, se descuenta.',
-          'Si tienes ganancias, toca «Pasar a mi saldo», elige «Pasar todo» o el monto, y confirma.',
+          'Para pasar ganancias a saldo, elige el monto y confirma solo si quieres usarlo para comisiones. No podrás retirarlo después.',
         ],
       },
       {
@@ -3929,7 +3929,7 @@ const es: SeccionDocs[] = [
         resumen:
           'En Venezuela retiras tus ganancias a tu pago móvil desde la billetera de Divoox Driver. El dinero queda apartado y tu Gerente de Zona te lo transfiere en un plazo de 24 a 72 horas.',
         explicacion: [
-          'En Ganancias, en tu billetera, toca «Retirar a mi banco». Se abre el formulario de pago móvil: tu banco, tu cédula y tu celular. La primera vez los escribes; la próxima ya salen guardados.',
+          'En Ganancias, en Billetera → Mis ganancias, toca «Retirar». Se abre el formulario de pago móvil: tu banco, tu cédula y tu celular. La primera vez los escribes; la próxima ya salen guardados.',
           'Escribe cuánto quieres retirar o toca «Todo». Ves el monto en dólares y lo que recibes en bolívares a la tasa del día. Hay un monto mínimo y un máximo, y la app te los dice.',
           'Toca «Retirar». La app te dice: «Tu Gerente de Zona te transferirá el dinero a ese pago móvil en un plazo de 24 a 72 horas». Ese dinero queda apartado de tus ganancias para que no se use en otra cosa.',
           'Mientras esperas, ves tu retiro «En proceso», con el monto congelado y tus datos. Puedes tener un solo retiro en camino a la vez.',
@@ -3941,8 +3941,8 @@ const es: SeccionDocs[] = [
         capturas: [
           {
             src: '/docs/retiro-pm-boton-es.webp',
-            alt: 'La billetera de Divoox Driver con el saldo y el botón «Retirar a mi banco» para retirar al pago móvil.',
-            pie: 'En tu billetera tocas «Retirar a mi banco».',
+            alt: 'La billetera de Divoox Driver con el saldo y el botón «Retirar» para retirar al pago móvil.',
+            pie: 'En tu billetera tocas «Retirar».',
           },
           {
             src: '/docs/retiro-pm-formulario-es.webp',
@@ -3966,7 +3966,7 @@ const es: SeccionDocs[] = [
           '¿Cómo sé que mi retiro ya se pagó?',
         ],
         pasos: [
-          'Abre Ganancias, entra a tu billetera y toca «Retirar a mi banco».',
+          'Abre Ganancias, entra a tu billetera y toca «Retirar».',
           'Elige tu banco y escribe tu cédula, tu celular y el monto.',
           'Toca «Retirar». El dinero queda apartado.',
           'Espera el aviso «Tu retiro fue pagado» y mira la captura en tu historial.',
@@ -3981,7 +3981,7 @@ const es: SeccionDocs[] = [
           'Tu saldo es el dinero con el que pagas la comisión de Divoox en cada carrera. Sin saldo no recibes carreras. Con tu Gerente de Zona lo recargas en efectivo, sin transferencias ni códigos.',
           'Ve al local del Gerente de Zona y dile cuánto quieres recargar. El Gerente de Zona te busca por tu número de teléfono completo o por tu código de invitación (está en Perfil, «Mi equipo e invitaciones»).',
           'El Gerente de Zona comprueba tu nombre, tú le pagas en efectivo y él confirma. Si en tu ciudad se paga en bolívares, el Gerente de Zona te dice cuánto es a la tasa del día.',
-          'El saldo entra a tu cuenta en el momento. Te llega un aviso con el número de recibo y la recarga aparece en Ganancias, en «Saldo para comisiones».',
+          'El saldo entra a tu cuenta en el momento. Te llega un aviso con el número de recibo y la recarga aparece en Ganancias → Billetera → «Saldo para viajes».',
           'Paga solo el monto que vas a recargar. El Gerente de Zona no te cobra nada extra por la recarga. Si alguien te pide más, escríbenos por Ayuda.',
           'En Ganancias, en tu billetera, «Equipo Divoox de tu ciudad» te muestra al Gerente de Zona y a los Gerentes de Operaciones de tu ciudad que atienden tu vehículo, con su dirección, su horario y un botón para escribirles por WhatsApp antes de ir. También los tienes en Cuenta, en «Tu zona y soporte».',
           'Si el Gerente de Zona se equivocó, puede anular la recarga en sus primeros 10 minutos, siempre que no hayas usado ese saldo. Te llega un aviso y él te devuelve tu dinero en la mano.',
@@ -3994,7 +3994,7 @@ const es: SeccionDocs[] = [
           },
           {
             src: '/docs/agente-recarga-saldo-es.webp',
-            alt: '«Saldo para comisiones» en Ganancias de Divoox Driver, con la recarga hecha con tu Gerente de Zona.',
+            alt: '«Saldo para viajes» en Ganancias de Divoox Driver, con la recarga hecha con tu Gerente de Zona.',
             pie: 'La recarga aparece en tu saldo para comisiones.',
           },
           {
@@ -4247,7 +4247,7 @@ const es: SeccionDocs[] = [
           'En las ciudades donde está activo, algunos pedidos se pagan al recibir: el cliente te paga a ti en efectivo o por transferencia, tú pagas la comida en el mostrador y la comisión de Divoox sale de un saldo que recargas por adelantado.',
         explicacion: [
           'La oferta te avisa antes de aceptar: dice si el cliente paga en efectivo o por transferencia, y cuánto vas a pagar en el local con tu dinero. Así decides con todo a la vista. En Venezuela ya no pagas la comida en el mostrador: el cliente se la paga al restaurante y tú cobras solo el envío.',
-          'Antes de aceptar un pedido cobrado en mano necesitas saldo para la comisión. Ese saldo se recarga comprando un código en un punto de venta autorizado y canjeándolo en Ganancias → «Saldo para comisiones». Sin saldo no te llegan ofertas de pedidos en efectivo (las de tarjeta sí).',
+          'Antes de aceptar un pedido cobrado en mano necesitas saldo para la comisión. Ese saldo se recarga comprando un código en un punto de venta autorizado y canjeándolo en Ganancias → Billetera → «Saldo para viajes» → «Comprar saldo». Sin saldo no te llegan ofertas de pedidos en efectivo (las de tarjeta sí).',
           'Al aceptar, la comisión se aparta de tu saldo; al entregar y confirmar el cobro, se cobra. Si el pedido se cancela o lo sueltas, vuelve a tu saldo entera.',
           'En el restaurante la app te dice cuánto pagar en el mostrador: la comida menos la comisión de Divoox. La pagas con tu dinero, en efectivo o con tu tarjeta (es tu capital de trabajo: Divoox no lo presta), y en «Paga la comida en el restaurante» anotas lo que pagaste y el total del ticket. Sin ese registro el pedido no sale. Si quieres, toma también la foto del ticket: la ven el restaurante, el cliente y soporte si hay un reclamo. Si algo no cuadra, se anota y lo revisa soporte; no te frena.',
           'Entrega el ticket al cliente con el pedido. En la puerta ves cuánto debe darte (sin la propina). Toca «Cobré» y escribe lo que recibiste. Es una confirmación tuya, no una verificación del banco: queda quién confirmó, cuánto y cuándo. Si pagó de menos, la diferencia queda como deuda del cliente, no tuya; si pagó de más (por ejemplo, una transferencia repetida), queda anotado que le debes devolver la diferencia.',
@@ -4261,8 +4261,8 @@ const es: SeccionDocs[] = [
         capturas: [
           {
             src: '/docs/recorrido-repartidor-prepago-es.webp',
-            alt: 'Billetera de la app del repartidor con el bloque «Saldo para comisiones»: disponible, apartado en pedidos y la casilla del código de recarga.',
-            pie: 'Tu saldo para comisiones y dónde canjear un código de recarga.',
+            alt: 'Billetera de la app del repartidor con el bloque «Saldo para viajes»: disponible, apartado en pedidos y la casilla del código de recarga.',
+            pie: 'Saldo para viajes y dónde canjear un código de recarga.',
           },
           {
             src: '/docs/recorrido-pago-local-repartidor-es.webp',
@@ -10721,15 +10721,15 @@ const en: SeccionDocs[] = [
           'What you collect in hand is added to your total for today, the week and the month under Earnings, in dollars and, where it applies, with what you received in local currency. Below it you see each trip collected in hand.',
           'Where riders can pay you by transfer from their phone, add your details under Earnings, “Where riders pay you”. The rider sees them when they choose that way to pay.',
           'When you accept a trip, the Divoox commission is set aside from your balance. When you finish, it’s charged. If the trip is canceled, doesn’t happen or you drop it, what was set aside goes back to your balance in full. It’s never charged twice.',
-          'The commission is a percentage of the trip price. For example, with a 10% commission, a 2.00-dollar trip takes off 0.20. Under Earnings, “Balance for fees,” you see how much you have and how many trips it covers.',
+          'The commission is a percentage of the trip price. For example, with a 10% commission, a 2.00-dollar trip takes off 0.20. Under Earnings → Wallet → Trip balance, you see how much you have and how many trips it covers.',
           'Without balance for the commission you don’t get trips. When you’re running low, the app tells you.',
-          'Your balance for fees is always on the Divoox Driver home screen: green when you have enough, and red with a notice when it’s running low. Tap it to go to Earnings and top up.',
-          'To top up: buy a code at an authorized sales point and redeem it under Earnings, “Balance for fees.” The Divoox team in your city can also add balance for you, and you see it under “Balance top-ups and gifts.”',
+          'Tap your balance on Home to open Trip balance, or go to Earnings → Wallet. Your trip balance covers fees and cannot be withdrawn.',
+          'Tap “Buy balance” to see the options for your area. Where mobile payments are supported, enter the amount, check the currency and recipient, and pay. Tap “I paid”, enter your reference, select your bank and attach the receipt. Check My top-ups before trying again. If payment details are missing, ask support where to buy in person.',
           'When you sign up, Divoox may give you a starter gift: balance for your first trips. It arrives on its own, only once, when your account is ready to drive, and you see it in your balance with its expiration date. The gift is used first; if you don’t use it by that date, whatever is left of it is removed. Your own money is never touched.',
           'If your rider used a Divoox gift, they pay you less in person and Divoox pays you the difference in your earnings.',
-          'Use your earnings as balance and keep driving without buying a top-up. When you have earnings, the Divoox Driver home screen shows a card with the “Move to my balance” button. The same button is in Earnings and at the top of your Wallet.',
-          'Tap “Move to my balance.” Choose “Move all” or type how much you want to move, and confirm. You instantly see “Your $X is now in your balance to drive,” and your balance for fees goes up.',
-          'It’s your money: if you’d rather withdraw it, “Withdraw to my bank” is still in your Wallet, same as always.',
+          'The green card under Earnings → Wallet → My earnings shows what you can withdraw. You can transfer eligible earnings to your trip balance.',
+          'Choose “Move to my balance for commissions”, enter the amount or select all, and review it before confirming. You cannot withdraw transferred funds.',
+          'To receive your money, tap “Withdraw”. In Venezuela, withdrawals start at $1. Your Zone Manager sends the payment within 24 to 72 hours.',
         ],
         capturas: [
           {
@@ -10770,9 +10770,9 @@ const en: SeccionDocs[] = [
           'Can I use my earnings as balance?',
         ],
         pasos: [
-          'Check your balance on the app’s home screen; tap it to see the details under Earnings, “Balance for fees.”',
-          'If you’re running low, top up with a code or ask your city team to add balance.',
-          'Accept the trip: the commission is set aside. When you finish, it’s charged.',
+          'The green My earnings card shows the money you can withdraw.',
+          'Tap your balance on Home to see Trip balance and the estimated number of trips it covers.',
+          'Tap “Buy balance” and choose an available payment method.',
           'If you have earnings, tap “Move to my balance,” choose “Move all” or the amount, and confirm.',
         ],
       },
@@ -10966,7 +10966,7 @@ const en: SeccionDocs[] = [
         resumen:
           'In countries where withdrawals are paid by your Zone Manager, you request them from your Divoox Driver wallet. The money is set aside and your Zone Manager sends it to your account within 24 to 72 hours.',
         explicacion: [
-          'Under Earnings, in your wallet, tap “Withdraw to my bank.” A form opens for your payment details: your bank, your ID number, and your phone number. You enter them the first time; next time they’re already saved.',
+          'Under Earnings, in your wallet, tap “Withdraw.” A form opens for your payment details: your bank, your ID number, and your phone number. You enter them the first time; next time they’re already saved.',
           'Enter how much you want to withdraw or tap “All.” There’s a minimum and a maximum, and the app shows both.',
           'Tap “Withdraw.” The app tells you that your Zone Manager will send the money to that account within 24 to 72 hours. That money is set aside from your earnings so it can’t be used for anything else.',
           'While you wait, you see your withdrawal “In process,” with the amount set aside and your details. You can have only one withdrawal on its way at a time.',
@@ -10979,8 +10979,8 @@ const en: SeccionDocs[] = [
         capturas: [
           {
             src: '/docs/retiro-pm-boton-en.webp',
-            alt: 'The Divoox Driver wallet with the balance and the “Withdraw to my bank” button for withdrawals paid by the Zone Manager.',
-            pie: 'In your wallet, tap “Withdraw to my bank.”',
+            alt: 'The Divoox Driver wallet with the balance and the “Withdraw” button for withdrawals paid by the Zone Manager.',
+            pie: 'In your wallet, tap “Withdraw.”',
           },
           {
             src: '/docs/retiro-pm-formulario-en.webp',
@@ -11004,7 +11004,7 @@ const en: SeccionDocs[] = [
           'How do I know my withdrawal was paid?',
         ],
         pasos: [
-          'Open Earnings, go to your wallet, and tap “Withdraw to my bank.”',
+          'Open Earnings, go to your wallet, and tap “Withdraw.”',
           'Enter your bank, your ID number, your phone number, and the amount.',
           'Tap “Withdraw.” The money is set aside.',
           'Wait for the “Your withdrawal was paid” notification and see the screenshot in your history.',
@@ -11019,7 +11019,7 @@ const en: SeccionDocs[] = [
           'Your balance is the money that covers the Divoox commission on each trip. Without balance, you don’t get trips. With your Zone Manager you top it up in cash, with no transfers or codes.',
           'Go to the Zone Manager’s location and tell them how much you want to add. The Zone Manager looks you up by your full phone number or your invite code (it’s under Profile, “My team and invitations”).',
           'The Zone Manager checks your name, you pay in cash, and they confirm. If your city pays in local currency, the Zone Manager tells you the amount at the day’s rate.',
-          'The balance reaches your account right away. You get a notification with the receipt number, and the top-up shows under Earnings, in “Balance for fees.”',
+          'The balance reaches your account right away. You get a notification with the receipt number, and the top-up shows under Earnings, in “Trip balance.”',
           'Pay only the amount you’re adding. The Zone Manager doesn’t charge you anything extra for the top-up. If someone asks for more, message us through Help.',
           'Under Earnings, in your wallet, “Divoox team in your city” shows the Zone Manager and the Operations Managers in your city who serve your vehicle, with their address, hours and a button to message them on WhatsApp before you go. They are also in Account, under “Your zone and support”.',
           'If the Zone Manager made a mistake, they can reverse the top-up within its first 10 minutes, as long as you haven’t used that balance. You get a notification and they hand your money back.',
@@ -11032,7 +11032,7 @@ const en: SeccionDocs[] = [
           },
           {
             src: '/docs/agente-recarga-saldo-en.webp',
-            alt: '“Balance for fees” under Earnings in Divoox Driver, showing the top-up made with your Zone Manager.',
+            alt: '“Trip balance” under Earnings in Divoox Driver, showing the top-up made with your Zone Manager.',
             pie: 'The top-up shows in your balance for commissions.',
           },
           {
@@ -11280,7 +11280,7 @@ const en: SeccionDocs[] = [
           'In cities where it’s active, some orders are paid on delivery: the customer pays you in cash or by transfer, you pay for the food at the counter, and Divoox’s fee comes out of a balance you top up in advance.',
         explicacion: [
           'The offer tells you before you accept: whether the customer pays in cash or by transfer, and how much you’ll pay at the store with your own money. You decide with everything in view.',
-          'Before accepting an order paid in person you need balance for the fee. You top it up by buying a code at an authorized sales point and redeeming it under Earnings → “Balance for fees”. Without balance you don’t get cash-order offers (card orders still come).',
+          'Before accepting an order paid in person you need balance for the fee. You top it up by buying a code at an authorized sales point and redeeming it under Earnings → “Trip balance”. Without balance you don’t get cash-order offers (card orders still come).',
           'When you accept, the fee is reserved from your balance; when you deliver and confirm the payment, it’s charged. If the order is canceled or you drop it, it goes back to your balance in full.',
           'At the restaurant the app tells you how much to pay at the counter: the food minus Divoox’s fee. You pay with your own money, in cash or with your card (it’s your working capital: Divoox doesn’t lend it), and under “Pay for the food at the restaurant” you enter what you paid and the receipt total. Without that record the order can’t leave. You can also take a photo of the receipt: the restaurant, the customer and support can see it if there’s a claim. If something doesn’t match, it’s noted and support reviews it; it doesn’t stop you.',
           'Hand the receipt to the customer with the order. At the door you see how much they owe you (without the tip). Tap “Collected” and enter what you received. It’s your own confirmation, not a bank check: who confirmed, how much and when are recorded. If they paid less, the difference becomes the customer’s debt, not yours; if they paid more (for example, a repeated transfer), it’s recorded that you owe them the difference back.',
@@ -11294,7 +11294,7 @@ const en: SeccionDocs[] = [
         capturas: [
           {
             src: '/docs/recorrido-repartidor-prepago-en.webp',
-            alt: 'Wallet in the driver app with the “Balance for fees” block: available, reserved in orders and the top-up code box.',
+            alt: 'Wallet in the driver app with the “Trip balance” block: available, reserved in orders and the top-up code box.',
             pie: 'Your balance for fees and where to redeem a top-up code.',
           },
           {
