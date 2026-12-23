@@ -420,3 +420,72 @@ describe(
     });
   },
 );
+
+/**
+ * C-PASO-GUARDADO-ANTES (23 dic 2026, Gerencia, T6) — todos los países. La app guarda el paso en el
+ * teléfono ANTES de salir a la red y lo manda por las dos vías con la MISMA clave: el envío directo y,
+ * si este se demora o se pierde, la fila. El servidor nunca lo aplica dos veces, y la hora que vale
+ * para la espera pagada es la de cuando deslizó.
+ */
+describe(
+  'C-PASO-GUARDADO-ANTES: el mismo paso por las dos vías se aplica una sola vez',
+  { timeout: 30_000 },
+  () => {
+    const mandar = (
+      e: Awaited<ReturnType<typeof ciudad>>,
+      nombre: string,
+      clave: string,
+      cuerpo: unknown,
+    ) =>
+      e.m
+        .crudo(`/datos/conductor/operaciones/${e.id}/${nombre}`, {
+          method: 'POST',
+          headers: {
+            authorization: `Bearer ${e.c.token}`,
+            'content-type': 'application/json',
+            'idempotency-key': clave,
+          },
+          body: JSON.stringify(cuerpo),
+        })
+        .then(async (r) => ({
+          estado: r.status,
+          datos: (await r.json().catch(() => ({}))) as object,
+        }));
+
+    it('«Llegué» llegó directo y la fila lo repite con la misma clave y su prueba: 200, una sola llegada y la hora no cambia', async () => {
+      const e = await ciudad();
+      await e.ir(ORIGEN);
+      const primero = await mandar(e, 'llegue', 'paso-guardado-llegue-1', {});
+      expect(primero.estado, JSON.stringify(primero.datos)).toBe(200);
+      const antes = await e.m.DB.prepare('SELECT llego_en FROM viajes WHERE operacion_id = ?')
+        .bind(e.id)
+        .first<{ llego_en: string }>();
+      // La respuesta se perdió: la fila lo repite con la misma clave, la prueba y 2 minutos de demora.
+      const repetido = await mandar(e, 'llegue', 'paso-guardado-llegue-1', e.guardado(2, ORIGEN));
+      expect(repetido.estado, JSON.stringify(repetido.datos)).toBe(200);
+      const despues = await e.m.DB.prepare(
+        `SELECT v.estado, v.llego_en,
+                (SELECT COUNT(*) FROM llegadas_viaje l WHERE l.operacion_id = v.operacion_id) AS llegadas,
+                (SELECT COUNT(*) FROM pasos_sin_senal p WHERE p.operacion_id = v.operacion_id) AS guardados
+           FROM viajes v WHERE v.operacion_id = ?`,
+      )
+        .bind(e.id)
+        .first<{ estado: string; llego_en: string; llegadas: number; guardados: number }>();
+      expect(despues?.estado).toBe('conductor_llego');
+      expect(despues?.llego_en).toBe(antes?.llego_en);
+      expect(despues?.llegadas).toBe(1);
+      expect(despues?.guardados).toBe(0);
+    });
+
+    it('«Llegué» que solo salió por la fila: la espera pagada corre desde que deslizó', async () => {
+      const e = await ciudad();
+      await e.ir(ORIGEN);
+      const r = await mandar(e, 'llegue', 'paso-guardado-llegue-2', e.guardado(6, ORIGEN));
+      expect(r.estado, JSON.stringify(r.datos)).toBe(200);
+      const v = await e.fila();
+      expect(v?.estado).toBe('conductor_llego');
+      expect(v?.hace_llego).toBeGreaterThan(5 * 60);
+      expect(v?.hace_llego).toBeLessThan(7 * 60);
+    });
+  },
+);
