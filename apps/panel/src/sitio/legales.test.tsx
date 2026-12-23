@@ -387,6 +387,15 @@ describe('C-CAMILA-IA-SIN-PREGUNTAR: la ayuda por WhatsApp, web y correo se proc
     expect(es).toContain('tampoco cuando después nos escribes por otro medio');
     expect(es).toContain('Los casos que abres en las apps con un formulario, fuera del chat');
     expect(es).toContain('puedes escribir «quiero hablar con una persona»');
+    // Lo que se elige en la app o en la web vale ahí; por WhatsApp y correo se procesa también con un «no».
+    expect(es).toContain(
+      'Lo que elijas ahí vale para la ayuda dentro de la web y de las apps. Por WhatsApp y por correo, los mensajes de ayuda se procesan con ese servicio para responderte, también si dijiste que no en la web o en una app',
+    );
+    expect(es).toContain(
+      'sin pedirte un permiso aparte, también si dijiste que no en la web o en una app',
+    );
+    expect(es).toContain('sin permiso para ese servicio, solo el número y el estado');
+    expect(es).not.toMatch(/tampoco se envía lo que nos escribas|si dijiste que no con tu cuenta/i);
     expect(es).toContain('del chat de la web, de WhatsApp y del correo');
     expect(es).not.toContain('solo si diste tu permiso en el chat, ayuda a preparar');
     // La sección de WhatsApp dice lo mismo que la 2, y nombra las fotos que sí se guardan y se revisan.
@@ -413,6 +422,14 @@ describe('C-CAMILA-IA-SIN-PREGUNTAR: la ayuda por WhatsApp, web y correo se proc
     expect(en).toContain('not even when you later write to us another way');
     expect(en).toContain('The cases you open in the apps with a form, outside the chat');
     expect(en).toContain('you can write “I want to talk to a person”');
+    expect(en).toContain(
+      'What you choose there applies to the help inside the website and the apps. On WhatsApp and by email, help messages are processed with that service to answer you, even if you said no on the website or in an app',
+    );
+    expect(en).toContain(
+      'without asking you for a separate permission, even if you said no on the website or in an app',
+    );
+    expect(en).toContain('without permission for that service, only the number and the status');
+    expect(en).not.toMatch(/is not sent either|if you said no with your account/i);
     expect(en).toContain('in the website chat, on WhatsApp, and by email');
     expect(en).not.toContain('only if you gave your permission in the chat, it helps prepare');
     expect(en).not.toMatch(/only if you gave that permission|we do not download it/);
