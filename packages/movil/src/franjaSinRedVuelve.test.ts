@@ -10,7 +10,10 @@ import { describe, expect, it } from 'vitest';
  * ya al volver la red o la app) y respeta el borde de arriba. Vista en ROJO antes del arreglo.
  */
 const fuente = readFileSync(join(__dirname, 'PuertaTelefono.tsx'), 'utf8');
-const sinRed = fuente.slice(fuente.indexOf('function SinRed'), fuente.indexOf('function Listo'));
+const sinRed = fuente.slice(
+  fuente.indexOf('function FranjaSinRed'),
+  fuente.indexOf('function Listo'),
+);
 
 describe('C-FRANJA-SIN-RED-VUELVE · la franja sin red se va sola', () => {
   it('sin red, la puerta vuelve a mirar sola (sondeo activo solo en ese estado)', () => {
