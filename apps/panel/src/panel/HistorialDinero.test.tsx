@@ -58,6 +58,14 @@ const DATOS = {
 
 describe('C-HISTORIAL-DINERO en el panel', () => {
   afterEach(() => vi.unstubAllGlobals());
+  it('el traslado no certifica que hubo promoción', () => {
+    expect(conceptoEnPalabras('carga_regalo_a_saldo', 'es')).toBe(
+      'De sus ganancias al saldo para comisiones',
+    );
+    expect(conceptoEnPalabras('carga_regalo_a_saldo', 'en')).toBe(
+      'From earnings to their balance for commissions',
+    );
+  });
 
   it('cada viaje dice su pago, el regalo usado, la comisión, el Gerente sin guardar y lo del conductor', () => {
     render(<HistorialDinero persona="cli-1" idioma="es" datosFijos={DATOS} />);

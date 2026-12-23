@@ -16,6 +16,7 @@ async function abrir(
   mixto = false,
   reintento = false,
   tope = false,
+  porCobrar = 0,
 ) {
   const { clave, url } = JSON.parse(
     readFileSync(join(__dirname, '../../.recorrido/datos.json'), 'utf8'),
@@ -53,6 +54,7 @@ async function abrir(
         pais,
         moneda: 'USD',
         disponible: 1000,
+        regalosPorCobrar: porCobrar,
         reservado: 0,
         ...(r.request().url().includes('?') ? mercado : {}),
       },
@@ -210,12 +212,19 @@ test('Cerrar compra cambia el signo de comprar', async ({ page, request }) => {
   await expect(boton).toContainText('Cerrar compra');
   await expect(icono).not.toHaveText(mas!);
   await foto(page, 'cerrar-ve');
+  await boton.click();
+  await expect(boton).toContainText('Comprar saldo');
+  await expect(icono).toHaveText(mas!);
+  await boton.click();
+  await expect(boton).toContainText('Cerrar compra');
 });
 test('Sin datos no se inventan importes ni conteos', async ({ page, request }) => {
   await abrir(page, request, 'US', true);
   await expect(page.getByTestId('pildora-ganancias')).toContainText('—');
   await expect(page.getByTestId('resumen-dia')).toContainText('—');
   await expect(page.getByTestId('resumen-dia')).not.toContainText('0.00');
+  await expect(page.getByTestId('resumen-dia')).toContainText('Actividad');
+  await expect(page.getByTestId('resumen-dia')).not.toContainText(/Entregas|Viajes/);
   await foto(page, 'sin-datos');
 });
 test('En efectivo se distingue el bruto de las comisiones', async ({ page, request }) => {
@@ -292,6 +301,11 @@ test('El tope de movimientos deja visible que la cifra es parcial', async ({ pag
   await expect(page.getByTestId('ganancias-parcial')).toContainText('100 movimientos');
   await expect(page.getByTestId('ganancias-partidas')).toContainText('100 carreras');
   await foto(page, 'parcial');
+  await page.getByTestId('segmento-billetera').click();
+  const aviso = page.getByTestId('billetera-mes-parcial');
+  await expect(aviso).toContainText('100 movimientos');
+  await aviso.scrollIntoViewIfNeeded();
+  await foto(page, 'mes-parcial');
 });
 test('Traspasos, retiros pendientes y límite de billetes enteros se distinguen de las ganancias', async ({
   page,
@@ -341,4 +355,201 @@ test('Traspasos, retiros pendientes y límite de billetes enteros se distinguen 
   await expect(page.getByText(/En efectivo se entregan dólares enteros/)).toBeVisible();
   await page.getByTestId('cobro-disponible').scrollIntoViewIfNeeded();
   await foto(page, 'traspaso');
+  await page.getByTestId('cobro-abrir').click();
+  await expect(page.getByTestId('cobro-formulario')).toBeVisible();
+  await expect(page.getByText(/En efectivo se entregan dólares enteros/)).toHaveCount(1);
+  await foto(page, 'billetes');
+});
+
+test('Efectivo: el tope por debajo del mínimo no atribuye el bloqueo a ganancias insuficientes', async ({
+  page,
+  request,
+}) => {
+  await abrir(page, request, 'VE');
+  await page.route('**/datos/repartidor/cobro-efectivo', (r) =>
+    r.fulfill({
+      json: {
+        disponible: true,
+        moneda: 'USD',
+        pagaEn: 'USD',
+        minimo: 200,
+        maximo: 100,
+        ganancias: 1400,
+        agentes: [],
+        historial: [],
+        vivo: null,
+      },
+    }),
+  );
+  await page.getByTestId('pestana-ganancias').click();
+  const disponible = page.getByTestId('cobro-disponible');
+  await expect(disponible).toContainText('1.00');
+  await expect(page.getByText(/Necesitas al menos.*en ganancias/)).toHaveCount(0);
+  await expect(
+    page.getByText(/límite diario.*punto de pago.*mínimo.*2.00.*billetera/i),
+  ).toBeVisible();
+  await expect(page.getByTestId('cobro-abrir')).toHaveCount(0);
+  await disponible.scrollIntoViewIfNeeded();
+  await foto(page, 'tope-efectivo');
+});
+
+for (const pendiente of [false, true])
+  test(`Retirar durante la primera lectura atiende un toque sin enviar dinero ni duplicar consultas (pendiente: ${pendiente})`, async ({
+    page,
+    request,
+  }) => {
+    await abrir(page, request, 'VE');
+    let liberar!: () => void;
+    const espera = new Promise<void>((resolve) => {
+      liberar = resolve;
+    });
+    let consultas = 0;
+    let envios = 0;
+    await page.route('**/datos/repartidor/retiro-pago-movil', async (r) => {
+      if (r.request().method() !== 'GET') {
+        envios++;
+        return r.abort();
+      }
+      consultas++;
+      await espera;
+      return r.fulfill({
+        json: {
+          disponible: true,
+          conGerente: true,
+          pais: 'VE',
+          moneda: 'USD',
+          gerente: null,
+          ganancias: 1200,
+          minimo: 100,
+          maximo: 1200,
+          tasa: null,
+          guardado: null,
+          pendiente: pendiente
+            ? { id: 'retiro', monto: 100, bancoNombre: 'Banco', telefono: '', estado: 'pendiente' }
+            : null,
+          historial: [],
+        },
+      });
+    });
+    await page.getByTestId('pestana-ganancias').click();
+    try {
+      await expect(page.getByText('Cargando retiros…')).toBeVisible();
+      await page.getByTestId('retiro-pm-abrir').click();
+      await expect(page.getByTestId('retiro-pm-formulario')).toHaveCount(0);
+    } finally {
+      liberar();
+    }
+    if (pendiente) {
+      await expect(page.getByTestId('retiro-pm-pendiente')).toBeVisible();
+      await expect(page.getByTestId('retiro-pm-formulario')).toHaveCount(0);
+    } else
+      await expect(
+        page.getByTestId('retiro-pm-formulario').getByTestId('retiro-pm-banco'),
+      ).toBeVisible();
+    expect(consultas).toBe(1);
+    expect(envios).toBe(0);
+    await foto(page, pendiente ? 'toque-pendiente' : 'toque-inicial');
+  });
+
+test('Pasar a saldo y Cobrar en efectivo conservan el formulario si la consulta de retiro llega tarde', async ({
+  page,
+  request,
+}) => {
+  await abrir(page, request, 'VE', false, true, 'es', false, false, false, 500);
+  let liberar!: () => void;
+  const espera = new Promise<void>((resolve) => {
+    liberar = resolve;
+  });
+  let envios = 0;
+  page.on('request', (r) => {
+    if (r.method() !== 'GET' && /regalos\/a-saldo|cobro-efectivo|retiro-pago-movil/.test(r.url()))
+      envios++;
+  });
+  await page.route('**/datos/repartidor/retiro-pago-movil', async (r) => {
+    await espera;
+    return r.fulfill({
+      json: {
+        disponible: true,
+        conGerente: true,
+        pais: 'VE',
+        moneda: 'USD',
+        gerente: null,
+        ganancias: 1200,
+        minimo: 100,
+        maximo: 1200,
+        tasa: null,
+        guardado: null,
+        pendiente: null,
+        historial: [],
+      },
+    });
+  });
+  await page.route('**/datos/repartidor/cobro-efectivo', (r) =>
+    r.fulfill({
+      json: {
+        disponible: true,
+        moneda: 'USD',
+        pagaEn: 'USD',
+        minimo: 100,
+        maximo: 1200,
+        ganancias: 1200,
+        agentes: [],
+        historial: [],
+        vivo: null,
+      },
+    }),
+  );
+  await page.getByTestId('pestana-ganancias').click();
+  const confirmar = page.getByTestId('pasar-saldo-confirmar');
+  const efectivo = page.getByTestId('cobro-formulario');
+  try {
+    await expect(page.getByText('Cargando retiros…')).toBeVisible();
+    await page.getByTestId('pasar-saldo-abrir').click();
+    await expect(confirmar).toBeVisible();
+    await page.getByTestId('pasar-saldo-todo').click();
+    await page.getByTestId('cobro-abrir').click();
+    await expect(efectivo).toBeVisible();
+  } finally {
+    liberar();
+  }
+  await expect(page.getByTestId('retiro-pago-movil')).toBeVisible();
+  await expect(efectivo).toBeVisible();
+  await expect(confirmar).toBeVisible();
+  await expect(page.getByTestId('regalos-por-cobrar').locator('input')).toHaveValue('5.00');
+  await confirmar.scrollIntoViewIfNeeded();
+  await foto(page, 'pasar-sin-perder');
+  expect(envios).toBe(0);
+});
+test('Comprar saldo conserva el primer toque y se puede cerrar antes de que llegue la consulta', async ({
+  page,
+  request,
+}) => {
+  await abrir(page, request, 'VE');
+  let liberar!: () => void;
+  const espera = new Promise<void>((resolve) => {
+    liberar = resolve;
+  });
+  let consultas = 0;
+  await page.route('**/datos/repartidor/recargas-pago-movil', async (r) => {
+    consultas++;
+    await espera;
+    return r.fulfill({
+      json: { disponible: false, motivo: 'sin_responsable', receptor: null, recargas: [] },
+    });
+  });
+  await page.getByTestId('pestana-ganancias').click();
+  await page.getByTestId('bolsillo-viajes').click();
+  const boton = page.getByTestId('comprar-saldo');
+  try {
+    await boton.click();
+    await expect(boton).toContainText('Cerrar compra');
+    await expect.poll(() => consultas).toBe(1);
+    await boton.click();
+    await expect(boton).toContainText('Comprar saldo');
+  } finally {
+    liberar();
+  }
+  await boton.click();
+  await expect(page.getByTestId('recarga-pm-no-disponible')).toBeVisible();
+  await expect(boton).toContainText('Cerrar compra');
 });

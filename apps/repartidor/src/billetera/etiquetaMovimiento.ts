@@ -24,6 +24,7 @@ const T = {
       ajuste: 'Ajuste hecho por Divoox',
       regalo: 'Regalo',
     },
+    anulacion: 'Te devolvimos el cargo de una cancelación',
     saldoPasajero: 'Saldo Divoox del pasajero',
     retiroPagoMovil: 'Retiro a tu pago móvil',
     devueltoPagoMovil: 'Retiro anulado: volvió a tu saldo',
@@ -41,6 +42,7 @@ const T = {
       ajuste: 'Adjustment made by Divoox',
       regalo: 'Gift',
     },
+    anulacion: 'We refunded a cancellation fee',
     saldoPasajero: 'Rider’s Divoox Balance',
     retiroPagoMovil: 'Withdrawal to your mobile payment',
     devueltoPagoMovil: 'Withdrawal canceled: back in your balance',
@@ -64,6 +66,8 @@ export function etiquetaMovimiento(m: MovimientoEtiqueta, idioma: Idioma): strin
       return t.cobroEfectivoDevuelto;
     case 'regalo_a_saldo':
       return t.regaloASaldo;
+    case 'anulacion_cancelacion':
+      return t.anulacion;
     case 'saldo_a_ganancias':
       return t.saldoAGanancias;
     default:

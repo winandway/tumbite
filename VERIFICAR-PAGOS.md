@@ -8,6 +8,9 @@
 
 - Pruebas locales con proveedores simulados. Un día mixto suma 8,00 USD por la app, 3,50 en mano, 4,50 de entrega y 1,00 de propina. El total y las partidas dan 17,00 USD. La comisión del saldo prepago no se resta otra vez.
 - En la prueba local, cortar la respuesta después del envío de un retiro de 1 USD permite consultar el pendiente con un solo envío. La consulta inicial sin red solo ofrece reintentar.
+- Con datos simulados, un cargo de cancelación anulado por 1,50 USD no aumenta el ingreso de 14,00 USD. Requiere que el servidor entregue el origen `anulacion_cancelacion`. Falta verificarlo con ambos cambios juntos. Probados también el aviso del mes parcial y el máximo de efectivo inferior al mínimo sin crear códigos reales.
+- Con la lectura inicial de Pago Móvil detenida, tocar Retirar y soltar la respuesta abre el formulario si procede o muestra el pendiente. En ambos casos hubo una sola lectura y cero envíos.
+- Una lectura demorada también cerraba el traspaso. Probado en local que siguen visibles el importe y el formulario de efectivo, sin envíos. Comprar saldo permite cerrar y volver a abrir durante la consulta.
 - Falta repetir estos casos en la compilación instalada por Gerencia y comprobar el circuito indicado abajo antes de anunciar disponibilidad.
 
 ## Driver por mercado · 23 dic 2026 · C-BILLETERA-DRIVER-VIAJES

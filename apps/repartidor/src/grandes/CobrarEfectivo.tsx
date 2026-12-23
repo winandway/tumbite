@@ -34,6 +34,8 @@ const T = {
     ayuda: 'Pide un código y cóbralo con el Gerente de Zona de tu ciudad.',
     disponibles: 'Máximo en efectivo ahora',
     tope: 'Este máximo depende del límite diario y del monto que puede entregar el punto de pago. El resto sigue en tu billetera.',
+    topeBajo: (minimo: string) =>
+      `El límite diario o el del punto de pago impide llegar al mínimo de ${minimo}. Tus ganancias siguen en tu billetera.`,
     cobrar: 'Cobrar en efectivo',
     monto: 'Monto (dólares)',
     todo: 'Todo lo que puedo',
@@ -66,6 +68,8 @@ const T = {
     ayuda: 'Get a code and collect your cash from the Zone Manager in your city.',
     disponibles: 'Current cash limit',
     tope: 'This limit depends on your daily allowance and the payout location’s limit. The rest stays in your wallet.',
+    topeBajo: (minimo: string) =>
+      `Your daily limit or the payout location’s limit puts the ${minimo} minimum out of reach. Your earnings stay in your wallet.`,
     cobrar: 'Cash out',
     monto: 'Amount (dollars)',
     todo: 'Everything I can',
@@ -218,6 +222,8 @@ export function CobrarEfectivo({
   // Sin el servicio en su ciudad y sin cobros anteriores no se muestra nada.
   if (!e || (!e.disponible && !e.vivo && e.historial.length === 0)) return null;
   const dinero = (c: number) => (mostrarImportes ? '••••' : formatearMonto(c, e.moneda, idioma));
+  const soloBilletes =
+    e.pagaEn === 'USD' && e.maximo < e.ganancias && e.maximo === e.ganancias - (e.ganancias % 100);
   // El monto como lo pinta la pieza única: dólares y, si la ciudad paga en bolívares, su equivalente.
   const enMano = (
     centavos: number,
@@ -332,15 +338,15 @@ export function CobrarEfectivo({
               {dinero(e.maximo)}
             </Text>
           </View>
-          {e.maximo < e.ganancias ? (
+          {e.maximo >= e.minimo && e.maximo < e.ganancias ? (
             <Text style={{ color: '#666B73', fontSize: 12 }}>
-              {e.pagaEn === 'USD' && e.maximo === e.ganancias - (e.ganancias % 100)
-                ? t.enteros
-                : t.tope}
+              {soloBilletes ? t.enteros : t.tope}
             </Text>
           ) : null}
           {e.maximo < e.minimo ? (
-            <Text style={{ color: '#666B73', fontSize: 12 }}>{t.pocas(dinero(e.minimo))}</Text>
+            <Text style={{ color: '#666B73', fontSize: 12 }}>
+              {e.ganancias < e.minimo ? t.pocas(dinero(e.minimo)) : t.topeBajo(dinero(e.minimo))}
+            </Text>
           ) : e.sinTasa ? (
             <Text style={{ color: C.primario, fontSize: 12 }}>{t.sinTasa}</Text>
           ) : pidiendo ? (
@@ -364,7 +370,7 @@ export function CobrarEfectivo({
               />
               <Text style={{ color: '#666B73', fontSize: 12 }}>
                 {t.limites(dinero(e.minimo), dinero(e.maximo))}
-                {e.pagaEn === 'USD' ? ` ${t.enteros}` : ''}
+                {e.pagaEn === 'USD' && !soloBilletes ? ` ${t.enteros}` : ''}
               </Text>
               {e.pagaEn === 'VES' && e.tasa ? (
                 <>

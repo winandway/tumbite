@@ -38,9 +38,12 @@ export type MovimientoGanancia = {
 const esSaldoDivoox = (m: MovimientoGanancia) =>
   m.origen === undefined || m.origen === 'saldo_divoox';
 
-// El traslado devuelto ya se contó al ganar el dinero. Sí aparece en Movimientos.
-const esIngreso = (m: MovimientoGanancia) =>
-  m.concepto !== 'retiro' && m.monto > 0 && m.origen !== 'saldo_a_ganancias';
+// Las devoluciones figuran en Movimientos, pero no son ingresos nuevos.
+export const esIngreso = (m: Pick<MovimientoGanancia, 'concepto' | 'monto' | 'origen'>) =>
+  m.concepto !== 'retiro' &&
+  m.monto > 0 &&
+  m.origen !== 'saldo_a_ganancias' &&
+  m.origen !== 'anulacion_cancelacion';
 
 // La ruta entrega primero lo más nuevo y limita la lista a 100, incluidos retiros.
 export function periodoIncompleto(

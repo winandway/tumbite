@@ -1,5 +1,5 @@
 import { Accion } from '../billetera/Portada';
-import { type ReactNode, useCallback, useEffect, useState } from 'react';
+import { type ReactNode, useCallback, useEffect, useEffectEvent, useRef, useState } from 'react';
 import { Image, Pressable, View } from 'react-native';
 import {
   type Api,
@@ -203,6 +203,30 @@ export function RetiroPagoMovil({
     almacen: almacenTelefono,
     alSalir: alSalirTelefono,
   });
+  function abrir(datos: EstadoRetiroPagoMovil) {
+    mostrarImportes?.();
+    if (datos.pendiente || !datos.disponible || datos.maximo < datos.minimo || enRojo) {
+      verMotivo(true);
+      return;
+    }
+    setAviso('');
+    setError('');
+    // Lo guardado la vez pasada (o su cuenta de pago móvil) ya viene escrito.
+    const g = datos.guardado;
+    if (g && !b.valores.telefono) {
+      b.cambiar('banco', g.banco);
+      b.cambiar('cedula', g.cedula);
+      b.cambiar('telefono', g.telefono);
+    }
+    setAbierto(true);
+  }
+  // Un toque durante el primer GET solo pide ver el formulario. No inicia otro GET ni un retiro.
+  const abrirAlCargar = useRef(false);
+  const alLeer = useEffectEvent((datos: EstadoRetiroPagoMovil) => {
+    if (!abrirAlCargar.current) return;
+    abrirAlCargar.current = false;
+    if (!verificarEnvio) abrir(datos);
+  });
   const leer = useCallback(
     () => api.pedir<EstadoRetiroPagoMovil>('GET', '/datos/repartidor/retiro-pago-movil'),
     [api],
@@ -213,12 +237,16 @@ export function RetiroPagoMovil({
       .then((d) => {
         if (vivo) {
           setE(d);
+          alLeer(d);
           setFalloLectura(false);
           pedirVerificacion(false);
         }
       })
       .catch(() => {
-        if (vivo) setFalloLectura(true);
+        if (vivo) {
+          abrirAlCargar.current = false;
+          setFalloLectura(true);
+        }
       });
     return () => {
       vivo = false;
@@ -234,7 +262,13 @@ export function RetiroPagoMovil({
       texto={idioma === 'en' ? 'Withdraw' : 'Retirar'}
       tono="verde"
       icono="push-outline"
-      accion={repetirLectura}
+      accion={
+        falloLectura
+          ? repetirLectura
+          : () => {
+              abrirAlCargar.current = !verificarEnvio;
+            }
+      }
     />,
   );
   const posibleRetiro = Boolean(e?.pendiente || verificarEnvio);
@@ -282,18 +316,6 @@ export function RetiroPagoMovil({
       maximumFractionDigits: 4,
     });
 
-  function abrir() {
-    setAviso('');
-    setError('');
-    // Lo guardado la vez pasada (o su cuenta de pago móvil) ya viene escrito.
-    const g = e?.guardado;
-    if (g && !b.valores.telefono) {
-      b.cambiar('banco', g.banco);
-      b.cambiar('cedula', g.cedula);
-      b.cambiar('telefono', g.telefono);
-    }
-    setAbierto(true);
-  }
   async function retirar() {
     if (!e) return;
     const f = falloRetiro(b.valores, e.pais, e.minimo, e.maximo);
@@ -372,14 +394,7 @@ export function RetiroPagoMovil({
           texto={idioma === 'en' ? 'Withdraw' : 'Retirar'}
           icono="push-outline"
           tono="verde"
-          accion={() => {
-            mostrarImportes?.();
-            if (e.pendiente || !e.disponible || e.maximo < e.minimo || enRojo) {
-              verMotivo(true);
-              return;
-            }
-            abrir();
-          }}
+          accion={() => abrir(e)}
         />,
       )}
       {explicar && (e.pendiente || !e.disponible || enRojo) ? (
@@ -547,7 +562,7 @@ export function RetiroPagoMovil({
       ) : (
         <>
           {!pareja ? (
-            <Boton texto={t.retirar} exito alTocar={abrir} testID="retiro-pm-abrir" />
+            <Boton texto={t.retirar} exito alTocar={() => abrir(e)} testID="retiro-pm-abrir" />
           ) : null}
           {!pareja ? oficina : null}
         </>

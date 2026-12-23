@@ -58,17 +58,21 @@ export function ResumenDia({
       <View style={{ width: 1, backgroundColor: '#E6E7EA' }} />
       {celda(
         disponible ? String(entregas) : '—',
-        disponible && entregas === 1
-          ? palabra === 'viajes'
-            ? idioma === 'en'
-              ? 'Ride'
-              : 'Viaje'
-            : idioma === 'en'
-              ? 'Delivery'
-              : 'Entrega'
-          : palabra === 'viajes'
-            ? t.viajes
-            : t.entregas,
+        !disponible
+          ? idioma === 'en'
+            ? 'Activity'
+            : 'Actividad'
+          : entregas === 1
+            ? palabra === 'viajes'
+              ? idioma === 'en'
+                ? 'Ride'
+                : 'Viaje'
+              : idioma === 'en'
+                ? 'Delivery'
+                : 'Entrega'
+            : palabra === 'viajes'
+              ? t.viajes
+              : t.entregas,
       )}
       <View style={{ width: 1, backgroundColor: '#E6E7EA' }} />
       {celda(`${h}h ${m}m`, t.conectadoTiempo)}

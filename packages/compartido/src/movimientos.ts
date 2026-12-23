@@ -45,6 +45,10 @@ const T: Record<Idioma, Textos> = {
         'Cancelación que te pagaron',
         'El pasajero canceló o no se presentó, y el cargo es para ti.',
       ],
+      anulacion_cancelacion: [
+        'Te devolvimos el cargo de una cancelación',
+        'El dinero volvió a tu billetera. Esta devolución no se suma a tus ganancias del periodo.',
+      ],
       propina_extra: ['Propina extra del cliente', 'El cliente la sumó después de la entrega.'],
       devolucion: [
         'Devolución de un pedido a tu cargo',
@@ -90,6 +94,10 @@ const T: Record<Idioma, Textos> = {
       cancelacion_pagada: [
         'Cancellation fee paid to you',
         'The rider canceled or didn’t show up, and the fee is yours.',
+      ],
+      anulacion_cancelacion: [
+        'We refunded a cancellation fee',
+        'The money is back in your wallet. This refund does not count toward your earnings for the period.',
       ],
       propina_extra: ['Extra tip from the customer', 'The customer added it after the delivery.'],
       devolucion: [

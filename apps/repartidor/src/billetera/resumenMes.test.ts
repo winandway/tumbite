@@ -34,6 +34,28 @@ describe('C-PROMO-PASADA-A-SALDO · Ganancias de Driver', () => {
     });
   });
 
+  it('la anulación no infla lo ganado ni devuelve un traspaso al saldo', () => {
+    const m = {
+      fecha: '2026-12-12 01:30:00',
+      monto: 150,
+      concepto: 'ajuste' as const,
+      origen: 'anulacion_cancelacion',
+    };
+    expect(resumenDelMes([...CASO, m], '2026-12')).toMatchObject({
+      ganado: 611,
+      pasadoASaldo: 611,
+      ganadoRetirable: 0,
+    });
+    for (const idioma of ['es', 'en'] as const) {
+      const titulo =
+        idioma === 'es'
+          ? 'Te devolvimos el cargo de una cancelación'
+          : 'We refunded a cancellation fee';
+      expect(etiquetaMovimiento(m, idioma)).toBe(titulo);
+      expect(nombrarMovimiento(m, idioma)?.titulo).toBe(titulo);
+    }
+  });
+
   it('el traslado de ganancias no afirma que hubo promoción sin conocer su origen', () => {
     const m = { ...CASO[2]!, concepto: 'ajuste' as const };
     for (const idioma of ['es', 'en'] as const) {

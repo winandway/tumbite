@@ -17,6 +17,8 @@ describe('C-PROMO-PASADA-A-SALDO · el dinero del conductor en los paneles', () 
     const caja = screen.getByTestId('dinero-conductor');
     expect(screen.getByTestId('debemos-efectivo').textContent).toMatch(/0[.,]00/);
     expect(caja.textContent).toContain('Le debemos en efectivo');
+    expect(caja.textContent).toContain('De tus ganancias al saldo para comisiones');
+    expect(caja.textContent).not.toMatch(/promoción/i);
     expect(caja.textContent).toMatch(/6[.,]11/);
     expect(caja.textContent).toContain('no se le debe en efectivo');
     expect(caja.textContent).not.toMatch(/\bAjuste\b(?!»)/);
@@ -31,6 +33,10 @@ describe('C-PROMO-PASADA-A-SALDO · el dinero del conductor en los paneles', () 
     );
     expect(screen.getByTestId('debemos-efectivo').textContent).toMatch(/1[.,]53/);
     expect(screen.getByTestId('dinero-conductor').textContent).toContain('We owe them in cash');
+    expect(screen.getByTestId('dinero-conductor').textContent).toContain(
+      'From earnings to your balance for commissions',
+    );
+    expect(screen.getByTestId('dinero-conductor').textContent).not.toMatch(/promotion/i);
   });
 
   it('en la tarjeta del equipo, quien no tiene nada no lleva renglón', () => {

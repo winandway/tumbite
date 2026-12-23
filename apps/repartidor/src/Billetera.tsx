@@ -2,6 +2,7 @@ import { useEffect, useState, type ReactNode } from 'react';
 import { View, Pressable } from 'react-native';
 import {
   type Idioma,
+  diaDelTelefono,
   enIdioma,
   explicarNegativo,
   formatearMonto,
@@ -11,7 +12,8 @@ import {
 import { TarjetaFondos, Accion } from './billetera/Portada';
 import { Icono, Boton, C, e, Text } from '@tumbite/movil';
 import { etiquetaMovimiento } from './billetera/etiquetaMovimiento';
-import { resumenDelMes } from './billetera/resumenMes';
+import { avisoParcial, periodoIncompleto } from './grandes/resumenPeriodo';
+import { perteneceAlMes, resumenDelMes } from './billetera/resumenMes';
 
 export type Movimiento = {
   id: string;
@@ -139,12 +141,9 @@ export function BilleteraRepartidor({
   }, [recibo]);
   const minimo = retiroMinimo('USD');
   const movs = datos.movimientos ?? [];
-  // C-PROMO-PASADA-A-SALDO: lo que salió de sus ganancias hacia su saldo para comisiones (carreras
-  // pagadas con promoción) nunca se suma como retirable.
-  const { ganado, pasadoASaldo, ganadoRetirable, propinas, retirado } = resumenDelMes(
-    movs,
-    new Date().toISOString().slice(0, 7),
-  );
+  const mes = diaDelTelefono(new Date()).slice(0, 7);
+  const mesParcial = periodoIncompleto(movs, (m) => perteneceAlMes(m, mes));
+  const { ganado, pasadoASaldo, ganadoRetirable, propinas, retirado } = resumenDelMes(movs, mes);
   // Billetera de Stripe: solo pedidos con tarjeta, que hoy solo se cobran en USD (C-TARIFAS-PAIS).
   const dinero = (c: number) => (oculto ? '••••' : formatearMonto(c, 'USD', idioma));
   // C-AJUSTE-CON-NOMBRE: con saldo negativo no se habla de «retirar»: se explica de qué es.
@@ -444,6 +443,14 @@ export function BilleteraRepartidor({
           <View
             style={{ padding: 14, marginTop: 14, borderRadius: 16, backgroundColor: '#F6F6F6' }}
           >
+            {mesParcial ? (
+              <Text
+                testID="billetera-mes-parcial"
+                style={{ color: C.secundario, fontWeight: '700', fontSize: 13 }}
+              >
+                {avisoParcial(idioma)}
+              </Text>
+            ) : null}
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12, marginTop: 6 }}>
               {(pasadoASaldo > 0
                 ? [

@@ -3723,6 +3723,7 @@ export function Inicio() {
                         ve
                           ? (retiro) => (
                               <PasarASaldo
+                                key="pasar-saldo"
                                 retiro={retiro}
                                 mostrarImportes={oculto ? () => ocultar(false) : undefined}
                                 api={api}

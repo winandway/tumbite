@@ -223,6 +223,18 @@ describe('C-DRIVER-EMULADOR: devoluciones, propinas y límite del historial', ()
     expect(resumenConEnMano(movs, []).partes).toEqual([{ moneda: 'USD', monto: 500 }]);
     expect(desgloseCobrado(movs, [])).toMatchObject([{ carrerasApp: 500, otros: 0 }]);
   });
+  it('al anular una cancelación, el importe que regresa no es un ingreso nuevo', () => {
+    const movs = [
+      { id: '1', concepto: 'entrega', monto: 1400, operacionId: 'v' },
+      { id: '2', concepto: 'ajuste', monto: -150, origen: 'cancelacion' },
+      { id: '3', concepto: 'ajuste', monto: 150, origen: 'anulacion_cancelacion' },
+    ];
+    expect(resumenConEnMano(movs, []).partes).toEqual([{ moneda: 'USD', monto: 1400 }]);
+    expect(desgloseCobrado(movs, [])).toMatchObject([{ carrerasApp: 1400, otros: 0 }]);
+    expect(resumenPeriodo([{ id: '4', concepto: 'ajuste', monto: 150, origen: null }]).total).toBe(
+      150,
+    );
+  });
   it('la propina extra es propina aunque el movimiento sea un ajuste', () => {
     const movs = [{ id: 'a', concepto: 'ajuste', monto: 120, origen: 'propina_extra' }];
     expect(desgloseCobrado(movs, [])).toMatchObject([{ propinas: 120, otros: 0 }]);
