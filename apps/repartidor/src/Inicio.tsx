@@ -2656,6 +2656,14 @@ export function Inicio() {
       ) : null}
     </>
   );
+  const confirmacion = aviso ? (
+    <Text
+      style={{ color: '#0d7a3a', fontWeight: '700', marginBottom: 8 }}
+      accessibilityRole="alert"
+    >
+      {aviso}
+    </Text>
+  ) : null;
   const mensajesResto = (
     <>
       {estado?.ganarPorTiempo ? (
@@ -2689,21 +2697,14 @@ export function Inicio() {
           <Text style={{ color: '#666B73', fontSize: 13 }}>{t.pendienteConfirmar}</Text>
         </View>
       ) : null}
-      {aviso ? (
-        <Text
-          style={{ color: '#0d7a3a', fontWeight: '700', marginBottom: 8 }}
-          accessibilityRole="alert"
-        >
-          {aviso}
-        </Text>
-      ) : null}
+      {confirmacion}
     </>
   );
   const mensajes = (
     <>
       {lineaError}
       {puertas()}
-      {mensajesResto}
+      {vista === 'billetera' && pestanaGan === 'billetera' ? confirmacion : mensajesResto}
     </>
   );
 
@@ -3061,14 +3062,7 @@ export function Inicio() {
             }
           }}
         />
-        {pestanaGan === 'ganancias' ? (
-          mensajes
-        ) : (
-          <>
-            {lineaError}
-            {puertas()}
-          </>
-        )}
+        {mensajes}
         {pestanaGan === 'ganancias' ? (
           <>
             {/* 0.5b-3: las metas con bono de su ciudad, con su avance. */}
