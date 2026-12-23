@@ -1,6 +1,6 @@
 import { Hono } from 'hono';
 import { z } from 'zod';
-import { esDeNoche } from '@tumbite/compartido';
+
 import type { Env } from '../env';
 import { notificar } from '../notificaciones';
 import { alerta } from '../regalosDivoox';
@@ -10,15 +10,7 @@ import { ErrorDatos, leerCuerpo } from '../validar';
 import { TEXTO_SIN_PIN } from '../viajeSinPinTextos';
 
 /**
- * C-VIAJE-SIN-PIN (21 dic 2026, orden directa de Richard; todos los países, Moto, Carro y todo viaje
- * de pasajeros). Sus palabras: «quiero eliminar el código que el cliente le da a la persona… La clave
- * sería yo mismo dándole al botón, ya tengo el pasajero… vamos a ponerlo opcional. Cuando él nace, la
- * cuenta nace sin pin». El código pedía mucho: gente molesta, códigos errados y viajes trabados.
- *
- * Como «Verify your rides» de Uber (ficha docs/investigaciones-rea/2026-12-21-viaje-sin-pin.md):
- *  - El código es una opción del cliente, en su perfil: «en todos mis viajes» o «solo de noche» (9 p. m.
- *    a 6 a. m. en la hora de la ciudad). Sin fila en `codigo_viaje_cliente`, apagado: así nacen las
- *    cuentas y así quedaron las que ya existían, sin ningún aviso.
+ * C-VIAJE-SIN-PIN: el viaje propio nace sin código en viajeCrear.
  *  - Sin código, el conductor marca «Llegué» y «Ya tengo al pasajero · Iniciar viaje». A más de 1 km
  *    del punto confirma que va con el pasajero (`conPasajero`) y, si el precio cambia, el pasajero lo
  *    acepta en su app (C-PIN-MATA-MAPA). La alerta de inicio fuera del punto sigue.
@@ -37,45 +29,6 @@ export type ModoCodigoViaje = (typeof MODOS_CODIGO_VIAJE)[number];
 export const CODIGO_CONFIRMAR_LEJOS = 'CONFIRMAR_LEJOS';
 export const CONFIRMAR_LEJOS = TEXTO_SIN_PIN.confirmarLejos;
 export const PRIMERO_LLEGUE = TEXTO_SIN_PIN.primeroLlegue;
-
-/** ¿Con esta preferencia, el viaje que se pide ahora lleva código? */
-export function codigoPorPreferencia(
-  modo: ModoCodigoViaje | string,
-  ahora: Date,
-  zonaHoraria: string,
-): boolean {
-  if (modo === 'siempre') return true;
-  if (modo === 'noche') return esDeNoche(ahora, zonaHoraria);
-  return false;
-}
-
-export async function modoCodigoViaje(db: D1Database, clienteId: string): Promise<ModoCodigoViaje> {
-  const f = await db
-    .prepare('SELECT modo FROM codigo_viaje_cliente WHERE usuario_id = ?')
-    .bind(clienteId)
-    .first<{ modo: ModoCodigoViaje }>();
-  return f?.modo ?? 'apagado';
-}
-
-/**
- * ¿El viaje que este cliente pide ahora lleva código? Se decide al pedirlo: el pasajero y el
- * conductor ven lo mismo aunque cambie la hora en medio. Solo mira la preferencia del cliente.
- */
-export async function pinParaViajeNuevo(
-  db: D1Database,
-  clienteId: string,
-  zona: string,
-  ahora = new Date(),
-): Promise<boolean> {
-  const modo = await modoCodigoViaje(db, clienteId);
-  if (modo === 'apagado') return false;
-  if (modo === 'siempre') return true;
-  const z = await db
-    .prepare('SELECT zona_horaria FROM zonas WHERE id = ?')
-    .bind(zona)
-    .first<{ zona_horaria: string }>();
-  return codigoPorPreferencia(modo, ahora, z?.zona_horaria ?? 'America/New_York');
-}
 
 /**
  * Lo que la app del pasajero necesita para «No estoy en el vehículo», con el viaje en curso: si lo
@@ -98,26 +51,16 @@ export async function noAbordoDelViaje(
 }
 
 viajeSinPin.get('/cuentas/codigo-viaje', async (c) => {
-  const u = exigir(c);
-  return c.json({ modo: await modoCodigoViaje(base(c), u.id) });
+  exigir(c);
+  return c.json({ modo: 'apagado' });
 });
 
-/** El cliente enciende o apaga su código (la app ya le mostró la advertencia antes de encenderlo). */
+// Compatibilidad con versiones que aún muestran el interruptor.
 viajeSinPin.put('/cuentas/codigo-viaje', limiteIntentos(20, 60_000), async (c) => {
-  const u = exigir(c);
+  exigir(c);
   const d = await leerCuerpo(c, z.object({ modo: z.enum(MODOS_CODIGO_VIAJE) }));
-  const db = base(c);
-  if (d.modo === 'apagado')
-    await db.prepare('DELETE FROM codigo_viaje_cliente WHERE usuario_id = ?').bind(u.id).run();
-  else
-    await db
-      .prepare(
-        `INSERT INTO codigo_viaje_cliente (usuario_id, modo) VALUES (?1, ?2)
-         ON CONFLICT(usuario_id) DO UPDATE SET modo = ?2, cambiado_en = datetime('now')
-           WHERE codigo_viaje_cliente.modo <> ?2`,
-      )
-      .bind(u.id, d.modo)
-      .run();
+  if (d.modo !== 'apagado')
+    throw new ErrorDatos('Los viajes para ti ya no usan código de inicio.', 'modo', 409);
   return c.json({ modo: d.modo });
 });
 

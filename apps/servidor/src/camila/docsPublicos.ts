@@ -256,20 +256,18 @@ export const DOCS_PUBLICOS: readonly GuiaPublica[] = [
  {
   "idioma": "es",
   "ruta": "ordering/ride-code",
-  "titulo": "Tu viaje empieza sin código; el código de viaje es opcional",
-  "resumen": "En Moto y en Carro tu viaje empieza sin código: tu conductor llega, te subes y él inicia el viaje. Si prefieres dar un código de cuatro números en cada viaje, lo enciendes en Mi cuenta.",
+  "titulo": "Cómo iniciar tu viaje sin código",
+  "resumen": "Cuando pides un viaje para ti, el conductor lo inicia sin código una vez que estás a bordo.",
   "preguntas": [
    "¿Tengo que darle un código a mi conductor?",
-   "¿Cómo enciendo el código de viaje?",
    "¿Qué hago si el viaje empezó y yo no voy en el vehículo?"
   ],
   "pasos": [
    "Cuando llegue tu conductor, revisa la placa y la foto, y súbete.",
    "Tu conductor inicia el viaje; te llega «Tu viaje empezó».",
-   "Si no vas en ese vehículo, toca «No estoy en el vehículo».",
-   "Para dar un código en cada viaje: Mi cuenta → «Código de viaje» → enciéndelo."
+   "Si no vas en ese vehículo, toca «No estoy en el vehículo»."
   ],
-  "cuerpo": "Cuando tu conductor llega, la app te avisa. Te subes al vehículo y tu conductor inicia el viaje desde su app. No tienes que dictarle nada. Antes de subir, revisa siempre la placa, el vehículo y la foto de tu conductor en la pantalla de tu viaje. Cuando el viaje empieza, te llega el aviso «Tu viaje empezó». Si tú no vas en ese vehículo, toca «No estoy en el vehículo» en la pantalla de tu viaje: le avisamos a tu conductor y nuestro equipo revisa ese viaje. Si quieres más seguridad, enciende el código de viaje: en Mi cuenta, en «Código de viaje», toca el interruptor. Antes de encenderlo te contamos lo que implica: en cada viaje tendrás que darle tu código a tu conductor, el viaje no empieza sin él y eso puede demorar tu recogida. Con el código encendido eliges cuándo: «En todos mis viajes» o «Solo de noche (9 p. m. a 6 a. m.)». Lo apagas cuando quieras con el mismo interruptor. Los viajes que pides para otra persona y los de un menor siempre llevan código, para que solo suba quien debe."
+  "cuerpo": "Cuando tu conductor llega, la app te avisa. Te subes al vehículo y tu conductor inicia el viaje desde su app. No tienes que dictarle nada. Antes de subir, revisa siempre la placa, el vehículo y la foto de tu conductor en la pantalla de tu viaje. Cuando el viaje empieza, te llega el aviso «Tu viaje empezó». Si tú no vas en ese vehículo, toca «No estoy en el vehículo» en la pantalla de tu viaje: le avisamos a tu conductor y nuestro equipo revisa ese viaje. Los viajes que pides para otra persona y los de un menor siempre llevan código, para que solo suba quien debe."
  },
  {
   "idioma": "es",
@@ -1952,7 +1950,7 @@ export const DOCS_PUBLICOS: readonly GuiaPublica[] = [
    "Cobra en mano el monto que dice «Cobra en efectivo».",
    "Lleva a tu pasajero y termina el viaje en el destino: lo que cubrió el regalo entra a tus ganancias."
   ],
-  "cuerpo": "En la oferta verás «Con regalo de Divoox» y cuánto te paga Divoox. Lo que ganas es lo mismo que en cualquier viaje. Durante el viaje, arriba de la tarjeta verás «Cobra al pasajero» con el monto que te paga en mano, en cifra grande y en verde (en Venezuela, con los bolívares debajo). Justo debajo, aparte, «Divoox te paga» con lo que cubre el regalo. Al terminar, lo que pagó Divoox entra a tus ganancias. Divoox te lo paga por pago móvil, o lo pasas a tu saldo con un toque en Ganancias, «Pasar a mi saldo», para tus próximas comisiones. En los pedidos de comida es igual: el monto a cobrar ya descuenta el regalo y la app te dice cuánto te paga Divoox. Se acredita al cerrar el cobro. Para cuidar los regalos: no puedes tomar un viaje con regalo pedido desde tu propia cuenta o tu propio teléfono, y hay un máximo de viajes con regalo por día. Si llegas al máximo, el viaje pasa a otro conductor. Un viaje con regalo empieza igual que cualquier otro: deslizas «Desliza al llegar» y, con tu pasajero en el vehículo, deslizas «Ya tengo al pasajero». Si tu pasajero encendió su código de viaje, te lo dicta para empezar. El regalo se acredita cuando el viaje se hace completo: recoges a tu pasajero, lo llevas y terminas en el destino, con la ubicación de tu teléfono encendida. Si Divoox no puede comprobar el recorrido, el viaje se termina igual y cobras en mano lo mismo, pero el regalo queda en revisión: en Ganancias verás «Divoox está revisando este regalo». Nuestro equipo lo revisa y te avisa. Mientras tanto ese monto no se puede cobrar ni pasar a tu saldo. No tienes que hacer nada."
+  "cuerpo": "En la oferta verás «Con regalo de Divoox» y cuánto te paga Divoox. Lo que ganas es lo mismo que en cualquier viaje. Durante el viaje, arriba de la tarjeta verás «Cobra al pasajero» con el monto que te paga en mano, en cifra grande y en verde (en Venezuela, con los bolívares debajo). Justo debajo, aparte, «Divoox te paga» con lo que cubre el regalo. Al terminar, lo que pagó Divoox entra a tus ganancias. Divoox te lo paga por pago móvil, o lo pasas a tu saldo con un toque en Ganancias, «Pasar a mi saldo», para tus próximas comisiones. En los pedidos de comida es igual: el monto a cobrar ya descuenta el regalo y la app te dice cuánto te paga Divoox. Se acredita al cerrar el cobro. Para cuidar los regalos: no puedes tomar un viaje con regalo pedido desde tu propia cuenta o tu propio teléfono, y hay un máximo de viajes con regalo por día. Si llegas al máximo, el viaje pasa a otro conductor. Un viaje con regalo empieza igual que cualquier otro: deslizas «Desliza al llegar» y, con tu pasajero en el vehículo, deslizas «Ya tengo al pasajero». El regalo se acredita cuando el viaje se hace completo: recoges a tu pasajero, lo llevas y terminas en el destino, con la ubicación de tu teléfono encendida. Si Divoox no puede comprobar el recorrido, el viaje se termina igual y cobras en mano lo mismo, pero el regalo queda en revisión: en Ganancias verás «Divoox está revisando este regalo». Nuestro equipo lo revisa y te avisa. Mientras tanto ese monto no se puede cobrar ni pasar a tu saldo. No tienes que hacer nada."
  },
  {
   "idioma": "es",
@@ -4071,20 +4069,18 @@ export const DOCS_PUBLICOS: readonly GuiaPublica[] = [
  {
   "idioma": "en",
   "ruta": "ordering/ride-code",
-  "titulo": "Your ride starts without a code; the ride code is optional",
-  "resumen": "On Moto and Car your ride starts without a code: your driver arrives, you get in and they start the ride. If you’d rather give a four-digit code on every ride, turn it on in My account.",
+  "titulo": "Starting your own ride without a code",
+  "resumen": "When you book a ride for yourself, your driver starts it once you are on board.",
   "preguntas": [
    "Do I have to give my driver a code?",
-   "How do I turn on the ride code?",
    "What do I do if the ride started and I’m not in the vehicle?"
   ],
   "pasos": [
    "When your driver arrives, check the plate and photo, and get in.",
    "Your driver starts the ride; you get “Your ride started.”",
-   "If you’re not in that vehicle, tap “I’m not in the vehicle.”",
-   "To give a code on every ride: My account → “Ride code” → turn it on."
+   "If you’re not in that vehicle, tap “I’m not in the vehicle.”"
   ],
-  "cuerpo": "When your driver arrives, the app lets you know. You get in the vehicle and your driver starts the ride from their app. You don’t have to read them anything. Before you get in, always check the plate, the vehicle and your driver’s photo on your ride screen. When the ride starts, you get the “Your ride started” notification. If you’re not in that vehicle, tap “I’m not in the vehicle” on your ride screen: we let your driver know and our team reviews that ride. For extra safety, turn on the ride code: in My account, under “Ride code,” tap the switch. Before it turns on we tell you what it means: on every ride you’ll need to give your code to your driver, the ride won’t start without it, and that can delay your pickup. With the code on, you choose when: “On every ride” or “Only at night,” from 9 p.m. to 6 a.m. Turn it off anytime with the same switch. Rides you request for someone else and rides for a minor always have a code, so only the right person gets in."
+  "cuerpo": "When your driver arrives, the app lets you know. You get in the vehicle and your driver starts the ride from their app. You don’t have to read them anything. Before you get in, always check the plate, the vehicle and your driver’s photo on your ride screen. When the ride starts, you get the “Your ride started” notification. If you’re not in that vehicle, tap “I’m not in the vehicle” on your ride screen: we let your driver know and our team reviews that ride. Rides you request for someone else and rides for a minor always have a code, so only the right person gets in."
  },
  {
   "idioma": "en",
@@ -5744,7 +5740,7 @@ export const DOCS_PUBLICOS: readonly GuiaPublica[] = [
    "Collect in person the amount shown in “Collect in cash.”",
    "Drive your rider and finish the trip at the drop-off: what the gift covered goes to your earnings."
   ],
-  "cuerpo": "The offer shows “With a Divoox gift” and how much Divoox pays you. What you earn is the same as on any trip. During the trip, the top of the card shows “Collect from the rider” with the amount they pay you in person, in large green numbers. Right under it, separately, “Divoox pays you” shows what the gift covers. When you finish, what Divoox paid goes into your earnings. Divoox pays it out to you, or you move it to your balance with one tap in Earnings, “Move to my balance,” for your next commissions. Food orders work the same: the amount to collect already takes off the gift and the app tells you how much Divoox pays you. It’s credited once the payment is closed. To protect gifts: you can’t take a gift trip requested from your own account or phone, and there’s a daily limit of gift trips. If you reach it, the trip goes to another driver. A gift trip starts like any other: you slide “Slide when you arrive” and, with your rider in the vehicle, slide “Rider on board.” If your rider turned on their ride code, they read it to you to start. The gift is credited when the trip is completed in full: you pick up your rider, drive them and finish at the drop-off, with your phone’s location on. If Divoox can’t confirm the route, the trip still ends and you collect the same amount in person, but the gift stays under review: in Earnings you’ll see “Divoox is reviewing this gift.” Our team reviews it and lets you know. Until then, that amount can’t be cashed out or moved to your balance. There’s nothing you need to do."
+  "cuerpo": "The offer shows “With a Divoox gift” and how much Divoox pays you. What you earn is the same as on any trip. During the trip, the top of the card shows “Collect from the rider” with the amount they pay you in person, in large green numbers. Right under it, separately, “Divoox pays you” shows what the gift covers. When you finish, what Divoox paid goes into your earnings. Divoox pays it out to you, or you move it to your balance with one tap in Earnings, “Move to my balance,” for your next commissions. Food orders work the same: the amount to collect already takes off the gift and the app tells you how much Divoox pays you. It’s credited once the payment is closed. To protect gifts: you can’t take a gift trip requested from your own account or phone, and there’s a daily limit of gift trips. If you reach it, the trip goes to another driver. A gift trip starts like any other: you slide “Slide when you arrive” and, with your rider in the vehicle, slide “Rider on board.” The gift is credited when the trip is completed in full: you pick up your rider, drive them and finish at the drop-off, with your phone’s location on. If Divoox can’t confirm the route, the trip still ends and you collect the same amount in person, but the gift stays under review: in Earnings you’ll see “Divoox is reviewing this gift.” Our team reviews it and lets you know. Until then, that amount can’t be cashed out or moved to your balance. There’s nothing you need to do."
  },
  {
   "idioma": "en",

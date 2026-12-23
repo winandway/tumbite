@@ -67,6 +67,7 @@ export type DatosOperacion = {
   resumen: {
     conectados: number;
     carros: number;
+    camiones?: number;
     motos: number;
     libres: number;
     enViaje: number;
@@ -201,7 +202,16 @@ const T = {
       MismatchSenderId: 'falla de credenciales de avisos',
     } as Record<string, string>,
     sinVehiculo: 'Sin vehículo',
-    tipos: { carro: 'Carro', moto: 'Moto' } as Record<string, string>,
+    tipos: {
+      camion: 'Camión',
+      camioneta: 'Camioneta',
+      van: 'Van',
+      pickup: 'Pickup',
+      pickup_doble: 'Doble cabina',
+      ambulancia: 'Ambulancia',
+      carro: 'Carro',
+      moto: 'Moto',
+    } as Record<string, string>,
     llamar: 'Llamar',
     whatsapp: 'WhatsApp',
     llamarA: (n: string) => `Llamar a ${n}`,
@@ -308,7 +318,16 @@ const T = {
       MismatchSenderId: 'notification credentials problem',
     } as Record<string, string>,
     sinVehiculo: 'No vehicle',
-    tipos: { carro: 'Car', moto: 'Motorcycle' } as Record<string, string>,
+    tipos: {
+      camion: 'Truck',
+      camioneta: 'SUV',
+      van: 'Van',
+      pickup: 'Pickup',
+      pickup_doble: 'Crew cab',
+      ambulancia: 'Ambulance',
+      carro: 'Car',
+      moto: 'Motorcycle',
+    } as Record<string, string>,
     llamar: 'Call',
     whatsapp: 'WhatsApp',
     llamarA: (n: string) => `Call ${n}`,
@@ -486,7 +505,10 @@ export function Tablero({ d, idioma }: { d: DatosOperacion; idioma: Idioma }) {
           valor={r.conectados}
           icono="drivers"
           tono={r.conectados ? 'exito' : 'problema'}
-          detalle={t.carrosMotos(r.carros, r.motos)}
+          detalle={
+            t.carrosMotos(r.carros, r.motos) +
+            (r.camiones ? ' · ' + r.camiones + ' ' + (idioma === 'en' ? 'trucks' : 'camiones') : '')
+          }
         />
         <TarjetaMetrica
           etiqueta={t.libres}
