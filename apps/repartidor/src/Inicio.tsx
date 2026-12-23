@@ -86,7 +86,6 @@ import { useKeepAwake } from 'expo-keep-awake';
 import {
   ErrorApi,
   type LecturaPaso,
-  textosSinSenal,
   viajeConPasosGuardados,
   esViajeNoEsTuyo,
   MARCA,
@@ -144,6 +143,7 @@ import {
   cierreVigente,
   pantallaViaje,
 } from './viajes/cierreViaje';
+import { useAvisoPasoDevuelto } from './viajes/avisoPasoDevuelto';
 import { ClientesFijos } from './viajes/ClientesFijos';
 import { faltaParaVolverASeguir, ritmoGpsAlFrente } from './viajes/navegacionLogica';
 import { ConfirmarTelefono } from './ConfirmarTelefono';
@@ -856,7 +856,7 @@ export function Inicio() {
   // C-VIAJE-SIN-SENAL: los pasos guardados sin conexión se ven encima de lo último que dijo el
   // servidor (la pantalla avanza) y salen solos cuando vuelve la señal.
   const recargarTrasEnvio = useRef<() => void>(() => undefined);
-  const sinSenal = useFilaSinSenal(api, () => recargarTrasEnvio.current());
+  const sinSenal = useFilaSinSenal(api, usuario?.id, () => recargarTrasEnvio.current());
   const servidorRespondio = useRef(false);
   useEffect(() => {
     // La app se abrió sin conexión con un viaje en curso: el viaje sigue en pantalla.
@@ -1448,27 +1448,22 @@ export function Inicio() {
   }, [cargar, api]);
 
   // C-VIAJE-SIN-SENAL: cuando la fila guardada sale, se relee el estado; si el servidor devolvió un
-  // paso, se le dice al conductor con las palabras del servidor. C-RECHAZO-NO-SE-PIERDE: se da por
-  // leído cuando lo cierra (no al abrirlo), y si hay otro sale después; el «Viaje terminado» que se
-  // pintó sin conexión y el servidor no aceptó se suelta.
+  // paso, se le dice al conductor con las palabras del servidor. C-RECHAZO-NO-SE-PIERDE: solo
+  // «Entendido» lo da por leído, y si hay otro sale después; el «Viaje terminado» que se pintó sin
+  // conexión y el servidor no aceptó se suelta.
   useEffect(() => {
     recargarTrasEnvio.current = () => void cargar();
   }, [cargar]);
-  const pasoDevuelto = sinSenal.devuelto;
-  const cerrarAvisoSinSenal = sinSenal.cerrarAviso;
-  const pasoDicho = useRef<typeof pasoDevuelto>(null);
+  useAvisoPasoDevuelto(sinSenal.devuelto, sinSenal.cerrarAviso, idioma);
+  // Al llegar el rechazo, no al leerlo: un aviso viejo no quita el cierre bueno de un segundo intento.
+  const rechazosVistos = useRef(new WeakSet<object>());
   useEffect(() => {
-    if (!pasoDevuelto || pasoDicho.current === pasoDevuelto) return;
-    pasoDicho.current = pasoDevuelto;
-    setCierreViaje((c) => cierreTrasRechazo(c, pasoDevuelto.operacionId));
-    const ts = textosSinSenal(idioma);
-    Alert.alert(
-      ts.devuelto,
-      pasoDevuelto.mensaje,
-      [{ text: ts.entendido, onPress: cerrarAvisoSinSenal }],
-      { cancelable: true, onDismiss: cerrarAvisoSinSenal },
-    );
-  }, [pasoDevuelto, cerrarAvisoSinSenal, idioma]);
+    for (const d of sinSenal.porLeer) {
+      if (rechazosVistos.current.has(d)) continue;
+      rechazosVistos.current.add(d);
+      setCierreViaje((c) => cierreTrasRechazo(c, d.operacionId));
+    }
+  }, [sinSenal.porLeer]);
   // C-SESION-TERMINADA: el estado cada 5 s; si falla, cada vez más espaciado (antes cada 5 s pasara
   // lo que pasara, también con la sesión vencida).
   // Estado y ofertas no pueden llegar tarde: con fallos, como mucho cada 20 s.

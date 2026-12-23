@@ -7,13 +7,16 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
  * servidor rechazaba un paso guardado y el conductor no se enteraba: con la app detrás el mensaje se
  * tiraba, y de dos viajes solo se decía uno. Quedaba «Viaje terminado» de un viaje que seguía abierto.
  */
-const h = vi.hoisted(() => ({ disco: new Map<string, string>() }));
+const h = vi.hoisted(() => ({
+  disco: new Map<string, string>(),
+  leer: null as null | (() => Promise<string | null>),
+}));
 vi.mock('react-native', () => ({
   AppState: { addEventListener: () => ({ remove: () => undefined }) },
 }));
 vi.mock('@tumbite/movil', () => ({
   almacenTelefono: {
-    leer: (k: string) => Promise.resolve(h.disco.get(k) ?? null),
+    leer: (k: string) => (h.leer ? h.leer() : Promise.resolve(h.disco.get(k) ?? null)),
     guardar: (k: string, v: string) => Promise.resolve(void h.disco.set(k, v)),
     borrar: (k: string) => Promise.resolve(void h.disco.delete(k)),
   },
@@ -41,6 +44,7 @@ const sinFoto = () => Promise.reject(new Error('sin foto'));
 
 beforeEach(async () => {
   h.disco.clear();
+  h.leer = null;
   await abrirApp();
 });
 afterEach(cleanup);
@@ -52,7 +56,7 @@ describe('C-RECHAZO-NO-SE-PIERDE', () => {
     expect(await m.leerFila()).toEqual([]);
     await abrirApp();
     const { result } = renderHook(() =>
-      m.useFilaSinSenal({ pedir: rechaza(), subirFoto: sinFoto } as never, () => undefined),
+      m.useFilaSinSenal({ pedir: rechaza(), subirFoto: sinFoto } as never, 'ana', () => undefined),
     );
     await act(async () => undefined);
     expect(result.current.devuelto).toMatchObject({ operacionId: 'op-1', mensaje: 'No: op-1' });
@@ -60,7 +64,7 @@ describe('C-RECHAZO-NO-SE-PIERDE', () => {
 
   it('con la app abierta y el envío de fondo, el aviso sale sin volver a abrirla', async () => {
     const { result } = renderHook(() =>
-      m.useFilaSinSenal({ pedir: rechaza(), subirFoto: sinFoto } as never, () => undefined),
+      m.useFilaSinSenal({ pedir: rechaza(), subirFoto: sinFoto } as never, 'ana', () => undefined),
     );
     await m.guardarPaso(paso('op-1', 'llegue'));
     await act(async () => {
@@ -73,7 +77,7 @@ describe('C-RECHAZO-NO-SE-PIERDE', () => {
     await m.guardarPaso(paso('op-viejo', 'terminar'));
     await m.guardarPaso(paso('op-1', 'llegue'));
     const { result } = renderHook(() =>
-      m.useFilaSinSenal({ pedir: rechaza(), subirFoto: sinFoto } as never, () => undefined),
+      m.useFilaSinSenal({ pedir: rechaza(), subirFoto: sinFoto } as never, 'ana', () => undefined),
     );
     await act(() => result.current.sincronizar());
     const primero = result.current.devuelto;
@@ -98,5 +102,76 @@ describe('C-RECHAZO-NO-SE-PIERDE', () => {
     await m.anotarDevueltos([d]);
     await m.anotarDevueltos([{ ...d }]);
     expect(await m.leerDevueltos()).toHaveLength(1);
+  });
+
+  it('dos rechazos anotados en el mismo instante quedan los dos', async () => {
+    const d = (operacionId: string) => ({ paso: 'terminar' as const, operacionId, mensaje: 'No' });
+    await Promise.all([m.anotarDevueltos([d('op-1')]), m.anotarDevueltos([d('op-2')])]);
+    expect(await m.leerDevueltos()).toHaveLength(2);
+  });
+
+  it('si el teléfono no contesta al leer los avisos, no los da por borrados', async () => {
+    vi.useFakeTimers();
+    try {
+      await m.anotarDevueltos([{ paso: 'terminar', operacionId: 'op-1', mensaje: 'No' }]);
+      await abrirApp();
+      h.leer = () => new Promise(() => undefined);
+      const nuevo = m
+        .anotarDevueltos([{ paso: 'llegue', operacionId: 'op-2', mensaje: 'No' }])
+        .catch(() => 'sin leer');
+      await vi.advanceTimersByTimeAsync(m.TOPE_GUARDAR_MS * 3);
+      expect(await nuevo).toBe('sin leer');
+      h.leer = null;
+      expect((await m.leerDevueltos()).map((d) => d.operacionId)).toEqual(['op-1']);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('dos conductores en el mismo teléfono: lo de uno no sale ni se le dice al otro', async () => {
+    const abrir = (cuenta: string, pedir: unknown) =>
+      renderHook(() =>
+        m.useFilaSinSenal({ pedir, subirFoto: sinFoto } as never, cuenta, () => undefined),
+      );
+    const deAna = abrir('ana', rechaza());
+    await act(async () => undefined);
+    await m.guardarPaso(paso('op-rechazado', 'terminar'));
+    await act(() => deAna.result.current.sincronizar());
+    await m.guardarPaso(paso('op-pendiente', 'terminar'));
+    deAna.unmount();
+
+    const pedir = vi.fn(() => Promise.resolve({}));
+    const deLuis = abrir('luis', pedir);
+    await act(async () => undefined);
+    await act(() => deLuis.result.current.sincronizar());
+    expect(pedir).not.toHaveBeenCalled();
+    expect(deLuis.result.current.fila).toEqual([]);
+    expect(deLuis.result.current.devuelto).toBeNull();
+    deLuis.unmount();
+
+    // Ana vuelve a entrar: su paso sigue guardado, sale, y su aviso la espera.
+    const otraVez = abrir('ana', pedir);
+    await act(async () => undefined);
+    expect(otraVez.result.current.devuelto?.operacionId).toBe('op-rechazado');
+    await act(() => otraVez.result.current.sincronizar());
+    expect(pedir).toHaveBeenCalledTimes(1);
+  });
+
+  it('la tarea de fondo tampoco manda lo de otra cuenta después de reiniciarse la app', async () => {
+    const pedir = vi.fn(() => Promise.resolve({}));
+    const abrir = (cuenta: string) =>
+      renderHook(() =>
+        m.useFilaSinSenal({ pedir, subirFoto: sinFoto } as never, cuenta, () => undefined),
+      );
+    abrir('ana');
+    await act(async () => undefined);
+    await m.guardarPaso(paso('op-1', 'terminar'));
+    cleanup();
+    abrir('luis');
+    await act(async () => undefined);
+    cleanup();
+    await abrirApp();
+    await m.vaciarFilaDesdeFondo({ pedir } as never);
+    expect(pedir).not.toHaveBeenCalled();
   });
 });

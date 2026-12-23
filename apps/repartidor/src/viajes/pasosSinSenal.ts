@@ -21,6 +21,7 @@ import { almacenTelefono } from '@tumbite/movil';
  */
 const LLAVE_FILA = 'divoox.driver.pasosSinSenal.v1';
 const LLAVE_DEVUELTOS = 'divoox.driver.pasosDevueltos.v1';
+const LLAVE_CUENTA = 'divoox.driver.pasosCuenta.v1';
 const LLAVE_VIAJE = 'divoox.driver.viajeGuardado.v1';
 /** Un viaje guardado de hace más de un día ya no se vuelve a pintar. */
 const VIAJE_GUARDADO_VALE_MS = 24 * 3600 * 1000;
@@ -87,6 +88,33 @@ function enTurno<T>(hacer: () => Promise<T>): Promise<T> {
 }
 
 /**
+ * C-RECHAZO-NO-SE-PIERDE: de quién es la sesión abierta. Se copia al teléfono porque la tarea de fondo
+ * puede arrancar sin pantalla. Lo guardado antes de este cambio no lleva cuenta: vale para la que esté.
+ */
+let cuenta: string | null = null;
+export async function fijarCuenta(id: string) {
+  if (cuenta === id) return;
+  cuenta = id;
+  await conTope(
+    async () => almacenTelefono.guardar(LLAVE_CUENTA, id),
+    TOPE_GUARDAR_MS,
+    'la copia de la cuenta',
+  ).catch((x: unknown) => console.warn('sin señal: la cuenta no se pudo copiar', x));
+}
+/** Si el teléfono no contesta, falla: sin saber de quién es la sesión no se manda ni se dice nada. */
+async function cargarCuenta() {
+  if (cuenta) return;
+  const leida = await conTope(
+    async () => almacenTelefono.leer(LLAVE_CUENTA),
+    TOPE_GUARDAR_MS,
+    'la lectura de la cuenta',
+  );
+  cuenta ??= leida;
+}
+const mios = <T extends { cuenta?: string }>(lista: readonly T[]) =>
+  lista.filter((q) => !q.cuenta || q.cuenta === cuenta);
+
+/**
  * La fila vive en memoria y se copia al teléfono en cada cambio. Los cambios son inmediatos y siempre
  * sobre lo último: un envío viejo que contesta tarde se lleva solo lo suyo, nunca lo que se guardó
  * después.
@@ -144,10 +172,14 @@ async function cambiar(f: (fila: PasoGuardado[]) => PasoGuardado[]): Promise<Pas
   await copiar(LLAVE_FILA, () => memoria ?? []).catch((x: unknown) =>
     console.warn('sin señal: la fila no se pudo copiar', x),
   );
-  return nueva;
+  return mios(nueva);
 }
 
-export const leerFila = async () => [...(await cargar())];
+/** Los pasos guardados de la cuenta abierta. */
+export const leerFila = async () => {
+  await cargarCuenta();
+  return mios(await cargar());
+};
 
 /**
  * C-RECHAZO-NO-SE-PIERDE (23 dic 2026): lo que el servidor no aceptó y el conductor todavía no leyó.
@@ -157,7 +189,7 @@ export const leerFila = async () => [...(await cargar())];
 let devueltos: PasoDevuelto[] | null = null;
 let oyenteDevueltos: ((lista: PasoDevuelto[]) => void) | null = null;
 
-export async function leerDevueltos(): Promise<PasoDevuelto[]> {
+async function cargarDevueltos(): Promise<PasoDevuelto[]> {
   if (devueltos) return devueltos;
   let lista: unknown = [];
   try {
@@ -168,16 +200,28 @@ export async function leerDevueltos(): Promise<PasoDevuelto[]> {
     );
     lista = crudo ? JSON.parse(crudo) : [];
   } catch (x) {
+    // Como la fila: si el teléfono no contestó, no se dan por borrados. El paso sigue en la fila y el
+    // servidor vuelve a decir lo mismo en el siguiente intento.
     console.warn('sin señal: los avisos guardados no se pudieron leer', x);
+    if ((x as { estado?: unknown } | null)?.estado === 0) throw x;
   }
   devueltos ??= Array.isArray(lista) ? (lista as PasoDevuelto[]) : [];
   return devueltos;
 }
 
+/** Los avisos sin leer de la cuenta abierta. */
+export const leerDevueltos = async () => {
+  await cargarCuenta();
+  return mios(await cargarDevueltos());
+};
+
 async function cambiarDevueltos(f: (lista: PasoDevuelto[]) => PasoDevuelto[]) {
-  const nueva = f(await leerDevueltos());
+  await cargarCuenta();
+  await cargarDevueltos();
+  // Sobre lo último y sin esperas en medio: dos cambios a la vez no se pisan.
+  const nueva = f(devueltos ?? []);
   devueltos = nueva;
-  oyenteDevueltos?.(nueva);
+  oyenteDevueltos?.(mios(nueva));
   await copiar(LLAVE_DEVUELTOS, () => devueltos ?? []).catch((x: unknown) =>
     console.warn('sin señal: el aviso no se pudo copiar', x),
   );
@@ -187,9 +231,9 @@ async function cambiarDevueltos(f: (lista: PasoDevuelto[]) => PasoDevuelto[]) {
 export const anotarDevueltos = (nuevos: readonly PasoDevuelto[]) =>
   cambiarDevueltos((lista) => [
     ...lista,
-    ...nuevos.filter(
-      (d) => !lista.some((q) => q.operacionId === d.operacionId && q.paso === d.paso),
-    ),
+    ...nuevos
+      .filter((d) => !lista.some((q) => q.operacionId === d.operacionId && q.paso === d.paso))
+      .map((d) => ({ ...d, ...(cuenta ? { cuenta } : {}) })),
   ]);
 
 /** El conductor ya lo leyó. */
@@ -207,7 +251,7 @@ export function oirDevueltos(f: (lista: PasoDevuelto[]) => void) {
 export const guardarPaso = (p: PasoGuardado) =>
   cambiar((fila) => [
     ...fila.filter((q) => !(q.operacionId === p.operacionId && q.paso === p.paso)),
-    p,
+    { ...p, ...(cuenta ? { cuenta } : {}) },
   ]);
 
 /** Saca un paso: el servidor ya contestó o la app lo frenó. */
@@ -428,15 +472,22 @@ const CADA_MS = 7000;
  * tenga algo y, cuando sale, avisa para releer el estado. `devuelto` es lo que dijo el servidor si
  * un paso no correspondía, con sus palabras; `cerrarAviso` lo da por leído y pasa al siguiente.
  */
-export function useFilaSinSenal(api: ApiPasos, alEnviar: () => void) {
+export function useFilaSinSenal(api: ApiPasos, deQuien: string | undefined, alEnviar: () => void) {
   const [fila, setFila] = useState<PasoGuardado[]>([]);
   const [porLeer, setPorLeer] = useState<PasoDevuelto[]>([]);
   const [enviado, setEnviado] = useState(false);
   useEffect(() => {
     const dejar = oirDevueltos(setPorLeer);
-    void leerDevueltos().then(setPorLeer);
+    // Primero de quién es la sesión: solo se lee, se manda y se dice lo suyo.
+    if (deQuien) void fijarCuenta(deQuien);
+    void leerDevueltos()
+      .then(setPorLeer)
+      .catch((x: unknown) => console.warn('sin señal: los avisos no se pudieron leer al abrir', x));
+    void leerFila()
+      .then(setFila)
+      .catch((x: unknown) => console.warn('sin señal: la fila no se pudo leer al abrir', x));
     return dejar;
-  }, []);
+  }, [deQuien]);
   // El mismo objeto mientras sea el primero: que llegue otro no le vuelve a abrir el que está leyendo.
   const primero = porLeer[0] ?? null;
   const devuelto = useMemo(() => (primero ? avisoDevuelto(primero) : null), [primero]);
@@ -444,11 +495,6 @@ export function useFilaSinSenal(api: ApiPasos, alEnviar: () => void) {
   useEffect(() => {
     avisar.current = alEnviar;
   }, [alEnviar]);
-  useEffect(() => {
-    void leerFila()
-      .then(setFila)
-      .catch((x: unknown) => console.warn('sin señal: la fila no se pudo leer al abrir', x));
-  }, []);
   const sincronizar = useCallback(async () => {
     const r = await sincronizarFila(api).catch((x: unknown) => {
       console.warn('sin señal: el envío de la fila falló', x);
@@ -484,12 +530,17 @@ export function useFilaSinSenal(api: ApiPasos, alEnviar: () => void) {
   }, []);
   return {
     fila,
+    /** Todos los que faltan por leer; `devuelto` es el que toca decir ahora. */
+    porLeer,
     devuelto,
     enviado,
     alGuardar,
     sincronizar,
     cerrarAviso: useCallback(() => {
-      if (primero) void quitarDevuelto(primero);
+      if (primero)
+        void quitarDevuelto(primero).catch((x: unknown) =>
+          console.warn('sin señal: el aviso leído no se pudo quitar', x),
+        );
       setEnviado(false);
     }, [primero]),
   };

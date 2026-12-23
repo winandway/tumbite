@@ -49,6 +49,8 @@ export type PasoGuardado = {
    * parada, el código, la foto). No sale por la fila y, si la app se cierra así, no se da por hecho.
    */
   sinRevisar?: boolean;
+  /** De qué conductor es: en un teléfono con dos cuentas, lo de una no sale con la sesión de la otra. */
+  cuenta?: string;
 };
 
 export type PasoConductor = 'llegue' | 'iniciar' | 'terminar' | 'no-se-presento';
@@ -396,7 +398,12 @@ export type ResultadoFilaSinSenal = {
    */
   devueltos: PasoDevuelto[];
 };
-export type PasoDevuelto = { paso: PasoGuardable; operacionId: string; mensaje: string };
+export type PasoDevuelto = {
+  paso: PasoGuardable;
+  operacionId: string;
+  mensaje: string;
+  cuenta?: string;
+};
 
 /**
  * ¿Se guarda y se reintenta (true) o el servidor ya decidió (false)? Sin conexión, la sesión por

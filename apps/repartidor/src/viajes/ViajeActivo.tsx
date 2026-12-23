@@ -806,7 +806,7 @@ export function ViajeActivo({
         if (esPasoGuardable(nombrePaso))
           void anotarDevueltos([
             { paso: nombrePaso, operacionId: viaje.id, mensaje: mensajeDe(x) },
-          ]);
+          ]).catch((y: unknown) => console.warn('sin señal: el rechazo no se pudo anotar', y));
       };
 
       /** El servidor contestó que no: el paso no se hizo. */
