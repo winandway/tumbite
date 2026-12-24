@@ -58,6 +58,15 @@ export type Contexto = {
   chino?: boolean;
   /** C-CAMILA-FLEX: conversación de Divoox Flex; `empresa` si se sabe cuál es. */
   flex?: { empresa: string | null } | null;
+  /** C-CAMILA-IA-SIN-PREGUNTAR: tiene un «no» guardado; al modelo va solo lo que escribe ahora. */
+  soloEsto?: boolean;
+  /** C-CAMILA-IA-SIN-PREGUNTAR: de qué dato de su cuenta pregunta, según la señal del modelo. */
+  pideDato?: TemaDeSuCuenta;
+  /**
+   * C-CAMILA-IA-SIN-PREGUNTAR: por WhatsApp o correo, tiene cuenta y no hay permiso vigente de la app: al
+   * modelo van sus mensajes de esos canales, sin ningún dato de su cuenta.
+   */
+  sinDatos?: boolean;
 };
 
 export type ResultadoHerramienta = { ok: boolean; texto: string; datos?: Record<string, unknown> };
@@ -550,6 +559,70 @@ const SOLO_CONDUCTOR = new Set([
   'mi_equipo',
 ]);
 const SOLO_PASAJERO = new Set(['mi_saldo_divoox']);
+/**
+ * C-CAMILA-IA-SIN-PREGUNTAR — todos los países. Sin permiso de datos, el modelo no contesta un dato de la
+ * cuenta: dice DE CUÁL se trata, de esta lista cerrada, y el código lo busca y lo escribe. No recibe nada
+ * de vuelta. Se le da a todo el que no tiene ese permiso, tenga cuenta o no: así tampoco sabe si la tiene.
+ */
+const TEMAS_DE_SU_CUENTA = ['saldo', 'estado', 'equipo', 'caso', 'otro'] as const;
+export type TemaDeSuCuenta = (typeof TEMAS_DE_SU_CUENTA)[number];
+export const DATO_DE_SU_CUENTA: Herramienta = {
+  name: 'dato_de_su_cuenta',
+  description:
+    'La persona pregunta por un dato suyo. Di solo de cuál se trata: saldo (cuánto tiene), estado (si ya está aprobada o qué le falta), equipo (su equipo o su código), caso (un caso o reporte suyo) u otro (un pago, un pedido, un viaje, una deuda o cualquier otro). La respuesta la da Divoox.',
+  parameters: {
+    type: 'object',
+    properties: { tema: { type: 'string', enum: [...TEMAS_DE_SU_CUENTA] } },
+    required: ['tema'],
+  },
+};
+/** Lo que no está en la lista es «otro»: pasa al equipo y no se le enseña a la persona. */
+export const temaValido = (x: unknown): TemaDeSuCuenta =>
+  TEMAS_DE_SU_CUENTA.find((t) => t === x) ?? 'otro';
+
+/**
+ * ¿El modelo escribió la señal en vez de llamarla? Su nombre, o un renglón que solo dice «cuenta: <tema>».
+ * Una frase normal («para crear tu cuenta: abre la app…») no lo es.
+ */
+const SENAL_ESCRITA =
+  /dato_de_su_cuenta|^[\s[(*"«]*cuenta:\s?(saldo|estado|equipo|caso|otro)[^\p{L}\n]*$/imu;
+export const esSenalEscrita = (texto: string) => SENAL_ESCRITA.test(texto);
+
+/** Las frases conocidas por un dato de su cuenta (texto ya normalizado): ni siquiera llegan al modelo. */
+const FRASES_DE_SU_CUENTA: [RegExp, TemaDeSuCuenta][] = [
+  [
+    /\bcuant[oa] (dinero|plata|saldo|credito) (me queda|tengo|hay)\b|\bcuanto (me queda|tengo)\b|\bhow much (money|balance|credit)? ?(do i have|is left)\b|\bllego (la|mi) recarga\b|\bdid my top ?up\b/,
+    'saldo',
+  ],
+  [
+    /\b(estoy|fui|soy|sigo) (ya )?(aprobad|activad|verificad|habilitad)[oa]\b|\bme han (ya )?(aprobad|activad|verificad|habilitad|aceptad|rechazad|suspendid|bloquead)o\b|\b(me aprobaron|me activaron|me verificaron|me habilitaron)\b|\bam i (already )?(approved|active|verified)\b|\b(approved?|activated?|verif(y|ied)) (me|my)\b|\b(va|esta) mi (solicitud|registro|verificacion)\b/,
+    'estado',
+  ],
+  [
+    /\bmi codigo\b.*\b(invitacion|equipo|referid)|\bmy (invite|invitation|referral|team) code\b/,
+    'equipo',
+  ],
+  [
+    /\bme han (ya )?(pagado|depositado|acreditado)\b|\b(cuando|ya) me (pagan|pagaron|depositan|depositaron)\b|\bwhen (do|will) i get paid\b|\bcuanto (les )?debo( a divoox| hoy)?\W*$|\bhow much do i owe\b|\b(donde|por donde) (esta|va|viene) mi\b|\bwhere( is|s) my\b|\bque paso con mi\b|\bwhat happened (to|with) my\b|\bcomo va lo mio\b/,
+    'otro',
+  ],
+];
+export const temaDeSuCuenta = (normalizado: string) =>
+  FRASES_DE_SU_CUENTA.find(([frase]) => frase.test(normalizado))?.[1] ?? null;
+
+/** El dato, buscado y escrito por el código. Null: no lo sabe (pasa al equipo a la primera). */
+export async function datoDeSuCuenta(c: Contexto, tema: TemaDeSuCuenta): Promise<string | null> {
+  if (!c.persona.usuario_id)
+    return tema === 'otro'
+      ? null
+      : (await (tema === 'saldo' ? saldoDivoox : estadoCuenta)(c)).texto;
+  const papel = papelDe(c);
+  if (tema === 'saldo' && papel !== 'otro') return (await explicarSaldo(c)).texto;
+  if (tema === 'estado' && papel === 'conductor') return (await estadoCuenta(c)).texto;
+  if (tema === 'equipo' && papel === 'conductor') return (await miEquipo(c)).texto;
+  return null;
+}
+
 const DE_VISITANTE = new Set(['buscar_respuesta', 'no_se', 'abrir_caso', 'reportar_fallo']);
 
 /**

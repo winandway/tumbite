@@ -24,9 +24,19 @@
 - [ ] [para: jefe-operaciones] Venezuela · 35 conductores de carro en ciudades con Carro abierto lo tienen todo menos la inspección del vehículo, que la regla entera exige para Carro; al vencer su plazo dejan de recibir viajes de Carro, también los 21 que el equipo ya había habilitado. Decidir si se les pide ya la inspección. El canario no lo avisa si todavía pueden hacer Comida o Envíos.
 - [ ] [para: jefe-operaciones] Venezuela · completar la ficha de los que tienen los papeles aprobados y un dato pendiente nuestro: unos seis sin fecha de nacimiento guardada y dos con un papel aprobado que no cumplió su requisito de licencia.
 
+## Camila contesta a todos por WhatsApp y correo (23 dic 2026, orden de Richard, C-CAMILA-IA-SIN-PREGUNTAR) — todos los países · rama `fase-camila-sin-permiso-23dic`
+
+- [x] [para: revisor-calidad] Revisar solo la diferencia de 600aa6eeff: visto bueno el 23 dic, con las respuestas del dueño en los dos papeles.
+- [ ] [para: desarrollador] Correos con citas poco comunes (todos los países, `camila/correoEntrante.ts`), ya pasaba antes: un relato que abre con «El 3 de diciembre, 2026, … escribió:» se borra entero, y una cita en chino sin «在» ni correo deja pasar lo citado. No va en esta rama.
+- [ ] [para: desarrollador] Línea del chat de la web (todos los países): que nombre los datos de la cuenta que recibe el proveedor. Sube `VERSION_LINEA_IA`. No va en esta rama.
+- [ ] [para: desarrollador] Aviso de IA de Driver (todos los países): que nombre los datos de la cuenta, con versión nueva del aviso y la próxima compilación de Driver. No va en esta rama.
+- [ ] [para: desarrollador] Declaraciones de «Seguridad de los datos» de Google Play para Driver y Divoox (todos los países): preparar lo que cambia por los datos de la cuenta que recibe el proveedor. No va en esta rama.
+- [ ] [para: tiendas-lanzamientos] Próxima versión de Divoox Driver (todos los países, módulo de Driver): el permiso de ayuda habla de fotos y mensajes, pero con ese permiso el chat manda también nombre, país, estado de la cuenta y saldo. Corregir ese texto (con versión nueva del permiso, C-PERMISO-DEL-TEXTO-DE-HOY) y revisar «Seguridad de los datos» de Google Play. Lo pidió el auditor de tiendas el 23 dic 2026; no va en esta rama.
+- [ ] [para: desarrollador] [sesión: Viaje sin código] Paso B (todos los países, iPhone y iPad): la página de divoox.com abierta dentro de la app de iPhone tiene que mostrar la pregunta explícita del permiso y no la línea de «al enviar». Hasta entonces ahí contesta una persona. Lo pidió el auditor de tiendas el 23 dic 2026; no va en esta rama.
+
 ## Segunda mirada de la cara (23 dic 2026, C-SEGUNDA-MIRADA, Richard por Gerencia) — todos los países, hoy Venezuela · rama `fase-kyc-segunda-mirada-23dic`
 
-- [ ] [para: revisor-calidad] Revisar la rama `fase-kyc-segunda-mirada-23dic` antes de que entre a un tren y contestar como dueño los papeles `docs/autorizaciones/2026-12-23-verificaciones-segunda-mirada.md` y `2026-12-23-base-segunda-mirada.md` (en el segundo el dueño es guardia-produccion). Nace en «observar»: no aprueba a nadie.
+- [x] [para: revisor-calidad] Revisar la rama `fase-kyc-segunda-mirada-23dic` antes de que entre a un tren y contestar como dueño los papeles `docs/autorizaciones/2026-12-23-verificaciones-segunda-mirada.md` y `2026-12-23-base-segunda-mirada.md` (en el segundo el dueño es guardia-produccion). Nace en «observar»: no aprueba a nadie.
 - [ ] [para: desarrollador] Cuando la rama esté en vivo: rehacer las capturas de la ayuda interna (`npm run build -w @tumbite/panel`, `SOLO=config node scripts/recorrido/capturas-robot-regalos.mjs`) y subirlas con `node scripts/docs/subir-ayuda-interna.mjs`.
 
 ## Chino mandarín en el panel de empresas (22 dic 2026, C-FLEX-IDIOMA-CHINO, Richard por Gerencia) — todos los países · rama `fase-flex-china-mandarin`

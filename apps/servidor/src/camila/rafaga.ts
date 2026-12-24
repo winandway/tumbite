@@ -1,4 +1,5 @@
 import type { Env } from '../env';
+import type { Canal } from './memoria';
 
 /**
  * C-CAMILA-RAFAGA (10 dic 2026) — todos los países. Por WhatsApp la gente escribe en varios mensajes
@@ -16,26 +17,36 @@ export async function esperarRafaga(env: Env) {
 }
 
 /** ¿Entró otro mensaje de la persona, todavía sin contestar, después de este? Ese contesta por todos. */
-export async function llegoOtro(db: D1Database, personaId: string, mensajeId: string) {
+export async function llegoOtro(
+  db: D1Database,
+  personaId: string,
+  mensajeId: string,
+  canal: Canal,
+) {
   const ultimo = await db
     .prepare(
-      `SELECT id, autor FROM camila_mensajes WHERE persona_id = ? AND COALESCE(herramienta, '') <> ?
+      `SELECT id, autor FROM camila_mensajes
+        WHERE persona_id = ? AND canal = ? AND COALESCE(herramienta, '') <> ?
         ORDER BY creado_en DESC, rowid DESC LIMIT 1`,
     )
-    .bind(personaId, SIN_RESPUESTA)
+    .bind(personaId, canal, SIN_RESPUESTA)
     .first<{ id: string; autor: string }>();
   return ultimo?.autor === 'persona' && ultimo.id !== mensajeId;
 }
 
-/** Los mensajes de la persona que aún no tienen respuesta, juntos, del más viejo al más nuevo. */
-export async function pendientesJuntos(db: D1Database, personaId: string) {
+/**
+ * Los mensajes de la persona que aún no tienen respuesta, juntos, del más viejo al más nuevo. Solo los
+ * de ESE canal: lo escrito dentro de la app no se junta con WhatsApp (C-CAMILA-IA-SIN-PREGUNTAR).
+ */
+export async function pendientesJuntos(db: D1Database, personaId: string, canal: Canal) {
   const { results } = await db
     .prepare(
       `SELECT autor, texto, creado_en >= datetime('now', '-${MINUTOS_JUNTOS} minutes') AS reciente
-         FROM camila_mensajes WHERE persona_id = ? AND COALESCE(herramienta, '') <> ?
+         FROM camila_mensajes
+        WHERE persona_id = ? AND canal = ? AND COALESCE(herramienta, '') <> ?
         ORDER BY creado_en DESC, rowid DESC LIMIT ${MAX_JUNTOS}`,
     )
-    .bind(personaId, SIN_RESPUESTA)
+    .bind(personaId, canal, SIN_RESPUESTA)
     .all<{ autor: string; texto: string; reciente: number }>();
   const juntos: string[] = [];
   for (const m of results) {

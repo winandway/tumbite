@@ -2,7 +2,14 @@ import type { Env } from '../env';
 import { cerrarLoQueCamilaResolvio, recibirMensaje } from './cerebro';
 import { esRespuestaAutomatica, soloEmojis } from './frecuentes';
 import { cortesiaDe } from './identidad';
-import { humanoActivo, personaPorId } from './memoria';
+import {
+  CANALES_DE_FUERA,
+  type Canal,
+  canalesParaElModelo,
+  humanoActivo,
+  personaPorId,
+  sinPermisoDeDatos,
+} from './memoria';
 import { SIN_RESPUESTA } from './rafaga';
 
 /**
@@ -15,7 +22,7 @@ import { SIN_RESPUESTA } from './rafaga';
  *   tomado;
  * - por WhatsApp, solo dentro de las 24 horas de Meta (fuera de esa ventana no se manda texto libre);
  * - si Camila lo contesta de verdad, la respuesta sale y el caso se cierra; si no, no dice nada y el
- *   caso sigue para el equipo. Sin permiso de IA, nada va al proveedor;
+ *   caso sigue para el equipo. Solo se le pasa lo escrito en canales que pueden salir al proveedor;
  * - C-CAMILA-CIERRA-SOLA: lo YA resuelto se cierra sin mandar nada, en cualquier ventana. Cuenta como
  *   resuelto que, después de la última respuesta del equipo, la persona solo dijo «gracias», «ok», una
  *   despedida o una carita; o que en todo el caso no haya ninguna pregunta (solo eso, respuestas
@@ -145,13 +152,13 @@ export async function retomarCasosDeCamila(env: Env, db: D1Database): Promise<Re
     // Lo que escribió desde un poco antes de abrirse el caso (o desde la última respuesta del equipo).
     const { results: suyos } = await db
       .prepare(
-        `SELECT id, texto FROM camila_mensajes
+        `SELECT id, texto, canal, herramienta FROM camila_mensajes
           WHERE persona_id = ? AND autor = 'persona'
             AND creado_en >= COALESCE(?, datetime(?, '-5 minutes'))
           ORDER BY creado_en, rowid LIMIT 20`,
       )
       .bind(f.persona_id, f.equipo_en, f.creado_en)
-      .all<{ id: string; texto: string; herramienta: string | null }>();
+      .all<{ id: string; texto: string; canal: Canal; herramienta: string | null }>();
     const resuelto = f.equipo_en
       ? suyos.length > 0 && suyos.every((x) => noPideNada(x.texto))
       : suyos.every((x) => noPideNada(x.texto));
@@ -174,13 +181,24 @@ export async function retomarCasosDeCamila(env: Env, db: D1Database): Promise<Re
       continue;
     }
     // Lo que se le pasa a Camila es lo que la persona escribió (sin contestadores ni stickers).
-    const ultimo = suyos.filter((x) => x.herramienta !== SIN_RESPUESTA).at(-1);
+    // C-CAMILA-IA-SIN-PREGUNTAR: lo que escribió en la app o en la web sin su permiso no viaja con lo de
+    // WhatsApp; si era lo único, el caso queda para el equipo.
+    // Sin el permiso de la app, fuera del chat de la web va solo lo de WhatsApp y correo, aunque haya aceptado
+    // la línea de la web: es lo que dice la política y lo mismo que hace una conversación en vivo.
+    const canales =
+      f.canal !== 'web' && sinPermisoDeDatos(persona)
+        ? CANALES_DE_FUERA
+        : canalesParaElModelo(persona);
+    const paraCamila = suyos.filter(
+      (x) => x.herramienta !== SIN_RESPUESTA && canales.includes(x.canal),
+    );
+    const ultimo = paraCamila.at(-1);
     // Ya le escribió alguien del equipo, o por WhatsApp pasó la ventana de 24 horas: queda al equipo.
     if (!ultimo || f.equipo_en || (f.canal === 'whatsapp' && !Number(f.en_ventana))) {
       r.alEquipo++;
       continue;
     }
-    const texto = suyos
+    const texto = paraCamila
       .map((x) => x.texto)
       .join('\n')
       .slice(-2000);

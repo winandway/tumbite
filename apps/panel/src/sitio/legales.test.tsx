@@ -256,6 +256,14 @@ describe('C-PRIVACIDAD-REGALO-LINEAS · la política cuenta el regalo y las lín
     expect(JSON.stringify(PRIVACIDAD.es)).toContain('incluida China');
     expect(JSON.stringify(PRIVACIDAD.en)).toContain('including in China');
   });
+  it('C-CAMILA-IA-SIN-PREGUNTAR: lo que puede quedar en China nombra también los datos de la cuenta, con su condición', () => {
+    expect(texto(PRIVACIDAD.es)).toContain(
+      'puede tratar y guardar en China lo que recibe (mensajes, capturas, fotos de verificación y de catálogo y, solo si diste tu permiso en la app o si escribes en el chat de la web, los datos de tu cuenta que explica la sección 2)',
+    );
+    expect(texto(PRIVACIDAD.en)).toContain(
+      'may process and store in China what it receives (messages, screenshots, verification and catalog photos and, only if you gave your permission in the app or if you write in the website chat, the account details explained in section 2)',
+    );
+  });
   it('C-CUENTA-UNICA: la política explica una cuenta con varios papeles, tratados por separado', () => {
     expect(texto(PRIVACIDAD.es)).toMatch(
       /Una cuenta, varios papeles.*Los datos de cada papel se tratan por separado.*nunca se mezclan.*sus propios términos/,
@@ -346,7 +354,7 @@ describe('C-POLITICA-VERDAD-IA: la política dice lo que la app hace con las fot
     expect(es).toContain(
       'En el chat de nuestra web, una línea debajo de la casilla te lo dice antes de enviar',
     );
-    expect(es).toContain('En las apps te pedimos tu permiso explícito antes');
+    expect(es).toContain('En el chat propio de las apps te pedimos tu permiso explícito antes');
     expect(es).toContain('Prefiero que me atienda una persona');
     expect(es).toContain('nada de lo que escribas en ese chat se envía a ese servicio');
     expect(es).toContain('Puedes dar o retirar ese permiso cuando quieras');
@@ -354,7 +362,7 @@ describe('C-POLITICA-VERDAD-IA: la política dice lo que la app hace con las fot
     expect(en).toContain(
       'In the chat on our website, a line below the chat box tells you this before you send',
     );
-    expect(en).toContain('In the apps, we ask for your explicit permission first');
+    expect(en).toContain('In the apps’ own chat, we ask for your explicit permission first');
     expect(en).toContain('I’d rather talk to a person');
     expect(en).toContain('nothing you write in that chat is sent to that service');
     expect(en).toContain('You can give or withdraw that permission at any time');
@@ -370,6 +378,102 @@ describe('C-POLITICA-VERDAD-IA: la política dice lo que la app hace con las fot
     expect(en).not.toMatch(
       /stored privately, only the Divoox team can see them, and they’re deleted/,
     );
+  });
+});
+
+// C-CAMILA-IA-SIN-PREGUNTAR (23 dic 2026, orden de Richard): la política dice lo que hace cada canal.
+describe('C-CAMILA-IA-SIN-PREGUNTAR: la ayuda por WhatsApp, web y correo se procesa con un proveedor de IA', () => {
+  const todo = (d: (typeof PRIVACIDAD)['es']) => d.secciones.flatMap((x) => x.parrafos).join(' ');
+  it('en español: cada canal, los casos de las apps, el «no» y cómo pedir una persona', () => {
+    const es = todo(PRIVACIDAD.es);
+    expect(es).toContain('por el chat de nuestra web, por WhatsApp o por correo');
+    expect(es).toContain('un servicio de inteligencia artificial de un proveedor externo');
+    expect(es).toContain('Por WhatsApp y por correo no hay esa línea ni una pregunta');
+    expect(es).toContain(
+      'aceptar en la web no cuenta como permiso para el chat propio de las apps',
+    );
+    expect(es).toContain('tampoco cuando después nos escribes por otro medio');
+    expect(es).toContain('Los casos que abres en las apps con un formulario, fuera del chat');
+    expect(es).toContain('puedes escribir «quiero hablar con una persona»');
+    // Lo que se elige en la app o en la web vale ahí; por WhatsApp y correo se procesa también con un «no».
+    expect(es).toContain(
+      'Lo que elijas ahí vale para la ayuda dentro de la web y de las apps. Por WhatsApp y por correo, los mensajes de ayuda se procesan con ese servicio para responderte, también si dijiste que no en la web o en una app',
+    );
+    expect(es).toContain(
+      'sin pedirte un permiso aparte, también si dijiste que no en la web o en una app',
+    );
+    expect(es).toContain('sin permiso para ese servicio, solo el número y el estado');
+    // Los datos de la cuenta, por WhatsApp y correo, solo con el permiso dado en la app.
+    expect(es).toContain(
+      'Por WhatsApp, por correo y en el chat propio de las apps, eso se envía solo si diste tu permiso en la app',
+    );
+    expect(es).toContain(
+      'tu pregunta puede pasar por ese servicio, pero los datos de tu cuenta no',
+    );
+    expect(es.match(/el estado de tu cuenta y (lo que|de tu vehículo)/g)).toHaveLength(2);
+    expect(es.match(/tu regalo de arranque/g)?.length).toBeGreaterThanOrEqual(2);
+    // Con un «no» guardado: solo lo de ahora; lo de su cuenta, sin el servicio.
+    expect(es).toContain(
+      'Si dijiste que no, ese servicio recibe solo el mensaje que escribes en ese momento por WhatsApp o por correo y los que mandes seguidos con él: no le enviamos los datos de tu cuenta, ni lo que nos escribiste antes, ni tus capturas.',
+    );
+    expect(es).toContain('en ese caso, solo lo que escribes en ese momento (sección 2)');
+    expect(es).not.toMatch(/tampoco se envía lo que nos escribas|si dijiste que no con tu cuenta/i);
+    expect(es).toContain('del chat de la web, de WhatsApp y del correo');
+    expect(es).not.toContain('solo si diste tu permiso en el chat, ayuda a preparar');
+    // La sección de WhatsApp dice lo mismo que la 2, y nombra las fotos que sí se guardan y se revisan.
+    expect(es).not.toMatch(/solo si diste ese permiso|no lo descargamos/);
+    expect(es).toContain('para responderte, sin pedirte un permiso aparte');
+    expect(es).toContain('salvo las fotos de tu registro de conductor que te pedimos ahí');
+    expect(es).toContain('las guardamos con los documentos de tu cuenta');
+    expect(es).toContain('el chat de esa página es el de la web');
+    expect(es).toContain('en la app de iPhone y iPad, en cambio, ese chat sigue la regla');
+    // Qué más recibe el proveedor, y que pedir una persona no apaga a la asistente.
+    expect(es).toContain(
+      'también puede recibir los datos de tu cuenta (tu nombre, tu país y tu ciudad',
+    );
+    expect(es).toContain('nuestra asistente virtual puede seguir contestando lo que escribas');
+    expect(es).not.toMatch(/deepseek|gemini|openai/i);
+  });
+  it('en inglés, lo mismo', () => {
+    const en = todo(PRIVACIDAD.en);
+    expect(en).toContain('in the chat on our website, on WhatsApp, or by email');
+    expect(en).toContain('On WhatsApp and by email there is no such line and no question');
+    expect(en).toContain(
+      'agreeing on the website does not count as permission for the apps’ own chat',
+    );
+    expect(en).toContain('not even when you later write to us another way');
+    expect(en).toContain('The cases you open in the apps with a form, outside the chat');
+    expect(en).toContain('you can write “I want to talk to a person”');
+    expect(en).toContain(
+      'What you choose there applies to the help inside the website and the apps. On WhatsApp and by email, help messages are processed with that service to answer you, even if you said no on the website or in an app',
+    );
+    expect(en).toContain(
+      'without asking you for a separate permission, even if you said no on the website or in an app',
+    );
+    expect(en).toContain('without permission for that service, only the number and the status');
+    expect(en).toContain(
+      'On WhatsApp, by email, and in the apps’ own chat, this is sent only if you gave your permission in the app',
+    );
+    expect(en).toContain(
+      'your question may go through that service, but your account details do not',
+    );
+    expect(en.match(/your starter gift/g)?.length).toBeGreaterThanOrEqual(2);
+    expect(en).toContain(
+      'If you said no, that service receives only the message you write at that moment on WhatsApp or by email and any you send right after it: we do not send it your account details, what you wrote to us before, or your screenshots.',
+    );
+    expect(en).toContain('in that case, only what you write at that moment (section 2)');
+    expect(en).not.toMatch(/is not sent either|if you said no with your account/i);
+    expect(en).toContain('in the website chat, on WhatsApp, and by email');
+    expect(en).not.toContain('only if you gave your permission in the chat, it helps prepare');
+    expect(en).not.toMatch(/only if you gave that permission|we do not download it/);
+    expect(en).toContain('to answer you, without asking you for a separate permission');
+    expect(en).toContain('except the photos for your driver sign-up that we ask you for there');
+    expect(en).toContain('we keep them with your account’s documents');
+    expect(en).toContain('the chat on that page is the website chat');
+    expect(en).toContain('in the iPhone and iPad app, however, that chat follows the rule');
+    expect(en).toContain('may also receive your account details (your name, your country and city');
+    expect(en).toContain('our virtual assistant may keep answering what you write');
+    expect(en).not.toMatch(/deepseek|gemini|openai/i);
   });
 });
 
@@ -525,11 +629,11 @@ describe('fotos del catálogo leídas con inteligencia artificial', () => {
     // C-IA-SIN-MARCA (1 dic 2026, Richard): el proveedor se nombra por lo que es, sin su marca.
     expect(es).toMatch(/Fotos del catálogo de una tienda.*«Leer la foto».*proveedor externo/);
     expect(es).toMatch(
-      /proveedor de inteligencia artificial \(solo si.*lee las fotos de productos y de listas de precios/,
+      /proveedor de inteligencia artificial \(ayuda a preparar.*lee las fotos de productos y de listas de precios/,
     );
     expect(en).toMatch(/Store catalog photos.*“Read the photo”.*outside provider/);
     expect(en).toMatch(
-      /artificial intelligence provider \(only if.*reads the product and price list photos/,
+      /artificial intelligence provider \(it helps prepare.*reads the product and price list photos/,
     );
   });
 });

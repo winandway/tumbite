@@ -2611,7 +2611,10 @@ export function Inicio() {
   async function cargarTrasMovimiento() {
     const anterior = consultaFondos.current?.promesa;
     if (anterior) await Promise.allSettled([anterior]);
-    await cargar();
+    if ((await cargar()) === false) {
+      marcarFalloFondos(true);
+      releerFondos((n) => n + 1);
+    }
   }
 
   async function retirar() {
@@ -3418,6 +3421,7 @@ export function Inicio() {
             {/* C-GANANCIAS-A-SALDO: en Ganancias, el mismo botón principal. */}
             {!ciudadPendiente && tieneViajes && prepago ? (
               <PasarASaldo
+                cuenta={usuario?.id}
                 api={api}
                 idioma={idioma}
                 porCobrar={prepago.regalosPorCobrar ?? 0}
@@ -3800,6 +3804,7 @@ export function Inicio() {
                         ve
                           ? (retiro) => (
                               <PasarASaldo
+                                cuenta={usuario?.id}
                                 key="pasar-saldo"
                                 retiro={retiro}
                                 mostrarImportes={oculto ? () => ocultar(false) : undefined}
@@ -3835,6 +3840,7 @@ export function Inicio() {
                   pasarSaldo={
                     !ve && tieneViajes && prepago ? (
                       <PasarASaldo
+                        cuenta={usuario?.id}
                         api={api}
                         idioma={idioma}
                         porCobrar={prepago.regalosPorCobrar ?? 0}
@@ -5636,6 +5642,7 @@ export function Inicio() {
       {/* C-GANANCIAS-A-SALDO: con ganancias por pasar, la tarjeta arriba del saldo. */}
       {!estado?.activo && tieneViajes && prepago ? (
         <PasarASaldo
+          cuenta={usuario?.id}
           api={api}
           idioma={idioma}
           porCobrar={prepago.regalosPorCobrar ?? 0}

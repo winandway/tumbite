@@ -8,7 +8,7 @@ import { type Celular, lineasInstalar } from './enlacesApps';
 import { type Tema, respuestaFrecuente, temaFrecuente } from './frecuentes';
 import { type IdiomaCamila, conFirma, estaMolesta, pideHumano } from './identidad';
 import { idiomaDelMensaje } from './idioma';
-import { leerAjustes } from './memoria';
+import { fichaDeUsuario, leerAjustes } from './memoria';
 import { iaDisponible, preguntarAlModelo } from './modelo';
 import { preguntaPorRegalo } from './regaloCliente';
 
@@ -25,8 +25,9 @@ import { preguntaPorRegalo } from './regaloCliente';
  *    equipo con prioridad (urgente o alta) y la persona sabe que le responde una persona.
  *
  * El texto de la respuesta SIEMPRE sale del código (frecuentes.ts): el modelo, si se usa, solo elige
- * entre categorías cerradas, y solo con el permiso de IA de la persona (C-PERMISO-IA-CHAT) y dentro del
- * tope diario (C-CAMILA-TOPE). Así lo repetido no cuesta nada y nada se inventa.
+ * entre categorías cerradas, y solo en un caso abierto en la web con el permiso de IA de la web
+ * (C-CAMILA-IA-SIN-PREGUNTAR: un caso abierto desde una app nunca va al modelo) y dentro del tope diario
+ * (C-CAMILA-TOPE). Así lo repetido no cuesta nada y nada se inventa.
  */
 
 export type QuienEs = 'comercio' | 'conductor' | 'camion' | 'cliente';
@@ -377,15 +378,20 @@ export async function camilaAtiendeTicket(
       ? await resolver(db, texto, idioma, papel, t.usuario_id)
       : null;
   if (aprendida) decision = { accion: 'responder', tema: 'usar_app', quien: null, por: 'reglas' };
-  // No está segura: el modelo barato elige la categoría, solo con el permiso de IA de la persona.
-  if (!decision && !reintento && (t.tipo === 'queja' || t.tipo === 'soporte')) {
-    const permiso = t.usuario_id
-      ? await db
-          .prepare('SELECT permiso_ia FROM camila_personas WHERE usuario_id = ?')
-          .bind(t.usuario_id)
-          .first<{ permiso_ia: number | null }>()
-      : null;
-    if (Number(permiso?.permiso_ia ?? 0) === 1) {
+  // No está segura: el modelo barato elige la categoría, solo en un caso abierto en la web y con el
+  // permiso de IA que vale en la web. C-CAMILA-IA-SIN-PREGUNTAR: un caso abierto desde una app (o sin
+  // saber de dónde) nunca va al modelo, aunque la persona haya dicho que sí en la web. Y solo con el
+  // mensaje que lo abrió: de los siguientes no se guarda por dónde entraron (pudo ser una app sin permiso);
+  // con más de uno lo ve el equipo.
+  if (
+    !decision &&
+    !reintento &&
+    mensajes.length === 1 &&
+    (t.tipo === 'queja' || t.tipo === 'soporte')
+  ) {
+    const suya =
+      t.usuario_id && datos.desde === 'web' ? await fichaDeUsuario(db, t.usuario_id) : null;
+    if (Number(suya?.permiso_ia ?? 0) === 1) {
       const cat = await categoriaDelModelo(env, db, texto);
       if (cat)
         decision = { accion: 'responder', tema: cat, quien: quienDeTema(cat), por: 'modelo' };

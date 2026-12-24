@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest';
+import { VERSION_AVISO_IA } from '@tumbite/compartido';
 import { usarTransporteCorreo } from '../correo';
 import { type CuentaFilas, contarFilas } from '../presupuestoFilas';
 import { FOTO_PRUEBA, mundo } from '../pruebas/ayuda';
@@ -320,6 +321,89 @@ describe('C-CAMILA-CORREO-FILTRO: lo que no es una persona escribiendo no gasta 
       textoNuevo('It works now.\n\nOn Thu, Nov 19, 2026 at 10:02 AM Divoox wrote:\n> Hi'),
     ).toBe('It works now.');
     expect(textoNuevo('Listo.\n\nEnviado desde mi iPhone')).toBe('Listo.');
+  });
+
+  it.each([
+    [
+      'QQ',
+      '------------------ 原始邮件 ------------------\n发件人: "Camila" <c@otro.test>\n发送时间: 2026',
+    ],
+    ['solo «发件人»', '发件人: Camila <c@otro.test>\n发送时间: 2026'],
+    ['«发件人:» con dos puntos anchos', '发件人:Camila\n发送时间:2026'],
+    ['guiones pegados', '---原始邮件---\nCamila'],
+    ['chino tradicional', '寄件者: Camila <c@otro.test>'],
+    ['Gmail en chino', 'Camila Campos <c@otro.test> 于2026年12月23日周二 10:00写道:'],
+    ['iPhone en chino', '在 2026年12月23日,10:00,Camila <c@otro.test> 写道:'],
+    ['reenviado en chino', '---------- 转发的邮件 ---------'],
+    [
+      'Yahoo',
+      'En martes, 23 de diciembre de 2026, 10:00:00 a. m. EST, Camila <c@otro.test> escribió:',
+    ],
+    [
+      'Gmail partido en tres renglones',
+      'El mar, 23 dic 2026 a las 10:00, Camila Campos, del equipo de soporte de\nDivoox (\nc@otro.test) escribió:',
+    ],
+    [
+      'un renglón muy largo',
+      `On Tue, Dec 23, 2026 at 10:00 AM ${'Divoox Support '.repeat(12)}<c@otro.test> wrote:`,
+    ],
+    ['Outlook con negritas', '**De:** Camila <c@otro.test>\n**Enviado:** martes'],
+    ['Apple Mail, reenviado', 'Inicio del mensaje reenviado:\n'],
+    ['sin correo, con fecha y hora', 'El jue, 19 nov 2026 a las 10:02, Divoox Support escribió:'],
+    [
+      'iPhone en chino, con dos puntos anchos',
+      '在 2026年12月23日,10:00,Camila <c@otro.test> 写道\uff1a',
+    ],
+    ['«发件人», con dos puntos anchos', '发件人\uff1aCamila'],
+    ['sin correo ni hora, con lo citado en «>»', 'El lun, 17 nov escribió:\n> algo viejo'],
+    ['sin correo ni año', 'El 23 dic a las 10:02, Divoox Support escribió:'],
+    ['sin correo ni hora', 'On Nov 19, 2026, Divoox Support wrote:'],
+    ['sin correo ni dos puntos', 'El 19/11/26 a las 10:02, Divoox Support escribió'],
+    ['Outlook con mailto', 'El 23 dic 2026, Camila <c@otro.test<mailto:c@otro.test>> escribió:'],
+    ['portugués', 'Em ter., 23 de dez. de 2026 às 10:00, Camila <c@otro.test> escreveu:'],
+    [
+      'otro idioma, con nuestra dirección',
+      '2026/12/23 10:00、Camila <support+c123@divoox.com>のメール:',
+    ],
+  ])('corta la cita sin «>»: %s', (_caso, cita) => {
+    expect(textoNuevo(`两个问题 / dos preguntas\n\n${cita}\n\nSALDO-SECRETO`)).toBe(
+      '两个问题 / dos preguntas',
+    );
+  });
+
+  it.each([
+    [
+      'partido en dos renglones',
+      'En 2026 me pasó esto\ny el soporte me escribió:\nque esperara tres días',
+    ],
+    ['en un renglón', 'El soporte de ustedes me escribió:\nque esperara tres días'],
+    ['sin dos puntos', 'El conductor me escribió\ny después no llegó'],
+    ['con fecha y hora', 'El 3 de marzo de 2026 a las 10:30 el soporte me escribió:\nque esperara'],
+    ['sin «me»', 'El 3 de marzo de 2026 a las 10:30 el soporte escribió:\nque esperara'],
+    ['en inglés', 'On my trip in 2026 the driver wrote:\nI am not coming'],
+  ])('no pierde lo que la persona cuenta (%s)', (_caso, cuenta) => {
+    expect(textoNuevo(cuenta)).toBe(cuenta);
+    // Y si debajo viene la cita de verdad, se corta solo la cita.
+    expect(
+      textoNuevo(
+        `${cuenta}\n\nEl mar, 23 dic 2026 a las 10:00, Camila <c@otro.test> escribió:\n\nSALDO-SECRETO`,
+      ),
+    ).toBe(cuenta);
+  });
+
+  it('un renglón que empieza con «El» o «En» no se va con la cita que tiene debajo', () => {
+    for (const salto of ['\n', '\n\n'])
+      expect(
+        textoNuevo(
+          `El conductor no llegó${salto}El mar, 23 dic 2026 a las 10:00, Camila <c@otro.test> escribió:\nSALDO-SECRETO`,
+        ),
+      ).toBe('El conductor no llegó');
+  });
+
+  it('no corta lo que la persona cuenta con sus palabras', () => {
+    const cuenta =
+      'Tengo 2 dudas del viaje\nEl conductor me llamó\ny luego me escribió: ya voy\nLe mandé un correo a support@divoox.com\nDesde ahí no sé nada';
+    expect(textoNuevo(cuenta)).toBe(cuenta);
     expect(idiomaDelTexto('Hello, how do I sign up to drive? Please help')).toBe('en');
     expect(idiomaDelTexto('Hola, quiero saber como me registro')).toBe('es');
   });
@@ -364,7 +448,7 @@ describe('C-CAMILA-CORREO-TOPES: topes del día y freno de ráfaga', () => {
     expect(e.enviados).toHaveLength(1);
     // Al dueño confirmado de una cuenta sí le queda IA.
     const a = await e.conductor(true);
-    await e.llega({ de: a.correo });
+    await e.llega({ de: a.correo, texto: '¿Puedo llevar un perro grande en el viaje?' });
     expect(e.llamadas).toHaveLength(1);
   });
 });
@@ -375,6 +459,14 @@ describe('C-CAMILA-CORREO-CUENTA: los datos de una cuenta solo al correo confirm
   it('con el correo confirmado, Camila puede mirar la cuenta y recuerda lo hablado en el chat', async () => {
     const e = escenario();
     const a = await e.conductor(true);
+    // Dio su permiso en el aviso de Driver: lo del chat de la app puede acompañar a su correo. Sin él no
+    // viaja (C-CAMILA-IA-SIN-PREGUNTAR, sinPermisoWhatsappCorreo.test.ts).
+    await e.m.llamar(
+      'POST',
+      '/datos/conductor/aviso-ia',
+      { acepto: true, plataforma: 'android', desde: 'aviso', aviso: VERSION_AVISO_IA },
+      a.token,
+    );
     await e.m.llamar(
       'POST',
       '/datos/camila/mensaje',
@@ -399,20 +491,23 @@ describe('C-CAMILA-CORREO-CUENTA: los datos de una cuenta solo al correo confirm
     const antes = e.llamadas.length;
     await e.llega({ de: a.correo, texto: '¿Qué le falta a mi registro?' });
     const pedido = e.llamadas[antes]!;
-    expect(herramientas(pedido).sort()).toEqual([
-      'abrir_caso',
-      'buscar_respuesta',
-      'no_se',
-      'reportar_fallo',
-    ]);
+    // C-CAMILA-IA-SIN-PREGUNTAR: su ficha tiene cuenta y no hay permiso de la app: solo quedan las señales.
+    expect(herramientas(pedido).sort()).toEqual(['dato_de_su_cuenta', 'no_se', 'reportar_fallo']);
     expect(JSON.stringify(pedido.turnos)).not.toMatch(/mi placa es la del chat/);
-    expect(JSON.stringify(pedido.turnos)).toMatch(/cuenta_verificada[^,]{0,6}false/);
+    expect(JSON.stringify(pedido.turnos)).not.toMatch(/Ficha de la persona|cuenta_verificada/);
   });
 
   it('quien responde a la conversación de OTRA persona no entra a ella: se le atiende como visitante en la suya', async () => {
     const e = escenario();
     const a = await e.conductor(true);
     const b = await e.conductor(true);
+    // Dio su permiso en la app: así se ve que, aun con él, la cuenta solo se abre en su conversación.
+    await e.m.llamar(
+      'POST',
+      '/datos/conductor/aviso-ia',
+      { acepto: true, plataforma: 'android', desde: 'aviso', aviso: VERSION_AVISO_IA },
+      b.token,
+    );
     const deA = await e.llega({ de: a.correo });
     const claveDeA = await claveDeHilo({ GERENTE_SECRETO: SECRETO }, deA.datos.persona!);
     const antes = e.llamadas.length;

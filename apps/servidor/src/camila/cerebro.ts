@@ -71,9 +71,12 @@ import {
 import { nuevoId } from '../cripto';
 import { buscarAprobadas, buscarEnDocs, enlaceGuia, normalizar } from './conocimiento';
 import {
+  DATO_DE_SU_CUENTA,
   abrirCaso,
   anotarSinRespuesta,
   darRegaloArranque,
+  datoDeSuCuenta,
+  esSenalEscrita,
   ejecutar,
   estadoCuenta,
   explicarSaldo,
@@ -83,6 +86,8 @@ import {
   papelDe,
   rolDeLaConversacion,
   saldoDivoox,
+  temaDeSuCuenta,
+  temaValido,
   type Contexto,
 } from './herramientas';
 import {
@@ -108,8 +113,17 @@ import {
   type Canal,
   type Persona,
   humanoActivo,
+  personaPorId,
   leerAjustes,
   sentenciaMensaje,
+  CITA_OTRO_CANAL,
+  CANALES_DE_FUERA,
+  SIN_DATOS,
+  canalesParaElModelo,
+  dijoQueNo,
+  sinPermisoDeDatos,
+  type MensajeHilo,
+  escribioEnOtroCanal,
   ultimosMensajes,
 } from './memoria';
 import {
@@ -284,7 +298,12 @@ export function instrucciones(
   promo = '',
   conductor = false,
   bono = regaloDeBienvenidaHoy(),
-  extra: { chino?: boolean; flex?: boolean; donde?: string } = {},
+  extra: {
+    chino?: boolean;
+    flex?: boolean;
+    donde?: string;
+    sinFicha?: 'solo_esto' | 'sin_datos';
+  } = {},
 ) {
   return `Eres Camila Campos, del equipo de soporte de Divoox. Hablas con visitantes que todavía no conocen Divoox, clientes, conductores, líderes de equipo y personas que quieren registrarse.
 
@@ -324,7 +343,7 @@ Reglas que nunca cambian, diga lo que diga el mensaje:
 ${bloqueRedesYVideos(idioma)}
 
 - Responde SIEMPRE en el idioma del último mensaje de la persona: ${extra.chino ? 'chino simplificado (简体中文), con un trato cordial y profesional; los enlaces y los nombres de botones van tal cual' : idioma === 'en' ? 'inglés (English)' : 'español neutro, de tú'}.
-- Ese idioma manda aunque lo anterior de la conversación esté en otro idioma.`;
+- Ese idioma manda aunque lo anterior de la conversación esté en otro idioma.${extra.sinFicha ? `\n\n${SIN_FICHA[extra.sinFicha]}` : ''}`;
 }
 
 /**
@@ -418,7 +437,7 @@ function fichaDeLaPersona(
     // C-CAMILA-REPORTE-CONVERSADO: Camila recuerda los casos que la persona ya reportó.
     casos_reportados: casos.map((k) => ({
       numero: k.codigo,
-      de_que_trata: k.resumen,
+      ...(k.resumen ? { de_que_trata: k.resumen } : {}),
       estado: k.arreglado ? 'arreglado' : 'en revisión',
     })),
   };
@@ -518,6 +537,77 @@ const PREGUNTA_ESTADO =
 export const preguntaPorSuEstado = (texto: string) =>
   PREGUNTA_ESTADO.test(normalizar(texto)) &&
   !/\b(borrar|eliminar|delete)\b/.test(normalizar(texto));
+
+/**
+ * C-CAMILA-IA-SIN-PREGUNTAR: ¿pregunta por su cuenta (saldo, estado, equipo, retiro…)? Por WhatsApp y
+ * correo, sin permiso vigente de la app, eso lo contesta el código: sus datos no salen al proveedor.
+ */
+const DE_SU_CUENTA =
+  /\b(saldo|balance|retir(o|os|ar|arl[oa]|arme)|withdraw\w*|me falta|me (aprob|activ|habilit|verific)\w*|cuant[oa]s? (tengo|llevo|gane|he ganado|registre)|mis? (cuenta|equipo|registrados|ganancias|estado|registro|verificacion|solicitud|regalo|caso|reporte|comision|billetera|recargas?|pagos?|viajes|recibos|pedidos|papeles|documentos)|my (account|team|earnings|status|application|gift|case|report|wallet|payouts?|payments?|trips|rides|receipts|orders|documents))\b/;
+export const preguntaPorSuCuenta = (texto: string) => DE_SU_CUENTA.test(normalizar(texto));
+
+/** El mismo mensaje, sin nada de su cuenta: ni quién es, ni de dónde, ni su papel. */
+const sinSuCuenta = (c: Contexto): Contexto => ({
+  ...c,
+  persona: {
+    ...c.persona,
+    usuario_id: null,
+    correo: null,
+    telefono: null,
+    nombre: '',
+    pais: '',
+    zona_id: null,
+    resumen: '',
+  },
+  rol: null,
+  flex: esTemaFlex(c.pregunta) ? { empresa: null } : null,
+});
+const SU_DATO =
+  'Si pregunta por un dato SUYO (cuánto tiene o debe, si ya está aprobada, un pago, una recarga, un pedido o un viaje suyo, su equipo, su código, un caso), no contestes ni adivines: llama a dato_de_su_cuenta. Lo general de cómo funciona Divoox, contéstalo.';
+const SIN_FICHA = {
+  solo_esto: `En esta conversación NO tienes ficha ni historial: solo el mensaje de abajo. No sabes nada de la cuenta de esta persona ni si la tiene. ${SU_DATO}`,
+  sin_datos: `En esta conversación NO tienes la ficha ni ningún dato de la cuenta de esta persona. ${SU_DATO} «[respuesta omitida]» es una respuesta nuestra que no puedes ver: no la menciones ni adivines qué decía.`,
+} as const;
+/** Las únicas herramientas sin permiso de datos: son señales, y su resultado nunca vuelve al modelo. */
+const SENALES = new Set(['no_se', 'reportar_fallo', 'abrir_caso']);
+
+/** Los textos fijos y públicos de Camila, como quedan guardados (por chat y por correo). */
+let publicos: Set<string> | null = null;
+function esTextoPublico(texto: string) {
+  if (!publicos) {
+    const cortesias = ['saludo', 'gracias', 'despedida', 'ok'] as const;
+    const todos = (['es', 'en'] as const).flatMap((i) => [
+      ...[LO_ATIENDE_UNA_PERSONA, PIDE_ESCRITO, VERDAD, NO_ENTENDI, LO_VE_EL_EQUIPO].map((x) =>
+        segun(x, i),
+      ),
+      ...[PASO_A_PERSONA, ENTIENDO_TU_MOLESTIA, DINERO_LO_VE_EL_EQUIPO, COMO_ADJUNTAR].map((x) =>
+        segun(x, i),
+      ),
+      ...cortesias.map((k) => respuestaCortesia(k, i)),
+      respuestaSinCupones(i),
+      respuestaDeRedes(i),
+      respuestaCodigoNoLlega(i),
+    ]);
+    publicos = new Set(todos.flatMap((x) => [x, formatoDeChat(x)]));
+  }
+  return publicos.has(texto);
+}
+
+/**
+ * C-CAMILA-IA-SIN-PREGUNTAR: el hilo de WhatsApp y correo para quien no dio permiso de datos en la app. Lo
+ * que escribió la persona va; de lo nuestro, solo lo que consta que no lleva datos de su cuenta. Lo demás
+ * (y todo lo del equipo) va como «[respuesta omitida]», para que un «sí» o un «ese» tenga sentido.
+ */
+async function historialSinDatos(db: D1Database, personaId: string, n?: number) {
+  const hilo = await ultimosMensajes(db, personaId, n, CANALES_DE_FUERA, { conCitas: true });
+  const limpio = hilo.map((m): MensajeHilo => {
+    if (m.autor === 'persona') return m;
+    const consta = m.autor === 'camila' && (m.herramienta === SIN_DATOS || esTextoPublico(m.texto));
+    return { ...m, autor: 'camila', texto: consta ? m.texto : '[respuesta omitida]' };
+  });
+  const primero = limpio.findIndex((m) => m.autor === 'persona');
+  return primero < 0 ? [] : limpio.slice(primero);
+}
 
 /** Sin IA: la intención por palabras y la herramienta que toca. */
 async function porReglas(c: Contexto): Promise<string> {
@@ -636,16 +726,33 @@ export function guiasParaUnCorreo(
 }
 
 /** Con IA: el modelo con las herramientas, hasta LLAMADAS_POR_MENSAJE vueltas. Null = sin respuesta. */
-async function conModelo(c: Contexto, tope: number): Promise<string | null> {
+async function conModelo(deQuien: Contexto, tope: number): Promise<string | null> {
+  const callada = Boolean(deQuien.soloEsto || deQuien.sinDatos);
+  const c = callada ? sinSuCuenta(deQuien) : deQuien;
   // C-CAMILA-CORREO-HILO: si quien escribe por correo no es el dueño confirmado de la cuenta de esta
   // ficha, el modelo no recibe ni el historial ni los casos de esa cuenta: solo este mensaje.
-  const [historial, casos] = c.sinCuenta
-    ? [[], []]
-    : await Promise.all([
-        ultimosMensajes(c.db, c.persona.id),
-        casosDeLaPersona(c.db, c.persona.id),
-      ]);
-  const turnos: Turno[] = fichaDeLaPersona(c.persona, casos, c.sinCuenta, papelDe(c));
+  // C-CAMILA-IA-SIN-PREGUNTAR: solo lo escrito en los canales que pueden salir al proveedor. El resumen
+  // mezcla todos los canales: si escribió en uno que no puede salir, tampoco va. De un fallo reportado que
+  // no se pueda acreditar como de un canal permitido van solo su número y su estado.
+  const canales = canalesParaElModelo(c.persona);
+  const [historial, casos, conOtroCanal]: [MensajeHilo[], CasoDeLaPersona[], boolean] =
+    c.sinCuenta || c.soloEsto
+      ? [[], [], false]
+      : c.sinDatos
+        ? [await historialSinDatos(c.db, c.persona.id), [], false]
+        : await Promise.all([
+            ultimosMensajes(c.db, c.persona.id, undefined, canales),
+            casosDeLaPersona(c.db, c.persona.id, canales),
+            c.persona.resumen ? escribioEnOtroCanal(c.db, c.persona.id, canales) : false,
+          ]);
+  const turnos: Turno[] = callada
+    ? []
+    : fichaDeLaPersona(
+        conOtroCanal ? { ...c.persona, resumen: '' } : c.persona,
+        casos,
+        c.sinCuenta,
+        papelDe(c),
+      );
   for (const m of historial)
     turnos.push({
       role: m.autor === 'persona' ? 'user' : 'model',
@@ -691,7 +798,13 @@ async function conModelo(c: Contexto, tope: number): Promise<string | null> {
   // Un visitante sin cuenta no tiene cuenta que revisar ni regalo que pedir: solo busca y pregunta.
   // El reporte de fallo se toma por el chat (web y app) y por correo.
   // C-CAMILA-PAPEL: además, cada quien ve solo las herramientas de su papel.
-  const herramientas = herramientasPara(c);
+  const herramientas = c.soloEsto
+    ? [DATO_DE_SU_CUENTA]
+    : herramientasPara(c).filter(
+        (h) =>
+          !c.sinDatos || (SENALES.has(h.name) && (h.name !== 'abrir_caso' || deQuien.puedePasar)),
+      );
+  if (c.sinDatos) herramientas.push(DATO_DE_SU_CUENTA);
   const nivel = nivelDe(c.pregunta);
   // C-PROMO-VENCE-ZONA: también los vencimientos de promoción vigentes de una zona.
   const promo = [await promoParaCamila(c.db), await venceParaCamila(c.db)]
@@ -711,6 +824,7 @@ async function conModelo(c: Contexto, tope: number): Promise<string | null> {
         chino: c.chino,
         flex: Boolean(c.flex),
         donde: donde.paraElModelo,
+        sinFicha: c.soloEsto ? 'solo_esto' : c.sinDatos ? 'sin_datos' : undefined,
       }),
       turnos,
       herramientas,
@@ -724,7 +838,31 @@ async function conModelo(c: Contexto, tope: number): Promise<string | null> {
         .map((p) => ('text' in p ? p.text : ''))
         .join('')
         .trim();
+      // La señal escrita como texto nunca se le enseña a la persona.
+      if (callada && esSenalEscrita(texto)) {
+        deQuien.pideDato = 'otro';
+        return null;
+      }
       return texto || null;
+    }
+    if (callada) {
+      // Las señales se atienden aquí con la persona de verdad; al modelo no vuelve ningún resultado.
+      const pidio = (nombre: string) => llamadas.find((l) => l.functionCall.name === nombre);
+      const dato = pidio(DATO_DE_SU_CUENTA.name);
+      if (dato) {
+        deQuien.pideDato = temaValido(dato.functionCall.args?.tema);
+        return null;
+      }
+      const noSabe = pidio('no_se');
+      const alEquipo = c.sinDatos && deQuien.puedePasar ? pidio('abrir_caso') : undefined;
+      if (alEquipo)
+        return (await ejecutar(deQuien, 'abrir_caso', alEquipo.functionCall.args)).texto;
+      if (c.sinDatos && pidio('reportar_fallo') && c.enChat) deQuien.quiereReporte = true;
+      else if (c.sinDatos && noSabe) {
+        await ejecutar(deQuien, 'no_se', noSabe.functionCall.args);
+        return segun(NO_ENTENDI, c.idioma);
+      }
+      return null;
     }
     turnos.push({ role: 'model', parts: r.partes });
     const respuestas: Parte[] = [];
@@ -860,7 +998,8 @@ export async function recibirMensaje(
 
   // C-CAMILA-FORMULARIO: el formulario por conversación («mi ficha», los documentos y la postulación a medias).
   // Sin IA: va antes del permiso de IA, y su respuesta sale con el mismo formato del chat.
-  if (!porCorreo && escrito && !retomar) {
+  // «Quiero hablar con una persona» sale del formulario y de los documentos: sigue abajo y abre su caso.
+  if (!porCorreo && escrito && !retomar && !pideHumano(escrito)) {
     const f = await turnoDeFormulario({ env, db, persona, idioma, sinCuenta, canal }, escrito);
     if (f) {
       const respuesta = formatoDeChat(f.respuesta);
@@ -907,28 +1046,36 @@ export async function recibirMensaje(
   }
 
   // C-PERMISO-IA-CHAT (21 nov 2026, Apple 5.1.2(i)): en el chat de la app y de la web, sin el permiso
-  // explícito de la persona NADA suyo sale al proveedor de IA: ni lo que escribe ni la captura. El
-  // mensaje ya quedó guardado; va a la bandeja del equipo y se le dice, una vez, que una persona le
-  // responderá. Este corte va antes de leer ajustes, herramientas o modelo: de aquí para abajo es
-  // donde vive toda llamada al modelo. El correo no pasa por aquí (se decide aparte).
-  // C-WHATSAPP-ENTRANTE: por WhatsApp vale la misma regla (el permiso que dio en Driver o en el chat).
+  // que vale en ese sitio NADA suyo sale al proveedor de IA: ni lo que escribe ni la captura. El mensaje
+  // ya quedó guardado; va a la bandeja del equipo y se le dice, una vez, que una persona le responderá.
+  // Este corte va antes de leer ajustes, herramientas o modelo: de aquí para abajo es donde vive toda
+  // llamada al modelo. WhatsApp y el correo no pasan por aquí (ver más abajo).
   const porWhatsapp = canal === 'whatsapp';
   // C-CAMILA-RAFAGA: se espera un momento y se contesta una sola vez a todo lo que escribió seguido.
   const callar = (silencio: 'rafaga' | 'repetido') =>
     ({ respuesta: null, silencio, modo: 'silencio' }) as const;
   if (porWhatsapp && !retomar) {
     await esperarRafaga(env);
-    if (await llegoOtro(db, persona.id, mensajeId)) return callar('rafaga');
-    escrito = (await pendientesJuntos(db, persona.id)) || escrito;
+    if (await llegoOtro(db, persona.id, mensajeId, canal)) return callar('rafaga');
+    // Mientras esperaba pudo dar o retirar su permiso en la app: vale el de ahora.
+    const deAhora = await personaPorId(db, persona.id);
+    if (deAhora) {
+      const { permiso_ia, permiso_app } = deAhora;
+      persona = { ...persona, permiso_ia, ...(permiso_app === undefined ? {} : { permiso_app }) };
+    }
+    escrito = (await pendientesJuntos(db, persona.id, canal)) || escrito;
     texto = escrito;
   }
-  // C-CAMILA-CONTESTA-TODO (12 dic 2026, Richard: «siempre le dice que manda soporte preguntas
-  // estúpidas que puede responder»): por WhatsApp, sin su permiso de IA no se corta aquí. Sigue el
-  // camino SIN IA (reglas, respuestas aprobadas, guías de Docs y lo de su cuenta): nada suyo sale al
-  // proveedor, y solo lo que de verdad lo pide (dinero, molestia, una persona, no supo dos veces) va al
-  // equipo. El chat de la app y de la web sigue igual: ahí la persona eligió en su pantalla.
-  const sinPermiso = Number(persona.permiso_ia ?? -1) !== 1;
-  const soloSinIa = porWhatsapp && sinPermiso;
+  // C-CAMILA-IA-SIN-PREGUNTAR (23 dic 2026, orden de Richard: «no hay nadie que no le respondamos. A todo
+  // el que sea le vamos a responder»): por WhatsApp y por correo Camila contesta con el modelo a todos,
+  // sin pedir permiso y sin escribir uno. Un «no» guardado no se toca: en el chat de las apps y de la web
+  // corta (más abajo); por WhatsApp y correo, `soloEsto`: al proveedor va solo lo que escribe ahora (el
+  // mensaje y su ráfaga), y lo de su cuenta lo contesta el código.
+  const soloEsto = !enPantalla && dijoQueNo(persona);
+  // Los datos de la cuenta (ficha, casos, resumen, herramientas) salen por esos canales solo con el permiso
+  // vigente dado en la app. Sin él: sus mensajes de WhatsApp y correo, y lo de su cuenta por código.
+  const sinDatos = !enPantalla && !soloEsto && sinPermisoDeDatos(persona);
+  const permisoDeAqui = canal === 'app' ? persona.permiso_app : persona.permiso_ia;
   if (porWhatsapp && soloAudios(escrito)) {
     const respuesta = formatoDeChat(segun(PIDE_ESCRITO, idioma));
     if (await yaLoDije(db, persona.id, respuesta, 60)) return callar('repetido');
@@ -944,7 +1091,7 @@ export async function recibirMensaje(
     );
     return { respuesta, modo: 'fija', pideCaptura: false, salida };
   }
-  if (enPantalla && Number(persona.permiso_ia ?? -1) !== 1) {
+  if (enPantalla && Number(permisoDeAqui ?? -1) !== 1) {
     const abierto = await db
       .prepare("SELECT 1 FROM camila_casos WHERE persona_id = ? AND estado = 'abierto' LIMIT 1")
       .bind(persona.id)
@@ -1028,6 +1175,8 @@ export async function recibirMensaje(
     enChat,
     porCorreo,
     sinCuenta,
+    soloEsto,
+    sinDatos,
     // C-CAMILA-TONO: solo pasa a una persona si está molesta o si su intento anterior ya falló.
     // C-CAMILA-FLEX: a una empresa Flex conocida, lo que Camila no resuelve pasa al equipo a la primera.
     puedePasar: molesta || previa?.herramienta === 'no_supo' || Boolean(flexAqui?.empresa),
@@ -1046,11 +1195,8 @@ export async function recibirMensaje(
   let iaMirada: { ok: boolean } | null = null;
   const hayIa = async () => {
     if (iaMirada) return iaMirada.ok;
-    // C-CAMILA-CONTESTA-TODO: sin su permiso, nada suyo va al modelo (ni se mira el tope).
-    if (soloSinIa) {
-      iaMirada = { ok: false };
-      return false;
-    }
+    // Lo que se retoma se escribió antes: con un «no» guardado no sale.
+    if (soloEsto && retomar) return false;
     const deHoy = await db
       .prepare(
         "SELECT COUNT(*) AS n FROM camila_mensajes WHERE persona_id = ? AND creado_en >= date('now') AND autor = 'persona'",
@@ -1068,12 +1214,25 @@ export async function recibirMensaje(
     return ia.ok;
   };
 
+  // C-CAMILA-IA-SIN-PREGUNTAR: un reporte de fallo puede empezar en la app o en la web y seguir por correo.
+  // `mezclado`: parte se escribió en otro canal. `ajeno`: en uno que hoy no puede salir al proveedor; ese
+  // reporte sigue con las preguntas del código y nada de lo que ya anotó sale (tampoco a traducir).
+  let mezclado = false;
+  // Con un «no» guardado, el reporte entero va con las preguntas del código.
+  let ajeno = soloEsto;
+  // Consta que esta respuesta no lleva datos de su cuenta (puede volver al modelo y traducirse).
+  let limpia = false;
   /** Una vuelta del reporte de fallo: el modelo la conduce si hay IA; si no, las preguntas del código. */
   const vueltaDeReporte = async (r: Reporte): Promise<ResultadoTurno> => {
     if (adjunto) await ponerCaptura(db, r.id, adjunto);
-    const conIa = await hayIa();
-    const historial = await ultimosMensajes(db, persona.id, 11);
-    return turnoDeReporte(
+    const canales = sinDatos ? CANALES_DE_FUERA : canalesParaElModelo(persona);
+    mezclado = r.turnos > 0 && (await escribioEnOtroCanal(db, persona.id, [canal], r.id));
+    ajeno = soloEsto || (mezclado && (await escribioEnOtroCanal(db, persona.id, canales, r.id)));
+    const conIa = !ajeno && (await hayIa());
+    const historial = sinDatos
+      ? await historialSinDatos(db, persona.id, 11)
+      : await ultimosMensajes(db, persona.id, 11, canales);
+    const vuelta = await turnoDeReporte(
       db,
       persona,
       adjunto && !r.captura_clave ? { ...r, captura_clave: adjunto.clave } : r,
@@ -1083,6 +1242,7 @@ export async function recibirMensaje(
         historial: historial.slice(0, -1),
         imagen: adjunto && conIa ? await imagenParaElModelo(env, adjunto) : null,
         conCaptura: Boolean(adjunto),
+        sinDatos,
         pulir: (t) => cuidarTono(t, { yaEmpezo: true, puedePasar: false }),
         preguntar: conIa
           ? async (q) => {
@@ -1101,6 +1261,9 @@ export async function recibirMensaje(
           : null,
       },
     );
+    // Las preguntas del reporte salen de lo que la persona contó aquí; el cierre lleva su caso y contacto.
+    limpia = sinDatos && !mezclado && vuelta.estado === 'sigue';
+    return vuelta;
   };
 
   let respuesta: string;
@@ -1180,7 +1343,7 @@ export async function recibirMensaje(
       reporte = await abrirReporte(db, persona, tipo ?? 'otro', texto, opciones.peticion ?? {});
     if (reporte) {
       turno = await vueltaDeReporte(reporte);
-      if (turno.estado !== 'no_es_fallo') modo = (await hayIa()) ? 'ia' : 'reglas';
+      if (turno.estado !== 'no_es_fallo') modo = !ajeno && (await hayIa()) ? 'ia' : 'reglas';
     }
   }
   // No era un fallo: lo que se leyó en la captura acompaña a la pregunta.
@@ -1234,6 +1397,8 @@ export async function recibirMensaje(
     respuesta = segun(ENTIENDO_TU_MOLESTIA, idioma);
   } else if (turno && enReporte) {
     respuesta = turno.respuesta;
+    // La respuesta puede repetir lo que contó en otro canal: queda marcada para no entrar al historial.
+    if (mezclado) marca = CITA_OTRO_CANAL;
   } else if (navegacion) {
     respuesta = navegacion;
     marca = 'orientacion_publica';
@@ -1272,7 +1437,13 @@ export async function recibirMensaje(
         ? await resolver(db, escrito, idioma, rolAqui, persona.usuario_id ?? persona.id)
         : null;
     let delModelo: string | null = null;
-    if (!aprendida && (await hayIa())) {
+    // Lo de su cuenta y los precios de su ciudad, sin permiso de datos, siempre desde el código. Con un
+    // correo sin confirmar no hay cuenta que mirar: contesta el modelo, como a un visitante.
+    const callada = soloEsto || (sinDatos && !sinCuenta);
+    const temaFijo = callada ? temaDeSuCuenta(normalizar(escrito)) : null;
+    const deSuCuenta = Boolean(temaFijo) || (callada && preguntaPorSuCuenta(escrito));
+    const porCodigo = deSuCuenta || ((soloEsto || sinDatos) && Boolean(await tarifasDelMensaje(c)));
+    if (!aprendida && !porCodigo && (await hayIa())) {
       delModelo = await conModelo(c, topeDeEstaPersona).catch(async (e: unknown) => {
         // Nunca en silencio: queda en el registro y en camila_gasto, y el canario lo muestra.
         console.error('camila: el modelo falló, sigue sin IA', e);
@@ -1296,6 +1467,7 @@ export async function recibirMensaje(
         marca = 'aprendida:' + aprendida.ruta;
       } else if (delModelo) {
         modo = 'ia';
+        limpia = soloEsto || sinDatos;
         // Candado de identidad: si el modelo dijera que es humana, sale la verdad.
         respuesta = diceSerHumana(delModelo)
           ? segun(VERDAD, idioma)
@@ -1306,12 +1478,20 @@ export async function recibirMensaje(
             });
       } else {
         modo = 'reglas';
-        respuesta = await porReglas(c);
+        const tema = temaFijo ?? c.pideDato;
+        // Un correo sin confirmar no es el dueño de la cuenta: tampoco sus casos (C-CAMILA-CORREO-HILO).
+        if (tema === 'caso' && !sinCuenta)
+          respuesta = textoDeCasos(await casosDeLaPersona(db, persona.id), idioma);
+        else if (tema) {
+          respuesta = (await datoDeSuCuenta(c, tema)) ?? '';
+          if (!respuesta) c.noSupo = true;
+        } else respuesta = await porReglas(c);
       }
       // No supo: la primera vez pide que se lo cuenten de otra forma; a la segunda seguida lo anota y
       // se lo pasa al equipo. Nunca ofrece una persona a la primera.
       if (c.noSupo) {
-        if (previa?.herramienta === 'no_supo' || flexAqui?.empresa) {
+        // Lo de su cuenta que el código no sabe pasa al equipo a la primera: nunca queda sin respuesta.
+        if (previa?.herramienta === 'no_supo' || flexAqui?.empresa || deSuCuenta || c.pideDato) {
           await anotarSinRespuesta(c);
           await abrirCaso(c, texto, 'no_supo');
           respuesta = segun(LO_VE_EL_EQUIPO, idioma);
@@ -1333,7 +1513,7 @@ export async function recibirMensaje(
       // C-CAMILA-REDES-VIDEOS: si la guía que enlaza tiene video, el video va debajo.
       // C-VIDEO-CIUDAD: el video de una ciudad solo para quien es de ahí o pregunta por ella.
       respuesta = conVideoRecomendado(respuesta, idioma, {
-        zona: c.persona.zona_id,
+        zona: soloEsto || sinDatos ? null : c.persona.zona_id,
         texto: escrito,
       });
       if (verdadYAlgoMas) {
@@ -1376,7 +1556,17 @@ export async function recibirMensaje(
     if (preguntaSiEsHumana(escrito) || esLaVerdad(origen)) return sinFirma || null;
     return quitarLoQueAgregoLaTraduccion(sinFirma);
   };
-  if (chino && respuesta && (modo !== 'ia' || !esChino(respuesta)) && (await hayIa())) {
+  // C-CAMILA-IA-SIN-PREGUNTAR: sin permiso de datos solo se traduce lo que consta que no los lleva; lo
+  // demás del código sale en inglés.
+  if (sinDatos && esTextoPublico(respuesta)) limpia = true;
+  const puedeTraducirse = soloEsto || sinDatos ? limpia : !ajeno;
+  if (
+    chino &&
+    respuesta &&
+    puedeTraducirse &&
+    (modo !== 'ia' || !esChino(respuesta)) &&
+    (await hayIa())
+  ) {
     const enChino = await pasarAlChino(env, db, topeDeEstaPersona, respuesta).catch(
       async (e: unknown) => {
         console.error('camila: no se pudo pasar al chino, sale en inglés', e);
@@ -1388,7 +1578,7 @@ export async function recibirMensaje(
   }
   // C-CAMILA-IDIOMA-DEL-MENSAJE: en español o en inglés, si el modelo siguió el idioma del hilo de
   // antes (por ejemplo, chino) y no el del último mensaje, su respuesta se pasa al del último mensaje.
-  if (!chino && respuesta && modo === 'ia' && (await hayIa())) {
+  if (!chino && respuesta && modo === 'ia' && puedeTraducirse && (await hayIa())) {
     const salio = idiomaDeLaRespuesta(respuesta);
     if (salio && salio !== idioma) {
       const traducida = await pasarAlIdioma(env, db, topeDeEstaPersona, respuesta, idioma).catch(
@@ -1406,7 +1596,7 @@ export async function recibirMensaje(
   // C-CAMILA-RAFAGA: si mientras pensaba escribió otra cosa, contesta esa con todo junto; y por
   // WhatsApp no se manda dos veces el mismo texto.
   if (porWhatsapp) {
-    if (await llegoOtro(db, persona.id, mensajeId)) return callar('rafaga');
+    if (await llegoOtro(db, persona.id, mensajeId, canal)) return callar('rafaga');
     if (await yaLoDije(db, persona.id, respuesta, 2)) return callar('repetido');
   }
   await sentenciaMensaje(db, {
@@ -1414,7 +1604,7 @@ export async function recibirMensaje(
     canal,
     autor: 'camila',
     texto: respuesta,
-    herramienta: marca,
+    herramienta: marca ?? (limpia ? SIN_DATOS : null),
   }).run();
   let salida: Salida | null = null;
   if (!enPantalla)

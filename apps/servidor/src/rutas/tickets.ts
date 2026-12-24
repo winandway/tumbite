@@ -20,6 +20,7 @@ import { Hono } from 'hono';
 import { z } from 'zod';
 import { zCelular } from '@tumbite/compartido';
 import type { AccesoInterno, Idioma } from '@tumbite/compartido';
+import { desdeLaApp, paginaDentroDeLaApp } from '../desdeLaApp';
 import type { Env } from '../env';
 import { nuevoId, nuevoToken } from '../cripto';
 import { enviarCorreo, type Remitente } from '../correo';
@@ -868,6 +869,8 @@ tickets.post('/quejas', limiteIntentos(10, 60_000), async (c) => {
       platoIds: d.platoIds,
       propuesta,
       reembolsoAutomatico: reembolso?.monto ?? 0,
+      // C-CAMILA-IA-SIN-PREGUNTAR: un caso abierto desde una app nunca va al modelo.
+      desde: desdeLaApp(c.req) || paginaDentroDeLaApp(c.req) ? 'app' : 'web',
       celular: celularDe(c.req.header('user-agent')),
     },
     usuarioId: u.id,

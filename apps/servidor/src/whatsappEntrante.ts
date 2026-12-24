@@ -30,9 +30,9 @@ import {
  * uno entra a la bandeja de soporte de siempre (el hilo de Camila de esa persona, canal «WhatsApp»):
  * - La cuenta se busca por el celular canónico (personaDeTelefono). Un número desconocido deja una
  *   ficha SIN cuenta y se atiende como visitante (sin datos de cuenta).
- * - Camila responde con sus reglas de siempre (cerebro.ts): sin el permiso de IA de la persona, nada
- *   va al modelo y queda para una persona del equipo (con un aviso fijo, sin datos); con permiso, su
- *   tope de gasto. Su respuesta sale por WhatsApp como mensaje de sesión, solo dentro de la ventana de
+ * - Camila responde con sus reglas de siempre (cerebro.ts) y con el modelo, sin pedir permiso
+ *   (C-CAMILA-IA-SIN-PREGUNTAR: también a quien dijo que no en una app o en la web), dentro de su tope
+ *   de gasto. Su respuesta sale por WhatsApp como mensaje de sesión, solo dentro de la ventana de
  *   24 horas (camila/canales.ts). El equipo responde desde el panel, con la misma ventana.
  * - Foto, audio, video o documento: se anota «mandó una foto», etc. el equipo autorizado puede abrirlo bajo demanda.
  * - «BAJA», «STOP», «no más»: baja de los avisos de registro (rezagados_bajas, la misma baja del
@@ -327,7 +327,7 @@ async function uno(env: Env, db: D1Database, m: MensajeMeta): Promise<ResultadoE
           texto,
         }).run();
         await esperarRafaga(env);
-        if (await llegoOtro(db, persona.id, mensajeId))
+        if (await llegoOtro(db, persona.id, mensajeId, 'whatsapp'))
           return { wamid, resultado: 'atendido', persona: persona.id };
         await sentenciaMensaje(db, {
           personaId: persona.id,

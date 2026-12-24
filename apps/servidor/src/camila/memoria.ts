@@ -42,6 +42,11 @@ export type Persona = {
    * valga (no contestó, o contestó un texto anterior).
    */
   permiso_ia?: number | null;
+  /**
+   * C-CAMILA-IA-SIN-PREGUNTAR: el permiso que vale DENTRO de las apps: el explícito dado en la app o el
+   * aviso de Driver. Un «sí» de la web no vale aquí. 1, 0 o null, como `permiso_ia`.
+   */
+  permiso_app?: number | null;
   /** Lo que contestó alguna vez, para no repetirle la pregunta a una app que trae el texto viejo. */
   permiso_ia_respondido?: number | null;
   /** El contacto que la persona DIJO en el chat para que le avisen (sin verificar). */
@@ -49,17 +54,27 @@ export type Persona = {
   contacto_telefono: string | null;
 };
 
+/** Con qué versión queda guardado un «sí» o un «no» explícito, según dónde se contestó. */
+export const versionExplicita = (version: string, origen: 'app' | 'web') =>
+  `explicito-${version}/${origen}`;
+const VERSIONES_APP = `'${versionExplicita(VERSION_PERMISO_IA_CHAT, 'app')}'`;
+const VERSIONES_WEB = `${VERSIONES_APP}, '${versionExplicita(VERSION_PERMISO_IA_CHAT, 'web')}', 'explicito-${VERSION_PERMISO_IA_CHAT}', '${VERSION_LINEA_IA}/web'`;
+/** El permiso que vale hoy: un «no» vale siempre; un «sí», solo con el texto de hoy y de ese sitio. */
+const permisoSql = (versiones: string) =>
+  'CASE WHEN permiso_ia = 0 THEN 0 ' +
+  `WHEN permiso_ia = 1 AND permiso_ia_version IN (${versiones}) THEN 1 ` +
+  'ELSE (SELECT CASE WHEN v.acepto = 0 THEN 0 ' +
+  `WHEN v.acepto = 1 AND v.texto_version LIKE '${VERSION_AVISO_IA}/%' THEN 1 END ` +
+  'FROM verificacion_permiso_ia v WHERE v.conductor_id = camila_personas.usuario_id) END';
+
 const COLUMNAS =
   'id, usuario_id, correo, telefono, nombre, idioma, pais, zona_id, resumen, canal_ultimo, mensajes, humano_hasta, humano_id, aviso_ia_dado, contacto_correo, contacto_telefono, ' +
   // C-AVISO-IA-UNICO: el conductor contesta el aviso de IA una vez (fotos y chat). Si su persona del
   // chat todavía no tiene respuesta propia, vale la del aviso.
   // C-PERMISO-DEL-TEXTO-DE-HOY: un «no» vale siempre; un «sí», solo con el texto de hoy (el del chat,
   // la línea de la web o el aviso de Driver). Las versiones son constantes del código.
-  'CASE WHEN permiso_ia = 0 THEN 0 ' +
-  `WHEN permiso_ia = 1 AND permiso_ia_version IN ('explicito-${VERSION_PERMISO_IA_CHAT}', '${VERSION_LINEA_IA}/web') THEN 1 ` +
-  'ELSE (SELECT CASE WHEN v.acepto = 0 AND camila_personas.permiso_ia IS NULL THEN 0 ' +
-  `WHEN v.acepto = 1 AND v.texto_version LIKE '${VERSION_AVISO_IA}/%' THEN 1 END ` +
-  'FROM verificacion_permiso_ia v WHERE v.conductor_id = camila_personas.usuario_id) END AS permiso_ia, ' +
+  // C-CAMILA-IA-SIN-PREGUNTAR: el de las apps va aparte (un «sí» de la web no vale dentro de ellas).
+  `${permisoSql(VERSIONES_WEB)} AS permiso_ia, ${permisoSql(VERSIONES_APP)} AS permiso_app, ` +
   'COALESCE(permiso_ia, (SELECT v.acepto FROM verificacion_permiso_ia v WHERE v.conductor_id = camila_personas.usuario_id)) AS permiso_ia_respondido';
 
 export async function personaPorId(db: D1Database, id: string) {
@@ -91,12 +106,17 @@ async function crear(db: D1Database, campos: Partial<Persona> & { visitante_hash
   return (await personaPorId(db, id)) as Persona;
 }
 
-/** La persona de una cuenta de Divoox (y, si ya escribía por correo, se le une esa ficha). */
-export async function personaDeUsuario(db: D1Database, usuarioId: string) {
-  const ya = await db
+/** La ficha del chat de una cuenta, si ya tiene una. Solo lee. */
+export async function fichaDeUsuario(db: D1Database, usuarioId: string) {
+  return db
     .prepare(`SELECT ${COLUMNAS} FROM camila_personas WHERE usuario_id = ?`)
     .bind(usuarioId)
     .first<Persona>();
+}
+
+/** La persona de una cuenta de Divoox (y, si ya escribía por correo, se le une esa ficha). */
+export async function personaDeUsuario(db: D1Database, usuarioId: string) {
+  const ya = await fichaDeUsuario(db, usuarioId);
   if (ya) return ya;
   const u = await db
     .prepare(
@@ -130,7 +150,8 @@ export async function personaDeUsuario(db: D1Database, usuarioId: string) {
       )
       .bind(usuarioId, u.nombre, porCorreo.id)
       .run();
-    return { ...porCorreo, usuario_id: usuarioId, nombre: u.nombre };
+    // Se vuelve a leer: con la cuenta puesta cambian sus permisos (el «no» del aviso de Driver).
+    return (await personaPorId(db, porCorreo.id)) as Persona;
   }
   const tieneCorreo = await db
     .prepare('SELECT 1 FROM camila_personas WHERE correo = ?')
@@ -153,14 +174,18 @@ export async function personaDeCorreo(db: D1Database, correoCrudo: string, nombr
     .prepare(`SELECT ${COLUMNAS} FROM camila_personas WHERE correo = ?`)
     .bind(correo)
     .first<Persona>();
-  if (ya) return ya;
+  if (ya?.usuario_id) return ya;
   // Una cuenta de Divoox con ese correo: es esa persona.
   const u = await db
     .prepare('SELECT id FROM usuarios WHERE correo = ? OR correo_canonico = ? LIMIT 1')
     .bind(correoCrudo, correo)
     .first<{ id: string }>();
+  if (ya && !u) return ya;
   if (u) {
+    // Escribía antes de tener cuenta: la ficha pasa a ser la de su cuenta. Si la cuenta ya tenía otra,
+    // sigue en su hilo de siempre, pero el «no» de la cuenta también vale aquí.
     const p = await personaDeUsuario(db, u.id);
+    if (ya && p.id !== ya.id) return dijoQueNo(p) ? { ...ya, permiso_ia: 0, permiso_app: 0 } : ya;
     if (!p.correo) {
       await db
         .prepare('UPDATE camila_personas SET correo = ? WHERE id = ?')
@@ -208,7 +233,8 @@ export async function personaDeTelefono(db: D1Database, telefono: string) {
           )
           .bind(u.id, ya.id)
           .run();
-        return { ...ya, usuario_id: u.id };
+        // Se vuelve a leer: con la cuenta puesta cambian sus permisos (el «no» del aviso de Driver).
+        return (await personaPorId(db, ya.id)) as Persona;
       }
     }
     return personaDeUsuario(db, u.id);
@@ -269,6 +295,14 @@ export async function unirConCorreo(db: D1Database, anonima: Persona, correoCrud
     db
       .prepare('UPDATE camila_correos SET persona_id = ? WHERE persona_id = ?')
       .bind(destino.id, anonima.id),
+    // C-CAMILA-IA-SIN-PREGUNTAR: su «no» de visitante va con ella: vale en el chat de la web y de las
+    // apps (perderlo mandaría al modelo lo que escriba o escribió ahí).
+    db
+      .prepare(
+        `UPDATE camila_personas SET permiso_ia = 0, permiso_ia_en = datetime('now')
+          WHERE id = ?1 AND EXISTS (SELECT 1 FROM camila_personas a WHERE a.id = ?2 AND a.permiso_ia = 0)`,
+      )
+      .bind(destino.id, anonima.id),
     db.prepare('DELETE FROM camila_personas WHERE id = ?').bind(anonima.id),
     // El navegador queda unido a la persona del correo: la próxima vez entra directo a su hilo.
     db
@@ -286,17 +320,92 @@ export type MensajeHilo = {
   autor: 'persona' | 'camila' | 'equipo';
   texto: string;
   creado_en: string;
+  herramienta?: string | null;
 };
 
-export async function ultimosMensajes(db: D1Database, personaId: string, n = HISTORIAL_AL_MODELO) {
+/**
+ * ¿Tiene un «no» guardado (el del chat de la web o de la app, o el del aviso de Driver)? Por WhatsApp y
+ * correo se le contesta, pero al proveedor le va solo lo que escribe ahora.
+ */
+export const dijoQueNo = (p: Persona) =>
+  Number(p.permiso_ia ?? -1) === 0 || Number(p.permiso_app ?? -1) === 0;
+
+/**
+ * ¿Hay que callar los datos de su cuenta al proveedor por WhatsApp y correo? Sí, si tiene cuenta y no hay
+ * un permiso VIGENTE dado en la app (nunca contestó, venció, o el «sí» fue solo en la web).
+ */
+export const sinPermisoDeDatos = (p: Persona) =>
+  Boolean(p.usuario_id) && Number(p.permiso_app ?? -1) !== 1;
+/** Los canales que no pasan por una pantalla nuestra. */
+export const CANALES_DE_FUERA: Canal[] = ['whatsapp', 'correo', 'sms'];
+/** La marca de una respuesta de Camila que consta que no lleva datos de la cuenta. */
+export const SIN_DATOS = 'sin_datos';
+
+/**
+ * C-CAMILA-IA-SIN-PREGUNTAR (23 dic 2026): de qué canales puede salir al proveedor de IA lo que está en
+ * el hilo de esta persona. WhatsApp, correo y mensajes de texto, siempre (con un «no» guardado no se usa: ver
+ * `dijoQueNo`);
+ * la web y las apps, solo con el permiso que vale en cada una. El hilo es uno solo: sin esto, contestar por WhatsApp mandaría al
+ * proveedor lo que la persona escribió dentro de la app sin dar su permiso.
+ */
+export function canalesParaElModelo(p: Persona): Canal[] {
+  const canales = [...CANALES_DE_FUERA];
+  if (Number(p.permiso_ia ?? -1) === 1) canales.push('web');
+  if (Number(p.permiso_app ?? -1) === 1) canales.push('app');
+  return canales;
+}
+
+/**
+ * La marca de una respuesta de Camila que puede repetir lo que la persona escribió en otro canal (el
+ * cierre de un reporte empezado en la app y terminado por correo). Sin permiso en la web y en las apps,
+ * esa respuesta tampoco va al proveedor.
+ */
+export const CITA_OTRO_CANAL = 'cita_otro_canal';
+/** También el formulario: «Quedó guardado: …» puede repetir lo que llenó en la app y terminó por WhatsApp. */
+const REPITEN_OTRO_CANAL = `'${CITA_OTRO_CANAL}', 'formulario', 'ficha_lista', 'documentos_listos'`;
+
+export async function ultimosMensajes(
+  db: D1Database,
+  personaId: string,
+  n = HISTORIAL_AL_MODELO,
+  canales?: Canal[],
+  /** Trae también las respuestas que repiten otro canal (quien llama las omite por su marca). */
+  op: { conCitas?: boolean } = {},
+) {
+  const sinCitas = !op.conCitas && canales && !(canales.includes('web') && canales.includes('app'));
   const { results } = await db
     .prepare(
-      `SELECT id, canal, autor, texto, creado_en FROM camila_mensajes
-        WHERE persona_id = ? ORDER BY creado_en DESC, rowid DESC LIMIT ?`,
+      `SELECT id, canal, autor, texto, creado_en, herramienta FROM camila_mensajes
+        WHERE persona_id = ? ${canales ? 'AND canal IN (SELECT value FROM json_each(?))' : ''}
+          ${sinCitas ? `AND COALESCE(herramienta, '') NOT IN (${REPITEN_OTRO_CANAL})` : ''}
+        ORDER BY creado_en DESC, rowid DESC LIMIT ?`,
     )
-    .bind(personaId, n)
+    .bind(personaId, ...(canales ? [JSON.stringify(canales)] : []), n)
     .all<MensajeHilo>();
   return results.reverse();
+}
+
+/**
+ * ¿El hilo tiene mensajes de la persona en un canal que no puede salir al proveedor? Con `reporteId`, solo
+ * los de ese reporte de fallo (desde el mensaje que lo abrió, que se guarda un instante antes).
+ */
+export async function escribioEnOtroCanal(
+  db: D1Database,
+  personaId: string,
+  canales: Canal[],
+  reporteId: string | null = null,
+) {
+  const r = await db
+    .prepare(
+      `SELECT 1 FROM camila_mensajes WHERE persona_id = ?1 AND autor = 'persona'
+          AND canal NOT IN (SELECT value FROM json_each(?2))
+          AND (?3 IS NULL OR creado_en >=
+            (SELECT datetime(creado_en, '-1 minutes') FROM camila_reportes_fallo WHERE id = ?3))
+        LIMIT 1`,
+    )
+    .bind(personaId, JSON.stringify(canales), reporteId)
+    .first();
+  return Boolean(r);
 }
 
 export function sentenciaMensaje(

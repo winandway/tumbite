@@ -165,7 +165,8 @@ for (const idioma of ['en', 'es'] as const) {
        VALUES ('${usuario}', '', '-', 0, 0, datetime('now'), datetime('now'))
        ON CONFLICT(usuario_id) DO UPDATE SET sin_canal_en = datetime('now')`,
     );
-    await p.reload();
+    // La app puede estar navegando sola tras crear la cuenta y cortar la recarga (ERR_ABORTED): se repite.
+    await expect(() => p.reload()).toPass({ timeout: 20_000 });
     await expect(p.getByTestId('aviso-correo')).toBeVisible({ timeout: 20_000 });
     await p.goto('/app/cart');
     await expect(p.getByTestId('confirma-tu-correo')).toBeVisible({ timeout: 20_000 });

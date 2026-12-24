@@ -1,5 +1,7 @@
 ## C-CAMILA-CONTESTA-TODO, C-CAMILA-CIERRA-SOLA, C-CAMILA-AUDIO y C-CAMILA-RETOMA · Camila contesta lo que sabe en todos los canales y cierra sola lo que resolvió (12 dic 2026, Richard vía Gerencia) — todos los países · servidor
 
+- **Cambió el 23 dic 2026 por orden de Richard (C-CAMILA-IA-SIN-PREGUNTAR):** por WhatsApp y por correo Camila contesta CON el modelo a todos, también a quien tiene un «no» guardado. El camino sin IA de abajo queda para cuando el modelo no está disponible (tope del día, llave o falla del proveedor) y para lo que pregunta de su cuenta quien no tiene un permiso vigente dado en la app. Lo demás de este candado sigue igual.
+
 - **Qué se rompió:** la bandeja «Camila · Soporte» llegó a 29 casos «Esperando soporte». 28 eran «sin permiso de IA», 22 de ellos por WhatsApp de personas que nunca dieron el permiso. Por WhatsApp, sin permiso, el código cortaba antes de todo: solo miraba unas pocas reglas fijas y lo demás iba al equipo con «Una persona de nuestro equipo te responderá». Ejemplo real: «cuando yo necesite un servicio como puedo pedirlo» quedó para el equipo. Los audios quedaban como «(mandó un audio)», esperando. El modelo no decidía mal: nunca lo veía.
 - **Qué se hizo:**
   - **C-CAMILA-CONTESTA-TODO:** por WhatsApp, sin permiso de IA, ya no se corta. El mensaje sigue el camino SIN IA de siempre: reglas, respuestas aprobadas, guías de Docs y lo de su cuenta. `hayIa` devuelve «no» para esa persona, así que nada suyo sale al proveedor (C-PERMISO-IA-CHAT intacto). Al equipo va solo lo que de verdad lo pide: dinero, molestia, «quiero una persona», o «no supo» dos veces seguidas. El chat de la app y de la web sigue igual: ahí la persona eligió en su pantalla. «¿Cómo pido…?» sin una guía que le calce se contesta con la guía de pedir.
@@ -11,7 +13,7 @@
 - **Cómo comprobar:** pruebas «C-CAMILA-CONTESTA-TODO» y «C-CAMILA-RETOMA» en `apps/servidor/src/whatsappEntrante.test.ts`. Se vieron en rojo con el corte viejo y sin el cierre: ocho pruebas; y dos más sin el cierre de lo ya resuelto; y tres más sin el cierre del contestador (C-CAMILA-AUTOMATICO-CIERRA). En producción, solo lectura: `SELECT motivo, cerrado_por, count(*) FROM camila_casos GROUP BY 1, 2` y `SELECT resultado, count(*) FROM camila_casos_retomados GROUP BY 1`.
 - **Qué NO tocar:**
   - No volver a cortar WhatsApp antes del camino sin IA.
-  - No mandar al proveedor el texto de quien no dio permiso. Pedir el permiso por WhatsApp espera la decisión de Richard: choca con C-CAMILA-SIN-AVISO.
+  - Por WhatsApp y por correo se contesta con el modelo a todos, también a quien dijo que no, sin pedirles nada (orden de Richard del 23 dic 2026, C-CAMILA-IA-SIN-PREGUNTAR). El «no» vale en el chat de las apps y de la web: lo escrito ahí no va al proveedor. A quien dijo que no, por WhatsApp y correo solo le sale lo que escribe en ese momento; y los datos de la cuenta, solo con el permiso vigente de la app. No volver a poner ahí un permiso, un aviso ni una pregunta.
   - No cerrar casos de dinero, molestia o «quiero una persona» de forma automática.
   - No retomar un caso dos veces.
 - **Pendiente de una decisión:** los casos fuera de la ventana de 24 horas no se pueden contestar por WhatsApp sin una plantilla aprobada por Meta, y no hay plantilla de respuesta de soporte. Quedan para el equipo.
