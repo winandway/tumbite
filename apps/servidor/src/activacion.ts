@@ -537,6 +537,11 @@ export async function regalosAtrasados(env: Env | undefined, db: D1Database): Pr
  * avisar para que dos decisiones a la vez no lo avisen dos veces. Nunca rompe la decisión que lo llamó.
  */
 export async function avisarSiQuedoActivo(env: Env, db: D1Database, id: string): Promise<boolean> {
+  // C-PLAZO-HABILITA-SOLO: aquí llegan TODAS las decisiones del equipo sobre sus papeles y su vehículo. Si
+  // con esta quedó completo, se le escribe la habilitación (así no sale del reparto al vencer su plazo).
+  // Import diferido: arrastra las rutas de servicios y aquí formaría un ciclo al cargar el reloj.
+  const { habilitarConPapelesCompletos } = await import('./plazoPapelesHabilita');
+  await habilitarConPapelesCompletos(db, id);
   try {
     const ya = await db
       .prepare('SELECT activacion_avisada_en AS en FROM repartidores WHERE usuario_id = ?')

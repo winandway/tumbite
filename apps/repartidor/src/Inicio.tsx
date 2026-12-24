@@ -1,3 +1,4 @@
+import { avisoSigueValiendo } from './avisoLlegada';
 import { type Consulta, recuperarLectura, unaLectura } from './billetera/recuperarLectura';
 import { useSinRed } from './estadoRed';
 import { AjusteIaChat } from './soporte/AjusteIaChat';
@@ -2790,7 +2791,7 @@ export function Inicio() {
       ) : null}
     </>
   );
-  const confirmacion = aviso ? (
+  const confirmacion = avisoSigueValiendo(aviso, tg.pedido.llegueOk, estado?.activo, vista) ? (
     <Text
       style={{ color: '#0d7a3a', fontWeight: '700', marginBottom: 8 }}
       accessibilityRole="alert"
@@ -3115,7 +3116,7 @@ export function Inicio() {
               }}
             />
             <View style={{ padding: 16 }}>
-              <Boton texto={t.cerrar} alTocar={() => setEscaneando(false)} secundario />
+              <Boton texto={t.cerrar} alTocar={() => setEscaneando(false)} secundario oscuro />
             </View>
           </View>
         </Modal>
