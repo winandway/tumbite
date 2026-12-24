@@ -1033,6 +1033,7 @@ commit regenera este índice solo (C-CANDADOS-UN-ARCHIVO).
 - [C-PEDIDO-A-LA-VISTA](docs/candados/C-PEDIDO-A-LA-VISTA.md) · C-PEDIDO-A-LA-VISTA · lo que el equipo pide de nuevo se ve en ámbar en el panel y «por corregir» en la app del conductor (7 dic 2026, Richard con la ficha de un conductor de Guayana) — todos los países · servidor y panel del superadmin
 - [C-PEDIDO-CON-LIMITE](docs/candados/C-PEDIDO-CON-LIMITE.md) · C-PEDIDO-CON-LIMITE (27 oct 2026)
 - [C-PEDIDO-GRUPO](docs/candados/C-PEDIDO-GRUPO.md) · C-PEDIDO-GRUPO (29 oct 2026) — todos los países
+- [C-PEDIDO-NUEVO-ARRIBA](docs/candados/C-PEDIDO-NUEVO-ARRIBA.md) · C-PEDIDO-NUEVO-ARRIBA.md
 - [C-PEDIDO-PROGRAMADO](docs/candados/C-PEDIDO-PROGRAMADO.md) · C-PEDIDO-PROGRAMADO (29 oct 2026) — todos los países
 - [C-PEDIDO-PRUEBA](docs/candados/C-PEDIDO-PRUEBA.md) · C-PEDIDO-PRUEBA (2 nov 2026, BRE-4) — todos los países
 - [C-PEDIDOS-FAVORITOS](docs/candados/C-PEDIDOS-FAVORITOS.md) · C-PEDIDOS-FAVORITOS: pestaña Pedidos real, Favoritos reales y recibo (puntos 12 y 13, 18 oct 2026)

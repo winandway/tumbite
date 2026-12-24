@@ -509,6 +509,20 @@ export function Inicio() {
       void alarma.seekTo(0).then(() => alarma.play());
     }
   }, [estadoAlarma.didJustFinish, hayNuevos, alarma]);
+  // C-PEDIDO-NUEVO-ARRIBA: cuando llega un pedido que no se había visto, la app vuelve a Inicio y
+  // sube al principio, donde está el pedido. Quien tiene las manos ocupadas lo ve sin tocar nada.
+  const subir = useRef<ScrollView>(null);
+  const nuevosVistos = useRef<Set<string> | null>(null);
+  const idsNuevos = nuevos.map((p) => p.id).join(',');
+  useEffect(() => {
+    const ids = idsNuevos ? idsNuevos.split(',') : [];
+    const vistos = nuevosVistos.current;
+    nuevosVistos.current = new Set(ids);
+    if (!ids.some((id) => !vistos?.has(id))) return;
+    setDetalleId(null);
+    setVista('inicio');
+    subir.current?.scrollTo({ y: 0, animated: true });
+  }, [idsNuevos]);
   // Un toque de alarma, una sola vez por pedido, cuando el repartidor está a 5 minutos y al llegar.
   const avisados = useRef(new Set<string>());
   useEffect(() => {
@@ -1099,13 +1113,11 @@ export function Inicio() {
   // BRF-4b: «flex: 1» solo en la tableta (columnas lado a lado). En el celular las columnas van una
   // debajo de otra dentro del scroll, y con flex la web les aplasta la altura y se enciman.
   const columna = ancha ? { flex: 1 } : null;
-  const columnaNuevos = (
-    <View style={columna}>
-      {tarjetaRestaurante}
-      {tarjetaAsistente}
-      <CuentaCobroRestaurante alSaber={setPagoDirecto} tienda={!conMenu(rest?.tipoComercio)} />
-      <SaldoRestaurante visible={pagoDirecto} tienda={!conMenu(rest?.tipoComercio)} />
-      {contadores}
+  // C-PEDIDO-NUEVO-ARRIBA (24 dic 2026, Richard, prueba en teléfono real): el pedido nuevo va
+  // PRIMERO en la pantalla. Antes quedaba debajo de la tarjeta del local, la cuenta de cobro, el
+  // saldo y los contadores: sonaba la alarma y había que deslizar para verlo.
+  const bloqueNuevos = (
+    <>
       {nuevos.length ? (
         <View
           style={{
@@ -1142,6 +1154,16 @@ export function Inicio() {
           {aceptarBloque(p)}
         </Tarjeta>
       ))}
+    </>
+  );
+  const columnaNuevos = (
+    <View style={columna}>
+      {bloqueNuevos}
+      {tarjetaRestaurante}
+      {tarjetaAsistente}
+      <CuentaCobroRestaurante alSaber={setPagoDirecto} tienda={!conMenu(rest?.tipoComercio)} />
+      <SaldoRestaurante visible={pagoDirecto} tienda={!conMenu(rest?.tipoComercio)} />
+      {contadores}
       {pedidos.length === 0 ? (
         <Tarjeta>
           <Text>{t.vacio}</Text>
@@ -1645,6 +1667,22 @@ export function Inicio() {
     </>
   );
 
+  // C-PEDIDO-NUEVO-ARRIBA: con un pedido esperando, nada va por encima de él.
+  const conPedidoNuevo = !detalle && vista === 'inicio' && nuevos.length > 0;
+  const avisosDeArriba = (
+    <>
+      {/* C-AVISOS-WEB: en la versión web, la explicación del permiso al abrir sesión. */}
+      <TarjetaAvisosWeb visible={!detalle && vista === 'inicio'} />
+      {/* C-AVISOS-PARA-TODOS: en el celular, sin avisos no suenan los pedidos nuevos. */}
+      {!detalle && vista === 'inicio' ? (
+        <AvisoActivarAvisos app="restaurante" estilo={{ marginBottom: 16 }} />
+      ) : null}
+      {/* C-TARJETA-VIRTUAL: la tarjeta regalo del comercio, en Inicio. En iPhone no va
+            (C-MERCHANT-SIN-DORMIDOS: RegaloComercio.ios.tsx no dibuja nada). */}
+      {!detalle && vista === 'inicio' ? <RegaloComercio /> : null}
+    </>
+  );
+
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: '#F6F6F6' }} edges={['top', 'left', 'right']}>
       {cancelando ? (
@@ -1666,6 +1704,7 @@ export function Inicio() {
         <Cabecera idioma={idioma} cambiarIdioma={cambiarIdioma} />
       )}
       <ScrollView
+        ref={subir}
         keyboardDismissMode="interactive"
         automaticallyAdjustKeyboardInsets
         contentContainerStyle={{
@@ -1687,16 +1726,9 @@ export function Inicio() {
             {errorCarga}
           </Text>
         ) : null}
-        {/* C-AVISOS-WEB: en la versión web, la explicación del permiso al abrir sesión. */}
-        <TarjetaAvisosWeb visible={!detalle && vista === 'inicio'} />
-        {/* C-AVISOS-PARA-TODOS: en el celular, sin avisos no suenan los pedidos nuevos. */}
-        {!detalle && vista === 'inicio' ? (
-          <AvisoActivarAvisos app="restaurante" estilo={{ marginBottom: 16 }} />
-        ) : null}
-        {/* C-TARJETA-VIRTUAL: la tarjeta regalo del comercio, en Inicio. En iPhone no va
-            (C-MERCHANT-SIN-DORMIDOS: RegaloComercio.ios.tsx no dibuja nada). */}
-        {!detalle && vista === 'inicio' ? <RegaloComercio /> : null}
+        {conPedidoNuevo ? null : avisosDeArriba}
         {cuerpo}
+        {conPedidoNuevo ? avisosDeArriba : null}
       </ScrollView>
       <BarraInferior
         idioma={idioma}
