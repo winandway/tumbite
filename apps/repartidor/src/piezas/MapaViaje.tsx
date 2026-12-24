@@ -26,6 +26,7 @@ import {
  */
 export const ANCHO_LINEA = 10;
 
+const AZUL_RUTA = '#39BFFF';
 const NEGRO = '#101010';
 const ROJO = '#F20D20';
 const BLANCO = '#FFFFFF';
@@ -43,6 +44,8 @@ export type PropsMapaViaje = {
   curso?: { rumbo: number | null; velocidad: number | null } | null;
   /** El mapa sigue al conductor y gira con él. Si lo mueve con el dedo, deja de seguir. */
   siguiendo: boolean;
+  /** Desplazamiento temporal sobre el zoom de manejo. */
+  ajusteZoom?: number;
   /** Cada vez que el conductor mueve el mapa con el dedo (también cuando ya no lo seguía). */
   alSoltar: () => void;
   /** Lo que tapan el letrero de arriba y la hoja de abajo, en puntos: el conductor queda abajo, en lo libre. */
@@ -78,6 +81,7 @@ export function MapaViaje({
   metrosAlPunto,
   curso,
   siguiendo,
+  ajusteZoom = 0,
   alSoltar,
   margen,
   etiquetas,
@@ -135,15 +139,15 @@ export function MapaViaje({
       ),
     });
   const rumbo = nav.rumbo;
-  const lat = yo?.lat;
-  const lng = yo?.lng;
+  const lat = yo?.lat ?? punto.lat;
+  const lng = yo?.lng ?? punto.lng;
 
   // C-CONDUCTOR-ABAJO: dónde queda el conductor en el mapa libre y el margen que lo pone ahí.
   const lugar = useMemo(
     () => lugarDelConductor({ alto, arriba: margen.arriba, abajo: margen.abajo }),
     [alto, margen.arriba, margen.abajo],
   );
-  const zoom = nav.zoom ?? ZOOM_MANEJANDO;
+  const zoom = (nav.zoom ?? ZOOM_MANEJANDO) + ajusteZoom;
   // C-MAPA-CUADRA-AL-ACEPTAR: el primer giro se pierde mientras el mapa carga; se repite dos veces.
   const [repetirCamara, setRepetirCamara] = useState(0);
   useEffect(() => {
@@ -232,7 +236,7 @@ export function MapaViaje({
   const punteroFijo = Platform.OS === 'android' && siguiendo && listo && alto > 0 && yo != null;
   const centro = yo ?? punto;
   const colorPunto = tipo === 'destino' ? ROJO : NEGRO;
-  // De noche la línea va en blanco (el negro no se vería sobre el mapa oscuro).
+  // El borde oscuro separa el azul de las vías claras.
   const noche = tema === 'noche';
   const coordenadas = restante?.map((p) => ({ latitude: p.lat, longitude: p.lng })) ?? null;
   return (
@@ -283,7 +287,7 @@ export function MapaViaje({
             />
             <Polyline
               coordinates={coordenadas}
-              strokeColor={noche ? BLANCO : NEGRO}
+              strokeColor={noche ? AZUL_RUTA : NEGRO}
               strokeWidth={ANCHO_LINEA}
               zIndex={2}
             />

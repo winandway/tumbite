@@ -236,7 +236,7 @@ export const estiloMapaDe = (tema: TemaMapa): ReglaEstiloMapa[] =>
 export const estiloMapaManejoDe = (tema: TemaMapa): ReglaEstiloMapa[] =>
   tema === 'noche'
     ? [
-        ...ESTILO_MAPA_NOCHE.filter(
+        ...REGLAS_MANEJO_NOCHE.filter(
           (r) =>
             !r.stylers.some((s) => s.visibility === 'off') ||
             !(
@@ -247,7 +247,7 @@ export const estiloMapaManejoDe = (tema: TemaMapa): ReglaEstiloMapa[] =>
         {
           featureType: 'poi',
           elementType: 'labels.text.fill',
-          stylers: [{ color: PALETA_MAPA_NOCHE.textoFuerte }],
+          stylers: [{ color: NOCHE_MANEJO.textoFuerte }],
         },
         ...VIAS_DE_NOCHE_AL_MANEJAR,
       ]
@@ -259,17 +259,39 @@ export const estiloMapaManejoDe = (tema: TemaMapa): ReglaEstiloMapa[] =>
  * y la avenida más que la calle), con su borde oscuro y sus nombres legibles: se ve el ancho de cada
  * calle como en el modo noche de Google Maps. Grises neutros (sin colores de marca en el mapa base).
  */
+const NOCHE_MANEJO: PaletaMapa = {
+  ...PALETA_MAPA_NOCHE,
+  tierra: '#424B56',
+  edificio: '#38414C',
+  calle: '#A1AEBB',
+  avenida: '#C6D0DA',
+  autopista: '#E6EBF0',
+  bordeCalle: '#303944',
+  bordeAvenida: '#303944',
+  bordeAutopista: '#303944',
+  texto: '#FFFFFF',
+  textoFuerte: '#FFFFFF',
+  bordeTexto: '#252E39',
+  parque: '#344F48',
+  agua: '#254354',
+  textoAgua: '#FFFFFF',
+};
+const REGLAS_MANEJO_NOCHE = estiloDePaleta(NOCHE_MANEJO);
 export const VIAS_DE_NOCHE_AL_MANEJAR: ReglaEstiloMapa[] = [
-  { featureType: 'road.local', elementType: 'geometry.fill', stylers: [{ color: '#3A3D44' }] },
-  { featureType: 'road.arterial', elementType: 'geometry.fill', stylers: [{ color: '#575B65' }] },
-  { featureType: 'road.highway', elementType: 'geometry.fill', stylers: [{ color: '#767B86' }] },
-  { featureType: 'road', elementType: 'geometry.stroke', stylers: [{ color: '#101113' }] },
-  { featureType: 'road', elementType: 'labels.text.fill', stylers: [{ color: '#B4B8C0' }] },
-  { featureType: 'road', elementType: 'labels.text.stroke', stylers: [{ color: '#141416' }] },
   {
-    featureType: 'landscape.man_made',
-    elementType: 'geometry',
-    stylers: [{ color: '#202227' }],
+    featureType: 'road.local',
+    elementType: 'geometry.fill',
+    stylers: [{ color: NOCHE_MANEJO.calle }],
+  },
+  {
+    featureType: 'road.arterial',
+    elementType: 'geometry.fill',
+    stylers: [{ color: NOCHE_MANEJO.avenida }],
+  },
+  {
+    featureType: 'road.highway',
+    elementType: 'geometry.fill',
+    stylers: [{ color: NOCHE_MANEJO.autopista }],
   },
 ];
 

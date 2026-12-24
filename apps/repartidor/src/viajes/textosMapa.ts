@@ -16,6 +16,8 @@ export const TEXTOS_MAPA_VIAJE = {
     enElPunto: 'Estás en el punto de recogida',
     enLaParada: 'Estás en la parada',
     navegar: 'Navegar',
+    acercar: 'Acercar el mapa',
+    alejar: 'Alejar el mapa',
     centrar: 'Centrar el mapa en mí',
     seguridad: 'Seguridad',
     seguridadTexto: 'Si algo no está bien, avísanos. Tu ubicación ya va con el viaje.',
@@ -56,6 +58,8 @@ export const TEXTOS_MAPA_VIAJE = {
     enElPunto: 'You are at the pickup point',
     enLaParada: 'You are at the stop',
     navegar: 'Navigate',
+    acercar: 'Zoom in',
+    alejar: 'Zoom out',
     centrar: 'Center the map on me',
     seguridad: 'Safety',
     seguridadTexto:

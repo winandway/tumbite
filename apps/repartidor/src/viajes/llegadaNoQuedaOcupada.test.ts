@@ -22,16 +22,21 @@ const pieza = (p: Record<string, unknown>) =>
     Fragment,
     null,
     ...Object.values(p)
-      .flatMap((v) => (Array.isArray(v) ? v : [v]))
+      .flat(2)
       .filter((v): v is ReactNode => isValidElement(v) || typeof v === 'string'),
   );
 const nada = () => null;
 
 vi.mock('react-native', () => ({
   AppState: { addEventListener: () => ({ remove: () => undefined }), currentState: 'active' },
+  Platform: { OS: 'android' },
+  Text: pieza,
   Image: nada,
   Linking: {},
-  Pressable: pieza,
+  Pressable: (p: Record<string, unknown>) =>
+    p.testID === 'viaje-acercar' || p.testID === 'viaje-alejar'
+      ? createElement('button', { onClick: p.onPress as () => void }, p.testID)
+      : pieza(p),
   View: pieza,
 }));
 vi.mock('expo-location', () => ({ getLastKnownPositionAsync: () => h.ultima() }));
@@ -82,7 +87,10 @@ vi.mock('../comoLlegar', () => ({ comoLlegar: nada }));
 vi.mock('../estadoRed', () => ({ useSinRed: () => false }));
 vi.mock('./AvisoDestinoCambiado', () => ({ AvisoDestinoCambiado: nada }));
 vi.mock('./AvisoRecogidaCambiada', () => ({ AvisoRecogidaCambiada: nada }));
-vi.mock('../piezas/MapaViaje', () => ({ MapaViaje: nada }));
+vi.mock('../piezas/MapaViaje', () => ({
+  MapaViaje: ({ ajusteZoom, siguiendo }: { ajusteZoom: number; siguiendo: boolean }) =>
+    createElement('output', null, String(ajusteZoom) + '/' + String(siguiendo)),
+}));
 vi.mock('./PantallaViajeMapa', () => ({
   BotonHojaViaje: nada,
   BotonNavegarMapa: nada,
@@ -167,6 +175,21 @@ describe('C-PASO-GUARDADO-ANTES: el deslizador nunca se queda «ocupado»', () =
   afterEach(() => {
     cleanup();
     vi.useRealTimers();
+  });
+
+  it('ambos botones ajustan la cámara sin perder seguimiento y se restablece a los 10 s del último toque', async () => {
+    const { r } = await montar({}, async () => ({}));
+    const zoom = () => r.container.querySelector('output')?.textContent;
+    expect(zoom()).toBe('0/true');
+    act(() => r.getByText('viaje-acercar').click());
+    expect(zoom()).toBe('0.75/true');
+    await act(() => vi.advanceTimersByTimeAsync(8000));
+    act(() => r.getByText('viaje-alejar').click());
+    act(() => r.getByText('viaje-alejar').click());
+    await act(() => vi.advanceTimersByTimeAsync(9999));
+    expect(zoom()).toBe('-0.75/true');
+    await act(() => vi.advanceTimersByTimeAsync(1));
+    expect(zoom()).toBe('0/true');
   });
 
   it.each([

@@ -105,3 +105,31 @@ describe('C-MAPA-COMO-GOOGLE: de noche, el mapa de manejo se oscurece solo', () 
     expect(JSON.stringify(reglas)).not.toMatch(/simplified/);
   });
 });
+
+describe('Legibilidad de noche y zoom manual de Driver', () => {
+  it('cada vía contrasta al menos 3 a 1 con las manzanas y el suelo', () => {
+    const reglas = estiloMapaManejoDe('noche');
+    const luz = (tipo: string | undefined, elemento: string) => {
+      const color = String(
+        reglas.find((r) => r.featureType === tipo && r.elementType === elemento)?.stylers[0]?.color,
+      );
+      expect(color).toMatch(/^#[0-9a-f]{6}$/i);
+      return [0.2126, 0.7152, 0.0722].reduce((l, p, i) => {
+        const c = parseInt(color.slice(1 + i * 2, 3 + i * 2), 16) / 255;
+        return l + p * (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4);
+      }, 0.05);
+    };
+    const fondo = Math.max(luz(undefined, 'geometry'), luz('landscape.man_made', 'geometry'));
+    for (const via of ['road.local', 'road.arterial', 'road.highway']) {
+      expect(luz(via, 'geometry.fill') / fondo).toBeGreaterThanOrEqual(3);
+      expect(luz(via, 'labels.text.fill') / fondo).toBeGreaterThanOrEqual(4.5);
+    }
+  });
+  it('mantiene ambos controles al seguir al conductor y suma el ajuste al zoom automático', () => {
+    const pantalla = leer('apps/repartidor/src/viajes/ViajeActivo.tsx');
+    expect(pantalla).toContain('<ZoomViaje');
+    const mapa = leer('apps/repartidor/src/piezas/MapaViaje.tsx');
+    expect(mapa).toContain('(nav.zoom ?? ZOOM_MANEJANDO) + ajusteZoom');
+    expect(mapa).toContain('noche ? AZUL_RUTA : NEGRO');
+  });
+});

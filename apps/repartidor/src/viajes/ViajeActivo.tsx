@@ -1,3 +1,4 @@
+import { ZoomViaje, useZoomViaje } from './ZoomViaje';
 import { CuentaTarifa } from './CuentaTarifa';
 import { type TerceroOferta, textosTercero } from './tercero';
 import { comoLlegar } from '../comoLlegar';
@@ -9,7 +10,7 @@ import {
 } from '../piezas/AccionFija';
 import { type CierreViaje, cierreConRespuesta, empezarCierre } from './cierreViaje';
 import { type ReactNode, useCallback, useEffect, useRef, useState } from 'react';
-import { AppState, Image, Linking, Pressable, View } from 'react-native';
+import { AppState, Image, Linking, Platform, Pressable, View } from 'react-native';
 import {
   ErrorApi,
   conCorte,
@@ -445,6 +446,7 @@ export function ViajeActivo({
   // segundos sin tocarlo vuelve solo, y también al regresar a la app (de Google Maps, de una llamada);
   // «Centrar» lo retoma sin esperar.
   const [siguiendo, setSiguiendo] = useState(true);
+  const { ajusteZoom, ajustar } = useZoomViaje();
   const [toqueMapa, setToqueMapa] = useState(0);
   useEffect(() => {
     if (siguiendo) return;
@@ -1335,6 +1337,7 @@ export function ViajeActivo({
             ruta={rutaCalles.linea}
             metrosAlPunto={metrosFaltan}
             curso={curso}
+            ajusteZoom={ajusteZoom}
             siguiendo={siguiendo}
             alSoltar={() => {
               setToqueMapa(Date.now());
@@ -1420,6 +1423,17 @@ export function ViajeActivo({
             </View>
           </View>
         )}
+        {Platform.OS !== 'web' && !hojaAbierta ? (
+          <ZoomViaje
+            arriba={altoLetrero}
+            acercar={tm.acercar}
+            alejar={tm.alejar}
+            ajustar={(paso) => {
+              setSiguiendo(true);
+              ajustar(paso);
+            }}
+          />
+        ) : null}
         {/* C-NAVEGAR-ARRIBA (21 dic 2026, Richard: «arriba le puede poner el botón de navegar»):
             «Navegar» va arriba a la derecha, bajo el letrero; abre Google Maps o Waze con el punto. */}
         {!hojaAbierta && viaje.estado !== 'conductor_llego' && !enParada ? (

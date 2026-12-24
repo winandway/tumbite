@@ -19,8 +19,9 @@ describe('C-MAPA-GOOGLE-AL-MANEJAR: el estilo de manejo no apaga edificios ni lo
   it('de noche sigue oscuro (la paleta de noche), pero con edificios y locales a la vista', () => {
     const noche = estiloMapaManejoDe('noche');
     expect(noche.length).toBeGreaterThan(5);
-    // Sigue siendo la noche de Divoox: el suelo es el de la paleta.
-    expect(noche[0]).toEqual(ESTILO_MAPA_NOCHE[0]);
+    // El suelo de manejo se aclara sin cambiar el tema nocturno del resto de la app.
+    expect(noche[0]).not.toEqual(ESTILO_MAPA_NOCHE[0]);
+    expect(noche[0]?.stylers[0]?.color).toBe('#424B56');
     for (const regla of noche) {
       const tipo = regla.featureType ?? '';
       if (tipo.startsWith('poi') || tipo.startsWith('landscape.man_made'))

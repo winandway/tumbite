@@ -1,0 +1,85 @@
+import { useEffect, useState } from 'react';
+import { Pressable, Text, View } from 'react-native';
+
+// El desplazamiento se suma al zoom automático, incluso en un giro. Cada toque renueva el plazo.
+export function useZoomViaje() {
+  const [manual, cambiar] = useState<{ ajuste: number } | null>(null);
+  useEffect(() => {
+    if (!manual) return;
+    const reloj = setTimeout(() => cambiar(null), 10000);
+    return () => clearTimeout(reloj);
+  }, [manual]);
+  return {
+    ajusteZoom: manual?.ajuste ?? 0,
+    ajustar: (paso: number) =>
+      cambiar((anterior) => ({
+        ajuste: Math.max(-3, Math.min(1.5, (anterior?.ajuste ?? 0) + paso)),
+      })),
+  };
+}
+
+export function ZoomViaje({
+  arriba,
+  acercar,
+  alejar,
+  ajustar,
+}: {
+  arriba: number;
+  acercar: string;
+  alejar: string;
+  ajustar: (paso: number) => void;
+}) {
+  return (
+    <View
+      style={{
+        position: 'absolute',
+        top: arriba + 6,
+        left: 12,
+        flexDirection: 'row',
+        backgroundColor: '#FFFFFF',
+        borderRadius: 24,
+        elevation: 5,
+        shadowColor: '#191919',
+        shadowOpacity: 0.25,
+        shadowOffset: { width: 0, height: 2 },
+        shadowRadius: 4,
+      }}
+    >
+      {[-0.75, 0.75].map((paso) => (
+        <Pressable
+          key={paso}
+          accessibilityRole="button"
+          accessibilityLabel={paso > 0 ? acercar : alejar}
+          testID={paso > 0 ? 'viaje-acercar' : 'viaje-alejar'}
+          onPress={() => ajustar(paso)}
+          style={({ pressed }) => ({
+            width: 50,
+            height: 48,
+            borderRadius: 24,
+            alignItems: 'center',
+            justifyContent: 'center',
+            backgroundColor: pressed ? '#E3E6EA' : '#FFFFFF',
+          })}
+        >
+          <Text
+            allowFontScaling={false}
+            style={{ fontSize: 30, lineHeight: 36, fontWeight: '600', color: '#191919' }}
+          >
+            {paso > 0 ? '+' : '−'}
+          </Text>
+        </Pressable>
+      ))}
+      <View
+        pointerEvents="none"
+        style={{
+          position: 'absolute',
+          left: 49,
+          top: 12,
+          width: 1,
+          height: 24,
+          backgroundColor: '#D6D8DC',
+        }}
+      />
+    </View>
+  );
+}
