@@ -22,6 +22,7 @@ import {
   yaLoDije,
 } from './rafaga';
 import { turnoDatoSuelto } from './datoSuelto';
+import { corregirHistorial, sinNegarCiudades } from './ciudadAbierta';
 import type { Env } from '../env';
 import { esChino, idiomaDelMensaje } from './idioma';
 import { CONOCIMIENTO_FLEX, empresaFlexDe, esTemaFlex } from './flex';
@@ -677,7 +678,7 @@ async function porReglas(c: Contexto): Promise<string> {
   const tarifas = await tarifasDelMensaje(c);
   if (tarifas) return respuestaDeTarifas(tarifas, c.idioma);
   const aprobada = (await buscarAprobadas(c.db, c.pregunta, c.idioma))[0];
-  if (aprobada) return aprobada.texto;
+  if (aprobada) return (await sinNegarCiudades(c, aprobada.texto, true)).texto;
   // C-CAMILA-VISITANTE: «¿a qué se dedica esta empresa?» se contesta directo, antes de buscar una guía.
   const general = buscarEnDocs(c.pregunta, c.idioma, 1)[0];
   if (general?.id === 'que-es-divoox' && general.guia) {
@@ -753,7 +754,8 @@ async function conModelo(deQuien: Contexto, tope: number): Promise<string | null
         c.sinCuenta,
         papelDe(c),
       );
-  for (const m of historial)
+  // C-CAMILA-CIUDADES-DE-LA-BASE: lo que contestamos antes no le enseña a negar una ciudad abierta.
+  for (const m of await corregirHistorial(c.db, c.env, historial, c.persona.usuario_id))
     turnos.push({
       role: m.autor === 'persona' ? 'user' : 'model',
       parts: [{ text: m.autor === 'equipo' ? `[Equipo de soporte] ${m.texto}` : m.texto }],
@@ -1239,7 +1241,12 @@ export async function recibirMensaje(
       texto,
       {
         // El último del historial es este mismo mensaje: va aparte.
-        historial: historial.slice(0, -1),
+        historial: await corregirHistorial(
+          db,
+          env,
+          historial.slice(0, -1),
+          sinDatos || sinCuenta ? null : persona.usuario_id,
+        ),
         imagen: adjunto && conIa ? await imagenParaElModelo(env, adjunto) : null,
         conCaptura: Boolean(adjunto),
         sinDatos,
@@ -1590,6 +1597,13 @@ export async function recibirMensaje(
       );
       if (traducida) respuesta = limpiarTraduccion(traducida, respuesta) ?? respuesta;
     }
+  }
+  // C-CAMILA-CIUDADES-DE-LA-BASE: si el modelo niega una ciudad abierta, sale la verdad de la base.
+  if (modo === 'ia') {
+    const soloLaFrase = porCorreo || enReporte || Boolean(c.quiereReporte);
+    const r = await sinNegarCiudades(c, respuesta, soloLaFrase);
+    respuesta = r.texto;
+    if (r.cambio) limpia = false;
   }
   // C-CAMILA-FORMATO: por chat, una idea por renglón y una sola pregunta (el correo va completo).
   if (!porCorreo) respuesta = formatoDeChat(respuesta);
