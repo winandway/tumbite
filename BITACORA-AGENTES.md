@@ -1,3 +1,4 @@
+2026-12-24 · revisor-calidad · APROBADO metadatos únicos en las 828 páginas del mapa compilado · ok · 5e38d713dd2dda6fa448658fcd488aaa9949862b
 2026-12-24 · revisor-calidad · APROBADO incremento de campañas vencidas, 14 pruebas y mapa de 828 rutas · ok · 3558dc62a8239fce67cfd71102ea35aa3f23e9bc
 2026-12-24 · revisor-calidad · APROBADO módulo web tras excepción de Richard, pie SEO bilingüe, estado y cobertura, 101 pruebas dirigidas · ok · 2026c71757b2385a209ed72f67a0bd5fd3157ece
 2026-12-24 · revisor-calidad · Dictamen previo de web, portada, Flex e inversión sobre 52353b46af2 · ok, DEVUELTO por congelamiento hasta la 1.0 salvo excepción expresa de Richard · sin firma de implementación.

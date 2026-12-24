@@ -5,7 +5,7 @@ Tipo: normal
 Autor: sesión SEO Actualización de Web, rama codex/web-divoox-aprobada
 Ordenó: Richard
 Cita: «Autorizo romper el congelamiento de web»
-Commit: 3558dc62a8239fce67cfd71102ea35aa3f23e9bc
+Commit: 5e38d713dd2dda6fa448658fcd488aaa9949862b
 
 ## Qué se cambia
 
@@ -37,3 +37,7 @@ APROBADO por revisor-calidad para el módulo web en 2026c71757b2385a209ed72f67a0
 ## Revisión incremental de campañas
 
 APROBADO por revisor-calidad en 3558dc62a8239fce67cfd71102ea35aa3f23e9bc. El índice y los datos estructurados se limitan a campañas vigentes. Las rutas conocidas vencidas responden 302 al catálogo del idioma y mantienen los parámetros de campaña. Se verificaron las dos regresiones en rojo y las 14 pruebas de marketing y redirecciones en verde. El mapa compilado pasó de 840 a 828 entradas. Sin cambios de cobro ni bases. Si se revierte este incremento, repetir la comprobación de campañas vencidas antes de publicar.
+
+## Revisión incremental de metadatos
+
+APROBADO por revisor-calidad en 5e38d713dd2dda6fa448658fcd488aaa9949862b. Los 828 HTML del mapa tienen un título y una descripción por página, únicos incluso después de decodificar entidades. Se verificaron los encabezados principales, las direcciones canónicas y la ausencia de noindex en esas páginas. Las seis entradas corporativas conservan 70 enlaces en el pie y aparecen en llms.txt. Verificación local del paquete generado.
