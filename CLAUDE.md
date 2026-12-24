@@ -423,3 +423,11 @@ La auditoría de seguridad cubre servidor, panel y compartido; los avisos de las
 - **Ajuste del 16 dic 2026 (Gerencia, C-VERIFY-PANTALLAS-EN-TRENES):** la rama pasa la compuerta entera menos las pantallas (recorrido y candado visual). Las pantallas corren SIEMPRE en el tren o en la cola antes de main, y nada entra a main sin `verify-listo`. Si una rama toca pantallas, las pide antes de su tren con «[pantallas]» en el commit o con `node scripts/verify/nube.mjs pantallas <rama>`. Motivo: el 16 dic la fila de máquinas de GitHub pasó 230 de 529 minutos en el techo de 40 trabajos; con este cambio, unos 3. Si más de uno de cada cinco trenes sale rojo por pantallas (medidor `scripts/devex/trenes-rojos.mjs`), se vuelve atrás.
 - Nunca se salta la compuerta local (--no-verify). Si main está en rojo por otra sesión, se espera su arreglo.
 - La referencia visual nueva entra en el MISMO cambio que el diseño.
+
+## SEO técnico de Divoox en todas las páginas públicas
+
+- Entregar cada ruta pública mediante SSR o SSG/ISR. La primera respuesta HTML incluye el contenido de su idioma sin ejecutar JavaScript. Para información cambiante, revalidar en el servidor en 60 segundos o menos.
+- Prohibido depender de useEffect o de consultas exclusivas del navegador para textos, métricas, listas, tarifas, preguntas frecuentes o historiales públicos. La actualización interactiva posterior conserva el contenido inicial.
+- Usar HTML visible y semántico (article, section, h1 a h3, time, p, table). Un gráfico, canvas, tooltip SVG o bloque JSON aislado nunca reemplaza el texto o los datos visibles.
+- Cada URL pública tiene título y meta description propios, dirección canónica correcta y alternates por idioma. Comprobar enlaces del pie, mapa del sitio y respuesta inicial sin JavaScript desde la entrada real.
+- Conservar las restricciones de pruebas, paneles, enlaces privados, datos personales y páginas retiradas. Nunca retirar noindex globalmente. Comprobar también X-Robots-Tag.
