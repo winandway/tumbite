@@ -47,7 +47,7 @@ try {
   );
   const { PAISES, CIUDADES, COCINAS } = await vite.ssrLoadModule('/src/sitio/cobertura.ts');
   // C-MARKETING-TUTORIALES: la sección de piezas publicadas y sus datos estructurados.
-  const { RUTAS_MARKETING, datosMarketing } = await vite.ssrLoadModule(
+  const { rutasMarketing, datosMarketing } = await vite.ssrLoadModule(
     '/src/sitio/docs/datosMarketing.ts',
   );
   const { PREGUNTAS_COMO_FUNCIONA } = await vite.ssrLoadModule('/src/sitio/ComoFunciona.tsx');
@@ -405,6 +405,7 @@ try {
   };
   const paginas = [];
 
+  const RUTAS_MARKETING = rutasMarketing();
   const rutas = [
     ...RUTAS_FIJAS,
     ...RUTAS_MARKETING,

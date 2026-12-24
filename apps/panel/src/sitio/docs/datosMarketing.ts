@@ -1,6 +1,6 @@
 import {
   type Idioma,
-  VIDEOS_PUBLICADOS,
+  videosVigentes,
   type VideoPublicado,
   miniaturaDe,
   paginaDePieza,
@@ -14,9 +14,9 @@ import { duracionIso } from './videos';
  * Google y los buscadores de IA la lean como lo que es: un video (VideoObject), un tutorial (HowTo con
  * su video), un pódcast (PodcastEpisode) o una reunión (Event). Salen de videosPublicados.ts.
  */
-export const RUTAS_MARKETING = [
+export const rutasMarketing = () => [
   '/docs/marketing',
-  ...VIDEOS_PUBLICADOS.map((v) => `/docs/marketing/${v.id}`),
+  ...videosVigentes().map((v) => `/docs/marketing/${v.id}`),
 ];
 
 export function datosDePieza(v: VideoPublicado, idioma: Idioma, dominio: string) {
@@ -90,7 +90,7 @@ export function datosMarketing(ruta: string, idioma: Idioma, dominio: string) {
         '@type': 'ItemList',
         name:
           idioma === 'en' ? 'Divoox marketing and tutorials' : 'Marketing y tutoriales de Divoox',
-        itemListElement: VIDEOS_PUBLICADOS.map((v, i) => ({
+        itemListElement: videosVigentes().map((v, i) => ({
           '@type': 'ListItem',
           position: i + 1,
           url: `${dominio}${paginaDePieza(v, idioma)}`,
@@ -99,6 +99,6 @@ export function datosMarketing(ruta: string, idioma: Idioma, dominio: string) {
       },
     ];
   const m = /^\/docs\/marketing\/([a-z0-9-]+)$/.exec(ruta);
-  const v = m ? VIDEOS_PUBLICADOS.find((p) => p.id === m[1]) : undefined;
+  const v = m ? videosVigentes().find((p) => p.id === m[1]) : undefined;
   return v ? [datosDePieza(v, idioma, dominio)] : [];
 }

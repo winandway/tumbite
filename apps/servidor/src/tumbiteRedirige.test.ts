@@ -153,3 +153,12 @@ it('conserva el idioma y la campaña de comercios y conductores', async () => {
       );
     }
 });
+
+it('lleva las campañas vencidas al catálogo de su idioma', async () => {
+  for (const prefijo of ['/es', '']) {
+    const raiz = prefijo + '/docs/marketing';
+    const r = await pedir('https://divoox.com' + raiz + '/first-ride-gift?src=web');
+    expect(r.status).toBe(302);
+    expect(r.headers.get('location')).toBe(raiz + '?src=web');
+  }
+});
