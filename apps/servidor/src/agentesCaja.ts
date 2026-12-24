@@ -169,31 +169,59 @@ export async function ponerPin(db: D1Database, a: Agente, pin: string, actual?: 
  * (la misma marca que los códigos equivocados) y dejan la alerta para el equipo.
  */
 export async function exigirPin(db: D1Database, a: Agente, pin: string | undefined) {
-  const f = await db
-    .prepare('SELECT pin_hash, pin_fallidos, bloqueado_en FROM agentes WHERE id = ?')
-    .bind(a.id)
-    .first<{ pin_hash: string | null; pin_fallidos: number; bloqueado_en: string | null }>();
-  if (!f?.pin_hash) throw new ErrorDatos('Primero crea tu PIN de 4 números.', 'pin_falta', 409);
-  if (f.bloqueado_en)
+  // C-INTENTO-RESERVADO (24 dic 2026, auditoría): el intento se reserva en la misma sentencia que
+  // comprueba el tope y el bloqueo, ANTES de comparar. Con «leer, comparar y después sumar», una
+  // ráfaga de PIN a la vez leía toda el mismo contador y probaba muchos más de cinco.
+  const r = await db
+    .prepare(
+      `UPDATE agentes SET pin_fallidos = pin_fallidos + 1
+        WHERE id = ?1 AND pin_hash IS NOT NULL AND bloqueado_en IS NULL AND pin_fallidos < ?2
+        RETURNING pin_hash, pin_fallidos, datetime('now') AS reservado_en`,
+    )
+    .bind(a.id, MAX_PIN_FALLIDOS)
+    .first<{ pin_hash: string; pin_fallidos: number; reservado_en: string }>();
+  if (!r) {
+    // Sin reserva: no tiene PIN, está bloqueado o el contador ya llegó al tope. Si llegó al tope y la
+    // marca no quedó (la petición que reservó el quinto se cortó), se pone aquí: el equipo lo ve
+    // bloqueado y lo puede reactivar. Nunca queda rechazado sin aparecer como bloqueado.
+    const f = await db
+      .prepare(
+        `UPDATE agentes SET bloqueado_en = CASE WHEN pin_hash IS NOT NULL AND pin_fallidos >= ?2
+                                               THEN COALESCE(bloqueado_en, datetime('now'))
+                                               ELSE bloqueado_en END
+          WHERE id = ?1 RETURNING pin_hash`,
+      )
+      .bind(a.id, MAX_PIN_FALLIDOS)
+      .first<{ pin_hash: string | null }>();
+    if (!f?.pin_hash) throw new ErrorDatos('Primero crea tu PIN de 4 números.', 'pin_falta', 409);
     throw new ErrorDatos(
       'Tu panel está bloqueado. Habla con Divoox para reactivarlo.',
       'bloqueado',
       403,
     );
-  if (pin && PIN_VALIDO.test(pin) && (await verificarClave(`pin:${a.id}:${pin}`, f.pin_hash))) {
-    if (Number(f.pin_fallidos) > 0)
-      await db.prepare('UPDATE agentes SET pin_fallidos = 0 WHERE id = ?').bind(a.id).run();
+  }
+  if (pin && PIN_VALIDO.test(pin) && (await verificarClave(`pin:${a.id}:${pin}`, r.pin_hash))) {
+    // El acierto borra la cuenta, como siempre. Y si un segundo envío del mismo toque puso la marca
+    // mientras este se comprobaba (llegó al tope con este intento reservado), la quita: solo una
+    // marca puesta desde esta reserva; un bloqueo anterior ni siquiera deja reservar.
+    await db
+      .prepare(
+        `UPDATE agentes SET pin_fallidos = 0,
+                bloqueado_en = CASE WHEN bloqueado_en >= ?2 THEN NULL ELSE bloqueado_en END
+          WHERE id = ?1`,
+      )
+      .bind(a.id, r.reservado_en)
+      .run();
     return;
   }
-  const r = await db
-    .prepare(
-      `UPDATE agentes SET pin_fallidos = pin_fallidos + 1,
-              bloqueado_en = CASE WHEN pin_fallidos + 1 >= ?2 THEN datetime('now') ELSE bloqueado_en END
-        WHERE id = ?1 RETURNING pin_fallidos`,
-    )
-    .bind(a.id, MAX_PIN_FALLIDOS)
-    .first<{ pin_fallidos: number }>();
-  const n = Number(r?.pin_fallidos ?? 0);
+  if (Number(r.pin_fallidos) >= MAX_PIN_FALLIDOS)
+    await db
+      .prepare(
+        "UPDATE agentes SET bloqueado_en = COALESCE(bloqueado_en, datetime('now')) WHERE id = ?",
+      )
+      .bind(a.id)
+      .run();
+  const n = Number(r.pin_fallidos);
   await anotarAccion(db, a.id, 'pin_fallido', '', `intento ${n}`).catch(() => undefined);
   if (n >= MAX_PIN_FALLIDOS) {
     await alertaAgente(db, a, 'pin_bloqueado', '', `${MAX_PIN_FALLIDOS} PIN equivocados seguidos.`);
