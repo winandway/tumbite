@@ -80,9 +80,12 @@ import { correosRevisorExtra } from '../retirosPagoMovil';
 import {
   ANOTACION_BS_MAXIMA,
   anotarFondoBs,
+  comprobanteRepetido,
+  esClaveFondoPropio,
   avisarFondoBsBajo,
   comprobanteBsUsado,
   fondoBsDelGerente,
+  ZONAS_FONDO_PROPIO,
 } from '../fondoBsGerente';
 import {
   type Operador,
@@ -1866,15 +1869,16 @@ agentes.post('/admin/agentes/fondos/:id/firmar', async (c) => {
   const { aprobar } = await leerCuerpo(c, z.object({ aprobar: z.boolean() }));
   const db = base(c);
   const saldos = await firmarFondo(db, { id: c.req.param('id'), autorId: u.id, aprobar });
-  await auditar(
-    db,
-    u.id,
-    aprobar ? 'agente.fondo.firmar' : 'agente.fondo.rechazar',
-    `fondo:${c.req.param('id')}`,
-    {
-      ...(saldos ?? {}),
-    },
-  ).run();
+  if (!saldos || !('auditado' in saldos))
+    await auditar(
+      db,
+      u.id,
+      aprobar ? 'agente.fondo.firmar' : 'agente.fondo.rechazar',
+      `fondo:${c.req.param('id')}`,
+      {
+        ...(saldos ?? {}),
+      },
+    ).run();
   // C-FALTA-FONDO-CIUDAD: un fondo en bolívares firmado también despeja el aviso de su ciudad.
   if (aprobar)
     await avisarRetirosSinFondo(db, correosRevisorExtra(c.env)).catch((e: unknown) =>
@@ -2060,6 +2064,8 @@ agentes.get('/admin/agentes/:id', async (c) => {
     alertas: await alertasAbiertas(db, agente.id),
     // C-CARGAR-SALDO-GERENTE: con esta tasa el panel muestra «Bs X = $ Y» antes de anotar.
     tasa: await tasaDeAgente(db, agente.id),
+    // C-FONDO-PROPIO-GERENTE: null donde la ciudad no lo tiene autorizado (el panel no lo muestra).
+    fondoPropio: await topeFondoPropio(db, agente.zonaId),
   });
 });
 
@@ -2351,6 +2357,20 @@ async function tasaDeAgente(db: D1Database, agenteId: string) {
   return t ? { tasa: t.tasa, fecha: t.fecha } : null;
 }
 
+/**
+ * C-FONDO-PROPIO-GERENTE: ¿la ciudad admite fondo propio del Gerente? Con su tope por carga en céntimos
+ * de bolívar: el máximo de la caja o el monto de la doble firma de la ciudad a la tasa de hoy, lo que
+ * sea menor. Sin tasa del día no se puede medir la doble firma: no se anota.
+ */
+async function topeFondoPropio(db: D1Database, zonaId: string) {
+  if (!ZONAS_FONDO_PROPIO.includes(zonaId)) return null;
+  const t = await tasaVigente(db, 'VE');
+  if (!t) return null;
+  return {
+    tope: Math.min(ANOTACION_BS_MAXIMA, Math.floor((await dobleFirmaDesde(db, zonaId)) * t.tasa)),
+  };
+}
+
 async function extraDeFondo(
   db: D1Database,
   agenteId: string,
@@ -2388,9 +2408,28 @@ async function extraDeFondo(
   return { monto, extra: { captura, bolivares: d.bolivares, tasa: t.tasa } };
 }
 
-/** C-CARGAR-SALDO-GERENTE: la captura del pago del fondo (opcional). Se guarda privada. */
+// La clave se asigna al subir la imagen. Una constancia interna nunca acredita un pago bancario.
+const PREFIJO_CONSTANCIA = 'CONST-';
+const claveImagenFondo = z.string().regex(/^[\w-]{8,64}$/);
+
+async function validarImagenFondo(
+  bucket: Env['BUCKET'],
+  agenteId: string,
+  archivo: string,
+  uso: 'constancia' | 'captura',
+) {
+  if (archivo.startsWith(PREFIJO_CONSTANCIA) !== (uso === 'constancia'))
+    throw new ErrorDatos('La imagen no corresponde a este tipo de carga.', uso, 400);
+  if (!bucket || !(await bucket.head(`agente-fondo/${agenteId}/${archivo}`)))
+    throw new ErrorDatos('No encontramos la imagen de este Gerente. Vuelve a subirla.', uso, 422);
+}
+
+/** C-CARGAR-SALDO-GERENTE: la captura bancaria o la constancia del aporte propio, siempre privada. */
 agentes.post('/admin/agentes/:id/captura', limiteIntentos(20, 60_000), async (c) => {
   exigir(c, 'admin');
+  const constancia = c.req.query('constancia');
+  if (constancia !== undefined && constancia !== '1')
+    throw new ErrorDatos('Indica si adjuntas una constancia interna.', 'constancia', 400);
   const id = c.req.param('id');
   const ag = await base(c).prepare('SELECT id FROM agentes WHERE id = ?').bind(id).first();
   if (!ag) throw new ErrorDatos('Ese Gerente de Zona no vende saldo.', undefined, 404);
@@ -2406,7 +2445,7 @@ agentes.post('/admin/agentes/:id/captura', limiteIntentos(20, 60_000), async (c)
       undefined,
       503,
     );
-  const archivo = nuevoId();
+  const archivo = constancia === '1' ? `${PREFIJO_CONSTANCIA}${nuevoId()}` : nuevoId();
   await guardarFoto(c.env.BUCKET, `agente-fondo/${id}/${archivo}`, bytes, tipo, {
     cacheControl: 'private, no-store',
   });
@@ -2416,7 +2455,7 @@ agentes.post('/admin/agentes/:id/captura', limiteIntentos(20, 60_000), async (c)
 agentes.get('/admin/agentes/:id/captura/:archivo', async (c) => {
   exigir(c, 'admin');
   const archivo = c.req.param('archivo');
-  if (!/^[\w-]{8,64}$/.test(archivo) || !c.env.BUCKET)
+  if (!claveImagenFondo.safeParse(archivo).success || !c.env.BUCKET)
     throw new ErrorDatos('No encontramos esa captura.', undefined, 404);
   const o = await c.env.BUCKET.get(`agente-fondo/${c.req.param('id')}/${archivo}`);
   if (!o) throw new ErrorDatos('No encontramos esa captura.', undefined, 404);
@@ -2474,10 +2513,70 @@ agentes.put('/admin/agentes/:id/aviso-fondo-bs', async (c) => {
   return c.json({ fondoBs: await fondoBsDelGerente(db, id) });
 });
 
+/** Solo en el historial del equipo. Una lectura por Gerente, sin abrir archivos ni tocar la caja compartida. */
+async function cajaConConstancias(
+  db: D1Database,
+  id: string,
+  caja: Awaited<ReturnType<typeof cajaDelGerente>>,
+) {
+  const { fondoBs } = caja;
+  if (!fondoBs.movimientos.some((m) => m.propio)) return caja;
+  const { results } = await db
+    .prepare(
+      `SELECT COALESCE(json_extract(a.despues_json, '$.movimiento'), json_extract(s.despues_json, '$.movimiento')) AS movimiento,
+            json_extract(a.despues_json, '$.comprobante') AS comprobante,
+            json_extract(a.despues_json, '$.bolivares') AS bolivares,
+            json_extract(a.despues_json, '$.constancia') AS archivo
+       FROM auditoria_admin a
+       LEFT JOIN auditoria_admin s ON a.accion = 'agente.fondo_bs.pedir_firma'
+           AND s.objeto = 'fondo:' || json_extract(a.despues_json, '$.fondo')
+           AND s.accion = 'agente.fondo.firmar' AND json_valid(s.despues_json)
+      WHERE a.objeto = ?1 AND json_valid(a.despues_json)
+        AND json_extract(a.despues_json, '$.origen') = 'propio'
+        AND json_extract(a.despues_json, '$.constancia') IS NOT NULL
+        AND (a.accion = 'agente.fondo_bs.fondo' OR (a.accion = 'agente.fondo_bs.pedir_firma'
+          AND EXISTS (SELECT 1 FROM agente_fondos_por_firmar f
+                       WHERE f.id = json_extract(a.despues_json, '$.fondo')
+                         AND f.agente_id = ?2 AND f.estado = 'firmado')))
+      ORDER BY a.id`,
+    )
+    .bind(`agente:${id}`, id)
+    .all<{ movimiento: string; comprobante: string; bolivares: number; archivo: string }>();
+  const porMovimiento = new Map<
+    string,
+    { comprobante: string; bolivares: number; archivo: string }
+  >();
+  for (const r of results) {
+    if (
+      typeof r.comprobante === 'string' &&
+      claveImagenFondo.safeParse(r.archivo).success &&
+      r.archivo.startsWith(PREFIJO_CONSTANCIA)
+    )
+      porMovimiento.set(r.movimiento, r);
+  }
+  const movimientos = fondoBs.movimientos.map((m) => {
+    const r = m.propio && porMovimiento.get(m.id);
+    return r &&
+      r.bolivares === m.bs &&
+      r.comprobante.toUpperCase().replace(/\s+/g, '') === m.referencia
+      ? { ...m, constancia: `/datos/admin/agentes/${encodeURIComponent(id)}/captura/${r.archivo}` }
+      : m;
+  });
+  return { ...caja, fondoBs: { ...fondoBs, movimientos } };
+}
+
 agentes.get('/admin/agentes/:id/caja', async (c) => {
   exigir(c, 'admin');
-  const caja = await cajaDelGerente(base(c), c.req.param('id'));
-  if (c.req.query('formato') !== 'csv') return c.json(caja);
+  const db = base(c);
+  const id = c.req.param('id');
+  const caja = await cajaDelGerente(db, id);
+  if (c.req.query('formato') !== 'csv')
+    return c.json(
+      await cajaConConstancias(db, id, caja).catch((e: unknown) => {
+        console.error('caja: no se pudieron leer las constancias del fondo propio', e);
+        return caja;
+      }),
+    );
   const nombre = caja.agente.nombre
     .normalize('NFD')
     .replace(/[^\w]+/g, '-')
@@ -2495,12 +2594,11 @@ agentes.get('/admin/agentes/:id/caja', async (c) => {
 /** C-CAJA-GERENTE: la captura de un envío anotado sin ella (los de antes de la regla). Una sola vez. */
 agentes.post('/admin/agentes/:id/libro/:libro/captura', async (c) => {
   const u = exigir(c, 'admin');
-  const { captura } = await leerCuerpo(c, z.object({ captura: z.string().regex(/^[\w-]{8,64}$/) }));
+  const { captura } = await leerCuerpo(c, z.object({ captura: claveImagenFondo }));
   const db = base(c);
   const id = c.req.param('id');
   const libro = c.req.param('libro');
-  if (!c.env.BUCKET || !(await c.env.BUCKET.head(`agente-fondo/${id}/${captura}`)))
-    throw new ErrorDatos('No encontramos la captura. Vuelve a subirla.', 'captura', 422);
+  await validarImagenFondo(c.env.BUCKET, id, captura, 'captura');
   const r = await db
     .prepare(
       `UPDATE agente_libro SET captura = ? WHERE id = ? AND agente_id = ? AND concepto = 'fondo'
@@ -2518,6 +2616,8 @@ agentes.post('/admin/agentes/:id/libro/:libro/captura', async (c) => {
  * C-GERENTE-DOS-CAJAS: anotar en el fondo para pagar (bolívares). Si Divoox le mandó dólares a esta
  * caja, se pasan a bolívares con la tasa BCV de hoy (calculado aquí). Un fondo grande (su equivalente
  * en dólares pasa la doble firma de la ciudad) espera la firma de otra persona, como el de dólares.
+ * C-FONDO-PROPIO-GERENTE: con `origen: 'propio'` los bolívares los pone el Gerente de su cuenta: solo
+ * monto y nota, con su clave `PROPIO-…` contra el doble toque, sin captura y con tope por carga.
  */
 async function anotarEnCajaPagar(
   db: D1Database,
@@ -2529,9 +2629,20 @@ async function anotarEnCajaPagar(
     comprobante?: string;
     motivo: string;
     captura?: string;
+    constancia?: string;
+    origen: 'divoox' | 'propio';
   },
   autorId: string,
 ) {
+  const propio = d.origen === 'propio';
+  if (propio && (d.concepto !== 'fondo' || d.bolivares == null || d.captura))
+    throw new ErrorDatos(
+      'El fondo propio del Gerente se carga en bolívares y sin captura.',
+      'origen',
+      400,
+    );
+  if (propio && d.motivo.length < 3)
+    throw new ErrorDatos('Escribe la nota: por qué el Gerente pone este fondo.', 'motivo', 422);
   if (!d.comprobante || d.comprobante.length < 3)
     throw new ErrorDatos('Escribe el número del comprobante.', 'comprobante', 400);
   const comprobante = d.comprobante;
@@ -2542,6 +2653,34 @@ async function anotarEnCajaPagar(
     .bind(agenteId)
     .first<{ zona_id: string; pais: string }>();
   if (!ag) throw new ErrorDatos('Ese Gerente de Zona no vende saldo.', undefined, 404);
+  if (propio !== esClaveFondoPropio(comprobante))
+    throw new ErrorDatos(
+      'Ese número de comprobante no sirve para esta carga. Escribe el del pago.',
+      'comprobante',
+      400,
+    );
+  if (propio) {
+    if (!ZONAS_FONDO_PROPIO.includes(ag.zona_id))
+      throw new ErrorDatos(
+        'En esa ciudad los bolívares los transfiere Divoox. Sube la captura del pago.',
+        'origen',
+        403,
+      );
+    const permitido = await topeFondoPropio(db, ag.zona_id);
+    if (!permitido)
+      throw new ErrorDatos(
+        'Hoy no hay tasa del día para medir el tope del fondo propio. Inténtalo más tarde.',
+        'bolivares',
+        409,
+      );
+    if (Number(d.bolivares) > permitido.tope)
+      throw new ErrorDatos(
+        'Ese monto pasa el máximo por carga del fondo propio en esta ciudad.',
+        'bolivares',
+        422,
+      );
+  }
+  const constancia = d.constancia ? { archivo: d.constancia, datos: d } : undefined;
   const t = await tasaVigente(db, ag.pais);
   let bolivares = d.bolivares ?? null;
   let usd: number | null = null;
@@ -2565,18 +2704,13 @@ async function anotarEnCajaPagar(
     equivalente != null &&
     equivalente >= (await dobleFirmaDesde(db, ag.zona_id))
   ) {
-    if (!captura)
+    if (!captura && !propio)
       throw new ErrorDatos(
         'Sube la captura del pago que le hiciste al Gerente. Sin captura no se anota.',
         'captura',
         422,
       );
-    if (await comprobanteBsUsado(db, agenteId, comprobante))
-      throw new ErrorDatos(
-        'Ese comprobante ya se usó para este Gerente de Zona. Escribe el número del pago nuevo.',
-        'comprobante',
-        409,
-      );
+    if (await comprobanteBsUsado(db, agenteId, comprobante)) throw comprobanteRepetido(propio);
     const fondo = await pedirFondoGrande(db, {
       agenteId,
       monto: equivalente,
@@ -2585,6 +2719,7 @@ async function anotarEnCajaPagar(
       autorId,
       extra: { captura, bolivares, tasa: t?.tasa ?? null },
       caja: 'pagar',
+      constancia,
     });
     return { esperaFirma: true as const, fondo, bolivares };
   }
@@ -2596,6 +2731,8 @@ async function anotarEnCajaPagar(
     motivo: d.motivo,
     autorId,
     captura,
+    propio,
+    constancia,
     usd,
     tasa: usd != null ? (t?.tasa ?? null) : null,
   });
@@ -2615,18 +2752,29 @@ agentes.post('/admin/agentes/:id/libro', async (c) => {
       // manda una clave RECARGA-… para que un doble toque no la anote dos veces).
       comprobante: z.string().trim().min(3).max(60).optional(),
       motivo: z.string().trim().max(120).default(''),
-      captura: z
-        .string()
-        .regex(/^[\w-]{8,64}$/)
-        .optional(),
+      captura: claveImagenFondo.optional(),
+      constancia: claveImagenFondo.optional(),
       // C-GERENTE-DOS-CAJAS: «pagar» (fondo en bolívares para pagar conductores) o «vender» (saldo en
       // dólares para vender). Sin elegir: bolívares van a pagar, dólares a vender.
       caja: z.enum(['pagar', 'vender']).optional(),
+      // C-FONDO-PROPIO-GERENTE: quién pone los bolívares. Sin decirlo, los transfirió Divoox.
+      origen: z.enum(['divoox', 'propio']).default('divoox'),
     }),
   );
   const db = base(c);
   const id = c.req.param('id');
   const caja = d.caja ?? (d.bolivares != null ? 'pagar' : 'vender');
+  if (d.constancia) {
+    if (d.origen !== 'propio' || caja !== 'pagar' || d.concepto !== 'fondo' || d.captura)
+      throw new ErrorDatos(
+        'La constancia solo sirve para una carga de fondo propio.',
+        'constancia',
+        400,
+      );
+    await validarImagenFondo(c.env.BUCKET, id, d.constancia, 'constancia');
+  }
+  if (d.captura && d.origen !== 'propio')
+    await validarImagenFondo(c.env.BUCKET, id, d.captura, 'captura');
   if (caja === 'pagar') {
     if (d.concepto !== 'fondo' && d.concepto !== 'devolucion_fondo')
       throw new ErrorDatos(
@@ -2636,7 +2784,11 @@ agentes.post('/admin/agentes/:id/libro', async (c) => {
       );
     const r = await anotarEnCajaPagar(db, id, d, u.id);
     if ('esperaFirma' in r) {
-      await auditar(db, u.id, 'agente.fondo_bs.pedir_firma', `agente:${id}`, { ...d, ...r }).run();
+      if (!d.constancia)
+        await auditar(db, u.id, 'agente.fondo_bs.pedir_firma', `agente:${id}`, {
+          ...d,
+          ...r,
+        }).run();
       return c.json(
         {
           esperaFirma: true,
@@ -2646,16 +2798,23 @@ agentes.post('/admin/agentes/:id/libro', async (c) => {
         202,
       );
     }
-    await auditar(db, u.id, `agente.fondo_bs.${d.concepto}`, `agente:${id}`, {
-      ...d,
-      disponible: r.disponible,
-    }).run();
+    if (!d.constancia)
+      await auditar(db, u.id, `agente.fondo_bs.${d.concepto}`, `agente:${id}`, {
+        ...d,
+        disponible: r.disponible,
+      }).run();
     // C-FALTA-FONDO-CIUDAD: al cargarlo, el aviso «Falta cargar fondo» de su ciudad se va solo.
     await avisarRetirosSinFondo(db, correosRevisorExtra(c.env)).catch((e: unknown) =>
       console.error('caja: revisar la falta de fondo por ciudad', e),
     );
     return c.json({ agente: (await listarAgentes(db, id))[0], caja: 'pagar', fondoBs: r });
   }
+  if (d.origen === 'propio')
+    throw new ErrorDatos(
+      'El fondo propio del Gerente es solo para la caja «Para pagar conductores».',
+      'caja',
+      400,
+    );
   // C-SALDO-VENDER-SIN-CAPTURA: cargar saldo para vender es una recarga directa (saldo digital).
   const recargaDirecta = d.concepto === 'fondo';
   if (!d.comprobante && !recargaDirecta)
