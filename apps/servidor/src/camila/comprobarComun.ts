@@ -11,6 +11,8 @@ export type Comprobado = {
   resumen: string;
   /** El motivo con el que se abre el caso, o null si no hace falta una persona. */
   caso: 'dinero' | 'ayuda' | null;
+  /** Lo arregla la propia persona (actualizar, conectarse…): insistir no abre un caso. */
+  leTocaASuTelefono?: boolean;
 };
 
 export const di = (idioma: IdiomaCamila, es: string, en: string) => (idioma === 'en' ? en : es);

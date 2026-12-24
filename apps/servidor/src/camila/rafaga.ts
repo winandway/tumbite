@@ -71,6 +71,27 @@ export async function anteriorDeLaPersona(db: D1Database, personaId: string) {
   return r?.texto ?? null;
 }
 
+/**
+ * C-CAMILA-COMPRUEBA: ¿lo último que se le escribió fue una PREGUNTA del equipo por la puerta (nadie quedó
+ * mirando el hilo)? Entonces lo que la persona conteste es para el equipo.
+ */
+export async function elEquipoPregunto(db: D1Database, personaId: string) {
+  const r = await db
+    .prepare(
+      `SELECT autor, autor_id, texto, creado_en >= datetime('now', '-24 hours') AS reciente
+         FROM camila_mensajes WHERE persona_id = ? AND autor <> 'persona'
+        ORDER BY creado_en DESC, rowid DESC LIMIT 1`,
+    )
+    .bind(personaId)
+    .first<{ autor: string; autor_id: string | null; texto: string; reciente: number }>();
+  return Boolean(
+    r?.autor === 'equipo' &&
+    r.autor_id?.startsWith('puerta:') &&
+    Number(r.reciente) === 1 &&
+    r.texto.includes('?'),
+  );
+}
+
 /** ¿Camila ya mandó este mismo texto hace poco? */
 export async function yaLoDije(db: D1Database, personaId: string, texto: string, minutos: number) {
   const r = await db

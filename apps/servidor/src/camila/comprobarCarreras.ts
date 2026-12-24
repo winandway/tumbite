@@ -259,6 +259,20 @@ export async function comprobarCarreras(
     }
   }
 
+  // Dice que no lo deja conectarse y nada de su cuenta lo frena: repetirle «conéctate» no le sirve.
+  const nadaLoFrena = pide === 'no_conecta' && nota.every((n) => n.startsWith('desconectado'));
+  if (nadaLoFrena && !conectado) {
+    causas.length = 0;
+    causas.push(
+      di(
+        i,
+        'Revisé tu cuenta y nada te frena para conectarte: estás aprobado y tu saldo alcanza. Cierra Divoox Driver por completo, ábrela otra vez y desliza para conectarte. ¿Qué te sale en la pantalla cuando deslizas?',
+        'I checked your account and nothing is stopping you from going online: you’re approved and your balance is enough. Close Divoox Driver completely, open it again and slide to go online. What shows on the screen when you slide?',
+      ),
+    );
+    nota.push('dice que no lo deja conectarse');
+  }
+
   const lineas: string[] = [];
   if (pide === 'ubicacion' && llegaSenal)
     lineas.push(
@@ -354,6 +368,7 @@ export async function comprobarCarreras(
     respuesta: lineas.join('\n\n'),
     resumen: `${conectado ? 'conectado' : 'desconectado'}; ${nota.join('; ')}`,
     caso: null,
+    leTocaASuTelefono: causas.length > 0 && !nadaLoFrena,
   };
 }
 

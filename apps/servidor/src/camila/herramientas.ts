@@ -62,6 +62,8 @@ export type Contexto = {
   soloEsto?: boolean;
   /** C-CAMILA-IA-SIN-PREGUNTAR: de qué dato de su cuenta pregunta, según la señal del modelo. */
   pideDato?: TemaDeSuCuenta;
+  /** C-CAMILA-COMPRUEBA: el modelo vio un problema de su cuenta; lo mira y lo contesta el código. */
+  pideRevision?: TemaDeSuCuenta;
   /**
    * C-CAMILA-IA-SIN-PREGUNTAR: por WhatsApp o correo, tiene cuenta y no hay permiso vigente de la app: al
    * modelo van sus mensajes de esos canales, sin ningún dato de su cuenta.
@@ -383,11 +385,14 @@ export async function abrirCaso(
   c: Contexto,
   resumen: string,
   motivo = 'ayuda',
+  /** C-CAMILA-COMPRUEBA: lo que Camila ya vio en la cuenta, para que el equipo solo decida. */
+  comprobado = '',
 ): Promise<ResultadoHerramienta> {
   c.abrioCaso = true;
   const base0 = resumen.replace(/\s+/g, ' ').trim().slice(0, 160) || c.pregunta.slice(0, 160);
   // C-CAMILA-FLEX: el caso de una empresa Flex sale marcado («Somos China / Flex · …»).
-  const linea = c.flex ? `${marcaFlex(c.flex.empresa)} · ${base0}`.slice(0, 200) : base0;
+  const visto = comprobado ? ` · Comprobado: ${comprobado.replace(/\s+/g, ' ').slice(0, 320)}` : '';
+  const linea = `${c.flex ? `${marcaFlex(c.flex.empresa)} · ${base0}`.slice(0, 200) : base0}${visto}`;
   const abierto = await c.db
     .prepare("SELECT id FROM camila_casos WHERE persona_id = ? AND estado = 'abierto' LIMIT 1")
     .bind(c.persona.id)
@@ -416,7 +421,16 @@ export async function abrirCaso(
         }).catch((e: unknown) => console.error('camila: aviso del caso', e)),
       ),
     );
-  }
+  } else if (visto)
+    // Ya tenía su caso: se le suma lo comprobado una sola vez y deja de ser «Camila no supo».
+    await c.db
+      .prepare(
+        `UPDATE camila_casos SET resumen = resumen || ?,
+                motivo = CASE WHEN motivo IN ('no_supo', 'sin_permiso_ia', 'ayuda') THEN ? ELSE motivo END
+          WHERE id = ? AND instr(resumen, 'Comprobado:') = 0`,
+      )
+      .bind(visto, motivo.slice(0, 30), abierto.id)
+      .run();
   return {
     ok: true,
     texto: t(
@@ -549,6 +563,18 @@ export const HERRAMIENTAS_MODELO: Herramienta[] = [
     description:
       'La persona cuenta que algo de la app o de la página le falla (no carga, se cierra, da un error, no le deja hacer algo o no ve algo que debería ver) y ninguna guía lo explica. Abre el reporte para el equipo técnico; después de llamarla no escribas nada más.',
   },
+  // C-CAMILA-COMPRUEBA: el modelo no lee sus viajes ni su dinero. Dice de cuál se trata; el código mira la
+  // cuenta y contesta, y al modelo no vuelve nada.
+  {
+    name: 'revisar_su_cuenta',
+    description:
+      'La persona cuenta un problema SUYO, no una duda general: carreras (es conductor y no le llegan carreras o no se puede conectar), viaje (un viaje o pedido suyo que no llega, se canceló o salió mal) o dinero (una recarga, un retiro, un regalo o un cobro suyo que no ve). Divoox revisa su cuenta y le contesta; después de llamarla no escribas nada más.',
+    parameters: {
+      type: 'object',
+      properties: { tema: { type: 'string', enum: ['carreras', 'viaje', 'dinero'] } },
+      required: ['tema'],
+    },
+  },
 ];
 
 /** Lo que solo tiene sentido para un conductor, y lo que solo tiene sentido para un pasajero. */
@@ -564,12 +590,21 @@ const SOLO_PASAJERO = new Set(['mi_saldo_divoox']);
  * cuenta: dice DE CUÁL se trata, de esta lista cerrada, y el código lo busca y lo escribe. No recibe nada
  * de vuelta. Se le da a todo el que no tiene ese permiso, tenga cuenta o no: así tampoco sabe si la tiene.
  */
-const TEMAS_DE_SU_CUENTA = ['saldo', 'estado', 'equipo', 'caso', 'otro'] as const;
+const TEMAS_DE_SU_CUENTA = [
+  'saldo',
+  'estado',
+  'equipo',
+  'caso',
+  'carreras',
+  'viaje',
+  'dinero',
+  'otro',
+] as const;
 export type TemaDeSuCuenta = (typeof TEMAS_DE_SU_CUENTA)[number];
 export const DATO_DE_SU_CUENTA: Herramienta = {
   name: 'dato_de_su_cuenta',
   description:
-    'La persona pregunta por un dato suyo. Di solo de cuál se trata: saldo (cuánto tiene), estado (si ya está aprobada o qué le falta), equipo (su equipo o su código), caso (un caso o reporte suyo) u otro (un pago, un pedido, un viaje, una deuda o cualquier otro). La respuesta la da Divoox.',
+    'La persona pregunta por un dato suyo. Di solo de cuál se trata: saldo (cuánto tiene), estado (si ya está aprobada o qué le falta), equipo (su equipo o su código), caso (un caso o reporte suyo), carreras (es conductor y no le llegan carreras o no se puede conectar), viaje (un viaje o pedido suyo que no llega, se canceló o salió mal), dinero (una recarga, un retiro, un regalo, un pago o un cobro suyo) u otro. La respuesta la da Divoox.',
   parameters: {
     type: 'object',
     properties: { tema: { type: 'string', enum: [...TEMAS_DE_SU_CUENTA] } },
@@ -628,7 +663,7 @@ export function herramientasPara(c: Pick<Contexto, 'rol' | 'persona' | 'enChat'>
       ? DE_VISITANTE.has(h.name)
       : papel === 'conductor'
         ? !SOLO_PASAJERO.has(h.name)
-        : !SOLO_CONDUCTOR.has(h.name),
+        : !SOLO_CONDUCTOR.has(h.name) && (papel === 'pasajero' || h.name !== 'revisar_su_cuenta'),
   ).filter((h) => c.enChat || h.name !== 'reportar_fallo');
 }
 
@@ -670,6 +705,9 @@ export async function ejecutar(c: Contexto, nombre: string, args: Record<string,
       return anotarSinRespuesta(c, texto('pregunta'));
     case 'mi_equipo':
       return miEquipo(c);
+    case 'revisar_su_cuenta':
+      c.pideRevision = temaValido(args.tema);
+      return { ok: true, texto: 'Se está revisando.' };
     case 'reportar_fallo':
       // No hace nada aquí: el reporte lo abre el cerebro y lo lleva su propia conversación.
       c.quiereReporte = true;

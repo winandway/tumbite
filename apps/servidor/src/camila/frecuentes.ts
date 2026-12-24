@@ -1,4 +1,5 @@
 import { enlaceDeGuia, guiaPorRuta, respuestaDeGuia } from './buscadorDocs';
+import { hablaDeSuViaje } from './comprobarTexto';
 import { normalizar } from './conocimiento';
 import { type Celular, lineasInstalar } from './enlacesApps';
 import type { IdiomaCamila } from './identidad';
@@ -8,7 +9,7 @@ import type { IdiomaCamila } from './identidad';
  * respuestas») — todos los países. Lo que la gente pregunta una y otra vez se contesta desde el código,
  * sin proveedor de IA: sirve cuando la IA no está (sin saldo, caída, tope) y cuando la persona no dio
  * su permiso (no sale nada suyo a ningún proveedor). Solo hechos que están en la app y en el código;
- * lo que no se sabe (prendas, accesorios con la marca) se dice que lo confirma el equipo.
+ * las prendas y el código del viaje se contestan con lo que dicen la app y el centro de marca.
  * Los ejemplos de las pruebas son inventados: aquí no va ningún texto real de nadie.
  */
 export type Tema =
@@ -20,7 +21,12 @@ export type Tema =
   // C-CAMILA-TICKETS (11 dic 2026): quién quiere unirse y con qué app.
   | 'camion'
   | 'comercio'
-  | 'usar_app';
+  | 'usar_app'
+  // C-CAMILA-COMPRUEBA (23 dic 2026): lo que se contestaba con un menú o con «lo confirma el equipo».
+  | 'como_pago'
+  | 'cuando_me_pagan'
+  | 'donde_papeles'
+  | 'codigo_viaje';
 
 export type QuienPregunta = {
   papel?: 'pasajero' | 'conductor' | 'otro' | 'visitante';
@@ -28,13 +34,13 @@ export type QuienPregunta = {
 };
 
 const PRENDAS =
-  /\b(bolsos?|morral(es)?|mochilas?|sudaderas?|franelas?|camisetas?|chalecos?|chaquetas?|uniformes?|gorras?|carnet|credencial(es)?|calcomanias?|distintivos?|cascos?(?! (urbano|central|historico))|backpacks?|vests?|uniforms?|helmets?|badges?)\b/;
+  /\b(bolsos?|morral(es)?|mochilas?|sudaderas?|franelas?|camisas?|camisetas?|chalecos?|chaquetas?|uniformes?|gorras?|carnet|credencial(es)?|calcomanias?|distintivos?|cascos?(?! (urbano|central|historico))|backpacks?|vests?|uniforms?|helmets?|badges?)\b/;
 const NOS_IDENTIFIQUE =
   /\b(que|q|algo para que) (nos|me) identifi\w+|\bidentificacion(es)? (para|de) (el |los |mi |un )?(vehiculos?|motos?|carros?|conductor(es)?)\b/;
 
 /** Una prenda se pregunta como cosa de la marca (o suelta); «perdí mi casco» es otra cosa. */
 const DE_LA_MARCA =
-  /\b(tienen|tienes|entregan|dan|venden|regalan|hay|ustedes|divoox|identifi\w*|do you)\b/;
+  /\b(mand\w+ a hacer|tienen|tienes|entregan|dan|venden|regalan|hay|ustedes|divoox|identifi\w*|do you)\b/;
 const esDeLaMarca = (t: string) => t.split(' ').length <= 4 || DE_LA_MARCA.test(t);
 
 const QUIERE_TRABAJAR =
@@ -68,12 +74,34 @@ const SEGURO =
 const PEDIR_VIAJE =
   /\b(como (hago para )?(pido|pedir|solicito|solicitar|uso)\b.{0,30}\b(taxi|moto|carro|viaje|carrera)|no se como (usarl[oa]|pedir))\b|\b(un servicio|taxi|moto|carro|viaje|carrera)\b.{0,40}\bcomo (puedo |hago para )?(pedirl\w*|solicitarl\w*)\b/;
 
+/** El pasajero que pregunta a quién y cómo le paga (no el de comida ni el de una recarga). */
+const COMO_PAGO =
+  /\b(como|donde|a quien)\b.{0,12}\b(pago|pagar|se paga|cancelo)\b.{0,45}\b(carreras?|viajes?|conductor|chofer|servicio|moto|carro|taxi|aplicacion|app|divoox|agarre|llegue)\b|^(y )?(como|a quien) (le |se |lo )?(pago|paga|pagar)$|\bhow (do|can) i pay\b/;
+const PAGO_DE_OTRA_COSA =
+  /\b(comida|pedido|restaurante|recarg\w+|saldo|comision|deuda|food|order|no (me )?(deja|puedo|llego))\b/;
+const CUANDO_ME_PAGAN =
+  /\bcortes? de pagos?\b|\b(cuando|cada cuanto|que dia|como)\b.{0,12}\b(me |nos |les )?(pagan|depositan|cancelan)\b|\bcuanto pagan (semanal|quincenal|mensual)\w*\b|\b(when|how) (do|will) (i|we|you) (get|pay) (paid|drivers)\b/;
+const DONDE_PAPELES =
+  /\b(donde|como|por donde)\b.{0,20}\b(mand\w+|envi\w+|sub\w+|carg\w+|poner|pongo)\b.{0,25}\b(papeles|documentos|requisitos|licencia|cedula|carnet)\b|\bwhere\b.{0,20}\b(send|upload)\b.{0,20}\b(documents|papers|license)\b/;
+
 /** El tema del mensaje, por palabras. Null = no es uno de los frecuentes. */
 export function temaFrecuente(texto: string, quien: QuienPregunta = {}): Tema | null {
   const t = normalizar(texto);
   const sinCirculacion = t.replace(/carnet de circulacion/g, ' ');
   if ((PRENDAS.test(sinCirculacion) && esDeLaMarca(t)) || NOS_IDENTIFIQUE.test(t))
     return 'identificacion';
+  if (hablaDeSuViaje(texto) === 'codigo') return 'codigo_viaje';
+  // El conductor ya está en Divoox Driver: a él lo guían sus papeles, no este aviso.
+  if (DONDE_PAPELES.test(t) && quien.papel === 'pasajero') return 'donde_papeles';
+  if (quien.pais === 'VE' && quien.papel === 'conductor' && CUANDO_ME_PAGAN.test(t))
+    return 'cuando_me_pagan';
+  if (
+    quien.pais === 'VE' &&
+    quien.papel === 'pasajero' &&
+    COMO_PAGO.test(t) &&
+    !PAGO_DE_OTRA_COSA.test(t)
+  )
+    return 'como_pago';
   if (SIN_CARRERAS.test(t) && quien.papel !== 'pasajero') return 'sin_carreras';
   if (SEGURO.test(t) && quien.pais === 'VE') return 'seguro';
   if (COMERCIO.test(t) && quien.papel !== 'conductor') return 'comercio';
@@ -112,8 +140,25 @@ export function temaConContexto(
 type Fijas = Exclude<Tema, 'pedir_viaje' | 'trabajar' | 'camion' | 'comercio' | 'usar_app'>;
 const RESPUESTAS: Record<Fijas, { es: string; en: string }> = {
   identificacion: {
-    es: 'Sobre bolsos, ropa, cascos o distintivos con la marca de Divoox, eso lo confirma el equipo: ya les pasé tu pregunta.\n\nHoy lo que te identifica ante el pasajero está en la app: él ve tu nombre, tu vehículo y tu placa.\n\nSi vas en moto, la app te pide casco para el pasajero.',
-    en: 'About bags, clothing, helmets or badges with the Divoox brand, the team has to confirm that: I passed them your question.\n\nToday what identifies you to the rider is in the app: they see your name, your vehicle and your plate.\n\nIf you ride a motorcycle, the app asks for a helmet for your passenger.',
+    es: 'Para trabajar, la app no te pide uniforme, bolso ni calcomanía. El pasajero te reconoce por tu nombre, tu vehículo y tu placa.\n\nSi quieres la camisa oficial, el modelo es gratis y la imprenta la pagas tú:\n1. Entra a divoox.com/es/brand y baja hasta «Camisa oficial Divoox».\n2. Toca «Todo para la imprenta» y mándale ese archivo a quien te hace las camisas. Es negra, de manga larga.\n3. Pide una sola de muestra antes de hacer las demás.\n\nTu Gerente de Zona te dice si va a mandar a hacer camisas para el equipo.\n\nEl casco del pasajero la app no lo pide. Un consejo: si vas en moto, lleva uno para tu pasajero.',
+    en: 'To work, the app doesn’t ask you for a uniform, a bag or a sticker. The rider recognizes you by your name, your vehicle and your plate.\n\nIf you want the official shirt, the design is free and you pay the print shop:\n1. Go to divoox.com/brand and scroll to “Official Divoox shirt.”\n2. Tap “Everything for the print shop” and send that file to whoever makes your shirts. It’s black, long sleeve.\n3. Ask for one sample before making the rest.\n\nYour Zone Manager can tell you whether shirts will be made for the team.\n\nThe app doesn’t ask for a rider helmet. A tip: if you ride a motorcycle, bring one for your rider.',
+  },
+  // Solo donde el pasajero le paga directo al conductor (Venezuela).
+  como_pago: {
+    es: 'Le pagas directo a tu conductor cuando llegas: en efectivo o por pago móvil, y sus datos de pago móvil te salen en la app cuando te lo asignan.\n\nEl precio lo ves antes de pedir. No tienes que recargar nada para pedir un viaje.',
+    en: 'You pay your driver directly when you arrive: in cash or by mobile payment, and their mobile payment details show in the app once they’re assigned.\n\nYou see the price before you request. You don’t need to add any balance to request a ride.',
+  },
+  cuando_me_pagan: {
+    es: 'No hay cortes de pago: el pasajero te paga directo a ti al terminar cada carrera, en efectivo o por pago móvil.\n\nDe tu saldo para trabajar solo sale la comisión de esa carrera.\n\nCuando el pasajero paga con un regalo o con su Saldo Divoox, esa parte te la abona Divoox: la ves en «Ganancias».',
+    en: 'There are no pay periods: the rider pays you directly at the end of each trip, in cash or by mobile payment.\n\nOnly the fee for that trip comes out of your working balance.\n\nWhen the rider pays with a gift or with their Divoox balance, Divoox credits you that part: you see it under “Earnings.”',
+  },
+  donde_papeles: {
+    es: 'Los papeles se mandan en la app Divoox Driver, no en la app Divoox de pedir viajes. Entra con tu misma cuenta y toca «Empieza a repartir»: ahí te pide cada foto, una por una, y te dice qué te falta.',
+    en: 'You send your documents in the Divoox Driver app, not in the Divoox app for requesting rides. Sign in with the same account and tap “Start driving”: it asks for each photo one by one and tells you what is missing.',
+  },
+  codigo_viaje: {
+    es: 'El viaje ya no necesita código: el conductor lo inicia sin pedirlo.\n\nSolo lleva código el viaje que se pide para otra persona o para un menor, y quien lo pidió lo ve en la pantalla del viaje.',
+    en: 'Rides don’t need a code anymore: the driver starts the ride without asking for one.\n\nOnly a ride requested for someone else or for a minor has a code, and the person who requested it sees it on the ride screen.',
   },
   sin_carreras: {
     es: 'Revisa esto en tu celular:\n1. Actualiza Divoox Driver en Google Play.\n2. Desliza para conectarte.\n3. Permite la ubicación «Todo el tiempo» y las notificaciones con sonido.\n4. Mira que tengas saldo para comisiones.\n5. Mira que tu cuenta esté activada para ese servicio.\n\nSi todo está bien, depende de que haya clientes pidiendo cerca de ti.',
@@ -215,8 +260,19 @@ function unirse(
   }
 }
 
+/** La guía de Docs que explica lo mismo con capturas. */
+const GUIA_DEL_TEMA = new Map<Tema, string>([
+  ['como_pago', 'ordering/ride-moto-pago'],
+  ['donde_papeles', 'drivers/get-started'],
+]);
+
 /** Cómo pedir ya está en su guía de Docs, con su enlace. */
-export const respuestaFrecuente = (tema: Tema, idioma: IdiomaCamila, celular: Celular = null) => {
+export const respuestaFrecuente = (
+  tema: Tema,
+  idioma: IdiomaCamila,
+  celular: Celular = null,
+  papel?: QuienPregunta['papel'],
+) => {
   if (tema === 'pedir_viaje') {
     const guia = guiaPorRuta('ordering/ride-moto', idioma);
     return guia ? respuestaDeGuia(guia, idioma) : '';
@@ -225,11 +281,25 @@ export const respuestaFrecuente = (tema: Tema, idioma: IdiomaCamila, celular: Ce
     return unirse(tema, idioma, celular);
   // eslint-disable-next-line security/detect-object-injection -- «tema» es de la lista cerrada Tema
   const r = RESPUESTAS[tema];
-  return idioma === 'en' ? r.en : r.es;
+  const guia = GUIA_DEL_TEMA.get(tema);
+  const texto = `${idioma === 'en' ? r.en : r.es}${guia ? `\n\n${enlaceDeGuia(guia, idioma)}` : ''}`;
+  // Al pasajero no se le habla del equipo del conductor ni de su Gerente.
+  return papel === 'pasajero'
+    ? texto
+        .split('\n\n')
+        .filter((p) => !/Gerente de Zona|Zone Manager/.test(p))
+        .join('\n\n')
+    : texto;
 };
 
-/** El tema que además queda en la bandeja para que el equipo conteste. */
-export const PIDE_RESPUESTA_DEL_EQUIPO = new Set<Tema>(['identificacion']);
+/** Lo que se contesta SIEMPRE desde el código, también con IA (el modelo llegó a inventarlo). */
+export const SIEMPRE_POR_CODIGO: ReadonlySet<Tema> = new Set<Tema>([
+  'identificacion',
+  'como_pago',
+  'cuando_me_pagan',
+  'donde_papeles',
+  'codigo_viaje',
+]);
 
 /**
  * C-CAMILA-AUTOMATICOS: la respuesta automática de otro negocio («Gracias por comunicarte con…») o un

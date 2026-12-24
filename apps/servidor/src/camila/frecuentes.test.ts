@@ -162,7 +162,9 @@ describe('C-CAMILA-RAFAGA y C-CAMILA-AUTOMATICOS por WhatsApp', () => {
     const salidas = simularMeta();
     await s.escribe('¿Ustedes tienen mochilas?');
     expect(salidas).toHaveLength(1);
-    expect(salidas[0]).toContain('lo confirma el equipo');
+    // C-CAMILA-COMPRUEBA: el uniforme y el bolso ya tienen su respuesta fija; no se abre un caso.
+    expect(salidas[0]).toContain('la app no te pide uniforme, bolso ni calcomanía');
+    expect(await s.abiertos()).toBe(0);
   });
 
   it('varios mensajes seguidos reciben UNA sola respuesta', async () => {
@@ -174,7 +176,8 @@ describe('C-CAMILA-RAFAGA y C-CAMILA-AUTOMATICOS por WhatsApp', () => {
     await new Promise((r) => setTimeout(r, 60));
     await Promise.all([uno, dos, s.escribe('Y todo eso')]);
     expect(salidas).toHaveLength(1);
-    expect(await s.abiertos()).toBe(1);
+    // C-CAMILA-COMPRUEBA: la respuesta fija ya contesta; no queda un caso que nadie necesita.
+    expect(await s.abiertos()).toBe(0);
   });
 
   it('el mismo texto no se manda dos veces', async () => {

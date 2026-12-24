@@ -41,6 +41,14 @@ export const textoParaPlantilla = (t: string) =>
 
 const primerNombre = (n: string) => n.trim().split(/\s+/).at(0) ?? '';
 
+/**
+ * C-CAMILA-COMPRUEBA (23 dic 2026): quien contesta por la puerta de Gerencia (`puerta:<quien>`) escribe y
+ * se va; no queda mirando el hilo. Callar a Camila 12 horas dejaba sin respuesta a quien contestaba. Por
+ * la puerta no hay pausa: Camila sigue el hilo. Desde el panel, donde una persona sí lo tomó, siguen las
+ * 12 horas, y una respuesta por la puerta no le quita el hilo a esa persona.
+ */
+const escribeYSeVa = (autorId: string | null) => Boolean(autorId?.startsWith('puerta:'));
+
 export async function responderComoEquipo(
   env: Env,
   db: D1Database,
@@ -63,11 +71,15 @@ export async function responderComoEquipo(
       autorId,
       herramienta: extra.herramienta ?? null,
     }),
-    db
-      .prepare(
-        "UPDATE camila_personas SET humano_hasta = datetime('now', '+12 hours'), humano_id = ?, actualizado_en = datetime('now') WHERE id = ?",
-      )
-      .bind(autorId, p.id),
+    escribeYSeVa(autorId)
+      ? db
+          .prepare("UPDATE camila_personas SET actualizado_en = datetime('now') WHERE id = ?")
+          .bind(p.id)
+      : db
+          .prepare(
+            "UPDATE camila_personas SET humano_hasta = datetime('now', '+12 hours'), humano_id = ?, actualizado_en = datetime('now') WHERE id = ?",
+          )
+          .bind(autorId, p.id),
   ]);
   const en = p.idioma === 'en';
   // C-FIRMA-EQUIPO: lo que escribe el equipo firma con el nombre de atención de los ajustes.

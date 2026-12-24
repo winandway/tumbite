@@ -318,9 +318,12 @@ describe('C-CAMILA-DINERO-AL-EQUIPO: un reclamo de dinero va siempre al equipo',
       'Creo que me cobraron de más en mi último viaje, ¿qué hago?',
     );
     for (const r of [r1, r2]) {
-      expect(r.datos.respuesta).toBe(formatoDeChat(DINERO_LO_VE_EL_EQUIPO.es));
+      // C-CAMILA-COMPRUEBA: primero lo que hay en su cuenta; el caso, siempre a una persona.
+      expect(r.datos.respuesta).toContain(formatoDeChat(DINERO_LO_VE_EL_EQUIPO.es));
       expect(r.datos.respuesta).not.toMatch(/devolv|reembols|acredit/i);
     }
+    expect(r1.datos.respuesta).toContain('No veo ninguna recarga registrada');
+    expect(r2.datos.respuesta).toMatch(/no veo ning/i);
     expect(llamadas.length).toBe(0);
     expect(await e.casos(conductor.id)).toEqual(['dinero']);
     expect(await e.casos(pasajero.id)).toEqual(['dinero']);

@@ -382,7 +382,14 @@ export async function ultimosMensajes(
     )
     .bind(personaId, ...(canales ? [JSON.stringify(canales)] : []), n)
     .all<MensajeHilo>();
-  return results.reverse();
+  // C-CAMILA-COMPRUEBA: lo que se le contó de sus viajes o su dinero no va al proveedor, ni con permiso.
+  return results
+    .reverse()
+    .map((m) =>
+      m.autor !== 'persona' && m.herramienta?.startsWith('comprobado:')
+        ? { ...m, texto: '[respuesta omitida]' }
+        : m,
+    );
 }
 
 /**

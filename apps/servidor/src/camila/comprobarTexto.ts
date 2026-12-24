@@ -90,6 +90,14 @@ const VIAJE: readonly (readonly [PideViaje, readonly RegExp[]])[] = [
     ],
   ],
   [
+    'como_cancelo',
+    [
+      /\b(como|donde)\b.{0,25}\bcancel(o|ar|arlo|arla)\b/,
+      /^(quiero |necesito )?cancelar( (el|mi|un) (viaje|pedido|servicio))?$/,
+      /\bhow (do|can) i cancel\b/,
+    ],
+  ],
+  [
     'cancelado',
     [
       new RegExp(
@@ -120,25 +128,24 @@ const VIAJE: readonly (readonly [PideViaje, readonly RegExp[]])[] = [
       ),
       /\b(pedi|solicite)\b.{0,70}\bno\b.{0,12}\b(llega|llego|llegado|vino|aparecio)\b/,
       /\bno (no )?(me )?(ha |a |ya )?llegado( todavia| aun)?$/,
+      /\bno (me )?(ha|a) llegado( y)? no (lo|la) veo$/,
+      /^(todavia |aun )?no (lo|la) veo( llegar| venir| en el mapa)?$/,
       /\bdonde (esta|viene|va)\b.{0,12}\b(mi |el |la )?(conductora?|chofer|moto|carro|pedido|viaje|repartidor)\b/,
       /\bmi (viaje|pedido|carrera) (no llega|donde esta|que paso)\b/,
       /\b(driver|ride|order)\b.{0,30}\b(not|n t|never)\b.{0,12}\b(here|arriv\w+|show\w*|come|coming)\b|\bwhere is my (driver|ride|order)\b/,
     ],
   ],
-  [
-    'como_cancelo',
-    [
-      /\b(como|donde)\b.{0,25}\bcancel(o|ar|arlo|arla)\b/,
-      /^(quiero |necesito )?cancelar( (el|mi|un) (viaje|pedido|servicio))?$/,
-      /\bhow (do|can) i cancel\b/,
-    ],
-  ],
 ];
+
+const DE_SU_REGISTRO =
+  /\bcodigo\b.{0,60}\b(sesion|cuenta|registr\w+|verific\w+|confirm\w+|sms|mensaje|whatsapp|correo)\b|\bcode\b.{0,60}\b(sign|log|account|verif\w+|confirm\w+|text|email)\b/;
 
 /** Lo que el pasajero o el cliente cuenta de su último viaje o pedido. */
 export function hablaDeSuViaje(texto: string): PideViaje | null {
   const t = normalizar(texto);
   if (t.length > 400) return null;
+  // El código para entrar o confirmar el celular no es el del viaje (C-CODIGO-LLEGA).
+  if (DE_SU_REGISTRO.test(t)) return null;
   for (const [cual, reglas] of VIAJE) if (reglas.some((r) => r.test(t))) return cual;
   return null;
 }

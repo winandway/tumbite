@@ -67,7 +67,12 @@ async function loQueCosto(c: Contexto, id: string, v: Viaje) {
   return { deuda, saldo };
 }
 
-export async function comprobarViaje(c: Contexto, pide: PideViaje): Promise<Comprobado | null> {
+export async function comprobarViaje(
+  c: Contexto,
+  pide: PideViaje,
+  /** Un conductor que quizá no pidió nada: sin un viaje suyo a la vista, no se contesta de viajes. */
+  op: { soloSiHay?: boolean } = {},
+): Promise<Comprobado | null> {
   const id = c.persona.usuario_id;
   if (!id) return null;
   const db = c.db;
@@ -96,9 +101,15 @@ export async function comprobarViaje(c: Contexto, pide: PideViaje): Promise<Comp
       .first<Pedido>(),
     horaDe(c),
   ]);
-  if (pedido && (!viaje || pedido.creado_en > viaje.creado_en) && pide !== 'codigo')
+  // «¿Cómo cancelo?» sin un viaje abierto es una pregunta: la contesta su guía.
+  if (pide === 'como_cancelo' && !ABIERTOS.has(viaje?.estado ?? '')) return null;
+  if (
+    pedido &&
+    (!viaje || pedido.creado_en > viaje.creado_en) &&
+    !['codigo', 'como_cancelo'].includes(pide)
+  )
     return delPedido(c, pedido, tz);
-  if (!viaje) return sinViaje(c, pide);
+  if (!viaje) return op.soloSiHay ? null : sinViaje(c, pide);
   return delViaje(c, viaje, pide, tz, await loQueCosto(c, id, viaje));
 }
 
@@ -204,8 +215,8 @@ function delViaje(
       ),
       di(
         i,
-        'Gracias por avisarme: abrí tu caso para que una persona del equipo lo revise. ¿Alguien más usa tu teléfono o tu cuenta?',
-        'Thanks for letting me know: I opened your case for a person on our team to review it. Does anyone else use your phone or account?',
+        'Gracias por avisarme. ¿Alguien más usa tu teléfono o tu cuenta?',
+        'Thanks for letting me know. Does anyone else use your phone or account?',
       ),
     );
     if (v.estado === 'buscando' || v.estado === 'asignado')
@@ -263,8 +274,8 @@ function delViaje(
       lineas.push(
         di(
           i,
-          'Como me dices que el viaje sí se hizo, abrí tu caso para que una persona del equipo lo corrija. ¿Te llevó el mismo conductor que te salió en la app?',
-          'Since you tell me the ride did happen, I opened your case for a person on our team to correct it. Was it the same driver the app showed you?',
+          'Me dices que el viaje sí se hizo. ¿Te llevó el mismo conductor que te salió en la app?',
+          'You tell me the ride did happen. Was it the same driver the app showed you?',
         ),
       );
       caso = 'dinero';
@@ -432,8 +443,8 @@ function loQuePago(
     return {
       texto: di(
         i,
-        `De tu saldo salieron ${plata(neto, moneda, i)} por ese viaje y todavía no vuelven: lo pasé al equipo para que lo revise una persona.`,
-        `${plata(neto, moneda, i)} came out of your balance for that ride and hasn’t come back yet: I passed it to the team for a person to review.`,
+        `De tu saldo salieron ${plata(neto, moneda, i)} por ese viaje y todavía no vuelven.`,
+        `${plata(neto, moneda, i)} came out of your balance for that ride and hasn’t come back yet.`,
       ),
       nota: `saldo descontado sin devolver: ${plata(neto, moneda, 'es')}`,
       reclamable: true,

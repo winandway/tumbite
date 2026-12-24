@@ -1,4 +1,7 @@
-import { MONEDA_SALDO_DIVOOX } from '@tumbite/compartido';
+import { MONEDA_SALDO_DIVOOX, usaPagoMovil } from '@tumbite/compartido';
+import { veredictoTrabajo } from '../puedeTrabajar';
+import { recargaDelConductor } from '../recargasPagoMovil';
+import { esCasoDeDinero } from './dinero';
 import { saldoLibro } from '../internacional/libro';
 import { saldoDeCliente } from '../saldoCliente';
 import { normalizar } from './conocimiento';
@@ -53,6 +56,7 @@ async function delConductor(c: Contexto): Promise<Comprobado | null> {
   if (!d) return null;
   const t = normalizar(c.pregunta);
   const partes: Parte[] = [];
+  if (QUIERE_RECARGAR.test(t) && !esCasoDeDinero(c.pregunta)) return comoRecarga(c, id, d);
   if (DE_QUE.retiro.test(t)) partes.push(await suRetiro(c, id, tz));
   if (DE_QUE.recarga.test(t)) partes.push(await suRecarga(c, id, tz));
   if (DE_QUE.regalo.test(t)) {
@@ -75,6 +79,67 @@ async function delConductor(c: Contexto): Promise<Comprobado | null> {
     ].join('\n\n'),
     resumen: `${partes.map((p) => p.nota).join('; ')}; saldo ${plata(saldo, d.moneda, 'es')}`,
     caso: partes.some((p) => p.caso) ? 'dinero' : null,
+  };
+}
+
+/** «¿Cómo recargo para poder trabajar?»: una pregunta, no un reclamo (lección 20). */
+export const QUIERE_RECARGAR =
+  /\b(como|donde|a que numero|por donde)\b.{0,25}\b(recarg\w+|pongo saldo|meto saldo)\b|\b(quiero|necesito|tengo que) recargar\b|\bno (me deja|puedo) recargar\b|\bhow (do|can) i (top up|add balance)\b/;
+
+/** Primero lo que ya tiene (puede que no le haga falta); después, si en su ciudad hay a quién pagarle. */
+async function comoRecarga(
+  c: Contexto,
+  id: string,
+  d: { pais: string; moneda: string },
+): Promise<Comprobado | null> {
+  // Donde no hay pago móvil manda la guía de recargar de siempre.
+  if (!usaPagoMovil(d.pais)) return null;
+  const i = c.idioma;
+  const [saldo, v, r] = await Promise.all([
+    saldoLibro(c.db, id, 'prepago', d.pais, d.moneda),
+    veredictoTrabajo(c.db, id),
+    recargaDelConductor(c.db, id),
+  ]);
+  // Sin ciudad en su cuenta no se sabe a quién le paga: lo explica la guía de recargar.
+  if (!r.disponible && r.motivo === 'sin_zona') return null;
+  const s = plata(saldo, d.moneda, i);
+  const alcanza = saldo > 0 && !v.sinSaldo;
+  const lineas = [
+    alcanza
+      ? di(
+          i,
+          `Ya tienes ${s} en tu saldo para trabajar: no necesitas recargar para empezar.`,
+          `You already have ${s} in your working balance: you don’t need to add any to start.`,
+        )
+      : di(i, `Tu saldo para trabajar ahora es ${s}.`, `Your working balance right now is ${s}.`),
+  ];
+  if (!v.aptos.length)
+    lineas.push(
+      di(
+        i,
+        'A tu cuenta todavía le falta un paso para poder trabajar: míralo en el inicio de Divoox Driver antes de recargar.',
+        'Your account still needs one more step before you can work: check it on the Divoox Driver home screen before adding balance.',
+      ),
+    );
+  lineas.push(
+    r.disponible
+      ? di(
+          i,
+          `${alcanza ? 'Cuando te quede poco' : 'Para recargar'}, toca «Recargar saldo» en Divoox Driver: ahí te salen los datos del pago móvil de tu ciudad y mandas la referencia con la captura.`,
+          `${alcanza ? 'When you’re running low' : 'To add balance'}, tap “Add balance” in Divoox Driver: it shows the mobile payment details for your city, and you send the reference with a screenshot.`,
+        )
+      : di(
+          i,
+          `En tu ciudad la recarga por pago móvil no está disponible en este momento: no transfieras a ningún número.${alcanza ? ' Escríbeme cuando te quede poco y lo vemos.' : ''} Si consigues un código de recarga en un punto de venta autorizado, canjéalo en Ganancias, «Saldo para comisiones».`,
+          `Adding balance by mobile payment isn’t available in your city right now: don’t transfer to any number.${alcanza ? ' Write to me when you’re running low and we’ll sort it out.' : ''} If you get a top-up code at an authorized sales point, redeem it in Earnings, “Balance for fees.”`,
+        ),
+  );
+  return {
+    tema: 'dinero',
+    respuesta: lineas.join('\n\n'),
+    resumen: `pregunta cómo recargar; saldo ${plata(saldo, d.moneda, 'es')}; recarga ${r.disponible ? 'disponible' : `no disponible (${r.motivo})`} en su ciudad`,
+    // Sin saldo y sin a quién pagarle no puede trabajar: eso lo resuelve una persona.
+    caso: !alcanza && !r.disponible && v.aptos.length ? 'ayuda' : null,
   };
 }
 
@@ -353,7 +418,10 @@ async function susDescuentos(
     return di(i, `${cual}: comisión de ${salio}.`, `${cual}: ${salio} fee.`);
   });
   const total = lista.reduce((n, v) => n + v.salio - v.volvio, 0);
+  const sinVolver = await cobradosSinHacerse(c, viajes);
   return {
+    // Una comisión cobrada por un viaje que no quedó hecho lo decide una persona: Camila no devuelve nada.
+    caso: sinVolver > 0,
     texto: [
       di(
         i,
@@ -363,16 +431,40 @@ async function susDescuentos(
       ...lineas,
       ...otros.slice(0, 1),
     ].join('\n'),
-    nota: `${lista.length} viajes con comisión en ${DIAS_DESCUENTOS} días, neto cobrado ${plata(total, d.moneda, 'es')}, sin devolver completa: ${lista.filter((v) => v.volvio < v.salio).length}`,
+    nota: `${lista.length} viajes con comisión en ${DIAS_DESCUENTOS} días, neto cobrado ${plata(total, d.moneda, 'es')}, cobrados de viajes que no quedaron hechos: ${sinVolver}`,
   };
 }
+
+/** De lo que quedó cobrado, cuántos viajes no quedaron hechos (cancelados, sin conductor…). */
+async function cobradosSinHacerse(
+  c: Contexto,
+  viajes: Map<string, { salio: number; volvio: number }>,
+): Promise<number> {
+  const ids = [...viajes].filter(([, v]) => v.salio > v.volvio).map(([op]) => op);
+  if (!ids.length) return 0;
+  const n = await c.db
+    .prepare(
+      `SELECT COUNT(*) AS n FROM operaciones
+        WHERE id IN (${ids.map(() => '?').join(',')}) AND estado_general IN ('cancelada', 'sin_conductor')`,
+    )
+    .bind(...ids)
+    .first<number>('n');
+  return Number(n ?? 0);
+}
+
+const COBRO_DE_UN_VIAJE =
+  /\b(cobr\w+|charged|overcharged|billed)\b.{0,60}\b(mas|demas|doble|viaje|carrera|moto|carro|extra|more|much|ride|trip)\b/;
+
+/** «¿Cuánto debo?», «¿tengo una deuda?». */
+export const DEBE =
+  /\b(cuanto (les )?debo|debo algo|tengo (una |alguna )?deudas?|how much do i owe|do i owe)\b/;
 
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
 async function delCliente(c: Contexto): Promise<Comprobado | null> {
   const id = c.persona.usuario_id!;
   const i = c.idioma;
-  const [cuenta, saldo, movs, deudas, tz] = await Promise.all([
+  const [cuenta, saldo, movs, deudas, tz, viaje] = await Promise.all([
     c.db
       .prepare("SELECT 1 AS si FROM usuarios WHERE id = ? AND rol = 'cliente'")
       .bind(id)
@@ -394,6 +486,19 @@ async function delCliente(c: Contexto): Promise<Comprobado | null> {
       .bind(id)
       .first<{ n: number; monto: number; moneda: string | null }>(),
     horaDe(c),
+    // «Me cobraron de más»: el precio que le mostró la app en su último viaje.
+    COBRO_DE_UN_VIAJE.test(normalizar(c.pregunta))
+      ? c.db
+          .prepare(
+            `SELECT o.creado_en, o.servicio_id AS servicio, k.total, k.moneda
+               FROM operaciones o JOIN viajes v ON v.operacion_id = o.id
+               JOIN cotizaciones_viaje k ON k.id = v.cotizacion_id
+              WHERE o.cliente_id = ? AND o.creado_en >= datetime('now', '-${DIAS} days')
+              ORDER BY o.creado_en DESC LIMIT 1`,
+          )
+          .bind(id)
+          .first<{ creado_en: string; servicio: string; total: number; moneda: string }>()
+      : null,
   ]);
   if (!cuenta) return null;
   const QUE = new Map<string, [string, string]>([
@@ -429,7 +534,23 @@ async function delCliente(c: Contexto): Promise<Comprobado | null> {
         `I don’t see any activity in your balance in the last ${DIAS} days.`,
       ),
     );
+  if (viaje)
+    lineas.unshift(
+      di(
+        i,
+        `El precio de tu último viaje (${nombreDe(viaje.servicio, i)}, ${cuandoFue(viaje.creado_en, tz, i)}) en la app fue ${plata(viaje.total, viaje.moneda, i)}. Si te pidieron más, dime cuánto pagaste.`,
+        `The app price of your last ride (${nombreDe(viaje.servicio, i)}, ${cuandoFue(viaje.creado_en, tz, i)}) was ${plata(viaje.total, viaje.moneda, i)}. If you were asked for more, tell me how much you paid.`,
+      ),
+    );
   const debe = Number(deudas?.n ?? 0);
+  if (!debe && DEBE.test(normalizar(c.pregunta)))
+    lineas.unshift(
+      di(
+        i,
+        'No debes nada: no tienes ningún cargo pendiente.',
+        'You owe nothing: there are no pending fees on your account.',
+      ),
+    );
   if (debe)
     lineas.push(
       di(
@@ -441,7 +562,7 @@ async function delCliente(c: Contexto): Promise<Comprobado | null> {
   return {
     tema: 'dinero',
     respuesta: lineas.join('\n\n'),
-    resumen: `saldo ${plata(saldo, MONEDA_SALDO_DIVOOX, 'es')}; movimientos: ${movs.results.map((m) => `${m.concepto} ${m.monto / 100}`).join(', ') || 'ninguno'}; deudas pendientes ${debe}`,
+    resumen: `${viaje ? `último viaje cotizado en ${plata(viaje.total, viaje.moneda, 'es')}; ` : ''}saldo ${plata(saldo, MONEDA_SALDO_DIVOOX, 'es')}; movimientos: ${movs.results.map((m) => `${m.concepto} ${m.monto / 100}`).join(', ') || 'ninguno'}; deudas pendientes ${debe}`,
     caso: null,
   };
 }
