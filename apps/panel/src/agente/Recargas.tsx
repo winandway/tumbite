@@ -1,3 +1,4 @@
+import { CapturaRecarga } from '../CapturaRecarga';
 import { ListaCasos, TarjetaCaso } from '../panel/armazon/Piezas';
 import { useCallback, useEffect, useState } from 'react';
 import { CircleCheck } from 'lucide-react';
@@ -136,28 +137,6 @@ export function useRecargasPendientes(activo: boolean, vuelta = 0) {
   return n;
 }
 
-/** La captura del pago (con la zona que mira el Gerente; se abre en grande al tocarla). */
-function Captura({ id, texto }: { id: string; texto: string }) {
-  const [url, setUrl] = useState('');
-  useEffect(() => {
-    let vivo = true;
-    verFotoAgente(`/datos/agent/recharges/${encodeURIComponent(id)}/photo`)
-      .then((u) => (vivo ? setUrl(u) : URL.revokeObjectURL(u)))
-      .catch(() => undefined);
-    return () => {
-      vivo = false;
-    };
-  }, [id]);
-  useEffect(() => () => (url ? URL.revokeObjectURL(url) : undefined), [url]);
-  if (!url) return <span className="agente-recarga-captura">…</span>;
-  return (
-    <a className="agente-recarga-captura" href={url} target="_blank" rel="noreferrer">
-      <img src={url} alt={texto} />
-      <span>{texto}</span>
-    </a>
-  );
-}
-
 function Tarjeta({
   r,
   idioma,
@@ -235,7 +214,13 @@ function Tarjeta({
         ) : null
       }
     >
-      <Captura id={r.id} texto={t.verCaptura} />
+      <CapturaRecarga
+        miniatura
+        idioma={idioma}
+        cargar={verFotoAgente}
+        ruta={`/datos/agent/recharges/${encodeURIComponent(r.id)}/photo`}
+        texto={t.verCaptura}
+      />
       <dl>
         <dt>{t.pago}</dt>
         <dd>

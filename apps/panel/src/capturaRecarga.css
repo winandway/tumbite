@@ -1,0 +1,38 @@
+button.agente-recarga-captura {
+  background: transparent;
+  border: 0;
+  padding: 0;
+  width: 100%;
+  min-width: 0;
+  cursor: pointer;
+}
+.visor-recarga[open] {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin: auto;
+  padding: 12px;
+  border: 0;
+  border-radius: 12px;
+  width: min(96vw, 760px);
+  max-height: 94vh;
+  max-height: 94dvh;
+  box-sizing: border-box;
+}
+.visor-recarga::backdrop {
+  background: rgb(0 0 0 / 76%);
+}
+.visor-recarga > button {
+  align-self: flex-end;
+  flex: none;
+  min-height: 44px;
+}
+.visor-recarga-foto {
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+.visor-recarga-foto img {
+  display: block;
+  width: 100%;
+  height: auto;
+}

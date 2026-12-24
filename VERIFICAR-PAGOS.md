@@ -10,6 +10,12 @@
 - Driver web local conserva la clave por cuenta, moneda e importe hasta la confirmación, consulta los saldos al perder la respuesta y avisa si la lectura posterior al retiro falló. El saldo para viajes sigue dedicado a comisiones y no se retira.
 - Publicar el servidor compatible antes de distribuir Driver. La protección requiere una clave por operación. Las versiones anteriores sin esa clave siguen expuestas. Probar con conexión interrumpida tras el envío y verificar ambos bolsillos y el libro antes y después de reintentar. Ver [C-TRASPASO-UNICO](docs/candados/C-BILLETERA-DRIVER-VIAJES.md#c-traspaso-unico).
 
+## Visor de comprobantes de recarga en el panel
+
+🔴 Solo se probó la visualización local con datos simulados. No se hizo una recarga real ni se verificó el celular afectado. Se conservan las reglas de confirmación, el PIN y la acreditación.
+
+En Recargas, abrir la captura, comparar con el banco y cerrar. Abrir o cerrar no debe enviar decisiones ni modificar saldos. Ver C-VISOR-RECARGAS.
+
 ## Driver · saldo después de retirar o pasar a saldo · 23 dic 2026
 
 🔴 El retiro y el traspaso se probaron con respuestas simuladas en Driver web local. Falta comprobar la app instalada y la liquidación real de cada mercado antes de anunciar disponibilidad.
