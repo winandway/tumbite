@@ -78,6 +78,8 @@ function responderA(pedido: string | undefined): string {
 }
 
 export type Correo = {
+  /** Gerencia concilia una entrega incierta antes de volver a enviar. */
+  intentoUnico?: boolean;
   de: Remitente;
   para: string;
   asunto: string;
@@ -415,6 +417,8 @@ async function entregarCorreo(env: Env, correoPedido: Correo): Promise<Resultado
       .then(async (r) => (r.ok ? ((await r.json()) as { ok?: boolean; id?: string }) : null))
       .catch(() => null);
     if (porHilo?.ok) return { ok: true, id: porHilo.id ?? '', rebotado: false };
+    if (correo.intentoUnico)
+      return falloDeSistema(env, 'Entrega en hilo sin confirmar.', correo.para);
   }
   let res: Response;
   const enviar = () =>
@@ -430,6 +434,7 @@ async function entregarCorreo(env: Env, correoPedido: Correo): Promise<Resultado
     try {
       res = await enviar();
     } catch (primero) {
+      if (correo.intentoUnico) throw primero;
       // C-CORREO-REINTENTO (24 nov 2026): un corte de red o de tiempo suelto no es un fallo del
       // correo. Se reintenta una vez; solo si el segundo intento también falla se anota el fallo
       // (antes un único corte dejaba el canario en rojo 24 horas y trancaba las publicaciones).

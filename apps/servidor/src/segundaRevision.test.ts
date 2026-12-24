@@ -74,7 +74,7 @@ it('no reenvía ni marca como atendido si falla el correo', async () => {
   await despacharRevisiones(env, DB);
   await despacharRevisiones(env, DB);
   expect(await estado()).toBe('error');
-  expect(enviados.length).toBeGreaterThan(0);
+  expect(enviados).toHaveLength(1);
   expect(await DB.prepare('SELECT estado FROM camila_casos').first('estado')).toBe('abierto');
 });
 it.each([
@@ -88,4 +88,25 @@ it.each([
   await DB.prepare(sql).run();
   expect(await DB.prepare(bandeja).first()).toBeNull();
   expect((await cola()).meta.changes).toBe(0);
+});
+it('una sola revisión por pregunta aunque haya dos casos al unir fichas', async () => {
+  const { DB, cola } = await preparar();
+  await DB.prepare(
+    "INSERT INTO camila_casos(id,persona_id,resumen,motivo) VALUES('z','p','Consulta','ayuda')",
+  ).run();
+  expect((await DB.prepare(bandeja).all()).results).toHaveLength(1);
+  await cola();
+  expect(await DB.prepare(bandeja).first()).toBeNull();
+});
+it('no repite una entrega sin confirmación por el transporte normal', async () => {
+  const { DB, env, cola } = await preparar();
+  delete env.CORREO_HILO_URL;
+  let intentos = 0;
+  usarTransporteCorreo(async () => {
+    intentos++;
+    throw new Error('Tiempo agotado');
+  });
+  await cola();
+  await despacharRevisiones(env, DB);
+  expect(intentos).toBe(1);
 });

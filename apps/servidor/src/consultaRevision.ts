@@ -19,9 +19,9 @@ const candidatos = `WITH candidatos AS (
  AND m.creado_en<=datetime('now','-2 minutes') AND (k.motivo IN ('ayuda','fallo_sigue','respuesta_reportada','molesta') OR
  (k.motivo='no_supo' AND EXISTS(SELECT 1 FROM camila_casos_retomados r WHERE r.caso_id=k.id AND r.resultado='al_equipo' AND r.en<=datetime('now','-5 minutes'))))
  AND NOT EXISTS(SELECT 1 FROM camila_mensajes e WHERE e.persona_id=p.id AND e.autor='equipo' AND e.creado_en>=k.creado_en AND e.creado_en>=m.creado_en)
-), aptos AS (SELECT * FROM candidatos WHERE destino IS NOT NULL AND (datos=1 OR canal IN ('correo','whatsapp','sms')))
+), aptos AS (SELECT *,row_number() OVER(PARTITION BY pregunta_id ORDER BY creado_en DESC,caso) turno FROM candidatos WHERE destino IS NOT NULL AND (datos=1 OR canal IN ('correo','whatsapp','sms')))
 `;
-const libres = ` FROM aptos a WHERE NOT EXISTS (SELECT 1 FROM revision_gerencia r WHERE r.caso=a.caso AND r.pregunta_id=a.pregunta_id AND (r.estado<>'descartado' OR r.ultimo=a.ultimo))`;
+const libres = ` FROM aptos a WHERE turno=1 AND NOT EXISTS (SELECT 1 FROM revision_gerencia r WHERE r.pregunta_id=a.pregunta_id AND (r.caso<>a.caso OR r.estado<>'descartado' OR r.ultimo=a.ultimo))`;
 export const bandeja =
   candidatos +
   `SELECT caso,motivo,persona,CASE WHEN datos=1 THEN cuenta ELSE '' END cuenta,pregunta_id,pregunta,ultimo,canal,idioma,datos` +
@@ -37,4 +37,4 @@ export const encolar =
  ON CONFLICT(caso,pregunta_id) DO UPDATE SET respuesta=excluded.respuesta,codigo=excluded.codigo,evidencia=excluded.evidencia,ultimo=excluded.ultimo,persona=excluded.persona,cuenta=excluded.cuenta,destino=excluded.destino,datos=excluded.datos,estado='pendiente',creado_en=CURRENT_TIMESTAMP WHERE revision_gerencia.estado='descartado'`;
 export const vigente =
   candidatos +
-  `SELECT 1 FROM aptos WHERE caso=? AND pregunta_id=? AND ultimo=? AND persona=? AND cuenta=? AND destino=? AND datos=?`;
+  `SELECT 1 FROM aptos WHERE turno=1 AND caso=? AND pregunta_id=? AND ultimo=? AND persona=? AND cuenta=? AND destino=? AND datos=?`;

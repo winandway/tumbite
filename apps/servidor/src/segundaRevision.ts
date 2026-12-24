@@ -63,6 +63,7 @@ export async function despacharRevisiones(env: Env, db: D1Database) {
       const mismo = r.canal === 'correo' && hilo?.para?.toLowerCase() === r.destino.toLowerCase();
       const envio = await enviarCorreo(env, {
         de: 'soporte',
+        intentoUnico: true,
         para: r.destino,
         asunto:
           (mismo && hilo?.asunto) ||

@@ -8842,6 +8842,6 @@ CREATE TABLE IF NOT EXISTS revision_gerencia (
   respuesta TEXT NOT NULL, codigo TEXT NOT NULL, evidencia TEXT NOT NULL,
   estado TEXT NOT NULL DEFAULT 'pendiente',
   creado_en TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  PRIMARY KEY(caso,pregunta_id)
+  PRIMARY KEY(caso,pregunta_id), UNIQUE(pregunta_id)
 ) WITHOUT ROWID;
 CREATE INDEX IF NOT EXISTS revision_gerencia_estado ON revision_gerencia(estado,creado_en);
