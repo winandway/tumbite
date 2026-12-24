@@ -409,6 +409,7 @@ commit regenera este índice solo (C-CANDADOS-UN-ARCHIVO).
 - [C-DESPACHO-POR-RONDAS](docs/candados/C-DESPACHO-POR-RONDAS.md) · C-DESPACHO-POR-RONDAS · el reparto no deja sin oferta a un conductor conectado: ubicación vigente de 3 minutos y búsqueda que se amplía por rondas, como Uber y DiDi (17 dic 2026, Richard por Gerencia, emergencia de El Vigía) — todos los países · servidor
 - [C-DESPACHO-SALDO-ETAPAS](docs/candados/C-DESPACHO-SALDO-ETAPAS.md) · C-DESPACHO-SALDO-ETAPAS (ETP-1, 3 nov 2026). Venezuela y Colombia (cobro directo); el resto no cambia.
 - [C-DESPACHO-VISITANTE](docs/candados/C-DESPACHO-VISITANTE.md) · C-DESPACHO-VISITANTE · el conductor de otro estado entra al despacho del lugar y recibe la oferta sin mudarse (18 dic 2026, orden de Gerencia) — Venezuela y todos · servidor
+- [C-DESPERTAR-NO-APAGA](docs/candados/C-DESPERTAR-NO-APAGA.md) · C-DESPERTAR-NO-APAGA.md
 - [C-DESTINO-EN-EL-PAIS](docs/candados/C-DESTINO-EN-EL-PAIS.md) · C-DESTINO-EN-EL-PAIS · La recogida en una ciudad abierta; el destino en cualquier punto del mismo país (25 nov 2026) — todos los países · servidor, panel y Docs; las apps NO cambian
 - [C-DESTINO-TABULADOR](docs/candados/C-DESTINO-TABULADOR.md) · C-DESTINO-TABULADOR (26 nov 2026) — al buscar el destino, los lugares del tabulador de su ciudad primero y solo su país — toda ciudad con tabulador
 - [C-DEVOLUCION-SIN-ID](docs/candados/C-DEVOLUCION-SIN-ID.md) · C-DEVOLUCION-SIN-ID (LAN-1, 3 nov 2026). Todos los países.

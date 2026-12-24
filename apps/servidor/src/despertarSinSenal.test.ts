@@ -64,7 +64,7 @@ describe('C-DESPERTAR-SIN-SENAL: el servidor despierta a Driver sin escribir nad
     const m = mundo();
     const lotes = expoFalso();
     const t = await conductor(m, { minutos: 5.5 });
-    const r = await despertarSinSenal(env(m), m.DB);
+    const r = await despertarSinSenal(env(m), m.DB, true);
     expect(r).toEqual({ telefonos: 1, enviados: 1 });
     const msj = lotes.flat().find((x) => x.to === t) as Record<string, unknown>;
     expect(msj).toMatchObject({
@@ -88,7 +88,7 @@ describe('C-DESPERTAR-SIN-SENAL: el servidor despierta a Driver sin escribir nad
       await conductor(m, { minutos: 30 }),
       await conductor(m, { minutos: 130 }),
     ];
-    await despertarSinSenal(env(m), m.DB);
+    await despertarSinSenal(env(m), m.DB, true);
     const a = lotes.flat().map((x) => x.to);
     for (const t of si) expect(a).toContain(t);
     for (const t of no) expect(a).not.toContain(t);
@@ -102,7 +102,7 @@ describe('C-DESPERTAR-SIN-SENAL: el servidor despierta a Driver sin escribir nad
     await conductor(m, { minutos: 5.5, conectado: false });
     await conductor(m, { minutos: 5.5, plataforma: 'ios' });
     await conductor(m, { minutos: 5.5, app: 'cliente' });
-    expect(await despertarSinSenal(env(m), m.DB)).toEqual({ telefonos: 0, enviados: 0 });
+    expect(await despertarSinSenal(env(m), m.DB, true)).toEqual({ telefonos: 0, enviados: 0 });
     expect(lotes).toHaveLength(0);
   });
 
@@ -111,7 +111,7 @@ describe('C-DESPERTAR-SIN-SENAL: el servidor despierta a Driver sin escribir nad
     expoFalso();
     await conductor(m, { minutos: 5.5 });
     const antes = await m.DB.prepare('SELECT total_changes() AS n').first<{ n: number }>();
-    await despertarSinSenal(env(m), m.DB);
+    await despertarSinSenal(env(m), m.DB, true);
     const despues = await m.DB.prepare('SELECT total_changes() AS n').first<{ n: number }>();
     expect(despues?.n).toBe(antes?.n);
   });
