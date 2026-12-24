@@ -5,7 +5,7 @@ Tipo: normal
 Autor: desarrollador (rama fase-plazo-habilita-solo-24dic)
 Ordenó: Gerencia
 Cita: «Quien tiene TODO lo que exige la regla completa (sin gracia) para un servicio abierto en su zona y con su vehículo aprobado, no sale del reparto al vencer el plazo.»
-Commit:
+Commit: 7c5f8f5a07
 
 ## Qué se cambia
 
@@ -25,7 +25,7 @@ Revertir el commit y publicar. Las habilitaciones escritas llevan su motivo prop
 
 ## Respuesta del dueño
 
-Contesta:
-Qué gana:
-Qué puede romper:
-¿Puede esperar a la 1.0?:
+Contesta: revisor-calidad
+Qué gana: Quien ya tiene todo aprobado deja de salir del reparto al vencer su plazo, sin que nadie tenga que tocar un botón y sin mensajes.
+Qué puede romper: Las filas quedan aunque se revierta; la licencia vencida no saca de Comida ni Envíos, como ya pasa hoy; más plazos se cierran antes y un cambio de vehículo pierde la gracia; más lecturas cada hora.
+¿Puede esperar a la 1.0?: no. Hay conductores con todo aprobado saliendo del reparto y 136 más vencen de aquí a finales de enero.

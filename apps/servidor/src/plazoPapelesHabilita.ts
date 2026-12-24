@@ -21,8 +21,21 @@ export const MOTIVO_HABILITA_SOLO =
 
 /** Cuántos conductores habilita la vuelta de cada hora. */
 export const LOTE_HABILITA_SOLO = 25;
-/** Cuántos mira como mucho: los que la regla entera no deja pasar no pueden ocupar el lote para siempre. */
-const MIRADOS_POR_VUELTA = 60;
+/** Cuántos mira como mucho: la mitad, los más urgentes; la otra mitad, del resto, avanzando cada hora. */
+export const MIRADOS_POR_VUELTA = 60;
+
+/**
+ * A quiénes mira esta vuelta. Los primeros (vencidos y los que vencen antes) van siempre. Los demás, por
+ * tramos según la hora: quien pasa la vista pero no la regla entera sigue en la lista, y si llenara los
+ * primeros puestos los demás no llegarían nunca. Sale del reloj: no guarda nada. Pura.
+ */
+export function ventanaDeLaHora<T>(lista: readonly T[], ahora: number): T[] {
+  const mitad = MIRADOS_POR_VUELTA / 2;
+  const resto = lista.slice(mitad);
+  const tramos = Math.max(1, Math.ceil(resto.length / mitad));
+  const desde = (Math.floor(ahora / 3_600_000) % tramos) * mitad;
+  return [...lista.slice(0, mitad), ...resto.slice(desde, desde + mitad)];
+}
 
 /** Lo que nadie del equipo decidió: sin fila, o una solicitud pendiente que nadie ha tocado. */
 const SIN_DECISION = "h.estado = 'pendiente' AND h.aprobado_por IS NULL";
@@ -158,10 +171,13 @@ export async function habilitarConPapelesCompletos(
 }
 
 /** La vuelta de cada hora: los vencidos y los que vencen antes, primero. Devuelve cuántos habilitó. */
-export async function habilitarPendientesDelPlazo(db: D1Database): Promise<number> {
+export async function habilitarPendientesDelPlazo(
+  db: D1Database,
+  ahora = Date.now(),
+): Promise<number> {
   let habilitados = 0;
   const noPasan: string[] = [];
-  for (const [id, servicios] of [...(await porHabilitar(db))].slice(0, MIRADOS_POR_VUELTA)) {
+  for (const [id, servicios] of ventanaDeLaHora([...(await porHabilitar(db))], ahora)) {
     if (habilitados >= LOTE_HABILITA_SOLO) break;
     if ((await habilitar(db, id, servicios)).length) habilitados++;
     else noPasan.push(id.slice(0, 8));

@@ -4,9 +4,11 @@ import { ORIGEN_CCS, abrirCaracas, aprobarConductorMoto, escenarioVe } from '../
 import { saludAprobadosNoElegibles } from '../aprobadosNoElegibles';
 import {
   LOTE_HABILITA_SOLO,
+  MIRADOS_POR_VUELTA,
   MOTIVO_HABILITA_SOLO,
   habilitarConPapelesCompletos,
   habilitarPendientesDelPlazo,
+  ventanaDeLaHora,
 } from '../plazoPapelesHabilita';
 import { correrPlazoPapeles, situacionDelPlazo } from './verificacionConductor';
 
@@ -307,5 +309,104 @@ describe('C-PLAZO-HABILITA-SOLO: nunca pisa a una persona ni habilita a quien le
 
   it('va por lotes pequeños', () => {
     expect(LOTE_HABILITA_SOLO).toBeLessThanOrEqual(25);
+  });
+
+  it('un menor de edad con el requisito viejo de edad aprobado: la vista lo deja, la regla entera no', async () => {
+    const c = await todoAprobadoSinHabilitar();
+    await c.sql(
+      "UPDATE usuarios SET fecha_nacimiento = date('now', '-17 years') WHERE id = ?",
+      c.rep.id,
+    );
+    // El requisito suelto sigue aprobado (lo puso una persona antes): es lo único que mira la vista.
+    expect(
+      await c.db
+        .prepare(
+          "SELECT estado FROM cumplimientos WHERE conductor_id = ? AND requisito = 'edad_minima_21'",
+        )
+        .bind(c.rep.id)
+        .first(),
+    ).toEqual({ estado: 'aprobado' });
+    await habilitarPendientesDelPlazo(c.db);
+    expect(await habilitarConPapelesCompletos(c.db, c.rep.id)).not.toContain('moto');
+    expect(await c.habilitacion()).toBeNull();
+    await c.vence('-1 minutes');
+    expect(await c.elegible()).toBe(false);
+  });
+});
+
+describe('C-PLAZO-HABILITA-SOLO: nadie tapa la fila', () => {
+  const HORA = 3_600_000;
+
+  it('los más urgentes van siempre y a todos los demás les llega su turno', () => {
+    const lista = Array.from({ length: 371 }, (_, i) => i);
+    const ahora = Date.UTC(2026, 11, 24, 1);
+    const vistos = new Set<number>();
+    for (let h = 0; h < 12; h++) {
+      const v = ventanaDeLaHora(lista, ahora + h * HORA);
+      expect(v.length).toBeLessThanOrEqual(MIRADOS_POR_VUELTA);
+      expect(v.slice(0, 30)).toEqual(lista.slice(0, 30));
+      expect(new Set(v).size).toBe(v.length);
+      v.forEach((x) => vistos.add(x));
+    }
+    expect(vistos.size).toBe(371);
+    // Con pocos, los mira a todos en cada vuelta.
+    expect(ventanaDeLaHora(lista.slice(0, 60), ahora)).toHaveLength(60);
+    expect(ventanaDeLaHora([], ahora)).toEqual([]);
+  });
+
+  it('con más de una vuelta de conductores que la regla entera frena delante, el que cumple todo llega', async () => {
+    const c = await todoAprobadoSinHabilitar();
+    // Solo Moto abierta: así el que no llega a la edad no pasa por ningún servicio.
+    await c.sql("UPDATE servicios_zona SET estado = 'suspendido' WHERE servicio_id <> 'moto'");
+    // Copias suyas, menores de edad y con el plazo más urgente: pasan la vista y no la regla entera.
+    const copiar = async (tabla: string, columna: string, cambios: (n: number) => object) => {
+      const { results } = await c.db
+        .prepare(`SELECT * FROM ${tabla} WHERE ${columna} = ?`)
+        .bind(columna === 'vehiculo_id' ? c.vehiculo : c.rep.id)
+        .all<Record<string, unknown>>();
+      const lote = [];
+      for (let n = 0; n <= MIRADOS_POR_VUELTA; n++)
+        for (const [k, original] of results.entries()) {
+          const fila: Record<string, unknown> = { ...original };
+          for (const [campo, valor] of Object.entries(fila)) {
+            if (valor === c.rep.id) fila[campo] = `menor-${n}`;
+            if (valor === c.vehiculo) fila[campo] = `moto-${n}`;
+          }
+          if ('id' in fila && fila.id === original.id) fila.id = `${tabla}-${n}-${k}`;
+          Object.assign(fila, cambios(n));
+          const campos = Object.keys(fila);
+          lote.push(
+            c.db
+              .prepare(
+                `INSERT INTO ${tabla} (${campos.join(', ')}) VALUES (${campos.map(() => '?').join(', ')})`,
+              )
+              .bind(...Object.values(fila)),
+          );
+        }
+      await c.db.batch(lote);
+    };
+    await copiar('usuarios', 'id', (n) => ({
+      correo: `menor${n}@ejemplo.test`,
+      telefono: null,
+      fecha_nacimiento: `${new Date().getUTCFullYear() - 16}-01-01`,
+    }));
+    await copiar('vehiculos', 'conductor_id', (n) => ({ placa: `ZZ${1000 + n}` }));
+    await copiar('vehiculo_documentos', 'vehiculo_id', () => ({}));
+    await copiar('repartidores', 'usuario_id', (n) => ({ codigo: `MENOR-${n}` }));
+    await copiar('kyc', 'usuario_id', () => ({}));
+    await copiar('cumplimientos', 'conductor_id', () => ({}));
+    await copiar('plazo_papeles', 'conductor_id', () => ({ vence_en: '2026-01-01 00:00:00' }));
+
+    const ahora = Date.now();
+    let vueltas = 0;
+    while (!(await c.habilitacion()) && vueltas < 3)
+      await habilitarPendientesDelPlazo(c.db, ahora + vueltas++ * HORA);
+    expect((await c.habilitacion())?.estado).toBe('aprobada');
+    // Ninguno de los que la regla frena quedó habilitado.
+    expect(
+      await c.db
+        .prepare("SELECT COUNT(*) AS n FROM habilitaciones WHERE conductor_id LIKE 'menor-%'")
+        .first(),
+    ).toEqual({ n: 0 });
   });
 });
