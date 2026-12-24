@@ -38,4 +38,13 @@ describe('C-DRIVER-R8: Driver se compila optimizado sin perder lo que se busca p
     expect(clases.length).toBeGreaterThanOrEqual(2);
     for (const c of clases) expect(reglas).toContain(`-keep class ${c} { *; }`);
   });
+
+  it('conserva el cargador que revive la app sin pantalla: Expo lo levanta por el nombre del manifiesto', () => {
+    // Visto en el emulador el 24 dic 2026: sin la regla, «Cannot initialize app loader» en el registro y
+    // nada a la vista; la ubicación no se entrega cuando el sistema cerró la app.
+    const reglas = String(android?.android?.extraProguardRules);
+    expect(reglas).toContain(
+      '-keep class expo.modules.adapters.react.apploader.RNHeadlessAppLoader { *; }',
+    );
+  });
 });
