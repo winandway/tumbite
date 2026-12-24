@@ -8,6 +8,7 @@ import {
 } from '@tumbite/compartido';
 import { pedir } from './api';
 import type { Bienvenida } from './BienvenidaAgente';
+import { TEXTOS_CARGAR_SALDO } from './CargarSaldoGerente';
 import { useHora } from './horario';
 import { ListaCasos, TarjetaCaso, useFiltroCiudad } from './armazon/Piezas';
 
@@ -189,6 +190,8 @@ export type FondoPorFirmar = {
   comprobante: string;
   motivo: string;
   ciudad?: string | null;
+  /** C-FONDO-PROPIO-GERENTE: lo pone el Gerente de su cuenta; no hay captura que revisar. */
+  propio?: boolean;
 };
 
 /** La bandeja del equipo: alertas y fondos por firmar. */
@@ -284,7 +287,9 @@ export function BandejaAgentes({
                 }
               >
                 <p>
-                  {t.comprobante} {f.comprobante}
+                  {f.propio
+                    ? enIdioma(TEXTOS_CARGAR_SALDO, idioma).fondoPropio
+                    : `${t.comprobante} ${f.comprobante}`}
                   {f.motivo ? ` · ${f.motivo}` : ''}
                 </p>
               </TarjetaCaso>

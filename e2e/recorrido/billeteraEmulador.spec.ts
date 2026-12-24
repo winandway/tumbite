@@ -6,6 +6,10 @@ import { expect, test, type Page } from './fixtures';
 // C-DRIVER-EMULADOR. Solo el recorrido local. Ningún retiro ni cargo sale del navegador.
 test.skip(Boolean(process.env.RECORRIDO_URL), 'solo local');
 test.use({ viewport: { width: 375, height: 812 } });
+// Antes el celular salía de los últimos cuatro dígitos del reloj: dos cuentas de esta misma corrida
+// podían repetirlo y el registro respondía 409 (un mismo teléfono no abre dos cuentas de conductor).
+// Va en serie y con otra central (554), para no chocar tampoco con los 555 de los demás recorridos.
+let serieTelefono = Math.floor(Math.random() * 5_000);
 async function abrir(
   page: Page,
   request: APIRequestContext,
@@ -31,7 +35,7 @@ async function abrir(
       correo: 'pantalla' + id + '@recorrido.test',
       clave,
       idioma,
-      telefono: '+1248555' + String(id).slice(-4),
+      telefono: '+1248554' + String(serieTelefono++ % 10_000).padStart(4, '0'),
     },
   });
   expect(registro.ok()).toBeTruthy();
