@@ -25,11 +25,14 @@ export function ZoomViaje({
   acercar,
   alejar,
   ajustar,
+  marca = 'viaje',
 }: {
   arriba: number;
   acercar: string;
   alejar: string;
   ajustar: (paso: number) => void;
+  /** Dónde va: en el viaje o en el inicio, esperando carreras. */
+  marca?: 'viaje' | 'inicio';
 }) {
   const colores = useColoresViaje();
   const fondo = colores?.boton ?? '#FFFFFF';
@@ -57,7 +60,7 @@ export function ZoomViaje({
           key={paso}
           accessibilityRole="button"
           accessibilityLabel={paso > 0 ? acercar : alejar}
-          testID={paso > 0 ? 'viaje-acercar' : 'viaje-alejar'}
+          testID={paso > 0 ? `${marca}-acercar` : `${marca}-alejar`}
           onPress={() => ajustar(paso)}
           style={({ pressed }) => ({
             width: 50,

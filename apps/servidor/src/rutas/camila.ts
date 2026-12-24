@@ -550,6 +550,25 @@ camila.get('/admin/camila/bandeja', async (c) => {
  */
 camila.get('/admin/camila/hilos', async (c) => {
   exigir(c, 'admin');
+  const conductor = c.req.query('conductor');
+  if (conductor !== undefined) {
+    if (
+      !z
+        .string()
+        .regex(/^[a-zA-Z0-9_-]{1,100}$/)
+        .safeParse(conductor).success
+    )
+      throw new ErrorDatos('Identificador inválido.', undefined, 400);
+    const a = alcance(c);
+    const fila = await base(c)
+      .prepare(
+        `SELECT p.id FROM camila_personas p WHERE p.usuario_id=? AND EXISTS(SELECT 1 FROM camila_mensajes m WHERE m.persona_id=p.id)${a.sql} ORDER BY p.actualizado_en DESC LIMIT 1`,
+      )
+      .bind(conductor, ...a.valores)
+      .first<{ id: string }>();
+    c.header('Cache-Control', 'private, no-store');
+    return c.json({ persona: fila?.id ?? null });
+  }
   const { results } = await base(c)
     .prepare(
       `SELECT * FROM (
@@ -596,6 +615,16 @@ camila.get('/admin/camila/hilos', async (c) => {
   });
 });
 
+async function esperandoDriver(db: D1Database, persona: string) {
+  const ultimo = await db
+    .prepare(
+      "SELECT herramienta FROM camila_mensajes WHERE persona_id=? AND coalesce(herramienta,'') NOT GLOB 'permiso_driver_v1:*' AND coalesce(herramienta,'')<>'acuse_driver' ORDER BY creado_en DESC,rowid DESC LIMIT 1",
+    )
+    .bind(persona)
+    .first<{ herramienta: string | null }>();
+  return ultimo?.herramienta === 'aviso_trabada';
+}
+
 camila.get('/admin/camila/hilos/:persona', async (c) => {
   exigir(c, 'admin');
   const db = base(c);
@@ -608,7 +637,7 @@ camila.get('/admin/camila/hilos/:persona', async (c) => {
            COALESCE(replace(u.nombre, 'Tumbite', 'Divoox'), (SELECT o.nombre FROM gerentes_operaciones o
              WHERE m.herramienta = 'gerencia:operaciones:' || o.id)) AS autor_nombre,
            (SELECT a.id FROM camila_adjuntos a WHERE a.mensaje_id = m.id LIMIT 1) AS adjunto FROM camila_mensajes m
-           LEFT JOIN usuarios u ON u.id = m.autor_id WHERE m.persona_id = ? ORDER BY m.creado_en, m.rowid LIMIT 300`,
+           LEFT JOIN usuarios u ON u.id = m.autor_id WHERE m.persona_id = ? ORDER BY m.creado_en DESC, m.rowid DESC LIMIT 300`,
       )
       .bind(p.id)
       .all(),
@@ -645,7 +674,8 @@ camila.get('/admin/camila/hilos/:persona', async (c) => {
           correoConfirmado: Boolean(Number(cuenta.correo_ok)),
         }
       : null,
-    mensajes: mensajes.results,
+    mensajes: mensajes.results.reverse(),
+    esperandoDriver: await esperandoDriver(db, p.id),
     casos: casos.results,
     correo: correo ? { asunto: correo.asunto, de: correo.para } : null,
   });
@@ -664,6 +694,8 @@ camila.post('/admin/camila/hilos/:persona/responder', async (c) => {
   const p = await personaEnAlcance(c, c.req.param('persona'));
   // C-RESPUESTA-FUERA-DE-VENTANA: sale por su canal y, si no se puede (WhatsApp de hace más de
   // 24 horas), por la plantilla de respuesta, el aviso al celular y el correo de su cuenta.
+  if (await esperandoDriver(base(c), p.id))
+    throw new ErrorDatos('Espera la respuesta del conductor al aviso de Camila.', undefined, 409);
   const r = await responderComoEquipo(c.env, base(c), p, d.texto, yo.id);
   return c.json({ ok: true, enviado: r.enviado, por: r.por, motivo: r.motivo });
 });

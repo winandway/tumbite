@@ -1,3 +1,4 @@
+import { ChatOficial } from './ChatOficial';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   type Idioma,
@@ -63,7 +64,7 @@ export const T_REGISTRAR = {
     listo: 'Cuenta creada y aprobada',
     cargarSaldo: 'Cargar saldo',
     whatsappSalio: 'Le llegó el WhatsApp para entrar con su celular.',
-    whatsappNo: 'Mándale el aviso desde tu WhatsApp con el botón de abajo.',
+    whatsappNo: 'No se confirmó el envío. Revisa la conversación en Camila.',
     mandar: 'Mandarle el aviso por WhatsApp',
     copiar: 'Copiar el mensaje',
     copiado: 'Mensaje copiado',
@@ -115,7 +116,7 @@ export const T_REGISTRAR = {
     listo: 'Account created and approved',
     cargarSaldo: 'Top up balance',
     whatsappSalio: 'They got the WhatsApp to sign in with their phone.',
-    whatsappNo: 'Send them the message from your WhatsApp with the button below.',
+    whatsappNo: 'Delivery is unconfirmed. Check the Camila conversation.',
     mandar: 'Send the message on WhatsApp',
     copiar: 'Copy the message',
     copiado: 'Message copied',
@@ -277,7 +278,6 @@ export function RegistrarConductor({ base, idioma }: { base: string; idioma: Idi
   );
 
   if (hecho) {
-    const wa = `https://wa.me/${hecho.aviso.telefono.replace(/\D/g, '')}?text=${encodeURIComponent(hecho.aviso.texto)}`;
     return (
       <section className="registrar-conductor" data-testid="registro-hecho">
         <h2>{t.listo}</h2>
@@ -292,9 +292,7 @@ export function RegistrarConductor({ base, idioma }: { base: string; idioma: Idi
         </p>
         <pre className="registrar-mensaje">{hecho.aviso.texto}</pre>
         <div className="fila-botones">
-          <a className="boton" href={wa} target="_blank" rel="noopener noreferrer">
-            {t.mandar}
-          </a>
+          <ChatOficial id={hecho.id} nombre={hecho.nombre ?? ''} idioma={idioma} />
           <button
             type="button"
             className="boton secundario"

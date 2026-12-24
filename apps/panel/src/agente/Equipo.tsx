@@ -1,21 +1,10 @@
 import { useCallback, useEffect, useState } from 'react';
-import {
-  Bike,
-  Car,
-  MessageCircle,
-  Phone,
-  Radio,
-  Share2,
-  ShieldCheck,
-  UserPlus,
-  Users,
-} from 'lucide-react';
+import { Bike, Car, Phone, Radio, Share2, ShieldCheck, UserPlus, Users } from 'lucide-react';
 import {
   type MotivoTrabada,
   DIAS_SIN_CONECTARSE,
   type Idioma,
   enIdioma,
-  mensajeConductorTrabado,
 } from '@tumbite/compartido';
 import { CerrarViajeSinEmpezar } from '../panel/CerrarViajeSinEmpezar';
 
@@ -572,15 +561,6 @@ export function MiEquipo({
                     ) : null}
                     {numero ? (
                       <>
-                        <a
-                          className="boton secundario"
-                          href={`https://wa.me/${numero}`}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                        >
-                          <MessageCircle size={16} aria-hidden="true" />
-                          {t.whatsapp}
-                        </a>
                         <a className="boton secundario" href={`tel:+${numero}`}>
                           <Phone size={16} aria-hidden="true" />
                           {t.llamar}
@@ -671,8 +651,6 @@ const mensajes = {
 };
 export function TrabadasGerente({
   idioma,
-  personas,
-  pais,
 }: {
   idioma: Idioma;
   personas: PersonaEquipo[];
@@ -737,7 +715,7 @@ export function TrabadasGerente({
     }
   }
   if (!lista.length && !aviso && !fallo) return null;
-  const telefonos = new Map(personas.map((p) => [p.id, (p.telefono ?? '').replace(/\D/g, '')]));
+
   const visibles = lista.filter((c) => c.estado === grupo);
   const titulo = t.titulo(lista.filter((c) => c.estado === 'pendiente').length);
   return (
@@ -783,8 +761,6 @@ export function TrabadasGerente({
       {!fallo && !visibles.length && <small>{t.vacio}</small>}
       <ul className="gerente-personas">
         {visibles.map((c) => {
-          const numero = telefonos.get(c.conductorId);
-          const motivo = c.motivos[0]?.motivo;
           return (
             <li key={c.conductorId} className="gerente-persona" data-testid="gerente-trabada">
               <div className="gerente-persona-datos">
@@ -807,17 +783,11 @@ export function TrabadasGerente({
               )}
               {grupo === 'pendiente' && !fallo && (
                 <div className="gerente-persona-botones">
-                  {numero && motivo && (
-                    <a
-                      className="boton secundario"
-                      href={`https://wa.me/${numero}?text=${encodeURIComponent(mensajeConductorTrabado(motivo, c.nombre, pais === 'US' ? 'en' : 'es'))}`}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                    >
-                      <MessageCircle size={16} aria-hidden="true" />
-                      WhatsApp
-                    </a>
-                  )}
+                  <small>
+                    {idioma === 'en'
+                      ? 'Official support through Camila'
+                      : 'Seguimiento oficial por Camila'}
+                  </small>
                   <button
                     type="button"
                     className="boton"

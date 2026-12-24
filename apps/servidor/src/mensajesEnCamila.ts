@@ -3,6 +3,11 @@
  * (candado C-INGLES-PRINCIPAL).
  */
 export const MENSAJES_EN_CAMILA: [string, string][] = [
+  ['Identificador inválido.', 'Invalid ID.'],
+  [
+    'Espera la respuesta del conductor al aviso de Camila.',
+    'Wait for the driver to reply to Camila’s alert.',
+  ],
   [
     'Actualiza el panel. Completa un análisis y activa el piloto antes de ampliar.',
     'Refresh the dashboard. Complete an analysis and start the pilot before expanding access.',

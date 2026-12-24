@@ -54,14 +54,14 @@ describe('C-CUENTAS-TRABADAS: la pantalla del superadmin', () => {
     ]);
     render(<CuentasTrabadas base="/panel/super" idioma="es" />);
     expect(await screen.findByTestId('trabada-motivos-1')).toHaveTextContent(
-      /Le llegan ofertas y no las ve: varias vencieron seguidas sin respuesta/,
+      /Varias ofertas vencieron seguidas sin respuesta/,
     );
     expect(screen.getByTestId('trabada-motivos-3')).toHaveTextContent(
       /Su celular no está registrado para recibir avisos.*toque «Permitir»/,
     );
     expect(screen.getAllByRole('button', { name: 'Desconectarlo' })).toHaveLength(1);
     expect(screen.getAllByRole('button', { name: 'Cerrar el viaje trabado' })).toHaveLength(1);
-    expect(screen.getAllByRole('button', { name: /Escribir por WhatsApp/ })).toHaveLength(3);
+    expect(screen.getAllByRole('button', { name: /Abrir Camila/ })).toHaveLength(3);
     expect(screen.getByRole('link', { name: 'Conductor 1' })).toHaveAttribute(
       'href',
       '/panel/super/drivers/1',
@@ -118,13 +118,21 @@ describe('C-CUENTAS-TRABADAS: la pantalla del superadmin', () => {
     expect(screen.getByTestId('trabada-caso-2')).toHaveTextContent(
       /Avisado.*Primer aviso enviado por WhatsApp/,
     );
-    expect(screen.getByTestId('trabada-caso-3')).toHaveTextContent(/En espera.*En fila/);
+    expect(screen.getByText('Inactividad en observación, sin avisos')).toBeInTheDocument();
     expect(screen.getByTestId('trabadas-destrabadas')).toHaveTextContent(
       /Conductor 9.*con un aviso.*Destrabado/,
     );
-    // El botón manual de WhatsApp sigue en todos, como respaldo.
-    expect(screen.getAllByRole('button', { name: /Escribir por WhatsApp/ })).toHaveLength(3);
+    expect(document.querySelector('a[href*="wa.me"]')).toBeNull();
+    expect(screen.getAllByRole('button', { name: /Abrir Camila/ })).toHaveLength(3);
 
+    fireEvent.click(screen.getByRole('button', { name: 'Abrir Camila para Conductor 1' }));
+    expect(
+      await screen.findByText('Sin conversación disponible. No se envió nada.'),
+    ).toBeInTheDocument();
+    expect(llamadas.at(-1)).toEqual({
+      metodo: 'GET',
+      url: '/datos/admin/camila/hilos?conductor=1',
+    });
     // Los ajustes del automático: el umbral se guarda y la comprobación dice a cuántos les llega solo.
     fireEvent.click(screen.getByText('Ajustes del automático'));
     fireEvent.change(screen.getByLabelText('Ofertas seguidas sin respuesta que desconectan'), {
@@ -138,7 +146,7 @@ describe('C-CUENTAS-TRABADAS: la pantalla del superadmin', () => {
     });
     fireEvent.click(screen.getByRole('button', { name: 'Comprobar ahora' }));
     expect(await screen.findByTestId('trabadas-comprobacion')).toHaveTextContent(
-      'a 40 les llega el aviso solo por WhatsApp, a 12 por la app, y 10 van directo a una persona',
+      '40 con permiso de WhatsApp, 12 con app y 10 sin canal',
     );
   });
 

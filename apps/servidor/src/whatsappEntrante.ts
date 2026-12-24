@@ -1,3 +1,4 @@
+import { marcaPermiso, permisoDriver } from './camila/pilotoDriver';
 import { nuevoId } from './cripto';
 /* eslint-disable security/detect-object-injection -- claves de idioma (es/en) y tipos de Meta contra listas propias */
 import type { Env } from './env';
@@ -301,6 +302,57 @@ async function uno(env: Env, db: D1Database, m: MensajeMeta): Promise<ResultadoE
       ]);
       await enviarPorCanal(env, db, persona, 'whatsapp', confirma);
       return { wamid, resultado: 'baja', persona: persona.id };
+    }
+    if (m.type === 'text' && persona.usuario_id && permisoDriver(texto)) {
+      const verificado = await db
+        .prepare(
+          "SELECT 1 FROM usuarios WHERE id=? AND rol='repartidor' AND activo=1 AND telefono_verificado_en IS NOT NULL AND ltrim(telefono_canonico,'+')=?",
+        )
+        .bind(persona.usuario_id, para.replace(/\D/g, ''))
+        .first();
+      if (
+        !verificado ||
+        (persona.telefono && persona.telefono.replace(/\D/g, '') !== para.replace(/\D/g, ''))
+      )
+        return { wamid, resultado: 'invalido' };
+      const baja = await db
+        .prepare('SELECT 1 FROM rezagados_bajas WHERE usuario_id=?')
+        .bind(persona.usuario_id)
+        .first();
+      const respuesta = baja
+        ? idioma === 'en'
+          ? 'Your opt-out remains active.'
+          : 'Tu baja sigue vigente.'
+        : idioma === 'en'
+          ? 'Technical alerts requested for 30 days. Reply STOP to opt out.'
+          : 'Recibimos tu solicitud de avisos técnicos por 30 días. Responde BAJA para cancelarlos.';
+      await db.batch([
+        sentenciaMensaje(db, {
+          personaId: persona.id,
+          canal: 'whatsapp',
+          autor: 'persona',
+          texto,
+          herramienta: baja ? 'baja_vigente' : await marcaPermiso(persona.usuario_id, para),
+        }),
+        sentenciaMensaje(db, {
+          personaId: persona.id,
+          canal: 'whatsapp',
+          autor: 'camila',
+          texto: respuesta,
+          herramienta: 'acuse_driver',
+        }),
+      ]);
+      if (!baja)
+        await db
+          .prepare(
+            "UPDATE trabadas_seguimiento SET estado='en_espera',porque=NULL WHERE conductor_id=? AND cerrado_en IS NULL AND avisos=0 AND porque='sin_canal'",
+          )
+          .bind(persona.usuario_id)
+          .run();
+      const resultado = await enviarPorCanal(env, db, persona, 'whatsapp', respuesta);
+      if (!resultado.enviado)
+        console.error('Camila: acuse de permiso no enviado', resultado.motivo);
+      return { wamid, resultado: 'atendido', persona: persona.id };
     }
     // C-CANDIDATO-ESCRIBIRLE: si la Gerencia le escribió a este número desde la ficha de un candidato a
     // Gerente de Zona, su respuesta va al hilo de esa ficha (y a la campana), no a Camila.

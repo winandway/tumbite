@@ -292,10 +292,10 @@ describe('C-CUENTAS-TRABADAS: el número del menú, la lista del equipo y la del
       m.DB,
       await detectarTrabadas(m.DB, [sinAvisos.id, ciego.id]),
     );
-    // Al que sí tiene la app se le avisa solo: mientras tanto no cuenta en el menú.
+    // Las ofertas vencidas solas quedan en observación, sin aviso.
     await seguir();
     expect((await menu()).find((x) => x.clave === 'stuck-accounts')).toMatchObject({ cantidad: 1 });
-    // Dos avisos, un día entre cada uno, y sigue igual: ahora sí lo mira una persona.
+    // Si la señal persiste 48 horas se revisa sin contactar por suposición.
     await seguir(25);
     await seguir(50);
     expect((await menu()).find((x) => x.clave === 'stuck-accounts')).toMatchObject({

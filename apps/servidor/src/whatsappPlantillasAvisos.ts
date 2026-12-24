@@ -718,12 +718,12 @@ const PARES: readonly Par[] = [
     'conductor',
     {
       cuerpo:
-        'Hola {{1}}, te escribe el equipo de Divoox. Tu versión de Divoox Driver es antigua y por eso no te suenan las solicitudes de viaje. Actualízala en la tienda de tu celular, ábrela y toca «Conectarse». Si necesitas ayuda, responde a este mensaje.',
+        'Hola {{1}}, te escribe el equipo de Divoox. Tu versión de Divoox Driver es antigua. Esto puede afectar los avisos de viaje. Actualízala en la tienda de tu celular, ábrela y toca «Conectarse». Si necesitas ayuda, responde a este mensaje. Responde BAJA para cancelar estos avisos.',
       ejemplos: ['María'],
     },
     {
       cuerpo:
-        'Hi {{1}}, this is the Divoox team. Your version of Divoox Driver is out of date, so trip requests don’t ring on your phone. Update it in your phone’s store, open it and tap “Go online”. If you need help, reply to this message.',
+        'Hi {{1}}, this is the Divoox team. Your version of Divoox Driver is out of date. This may affect trip alerts. Update it in your phone’s store, open it and tap “Go online”. If you need help, reply to this message. Reply STOP to cancel these alerts.',
       ejemplos: ['Maria'],
     },
   ),
@@ -732,12 +732,12 @@ const PARES: readonly Par[] = [
     'conductor',
     {
       cuerpo:
-        'Hola {{1}}, te escribe el equipo de Divoox. Tu cuenta de conductor está lista, pero tu celular no tiene permitidas las notificaciones de Divoox Driver y no te suenan las solicitudes de viaje. Abre la app y toca «Permitir»; si no te lo pide, actívalas en los ajustes del celular. Si necesitas ayuda, responde a este mensaje.',
+        'Hola {{1}}, te escribe el equipo de Divoox. No vemos un celular registrado para recibir avisos de Divoox Driver. Abre la app y toca «Permitir»; si no te lo pide, activa las notificaciones en los ajustes del celular. Si necesitas ayuda, responde a este mensaje. Responde BAJA para cancelar estos avisos.',
       ejemplos: ['María'],
     },
     {
       cuerpo:
-        'Hi {{1}}, this is the Divoox team. Your driver account is ready, but Divoox Driver notifications are not allowed on your phone, so trip requests don’t ring. Open the app and tap “Allow”; if it doesn’t ask, turn them on in your phone settings. If you need help, reply to this message.',
+        'Hi {{1}}, this is the Divoox team. We could not find a phone registered for Divoox Driver alerts. Open the app and tap “Allow”; if it doesn’t ask, turn them on in your phone settings. If you need help, reply to this message. Reply STOP to cancel these alerts.',
       ejemplos: ['Maria'],
     },
   ),

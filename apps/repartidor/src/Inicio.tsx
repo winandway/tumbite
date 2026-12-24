@@ -1,4 +1,6 @@
 import { MarcoViaje } from './viajes/MarcoViaje';
+import { ZoomViaje, useZoomViaje } from './viajes/ZoomViaje';
+import { textosMapaViaje } from './viajes/textosMapa';
 import { avisoSigueValiendo } from './avisoLlegada';
 import { type Consulta, recuperarLectura, unaLectura } from './billetera/recuperarLectura';
 import { useSinRed } from './estadoRed';
@@ -1032,6 +1034,7 @@ export function Inicio() {
   const [espera, setEspera] = useState({ era: false, abierta: false });
   const [sigueInicio, setSigueInicio] = useState(true);
   const [toqueMapaInicio, setToqueMapaInicio] = useState(0);
+  const { ajusteZoom: ajusteZoomInicio, ajustar: ajustarZoomInicio } = useZoomViaje();
   const margenAbajoInicio = useSafeAreaInsets().bottom;
   // C-MAPA-VUELVE-A-SEGUIR: en la espera el mapa también vuelve solo a seguirlo (a los segundos de
   // soltarlo y al regresar a la app).
@@ -5865,6 +5868,7 @@ export function Inicio() {
           alto={Math.max(alturaMapa, altoInicio)}
           etiquetas={etiquetasMapa}
           centroInicial={centroApertura}
+          ajusteZoom={ajusteZoomInicio}
           manejando={
             hojaRecogida
               ? {
@@ -5935,6 +5939,19 @@ export function Inicio() {
           <AnchoDriver estilo={{ paddingHorizontal: 12 }}>{barraActivacion}</AnchoDriver>
         ) : null}
       </View>
+      {/* C-MAPA-COMO-GOOGLE: los mismos − y + del viaje. La hoja, que va después, queda encima. */}
+      {hojaRecogida && Platform.OS !== 'web' ? (
+        <ZoomViaje
+          marca="inicio"
+          arriba={altoArriba}
+          acercar={textosMapaViaje(idioma).acercar}
+          alejar={textosMapaViaje(idioma).alejar}
+          ajustar={(paso) => {
+            setSigueInicio(true);
+            ajustarZoomInicio(paso);
+          }}
+        />
+      ) : null}
       <View
         style={{ position: 'absolute', left: 0, right: 0, bottom: 0, top: altoArriba + 10 }}
         pointerEvents="box-none"
