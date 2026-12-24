@@ -55,6 +55,8 @@ const MAPA: [archivo: string, guia: string][] = [
   ['SuperGerentesZona.tsx', 'driver-lines'],
   ['SuperBanners.tsx', 'app-banners'],
   ['SuperCamila.tsx', 'camila-support-inbox'],
+  // C-CAMILA-PROBLEMAS
+  ['SuperCamilaProblemas.tsx', 'camila-repeated-problems'],
   ['SuperRezagados.tsx', 'signup-reminders'],
   ['EnviarMensaje.tsx', 'signup-reminders'],
   ['CambiarCiudadConductor.tsx', 'change-driver-city'],

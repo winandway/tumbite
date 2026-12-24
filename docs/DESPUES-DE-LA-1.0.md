@@ -36,7 +36,7 @@ de cada módulo puede sacar de aquí lo que resulte ser una emergencia.
 11. [ ] 16 dic · `publicacion` · Simulador con las pantallas de las apps. Detalle: `FILA.md`, «SIM-5» y «SIM-6».
 12. [ ] 17 dic · `despacho` · Viaje directo por código: interruptor por ciudad y por horario, y avisar al
         conductor que tenía el turno de la fila. Detalle: `docs/investigaciones-rea/2026-12-17-viaje-directo-por-codigo.md`, sección 5.1.
-13. [ ] 24 dic · `camila` · Camila descubre los problemas repetidos y aprende las soluciones que el equipo ya
+13. [x] 24 dic · `camila` · (Richard autorizó construirlo el mismo 24 dic; ver el papel) Camila descubre los problemas repetidos y aprende las soluciones que el equipo ya
         dio por WhatsApp, correo y tickets. Pedido de Richard del 24 dic. El dueño contestó que puede esperar.
         Detalle: `docs/investigaciones-rea/2026-12-24-camila-problemas-repetidos.md`, última sección, y
         `docs/autorizaciones/2026-12-24-camila-problemas.md`.

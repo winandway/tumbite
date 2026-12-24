@@ -96,3 +96,13 @@ Cada análisis completo reconstruye la evidencia, excluye cuentas de prueba de l
 En tickets de soporte la memoria puede sustituir una respuesta genérica sobre registro o uso. Las decisiones de atención humana conservan prioridad. En chat se puede cambiar de guía sin repetir la anterior. Después de una guía, «Sigue igual» en el mismo canal dentro de 48 horas abre un caso de ayuda. El análisis posterior atribuye el fallo por la marca de la respuesta y suspende la guía. El modo Pausa detiene la recuperación de guías.
 
 Para verificar, separar usos registrados en el historial de respuestas confirmadas y de pruebas aisladas. No crear tráfico para aumentar el contador. Una reproducción histórica debe correr sin transporte real, con cuentas locales y sin escribir en producción.
+
+## Problemas repetidos y soluciones del equipo · 24 dic 2026
+
+Candado [C-CAMILA-PROBLEMAS](candados/C-CAMILA-PROBLEMAS.md). Es una pieza aparte del motor de guías: no comparte estado ni marca con él.
+
+La tarea del reloj `camila_problemas` revisa casos de Camila y tickets de soporte cerrados hace más de 72 horas, seis por pasada. El modelo solo clasifica: dice a qué problema pertenece la conversación y, si alguien del equipo dio pasos generales, los escribe sin datos de nadie. Si quedó resuelto lo decide el código: contestó una persona del equipo y después la persona confirmó. El silencio cuenta aparte.
+
+En Camila · Soporte → Problemas repetidos aparece cada problema que tuvieron tres cuentas distintas del mismo país y del mismo tipo de usuario. La solución confirmada queda por aprobar. Aprobada, Camila la contesta sola a personas de ese país y de ese tipo cuando el mensaje trae sus frases, y pregunta si sirvió. Dos negativas la apagan. Cinco cuentas sin ninguna solución, o con la solución apagada, marcan un fallo del producto.
+
+Nunca se aprende dinero, identidad, seguridad ni legales. El análisis usa como mucho la mitad del tope diario de IA. El interruptor «Aprendizaje de soluciones» apaga el análisis y el uso en vivo. Para validar: `problemas.test.ts`, `SuperCamilaProblemas.test.tsx` y el recorrido `camila-problemas.spec.ts`.

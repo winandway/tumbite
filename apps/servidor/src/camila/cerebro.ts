@@ -7,6 +7,13 @@ import {
   confirmarDesdeChat,
   habilitada,
 } from './inteligencia';
+import {
+  anotarFalloDeSolucion,
+  MARCA_SOLUCION,
+  papelDeRol,
+  sentenciaUso,
+  solucionAprendida,
+} from './problemas';
 import { FIN_BONO_BIENVENIDA_SQL, formatearMonto } from '@tumbite/compartido';
 import { corteBono } from '../finBono';
 import { promoParaCamila } from '../promoCarreras';
@@ -1427,7 +1434,8 @@ export async function recibirMensaje(
   } else if (
     !adjunto &&
     !retomar &&
-    previa?.herramienta?.startsWith('aprendida:') &&
+    (previa?.herramienta?.startsWith('aprendida:') ||
+      previa?.herramienta?.startsWith(MARCA_SOLUCION)) &&
     falloBreve(escrito) &&
     (await db
       .prepare(
@@ -1436,6 +1444,8 @@ export async function recibirMensaje(
       .bind(persona.id, canal)
       .first('herramienta')) === previa.herramienta
   ) {
+    // C-CAMILA-PROBLEMAS: si lo que no sirvió fue una solución aprendida, se le cuenta el fallo.
+    await anotarFalloDeSolucion(db, previa.herramienta);
     await abrirCaso(
       c,
       idioma === 'en'
@@ -1477,8 +1487,28 @@ export async function recibirMensaje(
       !sinCuenta && !retomar && !turno && !molesta && previa?.herramienta !== 'no_supo'
         ? await resolver(db, consulta, idioma, rolAqui, persona.usuario_id ?? persona.id)
         : null;
-    const aprendida =
+    const guia =
       candidata && previa?.herramienta !== 'aprendida:' + candidata.ruta ? candidata : null;
+    // C-CAMILA-PROBLEMAS: sin guía que encaje, la solución que el equipo aprobó para ESE problema,
+    // solo a personas de ese país y de ese tipo de usuario (y nunca dos veces seguidas la misma).
+    const solucion =
+      !guia &&
+      !chino &&
+      !sinCuenta &&
+      !retomar &&
+      !turno &&
+      !molesta &&
+      previa?.herramienta !== 'no_supo'
+        ? await solucionAprendida(db, consulta, idioma, {
+            pais: persona.pais,
+            papel: papelDeRol(rolAqui, Boolean(empresaFlex)),
+          })
+        : null;
+    const aprendida = guia
+      ? { texto: guia.texto, marca: 'aprendida:' + guia.ruta }
+      : solucion && previa?.herramienta !== solucion.marca
+        ? solucion
+        : null;
     let delModelo: string | null = null;
     // Lo de su cuenta y los precios de su ciudad, sin permiso de datos, siempre desde el código. Con un
     // correo sin confirmar no hay cuenta que mirar: contesta el modelo, como a un visitante.
@@ -1507,7 +1537,8 @@ export async function recibirMensaje(
       if (aprendida) {
         modo = 'reglas';
         respuesta = aprendida.texto;
-        marca = 'aprendida:' + aprendida.ruta;
+        marca = aprendida.marca;
+        if (solucion && aprendida === solucion) await sentenciaUso(db, solucion.id).run();
       } else if (delModelo) {
         modo = 'ia';
         limpia = soloEsto || sinDatos;

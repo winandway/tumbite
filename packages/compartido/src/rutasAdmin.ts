@@ -335,6 +335,12 @@ export const PERMISOS_RUTAS_ADMIN: Readonly<Record<string, PermisoRuta>> = {
   'POST /admin/camila/aprendizaje/armar': 'tickets.plantillas',
   'POST /admin/camila/aprendizaje/:id/aprobar': 'tickets.plantillas',
   'POST /admin/camila/aprendizaje/:id/rechazar': 'tickets.plantillas',
+  // C-CAMILA-PROBLEMAS: problemas repetidos y sus soluciones aprobadas.
+  'GET /admin/camila/problemas': 'tickets.ver',
+  'POST /admin/camila/problemas/analizar': 'tickets.configurar',
+  'PUT /admin/camila/problemas/interruptor': 'tickets.configurar',
+  'POST /admin/camila/problemas/:id/aprobar': 'tickets.plantillas',
+  'POST /admin/camila/problemas/:id/apagar': 'tickets.plantillas',
   'GET /admin/camila/ajustes': 'tickets.ver',
   'PUT /admin/camila/ajustes': 'tickets.configurar',
   'PUT /admin/camila/aprendizaje/modo': 'tickets.configurar',
