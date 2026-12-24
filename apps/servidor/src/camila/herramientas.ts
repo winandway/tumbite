@@ -580,6 +580,14 @@ export const DATO_DE_SU_CUENTA: Herramienta = {
 export const temaValido = (x: unknown): TemaDeSuCuenta =>
   TEMAS_DE_SU_CUENTA.find((t) => t === x) ?? 'otro';
 
+/**
+ * ¿El modelo escribió la señal en vez de llamarla? Su nombre, o un renglón que solo dice «cuenta: <tema>».
+ * Una frase normal («para crear tu cuenta: abre la app…») no lo es.
+ */
+const SENAL_ESCRITA =
+  /dato_de_su_cuenta|^[\s[(*"«]*cuenta:\s?(saldo|estado|equipo|caso|otro)[^\p{L}\n]*$/imu;
+export const esSenalEscrita = (texto: string) => SENAL_ESCRITA.test(texto);
+
 /** Las frases conocidas por un dato de su cuenta (texto ya normalizado): ni siquiera llegan al modelo. */
 const FRASES_DE_SU_CUENTA: [RegExp, TemaDeSuCuenta][] = [
   [
@@ -587,7 +595,7 @@ const FRASES_DE_SU_CUENTA: [RegExp, TemaDeSuCuenta][] = [
     'saldo',
   ],
   [
-    /\b(estoy|fui|soy|sigo) (ya )?(aprobad|activad|verificad|habilitad)[oa]\b|\b(me han|me aprobaron|me activaron|me verificaron|me habilitaron)\b|\bam i (already )?(approved|active|verified)\b|\b(approved?|activated?|verif(y|ied)) (me|my)\b|\b(va|esta) mi (solicitud|registro|verificacion)\b/,
+    /\b(estoy|fui|soy|sigo) (ya )?(aprobad|activad|verificad|habilitad)[oa]\b|\bme han (ya )?(aprobad|activad|verificad|habilitad|aceptad|rechazad|suspendid|bloquead)o\b|\b(me aprobaron|me activaron|me verificaron|me habilitaron)\b|\bam i (already )?(approved|active|verified)\b|\b(approved?|activated?|verif(y|ied)) (me|my)\b|\b(va|esta) mi (solicitud|registro|verificacion)\b/,
     'estado',
   ],
   [
@@ -595,7 +603,7 @@ const FRASES_DE_SU_CUENTA: [RegExp, TemaDeSuCuenta][] = [
     'equipo',
   ],
   [
-    /\b(cuando|ya) me (pagan|pagaron|depositan|depositaron)\b|\bwhen (do|will) i get paid\b|\bcuanto (les )?debo( a divoox| hoy)?\W*$|\bhow much do i owe\b|\b(donde|por donde) (esta|va|viene) mi\b|\bwhere( is|s) my\b|\bque paso con mi\b|\bwhat happened (to|with) my\b|\bcomo va lo mio\b/,
+    /\bme han (ya )?(pagado|depositado|acreditado)\b|\b(cuando|ya) me (pagan|pagaron|depositan|depositaron)\b|\bwhen (do|will) i get paid\b|\bcuanto (les )?debo( a divoox| hoy)?\W*$|\bhow much do i owe\b|\b(donde|por donde) (esta|va|viene) mi\b|\bwhere( is|s) my\b|\bque paso con mi\b|\bwhat happened (to|with) my\b|\bcomo va lo mio\b/,
     'otro',
   ],
 ];

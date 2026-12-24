@@ -19,7 +19,10 @@
 
 ## Camila contesta a todos por WhatsApp y correo (23 dic 2026, orden de Richard, C-CAMILA-IA-SIN-PREGUNTAR) — todos los países · rama `fase-camila-sin-permiso-23dic`
 
-- [ ] [para: revisor-calidad] Nueva revisión de a1866705d6, e9a85bdf51, 4be160b728, 56bb51d638 y 2bb569a550: resuelven los cuatro motivos de la devolución de e0f96879d1, el punto del auditor de tiendas (datos de la cuenta solo con el permiso de la app) y las dos comprobaciones de Astra. Faltan la respuesta del dueño en los dos papeles, el dictamen del auditor de tiendas sobre las frases nuevas de la política y las firmas.
+- [ ] [para: revisor-calidad] Revisar solo la diferencia de 600aa6eeff (siete detalles sobre 09a9b6dadf, que ya tiene APTO del auditor de tiendas y visto bueno). Faltan la respuesta del dueño en los dos papeles y las firmas.
+- [ ] [para: desarrollador] Línea del chat de la web (todos los países): que nombre los datos de la cuenta que recibe el proveedor. Sube `VERSION_LINEA_IA`. No va en esta rama.
+- [ ] [para: desarrollador] Aviso de IA de Driver (todos los países): que nombre los datos de la cuenta, con versión nueva del aviso y la próxima compilación de Driver. No va en esta rama.
+- [ ] [para: desarrollador] Declaraciones de «Seguridad de los datos» de Google Play para Driver y Divoox (todos los países): preparar lo que cambia por los datos de la cuenta que recibe el proveedor. No va en esta rama.
 - [ ] [para: tiendas-lanzamientos] Próxima versión de Divoox Driver (todos los países, módulo de Driver): el permiso de ayuda habla de fotos y mensajes, pero con ese permiso el chat manda también nombre, país, estado de la cuenta y saldo. Corregir ese texto (con versión nueva del permiso, C-PERMISO-DEL-TEXTO-DE-HOY) y revisar «Seguridad de los datos» de Google Play. Lo pidió el auditor de tiendas el 23 dic 2026; no va en esta rama.
 - [ ] [para: desarrollador] [sesión: Viaje sin código] Paso B (todos los países, iPhone y iPad): la página de divoox.com abierta dentro de la app de iPhone tiene que mostrar la pregunta explícita del permiso y no la línea de «al enviar». Hasta entonces ahí contesta una persona. Lo pidió el auditor de tiendas el 23 dic 2026; no va en esta rama.
 
