@@ -14,7 +14,7 @@
 - **Tablas nuevas** (con `CREATE … IF NOT EXISTS`, sin columnas nuevas en tablas viejas): `kyc_auto_decisiones`, `avisos_vencimiento`.
 - **Cómo comprobar.** `npx vitest run apps/servidor/src/kycAuto.test.ts apps/servidor/src/kycAvisos.test.ts apps/servidor/src/robotIdentidad.test.ts apps/panel/src/panel/RobotIdentidad.test.tsx`. Vistas en ROJO el 11 dic quitando cada control a propósito: cédula repetida, sin lectura de la IA, cara parecida, país apagado, tope diario, más de dos recordatorios y tope diario de recordatorios.
 - **Límite conocido.** En producción `verificaciones_auto` está vacía: hoy no hay huellas de cara, así que el control real de duplicados es el número de cédula. El control de cara parecida actúa donde esa lectura exista.
-- **Qué NO tocar.** No aprobar nada sin lectura de la IA ni con confianza menor de 80. No llamar a la IA desde el robot. No hacer que el sistema rechace (ni marcando `kyc` como rechazado para «pedir»). No mandar los recordatorios por fuera de `enviarMensajeRegistro` (se saltarían los topes). No bajar la regla a «solo color verde»: el número leído y la fecha real son parte de «claro».
+- **Qué NO tocar.** No aprobar nada sin lectura de la IA ni con confianza menor de 80. No llamar a la IA desde el robot (excepciones con su propio candado: C-LECTURA-PAPELES y C-SEGUNDA-MIRADA). No hacer que el sistema rechace (ni marcando `kyc` como rechazado para «pedir»). No mandar los recordatorios por fuera de `enviarMensajeRegistro` (se saltarían los topes). No bajar la regla a «solo color verde»: el número leído y la fecha real son parte de «claro».
 
 ### C-KYC-PLAZO · 22 dic 2026
 

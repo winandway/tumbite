@@ -109,6 +109,32 @@ function datos(idioma, ruta, metodo) {
         pedirFotos: true,
         avisosVencimiento: true,
         recordatorios: true,
+        segundaMirada: 'observar',
+      },
+      segundaMirada: {
+        modo: 'observar',
+        dias: 30,
+        miradas: 41,
+        habriaAprobado: {
+          total: 34,
+          equipoAprobo: 31,
+          equipoRechazo: 1,
+          otraFoto: 0,
+          aproboSola: 0,
+          sinDecidir: 2,
+        },
+        noHabriaAprobado: {
+          total: 7,
+          equipoAprobo: 5,
+          equipoRechazo: 1,
+          otraFoto: 1,
+          aproboSola: 0,
+          sinDecidir: 0,
+        },
+        sinRespuesta: 0,
+        costoPorMiradaMicro: 1100,
+        rechazadas: [{ id: 'd', nombre: es ? 'Dora Ejemplo' : 'Dora Sample', mirada: hace(30) }],
+        puedeActivar: true,
       },
       zonas: es
         ? [

@@ -2548,6 +2548,19 @@ export function Inicio() {
       if (x instanceof ErrorApi && x.campo === 'selfie_casco') setPideCasco(true);
     }
     await cargar();
+    irAlTrabajoAceptado(ruta);
+  }
+
+  /**
+   * C-OFERTA-EN-CUALQUIER-PANTALLA: la oferta sale sobre todas las pantallas; al aceptarla desde Avisos,
+   * Billetera o Cuenta, el conductor va a su viaje (o ve por qué no se pudo). Siempre después de
+   * recargar: con la hoja todavía abierta, cambiar de pantalla haría sonar la alarma otra vez.
+   */
+  function irAlTrabajoAceptado(ruta: string) {
+    if (!ruta.endsWith('/aceptar')) return;
+    setAyudaEnChat(false);
+    setUltimaPestana('inicio');
+    setVista('inicio');
   }
 
   async function accion(ruta: string, cuerpo: unknown = {}): Promise<boolean> {
@@ -2555,10 +2568,12 @@ export function Inicio() {
     try {
       await api.pedir('POST', ruta, cuerpo);
       await cargar();
+      irAlTrabajoAceptado(ruta);
       return true;
     } catch (x) {
       setError(x instanceof ErrorApi ? x.message : String(x));
       await cargar();
+      irAlTrabajoAceptado(ruta);
       return false;
     }
   }
