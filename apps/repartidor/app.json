@@ -115,7 +115,18 @@
           "microphonePermission": "Divoox Driver uses the microphone only during an in-app call with your rider or customer, so you can talk without sharing phone numbers."
         }
       ],
+      [
+        "expo-build-properties",
+        {
+          "android": {
+            "enableMinifyInReleaseBuilds": true,
+            "enableShrinkResourcesInReleaseBuilds": false,
+            "extraProguardRules": "-keep class com.facebook.** { *; }\n-keep class expo.modules.taskManager.TaskService { *; }\n-keep class expo.modules.location.services.LocationTaskService { *; }"
+          }
+        }
+      ],
       "../../plugins/escenas-ios",
+      "../../plugins/gradle-memoria",
       "../../plugins/pantalla-vertical-opcional",
       "../../plugins/red-no-se-cuelga-android",
       "../../plugins/rastreo-fondo-android",
