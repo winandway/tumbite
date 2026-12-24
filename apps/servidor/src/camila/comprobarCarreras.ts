@@ -16,8 +16,8 @@ import type { PideCarreras } from './comprobarTexto';
  * número, nunca de quién son ni dónde.
  */
 const DIAS_OFERTAS = 3;
-/** Las últimas operaciones que se miran para contar los pedidos de su zona (no hay índice por fecha). */
-const OPERACIONES_MIRADAS = 400;
+/** Tope de viajes del día que se miran para contar los de su zona (entra por el índice de tipo y fecha). */
+const VIAJES_MIRADOS = 2000;
 
 type Ficha = {
   conectado: number;
@@ -345,22 +345,28 @@ export async function comprobarCarreras(
         ),
       );
     if (!todas.length && ficha.zona_id) {
-      const z = await pedidosDeLaZona(c, ficha.zona_id);
+      const { n: z, todos } = await pedidosDeLaZona(c, ficha.zona_id);
       const donde = ficha.ciudad ?? di(i, 'tu ciudad', 'your city');
       lineas.push(
-        z === 0
+        z === 0 && !todos
           ? di(
               i,
-              `No te ha sonado porque en las últimas 24 horas no hubo pedidos de viaje en ${donde}. Déjala conectada: apenas alguien pida cerca de ti, te suena.`,
-              `Nothing has rung because there were no trip requests in ${donde} in the last 24 hours. Stay online: as soon as someone nearby requests one, it rings.`,
+              'Las carreras se ofrecen al conductor que está más cerca de quien pide. Acércate a las zonas con más gente y deja la app a la vista.',
+              'Trips go to the driver closest to the rider. Move toward busier areas and keep the app on screen.',
             )
-          : di(
-              i,
-              `En ${donde} hubo ${z === 1 ? 'un pedido' : `${z} pedidos`} en las últimas 24 horas, y se ofrecen al conductor que está más cerca. Acércate a las zonas con más gente y deja la app a la vista.`,
-              `There ${z === 1 ? 'was one request' : `were ${z} requests`} in ${donde} in the last 24 hours, and they go to the closest driver. Move toward busier areas and keep the app on screen.`,
-            ),
+          : z === 0
+            ? di(
+                i,
+                `En las últimas 24 horas no hubo pedidos de viaje en ${donde}. Déjala conectada: apenas alguien pida cerca de ti, te suena.`,
+                `There were no trip requests in ${donde} in the last 24 hours. Stay online: as soon as someone nearby requests one, it rings.`,
+              )
+            : di(
+                i,
+                `En ${donde} hubo ${todos ? '' : 'al menos '}${z === 1 ? 'un pedido' : `${z} pedidos`} en las últimas 24 horas, y se ofrecen al conductor que está más cerca. Acércate a las zonas con más gente y deja la app a la vista.`,
+                `There ${z === 1 ? 'was' : 'were'} ${todos ? '' : 'at least '}${z === 1 ? 'one request' : `${z} requests`} in ${donde} in the last 24 hours, and they go to the closest driver. Move toward busier areas and keep the app on screen.`,
+              ),
       );
-      nota.push(`pedidos en su zona en 24 h: ${z}`);
+      nota.push(`pedidos en su zona en 24 h: ${z}${todos ? '' : ' o más'}`);
     }
   }
   return {
@@ -372,14 +378,16 @@ export async function comprobarCarreras(
   };
 }
 
-/** Cuántos viajes se pidieron en su zona en 24 horas, mirando solo las últimas filas (con tope). */
-async function pedidosDeLaZona(c: Contexto, zona: string): Promise<number> {
+/** Cuántos viajes se pidieron en su zona en 24 horas, y si se alcanzaron a mirar todos (hay tope). */
+async function pedidosDeLaZona(c: Contexto, zona: string): Promise<{ n: number; todos: boolean }> {
   const f = await c.db
     .prepare(
-      `SELECT COUNT(*) AS n FROM (SELECT zona_id, creado_en FROM operaciones ORDER BY rowid DESC LIMIT ${OPERACIONES_MIRADAS})
-        WHERE zona_id = ? AND creado_en >= datetime('now', '-1 day')`,
+      `SELECT COUNT(*) AS mirados, COALESCE(SUM(zona_id = ?), 0) AS n FROM (
+         SELECT zona_id FROM operaciones
+          WHERE tipo_operacion = 'viaje_pasajero' AND creado_en >= datetime('now', '-1 day')
+          ORDER BY creado_en DESC LIMIT ${VIAJES_MIRADOS})`,
     )
     .bind(zona)
-    .first<{ n: number }>();
-  return Number(f?.n ?? 0);
+    .first<{ mirados: number; n: number }>();
+  return { n: Number(f?.n ?? 0), todos: Number(f?.mirados ?? 0) < VIAJES_MIRADOS };
 }

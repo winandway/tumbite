@@ -93,7 +93,13 @@ export function temaFrecuente(texto: string, quien: QuienPregunta = {}): Tema | 
   if (hablaDeSuViaje(texto) === 'codigo') return 'codigo_viaje';
   // El conductor ya está en Divoox Driver: a él lo guían sus papeles, no este aviso.
   if (DONDE_PAPELES.test(t) && quien.papel === 'pasajero') return 'donde_papeles';
-  if (quien.pais === 'VE' && quien.papel === 'conductor' && CUANDO_ME_PAGAN.test(t))
+  // «¿Cuándo me depositan mi retiro?» es de su retiro: lo contesta su cuenta, no los cortes de pago.
+  if (
+    quien.pais === 'VE' &&
+    quien.papel === 'conductor' &&
+    CUANDO_ME_PAGAN.test(t) &&
+    !/\bretir\w*\b/.test(t)
+  )
     return 'cuando_me_pagan';
   if (
     quien.pais === 'VE' &&

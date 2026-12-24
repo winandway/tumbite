@@ -108,16 +108,37 @@ export async function comprobarViaje(
     (!viaje || pedido.creado_en > viaje.creado_en) &&
     !['codigo', 'como_cancelo'].includes(pide)
   )
-    return delPedido(c, pedido, tz);
-  if (!viaje) return op.soloSiHay ? null : sinViaje(c, pide);
+    return delPedido(c, pedido, pide, tz);
+  if (!viaje) return op.soloSiHay && !LO_VE_UNA_PERSONA.has(pide) ? null : sinViaje(c, pide);
   return delViaje(c, viaje, pide, tz, await loQueCosto(c, id, viaje));
 }
+
+/** El vuelto o algo que se quedó con el conductor: en la cuenta no se ve, lo mira siempre una persona. */
+const LO_VE_UNA_PERSONA = new Map<PideViaje, { caso: 'dinero' | 'ayuda'; nota: string }>([
+  ['vuelto', { caso: 'dinero', nota: 'dice que no le dieron el vuelto' }],
+  ['perdido', { caso: 'ayuda', nota: 'dice que algo suyo se quedó con el conductor' }],
+]);
+/** «Mi conductor no llega» y «llevo una hora esperando» son la misma queja. */
+const quejaDe = (pide: PideViaje) => (pide === 'demora' ? 'no_llega' : pide);
 
 /** No hay nada en estos días: se le dice lo que se ve, con respeto, y se le pide el dato que falta. */
 function sinViaje(c: Contexto, pide: PideViaje): Comprobado | null {
   const i = c.idioma;
   // «¿Cómo cancelo?» o «¿qué es el código?» sin un viaje a la vista es una pregunta, no un reclamo.
   if (pide === 'como_cancelo' || pide === 'codigo') return null;
+  const persona = LO_VE_UNA_PERSONA.get(pide);
+  if (persona)
+    return {
+      tema: 'viaje',
+      queja: pide,
+      respuesta: di(
+        i,
+        `Lamento lo que te pasó. En tu cuenta no veo viajes ni pedidos de los últimos ${DIAS} días: dime qué día fue y a qué hora, para ubicarlo.`,
+        `I’m sorry that happened. I don’t see rides or orders on your account in the last ${DIAS} days: tell me the day and time so we can find it.`,
+      ),
+      resumen: `${persona.nota}; sin viajes ni pedidos en ${DIAS} días`,
+      caso: persona.caso,
+    };
   return {
     tema: 'viaje',
     respuesta: di(
@@ -127,10 +148,12 @@ function sinViaje(c: Contexto, pide: PideViaje): Comprobado | null {
     ),
     resumen: `sin viajes ni pedidos en ${DIAS} días`,
     caso: null,
+    queja: quejaDe(pide),
+    nada: true,
   };
 }
 
-function delPedido(c: Contexto, p: Pedido, tz: string): Comprobado {
+function delPedido(c: Contexto, p: Pedido, pide: PideViaje, tz: string): Comprobado {
   const i = c.idioma;
   const hora = cuandoFue(p.creado_en, tz, i);
   const EN_QUE = new Map<string, [string, string]>([
@@ -164,12 +187,14 @@ function delPedido(c: Contexto, p: Pedido, tz: string): Comprobado {
           ),
     );
   const tarde = abierto && minutosDesde(p.creado_en) > 90;
+  const persona = LO_VE_UNA_PERSONA.get(pide);
   return {
     tema: 'viaje',
     respuesta: lineas.join('\n\n'),
-    resumen: `último pedido ${p.estado}, creado ${p.creado_en} UTC`,
+    queja: quejaDe(pide),
+    resumen: `${persona ? `${persona.nota}; ` : ''}último pedido ${p.estado}, creado ${p.creado_en} UTC`,
     // Un pedido entregado o cancelado del que se queja, o uno que lleva mucho abierto, lo ve el equipo.
-    caso: tarde || !abierto ? 'ayuda' : null,
+    caso: persona?.caso ?? (tarde || !abierto ? 'ayuda' : null),
   };
 }
 
@@ -190,8 +215,19 @@ function delViaje(
   ];
   if (Number(v.sueltas)) nota.push(`soltado por el conductor ${v.sueltas} vez/veces`);
   let caso: Comprobado['caso'] = null;
+  const persona = LO_VE_UNA_PERSONA.get(pide);
 
-  if (pide === 'codigo') {
+  if (persona) {
+    nota.unshift(persona.nota);
+    lineas.push(
+      di(
+        i,
+        `Lamento lo que te pasó. Tu último viaje fue de ${servicio}, pedido ${hora}, y ${enQueQuedo(v, i)}.`,
+        `I’m sorry that happened. Your last ride was ${servicio}, requested ${hora}, and ${enQueQuedo(v, i)}.`,
+      ),
+    );
+    caso = persona.caso;
+  } else if (pide === 'codigo') {
     lineas.push(
       Number(v.pin_requerido) === 1
         ? di(
@@ -289,7 +325,13 @@ function delViaje(
       );
     if (dinero.reclamable && pide !== 'como_cancelo') caso = 'dinero';
   }
-  return { tema: 'viaje', respuesta: lineas.join('\n\n'), resumen: nota.join('; '), caso };
+  return {
+    tema: 'viaje',
+    queja: quejaDe(pide),
+    respuesta: lineas.join('\n\n'),
+    resumen: nota.join('; '),
+    caso,
+  };
 }
 
 /** Un viaje que está pasando AHORA: en qué va y dónde están los botones para hablarle. */

@@ -39,6 +39,8 @@ const NO_CONECTA: readonly RegExp[] = [
   /\b(can t|cannot|won t|unable to)\b.{0,20}\b(go online|connect)\b/,
 ];
 /** No se conecta porque anda en otra cosa: no es un problema que revisar. */
+/** Pide que NO le lleguen avisos. */
+const NO_QUIERE_AVISOS = /\bno (me )?lleguen\b.{0,20}\bnotificacion(es)?\b/;
 const ANDA_EN_OTRA =
   /\b(de viaje|otro trabajo|familiar(es)?|enferm\w*|taller|manana (me |si |activo)|mas tarde|cuando (llegue|este en)|se me (dano|echo a perder))\b/;
 const UBICACION: readonly RegExp[] = [
@@ -52,7 +54,7 @@ export type PideCarreras = 'sin_carreras' | 'no_conecta' | 'ubicacion';
 /** Un conductor que dice que no le llegan carreras, que no lo deja conectarse o que falla su ubicación. */
 export function hablaDeCarreras(texto: string): PideCarreras | null {
   const t = normalizar(texto);
-  if (t.length > 400 || NO_ES_CARRERA.test(t)) return null;
+  if (t.length > 400 || NO_ES_CARRERA.test(t) || NO_QUIERE_AVISOS.test(t)) return null;
   if (UBICACION.some((r) => r.test(t))) return 'ubicacion';
   if (ANDA_EN_OTRA.test(t)) return null;
   if (NO_CONECTA.some((r) => r.test(t))) return 'no_conecta';
@@ -60,10 +62,40 @@ export function hablaDeCarreras(texto: string): PideCarreras | null {
 }
 
 export type PideViaje =
-  'no_llega' | 'cancelado' | 'demora' | 'no_lo_pidio' | 'si_se_hizo' | 'codigo' | 'como_cancelo';
+  | 'no_llega'
+  | 'cancelado'
+  | 'demora'
+  | 'no_lo_pidio'
+  | 'si_se_hizo'
+  | 'codigo'
+  | 'como_cancelo'
+  | 'vuelto'
+  | 'perdido';
 
 const QUIEN = '(?:conductora?|chofer|motorizado|moto|carro|taxi|repartidor|delivery|driver)';
+const SUYO =
+  '(?:paquetes?|encomienda|cosas|telefono|celular|bolsos?|cartera|billetera|maleta|mochila|llaves|lentes|documentos|cedula)';
 const VIAJE: readonly (readonly [PideViaje, readonly RegExp[]])[] = [
+  [
+    'vuelto',
+    [
+      /\b(no|sin)\b.{0,18}\b(dio|dieron|devolvio|entrego|dar|darme|tenia|quiso)\b.{0,18}\b(vuelto|cambio|sencillo)\b/,
+      /\bse (fue|quedo|llevo)\b.{0,12}\b(mi|el|con el|con mi) (vuelto|cambio|dinero|plata)\b/,
+      /\b(did not|didn t|never)\b.{0,8}\b(give|gave|get|got|return)\b.{0,14}\bchange\b/,
+    ],
+  ],
+  [
+    'perdido',
+    [
+      new RegExp(
+        `\\bse (?:(?:fue|quedo) con|llevo|robo)\\b.{0,12}\\b(?:mi|mis|el|la|los|las|un|una) ${SUYO}\\b`,
+      ),
+      new RegExp(
+        `\\b(?:deje|olvide|perdi|se me (?:quedo|quedaron|olvido))\\b.{0,25}\\b${SUYO}\\b.{0,30}\\b(?:carro|moto|taxi|viaje|carrera|vehiculo|conductor|chofer|asiento)\\b`,
+      ),
+      /\b(left|lost|forgot) my\b.{0,40}\b(car|ride|taxi|driver|moto)\b|\b(took|left with|stole) my (phone|bag|wallet|package|things|stuff|keys)\b/,
+    ],
+  ],
   [
     'si_se_hizo',
     [
@@ -101,7 +133,7 @@ const VIAJE: readonly (readonly [PideViaje, readonly RegExp[]])[] = [
     'cancelado',
     [
       new RegExp(
-        `\\b${QUIEN}\\b.{0,45}\\b(?:cancel\\w+|rechaz\\w+|solto|se fue|me dejo|libero)\\b`,
+        `\\b${QUIEN}\\b.{0,45}\\b(?:cancel\\w+|rechaz\\w+|solto|libero|se fue(?! (?:al|para el|a su|a la casa))|me dejo (?:botad|tirad|plantad|varad|esperando|abandonad|sol[oa]|a mitad|a medio|lejos|en otr)\\w*)(?=$|\\s)`,
       ),
       /\bme (la |lo )?(rechaz|cancel)\w+\b/,
       /\b(rechaz(o|aron)|cancel(o|aron))\b.{0,40}\b(chofer|conductora?|viaje|carrera|pedido|servicio)\b/,
@@ -140,27 +172,41 @@ const VIAJE: readonly (readonly [PideViaje, readonly RegExp[]])[] = [
 const DE_SU_REGISTRO =
   /\bcodigo\b.{0,60}\b(sesion|cuenta|registr\w+|verific\w+|confirm\w+|sms|mensaje|whatsapp|correo)\b|\bcode\b.{0,60}\b(sign|log|account|verif\w+|confirm\w+|text|email)\b/;
 
+/** Pregunta qué pasaría, no cuenta algo que pasó: la contesta su guía. */
+const QUE_PASARIA =
+  /\bque (pasa|pasaria|sucede|hago) (si|cuando)\b|\bsi (yo )?(lo |la )?cancelo\b|\bpor cancelar\b|\bwhat (happens|if)\b|\bif (i|the driver|my driver) cancel/;
+/** Cuenta que todo salió bien. */
+const CONFORME =
+  /\b(todo (muy )?(bien|excelente|perfecto|chevere)|(excelente|muy buen|buen) (servicio|viaje|conductor)|great (ride|service)|all good)\b/;
+const PERO = /\b(pero|no|nunca|but|not|never)\b/;
+
 /** Lo que el pasajero o el cliente cuenta de su último viaje o pedido. */
 export function hablaDeSuViaje(texto: string): PideViaje | null {
   const t = normalizar(texto);
-  if (t.length > 400) return null;
+  if (t.length > 400 || QUE_PASARIA.test(t) || (CONFORME.test(t) && !PERO.test(t))) return null;
   // El código para entrar o confirmar el celular no es el del viaje (C-CODIGO-LLEGA).
   if (DE_SU_REGISTRO.test(t)) return null;
   for (const [cual, reglas] of VIAJE) if (reglas.some((r) => r.test(t))) return cual;
   return null;
 }
 
+/** Lo que no puede iniciar o completar es otra cosa: su sesión, su registro, sus papeles. */
+const NO_ES_UN_VIAJE =
+  /\b(sesion|registro|perfil|cuenta|verificacion|formulario|solicitud|documentos?|papeles|fotos?|licencia)\b/;
+
 /** El conductor cuenta que perdió, soltó o no pudo cerrar un viaje suyo. */
 export function hablaDeUnViajeSuyo(texto: string): boolean {
   const t = normalizar(texto);
+  if (QUE_PASARIA.test(t)) return false;
   return (
     /\b(quitaron|cancelaron|cancelo)\b.{0,33}\b(carrera|viaje|servicio|cliente|pasajer[oa])\b/.test(
       t,
     ) ||
     /\b(cliente|pasajer[oa])\b.{0,30}\b(cancelo|no (estaba|aparecio|salio|llego))\b/.test(t) ||
-    /\bno (me )?(sale|deja|puedo|aparece)\b.{0,25}\b(terminar|finalizar|iniciar|completar)\b/.test(
-      t,
-    ) ||
+    (!NO_ES_UN_VIAJE.test(t) &&
+      /\bno (me )?(sale|deja|puedo|aparece)\b.{0,25}\b(terminar|finalizar|iniciar|completar)\b/.test(
+        t,
+      )) ||
     /\b(tuve|hubo) (un |unos )?(problemas?|inconvenientes?)\b.{0,20}\b(carrera|viaje|servicio)\b/.test(
       t,
     )
@@ -176,9 +222,12 @@ const DINERO: readonly RegExp[] = [
   new RegExp(
     `\\b(?:mi|el|la|mis) ${QUE_DINERO}\\b.{0,30}\\bno\\b.{0,15}\\b(?:lleg\\w+|aparec\\w+|reflej\\w+|esta|cay\\w+|sale)\\b`,
   ),
-  /\bme (han |an )?(descont|quit|rebaj|cobr|debit|rest)\w+\b.{0,70}\b(saldo|comision|carreras?|viajes?|bs|bolivares|dolar(es)?|plata|dinero|sin|nunca|no)\b/,
+  /\bme (han |an )?(descont|rebaj|cobr|debit|rest)\w+\b.{0,70}\b(saldo|comision|carreras?|viajes?|bs|bolivares|dolar(es)?|plata|dinero|sin|nunca|no)\b/,
+  // «Me quitaron la carrera» es de su viaje; «me quitaron saldo», de su dinero.
+  /\bme (han |an )?quit\w+\b.{0,70}\b(saldo|comision|bs|bolivares|dolar(es)?|plata|dinero)\b/,
   /\b(se me |me )(bajo|desaparecio|perdio)\b.{0,15}\b(el |mi )?(saldo|dinero|plata|regalo|bono)\b/,
   /\b(donde esta|que paso con|cuando (me )?(llega|pagan|cae|entra))\b.{0,20}\b(mi |el |la )?(recarga|saldo|regalo|bono|retiro|pago|dinero|plata)\b/,
+  /\bcuando\b.{0,20}\b(depositan|pagan|transfieren|sale|mandan)\b.{0,12}\b(mi|el) (retiro|pago|dinero|plata)\b/,
   /\bmi (recarga|retiro)\b.{0,25}\b(pendiente|revision|rechaz\w+|aprob\w+|demor\w+)\b/,
   /\b(where is|when will i get|did not get|didn t get|haven t received|not received)\b.{0,20}\b(my )?(payout|withdrawal|top up|balance|gift|money|refund)\b/,
 ];

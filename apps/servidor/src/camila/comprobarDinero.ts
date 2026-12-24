@@ -243,10 +243,12 @@ async function suRecarga(c: Contexto, id: string, tz: string): Promise<Parte> {
       .first<{ monto: number; estado: string; motivo: string | null; creado_en: string }>(),
     c.db
       .prepare(
-        `SELECT monto, moneda, creado_en FROM (
-           SELECT monto, moneda, creado_en FROM ventas_saldo_agente WHERE conductor_id = ?1 AND creado_en >= datetime('now', '-${DIAS} days')
-           UNION ALL
-           SELECT monto, moneda, creado_en FROM cargas_saldo_conductor WHERE conductor_id = ?1 AND tipo = 'manual' AND creado_en >= datetime('now', '-${DIAS} days'))
+        // Del libro: ahí está todo lo que de verdad entró, por la vía que sea (código, tarjeta, agente,
+        // pago móvil o carga del equipo). Una recarga anulada resta: no cuenta como entrada.
+        `SELECT monto, moneda, creado_en FROM libro
+          WHERE cuenta_id = ? AND bolsillo = 'prepago' AND monto > 0
+            AND (concepto LIKE 'recarga%' OR concepto = 'carga_manual')
+            AND creado_en >= datetime('now', '-${DIAS} days')
           ORDER BY creado_en DESC LIMIT 1`,
       )
       .bind(id)
@@ -327,7 +329,33 @@ async function suRegalo(c: Contexto, id: string, tz: string): Promise<Parte | nu
   };
 }
 
-type Mov = { concepto: string; monto: number; referencia: string | null; creado_en: string };
+type Mov = {
+  concepto: string;
+  monto: number;
+  referencia: string | null;
+  pedido_id: string | null;
+  creado_en: string;
+};
+
+/**
+ * Qué fue cada descuento que no es de un viaje. `revisa`: no se explica solo (una recarga anulada, un
+ * ajuste, una disputa, algo sin nombre) y lo mira una persona. Nunca se dice «no hay descuentos» si algo salió.
+ */
+const OTROS_DESCUENTOS: readonly (readonly [RegExp, string, string, boolean])[] = [
+  [/^vence/, 'venció lo que quedaba de tu regalo', 'what was left of your gift expired', false],
+  [/anulad/, 'se anuló una recarga', 'a top-up was voided', true],
+  [/^disputa/, 'se apartó por una disputa de pago', 'set aside for a payment dispute', true],
+  [
+    /^(ajuste_manual|ajuste_billetera)/,
+    'un ajuste de nuestro equipo',
+    'an adjustment by our team',
+    true,
+  ],
+  [/^(traslado|traspaso)/, 'un traslado de tu saldo', 'a transfer of your balance', true],
+  [/flex/, 'la comisión de Divoox Flex', 'the Divoox Flex fee', false],
+  [/comision|reserva/, 'la comisión de un pedido', 'the fee for an order', false],
+  [/./, 'otro movimiento de tu saldo', 'other activity on your balance', true],
+];
 
 /** Lo que salió y lo que volvió de su saldo, viaje por viaje, con su hora. */
 async function susDescuentos(
@@ -339,7 +367,7 @@ async function susDescuentos(
   const i = c.idioma;
   const { results } = await c.db
     .prepare(
-      `SELECT concepto, monto, referencia, creado_en FROM libro
+      `SELECT concepto, monto, referencia, pedido_id, creado_en FROM libro
         WHERE cuenta_id = ? AND bolsillo = 'prepago' AND pais = ? AND moneda = ?
           AND creado_en >= datetime('now', '-${DIAS_DESCUENTOS} days')
         ORDER BY creado_en DESC, rowid DESC LIMIT 60`,
@@ -350,21 +378,24 @@ async function susDescuentos(
     string,
     { servicio: string; en: string; salio: number; volvio: number; por: string }
   >();
-  const otros: string[] = [];
+  const sueltos = new Map<string, { concepto: string; en: string; neto: number }>();
   for (const m of results) {
     const op = m.referencia?.startsWith('reserva_viaje:')
       ? (m.referencia.split(':')[1] ?? null)
       : null;
     const monto = Number(m.monto);
     if (!op) {
-      if (m.concepto === 'vence_regalo_nuevo')
-        otros.push(
-          di(
-            i,
-            `${cap(cuandoFue(m.creado_en, tz, i))} venció lo que quedaba de tu regalo: ${plata(monto, d.moneda, i)}.`,
-            `${cap(cuandoFue(m.creado_en, tz, i))} what was left of your gift expired: ${plata(monto, d.moneda, i)}.`,
-          ),
-        );
+      // Un pedido puede tener su comisión y su devolución: se juntan. Lo demás va movimiento por movimiento.
+      const clave =
+        m.pedido_id ?? (monto < 0 ? (m.referencia ?? `${m.concepto}/${m.creado_en}`) : null);
+      if (!clave) continue;
+      const s = sueltos.get(clave) ?? { concepto: m.concepto, en: m.creado_en, neto: 0 };
+      s.neto += monto;
+      if (monto < 0) {
+        s.concepto = m.concepto;
+        s.en = m.creado_en;
+      }
+      sueltos.set(clave, s);
       continue;
     }
     const v = viajes.get(op) ?? { servicio: '', en: m.creado_en, salio: 0, volvio: 0, por: '' };
@@ -377,6 +408,21 @@ async function susDescuentos(
     viajes.set(op, v);
   }
   const lista = [...viajes.values()].filter((v) => v.salio > 0);
+  const otros = [...sueltos.values()]
+    .filter((s) => s.neto < 0)
+    .map((s) => {
+      const [, es, en, revisa] = OTROS_DESCUENTOS.find(([r]) => r.test(s.concepto))!;
+      const m = plata(s.neto, d.moneda, i);
+      const cuando = cap(cuandoFue(s.en, tz, i));
+      return {
+        revisa,
+        neto: s.neto,
+        texto: di(i, `${cuando}: ${m}, ${es}.`, `${cuando}: ${m}, ${en}.`),
+        nota: `${s.concepto} ${plata(s.neto, d.moneda, 'es')}`,
+      };
+    })
+    // Lo que tiene que mirar una persona va primero.
+    .sort((a, b) => Number(b.revisa) - Number(a.revisa));
   if (!lista.length && !otros.length)
     return {
       texto: di(
@@ -384,7 +430,9 @@ async function susDescuentos(
         `En los últimos ${DIAS_DESCUENTOS} días no veo ningún descuento en tu saldo para trabajar.`,
         `I don’t see any deduction from your working balance in the last ${DIAS_DESCUENTOS} days.`,
       ),
-      nota: `sin descuentos en ${DIAS_DESCUENTOS} días`,
+      nota: `no se ven descuentos en ${DIAS_DESCUENTOS} días`,
+      // Dice que le descontaron y aquí no se ve: no se le lleva la contraria, lo mira una persona.
+      caso: DE_QUE.descuento.test(normalizar(c.pregunta)),
     };
   const PORQUE = new Map<string, [string, string]>([
     ['cancelado_por_pasajero', ['el pasajero canceló', 'the rider canceled']],
@@ -417,21 +465,35 @@ async function susDescuentos(
       );
     return di(i, `${cual}: comisión de ${salio}.`, `${cual}: ${salio} fee.`);
   });
-  const total = lista.reduce((n, v) => n + v.salio - v.volvio, 0);
+  const total =
+    lista.reduce((n, v) => n + v.salio - v.volvio, 0) - otros.reduce((n, o) => n + o.neto, 0);
   const sinVolver = await cobradosSinHacerse(c, viajes);
   return {
     // Una comisión cobrada por un viaje que no quedó hecho lo decide una persona: Camila no devuelve nada.
-    caso: sinVolver > 0,
+    caso: sinVolver > 0 || otros.some((o) => o.revisa),
     texto: [
-      di(
-        i,
-        'Cuando aceptas una carrera se aparta la comisión, y si no se hace, vuelve. Esto es lo que veo en tu saldo:',
-        'When you accept a trip, the fee is set aside, and if the trip doesn’t happen, it comes back. This is what I see in your balance:',
-      ),
+      lista.length
+        ? di(
+            i,
+            'Cuando aceptas una carrera se aparta la comisión, y si no se hace, vuelve. Esto es lo que veo en tu saldo:',
+            'When you accept a trip, the fee is set aside, and if the trip doesn’t happen, it comes back. This is what I see in your balance:',
+          )
+        : di(
+            i,
+            `Esto es lo que salió de tu saldo en los últimos ${DIAS_DESCUENTOS} días:`,
+            `This is what came out of your balance in the last ${DIAS_DESCUENTOS} days:`,
+          ),
       ...lineas,
-      ...otros.slice(0, 1),
+      ...otros.slice(0, 3).map((o) => o.texto),
     ].join('\n'),
-    nota: `${lista.length} viajes con comisión en ${DIAS_DESCUENTOS} días, neto cobrado ${plata(total, d.moneda, 'es')}, cobrados de viajes que no quedaron hechos: ${sinVolver}`,
+    nota: `${lista.length} viajes con comisión en ${DIAS_DESCUENTOS} días, neto cobrado ${plata(total, d.moneda, 'es')}${
+      otros.length
+        ? `, otros: ${otros
+            .slice(0, 4)
+            .map((o) => o.nota)
+            .join(', ')}`
+        : ''
+    }, cobrados de viajes que no quedaron hechos: ${sinVolver}`,
   };
 }
 
@@ -464,7 +526,7 @@ const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 async function delCliente(c: Contexto): Promise<Comprobado | null> {
   const id = c.persona.usuario_id!;
   const i = c.idioma;
-  const [cuenta, saldo, movs, deudas, tz, viaje] = await Promise.all([
+  const [cuenta, saldo, movs, deudas, enRevision, tz, viaje] = await Promise.all([
     c.db
       .prepare("SELECT 1 AS si FROM usuarios WHERE id = ? AND rol = 'cliente'")
       .bind(id)
@@ -485,6 +547,15 @@ async function delCliente(c: Contexto): Promise<Comprobado | null> {
       )
       .bind(id)
       .first<{ n: number; monto: number; moneda: string | null }>(),
+    // Un cargo en revisión todavía puede cobrarse: con uno así nunca se dice «no debes nada».
+    c.db
+      .prepare(
+        `SELECT COUNT(*) AS n FROM (SELECT l.cargo_estado FROM operaciones o JOIN llegadas_viaje l ON l.operacion_id = o.id
+          WHERE o.cliente_id = ? AND o.creado_en >= datetime('now', '-${DIAS} days')
+          ORDER BY o.creado_en DESC LIMIT 200) WHERE cargo_estado = 'revision'`,
+      )
+      .bind(id)
+      .first<number>('n'),
     horaDe(c),
     // «Me cobraron de más»: el precio que le mostró la app en su último viaje.
     COBRO_DE_UN_VIAJE.test(normalizar(c.pregunta))
@@ -543,7 +614,8 @@ async function delCliente(c: Contexto): Promise<Comprobado | null> {
       ),
     );
   const debe = Number(deudas?.n ?? 0);
-  if (!debe && DEBE.test(normalizar(c.pregunta)))
+  const revisando = Number(enRevision ?? 0);
+  if (!debe && !revisando && DEBE.test(normalizar(c.pregunta)))
     lineas.unshift(
       di(
         i,
@@ -559,10 +631,18 @@ async function delCliente(c: Contexto): Promise<Comprobado | null> {
         `You have a pending ${plata(deudas!.monto, deudas!.moneda ?? 'USD', i)} fee for ${debe === 1 ? 'a ride canceled' : `${debe} rides canceled`} when the driver was already on the way.`,
       ),
     );
+  if (revisando)
+    lineas.unshift(
+      di(
+        i,
+        `Tienes ${revisando === 1 ? 'un cargo' : `${revisando} cargos`} en revisión de nuestro equipo por ${revisando === 1 ? 'un viaje que no se hizo' : 'viajes que no se hicieron'}: todavía no se te ha cobrado.`,
+        `You have ${revisando === 1 ? 'one fee' : `${revisando} fees`} under review by our team for ${revisando === 1 ? 'a ride' : 'rides'} that didn’t happen: you haven’t been charged yet.`,
+      ),
+    );
   return {
     tema: 'dinero',
     respuesta: lineas.join('\n\n'),
-    resumen: `${viaje ? `último viaje cotizado en ${plata(viaje.total, viaje.moneda, 'es')}; ` : ''}saldo ${plata(saldo, MONEDA_SALDO_DIVOOX, 'es')}; movimientos: ${movs.results.map((m) => `${m.concepto} ${m.monto / 100}`).join(', ') || 'ninguno'}; deudas pendientes ${debe}`,
+    resumen: `${revisando ? `cargos en revisión ${revisando}; ` : ''}${viaje ? `último viaje cotizado en ${plata(viaje.total, viaje.moneda, 'es')}; ` : ''}saldo ${plata(saldo, MONEDA_SALDO_DIVOOX, 'es')}; movimientos: ${movs.results.map((m) => `${m.concepto} ${m.monto / 100}`).join(', ') || 'ninguno'}; deudas pendientes ${debe}`,
     caso: null,
   };
 }

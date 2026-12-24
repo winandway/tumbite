@@ -41,9 +41,11 @@ export async function comprobarCuenta(c: Contexto): Promise<Comprobado | null> {
   let r: Comprobado | null = null;
   if (papelDe(c) === 'conductor') {
     const carreras = hablaDeCarreras(texto);
+    const suyo = hablaDeUnViajeSuyo(texto);
     if (deDinero || QUIERE_RECARGAR.test(normalizar(texto))) r = await comprobarDinero(c);
-    if (!r && carreras) r = await comprobarCarreras(c, carreras);
-    if (!r && hablaDeUnViajeSuyo(texto)) r = await comprobarViajeDelConductor(c);
+    // «El cliente no llegó» es de su viaje: nunca se le contesta con los pedidos de su ciudad.
+    if (!r && suyo) r = await comprobarViajeDelConductor(c);
+    if (!r && carreras && !suyo) r = await comprobarCarreras(c, carreras);
     // Un conductor también pide viajes: solo si de verdad pidió uno.
     if (!r && viaje) r = await comprobarViaje(c, viaje, { soloSiHay: true });
   } else {

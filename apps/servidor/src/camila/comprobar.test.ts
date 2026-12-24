@@ -5,7 +5,13 @@ import type { Env } from '../env';
 import { mundo } from '../pruebas/ayuda';
 import { conductorDeMoto } from '../pruebas/conductorMoto';
 import { olvidarCacheTarifas } from '../rutas/tarifasWeb';
-import { hablaDeCarreras, hablaDeSuDinero, hablaDeSuViaje } from './comprobarTexto';
+import {
+  hablaDeCarreras,
+  hablaDeSuDinero,
+  hablaDeSuViaje,
+  hablaDeUnViajeSuyo,
+} from './comprobarTexto';
+import { TEMAS_DE_SU_CUENTA, esSenalEscrita } from './herramientas';
 import { usarModeloCamila } from './modelo';
 import { responderComoEquipo } from './respuestaEquipo';
 import { personaPorId } from './memoria';
@@ -92,7 +98,7 @@ async function escenario(rol: Rol, op: { ia?: string } = {}) {
     return new Response('{}');
   });
   let n = 0;
-  const dice = async (body: string) => {
+  const dice = async (body: string, foto = false) => {
     const cuerpo = JSON.stringify({
       entry: [
         {
@@ -100,7 +106,17 @@ async function escenario(rol: Rol, op: { ia?: string } = {}) {
             {
               field: 'messages',
               value: {
-                messages: [{ id: `wamid.${++n}`, from: DE, type: 'text', text: { body } }],
+                messages: [
+                  {
+                    ...{ id: `wamid.${++n}`, from: DE },
+                    ...(foto
+                      ? {
+                          type: 'image',
+                          image: { id: 'm', mime_type: 'image/jpeg', caption: body },
+                        }
+                      : { type: 'text', text: { body } }),
+                  },
+                ],
               },
             },
           ],
@@ -693,5 +709,243 @@ describe('C-CAMILA-COMPRUEBA: la segunda pregunta seguida', () => {
     expect(await e.dice('¿Dan uniforme?')).toContain('la app no te pide uniforme');
     expect(await e.dice('¿Y chaleco?')).toContain('Es lo mismo que te acabo de escribir arriba');
     expect(await e.dice('Chaleco')).toBe('');
+  });
+});
+
+/**
+ * Los trece fallos que encontró el dueño del módulo (23 dic 2026), con su frase exacta. Regla de fondo:
+ * lo que Camila no vio no lo niega, y una pregunta o un «todo bien» no es una queja.
+ */
+describe('C-CAMILA-COMPRUEBA: los trece fallos de la revisión del dueño', () => {
+  it('1: «mi restaurante, vendo comida y también agua» recibe los pasos de siempre, no un «no te registres»', async () => {
+    const e = await escenario('pasajero');
+    for (const frase of [
+      'Quiero registrar mi restaurante, vendo comida y también agua, ¿cómo hago?',
+      '¿Cómo registro mi restaurante en su tienda de aplicaciones?',
+    ])
+      expect(await e.dice(frase)).not.toMatch(/No te registres|todavía no está abierto/);
+    expect(await e.casos()).toEqual([]);
+    // Con solo el suyo, y cerrado, se le sigue diciendo claro.
+    expect(await e.dice('Solo me sale restaurante y lo mío es una licorería')).toContain(
+      'No te registres como restaurante',
+    );
+  });
+
+  it('2: el conductor dice «el cliente no llegó»: se mira su viaje, nunca los pedidos de su ciudad', async () => {
+    const e = await escenario('conductor');
+    expect(await e.dice('El cliente no llegó')).not.toMatch(/no hubo pedidos|estás conectado/i);
+    const otra = await e.m.cuenta('cliente', 'Persona Ajena');
+    const op = await e.viaje({
+      cliente: otra.id,
+      conductor: e.yo.id,
+      vehiculo: e.vehiculo,
+      estado: 'no_show',
+      hace: 15,
+    });
+    await e.q(
+      `INSERT INTO asignaciones_operacion (operacion_id, conductor_id, vehiculo_id, clave, inicio, fin, resultado)
+       VALUES (?, ?, ?, 'k-1', datetime('now', '-15 minutes'), datetime('now', '-2 minutes'), 'no_show')`,
+      op,
+      e.yo.id,
+      e.vehiculo,
+    );
+    expect(await e.dice('El pasajero no llegó')).toContain('el pasajero no se presentó');
+    expect(await e.dice('Me quitaron la carrera')).toContain('Tu último viaje de Moto');
+  });
+
+  it('3: una comisión de comida, una venta anulada o un ajuste se ven, y lo que no se explica solo va al equipo', async () => {
+    const e = await escenario('conductor');
+    await e.libro(500, 'recarga_agente', 'venta-agente:1', 60);
+    await e.libro(-150, 'reserva_comision', 'reserva:ped-1:1:prepago', 40);
+    const r = await e.dice('Me descontaron del saldo y no hice nada');
+    expect(r).toContain('$1.50');
+    expect(r).toContain('comisión de un pedido');
+    expect(r).not.toContain('no veo ningún descuento');
+    await e.libro(-300, 'recarga_agente_anulada', 'venta-agente-anulada:1', 5);
+    const dos = await e.dice('Me quitaron el saldo');
+    expect(dos).toContain('$3.00');
+    expect(dos).toContain('se anuló una recarga');
+    const [caso] = await e.casos();
+    expect(caso?.motivo).toBe('dinero');
+    expect(caso?.resumen).not.toContain('sin descuentos');
+  });
+
+  it('3: si no se ve ningún descuento y la persona dice que sí, lo mira una persona', async () => {
+    const e = await escenario('conductor');
+    expect(await e.dice('Me descontaron del saldo y no hice nada')).toContain('no veo ningún');
+    expect((await e.casos()).map((c) => c.motivo)).toEqual(['dinero']);
+  });
+
+  it('4: «¿cuánto debo?» con un cargo en revisión: no dice que no debe nada', async () => {
+    const e = await escenario('pasajero');
+    expect(await e.dice('¿Cuánto debo?')).toContain('No debes nada');
+    const op = await e.viaje({ cliente: e.yo.id, estado: 'cancelado', actor: 'cliente', hace: 60 });
+    await e.q(
+      "INSERT INTO llegadas_viaje (operacion_id, cargo_motivo, cargo_monto, cargo_moneda, cargo_estado) VALUES (?, 'cancelacion', 100, 'USD', 'revision')",
+      op,
+    );
+    const r = await e.dice('¿Tengo una deuda?');
+    expect(r).not.toContain('No debes nada');
+    expect(r).toContain('en revisión');
+  });
+
+  it.each([
+    ['le di efectivo al chofer y no me dio vuelto', 'dinero'],
+    ['el motorizado se fue con mi paquete', 'ayuda'],
+    ['dejé mi bolso en el carro', 'ayuda'],
+  ])('5: «%s»: nunca «no tienes nada pendiente», y va al equipo', async (frase, motivo) => {
+    for (const conViaje of [true, false]) {
+      const e = await escenario('pasajero');
+      if (conViaje) await e.viaje({ cliente: e.yo.id, estado: 'terminado', hace: 40 });
+      expect(await e.dice(frase)).not.toMatch(/nada pendiente|desde otra cuenta/);
+      expect((await e.casos()).map((c) => c.motivo)).toEqual([motivo]);
+    }
+  });
+
+  it('6: una frase normal no es una queja', () => {
+    for (const frase of [
+      'El conductor me dejó en mi casa, todo bien, gracias',
+      '¿Qué pasa si el conductor cancela?',
+      'si cancelo el viaje me cobran?',
+      'what happens if the driver cancels',
+      'mi moto se fue al taller',
+      'perdí mi teléfono y no puedo entrar a mi cuenta',
+      'se quedó el teléfono pegado',
+      'I did not change my password',
+      '¿Qué hago si no llega el conductor?',
+    ])
+      expect([frase, hablaDeSuViaje(frase)]).toEqual([frase, null]);
+    for (const frase of [
+      'no me deja iniciar sesion',
+      'no puedo completar mi registro',
+      'no me lleguen mas notificaciones',
+    ])
+      expect([frase, hablaDeUnViajeSuyo(frase), hablaDeCarreras(frase)]).toEqual([
+        frase,
+        false,
+        null,
+      ]);
+    // Las de verdad se siguen entendiendo.
+    expect(hablaDeSuViaje('el conductor me dejó botado')).toBe('cancelado');
+    expect(hablaDeSuViaje('el conductor se fue sin mi')).toBe('cancelado');
+    expect(hablaDeUnViajeSuyo('no me deja finalizar el viaje')).toBe(true);
+  });
+
+  it('6: no encontrar nada no cuenta como resuelto: el caso «no supe» sigue abierto', async () => {
+    const e = await escenario('pasajero');
+    const id = await e.m.DB.prepare('SELECT id FROM camila_personas WHERE usuario_id = ?')
+      .bind(e.yo.id)
+      .first<string>('id');
+    await e.q(
+      "INSERT INTO camila_casos (id, persona_id, resumen, motivo) VALUES ('k1', ?, 'algo', 'no_supo')",
+      id,
+    );
+    expect(await e.dice('Mi conductor no llega')).toContain('no veo ningún viaje');
+    expect(await e.casos()).toHaveLength(1);
+  });
+
+  it('7: la recarga por código o con tarjeta se ve', async () => {
+    for (const concepto of ['recarga_codigo', 'recarga_stripe']) {
+      const e = await escenario('conductor');
+      await e.libro(500, concepto, 'canje:1', 30);
+      const r = await e.dice('Recargué y no me aparece');
+      expect(r).toContain('Tu última recarga fue de $5.00');
+      expect(r).not.toContain('No veo ninguna recarga');
+    }
+  });
+
+  it('8: «¿cuándo me depositan mi retiro?» se contesta con su retiro, no con los cortes de pago', async () => {
+    const e = await escenario('conductor');
+    await e.q(
+      `INSERT INTO retiros_pago_movil (id, conductor_id, zona_id, pais, moneda, monto, banco, cedula, telefono)
+       VALUES ('r1', ?, ?, 'VE', 'USD', 1200, '0102', 'V00000000', '04120000000')`,
+      e.yo.id,
+      ZONA,
+    );
+    const r = await e.dice('¿Cuándo me depositan mi retiro?');
+    expect(r).toContain('Tu retiro de $12.00');
+    expect(r).not.toMatch(/cortes? de pago/i);
+  });
+
+  it('9: la señal escrita como texto nunca le sale a la persona, con cualquier tema', () => {
+    for (const tema of TEMAS_DE_SU_CUENTA) {
+      expect([tema, esSenalEscrita(`cuenta: ${tema}`)]).toEqual([tema, true]);
+      expect([tema, esSenalEscrita(`Claro.\n[cuenta: ${tema}]`)]).toEqual([tema, true]);
+    }
+    expect(esSenalEscrita('Para crear tu cuenta: abre la app')).toBe(false);
+  });
+
+  it('10: un reclamo de dinero con otro caso abierto queda en ese caso, como dinero', async () => {
+    const e = await escenario('conductor');
+    const id = await e.m.DB.prepare('SELECT id FROM camila_personas WHERE usuario_id = ?')
+      .bind(e.yo.id)
+      .first<string>('id');
+    await e.q(
+      "INSERT INTO camila_casos (id, persona_id, resumen, motivo) VALUES ('k1', ?, 'un viaje · Comprobado: último viaje', 'ayuda')",
+      id,
+    );
+    await e.dice('Recargué 20 dólares y no me aparece el saldo');
+    const casos = await e.casos();
+    expect(casos).toHaveLength(1);
+    expect(casos[0]?.motivo).toBe('dinero');
+    expect(casos[0]?.resumen).toContain('Recargué 20 dólares');
+    expect(casos[0]?.resumen).toContain('un viaje · Comprobado: último viaje');
+    // Repetirlo no hace crecer el caso sin fin.
+    for (let k = 0; k < 6; k++) await e.dice(`Recargué ${k} dólares y no me aparece el saldo`);
+    expect((await e.casos())[0]!.resumen.length).toBeLessThan(1600);
+  });
+
+  it('11: con muchos viajes en otras ciudades, el de la suya se cuenta', async () => {
+    const e = await escenario('conductor');
+    const otra = await e.m.cuenta('cliente', 'Persona Ajena');
+    await e.viaje({ cliente: otra.id, estado: 'sin_conductor', hace: 300 });
+    await e.q(
+      "INSERT INTO zonas (id, nombre, pais, moneda, zona_horaria, lat, lng, radio_km, activa, region) VALUES ('Z-LEJOS', 'Otra Ciudad', 'VE', 'USD', 'America/Caracas', 8, -70, 30, 1, 'L')",
+    );
+    await e.q(
+      `WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < 450)
+       INSERT INTO operaciones (id, servicio_id, tipo_operacion, cliente_id, zona_id, estado_general, creado_en, actualizado_en)
+       SELECT 'lejos-' || i, 'moto', 'viaje_pasajero', ?, 'Z-LEJOS', 'cancelada',
+              datetime('now', '-60 minutes'), datetime('now', '-60 minutes') FROM n`,
+      otra.id,
+    );
+    const r = await e.dice('No me llegan carreras');
+    expect(r).toContain('hubo un pedido');
+    expect(r).not.toMatch(/no hubo pedidos|No te ha sonado porque/);
+  });
+
+  it('12: con una foto y la señal del modelo, lo comprobado conserva su marca: no vuelve al proveedor', async () => {
+    const e = await escenario('conductor', { ia: 'nada' });
+    usarModeloCamila(async (_e, p) => {
+      e.alModelo.push(JSON.stringify(p));
+      const nombre = p.herramientas.some((h) => h.name === 'dato_de_su_cuenta')
+        ? 'dato_de_su_cuenta'
+        : 'revisar_su_cuenta';
+      return {
+        partes: [{ functionCall: { name: nombre, args: { tema: 'dinero' } } }],
+        entrada: 10,
+        salida: 10,
+      };
+    });
+    await e.libro(777, 'recarga_codigo', 'canje:9', 60);
+    const r = await e.dice('Miren esto, tengo un problema y no funciona como antes', true);
+    expect(e.alModelo.length).toBeGreaterThan(0);
+    expect(r).toContain('$7.77');
+    const marca = await e.m.DB.prepare(
+      "SELECT herramienta FROM camila_mensajes WHERE autor = 'camila' ORDER BY rowid DESC LIMIT 1",
+    ).first<string>('herramienta');
+    expect(marca).toMatch(/^comprobado:dinero/);
+    e.alModelo.length = 0;
+    await e.dice('Otra pregunta que no tiene nada que ver con lo de antes');
+    expect(e.alModelo.join('')).not.toContain('7.77');
+  });
+
+  it('13: otra queja del mismo viaje no recibe «ya lo había revisado»; repetir la misma, sí', async () => {
+    const e = await escenario('pasajero');
+    await e.viaje({ cliente: e.yo.id, estado: 'cancelado', actor: 'conductor', hace: 40 });
+    await e.dice('El conductor canceló el viaje');
+    const otra = await e.dice('Llevo 40 minutos esperando');
+    expect(otra).not.toContain('Ya lo había revisado');
+    expect(await e.dice('Llevo 45 minutos esperando')).toContain('Ya lo había revisado');
   });
 });

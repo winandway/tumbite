@@ -19,22 +19,24 @@ const TIPOS: readonly (readonly [TipoComercio, RegExp])[] = [
   ['ferreteria', /\b(ferreterias?|hardware store)\b/],
   ['mascotas', /\b(mascotas|pet (store|shop))\b/],
   ['belleza', /\b(peluquerias?|cosmeticos?|belleza|beauty)\b/],
-  ['tienda', /\b(tiendas?|ropa|zapateria|boutique|store|shop)\b/],
+  ['tienda', /\b(tiendas?|ropa|zapateria|boutique|(clothing|shoe|gift) (store|shop))\b/],
 ];
+/** Nombra un restaurante: ese tipo está abierto, así que van los pasos de siempre (venda lo que venda). */
+const RESTAURANTE = /\b(restauran\w*|pizzer\w*|comida rapida|areper\w*|cafeter\w*)\b/;
 const SOLO_SALE =
   /\b(solo|solamente|nada mas|unicamente)\b.{0,30}\b(sale|aparece|deja|esta)\b.{0,40}\brestaurantes?\b|\bno (me )?(sale|aparece|esta)\b.{0,30}\b(opcion|tipo)\b.{0,30}\b(negocio|comercio|tienda|local)\b|\bonly\b.{0,30}\brestaurants?\b/;
 const DE_UN_NEGOCIO = /\b(negocio|comercio|merchant|restaurante|local|business|store)\b/;
 
-export const tipoNombrado = (texto: string): TipoComercio | null => {
+const tiposNombrados = (texto: string): TipoComercio[] => {
   const t = normalizar(texto);
-  return TIPOS.find(([, r]) => r.test(t))?.[0] ?? null;
+  return TIPOS.filter(([, r]) => r.test(t)).map(([tipo]) => tipo);
 };
 
 /** ¿Habla de qué tipo de negocio puede registrar? */
 export function preguntaPorSuTipo(texto: string, anterior: string | null): boolean {
   const t = normalizar(texto);
   if (SOLO_SALE.test(t)) return true;
-  if (!tipoNombrado(texto)) return false;
+  if (RESTAURANTE.test(t) || !tiposNombrados(texto).length) return false;
   if (temaFrecuente(texto) === 'comercio') return true;
   const previo = normalizar(anterior ?? '');
   return (
@@ -52,11 +54,14 @@ export async function respuestaTipoComercio(
     { env: c.env, req: { url } } as unknown as Ctx,
     c.db,
   );
-  const tipo =
-    tipoNombrado(c.pregunta) ??
-    (DE_UN_NEGOCIO.test(normalizar(anterior ?? '')) ? tipoNombrado(anterior ?? '') : null);
-  // El suyo se registra hoy: van los pasos de siempre.
-  if (tipo && abiertos.includes(tipo)) return null;
+  const suyos = tiposNombrados(c.pregunta);
+  const tipos =
+    suyos.length || !DE_UN_NEGOCIO.test(normalizar(anterior ?? ''))
+      ? suyos
+      : tiposNombrados(anterior ?? '');
+  // Si alguno de los que nombra se registra hoy, van los pasos de siempre.
+  if (tipos.some((x) => abiertos.includes(x))) return null;
+  const tipo = tipos[0];
   const i = c.idioma;
   const hoy = unir(
     abiertos.map((x) => nombreTipoComercio(x, i)),

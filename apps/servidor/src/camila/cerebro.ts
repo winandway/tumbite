@@ -1342,9 +1342,16 @@ export async function recibirMensaje(
   let comprobado = sePuedeRevisar ? await revisar(db, () => comprobarCuenta(c)) : null;
   /** Lo que se le dice con lo comprobado, y el caso del equipo si hace falta (abierto antes de decirlo). */
   const contarLoComprobado = async (r: Comprobado): Promise<string> => {
-    marca = COMPROBADO + r.tema;
+    marca = `${COMPROBADO}${r.tema}${r.queja ? `:${r.queja}` : ''}`;
+    // Insiste quien repite la MISMA queja. Otra queja con la misma respuesta también va a una persona:
+    // lo que se vio no le sirvió, pero no se le dice «ya lo había revisado».
     const insiste = recien?.herramienta === marca && !r.leTocaASuTelefono;
-    const motivo = pideHumano(escrito) ? 'pide_persona' : molesta ? 'molesta' : r.caso;
+    const igual = Boolean(recien?.texto.startsWith(formatoDeChat(r.respuesta)));
+    const motivo = pideHumano(escrito)
+      ? 'pide_persona'
+      : molesta
+        ? 'molesta'
+        : (r.caso ?? (igual && !insiste && !r.leTocaASuTelefono ? 'ayuda' : null));
     if (!motivo && !insiste) return r.respuesta;
     await abrirCaso(c, texto, motivo ?? 'ayuda', r.resumen);
     if (motivo === 'pide_persona') return `${r.respuesta}\n\n${segun(PASO_A_PERSONA, idioma)}`;
@@ -1635,7 +1642,8 @@ export async function recibirMensaje(
         if (c.noSupo) respuesta = segun(FOTO_CON_CASO, idioma);
         else if (!promesaDe(respuesta))
           respuesta = `${respuesta}\n\n${segun(TAMBIEN_CON_CASO, idioma)}`;
-        marca = null;
+        // Lo comprobado conserva su marca: es lo que impide que vuelva al proveedor en el historial.
+        if (!comprobado) marca = null;
       }
       // C-CAMILA-ENLACE-GUIA: lo que sale de una guía termina con el enlace a esa guía (dos como
       // mucho), en el idioma de la persona; y ningún enlace de Docs que no exista sale de aquí.
@@ -1781,7 +1789,7 @@ export async function recibirMensaje(
     !enReporte &&
     !c.abrioCaso &&
     !c.noSupo &&
-    (marca === null || Boolean(comprobado)) &&
+    (marca === null || Boolean(comprobado && !comprobado.nada)) &&
     !preguntaSiEsHumana(escrito) &&
     salida?.enviado !== false;
   if (resolvio) await cerrarLoQueCamilaResolvio(db, persona.id);

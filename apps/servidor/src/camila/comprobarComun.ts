@@ -13,6 +13,10 @@ export type Comprobado = {
   caso: 'dinero' | 'ayuda' | null;
   /** Lo arregla la propia persona (actualizar, conectarse…): insistir no abre un caso. */
   leTocaASuTelefono?: boolean;
+  /** De qué se quejó exactamente: repetir ESA queja es insistir; otra queja del mismo tema, no. */
+  queja?: string;
+  /** No se encontró nada: contestarlo no da por resuelto un caso que ya estaba abierto. */
+  nada?: boolean;
 };
 
 export const di = (idioma: IdiomaCamila, es: string, en: string) => (idioma === 'en' ? en : es);

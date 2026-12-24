@@ -423,15 +423,17 @@ export async function abrirCaso(
         }).catch((e: unknown) => console.error('camila: aviso del caso', e)),
       ),
     );
-  } else if (visto)
-    // Ya tenía su caso: se le suma lo comprobado una sola vez y deja de ser «Camila no supo».
+  } else if (visto || motivo === 'dinero')
+    // Ya tenía su caso: se le suma lo que cuenta ahora con lo comprobado (cada cosa una vez, con tope) y
+    // deja de ser «Camila no supo». Un reclamo de dinero queda siempre marcado como de dinero.
     await c.db
       .prepare(
-        `UPDATE camila_casos SET resumen = resumen || ?,
-                motivo = CASE WHEN motivo IN ('no_supo', 'sin_permiso_ia', 'ayuda') THEN ? ELSE motivo END
-          WHERE id = ? AND instr(resumen, 'Comprobado:') = 0`,
+        `UPDATE camila_casos SET
+                resumen = CASE WHEN instr(resumen, ?1) > 0 OR length(resumen) > ?4 THEN resumen ELSE resumen || ?1 END,
+                motivo = CASE WHEN motivo IN ('no_supo', 'sin_permiso_ia', 'ayuda') THEN ?2 ELSE motivo END
+          WHERE id = ?3`,
       )
-      .bind(visto, motivo.slice(0, 30), abierto.id)
+      .bind(` · También: ${base0}${visto}`, motivo.slice(0, 30), abierto.id, TOPE_RESUMEN_CASO)
       .run();
   return {
     ok: true,
@@ -592,7 +594,7 @@ const SOLO_PASAJERO = new Set(['mi_saldo_divoox']);
  * cuenta: dice DE CUÁL se trata, de esta lista cerrada, y el código lo busca y lo escribe. No recibe nada
  * de vuelta. Se le da a todo el que no tiene ese permiso, tenga cuenta o no: así tampoco sabe si la tiene.
  */
-const TEMAS_DE_SU_CUENTA = [
+export const TEMAS_DE_SU_CUENTA = [
   'saldo',
   'estado',
   'equipo',
@@ -622,8 +624,11 @@ export const temaValido = (x: unknown): TemaDeSuCuenta =>
  * Una frase normal («para crear tu cuenta: abre la app…») no lo es.
  */
 const SENAL_ESCRITA =
-  /dato_de_su_cuenta|^[\s[(*"«]*cuenta:\s?(saldo|estado|equipo|caso|otro)[^\p{L}\n]*$/imu;
+  /dato_de_su_cuenta|^[\s[(*"«]*cuenta:\s?(saldo|estado|equipo|caso|carreras|viaje|dinero|otro)[^\p{L}\n]*$/imu;
 export const esSenalEscrita = (texto: string) => SENAL_ESCRITA.test(texto);
+
+/** Un caso no crece sin fin: pasado este largo ya no se le suma nada (el hilo lo tiene todo). */
+const TOPE_RESUMEN_CASO = 900;
 
 /** Las frases conocidas por un dato de su cuenta (texto ya normalizado): ni siquiera llegan al modelo. */
 const FRASES_DE_SU_CUENTA: [RegExp, TemaDeSuCuenta][] = [
