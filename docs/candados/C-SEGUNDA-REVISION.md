@@ -14,3 +14,5 @@ Desde la copia local de Divoox con Node 24 y la llave de producción disponible 
 4. Prueba local en apps/servidor/src/segundaRevision.test.ts con transporte simulado. Mantener la reserva atómica, el control de permisos vigente de Camila y la verificación de destino. Al cambiar las versiones de consentimiento, actualizar consultaRevision.ts junto con memoria.ts.
 
 **C-CORREO-GERENCIA-UNICO**. En 22d714ae4ed las pruebas de dos fichas unidas y de confirmación perdida revelaron dos intentos. El índice único por pregunta y el modo intentoUnico de correo.ts impiden repetir el envío por otra vía. Conservar el reintento habitual para los demás correos. Las tres regresiones se prueban en segundaRevision.test.ts.
+
+**Borrado de cuenta**. La verificación de borrado detectó que quedaban respuestas pendientes. borrarCuenta.ts ahora elimina las revisiones de la cuenta, el correo y las fichas vinculadas antes de retirar los mensajes. Se prueba con dos cuentas en segundaRevision.test.ts y con el inventario de borradoEsquema.test.ts.

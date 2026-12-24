@@ -110,3 +110,22 @@ it('no repite una entrega sin confirmación por el transporte normal', async () 
   await despacharRevisiones(env, DB);
   expect(intentos).toBe(1);
 });
+it('el borrado de cuenta elimina solo sus revisiones incluso tras unir fichas', async () => {
+  const m = mundo();
+  const primera = await m.cuenta('repartidor', 'Cuenta de prueba');
+  const segunda = await m.cuenta('repartidor', 'Otra cuenta');
+  for (const { id } of [primera, segunda]) {
+    await m.DB.prepare(
+      "INSERT INTO revision_gerencia(caso,pregunta_id,ultimo,persona,cuenta,destino,datos,respuesta,codigo,evidencia) SELECT ?1,?1,?1,id,?1,'',1,'Respuesta','archivo','consulta' FROM camila_personas WHERE usuario_id=?1",
+    )
+      .bind(id)
+      .run();
+  }
+  expect((await m.DB.prepare('SELECT caso FROM revision_gerencia').all()).results).toHaveLength(2);
+  expect((await m.llamar('DELETE', '/datos/cuentas/yo', undefined, primera.token)).estado).toBe(
+    200,
+  );
+  expect((await m.DB.prepare('SELECT caso FROM revision_gerencia').all()).results).toEqual([
+    { caso: segunda.id },
+  ]);
+});

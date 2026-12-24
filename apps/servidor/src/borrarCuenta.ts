@@ -1,3 +1,4 @@
+import { correoCanonico } from '@tumbite/compartido';
 import { baseCentral } from './celdas';
 import type { Env } from './env';
 import { PREFIJO_CAPTURA as PREFIJO_CAPTURA_RECARGA } from './recargasPagoMovil';
@@ -239,6 +240,15 @@ export async function borrarCuenta(
     guardaSaldo,
     ...cierreSaldo,
     // C-CAMILA-BORRADO: sus conversaciones con soporte (Camila) se borran enteras.
+    // Antes de eliminar la conversación, incluir las fichas que se unieron desde la revisión.
+    db
+      .prepare(
+        `DELETE FROM revision_gerencia WHERE cuenta=?1 OR destino=?2 COLLATE NOCASE
+      OR persona IN (SELECT id FROM camila_personas WHERE usuario_id=?1 OR correo=?2 OR correo=?3 OR telefono=?4)
+      OR pregunta_id IN (SELECT id FROM camila_mensajes WHERE persona_id IN
+      (SELECT id FROM camila_personas WHERE usuario_id=?1 OR correo=?2 OR correo=?3 OR telefono=?4))`,
+      )
+      .bind(u.id, u.correo, correoCanonico(u.correo), canon?.telefono_canonico ?? '-'),
     ...sentenciasBorrarDeCamila(db, u.id, u.correo, canon?.telefono_canonico ?? null),
     db
       .prepare(
