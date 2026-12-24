@@ -1,11 +1,11 @@
-# Autorización: web · el chat de la web lleva solo «Privacidad» y la política dice la regla nueva (commits 85ed55ad33, b6b99468d7, c8445ef78c y 2cb259d409)
+# Autorización: web · el chat de la web lleva solo «Privacidad» y la política dice la regla nueva (commits 85ed55ad33, b6b99468d7, c8445ef78c, 2cb259d409 y 516e5732ac)
 
 Módulo: web
 Tipo: normal
 Autor: sesión «youthful-wilson» (rama fase-camila-web-linea-23dic)
 Ordenó: Gerencia
 Cita: «en la web se quita "Prefiero que me atienda una persona", queda solo "Privacidad"; dentro del iPhone, "sí" explícito»; y después: «Aplica la misma regla en la web del navegador (paso B): se contesta a todos, también a quien dijo que no.»
-Commit: 2cb259d409
+Commit: 516e5732ac
 
 ## Qué se cambia
 
@@ -25,7 +25,7 @@ Se revierte la rama entera, junto con la política que va en el mismo cambio, y 
 
 ## Respuesta del dueño
 
-Revisó b6b99468d7 y lo aprobó con dos detalles menores. Lo posterior no pasó por su revisión: c8445ef78c corrige esos dos detalles y 2cb259d409 une la última versión del paso A.
+Revisó b6b99468d7 y lo aprobó con dos detalles menores. Lo posterior no pasó por su revisión: c8445ef78c corrige esos dos detalles y 2cb259d409 y 516e5732ac unen las últimas versiones del paso A, sin cambios propios.
 
 Contesta: revisor-calidad
 Qué gana: El chat de la web distingue mejor entre navegador y app, sin poner muro a quien llega desde Instagram, Facebook o Google, y la política y las guías dicen lo que el código hace.
