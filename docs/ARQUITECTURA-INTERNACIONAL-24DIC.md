@@ -95,9 +95,11 @@ conductor, ninguno con una operación abierta) y 4 son cuentas con zona de Carab
 declarada (una es conductor). **No se asignó residencia a nadie.** El verificador sigue en
 «retener»: Carabobo no se muda hasta que Richard decida esos 20 casos.
 
-Lo que haría el motor con ellos, por diseño: muda por zona, así que las 4 con zona viajarían con
-Carabobo y las 16 sin zona se quedarían en la central y pasarían a su estado en su primer pedido
-(modo visitante). Esto es lectura del código; falta una prueba que lo demuestre.
+Lo que hace el motor con ellos **[LOCAL]** (`apps/servidor/src/excepcionesCarabobo.test.ts`): muda
+por zona. La cuenta con zona de Carabobo y sin residencia viaja con Carabobo, con su saldo y sin
+que nadie le invente una residencia. El residente sin zona se queda intacto en la central, con su
+saldo y su sesión, y pasa a su estado cuando el servicio lo ubique. Entre las dos bases no sobra
+ni falta un centavo.
 
 ### 4.4 Ensayos sintéticos **[LOCAL]**
 
