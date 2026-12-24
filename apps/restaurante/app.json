@@ -19,6 +19,7 @@
       }
     },
     "android": {
+      "allowBackup": false,
       "adaptiveIcon": {
         "backgroundColor": "#101010",
         "foregroundImage": "./assets/android-icon-foreground.png",
@@ -42,6 +43,15 @@
     "scheme": "tumbite-restaurante",
     "plugins": [
       "expo-router",
+      [
+        "expo-build-properties",
+        {
+          "android": {
+            "enableMinifyInReleaseBuilds": true,
+            "enableShrinkResourcesInReleaseBuilds": false
+          }
+        }
+      ],
       [
         "expo-secure-store",
         {
@@ -79,6 +89,7 @@
         }
       ],
       "../../plugins/escenas-ios",
+      "../../plugins/gradle-memoria",
       "../../plugins/pantalla-vertical-opcional",
       "../../plugins/red-no-se-cuelga-android",
       "../../plugins/firma-ios-local",
