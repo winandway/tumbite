@@ -652,6 +652,100 @@ describe('C-CAMILA-IA-SIN-PREGUNTAR: lo de dentro de las apps no se mezcla', () 
       expect(e.whatsapps[0]).toMatch(/lo vea alguien del equipo/);
     });
 
+    const contesta = (e: Awaited<ReturnType<typeof escenario>>, parte: object) =>
+      usarModeloCamila(async (_env, p) => {
+        e.llamadas.push(structuredClone(p));
+        return { partes: [parte as { text: string }], entrada: 1, salida: 1 };
+      });
+    const marca = (tema?: string) => ({
+      functionCall: { name: 'dato_de_su_cuenta', args: tema ? { tema } : {} },
+    });
+
+    it.each(['cuenta: saldo', 'Voy a revisarlo.\n[cuenta:estado]'])(
+      'la señal corta escrita en su propio renglón tampoco se enseña: %s',
+      async (texto) => {
+        const e = await conRol('cliente');
+        contesta(e, { text: texto });
+        await e.wa(FRASE);
+        expect(e.whatsapps[0]).toMatch(/lo vea alguien del equipo/);
+      },
+    );
+
+    it.each([
+      'Para crear tu cuenta: abre la app y toca Registrarme.',
+      'Lo ves en tu cuenta: saldo, viajes y recibos están en el menú.',
+      'Tu cuenta: estado y papeles se miran en Perfil.',
+      'En el menú verás:\n- Cuenta: estado\n- Ayuda',
+    ])('una respuesta normal con «cuenta:» se entrega y no abre un caso: %s', async (texto) => {
+      const e = await conRol('cliente');
+      contesta(e, { text: texto });
+      await e.wa(FRASE);
+      expect(e.whatsapps[0]).toContain(texto);
+      expect(
+        await e.m.DB.prepare('SELECT COUNT(*) AS n FROM camila_casos').first<number>('n'),
+      ).toBe(0);
+    });
+
+    it('«me han…» solo es de su cuenta cuando pregunta por su aprobación o su pago', async () => {
+      const e = await conRol('cliente');
+      await e.wa('Me han dicho que ustedes llevan mascotas, ¿es cierto?');
+      expect(e.llamadas).toHaveLength(1);
+      expect(e.whatsapps[0]).toContain('avísale a tu conductor');
+      for (const q of [
+        '¿Por qué no me han aprobado?',
+        '¿Ya me han activado?',
+        'No me han depositado',
+      ]) {
+        await e.m.DB.prepare(
+          "UPDATE camila_mensajes SET creado_en = datetime('now', '-2 days')",
+        ).run();
+        await e.wa(q);
+      }
+      expect(e.llamadas).toHaveLength(1);
+    });
+
+    describe('por un correo sin confirmar', () => {
+      const sinConfirmar = async () => {
+        const e = await conRol('cliente');
+        const u = await e.m.DB.prepare(
+          "SELECT p.id, u.correo FROM camila_personas p JOIN usuarios u ON u.id = p.usuario_id WHERE u.nombre = 'Marina Ejemplo'",
+        ).first<{ id: string; correo: string }>();
+        await e.m.DB.batch([
+          e.m.DB.prepare('UPDATE usuarios SET correo_confirmado_en = NULL WHERE correo = ?').bind(
+            u!.correo,
+          ),
+          e.m.DB.prepare(
+            "INSERT INTO camila_fallos (id, huella, codigo, tipo, titulo) VALUES ('f1', 'h1', 'F-UNO', 'otro', 'x')",
+          ),
+          e.m.DB.prepare(
+            "INSERT INTO camila_reportes_fallo (id, persona_id, fallo_id, tipo, estado, inicial, resumen, creado_en, completo_en) VALUES ('r2', ?, 'f1', 'otro', 'completo', 'x', 'x', datetime('now', '-2 days'), datetime('now', '-2 days'))",
+          ).bind(u!.id),
+        ]);
+        return { e, correo: u!.correo };
+      };
+
+      it('no recibe el número ni el estado de un caso (C-CAMILA-CORREO-HILO)', async () => {
+        const { e, correo } = await sinConfirmar();
+        contesta(e, marca('caso'));
+        await e.correo(correo, FRASE);
+        expect(e.llamadas).toHaveLength(1);
+        expect(e.correos.at(-1)?.texto).toContain('necesito saber que es la tuya');
+        expect(enviado(e.correos)).not.toMatch(/F-UNO|equipo técnico lo está revisando/);
+      });
+
+      it.each([['cuenta:clave_secreta'], [undefined]])(
+        'un tema que no está en la lista (%s) pasa al equipo, no se trata como un dato conocido',
+        async (tema) => {
+          const { e, correo } = await sinConfirmar();
+          contesta(e, marca(tema));
+          await e.correo(correo, FRASE);
+          expect(e.llamadas).toHaveLength(1);
+          expect(e.correos.some((x) => /lo vea alguien del equipo/.test(x.texto))).toBe(true);
+          expect(enviado(e.correos)).not.toMatch(/necesito saber que es la tuya|clave_secreta/);
+        },
+      );
+    });
+
     it('en chino: el dato que marcó el modelo sale del código y no pasa por la traducción', async () => {
       const e = await conRol('cliente');
       usarModeloCamila(async (_env, p) => {
@@ -1049,6 +1143,45 @@ describe('C-CAMILA-IA-SIN-PREGUNTAR: lo de dentro de las apps no se mezcla', () 
     );
     expect(e.llamadas.length).toBeGreaterThan(antes);
     expect(enviado(e.llamadas)).not.toContain('SECRETO-DE-LA-APP');
+  });
+
+  it.each([
+    ['el caso es de WhatsApp: lo de la web se queda', 'whatsapp', false],
+    ['el caso es de la web: lo de la web sí va', 'web', true],
+  ])('al retomar, con la línea de la web y sin permiso de la app: %s', async (_c, ultimo, web) => {
+    const e = await escenario();
+    const u = await e.cuenta('cliente', 'Marina Ejemplo');
+    await e.permiso(u.id, 1, `${VERSION_LINEA_IA}/web`);
+    const id = await e.m.DB.prepare('SELECT id FROM camila_personas WHERE usuario_id = ?')
+      .bind(u.id)
+      .first<string>('id');
+    const mensaje = (m: string, canal: string, texto: string, hace: string) =>
+      e.m.DB.prepare(
+        "INSERT INTO camila_mensajes (id, persona_id, canal, autor, texto, creado_en) VALUES (?, ?, ?, 'persona', ?, datetime('now', ?))",
+      ).bind(m, id, canal, texto, hace);
+    await e.m.DB.batch([
+      e.m.DB.prepare('UPDATE camila_personas SET canal_ultimo = ? WHERE id = ?').bind(ultimo, id),
+      mensaje('t1', 'web', `${PREGUNTA} ESCRITO-EN-LA-WEB`, '-59 minutes'),
+      mensaje('t2', 'whatsapp', `${PREGUNTA} POR-WHATSAPP`, '-58 minutes'),
+      // Lo que Camila dijo al pasar el caso queda de último: el texto retomado va como mensaje aparte.
+      e.m.DB.prepare(
+        "INSERT INTO camila_mensajes (id, persona_id, canal, autor, texto, creado_en) VALUES ('t3', ?, ?, 'camila', 'Se lo paso al equipo.', datetime('now', '-57 minutes'))",
+      ).bind(id, ultimo),
+      e.m.DB.prepare(
+        "INSERT INTO camila_casos (id, persona_id, resumen, motivo, creado_en) VALUES ('k9', ?, 'pregunta', 'no_supo', datetime('now', '-1 hours'))",
+      ).bind(id),
+    ]);
+    const env = {
+      ...META,
+      CAMILA_RAFAGA_MS: '0',
+      DB: e.m.DB,
+      DEEPSEEK_API_KEY: 'llave-de-prueba',
+      SITIO_URL: 'https://divoox.com',
+    } as unknown as Parameters<typeof retomarCasosDeCamila>[0];
+    expect(await retomarCasosDeCamila(env, e.m.DB)).toMatchObject({ revisados: 1 });
+    expect(e.llamadas).toHaveLength(1);
+    expect(enviado(e.llamadas)).toContain('POR-WHATSAPP');
+    expect(enviado(e.llamadas).includes('ESCRITO-EN-LA-WEB')).toBe(web);
   });
 
   it('el «no» de un visitante de la web va con él al confirmar su correo: vale en el chat, y por WhatsApp contesta el modelo', async () => {
