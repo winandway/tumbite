@@ -113,7 +113,10 @@ if (!sitio.vista && !LLAVE)
 // La vista previa no tiene panel de YaDominios: sus «variables» viven en un archivo de la Mac y
 // «republicar» es volver a abrirla con la lista de celdas encendidas.
 const archivoVista = join(homedir(), '.config', 'tumbite', `vista-celdas-${sitio.nombre}.json`);
+const soloLectura = orden === 'estado';
 function leerVista() {
+  if (soloLectura && !existsSync(archivoVista))
+    throw new Error('Estado no disponible: falta la configuración de la vista previa.');
   if (!existsSync(archivoVista)) {
     mkdirSync(join(homedir(), '.config', 'tumbite'), { recursive: true, mode: 0o700 });
     writeFileSync(
@@ -157,6 +160,8 @@ async function apiVista(herramienta, cuerpo) {
 }
 
 async function api(herramienta, cuerpo = {}) {
+  if (soloLectura && !['estado_del_sitio', 'listar_variables'].includes(herramienta))
+    throw new Error('El modo estado solo permite consultas.');
   if (sitio.vista) return apiVista(herramienta, cuerpo);
   const r = await fetch(`${API}/${herramienta}`, {
     method: 'POST',
@@ -204,14 +209,19 @@ async function republicarYEsperar(quiere) {
 
 // El secreto de la ruta: se crea una vez, se guarda fuera del repo y nunca se imprime.
 const archivo = join(homedir(), '.config', 'tumbite', `mudanza-secreto-${sitio.nombre}`);
+if (soloLectura && !existsSync(archivo))
+  throw new Error('Estado no disponible: falta el secreto local. No se modificó el sitio.');
 if (!existsSync(archivo)) {
   mkdirSync(join(homedir(), '.config', 'tumbite'), { recursive: true, mode: 0o700 });
   writeFileSync(archivo, randomBytes(32).toString('hex'), { mode: 0o600 });
   chmodSync(archivo, 0o600);
 }
 const SECRETO = readFileSync(archivo, 'utf8').trim();
+if (soloLectura && !SECRETO) throw new Error('Estado no disponible: secreto local vacío.');
 const vars = await variables();
 if (!sitio.vista && !vars.has('MUDANZA_SECRETO')) {
+  if (soloLectura)
+    throw new Error('Estado no disponible: falta la variable del sitio. No se republicó.');
   await api('guardar_variable', { clave: 'MUDANZA_SECRETO', valor: SECRETO, secreto: true });
   decir('secreto de la mudanza cargado en el sitio');
   await api('republicar');
@@ -219,6 +229,7 @@ if (!sitio.vista && !vars.has('MUDANZA_SECRETO')) {
 }
 
 async function paso(nombre, sentido) {
+  if (soloLectura && nombre !== 'estado') throw new Error('Solo se admite el paso estado.');
   for (let vuelta = 0; vuelta < 400; vuelta++) {
     const r = await fetch(`${sitio.host}/datos/interno/mudanza`, {
       method: 'POST',

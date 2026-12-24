@@ -1,0 +1,21 @@
+{
+  "name": "divoox-global-pruebas",
+  "account_id": "addd176da4c65a2d7ee4a73889032691",
+  "main": "../../../apps/servidor/src/piloto/global.worker.ts",
+  "compatibility_date": "2026-10-01",
+  "workers_dev": true,
+  "preview_urls": false,
+  "observability": {
+    "enabled": false
+  },
+  "vars": {
+    "ENTORNO": "ensayo-20dic"
+  },
+  "d1_databases": [
+    {
+      "binding": "GLOBAL",
+      "database_name": "divoox-global-pruebas",
+      "database_id": "e8e1f639-80a6-4e18-866f-ee01f75c3abd"
+    }
+  ]
+}
