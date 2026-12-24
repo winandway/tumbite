@@ -80,9 +80,12 @@ import { correosRevisorExtra } from '../retirosPagoMovil';
 import {
   ANOTACION_BS_MAXIMA,
   anotarFondoBs,
+  comprobanteRepetido,
+  esClaveFondoPropio,
   avisarFondoBsBajo,
   comprobanteBsUsado,
   fondoBsDelGerente,
+  ZONAS_FONDO_PROPIO,
 } from '../fondoBsGerente';
 import {
   type Operador,
@@ -2060,6 +2063,8 @@ agentes.get('/admin/agentes/:id', async (c) => {
     alertas: await alertasAbiertas(db, agente.id),
     // C-CARGAR-SALDO-GERENTE: con esta tasa el panel muestra «Bs X = $ Y» antes de anotar.
     tasa: await tasaDeAgente(db, agente.id),
+    // C-FONDO-PROPIO-GERENTE: null donde la ciudad no lo tiene autorizado (el panel no lo muestra).
+    fondoPropio: await topeFondoPropio(db, agente.zonaId),
   });
 });
 
@@ -2351,6 +2356,20 @@ async function tasaDeAgente(db: D1Database, agenteId: string) {
   return t ? { tasa: t.tasa, fecha: t.fecha } : null;
 }
 
+/**
+ * C-FONDO-PROPIO-GERENTE: ¿la ciudad admite fondo propio del Gerente? Con su tope por carga en céntimos
+ * de bolívar: el máximo de la caja o el monto de la doble firma de la ciudad a la tasa de hoy, lo que
+ * sea menor. Sin tasa del día no se puede medir la doble firma: no se anota.
+ */
+async function topeFondoPropio(db: D1Database, zonaId: string) {
+  if (!ZONAS_FONDO_PROPIO.includes(zonaId)) return null;
+  const t = await tasaVigente(db, 'VE');
+  if (!t) return null;
+  return {
+    tope: Math.min(ANOTACION_BS_MAXIMA, Math.floor((await dobleFirmaDesde(db, zonaId)) * t.tasa)),
+  };
+}
+
 async function extraDeFondo(
   db: D1Database,
   agenteId: string,
@@ -2518,6 +2537,8 @@ agentes.post('/admin/agentes/:id/libro/:libro/captura', async (c) => {
  * C-GERENTE-DOS-CAJAS: anotar en el fondo para pagar (bolívares). Si Divoox le mandó dólares a esta
  * caja, se pasan a bolívares con la tasa BCV de hoy (calculado aquí). Un fondo grande (su equivalente
  * en dólares pasa la doble firma de la ciudad) espera la firma de otra persona, como el de dólares.
+ * C-FONDO-PROPIO-GERENTE: con `origen: 'propio'` los bolívares los pone el Gerente de su cuenta: solo
+ * monto y nota, con su clave `PROPIO-…` contra el doble toque, sin captura y con tope por carga.
  */
 async function anotarEnCajaPagar(
   db: D1Database,
@@ -2529,9 +2550,19 @@ async function anotarEnCajaPagar(
     comprobante?: string;
     motivo: string;
     captura?: string;
+    origen: 'divoox' | 'propio';
   },
   autorId: string,
 ) {
+  const propio = d.origen === 'propio';
+  if (propio && (d.concepto !== 'fondo' || d.bolivares == null || d.captura))
+    throw new ErrorDatos(
+      'El fondo propio del Gerente se carga en bolívares y sin captura.',
+      'origen',
+      400,
+    );
+  if (propio && d.motivo.length < 3)
+    throw new ErrorDatos('Escribe la nota: por qué el Gerente pone este fondo.', 'motivo', 422);
   if (!d.comprobante || d.comprobante.length < 3)
     throw new ErrorDatos('Escribe el número del comprobante.', 'comprobante', 400);
   const comprobante = d.comprobante;
@@ -2542,6 +2573,33 @@ async function anotarEnCajaPagar(
     .bind(agenteId)
     .first<{ zona_id: string; pais: string }>();
   if (!ag) throw new ErrorDatos('Ese Gerente de Zona no vende saldo.', undefined, 404);
+  if (propio !== esClaveFondoPropio(comprobante))
+    throw new ErrorDatos(
+      'Ese número de comprobante no sirve para esta carga. Escribe el del pago.',
+      'comprobante',
+      400,
+    );
+  if (propio) {
+    if (!ZONAS_FONDO_PROPIO.includes(ag.zona_id))
+      throw new ErrorDatos(
+        'En esa ciudad los bolívares los transfiere Divoox. Sube la captura del pago.',
+        'origen',
+        403,
+      );
+    const permitido = await topeFondoPropio(db, ag.zona_id);
+    if (!permitido)
+      throw new ErrorDatos(
+        'Hoy no hay tasa del día para medir el tope del fondo propio. Inténtalo más tarde.',
+        'bolivares',
+        409,
+      );
+    if (Number(d.bolivares) > permitido.tope)
+      throw new ErrorDatos(
+        'Ese monto pasa el máximo por carga del fondo propio en esta ciudad.',
+        'bolivares',
+        422,
+      );
+  }
   const t = await tasaVigente(db, ag.pais);
   let bolivares = d.bolivares ?? null;
   let usd: number | null = null;
@@ -2565,18 +2623,13 @@ async function anotarEnCajaPagar(
     equivalente != null &&
     equivalente >= (await dobleFirmaDesde(db, ag.zona_id))
   ) {
-    if (!captura)
+    if (!captura && !propio)
       throw new ErrorDatos(
         'Sube la captura del pago que le hiciste al Gerente. Sin captura no se anota.',
         'captura',
         422,
       );
-    if (await comprobanteBsUsado(db, agenteId, comprobante))
-      throw new ErrorDatos(
-        'Ese comprobante ya se usó para este Gerente de Zona. Escribe el número del pago nuevo.',
-        'comprobante',
-        409,
-      );
+    if (await comprobanteBsUsado(db, agenteId, comprobante)) throw comprobanteRepetido(propio);
     const fondo = await pedirFondoGrande(db, {
       agenteId,
       monto: equivalente,
@@ -2596,6 +2649,7 @@ async function anotarEnCajaPagar(
     motivo: d.motivo,
     autorId,
     captura,
+    propio,
     usd,
     tasa: usd != null ? (t?.tasa ?? null) : null,
   });
@@ -2622,6 +2676,8 @@ agentes.post('/admin/agentes/:id/libro', async (c) => {
       // C-GERENTE-DOS-CAJAS: «pagar» (fondo en bolívares para pagar conductores) o «vender» (saldo en
       // dólares para vender). Sin elegir: bolívares van a pagar, dólares a vender.
       caja: z.enum(['pagar', 'vender']).optional(),
+      // C-FONDO-PROPIO-GERENTE: quién pone los bolívares. Sin decirlo, los transfirió Divoox.
+      origen: z.enum(['divoox', 'propio']).default('divoox'),
     }),
   );
   const db = base(c);
@@ -2656,6 +2712,12 @@ agentes.post('/admin/agentes/:id/libro', async (c) => {
     );
     return c.json({ agente: (await listarAgentes(db, id))[0], caja: 'pagar', fondoBs: r });
   }
+  if (d.origen === 'propio')
+    throw new ErrorDatos(
+      'El fondo propio del Gerente es solo para la caja «Para pagar conductores».',
+      'caja',
+      400,
+    );
   // C-SALDO-VENDER-SIN-CAPTURA: cargar saldo para vender es una recarga directa (saldo digital).
   const recargaDirecta = d.concepto === 'fondo';
   if (!d.comprobante && !recargaDirecta)

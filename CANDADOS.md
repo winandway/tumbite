@@ -664,6 +664,7 @@ commit regenera este índice solo (C-CANDADOS-UN-ARCHIVO).
 - [C-FLEX-YA-LLEGA](docs/candados/C-FLEX-YA-LLEGA.md) · C-FLEX-YA-LLEGA (31 oct 2026, LG4, pedido de Richard) — todos los países
 - [C-FLOTA-PROPIA](docs/candados/C-FLOTA-PROPIA.md) · C-FLOTA-PROPIA: el restaurante reparte con sus propios repartidores y ellos reciben solo sus pedidos (10 nov 2026, pedido de Richard, punto B3) — Chile y todos los países
 - [C-FLOTA-REGIMEN](docs/candados/C-FLOTA-REGIMEN.md) · C-FLOTA-REGIMEN · quien está en una flota trabaja sin recargar y paga cada semana lo que trabajó (16 dic 2026, Richard por Gerencia) — todos los países (arranca en Venezuela) · servidor, superadmin, panel del socio y Driver (aviso)
+- [C-FONDO-PROPIO-GERENTE](docs/candados/C-FONDO-PROPIO-GERENTE.md) · C-FONDO-PROPIO-GERENTE · los bolívares que pone el propio Gerente se anotan sin captura y nunca cuentan como dinero de Divoox (23 dic 2026, orden de Richard) — Venezuela, hoy solo Valencia · servidor, superadmin, panel del Gerente y ayuda interna
 - [C-FOOD-POLITICAS](docs/candados/C-FOOD-POLITICAS.md) · C-FOOD-POLITICAS y C-CANCELACION-POLITICA (29 oct 2026) — todos los países; EE. UU. sigue con Stripe Connect
 - [C-FORMA-PAGO-TEXTO](docs/candados/C-FORMA-PAGO-TEXTO.md) · C-FORMA-PAGO-TEXTO · La forma de pago se lee en palabras, nunca la clave interna (14 nov 2026) — todos los países
 - [C-FORMULARIO-ANTES](docs/candados/C-FORMULARIO-ANTES.md) · C-FORMULARIO-ANTES: a los inversionistas, primero el formulario y después el WhatsApp (25 oct 2026)

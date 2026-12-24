@@ -94,7 +94,7 @@ type Yo = {
   fondo: number;
   fondoBajo: boolean;
   /** C-GERENTE-DOS-CAJAS: su fondo para pagar en bolívares (solo donde se paga en bolívares). */
-  fondoBs?: { disponible: number; bajo: boolean; enRevision: number } | null;
+  fondoBs?: { disponible: number; bajo: boolean; enRevision: number; propio?: boolean } | null;
   /** C-EFECTIVO-EN: su fondo está en una moneda y la ciudad entrega el efectivo en la otra. */
   monedaCruzada?: 'fondo_bs_efectivo_usd' | 'fondo_usd_efectivo_bs' | null;
   deuda: number;
@@ -1113,7 +1113,7 @@ function Inicio({
       ) : null}
       {sinFondo && yo.servicioActivo && !yo.pagosBloqueados ? (
         <p className="agente-aviso" role="status" data-testid="agente-sin-fondo">
-          {t.sinFondo}
+          {yo.fondoBs?.propio ? t.fondoPropioVacio : t.sinFondo}
         </p>
       ) : null}
       <div className="agente-trabajos">
@@ -1140,7 +1140,11 @@ function Inicio({
           <span>{t.venderAyuda}</span>
         </button>
       </div>
-      {yo.monedaCruzada ? (
+      {yo.fondoBs?.propio && yo.monedaCruzada === 'fondo_bs_efectivo_usd' ? (
+        <p className="agente-aviso" role="status" data-testid="agente-fondo-propio-codigos">
+          {t.fondoPropioCodigos}
+        </p>
+      ) : yo.monedaCruzada ? (
         <p className="error-general" role="alert" data-testid="agente-moneda-cruzada">
           {MONEDA_CRUZADA[idioma === 'es' ? 'es' : 'en'][yo.monedaCruzada]}
         </p>
@@ -1157,7 +1161,9 @@ function Inicio({
                 {t.fondoBs}
               </span>
               <strong>{formatearMonto(yo.fondoBs.disponible, 'VES', idioma)}</strong>
-              {yo.fondoBs.bajo ? <small>{t.fondoBsBajo}</small> : null}
+              {yo.fondoBs.bajo ? (
+                <small>{yo.fondoBs.propio ? t.fondoPropioBajo : t.fondoBsBajo}</small>
+              ) : null}
             </div>
             <div className="agente-tarjeta" data-testid="agente-saldo-vender">
               <span>{t.saldoVender}</span>

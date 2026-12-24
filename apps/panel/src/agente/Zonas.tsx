@@ -27,6 +27,8 @@ export const TEXTOS_ZONAS = {
     abrir: 'Abrir',
     enMano: 'Dinero de Divoox en tu mano',
     enManoPista: 'Es uno solo para todas tus zonas.',
+    // C-FONDO-PROPIO-GERENTE: los bolívares los pone el Gerente de su cuenta.
+    fondoPropio: 'Tu fondo propio para pagar',
     cargando: 'Cargando tus zonas…',
     fallo: 'No pudimos leer esta zona. Intenta de nuevo en un momento.',
   },
@@ -43,6 +45,7 @@ export const TEXTOS_ZONAS = {
     abrir: 'Open',
     enMano: 'Divoox money in your hands',
     enManoPista: 'It’s one for all your zones.',
+    fondoPropio: 'Your own fund to pay drivers',
     cargando: 'Loading your zones…',
     fallo: 'We couldn’t read this zone. Try again in a moment.',
   },
@@ -94,9 +97,9 @@ type Equipo = {
 };
 type Retiros = {
   retiros: { estado: string }[];
-  caja?: { enMano: number; fondoBs?: { disponible: number; cargado: number } };
+  caja?: { enMano: number; fondoBs?: { disponible: number; cargado: number; propio?: boolean } };
 };
-type EnMano = { monto: number; moneda: 'USD' | 'VES' };
+type EnMano = { monto: number; moneda: 'USD' | 'VES'; propio?: boolean };
 
 /**
  * C-CAJA-EN-MANO-UNA-CAJA: con fondo en bolívares, lo que tiene para pagar es ese fondo (como en su
@@ -106,7 +109,7 @@ const enManoDeLaCaja = (caja: Retiros['caja']): EnMano | null =>
   !caja
     ? null
     : caja.fondoBs && caja.fondoBs.cargado > 0
-      ? { monto: caja.fondoBs.disponible, moneda: 'VES' }
+      ? { monto: caja.fondoBs.disponible, moneda: 'VES', propio: caja.fondoBs.propio }
       : { monto: caja.enMano, moneda: 'USD' };
 
 /** «Todas mis zonas»: cada zona se lee con SU zona (el servidor no deja leer otra) y se suma aquí. */
@@ -172,7 +175,7 @@ export function TodasLasZonas({
       <p className="pista">{t.pista}</p>
       {enMano !== null ? (
         <div className="agente-en-mano">
-          <span>{t.enMano}</span>
+          <span>{enMano.propio ? t.fondoPropio : t.enMano}</span>
           <strong>{formatearMonto(enMano.monto, enMano.moneda, idioma)}</strong>
           <small>{t.enManoPista}</small>
         </div>

@@ -389,7 +389,7 @@ const es: Guia[] = [
       entregaEs,
       'Cuando hagas la entrega, guarda la referencia o el número de la operación y mándasela a la Gerencia de Divoox. El equipo de Divoox marca la liquidación como pagada con esa referencia, y desde ese momento lo debido vuelve a bajar en tu panel.',
       'Tienes un tope de saldo vendido sin entregar; debajo de «Debes a Divoox» ves hasta cuánto. Si llegas al tope, el panel te avisa «Llegaste al tope de saldo vendido sin entregar a Divoox» y no deja vender más hasta que entregues. Por eso conviene entregar cada semana, sin dejar que se acumule.',
-      'El fondo para pagar es otra cosa: es el dinero que Divoox te transfiere para que pagues en efectivo las ganancias de los conductores. Divoox lo anota en tu panel y lo ves en «Tu fondo para pagar».',
+      'El fondo para pagar es otra cosa: es el dinero que Divoox te transfiere para que pagues en efectivo las ganancias de los conductores. Divoox lo anota en tu panel y lo ves en «Tu fondo para pagar». Si tu acuerdo dice que ese fondo lo pones tú, pagas desde tu propia cuenta: Divoox anota cuánto pusiste y en tu panel sale como «Fondo propio del Gerente, sin captura».',
     ],
     capturas: [
       {
@@ -1180,7 +1180,7 @@ const en: Guia[] = [
       entregaEn,
       'When you make the handover, keep the reference or transaction number and send it to Divoox management. The Divoox team marks the settlement as paid with that reference, and from then on what you owe goes back down on your panel.',
       'There is a limit on balance sold and not yet handed over; you see it under “You owe Divoox.” If you reach it, the panel tells you “You reached the limit of balance sold and not yet handed over to Divoox” and won’t let you sell more until you settle. That is why it pays to settle every week instead of letting it pile up.',
-      'The fund for payouts is something else: it is the money Divoox transfers to you so you can pay drivers their earnings in cash. Divoox records it on your panel and you see it under “Your fund for payouts.”',
+      'The fund for payouts is something else: it is the money Divoox transfers to you so you can pay drivers their earnings in cash. Divoox records it on your panel and you see it under “Your fund for payouts.” If your agreement says you provide that fund, you pay from your own account: Divoox records how much you put in and your panel shows it as “Manager’s own fund, no screenshot.”',
     ],
     capturas: [
       {

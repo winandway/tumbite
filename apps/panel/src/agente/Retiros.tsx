@@ -70,6 +70,14 @@ export const TEXTOS_RETIROS = {
     fondoBsAyuda:
       'Los bolívares que Divoox te transfirió. Cada pago resta la ganancia del conductor a la tasa del día del pago.',
     fondoBsBajo: 'Tu fondo está bajo. Avísale a Divoox para que te lo recargue.',
+    // C-FONDO-PROPIO-GERENTE: los bolívares los pone él de su cuenta.
+    fondoPropioAyuda:
+      'Los bolívares que pones tú de tu cuenta y que Divoox anotó aquí. Cada pago resta la ganancia del conductor a la tasa del día del pago.',
+    fondoPropioBajo:
+      'Tu fondo está bajo. Dile a Divoox cuánto agregas de tu cuenta para que lo anote.',
+    pasoFondoPropio:
+      'Paga desde tu cuenta con los bolívares de tu fondo propio, hasta lo que está anotado aquí.',
+    fondoPropio: 'Fondo propio del Gerente, sin captura',
     historialBs: 'Movimientos del fondo',
     carga: 'Carga de Divoox',
     devolucion: 'Devuelto a Divoox',
@@ -127,6 +135,13 @@ export const TEXTOS_RETIROS = {
     fondoBsAyuda:
       'The local currency Divoox sent you. Each payment takes off the driver’s earnings at that day’s rate.',
     fondoBsBajo: 'Your fund is low. Let Divoox know so they can top it up.',
+    fondoPropioAyuda:
+      'The local currency you provide from your own account, as recorded here by Divoox. Each payment takes off the driver’s earnings at that day’s rate.',
+    fondoPropioBajo:
+      'Your fund is low. Tell Divoox how much you’re adding from your account so it can be recorded.',
+    pasoFondoPropio:
+      'Pay from your own account with your own fund, up to the amount recorded here.',
+    fondoPropio: 'Manager’s own fund, no screenshot',
     historialBs: 'Fund activity',
     carga: 'Load from Divoox',
     devolucion: 'Returned to Divoox',
@@ -177,6 +192,8 @@ type Lista = {
       cargado: number;
       enRevision: number;
       bajo: boolean;
+      /** C-FONDO-PROPIO-GERENTE: hoy lo pone él de su cuenta. */
+      propio?: boolean;
       movimientos: {
         id: string;
         fecha: string;
@@ -186,6 +203,7 @@ type Lista = {
         tasa: number | null;
         conductor: string | null;
         estado: 'coincide' | 'revisar' | 'no_coincide';
+        propio?: boolean;
       }[];
     };
   };
@@ -317,9 +335,11 @@ export function RetirosPorPagar({
             )}
             <ol>
               <li>
-                {en
-                  ? 'Confirm assigned funds with your zone manager or Divoox. Never use personal funds.'
-                  : 'Confirma los fondos asignados con tu Gerente de Zona o Divoox. No uses dinero personal.'}
+                {bs?.propio
+                  ? t.pasoFondoPropio
+                  : en
+                    ? 'Confirm assigned funds with your zone manager or Divoox. Never use personal funds.'
+                    : 'Confirma los fondos asignados con tu Gerente de Zona o Divoox. No uses dinero personal.'}
               </li>
               <li>
                 {en
@@ -710,8 +730,10 @@ function FondoBsGerente({
       >
         <span>{t.fondoBs}</span>
         <strong>{bs(f.disponible)}</strong>
-        <small className="pista">{t.fondoBsAyuda}</small>
-        {f.bajo ? <small className="peligro">{t.fondoBsBajo}</small> : null}
+        <small className="pista">{f.propio ? t.fondoPropioAyuda : t.fondoBsAyuda}</small>
+        {f.bajo ? (
+          <small className="peligro">{f.propio ? t.fondoPropioBajo : t.fondoBsBajo}</small>
+        ) : null}
       </div>
       {f.movimientos.length ? (
         <details className="agente-historial-bs" data-testid="agente-historial-bs">
@@ -722,7 +744,9 @@ function FondoBsGerente({
                 <span>
                   {fecha(m.fecha)} ·{' '}
                   {m.tipo === 'carga'
-                    ? t.carga
+                    ? m.propio
+                      ? t.fondoPropio
+                      : t.carga
                     : m.tipo === 'devolucion'
                       ? t.devolucion
                       : t.pagoA(m.conductor ?? '')}

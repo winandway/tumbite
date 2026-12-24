@@ -22,6 +22,20 @@ import { ErrorDatos } from './validar';
  * Nada aquí convierte el fondo en bolívares a dólares: se carga y se muestra en bolívares.
  */
 
+/**
+ * C-FONDO-PROPIO-GERENTE (23 dic 2026, orden de Richard) — Venezuela, SOLO las ciudades de esta lista.
+ * En Valencia, por contrato, los bolívares para pagar a los conductores los pone el propio Gerente
+ * desde su cuenta: no hay pago de Divoox ni captura que subir. El equipo anota ese fondo con monto y
+ * nota. Se reconoce por su clave `PROPIO-…` y por no llevar captura (sin columna nueva, como la
+ * `RECARGA-…` del saldo para vender). Nunca es dinero que envió Divoox. Agregar una ciudad necesita la
+ * orden de Richard: en las demás, la captura es la única prueba de que Divoox pagó.
+ */
+export const ZONAS_FONDO_PROPIO: readonly string[] = ['VE-CAR-VALENCIA'];
+export const PREFIJO_FONDO_PROPIO = 'PROPIO-';
+const claveLimpia = (comprobante: string) => comprobante.toUpperCase().replace(/\s+/g, '');
+export const esClaveFondoPropio = (comprobante: string) =>
+  claveLimpia(comprobante).startsWith(PREFIJO_FONDO_PROPIO);
+
 export type MovimientoFondoBs = {
   id: string;
   fecha: string;
@@ -37,17 +51,24 @@ export type MovimientoFondoBs = {
   /** C-REFERENCIA-UNICA-RETIRO: en revisión, pero resta del fondo (el Gerente confirmó que pagó). */
   restaDelFondo?: boolean;
   conCaptura: boolean;
+  /** C-FONDO-PROPIO-GERENTE: esta carga la puso el Gerente de su cuenta; Divoox no envió nada. */
+  propio?: boolean;
+  /** Quién del equipo anotó la carga o la devolución, y su nota (solo para el equipo). */
+  autor?: string | null;
+  motivo?: string;
 };
 
 const referenciaVisible = (ref: string) => ref.split(':').slice(2).join(':');
 
 /** El fondo en bolívares de un Gerente, con cada movimiento (lo más nuevo primero). Solo lee. */
 export async function fondoBsDelGerente(db: D1Database, agenteId: string) {
-  const [cargas, retiros, efectivo, ag] = await db.batch([
+  const [filasCarga, retiros, efectivo, ag] = await db.batch([
     db
       .prepare(
-        `SELECT id, monto, concepto, referencia, captura, usd, tasa, creado_en
-           FROM gerente_fondo_bs WHERE agente_id = ? ORDER BY creado_en DESC, id DESC`,
+        `SELECT f.id, f.monto, f.concepto, f.referencia, f.captura, f.usd, f.tasa, f.creado_en,
+                f.motivo, u.nombre AS autor
+           FROM gerente_fondo_bs f LEFT JOIN usuarios u ON u.id = f.autor_id
+          WHERE f.agente_id = ? ORDER BY f.creado_en DESC, f.id DESC`,
       )
       .bind(agenteId),
     db
@@ -72,7 +93,7 @@ export async function fondoBsDelGerente(db: D1Database, agenteId: string) {
       .bind(agenteId),
   ]);
   const movimientos: MovimientoFondoBs[] = [];
-  for (const c of (cargas?.results ?? []) as {
+  for (const c of (filasCarga?.results ?? []) as {
     id: string;
     monto: number;
     concepto: 'carga' | 'devolucion';
@@ -81,6 +102,8 @@ export async function fondoBsDelGerente(db: D1Database, agenteId: string) {
     usd: number | null;
     tasa: number | null;
     creado_en: string;
+    motivo: string;
+    autor: string | null;
   }[])
     movimientos.push({
       id: c.id,
@@ -93,6 +116,10 @@ export async function fondoBsDelGerente(db: D1Database, agenteId: string) {
       referencia: referenciaVisible(c.referencia),
       estado: 'coincide',
       conCaptura: Boolean(c.captura),
+      propio:
+        c.concepto === 'carga' && !c.captura && esClaveFondoPropio(referenciaVisible(c.referencia)),
+      autor: c.autor,
+      motivo: c.motivo,
     });
   for (const r of (retiros?.results ?? []) as {
     id: string;
@@ -154,6 +181,12 @@ export async function fondoBsDelGerente(db: D1Database, agenteId: string) {
     (m) => m.bs < 0 && m.tipo !== 'devolucion' && m.estado === 'revisar' && !resta(m),
   );
   const disponible = cargado - pagado;
+  // C-FONDO-PROPIO-GERENTE: lo que puso el Gerente va aparte de lo que envió Divoox. Los pagos bajan
+  // primero el dinero de Divoox: lo que queda «de Divoox» nunca incluye el del Gerente, y es lo único
+  // que se le puede devolver a Divoox.
+  const cargas = movimientos.filter((m) => m.tipo === 'carga');
+  const cargadoPropio = suma((m) => m.propio === true);
+  const deDivoox = Math.max(0, disponible - cargadoPropio);
   // Fondo bajo: el umbral en bolívares que puso el equipo (C-CAJA-SIN-NEGATIVO); sin él, el de
   // dólares pasado a bolívares con la tasa de hoy.
   const a = (ag?.results?.[0] ?? null) as {
@@ -171,6 +204,12 @@ export async function fondoBsDelGerente(db: D1Database, agenteId: string) {
   return {
     moneda: 'VES' as const,
     cargado,
+    /** De lo cargado, lo que puso el Gerente de su cuenta (el resto lo envió Divoox). */
+    cargadoPropio,
+    /** De lo disponible, lo que es dinero de Divoox. */
+    deDivoox,
+    /** Hoy el fondo lo pone el Gerente: su última carga fue de su cuenta. */
+    propio: cargas[0]?.propio === true,
     pagado,
     enRevision,
     disponible,
@@ -238,7 +277,8 @@ export const ANOTACION_BS_MAXIMA = 1_000_000_000_000;
 
 /**
  * Anotar una carga (o devolución) en bolívares. El comprobante no se repite para el mismo Gerente;
- * una devolución nunca deja el fondo en negativo; la carga lleva su captura.
+ * una devolución nunca deja el fondo en negativo; la carga lleva su captura. C-FONDO-PROPIO-GERENTE:
+ * con `propio`, el dinero lo puso el Gerente: sin captura, con su clave y su nota, solo en su ciudad.
  */
 export async function anotarFondoBs(
   db: D1Database,
@@ -250,28 +290,57 @@ export async function anotarFondoBs(
     motivo: string;
     autorId: string;
     captura: string | null;
+    propio?: boolean;
     usd?: number | null;
     tasa?: number | null;
   },
 ) {
   if (!Number.isSafeInteger(p.bolivares) || p.bolivares <= 0 || p.bolivares > ANOTACION_BS_MAXIMA)
     throw new ErrorDatos('El monto en bolívares no es válido.', 'bolivares', 400);
-  const comprobante = p.comprobante.toUpperCase().replace(/\s+/g, '');
+  const comprobante = claveLimpia(p.comprobante);
+  const propio = p.propio === true;
+  if (propio && (p.concepto !== 'carga' || p.captura || !p.motivo.trim()))
+    throw new ErrorDatos(
+      'El fondo propio del Gerente solo se carga, con su nota y sin captura.',
+      'origen',
+      400,
+    );
+  if (propio !== esClaveFondoPropio(comprobante))
+    throw new ErrorDatos(
+      'Ese número de comprobante no sirve para esta carga. Escribe el del pago.',
+      'comprobante',
+      400,
+    );
   if (comprobante.length < 3)
     throw new ErrorDatos('Escribe el número del comprobante.', 'comprobante', 422);
-  if (p.concepto === 'carga' && !p.captura)
+  if (p.concepto === 'carga' && !p.captura && !propio)
     throw new ErrorDatos(
       'Sube la captura del pago que le hiciste al Gerente. Sin captura no se anota.',
       'captura',
       422,
     );
-  const ag = await db.prepare('SELECT id FROM agentes WHERE id = ?').bind(p.agenteId).first();
+  const ag = await db
+    .prepare('SELECT id, zona_id FROM agentes WHERE id = ?')
+    .bind(p.agenteId)
+    .first<{ id: string; zona_id: string }>();
   if (!ag) throw new ErrorDatos('Ese Gerente de Zona no vende saldo.', undefined, 404);
+  if (propio && !ZONAS_FONDO_PROPIO.includes(ag.zona_id))
+    throw new ErrorDatos(
+      'En esa ciudad los bolívares los transfiere Divoox. Sube la captura del pago.',
+      'origen',
+      403,
+    );
   if (p.concepto === 'devolucion') {
     const f = await fondoBsDelGerente(db, p.agenteId);
     if (p.bolivares > f.disponible)
       throw new ErrorDatos(
         'El Gerente de Zona no tiene tanto fondo en bolívares.',
+        'bolivares',
+        409,
+      );
+    if (p.bolivares > f.deDivoox)
+      throw new ErrorDatos(
+        'Una devolución a Divoox no puede salir del fondo propio del Gerente.',
         'bolivares',
         409,
       );
@@ -295,18 +364,23 @@ export async function anotarFondoBs(
       p.autorId,
     )
     .run();
-  if (!r.meta.changes)
-    throw new ErrorDatos(
-      'Ese comprobante ya se usó para este Gerente de Zona. Escribe el número del pago nuevo.',
-      'comprobante',
-      409,
-    );
+  if (!r.meta.changes) throw comprobanteRepetido(propio);
   return fondoBsDelGerente(db, p.agenteId);
 }
 
+/** El mismo comprobante (o la misma carga propia, por un doble toque) no se anota dos veces. */
+export const comprobanteRepetido = (propio: boolean) =>
+  new ErrorDatos(
+    propio
+      ? 'Esa carga ya quedó anotada. Mira el historial antes de repetirla.'
+      : 'Ese comprobante ya se usó para este Gerente de Zona. Escribe el número del pago nuevo.',
+    'comprobante',
+    409,
+  );
+
 /** ¿Ese comprobante ya está anotado en el fondo en bolívares de ese Gerente? */
 export async function comprobanteBsUsado(db: D1Database, agenteId: string, comprobante: string) {
-  const c = comprobante.toUpperCase().replace(/\s+/g, '');
+  const c = claveLimpia(comprobante);
   return Boolean(
     await db
       .prepare('SELECT 1 FROM gerente_fondo_bs WHERE referencia = ?')

@@ -70,6 +70,15 @@ export const TEXTOS_CAJA = {
     movimiento: 'Movimiento',
     dolares: 'Dólares',
     carga: 'Carga de Divoox',
+    // C-FONDO-PROPIO-GERENTE: lo que puso el Gerente nunca se cuenta como envío de Divoox.
+    fondoPropio: 'Fondo propio del Gerente, sin captura',
+    porQuePropio: 'Divoox no pagó: lo pone él, por contrato.',
+    nota: (texto: string) => `Nota: ${texto}`,
+    cargadoPor: (quien: string) => `Lo anotó ${quien}`,
+    repartoBs: (divoox: string, propio: string) =>
+      `De lo cargado: Divoox ${divoox} · Fondo propio del Gerente ${propio}`,
+    alertaPropia: (n: number, monto: string) =>
+      `Tiene fondo propio cargado y ${n === 1 ? 'hay 1 retiro' : `hay ${n} retiros`} de su zona esperando más de 24 horas (${monto}).`,
     devolucion: 'Devuelto a Divoox',
     pagoA: (quien: string) => `Pago a ${quien}`,
     efectivoA: (quien: string) => `Efectivo a ${quien}`,
@@ -132,6 +141,14 @@ export const TEXTOS_CAJA = {
     movimiento: 'Entry',
     dolares: 'Dollars',
     carga: 'Load from Divoox',
+    fondoPropio: 'Manager’s own fund, no screenshot',
+    porQuePropio: 'Divoox didn’t pay: they provide it, by contract.',
+    nota: (texto: string) => `Note: ${texto}`,
+    cargadoPor: (quien: string) => `Recorded by ${quien}`,
+    repartoBs: (divoox: string, propio: string) =>
+      `Loaded by: Divoox ${divoox} · Manager’s own fund ${propio}`,
+    alertaPropia: (n: number, monto: string) =>
+      `They have their own fund loaded and ${n === 1 ? '1 payout' : `${n} payouts`} in their zone have waited over 24 hours (${monto}).`,
     devolucion: 'Returned to Divoox',
     pagoA: (quien: string) => `Paid to ${quien}`,
     efectivoA: (quien: string) => `Cash to ${quien}`,
@@ -202,9 +219,16 @@ export type MovimientoBs = {
   conductor: string | null;
   referencia: string;
   estado: 'coincide' | 'revisar' | 'no_coincide';
+  /** C-FONDO-PROPIO-GERENTE: la puso el Gerente de su cuenta. */
+  propio?: boolean;
+  autor?: string | null;
+  motivo?: string;
 };
 export type FondoBs = {
   cargado: number;
+  /** C-FONDO-PROPIO-GERENTE: de lo cargado, lo que puso el Gerente; y de lo que queda, lo de Divoox. */
+  cargadoPropio?: number;
+  deDivoox?: number;
   pagado: number;
   enRevision: number;
   disponible: number;
@@ -309,7 +333,9 @@ export function CajaGerente({ agenteId, idioma }: { agenteId: string; idioma: Id
         <>
           {caja.alerta ? (
             <p className="error-general" role="alert" data-testid="caja-gerente-alerta">
-              {t.alerta(caja.esperando.retiros, usd(caja.esperando.monto))}
+              {(caja.fondoBs?.cargadoPropio && caja.fondoBs.deDivoox === 0
+                ? t.alertaPropia
+                : t.alerta)(caja.esperando.retiros, usd(caja.esperando.monto))}
             </p>
           ) : null}
           {caja.totales.enviosSinCaptura ? (
@@ -326,6 +352,14 @@ export function CajaGerente({ agenteId, idioma }: { agenteId: string; idioma: Id
                 <span>{t.fondoBs}</span>
                 <strong>{bs(caja.fondoBs.disponible)}</strong>
                 <small>{t.detalleBs(bs(caja.fondoBs.cargado), bs(caja.fondoBs.pagado))}</small>
+                {caja.fondoBs.cargadoPropio ? (
+                  <small data-testid="caja-gerente-reparto-bs">
+                    {t.repartoBs(
+                      bs(caja.fondoBs.cargado - caja.fondoBs.cargadoPropio),
+                      bs(caja.fondoBs.cargadoPropio),
+                    )}
+                  </small>
+                ) : null}
                 {caja.fondoBs.enRevision ? (
                   <small className="peligro">
                     {t.detalleRevision(bs(caja.fondoBs.enRevision))}
@@ -355,7 +389,8 @@ export function CajaGerente({ agenteId, idioma }: { agenteId: string; idioma: Id
           {caja.fondoBs ? (
             <>
               <h4>{t.fondoBs}</h4>
-              <p className="pista">{t.fondoBsAyuda}</p>
+              {/* Con fondo propio, la tarjeta de arriba ya dice cuánto puso cada uno. */}
+              {caja.fondoBs.cargadoPropio ? null : <p className="pista">{t.fondoBsAyuda}</p>}
               {caja.fondoBs.movimientos.length === 0 ? (
                 <p className="pista">{t.sinMovimientosBs}</p>
               ) : (
@@ -381,13 +416,33 @@ export function CajaGerente({ agenteId, idioma }: { agenteId: string; idioma: Id
                           <td>{fecha(m.fecha, idioma)}</td>
                           <td>
                             {m.tipo === 'carga'
-                              ? t.carga
+                              ? m.propio
+                                ? t.fondoPropio
+                                : t.carga
                               : m.tipo === 'devolucion'
                                 ? t.devolucion
                                 : m.tipo === 'pago_efectivo'
                                   ? t.efectivoA(m.conductor ?? '')
                                   : t.pagoA(m.conductor ?? '')}
-                            {m.referencia ? ` · ${m.referencia}` : ''}
+                            {m.referencia && !m.propio ? ` · ${m.referencia}` : ''}
+                            {m.propio ? (
+                              <>
+                                <br />
+                                <small className="pista">{t.porQuePropio}</small>
+                                {m.motivo ? (
+                                  <>
+                                    <br />
+                                    <small className="pista">{t.nota(m.motivo)}</small>
+                                  </>
+                                ) : null}
+                              </>
+                            ) : null}
+                            {m.autor ? (
+                              <>
+                                <br />
+                                <small className="pista">{t.cargadoPor(m.autor)}</small>
+                              </>
+                            ) : null}
                           </td>
                           <td className={m.bs < 0 ? 'peligro' : undefined}>
                             {`${m.bs < 0 ? '−' : '+'}${bs(Math.abs(m.bs))}`}
@@ -565,13 +620,15 @@ export type AlertaCaja = {
   enMano: number;
   /** C-GERENTE-DOS-CAJAS: en bolívares si tiene fondo para pagar en bolívares. */
   moneda?: 'VES' | 'USD';
+  /** C-FONDO-PROPIO-GERENTE: lo que tiene lo puso él; no es dinero de Divoox. */
+  propio?: boolean;
   retiros: number;
   monto: number;
 };
 export const textoAlertaCaja = (idioma: Idioma, a: AlertaCaja) =>
   idioma === 'es'
-    ? `${a.gerente} (${a.zona}) tiene ${formatearMonto(a.enMano, a.moneda ?? 'USD', idioma)} de Divoox en la mano y ${a.retiros === 1 ? '1 retiro espera' : `${a.retiros} retiros esperan`} más de 24 horas.`
-    : `${a.gerente} (${a.zona}) holds ${formatearMonto(a.enMano, a.moneda ?? 'USD', idioma)} of Divoox money and ${a.retiros === 1 ? '1 payout has' : `${a.retiros} payouts have`} waited over 24 hours.`;
+    ? `${a.gerente} (${a.zona}) tiene ${formatearMonto(a.enMano, a.moneda ?? 'USD', idioma)} ${a.propio ? 'de fondo propio cargado' : 'de Divoox en la mano'} y ${a.retiros === 1 ? '1 retiro espera' : `${a.retiros} retiros esperan`} más de 24 horas.`
+    : `${a.gerente} (${a.zona}) holds ${formatearMonto(a.enMano, a.moneda ?? 'USD', idioma)} ${a.propio ? 'of their own loaded fund' : 'of Divoox money'} and ${a.retiros === 1 ? '1 payout has' : `${a.retiros} payouts have`} waited over 24 hours.`;
 
 export function AlertasCaja({
   idioma,
