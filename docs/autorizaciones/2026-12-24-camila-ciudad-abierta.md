@@ -1,11 +1,11 @@
-# Autorización: camila · Ninguna respuesta de Camila niega una ciudad que la base da por abierta (commits 2f51d8fdb1 y 7b355e2889)
+# Autorización: camila · Ninguna respuesta de Camila niega una ciudad que la base da por abierta (commits 2f51d8fdb1, 7b355e2889 y a3dbd9540e)
 
 Módulo: camila
 Tipo: normal
 Autor: desarrollador (rama fase-camila-ciudad-abierta-24dic)
 Ordenó: Gerencia
 Cita: «Lo dice el código, no el modelo: si la respuesta niega servicio en una ciudad que la base da por abierta (la de la cuenta o la que la persona nombra), no sale. Se cambia por la verdad, con la pieza de dondeFunciona.»
-Commit: 7b355e2889 (corrige y reemplaza lo que hacía 2f51d8fdb1)
+Commit: a3dbd9540e (solo la prueba del fallo de lectura; el código está en 7b355e2889, que corrige y reemplaza lo que hacía 2f51d8fdb1)
 
 ## Qué se cambia
 
@@ -23,7 +23,7 @@ Ante la duda no salta, así que lo más probable es que se equivoque de menos: q
 
 ## Cómo se vuelve atrás
 
-Se revierten los commits 7b355e2889 y 2f51d8fdb1 y se publica por el tren. No hay cambios en la base. Al revertir, las respuestas viejas vuelven a llegar al modelo y puede repetirlas.
+Se revierten los commits a3dbd9540e, 7b355e2889 y 2f51d8fdb1 y se publica por el tren. No hay cambios en la base. Al revertir, las respuestas viejas vuelven a llegar al modelo y puede repetirlas.
 
 ## Respuesta del dueño
 

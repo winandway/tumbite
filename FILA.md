@@ -19,7 +19,7 @@
 
 ## Camila no niega una ciudad abierta (24 dic 2026, C-CAMILA-CIUDADES-DE-LA-BASE, Gerencia) — todos los países · rama `fase-camila-ciudad-abierta-24dic`
 
-- [ ] [para: revisor-calidad] Revisar el commit 7b355e2889 (corrige lo devuelto en 2f51d8fdb1: ya no cambia el mensaje entero) y contestar como dueño el papel `docs/autorizaciones/2026-12-24-camila-ciudad-abierta.md`. «No me salen carreras» con el estado del conductor va en `fase-camila-comprueba-23dic`, no aquí.
+- [ ] [para: revisor-calidad] Revisar 7b355e2889 (corrige lo devuelto en 2f51d8fdb1: ya no cambia el mensaje entero) y a3dbd9540e (su prueba); la firma nombra a3dbd9540e, el último, y contestar como dueño el papel `docs/autorizaciones/2026-12-24-camila-ciudad-abierta.md`. «No me salen carreras» con el estado del conductor va en `fase-camila-comprueba-23dic`, no aquí.
 
 ## Camila comprueba, segunda entrega con lo que se vea en vivo (23 dic 2026, Gerencia, C-CAMILA-COMPRUEBA) — todos los países · rama `fase-camila-comprueba-23dic`
 
