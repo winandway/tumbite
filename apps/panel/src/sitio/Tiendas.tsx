@@ -1,6 +1,6 @@
 import { type AppDivoox, GOOGLE_PLAY, type Idioma, enIdioma } from '@tumbite/compartido';
 import { Enlace } from '../Enlace';
-/** Logos de las tiendas en una sola tinta, como piden sus guías de marca. */
+/** El símbolo de Apple conserva la tinta del botón. */
 export function LogoApple() {
   return (
     <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" focusable="false">
@@ -14,11 +14,25 @@ export function LogoApple() {
 
 export function LogoGooglePlay() {
   return (
-    <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" focusable="false">
-      <path
-        fill="currentColor"
-        d="M4.4 2.6c-.25.26-.4.67-.4 1.2v16.4c0 .53.15.94.4 1.2l.07.06L13.66 12.3v-.2L4.47 2.54l-.07.06zm12.3 12.75-3.04-3.05v-.2l3.04-3.05.07.04 3.6 2.05c1.03.58 1.03 1.54 0 2.13l-3.6 2.04-.07.04zm-.07.04L13.66 12.4 4.4 21.66c.34.36.9.4 1.54.05l10.69-6.32m0-6.78L5.94 2.29c-.63-.36-1.2-.31-1.54.05l9.26 9.26 2.97-2.99z"
-      />
+    <svg viewBox="0 0 40 40" width="20" height="20" aria-hidden="true" focusable="false">
+      <g>
+        <path
+          d="M19.7,19.2L4.3,35.3c0,0,0,0,0,0c0.5,1.7,2.1,3,4,3c0.8,0,1.5-0.2,2.1-0.6l0,0l17.4-9.9L19.7,19.2z"
+          fill="#EA4335"
+        />
+        <path
+          d="M35.3,16.4L35.3,16.4l-7.5-4.3l-8.4,7.4l8.5,8.3l7.5-4.2c1.3-0.7,2.2-2.1,2.2-3.6C37.5,18.5,36.6,17.1,35.3,16.4z"
+          fill="#FBBC04"
+        />
+        <path
+          d="M4.3,4.7C4.2,5,4.2,5.4,4.2,5.8v28.5c0,0.4,0,0.7,0.1,1.1l16-15.7L4.3,4.7z"
+          fill="#4285F4"
+        />
+        <path
+          d="M19.8,20l8-7.9L10.5,2.3C9.9,1.9,9.1,1.7,8.3,1.7c-1.9,0-3.6,1.3-4,3c0,0,0,0,0,0L19.8,20z"
+          fill="#34A853"
+        />
+      </g>
     </svg>
   );
 }
