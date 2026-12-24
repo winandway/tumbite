@@ -6,7 +6,15 @@ for (const ruta of RUTAS) {
   test(`la ruta ${ruta} responde 200 y muestra la marca`, async ({ page }) => {
     const res = await page.goto(ruta);
     expect(res?.status()).toBe(200);
-    await expect(page.getByText('Divoox').first()).toBeVisible();
+    if (ruta !== '/panel') {
+      // En celular el menú de escritorio está cerrado. Comprobar la marca real de la cabecera.
+      const logo = page.locator('header').getByRole('img', { name: 'Divoox', exact: true });
+      await expect(logo).toBeVisible();
+      await expect
+        .poll(() => logo.evaluate((img: HTMLImageElement) => img.naturalWidth))
+        .toBeGreaterThan(0);
+    }
+    await expect(page.getByText('Divoox').filter({ visible: true }).first()).toBeVisible();
   });
 }
 
