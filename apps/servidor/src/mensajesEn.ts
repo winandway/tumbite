@@ -1513,6 +1513,10 @@ export const MENSAJES_EN = new Map<string, string>([
     'Demasiados intentos. Espera una hora y vuelve a intentar.',
     'Too many attempts. Wait an hour and try again.',
   ],
+  [
+    'Pediste muchos códigos seguidos. Espera una hora y vuelve a intentar, o escríbele a Divoox.',
+    'You asked for too many codes in a row. Wait an hour and try again, or contact Divoox.',
+  ],
   ['Llegaste al máximo de recargas de esta semana.', 'You reached this week’s top-up limit.'],
   ['Ese código no sirve o ya se usó.', 'That code isn’t valid or was already used.'],
   [
