@@ -600,7 +600,7 @@ export function AvisosConductores({
               <span>{t.imagen}</span>
               {v.imagen ? (
                 <div className="avc-imagen">
-                  <img src={v.imagen} alt="" />
+                  <img loading="lazy" decoding="async" src={v.imagen} alt="" />
                   <button
                     type="button"
                     className="boton secundario"
@@ -715,7 +715,7 @@ export function AvisosConductores({
           </div>
           <h3>{t.enAvisos}</h3>
           <div className="avc-tarjeta-app" data-testid="avc-previo-app">
-            {v.imagen ? <img src={v.imagen} alt="" /> : null}
+            {v.imagen ? <img loading="lazy" decoding="async" src={v.imagen} alt="" /> : null}
             <strong>{texto.titulo || '—'}</strong>
             <p>{texto.cuerpo || '—'}</p>
             {boton ? <span className="avc-boton-app">{boton}</span> : null}

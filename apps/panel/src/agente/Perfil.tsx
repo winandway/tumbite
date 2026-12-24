@@ -201,7 +201,7 @@ function FilaFoto({
     <div className="agente-perfil-foto" data-testid={`agente-perfil-foto-${tipo}`}>
       <div className={`agente-perfil-miniatura${tipo === 'foto' ? ' redonda' : ''}`}>
         {cargada && imagen ? (
-          <img src={imagen} alt={nombrePieza(t.piezas, tipo)} />
+          <img loading="lazy" decoding="async" src={imagen} alt={nombrePieza(t.piezas, tipo)} />
         ) : (
           <Icono size={28} aria-hidden="true" />
         )}
@@ -561,7 +561,12 @@ export function PerfilEnFicha({
       </dl>
       {imagen ? (
         <figure className="agente-perfil-ver">
-          <img src={imagen.url} alt={nombrePieza(t.piezasDe, imagen.tipo)} />
+          <img
+            loading="lazy"
+            decoding="async"
+            src={imagen.url}
+            alt={nombrePieza(t.piezasDe, imagen.tipo)}
+          />
           <figcaption>{nombrePieza(t.piezasDe, imagen.tipo)}</figcaption>
         </figure>
       ) : null}

@@ -719,6 +719,8 @@ export function FotoGrande({
         }}
       >
         <img
+          loading="lazy"
+          decoding="async"
           src={foto.src}
           alt={foto.titulo}
           draggable={false}
@@ -759,7 +761,15 @@ export function FotoConLupa({
         data-testid={testId ? `${testId}-abrir` : undefined}
         onClick={() => setAbierta(true)}
       >
-        <img className={className} src={src} alt={alt} data-testid={testId} style={style} />
+        <img
+          loading="lazy"
+          decoding="async"
+          className={className}
+          src={src}
+          alt={alt}
+          data-testid={testId}
+          style={style}
+        />
       </button>
       <FotoGrande
         foto={abierta ? { src, titulo: alt } : null}

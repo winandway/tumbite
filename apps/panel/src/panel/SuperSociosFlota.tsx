@@ -322,7 +322,16 @@ function FichaSocio({
     <div className="flex-tarjeta" data-testid="socio-flota-ficha">
       <h4>{socio.nombre}</h4>
       <div className="flex-inline" style={{ gap: 16, alignItems: 'center', flexWrap: 'wrap' }}>
-        {qr ? <img src={qr} alt={`QR ${socio.enlace}`} width={180} height={180} /> : null}
+        {qr ? (
+          <img
+            loading="lazy"
+            decoding="async"
+            src={qr}
+            alt={`QR ${socio.enlace}`}
+            width={180}
+            height={180}
+          />
+        ) : null}
         <div>
           <p>
             {t.codigo}: <strong data-testid="socio-flota-codigo">{socio.codigo}</strong>

@@ -168,7 +168,11 @@ export function VerFoto({
   return (
     <figure className="eq-foto">
       <div className={url ? 'eq-foto-marco' : 'eq-foto-marco eq-foto-borrosa'}>
-        {url ? <img src={url} alt={titulo} /> : <div className="eq-foto-velo" aria-hidden="true" />}
+        {url ? (
+          <img loading="lazy" decoding="async" src={url} alt={titulo} />
+        ) : (
+          <div className="eq-foto-velo" aria-hidden="true" />
+        )}
         {!url ? (
           puedeVer('pedidos.fotos') ? (
             <button

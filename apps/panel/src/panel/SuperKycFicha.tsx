@@ -498,7 +498,8 @@ export function RevisarKyc({ base, idioma, id }: { base: string; idioma: Idioma;
         telefono={p.telefono ?? ''}
         correoConfirmado={p.correoConfirmado}
         telefonoVerificado={p.telefonoVerificado}
-        foto={tiene.get('selfie') ? rutaAdmin(`/datos/admin/kyc/${id}/foto/selfie`) : null}
+        // C-FICHA-LIVIANA: en el círculo va la miniatura (unos 2 KB), nunca la original de la cara.
+        foto={tiene.get('selfie') ? rutaAdmin(`/datos/admin/kyc/${id}/foto/selfie?mini=1`) : null}
         luz={p.rol === 'repartidor' ? luz : null}
         idioma={idioma}
         debajo={

@@ -861,7 +861,12 @@ export function Pedidos({ idioma }: { idioma: Idioma }) {
               )}
               {p.estado === 'listo' && p.entrega !== 'recoger' && !p.prueba && qrs[p.id] && (
                 <figure className="qr-pedido">
-                  <img src={qrs[p.id]} alt={`QR ${p.id.slice(0, 4).toUpperCase()}`} />
+                  <img
+                    loading="lazy"
+                    decoding="async"
+                    src={qrs[p.id]}
+                    alt={`QR ${p.id.slice(0, 4).toUpperCase()}`}
+                  />
                   <strong>{p.id.slice(0, 4).toUpperCase()}</strong>
                   <figcaption>{t.qrAyuda}</figcaption>
                 </figure>
@@ -879,6 +884,8 @@ export function Pedidos({ idioma }: { idioma: Idioma }) {
               {p.estado === 'listo' && p.fotoRecogida && (
                 <figure className="foto-recogida">
                   <img
+                    loading="lazy"
+                    decoding="async"
                     src={`/datos/pedidos/${p.id}/evidencia/recogida?v=${encodeURIComponent(p.fotoRecogida.tomadaEn)}`}
                     alt={t.fotoDelRepartidor}
                   />
