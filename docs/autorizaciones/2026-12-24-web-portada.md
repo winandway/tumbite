@@ -5,7 +5,7 @@ Tipo: normal
 Autor: sesión SEO Actualización de Web, rama codex/web-divoox-aprobada
 Ordenó: Richard
 Cita: «Autorizo romper el congelamiento de web»
-Commit: f3ad994347fd16c62e94ac4caa3b7f7e5f533180
+Commit: 19e9888d3d65441610930e9266312731d5891ded
 
 ## Qué se cambia
 
@@ -45,3 +45,7 @@ APROBADO por revisor-calidad en 5e38d713dd2dda6fa448658fcd488aaa9949862b. Los 82
 ## Revisión de marca y cierre del video
 
 APROBADO por revisor-calidad en f3ad994347fd16c62e94ac4caa3b7f7e5f533180. Se comprobaron las reglas de visibilidad de marca y carga del logo. El cierre del video se ejecuta con un botón de diálogo y mantiene la pausa. Revisados el cierre en ambos idiomas a 375 y 1440 px y las cinco rutas de humo. Tres pruebas dirigidas pasaron. La prueba de salud de producción no se ejecutó localmente. Las nuevas referencias visuales de la nube requieren comprobación separada.
+
+## Revisión de aislamiento de la cabecera
+
+APROBADO por revisor-calidad en 19e9888d3d65441610930e9266312731d5891ded. Las reglas de cabecera se limitan a web-publica. Verifiqué que las referencias de panel-acceso no difieren de origin/main y revisé la hoja de contacto de las 42 referencias públicas de siete vistas, tres anchos y dos idiomas. Pasaron las 12 pruebas locales de menú, portada y pie. La comparación automática en la nube se verifica aparte.

@@ -1,3 +1,4 @@
+2026-12-24 · revisor-calidad · APROBADO aislamiento de cabecera pública, 42 referencias públicas y 12 pruebas locales · ok · 19e9888d3d65441610930e9266312731d5891ded
 2026-12-24 · revisor-calidad · APROBADO cierre del video y controles de marca, tres pruebas dirigidas y evidencia de cinco rutas · ok · f3ad994347fd16c62e94ac4caa3b7f7e5f533180
 2026-12-24 · revisor-calidad · APROBADO metadatos únicos en las 828 páginas del mapa compilado · ok · 5e38d713dd2dda6fa448658fcd488aaa9949862b
 2026-12-24 · revisor-calidad · APROBADO incremento de campañas vencidas, 14 pruebas y mapa de 828 rutas · ok · 3558dc62a8239fce67cfd71102ea35aa3f23e9bc
