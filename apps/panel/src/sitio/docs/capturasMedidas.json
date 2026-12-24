@@ -500,6 +500,8 @@
   "mapa-dia-sin-senal-es": [540, 1169],
   "mapa-noche-en-camino-en": [540, 1169],
   "mapa-noche-en-camino-es": [540, 1169],
+  "mapa-zoom-espera-en": [540, 1200, 1080, 2400, "38f6a44d"],
+  "mapa-zoom-espera-es": [540, 1200, 1080, 2400, "87f5c307"],
   "mi-equipo-clientes-en": [750, 1624],
   "mi-equipo-clientes-es": [750, 1624],
   "mi-equipo-filtros-en": [750, 1624],

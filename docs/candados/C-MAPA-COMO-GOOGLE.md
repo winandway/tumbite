@@ -31,3 +31,9 @@ Al reabrir, Inicio recupera la copia local vigente del viaje. Antes, una consult
 Prueba local en Android con Google Maps real y viaje simulado. Tras actualizar Google, 12 ciclos de segundo plano y regreso conservaron el proceso. En una compilación aislada se guardó una vez el viaje de prueba, se forzó el cierre dos veces y en cada apertura se simuló un 503 con el manejador de Driver. Ambas recuperaron el viaje desde el almacenamiento del emulador. Esta prueba no cubre el inicio de sesión ni una carrera real.
 
 En Android angosto, los dos botones de ZoomViaje admiten reducir sus 50 puntos hasta 48 cada uno y el separador se centra en la fila. El control de filas fallaba con dos botones rígidos. Repetir candadoFilaCabe.test.ts y mapaComoGoogle.test.ts antes de firmar.
+
+### 24 dic 2026 · Los botones de zoom también esperando carreras (Richard) — todos los países · Driver
+
+Los − y + solo salían con un viaje activo. Ahora salen también en el inicio cuando el conductor está conectado y esperando, con la hoja recogida, en el mismo lugar que en el viaje (arriba a la izquierda) y con la misma pieza (`ZoomViaje`, `marca="inicio"`). Cada toque vuelve a seguir al conductor y suma un ajuste a `ZOOM_ESPERANDO`; a los 10 segundos del último toque se quita solo. Desconectado, en pausa o con la hoja abierta no salen: ahí no manda el mapa. En la web tampoco.
+
+Cómo comprobar: `npx vitest run apps/repartidor/src/rediseno/zoomEnLaEspera.test.ts` (en rojo antes). En teléfono: conectado y sin carrera, tocar − y +, mover el mapa con el dedo y volver a tocar. No duplicar la pieza ni dejar el ajuste fijo.

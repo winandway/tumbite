@@ -463,6 +463,7 @@ commit regenera este índice solo (C-CANDADOS-UN-ARCHIVO).
 - [C-DRIVER-LIVIANO](docs/candados/C-DRIVER-LIVIANO.md) · C-DRIVER-LIVIANO · el estado y el panel de servicios del Driver consultan menos la base (16 dic 2026, Gerencia, emergencia) — todos los países · servidor
 - [C-DRIVER-MEMORIA-POR-CONDUCTOR](docs/candados/C-DRIVER-MEMORIA-POR-CONDUCTOR.md) · C-DRIVER-MEMORIA-POR-CONDUCTOR · lo pesado del panel de servicios de cada conductor sale de la memoria corta 30 s (16 dic 2026, Gerencia, emergencia por base saturada) — todos los países · servidor
 - [C-DRIVER-POCOS-MEGAS](docs/candados/C-DRIVER-POCOS-MEGAS.md) · C-DRIVER-POCOS-MEGAS · Driver abre con el mapa, marca la ruta al pasajero y gasta pocos megas (17 dic 2026, conductores de El Vigía vía Gerencia) — todos los países · Driver y servidor
+- [C-DRIVER-R8](docs/candados/C-DRIVER-R8.md) · C-DRIVER-R8 · Driver se compila optimizado para cumplir con Google Play (24 dic 2026, Richard) — todos los países · Driver Android
 - [C-DRIVER-UBICACION-TEXTO-COMPLETO](docs/candados/C-DRIVER-UBICACION-TEXTO-COMPLETO.md) · C-DRIVER-UBICACION-TEXTO-COMPLETO · el permiso de ubicación «Siempre» de Driver dice todo su uso (14 dic 2026, plan de Apple, por Gerencia) — todos los países · app Driver
 - [C-DUENOS-DE-MODULO](docs/candados/C-DUENOS-DE-MODULO.md) · C-DUENOS-DE-MODULO · cada módulo tiene un dueño que frena: contesta por escrito antes de un cambio y lo que puede esperar va a «Después de la 1.0» (16 dic 2026, orden de Richard por Gerencia) — todos los países · repositorio y verificación de la nube
 - [C-DURACION-EN-PALABRAS](docs/candados/C-DURACION-EN-PALABRAS.md) · C-DURACION-EN-PALABRAS y «Atascado»: una sola pieza para escribir cuánto tiempo, y el tramo que pasó lo previsto (16 nov 2026, Richard leyó «Lleva 763 h 25 min» en la ficha del #B4290C) — todos los países
@@ -890,6 +891,7 @@ commit regenera este índice solo (C-CANDADOS-UN-ARCHIVO).
 - [C-MENU-UNA-CONFIGURACION](docs/candados/C-MENU-UNA-CONFIGURACION.md) · C-MENU-UNA-CONFIGURACION · Una sola «Configuración» en el menú del equipo (25 nov 2026) — todos los países · panel
 - [C-MERCHANT-EN-TODAS-PARTES](docs/candados/C-MERCHANT-EN-TODAS-PARTES.md) · C-MERCHANT-EN-TODAS-PARTES — la cuenta del comercio es «Comercio» / «Divoox Merchant» en el panel, las apps, el servidor, la web, Docs y Google Play (30 nov 2026, orden de Richard por Gerencia) — todos los países
 - [C-MERCHANT-PESTANA](docs/candados/C-MERCHANT-PESTANA.md) · C-MERCHANT-PESTANA, C-MERCHANT-POR-FOTO y C-NEGOCIO-CON-CIUDAD — los negocios tienen su pestaña «Divoox Merchant», se verifican foto por foto y nunca nacen sin zona (29 nov 2026, orden de Richard por Gerencia) — todos los países
+- [C-MERCHANT-R8](docs/candados/C-MERCHANT-R8.md) · C-MERCHANT-R8 · Merchant se compila optimizado para cumplir con Google Play (24 dic 2026, Richard) — todos los países · Merchant Android
 - [C-MERCHANT-SIN-DORMIDOS](docs/candados/C-MERCHANT-SIN-DORMIDOS.md) · C-MERCHANT-SIN-DORMIDOS · lo que Apple vio como escondido o dormido en Divoox Merchant se quitó de verdad (14 dic 2026, plan de Apple, por Gerencia) — todos los países · panel web, app Divoox Merchant y servidor
 - [C-MERCHANT-SIN-LIVEKIT](docs/candados/C-MERCHANT-SIN-LIVEKIT.md) · C-MERCHANT-SIN-LIVEKIT · Merchant no enlaza ni sube la pieza de llamadas que no usa (22 dic 2026, auditor de tiendas, por orden de Gerencia) — todos los países · Merchant Android y iPhone, guiones de compilar y subir
 - [C-MERCHANT-TIPO](docs/candados/C-MERCHANT-TIPO.md) · C-MERCHANT-TIPO y C-MERCHANT-PALABRAS — Divoox Merchant: cada comercio con su tipo y sus palabras (27 nov 2026) — todos los países
@@ -1031,6 +1033,7 @@ commit regenera este índice solo (C-CANDADOS-UN-ARCHIVO).
 - [C-PEDIDO-A-LA-VISTA](docs/candados/C-PEDIDO-A-LA-VISTA.md) · C-PEDIDO-A-LA-VISTA · lo que el equipo pide de nuevo se ve en ámbar en el panel y «por corregir» en la app del conductor (7 dic 2026, Richard con la ficha de un conductor de Guayana) — todos los países · servidor y panel del superadmin
 - [C-PEDIDO-CON-LIMITE](docs/candados/C-PEDIDO-CON-LIMITE.md) · C-PEDIDO-CON-LIMITE (27 oct 2026)
 - [C-PEDIDO-GRUPO](docs/candados/C-PEDIDO-GRUPO.md) · C-PEDIDO-GRUPO (29 oct 2026) — todos los países
+- [C-PEDIDO-NUEVO-ARRIBA](docs/candados/C-PEDIDO-NUEVO-ARRIBA.md) · C-PEDIDO-NUEVO-ARRIBA.md
 - [C-PEDIDO-PROGRAMADO](docs/candados/C-PEDIDO-PROGRAMADO.md) · C-PEDIDO-PROGRAMADO (29 oct 2026) — todos los países
 - [C-PEDIDO-PRUEBA](docs/candados/C-PEDIDO-PRUEBA.md) · C-PEDIDO-PRUEBA (2 nov 2026, BRE-4) — todos los países
 - [C-PEDIDOS-FAVORITOS](docs/candados/C-PEDIDOS-FAVORITOS.md) · C-PEDIDOS-FAVORITOS: pestaña Pedidos real, Favoritos reales y recibo (puntos 12 y 13, 18 oct 2026)

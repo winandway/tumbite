@@ -121,6 +121,7 @@ export const TEXTOS_BATERIA: { es: Textos; en: Textos } = {
       xiaomi: [
         'Toca «Batería de Driver» y en «Ahorro de batería» elige «Sin restricciones».',
         'Toca «Inicio automático» y actívalo para Divoox Driver.',
+        'Toca «Batería de Driver», entra en «Otros permisos» y activa «Mostrar en pantalla de bloqueo»: así ves la oferta con el teléfono bloqueado.',
         'Abre las apps recientes, mantén presionada Divoox Driver y toca el candado.',
       ],
       samsung: [
@@ -167,6 +168,7 @@ export const TEXTOS_BATERIA: { es: Textos; en: Textos } = {
       xiaomi: [
         'Tap “Driver battery” and under “Battery saver” choose “No restrictions.”',
         'Tap “Autostart” and turn it on for Divoox Driver.',
+        'Tap “Driver battery,” open “Other permissions,” and turn on “Show on Lock screen” so you see the offer while your phone is locked.',
         'Open recent apps, press and hold Divoox Driver, and tap the lock.',
       ],
       samsung: [
