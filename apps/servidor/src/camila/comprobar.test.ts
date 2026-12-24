@@ -1123,6 +1123,23 @@ describe('C-CAMILA-COMPRUEBA: la segunda vuelta del dueño', () => {
     [PIDE_EL_DIA[0], 'hace dos días en la mañana'],
     [PIDE_EL_DIA[0], 'fue el 21 de diciembre a las 8 de la noche'],
     [PIDE_EL_DIA[1], 'It was yesterday around 3 pm'],
+    ...[
+      'esta mañana',
+      'esta tarde como a las 2',
+      'ayer a las 3pm',
+      'hoy a las 10am',
+      'ayer mismo',
+      'a la una',
+      'hace rato',
+      'el 22/12 a las 8:30 pm',
+      'yesterday at 3pm',
+    ].map((x): [string, string] => [PIDE_EL_DIA[0], x]),
+    ...[
+      '04120000000',
+      'si, con el 04140000000',
+      'con el correo ejemplo@ejemplo.com',
+      'desde el teléfono de mi esposa',
+    ].map((x): [string, string] => [PIDE_LA_CUENTA[0], x]),
     [PIDE_LA_CUENTA[0], 'no, de esta misma cuenta'],
     [PIDE_LA_CUENTA[0], 'Sí, con otro número: 0414-0000000'],
     [PIDE_LA_CUENTA[1], 'Yes, from another account'],
@@ -1131,6 +1148,38 @@ describe('C-CAMILA-COMPRUEBA: la segunda vuelta del dueño', () => {
   });
 
   it.each([
+    'una',
+    'mañana',
+    'no',
+    'sí',
+    'ok',
+    'hasta mañana',
+    'hoy quiero retirar',
+    'mi cuenta no abre',
+  ])('«%s»: no es el dato', (frase) => {
+    expect(contestaElDato(PIDE_EL_DIA[0], frase)).toBe(false);
+    expect(contestaElDato(PIDE_LA_CUENTA[0], frase)).toBe(false);
+  });
+
+  it.each([
+    'el pasajero no pagó',
+    'el cliente no ha pagado el viaje',
+    'el pasajero no me pagó',
+    'los pasajeros no me pagaron',
+    'el cliente se fue sin pagar',
+    'no puedo cobrar, el pasajero no me quiso pagar',
+    'el cliente no me transfirió',
+    'the passenger never paid',
+  ])('quinta vuelta: «%s» abre su caso de dinero', async (frase) => {
+    const e = await escenario('conductor');
+    expect(await e.dice(frase)).toMatch(/Lamento que te pasara|sorry that happened/);
+    expect((await e.casos())[0]?.motivo).toBe('dinero');
+  });
+
+  it.each([
+    'el cliente no tiene pago movil',
+    'el pasajero no pagó en efectivo sino con pago móvil',
+    '¿Qué pasa si el cliente no paga?',
     'el cliente quiere pagar en efectivo porque está sin pago movil',
     'no me pagaron el bono por invitar un pasajero',
     '¿puedo cancelar si el pasajero no quiere pagar en bolivares?',

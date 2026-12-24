@@ -279,8 +279,9 @@ export function algoDelPasajero(texto: string): boolean {
   );
 }
 
-const PREGUNTA_COMO = /\b(que (hago|hacer) si|puedo|se puede|what (do|should) i do if|can i)\b/;
-const OTRO_PAGO = /\b(bono|regalo|premio|invitar|referid\w+|recarga|retiro|bonus|gift)\b/;
+const PREGUNTA_COMO =
+  /\b(que (hago|hacer) si|(?<!no )puedo|se puede|what (do|should) i do if|can i)\b/;
+const OTRO_PAGO = /\b(bono|regalo|premio|invitar|referid\w+|recarga|retiro|bonus|gift|sino)\b/;
 /** El conductor cuenta que el pasajero no le pagó. */
 export function noLePagaron(texto: string): boolean {
   const t = normalizar(texto);
@@ -288,10 +289,16 @@ export function noLePagaron(texto: string): boolean {
     !SI_PASARA.test(t) &&
     !PREGUNTA_COMO.test(t) &&
     !OTRO_PAGO.test(t) &&
-    /\b(cliente|pasajer[oa]|rider|passenger|customer)\b/.test(t) &&
-    /\bno me (ha )?(pago|pagado|pagaron|transfirio|transferido)\b|\bno (me )?(quiso|quiere) (pagar|pagarme|transferir\w*)\b|\bsin (pagar|pagarme)\b|\b(didn t|did not|refused to|never) (pay|paid)\b/.test(
+    /\b(clientes?|pasajer[oa]s?|rider|passenger|customer)\b/.test(t) &&
+    (/\bno (me |nos )?(ha |a |han |habia )?(pago(?! movil)|pagado|pagaron|transfirio|transferido)\b/.test(
       t,
-    )
+    ) ||
+      /\bno (me |nos )(paga|pagan|transfiere)\b|\bno (me |nos )?(quiso|quiere|quisieron) (pagar\w*|transferir\w*)\b/.test(
+        t,
+      ) ||
+      /\bsin (pagar|pagarme)\b|\b(didn t|did not|refused to|never|hasn t|has not) (pay|paid)\b/.test(
+        t,
+      ))
   );
 }
 
@@ -300,29 +307,33 @@ export function noLePagaron(texto: string): boolean {
  * hora o cuenta («borrar», «recargar», «gracias», «quiero») ya es otra cosa y se contesta como siempre.
  */
 const DE_RELLENO =
-  'a|al|e|de|del|el|la|las|lo|los|en|y|o|fue|era|eran|es|eso|como|creo|que|mas|menos|tipo|por|un|m|am|pm|p|it|was|on|at|the|in|around|about|i|think';
+  /^(a|al|e|de|del|el|la|las|lo|los|en|y|o|fue|era|eran|es|eso|como|creo|que|mas|menos|tipo|por|un|una|m|am|pm|p|it|was|on|at|the|in|around|about|i|think|est[ea]|mism[oa]|this|same)$/;
 const DE_FECHA =
-  'ayer|anoche|antier|anteayer|hoy|lunes|martes|miercoles|jueves|viernes|sabado|domingo|enero|febrero|marzo|abril|mayo|junio|julio|agosto|septiembre|octubre|noviembre|diciembre|tarde|noche|madrugada|mediodia|medianoche|semana|dias?|horas?|\\d{1,4}|una|dos|tres|cuatro|cinco|seis|siete|ocho|nueve|diez|once|doce|yesterday|today|tonight|monday|tuesday|wednesday|thursday|friday|saturday|sunday|morning|afternoon|evening|night|noon|days?|hours?';
-const CON_LA_FECHA = 'pasad[oa]|media|cuarto|hace|manana|minutos|last|ago';
+  /^(ayer|anoche|antier|anteayer|hoy|ahorita|rato|lunes|martes|miercoles|jueves|viernes|sabado|domingo|enero|febrero|marzo|abril|mayo|junio|julio|agosto|septiembre|octubre|noviembre|diciembre|tarde|noche|madrugada|mediodia|medianoche|semana|dias?|horas?|\d{1,4}|\d{1,2}(am|pm)|dos|tres|cuatro|cinco|seis|siete|ocho|nueve|diez|once|doce|yesterday|today|tonight|monday|tuesday|wednesday|thursday|friday|saturday|sunday|morning|afternoon|evening|night|noon|days?|hours?)$/;
+const CON_LA_FECHA = /^(pasad[oa]|media|cuarto|hace|manana|minutos|last|ago)$/;
 const DE_CUENTA =
-  'otr[oa]s?|mism[oa]|est[ea]|cuentas?|numeros?|telefono|celular|correo|another|other|same|this|account|number|phone|email';
-const CON_LA_CUENTA = 'si|no|con|desde|mi|yes|yeah|no|from|with|my|\\d{5,15}';
-const FECHA_SOLA = new RegExp(`^(?:(?:${DE_RELLENO}|${DE_FECHA}|${CON_LA_FECHA})(?:\\s+|$))+$`);
-const CUENTA_SOLA = new RegExp(
-  `^(?:(?:${DE_RELLENO}|${DE_CUENTA}|${CON_LA_CUENTA}|${DE_FECHA}|${CON_LA_FECHA})(?:\\s+|$))+$`,
-);
-const NOMBRA_FECHA = new RegExp(`\\b(?:${DE_FECHA})\\b`);
-const NOMBRA_CUENTA = new RegExp(`\\b(?:${DE_CUENTA})\\b`);
+  /^(otr[oa]s?|cuentas?|numeros?|telefono|celular|correo|whatsapp|espos[oa]|mama|papa|hij[oa]|herman[oa]|novi[oa]|amig[oa]|\d{5,15}|another|other|account|number|phone|email|wife|husband|friend)$/;
+const CON_LA_CUENTA = /^(si|no|con|desde|mi|yes|yeah|from|with|my)$/;
 
 /** Lo que contesta a «¿qué día fue?» o «¿desde otra cuenta?», cuando no se vio nada en la suya. */
 export function contestaElDato(pregunta: string, texto: string): boolean {
-  const t = normalizar(texto)
-    .replace(/[^a-z0-9 ]+/g, ' ')
-    .trim();
-  if (!t || t.length > 90 || texto.includes('?')) return false;
+  if (texto.includes('?')) return false;
+  const palabras = normalizar(texto.replace(/\S+@\S+/g, ' correo '))
+    .replace(/[^a-z0-9]+/g, ' ')
+    .trim()
+    .split(' ');
+  if (palabras.length > 16) return false;
+  const solo = (...reglas: RegExp[]) =>
+    palabras.every((p) => [DE_RELLENO, ...reglas].some((r) => r.test(p)));
+  const nombra = (r: RegExp) => palabras.some((p) => r.test(p));
+  // «Mañana» a secas es el día que viene; «esta mañana» o «en la mañana» ya pasó. «A la una» es una hora.
+  const frase = palabras.join(' ');
+  const conFecha = nombra(DE_FECHA) || /\b(la|esta) manana\b|\ba la una\b/.test(frase);
   if (PIDE_EL_DIA.some((p) => pregunta.includes(p)))
-    return FECHA_SOLA.test(t) && NOMBRA_FECHA.test(t);
+    return solo(DE_FECHA, CON_LA_FECHA) && conFecha;
   if (PIDE_LA_CUENTA.some((p) => pregunta.includes(p)))
-    return CUENTA_SOLA.test(t) && (NOMBRA_CUENTA.test(t) || NOMBRA_FECHA.test(t));
+    return (
+      solo(DE_FECHA, CON_LA_FECHA, DE_CUENTA, CON_LA_CUENTA) && (conFecha || nombra(DE_CUENTA))
+    );
   return false;
 }
