@@ -10,14 +10,17 @@ import type { MensajeHilo } from './memoria';
  * base y la instrucción de no negarla, Camila le repitió a un conductor de allá lo que ella misma había
  * contestado cuatro días antes) — todos los países; español, inglés y chino.
  *
- * Que el servicio de una ciudad exista lo dice el CÓDIGO con la lista de la base, no el modelo:
- *  1. una respuesta que niega una ciudad abierta no sale: sale la verdad (`sinNegarCiudades`);
- *  2. al modelo no le llega ninguna respuesta vieja nuestra que la niegue: esa frase viaja corregida
- *     (`corregirHistorial`). En la base no se toca nada.
+ * Lo principal es el historial: al modelo no le llega ninguna respuesta vieja nuestra que niegue una
+ * ciudad abierta (`corregirHistorial`; en la base no se toca nada). Detrás va una red: si aun así el
+ * modelo la niega, esa oración se cambia por la verdad de la base (`sinNegarCiudades`).
  *
- * Solo salta con una ciudad ABIERTA. Lo demás sale igual: una ciudad que no lo está, un servicio que ahí
- * de verdad está cerrado («Comida aún no está en Valencia»), otra cosa que no es la ciudad («esa función
- * no está abierta en Valencia») y lo condicional («si todavía no llegamos, te avisamos»).
+ * Reglas, para que nunca borre algo importante:
+ *  1. NUNCA se cambia el mensaje entero: solo la oración que niega. Lo demás sale igual, letra por letra.
+ *  2. Una oración niega solo si dice EL LUGAR (una ciudad abierta, «tu ciudad», «allá», «aquí») y, pegado
+ *     a él, que no está abierto, que Divoox no ha llegado o que no hay servicio de Divoox. «No hay viajes en
+ *     tu historial», «no salen carreras porque…» o «no hay servicio de grúa en Valencia» no son eso.
+ *  3. Ante la duda no salta: preguntas, condiciones («si todavía no llegamos…»), lo que va entre comillas,
+ *     lo que alguien dijo, y todo lo que siga a la negación y no se reconozca («…por la lluvia»).
  * NO escribir aquí nombres de ciudades: salen de la base.
  */
 export type Mirada = {
@@ -27,6 +30,8 @@ export type Mirada = {
   cerradas: string[];
   /** La ciudad de la cuenta, si se sabe cuál es y tiene algo abierto. */
   suya: CiudadAbierta | null;
+  /** La cuenta es de una zona que hoy no está abierta: «tu ciudad» es esa, no la que se nombró. */
+  otraZona?: boolean;
 };
 
 /** Minúsculas, sin acentos ni signos; deja los caracteres chinos. */
@@ -41,7 +46,9 @@ const llano = (t: string) =>
 /** «Puerto Ordaz y San Félix · Ciudad Guayana» también se nombra por cualquiera de sus partes. */
 const alias = (nombre: string) => [
   ...new Set(
-    [nombre, ...nombre.split(/ y |[^\p{L}\p{N}'’ ]+/u)].map(llano).filter((x) => x.length > 3),
+    [nombre, ...nombre.split(/ y |[^\p{L}\p{N}'’ ]+/u)]
+      .map(llano)
+      .filter((x, i) => x.length > (i ? 3 : 2)),
   ),
 ];
 
@@ -88,250 +95,6 @@ function nombradas(texto: string, m: Mirada): Nombrada[] {
   return vistas.sort((x, y) => x.en - y.en);
 }
 
-// ───────────────────────── De qué servicio se habla ─────────────────────────
-
-/** Cómo se nombra cada servicio al hablar. */
-const SERVICIOS: readonly (readonly [string, RegExp])[] = [
-  ['moto', /\b(motos?|mototaxis?|motorcycles?|motorbikes?)\b|摩托/],
-  ['carro', /\b(carros?|autos?|taxis?|cars?)\b|汽车|轿车/],
-  ['comida', /\b(comida|restaurantes?|food|restaurants?)\b|外卖|餐厅|餐饮/],
-  ['envios', /\b(envios?|paquetes?|encomiendas?|delivery|packages?|parcels?)\b|快递|包裹|寄件/],
-  ['mercado', /\b(mercado|supermercados?|grocery|groceries)\b|超市|杂货/],
-  ['farmacia', /\b(farmacias?|pharmacy|pharmacies)\b|药店|药品/],
-  ['licores', /\b(licor|licores|liquor)\b|酒类/],
-  ['agua', /\b(agua|botellon|botellones|bottled water)\b|桶装水/],
-  ['carga', /\b(carga|mudanzas?|camion|camiones|cargo|moving|trucks?)\b|货运|搬家/],
-  ['motocarga', /\b(motocargas?|cargo trikes?)\b/],
-  ['motocarro', /\b(motocarros?|covered trikes?)\b/],
-  ['ambulancia', /\b(ambulancias?|ambulances?)\b|救护车/],
-];
-const VIAJES = /\b(viajes?|carreras?|rides?|trips?)\b|行程|打车|叫车/;
-const DE_VIAJES = ['moto', 'carro', 'motocarro'];
-
-/** ¿Habla de un servicio que en esa ciudad de verdad está cerrado? Entonces la negación es cierta. */
-function servicioCerrado(texto: string, ciudad: CiudadAbierta | null): boolean {
-  const abierto = (id: string) => ciudad?.servicios.some((s) => s.id === id) ?? true;
-  if (SERVICIOS.some(([id, re]) => re.test(texto) && !abierto(id))) return true;
-  return VIAJES.test(texto) && !DE_VIAJES.some(abierto);
-}
-
-/** Lo que se puede negar en una ciudad abierta sin negar la ciudad. */
-const OTRA_COSA = [
-  /\b(funcion|funciones|opcion|opciones|modalidad|metodos?|pagos?|boton|pantalla|mapa|promocion|promociones|promo|regalos?|bonos?|cupon|cupones|descuentos?|retiros?|recargas?|saldo|registro|tu cuenta|vehiculos?)\b/,
-  /\b(documentos?|papeles|licencia|oficinas?|sede|grupo|gerente|tarjetas?|efectivo|comercios?|tiendas?|llamadas?|chat|codigo|rutas?|version|horarios?|seguro|creditos?|programas?|suscripcion|empleos?|flex|plus)\b/,
-  /\b(features?|options?|payments?|cash|cards?|button|screen|map|promotions?|gifts?|bonus|coupons?|discounts?|withdrawals?|top ups?|balance|your account|vehicles?|documents?|license|offices?|group|manager)\b/,
-  /\b(stores?|calls?|code|routes?|insurance|programs?|subscription|jobs?)\b|功能|账户|帐户|账号|支付|付款|提现|充值|余额|奖金|礼品|优惠|车辆|证件|文件|选项|办公室|定位|位置|通知服务|推送|网络/,
-];
-const esOtraCosa = (t: string) => OTRA_COSA.some((re) => re.test(t));
-
-// ───────────────────────── Cómo se niega una ciudad ─────────────────────────
-
-type Forma = {
-  re: RegExp;
-  /** «X no está abierta»: hay que mirar qué es X. */
-  sujeto?: true;
-  /** Vale sin decir el lugar («todavía no hemos llegado»). Sin esto, tiene que nombrarlo o decir «tu ciudad». */
-  sola?: true;
-  /** Promete abrir: niega de rebote, aunque en la frase haya otras cosas («tu cuenta queda lista y…»). */
-  promesa?: true;
-};
-const FORMAS: readonly Forma[] = [
-  // Español
-  {
-    re: /\bno (esta|estan|se encuentra|aparece) (todavia |aun |ahora |hoy )?(abiert[ao]s?|activ[ao]s?|activad[ao]s?|disponibles?|habilitad[ao]s?|operativ[ao]s?|cubiert[ao]s?|funcionando|operando|lista|en servicio|en operacion)\b/,
-    sujeto: true,
-  },
-  { re: /\b(esta|sigue|permanece) (cerrad[ao]|sin abrir|por abrir)\b/, sujeto: true },
-  { re: /\bno (forma parte|es parte|esta entre)\b/, sujeto: true },
-  {
-    re: /\bno (hay|tenemos|existe|tiene|contamos con|cuenta con|ofrecemos|damos|prestamos) (todavia |aun )?(ningun |el |un )?(servicios?|cobertura|operacion|operaciones|divoox)\b/,
-    sola: true,
-  },
-  { re: /\b(esta|estan|sigue|estamos) sin (servicio|cobertura)\b/ },
-  { re: /\b(todavia|aun) no (hay|tenemos|salen|tiene) (viajes|carreras)\b/, sola: true },
-  { re: /\bno (hay|tenemos|salen) (viajes|carreras) (todavia|aun)\b/, sola: true },
-  {
-    re: /\bno (operamos|funcionamos|abrimos|arrancamos|hemos (llegado|abierto|arrancado|empezado|comenzado|iniciado))\b/,
-    sola: true,
-  },
-  {
-    re: /\bno (estamos|trabajamos|llegamos)( (todavia|aun|ahi|alla|alli|aqui|en|a|hasta|abiertos|activos|disponibles|operando|funcionando|trabajando|presentes)\b|$)/,
-    sola: true,
-  },
-  { re: /\b(todavia|aun) no en\b/ },
-  {
-    re: /\b(todavia|aun) no (funciona|opera|llega|abre|arranca|inicia|empieza|ha (abierto|llegado|arrancado|empezado|iniciado|comenzado))\b/,
-    sujeto: true,
-  },
-  {
-    re: /\bno (funciona|opera|llega|ha (abierto|llegado|arrancado|empezado|iniciado|comenzado))\b/,
-    sujeto: true,
-  },
-  {
-    re: /\b(cuando|apenas|en cuanto|una vez que|tan pronto|tan pronto como|hasta que) (abramos|lleguemos|arranquemos)\b/,
-    sola: true,
-    promesa: true,
-  },
-  {
-    re: /\b(cuando|apenas|en cuanto|una vez que|tan pronto|tan pronto como|hasta que) (activemos|empecemos|comencemos|iniciemos|estemos)\b/,
-    promesa: true,
-  },
-  {
-    re: /\b(cuando|apenas|en cuanto|una vez que|hasta que) (divoox |el servicio |la ciudad |tu ciudad )?(abra|llegue|arranque)\b/,
-    promesa: true,
-  },
-  {
-    re: /\b(cuando|apenas|en cuanto|una vez que|hasta que) .{0,40}\beste (abiert[ao]|disponible|activ[ao]|habilitad[ao])\b/,
-    promesa: true,
-  },
-  {
-    re: /\b(abriremos|arrancaremos|llegaremos|(vamos a|estamos por|trabajando para) (abrir|arrancar|llegar)|pronto (abrimos|llegamos|arrancamos|estaremos|abrira)|proximamente|muy pronto|una de las proximas|viene despues)\b/,
-    promesa: true,
-  },
-  // Inglés
-  {
-    re: /\b(isn t|aren t|is not|are not|re not|hasn t|hasn t been|not) (yet |currently |quite |still )?(open|opened|available|active|live|operational|covered|launched|started)\b/,
-    sujeto: true,
-  },
-  { re: /\bstill closed\b/, sujeto: true },
-  { re: /\b(no|without) (divoox )?services?\b(?! fees?\b)/, sola: true },
-  { re: /\b(no|without) coverage\b/ },
-  {
-    re: /\b(don t|do not|doesn t|does not|isn t|is not|aren t) (yet |currently )?(have |offer |provide )?(any )?(service|services|coverage)\b(?! fees?\b)/,
-    sola: true,
-  },
-  { re: /\bno (rides|trips) (there |here |are |available )*yet\b/, sola: true },
-  { re: /\bno (rides|trips) (available )?in\b.*\byet\b/, sola: true },
-  {
-    re: /\bwe (are not|aren t|re not|haven t|have not|don t|do not) (yet |currently |still )?(in|there|open|opened|launched|arrived|reached|started|operating|operate|serving|serve|cover)\b/,
-    sola: true,
-  },
-  {
-    re: /\b(divoox|app|service) (isn t|is not|hasn t|has not|doesn t|does not) (yet |currently |still )?(in|there|arrived|reached|operating|operate|serving|serve|cover)\b/,
-  },
-  { re: /\bnot (yet in|in .{1,40} yet)\b/ },
-  {
-    re: /\b(when|once|as soon as|until) (we|divoox|service|the service) (open|opens|launch|launches|arrive|arrives|get there)\b/,
-    sola: true,
-    promesa: true,
-  },
-  {
-    re: /\b(will|ll|going to|about to) (be )?(open|opening|launch|launching|arrive|arriving)\b/,
-    promesa: true,
-  },
-  { re: /\b(coming|opening|launching) soon\b/, promesa: true },
-  // Chino
-  {
-    re: /(还没有?|尚未|暂未|未|没有|暂无|暂不|不)[^ ]{0,6}( divoox )?(开放|开通|上线|运营|覆盖|进入|提供服务|营业|启动|推出|服务)/,
-    sola: true,
-  },
-  {
-    re: /(还没有?|尚未|暂未|没有)在.{1,40}(开放|开通|上线|运营|营业|启动|推出|服务)/,
-    sola: true,
-  },
-  { re: /(还不能|无法|不能).{0,40}使用 ?divoox/, sola: true },
-  { re: /(即将|很快会?|很快就会?|马上)[^ ]{0,6}(开放|开通|上线|推出)/, sola: true, promesa: true },
-  { re: /(开放|开通|上线)(后|时|之后|的时候)/, sola: true, promesa: true },
-];
-
-const ARRANCA =
-  /\b(arrancando|arranca|arrancamos|empezando|empezamos|empieza|comenzando|comenzamos|comienza|iniciando|iniciamos|inicia|starting|launching)\b|启动|起步|刚开始/;
-const SOLO =
-  /\b(solo|solamente|unicamente|por ahora|por el momento|de momento|only|for now)\b|只|仅|目前先/;
-const OPERA =
-  /\b(estamos|operamos|opera|funcionamos|funciona|trabajamos|abiert[ao]s?|disponible|servicio|in|available|open|operate|operates|operating)\b|在|开放|开通|运营/;
-/** «Por ahora solo estamos en X»: niega, sin nombrarla, la ciudad de quien pregunta. */
-const soloAhi = (t: string) => ARRANCA.test(t) || (SOLO.test(t) && OPERA.test(t));
-
-/** «Si todavía no llegamos…»: no niega nada, explica qué pasa donde no estamos. */
-const CONDICIONAL = [
-  /\bsi\b(?!.*\b(eres|vives|estas) (de|en)\b).{0,60}\b(no|falta)\b/,
-  /\bno (haya|hayan|estemos|hayamos)\b/,
-  /\bif\b.{0,60}\b(not|no|isn t|aren t|haven t|hasn t|don t|doesn t)\b/,
-  /(如果|若|要是|即使).{0,30}(没|未|不)/,
-];
-/** «Una dirección donde todavía no llegamos»: también es general, si no nombra la ciudad. */
-const DONDE_NO = /\bdonde (todavia |aun )?no\b/;
-const citas = /«[^»]*»|“[^”]*”/g;
-const comas = /[,，;]/;
-
-const ADVERBIOS = new Set(
-  'todavia aun ahora hoy por el la momento ya actualmente lamentablemente is are it s still currently yet right now unfortunately'.split(
-    ' ',
-  ),
-);
-/** Lo que se puede decir que «no está abierto» queriendo decir la ciudad entera. */
-const GENERICO =
-  /(^|\b(que|porque|como|pues|because|that|since|and|y|en|in))$|\b(divoox|app|aplicacion|servicios?|plataforma|operacion|ciudad|zona|area|ahi|alla|alli|aqui|city|services?|platform|there|here)$/;
-const DE_TODAS = /^(todas?|todos?|otras?|algunas|cada|all|every|other|some)\b/;
-/** Después de «en»: palabras que no nombran un lugar. */
-const NO_ES_LUGAR = new Set(
-  'este esta estos ese esa eso tu su mi nuestra nuestro la el los las un una momento divoox moto carro servicio operacion linea breve cuanto the this that your our a an service operation touch order case general'.split(
-    ' ',
-  ),
-);
-const VINCULOS =
-  /^(?:(?:la|el|los|las|the|esta|esa|tu|su|your|this|that|ciudad|zona|area|city|de|of) )*/;
-const SU_CIUDAD =
-  /\b(tu|su|esa|esta|la|your|that|this) (ciudad|zona|area|city)\b|\b(ahi|alla|alli|aqui|there|here)\b/;
-
-/** «There is no service»: ese «there» no es un lugar. */
-const HAY_EN_INGLES = /\bthere (is|are|isn t|aren t)\b/g;
-
-const trozos = (frase: string) =>
-  frase
-    .split(/[,，、:\uff1a()（）—–]/)
-    .map(llano)
-    .flatMap((x) =>
-      x.split(
-        / (?:pero|aunque|mientras|sino|porque|asi que|but|although|while|because) | y (?=en |todavia |aun |te |ahi |arranc|empez|comenz|inici|estamos |solo |por ahora )| and (?=in |we )|但是|但|不过|而/,
-      ),
-    )
-    .map((x) => x.trim())
-    .filter(Boolean);
-
-/** El lugar del que habla el trozo al negar: una ciudad abierta, otro sitio, o ninguno. */
-function lugarDelTrozo(trozo: string, desde: number, m: Mirada): CiudadAbierta | 'otro' | null {
-  const abiertas = nombradas(trozo, m);
-  for (const x of ` ${trozo} `.matchAll(/(?<= )(en|in|hasta|a|to)(?= )/g)) {
-    // El espacio de delante corre todo un lugar: `x.index` ya es la posición de la palabra + 1.
-    const inicio = x.index + x[0].length;
-    if (inicio <= desde) continue;
-    const resto = trozo.slice(inicio);
-    if (DE_TODAS.test(resto)) return 'otro';
-    const vinculo = VINCULOS.exec(resto)?.[0].length ?? 0;
-    const dicha = abiertas.find((n) => n.en === inicio || n.en === inicio + vinculo);
-    if (dicha) return dicha.ciudad;
-    const palabra = resto.split(' ')[0] ?? '';
-    if (/^(en|in)$/.test(x[0]) && palabra && !NO_ES_LUGAR.has(palabra)) return 'otro';
-  }
-  const antes = abiertas.filter((n) => n.en < desde).at(-1) ?? abiertas[0];
-  if (m.cerradas.some((n) => posicion(trozo, n) > (antes?.en ?? -1))) return 'otro';
-  if (antes) return antes.ciudad;
-  const previo = / (?:en|in) ([^ ]+)/.exec(` ${trozo.slice(0, desde)}`)?.[1];
-  return previo && !NO_ES_LUGAR.has(previo) ? 'otro' : null;
-}
-
-/** De «X no está abierta»: X si es una ciudad, true si es Divoox o el servicio, false si es otra cosa. */
-function deQueHabla(antes: string, m: Mirada): CiudadAbierta | boolean {
-  const palabras = antes.split(' ').filter(Boolean);
-  while (palabras.length && ADVERBIOS.has(palabras.at(-1) ?? '')) palabras.pop();
-  const cola = palabras.join(' ');
-  const ultima = nombradas(cola, m).at(-1);
-  if (ultima?.fin === cola.length) {
-    // «El conductor de X no está disponible» no habla de la ciudad; «el servicio de X», sí.
-    const previo = cola.slice(0, ultima.en).trim();
-    if (!/\b(de|of|en|in)$/.test(previo)) return ultima.ciudad;
-    return deQueHabla(previo.replace(/ ?\b(de|of|en|in)$/, ''), m) !== false && ultima.ciudad;
-  }
-  const ultimaPalabra = palabras.at(-1) ?? '';
-  return (
-    GENERICO.test(cola) ||
-    VIAJES.test(ultimaPalabra) ||
-    SERVICIOS.some(([, re]) => re.test(ultimaPalabra))
-  );
-}
-
 /** «Valencia, España»: las ciudades abiertas que aquí son otra del mismo nombre pasan a cerradas. */
 function sinHomonimas(textos: string[], m: Mirada): Mirada {
   const deOtroPais = (c: CiudadAbierta) =>
@@ -347,6 +110,7 @@ function sinHomonimas(textos: string[], m: Mirada): Mirada {
     ciudades: m.ciudades.filter((c) => !fuera.includes(c)),
     cerradas: [...m.cerradas, ...fuera.flatMap((c) => alias(c.nombre))],
     suya: m.suya && deOtroPais(m.suya) ? null : m.suya,
+    otraZona: m.otraZona,
   };
 }
 
@@ -368,102 +132,313 @@ function nombraOtroLugar(dicho: string, m: Mirada) {
   return false;
 }
 
-const TU_CIUDAD = /\b(tu|su|your) (ciudad|zona|area|city)\b/;
-/** La ciudad de la que se habla sin nombrarla: la que dijo la persona o, si no dijo otra, la suya. */
-function laDeQuienEscribe(trozo: string, dicho: string, m: Mirada): CiudadAbierta | null {
-  const dicha = nombradas(llano(dicho), m).at(-1)?.ciudad;
-  if (!nombraOtroLugar(dicho, m)) return dicha ?? m.suya;
-  // «Vivo en Carabobo» no es una ciudad, pero «tu ciudad» sigue siendo la de su cuenta.
-  const cerrada = m.cerradas.some((n) => posicion(llano(dicho), n) >= 0);
-  return TU_CIUDAD.test(trozo) && !dicha && !cerrada ? m.suya : null;
+// ───────────────────────── El lugar, marcado ─────────────────────────
+//
+// Cada oración se pasa a una forma corta donde el lugar es una marca: `@3` = la ciudad 3 de la lista,
+// `~3` = «en» esa ciudad, `@3_5` = las dos; `u` = «tu ciudad», `h` = «ahí, allá, aquí, esa ciudad».
+
+const citas = /«[^»]*»|“[^”]*”|"[^"]*"/g;
+const pausas = /[,，、:\uff1a()（）;；—–]/;
+/** El «sí» de afirmar: sin acento parecería una condición. */
+const SI_AFIRMA = /(?<!\p{L})sí(?!\p{L})/giu;
+/** Lo que solo dice «todavía»: no cambia lo que se afirma. */
+const RELLENO =
+  /\b(todavia|aun|ya|ahora|por el momento|por ahora|de momento|en este momento|actualmente|lamentablemente|oficialmente|yet|currently|right now|at the moment|for now|still|unfortunately)\b|目前|现在|暂时|正式|还(?=没|未|不|无)|尚(?=未)|暂(?=未|无|不)/g;
+
+const CAMBIOS: readonly (readonly [RegExp, string])[] = [
+  [/ +/g, ' '],
+  [/\b(is|are|has|have|do|does)n t\b/g, '$1 not'],
+  [/\bwe re\b/g, 'we are'],
+  [/\bwe ve\b/g, 'we have'],
+  [/\bwe ll\b/g, 'we will'],
+  // «La ciudad de X» es X.
+  [/\b(la |the )?(ciudad|city) (de |of )?(?=@)/g, ''],
+  [/\b(tu|su|your) (ciudad|zona|area|city)\b|[你您](所在)?的?(城市|地区)/g, ' @u '],
+  [/ +/g, ' '],
+  [/\b(esa|esta|la|that|this|the) (ciudad|zona|area|city)\b/g, '@h'],
+  [/\b(en|in) (?=@)|在 *(?=@)/g, '~'],
+  [/~@/g, '~'],
+  [/\b(ahi|alla|alli|aqui|here)\b|\bthere\b(?! (is|are|s|was)\b)|[那这][里边]/g, ' ~h '],
+  [RELLENO, ' '],
+  [/ +/g, ' '],
+  [/( ,)+/g, ' ,'],
+  [/^[ ,]+|[ ,]+$/g, ''],
+  // «Aquí en X» es X, y «X y Z» van juntas.
+  [/~h (?=~)/g, ''],
+];
+const JUNTAS = /([@~][\d_]+) (?:y|e|o|ni|and|or|和) [@~]([\d_]+)/;
+const LISTA = /([@~][\d_]+) , [@~](\d+_[\d_]+)/;
+
+/** La oración con sus lugares marcados. */
+function marcar(frase: string, m: Mirada): string {
+  let t = frase.replace(SI_AFIRMA, ' ').split(pausas).map(llano).filter(Boolean).join(' , ');
+  const nombres = m.ciudades
+    .flatMap((c, i) => alias(c.nombre).map((a) => [a, i, c === m.suya] as const))
+    .sort((x, y) => y[0].length - x[0].length || Number(y[2]) - Number(x[2]));
+  for (const [nombre, i] of nombres)
+    for (let en = posicion(t, nombre); en >= 0; en = posicion(t, nombre))
+      t = `${t.slice(0, en)} @${i} ${t.slice(en + nombre.length)}`;
+  for (const [re, por] of CAMBIOS) t = t.replace(re, por);
+  for (const re of [JUNTAS, LISTA]) while (re.test(t)) t = t.replace(re, '$1_$2');
+  return t.trim();
 }
 
-/** «En X, por ahora, …»: la ciudad que quedó en un trozo corto de antes que no afirma nada. */
-function temaDe(antes: string[], m: Mirada): CiudadAbierta | undefined {
-  for (const t of [...antes].reverse()) {
-    if (t.split(' ').length > 6 || OPERA.test(t)) return undefined;
-    const dicha = nombradas(t, m).at(-1);
-    if (dicha) return dicha.ciudad;
-  }
-  return undefined;
+// ───────────────────────── Cómo se niega una ciudad ─────────────────────────
+
+type Forma = {
+  re: RegExp;
+  /** Tiene que empezar una idea: «el grupo de X no está activo» no habla de X. */
+  ini?: true;
+  /** Dice «servicio» a secas: no vale si se venía hablando de un «servicio de <algo>». */
+  servicio?: true;
+  /** Promete abrir: puede seguir «te avisamos». */
+  espera?: true;
+  /** Solo si nombra la ciudad: con «tu ciudad» o «allá» no salta. */
+  nombrada?: true;
+};
+const FORMAS: readonly Forma[] = [
+  // Español. «X no está abierta», «X sigue cerrada», «X no tiene servicio».
+  {
+    re: /@\w+ no (?:esta|estan|se encuentra|aparece) (?:abiert[ao]s?|activ[ao]s?|activad[ao]s?|disponibles?|habilitad[ao]s?|operativ[ao]s?|cubiert[ao]s?|funcionando|operando|en servicio|en operacion)\b/g,
+    ini: true,
+  },
+  {
+    re: /@\w+ (?:esta|estan|sigue|siguen|permanece) (?:cerrad[ao]s?|sin abrir|por abrir|sin servicio|sin cobertura)\b/g,
+    ini: true,
+  },
+  {
+    re: /@\w+ no (?:forma parte de|es parte de|esta entre) (?:las|nuestras) ciudades(?: (?:donde (?:operamos|estamos|funcionamos)|abiertas|activas|disponibles))?\b/g,
+    ini: true,
+  },
+  {
+    re: /@\w+ no (?:tiene|cuenta con) (?:el |ningun )?(?:servicio|cobertura)(?: (?:activo|disponible|de divoox))?\b/g,
+    ini: true,
+    servicio: true,
+  },
+  { re: /@\w+ no ha (?:abierto|arrancado|empezado|iniciado|comenzado)\b/g, ini: true },
+  // «En X no hay servicio», «no hay servicio en X».
+  {
+    re: /~\w+(?: ,)? no (?:hay|tenemos|existe|contamos con|ofrecemos|damos|prestamos) (?:ningun )?(?:servicios?|cobertura|operaciones|divoox)(?: (?:activo|disponible|de divoox))?\b/g,
+    ini: true,
+    servicio: true,
+  },
+  {
+    re: /\bno (?:hay|tenemos|existe|contamos con|ofrecemos|damos|prestamos) (?:ningun )?(?:servicios?|cobertura|operaciones|divoox)(?: (?:activo|disponible|de divoox))? ~\w+/g,
+    servicio: true,
+  },
+  // «Divoox no ha llegado a X», «el servicio no está disponible en X».
+  {
+    re: /\b(?:divoox|servicio|operacion) no (?:esta (?:abierto|activo|activado|disponible|habilitado|operativo|funcionando|operando|en servicio)|ha (?:llegado|abierto|arrancado|empezado|iniciado|comenzado)|funciona|opera|llega)(?: operaciones)? (?:~|(?:a|hasta) [@~])\w+/g,
+    servicio: true,
+  },
+  {
+    re: /\b(?:divoox|servicio|operacion) ~\w+ no (?:esta (?:abierto|activo|activado|disponible|habilitado|operativo|funcionando|operando)|ha (?:llegado|abierto|arrancado|empezado|iniciado|comenzado)|funciona|opera)\b/g,
+    servicio: true,
+  },
+  {
+    re: /~\w+(?: ,)? (?:divoox|(?:el|nuestro) servicio) no (?:esta (?:abierto|activo|activado|disponible|habilitado|operativo|funcionando|operando)|ha (?:llegado|abierto|arrancado|empezado|iniciado|comenzado)|funciona|opera)\b/g,
+    ini: true,
+    servicio: true,
+  },
+  // «No estamos en X», «en X no operamos».
+  {
+    re: /\bno (?:estamos|operamos|funcionamos|trabajamos|llegamos|abrimos|arrancamos|hemos (?:llegado|abierto|arrancado|empezado|iniciado|comenzado))(?: (?:abiertos|activos|disponibles|presentes|operando|funcionando|trabajando|operaciones|servicio))? (?:~|@|(?:a|hasta) [@~])\w+/g,
+  },
+  {
+    re: /~\w+(?: ,)? no (?:estamos|operamos|funcionamos|trabajamos|abrimos|arrancamos|hemos (?:llegado|abierto|arrancado|empezado|iniciado|comenzado))(?: (?:abiertos|activos|disponibles|presentes|operando|funcionando|trabajando|operaciones))?\b/g,
+    ini: true,
+  },
+  { re: /\ba @\w+(?: ,)? no (?:llegamos|hemos llegado)\b/g },
+  // Prometer que se va a abrir también es negarla.
+  {
+    re: /\b(?:cuando|apenas|en cuanto|una vez que|tan pronto|tan pronto como|hasta que) (?:abramos|lleguemos|arranquemos|iniciemos|empecemos|comencemos|estemos)(?: (?:abiertos|activos|disponibles|operaciones|divoox))? (?:~|@|a [@~])\w+/g,
+    espera: true,
+  },
+  {
+    re: /\b(?:cuando|apenas|en cuanto|una vez que|tan pronto|tan pronto como|hasta que) (?:@\w+ (?:abra|arranque|este (?:abierta|activa|disponible|habilitada))|(?:divoox|el servicio) (?:llegue a [@~]|(?:abra|arranque|este (?:abierto|activo|disponible)) ~)\w+)/g,
+    espera: true,
+  },
+  { re: /(?:muy pronto|pronto|proximamente) ~\w+/g, ini: true },
+  {
+    re: /\b(?:abriremos|arrancaremos|vamos a abrir|estamos por abrir|(?:pronto|proximamente) (?:abrimos|llegamos|arrancamos|abriremos|llegaremos|estaremos)) (?:pronto )?(?:~|@|a [@~])\w+/g,
+  },
+  { re: /@\w+ (?:viene despues|es una de las proximas)\b/g, ini: true },
+  // Las cuatro que se escapaban: solo con la ciudad dicha por su nombre.
+  {
+    re: /@\w+ (?:(?:abre|abrira|arranca) (?:muy )?(?:pronto|proximamente)|(?:muy )?(?:pronto|proximamente) (?:abre|abrira))\b/g,
+    ini: true,
+    nombrada: true,
+  },
+  {
+    re: /~\w+(?: ,)? (?:abrimos|abriremos|arrancamos) (?:muy )?(?:pronto|proximamente)\b/g,
+    ini: true,
+    nombrada: true,
+  },
+  { re: /\b(?:abrimos|arrancamos) (?:muy )?pronto ~\w+/g, nombrada: true },
+  { re: /\bno (?:hemos|se ha|ha) lanzado(?: divoox)? ~\w+/g, nombrada: true },
+  { re: /~\w+(?: ,)? no (?:hemos|se ha|ha) lanzado\b/g, ini: true, nombrada: true },
+  {
+    re: /\bpreparando (?:el |la |nuestro |nuestra )?(?:lanzamiento|apertura|llegada)(?: de divoox)? (?:~|de @|a @)\w+/g,
+    nombrada: true,
+  },
+  {
+    re: /[@~]\w+ (?:(?:esta|sigue|queda|estamos) )?en espera de (?:la |su )?apertura\b/g,
+    ini: true,
+    nombrada: true,
+  },
+  { re: /\ben espera de (?:la )?apertura (?:~|de @)\w+/g, nombrada: true },
+  // Inglés
+  {
+    re: /@\w+ (?:is|are|has) not (?:been )?(?:open|opened|available|active|live|operational|covered|launched|started)\b/g,
+    ini: true,
+  },
+  { re: /@\w+ (?:is|are|remains) closed\b/g, ini: true },
+  {
+    re: /\b(?:no|not have|not offer|not provide)(?: any)?(?: divoox)? (?:services?|coverage)(?: available)? ~\w+/g,
+    servicio: true,
+  },
+  {
+    re: /~\w+(?: ,)? (?:there is no|there is not|we have no|we do not have)(?: any| a)?(?: divoox)? (?:services?|coverage)\b/g,
+    ini: true,
+    servicio: true,
+  },
+  {
+    re: /\bwe (?:are|have|do) not(?: (?:open|opened|available|active|live|launched|arrived|started|operating|operate|serving|serve|cover|reached))? (?:~|@|to @)\w+/g,
+  },
+  {
+    re: /\b(?:divoox|(?:the|our) service) (?:is|has|does) not(?: (?:open|opened|available|active|live|launched|arrived|started|operating|operate|serve|cover|reached))? (?:~|@|to @)\w+/g,
+    servicio: true,
+  },
+  {
+    re: /\b(?:when|once|as soon as|until) (?:we|divoox|the service) (?:open|opens|launch|launches|arrive|arrives|start|starts|get) (?:~|@|to @)\w+/g,
+    espera: true,
+  },
+  { re: /\bwe (?:will|are going to) (?:open|launch|arrive) (?:soon )?(?:~|@|to @)\w+/g },
+  { re: /(?:coming|opening|launching) soon (?:~|to @)\w+/g, ini: true, nombrada: true },
+  {
+    re: /@\w+ (?:is )?(?:coming|opening|opens|launching|launches) soon\b/g,
+    ini: true,
+    nombrada: true,
+  },
+  { re: /\bpreparing (?:the |our |to )?launch(?: of divoox)? (?:~|@)\w+/g, nombrada: true },
+  // Chino (sin espacios)
+  {
+    re: /@[\d_uh]+(?:的服务|地区)?(?:没有?|未|不)(?:开放|开通|上线|运营|覆盖|营业|启动|推出|提供服务|服务)/g,
+  },
+  {
+    re: /(?:没有?|未|不)(?:~[\d_uh]+(?:开放|开通|上线|运营|营业|启动|推出|提供服务|服务)|(?:进入|覆盖|开通|开放)@[\d_uh]+)/g,
+  },
+  {
+    re: /~[\d_uh]+,?(?:我们|divoox)?(?:没有?|未|不)(?:开放|开通|上线|运营|营业|启动|推出|提供服务|服务)/g,
+  },
+  { re: /[@~][\d_uh]+(?:不能|无法)使用divoox/g },
+  { re: /@[\d_uh]+(?:即将|很快就?会?|马上就?会?)(?:开放|开通|上线)/g, nombrada: true },
+  { re: /(?:即将|很快就?会?|马上就?会?)~[\d_uh]+(?:开放|开通|上线)/g, nombrada: true },
+];
+
+/** «Divoox está arrancando en X», «solo estamos en X»: deja fuera a la ciudad de quien pregunta. */
+const EXCLUYE: readonly RegExp[] = [
+  /(?:^|, |\b(?:y|que|porque|divoox|servicio|estamos|esta|we are|divoox is) )(?:arrancando|empezando|comenzando|iniciando|arrancamos|empezamos|comenzamos|starting|launching) (?:solo |only )?~([\d_]+)/,
+  /\b(?:solo|solamente|unicamente) (?:estamos|operamos|funcionamos|trabajamos|divoox funciona|funciona|opera)(?: (?:abiertos|activos|disponibles|operando|funcionando))? ~([\d_]+)/,
+  /\b(?:estamos|operamos|funcionamos|divoox funciona|divoox esta)(?: (?:abiertos|activos|disponible|disponibles|operando|funcionando))? (?:solo|solamente|unicamente) ~([\d_]+)/,
+  /\b(?:we|divoox) (?:are |is )?only (?:are |operate |operates |open |available |operating |work )?~([\d_]+)/,
+  /(?:只|仅)~([\d_]+)(?:运营|开放|开通|服务|提供服务)/,
+];
+
+/** Empieza una idea. */
+const EMPIEZA =
+  /(?:^|,|\b(?:que|porque|como|pues|y|pero|entonces|aunque|and|but|because|that|so|since))$/;
+/** Ahí termina la negación. Cualquier otra cosa detrás («…por la lluvia», «…de grúa») es otra idea. */
+const TERMINA =
+  /^(?:$|,|(?:y|e|ni|pero|aunque|asi que|por eso|por lo que|and|but|so)\b|porque (?:divoox|estamos|arranc)|所以|因此|但|不过)/;
+const AVISA = /^(?:te|le|les|vas|podras|we|you)\b/;
+/** Una condición, o lo que dijo otro: no afirma nada. «Si vives en X, …» sí habla de X. */
+const NO_AFIRMA =
+  /\b(?:si (?!eres |vives |estas |,)|if |donde |where |no es (?:cierto|verdad|que)|dices|dijiste|dije|dijimos|dijo|dijeron|dice que|sale que|aparece que|said|says)|如果|要是|即使|若|\b(?:hoy|esta noche|a esta hora|today|tonight)\b/;
+const OTRO_SERVICIO =
+  /\bservicios? (?:de|para) (?!divoox|la app|viajes|transporte|motos?\b|carros?\b|taxi|ustedes)/;
+
+type Dicho = {
+  /** Lo que escribió la persona. */
+  dicho: string;
+  /** Se venía hablando de un «servicio de <algo>» que no es Divoox. */
+  otroServicio: boolean;
+};
+
+/** La ciudad que no se nombra: `u` = la de la cuenta (o la que dijo); `h` = la que dijo (o la de la cuenta). */
+function sinNombrar(marca: 'u' | 'h', dicho: string, m: Mirada): CiudadAbierta | null {
+  if (nombraOtroLugar(dicho, m)) return null;
+  const dicha = nombradas(llano(dicho), m).at(-1)?.ciudad ?? null;
+  if (marca === 'h') return dicha ?? m.suya;
+  return m.suya ?? (m.otraZona ? null : dicha);
 }
 
-/** Qué ciudad abierta niega una frase nuestra. `ciudad: null` = no se sabe cuál (en chino, traducida). */
-function negadaEn(
-  frase: string,
-  dicho: string,
-  todas: Mirada,
-): { ciudad: CiudadAbierta | null } | null {
+const MARCA = /[@~]([\d_]+|[uh](?![a-z]))/;
+/** Las ciudades de una marca; vacío si no se sabe cuál es. */
+function deLaMarca(texto: string, dicho: string, m: Mirada): CiudadAbierta[] {
+  const marca = MARCA.exec(texto)?.[1] ?? '';
+  if (marca === 'u' || marca === 'h')
+    return [sinNombrar(marca, dicho, m)].filter((c) => c !== null);
+  return marca
+    .split('_')
+    .flatMap((i) => (i ? [m.ciudades.at(Number(i))] : []))
+    .filter((c) => c !== undefined);
+}
+
+/** Las ciudades abiertas que niega UNA oración nuestra. Vacío = ninguna. */
+function negadaEn(frase: string, { dicho, otroServicio }: Dicho, todas: Mirada): CiudadAbierta[] {
+  if (/[?？]\s*$/.test(frase)) return [];
   // Lo que va entre comillas es un texto de la app, no algo que Camila afirme.
   const limpia = frase.replace(citas, ' ');
-  const entera = llano(limpia);
-  if (!entera) return null;
-  if (limpia.split(comas).some((x) => CONDICIONAL.some((re) => re.test(llano(x))))) return null;
-  const m = sinHomonimas([entera, llano(dicho)], todas);
-  if (!m.ciudades.length) return null;
-  if (DONDE_NO.test(entera) && !nombradas(entera, m).length) return null;
-  const chino = esChino(frase);
-  const lista = trozos(limpia);
-  for (const [i, trozo] of lista.entries())
-    for (const forma of FORMAS) {
-      const x = forma.re.exec(trozo);
-      if (!x) continue;
-      const cerca = forma.promesa
-        ? `${x[0]} ${trozo
-            .slice(x.index + x[0].length)
-            .trim()
-            .split(' ')
-            .slice(0, 4)
-            .join(' ')}`
-        : trozo;
-      if (esOtraCosa(cerca)) continue;
-      const antes = trozo.slice(0, x.index);
-      const sujeto = forma.sujeto ? deQueHabla(antes, m) : true;
-      if (!sujeto) continue;
-      const lugar = sujeto === true ? lugarDelTrozo(trozo, x.index, m) : sujeto;
-      if (lugar === 'otro') continue;
-      let ciudad = lugar;
-      if (!ciudad) {
-        const suCiudad = SU_CIUDAD.test(trozo.replace(HAY_EN_INGLES, ''));
-        // «En Valencia, todavía no hay servicio»: el lugar quedó en el trozo de antes.
-        const tema = suCiudad ? undefined : temaDe(lista.slice(0, i), m);
-        // «¿Ya abrieron en X?» «Todavía no está abierta».
-        const contesta = /\babiert|\bopen/.test(x[0]) && antes.trim().split(' ').length < 3;
-        if (!tema && !suCiudad && !forma.sola && !(contesta && nombradas(llano(dicho), m).length))
-          continue;
-        if (!tema && chino) {
-          // La ciudad puede ir traducida: no se adivina cuál es, se contesta con las de la base.
-          if (nombraOtroLugar(dicho, m) || servicioCerrado(trozo, m.suya)) continue;
-          return { ciudad: null };
-        }
-        ciudad = tema ?? laDeQuienEscribe(trozo, dicho, m);
-      }
-      if (!ciudad || servicioCerrado(trozo, ciudad)) continue;
-      // «Todavía no está disponible en Valencia», a secas, contesta por lo que la persona preguntó.
-      const aSecas = forma.sujeto && !nombradas(antes, m).length;
-      if (aSecas && servicioCerrado(llano(dicho), ciudad)) continue;
-      return { ciudad };
+  const m = sinHomonimas([llano(limpia), llano(dicho)], todas);
+  if (!m.ciudades.length) return [];
+  const chino = esChino(limpia);
+  const t = chino ? marcar(limpia, m).replace(/ /g, '') : marcar(limpia, m);
+  if (!/[@~]/.test(t)) return [];
+  for (const f of FORMAS) {
+    if (f.servicio && otroServicio) continue;
+    for (const x of t.matchAll(f.re)) {
+      const antes = t.slice(0, x.index).trim();
+      const sigue = t.slice(x.index + x[0].length).trim();
+      if (NO_AFIRMA.test(`${antes} `) || /[你您]$/.test(antes)) continue;
+      if (f.ini && !EMPIEZA.test(antes)) continue;
+      if (!TERMINA.test(sigue) && !(f.espera && AVISA.test(sigue))) continue;
+      if (f.nombrada && !/[@~]\d/.test(x[0])) continue;
+      const ciudades = deLaMarca(x[0], dicho, m);
+      if (ciudades.length) return ciudades;
     }
-  // «Estamos arrancando en X y Y», y quien pregunta es de otra ciudad que también está abierta.
-  if (!soloAhi(entera) || esOtraCosa(entera)) return null;
-  const dichas = nombradas(entera, m);
-  const deEl = laDeQuienEscribe(entera, dicho, m);
-  if (!dichas.length || !deEl || dichas.some((n) => n.ciudad.nombre === deEl.nombre)) return null;
-  return servicioCerrado(entera, deEl) ? null : { ciudad: deEl };
+  }
+  const fuera = excluidas(t, m);
+  const deEl = fuera && sinNombrar('h', dicho, m);
+  return deEl && !fuera.includes(deEl.nombre) ? [deEl] : [];
+}
+
+/** Los nombres de «solo estamos en X y Z», o null si la oración no dice eso. */
+function excluidas(t: string, m: Mirada): string[] | null {
+  for (const re of EXCLUYE) {
+    const x = re.exec(t);
+    if (x && TERMINA.test(t.slice(x.index + x[0].length).trim()) && !NO_AFIRMA.test(`${t} `))
+      return (x[1] ?? '').split('_').flatMap((i) => m.ciudades.at(Number(i))?.nombre ?? []);
+  }
+  return null;
 }
 
 /** Las frases de un texto con lo que las separa: [frase, separador, frase, separador…]. */
 const enFrases = (texto: string) =>
   texto.split(/((?<=[.!?…;])\s+|(?<=[。！？；\uff01\uff1f])|\n+)/).map((x) => x ?? '');
 
-/** Las ciudades abiertas que niega una respuesta nuestra (null = no se sabe cuál). Vacío = ninguna. */
-export function ciudadesNegadas(texto: string, dicho: string, m: Mirada): (CiudadAbierta | null)[] {
-  const negadas = new Set<CiudadAbierta | null>();
-  for (const [i, frase] of enFrases(texto).entries()) {
-    const n = i % 2 ? null : negadaEn(frase, dicho, m);
-    if (n) negadas.add(n.ciudad);
-  }
-  return [...negadas];
+const conContexto = (dicho: string, antes: string): Dicho => ({
+  dicho,
+  otroServicio: OTRO_SERVICIO.test(`${llano(dicho)} . ${llano(antes)} `),
+});
+
+/** Las ciudades abiertas que niega una respuesta nuestra. Vacío = ninguna. */
+export function ciudadesNegadas(texto: string, dicho: string, m: Mirada): CiudadAbierta[] {
+  const partes = enFrases(texto);
+  const negadas = partes.flatMap((frase, i) =>
+    i % 2 ? [] : negadaEn(frase, conContexto(dicho, partes.slice(0, i).join('')), m),
+  );
+  return [...new Set(negadas)];
 }
 
 const SERVICIO_ZH = new Map([
@@ -478,19 +453,7 @@ const SERVICIO_ZH = new Map([
 export type IdiomaVerdad = 'es' | 'en' | 'zh';
 
 /** La verdad de una ciudad abierta, con lo que la base dice que funciona ahí. Sin prometer viajes. */
-export function verdadDeCiudad(
-  negada: CiudadAbierta | null,
-  idioma: IdiomaVerdad,
-  m: Mirada,
-): string {
-  const ciudad = negada ?? m.suya;
-  if (!ciudad) {
-    const nombres = m.ciudades.map((c) => c.nombre);
-    if (idioma === 'zh') return `Divoox 目前已在以下城市开通\uff1a${nombres.join('、')}。`;
-    return idioma === 'en'
-      ? `Today Divoox is open in: ${nombres.join(', ')}.`
-      : `Hoy Divoox funciona en: ${nombres.join(', ')}.`;
-  }
+export function verdadDeCiudad(ciudad: CiudadAbierta, idioma: IdiomaVerdad): string {
   if (idioma === 'zh')
     return `Divoox 已在 ${ciudad.nombre} 开通\uff1a${ciudad.servicios.map((s) => SERVICIO_ZH.get(s.id) ?? s.en).join('、')}。`;
   const servicios = new Intl.ListFormat(idioma, { type: 'conjunction' }).format(
@@ -501,31 +464,105 @@ export function verdadDeCiudad(
     : `Divoox ya funciona en ${ciudad.nombre}: ${servicios}.`;
 }
 
-const EN_INGLES = /\b(is|are|isn t|aren t|not|we|the|when|once|yet|only|service)\b/;
-/** El texto con cada frase que niega una ciudad abierta cambiada por la verdad. Lo demás queda igual. */
+const EN_INGLES = /\b(is|are|isn t|aren t|not|we|the|when|yet|only|service|soon)\b/;
+const idiomaDe = (frase: string): IdiomaVerdad =>
+  esChino(frase) ? 'zh' : EN_INGLES.test(llano(frase)) ? 'en' : 'es';
+
+/** «Te avisamos apenas abramos», «toca Avísame cuando llegue»: la espera de la oración que se quitó. */
+const ESPERA: readonly RegExp[] = [
+  /\b(?:cuando|apenas|en cuanto|una vez que|tan pronto|tan pronto como|hasta que) (?:abramos|lleguemos|arranquemos|este (?:disponible|abiert[ao]|activ[ao])|(?:divoox|el servicio) (?:abra|llegue|arranque))(?=$| (?:,|y|e|te|le|les|~|a [@~]))/,
+  /\bavisame cuando llegue(?=$| (?:,|y|e|en|para|~))/,
+  /\b(?:when|once|as soon as|until) (?:we|divoox|the service) (?:open|opens|launch|launches|arrive|arrives|get)(?=$| (?:,|and|you|~))/,
+  /\bnotify me when it arrives\b/,
+  /(?:开放|开通)(?:后|时|之后|的时候)/,
+];
+/** Si además trae algo de la persona (un número, su cuenta, sus papeles, su dinero), no se quita. */
+const IMPORTA =
+  /\d|\b(cuenta|registro|cedula|licencia|documentos?|papeles|fotos?|saldo|pagos?|caso|account|documents?|photos?|balance|payments?|case|heridos?|emergencias?|policia|injured|emergency|police)\b|账户|账号|证件|照片|余额|付款/;
+/** «…y te avisamos apenas abramos.», al final de una oración que dice otra cosa. */
+const COLA =
+  /,? y te (?:avis|escrib|notific|mand)\p{L}* (?:apenas|cuando|en cuanto|tan pronto como) (?:abramos|lleguemos|arranquemos)(?: ahí| allá| allí| aquí| en tu ciudad| a tu ciudad| en tu zona| a tu zona)?[.!]*$/iu;
+
+/** Lo que queda de una oración que dependía de la negada: igual, sin la cola, o nada. */
+function sinEspera(frase: string, negadas: CiudadAbierta[], m: Mirada): string {
+  const cortada = frase.replace(COLA, '.');
+  if (cortada !== frase) return cortada;
+  const t = marcar(frase, m);
+  const zh = t.replace(/ /g, '');
+  // Los números de las marcas no son de la persona.
+  if (IMPORTA.test(t.replace(/[@~][\d_]+/g, '')) || /\b(?:si|if)\b/.test(t)) return frase;
+  if (ESPERA.some((re) => re.test(esChino(frase) ? zh : t))) return '';
+  const fuera = excluidas(esChino(frase) ? zh : t, m);
+  return fuera && !negadas.some((c) => fuera.includes(c.nombre)) ? '' : frase;
+}
+
+/** Un pedazo que no se entiende sin lo que se quitó. */
+const CUELGA =
+  /^(por|asi|porque|donde|que|segun|con|sin|para|de|del|en|a|al|so|because|where|with|for|in|to)\b/;
+
+const enOracion = (t: string) => {
+  const limpia = t.trim();
+  const mayuscula = limpia.charAt(0).toUpperCase() + limpia.slice(1);
+  return /[.!?…;。！？]$/.test(mayuscula) ? mayuscula : `${mayuscula}.`;
+};
+
+/**
+ * Una oración que niega, ya con la verdad. De lo que iba en la misma oración se conserva lo que sigue a un
+ * «pero» y lo que importa («…y llama al 911», «…y falta la foto de tu cédula»).
+ */
+function conLaVerdad(frase: string, ctx: Dicho, m: Mirada): string {
+  const niega = (t: string) => negadaEn(t, ctx, m);
+  const verdades = (cs: CiudadAbierta[]) => cs.map((c) => verdadDeCiudad(c, idiomaDe(frase)));
+  const salen: string[] = [];
+  const piezas = frase.split(/,?\s+(?:pero|but)\s+/i);
+  const sola = piezas.some((p) => niega(p).length);
+  for (const pieza of sola ? piezas : [frase]) {
+    const cs = niega(pieza);
+    if (!cs.length) {
+      salen.push(sinEspera(pieza, niega(frase), m));
+      continue;
+    }
+    salen.push(...verdades(cs));
+    for (const x of pieza.split(/, | y | and /)) {
+      const otra = x.replace(/^(y|and) /, '');
+      if (IMPORTA.test(llano(otra)) && !CUELGA.test(llano(otra)) && !niega(otra).length)
+        salen.push(sinEspera(otra, cs, m));
+    }
+  }
+  return [...new Set(salen.filter((x) => x.trim()).map(enOracion))].join(' ');
+}
+
+/**
+ * El texto con cada oración que niega una ciudad abierta cambiada por la verdad, y sin las que solo
+ * esperaban esa apertura. Si ninguna la niega, el mismo texto, letra por letra.
+ */
 export function corregirFrases(texto: string, dicho: string, m: Mirada): string {
+  const negadas = ciudadesNegadas(texto, dicho, m);
+  if (!negadas.length) return texto;
   const partes = enFrases(texto);
   const dichas = new Set<string>();
   let salida = '';
   for (let i = 0; i < partes.length; i += 2) {
     const frase = partes.at(i) ?? '';
     const separador = partes.at(i + 1) ?? '';
-    const n = negadaEn(frase, dicho, m);
-    let sale = frase;
-    if (n) {
-      const idioma = esChino(frase) ? 'zh' : EN_INGLES.test(llano(frase)) ? 'en' : 'es';
-      sale = verdadDeCiudad(n.ciudad, idioma, m);
-      if (dichas.has(sale)) continue;
-      dichas.add(sale);
-    }
-    salida += sale + separador;
+    const ctx = conContexto(dicho, partes.slice(0, i).join(''));
+    const cambia = negadaEn(frase, ctx, m).length > 0;
+    const guion = /^\s*[-*•]\s+/.exec(frase)?.[0] ?? '';
+    let sale = cambia
+      ? conLaVerdad(frase.slice(guion.length), ctx, m)
+      : sinEspera(frase, negadas, m);
+    if (cambia && dichas.has(sale)) sale = '';
+    else if (cambia) dichas.add(sale);
+    if (sale || !frase) salida += (cambia ? guion : '') + sale + separador;
+    else if (separador.includes('\n')) salida = salida.trimEnd() + separador;
   }
   return salida.trim();
 }
 
-/** Si un texto no tiene ninguna forma de negar, no hace falta mirar la base. */
-const puedeNegar = (texto: string) =>
-  [...trozos(texto), llano(texto)].some((t) => FORMAS.some((f) => f.re.test(t)) || soloAhi(t));
+/** Si un texto no habla de abrir, llegar o dar servicio, no hace falta mirar la base. */
+const ABRIR =
+  /abiert|\babr|cerrad|activ|disponible|habilitad|operativ|servicio|cobertura|divoox|\bestamos|estemos|\bopera|funcion|trabaj|lleg|arranc|empe[zc]|comen[zc]|inici|lanza|pronto|proxim|despues|parte de|open|closed|available|service|coverage|launch|arriv|soon|\bwe\b|开|服务|运营|上线|覆盖|营业|启动|推出|进入|使用/;
+const puedeNegar = (texto: string) => ABRIR.test(llano(texto));
 
 /** Lo que dice la base de las ciudades, con la de la cuenta (`usuarioId`). Null si no se pudo leer. */
 export async function mirarCiudades(
@@ -564,6 +601,7 @@ export async function mirarCiudades(
       ciudades,
       cerradas: [...new Set(cerradas)].filter((n) => !abiertos.has(n)),
       suya: suZona ? abierta(suZona) : null,
+      otraZona: Boolean(cuenta?.zona && !(suZona && abierta(suZona))),
     };
   } catch (e) {
     console.error('camila/ciudadAbierta: no se pudo mirar las ciudades abiertas', e);
@@ -581,7 +619,7 @@ async function deQueLugarHabla(
   personaId: string | null,
   m: Mirada,
 ): Promise<string> {
-  if (!personaId || m.suya || nombraLugar(dicho, m)) return dicho;
+  if (!personaId || m.suya || m.otraZona || nombraLugar(dicho, m)) return dicho;
   const { results } = await db
     .prepare(
       `SELECT texto FROM camila_mensajes WHERE persona_id = ? AND autor = 'persona'
@@ -593,28 +631,28 @@ async function deQueLugarHabla(
 }
 
 /**
- * La respuesta que va a salir. Si niega una ciudad abierta, sale la verdad en su lugar: por chat, el
- * mensaje entero; con `soloLaFrase` (un correo con varias preguntas, un reporte de fallo en marcha), solo
- * esa frase. `cambio` dice si se cambió (la verdad puede nombrar la ciudad de la cuenta).
+ * La respuesta que va a salir, con la verdad en lugar de la oración que niegue una ciudad abierta. `cambio`
+ * dice si se cambió algo (la verdad puede nombrar la ciudad de la cuenta). Si algo falla al mirar la base,
+ * la respuesta sale como la escribió el modelo y el error queda registrado.
  */
 export async function sinNegarCiudades(
-  c: Pick<Contexto, 'db' | 'env' | 'persona' | 'idioma' | 'chino' | 'sinCuenta' | 'pregunta'>,
+  c: Pick<Contexto, 'db' | 'env' | 'persona' | 'sinCuenta' | 'pregunta'>,
   respuesta: string,
-  soloLaFrase: boolean,
 ): Promise<{ texto: string; cambio: boolean }> {
   const igual = { texto: respuesta, cambio: false };
   if (!puedeNegar(respuesta)) return igual;
-  const m = await mirarCiudades(c.db, c.env, c.persona.usuario_id);
-  if (!m) return igual;
-  const dicho = await deQueLugarHabla(c.db, c.pregunta, c.sinCuenta ? null : c.persona.id, m);
-  const negadas = ciudadesNegadas(respuesta, dicho, m);
-  if (!negadas.length) return igual;
-  console.warn('camila/ciudadAbierta: una respuesta negaba una ciudad abierta y se corrigió');
-  const idioma = c.chino ? 'zh' : c.idioma;
-  const texto = soloLaFrase
-    ? corregirFrases(respuesta, dicho, m)
-    : [...new Set(negadas.map((x) => verdadDeCiudad(x, idioma, m)))].join('\n\n');
-  return { texto, cambio: true };
+  try {
+    const m = await mirarCiudades(c.db, c.env, c.persona.usuario_id);
+    if (!m) return igual;
+    const dicho = await deQueLugarHabla(c.db, c.pregunta, c.sinCuenta ? null : c.persona.id, m);
+    const texto = corregirFrases(respuesta, dicho, m);
+    if (texto === respuesta) return igual;
+    console.warn('camila/ciudadAbierta: una respuesta negaba una ciudad abierta y se corrigió');
+    return { texto, cambio: true };
+  } catch (e) {
+    console.error('camila/ciudadAbierta: no se pudo revisar la respuesta; sale como estaba', e);
+    return igual;
+  }
 }
 
 /** El hilo que se le pasa al modelo, sin ninguna respuesta nuestra que niegue una ciudad abierta. */

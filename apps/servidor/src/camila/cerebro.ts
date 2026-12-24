@@ -678,7 +678,7 @@ async function porReglas(c: Contexto): Promise<string> {
   const tarifas = await tarifasDelMensaje(c);
   if (tarifas) return respuestaDeTarifas(tarifas, c.idioma);
   const aprobada = (await buscarAprobadas(c.db, c.pregunta, c.idioma))[0];
-  if (aprobada) return (await sinNegarCiudades(c, aprobada.texto, true)).texto;
+  if (aprobada) return (await sinNegarCiudades(c, aprobada.texto)).texto;
   // C-CAMILA-VISITANTE: «¿a qué se dedica esta empresa?» se contesta directo, antes de buscar una guía.
   const general = buscarEnDocs(c.pregunta, c.idioma, 1)[0];
   if (general?.id === 'que-es-divoox' && general.guia) {
@@ -1598,10 +1598,9 @@ export async function recibirMensaje(
       if (traducida) respuesta = limpiarTraduccion(traducida, respuesta) ?? respuesta;
     }
   }
-  // C-CAMILA-CIUDADES-DE-LA-BASE: si el modelo niega una ciudad abierta, sale la verdad de la base.
+  // C-CAMILA-CIUDADES-DE-LA-BASE: si una oración niega una ciudad abierta, sale la verdad de la base.
   if (modo === 'ia') {
-    const soloLaFrase = porCorreo || enReporte || Boolean(c.quiereReporte);
-    const r = await sinNegarCiudades(c, respuesta, soloLaFrase);
+    const r = await sinNegarCiudades(c, respuesta);
     respuesta = r.texto;
     if (r.cambio) limpia = false;
   }

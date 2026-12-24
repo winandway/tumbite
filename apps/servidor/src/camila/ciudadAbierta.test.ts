@@ -1,12 +1,16 @@
+import { createHmac } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import type { Env } from '../env';
 import { conPermisoIaDelChat, mundo } from '../pruebas/ayuda';
 import {
   type IdiomaVerdad,
   type Mirada,
   ciudadesNegadas,
   corregirFrases,
+  mirarCiudades,
+  sinNegarCiudades,
   verdadDeCiudad,
 } from './ciudadAbierta';
 import { CONOCIMIENTO_DOCS } from './conocimiento';
@@ -52,8 +56,6 @@ describe('C-CAMILA-CIUDADES-DE-LA-BASE: qué frase niega una ciudad abierta', ()
     'Te cuento que Valencia aún no está abierta y arrancamos en El Vigía y Tucaní.',
     'No te salen carreras porque Divoox aún no ha llegado a Valencia.',
     'Tu registro queda guardado y te avisamos apenas abramos en Valencia.',
-    'El servicio de Moto todavía no está disponible en Valencia.',
-    'Aún no hay viajes en Valencia.',
     'Próximamente en Valencia.',
     'En la ciudad de Valencia aún no operamos.',
     'Aún no hemos iniciado operaciones en Valencia.',
@@ -64,6 +66,13 @@ describe('C-CAMILA-CIUDADES-DE-LA-BASE: qué frase niega una ciudad abierta', ()
     'Cuando Valencia esté abierta te llega el aviso.',
     'Estamos comenzando por El Vigía y Tucaní, y Valencia viene después.',
     'No hay carreras porque en Valencia aún no hay servicio activo.',
+    'Sí, te entiendo, pero Valencia aún no está abierta.',
+    'Si eres de Valencia, todavía no hay servicio en Valencia.',
+    // Las cuatro que se escapaban
+    'Valencia abre pronto.',
+    'Todavía no hemos lanzado en Valencia.',
+    'Estamos preparando el lanzamiento en Valencia.',
+    'Valencia está en espera de apertura.',
     // Inglés
     "Valencia isn't open yet.",
     'There is no service in Valencia yet.',
@@ -72,7 +81,6 @@ describe('C-CAMILA-CIUDADES-DE-LA-BASE: qué frase niega una ciudad abierta', ()
     'Divoox is not available in Valencia at the moment.',
     'Coming soon to Valencia.',
     'Valencia is still closed.',
-    'Rides aren’t available in Valencia yet.',
     // Chino
     'Valencia 目前还没有开放。',
     '我们尚未在 Valencia 提供服务。',
@@ -86,23 +94,43 @@ describe('C-CAMILA-CIUDADES-DE-LA-BASE: qué frase niega una ciudad abierta', ()
   it.each([
     'Tu ciudad aún no está abierta.',
     'Todavía no hay servicio en tu ciudad.',
+    'Todavía no hemos llegado a tu ciudad.',
     'Ahí todavía no estamos. Te avisamos apenas abramos.',
     'Divoox está arrancando en El Vigía y Tucaní.',
     'Por ahora solo estamos en El Vigía y Tucaní.',
     'Your city is not open yet.',
     'For now we only operate in El Vigía and Tucaní.',
     'Divoox 目前只在 El Vigía 和 Tucaní 运营。',
-  ])('sin nombrarla, niega la de la cuenta o la que dijo la persona: %s', (frase) => {
+    '您所在的城市目前还没有开通。',
+  ])('dice el lugar sin nombrarlo: es la de la cuenta o la que dijo la persona: %s', (frase) => {
     expect(ciudadesNegadas(frase, 'no salen carreras', m(valencia))).toEqual([valencia]);
     expect(ciudadesNegadas(frase, 'aqui en valencia no salen carreras', m())).toEqual([valencia]);
+    // Sin ciudad de la cuenta ni dicha por la persona, no se cambia nada.
+    expect(ciudadesNegadas(frase, 'no salen carreras', m())).toEqual([]);
   });
 
-  it('en chino la ciudad puede ir traducida: también se ve, y se contesta con lo de la base', () => {
-    expect(ciudadesNegadas('瓦伦西亚目前还没有开放。', '瓦伦西亚没有订单', m(valencia))).toEqual([
-      null,
-    ]);
-    expect(verdadDeCiudad(null, 'zh', m(valencia))).toMatch(/Valencia 开通/);
-    expect(verdadDeCiudad(null, 'zh', m())).toMatch(/Valencia/);
+  it('las tres respuestas reales de la semana se siguen detectando', () => {
+    for (const frase of [
+      'Valencia aún no está abierta y arrancamos en El Vigía y Tucaní.',
+      'Divoox está arrancando en El Vigía y Tucaní, en el estado Mérida.',
+      'En Valencia todavía no hay servicio.',
+    ])
+      expect(
+        ciudadesNegadas(frase, 'Aquí en Valencia no salen carreras', m(valencia)),
+        frase,
+      ).toEqual([valencia]);
+  });
+
+  it('«tu ciudad» de una cuenta de otra zona nunca acaba hablando de la que se nombró', () => {
+    const f = 'En Valencia sí hay viajes. Todavía no hemos llegado a tu ciudad.';
+    const dicho = '¿ya trabajan en Valencia?';
+    // La cuenta es de una zona cerrada: no se cambia nada.
+    expect(corregirFrases(f, dicho, { ...m(), otraZona: true })).toBe(f);
+    // La cuenta es de otra ciudad abierta: se habla de esa.
+    const vigia = m().ciudades[0]!;
+    expect(ciudadesNegadas(f, dicho, m(vigia)).map((c) => c?.nombre)).toEqual(['El Vigía']);
+    // La persona nombró una que no está abierta: tampoco.
+    expect(ciudadesNegadas(f, '¿y en Coro?', m(valencia))).toEqual([]);
   });
 
   it('una ciudad de nombre compuesto se reconoce por cualquiera de sus partes', () => {
@@ -141,6 +169,40 @@ describe('C-CAMILA-CIUDADES-DE-LA-BASE: qué frase niega una ciudad abierta', ()
     ['Tu cuenta de Valencia aún no está activa.', ''],
     ['El conductor de Valencia no está disponible ahora.', ''],
     ['Todavía no hay viajes en Barquisimeto.', ''],
+    // Sin lugar en la oración, no se niega una ciudad.
+    ['Aún no hay viajes en tu historial.', ''],
+    ['Aún no salen carreras porque tu cuenta está en revisión.', ''],
+    ['Todavía no hay carreras cerca de ti; acércate al centro y deja la app abierta.', ''],
+    ['Si no llegamos a tiempo, te avisamos. No llegamos a tiempo.', ''],
+    ['Todavía no hay viajes para ti.', 'aquí en Valencia no salen carreras'],
+    ['Todavía no está abierta.', 'aquí en Valencia no salen carreras'],
+    ['Aún no hay servicio.', 'aquí en Valencia no salen carreras'],
+    ['Te avisamos apenas abramos.', 'aquí en Valencia no salen carreras'],
+    // Con el lugar, pero lo que se niega no es la ciudad.
+    ['Aún no hay viajes en Valencia.', ''],
+    ['Aquí en Valencia no salen carreras a esta hora.', ''],
+    ['En Valencia todavía no hay servicio de grúa.', ''],
+    ['En Valencia no hay servicio de zarandaja.', ''],
+    ['No hay servicio de grúa en Valencia.', ''],
+    ['No tenemos servicio técnico en Valencia.', ''],
+    ['En Valencia todavía no hay servicio.', '¿tienen servicio de grúa en Valencia?'],
+    ['Preguntaste por el servicio de grúa. En Valencia todavía no hay servicio.', ''],
+    ['No llegamos a tiempo a Valencia con tu paquete.', ''],
+    ['Hoy no hay servicio en Valencia por la lluvia.', ''],
+    ['Tu pago aún no ha llegado a Valencia.', ''],
+    ['El conductor aún no ha llegado a Valencia.', ''],
+    ['El grupo de Valencia todavía no está activo.', ''],
+    ['Aquí no hemos empezado a revisar tus papeles.', ''],
+    ['En tu zona no hay carreras ahora mismo.', ''],
+    ['¿Te aparece que Valencia no está abierta?', ''],
+    ['No es cierto que Valencia no está abierta.', ''],
+    ['Te dije que Valencia aún no está abierta y me equivoqué.', ''],
+    ['您还没有在 Valencia 上线。', ''],
+    // Las cuatro formas nuevas, sin nombrar una ciudad abierta.
+    ['Tu ciudad abre pronto.', ''],
+    ['Todavía no hemos lanzado esa función.', ''],
+    ['Estamos preparando el lanzamiento en Coro.', ''],
+    ['Tu caso está en espera de apertura.', ''],
     // Condicional, cierta o de otra cosa.
     ['La app te muestra lo que hay en tu dirección y, si todavía no llegamos, te avisa.', ''],
     [
@@ -172,7 +234,7 @@ describe('C-CAMILA-CIUDADES-DE-LA-BASE: qué frase niega una ciudad abierta', ()
     expect(ciudadesNegadas(frase, dicho, m(valencia))).toEqual([]);
   });
 
-  it('las guías públicas y los textos fijos no lo disparan, salvo los que dicen «te avisamos apenas abramos»', () => {
+  it('las guías públicas y los textos fijos no lo disparan, salvo los que dicen que en tu ciudad no estamos', () => {
     const textos: string[] = [];
     const juntar = (x: unknown): void => {
       if (typeof x === 'string') textos.push(x);
@@ -182,31 +244,55 @@ describe('C-CAMILA-CIUDADES-DE-LA-BASE: qué frase niega una ciudad abierta', ()
     const frases = textos.flatMap((t) => t.split(/(?<=[.!?…])\s+|\n+/));
     expect(frases.length).toBeGreaterThan(5000);
     const saltan = frases.filter((f) => ciudadesNegadas(f, '', m(valencia)).length);
-    expect(
-      saltan.filter(
-        (f) =>
-          !/apenas (abramos|lleguemos)|as soon as we (open|arrive)|we open in|about to open|we’re not in your city/.test(
-            f,
-          ),
-      ),
-    ).toEqual([]);
-    expect(saltan.length).toBeLessThan(15);
+    expect(saltan.filter((f) => !/tu ciudad|your city/.test(f))).toEqual([]);
+    expect(saltan.length).toBeLessThan(6);
   });
 
-  it('cambia solo la frase que niega y deja lo demás igual', () => {
-    expect(
-      corregirFrases(
-        'Hola. Valencia aún no está abierta. Te avisamos apenas abramos en Valencia.\nTus papeles ya están aprobados.',
-        '',
-        m(),
-      ),
-    ).toBe('Hola. Divoox ya funciona en Valencia: Moto y Carro. Tus papeles ya están aprobados.');
+  it.each([
+    [
+      'Hola. Valencia aún no está abierta. Te avisamos apenas abramos en Valencia.\nTus papeles ya están aprobados.',
+      'Hola. Divoox ya funciona en Valencia: Moto y Carro.\nTus papeles ya están aprobados.',
+    ],
+    // Lo que esperaba esa apertura se quita; lo que es de la persona, no.
+    [
+      'Valencia aún no está abierta. En cuanto abramos te llegan carreras. Toca «Avísame cuando llegue». Falta tu cédula.',
+      'Divoox ya funciona en Valencia: Moto y Carro. Falta tu cédula.',
+    ],
+    [
+      'En Valencia todavía no hay servicio. Tu cuenta queda lista y te avisamos apenas abramos.',
+      'Divoox ya funciona en Valencia: Moto y Carro. Tu cuenta queda lista.',
+    ],
+    [
+      'Valencia aún no está abierta. Estamos arrancando en El Vigía y Tucaní. Cuando llegue tu conductor, dile el código.',
+      'Divoox ya funciona en Valencia: Moto y Carro. Cuando llegue tu conductor, dile el código.',
+    ],
+    // Una espera sin negación detrás se queda.
+    ['Te avisamos apenas abramos.', 'Te avisamos apenas abramos.'],
+    // En la misma oración también va algo importante.
+    [
+      'Todavía no estamos en Valencia, pero si hay heridos llama al 911.',
+      'Divoox ya funciona en Valencia: Moto y Carro. Si hay heridos llama al 911.',
+    ],
+    [
+      'En Valencia todavía no hay servicio y tu caso es el F-1234.',
+      'Divoox ya funciona en Valencia: Moto y Carro. Tu caso es el F-1234.',
+    ],
+    [
+      'Tu registro queda guardado y te avisamos apenas abramos en Valencia, y falta la foto de tu cédula.',
+      'Divoox ya funciona en Valencia: Moto y Carro. Tu registro queda guardado. Falta la foto de tu cédula.',
+    ],
+    [
+      '- Valencia aún no está abierta, por eso tu cuenta no recibe carreras.\n- Tu saldo es 5 USD.',
+      '- Divoox ya funciona en Valencia: Moto y Carro.\n- Tu saldo es 5 USD.',
+    ],
+  ])('cambia solo la oración que niega y deja lo demás igual: %s', (antes, despues) => {
+    expect(corregirFrases(antes, '', m())).toBe(despues);
   });
 
   it('la verdad no se niega a sí misma, en ningún idioma', () => {
     for (const idioma of ['es', 'en', 'zh'] as IdiomaVerdad[])
-      for (const c of [valencia, guayana, soloComida, null]) {
-        const v = verdadDeCiudad(c, idioma, m());
+      for (const c of [valencia, guayana, soloComida]) {
+        const v = verdadDeCiudad(c, idioma);
         expect(ciudadesNegadas(v, 'no salen carreras en Valencia', m(valencia)), v).toEqual([]);
         expect(esChino(v)).toBe(idioma === 'zh');
       }
@@ -221,13 +307,17 @@ const VIEJAS = [
   'Todavía no hemos llegado a Valencia, pero tu cuenta queda lista.',
 ];
 
-/** El hilo real, sin nombre ni datos: cuenta en la ciudad, cinco respuestas viejas y la pregunta. */
-async function hiloReal(responder: LlamadaModelo, conCuenta = true) {
+/** Un sitio con Moto abierta en Valencia y El Vigía, y Coro cerrada. */
+async function sitio(extra: Record<string, string> = {}) {
   const w = mundo(
-    { YAD_TOKEN: 'tok', ADMIN_CORREOS: 'equipo@windoce.com', DEEPSEEK_API_KEY: 'x'.repeat(24) },
+    {
+      YAD_TOKEN: 'tok',
+      ADMIN_CORREOS: 'equipo@windoce.com',
+      DEEPSEEK_API_KEY: 'x'.repeat(24),
+      ...extra,
+    },
     { host: 'staging.tumbite.com' },
   );
-  await conPermisoIaDelChat(w.DB);
   const admin = await w.cuenta('admin', 'Soporte Divoox');
   await w.DB.prepare('INSERT INTO config (clave, valor) VALUES (?, ?)')
     .bind(
@@ -260,18 +350,26 @@ async function hiloReal(responder: LlamadaModelo, conCuenta = true) {
     `INSERT INTO zonas (id, nombre, pais, moneda, zona_horaria, lat, lng, radio_km, activa)
      VALUES ('VE-FAL-CORO', 'Coro', 'VE', 'USD', 'America/Caracas', 11.4, -69.6, 15, 1)`,
   ).run();
-  const u = conCuenta ? await w.cuenta('repartidor', 'Conductor Ejemplo') : null;
-  if (u) {
+  /** Un conductor con su cuenta en esa zona. */
+  const conductor = async (zona = 'VE-CAR-VALENCIA') => {
+    const u = await w.cuenta('repartidor', 'Conductor Ejemplo');
     await w.DB.prepare('INSERT OR IGNORE INTO repartidores (usuario_id) VALUES (?)')
       .bind(u.id)
       .run();
-    const r = await w.DB.prepare(
-      "UPDATE repartidores SET zona_id = 'VE-CAR-VALENCIA' WHERE usuario_id = ?",
-    )
-      .bind(u.id)
+    const r = await w.DB.prepare('UPDATE repartidores SET zona_id = ? WHERE usuario_id = ?')
+      .bind(zona, u.id)
       .run();
     expect(r.meta.changes).toBe(1);
-  }
+    return u;
+  };
+  return { w, conductor };
+}
+
+/** El hilo real, sin nombre ni datos: cuenta en la ciudad, cinco respuestas viejas y la pregunta. */
+async function hiloReal(responder: LlamadaModelo, conCuenta = true) {
+  const { w, conductor } = await sitio();
+  await conPermisoIaDelChat(w.DB);
+  const u = conCuenta ? await conductor() : null;
   const decir = async (texto: string, idioma = 'es') =>
     (
       await w.llamar('POST', '/datos/camila/mensaje', { texto, canal: 'web' }, u?.token, {
@@ -324,7 +422,11 @@ const copiaLoViejo: LlamadaModelo = async (_env, p) => {
   return { partes: [{ text: suyas.at(-1) ?? 'Cuéntame más.' }], entrada: 1, salida: 1 };
 };
 
-afterEach(() => usarModeloCamila(null));
+afterEach(() => {
+  vi.restoreAllMocks();
+  vi.unstubAllGlobals();
+  usarModeloCamila(null);
+});
 
 describe('C-CAMILA-CIUDADES-DE-LA-BASE: el hilo real de Valencia', () => {
   it('«Aquí en Valencia no salen carreras» nunca recibe que la ciudad no está abierta', async () => {
@@ -396,11 +498,128 @@ describe('C-CAMILA-CIUDADES-DE-LA-BASE: el hilo real de Valencia', () => {
     }
   });
 
+  it('si falla la lectura de la base, sale lo que escribió el modelo y el error queda registrado', async () => {
+    const { w } = await sitio();
+    const ENV = { SITIO_URL: 'https://staging.tumbite.com' } as Env;
+    const errores = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    const texto = 'Te avisamos apenas abramos en tu ciudad. Tu caso es el F-1234.';
+    const c = (db: D1Database) => ({
+      db,
+      env: ENV,
+      persona: { id: 'p-1', usuario_id: null } as never,
+      sinCuenta: false,
+      pregunta: '¿y cuándo empiezan?',
+    });
+    const falla = (que: RegExp) =>
+      new Proxy(w.DB, {
+        get: (db, k) =>
+          k === 'prepare'
+            ? (sql: string) => {
+                if (que.test(sql)) throw new Error('D1_ERROR: base ocupada');
+                return db.prepare(sql);
+              }
+            : Reflect.get(db, k),
+      });
+    // Las ciudades sí se leen; falla el hilo de la persona.
+    expect(await mirarCiudades(falla(/camila_mensajes/), ENV, null)).not.toBeNull();
+    for (const que of [/camila_mensajes/, /FROM zonas/]) {
+      errores.mockClear();
+      expect(await sinNegarCiudades(c(falla(que)), texto)).toEqual({ texto, cambio: false });
+      expect(errores.mock.calls.flat().join(' ')).toMatch(/ciudadAbierta.*base ocupada/);
+    }
+  });
+
   it('candado: el guardián no trae nombres de ciudades escritos a mano', () => {
     const codigo = readFileSync(join(__dirname, 'ciudadAbierta.ts'), 'utf8').replace(
       /\/\*[\s\S]*?\*\/|\/\/.*/g,
       '',
     );
     expect(codigo).not.toMatch(/Valencia|Vig[ií]a|Tucan|Guayana|Maracay|M[ée]rida|Caracas/i);
+  });
+});
+
+/** Lo mismo por WhatsApp, de punta a punta: entra el aviso de Meta y se mira lo que se le manda. */
+async function porWhatsapp(respuesta: string, pregunta = 'Aquí en Valencia no salen carreras') {
+  const secreto = 'secreto-de-prueba-de-la-app';
+  const { w, conductor } = await sitio({
+    META_WHATSAPP_TOKEN: 'token-meta-de-prueba',
+    META_WHATSAPP_PHONE_ID: '1000000000000001',
+    META_APP_SECRET: secreto,
+    WHATSAPP_HUELLA_SECRETO: 'huella-de-prueba-'.repeat(3),
+  });
+  const u = await conductor();
+  const celular = '584121234567';
+  await w.DB.prepare(
+    "UPDATE usuarios SET idioma = 'es', telefono = ?, telefono_canonico = ? WHERE id = ?",
+  )
+    .bind(`+${celular}`, celular, u.id)
+    .run();
+  const enviados: string[] = [];
+  vi.stubGlobal('fetch', async (url: string, init?: RequestInit) => {
+    if (!String(url).includes('graph.facebook.com')) return new Response('{}');
+    const b = JSON.parse(String(init?.body)) as { text?: { body: string } };
+    if (b.text) enviados.push(b.text.body);
+    return new Response(JSON.stringify({ messages: [{ id: `wamid.s${enviados.length}` }] }));
+  });
+  usarModeloCamila(dice(respuesta));
+  const cuerpo = JSON.stringify({
+    object: 'whatsapp_business_account',
+    entry: [
+      {
+        changes: [
+          {
+            field: 'messages',
+            value: {
+              messaging_product: 'whatsapp',
+              contacts: [{ profile: { name: 'Persona' }, wa_id: celular }],
+              messages: [
+                {
+                  from: celular,
+                  timestamp: '1',
+                  id: 'wamid.1',
+                  type: 'text',
+                  text: { body: pregunta },
+                },
+              ],
+            },
+          },
+        ],
+      },
+    ],
+  });
+  const r = await w.crudo('/datos/whatsapp/aviso', {
+    method: 'POST',
+    headers: {
+      'content-type': 'application/json',
+      'x-hub-signature-256': `sha256=${createHmac('sha256', secreto).update(cuerpo).digest('hex')}`,
+    },
+    body: cuerpo,
+  });
+  expect(r.status).toBe(200);
+  expect(enviados).toHaveLength(1);
+  // El formato del chat pone cada idea en su renglón: aquí se miran las palabras.
+  return enviados[0]!.replace(/\s+/g, ' ');
+}
+
+describe('C-CAMILA-CIUDADES-DE-LA-BASE: por WhatsApp solo cambia la oración que niega', () => {
+  const PREGUNTA = '¿Puedo viajar con mi perro grande y una bicicleta plegable?';
+  it.each([
+    'Primero: si hay heridos llama al 911. Tu saldo de 12,00 USD no se toca. En Valencia todavía no hay servicio de grúa.',
+    'Aún no hay viajes en tu historial. Si pagaste, ya se lo pasé a una persona con el caso F-1234.',
+    'Aún no salen carreras porque tu cuenta está en revisión. Falta la foto de tu cédula: súbela en la app.',
+    'Todavía no hay carreras cerca de ti; acércate al centro y deja la app abierta.',
+  ])('sale íntegra: %s', async (buena) => {
+    expect(await porWhatsapp(buena, PREGUNTA)).toBe(buena);
+  });
+
+  it('la oración que niega sale con la verdad, y el resto del mensaje, igual', async () => {
+    expect(
+      await porWhatsapp(
+        'Si hay heridos llama al 911. Valencia aún no está abierta. Tu caso es el F-1234.',
+        PREGUNTA,
+      ),
+    ).toBe(
+      'Si hay heridos llama al 911. Divoox ya funciona en Valencia: Moto. Tu caso es el F-1234.',
+    );
   });
 });
