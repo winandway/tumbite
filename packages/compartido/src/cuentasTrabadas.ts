@@ -55,8 +55,8 @@ export const MOTIVO_TRABADA: Record<MotivoTrabada, Texto> = {
     en: `Has a stuck trip: waiting for the rider for over ${MINUTOS_ESPERA_TRABADA} minutes, or no progress for over ${HORAS_VIAJE_TRABADO} hours`,
   },
   ofertas_sin_respuesta: {
-    es: 'Le llegan ofertas y no las ve: varias vencieron seguidas sin respuesta',
-    en: 'Gets requests but doesn’t see them: several expired in a row with no answer',
+    es: 'Varias ofertas vencieron seguidas sin respuesta',
+    en: 'Several requests expired in a row without a response',
   },
   sin_avisos: {
     es: 'Su celular no está registrado para recibir avisos: con la app cerrada no le suena ninguna oferta',
@@ -79,20 +79,20 @@ export const ARREGLO_TRABADA: Record<MotivoTrabada, Texto> = {
     en: 'Call them. If the trip didn’t happen, close it here: it’s canceled at no charge and the driver is free.',
   },
   ofertas_sin_respuesta: {
-    es: 'Escríbele por WhatsApp: que actualice Divoox Driver, permita las notificaciones y deje la app abierta mientras trabaja.',
-    en: 'WhatsApp them: update Divoox Driver, allow notifications and keep the app open while working.',
+    es: 'Revisa en Camila si reportó un problema. Una oferta vencida no demuestra que fallaron los avisos.',
+    en: 'Check Camila for reported issues. An expired request alone does not prove a notification failure.',
   },
   sin_avisos: {
-    es: 'Escríbele por WhatsApp: que abra Divoox Driver y toque «Permitir» en las notificaciones.',
-    en: 'WhatsApp them: open Divoox Driver and tap “Allow” for notifications.',
+    es: 'Si pide ayuda, indícale que abra Divoox Driver y toque «Permitir» en las notificaciones.',
+    en: 'If asked, suggest they open Divoox Driver and tap “Allow” for notifications.',
   },
   nunca_conectado: {
-    es: 'Escríbele por WhatsApp: su cuenta ya está lista, solo falta que toque «Conectarse».',
-    en: 'WhatsApp them: the account is ready, they only need to tap “Go online”.',
+    es: 'Puede conectarse cuando decida trabajar.',
+    en: 'Drivers can go online when they choose.',
   },
   sin_conectarse: {
-    es: 'Escríbele por WhatsApp para saber si sigue trabajando y si algo le impide conectarse.',
-    en: 'WhatsApp them to ask whether they’re still driving and if something stops them from going online.',
+    es: 'La inactividad por sí sola no indica un bloqueo.',
+    en: 'Inactivity alone does not indicate a blocked account.',
   },
 };
 
@@ -183,8 +183,8 @@ export const PORQUE_NECESITA_PERSONA: Record<PorqueNecesitaPersona, Texto> = {
     en: `Notified ${MAX_AVISOS_TRABADA} times and nothing changed.`,
   },
   sin_canal: {
-    es: 'No hay por dónde avisarle solo: no confirmó su celular por WhatsApp y no tiene la app con avisos.',
-    en: 'No way to notify them automatically: no WhatsApp-confirmed phone and no app with notifications.',
+    es: 'Sin canal autorizado disponible. Revisa el historial.',
+    en: 'No authorized channel available. Check the history.',
   },
   viaje: {
     es: 'Tiene un viaje abierto: solo el equipo lo puede cerrar.',
@@ -205,6 +205,10 @@ export function detalleCasoTrabada(
   const en = idioma === 'en';
   const via =
     caso.via === 'whatsapp' ? 'WhatsApp' : caso.via === 'app' ? (en ? 'the app' : 'la app') : '';
+  if (caso.estado === 'necesita_persona' && caso.porque === 'sin_cambio' && caso.avisos < 2)
+    return en
+      ? `Notices sent: ${caso.avisos}. Check the history.`
+      : `Avisos enviados: ${caso.avisos}. Revisa el historial.`;
   if (caso.estado === 'necesita_persona')
     // eslint-disable-next-line security/detect-object-injection -- claves cerradas del tipo
     return PORQUE_NECESITA_PERSONA[caso.porque ?? 'sin_cambio'][idioma];
@@ -216,13 +220,13 @@ export function detalleCasoTrabada(
         ? `Second and last notice sent by ${via}. Monitoring continues without further reminders.`
         : `Segundo y último aviso enviado por ${via}. El seguimiento continúa sin más recordatorios.`
       : en
-        ? `First notice sent by ${via}. If nothing changes in ${HORAS_ENTRE_AVISOS_TRABADA} hours, a second and last one goes out.`
-        : `Primer aviso enviado por ${via}. Si en ${HORAS_ENTRE_AVISOS_TRABADA} horas sigue igual, sale el segundo y último.`;
+        ? `First notice sent by ${via}. A follow-up requires new evidence of the same issue.`
+        : `Primer aviso enviado por ${via}. Solo se repite con evidencia nueva de la misma falla.`;
   return caso.avisos
     ? en
       ? 'Waiting for the next notice (one per day per person).'
       : 'En espera del siguiente aviso (uno por día por persona).'
     : en
-      ? 'In line: the notice goes out on the next hourly check.'
-      : 'En fila: el aviso sale en la próxima revisión de la hora.';
+      ? 'Under review. No alert has been sent.'
+      : 'En evaluación. Aún no se envió ningún aviso.';
 }

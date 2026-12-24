@@ -1,3 +1,5 @@
+import { marcaPermiso } from './camila/pilotoDriver';
+import { guardarAjustesAvisos, AJUSTES_AVISOS_DE_FABRICA } from './avisosWhatsapp';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { MAX_AVISOS_TRABADA, type MotivoTrabada } from '@tumbite/compartido';
 import { mundo } from './pruebas/ayuda';
@@ -69,13 +71,21 @@ function simularMeta() {
   return salidas;
 }
 
-afterEach(() => vi.unstubAllGlobals());
+afterEach(() => {
+  vi.unstubAllGlobals();
+  vi.useRealTimers();
+});
 
 const HORA = 3_600_000;
 const en = (horas: number) => new Date(Date.now() + horas * HORA);
 let n = 0;
 
 async function escenario(o: { propias?: boolean; teFalta?: boolean } = {}) {
+  vi.useFakeTimers({ toFake: ['Date'] });
+  const dia = new Date();
+  dia.setUTCDate(dia.getUTCDate() + 1);
+  dia.setUTCHours(16, 0, 0, 0);
+  vi.setSystemTime(dia);
   const m = mundo({ ...META });
   const env = { DB: m.DB, ...m.extra } as unknown as Env;
   const salidas = simularMeta();
@@ -119,6 +129,14 @@ async function conductor(
   )
     .bind(c.id, telefono, o.whatsapp === false ? 'sms' : 'whatsapp', `wamid.codigo-${c.id}`)
     .run();
+  if (o.whatsapp !== false) {
+    const p = await personaDeUsuario(m.DB, c.id);
+    await m.DB.prepare(
+      "INSERT INTO camila_mensajes(id,persona_id,autor,canal,texto,herramienta,creado_en) VALUES(?,?,'persona','whatsapp','Acepto avisos técnicos de Divoox Driver por WhatsApp',?,datetime('now','-25 hours'))",
+    )
+      .bind('permiso-' + c.id, p.id, await marcaPermiso(c.id, telefono))
+      .run();
+  }
   if (o.aparato)
     await m.DB.prepare(
       "INSERT INTO dispositivos (token, usuario_id, plataforma, activo, app) VALUES (?, ?, 'android', 1, 'repartidor')",
@@ -161,14 +179,17 @@ describe('C-TRABADAS-AUTO · el aviso sale solo, una vez, por el WhatsApp oficia
     const a = await conductor(m);
     const b = await conductor(m, { nombre: 'Pedro Ejemplo' });
     await trabar(m, [
-      { id: a.id, motivo: 'ofertas_sin_respuesta' },
-      { id: b.id, motivo: 'nunca_conectado' },
+      { id: a.id, motivo: 'sin_avisos' },
+      { id: b.id, motivo: 'sin_avisos' },
     ]);
     const r = await seguirTrabadas(env, m.DB);
-    expect(r).toMatchObject({ abiertos: 2, nuevos: 2, avisados: 2, aPersona: 0 });
+    expect(r).toMatchObject({ abiertos: 2, nuevos: 2, avisados: 1, aPersona: 0 });
+    await seguirTrabadas(env, m.DB, { ahora: en(0.2) });
+    expect(salidas).toHaveLength(1);
+    await seguirTrabadas(env, m.DB, { ahora: en(0.25) });
     expect(salidas.map((s) => [s.para, s.plantilla, s.texto])).toEqual([
-      [a.telefono, AVISO.trabadaSolicitudes, 'Marina'],
-      [b.telefono, AVISO.trabadaConectate, 'Pedro'],
+      [a.telefono, AVISO.trabadaAvisos, 'Marina'],
+      [b.telefono, AVISO.trabadaAvisos, 'Pedro'],
     ]);
     expect(await caso(m, a.id)).toMatchObject({ estado: 'avisado', avisos: 1, via: 'whatsapp' });
     // La vuelta de la hora siguiente NO repite: uno por día por persona.
@@ -193,11 +214,16 @@ describe('C-TRABADAS-AUTO · el aviso sale solo, una vez, por el WhatsApp oficia
     );
   });
 
-  it('a las 24 horas sale el segundo y último; otras 24 después pasa a una persona, sin tercer aviso', async () => {
+  it('solo con otra entrada a Driver y la misma falla sale el segundo; jamás un tercero', async () => {
     const { m, env, salidas } = await escenario();
     const a = await conductor(m);
-    await trabar(m, [{ id: a.id, motivo: 'sin_conectarse' }]);
+    await trabar(m, [{ id: a.id, motivo: 'sin_avisos' }]);
     await seguirTrabadas(env, m.DB);
+    await m.DB.prepare(
+      "INSERT INTO rastro_cuenta(usuario_id,tipo,app,creado_en) VALUES(?,'entrada','repartidor',?)",
+    )
+      .bind(a.id, en(1).toISOString().slice(0, 19).replace('T', ' '))
+      .run();
     await seguirTrabadas(env, m.DB, { ahora: en(24.5) });
     expect(salidas).toHaveLength(2);
     expect(await caso(m, a.id)).toMatchObject({ estado: 'avisado', avisos: MAX_AVISOS_TRABADA });
@@ -240,17 +266,25 @@ describe('C-TRABADAS-AUTO · el aviso sale solo, una vez, por el WhatsApp oficia
 });
 
 describe('C-TRABADAS-AUTO · por dónde sale', () => {
-  it('mientras Meta no aprueba la plantilla propia, sale por «te falta», que ya está aprobada', async () => {
+  it('sin plantilla de soporte aprobada nunca sustituye por la de activación', async () => {
     const { m, env, salidas } = await escenario({ propias: false, teFalta: true });
     const a = await conductor(m);
     await trabar(m, [{ id: a.id, motivo: 'sin_avisos' }]);
     await seguirTrabadas(env, m.DB);
-    expect(salidas).toHaveLength(1);
-    expect(salidas[0]).toMatchObject({ para: a.telefono, plantilla: PLANTILLA_FALTA_NOMBRE });
-    expect(salidas[0]?.texto).toBe(
-      'Marina | permitir las notificaciones de Divoox Driver en tu celular',
-    );
-    expect(await caso(m, a.id)).toMatchObject({ estado: 'avisado', via: 'whatsapp' });
+    expect(salidas).toHaveLength(0);
+    expect((await caso(m, a.id))?.avisos).toBe(0);
+  });
+
+  it('la inactividad sola y dejar ofertas sin contestar no autorizan avisos', async () => {
+    const { m, env, salidas } = await escenario();
+    const a = await conductor(m),
+      b = await conductor(m);
+    await trabar(m, [
+      { id: a.id, motivo: 'sin_conectarse' },
+      { id: b.id, motivo: 'ofertas_sin_respuesta' },
+    ]);
+    await seguirTrabadas(env, m.DB);
+    expect(salidas).toHaveLength(0);
   });
 
   it('si nos escribió por WhatsApp en las últimas 24 horas, va como mensaje de sesión y queda en su hilo de Camila', async () => {
@@ -261,13 +295,14 @@ describe('C-TRABADAS-AUTO · por dónde sale', () => {
       personaId: persona.id,
       canal: 'whatsapp',
       autor: 'persona',
-      texto: 'Hola, no me llegan viajes',
+      texto: 'Acepto avisos técnicos de Divoox Driver por WhatsApp',
+      herramienta: await marcaPermiso(a.id, a.telefono),
     }).run();
-    await trabar(m, [{ id: a.id, motivo: 'ofertas_sin_respuesta' }]);
+    await trabar(m, [{ id: a.id, motivo: 'sin_avisos' }]);
     await seguirTrabadas(env, m.DB);
     expect(salidas).toHaveLength(1);
     expect(salidas[0]).toMatchObject({ tipo: 'text', para: a.telefono });
-    expect(salidas[0]?.texto).toBe(textoAvisoTrabada('ofertas_sin_respuesta', 'Marina', 'es'));
+    expect(salidas[0]?.texto).toBe(textoAvisoTrabada('sin_avisos', 'Marina', 'es'));
     const hilo = await m.DB.prepare(
       "SELECT autor, texto FROM camila_mensajes WHERE persona_id = ? AND herramienta = 'aviso_trabada'",
     )
@@ -279,10 +314,16 @@ describe('C-TRABADAS-AUTO · por dónde sale', () => {
   it('sin WhatsApp confirmado: aviso en Divoox Driver; sin la app tampoco: directo a una persona', async () => {
     const { m, env, salidas } = await escenario();
     const conApp = await conductor(m, { whatsapp: false, aparato: true });
+    env.APP_VERSION_MINIMA = 'repartidor=1.0.0';
+    await m.DB.prepare(
+      "INSERT INTO rastro_cuenta(usuario_id,tipo,app,version,plataforma) VALUES(?,'entrada','repartidor','0.1.0','android')",
+    )
+      .bind(conApp.id)
+      .run();
     const sinNada = await conductor(m, { whatsapp: false });
     await trabar(m, [
-      { id: conApp.id, motivo: 'sin_conectarse' },
-      { id: sinNada.id, motivo: 'nunca_conectado' },
+      { id: conApp.id, motivo: 'sin_avisos' },
+      { id: sinNada.id, motivo: 'sin_avisos' },
     ]);
     const r = await seguirTrabadas(env, m.DB);
     expect(salidas).toHaveLength(0);
@@ -314,10 +355,10 @@ describe('C-TRABADAS-AUTO · por dónde sale', () => {
     await trabar(m, [{ id: a.id, motivo: 'sin_conectarse' }]);
     await seguirTrabadas(env, m.DB);
     expect(salidas).toHaveLength(0);
-    expect(await caso(m, a.id)).toMatchObject({ via: 'app' });
+    expect(await caso(m, a.id)).toMatchObject({ avisos: 0 });
   });
 
-  it('un viaje abierto: se le avisa y pasa de una vez a una persona (solo el equipo lo cierra)', async () => {
+  it('un viaje abierto: sin avisos automáticos, pasa de una vez a una persona (solo el equipo lo cierra)', async () => {
     const { m, env, salidas } = await escenario();
     const a = await conductor(m);
     await trabar(m, [
@@ -325,7 +366,7 @@ describe('C-TRABADAS-AUTO · por dónde sale', () => {
       { id: a.id, motivo: 'sin_avisos' },
     ]);
     await seguirTrabadas(env, m.DB);
-    expect(salidas.map((s) => s.plantilla)).toEqual([AVISO.trabadaViaje]);
+    expect(salidas).toHaveLength(0);
     expect(await caso(m, a.id)).toMatchObject({ estado: 'necesita_persona', porque: 'viaje' });
     expect(await contarCuentasTrabadas(m.DB)).toBe(1);
   });
@@ -337,11 +378,11 @@ describe('C-TRABADAS-AUTO · topes y ajustes', () => {
     const a = await conductor(m);
     await m.DB.prepare(
       `INSERT INTO rezagados_mensajes (id, usuario_id, paso, canal, origen, estado, texto, creado_en)
-       VALUES ('m-hoy', ?, 'conectarse', 'whatsapp', 'auto', 'entregado', 'x', datetime('now', '-2 hours'))`,
+       VALUES ('m-hoy', ?, 'conectarse', 'whatsapp', 'auto', 'entregado', 'x', ?)`,
     )
-      .bind(a.id)
+      .bind(a.id, en(-2).toISOString().slice(0, 19).replace('T', ' '))
       .run();
-    await trabar(m, [{ id: a.id, motivo: 'nunca_conectado' }]);
+    await trabar(m, [{ id: a.id, motivo: 'sin_avisos' }]);
     await seguirTrabadas(env, m.DB);
     expect(salidas).toHaveLength(0);
     expect(await caso(m, a.id)).toMatchObject({ estado: 'en_espera', avisos: 0 });
@@ -425,6 +466,24 @@ describe('C-TRABADAS-AUTO · topes y ajustes', () => {
     const a = await conductor(m);
     await trabar(m, [{ id: a.id, motivo: 'sin_avisos' }]);
     await seguirTrabadas(env, m.DB);
+    const persona = await personaDeUsuario(m.DB, a.id);
+    const ruta = '/datos/admin/camila/hilos';
+    expect(
+      (await m.llamar('GET', ruta + '?conductor=' + a.id, undefined, admin.token)).datos,
+    ).toMatchObject({ persona: persona.id });
+    expect(
+      (await m.llamar('GET', ruta + '/' + persona.id, undefined, admin.token)).datos,
+    ).toMatchObject({ esperandoDriver: true });
+    expect(
+      (
+        await m.llamar(
+          'POST',
+          ruta + '/' + persona.id + '/responder',
+          { texto: 'Otro aviso' },
+          admin.token,
+        )
+      ).estado,
+    ).toBe(409);
     const lista = await m.llamar('GET', '/datos/admin/cuentas-trabadas', undefined, admin.token);
     expect(lista.estado).toBe(200);
     const cuerpo = lista.datos as {
@@ -464,7 +523,13 @@ it('en piloto vuelve a observar la inactividad sin otro aviso, y escala si se ag
   const { m, env, salidas } = await escenario();
   const a = await conductor(m);
   await trabar(m, [{ id: a.id, motivo: 'sin_conectarse' }]);
-  for (const h of [0, 25, 50]) await seguirTrabadas(env, m.DB, { ahora: en(h) });
+  await seguirTrabadas(env, m.DB);
+  expect(salidas).toHaveLength(0);
+  await m.DB.prepare(
+    "UPDATE trabadas_seguimiento SET avisos=2,estado='necesita_persona',porque='sin_cambio' WHERE conductor_id=?",
+  )
+    .bind(a.id)
+    .run();
   expect(await contarCuentasTrabadas(m.DB)).toBe(1);
   await m.DB.prepare("INSERT INTO config(clave,valor) VALUES('camila2',?)")
     .bind(JSON.stringify({ modo: 'piloto', fecha: new Date().toISOString() }))
@@ -474,5 +539,118 @@ it('en piloto vuelve a observar la inactividad sin otro aviso, y escala si se ag
   await trabar(m, [{ id: a.id, motivo: 'sin_avisos' }]);
   await seguirTrabadas(env, m.DB, { ahora: en(52) });
   expect(await contarCuentasTrabadas(m.DB)).toBe(1);
-  expect(salidas).toHaveLength(2);
+  expect(salidas).toHaveLength(0);
+});
+it('sin evidencia nueva, aunque pase otro día, no hay segundo aviso', async () => {
+  const { m, env, salidas } = await escenario();
+  const a = await conductor(m);
+  await trabar(m, [{ id: a.id, motivo: 'sin_avisos' }]);
+  await seguirTrabadas(env, m.DB);
+  await seguirTrabadas(env, m.DB, { ahora: en(25) });
+  expect(salidas).toHaveLength(1);
+});
+it('un código de WhatsApp sin permiso de soporte no permite contactar', async () => {
+  const { m, env, salidas } = await escenario();
+  const a = await conductor(m);
+  await m.DB.prepare('UPDATE camila_mensajes SET herramienta=NULL').run();
+  await trabar(m, [{ id: a.id, motivo: 'sin_avisos' }]);
+  await seguirTrabadas(env, m.DB);
+  expect(salidas).toHaveLength(0);
+  expect((await caso(m, a.id))?.estado).toBe('necesita_persona');
+});
+
+it('un celular ya registrado invalida una alerta pendiente', async () => {
+  const { m, env, salidas } = await escenario();
+  const a = await conductor(m, { aparato: true });
+  await trabar(m, [{ id: a.id, motivo: 'sin_avisos' }]);
+  await seguirTrabadas(env, m.DB);
+  expect(salidas).toHaveLength(0);
+});
+it('cerrar y reabrir no reinicia los avisos de la persona', async () => {
+  const { m, env, salidas } = await escenario();
+  const a = await conductor(m);
+  await trabar(m, [{ id: a.id, motivo: 'sin_avisos' }]);
+  await seguirTrabadas(env, m.DB);
+  await trabar(m, []);
+  await seguirTrabadas(env, m.DB, { ahora: en(1) });
+  await trabar(m, [{ id: a.id, motivo: 'sin_avisos' }]);
+  await seguirTrabadas(env, m.DB, { ahora: en(26) });
+  expect(salidas).toHaveLength(1);
+});
+it('tres reportes distintos frenan la misma guía técnica para otros conductores', async () => {
+  const { m, env, salidas } = await escenario();
+  for (let i = 0; i < 3; i++) {
+    const u = await conductor(m);
+    const p = await personaDeUsuario(m.DB, u.id);
+    await sentenciaMensaje(m.DB, {
+      personaId: p.id,
+      canal: 'whatsapp',
+      autor: 'camila',
+      texto: 'Aviso',
+      herramienta: 'aviso_trabada',
+    }).run();
+    await m.DB.prepare(
+      "INSERT INTO rezagados_mensajes(id,usuario_id,paso,canal,origen,estado) VALUES(?,?,?,'whatsapp_aviso','trabada:previo:1','enviado')",
+    )
+      .bind('previo' + i, u.id, AVISO.trabadaAvisos)
+      .run();
+  }
+  await m.DB.prepare(
+    "UPDATE camila_mensajes SET reportado_en=datetime('now') WHERE herramienta='aviso_trabada'",
+  ).run();
+  const a = await conductor(m);
+  await trabar(m, [{ id: a.id, motivo: 'sin_avisos' }]);
+  await seguirTrabadas(env, m.DB);
+  expect(salidas).toHaveLength(0);
+});
+
+it.each(['servicio', 'zona', 'ficha', 'numero'])(
+  'no sale a un destino inválido o apagado: %s',
+  async (motivo) => {
+    const { m, env, salidas } = await escenario();
+    const a = await conductor(m);
+    await m.DB.prepare(
+      "UPDATE camila_mensajes SET creado_en=datetime('now') WHERE autor='persona'",
+    ).run();
+    if (motivo === 'ficha')
+      await m.DB.prepare("UPDATE camila_personas SET telefono='+10000000000' WHERE usuario_id=?")
+        .bind(a.id)
+        .run();
+    if (motivo === 'numero') {
+      await m.DB.prepare(
+        "UPDATE usuarios SET telefono='+10000000001',telefono_canonico='10000000001' WHERE id=?",
+      )
+        .bind(a.id)
+        .run();
+      await m.DB.prepare("UPDATE codigos_telefono SET telefono='+10000000001' WHERE usuario_id=?")
+        .bind(a.id)
+        .run();
+    }
+    if (motivo === 'servicio' || motivo === 'zona')
+      await guardarAjustesAvisos(m.DB, {
+        ...AJUSTES_AVISOS_DE_FABRICA,
+        servicios: { ...AJUSTES_AVISOS_DE_FABRICA.servicios, conductor: motivo !== 'servicio' },
+        apagadosPorZona: motivo === 'zona' ? { [ZONA]: ['conductor'] } : {},
+      });
+    await trabar(m, [{ id: a.id, motivo: 'sin_avisos' }]);
+    await seguirTrabadas(env, m.DB);
+    expect(salidas).toHaveLength(0);
+  },
+);
+it('cuarenta alertas obsoletas no bloquean al siguiente conductor', async () => {
+  const { m, env, salidas } = await escenario();
+  const filas = [];
+  for (let i = 0; i < 40; i++) {
+    const id = 'inactivo' + i;
+    await m.DB.prepare(
+      "INSERT INTO usuarios(id,nombre,correo,rol,clave_hash) VALUES(?, 'Conductor',?, 'repartidor','-')",
+    )
+      .bind(id, id + '@example.invalid')
+      .run();
+    filas.push({ id, motivo: 'ofertas_sin_respuesta' as const });
+  }
+  const a = await conductor(m);
+  await trabar(m, [...filas, { id: a.id, motivo: 'sin_avisos' }]);
+  await seguirTrabadas(env, m.DB);
+  expect(salidas).toHaveLength(1);
 });

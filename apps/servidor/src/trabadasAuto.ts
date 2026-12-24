@@ -1,3 +1,11 @@
+import { contarEnTodas } from './topesGlobales';
+import {
+  marcaPermiso,
+  alertasReportadas,
+  contextoDriver,
+  enHorario,
+  reservarTurno,
+} from './camila/pilotoDriver';
 /* eslint-disable security/detect-object-injection -- claves cerradas (causas y idiomas) contra tablas propias */
 import {
   type CausaTrabada,
@@ -8,19 +16,14 @@ import {
   type PorqueNecesitaPersona,
   type ViaAvisoTrabada,
 } from '@tumbite/compartido';
-import { CANAL_AVISO, avisarPorWhatsapp } from './avisosWhatsapp';
+import { encendidoEn, leerAjustesAvisos, CANAL_AVISO, avisarPorWhatsapp } from './avisosWhatsapp';
 import { enviarPorCanal } from './camila/canales';
 import { personaDeUsuario, personaPorId, sentenciaMensaje } from './camila/memoria';
 import { nuevoId } from './cripto';
 import type { Env } from './env';
 import { notificar } from './notificaciones';
 import { leerAjustesTrabadas } from './trabadasAjustes';
-import {
-  type FaltaWhatsapp,
-  appVieja,
-  consentimientos,
-  enviarFaltaFijaAuto,
-} from './whatsappFalta';
+import { appVieja, consentimientos } from './whatsappFalta';
 import { AVISO, type NombreAviso, plantillaAviso, textoAviso } from './whatsappPlantillasAvisos';
 
 /**
@@ -31,25 +34,9 @@ import { AVISO, type NombreAviso, plantillaAviso, textoAviso } from './whatsappP
  * escribía uno por uno desde su WhatsApp de empresa. Sus palabras: «todo lo que son cosas repetitivas
  * hay que automatizarlo… trabajamos con un público masivo… que se envíe por nuestro propio WhatsApp».
  *
- * Lo que hace esta pieza, en cada vuelta de la hora (después de `revisarCuentasTrabadas`):
- * 1. Abre UN caso por conductor trabado y lo CIERRA SOLO cuando deja de estar trabado («destrabado»).
- * 2. Le avisa UNA vez por el WhatsApp oficial de Divoox (el mismo número de Camila y de los códigos),
- *    con el mensaje de SU causa y el paso exacto, en su idioma, firmado por el equipo de Divoox:
- *    - si nos escribió en las últimas 24 horas, como mensaje de sesión (texto libre, sin costo);
- *    - si no, con su plantilla de utilidad aprobada por Meta (`divoox_driver_trabada_*`);
- *    - mientras Meta no la apruebe, con la plantilla «te falta» que ya está aprobada;
- *    - y si no hay WhatsApp posible, con un aviso en Divoox Driver.
- *    Si responde, la conversación sigue con Camila (el aviso queda en su hilo).
- * 3. Si a las 24 horas sigue igual, un segundo y ÚLTIMO aviso. Otras 24 horas después pasa a
- *    «Necesita a una persona», que es lo único que el equipo mira (y lo único que cuenta el menú).
- * 4. Sin camino para avisarle (no confirmó su celular por WhatsApp y no tiene la app con avisos), o
- *    con un viaje abierto que solo el equipo puede cerrar, pasa a una persona de una vez.
- *
- * Topes: 2 avisos por caso, 1 por día por persona (contando los «te falta»), y los de siempre del
- * WhatsApp (consentimiento, baja, presupuesto diario, país, plantilla aprobada). Nunca SMS.
- *
- * Sin IA a propósito: la causa sale de datos exactos (ofertas vencidas, aparatos, versión de la app),
- * y lo que la persona responde lo lee Camila, que ya tiene su guard de modelos y su tope de gasto.
+ * C-CAMILA-PILOTO-DRIVER. Se observa la inactividad. Solo un indicio técnico comprobado
+ * admite un aviso, y solo actividad nueva con la misma falla permite reconsiderarlo.
+ * Sin campañas, sin plantillas de registro ni teléfono personal. El viaje abierto va al equipo.
  *
  * Qué NO tocar: el índice único de `trabadas_seguimiento` (un caso abierto por conductor), el evento
  * `trabada:<caso>:<n>` (es lo que impide mandar dos veces el mismo aviso) ni el orden «apartar antes
@@ -61,6 +48,7 @@ export const LOTE_AVISOS_TRABADA = 40;
 /** Horas que un caso espera un camino temporalmente cerrado (tope del día, fallo de Meta) antes de pasar a una persona. */
 export const HORAS_SIN_PODER_AVISAR = 48;
 
+const TITULO_APP = { es: 'Tu cuenta de conductor', en: 'Your driver account' } as const;
 const AVISO_DE_CAUSA: Record<CausaTrabada, NombreAviso> = {
   viaje_trabado: AVISO.trabadaViaje,
   ofertas_sin_respuesta: AVISO.trabadaSolicitudes,
@@ -69,42 +57,6 @@ const AVISO_DE_CAUSA: Record<CausaTrabada, NombreAviso> = {
   nunca_conectado: AVISO.trabadaConectate,
   sin_conectarse: AVISO.trabadaSinConexion,
 };
-
-/** Lo mismo, dicho dentro de la plantilla «te falta» ya aprobada (su {{2}}), mientras Meta aprueba las propias. */
-const FALTA_DE_CAUSA: Record<CausaTrabada, { clave: FaltaWhatsapp; es: string; en: string }> = {
-  viaje_trabado: {
-    clave: 'trabada_viaje',
-    es: 'cerrar el viaje que tienes abierto desde hace horas',
-    en: 'close the trip that has been open for hours',
-  },
-  ofertas_sin_respuesta: {
-    clave: 'trabada_solicitudes',
-    es: 'permitir las notificaciones con sonido y volver a conectarte, porque varias solicitudes vencieron sin respuesta',
-    en: 'allow notifications with sound and go online again, because several requests expired with no answer',
-  },
-  app_vieja: {
-    clave: 'trabada_actualiza',
-    es: 'actualizar la app Divoox Driver en la tienda de tu celular',
-    en: 'update the Divoox Driver app in your phone’s store',
-  },
-  sin_avisos: {
-    clave: 'trabada_avisos',
-    es: 'permitir las notificaciones de Divoox Driver en tu celular',
-    en: 'allow Divoox Driver notifications on your phone',
-  },
-  nunca_conectado: {
-    clave: 'trabada_conectate',
-    es: 'permitir la ubicación y las notificaciones y tocar «Conectarse»',
-    en: 'allow location and notifications and tap “Go online”',
-  },
-  sin_conectarse: {
-    clave: 'trabada_sin_conexion',
-    es: 'volver a conectarte, porque hace varios días que no registramos una conexión tuya',
-    en: 'go online again, because we haven’t seen you online in the last few days',
-  },
-};
-
-const TITULO_APP = { es: 'Tu cuenta de conductor', en: 'Your driver account' } as const;
 
 /**
  * La causa que decide el mensaje, por reglas (sin IA). El viaje abierto va primero (lo frena todo);
@@ -157,7 +109,7 @@ export type ResultadoAviso = {
 
 /**
  * Manda UN aviso por el mejor camino que haya. El orden: sesión de WhatsApp → plantilla propia →
- * plantilla «te falta» → aviso en la app. Nunca lanza.
+ * aviso en la app. Nunca lanza.
  */
 async function avisar(
   env: Env,
@@ -180,7 +132,7 @@ async function avisar(
   let temporal = false;
   let salio = false;
   try {
-    if (!WHATSAPP_VETADO.has(p.permiso?.motivo ?? '')) {
+    if (p.permiso?.ok && p.permiso.para && !WHATSAPP_VETADO.has(p.permiso.motivo ?? '')) {
       // 1. Dentro de la ventana de 24 horas: mensaje de sesión (texto libre), sin plantilla.
       const abierta = await db
         .prepare(
@@ -191,6 +143,15 @@ async function avisar(
         .bind(p.persona.id)
         .first<{ id: string }>();
       if (abierta) {
+        const config = await leerAjustesAvisos(db);
+        const n = await contarEnTodas(
+          env,
+          db,
+          "SELECT COUNT(*) AS n FROM rezagados_mensajes WHERE canal=? AND creado_en>=date('now') AND estado<>'sin_destino'",
+          CANAL_AVISO,
+        );
+        if (n >= config.topeDiario || (n + 1) * config.costoUsd > config.presupuestoDiaUsd)
+          return { via: null, temporal: true };
         // Se aparta ANTES de mandar (el mismo índice único de los avisos): un reintento no manda dos.
         const fila = nuevoId();
         const apartado = await db
@@ -200,11 +161,17 @@ async function avisar(
           )
           .bind(fila, p.persona.id, aviso, CANAL_AVISO, evento, texto.slice(0, 1000))
           .run();
-        if (!apartado.meta.changes) salio = true;
+        if (!apartado.meta.changes) return { via: null, temporal: false };
         else {
           const camila = await personaPorId(db, abierta.id);
           const r = camila
-            ? await enviarPorCanal(env, db, camila, 'whatsapp', texto)
+            ? await enviarPorCanal(
+                env,
+                db,
+                { ...camila, telefono: p.permiso.para },
+                'whatsapp',
+                texto,
+              )
             : { enviado: false, motivo: 'sin_ficha' };
           if (r.enviado) {
             salio = true;
@@ -213,8 +180,11 @@ async function avisar(
               .bind(fila)
               .run();
           } else {
-            // No salió por sesión: la fila se suelta para que la plantilla pueda apartar la suya.
-            await db.prepare('DELETE FROM rezagados_mensajes WHERE id = ?').bind(fila).run();
+            await db
+              .prepare("UPDATE rezagados_mensajes SET estado='fallido' WHERE id=?")
+              .bind(fila)
+              .run();
+            return { via: null, temporal: false };
           }
         }
       }
@@ -222,37 +192,15 @@ async function avisar(
       if (!salio) {
         const r = await avisarPorWhatsapp(env, db, {
           usuarioId: p.persona.id,
+          destinoAutorizado: p.permiso.para,
           aviso,
           evento,
           zonaId: p.zonaId,
           valores: () => [primerNombre(p.persona.nombre)],
         });
-        if (r === 'enviado' || r === 'repetido') salio = true;
-        else if (r === 'tope' || r === 'fallido') temporal = true;
-        else if (r === 'plantilla_no_aprobada') {
-          // 3. Mientras Meta la aprueba: la plantilla «te falta», que ya funciona hoy.
-          const falta = FALTA_DE_CAUSA[p.causa];
-          const f = await enviarFaltaFijaAuto(
-            env,
-            db,
-            {
-              id: p.persona.id,
-              nombre: p.persona.nombre,
-              idioma,
-              pais: p.permiso?.pais ?? null,
-              rol: p.persona.rol,
-            },
-            { clave: falta.clave, texto: falta[idioma] },
-            p.ahora,
-          );
-          if (f.resultado?.estado === 'enviado') salio = true;
-          else if (
-            f.resultado?.estado === 'fallido' ||
-            f.evaluacion.motivo === 'ya_hoy' ||
-            f.evaluacion.motivo === 'tope_diario'
-          )
-            temporal = true;
-        }
+        if (r === 'enviado') salio = true;
+        else if (r === 'fallido' || r === 'repetido') return { via: null, temporal: false };
+        else if (r === 'tope') temporal = true;
       }
     }
     if (salio) {
@@ -432,19 +380,34 @@ export async function seguirTrabadas(
   // Dos avisos y sigue igual un día después: a una persona.
   for (const c of pendientes.filter((x) => x.avisos >= MAX_AVISOS_TRABADA))
     await aPersona(c, 'sin_cambio');
-  const candidatos = pendientes.filter((c) => c.avisos < MAX_AVISOS_TRABADA);
+  const candidatos: Seguimiento[] = [];
+  for (const c of pendientes) {
+    if (c.avisos >= MAX_AVISOS_TRABADA) continue;
+    const motivos = de.get(c.conductor_id)?.motivos ?? [];
+    if (motivos.includes('viaje_trabado')) {
+      await aPersona(c, 'viaje');
+      continue;
+    }
+    if (!motivos.includes('sin_avisos') && !motivos.includes('ofertas_sin_respuesta')) continue;
+    if (!env.APP_VERSION_MINIMA && !motivos.includes('sin_avisos')) {
+      if (horasDesde(c.abierto_en, ahora) >= 48) await aPersona(c, 'sin_cambio');
+      continue;
+    }
+    candidatos.push(c);
+  }
   const { ausencias } = await import('./camila/inteligencia');
   const pausados = await ausencias(
     db,
     candidatos.map((c) => c.conductor_id),
   );
-  const porAvisar = candidatos
-    .filter(
-      (c) =>
-        !pausados.has(c.conductor_id) ||
-        new Set(de.get(c.conductor_id)?.motivos).has('viaje_trabado'),
-    )
-    .slice(0, LOTE_AVISOS_TRABADA);
+  const elegibles = candidatos.filter((c) => !pausados.has(c.conductor_id));
+  // Rotar lotes por turno para que ningún grupo monopolice la evaluación.
+  const inicio =
+    elegibles.length > LOTE_AVISOS_TRABADA
+      ? (Math.floor(ahora.getTime() / 900000) % Math.ceil(elegibles.length / LOTE_AVISOS_TRABADA)) *
+        LOTE_AVISOS_TRABADA
+      : 0;
+  const porAvisar = elegibles.slice(inicio, inicio + LOTE_AVISOS_TRABADA);
   if (!porAvisar.length) return r;
 
   const ids = porAvisar.map((c) => c.conductor_id);
@@ -474,7 +437,7 @@ export async function seguirTrabadas(
             WHERE ultimo_aviso_en > ?1 AND conductor_id IN (SELECT value FROM json_each(?2))
            UNION
            SELECT usuario_id AS id FROM rezagados_mensajes
-            WHERE canal = 'whatsapp' AND creado_en > ?1 AND estado IN ('enviado', 'entregado', 'leido')
+            WHERE canal IN ('whatsapp','whatsapp_aviso') AND creado_en > ?1 AND estado IN ('enviado', 'entregado', 'leido')
               AND usuario_id IN (SELECT value FROM json_each(?2))`,
         )
         .bind(desde, lista)
@@ -484,44 +447,69 @@ export async function seguirTrabadas(
   const conApp = new Set(aparatos.filter((a) => Number(a.n) > 0).map((a) => a.id));
   const yaHoy = new Set(recientes.map((x) => x.id));
 
+  const ajustesWa = await leerAjustesAvisos(db);
+  const suspendidas = await alertasReportadas(db);
   for (const c of porAvisar) {
     const persona = quien.get(c.conductor_id);
     const t = de.get(c.conductor_id);
     if (!persona || !t || yaHoy.has(c.conductor_id)) continue;
-    const causa = causaPrincipal(t.motivos, await appVieja(env, db, c.conductor_id));
+    const vieja = await appVieja(env, db, c.conductor_id);
+    if (!vieja && !t.motivos.includes('sin_avisos')) {
+      if (horasDesde(c.abierto_en, ahora) >= 48) await aPersona(c, 'sin_cambio');
+      continue;
+    }
+    const causa = vieja ? 'app_vieja' : 'sin_avisos';
+    const historial = await contextoDriver(db, c.conductor_id, c.id);
+    if (!historial || historial.avisos !== c.avisos) continue;
+    if (!vieja && historial.aparato) continue;
+    const permiso = permisos.get(c.conductor_id);
+    if (
+      suspendidas.has(AVISO_DE_CAUSA[causa]) ||
+      historial.pausa ||
+      WHATSAPP_VETADO.has(permiso?.motivo ?? '') ||
+      (c.avisos > 0 && (!historial.nuevaActividad || historial.anterior !== causa))
+    ) {
+      await aPersona(c, 'sin_cambio');
+      continue;
+    }
+    if (!encendidoEn(ajustesWa, 'conductor', t.zona)) continue;
+    const whatsapp =
+      historial.permiso &&
+      permiso?.ok &&
+      permiso.para?.replace(/\D/g, '') === historial.permiso &&
+      env.META_WHATSAPP_TOKEN &&
+      env.META_WHATSAPP_PHONE_ID &&
+      env.WHATSAPP_PROVEEDOR !== 'twilio';
+    const app = historial.aparato && conApp.has(c.conductor_id);
+    if (!whatsapp && !app) {
+      await aPersona(c, 'sin_canal');
+      continue;
+    }
+    if (!enHorario(historial.zona, ahora)) continue;
+    if (!(await reservarTurno(env, db, ahora))) break;
     const res = await avisar(env, db, {
       caso: c.id,
       numero: c.avisos + 1,
       causa,
       persona,
       zonaId: t.zona,
-      permiso: permisos.get(c.conductor_id),
-      tieneApp: conApp.has(c.conductor_id),
+      permiso: whatsapp ? permiso : undefined,
+      tieneApp: app,
       ahora,
     });
     if (res.via) {
-      // Un viaje abierto solo lo cierra el equipo: avisado y, de una vez, a una persona.
-      const persona2 = causa === 'viaje_trabado';
       await db
         .prepare(
           `UPDATE trabadas_seguimiento SET avisos = avisos + 1, via = ?, causa = ?, ultimo_aviso_en = ?,
-                  estado = ?, porque = ? WHERE id = ? AND cerrado_en IS NULL`,
+                  estado = ?, porque = ? WHERE id = ? AND cerrado_en IS NULL AND avisos=?`,
         )
-        .bind(
-          res.via,
-          causa,
-          sqlFecha(ahora),
-          persona2 ? 'necesita_persona' : 'avisado',
-          persona2 ? 'viaje' : null,
-          c.id,
-        )
+        .bind(res.via, causa, sqlFecha(ahora), 'avisado', null, c.id, c.avisos)
         .run();
       r.avisados++;
-      if (persona2) r.aPersona++;
+
       continue;
     }
-    if (causa === 'viaje_trabado') await aPersona(c, 'viaje');
-    else if (!res.temporal || horasDesde(c.abierto_en, ahora) >= HORAS_SIN_PODER_AVISAR)
+    if (!res.temporal || horasDesde(c.abierto_en, ahora) >= HORAS_SIN_PODER_AVISAR)
       // No hay por dónde avisarle solo (o lleva dos días sin poder): que lo llame una persona.
       await aPersona(c, c.avisos ? 'sin_cambio' : 'sin_canal');
   }
@@ -630,20 +618,22 @@ export async function comprobarTrabadas(
   const { results } = await db
     .prepare(
       `SELECT t.conductor_id AS id, MAX(t.motivo = 'viaje_trabado') AS viaje,
+ (SELECT m.herramienta FROM camila_personas p JOIN camila_mensajes m ON m.persona_id=p.id JOIN usuarios u ON u.id=p.usuario_id WHERE p.usuario_id=t.conductor_id AND m.autor='persona' AND m.canal='whatsapp' AND m.herramienta GLOB 'permiso_driver_v1:*' AND ltrim(coalesce(p.telefono,u.telefono_canonico),'+')=ltrim(u.telefono_canonico,'+') AND m.creado_en>=u.telefono_verificado_en AND m.creado_en>datetime('now','-30 days') ORDER BY m.creado_en DESC,m.rowid DESC LIMIT 1) permiso,
               (SELECT COUNT(*) FROM dispositivos x WHERE x.usuario_id = t.conductor_id AND x.activo = 1
                   AND (x.app IS NULL OR x.app = 'repartidor')) AS aparatos
          FROM cuentas_trabadas t WHERE t.resuelta_en IS NULL${filtro.sql ?? ''}
         GROUP BY t.conductor_id LIMIT 3000`,
     )
     .bind(...(filtro.valores ?? []))
-    .all<{ id: string; viaje: number; aparatos: number }>();
+    .all<{ id: string; viaje: number; permiso: string | null; aparatos: number }>();
   const permisos = await consentimientos(
     db,
     results.map((f) => f.id),
   );
   const r: Comprobacion = { total: results.length, porWhatsapp: 0, porApp: 0, aPersona: 0 };
   for (const f of results) {
-    if (permisos.get(f.id)?.ok) r.porWhatsapp++;
+    const destino = permisos.get(f.id)?.para;
+    if (destino && f.permiso && (await marcaPermiso(f.id, destino)) === f.permiso) r.porWhatsapp++;
     else if (Number(f.aparatos) > 0) r.porApp++;
     else r.aPersona++;
   }

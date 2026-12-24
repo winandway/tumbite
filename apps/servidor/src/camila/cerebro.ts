@@ -1,6 +1,6 @@
 import { SIN_DATO_MODELO, dondeFunciona } from './dondeFunciona';
 import { aclarar, ubicar } from './aclarar';
-import { resolver, confirmarDesdeChat, habilitada } from './inteligencia';
+import { consultaAviso, resolver, confirmarDesdeChat, habilitada } from './inteligencia';
 import { FIN_BONO_BIENVENIDA_SQL, formatearMonto } from '@tumbite/compartido';
 import { corteBono } from '../finBono';
 import { promoParaCamila } from '../promoCarreras';
@@ -1332,7 +1332,26 @@ export async function recibirMensaje(
   // queda en la frase fija (por correo no hay un «sigue contándome» inmediato): Camila dice la verdad
   // y, en el mismo correo, contesta la consulta.
   const verdadYAlgoMas = porCorreo && preguntaSiEsHumana(escrito) && escrito.length > 70;
-  const detalle = !especial && !adjunto && !retomar ? aclarar(escrito, idioma) : null;
+  const consulta =
+    previa?.herramienta === 'aviso_trabada' &&
+    !sinCuenta &&
+    !adjunto &&
+    !retomar &&
+    rolAqui === 'repartidor' &&
+    canal === 'whatsapp'
+      ? consultaAviso(
+          escrito,
+          await db
+            .prepare(
+              "SELECT CASE WHEN herramienta='aviso_trabada' AND canal='whatsapp' THEN texto END aviso FROM camila_mensajes WHERE persona_id=? AND autor<>'persona' AND creado_en>datetime('now','-24 hours') ORDER BY creado_en DESC,rowid DESC LIMIT 1",
+            )
+            .bind(persona.id)
+            .first<string>('aviso'),
+          idioma,
+        )
+      : escrito;
+  const detalle =
+    consulta === escrito && !especial && !adjunto && !retomar ? aclarar(escrito, idioma) : null;
   let turno: ResultadoTurno | null = null;
   let contactoCambiado: string | null = null;
   if (enChat && !especial && !preguntaComoAdjuntar) {
@@ -1434,7 +1453,7 @@ export async function recibirMensaje(
       !molesta &&
       previa?.herramienta !== 'no_supo' &&
       !previa?.herramienta?.startsWith('aprendida:')
-        ? await resolver(db, escrito, idioma, rolAqui, persona.usuario_id ?? persona.id)
+        ? await resolver(db, consulta, idioma, rolAqui, persona.usuario_id ?? persona.id)
         : null;
     let delModelo: string | null = null;
     // Lo de su cuenta y los precios de su ciudad, sin permiso de datos, siempre desde el código. Con un

@@ -21,3 +21,9 @@ En inteligencia.test.ts dos casos dieron tres en vez de cinco antes del cambio. 
 ### Criterio de aclaración · dee6e0d1d0
 
 Una frase genérica terminaba en el modelo o sin atención, y el papel del usuario podía convertir «registrado en otra cuenta» en una recomendación comercial. El clasificador protege el acceso antes de ofrecer servicios. El chat distingue dos solicitudes de contexto y el reloj marca la pregunta como aclaración, separada de la orientación. Conservar la exclusión de pedidos y adjuntos, la comprobación del último mensaje y la entrega. Las pruebas en camila.test.ts, ticketsCamila.test.ts y resolucion.test.ts fallaron antes del cambio y deben demostrar que no se duplica el mensaje, una pregunta no autoriza el cierre y una respuesta posterior específica sí puede recibir instrucciones. Ver [operación](../CAMILA-2.md).
+
+### Registro con otras palabras · c4c98f87687 · validación local
+
+La guía de inicio se perdía ante «¿cómo me registro como conductor en Divoox?» aunque hubiera evidencia suficiente. El reconocimiento exigía fórmulas como «quiero trabajar como conductor». Se añadieron frases completas de inscripción y la pregunta pública de inicio de reparto. Las variantes participan en la clasificación del historial y en la recuperación. Conservar los filtros de riesgo, rol, vigencia, reportes y evidencia, sin coincidencias parciales.
+
+Prueba en inteligencia.test.ts «aprende el inicio». En rojo, la nueva frase devolvía undefined. En verde, evidencia simulada → nueva cuenta de conductor → pregunta por la app → una marca aprendida de drivers/get-started → confirmación separada. Verificar que bloqueo, bono, cuenta ya registrada y pasajero no obtengan esa guía. La prueba local no aumenta los usos de producción. Para evaluar el cambio en vivo comparar usos, confirmaciones y fallos de un corte completo posterior al despliegue. No equiparar avisos, preguntas, silencios o cierres administrativos con soluciones.

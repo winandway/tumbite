@@ -74,3 +74,11 @@ En tickets, el reloj puede pedir una aclaración a solicitudes de soporte abiert
 Para revisar un caso, comparar el último mensaje, la pregunta de Camila, la entrega y el siguiente mensaje del usuario. El último autor por sí solo no determina una deuda de soporte. Distinguir reacciones, mensajes automáticos, audios sin transcripción y preguntas concretas. No reactivar contactos antiguos solo por aparecer en esa lista.
 
 Para Camila 3.0 queda el diagnóstico adicional de fotos, estado de actividad, viajes y anomalías de perfil. Esta actualización se limita a aclaraciones y orientación.
+
+## Seguimiento técnico de Driver por Camila
+
+Cuentas trabadas → Abrir Camila → historial oficial. La consulta requiere acceso a soporte y respeta la zona. Si no hay hilo, no se envía nada. El equipo espera la respuesta al aviso antes de contestar. Comprobar ahora cuenta canales potenciales, no destinatarios efectivos.
+
+El conductor puede solicitar 30 días de avisos desde su WhatsApp verificado escribiendo «Acepto avisos técnicos de Divoox Driver por WhatsApp» o «I agree to Divoox Driver technical alerts on WhatsApp». BAJA o STOP detienen los avisos. El permiso para IA, un código de verificación y el silencio no sustituyen la solicitud. No se cambia ningún término.
+
+El piloto revisa datos y conversaciones antes de contactar, sin enviar el historial a un modelo nuevo. Una pregunta breve sobre cómo activar las notificaciones puede recuperar la guía aprobada si sigue al aviso por el mismo canal en 24 horas. Mantener los filtros de rol, vigencia, modo y evidencia de inteligencia.ts. Medir reutilización por la marca aprendida y verificar resultado por separado. Ver [límites y pruebas](candados/C-TRABADAS-AUTO.md).

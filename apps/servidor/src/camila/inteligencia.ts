@@ -59,6 +59,15 @@ function temaDe(texto: string) {
     /[@$]|https?:|\d{4}/i.test(texto)
   )
     return;
+  // Aceptar variantes completas de registro sin extender una coincidencia a reclamos mixtos.
+  const registro = t.replace(/^(hola|buenas|buenos dias|buenas tardes|buenas noches) /, '');
+  if (
+    /^(?:(?:como me (?:registro|inscribo|afilio)|como (?:puedo )?(?:registrarme|inscribirme|afiliarme)) como|que necesito para ser) (?:conductora?|repartidora?)(?: (?:en|de) divoox)?$/.test(
+      registro,
+    ) ||
+    /^como empiezo a repartir con divoox$/.test(registro)
+  )
+    return temas[0];
   const candidatos = temas.filter(([, p]) => p.test(t));
   if (candidatos.length === 1) return candidatos[0];
   if (candidatos.length === 2 && candidatos[0]?.[0] === 'sonido' && candidatos[1]?.[0] === 'avisos')
@@ -748,4 +757,22 @@ export async function conSeguimiento(db: D1Database, texto: string, en: boolean)
   )
     return texto;
   return pedirResultado(texto, en);
+}
+
+// Desambiguar solo una pregunta corta sobre la alerta inmediatamente anterior.
+export function consultaAviso(pregunta: string, aviso: string | null, idioma: 'es' | 'en') {
+  if (
+    !aviso ||
+    !/^(como lo hago|como las activo|como hago eso|how do i do that|how do i enable them)$/.test(
+      normalizar(pregunta),
+    )
+  )
+    return pregunta;
+  if (
+    !/celular registrado para recibir avisos de Divoox Driver|phone registered for Divoox Driver alerts/.test(
+      aviso,
+    )
+  )
+    return pregunta;
+  return idioma === 'en' ? 'How do I enable notifications?' : '¿Cómo activo las notificaciones?';
 }

@@ -145,6 +145,7 @@ export type PedidoAviso = {
   valores: (idioma: 'es' | 'en') => string[];
   /** La foto de arriba (clave del almacén), para las plantillas con foto. */
   imagenClave?: string | null;
+  destinoAutorizado?: string;
 };
 
 const TIEMPO_MS = 10_000;
@@ -185,7 +186,12 @@ export async function avisarPorWhatsapp(
     );
     if (!def) return 'plantilla_no_aprobada';
     const permiso = (await wf.consentimientos(db, [p.usuarioId])).get(p.usuarioId);
-    if (!permiso?.ok || !permiso.para) return 'sin_permiso';
+    if (
+      !permiso?.ok ||
+      !permiso.para ||
+      (p.destinoAutorizado && permiso.para !== p.destinoAutorizado)
+    )
+      return 'sin_permiso';
     // C-TOPES-DE-ENVIO-GLOBALES: el tope y el presupuesto del día son uno para todos los estados.
     const n = await contarEnTodas(
       env,

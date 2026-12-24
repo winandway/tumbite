@@ -4336,6 +4336,20 @@ export const TAREAS_RELOJ: readonly TareaReloj[] = [
   // (con el motivo y desde cuándo), cierra lo resuelto y avisa de lo nuevo: una alerta por conductor
   // y día. Escribe solo lo que cambió.
   {
+    nombre: 'camila_seguimiento_driver',
+    critica: false,
+    fondo: true,
+    turnoPropio: true,
+    escriturasEsperadas: 48,
+    correr: async (env, db) => {
+      // El minuto 20 conserva la detección completa. El resto solo atiende la fila existente.
+      const minuto = new Date().getUTCMinutes();
+      if (![5, 35, 50].includes(minuto)) return;
+      const { seguirTrabadas } = await import('../trabadasAuto');
+      return seguirTrabadas(env, db);
+    },
+  },
+  {
     nombre: 'cuentas_trabadas',
     critica: false,
     cada: 'hora',

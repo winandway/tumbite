@@ -14,8 +14,8 @@ import {
   UMBRAL_OFERTAS_MIN,
   type ViaAvisoTrabada,
   enIdioma,
-  mensajeConductorTrabado,
 } from '@tumbite/compartido';
+import { ChatOficial } from './ChatOficial';
 import { Enlace } from '../Enlace';
 import { pedir } from './api';
 import { AyudaAqui } from './AyudaAqui';
@@ -38,7 +38,7 @@ import { usePermisos } from './permisosPanel';
  * conductores que el sistema da por «Puede trabajar» y que en la práctica no trabajan, cada uno con
  * el motivo exacto en palabras, desde cuándo y el botón de lo que lo arregla. La llena el reloj cada
  * hora; mirarla no escribe nada. La usan el superadmin (Operación → Cuentas trabadas) y, con su
- * ciudad, el Gerente de Zona (`soloLeer` sin las acciones del equipo, solo WhatsApp).
+ * ciudad, el Gerente de Zona (`soloLeer` sin las acciones del equipo, sin acceso al chat privado).
  */
 export type CuentaTrabada = {
   conductorId: string;
@@ -88,6 +88,17 @@ const TONO_CASO: Record<EstadoCasoTrabada, Tono> = {
 /** C-TRABADAS-AUTO: en qué va el caso (avisado, en espera, necesita a una persona), con su porqué. */
 export function EstadoCaso({ c, idioma }: { c: CuentaTrabada; idioma: Idioma }) {
   const caso = casoDe(c);
+  if (
+    caso.estado === 'en_espera' &&
+    c.motivos.every((m) => ['sin_conectarse', 'nunca_conectado'].includes(m.motivo))
+  )
+    return (
+      <small className="suave">
+        {idioma === 'en'
+          ? 'Monitoring inactivity without sending alerts'
+          : 'Inactividad en observación, sin avisos'}
+      </small>
+    );
   return (
     <span className="trabadas-caso" data-testid={`trabada-caso-${c.conductorId}`}>
       <span>
@@ -103,8 +114,7 @@ export function EstadoCaso({ c, idioma }: { c: CuentaTrabada; idioma: Idioma }) 
 const T = {
   es: {
     titulo: 'Cuentas trabadas',
-    detalle:
-      'Conductores que pueden trabajar y no trabajan, con el motivo y lo que lo arregla. Se revisa sola cada hora.',
+    detalle: 'Posibles problemas de conductores habilitados. Se revisan cada hora.',
     vacio: 'Ninguna cuenta trabada. Todos los que pueden trabajar están recibiendo viajes.',
     cargando: 'Cargando las cuentas trabadas',
     error: 'No pudimos leer la lista. Vuelve a intentar en un momento.',
@@ -112,18 +122,14 @@ const T = {
     conectado: 'Conectado',
     revisar: 'Volver a revisar',
     desconectar: 'Desconectarlo',
-    whatsapp: 'WhatsApp',
-    whatsappA: (n: string) => `Escribir por WhatsApp a ${n}`,
-    sinPermisoTel: 'Tu acceso no incluye su número.',
     hecho: 'Listo. La lista ya se actualizó.',
     sinCiudad: 'Sin ciudad',
     persona: 'Necesitan a una persona',
-    personaDetalle:
-      'Lo único que hay que mirar: ya se les avisó dos veces, no hay por dónde avisarles o solo el equipo lo puede arreglar.',
+    personaDetalle: 'Revisa el motivo y el historial en Camila antes de intervenir.',
     personaVacio: 'Nadie necesita a una persona ahora. El sistema está siguiendo los demás casos.',
     solos: 'El sistema los sigue solo',
     solosDetalle:
-      'Se les avisa por el WhatsApp oficial de Divoox (o por la app), una vez al día y dos veces como mucho. Si se destraban, el caso se cierra solo.',
+      'Camila revisa el historial antes de avisar. La inactividad por sí sola no genera mensajes.',
     destrabados: 'Se destrabaron solos esta semana',
     mAvisados: 'Avisados',
     mEspera: 'En espera',
@@ -138,12 +144,11 @@ const T = {
     guardado: 'Ajustes guardados.',
     comprobar: 'Comprobar ahora',
     comprobado: (k: Comprobacion) =>
-      `De ${k.total} conductores con algo abierto hoy: a ${k.porWhatsapp} les llega el aviso solo por WhatsApp, a ${k.porApp} por la app, y ${k.aPersona} van directo a una persona.`,
+      `De ${k.total} conductores con algo abierto hoy: ${k.porWhatsapp} con permiso de WhatsApp, ${k.porApp} con app y ${k.aPersona} sin canal. Esta comprobación no envía avisos.`,
   },
   en: {
     titulo: 'Stuck accounts',
-    detalle:
-      'Drivers who can work but aren’t working, with the reason and what fixes it. Checked automatically every hour.',
+    detalle: 'Potential issues affecting eligible drivers. Checked hourly.',
     vacio: 'No stuck accounts. Everyone who can work is getting trips.',
     cargando: 'Loading stuck accounts',
     error: 'We couldn’t load the list. Try again in a moment.',
@@ -151,18 +156,14 @@ const T = {
     conectado: 'Online',
     revisar: 'Check again',
     desconectar: 'Take offline',
-    whatsapp: 'WhatsApp',
-    whatsappA: (n: string) => `WhatsApp ${n}`,
-    sinPermisoTel: 'Your access doesn’t include their number.',
     hecho: 'Done. The list is up to date.',
     sinCiudad: 'No city',
     persona: 'Need a person',
-    personaDetalle:
-      'The only ones to look at: already notified twice, no way to notify them, or only the team can fix it.',
+    personaDetalle: 'Check the issue and Camila history before intervening.',
     personaVacio: 'Nobody needs a person right now. The system is following the other cases.',
     solos: 'Followed automatically',
     solosDetalle:
-      'They are notified from Divoox’s official WhatsApp (or the app), once a day and twice at most. When they’re unstuck, the case closes by itself.',
+      'Camila checks previous messages first. Inactivity alone never triggers a reminder.',
     destrabados: 'Unstuck by themselves this week',
     mAvisados: 'Notified',
     mEspera: 'Waiting',
@@ -178,58 +179,9 @@ const T = {
     guardado: 'Settings saved.',
     comprobar: 'Check now',
     comprobado: (k: Comprobacion) =>
-      `Of ${k.total} drivers with something open today: ${k.porWhatsapp} get the notice automatically on WhatsApp, ${k.porApp} in the app, and ${k.aPersona} go straight to a person.`,
+      `Of ${k.total} drivers with something open today: ${k.porWhatsapp} with WhatsApp permission, ${k.porApp} with the app and ${k.aPersona} without a channel. This check sends nothing.`,
   },
 };
-
-/** El botón de WhatsApp con el mensaje ya escrito para su motivo principal. */
-export function BotonWhatsappTrabado({
-  c,
-  idioma,
-  rutaTelefono,
-}: {
-  c: CuentaTrabada;
-  idioma: Idioma;
-  /** De dónde sale el número completo (el superadmin: datos personales; el Gerente: su equipo). */
-  rutaTelefono: string;
-}) {
-  const t = enIdioma(T, idioma);
-  const [error, setError] = useState('');
-  const motivo = c.motivos[0]?.motivo ?? 'nunca_conectado';
-  async function abrir() {
-    setError('');
-    // La ventana se abre en el mismo toque (si no, el navegador la bloquea) y luego se le da la dirección.
-    const ventana = window.open('', '_blank');
-    try {
-      const r = await pedir<{ valor: string }>('GET', rutaTelefono);
-      const digitos = r.valor.replace(/\D/g, '');
-      // El conductor lee en el idioma de su país: Venezuela y el resto de habla hispana, en español.
-      const suIdioma = c.zonaId?.startsWith('US-') ? 'en' : 'es';
-      const texto = encodeURIComponent(mensajeConductorTrabado(motivo, c.nombre, suIdioma));
-      if (ventana) ventana.location.href = `https://wa.me/${digitos}?text=${texto}`;
-    } catch (x) {
-      ventana?.close();
-      setError(x instanceof ErrorApi ? x.message : String(x));
-    }
-  }
-  return (
-    <>
-      <button
-        type="button"
-        className="boton secundario chico"
-        aria-label={t.whatsappA(c.nombre)}
-        onClick={() => void abrir()}
-      >
-        {t.whatsapp}
-      </button>
-      {error ? (
-        <span className="error-campo" role="alert">
-          {error}
-        </span>
-      ) : null}
-    </>
-  );
-}
 
 /** Motivos en palabras, uno por renglón, con lo que lo arregla debajo. */
 export function MotivosTrabada({ c, idioma }: { c: CuentaTrabada; idioma: Idioma }) {
@@ -295,15 +247,7 @@ function Acciones({
           {t.desconectar}
         </button>
       ) : null}
-      {puedeVer('clientes.datos_personales') ? (
-        <BotonWhatsappTrabado
-          c={c}
-          idioma={idioma}
-          rutaTelefono={`/datos/admin/datos-personales/repartidor/${encodeURIComponent(c.conductorId)}/telefono`}
-        />
-      ) : (
-        <small className="suave">{t.sinPermisoTel}</small>
-      )}
+      <ChatOficial id={c.conductorId} nombre={c.nombre} idioma={idioma} />
       <button
         type="button"
         className="boton secundario chico"
@@ -530,6 +474,13 @@ export function CuentasTrabadas({ base, idioma }: { base: string; idioma: Idioma
               tono="exito"
             />
           </Metricas>
+          <p className="suave" data-testid="camila-balance">
+            {idioma === 'en' ? 'Official support · Notified' : 'Soporte oficial · Con aviso'}{' '}
+            {lista.filter((c) => casoDe(c).avisos > 0).length} ·{' '}
+            {idioma === 'en' ? 'Two notices' : 'Dos avisos'}{' '}
+            {lista.filter((c) => casoDe(c).avisos >= 2).length} ·{' '}
+            {idioma === 'en' ? 'Opening Camila sends nothing.' : 'Abrir Camila no envía mensajes.'}
+          </p>
           <h2 className="trabadas-titulo">
             {t.persona} ({persona.length})
           </h2>
