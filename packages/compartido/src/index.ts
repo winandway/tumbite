@@ -163,6 +163,7 @@ export * from './espaciosInicio';
 export * from './lugaresGuardados';
 export * from './camilaChat';
 export * from './permisoIaPorPlataforma';
+export * from './visorApp';
 export * from './categoriaRestaurante';
 export * from './sugerirCorreo';
 export * from './bonoBienvenida';

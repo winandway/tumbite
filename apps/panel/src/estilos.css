@@ -6422,6 +6422,10 @@ body.modo-tableta .cabecera {
 .chat-soporte-permiso-caja p {
   margin: 6px 0 0;
 }
+.chat-soporte-permiso-caja a {
+  color: inherit;
+  font-weight: 600;
+}
 .chat-soporte-permiso-caja .chat-soporte-permiso-nota {
   color: #666b73;
   font-size: 0.82rem;

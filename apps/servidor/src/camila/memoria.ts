@@ -324,8 +324,8 @@ export type MensajeHilo = {
 };
 
 /**
- * ¿Tiene un «no» guardado (el del chat de la web o de la app, o el del aviso de Driver)? Por WhatsApp y
- * correo se le contesta, pero al proveedor le va solo lo que escribe ahora.
+ * ¿Tiene un «no» guardado (el del chat de la web o de la app, o el del aviso de Driver)? Por WhatsApp,
+ * por correo y en la web del navegador se le contesta, pero al proveedor le va solo lo que escribe ahora.
  */
 export const dijoQueNo = (p: Persona) =>
   Number(p.permiso_ia ?? -1) === 0 || Number(p.permiso_app ?? -1) === 0;

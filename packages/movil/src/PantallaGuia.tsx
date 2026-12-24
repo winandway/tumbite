@@ -52,6 +52,8 @@ export function PantallaGuia({
           key={intento}
           testID="guia-pagina"
           source={{ uri: `${URL_SERVIDOR}${ruta}` }}
+          // C-CAMILA-IA-SIN-PREGUNTAR: la web y el servidor saben que esta página está dentro de la app.
+          applicationNameForUserAgent="DivooxApp"
           style={{ flex: 1 }}
           onLoadEnd={() => setCargando(false)}
           onError={() => setFallo(true)}

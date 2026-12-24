@@ -563,7 +563,10 @@ export const preguntaPorSuEstado = (texto: string) =>
  */
 const DE_SU_CUENTA =
   /\b(saldo|balance|retir(o|os|ar|arl[oa]|arme)|withdraw\w*|me falta|me (aprob|activ|habilit|verific)\w*|cuant[oa]s? (tengo|llevo|gane|he ganado|registre)|mis? (cuenta|equipo|registrados|ganancias|estado|registro|verificacion|solicitud|regalo|caso|reporte|comision|billetera|recargas?|pagos?|viajes|recibos|pedidos|papeles|documentos)|my (account|team|earnings|status|application|gift|case|report|wallet|payouts?|payments?|trips|rides|receipts|orders|documents))\b/;
-export const preguntaPorSuCuenta = (texto: string) => DE_SU_CUENTA.test(normalizar(texto));
+const DE_SU_CUENTA_ZH =
+  /余额|提现|退款|审核|激活|我的?(账户|账号|帐户|帐号|订单|行程|收入|团队|文件|证件|付款|充值|佣金|钱包|状态)/;
+export const preguntaPorSuCuenta = (texto: string) =>
+  DE_SU_CUENTA.test(normalizar(texto)) || DE_SU_CUENTA_ZH.test(texto);
 
 /** El mismo mensaje, sin nada de su cuenta: ni quién es, ni de dónde, ni su papel. */
 const sinSuCuenta = (c: Contexto): Contexto => ({
@@ -1076,11 +1079,11 @@ export async function recibirMensaje(
     }
   }
 
-  // C-PERMISO-IA-CHAT (21 nov 2026, Apple 5.1.2(i)): en el chat de la app y de la web, sin el permiso
-  // que vale en ese sitio NADA suyo sale al proveedor de IA: ni lo que escribe ni la captura. El mensaje
-  // ya quedó guardado; va a la bandeja del equipo y se le dice, una vez, que una persona le responderá.
+  // C-PERMISO-IA-CHAT (21 nov 2026, Apple 5.1.2(i)): en el chat de las apps (y en la página de la web
+  // abierta dentro de la de iPhone), sin el permiso dado en ellas NADA suyo sale al proveedor de IA: ni lo
+  // que escribe ni la captura. El mensaje ya quedó guardado; va a la bandeja del equipo y se le dice, una vez, que una persona le responderá.
   // Este corte va antes de leer ajustes, herramientas o modelo: de aquí para abajo es donde vive toda
-  // llamada al modelo. WhatsApp y el correo no pasan por aquí (ver más abajo).
+  // llamada al modelo. WhatsApp, el correo y la web en el navegador no miran el permiso (ver más abajo).
   const porWhatsapp = canal === 'whatsapp';
   // C-CAMILA-RAFAGA: se espera un momento y se contesta una sola vez a todo lo que escribió seguido.
   const callar = (silencio: 'rafaga' | 'repetido') =>
@@ -1105,15 +1108,14 @@ export async function recibirMensaje(
   }
   if (foto.hay) texto = escrito = foto.texto;
   // C-CAMILA-IA-SIN-PREGUNTAR (23 dic 2026, orden de Richard: «no hay nadie que no le respondamos. A todo
-  // el que sea le vamos a responder»): por WhatsApp y por correo Camila contesta con el modelo a todos,
-  // sin pedir permiso y sin escribir uno. Un «no» guardado no se toca: en el chat de las apps y de la web
-  // corta (más abajo); por WhatsApp y correo, `soloEsto`: al proveedor va solo lo que escribe ahora (el
-  // mensaje y su ráfaga), y lo de su cuenta lo contesta el código.
-  const soloEsto = !enPantalla && dijoQueNo(persona);
+  // el que sea le vamos a responder»): por WhatsApp, por correo y en la web del navegador Camila contesta
+  // con el modelo a todos, sin pedir permiso y sin escribir uno. Un «no» guardado no se toca: dentro de las
+  // apps corta (más abajo); fuera, `soloEsto`: al proveedor va solo lo que escribe ahora (el mensaje y su
+  // ráfaga), y lo de su cuenta lo contesta el código.
+  const soloEsto = canal !== 'app' && dijoQueNo(persona);
   // Los datos de la cuenta (ficha, casos, resumen, herramientas) salen por esos canales solo con el permiso
   // vigente dado en la app. Sin él: sus mensajes de WhatsApp y correo, y lo de su cuenta por código.
   const sinDatos = !enPantalla && !soloEsto && sinPermisoDeDatos(persona);
-  const permisoDeAqui = canal === 'app' ? persona.permiso_app : persona.permiso_ia;
   if (porWhatsapp && soloAudios(escrito)) {
     const respuesta = formatoDeChat(segun(PIDE_ESCRITO, idioma));
     if (await yaLoDije(db, persona.id, respuesta, 60)) return callar('repetido');
@@ -1129,7 +1131,7 @@ export async function recibirMensaje(
     );
     return { respuesta, modo: 'fija', pideCaptura: false, salida };
   }
-  if (enPantalla && Number(permisoDeAqui ?? -1) !== 1) {
+  if (canal === 'app' && Number(persona.permiso_app ?? -1) !== 1) {
     const abierto = await db
       .prepare("SELECT 1 FROM camila_casos WHERE persona_id = ? AND estado = 'abierto' LIMIT 1")
       .bind(persona.id)

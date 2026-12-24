@@ -289,6 +289,8 @@ function PantallaEmpresas() {
           source={{
             uri: `${URL_SERVIDOR}/datos/cuentas/pase-web/${pase}?ir=${encodeURIComponent(panelEnIdioma(enIdiomaDireccion('/panel/business', idioma), idioma))}`,
           }}
+          // C-CAMILA-IA-SIN-PREGUNTAR: el servidor sabe que esta página está dentro de la app.
+          applicationNameForUserAgent="DivooxApp"
           sharedCookiesEnabled
           style={{ flex: 1 }}
           testID="empresas-panel"

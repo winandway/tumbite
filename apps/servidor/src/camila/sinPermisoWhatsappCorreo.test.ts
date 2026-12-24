@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { VERSION_AVISO_IA, VERSION_LINEA_IA, VERSION_PERMISO_IA_CHAT } from '@tumbite/compartido';
 import { usarTransporteCorreo } from '../correo';
 import { darPermisoIa, mundo } from '../pruebas/ayuda';
+import { pideHumano } from './identidad';
 import { type LlamadaModelo, hoy, usarModeloCamila } from './modelo';
 import { personaPorId, unirConCorreo } from './memoria';
 import { retomarCasosDeCamila } from './retomarCasos';
@@ -38,6 +39,7 @@ afterEach(() => {
   usarTransporteCorreo(null);
 });
 
+let escenarios = 0;
 async function escenario(extra: Record<string, string> = {}) {
   const llamadas: Parameters<LlamadaModelo>[1][] = [];
   usarModeloCamila(async (_env, p) => {
@@ -77,6 +79,14 @@ async function escenario(extra: Record<string, string> = {}) {
     CORREO_HILO_URL: 'https://hilo.ejemplo.com',
     ...extra,
   });
+  // Cada escenario sale de su propia dirección: el tope de mensajes por minuto es por dirección.
+  const ip = `10.77.0.${++escenarios}`;
+  const { crudo } = m;
+  m.crudo = (ruta, init) => {
+    const headers = new Headers(init.headers);
+    headers.set('cf-connecting-ip', ip);
+    return crudo(ruta, { ...init, headers });
+  };
   const cuenta = async (rol: 'cliente' | 'repartidor', nombre: string) => {
     const u = await m.cuenta(rol, nombre);
     await m.DB.prepare(
@@ -236,7 +246,7 @@ describe('C-CAMILA-IA-SIN-PREGUNTAR: WhatsApp y correo contestan con el modelo s
     expect(r.respuesta).toMatch(/una persona de nuestro equipo/i);
   });
 
-  it('correo: con un «no» guardado también contesta el modelo, el «no» queda igual y el chat de la web sigue sin modelo', async () => {
+  it('correo: con un «no» guardado también contesta el modelo, el «no» queda igual y el chat de la app sigue sin modelo', async () => {
     const e = await escenario();
     const u = await e.cuenta('cliente', 'Paula Persona');
     const no = { permiso: 0, version: `explicito-${VERSION_PERMISO_IA_CHAT}/web` };
@@ -246,7 +256,7 @@ describe('C-CAMILA-IA-SIN-PREGUNTAR: WhatsApp y correo contestan con el modelo s
     expect(e.correos.some((c) => c.texto.includes('avísale a tu conductor'))).toBe(true);
     expect(await e.guardado(u.id)).toEqual(no);
     const antes = e.llamadas.length;
-    await e.chat(u.token, '¿Y con dos perros?', 'web', { avisoIa: `${VERSION_LINEA_IA}/web` });
+    await e.chat(u.token, '¿Y con dos perros?', 'app');
     expect(e.llamadas).toHaveLength(antes);
     expect(await e.guardado(u.id)).toEqual(no);
   });
@@ -1051,7 +1061,7 @@ describe('C-CAMILA-IA-SIN-PREGUNTAR: lo de dentro de las apps no se mezcla', () 
     expect(enviado(e.llamadas)).not.toContain('SECRETO-DE-LA-APP');
   });
 
-  it('el «no» de un visitante de la web va con él al confirmar su correo: vale en el chat, y por WhatsApp contesta el modelo', async () => {
+  it('el «no» de un visitante de la web va con él al confirmar su correo: vale en la app, y por WhatsApp contesta el modelo', async () => {
     const e = await escenario();
     const u = await e.cuenta('cliente', 'Paula Persona');
     await e.m.DB.prepare(
@@ -1061,7 +1071,7 @@ describe('C-CAMILA-IA-SIN-PREGUNTAR: lo de dentro de las apps no se mezcla', () 
       .run();
     const anonima = (await personaPorId(e.m.DB, 'anon'))!;
     expect(Number((await unirConCorreo(e.m.DB, anonima, u.correo)).permiso_ia)).toBe(0);
-    await e.chat(u.token, PREGUNTA, 'web', { avisoIa: `${VERSION_LINEA_IA}/web` });
+    await e.chat(u.token, PREGUNTA, 'app');
     expect(e.llamadas).toHaveLength(0);
     await e.wa(PREGUNTA);
     expect(e.llamadas.length).toBeGreaterThan(0);
@@ -1116,8 +1126,87 @@ describe('C-CAMILA-IA-SIN-PREGUNTAR: lo de dentro de las apps no se mezcla', () 
       expect((await desde(`Mozilla/5.0 (${equipo}) DivooxApp`, PREGUNTA)).status).toBe(200);
     expect(e.llamadas).toHaveLength(0);
     expect(await e.guardado(u.id)).toEqual({ permiso: null, version: null });
+    // Las apps ya instaladas abren las guías y el seguimiento con un visor sin marca: cuenta igual.
+    await desde(
+      'Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148',
+      PREGUNTA,
+    );
+    expect(e.llamadas).toHaveLength(0);
     await desde('Mozilla/5.0 (Linux; Android 15) DivooxApp', '¿Y con dos perros?');
     expect(e.llamadas.length).toBeGreaterThan(0);
+  });
+
+  it('página dentro de la app de Android: un «no» vale ahí y se puede cambiar; en el navegador contesta el modelo', async () => {
+    const e = await escenario();
+    const u = await e.cuenta('cliente', 'Paula Persona');
+    const ANDROID = 'Mozilla/5.0 (Linux; Android 15) DivooxApp';
+    const pedir = async (ruta: string, agente: string, cuerpo?: object) => {
+      const r = await e.m.crudo(ruta, {
+        method: cuerpo ? 'POST' : 'GET',
+        headers: {
+          'content-type': 'application/json',
+          authorization: `Bearer ${u.token}`,
+          'user-agent': agente,
+        },
+        ...(cuerpo ? { body: JSON.stringify(cuerpo) } : {}),
+      });
+      return (await r.json()) as { permisoIa: boolean | null; respuesta?: string };
+    };
+    const decir = (agente: string, texto: string) =>
+      pedir('/datos/camila/mensaje', agente, {
+        texto,
+        canal: 'web',
+        avisoIa: `${VERSION_LINEA_IA}/web`,
+      });
+    await e.permiso(u.id, 0, null);
+    expect((await pedir('/datos/camila/hilo', ANDROID)).permisoIa).toBe(false);
+    const r = await decir(ANDROID, PREGUNTA);
+    await decir(
+      'Mozilla/5.0 (Linux; Android 14; SM-A155M Build/UP1A; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/131.0.6778.135 Mobile Safari/537.36',
+      PREGUNTA,
+    );
+    expect(e.llamadas).toHaveLength(0);
+    expect(r.respuesta).toMatch(/una persona de nuestro equipo/i);
+    // En el navegador, a la misma persona le contesta el modelo, sin lo que escribió dentro de la app.
+    await decir('Mozilla/5.0 (Macintosh) Safari/605', '¿Y con dos perros?');
+    expect(e.llamadas.length).toBeGreaterThan(0);
+    expect(JSON.stringify(e.llamadas)).not.toContain(PREGUNTA);
+    expect((await e.guardado(u.id))?.permiso).toBe(0);
+    // Da su permiso ahí mismo, al pie del chat: vale dentro de las apps.
+    await pedir('/datos/camila/permiso-ia', ANDROID, {
+      acepto: true,
+      version: VERSION_PERMISO_IA_CHAT,
+    });
+    expect((await e.guardado(u.id))?.version).toBe(`explicito-${VERSION_PERMISO_IA_CHAT}/app`);
+    const antes = e.llamadas.length;
+    await decir(ANDROID, '¿Y con un gato?');
+    expect(e.llamadas.length).toBeGreaterThan(antes);
+  });
+
+  it('en la web del navegador, con un «no»: al proveedor va solo el mensaje de ahora; lo de su cuenta lo contesta el código', async () => {
+    const e = await escenario();
+    const u = await e.cuenta('repartidor', 'Marina Ejemplo');
+    await e.permiso(u.id, 0, `explicito-${VERSION_PERMISO_IA_CHAT}/web`);
+    await e.m.DB.prepare(
+      "INSERT INTO camila_mensajes (id, persona_id, canal, autor, texto, creado_en) VALUES ('viejo', ?, 'web', 'persona', 'ANTES-EN-LA-WEB', datetime('now', '-6 minutes'))",
+    )
+      .bind(`p-${u.id}`)
+      .run();
+    const linea = { avisoIa: `${VERSION_LINEA_IA}/web` };
+    const saldo = await e.chat(u.token, '¿Cuánto saldo tengo?', 'web', linea);
+    expect(saldo.respuesta).toMatch(/saldo para comisiones/i);
+    expect(e.llamadas).toHaveLength(0);
+    await e.chat(u.token, '我的账户余额是多少？', 'web', linea);
+    expect(e.llamadas).toHaveLength(0);
+    await e.chat(u.token, PREGUNTA, 'web', linea);
+    expect(e.llamadas).toHaveLength(1);
+    expect(e.llamadas[0]?.turnos).toHaveLength(1);
+    expect(e.llamadas[0]?.herramientas.map((h) => h.name)).toEqual(['dato_de_su_cuenta']);
+    expect(enviado(e.llamadas)).toContain(PREGUNTA);
+    expect(enviado(e.llamadas)).not.toMatch(
+      /ANTES-EN-LA-WEB|Marina|Ficha de la persona|saldo tengo/,
+    );
+    expect((await e.guardado(u.id))?.permiso).toBe(0);
   });
 
   it('el permiso dado en la app y el aviso de Driver siguen abriendo el chat de Driver', async () => {
@@ -1165,5 +1254,41 @@ describe('C-CAMILA-IA-SIN-PREGUNTAR: lo de dentro de las apps no se mezcla', () 
     expect(e.llamadas).toHaveLength(0);
     expect((await caso(false)).status).toBe(201);
     expect(e.llamadas).toHaveLength(1);
+  });
+
+  it('«no quiero que me atienda la inteligencia artificial» es pedir una persona: abre su caso y se le dice', async () => {
+    const e = await escenario();
+    const u = await e.cuenta('cliente', 'Paula Persona');
+    await e.wa('Hola, no quiero que me atienda la inteligencia artificial');
+    expect(e.llamadas).toHaveLength(0);
+    expect(e.whatsapps[0]).toMatch(/persona/);
+    const caso = await e.m.DB.prepare(
+      "SELECT motivo FROM camila_casos WHERE persona_id = ? AND estado = 'abierto'",
+    )
+      .bind(`p-${u.id}`)
+      .first<{ motivo: string }>();
+    expect(caso?.motivo).toBe('pide_persona');
+    for (const x of [
+      'No autorizo que la IA lea esto',
+      'No quiero ninguna IA',
+      'No quiero seguir hablando con la IA',
+      'No quiero que me sigan contestando con inteligencia artificial',
+      'No quiero que le manden mis mensajes a la inteligencia artificial',
+      'No quiero que mis mensajes los lea una inteligencia artificial',
+      'I do not want to be helped by AI',
+      'I don’t want artificial intelligence',
+      '我不想使用人工智能',
+    ])
+      expect(pideHumano(x), x).toBe(true);
+    for (const x of [
+      '¿Usan inteligencia artificial?',
+      'No quiero ir a la Avenida Bolívar',
+      'Me gusta la inteligencia artificial',
+      'No me aparece la foto que tomé',
+      'No quiero la foto con inteligencia artificial, quiero subir la original',
+      'No acepto el viaje que me mandó la IA',
+      'No autorizo el cobro que hizo la IA',
+    ])
+      expect(pideHumano(x), x).toBe(false);
   });
 });

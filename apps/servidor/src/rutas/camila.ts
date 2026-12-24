@@ -5,7 +5,7 @@ import { z } from 'zod';
 import type { Env } from '../env';
 import { enviarCorreo } from '../correo';
 import { nuevoId, sha256 } from '../cripto';
-import { desdeLaApp } from '../desdeLaApp';
+import { desdeLaApp, mandaElPermisoDeLaApp, paginaDentroDeLaApp } from '../desdeLaApp';
 import { limiteIntentos } from '../seguridad';
 import { type Variables, base, exigir } from '../sesion';
 import { ErrorDatos, leerCuerpo } from '../validar';
@@ -176,7 +176,7 @@ camila.get('/camila/hilo', async (c) => {
     });
   return c.json(
     await hiloPublico(base(c), p, {
-      enApp: desdeLaApp(c.req),
+      enApp: mandaElPermisoDeLaApp(c.req, p),
       version: c.req.query('version'),
     }),
   );
@@ -200,7 +200,7 @@ camila.post('/camila/permiso-ia', async (c) => {
   const p = await personaQueEscribe(c);
   const valor = d.acepto ? 1 : 0;
   // C-CAMILA-IA-SIN-PREGUNTAR: queda guardado dónde lo contestó. El «sí» de la web no vale en las apps.
-  const origen = desdeLaApp(c.req) ? 'app' : 'web';
+  const origen = desdeLaApp(c.req) || paginaDentroDeLaApp(c.req) ? 'app' : 'web';
   const suyo = origen === 'app' ? p.permiso_app : p.permiso_ia;
   if (suyo == null || Number(suyo) !== valor)
     await base(c)
@@ -270,9 +270,9 @@ camila.post('/camila/mensaje', async (c) => {
     throw new ErrorDatos('Esa captura ya no está disponible. Adjúntala otra vez.', 'adjunto', 409);
   if (!d.texto && !adjunto) throw new ErrorDatos('Escribe tu mensaje.', undefined, 400);
   // C-CAMILA-IA-SIN-PREGUNTAR: si la petición salió de una app instalada
-  // (o de una página abierta dentro de la de iPhone), el canal es la app, diga lo que
-  // diga el mensaje: dentro de las apps solo vale el permiso dado en la app o el aviso de Driver.
-  const canal = desdeLaApp(c.req) ? 'app' : d.canal;
+  // (o de una página abierta dentro de la de iPhone, o de la de Android si la persona dijo que no), el
+  // canal es la app, diga lo que diga el mensaje: ahí solo vale el permiso de las apps.
+  const canal = mandaElPermisoDeLaApp(c.req, p) ? 'app' : d.canal;
   // C-CHAT-WEB-SIN-MURO (23 nov 2026): en el chat de la web no hay muro; la línea debajo de
   // la casilla informa y su marca viaja con el mensaje. Si la persona nunca contestó (ni sí ni no), se
   // guarda UNA vez cuándo y con qué versión se le informó. Un «no» (prefiero una persona) no se toca.
@@ -431,7 +431,7 @@ camila.post('/camila/verificar/confirmar', async (c) => {
     throw new ErrorDatos('Ese código no es correcto o ya venció. Pide uno nuevo.', 'codigo', 422);
   await db.prepare('DELETE FROM camila_codigos WHERE persona_id = ?').bind(p.id).run();
   const unida = await unirConCorreo(db, p, f.correo);
-  return c.json(await hiloPublico(db, unida, { enApp: desdeLaApp(c.req) }));
+  return c.json(await hiloPublico(db, unida, { enApp: mandaElPermisoDeLaApp(c.req, unida) }));
 });
 
 /**

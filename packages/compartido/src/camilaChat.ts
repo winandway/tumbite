@@ -323,14 +323,15 @@ const PERMISO_IA_CHAT = {
   es: {
     titulo: 'Antes de escribirnos: tu permiso',
     texto:
-      'Para responderte más rápido, lo que escribas aquí y las capturas que adjuntes se procesan con un servicio de inteligencia artificial de un proveedor externo, por encargo nuestro y para atenderte. Ese proveedor puede guardarlo fuera de tu país, incluida China. Puedes decir que no.',
+      'Para responderte más rápido, lo que escribas aquí, las capturas que adjuntes y datos de tu cuenta, como tu nombre, tu ciudad, el estado de tu cuenta, tu saldo y tu equipo, se procesan con un servicio de inteligencia artificial de un proveedor externo, por encargo nuestro y para atenderte. Ese proveedor puede guardarlos fuera de tu país, incluida China. Puedes decir que no.',
     si: 'Sí, doy mi permiso',
     no: 'No, que me atienda una persona',
-    nota: 'Si eliges que no, nada de lo que escribas en este chat se envía a ese servicio: tu mensaje llega a nuestro equipo y una persona te responde aquí mismo. Puedes cambiarlo cuando quieras en Ajustes.',
+    nota: 'Si eliges que no, nada de lo que escribas en este chat se envía a ese servicio: tu mensaje llega a nuestro equipo y una persona te responde aquí mismo. Puedes cambiarlo cuando quieras al pie de este chat. Esta elección vale dentro de las apps, no para lo que nos escribas por WhatsApp, por correo o en la web desde un navegador.',
+    privacidad: 'Privacidad',
     error: 'No se pudo guardar tu respuesta. Revisa tu conexión e inténtalo otra vez.',
     ajuste: 'Ayuda con inteligencia artificial',
     ajusteAyuda:
-      'Con tu permiso, lo que escribes en el chat de ayuda y las capturas que adjuntas se procesan con un servicio de inteligencia artificial de un proveedor externo, que puede guardarlo fuera de tu país, incluida China, para responderte más rápido. Sin tu permiso, te atiende una persona de nuestro equipo.',
+      'Con tu permiso, lo que escribes en el chat de ayuda, las capturas que adjuntas y datos de tu cuenta, como tu nombre, tu ciudad, el estado de tu cuenta, tu saldo y tu equipo, se procesan con un servicio de inteligencia artificial de un proveedor externo, que puede guardarlos fuera de tu país, incluida China, para responderte más rápido. Sin tu permiso, te atiende una persona de nuestro equipo.',
     permitido: 'Permitido',
     noPermitido: 'No permitido',
     sinContestar: 'Todavía no has contestado',
@@ -340,14 +341,15 @@ const PERMISO_IA_CHAT = {
   en: {
     titulo: 'Before you write to us: your permission',
     texto:
-      'To answer you faster, what you write here and the screenshots you attach are processed with an artificial intelligence service from an outside provider, on our behalf, to help you. That provider may store it outside your country, including in China. You can say no.',
+      'To answer you faster, what you write here, the screenshots you attach, and details from your account, such as your name, your city, your account status, your balance, and your team, are processed with an artificial intelligence service from an outside provider, on our behalf, to help you. That provider may store them outside your country, including in China. You can say no.',
     si: 'Yes, I give my permission',
     no: 'No, have a person help me',
-    nota: 'If you choose no, nothing you write in this chat is sent to that service: your message goes to our team and a person replies right here. You can change this anytime in Settings.',
+    nota: 'If you choose no, nothing you write in this chat is sent to that service: your message goes to our team and a person replies right here. You can change this anytime at the bottom of this chat. This choice applies inside the apps, not to what you write to us on WhatsApp, by email, or on the website from a browser.',
+    privacidad: 'Privacy',
     error: 'Couldn’t save your answer. Check your connection and try again.',
     ajuste: 'Help with artificial intelligence',
     ajusteAyuda:
-      'With your permission, what you write in the help chat and the screenshots you attach are processed with an artificial intelligence service from an outside provider, which may store it outside your country, including in China, to answer you faster. Without your permission, a person on our team helps you.',
+      'With your permission, what you write in the help chat, the screenshots you attach, and details from your account, such as your name, your city, your account status, your balance, and your team, are processed with an artificial intelligence service from an outside provider, which may store them outside your country, including in China, to answer you faster. Without your permission, a person on our team helps you.',
     permitido: 'Allowed',
     noPermitido: 'Not allowed',
     sinContestar: 'You haven’t answered yet',
