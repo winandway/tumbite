@@ -1,5 +1,5 @@
 {
-  "actualizado": "2026-12-24T16:17:10Z",
+  "actualizado": "2026-12-24T16:45:54Z",
   "version": "3e6bf90",
   "ahora": "La versión nueva de Driver está compilada y con el visto bueno del auditor. No se ha enviado a Google: falta probar tres fotos en un teléfono Android.",
   "proximo": "Enviar Driver a Google después de la prueba en el teléfono, y abrir la carga de la caja de Valencia sin captura, solo para esa ciudad.",
@@ -644,6 +644,11 @@
     }
   ],
   "bitacora": [
+    {
+      "fecha": "2026-12-24",
+      "titulo": "Valencia: la caja de la gerencia ya tiene fondo y los retiros se pueden pagar",
+      "texto": "En Valencia los bolívares para pagar retiros los pone la gerencia de su propia cuenta, y el sistema no dejaba anotarlos sin un comprobante de Divoox. Se publicó de emergencia el cambio que permite anotar ese fondo propio, separado del dinero de Divoox. Ya en vivo, se anotaron cien mil bolívares una sola vez en la caja de la gerencia de Valencia, con su constancia interna. Se comprobó el saldo, el historial con una sola fila y que la constancia abre. Los seis retiros que esperaban ya se pueden pagar desde el panel de la gerencia."
+    },
     {
       "fecha": "2026-12-24",
       "titulo": "Driver cumple la optimización que pide Google y suma el zoom mientras espera",
