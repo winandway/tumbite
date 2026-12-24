@@ -1290,7 +1290,9 @@ export const esRutaPublica = (rutaConIdioma: string) => {
   return RUTAS_PUBLICAS.has(ruta) || /^\/(docs|country|city|food)\//.test(ruta);
 };
 // C-DOMINIO-DIVOOX: la etiqueta canónica que pone el servidor apunta a la dirección principal.
-export const urlCanonica = (ruta: string) => `https://${DOMINIO_PRINCIPAL}${ruta}`;
+// El mapa y hreflang solo terminan en barra en la raíz. Conservar la navegación y sus anclas.
+export const urlCanonica = (ruta: string) =>
+  `https://${DOMINIO_PRINCIPAL}${ruta.replace(/\/+$/, '') || '/'}`;
 
 export function conCanonica(res: Response, href: string): Response {
   if (!res.headers.get('content-type')?.includes('text/html')) return res;
