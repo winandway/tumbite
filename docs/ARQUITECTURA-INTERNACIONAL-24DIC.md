@@ -240,7 +240,12 @@ botón de emergencia con la línea local, y un viaje real pagado en efectivo.
 
 ## 9. Certificación (Fase 6)
 
-- Verificación completa de la rama en la nube: en curso al escribir esto (se anota abajo al cerrar).
+- **[REMOTO]** Verificación completa de la rama en la nube (GitHub, corrida 51685370497): en verde,
+  con las ocho tandas de pruebas, tipos, formato, compilación, secretos y módulos congelados. La
+  primera corrida marcó tres pruebas y se arreglaron: la pantalla nacional de tarifas especiales
+  daba 403 al mirar todos los estados (venía de unir la rama de tarifas por celdas), y dos pruebas
+  que había que poner al día con el perfil de Colombia y con la réplica. El último commit pequeño
+  (usos del modo destino) se subió después y su verificación corre aparte.
 - Compatibilidad con las tres apps: ningún cambio de esta rama toca el código de las apps. El único
   efecto visible sería el aviso de «intenta en un minuto» durante un corte, que llega como un error
   503 normal; falta ver en teléfono cómo lo muestra cada app.
