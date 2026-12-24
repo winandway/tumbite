@@ -1057,9 +1057,13 @@ describe('C-CAMILA-IA-SIN-PREGUNTAR: lo de dentro de las apps no se mezcla', () 
     expect(e.llamadas).toHaveLength(0);
   });
 
-  it('en el chat de la web, un fallo contado por correo sí lleva de qué trata: consta que nació en un canal permitido', async () => {
+  it.each([
+    ['con el permiso de la app, un fallo contado por correo lleva de qué trata', true],
+    ['sin el permiso de la app, ningún caso suyo viaja', false],
+  ])('en el chat de la web, %s', async (_caso, permisoApp) => {
     const e = await escenario();
     const u = await e.cuenta('cliente', 'Paula Persona');
+    if (permisoApp) await e.permiso(u.id, 1, `explicito-${VERSION_PERMISO_IA_CHAT}/app`);
     const id = await e.m.DB.prepare('SELECT id FROM camila_personas WHERE usuario_id = ?')
       .bind(u.id)
       .first<string>('id');
@@ -1075,7 +1079,8 @@ describe('C-CAMILA-IA-SIN-PREGUNTAR: lo de dentro de las apps no se mezcla', () 
       ).bind(id),
     ]);
     await e.chat(u.token, PREGUNTA, 'web', { avisoIa: `${VERSION_LINEA_IA}/web` });
-    expect(enviado(e.llamadas)).toContain('CONTADO-POR-CORREO');
+    expect(enviado(e.llamadas).includes('CONTADO-POR-CORREO')).toBe(permisoApp);
+    expect(enviado(e.llamadas).includes('Paula')).toBe(permisoApp);
   });
 
   it.each(['iPhone; CPU iPhone OS 18_0', 'iPad; CPU OS 18_0', 'Macintosh; Intel Mac OS X 10_15_7'])(
