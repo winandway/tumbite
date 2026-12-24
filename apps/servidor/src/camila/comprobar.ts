@@ -2,12 +2,18 @@ import { type Comprobado, di } from './comprobarComun';
 import { comprobarCarreras } from './comprobarCarreras';
 import { DEBE, QUIERE_RECARGAR, comprobarDinero } from './comprobarDinero';
 import {
+  algoDelPasajero,
   hablaDeCarreras,
   hablaDeSuDinero,
   hablaDeSuViaje,
   hablaDeUnViajeSuyo,
 } from './comprobarTexto';
-import { comprobarViaje, comprobarViajeDelConductor } from './comprobarViaje';
+import {
+  comprobarOlvidado,
+  comprobarViaje,
+  comprobarViajeDelConductor,
+  sinViajeAceptado,
+} from './comprobarViaje';
 import { normalizar } from './conocimiento';
 import { esCasoDeDinero } from './dinero';
 import { type Contexto, papelDe } from './herramientas';
@@ -42,12 +48,14 @@ export async function comprobarCuenta(c: Contexto): Promise<Comprobado | null> {
   if (papelDe(c) === 'conductor') {
     const carreras = hablaDeCarreras(texto);
     const suyo = hablaDeUnViajeSuyo(texto);
+    if (algoDelPasajero(texto)) return comprobarOlvidado(c);
     if (deDinero || QUIERE_RECARGAR.test(normalizar(texto))) r = await comprobarDinero(c);
     // «El cliente no llegó» es de su viaje: nunca se le contesta con los pedidos de su ciudad.
     if (!r && suyo) r = await comprobarViajeDelConductor(c);
     if (!r && carreras && !suyo) r = await comprobarCarreras(c, carreras);
     // Un conductor también pide viajes: solo si de verdad pidió uno.
     if (!r && viaje) r = await comprobarViaje(c, viaje, { soloSiHay: true });
+    if (!r && suyo) r = sinViajeAceptado(c);
   } else {
     if (viaje) r = await comprobarViaje(c, viaje);
     if (!r && (deDinero || DEBE.test(normalizar(texto)))) r = await comprobarDinero(c);

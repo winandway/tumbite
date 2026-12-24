@@ -429,7 +429,9 @@ export async function abrirCaso(
     await c.db
       .prepare(
         `UPDATE camila_casos SET
-                resumen = CASE WHEN instr(resumen, ?1) > 0 OR length(resumen) > ?4 THEN resumen ELSE resumen || ?1 END,
+                resumen = CASE WHEN instr(resumen, ?1) > 0 THEN resumen
+                               WHEN length(resumen) > ?4 THEN substr(resumen, 1, ?4 / 2) || ' …' || ?1
+                               ELSE resumen || ?1 END,
                 motivo = CASE WHEN motivo IN ('no_supo', 'sin_permiso_ia', 'ayuda') THEN ?2 ELSE motivo END
           WHERE id = ?3`,
       )
@@ -627,7 +629,7 @@ const SENAL_ESCRITA =
   /dato_de_su_cuenta|^[\s[(*"«]*cuenta:\s?(saldo|estado|equipo|caso|carreras|viaje|dinero|otro)[^\p{L}\n]*$/imu;
 export const esSenalEscrita = (texto: string) => SENAL_ESCRITA.test(texto);
 
-/** Un caso no crece sin fin: pasado este largo ya no se le suma nada (el hilo lo tiene todo). */
+/** Un caso no crece sin fin: pasado este largo queda el principio y lo último (el hilo lo tiene todo). */
 const TOPE_RESUMEN_CASO = 900;
 
 /** Las frases conocidas por un dato de su cuenta (texto ya normalizado): ni siquiera llegan al modelo. */

@@ -40,6 +40,13 @@ const DE_QUE = {
   descuento: /\b(descont\w*|descuent\w*|quit\w*|rebaj\w*|debit\w*|cobr\w*|bajo|rest\w*|charged)\b/,
 };
 
+/** De qué dinero habla: preguntar por la recarga después de un descuento no es insistir. */
+const quejaDeDinero = (t: string) =>
+  Object.entries(DE_QUE)
+    .filter(([, r]) => r.test(t))
+    .map(([cual]) => cual)
+    .join('+') || 'saldo';
+
 async function delConductor(c: Contexto): Promise<Comprobado | null> {
   const id = c.persona.usuario_id!;
   const i = c.idioma;
@@ -58,7 +65,9 @@ async function delConductor(c: Contexto): Promise<Comprobado | null> {
   const partes: Parte[] = [];
   if (QUIERE_RECARGAR.test(t) && !esCasoDeDinero(c.pregunta)) return comoRecarga(c, id, d);
   if (DE_QUE.retiro.test(t)) partes.push(await suRetiro(c, id, tz));
-  if (DE_QUE.recarga.test(t)) partes.push(await suRecarga(c, id, tz));
+  // «¿Cuándo me depositan mi retiro?» habla solo de su retiro.
+  if (DE_QUE.recarga.test(t) && (!DE_QUE.retiro.test(t) || /\brecarg/.test(t)))
+    partes.push(await suRecarga(c, id, tz));
   if (DE_QUE.regalo.test(t)) {
     const r = await suRegalo(c, id, tz);
     // Sin un regalo acreditado, manda el camino de siempre (la regla de su ciudad y la bandeja).
@@ -69,6 +78,7 @@ async function delConductor(c: Contexto): Promise<Comprobado | null> {
   const saldo = await saldoLibro(db, id, 'prepago', d.pais, d.moneda);
   return {
     tema: 'dinero',
+    queja: quejaDeDinero(t),
     respuesta: [
       ...partes.map((p) => p.texto),
       di(
@@ -136,6 +146,7 @@ async function comoRecarga(
   );
   return {
     tema: 'dinero',
+    queja: 'como_recargo',
     respuesta: lineas.join('\n\n'),
     resumen: `pregunta cómo recargar; saldo ${plata(saldo, d.moneda, 'es')}; recarga ${r.disponible ? 'disponible' : `no disponible (${r.motivo})`} en su ciudad`,
     // Sin saldo y sin a quién pagarle no puede trabajar: eso lo resuelve una persona.
@@ -233,7 +244,7 @@ async function suRetiro(c: Contexto, id: string, tz: string): Promise<Parte> {
 
 async function suRecarga(c: Contexto, id: string, tz: string): Promise<Parte> {
   const i = c.idioma;
-  const [r, carga] = await Promise.all([
+  const [r, carga, anulada] = await Promise.all([
     c.db
       .prepare(
         `SELECT monto, estado, motivo, creado_en FROM recargas_pago_movil
@@ -244,17 +255,52 @@ async function suRecarga(c: Contexto, id: string, tz: string): Promise<Parte> {
     c.db
       .prepare(
         // Del libro: ahí está todo lo que de verdad entró, por la vía que sea (código, tarjeta, agente,
-        // pago móvil o carga del equipo). Una recarga anulada resta: no cuenta como entrada.
+        // pago móvil o carga del equipo), menos la venta del agente que después se anuló.
+        `SELECT l.monto, l.moneda, l.creado_en FROM libro l
+          WHERE l.cuenta_id = ? AND l.bolsillo = 'prepago' AND l.monto > 0
+            AND (l.concepto LIKE 'recarga%' OR l.concepto = 'carga_manual')
+            AND l.creado_en >= datetime('now', '-${DIAS} days')
+            AND NOT EXISTS (SELECT 1 FROM libro x
+              WHERE x.cuenta_id = l.cuenta_id AND x.bolsillo = 'prepago'
+                AND x.referencia = replace(l.referencia, 'venta-agente:', 'venta-agente-anulada:')
+                AND x.monto < 0)
+          ORDER BY l.creado_en DESC LIMIT 1`,
+      )
+      .bind(id)
+      .first<{ monto: number; moneda: string; creado_en: string }>(),
+    c.db
+      .prepare(
         `SELECT monto, moneda, creado_en FROM libro
-          WHERE cuenta_id = ? AND bolsillo = 'prepago' AND monto > 0
-            AND (concepto LIKE 'recarga%' OR concepto = 'carga_manual')
+          WHERE cuenta_id = ? AND bolsillo = 'prepago' AND monto < 0 AND concepto LIKE 'recarga%'
             AND creado_en >= datetime('now', '-${DIAS} days')
           ORDER BY creado_en DESC LIMIT 1`,
       )
       .bind(id)
       .first<{ monto: number; moneda: string; creado_en: string }>(),
   ]);
-  if (r && (r.estado !== 'aprobada' || !carga)) {
+  // Lo más nuevo manda; una recarga en revisión, siempre primero.
+  const entro = carga?.creado_en ?? '';
+  if (
+    anulada &&
+    anulada.creado_en >= entro &&
+    r?.estado !== 'pendiente' &&
+    anulada.creado_en >= (r?.creado_en ?? '')
+  ) {
+    const m = plata(anulada.monto, anulada.moneda, i);
+    return {
+      texto: di(
+        i,
+        `Tu recarga de ${m} se anuló ${cuandoFue(anulada.creado_en, tz, i)}: ya no está en tu saldo.`,
+        `Your ${m} top-up was voided ${cuandoFue(anulada.creado_en, tz, i)}: it’s no longer in your balance.`,
+      ),
+      nota: `recarga de ${plata(anulada.monto, anulada.moneda, 'es')} anulada ${anulada.creado_en} UTC`,
+      caso: true,
+    };
+  }
+  if (
+    r &&
+    (r.estado === 'pendiente' || !carga || (r.estado !== 'aprobada' && r.creado_en >= entro))
+  ) {
     const m = plata(r.monto, 'USD', i);
     const cuando = cuandoFue(r.creado_en, tz, i);
     const nota = `recarga de ${plata(r.monto, 'USD', 'es')} enviada ${r.creado_en} UTC: ${r.estado}`;
@@ -551,8 +597,7 @@ async function delCliente(c: Contexto): Promise<Comprobado | null> {
     c.db
       .prepare(
         `SELECT COUNT(*) AS n FROM (SELECT l.cargo_estado FROM operaciones o JOIN llegadas_viaje l ON l.operacion_id = o.id
-          WHERE o.cliente_id = ? AND o.creado_en >= datetime('now', '-${DIAS} days')
-          ORDER BY o.creado_en DESC LIMIT 200) WHERE cargo_estado = 'revision'`,
+          WHERE o.cliente_id = ? ORDER BY o.creado_en DESC LIMIT 200) WHERE cargo_estado = 'revision'`,
       )
       .bind(id)
       .first<number>('n'),
@@ -641,6 +686,7 @@ async function delCliente(c: Contexto): Promise<Comprobado | null> {
     );
   return {
     tema: 'dinero',
+    queja: DEBE.test(normalizar(c.pregunta)) ? 'debe' : quejaDeDinero(normalizar(c.pregunta)),
     respuesta: lineas.join('\n\n'),
     resumen: `${revisando ? `cargos en revisión ${revisando}; ` : ''}${viaje ? `último viaje cotizado en ${plata(viaje.total, viaje.moneda, 'es')}; ` : ''}saldo ${plata(saldo, MONEDA_SALDO_DIVOOX, 'es')}; movimientos: ${movs.results.map((m) => `${m.concepto} ${m.monto / 100}`).join(', ') || 'ninguno'}; deudas pendientes ${debe}`,
     caso: null,

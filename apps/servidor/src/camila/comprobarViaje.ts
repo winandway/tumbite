@@ -600,3 +600,35 @@ export async function comprobarViajeDelConductor(c: Contexto): Promise<Comprobad
     caso: 'ayuda',
   };
 }
+
+/** El conductor habla de un viaje suyo y no hay ninguno aceptado a la vista: se le dice y se le pide el dato. */
+export function sinViajeAceptado(c: Contexto): Comprobado {
+  return {
+    tema: 'viaje',
+    queja: 'sin_asignacion',
+    respuesta: di(
+      c.idioma,
+      `Revisé tu cuenta y no veo ningún viaje aceptado por ti en los últimos ${DIAS} días.\n\n¿Qué día fue y a qué hora?`,
+      `I checked your account and I don’t see any trip you accepted in the last ${DIAS} days.\n\nWhat day and time was it?`,
+    ),
+    resumen: `sin viajes aceptados en ${DIAS} días`,
+    caso: null,
+    nada: true,
+  };
+}
+
+/** Algo del pasajero quedó en su vehículo: el equipo ubica a la persona; aquí no sale ningún dato de ella. */
+export async function comprobarOlvidado(c: Contexto): Promise<Comprobado> {
+  const r = await comprobarViajeDelConductor(c);
+  return {
+    tema: 'viaje',
+    queja: 'olvidado',
+    respuesta: di(
+      c.idioma,
+      'Gracias por avisar. Guárdalo contigo mientras ubicamos al pasajero.',
+      'Thanks for letting us know. Keep it with you while we reach the rider.',
+    ),
+    resumen: `algo del pasajero quedó en su vehículo; ${r?.resumen ?? `sin viajes aceptados en ${DIAS} días`}`,
+    caso: 'ayuda',
+  };
+}

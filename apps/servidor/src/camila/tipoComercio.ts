@@ -32,11 +32,16 @@ const tiposNombrados = (texto: string): TipoComercio[] => {
   return TIPOS.filter(([, r]) => r.test(t)).map(([tipo]) => tipo);
 };
 
+/** «No es un restaurante» no es nombrar uno. */
+const NO_ES_RESTAURANTE =
+  /\b(no (es|soy|somos|tengo|vendo)( un| una| de)?|not a|isn t a) (restauran\w*|comida\w*)/g;
+
 /** ¿Habla de qué tipo de negocio puede registrar? */
 export function preguntaPorSuTipo(texto: string, anterior: string | null): boolean {
   const t = normalizar(texto);
   if (SOLO_SALE.test(t)) return true;
-  if (RESTAURANTE.test(t) || !tiposNombrados(texto).length) return false;
+  if (RESTAURANTE.test(t.replace(NO_ES_RESTAURANTE, ' ')) || !tiposNombrados(texto).length)
+    return false;
   if (temaFrecuente(texto) === 'comercio') return true;
   const previo = normalizar(anterior ?? '');
   return (

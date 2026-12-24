@@ -38,9 +38,9 @@ const NO_CONECTA: readonly RegExp[] = [
   /\bno (se |me )conecta\b/,
   /\b(can t|cannot|won t|unable to)\b.{0,20}\b(go online|connect)\b/,
 ];
-/** No se conecta porque anda en otra cosa: no es un problema que revisar. */
 /** Pide que NO le lleguen avisos. */
 const NO_QUIERE_AVISOS = /\bno (me )?lleguen\b.{0,20}\bnotificacion(es)?\b/;
+/** No se conecta porque anda en otra cosa: no es un problema que revisar. */
 const ANDA_EN_OTRA =
   /\b(de viaje|otro trabajo|familiar(es)?|enferm\w*|taller|manana (me |si |activo)|mas tarde|cuando (llegue|este en)|se me (dano|echo a perder))\b/;
 const UBICACION: readonly RegExp[] = [
@@ -79,8 +79,10 @@ const VIAJE: readonly (readonly [PideViaje, readonly RegExp[]])[] = [
   [
     'vuelto',
     [
-      /\b(no|sin)\b.{0,18}\b(dio|dieron|devolvio|entrego|dar|darme|tenia|quiso)\b.{0,18}\b(vuelto|cambio|sencillo)\b/,
-      /\bse (fue|quedo|llevo)\b.{0,12}\b(mi|el|con el|con mi) (vuelto|cambio|dinero|plata)\b/,
+      /\b(no|sin)\b.{0,18}\b(dio|dieron|devolvio|entrego|dar|darme|tenia|quiso)\b.{0,18}\b(vuelto|sencillo)\b/,
+      // «Cambio» a secas también es otra cosa («opción de cambio de dirección»): tiene que ser lo que no le dieron.
+      /\bno\b.{0,18}\b(dio|dieron|devolvio|entrego|dar|darme|tenia)\b (el |mi |su )?cambio\b(?! de)/,
+      /\bse (fue|quedo|llevo|va|queda|lleva)\b.{0,12}\b(mi|el|con el|con mi) (vuelto|cambio|dinero|plata)\b/,
       /\b(did not|didn t|never)\b.{0,8}\b(give|gave|get|got|return)\b.{0,14}\bchange\b/,
     ],
   ],
@@ -88,10 +90,10 @@ const VIAJE: readonly (readonly [PideViaje, readonly RegExp[]])[] = [
     'perdido',
     [
       new RegExp(
-        `\\bse (?:(?:fue|quedo) con|llevo|robo)\\b.{0,12}\\b(?:mi|mis|el|la|los|las|un|una) ${SUYO}\\b`,
+        `\\bse (?:(?:fue|quedo|va|queda) con|llevo|lleva|robo)\\b.{0,12}\\b(?:mi|mis|el|la|los|las|un|una) ${SUYO}\\b`,
       ),
       new RegExp(
-        `\\b(?:deje|olvide|perdi|se me (?:quedo|quedaron|olvido))\\b.{0,25}\\b${SUYO}\\b.{0,30}\\b(?:carro|moto|taxi|viaje|carrera|vehiculo|conductor|chofer|asiento)\\b`,
+        `\\b(?:deje|olvide|perdi|se me (?:quedo|quedaron|olvido))\\b.{0,25}\\b${SUYO}\\b.{0,20}\\b(?:en|dentro|durante|con)\\b.{0,12}\\b(?:carro|moto|taxi|viaje|carrera|vehiculo|conductor|chofer|asiento)\\b`,
       ),
       /\b(left|lost|forgot) my\b.{0,40}\b(car|ride|taxi|driver|moto)\b|\b(took|left with|stole) my (phone|bag|wallet|package|things|stuff|keys)\b/,
     ],
@@ -174,16 +176,26 @@ const DE_SU_REGISTRO =
 
 /** Pregunta qué pasaría, no cuenta algo que pasó: la contesta su guía. */
 const QUE_PASARIA =
-  /\bque (pasa|pasaria|sucede|hago) (si|cuando)\b|\bsi (yo )?(lo |la )?cancelo\b|\bpor cancelar\b|\bwhat (happens|if)\b|\bif (i|the driver|my driver) cancel/;
+  /\bque (pasa|pasaria|sucede) (si|cuando)\b|\bsi (yo )?(lo |la )?cancelo\b|\bpor cancelar\b|\bwhat (happens|if)\b|\bif (i|the driver|my driver) cancel/;
+/** Aunque lo pregunte, cuenta algo que le pasa a él. */
+const LE_PASA = /\b(a cada rato|todo el tiempo|siempre|otra vez|every time|always)\b/;
 /** Cuenta que todo salió bien. */
 const CONFORME =
   /\b(todo (muy )?(bien|excelente|perfecto|chevere)|(excelente|muy buen|buen) (servicio|viaje|conductor)|great (ride|service)|all good)\b/;
-const PERO = /\b(pero|no|nunca|but|not|never)\b/;
+const PERO =
+  /\b(pero|no|nunca|solo que|aunque|excepto|menos|sin embargo|lo malo|falto|but|not|never|except)\b/;
+
+const preguntaQuePasaria = (t: string) => QUE_PASARIA.test(t) && !LE_PASA.test(t);
 
 /** Lo que el pasajero o el cliente cuenta de su último viaje o pedido. */
 export function hablaDeSuViaje(texto: string): PideViaje | null {
   const t = normalizar(texto);
-  if (t.length > 400 || QUE_PASARIA.test(t) || (CONFORME.test(t) && !PERO.test(t))) return null;
+  if (t.length > 400) return null;
+  // El vuelto y lo que se quedó con el conductor van primero: ni un «excelente servicio» ni un «¿qué hago
+  // cuando…?» los tapan.
+  for (const [cual, reglas] of VIAJE)
+    if ((cual === 'vuelto' || cual === 'perdido') && reglas.some((r) => r.test(t))) return cual;
+  if (preguntaQuePasaria(t) || (CONFORME.test(t) && !PERO.test(t))) return null;
   // El código para entrar o confirmar el celular no es el del viaje (C-CODIGO-LLEGA).
   if (DE_SU_REGISTRO.test(t)) return null;
   for (const [cual, reglas] of VIAJE) if (reglas.some((r) => r.test(t))) return cual;
@@ -197,7 +209,7 @@ const NO_ES_UN_VIAJE =
 /** El conductor cuenta que perdió, soltó o no pudo cerrar un viaje suyo. */
 export function hablaDeUnViajeSuyo(texto: string): boolean {
   const t = normalizar(texto);
-  if (QUE_PASARIA.test(t)) return false;
+  if (preguntaQuePasaria(t)) return false;
   return (
     /\b(quitaron|cancelaron|cancelo)\b.{0,33}\b(carrera|viaje|servicio|cliente|pasajer[oa])\b/.test(
       t,
@@ -236,4 +248,17 @@ const DINERO: readonly RegExp[] = [
 export function hablaDeSuDinero(texto: string): boolean {
   const t = normalizar(texto);
   return t.length <= 600 && (esCasoDeDinero(texto) || DINERO.some((r) => r.test(t)));
+}
+
+/** El conductor avisa que algo del pasajero quedó en su vehículo. */
+export function algoDelPasajero(texto: string): boolean {
+  const t = normalizar(texto);
+  return (
+    (/\b(olvido|olvidaron|forgot)\b/.test(t) ||
+      /\b(dejo|dejaron|quedo|quedaron|left)\b.{0,60}\b(en|dentro|in|on)\b.{0,12}\b(moto|carro|taxi|vehiculo|asiento|car|seat)\b/.test(
+        t,
+      )) &&
+    /\b(cliente|pasajer[oa]|rider|passenger|customer)\b/.test(t) &&
+    new RegExp(`\\b(?:${SUYO}|phone|bag|wallet|keys)\\b`).test(t)
+  );
 }

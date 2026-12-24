@@ -8,6 +8,7 @@ import { olvidarCacheTarifas } from '../rutas/tarifasWeb';
 import {
   hablaDeCarreras,
   hablaDeSuDinero,
+  algoDelPasajero,
   hablaDeSuViaje,
   hablaDeUnViajeSuyo,
 } from './comprobarTexto';
@@ -812,7 +813,6 @@ describe('C-CAMILA-COMPRUEBA: los trece fallos de la revisión del dueño', () =
       'perdí mi teléfono y no puedo entrar a mi cuenta',
       'se quedó el teléfono pegado',
       'I did not change my password',
-      '¿Qué hago si no llega el conductor?',
     ])
       expect([frase, hablaDeSuViaje(frase)]).toEqual([frase, null]);
     for (const frase of [
@@ -947,5 +947,116 @@ describe('C-CAMILA-COMPRUEBA: los trece fallos de la revisión del dueño', () =
     const otra = await e.dice('Llevo 40 minutos esperando');
     expect(otra).not.toContain('Ya lo había revisado');
     expect(await e.dice('Llevo 45 minutos esperando')).toContain('Ya lo había revisado');
+  });
+});
+
+describe('C-CAMILA-COMPRUEBA: la segunda vuelta del dueño', () => {
+  it.each([
+    'excelente servicio, se quedó con mi vuelto',
+    'todo bien el viaje, solo que olvidé mi bolso en el carro',
+    'qué hago cuando el chofer se queda con mi teléfono',
+  ])('«%s»: abre su caso', async (frase) => {
+    const e = await escenario('pasajero');
+    await e.viaje({ cliente: e.yo.id, estado: 'terminado', hace: 40 });
+    const r = await e.dice(frase);
+    expect(r).not.toContain('Divoox es una app');
+    expect(await e.casos()).toHaveLength(1);
+  });
+
+  it.each([
+    'qué hago si el conductor no llega',
+    'que pasa cuando el conductor me cancela a cada rato',
+  ])('«%s»: es de su viaje', (frase) => {
+    expect(hablaDeSuViaje(frase)).not.toBeNull();
+  });
+
+  it.each([
+    'no me dieron opción de cambio de dirección',
+    '¿Qué pasa si cancelo un viaje?',
+    'excelente servicio, todo bien',
+    '¿Qué pasa si me cancelan el viaje?',
+    'perdí los documentos del carro',
+  ])('«%s»: no es una queja de su viaje', (frase) => {
+    expect(hablaDeSuViaje(frase)).toBeNull();
+  });
+
+  it('una recarga anulada no se cuenta como acreditada', async () => {
+    const e = await escenario('conductor');
+    await e.libro(500, 'recarga_agente', 'venta-agente:7', 60);
+    await e.libro(-500, 'recarga_agente_anulada', 'venta-agente-anulada:7', 30);
+    const r = await e.dice('no me aparece la recarga');
+    expect(r).toMatch(/recarga de \$5\.00.* se anuló/);
+    expect(r).not.toContain('ya está en tu saldo');
+    expect((await e.casos())[0]?.resumen).toMatch(/anulada/);
+  });
+
+  it('con una anulada vieja, la buena de después es la que cuenta', async () => {
+    const e = await escenario('conductor');
+    await e.libro(500, 'recarga_agente', 'venta-agente:7', 90);
+    await e.libro(-500, 'recarga_agente_anulada', 'venta-agente-anulada:7', 60);
+    await e.libro(800, 'recarga_codigo', 'canje:1', 10);
+    const r = await e.dice('no me aparece la recarga');
+    expect(r).toContain('$8.00');
+    expect(r).not.toContain('se anuló');
+  });
+
+  it('13 en dinero: la recarga después de un descuento no es insistir; repetir la misma, sí', async () => {
+    const e = await escenario('conductor');
+    await e.dice('me descontaron del saldo y no hice nada');
+    const r = await e.dice('recargué 20 dólares y no me aparece el saldo');
+    expect(r).not.toContain('Ya lo había revisado');
+    expect(await e.dice('recargué 20 dólares y no me aparece')).toContain('Ya lo había revisado');
+  });
+
+  it('una licorería que dice «no es un restaurante» sabe que todavía no está abierta', async () => {
+    const e = await escenario('pasajero');
+    const con = await e.dice('tengo una licorería, no es un restaurante, ¿me puedo registrar?');
+    const e2 = await escenario('pasajero');
+    expect(con).toBe(await e2.dice('tengo una licorería, ¿me puedo registrar?'));
+    expect(con).toMatch(/licorer/i);
+  });
+
+  it('«¿cuándo me depositan mi retiro?» no habla de recargas', async () => {
+    const e = await escenario('conductor');
+    expect(await e.dice('¿Cuándo me depositan mi retiro?')).not.toMatch(/recarga/i);
+  });
+
+  it('algo del pasajero en su vehículo: se guarda, y el caso lo dice al derecho', async () => {
+    const e = await escenario('conductor');
+    const r = await e.dice('se me quedó el teléfono del cliente en la moto');
+    expect(r).toContain('Guárdalo contigo');
+    expect((await e.casos())[0]?.resumen).toContain('algo del pasajero quedó en su vehículo');
+    expect(algoDelPasajero('el cliente dejó el teléfono apagado')).toBe(false);
+    expect(algoDelPasajero('un pasajero olvidó su bolso')).toBe(true);
+  });
+
+  it('«el cliente no llegó», sin viajes: se le dice y se le pide el día', async () => {
+    const e = await escenario('conductor');
+    const r = await e.dice('El cliente no llegó');
+    expect(r).toContain('no veo ningún viaje aceptado');
+    expect(r).not.toMatch(/bono|meta/i);
+  });
+
+  it('un cargo en revisión de hace más de un mes también cuenta', async () => {
+    const e = await escenario('pasajero');
+    const op = await e.viaje({ cliente: e.yo.id, estado: 'cancelado', hace: 60 * 24 * 45 });
+    await e.q(
+      "INSERT INTO llegadas_viaje (operacion_id, cargo_motivo, cargo_monto, cargo_moneda, cargo_estado) VALUES (?, 'cancelacion', 100, 'USD', 'revision')",
+      op,
+    );
+    const r = await e.dice('¿Debo algo?');
+    expect(r).toContain('en revisión');
+    expect(r).not.toMatch(/no debes nada/i);
+  });
+
+  it('un caso muy largo conserva el principio y suma lo nuevo', async () => {
+    const e = await escenario('conductor');
+    await e.dice('me descontaron del saldo y no hice nada');
+    await e.q("UPDATE camila_casos SET resumen = 'PRINCIPIO ' || printf('%.950c', 'x')");
+    await e.dice('recargué 20 dólares y no me aparece el saldo');
+    const [caso] = await e.casos();
+    expect(caso?.resumen).toMatch(/^PRINCIPIO/);
+    expect(caso?.resumen).toContain('También: ');
+    expect(caso?.resumen.length).toBeLessThan(1400);
   });
 });
