@@ -8,7 +8,11 @@ import { olvidarCacheTarifas } from '../rutas/tarifasWeb';
 import {
   hablaDeCarreras,
   hablaDeSuDinero,
+  PIDE_EL_DIA,
+  PIDE_LA_CUENTA,
   algoDelPasajero,
+  contestaElDato,
+  noLePagaron,
   hablaDeSuViaje,
   hablaDeUnViajeSuyo,
 } from './comprobarTexto';
@@ -1066,6 +1070,7 @@ describe('C-CAMILA-COMPRUEBA: la segunda vuelta del dueño', () => {
     '¿se lleva las cosas del mercado?',
     'si mando por moto, ¿se lleva el paquete hasta la puerta?',
     '¿qué pasa si el conductor no quiso dar vuelto?',
+    '¿se va con mi paquete a otra ciudad?',
   ])('tercera vuelta: «%s» es una pregunta, no una queja', async (frase) => {
     expect(hablaDeSuViaje(frase)).toBeNull();
     const e = await escenario('pasajero');
@@ -1089,6 +1094,48 @@ describe('C-CAMILA-COMPRUEBA: la segunda vuelta del dueño', () => {
     expect(r).toContain('Gracias por el dato');
     const [caso] = await e.casos();
     expect(caso?.resumen).toContain('fue ayer a las 3 de la tarde');
+  });
+
+  it.each([
+    'como borro mi cuenta',
+    'quiero recargar mi cuenta con 10 dolares',
+    'quiero ser conductor, ya tengo cuenta',
+    'ok gracias, hasta mañana',
+    'necesito una moto, el numero de mi casa es 12',
+  ])('cuarta vuelta, pasajero: «%s» no es el dato que se pidió', async (frase) => {
+    const e = await escenario('pasajero');
+    expect(await e.dice('el conductor no llega')).toContain('otra cuenta');
+    expect(await e.dice(frase)).not.toContain('Gracias por el dato');
+  });
+
+  it.each(['como retiro hoy mi dinero', 'gracias, hasta mañana', 'ok', 'hoy no trabajo'])(
+    'cuarta vuelta, conductor: «%s» no es el dato que se pidió',
+    async (frase) => {
+      const e = await escenario('conductor');
+      expect(await e.dice('El cliente no llegó')).toContain('¿Qué día fue');
+      expect(await e.dice(frase)).not.toContain('Gracias por el dato');
+    },
+  );
+
+  it.each([
+    [PIDE_EL_DIA[0], 'ayer'],
+    [PIDE_EL_DIA[0], 'El lunes pasado, como a las 3:30 p.m.'],
+    [PIDE_EL_DIA[0], 'hace dos días en la mañana'],
+    [PIDE_EL_DIA[0], 'fue el 21 de diciembre a las 8 de la noche'],
+    [PIDE_EL_DIA[1], 'It was yesterday around 3 pm'],
+    [PIDE_LA_CUENTA[0], 'no, de esta misma cuenta'],
+    [PIDE_LA_CUENTA[0], 'Sí, con otro número: 0414-0000000'],
+    [PIDE_LA_CUENTA[1], 'Yes, from another account'],
+  ])('«%s» → «%s»: ese sí es el dato', (pregunta, frase) => {
+    expect(contestaElDato(pregunta, frase)).toBe(true);
+  });
+
+  it.each([
+    'el cliente quiere pagar en efectivo porque está sin pago movil',
+    'no me pagaron el bono por invitar un pasajero',
+    '¿puedo cancelar si el pasajero no quiere pagar en bolivares?',
+  ])('«%s»: no es un viaje sin pagar', (frase) => {
+    expect(noLePagaron(frase)).toBe(false);
   });
 
   it('el pasajero dice que lo pidió con otro número: también llega al equipo', async () => {

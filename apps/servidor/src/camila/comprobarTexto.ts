@@ -93,7 +93,7 @@ const VIAJE: readonly (readonly [PideViaje, readonly RegExp[]])[] = [
         `\\bse (?:(?:fue|quedo) con|llevo|robo)\\b.{0,12}\\b(?:mi|mis|el|la|los|las|un|una) ${SUYO}\\b`,
       ),
       // En presente solo si es suyo y se queda con él: «¿la moto se lleva un paquete?» pregunta por los envíos.
-      new RegExp(`\\bse (?:queda|va) con (?:mi|mis) ${SUYO}\\b`),
+      new RegExp(`\\bse queda con (?:mi|mis) ${SUYO}\\b`),
       new RegExp(
         `\\b(?:deje|olvide|perdi|se me (?:quedo|quedaron|olvido))\\b.{0,25}\\b${SUYO}\\b.{0,20}\\b(?:en|dentro|durante|con)\\b.{0,12}\\b(?:carro|moto|taxi|viaje|carrera|vehiculo|conductor|chofer|asiento)\\b`,
       ),
@@ -279,30 +279,50 @@ export function algoDelPasajero(texto: string): boolean {
   );
 }
 
+const PREGUNTA_COMO = /\b(que (hago|hacer) si|puedo|se puede|what (do|should) i do if|can i)\b/;
+const OTRO_PAGO = /\b(bono|regalo|premio|invitar|referid\w+|recarga|retiro|bonus|gift)\b/;
 /** El conductor cuenta que el pasajero no le pagó. */
 export function noLePagaron(texto: string): boolean {
   const t = normalizar(texto);
   return (
     !SI_PASARA.test(t) &&
-    !QUE_HAGO_SI.test(t) &&
+    !PREGUNTA_COMO.test(t) &&
+    !OTRO_PAGO.test(t) &&
     /\b(cliente|pasajer[oa]|rider|passenger|customer)\b/.test(t) &&
-    /\b(no|sin) (me )?(quiso |quiere |ha )?(pago|pagar|pagarme|pagado|pagaron|transfirio|transferido)\b|\b(didn t|did not|refused to|never) (pay|paid)\b/.test(
+    /\bno me (ha )?(pago|pagado|pagaron|transfirio|transferido)\b|\bno (me )?(quiso|quiere) (pagar|pagarme|transferir\w*)\b|\bsin (pagar|pagarme)\b|\b(didn t|did not|refused to|never) (pay|paid)\b/.test(
       t,
     )
   );
 }
-const QUE_HAGO_SI = /\bque (hago|hacer) si\b|\bwhat (do|should) i do if\b/;
 
-const DICE_CUANDO =
-  /\b(ayer|anoche|antier|anteayer|hoy|lunes|martes|miercoles|jueves|viernes|sabado|domingo|semana|manana|tarde|noche|mediodia|\d{1,2}|yesterday|today|tonight|\w+day|last|morning|afternoon|evening)\b/;
-const DICE_CON_CUAL = /\b(si|otr[oa]|cuenta|numero|correo|yes|another|other|account|number)\b/;
+/**
+ * Una respuesta al dato es SOLO el dato. Se mira palabra por palabra: con una sola que no sea de fecha,
+ * hora o cuenta («borrar», «recargar», «gracias», «quiero») ya es otra cosa y se contesta como siempre.
+ */
+const DE_RELLENO =
+  'a|al|e|de|del|el|la|las|lo|los|en|y|o|fue|era|eran|es|eso|como|creo|que|mas|menos|tipo|por|un|m|am|pm|p|it|was|on|at|the|in|around|about|i|think';
+const DE_FECHA =
+  'ayer|anoche|antier|anteayer|hoy|lunes|martes|miercoles|jueves|viernes|sabado|domingo|enero|febrero|marzo|abril|mayo|junio|julio|agosto|septiembre|octubre|noviembre|diciembre|tarde|noche|madrugada|mediodia|medianoche|semana|dias?|horas?|\\d{1,4}|una|dos|tres|cuatro|cinco|seis|siete|ocho|nueve|diez|once|doce|yesterday|today|tonight|monday|tuesday|wednesday|thursday|friday|saturday|sunday|morning|afternoon|evening|night|noon|days?|hours?';
+const CON_LA_FECHA = 'pasad[oa]|media|cuarto|hace|manana|minutos|last|ago';
+const DE_CUENTA =
+  'otr[oa]s?|mism[oa]|est[ea]|cuentas?|numeros?|telefono|celular|correo|another|other|same|this|account|number|phone|email';
+const CON_LA_CUENTA = 'si|no|con|desde|mi|yes|yeah|no|from|with|my|\\d{5,15}';
+const FECHA_SOLA = new RegExp(`^(?:(?:${DE_RELLENO}|${DE_FECHA}|${CON_LA_FECHA})(?:\\s+|$))+$`);
+const CUENTA_SOLA = new RegExp(
+  `^(?:(?:${DE_RELLENO}|${DE_CUENTA}|${CON_LA_CUENTA}|${DE_FECHA}|${CON_LA_FECHA})(?:\\s+|$))+$`,
+);
+const NOMBRA_FECHA = new RegExp(`\\b(?:${DE_FECHA})\\b`);
+const NOMBRA_CUENTA = new RegExp(`\\b(?:${DE_CUENTA})\\b`);
 
 /** Lo que contesta a «¿qué día fue?» o «¿desde otra cuenta?», cuando no se vio nada en la suya. */
 export function contestaElDato(pregunta: string, texto: string): boolean {
-  const t = normalizar(texto);
-  if (t.length > 300 || texto.includes('?')) return false;
-  if (PIDE_EL_DIA.some((p) => pregunta.includes(p))) return DICE_CUANDO.test(t);
+  const t = normalizar(texto)
+    .replace(/[^a-z0-9 ]+/g, ' ')
+    .trim();
+  if (!t || t.length > 90 || texto.includes('?')) return false;
+  if (PIDE_EL_DIA.some((p) => pregunta.includes(p)))
+    return FECHA_SOLA.test(t) && NOMBRA_FECHA.test(t);
   if (PIDE_LA_CUENTA.some((p) => pregunta.includes(p)))
-    return DICE_CON_CUAL.test(t) || DICE_CUANDO.test(t);
+    return CUENTA_SOLA.test(t) && (NOMBRA_CUENTA.test(t) || NOMBRA_FECHA.test(t));
   return false;
 }
