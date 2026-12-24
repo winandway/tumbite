@@ -32,7 +32,7 @@
     "retirosPagoMovil": "ok",
     "connect": "ok",
     "servicios": "ok",
-    "aprobadosNoElegibles": "ok",
+    "aprobadosNoElegibles": "error",
     "tarifas": "ok",
     "viajes": "ok",
     "reservasColgadas": "ok",
@@ -67,5 +67,5 @@
     "capacidad": "ok",
     "respaldo": "ok"
   },
-  "medido": "2026-12-23T22:04:07.784097+00:00"
+  "medido": "2026-12-24T02:48:53.872440+00:00"
 }
