@@ -179,3 +179,23 @@ describe('C-RECHAZO-NO-SE-PIERDE', () => {
     expect(pedir).not.toHaveBeenCalled();
   });
 });
+
+describe('C-DRIVER-REINICIO · viaje guardado al volver a abrir', () => {
+  it.each([0, 408, 429, 500, 503])('el fallo %i no borra el viaje al reabrir', async (estado) => {
+    const viaje = { id: 'op-1', estado: 'en_curso' };
+    await m.guardarViajeLocal(viaje);
+    await abrirApp();
+    const error = Object.assign(new Error('temporal'), { estado });
+    const cargar = async () => {
+      const r = await Promise.reject(error).catch(m.falloConsultaViaje);
+      await m.guardarViajeLocal(r.operacion);
+    };
+    expect(m.falloConsultaViaje).toBeTypeOf('function');
+    await expect(cargar()).rejects.toBe(error);
+    await abrirApp();
+    expect(await m.leerViajeLocal()).toEqual(viaje);
+    await m.guardarViajeLocal(null);
+    await abrirApp();
+    expect(await m.leerViajeLocal()).toBeNull();
+  });
+});

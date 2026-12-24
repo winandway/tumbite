@@ -50,6 +50,7 @@ describe('C-VIAJE-SIN-SENAL en Driver', () => {
   it('el inicio no borra el viaje por un corte de señal y lo pinta con los pasos guardados', () => {
     expect(inicio).toContain('if (x instanceof ErrorApi && x.sinConexion) throw x;');
     expect(inicio).toContain('viajeConPasosGuardados(viajeActivo, sinSenal.fila)');
+    expect(inicio).toContain('return falloConsultaViaje(x);');
     expect(inicio).toContain('void guardarViajeLocal(v.operacion);');
     expect(inicio).toContain("ruta.endsWith('/no-se-presento')");
     expect(inicio).toContain('lecturaDelPaso.current = p ? lecturaDe(p) : null;');

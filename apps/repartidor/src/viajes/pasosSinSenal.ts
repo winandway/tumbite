@@ -417,6 +417,21 @@ export async function vaciarFilaDesdeFondo(
   return r?.enviados ?? 0;
 }
 
+// Un fallo temporal al reabrir no confirma que el viaje terminó. Propagarlo evita
+// que alViaje borre la copia del teléfono. Conservamos el manejo de denegaciones.
+export function falloConsultaViaje(x: unknown) {
+  const estado = (x as { estado?: unknown } | null)?.estado;
+  if (
+    typeof estado !== 'number' ||
+    estado < 400 ||
+    estado >= 500 ||
+    estado === 408 ||
+    estado === 429
+  )
+    throw x;
+  return { operacion: null, perdido: null };
+}
+
 /** El último viaje que dio el servidor (null lo borra). */
 export async function guardarViajeLocal(viaje: { id: string } | null) {
   try {

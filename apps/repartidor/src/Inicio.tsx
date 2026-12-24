@@ -270,6 +270,7 @@ import {
   viajeEnMapa,
 } from './viajes/ViajeActivo';
 import {
+  falloConsultaViaje,
   guardarViajeLocal,
   lecturaDe,
   leerViajeLocal,
@@ -1428,7 +1429,7 @@ export function Inicio() {
                 // C-VIAJE-SIN-SENAL: sin conexión el viaje NO desaparece de la pantalla (antes un corte
                 // de señal justo aquí lo borraba); se queda lo último que dijo el servidor.
                 if (x instanceof ErrorApi && x.sinConexion) throw x;
-                return { operacion: null, perdido: null };
+                return falloConsultaViaje(x);
               }),
           ofertasViaje: async () =>
             (
