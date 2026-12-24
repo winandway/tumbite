@@ -29,6 +29,23 @@ export type RequisitoServicio = {
   vehiculo_tipo: string | null;
 };
 
+/**
+ * La carrocería que pide cada servicio, en una sola pieza (la usan `estadoDelConductor`, el vehículo que
+ * se le sugiere y la habilitación sola): C-CAMIONETA, un carro de carga no lleva pasajeros en Carro;
+ * C-CARGA, Carga solo con pick-up, van o camión; C-MOTOCARGA y C-MOTOCARRO, cada una con la suya y
+ * ninguna de tres ruedas lleva pasajeros de Moto.
+ */
+export function carroceriaSirve(
+  servicioId: string,
+  v: { tipo: string; carroceria?: string | null },
+): boolean {
+  if (servicioId === 'carro' && v.tipo === 'carro' && !carroceriaRecibePasajeros(v.carroceria))
+    return false;
+  if (servicioId === 'carga' && v.tipo === 'carro' && !carroceriaHaceCarga(v.carroceria))
+    return false;
+  return motocargaPermite(servicioId, v);
+}
+
 export function vehiculoQueSirve(e: {
   servicioId: string;
   activoId: string | null;
@@ -41,11 +58,7 @@ export function vehiculoQueSirve(e: {
 }): VehiculoConductor | null {
   for (const v of e.vehiculos) {
     if (v.id === e.activoId || !e.tiposCompatibles.includes(v.tipo)) continue;
-    if (e.servicioId === 'carro' && !carroceriaRecibePasajeros(v.carroceria)) continue;
-    // C-CARGA: Carga solo con pick-up, van o camión.
-    if (e.servicioId === 'carga' && !carroceriaHaceCarga(v.carroceria)) continue;
-    // C-MOTOCARGA: Motocarga solo con una motocarga; una motocarga no lleva pasajeros de Moto.
-    if (!motocargaPermite(e.servicioId, v)) continue;
+    if (!carroceriaSirve(e.servicioId, v)) continue;
     const minimo = e.anioMinimo?.get(v.tipo);
     if (minimo && (v.anio ?? 0) < minimo) continue;
     const pide = e.requisitos.filter(

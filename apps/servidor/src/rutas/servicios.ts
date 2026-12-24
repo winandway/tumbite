@@ -16,6 +16,7 @@ import { ALTA_REPARTIDOR } from '../zonaConductor';
 import {
   type RequisitoServicio,
   type VehiculoConductor,
+  carroceriaSirve,
   nombreVehiculo,
   vehiculoQueSirve,
 } from '../vehiculoQueSirve';
@@ -70,13 +71,10 @@ import { cumpleSeguro } from '../seguroUnico';
 import {
   CARROCERIAS,
   type Carroceria,
-  carroceriaRecibePasajeros,
-  carroceriaHaceCarga,
   MOTORRATON_RETIRADO,
   MOTOCARRO,
   plazasMotocarro,
   MOTOCARGA,
-  motocargaPermite,
   plazasMinimasPasajeros,
   plazasPorDefecto,
   CATEGORIAS_CARRO,
@@ -119,6 +117,7 @@ import {
   requisitosConGracia,
   seguroEnPlazo,
 } from '../plazoPapeles';
+import { aprobarHabilitacionesSolas, habilitarConPapelesCompletos } from '../plazoPapelesHabilita';
 import { anotarDecisionHumana } from './verificacionConductor';
 import { CLAVE_REPARTO_TURNOS, modoDeReparto } from '../turnoReparto';
 import { textoParaLike } from '../limitesD1';
@@ -772,20 +771,8 @@ export async function estadoDelConductor(
       tiposCompatibles: compat.results
         .filter((x) => x.servicio_id === s.id)
         .map((x) => x.vehiculo_tipo)
-        // C-CAMIONETA: un carro de carga (pick-up o camión) no lleva pasajeros en Carro.
-        .filter(
-          (t) =>
-            !(
-              s.id === 'carro' &&
-              t === 'carro' &&
-              !carroceriaRecibePasajeros(vehiculo?.carroceria)
-            ) &&
-            // C-CARGA: Carga solo con pick-up, van o camión (un auto no hace fletes).
-            !(s.id === 'carga' && t === 'carro' && !carroceriaHaceCarga(vehiculo?.carroceria)) &&
-            // C-MOTOCARGA y C-MOTOCARRO: Motocarga con motocarga o motocarro, Motocarro solo con un
-            // motocarro, y ninguna de las dos de tres ruedas lleva pasajeros de Moto.
-            !(t === 'moto' && !motocargaPermite(s.id, vehiculo)),
-        ),
+        // La carrocería que pide cada servicio (C-CAMIONETA, C-CARGA, C-MOTOCARGA, C-MOTOCARRO).
+        .filter((t) => t !== vehiculo?.tipo || carroceriaSirve(s.id, vehiculo)),
       requisitosFaltantes: faltanConEdad
         .filter((f) => f.servicio_id === s.id)
         .map((f) => f.requisito),
@@ -3165,6 +3152,8 @@ servicios.put('/admin/cumplimientos/:conductor/:requisito', async (c) => {
     antes,
     d,
   );
+  // C-PLAZO-HABILITA-SOLO: si era lo último que le faltaba, queda habilitado (como con sus papeles).
+  if (d.estado === 'aprobado') await habilitarConPapelesCompletos(db, conductor);
   return c.json({ requisito, estado: d.estado });
 });
 
@@ -3398,6 +3387,7 @@ export const SERVICIOS_AL_MOMENTO = [
   'motocarro',
 ] as const;
 const AL_MOMENTO = new Set<string>(SERVICIOS_AL_MOMENTO);
+export const esServicioAlMomento = (servicioId: string) => AL_MOMENTO.has(servicioId);
 export const UPSERT_PREFERENCIA = `INSERT INTO preferencias_servicio (conductor_id, servicio_id, activa) VALUES (?, ?, ?)
        ON CONFLICT(conductor_id, servicio_id) DO UPDATE SET activa = excluded.activa, actualizado_en = datetime('now')`;
 
@@ -3406,8 +3396,8 @@ export const UPSERT_PREFERENCIA = `INSERT INTO preferencias_servicio (conductor_
  * persona. Un conductor con Moto o Carro aprobado y los papeles de ESE vehículo en regla (la regla
  * entera, sin el plazo de papeles) ya puede hacer Envíos con el mismo vehículo: su habilitación se
  * aprueba sola, igual que el robot de vehículos (`aprobarVehiculoSiCumple`, con el primer admin como
- * actor y el motivo escrito). Lo que el equipo decidió (rechazada, suspendida, vencida) no se toca; una
- * solicitud pendiente sí se aprueba. Solo Envíos: carga, motocarga y motocarro piden su vehículo propio.
+ * actor y el motivo escrito). Lo que el equipo decidió (rechazada, suspendida, vencida, o un rechazo que
+ * el conductor volvió a pedir) no se toca; una solicitud pendiente sí se aprueba. Solo Envíos: carga, motocarga y motocarro piden su vehículo propio.
  * Devuelve los servicios que habilitó. Se llama al CONECTARSE: no escribe si no hay nada que habilitar.
  */
 export const SERVICIOS_SE_HABILITAN_CON_EL_VEHICULO = ['envios'] as const;
@@ -3428,33 +3418,12 @@ export async function habilitarConElVehiculo(db: Db, conductorId: string): Promi
       s.requisitosFaltantes.length === 0,
   );
   if (!listos.length) return [];
-  const actor = (
-    await db
-      .prepare("SELECT id FROM usuarios WHERE rol = 'admin' ORDER BY creado_en LIMIT 1")
-      .first<{ id: string }>()
-  )?.id;
-  if (!actor) return [];
-  const hechos: string[] = [];
-  for (const s of listos) {
-    try {
-      await db
-        .prepare(
-          `INSERT INTO habilitaciones (conductor_id, servicio_id, estado, motivo, aprobado_por, aprobado_en)
-           VALUES (?1, ?2, 'aprobada', 'Aprobada sola: mismo vehículo aprobado y papeles en regla', ?3, datetime('now'))
-           ON CONFLICT(conductor_id, servicio_id) DO UPDATE SET estado = 'aprobada',
-             motivo = excluded.motivo, aprobado_por = excluded.aprobado_por, aprobado_en = excluded.aprobado_en,
-             actualizado_en = datetime('now')
-             WHERE habilitaciones.estado = 'pendiente'`,
-        )
-        .bind(conductorId, s.servicioId, actor)
-        .run();
-      hechos.push(s.servicioId);
-    } catch (e) {
-      // La base la frena si le falta un papel del conductor que el estado no vio: se queda como estaba.
-      console.error('habilitar con el vehículo: no se pudo', conductorId, s.servicioId, e);
-    }
-  }
-  return hechos;
+  return aprobarHabilitacionesSolas(
+    db,
+    conductorId,
+    listos.map((s) => s.servicioId),
+    'Aprobada sola: mismo vehículo aprobado y papeles en regla',
+  );
 }
 
 /**

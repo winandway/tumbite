@@ -17,6 +17,13 @@
 - [x] [para: desarrollador] C-VERSION-SOLA devuelto en 5e78726194 (todos los países): corte a pasajero sin token de avisos, programado vencido que traba la mínima, mínima manual revertida e instalación de cero que sí cuenta (`apps/servidor/src/rutas/versionesApp.ts`).
 - [x] [para: desarrollador] C-FLEX-NUMERO-VERAZ (todos los países · Docs) — hecho en 764c85026c: quitar «sin que ninguno vea el número del otro» / «without either of you seeing the other’s number» de las guías de Flex en guias.ts (líneas 328, 4151, 7409, 11189) y de docsPublicos.ts, y ampliar el candado para que esa frase salga en rojo.
 
+## El plazo vence y el conductor completo sigue trabajando (24 dic 2026, C-PLAZO-HABILITA-SOLO, Gerencia) — todos los países con plazo, hoy Venezuela · rama `fase-plazo-habilita-solo-24dic`
+
+- [ ] [para: revisor-calidad] Revisar la rama `fase-plazo-habilita-solo-24dic` antes de que entre a un tren y contestar como dueño `docs/autorizaciones/2026-12-23-verificaciones-plazo-habilita-solo.md`. Conviene en vivo antes del 28 dic: desde ese día vencen los primeros nueve.
+- [ ] [para: guardia-produccion] Con la rama en vivo, comprobar en la base (solo lectura) que `plazo_habilita_solo` corrió y que ningún conductor con todo aprobado quedó sin habilitación. Son 25 por hora, primero los que vencen antes.
+- [ ] [para: jefe-operaciones] Venezuela · 35 conductores de carro en ciudades con Carro abierto lo tienen todo menos la inspección del vehículo, que la regla entera exige para Carro; al vencer su plazo dejan de recibir viajes de Carro, también los 21 que el equipo ya había habilitado. Decidir si se les pide ya la inspección. El canario no lo avisa si todavía pueden hacer Comida o Envíos.
+- [ ] [para: jefe-operaciones] Venezuela · completar la ficha de los que tienen los papeles aprobados y un dato pendiente nuestro: unos seis sin fecha de nacimiento guardada y dos con un papel aprobado que no cumplió su requisito de licencia.
+
 ## Segunda mirada de la cara (23 dic 2026, C-SEGUNDA-MIRADA, Richard por Gerencia) — todos los países, hoy Venezuela · rama `fase-kyc-segunda-mirada-23dic`
 
 - [ ] [para: revisor-calidad] Revisar la rama `fase-kyc-segunda-mirada-23dic` antes de que entre a un tren y contestar como dueño los papeles `docs/autorizaciones/2026-12-23-verificaciones-segunda-mirada.md` y `2026-12-23-base-segunda-mirada.md` (en el segundo el dueño es guardia-produccion). Nace en «observar»: no aprueba a nadie.
