@@ -517,6 +517,7 @@ commit regenera este índice solo (C-CANDADOS-UN-ARCHIVO).
 - [C-EQUIPO-SIN-ACEPTAR](docs/candados/C-EQUIPO-SIN-ACEPTAR.md) · C-EQUIPO-SIN-ACEPTAR · Quien entra con el código de un Gerente de Zona es de su equipo AL INSTANTE; nadie acepta nada (1 dic 2026, orden de Richard) — todos los países · servidor y Driver
 - [C-EQUIPO-SIN-N-MAS-1](docs/candados/C-EQUIPO-SIN-N-MAS-1.md) · C-EQUIPO-SIN-N-MAS-1 · el equipo del Gerente no hace una lectura por persona; la vista se guarda un minuto (9 dic 2026, emergencia) — todos los países
 - [C-EQUIPO-UNICO-GERENTE](docs/candados/C-EQUIPO-UNICO-GERENTE.md) · C-EQUIPO-UNICO-GERENTE · En una ciudad con UN solo Gerente de Zona, el conductor sin código entra solo a su equipo (1 dic 2026, decisión de Richard) — todos los países · servidor
+- [C-ERROR-EN-PALABRAS](docs/candados/C-ERROR-EN-PALABRAS.md) · C-ERROR-EN-PALABRAS.md
 - [C-ERRORES-VISIBLES](docs/candados/C-ERRORES-VISIBLES.md) · C-ERRORES-VISIBLES y C-FOTO-RECOGIDA-REINTENTO: cada error no controlado queda escrito (20 oct 2026)
 - [C-ESCANER-CERRAR-SE-LEE](docs/candados/C-ESCANER-CERRAR-SE-LEE.md) · C-ESCANER-CERRAR-SE-LEE · el botón de salir del escáner se lee sobre fondo negro (24 dic 2026, visto al hacer las capturas de Driver) — todos los países · Driver, Comida y Flex
 - [C-ESCRITURAS-GPS](docs/candados/C-ESCRITURAS-GPS.md) · C-ESCRITURAS-GPS · El GPS del conductor libre guarda una muestra por minuto y la ficha toca sus índices solo si cambian (3 dic 2026, Gerencia) — todos los países
