@@ -1,5 +1,5 @@
 {
-  "actualizado": "2026-12-24T19:05:02Z",
+  "actualizado": "2026-12-24T22:01:26Z",
   "version": "3e6bf90",
   "ahora": "La versión nueva de Driver está compilada y con el visto bueno del auditor. No se ha enviado a Google: falta probar tres fotos en un teléfono Android.",
   "proximo": "Enviar Driver a Google después de la prueba en el teléfono, y abrir la carga de la caja de Valencia sin captura, solo para esa ciudad.",
@@ -456,6 +456,14 @@
       "para": "La app decía que vencía el 6 de enero y se retiró el 13 de diciembre, cuando terminó esa promoción. Responde a Claude: «devuelve el regalo» o «déjalo así».",
       "numero": 55,
       "destraba": "Cerrar bien ese reclamo."
+    },
+    {
+      "id": "camila-problemas-repetidos",
+      "prioridad": "alta",
+      "titulo": "Autorizar el salto de Camila: problemas repetidos y aprendizaje de soluciones",
+      "para": "Camila es un módulo congelado y su dueño contestó que esto puede esperar a la versión estable. Si lo quieres ahora, responde a Claude con estas palabras exactas: «autorizo romper el congelamiento de camila». Si prefieres esperar, no hagas nada: ya quedó en la lista de después de la 1.0.",
+      "numero": 58,
+      "destraba": "Construir la lista de problemas repetidos por país y tipo de usuario, y que Camila conteste con las soluciones que el equipo apruebe."
     }
   ],
   "terceros": [
@@ -635,6 +643,11 @@
     }
   ],
   "bitacora": [
+    {
+      "fecha": "2026-12-24",
+      "titulo": "Camila: el salto a problemas repetidos quedó investigado y espera autorización",
+      "texto": "Se estudió cómo descubren los problemas repetidos y aprenden de las respuestas del equipo cuatro grandes del software de soporte: todos piden que una persona apruebe la respuesta antes de usarla. Quedó la ficha con su evidencia y un borrador del módulo. El dueño del módulo de Camila contestó que es una función nueva y puede esperar a la versión estable, así que no se programó. Quedó anotado en la lista de después de la 1.0, con las trece correcciones que el dueño exige antes de construirlo."
+    },
     {
       "fecha": "2026-12-24",
       "titulo": "Driver probado en un teléfono real: se encontró y se arregló un corte del rastreo",
@@ -2081,5 +2094,5 @@
       ]
     }
   ],
-  "siguienteProgreso": 58
+  "siguienteProgreso": 59
 }
