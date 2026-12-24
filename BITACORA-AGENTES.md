@@ -1,3 +1,5 @@
+2026-12-23 · revisor-calidad · paso B de Camila, web y páginas abiertas desde las apps, rango b6b99468d7d a efdb7847465 (todos los países): APROBADO · ok · efdb7847465
+2026-12-23 · auditor-tiendas · paso B de Camila (todos los países): APTO, sin verlo en un iPhone real · ok · efdb7847465
 2026-12-23 · revisor-calidad · revisión de camila y web, fase-camila-sin-permiso-23dic (C-CAMILA-IA-SIN-PREGUNTAR) · ok, APROBADO · 600aa6eeff
 2026-12-23 · desarrollador · Camila sin pedir permiso (todos los países): siete detalles del revisor y del auditor antes de firmar, cada uno con su prueba vista en rojo · ok en las pruebas focales; la completa corre en la nube · 600aa6eeff
 2026-12-23 · revisor-calidad · revisé el paso B de Camila, web y visores de las apps (todos los países): APROBADO con dos detalles menores, corregidos después en c8445ef78c · ok · b6b99468d7d
