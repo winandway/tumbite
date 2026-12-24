@@ -1,3 +1,4 @@
+import { despacharRevisiones } from '../segundaRevision';
 import { anotarVisita } from '../visitasConductor';
 import { revisarCamisaAprobadas } from '../fotoCamisa';
 import { appDebajoDeMinima, conductoresConAppVieja, mensajeAppVieja } from '../appVieja';
@@ -4458,9 +4459,10 @@ export const TAREAS_RELOJ: readonly TareaReloj[] = [
     nombre: 'camila_retoma_casos',
     critica: false,
     cada: 'hora',
-    escriturasEsperadas: PRESUPUESTO_RETOMA,
+    escriturasEsperadas: PRESUPUESTO_RETOMA + 30,
     correr: async (env, db) => {
       await retomarCasosDeCamila(env, db);
+      await despacharRevisiones(env, db);
     },
   },
   // C-BIENVENIDA-LLEGA: la bienvenida de Saldo Divoox pendiente de quien ya tiene ciudad (de a 25).
