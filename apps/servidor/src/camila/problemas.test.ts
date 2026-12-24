@@ -12,6 +12,7 @@ import {
   apagarSolucion,
   aprobarSolucion,
   bandejaDeProblemas,
+  confirmaCierre,
   encenderProblemas,
   esSensible,
   PRESUPUESTO_PROBLEMAS,
@@ -662,6 +663,8 @@ it('tickets: sin país vale el de la cuenta, caso y ticket de una cuenta son UNA
   for (let i = 0; i < 3; i++) await e.sonido('Ya funciona');
   await analizarProblemas(e.env, e.DB);
   expect(await e.problema()).toMatchObject({ veces: 3, cuentas: 3 });
+  // Las frases de tres conversaciones iguales no se repiten.
+  expect(String((await e.problema())?.frases).split(',')).toHaveLength(3);
   recibido.length = 0;
   // El formulario de la app no trae país: se toma el de la cuenta (Venezuela).
   await ticket(e, {
@@ -779,4 +782,41 @@ it('una pasada completa escribe menos filas que las que declara al reloj', async
   expect(cuenta.escritas).toBeGreaterThan(0);
   expect(cuenta.escritas).toBeLessThanOrEqual(PRESUPUESTO_PROBLEMAS);
   expect(TAREA_CAMILA_PROBLEMAS.escriturasEsperadas).toBe(PRESUPUESTO_PROBLEMAS);
+});
+
+it('una confirmación con sus palabras cuenta; una que la niega o la deja para después, no', () => {
+  for (const si of [
+    'Listo, ya me suena. Muchas gracias.',
+    'Ya me funcionó, gracias',
+    'Perfecto, ya pude entrar',
+    'Resuelto, mil gracias!',
+    'It works now, thanks',
+    'That worked. Thank you!',
+  ])
+    expect(confirmaCierre(si), si).toBe(true);
+  for (const no of [
+    'Listo, voy a probar',
+    'Ya probé pero sigue igual',
+    'No me funcionó',
+    'Todavía no suena',
+    '¿Ya funciona?',
+    'ok luego pruebo',
+    'It still does not work',
+    'gracias',
+  ])
+    expect(confirmaCierre(no), no).toBe(false);
+  const lineas = (final: string) => [
+    { autor: 'persona' as const, canal: 'whatsapp', texto: 'no suena la oferta' },
+    {
+      autor: 'equipo' as const,
+      canal: 'whatsapp',
+      texto: 'Activa el sonido de la app en los ajustes.',
+    },
+    { autor: 'persona' as const, canal: 'whatsapp', texto: final },
+  ];
+  expect(
+    quedoResuelto({ lineas: lineas('Listo, ya me suena. Muchas gracias.'), volvio: false }),
+  ).toBe('confirmado');
+  expect(quedoResuelto({ lineas: lineas('gracias'), volvio: false })).toBe('presunto');
+  expect(quedoResuelto({ lineas: lineas('Listo, voy a probar'), volvio: false })).toBe('');
 });

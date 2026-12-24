@@ -20,3 +20,15 @@
 - **Cómo comprobar:** `apps/servidor/src/camila/problemas.test.ts` (veinticuatro pruebas, incluida la conversación real por WhatsApp), `apps/panel/src/panel/SuperCamilaProblemas.test.tsx`, el recorrido `e2e/recorrido/camila-problemas.spec.ts` y el ensayo de punta a punta con el modelo real `scripts/staging/probar-camila-problemas.mjs` (solo en sitios de pruebas). Rojo visto reintroduciendo cada fallo, uno por uno: sin filtro de país, aprender del silencio, contar casos en vez de cuentas, nombre al proveedor, aprender dinero, ignorar el interruptor, no reiniciar fallos, quitar el enganche de `cerebro.ts`, y los trece de la revisión del dueño (cursor con fecha releída, marca después del modelo, raíces de cuenta y ganancias, aprobar sin filtro, ticket sin país, delicado que pisa lo aprobado, frase larga que no alcanza, placas en minúsculas, direcciones, sin reintento del modelo, presupuesto corto, nombres de tres letras y solo el principio de la conversación).
 - **Lo que no cubre el filtro:** un nombre de pila suelto de un tercero, sin apellido y que no sea el de la persona, puede pasar. Por eso nada se usa sin que una persona del equipo lo lea y lo apruebe.
 - **Cómo se apaga:** el interruptor de la pestaña (sin publicar nada) o el botón de apagar de cada solución. Las dos tablas pueden quedar vacías sin afectar nada.
+
+## Ensayo de punta a punta con el modelo real (24 dic 2026)
+
+`node scripts/staging/probar-camila-problemas.mjs` contra el servidor local del recorrido, con DeepSeek de verdad: trece comprobaciones en verde. Agrupó tres conversaciones en un problema con su país y su tipo de usuario; propuso la solución sin nombres, placa ni celular; contó el problema de dinero sin aprender nada; y, ya aprobada, Camila la usó por la web, por WhatsApp y por correo. No se la dio a un conductor de otro país ni a un mensaje que tocaba dinero.
+
+Tres cosas que el ensayo enseñó y quedaron con su prueba:
+
+- «Listo, ya me suena. Muchas gracias» cuenta como confirmación (`confirmaCierre`); «listo, voy a probar» o «ya probé pero sigue igual», no.
+- Las frases de un problema se suman sin repetirse.
+- Por correo, la solución es solo para el dueño confirmado de la cuenta; por la web, solo con la línea de aviso anotada. A los demás Camila los atiende como siempre.
+
+La vista previa de la rama no tiene proveedor de IA ni las llaves de WhatsApp y correo: allí el ensayo completo no corre.

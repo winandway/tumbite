@@ -14,6 +14,7 @@
 //   URL_PRUEBAS=http://localhost:8797 RELOJ_SECRETO=… META_APP_SECRET=… GERENTE_SECRETO=… \
 //     node scripts/staging/probar-camila-problemas.mjs
 // Sin META_APP_SECRET o sin GERENTE_SECRETO, ese canal se salta y se dice.
+import { readFileSync } from 'node:fs';
 import { createHash, createHmac } from 'node:crypto';
 
 const URL_PRUEBAS = (process.env.URL_PRUEBAS ?? '').replace(/\/$/, '');
@@ -120,7 +121,7 @@ for (let i = 0; i < 3; i++) {
   ]);
 }
 for (let i = 0; i < 3; i++) {
-  const p = await persona({ nombre: `Persona Recarga ${i + 1}` });
+  const p = await persona({ nombre: ['Yorman Altuve', 'Greisy Mendoza', 'Leomar Pirela'].at(i) });
   await caso(p, [
     ['persona', 'Hice una recarga de 20 dólares por pago móvil y no aparece en mi saldo.'],
     ['equipo', 'Ya revisamos tu pago y lo acreditamos en tu saldo.'],
@@ -133,6 +134,10 @@ console.log('Sembrado: seis conversaciones cerradas inventadas.');
 const mios = `id IN (SELECT problema_id FROM camila_problema_casos WHERE origen_id LIKE ${q(`zz-caso-${V}-%`)})`;
 let vistos = 0;
 for (let vuelta = 0; vuelta < 14 && vistos < 6; vuelta++) {
+  // En un sitio de pruebas no se esperan los cinco minutos entre pasadas.
+  await sql(
+    "UPDATE config SET valor = json_set(valor, '$.ultima', '') WHERE clave = 'camila_problemas'",
+  );
   const r = await pedir('/datos/reloj', { cabeceras: { 'x-reloj-secreto': SECRETO } });
   if (r.estado !== 200) throw new Error(`reloj ${r.estado}`);
   await dormir(20_000);
@@ -175,9 +180,13 @@ exigir(
   sonido.pais === 'VE' && sonido.papel === 'conductor',
   'el problema dice su país y su tipo de usuario',
 );
+// En una base donde este ensayo ya corrió, la solución viene aprobada de la vuelta anterior.
+const yaAprobada = sonido.estado === 'aprobada';
 exigir(
-  sonido.estado === 'propuesta' && String(sonido.respuesta_es).length > 20,
-  'la solución confirmada quedó propuesta, sin usarse',
+  (sonido.estado === 'propuesta' || yaAprobada) && String(sonido.respuesta_es).length > 20,
+  yaAprobada
+    ? 'la solución confirmada sigue aprobada desde la vuelta anterior (el análisis no la tocó)'
+    : 'la solución confirmada quedó propuesta, sin usarse',
 );
 const guardado = JSON.stringify(sonido);
 exigir(
@@ -201,6 +210,14 @@ const esLaSolucion = (m) => m.herramienta === `solucion:${sonido.id}`;
 
 // Web
 const pWeb = await persona({ nombre: 'Conductor Web' });
+// La web manda con el primer mensaje la marca de la línea que la persona ve debajo de la casilla.
+const lineaIa = /VERSION_LINEA_IA = '([^']+)'/.exec(
+  // eslint-disable-next-line security/detect-non-literal-fs-filename -- ruta fija del propio repositorio
+  readFileSync(
+    new URL('../../packages/compartido/src/permisoIaPorPlataforma.ts', import.meta.url),
+    'utf8',
+  ),
+)?.[1];
 // Su sesión de guion: la guarda el servidor por la huella del token, como una sesión de verdad.
 const token = `zz-ses-${V}-${'x'.repeat(24)}`;
 await sql(
@@ -208,7 +225,7 @@ await sql(
 );
 if (token) {
   const r = await pedir('/datos/camila/mensaje', {
-    cuerpo: { texto: PREGUNTA, canal: 'web' },
+    cuerpo: { texto: PREGUNTA, canal: 'web', avisoIa: `${lineaIa}/web` },
     cabeceras: { authorization: `Bearer ${token}` },
   });
   exigir(r.estado === 200, `la web aceptó el mensaje (${r.estado} ${r.d.error ?? ''})`);
@@ -283,6 +300,9 @@ if (META) {
 // Correo
 if (GERENTE) {
   const pCo = await persona({ nombre: 'Conductor Correo' });
+  // Por correo, la solución es solo para el dueño CONFIRMADO de la cuenta (a un correo sin confirmar
+  // Camila lo atiende como a un visitante: no sabe su país ni si es conductor).
+  await sql(`UPDATE usuarios SET correo_confirmado_en = datetime('now') WHERE id = ${q(pCo.id)}`);
   const r = await pedir('/datos/gerente/camila/correo', {
     cuerpo: {
       de: pCo.correo,

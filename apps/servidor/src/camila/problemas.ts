@@ -380,9 +380,25 @@ export type Unidad = {
 };
 export type Resuelto = '' | 'confirmado' | 'presunto';
 
+const SENALES_DE_ARREGLO =
+  /\b(ya (me |se |lo |la |les |nos )?(funciona|funciono|suena|sono|sirve|sirvio|pude|quedo|resolvi|resolvio|soluciono|salio|aparece|aparecio|carga|cargo|abre|abrio|entra|entro|llega|llego|anda|anduvo|deja|dejo|esta bien|esta listo)|listo|resuelto|solucionado|arreglado|me funciono|me sirvio|si funciono|si sirvio|ahora si|it works|it worked|working now|works now|fixed|solved|all good|that worked|sorted)\b/;
+const SENALES_DE_QUE_NO =
+  /\b(no|nada|nunca|tampoco|sigue|siguen|todavia|aun|pero|igual|otra vez|not|still|but|again|voy a|probare|pruebo|intentare|luego|despues|mas tarde|will try|ll try|let me try|later)\b/;
+/**
+ * En una conversación YA cerrada: ¿la persona dijo, con sus palabras, que quedó arreglado? Un mensaje
+ * corto, sin pregunta, con una señal de arreglo («listo, ya me suena, gracias») y sin nada que la
+ * niegue o la deje para después («ya probé pero sigue igual», «listo, voy a probar»).
+ */
+export function confirmaCierre(texto: string) {
+  if (confirmaResultado(texto)) return true;
+  if (texto.length > 140 || /[?¿]/.test(texto)) return false;
+  const t = normalizar(texto);
+  return SENALES_DE_ARREGLO.test(t) && !SENALES_DE_QUE_NO.test(t);
+}
+
 /**
  * ¿El equipo lo resolvió? Solo con hechos, nunca lo decide el modelo. «confirmado»: una persona del
- * equipo contestó y después la persona dijo que le funcionó. «presunto»: contestó el equipo y la
+ * equipo contestó y después la persona dijo que quedó arreglado. «presunto»: contestó el equipo y la
  * persona solo agradeció o no volvió a escribir. Un «sigue igual», otra pregunta o un caso nuevo por
  * lo mismo dicen que no.
  */
@@ -391,8 +407,8 @@ export function quedoResuelto(u: Pick<Unidad, 'lineas' | 'volvio'>): Resuelto {
   if (ultima < 0 || u.volvio) return '';
   const despues = u.lineas.slice(ultima + 1).filter((l) => l.autor === 'persona');
   if (despues.some((l) => falloBreve(l.texto))) return '';
-  if (!despues.every((l) => confirmaResultado(l.texto) || noPideNada(l.texto))) return '';
-  return despues.some((l) => confirmaResultado(l.texto)) ? 'confirmado' : 'presunto';
+  if (!despues.every((l) => confirmaCierre(l.texto) || noPideNada(l.texto))) return '';
+  return despues.some((l) => confirmaCierre(l.texto)) ? 'confirmado' : 'presunto';
 }
 
 const INSTRUCCIONES = `Lees conversaciones de soporte YA CERRADAS de Divoox, una app de viajes, reparto y envíos, para saber qué problemas se repiten. Respondes SOLO un objeto JSON con estas llaves:
@@ -775,11 +791,17 @@ async function anotar(
     return null;
   }
   // Un país sin anotar es un grupo aparte («sin país»): nunca se mezcla con uno conocido.
-  const id =
-    (await db
-      .prepare('SELECT id FROM camila_problemas WHERE tema = ? AND pais = ? AND papel = ?')
-      .bind(v.tema, u.pais, u.papel)
-      .first<string>('id')) ?? nuevoId();
+  const ya = await db
+    .prepare('SELECT id, frases FROM camila_problemas WHERE tema = ? AND pais = ? AND papel = ?')
+    .bind(v.tema, u.pais, u.papel)
+    .first<{ id: string; frases: string }>();
+  const id = ya?.id ?? nuevoId();
+  // Las frases se suman sin repetirse (hasta veinticuatro).
+  const frases = [...new Set([...(ya?.frases ?? '').split(','), ...v.frases])]
+    .filter(Boolean)
+    .slice(0, 24)
+    .join(',')
+    .slice(0, 500);
   const aprende = !sensible && !sinLeccion && resuelto === 'confirmado' && Boolean(v.solucionEs);
   const fuente = aprende ? `${u.canal || 'chat'} · ${u.dia}` : '';
   await db.batch([
@@ -797,8 +819,7 @@ async function anotar(
              sensible = CASE WHEN estado IN ('aprobada', 'apagada') THEN sensible ELSE MAX(sensible, excluded.sensible) END,
              primera_vez = MIN(primera_vez, excluded.primera_vez),
              ultima_vez = MAX(ultima_vez, excluded.ultima_vez),
-             frases = CASE WHEN estado IN ('aprobada', 'apagada') OR excluded.frases = '' THEN frases
-                           ELSE substr(frases || CASE WHEN frases = '' THEN '' ELSE ',' END || excluded.frases, 1, 500) END,
+             frases = CASE WHEN estado IN ('aprobada', 'apagada') OR excluded.frases = '' THEN frases ELSE excluded.frases END,
              respuesta_es = CASE WHEN estado IN ('sin', 'propuesta') AND excluded.respuesta_es <> '' THEN excluded.respuesta_es ELSE respuesta_es END,
              respuesta_en = CASE WHEN estado IN ('sin', 'propuesta') AND excluded.respuesta_es <> '' THEN excluded.respuesta_en ELSE respuesta_en END,
              fuente = CASE WHEN estado IN ('sin', 'propuesta') AND excluded.respuesta_es <> '' THEN excluded.fuente ELSE fuente END`,
@@ -810,7 +831,7 @@ async function anotar(
         u.papel,
         v.tituloEs,
         v.tituloEn,
-        v.frases.join(','),
+        frases,
         sensible ? 1 : 0,
         resuelto === 'confirmado' ? 1 : 0,
         resuelto === 'presunto' ? 1 : 0,
