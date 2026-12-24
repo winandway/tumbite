@@ -456,6 +456,12 @@ try {
       const seoEstado = ruta === '/status' ? SEO_ESTADO[lengua === 'es' ? 'es' : 'en'] : null;
       const corporativa = new Map([
         [
+          '/docs/restaurants/payout-failed',
+          lengua === 'es'
+            ? 'Si el banco rechaza un abono de tu comercio, revisa el aviso de Divoox y consulta los datos de la cuenta en Beneficios antes de volver a retirar.'
+            : 'If your bank rejects a merchant payout, check your Divoox notification and review the bank account linked to your business before trying again.',
+        ],
+        [
           '/',
           limpiar(html.match(/<p class="lead">([^.!?]+[.!?])/i)?.[1] ?? '') +
             (lengua === 'es'
@@ -475,8 +481,21 @@ try {
             : 'Explore how Divoox is testing its business model, building local partnerships and planning growth. Learn about funding stages and expansion.',
         ],
       ]).get(ruta);
+      const tituloDocs = new Map([
+        [
+          '/docs',
+          lengua === 'es' ? 'Docs de Divoox | Guías y ayuda' : 'Divoox Docs | Guides and support',
+        ],
+        [
+          '/docs/restaurants/payout-failed',
+          lengua === 'es'
+            ? 'Abonos rechazados para comercios | Divoox'
+            : 'Failed merchant payouts | Divoox',
+        ],
+      ]).get(ruta);
       const titulo =
-        ruta === '/flex'
+        (lengua !== 'zh' && tituloDocs) ||
+        (ruta === '/flex'
           ? lengua === 'es'
             ? 'Divoox Flex | Software de logística y última milla'
             : 'Divoox Flex | Last-mile logistics software'
@@ -488,7 +507,7 @@ try {
                 : 'Divoox · Viajes, envíos y comida en una sola app'
               : /divoox/i.test(h1)
                 ? h1
-                : `${h1} · Divoox`;
+                : `${h1} · Divoox`);
       const descripcion = (
         corporativa ||
         seoEstado?.descripcion ||
@@ -660,6 +679,17 @@ try {
     console.log(
       `prerender: buscador de Docs (${lengua}) con ${indiceBuscador[lengua].length} páginas públicas`,
     );
+  }
+  for (const campo of ['titulo', 'descripcion']) {
+    const vistos = new Map();
+    for (const pagina of paginas) {
+      const valor = pagina[campo].trim();
+      if (!valor || vistos.has(valor))
+        throw new Error(
+          'SEO: ' + campo + ' vacío o repetido en ' + pagina.ruta + ' y ' + vistos.get(valor),
+        );
+      vistos.set(valor, pagina.ruta);
+    }
   }
   if (ciudadesQueAfirman.length)
     throw new Error(
