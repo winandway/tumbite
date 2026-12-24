@@ -1457,6 +1457,7 @@ commit regenera este índice solo (C-CANDADOS-UN-ARCHIVO).
 - [C-TIENDAS-REEMPLAZOS](docs/candados/C-TIENDAS-REEMPLAZOS.md) · C-TIENDAS-REEMPLAZOS (29 oct 2026) — todos los países
 - [C-TIENDAS-VITRINA](docs/candados/C-TIENDAS-VITRINA.md) · C-TIENDAS-VITRINA · El cliente ve y compra en las tiendas cercanas (28 oct 2026)
 - [C-TIMBRE-BIENVENIDA](docs/candados/C-TIMBRE-BIENVENIDA.md) · C-TIMBRE-BIENVENIDA · la prueba de timbre es de cada conductor, en caliente y solo conectado (18 dic 2026, Richard por Gerencia) — todos los países · servidor, panel y Driver
+- [C-TODA-TABLA-CON-DESTINO](docs/candados/C-TODA-TABLA-CON-DESTINO.md) · C-TODA-TABLA-CON-DESTINO · al mudar un estado, cada tabla sabe a dónde va (24 dic 2026, Richard: arquitectura internacional) — Venezuela · servidor, motor de mudanza
 - [C-TOPE-ROBOT-POR-CONDUCTOR](docs/candados/C-TOPE-ROBOT-POR-CONDUCTOR.md) · C-TOPE-ROBOT-POR-CONDUCTOR · el tope del robot cuenta identidades de conductores distintos, no cada papel (16 dic 2026, caso de Isaías Villanueva) — todos los países · servidor
 - [C-TOPE-VUELTA-8000](docs/candados/C-TOPE-VUELTA-8000.md) · C-TOPE-VUELTA-8000 · la corrida continua de pruebas cabe en su tope y no frena las publicaciones (2 dic 2026) — todos los países
 - [C-TOPES-DE-TODOS-LOS-ESTADOS](docs/candados/C-TOPES-DE-TODOS-LOS-ESTADOS.md) · C-TOPES-DE-TODOS-LOS-ESTADOS · cada tope de gasto del día es uno solo para toda la plataforma, y «Gastos» suma todos los estados o dice cuál falta (18 dic 2026, Gerencia antes de mudar Carabobo) — todos los países · servidor y panel

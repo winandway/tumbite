@@ -61,6 +61,69 @@ export const NO_SE_MUDAN: ReadonlySet<string> = new Set([
   'contadores',
 ]);
 
+/**
+ * C-TODA-TABLA-CON-DESTINO (24 dic 2026) — Venezuela. Tablas pequeñas sin dueño que una ruta atendida
+ * en el estado lee de SU base: viajan ENTERAS como reflejo (la central conserva la suya). Lo que el
+ * estado escriba después es suyo y vuelve con la vuelta. Sin esto, una reseña oculta volvía a verse
+ * y un correo frenado por rebote volvía a recibir envíos al mudar el estado.
+ */
+export const VIAJAN_ENTERAS: ReadonlySet<string> = new Set([
+  'contenido_oculto',
+  'fotos_gps',
+  'correos_rebotados',
+  'sesiones_cerradas',
+]);
+
+/** Referencias que solo valen en UNA tabla (el nombre de la columna es demasiado común para todas). */
+const REFERENCIAS_PROPIAS: Readonly<Record<string, ReadonlyArray<[string, string]>>> = {
+  // Un reporte sigue al autor del contenido; si no hay, a quien reportó.
+  reportes_contenido: [
+    ['autor_id', 'usuarios'],
+    ['reporta_id', 'usuarios'],
+  ],
+};
+
+/**
+ * Tablas sin camino a un estado que se quedan A PROPÓSITO en la central, con su motivo. Una tabla
+ * nueva sin zona, sin dueño y sin apuntarse aquí (o en las otras listas) pone en rojo el candado.
+ */
+export const QUEDAN_EN_LA_CENTRAL: Readonly<Record<string, string>> = {
+  anuncios_alcance: 'Contador nacional del tope de anuncios.',
+  anuncios_estado: 'Interruptor y alcance nacional de anuncios.',
+  archivos_por_borrar: 'Cola de limpieza del almacén, de la base que la escribió.',
+  auditoria_admin: 'Bitácora del equipo; el equipo trabaja en la central.',
+  avisos_sin_responder: 'Marcas de avisos al equipo.',
+  avisos_stripe: 'Webhooks de Stripe: entran por la central.',
+  camila_codigos_dia: 'Contador diario por correo.',
+  camila_correo_dia: 'Contador diario del buzón.',
+  camila_fallos: 'Fallos agrupados de toda la plataforma.',
+  casos_dinero: 'Bandeja del equipo de finanzas.',
+  casos_dinero_historial: 'Bandeja del equipo de finanzas.',
+  codigos_recuperacion: 'Recuperar la cuenta ocurre sin sesión: entra por la central.',
+  conciliacion_excepciones: 'Conciliación nacional del equipo.',
+  conciliaciones: 'Conciliación nacional del equipo.',
+  correo_cuentas: 'Cupo nacional de correo.',
+  correo_fallos: 'Registro de la base que envió.',
+  correos_aplazados: 'Cola de la base que aplazó el correo.',
+  envios_recuperacion: 'Recuperar la cuenta ocurre sin sesión.',
+  espera_puntos_promo_historial: 'Historial de cambios del equipo.',
+  estado_actualizaciones: 'Página pública de estado, nacional.',
+  estado_dias: 'Página pública de estado, nacional.',
+  estado_incidentes: 'Página pública de estado, nacional.',
+  flex_limpiezas: 'Registro de limpiezas de la base que las corrió.',
+  llegadas_estimadas: 'Memoria temporal de llegadas; cada base rehace la suya.',
+  medidor_bases: 'Medición de todas las bases, del equipo.',
+  plantillas_aviso: 'Plantillas del equipo de marketing.',
+  plantillas_internas: 'Plantillas de permisos del equipo.',
+  respuestas_guardadas: 'Respuestas del equipo de soporte.',
+  revision_gerencia: 'Bandeja de Gerencia.',
+  saldo_cargas_masivas: 'Cargas masivas que lanza el equipo.',
+  tandas_verificar_celular: 'Tandas que lanza el equipo.',
+  tutoriales_vistas: 'Contador diario anónimo.',
+  verificar_whatsapp_fallos: 'Fallos de envío por número, de la base que envió.',
+  whatsapp_entrantes: 'Mensajes que entran por la central.',
+};
+
 import { DINERO_DE_LA_CUENTA } from './dineroDeLaCuenta';
 export { DINERO_DE_LA_CUENTA };
 
@@ -203,6 +266,14 @@ const NOMBRES_DE_REFERENCIA: ReadonlyArray<[RegExp, string]> = [
   [/^ticket_id$/, 'tickets'],
   [/^vehiculo_id$/, 'vehiculos'],
   [/^equipo_id$/, 'equipos'],
+  // C-TODA-TABLA-CON-DESTINO (24 dic 2026): hijas que nombraban a su madre sin declararlo; sin esto
+  // se quedaban en la central cuando la madre se mudaba al estado.
+  [/^caso_id$/, 'camila_casos'],
+  [/^tarea_id$/, 'mediciones_tareas'],
+  [/^encuesta_id$/, 'tabulador_encuestas'],
+  [/^fila_id$/, 'tabulador_encuesta_filas'],
+  [/^postulacion_id$/, 'postulaciones_gerente'],
+  [/^(principal_id|secundaria_id)$/, 'usuarios'],
 ];
 
 export type Referencia = { columna: string; tabla: string; columnaDestino: string; dueno: boolean };
@@ -261,6 +332,11 @@ export async function leerTablas(db: D1Database): Promise<Map<string, Tabla>> {
       if (hallada && hallada[1] !== nombre)
         referencias.push({ columna: c, tabla: hallada[1], columnaDestino: 'id', dueno: true });
     }
+    for (const [c, destino] of (Object.hasOwn(REFERENCIAS_PROPIAS, nombre)
+      ? REFERENCIAS_PROPIAS[nombre as keyof typeof REFERENCIAS_PROPIAS]
+      : undefined) ?? [])
+      if (columnas.includes(c) && !referencias.some((r) => r.columna === c))
+        referencias.push({ columna: c, tabla: destino, columnaDestino: 'id', dueno: true });
     tablas.set(nombre, { nombre, columnas, llave: llave.length ? llave : ['rowid'], referencias });
   });
   return tablas;
@@ -503,6 +579,20 @@ export async function planDeMudanza(
     }
     pendientes = nuevos;
   }
+
+  // C-TODA-TABLA-CON-DESTINO: las tablas pequeñas sin dueño viajan enteras como reflejo.
+  if (sentido === 'ida')
+    for (const n of orden) {
+      if (!VIAJAN_ENTERAS.has(n)) continue;
+      const t = tablas.get(n)!;
+      const d = dueno.get(n)!;
+      const s = reflejos.get(n) ?? new Set<string>();
+      for (const f of filas.get(n) ?? []) {
+        const k = llaveFila(t, f);
+        if (!d.has(k)) s.add(k);
+      }
+      if (s.size) reflejos.set(n, s);
+    }
 
   // Al revés: lo mudado que una fila que SE QUEDA nombra queda en el origen como reflejo.
   const quedan = new Map<string, Set<string>>();
