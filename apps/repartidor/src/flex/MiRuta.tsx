@@ -777,7 +777,7 @@ function MiRutaContenido({
           {t.recuadro}
         </Text>
         <View style={{ paddingHorizontal: 16, paddingBottom: 32 }}>
-          <Boton texto={t.cerrarCamara} alTocar={() => setEscaneando(null)} secundario />
+          <Boton texto={t.cerrarCamara} alTocar={() => setEscaneando(null)} secundario oscuro />
         </View>
       </View>
     </Modal>
@@ -2470,7 +2470,12 @@ function DetalleParada({
                 }}
               />
               <View style={{ padding: 16 }}>
-                <Boton texto={t.cancelar} secundario alTocar={() => setEscaneandoParada(false)} />
+                <Boton
+                  texto={t.cancelar}
+                  secundario
+                  oscuro
+                  alTocar={() => setEscaneandoParada(false)}
+                />
               </View>
             </View>
           </Modal>
