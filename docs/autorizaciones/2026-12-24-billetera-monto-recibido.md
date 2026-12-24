@@ -1,0 +1,31 @@
+# Autorización: billetera · fase-recarga-monto-recibido (commit 454b255bf2e)
+
+Módulo: billetera
+Tipo: normal
+Autor: desarrollador (rama fase-recarga-monto-recibido)
+Ordenó: Gerencia
+Cita: «El registro en bolívares de la venta debe reflejar lo que llegó de verdad, para que la caja del Gerente cuadre con su banco.»
+Commit: 454b255bf2e
+
+## Qué se cambia
+
+En `apps/servidor/src/billeteraVentas.ts` cambia la comprobación del cuadre, que es solo de lectura. Una venta en bolívares que nació de una recarga por pago móvil cuadra si sus bolívares son los que el Gerente anotó como recibidos y si dan exactamente ese saldo a la tasa fijada, hacia abajo al centavo. Todas las demás ventas siguen con la igualdad exacta de siempre. Fuera de este archivo, `venderSaldo` recibe los bolívares que llegaron y la tabla `recargas_pago_movil` suma dos columnas, `recibido` y `acreditado`.
+
+## Por qué
+
+El 24 de diciembre, en Valencia, un conductor pidió 2,00 dólares (Bs 1.897,93) y transfirió Bs 2.000,00. Se le acreditan 2,10 dólares y entraron Bs 2.000,00 al banco, pero 2,10 dólares por la tasa son Bs 1.992,83. Con la regla vieja, la billetera del Gerente marcaría esa venta como descuadrada siempre.
+
+## Riesgo y consecuencias
+
+Si la regla quedara mal, la billetera del Gerente mostraría un descuadre falso o dejaría pasar uno de una recarga. No mueve dinero. Lo que sí mueve dinero es la recarga, que ahora acredita lo que el Gerente escribe: por eso lleva tope del doble de lo pedido, venta mínima, máximo por venta, topes del día y saldo para vender. Toca a los Gerentes de países con pago móvil, hoy Venezuela.
+
+## Cómo se vuelve atrás
+
+Se revierte el commit 454b255bf2e y se publica por el tren. Las dos columnas pueden quedarse: son opcionales y nadie más las lee. Las ventas hechas con un monto corregido saldrían como descuadradas en la billetera hasta volver a poner el cambio. El saldo de los conductores no se toca.
+
+## Respuesta del dueño
+
+Contesta:
+Qué gana:
+Qué puede romper:
+¿Puede esperar a la 1.0?:
