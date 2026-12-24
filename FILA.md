@@ -17,6 +17,10 @@
 - [x] [para: desarrollador] C-VERSION-SOLA devuelto en 5e78726194 (todos los países): corte a pasajero sin token de avisos, programado vencido que traba la mínima, mínima manual revertida e instalación de cero que sí cuenta (`apps/servidor/src/rutas/versionesApp.ts`).
 - [x] [para: desarrollador] C-FLEX-NUMERO-VERAZ (todos los países · Docs) — hecho en 764c85026c: quitar «sin que ninguno vea el número del otro» / «without either of you seeing the other’s number» de las guías de Flex en guias.ts (líneas 328, 4151, 7409, 11189) y de docsPublicos.ts, y ampliar el candado para que esa frase salga en rojo.
 
+## Camila no niega una ciudad abierta (24 dic 2026, C-CAMILA-CIUDADES-DE-LA-BASE, Gerencia) — todos los países · rama `fase-camila-ciudad-abierta-24dic`
+
+- [ ] [para: revisor-calidad] Revisar el commit 2f51d8fdb1 y contestar como dueño el papel `docs/autorizaciones/2026-12-24-camila-ciudad-abierta.md`. «No me salen carreras» con el estado del conductor va en `fase-camila-comprueba-23dic`, no aquí.
+
 ## Camila contesta a todos por WhatsApp y correo (23 dic 2026, orden de Richard, C-CAMILA-IA-SIN-PREGUNTAR) — todos los países · rama `fase-camila-sin-permiso-23dic`
 
 - [x] [para: revisor-calidad] Revisar solo la diferencia de 600aa6eeff: visto bueno el 23 dic, con las respuestas del dueño en los dos papeles.
