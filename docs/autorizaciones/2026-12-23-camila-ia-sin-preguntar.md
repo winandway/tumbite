@@ -25,9 +25,7 @@ Se revierten los nueve commits juntos y se publica por el tren. Revertir desde a
 
 ## Respuesta del dueño
 
-PENDIENTE DE NUEVA REVISIÓN: los cambios a1866705d6, e9a85bdf51, 4be160b728, 56bb51d638, 2bb569a550 y 600aa6eeff son posteriores a la revisión de ac89427499 y cambian qué datos salen al proveedor. La contesta el dueño del módulo o su suplente, no el autor.
-
-Contesta:
-Qué gana:
-Qué puede romper:
-¿Puede esperar a la 1.0?:
+Contesta: revisor-calidad
+Qué gana: Todos reciben respuesta por WhatsApp y correo; los datos de la cuenta salen solo con el permiso de la app; se cierran fugas de hoy (un «sí» de la web abría la IA en Driver y en casos de app) y el «no» de Driver vale también en la ficha recién enlazada.
+Qué puede romper: Más casos al equipo, incluidas preguntas sencillas que el código no reconoce; en correos con citas poco comunes puede quedar un trozo citado o perderse un relato que parezca encabezado de cita; más gasto de IA dentro del mismo tope.
+¿Puede esperar a la 1.0?: no. Corrige cómo se respeta el permiso que exigen las tiendas y cumple la orden de Richard del 23 dic.
