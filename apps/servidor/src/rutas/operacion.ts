@@ -4395,6 +4395,8 @@ export const TAREAS_RELOJ: readonly TareaReloj[] = [
     // import es dinámico para no cargarlo en cada vuelta.
     escriturasEsperadas: 25 * 5 * 4,
     correr: async (_env, db) => {
+      // Sin plazos no hay candidatos. Evita construir la vista completa de servicios en esa vuelta.
+      if (!(await db.prepare('SELECT 1 FROM plazo_papeles LIMIT 1').first())) return 0;
       const { habilitarPendientesDelPlazo } = await import('../plazoPapelesHabilita');
       return habilitarPendientesDelPlazo(db);
     },

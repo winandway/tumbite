@@ -16,3 +16,5 @@ Desde la copia local de Divoox con Node 24 y la llave de producción disponible 
 **C-CORREO-GERENCIA-UNICO**. En 22d714ae4ed las pruebas de dos fichas unidas y de confirmación perdida revelaron dos intentos. El índice único por pregunta y el modo intentoUnico de correo.ts impiden repetir el envío por otra vía. Conservar el reintento habitual para los demás correos. Las tres regresiones se prueban en segundaRevision.test.ts.
 
 **Borrado de cuenta**. La verificación de borrado detectó que quedaban respuestas pendientes. borrarCuenta.ts ahora elimina las revisiones de la cuenta, el correo y las fichas vinculadas antes de retirar los mensajes. Se prueba con dos cuentas en segundaRevision.test.ts y con el inventario de borradoEsquema.test.ts.
+
+**Presupuesto de consultas**. La prueba de volumen detectó dos excesos durante la integración. F1 ahora comparte los nombres de los disparadores con saludServicios, sin volver a recorrer el catálogo. F2 evita armar la vista de habilitación si no hay ningún plazo. Mantener los límites originales de lecturasPorPeticion.test.ts y validar también diagnostico.test.ts y plazoHabilitaSolo.test.ts.
