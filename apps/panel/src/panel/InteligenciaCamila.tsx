@@ -59,6 +59,11 @@ export function InteligenciaCamila({
   const [ocupado, esperar] = useState(false);
   const t = (es: string, ingles: string) => (en ? ingles : es);
   const d = m.datos;
+  const nombres = new Map([
+    ['drivers/get-started', t('Registro de conductor', 'Driver registration')],
+    ['drivers/driver-notifications', t('Notificaciones', 'Notifications')],
+    ['drivers/online-for-several-services', t('Cómo conectarse', 'Going online')],
+  ]);
   const indicadores = [
     [m.conteos.tickets.abiertos, 'Tickets', 'Tickets'],
     [m.conteos.tickets.libres, 'Sin asignar', 'Unassigned'],
@@ -66,7 +71,7 @@ export function InteligenciaCamila({
     [m.conteos.casos.vencidos, 'Casos de más de 24 h', 'Cases over 24h'],
     [d.mensajes, 'Mensajes analizados', 'Messages analyzed'],
     [d.humanas, 'Respuestas del equipo', 'Team replies'],
-    [d.activas, 'Soluciones aptas', 'Eligible solutions'],
+    [d.activas, 'Guías aptas', 'Eligible guides'],
     [d.usos, 'Usos del aprendizaje', 'Learned replies'],
     [d.confirmadas, 'Éxitos confirmados', 'Confirmed successes'],
     [d.fallidas, 'Fallos detectados', 'Detected failures'],
@@ -110,8 +115,8 @@ export function InteligenciaCamila({
       <h4>{t('Resultados por guía', 'Guide results')}</h4>
       <p className="pista">
         {t(
-          'Se necesitan tres cuentas distintas. Cuenta la confirmación de una solución del equipo o, para la guía de inicio, la primera carga de licencia en las 48 horas siguientes. Subirla indica avance, no aprobación ni cierre. Un fallo suspende la recomendación.',
-          'Three distinct accounts must confirm a team solution or, for the getting started guide, upload their first license within 48 hours. An upload shows progress, not approval or resolution. One failure suspends the recommendation.',
+          'Cada guía necesita tres cuentas distintas. Un avance en 48 horas indica progreso. Solo una confirmación expresa acredita una solución. Un fallo suspende la recomendación.',
+          'Each guide needs three distinct accounts. Progress within 48 hours is tracked separately from explicit confirmations. One failure suspends the recommendation.',
         )}
       </p>
       {!d.temas.length && (
@@ -120,10 +125,19 @@ export function InteligenciaCamila({
       {d.temas.map((e) => (
         <p key={e.tema + e.ruta}>
           <strong>{e.apta ? t('Apta', 'Eligible') : t('Revisar', 'Review')}</strong> ·{' '}
-          <a href={'https://divoox.com' + (en ? '' : '/es') + '/docs/' + e.ruta}>{e.ruta}</a> ·{' '}
+          <a href={'https://divoox.com' + (en ? '' : '/es') + '/docs/' + e.ruta}>
+            {nombres.get(e.ruta) ?? e.ruta}
+          </a>{' '}
+          ·{' '}
           {e.avances ? (
             <>
-              {e.avances} {t('primeras cargas de licencia', 'first license uploads')} ·{' '}
+              {e.avances}{' '}
+              {e.tema === 'avisos'
+                ? t('primeros registros de dispositivo', 'first device registrations')
+                : e.tema === 'conectar'
+                  ? t('primeras ofertas generadas', 'first offers generated')
+                  : t('primeras cargas de licencia', 'first license uploads')}{' '}
+              ·{' '}
             </>
           ) : null}
           {e.exitos} {t('confirmaciones', 'confirmations')} · {e.fallos} {t('fallos', 'failures')}

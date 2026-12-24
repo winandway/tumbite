@@ -14,7 +14,7 @@ El equipo abre Camila · Soporte → Aprendizaje. La primera pasada lee en paral
 
 Se comparan mensajes consecutivos en el mismo canal e hilo dentro de 48 horas. Tras un único «ok», «gracias», «thanks» o «thank you» se mira también el mensaje inmediato de la persona. Una pregunta intermedia o una nueva respuesta del equipo corta la asociación. Las propuestas de Docs contienen preguntas y pasos públicos en español e inglés. Su aparición indica coincidencia con una guía, no resolución. Se preparan hasta seis por pasada, sin modificar decisiones previas. La lista semanal anterior se conserva. Antes de aprobar una respuesta manual, eliminar datos personales y cualquier instrucción específica de una cuenta.
 
-Se necesitan tres cuentas distintas por guía. Cuenta la confirmación expresa de una intervención humana que apunte a esa solución. En la guía de inicio del conductor también cuenta un avance observable. Los identificadores se reducen a tres casillas numéricas por asociación. Una colisión puede retrasar la habilitación. El texto del usuario y del agente no se copian al índice. Se reconocen diez familias de consultas de bajo riesgo y acciones concretas o enlaces oficiales. Un reporte, fallo o conflicto bloquea la recomendación durante la reevaluación. Un agradecimiento, cierre, silencio o respuesta de Camila no aporta votos. Es recuperación de soluciones desde Docs, sin reentrenar el modelo ni crear hechos nuevos.
+Se necesitan tres cuentas distintas por guía. Cuenta la confirmación expresa de una intervención humana que apunte a esa solución. En las guías de inicio, notificaciones y conexión también cuenta un avance observable. Los identificadores se reducen a tres casillas numéricas por asociación. Una colisión puede retrasar la habilitación. El texto del usuario y del agente no se copian al índice. Se reconocen diez familias de consultas de bajo riesgo y acciones concretas o enlaces oficiales. Un reporte, fallo o conflicto bloquea la recomendación durante la reevaluación. Un agradecimiento, cierre, silencio o respuesta de Camila no aporta votos. Es recuperación de soluciones desde Docs, sin reentrenar el modelo ni crear hechos nuevos.
 
 ## Primer paso del conductor
 
@@ -82,3 +82,17 @@ Cuentas trabadas → Abrir Camila → historial oficial. La consulta requiere ac
 El conductor puede solicitar 30 días de avisos desde su WhatsApp verificado escribiendo «Acepto avisos técnicos de Divoox Driver por WhatsApp» o «I agree to Divoox Driver technical alerts on WhatsApp». BAJA o STOP detienen los avisos. El permiso para IA, un código de verificación y el silencio no sustituyen la solicitud. No se cambia ningún término.
 
 El piloto revisa datos y conversaciones antes de contactar, sin enviar el historial a un modelo nuevo. Una pregunta breve sobre cómo activar las notificaciones puede recuperar la guía aprobada si sigue al aviso por el mismo canal en 24 horas. Mantener los filtros de rol, vigencia, modo y evidencia de inteligencia.ts. Medir reutilización por la marca aprendida y verificar resultado por separado. Ver [límites y pruebas](candados/C-TRABADAS-AUTO.md).
+
+## Avances de Driver y respuesta en otros canales
+
+    Indicación de Camila por WhatsApp → evento en 48 h → cuentas distintas
+    Tres cuentas y sin fallos → guía de Docs → pregunta compatible en chat o ticket
+    Respuesta marcada → confirmación, fallo o resultado pendiente
+
+En Aprendizaje, «Guías aptas» identifica las guías públicas que cumplen el umbral. Los mensajes analizados incluyen respuestas y avisos automáticos. Las primeras licencias, primeros registros de dispositivo Driver y primeras ofertas generadas después de una indicación específica son avances. Una oferta puede vencer sin que el conductor la vea. Los grupos se pueden solapar y la cercanía temporal no prueba causalidad.
+
+Cada análisis completo reconstruye la evidencia, excluye cuentas de prueba de la consulta técnica, negativas de permiso y avisos reportados. El recuento técnico agrupa por cuenta en la base. No publica la conversación ni suma dos veces los avisos de una persona. Los mensajes enviados como respuesta aprendida no generan votos por sí mismos.
+
+En tickets de soporte la memoria puede sustituir una respuesta genérica sobre registro o uso. Las decisiones de atención humana conservan prioridad. En chat se puede cambiar de guía sin repetir la anterior. Después de una guía, «Sigue igual» en el mismo canal dentro de 48 horas abre un caso de ayuda. El análisis posterior atribuye el fallo por la marca de la respuesta y suspende la guía. El modo Pausa detiene la recuperación de guías.
+
+Para verificar, separar usos registrados en el historial de respuestas confirmadas y de pruebas aisladas. No crear tráfico para aumentar el contador. Una reproducción histórica debe correr sin transporte real, con cuentas locales y sin escribir en producción.

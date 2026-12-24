@@ -16,6 +16,18 @@ export function aclarar(texto: string, idioma: 'es' | 'en', asunto = '') {
     '',
   );
   const en = idioma === 'en';
+  if (/^(soy (?:un |una )?(?:conductora?|repartidora?)|i am a driver|i m a driver)$/.test(t))
+    return en
+      ? 'What do you need help with in Divoox Driver?'
+      : '¿Con qué necesitas ayuda en Divoox Driver?';
+  if (/^(ya me puedo conectar|can i go online now)$/.test(t))
+    return en
+      ? 'Can you go online now, or do you see a message on the screen when you try?'
+      : '¿Ya lograste conectarte o aparece algún aviso en la pantalla al intentarlo?';
+  if (/^(me conecto (y|pero) no sale nada|i go online and nothing shows up)$/.test(t))
+    return en
+      ? 'Is the screen blank, or do you see the map but no ride offers?'
+      : '¿La pantalla queda en blanco o ves el mapa pero no te llegan ofertas?';
   const general =
     /^(problema|problemas|inconveniente|inconvenientes|error|falla|fallas|problem|issue|error message|necesito ayuda|i need help|no funciona|no me funciona|ayuda)$/.test(
       base.replace(

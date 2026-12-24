@@ -26,6 +26,24 @@ it('distingue los avances de las confirmaciones en los dos idiomas', () => {
           fallos: 0,
           apta: true,
         },
+        {
+          tema: 'avisos',
+          ruta: 'drivers/driver-notifications',
+          personas: 4,
+          avances: 4,
+          exitos: 0,
+          fallos: 0,
+          apta: true,
+        },
+        {
+          tema: 'conectar',
+          ruta: 'drivers/online-for-several-services',
+          personas: 5,
+          avances: 5,
+          exitos: 0,
+          fallos: 0,
+          apta: true,
+        },
       ],
     },
     conteos: {
@@ -38,6 +56,8 @@ it('distingue los avances de las confirmaciones en los dos idiomas', () => {
   const { container, rerender } = render(vista(false));
   expect(container.textContent).toContain('3 primeras cargas de licencia');
   expect(container.textContent).toContain('0 confirmaciones');
+  expect(container.textContent).toContain('4 primeros registros de dispositivo');
+  expect(container.textContent).toContain('5 primeras ofertas generadas');
   rerender(vista(true));
   expect(container.textContent).toContain('3 first license uploads');
   expect(container.textContent).toContain('0 confirmations');
