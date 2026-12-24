@@ -88,7 +88,8 @@ import { nuevoId } from '../cripto';
 import { guardarError } from '../errores';
 import { buscarAprobadas, buscarEnDocs, enlaceGuia, normalizar } from './conocimiento';
 import { COMPROBADO, TEMAS_COMPROBAR, comprobarCuenta, comprobarTema, conCaso } from './comprobar';
-import { hablaDeSuViaje } from './comprobarTexto';
+import { conElDato } from './comprobarViaje';
+import { contestaElDato, hablaDeSuViaje } from './comprobarTexto';
 import { paisDeE164 } from '../sms';
 import type { Comprobado } from './comprobarComun';
 import {
@@ -1340,6 +1341,9 @@ export async function recibirMensaje(
     !flexAqui?.empresa &&
     (dinero || (!adjunto && !(enChat && (await reporteEnCurso(db, persona.id)))));
   let comprobado = sePuedeRevisar ? await revisar(db, () => comprobarCuenta(c)) : null;
+  // No se vio nada en su cuenta, se le preguntó el día y lo contesta: ese dato no se pierde.
+  if (!comprobado && sePuedeRevisar && recien && contestaElDato(recien.texto, escrito))
+    comprobado = conElDato(c);
   /** Lo que se le dice con lo comprobado, y el caso del equipo si hace falta (abierto antes de decirlo). */
   const contarLoComprobado = async (r: Comprobado): Promise<string> => {
     marca = `${COMPROBADO}${r.tema}${r.queja ? `:${r.queja}` : ''}`;

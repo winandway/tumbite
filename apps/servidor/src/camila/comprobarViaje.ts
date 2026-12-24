@@ -8,7 +8,7 @@ import {
   nombreDe,
   plata,
 } from './comprobarComun';
-import type { PideViaje } from './comprobarTexto';
+import { PIDE_EL_DIA, PIDE_LA_CUENTA, type PideViaje } from './comprobarTexto';
 
 /**
  * C-CAMILA-COMPRUEBA, punto 2 (23 dic 2026) — todos los países. «Pedí y no llegó», «me rechazaron»,
@@ -143,8 +143,8 @@ function sinViaje(c: Contexto, pide: PideViaje): Comprobado | null {
     tema: 'viaje',
     respuesta: di(
       i,
-      `Revisé tu cuenta y no veo ningún viaje ni pedido tuyo en los últimos ${DIAS} días.\n\n¿Lo pediste desde otra cuenta o con otro número?`,
-      `I checked your account and I don’t see any ride or order of yours in the last ${DIAS} days.\n\nDid you request it from another account or phone number?`,
+      `Revisé tu cuenta y no veo ningún viaje ni pedido tuyo en los últimos ${DIAS} días.\n\n${PIDE_LA_CUENTA[0]}`,
+      `I checked your account and I don’t see any ride or order of yours in the last ${DIAS} days.\n\n${PIDE_LA_CUENTA[1]}`,
     ),
     resumen: `sin viajes ni pedidos en ${DIAS} días`,
     caso: null,
@@ -608,8 +608,8 @@ export function sinViajeAceptado(c: Contexto): Comprobado {
     queja: 'sin_asignacion',
     respuesta: di(
       c.idioma,
-      `Revisé tu cuenta y no veo ningún viaje aceptado por ti en los últimos ${DIAS} días.\n\n¿Qué día fue y a qué hora?`,
-      `I checked your account and I don’t see any trip you accepted in the last ${DIAS} days.\n\nWhat day and time was it?`,
+      `Revisé tu cuenta y no veo ningún viaje aceptado por ti en los últimos ${DIAS} días.\n\n${PIDE_EL_DIA[0]}`,
+      `I checked your account and I don’t see any trip you accepted in the last ${DIAS} days.\n\n${PIDE_EL_DIA[1]}`,
     ),
     resumen: `sin viajes aceptados en ${DIAS} días`,
     caso: null,
@@ -630,5 +630,33 @@ export async function comprobarOlvidado(c: Contexto): Promise<Comprobado> {
     ),
     resumen: `algo del pasajero quedó en su vehículo; ${r?.resumen ?? `sin viajes aceptados en ${DIAS} días`}`,
     caso: 'ayuda',
+  };
+}
+
+/** Contestó el dato que se le pidió porque en su cuenta no se veía nada: con eso lo busca una persona. */
+export function conElDato(c: Contexto): Comprobado {
+  return {
+    tema: 'viaje',
+    queja: 'dato',
+    respuesta: di(c.idioma, 'Gracias por el dato.', 'Thanks for that.'),
+    resumen: `da el dato de un viaje que no se ve en su cuenta en ${DIAS} días`,
+    caso: 'ayuda',
+    nada: true,
+  };
+}
+
+/** El pasajero no le pagó: no se promete nada, el equipo lo ve con su último viaje ya comprobado. */
+export async function comprobarSinPago(c: Contexto): Promise<Comprobado> {
+  const r = await comprobarViajeDelConductor(c);
+  return {
+    tema: 'viaje',
+    queja: 'sin_pago',
+    respuesta: di(
+      c.idioma,
+      'Lamento que te pasara eso con el pago del viaje.',
+      'I’m sorry that happened with the payment for your trip.',
+    ),
+    resumen: `dice que el pasajero no le pagó; ${r?.resumen ?? `sin viajes aceptados en ${DIAS} días`}`,
+    caso: 'dinero',
   };
 }

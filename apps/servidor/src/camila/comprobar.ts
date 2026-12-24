@@ -7,9 +7,11 @@ import {
   hablaDeSuDinero,
   hablaDeSuViaje,
   hablaDeUnViajeSuyo,
+  noLePagaron,
 } from './comprobarTexto';
 import {
   comprobarOlvidado,
+  comprobarSinPago,
   comprobarViaje,
   comprobarViajeDelConductor,
   sinViajeAceptado,
@@ -48,6 +50,7 @@ export async function comprobarCuenta(c: Contexto): Promise<Comprobado | null> {
   if (papelDe(c) === 'conductor') {
     const carreras = hablaDeCarreras(texto);
     const suyo = hablaDeUnViajeSuyo(texto);
+    if (noLePagaron(texto)) return comprobarSinPago(c);
     if (algoDelPasajero(texto)) return comprobarOlvidado(c);
     if (deDinero || QUIERE_RECARGAR.test(normalizar(texto))) r = await comprobarDinero(c);
     // «El cliente no llegó» es de su viaje: nunca se le contesta con los pedidos de su ciudad.

@@ -90,8 +90,10 @@ const VIAJE: readonly (readonly [PideViaje, readonly RegExp[]])[] = [
     'perdido',
     [
       new RegExp(
-        `\\bse (?:(?:fue|quedo|va|queda) con|llevo|lleva|robo)\\b.{0,12}\\b(?:mi|mis|el|la|los|las|un|una) ${SUYO}\\b`,
+        `\\bse (?:(?:fue|quedo) con|llevo|robo)\\b.{0,12}\\b(?:mi|mis|el|la|los|las|un|una) ${SUYO}\\b`,
       ),
+      // En presente solo si es suyo y se queda con él: «¿la moto se lleva un paquete?» pregunta por los envíos.
+      new RegExp(`\\bse (?:queda|va) con (?:mi|mis) ${SUYO}\\b`),
       new RegExp(
         `\\b(?:deje|olvide|perdi|se me (?:quedo|quedaron|olvido))\\b.{0,25}\\b${SUYO}\\b.{0,20}\\b(?:en|dentro|durante|con)\\b.{0,12}\\b(?:carro|moto|taxi|viaje|carrera|vehiculo|conductor|chofer|asiento)\\b`,
       ),
@@ -171,12 +173,21 @@ const VIAJE: readonly (readonly [PideViaje, readonly RegExp[]])[] = [
   ],
 ];
 
+/** Lo que se le pregunta cuando en su cuenta no se ve nada. */
+export const PIDE_EL_DIA = ['¿Qué día fue y a qué hora?', 'What day and time was it?'] as const;
+export const PIDE_LA_CUENTA = [
+  '¿Lo pediste desde otra cuenta o con otro número?',
+  'Did you request it from another account or phone number?',
+] as const;
+
 const DE_SU_REGISTRO =
   /\bcodigo\b.{0,60}\b(sesion|cuenta|registr\w+|verific\w+|confirm\w+|sms|mensaje|whatsapp|correo)\b|\bcode\b.{0,60}\b(sign|log|account|verif\w+|confirm\w+|text|email)\b/;
 
 /** Pregunta qué pasaría, no cuenta algo que pasó: la contesta su guía. */
 const QUE_PASARIA =
   /\bque (pasa|pasaria|sucede) (si|cuando)\b|\bsi (yo )?(lo |la )?cancelo\b|\bpor cancelar\b|\bwhat (happens|if)\b|\bif (i|the driver|my driver) cancel/;
+/** «¿Qué pasa si…?» siempre es una suposición, también con el vuelto. */
+const SI_PASARA = /\bque (pasa|pasaria|sucede) si\b|\bwhat (happens )?if\b/;
 /** Aunque lo pregunte, cuenta algo que le pasa a él. */
 const LE_PASA = /\b(a cada rato|todo el tiempo|siempre|otra vez|every time|always)\b/;
 /** Cuenta que todo salió bien. */
@@ -193,7 +204,7 @@ export function hablaDeSuViaje(texto: string): PideViaje | null {
   if (t.length > 400) return null;
   // El vuelto y lo que se quedó con el conductor van primero: ni un «excelente servicio» ni un «¿qué hago
   // cuando…?» los tapan.
-  for (const [cual, reglas] of VIAJE)
+  for (const [cual, reglas] of SI_PASARA.test(t) ? [] : VIAJE)
     if ((cual === 'vuelto' || cual === 'perdido') && reglas.some((r) => r.test(t))) return cual;
   if (preguntaQuePasaria(t) || (CONFORME.test(t) && !PERO.test(t))) return null;
   // El código para entrar o confirmar el celular no es el del viaje (C-CODIGO-LLEGA).
@@ -235,6 +246,9 @@ const DINERO: readonly RegExp[] = [
     `\\b(?:mi|el|la|mis) ${QUE_DINERO}\\b.{0,30}\\bno\\b.{0,15}\\b(?:lleg\\w+|aparec\\w+|reflej\\w+|esta|cay\\w+|sale)\\b`,
   ),
   /\bme (han |an )?(descont|rebaj|cobr|debit|rest)\w+\b.{0,70}\b(saldo|comision|carreras?|viajes?|bs|bolivares|dolar(es)?|plata|dinero|sin|nunca|no)\b/,
+  new RegExp(
+    `\\b(?:sigo sin|sin poder|aun sin|todavia sin) (?:ver|recibir)\\b.{0,12}\\b${QUE_DINERO}\\b`,
+  ),
   // «Me quitaron la carrera» es de su viaje; «me quitaron saldo», de su dinero.
   /\bme (han |an )?quit\w+\b.{0,70}\b(saldo|comision|bs|bolivares|dolar(es)?|plata|dinero)\b/,
   /\b(se me |me )(bajo|desaparecio|perdio)\b.{0,15}\b(el |mi )?(saldo|dinero|plata|regalo|bono)\b/,
@@ -253,6 +267,8 @@ export function hablaDeSuDinero(texto: string): boolean {
 /** El conductor avisa que algo del pasajero quedó en su vehículo. */
 export function algoDelPasajero(texto: string): boolean {
   const t = normalizar(texto);
+  // «Olvidó su cartera y no me pagó» es de dinero.
+  if (/\b(pag(o|ar|aron|ue)|cobr\w+|debe|paid|pay)\b/.test(t)) return false;
   return (
     (/\b(olvido|olvidaron|forgot)\b/.test(t) ||
       /\b(dejo|dejaron|quedo|quedaron|left)\b.{0,60}\b(en|dentro|in|on)\b.{0,12}\b(moto|carro|taxi|vehiculo|asiento|car|seat)\b/.test(
@@ -261,4 +277,32 @@ export function algoDelPasajero(texto: string): boolean {
     /\b(cliente|pasajer[oa]|rider|passenger|customer)\b/.test(t) &&
     new RegExp(`\\b(?:${SUYO}|phone|bag|wallet|keys)\\b`).test(t)
   );
+}
+
+/** El conductor cuenta que el pasajero no le pagó. */
+export function noLePagaron(texto: string): boolean {
+  const t = normalizar(texto);
+  return (
+    !SI_PASARA.test(t) &&
+    !QUE_HAGO_SI.test(t) &&
+    /\b(cliente|pasajer[oa]|rider|passenger|customer)\b/.test(t) &&
+    /\b(no|sin) (me )?(quiso |quiere |ha )?(pago|pagar|pagarme|pagado|pagaron|transfirio|transferido)\b|\b(didn t|did not|refused to|never) (pay|paid)\b/.test(
+      t,
+    )
+  );
+}
+const QUE_HAGO_SI = /\bque (hago|hacer) si\b|\bwhat (do|should) i do if\b/;
+
+const DICE_CUANDO =
+  /\b(ayer|anoche|antier|anteayer|hoy|lunes|martes|miercoles|jueves|viernes|sabado|domingo|semana|manana|tarde|noche|mediodia|\d{1,2}|yesterday|today|tonight|\w+day|last|morning|afternoon|evening)\b/;
+const DICE_CON_CUAL = /\b(si|otr[oa]|cuenta|numero|correo|yes|another|other|account|number)\b/;
+
+/** Lo que contesta a «¿qué día fue?» o «¿desde otra cuenta?», cuando no se vio nada en la suya. */
+export function contestaElDato(pregunta: string, texto: string): boolean {
+  const t = normalizar(texto);
+  if (t.length > 300 || texto.includes('?')) return false;
+  if (PIDE_EL_DIA.some((p) => pregunta.includes(p))) return DICE_CUANDO.test(t);
+  if (PIDE_LA_CUENTA.some((p) => pregunta.includes(p)))
+    return DICE_CON_CUAL.test(t) || DICE_CUANDO.test(t);
+  return false;
 }

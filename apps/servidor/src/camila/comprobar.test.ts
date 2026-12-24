@@ -1059,4 +1059,73 @@ describe('C-CAMILA-COMPRUEBA: la segunda vuelta del dueño', () => {
     expect(caso?.resumen).toContain('También: ');
     expect(caso?.resumen.length).toBeLessThan(1400);
   });
+
+  it.each([
+    '¿En la moto se lleva un paquete?',
+    '¿el motorizado se lleva una maleta?',
+    '¿se lleva las cosas del mercado?',
+    'si mando por moto, ¿se lleva el paquete hasta la puerta?',
+    '¿qué pasa si el conductor no quiso dar vuelto?',
+  ])('tercera vuelta: «%s» es una pregunta, no una queja', async (frase) => {
+    expect(hablaDeSuViaje(frase)).toBeNull();
+    const e = await escenario('pasajero');
+    expect(await e.dice(frase)).not.toContain('Lamento');
+    expect(await e.casos()).toHaveLength(0);
+  });
+
+  it.each([
+    'el chofer se quedó con mi maleta',
+    'el motorizado se llevó el paquete',
+    'el conductor se queda con mi teléfono',
+  ])('«%s»: sigue siendo suyo y perdido', (frase) => {
+    expect(hablaDeSuViaje(frase)).toBe('perdido');
+  });
+
+  it('contesta el día que se le preguntó: el dato llega al equipo', async () => {
+    const e = await escenario('conductor');
+    await e.dice('El cliente no llegó');
+    expect(await e.casos()).toHaveLength(0);
+    const r = await e.dice('fue ayer a las 3 de la tarde');
+    expect(r).toContain('Gracias por el dato');
+    const [caso] = await e.casos();
+    expect(caso?.resumen).toContain('fue ayer a las 3 de la tarde');
+  });
+
+  it('el pasajero dice que lo pidió con otro número: también llega al equipo', async () => {
+    const e = await escenario('pasajero');
+    expect(await e.dice('El conductor canceló el viaje')).toContain('otra cuenta');
+    await e.dice('sí, con otro número');
+    expect(await e.casos()).toHaveLength(1);
+  });
+
+  it('«olvidó su cartera y no me pagó» es de dinero, no un objeto que guardar', async () => {
+    const e = await escenario('conductor');
+    expect(await e.dice('el cliente dijo que olvidó su cartera y no me pagó')).not.toContain(
+      'Guárdalo contigo',
+    );
+    expect((await e.casos())[0]?.motivo).toBe('dinero');
+  });
+
+  it.each(['el pasajero no me pagó', 'el cliente no me quiso pagar la carrera'])(
+    '«%s»: caso de dinero con su viaje comprobado',
+    async (frase) => {
+      const e = await escenario('conductor');
+      const r = await e.dice(frase);
+      expect(r).toContain('Lamento que te pasara');
+      const [caso] = await e.casos();
+      expect(caso?.motivo).toBe('dinero');
+      expect(caso?.resumen).toContain('Comprobado: dice que el pasajero no le pagó');
+    },
+  );
+
+  it('«¿qué hago si el cliente no me quiere pagar?» es una pregunta: no abre un caso', async () => {
+    const e = await escenario('conductor');
+    await e.dice('¿Qué hago si el cliente no me quiere pagar?');
+    expect(await e.casos()).toHaveLength(0);
+  });
+
+  it('«sigo sin ver la recarga» no recibe la guía de cómo recargar', async () => {
+    const e = await escenario('conductor');
+    expect(await e.dice('sigo sin ver la recarga')).toContain('No veo ninguna recarga');
+  });
 });
