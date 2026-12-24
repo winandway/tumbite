@@ -2,6 +2,11 @@ import { useEffect, useState } from 'react';
 import { ErrorApi, type Idioma, enIdioma, formatearMonto } from '@tumbite/compartido';
 import { api, pedir } from './api';
 import { BotonCamara } from './camara';
+import {
+  esClaveConstancia,
+  reservadaParaConstancia,
+  TEXTOS_CARGAR_SALDO,
+} from './CargarSaldoGerente';
 import { type DeudaZona, DeudaZonaGerente } from './DeudaZona';
 
 /**
@@ -72,6 +77,8 @@ export const TEXTOS_CAJA = {
     carga: 'Carga de Divoox',
     // C-FONDO-PROPIO-GERENTE: lo que puso el Gerente nunca se cuenta como envío de Divoox.
     fondoPropio: 'Fondo propio del Gerente, sin captura',
+    propioConConstancia: 'Fondo propio del Gerente',
+    verConstancia: 'Ver constancia',
     porQuePropio: 'Divoox no pagó: lo pone él, por contrato.',
     nota: (texto: string) => `Nota: ${texto}`,
     cargadoPor: (quien: string) => `Lo anotó ${quien}`,
@@ -142,6 +149,8 @@ export const TEXTOS_CAJA = {
     dolares: 'Dollars',
     carga: 'Load from Divoox',
     fondoPropio: 'Manager’s own fund, no screenshot',
+    propioConConstancia: 'Manager’s own fund',
+    verConstancia: 'View internal record',
     porQuePropio: 'Divoox didn’t pay: they provide it, by contract.',
     nota: (texto: string) => `Note: ${texto}`,
     cargadoPor: (quien: string) => `Recorded by ${quien}`,
@@ -221,6 +230,7 @@ export type MovimientoBs = {
   estado: 'coincide' | 'revisar' | 'no_coincide';
   /** C-FONDO-PROPIO-GERENTE: la puso el Gerente de su cuenta. */
   propio?: boolean;
+  constancia?: string;
   autor?: string | null;
   motivo?: string;
 };
@@ -239,6 +249,11 @@ export type FondoBs = {
 };
 
 const mensaje = (x: unknown) => (x instanceof ErrorApi ? x.message : String(x));
+function constanciaPrivada(m: MovimientoBs, agenteId: string) {
+  if (!m.propio || m.tipo !== 'carga' || typeof m.constancia !== 'string') return false;
+  const prefijo = `/datos/admin/agentes/${encodeURIComponent(agenteId)}/captura/`;
+  return m.constancia.startsWith(prefijo) && esClaveConstancia(m.constancia.slice(prefijo.length));
+}
 const fecha = (iso: string, idioma: Idioma) =>
   new Date(`${iso.replace(' ', 'T')}Z`).toLocaleDateString(idioma === 'es' ? 'es' : 'en-US', {
     day: 'numeric',
@@ -293,6 +308,8 @@ export function CajaGerente({ agenteId, idioma }: { agenteId: string; idioma: Id
         archivo,
         `/datos/admin/agentes/${agenteId}/captura`,
       );
+      if (reservadaParaConstancia(captura))
+        throw new ErrorApi(enIdioma(TEXTOS_CARGAR_SALDO, idioma).constanciaNoEsPago, 422);
       await pedir('POST', `/datos/admin/agentes/${agenteId}/libro/${libroId}/captura`, {
         captura,
       });
@@ -417,7 +434,9 @@ export function CajaGerente({ agenteId, idioma }: { agenteId: string; idioma: Id
                           <td>
                             {m.tipo === 'carga'
                               ? m.propio
-                                ? t.fondoPropio
+                                ? m.constancia
+                                  ? t.propioConConstancia
+                                  : t.fondoPropio
                                 : t.carga
                               : m.tipo === 'devolucion'
                                 ? t.devolucion
@@ -429,6 +448,18 @@ export function CajaGerente({ agenteId, idioma }: { agenteId: string; idioma: Id
                               <>
                                 <br />
                                 <small className="pista">{t.porQuePropio}</small>
+                                {constanciaPrivada(m, agenteId) ? (
+                                  <>
+                                    <br />
+                                    <a
+                                      href={m.constancia}
+                                      target="_blank"
+                                      rel="noopener noreferrer"
+                                    >
+                                      {t.verConstancia}
+                                    </a>
+                                  </>
+                                ) : null}
                                 {m.motivo ? (
                                   <>
                                     <br />

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { ZONAS_FONDO_PROPIO } from './fondoBsGerente';
-import { type Mundo, mundo } from './pruebas/agentesMundo';
+import { ZONAS_FONDO_PROPIO, anotarFondoBs } from './fondoBsGerente';
+import { PIN_PRUEBA, type Mundo, mundo } from './pruebas/agentesMundo';
 import { FOTO_PRUEBA } from './pruebas/ayuda';
 import { EL_VIGIA } from './pruebas/comidaVe';
 
@@ -55,6 +55,25 @@ const propio = (extra: Record<string, unknown> = {}) => ({
 const cargar = (m: Mundo, id: string, cuerpo: unknown) =>
   m.admin('POST', `agentes/${id}/libro`, cuerpo);
 const cajaDe = async (m: Mundo, id: string) => (await m.admin('GET', `agentes/${id}/caja`)).datos;
+const cargarDivoox = async (m: Mundo, id: string, bolivares: number) =>
+  cargar(m, id, {
+    concepto: 'fondo',
+    caja: 'pagar',
+    bolivares,
+    comprobante: `DIVOOX-${++clave}`,
+    captura: await m.capturaFondo(id),
+  });
+const devolver = (m: Mundo, id: string, bolivares: number, comprobante: string) =>
+  cargar(m, id, { concepto: 'devolucion_fondo', caja: 'pagar', bolivares, comprobante });
+async function subirConstancia(m: Mundo, id: string) {
+  const res = await m.e.m.crudo(`/datos/admin/agentes/${id}/captura?constancia=1`, {
+    method: 'POST',
+    headers: { authorization: `Bearer ${m.e.admin.token}`, 'content-type': 'image/webp' },
+    body: FOTO_PRUEBA as BodyInit,
+  });
+  expect(res.status).toBe(201);
+  return ((await res.json()) as { captura: string }).captura;
+}
 
 async function retiro(m: Mundo, usd: number, nombre = 'Carlos Rojas') {
   const c = await m.conductor(nombre, usd + 1_000, VALENCIA);
@@ -146,6 +165,110 @@ describe('C-FONDO-PROPIO-GERENTE: los bolívares los pone el Gerente de su cuent
     expect((await m.como(a.cookie, 'GET', 'me')).datos.agente.fondoBs.propio).toBe(true);
   });
 
+  it('la constancia privada queda en la auditoría de su carga y solo el equipo puede abrirla', async () => {
+    const { m, a } = await valencia();
+    const constancia = await subirConstancia(m, a.id);
+    const carga = propio({ constancia, comprobante: 'propio- 000001' });
+    expect((await cargar(m, a.id, carga)).estado).toBe(200);
+    const repetida = await cargar(m, a.id, carga);
+    expect(repetida.estado).toBe(409);
+    expect(repetida.datos.campo).toBe('comprobante');
+    const registro = await m.DB.prepare(
+      "SELECT despues_json FROM auditoria_admin WHERE accion = 'agente.fondo_bs.fondo' AND objeto = ?",
+    )
+      .bind(`agente:${a.id}`)
+      .first<{ despues_json: string }>();
+    expect(JSON.parse(registro?.despues_json ?? '{}')).toMatchObject({
+      constancia,
+      comprobante: carga.comprobante,
+      origen: 'propio',
+    });
+    expect(constancia).toMatch(/^CONST-/);
+    expect(
+      await m.DB.prepare('SELECT captura FROM gerente_fondo_bs WHERE agente_id = ?')
+        .bind(a.id)
+        .first(),
+    ).toEqual({ captura: null });
+    expect((await cargar(m, a.id, propio())).estado).toBe(200);
+    const { fondoBs } = await cajaDe(m, a.id);
+    expect(fondoBs).toMatchObject({
+      disponible: 2 * CIEN_MIL,
+      cargadoPropio: 2 * CIEN_MIL,
+      deDivoox: 0,
+    });
+    const ruta = `/datos/admin/agentes/${a.id}/captura/${constancia}`;
+    expect(fondoBs.movimientos.filter((p: { constancia?: string }) => p.constancia)).toMatchObject([
+      { referencia: 'PROPIO-000001', propio: true, conCaptura: false, constancia: ruta },
+    ]);
+    const foto = await m.e.m.crudo(ruta, {
+      headers: { authorization: `Bearer ${m.e.admin.token}` },
+    });
+    expect(foto.status).toBe(200);
+    expect(foto.headers.get('cache-control')).toContain('no-store');
+    expect(new Uint8Array(await foto.arrayBuffer())).toEqual(FOTO_PRUEBA);
+    expect([401, 403]).toContain(
+      (await m.e.m.crudo(ruta, { headers: { cookie: a.cookie } })).status,
+    );
+    const sinPermiso = await m.e.m.crudo(`/datos/admin/agentes/${a.id}/captura?constancia=1`, {
+      method: 'POST',
+      headers: { cookie: a.cookie, 'content-type': 'image/webp' },
+      body: FOTO_PRUEBA as BodyInit,
+    });
+    expect([401, 403]).toContain(sinPermiso.status);
+    for (const pantalla of ['me', 'withdrawals']) {
+      const r = await m.como(a.cookie, 'GET', pantalla);
+      expect(r.estado).toBe(200);
+      expect(JSON.stringify(r.datos)).not.toContain(constancia);
+    }
+  });
+
+  it('la constancia debe existir y corresponder a ese Gerente y a una sola carga propia', async () => {
+    const { m, a } = await valencia();
+    const otro = await m.agenteLegado('Otro Gerente', VALENCIA);
+    const ajena = await subirConstancia(m, otro.id);
+    expect((await cargar(m, a.id, propio({ constancia: ajena }))).estado).toBe(422);
+    expect((await cargar(m, a.id, propio({ constancia: 'CONST-inexistente' }))).estado).toBe(422);
+    expect((await cargar(m, a.id, propio({ constancia: '../otra/imagen' }))).estado).toBe(400);
+    const constancia = await subirConstancia(m, a.id);
+    for (const extra of [
+      { caja: 'vender' },
+      { concepto: 'devolucion_fondo' },
+      { captura: await m.capturaFondo(a.id) },
+    ]) {
+      expect((await cargar(m, a.id, propio({ constancia, ...extra }))).estado).toBe(400);
+    }
+    const dos = await Promise.all([
+      cargar(m, a.id, propio({ constancia })),
+      cargar(m, a.id, propio({ constancia })),
+    ]);
+    expect(dos.map((r) => r.estado).sort()).toEqual([200, 409]);
+    expect((await cajaDe(m, a.id)).fondoBs.disponible).toBe(CIEN_MIL);
+  });
+
+  it('la constancia y una captura bancaria no son intercambiables', async () => {
+    const { m, a } = await valencia();
+    const constancia = await subirConstancia(m, a.id);
+    const captura = await m.capturaFondo(a.id);
+    const banco = {
+      concepto: 'fondo',
+      caja: 'pagar',
+      bolivares: 100_000,
+      comprobante: '000038905',
+    };
+    expect((await cargar(m, a.id, { ...banco, captura, constancia })).estado).toBe(400);
+    expect((await cargar(m, a.id, { ...banco, captura: constancia })).estado).toBe(400);
+    expect((await cargar(m, a.id, { ...banco, captura: constancia.slice(6) })).estado).toBe(422);
+    expect((await cargar(m, a.id, propio({ constancia: captura }))).estado).toBe(400);
+    expect((await cargar(m, a.id, propio({ constancia: `CONST-${captura}` }))).estado).toBe(422);
+    const vieja = await m.admin('POST', `agentes/${a.id}/libro/libro-viejo/captura`, {
+      captura: constancia,
+    });
+    expect(vieja.estado).toBe(400);
+    expect((await cajaDe(m, a.id)).fondoBs.disponible).toBe(0);
+    expect((await cargar(m, a.id, { ...banco, captura })).estado).toBe(200);
+    expect((await cajaDe(m, a.id)).fondoBs.deDivoox).toBe(100_000);
+  });
+
   it('sin elegir «propio», la captura sigue siendo obligatoria (también con una clave PROPIO- a mano)', async () => {
     const { m, a } = await valencia();
     const base = { concepto: 'fondo', caja: 'pagar', bolivares: 100_000, motivo: NOTA };
@@ -212,7 +335,8 @@ describe('C-FONDO-PROPIO-GERENTE: los bolívares los pone el Gerente de su cuent
     // Doble firma de la ciudad en 100 USD: 94.896,64 Bs es el tope por carga.
     const { m, a } = await valencia({ dobleFirmaDesde: 10_000 });
     expect((await cargar(m, a.id, propio({ bolivares: 9_489_665 }))).estado).toBe(422);
-    const una = propio({ bolivares: 9_489_664 });
+    const constancia = await subirConstancia(m, a.id);
+    const una = propio({ bolivares: 9_489_664, constancia });
     const r = await cargar(m, a.id, una);
     expect(r.estado, JSON.stringify(r.datos)).toBe(202);
     expect(r.datos.porFirmar[0]).toMatchObject({ propio: true, bolivares: 9_489_664 });
@@ -234,28 +358,98 @@ describe('C-FONDO-PROPIO-GERENTE: los bolívares los pone el Gerente de su cuent
     expect((await cajaDe(m, a.id)).fondoBs).toMatchObject({
       cargado: 9_489_664,
       cargadoPropio: 9_489_664,
+      movimientos: [
+        {
+          propio: true,
+          conCaptura: false,
+          constancia: `/datos/admin/agentes/${a.id}/captura/${constancia}`,
+        },
+      ],
     });
   });
 
   it('una devolución a Divoox nunca sale del fondo propio', async () => {
     const { m, a } = await valencia();
-    const devolver = (bolivares: number, comprobante: string) =>
-      cargar(m, a.id, { concepto: 'devolucion_fondo', caja: 'pagar', bolivares, comprobante });
     expect((await cargar(m, a.id, propio())).estado).toBe(200);
-    expect((await devolver(100, 'DEV-1')).estado).toBe(409);
+    expect((await devolver(m, a.id, 100, 'DEV-1')).estado).toBe(409);
     // Divoox le manda 1.000 Bs con su captura: solo esos se pueden devolver.
-    const deDivoox = await cargar(m, a.id, {
-      concepto: 'fondo',
-      caja: 'pagar',
-      bolivares: 100_000,
-      comprobante: '000038905',
-      captura: await m.capturaFondo(a.id),
-    });
+    const deDivoox = await cargarDivoox(m, a.id, 100_000);
     expect(deDivoox.estado, JSON.stringify(deDivoox.datos)).toBe(200);
     expect(deDivoox.datos.fondoBs).toMatchObject({ deDivoox: 100_000 });
-    expect((await devolver(100_001, 'DEV-2')).estado).toBe(409);
-    expect((await devolver(100_000, 'DEV-3')).estado).toBe(200);
+    expect((await devolver(m, a.id, 100, 'propio-DEV')).estado).toBe(400);
+    expect((await devolver(m, a.id, 100_001, 'DEV-2')).estado).toBe(409);
+    expect((await devolver(m, a.id, 100_000, 'DEV-3')).estado).toBe(200);
     expect((await cajaDe(m, a.id)).fondoBs).toMatchObject({ deDivoox: 0, disponible: CIEN_MIL });
+  });
+
+  it('dos devoluciones simultáneas con comprobantes distintos no consumen fondo propio', async () => {
+    const { m, a } = await valencia();
+    expect((await cargar(m, a.id, propio())).estado).toBe(200);
+    expect((await cargarDivoox(m, a.id, 100_000)).estado).toBe(200);
+    // Se inician juntas en la caja para que la autenticación no serialice las dos solicitudes.
+    const anotar = (comprobante: string) =>
+      anotarFondoBs(m.DB, {
+        concepto: 'devolucion',
+        agenteId: a.id,
+        autorId: m.e.admin.id,
+        bolivares: 100_000,
+        comprobante,
+        captura: null,
+        motivo: '',
+      });
+    const intentos = await Promise.allSettled([anotar('DEV-A'), anotar('DEV-B')]);
+    expect(intentos.map((r) => r.status).sort()).toEqual(['fulfilled', 'rejected']);
+    expect(intentos.find((r) => r.status === 'rejected')?.reason).toMatchObject({
+      estado: 409,
+      campo: 'bolivares',
+    });
+    expect((await cajaDe(m, a.id)).fondoBs).toMatchObject({ deDivoox: 0, disponible: CIEN_MIL });
+  });
+
+  it('un retiro pagado con fondo propio no consume una carga posterior de Divoox', async () => {
+    const { m, a } = await valencia();
+    expect((await cargar(m, a.id, propio())).estado).toBe(200);
+    const id = await retiro(m, 200);
+    expect((await pagar(m, a, id, 189_793, '00038901')).estado).toBe(200);
+    // Separamos los tres instantes sin depender de la duración de la prueba.
+    await m.DB.prepare(
+      "UPDATE gerente_fondo_bs SET creado_en = datetime('now', '-2 minutes') WHERE agente_id = ?",
+    )
+      .bind(a.id)
+      .run();
+    await m.DB.prepare(
+      "UPDATE retiros_pago_movil SET pagado_en = datetime('now', '-1 minute') WHERE id = ?",
+    )
+      .bind(id)
+      .run();
+    const r = await cargarDivoox(m, a.id, 100_000);
+    expect(r.datos.fondoBs).toMatchObject({ deDivoox: 100_000, disponible: 9_910_207 });
+    expect((await devolver(m, a.id, 100_001, 'DEV-1')).estado).toBe(409);
+    expect((await devolver(m, a.id, 100_000, 'DEV-2')).estado).toBe(200);
+    expect((await cajaDe(m, a.id)).fondoBs).toMatchObject({ deDivoox: 0, disponible: 9_810_207 });
+  });
+
+  it('en el mismo segundo se gasta Divoox primero y una devolución parcial conserva el resto', async () => {
+    const { m, a } = await valencia();
+    expect((await cargar(m, a.id, propio())).estado).toBe(200);
+    expect((await cargarDivoox(m, a.id, 200_000)).estado).toBe(200);
+    const id = await retiro(m, 200);
+    expect((await pagar(m, a, id, 189_793, '00038901')).estado).toBe(200);
+    await m.DB.prepare(
+      'UPDATE gerente_fondo_bs SET creado_en = (SELECT pagado_en FROM retiros_pago_movil WHERE id = ?) WHERE agente_id = ?',
+    )
+      .bind(id, a.id)
+      .run();
+    expect((await cajaDe(m, a.id)).fondoBs.deDivoox).toBe(10_207);
+    expect((await devolver(m, a.id, 10_208, 'DEV-A')).estado).toBe(409);
+    expect((await devolver(m, a.id, 5_000, 'DEV-B')).estado).toBe(200);
+    const repetida = await devolver(m, a.id, 5_000, 'DEV-B');
+    expect(repetida.estado).toBe(409);
+    expect(repetida.datos.campo).toBe('comprobante');
+    expect((await cajaDe(m, a.id)).fondoBs).toMatchObject({
+      deDivoox: 5_207,
+      disponible: CIEN_MIL + 5_207,
+    });
   });
 
   it('con retiros esperando, la alerta no lo llama dinero de Divoox; y si se acaba, el Gerente lee que lo pone él', async () => {
@@ -277,3 +471,69 @@ describe('C-FONDO-PROPIO-GERENTE: los bolívares los pone el Gerente de su cuent
     expect(falta.datos.error).not.toMatch(/recargarte|top you up/);
   });
 });
+
+it('Operaciones puede registrar seis retiros de Valencia con una sola carga propia y la última tasa vigente', async () => {
+  const { m, a } = await valencia();
+  await m.DB.prepare(
+    "UPDATE tasas_cambio SET fecha=date('now','-4 hours','-1 day') WHERE pais='VE' AND fuente='bcv'",
+  ).run();
+  const telefono = '0414-9990011';
+  const nuevo = await m.como(a.cookie, 'POST', 'operations', {
+    nombre: 'Operaciones de prueba',
+    telefono,
+    zonaId: VALENCIA,
+    parteBp: 1000,
+    pin: PIN_PRUEBA,
+  });
+  expect(nuevo.estado, JSON.stringify(nuevo.datos)).toBe(201);
+  const acceso = await m.e.m.llamar('POST', '/datos/agent/login/phone', { telefono });
+  const v = await m.e.m.llamar(
+    'POST',
+    '/datos/agent/verify',
+    { codigo: acceso.datos.codigoPrueba },
+    undefined,
+    { cookie: m.galleta(acceso.res) },
+  );
+  expect(v.estado).toBe(200);
+  const op = m.galleta(v.res);
+  expect((await m.como(op, 'POST', 'pin', { pin: '3691' })).estado).toBe(200);
+  const solicitudes = [];
+  for (const monto of [100, 180, 200, 250, 300, 386]) {
+    const id = await retiro(m, monto, 'Conductor de prueba');
+    solicitudes.push({ id, bs: Math.round(monto * TASA), ref: String(99000000 + monto) });
+  }
+  const primera = solicitudes[0]!;
+  const sinFondo = await pagar(m, { cookie: op }, primera.id, primera.bs, primera.ref);
+  expect(sinFondo.estado, JSON.stringify(sinFondo.datos)).toBe(409);
+  expect(sinFondo.datos.campo).toBe('fondo');
+  const carga = propio();
+  const resultado = await cargar(m, a.id, carga);
+  expect(resultado.estado, JSON.stringify(resultado.datos)).toBe(200);
+  expect((await cargar(m, a.id, carga)).estado).toBe(409);
+  expect((await cajaDe(m, a.id)).fondoBs).toMatchObject({
+    disponible: CIEN_MIL,
+    pagado: 0,
+    deDivoox: 0,
+  });
+  const listado = await m.como(op, 'GET', 'withdrawals');
+  expect(listado.estado).toBe(200);
+  expect(listado.datos.caja).toBeFalsy();
+  let pagado = 0;
+  for (const { id, bs, ref } of solicitudes) {
+    const r = await pagar(m, { cookie: op }, id, bs, ref);
+    expect(r.estado, JSON.stringify(r.datos)).toBe(200);
+    pagado += bs;
+  }
+  const firmas = await m.DB.prepare(
+    "SELECT COUNT(*) AS n FROM operaciones_firmas WHERE operador_id=? AND tipo='retiro'",
+  )
+    .bind(nuevo.datos.id)
+    .first<{ n: number }>();
+  expect(firmas?.n).toBe(6);
+  expect((await cajaDe(m, a.id)).fondoBs).toMatchObject({
+    disponible: CIEN_MIL - pagado,
+    pagado,
+    cargadoPropio: CIEN_MIL,
+    deDivoox: 0,
+  });
+}, 20000);

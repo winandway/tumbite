@@ -88,7 +88,8 @@ export async function fondoBsDelGerente(db: D1Database, agenteId: string) {
       .bind(agenteId),
     db
       .prepare(
-        `SELECT a.aviso_fondo, a.aviso_fondo_bs, z.pais FROM agentes a LEFT JOIN zonas z ON z.id = a.zona_id WHERE a.id = ?`,
+        `SELECT a.aviso_fondo, a.aviso_fondo_bs, z.pais, ${sqlDeDivoox('?1')} AS de_divoox
+           FROM agentes a LEFT JOIN zonas z ON z.id = a.zona_id WHERE a.id = ?1`,
       )
       .bind(agenteId),
   ]);
@@ -186,13 +187,13 @@ export async function fondoBsDelGerente(db: D1Database, agenteId: string) {
   // que se le puede devolver a Divoox.
   const cargas = movimientos.filter((m) => m.tipo === 'carga');
   const cargadoPropio = suma((m) => m.propio === true);
-  const deDivoox = Math.max(0, disponible - cargadoPropio);
   // Fondo bajo: el umbral en bolívares que puso el equipo (C-CAJA-SIN-NEGATIVO); sin él, el de
   // dólares pasado a bolívares con la tasa de hoy.
   const a = (ag?.results?.[0] ?? null) as {
     aviso_fondo: number | null;
     aviso_fondo_bs: number | null;
     pais: string | null;
+    de_divoox: number;
   } | null;
   const t = a?.pais ? await tasaVigente(db, a.pais) : null;
   const umbral =
@@ -207,7 +208,7 @@ export async function fondoBsDelGerente(db: D1Database, agenteId: string) {
     /** De lo cargado, lo que puso el Gerente de su cuenta (el resto lo envió Divoox). */
     cargadoPropio,
     /** De lo disponible, lo que es dinero de Divoox. */
-    deDivoox,
+    deDivoox: Number(a?.de_divoox ?? 0),
     /** Hoy el fondo lo pone el Gerente: su última carga fue de su cuenta. */
     propio: cargas[0]?.propio === true,
     pagado,
@@ -223,6 +224,40 @@ export async function fondoBsDelGerente(db: D1Database, agenteId: string) {
 }
 export type FondoBs = Awaited<ReturnType<typeof fondoBsDelGerente>>;
 
+// Ambos saldos descuentan exactamente los mismos pagos, también durante una revisión.
+const sqlRetiroQueResta = (
+  agente: string,
+) => `rp.agente_id = ${agente} AND rp.estado = 'pagado' AND rp.pago_monto_local IS NOT NULL
+  AND (rp.revision IN ('ok', '${REVISION_REFERENCIA_REPETIDA}') OR (rp.revision IS NULL AND rp.monto_captura > 0
+    AND ABS(rp.monto_captura - rp.pago_monto_local) <= MAX(100, ROUND(rp.pago_monto_local * 0.005))))`;
+const sqlEfectivoQueResta = (agente: string) =>
+  `ce.agente_id = ${agente} AND ce.estado = 'pagado' AND ce.paga_en = 'VES' AND ce.ref_monto IS NOT NULL`;
+
+/**
+ * C-FONDO-PROPIO-GERENTE: el pago agota primero lo de Divoox que había EN ESE MOMENTO.
+ * Al recorrer hacia atrás, la mayor suma acumulada sin aportes propios equivale a poner
+ * ese saldo en cero cada vez que se agotó. En el mismo segundo, las salidas se leen primero.
+ * Nunca se devuelve más que el disponible total. El panel y el INSERT usan la misma cuenta.
+ */
+const sqlDeDivoox = (agente: string) => `(
+  SELECT MAX(0, MIN(COALESCE(SUM(monto), 0), COALESCE(MAX(acumulado), 0)))
+    FROM (
+      SELECT monto, SUM(divoox) OVER (ORDER BY fecha DESC, monto ASC) AS acumulado
+        FROM (
+          SELECT fb.creado_en AS fecha, fb.monto,
+                 CASE WHEN fb.concepto = 'carga' AND COALESCE(fb.captura, '') = ''
+                        AND instr(fb.referencia, 'fondo-bs:' || fb.agente_id || ':${PREFIJO_FONDO_PROPIO}') = 1
+                      THEN 0 ELSE fb.monto END AS divoox
+            FROM gerente_fondo_bs fb WHERE fb.agente_id = ${agente}
+          UNION ALL
+          SELECT rp.pagado_en, -rp.pago_monto_local, -rp.pago_monto_local
+            FROM retiros_pago_movil rp WHERE ${sqlRetiroQueResta(agente)}
+          UNION ALL
+          SELECT ce.pagado_en, -ce.ref_monto, -ce.ref_monto
+            FROM cobros_efectivo ce WHERE ${sqlEfectivoQueResta(agente)}
+        )
+    ))`;
+
 /**
  * C-CAJA-SIN-NEGATIVO (9 dic 2026): el mismo «disponible» de `fondoBsDelGerente`, en SQL, para ponerlo
  * DENTRO de la sentencia que marca un pago (dos toques a la vez no pagan dos veces con el mismo
@@ -233,12 +268,8 @@ export type FondoBs = Awaited<ReturnType<typeof fondoBsDelGerente>>;
  */
 export const sqlFondoBsDisponible = (agente: string) => `(
   (SELECT COALESCE(SUM(fb.monto), 0) FROM gerente_fondo_bs fb WHERE fb.agente_id = ${agente})
-  - (SELECT COALESCE(SUM(rp.pago_monto_local), 0) FROM retiros_pago_movil rp
-      WHERE rp.agente_id = ${agente} AND rp.estado = 'pagado' AND rp.pago_monto_local IS NOT NULL
-        AND (rp.revision IN ('ok', '${REVISION_REFERENCIA_REPETIDA}') OR (rp.revision IS NULL AND rp.monto_captura > 0
-          AND ABS(rp.monto_captura - rp.pago_monto_local) <= MAX(100, ROUND(rp.pago_monto_local * 0.005)))))
-  - (SELECT COALESCE(SUM(ce.ref_monto), 0) FROM cobros_efectivo ce
-      WHERE ce.agente_id = ${agente} AND ce.estado = 'pagado' AND ce.paga_en = 'VES' AND ce.ref_monto IS NOT NULL))`;
+  - (SELECT COALESCE(SUM(rp.pago_monto_local), 0) FROM retiros_pago_movil rp WHERE ${sqlRetiroQueResta(agente)})
+  - (SELECT COALESCE(SUM(ce.ref_monto), 0) FROM cobros_efectivo ce WHERE ${sqlEfectivoQueResta(agente)}))`;
 
 /**
  * C-CAJA-SIN-NEGATIVO: un pago que el Gerente no pudo marcar porque su fondo no alcanza (o porque su
@@ -330,26 +361,14 @@ export async function anotarFondoBs(
       'origen',
       403,
     );
-  if (p.concepto === 'devolucion') {
-    const f = await fondoBsDelGerente(db, p.agenteId);
-    if (p.bolivares > f.disponible)
-      throw new ErrorDatos(
-        'El Gerente de Zona no tiene tanto fondo en bolívares.',
-        'bolivares',
-        409,
-      );
-    if (p.bolivares > f.deDivoox)
-      throw new ErrorDatos(
-        'Una devolución a Divoox no puede salir del fondo propio del Gerente.',
-        'bolivares',
-        409,
-      );
-  }
   const referencia = `fondo-bs:${p.agenteId}:${comprobante}`;
+  // Una devolución lleva monto negativo (?3). El límite se comprueba en la misma escritura,
+  // aunque dos solicitudes con comprobantes distintos lleguen simultáneamente.
+  const condicion = p.concepto === 'devolucion' ? `WHERE ${sqlDeDivoox('?2')} >= -?3` : '';
   const r = await db
     .prepare(
       `INSERT OR IGNORE INTO gerente_fondo_bs (id, agente_id, monto, concepto, referencia, captura, usd, tasa, motivo, autor_id)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+       SELECT ?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10 ${condicion}`,
     )
     .bind(
       nuevoId(),
@@ -364,7 +383,19 @@ export async function anotarFondoBs(
       p.autorId,
     )
     .run();
-  if (!r.meta.changes) throw comprobanteRepetido(propio);
+  if (!r.meta.changes) {
+    if (p.concepto === 'carga' || (await comprobanteBsUsado(db, p.agenteId, comprobante)))
+      throw comprobanteRepetido(propio);
+    // Esta lectura solo explica el rechazo. Nunca autoriza la devolución.
+    const f = await fondoBsDelGerente(db, p.agenteId);
+    throw new ErrorDatos(
+      p.bolivares > f.disponible
+        ? 'El Gerente de Zona no tiene tanto fondo en bolívares.'
+        : 'Una devolución a Divoox no puede salir del fondo propio del Gerente.',
+      'bolivares',
+      409,
+    );
+  }
   return fondoBsDelGerente(db, p.agenteId);
 }
 

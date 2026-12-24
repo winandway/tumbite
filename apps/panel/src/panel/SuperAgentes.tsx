@@ -2,12 +2,16 @@ import { PalancaKyc } from './PalancaKyc';
 import { type Billetera, BilleteraVentas } from '../agente/BilleteraVentas';
 import { useEffect, useRef, useState } from 'react';
 import {
+  CAMPOS_BORRADOR,
   ErrorApi,
   type Idioma,
   almacenNavegador,
   correoEjemplo,
   enIdioma,
   formatearMonto,
+  llaveBorrador,
+  marcaDeCampos,
+  sha256Texto,
   useBorrador,
 } from '@tumbite/compartido';
 import { AvisoBorrador } from './AvisoBorrador';
@@ -34,7 +38,9 @@ import {
   TEXTOS_CARGAR_SALDO,
   cargarDeLaDireccion,
   dolaresDeBs,
+  esClaveConstancia,
   nuevaClave,
+  reservadaParaConstancia,
   textoConversion,
   textoConversionABs,
 } from './CargarSaldoGerente';
@@ -129,6 +135,8 @@ export const TEXTOS_SUPER_AGENTES = {
       `Vas a anotar «${c}» por ${m} a ${n}. Queda en su libro con tu nombre y no se borra.`,
     confirmar: 'Confirmar',
     anotado: 'Movimiento anotado.',
+    sinBorrador:
+      'No se envió la carga. Permite guardar datos en este navegador e inténtalo de nuevo.',
     datos: 'Datos y topes',
     opciones: 'Más opciones',
     suspender: 'Suspender la venta de saldo',
@@ -247,6 +255,7 @@ export const TEXTOS_SUPER_AGENTES = {
       `You’re about to record “${c}” for ${m} for ${n}. It stays in their ledger under your name and can’t be deleted.`,
     confirmar: 'Confirm',
     anotado: 'Entry recorded.',
+    sinBorrador: 'The load was not sent. Allow this browser to save data and try again.',
     datos: 'Details and limits',
     opciones: 'More options',
     suspender: 'Suspend balance sales',
@@ -1293,6 +1302,7 @@ function FichaAgente({
             }}
           />
           <FormLibro
+            key={a.id}
             a={a}
             t={t}
             idioma={idioma}
@@ -1449,8 +1459,9 @@ function FormLibro({
   alAnotar: () => void;
 }) {
   const tc = enIdioma(TEXTOS_CARGAR_SALDO, idioma);
+  const formulario = `agente-libro-${a.id}`;
   const b = useBorrador({
-    formulario: `agente-libro-${a.id}`,
+    formulario,
     cuenta: 'superadmin',
     inicial: {
       concepto: 'fondo',
@@ -1464,6 +1475,7 @@ function FormLibro({
       moneda: '',
       // C-FONDO-PROPIO-GERENTE: vacío = lo transfirió Divoox, con captura.
       origen: '',
+      intentoPropio: null as { semilla: string; clave: string } | null,
     },
     almacen: almacenNavegador,
   });
@@ -1472,6 +1484,12 @@ function FormLibro({
   const [error, setError] = useState('');
   const [enviando, setEnviando] = useState(false);
   const [captura, setCaptura] = useState<File | null>(null);
+  // La constancia se queda en memoria y jamás sustituye la captura de una transferencia.
+  const [constancia, setConstancia] = useState<{ foto: File; clave?: string } | null>(null);
+  function limpiarArchivos() {
+    setCaptura(null);
+    setConstancia(null);
+  }
   const tarjeta = useRef<HTMLDivElement>(null);
   const primera = useRef<HTMLInputElement>(null);
   // Cada toque a «Cargar saldo» deja elegido «Le transferí fondo» (ajuste durante el render, como
@@ -1497,7 +1515,7 @@ function FormLibro({
   // Divoox. Su carga es una recarga directa en dólares: monto y nota, sin comprobante ni captura.
   const recargaDirecta = v.concepto === 'fondo' && caja === 'vender';
   // C-FONDO-PROPIO-GERENTE (23 dic 2026, Richard): en las ciudades autorizadas los bolívares para pagar
-  // a los conductores los pone el Gerente de su cuenta: solo monto y nota, sin captura.
+  // a los conductores los pone el Gerente de su cuenta. La constancia interna es opcional.
   const conOrigen = Boolean(fondoPropio) && v.concepto === 'fondo' && caja === 'pagar';
   const propio = conOrigen && v.origen === 'propio';
   const moneda =
@@ -1510,9 +1528,6 @@ function FormLibro({
       : monedaCaja;
   // La clave de la recarga: una por cada «Revisar», para que un doble toque no la anote dos veces.
   const claveRecarga = useRef('');
-  // La del fondo propio sigue igual mientras no cambien el monto ni la nota: si se perdió la respuesta y
-  // se confirma otra vez, el servidor contesta que ya quedó anotada.
-  const clavePropia = useRef({ de: '', clave: '' });
   const enBs = moneda === 'VES';
   const bolivares = enBs ? aCentavos(v.bolivares) : 0;
   const usdEscrito = enBs ? 0 : aCentavos(v.monto);
@@ -1538,12 +1553,40 @@ function FormLibro({
     setError('');
     setEnviando(true);
     try {
+      let comprobante = recargaDirecta ? claveRecarga.current : v.comprobante;
+      let claveConstancia: string | undefined;
+      if (propio) {
+        // El autoguardado espera medio segundo. Si se cierra la página durante el POST, la clave
+        // ya debe estar a salvo. Ante un 409 también se conserva hasta limpiar el borrador.
+        const llave = llaveBorrador(formulario, 'superadmin');
+        const borrador = JSON.stringify({ ...v, [CAMPOS_BORRADOR]: marcaDeCampos(v, v) });
+        almacenNavegador.guardar(llave, borrador);
+        if (!v.intentoPropio || almacenNavegador.leer(llave) !== borrador) {
+          setRevisando(false);
+          setError(t.sinBorrador);
+          return;
+        }
+        comprobante = v.intentoPropio.clave;
+        if (constancia) {
+          claveConstancia = constancia.clave;
+          if (!claveConstancia) {
+            const subida = await api.subirArchivo<{ captura: string }>(
+              constancia.foto,
+              `/datos/admin/agentes/${a.id}/captura?constancia=1`,
+            );
+            if (!esClaveConstancia(subida?.captura)) throw new ErrorApi(tc.errorConstancia, 422);
+            claveConstancia = subida.captura;
+            setConstancia({ ...constancia, clave: claveConstancia });
+          }
+        }
+      }
       let archivo: string | undefined;
-      if (captura && !recargaDirecta && !propio) {
+      if (captura && v.concepto === 'fondo' && !recargaDirecta && !propio) {
         const subida = await api.subirArchivo<{ captura: string }>(
           captura,
           `/datos/admin/agentes/${a.id}/captura`,
         );
+        if (reservadaParaConstancia(subida.captura)) throw new ErrorApi(tc.constanciaNoEsPago, 422);
         archivo = subida.captura;
       }
       const r = await pedir<{ esperaFirma?: boolean }>(
@@ -1554,25 +1597,19 @@ function FormLibro({
           ...(conCajas ? { caja } : {}),
           ...(enBs ? { bolivares } : { monto: usdEscrito }),
           ...(propio ? { origen: 'propio' } : {}),
-          comprobante: recargaDirecta
-            ? claveRecarga.current
-            : propio
-              ? clavePropia.current.clave
-              : v.comprobante,
+          comprobante,
           motivo: v.motivo,
           ...(archivo ? { captura: archivo } : {}),
+          ...(claveConstancia ? { constancia: claveConstancia } : {}),
         },
       );
-      clavePropia.current = { de: '', clave: '' };
       await b.limpiar();
-      setCaptura(null);
+      limpiarArchivos();
       setRevisando(false);
       // C-AGENTE-DOBLE-FIRMA: un fondo grande queda esperando la firma de otra persona.
       if (r.esperaFirma) setError(textosExtra(idioma).esperaFirma);
       alAnotar();
     } catch (x) {
-      // Ya estaba anotada y se le dijo: si la vuelve a mandar, es otra carga.
-      if (x instanceof ErrorApi && x.estado === 409) clavePropia.current = { de: '', clave: '' };
       setRevisando(false);
       setError(mensaje(x));
     } finally {
@@ -1586,7 +1623,12 @@ function FormLibro({
       <AvisoBorrador
         visible={b.recuperado}
         idioma={idioma}
-        empezar={() => void b.empezarDeNuevo()}
+        empezar={() => {
+          if (enviando) return;
+          setRevisando(false);
+          limpiarArchivos();
+          void b.empezarDeNuevo();
+        }}
       />
       {revisando ? (
         <>
@@ -1595,7 +1637,7 @@ function FormLibro({
               recargaDirecta
                 ? `${tc.recarga} · ${tc.cajas.vender}`
                 : propio
-                  ? `${tc.fondoPropio} · ${tc.cajas.pagar}`
+                  ? `${constancia ? tc.fondoConConstancia : tc.fondoPropio} · ${tc.cajas.pagar}`
                   : conCajas
                     ? `${t.conceptos[v.concepto] ?? v.concepto} · ${caja === 'pagar' ? tc.cajas.pagar : tc.cajas.vender}`
                     : (t.conceptos[v.concepto] ?? v.concepto),
@@ -1617,7 +1659,12 @@ function FormLibro({
             >
               {t.confirmar}
             </button>
-            <button type="button" className="boton secundario" onClick={() => setRevisando(false)}>
+            <button
+              type="button"
+              className="boton secundario"
+              disabled={enviando}
+              onClick={() => setRevisando(false)}
+            >
               {t.volver}
             </button>
           </div>
@@ -1638,12 +1685,17 @@ function FormLibro({
               if (fondoPropio && monto > fondoPropio.tope)
                 return setError(tc.pasaTopePropio(enSuMoneda(fondoPropio.tope)));
               if (v.motivo.trim().length < 3) return setError(tc.faltaNota);
-              const de = `${monto}|${v.motivo.trim()}`;
-              if (clavePropia.current.de !== de)
-                clavePropia.current = { de, clave: `PROPIO-${nuevaClave()}` };
+              // C-FONDO-PROPIO-GERENTE: una semilla por borrador y una clave por carga, incluso si
+              // se edita y se vuelve al monto y nota originales. No guardamos otra copia de la nota.
+              const semilla = v.intentoPropio?.semilla || nuevaClave();
+              const datos = JSON.stringify([semilla, a.id, v.origen, bolivares, v.motivo.trim()]);
+              // sha256Texto recibe ASCII. La clave debe caber en los 60 caracteres del comprobante.
+              const clave = `PROPIO-${sha256Texto(encodeURIComponent(datos)).slice(0, 32).toUpperCase()}`;
+              b.cambiar('intentoPropio', { semilla, clave });
               return setRevisando(true);
             }
             if (v.comprobante.trim().length < 3) return setError(t.comprobante);
+            if (reservadaParaConstancia(v.comprobante)) return setError(tc.constanciaNoEsPago);
             // C-CAJA-GERENTE: el dinero que sí sale (fondo para pagar conductores) lleva su captura.
             if (v.concepto === 'fondo' && !captura) return setError(tc.faltaCaptura);
             setRevisando(true);
@@ -1651,7 +1703,13 @@ function FormLibro({
         >
           <label className="campo">
             {t.concepto}
-            <select value={v.concepto} onChange={(e) => b.cambiar('concepto', e.target.value)}>
+            <select
+              value={v.concepto}
+              onChange={(e) => {
+                limpiarArchivos();
+                b.cambiar('concepto', e.target.value);
+              }}
+            >
               {Object.entries(t.conceptos).map(([clave, nombre]) => (
                 <option key={clave} value={clave}>
                   {clave === 'fondo' && propio ? tc.cargarFondo : nombre}
@@ -1666,6 +1724,7 @@ function FormLibro({
                 value={caja}
                 data-testid="agente-libro-caja"
                 onChange={(e) => {
+                  limpiarArchivos();
                   b.cambiar('caja', e.target.value);
                   // Cambiar de caja vuelve a su moneda de siempre.
                   b.cambiar('moneda', '');
@@ -1686,7 +1745,10 @@ function FormLibro({
               idioma={idioma}
               propio={propio}
               tope={fondoPropio.tope}
-              alElegir={(o) => b.cambiar('origen', o)}
+              alElegir={(o) => {
+                limpiarArchivos();
+                b.cambiar('origen', o);
+              }}
             />
           ) : null}
           {conCajas && v.concepto === 'fondo' && !recargaDirecta && !propio ? (
@@ -1754,6 +1816,28 @@ function FormLibro({
               />
             </label>
           )}
+          {propio ? (
+            <div className="campo">
+              <label>
+                {tc.constancia}
+                <input
+                  type="file"
+                  accept="image/jpeg,image/png,image/webp"
+                  data-testid="agente-libro-constancia"
+                  onChange={(e) => {
+                    const foto = e.target.files?.[0];
+                    setConstancia(foto ? { foto } : null);
+                  }}
+                />
+              </label>
+              <BotonCamara
+                idioma={idioma}
+                alTomar={(foto) => setConstancia({ foto })}
+                alFallar={setError}
+              />
+              {constancia ? <span className="pista">{tc.constanciaLista}</span> : null}
+            </div>
+          ) : null}
           {v.concepto === 'fondo' && !recargaDirecta && !propio ? (
             <label className="campo">
               {tc.captura}

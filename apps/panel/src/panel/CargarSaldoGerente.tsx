@@ -53,9 +53,14 @@ export const TEXTOS_CARGAR_SALDO = {
     },
     origenesAyuda: {
       divoox: 'Con el comprobante y la captura del pago.',
-      propio: 'Sin captura: Divoox no le envió este dinero. Solo monto y nota.',
+      propio: 'Divoox no le envió este dinero. La constancia interna es opcional.',
     },
     fondoPropio: 'Fondo propio del Gerente, sin captura',
+    fondoConConstancia: 'Fondo propio del Gerente con constancia interna',
+    constancia: 'Constancia interna del fondo propio (opcional)',
+    constanciaLista: 'Constancia adjunta.',
+    errorConstancia: 'No se pudo guardar la constancia. Vuelve a intentarlo.',
+    constanciaNoEsPago: 'Una constancia interna no sirve como comprobante bancario.',
     topePropio: (monto: string) => `Máximo por carga: ${monto}.`,
     pasaTopePropio: (monto: string) => `El máximo por carga del fondo propio es ${monto}.`,
     notaPropia: 'Nota (obligatoria): por qué lo pone el Gerente',
@@ -99,15 +104,26 @@ export const TEXTOS_CARGAR_SALDO = {
     },
     origenesAyuda: {
       divoox: 'With the payment reference and screenshot.',
-      propio: 'No screenshot: Divoox didn’t send this money. Just the amount and a note.',
+      propio: 'Divoox didn’t send this money. An internal record is optional.',
     },
     fondoPropio: 'Manager’s own fund, no screenshot',
+    fondoConConstancia: 'Manager’s own fund with an internal record',
+    constancia: 'Internal record of the Manager’s own funds (optional)',
+    constanciaLista: 'Internal record attached.',
+    errorConstancia: 'We couldn’t save the internal record. Please try again.',
+    constanciaNoEsPago: 'An internal record cannot be used as proof of a bank transfer.',
     topePropio: (monto: string) => `Limit per load: ${monto}.`,
     pasaTopePropio: (monto: string) => `The limit per load for the Manager’s own fund is ${monto}.`,
     notaPropia: 'Note (required): why the Manager is providing it',
     faltaNota: 'Write the note: why the Manager is providing this fund.',
   },
 };
+
+/** Mismo prefijo reservado y límite que en el servicio privado de fotos. */
+export const esClaveConstancia = (clave: unknown): clave is string =>
+  typeof clave === 'string' && /^CONST-[\w-]{2,58}$/.test(clave);
+export const reservadaParaConstancia = (clave: string) =>
+  /^CONST-/i.test(clave.replace(/\s+/g, ''));
 
 /** La dirección que abre el formulario de carga (de un Gerente, o para elegirlo). */
 export const enlaceCargarSaldo = (base: string, agenteId?: string) =>

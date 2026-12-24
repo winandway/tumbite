@@ -2407,9 +2407,28 @@ async function extraDeFondo(
   return { monto, extra: { captura, bolivares: d.bolivares, tasa: t.tasa } };
 }
 
-/** C-CARGAR-SALDO-GERENTE: la captura del pago del fondo (opcional). Se guarda privada. */
+// La clave se asigna al subir la imagen. Una constancia interna nunca acredita un pago bancario.
+const PREFIJO_CONSTANCIA = 'CONST-';
+const claveImagenFondo = z.string().regex(/^[\w-]{8,64}$/);
+
+async function validarImagenFondo(
+  bucket: Env['BUCKET'],
+  agenteId: string,
+  archivo: string,
+  uso: 'constancia' | 'captura',
+) {
+  if (archivo.startsWith(PREFIJO_CONSTANCIA) !== (uso === 'constancia'))
+    throw new ErrorDatos('La imagen no corresponde a este tipo de carga.', uso, 400);
+  if (!bucket || !(await bucket.head(`agente-fondo/${agenteId}/${archivo}`)))
+    throw new ErrorDatos('No encontramos la imagen de este Gerente. Vuelve a subirla.', uso, 422);
+}
+
+/** C-CARGAR-SALDO-GERENTE: la captura bancaria o la constancia del aporte propio, siempre privada. */
 agentes.post('/admin/agentes/:id/captura', limiteIntentos(20, 60_000), async (c) => {
   exigir(c, 'admin');
+  const constancia = c.req.query('constancia');
+  if (constancia !== undefined && constancia !== '1')
+    throw new ErrorDatos('Indica si adjuntas una constancia interna.', 'constancia', 400);
   const id = c.req.param('id');
   const ag = await base(c).prepare('SELECT id FROM agentes WHERE id = ?').bind(id).first();
   if (!ag) throw new ErrorDatos('Ese Gerente de Zona no vende saldo.', undefined, 404);
@@ -2425,7 +2444,7 @@ agentes.post('/admin/agentes/:id/captura', limiteIntentos(20, 60_000), async (c)
       undefined,
       503,
     );
-  const archivo = nuevoId();
+  const archivo = constancia === '1' ? `${PREFIJO_CONSTANCIA}${nuevoId()}` : nuevoId();
   await guardarFoto(c.env.BUCKET, `agente-fondo/${id}/${archivo}`, bytes, tipo, {
     cacheControl: 'private, no-store',
   });
@@ -2435,7 +2454,7 @@ agentes.post('/admin/agentes/:id/captura', limiteIntentos(20, 60_000), async (c)
 agentes.get('/admin/agentes/:id/captura/:archivo', async (c) => {
   exigir(c, 'admin');
   const archivo = c.req.param('archivo');
-  if (!/^[\w-]{8,64}$/.test(archivo) || !c.env.BUCKET)
+  if (!claveImagenFondo.safeParse(archivo).success || !c.env.BUCKET)
     throw new ErrorDatos('No encontramos esa captura.', undefined, 404);
   const o = await c.env.BUCKET.get(`agente-fondo/${c.req.param('id')}/${archivo}`);
   if (!o) throw new ErrorDatos('No encontramos esa captura.', undefined, 404);
@@ -2493,10 +2512,61 @@ agentes.put('/admin/agentes/:id/aviso-fondo-bs', async (c) => {
   return c.json({ fondoBs: await fondoBsDelGerente(db, id) });
 });
 
+/** Solo en el historial del equipo. Una lectura por Gerente, sin abrir archivos ni tocar la caja compartida. */
+async function cajaConConstancias(
+  db: D1Database,
+  id: string,
+  caja: Awaited<ReturnType<typeof cajaDelGerente>>,
+) {
+  const { fondoBs } = caja;
+  if (!fondoBs.movimientos.some((m) => m.propio)) return caja;
+  const { results } = await db
+    .prepare(
+      `SELECT json_extract(a.despues_json, '$.comprobante') AS comprobante,
+            json_extract(a.despues_json, '$.bolivares') AS bolivares,
+            json_extract(a.despues_json, '$.constancia') AS archivo
+       FROM auditoria_admin a
+      WHERE a.objeto = ?1 AND json_valid(a.despues_json)
+        AND json_extract(a.despues_json, '$.origen') = 'propio'
+        AND json_extract(a.despues_json, '$.constancia') IS NOT NULL
+        AND (a.accion = 'agente.fondo_bs.fondo' OR (a.accion = 'agente.fondo_bs.pedir_firma'
+          AND EXISTS (SELECT 1 FROM agente_fondos_por_firmar f
+                       WHERE f.id = json_extract(a.despues_json, '$.fondo')
+                         AND f.agente_id = ?2 AND f.estado = 'firmado')))
+      ORDER BY a.id`,
+    )
+    .bind(`agente:${id}`, id)
+    .all<{ comprobante: string; bolivares: number; archivo: string }>();
+  const porClave = new Map<string, { bolivares: number; archivo: string }>();
+  for (const r of results) {
+    if (
+      typeof r.comprobante === 'string' &&
+      claveImagenFondo.safeParse(r.archivo).success &&
+      r.archivo.startsWith(PREFIJO_CONSTANCIA)
+    )
+      porClave.set(r.comprobante.toUpperCase().replace(/\s+/g, ''), r);
+  }
+  const movimientos = fondoBs.movimientos.map((m) => {
+    const r = m.propio && porClave.get(m.referencia);
+    return r && r.bolivares === m.bs
+      ? { ...m, constancia: `/datos/admin/agentes/${encodeURIComponent(id)}/captura/${r.archivo}` }
+      : m;
+  });
+  return { ...caja, fondoBs: { ...fondoBs, movimientos } };
+}
+
 agentes.get('/admin/agentes/:id/caja', async (c) => {
   exigir(c, 'admin');
-  const caja = await cajaDelGerente(base(c), c.req.param('id'));
-  if (c.req.query('formato') !== 'csv') return c.json(caja);
+  const db = base(c);
+  const id = c.req.param('id');
+  const caja = await cajaDelGerente(db, id);
+  if (c.req.query('formato') !== 'csv')
+    return c.json(
+      await cajaConConstancias(db, id, caja).catch((e: unknown) => {
+        console.error('caja: no se pudieron leer las constancias del fondo propio', e);
+        return caja;
+      }),
+    );
   const nombre = caja.agente.nombre
     .normalize('NFD')
     .replace(/[^\w]+/g, '-')
@@ -2514,12 +2584,11 @@ agentes.get('/admin/agentes/:id/caja', async (c) => {
 /** C-CAJA-GERENTE: la captura de un envío anotado sin ella (los de antes de la regla). Una sola vez. */
 agentes.post('/admin/agentes/:id/libro/:libro/captura', async (c) => {
   const u = exigir(c, 'admin');
-  const { captura } = await leerCuerpo(c, z.object({ captura: z.string().regex(/^[\w-]{8,64}$/) }));
+  const { captura } = await leerCuerpo(c, z.object({ captura: claveImagenFondo }));
   const db = base(c);
   const id = c.req.param('id');
   const libro = c.req.param('libro');
-  if (!c.env.BUCKET || !(await c.env.BUCKET.head(`agente-fondo/${id}/${captura}`)))
-    throw new ErrorDatos('No encontramos la captura. Vuelve a subirla.', 'captura', 422);
+  await validarImagenFondo(c.env.BUCKET, id, captura, 'captura');
   const r = await db
     .prepare(
       `UPDATE agente_libro SET captura = ? WHERE id = ? AND agente_id = ? AND concepto = 'fondo'
@@ -2550,6 +2619,7 @@ async function anotarEnCajaPagar(
     comprobante?: string;
     motivo: string;
     captura?: string;
+    constancia?: string;
     origen: 'divoox' | 'propio';
   },
   autorId: string,
@@ -2599,6 +2669,32 @@ async function anotarEnCajaPagar(
         'bolivares',
         422,
       );
+    if (d.constancia) {
+      // Dos cargas concurrentes no pueden compartir la misma imagen.
+      // Solo la auditoría de la carga efectiva se muestra en el historial.
+      const objeto = `constancia-fondo:${agenteId}:${d.constancia}`;
+      const vinculo = JSON.stringify({
+        comprobante: comprobante.toUpperCase().replace(/\s+/g, ''),
+        bolivares: d.bolivares,
+      });
+      const reserva = await db
+        .prepare(
+          `INSERT INTO auditoria_admin (actor_id, accion, objeto, despues_json)
+         SELECT ?1, 'agente.fondo_bs.reservar_constancia', ?2, ?3
+          WHERE NOT EXISTS (SELECT 1 FROM auditoria_admin WHERE objeto = ?2)`,
+        )
+        .bind(autorId, objeto, vinculo)
+        .run();
+      if (!reserva.meta.changes) {
+        // Un reintento de la misma carga sigue protegido por el comprobante único del libro.
+        const misma = await db
+          .prepare('SELECT 1 FROM auditoria_admin WHERE objeto = ? AND despues_json = ?')
+          .bind(objeto, vinculo)
+          .first();
+        if (!misma)
+          throw new ErrorDatos('Esa constancia ya se vinculó a otra carga.', 'constancia', 409);
+      }
+    }
   }
   const t = await tasaVigente(db, ag.pais);
   let bolivares = d.bolivares ?? null;
@@ -2669,10 +2765,8 @@ agentes.post('/admin/agentes/:id/libro', async (c) => {
       // manda una clave RECARGA-… para que un doble toque no la anote dos veces).
       comprobante: z.string().trim().min(3).max(60).optional(),
       motivo: z.string().trim().max(120).default(''),
-      captura: z
-        .string()
-        .regex(/^[\w-]{8,64}$/)
-        .optional(),
+      captura: claveImagenFondo.optional(),
+      constancia: claveImagenFondo.optional(),
       // C-GERENTE-DOS-CAJAS: «pagar» (fondo en bolívares para pagar conductores) o «vender» (saldo en
       // dólares para vender). Sin elegir: bolívares van a pagar, dólares a vender.
       caja: z.enum(['pagar', 'vender']).optional(),
@@ -2683,6 +2777,17 @@ agentes.post('/admin/agentes/:id/libro', async (c) => {
   const db = base(c);
   const id = c.req.param('id');
   const caja = d.caja ?? (d.bolivares != null ? 'pagar' : 'vender');
+  if (d.constancia) {
+    if (d.origen !== 'propio' || caja !== 'pagar' || d.concepto !== 'fondo' || d.captura)
+      throw new ErrorDatos(
+        'La constancia solo sirve para una carga de fondo propio.',
+        'constancia',
+        400,
+      );
+    await validarImagenFondo(c.env.BUCKET, id, d.constancia, 'constancia');
+  }
+  if (d.captura && d.origen !== 'propio')
+    await validarImagenFondo(c.env.BUCKET, id, d.captura, 'captura');
   if (caja === 'pagar') {
     if (d.concepto !== 'fondo' && d.concepto !== 'devolucion_fondo')
       throw new ErrorDatos(
