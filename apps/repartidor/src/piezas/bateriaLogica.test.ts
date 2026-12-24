@@ -8,6 +8,7 @@ import {
   debePedirBateria,
   despuesDeYaLoHice,
   marcaDelTelefono,
+  pasosBateria,
   textoBotonInicio,
 } from './bateriaLogica';
 
@@ -122,5 +123,11 @@ describe('C-BATERIA-AL-CONECTAR', () => {
       expect(boton).toContain('borderWidth: 1');
       expect(boton).toContain('fontSize: 16');
     }
+  });
+  // 24 dic 2026, Xiaomi 11 Lite real: sin «Mostrar en pantalla de bloqueo» la oferta solo encendía la
+  // pantalla y no se veía (MIUILOG- Show when locked PermissionDenied). En rojo antes: no se pedía.
+  it('en Xiaomi guía el permiso de mostrar la oferta sobre el bloqueo, en los dos idiomas', () => {
+    expect(pasosBateria('es', 'xiaomi').join(' ')).toContain('Mostrar en pantalla de bloqueo');
+    expect(pasosBateria('en', 'xiaomi').join(' ')).toContain('Show on Lock screen');
   });
 });
