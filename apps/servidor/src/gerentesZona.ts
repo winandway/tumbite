@@ -25,6 +25,7 @@ import { codigoDeEquipo, listarEquipos } from './programaReferidos';
 import { gerenteOficialDe } from './equipoAutomatico';
 import { asegurarPanelGerente, estadoPanelGerente } from './gerentePanel';
 import { ErrorDatos } from './validar';
+import { ahoraSql, politicaVigente } from './finanzas/politicas';
 
 /**
  * C-GERENTE-ZONA (30 nov 2026, Richard: un Gerente de Zona por zona, con sus ganancias) — todos los
@@ -204,13 +205,75 @@ export async function leerPropios(
   };
 }
 
+/**
+ * C-PUNTOS-COMISION-REAL (21 dic 2026, Richard: «que nosotros no lo engañemos y que no nos engañen a
+ * nosotros») — todos los países. La comisión que Divoox cobra HOY por cada viaje en la zona (Moto y
+ * Carro), leída de las mismas reglas que cobran (`politicas_financieras`), en centésimas (1000 = 10 %).
+ * Devuelve las distintas que rigen: [] si no hay ninguna en porcentaje, [1000] si todas cobran igual,
+ * [1000, 1500] si Moto y Carro cobran distinto. Solo lee.
+ */
+export async function comisionesViajeDeZona(db: D1Database, zonaId: string): Promise<number[]> {
+  const z = await db
+    .prepare('SELECT pais, moneda FROM zonas WHERE id = ?')
+    .bind(zonaId)
+    .first<{ pais: string; moneda: string | null }>();
+  if (!z) return [];
+  const pbs = new Set<number>();
+  for (const servicio of ['ride', 'car'] as const) {
+    const pol = await politicaVigente(db, {
+      servicio,
+      tipoCuenta: 'conductor',
+      pais: z.pais,
+      ciudad: zonaId,
+      moneda: z.moneda || 'USD',
+      en: ahoraSql(),
+    });
+    if (pol && pol.modalidad === 'prepago' && pol.regla.tipo === 'porcentaje')
+      pbs.add(pol.regla.pb);
+  }
+  return [...pbs].sort((a, b) => a - b);
+}
+
+/**
+ * C-PUNTOS-COMISION-REAL: con su parte en PUNTOS de cada viaje, la fracción de la comisión sale de la
+ * comisión REAL de su zona, no de la que se escribió a mano. Antes, «5 puntos de una comisión del 15 %»
+ * en una zona que cobra el 10 % pagaba 3,33 puntos (un tercio de la comisión) en vez de 5 (la mitad), y
+ * si la ciudad cambiaba su comisión el Gerente cobraba otra cosa sin que nadie lo viera. Nunca pasa la
+ * comisión entera. Sin regla clara en la zona (ninguna, o Moto y Carro distintos), queda la escrita.
+ */
+export async function conComisionReal(
+  db: D1Database,
+  zonaId: string,
+  pg: PorcentajesDeGerente,
+): Promise<PorcentajesDeGerente> {
+  if (pg.puntosViaje == null) return pg;
+  const reales = await comisionesViajeDeZona(db, zonaId);
+  if (reales.length !== 1) return pg;
+  const tasa = reales[0] ?? 0;
+  if (tasa <= 0 || tasa === pg.tasaViaje) return pg;
+  console.error(
+    `gerentes: ${zonaId} cobra ${tasa / 100} % y el reparto decía ${(pg.tasaViaje ?? 0) / 100} %; se usa la real`,
+  );
+  const num = Math.min(pg.puntosViaje, tasa);
+  return {
+    ...pg,
+    tasaViaje: tasa,
+    fraccion: { num, den: tasa },
+    equipo: Math.round((num * 100) / tasa),
+  };
+}
+
 /** Los porcentajes que rigen para un cargo: los suyos, si no los generales. */
 export async function porcentajesDelCargo(
   db: D1Database,
-  g: Pick<FilaCargo, 'usuario_id' | 'cargo'>,
+  g: Pick<FilaCargo, 'usuario_id' | 'cargo' | 'zona_id'>,
   p: PorcentajesGerente,
 ): Promise<PorcentajesDeGerente> {
-  return porcentajesDeGerente(p, g.cargo, await leerPropios(db, g.usuario_id));
+  return conComisionReal(
+    db,
+    g.zona_id,
+    porcentajesDeGerente(p, g.cargo, await leerPropios(db, g.usuario_id)),
+  );
 }
 
 /**
@@ -241,6 +304,23 @@ export async function guardarPropios(
       'puntosViaje',
       422,
     );
+  if (puntos != null && tasa != null) {
+    // C-PUNTOS-COMISION-REAL: los puntos se cuentan sobre la comisión que la zona cobra de verdad.
+    const reales = await comisionesViajeDeZona(db, g.zona_id);
+    const pct = (x: number) => String(x / 100).replace('.', ',');
+    if (reales.length > 1)
+      throw new ErrorDatos(
+        `En esta zona Moto cobra ${pct(reales[0] ?? 0)} % y Carro ${pct(reales[1] ?? 0)} %: los puntos de cada viaje no cuadrarían con los dos. Usa el % de la comisión.`,
+        'tasaViaje',
+        422,
+      );
+    if (reales.length === 1 && reales[0] !== tasa)
+      throw new ErrorDatos(
+        `La comisión de cada viaje en esta zona es del ${pct(reales[0] ?? 0)} %, no del ${pct(tasa)} %. Escribe ${pct(reales[0] ?? 0)} en «Comisión del viaje».`,
+        'tasaViaje',
+        422,
+      );
+  }
   const alcance = d.alcance ?? null;
   const vacio =
     d.equipo == null && d.saldo == null && d.restaurantes == null && puntos == null && !alcance;
