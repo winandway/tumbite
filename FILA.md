@@ -42,7 +42,7 @@
 
 ## Segunda mirada de la cara (23 dic 2026, C-SEGUNDA-MIRADA, Richard por Gerencia) — todos los países, hoy Venezuela · rama `fase-kyc-segunda-mirada-23dic`
 
-- [ ] [para: revisor-calidad] Revisar la rama `fase-kyc-segunda-mirada-23dic` antes de que entre a un tren y contestar como dueño los papeles `docs/autorizaciones/2026-12-23-verificaciones-segunda-mirada.md` y `2026-12-23-base-segunda-mirada.md` (en el segundo el dueño es guardia-produccion). Nace en «observar»: no aprueba a nadie.
+- [x] [para: revisor-calidad] Revisar la rama `fase-kyc-segunda-mirada-23dic` antes de que entre a un tren y contestar como dueño los papeles `docs/autorizaciones/2026-12-23-verificaciones-segunda-mirada.md` y `2026-12-23-base-segunda-mirada.md` (en el segundo el dueño es guardia-produccion). Nace en «observar»: no aprueba a nadie.
 - [ ] [para: desarrollador] Cuando la rama esté en vivo: rehacer las capturas de la ayuda interna (`npm run build -w @tumbite/panel`, `SOLO=config node scripts/recorrido/capturas-robot-regalos.mjs`) y subirlas con `node scripts/docs/subir-ayuda-interna.mjs`.
 
 ## Chino mandarín en el panel de empresas (22 dic 2026, C-FLEX-IDIOMA-CHINO, Richard por Gerencia) — todos los países · rama `fase-flex-china-mandarin`
