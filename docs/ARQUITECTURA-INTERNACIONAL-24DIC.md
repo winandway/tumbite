@@ -64,7 +64,7 @@ y `codex/salud-global-colombia-22dic`. No se tocaron: son de otra sesión.
 
 Candado C-TODA-TABLA-CON-DESTINO: una tabla nueva sin destino decidido pone la prueba en rojo.
 
-### 4.2 Arreglos hechos esta noche (todos con prueba vista en rojo) **[LOCAL]**
+### 4.2 Arreglos hechos esta noche (con prueba vista en rojo) **[LOCAL]**
 
 1. **C-CORTE-SIN-ESCRITORES.** Durante el corte de un estado, una cuenta de ese estado que todavía
    entraba por la central podía escribir en la central mientras se copiaba: ese cambio se perdía.
@@ -141,11 +141,110 @@ expresa de Richard para cada estado real.
 6. **Reversión** (`vuelta`): devuelve todo a la central con la misma verificación. `liberar` quita
    un corte que quedó puesto por una interrupción.
 
-## 5. Global y pasaporte (Fase 4) — por completar en este documento
+## 5. Capacidad y aislamiento, lo añadido esta noche (Fase 2)
 
-## 6. Colombia y Santa Marta (Fase 5) — por completar en este documento
+- **[LOCAL]** Candado C-REGION-CAIDA-NO-PARA-A-LAS-DEMAS: con la base de Carabobo fallando en toda
+  consulta, Aragua y la central leen y escriben, el equipo trabaja y el reloj atiende a los demás.
+  La cuenta de Carabobo recibe un error del servidor, nunca datos de otra base.
+- **[LOCAL]** Ensayo de bloqueos con archivos SQLite separados: Carabobo bloqueada y Mérida
+  escribe; Magdalena bloqueada y Carabobo escribe.
+- **Sin hacer:** el ensayo remoto de 500 conductores repartidos en varias bases y la caída regional
+  remota. Necesitan desplegar un servicio de ensayo con varias bases en la cuenta de ensayos:
+  credencial y autorización de Richard.
 
-## 7. Lo que solo Richard puede dar
+## 6. Global y pasaporte (Fase 4)
+
+Todo lo de esta sección es **[LOCAL]**: las piezas del pasaporte viven en
+`apps/servidor/src/piloto/` y no están conectadas a la app pública.
+
+- 48 pruebas en 11 archivos, todas pasan. Cubren: canje único del pase, sin exportar saldo ni sesión
+  ni cambiar la residencia; cierre de sesión en origen que invalida el pase; vencimiento al minuto;
+  rechazo de cambio de titular, de otro país, otra llave y otra sesión; repetición rechazada;
+  suspensión global que corta la visita; límite de emisiones a la vez; limpieza de pases vencidos.
+- Recorrido en los dos sentidos (origen Venezuela y origen Colombia): operación de ensayo en
+  destino, caída de Global, revocación y regreso. Los libros de cada país quedan separados: el
+  saldo en pesos no toca el saldo en dólares.
+- Intercambio entre los dos Workers armados en memoria (`scripts/celdas/probar-intercambio-local.mjs`):
+  salud 204 en los dos, ida y vuelta 204, repetición 403, revocado 403, Global sin su disparador 503,
+  Colombia sin su polígono 503.
+- **[REMOTO]** Solo se comprobó que los dos Workers de ensayo responden salud y cierran todo lo demás.
+- **Sin hacer:** el intercambio firmado remoto entre los dos dominios con una identidad sintética
+  (necesita las llaves de los Workers de ensayo), el respaldo y la recuperación remota de Global, y
+  conectar el directorio internacional a la app de Venezuela. Esto último es un cambio de
+  producción: se diseña y se autoriza aparte.
+- **Independencia:** hoy Venezuela no depende de Global para nada. Si Global se cae, solo deja de
+  funcionar la visita a otro país; el servicio dentro de cada país sigue.
+
+## 7. Colombia y Santa Marta (Fase 5)
+
+### 7.1 Lo comprobado
+
+- **Catálogo:** 33 territorios (32 departamentos y Bogotá D. C.) con su código DIVIPOLA; Magdalena
+  es 47 y Santa Marta 47001. La lista del selector es idéntica a la del catálogo de la base de
+  Colombia (lo comprueba una prueba).
+- **Selector País → Departamento → Ciudad [LOCAL]:** construido y apagado
+  (`packages/compartido/src/lugarCuentaColombia.ts`). Santa Marta entra al piloto con pesos, hora de
+  Bogotá y prefijo 57. Una ciudad sin datos queda «pendiente» con su propio nombre; nunca salta a
+  otra ciudad ni a otro país. El registro público sigue con Venezuela y Estados Unidos.
+- **Perfil de Colombia:** antes heredaba el de Estados Unidos. Ahora tiene el suyo: pesos, placa
+  nacional y efectivo. Documento: cédula de 6 a 10 números (ya existía).
+- **Primer viaje completo de Santa Marta [LOCAL], con el motor real del servidor:** abre la ciudad
+  en pesos y hora de Bogotá, cotiza (múltiplos de cien pesos), el conductor registra su moto con
+  placa nacional, recarga su saldo en un punto de venta, recibe la oferta, acepta, llega, inicia con
+  el código del pasajero y termina. La comisión del 10 % queda en el libro en pesos de Colombia.
+- **Pedido de comida de ensayo en Santa Marta [LOCAL]:** ya existía y pasa.
+- **Freno nuevo:** un país sin perfil propio no abre ciudades de viajes
+  (C-PAIS-SIN-PERFIL-NO-ABRE-VIAJES).
+
+### 7.2 Lo que falta exactamente para abrir Colombia
+
+Decisiones y trámites (solo Richard o terceros):
+
+1. Marca Divoox presentada en Colombia (regla: ningún país arranca sin la marca en proceso).
+2. Responsable local, atención de emergencias (línea 123) y conductores habilitados.
+3. Revisión legal en Colombia del servicio de pasajeros en moto y en carro, y de la comisión del
+   10 % que hoy figura como aprobada en la siembra. No se opina de leyes aquí.
+4. Tarifa real de Santa Marta: la del ensayo es de prueba. Sale del estudio del mercado local.
+5. Medios de pago digitales y pasarela (dLocal Go por validar: tarjeta guardada y país de proceso).
+6. Papeles definitivos del conductor y del vehículo (licencia, seguro obligatorio, revisión
+   técnico-mecánica) con sus nombres locales y su lector.
+7. Autorización para desplegar el servidor de Colombia y conectar su base de Magdalena.
+
+Trabajo técnico que queda de nuestro lado:
+
+1. Conectar el selector a las tres apps y a la web, detrás de la llave apagada, con sus capturas.
+2. Estudio del mercado de Santa Marta con la herramienta de investigación (apps locales, precios,
+   medios de pago) y su ficha.
+3. Teléfono colombiano en el registro con código por SMS: proveedor y costo por validar.
+4. Verificación de identidad con cédula colombiana en el lector de documentos.
+5. Cobertura real: el polígono del piloto es un borrador manual; falta validar sectores con el
+   operador (El Rodadero, Gaira, Taganga, aeropuerto). Ninguno se anuncia cubierto por defecto.
+6. Intercambio firmado remoto con Global y respaldo y restauración remotos.
+
+Pruebas físicas que no se pueden hacer desde aquí: GPS y mapa en la calle de Santa Marta, sonido
+de la oferta en teléfonos locales, llamadas entre conductor y pasajero con números colombianos,
+botón de emergencia con la línea local, y un viaje real pagado en efectivo.
+
+## 8. Costos
+
+- **Esta noche:** cero gasto nuevo. No se creó ningún recurso, no se desplegó nada y no se
+  escribió en producción. Las pruebas corrieron en esta computadora y en la verificación normal de
+  la rama en GitHub (incluida su vista previa automática, que se borra sola).
+- **Actuales de Global y Colombia:** no medidos; hace falta el acceso de lectura a esas cuentas.
+- **Proyectado:** las 25 bases de estado ya existen y una base vacía no cuesta por estar creada;
+  el costo sube con lecturas, escrituras y almacenamiento reales. La cifra exacta por estado se
+  calcula con el consumo medido de la central una vez haya acceso a las cuotas.
+
+## 9. Certificación (Fase 6)
+
+- Verificación completa de la rama en la nube: en curso al escribir esto (se anota abajo al cerrar).
+- Compatibilidad con las tres apps: ningún cambio de esta rama toca el código de las apps. El único
+  efecto visible sería el aviso de «intenta en un minuto» durante un corte, que llega como un error
+  503 normal; falta ver en teléfono cómo lo muestra cada app.
+- Seguridad: las llaves nuevas (corte, Colombia) viven en la configuración de la central y solo se
+  escriben por la ruta interna con su secreto o por el equipo. Nada de claves en el repositorio.
+
+## 10. Lo que solo Richard puede dar
 
 - Acceso de lectura a las cuentas de Cloudflare de Global y de Colombia y a los identificadores de
   las 25 bases (destraba inventario interno, cuotas, costos y los ensayos remotos).
