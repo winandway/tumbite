@@ -452,6 +452,55 @@ export const MENSAJES_EN_AGENTES: [string, string][] = [
     'Tu fondo para pagar está en dólares, pero en tu ciudad el efectivo se entrega en bolívares. No pagues este código: Divoox ya está avisado para arreglarlo.',
     'Your fund to pay drivers is in dollars, but cash in your city is paid in bolívares. Don’t pay this code: Divoox has been notified to fix it.',
   ],
+  // C-FONDO-PROPIO-GERENTE (23 dic 2026)
+  [
+    'Tu fondo propio anotado no alcanza para este pago. Dile a Divoox cuánto agregas de tu cuenta para que lo anote.',
+    'Your own recorded fund isn’t enough for this payout. Tell Divoox how much you’re adding from your account so it can be recorded.',
+  ],
+  [
+    'Tu fondo propio anotado no alcanza para este retiro. Todavía no transfieras: dile a Divoox cuánto agregas de tu cuenta para que lo anote.',
+    'Your own recorded fund isn’t enough for this withdrawal. Don’t send it yet: tell Divoox how much you’re adding from your account so it can be recorded.',
+  ],
+  [
+    'El fondo propio del Gerente se carga en bolívares y sin captura.',
+    'The Manager’s own fund is loaded in bolívares and without a screenshot.',
+  ],
+  [
+    'El fondo propio del Gerente solo se carga, con su nota y sin captura.',
+    'The Manager’s own fund can only be loaded, with its note and no screenshot.',
+  ],
+  [
+    'El fondo propio del Gerente es solo para la caja «Para pagar conductores».',
+    'The Manager’s own fund is only for the “To pay drivers” account.',
+  ],
+  [
+    'Escribe la nota: por qué el Gerente pone este fondo.',
+    'Write the note: why the Manager is providing this fund.',
+  ],
+  [
+    'Ese número de comprobante no sirve para esta carga. Escribe el del pago.',
+    'That receipt number doesn’t work for this load. Enter the one from the payment.',
+  ],
+  [
+    'En esa ciudad los bolívares los transfiere Divoox. Sube la captura del pago.',
+    'In that city Divoox sends the bolívares. Upload the payment screenshot.',
+  ],
+  [
+    'Hoy no hay tasa del día para medir el tope del fondo propio. Inténtalo más tarde.',
+    'There’s no exchange rate today to check the limit for the Manager’s own fund. Try again later.',
+  ],
+  [
+    'Ese monto pasa el máximo por carga del fondo propio en esta ciudad.',
+    'That amount is over the limit per load for the Manager’s own fund in this city.',
+  ],
+  [
+    'Esa carga ya quedó anotada. Mira el historial antes de repetirla.',
+    'That load is already recorded. Check the history before repeating it.',
+  ],
+  [
+    'Una devolución a Divoox no puede salir del fondo propio del Gerente.',
+    'A return to Divoox can’t come out of the Manager’s own fund.',
+  ],
   // C-OPERACIONES-BIENVENIDA (12 dic 2026)
   [
     'Ese Gerente de Operaciones no es de este Gerente.',

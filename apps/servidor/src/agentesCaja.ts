@@ -13,7 +13,7 @@ import { hashClave, nuevoId, verificarClave } from './cripto';
 import type { Env } from './env';
 import { saldoLibro } from './internacional/libro';
 import { notificar } from './notificaciones';
-import { anotarFondoBs } from './fondoBsGerente';
+import { anotarFondoBs, esClaveFondoPropio } from './fondoBsGerente';
 import { bonoDeCarga, filasAnulacionPrepagada, reglasSaldoDe } from './saldoPrepagoGerente';
 import { ErrorDatos } from './validar';
 
@@ -752,7 +752,7 @@ export async function fondosPorFirmar(db: D1Database) {
   const { results } = await db
     .prepare(
       `SELECT f.id, f.agente_id, a.nombre, f.monto, f.comprobante, f.motivo, f.pedido_por, f.creado_en,
-              f.caja, f.bolivares, z.nombre AS ciudad
+              f.caja, f.bolivares, f.captura, z.nombre AS ciudad
          FROM agente_fondos_por_firmar f JOIN agentes a ON a.id = f.agente_id
          LEFT JOIN zonas z ON z.id = a.zona_id
         WHERE f.estado = 'pendiente' ORDER BY f.creado_en LIMIT 50`,
@@ -769,6 +769,8 @@ export async function fondosPorFirmar(db: D1Database) {
     creadoEn: String(r.creado_en),
     caja: r.caja === 'pagar' ? ('pagar' as const) : ('vender' as const),
     bolivares: r.bolivares == null ? null : Number(r.bolivares),
+    /** C-FONDO-PROPIO-GERENTE: lo pone el Gerente de su cuenta; no hay captura que revisar. */
+    propio: r.caja === 'pagar' && !r.captura && esClaveFondoPropio(String(r.comprobante)),
     /** C-TARJETA-POR-CASO: la ciudad del agente, para la tarjeta y el filtro. */
     ciudad: r.ciudad == null ? null : String(r.ciudad),
   }));
@@ -811,6 +813,7 @@ export async function firmarFondo(
   if (!p.aprobar) return null;
   // C-GERENTE-DOS-CAJAS: el fondo en bolívares entra tal cual a la caja para pagar conductores.
   if (f.caja === 'pagar' && f.bolivares != null) {
+    const propio = !f.captura && esClaveFondoPropio(f.comprobante);
     const bs = await anotarFondoBs(db, {
       agenteId: f.agente_id,
       concepto: 'carga',
@@ -819,8 +822,9 @@ export async function firmarFondo(
       motivo: f.motivo || 'Fondo con doble firma',
       autorId: p.autorId,
       captura: f.captura,
+      propio,
     });
-    return { fondoBs: bs.disponible };
+    return { fondoBs: bs.disponible, ...(propio ? { origen: 'propio' as const } : {}) };
   }
   const saldos = await anotarEnAgente(db, {
     agenteId: f.agente_id,

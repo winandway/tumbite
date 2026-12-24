@@ -1,0 +1,13 @@
+/* C-FONDO-PROPIO-GERENTE: «¿Quién pone el dinero?» en el formulario «Cargar saldo». */
+.formulario .configuracion-grupo.quien-pone {
+  margin: 0 0 16px;
+}
+.quien-pone .configuracion-opcion {
+  align-items: flex-start;
+}
+.quien-pone .configuracion-opcion input {
+  margin-top: 2px;
+}
+.quien-pone .configuracion-opcion .pista {
+  margin: 0;
+}

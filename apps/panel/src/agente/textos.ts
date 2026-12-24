@@ -71,6 +71,12 @@ export const TEXTOS_AGENTE = {
     // C-GERENTE-DOS-CAJAS: dos cajas, cada una en su moneda.
     fondoBs: 'Fondo para pagar (Bs.)',
     fondoBsBajo: 'Tu fondo para pagar está bajo. Avísale a Divoox para que te lo recargue.',
+    // C-FONDO-PROPIO-GERENTE: donde los bolívares los pone el Gerente de su cuenta.
+    fondoPropioBajo: 'Tu fondo propio está bajo. Dile a Divoox cuánto agregas para que lo anote.',
+    fondoPropioVacio:
+      'Tu fondo propio anotado se acabó. Dile a Divoox cuánto agregas de tu cuenta para que lo anote y puedas pagar.',
+    fondoPropioCodigos:
+      'Tu fondo propio en bolívares paga los retiros por pago móvil. Los códigos de cobro de tu ciudad se entregan en dólares: no se pagan con este fondo.',
     saldoVender: 'Saldo para vender (USD)',
     saldoVenderAyuda: 'Lo vendes a la tasa del día.',
     deuda: 'Debes a Divoox por saldo vendido',
@@ -256,6 +262,12 @@ export const TEXTOS_AGENTE = {
     sinFondo: 'You can’t pay out without float. Ask Divoox to top it up.',
     fondoBs: 'Fund to pay drivers (local currency)',
     fondoBsBajo: 'Your fund to pay drivers is low. Let Divoox know so they can top it up.',
+    fondoPropioBajo:
+      'Your own fund is low. Tell Divoox how much you’re adding so it can be recorded.',
+    fondoPropioVacio:
+      'Your own recorded fund has run out. Tell Divoox how much you’re adding from your account so it can be recorded and you can pay.',
+    fondoPropioCodigos:
+      'Your own fund in bolívares pays mobile payment withdrawals. Cash-out codes in your city are paid in dollars, so this fund doesn’t cover them.',
     saldoVender: 'Balance to sell (USD)',
     saldoVenderAyuda: 'You sell it at today’s rate.',
     deuda: 'You owe Divoox for balance sold',

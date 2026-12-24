@@ -514,6 +514,13 @@ export async function pagarRetiroPagoMovil(
         es: `No alcanza el fondo para pagar el retiro de ${bsTexto(enBs)}: te quedan ${bsTexto(fondo.disponible)}. Faltan ${bsTexto(falta)}. Divoox ya está avisado.`,
         en: `Your float doesn’t cover the ${bsTexto(enBs)} withdrawal: you have ${bsTexto(fondo.disponible)} left. ${bsTexto(falta)} short. Divoox has been notified.`,
       }).catch((e: unknown) => console.error('retiro pago móvil: aviso de falta de fondo', e));
+      // C-FONDO-PROPIO-GERENTE: donde el fondo lo pone él, nadie tiene que «recargarle».
+      if (fondo.propio)
+        throw new ErrorDatos(
+          'Tu fondo propio anotado no alcanza para este retiro. Todavía no transfieras: dile a Divoox cuánto agregas de tu cuenta para que lo anote.',
+          'fondo',
+          409,
+        );
       throw new ErrorDatos(
         'Tu fondo para pagar no alcanza para este retiro. No transfieras de tu bolsillo: el retiro espera y Divoox ya sabe que debe recargarte.',
         'fondo',

@@ -26,6 +26,13 @@
 - [ ] [para: jefe-operaciones] Venezuela · 35 conductores de carro en ciudades con Carro abierto lo tienen todo menos la inspección del vehículo, que la regla entera exige para Carro; al vencer su plazo dejan de recibir viajes de Carro, también los 21 que el equipo ya había habilitado. Decidir si se les pide ya la inspección. El canario no lo avisa si todavía pueden hacer Comida o Envíos.
 - [ ] [para: jefe-operaciones] Venezuela · completar la ficha de los que tienen los papeles aprobados y un dato pendiente nuestro: unos seis sin fecha de nacimiento guardada y dos con un papel aprobado que no cumplió su requisito de licencia.
 
+## Fondo propio del Gerente (23 dic 2026, C-FONDO-PROPIO-GERENTE, orden de Richard) — Venezuela, solo Valencia · rama `fase-fondo-propio-gerente-23dic`
+
+- [x] [para: desarrollador] «Cargar saldo», caja «Para pagar conductores»: elegir quién pone el dinero; el fondo propio va sin captura, separado del dinero de Divoox.
+- [ ] [para: tesorero] Contestar como dueño el papel `docs/autorizaciones/2026-12-23-billetera-fondo-propio.md` antes de que la rama entre a un tren.
+- [ ] [para: revisor-calidad] Revisar la rama `fase-fondo-propio-gerente-23dic` antes de que entre a un tren.
+- [ ] [para: desarrollador] Al estar en vivo: captura del formulario con «¿Quién pone el dinero?» en español e inglés para la ayuda interna, subida con `node scripts/docs/subir-ayuda-interna.mjs`.
+
 ## Camila contesta a todos por WhatsApp y correo (23 dic 2026, orden de Richard, C-CAMILA-IA-SIN-PREGUNTAR) — todos los países · rama `fase-camila-sin-permiso-23dic`
 
 - [x] [para: revisor-calidad] Revisar solo la diferencia de 600aa6eeff: visto bueno el 23 dic, con las respuestas del dueño en los dos papeles.

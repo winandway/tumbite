@@ -30,6 +30,7 @@ import { PromoDeGerente, ReporteSaldoPromocional } from './SuperPromoGerente';
 import { type Bienvenida, BienvenidaAgente } from './BienvenidaAgente';
 import {
   CargarRapido,
+  QuienPoneElDinero,
   TEXTOS_CARGAR_SALDO,
   cargarDeLaDireccion,
   dolaresDeBs,
@@ -381,6 +382,8 @@ type Ficha = CajaEquipo & {
   acciones: { accion: string; objeto: string; detalle: string; ip: string; creadoEn: string }[];
   /** C-CARGAR-SALDO-GERENTE: la tasa del día de su país (null si no usa bolívares o no hay). */
   tasa?: { tasa: number; fecha: string } | null;
+  /** C-FONDO-PROPIO-GERENTE: su tope por carga (céntimos), solo donde la ciudad lo tiene autorizado. */
+  fondoPropio?: { tope: number } | null;
   /** C-BILLETERA-GERENTE: lo cobrado en dólares y bolívares, lo entregado y venta por venta. */
   billetera?: Billetera;
 };
@@ -1295,6 +1298,7 @@ function FichaAgente({
             idioma={idioma}
             dinero={dinero}
             tasa={ficha.tasa ?? null}
+            fondoPropio={ficha.fondoPropio ?? null}
             cargarVez={cargarVez}
             tope={datos.topes.anotacionMaxima ?? 0}
             alAnotar={() => {
@@ -1427,6 +1431,7 @@ function FormLibro({
   idioma,
   dinero,
   tasa,
+  fondoPropio,
   cargarVez,
   tope,
   alAnotar,
@@ -1437,6 +1442,7 @@ function FormLibro({
   dinero: (c: number) => string;
   /** C-CARGAR-SALDO-GERENTE: la tasa del día de su país, si paga en bolívares. */
   tasa: { tasa: number; fecha: string } | null;
+  fondoPropio: { tope: number } | null;
   /** Sube cada vez que se toca «Cargar saldo»: elige «Le transferí fondo» y trae el formulario. */
   cargarVez: number;
   tope: number;
@@ -1456,6 +1462,8 @@ function FormLibro({
       // C-GERENTE-DOS-CAJAS: a qué caja va y en qué moneda se escribe (vacío: lo de siempre).
       caja: '',
       moneda: '',
+      // C-FONDO-PROPIO-GERENTE: vacío = lo transfirió Divoox, con captura.
+      origen: '',
     },
     almacen: almacenNavegador,
   });
@@ -1488,8 +1496,13 @@ function FormLibro({
   // C-SALDO-VENDER-SIN-CAPTURA (9 dic 2026, Richard): el saldo para vender es digital y lo emite
   // Divoox. Su carga es una recarga directa en dólares: monto y nota, sin comprobante ni captura.
   const recargaDirecta = v.concepto === 'fondo' && caja === 'vender';
+  // C-FONDO-PROPIO-GERENTE (23 dic 2026, Richard): en las ciudades autorizadas los bolívares para pagar
+  // a los conductores los pone el Gerente de su cuenta: solo monto y nota, sin captura.
+  const conOrigen = Boolean(fondoPropio) && v.concepto === 'fondo' && caja === 'pagar';
+  const propio = conOrigen && v.origen === 'propio';
   const moneda =
     conCajas &&
+    !propio &&
     v.concepto === 'fondo' &&
     !recargaDirecta &&
     (v.moneda === 'VES' || v.moneda === 'USD')
@@ -1497,6 +1510,9 @@ function FormLibro({
       : monedaCaja;
   // La clave de la recarga: una por cada «Revisar», para que un doble toque no la anote dos veces.
   const claveRecarga = useRef('');
+  // La del fondo propio sigue igual mientras no cambien el monto ni la nota: si se perdió la respuesta y
+  // se confirma otra vez, el servidor contesta que ya quedó anotada.
+  const clavePropia = useRef({ de: '', clave: '' });
   const enBs = moneda === 'VES';
   const bolivares = enBs ? aCentavos(v.bolivares) : 0;
   const usdEscrito = enBs ? 0 : aCentavos(v.monto);
@@ -1523,7 +1539,7 @@ function FormLibro({
     setEnviando(true);
     try {
       let archivo: string | undefined;
-      if (captura && !recargaDirecta) {
+      if (captura && !recargaDirecta && !propio) {
         const subida = await api.subirArchivo<{ captura: string }>(
           captura,
           `/datos/admin/agentes/${a.id}/captura`,
@@ -1537,11 +1553,17 @@ function FormLibro({
           concepto: v.concepto,
           ...(conCajas ? { caja } : {}),
           ...(enBs ? { bolivares } : { monto: usdEscrito }),
-          comprobante: recargaDirecta ? claveRecarga.current : v.comprobante,
+          ...(propio ? { origen: 'propio' } : {}),
+          comprobante: recargaDirecta
+            ? claveRecarga.current
+            : propio
+              ? clavePropia.current.clave
+              : v.comprobante,
           motivo: v.motivo,
           ...(archivo ? { captura: archivo } : {}),
         },
       );
+      clavePropia.current = { de: '', clave: '' };
       await b.limpiar();
       setCaptura(null);
       setRevisando(false);
@@ -1549,6 +1571,8 @@ function FormLibro({
       if (r.esperaFirma) setError(textosExtra(idioma).esperaFirma);
       alAnotar();
     } catch (x) {
+      // Ya estaba anotada y se le dijo: si la vuelve a mandar, es otra carga.
+      if (x instanceof ErrorApi && x.estado === 409) clavePropia.current = { de: '', clave: '' };
       setRevisando(false);
       setError(mensaje(x));
     } finally {
@@ -1570,9 +1594,11 @@ function FormLibro({
             {t.confirmarTexto(
               recargaDirecta
                 ? `${tc.recarga} · ${tc.cajas.vender}`
-                : conCajas
-                  ? `${t.conceptos[v.concepto] ?? v.concepto} · ${caja === 'pagar' ? tc.cajas.pagar : tc.cajas.vender}`
-                  : (t.conceptos[v.concepto] ?? v.concepto),
+                : propio
+                  ? `${tc.fondoPropio} · ${tc.cajas.pagar}`
+                  : conCajas
+                    ? `${t.conceptos[v.concepto] ?? v.concepto} · ${caja === 'pagar' ? tc.cajas.pagar : tc.cajas.vender}`
+                    : (t.conceptos[v.concepto] ?? v.concepto),
               enSuMoneda(monto),
               a.nombre,
             )}
@@ -1608,6 +1634,15 @@ function FormLibro({
               claveRecarga.current = `RECARGA-${nuevaClave()}`;
               return setRevisando(true);
             }
+            if (propio) {
+              if (fondoPropio && monto > fondoPropio.tope)
+                return setError(tc.pasaTopePropio(enSuMoneda(fondoPropio.tope)));
+              if (v.motivo.trim().length < 3) return setError(tc.faltaNota);
+              const de = `${monto}|${v.motivo.trim()}`;
+              if (clavePropia.current.de !== de)
+                clavePropia.current = { de, clave: `PROPIO-${nuevaClave()}` };
+              return setRevisando(true);
+            }
             if (v.comprobante.trim().length < 3) return setError(t.comprobante);
             // C-CAJA-GERENTE: el dinero que sí sale (fondo para pagar conductores) lleva su captura.
             if (v.concepto === 'fondo' && !captura) return setError(tc.faltaCaptura);
@@ -1619,7 +1654,7 @@ function FormLibro({
             <select value={v.concepto} onChange={(e) => b.cambiar('concepto', e.target.value)}>
               {Object.entries(t.conceptos).map(([clave, nombre]) => (
                 <option key={clave} value={clave}>
-                  {nombre}
+                  {clave === 'fondo' && propio ? tc.cargarFondo : nombre}
                 </option>
               ))}
             </select>
@@ -1646,7 +1681,15 @@ function FormLibro({
               {tc.recargaAyuda}
             </p>
           ) : null}
-          {conCajas && v.concepto === 'fondo' && !recargaDirecta ? (
+          {conOrigen && fondoPropio ? (
+            <QuienPoneElDinero
+              idioma={idioma}
+              propio={propio}
+              tope={fondoPropio.tope}
+              alElegir={(o) => b.cambiar('origen', o)}
+            />
+          ) : null}
+          {conCajas && v.concepto === 'fondo' && !recargaDirecta && !propio ? (
             <label className="campo">
               {tc.moneda}
               <select
@@ -1702,7 +1745,7 @@ function FormLibro({
               ) : null}
             </>
           )}
-          {recargaDirecta ? null : (
+          {recargaDirecta || propio ? null : (
             <label className="campo">
               {enBs ? tc.comprobanteBs : t.comprobante}
               <input
@@ -1711,7 +1754,7 @@ function FormLibro({
               />
             </label>
           )}
-          {v.concepto === 'fondo' && !recargaDirecta ? (
+          {v.concepto === 'fondo' && !recargaDirecta && !propio ? (
             <label className="campo">
               {tc.captura}
               <input
@@ -1725,7 +1768,7 @@ function FormLibro({
             </label>
           ) : null}
           <label className="campo">
-            {t.motivo}
+            {propio ? tc.notaPropia : t.motivo}
             <input value={v.motivo} onChange={(e) => b.cambiar('motivo', e.target.value)} />
           </label>
           <div className="fila-botones">
