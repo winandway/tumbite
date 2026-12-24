@@ -31,7 +31,7 @@ import {
 import { saludRetiros } from './retiros';
 import { Hono } from 'hono';
 import { cors } from 'hono/cors';
-import { origenDeDivision } from '@tumbite/compartido';
+import { origenDeDivision, VIDEOS_PUBLICADOS, videosVigentes } from '@tumbite/compartido';
 import {
   CORREOS_SOPORTE,
   MARCA,
@@ -463,6 +463,20 @@ app.use('*', async (c, next) => {
   {
     const es = ruta === '/es' || ruta.startsWith('/es/');
     const en = ruta === '/en' || ruta.startsWith('/en/');
+    // Conserva los enlaces antiguos sin volver a ofrecer una promoción vencida.
+    const pieza = /^(?:\/(?:es|en))?\/docs\/marketing\/([a-z0-9-]+)\/?$/.exec(ruta);
+    if (
+      pieza &&
+      VIDEOS_PUBLICADOS.some((v) => v.id === pieza[1]) &&
+      !videosVigentes().some((v) => v.id === pieza[1])
+    )
+      return c.redirect((es ? '/es' : '') + '/docs/marketing' + url.search, 302);
+    const sector = /^(?:\/(?:es|en))?\/(merchants|drivers)\/?$/.exec(ruta);
+    if (sector)
+      return c.redirect(
+        `${es ? '/es' : '/'}${url.search}#${sector[1] === 'drivers' ? 'drivers' : 'restaurants'}`,
+        301,
+      );
     const retirada = direccionRetirada(es || en ? ruta.slice(3) || '/' : ruta);
     if (retirada) return c.redirect(`${es ? `/es${retirada}` : retirada}${url.search}`, 301);
   }
@@ -1246,6 +1260,7 @@ const RUTAS_PUBLICAS = new Set([
   '/register-line',
   '/docs',
   '/flex',
+  '/investor-relations',
   '/track',
   '/download',
   // C-PAGINA-ESTADO: la página pública de estado (sus datos van aparte, con su propia caché).

@@ -174,6 +174,8 @@ test.describe('C-BURBUJA-NO-TAPA · la burbuja de ayuda no tapa texto al final d
 test.describe('C-CANDADO-VISUAL · web pública', () => {
   for (const [nombre, ruta] of [
     ['web-portada', ''],
+    ['web-flex', '/flex'],
+    ['web-inversionistas', '/investor-relations'],
     ['web-como-funciona', '/how-it-works'],
     // C-DESCARGAS-TRES-FORMAS: la página de descargas con las formas de cada app.
     ['web-descargas', '/download'],
@@ -182,7 +184,12 @@ test.describe('C-CANDADO-VISUAL · web pública', () => {
     test(nombre, async ({ page }) => {
       await preparar(page);
       await page.goto(`${en() ? '' : '/es'}${ruta}` || '/');
-      await expect(page.getByText('Divoox').first()).toBeVisible({ timeout: 30_000 });
+      await expect(
+        page.locator('header').getByRole('img', { name: 'Divoox', exact: true }),
+      ).toBeVisible({ timeout: 30_000 });
+      await expect(page.getByText('Divoox').filter({ visible: true }).first()).toBeVisible({
+        timeout: 30_000,
+      });
       await quieta(page);
       await expect(page).toHaveScreenshot(`${nombre}.png`, { mask: tapar(page) });
     });

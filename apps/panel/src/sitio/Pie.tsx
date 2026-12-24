@@ -1,3 +1,4 @@
+import { GuiasPie } from './Corporativa';
 import { VersionPublicada } from '../VersionPublicada';
 import { MARCA, type Idioma, enIdioma } from '@tumbite/compartido';
 import { Enlace } from '../Enlace';
@@ -36,6 +37,10 @@ export function Pie({
       <div className="pie-columnas">
         <nav aria-label={idioma === 'en' ? 'Company' : 'Empresa'}>
           <h3>{idioma === 'en' ? 'Company' : 'Empresa'}</h3>
+          <Enlace a="/#company">{idioma === 'en' ? 'Our company' : 'Nuestra empresa'}</Enlace>
+          <Enlace a="/investor-relations">
+            {idioma === 'en' ? 'Investors and partners' : 'Inversionistas y alianzas'}
+          </Enlace>
           <Enlace a="/contact">{t.contacto}</Enlace>
           <Enlace a="/docs">{t.docs}</Enlace>
           {/* C-DOCS-VIDEO: «Videos» aparece con el primer video; el canal, cuando ya tiene videos. */}
@@ -50,10 +55,19 @@ export function Pie({
           <Enlace a="/status">{idioma === 'en' ? 'System status' : 'Estado del sistema'}</Enlace>
           <Enlace a="/how-it-works">{t.sobre}</Enlace>
           {/* C-CENTRO-MARCA: logotipos, colores y paquetes de publicidad para descargar. */}
+          <Enlace a="/docs/marketing">
+            {idioma === 'es' ? 'Campañas y videos' : 'Campaigns and videos'}
+          </Enlace>
           <Enlace a="/brand">{idioma === 'en' ? 'Brand center' : 'Centro de marca'}</Enlace>
         </nav>
         <nav aria-label={t.ayuda}>
           <h3>{t.ayuda}</h3>
+          <Enlace a="/docs/account/create-account">
+            {idioma === 'es' ? 'Crear una cuenta' : 'Create an account'}
+          </Enlace>
+          <Enlace a="/docs/ordering/report-a-problem">
+            {idioma === 'es' ? 'Reportar un problema' : 'Report an issue'}
+          </Enlace>
           <Enlace a="/docs/ordering/first-order">{t.comoPedir}</Enlace>
           <Enlace a="/docs/ordering/track-order">{t.seguir}</Enlace>
           <Enlace a="/docs/account/password">{t.clave}</Enlace>
@@ -84,12 +98,16 @@ export function Pie({
           <BotonGooglePlay app="restaurantes" texto="Divoox Merchant" className="pie-tienda" />
           <Enlace a="/download">{idioma === 'en' ? 'All the apps' : 'Todas las apps'}</Enlace>
           {/* Las apps también funcionan en el navegador. */}
+          <Enlace a="/docs/account/install-from-browser">
+            {idioma === 'es' ? 'Instalar desde el navegador' : 'Install from your browser'}
+          </Enlace>
           <a href="/app/">{t.appWeb}</a>
           <a href="/driver/">{t.repartidorWeb}</a>
         </div>
       </div>
 
       {/* C-REDES-SOCIALES: «Síguenos» con los cuatro íconos, en el pie de todas las páginas. */}
+      <GuiasPie idioma={idioma} />
       <SiguenosPie idioma={idioma} />
 
       <div className="pie-legal">

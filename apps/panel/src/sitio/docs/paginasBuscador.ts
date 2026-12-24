@@ -22,6 +22,7 @@ export const RUTAS_FIJAS = [
   '/zone-managers',
   '/brand',
   '/flex',
+  '/investor-relations',
   '/download',
   '/track',
   // C-PAGINA-ESTADO: la página pública de estado.
@@ -147,6 +148,11 @@ export const PAGINAS_BUSCADOR: readonly PaginaBuscador[] = [
       'explicacion',
       'presentacion',
     ],
+  },
+  {
+    ruta: '/investor-relations',
+    seccion: SITIO,
+    claves: ['inversionistas', 'investors', 'alianzas', 'partners', 'financiación', 'funding'],
   },
   {
     ruta: '/flex',

@@ -1010,6 +1010,7 @@ describe('C-ESTADO-MEDIDO: cada servicio sale de su medición', () => {
                 ? t.replace(/(<p class="est-cargando"[^>]*>)[^<]*/, `$1${x}`)
                 : t,
             ),
+          after: (x: string) => this.cambios.push((t) => t.replace('</p>', '</p>' + x)),
           append: (x: string) =>
             this.cambios.push((t) => (sel === 'body' ? t.replace('</body>', `${x}</body>`) : t)),
         });
@@ -1033,6 +1034,8 @@ describe('C-ESTADO-MEDIDO: cada servicio sale de su medición', () => {
       expect(t).toContain('<script id="estado-inicial" type="application/json">{');
       expect(t).toContain('All systems operational');
       expect(t).toContain('Last checked');
+      expect(t.split('</main>')[0]).toContain('<table>');
+      expect(t).toContain('Incident history');
       expect(t).not.toContain('Loading status');
       expect(r.headers.get('cache-control')).toContain('s-maxage=45');
       // Otra página no se toca.
