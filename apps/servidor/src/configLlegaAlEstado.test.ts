@@ -37,7 +37,16 @@ describe('C-CONFIG-LLEGA-AL-ESTADO', { timeout: 120_000 }, () => {
       "INSERT OR REPLACE INTO puntos_premios(hito_puntos,premio_centavos,nivel_minimo) VALUES(987654,123,'oro')",
     ])
       await central.prepare(sql).run();
+    await central
+      .prepare("INSERT INTO config (clave, valor) VALUES ('modo_destino_usos:VE', '7')")
+      .run();
     await replicarGlobales(central, celda);
+    // Los usos diarios del modo destino que fija el equipo valen igual en el estado.
+    expect(
+      await celda
+        .prepare("SELECT valor FROM config WHERE clave = 'modo_destino_usos:VE'")
+        .first('valor'),
+    ).toBe('7');
     const uno = (sql: string) => celda.prepare(sql).first<Record<string, unknown>>();
     expect(await uno("SELECT precio FROM rutas_precio_madrugada WHERE ruta_id='sim-ruta'")).toEqual(
       {

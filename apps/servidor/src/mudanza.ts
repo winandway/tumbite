@@ -217,6 +217,8 @@ export const CONFIG_GLOBAL: readonly RegExp[] = [
   /^flota_cobro_semanal$/,
   /^ganar_por_tiempo$/,
   /^llamada_(app|numero)_paises$/,
+  // C-CONFIG-LLEGA-AL-ESTADO: los usos diarios del modo destino que fija el equipo por país.
+  /^modo_destino_usos:/,
   /^oferta_radio$/,
   /^oferta_segundos$/,
   /^pago_pico$/,
