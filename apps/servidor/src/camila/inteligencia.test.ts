@@ -350,7 +350,28 @@ it('aprende el inicio por primeras licencias y utiliza la guía en otra conversa
     m.llamar('POST', '/datos/camila/mensaje', { texto, canal: 'app' }, nuevo.token, {
       'x-idioma': 'es',
     });
-  expect((await preguntar('Quiero trabajar como conductor')).datos.respuesta).toContain(ruta);
+  for (const consulta of [
+    'Quiero trabajar como conductor',
+    '¿Cómo empiezo a repartir con Divoox?',
+    '¿Qué necesito para ser conductora?',
+    'Hola, ¿cómo puedo registrarme como repartidor?',
+    '¿Cómo me inscribo como conductor?',
+  ]) {
+    expect((await resolver(db, consulta, 'es', 'repartidor'))?.ruta, consulta).toBe(
+      'drivers/get-started',
+    );
+  }
+  for (const consulta of [
+    '¿Cómo me registro como conductor si ya me bloquearon?',
+    '¿Qué necesito para ser conductora y reclamar el bono?',
+    'Ya me registré como conductor y sigo sin poder entrar',
+    '¿Cómo me registro como pasajero?',
+  ]) {
+    expect(await resolver(db, consulta, 'es', 'repartidor'), consulta).toBeNull();
+  }
+  expect(
+    (await preguntar('Buenas, ¿cómo me registro como conductor en Divoox?')).datos.respuesta,
+  ).toContain(ruta);
   expect(
     await db
       .prepare(
@@ -468,4 +489,12 @@ it('reanuda el recuento de una misma cuenta con más de 350 recomendaciones sin 
   expect(JSON.parse(estado!.valor).recuento).toEqual({ posicion: 349, total: 1, contada: true });
   await procesar(db);
   expect((await tablero(db)).datos.temas).toMatchObject([{ avances: 1, apta: false }]);
+});
+
+it('solo una pregunta breve y vinculada a la alerta recupera el tema notificaciones', async () => {
+  const { consultaAviso } = await import('./inteligencia');
+  const aviso = 'No vemos un celular registrado para recibir avisos de Divoox Driver.';
+  expect(consultaAviso('¿Cómo lo hago?', aviso, 'es')).toBe('¿Cómo activo las notificaciones?');
+  expect(consultaAviso('¿Cómo lo hago?', null, 'es')).toBe('¿Cómo lo hago?');
+  expect(consultaAviso('¿Cómo lo hago? No me pagaron', aviso, 'es')).toContain('pagaron');
 });

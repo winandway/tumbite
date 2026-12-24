@@ -322,6 +322,7 @@ type MensajeEquipo = {
   autor_nombre: string | null;
 };
 type HiloCompleto = {
+  esperandoDriver?: boolean;
   seguimiento?: {
     tickets: number;
     documentos: number;
@@ -807,46 +808,54 @@ function HiloEquipo({ t, idioma, persona }: { t: Textos; idioma: Idioma; persona
         ))}
       </ol>
       <Mensajes error={error} ok={ok} />
-      <form
-        className="formulario"
-        noValidate
-        onSubmit={(e) => {
-          e.preventDefault();
-          const texto = b.valores.texto.trim();
-          if (!texto || enviando) return;
-          void accion(async () => {
-            const r = await pedir<{ enviado: boolean; motivo?: string | null }>(
-              'POST',
-              `/datos/admin/camila/hilos/${encodeURIComponent(p.id)}/responder`,
-              { texto },
-            );
-            await b.limpiar();
-            return r.enviado
-              ? t.enviado
-              : r.motivo === 'fuera_de_ventana'
-                ? t.fueraDeVentana
-                : t.noEnviado;
-          });
-        }}
-      >
-        <AvisoBorrador
-          visible={b.recuperado}
-          idioma={idioma}
-          empezar={() => void b.empezarDeNuevo()}
-        />
-        <label className="campo">
-          {t.responder}
-          <textarea
-            rows={3}
-            value={b.valores.texto}
-            onChange={(e) => b.cambiar('texto', e.target.value)}
+      {hilo.esperandoDriver ? (
+        <p role="status">
+          {idioma === 'en'
+            ? 'Waiting for the driver to reply to the alert.'
+            : 'Esperando que el conductor responda al aviso.'}
+        </p>
+      ) : (
+        <form
+          className="formulario"
+          noValidate
+          onSubmit={(e) => {
+            e.preventDefault();
+            const texto = b.valores.texto.trim();
+            if (!texto || enviando) return;
+            void accion(async () => {
+              const r = await pedir<{ enviado: boolean; motivo?: string | null }>(
+                'POST',
+                `/datos/admin/camila/hilos/${encodeURIComponent(p.id)}/responder`,
+                { texto },
+              );
+              await b.limpiar();
+              return r.enviado
+                ? t.enviado
+                : r.motivo === 'fuera_de_ventana'
+                  ? t.fueraDeVentana
+                  : t.noEnviado;
+            });
+          }}
+        >
+          <AvisoBorrador
+            visible={b.recuperado}
+            idioma={idioma}
+            empezar={() => void b.empezarDeNuevo()}
           />
-        </label>
-        <p className="pista">{t.responderAyuda}</p>
-        <button type="submit" className="boton" disabled={enviando || !b.valores.texto.trim()}>
-          {t.enviar}
-        </button>
-      </form>
+          <label className="campo">
+            {t.responder}
+            <textarea
+              rows={3}
+              value={b.valores.texto}
+              onChange={(e) => b.cambiar('texto', e.target.value)}
+            />
+          </label>
+          <p className="pista">{t.responderAyuda}</p>
+          <button type="submit" className="boton" disabled={enviando || !b.valores.texto.trim()}>
+            {t.enviar}
+          </button>
+        </form>
+      )}
       {hilo.casos.length ? (
         <div className="camila-casos">
           <h4>{t.casosDe}</h4>

@@ -119,16 +119,16 @@ describe('C-PANEL-GERENTE · «En vivo» y «Mi equipo»', () => {
     expect(screen.getByTestId('gerente-ir-registrar')).toBeTruthy();
   });
 
-  it('la lista pone primero a los conectados, filtra y da WhatsApp y llamar', async () => {
+  it('la lista pone primero a los conectados, filtra y permite llamar sin abrir WhatsApp personal', async () => {
     render(<MiEquipo idioma="es" vista={VISTA} fallo={false} />);
     const filas = screen.getAllByTestId('gerente-persona');
     expect(filas[0]?.textContent).toContain('Ana Conectada');
     expect(within(filas[0]!).getByText('Conectado ahora')).toBeTruthy();
-    expect(
-      within(filas[0]!)
-        .getByRole('link', { name: /WhatsApp/ })
-        .getAttribute('href'),
-    ).toBe('https://wa.me/584140000001');
+    expect(within(filas[0]!).queryByRole('link', { name: /WhatsApp/ })).toBeNull();
+    expect(within(filas[0]!).getByRole('link', { name: /Llamar/ })).toHaveAttribute(
+      'href',
+      'tel:+584140000001',
+    );
     // Sin teléfono, no hay botones vacíos.
     const beto = filas.find((f) => f.textContent?.includes('Beto Listo'))!;
     expect(within(beto).queryByRole('link')).toBeNull();
@@ -188,7 +188,7 @@ describe('C-EN-VIVO-NO-SE-ESCONDE: si una lectura falla, «En vivo» se queda co
   });
 });
 
-it('abrir WhatsApp no marca contacto y el registro cambia de grupo sin revelar diagnósticos', async () => {
+it('sin WhatsApp personal no se marca contacto y el registro cambia de grupo sin revelar diagnósticos', async () => {
   const { TrabadasGerente } = await import('./Equipo');
   const user = userEvent.setup();
   const guardar = vi.fn();
@@ -213,7 +213,7 @@ it('abrir WhatsApp no marca contacto y el registro cambia de grupo sin revelar d
   });
   render(<TrabadasGerente idioma="es" personas={[persona({ id: 'a' })]} />);
   const boton = await screen.findByRole('button', { name: 'Ya lo contacté' });
-  expect(screen.getByRole('link', { name: 'WhatsApp' }).getAttribute('href')).toContain('wa.me/');
+  expect(screen.queryByRole('link', { name: 'WhatsApp' })).toBeNull();
   expect(guardar).not.toHaveBeenCalled();
   expect(screen.queryByText(/interno|no las ve/)).toBeNull();
   await user.click(boton);

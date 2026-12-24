@@ -202,6 +202,55 @@ describe('C-WHATSAPP-ENTRANTE', () => {
     expect(salidas.every((x) => x.tipo === 'text')).toBe(true);
   });
 
+  it('el permiso técnico es explícito, no se duplica y no levanta una baja', async () => {
+    const s = await escenario();
+    const salidas = simularMeta();
+    await s.m.DB.prepare("UPDATE usuarios SET telefono_verificado_en=datetime('now') WHERE id=?")
+      .bind(s.rep.id)
+      .run();
+    const msg = {
+      id: 'wamid.opt',
+      type: 'text',
+      text: { body: 'Acepto avisos técnicos de Divoox Driver por WhatsApp' },
+    };
+    await s.entra([msg]);
+    await s.entra([msg]);
+    expect(salidas).toHaveLength(1);
+    expect(salidas[0]?.texto).toContain('30 días');
+    await s.entra([{ ...msg, id: 'wamid.fin', text: { body: 'STOP' } }]);
+    await s.entra([{ ...msg, id: 'wamid.otro' }]);
+    expect(salidas.at(-1)?.texto).toContain('baja sigue vigente');
+    expect(
+      await s.m.DB.prepare(
+        "SELECT count(*) n FROM camila_mensajes WHERE herramienta GLOB 'permiso_driver_v1:*'",
+      ).first('n'),
+    ).toBe(1);
+  });
+  it('una ficha vieja no autoriza avisos al cambiar el teléfono', async () => {
+    const s = await escenario();
+    const salidas = simularMeta();
+    await s.m.DB.prepare("UPDATE camila_personas SET telefono='+584121234567' WHERE usuario_id=?")
+      .bind(s.rep.id)
+      .run();
+    await s.m.DB.prepare(
+      "UPDATE usuarios SET telefono_canonico='10000000000',telefono_verificado_en=datetime('now') WHERE id=?",
+    )
+      .bind(s.rep.id)
+      .run();
+    await s.entra([
+      {
+        id: 'wamid.anterior',
+        type: 'text',
+        text: { body: 'Acepto avisos técnicos de Divoox Driver por WhatsApp' },
+      },
+    ]);
+    expect(salidas).toHaveLength(0);
+    expect(
+      await s.m.DB.prepare(
+        "SELECT count(*) n FROM camila_mensajes WHERE herramienta GLOB 'permiso_driver_v1:*'",
+      ).first('n'),
+    ).toBe(0);
+  });
   it('BAJA: «BAJA» lo da de baja de los avisos (la misma baja del correo) y se le confirma', async () => {
     expect(esBaja('BAJA')).toBe(true);
     expect(esBaja('Stop')).toBe(true);

@@ -160,7 +160,7 @@ describe('C-OPERACION-CIUDAD: Operación de ciudad', () => {
     ).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Llamar a Soporte Conductor Uno' })).toBeVisible();
     expect(
-      screen.getByRole('button', { name: 'Escribir por WhatsApp a Soporte Conductor Uno' }),
+      screen.getByRole('button', { name: 'Abrir Camila para Soporte Conductor Uno' }),
     ).toBeVisible();
     // Mirar solo lee.
     expect(llamadas.every((l) => l.metodo === 'GET')).toBe(true);

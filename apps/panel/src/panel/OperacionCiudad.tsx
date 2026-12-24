@@ -1,3 +1,4 @@
+import { ChatOficial } from './ChatOficial';
 import { useCallback, useEffect, useState } from 'react';
 import { type Idioma, ErrorApi, almacenNavegador, enIdioma } from '@tumbite/compartido';
 import { pedir } from './api';
@@ -686,44 +687,32 @@ function Contacto({ c, idioma }: { c: Conductor; idioma: Idioma }) {
   const [error, setError] = useState('');
   if (!c.telefono) return <span className="suave">{t.sinTelefono}</span>;
   const permitido = puedeVer('clientes.datos_personales');
-  async function abrir(como: 'llamar' | 'whatsapp') {
+  async function abrir() {
     setError('');
-    // La ventana se abre en el mismo toque (si no, el navegador la bloquea) y luego se le da la
-    // dirección.
-    const ventana = como === 'whatsapp' ? window.open('', '_blank') : null;
     try {
       const r = await pedir<{ valor: string }>(
         'GET',
         `/datos/admin/datos-personales/repartidor/${encodeURIComponent(c.id)}/telefono`,
       );
       const digitos = r.valor.replace(/\D/g, '');
-      if (como === 'llamar') window.location.href = `tel:+${digitos}`;
-      else if (ventana) ventana.location.href = `https://wa.me/${digitos}`;
+      window.location.href = 'tel:+' + digitos;
     } catch (x) {
-      ventana?.close();
       setError(x instanceof ErrorApi ? x.message : String(x));
     }
   }
   return (
     <span className="operacion-celda">
       <span className="eq-dato-mascara">{c.telefono}</span>
+      <ChatOficial id={c.id} nombre={c.nombre} idioma={idioma} />
       {permitido ? (
         <span className="operacion-contacto">
           <button
             type="button"
             className="boton secundario chico"
             aria-label={t.llamarA(c.nombre)}
-            onClick={() => void abrir('llamar')}
+            onClick={() => void abrir()}
           >
             {t.llamar}
-          </button>
-          <button
-            type="button"
-            className="boton secundario chico"
-            aria-label={t.whatsappA(c.nombre)}
-            onClick={() => void abrir('whatsapp')}
-          >
-            {t.whatsapp}
           </button>
         </span>
       ) : (
