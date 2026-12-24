@@ -1,3 +1,4 @@
+2026-12-24 · revisor-calidad · APROBADO incremento de campañas vencidas, 14 pruebas y mapa de 828 rutas · ok · 3558dc62a8239fce67cfd71102ea35aa3f23e9bc
 2026-12-24 · revisor-calidad · APROBADO módulo web tras excepción de Richard, pie SEO bilingüe, estado y cobertura, 101 pruebas dirigidas · ok · 2026c71757b2385a209ed72f67a0bd5fd3157ece
 2026-12-24 · revisor-calidad · Dictamen previo de web, portada, Flex e inversión sobre 52353b46af2 · ok, DEVUELTO por congelamiento hasta la 1.0 salvo excepción expresa de Richard · sin firma de implementación.
 2026-12-24 · desarrollador · C-PLAZO-HABILITA-SOLO, lo que pidió el revisor (todos los países con plazo): prueba del menor de edad con el requisito viejo, ventana que avanza cada hora para que nadie tape la fila, y licencias vencidas medidas; las dos pruebas vistas en rojo · ok, falta la diferencia del revisor · rama fase-plazo-habilita-solo-24dic

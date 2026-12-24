@@ -5,7 +5,7 @@ Tipo: normal
 Autor: sesión SEO Actualización de Web, rama codex/web-divoox-aprobada
 Ordenó: Richard
 Cita: «Autorizo romper el congelamiento de web»
-Commit: 2026c71757b2385a209ed72f67a0bd5fd3157ece
+Commit: 3558dc62a8239fce67cfd71102ea35aa3f23e9bc
 
 ## Qué se cambia
 
@@ -33,3 +33,7 @@ Qué puede romper: la navegación por idioma, el buscador real, los enlaces a la
 ## Revisión independiente tras la excepción de Richard
 
 APROBADO por revisor-calidad para el módulo web en 2026c71757b2385a209ed72f67a0bd5fd3157ece. Se comprobó la excepción expresa de la cita, la conservación de los destinos del pie y las guías del mapa en las seis páginas compiladas, los metadatos y el menú de 375 px. Se devolvió y corrigió el despliegue del registro fuera de zona, con prueba en rojo y verde. En pruebas dirigidas pasaron 67 de sitio y servidor, 10 de textos y cobertura de zona y 24 de Docs. Esta firma del módulo no sustituye la preentrega, la verificación de la nube ni la lectura pública de Trenes.
+
+## Revisión incremental de campañas
+
+APROBADO por revisor-calidad en 3558dc62a8239fce67cfd71102ea35aa3f23e9bc. El índice y los datos estructurados se limitan a campañas vigentes. Las rutas conocidas vencidas responden 302 al catálogo del idioma y mantienen los parámetros de campaña. Se verificaron las dos regresiones en rojo y las 14 pruebas de marketing y redirecciones en verde. El mapa compilado pasó de 840 a 828 entradas. Sin cambios de cobro ni bases. Si se revierte este incremento, repetir la comprobación de campañas vencidas antes de publicar.
