@@ -25,6 +25,15 @@ Una frase muy distinta a las reales puede no reconocerse: en ese caso contesta c
 
 Se revierten los commits de esta rama y se publica por el tren. No hay cambios en la base.
 
+## Respuesta del dueño
+
+Revisó siete vueltas; en la última, todo el código de la rama hasta fd5291aa392: APROBADO.
+
+Contesta: revisor-calidad
+Qué gana: Camila mira la cuenta de quien escribe y contesta con datos reales, y lo que no puede ver lo pasa al equipo, sin que alguien revise la base en cada queja.
+Qué puede romper: un reclamo de pago dicho de otra forma, como «no me canceló» o «me pagó incompleto», todavía puede quedarse sin caso hasta la segunda entrega.
+¿Puede esperar a la 1.0?: No, es la queja automatizada que pidió Richard.
+
 ## Propuesta aparte, sin construir
 
 Hoy el aprendizaje de Camila tiene 41 propuestas, 39 sin respuesta y ninguna aprobada: lo que contesta el equipo no se aprovecha. Se propone una ruta en la misma puerta del equipo para dejar la pregunta y la respuesta ya escritas en general, en español e inglés. Rechazaría teléfonos, correos y datos de cuentas, no guardaría repetidas, tendría tope, y quedaría «pendiente» hasta que alguien la apruebe en el panel. No necesita columnas nuevas.
