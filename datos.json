@@ -1,17 +1,17 @@
 {
-  "actualizado": "2026-12-24T02:55:41Z",
+  "actualizado": "2026-12-24T16:01:24Z",
   "version": "3e6bf90",
-  "ahora": "Camila ya contesta sin pedir permiso por WhatsApp y correo. Falta ver la primera respuesta real por esos canales. En la web, a quien antes dijo que no le contestará con el siguiente cambio.",
-  "proximo": "Publicar los dos arreglos de hoy: que nadie con todo aprobado salga del reparto al vencer su plazo de papeles, y que Camila no diga que una ciudad abierta está cerrada. Después, la próxima versión de Driver.",
+  "ahora": "La versión nueva de Driver está compilada y con el visto bueno del auditor. No se ha enviado a Google: falta probar tres fotos en un teléfono Android.",
+  "proximo": "Enviar Driver a Google después de la prueba en el teléfono, y abrir la carga de la caja de Valencia sin captura, solo para esa ciudad.",
   "esperando": [
     {
-      "prioridad": "alta",
-      "titulo": "Transferir el fondo en bolívares al Gerente de Valencia",
-      "para": "Venezuela, Valencia",
-      "destraba": "Seis conductores esperan retiros por 14,16 dólares en total; el más antiguo es del 18 de diciembre. El Gerente no puede pagarlos porque su fondo para pagar está en cero. Se le transfieren los bolívares y se anota la carga en su ficha, con el comprobante.",
-      "hecho": false,
-      "numero": 52,
-      "id": "fondo-valencia-retiros"
+      "id": "driver-tres-fotos-android",
+      "numero": 56,
+      "prioridad": "media",
+      "titulo": "Probar tres fotos de Driver en un Android",
+      "para": "La cara, un documento y un comprobante de ejemplo, con la copia de pruebas. No mueve dinero real.",
+      "destraba": "Mandar la versión nueva de Driver a Google.",
+      "hecho": false
     },
     {
       "prioridad": "media",
@@ -635,6 +635,16 @@
     }
   ],
   "bitacora": [
+    {
+      "fecha": "2026-12-24",
+      "titulo": "Conductor de El Vigía que no lograba trabajar: su cuenta está sana",
+      "texto": "Se revisó la cuenta de un conductor aprobado de El Vigía que pedía ayuda. Su cuenta, sus papeles, su vehículo y su saldo de regalo están en regla, y entra a la app con la versión nueva. No se ha conectado desde que lo aprobaron. De paso se cerró un hueco: cuando el servidor le dice que no al conectarse, ahora queda anotado el motivo exacto. Ese arreglo está en su rama y va en el próximo tren; todavía no está en vivo."
+    },
+    {
+      "fecha": "2026-12-23",
+      "titulo": "Quien tiene sus papeles aprobados sigue recibiendo viajes",
+      "texto": "Está en vivo el arreglo para que un conductor con todos sus papeles aprobados no salga del reparto al vencer su plazo. También entró el cuidado del traspaso de ganancias a saldo, y Richard aprobó que la caja de Valencia se cargue sin captura, solo allá; eso todavía no está en vivo."
+    },
     {
       "fecha": "2026-12-23",
       "titulo": "Camila contesta por WhatsApp y correo sin pedir permiso",
@@ -2051,5 +2061,5 @@
       ]
     }
   ],
-  "siguienteProgreso": 56
+  "siguienteProgreso": 57
 }

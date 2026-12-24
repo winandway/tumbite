@@ -16,7 +16,7 @@
     "avisosGenerales": "ok",
     "avisosGuardados": "ok",
     "avisosWeb": "ok",
-    "tasaBcv": "ok",
+    "tasaBcv": "atrasado",
     "sms": "ok",
     "smsVenezuela": "ok",
     "smsGasto": "ok",
@@ -32,7 +32,7 @@
     "retirosPagoMovil": "ok",
     "connect": "ok",
     "servicios": "ok",
-    "aprobadosNoElegibles": "error",
+    "aprobadosNoElegibles": "ok",
     "tarifas": "ok",
     "viajes": "ok",
     "reservasColgadas": "ok",
@@ -67,5 +67,5 @@
     "capacidad": "ok",
     "respaldo": "ok"
   },
-  "medido": "2026-12-24T02:55:43.679508+00:00"
+  "medido": "2026-12-24T16:01:26.581065+00:00"
 }
