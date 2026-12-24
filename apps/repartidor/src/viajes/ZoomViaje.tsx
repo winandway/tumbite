@@ -39,6 +39,8 @@ export function ZoomViaje({
         position: 'absolute',
         top: arriba + 6,
         left: 12,
+        width: 100,
+        maxWidth: '100%',
         flexDirection: 'row',
         backgroundColor: fondo,
         borderRadius: 24,
@@ -58,6 +60,8 @@ export function ZoomViaje({
           onPress={() => ajustar(paso)}
           style={({ pressed }) => ({
             width: 50,
+            minWidth: 48,
+            flexShrink: 1,
             height: 48,
             borderRadius: 24,
             alignItems: 'center',
@@ -77,7 +81,8 @@ export function ZoomViaje({
         pointerEvents="none"
         style={{
           position: 'absolute',
-          left: 49,
+          left: '50%',
+          marginLeft: -1,
           top: 12,
           width: 1,
           height: 24,
