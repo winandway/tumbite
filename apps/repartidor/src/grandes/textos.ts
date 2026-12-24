@@ -208,6 +208,7 @@ const es = {
       agente: 'Recarga con tu Gerente de Zona',
     } as Record<string, string>,
     canjeado: 'Recarga acreditada.',
+    codigoCorto: 'Escribe el código de recarga completo: tiene al menos seis letras o números.',
     sinSaldo: 'Sin saldo no recibes pedidos en efectivo.',
     // C-SALDO-CARRERAS (13 nov 2026): el aproximado se dice como aproximado.
     carreras: (n: number) =>
@@ -456,6 +457,7 @@ const en: T = {
       agente: 'Top-up with your Zone Manager',
     } as Record<string, string>,
     canjeado: 'Top-up credited.',
+    codigoCorto: 'Enter the full top-up code: it has at least six letters or numbers.',
     sinSaldo: 'Without balance you won’t get cash orders.',
     carreras: (n: number) =>
       n === 1 ? 'Enough for about 1 ride.' : `Enough for about ${n} rides.`,

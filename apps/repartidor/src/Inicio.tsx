@@ -2516,6 +2516,8 @@ export function Inicio() {
   }
   async function canjear() {
     setError('');
+    // C-ERROR-EN-PALABRAS: un código incompleto se dice aquí, claro, sin ir al servidor.
+    if (codigoRecarga.trim().length < 6) return setError(tg.prepago.codigoCorto);
     try {
       await api.pedir('POST', '/datos/repartidor/recargar', { codigo: codigoRecarga.trim() });
       setAviso(tg.prepago.canjeado);
