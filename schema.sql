@@ -8837,11 +8837,19 @@ CREATE INDEX IF NOT EXISTS cuentas_trabadas_seguimiento_zona ON cuentas_trabadas
 
 -- C-SEGUNDA-REVISION. La respuesta y el destino se vacían al tomar el envío.
 CREATE TABLE IF NOT EXISTS revision_gerencia (
-  caso TEXT NOT NULL, pregunta_id TEXT NOT NULL, ultimo TEXT NOT NULL,
-  persona TEXT NOT NULL, cuenta TEXT NOT NULL, destino TEXT NOT NULL, datos INTEGER NOT NULL,
-  respuesta TEXT NOT NULL, codigo TEXT NOT NULL, evidencia TEXT NOT NULL,
+  caso TEXT NOT NULL,
+  pregunta_id TEXT NOT NULL,
+  ultimo TEXT NOT NULL,
+  persona TEXT NOT NULL,
+  cuenta TEXT NOT NULL,
+  destino TEXT NOT NULL,
+  datos INTEGER NOT NULL,
+  respuesta TEXT NOT NULL,
+  codigo TEXT NOT NULL,
+  evidencia TEXT NOT NULL,
   estado TEXT NOT NULL DEFAULT 'pendiente',
   creado_en TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  PRIMARY KEY(caso,pregunta_id), UNIQUE(pregunta_id)
+  PRIMARY KEY(caso,pregunta_id),
+  UNIQUE(pregunta_id)
 ) WITHOUT ROWID;
 CREATE INDEX IF NOT EXISTS revision_gerencia_estado ON revision_gerencia(estado,creado_en);
