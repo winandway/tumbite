@@ -25,9 +25,13 @@ Se revierten los seis commits (los tres últimos son uniones con el paso A) y se
 
 ## Respuesta del dueño
 
-Revisó 2e4ee3db32 y lo aprobó. 9fe31d036b es posterior: une la última versión del paso A (un choque en las opciones del modelo, se conservan las dos) y agrega los textos fijos de una foto a la lista de los que no llevan datos. 8dfcee62d0 une los siete detalles del paso A, sin cambios propios.
+Revisó 2e4ee3db32 y, en una segunda vuelta, 8dfcee62d0a (las dos uniones con el paso A): APROBADO.
 
 Contesta: revisor-calidad
-Qué gana: Una foto suelta por WhatsApp recibe una pregunta útil, una foto con un problema abre su caso, las promesas más comunes de pasar algo al equipo dejan el caso abierto, también para quien dijo que no a la inteligencia artificial, y se callan más contestadores de negocios sin callar una queja de cobro.
-Qué puede romper: Alguna promesa poco común puede salir todavía sin caso, alguna frase informativa puede abrir un caso de más y algún contestador de negocio puede recibir respuesta, o algún mensaje raro de una persona quedar sin ella.
-¿Puede esperar a la 1.0?: No, porque hoy hay personas que mandan la foto de un problema o reciben una promesa y nadie del equipo se entera.
+Qué gana: Camila atiende las fotos de WhatsApp abriendo caso, sin enviarlas al proveedor, y el paso A cierra los datos de cuenta por WhatsApp y correo sin permiso.
+Qué puede romper: sin permiso, las respuestas por WhatsApp y correo sobre la cuenta son fijas y menos conversadas.
+¿Puede esperar a la 1.0?: No, protege datos personales que hoy pueden salir al proveedor sin permiso.
+
+De su primera vuelta (2e4ee3db32) siguen valiendo estos riesgos: alguna promesa poco común puede salir todavía sin caso, alguna frase informativa puede abrir un caso de más y algún contestador de negocio puede recibir respuesta, o algún mensaje raro de una persona quedar sin ella.
+
+Aviso del dueño: 8dfcee62d0a no contiene efdb784746 (paso B). La regla de los datos también en la web llega con esa rama.
