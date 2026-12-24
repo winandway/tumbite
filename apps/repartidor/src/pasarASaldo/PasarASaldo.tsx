@@ -1,7 +1,8 @@
+import { traspasar } from './traspasar';
 import { Accion, Nota } from '../billetera/Portada';
 import { type ReactNode, useState } from 'react';
 import { View } from 'react-native';
-import { type Api, type Idioma, enIdioma, formatearMonto } from '@tumbite/compartido';
+import { ErrorApi, type Api, type Idioma, enIdioma, formatearMonto } from '@tumbite/compartido';
 import { Boton, C, Campo, Text } from '@tumbite/movil';
 import { textosPasarASaldo } from '../billetera/pasarASaldo';
 import { type FalloPasar, montoAPasar, mostrarPasarASaldo } from './logica';
@@ -14,6 +15,12 @@ import { type FalloPasar, montoAPasar, mostrarPasarASaldo } from './logica';
  */
 const T = {
   es: {
+    sesion: 'Vuelve a iniciar sesión antes de pasar tus ganancias.',
+    guardar: 'No pudimos guardar la solicitud en este celular. No se envió el traspaso.',
+    enCurso: 'Ya estamos comprobando este traspaso.',
+    incierto:
+      'No pudimos confirmar el traspaso. Revisa tu saldo para viajes antes de volver a intentarlo.',
+    repetido: 'Este traspaso ya se había completado. No se volvió a descontar.',
     titulo: (x: string) => `Tienes ${x} en ganancias`,
     inicio: (x: string) => `Usa tus ${x} como saldo y sigue trabajando sin comprar recarga.`,
     ayuda: 'Si las pasas a Saldo para viajes, solo podrás pagar comisiones. No podrás retirarlas.',
@@ -30,6 +37,11 @@ const T = {
     },
   },
   en: {
+    sesion: 'Sign in again before moving your earnings.',
+    guardar: 'We could not save this request on your device. No transfer was sent.',
+    enCurso: 'We are already checking this transfer.',
+    incierto: 'We could not confirm the transfer. Check your trip balance before trying again.',
+    repetido: 'This transfer was already completed. No additional funds were moved.',
     titulo: (x: string) => `You have ${x} in earnings`,
     inicio: (x: string) => `Use your ${x} as balance and keep driving without buying a top-up.`,
     ayuda: 'Funds moved to Trip balance can only cover fees. You cannot withdraw them.',
@@ -49,6 +61,7 @@ const T = {
 
 export function PasarASaldo({
   api,
+  cuenta,
   idioma,
   porCobrar,
   moneda,
@@ -60,6 +73,7 @@ export function PasarASaldo({
   mostrarImportes?: () => void;
 
   api: Api;
+  cuenta: string | undefined;
   idioma: Idioma;
   /** Lo que puede pasar (centavos): `regalosPorCobrar` del saldo prepago. */
   porCobrar: number;
@@ -88,24 +102,36 @@ export function PasarASaldo({
     setError('');
     setOcupado(true);
     try {
-      const hecho = await api.pedir<{ monto: number }>(
-        'POST',
-        '/datos/repartidor/regalos/a-saldo',
-        {
-          monto: r.monto,
-        },
-      );
-      setListo(t.listo(dinero(hecho.monto)));
+      const hecho = await traspasar(api, cuenta, moneda, r.monto);
+      if (typeof hecho === 'string') {
+        setError(hecho === 'sinCuenta' ? t.sesion : hecho === 'ocupado' ? t.enCurso : t.guardar);
+        return;
+      }
+      setListo(hecho.repetido ? t.repetido : t.listo(dinero(hecho.monto)));
       setAbierto(false);
       setTexto('');
       alPasado();
     } catch (x) {
-      setError(x instanceof Error ? x.message : String(x));
+      // Un error de red puede llegar después de que ya se movió el dinero.
+      // Releer ambos bolsillos, sin repetir jamás el POST automáticamente.
+      const rechazado =
+        x instanceof ErrorApi && x.estado >= 400 && x.estado < 500 && x.estado !== 408;
+      setError(rechazado ? x.message : t.incierto);
+      alPasado();
     } finally {
       setOcupado(false);
     }
   };
 
+  const alerta = error ? (
+    <Text
+      testID={error === t.incierto ? 'pasar-saldo-incierto' : undefined}
+      accessibilityRole="alert"
+      style={{ color: C.primario, fontWeight: '700' }}
+    >
+      {error}
+    </Text>
+  ) : null;
   const aviso =
     listo && !mostrarImportes ? (
       <Text testID="pasar-saldo-listo" style={{ color: C.exito, fontWeight: '700' }}>
@@ -152,6 +178,7 @@ export function PasarASaldo({
       <>
         {pareja}
         {aviso}
+        {alerta}
       </>
     );
 
@@ -241,11 +268,7 @@ export function PasarASaldo({
           }}
         />
       )}
-      {error ? (
-        <Text accessibilityRole="alert" style={{ color: C.primario, fontWeight: '700' }}>
-          {error}
-        </Text>
-      ) : null}
+      {alerta}
     </View>
   );
 }
