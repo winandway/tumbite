@@ -1,3 +1,5 @@
+2026-12-24 · Gerencia · Valencia · C-FONDO-PROPIO-GERENTE · 2b42004f54e · Tesorería y Calidad revisaron el aporte propio y el respaldo privado. El panel se probó con una carga simulada y Operaciones con seis retiros en una base aislada. La publicación por Trenes y la carga de producción requieren comprobación independiente.
+
 2026-12-24 · desarrollador · C-PLAZO-HABILITA-SOLO, lo que pidió el revisor (todos los países con plazo): prueba del menor de edad con el requisito viejo, ventana que avanza cada hora para que nadie tape la fila, y licencias vencidas medidas; las dos pruebas vistas en rojo · ok, falta la diferencia del revisor · rama fase-plazo-habilita-solo-24dic
 2026-12-24 · revisor-calidad · plazo habilita solo · aprobado · 7c5f8f5a07.
 2026-12-23 · desarrollador · C-PLAZO-HABILITA-SOLO (todos los países con plazo, hoy Venezuela): quien tiene todo aprobado queda habilitado solo y no sale del reparto al vencer su plazo; el plazo ya se cierra bien; visto en rojo; pruebas de los módulos tocados en verde · ok, falta revisor y verificación en la nube · rama fase-plazo-habilita-solo-24dic

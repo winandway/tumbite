@@ -35,3 +35,5 @@ Valencia → Cargar saldo → Para pagar conductores
 - La constancia es privada y opcional. Vincularla a la anotación administrativa, separada de la captura bancaria. Si se elige una constancia y falla la subida, detener el registro. Verificar el archivo desde el historial de la caja. El gerente y Operaciones no deben recibir el archivo, la nota administrativa ni su enlace.
 - Reproducir con las dos suites de fondo propio, incluidos reintento tras recarga, fondos mezclados, carrera entre devoluciones, acceso al archivo y los seis retiros con rol de Operaciones. Base del cambio en `40537a2adfe`.
 - Para suspender nuevas cargas, retirar la zona de la lista mediante Trenes conservando el historial, el origen de los aportes y la lectura privada. Nunca volver a una versión que trate estos fondos como dinero de Divoox.
+
+La separación de la constancia y los reintentos quedó en `55ba82a9b39`. La revisión `2b42004f54e` protege el registro si se interrumpe la auditoría. Las pruebas de fallo intermedio cubren la carga directa y la solicitud de segunda firma. Verificar que una interrupción no deja un asiento sin constancia y que repetir el intento no duplica la carga.

@@ -29,8 +29,8 @@
 ## Fondo propio del Gerente (23 dic 2026, C-FONDO-PROPIO-GERENTE, orden de Richard) — Venezuela, solo Valencia · rama `fase-fondo-propio-gerente-23dic`
 
 - [x] [para: desarrollador] «Cargar saldo», caja «Para pagar conductores»: elegir quién pone el dinero; el fondo propio va sin captura, separado del dinero de Divoox.
-- [ ] [para: tesorero] Contestar como dueño el papel `docs/autorizaciones/2026-12-23-billetera-fondo-propio.md` antes de que la rama entre a un tren.
-- [ ] [para: revisor-calidad] Revisar la rama `fase-fondo-propio-gerente-23dic` antes de que entre a un tren.
+- [x] [para: tesorero] Contestar como dueño el papel `docs/autorizaciones/2026-12-23-billetera-fondo-propio.md` antes de que la rama entre a un tren.
+- [x] [para: revisor-calidad] Revisar la integración de la rama en `codex/valencia-fondo-propio-24dic` hasta `2b42004f54e`, con constancia privada y reintento.
 - [ ] [para: desarrollador] Al estar en vivo: captura del formulario con «¿Quién pone el dinero?» en español e inglés para la ayuda interna, subida con `node scripts/docs/subir-ayuda-interna.mjs`.
 
 ## Camila contesta a todos por WhatsApp y correo (23 dic 2026, orden de Richard, C-CAMILA-IA-SIN-PREGUNTAR) — todos los países · rama `fase-camila-sin-permiso-23dic`
