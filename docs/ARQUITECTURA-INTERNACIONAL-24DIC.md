@@ -113,7 +113,8 @@ ni falta un centavo.
 Estas tablas se quedan en la central, pero alguna ruta atendida en un estado todavía las lee o las
 escribe en su propia base. Hay que apuntar ese código a la central antes de encender un estado real:
 
-- `anuncios_estado` y `anuncios_alcance`: el tope de anuncios se contaría por estado, no nacional.
+- (Cerrado esta noche, C-ANUNCIOS-TOPE-NACIONAL) `anuncios_estado` y `anuncios_alcance` ya se leen
+  siempre de la central.
 - `correo_cuentas` y `correos_aplazados`: el cupo de correo se contaría por estado.
 - `auditoria_admin`: dos piezas la usan como marca de «ya hecho» desde cualquier base.
 - `saldo_cargas_masivas` y `tandas_verificar_celular`: lanzadas en la central no alcanzan a las

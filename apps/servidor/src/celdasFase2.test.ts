@@ -585,3 +585,43 @@ describe(
     });
   },
 );
+
+describe('C-ANUNCIOS-TOPE-NACIONAL: el interruptor y la meta de los anuncios son del país', () => {
+  it('el equipo apaga un anuncio en la central y deja de salir en Carabobo; lo visto en Carabobo cuenta en la central', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2026-12-20T15:00:00Z'));
+    try {
+      const { olvidarEstadoAnuncios } = await import('./rutas/anunciosInternos');
+      olvidarEstadoAnuncios();
+      const m = mundoCeldas();
+      const jefe = await m.admin();
+      const valencia = await m.cuenta('VE-CAR-VALENCIA');
+      const ID = 'restaurantes-divoox-2027';
+      const vivos = async () =>
+        (await m.llamar('GET', '/datos/anuncios-internos', undefined, valencia.token)).datos
+          .vivos as string[];
+      expect(await vivos()).toContain(ID);
+      const visto = await m.llamar(
+        'POST',
+        `/datos/anuncios-internos/${ID}/alcance`,
+        { persona: 'a1b2c3d4e5f6a7b8c9d0e1f2' },
+        valencia.token,
+      );
+      expect(visto.datos, JSON.stringify(visto.datos)).toEqual({ ok: true, contado: true });
+      const n = (db: D1Database) =>
+        db.prepare('SELECT count(*) AS n FROM anuncios_alcance').first<number>('n');
+      expect(await n(m.DB)).toBe(1);
+      expect(await n(m.DB_VE_CARABOBO)).toBe(0);
+      const apagar = await m.llamar(
+        'PUT',
+        `/datos/admin/anuncios-internos/${ID}`,
+        { apagado: true },
+        jefe.token,
+      );
+      expect(apagar.estado, JSON.stringify(apagar.datos)).toBe(200);
+      expect(await vivos()).not.toContain(ID);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+});

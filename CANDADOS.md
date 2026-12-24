@@ -40,6 +40,7 @@ commit regenera este índice solo (C-CANDADOS-UN-ARCHIVO).
 - [C-ANTECEDENTES-POR-PAIS](docs/candados/C-ANTECEDENTES-POR-PAIS.md) · C-ANTECEDENTES-POR-PAIS · Driver no ofrece el proveedor de antecedentes donde no se usa (13 nov 2026) — Venezuela
 - [C-ANUNCIO-INTERNO](docs/candados/C-ANUNCIO-INTERNO.md) · C-ANUNCIO-INTERNO y C-ANUNCIO-FLOTA-PESADA · el anuncio interno de camiones de carga en Driver, la app Divoox y la web (9 dic 2026, orden de Richard por Gerencia) — todos los países · apps y web
 - [C-ANUNCIOS-CON-TOPE](docs/candados/C-ANUNCIOS-CON-TOPE.md) · C-ANUNCIOS-CON-TOPE · ningún anuncio emergente sin tope, meta, interruptor y fecha de fin (16 dic 2026) — todos los países · servidor, web, apps y panel
+- [C-ANUNCIOS-TOPE-NACIONAL](docs/candados/C-ANUNCIOS-TOPE-NACIONAL.md) · C-ANUNCIOS-TOPE-NACIONAL · el interruptor y la meta de los anuncios emergentes son del país, no de cada estado (24 dic 2026, Richard: arquitectura internacional) — Venezuela · servidor
 - [C-ANUNCIOS](docs/candados/C-ANUNCIOS.md) · C-ANUNCIOS — anuncios patrocinados que se pagan por pedido (R-T2, 1 nov 2026, todos los países)
 - [C-API-POS](docs/candados/C-API-POS.md) · C-API-POS (29 oct 2026) — todos los países
 - [C-APP-DE-PRUEBAS-VISIBLE](docs/candados/C-APP-DE-PRUEBAS-VISIBLE.md) · C-APP-DE-PRUEBAS-VISIBLE: la app de pruebas lo dice en la pantalla de entrar y en el menú (15 nov 2026, encargo de Gerencia por orden de Richard) — todos los países
