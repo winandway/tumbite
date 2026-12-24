@@ -1,3 +1,4 @@
+import { vigenciaPortada } from './vigenciaPortada';
 import { bonoClientesPublico } from './promocionesPanel';
 import { CUENTA_EN_OTRA_BASE, MENSAJE_CUENTA_EN_OTRA_BASE } from './dineroDeLaCuenta';
 import { CODIGO_BASE_OCUPADA, MENSAJE_BASE_OCUPADA, esBaseOcupada } from './baseOcupada';
@@ -1413,6 +1414,7 @@ app.notFound(async (c) => {
       new Request(new URL(ruta, c.req.url), { method: c.req.method, headers: c.req.raw.headers }),
     );
   /** C-TROZOS-UNA-VEZ: pone el pie y la barra de Docs en la página (null si falta un trozo). */
+  let anunciosFechados = false;
   const armarPagina = async (r: Response): Promise<Response | null> => {
     if (c.req.method !== 'GET' || !r.headers.get('content-type')?.includes('text/html')) return r;
     const html = await r.text();
@@ -1431,6 +1433,12 @@ app.notFound(async (c) => {
       }
     }
     const cabeceras = new Headers(r.headers);
+    if (cuerpo.includes('data-lz-fecha="')) {
+      cuerpo = vigenciaPortada(cuerpo);
+      anunciosFechados = cuerpo.includes('data-lz-fecha="');
+      cabeceras.delete('etag');
+      cabeceras.delete('last-modified');
+    }
     cabeceras.delete('content-length');
     return new Response(cuerpo, { status: r.status, statusText: r.statusText, headers: cabeceras });
   };
@@ -1507,7 +1515,10 @@ app.notFound(async (c) => {
     respuesta.headers.set('X-Robots-Tag', 'noindex, nofollow');
   if (esRutaPublica(c.req.path) && res.ok) {
     // Caché de borde para las páginas públicas (sin cookies). El panel nunca se cachea.
-    respuesta.headers.set('Cache-Control', 'public, s-maxage=300, stale-while-revalidate=3600');
+    respuesta.headers.set(
+      'Cache-Control',
+      anunciosFechados ? 'no-store' : 'public, s-maxage=300, stale-while-revalidate=3600',
+    );
     // La etiqueta canónica dice la dirección de ESTA página (el index.html trae la de la portada
     // para todas; sin esto Google cree que privacidad y términos son copias de la portada).
     respuesta = conCanonica(respuesta, urlCanonica(c.req.path));

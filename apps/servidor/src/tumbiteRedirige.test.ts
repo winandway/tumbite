@@ -179,3 +179,21 @@ describe('C-SEO-COBERTURA: enlaces históricos de Search Console', () => {
     expect(respuesta.headers.get('location')).toBe(destino + '?ref=docs');
   });
 });
+
+it('la portada no conserva en caché un anuncio que puede vencer a medianoche', async () => {
+  const ASSETS = {
+    fetch: async () =>
+      new Response(
+        '<html><body><section id="launches"><ul class="lz-lista"><li class="lz-ciudad" data-lz-fecha="2000-01-01">anterior</li><li class="lz-ciudad" data-lz-fecha="2999-01-01">futura</li></ul><div class="lz-gerente"><h3>Equipo</h3></div></section></body></html>',
+        { headers: { 'content-type': 'text/html', etag: '"ayer"' } },
+      ),
+  };
+  const r = await app.request('https://divoox.com/', {}, { DB, ASSETS });
+  expect(r.status).toBe(200);
+  expect(r.headers.get('cache-control')).toBe('no-store');
+  expect(r.headers.has('etag')).toBe(false);
+  const html = await r.text();
+  expect(html).not.toContain('anterior');
+  expect(html).toContain('futura');
+  expect(html).toContain('Equipo');
+});

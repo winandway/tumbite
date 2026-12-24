@@ -89,16 +89,9 @@ export const LANZAMIENTOS: Lanzamiento[] = LANZAMIENTOS_CRUDOS.filter(
   (l): l is Lanzamiento => problemasLanzamiento(l).length === 0,
 ).sort((a, b) => a.fecha.localeCompare(b.fecha));
 
-/**
- * Los lanzamientos que se anuncian hoy: desde que se confirman hasta 60 días después de la fecha
- * (ese tiempo dicen «Ya llegamos»); después salen solos de la portada.
- */
+/** Fechas confirmadas de hoy y futuras, en formato ISO local ordenable. */
 export function lanzamientosVigentes(hoy: string, lista: Lanzamiento[] = LANZAMIENTOS) {
-  return lista.filter((l) => {
-    const fin = new Date(`${l.fecha}T12:00:00Z`);
-    fin.setUTCDate(fin.getUTCDate() + 60);
-    return hoy <= fin.toISOString().slice(0, 10);
-  });
+  return lista.filter((l) => l.fecha >= hoy);
 }
 
 /** «12 de diciembre» / «December 12». */

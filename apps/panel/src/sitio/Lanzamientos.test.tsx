@@ -1,5 +1,5 @@
-import { describe, expect, it } from 'vitest';
-import { render, screen, within } from '@testing-library/react';
+import { describe, expect, it, vi } from 'vitest';
+import { act, render, screen, within } from '@testing-library/react';
 import { LANZAMIENTOS, problemasLanzamiento } from './datosLanzamientos';
 import { Lanzamientos } from './Lanzamientos';
 
@@ -49,4 +49,41 @@ describe('C-PORTADA-LANZAMIENTOS · Tucaní con su Gerente de Zona', () => {
       problemasLanzamiento({ ...t, gerente: { nombre: 'X', codigo: 'equipo khx' } }),
     ).toContain('gerente: nombre y código (letras y números en mayúscula)');
   });
+});
+
+it.each(['es', 'en'] as const)(
+  'al día siguiente queda el acceso a Gerente de Zona en %s',
+  (idioma) => {
+    render(
+      <Lanzamientos
+        idioma={idioma}
+        hoy="2026-12-13"
+        lista={LANZAMIENTOS.filter((l) => l.fecha === '2026-12-12')}
+      />,
+    );
+    expect(screen.queryByTestId('lanzamiento-tucani')).toBeNull();
+    expect(screen.queryByTestId('lanzamiento-ciudad-guayana')).toBeNull();
+    expect(screen.getByTestId('boton-gerente')).toHaveAttribute(
+      'href',
+      idioma === 'es' ? '/es/zone-managers' : '/zone-managers',
+    );
+    expect(screen.getByTestId('lanzamientos')).toHaveAccessibleName(/Gerente de Zona|Zone Manager/);
+  },
+);
+
+it('una portada abierta vence al cambiar el día en Caracas', () => {
+  vi.useFakeTimers();
+  try {
+    vi.setSystemTime(new Date('2026-12-13T03:59:59Z'));
+    const { unmount } = render(<Lanzamientos idioma="es" />);
+    expect(screen.getByTestId('lanzamiento-tucani')).toBeInTheDocument();
+    act(() => {
+      vi.advanceTimersByTime(1000);
+    });
+    expect(screen.queryByTestId('lanzamiento-tucani')).toBeNull();
+    expect(screen.getByTestId('boton-gerente')).toBeInTheDocument();
+    unmount();
+  } finally {
+    vi.useRealTimers();
+  }
 });
