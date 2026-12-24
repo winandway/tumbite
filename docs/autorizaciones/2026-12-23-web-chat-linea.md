@@ -25,9 +25,11 @@ Se revierte la rama entera, junto con la política que va en el mismo cambio, y 
 
 ## Respuesta del dueño
 
-Revisó b6b99468d7 y lo aprobó con dos detalles menores. Lo posterior no pasó por su revisión: c8445ef78c corrige esos dos detalles y 2cb259d409 y 516e5732ac unen las últimas versiones del paso A; donde chocaban (la política, sus pruebas y las guías) se combinaron los dos textos. efdb784746 aplica la regla final de datos de Gerencia (23 dic): también en la web, los datos de la cuenta van al proveedor solo con el permiso vigente dado en la app, y la política lo dice.
+Revisó b6b99468d7, después efdb784746 y por último el rango entero b6b99468d7d..efdb7847465 (c8445ef78c y las uniones 2cb259d409 y 516e5732ac incluidas): APROBADO.
 
 Contesta: revisor-calidad
-Qué gana: El chat de la web distingue mejor entre navegador y app, sin poner muro a quien llega desde Instagram, Facebook o Google, y la política y las guías dicen lo que el código hace.
-Qué puede romper: El permiso o la línea informativa dependen ahora del agente del navegador; si un visor cambia ese texto, se mostraría la versión equivocada.
-¿Puede esperar a la 1.0?: No, porque la web no debe publicarse con el permiso mal puesto en las páginas que abren las apps.
+Qué gana: el chat de la web contesta a todos sin muro y la política dice lo mismo que hace el servidor.
+Qué puede romper: la línea bajo la casilla anuncia más datos de los que ahora se envían.
+¿Puede esperar a la 1.0?: No, la política publicada tiene que salir junto con el código.
+
+Dictamen del auditor de tiendas (23 dic 2026) sobre efdb7847465: APTO, sin nada que frene. Falta verlo en un iPhone real.
