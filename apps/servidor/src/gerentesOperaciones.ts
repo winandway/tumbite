@@ -1,5 +1,12 @@
 import { nombrePropio, telefonoCanonico } from '@tumbite/compartido';
-import { type Agente, TOPES_AGENTE, anotarAccion, ciudadAgentes, numeroRecibo } from './agentes';
+import {
+  type Agente,
+  TOPES_AGENTE,
+  anotarAccion,
+  ciudadAgentes,
+  numeroRecibo,
+  numeroReciboVenta,
+} from './agentes';
 import { avancePerfil, avancesDe, crearPerfil, filaPerfil, vistaPerfil } from './perfilOperador';
 import {
   MAX_PIN_FALLIDOS,
@@ -503,7 +510,7 @@ const numeroDeFirma = (f: Pick<FilaFirma, 'tipo' | 'objeto'>) =>
   f.tipo === 'pago'
     ? numeroRecibo(f.objeto)
     : f.tipo === 'venta' || f.tipo === 'venta_comercio' || f.tipo === 'anulacion'
-      ? numeroRecibo(f.objeto.split('-').slice(2).join(''))
+      ? numeroReciboVenta(f.objeto)
       : '';
 
 function aMovimiento(f: FilaFirma): MovimientoFirmado {

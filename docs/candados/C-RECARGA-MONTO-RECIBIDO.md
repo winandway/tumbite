@@ -14,5 +14,7 @@
   - Nunca la tasa de otro día: rige la guardada en la recarga.
   - La venta sigue llevando el id de la recarga. Otro toque con otro monto recibe la venta ya hecha, y lo que se guarda en la recarga sale de esa venta, no del toque.
   - No quitar de `venderSaldo` la condición de que la recarga siga pendiente, ni de `rechazarSinVenta` la de que no haya venta viva: sin una de las dos, dos personas a la vez dejan saldo acreditado con la recarga en «No llegó».
+  - La llave `rpm-…` es solo de las recargas: `venderSaldo` la rechaza en una venta normal, y una venta con esa llave cierra la recarga solo si es de ESE conductor y por pago móvil. Sin eso, una venta a otro conductor dejaría sin saldo al que pagó.
+  - El recibo de la venta que reemplaza a una anulada lleva `-2`, `-3`… (`numeroReciboVenta`): no repite el de la anulada.
   - No volver a usar el id de una venta anulada: esa llave devolvería la venta vieja y no acreditaría nada.
   - `ventaCuadra` (billetera del Gerente) solo acepta bolívares distintos al equivalente exacto si son los que la recarga anotó como recibidos y dan ese saldo. Las demás ventas siguen con la igualdad exacta.

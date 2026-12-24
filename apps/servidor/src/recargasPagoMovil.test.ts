@@ -564,6 +564,13 @@ describe('C-RECARGA-MONTO-RECIBIDO: se acredita lo que llegó de verdad', () => 
     const [x, y] = await Promise.all([p.aprobar(p.id, 200_000), p.aprobar(p.id, 200_000)]);
     expect([x.estado, y.estado], JSON.stringify([x.datos, y.datos])).toEqual([200, 200]);
     expect(x.datos.recibo.ventaId).not.toBe(primera);
+    // El recibo nuevo no repite el de la anulada: mismo número con «-2», también en el historial.
+    const numero = mal.datos.recibo.numero as string;
+    expect(numero).toMatch(/^[0-9A-Z]{8}$/);
+    expect(x.datos.recibo.numero).toBe(`${numero}-2`);
+    expect(JSON.stringify((await p.m.como(p.a.cookie, 'GET', 'history')).datos)).toContain(
+      `"${numero}-2"`,
+    );
     expect(y.datos.recibo.ventaId).toBe(x.datos.recibo.ventaId);
     expect(await p.saldo()).toBe(210);
     expect(await fondo()).toBe(antes - 210);
@@ -576,6 +583,65 @@ describe('C-RECARGA-MONTO-RECIBIDO: se acredita lo que llegó de verdad', () => 
     expect((await anular(x.datos.recibo.ventaId)).estado).toBe(200);
     expect((await p.aprobar(p.id)).datos.recarga.acreditado).toBe(200);
     expect(await p.saldo()).toBe(200);
+  });
+
+  it('la llave de una recarga no sirve para una venta normal: el que pagó no se queda sin su saldo', async () => {
+    const p = await caso();
+    const otro = await p.m.conductor('Otro Conductor');
+    expect(
+      (await p.m.como(p.a.cookie, 'POST', 'drivers/find', { telefono: otro.telefono })).estado,
+    ).toBe(200);
+    const vender = (idem: string) =>
+      p.m.como(p.a.cookie, 'POST', 'sales', {
+        conductorId: otro.id,
+        monto: 200,
+        idem,
+        medio: 'pago_movil',
+        pin: '2580',
+      });
+    const mala = await vender(p.id);
+    expect(mala.estado, JSON.stringify(mala.datos)).toBe(422);
+    expect(mala.datos.error).toBe('That key is only for mobile payment top-ups. Start a new sale.');
+    expect((await venta(p)).results).toEqual([]);
+    expect((await vender('venta-normal-1')).estado).toBe(201);
+    expect((await p.aprobar(p.id)).estado).toBe(200);
+    expect(await p.saldo()).toBe(200);
+  });
+
+  /** Una venta con la llave de la recarga que no es la suya (otro conductor, o en efectivo). */
+  const ventaAjena = async (
+    p: Awaited<ReturnType<typeof caso>>,
+    conductorId: string,
+    medio: string,
+  ) =>
+    p.m.DB.prepare(
+      `INSERT INTO ventas_saldo_agente (id, agente_id, conductor_id, zona_id, pais, moneda, monto, paga_en, medio)
+       SELECT ?, id, ?, zona_id, 'VE', 'USD', 200, 'USD', ? FROM agentes WHERE id = ?`,
+    )
+      .bind(`va-${p.a.id.slice(0, 8)}-${p.id}`, conductorId, medio, p.a.id)
+      .run();
+
+  it('una venta con esa llave que no es de ese conductor, o no fue por pago móvil, no cierra la recarga', async () => {
+    for (const [ajeno, medio] of [
+      [true, 'pago_movil'],
+      [false, 'efectivo'],
+    ] as const) {
+      const p = await caso();
+      const otro = await p.m.conductor('Otro Conductor');
+      await ventaAjena(p, ajeno ? otro.id : p.c.id, medio);
+      for (const r of [await p.aprobar(p.id), await p.rechazar(p.id)]) {
+        expect(r.estado, JSON.stringify(r.datos)).toBe(409);
+        expect(r.datos.error).toMatch(/has a sale on record that is not for that driver/);
+      }
+      expect((await p.bandeja()).datos.pendientes).toHaveLength(1);
+    }
+    // Si esa venta entra justo antes de la suya, tampoco la cierra.
+    const q = await caso();
+    const otro = await q.m.conductor('Otro Conductor');
+    const quitar = justoAntes(q.m.DB, INSERTA_VENTA, () => ventaAjena(q, otro.id, 'pago_movil'));
+    expect((await q.aprobar(q.id)).estado).toBe(409);
+    expect(quitar()).toBe(true);
+    expect((await q.bandeja()).datos.pendientes).toHaveLength(1);
   });
 
   it('si el conductor ya gastó el saldo, la venta no se anula y la recarga sigue aprobada', async () => {

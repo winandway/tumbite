@@ -795,6 +795,17 @@ export async function pagarCobro(
 
 export const numeroRecibo = (id: string) => id.replace(/-/g, '').slice(0, 8).toUpperCase();
 
+/**
+ * El número de recibo de una venta de saldo (`va-<8 del agente>-<llave>`). C-RECARGA-MONTO-RECIBIDO: la
+ * venta que reemplaza a una anulada (`…-rpm-<uuid>-2`) lleva ese número detrás: nunca repite el recibo.
+ */
+export function numeroReciboVenta(ventaId: string) {
+  const llave = ventaId.split('-').slice(2);
+  // rpm + las 5 partes del uuid = 6; la séptima es la vuelta.
+  const vuelta = llave[0] === 'rpm' && llave.length === 7 ? `-${llave[6]}` : '';
+  return `${numeroRecibo(llave.join(''))}${vuelta}`;
+}
+
 async function reciboPago(db: D1Database, agenteId: string, cobroId: string) {
   const f = await db
     .prepare(
@@ -1030,6 +1041,14 @@ export async function venderSaldo(
     ventaMinimaDe(ciudad, cfg),
     Math.min(Number(a.tope_venta), cfg.recargaMax),
   );
+  // C-RECARGA-MONTO-RECIBIDO: la llave `rpm-…` es solo de las recargas. En una venta normal cerraría la
+  // recarga de otro conductor con una venta que no es suya.
+  if (!p.deRecarga && /^rpm-/i.test(p.idem))
+    throw new ErrorDatos(
+      'Esa llave es solo para recargas por pago móvil. Empieza una venta nueva.',
+      'idem',
+      422,
+    );
   const id = `va-${a.id.slice(0, 8)}-${p.idem}`;
   const ya = await reciboVenta(db, a.id, id);
   if (ya) {
@@ -1244,7 +1263,7 @@ async function reciboVenta(db: D1Database, agenteId: string, ventaId: string) {
   return {
     tipo: 'venta' as const,
     ventaId: f.id,
-    numero: numeroRecibo(f.id.split('-').slice(2).join('')),
+    numero: numeroReciboVenta(f.id),
     monto: Number(f.monto),
     moneda: f.moneda,
     pagaEn: f.paga_en,
@@ -1299,12 +1318,7 @@ export async function historialAgente(db: D1Database, agenteId: string, corto = 
     new Date(`${cuando.replace(' ', 'T')}Z`).getTime() + MINUTOS_DESHACER * 60_000;
   return results.map((r) => ({
     tipo: r.tipo,
-    numero:
-      r.tipo === 'pago'
-        ? numeroRecibo(r.id)
-        : esVenta(r.tipo)
-          ? numeroRecibo(r.id.split('-').slice(2).join(''))
-          : '',
+    numero: r.tipo === 'pago' ? numeroRecibo(r.id) : esVenta(r.tipo) ? numeroReciboVenta(r.id) : '',
     // C-AGENTE-DESHACER: la venta se puede anular desde el historial en sus primeros 10 minutos.
     ventaId: esVenta(r.tipo) ? r.id : null,
     anulable: r.tipo === 'venta' && vence(r.cuando) > ahora,

@@ -4,7 +4,9 @@
  * una sola venta. Si esa venta se anula (monto mal escrito), la recarga vuelve a «pendiente» y la
  * siguiente venta lleva un número detrás (`…-2`, `…-3`): nunca hay más de una venta viva por recarga.
  */
-type Recarga = { id: string; agente_id: string };
+import { ErrorDatos } from './validar';
+
+type Recarga = { id: string; agente_id: string; conductor_id: string };
 
 const base = (r: Recarga) => `va-${r.agente_id.slice(0, 8)}-${r.id}`;
 
@@ -13,7 +15,10 @@ const VIVA = (p: string) => `SELECT v.id FROM ventas_saldo_agente v
   WHERE v.id >= ${p} AND v.id < ${p} || '.'
     AND NOT EXISTS (SELECT 1 FROM ventas_saldo_agente_anuladas n WHERE n.venta_id = v.id)`;
 
-/** La venta viva de una recarga (si ya se hizo) y la llave que le toca a la que se haga ahora. */
+/**
+ * La venta viva de una recarga (si ya se hizo) y la llave que le toca a la que se haga ahora. Una venta
+ * con esa llave que no es de ese conductor o no fue por pago móvil no vale: error, y sigue pendiente.
+ */
 export async function ventaDeRecarga(db: D1Database, r: Recarga) {
   const f = await db
     .prepare(
@@ -23,6 +28,20 @@ export async function ventaDeRecarga(db: D1Database, r: Recarga) {
     )
     .bind(base(r))
     .first<{ viva: string | null; anuladas: number }>();
+  if (f?.viva) {
+    const suya = await db
+      .prepare(
+        "SELECT 1 FROM ventas_saldo_agente WHERE id = ? AND conductor_id = ? AND medio = 'pago_movil'",
+      )
+      .bind(f.viva, r.conductor_id)
+      .first();
+    if (!suya)
+      throw new ErrorDatos(
+        'Esa recarga tiene anotada una venta que no es de ese conductor. No se cambió nada: escríbele a Divoox para revisarla.',
+        undefined,
+        409,
+      );
+  }
   const anuladas = Number(f?.anuladas ?? 0);
   return { viva: f?.viva ?? null, idem: anuladas ? `${r.id}-${anuladas + 1}` : r.id };
 }
@@ -45,7 +64,8 @@ export async function cerrarConVenta(
               recibido = (SELECT CASE WHEN v.paga_en = 'VES' THEN v.ref_monto ELSE v.monto END FROM ventas_saldo_agente v WHERE v.id = ?2),
               acreditado = (SELECT v.monto FROM ventas_saldo_agente v WHERE v.id = ?2)
         WHERE id = ?1 AND (estado = 'pendiente' OR (estado = 'aprobada' AND atendida_por IS NULL))
-          AND EXISTS (SELECT 1 FROM ventas_saldo_agente v WHERE v.id = ?2)
+          AND EXISTS (SELECT 1 FROM ventas_saldo_agente v WHERE v.id = ?2
+                        AND v.conductor_id = recargas_pago_movil.conductor_id AND v.medio = 'pago_movil')
           AND NOT EXISTS (SELECT 1 FROM ventas_saldo_agente_anuladas n WHERE n.venta_id = ?2)`,
     )
     .bind(r.id, ventaId, autorId ?? null)
