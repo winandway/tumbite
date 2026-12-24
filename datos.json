@@ -1,5 +1,5 @@
 {
-  "actualizado": "2026-12-24T23:22:57Z",
+  "actualizado": "2026-12-24T23:25:42Z",
   "version": "3e6bf90",
   "ahora": "Driver 0.1.192 está enviado a Google Play y espera su revisión: lleva el arreglo del corte de ubicación con la pantalla apagada y el optimizador que Google exige. Merchant, con el pedido nuevo arriba y la confirmación al cancelar, está compilado y con el auditor de tiendas.",
   "proximo": "Subir Merchant a Google Play, corregir dos detalles de la billetera de Driver vistos en la prueba y construir la billetera de Merchant, empezando por Venezuela.",
@@ -683,6 +683,11 @@
     }
   ],
   "bitacora": [
+    {
+      "fecha": "2026-12-24",
+      "titulo": "Recargas: la gerencia podrá anotar el monto que llegó de verdad",
+      "texto": "Caso de Valencia: un conductor pagó de más en una recarga y el panel no dejaba corregir el monto. La herramienta ya está construida y revisada por calidad y tesorería; sube en el próximo tren y todavía no está en vivo. Regla nueva: lo que pide un Gerente se resuelve de raíz, con su herramienta en el panel."
+    },
     {
       "fecha": "2026-12-24",
       "titulo": "Optimización integral: la rama pasó la verificación completa y el PIN del Gerente quedó listo para firma",
