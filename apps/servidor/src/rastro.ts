@@ -197,6 +197,7 @@ const MOTIVOS_CONECTAR = new Set([
   'ciudad',
   'documento',
   'foto_vehiculo',
+  'servicios',
 ]);
 
 /**

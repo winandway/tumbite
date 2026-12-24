@@ -138,5 +138,6 @@ export const NOMBRE_MOTIVO_HITO: Record<string, { es: string; en: string }> = {
   ciudad: { es: 'su ciudad todavía no está abierta', en: 'their city isn’t open yet' },
   documento: { es: 'falta la foto del documento', en: 'ID document photo missing' },
   foto_vehiculo: { es: 'falta la foto del vehículo', en: 'vehicle photo missing' },
+  servicios: { es: 'no podía ningún servicio de su zona', en: 'no service available to them' },
   otro: { es: 'otro motivo', en: 'other reason' },
 };
