@@ -6756,6 +6756,11 @@ const es: SeccionDocs[] = [
             alt: 'El perfil de Divoox Driver con la tarjeta «Colores del mapa» y sus tres opciones.',
             pie: 'En Divoox Driver el ajuste está en «Cuenta» → «Mis datos y vehículo».',
           },
+          {
+            src: '/docs/mapa-zoom-espera-es.webp',
+            alt: 'El inicio de Divoox Driver conectado y esperando una carrera: el mapa ocupa casi toda la pantalla y arriba a la izquierda están los botones − y + para alejar y acercar.',
+            pie: 'Mientras esperas una carrera, los botones − y + están arriba a la izquierda.',
+          },
         ],
         preguntas: [
           '¿Por qué el mapa se puso oscuro?',
@@ -13745,6 +13750,11 @@ const en: SeccionDocs[] = [
             src: '/docs/mapa-ajuste-conductor-en.webp',
             alt: 'The Divoox Driver profile screen with the “Map colors” card and its three options.',
             pie: 'In Divoox Driver, the setting is under “Account” → “My details and vehicle.”',
+          },
+          {
+            src: '/docs/mapa-zoom-espera-en.webp',
+            alt: 'The Divoox Driver home screen, online and waiting for a trip: the map fills most of the screen, with the − and + buttons at the top left to zoom out and in.',
+            pie: 'While you wait for a trip, the − and + buttons are at the top left.',
           },
         ],
         preguntas: [
