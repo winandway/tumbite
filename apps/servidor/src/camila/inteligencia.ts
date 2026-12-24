@@ -536,6 +536,8 @@ async function completarAvances(db: D1Database, m: Motor) {
 // Solo acciones observables posteriores a una indicación del sistema. No se atribuye causalidad.
 // COUNT DISTINCT deduplica varios avisos y no saca identificadores de la base.
 async function avancesDriver(db: D1Database, m: Motor) {
+  // Sin historial no hay indicaciones. CROSS JOIN mantiene el corte de mensajes primero.
+  if (m.finChat === 0) return;
   const fila = await db
     .prepare(
       `select  count(distinct case when permiso and primer_dispositivo between datetime(aviso,'+1 second') and datetime(aviso,'+48 hours') then cuenta end) avisos,
@@ -546,7 +548,7 @@ FROM (
  (instr(m.texto,'ya está aprobada')>0 AND instr(m.texto,'Conectarse')>0) conectar,
  (SELECT min(d.creado_en) FROM dispositivos d WHERE d.usuario_id=p.usuario_id AND d.app='repartidor' AND d.creado_en<=datetime('now')) primer_dispositivo,
  (SELECT min(o.creada_en) FROM ofertas_operacion o WHERE o.conductor_id=p.usuario_id AND o.creada_en<=datetime('now')) primera_oferta
- FROM camila_mensajes m JOIN camila_personas p ON p.id=m.persona_id JOIN usuarios u ON u.id=p.usuario_id
+ FROM camila_mensajes m CROSS JOIN camila_personas p ON p.id=m.persona_id CROSS JOIN usuarios u ON u.id=p.usuario_id
  WHERE m.herramienta='aviso_trabada' AND m.canal='whatsapp' AND m.autor='camila' AND m.reportado_en IS NULL AND m.rowid<=?
  AND p.permiso_ia IS NOT 0 AND u.rol='repartidor' AND u.es_prueba=0
  AND NOT EXISTS(SELECT 1 FROM verificacion_permiso_ia v WHERE v.conductor_id=u.id AND v.acepto=0)

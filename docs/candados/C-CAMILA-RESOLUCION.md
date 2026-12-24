@@ -37,3 +37,5 @@ El cambio «fix(camila): aprende de avances de Driver y reutiliza guías en chat
 Rojo comprobado en inteligencia.test.ts con cero guías frente a dos, una respuesta genérica tras cambiar de guía y cero casos ante «Sigue igual». InteligenciaCamila.test.tsx falló al nombrar como licencia el registro de un celular. Verificar además ticketsCamila.test.ts y la sección Aprendizaje tras una pasada completa. Para frenar la recuperación, usar Pausa sin borrar historial.
 
 La revisión independiente detectó que un «No me funciona» podía ser el tercer voto. Usar la misma lista de fallos en la agregación técnica, la evaluación de respuestas y la derivación del chat. Con dos avances y una negativa deben quedar dos, sin activar. Para mensajes de rol sin petición o conexión ambigua, pedir el dato faltante en lugar de asumir una falla o enviar instrucciones de invitación.
+
+La verificación de 81fb012e3e3 detectó 85 972 lecturas en F2 con tope 80 450. SQLite comenzaba por todos los conductores. Conservar el retorno sin historial y el CROSS JOIN desde mensajes en avancesDriver. Verificar con lecturasPorPeticion.test.ts e inteligencia.test.ts en UTC.
