@@ -703,6 +703,105 @@ describe('C-SALDO-CLIENTE (revisión): regalo por código y saldo en el mismo vi
     expect(pasa.datos.monto).toBe(q.total);
   });
 
+  it('Dos lotes de un traspaso parcial que ya leyeron el saldo solo descontarán una vez', async () => {
+    const p = await preparar();
+    await p.cargar(2000);
+    const c = await conductorListoVe(p.e, 2000);
+    const { id, q } = await hastaIniciar(p, c, { metodoPago: 'saldo', usarSaldo: true });
+    await recorrer(p, c.rep.id, id);
+    await c.paso(id, 'terminar');
+    const db = p.e.m.DB;
+    const { regalosASaldo } = await import('../saldoConductores');
+    const medir = async () => {
+      const saldos = await db
+        .prepare(
+          `SELECT
+        (SELECT SUM(monto) FROM movimientos WHERE usuario_id=?1) AS ganancias,
+        (SELECT SUM(monto) FROM libro WHERE cuenta_id=?1 AND bolsillo='prepago') AS prepago`,
+        )
+        .bind(c.rep.id)
+        .first<{ ganancias: number; prepago: number }>();
+      if (!saldos) throw new Error('Faltan los saldos de prueba');
+      return saldos;
+    };
+    const antes = await medir();
+    expect(antes.ganancias).toBe(q.total);
+    expect(antes.ganancias).toBeGreaterThan(100);
+    // Ambas solicitudes deben haber calculado el importe con la misma lectura, antes de escribir.
+    let lotes = 0;
+    let soltar!: () => void;
+    const barrera = new Promise<void>((ok) => {
+      soltar = ok;
+    });
+    const simultaneas = {
+      prepare: (sql: string) => db.prepare(sql),
+      batch: async (consultas: D1PreparedStatement[]) => {
+        if (++lotes === 2) soltar();
+        await barrera;
+        return db.batch(consultas);
+      },
+    } as unknown as D1Database;
+    const mover = () => regalosASaldo(simultaneas, c.rep.id, 50, 'traspaso-simultaneo');
+    const resultados = await Promise.all([mover(), mover()]);
+    expect(lotes).toBe(2);
+    expect(await medir()).toEqual({ ganancias: antes.ganancias - 50, prepago: antes.prepago + 50 });
+    expect(resultados.map((x) => x.monto)).toEqual([50, 50]);
+  });
+
+  it('Un traspaso con respuesta perdida se contabiliza una vez incluso con dos solicitudes simultáneas', async () => {
+    const p = await preparar();
+    await p.cargar(2000);
+    const c = await conductorListoVe(p.e, 2000);
+    const { id, q } = await hastaIniciar(p, c, { metodoPago: 'saldo', usarSaldo: true });
+    await recorrer(p, c.rep.id, id);
+    await c.paso(id, 'terminar');
+    expect(q.total).toBeGreaterThan(200);
+    const url = '/datos/repartidor/regalos/a-saldo';
+    const pasar = (clave: string, monto = 50) =>
+      p.e.m.llamar('POST', url, { monto }, c.rep.token, { 'idempotency-key': clave });
+    const clave = 'operacion-segura-01';
+    const yaNoAlcanza = await p.e.m.llamar('POST', url, { monto: q.total + 1 }, c.rep.token, {
+      'idempotency-key': 'revisar-tope',
+      'accept-language': 'en',
+      'x-idioma': 'en',
+    });
+    expect(yaNoAlcanza.estado).toBe(409);
+    expect(yaNoAlcanza.datos.error).toContain(
+      `You can move up to ${(q.total / 100).toFixed(2)} USD`,
+    );
+    const inicial = await pasar(clave);
+    expect(inicial.estado).toBe(200);
+    // La primera respuesta se perdió. El segundo intento recupera la operación ya hecha.
+    const repetida = await pasar(clave);
+    expect(repetida.estado).toBe(200);
+    const leer = async () =>
+      (await p.e.m.llamar('GET', '/datos/repartidor/saldo-prepago', undefined, c.rep.token)).datos
+        .regalosPorCobrar;
+    expect(await leer()).toBe(q.total - 50);
+    expect(repetida.datos.saldo).toBe(inicial.datos.saldo);
+    expect((await pasar(clave, 60)).estado).toBe(409);
+    expect((await pasar('no')).estado).toBe(400);
+    const dos = await Promise.all([pasar('operacion-segura-02'), pasar('operacion-segura-02')]);
+    expect(dos.map((x) => x.estado)).toEqual([200, 200]);
+    expect(await leer()).toBe(q.total - 100);
+    const db = p.e.m.DB;
+    const fila = await db
+      .prepare(
+        `SELECT
+    (SELECT COUNT(*) FROM cargas_saldo_conductor WHERE conductor_id = ?1 AND tipo='regalo_a_saldo') cargas,
+    (SELECT COUNT(*) FROM libro WHERE cuenta_id = ?1 AND concepto='carga_regalo_a_saldo') asientos,
+    (SELECT COUNT(*) FROM pagos_regalo_conductor WHERE conductor_id = ?1 AND referencia LIKE 'saldo:%') pagos,
+    (SELECT SUM(monto) FROM movimientos WHERE usuario_id = ?1 AND referencia LIKE 'regalo-a-saldo:%') descontado`,
+      )
+      .bind(c.rep.id)
+      .first();
+    expect(fila).toEqual({ cargas: 2, asientos: 2, pagos: 2, descontado: -100 });
+    const todo = q.total - 100;
+    expect((await pasar('operacion-segura-03', todo)).datos.monto).toBe(todo);
+    expect((await pasar('operacion-segura-03', todo)).datos.monto).toBe(todo);
+    expect(await leer()).toBe(0);
+  });
+
   it('C-GANANCIAS-A-SALDO: pasa solo el monto que elige y el resto sigue en sus ganancias; nunca más de lo que tiene', async () => {
     const p = await preparar();
     await p.cargar(2000);
