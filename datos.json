@@ -1,5 +1,5 @@
 {
-  "actualizado": "2026-12-24T17:40:53Z",
+  "actualizado": "2026-12-24T19:05:02Z",
   "version": "3e6bf90",
   "ahora": "La versión nueva de Driver está compilada y con el visto bueno del auditor. No se ha enviado a Google: falta probar tres fotos en un teléfono Android.",
   "proximo": "Enviar Driver a Google después de la prueba en el teléfono, y abrir la carga de la caja de Valencia sin captura, solo para esa ciudad.",
@@ -11,15 +11,6 @@
       "titulo": "Probar tres fotos de Driver en un Android",
       "para": "La cara, un documento y un comprobante de ejemplo, con la copia de pruebas. No mueve dinero real.",
       "destraba": "Mandar la versión nueva de Driver a Google.",
-      "hecho": false
-    },
-    {
-      "id": "driver-optimizado-telefono-real",
-      "numero": 57,
-      "prioridad": "media",
-      "titulo": "Probar Driver optimizado en un teléfono Android real",
-      "para": "Con la copia de pruebas: reiniciar el teléfono, conectarse, dejar la pantalla apagada veinte minutos y recibir una oferta con el teléfono bloqueado. No mueve dinero real.",
-      "destraba": "Subir a Google Play el Driver que cumple la optimización que Google exige desde febrero y que trae los botones de zoom mientras se espera una carrera.",
       "hecho": false
     },
     {
@@ -644,6 +635,11 @@
     }
   ],
   "bitacora": [
+    {
+      "fecha": "2026-12-24",
+      "titulo": "Driver probado en un teléfono real: se encontró y se arregló un corte del rastreo",
+      "texto": "Se probó el Driver optimizado en un Xiaomi de pruebas. Abre, se conecta, manda la ubicación con la pantalla apagada y muestra la oferta con el teléfono bloqueado, con su sonido. La prueba destapó un fallo que no era del optimizador: a los diecinueve minutos, la copia de seguridad automática de Android cerraba Driver y el conductor quedaba conectado sin ubicación. Ya está arreglado en Driver y en Merchant, y comprobado en el mismo teléfono. Además, en Xiaomi la tarjeta de batería ahora guía el permiso para ver la oferta con el teléfono bloqueado. Las dos ramas van en el próximo tren; todavía no están en la tienda."
+    },
     {
       "fecha": "2026-12-24",
       "titulo": "Conductores de El Vigía que no lograban conectarse: arreglado y en vivo",
