@@ -53,6 +53,7 @@ export const NO_SE_MUDAN: ReadonlySet<string> = new Set([
   'vueltas_pruebas',
   'vueltas_pruebas_rutas',
   'catalogo_ia_gasto',
+  'tarifas_especiales', // Las órdenes nacionales y de zona siguen en la central.
   'camila_gasto',
   'one_gasto',
   'verificacion_ia_gasto',

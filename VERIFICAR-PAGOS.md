@@ -427,6 +427,10 @@ Solo simulación local. Ningún aumento programado ni desplegado. Antes de habil
 
 🔴 22 dic 2026 · Las altas de tarifas especiales nacionales y de zona quedan cerradas de forma independiente por defecto. Pruebas locales con datos simulados. Falta comprobar el circuito real por moneda y mercado, desde la cotización hasta el recibo y la liquidación, incluida la vuelta a la tarifa normal. No activar incrementos. Ver [control de programación](docs/candados/C-TARIFAS-ESPECIALES.md).
 
+### 23 dic 2026 · Tarifas especiales en las bases por estado de Venezuela
+
+🔴 **Sin cobro, recibo ni liquidación reales comprobados para esta tarifa.** La verificación local con dos bases en memoria cubre el precio antes de pedir, la cancelación, el reemplazo y los permisos. La prueba del circuito con dinero real no estaba autorizada. Antes de habilitar, comprobar por servicio, método y moneda el precio, el aviso de la app, la aceptación, el cierre, el cobro, la comisión, ambos recibos, la liquidación y el regreso a tarifa habitual. En un estado con base independiente, comprobar además la lectura de la central y la cancelación sin demora. Ver [tarifas por estado](docs/candados/C-TARIFAS-ESPECIALES.md).
+
 ### 22 dic 2026 · Navidad Venezuela
 
 🔴 Sin prueba real de cobro por método y mercado, recibo ni liquidación. No habilitar el control nacional hasta completar el circuito exigido. El ensayo usa saldo simulado y no mueve dinero. No se ha programado ninguna orden con este cambio. Ver [candado de tarifas](docs/candados/C-TARIFAS-ESPECIALES.md).

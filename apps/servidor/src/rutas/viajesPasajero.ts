@@ -14,7 +14,7 @@ import {
   recogidaRealParaPasajero,
 } from './pinMataMapa';
 import { codigoParaPasajero } from './pinConSalida';
-import { aplicarEspecial, vigenteEspecial } from '../tarifasEspeciales';
+import { aplicarEspecial, baseDeEspeciales, vigenteEspecial } from '../tarifasEspeciales';
 import { pasarEsperaAlAbrir } from '../lugarEspera';
 import { frenarSinCelularConfirmado } from '../telefonoVuelta';
 import { exigirPuntoEnElPais } from '../destinoEnElPais';
@@ -789,7 +789,7 @@ export async function cotizarParaCliente(
   // C-CARRO-DINAMICA: el multiplicador de la ciudad en este momento (10 000 = precio normal), nunca
   // por encima del tope de la tarifa ni del tope del país. Queda fijo para este viaje.
   const cuando = d.programadoPara ? new Date(d.programadoPara) : new Date();
-  const especial = await vigenteEspecial(db, zona.id, cuando, d.servicio);
+  const especial = await vigenteEspecial(baseDeEspeciales(env, db), zona.id, cuando, d.servicio);
   const multiplicadorPb = especial
     ? 10000
     : await multiplicadorVigente(db, d.servicio, zona, tarifa.topeDinamicoPb);
@@ -1336,7 +1336,7 @@ viajesPasajero.post('/viajes', async (c) => {
   // viaje que se pide, hay que volver a cotizar. Sin hora declarada (app de antes, o un viaje para
   // ahora cotizado a las 20:59 y pedido a las 21:05), vale el precio que la persona vio.
   const vigente = await vigenteEspecial(
-    db,
+    baseDeEspeciales(c.env, db),
     cot.zona_id,
     d.programadoPara ? new Date(d.programadoPara) : new Date(),
     cot.servicio_id,

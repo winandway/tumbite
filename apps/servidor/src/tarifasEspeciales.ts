@@ -2,6 +2,7 @@ import { Hono } from 'hono';
 import { z } from 'zod';
 import { alcanceEsTotal, instanteLocal, type DesgloseViaje } from '@tumbite/compartido';
 import type { Env } from './env';
+import { celdaDeZona } from './celdas';
 import { nuevoId } from './cripto';
 import { base, exigir, type Ctx, type Variables } from './sesion';
 import { ErrorDatos, leerCuerpo } from './validar';
@@ -12,6 +13,18 @@ export function aplicarEspecial(d: DesgloseViaje, e: Especial): DesgloseViaje {
   const monto = Math.round((d.total * e.porcentaje) / 100);
   return { ...d, total: d.total + monto, especial: { ...e, monto } };
 }
+/**
+ * C-TARIFAS-ESPECIALES. Las órdenes de Venezuela, incluidas las de zona, tienen
+ * una única fuente. El alta condicional y la cancelación deben ver las mismas filas
+ * que la cotización, aunque el viaje viva en la base de un estado.
+ */
+export function baseDeEspeciales(env: Pick<Env, 'CELDA' | 'DB_CENTRAL'>, db: D1Database) {
+  if (!env.CELDA?.startsWith('VE-')) return db;
+  if (!env.DB_CENTRAL)
+    throw new ErrorDatos('La base de datos no está disponible en este momento.', undefined, 503);
+  return env.DB_CENTRAL;
+}
+
 export function ordenEspecial(db: D1Database, zona: string, cuando: Date) {
   return db
     .prepare(
@@ -44,19 +57,36 @@ async function acceso(c: Ctx, nacional: boolean) {
   const u = nacional ? exigir(c, 'admin') : exigir(c);
   if (
     nacional &&
-    (!u.interno?.permisos.includes('viajes.tarifas_especiales') ||
+    (c.env.CELDA?.startsWith('VE-') ||
+      !u.interno?.permisos.includes('viajes.tarifas_especiales') ||
       !alcanceEsTotal(u.interno.alcance))
   )
     throw new ErrorDatos('Se requiere acceso nacional.', undefined, 403);
-  const db = base(c);
-  const q = db.prepare(
+  // Las autorizaciones del gerente se verifican en su propia base.
+  const local = base(c);
+  const q = local.prepare(
     'SELECT id,nombre,pais,zona_horaria AS tz FROM zonas WHERE activa=1' +
       (nacional
         ? ''
         : ' AND id IN (SELECT zona_id FROM gerentes_zona WHERE usuario_id=? AND fin_en IS NULL)') +
       ' ORDER BY nombre',
   );
-  const { results: zonas } = await (nacional ? q : q.bind(u.id)).all<Zona>();
+  const { results: permitidas } = await (nacional ? q : q.bind(u.id)).all<Zona>();
+  const db = baseDeEspeciales(c.env, local);
+  let zonas = permitidas;
+  if (c.env.CELDA?.startsWith('VE-')) {
+    // Revalidar en el catálogo oficial solo las zonas asignadas. Una asignación
+    // antigua o de otro estado nunca da permiso sobre su historial ni sus altas.
+    const { results } = await db
+      .prepare(
+        "SELECT id,nombre,pais,zona_horaria AS tz,region FROM zonas WHERE activa=1 AND pais='VE' AND id IN (SELECT value FROM json_each(?)) ORDER BY nombre",
+      )
+      .bind(JSON.stringify(permitidas.map((z) => z.id)))
+      .all<Zona & { region: string | null }>();
+    zonas = results
+      .filter((z) => celdaDeZona(z.id, z.region) === c.env.CELDA)
+      .map(({ id, nombre, pais, tz }) => ({ id, nombre, pais, tz }));
+  }
   if (!zonas.length) throw new ErrorDatos('No tienes zonas activas.', undefined, 403);
   return { db, u, zonas };
 }
