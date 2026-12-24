@@ -1313,6 +1313,7 @@ commit regenera este índice solo (C-CANDADOS-UN-ARCHIVO).
 - [C-SEGUIMIENTO-COMPARTIDO](docs/candados/C-SEGUIMIENTO-COMPARTIDO.md) · C-SEGUIMIENTO-COMPARTIDO (29 oct 2026) — todos los países
 - [C-SEGUIMIENTO-HONESTO](docs/candados/C-SEGUIMIENTO-HONESTO.md) · C-SEGUIMIENTO-HONESTO (2 nov 2026, BRE-2) — todos los países
 - [C-SEGUNDA-MIRADA](docs/candados/C-SEGUNDA-MIRADA.md) · C-SEGUNDA-MIRADA · la cara que quedó «dudoso» se mira otra vez, y nace solo observando (23 dic 2026, Richard por Gerencia) — todos los países, donde la verificación automática esté encendida (hoy Venezuela) · servidor, panel y ayuda interna
+- [C-SEGUNDA-REVISION](docs/candados/C-SEGUNDA-REVISION.md) · C-SEGUNDA-REVISION · Gerencia General de Divoox · todos los países
 - [C-SEGURIDAD-REPARTIDOR](docs/candados/C-SEGURIDAD-REPARTIDOR.md) · C-SEGURIDAD-REPARTIDOR (29 oct 2026) — todos los países
 - [C-SEGURO-EN-PLAZO](docs/candados/C-SEGURO-EN-PLAZO.md) · C-SEGURO-EN-PLAZO · La póliza del vehículo entra en el plazo de papeles (decisión de Richard, conductor real trabado, 23 nov 2026) — Venezuela (países con plazo que no piden el seguro para empezar); EE. UU. sin cambios
 - [C-SEGURO-NO-CERTIFICADO](docs/candados/C-SEGURO-NO-CERTIFICADO.md) · C-SEGURO-NO-CERTIFICADO · El certificado médico vial no pasa por seguro (18 dic 2026, orden de Richard por Gerencia) — todos los países, Venezuela primero · servidor, panel, Driver, Docs

@@ -646,7 +646,7 @@ diagnostico.post('/interno/diagnostico/f1', async (c) => {
   };
   const disparadores = await db
     .prepare(
-      `SELECT COUNT(*) AS n FROM sqlite_master WHERE type = 'trigger' AND name IN (${[...DISPARADORES_SERVICIOS, 'cumplimientos_identidad_exige_kyc', 'cumplimientos_identidad_exige_kyc_cambio', 'zonas_catalogo_alta', 'zonas_catalogo_activa', 'vehiculos_historial', 'vehiculo_documentos_reemplaza', 'habilitaciones_historial_alta', 'habilitaciones_historial_cambio'].map(() => '?').join(',')})`,
+      `SELECT name FROM sqlite_master WHERE type = 'trigger' AND name IN (${[...DISPARADORES_SERVICIOS, 'cumplimientos_identidad_exige_kyc', 'cumplimientos_identidad_exige_kyc_cambio', 'zonas_catalogo_alta', 'zonas_catalogo_activa', 'vehiculos_historial', 'vehiculo_documentos_reemplaza', 'habilitaciones_historial_alta', 'habilitaciones_historial_cambio'].map(() => '?').join(',')})`,
     )
     .bind(
       ...DISPARADORES_SERVICIOS,
@@ -659,11 +659,12 @@ diagnostico.post('/interno/diagnostico/f1', async (c) => {
       'habilitaciones_historial_alta',
       'habilitaciones_historial_cambio',
     )
-    .first<{ n: number }>();
+    .all<{ name: string }>();
+  const presentes = new Set(disparadores.results.map((d) => d.name));
   casos.push({
     nombre: 'los 17 disparadores de las fases 1 y 2 existen en la base real',
-    ok: Number(disparadores?.n) === DISPARADORES_SERVICIOS.length + 8,
-    detalle: String(disparadores?.n),
+    ok: presentes.size === DISPARADORES_SERVICIOS.length + 8,
+    detalle: String(presentes.size),
   });
   const impl = await db
     .prepare('SELECT servicio_id FROM servicios_implementados ORDER BY servicio_id')
@@ -677,7 +678,7 @@ diagnostico.post('/interno/diagnostico/f1', async (c) => {
   });
   casos.push({
     nombre: 'la salud del catálogo dice ok',
-    ok: (await saludServicios(db, entorno)) === 'ok',
+    ok: (await saludServicios(db, entorno, presentes)) === 'ok',
   });
   for (const id of ['moto', 'carro'].filter((x) => !esperados.includes(x)))
     casos.push({

@@ -1,3 +1,4 @@
+import { despacharRevisiones } from '../segundaRevision';
 import { anotarVisita } from '../visitasConductor';
 import { revisarCamisaAprobadas } from '../fotoCamisa';
 import { appDebajoDeMinima, conductoresConAppVieja, mensajeAppVieja } from '../appVieja';
@@ -4394,6 +4395,8 @@ export const TAREAS_RELOJ: readonly TareaReloj[] = [
     // import es dinámico para no cargarlo en cada vuelta.
     escriturasEsperadas: 25 * 5 * 4,
     correr: async (_env, db) => {
+      // Sin plazos no hay candidatos. Evita construir la vista completa de servicios en esa vuelta.
+      if (!(await db.prepare('SELECT 1 FROM plazo_papeles LIMIT 1').first())) return 0;
       const { habilitarPendientesDelPlazo } = await import('../plazoPapelesHabilita');
       return habilitarPendientesDelPlazo(db);
     },
@@ -4474,9 +4477,10 @@ export const TAREAS_RELOJ: readonly TareaReloj[] = [
     nombre: 'camila_retoma_casos',
     critica: false,
     cada: 'hora',
-    escriturasEsperadas: PRESUPUESTO_RETOMA,
+    escriturasEsperadas: PRESUPUESTO_RETOMA + 30,
     correr: async (env, db) => {
       await retomarCasosDeCamila(env, db);
+      await despacharRevisiones(env, db);
     },
   },
   // C-BIENVENIDA-LLEGA: la bienvenida de Saldo Divoox pendiente de quien ya tiene ciudad (de a 25).
