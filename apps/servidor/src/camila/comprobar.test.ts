@@ -606,6 +606,21 @@ describe('C-CAMILA-COMPRUEBA: los límites', () => {
     expect(e.alModelo.join('\n')).not.toContain('1.37');
   });
 
+  it('dentro de la app, con permiso, lo comprobado tampoco viaja en el historial', async () => {
+    const e = await escenario('conductor', { ia: 'Claro, te explico.' });
+    await e.libro(137, 'recarga', 'compra:1');
+    const enApp = async (texto: string) =>
+      (await e.m.llamar('POST', '/datos/camila/mensaje', { texto, canal: 'web' }, e.yo.token)).datos
+        .respuesta as string;
+    expect(await enApp('No me ha llegado el retiro')).toContain('$1.37');
+    await enApp('¿Cómo cambio la foto de mi vehículo en la aplicación de conductores?');
+    const todo = e.alModelo.join('\n');
+    // Sí hay historial (la prueba mira algo de verdad), pero esa respuesta va omitida.
+    expect(todo).toContain('No me ha llegado el retiro');
+    expect(todo).toContain('[respuesta omitida]');
+    expect(todo).not.toContain('1.37');
+  });
+
   it('si insiste con lo mismo, el caso se abre con lo ya comprobado', async () => {
     const e = await escenario('pasajero');
     await e.dice('Me cancelaron el viaje');
