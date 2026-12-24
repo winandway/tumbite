@@ -5690,5 +5690,12 @@ export const COLUMNAS_DEL_ESQUEMA: Record<string, readonly string[]> = {
     "agente_id",
     "operador_id",
     "contactado_en"
+  ],
+  "revision_gerencia": [
+    "caso",
+    "persona",
+    "respuesta",
+    "estado",
+    "creado_en"
   ]
 };
