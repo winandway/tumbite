@@ -17,6 +17,15 @@
 - [x] [para: desarrollador] C-VERSION-SOLA devuelto en 5e78726194 (todos los países): corte a pasajero sin token de avisos, programado vencido que traba la mínima, mínima manual revertida e instalación de cero que sí cuenta (`apps/servidor/src/rutas/versionesApp.ts`).
 - [x] [para: desarrollador] C-FLEX-NUMERO-VERAZ (todos los países · Docs) — hecho en 764c85026c: quitar «sin que ninguno vea el número del otro» / «without either of you seeing the other’s number» de las guías de Flex en guias.ts (líneas 328, 4151, 7409, 11189) y de docsPublicos.ts, y ampliar el candado para que esa frase salga en rojo.
 
+## Camila comprueba, segunda entrega con lo que se vea en vivo (23 dic 2026, Gerencia, C-CAMILA-COMPRUEBA) — todos los países · rama `fase-camila-comprueba-23dic`
+
+> No se afinan más frases antes de publicar. Una frase que no se reconoce sigue el camino de siempre.
+
+- [ ] [para: desarrollador] Pago del viaje dicho de otra forma (todos los países, `camila/comprobarTexto.ts`, `noLePagaron`): «no me canceló el viaje» (en Venezuela, cancelar es pagar) y «me pagó incompleto» todavía no abren caso de dinero. Primero en la segunda entrega.
+- [ ] [para: desarrollador] «El cliente pregunta si no pago en efectivo» se toma como que no pagó (todos los países, misma función).
+- [ ] [para: desarrollador] Revisar con el equipo los casos y las respuestas reales de la primera semana en vivo, y ajustar las frases con eso (todos los países). Las de hoy son inventadas.
+- [ ] [para: Gerencia] Confirmar que el Gerente de Zona puede ver en su bandeja el resumen comprobado (saldos, retiros y deudas de quien escribe), y si hace falta exigir el celular confirmado para ligar la cuenta por WhatsApp (todos los países).
+
 ## Camila contesta a todos por WhatsApp y correo (23 dic 2026, orden de Richard, C-CAMILA-IA-SIN-PREGUNTAR) — todos los países · rama `fase-camila-sin-permiso-23dic`
 
 - [x] [para: revisor-calidad] Revisar solo la diferencia de 600aa6eeff: visto bueno el 23 dic, con las respuestas del dueño en los dos papeles.
