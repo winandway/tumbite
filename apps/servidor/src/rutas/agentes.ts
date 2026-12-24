@@ -1869,15 +1869,16 @@ agentes.post('/admin/agentes/fondos/:id/firmar', async (c) => {
   const { aprobar } = await leerCuerpo(c, z.object({ aprobar: z.boolean() }));
   const db = base(c);
   const saldos = await firmarFondo(db, { id: c.req.param('id'), autorId: u.id, aprobar });
-  await auditar(
-    db,
-    u.id,
-    aprobar ? 'agente.fondo.firmar' : 'agente.fondo.rechazar',
-    `fondo:${c.req.param('id')}`,
-    {
-      ...(saldos ?? {}),
-    },
-  ).run();
+  if (!saldos || !('auditado' in saldos))
+    await auditar(
+      db,
+      u.id,
+      aprobar ? 'agente.fondo.firmar' : 'agente.fondo.rechazar',
+      `fondo:${c.req.param('id')}`,
+      {
+        ...(saldos ?? {}),
+      },
+    ).run();
   // C-FALTA-FONDO-CIUDAD: un fondo en bolívares firmado también despeja el aviso de su ciudad.
   if (aprobar)
     await avisarRetirosSinFondo(db, correosRevisorExtra(c.env)).catch((e: unknown) =>
@@ -2522,10 +2523,14 @@ async function cajaConConstancias(
   if (!fondoBs.movimientos.some((m) => m.propio)) return caja;
   const { results } = await db
     .prepare(
-      `SELECT json_extract(a.despues_json, '$.comprobante') AS comprobante,
+      `SELECT COALESCE(json_extract(a.despues_json, '$.movimiento'), json_extract(s.despues_json, '$.movimiento')) AS movimiento,
+            json_extract(a.despues_json, '$.comprobante') AS comprobante,
             json_extract(a.despues_json, '$.bolivares') AS bolivares,
             json_extract(a.despues_json, '$.constancia') AS archivo
        FROM auditoria_admin a
+       LEFT JOIN auditoria_admin s ON a.accion = 'agente.fondo_bs.pedir_firma'
+           AND s.objeto = 'fondo:' || json_extract(a.despues_json, '$.fondo')
+           AND s.accion = 'agente.fondo.firmar' AND json_valid(s.despues_json)
       WHERE a.objeto = ?1 AND json_valid(a.despues_json)
         AND json_extract(a.despues_json, '$.origen') = 'propio'
         AND json_extract(a.despues_json, '$.constancia') IS NOT NULL
@@ -2536,19 +2541,24 @@ async function cajaConConstancias(
       ORDER BY a.id`,
     )
     .bind(`agente:${id}`, id)
-    .all<{ comprobante: string; bolivares: number; archivo: string }>();
-  const porClave = new Map<string, { bolivares: number; archivo: string }>();
+    .all<{ movimiento: string; comprobante: string; bolivares: number; archivo: string }>();
+  const porMovimiento = new Map<
+    string,
+    { comprobante: string; bolivares: number; archivo: string }
+  >();
   for (const r of results) {
     if (
       typeof r.comprobante === 'string' &&
       claveImagenFondo.safeParse(r.archivo).success &&
       r.archivo.startsWith(PREFIJO_CONSTANCIA)
     )
-      porClave.set(r.comprobante.toUpperCase().replace(/\s+/g, ''), r);
+      porMovimiento.set(r.movimiento, r);
   }
   const movimientos = fondoBs.movimientos.map((m) => {
-    const r = m.propio && porClave.get(m.referencia);
-    return r && r.bolivares === m.bs
+    const r = m.propio && porMovimiento.get(m.id);
+    return r &&
+      r.bolivares === m.bs &&
+      r.comprobante.toUpperCase().replace(/\s+/g, '') === m.referencia
       ? { ...m, constancia: `/datos/admin/agentes/${encodeURIComponent(id)}/captura/${r.archivo}` }
       : m;
   });
@@ -2669,33 +2679,8 @@ async function anotarEnCajaPagar(
         'bolivares',
         422,
       );
-    if (d.constancia) {
-      // Dos cargas concurrentes no pueden compartir la misma imagen.
-      // Solo la auditoría de la carga efectiva se muestra en el historial.
-      const objeto = `constancia-fondo:${agenteId}:${d.constancia}`;
-      const vinculo = JSON.stringify({
-        comprobante: comprobante.toUpperCase().replace(/\s+/g, ''),
-        bolivares: d.bolivares,
-      });
-      const reserva = await db
-        .prepare(
-          `INSERT INTO auditoria_admin (actor_id, accion, objeto, despues_json)
-         SELECT ?1, 'agente.fondo_bs.reservar_constancia', ?2, ?3
-          WHERE NOT EXISTS (SELECT 1 FROM auditoria_admin WHERE objeto = ?2)`,
-        )
-        .bind(autorId, objeto, vinculo)
-        .run();
-      if (!reserva.meta.changes) {
-        // Un reintento de la misma carga sigue protegido por el comprobante único del libro.
-        const misma = await db
-          .prepare('SELECT 1 FROM auditoria_admin WHERE objeto = ? AND despues_json = ?')
-          .bind(objeto, vinculo)
-          .first();
-        if (!misma)
-          throw new ErrorDatos('Esa constancia ya se vinculó a otra carga.', 'constancia', 409);
-      }
-    }
   }
+  const constancia = d.constancia ? { archivo: d.constancia, datos: d } : undefined;
   const t = await tasaVigente(db, ag.pais);
   let bolivares = d.bolivares ?? null;
   let usd: number | null = null;
@@ -2734,6 +2719,7 @@ async function anotarEnCajaPagar(
       autorId,
       extra: { captura, bolivares, tasa: t?.tasa ?? null },
       caja: 'pagar',
+      constancia,
     });
     return { esperaFirma: true as const, fondo, bolivares };
   }
@@ -2746,6 +2732,7 @@ async function anotarEnCajaPagar(
     autorId,
     captura,
     propio,
+    constancia,
     usd,
     tasa: usd != null ? (t?.tasa ?? null) : null,
   });
@@ -2797,7 +2784,11 @@ agentes.post('/admin/agentes/:id/libro', async (c) => {
       );
     const r = await anotarEnCajaPagar(db, id, d, u.id);
     if ('esperaFirma' in r) {
-      await auditar(db, u.id, 'agente.fondo_bs.pedir_firma', `agente:${id}`, { ...d, ...r }).run();
+      if (!d.constancia)
+        await auditar(db, u.id, 'agente.fondo_bs.pedir_firma', `agente:${id}`, {
+          ...d,
+          ...r,
+        }).run();
       return c.json(
         {
           esperaFirma: true,
@@ -2807,10 +2798,11 @@ agentes.post('/admin/agentes/:id/libro', async (c) => {
         202,
       );
     }
-    await auditar(db, u.id, `agente.fondo_bs.${d.concepto}`, `agente:${id}`, {
-      ...d,
-      disponible: r.disponible,
-    }).run();
+    if (!d.constancia)
+      await auditar(db, u.id, `agente.fondo_bs.${d.concepto}`, `agente:${id}`, {
+        ...d,
+        disponible: r.disponible,
+      }).run();
     // C-FALTA-FONDO-CIUDAD: al cargarlo, el aviso «Falta cargar fondo» de su ciudad se va solo.
     await avisarRetirosSinFondo(db, correosRevisorExtra(c.env)).catch((e: unknown) =>
       console.error('caja: revisar la falta de fondo por ciudad', e),

@@ -17,8 +17,12 @@ export const MENSAJES_EN_AGENTES: [string, string][] = [
     'Indicate whether you’re attaching an internal record.',
   ],
   [
-    'Esa constancia ya se vinculó a otra carga.',
-    'This internal record is already linked to another deposit.',
+    'Esa constancia o el comprobante ya corresponde a otra carga.',
+    'The internal record or receipt is already linked to another deposit.',
+  ],
+  [
+    'La constancia solo corresponde al fondo propio.',
+    'This record is only for funds provided by the manager.',
   ],
   [
     'La constancia solo sirve para una carga de fondo propio.',

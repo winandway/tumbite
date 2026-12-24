@@ -306,6 +306,38 @@ export async function avisarFaltaFondo(
 /** El máximo de una anotación en bolívares (céntimos): diez mil millones de bolívares. */
 export const ANOTACION_BS_MAXIMA = 1_000_000_000_000;
 
+/** La imagen y los datos validados de la carga propia que se conservan en auditoría. */
+export type ConstanciaFondo = { archivo: string; datos: object };
+
+// El gerente (?2) y la imagen (?11) se comprueban dentro del INSERT, también al pedir firma.
+// La auditoría del mismo lote es el vínculo exclusivo. Un intento fallido no reserva la foto.
+export const sqlConstanciaLibre = `NOT EXISTS (
+  SELECT 1 FROM auditoria_admin
+   WHERE objeto = 'agente:' || ?2 AND accion IN ('agente.fondo_bs.fondo', 'agente.fondo_bs.pedir_firma')
+     AND json_valid(despues_json) AND json_extract(despues_json, '$.constancia') = ?11)`;
+
+/** Tras el INSERT, solo el id recién creado puede originar la auditoría. Un duplicado no cambia nada. */
+export function auditarConstancia(db: D1Database, id: string, datos: object, esperaFirma: boolean) {
+  const tabla = esperaFirma ? 'agente_fondos_por_firmar' : 'gerente_fondo_bs';
+  const autor = esperaFirma ? 'pedido_por' : 'autor_id';
+  const detalle = esperaFirma
+    ? '?2'
+    : `json_set(?2, '$.disponible', ${sqlFondoBsDisponible('n.agente_id')})`;
+  return db
+    .prepare(
+      `INSERT INTO auditoria_admin (actor_id, accion, objeto, despues_json)
+     SELECT n.${autor}, ?1, 'agente:' || n.agente_id, ${detalle}
+       FROM ${tabla} n WHERE n.id = ?3`,
+    )
+    .bind(
+      esperaFirma ? 'agente.fondo_bs.pedir_firma' : 'agente.fondo_bs.fondo',
+      JSON.stringify(
+        esperaFirma ? { ...datos, esperaFirma, fondo: id } : { ...datos, movimiento: id },
+      ),
+      id,
+    );
+}
+
 /**
  * Anotar una carga (o devolución) en bolívares. El comprobante no se repite para el mismo Gerente;
  * una devolución nunca deja el fondo en negativo; la carga lleva su captura. C-FONDO-PROPIO-GERENTE:
@@ -322,6 +354,9 @@ export async function anotarFondoBs(
     autorId: string;
     captura: string | null;
     propio?: boolean;
+    constancia?: ConstanciaFondo;
+    /** Solo al aprobar una solicitud de fondo propio con constancia ya vinculada. */
+    firmaConConstancia?: string;
     usd?: number | null;
     tasa?: number | null;
   },
@@ -362,16 +397,29 @@ export async function anotarFondoBs(
       403,
     );
   const referencia = `fondo-bs:${p.agenteId}:${comprobante}`;
+  const id = nuevoId();
+  if ((p.constancia || p.firmaConConstancia) && !propio)
+    throw new ErrorDatos('La constancia solo corresponde al fondo propio.', 'constancia', 400);
   // Una devolución lleva monto negativo (?3). El límite se comprueba en la misma escritura,
   // aunque dos solicitudes con comprobantes distintos lleguen simultáneamente.
-  const condicion = p.concepto === 'devolucion' ? `WHERE ${sqlDeDivoox('?2')} >= -?3` : '';
-  const r = await db
+  let condicion = p.concepto === 'devolucion' ? `WHERE ${sqlDeDivoox('?2')} >= -?3` : '';
+  if (p.firmaConConstancia) {
+    condicion = `WHERE EXISTS (SELECT 1 FROM agente_fondos_por_firmar
+      WHERE id = ?11 AND agente_id = ?2 AND bolivares = ?3 AND 'fondo-bs:' || agente_id || ':' || comprobante = ?5
+        AND estado = 'pendiente' AND pedido_por <> ?10 AND caja = 'pagar' AND captura IS NULL)`;
+  } else if (propio) {
+    condicion = `WHERE NOT EXISTS (SELECT 1 FROM agente_fondos_por_firmar
+      WHERE agente_id = ?2 AND 'fondo-bs:' || agente_id || ':' || comprobante = ?5
+        AND estado = 'pendiente' AND caja = 'pagar')`;
+    if (p.constancia) condicion += ` AND ${sqlConstanciaLibre}`;
+  }
+  const insertar = db
     .prepare(
       `INSERT OR IGNORE INTO gerente_fondo_bs (id, agente_id, monto, concepto, referencia, captura, usd, tasa, motivo, autor_id)
        SELECT ?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10 ${condicion}`,
     )
     .bind(
-      nuevoId(),
+      id,
       p.agenteId,
       p.concepto === 'carga' ? p.bolivares : -p.bolivares,
       p.concepto,
@@ -381,9 +429,38 @@ export async function anotarFondoBs(
       p.tasa ?? null,
       p.motivo.trim().slice(0, 120),
       p.autorId,
-    )
-    .run();
-  if (!r.meta.changes) {
+      ...(p.constancia ? [p.constancia.archivo] : []),
+      ...(p.firmaConConstancia ? [p.firmaConConstancia] : []),
+    );
+  const lote = [insertar];
+  if (p.constancia) lote.push(auditarConstancia(db, id, p.constancia.datos, false));
+  if (p.firmaConConstancia) {
+    // Sin el nuevo id del asiento no se consume ni se audita la firma de este intento.
+    lote.push(
+      db
+        .prepare(
+          `UPDATE agente_fondos_por_firmar SET estado = 'firmado', firmado_por = ?, firmado_en = datetime('now')
+                   WHERE id = ? AND EXISTS (SELECT 1 FROM gerente_fondo_bs WHERE id = ?)`,
+        )
+        .bind(p.autorId, p.firmaConConstancia, id),
+      db
+        .prepare(
+          `INSERT INTO auditoria_admin (actor_id, accion, objeto, despues_json)
+         SELECT ?1, 'agente.fondo.firmar', 'fondo:' || ?2,
+                json_object('fondoBs', ${sqlFondoBsDisponible('?3')}, 'origen', 'propio', 'movimiento', ?4)
+          WHERE EXISTS (SELECT 1 FROM gerente_fondo_bs WHERE id = ?4)`,
+        )
+        .bind(p.autorId, p.firmaConConstancia, p.agenteId, id),
+    );
+  }
+  const r = lote.length > 1 ? (await db.batch(lote))[0] : await insertar.run();
+  if (!r?.meta.changes) {
+    if (p.constancia && !(await comprobanteBsUsado(db, p.agenteId, comprobante)))
+      throw new ErrorDatos(
+        'Esa constancia o el comprobante ya corresponde a otra carga.',
+        'constancia',
+        409,
+      );
     if (p.concepto === 'carga' || (await comprobanteBsUsado(db, p.agenteId, comprobante)))
       throw comprobanteRepetido(propio);
     // Esta lectura solo explica el rechazo. Nunca autoriza la devolución.

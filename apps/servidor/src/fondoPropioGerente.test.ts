@@ -222,6 +222,84 @@ describe('C-FONDO-PROPIO-GERENTE: los bolívares los pone el Gerente de su cuent
     }
   });
 
+  it.each([
+    ['directa', 'agente.fondo_bs.fondo', 100_000, 200],
+    ['con doble firma', 'agente.fondo_bs.pedir_firma', 9_489_664, 202],
+  ] as const)(
+    'si la auditoría falla en la carga %s, no deja un asiento ni una solicitud sin constancia',
+    async (_, accion, bolivares, estado) => {
+      const { m, a } = await valencia({ dobleFirmaDesde: 10_000 });
+      const constancia = await subirConstancia(m, a.id);
+      const carga = propio({ constancia, bolivares });
+      await m.DB.prepare(
+        `CREATE TRIGGER falla_constancia BEFORE INSERT ON auditoria_admin
+      WHEN NEW.accion = '${accion}' BEGIN SELECT RAISE(ABORT, 'fallo simulado de auditoría'); END`,
+      ).run();
+      expect((await cargar(m, a.id, carga)).estado).toBe(500);
+      const filas = () =>
+        m.DB.prepare(
+          `SELECT (SELECT COUNT(*) FROM gerente_fondo_bs WHERE agente_id = ?1) AS asientos,
+              (SELECT COUNT(*) FROM agente_fondos_por_firmar WHERE agente_id = ?1) AS solicitudes,
+              (SELECT COUNT(*) FROM auditoria_admin WHERE objeto = ?2 AND accion = ?3) AS auditorias`,
+        )
+          .bind(a.id, `agente:${a.id}`, accion)
+          .first();
+      expect(await filas()).toEqual({ asientos: 0, solicitudes: 0, auditorias: 0 });
+      await m.DB.prepare('DROP TRIGGER falla_constancia').run();
+      expect((await cargar(m, a.id, carga)).estado).toBe(estado);
+      expect((await cargar(m, a.id, carga)).estado).toBe(409);
+      const otra = await subirConstancia(m, a.id);
+      expect((await cargar(m, a.id, { ...carga, constancia: otra })).estado).toBe(409);
+      expect(await filas()).toEqual({
+        asientos: estado === 200 ? 1 : 0,
+        solicitudes: estado === 202 ? 1 : 0,
+        auditorias: 1,
+      });
+      if (estado === 200) {
+        expect((await cajaDe(m, a.id)).fondoBs.movimientos[0].constancia).toBe(
+          `/datos/admin/agentes/${a.id}/captura/${constancia}`,
+        );
+      }
+    },
+  );
+
+  it('si la auditoría falla al firmar, conserva la solicitud pendiente y permite reintentar', async () => {
+    const { m, a } = await valencia({ dobleFirmaDesde: 10_000 });
+    const constancia = await subirConstancia(m, a.id);
+    const r = await cargar(m, a.id, propio({ bolivares: 9_489_664, constancia }));
+    expect(r.estado).toBe(202);
+    const id = r.datos.porFirmar[0].id as string;
+    const otra = await m.e.m.cuenta('admin', 'Otra Persona');
+    const firmar = () =>
+      m.e.m.llamar(
+        'POST',
+        `/datos/admin/agentes/fondos/${id}/firmar`,
+        { aprobar: true },
+        otra.token,
+      );
+    await m.DB.prepare(
+      `CREATE TRIGGER falla_constancia BEFORE INSERT ON auditoria_admin
+      WHEN NEW.accion = 'agente.fondo.firmar' BEGIN SELECT RAISE(ABORT, 'fallo simulado de auditoría'); END`,
+    ).run();
+    expect((await firmar()).estado).toBe(500);
+    expect((await cajaDe(m, a.id)).fondoBs.cargado).toBe(0);
+    expect(
+      await m.DB.prepare('SELECT estado FROM agente_fondos_por_firmar WHERE id = ?')
+        .bind(id)
+        .first(),
+    ).toEqual({ estado: 'pendiente' });
+    await m.DB.prepare('DROP TRIGGER falla_constancia').run();
+    expect((await firmar()).estado).toBe(200);
+    expect((await firmar()).estado).toBe(404);
+    expect((await cajaDe(m, a.id)).fondoBs.movimientos).toMatchObject([
+      {
+        propio: true,
+        bs: 9_489_664,
+        constancia: `/datos/admin/agentes/${a.id}/captura/${constancia}`,
+      },
+    ]);
+  });
+
   it('la constancia debe existir y corresponder a ese Gerente y a una sola carga propia', async () => {
     const { m, a } = await valencia();
     const otro = await m.agenteLegado('Otro Gerente', VALENCIA);
