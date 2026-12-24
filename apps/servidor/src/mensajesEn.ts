@@ -3302,6 +3302,10 @@ export const MENSAJES_EN = new Map<string, string>([
   ],
   // C-MOTO-VENEZUELA (13 nov 2026).
   ['Escribe la tarifa del servicio para esta ciudad.', 'Enter the service fare for this city.'],
+  [
+    'Este país todavía no tiene su perfil de viajes. Hay que crearlo antes de abrir una ciudad.',
+    'This country does not have its ride profile yet. Create it before opening a city.',
+  ],
   ['El código de la ciudad va como VE-CCS-CENTRO.', 'The city code looks like VE-CCS-CENTRO.'],
   // C-COMIDA-CIUDAD y C-COMIDA-VENEZUELA (13 nov 2026).
   ['El código de la ciudad va como VE-MER-ELVIGIA.', 'The city code looks like VE-MER-ELVIGIA.'],

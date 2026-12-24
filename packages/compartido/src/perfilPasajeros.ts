@@ -262,7 +262,43 @@ const PERU: PerfilPasajeros = {
   },
 };
 
+/**
+ * C-COLOMBIA-APAGADA-HASTA-LA-ORDEN (24 dic 2026) — Colombia. Perfil del PILOTO PRIVADO de Santa
+ * Marta. Sin él, Colombia heredaba el perfil de Estados Unidos: a un conductor colombiano se le pedía
+ * «el estado que emitió la placa» y se ofrecía pagar con tarjeta. Aquí solo va lo comprobado: pesos,
+ * placa nacional y pago en efectivo. Los medios digitales, los papeles definitivos (licencia, SOAT,
+ * revisión técnico-mecánica) y la tarifa salen del estudio del mercado de Santa Marta y los aprueba
+ * Richard antes de abrir; lo legal de cada servicio lo confirma el abogado colombiano. Tener perfil
+ * no abre nada: abrir una ciudad sigue pasando por la compuerta de «Países y servicios».
+ */
+const COLOMBIA: PerfilPasajeros = {
+  pais: 'CO',
+  antecedentes: 'documentos',
+  edadMinima: 21,
+  metodosPago: ['efectivo'],
+  monedaViajes: 'COP',
+  saldoDivoox: false,
+  placaNacional: true,
+  documentosConductor: ['licencia_moto', 'antecedentes_penales'],
+  documentosCarro: ['licencia_conducir', 'antecedentes_penales'],
+  requisitosDeDocumento: {
+    licencia_moto: ['licencia_moto', 'historial_manejo'],
+    licencia_conducir: ['licencia', 'historial_manejo'],
+    antecedentes_penales: ['antecedentes_pasajeros'],
+  },
+  carro: {
+    categorias: {
+      comfort: { antiguedadMaxima: 10, plazasMinimas: 4, revisionManual: false },
+      premium: { antiguedadMaxima: 6, plazasMinimas: 4, revisionManual: true },
+    },
+    paradasMaximas: 2,
+    // Tope prudente para empezar: 1,5 [INF]; lo legal lo confirma el abogado.
+    dinamica: { topePb: 15_000, demandaMinima: 3, escalones: ESCALONES_DINAMICA },
+  },
+};
+
 const PERFILES = new Map<string, PerfilPasajeros>([
+  ['CO', COLOMBIA],
   ['US', EEUU],
   ['VE', VENEZUELA],
   ['PE', PERU],
@@ -275,6 +311,13 @@ export function documentosDelConductor(
 ): readonly DocumentoConductor[] {
   return servicio === 'carro' ? perfil.documentosCarro : perfil.documentosConductor;
 }
+
+/**
+ * C-PAIS-SIN-PERFIL-NO-ABRE-VIAJES: ¿el país tiene su PROPIO perfil de viajes? Uno sin perfil recibe
+ * el de Estados Unidos como relleno, y con ese relleno no se abre una ciudad.
+ */
+export const tienePerfilPasajerosPropio = (pais: string | null | undefined): boolean =>
+  PERFILES.has((pais ?? '').toUpperCase());
 
 export function perfilPasajeros(pais: string | null | undefined): PerfilPasajeros {
   const p = PERFILES.get((pais ?? '').toUpperCase());

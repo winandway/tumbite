@@ -294,6 +294,7 @@ commit regenera este índice solo (C-CANDADOS-UN-ARCHIVO).
 - [C-COLA-ENSAYO-16DIC](docs/candados/C-COLA-ENSAYO-16DIC.md) · C-COLA-ENSAYO-16DIC · la cola no da por integrada una rama que recibió un empuje nuevo, ni confunde un rechazo de la regla con «el destino se movió» (16 dic 2026, ensayo de la fase 2) — todos los países · cola de integración
 - [C-COLA-ERROR-PASAJERO](docs/candados/C-COLA-ERROR-PASAJERO.md) · C-COLA-ERROR-PASAJERO · Un error pasajero del servidor no bota una entrega (28 oct 2026)
 - [C-COLAS-DE-TODOS-LOS-ESTADOS](docs/candados/C-COLAS-DE-TODOS-LOS-ESTADOS.md) · C-COLAS-DE-TODOS-LOS-ESTADOS · el equipo ve TODO lo de cada estado encendido en cada lista, cola y contador, igual que antes de mudarlo (18 dic 2026, Gerencia antes de mudar Carabobo) — Venezuela y todos · servidor y panel
+- [C-COLOMBIA-APAGADA-HASTA-LA-ORDEN](docs/candados/C-COLOMBIA-APAGADA-HASTA-LA-ORDEN.md) · C-COLOMBIA-APAGADA-HASTA-LA-ORDEN · Colombia tiene su selector y su perfil, y sigue apagada (24 dic 2026, Richard: piloto privado de Santa Marta) — Colombia · compartido y servidor
 - [C-COLOR-LOGISTICA](docs/candados/C-COLOR-LOGISTICA.md) · C-COLOR-LOGISTICA (30 oct 2026) — todos los países
 - [C-COLORES-DRIVER](docs/candados/C-COLORES-DRIVER.md) · C-COLORES-DRIVER (30 oct 2026) — todos los países
 - [C-COLUMNA-NUEVA-MIGRADA](docs/candados/C-COLUMNA-NUEVA-MIGRADA.md) · C-COLUMNA-NUEVA-MIGRADA y C-SEMAFORO-DICE-LA-CAUSA · el sitio de pruebas en 503 frenó todas las publicaciones (3 dic 2026, Gerencia) — todos los países
@@ -997,6 +998,7 @@ commit regenera este índice solo (C-CANDADOS-UN-ARCHIVO).
 - [C-PAIS-ABIERTO-NOMBRA-SERVICIO](docs/candados/C-PAIS-ABIERTO-NOMBRA-SERVICIO.md) · C-PAIS-ABIERTO-NOMBRA-SERVICIO (10 dic 2026) — todos los países
 - [C-PAIS-ABIERTO-SIN-PRONTO](docs/candados/C-PAIS-ABIERTO-SIN-PRONTO.md) · C-PAIS-ABIERTO-SIN-PRONTO · Un país abierto dice «Ya estamos en …», nunca «muy pronto» (25 nov 2026, salieron noticias del lanzamiento) — Venezuela y todos los países · servidor y web
 - [C-PAIS-DE-LA-CUENTA](docs/candados/C-PAIS-DE-LA-CUENTA.md) · C-PAIS-DE-LA-CUENTA, C-ID-DEL-PAIS, C-LINEA-SE-UNE-SOLA y C-EN-LINEA-DE-VERDAD: el primer líder real de El Vigía (21 nov 2026, Richard) — todos los países
+- [C-PAIS-SIN-PERFIL-NO-ABRE-VIAJES](docs/candados/C-PAIS-SIN-PERFIL-NO-ABRE-VIAJES.md) · C-PAIS-SIN-PERFIL-NO-ABRE-VIAJES · un país sin perfil propio no abre una ciudad de viajes (24 dic 2026, Richard: arquitectura internacional) — todos los países · servidor
 - [C-PALANCA-KYC](docs/candados/C-PALANCA-KYC.md) · C-PALANCA-KYC · «Puede verificar conductores (KYC)», una palanca por persona (11 dic 2026, Richard por Gerencia) — todos los países · servidor y paneles
 - [C-PALANCAS-GERENTE](docs/candados/C-PALANCAS-GERENTE.md) · C-PALANCAS-GERENTE · permisos de vista por gerente y «Registros» de su ciudad (12 dic 2026, Richard por Gerencia) — todos los países · servidor y paneles
 - [C-PANEL-ARMAZON](docs/candados/C-PANEL-ARMAZON.md) · C-PANEL-ARMAZON · Un solo armazón de administración para todos los paneles web (14 nov 2026) — todos los países
@@ -1214,6 +1216,7 @@ commit regenera este índice solo (C-CANDADOS-UN-ARCHIVO).
 - [C-REGALO-VIAJE-REAL--2](docs/candados/C-REGALO-VIAJE-REAL--2.md) · C-REGALO-VIAJE-REAL en el cierre de Driver (19 nov 2026) — todos los países
 - [C-REGALO-VIAJE-REAL](docs/candados/C-REGALO-VIAJE-REAL.md) · C-REGALO-VIAJE-REAL · El regalo de un viaje solo se acredita si el viaje fue real (19 nov 2026) — todos los países
 - [C-REGALOS-TOPE-ZONA](docs/candados/C-REGALOS-TOPE-ZONA.md) · C-REGALOS-TOPE-ZONA · ningún regalo de zona se enciende ni sube sin la firma del dueño; tope de 100 USD y 25 USD al día (9 dic 2026) — todos los países · por zona
+- [C-REGION-CAIDA-NO-PARA-A-LAS-DEMAS](docs/candados/C-REGION-CAIDA-NO-PARA-A-LAS-DEMAS.md) · C-REGION-CAIDA-NO-PARA-A-LAS-DEMAS · la base caída de un estado no frena a los demás ni a la central (24 dic 2026, Richard: arquitectura internacional) — Venezuela · servidor, entrada por celdas
 - [C-REGISTRO-GERENTE](docs/candados/C-REGISTRO-GERENTE.md) · C-REGISTRO-GERENTE · el Gerente registra conductores, Divoox aprueba (7 dic 2026) — todos los países
 - [C-REGISTRO-OTRO-PAIS](docs/candados/C-REGISTRO-OTRO-PAIS.md) · C-REGISTRO-OTRO-PAIS · quien vive fuera de Venezuela y Estados Unidos se registra igual (26 nov 2026) — todos los países
 - [C-REGISTRO-PAUSADO](docs/candados/C-REGISTRO-PAUSADO.md) · C-REGISTRO-PAUSADO y C-OCR-SIN-CACHE (3 nov 2026). Todos los países.

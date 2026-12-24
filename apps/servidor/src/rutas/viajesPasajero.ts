@@ -77,6 +77,7 @@ import {
   type PuntoViaje,
   numeroEmergencia,
   perfilPasajeros,
+  tienePerfilPasajerosPropio,
   METODOS_PAGO_VIAJE,
   tarifaDeMercado,
   distanciaKm,
@@ -492,6 +493,14 @@ viajesPasajero.post('/admin/viajes/ciudades', async (c) => {
     }),
   );
   const pais = d.zona.id.slice(0, 2);
+  // C-PAIS-SIN-PERFIL-NO-ABRE-VIAJES (24 dic 2026): un país sin perfil propio usaría las reglas de
+  // Estados Unidos (placa por estado, tarjeta, antecedentes con proveedor). Primero su perfil.
+  if (!tienePerfilPasajerosPropio(pais))
+    throw new ErrorDatos(
+      'Este país todavía no tiene su perfil de viajes. Hay que crearlo antes de abrir una ciudad.',
+      'zona',
+      422,
+    );
   const perfil = perfilPasajeros(pais);
   const moneda =
     d.zona.moneda ??
