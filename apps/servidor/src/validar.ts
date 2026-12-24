@@ -15,6 +15,22 @@ export class ErrorDatos extends Error {
   }
 }
 
+/**
+ * C-ERROR-EN-PALABRAS (24 dic 2026, Richard, prueba en teléfono real) — todos los países. Un dato mal
+ * escrito nunca le llega a la persona como el mensaje de fábrica del validador («Too small: expected
+ * string to have >=6 characters»). Los avisos escritos por nosotros pasan tal cual, en su idioma; el de
+ * fábrica se cambia por uno claro.
+ */
+const DE_FABRICA =
+  /^(Too (small|big)|Invalid |Unrecognized |Required$|Expected |Number must|String must|Array must)/;
+export function avisoParaPersonas(mensaje: string | undefined, idioma: 'es' | 'en'): string {
+  if (!mensaje || DE_FABRICA.test(mensaje))
+    return idioma === 'en'
+      ? 'Something is missing or not written correctly. Check it and try again.'
+      : 'Falta un dato o está mal escrito. Revísalo e inténtalo de nuevo.';
+  return avisoCasillaEnIdioma(mensaje, idioma);
+}
+
 /** Lee el cuerpo JSON y lo valida. Si algo falla, responde con el primer error en palabras claras. */
 export async function leerCuerpo<T extends z.ZodType>(c: Context, esquema: T): Promise<z.infer<T>> {
   let cuerpo: unknown;
@@ -28,10 +44,7 @@ export async function leerCuerpo<T extends z.ZodType>(c: Context, esquema: T): P
     const primero = r.error.issues[0];
     // C-CASILLA-CON-SU-TIPO: el aviso de la casilla, en el idioma de la app.
     const idioma = c.req.header('x-idioma') === 'en' ? 'en' : 'es';
-    throw new ErrorDatos(
-      avisoCasillaEnIdioma(primero?.message ?? 'Datos inválidos.', idioma),
-      primero?.path.join('.'),
-    );
+    throw new ErrorDatos(avisoParaPersonas(primero?.message, idioma), primero?.path.join('.'));
   }
   return r.data;
 }

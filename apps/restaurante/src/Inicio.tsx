@@ -1,10 +1,9 @@
+import { ConfirmarCancelar } from './ConfirmarCancelar';
 import { PedirCancelacion } from './PedirCancelacion';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type React from 'react';
 import {
-  Alert,
   Image,
-  Platform,
   Pressable,
   ScrollView,
   Switch,
@@ -178,12 +177,9 @@ const T = {
     aceptar: 'Aceptar',
     listo: '¡Listo!',
     minutos: 'min',
-    rechazar: 'Rechazar pedido',
+    rechazar: 'Cancelar pedido',
     pedirCancelacion: 'Pedir cancelación a soporte',
     cancelacionPendiente: 'Cancelación pedida: soporte la está revisando.',
-    confirmarRechazo: '¿Rechazar este pedido? Se le devuelve todo el dinero al cliente.',
-    si: 'Sí, rechazar',
-    no: 'No',
     mas: 'Más opciones',
     abierto: 'Recibiendo pedidos',
     asistenteTitulo: 'Termina de preparar tu negocio',
@@ -252,12 +248,9 @@ const T = {
     aceptar: 'Accept',
     listo: 'Ready!',
     minutos: 'min',
-    rechazar: 'Reject order',
+    rechazar: 'Cancel order',
     pedirCancelacion: 'Ask support to cancel',
     cancelacionPendiente: 'Cancellation requested: support is reviewing it.',
-    confirmarRechazo: 'Reject this order? The customer gets a full refund.',
-    si: 'Yes, reject',
-    no: 'No',
     mas: 'More options',
     abierto: 'Taking orders',
     asistenteTitulo: 'Finish setting up your business',
@@ -304,16 +297,6 @@ const T = {
 };
 
 const TIEMPOS = [10, 15, 20, 30, 45];
-
-function confirmar(mensaje: string, si: string, no: string): Promise<boolean> {
-  if (Platform.OS === 'web') return Promise.resolve(window.confirm(mensaje));
-  return new Promise((r) =>
-    Alert.alert('', mensaje, [
-      { text: no, style: 'cancel', onPress: () => r(false) },
-      { text: si, style: 'destructive', onPress: () => r(true) },
-    ]),
-  );
-}
 
 /**
  * Cobro directo (C-COBRO-DIRECTO-LOCAL): cuánto le cobra el restaurante al repartidor en el mostrador
@@ -419,6 +402,8 @@ export function Inicio() {
   const [menuDe, setMenuDe] = useState<string | null>(null);
   // C-CANCELAR-LISTO: el pedido listo cuya cancelación se está pidiendo a soporte.
   const [cancelando, setCancelando] = useState<string | null>(null);
+  // C-CANCELAR-CON-SEGUNDA-PANTALLA: el pedido que espera el «¿seguro?» antes de cancelarse.
+  const [porCancelar, setPorCancelar] = useState<string | null>(null);
   const [pinLocal, setPinLocal] = useState('');
   // C-AGUA-RECARGA: el motivo cuando la recargadora no pudo llenar los botellones.
   const [motivoSinRecarga, setMotivoSinRecarga] = useState('');
@@ -574,10 +559,10 @@ export function Inicio() {
     }
   }
 
-  async function rechazar(p: Pedido) {
+  function rechazar(p: Pedido) {
+    // C-CANCELAR-CON-SEGUNDA-PANTALLA: nunca se cancela con un solo toque.
     setMenuDe(null);
-    if (p.prueba || (await confirmar(t.confirmarRechazo, t.si, t.no)))
-      await accion(`/datos/restaurante/pedidos/${p.id}/rechazar`);
+    setPorCancelar(p.id);
   }
 
   if (rest === null) {
@@ -919,6 +904,18 @@ export function Inicio() {
           etiqueta={`${t.aceptar} · ${m} ${t.minutos}${m === cocina.prepSugerida ? ` · ${t.sugerido}` : ''}`}
           alTocar={() => void accion(`/datos/restaurante/pedidos/${p.id}/aceptar`, { minutos: m })}
         />
+        {/* C-CANCELAR-CON-SEGUNDA-PANTALLA: pequeño y gris, para que nadie lo toque sin querer. */}
+        <Pressable
+          testID="pedido-cancelar"
+          onPress={() => rechazar(p)}
+          accessibilityRole="button"
+          hitSlop={8}
+          style={{ alignSelf: 'center', paddingVertical: 10, marginTop: 4 }}
+        >
+          <Text style={{ color: '#666B73', fontSize: 13, textDecorationLine: 'underline' }}>
+            {t.rechazar}
+          </Text>
+        </Pressable>
       </View>
     );
   };
@@ -1667,6 +1664,7 @@ export function Inicio() {
     </>
   );
 
+  const pedidoPorCancelar = porCancelar ? pedidos.find((p) => p.id === porCancelar) : undefined;
   // C-PEDIDO-NUEVO-ARRIBA: con un pedido esperando, nada va por encima de él.
   const conPedidoNuevo = !detalle && vista === 'inicio' && nuevos.length > 0;
   const avisosDeArriba = (
@@ -1691,6 +1689,32 @@ export function Inicio() {
           idioma={idioma}
           alCerrar={() => setCancelando(null)}
           alEnviar={() => void cargar()}
+        />
+      ) : null}
+      {pedidoPorCancelar ? (
+        <ConfirmarCancelar
+          idioma={idioma}
+          numero={numero(pedidoPorCancelar)}
+          textoAceptar={
+            pedidoPorCancelar.estado === 'pagado' &&
+            pedidoPorCancelar.ajuste?.estado !== 'pendiente'
+              ? `${tr.aceptarPedido} · ${elegido[pedidoPorCancelar.id] ?? cocina.prepSugerida} ${t.minutos}`
+              : undefined
+          }
+          alCerrar={() => setPorCancelar(null)}
+          alAceptar={() => {
+            const p = pedidoPorCancelar;
+            setPorCancelar(null);
+            if (p.estado === 'pagado' && p.ajuste?.estado !== 'pendiente')
+              void accion(`/datos/restaurante/pedidos/${p.id}/aceptar`, {
+                minutos: elegido[p.id] ?? cocina.prepSugerida,
+              });
+          }}
+          alCancelar={() => {
+            const id = pedidoPorCancelar.id;
+            setPorCancelar(null);
+            void accion(`/datos/restaurante/pedidos/${id}/rechazar`);
+          }}
         />
       ) : null}
       {detalle ? (
