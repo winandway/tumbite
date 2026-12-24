@@ -1,3 +1,4 @@
+2026-12-23 · revisor-calidad · Camila mira la cuenta de quien escribe antes de contestar (C-CAMILA-COMPRUEBA, todos los países), séptima vuelta: APROBADO · ok · fd5291aa392
 2026-12-23 · revisor-calidad · paso B de Camila, web y páginas abiertas desde las apps, rango b6b99468d7d a efdb7847465 (todos los países): APROBADO · ok · efdb7847465
 2026-12-23 · auditor-tiendas · paso B de Camila (todos los países): APTO, sin verlo en un iPhone real · ok · efdb7847465
 2026-12-23 · revisor-calidad · segunda vuelta de fotos, promesas y contestadores de Camila con el paso A unido (todos los países): APROBADO · ok · 8dfcee62d0a
