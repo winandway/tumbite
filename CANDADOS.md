@@ -220,6 +220,7 @@ commit regenera este índice solo (C-CANDADOS-UN-ARCHIVO).
 - [C-CAPTURAS-TIENDAS](docs/candados/C-CAPTURAS-TIENDAS.md) · C-CAPTURAS-TIENDAS: las capturas de la App Store y Google Play salen solas (14 oct 2026)
 - [C-CARA-PARA-TRABAJAR](docs/candados/C-CARA-PARA-TRABAJAR.md) · C-CARA-PARA-TRABAJAR · sin la foto de la cara no es «Puede trabajar», y la luz dice qué recibe hoy (12 dic 2026, Richard por Gerencia, con captura) — todos los países con plazo de papeles (Venezuela y Perú hoy) · servidor, panel y Driver
 - [C-CARA-PENDIENTE](docs/candados/C-CARA-PENDIENTE.md) · C-CARA-PENDIENTE · la comparación de la cara que quedó sin hacer se rehace sola (13 dic 2026, fallo real, reclamo de Richard: «su cédula está correcta, sube todos los documentos y el sistema automático no lo hace») — todos los países · servidor
+- [C-CARABOBO-COPIA-PARCIAL](docs/candados/C-CARABOBO-COPIA-PARCIAL.md) · C-CARABOBO-COPIA-PARCIAL · 22 de diciembre de 2026
 - [C-CARGA-PILOTO](docs/candados/C-CARGA-PILOTO.md) · C-CARGA-PILOTO · un camión se puede habilitar y solo un camión hace aparecer Carga (11 dic 2026, orden de Richard por Gerencia) — todos los países · servidor, panel y Driver
 - [C-CARGA-PRECIO-VIGENTE](docs/candados/C-CARGA-PRECIO-VIGENTE.md) · C-CARGA-PRECIO-VIGENTE · un precio que llega tarde no se queda en pantalla (8 dic 2026) — todos los países · Divoox (Moto, Carro, Envíos y Carga)
 - [C-CARGA-PUNTA-A-PUNTA](docs/candados/C-CARGA-PUNTA-A-PUNTA.md) · C-CARGA-PUNTA-A-PUNTA (10 dic 2026, pedido de Richard por Gerencia) — Venezuela

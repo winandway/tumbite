@@ -20,7 +20,7 @@ El verificador independiente `scripts/celdas/conciliar_carabobo.py` recibe por e
 Las cinco pruebas locales en `scripts/celdas/test_conciliar_carabobo.py` pasaron con datos sintéticos. Para repetirlas desde este árbol de trabajo se usa el siguiente comando.
 
 ```sh
-cd /Users/windocellc/Divoox/.worktrees/expansion-tres-22dic/scripts/celdas && python3 -B -m unittest test_conciliar_carabobo
+cd scripts/celdas && python3 -B -m unittest test_conciliar_carabobo
 ```
 
 Antes de cualquier corte futuro hay que repetir las dos lecturas tras la verificación de los datos que faltan. Se cerró la clasificación, quedan abiertas las correcciones individuales. No se modificaron usuarios, sesiones ni asignaciones.
