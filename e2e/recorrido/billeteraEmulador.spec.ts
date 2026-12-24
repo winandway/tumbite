@@ -882,3 +882,89 @@ for (const retiro of [true, false]) {
     await foto(page, 'saldo-tras-' + operacion);
   });
 }
+
+test('Respuesta perdida al pasar a saldo: relee los fondos y el reintento no duplica el traspaso', async ({
+  page,
+  request,
+}) => {
+  await abrir(page, request, 'VE', false, true, 'es', false, false, false, 500);
+  await page.route('**/datos/repartidor/retiro-pago-movil', (r) =>
+    r.fulfill({
+      json: {
+        disponible: true,
+        conGerente: true,
+        pais: 'VE',
+        moneda: 'USD',
+        gerente: null,
+        ganancias: 1200,
+        minimo: 100,
+        maximo: 1200,
+        tasa: null,
+        guardado: null,
+        pendiente: null,
+        historial: [],
+      },
+    }),
+  );
+  const intentos: string[] = [];
+  let lecturas = 0;
+  let transferidos = 0;
+  await page.route('**/datos/billetera', (r) => {
+    if (intentos.length) lecturas++;
+    return r.fallback();
+  });
+  await page.route('**/datos/repartidor/regalos/a-saldo', (r) => {
+    const k = r.request().headers()['idempotency-key'] ?? '';
+    if (!k || !intentos.includes(k)) transferidos += r.request().postDataJSON().monto;
+    intentos.push(k);
+    // El servidor ya aceptó el primer envío. El teléfono no recibe el resultado.
+    return intentos.length === 1
+      ? r.abort()
+      : r.fulfill({ json: { monto: 500, repetido: intentos.length === 2 } });
+  });
+  await page.getByTestId('pestana-ganancias').click();
+  await page.getByTestId('pasar-saldo-abrir').click();
+  await page.getByTestId('pasar-saldo-todo').click();
+  const boton = page.getByTestId('pasar-saldo-confirmar');
+  await boton.click();
+  await expect.poll(() => intentos.length).toBe(1);
+  await expect(page.getByTestId('pasar-saldo-incierto')).toBeVisible();
+  await expect.poll(() => lecturas).toBeGreaterThan(0);
+  await foto(page, 'traspaso-incierto');
+  expect(intentos).toHaveLength(1);
+  await boton.click();
+  await expect(page.getByTestId('pasar-saldo-listo')).toBeVisible();
+  await expect(page.getByTestId('pasar-saldo-listo')).toContainText('ya se había completado');
+  expect(intentos).toHaveLength(2);
+  expect(intentos[0]).toMatch(/^[a-zA-Z0-9_-]{8,80}$/);
+  expect(intentos[1]).toBe(intentos[0]);
+  expect(transferidos).toBe(500);
+  // Otra confirmación ya resuelta sí es una operación nueva, aunque el importe coincida.
+  await page.getByTestId('pasar-saldo-abrir').click();
+  await page.getByTestId('pasar-saldo-todo').click();
+  await boton.click();
+  await expect.poll(() => intentos.length).toBe(3);
+  expect(intentos[2]).not.toBe(intentos[1]);
+  expect(transferidos).toBe(1000);
+});
+
+test('Fallo de lectura tras retirar: avisa que el saldo anterior no está actualizado', async ({
+  page,
+  request,
+}) => {
+  await abrir(page, request, 'US');
+  let envios = 0;
+  await page.route('**/datos/billetera/retirar', (r) => {
+    envios++;
+    return r.fulfill({ json: { retiro: { estado: 'pagado' } } });
+  });
+  await page.route('**/datos/billetera', (r) =>
+    envios ? r.fulfill({ status: 500, json: { error: 'lectura interrumpida' } }) : r.fallback(),
+  );
+  await page.getByTestId('pestana-ganancias').click();
+  await page.getByTestId('retiro-stripe').click();
+  await page.getByText('Confirmar retiro', { exact: true }).click();
+  await expect(page.getByTestId('fondos-reintentar')).toContainText('último saldo recibido');
+  await foto(page, 'lectura-no-confirmada');
+  expect(envios).toBe(1);
+});

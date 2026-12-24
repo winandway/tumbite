@@ -51,7 +51,8 @@ import {
 import { ALTA_REPARTIDOR } from '../zonaConductor';
 import { MAX_FOTO_BYTES, tipoReal } from './fotos';
 import { faltaSubirPapelDelReparto, sqlAptos } from '../aprobadosNoElegibles';
-import { estadoDelConductor, vehiculosSoloARevision } from './servicios';
+import { habilitarConPapelesCompletos } from '../plazoPapelesHabilita';
+import { esServicioAlMomento, estadoDelConductor, vehiculosSoloARevision } from './servicios';
 import { cumplirPedidos } from '../pedidosReemplazo';
 
 /**
@@ -1077,7 +1078,8 @@ async function despuesDeEnviarIdentidad(
   const robot = await (
     await import('../robotIdentidad')
   )
-    .correrRobotIdentidad(env, db, { soloId: u.id })
+    // C-SEGUNDA-MIRADA: aquí el conductor está esperando; la segunda mirada la hace la vuelta de la hora.
+    .correrRobotIdentidad(env, db, { soloId: u.id, sinSegunda: true })
     .catch((err: unknown) => {
       console.error('verificación: robot de identidad', err);
       return null;
@@ -1108,7 +1110,7 @@ export async function enviarSoloTrasSubir(
     await (
       await import('../robotIdentidad')
     )
-      .correrRobotIdentidad(env, db, { soloId: u.id })
+      .correrRobotIdentidad(env, db, { soloId: u.id, sinSegunda: true })
       .catch((err: unknown) => console.error('verificación: revisión automática', err));
   return r;
 }
@@ -1224,7 +1226,9 @@ export async function plazoCumplido(db: D1Database, conductorId: string) {
     estadoDelConductor(db, conductorId, false, Number.MAX_SAFE_INTEGER, { sinPlazo: true }),
   ]);
   const entera = new Set(sin.servicios.filter((s) => s.puedeActivar).map((s) => s.servicioId));
-  const conPlazo = con.servicios.filter((s) => s.puedeActivar);
+  // C-PLAZO-HABILITA-SOLO: solo los servicios que se reparten. Una ambulancia es un directorio (nadie la
+  // «habilita»): contarla dejaba sin cerrar el plazo de todo el que maneja un carro.
+  const conPlazo = con.servicios.filter((s) => s.puedeActivar && esServicioAlMomento(s.servicioId));
   if (!conPlazo.length || !conPlazo.every((s) => entera.has(s.servicioId))) return false;
 
   // La app puede mostrar un servicio activable aunque el reparto exija otro documento.
@@ -1238,10 +1242,13 @@ export async function plazoCumplido(db: D1Database, conductorId: string) {
         WITH plazo_papeles AS (SELECT * FROM main.plazo_papeles WHERE 0)
         ${aptos}
       )
-      SELECT servicio_id FROM actuales
-      EXCEPT SELECT servicio_id FROM definitivos LIMIT 1`,
+      SELECT servicio_id FROM (SELECT servicio_id FROM actuales
+                               EXCEPT SELECT servicio_id FROM definitivos)
+       -- Solo lo que su vehículo hace de verdad: la vista no mira la carrocería y daba Motocarga por
+       -- «perdida» a cualquier moto (C-PLAZO-HABILITA-SOLO).
+       WHERE servicio_id IN (SELECT value FROM json_each(?)) LIMIT 1`,
     )
-    .bind(conductorId)
+    .bind(conductorId, JSON.stringify(conPlazo.map((s) => s.servicioId)))
     .first();
   return !perdida;
 }
@@ -1249,7 +1256,12 @@ export async function plazoCumplido(db: D1Database, conductorId: string) {
 /** La vuelta diaria del plazo (la llama el reloj en su vuelta de cada hora; corre una vez al día). */
 export async function correrPlazoPapeles(env: Env, db: D1Database) {
   if (new Date().getUTCHours() !== HORA_RECORDATORIOS_UTC) return 0;
-  return recordarPlazos(env, db, (id) => situacionDelPlazo(db, id));
+  return recordarPlazos(env, db, async (id) => {
+    // C-PLAZO-HABILITA-SOLO: antes de decidir si se le recuerda o se le pausa, quien ya lo tiene todo
+    // aprobado queda habilitado (y su plazo se cierra como completo, sin ningún aviso).
+    await habilitarConPapelesCompletos(db, id);
+    return situacionDelPlazo(db, id);
+  });
 }
 
 /**

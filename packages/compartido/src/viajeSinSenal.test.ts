@@ -229,4 +229,10 @@ describe('C-VIAJE-SIN-SENAL: los textos', () => {
         expect(texto).not.toMatch(/error|revisa tu|check your|inténtalo|try again later/i);
     expect(Object.keys(TEXTOS_SIN_SENAL.es)).toEqual(Object.keys(TEXTOS_SIN_SENAL.en));
   });
+
+  // C-RECHAZO-NO-SE-PIERDE: Android corta el título del cuadro a dos renglones (visto en el emulador).
+  it('el título del paso que no entró cabe entero en el cuadro', () => {
+    for (const idioma of ['es', 'en'] as const)
+      expect(TEXTOS_SIN_SENAL[idioma].devuelto.length).toBeLessThanOrEqual(40);
+  });
 });

@@ -46,4 +46,23 @@ describe('la oferta se ve y suena en cualquier pantalla de Driver', () => {
   it('un aviso de oferta con la app abierta trae la oferta YA (no espera el sondeo de 5 s)', () => {
     expect(inicio).toMatch(/useAvisosPrimerPlano\(\s*'repartidor'/);
   });
+
+  // 23 dic 2026 (visto en el emulador): el conductor aceptaba desde «Avisos», el viaje quedaba suyo y la
+  // app seguía en «Avisos»: no veía ni la dirección ni el botón de llegada.
+  it('al aceptar un viaje o una comida desde otra pantalla, la app lo lleva a su viaje', () => {
+    const inicio = readFileSync(join(import.meta.dirname, '..', 'Inicio.tsx'), 'utf8');
+    const trozo = (desde: string) => {
+      const a = inicio.indexOf(desde);
+      expect(a).toBeGreaterThan(0);
+      return inicio.slice(a, inicio.indexOf('\n  }\n', a));
+    };
+    for (const f of ['async function accionViaje(', 'async function accion(']) {
+      const cuerpo = trozo(f);
+      // Después de recargar: antes, la hoja se mudaría de sitio y la alarma volvería a sonar.
+      expect(cuerpo.lastIndexOf('irAlTrabajoAceptado(ruta)'), f).toBeGreaterThan(
+        cuerpo.lastIndexOf('await cargar()'),
+      );
+    }
+    expect(trozo('function irAlTrabajoAceptado(')).toContain("setVista('inicio')");
+  });
 });

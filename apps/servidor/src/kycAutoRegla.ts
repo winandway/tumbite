@@ -12,7 +12,8 @@ import { CONFIANZA_VERDE } from './verificacionIa';
  *
  * «Claro» quiere decir, y nada menos:
  * - la cédula se lee bien: su foto en verde, confianza alta y con su número leído;
- * - la cara es la misma del documento («misma», verde, confianza alta);
+ * - la cara es la misma del documento («misma», verde, confianza alta); si la primera comparación quedó
+ *   en «dudoso», vale la segunda solo con su interruptor en «activo» (C-SEGUNDA-MIRADA);
  * - no hay otra cuenta con la misma cédula ni con la misma cara, ni un cruce que no cuadre;
  * - la licencia y el seguro, si están en revisión, en verde y con su fecha de vencimiento leída y
  *   vigente (sin fecha no se sabe si está vigente: lo mira una persona);
@@ -79,6 +80,8 @@ export type DocAuto = {
     confianza: number | null;
   } | null;
   fotos: FotoAuto[];
+  /** Solo la cara: la segunda mirada de SUS fotos de hoy, si se hizo (C-SEGUNDA-MIRADA). */
+  segunda?: { resultado: string; confianza: number | null; color: string } | null;
   /** Solo la placa: lo leído cruzado con lo escrito o con el título. */
   placa?: { estado: 'igual' | 'dudosa' | 'distinta' | 'unica' } | null;
   /** Solo el título: si el dueño que dice es el conductor (C-LECTURA-PAPELES). */
@@ -101,6 +104,8 @@ export type EntradaAuto = {
   yaPedidos: readonly string[];
   /** Aprobar también las fotos del vehículo que están claras. */
   conVehiculo: boolean;
+  /** C-SEGUNDA-MIRADA: la segunda mirada cuenta para aprobar (interruptor en «activo»). */
+  segundaActiva?: boolean;
 };
 
 export const MOTIVOS_AUTO = [
@@ -166,6 +171,35 @@ export function fotoMala(d: DocAuto): MotivoPedir | null {
   return null;
 }
 
+const esMisma = (
+  x: { resultado: string | null; color: string; confianza: number | null } | null | undefined,
+) => x?.resultado === 'misma' && x.color === 'verde' && alta(x.confianza);
+
+/**
+ * C-SEGUNDA-MIRADA: ¿la cara es clara? Con la primera comparación, como siempre; o, si el interruptor
+ * está en «activo» y la primera quedó en «dudoso», con la segunda. Una primera «distinta» no se levanta.
+ */
+function caraClara(d: DocAuto, e: EntradaAuto): boolean {
+  if (!d.ia) return false;
+  if (esMisma({ resultado: d.ia.clase, color: d.ia.color, confianza: d.ia.confianza })) return true;
+  return e.segundaActiva === true && d.ia.clase === 'dudoso' && esMisma(d.segunda);
+}
+
+/**
+ * C-SEGUNDA-MIRADA: ¿lo ÚNICO que frena esta identidad es una cara «dudoso»? Se le pregunta a la misma
+ * regla qué haría si la segunda mirada saliera clara: así «todo lo demás en verde» no es otra lista.
+ */
+export function soloFaltaLaCara(e: EntradaAuto): boolean {
+  const cara = e.documentos.find((d) => d.clave === 'cara');
+  if (cara?.estado !== 'revision' || cara.ia?.clase !== 'dudoso') return false;
+  const clara = { resultado: 'misma', color: 'verde', confianza: 100 };
+  return planAuto({
+    ...e,
+    segundaActiva: true,
+    documentos: e.documentos.map((d) => (d.clave === 'cara' ? { ...d, segunda: clara } : d)),
+  }).aprobar.some((a) => a.clave === 'cara');
+}
+
 /** Por qué ESTE documento no está claro (vacío = claro). */
 export function dudasDe(d: DocAuto, e: EntradaAuto): MotivoAuto[] {
   if (d.clave === 'foto_placa') return d.placa?.estado === 'igual' ? [] : ['placa'];
@@ -186,8 +220,7 @@ export function dudasDe(d: DocAuto, e: EntradaAuto): MotivoAuto[] {
     // La cara: la comparación con el documento (no solo que la foto sea una cara).
     if (!d.ia || d.ia.color === 'sin_ia') return ['sin_lectura'];
     const dudas: MotivoAuto[] = [];
-    if (!(d.ia.clase === 'misma' && d.ia.color === 'verde' && alta(d.ia.confianza)))
-      dudas.push('cara_no_coincide');
+    if (!caraClara(d, e)) dudas.push('cara_no_coincide');
     if (incierta) dudas.push('no_verde');
     if (e.caraParecida) dudas.push('cara_parecida');
     return dudas;

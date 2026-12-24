@@ -331,8 +331,7 @@ export const TEXTOS_SIN_SENAL = {
       'Sin conexión: guardamos la foto del paquete y la enviamos apenas vuelva la señal.',
     guardadoTitulo: 'Guardado en tu teléfono',
     guardadoTexto: 'Lo enviamos apenas vuelva la señal. No tienes que volver ni hacer nada más.',
-    devuelto:
-      'Volvió la señal y el servidor nos dio una indicación sobre un paso que guardamos sin conexión:',
+    devuelto: 'Un paso guardado no entró',
     deOtroViaje: 'Es de un viaje anterior, no del que llevas ahora.',
     entendido: 'Entendido',
   },
@@ -364,8 +363,7 @@ export const TEXTOS_SIN_SENAL = {
     guardadoTitulo: 'Saved on your phone',
     guardadoTexto:
       'We’ll send it as soon as the signal is back. You don’t need to go back or do anything else.',
-    devuelto:
-      'The signal is back and the server gave us a note about a step we saved while you were offline:',
+    devuelto: 'A saved step didn’t go through',
     deOtroViaje: 'It’s about an earlier trip, not the one you’re on now.',
     entendido: 'Got it',
   },

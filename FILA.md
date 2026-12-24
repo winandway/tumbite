@@ -26,6 +26,15 @@
 - [ ] [para: desarrollador] Revisar con el equipo los casos y las respuestas reales de la primera semana en vivo, y ajustar las frases con eso (todos los países). Las de hoy son inventadas.
 - [ ] [para: Gerencia] Confirmar que el Gerente de Zona puede ver en su bandeja el resumen comprobado (saldos, retiros y deudas de quien escribe), y si hace falta exigir el celular confirmado para ligar la cuenta por WhatsApp (todos los países).
 
+## El plazo vence y el conductor completo sigue trabajando (24 dic 2026, C-PLAZO-HABILITA-SOLO, Gerencia) — todos los países con plazo, hoy Venezuela · rama `fase-plazo-habilita-solo-24dic`
+
+- [x] [para: revisor-calidad] Revisar la rama `fase-plazo-habilita-solo-24dic`: visto bueno de 7c5f8f5a07 el 24 dic, con la respuesta del dueño en su papel.
+- [ ] [para: revisor-calidad] Revisar solo la diferencia después de 7c5f8f5a07 (sin contar la mezcla del tren): la prueba del menor de edad y la ventana de la vuelta de cada hora.
+- [ ] [para: desarrollador] Licencia vencida fuera del plazo (todos los países, otra rama; ya pasaba antes): la vista `conductores_elegibles` saca de Moto y Carro, pero no de Comida, Envíos, Carga ni Motocarga, porque lo que pide el tipo de vehículo (`servicio_vehiculo_requisitos`) solo lo mira dentro del plazo. El seguro vencido sí saca de todo. Ninguna tarea del reloj lo frena: `kyc_vencimientos` solo avisa a los 30 y 7 días. Lo único que ayuda es conectarse, que ya no enciende el servicio con la licencia vencida; quien sigue conectado sigue recibiendo. La puerta `papeles_vehiculo_obligatorios` está apagada. Medido el 24 dic en producción: 0 conductores en ese caso; 1 con la licencia ya vencida, todavía dentro de su plazo (hasta el 28 dic), y 1 cuya licencia vence en los próximos 30 días (22 ene). Además, 239 licencias aprobadas no tienen fecha de vencimiento guardada (175 de moto y 64 de carro): a esas nunca les llega ni el aviso ni el freno.
+- [ ] [para: guardia-produccion] Con la rama en vivo, comprobar en la base (solo lectura) que `plazo_habilita_solo` corrió y que ningún conductor con todo aprobado quedó sin habilitación. Son 25 por hora, primero los que vencen antes.
+- [ ] [para: jefe-operaciones] Venezuela · 35 conductores de carro en ciudades con Carro abierto lo tienen todo menos la inspección del vehículo, que la regla entera exige para Carro; al vencer su plazo dejan de recibir viajes de Carro, también los 21 que el equipo ya había habilitado. Decidir si se les pide ya la inspección. El canario no lo avisa si todavía pueden hacer Comida o Envíos.
+- [ ] [para: jefe-operaciones] Venezuela · completar la ficha de los que tienen los papeles aprobados y un dato pendiente nuestro: unos seis sin fecha de nacimiento guardada y dos con un papel aprobado que no cumplió su requisito de licencia.
+
 ## Camila contesta a todos por WhatsApp y correo (23 dic 2026, orden de Richard, C-CAMILA-IA-SIN-PREGUNTAR) — todos los países · rama `fase-camila-sin-permiso-23dic`
 
 - [x] [para: revisor-calidad] Revisar solo la diferencia de 600aa6eeff: visto bueno el 23 dic, con las respuestas del dueño en los dos papeles.
@@ -35,6 +44,11 @@
 - [ ] [para: desarrollador] Declaraciones de «Seguridad de los datos» de Google Play para Driver y Divoox (todos los países): preparar lo que cambia por los datos de la cuenta que recibe el proveedor. No va en esta rama.
 - [ ] [para: tiendas-lanzamientos] Próxima versión de Divoox Driver (todos los países, módulo de Driver): el permiso de ayuda habla de fotos y mensajes, pero con ese permiso el chat manda también nombre, país, estado de la cuenta y saldo. Corregir ese texto (con versión nueva del permiso, C-PERMISO-DEL-TEXTO-DE-HOY) y revisar «Seguridad de los datos» de Google Play. Lo pidió el auditor de tiendas el 23 dic 2026; no va en esta rama.
 - [ ] [para: desarrollador] [sesión: Viaje sin código] Paso B (todos los países, iPhone y iPad): la página de divoox.com abierta dentro de la app de iPhone tiene que mostrar la pregunta explícita del permiso y no la línea de «al enviar». Hasta entonces ahí contesta una persona. Lo pidió el auditor de tiendas el 23 dic 2026; no va en esta rama.
+
+## Segunda mirada de la cara (23 dic 2026, C-SEGUNDA-MIRADA, Richard por Gerencia) — todos los países, hoy Venezuela · rama `fase-kyc-segunda-mirada-23dic`
+
+- [x] [para: revisor-calidad] Revisar la rama `fase-kyc-segunda-mirada-23dic` antes de que entre a un tren y contestar como dueño los papeles `docs/autorizaciones/2026-12-23-verificaciones-segunda-mirada.md` y `2026-12-23-base-segunda-mirada.md` (en el segundo el dueño es guardia-produccion). Nace en «observar»: no aprueba a nadie.
+- [ ] [para: desarrollador] Cuando la rama esté en vivo: rehacer las capturas de la ayuda interna (`npm run build -w @tumbite/panel`, `SOLO=config node scripts/recorrido/capturas-robot-regalos.mjs`) y subirlas con `node scripts/docs/subir-ayuda-interna.mjs`.
 
 ## Chino mandarín en el panel de empresas (22 dic 2026, C-FLEX-IDIOMA-CHINO, Richard por Gerencia) — todos los países · rama `fase-flex-china-mandarin`
 

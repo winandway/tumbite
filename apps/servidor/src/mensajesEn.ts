@@ -3659,6 +3659,10 @@ const dolaresEn = (s = '') =>
     .replace(/dólar$/, 'dollar');
 
 export const MENSAJES_EN_PATRONES: [RegExp, (m: RegExpExecArray) => string][] = [
+  [
+    /^Cambiaron tus ganancias\. Puedes pasar hasta (\d+\.\d{2} [A-Z]{3})\. Revisa el monto antes de confirmar\.$/,
+    (m) => `Your earnings changed. You can move up to ${m[1]}. Check the amount before confirming.`,
+  ],
   ...MENSAJES_EN_PATRONES_COPIA_BASE,
   ...MENSAJES_EN_PATRONES_VIAJE_DIRECTO,
   // C-GERENTE-DEL-ESTADO (13 dic 2026)
