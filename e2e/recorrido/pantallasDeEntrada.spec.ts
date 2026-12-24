@@ -200,7 +200,13 @@ for (const idioma of ['es', 'en'] as const) {
         return;
       }
       await cuentaBorrada;
-      const respuesta = await ruta.fetch();
+      let respuesta = await ruta.fetch();
+      // C-ESCUDO-BASE: una lectura puede salir de la memoria de sesiones de otra copia del servidor hasta
+      // 15 s después del borrado. Pasado ese tiempo la sesión tiene que estar muerta: si no, falla abajo.
+      for (const tope = Date.now() + 20_000; respuesta.status() === 200 && Date.now() < tope;) {
+        await p.waitForTimeout(1_000);
+        respuesta = await ruta.fetch();
+      }
       perfilDespues(respuesta.status());
       await ruta.fulfill({ response: respuesta });
     });
