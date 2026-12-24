@@ -1,0 +1,183 @@
+import { normalizar } from './conocimiento';
+import { esCasoDeDinero } from './dinero';
+
+/**
+ * C-CAMILA-COMPRUEBA (23 dic 2026, orden de Richard por Gerencia: «se tiene que automatizar… puede ver
+ * si lo que está preguntando el usuario es real o no») — todos los países.
+ *
+ * De qué se queja la persona, por palabras y sin IA: las carreras que no le llegan, un viaje o pedido
+ * que salió mal, o dinero que no ve. Es una función pura: quien consulta la cuenta es `comprobar.ts`.
+ */
+
+const LLEGA =
+  '(?:lleg(?:a|an|o|aron|ado|ue|uen|ando|aba)|sal(?:e|en|io|ieron|ido|ga|gan)|sonar|suenan?|suene|sono|sonaron|sonado|cae|caen|cayo|caido|entran?|entro|entrado|pitan?|pitado|aparecen?|aparecido|reciben?|recibo|recibido|recib[ií]|reflejan?)';
+const CARRERA =
+  '(?:carreras?|carreritas?|viajes?|pedidos?|servicios?|solicitud(?:es)?|ofertas?|clientes?|notificacion(?:es)?|nad+a+|nadita|ningun[oa]?|ni una?)';
+
+/** Lo que no llega es otra cosa: un código, un correo, dinero, un regalo, el uniforme. */
+const NO_ES_CARRERA =
+  /\b(codigo|sms|mensaje|correo|enlace|dinero|plata|pago|recarga|regalo|bono|saldo|retiro|uniforme|camisa|bolso|casco|calcomania|comida|mapa|actualizacion|opcion|terminar|finalizar|code|email|money|payment|refund|payout|gift)\b/;
+
+const SIN_CARRERAS: readonly RegExp[] = [
+  new RegExp(`\\bno\\b.{0,22}\\b${LLEGA}\\b.{0,45}\\b${CARRERA}\\b`),
+  new RegExp(`\\b${CARRERA}\\b.{0,25}\\bno\\b.{0,12}\\b${LLEGA}\\b`),
+  new RegExp(`\\bconect(?:ado|ada|o|e|arme|andome)\\b.{0,90}\\bno\\b.{0,25}\\b${LLEGA}\\b`),
+  new RegExp(`\\bno\\b.{0,20}\\b${LLEGA}\\b.{0,60}\\bconectad[oa]\\b`),
+  /\bsuena\b.{0,45}\bno\b.{0,25}\b(veo|refleja|aparece|sale)\b/,
+  /\bsin (ningun |ninguna |una |un )?(carreras?|viajes?|pedidos?|servicios?)\b.{0,30}\b(conectad[oa]|dias|horas|todavia|aun)\b/,
+  /\bconectad[oa]\b.{0,45}\bsin (ningun |ninguna |una |un )?(carreras?|viajes?|pedidos?|servicios?)\b/,
+  new RegExp(
+    `\\b(?:como (?:hago|ago)|que hago|falta es)\\b.{0,25}\\b(?:lleguen|llegar|salgan|caigan)\\b.{0,20}\\b${CARRERA}\\b`,
+  ),
+  /\b(not|n t|no|never|any)\b.{0,30}\b(get|getting|got|receive|receiving|received)\b.{0,25}\b(rides?|trips?|orders?|offers?|requests?)\b/,
+  /\bno (rides?|trips?|orders?|offers?|requests?)\b/,
+];
+const NO_CONECTA: readonly RegExp[] = [
+  /\bno\b.{0,25}\b(deja|puedo|permite|sale|logro|podido|abre)\b.{0,22}\bconect(ar|arme|arse|o)\b/,
+  /\bconectar(me|se)?\b.{0,30}\bno (me )?(lo )?(deja|permite|sale|funciona)\b/,
+  /\bno (se |me )conecta\b/,
+  /\b(can t|cannot|won t|unable to)\b.{0,20}\b(go online|connect)\b/,
+];
+/** No se conecta porque anda en otra cosa: no es un problema que revisar. */
+const ANDA_EN_OTRA =
+  /\b(de viaje|otro trabajo|familiar(es)?|enferm\w*|taller|manana (me |si |activo)|mas tarde|cuando (llegue|este en)|se me (dano|echo a perder))\b/;
+const UBICACION: readonly RegExp[] = [
+  /\b(ajust\w+|registr\w+|activ\w+|arregl\w+|actualiz\w+)\b.{0,25}\b(ubicacion|gps)\b/,
+  /\b(ubicacion|gps)\b.{0,35}\b(no|vieja|desactualizada|ajust\w+|error|falla)\b/,
+  /\b(location|gps)\b.{0,30}\b(not|n t|old|error|adjust|update)\b/,
+];
+
+export type PideCarreras = 'sin_carreras' | 'no_conecta' | 'ubicacion';
+
+/** Un conductor que dice que no le llegan carreras, que no lo deja conectarse o que falla su ubicación. */
+export function hablaDeCarreras(texto: string): PideCarreras | null {
+  const t = normalizar(texto);
+  if (t.length > 400 || NO_ES_CARRERA.test(t)) return null;
+  if (UBICACION.some((r) => r.test(t))) return 'ubicacion';
+  if (ANDA_EN_OTRA.test(t)) return null;
+  if (NO_CONECTA.some((r) => r.test(t))) return 'no_conecta';
+  return SIN_CARRERAS.some((r) => r.test(t)) ? 'sin_carreras' : null;
+}
+
+export type PideViaje =
+  'no_llega' | 'cancelado' | 'demora' | 'no_lo_pidio' | 'si_se_hizo' | 'codigo' | 'como_cancelo';
+
+const QUIEN = '(?:conductora?|chofer|motorizado|moto|carro|taxi|repartidor|delivery|driver)';
+const VIAJE: readonly (readonly [PideViaje, readonly RegExp[]])[] = [
+  [
+    'si_se_hizo',
+    [
+      /\b(viaje|carrera|servicio|traslado)\b.{0,25}\bsi (se )?(hizo|dio|realizo)\b/,
+      /\b(viaje|carrera|servicio|traslado) (ya )?se (hizo|realizo|completo)\b/,
+      /\b(pague|le di|cancele)\b.{0,30}\b(efectivo|al conductor|al chofer)\b/,
+      /\bno (estaba|estuve) en (el|ese) (sitio|punto|lugar)\b/,
+      /\b(ride|trip) (did|was) (happen|completed|done)\b|\bi paid (the driver|cash|in cash)\b/,
+    ],
+  ],
+  [
+    'no_lo_pidio',
+    [
+      /\bno (yo )?(he )?(solicite|solicitado|pedi|pedido|hice|he hecho)\b.{0,25}\b(es[eao]s?|est[eao]s?|ningun[oa]?|nada|viaje|carrera|traslado|servicio)\b/,
+      /\b(i )?(did not|didn t|never) (request|order|ask for|book)\b/,
+    ],
+  ],
+  [
+    'codigo',
+    [
+      /\bcodigo\b.{0,25}\b(viaje|carrera|conductor|chofer|4 digitos|cuatro digitos|iniciar|empezar)\b/,
+      /\b(conductor|chofer)\b.{0,30}\b(pide|pidio|pidiendo)\b.{0,20}\b(codigo|pin)\b/,
+      /\b(4|four) digit (code|pin)\b|\bride code\b/,
+    ],
+  ],
+  [
+    'cancelado',
+    [
+      new RegExp(
+        `\\b${QUIEN}\\b.{0,45}\\b(?:cancel\\w+|rechaz\\w+|solto|se fue|me dejo|libero)\\b`,
+      ),
+      /\bme (la |lo )?(rechaz|cancel)\w+\b/,
+      /\b(rechaz(o|aron)|cancel(o|aron))\b.{0,40}\b(chofer|conductora?|viaje|carrera|pedido|servicio)\b/,
+      /\bno (yo |la |lo |yo la |yo lo )?cancele\b/,
+      /\bcancele\b.{0,60}\b(porque|por que|xq|pasaron|minutos|kilometros|lejos|demora|demoraba|demoro)\b/,
+      /\b(driver|ride|trip|order)\b.{0,30}\bcancel(ed|led)?\b/,
+    ],
+  ],
+  [
+    'demora',
+    [
+      /\bdemor(a|o|aba|ando|aron|ado|ando)\b.{0,15}\bmuch[oa]\b/,
+      /\b\d{1,3} (minutos|min|horas?)\b.{0,40}\b(esper\w+|no puedo)\b/,
+      /\besperando\b.{0,40}\b(conductora?|chofer|moto|carro|viaje|carrera|pedido|\d{1,3} (minutos|min))\b/,
+      /\bwaiting\b.{0,40}\b(driver|ride|order|\d+ min\w*)\b/,
+    ],
+  ],
+  [
+    'no_llega',
+    [
+      new RegExp(`\\bno\\b.{0,12}\\bllega(?:do)?\\b.{0,18}\\b(?:mi |el |la )?${QUIEN}\\b`),
+      new RegExp(
+        `\\b${QUIEN}\\b.{0,45}\\bno (?:me )?(?:lleg\\w+|ha llegado|viene|aparece|lo veo|la veo|se mueve)\\b`,
+      ),
+      /\b(pedi|solicite)\b.{0,70}\bno\b.{0,12}\b(llega|llego|llegado|vino|aparecio)\b/,
+      /\bno (no )?(me )?(ha |a |ya )?llegado( todavia| aun)?$/,
+      /\bdonde (esta|viene|va)\b.{0,12}\b(mi |el |la )?(conductora?|chofer|moto|carro|pedido|viaje|repartidor)\b/,
+      /\bmi (viaje|pedido|carrera) (no llega|donde esta|que paso)\b/,
+      /\b(driver|ride|order)\b.{0,30}\b(not|n t|never)\b.{0,12}\b(here|arriv\w+|show\w*|come|coming)\b|\bwhere is my (driver|ride|order)\b/,
+    ],
+  ],
+  [
+    'como_cancelo',
+    [
+      /\b(como|donde)\b.{0,25}\bcancel(o|ar|arlo|arla)\b/,
+      /^(quiero |necesito )?cancelar( (el|mi|un) (viaje|pedido|servicio))?$/,
+      /\bhow (do|can) i cancel\b/,
+    ],
+  ],
+];
+
+/** Lo que el pasajero o el cliente cuenta de su último viaje o pedido. */
+export function hablaDeSuViaje(texto: string): PideViaje | null {
+  const t = normalizar(texto);
+  if (t.length > 400) return null;
+  for (const [cual, reglas] of VIAJE) if (reglas.some((r) => r.test(t))) return cual;
+  return null;
+}
+
+/** El conductor cuenta que perdió, soltó o no pudo cerrar un viaje suyo. */
+export function hablaDeUnViajeSuyo(texto: string): boolean {
+  const t = normalizar(texto);
+  return (
+    /\b(quitaron|cancelaron|cancelo)\b.{0,33}\b(carrera|viaje|servicio|cliente|pasajer[oa])\b/.test(
+      t,
+    ) ||
+    /\b(cliente|pasajer[oa])\b.{0,30}\b(cancelo|no (estaba|aparecio|salio|llego))\b/.test(t) ||
+    /\bno (me )?(sale|deja|puedo|aparece)\b.{0,25}\b(terminar|finalizar|iniciar|completar)\b/.test(
+      t,
+    ) ||
+    /\b(tuve|hubo) (un |unos )?(problemas?|inconvenientes?)\b.{0,20}\b(carrera|viaje|servicio)\b/.test(
+      t,
+    )
+  );
+}
+
+const QUE_DINERO =
+  '(?:recargas?|saldo|regalo|bono|retiro|pago|dinero|plata|deposito|transferencia|devolucion|comision|dolar(?:es)?)';
+const DINERO: readonly RegExp[] = [
+  new RegExp(
+    `\\bno\\b.{0,18}\\b(?:lleg\\w+|aparec\\w+|reflej\\w+|acredit\\w+|cay\\w+|entr\\w+|carg\\w+|ve|veo)\\b.{0,22}\\b${QUE_DINERO}\\b`,
+  ),
+  new RegExp(
+    `\\b(?:mi|el|la|mis) ${QUE_DINERO}\\b.{0,30}\\bno\\b.{0,15}\\b(?:lleg\\w+|aparec\\w+|reflej\\w+|esta|cay\\w+|sale)\\b`,
+  ),
+  /\bme (han |an )?(descont|quit|rebaj|cobr|debit|rest)\w+\b.{0,70}\b(saldo|comision|carreras?|viajes?|bs|bolivares|dolar(es)?|plata|dinero|sin|nunca|no)\b/,
+  /\b(se me |me )(bajo|desaparecio|perdio)\b.{0,15}\b(el |mi )?(saldo|dinero|plata|regalo|bono)\b/,
+  /\b(donde esta|que paso con|cuando (me )?(llega|pagan|cae|entra))\b.{0,20}\b(mi |el |la )?(recarga|saldo|regalo|bono|retiro|pago|dinero|plata)\b/,
+  /\bmi (recarga|retiro)\b.{0,25}\b(pendiente|revision|rechaz\w+|aprob\w+|demor\w+)\b/,
+  /\b(where is|when will i get|did not get|didn t get|haven t received|not received)\b.{0,20}\b(my )?(payout|withdrawal|top up|balance|gift|money|refund)\b/,
+];
+
+/** Dinero que no ve o que le descontaron. Todo reclamo de C-CAMILA-DINERO-AL-EQUIPO también cuenta. */
+export function hablaDeSuDinero(texto: string): boolean {
+  const t = normalizar(texto);
+  return t.length <= 600 && (esCasoDeDinero(texto) || DINERO.some((r) => r.test(t)));
+}

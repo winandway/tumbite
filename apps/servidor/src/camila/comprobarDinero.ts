@@ -1,0 +1,447 @@
+import { MONEDA_SALDO_DIVOOX } from '@tumbite/compartido';
+import { saldoLibro } from '../internacional/libro';
+import { saldoDeCliente } from '../saldoCliente';
+import { normalizar } from './conocimiento';
+import type { Contexto } from './herramientas';
+import {
+  type Comprobado,
+  cuandoFue,
+  di,
+  horaDe,
+  minutosDesde,
+  nombreDe,
+  plata,
+} from './comprobarComun';
+
+/**
+ * C-CAMILA-COMPRUEBA, punto 3 (23 dic 2026) — todos los países. «No me llegó la recarga, el retiro, el
+ * regalo» o «me descontó»: se busca el movimiento real en la cuenta de quien escribe y se le dice su
+ * estado. Solo lee; nunca mueve dinero, ni promete, ni aprueba. El reclamo sigue yendo al equipo
+ * (C-CAMILA-DINERO-AL-EQUIPO), ahora con lo comprobado escrito en el caso.
+ */
+const DIAS = 30;
+const DIAS_DESCUENTOS = 5;
+
+type Parte = { texto: string; nota: string; caso?: boolean };
+
+export async function comprobarDinero(c: Contexto): Promise<Comprobado | null> {
+  if (!c.persona.usuario_id) return null;
+  const hecho = c.rol === 'repartidor' ? await delConductor(c) : await delCliente(c);
+  return hecho;
+}
+
+const DE_QUE = {
+  retiro: /\b(retir\w*|payout|withdraw\w*|no me (han )?pag(aron|ado|an))\b/,
+  recarga: /\b(recarg\w*|top(ped)? up|deposit\w*|transfer\w*|abone|pago movil|referencia)\b/,
+  regalo: /\b(regalo|bono|bienvenida|gift|bonus)\b/,
+  descuento: /\b(descont\w*|descuent\w*|quit\w*|rebaj\w*|debit\w*|cobr\w*|bajo|rest\w*|charged)\b/,
+};
+
+async function delConductor(c: Contexto): Promise<Comprobado | null> {
+  const id = c.persona.usuario_id!;
+  const i = c.idioma;
+  const db = c.db;
+  const [d, tz] = await Promise.all([
+    db
+      .prepare(
+        `SELECT z.pais, z.moneda FROM repartidores r JOIN zonas z ON z.id = r.zona_id WHERE r.usuario_id = ?`,
+      )
+      .bind(id)
+      .first<{ pais: string; moneda: string }>(),
+    horaDe(c),
+  ]);
+  if (!d) return null;
+  const t = normalizar(c.pregunta);
+  const partes: Parte[] = [];
+  if (DE_QUE.retiro.test(t)) partes.push(await suRetiro(c, id, tz));
+  if (DE_QUE.recarga.test(t)) partes.push(await suRecarga(c, id, tz));
+  if (DE_QUE.regalo.test(t)) {
+    const r = await suRegalo(c, id, tz);
+    // Sin un regalo acreditado, manda el camino de siempre (la regla de su ciudad y la bandeja).
+    if (!r && !partes.length) return null;
+    if (r) partes.push(r);
+  }
+  if (DE_QUE.descuento.test(t) || !partes.length) partes.push(await susDescuentos(c, id, d, tz));
+  const saldo = await saldoLibro(db, id, 'prepago', d.pais, d.moneda);
+  return {
+    tema: 'dinero',
+    respuesta: [
+      ...partes.map((p) => p.texto),
+      di(
+        i,
+        `Tu saldo para trabajar ahora es ${plata(saldo, d.moneda, i)}.`,
+        `Your working balance right now is ${plata(saldo, d.moneda, i)}.`,
+      ),
+    ].join('\n\n'),
+    resumen: `${partes.map((p) => p.nota).join('; ')}; saldo ${plata(saldo, d.moneda, 'es')}`,
+    caso: partes.some((p) => p.caso) ? 'dinero' : null,
+  };
+}
+
+async function suRetiro(c: Contexto, id: string, tz: string): Promise<Parte> {
+  const i = c.idioma;
+  const [local, banco] = await Promise.all([
+    c.db
+      .prepare(
+        `SELECT monto, moneda, estado, motivo, creado_en, pagado_en FROM retiros_pago_movil
+          WHERE conductor_id = ? AND creado_en >= datetime('now', '-${DIAS} days') ORDER BY creado_en DESC LIMIT 1`,
+      )
+      .bind(id)
+      .first<{
+        monto: number;
+        moneda: string;
+        estado: string;
+        motivo: string;
+        creado_en: string;
+        pagado_en: string | null;
+      }>(),
+    c.db
+      .prepare(
+        `SELECT monto_centavos AS monto, estado, creado_en FROM retiros
+          WHERE usuario_id = ? AND creado_en >= datetime('now', '-${DIAS} days') ORDER BY creado_en DESC LIMIT 1`,
+      )
+      .bind(id)
+      .first<{ monto: number; estado: string; creado_en: string }>(),
+  ]);
+  if (!local && !banco)
+    return {
+      texto: di(
+        i,
+        `No veo ningún retiro pedido desde tu cuenta en los últimos ${DIAS} días. Se pide en Divoox Driver, en Ganancias.`,
+        `I don’t see any withdrawal requested from your account in the last ${DIAS} days. You request it in Divoox Driver, under Earnings.`,
+      ),
+      nota: `sin retiros en ${DIAS} días`,
+    };
+  if (local && (!banco || local.creado_en >= banco.creado_en)) {
+    const m = plata(local.monto, local.moneda, i);
+    const cuando = cuandoFue(local.creado_en, tz, i);
+    const nota = `retiro de ${plata(local.monto, local.moneda, 'es')} pedido ${local.creado_en} UTC: ${local.estado}`;
+    if (local.estado === 'pagado')
+      return {
+        texto: di(
+          i,
+          `Tu retiro de ${m} aparece pagado${local.pagado_en ? ` ${cuandoFue(local.pagado_en, tz, i)}` : ''}. Revisa los movimientos de la cuenta de pago móvil que tienes registrada.`,
+          `Your ${m} withdrawal shows as paid${local.pagado_en ? ` ${cuandoFue(local.pagado_en, tz, i)}` : ''}. Check the activity of the mobile payment account you registered.`,
+        ),
+        nota,
+      };
+    if (local.estado === 'anulado')
+      return {
+        texto: di(
+          i,
+          `Tu retiro de ${m}, pedido ${cuando}, se anuló${local.motivo ? `: ${local.motivo}` : ''}.`,
+          `Your ${m} withdrawal, requested ${cuando}, was canceled${local.motivo ? `: ${local.motivo}` : ''}.`,
+        ),
+        nota,
+        caso: true,
+      };
+    return {
+      texto: di(
+        i,
+        `Tu retiro de ${m}, pedido ${cuando}, está pendiente de pago: todavía no ha salido.`,
+        `Your ${m} withdrawal, requested ${cuando}, is pending: it hasn’t been sent yet.`,
+      ),
+      nota,
+      caso: minutosDesde(local.creado_en) > 24 * 60,
+    };
+  }
+  const b = banco!;
+  const m = plata(b.monto, 'USD', i);
+  const cuando = cuandoFue(b.creado_en, tz, i);
+  return {
+    texto:
+      b.estado === 'confirmado'
+        ? di(
+            i,
+            `Tu retiro de ${m}, pedido ${cuando}, ya salió hacia tu banco. El banco puede tardar unos días en mostrarlo.`,
+            `Your ${m} withdrawal, requested ${cuando}, has been sent to your bank. The bank may take a few days to show it.`,
+          )
+        : di(
+            i,
+            `Tu retiro de ${m}, pedido ${cuando}, todavía no ha salido hacia tu banco.`,
+            `Your ${m} withdrawal, requested ${cuando}, hasn’t been sent to your bank yet.`,
+          ),
+    nota: `retiro al banco de ${plata(b.monto, 'USD', 'es')} pedido ${b.creado_en} UTC: ${b.estado}`,
+    caso: b.estado === 'fallido' || b.estado === 'revision',
+  };
+}
+
+async function suRecarga(c: Contexto, id: string, tz: string): Promise<Parte> {
+  const i = c.idioma;
+  const [r, carga] = await Promise.all([
+    c.db
+      .prepare(
+        `SELECT monto, estado, motivo, creado_en FROM recargas_pago_movil
+          WHERE conductor_id = ? AND creado_en >= datetime('now', '-${DIAS} days') ORDER BY creado_en DESC LIMIT 1`,
+      )
+      .bind(id)
+      .first<{ monto: number; estado: string; motivo: string | null; creado_en: string }>(),
+    c.db
+      .prepare(
+        `SELECT monto, moneda, creado_en FROM (
+           SELECT monto, moneda, creado_en FROM ventas_saldo_agente WHERE conductor_id = ?1 AND creado_en >= datetime('now', '-${DIAS} days')
+           UNION ALL
+           SELECT monto, moneda, creado_en FROM cargas_saldo_conductor WHERE conductor_id = ?1 AND tipo = 'manual' AND creado_en >= datetime('now', '-${DIAS} days'))
+          ORDER BY creado_en DESC LIMIT 1`,
+      )
+      .bind(id)
+      .first<{ monto: number; moneda: string; creado_en: string }>(),
+  ]);
+  if (r && (r.estado !== 'aprobada' || !carga)) {
+    const m = plata(r.monto, 'USD', i);
+    const cuando = cuandoFue(r.creado_en, tz, i);
+    const nota = `recarga de ${plata(r.monto, 'USD', 'es')} enviada ${r.creado_en} UTC: ${r.estado}`;
+    if (r.estado === 'pendiente')
+      return {
+        texto: di(
+          i,
+          `Tu recarga de ${m}, enviada ${cuando}, está en revisión. Apenas se confirme el pago aparece sola en tu saldo.`,
+          `Your ${m} top-up, sent ${cuando}, is under review. As soon as the payment is confirmed it shows up in your balance on its own.`,
+        ),
+        nota,
+        caso: minutosDesde(r.creado_en) > 120,
+      };
+    if (r.estado === 'rechazada')
+      return {
+        texto: di(
+          i,
+          `Tu recarga de ${m}, enviada ${cuando}, no se aprobó${r.motivo ? `: ${r.motivo}` : ''}. Puedes mandarla otra vez desde «Recargar saldo», con la referencia y la captura completas.`,
+          `Your ${m} top-up, sent ${cuando}, wasn’t approved${r.motivo ? `: ${r.motivo}` : ''}. You can send it again from “Add balance”, with the full reference and screenshot.`,
+        ),
+        nota,
+      };
+    return {
+      texto: di(
+        i,
+        `Tu recarga de ${m}, enviada ${cuando}, se aprobó y ya está en tu saldo.`,
+        `Your ${m} top-up, sent ${cuando}, was approved and is already in your balance.`,
+      ),
+      nota,
+    };
+  }
+  if (carga)
+    return {
+      texto: di(
+        i,
+        `Tu última recarga fue de ${plata(carga.monto, carga.moneda, i)}, ${cuandoFue(carga.creado_en, tz, i)}, y ya está en tu saldo.`,
+        `Your last top-up was ${plata(carga.monto, carga.moneda, i)}, ${cuandoFue(carga.creado_en, tz, i)}, and it’s already in your balance.`,
+      ),
+      nota: `última recarga acreditada ${plata(carga.monto, carga.moneda, 'es')} el ${carga.creado_en} UTC`,
+    };
+  return {
+    texto: di(
+      i,
+      `No veo ninguna recarga registrada en tu cuenta en los últimos ${DIAS} días. Si ya pagaste, mándame la referencia y la captura del pago.`,
+      `I don’t see any top-up registered on your account in the last ${DIAS} days. If you already paid, send me the reference and a screenshot of the payment.`,
+    ),
+    nota: `sin recargas registradas en ${DIAS} días`,
+    caso: true,
+  };
+}
+
+async function suRegalo(c: Contexto, id: string, tz: string): Promise<Parte | null> {
+  const i = c.idioma;
+  const r = await c.db
+    .prepare(
+      `SELECT monto, moneda, creado_en, vence_en FROM cargas_saldo_conductor
+        WHERE conductor_id = ? AND tipo = 'regalo_nuevo' ORDER BY creado_en DESC LIMIT 1`,
+    )
+    .bind(id)
+    .first<{ monto: number; moneda: string; creado_en: string; vence_en: string | null }>();
+  if (!r) return null;
+  const m = plata(r.monto, r.moneda, i);
+  const vencido = Boolean(r.vence_en && minutosDesde(r.vence_en) > 0);
+  const vence = r.vence_en ? cuandoFue(r.vence_en, tz, i) : '';
+  return {
+    texto: di(
+      i,
+      `Tu regalo de ${m} sí entró a tu saldo ${cuandoFue(r.creado_en, tz, i)}. Sirve para las comisiones de tus carreras y no se retira en efectivo.${r.vence_en ? ` ${vencido ? 'Lo que quedaba venció' : 'Lo que no uses vence'} ${vence}.` : ''}`,
+      `Your ${m} gift did go into your balance ${cuandoFue(r.creado_en, tz, i)}. It covers the fees on your trips and can’t be cashed out.${r.vence_en ? ` ${vencido ? 'What was left expired' : 'What you don’t use expires'} ${vence}.` : ''}`,
+    ),
+    nota: `regalo de ${plata(r.monto, r.moneda, 'es')} acreditado ${r.creado_en} UTC${vencido ? ' (vencido)' : ''}`,
+  };
+}
+
+type Mov = { concepto: string; monto: number; referencia: string | null; creado_en: string };
+
+/** Lo que salió y lo que volvió de su saldo, viaje por viaje, con su hora. */
+async function susDescuentos(
+  c: Contexto,
+  id: string,
+  d: { pais: string; moneda: string },
+  tz: string,
+): Promise<Parte> {
+  const i = c.idioma;
+  const { results } = await c.db
+    .prepare(
+      `SELECT concepto, monto, referencia, creado_en FROM libro
+        WHERE cuenta_id = ? AND bolsillo = 'prepago' AND pais = ? AND moneda = ?
+          AND creado_en >= datetime('now', '-${DIAS_DESCUENTOS} days')
+        ORDER BY creado_en DESC, rowid DESC LIMIT 60`,
+    )
+    .bind(id, d.pais, d.moneda)
+    .all<Mov>();
+  const viajes = new Map<
+    string,
+    { servicio: string; en: string; salio: number; volvio: number; por: string }
+  >();
+  const otros: string[] = [];
+  for (const m of results) {
+    const op = m.referencia?.startsWith('reserva_viaje:')
+      ? (m.referencia.split(':')[1] ?? null)
+      : null;
+    const monto = Number(m.monto);
+    if (!op) {
+      if (m.concepto === 'vence_regalo_nuevo')
+        otros.push(
+          di(
+            i,
+            `${cap(cuandoFue(m.creado_en, tz, i))} venció lo que quedaba de tu regalo: ${plata(monto, d.moneda, i)}.`,
+            `${cap(cuandoFue(m.creado_en, tz, i))} what was left of your gift expired: ${plata(monto, d.moneda, i)}.`,
+          ),
+        );
+      continue;
+    }
+    const v = viajes.get(op) ?? { servicio: '', en: m.creado_en, salio: 0, volvio: 0, por: '' };
+    if (monto < 0) {
+      v.salio -= monto;
+      v.en = m.creado_en;
+    } else v.volvio += monto;
+    if (/^(reserva|ajuste)_viaje:/.test(m.concepto)) v.servicio = m.concepto.split(':')[1] ?? '';
+    if (m.concepto.startsWith('devolucion_viaje:')) v.por = m.concepto.split(':')[1] ?? '';
+    viajes.set(op, v);
+  }
+  const lista = [...viajes.values()].filter((v) => v.salio > 0);
+  if (!lista.length && !otros.length)
+    return {
+      texto: di(
+        i,
+        `En los últimos ${DIAS_DESCUENTOS} días no veo ningún descuento en tu saldo para trabajar.`,
+        `I don’t see any deduction from your working balance in the last ${DIAS_DESCUENTOS} days.`,
+      ),
+      nota: `sin descuentos en ${DIAS_DESCUENTOS} días`,
+    };
+  const PORQUE = new Map<string, [string, string]>([
+    ['cancelado_por_pasajero', ['el pasajero canceló', 'the rider canceled']],
+    ['soltado', ['se soltó', 'it was dropped']],
+    ['no_se_presento', ['el pasajero no se presentó', 'the rider didn’t show up']],
+    [
+      'cliente_pidio_otro',
+      ['el pasajero pidió otro conductor', 'the rider asked for another driver'],
+    ],
+    ['sin_senal', ['se perdió la señal', 'the signal was lost']],
+    ['no_aceptado', ['no se llegó a asignar', 'it wasn’t assigned']],
+  ]);
+  const servicioDe = (s: string) => nombreDe(s === 'ride' ? 'moto' : s === 'car' ? 'carro' : s, i);
+  const lineas = lista.slice(0, 3).map((v) => {
+    const cual = `${cap(cuandoFue(v.en, tz, i))}, ${di(i, 'viaje de', 'trip:')} ${servicioDe(v.servicio)}`;
+    const salio = plata(v.salio, d.moneda, i);
+    const par = PORQUE.get(v.por);
+    const por = par ? ` ${di(i, `porque ${par[0]}`, `because ${par[1]}`)}` : '';
+    if (v.volvio >= v.salio)
+      return di(
+        i,
+        `${cual}: se apartaron ${salio} de comisión y volvieron completos${por}.`,
+        `${cual}: ${salio} was set aside for the fee and all of it came back${por}.`,
+      );
+    if (v.volvio > 0)
+      return di(
+        i,
+        `${cual}: salieron ${salio}, volvieron ${plata(v.volvio, d.moneda, i)} y quedaron cobrados ${plata(v.salio - v.volvio, d.moneda, i)}.`,
+        `${cual}: ${salio} went out, ${plata(v.volvio, d.moneda, i)} came back and ${plata(v.salio - v.volvio, d.moneda, i)} was charged.`,
+      );
+    return di(i, `${cual}: comisión de ${salio}.`, `${cual}: ${salio} fee.`);
+  });
+  const total = lista.reduce((n, v) => n + v.salio - v.volvio, 0);
+  return {
+    texto: [
+      di(
+        i,
+        'Cuando aceptas una carrera se aparta la comisión, y si no se hace, vuelve. Esto es lo que veo en tu saldo:',
+        'When you accept a trip, the fee is set aside, and if the trip doesn’t happen, it comes back. This is what I see in your balance:',
+      ),
+      ...lineas,
+      ...otros.slice(0, 1),
+    ].join('\n'),
+    nota: `${lista.length} viajes con comisión en ${DIAS_DESCUENTOS} días, neto cobrado ${plata(total, d.moneda, 'es')}, sin devolver completa: ${lista.filter((v) => v.volvio < v.salio).length}`,
+  };
+}
+
+const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
+
+async function delCliente(c: Contexto): Promise<Comprobado | null> {
+  const id = c.persona.usuario_id!;
+  const i = c.idioma;
+  const [cuenta, saldo, movs, deudas, tz] = await Promise.all([
+    c.db
+      .prepare("SELECT 1 AS si FROM usuarios WHERE id = ? AND rol = 'cliente'")
+      .bind(id)
+      .first<{ si: number }>(),
+    saldoDeCliente(c.db, id),
+    c.db
+      .prepare(
+        `SELECT concepto, monto, moneda, creado_en FROM saldo_cliente_movimientos
+          WHERE cliente_id = ? AND moneda = ? AND creado_en >= datetime('now', '-${DIAS} days')
+          ORDER BY creado_en DESC, rowid DESC LIMIT 3`,
+      )
+      .bind(id, MONEDA_SALDO_DIVOOX)
+      .all<{ concepto: string; monto: number; moneda: string; creado_en: string }>(),
+    c.db
+      .prepare(
+        `SELECT COUNT(*) AS n, COALESCE(SUM(monto), 0) AS monto, MAX(moneda) AS moneda FROM deudas_pasajero
+          WHERE cliente_id = ? AND estado = 'pendiente'`,
+      )
+      .bind(id)
+      .first<{ n: number; monto: number; moneda: string | null }>(),
+    horaDe(c),
+  ]);
+  if (!cuenta) return null;
+  const QUE = new Map<string, [string, string]>([
+    ['regalo', ['entró un regalo de', 'a gift came in:']],
+    ['recarga', ['entró una recarga de', 'a top-up came in:']],
+    ['uso_viaje', ['se usaron en un viaje', 'used on a ride:']],
+    ['devolucion', ['volvieron a tu saldo', 'came back to your balance:']],
+    ['ajuste', ['hubo un ajuste de', 'there was an adjustment of']],
+    ['vencimiento', ['venció lo que quedaba de un regalo:', 'what was left of a gift expired:']],
+  ]);
+  const s = plata(saldo, MONEDA_SALDO_DIVOOX, i);
+  const lineas = [
+    di(i, `Tu saldo Divoox ahora es ${s}.`, `Your Divoox balance right now is ${s}.`),
+  ];
+  if (movs.results.length)
+    lineas.push(
+      [
+        di(i, 'Tus últimos movimientos:', 'Your latest activity:'),
+        ...movs.results.map((m) => {
+          const [es, en] = QUE.get(m.concepto) ?? [
+            'hubo un movimiento de',
+            'there was a movement of',
+          ];
+          return `${cap(cuandoFue(m.creado_en, tz, i))} ${di(i, es, en)} ${plata(m.monto, m.moneda, i)}.`;
+        }),
+      ].join('\n'),
+    );
+  else
+    lineas.push(
+      di(
+        i,
+        `No veo ningún movimiento en tu saldo en los últimos ${DIAS} días.`,
+        `I don’t see any activity in your balance in the last ${DIAS} days.`,
+      ),
+    );
+  const debe = Number(deudas?.n ?? 0);
+  if (debe)
+    lineas.push(
+      di(
+        i,
+        `Tienes un cargo pendiente de ${plata(deudas!.monto, deudas!.moneda ?? 'USD', i)} por ${debe === 1 ? 'un viaje cancelado' : `${debe} viajes cancelados`} cuando el conductor ya iba hacia ti.`,
+        `You have a pending ${plata(deudas!.monto, deudas!.moneda ?? 'USD', i)} fee for ${debe === 1 ? 'a ride canceled' : `${debe} rides canceled`} when the driver was already on the way.`,
+      ),
+    );
+  return {
+    tema: 'dinero',
+    respuesta: lineas.join('\n\n'),
+    resumen: `saldo ${plata(saldo, MONEDA_SALDO_DIVOOX, 'es')}; movimientos: ${movs.results.map((m) => `${m.concepto} ${m.monto / 100}`).join(', ') || 'ninguno'}; deudas pendientes ${debe}`,
+    caso: null,
+  };
+}
