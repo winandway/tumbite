@@ -27,6 +27,11 @@
 - [ ] [para: tiendas-lanzamientos] Próxima versión de Divoox Driver (todos los países, módulo de Driver): el permiso de ayuda habla de fotos y mensajes, pero con ese permiso el chat manda también nombre, país, estado de la cuenta y saldo. Corregir ese texto (con versión nueva del permiso, C-PERMISO-DEL-TEXTO-DE-HOY) y revisar «Seguridad de los datos» de Google Play. Lo pidió el auditor de tiendas el 23 dic 2026; no va en esta rama.
 - [ ] [para: desarrollador] [sesión: Viaje sin código] Paso B (todos los países, iPhone y iPad): la página de divoox.com abierta dentro de la app de iPhone tiene que mostrar la pregunta explícita del permiso y no la línea de «al enviar». Hasta entonces ahí contesta una persona. Lo pidió el auditor de tiendas el 23 dic 2026; no va en esta rama.
 
+## Segunda mirada de la cara (23 dic 2026, C-SEGUNDA-MIRADA, Richard por Gerencia) — todos los países, hoy Venezuela · rama `fase-kyc-segunda-mirada-23dic`
+
+- [x] [para: revisor-calidad] Revisar la rama `fase-kyc-segunda-mirada-23dic` antes de que entre a un tren y contestar como dueño los papeles `docs/autorizaciones/2026-12-23-verificaciones-segunda-mirada.md` y `2026-12-23-base-segunda-mirada.md` (en el segundo el dueño es guardia-produccion). Nace en «observar»: no aprueba a nadie.
+- [ ] [para: desarrollador] Cuando la rama esté en vivo: rehacer las capturas de la ayuda interna (`npm run build -w @tumbite/panel`, `SOLO=config node scripts/recorrido/capturas-robot-regalos.mjs`) y subirlas con `node scripts/docs/subir-ayuda-interna.mjs`.
+
 ## Chino mandarín en el panel de empresas (22 dic 2026, C-FLEX-IDIOMA-CHINO, Richard por Gerencia) — todos los países · rama `fase-flex-china-mandarin`
 
 - [x] [para: revisor-calidad] Revisar la rama `fase-flex-china-mandarin` (commits ccd501578a y bcfdbf11d1): tercer idioma chino en apps/flex, selector de tres idiomas, piezas compartidas con su chino, etiqueta 4 × 6 y manifiesto trilingües. Contestar como dueño los dos papeles (superadmin-armazon y web) de docs/autorizaciones/2026-12-22-*-idioma-chino.md. Al subir, pedir las pantallas del tren (toca el armazón y el selector).

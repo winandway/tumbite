@@ -1077,7 +1077,8 @@ async function despuesDeEnviarIdentidad(
   const robot = await (
     await import('../robotIdentidad')
   )
-    .correrRobotIdentidad(env, db, { soloId: u.id })
+    // C-SEGUNDA-MIRADA: aquí el conductor está esperando; la segunda mirada la hace la vuelta de la hora.
+    .correrRobotIdentidad(env, db, { soloId: u.id, sinSegunda: true })
     .catch((err: unknown) => {
       console.error('verificación: robot de identidad', err);
       return null;
@@ -1108,7 +1109,7 @@ export async function enviarSoloTrasSubir(
     await (
       await import('../robotIdentidad')
     )
-      .correrRobotIdentidad(env, db, { soloId: u.id })
+      .correrRobotIdentidad(env, db, { soloId: u.id, sinSegunda: true })
       .catch((err: unknown) => console.error('verificación: revisión automática', err));
   return r;
 }
