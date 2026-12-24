@@ -1,6 +1,12 @@
 import { SIN_DATO_MODELO, dondeFunciona } from './dondeFunciona';
 import { aclarar, ubicar } from './aclarar';
-import { consultaAviso, resolver, confirmarDesdeChat, habilitada } from './inteligencia';
+import {
+  falloBreve,
+  consultaAviso,
+  resolver,
+  confirmarDesdeChat,
+  habilitada,
+} from './inteligencia';
 import { FIN_BONO_BIENVENIDA_SQL, formatearMonto } from '@tumbite/compartido';
 import { corteBono } from '../finBono';
 import { promoParaCamila } from '../promoCarreras';
@@ -1418,6 +1424,27 @@ export async function recibirMensaje(
     respuesta = turno.respuesta;
     // La respuesta puede repetir lo que contó en otro canal: queda marcada para no entrar al historial.
     if (mezclado) marca = CITA_OTRO_CANAL;
+  } else if (
+    !adjunto &&
+    !retomar &&
+    previa?.herramienta?.startsWith('aprendida:') &&
+    falloBreve(escrito) &&
+    (await db
+      .prepare(
+        "SELECT herramienta FROM camila_mensajes WHERE persona_id=? AND canal=? AND autor<>'persona' AND creado_en>=datetime('now','-48 hours') ORDER BY creado_en DESC,rowid DESC LIMIT 1",
+      )
+      .bind(persona.id, canal)
+      .first('herramienta')) === previa.herramienta
+  ) {
+    await abrirCaso(
+      c,
+      idioma === 'en'
+        ? 'The user tried the guide and still needs help.'
+        : 'La persona probó la guía y sigue necesitando ayuda.',
+      'ayuda',
+    );
+    marca = 'traspaso';
+    respuesta = segun(PASO_A_PERSONA, idioma);
   } else if (navegacion) {
     respuesta = navegacion;
     marca = 'orientacion_publica';
@@ -1446,15 +1473,12 @@ export async function recibirMensaje(
     await abrirCaso(c, texto, 'no_supo');
     respuesta = respuestaFrecuente('identificacion', idioma);
   } else {
-    const aprendida =
-      !sinCuenta &&
-      !retomar &&
-      !turno &&
-      !molesta &&
-      previa?.herramienta !== 'no_supo' &&
-      !previa?.herramienta?.startsWith('aprendida:')
+    const candidata =
+      !sinCuenta && !retomar && !turno && !molesta && previa?.herramienta !== 'no_supo'
         ? await resolver(db, consulta, idioma, rolAqui, persona.usuario_id ?? persona.id)
         : null;
+    const aprendida =
+      candidata && previa?.herramienta !== 'aprendida:' + candidata.ruta ? candidata : null;
     let delModelo: string | null = null;
     // Lo de su cuenta y los precios de su ciudad, sin permiso de datos, siempre desde el código. Con un
     // correo sin confirmar no hay cuenta que mirar: contesta el modelo, como a un visitante.

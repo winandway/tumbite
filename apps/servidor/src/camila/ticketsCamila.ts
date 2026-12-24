@@ -374,8 +374,22 @@ export async function camilaAtiendeTicket(
 
   let decision = decidirPorReglas(texto, pistas);
   const aprendida =
-    !decision && t.tipo === 'soporte' && !pistas.conPedido && t.usuario_id
-      ? await resolver(db, texto, idioma, papel, t.usuario_id)
+    (!decision ||
+      (decision.accion === 'responder' &&
+        (decision.tema === 'trabajar' || decision.tema === 'usar_app'))) &&
+    t.tipo === 'soporte' &&
+    !pistas.conPedido &&
+    t.usuario_id
+      ? await resolver(
+          db,
+          texto,
+          idioma,
+          await db
+            .prepare('SELECT rol FROM usuarios WHERE id=?')
+            .bind(t.usuario_id)
+            .first<string>('rol'),
+          t.usuario_id,
+        )
       : null;
   if (aprendida) decision = { accion: 'responder', tema: 'usar_app', quien: null, por: 'reglas' };
   // No está segura: el modelo barato elige la categoría, solo en un caso abierto en la web y con el
