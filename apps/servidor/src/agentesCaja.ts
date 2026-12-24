@@ -13,7 +13,13 @@ import { hashClave, nuevoId, verificarClave } from './cripto';
 import type { Env } from './env';
 import { saldoLibro } from './internacional/libro';
 import { notificar } from './notificaciones';
-import { anotarFondoBs } from './fondoBsGerente';
+import {
+  anotarFondoBs,
+  esClaveFondoPropio,
+  type ConstanciaFondo,
+  sqlConstanciaLibre,
+  auditarConstancia,
+} from './fondoBsGerente';
 import { bonoDeCarga, filasAnulacionPrepagada, reglasSaldoDe } from './saldoPrepagoGerente';
 import { ErrorDatos } from './validar';
 
@@ -711,6 +717,7 @@ export async function pedirFondoGrande(
     extra?: ExtraFondo;
     /** C-GERENTE-DOS-CAJAS: a qué caja entra al firmarse (por omisión, el saldo para vender). */
     caja?: 'pagar' | 'vender';
+    constancia?: ConstanciaFondo;
   },
 ) {
   const comprobante = p.comprobante.toUpperCase().replace(/\s+/g, '');
@@ -725,10 +732,14 @@ export async function pedirFondoGrande(
       409,
     );
   const id = nuevoId();
-  const r = await db
+  const condicion = p.constancia
+    ? `WHERE ${sqlConstanciaLibre} AND NOT EXISTS (
+         SELECT 1 FROM gerente_fondo_bs WHERE referencia = 'fondo-bs:' || ?2 || ':' || ?4)`
+    : '';
+  const insertar = db
     .prepare(
       `INSERT OR IGNORE INTO agente_fondos_por_firmar (id, agente_id, monto, comprobante, motivo, pedido_por, captura, bolivares, tasa, caja)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+       SELECT ?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10 ${condicion}`,
     )
     .bind(
       id,
@@ -741,9 +752,12 @@ export async function pedirFondoGrande(
       p.extra?.bolivares ?? null,
       p.extra?.tasa ?? null,
       p.caja ?? 'vender',
-    )
-    .run();
-  if (!r.meta.changes)
+      ...(p.constancia ? [p.constancia.archivo] : []),
+    );
+  const r = p.constancia
+    ? (await db.batch([insertar, auditarConstancia(db, id, p.constancia.datos, true)]))[0]
+    : await insertar.run();
+  if (!r?.meta.changes)
     throw new ErrorDatos('Ese comprobante ya está esperando su segunda firma.', 'comprobante', 409);
   return id;
 }
@@ -752,7 +766,7 @@ export async function fondosPorFirmar(db: D1Database) {
   const { results } = await db
     .prepare(
       `SELECT f.id, f.agente_id, a.nombre, f.monto, f.comprobante, f.motivo, f.pedido_por, f.creado_en,
-              f.caja, f.bolivares, z.nombre AS ciudad
+              f.caja, f.bolivares, f.captura, z.nombre AS ciudad
          FROM agente_fondos_por_firmar f JOIN agentes a ON a.id = f.agente_id
          LEFT JOIN zonas z ON z.id = a.zona_id
         WHERE f.estado = 'pendiente' ORDER BY f.creado_en LIMIT 50`,
@@ -769,6 +783,8 @@ export async function fondosPorFirmar(db: D1Database) {
     creadoEn: String(r.creado_en),
     caja: r.caja === 'pagar' ? ('pagar' as const) : ('vender' as const),
     bolivares: r.bolivares == null ? null : Number(r.bolivares),
+    /** C-FONDO-PROPIO-GERENTE: lo pone el Gerente de su cuenta; no hay captura que revisar. */
+    propio: r.caja === 'pagar' && !r.captura && esClaveFondoPropio(String(r.comprobante)),
     /** C-TARJETA-POR-CASO: la ciudad del agente, para la tarjeta y el filtro. */
     ciudad: r.ciudad == null ? null : String(r.ciudad),
   }));
@@ -800,6 +816,36 @@ export async function firmarFondo(
       undefined,
       403,
     );
+  if (
+    p.aprobar &&
+    f.caja === 'pagar' &&
+    f.bolivares != null &&
+    !f.captura &&
+    esClaveFondoPropio(f.comprobante)
+  ) {
+    const conConstancia = await db
+      .prepare(
+        `SELECT 1 FROM auditoria_admin WHERE objeto = ? AND accion = 'agente.fondo_bs.pedir_firma'
+         AND json_valid(despues_json) AND json_extract(despues_json, '$.fondo') = ?
+         AND json_extract(despues_json, '$.constancia') IS NOT NULL`,
+      )
+      .bind(`agente:${f.agente_id}`, p.id)
+      .first();
+    if (conConstancia) {
+      const bs = await anotarFondoBs(db, {
+        agenteId: f.agente_id,
+        concepto: 'carga',
+        bolivares: Number(f.bolivares),
+        comprobante: f.comprobante,
+        motivo: f.motivo,
+        autorId: p.autorId,
+        captura: null,
+        propio: true,
+        firmaConConstancia: p.id,
+      });
+      return { fondoBs: bs.disponible, origen: 'propio', auditado: true };
+    }
+  }
   const r = await db
     .prepare(
       `UPDATE agente_fondos_por_firmar SET estado = ?, firmado_por = ?, firmado_en = datetime('now')
@@ -811,6 +857,7 @@ export async function firmarFondo(
   if (!p.aprobar) return null;
   // C-GERENTE-DOS-CAJAS: el fondo en bolívares entra tal cual a la caja para pagar conductores.
   if (f.caja === 'pagar' && f.bolivares != null) {
+    const propio = !f.captura && esClaveFondoPropio(f.comprobante);
     const bs = await anotarFondoBs(db, {
       agenteId: f.agente_id,
       concepto: 'carga',
@@ -819,8 +866,9 @@ export async function firmarFondo(
       motivo: f.motivo || 'Fondo con doble firma',
       autorId: p.autorId,
       captura: f.captura,
+      propio,
     });
-    return { fondoBs: bs.disponible };
+    return { fondoBs: bs.disponible, ...(propio ? { origen: 'propio' as const } : {}) };
   }
   const saldos = await anotarEnAgente(db, {
     agenteId: f.agente_id,
