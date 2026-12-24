@@ -7,7 +7,13 @@ import { empresaFlexDe } from './flex';
 import { limpiarDato } from './fallos';
 import { estaMolesta, pideHumano } from './identidad';
 import { confirmaResultado, falloBreve, pedirResultado } from './inteligencia';
-import { canalesParaElModelo, fichaDeUsuario, leerAjustes, personaPorId } from './memoria';
+import {
+  canalesParaElModelo,
+  fichaDeUsuario,
+  leerAjustes,
+  personaPorId,
+  REPITEN_OTRO_CANAL,
+} from './memoria';
 import { anotarErrorModelo, iaDisponible, preguntarAlModelo } from './modelo';
 import { noPideNada } from './retomarCasos';
 
@@ -37,8 +43,14 @@ export const UMBRAL_REPETIDO = 3;
 export const UMBRAL_ROJO = 5;
 export const LOTE_PROBLEMAS = 6;
 export const FALLOS_PARA_APAGAR = 2;
-/** Por caso: el gasto de su llamada, su marca, el problema y sus dos cuentas. Más el avance. */
-export const PRESUPUESTO_PROBLEMAS = LOTE_PROBLEMAS * 6 + 1;
+/**
+ * Por caso, contando las filas de los índices como las cuenta la base: el gasto de la llamada (2), su
+ * marca (2), el problema con sus cuatro índices (5) y sus dos ajustes (3). Más el avance.
+ */
+export const ESCRITURAS_POR_CASO = 12;
+export const PRESUPUESTO_PROBLEMAS = LOTE_PROBLEMAS * ESCRITURAS_POR_CASO + 2;
+/** Un caso con el que el modelo falla dos pasadas seguidas se deja sin clasificar, con su aviso. */
+const INTENTOS_POR_CASO = 2;
 const HORAS_DE_ESPERA = 72;
 const DIAS_ATRAS = 120;
 const MINUTOS_ENTRE_PASADAS = 5;
@@ -136,25 +148,75 @@ const RAICES_QUE_NO_SE_APRENDEN = [
   'emergency',
   'insurance',
   'banned',
+  // Entrar a la cuenta, códigos y documentos: identidad.
+  'cuenta',
+  'codigo',
+  'pin',
+  'sesion',
+  'document',
+  'licencia',
+  'papeles',
+  'aprob',
+  'rechaz',
+  'elimin',
+  'borrar',
+  'account',
+  'login',
+  'code',
+  'license',
+  'approv',
+  'reject',
+  'delete',
+  // Lo que se gana, lo que se cobra y el efectivo: dinero.
+  'ganancia',
+  'tarifa',
+  'precio',
+  'monto',
+  'billetera',
+  'vuelto',
+  'efectivo',
+  'deuda',
+  'multa',
+  'propina',
+  'earning',
+  'fare',
+  'price',
+  'wallet',
+  'cash',
+  'tip',
+  'debt',
+  // Choques y heridos: seguridad.
+  'choc',
+  'choque',
+  'herid',
+  'lesion',
+  'crash',
+  'injur',
 ];
 const tocaLoQueNoSeAprende = (texto: string) =>
   normalizar(texto)
     .split(' ')
     .some((palabra) => RAICES_QUE_NO_SE_APRENDEN.some((raiz) => palabra.startsWith(raiz)));
-const MOTIVO_SENSIBLE = /dinero|molest|queja|panico|segur|regalo|pago|reembolso/;
+/** Motivos que dicen que el TEMA es de los que no se aprenden. */
+const MOTIVO_SENSIBLE = /dinero|panico|segur|regalo|pago|reembolso/;
+/** Motivos que solo dicen que de ESA conversación no se aprende (el tema puede ser cualquiera). */
+const MOTIVO_SIN_LECCION = /molest|queja/;
 /** Chino, japonés o coreano: el filtro de palabras no los lee, así que nunca se aprende de ahí. */
 const OTRA_ESCRITURA = /[\u3040-\u30ff\u3400-\u9fff\uac00-\ud7af]/;
 export const esSensible = (texto: string) =>
   OTRA_ESCRITURA.test(texto) || tocaLoQueNoSeAprende(texto) || esCasoDeDinero(texto);
 
-/** Las palabras de un nombre que valen como señal (cuatro letras o más). */
+/** Las palabras de un nombre que valen como señal (tres letras o más, sin las partículas). */
 const piezasDeNombre = (nombres: (string | null | undefined)[]) => [
   ...new Set(
     nombres
       .flatMap((n) => normalizar(n ?? '').split(' '))
       .filter(
         (p) =>
-          p.length >= 4 && !/^(soporte|divoox|cliente|conductor|equipo|camila|driver)$/.test(p),
+          p.length >= 3 &&
+          !/^(soporte|divoox|cliente|conductor|equipo|camila|driver|del|los|las|san|van|von|dos|the)$/.test(
+            p,
+          ),
       ),
   ),
 ];
@@ -162,6 +224,48 @@ const nombra = (texto: string, piezas: string[]) => {
   const n = ` ${normalizar(texto)} `;
   return piezas.some((p) => n.includes(` ${p} `));
 };
+
+/** Palabras con mayúscula que son de la app o del teléfono, no de una persona. */
+const PROPIAS = new Set(
+  'divoox driver merchant flex camila whatsapp google play app store apple android iphone ajustes notificaciones configuración settings notifications probar timbre test ring maps waze gps wifi bluetooth soporte support equipo team de del'.split(
+    ' ',
+  ),
+);
+
+const CON_MAYUSCULA = /^\p{Lu}\p{Ll}+$/u;
+const FIN_DE_FRASE = /[.!?¿¡:«“"\n]\s*$/;
+/**
+ * Nombre y apellido de cualquiera: dos o más palabras seguidas con mayúscula (con «de» o «del» en
+ * medio), salvo las de la app. La primera palabra de una frase lleva mayúscula sin ser un nombre.
+ */
+function sinNombresSeguidos(texto: string) {
+  const trozos = texto.split(/(\s+)/);
+  const esNombre = (i: number) => {
+    const w = (trozos.at(i) ?? '').replace(/[.,;:!?»”"]+$/, '');
+    const antes = trozos.slice(0, i).join('');
+    return (
+      CON_MAYUSCULA.test(w) &&
+      !PROPIAS.has(w.toLowerCase()) &&
+      antes.trim() !== '' &&
+      !FIN_DE_FRASE.test(antes)
+    );
+  };
+  const tapar = new Set<number>();
+  for (let i = 0; i < trozos.length; i += 2) {
+    if (!esNombre(i)) continue;
+    // La siguiente palabra (saltando «de» o «del») también es un nombre: son de una persona.
+    let k = i + 2;
+    if (/^(de|del)$/.test(trozos.at(k) ?? '')) k += 2;
+    const cierra = /[.,;:!?]$/.test(trozos.at(i) ?? '');
+    if (!cierra && CON_MAYUSCULA.test((trozos.at(k) ?? '').replace(/[.,;:!?»”"]+$/, ''))) {
+      if (!PROPIAS.has((trozos.at(k) ?? '').replace(/[.,;:!?»”"]+$/, '').toLowerCase())) {
+        tapar.add(i);
+        tapar.add(k);
+      }
+    }
+  }
+  return trozos.map((x, i) => (tapar.has(i) ? '[nombre]' : x)).join('');
+}
 
 /** Quita de un texto todo lo que señala a una persona, antes de que salga de la base. */
 export function sinDatosPersonales(
@@ -177,14 +281,24 @@ export function sinDatosPersonales(
     .map((trozo) => (piezas.has(normalizar(trozo)) ? '[nombre]' : trozo))
     .join('');
   return limpiarDato(
-    t
+    sinNombresSeguidos(t)
+      // Lo que viene después de «mi clave es», «código:», «password is».
+      .replace(
+        /\b(clave|contrase[ñn]a|password|passcode|pin|c[oó]digo|code)(\s+(?:es|is|era|was)\b|\s*[:=])\s*\S+/gi,
+        '$1 [clave]',
+      )
+      // Direcciones: desde «calle», «avenida», «casa»… hasta el final de la frase.
+      .replace(
+        /\b(?:calle|avenida|av\.|carrera|cra\.|urbanizaci[oó]n|urb\.|sector|edificio|edif\.|residencias?|conjunto|casa|apartamento|apto\.?|piso|barrio|manzana|esquina|frente a|al lado de|street|avenue|ave\.|road|boulevard|blvd\.?|apt\.?|suite|building)\s[^.;!?\n]{0,90}/gi,
+        '[dirección]',
+      )
       // Montos con su moneda («$ 12», «12,50 USD», «Bs. 300»).
       .replace(
         /(?:(?:US)?\$|\bBs\.?S?|\bUSD|\bVES|\bCOP|\bPEN|\bS\/\.?)\s?\d[\d.,]*|\d[\d.,]*\s?(?:\$|USD\b|Bs\b\.?|bol[ií]vares|d[oó]lares|pesos|soles|dollars)/gi,
         '[monto]',
       )
       // Placas (letras y números pegados, con o sin guion).
-      .replace(/\b(?=[A-Z0-9-]*\d)(?=[A-Z0-9-]*[A-Z])[A-Z0-9]{2,4}-?[A-Z0-9]{2,4}\b/g, '[placa]')
+      .replace(/\b(?=[A-Z0-9-]*\d)(?=[A-Z0-9-]*[A-Z])[A-Z0-9]{2,4}-?[A-Z0-9]{2,4}\b/gi, '[placa]')
       .replace(/\b\d{3,}\b/g, '[número]'),
     max,
   );
@@ -194,7 +308,7 @@ export function sinDatosPersonales(
 const traeDatos = (t: string, nombres: (string | null | undefined)[]) => {
   const sinGuias = t.replace(/https:\/\/divoox\.com(?:\/es)?\/docs\/[a-z0-9/-]+/gi, '');
   return (
-    /[@$]|https?:|www\.|\d{3,}|\[(correo|número|placa|monto|enlace|id|clave|nombre)\]/i.test(
+    /[@$]|https?:|www\.|\d{3,}|\[(correo|número|placa|monto|enlace|id|clave|nombre|dirección)\]/i.test(
       sinGuias,
     ) ||
     sinDatosPersonales(sinGuias, 2000) !== limpiarDato(sinGuias, 2000) ||
@@ -261,6 +375,8 @@ export type Unidad = {
   nombres: (string | null)[];
   /** ¿Su texto puede salir al proveedor de IA? */
   puedeSalir: boolean;
+  /** La fecha con que se leyó de la cola (su cierre): con ella avanza el cursor. */
+  corte: string;
 };
 export type Resuelto = '' | 'confirmado' | 'presunto';
 
@@ -362,7 +478,8 @@ export function puntos(texto: string, frases: string) {
     const antes = t.slice(0, donde).trim().split(' ').slice(-2);
     const niega = f.split(' ').some((p) => NEGACION.test(p));
     if (!niega && antes.some((p) => NEGACION.test(p))) continue;
-    n += f.includes(' ') ? 2 : 1;
+    // Una frase de tres palabras o más ya dice cuál es el problema; una de dos necesita compañía.
+    n += Math.min(f.split(' ').length, 3);
   }
   return n;
 }
@@ -385,7 +502,11 @@ type Avance = {
   ultima: string;
   analizados: number;
   problemas: number;
-  esperando: '' | 'sin_ia' | 'tope';
+  esperando: '' | 'sin_ia' | 'tope' | 'modelo';
+  /** El caso con el que el modelo falló la pasada anterior (se reintenta una vez). */
+  tropiezo?: { fuente: 'caso' | 'ticket'; id: string; n: number } | null;
+  /** Cuántos quedaron sin clasificar porque el modelo no pudo con ellos. */
+  sinClasificar?: number;
 };
 const avanceNuevo = (): Avance => ({
   apagado: false,
@@ -462,18 +583,20 @@ async function casosCerrados(db: D1Database, desde: Cursor, max: number): Promis
                 WHERE m.persona_id = ? AND m.creado_en >= datetime(?, '-2 hours')
                   AND m.creado_en <= datetime(?, '+1 hour')
                   AND m.canal IN (SELECT value FROM json_each(?))
-                  AND COALESCE(m.herramienta, '') <> 'sin_respuesta'
-                ORDER BY m.creado_en, m.rowid LIMIT 40`,
+                  AND COALESCE(m.herramienta, '') NOT IN ('sin_respuesta', ${REPITEN_OTRO_CANAL})
+                ORDER BY m.creado_en DESC, m.rowid DESC LIMIT 40`,
             )
             .bind(p.id, c.creado_en, c.cerrado_en, JSON.stringify(canalesParaElModelo(p)))
             .all<Linea>()
         : { results: [] as Linea[] };
-    const rol = p?.usuario_id
+    ms.reverse();
+    const cuenta = p?.usuario_id
       ? await db
-          .prepare('SELECT rol FROM usuarios WHERE id = ?')
+          .prepare('SELECT rol, nombre FROM usuarios WHERE id = ?')
           .bind(p.usuario_id)
-          .first<string>('rol')
+          .first<{ rol: string; nombre: string }>()
       : null;
+    const rol = cuenta?.rol ?? null;
     const empresa = p ? await empresaFlexDe(db, p) : null;
     const porCanal = new Map<string, number>();
     for (const m of ms)
@@ -489,8 +612,9 @@ async function casosCerrados(db: D1Database, desde: Cursor, max: number): Promis
       motivo: c.motivo ?? '',
       lineas: ms,
       volvio: Boolean(c.volvio),
-      nombres: [p?.nombre ?? null, empresa],
+      nombres: [p?.nombre ?? null, cuenta?.nombre ?? null, empresa],
       puedeSalir: !dijoNo,
+      corte: c.cerrado_en,
     });
   }
   return unidades;
@@ -501,7 +625,7 @@ async function ticketsCerrados(db: D1Database, desde: Cursor, max: number): Prom
   const { results } = await db
     .prepare(
       `SELECT t.id, t.tipo, t.pais, t.usuario_id, t.nombre, t.correo, t.asunto, t.creado_en, t.actualizado_en,
-              t.datos_json, u.rol,
+              t.datos_json, u.rol, u.nombre nombre_cuenta, u.lugar_pais,
               EXISTS(SELECT 1 FROM empresa_miembros em WHERE em.usuario_id = t.usuario_id AND em.estado = 'activo') empresa,
               EXISTS(SELECT 1 FROM verificacion_permiso_ia v WHERE v.conductor_id = t.usuario_id AND v.acepto = 0) nego,
               EXISTS(SELECT 1 FROM tickets o INDEXED BY tickets_usuario_creado
@@ -528,6 +652,8 @@ async function ticketsCerrados(db: D1Database, desde: Cursor, max: number): Prom
       actualizado_en: string;
       datos_json: string | null;
       rol: string | null;
+      nombre_cuenta: string | null;
+      lugar_pais: string | null;
       empresa: number;
       nego: number;
       volvio: number;
@@ -557,10 +683,11 @@ async function ticketsCerrados(db: D1Database, desde: Cursor, max: number): Prom
       ? { results: [] as { id: string; autor: string; texto: string }[] }
       : await db
           .prepare(
-            'SELECT id, autor, substr(texto, 1, 700) texto FROM ticket_mensajes WHERE ticket_id = ? ORDER BY creado_en, rowid LIMIT 40',
+            'SELECT id, autor, substr(texto, 1, 700) texto FROM ticket_mensajes WHERE ticket_id = ? ORDER BY creado_en DESC, rowid DESC LIMIT 40',
           )
           .bind(t.id)
           .all<{ id: string; autor: string; texto: string }>();
+    ms.reverse();
     const lineas: Linea[] = ms.map((m) => ({
       canal: 'ticket',
       autor: m.autor === 'persona' ? 'persona' : deCamila.includes(m.id) ? 'camila' : 'equipo',
@@ -572,15 +699,17 @@ async function ticketsCerrados(db: D1Database, desde: Cursor, max: number): Prom
       id: t.id,
       cuenta: casilla(t.usuario_id ?? t.correo ?? t.id),
       dia: t.creado_en.slice(0, 10),
-      pais: (t.pais ?? '').toUpperCase().slice(0, 2),
+      // Los formularios de la app y de la web no traen país: vale el de la cuenta.
+      pais: (t.pais || p?.pais || t.lugar_pais || '').toUpperCase().slice(0, 2),
       papel: papelDeRol(t.rol, Boolean(t.empresa)),
       canal: 'ticket',
       motivo: t.tipo === 'queja' ? 'queja' : '',
       lineas,
       volvio: Boolean(t.volvio),
-      nombres: [t.nombre],
+      nombres: [t.nombre, t.nombre_cuenta],
       // Lo escrito en un formulario solo sale al proveedor con el «sí» vigente de esa cuenta.
       puedeSalir: dijoSi,
+      corte: t.actualizado_en,
     });
   }
   return unidades;
@@ -594,8 +723,7 @@ const hablaDe = (u: Unidad) =>
 
 /** Lo que sale al proveedor: sin nombres, contactos, placas, montos ni números. */
 export const guionParaElModelo = (u: Pick<Unidad, 'lineas' | 'nombres'>) =>
-  u.lineas
-    .slice(0, 16)
+  (u.lineas.length > 16 ? [...u.lineas.slice(0, 6), ...u.lineas.slice(-10)] : u.lineas)
     .map((l) => `${l.autor.toUpperCase()}: ${sinDatosPersonales(l.texto, 400, u.nombres)}`)
     .join('\n');
 
@@ -626,7 +754,15 @@ async function conModelo(env: Env, db: D1Database, tope: number, u: Unidad, cat:
  * Guarda lo que se supo de un caso, todo en un solo lote: la marca va primero y, si ese caso ya estaba
  * marcado, el lote entero se deshace. Así nunca se cuenta dos veces.
  */
-async function anotar(db: D1Database, u: Unidad, v: Veredicto | null, sensible: boolean) {
+async function anotar(
+  db: D1Database,
+  u: Unidad,
+  v: Veredicto | null,
+  /** El TEMA es de los que no se aprenden. */
+  sensible: boolean,
+  /** De ESTA conversación no se aprende (enojo, queja, pidió una persona, otra escritura). */
+  sinLeccion = false,
+) {
   const resuelto = quedoResuelto(u);
   const marca = (problema: string | null) =>
     db
@@ -644,7 +780,7 @@ async function anotar(db: D1Database, u: Unidad, v: Veredicto | null, sensible: 
       .prepare('SELECT id FROM camila_problemas WHERE tema = ? AND pais = ? AND papel = ?')
       .bind(v.tema, u.pais, u.papel)
       .first<string>('id')) ?? nuevoId();
-  const aprende = !sensible && resuelto === 'confirmado' && Boolean(v.solucionEs);
+  const aprende = !sensible && !sinLeccion && resuelto === 'confirmado' && Boolean(v.solucionEs);
   const fuente = aprende ? `${u.canal || 'chat'} · ${u.dia}` : '';
   await db.batch([
     marca(id),
@@ -657,7 +793,8 @@ async function anotar(db: D1Database, u: Unidad, v: Veredicto | null, sensible: 
              veces = veces + 1,
              confirmados = confirmados + excluded.confirmados,
              presuntos = presuntos + excluded.presuntos,
-             sensible = MAX(sensible, excluded.sensible),
+             -- Lo que el equipo ya decidió no lo cambia una conversación más.
+             sensible = CASE WHEN estado IN ('aprobada', 'apagada') THEN sensible ELSE MAX(sensible, excluded.sensible) END,
              primera_vez = MIN(primera_vez, excluded.primera_vez),
              ultima_vez = MAX(ultima_vez, excluded.ultima_vez),
              frases = CASE WHEN estado IN ('aprobada', 'apagada') OR excluded.frases = '' THEN frases
@@ -734,12 +871,25 @@ export async function analizarProblemas(
   const tickets = await ticketsCerrados(db, avance.ticket, lote - casos.length);
   const r: ResultadoPasada = { mirados: 0, problemas: 0, esperando: '' };
   for (const u of [...casos, ...tickets]) {
+    const avanza = () => {
+      avance[u.fuente] = { fecha: u.corte, id: u.id };
+    };
+    // Antes de gastar nada: un caso ya mirado (su fecha cambió, o se perdió el avance) no se vuelve a pagar.
+    const yaMirado = await db
+      .prepare('SELECT 1 FROM camila_problema_casos WHERE fuente = ? AND origen_id = ?')
+      .bind(u.fuente, u.id)
+      .first();
+    if (yaMirado) {
+      avanza();
+      continue;
+    }
     const texto = hablaDe(u);
-    const sensible =
-      esSensible(texto) ||
-      MOTIVO_SENSIBLE.test(u.motivo) ||
+    const sinLeccion =
+      OTRA_ESCRITURA.test(texto) ||
+      MOTIVO_SIN_LECCION.test(u.motivo) ||
       estaMolesta(texto) ||
       pideHumano(texto);
+    const sensible = esSensible(texto) || MOTIVO_SENSIBLE.test(u.motivo);
     let v: Veredicto | null = null;
     if (texto.trim().length >= 8 && !u.lineas.every((l) => noPideNada(l.texto))) {
       if (u.puedeSalir) {
@@ -756,6 +906,22 @@ export async function analizarProblemas(
           r.esperando = 'tope';
           break;
         }
+        if (!dicho) {
+          // Falló o contestó algo ilegible: se reintenta en la pasada siguiente. A la segunda, ese
+          // caso se deja sin clasificar con su aviso y la cola sigue.
+          const mismo = avance.tropiezo?.fuente === u.fuente && avance.tropiezo.id === u.id;
+          const n = (mismo ? (avance.tropiezo?.n ?? 0) : 0) + 1;
+          if (n < INTENTOS_POR_CASO) {
+            avance.tropiezo = { fuente: u.fuente, id: u.id, n };
+            r.esperando = 'modelo';
+            break;
+          }
+          console.error(
+            `camila: un ${u.fuente} cerrado quedó sin clasificar tras ${n} intentos del modelo`,
+          );
+          avance.sinClasificar = (avance.sinClasificar ?? 0) + 1;
+        }
+        avance.tropiezo = null;
         v = dicho;
       } else {
         // Sin permiso para salir: solo se cuenta si encaja con un problema ya conocido, por sus frases.
@@ -772,26 +938,27 @@ export async function analizarProblemas(
           };
       }
     }
-    const yaMirado = await db
-      .prepare('SELECT 1 FROM camila_problema_casos WHERE fuente = ? AND origen_id = ?')
-      .bind(u.fuente, u.id)
-      .first();
-    const id = yaMirado ? null : await anotar(db, u, v, sensible);
+    // Si otra pasada lo marcó mientras esta le preguntaba al modelo, el lote entero se deshace
+    // (la marca va primero): no se cuenta dos veces. Cualquier otro fallo sí se deja ver.
+    const id = await anotar(db, u, v, sensible, sinLeccion).catch(async (e: unknown) => {
+      const marcado = await db
+        .prepare('SELECT 1 FROM camila_problema_casos WHERE fuente = ? AND origen_id = ?')
+        .bind(u.fuente, u.id)
+        .first();
+      if (!marcado) throw e;
+      return undefined;
+    });
+    if (id === undefined) {
+      avanza();
+      continue;
+    }
     r.mirados++;
     if (id) {
       r.problemas++;
       if (v && !cat.some((c) => c.tema === v.tema))
         cat.push({ tema: v.tema, titulo: v.tituloEs, frases: v.frases.join(',') });
     }
-    const fecha = await db
-      .prepare(
-        u.fuente === 'caso'
-          ? 'SELECT cerrado_en f FROM camila_casos WHERE id = ?'
-          : 'SELECT actualizado_en f FROM tickets WHERE id = ?',
-      )
-      .bind(u.id)
-      .first<string>('f');
-    avance[u.fuente] = { fecha: fecha ?? '', id: u.id };
+    avanza();
   }
   // El interruptor pudo cambiar mientras corría la pasada: se respeta lo que diga ahora.
   const ahora = await leerAvance(db);
@@ -940,6 +1107,14 @@ export async function aprobarSolucion(
   if (Number(p.sensible) === 1 || esSensible(textos))
     throw new ErrorDatos(
       'Esto toca dinero, identidad, seguridad o algo legal: siempre lo atiende una persona del equipo.',
+      'respuestaEs',
+      422,
+    );
+  if (
+    [d.tituloEs, d.tituloEn, d.respuestaEs, d.respuestaEn, d.frases].some((x) => traeDatos(x, []))
+  )
+    throw new ErrorDatos(
+      'Escríbela en general: sin nombres, celulares, correos, placas, direcciones, montos ni enlaces que no sean guías de Docs.',
       'respuestaEs',
       422,
     );

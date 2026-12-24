@@ -1501,7 +1501,15 @@ export async function recibirMensaje(
       previa?.herramienta !== 'no_supo'
         ? await solucionAprendida(db, consulta, idioma, {
             pais: persona.pais,
-            papel: papelDeRol(rolAqui, Boolean(empresaFlex)),
+            // Una empresa de Flex lo es aunque hoy no escriba de Flex ni por su correo.
+            papel: papelDeRol(
+              rolAqui,
+              Boolean(empresaFlex ?? (await empresaFlexDe(db, persona, sinCuenta))),
+            ),
+          }).catch((e: unknown) => {
+            // Nunca tumba la respuesta: sin solución aprendida, Camila contesta como siempre.
+            console.error('camila: no se pudo buscar la solución aprendida', e);
+            return null;
           })
         : null;
     const aprendida = guia

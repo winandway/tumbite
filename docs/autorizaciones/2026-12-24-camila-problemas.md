@@ -17,7 +17,7 @@ Todos los países, cada uno por separado. Candado C-CAMILA-PROBLEMAS. Ficha: `do
 - Cuando tres cuentas distintas tuvieron el mismo problema, la solución queda como propuesta en una pestaña nueva del panel, «Problemas repetidos». Camila no usa nada hasta que el equipo la aprueba. Aprobada, la contesta sola, solo a personas del mismo país y del mismo tipo, y pregunta si sirvió. Dos «sigue igual» la apagan sola.
 - En vivo se agrega una sola consulta en `cerebro.ts`, después del motor de guías de Docs y antes del modelo, con su propia marca. El motor de Camila 2 (`inteligencia.ts`) no cambia.
 - Rutas nuevas del superadmin bajo `/admin/camila/problemas` y su guía en la ayuda interna.
-- Las trece correcciones que pidió el dueño están hechas, cada una con su prueba vista en rojo (lista en el candado).
+- Las trece correcciones que pidió el dueño están hechas. El dueño revisó el código, lo devolvió con doce hallazgos más y también quedaron corregidos, cada uno con su prueba vista en rojo (lista en el candado).
 
 ## Por qué
 
@@ -28,7 +28,7 @@ El motor de hoy reconoce diez temas fijos y solo responde con guías de Docs. Lo
 - Una solución mal generalizada podría darle un paso equivocado a una persona. Por eso nada sale sin la aprobación de alguien del equipo, se pregunta si sirvió y dos fallos la apagan.
 - El análisis usa el modelo de Camila. Solo puede gastar la mitad del tope diario; la otra mitad queda para las conversaciones en vivo. Sin IA o con el tope gastado, espera sin perder casos.
 - Lo escrito en un formulario o en las apps solo sale al proveedor con el permiso expreso de esa cuenta. Quien dijo que no nunca entra al análisis.
-- Escrituras: treinta y siete por pasada como mucho, contando las del gasto del modelo. Lecturas: por el índice de casos cerrados y por llave. El tope de lecturas de la prueba de migraciones sube siete filas por el índice nuevo de tickets.
+- Escrituras: setenta y cuatro por pasada (doce por caso, contando índices; medido en su prueba) como mucho, contando las del gasto del modelo. Lecturas: por el índice de casos cerrados y por llave. El tope de lecturas de la prueba de migraciones sube siete filas por el índice nuevo de tickets.
 - No toca dinero, saldos, cobros ni la verificación de identidad.
 
 ## Cómo se vuelve atrás

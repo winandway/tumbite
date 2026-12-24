@@ -1238,6 +1238,12 @@ export const ALCANCE_RUTAS_ADMIN: Readonly<Record<string, AlcanceRuta>> = {
   'GET /admin/camila/ajustes': CONSULTA,
   'PUT /admin/camila/ajustes': CONSULTA,
   'PUT /admin/camila/aprendizaje/modo': CONSULTA,
+  // C-CAMILA-PROBLEMAS
+  'GET /admin/camila/problemas': CONSULTA,
+  'POST /admin/camila/problemas/analizar': CONSULTA,
+  'PUT /admin/camila/problemas/interruptor': CONSULTA,
+  'POST /admin/camila/problemas/:id/aprobar': CONSULTA,
+  'POST /admin/camila/problemas/:id/apagar': CONSULTA,
   'GET /admin/camila/recordatorios': CONSULTA,
   'PUT /admin/camila/recordatorios': CONSULTA,
   'POST /admin/camila/recordatorios/:id/mensaje': ficha('persona'),

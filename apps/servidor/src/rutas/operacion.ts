@@ -5155,7 +5155,8 @@ export const TAREAS_RELOJ: readonly TareaReloj[] = [
     critica: false,
     fondo: true,
     turnoPropio: true,
-    escriturasEsperadas: 37,
+    // Igual que PRESUPUESTO_PROBLEMAS de camila/problemas.ts (su prueba mide una pasada entera).
+    escriturasEsperadas: 74,
     correr: async (env, db) => {
       const { TAREA_CAMILA_PROBLEMAS } = await import('../camila/problemas');
       await TAREA_CAMILA_PROBLEMAS.correr(env, db);

@@ -9,6 +9,7 @@ import {
 import { AvisoBorrador } from './AvisoBorrador';
 import { AyudaAqui } from './AyudaAqui';
 import { pedir } from './api';
+import { fechaSuper } from './horario';
 import { EstadoVacio, ListaCasos, TarjetaCaso } from './armazon/Piezas';
 import { Insignia } from './diseno/Insignia';
 
@@ -231,12 +232,13 @@ function nombreDePais(codigo: string, idioma: Idioma, sinPais: string) {
     return codigo;
   }
 }
-const fecha = (iso: string, idioma: Idioma) => {
-  const d = new Date(iso.length <= 10 ? `${iso}T12:00:00Z` : iso);
-  return Number.isNaN(d.getTime())
-    ? iso
-    : d.toLocaleDateString(idioma, { day: 'numeric', month: 'short', year: 'numeric' });
-};
+/** Un día («2026-12-18»), con la pieza única de fechas del panel (C-HORARIO-EMPLEADO). */
+const fecha = (iso: string, idioma: Idioma) =>
+  fechaSuper(iso.length <= 10 ? `${iso}T12:00:00Z` : iso, idioma, {
+    estilo: 'fecha_larga',
+    zona: 'UTC',
+    vacio: iso,
+  });
 
 /** «whatsapp · 2026-12-18» dicho para una persona: «WhatsApp · 18 dic 2026». */
 function fuenteLegible(fuente: string, t: Textos, idioma: Idioma) {

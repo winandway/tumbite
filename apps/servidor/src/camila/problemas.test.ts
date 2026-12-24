@@ -5,6 +5,7 @@ import { personaPorId } from './memoria';
 import { asegurarEsquema } from '../esquema';
 import { mundo } from '../pruebas/ayuda';
 import { hoy, usarModeloCamila, type LlamadaModelo } from './modelo';
+import { contarFilas } from '../presupuestoFilas';
 import {
   analizarProblemas,
   anotarFalloDeSolucion,
@@ -12,6 +13,8 @@ import {
   aprobarSolucion,
   bandejaDeProblemas,
   encenderProblemas,
+  esSensible,
+  PRESUPUESTO_PROBLEMAS,
   guionParaElModelo,
   leerVeredicto,
   puntos,
@@ -310,7 +313,7 @@ it('sin IA o con su mitad del tope gastada, espera sin perder el caso; un fallo 
   expect(recibido).toHaveLength(0);
   await e.DB.prepare('DELETE FROM camila_gasto').run();
   expect(await analizarProblemas(e.env, e.DB)).toMatchObject({ mirados: 1, problemas: 1 });
-  // Un caso que hace fallar al modelo queda sin clasificar y el siguiente se mira igual.
+  // El proveedor se cae con un caso: ese caso NO se marca y se reintenta en la pasada siguiente.
   await e.sonido('Ya funciona', { cerradoHace: '-4 days' });
   await e.sonido('Ya funciona', { cerradoHace: '-76 hours' });
   let veces = 0;
@@ -318,7 +321,20 @@ it('sin IA o con su mitad del tope gastada, espera sin perder el caso; un fallo 
     if (veces++ === 0) throw new Error('proveedor caído');
     return { partes: [{ text: veredicto() }], entrada: 900, salida: 200 };
   });
+  expect(await analizarProblemas(e.env, e.DB)).toMatchObject({ mirados: 0, esperando: 'modelo' });
+  expect(await analizarProblemas(e.env, e.DB)).toMatchObject({ mirados: 2, problemas: 2 });
+  // Uno que el modelo nunca logra leer: a la segunda queda sin clasificar, con aviso, y la cola sigue.
+  await e.sonido('Ya funciona', { cerradoHace: '-75 hours' });
+  await e.sonido('Ya funciona', { cerradoHace: '-74 hours' });
+  let n = 0;
+  usarModeloCamila(async () => ({
+    partes: [{ text: n++ < 2 ? 'esto no es un objeto' : veredicto() }],
+    entrada: 900,
+    salida: 200,
+  }));
+  expect(await analizarProblemas(e.env, e.DB)).toMatchObject({ mirados: 0, esperando: 'modelo' });
   expect(await analizarProblemas(e.env, e.DB)).toMatchObject({ mirados: 2, problemas: 1 });
+  expect((await e.problema())?.veces).toBe(4);
 });
 
 it('en vivo: solo a su país y a su tipo de usuario, y nunca ante dinero, enojo o una negación', async () => {
@@ -368,10 +384,10 @@ it('en vivo: solo a su país y a su tipo de usuario, y nunca ante dinero, enojo 
 });
 
 it('«ya me suena» y «no me suena» son casos distintos', () => {
-  expect(puntos('no suena la oferta', 'no suena la oferta')).toBe(2);
+  expect(puntos('no suena la oferta', 'no suena la oferta')).toBe(3);
   expect(puntos('ya suena la oferta', 'no suena la oferta')).toBe(0);
   expect(puntos('no me suena la oferta', 'suena la oferta')).toBe(0);
-  expect(puntos('ya suena la oferta', 'suena la oferta')).toBe(2);
+  expect(puntos('ya suena la oferta', 'suena la oferta')).toBe(3);
   expect(puntos("it doesn't ring", 'no ring')).toBe(2);
   expect(puntos("it doesn't ring", 'ring')).toBe(0);
 });
@@ -519,4 +535,248 @@ it('en la conversación real: Camila contesta con la solución aprobada, la cuen
   );
   expect(d.respuesta).not.toContain('Probar timbre');
   expect((await e.problema())?.usos).toBe(1);
+});
+
+// ───────────── Lo que devolvió el dueño del módulo (24 dic 2026), cada punto con su prueba ─────────────
+
+/** Un ticket de soporte cerrado hace cinco días, de una cuenta de conductor. */
+async function ticket(
+  e: Awaited<ReturnType<typeof escenario>>,
+  o: { id: string; usuario: string; pais?: string; lugarPais?: string; texto: string },
+) {
+  await e.DB.prepare(
+    "INSERT OR IGNORE INTO usuarios (id, correo, nombre, rol, clave_hash, lugar_pais) VALUES (?, ?, 'Persona Ticket', 'repartidor', '-', ?)",
+  )
+    .bind(o.usuario, `${o.usuario}@example.invalid`, o.lugarPais ?? null)
+    .run();
+  await e.DB.prepare(
+    `INSERT INTO tickets (id, codigo, tipo, estado, nombre, correo, pais, asunto, usuario_id, creado_en, actualizado_en)
+     VALUES (?, ?, 'soporte', 'cerrado', 'Persona Ticket', ?, ?, ?, ?, datetime('now', '-5 days', '-2 hours'), datetime('now', '-5 days'))`,
+  )
+    .bind(o.id, `T-${o.id}`, `${o.usuario}@example.invalid`, o.pais ?? '', o.texto, o.usuario)
+    .run();
+  await e.DB.prepare(
+    "INSERT INTO ticket_mensajes (id, ticket_id, autor, texto, creado_en) VALUES (?, ?, 'persona', ?, datetime('now', '-5 days', '-2 hours'))",
+  )
+    .bind(`${o.id}-m1`, o.id, o.texto)
+    .run();
+}
+
+it('el cursor avanza con la fecha con que leyó el caso: si esa fecha cambia mientras el modelo contesta, no se salta a nadie', async () => {
+  const e = await escenario();
+  const a = await e.sonido('Ya funciona', { cerradoHace: '-6 days' });
+  await e.sonido('Ya funciona', { cerradoHace: '-5 days' });
+  await e.sonido('Ya funciona', { cerradoHace: '-4 days' });
+  usarModeloCamila(async () => {
+    // Alguien toca el primer caso justo ahora.
+    await e.DB.prepare("UPDATE camila_casos SET cerrado_en = datetime('now') WHERE id = ?")
+      .bind(a.id)
+      .run();
+    return { partes: [{ text: veredicto() }], entrada: 900, salida: 200 };
+  });
+  expect(await analizarProblemas(e.env, e.DB, 2)).toMatchObject({ mirados: 1 });
+  expect(await analizarProblemas(e.env, e.DB, 2)).toMatchObject({ mirados: 1 });
+  expect(await analizarProblemas(e.env, e.DB, 2)).toMatchObject({ mirados: 1 });
+  expect((await e.problema())?.veces).toBe(3);
+});
+
+it('un caso ya mirado no se vuelve a pagar aunque cambie su fecha o se pierda el avance', async () => {
+  const e = await escenario();
+  const recibido = modelo(() => veredicto());
+  const a = await e.sonido('Ya funciona', { cerradoHace: '-6 days' });
+  await analizarProblemas(e.env, e.DB);
+  expect(recibido).toHaveLength(1);
+  await e.DB.prepare("UPDATE camila_casos SET cerrado_en = datetime('now', '-4 days') WHERE id = ?")
+    .bind(a.id)
+    .run();
+  await e.DB.prepare("DELETE FROM config WHERE clave = 'camila_problemas'").run();
+  expect(await analizarProblemas(e.env, e.DB)).toMatchObject({ mirados: 0 });
+  expect(recibido).toHaveLength(1);
+  expect((await e.problema())?.veces).toBe(1);
+});
+
+it('si otra pasada marca el caso mientras el modelo contesta, el lote entero se deshace: no se cuenta dos veces', async () => {
+  const e = await escenario();
+  const a = await e.sonido('Ya funciona');
+  usarModeloCamila(async () => {
+    await e.DB.prepare(
+      "INSERT INTO camila_problema_casos (fuente, origen_id, problema_id, cuenta, resuelto, dia) VALUES ('caso', ?, NULL, 1, '', date('now'))",
+    )
+      .bind(a.id)
+      .run();
+    return { partes: [{ text: veredicto() }], entrada: 900, salida: 200 };
+  });
+  expect(await analizarProblemas(e.env, e.DB)).toMatchObject({ mirados: 0, problemas: 0 });
+  expect(await e.problema()).toBeNull();
+});
+
+it('entrar a la cuenta, códigos, documentos, ganancias, tarifas, efectivo y choques nunca se aprenden', () => {
+  for (const frase of [
+    'no me llega el código para entrar',
+    'no puedo entrar a mi cuenta',
+    'el PIN del viaje no sirve',
+    'no me aprobaron los documentos',
+    'mi licencia fue rechazada',
+    'quiero eliminar mi cuenta',
+    'me chocaron en el viaje',
+    'no me llegaron mis ganancias',
+    'la tarifa salió mal',
+    'no veo mi billetera',
+    'no me llegó el vuelto en efectivo',
+    'the fare was wrong',
+    'where are my earnings',
+  ])
+    expect(esSensible(frase), frase).toBe(true);
+  expect(esSensible('no suena la oferta cuando llega un viaje')).toBe(false);
+});
+
+it('aprobar no deja guardar un dato de nadie', async () => {
+  const e = await escenario();
+  modelo(() => veredicto());
+  for (let i = 0; i < 3; i++) await e.sonido('Ya funciona');
+  await analizarProblemas(e.env, e.DB);
+  const id = String((await e.problema())?.id);
+  const con = (respuestaEs: string) =>
+    aprobarSolucion(e.DB, id, {
+      tituloEs: 'La oferta de viaje no suena',
+      tituloEn: 'The ride offer does not ring',
+      respuestaEs,
+      respuestaEn: SOLUCION_EN,
+      frases: 'no suena la oferta, no escucho la oferta',
+      autorId: 'admin',
+    });
+  await expect(con('Juan Perez, llama al 0414 5551234 o escribe a juan@x.com')).rejects.toThrow(
+    /en general/,
+  );
+  await expect(
+    con('Pasa por la avenida Bolivar, edificio Sol, piso dos, y pregunta.'),
+  ).rejects.toThrow(/en general/);
+  expect((await e.problema())?.estado).toBe('propuesta');
+  await con(SOLUCION_ES);
+  expect((await e.problema())?.estado).toBe('aprobada');
+});
+
+it('tickets: sin país vale el de la cuenta, caso y ticket de una cuenta son UNA, y sin su «sí» no salen al proveedor', async () => {
+  const e = await escenario();
+  const recibido = modelo(() => veredicto());
+  for (let i = 0; i < 3; i++) await e.sonido('Ya funciona');
+  await analizarProblemas(e.env, e.DB);
+  expect(await e.problema()).toMatchObject({ veces: 3, cuentas: 3 });
+  recibido.length = 0;
+  // El formulario de la app no trae país: se toma el de la cuenta (Venezuela).
+  await ticket(e, {
+    id: 'tk-1',
+    usuario: 'usr-nuevo',
+    lugarPais: 'VE',
+    texto: 'no suena la oferta',
+  });
+  // Y uno de la misma cuenta que ya tenía un caso: suma una vez, no una cuenta.
+  await ticket(e, { id: 'tk-2', usuario: 'usr-1', pais: 'VE', texto: 'no suena la oferta' });
+  await analizarProblemas(e.env, e.DB);
+  expect(await e.problema()).toMatchObject({ veces: 5, cuentas: 4, pais: 'VE' });
+  expect(await e.problema('no-suena-la-oferta', '')).toBeNull();
+  // Ninguno de los dos dio su «sí»: se contaron por las frases, sin salir de la base.
+  expect(recibido).toHaveLength(0);
+});
+
+it('una conversación con enojo, o que además nombra dinero, no apaga lo que el equipo ya aprobó', async () => {
+  const e = await escenario();
+  modelo(() => veredicto());
+  for (let i = 0; i < 3; i++) await e.sonido('Ya funciona');
+  await analizarProblemas(e.env, e.DB);
+  const id = String((await e.problema())?.id);
+  await aprobarSolucion(e.DB, id, {
+    tituloEs: 'La oferta de viaje no suena',
+    tituloEn: 'The ride offer does not ring',
+    respuestaEs: SOLUCION_ES,
+    respuestaEn: SOLUCION_EN,
+    frases: 'no suena la oferta, no escucho la oferta',
+    autorId: 'admin',
+  });
+  await e.caso({
+    rol: 'repartidor',
+    lineas: [['persona', 'No suena la oferta. Quiero hablar con una persona, esto es una estafa.']],
+  });
+  await e.caso({
+    rol: 'repartidor',
+    lineas: [['persona', 'no suena la oferta y además no me llegó el pago de ayer']],
+  });
+  await analizarProblemas(e.env, e.DB);
+  expect(await e.problema()).toMatchObject({ veces: 5, sensible: 0, estado: 'aprobada' });
+  // Y una sola frase de las aprobadas alcanza para reconocer el problema.
+  const r = await solucionAprendida(e.DB, 'Hola, no suena la oferta', 'es', {
+    pais: 'VE',
+    papel: 'conductor',
+  });
+  expect(r?.texto).toContain('Probar timbre');
+});
+
+it('al proveedor no salen placas en minúsculas, direcciones, nombres de terceros ni claves', () => {
+  const sale = guionParaElModelo({
+    nombres: ['Ana Paz'],
+    lineas: [
+      {
+        autor: 'persona',
+        canal: 'whatsapp',
+        texto:
+          'Soy Ana, mi placa es ab123cd. Vivo en la calle 5 de Julio, casa 12, frente a la panadería La Espiga. Me atendió el conductor Pedro Ramirez y mi clave es Sol2024',
+      },
+    ],
+  });
+  for (const dato of ['Ana', 'ab123cd', 'Julio', 'Espiga', 'Pedro', 'Ramirez', 'Sol2024'])
+    expect(sale, dato).not.toContain(dato);
+  // Lo de la app sí sale: sin eso no se entiende el problema.
+  expect(
+    guionParaElModelo({
+      nombres: [],
+      lineas: [
+        { autor: 'equipo', canal: 'whatsapp', texto: 'Abre Ajustes y busca Divoox Driver.' },
+      ],
+    }),
+  ).toContain('Divoox Driver');
+  // Una conversación larga manda el principio y el final, no solo el principio.
+  const larga = guionParaElModelo({
+    nombres: [],
+    lineas: Array.from({ length: 30 }, (_, i) => ({
+      autor: 'persona' as const,
+      canal: 'whatsapp',
+      texto: `mensaje ${i < 10 ? 'uno' : i === 29 ? 'ultimo' : 'medio'}`,
+    })),
+  });
+  expect(larga).toContain('ultimo');
+});
+
+it('una solución con una dirección, un nombre y apellido o el nombre corto de la persona no se guarda', () => {
+  expect(
+    solucionLimpia('Pasa por la avenida Bolivar, edificio Sol, piso dos, y pide ayuda allí.'),
+  ).toBe('');
+  expect(solucionLimpia('Escribe a Luis Mora, que él te activa el sonido de la aplicación.')).toBe(
+    '',
+  );
+  expect(
+    solucionLimpia('Ana, entra a los ajustes del celular y activa el sonido.', ['Ana Paz']),
+  ).toBe('');
+  expect(solucionLimpia(SOLUCION_ES, ['Ana Paz'])).toBe(SOLUCION_ES);
+  expect(solucionLimpia(SOLUCION_EN)).toBe(SOLUCION_EN);
+});
+
+it('una pasada completa escribe menos filas que las que declara al reloj', async () => {
+  const e = await escenario();
+  modelo(() => veredicto());
+  for (let i = 0; i < 3; i++) await e.sonido('Ya funciona');
+  for (let i = 0; i < 3; i++)
+    await ticket(e, {
+      id: `tk-${i}`,
+      usuario: `usr-t${i}`,
+      pais: 'VE',
+      texto: 'no suena la oferta',
+    });
+  await e.DB.prepare(
+    "UPDATE camila_personas SET permiso_ia = 1 WHERE usuario_id LIKE 'usr-t%'",
+  ).run();
+  const { db, cuenta } = contarFilas(e.DB);
+  expect(await analizarProblemas(e.env, db)).toMatchObject({ mirados: 6 });
+  expect(cuenta.escritas).toBeGreaterThan(0);
+  expect(cuenta.escritas).toBeLessThanOrEqual(PRESUPUESTO_PROBLEMAS);
+  expect(TAREA_CAMILA_PROBLEMAS.escriturasEsperadas).toBe(PRESUPUESTO_PROBLEMAS);
 });
