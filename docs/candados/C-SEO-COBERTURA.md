@@ -7,3 +7,5 @@ El prerender cortaba los resúmenes a 155 caracteres, escapaba las comillas dos 
 Verificar desde la raíz con `npx vitest run apps/servidor/src/tumbiteRedirige.test.ts apps/panel/src/tituloPagina.test.tsx` y compilar el panel. Los ocho casos de redirección fallaban antes. Comprobar cada destino final con respuesta 200, título y canónica propia. Comprobar por separado la cobertura en Search Console tras el siguiente rastreo. Una respuesta 200 no garantiza indexación.
 
 Revisión original recuperable con `git log -1 --diff-filter=A --format=%H -- docs/candados/C-SEO-COBERTURA.md`.
+
+La comparación de los 828 HTML reveló que el patrón de párrafos también aceptaba path de un SVG y llegaba hasta el pie de página en 17 índices de Docs. Se delimita el párrafo dentro de main y, cuando no hay introducción, se usan el título y dos temas visibles. El prerender falla si reaparece el atajo de navegación o una descripción superior a 600 caracteres. Antes del ajuste llegaba a 21 805, después el máximo local fue 352.

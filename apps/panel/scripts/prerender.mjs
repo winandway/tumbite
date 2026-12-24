@@ -448,6 +448,11 @@ try {
           .replace(/\s+/g, ' ')
           .trim();
       const h1 = limpiar(html.match(/<h1[^>]*>([\s\S]*?)<\/h1>/)?.[1] ?? '');
+      // El SVG de la cabecera incluye <path>, que no es un párrafo. En índices de
+      // Docs sin introducción, resumir con los primeros temas visibles de la sección.
+      const temas = [...html.matchAll(/class="docs-tarjeta">[\s\S]*?<strong>(.*?)<\/strong>/g)]
+        .slice(0, 2)
+        .map((tema) => limpiar(tema[1]));
       const parrafo = limpiar(
         (ruta === '/'
           ? html.match(/<div class="ld-hero-texto">[\s\S]*?<p>([\s\S]*?)<\/p>/)?.[1]
@@ -455,7 +460,9 @@ try {
           html.match(
             /<p class="(?:ld-entrada|docs-resumen|docs-sub|legal-intro)"[^>]*>([\s\S]*?)<\/p>/,
           )?.[1] ??
-          html.match(/<main[\s\S]*?<p[^>]*>([\s\S]*?)<\/p>/)?.[1] ??
+          html
+            .match(/<main\b[^>]*>([\s\S]*?)<\/main>/)?.[1]
+            .match(/<p\b[^>]*>([\s\S]*?)<\/p>/)?.[1] ??
           '',
       );
       const seoEstado = ruta === '/status' ? SEO_ESTADO[lengua === 'es' ? 'es' : 'en'] : null;
@@ -523,8 +530,13 @@ try {
         corporativa ||
         seoEstado?.descripcion ||
         parrafo ||
+        (temas.length && [h1, ...temas].join(' · ')) ||
         (lengua === 'en' ? 'Divoox: your city, in one app.' : 'Divoox: tu ciudad, en una sola app.')
       ).trim();
+      if (descripcion.includes('⌘K') || descripcion.length > 600)
+        throw new Error(
+          'SEO: se filtró navegación o contenido excesivo en la descripción de ' + url,
+        );
       const esc = (t) => t.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
       // C-SEO-DESCRIPCION (18 nov 2026): cada reemplazo de la cabecera TIENE que aplicarse. Durante
       // semanas la descripción no se cambiaba (la plantilla la trae en varias líneas) y todas las
