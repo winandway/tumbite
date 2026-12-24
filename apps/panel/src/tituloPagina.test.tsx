@@ -21,3 +21,9 @@ describe('título de la pestaña en el idioma de la página', () => {
     expect(pre).toContain(TITULO_PORTADA.es);
   });
 });
+
+it('C-SEO-COBERTURA: conserva los resúmenes y no fecha el sitemap con el día de compilación', () => {
+  expect(pre).not.toContain('.slice(0, 155)');
+  expect(pre).not.toContain('<lastmod>${hoy}');
+  expect(pre).toContain('/register-line');
+});

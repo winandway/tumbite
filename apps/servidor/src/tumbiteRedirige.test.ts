@@ -162,3 +162,38 @@ it('lleva las campañas vencidas al catálogo de su idioma', async () => {
     expect(r.headers.get('location')).toBe(raiz + '?src=web');
   }
 });
+
+describe('C-SEO-COBERTURA: enlaces históricos de Search Console', () => {
+  it.each([
+    ['/index.php', '/'],
+    ['/es/index.php', '/es'],
+    ['/docs/drivers/your-line', '/register-line'],
+    ['/es/docs/drivers/your-line', '/es/register-line'],
+    ['/docs/drivers/register-your-line', '/register-line'],
+    ['/es/docs/drivers/register-your-line', '/es/register-line'],
+    ['/docs/restaurants/presentations', '/docs/courses/presentations'],
+    ['/es/docs/restaurants/presentations', '/es/docs/courses/presentations'],
+  ])('redirige %s al destino vigente sin perder parámetros', async (ruta, destino) => {
+    const respuesta = await pedir('https://divoox.com' + ruta + '?ref=docs');
+    expect(respuesta.status).toBe(301);
+    expect(respuesta.headers.get('location')).toBe(destino + '?ref=docs');
+  });
+});
+
+it('la portada no conserva en caché un anuncio que puede vencer a medianoche', async () => {
+  const ASSETS = {
+    fetch: async () =>
+      new Response(
+        '<html><body><section id="launches"><ul class="lz-lista"><li class="lz-ciudad" data-lz-fecha="2000-01-01">anterior</li><li class="lz-ciudad" data-lz-fecha="2999-01-01">futura</li></ul><div class="lz-gerente"><h3>Equipo</h3></div></section></body></html>',
+        { headers: { 'content-type': 'text/html', etag: '"ayer"' } },
+      ),
+  };
+  const r = await app.request('https://divoox.com/', {}, { DB, ASSETS });
+  expect(r.status).toBe(200);
+  expect(r.headers.get('cache-control')).toBe('no-store');
+  expect(r.headers.has('etag')).toBe(false);
+  const html = await r.text();
+  expect(html).not.toContain('anterior');
+  expect(html).toContain('futura');
+  expect(html).toContain('Equipo');
+});

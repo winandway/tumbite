@@ -4,6 +4,7 @@ import {
   LANZAMIENTOS_CRUDOS,
   fechaLanzamiento,
   fechaValida,
+  hoyLanzamientos,
   lanzamientosVigentes,
   problemasLanzamiento,
 } from './datosLanzamientos';
@@ -51,13 +52,16 @@ describe('C-PORTADA-LANZAMIENTOS: el archivo de lanzamientos', () => {
     );
   });
 
-  it('se anuncia desde que se confirma hasta 60 días después de la fecha', () => {
+  it('se anuncia desde que se confirma hasta terminar el día del lanzamiento en Caracas', () => {
     const base = LANZAMIENTOS[0];
     if (!base) throw new Error('sin lanzamientos');
     const l = [{ ...base, fecha: '2026-12-12' }];
     expect(lanzamientosVigentes('2026-11-30', l)).toHaveLength(1);
     expect(lanzamientosVigentes('2026-12-12', l)).toHaveLength(1);
-    expect(lanzamientosVigentes('2027-02-10', l)).toHaveLength(1);
+    const antes = hoyLanzamientos(new Date('2026-12-13T03:59:59Z'));
+    const despues = hoyLanzamientos(new Date('2026-12-13T04:00:00Z'));
+    expect(lanzamientosVigentes(antes, l)).toHaveLength(1);
+    expect(lanzamientosVigentes(despues, l)).toHaveLength(0);
     expect(lanzamientosVigentes('2027-02-11', l)).toHaveLength(0);
   });
 });

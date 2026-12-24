@@ -37,6 +37,19 @@ async function conductorVe() {
 }
 
 describe('C-FOTO-CARA-A-LA-VISTA · el embudo de la cara lo anota el servidor solo', () => {
+  it('C-MOTIVO-DEL-NO: un «no» por ubicación vieja queda con su motivo, no como «otro»', async () => {
+    const c = await conductorVe();
+    const r = await c.yo('POST', '/datos/repartidor/conectar', {
+      conectado: true,
+      ...ORIGEN_CCS,
+      edadMs: 24 * 60 * 60 * 1000,
+    });
+    expect(r.estado).toBe(409);
+    expect(r.datos.campo).toBe('ubicacion');
+    expect(await c.hitos()).toContain('conectar_rechazado:ubicacion');
+    expect(await c.hitos()).not.toContain('conectar_rechazado:otro');
+  });
+
   it('conectarse sin la cara deja «conectar_rechazado:cara» UNA vez, por mucho que lo intente', async () => {
     const c = await conductorVe();
     for (let i = 0; i < 3; i++) {

@@ -97,3 +97,16 @@ describe('dirección principal divoox.com (C-DOMINIO-DIVOOX)', () => {
     expect(urlCanonica('/es/privacy')).toBe('https://divoox.com/es/privacy');
   });
 });
+
+it.each([
+  '/es',
+  '/docs',
+  '/es/docs/drivers',
+  '/es/country/italy',
+  '/es/flex',
+  '/investor-relations',
+  '/zh/docs/business',
+])('la variante de %s con barra identifica la misma página del mapa', (ruta) => {
+  expect(urlCanonica(ruta + '/')).toBe('https://divoox.com' + ruta);
+  expect(urlCanonica(ruta)).toBe('https://divoox.com' + ruta);
+});

@@ -1,3 +1,5 @@
+2026-12-24 · Gerencia · Valencia · C-FONDO-PROPIO-GERENTE · 2b42004f54e · Tesorería y Calidad revisaron el aporte propio y el respaldo privado. El panel se probó con una carga simulada y Operaciones con seis retiros en una base aislada. La publicación por Trenes y la carga de producción requieren comprobación independiente.
+
 2026-12-24 · revisor-calidad · APROBADO aislamiento de cabecera pública, 42 referencias públicas y 12 pruebas locales · ok · 19e9888d3d65441610930e9266312731d5891ded
 2026-12-24 · revisor-calidad · APROBADO cierre del video y controles de marca, tres pruebas dirigidas y evidencia de cinco rutas · ok · f3ad994347fd16c62e94ac4caa3b7f7e5f533180
 2026-12-24 · revisor-calidad · APROBADO metadatos únicos en las 828 páginas del mapa compilado · ok · 5e38d713dd2dda6fa448658fcd488aaa9949862b
@@ -7,6 +9,7 @@
 2026-12-24 · desarrollador · C-PLAZO-HABILITA-SOLO, lo que pidió el revisor (todos los países con plazo): prueba del menor de edad con el requisito viejo, ventana que avanza cada hora para que nadie tape la fila, y licencias vencidas medidas; las dos pruebas vistas en rojo · ok, falta la diferencia del revisor · rama fase-plazo-habilita-solo-24dic
 2026-12-24 · revisor-calidad · plazo habilita solo · aprobado · 7c5f8f5a07.
 2026-12-23 · desarrollador · C-PLAZO-HABILITA-SOLO (todos los países con plazo, hoy Venezuela): quien tiene todo aprobado queda habilitado solo y no sale del reparto al vencer su plazo; el plazo ya se cierra bien; visto en rojo; pruebas de los módulos tocados en verde · ok, falta revisor y verificación en la nube · rama fase-plazo-habilita-solo-24dic
+2026-12-23 · desarrollador · C-FONDO-PROPIO-GERENTE (Venezuela, solo Valencia): el equipo anota los bolívares que pone el propio Gerente, sin captura, separados del dinero de Divoox; vista en rojo en servidor y panel · ok en las pruebas focales, falta la verificación en la nube, el dueño y el revisor · rama fase-fondo-propio-gerente-23dic
 2026-12-23 · revisor-calidad · revisión de camila y web, fase-camila-sin-permiso-23dic (C-CAMILA-IA-SIN-PREGUNTAR) · ok, APROBADO · 600aa6eeff
 2026-12-23 · desarrollador · Camila sin pedir permiso (todos los países): siete detalles del revisor y del auditor antes de firmar, cada uno con su prueba vista en rojo · ok en las pruebas focales; la completa corre en la nube · 600aa6eeff
 2026-12-23 · Gerencia (Mac 2019) · Driver probado en el emulador con la señal cortada (todos los países): llegada, inicio y final guardados y enviados al volver; cancelación avisada con la app detrás; ventana de precisión de Google sin bucle; título del aviso acortado · ok, sin teléfono real · ad9b3f6fae
