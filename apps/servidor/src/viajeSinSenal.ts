@@ -37,7 +37,10 @@ const numero = (x: unknown): number | null =>
  * el campo, viene mal formado o llegó enseguida): ahí valen las reglas de siempre, con la ubicación
  * que el servidor tiene del conductor.
  */
-export function leerPasoSinSenal(cuerpo: unknown): PasoSinSenal | null {
+export function leerPasoSinSenal(
+  cuerpo: unknown,
+  minimoS = DEMORA_SIN_SENAL_S,
+): PasoSinSenal | null {
   const s = (cuerpo as { sinSenal?: unknown } | null)?.sinSenal as
     { lectura?: unknown; hechoEn?: unknown; enviadoEn?: unknown } | null | undefined;
   if (!s || typeof s !== 'object') return null;
@@ -45,7 +48,7 @@ export function leerPasoSinSenal(cuerpo: unknown): PasoSinSenal | null {
   const enviadoEn = numero(s.enviadoEn);
   if (hechoEn == null || enviadoEn == null) return null;
   const demoraS = Math.round((enviadoEn - hechoEn) / 1000);
-  if (demoraS < DEMORA_SIN_SENAL_S) return null;
+  if (demoraS < minimoS) return null;
   const l = s.lectura as
     | { lat?: unknown; lng?: unknown; precisionM?: unknown; tomadaEn?: unknown; simulada?: unknown }
     | null

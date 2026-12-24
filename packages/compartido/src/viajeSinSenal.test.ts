@@ -11,6 +11,9 @@ import {
   sha256Texto,
   textoPasoGuardado,
   viajeConPasosGuardados,
+  esPasoGuardable,
+  marcaDeParada,
+  paradaDelPaso,
 } from './viajeSinSenal';
 
 /**
@@ -82,7 +85,7 @@ describe('C-VIAJE-SIN-SENAL: el envío cuando vuelve la señal', () => {
     const r = await enviarPasosGuardados(fila, async () => {
       throw sinRed;
     });
-    expect(r).toEqual({ fila, enviados: 0, devuelto: null });
+    expect(r).toEqual({ fila, enviados: 0, devueltos: [] });
   });
 
   it('manda en orden y se detiene donde se corta la señal', async () => {
@@ -110,17 +113,106 @@ describe('C-VIAJE-SIN-SENAL: el envío cuando vuelve la señal', () => {
     );
     expect(mandados).toEqual(['otro:llegue']);
     expect(r.fila).toEqual([]);
-    expect(r.devuelto).toEqual({
-      paso: 'iniciar',
-      operacionId: 'v1',
-      mensaje: 'El código no coincide.',
-    });
+    expect(r.devueltos).toEqual([
+      { paso: 'iniciar', operacionId: 'v1', mensaje: 'El código no coincide.' },
+    ]);
+  });
+
+  it('C-RECHAZO-NO-SE-PIERDE: si devuelve pasos de dos viajes, se dicen los dos', async () => {
+    const r = await enviarPasosGuardados(
+      [paso('terminar', 'viejo'), paso('llegue', 'nuevo')],
+      async () => {
+        throw rechazo;
+      },
+    );
+    expect(r.fila).toEqual([]);
+    expect(r.devueltos.map((d) => d.operacionId)).toEqual(['nuevo', 'viejo']);
+  });
+
+  it('un paso viejo de OTRO viaje que no sale nunca frena lo del viaje de ahora', async () => {
+    const vieja = paso('llegue', 'viejo');
+    for (const falla of [sinRed, Object.assign(new Error('caído'), { estado: 500 })]) {
+      const mandados: string[] = [];
+      const r = await enviarPasosGuardados(
+        [vieja, paso('llegue', 'nuevo'), paso('iniciar', 'nuevo')],
+        async (p) => {
+          if (p.operacionId === 'viejo') throw falla;
+          mandados.push(`${p.operacionId}:${p.paso}`);
+        },
+      );
+      expect(mandados).toEqual(['nuevo:llegue', 'nuevo:iniciar']);
+      // La vieja no se pierde: sigue guardada para el próximo intento.
+      expect(r).toEqual({ fila: [vieja], enviados: 2, devueltos: [] });
+    }
   });
 
   it('sin conexión, sesión por renovar o servidor caído se reintenta; una respuesta clara no', () => {
     expect([0, 401, 408, 500, 503].every((estado) => seReintenta({ estado }))).toBe(true);
     expect([400, 404, 409, 429].some((estado) => seReintenta({ estado }))).toBe(false);
     expect(seReintenta(new TypeError('Network request failed'))).toBe(true);
+  });
+});
+
+describe('C-PASO-GUARDADO-ANTES: los pasos de una parada también se guardan', () => {
+  const viaje = {
+    id: 'v1',
+    estado: 'en_curso',
+    paradas: [
+      { orden: 1, estado: 'pendiente', llegoEn: null },
+      { orden: 2, estado: 'pendiente', llegoEn: null },
+    ],
+  };
+  const guardado = (p: string) =>
+    ({
+      operacionId: 'v1',
+      paso: p,
+      cuerpo: {},
+      clave: p,
+      hechoEn: 0,
+      lectura: null,
+    }) as PasoGuardado;
+
+  it('llegar, seguir y saltar se guardan; cualquier otra ruta no', () => {
+    for (const p of ['llegue', 'seguir', 'saltar'])
+      expect(esPasoGuardable(`paradas/1/${p}`)).toBe(true);
+    for (const p of ['paradas/x/llegue', 'paradas/1/borrar', 'calificar', 'paradas/1/llegue/2'])
+      expect(esPasoGuardable(p)).toBe(false);
+  });
+
+  it('la pantalla avanza de parada en parada sin señal, con la hora en que deslizó', () => {
+    const v = viajeConPasosGuardados(viaje, [guardado('paradas/1/llegue')]);
+    expect(v.paradas[0]).toEqual({ orden: 1, estado: 'en_parada', llegoEn: '1970-01-01 00:00:00' });
+    const w = viajeConPasosGuardados(
+      viaje,
+      ['paradas/1/llegue', 'paradas/1/seguir', 'paradas/2/saltar'].map(guardado),
+    );
+    expect(w.paradas.map((q) => [q.orden, q.estado])).toEqual([[1, 'visitada']]);
+    // Lo que ya no corresponde se ignora: el mismo viaje.
+    expect(viajeConPasosGuardados(viaje, [guardado('paradas/1/seguir')])).toBe(viaje);
+  });
+});
+
+describe('C-PASO-GUARDADO-ANTES: la parada se reconoce aunque cambie de número', () => {
+  const A = { lat: 1, lng: 1 };
+  const B = { lat: 2, lng: 2 };
+  const antes = [
+    { orden: 1, ...A },
+    { orden: 2, ...B },
+    { orden: 3, ...A },
+  ];
+  it('por su número y, si el servidor la numeró de nuevo, por su sitio y su punto', () => {
+    const marca = marcaDeParada(antes, 2);
+    expect(marca).toEqual({ ...B, despues: 1 });
+    expect(paradaDelPaso(antes, 2, marca)?.orden).toBe(2);
+    const despues = [
+      { orden: 4, ...B },
+      { orden: 5, ...A },
+    ];
+    expect(paradaDelPaso(despues, 2, marca)?.orden).toBe(4);
+    // La primera ya se saltó: repetir el salto no toma la última, que está en el mismo punto.
+    expect(paradaDelPaso(despues, 1, marcaDeParada(antes, 1))).toBeUndefined();
+    // Un paso guardado por una versión sin la marca: solo por número.
+    expect(paradaDelPaso(despues, 2, undefined)).toBeUndefined();
   });
 });
 

@@ -60,10 +60,16 @@ export function confirmarConSistema(
   if (Platform.OS === 'web')
     return Promise.resolve(typeof window !== 'undefined' ? window.confirm(pregunta) : false);
   return new Promise((resolver) =>
-    Alert.alert('Divoox', pregunta, [
-      { text: no, style: 'cancel', onPress: () => resolver(false) },
-      { text: si, style: destructivo ? 'destructive' : 'default', onPress: () => resolver(true) },
-    ]),
+    Alert.alert(
+      'Divoox',
+      pregunta,
+      [
+        { text: no, style: 'cancel', onPress: () => resolver(false) },
+        { text: si, style: destructivo ? 'destructive' : 'default', onPress: () => resolver(true) },
+      ],
+      // C-PASO-GUARDADO-ANTES: si el cuadro se cierra sin contestar, es «no»; nunca queda esperando.
+      { onDismiss: () => resolver(false) },
+    ),
   );
 }
 

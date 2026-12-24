@@ -1,0 +1,7 @@
+## C-VENTANA-PRECISION-UNA-VEZ · la ventana de «precisión de ubicación» de Google no se repite (23 dic 2026, visto por Gerencia en el emulador) — todos los países · Driver y Divoox, Android
+
+- **Qué se rompió:** en un teléfono con la «precisión de ubicación» de Google apagada, tocar «No, gracias» en la ventana del sistema la hacía volver sin fin. La persona quedaba atrapada, sin poder usar la app. En Driver, además, podía salir sola con cada latido (cada dos minutos).
+- **Causa real:** expo-location abre esa ventana en cada `getCurrentPositionAsync` y `watchPositionAsync` (`mayShowUserSettingsDialog` vale `true` si no se dice nada). Al cerrarla, la app vuelve al frente, el oyente de `AppState` lee la ubicación otra vez y la ventana se abre de nuevo.
+- **Qué se hizo:** pieza única `packages/movil/src/ventanaPrecision.ts`: pregunta una vez por apertura de la app, y otra solo si la persona toca un botón que necesita la ubicación («Conectarme», «Usar mi ubicación»). Las lecturas automáticas nunca la abren. Sin la ventana se lee igual, con el GPS del teléfono.
+- **Cómo comprobar (vista en ROJO antes del arreglo):** `packages/movil/src/ventanaPrecision.test.ts` (el barrido encontró las diez lecturas sueltas). En Android, con la precisión apagada en los ajustes: entrar a Driver y tocar «No, gracias»; la ventana no vuelve.
+- **Qué NO tocar:** no llamar `getCurrentPositionAsync` ni `watchPositionAsync` sin `conVentanaPrecision`, ni pasarle `true` desde un reloj o un oyente de `AppState`.

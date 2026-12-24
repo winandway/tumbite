@@ -6,7 +6,7 @@ import type { Idioma } from '@tumbite/compartido';
  * referencia); el concepto contable solo es el último recurso. Antes el cobro en efectivo con el
  * Gerente salía «Retiro a tu banco» y pasar las ganancias al saldo salía «Ajuste».
  * C-PROMO-PASADA-A-SALDO (12 dic 2026): ningún movimiento dice «Ajuste» a secas, y lo pasado al saldo
- * dice que fue una carrera pagada con promoción.
+ * indica el traslado sin atribuir una promoción que el origen no acredita.
  */
 export type MovimientoEtiqueta = {
   monto: number;
@@ -24,12 +24,13 @@ const T = {
       ajuste: 'Ajuste hecho por Divoox',
       regalo: 'Regalo',
     },
+    anulacion: 'Te devolvimos el cargo de una cancelación',
     saldoPasajero: 'Saldo Divoox del pasajero',
     retiroPagoMovil: 'Retiro a tu pago móvil',
     devueltoPagoMovil: 'Retiro anulado: volvió a tu saldo',
     cobroEfectivo: 'Cobro en efectivo con tu Gerente',
     cobroEfectivoDevuelto: 'Código vencido: volvió a tus ganancias',
-    regaloASaldo: 'Pagado con promoción: pasado a tu saldo para comisiones',
+    regaloASaldo: 'De tus ganancias al saldo para comisiones',
     saldoAGanancias: 'Divoox devolvió a tus ganancias lo que habías pasado a tu saldo',
   },
   en: {
@@ -41,12 +42,13 @@ const T = {
       ajuste: 'Adjustment made by Divoox',
       regalo: 'Gift',
     },
+    anulacion: 'We refunded a cancellation fee',
     saldoPasajero: 'Rider’s Divoox Balance',
     retiroPagoMovil: 'Withdrawal to your mobile payment',
     devueltoPagoMovil: 'Withdrawal canceled: back in your balance',
     cobroEfectivo: 'Cash pickup with your Zone Manager',
     cobroEfectivoDevuelto: 'Code expired: back in your earnings',
-    regaloASaldo: 'Paid with a promotion: moved to your balance for commissions',
+    regaloASaldo: 'From earnings to your balance for commissions',
     saldoAGanancias: 'Divoox moved back to your earnings what you had moved to your balance',
   },
 };
@@ -64,6 +66,8 @@ export function etiquetaMovimiento(m: MovimientoEtiqueta, idioma: Idioma): strin
       return t.cobroEfectivoDevuelto;
     case 'regalo_a_saldo':
       return t.regaloASaldo;
+    case 'anulacion_cancelacion':
+      return t.anulacion;
     case 'saldo_a_ganancias':
       return t.saldoAGanancias;
     default:

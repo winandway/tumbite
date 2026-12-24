@@ -1,6 +1,6 @@
 import { AppState } from 'react-native';
 import * as Location from 'expo-location';
-import { CATALOGO_LUGARES } from '@tumbite/movil';
+import { CATALOGO_LUGARES, conVentanaPrecision } from '@tumbite/movil';
 import {
   conLimite,
   direccionDelSitio,
@@ -31,9 +31,11 @@ let reintento: EstadoReintento = SIN_FALLOS;
 /** Una lectura con su precisión en metros (cuando el teléfono la da). */
 export type Lectura = Punto & { precision: number | null };
 
-async function leerLectura(): Promise<Lectura | null> {
+async function leerLectura(aMano = false): Promise<Lectura | null> {
   try {
-    const p = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.High });
+    const p = await Location.getCurrentPositionAsync(
+      conVentanaPrecision({ accuracy: Location.Accuracy.High }, aMano),
+    );
     reintento = despuesDeIntentar(reintento, true, Date.now());
     return {
       lat: p.coords.latitude,
@@ -52,8 +54,8 @@ async function leerLectura(): Promise<Lectura | null> {
   }
 }
 
-async function leerPosicion(): Promise<Punto | null> {
-  const l = await leerLectura();
+async function leerPosicion(aMano = false): Promise<Punto | null> {
+  const l = await leerLectura(aMano);
   return l ? { lat: l.lat, lng: l.lng } : null;
 }
 
@@ -88,7 +90,7 @@ export function ubicacionSiHayPermiso(opciones: { aMano?: boolean } = {}): Promi
     (async () => {
       const { status } = await Location.getForegroundPermissionsAsync();
       if (status !== 'granted') return null;
-      return leerPosicion();
+      return leerPosicion(opciones.aMano);
     })().catch((e: unknown) => {
       console.warn('ubicación: no se pudo mirar el permiso', e);
       return null;
@@ -121,7 +123,7 @@ export function miUbicacion(opciones: { aMano?: boolean } = {}): Promise<Punto |
       )
         concedido = (await Location.requestForegroundPermissionsAsync()).status === 'granted';
       if (!concedido) return null;
-      return leerPosicion();
+      return leerPosicion(opciones.aMano);
     })().catch((e: unknown) => {
       console.warn('ubicación: no se pudo pedir el permiso', e);
       return null;

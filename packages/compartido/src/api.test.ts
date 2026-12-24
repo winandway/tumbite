@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { ESTADO_CANCELADA, ErrorApi, crearApi } from './api';
 
 // C-FOTO-CARA-A-LA-VISTA (23 nov 2026): con mala señal la subida de la foto de la cara se quedaba
@@ -182,5 +182,68 @@ describe('cliente del servidor', () => {
     const otra = api.pedir('GET', '/datos/x', undefined, { senal: corte.signal });
     await expect(otra).rejects.toMatchObject({ estado: ESTADO_CANCELADA });
     expect(llamadas).toBe(1);
+  });
+});
+
+/**
+ * C-SIN-RED-LECTURA (23 dic 2026, prueba en el emulador de Gerencia) — todos los países. Al solo leer
+ * (abrir la billetera, el inicio) sin señal salía «Sin conexión. Lo que escribiste sigue aquí», sin
+ * haber escrito nada. En una lectura el aviso habla solo de la conexión; en un envío se queda como
+ * estaba. Vista en ROJO antes del arreglo.
+ */
+describe('C-SIN-RED-LECTURA · el aviso sin red de una lectura no habla de lo escrito', () => {
+  const sinRed: typeof fetch = () => Promise.reject(new Error('sin red'));
+  for (const idioma of ['es', 'en'] as const) {
+    it(`lectura (${idioma}): solo la conexión`, async () => {
+      const api = crearApi({ base: '', idioma: () => idioma, fetch: sinRed });
+      const e = (await api.pedir('GET', '/datos/billetera').catch((x: unknown) => x)) as ErrorApi;
+      expect(e).toMatchObject({ estado: 0 });
+      expect(e.message).toMatch(idioma === 'es' ? /^Sin conexión\./ : /^No connection\./);
+      expect(e.message).not.toMatch(/escribiste|sigue aquí|your info|is safe/i);
+    });
+    it(`envío (${idioma}): lo escrito sigue aquí`, async () => {
+      const api = crearApi({ base: '', idioma: () => idioma, fetch: sinRed });
+      const e = (await api.pedir('POST', '/datos/algo', {}).catch((x: unknown) => x)) as ErrorApi;
+      expect(e.message).toMatch(
+        idioma === 'es' ? /Lo que escribiste sigue aquí/ : /Your info is safe here/,
+      );
+    });
+  }
+});
+
+describe('C-PASO-GUARDADO-ANTES · el tope no depende de que la red obedezca al corte (T6, 23 dic 2026)', () => {
+  const nunca = () => new Promise<never>(() => undefined);
+  const lento = { base: '', tiempoMs: 20, tiempoFotoMs: 20 };
+
+  it('una red que ignora el corte no deja la petición esperando para siempre', async () => {
+    const api = crearApi({ ...lento, fetch: nunca as never });
+    await expect(api.pedir('POST', '/x', {})).rejects.toMatchObject({ estado: 0 });
+    await expect(api.pedir('GET', '/x')).rejects.toMatchObject({ estado: 0 });
+    await expect(api.subirFoto(new Blob(['x']))).rejects.toMatchObject({
+      estado: 0,
+      datos: { motivo: 'tiempo' },
+    });
+  });
+
+  it('llegó el encabezado y el resto nunca: también se corta', async () => {
+    const aMedias = async () => ({ ok: true, status: 200, headers: new Headers(), json: nunca });
+    const api = crearApi({ ...lento, fetch: aMedias as never });
+    await expect(api.pedir('POST', '/x', {})).rejects.toMatchObject({ estado: 0 });
+  });
+
+  it('la petición sale en el mismo momento: lo que se guarda al cerrar una pantalla alcanza a salir', () => {
+    // Rojo comprobado (23 dic): salía un instante después y el filtro del panel no se guardaba al salir.
+    const hacer = vi.fn(nunca);
+    const api = crearApi({ ...lento, fetch: hacer as never });
+    api.pedir('PUT', '/x', {}).catch(() => undefined);
+    expect(hacer).toHaveBeenCalledTimes(1);
+  });
+
+  it('cancelar a propósito suelta la espera aunque la red no conteste', async () => {
+    const corte = new AbortController();
+    const api = crearApi({ base: '', fetch: nunca as never });
+    const p = api.pedir('GET', '/x', undefined, { senal: corte.signal });
+    corte.abort();
+    await expect(p).rejects.toMatchObject({ estado: -1 });
   });
 });

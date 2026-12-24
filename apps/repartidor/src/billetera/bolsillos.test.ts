@@ -30,7 +30,8 @@ it('la barra abre Billetera con una cartera y conserva el informe', () => {
   expect(barra).toContain("iconoActivo: 'wallet'");
   expect(barra).toContain('texto: t.billetera');
   expect(inicio).toContain("if (p === 'ganancias') return verBilletera()");
-  expect(inicio).toContain('<Ganancias api=');
+  expect(inicio).toMatch(/<Ganancias\s+datos=/);
+  expect(inicio).toContain('desgloseCobrado(enPeriodo, enManoPeriodo)');
 });
 it('la notificación sigue la solicitud enviada y la tasa indica su fecha', () => {
   expect(pago).toContain('r.id === enviada');
