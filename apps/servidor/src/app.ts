@@ -34,6 +34,7 @@ import { cors } from 'hono/cors';
 import { origenDeDivision, VIDEOS_PUBLICADOS, videosVigentes } from '@tumbite/compartido';
 import {
   CORREOS_SOPORTE,
+  LINEAS_CON_JEFE_ACTIVAS,
   MARCA,
   destinoEnDivision,
   direccionNueva,
@@ -477,8 +478,18 @@ app.use('*', async (c, next) => {
         `${es ? '/es' : '/'}${url.search}#${sector[1] === 'drivers' ? 'drivers' : 'restaurants'}`,
         301,
       );
-    const retirada = direccionRetirada(es || en ? ruta.slice(3) || '/' : ruta);
-    if (retirada) return c.redirect(`${es ? `/es${retirada}` : retirada}${url.search}`, 301);
+    // C-SEO-COBERTURA: solo alias históricos comprobados, nunca una redirección global de 404.
+    const base = es || en ? ruta.slice(3) || '/' : ruta;
+    const alias = base.replace(/\/+$/, '');
+    const retirada =
+      (alias === '/index.php' && '/') ||
+      (alias === '/docs/restaurants/presentations' && '/docs/courses/presentations') ||
+      (!LINEAS_CON_JEFE_ACTIVAS &&
+        /^\/docs\/drivers\/(register-your-line|your-line)$/.test(alias) &&
+        '/register-line') ||
+      direccionRetirada(base);
+    if (retirada)
+      return c.redirect(enIdiomaDireccion(retirada, es ? 'es' : 'en') + url.search, 301);
   }
   let destino: string | null = null;
   if (ruta === '/en' || ruta.startsWith('/en/')) {

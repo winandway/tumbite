@@ -162,3 +162,20 @@ it('lleva las campañas vencidas al catálogo de su idioma', async () => {
     expect(r.headers.get('location')).toBe(raiz + '?src=web');
   }
 });
+
+describe('C-SEO-COBERTURA: enlaces históricos de Search Console', () => {
+  it.each([
+    ['/index.php', '/'],
+    ['/es/index.php', '/es'],
+    ['/docs/drivers/your-line', '/register-line'],
+    ['/es/docs/drivers/your-line', '/es/register-line'],
+    ['/docs/drivers/register-your-line', '/register-line'],
+    ['/es/docs/drivers/register-your-line', '/es/register-line'],
+    ['/docs/restaurants/presentations', '/docs/courses/presentations'],
+    ['/es/docs/restaurants/presentations', '/es/docs/courses/presentations'],
+  ])('redirige %s al destino vigente sin perder parámetros', async (ruta, destino) => {
+    const respuesta = await pedir('https://divoox.com' + ruta + '?ref=docs');
+    expect(respuesta.status).toBe(301);
+    expect(respuesta.headers.get('location')).toBe(destino + '?ref=docs');
+  });
+});
