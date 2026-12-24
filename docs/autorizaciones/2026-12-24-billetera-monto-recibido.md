@@ -1,11 +1,11 @@
-# Autorización: billetera · fase-recarga-monto-recibido (commit 454b255bf2e)
+# Autorización: billetera · fase-recarga-monto-recibido (commits 454b255bf2e, bc009add951 y c045dacf2fb)
 
 Módulo: billetera
 Tipo: normal
 Autor: desarrollador (rama fase-recarga-monto-recibido)
 Ordenó: Gerencia
 Cita: «El registro en bolívares de la venta debe reflejar lo que llegó de verdad, para que la caja del Gerente cuadre con su banco.»
-Commit: 454b255bf2e
+Commit: 454b255bf2e, bc009add951, c045dacf2fb
 
 ## Qué se cambia
 
@@ -21,7 +21,7 @@ Si la regla quedara mal, la billetera del Gerente mostraría un descuadre falso 
 
 ## Cómo se vuelve atrás
 
-Se revierte el commit 454b255bf2e y se publica por el tren. Las dos columnas pueden quedarse: son opcionales y nadie más las lee. Las ventas hechas con un monto corregido saldrían como descuadradas en la billetera hasta volver a poner el cambio. El saldo de los conductores no se toca.
+Se revierten los tres commits, del más nuevo al más viejo (c045dacf2fb, bc009add951 y 454b255bf2e), y se publica por el tren. Advertencia: si ya hay ventas que reemplazaron a una anulada (su id termina en `-2`, `-3`…), la billetera vieja no las reconoce como de una recarga y las marcaría descuadradas cuando sus bolívares no sean el equivalente exacto. Las dos columnas pueden quedarse: son opcionales y nadie más las lee. Las ventas hechas con un monto corregido saldrían como descuadradas en la billetera hasta volver a poner el cambio. El saldo de los conductores no se toca.
 
 ## Respuesta del dueño
 
@@ -29,3 +29,5 @@ Contesta: tesorero
 Qué gana: Se acredita al conductor lo que de verdad llegó al banco del Gerente (en el caso de Valencia, 2,10 USD por Bs 2.000,00 y no 2,00) y la billetera registra esos mismos bolívares, así que cuadra con el banco.
 Qué puede romper: El cuadre de las ventas nacidas de una recarga admite menos de un centavo de dólar de bolívares sin asignar (hasta unos Bs 9,49 a la tasa del caso), que se queda el Gerente; y solo comprueba que lo anotado sea coherente, no que coincida con el banco, así que un monto mal escrito por el Gerente cuadra igual.
 ¿Puede esperar a la 1.0?: no, hoy un conductor que transfiere de más no recibe esa plata como saldo y la billetera del Gerente no refleja lo que entró a su banco.
+
+Nota: El tesorero reconfirmó su respuesta el 24 dic tras el cambio de la venta anulada (bc009add951): las cuatro líneas no cambian.

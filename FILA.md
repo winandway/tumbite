@@ -19,9 +19,10 @@
 
 ## Sí llegó, con el monto que llegó de verdad (24 dic 2026, C-RECARGA-MONTO-RECIBIDO, Gerencia) — todos los países con pago móvil, hoy Venezuela · rama `fase-recarga-monto-recibido`
 
-- [ ] [para: revisor-calidad] Segunda revisión de la rama `fase-recarga-monto-recibido`, con las correcciones de la devolución (carreras, llegó menos, anular la venta y porcentaje).
-- [x] [para: tesorero] Contestar como dueño el papel `docs/autorizaciones/2026-12-24-billetera-monto-recibido.md` — contestado el 24 dic: sí, con dudas.
-- [ ] [para: gerencia] Firmar en un commit aparte el papel `docs/autorizaciones/2026-12-24-billetera-monto-recibido.md` (nombra el último cambio de `billeteraVentas.ts`).
+- [x] [para: revisor-calidad] Segunda revisión de la rama `fase-recarga-monto-recibido` — visto bueno al código en bc009add951.
+- [ ] [para: revisor-calidad] Mirar el arreglo del hallazgo menor en c045dacf2fb: la llave de una recarga no sirve para una venta normal, y el recibo de la venta que reemplaza a una anulada no se repite.
+- [x] [para: tesorero] Contestar como dueño el papel `docs/autorizaciones/2026-12-24-billetera-monto-recibido.md` — contestado el 24 dic: sí, con dudas; reconfirmado tras bc009add951.
+- [ ] [para: gerencia] Firmar en un commit aparte el papel `docs/autorizaciones/2026-12-24-billetera-monto-recibido.md` (con `Cambio: c045dacf2fb`, que cubre los tres commits).
 - [ ] [para: desarrollador] Al entrar a main: subir las cuatro capturas nuevas de la guía del Gerente con `node scripts/docs/subir-capturas-almacen.mjs`.
 
 ## El plazo vence y el conductor completo sigue trabajando (24 dic 2026, C-PLAZO-HABILITA-SOLO, Gerencia) — todos los países con plazo, hoy Venezuela · rama `fase-plazo-habilita-solo-24dic`

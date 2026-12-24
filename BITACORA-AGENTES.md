@@ -1,3 +1,9 @@
+2026-12-24 · desarrollador · C-RECARGA-MONTO-RECIBIDO: la llave de una recarga no sirve para otra venta y el recibo tras una anulación no se repite · ok, falta firma de Gerencia · c045dacf2fb
+
+2026-12-24 · tesorero · reconfirma respuesta de dueño tras bc009add951 · ok · sin commit
+
+2026-12-24 · revisor-calidad · segunda pasada de fase-recarga-monto-recibido en bc009add951 · VISTO BUENO al código, un hallazgo menor (idem de recarga en venta normal) devuelto al desarrollador · sin commit
+
 2026-12-24 · desarrollador · C-RECARGA-MONTO-RECIBIDO, correcciones de la devolución: carreras, llegó menos con confirmación aparte, anular la venta devuelve la recarga, porcentaje con decimales · ok, espera segunda revisión y firma de Gerencia · rama fase-recarga-monto-recibido
 
 2026-12-24 · tesorero · respuesta de dueño sobre billetera (monto recibido), solo lectura · ok, falta firma de Gerencia · sin commit
