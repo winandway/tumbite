@@ -1052,3 +1052,5 @@
 
 - [x] [para: desarrollador] Guion de capturas de la ayuda interna «Celular sin verificar» (verificar-celular-equipo-ficha y -lista, es y en) y sacarlas de SIN_GUION_ANTERIORES en guionCapturas.test.ts (C-GUIA-CAPTURA-CON-GUION; quedaron ahí por el tren del 7 dic). Hecho el 13 dic: scripts/recorrido/capturas-verificar-celular-equipo.mjs.
 - [x] HECHO 7 dic (rama fase-panel-gerente: Flex.tsx lee de public/docs las 22 que comparte con las guías, el guion ya no las copia, candado flexImagenes.test.tsx; quedó en 46,5 MB con las 12 capturas nuevas del Gerente, así que el tope sigue en 47) Adelgazar lo público del sitio: 26 capturas de apps/panel/public/flex son copias exactas de public/docs/flex-* (1,06 MB). Que Flex.tsx y los guiones de Flex usen una sola copia y bajar TOPE_PUBLICO_MB de 47 a 46 (C-PAQUETE-DIETA).
+
+- [x] [para: revisor-calidad] Web pública, todos los países. Dictamen previo en docs/autorizaciones/2026-12-24-web-portada.md. Richard autorizó la excepción de web.

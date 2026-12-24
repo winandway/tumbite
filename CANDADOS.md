@@ -1552,6 +1552,7 @@ commit regenera este índice solo (C-CANDADOS-UN-ARCHIVO).
 - [C-WALLET-SALDO](docs/candados/C-WALLET-SALDO.md) · C-WALLET-SALDO · El cliente ve sus 5 $ de bienvenida en Wallet (30 nov 2026, prueba real de los 5 $ por la app) — todos los países · app del cliente
 - [C-WEB-1](docs/candados/C-WEB-1.md) · C-WEB-1 · Las páginas internas no redirigen a la portada
 - [C-WEB-HONESTA](docs/candados/C-WEB-HONESTA.md) · C-WEB-HONESTA: la web solo promete lo que existe (punto 33 y F17, 18 oct 2026)
+- [C-WEB-HTML-INICIAL](docs/candados/C-WEB-HTML-INICIAL.md) · C-WEB-HTML-INICIAL · Portada, Flex, inversión y estado en HTML en ambos idiomas
 - [C-WEB-SIN-LISTA-DE-CIUDADES](docs/candados/C-WEB-SIN-LISTA-DE-CIUDADES.md) · C-WEB-SIN-LISTA-DE-CIUDADES · La web pública no lista ciudades ni países y nunca dice «muy pronto» (30 nov 2026, orden de Richard por Gerencia) — todos los países · web
 - [C-WHATSAPP-AVERIA-REAL](docs/candados/C-WHATSAPP-AVERIA-REAL.md) · C-WHATSAPP-AVERIA-REAL · un mensaje que no llega a UNA persona no es avería del canal (6 dic 2026, Gerencia) — todos los países · servidor
 - [C-WHATSAPP-EN-CUENTA](docs/candados/C-WHATSAPP-EN-CUENTA.md) · C-WHATSAPP-EN-CUENTA · todo lo de WhatsApp de Divoox Driver vive en Cuenta, no en el inicio (16 dic 2026, Richard por Gerencia) — todos los países · Driver

@@ -1,0 +1,1003 @@
+.corporativa {
+  margin: 0;
+  color: var(--b);
+  font:
+    500 16px/1.56 Montserrat,
+    Arial,
+    sans-serif;
+}
+.corporativa a,
+.corporativa button,
+.corporativa input {
+  font: inherit;
+  color: inherit;
+}
+.corporativa a {
+  text-decoration: none;
+}
+.corporativa button {
+  border: 0;
+  background: none;
+  cursor: pointer;
+  padding: 0;
+}
+.corporativa a:hover,
+.corporativa button:hover {
+  color: var(--r);
+}
+.corporativa :focus-visible {
+  outline: 3px solid #1f4d69;
+  outline-offset: 4px;
+}
+.corporativa svg {
+  width: 22px;
+  height: 22px;
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 1.8;
+  flex: none;
+}
+.corporativa .wrap {
+  width: min(89%, 1310px);
+  margin: auto;
+}
+.corporativa .row,
+.corporativa .btn,
+.corporativa .tabs,
+.corporativa .under,
+.corporativa .arrows {
+  display: flex;
+  align-items: center;
+}
+.corporativa .btn {
+  border-radius: 12px;
+  background: #101010;
+  color: white;
+  font-size: 14px;
+  font-weight: 680;
+  gap: 10px;
+  justify-content: center;
+  min-height: 48px;
+  padding: 0 21px;
+  width: fit-content;
+}
+.corporativa .btn:hover {
+  background: #343434;
+  color: white;
+}
+.corporativa .red {
+  background: var(--r);
+}
+.corporativa .red:hover {
+  background: #bd0816;
+}
+.corporativa .dv-portada {
+  display: grid;
+  grid-template-columns: 46% 49%;
+  align-items: center;
+  justify-content: space-between;
+  padding: 46px 0 68px;
+}
+.corporativa h1,
+.corporativa h2,
+.corporativa h3,
+.corporativa p,
+.corporativa figure {
+  margin: 0;
+}
+.corporativa h1,
+.corporativa h2,
+.corporativa h3 {
+  font-family: Poppins, Arial;
+  line-height: 1.1;
+  letter-spacing: -0.035em;
+  text-wrap: balance;
+}
+.corporativa h1 {
+  font-size: clamp(46px, 5vw, 74px);
+  line-height: 1.06;
+  letter-spacing: -0.043em;
+}
+.corporativa h1 i {
+  color: var(--r);
+  font-style: normal;
+}
+.corporativa p {
+  color: var(--g);
+  max-width: 58ch;
+}
+.corporativa .lead {
+  margin: 24px 0 35px;
+  font-size: clamp(16px, 1.3vw, 19px);
+  line-height: 1.55;
+  max-width: 46ch;
+}
+.corporativa .tabs {
+  border-bottom: 1px solid var(--line);
+  gap: clamp(15px, 2.6vw, 45px);
+  margin-bottom: 22px;
+}
+.corporativa .tabs button {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 10px 0 15px;
+  font-weight: 640;
+  font-size: 15px;
+  position: relative;
+  color: #56595d;
+}
+.corporativa .tabs button[aria-pressed='true'] {
+  color: #111;
+}
+.corporativa .tabs button[aria-pressed='true']:after {
+  content: '';
+  position: absolute;
+  bottom: -1px;
+  height: 3px;
+  background: var(--r);
+  width: 100%;
+  border-radius: 4px;
+}
+.corporativa .tabs button[aria-pressed='true'] svg {
+  color: var(--r);
+}
+.corporativa form {
+  display: flex;
+  gap: 10px;
+}
+.corporativa form label {
+  background: #f5f5f6;
+  border: 1px solid #eee;
+  border-radius: 12px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  flex: 1;
+  padding: 0 15px;
+}
+.corporativa input {
+  min-width: 0;
+  width: 100%;
+  font-size: 15px;
+  border: none;
+  background: none;
+  outline: none !important;
+}
+.corporativa label:focus-within {
+  box-shadow: 0 0 0 2px #1f4d69;
+}
+.corporativa form .btn {
+  height: 58px;
+  font-size: 15px;
+}
+.corporativa .under {
+  margin-top: 19px;
+  font-size: 13px;
+  font-weight: 620;
+  gap: 7px;
+  width: fit-content;
+}
+.corporativa .under svg {
+  width: 17px;
+}
+.corporativa .gallery {
+  position: relative;
+  aspect-ratio: 1.05;
+  overflow: hidden;
+  border-radius: 26px;
+  background: #f3f3f3;
+}
+.corporativa .gallery img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 55%;
+  display: block;
+}
+.corporativa .gallery img.wide {
+  object-position: center;
+}
+.corporativa .gallery:after {
+  content: '';
+  position: absolute;
+  inset: 79% 0 0;
+  background: linear-gradient(transparent, #0007);
+  pointer-events: none;
+}
+.corporativa .arrows {
+  position: absolute;
+  bottom: 20px;
+  right: 22px;
+  gap: 8px;
+  z-index: 1;
+}
+.corporativa .arrows button {
+  border-radius: 50%;
+  background: white;
+  width: 42px;
+  height: 42px;
+  display: grid;
+  place-items: center;
+}
+.corporativa .gallery small {
+  position: absolute;
+  bottom: 30px;
+  left: 23px;
+  color: white;
+  font-weight: 600;
+  font-size: 12px;
+  z-index: 1;
+}
+.corporativa h2 {
+  font-size: clamp(33px, 3.4vw, 52px);
+}
+.corporativa h3 {
+  font-size: 23px;
+  letter-spacing: -0.03em;
+}
+.corporativa .band {
+  background: #f5f6f7;
+}
+.corporativa .pad {
+  padding-block: 85px;
+}
+.corporativa .pair {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  align-items: center;
+  gap: 8%;
+}
+.corporativa .pair img.photo {
+  display: block;
+  width: 100%;
+  height: 515px;
+  object-fit: cover;
+  object-position: center 39%;
+  border-radius: 23px;
+}
+.corporativa .pair p,
+.corporativa .page p {
+  margin: 18px 0 25px;
+}
+.corporativa .services {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr;
+  gap: 4%;
+  margin-top: 44px;
+}
+.corporativa .services article {
+  border-top: 1px solid #ccc;
+  padding-top: 26px;
+}
+.corporativa .services svg {
+  width: 34px;
+  height: 34px;
+  margin-bottom: 15px;
+}
+.corporativa .services p {
+  margin: 13px 0 22px;
+}
+.corporativa .text {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  font-weight: 680;
+  font-size: 15px;
+}
+.corporativa .text svg {
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  color: var(--r);
+}
+.corporativa details {
+  border-bottom: 1px solid #d7d9dd;
+}
+.corporativa summary {
+  list-style: none;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-weight: 660;
+  padding: 19px 0;
+  gap: 18px;
+}
+.corporativa summary::-webkit-details-marker {
+  display: none;
+}
+.corporativa summary:after {
+  content: '+';
+  font-size: 24px;
+}
+.corporativa details[open] summary:after {
+  content: '−';
+}
+.corporativa details p {
+  margin: 0 0 20px !important;
+}
+.corporativa details a {
+  font-weight: 650;
+  color: #b80719;
+}
+.corporativa summary:hover {
+  color: var(--r);
+}
+.corporativa #company {
+  background: #122e40;
+  color: white;
+}
+.corporativa #company p {
+  color: #dde8ee;
+}
+.corporativa #company .text svg {
+  color: #ff5a64;
+}
+.corporativa .timeline {
+  list-style: none;
+  padding: 0 0 0 18px;
+  margin: 0;
+}
+.corporativa .timeline li {
+  position: relative;
+  padding: 0 0 31px 35px;
+  border-left: 1px solid #ffffff60;
+}
+.corporativa .timeline li:last-child {
+  padding-bottom: 0;
+  border-color: transparent;
+}
+.corporativa .timeline li:before {
+  content: '';
+  position: absolute;
+  left: -7px;
+  top: 4px;
+  width: 13px;
+  height: 13px;
+  border-radius: 100%;
+  background: #122e40;
+  box-shadow: 0 0 0 2px white;
+}
+.corporativa .timeline .now:before {
+  background: #ff3140;
+  box-shadow: 0 0 0 7px #ff314035;
+}
+.corporativa .timeline small {
+  display: block;
+  color: #bfd6e4;
+  margin-top: 6px;
+  font-size: 14px;
+}
+.corporativa .widepic {
+  width: 100%;
+  display: block;
+  aspect-ratio: 2.65;
+  object-fit: cover;
+  border-radius: 22px;
+}
+.corporativa .spread {
+  display: flex;
+  gap: 26px;
+  justify-content: space-between;
+  align-items: center;
+  margin: 32px 0;
+}
+.corporativa .spread p {
+  max-width: 55ch;
+}
+.corporativa .spread .btn {
+  flex: none;
+}
+.corporativa .action {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 19px;
+  align-items: center;
+}
+.corporativa .phone {
+  max-width: 248px;
+  border: 7px solid #131313;
+  border-radius: 33px;
+  box-shadow: 0 22px 40px #0002;
+  display: block;
+  margin: auto;
+}
+.corporativa .apps {
+  background: #eaf0f3;
+  border-radius: 26px;
+  padding: 45px;
+}
+.corporativa .apps img {
+  width: 100%;
+}
+.corporativa .page {
+  max-width: 910px;
+}
+.corporativa .page h2 {
+  margin-bottom: 30px;
+}
+.corporativa .caption {
+  font-size: 12px;
+  color: #626469;
+  margin-top: 9px;
+}
+.corporativa dialog {
+  padding: 36px;
+  max-width: min(450px, 92vw);
+  border: 0;
+  border-radius: 22px;
+}
+.corporativa dialog::backdrop {
+  background: #10101088;
+}
+.corporativa dialog p {
+  margin: 18px 0;
+}
+.corporativa dialog .close {
+  float: right;
+  font-size: 27px;
+  line-height: 1;
+}
+.corporativa .buttonbar {
+  display: flex;
+  gap: 17px;
+  flex-wrap: wrap;
+}
+@media (max-width: 1160px) {
+  .corporativa .gallery {
+    aspect-ratio: 0.9;
+  }
+}
+@media (max-width: 960px) {
+  .corporativa .dv-portada {
+    grid-template-columns: 48% 48%;
+  }
+  .corporativa .gallery {
+    aspect-ratio: 0.78;
+  }
+  .corporativa .tabs button {
+    font-size: 13px;
+    gap: 4px;
+  }
+  .corporativa .tabs {
+    gap: 17px;
+  }
+  .corporativa form .btn {
+    padding: 0 15px;
+  }
+  .corporativa h1 {
+    font-size: 4.95vw;
+  }
+  .corporativa .pair {
+    gap: 5%;
+  }
+  .corporativa .pad {
+    padding-block: 56px;
+  }
+  .corporativa .lead {
+    margin: 18px 0;
+  }
+  .corporativa .dv-portada {
+    padding: 32px 0 46px;
+  }
+}
+@media (max-width: 760px) {
+  .corporativa .dv-portada,
+  .corporativa .pair,
+  .corporativa .services {
+    grid-template-columns: 100%;
+    gap: 33px;
+  }
+  .corporativa .wrap {
+    width: 89%;
+  }
+  .corporativa h1 {
+    font-size: clamp(36px, 10.5vw, 60px);
+  }
+  .corporativa .lead {
+    font-size: 15px;
+  }
+  .corporativa .gallery {
+    aspect-ratio: 1.12;
+    border-radius: 18px;
+  }
+  .corporativa .tabs {
+    justify-content: space-between;
+    gap: 3px;
+    margin-bottom: 16px;
+  }
+  .corporativa .tabs button {
+    font-size: 14px;
+    gap: 7px;
+  }
+  .corporativa .pair img.photo {
+    height: 350px;
+  }
+  .corporativa .services {
+    margin-top: 26px;
+  }
+  .corporativa .spread {
+    align-items: start;
+    flex-direction: column;
+  }
+  .corporativa .widepic {
+    aspect-ratio: 1.65;
+    border-radius: 15px;
+  }
+  .corporativa .pad {
+    padding-block: 46px;
+  }
+  .corporativa .arrows {
+    bottom: 12px;
+    right: 13px;
+  }
+  .corporativa .arrows button {
+    width: 36px;
+    height: 36px;
+  }
+  .corporativa .gallery small {
+    bottom: 19px;
+    left: 14px;
+    font-size: 11px;
+  }
+  .corporativa .apps {
+    padding: 28px;
+  }
+  .corporativa .phone {
+    max-width: 205px;
+  }
+  .corporativa form .btn {
+    height: 51px;
+  }
+  .corporativa form label {
+    padding: 0 9px;
+    gap: 5px;
+  }
+  .corporativa input {
+    font-size: 14px;
+  }
+  .corporativa .under {
+    margin-top: 14px;
+  }
+  .corporativa .pair .copy {
+    order: -1;
+  }
+  .corporativa .dv-portada {
+    gap: 25px;
+  }
+  .corporativa .services p {
+    margin-bottom: 12px;
+  }
+  .corporativa .services svg {
+    margin-bottom: 6px;
+  }
+  .corporativa .text svg {
+    margin: 0;
+  }
+  .corporativa {
+    font-size: 15px;
+  }
+  .corporativa .lead {
+    max-width: 100%;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+}
+@media (max-width: 960px) {
+}
+.corporativa .gallery img.wide {
+  object-fit: contain;
+  background: #eaf1f8;
+}
+.corporativa .gallery img:last-of-type {
+  object-position: center 38%;
+}
+.corporativa .gallery:has(img.wide:not([hidden])) {
+  background: #eaf1f8;
+}
+
+.corporativa .gallery {
+  align-self: center;
+  aspect-ratio: auto;
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: 14px 0;
+  overflow: visible;
+  background: transparent !important;
+  min-width: 0;
+}
+.corporativa .gallery:after {
+  display: none;
+}
+.corporativa .gallery img,
+.corporativa .gallery img.wide {
+  grid-column: 1/-1;
+  width: 100%;
+  height: clamp(416px, 45vw, 664px);
+  object-fit: contain;
+  object-position: center !important;
+  background: #f6f6f6;
+  border-radius: 20px;
+}
+.corporativa .gallery small {
+  position: static;
+  color: #53575c;
+  font-weight: 550;
+}
+.corporativa .gallery .arrows {
+  position: static;
+}
+.corporativa .gallery .arrows button {
+  background: #f2f3f4;
+}
+.corporativa .pair img.photo,
+.corporativa .widepic {
+  height: auto;
+  aspect-ratio: auto;
+  object-fit: contain;
+  width: 100%;
+}
+.corporativa .pair img.photo {
+  max-height: 630px;
+  width: auto;
+  max-width: 100%;
+  justify-self: center;
+}
+.corporativa .apps {
+  padding: 35px 12px;
+}
+.corporativa .device {
+  width: min(94%, 304px);
+  padding: 14px;
+  border: 6px solid #151515;
+  border-radius: 34px;
+  background: white;
+  margin: auto;
+  box-shadow: 0 18px 34px #10101017;
+}
+.corporativa .apps .phone {
+  width: 100%;
+  max-width: 100%;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  height: auto;
+  object-fit: contain;
+}
+@media (max-width: 760px) {
+  .corporativa .gallery img,
+  .corporativa .gallery img.wide {
+    height: min(108vw, 520px);
+  }
+}
+.corporativa .networks,
+.corporativa .social a,
+.corporativa .flexlink,
+.corporativa .jump {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.corporativa .networks {
+  margin-top: 32px;
+  font-size: 13px;
+  font-weight: 650;
+  gap: 12px;
+}
+.corporativa .networks a {
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  border: 1px solid #ddd;
+  border-radius: 50%;
+}
+.corporativa .networks a:hover {
+  color: white;
+  background: var(--r);
+  border-color: var(--r);
+}
+.corporativa .networks svg,
+.corporativa .social svg {
+  stroke: none;
+}
+.corporativa .flexlink,
+.corporativa .eyebrow,
+.corporativa .process a,
+.corporativa #flota .text,
+.corporativa #costos .text {
+  color: #b7201c;
+}
+.corporativa .flexlink {
+  gap: 6px;
+}
+.corporativa .flexlink svg {
+  width: 18px;
+}
+@media (min-width: 961px) {
+}
+@media (min-width: 961px) and (max-width: 1250px) {
+}
+@media (min-width: 961px) and (max-width: 1100px) {
+}
+.corporativa .fxintro {
+  display: grid;
+  grid-template-columns: 43% 52%;
+  justify-content: space-between;
+  align-items: center;
+  padding-block: 72px;
+}
+.corporativa .fxintro h1,
+.corporativa .inv h1 {
+  margin: 22px 0;
+  font-size: clamp(40px, 4.65vw, 68px);
+}
+.corporativa .panelshot,
+.corporativa .phones {
+  border-radius: 24px;
+  background: #ebf0f3;
+  padding: 6%;
+  display: flex;
+  justify-content: center;
+  gap: 5%;
+}
+.corporativa .panelshot img,
+.corporativa .phones img {
+  width: 100%;
+  min-width: 0;
+  height: auto;
+  object-fit: contain;
+  border-radius: 9px;
+  box-shadow: 0 12px 30px #182e4226;
+}
+.corporativa .phones img {
+  width: 42%;
+  border: 5px solid #161616;
+  border-radius: 24px;
+}
+.corporativa .jump {
+  gap: 12px 3vw;
+  flex-wrap: wrap;
+  font-size: 14px;
+  font-weight: 650;
+  border-top: 1px solid #ddd;
+  padding: 22px 0;
+}
+.corporativa .process,
+.corporativa .guides {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 36px 7%;
+  margin-top: 40px;
+}
+.corporativa .process article,
+.corporativa .guides a {
+  border-top: 1px solid #ccc;
+  padding: 22px 0 0;
+}
+.corporativa .process p,
+.corporativa #flota p {
+  margin: 12px 0 20px;
+}
+.corporativa #flota h3 {
+  margin-top: 30px;
+}
+.corporativa .guides {
+  row-gap: 16px;
+}
+.corporativa .guides a {
+  display: flex;
+  justify-content: space-between;
+  font-weight: 650;
+  padding: 18px 0;
+}
+.corporativa .guides a:after {
+  content: '↗';
+  color: var(--r);
+}
+@media (max-width: 760px) {
+  .corporativa .fxintro,
+  .corporativa .process,
+  .corporativa .guides {
+    grid-template-columns: 100%;
+    gap: 26px;
+  }
+  .corporativa .fxintro {
+    padding-block: 38px;
+  }
+  .corporativa .networks {
+    margin-top: 22px;
+    gap: 9px;
+  }
+  .corporativa .phones {
+    order: 2;
+  }
+  .corporativa .guides {
+    gap: 0;
+  }
+  .corporativa .phones img {
+    border-radius: 16px;
+  }
+  .corporativa .jump {
+    font-size: 13px;
+    justify-content: space-between;
+  }
+  .corporativa .panelshot {
+    padding: 3%;
+  }
+}
+.corporativa {
+  --r: #d12d28;
+  --g: #555960;
+  --b: #101010;
+  --line: #ddd;
+  text-align: left;
+}
+.corporativa :is(section, details),
+.ld-seccion {
+  scroll-margin-top: 90px;
+}
+.corporativa .ld-buscador {
+  max-width: none;
+  margin: 0;
+}
+.corporativa .ld-buscador form {
+  display: flex;
+  background: transparent;
+  border: none;
+  padding: 0;
+  box-shadow: none;
+  gap: 10px;
+}
+.corporativa .ld-direccion {
+  min-height: 56px;
+  min-width: 0;
+  background: #f6f6f6;
+  padding: 0 15px;
+  border-radius: 12px;
+}
+.corporativa .ld-buscar {
+  background: var(--r);
+  color: white;
+  border-radius: 12px;
+  font-weight: 700;
+}
+.corporativa .ld-ubicacion {
+  font-size: 13px;
+  margin: 12px 0 0;
+}
+.corporativa .networks .red {
+  background: white;
+  color: #171717;
+}
+.corporativa .redes svg {
+  fill: currentColor;
+  stroke: none;
+}
+.corporativa .redes {
+  gap: 10px;
+}
+.corporativa .networks .red:hover {
+  color: var(--r);
+}
+.corporativa dialog {
+  max-width: min(92vw, 460px);
+  border: none;
+  border-radius: 16px;
+}
+.corporativa dialog video {
+  width: 100%;
+  max-height: 73vh;
+}
+.corporativa dialog button {
+  margin-left: auto;
+  font-size: 28px;
+}
+.mas-servicios {
+  width: 89%;
+  max-width: 1310px;
+  margin: 0 auto 50px;
+}
+.mas-servicios > summary {
+  font-weight: 650;
+  padding: 18px 0;
+  cursor: pointer;
+}
+.web-publica .cabecera .cab-flex {
+  color: #be211a;
+}
+.web-publica .cabecera .ld-nav {
+  gap: 1.3vw;
+  white-space: nowrap;
+  font-size: 14px;
+}
+.web-publica .pie .guias-extra {
+  padding-top: 30px;
+}
+@media (max-width: 1190px) {
+  .web-publica .cabecera .ld-nav {
+    display: none;
+  }
+  .web-publica .menu-hamburguesa {
+    display: flex;
+  }
+}
+@media (max-width: 760px) {
+  .corporativa .ld-buscador form {
+    flex-direction: row;
+  }
+  .corporativa .ld-direccion {
+    padding: 0 7px;
+  }
+  .corporativa .ld-buscar {
+    width: auto;
+    padding: 0 12px;
+  }
+  .corporativa .ld-direccion input {
+    font-size: 14px;
+  }
+  .corporativa .networks {
+    flex-wrap: wrap;
+  }
+}
+.web-publica .cabecera {
+  position: sticky;
+  top: 0;
+  background: white;
+  z-index: 40;
+  min-height: 82px;
+  padding-inline: max(5.5vw, calc((100vw - 1310px) / 2));
+}
+.web-publica .cabecera .boton-panel {
+  background: white;
+  color: #111;
+  border: none;
+  order: 1;
+}
+.web-publica .cabecera .cabecera-tienda {
+  order: 2;
+}
+.web-publica .cabecera .menu-hamburguesa {
+  order: 3;
+}
+.web-publica .cabecera .logo-marca {
+  filter: none;
+}
+.corporativa .ld-buscador .ld-buscar {
+  padding: 0 24px;
+}
+@media (max-width: 760px) {
+  .web-publica .cabecera {
+    min-height: 66px;
+    padding-inline: 4%;
+  }
+  .web-publica .cabecera .cabecera-tienda {
+    display: none;
+  }
+  .corporativa .ld-buscador .ld-buscar {
+    padding: 0 13px;
+  }
+}
+.web-publica .cabecera .boton-panel {
+  color: #101010 !important;
+}
+.web-publica .cabecera .boton-panel:hover {
+  color: white !important;
+}
+@media (min-width: 961px) and (max-width: 1190px) {
+  .web-publica .cabecera .menu-movil {
+    display: flex;
+    flex-direction: column;
+  }
+}
+.corporativa .tabs button {
+  color: #51545a;
+}
+.corporativa .ld-buscar {
+  white-space: nowrap;
+}

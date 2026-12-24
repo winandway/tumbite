@@ -47,7 +47,7 @@ try {
   );
   const { PAISES, CIUDADES, COCINAS } = await vite.ssrLoadModule('/src/sitio/cobertura.ts');
   // C-MARKETING-TUTORIALES: la sección de piezas publicadas y sus datos estructurados.
-  const { RUTAS_MARKETING, datosMarketing } = await vite.ssrLoadModule(
+  const { rutasMarketing, datosMarketing } = await vite.ssrLoadModule(
     '/src/sitio/docs/datosMarketing.ts',
   );
   const { PREGUNTAS_COMO_FUNCIONA } = await vite.ssrLoadModule('/src/sitio/ComoFunciona.tsx');
@@ -405,6 +405,7 @@ try {
   };
   const paginas = [];
 
+  const RUTAS_MARKETING = rutasMarketing();
   const rutas = [
     ...RUTAS_FIJAS,
     ...RUTAS_MARKETING,
@@ -453,16 +454,62 @@ try {
           '',
       );
       const seoEstado = ruta === '/status' ? SEO_ESTADO[lengua === 'es' ? 'es' : 'en'] : null;
-      const titulo = seoEstado
-        ? seoEstado.titulo
-        : ruta === '/'
-          ? lengua === 'en'
-            ? 'Divoox · Rides, delivery and food in one app'
-            : 'Divoox · Viajes, envíos y comida en una sola app'
-          : /divoox/i.test(h1)
-            ? h1
-            : `${h1} · Divoox`;
+      const corporativa = new Map([
+        [
+          '/docs/restaurants/payout-failed',
+          lengua === 'es'
+            ? 'Si el banco rechaza un abono de tu comercio, revisa el aviso de Divoox y consulta los datos de la cuenta en Beneficios antes de volver a retirar.'
+            : 'If your bank rejects a merchant payout, check your Divoox notification and review the bank account linked to your business before trying again.',
+        ],
+        [
+          '/',
+          limpiar(html.match(/<p class="lead">([^.!?]+[.!?])/i)?.[1] ?? '') +
+            (lengua === 'es'
+              ? ' Viajes, envíos y comida en una superapp.'
+              : ' Rides, food and packages in one super app.'),
+        ],
+        [
+          '/flex',
+          lengua === 'es'
+            ? 'Divoox Flex es software de logística puerta a puerta sin mensualidad. Organiza rutas, rastrea paquetes y verifica entregas de última milla.'
+            : 'Divoox Flex is door-to-door logistics software with no monthly fee. Plan routes, track packages and verify last-mile deliveries.',
+        ],
+        [
+          '/investor-relations',
+          lengua === 'es'
+            ? 'Conoce el modelo de negocio de Divoox, su etapa de validación comercial, las fases de financiación y las alianzas para abrir nuevas ciudades.'
+            : 'Explore how Divoox is testing its business model, building local partnerships and planning growth. Learn about funding stages and expansion.',
+        ],
+      ]).get(ruta);
+      const tituloDocs = new Map([
+        [
+          '/docs',
+          lengua === 'es' ? 'Docs de Divoox | Guías y ayuda' : 'Divoox Docs | Guides and support',
+        ],
+        [
+          '/docs/restaurants/payout-failed',
+          lengua === 'es'
+            ? 'Abonos rechazados para comercios | Divoox'
+            : 'Failed merchant payouts | Divoox',
+        ],
+      ]).get(ruta);
+      const titulo =
+        (lengua !== 'zh' && tituloDocs) ||
+        (ruta === '/flex'
+          ? lengua === 'es'
+            ? 'Divoox Flex | Software de logística y última milla'
+            : 'Divoox Flex | Last-mile logistics software'
+          : seoEstado
+            ? seoEstado.titulo
+            : ruta === '/'
+              ? lengua === 'en'
+                ? 'Divoox · Rides, delivery and food in one app'
+                : 'Divoox · Viajes, envíos y comida en una sola app'
+              : /divoox/i.test(h1)
+                ? h1
+                : `${h1} · Divoox`);
       const descripcion = (
+        corporativa ||
         seoEstado?.descripcion ||
         parrafo ||
         (lengua === 'en' ? 'Divoox: your city, in one app.' : 'Divoox: tu ciudad, en una sola app.')
@@ -633,6 +680,17 @@ try {
       `prerender: buscador de Docs (${lengua}) con ${indiceBuscador[lengua].length} páginas públicas`,
     );
   }
+  for (const campo of ['titulo', 'descripcion']) {
+    const vistos = new Map();
+    for (const pagina of paginas) {
+      const valor = pagina[campo].trim();
+      if (!valor || vistos.has(valor))
+        throw new Error(
+          'SEO: ' + campo + ' vacío o repetido en ' + pagina.ruta + ' y ' + vistos.get(valor),
+        );
+      vistos.set(valor, pagina.ruta);
+    }
+  }
   if (ciudadesQueAfirman.length)
     throw new Error(
       `Una ciudad sin servicio abierto dice que ya funciona (C-CIUDAD-ABIERTA-SIN-PRONTO):\n${ciudadesQueAfirman.join('\n')}`,
@@ -679,6 +737,14 @@ ${paginas.map((p) => `  <url><loc>${DOMINIO}${p.ruta === '/' ? '/' : p.ruta}</lo
       ? `## ${titulo}\n\n${xs.map((p) => `- [${p.titulo}](${DOMINIO}${p.ruta === '/' ? '/' : p.ruta}): ${p.descripcion}`).join('\n')}\n`
       : '';
   };
+  const principales = [
+    '/',
+    '/how-it-works',
+    '/flex',
+    '/investor-relations',
+    '/status',
+    '/calculator',
+  ];
   const llms = `# Divoox
 
 > Divoox is a delivery platform by Windoce, LLC, a Delaware company with offices in Novi, Michigan (United States). It connects customers, local restaurants, and drivers: restaurants pay a 7.5% to 15% commission depending on their plan, with no lock-in contracts; drivers keep 100% of the tip and see what they earn before accepting; customers see the full breakdown before paying and follow their order live. Every paid order is watched by an automatic Manager that reminds the restaurant and refunds the customer if nobody confirms within 10 minutes. It opens zone by zone, in any country, each one led by a Zone Manager: a local entrepreneur who builds the driver team, organizes it, and supports it on site. The app is bilingual (English and Spanish). Contact: https://divoox.com/contact.
@@ -696,7 +762,7 @@ ${(() => {
   );
   return lineas.length ? `## Where Divoox is live\n\n${lineas.join('\n')}\n` : '';
 })()}
-${grupo('Main pages', (r) => r === '/' || r === '/how-it-works')}
+${grupo('Main pages', (r) => principales.includes(r))}
 ${grupo('Guides (Docs)', (r) => r.startsWith('/docs'))}
 ${grupo('Countries', (r) => r.startsWith('/country/'))}
 ${grupo('Cities', (r) => /^\/city\/[a-z-]+$/.test(r))}
@@ -707,10 +773,16 @@ ${grupo('Legal and support', (r) => /^\/(privacy|terms|restaurant-terms|driver-t
 
 Every page above also exists in Spanish under ${DOMINIO}/es (for example ${DOMINIO}/es/how-it-works).
 ${paginas
-  .filter((p) => p.lengua === 'es' && (p.base === '/' || p.base === '/how-it-works'))
+  .filter((p) => p.lengua === 'es' && principales.includes(p.base))
   .map((p) => `- [${p.titulo}](${DOMINIO}${p.ruta}): ${p.descripcion}`)
   .join('\n')}
 `;
+  for (const ruta of principales.slice(1)) {
+    for (const prefijo of ['', '/es']) {
+      const enlace = DOMINIO + prefijo + ruta;
+      if (!llms.includes('](' + enlace + ')')) throw new Error('Falta en llms.txt ' + enlace);
+    }
+  }
   writeFileSync(join(dist, 'llms.txt'), llms);
   console.log(`prerender: sitemap.xml y llms.txt con ${paginas.length} páginas`);
 } finally {

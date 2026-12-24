@@ -5,7 +5,7 @@ import { render, screen } from '@testing-library/react';
 import { VIDEOS_PUBLICADOS, redesDePieza, textoPieza } from '@tumbite/compartido';
 import { Docs } from './Docs';
 import { PaginaMarketing } from './Marketing';
-import { RUTAS_MARKETING, datosMarketing } from './datosMarketing';
+import { rutasMarketing, datosMarketing } from './datosMarketing';
 
 /**
  * C-MARKETING-TUTORIALES (30 nov 2026, ampliación de Richard): la sección pública de Docs «Marketing
@@ -90,7 +90,7 @@ describe('C-MARKETING-TUTORIALES: la sección de Docs', () => {
   });
 
   it('todas las páginas de la sección entran al prerender (y con él, al mapa del sitio)', () => {
-    expect(RUTAS_MARKETING).toEqual([
+    expect(rutasMarketing()).toEqual([
       '/docs/marketing',
       ...VIDEOS_PUBLICADOS.map((v) => `/docs/marketing/${v.id}`),
     ]);
@@ -114,4 +114,21 @@ describe('C-MARKETING-TUTORIALES: la sección de Docs', () => {
     );
     expect(culpables).toEqual([]);
   });
+});
+
+it('excluye los anuncios vencidos de la lista estructurada y su ficha', () => {
+  vi.useFakeTimers({ toFake: ['Date'] });
+  try {
+    vi.setSystemTime(new Date('2026-12-24T12:00:00Z'));
+    for (const pieza of VIDEOS_PUBLICADOS.filter((v) => v.anunciaBono)) {
+      const ruta = '/docs/marketing/' + pieza.id;
+      expect(rutasMarketing()).not.toContain(ruta);
+      expect(datosMarketing(ruta, 'es', 'https://divoox.com')).toEqual([]);
+      expect(
+        JSON.stringify(datosMarketing('/docs/marketing', 'en', 'https://divoox.com')),
+      ).not.toContain(ruta + '"');
+    }
+  } finally {
+    vi.useRealTimers();
+  }
 });

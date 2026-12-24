@@ -30,7 +30,7 @@ const T = {
 };
 
 /** Buscador de dirección estilo Uber Eats: dice si Divoox llega a tu zona y te lleva a anotarte. */
-export function Buscador({ idioma }: { idioma: Idioma }) {
+export function Buscador({ idioma, modo }: { idioma: Idioma; modo?: number }) {
   const t = enIdioma(T, idioma);
   // Lo escrito se guarda solo, como en todo formulario de la casa.
   const b = useBorrador({
@@ -43,8 +43,12 @@ export function Buscador({ idioma }: { idioma: Idioma }) {
   const [mensaje, setMensaje] = useState('');
   const [buscando, setBuscando] = useState(false);
 
-  const irAlFormulario = () =>
-    document.getElementById('customers')?.scrollIntoView({ behavior: 'smooth' });
+  const irAlFormulario = () => {
+    const destino = document.getElementById('customers');
+    const grupo = destino?.closest('details');
+    if (grupo) grupo.open = true;
+    destino?.scrollIntoView({ behavior: 'smooth' });
+  };
 
   /** Con un punto real (el GPS o una dirección sugerida): a la app si llegamos, o a anotarse. */
   async function irConPunto(lat: number, lng: number, direccion?: string) {
@@ -99,7 +103,14 @@ export function Buscador({ idioma }: { idioma: Idioma }) {
             valor={texto}
             cambiar={setTexto}
             alElegir={(d) => void irConPunto(d.punto.lat, d.punto.lng, d.direccion)}
-            placeholder={t.placeholder}
+            placeholder={
+              modo === undefined
+                ? t.placeholder
+                : ((idioma === 'en'
+                    ? ['Where to?', 'Pickup location', 'Delivery address']
+                    : ['¿A dónde vas?', 'Punto de recogida', 'Dirección de entrega']
+                  ).at(modo) ?? t.placeholder)
+            }
           />
         </label>
         <button type="submit" className="ld-buscar">

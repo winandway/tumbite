@@ -1,3 +1,9 @@
+2026-12-24 · revisor-calidad · APROBADO aislamiento de cabecera pública, 42 referencias públicas y 12 pruebas locales · ok · 19e9888d3d65441610930e9266312731d5891ded
+2026-12-24 · revisor-calidad · APROBADO cierre del video y controles de marca, tres pruebas dirigidas y evidencia de cinco rutas · ok · f3ad994347fd16c62e94ac4caa3b7f7e5f533180
+2026-12-24 · revisor-calidad · APROBADO metadatos únicos en las 828 páginas del mapa compilado · ok · 5e38d713dd2dda6fa448658fcd488aaa9949862b
+2026-12-24 · revisor-calidad · APROBADO incremento de campañas vencidas, 14 pruebas y mapa de 828 rutas · ok · 3558dc62a8239fce67cfd71102ea35aa3f23e9bc
+2026-12-24 · revisor-calidad · APROBADO módulo web tras excepción de Richard, pie SEO bilingüe, estado y cobertura, 101 pruebas dirigidas · ok · 2026c71757b2385a209ed72f67a0bd5fd3157ece
+2026-12-24 · revisor-calidad · Dictamen previo de web, portada, Flex e inversión sobre 52353b46af2 · ok, DEVUELTO por congelamiento hasta la 1.0 salvo excepción expresa de Richard · sin firma de implementación.
 2026-12-24 · desarrollador · C-PLAZO-HABILITA-SOLO, lo que pidió el revisor (todos los países con plazo): prueba del menor de edad con el requisito viejo, ventana que avanza cada hora para que nadie tape la fila, y licencias vencidas medidas; las dos pruebas vistas en rojo · ok, falta la diferencia del revisor · rama fase-plazo-habilita-solo-24dic
 2026-12-24 · revisor-calidad · plazo habilita solo · aprobado · 7c5f8f5a07.
 2026-12-23 · desarrollador · C-PLAZO-HABILITA-SOLO (todos los países con plazo, hoy Venezuela): quien tiene todo aprobado queda habilitado solo y no sale del reparto al vencer su plazo; el plazo ya se cierra bien; visto en rojo; pruebas de los módulos tocados en verde · ok, falta revisor y verificación en la nube · rama fase-plazo-habilita-solo-24dic

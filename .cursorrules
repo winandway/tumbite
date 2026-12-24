@@ -1,0 +1,7 @@
+## SEO técnico de Divoox en todas las páginas públicas
+
+- Entregar cada ruta pública mediante SSR o SSG/ISR. La primera respuesta HTML incluye el contenido de su idioma sin ejecutar JavaScript. Para información cambiante, revalidar en el servidor en 60 segundos o menos.
+- Prohibido depender de useEffect o de consultas exclusivas del navegador para textos, métricas, listas, tarifas, preguntas frecuentes o historiales públicos. La actualización interactiva posterior conserva el contenido inicial.
+- Usar HTML visible y semántico (article, section, h1 a h3, time, p, table). Un gráfico, canvas, tooltip SVG o bloque JSON aislado nunca reemplaza el texto o los datos visibles.
+- Cada URL pública tiene título y meta description propios, dirección canónica correcta y alternates por idioma. Comprobar enlaces del pie, mapa del sitio y respuesta inicial sin JavaScript desde la entrada real.
+- Conservar las restricciones de pruebas, paneles, enlaces privados, datos personales y páginas retiradas. Nunca retirar noindex globalmente. Comprobar también X-Robots-Tag.

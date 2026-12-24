@@ -3,7 +3,7 @@ import { join } from 'node:path';
 import { renderToString } from 'react-dom/server';
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
-import { VIDEOS_PUBLICADOS, idYoutube, textoPieza } from '@tumbite/compartido';
+import { presentacionDivoox, VIDEOS_PUBLICADOS, idYoutube, textoPieza } from '@tumbite/compartido';
 import { Landing, PANTALLAS_PORTADA, pantallaPortada } from './Landing';
 import { Lanzamientos } from './Lanzamientos';
 import { CarruselShorts, videosPortada } from './CarruselShorts';
@@ -43,9 +43,12 @@ describe('C-PORTADA-CAMPANA: la portada de la campaña', () => {
       expect(imgs.every((i) => /width="\d+"/.test(i) && /height="\d+"/.test(i))).toBe(true);
     });
 
-    it(`(${idioma}) habla del producto de hoy, sin «startup» ni «primer viaje gratis»`, () => {
+    it(`(${idioma}) habla del producto de hoy, con su presentación autorizada y sin «primer viaje gratis»`, () => {
       const t = texto(html);
-      expect(t).not.toMatch(/startup|primer viaje (gratis|de regalo)|first ride (free|on us)/i);
+      expect(t).toContain(presentacionDivoox(idioma));
+      expect(t.replace(presentacionDivoox(idioma), '')).not.toMatch(
+        /startup|primer viaje (gratis|de regalo)|first ride (free|on us)/i,
+      );
       expect(t).not.toMatch(/muy pronto|pr[oó]ximamente|coming soon/i);
       expect(t).toMatch(idioma === 'es' ? /5 US\$/ : /\$5/);
       expect(t).toMatch(idioma === 'es' ? /Gerente de Zona/ : /Zone Manager/);
