@@ -190,6 +190,15 @@ test.describe('C-CANDADO-VISUAL · web pública', () => {
       await expect(page.getByText('Divoox').filter({ visible: true }).first()).toBeVisible({
         timeout: 30_000,
       });
+      // Los accesos principales deben funcionar sin abrir la hamburguesa.
+      const cabecera = page.locator('header.cabecera');
+      const panel = cabecera.locator('.boton-panel');
+      const descargas = cabecera.locator('.cabecera-tienda');
+      await expect(panel).toBeInViewport({ ratio: 1 });
+      await expect(panel).toHaveAttribute('href', '/panel');
+      await expect(descargas).toBeInViewport({ ratio: 1 });
+      await expect(descargas).toHaveAttribute('href', en() ? '/download' : '/es/download');
+      await expect(descargas.locator('svg path[fill^="#"]')).toHaveCount(4);
       await quieta(page);
       await expect(page).toHaveScreenshot(`${nombre}.png`, { mask: tapar(page) });
     });
