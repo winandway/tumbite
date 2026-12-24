@@ -6,4 +6,5 @@
 - **Recursos sin podar, a propósito** (`enableShrinkResourcesInReleaseBuilds: false`): la alarma del pedido nuevo, el dinero y el pánico se piden por nombre. Google mide el código, no los recursos. No encenderlo sin probar los cuatro sonidos.
 - **Cómo comprobar:** `npx vitest run packages/compartido/src/merchantOptimizado.test.ts` (en rojo antes).
 - **Antes de subir a la tienda, con el paquete firmado:** entrar; pedido nuevo con su alarma; aceptar y marcar listo; foto de un producto (cámara y galería); aviso de actualizar. Después, en Play Console, la ofuscación tiene que pasar de 25 %.
+- **Probado en el emulador de Android el 24 dic 2026** (compilación de pruebas optimizada, firma oficial, sitio de pruebas): la app abre, entra con la cuenta demo y llega a la puerta de confirmar el celular, sin ninguna clase faltante en el registro; los sonidos van dentro del paquete. **No probado en pantalla:** el pedido nuevo con su alarma, porque la cuenta demo no tiene el celular confirmado. Va en la prueba con teléfono antes de la tienda.
 - **Qué NO tocar:** no apagar R8 ni quitar `gradle-memoria`.
