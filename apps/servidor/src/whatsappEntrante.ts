@@ -87,14 +87,14 @@ type MensajeMeta = {
   type?: string;
   text?: { body?: string };
   audio?: { id?: string };
-  video?: { id?: string };
+  video?: { id?: string; caption?: string };
   reaction?: { emoji?: string };
   location?: { latitude?: number; longitude?: number };
   button?: { text?: string };
   interactive?: { button_reply?: { title?: string }; list_reply?: { title?: string } };
   // C-CAMILA-DOCUMENTOS: el id del archivo (solo se baja si Camila pidió esa foto).
-  image?: { id?: string; mime_type?: string };
-  document?: { id?: string; mime_type?: string };
+  image?: { id?: string; mime_type?: string; caption?: string };
+  document?: { id?: string; mime_type?: string; caption?: string };
 };
 export type AvisoEntrante = {
   entry?: { changes?: { field?: string; value?: { messages?: MensajeMeta[] } }[] }[];
@@ -130,7 +130,9 @@ function textoDe(m: MensajeMeta, idioma: 'es' | 'en'): string {
       ? 'Envió un contacto. Pide los datos necesarios por escrito.'
       : 'Sent a contact. Ask for the details in writing.';
   const medio = Object.hasOwn(MEDIO, m.type ?? '') ? MEDIO[m.type ?? ''] : undefined;
-  return (medio ?? OTRO)[idioma];
+  // C-CAMILA-FOTO-WHATSAPP: lo que la persona escribió debajo de la foto también es su mensaje.
+  const pie = (m.image?.caption ?? m.video?.caption ?? m.document?.caption ?? '').trim();
+  return (medio ?? OTRO)[idioma] + (medio && pie ? `\n${pie}` : '');
 }
 
 export type ResultadoEntrante = {

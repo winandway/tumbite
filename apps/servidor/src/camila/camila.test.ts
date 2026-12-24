@@ -741,8 +741,10 @@ describe('Revisión de calidad del 18 nov: borrado, fallo del modelo y chat anó
     const a = await e.conductor();
     const antes = await e.m.llamar('GET', '/datos/salud');
     expect(antes.datos.piezas.camila).toBe('ok');
-    const r = await e.decir(a.token, '¿cómo recargo mi saldo?');
-    expect(r.datos.respuesta).toMatch(/punto de venta autorizado/);
+    // Lo de su cuenta (recargas, carreras) ya lo contesta el código sin llamar al modelo: aquí hace
+    // falta una pregunta que sí le toque a él.
+    const r = await e.decir(a.token, '¿cómo cambio mi contraseña?');
+    expect(r.datos.respuesta).toMatch(/contraseña/);
     const salud = await e.m.llamar('GET', '/datos/salud');
     expect(salud.datos.piezas.camila).toBe('atrasado');
     // «atrasado» no es «error»: la respuesta de la salud no cambia de estado por esto.
@@ -983,7 +985,7 @@ describe('C-CAMILA-REPORTAR: cada respuesta de Camila se puede reportar desde el
       (k: { motivo: string }) => k.motivo === 'respuesta_reportada',
     );
     expect(casos).toHaveLength(1);
-    expect(casos[0].resumen).toMatch(/^Respuesta reportada: Para recargar tu saldo/);
+    expect(casos[0].resumen).toMatch(/^Respuesta reportada: Tu saldo para trabajar/);
   });
 
   it('el botón está en el chat de Driver y en el de la web, en los dos idiomas', async () => {

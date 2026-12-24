@@ -258,10 +258,10 @@ describe('C-PRIVACIDAD-REGALO-LINEAS · la política cuenta el regalo y las lín
   });
   it('C-CAMILA-IA-SIN-PREGUNTAR: lo que puede quedar en China nombra también los datos de la cuenta, con su condición', () => {
     expect(texto(PRIVACIDAD.es)).toContain(
-      'puede tratar y guardar en China lo que recibe (mensajes, capturas, fotos de verificación y de catálogo y, solo si diste tu permiso en la app o si escribes en el chat de la web, los datos de tu cuenta que explica la sección 2)',
+      'puede tratar y guardar en China lo que recibe (mensajes, capturas, fotos de verificación y de catálogo y, solo si diste tu permiso en la app, los datos de tu cuenta que explica la sección 2)',
     );
     expect(texto(PRIVACIDAD.en)).toContain(
-      'may process and store in China what it receives (messages, screenshots, verification and catalog photos and, only if you gave your permission in the app or if you write in the website chat, the account details explained in section 2)',
+      'may process and store in China what it receives (messages, screenshots, verification and catalog photos and, only if you gave your permission in the app, the account details explained in section 2)',
     );
   });
   it('C-CUENTA-UNICA: la política explica una cuenta con varios papeles, tratados por separado', () => {
@@ -355,18 +355,22 @@ describe('C-POLITICA-VERDAD-IA: la política dice lo que la app hace con las fot
       'En el chat de nuestra web, una línea debajo de la casilla te lo dice antes de enviar',
     );
     expect(es).toContain('En el chat propio de las apps te pedimos tu permiso explícito antes');
-    expect(es).toContain('Prefiero que me atienda una persona');
-    expect(es).toContain('nada de lo que escribas en ese chat se envía a ese servicio');
-    expect(es).toContain('Puedes dar o retirar ese permiso cuando quieras');
-    expect(es).toContain('salvo que hayas elegido que te atienda una persona');
+    expect(es).not.toContain('Prefiero que me atienda una persona');
+    expect(es).not.toContain('no quiero inteligencia artificial');
+    expect(es).toContain('nada de lo que escribas ahí se envía a ese servicio');
+    expect(es).toContain('Puedes dar o retirar el permiso de las apps cuando quieras');
+    expect(es).toContain('al pie del chat de la página que abras desde una app');
+    expect(es).not.toContain('salvo que hayas elegido que te atienda una persona');
     expect(en).toContain(
       'In the chat on our website, a line below the chat box tells you this before you send',
     );
     expect(en).toContain('In the apps’ own chat, we ask for your explicit permission first');
-    expect(en).toContain('I’d rather talk to a person');
-    expect(en).toContain('nothing you write in that chat is sent to that service');
-    expect(en).toContain('You can give or withdraw that permission at any time');
-    expect(en).toContain('unless you chose to be helped by a person');
+    expect(en).not.toContain('I’d rather talk to a person');
+    expect(en).not.toContain('I don’t want artificial intelligence');
+    expect(en).toContain('nothing you write there is sent to that service');
+    expect(en).toContain('You can give or withdraw the apps’ permission at any time');
+    expect(en).toContain('at the bottom of the chat on the page you open from an app');
+    expect(en).not.toContain('unless you chose to be helped by a person');
     expect(es).not.toMatch(/solo la ve nuestro equipo/);
     expect(en).not.toMatch(/only our team sees it/);
     // «Papeles del conductor» remite a la IA (séptima vuelta del auditor).
@@ -395,17 +399,18 @@ describe('C-CAMILA-IA-SIN-PREGUNTAR: la ayuda por WhatsApp, web y correo se proc
     expect(es).toContain('tampoco cuando después nos escribes por otro medio');
     expect(es).toContain('Los casos que abres en las apps con un formulario, fuera del chat');
     expect(es).toContain('puedes escribir «quiero hablar con una persona»');
-    // Lo que se elige en la app o en la web vale ahí; por WhatsApp y correo se procesa también con un «no».
+    // El «no» vale dentro de las apps; por WhatsApp, correo y navegador se procesa también con un «no».
     expect(es).toContain(
-      'Lo que elijas ahí vale para la ayuda dentro de la web y de las apps. Por WhatsApp y por correo, los mensajes de ayuda se procesan con ese servicio para responderte, también si dijiste que no en la web o en una app',
+      'Lo que elijas en la app vale para la ayuda dentro de la app. Por WhatsApp, por correo y en nuestra web desde un navegador, los mensajes de ayuda se procesan con ese servicio para responderte, también si dijiste que no en una app o antes en la web',
     );
     expect(es).toContain(
-      'sin pedirte un permiso aparte, también si dijiste que no en la web o en una app',
+      'sin pedirte un permiso aparte, también si dijiste que no en una app o antes en la web',
     );
     expect(es).toContain('sin permiso para ese servicio, solo el número y el estado');
-    // Los datos de la cuenta, por WhatsApp y correo, solo con el permiso dado en la app.
+    // Los datos de la cuenta, por cualquier canal, solo con el permiso dado en la app.
+    expect(es).not.toContain('o si escribes en el chat de la web, los datos');
     expect(es).toContain(
-      'Por WhatsApp, por correo y en el chat propio de las apps, eso se envía solo si diste tu permiso en la app',
+      'Por WhatsApp, por correo, en el chat de nuestra web y en el chat propio de las apps, eso se envía solo si diste tu permiso en la app.',
     );
     expect(es).toContain(
       'tu pregunta puede pasar por ese servicio, pero los datos de tu cuenta no',
@@ -414,7 +419,7 @@ describe('C-CAMILA-IA-SIN-PREGUNTAR: la ayuda por WhatsApp, web y correo se proc
     expect(es.match(/tu regalo de arranque/g)?.length).toBeGreaterThanOrEqual(2);
     // Con un «no» guardado: solo lo de ahora; lo de su cuenta, sin el servicio.
     expect(es).toContain(
-      'Si dijiste que no, ese servicio recibe solo el mensaje que escribes en ese momento por WhatsApp o por correo y los que mandes seguidos con él: no le enviamos los datos de tu cuenta, ni lo que nos escribiste antes, ni tus capturas.',
+      'Si dijiste que no, ese servicio recibe solo el mensaje que escribes en ese momento por esos medios y los que mandes seguidos con él: no le enviamos los datos de tu cuenta, ni lo que nos escribiste antes, ni tus capturas; lo que preguntes de tu cuenta te lo contestamos nosotros, sin pasar esos datos por ese servicio.',
     );
     expect(es).toContain('en ese caso, solo lo que escribes en ese momento (sección 2)');
     expect(es).not.toMatch(/tampoco se envía lo que nos escribas|si dijiste que no con tu cuenta/i);
@@ -445,21 +450,22 @@ describe('C-CAMILA-IA-SIN-PREGUNTAR: la ayuda por WhatsApp, web y correo se proc
     expect(en).toContain('The cases you open in the apps with a form, outside the chat');
     expect(en).toContain('you can write “I want to talk to a person”');
     expect(en).toContain(
-      'What you choose there applies to the help inside the website and the apps. On WhatsApp and by email, help messages are processed with that service to answer you, even if you said no on the website or in an app',
+      'What you choose in the app applies to the help inside the app. On WhatsApp, by email, and on our website from a browser, help messages are processed with that service to answer you, even if you said no in an app or earlier on the website',
     );
     expect(en).toContain(
-      'without asking you for a separate permission, even if you said no on the website or in an app',
+      'without asking you for a separate permission, even if you said no in an app or earlier on the website',
     );
     expect(en).toContain('without permission for that service, only the number and the status');
     expect(en).toContain(
-      'On WhatsApp, by email, and in the apps’ own chat, this is sent only if you gave your permission in the app',
+      'On WhatsApp, by email, in the chat on our website, and in the apps’ own chat, this is sent only if you gave your permission in the app.',
     );
     expect(en).toContain(
       'your question may go through that service, but your account details do not',
     );
+    expect(en).not.toContain('or if you write in the website chat, the account');
     expect(en.match(/your starter gift/g)?.length).toBeGreaterThanOrEqual(2);
     expect(en).toContain(
-      'If you said no, that service receives only the message you write at that moment on WhatsApp or by email and any you send right after it: we do not send it your account details, what you wrote to us before, or your screenshots.',
+      'If you said no, that service receives only the message you write at that moment in those places and any you send right after it: we do not send it your account details, what you wrote to us before, or your screenshots; what you ask about your account, we answer ourselves, without passing those details through that service.',
     );
     expect(en).toContain('in that case, only what you write at that moment (section 2)');
     expect(en).not.toMatch(/is not sent either|if you said no with your account/i);

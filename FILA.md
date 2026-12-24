@@ -21,6 +21,15 @@
 
 - [ ] [para: revisor-calidad] Revisar el commit 7b355e2889 (corrige lo devuelto en 2f51d8fdb1: ya no cambia el mensaje entero) y contestar como dueño el papel `docs/autorizaciones/2026-12-24-camila-ciudad-abierta.md`. «No me salen carreras» con el estado del conductor va en `fase-camila-comprueba-23dic`, no aquí.
 
+## Camila comprueba, segunda entrega con lo que se vea en vivo (23 dic 2026, Gerencia, C-CAMILA-COMPRUEBA) — todos los países · rama `fase-camila-comprueba-23dic`
+
+> No se afinan más frases antes de publicar. Una frase que no se reconoce sigue el camino de siempre.
+
+- [ ] [para: desarrollador] Pago del viaje dicho de otra forma (todos los países, `camila/comprobarTexto.ts`, `noLePagaron`): «no me canceló el viaje» (en Venezuela, cancelar es pagar) y «me pagó incompleto» todavía no abren caso de dinero. Primero en la segunda entrega.
+- [ ] [para: desarrollador] «El cliente pregunta si no pago en efectivo» se toma como que no pagó (todos los países, misma función).
+- [ ] [para: desarrollador] Revisar con el equipo los casos y las respuestas reales de la primera semana en vivo, y ajustar las frases con eso (todos los países). Las de hoy son inventadas.
+- [ ] [para: Gerencia] Confirmar que el Gerente de Zona puede ver en su bandeja el resumen comprobado (saldos, retiros y deudas de quien escribe), y si hace falta exigir el celular confirmado para ligar la cuenta por WhatsApp (todos los países).
+
 ## Camila contesta a todos por WhatsApp y correo (23 dic 2026, orden de Richard, C-CAMILA-IA-SIN-PREGUNTAR) — todos los países · rama `fase-camila-sin-permiso-23dic`
 
 - [x] [para: revisor-calidad] Revisar solo la diferencia de 600aa6eeff: visto bueno el 23 dic, con las respuestas del dueño en los dos papeles.

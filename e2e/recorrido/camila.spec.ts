@@ -519,8 +519,8 @@ for (const idioma of ['es', 'en'] as const) {
     const chat = p.getByTestId('chat-soporte');
     await expect(chat).toBeVisible();
     await expect(chat).not.toContainText(/asistente virtual|virtual assistant/i);
-    // Lo que dice Camila (la lista de mensajes) no empuja a «hablar con una persona»; la opción
-    // «Prefiero que me atienda una persona» vive en la línea discreta de debajo (C-CHAT-WEB-SIN-MURO).
+    // Lo que dice Camila (la lista de mensajes) no empuja a «hablar con una persona», y la línea de
+    // debajo lleva solo «Privacidad» (C-CHAT-WEB-SIN-MURO).
     await expect(chat.getByRole('list')).not.toContainText(
       /hablar con una persona|talk to a person/i,
     );

@@ -557,7 +557,10 @@ describe('C-CAMILA-IDIOMA-DEL-MENSAJE: se contesta en el idioma del último mens
         : { partes: [{ text: CASO_ES }], entrada: 900, salida: 200 },
     );
     await zh.llega({ de, nombre: 'Team', texto: '您好，我的包裹显示已送达，但我没有收到。' });
-    expect(zh.enviados[0]!.texto).toContain('Divoox 客服团队会查看');
+    // C-CAMILA-PROMESA-CON-CASO: decir «ya abrí el caso» lo abre de verdad (y le avisa al equipo).
+    const alCliente = (x: typeof zh) => x.enviados.find((m) => !m.texto.includes('/panel/camila'));
+    expect(zh.enviados.some((m) => m.texto.includes('/panel/camila'))).toBe(true);
+    expect(alCliente(zh)!.texto).toContain('Divoox 客服团队会查看');
     const en = escenario(async (_env, p) =>
       p.sistema === SISTEMA_AL_INGLES
         ? { partes: [{ text: CASO_EN }], entrada: 300, salida: 80 }
@@ -568,7 +571,7 @@ describe('C-CAMILA-IDIOMA-DEL-MENSAJE: se contesta en el idioma del último mens
       nombre: 'Team',
       texto: 'Hello, my package shows delivered but I did not get it.',
     });
-    expect(en.enviados[0]!.texto).toContain('The Divoox support team will review it');
+    expect(alCliente(en)!.texto).toContain('The Divoox support team will review it');
   });
 
   it('la verdad de «no soy una persona» traducida sale entera aunque la pregunta no se reconozca', async () => {

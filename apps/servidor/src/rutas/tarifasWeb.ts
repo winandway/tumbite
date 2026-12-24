@@ -111,7 +111,8 @@ export function olvidarCacheTarifas() {
 export async function tarifasPublicasConCache(
   db: D1Database,
   clave: string,
-  servicio: ServicioTarifasPublicas,
+  // La página pública sigue siendo solo de Moto; Camila también contesta el mínimo de Carro.
+  servicio: ServicioTarifasPublicas | 'carro',
   entorno: Entorno | null,
   ahora = Date.now(),
 ): Promise<TarifasPublicas | null> {

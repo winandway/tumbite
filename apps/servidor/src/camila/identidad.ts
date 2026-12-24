@@ -266,7 +266,31 @@ const PIDE_HUMANO = [
   'hablar por telefono',
   'a representative',
 ] as const;
-export const pideHumano = (t: string) => contiene(t, PIDE_HUMANO);
+/** «No quiero que me atienda la inteligencia artificial» es pedir una persona; una pregunta sobre eso, no. */
+const LA_IA = '(inteligencia artificial|ia|artificial intelligence|ai)';
+// Entre el «no quiero» y la IA solo caben palabras de atenderse o de sus datos: «no acepto el viaje que me
+// mandó la IA» o «no autorizo el cobro que hizo la IA» hablan de otra cosa y se contestan como tales.
+const DE_ATENDER =
+  '(?:(?:que|me|le|nos|la|el|lo|las|los|les|una|un|esa|esta|a|al|con|de|del|por|para|usar|use|usen|utilicen|utilizar|hablar|chatear|escribir|escribirle|tratar|ser|atendid[oa]|atiendan?|contesten?|respondan?|ayuden?|hable|lean?|vean?|manden?|envien|procesen?|mis?|sus?|mensajes?|datos|chat|conversacion|informacion|permiso|consentimiento|uso|nada|ninguna?|mas|seguir|siga|sigan|hablando|chateando|contestando|respondiendo|atendiendo|respuestas?|robot) ){0,12}';
+const TO_BE_HELPED =
+  '(?:(?:to|be|help|helped|answered|by|an|the|a|any|with|talk|chat|speak|using|use|my|messages?|data|me|you|for|of|that|this|processed|process|your|let|have|having|read|reply|replies|answers?|from|send|it|bot|anything) ){0,12}';
+const NO_QUIERE_IA = [
+  new RegExp(
+    `\\bno (quiero|autorizo|acepto|permito|deseo|doy|usen|uses|use|utilicen|manden|procesen) ${DE_ATENDER}${LA_IA}\\b`,
+  ),
+  new RegExp(
+    `\\b(don t|do not|not) (want|use|agree|consent|allow|authorize|accept|process|send) ${TO_BE_HELPED}${LA_IA}\\b`,
+  ),
+  new RegExp(`^(sin|no|no ai|without) ${LA_IA}$`),
+];
+const NO_QUIERE_IA_ZH = /(不要|不想|不同意|不允许|拒绝|别用|别让).{0,10}(人工智能|AI)/i;
+const rechazaLaIa = (texto: string) => {
+  if (/[?¿？]/.test(texto)) return false;
+  if (NO_QUIERE_IA_ZH.test(texto)) return true;
+  const t = plano(texto).trim();
+  return t.split(' ').length <= 25 && NO_QUIERE_IA.some((r) => r.test(t));
+};
+export const pideHumano = (t: string) => contiene(t, PIDE_HUMANO) || rechazaLaIa(t);
 
 /** ¿Está molesta? (insultos, «estafa», «pésimo servicio»…). Entonces sí pasa a una persona. */
 const ENOJO = [

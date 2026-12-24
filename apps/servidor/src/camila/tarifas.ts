@@ -10,6 +10,8 @@ import {
 import { normalizar } from './conocimiento';
 import type { IdiomaCamila } from './identidad';
 import type { Contexto } from './herramientas';
+import { esRepregunta } from './frecuentes';
+import { anteriorDeLaPersona } from './rafaga';
 
 /**
  * C-CAMILA-TARIFAS-DE-LA-BASE (26 nov 2026, examen de aceptación: «no sabe el tabulador de El Vigía ni
@@ -29,7 +31,22 @@ import type { Contexto } from './herramientas';
  * da el precio de UN destino, el que la persona pregunta («el precio de SU viaje»). Nunca enumera los
  * lugares con precio fijo ni manda a una página con «la lista completa» (esa página ya no existe).
  */
-const SERVICIO = 'moto' as const;
+type ServicioConTarifa = 'moto' | 'carro';
+const EN_CARRO = /\b(carros?|autos?|taxis?|cars?|autodriver)\b/;
+const EN_MOTO = /\b(motos?|mototaxis?|motorcycles?|motodriver)\b/;
+/**
+ * C-CAMILA-COMPRUEBA (lección 5): «¿y en carro?» justo después de preguntar por la moto. El servicio es
+ * el que nombra ahora; si no nombra ninguno, el de su pregunta anterior; y si no, la moto.
+ */
+export const servicioDe = (textos: string[]): ServicioConTarifa => {
+  for (const x of textos.map(normalizar)) {
+    if (EN_CARRO.test(x)) return 'carro';
+    if (EN_MOTO.test(x)) return 'moto';
+  }
+  return 'moto';
+};
+const nombreServicio = (t: TarifasPublicas, idioma: IdiomaCamila) =>
+  t.servicio === 'carro' ? (idioma === 'en' ? 'Car' : 'Carro') : 'Moto';
 
 /** Palabras con las que alguien pregunta por un precio o por la tarifa de noche. */
 const PREGUNTA_PRECIO =
@@ -49,7 +66,11 @@ const hora = (h: number) => `${String(h).padStart(2, '0')}:00`;
 
 type Encontrado = { ciudad: string; tarifas: TarifasPublicas; lugares: LugarPublico[] };
 
-async function ciudadesCandidatas(c: Contexto, texto: string): Promise<string[]> {
+async function ciudadesCandidatas(
+  c: Contexto,
+  texto: string,
+  servicio: ServicioConTarifa,
+): Promise<string[]> {
   const db = c.db;
   // 1. La ciudad de la persona (su zona).
   if (c.persona.zona_id) {
@@ -59,17 +80,30 @@ async function ciudadesCandidatas(c: Contexto, texto: string): Promise<string[]>
       .first<{ nombre: string }>();
     if (z) return [z.nombre];
   }
-  // 2. La que nombra en su mensaje; 3. las que tienen precios fijos (dos como mucho).
+  // 2. La que nombra en su mensaje; 3. la de su último viaje (la ficha de un pasajero no siempre tiene
+  // ciudad); 4. las que tienen precios fijos (dos como mucho, el resto se corta al armar la respuesta).
   const { results } = await db
     .prepare(
-      `SELECT DISTINCT z.nombre FROM zonas z JOIN rutas_precio_zona r ON r.zona_id = z.id
-        WHERE z.activa = 1 AND r.activa = 1 AND r.servicio_id = ? ORDER BY z.nombre LIMIT 20`,
+      `SELECT z.nombre, EXISTS (SELECT 1 FROM rutas_precio_zona r
+                WHERE r.zona_id = z.id AND r.servicio_id = ? AND r.activa = 1) AS fijos
+         FROM zonas z WHERE z.activa = 1 ORDER BY z.nombre LIMIT 500`,
     )
-    .bind(SERVICIO)
-    .all<{ nombre: string }>();
+    .bind(servicio)
+    .all<{ nombre: string; fijos: number }>();
   const t = ` ${llano(texto)} `;
   const nombradas = results.filter((z) => t.includes(` ${llano(z.nombre)} `));
-  return (nombradas.length ? nombradas : results).map((z) => z.nombre);
+  if (nombradas.length) return nombradas.map((z) => z.nombre);
+  if (c.persona.usuario_id) {
+    const ultima = await db
+      .prepare(
+        `SELECT z.nombre FROM operaciones o JOIN zonas z ON z.id = o.zona_id AND z.activa = 1
+          WHERE o.cliente_id = ? ORDER BY o.creado_en DESC LIMIT 1`,
+      )
+      .bind(c.persona.usuario_id)
+      .first<{ nombre: string }>();
+    if (ultima) return [ultima.nombre];
+  }
+  return results.filter((z) => z.fijos).map((z) => z.nombre);
 }
 
 const todos = (t: TarifasPublicas) => t.grupos.flatMap((g) => g.lugares);
@@ -107,18 +141,29 @@ export async function tarifasDelMensaje(
   anteriores: string[] = [],
 ): Promise<Encontrado[] | null> {
   const texto = c.pregunta;
-  const pregunta = PREGUNTA_PRECIO.test(normalizar(texto));
+  const deServicio = EN_CARRO.test(normalizar(texto)) || EN_MOTO.test(normalizar(texto));
+  if (!anteriores.length && deServicio && esRepregunta(texto)) {
+    const previo = await anteriorDeLaPersona(c.db, c.persona.id);
+    if (previo) anteriores = [previo];
+  }
+  // «¿Y en carro?» detrás de una pregunta de precio sigue siendo una pregunta de precio.
+  const pregunta =
+    PREGUNTA_PRECIO.test(normalizar(texto)) ||
+    (deServicio &&
+      esRepregunta(texto) &&
+      PREGUNTA_PRECIO.test(normalizar(anteriores.at(-1) ?? '')));
+  const servicio = servicioDe([texto, ...anteriores.slice(-1)]);
   // El entorno lo marca el dominio que sirve la petición (C-GUIONES-SIN-CODIGO-REAL).
   const entorno =
     c.env.SITIO_DE_PRUEBAS === 'si'
       ? ('pruebas' as const)
       : entornoDe(c.env.SITIO_URL ?? 'https://divoox.com');
   const salida: Encontrado[] = [];
-  for (const ciudad of await ciudadesCandidatas(c, [texto, ...anteriores].join(' '))) {
+  for (const ciudad of await ciudadesCandidatas(c, [texto, ...anteriores].join(' '), servicio)) {
     const tarifas = await tarifasPublicasConCache(
       c.db,
       claveCiudadPublica(ciudad),
-      SERVICIO,
+      servicio,
       entorno,
     );
     if (!tarifas) continue;
@@ -170,8 +215,8 @@ export function renglonesDeTarifas(e: Encontrado, idioma: IdiomaCamila): string[
   if (e.lugares.length) {
     r.push(
       en
-        ? `Fixed Moto prices in ${e.ciudad}, from ${desde}:`
-        : `Precios fijos de Moto en ${e.ciudad}, desde ${desde}:`,
+        ? `Fixed ${nombreServicio(t, idioma)} prices in ${e.ciudad}, from ${desde}:`
+        : `Precios fijos de ${nombreServicio(t, idioma)} en ${e.ciudad}, desde ${desde}:`,
     );
     for (const l of e.lugares) r.push(`- ${lineaDeLugar(l, t, idioma)}`);
   }
@@ -180,14 +225,21 @@ export function renglonesDeTarifas(e: Encontrado, idioma: IdiomaCamila): string[
   if (!e.lugares.length && t.minimo)
     r.push(
       en
-        ? `A Moto ride in ${e.ciudad} costs at least ${formatearMonto(t.minimo.dia, t.moneda, idioma)}.`
-        : `Un viaje en Moto en ${e.ciudad} cuesta como mínimo ${formatearMonto(t.minimo.dia, t.moneda, idioma)}.`,
+        ? `A ${nombreServicio(t, idioma)} ride in ${e.ciudad} costs at least ${formatearMonto(t.minimo.dia, t.moneda, idioma)}.`
+        : `Un viaje en ${nombreServicio(t, idioma)} en ${e.ciudad} cuesta como mínimo ${formatearMonto(t.minimo.dia, t.moneda, idioma)}.`,
     );
-  r.push(
-    en
-      ? 'It is the most you pay for that ride: the app shows the final price before you confirm.'
-      : 'Es lo más que pagas por ese trayecto: la app te muestra el precio final antes de confirmar.',
-  );
+  if (!e.lugares.length)
+    r.push(
+      en
+        ? 'You see the exact price in the app before you request.'
+        : 'El precio exacto lo ves en la app antes de pedir.',
+    );
+  else
+    r.push(
+      en
+        ? 'It is the most you pay for that ride: the app shows the final price before you confirm.'
+        : 'Es lo más que pagas por ese trayecto: la app te muestra el precio final antes de confirmar.',
+    );
   return r;
 }
 

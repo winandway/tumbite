@@ -4,7 +4,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { conPermisoIaDelChat, mundo } from '../pruebas/ayuda';
 import { instrucciones } from './cerebro';
 import { CONOCIMIENTO_DOCS } from './conocimiento';
-import { SIN_DATO_MODELO, dondeFunciona } from './dondeFunciona';
+import { sinDatoModelo, dondeFunciona } from './dondeFunciona';
 import { usarModeloCamila } from './modelo';
 
 /**
@@ -104,6 +104,29 @@ describe('C-CAMILA-CIUDADES-DE-LA-BASE: Camila dice dónde funciona Divoox desde
     expect(sistema).toMatch(/NUNCA digas que una ciudad no tiene servicio/);
   });
 
+  it('el modelo recibe los servicios de cada ciudad y el botón con el nombre de la app en su idioma', async () => {
+    const e = await escenario(true);
+    const es = await dondeFunciona(
+      e.m.DB,
+      { SITIO_URL: 'https://staging.tumbite.com' },
+      null,
+      'es',
+    );
+    expect(es.paraElModelo).toMatch(/Valencia \([^)]*Moto[^)]*\)/);
+    expect(es.paraElModelo).toMatch(/nombra SOLO los servicios/);
+    expect(es.paraElModelo).toContain('«Avísame cuando llegue»');
+    const en = await dondeFunciona(
+      e.m.DB,
+      { SITIO_URL: 'https://staging.tumbite.com' },
+      null,
+      'en',
+    );
+    for (const t of [en.paraElModelo, sinDatoModelo('en')]) {
+      expect(t).toContain('«Notify me when it arrives»');
+      expect(t).not.toContain('Avísame cuando llegue');
+    }
+  });
+
   it('con cuenta en Valencia, Camila usa SU ciudad (con IA y sin IA)', async () => {
     const e = await escenario(true);
     const cliente = await e.m.cuenta('cliente', 'Vale Cliente');
@@ -151,7 +174,7 @@ describe('C-CAMILA-CIUDADES-DE-LA-BASE: Camila dice dónde funciona Divoox desde
     const rota = { prepare: () => sentencia } as unknown as D1Database;
     for (const idioma of ['es', 'en'] as const) {
       const d = await dondeFunciona(rota, {}, 'VE-CAR-VALENCIA', idioma);
-      expect(d.paraElModelo).toBe(SIN_DATO_MODELO);
+      expect(d.paraElModelo).toBe(sinDatoModelo(idioma));
       expect(d.paraElModelo).toMatch(/NUNCA digas que una ciudad no tiene servicio/);
       expect(d.paraLaPersona).not.toMatch(NIEGA);
       expect(d.paraLaPersona).not.toMatch(/Valencia|Venezuela/);
