@@ -4,6 +4,7 @@ import { FOTO_PRUEBA } from './pruebas/ayuda';
 import { mundo } from './pruebas/agentesMundo';
 import { billeteraVentas } from './billeteraVentas';
 import { reintentarArchivosPorBorrar } from './archivosPorBorrar';
+import { type Agente, COLUMNAS_AGENTE, saldoAgente, venderSaldo } from './agentes';
 import { avisosDeRecargas, contadorRecargas, vigilarRecargas } from './recargasPagoMovil';
 
 /**
@@ -68,10 +69,11 @@ async function listo(
       token,
     );
   const bandeja = () => m.como(a.cookie, 'GET', 'recharges');
-  const aprobar = (id: string, recibido?: number) =>
+  const aprobar = (id: string, recibido?: number, confirmaMenos?: boolean) =>
     m.como(a.cookie, 'POST', `recharges/${id}/approve`, {
       pin: '2580',
       ...(recibido === undefined ? {} : { recibido }),
+      ...(confirmaMenos === undefined ? {} : { confirmaMenos }),
     });
   const rechazar = (id: string, motivo = 'No aparece en mi banco') =>
     m.como(a.cookie, 'POST', `recharges/${id}/reject`, { motivo });
@@ -357,15 +359,38 @@ describe('C-RECARGA-MONTO-RECIBIDO: se acredita lo que llegó de verdad', () => 
     const p = await listo({ fondo: 20_000, tasa: T, pagaEn: 'VES' });
     const r = await p.yaPague({ monto: 500 });
     const id = r.datos.recarga.id as string;
-    const poco = await p.aprobar(id, 100_000);
+    const poco = await p.aprobar(id, 100_000, true);
     expect(poco.estado).toBe(409);
     expect(poco.datos.error).toBe(
       'What arrived covers 1.05 dollars of balance and the minimum top-up in your city is 2 dollars. Nothing was credited: ask the driver to send the rest and confirm with the total that arrived.',
     );
     expect(await p.saldo()).toBe(0);
     expect((await p.bandeja()).datos.pendientes).toHaveLength(1);
-    expect((await p.aprobar(id, 400_000)).estado).toBe(200);
+    // Un cero que falta no pasa solo: sin la confirmación aparte no se acredita, ni en Gerencia.
+    const aviso =
+      'Less than requested arrived: 4.21 dollars will be credited instead of 5 dollars. Check the zeros. If that is what arrived, tick the box to confirm it.';
+    for (const sin of [
+      await p.aprobar(id, 400_000),
+      await p.aprobar(id, 400_000, false),
+      await p.m.admin('POST', `recargas-pago-movil/${id}/aprobar`, { recibido: 400_000 }),
+    ]) {
+      expect(sin.estado).toBe(409);
+      expect(sin.datos).toMatchObject({ error: aviso, campo: 'confirmaMenos' });
+    }
+    expect(await p.saldo()).toBe(0);
+    expect((await p.aprobar(id, 400_000, true)).estado).toBe(200);
     expect(await p.saldo()).toBe(421);
+    const q = await listo({ fondo: 20_000, tasa: T, pagaEn: 'VES' });
+    const otra = (await q.yaPague({ monto: 500 })).datos.recarga.id as string;
+    expect(
+      (
+        await q.m.admin('POST', `recargas-pago-movil/${otra}/aprobar`, {
+          recibido: 400_000,
+          confirmaMenos: true,
+        })
+      ).estado,
+    ).toBe(200);
+    expect(await q.saldo()).toBe(421);
   });
 
   it('dos toques con montos distintos (o el Gerente y Gerencia a la vez) acreditan una sola vez', async () => {
@@ -387,6 +412,184 @@ describe('C-RECARGA-MONTO-RECIBIDO: se acredita lo que llegó de verdad', () => 
     const antes = await p.saldo();
     expect((await p.aprobar(p.id, 250_000)).datos.recarga.acreditado).toBe(antes);
     expect(await p.saldo()).toBe(antes);
+  });
+
+  const gerente = async (p: { m: { DB: D1Database }; a: { id: string } }) =>
+    (await p.m.DB.prepare(`SELECT ${COLUMNAS_AGENTE} FROM agentes a WHERE a.id = ?`)
+      .bind(p.a.id)
+      .first<Agente>())!;
+  /** La venta de esa recarga hecha por otro toque que todavía no la guardó en la recarga. */
+  const ventaDeOtroToque = async (p: Awaited<ReturnType<typeof caso>>, bs = 210_000, monto = 221) =>
+    venderSaldo(envDe(p), p.m.DB, await gerente(p), {
+      conductorId: p.c.id,
+      monto,
+      idem: p.id,
+      medio: 'pago_movil',
+      cobradoEn: 'VES',
+      deRecarga: { id: p.id, tasa: T, fecha: null, bs },
+    });
+  /** Corre `antes` justo antes de la primera sentencia que cumpla `patron`: una carrera siempre igual. */
+  const justoAntes = (DB: D1Database, patron: RegExp, antes: () => Promise<unknown>) => {
+    const preparar = DB.prepare.bind(DB);
+    const tanda = DB.batch.bind(DB);
+    let armada = true;
+    let vista = false;
+    const correr = async () => {
+      if (!armada || !vista) return;
+      armada = false;
+      await antes();
+    };
+    DB.prepare = (sql: string) => {
+      const s = preparar(sql);
+      if (!armada || !patron.test(sql)) return s;
+      vista = true;
+      const atar = s.bind.bind(s);
+      s.bind = (...v: unknown[]) => {
+        const atada = atar(...v);
+        const run = atada.run.bind(atada);
+        atada.run = (async () => {
+          await correr();
+          return run();
+        }) as typeof atada.run;
+        return atada;
+      };
+      return s;
+    };
+    DB.batch = (async (s: D1PreparedStatement[]) => {
+      await correr();
+      return tanda(s);
+    }) as typeof DB.batch;
+    return () => {
+      DB.prepare = preparar;
+      DB.batch = tanda;
+      return !armada;
+    };
+  };
+  const INSERTA_VENTA = /INSERT OR IGNORE INTO ventas_saldo_agente \(/;
+
+  it('carrera: otra persona acreditó otro monto un instante antes; se guarda el de la venta que ganó', async () => {
+    const p = await caso();
+    const quitar = justoAntes(p.m.DB, INSERTA_VENTA, () => ventaDeOtroToque(p));
+    const mio = await p.aprobar(p.id, 200_000);
+    expect(quitar()).toBe(true);
+    expect(mio.estado, JSON.stringify(mio.datos)).toBe(200);
+    expect(mio.datos.recarga).toMatchObject({
+      estado: 'aprobada',
+      recibido: 210_000,
+      acreditado: 221,
+    });
+    expect((await venta(p)).results).toEqual([{ monto: 221, ref_tasa: T, ref_monto: 210_000 }]);
+    expect(await p.saldo()).toBe(221);
+    expect((await billeteraVentas(p.m.DB, p.a.id)).cuadre.cuadra).toBe(true);
+  });
+
+  it('la venta quedó hecha y falló el guardado: el segundo toque termina de aprobarla con lo de la venta', async () => {
+    const p = await caso();
+    await ventaDeOtroToque(p);
+    expect((await p.bandeja()).datos.pendientes).toHaveLength(1);
+    // Con otro monto, aun uno que solo no pasaría (muy poco y sin confirmar).
+    const otra = await p.aprobar(p.id, 50_000);
+    expect(otra.estado, JSON.stringify(otra.datos)).toBe(200);
+    expect(otra.datos.recarga).toMatchObject({
+      estado: 'aprobada',
+      recibido: 210_000,
+      acreditado: 221,
+    });
+    expect(await p.saldo()).toBe(221);
+    // La misma llave con otro monto devuelve la venta que ya se hizo.
+    expect(await ventaDeOtroToque(p, 200_000, 210)).toMatchObject({ monto: 221 });
+    expect(await p.saldo()).toBe(221);
+  });
+
+  it('«No llegó» con la venta ya hecha no la cierra: termina de aprobarla y lo dice', async () => {
+    const YA = 'That top-up was already approved and the balance credited.';
+    const p = await caso();
+    await ventaDeOtroToque(p);
+    const no = await p.rechazar(p.id);
+    expect(no.estado).toBe(409);
+    expect(no.datos.error).toBe(YA);
+    expect((await p.bandeja()).datos.atendidas[0]).toMatchObject({
+      estado: 'aprobada',
+      acreditado: 221,
+      motivo: null,
+    });
+    // La venta entra entre la comprobación y el rechazo.
+    const q = await caso();
+    const quitar = justoAntes(q.m.DB, /SET estado = 'rechazada'/, () => ventaDeOtroToque(q));
+    const tarde = await q.rechazar(q.id);
+    expect(quitar()).toBe(true);
+    expect(tarde.estado).toBe(409);
+    expect(tarde.datos.error).toBe(YA);
+    expect((await q.bandeja()).datos.atendidas[0]).toMatchObject({
+      estado: 'aprobada',
+      acreditado: 221,
+    });
+  });
+
+  it('«Sí llegó» que llega después de un «No llegó» no acredita', async () => {
+    const p = await caso();
+    const quitar = justoAntes(p.m.DB, INSERTA_VENTA, () => p.rechazar(p.id));
+    const si = await p.aprobar(p.id, 200_000);
+    expect(quitar()).toBe(true);
+    expect(si.estado).toBe(409);
+    expect(si.datos.error).toBe('That top-up changed. Refresh the list and check it again.');
+    expect(await p.saldo()).toBe(0);
+    expect((await venta(p)).results).toEqual([]);
+    expect((await p.bandeja()).datos.atendidas[0].estado).toBe('rechazada');
+  });
+
+  it('anular la venta devuelve la recarga a la bandeja y se confirma con el monto correcto, a la misma tasa', async () => {
+    const p = await caso();
+    const anular = (id: string) =>
+      p.m.como(p.a.cookie, 'POST', `sales/${id}/undo`, { pin: '2580' });
+    const fondo = async () => saldoAgente(p.m.DB, p.a.id, 'fondo');
+    const antes = await fondo();
+    const mal = await p.aprobar(p.id, 300_000);
+    expect(mal.datos.recarga.acreditado).toBe(316);
+    const primera = mal.datos.recibo.ventaId as string;
+    const a = await anular(primera);
+    expect(a.estado, JSON.stringify(a.datos)).toBe(200);
+    expect(a.datos.anulada.recargaPorConfirmar).toBe(true);
+    expect(await p.saldo()).toBe(0);
+    expect(await fondo()).toBe(antes);
+    expect((await p.bandeja()).datos.pendientes[0]).toMatchObject({
+      id: p.id,
+      estado: 'pendiente',
+      recibido: null,
+      acreditado: null,
+    });
+    // Sin confirmar todavía, la anulada no descuadra la billetera.
+    expect((await billeteraVentas(p.m.DB, p.a.id)).cuadre.descuadradas).toEqual([]);
+    await p.m.DB.prepare('UPDATE tasas_cambio SET tasa = 500').run();
+    const [x, y] = await Promise.all([p.aprobar(p.id, 200_000), p.aprobar(p.id, 200_000)]);
+    expect([x.estado, y.estado], JSON.stringify([x.datos, y.datos])).toEqual([200, 200]);
+    expect(x.datos.recibo.ventaId).not.toBe(primera);
+    expect(y.datos.recibo.ventaId).toBe(x.datos.recibo.ventaId);
+    expect(await p.saldo()).toBe(210);
+    expect(await fondo()).toBe(antes - 210);
+    const b = await billeteraVentas(p.m.DB, p.a.id);
+    expect(b.cobrado).toMatchObject({ bs: 200_000, usdDeBs: 210 });
+    expect(b.cuadre).toMatchObject({ cuadra: true, descuadradas: [] });
+    // La anulada no se vuelve a anular ni toca la recarga ya confirmada; otra vuelta también funciona.
+    expect((await anular(primera)).estado).toBe(409);
+    expect((await p.bandeja()).datos.atendidas[0].acreditado).toBe(210);
+    expect((await anular(x.datos.recibo.ventaId)).estado).toBe(200);
+    expect((await p.aprobar(p.id)).datos.recarga.acreditado).toBe(200);
+    expect(await p.saldo()).toBe(200);
+  });
+
+  it('si el conductor ya gastó el saldo, la venta no se anula y la recarga sigue aprobada', async () => {
+    const p = await caso();
+    const v = (await p.aprobar(p.id)).datos.recibo.ventaId as string;
+    await p.m.DB.prepare(
+      "INSERT INTO libro (id, cuenta_id, bolsillo, pais, moneda, monto, concepto, referencia) SELECT 'gasto-1', cuenta_id, bolsillo, pais, moneda, -50, 'comision', 'gasto-1' FROM libro WHERE cuenta_id = ? AND bolsillo = 'prepago' LIMIT 1",
+    )
+      .bind(p.c.id)
+      .run();
+    expect((await p.m.como(p.a.cookie, 'POST', `sales/${v}/undo`, { pin: '2580' })).estado).toBe(
+      409,
+    );
+    expect((await p.bandeja()).datos.atendidas[0].estado).toBe('aprobada');
   });
 
   it('un dedo mal puesto (más del doble) no acredita; el límite sale de la configuración del país', async () => {

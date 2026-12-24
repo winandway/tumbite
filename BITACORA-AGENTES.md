@@ -1,3 +1,7 @@
+2026-12-24 · desarrollador · C-RECARGA-MONTO-RECIBIDO, correcciones de la devolución: carreras, llegó menos con confirmación aparte, anular la venta devuelve la recarga, porcentaje con decimales · ok, espera segunda revisión y firma de Gerencia · rama fase-recarga-monto-recibido
+
+2026-12-24 · tesorero · respuesta de dueño sobre billetera (monto recibido), solo lectura · ok, falta firma de Gerencia · sin commit
+
 2026-12-24 · desarrollador · C-RECARGA-MONTO-RECIBIDO: «Sí llegó» acredita lo que llegó de verdad, a la tasa fijada (países con pago móvil) · ok, espera revisión y tren · rama fase-recarga-monto-recibido
 
 2026-12-24 · revisor-calidad · Camila Driver APROBADO para el tren tras limitar las lecturas, 37 pruebas en UTC · ok · 54977dd52df

@@ -4,6 +4,7 @@ import {
   montoDeBanco,
   recibidoMaximo,
 } from '@tumbite/compartido';
+import { useState } from 'react';
 
 /**
  * C-RECARGA-MONTO-RECIBIDO (24 dic 2026, caso real de Valencia) — todo país con pago móvil. La casilla
@@ -32,6 +33,8 @@ const TEXTOS = {
     invalido: 'Escribe el monto que llegó, por ejemplo 2.000,00.',
     alto: (m: string) =>
       `Es mucho más de lo que reportó el conductor: aquí se confirma hasta ${m}. Revisa los ceros. Si de verdad llegó tanto, escríbele a Divoox.`,
+    menos: (da: string, pidio: string) =>
+      `Confirmo que llegó menos de lo pedido: se acreditan ${da} en vez de ${pidio}.`,
     hecha: (pidio: string, llego: string) => `Pidió ${pidio}, llegaron ${llego}`,
     acreditados: (m: string) => `Se acreditaron ${m}.`,
   },
@@ -44,6 +47,8 @@ const TEXTOS = {
     invalido: 'Enter the amount that arrived, for example 2,000.00.',
     alto: (m: string) =>
       `That is much more than the driver reported: you can confirm up to ${m} here. Check the zeros. If that much really arrived, write to Divoox.`,
+    menos: (da: string, pidio: string) =>
+      `I confirm less than requested arrived: ${da} will be credited instead of ${pidio}.`,
     hecha: (pidio: string, llego: string) => `Asked for ${pidio}, ${llego} arrived`,
     acreditados: (m: string) => `${m} credited.`,
   },
@@ -68,12 +73,37 @@ export const recibidoInicial = (r: RecargaRecibida, idioma: Idioma) => cifra(ped
 export function leerRecibido(r: RecargaRecibida, texto: string) {
   const recibido = montoDeBanco(texto);
   const maximo = r.recibidoMax ?? recibidoMaximo(pedido(r));
-  if (!recibido) return { recibido: null, fallo: 'invalido' as const, maximo };
-  if (recibido > maximo) return { recibido: null, fallo: 'alto' as const, maximo };
+  if (!recibido) return { recibido: null, fallo: 'invalido' as const, maximo, menos: false };
+  if (recibido > maximo) return { recibido: null, fallo: 'alto' as const, maximo, menos: false };
   // Una recarga en bolívares siempre trae su tasa; sin ella no se inventa una cuenta.
   const acreditado = acreditadoPorRecibido(r, recibido);
-  if (!acreditado) return { recibido: null, fallo: 'invalido' as const, maximo };
-  return { recibido, acreditado, fallo: null, maximo };
+  if (!acreditado) return { recibido: null, fallo: 'invalido' as const, maximo, menos: false };
+  // Menos de lo pedido puede ser un cero que falta: se confirma aparte (el servidor también lo exige).
+  return { recibido, acreditado, fallo: null, maximo, menos: acreditado < r.monto };
+}
+
+/**
+ * Lo que se escribe en la casilla y, si llegó menos de lo pedido, la confirmación aparte. `cuerpo` es lo
+ * que se manda al servidor; null = todavía no se puede acreditar.
+ */
+export function useMontoRecibido(r: RecargaRecibida, idioma: Idioma) {
+  const [valor, setValor] = useState(() => recibidoInicial(r, idioma));
+  const [confirmado, setConfirmado] = useState(false);
+  const l = leerRecibido(r, valor);
+  return {
+    valor,
+    confirmado,
+    // Otro monto es otra decisión: la confirmación se vuelve a pedir.
+    cambiar: (v: string) => {
+      setValor(v);
+      setConfirmado(false);
+    },
+    confirmar: setConfirmado,
+    cuerpo:
+      l.recibido == null || (l.menos && !confirmado)
+        ? null
+        : { recibido: l.recibido, ...(l.menos ? { confirmaMenos: true } : {}) },
+  };
 }
 
 export function MontoRecibido({
@@ -81,15 +111,13 @@ export function MontoRecibido({
   r,
   idioma,
   dinero,
-  valor,
-  cambiar,
+  monto: { valor, cambiar, confirmado, confirmar },
 }: {
   id: string;
   r: RecargaRecibida;
   idioma: Idioma;
   dinero: (c: number) => string;
-  valor: string;
-  cambiar: (v: string) => void;
+  monto: ReturnType<typeof useMontoRecibido>;
 }) {
   const t = textos(idioma);
   const l = leerRecibido(r, valor);
@@ -128,6 +156,17 @@ export function MontoRecibido({
           </>
         )}
       </p>
+      {l.fallo === null && l.menos ? (
+        <label className="recarga-recibido-menos">
+          <input
+            type="checkbox"
+            checked={confirmado}
+            data-testid="recarga-confirma-menos"
+            onChange={(e) => confirmar(e.target.checked)}
+          />
+          <span>{t.menos(dinero(l.acreditado), dinero(r.monto))}</span>
+        </label>
+      ) : null}
     </div>
   );
 }

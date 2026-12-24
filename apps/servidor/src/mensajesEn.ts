@@ -3692,6 +3692,11 @@ export const MENSAJES_EN_PATRONES: [RegExp, (m: RegExpExecArray) => string][] = 
     (m) =>
       `What arrived equals ${dolaresEn(m[1])} of balance and the maximum per sale is ${dolaresEn(m[2])}. Nothing was credited: write to Divoox to raise your limit.`,
   ],
+  [
+    /^Llegó menos de lo pedido: se acreditan (.+) en vez de (.+)\. Revisa los ceros\. Si es lo que llegó, marca que lo confirmas\.$/,
+    (m) =>
+      `Less than requested arrived: ${dolaresEn(m[1])} will be credited instead of ${dolaresEn(m[2])}. Check the zeros. If that is what arrived, tick the box to confirm it.`,
+  ],
   // C-RECARGA-PAGO-MOVIL: lo más que el conductor puede recargar ahora con su Gerente.
   [
     /^Lo más que puedes recargar ahora es (.+)\.$/,

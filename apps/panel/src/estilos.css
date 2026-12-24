@@ -5563,6 +5563,21 @@ div.pswp .pswp__button--arrow .pswp__icn {
   background: #eaf6ee;
   color: #101010;
 }
+.recarga-recibido-menos {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin-top: 10px;
+  min-height: 44px;
+  font-weight: 600;
+}
+.recarga-recibido-menos input {
+  accent-color: #101010;
+  flex: none;
+  width: 22px;
+  height: 22px;
+  margin: 0;
+}
 .recarga-recibido-saldo .texto-exito {
   font-size: 1.15em;
   font-weight: 700;

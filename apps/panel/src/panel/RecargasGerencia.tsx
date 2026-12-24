@@ -2,10 +2,9 @@ import { CapturaRecarga } from '../CapturaRecarga';
 import {
   MontoRecibido,
   type RecargaRecibida,
-  leerRecibido,
-  recibidoInicial,
   textoAcreditado,
   textoPedidoYRecibido,
+  useMontoRecibido,
 } from '../MontoRecibido';
 import { useCallback, useEffect, useState } from 'react';
 import { ErrorApi, type Idioma } from '@tumbite/compartido';
@@ -105,8 +104,7 @@ function Fila({
   const t = TEXTOS_RECARGAS_GERENCIA[idioma === 'en' ? 'en' : 'es'];
   const [motivo, setMotivo] = useState('');
   const [modo, setModo] = useState<'ver' | 'si' | 'no'>('ver');
-  const [llego, setLlego] = useState(() => recibidoInicial(r, idioma));
-  const { recibido } = leerRecibido(r, llego);
+  const llego = useMontoRecibido(r, idioma);
   const [ocupado, setOcupado] = useState(false);
   const [error, setError] = useState('');
   async function hacer(accion: 'aprobar' | 'rechazar') {
@@ -117,7 +115,7 @@ function Fila({
       const hecho = await pedir<{ recarga?: RecargaG }>(
         'POST',
         `/datos/admin/recargas-pago-movil/${encodeURIComponent(r.id)}/${accion}`,
-        accion === 'rechazar' ? { motivo } : { recibido },
+        accion === 'rechazar' ? { motivo } : llego.cuerpo,
       );
       alTerminar(
         accion === 'aprobar'
@@ -167,7 +165,7 @@ function Fila({
             <button
               type="button"
               className="boton exito"
-              disabled={ocupado || recibido == null}
+              disabled={ocupado || !llego.cuerpo}
               data-testid="gerencia-recarga-acreditar"
               onClick={() => void hacer('aprobar')}
             >
@@ -216,8 +214,7 @@ function Fila({
           r={r}
           idioma={idioma}
           dinero={dinero}
-          valor={llego}
-          cambiar={setLlego}
+          monto={llego}
         />
       ) : null}
       {error ? (

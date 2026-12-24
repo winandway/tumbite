@@ -73,9 +73,11 @@ export async function billeteraVentas(db: D1Database, agenteId: string) {
       .prepare(
         `SELECT v.id, 'venta' AS tipo, v.creado_en, v.monto, v.paga_en, v.ref_tasa, v.ref_monto, v.medio, u.nombre,
                 EXISTS (SELECT 1 FROM ventas_saldo_agente_anuladas n WHERE n.venta_id = v.id) AS anulada,
-                -- La venta de una recarga lleva el id de la recarga (va-<8 del agente>-<recarga>): por su llave.
-                (SELECT r.recibido FROM recargas_pago_movil r
-                  WHERE r.id = substr(v.id, length(substr(v.agente_id, 1, 8)) + 5) AND r.agente_id = v.agente_id) AS recibido
+                -- La venta de una recarga lleva el id de la recarga (va-<8 del agente>-<recarga de 40>): por su
+                -- llave. La anulada ya no está en la recarga: se compara con lo que ella misma anotó.
+                (SELECT CASE WHEN EXISTS (SELECT 1 FROM ventas_saldo_agente_anuladas n WHERE n.venta_id = v.id)
+                             THEN v.ref_monto ELSE r.recibido END FROM recargas_pago_movil r
+                  WHERE r.id = substr(v.id, length(substr(v.agente_id, 1, 8)) + 5, 40) AND r.agente_id = v.agente_id) AS recibido
            FROM ventas_saldo_agente v LEFT JOIN usuarios u ON u.id = v.conductor_id WHERE v.agente_id = ?1
          UNION ALL
          SELECT v.id, 'venta_comercio', v.creado_en, v.monto, v.paga_en, v.ref_tasa, v.ref_monto, v.medio, u.nombre, 0, NULL

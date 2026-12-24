@@ -604,6 +604,10 @@ export const MENSAJES_EN_AGENTES: [string, string][] = [
   ],
   // C-RECARGA-MONTO-RECIBIDO (24 dic 2026).
   ['Escribe el monto que llegó a tu banco.', 'Enter the amount that reached your bank.'],
+  [
+    'Esa recarga cambió. Actualiza la lista y revísala de nuevo.',
+    'That top-up changed. Refresh the list and check it again.',
+  ],
   ['Esa recarga no existe.', 'That top-up does not exist.'],
   ['Elige a un Gerente activo de esa ciudad.', 'Choose an active Manager in that city.'],
   ['Primero guarda el ajuste de esa ciudad.', 'Save that city’s settings first.'],

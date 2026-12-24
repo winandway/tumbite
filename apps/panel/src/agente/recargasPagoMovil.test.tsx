@@ -164,6 +164,69 @@ describe('C-RECARGA-MONTO-RECIBIDO: el monto que llegó, en las dos bandejas', (
     expect(await screen.findByText(/Se acreditaron \$2\.10\./)).toBeTruthy();
   });
 
+  it('Gerente: si llegó menos, lo confirma aparte antes del PIN; cambiar el monto lo vuelve a pedir', async () => {
+    servidor({
+      '/datos/agent/recharges': {
+        pendientes: [{ ...RECARGA, recibidoMax: 400_000 }],
+        atendidas: [],
+      },
+      '/datos/agent/recharges/rpm-1/approve': { recarga: { ...RECARGA, estado: 'aprobada' } },
+    });
+    render(<Recargas idioma="es" dinero={dinero} />);
+    await userEvent.click(await screen.findByTestId('recarga-si'));
+    expect(screen.queryByTestId('recarga-confirma-menos')).toBeNull();
+    const casilla = screen.getByTestId('recarga-recibido');
+    await userEvent.clear(casilla);
+    await userEvent.type(casilla, '1.000,00');
+    const PIN = 'Escribe tu PIN para confirmar';
+    expect(screen.queryByLabelText(PIN)).toBeNull();
+    const CONFIRMO = 'Confirmo que llegó menos de lo pedido: se acreditan $2.50 en vez de $5.00.';
+    await userEvent.click(screen.getByLabelText(CONFIRMO));
+    expect(screen.getByLabelText(PIN)).toBeTruthy();
+    await userEvent.type(casilla, '{Backspace}1');
+    expect((screen.getByLabelText(CONFIRMO) as HTMLInputElement).checked).toBe(false);
+    expect(screen.queryByLabelText(PIN)).toBeNull();
+    await userEvent.click(screen.getByLabelText(CONFIRMO));
+    await userEvent.type(screen.getByLabelText(PIN), '2580');
+    await userEvent.click(screen.getByTestId('recarga-acreditar'));
+    expect(llamadas.find((l) => l.ruta.endsWith('/approve'))?.cuerpo).toEqual({
+      pin: '2580',
+      recibido: 100_001,
+      confirmaMenos: true,
+    });
+  });
+
+  it('Gerencia: con menos de lo pedido no acredita hasta confirmarlo aparte', async () => {
+    servidor({
+      '/datos/admin/recargas-pago-movil': {
+        recargas: [{ ...RECARGA, responsable: 'Gerente De Ejemplo', ciudad: 'Ciudad de ejemplo' }],
+        atendidas: [],
+      },
+      '/datos/admin/recargas-pago-movil/rpm-1/aprobar': { recarga: RECARGA },
+    });
+    render(
+      <RecargasGerencia
+        idioma="es"
+        ciudades={[]}
+        agentes={[]}
+        dinero={dinero}
+        alCambiar={() => undefined}
+      />,
+    );
+    await userEvent.click(await screen.findByTestId('gerencia-recarga-si'));
+    const casilla = screen.getByTestId('recarga-recibido');
+    await userEvent.clear(casilla);
+    await userEvent.type(casilla, '1000');
+    const boton = screen.getByTestId('gerencia-recarga-acreditar') as HTMLButtonElement;
+    expect(boton.disabled).toBe(true);
+    await userEvent.click(screen.getByTestId('recarga-confirma-menos'));
+    await userEvent.click(boton);
+    expect(llamadas.find((l) => l.ruta.endsWith('/aprobar'))?.cuerpo).toEqual({
+      recibido: 100_000,
+      confirmaMenos: true,
+    });
+  });
+
   it('un cero de más o un texto no dejan acreditar, y dice por qué', async () => {
     servidor({ '/datos/agent/recharges': { pendientes: [VALENCIA], atendidas: [] } });
     render(<Recargas idioma="es" dinero={dinero} />);

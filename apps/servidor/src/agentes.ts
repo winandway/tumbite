@@ -1006,6 +1006,7 @@ export async function venderSaldo(
      * al conductor por qué se acreditó algo distinto a lo que pidió.
      */
     deRecarga?: {
+      id: string;
       tasa: number | null;
       fecha: string | null;
       bs: number | null;
@@ -1064,7 +1065,9 @@ export async function venderSaldo(
           AND EXISTS (SELECT 1 FROM usuarios u JOIN repartidores r ON r.usuario_id = u.id
                        WHERE u.id = ?3 AND u.rol = 'repartidor' AND u.activo = 1 AND r.zona_id = ?4)
           AND (SELECT COALESCE(SUM(l.monto), 0) FROM agente_libro l WHERE l.agente_id = ?2 AND l.cuenta = 'deuda') + ?7 <= ?12
-          AND (?15 = 0 OR (SELECT COALESCE(SUM(l.monto), 0) FROM agente_libro l WHERE l.agente_id = ?2 AND l.cuenta = 'fondo') >= ?7)`,
+          AND (?15 = 0 OR (SELECT COALESCE(SUM(l.monto), 0) FROM agente_libro l WHERE l.agente_id = ?2 AND l.cuenta = 'fondo') >= ?7)
+          -- C-RECARGA-MONTO-RECIBIDO: si alguien dijo «No llegó» mientras tanto, no se acredita.
+          AND (?16 IS NULL OR EXISTS (SELECT 1 FROM recargas_pago_movil rp WHERE rp.id = ?16 AND rp.estado = 'pendiente'))`,
     )
     .bind(
       id,
@@ -1082,6 +1085,7 @@ export async function venderSaldo(
       p.medio === 'pago_movil' ? 'pago_movil' : 'efectivo',
       topeVentaDia(a),
       prepago ? 1 : 0,
+      p.deRecarga?.id ?? null,
     );
   const [r] = await db.batch([
     venta,
@@ -1090,6 +1094,18 @@ export async function venderSaldo(
   if (!r?.meta.changes) {
     const repetido = await reciboVenta(db, a.id, id);
     if (repetido) return sinConductor(repetido);
+    if (
+      p.deRecarga &&
+      !(await db
+        .prepare("SELECT 1 FROM recargas_pago_movil WHERE id = ? AND estado = 'pendiente'")
+        .bind(p.deRecarga.id)
+        .first())
+    )
+      throw new ErrorDatos(
+        'Esa recarga cambió. Actualiza la lista y revísala de nuevo.',
+        undefined,
+        409,
+      );
     await anotarAccion(db, a.id, 'venta_rechazada', p.conductorId, String(p.monto), p.ip);
     if (a.bloqueado_en)
       throw new ErrorDatos(
@@ -1197,6 +1213,12 @@ function sinConductor<T extends { conductorId: string }>(r: T): Omit<T, 'conduct
   const copia: Partial<T> = { ...r };
   delete copia.conductorId;
   return copia as Omit<T, 'conductorId'>;
+}
+
+/** El recibo de una venta ya hecha, como lo ve el agente. */
+export async function reciboDeVenta(db: D1Database, agenteId: string, ventaId: string) {
+  const r = await reciboVenta(db, agenteId, ventaId);
+  return r && sinConductor(r);
 }
 
 async function reciboVenta(db: D1Database, agenteId: string, ventaId: string) {

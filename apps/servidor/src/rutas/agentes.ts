@@ -3045,9 +3045,9 @@ agentes.get('/agent/recharges/:id/photo', async (c) => {
  */
 agentes.post('/agent/recharges/:id/approve', limiteIntentos(20, 60_000), async (c) => {
   const a = await exigirAgente(c);
-  const { pin, recibido } = await leerCuerpo(
+  const { pin, recibido, confirmaMenos } = await leerCuerpo(
     c,
-    z.object({ pin: zPin, recibido: z.number().optional() }),
+    z.object({ pin: zPin, recibido: z.number().optional(), confirmaMenos: z.boolean().optional() }),
   );
   const db = base(c);
   await exigirPinDeSesion(db, a, pin);
@@ -3056,6 +3056,7 @@ agentes.post('/agent/recharges/:id/approve', limiteIntentos(20, 60_000), async (
     autorId: a.operador?.id ?? a.usuario_id ?? a.id,
     ip: ipDe(c),
     recibido,
+    confirmaMenos,
     revisarMonto: (monto) => exigirTopeOperador(db, a, 'venta', monto),
   });
   if (hecho.nueva)
@@ -3113,13 +3114,17 @@ agentes.post('/admin/recargas-pago-movil/:id/aprobar', async (c) => {
   const a = await agenteDeRecarga(db, c.req.param('id'));
   if (!a) throw new ErrorDatos('Esa recarga no existe.', undefined, 404);
   // Sin cuerpo = llegó lo pedido (así llama el panel abierto antes de esta función).
-  const { recibido } = (await c.req.text())
-    ? await leerCuerpo(c, z.object({ recibido: z.number().optional() }))
+  const { recibido, confirmaMenos } = (await c.req.text())
+    ? await leerCuerpo(
+        c,
+        z.object({ recibido: z.number().optional(), confirmaMenos: z.boolean().optional() }),
+      )
     : {};
   const hecho = await aprobarRecarga(c.env, db, a, c.req.param('id'), {
     autorId: u.id,
     ip: ipDe(c),
     recibido,
+    confirmaMenos,
   });
   return c.json({ recarga: hecho.recarga });
 });

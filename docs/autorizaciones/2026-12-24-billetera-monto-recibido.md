@@ -9,7 +9,7 @@ Commit: 454b255bf2e
 
 ## Qué se cambia
 
-En `apps/servidor/src/billeteraVentas.ts` cambia la comprobación del cuadre, que es solo de lectura. Una venta en bolívares que nació de una recarga por pago móvil cuadra si sus bolívares son los que el Gerente anotó como recibidos y si dan exactamente ese saldo a la tasa fijada, hacia abajo al centavo. Todas las demás ventas siguen con la igualdad exacta de siempre. Fuera de este archivo, `venderSaldo` recibe los bolívares que llegaron y la tabla `recargas_pago_movil` suma dos columnas, `recibido` y `acreditado`.
+En `apps/servidor/src/billeteraVentas.ts` cambia la comprobación del cuadre, que es solo de lectura. Una venta en bolívares que nació de una recarga por pago móvil cuadra si sus bolívares son los que el Gerente anotó como recibidos y si dan exactamente ese saldo a la tasa fijada, hacia abajo al centavo. Todas las demás ventas siguen con la igualdad exacta de siempre. Agregado después de la respuesta del tesorero, por su duda del monto mal escrito: al anular la venta, la recarga vuelve a esperar y se confirma con una venta nueva; por eso la venta anulada se compara con los bolívares que ella misma anotó, y la llave de la recarga se lee con su largo fijo. Fuera de este archivo, `venderSaldo` recibe los bolívares que llegaron y la tabla `recargas_pago_movil` suma dos columnas, `recibido` y `acreditado`.
 
 ## Por qué
 
@@ -25,7 +25,7 @@ Se revierte el commit 454b255bf2e y se publica por el tren. Las dos columnas pue
 
 ## Respuesta del dueño
 
-Contesta:
-Qué gana:
-Qué puede romper:
-¿Puede esperar a la 1.0?:
+Contesta: tesorero
+Qué gana: Se acredita al conductor lo que de verdad llegó al banco del Gerente (en el caso de Valencia, 2,10 USD por Bs 2.000,00 y no 2,00) y la billetera registra esos mismos bolívares, así que cuadra con el banco.
+Qué puede romper: El cuadre de las ventas nacidas de una recarga admite menos de un centavo de dólar de bolívares sin asignar (hasta unos Bs 9,49 a la tasa del caso), que se queda el Gerente; y solo comprueba que lo anotado sea coherente, no que coincida con el banco, así que un monto mal escrito por el Gerente cuadra igual.
+¿Puede esperar a la 1.0?: no, hoy un conductor que transfiere de más no recibe esa plata como saldo y la billetera del Gerente no refleja lo que entró a su banco.

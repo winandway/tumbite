@@ -387,6 +387,17 @@ export function propinasDeTexto(texto: string): number[] | null {
   return partes.every((n) => Number.isInteger(n) && n >= 0 && n <= 5000) ? partes : null;
 }
 
+/**
+ * C-RECARGA-MONTO-RECIBIDO: «105,5» o «105.5» por ciento → puntos base enteros, entre 100 y 1000 por
+ * ciento. null = no es un número: se queda lo que había.
+ */
+export function maximoRecibidoDeTexto(texto: string): number | null {
+  const s = texto.replace(/[%\s]/g, '').replace(',', '.');
+  const n = Number(s);
+  if (!/^[\d.]+$/.test(s) || !Number.isFinite(n)) return null;
+  return Math.min(100_000, Math.max(10_000, Math.round(n * 100)));
+}
+
 export function ControlDinero({ idioma }: { idioma: Idioma }) {
   const t = enIdioma(T, idioma);
   const [retiros, setRetiros] = useState<Retiros | null>(null);
@@ -876,14 +887,14 @@ export function ControlDinero({ idioma }: { idioma: Idioma }) {
               <span>{t.recargaRecibida}</span>
               <input
                 key={paisElegido}
-                inputMode="numeric"
+                inputMode="decimal"
                 data-testid="recarga-recibida-max"
                 defaultValue={String((pais.recargaRecibidaMaxPb ?? RECARGA_RECIBIDA_MAX_PB) / 100)}
                 onBlur={(ev) => {
-                  const n = Number(ev.target.value.replace(/\D/g, '') || '200');
-                  const pct = Math.min(1000, Math.max(100, n));
-                  ev.target.value = String(pct);
-                  setPais({ ...pais, recargaRecibidaMaxPb: pct * 100 });
+                  const guardado = pais.recargaRecibidaMaxPb ?? RECARGA_RECIBIDA_MAX_PB;
+                  const pb = maximoRecibidoDeTexto(ev.target.value) ?? guardado;
+                  ev.target.value = String(pb / 100);
+                  if (pb !== guardado) setPais({ ...pais, recargaRecibidaMaxPb: pb });
                 }}
                 aria-label={t.recargaRecibida}
               />

@@ -2,10 +2,9 @@ import { CapturaRecarga } from '../CapturaRecarga';
 import {
   MontoRecibido,
   type RecargaRecibida,
-  leerRecibido,
-  recibidoInicial,
   textoAcreditado,
   textoPedidoYRecibido,
+  useMontoRecibido,
 } from '../MontoRecibido';
 import { ListaCasos, TarjetaCaso } from '../panel/armazon/Piezas';
 import { useCallback, useEffect, useState } from 'react';
@@ -153,20 +152,19 @@ function Tarjeta({
   const t = TEXTOS_RECARGAS[idioma === 'en' ? 'en' : 'es'];
   const [modo, setModo] = useState<'ver' | 'si' | 'no'>('ver');
   const [pin, setPin] = useState('');
-  const [llego, setLlego] = useState(() => recibidoInicial(r, idioma));
-  const { recibido } = leerRecibido(r, llego);
+  const llego = useMontoRecibido(r, idioma);
   const [motivo, setMotivo] = useState('');
   const [error, setError] = useState('');
   const [ocupado, setOcupado] = useState(false);
   async function aprobar() {
-    if (ocupado || recibido == null) return;
+    if (ocupado || !llego.cuerpo) return;
     setOcupado(true);
     setError('');
     try {
       const hecho = await pedir<{ recarga?: Recarga }>(
         'POST',
         `/datos/agent/recharges/${encodeURIComponent(r.id)}/approve`,
-        { pin, recibido },
+        { pin, ...llego.cuerpo },
       );
       alTerminar(t.aprobada(textoAcreditado(hecho.recarga, idioma, dinero)));
     } catch (x) {
@@ -248,16 +246,11 @@ function Tarjeta({
             r={r}
             idioma={idioma}
             dinero={dinero}
-            valor={llego}
-            cambiar={setLlego}
+            monto={llego}
           />
-          <CampoPin
-            id={`recarga-pin-${r.id}`}
-            etiqueta={t.pin}
-            valor={pin}
-            cambiar={setPin}
-            autoFocus
-          />
+          {llego.cuerpo ? (
+            <CampoPin id={`recarga-pin-${r.id}`} etiqueta={t.pin} valor={pin} cambiar={setPin} />
+          ) : null}
           {error ? (
             <p className="error-general" role="alert">
               {error}
@@ -268,7 +261,7 @@ function Tarjeta({
               type="button"
               className="boton exito"
               data-testid="recarga-acreditar"
-              disabled={ocupado || pin.length !== 4 || recibido == null}
+              disabled={ocupado || pin.length !== 4 || !llego.cuerpo}
               onClick={() => void aprobar()}
             >
               {ocupado ? t.trabajando : t.acreditar}

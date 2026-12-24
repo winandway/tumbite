@@ -19,8 +19,9 @@
 
 ## Sí llegó, con el monto que llegó de verdad (24 dic 2026, C-RECARGA-MONTO-RECIBIDO, Gerencia) — todos los países con pago móvil, hoy Venezuela · rama `fase-recarga-monto-recibido`
 
-- [ ] [para: revisor-calidad] Revisar la rama `fase-recarga-monto-recibido` antes de que entre a un tren: acredita lo recibido a la tasa fijada, una sola vez, y la billetera del Gerente cuadra.
-- [ ] [para: tesorero] Contestar como dueño el papel `docs/autorizaciones/2026-12-24-billetera-monto-recibido.md`: cambió la comprobación del cuadre de la billetera del Gerente.
+- [ ] [para: revisor-calidad] Segunda revisión de la rama `fase-recarga-monto-recibido`, con las correcciones de la devolución (carreras, llegó menos, anular la venta y porcentaje).
+- [x] [para: tesorero] Contestar como dueño el papel `docs/autorizaciones/2026-12-24-billetera-monto-recibido.md` — contestado el 24 dic: sí, con dudas.
+- [ ] [para: gerencia] Firmar en un commit aparte el papel `docs/autorizaciones/2026-12-24-billetera-monto-recibido.md` (nombra el último cambio de `billeteraVentas.ts`).
 - [ ] [para: desarrollador] Al entrar a main: subir las cuatro capturas nuevas de la guía del Gerente con `node scripts/docs/subir-capturas-almacen.mjs`.
 
 ## El plazo vence y el conductor completo sigue trabajando (24 dic 2026, C-PLAZO-HABILITA-SOLO, Gerencia) — todos los países con plazo, hoy Venezuela · rama `fase-plazo-habilita-solo-24dic`

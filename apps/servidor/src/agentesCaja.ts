@@ -22,6 +22,7 @@ import {
 } from './fondoBsGerente';
 import { bonoDeCarga, filasAnulacionPrepagada, reglasSaldoDe } from './saldoPrepagoGerente';
 import { ErrorDatos } from './validar';
+import { recargaVuelveAPendiente } from './ventaDeRecarga';
 
 /**
  * Paquete E (30 nov 2026, orden de Richard por Gerencia: «haz la lista y hazlo») — todos los países
@@ -339,7 +340,9 @@ export async function deshacerVenta(
       409,
     );
   // C-SALDO-PREPAGO-GERENTE: si la venta fue prepago, el saldo vuelve a su caja en la misma tanda.
-  const [r] = await db.batch([
+  // C-RECARGA-MONTO-RECIBIDO: si nació de una recarga por pago móvil, la recarga vuelve a la bandeja.
+  const vuelve = recargaVuelveAPendiente(db, p.ventaId);
+  const hechas = await db.batch([
     db
       .prepare(
         `INSERT OR IGNORE INTO ventas_saldo_agente_anuladas (venta_id, agente_id, conductor_id, pais, moneda, monto, motivo)
@@ -351,7 +354,10 @@ export async function deshacerVenta(
       )
       .bind(p.ventaId, a.id, (p.motivo ?? '').trim().slice(0, 120), `-${MINUTOS_DESHACER} minutes`),
     ...filasAnulacionPrepagada(db, { ventaId: p.ventaId, agenteId: a.id }),
+    ...(vuelve ? [vuelve] : []),
   ]);
+  const r = hechas[0];
+  const recargaPorConfirmar = Boolean(vuelve && hechas.at(-1)?.meta.changes);
   if (!r?.meta.changes) {
     if (
       await db
@@ -374,18 +380,19 @@ export async function deshacerVenta(
     i === 'es'
       ? {
           titulo: 'Se anuló una recarga',
-          cuerpo: `${a.nombre} anuló la recarga de $${usd}. Ese saldo ya no está en tu cuenta.`,
+          cuerpo: `${a.nombre} anuló la recarga de $${usd}. Ese saldo ya no está en tu cuenta.${recargaPorConfirmar ? ' Tu pago sigue anotado: lo va a confirmar de nuevo con el monto que llegó.' : ''}`,
           canal: 'dinero',
         }
       : {
           titulo: 'A top-up was reversed',
-          cuerpo: `${a.nombre} reversed the $${usd} top-up. That balance is no longer in your account.`,
+          cuerpo: `${a.nombre} reversed the $${usd} top-up. That balance is no longer in your account.${recargaPorConfirmar ? ' Your payment is still on record: they will confirm it again with the amount that arrived.' : ''}`,
           canal: 'dinero',
         },
   ).catch((e: unknown) => console.error('agente: aviso de anulación', e));
   return {
     monto: Number(v.monto),
     saldoConductor: await saldoLibro(db, v.conductor_id, 'prepago', v.pais, v.moneda),
+    recargaPorConfirmar,
   };
 }
 

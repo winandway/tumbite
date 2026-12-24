@@ -11,6 +11,7 @@ import {
   COLUMNAS_AGENTE,
   ciudadAgentes,
   dolaresEnPalabras,
+  reciboDeVenta,
   saldoAgente,
   venderSaldo,
   ventaMinimaDe,
@@ -25,6 +26,7 @@ import { pagoMovilDeQuienAtiende } from './pagoMovilQuienAtiende';
 import { tasaVigente } from './rutas/tasasReferencia';
 import { saldoPrepago } from './saldoPrepagoGerente';
 import { ErrorDatos } from './validar';
+import { cerrarConVenta, rechazarSinVenta, ventaDeRecarga } from './ventaDeRecarga';
 
 /**
  * C-RECARGA-PAGO-MOVIL (13 dic 2026, Richard: «que las personas hagan el pago, adjunten la captura, lo
@@ -491,6 +493,8 @@ export async function aprobarRecarga(
     autorId: string;
     ip?: string;
     recibido?: number;
+    /** Llegó menos de lo pedido y quien confirma lo aceptó aparte (un cero que falta no pasa solo). */
+    confirmaMenos?: boolean;
     /** Los topes propios de quien confirma, con el saldo que de verdad se va a acreditar. */
     revisarMonto?: (monto: number) => Promise<void>;
   },
@@ -500,6 +504,9 @@ export async function aprobarRecarga(
     throw new ErrorDatos('Esa recarga no está en tu bandeja.', undefined, 404);
   if (r.estado === 'rechazada')
     throw new ErrorDatos('Esa recarga ya la marcaste como no llegó.', undefined, 409);
+  // La venta ya está hecha (otro toque, o el guardado de abajo falló): se termina de cerrar con ella.
+  const { viva, idem } = await ventaDeRecarga(db, r);
+  if (viva) return cerrar(db, a, r, (await reciboDeVenta(db, a.id, viva))!, p.autorId);
   // C-BORRADO-RECARGAS: nunca se acredita saldo a una cuenta que ya no existe.
   if (r.estado === 'pendiente' && (await cuentaBorrada(db, r.conductor_id)))
     throw new ErrorDatos(
@@ -508,20 +515,24 @@ export async function aprobarRecarga(
       409,
     );
   const pedido = pedidoEnSuMoneda(r);
-  const { recibido, monto } =
-    r.estado === 'pendiente'
-      ? await montoRecibido(db, a, r, p.recibido ?? pedido)
-      : { recibido: Number(r.recibido ?? pedido), monto: Number(r.acreditado ?? r.monto) };
-  if (r.estado === 'pendiente') await p.revisarMonto?.(monto);
+  const { recibido, monto } = await montoRecibido(
+    db,
+    a,
+    r,
+    p.recibido ?? pedido,
+    p.confirmaMenos ?? false,
+  );
+  await p.revisarMonto?.(monto);
   const enBs = r.pagado_en === 'VES';
   const usd = (c: number) => `$${(c / 100).toFixed(2)}`;
   const recibo = await venderSaldo(env, db, a, {
     conductorId: r.conductor_id,
     monto,
-    idem: r.id,
+    idem,
     medio: 'pago_movil',
     cobradoEn: r.pagado_en,
     deRecarga: {
+      id: r.id,
       tasa: r.tasa,
       fecha: r.tasa_fecha,
       bs: enBs ? recibido : null,
@@ -535,21 +546,34 @@ export async function aprobarRecarga(
     },
     ip: p.ip,
   });
-  const u = await db
-    .prepare(
-      `UPDATE recargas_pago_movil SET estado = 'aprobada', venta_id = ?, atendida_por = ?, atendida_en = datetime('now'),
-              recibido = ?, acreditado = ?
-        WHERE id = ? AND estado = 'pendiente'`,
-    )
-    // Lo que se guarda sale de la venta hecha, no de este toque.
-    .bind(recibo.ventaId, p.autorId, enBs ? recibo.refMonto : recibo.monto, recibo.monto, id)
-    .run();
+  return cerrar(db, a, r, recibo, p.autorId);
+}
+
+type Recibo = Awaited<ReturnType<typeof venderSaldo>>;
+
+/** Lo que se guarda sale de la venta hecha, no de este toque. */
+async function cerrar(db: D1Database, a: Agente, r: FilaRecarga, recibo: Recibo, autorId: string) {
   // `nueva`: este toque fue el que la aprobó (el segundo toque no firma ni avisa otra vez).
-  return { recarga: vista((await filaRecarga(db, id))!), recibo, nueva: Boolean(u.meta.changes) };
+  const nueva = await cerrarConVenta(db, r, recibo.ventaId, autorId);
+  const fila = (await filaRecarga(db, r.id))!;
+  // La venta se anuló mientras tanto: la recarga sigue esperando.
+  if (fila.estado !== 'aprobada')
+    throw new ErrorDatos(
+      'Esa recarga cambió. Actualiza la lista y revísala de nuevo.',
+      undefined,
+      409,
+    );
+  return { recarga: vista(fila), recibo, nueva };
 }
 
 /** Lo que llegó y el saldo que da, dentro del límite de desviación, la venta mínima y el máximo. */
-async function montoRecibido(db: D1Database, a: Agente, r: FilaRecarga, recibido: number) {
+async function montoRecibido(
+  db: D1Database,
+  a: Agente,
+  r: FilaRecarga,
+  recibido: number,
+  confirmaMenos: boolean,
+) {
   if (!Number.isSafeInteger(recibido) || recibido <= 0)
     throw new ErrorDatos('Escribe el monto que llegó a tu banco.', 'recibido', 422);
   const ciudad = await ciudadAgentes(db, a.zona_id);
@@ -575,6 +599,13 @@ async function montoRecibido(db: D1Database, a: Agente, r: FilaRecarga, recibido
     throw new ErrorDatos(
       `Lo que llegó equivale a ${dolaresEnPalabras(monto)} de saldo y el máximo por venta es de ${dolaresEnPalabras(maximo)}. No se acreditó nada: escríbele a Divoox para que te suba el tope.`,
       'recibido',
+      409,
+    );
+  // Menos de lo pedido puede ser un cero que falta: se confirma aparte.
+  if (monto < Number(r.monto) && !confirmaMenos)
+    throw new ErrorDatos(
+      `Llegó menos de lo pedido: se acreditan ${dolaresEnPalabras(monto)} en vez de ${dolaresEnPalabras(Number(r.monto))}. Revisa los ceros. Si es lo que llegó, marca que lo confirmas.`,
+      'confirmaMenos',
       409,
     );
   return { recibido, monto };
@@ -607,17 +638,17 @@ export async function rechazarRecarga(
   const r = await filaRecarga(db, id);
   if (!r || r.agente_id !== a.id)
     throw new ErrorDatos('Esa recarga no está en tu bandeja.', undefined, 404);
-  const u = await db
-    .prepare(
-      `UPDATE recargas_pago_movil SET estado = 'rechazada', motivo = ?, atendida_por = ?, atendida_en = datetime('now')
-        WHERE id = ? AND estado = 'pendiente'`,
-    )
-    .bind(motivo.slice(0, 200), p.autorId, id)
-    .run();
-  if (!u.meta.changes) {
-    if (r.estado === 'aprobada')
+  // «Sí llegó» a la vez: con la venta hecha no se rechaza, se termina de aprobar.
+  const yaAcreditada = async () => {
+    const { viva } = await ventaDeRecarga(db, r);
+    if (viva) await cerrarConVenta(db, r, viva);
+    if (viva || (await filaRecarga(db, id))?.estado === 'aprobada')
       throw new ErrorDatos('Esa recarga ya quedó aprobada y el saldo acreditado.', undefined, 409);
-    return vista(r);
+  };
+  await yaAcreditada();
+  if (!(await rechazarSinVenta(db, r, { motivo: motivo.slice(0, 200), autorId: p.autorId }))) {
+    await yaAcreditada();
+    return vista((await filaRecarga(db, id))!);
   }
   // C-MOTIVO-SIN-DOBLE-PUNTO: el motivo trae su punto; la frase no le suma otro.
   const enFrase = motivoEnFrase(motivo);
