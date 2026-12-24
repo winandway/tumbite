@@ -43,8 +43,12 @@ export function Buscador({ idioma, modo }: { idioma: Idioma; modo?: number }) {
   const [mensaje, setMensaje] = useState('');
   const [buscando, setBuscando] = useState(false);
 
-  const irAlFormulario = () =>
-    document.getElementById('customers')?.scrollIntoView({ behavior: 'smooth' });
+  const irAlFormulario = () => {
+    const destino = document.getElementById('customers');
+    const grupo = destino?.closest('details');
+    if (grupo) grupo.open = true;
+    destino?.scrollIntoView({ behavior: 'smooth' });
+  };
 
   /** Con un punto real (el GPS o una dirección sugerida): a la app si llegamos, o a anotarse. */
   async function irConPunto(lat: number, lng: number, direccion?: string) {

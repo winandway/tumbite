@@ -706,9 +706,17 @@ ${paginas.map((p) => `  <url><loc>${DOMINIO}${p.ruta === '/' ? '/' : p.ruta}</lo
       ? `## ${titulo}\n\n${xs.map((p) => `- [${p.titulo}](${DOMINIO}${p.ruta === '/' ? '/' : p.ruta}): ${p.descripcion}`).join('\n')}\n`
       : '';
   };
+  const principales = [
+    '/',
+    '/how-it-works',
+    '/flex',
+    '/investor-relations',
+    '/status',
+    '/calculator',
+  ];
   const llms = `# Divoox
 
-> Divoox is a delivery platform by Windoce, LLC, a Delaware company with offices in Novi, Michigan (United States). It connects customers, local restaurants, and drivers: restaurants pay a 7.5% to 15% commission depending on their plan, with no lock-in contracts; drivers keep 100% of the tip and see what they earn before accepting; customers see the full breakdown before paying and follow their order live. Every paid order is watched by an automatic Manager that reminds the restaurant and refunds the customer if nobody confirms within 10 minutes. It opens zone by zone, in any country, each one led by a Zone Manager: a local entrepreneur who builds the driver team, organizes it, and supports it on site. The app is bilingual (English and Spanish). Contact: https://divoox.com/contact.
+> Divoox is a delivery and logistics startup by Windoce, LLC, a Delaware company with offices in Novi, Michigan (United States). It connects customers, local restaurants, and drivers: restaurants pay a 7.5% to 15% commission depending on their plan, with no lock-in contracts; drivers keep 100% of the tip and see what they earn before accepting; customers see the full breakdown before paying and follow their order live. Every paid order is watched by an automatic Manager that reminds the restaurant and refunds the customer if nobody confirms within 10 minutes. It opens zone by zone, in any country, each one led by a Zone Manager: a local entrepreneur who builds the driver team, organizes it, and supports it on site. The app is bilingual (English and Spanish). Contact: https://divoox.com/contact.
 
 ${(() => {
   // C-CIUDAD-ABIERTA-SIN-PRONTO: dónde funciona hoy, según producción al publicar (sin «pronto»).
@@ -723,7 +731,7 @@ ${(() => {
   );
   return lineas.length ? `## Where Divoox is live\n\n${lineas.join('\n')}\n` : '';
 })()}
-${grupo('Main pages', (r) => r === '/' || r === '/how-it-works')}
+${grupo('Main pages', (r) => principales.includes(r))}
 ${grupo('Guides (Docs)', (r) => r.startsWith('/docs'))}
 ${grupo('Countries', (r) => r.startsWith('/country/'))}
 ${grupo('Cities', (r) => /^\/city\/[a-z-]+$/.test(r))}
@@ -734,10 +742,16 @@ ${grupo('Legal and support', (r) => /^\/(privacy|terms|restaurant-terms|driver-t
 
 Every page above also exists in Spanish under ${DOMINIO}/es (for example ${DOMINIO}/es/how-it-works).
 ${paginas
-  .filter((p) => p.lengua === 'es' && (p.base === '/' || p.base === '/how-it-works'))
+  .filter((p) => p.lengua === 'es' && principales.includes(p.base))
   .map((p) => `- [${p.titulo}](${DOMINIO}${p.ruta}): ${p.descripcion}`)
   .join('\n')}
 `;
+  for (const ruta of principales.slice(1)) {
+    for (const prefijo of ['', '/es']) {
+      const enlace = DOMINIO + prefijo + ruta;
+      if (!llms.includes('](' + enlace + ')')) throw new Error('Falta en llms.txt ' + enlace);
+    }
+  }
   writeFileSync(join(dist, 'llms.txt'), llms);
   console.log(`prerender: sitemap.xml y llms.txt con ${paginas.length} páginas`);
 } finally {
