@@ -54,7 +54,9 @@ describe('categorías de Carro', () => {
     expect(carroCumpleCategoria(us.comfort, { anio: 2024, plazas: 2 }, 2026)).toBe(false);
     expect(us.premium.revisionManual).toBe(true);
     // Un país sin perfil propio usa el de EE. UU. (el más exigente).
-    expect(perfilPasajeros('CO').carro).toEqual(perfilPasajeros('US').carro);
+    expect(perfilPasajeros('CL').carro).toEqual(perfilPasajeros('US').carro);
+    // Colombia ya tiene el suyo (C-COLOMBIA-APAGADA-HASTA-LA-ORDEN): no hereda el de EE. UU.
+    expect(perfilPasajeros('CO').placaNacional).toBe(true);
     // Venezuela ofrece Comfort y Premium en su tarifa de mercado.
     expect(tarifaDeMercado('VE', 'carro')).toMatchObject({ comfortPb: 13_000, premiumPb: 18_000 });
   });

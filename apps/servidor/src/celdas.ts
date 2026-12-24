@@ -923,7 +923,9 @@ const EVIDENCIA_DE_PEDIDO = /^\/datos\/pedidos\/[^/]+\/(evidencia\/[^/]+|recarga
  * C-GASTOS-TODOS-LOS-ESTADOS: lecturas del equipo que ya leen cada estado encendido por su cuenta (y
  * dicen cuál falta). Se atienden una vez, en la central: juntarlas sumaría dos veces lo fijo.
  */
-const SE_SUMAN_SOLAS = /^\/datos\/admin\/gastos$/;
+// Las tarifas especiales nacionales viven SOLO en la central (un estado responde 403 a esa pantalla):
+// al mirar todos los estados la atiende la central una vez, igual que antes de mudar un estado.
+const SE_SUMAN_SOLAS = /^\/datos\/admin\/(gastos|tarifas-especiales)$/;
 /** C-COLAS-DE-TODOS-LOS-ESTADOS: el menú y la campana del panel (cada base cuenta lo suyo). */
 const AVISOS_DEL_PANEL = '/datos/panel/avisos';
 
