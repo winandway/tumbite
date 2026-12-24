@@ -25,7 +25,7 @@ Se revierte la rama entera, junto con la política que va en el mismo cambio, y 
 
 ## Respuesta del dueño
 
-Revisó b6b99468d7 y lo aprobó con dos detalles menores. Lo posterior no pasó por su revisión: c8445ef78c corrige esos dos detalles y 2cb259d409 y 516e5732ac unen las últimas versiones del paso A, sin cambios propios.
+Revisó b6b99468d7 y lo aprobó con dos detalles menores. Lo posterior no pasó por su revisión: c8445ef78c corrige esos dos detalles y 2cb259d409 y 516e5732ac unen las últimas versiones del paso A; donde chocaban (la política, sus pruebas y las guías) se combinaron los dos textos.
 
 Contesta: revisor-calidad
 Qué gana: La página que abre una app se reconoce también en las versiones ya instaladas, así que ahí vuelven a valer el permiso del iPhone y el «no»; y quejarse de una foto, un viaje o un cobro ya no se toma como pedir una persona.
