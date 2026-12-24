@@ -22,3 +22,12 @@ Un aviso indebido puede molestar al conductor y exponer datos. La falta de evide
 ## Cómo se vuelve atrás
 
 Apagar avisos automáticos en Cuentas trabadas de inmediato y conservar reservas e historial. Corregir o revertir el cambio en un tren verificado manteniendo desactivado el envío y sin recuperar el enlace personal. La publicación depende de verify.
+
+## Respuesta del dueño
+
+Contesta: revisor-calidad
+Qué gana: Se evita abrir el número personal del operador. El permiso queda ligado al teléfono verificado, se respetan las exclusiones por servicio y zona y la fila rota para alcanzar candidatos posteriores.
+Qué puede romper: Una ficha antigua o un cambio de teléfono podría dirigir un aviso a otra persona. Vigilar reservas, bajas y entregas. Comprobar que las plantillas aprobadas en Meta correspondan a los textos actuales antes de contar con ellas.
+¿Puede esperar a la 1.0?: No. El contacto personal y los avisos basados solo en inactividad ya afectan al seguimiento vigente.
+
+APROBADO para el tren de verificación. Revisé 5e3f5bca6b3d6d0f6f487f316e752e13b0b9760f. Pasaron 79 pruebas independientes de seguimiento, WhatsApp entrante e inteligencia con servicios simulados. La integración requiere la verificación general en verde.
