@@ -5,7 +5,7 @@ Tipo: normal
 Autor: sesión SEO Actualización de Web, rama codex/web-divoox-aprobada
 Ordenó: Richard
 Cita: «Autorizo romper el congelamiento de web»
-Commit: 5e38d713dd2dda6fa448658fcd488aaa9949862b
+Commit: f3ad994347fd16c62e94ac4caa3b7f7e5f533180
 
 ## Qué se cambia
 
@@ -41,3 +41,7 @@ APROBADO por revisor-calidad en 3558dc62a8239fce67cfd71102ea35aa3f23e9bc. El ín
 ## Revisión incremental de metadatos
 
 APROBADO por revisor-calidad en 5e38d713dd2dda6fa448658fcd488aaa9949862b. Los 828 HTML del mapa tienen un título y una descripción por página, únicos incluso después de decodificar entidades. Se verificaron los encabezados principales, las direcciones canónicas y la ausencia de noindex en esas páginas. Las seis entradas corporativas conservan 70 enlaces en el pie y aparecen en llms.txt. Verificación local del paquete generado.
+
+## Revisión de marca y cierre del video
+
+APROBADO por revisor-calidad en f3ad994347fd16c62e94ac4caa3b7f7e5f533180. Se comprobaron las reglas de visibilidad de marca y carga del logo. El cierre del video se ejecuta con un botón de diálogo y mantiene la pausa. Revisados el cierre en ambos idiomas a 375 y 1440 px y las cinco rutas de humo. Tres pruebas dirigidas pasaron. La prueba de salud de producción no se ejecutó localmente. Las nuevas referencias visuales de la nube requieren comprobación separada.
