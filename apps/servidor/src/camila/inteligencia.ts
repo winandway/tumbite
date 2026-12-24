@@ -239,6 +239,23 @@ export function confirmaResultado(texto: string) {
 }
 // Solo durante este análisis. No persiste usuarios, ni siquiera en la configuración del motor.
 const cargasPorGuia = new WeakMap<Evidencia, Set<string>>();
+const negativas = [
+  'sigue igual',
+  'sigue sin funcionar',
+  'no me funciona',
+  'no funciona',
+  'no funciono',
+  'no me funciono',
+  'no sirvio',
+  'no pude',
+  'no se resolvio',
+  'still not working',
+  'did not work',
+  'didn t work',
+  'it didn t work',
+  'it did not work',
+];
+export const falloBreve = (texto: string) => negativas.includes(normalizar(texto));
 export function observar(
   m: Motor,
   canal: string,
@@ -254,11 +271,7 @@ export function observar(
 ) {
   const d = m.datos;
   const r = normalizar(resultado);
-  const fallo =
-    reportada ||
-    /\b(sigue igual|sigue sin funcionar|no me funciona|no funciona|no funciono|no me funciono|no sirvio|no pude|no se resolvio|still not working|did not work|didn t work)\b/.test(
-      r,
-    );
+  const fallo = reportada || negativas.some((f) => (' ' + r + ' ').includes(' ' + f + ' '));
   const exito = !fallo && confirmaResultado(resultado);
   if (usada) {
     d.usos++;
@@ -537,10 +550,10 @@ FROM (
  WHERE m.herramienta='aviso_trabada' AND m.canal='whatsapp' AND m.autor='camila' AND m.reportado_en IS NULL AND m.rowid<=?
  AND p.permiso_ia IS NOT 0 AND u.rol='repartidor' AND u.es_prueba=0
  AND NOT EXISTS(SELECT 1 FROM verificacion_permiso_ia v WHERE v.conductor_id=u.id AND v.acepto=0)
- AND NOT EXISTS(SELECT 1 FROM camila_mensajes x WHERE x.persona_id=p.id AND x.autor='persona' AND x.creado_en BETWEEN m.creado_en AND datetime(m.creado_en,'+48 hours') AND (lower(x.texto) LIKE '%sigue igual%' OR lower(x.texto) LIKE '%no funciona%' OR lower(x.texto) LIKE '%no pude%'))
+ AND NOT EXISTS(SELECT 1 FROM camila_mensajes x WHERE x.persona_id=p.id AND x.autor='persona' AND x.creado_en BETWEEN m.creado_en AND datetime(m.creado_en,'+48 hours') AND EXISTS(SELECT 1 FROM json_each(?) f WHERE instr(replace(replace(replace(replace(replace(replace(lower(x.texto),'ó','o'),'Ó','o'),'''',' '),'’',' '),char(10),' '),'  ',' '),f.value)>0))
 )`,
     )
-    .bind(m.finChat)
+    .bind(m.finChat, JSON.stringify(negativas))
     .first<{ avisos: number; conectar: number }>();
   if (!fila) throw new Error('Camila: faltan los avances de Driver');
   for (const [tema, ruta, n] of [

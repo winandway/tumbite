@@ -1,6 +1,12 @@
 import { SIN_DATO_MODELO, dondeFunciona } from './dondeFunciona';
 import { aclarar, ubicar } from './aclarar';
-import { consultaAviso, resolver, confirmarDesdeChat, habilitada } from './inteligencia';
+import {
+  falloBreve,
+  consultaAviso,
+  resolver,
+  confirmarDesdeChat,
+  habilitada,
+} from './inteligencia';
 import { FIN_BONO_BIENVENIDA_SQL, formatearMonto } from '@tumbite/compartido';
 import { corteBono } from '../finBono';
 import { promoParaCamila } from '../promoCarreras';
@@ -1422,9 +1428,7 @@ export async function recibirMensaje(
     !adjunto &&
     !retomar &&
     previa?.herramienta?.startsWith('aprendida:') &&
-    /^(sigue igual|no funciono|no me funciono|no me funciona|no sirvio|still not working|it didn t work)$/.test(
-      normalizar(escrito),
-    ) &&
+    falloBreve(escrito) &&
     (await db
       .prepare(
         "SELECT herramienta FROM camila_mensajes WHERE persona_id=? AND canal=? AND autor<>'persona' AND creado_en>=datetime('now','-48 hours') ORDER BY creado_en DESC,rowid DESC LIMIT 1",

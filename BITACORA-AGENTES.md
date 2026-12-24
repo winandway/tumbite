@@ -1,3 +1,5 @@
+2026-12-24 · revisor-calidad · Camila Driver DEVUELTO por fallos explícitos no excluidos del aprendizaje, comprobado en SQLite · falló · 04858e0cb1c
+
 2026-12-24 · Gerencia · Valencia · C-FONDO-PROPIO-GERENTE · 2b42004f54e · Tesorería y Calidad revisaron el aporte propio y el respaldo privado. El panel se probó con una carga simulada y Operaciones con seis retiros en una base aislada. La publicación por Trenes y la carga de producción requieren comprobación independiente.
 
 2026-12-24 · revisor-calidad · APROBADO aislamiento de cabecera pública, 42 referencias públicas y 12 pruebas locales · ok · 19e9888d3d65441610930e9266312731d5891ded

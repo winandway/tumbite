@@ -631,7 +631,7 @@ it('reconstruye avances técnicos por cuenta sin convertir envíos en soluciones
     )
     .bind(p.id)
     .run();
-  await recibirMensaje(env, db, p, 'whatsapp', 'Sigue igual', {});
+  await recibirMensaje(env, db, p, 'whatsapp', 'No pude', {});
   expect(
     await db
       .prepare("SELECT count(*) n FROM camila_casos WHERE persona_id=? AND estado='abierto'")
@@ -643,4 +643,70 @@ it('reconstruye avances técnicos por cuenta sin convertir envíos en soluciones
     .run();
   await procesar(db);
   expect((await tablero(db)).datos.activas).toBe(0);
+});
+
+it.each(['No me funciona', 'No funcionó', 'Still not working', 'Did not work', 'No funciona'])(
+  'un rechazo no aporta el tercer voto: %s',
+  async (fallo) => {
+    const m = mundo();
+    const db = m.DB;
+    const { personaDeUsuario } = await import('./memoria');
+    for (let i = 0; i < 3; i++) {
+      const { id } = await m.cuenta('repartidor');
+      const p = await personaDeUsuario(db, id);
+      await db
+        .prepare(
+          "INSERT INTO camila_mensajes(id,persona_id,autor,canal,texto,herramienta,creado_en) VALUES(?,?,'camila','whatsapp','permite la ubicación y las notificaciones','aviso_trabada',datetime('now','-4 hours'))",
+        )
+        .bind('m' + i, p.id)
+        .run();
+      await db
+        .prepare(
+          "INSERT INTO dispositivos(token,usuario_id,plataforma,activo,app,creado_en) VALUES(?,?,'android',1,'repartidor',datetime('now','-1 hour'))",
+        )
+        .bind('t' + i, id)
+        .run();
+      if (i === 2)
+        await db
+          .prepare(
+            "INSERT INTO camila_mensajes(id,persona_id,autor,canal,texto) VALUES('fallo',?,'persona','whatsapp',?)",
+          )
+          .bind(p.id, fallo)
+          .run();
+    }
+    await procesar(db);
+    expect((await tablero(db)).datos.temas).toMatchObject([
+      { tema: 'avisos', avances: 2, apta: false },
+    ]);
+    const { id } = await m.cuenta('repartidor');
+    const p = await personaDeUsuario(db, id);
+    await db
+      .prepare(
+        "INSERT INTO camila_mensajes(id,persona_id,autor,canal,texto,herramienta) VALUES('g',?,'camila','whatsapp','Guía','aprendida:drivers/driver-notifications')",
+      )
+      .bind(p.id)
+      .run();
+    const { recibirMensaje } = await import('./cerebro');
+    await recibirMensaje(
+      { DB: db, ...m.extra } as unknown as import('../env').Env,
+      db,
+      p,
+      'whatsapp',
+      fallo,
+      {},
+    );
+    expect(
+      await db
+        .prepare("SELECT count(*) n FROM camila_casos WHERE persona_id=? AND estado='abierto'")
+        .bind(p.id)
+        .first('n'),
+    ).toBe(1);
+  },
+);
+it('si solo indica el rol o pregunta si puede conectarse, pide la información que falta', async () => {
+  const { aclarar } = await import('./aclarar');
+  expect(aclarar('Me conecto pero no sale nada', 'es')).toContain('mapa');
+  expect(aclarar('Hola, soy conductor', 'es')).toContain('ayuda');
+  expect(aclarar('Ya me puedo conectar', 'es')).toContain('pantalla');
+  expect(aclarar('ya me puedo conectar gracias', 'es')).toBeNull();
 });
