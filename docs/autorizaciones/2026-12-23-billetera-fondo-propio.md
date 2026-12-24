@@ -20,6 +20,8 @@ Archivos del módulo que cambian:
 - `agentesCaja.ts`: el fondo por firmar dice si es propio y al firmarse sigue siéndolo.
 - `cajaGerente.ts`: la alerta «tiene dinero en la mano» no llama dinero de Divoox al fondo propio.
 
+Richard precisó el 24 de diciembre «Son fondos propios de la gerencia de Valencia» y pidió adjuntar una constancia. La constancia interna opcional se guarda en privado, separada de la captura bancaria. Solo administración puede adjuntarla o verla. Se conserva el identificador del intento al reabrir el panel y se protege el dinero propio frente a devoluciones concurrentes y pagos anteriores a una carga de Divoox.
+
 No cambian tablas ni columnas.
 
 ## Por qué
@@ -40,11 +42,11 @@ Las cargas que ya existen no cambian: todas llevan captura y siguen contando com
 
 ## Cómo se vuelve atrás
 
-Se quita la ciudad de `ZONAS_FONDO_PROPIO` y se publica: la opción desaparece y lo ya anotado sigue bien separado. Revertir el commit entero también funciona, pero el código de antes mostraría esas cargas como «Carga de Divoox» y las dejaría devolver. Tarda lo que tarda el tren.
+Se quita la ciudad de `ZONAS_FONDO_PROPIO` y se publica: la opción desaparece y lo ya anotado sigue bien separado. No revertir la clasificación contable. El código anterior permitiría devolver fondos del gerente como si fueran de Divoox.
 
 ## Respuesta del dueño
 
-Contesta:
-Qué gana:
-Qué puede romper:
-¿Puede esperar a la 1.0?:
+Contesta: tesorero
+Qué gana: Permite registrar los 100.000 Bs propios de la gerencia de Valencia por separado de las transferencias de Divoox. Solo administración puede adjuntar y consultar la constancia interna opcional. Cada pago por Pago Móvil conserva su captura y referencia obligatorias.
+Qué puede romper: Un monto equivocado o dos cargas independientes pueden inflar el fondo. Si se pierde la respuesta, hay que conciliar saldo, referencia, constancia y firmas pendientes antes de iniciar otra carga. Verifiqué que las devoluciones simultáneas respetan el fondo propio y que los pagos anteriores no consumen aportes posteriores de Divoox.
+¿Puede esperar a la 1.0?: No. La caja en cero impide atender seis retiros pendientes desde el 18 de diciembre. Apruebo este cambio de Billetera para Valencia. Este dictamen no ejecuta ni autoriza pagos.

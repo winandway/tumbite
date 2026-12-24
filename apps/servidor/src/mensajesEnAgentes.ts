@@ -3,6 +3,27 @@
  * (candado C-INGLES-PRINCIPAL).
  */
 export const MENSAJES_EN_AGENTES: [string, string][] = [
+  // C-FONDO-PROPIO-GERENTE. La constancia de fondos propios se mantiene separada del recibo bancario.
+  [
+    'La imagen no corresponde a este tipo de carga.',
+    'This image does not match the funding source.',
+  ],
+  [
+    'No encontramos la imagen de este Gerente. Vuelve a subirla.',
+    'We couldn’t find this manager’s image. Upload it again.',
+  ],
+  [
+    'Indica si adjuntas una constancia interna.',
+    'Indicate whether you’re attaching an internal record.',
+  ],
+  [
+    'Esa constancia ya se vinculó a otra carga.',
+    'This internal record is already linked to another deposit.',
+  ],
+  [
+    'La constancia solo sirve para una carga de fondo propio.',
+    'You can only use this record for funds provided by the manager.',
+  ],
   ['El seguimiento cambió. Actualiza la lista.', 'Follow-up changed. Refresh the list.'],
   ['Conductor no válido.', 'Invalid driver.'],
   ['No tienes acceso a este seguimiento.', 'You cannot access this follow-up.'],
