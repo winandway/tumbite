@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { CapturaRecarga } from '../CapturaRecarga';
 import { Recargas } from './Recargas';
 import { RecargarPagoMovil } from '../panel/RecargarPagoMovil';
 
@@ -53,6 +54,34 @@ afterEach(() => {
 const dinero = (c: number) => `$${(c / 100).toFixed(2)}`;
 
 describe('C-RECARGA-PAGO-MOVIL: bandeja del Gerente', () => {
+  it('Gerencia pide la imagen solo al abrir y permite reintentar si falla', async () => {
+    const cargar = vi
+      .fn()
+      .mockRejectedValueOnce(new Error('red'))
+      .mockResolvedValue('data:image/png;base64,AA==');
+    render(<CapturaRecarga idioma="en" ruta="/foto" cargar={cargar} texto="See the screenshot" />);
+    expect(cargar).not.toHaveBeenCalled();
+    await userEvent.click(screen.getByText('See the screenshot'));
+    await userEvent.click(await screen.findByText('Retry'));
+    expect(await screen.findByRole('img')).toBeTruthy();
+    expect(cargar).toHaveBeenCalledTimes(2);
+  });
+  it('abre y cierra la captura en el panel sin navegar ni confirmar', async () => {
+    servidor({ '/datos/agent/recharges': { pendientes: [RECARGA], atendidas: [] } });
+    render(<Recargas idioma="es" dinero={dinero} />);
+    const boton = await screen.findByRole('button', { name: 'Ver la captura' });
+    const foto = boton.querySelector('img')?.getAttribute('src');
+    expect(foto).toMatch(/^data:/);
+    await userEvent.click(boton);
+    const visor = screen.getByRole('dialog');
+    expect(visor.querySelector('img')?.getAttribute('src')).toBe(foto);
+    await userEvent.click(screen.getByRole('button', { name: 'Cerrar' }));
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(llamadas.map((l) => l.ruta)).toEqual([
+      '/datos/agent/recharges',
+      '/datos/agent/recharges/rpm-1/photo',
+    ]);
+  });
   it('lleva al perfil si falta el pago móvil antes de vender', async () => {
     const perfil = vi.fn();
     vi.stubGlobal('fetch', async () => Response.json({ pendientes: [], atendidas: [] }));

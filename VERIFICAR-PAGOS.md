@@ -2,6 +2,12 @@
 
 > **Estado vigente:** el registro único es `docs/RECONCILIACION-FASE-2.md` (fallos F5–F20, puntos 1–67, compuerta del MVP y estado por país y método). Si este documento dice otra cosa, manda el registro.
 
+## Visor de comprobantes de recarga en el panel
+
+🔴 Solo se probó la visualización local con datos simulados. No se hizo una recarga real ni se verificó el celular afectado. Se conservan las reglas de confirmación, el PIN y la acreditación.
+
+En Recargas, abrir la captura, comparar con el banco y cerrar. Abrir o cerrar no debe enviar decisiones ni modificar saldos. Ver C-VISOR-RECARGAS.
+
 ## Driver · saldo después de retirar o pasar a saldo · 23 dic 2026
 
 🔴 El retiro y el traspaso se probaron con respuestas simuladas en Driver web local. Falta comprobar la app instalada y la liquidación real de cada mercado antes de anunciar disponibilidad.

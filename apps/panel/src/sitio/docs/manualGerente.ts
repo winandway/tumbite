@@ -511,7 +511,7 @@ const es: Guia[] = [
     ],
     pasos: [
       'Cuando te llegue el aviso «Recarga por confirmar», abre tu panel en la pestaña «Recargas».',
-      'Mira la captura, el monto y la referencia, y revisa en tu banco que el pago llegó.',
+      'Toca «Ver la captura» para ampliarla sin salir del panel. Toca «Cerrar» para volver a la solicitud. Compara el monto y la referencia con el ingreso en tu banco.',
       'Si llegó, toca «Sí llegó», escribe tu PIN y toca «Acreditar el saldo».',
       'Si no llegó, toca «No llegó», elige el motivo y toca «Avisar al conductor».',
     ],

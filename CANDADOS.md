@@ -1531,6 +1531,7 @@ commit regenera este índice solo (C-CANDADOS-UN-ARCHIVO).
 - [C-VIDEO-LINEAS-RETIRADO](docs/candados/C-VIDEO-LINEAS-RETIRADO.md) · C-VIDEO-LINEAS-RETIRADO — los videos del modelo viejo de líneas no se sirven en ningún lado (30 nov 2026, Richard vía Gerencia) — todos los países
 - [C-VIGIA-SALDO-CIRCUITO](docs/candados/C-VIGIA-SALDO-CIRCUITO.md) · C-VIGIA-SALDO-CIRCUITO · El tabulador de El Vigía, la tarifa nocturna y el Saldo Divoox cobran bien JUNTOS (25 nov 2026, unión de tres ramas) — Venezuela, El Vigía, Moto · servidor, app de clientes, web
 - [C-VIGILANTE-REGISTROS](docs/candados/C-VIGILANTE-REGISTROS.md) · C-VIGILANTE-REGISTROS: el vigilante de registros, con la barra de activación (24 nov 2026, orden de Richard por Gerencia) — todos los países, encendido por zona
+- [C-VISOR-RECARGAS](docs/candados/C-VISOR-RECARGAS.md) · C-VISOR-RECARGAS.md
 - [C-VISTA-PREVIA-CAPTURAS](docs/candados/C-VISTA-PREVIA-CAPTURAS.md) · C-VISTA-PREVIA-CAPTURAS · las capturas de Docs que están en el paquete se ven también en la vista previa (16 dic 2026, sesión DevEx por orden de Gerencia: contrapropuesta CI/CD, fase 1 punto e) — todos los países · servidor y vistas previas
 - [C-VISTA-PREVIA-RAMA](docs/candados/C-VISTA-PREVIA-RAMA.md) · C-VISTA-PREVIA-RAMA — cada rama en su propio sitio de pruebas con su base aparte (26 nov 2026, Gerencia, punto 9 del plan de mejoras) — todos los países
 - [C-VISTA-PREVIA-TIEMPO](docs/candados/C-VISTA-PREVIA-TIEMPO.md) · C-VISTA-PREVIA-TIEMPO · La vista previa de una rama de viajes cabe en su tiempo (7 dic 2026) — todos los países
