@@ -1,0 +1,821 @@
+import { nuevoId } from '../cripto';
+import type { Env } from '../env';
+import { normalizar } from './conocimiento';
+import { esCasoDeDinero } from './dinero';
+import { empresaFlexDe } from './flex';
+import { limpiarDato } from './fallos';
+import { estaMolesta, pideHumano } from './identidad';
+import { confirmaResultado, falloBreve, pedirResultado } from './inteligencia';
+import { canalesParaElModelo, leerAjustes, personaPorId } from './memoria';
+import { iaDisponible, preguntarAlModelo } from './modelo';
+import { noPideNada } from './retomarCasos';
+
+/**
+ * C-CAMILA-PROBLEMAS (24 dic 2026, Richard: «que Camila descubra los problemas repetitivos y aprenda
+ * de todas las soluciones que ya dimos por WhatsApp, correos y tickets») — todos los países, cada
+ * uno por separado.
+ *
+ * 1. DESCUBRIR. Cada caso de Camila y cada ticket ya cerrado se mira UNA sola vez
+ *    (camila_problema_casos). Se anota a qué problema pertenece (tema), de qué país y de qué tipo de
+ *    usuario. La lista dice cuántas veces pasó, desde cuándo y si sigue creciendo.
+ * 2. APRENDER. Si una persona del equipo contestó y el caso quedó resuelto (la persona confirmó o no
+ *    volvió a escribir por lo mismo), la solución se guarda escrita en general: nunca un nombre, un
+ *    celular, una placa, una dirección, un monto ni nada de la cuenta de nadie.
+ * 3. USAR. Al tercer caso del mismo problema, la solución queda como propuesta en el conocimiento de
+ *    Camila (camila_conocimiento, id «sol-…»). El equipo la aprueba con un toque (C-CAMILA-APRENDE:
+ *    Camila no usa nada sin aprobar) y desde ahí Camila la contesta sola, solo a personas del mismo
+ *    país y del mismo tipo. Lo que el equipo corrige o apaga no se vuelve a escribir solo.
+ *
+ * Lo que NUNCA se aprende: dinero, reembolsos, saldos, bonos, verificación de identidad, seguridad ni
+ * nada legal. Esos problemas se cuentan (son los que más importan), pero siempre los atiende el equipo.
+ * Gasto: solo el modelo de Camila, y solo con la mitad de su tope diario (la otra mitad es de las
+ * conversaciones en vivo). Sin IA o con el tope gastado, la pasada espera: no se pierde ningún caso.
+ */
+export const UMBRAL_REPETIDO = 3;
+export const UMBRAL_ROJO = 5;
+export const LOTE_PROBLEMAS = 6;
+export const FALLOS_PARA_APAGAR = 2;
+/** Por caso: el problema, su marca de «ya mirado» y, si toca, la propuesta. Más el avance. */
+export const PRESUPUESTO_PROBLEMAS = LOTE_PROBLEMAS * 3 + 1;
+const HORAS_DE_ESPERA = 72;
+const DIAS_ATRAS = 120;
+const MINUTOS_ENTRE_PASADAS = 5;
+
+export type PapelProblema = 'cliente' | 'conductor' | 'comercio' | 'empresa' | 'visitante';
+export const PAPELES: readonly PapelProblema[] = [
+  'cliente',
+  'conductor',
+  'comercio',
+  'empresa',
+  'visitante',
+];
+export const papelDeRol = (rol: string | null | undefined, empresa = false): PapelProblema =>
+  empresa
+    ? 'empresa'
+    : rol === 'repartidor'
+      ? 'conductor'
+      : rol === 'restaurante'
+        ? 'comercio'
+        : rol === 'cliente'
+          ? 'cliente'
+          : 'visitante';
+
+/** Lo que nunca se aprende ni se contesta solo: dinero, identidad, seguridad y legales. */
+const NO_SE_APRENDE =
+  /\b(pago\w*|pague|pagar\w*|cobr\w+|saldo\w*|plata|dinero|descont\w+|descuento\w*|bono\w*|regalo\w*|cupon\w*|comision\w*|reembols\w+|devolu\w+|devuelv\w+|reintegr\w+|retir\w+|recarg\w+|tarjeta\w*|factura\w*|transfer\w+|deposit\w+|pago movil|zelle|cedula\w*|identidad|verific\w+|selfie\w*|pasaporte\w*|antecedente\w*|contrasena\w*|clave\w*|denuncia\w*|demanda\w*|legal\w*|abogad\w+|policia\w*|accidente\w*|robo\w*|robaron|asalt\w+|acoso\w*|amenaz\w+|fraude\w*|estafa\w*|emergencia\w*|panico|seguro\b|poliza\w*|suspend\w+|bloque\w+|refund\w*|payment\w*|paid|charge\w*|balance|money|bonus\w*|coupon\w*|payout\w*|withdraw\w*|top up|card\w*|invoice\w*|identity|verif\w+|password\w*|lawsuit\w*|lawyer\w*|police|stolen|harass\w+|threat\w*|fraud\w*|scam\w*|emergency|insurance|suspended|banned)\b/;
+const MOTIVO_SENSIBLE = /dinero|molest|queja|panico|segur|regalo|pago|reembolso/;
+export const esSensible = (texto: string) =>
+  NO_SE_APRENDE.test(normalizar(texto)) || esCasoDeDinero(texto);
+
+/** Quita de un texto todo lo que señala a una persona, antes de que salga de la base. */
+export function sinDatosPersonales(texto: string, max = 400) {
+  return limpiarDato(
+    texto
+      .slice(0, 4000)
+      // Montos con su moneda («$ 12», «12,50 USD», «Bs. 300»).
+      .replace(
+        /(?:(?:US)?\$|\bBs\.?S?|\bUSD|\bVES|\bCOP|\bPEN|\bS\/\.?)\s?\d[\d.,]*|\d[\d.,]*\s?(?:\$|USD\b|Bs\b\.?|bol[ií]vares|d[oó]lares|pesos|soles|dollars)/gi,
+        '[monto]',
+      )
+      // Placas (letras y números pegados, con o sin guion).
+      .replace(/\b(?=[A-Z0-9-]*\d)(?=[A-Z0-9-]*[A-Z])[A-Z0-9]{2,4}-?[A-Z0-9]{2,4}\b/g, '[placa]')
+      .replace(/\b\d{3,}\b/g, '[número]'),
+    max,
+  );
+}
+
+/** Las palabras de un nombre que valen como señal (cuatro letras o más). */
+const piezasDeNombre = (nombres: (string | null | undefined)[]) =>
+  nombres
+    .flatMap((n) => normalizar(n ?? '').split(' '))
+    .filter((p) => p.length >= 4 && !/^(soporte|divoox|cliente|conductor|equipo|camila)$/.test(p));
+
+/**
+ * La solución ya escrita en general, lista para guardar, o '' si no se puede guardar: trae un dato
+ * de alguien, toca un tema que no se aprende, o no dice nada.
+ */
+export function solucionLimpia(texto: unknown, nombres: (string | null | undefined)[] = []) {
+  if (typeof texto !== 'string') return '';
+  const t = texto.replace(/\s+/g, ' ').trim();
+  if (t.length < 25 || t.length > 900) return '';
+  const sinGuias = t.replace(/https:\/\/divoox\.com(?:\/es)?\/docs\/[a-z0-9/-]+/gi, '');
+  if (/[@$]|https?:|www\.|\d{3,}|\[(correo|número|placa|monto|enlace|id|clave)\]/i.test(sinGuias))
+    return '';
+  if (sinDatosPersonales(sinGuias, 1000) !== limpiarDato(sinGuias, 1000)) return '';
+  if (esSensible(t)) return '';
+  const n = ` ${normalizar(t)} `;
+  if (piezasDeNombre(nombres).some((p) => n.includes(` ${p} `))) return '';
+  return t;
+}
+
+const slug = (t: unknown) =>
+  typeof t === 'string'
+    ? normalizar(t)
+        .replace(/ñ/g, 'n')
+        .split(' ')
+        .filter(Boolean)
+        .slice(0, 6)
+        .join('-')
+        .slice(0, 48)
+    : '';
+const frasesDe = (v: unknown) =>
+  (Array.isArray(v) ? v : [])
+    .map((x) => (typeof x === 'string' ? normalizar(x) : ''))
+    .filter((x) => x.length >= 4 && x.length <= 40 && !/\d{3,}/.test(x))
+    .slice(0, 6);
+
+type Linea = { autor: 'persona' | 'equipo' | 'camila'; texto: string; canal: string };
+export type Unidad = {
+  fuente: 'caso' | 'ticket';
+  id: string;
+  dia: string;
+  pais: string;
+  papel: PapelProblema;
+  canal: string;
+  motivo: string;
+  lineas: Linea[];
+  /** Recontacto por lo mismo después del cierre: no quedó resuelto. */
+  volvio: boolean;
+  nombres: (string | null)[];
+  /** ¿Su texto puede salir al proveedor de IA? */
+  puedeSalir: boolean;
+};
+
+/**
+ * ¿El equipo lo resolvió? Solo con hechos: una persona del equipo contestó, y después la persona
+ * confirmó, agradeció o no volvió a escribir. Un «sigue igual», otra pregunta o un caso nuevo por lo
+ * mismo dicen que no. Nunca lo decide el modelo.
+ */
+export function quedoResuelto(u: Pick<Unidad, 'lineas' | 'volvio'>) {
+  const ultima = u.lineas.map((l) => l.autor).lastIndexOf('equipo');
+  if (ultima < 0 || u.volvio) return false;
+  const despues = u.lineas.slice(ultima + 1).filter((l) => l.autor === 'persona');
+  if (despues.some((l) => falloBreve(l.texto))) return false;
+  return despues.every((l) => confirmaResultado(l.texto) || noPideNada(l.texto));
+}
+
+const INSTRUCCIONES = `Lees conversaciones de soporte YA CERRADAS de Divoox, una app de viajes, reparto y envíos, para saber qué problemas se repiten. Respondes SOLO un objeto JSON con estas llaves:
+- "es_problema": true si la persona tenía un problema o una duda real. false si solo saludó, es publicidad, un contestador automático o no pide nada.
+- "tema": el problema de fondo en 2 a 5 palabras en español, minúsculas, unidas con guiones (ejemplo: "no-suena-la-oferta"). Si es el MISMO problema que uno del catálogo, usa exactamente ese nombre.
+- "titulo_es" y "titulo_en": el problema en una frase corta, como lo diría la persona, en español y en inglés.
+- "frases": de 3 a 6 frases de 2 a 4 palabras con las que la gente describe este problema, en el idioma de la conversación.
+- "solucion_es" y "solucion_en": SOLO si alguien del EQUIPO dio pasos que le sirven a cualquier persona con el mismo problema. Escríbelos en general, de tú, en 2 a 5 pasos cortos. PROHIBIDO poner nombres, teléfonos, correos, placas, direcciones, montos, fechas o cualquier dato de una cuenta. Si la respuesta dependía de revisar la cuenta de esa persona, o trata de dinero, pagos, saldo, bonos, identidad, seguridad o algo legal, deja las dos vacías ("").
+No inventes pasos que el equipo no dijo.`;
+
+type Veredicto = {
+  esProblema: boolean;
+  tema: string;
+  tituloEs: string;
+  tituloEn: string;
+  frases: string[];
+  solucionEs: string;
+  solucionEn: string;
+};
+const textoCorto = (v: unknown, max = 140) =>
+  typeof v === 'string' ? sinDatosPersonales(v, max) : '';
+
+/** Lo que dijo el modelo, ya revisado por el código. null = no se pudo leer. */
+export function leerVeredicto(crudo: string, u: Pick<Unidad, 'nombres'>): Veredicto | null {
+  let j: Record<string, unknown>;
+  try {
+    j = JSON.parse(crudo.slice(crudo.indexOf('{'), crudo.lastIndexOf('}') + 1)) as Record<
+      string,
+      unknown
+    >;
+  } catch {
+    return null;
+  }
+  const tema = slug(j.tema);
+  const esProblema = j.es_problema !== false && tema.length >= 5;
+  const es = solucionLimpia(j.solucion_es, u.nombres);
+  const en = solucionLimpia(j.solucion_en, u.nombres);
+  return {
+    esProblema,
+    tema,
+    tituloEs: textoCorto(j.titulo_es) || tema.replaceAll('-', ' '),
+    tituloEn: textoCorto(j.titulo_en) || textoCorto(j.titulo_es) || tema.replaceAll('-', ' '),
+    frases: frasesDe(j.frases),
+    // La solución va en los dos idiomas o no va.
+    solucionEs: es && en ? es : '',
+    solucionEn: es && en ? en : '',
+  };
+}
+
+type Catalogo = { tema: string; titulo: string; palabras: string }[];
+async function catalogo(db: D1Database): Promise<Catalogo> {
+  const { results } = await db
+    .prepare(
+      `SELECT tema, MAX(titulo_es) titulo, group_concat(palabras, ',') palabras, SUM(veces) n
+         FROM camila_problemas GROUP BY tema ORDER BY n DESC LIMIT 80`,
+    )
+    .all<{ tema: string; titulo: string; palabras: string | null }>();
+  return results.map((r) => ({ tema: r.tema, titulo: r.titulo, palabras: r.palabras ?? '' }));
+}
+
+/** Cuántas frases del problema aparecen en el texto (las de varias palabras pesan más). */
+function puntos(texto: string, palabras: string) {
+  const t = ` ${normalizar(texto)} `;
+  let n = 0;
+  for (const f of new Set(palabras.split(',').filter(Boolean)))
+    if (t.includes(` ${f} `)) n += f.includes(' ') ? 2 : 1;
+  return n;
+}
+
+/** Sin proveedor: el problema del catálogo cuyas frases aparecen en lo que escribió la persona. */
+export function temaPorFrases(texto: string, cat: Catalogo) {
+  const mejores = cat
+    .map((c) => ({ tema: c.tema, titulo: c.titulo, n: puntos(texto, c.palabras) }))
+    .filter((c) => c.n >= 2)
+    .sort((a, b) => b.n - a.n);
+  return mejores[0] && mejores[0].n > (mejores[1]?.n ?? 0) ? mejores[0] : null;
+}
+
+const HUMANA = "(m.herramienta IS NULL OR m.herramienta LIKE 'gerencia:%')";
+type Cursor = { fecha: string; id: string };
+type Avance = {
+  caso: Cursor;
+  ticket: Cursor;
+  ultima: string;
+  analizados: number;
+  problemas: number;
+  esperando: '' | 'sin_ia' | 'tope';
+};
+const avanceNuevo = (): Avance => ({
+  caso: { fecha: '', id: '' },
+  ticket: { fecha: '', id: '' },
+  ultima: '',
+  analizados: 0,
+  problemas: 0,
+  esperando: '',
+});
+export async function leerAvance(db: D1Database): Promise<Avance> {
+  const v = await db
+    .prepare("SELECT valor FROM config WHERE clave = 'camila_problemas'")
+    .first<string>('valor');
+  try {
+    return v ? { ...avanceNuevo(), ...(JSON.parse(v) as Partial<Avance>) } : avanceNuevo();
+  } catch {
+    return avanceNuevo();
+  }
+}
+
+async function casosCerrados(db: D1Database, desde: Cursor, max: number): Promise<Unidad[]> {
+  const { results } = await db
+    .prepare(
+      `SELECT c.id, c.persona_id, c.motivo, c.creado_en, c.cerrado_en,
+              EXISTS(SELECT 1 FROM camila_casos o WHERE o.persona_id = c.persona_id AND o.id <> c.id
+                 AND o.creado_en > c.cerrado_en
+                 AND o.creado_en <= datetime(c.cerrado_en, '+${HORAS_DE_ESPERA} hours')) volvio
+         FROM camila_casos c
+        WHERE c.estado = 'cerrado' AND c.cerrado_en IS NOT NULL
+          AND (c.cerrado_en, c.id) > (?, ?)
+          AND c.cerrado_en > datetime('now', '-${DIAS_ATRAS} days')
+          AND c.cerrado_en <= datetime('now', '-${HORAS_DE_ESPERA} hours')
+        ORDER BY c.cerrado_en, c.id LIMIT ?`,
+    )
+    .bind(desde.fecha, desde.id, max)
+    .all<{
+      id: string;
+      persona_id: string;
+      motivo: string;
+      creado_en: string;
+      cerrado_en: string;
+      volvio: number;
+    }>();
+  const unidades: Unidad[] = [];
+  for (const c of results) {
+    const p = await personaPorId(db, c.persona_id);
+    const canales = p ? canalesParaElModelo(p) : [];
+    const negado =
+      !p ||
+      Number(p.permiso_ia ?? -1) === 0 ||
+      Number((p as { permiso_ia_respondido?: number | null }).permiso_ia_respondido ?? -1) === 0;
+    const { results: ms } =
+      p && !negado
+        ? await db
+            .prepare(
+              `SELECT m.canal, CASE WHEN m.autor = 'equipo' AND NOT ${HUMANA} THEN 'camila' ELSE m.autor END autor,
+                      substr(m.texto, 1, 700) texto
+                 FROM camila_mensajes m
+                WHERE m.persona_id = ? AND m.creado_en >= datetime(?, '-2 hours')
+                  AND m.creado_en <= datetime(?, '+1 hour')
+                  AND m.canal IN (SELECT value FROM json_each(?))
+                  AND COALESCE(m.herramienta, '') <> 'sin_respuesta'
+                ORDER BY m.creado_en, m.rowid LIMIT 40`,
+            )
+            .bind(p.id, c.creado_en, c.cerrado_en, JSON.stringify(canales))
+            .all<Linea>()
+        : { results: [] as Linea[] };
+    const rol = p?.usuario_id
+      ? await db.prepare('SELECT rol FROM usuarios WHERE id = ?').bind(p.usuario_id).first('rol')
+      : null;
+    const empresa = p ? await empresaFlexDe(db, p) : null;
+    const suyos = ms.filter((m) => m.autor === 'persona');
+    const cuenta = new Map<string, number>();
+    for (const m of suyos) cuenta.set(m.canal, (cuenta.get(m.canal) ?? 0) + 1);
+    unidades.push({
+      fuente: 'caso',
+      id: c.id,
+      dia: c.creado_en.slice(0, 10),
+      pais: (p?.pais ?? '').toUpperCase().slice(0, 2),
+      papel: papelDeRol(rol as string | null, Boolean(empresa)),
+      canal: [...cuenta].sort((a, b) => b[1] - a[1])[0]?.[0] ?? p?.canal_ultimo ?? '',
+      motivo: c.motivo ?? '',
+      lineas: ms,
+      volvio: Boolean(c.volvio),
+      nombres: [p?.nombre ?? null, empresa],
+      puedeSalir: !negado,
+    });
+  }
+  return unidades;
+}
+
+async function ticketsCerrados(db: D1Database, desde: Cursor, max: number): Promise<Unidad[]> {
+  const { results } = await db
+    .prepare(
+      `SELECT t.id, t.tipo, t.pais, t.usuario_id, t.nombre, t.asunto, t.creado_en, t.actualizado_en,
+              t.datos_json, u.rol,
+              EXISTS(SELECT 1 FROM empresa_miembros em WHERE em.usuario_id = t.usuario_id AND em.estado = 'activo') empresa,
+              EXISTS(SELECT 1 FROM camila_personas cp WHERE cp.usuario_id = t.usuario_id AND cp.permiso_ia = 1) permiso,
+              (EXISTS(SELECT 1 FROM camila_personas cp WHERE cp.usuario_id = t.usuario_id AND cp.permiso_ia = 0)
+               OR EXISTS(SELECT 1 FROM verificacion_permiso_ia v WHERE v.conductor_id = t.usuario_id AND v.acepto = 0)) negado,
+              EXISTS(SELECT 1 FROM tickets o WHERE o.usuario_id = t.usuario_id AND o.id <> t.id
+                 AND o.tipo = t.tipo AND o.creado_en > t.actualizado_en
+                 AND o.creado_en <= datetime(t.actualizado_en, '+${HORAS_DE_ESPERA} hours')) volvio
+         FROM tickets t LEFT JOIN usuarios u ON u.id = t.usuario_id
+        WHERE t.estado = 'cerrado' AND t.tipo IN ('soporte', 'queja')
+          AND (t.actualizado_en, t.id) > (?, ?)
+          AND t.actualizado_en > datetime('now', '-${DIAS_ATRAS} days')
+          AND t.actualizado_en <= datetime('now', '-${HORAS_DE_ESPERA} hours')
+        ORDER BY t.actualizado_en, t.id LIMIT ?`,
+    )
+    .bind(desde.fecha, desde.id, max)
+    .all<{
+      id: string;
+      tipo: string;
+      pais: string | null;
+      usuario_id: string | null;
+      nombre: string | null;
+      asunto: string | null;
+      creado_en: string;
+      actualizado_en: string;
+      datos_json: string | null;
+      rol: string | null;
+      empresa: number;
+      permiso: number;
+      negado: number;
+      volvio: number;
+    }>();
+  const unidades: Unidad[] = [];
+  for (const t of results) {
+    let deCamila: string[] = [];
+    try {
+      const k = (JSON.parse(t.datos_json || '{}') as { camila?: Record<string, unknown> }).camila;
+      deCamila = [k?.mensajeId, k?.anterior].filter((x): x is string => typeof x === 'string');
+    } catch {
+      deCamila = [];
+    }
+    const { results: ms } = t.negado
+      ? { results: [] as { id: string; autor: string; texto: string }[] }
+      : await db
+          .prepare(
+            'SELECT id, autor, substr(texto, 1, 700) texto FROM ticket_mensajes WHERE ticket_id = ? ORDER BY creado_en, rowid LIMIT 40',
+          )
+          .bind(t.id)
+          .all<{ id: string; autor: string; texto: string }>();
+    const lineas: Linea[] = ms.map((m) => ({
+      canal: 'ticket',
+      autor: m.autor === 'persona' ? 'persona' : deCamila.includes(m.id) ? 'camila' : 'equipo',
+      texto: m.texto,
+    }));
+    if (t.asunto && !t.negado)
+      lineas.unshift({ canal: 'ticket', autor: 'persona', texto: t.asunto });
+    unidades.push({
+      fuente: 'ticket',
+      id: t.id,
+      dia: t.creado_en.slice(0, 10),
+      pais: (t.pais ?? '').toUpperCase().slice(0, 2),
+      papel: papelDeRol(t.rol, Boolean(t.empresa)),
+      canal: 'ticket',
+      motivo: t.tipo === 'queja' ? 'queja' : '',
+      lineas,
+      volvio: Boolean(t.volvio),
+      nombres: [t.nombre],
+      // Lo escrito en un formulario solo sale al proveedor con el «sí» expreso de esa cuenta.
+      puedeSalir: !t.negado && Boolean(t.permiso),
+    });
+  }
+  return unidades;
+}
+
+const hablaDe = (u: Unidad) =>
+  u.lineas
+    .filter((l) => l.autor === 'persona')
+    .map((l) => l.texto)
+    .join(' \n ');
+
+async function conModelo(
+  env: Env,
+  db: D1Database,
+  tope: number,
+  u: Unidad,
+  cat: Catalogo,
+): Promise<Veredicto | null | 'tope'> {
+  const guion = u.lineas
+    .slice(0, 16)
+    .map((l) => `${l.autor.toUpperCase()}: ${sinDatosPersonales(l.texto)}`)
+    .join('\n');
+  const r = await preguntarAlModelo(env, db, tope, {
+    nivel: 'normal',
+    sistema: INSTRUCCIONES,
+    turnos: [
+      {
+        role: 'user',
+        parts: [
+          {
+            text: `CATÁLOGO DE PROBLEMAS YA CONOCIDOS:\n${
+              cat.map((c) => `${c.tema}: ${c.titulo}`).join('\n') || '(vacío)'
+            }\n\nCONVERSACIÓN (${u.papel}, canal ${u.canal || 'chat'}):\n${guion}`,
+          },
+        ],
+      },
+    ],
+    herramientas: [],
+    json: {},
+  });
+  if (!r) return 'tope';
+  return leerVeredicto(r.partes.map((x) => ('text' in x ? x.text : '')).join(''), u);
+}
+
+/** Guarda lo que se supo de un caso. Una sola vez por caso (la marca es la llave). */
+async function anotar(db: D1Database, u: Unidad, v: Veredicto | null, sensible: boolean) {
+  const resuelto = quedoResuelto(u) ? 1 : 0;
+  const marca = (problema: string | null) =>
+    db
+      .prepare(
+        'INSERT OR IGNORE INTO camila_problema_casos (fuente, origen_id, problema_id, resuelto, dia) VALUES (?, ?, ?, ?, ?)',
+      )
+      .bind(u.fuente, u.id, problema, resuelto, u.dia);
+  if (!v?.esProblema) {
+    await marca(null).run();
+    return null;
+  }
+  const ya = await db
+    .prepare('SELECT 1 FROM camila_problema_casos WHERE fuente = ? AND origen_id = ?')
+    .bind(u.fuente, u.id)
+    .first();
+  if (ya) return null;
+  const solucion = !sensible && resuelto === 1 && Boolean(v.solucionEs);
+  const fila = await db
+    .prepare(
+      `INSERT INTO camila_problemas (id, tema, pais, papel, titulo_es, titulo_en, palabras, sensible, veces, resueltos,
+           primera_vez, ultima_vez, solucion_es, solucion_en, solucion_fuente, solucion_fecha)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, 1, ?, ?, ?, ?, ?, ?, ?)
+         ON CONFLICT(tema, pais, papel) DO UPDATE SET
+           veces = veces + 1, resueltos = resueltos + excluded.resueltos,
+           sensible = MAX(sensible, excluded.sensible),
+           primera_vez = MIN(primera_vez, excluded.primera_vez),
+           ultima_vez = MAX(ultima_vez, excluded.ultima_vez),
+           palabras = substr(palabras || CASE WHEN excluded.palabras = '' THEN '' ELSE ',' || excluded.palabras END, 1, 600),
+           solucion_es = CASE WHEN excluded.solucion_es <> '' THEN excluded.solucion_es ELSE solucion_es END,
+           solucion_en = CASE WHEN excluded.solucion_es <> '' THEN excluded.solucion_en ELSE solucion_en END,
+           solucion_fuente = CASE WHEN excluded.solucion_es <> '' THEN excluded.solucion_fuente ELSE solucion_fuente END,
+           solucion_fecha = CASE WHEN excluded.solucion_es <> '' THEN excluded.solucion_fecha ELSE solucion_fecha END
+         RETURNING id, veces, sensible, titulo_es, titulo_en, palabras, solucion_es, solucion_en, solucion_fuente, solucion_fecha`,
+    )
+    .bind(
+      nuevoId(),
+      v.tema,
+      u.pais,
+      u.papel,
+      v.tituloEs,
+      v.tituloEn,
+      v.frases.join(','),
+      sensible ? 1 : 0,
+      resuelto,
+      u.dia,
+      u.dia,
+      solucion ? v.solucionEs : '',
+      solucion ? v.solucionEn : '',
+      solucion ? u.canal : '',
+      solucion ? u.dia : null,
+    )
+    .first<{
+      id: string;
+      veces: number;
+      sensible: number;
+      titulo_es: string;
+      titulo_en: string;
+      palabras: string;
+      solucion_es: string;
+      solucion_en: string;
+      solucion_fuente: string;
+      solucion_fecha: string | null;
+    }>();
+  if (!fila) throw new Error('Camila: no se pudo anotar el problema');
+  const sentencias = [marca(fila.id)];
+  // Al tercer caso, la solución pasa a la bandeja como propuesta. Si ya existe (aprobada, corregida
+  // o apagada), no se toca: lo que decidió el equipo no se vuelve a escribir solo.
+  if (fila.veces >= UMBRAL_REPETIDO && !fila.sensible && fila.solucion_es)
+    sentencias.push(
+      db
+        .prepare(
+          `INSERT OR IGNORE INTO camila_conocimiento
+             (id, pregunta_es, pregunta_en, respuesta_es, respuesta_en, veces, estado, origen, pais, papel, palabras, fuente)
+           VALUES (?, ?, ?, ?, ?, ?, 'propuesta', 'equipo', ?, ?, ?, ?)`,
+        )
+        .bind(
+          'sol-' + fila.id,
+          fila.titulo_es,
+          fila.titulo_en,
+          fila.solucion_es,
+          fila.solucion_en,
+          fila.veces,
+          u.pais,
+          u.papel,
+          fila.palabras,
+          `${fila.solucion_fuente || 'chat'} · ${fila.solucion_fecha ?? u.dia}`,
+        ),
+    );
+  await db.batch(sentencias);
+  return fila.id;
+}
+
+export type ResultadoPasada = {
+  mirados: number;
+  problemas: number;
+  esperando: Avance['esperando'];
+};
+
+/**
+ * Una pasada: mira hasta LOTE_PROBLEMAS casos y tickets cerrados, del más viejo al más nuevo. Si no
+ * hay IA o se gastó su parte del tope, se detiene SIN avanzar: ese caso se mira en la pasada siguiente.
+ */
+export async function analizarProblemas(
+  env: Env,
+  db: D1Database,
+  lote = LOTE_PROBLEMAS,
+): Promise<ResultadoPasada> {
+  const avance = await leerAvance(db);
+  const ajustes = await leerAjustes(db);
+  // La mitad del tope del día es de las conversaciones en vivo: el análisis nunca se la come.
+  const tope = Math.floor(ajustes.topeDiarioCentavos / 2);
+  const ia = await iaDisponible(env, db, tope, ajustes.ia);
+  const cat = await catalogo(db);
+  const mitad = Math.ceil(lote / 2);
+  const casos = await casosCerrados(db, avance.caso, mitad);
+  const tickets = await ticketsCerrados(db, avance.ticket, lote - casos.length);
+  const r: ResultadoPasada = { mirados: 0, problemas: 0, esperando: '' };
+  for (const u of [...casos, ...tickets]) {
+    const texto = hablaDe(u);
+    const sensible =
+      esSensible(texto) || MOTIVO_SENSIBLE.test(u.motivo) || estaMolesta(texto) || pideHumano(texto);
+    let v: Veredicto | null = null;
+    if (texto.trim().length >= 8 && !u.lineas.every((l) => noPideNada(l.texto))) {
+      if (u.puedeSalir) {
+        if (!ia.ok) {
+          r.esperando = ia.motivo;
+          break;
+        }
+        const dicho = await conModelo(env, db, tope, u, cat);
+        if (dicho === 'tope') {
+          r.esperando = 'tope';
+          break;
+        }
+        v = dicho;
+      } else {
+        // Sin permiso para salir: solo se cuenta si encaja con un problema ya conocido, por sus frases.
+        const t = temaPorFrases(texto, cat);
+        if (t)
+          v = {
+            esProblema: true,
+            tema: t.tema,
+            tituloEs: t.titulo,
+            tituloEn: t.titulo,
+            frases: [],
+            solucionEs: '',
+            solucionEn: '',
+          };
+      }
+    }
+    const id = await anotar(db, u, v, sensible);
+    r.mirados++;
+    if (id) {
+      r.problemas++;
+      if (v && !cat.some((c) => c.tema === v.tema))
+        cat.push({ tema: v.tema, titulo: v.tituloEs, palabras: v.frases.join(',') });
+    }
+    // El avance usa la fecha de cierre que se leyó: se vuelve a pedir en la pasada siguiente.
+    if (u.fuente === 'caso') avance.caso = await cursorDe(db, 'caso', u.id);
+    else avance.ticket = await cursorDe(db, 'ticket', u.id);
+  }
+  avance.ultima = new Date().toISOString();
+  avance.analizados += r.mirados;
+  avance.problemas += r.problemas;
+  avance.esperando = r.esperando;
+  await db
+    .prepare(
+      `INSERT INTO config (clave, valor) VALUES ('camila_problemas', ?)
+       ON CONFLICT(clave) DO UPDATE SET valor = excluded.valor, actualizado_en = datetime('now')`,
+    )
+    .bind(JSON.stringify(avance))
+    .run();
+  return r;
+}
+async function cursorDe(db: D1Database, fuente: 'caso' | 'ticket', id: string): Promise<Cursor> {
+  const fecha = await db
+    .prepare(
+      fuente === 'caso'
+        ? 'SELECT cerrado_en f FROM camila_casos WHERE id = ?'
+        : 'SELECT actualizado_en f FROM tickets WHERE id = ?',
+    )
+    .bind(id)
+    .first<string>('f');
+  return { fecha: fecha ?? '', id };
+}
+
+/** El reloj: una pasada cada MINUTOS_ENTRE_PASADAS, al final de la vuelta y sin quitarle turno a nadie. */
+export const TAREA_CAMILA_PROBLEMAS = {
+  nombre: 'camila_problemas',
+  critica: false,
+  fondo: true,
+  turnoPropio: true,
+  escriturasEsperadas: PRESUPUESTO_PROBLEMAS,
+  correr: async (env: Env, db: D1Database) => {
+    const a = await leerAvance(db);
+    if (a.ultima && Date.now() - Date.parse(a.ultima) < MINUTOS_ENTRE_PASADAS * 60_000) return 0;
+    return (await analizarProblemas(env, db)).mirados;
+  },
+};
+
+// ───────────────────────── La bandeja del equipo ─────────────────────────
+
+export type ProblemaDeBandeja = {
+  id: string;
+  tema: string;
+  pais: string;
+  papel: PapelProblema;
+  tituloEs: string;
+  tituloEn: string;
+  veces: number;
+  resueltos: number;
+  primeraVez: string;
+  ultimaVez: string;
+  semana: number;
+  semanaAnterior: number;
+  tendencia: 'sube' | 'igual' | 'baja';
+  sensible: boolean;
+  /** sin = nadie la ha dado; propuesta = espera el toque del equipo; activa; apagada. */
+  solucion: 'sin' | 'propuesta' | 'activa' | 'apagada';
+  rojo: boolean;
+  conocimiento: {
+    id: string;
+    preguntaEs: string;
+    preguntaEn: string;
+    respuestaEs: string;
+    respuestaEn: string;
+    fuente: string;
+    usos: number;
+    fallos: number;
+    apagadaPor: string | null;
+  } | null;
+};
+
+export async function bandejaDeProblemas(db: D1Database) {
+  const { results } = await db
+    .prepare(
+      `SELECT p.id, p.tema, p.pais, p.papel, p.titulo_es, p.titulo_en, p.veces, p.resueltos, p.primera_vez,
+              p.ultima_vez, p.sensible,
+              (SELECT COUNT(*) FROM camila_problema_casos x WHERE x.problema_id = p.id AND x.dia > date('now', '-7 days')) semana,
+              (SELECT COUNT(*) FROM camila_problema_casos x WHERE x.problema_id = p.id AND x.dia > date('now', '-14 days') AND x.dia <= date('now', '-7 days')) anterior,
+              k.id k_id, k.estado, k.pregunta_es, k.pregunta_en, k.respuesta_es, k.respuesta_en, k.fuente, k.usos, k.fallos, k.decidido_por
+         FROM camila_problemas p LEFT JOIN camila_conocimiento k ON k.id = 'sol-' || p.id
+        WHERE p.veces >= ${UMBRAL_REPETIDO}
+        ORDER BY p.veces DESC, p.ultima_vez DESC LIMIT 200`,
+    )
+    .all<Record<string, string | number | null>>();
+  const problemas: ProblemaDeBandeja[] = results.map((f) => {
+    const veces = Number(f.veces);
+    const semana = Number(f.semana);
+    const anterior = Number(f.anterior);
+    const solucion =
+      f.estado === 'aprobada'
+        ? 'activa'
+        : f.estado === 'rechazada'
+          ? 'apagada'
+          : f.estado === 'propuesta'
+            ? 'propuesta'
+            : 'sin';
+    return {
+      id: String(f.id),
+      tema: String(f.tema),
+      pais: String(f.pais ?? ''),
+      papel: String(f.papel) as PapelProblema,
+      tituloEs: String(f.titulo_es),
+      tituloEn: String(f.titulo_en),
+      veces,
+      resueltos: Number(f.resueltos),
+      primeraVez: String(f.primera_vez),
+      ultimaVez: String(f.ultima_vez),
+      semana,
+      semanaAnterior: anterior,
+      tendencia: semana > anterior ? 'sube' : semana < anterior ? 'baja' : 'igual',
+      sensible: Number(f.sensible) === 1,
+      solucion,
+      // Se repite mucho y Camila no tiene con qué contestarlo: es un fallo del producto.
+      rojo: veces >= UMBRAL_ROJO && solucion !== 'activa',
+      conocimiento: f.k_id
+        ? {
+            id: String(f.k_id),
+            preguntaEs: String(f.pregunta_es ?? ''),
+            preguntaEn: String(f.pregunta_en ?? ''),
+            respuestaEs: String(f.respuesta_es ?? ''),
+            respuestaEn: String(f.respuesta_en ?? ''),
+            fuente: String(f.fuente ?? ''),
+            usos: Number(f.usos ?? 0),
+            fallos: Number(f.fallos ?? 0),
+            apagadaPor: f.estado === 'rechazada' ? String(f.decidido_por ?? '') : null,
+          }
+        : null,
+    };
+  });
+  problemas.sort((a, b) => Number(b.rojo) - Number(a.rojo) || b.veces - a.veces);
+  const pocos = await db
+    .prepare(`SELECT COUNT(*) n FROM camila_problemas WHERE veces < ${UMBRAL_REPETIDO}`)
+    .first<number>('n');
+  const a = await leerAvance(db);
+  return {
+    problemas,
+    resumen: {
+      analizados: a.analizados,
+      ultima: a.ultima,
+      esperando: a.esperando,
+      vistosPocasVeces: Number(pocos ?? 0),
+      repetidos: problemas.length,
+      enRojo: problemas.filter((p) => p.rojo).length,
+      porAprobar: problemas.filter((p) => p.solucion === 'propuesta').length,
+      activas: problemas.filter((p) => p.solucion === 'activa').length,
+    },
+  };
+}
+
+// ───────────────────────── El uso en vivo ─────────────────────────
+
+export const MARCA_SOLUCION = 'aprendida:';
+
+/**
+ * La solución aprobada que encaja con lo que escribe la persona, o null. Solo las aprendidas del
+ * equipo, solo de SU país y de SU tipo de usuario, y nunca ante dinero, enojo o quien pide una persona.
+ */
+export async function solucionAprendida(
+  db: D1Database,
+  texto: string,
+  idioma: 'es' | 'en' | 'zh',
+  quien: { pais: string | null | undefined; papel: PapelProblema },
+) {
+  if (texto.length < 8 || texto.length > 400) return null;
+  if (esSensible(texto) || estaMolesta(texto) || pideHumano(texto)) return null;
+  const { results } = await db
+    .prepare(
+      `SELECT id, respuesta_es, respuesta_en, palabras FROM camila_conocimiento
+        WHERE estado = 'aprobada' AND origen = 'equipo' AND papel = ? AND (pais = '' OR pais = ?)
+        ORDER BY veces DESC LIMIT 60`,
+    )
+    .bind(quien.papel, (quien.pais ?? '').toUpperCase().slice(0, 2))
+    .all<{ id: string; respuesta_es: string; respuesta_en: string; palabras: string }>();
+  const mejores = results
+    .map((r) => ({ r, n: puntos(texto, r.palabras) }))
+    .filter((x) => x.n >= 2)
+    .sort((a, b) => b.n - a.n);
+  const mejor = mejores[0];
+  // Dos soluciones igual de cerca: no se adivina, sigue el camino de siempre.
+  if (!mejor || mejor.n === (mejores[1]?.n ?? 0)) return null;
+  const en = idioma === 'en';
+  const cuerpo = en ? mejor.r.respuesta_en || mejor.r.respuesta_es : mejor.r.respuesta_es;
+  if (!cuerpo) return null;
+  return { id: mejor.r.id, ruta: mejor.r.id, texto: pedirResultado(cuerpo, en) };
+}
+
+/** Camila usó una solución aprendida: se cuenta (para ver en la bandeja si sirve). */
+export const sentenciaUso = (db: D1Database, id: string) =>
+  db.prepare('UPDATE camila_conocimiento SET usos = usos + 1 WHERE id = ?').bind(id);
+
+/**
+ * La persona dijo «sigue igual» después de una solución aprendida: se cuenta el fallo y, al segundo,
+ * la solución se apaga sola y vuelve a la bandeja para que el equipo la corrija.
+ */
+export async function anotarFalloDeSolucion(db: D1Database, marca: string | null | undefined) {
+  const id = marca?.startsWith(MARCA_SOLUCION + 'sol-') ? marca.slice(MARCA_SOLUCION.length) : '';
+  if (!id) return false;
+  const r = await db
+    .prepare(
+      `UPDATE camila_conocimiento SET fallos = fallos + 1,
+          estado = CASE WHEN fallos + 1 >= ${FALLOS_PARA_APAGAR} THEN 'rechazada' ELSE estado END,
+          decidido_por = CASE WHEN fallos + 1 >= ${FALLOS_PARA_APAGAR} THEN 'camila:fallos' ELSE decidido_por END,
+          decidido_en = CASE WHEN fallos + 1 >= ${FALLOS_PARA_APAGAR} THEN datetime('now') ELSE decidido_en END
+        WHERE id = ? AND origen = 'equipo'`,
+    )
+    .bind(id)
+    .run();
+  return (r.meta.changes ?? 0) > 0;
+}
