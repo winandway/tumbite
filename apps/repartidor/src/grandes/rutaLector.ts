@@ -46,6 +46,11 @@ export function solicitudLector(sitio: string, imagen: string) {
     if(!${JSON.stringify([ruta, ruta + '.html'])}.includes(location.href))return responder({fallo:'documento'});
     if(typeof window.leerPagoLocal!=='function')return responder({fallo:'motor-ausente'});
     Promise.resolve().then(()=>window.leerPagoLocal(${JSON.stringify(imagen)}))
-      .then(texto=>responder({texto}),()=>responder({fallo:'motor-error'}));
+      .then(texto=>responder({texto}),error=>{
+        const codigo=error && error.message;
+        const fallo=codigo==='timeout'||codigo==='tiempo-lectura'?'tiempo-lectura':
+          codigo==='carga-motor'?'carga-motor':'motor-error';
+        responder({fallo});
+      });
   })();true;`;
 }

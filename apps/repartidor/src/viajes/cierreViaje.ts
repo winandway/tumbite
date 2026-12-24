@@ -54,6 +54,18 @@ export function cierreVigente<V extends { id: string }, R>(
   return cierre;
 }
 
+/**
+ * C-RECHAZO-NO-SE-PIERDE: el servidor no aceptó un paso guardado de ese viaje. El cierre que se pintó
+ * sin conexión no fue: se suelta. El de otro viaje, o el que el servidor ya confirmó, se queda.
+ */
+export function cierreTrasRechazo<V extends { id: string }, R extends { sinSenal?: boolean }>(
+  cierre: CierreViaje<V, R> | null,
+  operacionId: string,
+): CierreViaje<V, R> | null {
+  if (cierre?.viaje.id !== operacionId) return cierre;
+  return cierre.respondido && !cierre.respuesta?.sinSenal ? cierre : null;
+}
+
 export type PantallaViaje<V> =
   | { modo: 'activo'; viaje: V }
   | { modo: 'enviando'; viaje: V }

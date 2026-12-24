@@ -15,7 +15,7 @@ const inicio = readFileSync(join(__dirname, '..', 'Inicio.tsx'), 'utf8');
 describe('C-VIAJE-SIN-SENAL en Driver', () => {
   it('sin conexión el paso se guarda con su lectura y su clave, y la pantalla sigue', () => {
     expect(viaje).toContain(
-      'if (sinSenal && esPasoGuardable(nombrePaso) && x instanceof ErrorApi && x.sinConexion) {',
+      'if (sinSenal && esPasoGuardable(nombrePaso) && x instanceof ErrorApi && x.sinConexion)',
     );
     const guarda = viaje.indexOf('const fila = await guardarPaso({');
     expect(guarda).toBeGreaterThan(0);

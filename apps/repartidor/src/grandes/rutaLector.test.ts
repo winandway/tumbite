@@ -50,5 +50,8 @@ it('comprueba el documento antes de inyectar y usa el motor con errores explíci
   expect(js).toContain('location.href');
   expect(js).toContain('motor-ausente');
   expect(js).toContain('motor-error');
+  expect(js).toContain('tiempo-lectura');
+  expect(js).toContain('carga-motor');
+  expect(js).not.toContain('fallo:error.message');
   expect(js).not.toContain('recibirPago');
 });

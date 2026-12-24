@@ -95,7 +95,7 @@ import {
   tonoRuta,
 } from './piezas';
 import { TEXTOS_RUTA } from './textos';
-import { COLOR_TEXTO_DE_FONDO } from '@tumbite/movil';
+import { COLOR_TEXTO_DE_FONDO, conVentanaPrecision } from '@tumbite/movil';
 
 /** C-FLEX-COMPRADOR: lo que Driver sabe del chat y la llamada de una parada cuyo cliente tiene la app. */
 type ContactoParada = { noLeidos: number; llamada: LlamadaAppDelViaje };
@@ -223,7 +223,7 @@ async function ubicacion(): Promise<{ lat: number; lng: number } | null> {
       );
     const tope = new Promise<null>((ok) => setTimeout(() => ok(null), 10000));
     const p = await Promise.race([
-      Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.High }),
+      Location.getCurrentPositionAsync(conVentanaPrecision({ accuracy: Location.Accuracy.High })),
       tope,
     ]);
     const q = p ?? (await Location.getLastKnownPositionAsync());

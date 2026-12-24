@@ -383,6 +383,14 @@ export function Boton({
   const est = estiloBoton(clase);
   const plano = clase === 'principal' && !exito && !logistica;
   const azul = acento === 'logistica' && plano;
+  // Un solo color para el texto, el ícono y el círculo de espera: sobre fondo oscuro el ícono se
+  // quedaba con el color de tinta y no se veía.
+  const letra =
+    oscuro && clase === 'borde'
+      ? C.logisticaAccion
+      : logistica && clase === 'principal' && !exito
+        ? C.logisticaTexto
+        : est.texto;
   return (
     <Pressable
       onPress={alTocar}
@@ -414,21 +422,15 @@ export function Boton({
       {cargando ? (
         // C-ACCESIBILIDAD-WEB: el círculo de espera lleva el nombre del botón; sin nombre, un lector
         // de pantalla anuncia «barra de progreso» a secas mientras el botón trabaja.
-        <ActivityIndicator color={est.texto} accessibilityLabel={texto} />
+        <ActivityIndicator color={letra} accessibilityLabel={texto} />
       ) : (
         <View style={e.botonFila}>
-          {icono ? <Icono nombre={icono} tamano={20} color={est.texto} /> : null}
+          {icono ? <Icono nombre={icono} tamano={20} color={letra} /> : null}
           <Text
             // En fila: una sola línea, con el ancho que pida la palabra (también en inglés y con
             // letra grande del sistema); la casilla de al lado es la que cede.
             numberOfLines={enFila ? 1 : undefined}
-            style={[
-              e.botonTexto,
-              { color: est.texto },
-              oscuro && clase === 'borde' && { color: C.logisticaAccion },
-              logistica && clase === 'principal' && !exito && { color: C.logisticaTexto },
-              { flexShrink: 1 },
-            ]}
+            style={[e.botonTexto, { color: letra, flexShrink: 1 }]}
           >
             {texto}
           </Text>

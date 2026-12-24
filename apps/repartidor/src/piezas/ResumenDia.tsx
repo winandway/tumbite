@@ -10,6 +10,8 @@ export function ResumenDia({
   entregas,
   palabra = 'entregas',
   segundosConectado,
+  disponible,
+  bruto,
 }: {
   idioma: Idioma;
   /** Lo ganado hoy: billetera (dólares) más lo cobrado en mano, un total por moneda. */
@@ -18,6 +20,8 @@ export function ResumenDia({
   /** C-HOY-VIAJES: «Viajes» cuando lo de hoy fueron solo viajes de pasajeros. */
   palabra?: 'entregas' | 'viajes';
   segundosConectado: number;
+  disponible: boolean;
+  bruto: boolean;
 }) {
   const t = textosDriver(idioma);
   const h = Math.floor(segundosConectado / 3600);
@@ -47,9 +51,29 @@ export function ResumenDia({
       }}
     >
       {/* C-GANANCIAS-EN-MANO: un total por moneda, nunca sumados entre monedas. */}
-      {celda(partes.map((x) => formatearMonto(x.monto, x.moneda, idioma)).join(' + '), t.hoy)}
+      {celda(
+        disponible ? partes.map((x) => formatearMonto(x.monto, x.moneda, idioma)).join(' + ') : '—',
+        bruto ? (idioma === 'en' ? 'Gross today' : 'Bruto hoy') : t.hoy,
+      )}
       <View style={{ width: 1, backgroundColor: '#E6E7EA' }} />
-      {celda(String(entregas), palabra === 'viajes' ? t.viajes : t.entregas)}
+      {celda(
+        disponible ? String(entregas) : '—',
+        !disponible
+          ? idioma === 'en'
+            ? 'Activity'
+            : 'Actividad'
+          : entregas === 1
+            ? palabra === 'viajes'
+              ? idioma === 'en'
+                ? 'Ride'
+                : 'Viaje'
+              : idioma === 'en'
+                ? 'Delivery'
+                : 'Entrega'
+            : palabra === 'viajes'
+              ? t.viajes
+              : t.entregas,
+      )}
       <View style={{ width: 1, backgroundColor: '#E6E7EA' }} />
       {celda(`${h}h ${m}m`, t.conectadoTiempo)}
     </View>

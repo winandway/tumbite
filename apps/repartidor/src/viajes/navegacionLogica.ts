@@ -366,20 +366,17 @@ export function encuadreDeEtapa(o: {
 }
 
 /**
- * «250 m» de 10 en 10; desde un kilómetro, «1,2 km» (en inglés, «1.2 km»). Con `millas`
- * (C-DISTANCIA-POR-PAIS: Estados Unidos, o el conductor que eligió millas): «400 ft» de 50 en 50 y,
- * desde una décima de milla, «1.1 mi».
+ * «250 m» de 10 en 10; desde un kilómetro, «1.2 km». Con `millas` (C-DISTANCIA-POR-PAIS: Estados
+ * Unidos, o el conductor que eligió millas): «400 ft» de 50 en 50 y, desde una décima de milla,
+ * «1.1 mi». C-DISTANCIA-UN-FORMATO (23 dic 2026): con punto en los dos idiomas, igual que la oferta,
+ * el resto de la app, el servidor y el panel (antes, en español, el letrero ponía coma).
  */
-export function textoDistanciaNav(metros: number, idioma: string, millas = false): string {
+export function textoDistanciaNav(metros: number, _idioma: string, millas = false): string {
   if (millas) {
     if (metros < 161) return `${Math.max(50, Math.round((metros * 3.28084) / 50) * 50)} ft`;
-    const mi = (metros / 1609.344).toFixed(1);
-    return `${idioma === 'en' ? mi : mi.replace('.', ',')} mi`;
+    return `${(metros / 1609.344).toFixed(1)} mi`;
   }
-  if (metros >= 1000) {
-    const km = (metros / 1000).toFixed(1);
-    return `${idioma === 'en' ? km : km.replace('.', ',')} km`;
-  }
+  if (metros >= 1000) return `${(metros / 1000).toFixed(1)} km`;
   return `${Math.max(10, Math.round(metros / 10) * 10)} m`;
 }
 

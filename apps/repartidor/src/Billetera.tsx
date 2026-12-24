@@ -1,7 +1,8 @@
-import { useState, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { View, Pressable } from 'react-native';
 import {
   type Idioma,
+  diaDelTelefono,
   enIdioma,
   explicarNegativo,
   formatearMonto,
@@ -11,7 +12,8 @@ import {
 import { TarjetaFondos, Accion } from './billetera/Portada';
 import { Icono, Boton, C, e, Text } from '@tumbite/movil';
 import { etiquetaMovimiento } from './billetera/etiquetaMovimiento';
-import { resumenDelMes } from './billetera/resumenMes';
+import { avisoParcial, periodoIncompleto } from './grandes/resumenPeriodo';
+import { perteneceAlMes, resumenDelMes } from './billetera/resumenMes';
 
 export type Movimiento = {
   id: string;
@@ -52,12 +54,12 @@ const T = {
     disponible: 'Disponible para retirar',
     ganadoMes: 'Ganado este mes',
     // C-PROMO-PASADA-A-SALDO: lo que se puede retirar va aparte de lo que ya está en el saldo.
-    ganadoRetirable: 'Ganado para retirar',
-    pasadoASaldo: 'Con promoción, en tu saldo',
-    reglaPromo: (monto: string) =>
-      `Este mes ${monto} de tus carreras los pagó una promoción de Divoox y ya están en tu saldo para comisiones. Por eso no aparecen aquí para retirar: no se perdieron ni se te deben en efectivo.`,
+    ganadoRetirable: 'Ganado menos traspasos',
+    pasadoASaldo: 'Pasado a saldo para viajes',
+    reglaTraspaso: (monto: string) =>
+      `Este mes se transfirieron ${monto} de tus ganancias al saldo para viajes. Ese importe se usa para pagar comisiones y ya no está disponible para retirar.`,
     propinasMes: 'Propinas este mes',
-    retirado: 'Retirado este mes',
+    retirado: 'Retiros del mes, incluidos los pendientes',
     retirar: 'Retirar a mi banco',
 
     conectar: 'Conectar mi cuenta bancaria',
@@ -74,12 +76,12 @@ const T = {
   en: {
     disponible: 'Available to withdraw',
     ganadoMes: 'Earned this month',
-    ganadoRetirable: 'Earned to withdraw',
-    pasadoASaldo: 'With a promotion, in your balance',
-    reglaPromo: (monto: string) =>
-      `This month ${monto} of your trips was paid by a Divoox promotion and is already in your balance for commissions. That is why it does not show here to withdraw: it was not lost and is not owed to you in cash.`,
+    ganadoRetirable: 'Earnings minus transfers',
+    pasadoASaldo: 'Moved to trip balance',
+    reglaTraspaso: (monto: string) =>
+      `This month, ${monto} moved from your earnings to your trip balance to cover fees. That amount is no longer available to withdraw.`,
     propinasMes: 'Tips this month',
-    retirado: 'Withdrawn this month',
+    retirado: 'Withdrawals this month, including pending requests',
     retirar: 'Withdraw to my bank',
 
     conectar: 'Connect my bank account',
@@ -119,7 +121,7 @@ export function BilleteraRepartidor({
   mostrarImportes: () => void;
   refrescar: () => void;
   idioma: Idioma;
-  retirar: () => Promise<void>;
+  retirar: () => Promise<string | undefined>;
   conectar: () => void;
   /** C-RETIRO-PAGO-MOVIL: «Retirar a mi banco» con el Gerente de Zona (va en lugar de Stripe). */
   retiroGerente?: ReactNode;
@@ -130,14 +132,18 @@ export function BilleteraRepartidor({
   const [todos, ampliar] = useState(false);
   const [confirmando, confirmar] = useState<number | null>(null);
   const [ocupado, procesar] = useState(false);
+  // El comprobante vive solo en esta pantalla. El estado pendiente real permanece en retirosEnProceso.
+  const [recibo, mostrarRecibo] = useState<string>();
+  useEffect(() => {
+    if (!recibo) return;
+    const fin = setTimeout(() => mostrarRecibo(undefined), 8000);
+    return () => clearTimeout(fin);
+  }, [recibo]);
   const minimo = retiroMinimo('USD');
   const movs = datos.movimientos ?? [];
-  // C-PROMO-PASADA-A-SALDO: lo que salió de sus ganancias hacia su saldo para comisiones (carreras
-  // pagadas con promoción) nunca se suma como retirable.
-  const { ganado, pasadoASaldo, ganadoRetirable, propinas, retirado } = resumenDelMes(
-    movs,
-    new Date().toISOString().slice(0, 7),
-  );
+  const mes = diaDelTelefono(new Date()).slice(0, 7);
+  const mesParcial = periodoIncompleto(movs, (m) => perteneceAlMes(m, mes));
+  const { ganado, pasadoASaldo, ganadoRetirable, propinas, retirado } = resumenDelMes(movs, mes);
   // Billetera de Stripe: solo pedidos con tarjeta, que hoy solo se cobran en USD (C-TARIFAS-PAIS).
   const dinero = (c: number) => (oculto ? '••••' : formatearMonto(c, 'USD', idioma));
   // C-AJUSTE-CON-NOMBRE: con saldo negativo no se habla de «retirar»: se explica de qué es.
@@ -204,10 +210,15 @@ export function BilleteraRepartidor({
                   testID="billetera-regla-promo"
                   style={{ color: '#FFFFFF', lineHeight: 20, marginBottom: 8 }}
                 >
-                  {t.reglaPromo(dinero(pasadoASaldo))}
+                  {t.reglaTraspaso(dinero(pasadoASaldo))}
                 </Text>
               ) : null}
             </View>
+          ) : null}
+          {recibo && us && !oculto ? (
+            <Text accessibilityRole="alert" style={{ color: C.exito, fontWeight: '700' }}>
+              {recibo}
+            </Text>
           ) : null}
           {datos.retirosEnProceso?.length ? (
             <View style={e.tarjeta} accessibilityLabel={t.enProcesoTitulo}>
@@ -282,7 +293,7 @@ export function BilleteraRepartidor({
                         if (ocupado) return;
                         procesar(true);
                         try {
-                          await retirar();
+                          mostrarRecibo(await retirar());
                         } finally {
                           procesar(false);
                           confirmar(null);
@@ -432,6 +443,14 @@ export function BilleteraRepartidor({
           <View
             style={{ padding: 14, marginTop: 14, borderRadius: 16, backgroundColor: '#F6F6F6' }}
           >
+            {mesParcial ? (
+              <Text
+                testID="billetera-mes-parcial"
+                style={{ color: C.secundario, fontWeight: '700', fontSize: 13 }}
+              >
+                {avisoParcial(idioma)}
+              </Text>
+            ) : null}
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12, marginTop: 6 }}>
               {(pasadoASaldo > 0
                 ? [
