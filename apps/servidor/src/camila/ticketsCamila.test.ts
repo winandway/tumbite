@@ -6,7 +6,7 @@ import { camilaTicketsAtrasados } from '../rutas/tickets';
 import { PLAY, TODOS_LOS_ENLACES, WEB_APP, lineasInstalar } from './enlacesApps';
 import { respuestaFrecuente } from './frecuentes';
 import { usarModeloCamila } from './modelo';
-import { celularDe, celularDelTexto, decidirPorReglas } from './ticketsCamila';
+import { camilaAtiendeTicket, celularDe, celularDelTexto, decidirPorReglas } from './ticketsCamila';
 
 /**
  * C-CAMILA-TICKETS y C-CAMILA-ENLACES-APPS (11 dic 2026, orden urgente de Richard) — todos los países.
@@ -433,6 +433,65 @@ describe('C-CAMILA-TICKETS: el ticket de punta a punta', () => {
       .first<{ texto: string }>();
     expect(msj?.texto).toContain(PLAY.merchant);
     expect(msj?.texto).not.toMatch(/^comercio$/m);
+  });
+
+  // C-CAMILA-IA-SIN-PREGUNTAR — todos los países: el origen web del caso no abre lo escrito después.
+  it.each([
+    ['solo lo que escribió al abrirlo en la web: va al modelo', false, 1],
+    ['siguió en la app sin permiso antes de clasificarse: no va nada al modelo', true, 0],
+  ])('un caso abierto en la web con su permiso: %s', async (_caso, sigue, cuantas) => {
+    buzon();
+    const m = mundo({ ...ENV, DEEPSEEK_API_KEY: 'llave-de-prueba' });
+    const enviado: string[] = [];
+    usarModeloCamila(async (_env, p) => {
+      enviado.push(JSON.stringify(p));
+      return { partes: [{ text: 'comercio' }], entrada: 50, salida: 2 };
+    });
+    const u = await m.cuenta('cliente', 'Carla Conpermiso');
+    await m.DB.prepare(
+      "INSERT OR IGNORE INTO camila_personas (id, usuario_id) VALUES ('p-carla', ?)",
+    )
+      .bind(u.id)
+      .run();
+    await m.DB.prepare(
+      'UPDATE camila_personas SET permiso_ia = 1, permiso_ia_version = ? WHERE usuario_id = ?',
+    )
+      .bind(marcaLineaIa('web'), u.id)
+      .run();
+    const t = await m.llamar(
+      'POST',
+      '/datos/quejas',
+      { texto: 'Buenas, vendo empanadas en el centro, me interesa lo de ustedes' },
+      u.token,
+    );
+    // Camila no alcanzó a mirarlo al abrirse (falló o se cortó): lo toma la vuelta del reloj.
+    const id = String(t.datos.ticketId);
+    await m.DB.batch([
+      m.DB.prepare("DELETE FROM ticket_mensajes WHERE ticket_id = ? AND autor = 'equipo'").bind(id),
+      m.DB.prepare(
+        "UPDATE tickets SET estado = 'abierto', datos_json = json_remove(datos_json, '$.camila') WHERE id = ?",
+      ).bind(id),
+    ]);
+    enviado.length = 0;
+    if (sigue) {
+      const r = await m.crudo(`/datos/tickets/${String(t.datos.enlace).slice(3)}/mensajes`, {
+        method: 'POST',
+        headers: {
+          'content-type': 'application/json',
+          authorization: `Bearer ${u.token}`,
+          'x-tumbite-app': 'cliente/0.1.104 ios',
+        },
+        body: JSON.stringify({ texto: 'ESCRITO-EN-LA-APP el puesto queda en la plaza' }),
+      });
+      expect(r.status).toBeLessThan(300);
+    }
+    await camilaAtiendeTicket(
+      { ...ENV, DB: m.DB, DEEPSEEK_API_KEY: 'llave-de-prueba' } as never,
+      m.DB,
+      id,
+    );
+    expect(enviado).toHaveLength(cuantas);
+    expect(enviado.join()).not.toContain('ESCRITO-EN-LA-APP');
   });
 });
 

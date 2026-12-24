@@ -109,12 +109,12 @@ const CONCEPTOS = new Map<string, { es: string; en: string }>([
   ['carga_regalo_nuevo', { es: 'Regalo de arranque', en: 'Starter gift' }],
   ['carga_regalo_restaurante', { es: 'Regalo de comercio', en: 'Merchant gift' }],
   ['carga_manual', { es: 'Carga del equipo', en: 'Top-up by the team' }],
-  // C-PROMO-PASADA-A-SALDO: las carreras pagadas con promoción que pasaron a su saldo.
+  // C-PROMO-PASADA-A-SALDO: ganancias transferidas al saldo para comisiones.
   [
     'carga_regalo_a_saldo',
     {
-      es: 'Pagado con promoción: pasado a su saldo para comisiones',
-      en: 'Paid with a promotion: moved to their balance for commissions',
+      es: 'De sus ganancias al saldo para comisiones',
+      en: 'From earnings to their balance for commissions',
     },
   ],
   // C-DEVOLVER-A-GANANCIAS: la excepción del equipo; salió de su saldo y volvió a sus ganancias.

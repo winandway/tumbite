@@ -12,8 +12,10 @@ const textos = readFileSync(join(__dirname, 'textos.ts'), 'utf8');
 
 describe('C-PIN-MATA-MAPA en Driver', () => {
   it('el servidor dice «lejos» y la app abre la casilla del PIN', () => {
-    expect(viaje).toContain("x.datos?.codigo === 'PIN_PARA_INICIAR') setConPinLejos(true)");
-    expect(viaje).toContain('const pinLejos = conPinLejos && !esEnvio;');
+    expect(viaje.replace(/\s+/g, ' ')).toContain(
+      "x.datos?.codigo === 'PIN_PARA_INICIAR') setConPinLejos(true)",
+    );
+    expect(viaje).toContain('const pinLejos = conCodigo && conPinLejos && !esEnvio;');
   });
 
   it('antes de «Llegué» hay «Empieza con su PIN» y el deslizador manda el PIN', () => {

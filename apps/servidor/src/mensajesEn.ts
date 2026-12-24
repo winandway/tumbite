@@ -3407,6 +3407,11 @@ export const MENSAJES_EN = new Map<string, string>([
     'El precio venció. Vuelve a cotizar el viaje.',
     'The price expired. Get a new quote for the ride.',
   ],
+  ['La tarea ya no está disponible.', 'This task is no longer available.'],
+  [
+    'Los viajes para ti ya no usan código de inicio.',
+    'Rides you book for yourself no longer require a pickup code.',
+  ],
   ['Ya tienes un viaje en curso.', 'You already have a ride in progress.'],
   [
     'El viaje ya empezó: ya no se puede cambiar de conductor.',

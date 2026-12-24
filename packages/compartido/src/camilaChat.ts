@@ -326,7 +326,7 @@ const PERMISO_IA_CHAT = {
       'Para responderte más rápido, lo que escribas aquí y las capturas que adjuntes se procesan con un servicio de inteligencia artificial de un proveedor externo, por encargo nuestro y para atenderte. Ese proveedor puede guardarlo fuera de tu país, incluida China. Puedes decir que no.',
     si: 'Sí, doy mi permiso',
     no: 'No, que me atienda una persona',
-    nota: 'Si eliges que no, nada de lo que escribas se envía a ese servicio: tu mensaje llega a nuestro equipo y una persona te responde aquí mismo. Puedes cambiarlo cuando quieras en Ajustes.',
+    nota: 'Si eliges que no, nada de lo que escribas en este chat se envía a ese servicio: tu mensaje llega a nuestro equipo y una persona te responde aquí mismo. Puedes cambiarlo cuando quieras en Ajustes.',
     error: 'No se pudo guardar tu respuesta. Revisa tu conexión e inténtalo otra vez.',
     ajuste: 'Ayuda con inteligencia artificial',
     ajusteAyuda:
@@ -343,7 +343,7 @@ const PERMISO_IA_CHAT = {
       'To answer you faster, what you write here and the screenshots you attach are processed with an artificial intelligence service from an outside provider, on our behalf, to help you. That provider may store it outside your country, including in China. You can say no.',
     si: 'Yes, I give my permission',
     no: 'No, have a person help me',
-    nota: 'If you choose no, nothing you write is sent to that service: your message goes to our team and a person replies right here. You can change this anytime in Settings.',
+    nota: 'If you choose no, nothing you write in this chat is sent to that service: your message goes to our team and a person replies right here. You can change this anytime in Settings.',
     error: 'Couldn’t save your answer. Check your connection and try again.',
     ajuste: 'Help with artificial intelligence',
     ajusteAyuda:

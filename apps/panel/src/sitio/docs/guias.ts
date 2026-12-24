@@ -826,15 +826,13 @@ const es: SeccionDocs[] = [
       },
       {
         id: 'ride-code',
-        titulo: 'Tu viaje empieza sin código; el código de viaje es opcional',
+        titulo: 'Cómo iniciar tu viaje sin código',
         resumen:
-          'En Moto y en Carro tu viaje empieza sin código: tu conductor llega, te subes y él inicia el viaje. Si prefieres dar un código de cuatro números en cada viaje, lo enciendes en Mi cuenta.',
+          'Cuando pides un viaje para ti, el conductor lo inicia sin código una vez que estás a bordo.',
         explicacion: [
           'Cuando tu conductor llega, la app te avisa. Te subes al vehículo y tu conductor inicia el viaje desde su app. No tienes que dictarle nada.',
           'Antes de subir, revisa siempre la placa, el vehículo y la foto de tu conductor en la pantalla de tu viaje.',
           'Cuando el viaje empieza, te llega el aviso «Tu viaje empezó». Si tú no vas en ese vehículo, toca «No estoy en el vehículo» en la pantalla de tu viaje: le avisamos a tu conductor y nuestro equipo revisa ese viaje.',
-          'Si quieres más seguridad, enciende el código de viaje: en Mi cuenta, en «Código de viaje», toca el interruptor. Antes de encenderlo te contamos lo que implica: en cada viaje tendrás que darle tu código a tu conductor, el viaje no empieza sin él y eso puede demorar tu recogida.',
-          'Con el código encendido eliges cuándo: «En todos mis viajes» o «Solo de noche (9 p. m. a 6 a. m.)». Lo apagas cuando quieras con el mismo interruptor.',
           'Los viajes que pides para otra persona y los de un menor siempre llevan código, para que solo suba quien debe.',
         ],
         capturas: [
@@ -844,16 +842,6 @@ const es: SeccionDocs[] = [
             pie: 'Si el viaje empezó y no vas en el vehículo, avísanos con un toque.',
           },
           {
-            src: '/docs/recorrido-pasajero-codigo-de-viaje-apagado-es.webp',
-            alt: 'Mi cuenta en la app de Divoox, con «Código de viaje» y su interruptor apagado.',
-            pie: 'En Mi cuenta, «Código de viaje» viene apagado.',
-          },
-          {
-            src: '/docs/recorrido-pasajero-codigo-de-viaje-encendido-es.webp',
-            alt: 'Mi cuenta en la app de Divoox, con «Código de viaje» encendido y las dos opciones: «En todos mis viajes» y «Solo de noche».',
-            pie: 'Encendido, eliges si lo das en todos tus viajes o solo de noche.',
-          },
-          {
             src: '/docs/recorrido-driver-ya-tengo-al-pasajero-es.webp',
             alt: 'Divoox Driver con el conductor en el punto de recogida y la barra «Ya tengo al pasajero · Desliza para iniciar».',
             pie: 'Tu conductor inicia el viaje cuando ya vas con él.',
@@ -861,14 +849,12 @@ const es: SeccionDocs[] = [
         ],
         preguntas: [
           '¿Tengo que darle un código a mi conductor?',
-          '¿Cómo enciendo el código de viaje?',
           '¿Qué hago si el viaje empezó y yo no voy en el vehículo?',
         ],
         pasos: [
           'Cuando llegue tu conductor, revisa la placa y la foto, y súbete.',
           'Tu conductor inicia el viaje; te llega «Tu viaje empezó».',
           'Si no vas en ese vehículo, toca «No estoy en el vehículo».',
-          'Para dar un código en cada viaje: Mi cuenta → «Código de viaje» → enciéndelo.',
         ],
       },
       {
@@ -4010,7 +3996,7 @@ const es: SeccionDocs[] = [
           'Al terminar, lo que pagó Divoox entra a tus ganancias. Divoox te lo paga por pago móvil, o lo pasas a tu saldo con un toque en Ganancias, «Pasar a mi saldo», para tus próximas comisiones.',
           'En los pedidos de comida es igual: el monto a cobrar ya descuenta el regalo y la app te dice cuánto te paga Divoox. Se acredita al cerrar el cobro.',
           'Para cuidar los regalos: no puedes tomar un viaje con regalo pedido desde tu propia cuenta o tu propio teléfono, y hay un máximo de viajes con regalo por día. Si llegas al máximo, el viaje pasa a otro conductor.',
-          'Un viaje con regalo empieza igual que cualquier otro: deslizas «Desliza al llegar» y, con tu pasajero en el vehículo, deslizas «Ya tengo al pasajero». Si tu pasajero encendió su código de viaje, te lo dicta para empezar.',
+          'Un viaje con regalo empieza igual que cualquier otro: deslizas «Desliza al llegar» y, con tu pasajero en el vehículo, deslizas «Ya tengo al pasajero».',
           'El regalo se acredita cuando el viaje se hace completo: recoges a tu pasajero, lo llevas y terminas en el destino, con la ubicación de tu teléfono encendida. Si Divoox no puede comprobar el recorrido, el viaje se termina igual y cobras en mano lo mismo, pero el regalo queda en revisión: en Ganancias verás «Divoox está revisando este regalo». Nuestro equipo lo revisa y te avisa. Mientras tanto ese monto no se puede cobrar ni pasar a tu saldo. No tienes que hacer nada.',
         ],
         capturas: [
@@ -4610,11 +4596,11 @@ const es: SeccionDocs[] = [
         resumen:
           'En Ganancias ves por día, semana o mes cuánto fue pago base, cuánto bonos y cuánto propinas, y cada pedido con su desglose. La propina que llega después de entregar también se suma ahí.',
         explicacion: [
-          'Arriba, el total del periodo separado en pago base, bonos y propinas, y el número de entregas. El pago base nunca cambia por la propina: la propina se suma encima.',
+          'El informe distingue carreras pagadas por la app, carreras cobradas en mano, entregas y propinas. En Venezuela, el importe bruto incluye el efectivo recibido. Las comisiones se descuentan aparte del saldo para viajes.',
           'Debajo, cada pedido con el restaurante, la hora y su total. Toca «Ver desglose» para ver base, bono y propina de ese pedido.',
           '«Exportar en planilla (CSV)» manda las entregas del periodo (fecha, pedido, restaurante, base, bonos, propinas y total) a donde elijas: tu correo, tus notas o tus archivos. Sirve para llevar tus cuentas o dárselas a tu contador.',
           'Si el cliente da propina después de entregar, te llega un aviso y aparece como «propina después de entregar» en ese pedido y en el total de propinas.',
-          'Más abajo sigue tu billetera: saldo disponible, retiros y movimientos.',
+          'Si no se pueden consultar los datos, Inicio muestra un guion. Vuelve a Billetera para consultar tu saldo, retiros y movimientos.',
           'Cada pedido se muestra en la moneda de su ciudad, en las ciudades donde Divoox opere. Si haces pedidos en ciudades con monedas distintas, ves un total por cada moneda: nunca se suman entre sí.',
         ],
         capturas: [
@@ -4635,7 +4621,7 @@ const es: SeccionDocs[] = [
           '¿Qué pasa si el cliente da propina después?',
         ],
         pasos: [
-          'Toca Ganancias en la barra de abajo y elige Hoy, Semana o Mes.',
+          'Abre Billetera, toca Reportes de ganancias y elige Hoy, Semana o Mes. También puedes tocar el importe de hoy en Inicio.',
           'Toca un pedido y «Ver desglose».',
           'Retira desde tu billetera cuando quieras.',
         ],
@@ -4653,7 +4639,7 @@ const es: SeccionDocs[] = [
           'Cuando llega una oferta, se abre una hoja con el servicio arriba (los envíos van en azul petróleo), el tiempo que te queda, lo que ganas en verde, la distancia hasta recoger, el recorrido, los minutos y la ruta de recoger a llevar. Aceptas con un toque; «Rechazar» va debajo.',
           'Con un viaje en curso, el mapa ocupa toda la pantalla y te sigue mientras manejas. Arriba, un letrero negro te dice a dónde vas y cuánto falta. Abajo, una hoja corta muestra a quién llevas, cuánto cobras en verde, los botones de mensaje y llamada, y el paso siguiente, que se desliza: llegar, iniciar y terminar nunca se hacen con un toque suelto. «Navegar» abre tu app de mapas, y el escudo abre Seguridad.',
           'En un viaje de pasajeros, al llegar deslizas «Desliza al llegar»; cuando tu pasajero ya va contigo en el vehículo, deslizas «Ya tengo al pasajero · Desliza para iniciar». Si estás a más de 1 km del punto de recogida, la app te pregunta primero si tu pasajero ya va contigo, y ese inicio queda marcado para revisión. Los mensajes nuevos salen sobre el mapa con su número rojo. Lo demás (el precio completo, las paradas y los pagos) está en «Ver los detalles».',
-          'Solo si tu pasajero encendió el código de viaje en su cuenta (o el viaje es para otra persona o para un menor), toca «Escribir el código»: se abre una pantalla con teclas grandes para los cuatro números que te da el pasajero. Si el código no coincide, no te quedas trabado: tu pasajero recibe un aviso con su código para que te lo lea de la pantalla de su viaje. Si falla cinco veces, le llega un código nuevo. Y tu pasajero también puede tocar «Ya estoy con mi conductor» en su app: te sale el aviso en verde y deslizas para iniciar, sin código.',
+          'Si el viaje es para otra persona o para un menor, toca «Escribir el código»: se abre una pantalla con teclas grandes para los cuatro números que te da el pasajero. Si el código no coincide, no te quedas trabado: tu pasajero recibe un aviso con su código para que te lo lea de la pantalla de su viaje. Si falla cinco veces, le llega un código nuevo. Y tu pasajero también puede tocar «Ya estoy con mi conductor» en su app: te sale el aviso en verde y deslizas para iniciar, sin código.',
           'Abajo hay cuatro pestañas: Inicio, Ganancias (con Ganancias y Billetera), Avisos (con el número de lo que no has visto) y Cuenta, donde están tus papeles, tus datos y tu vehículo, tus entregas, tus turnos, tus clientes fijos, emergencias, ayuda, el idioma y cerrar sesión.',
         ],
         capturas: [
@@ -4924,7 +4910,7 @@ const es: SeccionDocs[] = [
         explicacion: [
           'El correo funciona igual que el chat. Si respondes a un correo de Camila Campos, del equipo de soporte, tu mensaje entra a tu conversación y la respuesta te llega por correo, en el mismo hilo, con el mismo asunto.',
           'Por correo la respuesta es más completa que en el chat: te explica qué pasa, te da todos los pasos numerados y, cuando hay una guía de Docs para tu pregunta, te deja el botón «Ver la guía con capturas».',
-          'Es una sola conversación por persona. Lo que escribiste por correo aparece en tu chat de la app y de la web, y lo que hablaste en el chat Camila lo recuerda cuando le escribes por correo (si fue en un chat donde no diste tu permiso, solo lo ve el equipo).',
+          'Es una sola conversación por persona. Lo que escribiste por correo aparece en tu chat de la app y de la web, y lo que hablaste en el chat Camila lo recuerda cuando le escribes por correo si diste tu permiso en la app. Si no lo diste, por correo recuerda lo que escribiste por WhatsApp y por correo, y lo del chat lo ve el equipo.',
           'Si prefieres que te atienda una persona del equipo, escríbelo en el correo («quiero hablar con una persona»), aunque ya lo hayas elegido en el chat: lo que eliges en el chat vale en el chat. Su respuesta te llega también por correo, en el mismo hilo, firmada con su nombre.',
           'Puedes adjuntar una imagen, por ejemplo la captura de un error. Camila la lee igual que en el chat y, si es un fallo de la app, lo reporta al equipo técnico con tu número de caso.',
           'Para cuidar tu cuenta, Camila solo revisa los datos de una cuenta cuando el correo llega desde la dirección confirmada de esa cuenta. Si escribes desde otra dirección, te ayuda con todo lo demás, pero no mira ni cuenta nada de la cuenta. Nunca te pide tu contraseña por correo.',
@@ -5876,6 +5862,7 @@ const es: SeccionDocs[] = [
         explicacion: [
           'Arriba de tu Inicio sale «Tareas de» tu ciudad con lo que la zona necesita. Cada tarea dice desde cuándo está abierta y cuánto tiempo tiene la zona para resolverla antes de que le llegue al equipo central de Divoox.',
           'Verificaciones por completar: son los conductores que se registraron en tu zona en las últimas dos semanas y a los que les falta su documento o su cara, su vehículo, o una foto que el equipo pidió de nuevo. La tarea es de los Gerentes de Operaciones que tienen el permiso «Puede verificar conductores»; si ninguno lo tiene, es del Gerente de Zona, si él lo tiene.',
+          'Abre la lista de pendientes para llamar o preparar un WhatsApp con lo que falta. Elige revisar en 24 horas, 3 o 7 días, o marcar como gestionado. Selecciona el motivo y pulsa «Guardar gestión». La tarea reaparece si se retoma el registro. Esto no aprueba la cuenta.',
           'Toca «Completar» junto al conductor y toma en persona lo que falta, con la misma pantalla de verificación de siempre. Tú completas: aprobar sigue siendo del equipo de Divoox. Si en 48 horas nadie lo completa, ese conductor le llega al equipo central.',
           'Negocios por aprobar: cada negocio nuevo de tu zona que se registró en Divoox y espera su aprobación le sale al Gerente de Zona, con lo que le falta (la foto de portada, el horario, el punto en el mapa) y desde cuándo espera. Toca «Llamar» y ayúdalo a completarlo. Aprobarlo es del equipo de Divoox. Si en 24 horas sigue esperando, le llega al equipo central.',
           'Grupo de WhatsApp de la zona: si tu zona tiene conductores y todavía no tiene su grupo, la tarea es del Gerente de Zona. Pega el enlace de invitación del grupo (empieza con chat.whatsapp.com) y toca «Guardar el grupo». Desde ese momento, los conductores nuevos de tu zona ven «Entrar al grupo» en Divoox Driver. Es un grupo de conductores: los clientes no lo ven. Si en 72 horas no se carga, le llega al equipo central.',
@@ -7881,15 +7868,12 @@ const en: SeccionDocs[] = [
       },
       {
         id: 'ride-code',
-        titulo: 'Your ride starts without a code; the ride code is optional',
-        resumen:
-          'On Moto and Car your ride starts without a code: your driver arrives, you get in and they start the ride. If you’d rather give a four-digit code on every ride, turn it on in My account.',
+        titulo: 'Starting your own ride without a code',
+        resumen: 'When you book a ride for yourself, your driver starts it once you are on board.',
         explicacion: [
           'When your driver arrives, the app lets you know. You get in the vehicle and your driver starts the ride from their app. You don’t have to read them anything.',
           'Before you get in, always check the plate, the vehicle and your driver’s photo on your ride screen.',
           'When the ride starts, you get the “Your ride started” notification. If you’re not in that vehicle, tap “I’m not in the vehicle” on your ride screen: we let your driver know and our team reviews that ride.',
-          'For extra safety, turn on the ride code: in My account, under “Ride code,” tap the switch. Before it turns on we tell you what it means: on every ride you’ll need to give your code to your driver, the ride won’t start without it, and that can delay your pickup.',
-          'With the code on, you choose when: “On every ride” or “Only at night,” from 9 p.m. to 6 a.m. Turn it off anytime with the same switch.',
           'Rides you request for someone else and rides for a minor always have a code, so only the right person gets in.',
         ],
         capturas: [
@@ -7899,16 +7883,6 @@ const en: SeccionDocs[] = [
             pie: 'If the ride started and you’re not in the vehicle, let us know with one tap.',
           },
           {
-            src: '/docs/recorrido-pasajero-codigo-de-viaje-apagado-en.webp',
-            alt: 'My account in the Divoox app, with “Ride code” and its switch off.',
-            pie: 'In My account, “Ride code” starts off.',
-          },
-          {
-            src: '/docs/recorrido-pasajero-codigo-de-viaje-encendido-en.webp',
-            alt: 'My account in the Divoox app, with “Ride code” on and its two options: “On every ride” and “Only at night.”',
-            pie: 'Once it’s on, choose every ride or only at night.',
-          },
-          {
             src: '/docs/recorrido-driver-ya-tengo-al-pasajero-en.webp',
             alt: 'Divoox Driver at the pickup point with the “Rider on board · Slide to start” bar.',
             pie: 'Your driver starts the ride once you’re with them.',
@@ -7916,14 +7890,12 @@ const en: SeccionDocs[] = [
         ],
         preguntas: [
           'Do I have to give my driver a code?',
-          'How do I turn on the ride code?',
           'What do I do if the ride started and I’m not in the vehicle?',
         ],
         pasos: [
           'When your driver arrives, check the plate and photo, and get in.',
           'Your driver starts the ride; you get “Your ride started.”',
           'If you’re not in that vehicle, tap “I’m not in the vehicle.”',
-          'To give a code on every ride: My account → “Ride code” → turn it on.',
         ],
       },
       {
@@ -11028,7 +11000,7 @@ const en: SeccionDocs[] = [
           'When you finish, what Divoox paid goes into your earnings. Divoox pays it out to you, or you move it to your balance with one tap in Earnings, “Move to my balance,” for your next commissions.',
           'Food orders work the same: the amount to collect already takes off the gift and the app tells you how much Divoox pays you. It’s credited once the payment is closed.',
           'To protect gifts: you can’t take a gift trip requested from your own account or phone, and there’s a daily limit of gift trips. If you reach it, the trip goes to another driver.',
-          'A gift trip starts like any other: you slide “Slide when you arrive” and, with your rider in the vehicle, slide “Rider on board.” If your rider turned on their ride code, they read it to you to start.',
+          'A gift trip starts like any other: you slide “Slide when you arrive” and, with your rider in the vehicle, slide “Rider on board.”',
           'The gift is credited when the trip is completed in full: you pick up your rider, drive them and finish at the drop-off, with your phone’s location on. If Divoox can’t confirm the route, the trip still ends and you collect the same amount in person, but the gift stays under review: in Earnings you’ll see “Divoox is reviewing this gift.” Our team reviews it and lets you know. Until then, that amount can’t be cashed out or moved to your balance. There’s nothing you need to do.',
         ],
         capturas: [
@@ -11624,11 +11596,11 @@ const en: SeccionDocs[] = [
         resumen:
           'Under Earnings you see, by day, week, or month, how much was base pay, how much bonuses, and how much tips, and every order with its breakdown. A tip that arrives after delivery is added there too.',
         explicacion: [
-          'At the top, the period total split into base pay, bonuses, and tips, plus the number of deliveries. Base pay never changes because of the tip: the tip is added on top.',
+          'The report separates rides paid through the app, rides paid directly to you, deliveries and tips. The amount collected includes cash. Check Wallet for the amount available to withdraw to your linked bank.',
           'Below, every order with the restaurant, the time, and its total. Tap “See breakdown” for that order’s base, bonus, and tip.',
           '“Export as a spreadsheet (CSV)” sends the period’s deliveries (date, order, restaurant, base pay, bonuses, tips, and total) wherever you choose: your email, your notes, or your files. Use it to keep your books or give them to your accountant.',
           'If the customer tips after delivery, you get a notification and it shows as “tip after delivery” on that order and in the tips total.',
-          'Further down is your wallet: available balance, payouts, and activity.',
+          'If the totals are unavailable, Home shows a dash. Return to Wallet to check your available balance, withdrawals and activity.',
           'Each order is shown in the local currency of its city, in the cities where Divoox operates. If you deliver in cities with different currencies, you see one total per currency: they are never added together.',
         ],
         capturas: [
@@ -11649,7 +11621,7 @@ const en: SeccionDocs[] = [
           'What happens if the customer tips later?',
         ],
         pasos: [
-          'Tap Earnings in the bottom bar and pick Today, Week, or Month.',
+          'Open Wallet, tap Earnings reports and choose Today, Week or Month. You can also tap the amount at the top of Home.',
           'Tap an order and “See breakdown”.',
           'Withdraw from your wallet whenever you want.',
         ],
@@ -11667,7 +11639,7 @@ const en: SeccionDocs[] = [
           'When an offer comes in, a sheet opens with the service at the top (deliveries in petrol blue), the time left, what you earn in green, the distance to pickup, the trip, the minutes and the route from pickup to drop-off. You accept with one tap; “Decline” sits below.',
           'During a trip, the map fills the whole screen and follows you as you drive. At the top, a black banner tells you where you’re going and how far it is. At the bottom, a short sheet shows who you’re driving, what you collect in green, the message and call buttons, and the next step, which you slide: arriving, starting and finishing are never done with a stray tap. “Navigate” opens your maps app, and the shield opens Safety.',
           'On a rider trip, you slide “Slide when you arrive” at pickup; once your rider is in the vehicle with you, you slide “Rider on board · Slide to start.” If you’re more than 0.6 miles (1 km) from the pickup point, the app first asks whether your rider is already with you, and that start is flagged for review. New messages show over the map with their red number. Everything else (the full price, stops and payments) is under “See details”.',
-          'Only if your rider turned on their ride code in their account (or the trip is for someone else or for a minor), tap “Enter the code”: a screen opens with large keys for the four digits your rider gives you. If the code doesn’t match, you’re not stuck: your rider gets a notification with their code so they can read it to you from their trip screen. If it fails five times, they get a new code. Your rider can also tap “I’m with my driver” in their app: you see the green notice and slide to start, no code needed.',
+          'If the ride is for someone else or for a minor, tap “Enter the code”: a screen opens with large keys for the four digits your rider gives you. If the code doesn’t match, you’re not stuck: your rider gets a notification with their code so they can read it to you from their trip screen. If it fails five times, they get a new code. Your rider can also tap “I’m with my driver” in their app: you see the green notice and slide to start, no code needed.',
           'At the bottom there are four tabs: Home, Earnings (with Earnings and Wallet), Inbox (with the number of things you haven’t seen) and Account, with your documents, your details and vehicle, your deliveries, your shifts, your regular riders, safety, help, language and sign out.',
         ],
         capturas: [
@@ -11938,7 +11910,7 @@ const en: SeccionDocs[] = [
         explicacion: [
           'Email works just like the chat. If you reply to an email from Camila Campos, from the support team, your message lands in your conversation and the answer comes back by email, in the same thread, with the same subject.',
           'By email the answer is more complete than in the chat: it explains what is happening, gives you every numbered step and, when there is a Docs guide for your question, includes the “See the guide with screenshots” button.',
-          'It is one conversation per person. What you wrote by email shows up in your chat in the app and on the web, and Camila remembers what you discussed in the chat when you write by email (if it was in a chat where you didn’t give your permission, only the team sees it).',
+          'It is one conversation per person. What you wrote by email shows up in your chat in the app and on the web, and Camila remembers what you discussed in the chat when you write by email if you gave your permission in the app. If you didn’t, by email she remembers what you wrote on WhatsApp and by email, and the team sees what was in the chat.',
           'If you would rather be helped by a person on the team, say so in the email (“I want to talk to a person”), even if you already chose it in the chat: what you choose in the chat applies in the chat. Their reply also reaches you by email, in the same thread, signed with their name.',
           'You can attach an image, for example a screenshot of an error. Camila reads it just as in the chat and, if it is an app issue, reports it to the technical team with your case number.',
           'To protect your account, Camila only looks at an account’s data when the email comes from that account’s confirmed address. If you write from another address, she helps with everything else, but does not look at or share anything about the account. She never asks for your password by email.',
@@ -12890,6 +12862,7 @@ const en: SeccionDocs[] = [
         explicacion: [
           '“Tasks” for your city shows up at the top of your Home with what the zone needs. Each task says how long it has been open and how much time the zone has to solve it before it goes to the Divoox central team.',
           'Verifications to complete: drivers who signed up in your zone in the last two weeks and are missing their ID or face photo, their vehicle, or a photo the team asked for again. The task belongs to the Operations Managers with the “Can verify drivers” permission; if none has it, it belongs to the Zone Manager, if they have it.',
+          'Open pending registrations to call or prepare a WhatsApp message. Review in 24 hours, 3 days or 7 days, or mark as handled. Select a reason and save. The task returns when activity resumes. This does not approve the account.',
           'Tap “Complete” next to the driver and take what’s missing in person, with the same verification screen as always. You complete it: approving is still up to the Divoox team. If no one completes it within 48 hours, that driver goes to the central team.',
           'Businesses to approve: every new business in your zone that signed up with Divoox and is waiting for approval shows up for the Zone Manager, with what it’s missing (the cover photo, the opening hours, the map location) and how long it has been waiting. Tap “Call” and help them finish it. Approving it is up to the Divoox team. If it’s still waiting after 24 hours, it goes to the central team.',
           'Zone WhatsApp group: if your zone has drivers and no group yet, the task belongs to the Zone Manager. Paste the group’s invite link (it starts with chat.whatsapp.com) and tap “Save the group.” From then on, new drivers in your zone see “Join the group” in Divoox Driver. It is a drivers’ group: customers don’t see it. If it isn’t added within 72 hours, it goes to the central team.',

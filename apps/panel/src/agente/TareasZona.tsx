@@ -29,7 +29,14 @@ export type TareasDeZona = {
     horas: number;
     plazoHoras?: number;
     cuantos?: number;
-    conductores?: { id: string; nombre: string; que: QueFalta; horas: number }[];
+    conductores?: {
+      id: string;
+      nombre: string;
+      que: QueFalta;
+      horas: number;
+      telefono?: string | null;
+      inactivo?: number | null;
+    }[];
     /** C-PENDIENTE-UNA-FUENTE: los comercios por aprobar de la zona, el que más espera primero. */
     comercios?: { id: string; nombre: string; telefono: string; faltan: string[]; horas: number }[];
   }[];
@@ -254,7 +261,7 @@ export function TareasZona({
       setD(await pedir<TareasDeZona>(metodo, ruta, cuerpo));
       setAcepto(false);
       if (campo) b.cambiar(campo, '');
-      else await b.limpiar();
+      else if (!ruta.endsWith('/follow-up')) await b.limpiar();
     } catch (x) {
       setError(x instanceof Error && x.message ? x.message : t.error);
     } finally {
@@ -302,8 +309,23 @@ export function TareasZona({
   const verificacion = (x: TareasDeZona['tareas'][number]) => {
     const lista = Array.isArray(x.conductores) ? x.conductores : [];
     const resto = (x.cuantos ?? lista.length) - lista.length;
+    const en = idioma === 'en';
+    const mensajes = en
+      ? {
+          identidad: 'Please upload your ID and face photo.',
+          vehiculo: 'Please add your vehicle.',
+          foto_pedida: 'Please update the requested photo.',
+        }
+      : {
+          identidad: 'Revisa tu documento y la foto de tu rostro.',
+          vehiculo: 'Agrega tu vehículo.',
+          foto_pedida: 'Actualiza la foto que te solicitamos.',
+        };
+
     return (
-      <>
+      <details className="pendientes-registro">
+        <summary>{t.cuantos(x.cuantos ?? lista.length)}</summary>
+        <p className="pista">{t.plazo(x.horas, plazoDe(x))}</p>
         <FranjaAutomatica texto={t.kycAutomatico} />
         <ul className="conductores-tarea">
           {lista.map((c) => (
@@ -312,22 +334,104 @@ export function TareasZona({
                 <strong>{c.nombre}</strong>
                 <span>{t.falta[c.que]}</span>
                 <span className="pista">{t.espera(c.horas)}</span>
-              </div>
-              {alVerificar ? (
-                <button
-                  type="button"
-                  className="boton secundario"
-                  data-testid="tarea-zona-completar"
-                  onClick={() => alVerificar(c.id)}
+                <span className="pista">
+                  {c.inactivo == null
+                    ? en
+                      ? 'No activity recorded'
+                      : 'Sin actividad registrada'
+                    : (en ? 'Last activity (hours ago)' : 'Horas desde la última actividad') +
+                      ' · ' +
+                      c.inactivo}
+                </span>
+                {(c.inactivo ?? c.horas) >= 48 && (
+                  <strong>{en ? 'Needs follow-up' : 'Requiere seguimiento'}</strong>
+                )}
+                <div className="acciones-registro">
+                  {c.telefono ? (
+                    <>
+                      <a className="boton secundario" href={'tel:' + c.telefono}>
+                        {t.llamar}
+                      </a>
+                      <a
+                        className="boton secundario"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        href={
+                          'https://wa.me/' +
+                          c.telefono.replace(/\D/g, '') +
+                          '?text=' +
+                          encodeURIComponent(
+                            (en
+                              ? 'Hello! This is Divoox. To finish signing up in Divoox Driver, open the app. '
+                              : '¡Hola! Te escribimos de Divoox para ayudarte a completar tu registro en Divoox Driver. ') +
+                              mensajes[c.que],
+                          )
+                        }
+                      >
+                        WhatsApp
+                      </a>
+                    </>
+                  ) : (
+                    <span>{en ? 'No phone on file' : 'Sin teléfono registrado'}</span>
+                  )}
+                  {alVerificar ? (
+                    <button
+                      type="button"
+                      className="boton secundario"
+                      data-testid="tarea-zona-completar"
+                      onClick={() => alVerificar(c.id)}
+                    >
+                      {t.completar}
+                    </button>
+                  ) : null}
+                </div>
+                <form
+                  className="registro-gestion"
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    const f = new FormData(e.currentTarget);
+                    void mandar('POST', '/datos/agent/zone-tasks/follow-up', {
+                      id: c.id,
+                      dias: Number(f.get('dias')),
+                      motivo: f.get('motivo'),
+                    });
+                  }}
                 >
-                  {t.completar}
-                </button>
-              ) : null}
+                  <select name="dias" aria-label={en ? 'Follow-up' : 'Seguimiento'}>
+                    <option value="1">{en ? 'Review in 24 hours' : 'Revisar en 24 horas'}</option>
+                    <option value="3">{en ? 'Review in 3 days' : 'Revisar en 3 días'}</option>
+                    <option value="7">{en ? 'Review in 7 days' : 'Revisar en 7 días'}</option>
+                    <option value="0">{en ? 'Mark as handled' : 'Marcar como gestionado'}</option>
+                  </select>
+                  <select
+                    name="motivo"
+                    aria-label={en ? 'Reason' : 'Motivo'}
+                    required
+                    defaultValue=""
+                  >
+                    <option value="" disabled>
+                      {en ? 'Choose a reason' : 'Selecciona el motivo'}
+                    </option>
+                    <option value="sin_respuesta">{en ? 'No reply' : 'Sin respuesta'}</option>
+                    <option value="contactado">{en ? 'Contacted' : 'Contactado'}</option>
+                    <option value="desiste">{en ? 'Declined' : 'Desistió'}</option>
+                    <option value="otro">{en ? 'Other' : 'Otro'}</option>
+                  </select>
+                  <button type="submit" className="boton" disabled={enviando}>
+                    {en ? 'Save follow-up' : 'Guardar gestión'}
+                  </button>
+                </form>
+                <small>
+                  {en
+                    ? 'This only hides the task until activity resumes. It does not approve the account.'
+                    : 'La tarea vuelve si retoma el registro. Guardar no aprueba la cuenta.'}
+                </small>
+              </div>
             </li>
           ))}
         </ul>
         {resto > 0 ? <p className="pista">{t.masConductores(resto)}</p> : null}
-      </>
+      </details>
     );
   };
   const comercios = (x: TareasDeZona['tareas'][number]) => {
@@ -419,10 +523,15 @@ export function TareasZona({
       </h2>
       {tareas.map((x) => (
         <div key={x.tipo} className="tarea-zona" data-testid={`tarea-zona-${x.tipo}`}>
-          <p>
-            <strong>{t.que[x.tipo](zona)}</strong>
-          </p>
-          <p className="pista">{t.plazo(x.horas, plazoDe(x))}</p>
+          {x.tipo !== 'verificacion_por_completar' && (
+            <>
+              {' '}
+              <p>
+                <strong>{t.que[x.tipo](zona)}</strong>
+              </p>
+              <p className="pista">{t.plazo(x.horas, plazoDe(x))}</p>
+            </>
+          )}{' '}
           {x.tipo === 'verificacion_por_completar'
             ? verificacion(x)
             : x.tipo === 'comercio_por_aprobar'

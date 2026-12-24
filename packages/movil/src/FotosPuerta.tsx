@@ -72,10 +72,18 @@ function confirmar(titulo: string, mensaje: string, si: string, no: string): Pro
     return Promise.resolve(conf ? conf(`${titulo}\n\n${mensaje}`) : true);
   }
   return new Promise((ok) =>
-    Alert.alert(titulo, mensaje, [
-      { text: no, style: 'cancel', onPress: () => ok(false) },
-      { text: si, style: 'destructive', onPress: () => ok(true) },
-    ]),
+    Alert.alert(
+      titulo,
+      mensaje,
+      [
+        { text: no, style: 'cancel', onPress: () => ok(false) },
+        { text: si, style: 'destructive', onPress: () => ok(true) },
+      ],
+      {
+        // C-PASO-GUARDADO-ANTES: en Android otro aviso puede cerrar este sin respuesta: es «no».
+        onDismiss: () => ok(false),
+      },
+    ),
   );
 }
 

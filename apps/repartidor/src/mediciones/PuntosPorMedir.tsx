@@ -23,6 +23,7 @@ import {
   Text,
   achicarFotoEvidencia,
   e,
+  conVentanaPrecision,
 } from '@tumbite/movil';
 import { AccionFija } from '../piezas/AccionFija';
 import { Mapa } from '../piezas/Mapa';
@@ -287,7 +288,9 @@ function Medir({
         hora: Date.now(),
       });
     const leer = () =>
-      void Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Highest })
+      void Location.getCurrentPositionAsync(
+        conVentanaPrecision({ accuracy: Location.Accuracy.Highest }),
+      )
         .then(anotar)
         .catch(() => undefined);
     leer();
@@ -296,7 +299,11 @@ function Medir({
     relectura.current = setInterval(leer, 5000);
     vigia.current?.remove();
     vigia.current = await Location.watchPositionAsync(
-      { accuracy: Location.Accuracy.BestForNavigation, timeInterval: 1000, distanceInterval: 0 },
+      conVentanaPrecision({
+        accuracy: Location.Accuracy.BestForNavigation,
+        timeInterval: 1000,
+        distanceInterval: 0,
+      }),
       anotar,
     );
   }, []);
@@ -354,7 +361,9 @@ function Medir({
       const aqui =
         lectura && ahora - lectura.hora < 60_000
           ? lectura
-          : await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.High })
+          : await Location.getCurrentPositionAsync(
+              conVentanaPrecision({ accuracy: Location.Accuracy.High }),
+            )
               .then((pos) => ({
                 lat: pos.coords.latitude,
                 lng: pos.coords.longitude,

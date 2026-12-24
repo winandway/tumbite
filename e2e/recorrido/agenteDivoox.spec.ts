@@ -347,15 +347,23 @@ for (const idioma of ['es', 'en'] as const) {
     }
     if (z.pais === 'VE') {
       const rutaPrepago = '**/datos/repartidor/saldo-prepago?actividad=1';
-      await pr.route(
-        rutaPrepago,
-        (route) => route.fulfill({ status: 503, json: { error: 'offline' } }),
-        { times: 1 },
+      // Sostener el corte mientras se comprueba el aviso. La recuperación automática
+      // se prueba por separado en billeteraEmulador y puede retirar el aviso por sí sola.
+      await pr.route(rutaPrepago, (route) =>
+        route.fulfill({ status: 503, json: { error: 'offline' } }),
       );
       await pr.getByTestId('bolsillo-viajes').click();
       await expect(pr.getByTestId('fondos-reintentar')).toBeVisible({ timeout: 8000 });
       await expect(pr.getByTestId('comprar-saldo')).toBeVisible();
-      await pr.getByTestId('fondos-reintentar').click();
+      const reintentar = pr.getByTestId('fondos-reintentar').getByRole('button');
+      await expect(reintentar).toBeVisible();
+      await pr.unroute(rutaPrepago);
+      const actualizado = pr.waitForResponse(
+        (r) => r.url().endsWith('/datos/repartidor/saldo-prepago?actividad=1') && r.ok(),
+        { timeout: 10000 },
+      );
+      await reintentar.click({ timeout: 5000 });
+      await actualizado;
       await expect(pr.getByTestId('fondos-reintentar')).toHaveCount(0);
       await pr.getByTestId('bolsillo-ganancias').click();
     }
@@ -413,13 +421,17 @@ for (const idioma of ['es', 'en'] as const) {
       );
       await pr.getByTestId('bolsillo-viajes').click();
       await pr.getByTestId('bolsillo-ganancias').click();
-      await expect(pr.getByText('Consultar estado', { exact: true }).first()).toBeVisible();
+      await expect(pr.getByText('No pudimos cargar las opciones de retiro.')).toBeVisible();
+      await expect(pr.getByText('Consultar estado', { exact: true })).toHaveCount(0);
       await expect(pr.getByTestId('pasar-saldo-abrir')).toBeVisible();
-      await pr.getByText('Consultar estado', { exact: true }).first().click();
+      await pr.getByTestId('retiro-pm-reintentar').click();
       await expect(pr.getByTestId('retiro-pago-movil')).toBeVisible();
     }
     const tarjeta = pr.getByTestId('cobrar-efectivo');
     await expect(tarjeta).toBeVisible({ timeout: 30_000 });
+    await expect(tarjeta).toContainText(
+      idioma === 'es' ? 'Máximo en efectivo ahora' : 'Current cash limit',
+    );
     await tarjeta.scrollIntoViewIfNeeded();
     await foto(tarjeta, 'conductor-cobrar');
     await pr.getByTestId('cobro-abrir').click();
@@ -788,6 +800,14 @@ for (const idioma of ['es', 'en'] as const) {
       await pr.getByTestId('recarga-pm-monto').fill('5');
       await pr.getByTestId('recarga-pm-usd').click();
       await pr.getByTestId('recarga-pm-ya-pague').click();
+      await pr.getByTestId('recarga-pm-referencia').fill('1234');
+      await pr.getByTestId('recarga-pm-enviar').click();
+      const avisoBanco = pr.getByText('Elige el banco desde donde pagaste.');
+      await expect(avisoBanco).toBeVisible();
+      await pr.getByTestId('recarga-pm-banco').click();
+      await pr.getByText(/^0105 · Mercantil/).click({ timeout: 5000 });
+      await expect(avisoBanco).toHaveCount(0);
+      await pr.getByTestId('recarga-pm-referencia').fill('');
       const recibo = await browser.newPage({ viewport: { width: 740, height: 495 } });
       await recibo.setContent(
         '<main style="font:32px Arial;padding:40px"><b>Pago realizado</b><p>Banco origen: Mercantil</p><p>Referencia: 8745122228</p><p>Monto: USD 5.00</p><small>SIMULACION SIN VALIDEZ</small></main>',
@@ -835,8 +855,20 @@ for (const idioma of ['es', 'en'] as const) {
       await forma.locator('input').nth(0).fill('V-12345678');
       await forma.locator('input').nth(1).fill('04140000001');
       await forma.locator('input').last().fill('1');
+      // Se corta la respuesta después del envío en el servidor local. Consultar nunca repite el POST.
+      let envios = 0;
+      await pr.route('**/datos/repartidor/retiro-pago-movil', async (route) => {
+        if (route.request().method() !== 'POST') return route.fallback();
+        envios++;
+        const respuesta = await route.fetch();
+        expect(respuesta.ok()).toBeTruthy();
+        await route.abort();
+      });
       await forma.getByTestId('retiro-pm-confirmar').click();
+      await expect(pr.getByTestId('retiro-pm-reintentar')).toContainText('Consultar estado');
+      await pr.getByTestId('retiro-pm-reintentar').click();
       await expect(pr.getByTestId('retiro-pm-pendiente')).toContainText('En proceso');
+      expect(envios).toBe(1);
       const fondos = await (
         await request.get('/datos/billetera', { headers: h(conductor.token) })
       ).json();

@@ -7,6 +7,7 @@ import {
   PantallaCarga,
   PreguntaLugar,
   PuertaTelefono,
+  SesionSinConfirmar,
   useSesion,
   Text,
 } from '@tumbite/movil';
@@ -50,12 +51,15 @@ function Portada() {
 }
 
 export default function Entrada() {
-  const { api, cargando, usuario } = useSesion();
+  const { api, cargando, usuario, sinConfirmar } = useSesion();
   useEffect(() => {
     if (!cargando && !usuario) limpiarRecarga();
   }, [cargando, usuario]);
   // C-ARRANQUE-CON-MARCA: la pantalla de carga con la marca de la app mientras se lee la sesión.
   if (cargando) return <PantallaCarga />;
+  // T2 (23 dic 2026): sin señal, una sesión guardada por una versión anterior no se pudo confirmar. No
+  // es un cierre de sesión: se ofrece reintentar (sigue guardada), como en Divoox y Merchant.
+  if (!usuario && sinConfirmar) return <SesionSinConfirmar />;
   // C-TELEFONO-AL-REGISTRARSE: la cuenta nueva confirma su celular por SMS antes de entrar.
   return usuario ? (
     // C-BASE-CARGA: todo lo que Inicio pide al abrir llega en una sola petición, en lotes.

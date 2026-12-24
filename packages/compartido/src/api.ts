@@ -1,3 +1,4 @@
+import { conCorte } from './conCorte';
 import {
   DEMORA_SECUNDARIO_MS,
   RUTAS_ARRANQUE_DESPUES,
@@ -128,6 +129,8 @@ export const TIEMPO_LECTURA_MS = 15_000;
  * dice «tardó demasiado» (antes, con mala señal, el botón se quedaba esperando para siempre).
  */
 export const TIEMPO_FOTO_MS = 45_000;
+/** Un archivo de la cola sin conexión (Flex): con mala señal se le da más, pero nunca para siempre. */
+export const TIEMPO_ARCHIVO_MS = 120_000;
 
 /** C-BUSCADOR-SERIO: una petición cancelada a propósito (`senal`) termina con este estado. */
 export const ESTADO_CANCELADA = -1;
@@ -352,30 +355,26 @@ export function crearApi(op: OpcionesApi) {
     if (celda && !headers['x-divoox-celda']) headers['x-divoox-celda'] = celda;
     // Sin límite, una petición sin respuesta dejaba la pantalla cargando para siempre.
     // C-LECTURA-REINTENTO: una lectura que no responde se repite una vez; un envío nunca se repite.
-    const intento = async (ms: number) => {
-      const corte = typeof AbortController === 'undefined' ? null : new AbortController();
-      if (extra?.senal?.aborted) throw new Error('cancelada');
-      const reloj = corte ? setTimeout(() => corte.abort(), ms) : null;
-      extra?.senal?.addEventListener('abort', () => corte?.abort(), { once: true });
-      try {
-        const init = {
-          method: metodo,
-          headers,
-          body: cuerpo === undefined ? undefined : JSON.stringify(cuerpo),
-          credentials: credenciales,
-          signal: corte?.signal,
-        } as Parameters<typeof fetch>[1];
-        const r = await hacer(`${op.base}${ruta}`, init);
-        return { r, reloj };
-      } catch (e) {
-        if (reloj) clearTimeout(reloj);
-        throw e;
-      }
-    };
+    // C-PASO-GUARDADO-ANTES: el tope cubre la respuesta entera y no depende de que la red obedezca.
+    const intento = (ms: number) =>
+      conCorte(
+        async (senal) => {
+          const r = await hacer(`${op.base}${ruta}`, {
+            method: metodo,
+            headers,
+            body: cuerpo === undefined ? undefined : JSON.stringify(cuerpo),
+            credentials: credenciales,
+            signal: senal,
+          } as Parameters<typeof fetch>[1]);
+          return { r, datos: (await r.json().catch(() => null)) as unknown };
+        },
+        ms,
+        extra?.senal,
+      );
     let res: Response;
-    let reloj: ReturnType<typeof setTimeout> | null;
+    let datos: unknown;
     try {
-      ({ r: res, reloj } =
+      ({ r: res, datos } =
         metodo === 'GET'
           ? await intento(op.tiempoMs ?? TIEMPO_LECTURA_MS).catch((e: unknown) => {
               if (extra?.senal?.aborted) throw e;
@@ -385,15 +384,20 @@ export function crearApi(op: OpcionesApi) {
     } catch {
       if (extra?.senal?.aborted) throw new ErrorApi('', ESTADO_CANCELADA);
       avisarRed(false);
+      const en = op.idioma?.() === 'en';
+      // C-SIN-RED-LECTURA (23 dic 2026): al solo leer no hay nada escrito que cuidar; el aviso habla
+      // solo de la conexión. En un envío se dice que lo escrito sigue en la pantalla.
       throw new ErrorApi(
-        op.idioma?.() === 'en'
-          ? 'No connection. Your info is safe here; try again in a moment.'
-          : 'Sin conexión. Lo que escribiste sigue aquí; intenta de nuevo en un momento.',
+        metodo === 'GET'
+          ? en
+            ? 'No connection. Check your internet and try again in a moment.'
+            : 'Sin conexión. Revisa tu internet e intenta de nuevo en un momento.'
+          : en
+            ? 'No connection. Your info is safe here; try again in a moment.'
+            : 'Sin conexión. Lo que escribiste sigue aquí; intenta de nuevo en un momento.',
         0,
       );
     }
-    let datos: unknown = await res.json().catch(() => null);
-    if (reloj) clearTimeout(reloj);
     // C-BASE-OCUPADA: la base del servidor saturada es cosa de segundos. Una lectura se repite UNA vez,
     // con una espera al azar (cada teléfono a su hora: nunca todos juntos contra la misma base).
     const pide = retryAfterMs(res);
@@ -410,9 +414,7 @@ export function crearApi(op: OpcionesApi) {
     ) {
       await new Promise((r) => setTimeout(r, Math.max(1000, pausaHasta - Date.now())));
       try {
-        ({ r: res, reloj } = await intento(op.tiempoMs ?? TIEMPO_LECTURA_MS));
-        datos = await res.json().catch(() => null);
-        if (reloj) clearTimeout(reloj);
+        ({ r: res, datos } = await intento(op.tiempoMs ?? TIEMPO_LECTURA_MS));
         if (esBaseOcupadaRespuesta(res.status, datos)) pausar(retryAfterMs(res), ruta, datos);
         else if (res.ok) ocupadasSeguidas = 0;
       } catch {
@@ -460,14 +462,20 @@ export function crearApi(op: OpcionesApi) {
     if (idioma) headers['x-idioma'] = idioma;
     const token = op.token?.();
     if (token) headers.authorization = `Bearer ${token}`;
+    type Respuesta = (T & { error?: string; campo?: string }) | null;
     let res: Response;
+    let datos: Respuesta;
     try {
-      res = await hacer(`${op.base}${ruta}`, {
-        method: 'POST',
-        headers,
-        body: archivo,
-        credentials: credenciales,
-      } as Parameters<typeof fetch>[1]);
+      ({ res, datos } = await conCorte(async (senal) => {
+        const r = await hacer(`${op.base}${ruta}`, {
+          method: 'POST',
+          headers,
+          body: archivo,
+          credentials: credenciales,
+          signal: senal,
+        } as Parameters<typeof fetch>[1]);
+        return { res: r, datos: (await r.json().catch(() => null)) as Respuesta };
+      }, TIEMPO_ARCHIVO_MS));
     } catch {
       throw new ErrorApi(
         op.idioma?.() === 'en'
@@ -476,8 +484,6 @@ export function crearApi(op: OpcionesApi) {
         0,
       );
     }
-    const datos = (await res.json().catch(() => null)) as
-      (T & { error?: string; campo?: string }) | null;
     if (token && esSesionTerminada(res, datos)) op.alSesionTerminada?.(token, motivoCierre(datos));
     if (esRegionNoDisponible(res.status, datos)) avisarRegionNoDisponible();
     if (!res.ok)
@@ -535,28 +541,25 @@ export function crearApi(op: OpcionesApi) {
     const token = op.token?.();
     if (token) headers.authorization = `Bearer ${token}`;
     let res: Response;
+    let datos: RespuestaFoto | null;
     // C-FOTO-CARA-A-LA-VISTA: con límite. Sin él, con mala señal, la subida esperaba para siempre.
-    const corte = typeof AbortController === 'undefined' ? null : new AbortController();
-    let tardo = false;
-    const reloj = corte
-      ? setTimeout(() => {
-          tardo = true;
-          corte.abort();
-        }, op.tiempoFotoMs ?? TIEMPO_FOTO_MS)
-      : null;
+    let corte: AbortSignal | undefined;
     const en = op.idioma?.() === 'en';
     try {
-      res = await hacer(`${op.base}${ruta}`, {
-        method: 'POST',
-        headers,
-        body: foto,
-        credentials: credenciales,
-        signal: corte?.signal,
-      } as Parameters<typeof fetch>[1]);
-    } catch {
-      if (reloj) clearTimeout(reloj);
+      ({ res, datos } = await conCorte(async (senal) => {
+        corte = senal;
+        const r = await hacer(`${op.base}${ruta}`, {
+          method: 'POST',
+          headers,
+          body: foto,
+          credentials: credenciales,
+          signal: senal,
+        } as Parameters<typeof fetch>[1]);
+        return { res: r, datos: (await r.json().catch(() => null)) as RespuestaFoto | null };
+      }, op.tiempoFotoMs ?? TIEMPO_FOTO_MS));
+    } catch (x) {
       avisarRed(false);
-      throw tardo
+      throw corte?.aborted || (x as Error)?.message === 'sin respuesta a tiempo'
         ? new ErrorApi(
             en
               ? 'The upload took too long. Check your signal and tap Retry: your photo is still here.'
@@ -574,8 +577,6 @@ export function crearApi(op: OpcionesApi) {
             { motivo: 'sin_conexion' },
           );
     }
-    const datos = (await res.json().catch(() => null)) as RespuestaFoto | null;
-    if (reloj) clearTimeout(reloj);
     avisarRed(true);
     // C-FOTO-ENTREGA-IPHONE: si el servidor dijo que sí, la foto subió (algunas rutas no devuelven
     // su dirección); antes eso salía como «No se pudo subir la foto.» con la foto ya guardada.

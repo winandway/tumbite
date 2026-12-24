@@ -380,8 +380,15 @@ export async function camilaAtiendeTicket(
   if (aprendida) decision = { accion: 'responder', tema: 'usar_app', quien: null, por: 'reglas' };
   // No está segura: el modelo barato elige la categoría, solo en un caso abierto en la web y con el
   // permiso de IA que vale en la web. C-CAMILA-IA-SIN-PREGUNTAR: un caso abierto desde una app (o sin
-  // saber de dónde) nunca va al modelo, aunque la persona haya dicho que sí en la web.
-  if (!decision && !reintento && (t.tipo === 'queja' || t.tipo === 'soporte')) {
+  // saber de dónde) nunca va al modelo, aunque la persona haya dicho que sí en la web. Y solo con el
+  // mensaje que lo abrió: de los siguientes no se guarda por dónde entraron (pudo ser una app sin permiso);
+  // con más de uno lo ve el equipo.
+  if (
+    !decision &&
+    !reintento &&
+    mensajes.length === 1 &&
+    (t.tipo === 'queja' || t.tipo === 'soporte')
+  ) {
     const suya =
       t.usuario_id && datos.desde === 'web' ? await fichaDeUsuario(db, t.usuario_id) : null;
     if (Number(suya?.permiso_ia ?? 0) === 1) {

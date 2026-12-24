@@ -1,15 +1,15 @@
-# Autorización: web · la política de privacidad dice qué hace cada canal de soporte con la IA (commits 3fe7659f1e, 93d67ef7bb, ac89427499, a1866705d6 y e9a85bdf51)
+# Autorización: web · la política de privacidad dice qué hace cada canal de soporte con la IA (commits 3fe7659f1e, 93d67ef7bb, ac89427499, a1866705d6, e9a85bdf51, 4be160b728, 56bb51d638 y 2bb569a550)
 
 Módulo: web
 Tipo: normal
 Autor: sesión «youthful-wilson» (rama fase-camila-sin-permiso-23dic)
 Ordenó: Gerencia
 Cita: «La política de privacidad (es/en) y Docs dicen la verdad en el mismo cambio: por WhatsApp, web y correo los mensajes de ayuda se procesan con un proveedor externo de IA para responder; cómo pedir una persona. Sin marcas de IA.»
-Commit: e9a85bdf51
+Commit: 4be160b728
 
 ## Qué se cambia
 
-La política de privacidad (apps/panel/src/sitio/legales.ts y su prueba), en español y en inglés: el chat de soporte, WhatsApp y el correo; qué datos de la cuenta recibe el proveedor; las fotos y los audios por WhatsApp, con la excepción de las fotos de registro que se piden ahí; los casos; qué pasa con quien dijo que no (lo que se elige en la web o en la app vale ahí; por WhatsApp y por correo los mensajes de ayuda se procesan igual con el proveedor, pero solo lo que escribe en ese momento, sin los datos de su cuenta ni lo anterior); y cómo pedir una persona. No cambia la portada, el pie ni ninguna otra página. En Docs se corrigen solo las frases de las guías de soporte que prometían lo contrario. La línea del chat de la web va en el paso siguiente.
+La política de privacidad (apps/panel/src/sitio/legales.ts y su prueba), en español y en inglés: el chat de soporte, WhatsApp y el correo; qué datos de la cuenta recibe el proveedor; las fotos y los audios por WhatsApp, con la excepción de las fotos de registro que se piden ahí; los casos; qué pasa con quien dijo que no (lo que se elige en la web o en la app vale ahí; por WhatsApp y por correo los mensajes de ayuda se procesan igual con el proveedor, pero solo lo que escribe en ese momento, sin los datos de su cuenta ni lo anterior); que por WhatsApp y por correo los datos de la cuenta van solo con el permiso dado en la app, y en el chat de la web con su línea; la lista de esos datos también en la parte de proveedores (nombre, país, ciudad, papel, estado de la cuenta y del vehículo, saldo, regalo de arranque, equipo y fallos reportados); qué recibe si la persona no tiene cuenta; y cómo pedir una persona. No cambia la portada, el pie ni ninguna otra página. En Docs se corrigen solo las frases de las guías de soporte que prometían lo contrario. La línea del chat de la web va en el paso siguiente.
 
 ## Por qué
 
@@ -17,15 +17,15 @@ La política publicada dice que lo de WhatsApp se procesa con IA «solo si diste
 
 ## Riesgo y consecuencias
 
-Es texto. Lo peor que puede pasar es una frase inexacta en los dos idiomas. El dueño y el auditor de tiendas compararon con el código las frases hasta ac89427499; las de a1866705d6 y e9a85bdf51 esperan su nueva revisión.
+Es texto. Lo peor que puede pasar es una frase inexacta en los dos idiomas. El dueño y el auditor de tiendas compararon con el código las frases hasta ac89427499; las de a1866705d6, e9a85bdf51 y 4be160b728 esperan su nueva revisión.
 
 ## Cómo se vuelve atrás
 
-Se revierten los cinco commits juntos y se publica por el tren. La política y el servidor van siempre juntos: revertir uno solo dejaría una promesa falsa.
+Se revierten los ocho commits juntos y se publica por el tren. La política y el servidor van siempre juntos: revertir uno solo dejaría una promesa falsa.
 
 ## Respuesta del dueño
 
-PENDIENTE DE NUEVA REVISIÓN: los cambios a1866705d6 y e9a85bdf51 son posteriores a la revisión de ac89427499 y cambian la regla del «no». La contesta el dueño del módulo o su suplente, no el autor.
+PENDIENTE DE NUEVA REVISIÓN: los cambios a1866705d6, e9a85bdf51, 4be160b728, 56bb51d638 y 2bb569a550 son posteriores a la revisión de ac89427499 y cambian qué datos salen al proveedor. La contesta el dueño del módulo o su suplente, no el autor.
 
 Contesta:
 Qué gana:
