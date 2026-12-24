@@ -281,7 +281,8 @@ export function algoDelPasajero(texto: string): boolean {
 
 const PREGUNTA_COMO =
   /\b(que (hago|hacer) si|(?<!no )puedo|se puede|what (do|should) i do if|can i)\b/;
-const OTRO_PAGO = /\b(bono|regalo|premio|invitar|referid\w+|recarga|retiro|bonus|gift|sino)\b/;
+const OTRO_PAGO =
+  /\b(bono|regalo|premio|invitar|referid\w+|recarga|retiro|bonus|gift|sino (con|por))\b/;
 /** El conductor cuenta que el pasajero no le pagó. */
 export function noLePagaron(texto: string): boolean {
   const t = normalizar(texto);

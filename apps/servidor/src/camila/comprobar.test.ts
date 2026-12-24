@@ -1164,6 +1164,7 @@ describe('C-CAMILA-COMPRUEBA: la segunda vuelta del dueño', () => {
   it.each([
     'el pasajero no pagó',
     'el cliente no ha pagado el viaje',
+    'el pasajero no me pagó sino la mitad',
     'el pasajero no me pagó',
     'los pasajeros no me pagaron',
     'el cliente se fue sin pagar',
