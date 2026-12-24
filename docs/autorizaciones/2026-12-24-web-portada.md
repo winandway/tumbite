@@ -5,7 +5,7 @@ Tipo: normal
 Autor: sesión SEO Actualización de Web, rama codex/web-divoox-aprobada
 Ordenó: Richard
 Cita: «Autorizo romper el congelamiento de web»
-Commit: ver revisión independiente del cambio web en el historial de esta rama.
+Commit: 2026c71757b2385a209ed72f67a0bd5fd3157ece
 
 ## Qué se cambia
 
@@ -29,3 +29,7 @@ Contesta: revisor-calidad
 Qué gana: las empresas encuentran Flex desde la portada, los visitantes ven las redes y los inversionistas tienen una página bilingüe propia que conserva las rutas de campañas.
 Qué puede romper: la navegación por idioma, el buscador real, los enlaces a las apps y los destinos de campañas. Copiar el noindex del prototipo quitaría visibilidad a páginas públicas. Los destinos /es/merchants y /es/drivers devuelven la portada inglesa y no sirven como páginas propias.
 ¿Puede esperar a la 1.0?: Sí. En la revisión 52353b4, inicio y Flex responden 200 con títulos principales y direcciones canónicas correctas en ambos idiomas, sin noindex. El estado público indica funcionamiento normal a las 04:51 UTC del 24 de diciembre. La redirección de /es/investors a Gerentes de Zona corresponde a la retirada de franquicias. Los problemas de idioma en las dos rutas indicadas merecen revisión separada y no exigen reemplazar la portada. No hay evidencia de una emergencia que obligue a adelantar el rediseño. Para anticiparlo se requiere la excepción expresa de Richard para web y la firma independiente posterior.
+
+## Revisión independiente tras la excepción de Richard
+
+APROBADO por revisor-calidad para el módulo web en 2026c71757b2385a209ed72f67a0bd5fd3157ece. Se comprobó la excepción expresa de la cita, la conservación de los destinos del pie y las guías del mapa en las seis páginas compiladas, los metadatos y el menú de 375 px. Se devolvió y corrigió el despliegue del registro fuera de zona, con prueba en rojo y verde. En pruebas dirigidas pasaron 67 de sitio y servidor, 10 de textos y cobertura de zona y 24 de Docs. Esta firma del módulo no sustituye la preentrega, la verificación de la nube ni la lectura pública de Trenes.
