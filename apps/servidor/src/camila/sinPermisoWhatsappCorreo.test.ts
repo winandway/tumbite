@@ -873,6 +873,10 @@ describe('C-CAMILA-IA-SIN-PREGUNTAR: lo de dentro de las apps no se mezcla', () 
     expect(caso?.motivo).toBe('pide_persona');
     for (const x of [
       'No autorizo que la IA lea esto',
+      'No quiero ninguna IA',
+      'No quiero seguir hablando con la IA',
+      'No quiero que me sigan contestando con inteligencia artificial',
+      'No quiero que le manden mis mensajes a la inteligencia artificial',
       'No quiero que mis mensajes los lea una inteligencia artificial',
       'I do not want to be helped by AI',
       'I don’t want artificial intelligence',

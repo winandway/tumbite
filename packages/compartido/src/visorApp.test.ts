@@ -20,6 +20,9 @@ describe('C-CAMILA-IA-SIN-PREGUNTAR: qué página abrió una app por dentro', ()
       ),
     ).toBe('ios');
     expect(visorDeLaApp(ANDROID)).toBe('android');
+    // Un modelo con paréntesis (los Motorola) también es la app.
+    for (const modelo of ['moto g(9) play', 'moto e(7) plus'])
+      expect(visorDeLaApp(ANDROID.replace('SM-A155M', modelo)), modelo).toBe('android');
   });
 
   it('un navegador, y el de dentro de Instagram, Facebook o Google, es la web', () => {

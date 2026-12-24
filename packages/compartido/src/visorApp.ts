@@ -12,8 +12,9 @@ export type VisorApp = 'ios' | 'android' | null;
 
 const IOS_PELADO =
   /^Mozilla\/5\.0 \((iPhone|iPad|iPod|Macintosh)[^)]*\) AppleWebKit\/[\d.]+ \(KHTML, like Gecko\)$/;
+// El modelo puede llevar paréntesis: «moto g(9) play».
 const ANDROID_PELADO =
-  /^Mozilla\/5\.0 \(Linux;[^)]*; wv\) AppleWebKit\/[\d.]+ \(KHTML, like Gecko\) Version\/[\d.]+ Chrome\/[\d.]+( Mobile)? Safari\/[\d.]+$/;
+  /^Mozilla\/5\.0 \(Linux;.*; wv\) AppleWebKit\/[\d.]+ \(KHTML, like Gecko\) Version\/[\d.]+ Chrome\/[\d.]+( Mobile)? Safari\/[\d.]+$/;
 
 export function visorDeLaApp(agente: string | null | undefined): VisorApp {
   const ua = (agente ?? '').trim();
