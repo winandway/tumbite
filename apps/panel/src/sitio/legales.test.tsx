@@ -256,6 +256,14 @@ describe('C-PRIVACIDAD-REGALO-LINEAS · la política cuenta el regalo y las lín
     expect(JSON.stringify(PRIVACIDAD.es)).toContain('incluida China');
     expect(JSON.stringify(PRIVACIDAD.en)).toContain('including in China');
   });
+  it('C-CAMILA-IA-SIN-PREGUNTAR: lo que puede quedar en China nombra también los datos de la cuenta, con su condición', () => {
+    expect(texto(PRIVACIDAD.es)).toContain(
+      'puede tratar y guardar en China lo que recibe (mensajes, capturas, fotos de verificación y de catálogo y, solo si diste tu permiso en la app o si escribes en el chat de la web, los datos de tu cuenta que explica la sección 2)',
+    );
+    expect(texto(PRIVACIDAD.en)).toContain(
+      'may process and store in China what it receives (messages, screenshots, verification and catalog photos and, only if you gave your permission in the app or if you write in the website chat, the account details explained in section 2)',
+    );
+  });
   it('C-CUENTA-UNICA: la política explica una cuenta con varios papeles, tratados por separado', () => {
     expect(texto(PRIVACIDAD.es)).toMatch(
       /Una cuenta, varios papeles.*Los datos de cada papel se tratan por separado.*nunca se mezclan.*sus propios términos/,

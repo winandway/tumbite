@@ -97,6 +97,7 @@ import {
   anotarSinRespuesta,
   darRegaloArranque,
   datoDeSuCuenta,
+  esSenalEscrita,
   ejecutar,
   estadoCuenta,
   explicarSaldo,
@@ -877,7 +878,7 @@ async function conModelo(deQuien: Contexto, tope: number): Promise<string | null
         .join('')
         .trim();
       // La señal escrita como texto nunca se le enseña a la persona.
-      if (callada && /dato_de_su_cuenta|\bcuenta:\s?\w/i.test(texto)) {
+      if (callada && esSenalEscrita(texto)) {
         deQuien.pideDato = 'otro';
         return null;
       }
@@ -1599,7 +1600,8 @@ export async function recibirMensaje(
         const mirar = TEMAS_COMPROBAR.find((x) => x === (tema ?? c.pideRevision));
         if (mirar && !retomar) comprobado = await revisar(db, () => comprobarTema(c, mirar));
         if (comprobado) respuesta = await contarLoComprobado(comprobado);
-        else if (tema === 'caso')
+        // Un correo sin confirmar no es el dueño de la cuenta: tampoco sus casos (C-CAMILA-CORREO-HILO).
+        else if (tema === 'caso' && !sinCuenta)
           respuesta = textoDeCasos(await casosDeLaPersona(db, persona.id), idioma);
         else if (tema) {
           respuesta = (await datoDeSuCuenta(c, tema)) ?? '';

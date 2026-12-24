@@ -101,8 +101,6 @@ export function motivoDeIgnorar(d: CorreoQueEntra): string | null {
 
 const CORTES = [
   /^>/,
-  /^El .{5,300} escribi[oó]:?\s*$/i,
-  /^On .{5,300} wrote:?\s*$/i,
   /^-{2,} ?(Original Message|Mensaje original|Forwarded message|Mensaje reenviado)/i,
   /^(Begin forwarded message|Inicio del mensaje reenviado)\s*:/i,
   /^\*{0,2}(De|From)\s*:\*{0,2} .+/i,
@@ -111,15 +109,40 @@ const CORTES = [
   /^(Enviado desde mi|Sent from my|Enviado desde Outlook|Get Outlook for) /i,
   // C-CAMILA-CHINO: QQ, NetEase, Outlook y Foxmail en chino, que citan sin «>».
   /^-*\s*(原始邮件|原始郵件|转发的邮件|轉寄的郵件|转发邮件|回复的原邮件)\s*-*$/,
-  /^\*{0,2}(发件人|寄件者|寄件人|發件人)\s*[::]/,
+  /^\*{0,2}(发件人|寄件者|寄件人|發件人)\s*[:\uff1a]/,
   // En cualquier idioma: el encabezado de la cita trae nuestra dirección entre «<» y «>».
   /<[^<>\s:]*@divoox\.com>/i,
 ];
 /** «El lun, 17 nov… Camila <correo> escribió:», en los idiomas en que lo escriben los programas de correo. */
 const ABRE_CITA = /^(El|On|En|Em|Le|Il)\b|^在|@.+(于|於)|(于|於)\s?\d{4}年/i;
-const CIERRA_CITA = /(escribi[oó]|wrote|escreveu|a écrit|ha scritto|写道|寫道)\s*[::]\s*$/i;
-/** Ese encabezado siempre trae el año o el correo: así no se corta lo que la persona cuenta. */
-const DATO_DE_CITA = /@|\d{4}/;
+const CIERRA_CITA = /(escribi[oó]|wrote|escreveu|a écrit|ha scritto|写道|寫道)\s*([:\uff1a]?)\s*$/i;
+const HORA = /\d{1,2}[:h][\d:]{2,5}/;
+/** El correo de quien escribió, pegado al verbo: «Camila <correo> escribió:». */
+const CON_CORREO = /@\S+[\s>)\]*]*$/;
+/** Una fecha con su año y una coma, o la fecha en chino: «Nov 19, 2026, Divoox wrote:». */
+const CON_FECHA = /\d.*\b\d{4}\s?,|\d{4}年\d{1,2}月\d{1,2}日/;
+/** Así cuenta la persona, no un programa: «… me escribió:», «… el soporte escribió:». */
+const LO_CUENTA_ELLA =
+  /(\b(me|nos|te|le|les|mi|ci)|\b(el|la|un|una|mi|o|a|um|uma|the|an|my|your|le|une|mon|il|lo)\s+\p{L}+)\s*$|m['’]$/u;
+
+/**
+ * ¿Este renglón, entero o partido en varios, es el encabezado con el que un programa abre la cita? Siempre
+ * trae el correo de quien escribió, o la fecha con su hora, o lo citado debajo con «>»: empezar por «El» o
+ * «En» y nombrar un año no basta, para no perder lo que la persona cuenta.
+ */
+function abreLaCita(partes: string[], sigue: string) {
+  const renglon = partes.join(' ');
+  const fin = renglon.length < 400 ? CIERRA_CITA.exec(renglon) : null;
+  if (!fin || !ABRE_CITA.test(renglon) || (partes.length > 1 && !fin[2])) return false;
+  const antes = renglon.slice(0, fin.index);
+  if (CON_CORREO.test(antes) && /\d/.test(antes.split('@')[0] ?? '')) return true;
+  if (LO_CUENTA_ELLA.test(antes)) return false;
+  return (
+    sigue.startsWith('>') ||
+    CON_FECHA.test(antes) ||
+    (HORA.test(antes) && /\d/.test(antes.replace(HORA, '')))
+  );
+}
 
 /** Solo lo nuevo: se corta la cita del correo anterior, la firma del aparato y lo reenviado. */
 export function textoNuevo(texto: string) {
@@ -129,14 +152,20 @@ export function textoNuevo(texto: string) {
     .map((l) => l.trimEnd());
   const corte = lineas.findIndex((l, i) => {
     if (CORTES.some((r) => r.test(l.trim()))) return true;
-    if (!ABRE_CITA.test(l.trim())) return false;
-    // Puede venir partido en dos o tres renglones (Gmail).
+    // Puede venir partido en dos o tres renglones (Gmail), nunca con uno vacío en medio. Si el encabezado
+    // empieza más abajo, lo de este renglón es de la persona.
     return [1, 2, 3].some((n) => {
-      const junto = lineas
-        .slice(i, i + n)
-        .map((x) => x.trim())
-        .join(' ');
-      return junto.length < 400 && CIERRA_CITA.test(junto) && DATO_DE_CITA.test(junto);
+      const partes = lineas.slice(i, i + n).map((x) => x.trim());
+      const sigue =
+        lineas
+          .slice(i + n, i + n + 3)
+          .find((x) => x.trim())
+          ?.trim() ?? '';
+      return (
+        partes.every(Boolean) &&
+        abreLaCita(partes, sigue) &&
+        !partes.some((_, k) => k > 0 && abreLaCita(partes.slice(k), sigue))
+      );
     });
   });
   return (corte < 0 ? lineas : lineas.slice(0, corte)).join('\n').trim();

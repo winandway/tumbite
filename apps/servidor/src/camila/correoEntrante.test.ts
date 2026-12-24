@@ -349,6 +349,17 @@ describe('C-CAMILA-CORREO-FILTRO: lo que no es una persona escribiendo no gasta 
     ],
     ['Outlook con negritas', '**De:** Camila <c@otro.test>\n**Enviado:** martes'],
     ['Apple Mail, reenviado', 'Inicio del mensaje reenviado:\n'],
+    ['sin correo, con fecha y hora', 'El jue, 19 nov 2026 a las 10:02, Divoox Support escribió:'],
+    [
+      'iPhone en chino, con dos puntos anchos',
+      '在 2026年12月23日,10:00,Camila <c@otro.test> 写道\uff1a',
+    ],
+    ['«发件人», con dos puntos anchos', '发件人\uff1aCamila'],
+    ['sin correo ni hora, con lo citado en «>»', 'El lun, 17 nov escribió:\n> algo viejo'],
+    ['sin correo ni año', 'El 23 dic a las 10:02, Divoox Support escribió:'],
+    ['sin correo ni hora', 'On Nov 19, 2026, Divoox Support wrote:'],
+    ['sin correo ni dos puntos', 'El 19/11/26 a las 10:02, Divoox Support escribió'],
+    ['Outlook con mailto', 'El 23 dic 2026, Camila <c@otro.test<mailto:c@otro.test>> escribió:'],
     ['portugués', 'Em ter., 23 de dez. de 2026 às 10:00, Camila <c@otro.test> escreveu:'],
     [
       'otro idioma, con nuestra dirección',
@@ -358,6 +369,35 @@ describe('C-CAMILA-CORREO-FILTRO: lo que no es una persona escribiendo no gasta 
     expect(textoNuevo(`两个问题 / dos preguntas\n\n${cita}\n\nSALDO-SECRETO`)).toBe(
       '两个问题 / dos preguntas',
     );
+  });
+
+  it.each([
+    [
+      'partido en dos renglones',
+      'En 2026 me pasó esto\ny el soporte me escribió:\nque esperara tres días',
+    ],
+    ['en un renglón', 'El soporte de ustedes me escribió:\nque esperara tres días'],
+    ['sin dos puntos', 'El conductor me escribió\ny después no llegó'],
+    ['con fecha y hora', 'El 3 de marzo de 2026 a las 10:30 el soporte me escribió:\nque esperara'],
+    ['sin «me»', 'El 3 de marzo de 2026 a las 10:30 el soporte escribió:\nque esperara'],
+    ['en inglés', 'On my trip in 2026 the driver wrote:\nI am not coming'],
+  ])('no pierde lo que la persona cuenta (%s)', (_caso, cuenta) => {
+    expect(textoNuevo(cuenta)).toBe(cuenta);
+    // Y si debajo viene la cita de verdad, se corta solo la cita.
+    expect(
+      textoNuevo(
+        `${cuenta}\n\nEl mar, 23 dic 2026 a las 10:00, Camila <c@otro.test> escribió:\n\nSALDO-SECRETO`,
+      ),
+    ).toBe(cuenta);
+  });
+
+  it('un renglón que empieza con «El» o «En» no se va con la cita que tiene debajo', () => {
+    for (const salto of ['\n', '\n\n'])
+      expect(
+        textoNuevo(
+          `El conductor no llegó${salto}El mar, 23 dic 2026 a las 10:00, Camila <c@otro.test> escribió:\nSALDO-SECRETO`,
+        ),
+      ).toBe('El conductor no llegó');
   });
 
   it('no corta lo que la persona cuenta con sus palabras', () => {
