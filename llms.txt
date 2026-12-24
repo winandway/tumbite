@@ -330,7 +330,7 @@
 - [Your account · Divoox](https://divoox.com/docs/account): ⌘K← Docs Your accountCreate your accountOne Divoox account to order, drive and run your restaurant, with the same email and password. It takes a minute.You
 - [Create your account · Divoox](https://divoox.com/docs/account/create-account): One Divoox account to order, drive and run your restaurant, with the same email and password. It takes a minute.
 - [Your city’s customer group: your questions, on WhatsApp · Divoox](https://divoox.com/docs/account/customer-group): In the Divoox app and on the web we invite you once to the Divoox customer WhatsApp group in your city. There the Zone Manager answers your questions and s
-- [Map colors: day and night · Divoox](https://divoox.com/docs/account/map-colors): The Divoox map switches on its own: blue by day, dark at night. If you’d rather keep one, choose it in your account.
+- [Map colors: day and night · Divoox](https://divoox.com/docs/account/map-colors): Choose a light or dark map. In Divoox Driver, the driving map can also switch at sunset.
 - [Install Divoox from your phone’s browser](https://divoox.com/docs/account/install-from-browser): No app store needed: open Divoox in Chrome or Safari, add it to your Home Screen, and it opens full screen, like an app.
 - [Recover your account by WhatsApp or email · Divoox](https://divoox.com/docs/account/password): We send you a 6-digit code by WhatsApp (the fastest way) or by email. It expires in 5 minutes and works only once.
 - [Confirm your email · Divoox](https://divoox.com/docs/account/confirm-email): Your account is ready once your cell phone is confirmed with a code. You confirm your email later, whenever you like: a banner reminds you without holding 
