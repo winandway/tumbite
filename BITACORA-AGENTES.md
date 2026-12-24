@@ -1,3 +1,4 @@
+2026-12-23 · revisor-calidad · segunda vuelta de fotos, promesas y contestadores de Camila con el paso A unido (todos los países): APROBADO · ok · 8dfcee62d0a
 2026-12-23 · revisor-calidad · revisión de camila y web, fase-camila-sin-permiso-23dic (C-CAMILA-IA-SIN-PREGUNTAR) · ok, APROBADO · 600aa6eeff
 2026-12-23 · desarrollador · Camila sin pedir permiso (todos los países): siete detalles del revisor y del auditor antes de firmar, cada uno con su prueba vista en rojo · ok en las pruebas focales; la completa corre en la nube · 600aa6eeff
 2026-12-23 · revisor-calidad · revisé las fotos por WhatsApp, las promesas con su caso y los contestadores automáticos de Camila (todos los países): APROBADO · ok · 2e4ee3db329
