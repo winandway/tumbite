@@ -308,9 +308,13 @@ export function Portada({ idioma }: Props) {
         </div>
       </section>
       <dialog ref={pelicula} onClose={() => pelicula.current?.querySelector('video')?.pause()}>
-        <form method="dialog">
-          <button aria-label={en ? 'Close' : 'Cerrar'}>×</button>
-        </form>
+        <button
+          type="button"
+          aria-label={en ? 'Close' : 'Cerrar'}
+          onClick={() => pelicula.current?.close()}
+        >
+          ×
+        </button>
         <video
           controls
           playsInline
