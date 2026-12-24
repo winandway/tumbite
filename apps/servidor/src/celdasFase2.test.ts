@@ -520,3 +520,68 @@ describe(
     });
   },
 );
+
+describe(
+  'C-REGION-CAIDA-NO-PARA-A-LAS-DEMAS: una base de estado caída no frena a nadie más',
+  { timeout: 30_000 },
+  () => {
+    it('Carabobo sin base: Aragua y la central leen y escriben, el reloj sigue y Carabobo recibe un error limpio', async () => {
+      const { olvidarPausa } = await import('./pausaEstados');
+      olvidarPausa();
+      const m = mundoCeldas();
+      const jefe = await m.admin();
+      const valencia = await m.cuenta('VE-CAR-VALENCIA');
+      const maracay = await m.cuenta('VE-ARA-MARACAY');
+      const central = await m.cuenta(null);
+      // La base de Carabobo deja de responder: toda consulta falla.
+      const caida = new Proxy(m.DB_VE_CARABOBO, {
+        get(_o, k) {
+          if (k === 'prepare' || k === 'batch' || k === 'exec')
+            return () => {
+              throw new Error('D1_ERROR: base no disponible (ensayo)');
+            };
+          return undefined;
+        },
+      });
+      m.env.DB_VE_CARABOBO = caida as D1Database;
+      const escribir = (c: { token: string; correo: string }) =>
+        m.llamar(
+          'POST',
+          '/datos/cuentas/correo',
+          {
+            correo: `n${Math.random().toString(36).slice(2)}-${c.correo}`,
+            clave: 'clave-segura-1',
+          },
+          c.token,
+        );
+      for (const c of [maracay, central]) {
+        expect((await m.llamar('GET', '/datos/cuentas/yo', undefined, c.token)).estado).toBe(200);
+        expect((await escribir(c)).estado).toBeLessThan(300);
+      }
+      // El equipo sigue trabajando en la central y mirando Aragua.
+      const p = await m.llamar(
+        'PUT',
+        '/datos/admin/estados-pausa/VE-ARA',
+        { pausa: false },
+        jefe.token,
+      );
+      expect(p.estado, JSON.stringify(p.datos)).toBe(200);
+      // Carabobo: error del servidor, nunca un 200 con datos de otra base ni una cuenta nueva en la central.
+      const v = await m.llamar('GET', '/datos/cuentas/yo', undefined, valencia.token);
+      expect(v.estado).toBeGreaterThanOrEqual(500);
+      expect(await contar(m.DB, valencia.correo)).toBe(0);
+      // El reloj atiende la central y Aragua aunque Carabobo falle.
+      const r = await m.llamar(
+        'POST',
+        '/datos/reloj',
+        undefined,
+        undefined,
+        { 'x-reloj-secreto': m.env.RELOJ_SECRETO! },
+        'http://localhost:8787',
+      );
+      expect(r.estado).toBe(200);
+      expect(r.res.headers.get('x-divoox-celdas')).toMatch(/VE-ARA:200/);
+      expect(r.res.headers.get('x-divoox-celdas')).not.toMatch(/VE-CAR:200/);
+    });
+  },
+);
