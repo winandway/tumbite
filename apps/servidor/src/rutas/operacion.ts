@@ -4383,6 +4383,22 @@ export const TAREAS_RELOJ: readonly TareaReloj[] = [
     escriturasEsperadas: 25 * 8,
     correr: (env, db) => vehiculosApruebanSolos(env, db),
   },
+  // C-PLAZO-HABILITA-SOLO: quien ya tiene todo aprobado y le falta solo la habilitación (nadie tocó
+  // «Habilitar» porque su plazo lo dejaba trabajar) la recibe antes de que su plazo venza. Primero los
+  // vencidos y los que vencen antes, de a 25 conductores por hora. Sin nadie que cumpla, solo lee.
+  {
+    nombre: 'plazo_habilita_solo',
+    critica: false,
+    cada: 'hora',
+    minuto: 50, // C-RELOJ-ESCALONADO
+    // 25 conductores, hasta 5 servicios cada uno: su fila y su línea del historial. Va escrito: el
+    // import es dinámico para no cargarlo en cada vuelta.
+    escriturasEsperadas: 25 * 5 * 4,
+    correr: async (_env, db) => {
+      const { habilitarPendientesDelPlazo } = await import('../plazoPapelesHabilita');
+      return habilitarPendientesDelPlazo(db);
+    },
+  },
   // C-COMERCIOS-REVISOR: los comercios en revisión que quedaron atrás (de a 25 por hora, unas 6
   // escrituras cada uno). Va escrito: el import es dinámico para no cargarlo en cada vuelta.
   {
