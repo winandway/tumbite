@@ -1061,3 +1061,5 @@
 - [x] HECHO 7 dic (rama fase-panel-gerente: Flex.tsx lee de public/docs las 22 que comparte con las guías, el guion ya no las copia, candado flexImagenes.test.tsx; quedó en 46,5 MB con las 12 capturas nuevas del Gerente, así que el tope sigue en 47) Adelgazar lo público del sitio: 26 capturas de apps/panel/public/flex son copias exactas de public/docs/flex-* (1,06 MB). Que Flex.tsx y los guiones de Flex usen una sola copia y bajar TOPE_PUBLICO_MB de 47 a 46 (C-PAQUETE-DIETA).
 
 - [x] [para: revisor-calidad] Web pública, todos los países. Dictamen previo en docs/autorizaciones/2026-12-24-web-portada.md. Richard autorizó la excepción de web.
+
+- [x] Camila Driver 04858e0cb1c. Corregido y comprobado en inteligencia.test.ts. Unificar negativas de inteligencia.ts líneas 259 y 540 y cerebro.ts línea 1425. Probar que dos avances y un «No me funciona» no activan una guía.
