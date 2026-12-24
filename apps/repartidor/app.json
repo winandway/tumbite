@@ -23,6 +23,7 @@
       }
     },
     "android": {
+      "allowBackup": false,
       "adaptiveIcon": {
         "backgroundColor": "#1F4D69",
         "foregroundImage": "./assets/android-icon-foreground.png",
