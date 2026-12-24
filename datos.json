@@ -1,14 +1,38 @@
 {
-  "actualizado": "2026-12-24T22:28:43Z",
+  "actualizado": "2026-12-24T23:22:57Z",
   "version": "3e6bf90",
   "ahora": "Driver 0.1.192 está enviado a Google Play y espera su revisión: lleva el arreglo del corte de ubicación con la pantalla apagada y el optimizador que Google exige. Merchant, con el pedido nuevo arriba y la confirmación al cancelar, está compilado y con el auditor de tiendas.",
   "proximo": "Subir Merchant a Google Play, corregir dos detalles de la billetera de Driver vistos en la prueba y construir la billetera de Merchant, empezando por Venezuela.",
   "esperando": [
     {
+      "id": "arquitectura-acceso-global-colombia",
+      "prioridad": "alta",
+      "titulo": "Dar acceso de lectura a las cuentas de Global y de Colombia",
+      "para": "Hace falta un permiso de solo lectura para las dos cuentas de Cloudflare de los ensayos (Global y Colombia) y para ver los identificadores de las 25 bases de estado en YaDominios. Pásale la llave a Claude por el chat; se guarda una sola vez.",
+      "destraba": "Medir las cuotas y los costos reales, probar el pasaporte firmado entre Global y Colombia de verdad y correr el ensayo de 500 conductores repartidos en varias bases.",
+      "numero": 60
+    },
+    {
+      "id": "carabobo-veinte-excepciones",
+      "prioridad": "media",
+      "titulo": "Decidir las 20 cuentas de Carabobo que no cuadran",
+      "para": "La conciliación encontró 16 clientes que dicen vivir en Carabobo y no tienen zona, y 4 cuentas con zona de Carabobo sin residencia declarada. No se le asignó nada a nadie. Dile a Claude si se mudan tal como están o si primero se les pide confirmar su ciudad.",
+      "destraba": "Que la conciliación de Carabobo quede aprobada y Carabobo pueda ser el primer estado en mudarse a su propia base.",
+      "numero": 61
+    },
+    {
+      "id": "arquitectura-internacional-autorizar",
+      "prioridad": "media",
+      "titulo": "Autorizar la rama de arquitectura internacional y el primer corte",
+      "para": "La rama con los arreglos de la mudanza, el perfil de Colombia y el ensayo de Santa Marta está subida y probada. Falta tu sí para tres cosas, por separado: llevarla a main en el próximo tren, hacer el primer corte real de Carabobo, y abrir el piloto privado de Colombia.",
+      "destraba": "Que Venezuela empiece a repartirse en sus 25 bases y que Santa Marta pueda recibir su primer viaje real.",
+      "numero": 62
+    },
+    {
       "id": "optimizacion-integral-autorizar",
       "prioridad": "alta",
       "titulo": "Autorizar que la optimización integral entre a producción",
-      "para": "La rama trae la ficha del conductor más liviana, botones que responden en el mismo toque y cuatro arreglos de seguridad, todo con sus pruebas. Pediste que nada toque producción sin tu autorización. Si estás de acuerdo, responde a Claude: «autorizo la optimización integral a producción». El informe completo está en tu carpeta de Entregas.",
+      "para": "La rama de la optimización pasó la verificación completa en la nube. Si quieres que entre a producción en el próximo tren y que Driver y Merchant se compilen con los botones nuevos, responde a Claude: «autorizo publicar la optimización». Mientras no lo digas, nada toca producción.",
       "numero": 59,
       "destraba": "Que la rama entre en el próximo tren, y después compilar Driver y Merchant con los botones nuevos."
     },
@@ -472,6 +496,14 @@
       "para": "Camila es un módulo congelado y su dueño contestó que esto puede esperar a la versión estable. Si lo quieres ahora, responde a Claude con estas palabras exactas: «autorizo romper el congelamiento de camila». Si prefieres esperar, no hagas nada: ya quedó en la lista de después de la 1.0.",
       "numero": 58,
       "destraba": "Construir la lista de problemas repetidos por país y tipo de usuario, y que Camila conteste con las soluciones que el equipo apruebe."
+    },
+    {
+      "id": "pin-gerente-firma-billetera",
+      "prioridad": "alta",
+      "numero": 63,
+      "titulo": "Firmar el arreglo del PIN del Gerente (toca la billetera)",
+      "para": "El PIN que el Gerente escribe antes de pagar o vender saldo no respetaba su tope de cinco equivocados cuando llegaban muchos intentos a la vez. Ya está arreglado y probado en su propia rama, y el dueño de la billetera lo revisó. Como la billetera es un módulo congelado de riesgo alto, falta tu firma. Responde a Claude: «apruebo el arreglo del PIN del Gerente».",
+      "destraba": "Que el arreglo entre a producción en el próximo tren y el tope del PIN se cumpla siempre."
     }
   ],
   "terceros": [
@@ -651,6 +683,16 @@
     }
   ],
   "bitacora": [
+    {
+      "fecha": "2026-12-24",
+      "titulo": "Optimización integral: la rama pasó la verificación completa y el PIN del Gerente quedó listo para firma",
+      "texto": "La rama de la optimización (ficha más liviana, botones que responden al toque y seis cierres de seguridad) pasó en verde toda la verificación en la nube. El arreglo del PIN del Gerente quedó en su propia rama, revisado por el dueño de la billetera, con ocho pruebas nuevas. Nada de esto está en producción: espera la autorización de Richard."
+    },
+    {
+      "fecha": "2026-12-24",
+      "titulo": "Arquitectura internacional: Venezuela por estados, Global y Colombia, en su rama",
+      "texto": "Se recuperó el trabajo de las bases por estado y se cerraron cinco huecos de la mudanza, cada uno con su prueba: nadie de un estado escribe durante su corte, la tarifa de madrugada y la política de cancelación llegan a cada estado, cada una de las 541 tablas tiene su destino decidido, una región caída no frena a las demás y el interruptor de anuncios vale para todo el país. Se repitió la conciliación de Carabobo sobre la base real, solo leyendo: 20 cuentas esperan decisión. Colombia ya tiene su perfil propio y su selector de departamento y ciudad, apagados, y el primer viaje completo de Santa Marta pasó de punta a punta en el ensayo local, en pesos. Nada de esto está en producción ni movió una sola cuenta real."
+    },
     {
       "fecha": "2026-12-24",
       "titulo": "Optimización integral: diagnóstico medido y primeros arreglos en su rama",
@@ -2112,5 +2154,5 @@
       ]
     }
   ],
-  "siguienteProgreso": 60
+  "siguienteProgreso": 64
 }
