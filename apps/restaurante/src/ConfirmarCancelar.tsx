@@ -1,6 +1,6 @@
 import { Pressable, View } from 'react-native';
 import type { Idioma } from '@tumbite/compartido';
-import { Boton, Modal, Text } from '@tumbite/movil';
+import { Boton, Icono, Modal, Text } from '@tumbite/movil';
 
 /**
  * C-CANCELAR-CON-SEGUNDA-PANTALLA (24 dic 2026, Richard) — todos los países · Merchant.
@@ -69,7 +69,7 @@ export function ConfirmarCancelar({
               hitSlop={12}
               style={{ padding: 4 }}
             >
-              <Text style={{ fontSize: 22, color: '#666B73' }}>✕</Text>
+              <Icono nombre="close" tamano={22} color="#666B73" />
             </Pressable>
           </View>
           <Text style={{ color: '#666B73', fontSize: 15 }}>
