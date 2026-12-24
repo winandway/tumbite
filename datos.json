@@ -1,8 +1,8 @@
 {
-  "actualizado": "2026-12-24T22:01:26Z",
+  "actualizado": "2026-12-24T22:14:31Z",
   "version": "3e6bf90",
-  "ahora": "La versión nueva de Driver está compilada y con el visto bueno del auditor. No se ha enviado a Google: falta probar tres fotos en un teléfono Android.",
-  "proximo": "Enviar Driver a Google después de la prueba en el teléfono, y abrir la carga de la caja de Valencia sin captura, solo para esa ciudad.",
+  "ahora": "Driver 0.1.192 está enviado a Google Play y espera su revisión: lleva el arreglo del corte de ubicación con la pantalla apagada y el optimizador que Google exige. Merchant, con el pedido nuevo arriba y la confirmación al cancelar, está compilado y con el auditor de tiendas.",
+  "proximo": "Subir Merchant a Google Play, corregir dos detalles de la billetera de Driver vistos en la prueba y construir la billetera de Merchant, empezando por Venezuela.",
   "esperando": [
     {
       "id": "driver-tres-fotos-android",
@@ -643,6 +643,11 @@
     }
   ],
   "bitacora": [
+    {
+      "fecha": "2026-12-24",
+      "titulo": "Driver enviado a Google Play y Merchant probado en un teléfono real",
+      "texto": "Driver 0.1.192 se envió a Google Play con el visto bueno del auditor de tiendas. En la prueba con un teléfono real se comprobó la recarga de saldo con captura de punta a punta. En Merchant, el pedido nuevo ahora aparece arriba sin deslizar y cancelar un pedido pide una segunda pantalla de confirmación. Además, un dato mal escrito ya no muestra un mensaje en inglés en ninguna app. Todo está publicado en el servidor; Merchant espera el visto bueno para ir a la tienda."
+    },
     {
       "fecha": "2026-12-24",
       "titulo": "Camila: el salto a problemas repetidos quedó investigado y espera autorización",
