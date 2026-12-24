@@ -1,4 +1,4 @@
-# Autorización: camila · mira la cuenta de quien escribe antes de contestar (commits dbc9e1a932, 17041fe082, b728b0e3d2 y e45fe7848c)
+# Autorización: camila · mira la cuenta de quien escribe antes de contestar (commits ed76628245, 17041fe082, b728b0e3d2 y e45fe7848c)
 
 Módulo: camila
 Tipo: normal
