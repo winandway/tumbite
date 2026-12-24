@@ -1,5 +1,5 @@
 import { normalizar } from './conocimiento';
-import { guiaPorRuta, respuestaDeGuia, buscarGuias } from './buscadorDocs';
+import { enlaceDeGuia, guiaPorRuta, respuestaDeGuia, buscarGuias } from './buscadorDocs';
 import { esCasoDeDinero } from './dinero';
 import { estaMolesta, pideHumano } from './identidad';
 
@@ -47,6 +47,8 @@ const temas = [
 ] as const;
 const sensible =
   /\b(codigo|clave|contrasena|correo|cuenta|cedula|identidad|verificar|accidente|peligro|amenaza|fraude|robo|asalt\w*|emergencia|pago|cobr\w*|saldo|plata|dinero|descont\w*|bono|regalo|comision|cancel\w*|denuncia|acoso|reclamo|bloque\w*|password|email|account|identity|code|safety|police|danger|attack|emergency|accident|fraud|money|refund|payment|charge\w*|stolen|report|harassment|order|pedido)\b/;
+const conexionSimple =
+  /^(?:(?:todavia )?no (?:me )?(?:puedo|deja|sale(?: para)?) (?:conectar|conectarme)(?: como repartidor)?|como (?:me conecto|puedo conectarme|hago para conectarme)(?: en divoox driver)?|how (?:do|can) i go online|i can t go online)$/;
 function temaDe(texto: string) {
   const t = normalizar(texto);
   if (
@@ -68,6 +70,13 @@ function temaDe(texto: string) {
     /^como empiezo a repartir con divoox$/.test(registro)
   )
     return temas[0];
+  if (
+    /^(?:trabajar (?:de|comp) conductor|trabajar como conductor (?:moto|carro)|como (?:hago|ago) para (?:yo )?trabajar con mi (?:moto|carro)|how (?:do i|can i) (?:register|sign up) as a driver)$/.test(
+      registro,
+    )
+  )
+    return temas[0];
+  if (conexionSimple.test(registro)) return temas[4];
   const candidatos = temas.filter(([, p]) => p.test(t));
   if (candidatos.length === 1) return candidatos[0];
   if (candidatos.length === 2 && candidatos[0]?.[0] === 'sonido' && candidatos[1]?.[0] === 'avisos')
@@ -99,6 +108,7 @@ type Evidencia = {
   personas: number[];
   canales: string[];
   avances?: number;
+  cuentasTecnicas?: number;
 };
 function vacio() {
   return {
@@ -139,7 +149,7 @@ function cubeta(id: string) {
   return h;
 }
 function validez(e: Evidencia) {
-  return e.personas.length >= 3 && e.fallos === 0;
+  return Math.max(e.personas.length, e.cuentasTecnicas ?? 0) >= 3 && e.fallos === 0;
 }
 export function corte(d: Datos) {
   const elegibles = d.temas.filter(
@@ -152,7 +162,7 @@ export function corte(d: Datos) {
     activas: elegibles.length,
     temas: d.temas.map(({ personas, ...e }) => ({
       ...e,
-      personas: personas.length,
+      personas: Math.max(personas.length, e.cuentasTecnicas ?? 0),
       apta: elegibles.some((x) => x.ruta === e.ruta && x.tema === e.tema),
     })),
   };
@@ -240,12 +250,13 @@ export function observar(
   usada = false,
   reportada = false,
   primeraLicencia = false,
+  rutaUsada?: string,
 ) {
   const d = m.datos;
   const r = normalizar(resultado);
   const fallo =
     reportada ||
-    /\b(sigue igual|sigue sin funcionar|no me funciona|no funciona|no sirvio|no pude|no se resolvio|still not working|did not work|didn t work)\b/.test(
+    /\b(sigue igual|sigue sin funcionar|no me funciona|no funciona|no funciono|no me funciono|no sirvio|no pude|no se resolvio|still not working|did not work|didn t work)\b/.test(
       r,
     );
   const exito = !fallo && confirmaResultado(resultado);
@@ -254,12 +265,20 @@ export function observar(
     if (fallo) d.fallidas++;
     if (exito) d.confirmadas++;
   }
-  const tema = temaDe(pregunta);
+  const clasificado = temaDe(pregunta);
+  const tema =
+    usada && rutaUsada && !clasificado?.[2].some((x) => x === rutaUsada)
+      ? temas.find(
+          (t) =>
+            t[2].some((x) => x === rutaUsada) &&
+            (rutaUsada !== 'drivers/driver-notifications' || t[0] === 'avisos'),
+        )
+      : clasificado;
   if (!tema) return;
   // La subida prueba un paso del registro, nunca aprobación ni resolución del ticket.
   const avance = primeraLicencia && tema[0] === 'inicio_conductor' && !usada && !!id;
   if (!fallo && !avance && !(humana && exito)) return;
-  const ruta = extraer(solucion);
+  const ruta = usada && rutaUsada ? rutaUsada : extraer(solucion);
   if (!ruta || !tema[2].some((x) => x === ruta)) return;
   let e = d.temas.find((x) => x.tema === tema[0] && x.ruta === ruta);
   if (!e) {
@@ -294,6 +313,18 @@ export async function resolver(
 ) {
   const tema = temaDe(pregunta);
   if (!tema) return null;
+  const simple = normalizar(pregunta).replace(
+    /^(hola|buenas|buenos dias|buenas tardes|buenas noches|hi) /,
+    '',
+  );
+  if (tema[0] === 'conectar' && !conexionSimple.test(simple)) return null;
+  if (
+    tema[0] === 'avisos' &&
+    !/^(?:(?:como (?:activo|habilito|permito|activar|puedo activar)|no (?:me llegan|recibo|me salen)) (?:las |los )?(?:notificaciones|avisos)(?: de divoox driver)?|how do i enable notifications|i (?:do not|don t) get notifications)$/.test(
+      simple,
+    )
+  )
+    return null;
   const m = leerMotor(await estado(db));
   if (
     !['activo', 'piloto'].includes(m.modo) ||
@@ -317,9 +348,30 @@ export async function resolver(
     .first();
   if (rechazo) return null;
   const guia = guiaPorRuta(e.ruta, idioma);
-  return guia
-    ? { texto: pedirResultado(respuestaDeGuia(guia, idioma), idioma === 'en'), ruta: e.ruta }
-    : null;
+  if (!guia) return null;
+  const en = idioma === 'en';
+  const paso = guia.pasos[0];
+  if (
+    paso &&
+    (e.ruta === 'drivers/online-for-several-services' || e.ruta === 'drivers/driver-notifications')
+  ) {
+    const ayuda =
+      e.ruta === 'drivers/driver-notifications'
+        ? en
+          ? 'If the app does not ask, open your phone settings and enable notifications for Divoox Driver.'
+          : 'Si la app no te lo pide, abre los ajustes de tu celular y activa las notificaciones de Divoox Driver.'
+        : en
+          ? 'If the slider is missing or an error appears, tell me what the screen says.'
+          : 'Si no ves la barra o aparece un error, dime qué dice la pantalla.';
+    return {
+      texto: pedirResultado([paso, ayuda, enlaceDeGuia(e.ruta, idioma)].join('\n\n'), en),
+      ruta: e.ruta,
+    };
+  }
+  return {
+    texto: pedirResultado(respuestaDeGuia(guia, idioma, e.tema === 'inicio_conductor' ? 2 : 4), en),
+    ruta: e.ruta,
+  };
 }
 const espera =
   'COALESCE((SELECT MAX(creado_en) FROM ticket_mensajes WHERE ticket_id=tickets.id),creado_en)';
@@ -423,6 +475,7 @@ function contar(m: Motor, r: Fila) {
       usada,
       !!r.reportada,
       !!r.primera,
+      usada ? r.marca?.slice('aprendida:'.length) : undefined,
     );
 }
 // Solo la guía de inicio acredita primeras licencias. Las recomendaciones de los dos canales
@@ -467,6 +520,45 @@ async function completarAvances(db: D1Database, m: Motor) {
   m.recuento = undefined;
   return true;
 }
+// Solo acciones observables posteriores a una indicación del sistema. No se atribuye causalidad.
+// COUNT DISTINCT deduplica varios avisos y no saca identificadores de la base.
+async function avancesDriver(db: D1Database, m: Motor) {
+  const fila = await db
+    .prepare(
+      `select  count(distinct case when permiso and primer_dispositivo between datetime(aviso,'+1 second') and datetime(aviso,'+48 hours') then cuenta end) avisos,
+ count(distinct case when conectar and primera_oferta between datetime(aviso,'+1 second') and datetime(aviso,'+48 hours') then cuenta end) conectar
+FROM (
+ SELECT p.usuario_id cuenta,m.creado_en aviso,
+ ((instr(m.texto,'permite la ubicación y las notificaciones')>0) OR (instr(m.texto,'notificaciones de Divoox Driver')>0 AND instr(m.texto,'Permitir')>0) OR (instr(m.texto,'celular registrado para recibir avisos de Divoox Driver')>0 AND instr(m.texto,'Permitir')>0) OR (instr(m.texto,'phone registered for Divoox Driver alerts')>0 AND instr(m.texto,'Allow')>0)) permiso,
+ (instr(m.texto,'ya está aprobada')>0 AND instr(m.texto,'Conectarse')>0) conectar,
+ (SELECT min(d.creado_en) FROM dispositivos d WHERE d.usuario_id=p.usuario_id AND d.app='repartidor' AND d.creado_en<=datetime('now')) primer_dispositivo,
+ (SELECT min(o.creada_en) FROM ofertas_operacion o WHERE o.conductor_id=p.usuario_id AND o.creada_en<=datetime('now')) primera_oferta
+ FROM camila_mensajes m JOIN camila_personas p ON p.id=m.persona_id JOIN usuarios u ON u.id=p.usuario_id
+ WHERE m.herramienta='aviso_trabada' AND m.canal='whatsapp' AND m.autor='camila' AND m.reportado_en IS NULL AND m.rowid<=?
+ AND p.permiso_ia IS NOT 0 AND u.rol='repartidor' AND u.es_prueba=0
+ AND NOT EXISTS(SELECT 1 FROM verificacion_permiso_ia v WHERE v.conductor_id=u.id AND v.acepto=0)
+ AND NOT EXISTS(SELECT 1 FROM camila_mensajes x WHERE x.persona_id=p.id AND x.autor='persona' AND x.creado_en BETWEEN m.creado_en AND datetime(m.creado_en,'+48 hours') AND (lower(x.texto) LIKE '%sigue igual%' OR lower(x.texto) LIKE '%no funciona%' OR lower(x.texto) LIKE '%no pude%'))
+)`,
+    )
+    .bind(m.finChat)
+    .first<{ avisos: number; conectar: number }>();
+  if (!fila) throw new Error('Camila: faltan los avances de Driver');
+  for (const [tema, ruta, n] of [
+    ['avisos', 'drivers/driver-notifications', fila.avisos],
+    ['conectar', 'drivers/online-for-several-services', fila.conectar],
+  ] as const) {
+    if (!n) continue;
+    let e = m.datos.temas.find((x) => x.tema === tema && x.ruta === ruta);
+    if (!e) {
+      e = { tema, ruta, personas: [], exitos: 0, fallos: 0, canales: [] };
+      m.datos.temas.push(e);
+    }
+    if (!e.canales.includes('whatsapp')) e.canales.push('whatsapp');
+    e.avances = n;
+    e.cuentasTecnicas = n;
+  }
+}
+
 async function guardar(db: D1Database, anterior: string | null, m: Motor) {
   const r = await db
     .prepare(
@@ -528,6 +620,7 @@ export async function procesar(db: D1Database, atender?: () => Promise<void>) {
       m.recuento = { posicion: 0, total: 0, contada: false };
       return guardar(db, anterior, m);
     }
+    await avancesDriver(db, m);
     await prepararGuias(db, m.datos);
     m.publicado = m.datos;
     if (!m.manual && m.vueltas === 0 && m.modo === 'observacion') m.modo = 'piloto';
