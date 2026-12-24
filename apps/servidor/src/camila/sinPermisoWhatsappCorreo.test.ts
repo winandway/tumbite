@@ -729,6 +729,12 @@ describe('C-CAMILA-IA-SIN-PREGUNTAR: lo de dentro de las apps no se mezcla', () 
       expect((await desde(`Mozilla/5.0 (${equipo}) DivooxApp`, PREGUNTA)).status).toBe(200);
     expect(e.llamadas).toHaveLength(0);
     expect(await e.guardado(u.id)).toEqual({ permiso: null, version: null });
+    // Las apps ya instaladas abren las guías y el seguimiento con un visor sin marca: cuenta igual.
+    await desde(
+      'Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148',
+      PREGUNTA,
+    );
+    expect(e.llamadas).toHaveLength(0);
     await desde('Mozilla/5.0 (Linux; Android 15) DivooxApp', '¿Y con dos perros?');
     expect(e.llamadas.length).toBeGreaterThan(0);
   });
@@ -758,6 +764,10 @@ describe('C-CAMILA-IA-SIN-PREGUNTAR: lo de dentro de las apps no se mezcla', () 
     await e.permiso(u.id, 0, null);
     expect((await pedir('/datos/camila/hilo', ANDROID)).permisoIa).toBe(false);
     const r = await decir(ANDROID, PREGUNTA);
+    await decir(
+      'Mozilla/5.0 (Linux; Android 14; SM-A155M Build/UP1A; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/131.0.6778.135 Mobile Safari/537.36',
+      PREGUNTA,
+    );
     expect(e.llamadas).toHaveLength(0);
     expect(r.respuesta).toMatch(/una persona de nuestro equipo/i);
     // En el navegador, a la misma persona le contesta el modelo, sin lo que escribió dentro de la app.
@@ -788,6 +798,8 @@ describe('C-CAMILA-IA-SIN-PREGUNTAR: lo de dentro de las apps no se mezcla', () 
     const linea = { avisoIa: `${VERSION_LINEA_IA}/web` };
     const saldo = await e.chat(u.token, '¿Cuánto saldo tengo?', 'web', linea);
     expect(saldo.respuesta).toMatch(/saldo para comisiones/i);
+    expect(e.llamadas).toHaveLength(0);
+    await e.chat(u.token, '我的账户余额是多少？', 'web', linea);
     expect(e.llamadas).toHaveLength(0);
     await e.chat(u.token, PREGUNTA, 'web', linea);
     expect(e.llamadas).toHaveLength(1);
@@ -861,6 +873,8 @@ describe('C-CAMILA-IA-SIN-PREGUNTAR: lo de dentro de las apps no se mezcla', () 
     expect(caso?.motivo).toBe('pide_persona');
     for (const x of [
       'No autorizo que la IA lea esto',
+      'No quiero que mis mensajes los lea una inteligencia artificial',
+      'I do not want to be helped by AI',
       'I don’t want artificial intelligence',
       '我不想使用人工智能',
     ])
@@ -870,6 +884,9 @@ describe('C-CAMILA-IA-SIN-PREGUNTAR: lo de dentro de las apps no se mezcla', () 
       'No quiero ir a la Avenida Bolívar',
       'Me gusta la inteligencia artificial',
       'No me aparece la foto que tomé',
+      'No quiero la foto con inteligencia artificial, quiero subir la original',
+      'No acepto el viaje que me mandó la IA',
+      'No autorizo el cobro que hizo la IA',
     ])
       expect(pideHumano(x), x).toBe(false);
   });

@@ -13,6 +13,7 @@
   - **Casos (tickets):** uno abierto desde una app nunca va al modelo. Uno de la web, con sesión y con el permiso de la web, solo para elegir la categoría (el texto sale del código).
   - **La web (segundo paso, 23 dic):** la línea lleva solo «Privacidad»; dentro del iPhone, permiso explícito (C-CHAT-WEB-SIN-MURO).
   - **El «no» en la web (orden de Richard, mismo día):** en el navegador contesta el modelo también a quien dijo que no; su «no» no se borra. Vale dentro de las apps, y eso incluye toda página de divoox.com abierta desde una app: en iPhone y iPad con el permiso explícito; en Android, si la persona dijo que no, ese chat sigue la regla de la app y al pie lo puede cambiar (`mandaElPermisoDeLaApp`, condición del auditor de tiendas).
+  - **Los visores sin marca** (hallazgo del dueño del módulo, 23 dic): las guías que abre un anuncio (`PantallaGuia`), los enlaces de seguimiento (`PantallaEnlace`) y el panel de empresas abrían la web sin «DivooxApp», y ahí el chat se creía en un navegador. Ahora la llevan, y para las apps ya instaladas `visorDeLaApp` (compartido, la misma pieza en la web y el servidor) reconoce el agente «pelado» de un visor. Instagram, Facebook y Google agregan su nombre al final: siguen siendo la web.
   - **«No quiero que me atienda la inteligencia artificial»** es pedir una persona: abre su caso (`pideHumano`), igual que «quiero hablar con una persona».
   - **El tope del día** (C-CAMILA-TOPE) no cambia: al alcanzarse sigue el camino sin IA y el equipo recibe un aviso.
   - **Política de privacidad (es/en):** dice qué hace cada canal (secciones 2, 4 y la de WhatsApp), los casos, que el «no» vale dentro de las apps, que por WhatsApp, por correo y en la web del navegador quien dijo que no solo le deja al proveedor lo que escribe en ese momento, y cómo pedir una persona. Sin marcas de IA. Dos cosas que hay que decir siempre: las fotos de registro que Camila pide por WhatsApp SÍ se guardan y pasan por la revisión de documentos; y pedir una persona abre un caso, pero no apaga a Camila mientras el equipo contesta.
@@ -23,6 +24,7 @@
   - No aceptar dentro de las apps un «sí» de la web, ni mandar al proveedor lo escrito en la app desde otro canal: Apple exige el permiso explícito y Google Play el aviso y el consentimiento dentro de la app.
   - No volver a cortar el modelo por un «no» en WhatsApp o en el correo, ni en la web del navegador; ni usarlo dentro de las apps (con sus páginas) con quien dijo que no.
   - No mandar al modelo el texto de un fallo reportado sin comprobar su canal.
+  - No abrir una página de divoox.com dentro de una app sin `applicationNameForUserAgent="DivooxApp"` (lo exige `visorApp.test.ts`).
   - Con un «no» guardado, no agregar a la petición nada que salga de la base (ni para traducir), ni darle herramientas.
   - Camila sigue sin anunciarse como IA y dice la verdad si se lo preguntan (C-CAMILA-SIN-AVISO).
 - **Límite conocido:** si la persona dio su permiso en la app, Camila le contestó por WhatsApp o correo usando algo de ese chat y después lo retira, esa respuesta ya escrita por Camila en WhatsApp o correo sigue en el historial de ese canal.

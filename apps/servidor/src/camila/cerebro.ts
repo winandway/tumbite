@@ -529,7 +529,10 @@ export const preguntaPorSuEstado = (texto: string) =>
  */
 const DE_SU_CUENTA =
   /\b(saldo|balance|retir(o|os|ar|arl[oa]|arme)|withdraw\w*|me falta|me (aprob|activ|habilit|verific)\w*|cuant[oa]s? (tengo|llevo|gane|he ganado|registre)|mis? (cuenta|equipo|registrados|ganancias|estado|registro|verificacion|solicitud|regalo|caso|reporte|comision|billetera|recargas?|pagos?|viajes|recibos|pedidos|papeles|documentos)|my (account|team|earnings|status|application|gift|case|report|wallet|payouts?|payments?|trips|rides|receipts|orders|documents))\b/;
-export const preguntaPorSuCuenta = (texto: string) => DE_SU_CUENTA.test(normalizar(texto));
+const DE_SU_CUENTA_ZH =
+  /余额|提现|退款|审核|激活|我的?(账户|账号|帐户|帐号|订单|行程|收入|团队|文件|证件|付款|充值|佣金|钱包|状态)/;
+export const preguntaPorSuCuenta = (texto: string) =>
+  DE_SU_CUENTA.test(normalizar(texto)) || DE_SU_CUENTA_ZH.test(texto);
 
 /** Con un «no» guardado: el mismo mensaje, sin nada que diga quién es ni de dónde. */
 const soloElMensaje = (c: Contexto): Contexto => ({

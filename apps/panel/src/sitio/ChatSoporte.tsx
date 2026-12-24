@@ -23,6 +23,7 @@ import {
   problemaDeCaptura,
   useBorrador,
   visitaCamila,
+  visorDeLaApp,
 } from '@tumbite/compartido';
 import { api, pedir } from '../panel/api';
 import { BotonCamara } from '../panel/camara';
@@ -76,9 +77,10 @@ export function ChatSoporte({ idioma, conSesion }: { idioma: Idioma; conSesion?:
   // C-CHAT-WEB-SIN-MURO: en el navegador (y dentro de Android), la línea informativa, sin muro. Dentro de la
   // app de iPhone o iPad, el permiso explícito antes del primer mensaje (Apple 5.1.2(i)). El servidor
   // exige lo mismo (`desdeLaApp`).
-  const modoPermiso = modoPermisoIa(enAppIos() ? 'ios' : 'web');
+  const visor = visorDeLaApp(navigator.userAgent);
+  const modoPermiso = modoPermisoIa(enAppIos() || visor === 'ios' ? 'ios' : 'web');
   // Una página abierta dentro de una app (también la de Android): ahí el «no» vale y se puede cambiar.
-  const enApp = modoPermiso === 'explicito' || /\bDivooxApp\b/.test(navigator.userAgent);
+  const enApp = modoPermiso === 'explicito' || visor === 'android';
   const [abierto, setAbierto] = useState(false);
   const [visita] = useState(() => visitaCamila(almacenLocal()));
   const [hilo, setHilo] = useState<HiloCamila | null>(null);

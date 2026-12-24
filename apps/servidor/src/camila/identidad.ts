@@ -268,12 +268,18 @@ const PIDE_HUMANO = [
 ] as const;
 /** «No quiero que me atienda la inteligencia artificial» es pedir una persona; una pregunta sobre eso, no. */
 const LA_IA = '(inteligencia artificial|ia|artificial intelligence|ai)';
+// Entre el «no quiero» y la IA solo caben palabras de atenderse o de sus datos: «no acepto el viaje que me
+// mandó la IA» o «no autorizo el cobro que hizo la IA» hablan de otra cosa y se contestan como tales.
+const DE_ATENDER =
+  '(?:(?:que|me|nos|la|el|lo|las|los|les|una|un|esa|esta|a|al|con|de|del|por|para|usar|use|usen|utilicen|utilizar|hablar|chatear|escribir|escribirle|tratar|ser|atendid[oa]|atiendan?|contesten?|respondan?|ayuden?|hable|lean?|vean?|manden?|envien|procesen?|mis?|sus?|mensajes?|datos|chat|conversacion|informacion|permiso|consentimiento|uso|nada|respuestas?|robot) ){0,12}';
+const TO_BE_HELPED =
+  '(?:(?:to|be|help|helped|answered|by|an|the|a|any|with|talk|chat|speak|using|use|my|messages?|data|me|you|for|of|that|this|processed|process|your|let|have|having|read|reply|replies|answers?|from|send|it|bot|anything) ){0,12}';
 const NO_QUIERE_IA = [
   new RegExp(
-    `\\bno (quiero|autorizo|acepto|permito|deseo|doy|usen|uses|use|utilicen|manden|procesen)\\b.{0,60}\\b${LA_IA}\\b`,
+    `\\bno (quiero|autorizo|acepto|permito|deseo|doy|usen|uses|use|utilicen|manden|procesen) ${DE_ATENDER}${LA_IA}\\b`,
   ),
   new RegExp(
-    `\\b(don t|do not|not) (want|use|agree|consent|allow|authorize|accept|process|send)\\b.{0,60}\\b${LA_IA}\\b`,
+    `\\b(don t|do not|not) (want|use|agree|consent|allow|authorize|accept|process|send) ${TO_BE_HELPED}${LA_IA}\\b`,
   ),
   new RegExp(`^(sin|no|no ai|without) ${LA_IA}$`),
 ];

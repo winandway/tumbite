@@ -426,6 +426,27 @@ describe('C-CHAT-WEB-SIN-MURO: el chat de la web deja escribir de una vez', () =
       agente.mockRestore();
     }
   });
+
+  it('en el visor sin marca de una app de iPhone ya instalada, también pide el permiso; en el de Instagram, no', async () => {
+    const PELADO =
+      'Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148';
+    servidor(() => json({ ...SIN_CONTESTAR, permisoIa: null }));
+    const agente = vi.spyOn(navigator, 'userAgent', 'get').mockReturnValue(PELADO);
+    try {
+      const { unmount } = render(<ChatSoporte idioma="es" />);
+      await userEvent.click(screen.getByRole('button', { name: /soporte/i }));
+      expect(await screen.findByTestId('chat-permiso-ia')).toBeInTheDocument();
+      unmount();
+      agente.mockReturnValue(`${PELADO} Instagram 361.0.0.35.82 (iPhone14,5; iOS 18_1)`);
+      render(<ChatSoporte idioma="es" />);
+      await userEvent.click(screen.getByRole('button', { name: /soporte/i }));
+      expect(await screen.findByTestId('chat-linea-ia')).toBeInTheDocument();
+      expect(screen.queryByTestId('chat-permiso-ia')).toBeNull();
+    } finally {
+      agente.mockRestore();
+    }
+  });
+
   it('en el navegador, quien antes dijo que no ve la misma línea y escribe; el ajuste es solo de la app de iPhone', async () => {
     const hilo = { ...SIN_CONTESTAR, permisoIa: false };
     localStorage.setItem(LLAVE_VISITA_CAMILA, 'visita-de-prueba-0123456789abcdefghij');

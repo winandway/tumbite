@@ -57,6 +57,8 @@ export function PantallaEnlace({
         <WebView
           testID="enlace-pagina"
           source={{ uri: `${URL_SERVIDOR}${segura}` }}
+          // C-CAMILA-IA-SIN-PREGUNTAR: la web y el servidor saben que esta página está dentro de la app.
+          applicationNameForUserAgent="DivooxApp"
           style={{ flex: 1 }}
           onLoadEnd={() => setCargando(false)}
         />
