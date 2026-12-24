@@ -1456,6 +1456,7 @@ commit regenera este índice solo (C-CANDADOS-UN-ARCHIVO).
 - [C-TIENDAS-REEMPLAZOS](docs/candados/C-TIENDAS-REEMPLAZOS.md) · C-TIENDAS-REEMPLAZOS (29 oct 2026) — todos los países
 - [C-TIENDAS-VITRINA](docs/candados/C-TIENDAS-VITRINA.md) · C-TIENDAS-VITRINA · El cliente ve y compra en las tiendas cercanas (28 oct 2026)
 - [C-TIMBRE-BIENVENIDA](docs/candados/C-TIMBRE-BIENVENIDA.md) · C-TIMBRE-BIENVENIDA · la prueba de timbre es de cada conductor, en caliente y solo conectado (18 dic 2026, Richard por Gerencia) — todos los países · servidor, panel y Driver
+- [C-TOPE-POR-CUENTA](docs/candados/C-TOPE-POR-CUENTA.md) · C-TOPE-POR-CUENTA · Los códigos de entrada de un Gerente tienen tope por Gerente (24 dic 2026, auditoría de seguridad) — todos los países · servidor
 - [C-TOPE-POR-RED](docs/candados/C-TOPE-POR-RED.md) · C-TOPE-POR-RED · Los topes por red cuentan una red IPv6 como una sola (24 dic 2026, auditoría de seguridad) — todos los países · servidor
 - [C-TOPE-ROBOT-POR-CONDUCTOR](docs/candados/C-TOPE-ROBOT-POR-CONDUCTOR.md) · C-TOPE-ROBOT-POR-CONDUCTOR · el tope del robot cuenta identidades de conductores distintos, no cada papel (16 dic 2026, caso de Isaías Villanueva) — todos los países · servidor
 - [C-TOPE-VUELTA-8000](docs/candados/C-TOPE-VUELTA-8000.md) · C-TOPE-VUELTA-8000 · la corrida continua de pruebas cabe en su tope y no frena las publicaciones (2 dic 2026) — todos los países

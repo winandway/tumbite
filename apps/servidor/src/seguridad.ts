@@ -112,6 +112,30 @@ export function limiteIntentos(
 }
 
 /**
+ * C-TOPE-POR-CUENTA (24 dic 2026, auditoría): cuenta en la base un intento de una llave propia (una
+ * cuenta, un Gerente) dentro de una ventana, en una sola sentencia, y devuelve cuántos lleva. Sirve
+ * para topes que no dependen de la red de quien llama: cambiar de dirección no los salta.
+ */
+export async function contarIntento(
+  db: D1Database,
+  llave: string,
+  ventanaSegundos: number,
+): Promise<number> {
+  const vencida = `datetime('now', '-${Math.max(1, Math.round(ventanaSegundos))} seconds')`;
+  const fila = await db
+    .prepare(
+      `INSERT INTO intentos_limite (llave, cuenta, desde) VALUES (?, 1, datetime('now'))
+       ON CONFLICT(llave) DO UPDATE SET
+         cuenta = CASE WHEN desde < ${vencida} THEN 1 ELSE cuenta + 1 END,
+         desde = CASE WHEN desde < ${vencida} THEN datetime('now') ELSE desde END
+       RETURNING cuenta`,
+    )
+    .bind(llave)
+    .first<{ cuenta: number }>();
+  return Number(fila?.cuenta ?? 0);
+}
+
+/**
  * Límite de intentos por IP y ruta guardado en la base: sobrevive a que el aislado se reinicie
  * o a que haya varios aislados a la vez (F19 de la auditoría, C-INTENTOS). Sin base, cae al
  * límite en memoria. La tabla se crea sola la primera vez (corre antes del esquema).
