@@ -3,7 +3,13 @@ import { conReintentoOcupada } from './baseOcupada';
 import { enIdiomaDePeticion, idiomaDeLaPeticion } from './mensajesEn';
 import { ErrorDatos } from './validar';
 import { TERRITORIOS_VE, type TerritorioVE, territorioDeRegion } from './territorios';
-import { celdasEnPausa, respuestaEnPausa, rutaSiempreAbierta } from './pausaEstados';
+import {
+  celdasEnCorte,
+  celdasEnPausa,
+  respuestaEnCorte,
+  respuestaEnPausa,
+  rutaSiempreAbierta,
+} from './pausaEstados';
 import type { Env } from './env';
 import { COOKIE_SESION, DIAS_RESCATE_SESION } from './sesion';
 
@@ -1120,7 +1126,8 @@ async function relojEnCadaCelda(
   ctx: ExecutionContext,
 ): Promise<Response> {
   // C-PAUSA-POR-ESTADO: un estado en pausa no corre su reloj (nada se cobra ni se reparte a medias).
-  const pausa = await celdasEnPausa(env);
+  // C-CORTE-SIN-ESCRITORES: tampoco el de un estado que se está mudando en este momento.
+  const pausa = new Set([...(await celdasEnPausa(env)), ...(await celdasEnCorte(env))]);
   const enPausa = listaEncendidas(env).filter((c) => pausa.has(c));
   const copias = listaEncendidas(env)
     .filter((c) => !pausa.has(c))
@@ -1194,6 +1201,30 @@ async function sesionSegunLaCentral(
   if (fila === null) return undefined;
   if (fila.celda === EN_LA_CENTRAL) return null;
   return tieneCelda(fila.celda) && celdasEncendidas(env).has(fila.celda) ? fila.celda : 'fallo';
+}
+
+const SOLO_LEEN: ReadonlySet<string> = new Set(['GET', 'HEAD', 'OPTIONS']);
+/** La ruta interna que conduce la mudanza: nunca se frena a sí misma. */
+const RUTA_MUDANZA = '/datos/interno/mudanza';
+
+/**
+ * C-CORTE-SIN-ESCRITORES: el estado de la cuenta (o del Gerente) cuya sesión sigue en la central. Solo
+ * se consulta con algún estado en corte. El equipo no tiene estado: nunca se frena. Si la central no
+ * contesta, la petición no se atiende (durante un corte, la duda no escribe).
+ */
+async function estadoDeLaSesionEnLaCentral(env: Env, token: string | null): Promise<Celda | null> {
+  if (!token || !env.DB) return null;
+  const fila = await env.DB.prepare(
+    `SELECT u.zona_id AS zona FROM sesiones s JOIN usuarios u ON u.id = s.usuario_id
+      WHERE s.id = ?1 AND u.rol <> 'admin'
+        AND NOT EXISTS (SELECT 1 FROM equipo_cuentas e WHERE e.usuario_id = u.id)
+     UNION ALL
+     SELECT a.zona_id FROM agentes_sesiones s JOIN agentes a ON a.id = s.agente_id WHERE s.id = ?1
+     LIMIT 1`,
+  )
+    .bind(await huellaDeToken(token))
+    .first<{ zona: string | null }>();
+  return fila?.zona ? await celdaDeZonaConCatalogo(env, fila.zona) : null;
 }
 
 const huellaDeToken = async (token: string) =>
@@ -1688,6 +1719,18 @@ export function crearEntrada(app: AppFetch) {
       if (req.method === 'POST' && ruta === ENTRADA_GERENTE && !tokenDe(req)?.includes('.')) {
         const suya = await baseDelGerentePorCelular(env, req);
         if (suya !== undefined) destino.sesion = destino.datos = suya;
+      }
+      // C-CORTE-SIN-ESCRITORES: mientras un estado se muda, sus cuentas leen pero no escriben, ni en su
+      // base nueva ni en la central (la sesión de antes, sin prefijo, todavía llega a la central).
+      if (!SOLO_LEEN.has(req.method) && !rutaSiempreAbierta(ruta) && ruta !== RUTA_MUDANZA) {
+        const corte = await celdasEnCorte(env);
+        if (corte.size) {
+          const suyo =
+            destino.sesion ??
+            destino.datos ??
+            (await estadoDeLaSesionEnLaCentral(env, tokenDe(req)));
+          if (suyo && corte.has(suyo)) return respuestaEnCorte(req);
+        }
       }
       // C-PAUSA-POR-ESTADO: quien vive en un estado en pausa recibe el aviso amable; el equipo (con su
       // sesión en la central) sigue mirándolo para arreglarlo.

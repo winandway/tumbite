@@ -106,6 +106,17 @@ export const TABLAS_GLOBALES: readonly string[] = [
   'ajustes_viaje_zona',
   'rutas_precio_zona',
   'rutas_precio_noche',
+  // C-CONFIG-LLEGA-AL-ESTADO (24 dic 2026): configuración que el equipo escribe en la central y que las
+  // rutas atendidas en un estado leen de SU base. Sin réplica, el estado cobraba sin la tarifa de
+  // madrugada, liberaba toda cancelación sin cargo y mostraba premios y programas de fábrica.
+  'rutas_precio_madrugada',
+  'politicas_cancelacion',
+  'puntos_premios',
+  'espera_puntos_promo',
+  'programa_clientes_conductor',
+  'ajustes_regreso_pais',
+  'camila_preguntas',
+  'revisores',
   'tabulador_ciudades',
   'ciudades_catalogo',
   'ciudades_piloto',

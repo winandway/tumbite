@@ -336,6 +336,7 @@ commit regenera este índice solo (C-CANDADOS-UN-ARCHIVO).
 - [C-CONECTAR-SIN-TRAMPA](docs/candados/C-CONECTAR-SIN-TRAMPA.md) · C-CONECTAR-SIN-TRAMPA · Con todos los servicios apagados, el conductor igual se conecta (24 dic 2026) — todos los países con despacho por catálogo · servidor
 - [C-CONECTAR-TODO](docs/candados/C-CONECTAR-TODO.md) · C-CONECTAR-TODO · Conectarse es un solo golpe: queda en TODOS sus servicios habilitados (Richard, 17 dic 2026) — todos los países · servidor y Driver
 - [C-CONFIANZA-LEIDA](docs/candados/C-CONFIANZA-LEIDA.md) · C-CONFIANZA-LEIDA · La fecha leída llega con su confianza y pasa a la cuenta (producción, 25 nov 2026) — todos los países · servidor
+- [C-CONFIG-LLEGA-AL-ESTADO](docs/candados/C-CONFIG-LLEGA-AL-ESTADO.md) · C-CONFIG-LLEGA-AL-ESTADO · la configuración del equipo llega a la base de cada estado (24 dic 2026, revisión de la arquitectura por estado) — Venezuela · servidor
 - [C-CONFIGURACION](docs/candados/C-CONFIGURACION.md) · C-CONFIGURACION — Configuración de la cuenta; borrar nunca a un toque (12 oct 2026)
 - [C-CONNECT-APAGADO](docs/candados/C-CONNECT-APAGADO.md) · C-CONNECT-APAGADO y C-STRIPE-SOLO-PRUEBA — no crear cuentas conectadas con la llave real hasta activar Connect (5 nov 2026) — EE. UU.
 - [C-CONNECT-PAIS](docs/candados/C-CONNECT-PAIS.md) · C-CONNECT-PAIS, C-CONNECT-UN-INTENTO y C-CONNECT-PASIVO — encender Stripe Connect sin volver a marcar la cuenta (17 nov 2026) — EE. UU. y Colombia
@@ -372,6 +373,7 @@ commit regenera este índice solo (C-CANDADOS-UN-ARCHIVO).
 - [C-CORREO](docs/candados/C-CORREO.md) · C-CORREO — Correos del sitio y recuperar contraseña (11 oct 2026)
 - [C-CORREOS-DIVOOX](docs/candados/C-CORREOS-DIVOOX.md) · C-CORREOS-DIVOOX: remitente y plantilla de los correos (27 oct 2026)
 - [C-CORTE-BONO-RUTA](docs/candados/C-CORTE-BONO-RUTA.md) · C-CORTE-BONO-RUTA · el corte de la bienvenida y el vencimiento de su saldo se cambian por ruta, solo el dueño y con auditoría (9 dic 2026) — todos los países
+- [C-CORTE-SIN-ESCRITORES](docs/candados/C-CORTE-SIN-ESCRITORES.md) · C-CORTE-SIN-ESCRITORES · durante la mudanza de un estado, sus cuentas leen pero no escriben (24 dic 2026, Richard: «comprueba el bloqueo de escrituras durante el corte») — Venezuela · servidor y guion de mudanza
 - [C-CSP-ESTADISTICAS](docs/candados/C-CSP-ESTADISTICAS.md) · C-CSP-ESTADISTICAS (30 oct 2026) — todos los países
 - [C-CSP-VISTA-PREVIA](docs/candados/C-CSP-VISTA-PREVIA.md) · C-CSP-VISTA-PREVIA · La vista previa del comprobante se ve y el mapa web de Google tiene paso (14 nov 2026) — todos los países
 - [C-CSS-ENTERO](docs/candados/C-CSS-ENTERO.md) · C-CSS-ENTERO · Una hoja de estilos nunca queda a medias tras unir ramas (2 dic 2026) — todos los países

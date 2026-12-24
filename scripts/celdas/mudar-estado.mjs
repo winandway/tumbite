@@ -85,6 +85,7 @@ if (
     'encender',
     'terminar',
     'vuelta',
+    'liberar',
     'estado',
     ...(RAMA_VISTA ? ['preparar'] : []),
   ].includes(orden)
@@ -245,7 +246,7 @@ async function paso(nombre, sentido) {
       }
       throw new Error(`paso ${nombre} (${sentido}): ${r.status} ${JSON.stringify(d)}`);
     }
-    if (nombre === 'respaldo' || nombre === 'estado' || d.avance?.hecho) return d;
+    if (['respaldo', 'estado', 'corte', 'fin-corte'].includes(nombre) || d.avance?.hecho) return d;
   }
   throw new Error(`El paso ${nombre} no terminó.`);
 }
@@ -297,6 +298,11 @@ if (orden === 'preparar') {
   resumen(await paso('plan', 'ida'));
   await paso('copiar', 'ida');
   revisar(await paso('verificar', 'ida'), 'copia en caliente');
+  // C-CORTE-SIN-ESCRITORES: desde aquí y hasta quitar, las cuentas del estado leen pero no escriben.
+  await paso('corte', 'ida');
+  decir(
+    `${celda} en corte: sus cuentas no escriben hasta terminar (si esto se corta: «terminar»).`,
+  );
   await paso('directorio', 'ida');
   const ahora = (await variables()).get('CELDAS_ENCENDIDAS') ?? '';
   const lista = [
@@ -315,11 +321,16 @@ if (orden === 'preparar') {
   });
   await republicarYEsperar(lista);
   await terminar();
+} else if (orden === 'liberar') {
+  // Solo si una mudanza quedó parada y se decidió no seguir: quita el corte para que el estado escriba.
+  console.log(JSON.stringify(await paso('fin-corte', 'ida')));
 } else if (orden === 'terminar') {
   await terminar();
 } else if (orden === 'vuelta') {
   const r = await paso('respaldo', 'vuelta');
   decir(`respaldo de las dos bases en ${r.respaldo}`);
+  // C-CORTE-SIN-ESCRITORES: durante la vuelta tampoco escribe nadie del estado.
+  await paso('corte', 'vuelta');
   resumen(await paso('plan', 'vuelta'));
   await paso('copiar', 'vuelta');
   revisar(await paso('verificar', 'vuelta'), 'vuelta');
@@ -338,6 +349,7 @@ if (orden === 'preparar') {
     secreto: false,
   });
   await republicarYEsperar(lista);
+  await paso('fin-corte', 'vuelta');
   decir(`${celda} apagado: todo volvió a la central.`);
 }
 
@@ -347,6 +359,7 @@ if (orden === 'preparar') {
  * se para sin quitar nada: el estado ya atiende y la central guarda su copia; se repite con «terminar».
  */
 async function terminar() {
+  await paso('corte', 'ida');
   // Lo que pasó en la central mientras se publicaba también se muda.
   resumen(await paso('plan', 'ida'));
   await paso('copiar', 'ida');
@@ -358,5 +371,6 @@ async function terminar() {
   await new Promise((r) => setTimeout(r, 40_000));
   revisar(await paso('verificar', 'ida'), 'antes de quitar');
   await paso('quitar', 'ida');
+  await paso('fin-corte', 'ida');
   decir(`${celda} encendido y mudado. Vigilar /datos/salud y errores_servidor treinta minutos.`);
 }
