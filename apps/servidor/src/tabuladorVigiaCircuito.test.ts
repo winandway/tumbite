@@ -538,3 +538,161 @@ describe('Tarifas especiales en El Vigía', () => {
     ).toBe(510);
   });
 });
+
+describe('C-TARIFAS-ESPECIALES: la central y una base por estado', () => {
+  const ruta = '/datos/admin/tarifas-especiales';
+  async function bases() {
+    const central = await escenario({ especiales: true });
+    const estado = await escenario();
+    await estado.fijarNoche(false);
+    Object.assign(estado.m.extra, {
+      CELDA: 'VE-MER',
+      CELDA_SESION: 'VE-MER',
+      DB_CENTRAL: central.m.DB,
+    });
+    const crear = async (porcentaje: number) => {
+      const r = await central.m.llamar(
+        'POST',
+        ruta,
+        { pais: 'VE', porcentaje, hasta: '2099-01-01T00:00' },
+        central.admin.token,
+      );
+      expect(r.estado).toBe(201);
+      return r.datos.id as string;
+    };
+    return { central, estado, crear };
+  }
+
+  it('cotización, sugerencias y pedido usan la orden vigente sin esperar réplica ni revivir una cancelada', async () => {
+    const { central, estado, crear } = await bases();
+    const { m, cliente, cotizar } = estado;
+    const precioSugerido = async () => {
+      const s = await m.llamar(
+        'GET',
+        '/datos/lugares/sugerencias?q=KM%209&lat=' + EVG.lat + '&lng=' + EVG.lng,
+        undefined,
+        cliente.token,
+      );
+      expect(s.estado).toBe(200);
+      return s.datos.sugerencias[0].precio;
+    };
+    const pedir = (id: string) =>
+      m.llamar(
+        'POST',
+        '/datos/viajes',
+        { cotizacionId: id, metodoPago: 'efectivo' },
+        cliente.token,
+      );
+    const normal = await cotizar(lugar('KM 9'));
+    const id = await crear(70);
+    const q = await cotizar(lugar('KM 9'));
+    expect(q.total).toBe(510);
+    expect(await precioSugerido()).toBe(510);
+    expect((await pedir(normal.id)).estado).toBe(409);
+    expect(
+      (await central.m.llamar('POST', ruta + '/cancelar', { id }, central.admin.token)).estado,
+    ).toBe(200);
+    expect((await pedir(q.id)).estado).toBe(409);
+    expect((await cotizar(lugar('KM 9'))).total).toBe(300);
+    expect(await precioSugerido()).toBe(300);
+    await crear(20);
+    const actual = await cotizar(lugar('KM 9'));
+    expect(actual.total).toBe(360);
+    expect(await precioSugerido()).toBe(360);
+    expect((await pedir(actual.id)).estado).toBe(201);
+    expect(await m.DB.prepare('SELECT count(*) AS n FROM tarifas_especiales').first('n')).toBe(0);
+  });
+
+  it('si falta la central la cotización se detiene en lugar de aceptar el precio de una copia vieja', async () => {
+    const { estado } = await bases();
+    const { m, cliente } = estado;
+    await m.DB.prepare(
+      "INSERT INTO tarifas_especiales(id,zona,pais,nacional,porcentaje,inicio,fin,autor,creada) VALUES('vieja',?,'VE',1,70,0,?,'equipo',0)",
+    )
+      .bind(EVG.id, Date.now() + 3600000)
+      .run();
+    expect((await estado.cotizar(lugar('KM 9'))).total).toBe(300);
+    Object.assign(m.extra, { DB_CENTRAL: undefined });
+    const respuesta = await m.llamar(
+      'POST',
+      '/datos/viajes/cotizar',
+      { servicio: 'moto', origen: CENTRO, destino: lugar('KM 9') },
+      cliente.token,
+    );
+    expect(respuesta.estado).toBe(503);
+    expect(respuesta.datos.cotizacion).toBeUndefined();
+  });
+
+  it('el gerente conserva solo su zona, sin alta duplicada, acceso nacional ni cancelación de otra orden', async () => {
+    const { central, estado, crear } = await bases();
+    const { m, admin } = estado;
+    Object.assign(m.extra, { TARIFAS_ESPECIALES_ZONA: '1', TARIFAS_ESPECIALES_NACIONAL: '1' });
+    const g = await m.cuenta('repartidor', 'Gerente de prueba');
+    expect(
+      (
+        await m.llamar(
+          'POST',
+          '/datos/admin/gerentes-zona',
+          { usuarioId: g.id, zonaId: EVG.id },
+          admin.token,
+        )
+      ).estado,
+    ).toBe(201);
+    const gerente = '/datos/gerente-zona/tarifas-especiales';
+    const ajena = 'VE-CAR-OTRA';
+    await central.m.DB.prepare(
+      "INSERT INTO zonas(id,nombre,pais,zona_horaria,lat,lng,activa) VALUES (?,'Otra ciudad','VE','America/Caracas',10,-68,1)",
+    )
+      .bind(ajena)
+      .run();
+    // Una asignación vieja de otro estado en la base local no otorga acceso en la central.
+    await m.DB.prepare(
+      "INSERT INTO zonas(id,nombre,pais,zona_horaria,lat,lng,activa) VALUES (?,'Otra ciudad','VE','America/Caracas',10,-68,1)",
+    )
+      .bind(ajena)
+      .run();
+    await m.DB.prepare(
+      "INSERT INTO gerentes_zona(id,usuario_id,zona_id,equipo_id,inicio_en) SELECT 'anterior',usuario_id,?,equipo_id,inicio_en FROM gerentes_zona WHERE usuario_id=?",
+    )
+      .bind(ajena, g.id)
+      .run();
+    const id = await crear(10);
+    const datos = { zona: EVG.id, porcentaje: 20, hasta: '2099-01-01T00:00' };
+    const ver = async () => (await m.llamar('GET', gerente, undefined, g.token)).datos.historial;
+    expect(await ver()).toMatchObject([{ id, cantidad: 1, porcentaje: 10 }]);
+    expect(
+      (
+        await m.llamar(
+          'POST',
+          ruta,
+          { pais: 'VE', porcentaje: 80, hasta: datos.hasta },
+          admin.token,
+        )
+      ).estado,
+    ).toBe(403);
+    expect((await m.llamar('POST', gerente, { ...datos, zona: ajena }, g.token)).estado).toBe(403);
+    expect((await m.llamar('POST', gerente, datos, g.token)).estado).toBe(409);
+    expect((await m.llamar('POST', gerente + '/cancelar', { id }, g.token)).estado).toBe(409);
+    expect(
+      (await central.m.llamar('POST', ruta + '/cancelar', { id }, central.admin.token)).estado,
+    ).toBe(200);
+    const local = await m.llamar('POST', gerente, datos, g.token);
+    expect(local.estado).toBe(201);
+    expect(
+      (
+        await central.m.llamar(
+          'POST',
+          ruta,
+          { pais: 'VE', porcentaje: 30, hasta: datos.hasta },
+          central.admin.token,
+        )
+      ).estado,
+    ).toBe(409);
+    expect((await estado.cotizar(lugar('KM 9'))).total).toBe(360);
+    expect(
+      (await m.llamar('POST', gerente + '/cancelar', { id: local.datos.id }, g.token)).estado,
+    ).toBe(200);
+    expect((await estado.cotizar(lugar('KM 9'))).total).toBe(300);
+    expect(await m.DB.prepare('SELECT count(*) AS n FROM tarifas_especiales').first('n')).toBe(0);
+  });
+});
