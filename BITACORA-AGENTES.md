@@ -1,3 +1,4 @@
+2026-12-23 · revisor-calidad · revisé las fotos por WhatsApp, las promesas con su caso y los contestadores automáticos de Camila (todos los países): APROBADO · ok · 2e4ee3db329
 2026-12-23 · Gerencia (Mac 2019) · tren de Driver (todos los países): billetera de Astra 6e002056514 y viaje sin internet b7a0677b1b unidos sobre 3e6bf90c09, 839 pruebas de Driver en verde y módulos en regla · en verificación, sin teléfono real · fase-tren-23dic-driver
 2026-12-23 · revisor-calidad · firmé camila, deja de tomar la postulación a Gerente (5e614cb183) · ok, APROBADO · firma 5728f6d6379
 2026-12-23 · revisor de calidad · fase-gerente-solo-pagina-23dic (C-GERENTE-SOLO-EN-LA-PAGINA): APROBADO, publicar junto con la rama de Driver · ok · 72bdf073ad
