@@ -7,7 +7,6 @@ import argparse
 import json
 
 root = Path(__file__).resolve().parents[1]
-revision = "293793d149"
 datos = """
 INSERT INTO empresas(id,nombre,pais,moneda,dueno_id) VALUES('e','Sim','VE','USD','sim-restaurante')
 INSERT INTO empresa_centros(id,empresa_id,nombre,direccion,pais,ciudad) VALUES('c','e','Sim','A','VE','Sim')
@@ -30,6 +29,10 @@ INSERT INTO flex_llamadas(id,envio_id,ruta_id,de_usuario_id,de_rol,estado) VALUE
 INSERT INTO intentos_codigo_viaje(operacion_id,conductor_id,escrito,codigo_vigente) VALUES('sim-viaje','sim-repartidor','0000','0001')
 INSERT INTO flex_bloques_abiertos(ruta_id,empresa_id,centro_id) VALUES('r','e','c')
 INSERT INTO flex_manifiesto_sobrantes(manifiesto_id,codigo) VALUES('f','sim')
+INSERT INTO cuentas_trabadas(id,conductor_id,motivo,desde) VALUES('t','sim-repartidor','viaje_trabado','2000-01-01')
+INSERT INTO contactos_seguimiento_zona(incidente_id,zona_id,agente_id) VALUES('t','VE-CAR-VALENCIA','sim')
+INSERT INTO verificacion_segunda_mirada(conductor_id,cara_id,doc_id) VALUES('sim-repartidor','sim','sim')
+INSERT INTO version_usuario(usuario_id,app,plataforma,version) VALUES('sim-cliente','cliente','android','0.0.0')
 INSERT INTO tarifas_especiales(id,zona,pais,nacional,porcentaje,inicio,fin,autor,creada,cancelada) VALUES('sim','VE-CAR-VALENCIA','VE',0,1,1,2,'sim',1,1)
 """.strip().splitlines()
 tablas = [s.split()[2].split('(')[0] for s in datos]
@@ -54,8 +57,20 @@ base = base.replace("  await completar('ida', 'plan');", """
 base = base.replace('  await revisar(celda, true);',"""  expect(await leer(central,'tarifas_especiales')).toEqual(tarifa);
   await revisar(celda, true);""")
 parser = argparse.ArgumentParser()
-parser.add_argument('--sin-correccion', action='store_true')
+parser.add_argument('--revision', help='Reproduce el ensayo histórico sobre una revisión (p. ej. 293793d149)')
+parser.add_argument('--sin-correccion', action='store_true', help='Solo con --revision: omite el parche')
 args = parser.parse_args()
+if not args.revision:
+    # Árbol de trabajo vigente: la corrección del motor ya está integrada. Se escribe un archivo de
+    # prueba temporal junto al original y se borra al terminar.
+    temporal = root / 'apps/servidor/src/caraboboAmpliado.tmp.test.ts'
+    temporal.write_text(base)
+    try:
+        subprocess.run(['node_modules/.bin/vitest', 'run', str(temporal.relative_to(root))], cwd=root, check=True)
+    finally:
+        temporal.unlink()
+    raise SystemExit(0)
+revision = args.revision
 with tempfile.TemporaryDirectory() as d:
     tmp = Path(d)
     with tempfile.TemporaryFile() as tar:
