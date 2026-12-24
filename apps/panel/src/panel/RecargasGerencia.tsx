@@ -1,3 +1,4 @@
+import { CapturaRecarga } from '../CapturaRecarga';
 import { useCallback, useEffect, useState } from 'react';
 import { ErrorApi, type Idioma } from '@tumbite/compartido';
 import { api, pedir } from './api';
@@ -108,16 +109,6 @@ function Fila({
       setOcupado(false);
     }
   }
-  async function verCaptura() {
-    try {
-      const url = await api.verFoto(
-        `/datos/admin/recargas-pago-movil/${encodeURIComponent(r.id)}/captura`,
-      );
-      window.open(url, '_blank', 'noopener');
-    } catch (x) {
-      setError(mensaje(x));
-    }
-  }
   return (
     <TarjetaCaso
       testId={`gerencia-recarga-${r.id}`}
@@ -174,9 +165,12 @@ function Fila({
         {r.pagadoEn === 'VES' && r.bs != null ? `${bsTexto(r.bs, idioma)} · ` : ''}
         {r.referencia} · {r.bancoOrigenNombre}
       </p>
-      <button type="button" className="enlace" onClick={() => void verCaptura()}>
-        {t.verCaptura}
-      </button>
+      <CapturaRecarga
+        idioma={idioma}
+        cargar={api.verFoto}
+        ruta={`/datos/admin/recargas-pago-movil/${encodeURIComponent(r.id)}/captura`}
+        texto={t.verCaptura}
+      />
       {error ? (
         <p className="error-general" role="alert">
           {error}
