@@ -1,3 +1,5 @@
+2026-12-24 · desarrollador · C-RECARGA-MONTO-RECIBIDO: «Sí llegó» acredita lo que llegó de verdad, a la tasa fijada (países con pago móvil) · ok, espera revisión y tren · rama fase-recarga-monto-recibido
+
 2026-12-24 · revisor-calidad · Camila Driver APROBADO para el tren tras limitar las lecturas, 37 pruebas en UTC · ok · 54977dd52df
 
 2026-12-24 · revisor-calidad · Camila Driver APROBADO para el tren tras corregir el filtro de rechazos, 24 pruebas locales · ok · ec153f108ef

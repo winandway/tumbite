@@ -5554,6 +5554,19 @@ div.pswp .pswp__button--arrow .pswp__icn {
   color: #0d7a3a;
   font-weight: 600;
 }
+/* C-RECARGA-MONTO-RECIBIDO: el saldo que se va a acreditar, en verde sobre verde suave. */
+.recarga-recibido-saldo {
+  margin: 0;
+  padding: 10px 12px;
+  border: 1px solid #b7dcc4;
+  border-radius: 8px;
+  background: #eaf6ee;
+  color: #101010;
+}
+.recarga-recibido-saldo .texto-exito {
+  font-size: 1.15em;
+  font-weight: 700;
+}
 .flex-alerta {
   border: 1px solid #c20a1a;
   border-radius: 8px;

@@ -1002,8 +1002,15 @@ export async function venderSaldo(
     /**
      * C-RECARGA-PAGO-MOVIL: la venta nace de una recarga por pago móvil que el conductor ya pagó. No
      * hace falta tenerlo delante (pagó a distancia) y en bolívares rige la tasa que quedó fijada al pedir.
+     * C-RECARGA-MONTO-RECIBIDO: `bs` son los bolívares que llegaron de verdad al banco; `nota` le explica
+     * al conductor por qué se acreditó algo distinto a lo que pidió.
      */
-    deRecarga?: { tasa: number | null; fecha: string | null };
+    deRecarga?: {
+      tasa: number | null;
+      fecha: string | null;
+      bs: number | null;
+      nota?: { es: string; en: string };
+    };
   },
 ) {
   exigirOperando(a);
@@ -1026,7 +1033,8 @@ export async function venderSaldo(
   const ya = await reciboVenta(db, a.id, id);
   if (ya) {
     // La misma llave solo vale para la misma venta (mismo conductor y mismo monto).
-    if (ya.conductorId !== p.conductorId || ya.monto !== p.monto)
+    // La de una recarga lleva el id de la recarga: otro toque con otro monto recibe la que ya se hizo.
+    if (ya.conductorId !== p.conductorId || (!p.deRecarga && ya.monto !== p.monto))
       throw new ErrorDatos('Esa venta ya quedó hecha. Empieza una venta nueva.', undefined, 409);
     return sinConductor(ya);
   }
@@ -1040,7 +1048,7 @@ export async function venderSaldo(
       ? {
           tasa: p.deRecarga.tasa,
           fecha: p.deRecarga.fecha,
-          refMonto: equivalenteLocal(p.monto, p.deRecarga.tasa),
+          refMonto: p.deRecarga.bs ?? equivalenteLocal(p.monto, p.deRecarga.tasa),
         }
       : await enMano(db, ciudad.pais, cobradoEn, p.monto);
   // C-SALDO-PREPAGO-GERENTE: donde se paga en bolívares, su saldo para vender es prepago: la venta exige
@@ -1139,12 +1147,12 @@ export async function venderSaldo(
     i === 'es'
       ? {
           titulo: 'Recargaste tu saldo',
-          cuerpo: `${a.nombre} te acreditó $${usd} de saldo. Recibo ${recibo.numero}.`,
+          cuerpo: `${a.nombre} te acreditó $${usd} de saldo. Recibo ${recibo.numero}.${p.deRecarga?.nota ? ` ${p.deRecarga.nota.es}` : ''}`,
           canal: 'dinero',
         }
       : {
           titulo: 'Balance topped up',
-          cuerpo: `${a.nombre} added $${usd} to your balance. Receipt ${recibo.numero}.`,
+          cuerpo: `${a.nombre} added $${usd} to your balance. Receipt ${recibo.numero}.${p.deRecarga?.nota ? ` ${p.deRecarga.nota.en}` : ''}`,
           canal: 'dinero',
         },
   ).catch((e: unknown) => console.error('agente: aviso de venta', e));

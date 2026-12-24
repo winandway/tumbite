@@ -744,6 +744,9 @@ export const COLUMNAS: [tabla: string, columna: string, definicion: string][] = 
   // C-VENTA-MINIMA-GERENTE (13 dic 2026): la venta mínima de saldo del Gerente, por ciudad.
   ['agentes_ciudad', 'venta_minima', 'INTEGER CHECK (venta_minima IS NULL OR venta_minima >= 100)'],
   ['agentes_ciudad', 'recargas_agente_id', 'TEXT'],
+  // C-RECARGA-MONTO-RECIBIDO (24 dic 2026): lo que llegó de verdad y el saldo que se acreditó.
+  ['recargas_pago_movil', 'recibido', 'INTEGER'],
+  ['recargas_pago_movil', 'acreditado', 'INTEGER'],
   // C-TUTORIALES-VIDEO (13 dic 2026): la app de cada banner. Después, rehacerBanners amplía el CHECK
   // de destinos (video, pantalla, guía) sin perder filas.
   ['banners', 'app', "TEXT NOT NULL DEFAULT 'cliente' CHECK (app IN ('cliente', 'conductor'))"],

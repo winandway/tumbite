@@ -127,6 +127,7 @@ import {
   capturaDeRecarga,
   pedirRecarga,
   recargaDelConductor,
+  recargasAtendidas,
   recargasParaGerencia,
   rechazarRecarga,
 } from '../recargasPagoMovil';
@@ -3038,22 +3039,24 @@ agentes.get('/agent/recharges/:id/photo', async (c) => {
   });
 });
 
-/** «Sí llegó»: con su PIN, acredita con la venta de saldo de siempre (una sola vez). */
+/**
+ * «Sí llegó»: con su PIN, acredita con la venta de saldo de siempre (una sola vez).
+ * C-RECARGA-MONTO-RECIBIDO: `recibido` es lo que llegó, en la unidad menor de la moneda en que pagó.
+ */
 agentes.post('/agent/recharges/:id/approve', limiteIntentos(20, 60_000), async (c) => {
   const a = await exigirAgente(c);
-  const { pin } = await leerCuerpo(c, z.object({ pin: zPin }));
+  const { pin, recibido } = await leerCuerpo(
+    c,
+    z.object({ pin: zPin, recibido: z.number().optional() }),
+  );
   const db = base(c);
   await exigirPinDeSesion(db, a, pin);
   await exigirPagoMovilParaVender(db, a);
-  const r = await db
-    .prepare('SELECT monto, estado FROM recargas_pago_movil WHERE id = ? AND agente_id = ?')
-    .bind(c.req.param('id'), a.id)
-    .first<{ monto: number; estado: string }>();
-  if (!r) throw new ErrorDatos('Esa recarga no está en tu bandeja.', undefined, 404);
-  if (r.estado === 'pendiente') await exigirTopeOperador(db, a, 'venta', Number(r.monto));
   const hecho = await aprobarRecarga(c.env, db, a, c.req.param('id'), {
     autorId: a.operador?.id ?? a.usuario_id ?? a.id,
     ip: ipDe(c),
+    recibido,
+    revisarMonto: (monto) => exigirTopeOperador(db, a, 'venta', monto),
   });
   if (hecho.nueva)
     await firmar(db, a, {
@@ -3082,7 +3085,12 @@ agentes.post('/agent/recharges/:id/reject', limiteIntentos(20, 60_000), async (c
 agentes.get('/admin/recargas-pago-movil', async (c) => {
   exigir(c, 'admin');
   c.header('Cache-Control', 'no-store');
-  return c.json({ recargas: await recargasParaGerencia(base(c)) });
+  const db = base(c);
+  const [recargas, atendidas] = await Promise.all([
+    recargasParaGerencia(db),
+    recargasAtendidas(db),
+  ]);
+  return c.json({ recargas, atendidas });
 });
 
 agentes.get('/admin/recargas-pago-movil/:id/captura', async (c) => {
@@ -3104,9 +3112,14 @@ agentes.post('/admin/recargas-pago-movil/:id/aprobar', async (c) => {
   const db = base(c);
   const a = await agenteDeRecarga(db, c.req.param('id'));
   if (!a) throw new ErrorDatos('Esa recarga no existe.', undefined, 404);
+  // Sin cuerpo = llegó lo pedido (así llama el panel abierto antes de esta función).
+  const { recibido } = (await c.req.text())
+    ? await leerCuerpo(c, z.object({ recibido: z.number().optional() }))
+    : {};
   const hecho = await aprobarRecarga(c.env, db, a, c.req.param('id'), {
     autorId: u.id,
     ip: ipDe(c),
+    recibido,
   });
   return c.json({ recarga: hecho.recarga });
 });

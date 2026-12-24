@@ -602,6 +602,8 @@ export const MENSAJES_EN_AGENTES: [string, string][] = [
     'Escribe por qué no llegó, para que el conductor lo corrija.',
     'Write why it did not arrive, so the driver can fix it.',
   ],
+  // C-RECARGA-MONTO-RECIBIDO (24 dic 2026).
+  ['Escribe el monto que llegó a tu banco.', 'Enter the amount that reached your bank.'],
   ['Esa recarga no existe.', 'That top-up does not exist.'],
   ['Elige a un Gerente activo de esa ciudad.', 'Choose an active Manager in that city.'],
   ['Primero guarda el ajuste de esa ciudad.', 'Save that city’s settings first.'],

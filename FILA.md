@@ -17,6 +17,12 @@
 - [x] [para: desarrollador] C-VERSION-SOLA devuelto en 5e78726194 (todos los países): corte a pasajero sin token de avisos, programado vencido que traba la mínima, mínima manual revertida e instalación de cero que sí cuenta (`apps/servidor/src/rutas/versionesApp.ts`).
 - [x] [para: desarrollador] C-FLEX-NUMERO-VERAZ (todos los países · Docs) — hecho en 764c85026c: quitar «sin que ninguno vea el número del otro» / «without either of you seeing the other’s number» de las guías de Flex en guias.ts (líneas 328, 4151, 7409, 11189) y de docsPublicos.ts, y ampliar el candado para que esa frase salga en rojo.
 
+## Sí llegó, con el monto que llegó de verdad (24 dic 2026, C-RECARGA-MONTO-RECIBIDO, Gerencia) — todos los países con pago móvil, hoy Venezuela · rama `fase-recarga-monto-recibido`
+
+- [ ] [para: revisor-calidad] Revisar la rama `fase-recarga-monto-recibido` antes de que entre a un tren: acredita lo recibido a la tasa fijada, una sola vez, y la billetera del Gerente cuadra.
+- [ ] [para: tesorero] Contestar como dueño el papel `docs/autorizaciones/2026-12-24-billetera-monto-recibido.md`: cambió la comprobación del cuadre de la billetera del Gerente.
+- [ ] [para: desarrollador] Al entrar a main: subir las cuatro capturas nuevas de la guía del Gerente con `node scripts/docs/subir-capturas-almacen.mjs`.
+
 ## El plazo vence y el conductor completo sigue trabajando (24 dic 2026, C-PLAZO-HABILITA-SOLO, Gerencia) — todos los países con plazo, hoy Venezuela · rama `fase-plazo-habilita-solo-24dic`
 
 - [x] [para: revisor-calidad] Revisar la rama `fase-plazo-habilita-solo-24dic`: visto bueno de 7c5f8f5a07 el 24 dic, con la respuesta del dueño en su papel.

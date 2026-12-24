@@ -1,4 +1,12 @@
 import { CapturaRecarga } from '../CapturaRecarga';
+import {
+  MontoRecibido,
+  type RecargaRecibida,
+  leerRecibido,
+  recibidoInicial,
+  textoAcreditado,
+  textoPedidoYRecibido,
+} from '../MontoRecibido';
 import { useCallback, useEffect, useState } from 'react';
 import { ErrorApi, type Idioma } from '@tumbite/compartido';
 import { api, pedir } from './api';
@@ -9,6 +17,7 @@ import { ListaCasos, TarjetaCaso, useFiltroCiudad } from './armazon/Piezas';
  * 1. Quién confirma las recargas por pago móvil en cada ciudad (sin elegir, el Gerente de Zona).
  * 2. Las recargas que llevan más de una hora sin confirmar, con la captura, para confirmarlas o
  *    decir que no llegó en nombre del responsable (con SU saldo para vender, una sola vez).
+ * 3. Las últimas atendidas, con lo pedido y lo que llegó cuando fue distinto (C-RECARGA-MONTO-RECIBIDO).
  */
 type CiudadR = {
   zonaId: string;
@@ -17,18 +26,16 @@ type CiudadR = {
   recargasAgenteId?: string | null;
 };
 type AgR = { id: string; nombre: string; zonaId: string; estado: string };
-type RecargaG = {
+type RecargaG = RecargaRecibida & {
   id: string;
-  monto: number;
-  pagadoEn: 'USD' | 'VES';
-  bs: number | null;
-  tasa: number | null;
   referencia: string;
   bancoOrigenNombre: string;
   creadoEn: string;
   conductor: string;
   responsable: string;
   ciudad: string;
+  estado?: 'pendiente' | 'aprobada' | 'rechazada';
+  motivo?: string | null;
 };
 
 export const TEXTOS_RECARGAS_GERENCIA = {
@@ -47,7 +54,11 @@ export const TEXTOS_RECARGAS_GERENCIA = {
     noLlego: (c: string) => `No llegó el pago de ${c}`,
     motivo: 'Motivo para el conductor',
     enviar: 'Avisar al conductor',
-    aprobada: 'Listo: el saldo ya está en la cuenta del conductor.',
+    acreditar: (c: string) => `Acreditar el saldo a ${c}`,
+    cancelar: 'Cancelar',
+    atendidas: 'Últimas atendidas',
+    estado: { aprobada: 'Aprobada', rechazada: 'No llegó', pendiente: 'Esperando' },
+    aprobada: (m: string) => `${m}Listo: el saldo ya está en la cuenta del conductor.`,
     rechazada: 'Listo: el conductor ya sabe que no llegó.',
     de: (c: string, r: string, ciudad: string) => `${c} le pagó a ${r} (${ciudad})`,
   },
@@ -66,7 +77,11 @@ export const TEXTOS_RECARGAS_GERENCIA = {
     noLlego: (c: string) => `${c}’s payment did not arrive`,
     motivo: 'Reason for the driver',
     enviar: 'Tell the driver',
-    aprobada: 'Done: the balance is already in the driver’s account.',
+    acreditar: (c: string) => `Credit the balance to ${c}`,
+    cancelar: 'Cancel',
+    atendidas: 'Recently handled',
+    estado: { aprobada: 'Approved', rechazada: 'Did not arrive', pendiente: 'Waiting' },
+    aprobada: (m: string) => `${m}Done: the balance is already in the driver’s account.`,
     rechazada: 'Done: the driver knows it did not arrive.',
     de: (c: string, r: string, ciudad: string) => `${c} paid ${r} (${ciudad})`,
   },
@@ -89,7 +104,9 @@ function Fila({
 }) {
   const t = TEXTOS_RECARGAS_GERENCIA[idioma === 'en' ? 'en' : 'es'];
   const [motivo, setMotivo] = useState('');
-  const [rechazando, setRechazando] = useState(false);
+  const [modo, setModo] = useState<'ver' | 'si' | 'no'>('ver');
+  const [llego, setLlego] = useState(() => recibidoInicial(r, idioma));
+  const { recibido } = leerRecibido(r, llego);
   const [ocupado, setOcupado] = useState(false);
   const [error, setError] = useState('');
   async function hacer(accion: 'aprobar' | 'rechazar') {
@@ -97,12 +114,16 @@ function Fila({
     setOcupado(true);
     setError('');
     try {
-      await pedir(
+      const hecho = await pedir<{ recarga?: RecargaG }>(
         'POST',
         `/datos/admin/recargas-pago-movil/${encodeURIComponent(r.id)}/${accion}`,
-        accion === 'rechazar' ? { motivo } : {},
+        accion === 'rechazar' ? { motivo } : { recibido },
       );
-      alTerminar(accion === 'aprobar' ? t.aprobada : t.rechazada);
+      alTerminar(
+        accion === 'aprobar'
+          ? t.aprobada(textoAcreditado(hecho.recarga, idioma, dinero))
+          : t.rechazada,
+      );
     } catch (x) {
       setError(mensaje(x));
     } finally {
@@ -118,7 +139,7 @@ function Fila({
       montoTono="exito"
       detalle={t.de(r.conductor, r.responsable, r.ciudad)}
       acciones={
-        rechazando ? (
+        modo === 'no' ? (
           <>
             <label className="campo">
               {t.motivo}
@@ -137,6 +158,24 @@ function Fila({
             >
               {t.enviar}
             </button>
+            <button type="button" className="enlace" onClick={() => setModo('ver')}>
+              {t.cancelar}
+            </button>
+          </>
+        ) : modo === 'si' ? (
+          <>
+            <button
+              type="button"
+              className="boton exito"
+              disabled={ocupado || recibido == null}
+              data-testid="gerencia-recarga-acreditar"
+              onClick={() => void hacer('aprobar')}
+            >
+              {t.acreditar(r.conductor)}
+            </button>
+            <button type="button" className="enlace" onClick={() => setModo('ver')}>
+              {t.cancelar}
+            </button>
           </>
         ) : (
           <>
@@ -145,7 +184,7 @@ function Fila({
               className="boton exito"
               disabled={ocupado}
               data-testid="gerencia-recarga-si"
-              onClick={() => void hacer('aprobar')}
+              onClick={() => setModo('si')}
             >
               {t.confirmar(r.conductor)}
             </button>
@@ -153,7 +192,7 @@ function Fila({
               type="button"
               className="boton secundario"
               disabled={ocupado}
-              onClick={() => setRechazando(true)}
+              onClick={() => setModo('no')}
             >
               {t.noLlego(r.conductor)}
             </button>
@@ -171,6 +210,16 @@ function Fila({
         ruta={`/datos/admin/recargas-pago-movil/${encodeURIComponent(r.id)}/captura`}
         texto={t.verCaptura}
       />
+      {modo === 'si' ? (
+        <MontoRecibido
+          id={`gerencia-recibido-${r.id}`}
+          r={r}
+          idioma={idioma}
+          dinero={dinero}
+          valor={llego}
+          cambiar={setLlego}
+        />
+      ) : null}
       {error ? (
         <p className="error-general" role="alert">
           {error}
@@ -195,6 +244,7 @@ export function RecargasGerencia({
 }) {
   const t = TEXTOS_RECARGAS_GERENCIA[idioma === 'en' ? 'en' : 'es'];
   const [atrasadas, setAtrasadas] = useState<RecargaG[] | null>(null);
+  const [atendidas, setAtendidas] = useState<RecargaG[]>([]);
   const { visibles: atrasadasVisibles, selector: filtroCiudad } = useFiltroCiudad(
     atrasadas ?? [],
     idioma,
@@ -204,8 +254,14 @@ export function RecargasGerencia({
   const [error, setError] = useState('');
   const cargar = useCallback(
     () =>
-      pedir<{ recargas: RecargaG[] }>('GET', '/datos/admin/recargas-pago-movil')
-        .then((r) => setAtrasadas(r.recargas))
+      pedir<{ recargas: RecargaG[]; atendidas?: RecargaG[] }>(
+        'GET',
+        '/datos/admin/recargas-pago-movil',
+      )
+        .then((r) => {
+          setAtrasadas(r.recargas);
+          setAtendidas(r.atendidas ?? []);
+        })
         .catch((x: unknown) => setError(mensaje(x))),
     [],
   );
@@ -262,6 +318,21 @@ export function RecargasGerencia({
         </>
       ) : atrasadas ? (
         <p className="pista">{t.ninguna}</p>
+      ) : null}
+      {atendidas.length ? (
+        <>
+          <h4>{t.atendidas}</h4>
+          <ul className="recargar-lista" data-testid="gerencia-recargas-atendidas">
+            {atendidas.map((r) => (
+              <li key={r.id}>
+                {r.conductor} · {r.ciudad} · {dinero(r.acreditado ?? r.monto)} · {r.referencia} ·{' '}
+                <strong>{t.estado[r.estado ?? 'pendiente']}</strong>
+                {textoPedidoYRecibido(r, idioma, dinero, ' · ')}
+                {r.motivo ? ` · ${r.motivo}` : ''}
+              </li>
+            ))}
+          </ul>
+        </>
       ) : null}
       {activas.length ? (
         <>

@@ -2,10 +2,12 @@ import { useCallback, useEffect, useState } from 'react';
 import { CampoFecha } from './CampoFecha';
 import {
   type Idioma,
+  RECARGA_RECIBIDA_MAX_PB,
   almacenNavegador,
   enIdioma,
   formatearMonto,
   useBorrador,
+  usaPagoMovil,
 } from '@tumbite/compartido';
 import { AvisoBorrador } from './AvisoBorrador';
 import { textoPendiente } from './SuperAprobaciones';
@@ -75,6 +77,8 @@ const T = {
     comisionPais: 'Comisión por pedido (%; vacío = la del plan)',
     cargoFijo: 'Cargo fijo por pedido',
     topeEfectivo: 'Tope de efectivo sin conciliar (vacío = sin tope)',
+    recargaRecibida:
+      'Recarga por pago móvil: hasta qué % de lo pedido puede confirmar un Gerente como monto que llegó (100 a 1000; 200 = el doble)',
     saldoBajo:
       'Avisar «te queda poco saldo» con estas carreras o pedidos (0 = solo al quedar en cero)',
     propinas: 'Propinas sugeridas en el carrito, en % separadas por comas (vacío = 0, 15, 20, 25)',
@@ -197,6 +201,8 @@ const T = {
     comisionPais: 'Fee per order (%; empty = the plan’s)',
     cargoFijo: 'Fixed charge per order',
     topeEfectivo: 'Unsettled cash cap (empty = no cap)',
+    recargaRecibida:
+      'Mobile payment top-up: up to what % of the requested amount a Manager can confirm as the amount that arrived (100 to 1000; 200 = double)',
     saldoBajo:
       'Send “your balance is low” at this many trips or orders left (0 = only when it hits zero)',
     propinas: 'Suggested tips in the cart, in % separated by commas (empty = 0, 15, 20, 25)',
@@ -339,6 +345,8 @@ type ConfigPais = {
   propinasPb?: number[] | null;
   /** C-SALDO-BAJO: con cuántas carreras o pedidos de saldo se avisa (sin escribir = 3). */
   avisoSaldoBajo?: number;
+  /** C-RECARGA-MONTO-RECIBIDO: tope de lo que llegó sobre lo pedido, en puntos base (sin escribir = 20 000). */
+  recargaRecibidaMaxPb?: number;
 };
 type Punto = {
   id: string;
@@ -863,6 +871,24 @@ export function ControlDinero({ idioma }: { idioma: Idioma }) {
               aria-label={t.saldoBajo}
             />
           </label>
+          {usaPagoMovil(paisElegido) ? (
+            <label className="campo campo-num">
+              <span>{t.recargaRecibida}</span>
+              <input
+                key={paisElegido}
+                inputMode="numeric"
+                data-testid="recarga-recibida-max"
+                defaultValue={String((pais.recargaRecibidaMaxPb ?? RECARGA_RECIBIDA_MAX_PB) / 100)}
+                onBlur={(ev) => {
+                  const n = Number(ev.target.value.replace(/\D/g, '') || '200');
+                  const pct = Math.min(1000, Math.max(100, n));
+                  ev.target.value = String(pct);
+                  setPais({ ...pais, recargaRecibidaMaxPb: pct * 100 });
+                }}
+                aria-label={t.recargaRecibida}
+              />
+            </label>
+          ) : null}
           <label className="campo">
             <span>{t.propinas}</span>
             <input

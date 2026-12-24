@@ -3676,6 +3676,22 @@ export const MENSAJES_EN_PATRONES: [RegExp, (m: RegExpExecArray) => string][] = 
     (m) => `The minimum top-up in your city is ${dolaresEn(m[1])}.`,
   ],
   [/^El máximo por venta es de (.+)\.$/, (m) => `The maximum per sale is ${dolaresEn(m[1])}.`],
+  // C-RECARGA-MONTO-RECIBIDO (24 dic 2026): lo que llegó no se puede acreditar, y qué hacer.
+  [
+    /^Ese monto es mucho más alto que el que reportó el conductor: lo más que puedes confirmar aquí es (.+)\. Revisa los ceros\. Si de verdad llegó tanto, escríbele a Divoox\.$/,
+    (m) =>
+      `That amount is much higher than what the driver reported: the most you can confirm here is ${dolaresEn(m[1])}. Check the zeros. If that much really arrived, write to Divoox.`,
+  ],
+  [
+    /^Lo que llegó alcanza para (.+) de saldo y la recarga mínima en tu ciudad es de (.+)\. No se acreditó nada: pídele al conductor que te mande lo que falta y confirma con el total que llegó\.$/,
+    (m) =>
+      `What arrived covers ${dolaresEn(m[1])} of balance and the minimum top-up in your city is ${dolaresEn(m[2])}. Nothing was credited: ask the driver to send the rest and confirm with the total that arrived.`,
+  ],
+  [
+    /^Lo que llegó equivale a (.+) de saldo y el máximo por venta es de (.+)\. No se acreditó nada: escríbele a Divoox para que te suba el tope\.$/,
+    (m) =>
+      `What arrived equals ${dolaresEn(m[1])} of balance and the maximum per sale is ${dolaresEn(m[2])}. Nothing was credited: write to Divoox to raise your limit.`,
+  ],
   // C-RECARGA-PAGO-MOVIL: lo más que el conductor puede recargar ahora con su Gerente.
   [
     /^Lo más que puedes recargar ahora es (.+)\.$/,

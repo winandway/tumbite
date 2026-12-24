@@ -4,6 +4,7 @@ import userEvent from '@testing-library/user-event';
 import { CapturaRecarga } from '../CapturaRecarga';
 import { Recargas } from './Recargas';
 import { RecargarPagoMovil } from '../panel/RecargarPagoMovil';
+import { RecargasGerencia } from '../panel/RecargasGerencia';
 
 /**
  * C-RECARGA-PAGO-MOVIL (13 dic 2026, Richard por Gerencia): la bandeja del Gerente («Sí llegó» con su
@@ -108,7 +109,10 @@ describe('C-RECARGA-PAGO-MOVIL: bandeja del Gerente', () => {
     expect((screen.getByTestId('recarga-acreditar') as HTMLButtonElement).disabled).toBe(true);
     await userEvent.type(screen.getByLabelText('Escribe tu PIN para confirmar'), '2580');
     await userEvent.click(screen.getByTestId('recarga-acreditar'));
-    expect(llamadas.find((l) => l.ruta.endsWith('/approve'))?.cuerpo).toEqual({ pin: '2580' });
+    expect(llamadas.find((l) => l.ruta.endsWith('/approve'))?.cuerpo).toEqual({
+      pin: '2580',
+      recibido: 200_000,
+    });
     expect(await screen.findByText(/el saldo ya está en la cuenta del conductor/)).toBeTruthy();
   });
 
@@ -124,6 +128,128 @@ describe('C-RECARGA-PAGO-MOVIL: bandeja del Gerente', () => {
     await userEvent.click(screen.getByTestId('recarga-enviar-motivo'));
     expect(llamadas.find((l) => l.ruta.endsWith('/reject'))?.cuerpo).toEqual({
       motivo: 'La referencia no coincide',
+    });
+  });
+});
+
+/**
+ * C-RECARGA-MONTO-RECIBIDO (24 dic 2026, caso real de Valencia): pidió 2,00 dólares (Bs 1.897,93) y
+ * llegaron Bs 2.000,00.
+ */
+describe('C-RECARGA-MONTO-RECIBIDO: el monto que llegó, en las dos bandejas', () => {
+  const VALENCIA = { ...RECARGA, monto: 200, tasa: 948.9664, bs: 189_793, recibidoMax: 379_586 };
+  const HECHA = { ...VALENCIA, estado: 'aprobada', recibido: 200_000, acreditado: 210 };
+
+  it('Gerente: viene con lo que dijo el conductor, se corrige y acredita lo que llegó', async () => {
+    servidor({
+      '/datos/agent/recharges': { pendientes: [VALENCIA], atendidas: [] },
+      '/datos/agent/recharges/rpm-1/approve': { recarga: HECHA },
+    });
+    render(<Recargas idioma="es" dinero={dinero} />);
+    await userEvent.click(await screen.findByTestId('recarga-si'));
+    const casilla = screen.getByLabelText('Monto que llegó (Bs)') as HTMLInputElement;
+    expect(casilla.value).toBe('1.897,93');
+    const saldo = () => screen.getByTestId('recarga-a-acreditar');
+    expect(saldo().textContent).toBe('Se acreditan $2.00');
+    await userEvent.clear(casilla);
+    await userEvent.type(casilla, '2.000,00');
+    expect(saldo().textContent).toBe('Pidió $2.00, llegaron Bs 2.000,00: se acreditan $2.10');
+    expect(saldo().querySelector('.texto-exito')?.textContent).toBe('$2.10');
+    await userEvent.type(screen.getByLabelText('Escribe tu PIN para confirmar'), '2580');
+    await userEvent.click(screen.getByTestId('recarga-acreditar'));
+    expect(llamadas.find((l) => l.ruta.endsWith('/approve'))?.cuerpo).toEqual({
+      pin: '2580',
+      recibido: 200_000,
+    });
+    expect(await screen.findByText(/Se acreditaron \$2\.10\./)).toBeTruthy();
+  });
+
+  it('un cero de más o un texto no dejan acreditar, y dice por qué', async () => {
+    servidor({ '/datos/agent/recharges': { pendientes: [VALENCIA], atendidas: [] } });
+    render(<Recargas idioma="es" dinero={dinero} />);
+    await userEvent.click(await screen.findByTestId('recarga-si'));
+    await userEvent.type(screen.getByLabelText('Escribe tu PIN para confirmar'), '2580');
+    const casilla = screen.getByTestId('recarga-recibido');
+    const boton = screen.getByTestId('recarga-acreditar') as HTMLButtonElement;
+    expect(boton.disabled).toBe(false);
+    await userEvent.clear(casilla);
+    expect(boton.disabled).toBe(true);
+    expect(screen.getByTestId('recarga-a-acreditar').textContent).toMatch(/Escribe el monto/);
+    await userEvent.type(casilla, '20.000,00');
+    expect(boton.disabled).toBe(true);
+    expect(screen.getByTestId('recarga-a-acreditar').textContent).toMatch(
+      /hasta Bs 3\.795,86\. Revisa los ceros/,
+    );
+  });
+
+  it('en inglés y pagada en dólares, la casilla va en dólares', async () => {
+    servidor({
+      '/datos/agent/recharges': {
+        pendientes: [{ ...VALENCIA, pagadoEn: 'USD', tasa: null, bs: null, recibidoMax: 400 }],
+        atendidas: [],
+      },
+    });
+    render(<Recargas idioma="en" dinero={dinero} />);
+    await userEvent.click(await screen.findByTestId('recarga-si'));
+    const casilla = screen.getByLabelText('Amount that arrived (USD)') as HTMLInputElement;
+    expect(casilla.value).toBe('2.00');
+    await userEvent.clear(casilla);
+    await userEvent.type(casilla, '2.50');
+    expect(screen.getByTestId('recarga-a-acreditar').textContent).toBe(
+      'Asked for $2.00, $2.50 arrived. Balance to credit: $2.50',
+    );
+  });
+
+  it('«Últimas atendidas» dice lo pedido y lo recibido solo cuando difieren', async () => {
+    servidor({
+      '/datos/agent/recharges': {
+        pendientes: [],
+        atendidas: [
+          HECHA,
+          { ...HECHA, id: 'rpm-2', conductor: 'Otro', recibido: 189_793, acreditado: 200 },
+        ],
+      },
+    });
+    render(<Recargas idioma="es" dinero={dinero} />);
+    const filas = await screen.findAllByRole('listitem');
+    expect(filas[0]?.textContent).toBe(
+      'Conductor De Ejemplo · $2.10 · ABC12345 · Aprobada · Pidió $2.00, llegaron Bs 2.000,00',
+    );
+    expect(filas[1]?.textContent).toBe('Otro · $2.00 · ABC12345 · Aprobada');
+  });
+
+  it('Gerencia: la misma casilla antes de acreditar, y sus últimas atendidas', async () => {
+    const deGerencia = { responsable: 'Gerente De Ejemplo', ciudad: 'Ciudad de ejemplo' };
+    servidor({
+      '/datos/admin/recargas-pago-movil': {
+        recargas: [{ ...VALENCIA, ...deGerencia }],
+        atendidas: [{ ...HECHA, ...deGerencia, id: 'rpm-2' }],
+      },
+      '/datos/admin/recargas-pago-movil/rpm-1/aprobar': { recarga: HECHA },
+    });
+    render(
+      <RecargasGerencia
+        idioma="es"
+        ciudades={[]}
+        agentes={[]}
+        dinero={dinero}
+        alCambiar={() => undefined}
+      />,
+    );
+    await userEvent.click(await screen.findByTestId('gerencia-recarga-si'));
+    expect(llamadas.some((l) => l.ruta.endsWith('/aprobar'))).toBe(false);
+    const casilla = screen.getByTestId('recarga-recibido');
+    await userEvent.clear(casilla);
+    await userEvent.type(casilla, '2000');
+    expect(screen.getByTestId('recarga-a-acreditar').textContent).toBe(
+      'Pidió $2.00, llegaron Bs 2.000,00: se acreditan $2.10',
+    );
+    expect(screen.getByTestId('gerencia-recargas-atendidas').textContent).toContain(
+      '$2.10 · ABC12345 · Aprobada · Pidió $2.00, llegaron Bs 2.000,00',
+    );
+    await userEvent.click(screen.getByTestId('gerencia-recarga-acreditar'));
+    expect(llamadas.find((l) => l.ruta.endsWith('/aprobar'))?.cuerpo).toEqual({
+      recibido: 200_000,
     });
   });
 });
