@@ -301,6 +301,7 @@ describe('C-BASE-POR-PAIS fase 2: el reloj y el tiempo real por celda', { timeou
       'relectura_placas',
       'comercios_revisor',
       'vehiculos_aprueban_solos',
+      'plazo_habilita_solo',
     ];
     const { TAREAS_RELOJ } = await import('./rutas/operacion');
     expect(robots.filter((n) => !TAREAS_RELOJ.some((t) => t.nombre === n))).toEqual([]);
