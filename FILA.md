@@ -19,7 +19,8 @@
 
 ## Camila contesta a todos por WhatsApp y correo (23 dic 2026, orden de Richard, C-CAMILA-IA-SIN-PREGUNTAR) — todos los países · rama `fase-camila-sin-permiso-23dic`
 
-- [ ] [para: revisor-calidad] Revisar solo la diferencia de 600aa6eeff (siete detalles sobre 09a9b6dadf, que ya tiene APTO del auditor de tiendas y visto bueno). Faltan la respuesta del dueño en los dos papeles y las firmas.
+- [x] [para: revisor-calidad] Revisar solo la diferencia de 600aa6eeff: visto bueno el 23 dic, con las respuestas del dueño en los dos papeles.
+- [ ] [para: desarrollador] Correos con citas poco comunes (todos los países, `camila/correoEntrante.ts`), ya pasaba antes: un relato que abre con «El 3 de diciembre, 2026, … escribió:» se borra entero, y una cita en chino sin «在» ni correo deja pasar lo citado. No va en esta rama.
 - [ ] [para: desarrollador] Línea del chat de la web (todos los países): que nombre los datos de la cuenta que recibe el proveedor. Sube `VERSION_LINEA_IA`. No va en esta rama.
 - [ ] [para: desarrollador] Aviso de IA de Driver (todos los países): que nombre los datos de la cuenta, con versión nueva del aviso y la próxima compilación de Driver. No va en esta rama.
 - [ ] [para: desarrollador] Declaraciones de «Seguridad de los datos» de Google Play para Driver y Divoox (todos los países): preparar lo que cambia por los datos de la cuenta que recibe el proveedor. No va en esta rama.

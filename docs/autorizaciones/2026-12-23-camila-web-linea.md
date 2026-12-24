@@ -25,9 +25,11 @@ Se revierte la rama entera, junto con la política que va en el mismo cambio, y 
 
 ## Respuesta del dueño
 
-Revisó b6b99468d7 y lo aprobó con dos detalles menores. Lo posterior no pasó por su revisión: c8445ef78c corrige esos dos detalles y 2cb259d409 y 516e5732ac unen las últimas versiones del paso A; donde chocaban (la política, sus pruebas y las guías) se combinaron los dos textos. efdb784746 aplica la regla final de datos de Gerencia (23 dic): también en la web, los datos de la cuenta van al proveedor solo con el permiso vigente dado en la app, y la política lo dice.
+Revisó b6b99468d7, después efdb784746 y por último el rango entero b6b99468d7d..efdb7847465 (c8445ef78c y las uniones 2cb259d409 y 516e5732ac incluidas): APROBADO.
 
 Contesta: revisor-calidad
-Qué gana: La página que abre una app se reconoce también en las versiones ya instaladas, así que ahí vuelven a valer el permiso del iPhone y el «no»; y quejarse de una foto, un viaje o un cobro ya no se toma como pedir una persona.
-Qué puede romper: Un navegador sin nombre propio en iPhone vería el permiso de más, y algunas formas de rechazar la inteligencia artificial pueden no abrir caso solas.
-¿Puede esperar a la 1.0?: No, porque es una condición del auditor de tiendas y corrige que un «no» no se respetara dentro de la app.
+Qué gana: los datos de la cuenta salen al proveedor solo con el permiso dado en la app, también desde la web.
+Qué puede romper: sin ese permiso, lo de su cuenta se contesta en la web con respuestas fijas, menos conversadas.
+¿Puede esperar a la 1.0?: No, es la regla final de datos de Gerencia.
+
+Dictamen del auditor de tiendas (23 dic 2026) sobre efdb7847465: APTO, sin nada que frene. Falta verlo en un iPhone real.
