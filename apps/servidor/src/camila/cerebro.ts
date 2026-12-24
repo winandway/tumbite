@@ -112,6 +112,7 @@ import {
   type Canal,
   type Persona,
   humanoActivo,
+  personaPorId,
   leerAjustes,
   sentenciaMensaje,
   CITA_OTRO_CANAL,
@@ -1055,6 +1056,12 @@ export async function recibirMensaje(
   if (porWhatsapp && !retomar) {
     await esperarRafaga(env);
     if (await llegoOtro(db, persona.id, mensajeId, canal)) return callar('rafaga');
+    // Mientras esperaba pudo dar o retirar su permiso en la app: vale el de ahora.
+    const deAhora = await personaPorId(db, persona.id);
+    if (deAhora) {
+      const { permiso_ia, permiso_app } = deAhora;
+      persona = { ...persona, permiso_ia, ...(permiso_app === undefined ? {} : { permiso_app }) };
+    }
     escrito = (await pendientesJuntos(db, persona.id, canal)) || escrito;
     texto = escrito;
   }

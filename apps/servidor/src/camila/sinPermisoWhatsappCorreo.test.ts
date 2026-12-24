@@ -38,7 +38,7 @@ afterEach(() => {
   usarTransporteCorreo(null);
 });
 
-async function escenario() {
+async function escenario(extra: Record<string, string> = {}) {
   const llamadas: Parameters<LlamadaModelo>[1][] = [];
   usarModeloCamila(async (_env, p) => {
     llamadas.push(p);
@@ -75,6 +75,7 @@ async function escenario() {
     GERENTE_SECRETO: SECRETO_CORREO,
     SITIO_URL: 'https://divoox.com',
     CORREO_HILO_URL: 'https://hilo.ejemplo.com',
+    ...extra,
   });
   const cuenta = async (rol: 'cliente' | 'repartidor', nombre: string) => {
     const u = await m.cuenta(rol, nombre);
@@ -733,6 +734,103 @@ describe('C-CAMILA-IA-SIN-PREGUNTAR: lo de dentro de las apps no se mezcla', () 
     expect(e.llamadas).toHaveLength(1);
     expect(enviado(e.llamadas)).toContain('perro grande');
     expect(enviado(e.llamadas)).not.toContain('RECIEN-EN-LA-APP');
+  });
+
+  describe('retira su permiso en la app de iPhone', () => {
+    /** Dio el permiso en la app, escribió por los tres canales y Camila guardó su resumen. */
+    const conPermiso = async (extra: Record<string, string> = {}) => {
+      const e = await escenario(extra);
+      const u = await e.cuenta('cliente', 'Marina Ejemplo');
+      const enLaApp = (ruta: string, cuerpo: object) =>
+        e.m.crudo(ruta, {
+          method: 'POST',
+          headers: {
+            'content-type': 'application/json',
+            authorization: `Bearer ${u.token}`,
+            'x-tumbite-app': 'cliente/0.1.104 ios',
+          },
+          body: JSON.stringify(cuerpo),
+        });
+      const contesta = async (acepto: boolean) => {
+        const r = await enLaApp('/datos/camila/permiso-ia', {
+          acepto,
+          version: VERSION_PERMISO_IA_CHAT,
+        });
+        expect(r.status).toBe(200);
+      };
+      await contesta(true);
+      await enLaApp('/datos/camila/mensaje', {
+        texto: `${PREGUNTA} ANTES-EN-LA-APP`,
+        canal: 'app',
+      });
+      await e.wa(`${PREGUNTA} ANTES-POR-WHATSAPP`);
+      await e.m.DB.prepare(
+        "UPDATE camila_personas SET resumen = 'RESUMEN-DE-ANTES' WHERE usuario_id = ?",
+      )
+        .bind(u.id)
+        .run();
+      // Hace un rato: no son parte de la ráfaga de ahora.
+      await e.m.DB.prepare(
+        "UPDATE camila_mensajes SET creado_en = datetime('now', '-10 minutes')",
+      ).run();
+      // Con el permiso sí salían: así se ve que lo que los corta es el retiro.
+      expect(enviado(e.llamadas)).toMatch(/Marina/);
+      expect(enviado(e.llamadas)).toContain('ANTES-EN-LA-APP');
+      e.llamadas.length = 0;
+      return { e, u, enLaApp, contesta };
+    };
+    const NADA = /Marina|ANTES-|RESUMEN-DE-ANTES|Ficha de la persona/;
+
+    it('lo siguiente que escribe en la app no va al proveedor, y por WhatsApp y correo sus datos dejan de salir', async () => {
+      const { e, u, enLaApp, contesta } = await conPermiso();
+      await contesta(false);
+      await enLaApp('/datos/camila/mensaje', {
+        texto: `${PREGUNTA} DESPUES-EN-LA-APP`,
+        canal: 'app',
+      });
+      expect(e.llamadas).toHaveLength(0);
+      await e.wa(PREGUNTA);
+      await e.correo(u.correo, PREGUNTA);
+      expect(e.llamadas).toHaveLength(2);
+      expect(e.llamadas.every((l) => l.turnos.length === 1)).toBe(true);
+      expect(enviado(e.llamadas)).not.toMatch(NADA);
+      expect(enviado(e.llamadas)).not.toContain('DESPUES-EN-LA-APP');
+    });
+
+    it('un WhatsApp que ya esperaba su turno (ráfaga) sale con el permiso de ahora', async () => {
+      const { e, contesta } = await conPermiso({ CAMILA_RAFAGA_MS: '400' });
+      const enCola = e.wa(PREGUNTA);
+      await new Promise((r) => setTimeout(r, 100));
+      await contesta(false);
+      await enCola;
+      expect(e.llamadas).toHaveLength(1);
+      expect(e.llamadas[0]?.turnos).toHaveLength(1);
+      expect(enviado(e.llamadas)).not.toMatch(NADA);
+    });
+
+    it('un caso que esperaba la retoma ya no va al proveedor', async () => {
+      const { e, u, contesta } = await conPermiso();
+      await e.m.DB.prepare(
+        "INSERT INTO camila_mensajes (id, persona_id, canal, autor, texto) SELECT 'cola1', id, 'whatsapp', 'persona', ? FROM camila_personas WHERE usuario_id = ?",
+      )
+        .bind(PREGUNTA, u.id)
+        .run();
+      await e.m.DB.prepare(
+        "INSERT INTO camila_casos (id, persona_id, resumen, motivo) SELECT 'k9', id, 'pregunta', 'no_supo' FROM camila_personas WHERE usuario_id = ?",
+      )
+        .bind(u.id)
+        .run();
+      await contesta(false);
+      const env = {
+        ...META,
+        CAMILA_RAFAGA_MS: '0',
+        DB: e.m.DB,
+        DEEPSEEK_API_KEY: 'llave-de-prueba',
+        SITIO_URL: 'https://divoox.com',
+      } as unknown as Parameters<typeof retomarCasosDeCamila>[0];
+      expect(await retomarCasosDeCamila(env, e.m.DB)).toMatchObject({ revisados: 1 });
+      expect(e.llamadas).toHaveLength(0);
+    });
   });
 
   const cuentaCon = async (valor: number | null, version: string | null) => {
