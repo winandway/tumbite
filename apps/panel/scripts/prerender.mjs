@@ -453,16 +453,43 @@ try {
           '',
       );
       const seoEstado = ruta === '/status' ? SEO_ESTADO[lengua === 'es' ? 'es' : 'en'] : null;
-      const titulo = seoEstado
-        ? seoEstado.titulo
-        : ruta === '/'
-          ? lengua === 'en'
-            ? 'Divoox · Rides, delivery and food in one app'
-            : 'Divoox · Viajes, envíos y comida en una sola app'
-          : /divoox/i.test(h1)
-            ? h1
-            : `${h1} · Divoox`;
+      const corporativa = new Map([
+        [
+          '/',
+          limpiar(html.match(/<p class="lead">([^.!?]+[.!?])/i)?.[1] ?? '') +
+            (lengua === 'es'
+              ? ' Viajes, envíos y comida en una superapp.'
+              : ' Rides, food and packages in one super app.'),
+        ],
+        [
+          '/flex',
+          lengua === 'es'
+            ? 'Divoox Flex es software de logística puerta a puerta sin mensualidad. Organiza rutas, rastrea paquetes y verifica entregas de última milla.'
+            : 'Divoox Flex is door-to-door logistics software with no monthly fee. Plan routes, track packages and verify last-mile deliveries.',
+        ],
+        [
+          '/investor-relations',
+          lengua === 'es'
+            ? 'Conoce el modelo de negocio de Divoox, su etapa de validación comercial, las fases de financiación y las alianzas para abrir nuevas ciudades.'
+            : 'Explore how Divoox is testing its business model, building local partnerships and planning growth. Learn about funding stages and expansion.',
+        ],
+      ]).get(ruta);
+      const titulo =
+        ruta === '/flex'
+          ? lengua === 'es'
+            ? 'Divoox Flex | Software de logística y última milla'
+            : 'Divoox Flex | Last-mile logistics software'
+          : seoEstado
+            ? seoEstado.titulo
+            : ruta === '/'
+              ? lengua === 'en'
+                ? 'Divoox · Rides, delivery and food in one app'
+                : 'Divoox · Viajes, envíos y comida en una sola app'
+              : /divoox/i.test(h1)
+                ? h1
+                : `${h1} · Divoox`;
       const descripcion = (
+        corporativa ||
         seoEstado?.descripcion ||
         parrafo ||
         (lengua === 'en' ? 'Divoox: your city, in one app.' : 'Divoox: tu ciudad, en una sola app.')

@@ -463,6 +463,12 @@ app.use('*', async (c, next) => {
   {
     const es = ruta === '/es' || ruta.startsWith('/es/');
     const en = ruta === '/en' || ruta.startsWith('/en/');
+    const sector = /^(?:\/(?:es|en))?\/(merchants|drivers)\/?$/.exec(ruta);
+    if (sector)
+      return c.redirect(
+        `${es ? '/es' : '/'}${url.search}#${sector[1] === 'drivers' ? 'drivers' : 'restaurants'}`,
+        301,
+      );
     const retirada = direccionRetirada(es || en ? ruta.slice(3) || '/' : ruta);
     if (retirada) return c.redirect(`${es ? `/es${retirada}` : retirada}${url.search}`, 301);
   }
@@ -1246,6 +1252,7 @@ const RUTAS_PUBLICAS = new Set([
   '/register-line',
   '/docs',
   '/flex',
+  '/investor-relations',
   '/track',
   '/download',
   // C-PAGINA-ESTADO: la página pública de estado (sus datos van aparte, con su propia caché).

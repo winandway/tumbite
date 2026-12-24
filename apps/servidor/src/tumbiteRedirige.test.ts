@@ -142,3 +142,14 @@ describe('tumbite.com deja Google y lleva a divoox.com (C-TUMBITE-REDIRIGE)', ()
     expect(readFileSync(join(paquete, 'app', 'x.js'), 'utf8')).toBe('1');
   });
 });
+
+it('conserva el idioma y la campaña de comercios y conductores', async () => {
+  for (const prefijo of ['/es', ''])
+    for (const rol of ['merchants', 'drivers']) {
+      const r = await pedir('https://divoox.com' + prefijo + '/' + rol + '?src=web');
+      expect(r.status).toBe(301);
+      expect(r.headers.get('location')).toBe(
+        (prefijo || '/') + '?src=web#' + (rol === 'drivers' ? 'drivers' : 'restaurants'),
+      );
+    }
+});

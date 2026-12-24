@@ -1,3 +1,4 @@
+import { Alianzas } from './sitio/Corporativa';
 import {
   IDIOMAS_FLEX,
   LINEAS_CON_JEFE_ACTIVAS,
@@ -314,6 +315,12 @@ export function App() {
     return (
       <Sitio idioma={idioma} cambiar={cambiar}>
         <Estado idioma={idioma} />
+      </Sitio>
+    );
+  if (ruta === '/investor-relations')
+    return (
+      <Sitio idioma={idioma} cambiar={cambiar}>
+        <Alianzas idioma={idioma} />
       </Sitio>
     );
   if (ruta === '/flex')

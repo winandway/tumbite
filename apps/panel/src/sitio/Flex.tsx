@@ -295,6 +295,7 @@ export const TEXTOS_FLEX = {
 
 export function Flex({ idioma }: { idioma: Idioma }) {
   const t = enIdioma(TEXTOS_FLEX, idioma);
+  const en = idioma === 'en';
   const secciones: [string, string][] = [
     ['punta', t.punta.titulo],
     ['ubicacion', t.ubicacion.titulo],
@@ -302,130 +303,306 @@ export function Flex({ idioma }: { idioma: Idioma }) {
     ['paises', t.paises.titulo],
   ];
   return (
-    <main className="como fw-pagina">
-      <span className="ld-etiqueta">{t.etiqueta}</span>
-      <h1>{t.titulo}</h1>
-      <p className="ld-entrada">{t.intro}</p>
-      <p className="fw-acciones">
-        <Enlace a="/panel/business" className="boton">
-          {t.crear}
-        </Enlace>
-        <Enlace a="/track" className="boton secundario">
-          {t.rastrear}
-        </Enlace>
-      </p>
+    <main>
+      <div className="corporativa">
+        <section className="wrap fxintro">
+          <div>
+            <a className="eyebrow" href={en ? '/' : '/es'}>
+              Divoox
+            </a>{' '}
+            &nbsp; / &nbsp; Divoox Flex
+            <h1>
+              {en ? 'Door-to-door logistics' : 'Logística puerta a puerta'}
+              <i>.</i>
+            </h1>
+            <p className="lead">
+              {en
+                ? 'With Divoox Flex, your team can register packages, plan routes and verify deliveries. Use your own fleet or ask about local motorcycle couriers in your city.'
+                : 'Con Divoox Flex, tu empresa registra cada caja, organiza las rutas y comprueba la entrega. Usa tu flota o consulta si nuestras motos pueden cubrir la última milla en tu ciudad.'}
+            </p>
+            <div className="action">
+              <a className="btn red" href="/panel/business">
+                {en ? 'Create a business account' : 'Crear cuenta de empresa'}
+              </a>
+              <a className="text" href={(en ? '' : '/es') + '/track'}>
+                {en ? 'Track a package' : 'Rastrear paquete'} ↗
+              </a>
+            </div>
+          </div>
+          <figure className="panelshot">
+            <img src={img('panel-rutas', idioma)} alt={t.punta.pasos[3]?.alt} />
+          </figure>
+        </section>
+        <div className="wrap jump">
+          <a href="#rutas">{en ? 'How it works' : 'Cómo funciona'}</a>
+          <a href="#flota">{en ? 'Last mile' : 'Última milla'}</a>
+          <a href="#costos">{en ? 'Pricing' : 'Costos'}</a>
+          <a href="#guias">Docs</a>
+        </div>
+        <section id="rutas" className="band pad">
+          <div className="wrap">
+            <h2>
+              {en ? 'From the warehouse to the doorstep' : 'Del centro de distribución a la puerta'}
+            </h2>
+            <div className="process">
+              <article>
+                <h3>{en ? 'Receive and label' : 'Recibe y etiqueta'}</h3>
+                <p>
+                  {en
+                    ? 'Enter a package or import an Excel spreadsheet. Print a label with a QR code, barcode and tracking number for each box.'
+                    : 'Registra una caja o importa una hoja de Excel. Imprime una etiqueta con QR, código de barras y número de seguimiento para cada paquete.'}
+                </p>
+                <a
+                  className="text"
+                  href={(en ? '' : '/es') + '/docs/business/flex-import-and-labels'}
+                >
+                  {en ? 'How to print labels' : 'Ver cómo etiquetar'} ↗
+                </a>
+              </article>
+              <article>
+                <h3>{en ? 'Confirm the address' : 'Confirma la dirección'}</h3>
+                <p>
+                  {en
+                    ? 'Recipients get a WhatsApp link to mark their exact location on a map and add a landmark without creating an account.'
+                    : 'El destinatario recibe un enlace por WhatsApp. Puede marcar la puerta en el mapa y agregar una referencia sin crear una cuenta.'}
+                </p>
+                <a
+                  className="text"
+                  href={(en ? '' : '/es') + '/docs/business/flex-recipient-location'}
+                >
+                  {en ? 'Request a location' : 'Solicitar ubicación'} ↗
+                </a>
+              </article>
+              <article>
+                <h3>{en ? 'Plan dispatch' : 'Organiza la salida'}</h3>
+                <p>
+                  {en
+                    ? 'Group packages by area and assign stops. Drivers scan each box in Divoox Driver to catch missing packages before departure.'
+                    : 'Agrupa las cajas por zona y asigna las paradas. El conductor escanea cada paquete en Divoox Driver para detectar faltantes antes de salir.'}
+                </p>
+                <a className="text" href={(en ? '' : '/es') + '/docs/business/flex-routes'}>
+                  {en ? 'Create a route' : 'Crear una ruta'} ↗
+                </a>
+              </article>
+              <article>
+                <h3>{en ? 'Verify delivery' : 'Verifica la entrega'}</h3>
+                <p>
+                  {en
+                    ? 'Drivers record a photo, signature or code as proof of delivery. Customers can follow their package with a tracking number.'
+                    : 'El conductor registra una foto, firma o código como comprobante. El cliente puede seguir su paquete con el número de rastreo.'}
+                </p>
+                <a className="text" href={(en ? '' : '/es') + '/docs/business/flex-tracking'}>
+                  {en ? 'Explore tracking' : 'Ver el seguimiento'} ↗
+                </a>
+              </article>
+            </div>
+          </div>
+        </section>
+        <section className="wrap fxintro" id="flota">
+          <div className="phones">
+            <img src={img('driver-ruta', idioma)} alt={t.punta.pasos[4]?.alt} />
+            <img src={img('rastreo', idioma)} alt={t.punta.pasos[5]?.alt} />
+          </div>
+          <div>
+            <h2>{en ? 'Who handles the last mile?' : '¿Quién hace la última milla?'}</h2>
+            <h3>{en ? 'Your own fleet' : 'Con tu flota'}</h3>
+            <p>
+              {en
+                ? 'Manage hubs, invite your drivers and assign routes. Drivers see stops on their phones while your team monitors progress from the dashboard.'
+                : 'Tu empresa administra centros, invita a sus conductores y asigna rutas. Cada conductor ve las paradas en su celular y tu equipo consulta el avance desde el panel.'}
+            </p>
+            <h3>{en ? 'Divoox motorcycle couriers' : 'Con motos de Divoox'}</h3>
+            <p>
+              {en
+                ? 'If you ship between cities and need help delivering from the destination hub, tell us the city, daily volume and package sizes. Our team will confirm local coverage and delivery rates before dispatch.'
+                : 'Si transportas cajas entre ciudades y necesitas repartirlas desde el centro de destino, indícanos la ciudad, el volumen diario y el tamaño de los paquetes. Nuestro equipo confirmará la cobertura y el costo del reparto local antes de coordinar la salida.'}
+            </p>
+            <a className="text" href={(en ? '' : '/es') + '/contact'}>
+              {en ? 'Ask about coverage for my business' : 'Consultar cobertura para mi empresa'} ↗
+            </a>
+          </div>
+        </section>
+        <section className="band pad" id="costos">
+          <div className="wrap page">
+            <h2>
+              {en ? 'No monthly software fee' : 'Software sin mensualidad'}
+              <i>.</i>
+            </h2>
+            <p>
+              {en
+                ? 'Divoox Flex software is free. Divoox charges a fee for each delivered package. Check your rate in the dashboard wallet. If you arrange delivery with Divoox couriers, the local courier fee is additional.'
+                : 'El software de Divoox Flex es gratis. Divoox cobra una comisión por cada caja entregada. Consulta la tarifa de tu empresa en la billetera del panel. Si acuerdas el reparto con motos de Divoox, suma el costo del repartidor local.'}
+            </p>
+            <details open>
+              <summary>
+                {en ? 'What if a package isn’t delivered?' : '¿Qué pasa si una caja no se entrega?'}
+              </summary>
+              <p>
+                {en
+                  ? 'Flex reserves the estimated fee when you assign or offer a route. Each delivery is charged once. When the route closes, the reserve for undelivered packages is released.'
+                  : 'Al asignar u ofrecer una ruta, Flex reserva la comisión estimada. Cada entrega se cobra una sola vez. Cuando se cierra la ruta, se libera la reserva de las cajas sin entregar.'}
+              </p>
+              <a className="text" href={(en ? '' : '/es') + '/docs/business/flex-wallet'}>
+                {en ? 'See how the wallet works' : 'Consultar la billetera'} ↗
+              </a>
+            </details>
+            <details>
+              <summary>
+                {en
+                  ? 'Can I collect payment on delivery in Venezuela?'
+                  : '¿Puedo cobrar al destinatario en Venezuela?'}
+              </summary>
+              <p>
+                {en
+                  ? 'In Venezuela you can enter the amount when creating a shipment. The driver logs payment and your company reconciles cash at the end of the route. Divoox records the transaction and your company receives the funds.'
+                  : 'En Venezuela puedes indicar el monto al crear el envío. El conductor registra el cobro y tu empresa concilia el efectivo al cierre de la ruta. Divoox registra el movimiento y tu empresa recibe el dinero.'}
+              </p>
+              <a className="text" href={(en ? '' : '/es') + '/docs/business/flex-cash-on-delivery'}>
+                {en ? 'Payment on delivery' : 'Cobro contra entrega'} ↗
+              </a>
+            </details>
+          </div>
+        </section>
+        <section id="guias" className="wrap page pad">
+          <h2>Docs · Divoox Flex</h2>
+          <div className="guides">
+            <Enlace a="/docs/business/flex-getting-started">
+              {en ? 'Getting started' : 'Primeros pasos'}
+            </Enlace>
+            <Enlace a="/docs/business/flex-company-and-team">
+              {en ? 'Hubs and team' : 'Centros y equipo'}
+            </Enlace>
+            <Enlace a="/docs/business/flex-import-excel">
+              {en ? 'Import from Excel' : 'Importar desde Excel'}
+            </Enlace>
+            <Enlace a="/docs/business/flex-sorting">
+              {en ? 'Sort packages' : 'Clasificar paquetes'}
+            </Enlace>
+            <Enlace a="/docs/business/flex-operations">
+              {en ? 'Daily operations' : 'Operación diaria'}
+            </Enlace>
+            <Enlace a="/docs/business/flex-api">
+              {en ? 'Connect via API' : 'Integrar tu sistema'}
+            </Enlace>
+          </div>
+        </section>
+      </div>
+      <details className="como fw-pagina">
+        <summary>{t.titulo}</summary>
+        <nav className="como-indice" aria-label={t.indice}>
+          <strong>{t.indice}</strong>
+          <ol>
+            {secciones.map(([id, titulo]) => (
+              <li key={id}>
+                <a href={`#${id}`}>{titulo}</a>
+              </li>
+            ))}
+          </ol>
+        </nav>
 
-      <nav className="como-indice" aria-label={t.indice}>
-        <strong>{t.indice}</strong>
-        <ol>
-          {secciones.map(([id, titulo]) => (
-            <li key={id}>
-              <a href={`#${id}`}>{titulo}</a>
-            </li>
-          ))}
-        </ol>
-      </nav>
+        <section id="punta" className="como-seccion">
+          <h2>{t.punta.titulo}</h2>
+          <p>{t.punta.intro}</p>
+          <ol className="fw-pasos">
+            {t.punta.pasos.map((p) => (
+              <li key={p.img} className="fw-paso">
+                <div>
+                  <h3>{p.titulo}</h3>
+                  <p>{p.texto}</p>
+                </div>
+                <img
+                  src={img(p.img, idioma)}
+                  alt={p.alt}
+                  loading="lazy"
+                  className={deCelular(p.img) ? 'fw-celular' : undefined}
+                />
+              </li>
+            ))}
+          </ol>
+        </section>
 
-      <section id="punta" className="como-seccion">
-        <h2>{t.punta.titulo}</h2>
-        <p>{t.punta.intro}</p>
-        <ol className="fw-pasos">
-          {t.punta.pasos.map((p) => (
-            <li key={p.img} className="fw-paso">
-              <div>
-                <h3>{p.titulo}</h3>
-                <p>{p.texto}</p>
-              </div>
+        <section id="ubicacion" className="como-seccion">
+          <h2>{t.ubicacion.titulo}</h2>
+          <p>{t.ubicacion.texto}</p>
+          <div className="fw-dos">
+            <img src={img(t.ubicacion.img1, idioma)} alt={t.ubicacion.alt1} loading="lazy" />
+            <figure>
               <img
-                src={img(p.img, idioma)}
-                alt={p.alt}
+                src={img(t.ubicacion.img2, idioma)}
+                alt={t.ubicacion.alt2}
                 loading="lazy"
-                className={deCelular(p.img) ? 'fw-celular' : undefined}
+                className="fw-celular"
               />
-            </li>
-          ))}
-        </ol>
-      </section>
+              <figcaption>{t.ubicacion.app}</figcaption>
+            </figure>
+          </div>
+        </section>
 
-      <section id="ubicacion" className="como-seccion">
-        <h2>{t.ubicacion.titulo}</h2>
-        <p>{t.ubicacion.texto}</p>
-        <div className="fw-dos">
-          <img src={img(t.ubicacion.img1, idioma)} alt={t.ubicacion.alt1} loading="lazy" />
-          <figure>
-            <img
-              src={img(t.ubicacion.img2, idioma)}
-              alt={t.ubicacion.alt2}
-              loading="lazy"
-              className="fw-celular"
-            />
-            <figcaption>{t.ubicacion.app}</figcaption>
-          </figure>
-        </div>
-      </section>
+        <section id="cobro" className="como-seccion">
+          <h2>{t.cobro.titulo}</h2>
+          <p>{t.cobro.texto}</p>
+          <div className="fw-dos">
+            <img src={img(t.cobro.img1, idioma)} alt={t.cobro.alt1} loading="lazy" />
+            <figure>
+              <img
+                src={img(t.cobro.img2, idioma)}
+                alt={t.cobro.alt2}
+                loading="lazy"
+                className="fw-celular"
+              />
+              <figcaption>{t.cobro.app}</figcaption>
+            </figure>
+          </div>
+        </section>
 
-      <section id="cobro" className="como-seccion">
-        <h2>{t.cobro.titulo}</h2>
-        <p>{t.cobro.texto}</p>
-        <div className="fw-dos">
-          <img src={img(t.cobro.img1, idioma)} alt={t.cobro.alt1} loading="lazy" />
-          <figure>
-            <img
-              src={img(t.cobro.img2, idioma)}
-              alt={t.cobro.alt2}
-              loading="lazy"
-              className="fw-celular"
-            />
-            <figcaption>{t.cobro.app}</figcaption>
-          </figure>
-        </div>
-      </section>
+        <section id="sin-tecnologia" className="como-seccion">
+          <h2>{t.sinTecnologia.titulo}</h2>
+          <p>{t.sinTecnologia.intro}</p>
+          <ol className="como-pasos">
+            {t.sinTecnologia.pasos.map((x, i) => (
+              <li key={x}>
+                <span className="como-numero" aria-hidden="true">
+                  {i + 1}
+                </span>
+                <p>{x}</p>
+              </li>
+            ))}
+          </ol>
+          <img
+            className="fw-ancha"
+            src={img(t.sinTecnologia.panel, idioma)}
+            alt={t.sinTecnologia.altPanel}
+            loading="lazy"
+          />
+        </section>
 
-      <section id="sin-tecnologia" className="como-seccion">
-        <h2>{t.sinTecnologia.titulo}</h2>
-        <p>{t.sinTecnologia.intro}</p>
-        <ol className="como-pasos">
-          {t.sinTecnologia.pasos.map((x, i) => (
-            <li key={x}>
-              <span className="como-numero" aria-hidden="true">
-                {i + 1}
-              </span>
-              <p>{x}</p>
-            </li>
-          ))}
-        </ol>
-        <img
-          className="fw-ancha"
-          src={img(t.sinTecnologia.panel, idioma)}
-          alt={t.sinTecnologia.altPanel}
-          loading="lazy"
-        />
-      </section>
+        <section id="paises" className="como-seccion">
+          <h2>{t.paises.titulo}</h2>
+          <div className="fw-dos">
+            {/* C-CAPTURAS-POR-IDIOMA: en inglés, Estados Unidos va primero. */}
+            {(idioma === 'en' ? [t.paises.us, t.paises.ve] : [t.paises.ve, t.paises.us]).map(
+              (p) => (
+                <article key={p.nombre} className="fw-tarjeta">
+                  <h3>{p.nombre}</h3>
+                  <ul>
+                    {p.puntos.map((x) => (
+                      <li key={x}>{x}</li>
+                    ))}
+                  </ul>
+                </article>
+              ),
+            )}
+          </div>
+        </section>
 
-      <section id="paises" className="como-seccion">
-        <h2>{t.paises.titulo}</h2>
-        <div className="fw-dos">
-          {/* C-CAPTURAS-POR-IDIOMA: en inglés, Estados Unidos va primero. */}
-          {(idioma === 'en' ? [t.paises.us, t.paises.ve] : [t.paises.ve, t.paises.us]).map((p) => (
-            <article key={p.nombre} className="fw-tarjeta">
-              <h3>{p.nombre}</h3>
-              <ul>
-                {p.puntos.map((x) => (
-                  <li key={x}>{x}</li>
-                ))}
-              </ul>
-            </article>
-          ))}
-        </div>
-      </section>
-
-      <section className="como-seccion fw-final">
-        <h2>{t.final.titulo}</h2>
-        <p>{t.final.texto}</p>
-        <Enlace a="/panel/business" className="boton">
-          {t.crear}
-        </Enlace>
-      </section>
+        <section className="como-seccion fw-final">
+          <h2>{t.final.titulo}</h2>
+          <p>{t.final.texto}</p>
+          <Enlace a="/panel/business" className="boton">
+            {t.crear}
+          </Enlace>
+        </section>
+      </details>
     </main>
   );
 }

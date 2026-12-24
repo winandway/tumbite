@@ -35,26 +35,51 @@ export function Sitio({
   }, [menu]);
   const enlaces = (alTocar?: () => void) => (
     <>
-      <a href="/#customers" onClick={alTocar}>
-        {t.menu.comensales}
+      {!alTocar ? (
+        <>
+          <a href={idioma === 'es' ? '/es#servicios' : '/#servicios'}>
+            {idioma === 'es' ? 'Servicios' : 'Services'}
+          </a>
+          <a href={idioma === 'es' ? '/es#negocios' : '/#negocios'}>
+            {idioma === 'es' ? 'Negocios' : 'Business'}
+          </a>
+          <a href={idioma === 'es' ? '/es#conductores' : '/#conductores'}>
+            {idioma === 'es' ? 'Conductores' : 'Drivers'}
+          </a>
+          <Enlace a="/flex" className="cab-flex">
+            Divoox Flex
+          </Enlace>
+        </>
+      ) : (
+        <>
+          <a href={idioma === 'es' ? '/es#customers' : '/#customers'} onClick={alTocar}>
+            {t.menu.comensales}
+          </a>
+          <a href={idioma === 'es' ? '/es#restaurants' : '/#restaurants'} onClick={alTocar}>
+            {t.menu.restaurantes}
+          </a>
+          <a href={idioma === 'es' ? '/es#drivers' : '/#drivers'} onClick={alTocar}>
+            {t.menu.repartidores}
+          </a>
+          <Enlace a="/flex" onClick={alTocar}>
+            {t.menu.flex}
+          </Enlace>
+          <a href={idioma === 'es' ? '/es/how-it-works' : '/how-it-works'} onClick={alTocar}>
+            {t.menu.como}
+          </a>
+          <Enlace a="/calculator" onClick={alTocar}>
+            {t.menu.calculadora}
+          </Enlace>
+          <Enlace a="/docs" onClick={alTocar}>
+            {t.menu.docs}
+          </Enlace>
+        </>
+      )}
+      <a href={idioma === 'es' ? '/es#company' : '/#company'} onClick={alTocar}>
+        {idioma === 'es' ? 'Empresa' : 'Company'}
       </a>
-      <a href="/#restaurants" onClick={alTocar}>
-        {t.menu.restaurantes}
-      </a>
-      <a href="/#drivers" onClick={alTocar}>
-        {t.menu.repartidores}
-      </a>
-      <Enlace a="/flex" onClick={alTocar}>
-        {t.menu.flex}
-      </Enlace>
-      <a href="/how-it-works" onClick={alTocar}>
-        {t.menu.como}
-      </a>
-      <Enlace a="/calculator" onClick={alTocar}>
-        {t.menu.calculadora}
-      </Enlace>
-      <Enlace a="/docs" onClick={alTocar}>
-        {t.menu.docs}
+      <Enlace a="/investor-relations" onClick={alTocar}>
+        {idioma === 'es' ? 'Inversionistas' : 'Investors'}
       </Enlace>
     </>
   );
@@ -64,7 +89,7 @@ export function Sitio({
         <Enlace a="/" className="logo">
           <img
             className="logo-marca"
-            src="/marca/divoox-logo.svg"
+            src="/marca/web/divoox.svg"
             alt={MARCA.nombre}
             width={138}
             height={34}

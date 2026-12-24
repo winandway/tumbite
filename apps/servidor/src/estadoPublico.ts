@@ -7,6 +7,7 @@ import {
   MS_MEDICION_VIGENTE,
   NIVEL_DE_GRAVEDAD,
   NOMBRES_COMPONENTES,
+  NOMBRES_ESTADO_INCIDENTE,
   NOMBRES_NIVEL,
   MINUTOS_PARA_DISPONIBILIDAD,
   COMPONENTES_CENTRALES,
@@ -998,6 +999,7 @@ export async function conEstadoInicial(
     .on('p.est-cargando', {
       element(el) {
         el.setInnerContent(resumenEstado(e, idioma));
+        el.after(detalleEstado(e, idioma), { html: true });
       },
     })
     .on('body', {
@@ -1354,4 +1356,37 @@ export function palabraProhibida(...textos: string[]): string | null {
     if (m) return m[0];
   }
   return null;
+}
+
+/** Mismo dato de la respuesta interactiva, también legible antes de ejecutar la app. */
+export function detalleEstado(e: EstadoPublico, idioma: 'es' | 'en'): string {
+  const es = idioma === 'es';
+  const seguro = (s: string) =>
+    s
+      .replaceAll('&', '&amp;')
+      .replaceAll('<', '&lt;')
+      .replaceAll('>', '&gt;')
+      .replaceAll('"', '&quot;');
+  const fecha = (s: string) =>
+    `<time datetime="${seguro(s)}">${seguro(s.replace('T', ' ').replace(/Z$/, ' UTC'))}</time>`;
+  const porcentaje = (n: number | null) =>
+    n === null
+      ? es
+        ? 'Sin datos suficientes'
+        : 'Not enough data'
+      : n.toLocaleString(idioma, { maximumFractionDigits: 3 }) + '%';
+  const filas = e.componentes
+    .map(
+      (c) =>
+        `<tr><th scope="row">${NOMBRES_COMPONENTES[c.clave][idioma]}</th><td>${NOMBRES_NIVEL[c.nivel][idioma]}</td><td>${porcentaje(c.disponibilidad)}</td></tr>`,
+    )
+    .join('');
+  const grupo = (titulo: string, lista: IncidentePublico[]) =>
+    `<section><h2>${titulo}</h2>${lista.map((i) => `<article><h3>${seguro(es ? i.tituloEs : i.tituloEn)}</h3><p>${NOMBRES_ESTADO_INCIDENTE[i.estado][idioma]} · ${fecha(i.inicio)}${i.fin ? ' — ' + fecha(i.fin) : ''}</p>${i.actualizaciones.map((a) => `<p>${fecha(a.en)} · ${seguro(es ? a.textoEs : a.textoEn)}</p>`).join('')}</article>`).join('') || (es ? '<p>Sin registros.</p>' : '<p>No entries.</p>')}</section>`;
+  return (
+    `<section><h2>${es ? 'Servicios' : 'Services'}</h2>${fecha(e.generado)}<div style="overflow:auto"><table><thead><tr><th>${es ? 'Servicio' : 'Service'}</th><th>${es ? 'Estado' : 'Status'}</th><th>${es ? 'Disponibilidad' : 'Uptime'}</th></tr></thead><tbody>${filas}</tbody></table></div></section>` +
+    grupo(es ? 'Incidentes activos' : 'Active incidents', e.activos) +
+    grupo(es ? 'Mantenimientos' : 'Maintenance', e.mantenimientos) +
+    grupo(es ? 'Historial de incidentes' : 'Incident history', e.historial)
+  );
 }

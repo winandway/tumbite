@@ -69,7 +69,10 @@ describe('pie de página y páginas por lugar', () => {
         .getByRole('link', { name: /Gerente de Zona|Zone Manager/i })
         .getAttribute('href'),
     ).toMatch(/\/zone-managers$/);
-    expect(document.body.textContent).not.toMatch(/franquicia|franchise|inversionista|investor/i);
+    expect(document.body.textContent).not.toMatch(/franquicia|franchise/i);
+    expect(screen.getByRole('main').textContent).not.toMatch(/inversionista|investor/i);
+    for (const a of screen.getAllByRole('link', { name: /inversionista|investor/i }))
+      expect(a).toHaveAttribute('href', '/investor-relations');
     window.history.pushState(null, '', '/city/miami');
   });
 
@@ -106,6 +109,7 @@ describe('pie de página y páginas por lugar', () => {
       '/calculator',
       // Divoox Flex (28 oct 2026): la página del servicio y el rastreo por número de guía.
       '/flex',
+      '/investor-relations',
       '/track',
       // C-POSTULACION-GERENTE: el cargo de Gerente de Zona.
       '/zone-managers',
@@ -116,6 +120,7 @@ describe('pie de página y páginas por lugar', () => {
       // C-PAGINA-ESTADO (15 dic 2026): la página pública de estado.
       '/status',
       '/docs',
+      '/docs/marketing',
       '/panel',
       '/app/',
       '/driver/',

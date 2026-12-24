@@ -1,0 +1,7 @@
+## C-WEB-HTML-INICIAL · Portada, Flex, inversión y estado en HTML en ambos idiomas
+
+- Fallo reproducido sobre 52353b46af2. En Estado solo se leía el resumen sin JavaScript. Había diez componentes y tres incidentes en un JSON, ninguno visible. Las rutas de comercios y conductores en español entregaban el inicio en inglés con su canónica.
+- El servidor usa el mismo estado público de 45 segundos para el resumen, la tabla, los artículos, las fechas y el JSON de la aplicación. El texto externo se escapa. Las rutas cortas de cada rol conservan idioma, campaña y sección.
+- La portada usa la presentación compartida, la búsqueda real y las cuatro redes. El resumen gráfico de Flex conserva el recorrido anterior desplegable. La página de alianzas en /investor-relations no reutiliza los enlaces de franquicias. El pie conserva los destinos originales y agrega enlaces directos a Docs. El video aprobado se sirve desde el almacén en /media/docs-video/gerencia-zona-es-6bedfac5.mp4.
+- Pruebas en rojo y verde en estadoPublico.test.ts. Ver también tumbiteRedirige.test.ts, Corporativa.test.tsx, Pie.test.tsx y portadaCampana.test.tsx. Compilar el panel, comprobar el HTML inicial y las etiquetas de inicio, Flex e inversión en ambos idiomas, el mapa del sitio y el índice de Docs. No desactivar las exclusiones de páginas privadas. No copiar el noindex del prototipo.
+- Para recuperar la revisión de código consultar el campo Commit del dictamen docs/autorizaciones/2026-12-24-web-portada.md.
