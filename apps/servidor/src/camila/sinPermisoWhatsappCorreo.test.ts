@@ -736,26 +736,37 @@ describe('C-CAMILA-IA-SIN-PREGUNTAR: lo de dentro de las apps no se mezcla', () 
     expect(enviado(e.llamadas)).not.toContain('RECIEN-EN-LA-APP');
   });
 
-  describe('retira su permiso en la app de iPhone', () => {
+  describe.each([
+    ['con el permiso del chat', 'cliente'],
+    ['Driver, con el interruptor de Perfil', 'repartidor'],
+  ] as const)('retira su permiso en la app de iPhone (%s)', (_caso, rol) => {
     /** Dio el permiso en la app, escribió por los tres canales y Camila guardó su resumen. */
     const conPermiso = async (extra: Record<string, string> = {}) => {
       const e = await escenario(extra);
-      const u = await e.cuenta('cliente', 'Marina Ejemplo');
+      const u = await e.cuenta(rol, 'Marina Ejemplo');
       const enLaApp = (ruta: string, cuerpo: object) =>
         e.m.crudo(ruta, {
           method: 'POST',
           headers: {
             'content-type': 'application/json',
             authorization: `Bearer ${u.token}`,
-            'x-tumbite-app': 'cliente/0.1.104 ios',
+            'x-tumbite-app': `${rol}/0.1.174 ios`,
           },
           body: JSON.stringify(cuerpo),
         });
       const contesta = async (acepto: boolean) => {
-        const r = await enLaApp('/datos/camila/permiso-ia', {
-          acepto,
-          version: VERSION_PERMISO_IA_CHAT,
-        });
+        const r =
+          rol === 'cliente'
+            ? await enLaApp('/datos/camila/permiso-ia', {
+                acepto,
+                version: VERSION_PERMISO_IA_CHAT,
+              })
+            : await enLaApp('/datos/conductor/aviso-ia', {
+                acepto,
+                plataforma: 'ios',
+                desde: 'perfil',
+                aviso: VERSION_AVISO_IA,
+              });
         expect(r.status).toBe(200);
       };
       await contesta(true);
