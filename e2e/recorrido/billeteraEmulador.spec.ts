@@ -6,6 +6,10 @@ import { expect, test, type Page } from './fixtures';
 // C-DRIVER-EMULADOR. Solo el recorrido local. Ningún retiro ni cargo sale del navegador.
 test.skip(Boolean(process.env.RECORRIDO_URL), 'solo local');
 test.use({ viewport: { width: 375, height: 812 } });
+// Cada alta lleva un celular y una conexión que ninguna otra de este archivo usó: con los cuatro
+// últimos dígitos de la hora, dos altas podían caer en el mismo celular y el servidor la rechazaba.
+const primeraAlta = Date.now() % 10_000;
+let altas = 0;
 async function abrir(
   page: Page,
   request: APIRequestContext,
@@ -23,15 +27,16 @@ async function abrir(
   );
   expect(new URL(url).hostname).toBe('localhost');
   const id = Date.now();
+  const alta = altas++;
   const registro = await request.post(url + '/datos/cuentas/registro', {
-    headers: { 'cf-connecting-ip': '10.82.1.' + Math.floor(Math.random() * 200 + 1) },
+    headers: { 'cf-connecting-ip': `10.82.${1 + Math.floor(alta / 200)}.${1 + (alta % 200)}` },
     data: {
       rol: 'repartidor',
       nombre: 'Conductor de prueba',
       correo: 'pantalla' + id + '@recorrido.test',
       clave,
       idioma,
-      telefono: '+1248555' + String(id).slice(-4),
+      telefono: '+1248555' + String((primeraAlta + alta) % 10_000).padStart(4, '0'),
     },
   });
   expect(registro.ok()).toBeTruthy();
