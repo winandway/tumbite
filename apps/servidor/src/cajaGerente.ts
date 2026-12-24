@@ -359,7 +359,10 @@ export async function alertasDeCaja(db: D1Database) {
       gerente: c.agente.nombre,
       zona: c.agente.zona,
       // C-GERENTE-DOS-CAJAS: con fondo en bolívares, lo que tiene en la mano se dice en bolívares.
-      enMano: c.pagaDelFondoBs ? c.fondoBs.disponible : c.totales.enMano,
+      // C-FONDO-PROPIO-GERENTE: solo se llama «de Divoox» lo que envió Divoox; si todo lo que queda lo
+      // puso el Gerente, la alerta sigue (los retiros esperan) y lo dice.
+      enMano: c.pagaDelFondoBs ? c.fondoBs.deDivoox || c.fondoBs.disponible : c.totales.enMano,
+      propio: c.pagaDelFondoBs && c.fondoBs.deDivoox === 0,
       moneda: c.pagaDelFondoBs ? 'VES' : 'USD',
       retiros: c.esperando.retiros,
       monto: c.esperando.monto,
@@ -490,7 +493,11 @@ export async function enManoDelGerente(db: D1Database, agenteId: string) {
       cargado: c.fondoBs.cargado,
       enRevision: c.fondoBs.enRevision,
       bajo: c.fondoBs.bajo,
-      movimientos: c.fondoBs.movimientos.slice(0, 30),
+      propio: c.fondoBs.propio,
+      // El nombre de quien lo anotó y su nota son del equipo: el Gerente no los ve.
+      movimientos: c.fondoBs.movimientos
+        .slice(0, 30)
+        .map((m) => ({ ...m, autor: undefined, motivo: undefined })),
     },
   };
 }

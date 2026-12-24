@@ -499,7 +499,14 @@ export async function resumenAgente(db: D1Database, a: Agente) {
     fondo,
     fondoBajo: fondo <= Number(a.aviso_fondo),
     fondoBs: bs
-      ? { disponible: bs.disponible, bajo: bs.bajo, enRevision: bs.enRevision, umbral: bs.umbral }
+      ? {
+          disponible: bs.disponible,
+          bajo: bs.bajo,
+          enRevision: bs.enRevision,
+          umbral: bs.umbral,
+          // C-FONDO-PROPIO-GERENTE: los avisos no le dicen «pídele a Divoox que te recargue».
+          propio: bs.propio,
+        }
       : null,
     // C-COBRO-BS-SIN-DOLARES: se paga con el fondo de la moneda en que paga la ciudad.
     hayFondo: bs ? bs.disponible > 0 : fondo > 0,
@@ -744,7 +751,9 @@ export async function pagarCobro(
         );
       throw new ErrorDatos(
         faltaBs
-          ? 'Tu fondo para pagar no alcanza para este pago. Pídele a Divoox que te lo recargue.'
+          ? bs.propio
+            ? 'Tu fondo propio anotado no alcanza para este pago. Dile a Divoox cuánto agregas de tu cuenta para que lo anote.'
+            : 'Tu fondo para pagar no alcanza para este pago. Pídele a Divoox que te lo recargue.'
           : 'Tu fondo no alcanza para este pago. Pídele a Divoox que te recargue el fondo.',
         'fondo',
         409,

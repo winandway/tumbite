@@ -2,6 +2,15 @@
 
 > **Estado vigente:** el registro único es `docs/RECONCILIACION-FASE-2.md` (fallos F5–F20, puntos 1–67, compuerta del MVP y estado por país y método). Si este documento dice otra cosa, manda el registro.
 
+## Valencia · fondo propio en bolívares para retiros · 24 dic 2026
+
+🔴 **El circuito real de pagos por Pago Móvil con este fondo sigue sin prueba de extremo a extremo.** No anunciarlo como probado. La autorización de carga no autoriza pagar, aprobar ni repetir un retiro. El saldo que se vende y las comisiones no cambian.
+
+- En producción, antes del cambio, el equipo comprobó en el panel de Valencia el fondo en cero y seis retiros pendientes. La opción de envío de Divoox requiere el comprobante de una transferencia. Ese documento no existe para un aporte propio.
+- En la base aislada, con el rol de Operaciones y la última tasa vigente del día anterior, el primer retiro se rechaza por falta de fondos. Al registrar 100.000 Bs propios, repetir la clave se rechaza. Ningún retiro se marca pagado por la carga. Seis retiros simulados, cada uno con su captura y referencia, producen seis firmas y descuentan solo sus importes. No se usaron bancos, datos de clientes ni dinero real.
+- Al publicar, revisar saldo, historial, firmas pendientes y aportes en curso **antes** de anotar el aporte una única vez. Identificarlo como propio, con nota y, si existe, su constancia interna privada. Reabrir la caja para comprobar origen, constancia, saldo y ausencia de otra carga. Si se pierde la respuesta, conciliar el movimiento antes de reintentar.
+- El primer pago real debe conciliarlo quien lo hizo con su propio comprobante bancario y el movimiento del retiro. Si el banco ya lo procesó, evitar una segunda transferencia. Verificar el saldo restante, firma de Operaciones, auditoría y salud. Ver [procedimiento y pruebas](docs/candados/C-FONDO-PROPIO-GERENTE.md).
+
 ## Driver · protección al repetir «Pasar a mi saldo» · 23 dic 2026
 
 🔴 **Prueba local únicamente.** Falta aprobación del módulo, verificación conjunta en el entorno de pruebas, app instalada y conciliación del circuito real. No anunciar esta protección. No se enviaron pagos reales ni se modificó producción.

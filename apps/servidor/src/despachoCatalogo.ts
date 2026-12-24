@@ -244,9 +244,16 @@ export async function frenoAlConectar(
   // NXT-6y: «otro servicio» cuenta solo si el catálogo lo deja de verdad, con la misma regla
   // (bloqueos incluidos): un bloqueo general saca de todos los servicios.
   const { servicios } = await estadoDelConductor(db, conductorId, false, Number.MAX_SAFE_INTEGER);
+  // C-CONECTAR-SIN-TRAMPA (24 dic 2026, El Vigía): al desconectarse, Driver deja todos los servicios
+  // apagados, y esta puerta pedía uno ENCENDIDO antes de dejarlo pasar. Pero conectarse es justo lo
+  // que los enciende (C-CONECTAR-TODO), así que el conductor quedaba encerrado viendo «Tienes Comida
+  // apagado». Un servicio apagado a mano no es un impedimento: cuenta igual que uno encendido.
+  const pasa = (x: MotivoSinComida) => x === 'habilitado' || x === 'preferencia_apagada';
   for (const s of servicios)
-    if (s.servicioId !== 'comida' && s.puedeActivar && s.preferencia)
-      if ((await motivoServicio(db, conductorId, s.servicioId)) === 'habilitado') return motivo;
+    if (s.servicioId !== 'comida' && s.puedeActivar)
+      if (pasa(await motivoServicio(db, conductorId, s.servicioId))) return motivo;
+  // Solo tiene Comida y la apagó: conectarse se la enciende, así que no hay nada que avisarle.
+  if (motivo === 'preferencia_apagada') return null;
   throw errorSinComida(motivo);
 }
 

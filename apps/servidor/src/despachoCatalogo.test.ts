@@ -385,6 +385,24 @@ describe('NXT-6x · conectarse con los servicios que sí tiene', () => {
     );
   });
 
+  it('C-CONECTAR-SIN-TRAMPA: con TODOS sus servicios apagados (así los deja Driver al desconectarse) se conecta y quedan encendidos', async () => {
+    const { m, cond, conectar } = await conEnvios();
+    for (const servicio of ['comida', 'envios'])
+      await m.DB.prepare(
+        'INSERT INTO preferencias_servicio (conductor_id, servicio_id, activa) VALUES (?, ?, 0) ON CONFLICT(conductor_id, servicio_id) DO UPDATE SET activa = 0',
+      )
+        .bind(cond.id, servicio)
+        .run();
+    const r = await conectar('es');
+    expect(r.status).toBe(200);
+    const fila = await m.DB.prepare(
+      "SELECT r.conectado, (SELECT activa FROM preferencias_servicio WHERE conductor_id = r.usuario_id AND servicio_id = 'envios') AS envios FROM repartidores r WHERE r.usuario_id = ?",
+    )
+      .bind(cond.id)
+      .first<{ conectado: number; envios: number }>();
+    expect(fila).toEqual({ conectado: 1, envios: 1 });
+  });
+
   it('NXT-6y: con un bloqueo GENERAL no se conecta aunque tenga Envíos habilitado (no puede ningún servicio)', async () => {
     const { m, admin, cond, conectar } = await conEnvios();
     await m.DB.prepare(

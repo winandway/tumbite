@@ -190,6 +190,14 @@ const MOTIVOS_CONECTAR = new Set([
   'bloque_flex',
   'servicioId',
   'sin_restaurantes',
+  // C-MOTIVO-DEL-NO (24 dic 2026): estas puertas caían todas en «otro» y el equipo no sabía cuál
+  // frenó a un conductor aprobado que no lograba conectarse.
+  'ubicacion',
+  'version',
+  'ciudad',
+  'documento',
+  'foto_vehiculo',
+  'servicios',
 ]);
 
 /**

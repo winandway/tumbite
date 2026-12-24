@@ -1,3 +1,4 @@
+import { useEffect, useState } from 'react';
 import { type Idioma, enIdioma } from '@tumbite/compartido';
 import { Icono } from './Icono';
 import {
@@ -11,7 +12,7 @@ import {
 /**
  * C-PORTADA-LANZAMIENTOS (30 nov 2026): el módulo «Lanzamientos» de la portada. Las ciudades salen de
  * lanzamientos.json (fechas confirmadas) y se dicen en positivo: «Llegamos el 12 de diciembre» y,
- * desde ese día, «Ya llegamos». Abajo, la invitación a ser Gerente de Zona, que lleva al formulario
+ * solo ese día, «Ya llegamos». Abajo, la invitación a ser Gerente de Zona, que lleva al formulario
  * en vivo (/zone-managers; en español /es/zone-managers, adonde lleva también divoox.com/gerentes).
  */
 const T = {
@@ -59,7 +60,7 @@ const T = {
 
 export function Lanzamientos({
   idioma,
-  hoy = hoyLanzamientos(),
+  hoy: fechaFija,
   lista,
 }: {
   idioma: Idioma;
@@ -67,7 +68,22 @@ export function Lanzamientos({
   lista?: Lanzamiento[];
 }) {
   const t = enIdioma(T, idioma);
+  const [dia, cambiarDia] = useState(() => hoyLanzamientos());
+  const hoy = fechaFija ?? dia;
   const vigentes = lanzamientosVigentes(hoy, lista);
+  // Solo actualiza el reloj de una pestaña abierta. El contenido ya viene en el HTML.
+  const conCalendario = !fechaFija && vigentes.length > 0;
+  useEffect(() => {
+    if (!conCalendario) return;
+    const actualizar = () => cambiarDia(hoyLanzamientos());
+    const medianoche = Date.parse(dia + 'T00:00:00-04:00') + 86400000;
+    const reloj = window.setTimeout(actualizar, Math.max(0, medianoche - Date.now()));
+    document.addEventListener('visibilitychange', actualizar);
+    return () => {
+      window.clearTimeout(reloj);
+      document.removeEventListener('visibilitychange', actualizar);
+    };
+  }, [conCalendario, dia]);
   return (
     <section
       id="launches"
@@ -84,7 +100,12 @@ export function Lanzamientos({
             {vigentes.map((l) => {
               const llego = hoy >= l.fecha;
               return (
-                <li key={l.id} className="lz-ciudad" data-testid={`lanzamiento-${l.id}`}>
+                <li
+                  key={l.id}
+                  className="lz-ciudad"
+                  data-lz-fecha={l.fecha}
+                  data-testid={`lanzamiento-${l.id}`}
+                >
                   <div className="lz-fecha" aria-hidden="true">
                     <strong>{new Date(`${l.fecha}T12:00:00Z`).getUTCDate()}</strong>
                     <span>

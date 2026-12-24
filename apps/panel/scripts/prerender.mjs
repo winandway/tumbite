@@ -440,9 +440,19 @@ try {
       const limpiar = (t) =>
         t
           .replace(/<[^>]+>/g, '')
+          .replace(/&quot;/g, '"')
+          .replace(/&#x27;/g, "'")
+          .replace(/&lt;/g, '<')
+          .replace(/&gt;/g, '>')
+          .replace(/&amp;/g, '&')
           .replace(/\s+/g, ' ')
           .trim();
       const h1 = limpiar(html.match(/<h1[^>]*>([\s\S]*?)<\/h1>/)?.[1] ?? '');
+      // El SVG de la cabecera incluye <path>, que no es un párrafo. En índices de
+      // Docs sin introducción, resumir con los primeros temas visibles de la sección.
+      const temas = [...html.matchAll(/class="docs-tarjeta">[\s\S]*?<strong>(.*?)<\/strong>/g)]
+        .slice(0, 2)
+        .map((tema) => limpiar(tema[1]));
       const parrafo = limpiar(
         (ruta === '/'
           ? html.match(/<div class="ld-hero-texto">[\s\S]*?<p>([\s\S]*?)<\/p>/)?.[1]
@@ -450,11 +460,19 @@ try {
           html.match(
             /<p class="(?:ld-entrada|docs-resumen|docs-sub|legal-intro)"[^>]*>([\s\S]*?)<\/p>/,
           )?.[1] ??
-          html.match(/<main[\s\S]*?<p[^>]*>([\s\S]*?)<\/p>/)?.[1] ??
+          html
+            .match(/<main\b[^>]*>([\s\S]*?)<\/main>/)?.[1]
+            .match(/<p\b[^>]*>([\s\S]*?)<\/p>/)?.[1] ??
           '',
       );
       const seoEstado = ruta === '/status' ? SEO_ESTADO[lengua === 'es' ? 'es' : 'en'] : null;
       const corporativa = new Map([
+        [
+          '/register-line',
+          lengua === 'es'
+            ? 'Conoce cómo unirte al equipo de tu Gerente de Zona en Divoox Driver como conductor de taxi o mototaxi.'
+            : 'Learn how to join your Zone Manager’s team in Divoox Driver as a taxi or motorcycle taxi driver.',
+        ],
         [
           '/docs/restaurants/payout-failed',
           lengua === 'es'
@@ -512,8 +530,13 @@ try {
         corporativa ||
         seoEstado?.descripcion ||
         parrafo ||
+        (temas.length && [h1, ...temas].join(' · ')) ||
         (lengua === 'en' ? 'Divoox: your city, in one app.' : 'Divoox: tu ciudad, en una sola app.')
-      ).slice(0, 155);
+      ).trim();
+      if (descripcion.includes('⌘K') || descripcion.length > 600)
+        throw new Error(
+          'SEO: se filtró navegación o contenido excesivo en la descripción de ' + url,
+        );
       const esc = (t) => t.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
       // C-SEO-DESCRIPCION (18 nov 2026): cada reemplazo de la cabecera TIENE que aplicarse. Durante
       // semanas la descripción no se cambiaba (la plantilla la trae en varias líneas) y todas las
@@ -710,7 +733,7 @@ try {
   }
 
   // Mapa del sitio: sale de la misma lista de páginas (nunca más a mano ni desactualizado).
-  const hoy = new Date().toISOString().slice(0, 10);
+  // C-SEO-COBERTURA: la fecha de compilación no representa la última edición de cada guía.
   const prioridad = (r) =>
     r === '/'
       ? '1.0'
@@ -725,7 +748,7 @@ try {
               : '0.3';
   const sitemap = `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-${paginas.map((p) => `  <url><loc>${DOMINIO}${p.ruta === '/' ? '/' : p.ruta}</loc><lastmod>${hoy}</lastmod><priority>${prioridad(p.base)}</priority></url>`).join('\n')}
+${paginas.map((p) => `  <url><loc>${DOMINIO}${p.ruta === '/' ? '/' : p.ruta}</loc><priority>${prioridad(p.base)}</priority></url>`).join('\n')}
 </urlset>
 `;
   writeFileSync(join(dist, 'sitemap.xml'), sitemap);

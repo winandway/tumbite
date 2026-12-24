@@ -1,3 +1,4 @@
+import { vigenciaPortada } from './vigenciaPortada';
 import { bonoClientesPublico } from './promocionesPanel';
 import { CUENTA_EN_OTRA_BASE, MENSAJE_CUENTA_EN_OTRA_BASE } from './dineroDeLaCuenta';
 import { CODIGO_BASE_OCUPADA, MENSAJE_BASE_OCUPADA, esBaseOcupada } from './baseOcupada';
@@ -34,6 +35,7 @@ import { cors } from 'hono/cors';
 import { origenDeDivision, VIDEOS_PUBLICADOS, videosVigentes } from '@tumbite/compartido';
 import {
   CORREOS_SOPORTE,
+  LINEAS_CON_JEFE_ACTIVAS,
   MARCA,
   destinoEnDivision,
   direccionNueva,
@@ -477,8 +479,18 @@ app.use('*', async (c, next) => {
         `${es ? '/es' : '/'}${url.search}#${sector[1] === 'drivers' ? 'drivers' : 'restaurants'}`,
         301,
       );
-    const retirada = direccionRetirada(es || en ? ruta.slice(3) || '/' : ruta);
-    if (retirada) return c.redirect(`${es ? `/es${retirada}` : retirada}${url.search}`, 301);
+    // C-SEO-COBERTURA: solo alias históricos comprobados, nunca una redirección global de 404.
+    const base = es || en ? ruta.slice(3) || '/' : ruta;
+    const alias = base.replace(/\/+$/, '');
+    const retirada =
+      (alias === '/index.php' && '/') ||
+      (alias === '/docs/restaurants/presentations' && '/docs/courses/presentations') ||
+      (!LINEAS_CON_JEFE_ACTIVAS &&
+        /^\/docs\/drivers\/(register-your-line|your-line)$/.test(alias) &&
+        '/register-line') ||
+      direccionRetirada(base);
+    if (retirada)
+      return c.redirect(enIdiomaDireccion(retirada, es ? 'es' : 'en') + url.search, 301);
   }
   let destino: string | null = null;
   if (ruta === '/en' || ruta.startsWith('/en/')) {
@@ -1278,7 +1290,9 @@ export const esRutaPublica = (rutaConIdioma: string) => {
   return RUTAS_PUBLICAS.has(ruta) || /^\/(docs|country|city|food)\//.test(ruta);
 };
 // C-DOMINIO-DIVOOX: la etiqueta canónica que pone el servidor apunta a la dirección principal.
-export const urlCanonica = (ruta: string) => `https://${DOMINIO_PRINCIPAL}${ruta}`;
+// El mapa y hreflang solo terminan en barra en la raíz. Conservar la navegación y sus anclas.
+export const urlCanonica = (ruta: string) =>
+  `https://${DOMINIO_PRINCIPAL}${ruta.replace(/\/+$/, '') || '/'}`;
 
 export function conCanonica(res: Response, href: string): Response {
   if (!res.headers.get('content-type')?.includes('text/html')) return res;
@@ -1402,6 +1416,7 @@ app.notFound(async (c) => {
       new Request(new URL(ruta, c.req.url), { method: c.req.method, headers: c.req.raw.headers }),
     );
   /** C-TROZOS-UNA-VEZ: pone el pie y la barra de Docs en la página (null si falta un trozo). */
+  let anunciosFechados = false;
   const armarPagina = async (r: Response): Promise<Response | null> => {
     if (c.req.method !== 'GET' || !r.headers.get('content-type')?.includes('text/html')) return r;
     const html = await r.text();
@@ -1420,6 +1435,12 @@ app.notFound(async (c) => {
       }
     }
     const cabeceras = new Headers(r.headers);
+    if (cuerpo.includes('data-lz-fecha="')) {
+      cuerpo = vigenciaPortada(cuerpo);
+      anunciosFechados = cuerpo.includes('data-lz-fecha="');
+      cabeceras.delete('etag');
+      cabeceras.delete('last-modified');
+    }
     cabeceras.delete('content-length');
     return new Response(cuerpo, { status: r.status, statusText: r.statusText, headers: cabeceras });
   };
@@ -1496,7 +1517,10 @@ app.notFound(async (c) => {
     respuesta.headers.set('X-Robots-Tag', 'noindex, nofollow');
   if (esRutaPublica(c.req.path) && res.ok) {
     // Caché de borde para las páginas públicas (sin cookies). El panel nunca se cachea.
-    respuesta.headers.set('Cache-Control', 'public, s-maxage=300, stale-while-revalidate=3600');
+    respuesta.headers.set(
+      'Cache-Control',
+      anunciosFechados ? 'no-store' : 'public, s-maxage=300, stale-while-revalidate=3600',
+    );
     // La etiqueta canónica dice la dirección de ESTA página (el index.html trae la de la portada
     // para todas; sin esto Google cree que privacidad y términos son copias de la portada).
     respuesta = conCanonica(respuesta, urlCanonica(c.req.path));

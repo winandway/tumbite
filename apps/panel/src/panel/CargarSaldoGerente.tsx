@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { type Idioma, enIdioma, formatearMonto } from '@tumbite/compartido';
+import './cargarSaldoGerente.css';
 
 /**
  * C-CARGAR-SALDO-GERENTE (8 dic 2026, Richard no encontró cómo cargarle fondo a un Gerente: estaba en
@@ -44,6 +45,26 @@ export const TEXTOS_CARGAR_SALDO = {
     recarga: 'Recarga directa',
     recargaAyuda:
       'Es saldo digital de Divoox: no lleva comprobante ni captura. Le llega al instante y queda en su historial con tu nombre, la fecha, el monto y la nota.',
+    // C-FONDO-PROPIO-GERENTE: quién pone los bolívares (solo en las ciudades autorizadas).
+    origen: '¿Quién pone el dinero?',
+    origenes: {
+      divoox: 'Lo transfirió Divoox',
+      propio: 'Lo pone el Gerente de su propia cuenta',
+    },
+    origenesAyuda: {
+      divoox: 'Con el comprobante y la captura del pago.',
+      propio: 'Divoox no le envió este dinero. La constancia interna es opcional.',
+    },
+    fondoPropio: 'Fondo propio del Gerente, sin captura',
+    fondoConConstancia: 'Fondo propio del Gerente con constancia interna',
+    constancia: 'Constancia interna del fondo propio (opcional)',
+    constanciaLista: 'Constancia adjunta.',
+    errorConstancia: 'No se pudo guardar la constancia. Vuelve a intentarlo.',
+    constanciaNoEsPago: 'Una constancia interna no sirve como comprobante bancario.',
+    topePropio: (monto: string) => `Máximo por carga: ${monto}.`,
+    pasaTopePropio: (monto: string) => `El máximo por carga del fondo propio es ${monto}.`,
+    notaPropia: 'Nota (obligatoria): por qué lo pone el Gerente',
+    faltaNota: 'Escribe la nota: por qué el Gerente pone este fondo.',
   },
   en: {
     cargar: 'Load balance',
@@ -76,8 +97,33 @@ export const TEXTOS_CARGAR_SALDO = {
     recarga: 'Direct top-up',
     recargaAyuda:
       'This is Divoox digital balance: no receipt or screenshot needed. It reaches them instantly and stays in their history with your name, the date, the amount and the note.',
+    origen: 'Who is providing the money?',
+    origenes: {
+      divoox: 'Divoox sent it',
+      propio: 'The Manager, from their own account',
+    },
+    origenesAyuda: {
+      divoox: 'With the payment reference and screenshot.',
+      propio: 'Divoox didn’t send this money. An internal record is optional.',
+    },
+    fondoPropio: 'Manager’s own fund, no screenshot',
+    fondoConConstancia: 'Manager’s own fund with an internal record',
+    constancia: 'Internal record of the Manager’s own funds (optional)',
+    constanciaLista: 'Internal record attached.',
+    errorConstancia: 'We couldn’t save the internal record. Please try again.',
+    constanciaNoEsPago: 'An internal record cannot be used as proof of a bank transfer.',
+    topePropio: (monto: string) => `Limit per load: ${monto}.`,
+    pasaTopePropio: (monto: string) => `The limit per load for the Manager’s own fund is ${monto}.`,
+    notaPropia: 'Note (required): why the Manager is providing it',
+    faltaNota: 'Write the note: why the Manager is providing this fund.',
   },
 };
+
+/** Mismo prefijo reservado y límite que en el servicio privado de fotos. */
+export const esClaveConstancia = (clave: unknown): clave is string =>
+  typeof clave === 'string' && /^CONST-[\w-]{2,58}$/.test(clave);
+export const reservadaParaConstancia = (clave: string) =>
+  /^CONST-/i.test(clave.replace(/\s+/g, ''));
 
 /** La dirección que abre el formulario de carga (de un Gerente, o para elegirlo). */
 export const enlaceCargarSaldo = (base: string, agenteId?: string) =>
@@ -175,6 +221,55 @@ export function CargarRapido({
         </>
       )}
     </div>
+  );
+}
+
+/**
+ * C-FONDO-PROPIO-GERENTE: quién pone los bolívares de la caja «Para pagar conductores». Solo se muestra
+ * en las ciudades autorizadas; sin tocar nada, los transfirió Divoox (con captura).
+ */
+export function QuienPoneElDinero({
+  idioma,
+  propio,
+  tope,
+  alElegir,
+}: {
+  idioma: Idioma;
+  propio: boolean;
+  /** Máximo por carga del fondo propio, en céntimos de bolívar. */
+  tope: number;
+  alElegir: (origen: 'divoox' | 'propio') => void;
+}) {
+  const t = enIdioma(TEXTOS_CARGAR_SALDO, idioma);
+  const maximo = t.topePropio(formatearMonto(tope, 'VES', idioma));
+  const opciones = [
+    { origen: 'divoox', texto: t.origenes.divoox, ayuda: t.origenesAyuda.divoox },
+    {
+      origen: 'propio',
+      texto: t.origenes.propio,
+      ayuda: `${t.origenesAyuda.propio} ${maximo}`,
+    },
+  ] as const;
+  return (
+    <fieldset className="configuracion-grupo quien-pone" data-testid="agente-libro-origen">
+      <legend>{t.origen}</legend>
+      {opciones.map((o) => (
+        <label key={o.origen} className="configuracion-opcion">
+          <input
+            type="radio"
+            name="origen-fondo"
+            value={o.origen}
+            checked={propio === (o.origen === 'propio')}
+            onChange={() => alElegir(o.origen)}
+          />
+          <span>
+            {o.texto}
+            <br />
+            <small className="pista">{o.ayuda}</small>
+          </span>
+        </label>
+      ))}
+    </fieldset>
   );
 }
 
