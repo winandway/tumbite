@@ -1,11 +1,11 @@
-# Autorización: camila · fotos por WhatsApp, promesas con su caso y contestadores automáticos (commits e50e5b1383, 35219e451e, b6798aac3d, 2e4ee3db32 y 9fe31d036b)
+# Autorización: camila · fotos por WhatsApp, promesas con su caso y contestadores automáticos (commits e50e5b1383, 35219e451e, b6798aac3d, 2e4ee3db32, 9fe31d036b y 8dfcee62d0)
 
 Módulo: camila
 Tipo: normal
 Autor: sesión «youthful-wilson» (rama fase-camila-fotos-casos-23dic)
 Ordenó: Gerencia
 Cita: «Tres arreglos de Camila (fotos por WhatsApp, promesas con caso, contestadores automáticos) y los dos pendientes de ciudades. No subas a main: deja la rama en verde en la nube y dame el commit; yo lo leo para la firma.»
-Commit: 9fe31d036b
+Commit: 8dfcee62d0
 
 ## Qué se cambia
 
@@ -21,11 +21,11 @@ Se abren más casos en la bandeja del equipo, que es lo que se busca. Puede abri
 
 ## Cómo se vuelve atrás
 
-Se revierten los cinco commits (los dos últimos son uniones con el paso A) y se publica por el tren. No hay cambios en la base.
+Se revierten los seis commits (los tres últimos son uniones con el paso A) y se publica por el tren. No hay cambios en la base.
 
 ## Respuesta del dueño
 
-Revisó 2e4ee3db32 y lo aprobó. 9fe31d036b es posterior: une la última versión del paso A (un choque en las opciones del modelo, se conservan las dos) y agrega los textos fijos de una foto a la lista de los que no llevan datos.
+Revisó 2e4ee3db32 y lo aprobó. 9fe31d036b es posterior: une la última versión del paso A (un choque en las opciones del modelo, se conservan las dos) y agrega los textos fijos de una foto a la lista de los que no llevan datos. 8dfcee62d0 une los siete detalles del paso A, sin cambios propios.
 
 Contesta: revisor-calidad
 Qué gana: Una foto suelta por WhatsApp recibe una pregunta útil, una foto con un problema abre su caso, las promesas más comunes de pasar algo al equipo dejan el caso abierto, también para quien dijo que no a la inteligencia artificial, y se callan más contestadores de negocios sin callar una queja de cobro.
