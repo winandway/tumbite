@@ -1,6 +1,7 @@
 import { useColoresViaje } from './coloresViaje';
 import { useEffect, useState } from 'react';
-import { Pressable, Text, View } from 'react-native';
+import { Pressable, View } from 'react-native';
+import { Text } from '@tumbite/movil';
 
 // El desplazamiento se suma al zoom automático, incluso en un giro. Cada toque renueva el plazo.
 export function useZoomViaje() {

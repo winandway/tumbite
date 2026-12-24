@@ -653,7 +653,7 @@ export const DOCS_PUBLICOS: readonly GuiaPublica[] = [
    "Después de pagar, la pantalla del pedido muestra cuatro pasos: confirmado, en preparación, en camino y entregado. Lo que ya pasó se marca en verde.",
    "Cuando el repartidor recoge tu comida, aparece en el mapa acercándose a tu puerta, marcado con el símbolo de Divoox. La llegada se muestra como un rango, por ejemplo «Llega entre 12:40 y 12:50», junto con la hora «a más tardar».",
    "Cuando el repartidor está a menos de una cuadra y media de tu puerta (unos 200 metros), el mapa se acerca solo: ves tu casa, con el número de tu dirección escrito sobre el punto, y al repartidor juntos, cada vez más de cerca, para que veas el momento exacto en que llega.",
-   "El mapa cambia solo de día a noche: de día va en tonos azules y, cuando anochece, se oscurece. Si prefieres dejarlo siempre claro o siempre oscuro, lo eliges en tu cuenta, en «Colores del mapa».",
+   "El seguimiento se mantiene claro en automático. Para verlo de noche, elige «Oscuro» en «Colores del mapa» en tu cuenta.",
    "Debajo del mapa ves «Actualizado hace 8 s»: así sabes que la ubicación del repartidor es reciente.",
    "Si el celular del repartidor pierde la señal por más de un minuto, te lo decimos con un aviso: «Perdimos la señal de tu repartidor». Su marca se ve apagada, porque es su última ubicación conocida, y la hora puede cambiar. Sigue en camino; en cuanto vuelve la señal, el mapa se pone al día solo.",
    "Te llega un aviso al celular en cada paso importante, si los tienes encendidos.",
@@ -3558,7 +3558,7 @@ export const DOCS_PUBLICOS: readonly GuiaPublica[] = [
   "idioma": "es",
   "ruta": "account/map-colors",
   "titulo": "Colores del mapa: de día y de noche",
-  "resumen": "El mapa de Divoox cambia solo: azul de día y oscuro de noche. Y si prefieres uno fijo, lo eliges en tu cuenta.",
+  "resumen": "Elige un mapa claro u oscuro. En Divoox Driver, el mapa de manejo también puede cambiar al anochecer.",
   "preguntas": [
    "¿Por qué el mapa se puso oscuro?",
    "¿Cómo dejo el mapa siempre claro?",
@@ -3567,11 +3567,11 @@ export const DOCS_PUBLICOS: readonly GuiaPublica[] = [
   "pasos": [
    "Abre tu cuenta: en la app de Divoox, la pestaña «Mi cuenta»; en Divoox Driver, la pestaña «Cuenta» y luego «Mis datos y vehículo».",
    "Busca la tarjeta «Colores del mapa».",
-   "Toca «Automático» para que cambie solo según la hora, «Claro» para dejarlo siempre de día u «Oscuro» para dejarlo siempre de noche.",
+   "Toca «Automático» para usar el ajuste de cada mapa, «Claro» para mantenerlo de día u «Oscuro» para mantenerlo de noche.",
    "Listo: todos los mapas cambian al momento y tu elección queda guardada en ese teléfono o navegador.",
    "En el iPhone, la app usa el mapa de Apple: cambia igual entre claro y oscuro, con los colores propios de Apple."
   ],
-  "cuerpo": "Todos los mapas de Divoox (el seguimiento de tu pedido o de tu viaje, el mapa para marcar tu dirección, el de los locales para recoger y los de Divoox Driver) tienen dos estilos. De día van en tonos azules, con las calles blancas bien marcadas. De noche se oscurecen, con las avenidas principales en azul claro, para que la pantalla no te encandile. El cambio es automático: el mapa sabe a qué hora anochece y amanece en el lugar que estás mirando. También se oscurece si tu teléfono o tu computadora están en modo oscuro. El repartidor o el conductor aparece siempre con el símbolo de Divoox, que se distingue igual de bien sobre el mapa de día y sobre el de noche. Tu casa y el local siguen con sus puntos de siempre."
+  "cuerpo": "En automático, el mapa de manejo de Divoox Driver cambia al amanecer y al anochecer según tu ubicación. Los demás mapas se mantienen claros, incluso si el teléfono está en modo oscuro. En Android, el mapa nocturno de Driver tiene fondo azul petróleo, calles claras y ruta en azul cian. En iPhone, Apple define los colores de las calles. Para usar el tema nocturno también de día, entra en Cuenta → Mis datos y vehículo → Colores del mapa y elige «Oscuro». Durante el viaje en la app, toca + para acercar o − para alejar. El mapa sigue ajustándose a tu velocidad y a los giros. Diez segundos después del último toque vuelve a la distancia automática."
  },
  {
   "idioma": "es",
@@ -4466,7 +4466,7 @@ export const DOCS_PUBLICOS: readonly GuiaPublica[] = [
    "After paying, the order screen shows four steps: confirmed, preparing, on the way, and delivered. What’s done turns green.",
    "When the driver picks up your food, they appear on the map heading to your door, shown as the Divoox symbol. Arrival is shown as a window, for example “Arrives between 12:40 and 12:50,” along with the “latest arrival” time.",
    "When the driver is within about 650 feet (200 meters) of your door, the map zooms in on its own: you see your home, with your street number written on the pin, and the driver together, closer and closer, so you can see the exact moment they arrive.",
-   "The map switches between day and night on its own: blue tones during the day, dark after sunset. If you’d rather keep it always light or always dark, choose it in your account, under “Map colors.”",
+   "Tracking stays light in automatic mode. To switch to a dark map, choose “Dark” under “Map colors” in your account.",
    "Under the map you see “Updated 8 s ago,” so you know the driver’s location is fresh.",
    "If the driver’s phone loses signal for more than a minute, we tell you with a notice: “We lost your driver’s signal.” Their marker looks dimmed because it’s their last known location, and the time may change. They’re still on the way; as soon as the signal is back, the map catches up on its own.",
    "You get a phone notification at each key step, if notifications are on.",
@@ -7342,7 +7342,7 @@ export const DOCS_PUBLICOS: readonly GuiaPublica[] = [
   "idioma": "en",
   "ruta": "account/map-colors",
   "titulo": "Map colors: day and night",
-  "resumen": "The Divoox map switches on its own: blue by day, dark at night. If you’d rather keep one, choose it in your account.",
+  "resumen": "Choose a light or dark map. In Divoox Driver, the driving map can also switch at sunset.",
   "preguntas": [
    "Why did the map turn dark?",
    "How do I keep the map always light?",
@@ -7351,11 +7351,11 @@ export const DOCS_PUBLICOS: readonly GuiaPublica[] = [
   "pasos": [
    "Open your account: in the Divoox app, the “My account” tab; in Divoox Driver, the “Account” tab and then “My details and vehicle.”",
    "Find the “Map colors” card.",
-   "Tap “Automatic” to let it switch by time of day, “Light” to keep it on day, or “Dark” to keep it on night.",
+   "Choose “Automatic” to use each map’s default, “Light” to keep the map light or “Dark” to keep it dark.",
    "Done: every map changes right away, and your choice is saved on that phone or browser.",
    "On iPhone, the app uses Apple’s map: it switches between light and dark the same way, in Apple’s own colors."
   ],
-  "cuerpo": "Every Divoox map (tracking your order or your ride, the map where you set your address, the pickup locations map, and the ones in Divoox Driver) has two styles. By day it uses blue tones with crisp white streets. At night it turns dark, with main roads in light blue, so the screen is easy on your eyes. The switch is automatic: the map knows when the sun sets and rises in the place you’re looking at. It also turns dark if your phone or computer is in dark mode. Your driver always shows up as the Divoox symbol, which stands out just as well on the day map and on the night map. Your home and the restaurant keep their usual pins."
+  "cuerpo": "In automatic mode, the Divoox Driver driving map switches at sunrise and sunset based on your location. Other maps stay light even when your phone is in dark mode. On Android, the Driver night map has a deep teal background, light streets and a cyan route. On iPhone, Apple sets the street colors. To keep the night theme during the day, go to Account → My details and vehicle → Map colors and choose “Dark”. During a trip in the app, tap + to zoom in or − to zoom out. The map still adjusts to your speed and upcoming turns. It returns to automatic zoom ten seconds after your last tap."
  },
  {
   "idioma": "en",
