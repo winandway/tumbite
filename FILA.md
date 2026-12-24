@@ -17,6 +17,11 @@
 - [x] [para: desarrollador] C-VERSION-SOLA devuelto en 5e78726194 (todos los países): corte a pasajero sin token de avisos, programado vencido que traba la mínima, mínima manual revertida e instalación de cero que sí cuenta (`apps/servidor/src/rutas/versionesApp.ts`).
 - [x] [para: desarrollador] C-FLEX-NUMERO-VERAZ (todos los países · Docs) — hecho en 764c85026c: quitar «sin que ninguno vea el número del otro» / «without either of you seeing the other’s number» de las guías de Flex en guias.ts (líneas 328, 4151, 7409, 11189) y de docsPublicos.ts, y ampliar el candado para que esa frase salga en rojo.
 
+## Segunda mirada de la cara (23 dic 2026, C-SEGUNDA-MIRADA, Richard por Gerencia) — todos los países, hoy Venezuela · rama `fase-kyc-segunda-mirada-23dic`
+
+- [ ] [para: revisor-calidad] Revisar la rama `fase-kyc-segunda-mirada-23dic` antes de que entre a un tren y contestar como dueño los papeles `docs/autorizaciones/2026-12-23-verificaciones-segunda-mirada.md` y `2026-12-23-base-segunda-mirada.md` (en el segundo el dueño es guardia-produccion). Nace en «observar»: no aprueba a nadie.
+- [ ] [para: desarrollador] Cuando la rama esté en vivo: rehacer las capturas de la ayuda interna (`npm run build -w @tumbite/panel`, `SOLO=config node scripts/recorrido/capturas-robot-regalos.mjs`) y subirlas con `node scripts/docs/subir-ayuda-interna.mjs`.
+
 ## Chino mandarín en el panel de empresas (22 dic 2026, C-FLEX-IDIOMA-CHINO, Richard por Gerencia) — todos los países · rama `fase-flex-china-mandarin`
 
 - [x] [para: revisor-calidad] Revisar la rama `fase-flex-china-mandarin` (commits ccd501578a y bcfdbf11d1): tercer idioma chino en apps/flex, selector de tres idiomas, piezas compartidas con su chino, etiqueta 4 × 6 y manifiesto trilingües. Contestar como dueño los dos papeles (superadmin-armazon y web) de docs/autorizaciones/2026-12-22-*-idioma-chino.md. Al subir, pedir las pantallas del tren (toca el armazón y el selector).

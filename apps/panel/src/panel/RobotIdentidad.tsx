@@ -57,6 +57,30 @@ const T = {
     sinMuestra: 'Todavía no aprobó a nadie en las últimas 24 horas.',
     verFicha: 'Ver ficha',
     error: 'No se pudo cargar la verificación automática.',
+    segunda: 'Segunda mirada de la cara',
+    segundaAyuda:
+      'Cuando la primera comparación de la cara queda con dudas y todo lo demás está en verde, el sistema mira la cara otra vez, una sola vez por cada par de foto de la cara y documento: si llega una nueva de cualquiera de las dos, puede mirar de nuevo. Nunca rechaza: si sigue la duda, decide el equipo.',
+    segundaModo: {
+      apagado: 'Apagada',
+      observar: 'Solo observar',
+      activo: 'Activa',
+    },
+    segundaQueHace: {
+      apagado: 'No mira otra vez.',
+      observar: 'Mira y guarda lo que vio, pero no aprueba a nadie.',
+      activo: 'Aprueba si la segunda mirada es clara.',
+    },
+    segundaDueno: 'Activarla lo decide solo el dueño de Divoox.',
+    segundaResumen: (dias: number) =>
+      `Segunda mirada: qué habría hecho en los últimos ${dias} días`,
+    segundaNada: 'Todavía no hizo ninguna segunda mirada.',
+    segundaColumnas: ['La segunda mirada', 'Total', 'El equipo aprobó', 'El equipo rechazó'],
+    segundaOtras: ['Pidió otra foto', 'Aprobó sola', 'Sin decidir'],
+    segundaHabria: 'Habría aprobado',
+    segundaNoHabria: 'La habría dejado al equipo',
+    segundaCosto: (miradas: number, costo: string, fallos: number) =>
+      `${miradas} ${miradas === 1 ? 'mirada' : 'miradas'} · ${costo} dólares cada una${fallos ? ` · ${fallos} sin respuesta` : ''}`,
+    segundaRechazadas: 'Habría aprobado y el equipo rechazó: míralas antes de activarla',
   },
   en: {
     titulo: 'Automatic verification',
@@ -101,7 +125,53 @@ const T = {
     sinMuestra: 'It hasn’t approved anyone in the last 24 hours.',
     verFicha: 'See profile',
     error: 'Automatic verification couldn’t be loaded.',
+    segunda: 'Second look at the face',
+    segundaAyuda:
+      'When the first face comparison is unsure and everything else is green, the system looks at the face again, only once for each pair of face photo and ID: if a new one of either arrives, it may look again. It never rejects: if it is still unsure, the team decides.',
+    segundaModo: {
+      apagado: 'Off',
+      observar: 'Observe only',
+      activo: 'Active',
+    },
+    segundaQueHace: {
+      apagado: 'It doesn’t look again.',
+      observar: 'It looks and saves what it saw, but approves no one.',
+      activo: 'It approves if the second look is clear.',
+    },
+    segundaDueno: 'Only the owner of Divoox can make it active.',
+    segundaResumen: (dias: number) =>
+      `Second look: what it would have done in the last ${dias} days`,
+    segundaNada: 'It hasn’t taken any second look yet.',
+    segundaColumnas: ['The second look', 'Total', 'The team approved', 'The team rejected'],
+    segundaOtras: ['Asked for another photo', 'Approved on its own', 'Undecided'],
+    segundaHabria: 'Would have approved',
+    segundaNoHabria: 'Would have left it to the team',
+    segundaCosto: (miradas: number, costo: string, fallos: number) =>
+      `${miradas} ${miradas === 1 ? 'look' : 'looks'} · ${costo} dollars each${fallos ? ` · ${fallos} without an answer` : ''}`,
+    segundaRechazadas:
+      'It would have approved and the team rejected: check them before activating it',
   },
+};
+
+type ModoSegunda = 'apagado' | 'observar' | 'activo';
+type CruceSegunda = {
+  total: number;
+  equipoAprobo: number;
+  equipoRechazo: number;
+  otraFoto: number;
+  aproboSola: number;
+  sinDecidir: number;
+};
+/** C-SEGUNDA-MIRADA: lo que habría aprobado contra lo que decidió el equipo. */
+type ResumenSegunda = {
+  dias: number;
+  miradas: number;
+  habriaAprobado: CruceSegunda;
+  noHabriaAprobado: CruceSegunda;
+  sinRespuesta: number;
+  costoPorMiradaMicro: number | null;
+  rechazadas: { id: string; nombre: string; mirada: string }[];
+  puedeActivar: boolean;
 };
 
 type Config = {
@@ -115,6 +185,7 @@ type Config = {
   pedirFotos: boolean;
   avisosVencimiento: boolean;
   recordatorios: boolean;
+  segundaMirada: ModoSegunda;
 };
 const DE_FABRICA: Config = {
   activo: false,
@@ -127,7 +198,9 @@ const DE_FABRICA: Config = {
   pedirFotos: true,
   avisosVencimiento: true,
   recordatorios: true,
+  segundaMirada: 'observar',
 };
+const MODOS_SEGUNDA = ['apagado', 'observar', 'activo'] as const;
 const EXTRAS = ['vehiculo', 'pedirFotos', 'avisosVencimiento', 'recordatorios'] as const;
 type EstadoIa = 'ok' | 'tope' | 'atrasado' | 'error';
 type Datos = {
@@ -138,7 +211,62 @@ type Datos = {
   aprobadasUltimaHora: number;
   pedidas24h: number;
   muestra: { id: string; nombre: string; aprobada: string; ciudad: string | null }[];
+  segundaMirada: ResumenSegunda | null;
 };
+
+function TablaSegunda({ s, base, idioma }: { s: ResumenSegunda; base: string; idioma: Idioma }) {
+  const t = enIdioma(T, idioma);
+  if (!s.miradas) return <p className="suave">{t.segundaNada}</p>;
+  const costo = ((s.costoPorMiradaMicro ?? 0) / 1_000_000).toFixed(4);
+  return (
+    <>
+      <h3>{t.segundaResumen(s.dias)}</h3>
+      <div className="tabla-ancha">
+        <table className="tabla" data-testid="robot-segunda-tabla">
+          <thead>
+            <tr>
+              {[...t.segundaColumnas, ...t.segundaOtras].map((c) => (
+                <th key={c}>{c}</th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {(
+              [
+                [t.segundaHabria, s.habriaAprobado],
+                [t.segundaNoHabria, s.noHabriaAprobado],
+              ] as const
+            ).map(([nombre, x]) => (
+              <tr key={nombre}>
+                <td>{nombre}</td>
+                <td>{x.total}</td>
+                <td>{x.equipoAprobo}</td>
+                <td>{x.equipoRechazo}</td>
+                <td>{x.otraFoto}</td>
+                <td>{x.aproboSola}</td>
+                <td>{x.sinDecidir}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <p className="suave">{t.segundaCosto(s.miradas, costo, s.sinRespuesta)}</p>
+      {s.rechazadas.length ? (
+        <>
+          <p className="error-general">{t.segundaRechazadas}</p>
+          <ul className="robot-muestra" data-testid="robot-segunda-rechazadas">
+            {s.rechazadas.map((r) => (
+              <li key={`${r.id}-${r.mirada}`}>
+                <strong>{r.nombre}</strong> · {fechaSuper(r.mirada, idioma)}{' '}
+                <Enlace a={`${base}/verifications/${r.id}`}>{t.verFicha}</Enlace>
+              </li>
+            ))}
+          </ul>
+        </>
+      ) : null}
+    </>
+  );
+}
 
 export function RobotIdentidad({ base, idioma }: { base: string; idioma: Idioma }) {
   const t = enIdioma(T, idioma);
@@ -155,6 +283,7 @@ export function RobotIdentidad({ base, idioma }: { base: string; idioma: Idioma 
     avisosVencimiento: true,
     recordatorios: true,
   });
+  const [segunda, setSegunda] = useState<ModoSegunda>('observar');
   const [aviso, setAviso] = useState('');
   const [error, setError] = useState('');
   const [ocupado, setOcupado] = useState(false);
@@ -171,6 +300,7 @@ export function RobotIdentidad({ base, idioma }: { base: string; idioma: Idioma 
         aprobadasUltimaHora: Number(x.aprobadasUltimaHora ?? 0),
         pedidas24h: Number(x.pedidas24h ?? 0),
         muestra: Array.isArray(x.muestra) ? x.muestra : [],
+        segundaMirada: x.segundaMirada ?? null,
       };
       setD(r);
       setActivo(r.config.activo);
@@ -179,6 +309,7 @@ export function RobotIdentidad({ base, idioma }: { base: string; idioma: Idioma 
       setTopeDia(String(r.config.topeDia));
       setPaises(r.config.paises);
       setZonas(r.config.zonas);
+      setSegunda(r.config.segundaMirada);
       setExtras({
         vehiculo: r.config.vehiculo,
         pedirFotos: r.config.pedirFotos,
@@ -211,6 +342,7 @@ export function RobotIdentidad({ base, idioma }: { base: string; idioma: Idioma 
           paises,
           zonas,
           ...extras,
+          segundaMirada: segunda,
         },
       );
       setAviso(t.guardado(r.aprobadas, Number(r.pedidas ?? 0)));
@@ -336,6 +468,35 @@ export function RobotIdentidad({ base, idioma }: { base: string; idioma: Idioma 
           {t[k]}
         </label>
       ))}
+      <h3>{t.segunda}</h3>
+      <p className="pista">{t.segundaAyuda}</p>
+      <select
+        aria-label={t.segunda}
+        value={segunda}
+        onChange={(e) => setSegunda(MODOS_SEGUNDA.find((m) => m === e.target.value) ?? 'observar')}
+        data-testid="robot-segunda"
+      >
+        {MODOS_SEGUNDA.map((m) => (
+          <option
+            key={m}
+            value={m}
+            // Encenderla es del dueño; si ya está activa, nadie la ve bloqueada.
+            disabled={
+              m === 'activo' &&
+              d?.config.segundaMirada !== 'activo' &&
+              d?.segundaMirada?.puedeActivar !== true
+            }
+          >
+            {/* eslint-disable-next-line security/detect-object-injection -- m sale de la lista cerrada MODOS_SEGUNDA */}
+            {t.segundaModo[m]}
+          </option>
+        ))}
+      </select>
+      <p className="pista">
+        {/* eslint-disable-next-line security/detect-object-injection -- segunda sale de la lista cerrada MODOS_SEGUNDA */}
+        {t.segundaQueHace[segunda]}{' '}
+        {d?.segundaMirada && !d.segundaMirada.puedeActivar ? t.segundaDueno : ''}
+      </p>
       <div className="fila-botones">
         <button
           type="button"
@@ -368,6 +529,9 @@ export function RobotIdentidad({ base, idioma }: { base: string; idioma: Idioma 
             {t.ultimaHora}: <strong>{d.aprobadasUltimaHora}</strong> · {t.dia}:{' '}
             <strong>{d.aprobadas24h}</strong> · {t.pedidas}: <strong>{d.pedidas24h}</strong>
           </p>
+          {d.segundaMirada ? (
+            <TablaSegunda s={d.segundaMirada} base={base} idioma={idioma} />
+          ) : null}
           <h3>{t.muestra}</h3>
           {d.muestra.length ? (
             <>

@@ -485,6 +485,53 @@ describe('C-FOTO-ES-VEHICULO', () => {
     expect(tarjeta).toHaveTextContent('No cuadra');
     expect(tarjeta).toHaveTextContent('Ve una captura o una pantalla, no el vehículo');
   });
+
+  it.each([
+    [
+      'es',
+      'Primera mirada: con dudas (50 %) · Segunda mirada: la misma persona (92 %)',
+      'Segunda mirada: no se pudo leer',
+    ],
+    [
+      'en',
+      'First look: unsure (50 %) · Second look: the same person (92 %)',
+      'Second look: couldn’t be read',
+    ],
+  ] as const)(
+    'C-SEGUNDA-MIRADA: la cara muestra las dos miradas, y el equipo sigue decidiendo (%s)',
+    async (idioma, clara, muda) => {
+      let segunda: DocKyc['segunda'] = { resultado: 'misma', confianza: 92, color: 'verde' };
+      servidor(() => ({
+        ...FICHA,
+        documentos: [
+          doc({
+            clave: 'cara',
+            estado: 'revision',
+            quien: 'equipo',
+            fotos: [{ url: '/f/cara' }],
+            accion: { tipo: 'identidad', paso: 'cara' },
+            segunda,
+            ia: {
+              color: 'amarillo',
+              clase: 'dudoso',
+              nombre: null,
+              numero: null,
+              vence: null,
+              vencido: false,
+              confianza: 50,
+            },
+          }),
+        ],
+      }));
+      const uno = render(<FichaKycSimple id={ID} idioma={idioma} />);
+      expect(await screen.findByTestId('kyc-segunda-mirada')).toHaveTextContent(clara);
+      expect(screen.getByTestId('doc-cara').querySelectorAll('button').length).toBeGreaterThan(1);
+      uno.unmount();
+      segunda = { resultado: 'sin_ia', confianza: null, color: 'sin_ia' };
+      render(<FichaKycSimple id={ID} idioma={idioma} />);
+      expect(await screen.findByTestId('kyc-segunda-mirada')).toHaveTextContent(muda);
+    },
+  );
 });
 
 describe('Documentos de la ficha por zona', () => {

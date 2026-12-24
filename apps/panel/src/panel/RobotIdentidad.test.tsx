@@ -76,12 +76,68 @@ describe('C-ROBOT-IDENTIDAD · Configuración', () => {
           pedirFotos: true,
           avisosVencimiento: true,
           recordatorios: false,
+          segundaMirada: 'observar',
         },
       ]),
     );
     expect(await screen.findByText('Guardado. Aprobó 2 que estaban claros.')).toBeTruthy();
     const enlace = await screen.findByRole('link', { name: 'Ver ficha' });
     expect(enlace.getAttribute('href')).toBe('/panel/control-x/verifications/u1');
+  });
+});
+
+describe('C-SEGUNDA-MIRADA · Configuración', () => {
+  const cruce = {
+    total: 0,
+    equipoAprobo: 0,
+    equipoRechazo: 0,
+    otraFoto: 0,
+    aproboSola: 0,
+    sinDecidir: 0,
+  };
+  const poner = (puedeActivar: boolean, miradas = 41) =>
+    vi.stubGlobal('fetch', async () =>
+      json({
+        config: { activo: true, segundaMirada: 'observar' },
+        segundaMirada: {
+          dias: 30,
+          miradas,
+          habriaAprobado: {
+            ...cruce,
+            total: 34,
+            equipoAprobo: 31,
+            equipoRechazo: 1,
+            sinDecidir: 2,
+          },
+          noHabriaAprobado: { ...cruce, total: 7, equipoAprobo: 6, otraFoto: 1 },
+          sinRespuesta: 1,
+          costoPorMiradaMicro: 1100,
+          rechazadas: [{ id: 'u9', nombre: 'Persona Nueve', mirada: '2026-12-24 10:00:00' }],
+          puedeActivar,
+        },
+      }),
+    );
+
+  it('muestra cuántas habría aprobado, qué decidió el equipo, el costo y las que hay que mirar', async () => {
+    poner(true);
+    render(<RobotIdentidad base="/panel/control-x" idioma="es" />);
+    const tabla = await screen.findByTestId('robot-segunda-tabla');
+    expect(tabla.textContent).toContain('Habría aprobado34311002');
+    expect(tabla.textContent).toContain('La habría dejado al equipo760100');
+    expect(screen.getByText('41 miradas · 0.0011 dólares cada una · 1 sin respuesta')).toBeTruthy();
+    expect(screen.getByTestId('robot-segunda-rechazadas').textContent).toContain('Persona Nueve');
+    const modo = screen.getByTestId('robot-segunda') as HTMLSelectElement;
+    expect(modo.value).toBe('observar');
+    expect([...modo.options].map((x) => x.disabled)).toEqual([false, false, false]);
+  });
+
+  it('quien no es el dueño no puede elegir «Activa» y ve por qué', async () => {
+    poner(false, 0);
+    render(<RobotIdentidad base="/panel/control-x" idioma="en" />);
+    expect(await screen.findByText(/Only the owner of Divoox can make it active\./)).toBeTruthy();
+    expect(screen.getByText('It hasn’t taken any second look yet.')).toBeTruthy();
+    const modo = screen.getByTestId('robot-segunda') as HTMLSelectElement;
+    expect([...modo.options].map((x) => x.disabled)).toEqual([false, false, true]);
   });
 });
 

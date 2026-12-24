@@ -4593,6 +4593,17 @@ export const COLUMNAS_DEL_ESQUEMA: Record<string, readonly string[]> = {
     "color",
     "comparado_en"
   ],
+  "verificacion_segunda_mirada": [
+    "conductor_id",
+    "cara_id",
+    "doc_id",
+    "primera_confianza",
+    "resultado",
+    "confianza",
+    "color",
+    "microdolares",
+    "creado_en"
+  ],
   "verificacion_permiso_ia": [
     "conductor_id",
     "acepto",
