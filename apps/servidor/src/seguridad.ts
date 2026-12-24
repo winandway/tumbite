@@ -52,13 +52,42 @@ export const cabecerasSeguridad: MiddlewareHandler = async (c, next) => {
 };
 
 /**
+ * C-TOPE-POR-RED (24 dic 2026, auditoría de seguridad): los topes contaban por dirección completa.
+ * En IPv6 cada cliente recibe un bloque entero (un /64, millones de millones de direcciones): con
+ * cambiar de dirección en cada petición se saltaba el tope del login, de los códigos y del registro.
+ * Como hacen los grandes [DOC: Cloudflare «rate limiting best practices», que agrupa IPv6 por /64],
+ * una dirección IPv6 cuenta por sus primeros cuatro grupos. IPv4 queda igual.
+ */
+export function redDeIp(ip: string | null | undefined): string {
+  const limpia = (ip ?? '').trim().toLowerCase();
+  if (!limpia) return 'desconocida';
+  if (!limpia.includes(':')) return limpia;
+  // IPv4 envuelta en IPv6 (::ffff:1.2.3.4): cuenta como la IPv4.
+  const envuelta = /^::ffff:(\d+\.\d+\.\d+\.\d+)$/.exec(limpia);
+  if (envuelta?.[1]) return envuelta[1];
+  const [cabeza = '', cola] = limpia.split('::');
+  const izq = cabeza ? cabeza.split(':') : [];
+  const der = cola !== undefined && cola ? cola.split(':') : [];
+  const faltan = cola !== undefined ? Math.max(0, 8 - izq.length - der.length) : 0;
+  const grupos = [...izq, ...Array.from({ length: faltan }, () => '0'), ...der];
+  if (grupos.length !== 8 || grupos.some((g) => !/^[0-9a-f]{1,4}$/.test(g))) return limpia;
+  return `${grupos
+    .slice(0, 4)
+    .map((g) => g.replace(/^0+(?=.)/, ''))
+    .join(':')}::/64`;
+}
+
+/** La red de quien llama, para la llave de un tope. */
+export const redDeLaPeticion = (c: Context): string => redDeIp(c.req.header('cf-connecting-ip'));
+
+/**
  * Límite de intentos por IP y ruta. Vive en memoria del aislado: frena ráfagas
  * de un mismo origen. Para el login y los pagos se refuerza con Turnstile.
  */
 export function limiteIntentos(
   maximo: number,
   ventanaMs: number,
-  quien: (c: Context) => string = (c) => c.req.header('cf-connecting-ip') ?? 'desconocida',
+  quien: (c: Context) => string = redDeLaPeticion,
 ): MiddlewareHandler {
   const registro = new Map<string, { cuenta: number; desde: number }>();
   return async (c, next) => {
@@ -105,8 +134,7 @@ export function limiteIntentosPersistente(
         .run();
       tablaLista.add(db);
     }
-    const ip = c.req.header('cf-connecting-ip') ?? 'desconocida';
-    const llave = `${ip}:${c.req.path}`;
+    const llave = `${redDeLaPeticion(c)}:${c.req.path}`;
     const vencida = `datetime('now', '-${segundos} seconds')`;
     const fila = await db
       .prepare(

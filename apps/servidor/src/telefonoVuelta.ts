@@ -809,22 +809,20 @@ export async function comprobarCodigo(
    */
   { unico = true }: { unico?: boolean } = {},
 ) {
+  // C-INTENTO-RESERVADO: el intento se cuenta en la misma sentencia que comprueba el tope y la
+  // vigencia. Leer primero y sumar después dejaba que una ráfaga probara muchos más códigos.
   const f = await db
     .prepare(
-      `SELECT codigo_hash, intentos, creado_en > datetime('now', '-${MINUTOS_VIGENCIA} minutes') AS vigente
-         FROM codigos_telefono WHERE usuario_id = ?`,
+      `UPDATE codigos_telefono SET intentos = intentos + 1
+        WHERE usuario_id = ? AND intentos < ?
+          AND creado_en > datetime('now', '-${MINUTOS_VIGENCIA} minutes')
+        RETURNING codigo_hash`,
     )
-    .bind(usuarioId)
-    .first<{ codigo_hash: string; intentos: number; vigente: number }>();
-  if (!f || !f.vigente || Number(f.intentos) >= MAX_INTENTOS)
-    throw new ErrorDatos('Ese código ya venció. Pide uno nuevo.', 'codigo', 409);
-  if ((await sha256(`${usuarioId}:${codigo}`)) !== f.codigo_hash) {
-    await db
-      .prepare('UPDATE codigos_telefono SET intentos = intentos + 1 WHERE usuario_id = ?')
-      .bind(usuarioId)
-      .run();
+    .bind(usuarioId, MAX_INTENTOS)
+    .first<{ codigo_hash: string }>();
+  if (!f) throw new ErrorDatos('Ese código ya venció. Pide uno nuevo.', 'codigo', 409);
+  if ((await sha256(`${usuarioId}:${codigo}`)) !== f.codigo_hash)
     throw new ErrorDatos('El código no coincide. Revísalo e inténtalo otra vez.', 'codigo', 409);
-  }
   if (unico && (await numeroConfirmadoEnOtraCuenta(db, usuarioId))) {
     // El código queda gastado: no se confirma y la persona no puede reintentar con él.
     await db
