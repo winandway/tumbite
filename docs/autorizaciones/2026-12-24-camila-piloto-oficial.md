@@ -5,7 +5,7 @@ Tipo: normal
 Autor: desarrollo de Camila
 Ordenó: Richard
 Cita: «Te autorizo a implementar las cinco fases en piloto automático, hacer push y comprobar que todo funcione sin utilizar mi número personal ni generar spam.»
-Commit: 5e3f5bca6b3d6d0f6f487f316e752e13b0b9760f
+Commit: 4cec1ba8b392534409b314a30789a43b4313f6a6
 
 ## Qué se cambia
 
@@ -31,3 +31,5 @@ Qué puede romper: Una ficha antigua o un cambio de teléfono podría dirigir un
 ¿Puede esperar a la 1.0?: No. El contacto personal y los avisos basados solo en inactividad ya afectan al seguimiento vigente.
 
 APROBADO para el tren de verificación. Revisé 5e3f5bca6b3d6d0f6f487f316e752e13b0b9760f. Pasaron 79 pruebas independientes de seguimiento, WhatsApp entrante e inteligencia con servicios simulados. La integración requiere la verificación general en verde.
+
+Revisión adicional APROBADA para el tren. El cambio 4cec1ba8b392534409b314a30789a43b4313f6a6 agrega las traducciones del identificador inválido y de la espera de respuesta del conductor. Pasaron las cuatro pruebas de mensajes en inglés.
