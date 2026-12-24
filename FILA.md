@@ -17,6 +17,17 @@
 - [x] [para: desarrollador] C-VERSION-SOLA devuelto en 5e78726194 (todos los países): corte a pasajero sin token de avisos, programado vencido que traba la mínima, mínima manual revertida e instalación de cero que sí cuenta (`apps/servidor/src/rutas/versionesApp.ts`).
 - [x] [para: desarrollador] C-FLEX-NUMERO-VERAZ (todos los países · Docs) — hecho en 764c85026c: quitar «sin que ninguno vea el número del otro» / «without either of you seeing the other’s number» de las guías de Flex en guias.ts (líneas 328, 4151, 7409, 11189) y de docsPublicos.ts, y ampliar el candado para que esa frase salga en rojo.
 
+## Prueba en teléfono real del 24 dic 2026 (Richard, Xiaomi de pruebas) — lo que quedó anotado [sesión: Driver R8]
+
+- [ ] [para: desarrollador] App del CLIENTE: repasarla en el teléfono real igual que Driver y Merchant (Richard, 24 dic: «no hemos revisado la aplicación de los clientes… lo dejamos pendiente para después»). Incluye apagar la copia de seguridad de Android si corta algo y medir R8.
+- [ ] [para: desarrollador] Billetera de Merchant (todos los tipos de comercio; Venezuela primero): pestaña propia con saldo y movimientos, recarga encendible desde el panel, aviso de saldo bajo con margen, y regalo de comida de Divoox acreditado al comercio. Análisis hecho el 24 dic.
+- [ ] [para: desarrollador] Billetera de Driver · Venezuela: la casilla del código de recarga se confunde con la referencia del pago (pierde su nombre al escribir y su botón rojo pesa más que «Enviar a mi Gerente»); el botón «Cerrar compra» sale antes de empezar.
+- [ ] [para: desarrollador] Billetera de Driver · Estados Unidos: pantalla previa que explique para qué es conectar el banco, y Stripe abierto dentro de la app.
+- [ ] [para: investigador] Todos los países: un conductor sin ciudad elegida cambia de zona y de país solo por mandar ubicación desde otro lado (cuenta de pruebas de El Vigía pasó a Detroit).
+- [ ] [para: desarrollador] Merchant · Venezuela: la tarjeta dice «te quedaste sin saldo y no estás recibiendo pedidos» y el pedido entra igual; decidir cuál de las dos cosas manda.
+- [ ] [para: desarrollador] Tiendas: la comprobación previa a subir (`sin-franja`) eligió el teléfono conectado en vez del emulador y desinstaló la app de pruebas; debe elegir siempre un emulador.
+- [ ] [para: tiendas-lanzamientos] Driver 0.1.192: leer en Play Console ofuscación y «Optimization» (Google pide 25 % en febrero de 2027) y anotarlo en C-DRIVER-R8.md.
+
 ## El plazo vence y el conductor completo sigue trabajando (24 dic 2026, C-PLAZO-HABILITA-SOLO, Gerencia) — todos los países con plazo, hoy Venezuela · rama `fase-plazo-habilita-solo-24dic`
 
 - [x] [para: revisor-calidad] Revisar la rama `fase-plazo-habilita-solo-24dic`: visto bueno de 7c5f8f5a07 el 24 dic, con la respuesta del dueño en su papel.
