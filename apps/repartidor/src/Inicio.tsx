@@ -1,3 +1,4 @@
+import { MarcoViaje } from './viajes/MarcoViaje';
 import { avisoSigueValiendo } from './avisoLlegada';
 import { type Consulta, recuperarLectura, unaLectura } from './billetera/recuperarLectura';
 import { useSinRed } from './estadoRed';
@@ -2980,12 +2981,9 @@ export function Inicio() {
     blanco = false,
     // C-VIAJE-MAPA-COMPLETO: con el viaje en el mapa, la barra de abajo se esconde.
     sinBarra = false,
-  ) => (
-    <ZonaAccionFija registro={accionFija}>
-      <SafeAreaView
-        style={[e.fondo, { backgroundColor: blanco ? '#FFFFFF' : '#F6F6F6' }]}
-        edges={['top', 'left', 'right']}
-      >
+  ) => {
+    const contenido = (
+      <>
         {titulo && vista !== 'billetera' ? (
           <CabeceraDriverPantalla
             titulo={titulo}
@@ -3120,9 +3118,29 @@ export function Inicio() {
             </View>
           </View>
         </Modal>
-      </SafeAreaView>
-    </ZonaAccionFija>
-  );
+      </>
+    );
+    const estilo = [e.fondo, { backgroundColor: blanco ? '#FFFFFF' : '#F6F6F6' }];
+    const edges = ['top', 'left', 'right'] as const;
+    return (
+      <ZonaAccionFija registro={accionFija}>
+        {viajeMostrado && vista === 'inicio' ? (
+          <MarcoViaje
+            enMapa={viajeEnMapa(viajeMostrado, cierreViaje)}
+            punto={aqui ?? { lat: viajeMostrado.origen_lat, lng: viajeMostrado.origen_lng }}
+            style={estilo}
+            edges={edges}
+          >
+            {contenido}
+          </MarcoViaje>
+        ) : (
+          <SafeAreaView style={estilo} edges={edges}>
+            {contenido}
+          </SafeAreaView>
+        )}
+      </ZonaAccionFija>
+    );
+  };
 
   // C-UN-VIAJE-UN-CONDUCTOR: «Esta carrera ya no es tuya, no vayas», a pantalla completa y por encima
   // de todo, hasta que toca «Entendido» (también lo primero que ve al volver la señal).

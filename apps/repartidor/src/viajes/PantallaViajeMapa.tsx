@@ -1,3 +1,4 @@
+import { useColoresViaje } from './coloresViaje';
 import { useMemo, type ReactNode } from 'react';
 import { PanResponder, Platform, Pressable, ScrollView, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -67,6 +68,7 @@ export function LetreroViaje({
   calle?: string | null;
   alMedir: (alto: number) => void;
 }) {
+  const colores = useColoresViaje();
   const abajo = [rotulo, lugar, calle]
     .filter(Boolean)
     .join(' · ')
@@ -88,7 +90,7 @@ export function LetreroViaje({
           alignSelf: 'stretch',
           maxWidth: ANCHO_MAXIMO_DRIVER - 24,
           maxHeight: ALTO_MAXIMO_LETRERO,
-          backgroundColor: DK.negro,
+          backgroundColor: colores?.letrero ?? DK.negro,
           borderRadius: 16,
           paddingVertical: 9,
           paddingHorizontal: 14,
@@ -116,7 +118,7 @@ export function LetreroViaje({
               style={
                 tiempo
                   ? {
-                      color: '#C9CCD1',
+                      color: colores?.detalle ?? '#C9CCD1',
                       fontFamily: FUENTE.textoFuerte,
                       fontSize: 15,
                       lineHeight: 28,
@@ -145,7 +147,12 @@ export function LetreroViaje({
           <Text
             testID="viaje-letrero-lugar"
             numberOfLines={1}
-            style={{ color: '#C9CCD1', fontSize: 13.5, lineHeight: 19, marginTop: 1 }}
+            style={{
+              color: colores?.detalle ?? '#C9CCD1',
+              fontSize: 13.5,
+              lineHeight: 19,
+              marginTop: 1,
+            }}
           >
             {abajo}
           </Text>
@@ -176,6 +183,7 @@ export function BotonRedondoMapa({
   globo?: number;
   testID?: string;
 }) {
+  const colores = useColoresViaje();
   return (
     <Pressable
       onPress={alTocar}
@@ -187,13 +195,13 @@ export function BotonRedondoMapa({
         width: 48,
         height: 48,
         borderRadius: 24,
-        backgroundColor: pressed ? '#F1F2F4' : DK.blanco,
+        backgroundColor: pressed ? (colores?.puntero ?? '#F1F2F4') : (colores?.boton ?? DK.blanco),
         alignItems: 'center',
         justifyContent: 'center',
         ...SOMBRA,
       })}
     >
-      <Icono nombre={icono} tamano={24} color={DK.negro} />
+      <Icono nombre={icono} tamano={24} color={colores ? DK.blanco : DK.negro} />
       {globo > 0 ? (
         <View
           style={{
@@ -220,6 +228,7 @@ export function BotonRedondoMapa({
 
 /** «Navegar»: la píldora negra que abre Google Maps, Waze o Apple Maps con el punto. */
 export function BotonNavegarMapa({ texto, alTocar }: { texto: string; alTocar: () => void }) {
+  const colores = useColoresViaje();
   return (
     <Pressable
       onPress={alTocar}
@@ -231,7 +240,7 @@ export function BotonNavegarMapa({ texto, alTocar }: { texto: string; alTocar: (
         borderRadius: 24,
         paddingLeft: 14,
         paddingRight: 18,
-        backgroundColor: pressed ? '#2A2A2A' : DK.negro,
+        backgroundColor: pressed ? (colores?.puntero ?? '#2A2A2A') : (colores?.boton ?? DK.negro),
         flexDirection: 'row',
         alignItems: 'center',
         gap: 8,

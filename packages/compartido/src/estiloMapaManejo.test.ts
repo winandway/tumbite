@@ -21,7 +21,16 @@ describe('C-MAPA-GOOGLE-AL-MANEJAR: el estilo de manejo no apaga edificios ni lo
     expect(noche.length).toBeGreaterThan(5);
     // El suelo de manejo se aclara sin cambiar el tema nocturno del resto de la app.
     expect(noche[0]).not.toEqual(ESTILO_MAPA_NOCHE[0]);
-    expect(noche[0]?.stylers[0]?.color).toBe('#424B56');
+    expect(noche[0]?.stylers[0]?.color).toBe('#31444B');
+    const via = (tipo: string) =>
+      noche.find((r) => r.featureType === tipo && r.elementType === 'geometry.fill')?.stylers[0]
+        ?.color;
+    expect(via('road.local')).toBe('#A1AEBB');
+    expect(via('road.arterial')).toBe('#C6D0DA');
+    expect(via('road.highway')).toBe('#E6EBF0');
+    expect(
+      noche.find((r) => r.featureType === 'poi.park' && r.elementType === 'geometry')?.stylers,
+    ).toContainEqual({ color: '#133E36' });
     for (const regla of noche) {
       const tipo = regla.featureType ?? '';
       if (tipo.startsWith('poi') || tipo.startsWith('landscape.man_made'))

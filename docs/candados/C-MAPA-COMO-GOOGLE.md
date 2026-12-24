@@ -13,3 +13,9 @@ En Android las calles locales apenas se distinguían de las manzanas (1,58 a 1 e
 - El estilo de manejo de Google usa grises claros por tipo de vía, texto blanco con contorno y una ruta azul bordeada de negro. El día y las demás paletas quedan intactos. Apple conserva su cartografía nativa.
 - Con el mapa del viaje visible, − y + quedan debajo del letrero a la izquierda. Cada toque vuelve a seguir al conductor y suma un ajuste temporal al zoom automático, entre −3 y +1,5 niveles. A los 10 segundos del último toque se elimina el ajuste. No sustituir el cálculo por velocidad, giro o llegada.
 - Pruebas de regresión en mapaComoGoogle.test.ts, estiloMapaManejo.test.ts y llegadaNoQuedaOcupada.test.ts. Las vías deben contrastar al menos 3 a 1 con suelo y manzanas. Verificar en teléfono al anochecer, con giros, desplazamiento manual y los dos botones. La vista local simulada no certifica el renderizado del proveedor.
+
+### 24 dic 2026 · Azul petróleo con vías claras en Driver
+
+Richard eligió la segunda captura de Android. El mapa de manejo conserva las vías claras sobre fondo #31444B, parques #133E36 y rótulos #C3C6CA. Durante el viaje, MarcoViaje usa el mismo ajuste de manejo que el mapa. La paleta de coloresViaje.ts aplica el letrero petróleo, ruta cian, puntero y controles oscuros. El mapa base en iPhone usa los colores de Apple. El día conserva Google sin estilo personalizado.
+
+En Cuenta → Mis datos y vehículo → Colores del mapa, «Oscuro» mantiene este tema de día. «Automático» sigue el sol del lugar y «Claro» mantiene el día. Cambiar el color debe conservar la cámara montada y el zoom por velocidad y maniobra. Comprobar con coloresViaje.test.ts, mapaComoGoogle.test.ts y estiloMapaManejo.test.ts. Para localizar el cambio usar `git log -1 --diff-filter=A -- apps/repartidor/src/viajes/coloresViaje.ts`.

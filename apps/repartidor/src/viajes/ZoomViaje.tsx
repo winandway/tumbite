@@ -1,3 +1,4 @@
+import { useColoresViaje } from './coloresViaje';
 import { useEffect, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 
@@ -29,6 +30,9 @@ export function ZoomViaje({
   alejar: string;
   ajustar: (paso: number) => void;
 }) {
+  const colores = useColoresViaje();
+  const fondo = colores?.boton ?? '#FFFFFF';
+  const tinta = colores ? '#FFFFFF' : '#191919';
   return (
     <View
       style={{
@@ -36,10 +40,10 @@ export function ZoomViaje({
         top: arriba + 6,
         left: 12,
         flexDirection: 'row',
-        backgroundColor: '#FFFFFF',
+        backgroundColor: fondo,
         borderRadius: 24,
         elevation: 5,
-        shadowColor: '#191919',
+        shadowColor: tinta,
         shadowOpacity: 0.25,
         shadowOffset: { width: 0, height: 2 },
         shadowRadius: 4,
@@ -58,12 +62,12 @@ export function ZoomViaje({
             borderRadius: 24,
             alignItems: 'center',
             justifyContent: 'center',
-            backgroundColor: pressed ? '#E3E6EA' : '#FFFFFF',
+            backgroundColor: pressed ? (colores?.puntero ?? '#E3E6EA') : fondo,
           })}
         >
           <Text
             allowFontScaling={false}
-            style={{ fontSize: 30, lineHeight: 36, fontWeight: '600', color: '#191919' }}
+            style={{ fontSize: 30, lineHeight: 36, fontWeight: '600', color: tinta }}
           >
             {paso > 0 ? '+' : '−'}
           </Text>
@@ -77,7 +81,7 @@ export function ZoomViaje({
           top: 12,
           width: 1,
           height: 24,
-          backgroundColor: '#D6D8DC',
+          backgroundColor: colores?.puntero ?? '#D6D8DC',
         }}
       />
     </View>

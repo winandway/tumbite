@@ -1,3 +1,4 @@
+import { PETROLEO, useColoresViaje } from '../viajes/coloresViaje';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { AppState, Platform, View } from 'react-native';
 import MapView, { Marker, Polyline } from 'react-native-maps';
@@ -26,7 +27,7 @@ import {
  */
 export const ANCHO_LINEA = 10;
 
-const AZUL_RUTA = '#39BFFF';
+const AZUL_RUTA = PETROLEO.ruta;
 const NEGRO = '#101010';
 const ROJO = '#F20D20';
 const BLANCO = '#FFFFFF';
@@ -281,7 +282,7 @@ export function MapaViaje({
           <>
             <Polyline
               coordinates={coordenadas}
-              strokeColor={noche ? NEGRO : BLANCO}
+              strokeColor={noche ? PETROLEO.fondo : BLANCO}
               strokeWidth={ANCHO_LINEA + 6}
               zIndex={1}
             />
@@ -381,6 +382,8 @@ const LADO_PUNTERO = 54;
  * (C-ICONOS-POR-APP). Solo vistas: en Android el marcador lo fotografía sin esperar imágenes.
  */
 function PunteroNavegacion() {
+  const colores = useColoresViaje();
+  const disco = colores?.puntero ?? BLANCO;
   const triangulo = (ancho: number, largo: number, color: string) =>
     ({
       width: 0,
@@ -398,11 +401,11 @@ function PunteroNavegacion() {
         width: LADO_PUNTERO,
         height: LADO_PUNTERO,
         borderRadius: LADO_PUNTERO / 2,
-        backgroundColor: BLANCO,
+        backgroundColor: disco,
         alignItems: 'center',
         justifyContent: 'center',
         borderWidth: 1,
-        borderColor: '#D5D8DC',
+        borderColor: colores?.puntero ?? '#D5D8DC',
         shadowColor: '#000',
         shadowOpacity: 0.3,
         shadowRadius: 6,
@@ -410,10 +413,10 @@ function PunteroNavegacion() {
         elevation: 6,
       }}
     >
-      <View style={[triangulo(30, 32, DK.petroleo), { marginTop: -6 }]} />
+      <View style={[triangulo(30, 32, colores?.flecha ?? DK.petroleo), { marginTop: -6 }]} />
       {/* La muesca de abajo, como la flecha de navegación de Google. */}
       <View
-        style={[triangulo(30, 9, BLANCO), { position: 'absolute', top: LADO_PUNTERO / 2 + 8 }]}
+        style={[triangulo(30, 9, disco), { position: 'absolute', top: LADO_PUNTERO / 2 + 8 }]}
       />
     </View>
   );
