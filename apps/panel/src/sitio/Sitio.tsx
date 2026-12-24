@@ -84,7 +84,7 @@ export function Sitio({
     </>
   );
   return (
-    <div className="pagina">
+    <div className="pagina web-publica">
       <header className="cabecera">
         <Enlace a="/" className="logo">
           <img
