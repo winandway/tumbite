@@ -2,14 +2,7 @@ import type { Env } from '../env';
 import { cerrarLoQueCamilaResolvio, recibirMensaje } from './cerebro';
 import { esRespuestaAutomatica, soloEmojis } from './frecuentes';
 import { cortesiaDe } from './identidad';
-import {
-  CANALES_DE_FUERA,
-  type Canal,
-  canalesParaElModelo,
-  humanoActivo,
-  personaPorId,
-  sinPermisoDeDatos,
-} from './memoria';
+import { type Canal, canalesDelHilo, humanoActivo, personaPorId } from './memoria';
 import { SIN_RESPUESTA } from './rafaga';
 
 /**
@@ -185,10 +178,7 @@ export async function retomarCasosDeCamila(env: Env, db: D1Database): Promise<Re
     // WhatsApp; si era lo único, el caso queda para el equipo.
     // Sin el permiso de la app, fuera del chat de la web va solo lo de WhatsApp y correo, aunque haya aceptado
     // la línea de la web: es lo que dice la política y lo mismo que hace una conversación en vivo.
-    const canales =
-      f.canal !== 'web' && sinPermisoDeDatos(persona)
-        ? CANALES_DE_FUERA
-        : canalesParaElModelo(persona);
+    const canales = canalesDelHilo(persona, f.canal as Canal);
     const paraCamila = suyos.filter(
       (x) => x.herramienta !== SIN_RESPUESTA && canales.includes(x.canal),
     );

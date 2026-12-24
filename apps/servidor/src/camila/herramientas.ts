@@ -12,7 +12,7 @@ import { formatearMonto } from '@tumbite/compartido';
 import { buscarGuias, datoDeGuia } from './buscadorDocs';
 import { buscarAprobadas, buscarEnDocs, enlaceGuia, normalizar } from './conocimiento';
 import { TOPE_CORREOS_CASO_DIA, contarDelDia, gastoDeHoy, hoy } from './modelo';
-import type { AjustesCamila, Persona } from './memoria';
+import type { AjustesCamila, Canal, Persona } from './memoria';
 import { contadorDelLider } from './lideres';
 import type { Herramienta } from './modelo';
 import type { IdiomaCamila } from './identidad';
@@ -58,6 +58,8 @@ export type Contexto = {
   chino?: boolean;
   /** C-CAMILA-FLEX: conversación de Divoox Flex; `empresa` si se sabe cuál es. */
   flex?: { empresa: string | null } | null;
+  /** Por dónde escribe ahora: decide qué parte del hilo puede ir al modelo (`canalesDelHilo`). */
+  canal?: Canal;
   /** C-CAMILA-IA-SIN-PREGUNTAR: tiene un «no» guardado; al modelo va solo lo que escribe ahora. */
   soloEsto?: boolean;
   /** C-CAMILA-IA-SIN-PREGUNTAR: de qué dato de su cuenta pregunta, según la señal del modelo. */
@@ -65,8 +67,8 @@ export type Contexto = {
   /** C-CAMILA-COMPRUEBA: el modelo vio un problema de su cuenta; lo mira y lo contesta el código. */
   pideRevision?: TemaDeSuCuenta;
   /**
-   * C-CAMILA-IA-SIN-PREGUNTAR: por WhatsApp o correo, tiene cuenta y no hay permiso vigente de la app: al
-   * modelo van sus mensajes de esos canales, sin ningún dato de su cuenta.
+   * C-CAMILA-IA-SIN-PREGUNTAR: por WhatsApp, correo o la web, tiene cuenta y no hay permiso vigente de la
+   * app: al modelo van sus mensajes, sin ningún dato de su cuenta.
    */
   sinDatos?: boolean;
 };

@@ -138,8 +138,8 @@ import {
   leerAjustes,
   sentenciaMensaje,
   CITA_OTRO_CANAL,
-  CANALES_DE_FUERA,
   SIN_DATOS,
+  canalesDelHilo,
   canalesParaElModelo,
   dijoQueNo,
   sinPermisoDeDatos,
@@ -633,12 +633,12 @@ function esTextoPublico(texto: string) {
 }
 
 /**
- * C-CAMILA-IA-SIN-PREGUNTAR: el hilo de WhatsApp y correo para quien no dio permiso de datos en la app. Lo
+ * C-CAMILA-IA-SIN-PREGUNTAR: el hilo (WhatsApp, correo y, en la web, la web) para quien no dio permiso de datos en la app. Lo
  * que escribió la persona va; de lo nuestro, solo lo que consta que no lleva datos de su cuenta. Lo demás
  * (y todo lo del equipo) va como «[respuesta omitida]», para que un «sí» o un «ese» tenga sentido.
  */
-async function historialSinDatos(db: D1Database, personaId: string, n?: number) {
-  const hilo = await ultimosMensajes(db, personaId, n, CANALES_DE_FUERA, { conCitas: true });
+async function historialSinDatos(db: D1Database, p: Persona, canal: Canal, n?: number) {
+  const hilo = await ultimosMensajes(db, p.id, n, canalesDelHilo(p, canal), { conCitas: true });
   const limpio = hilo.map((m): MensajeHilo => {
     if (m.autor === 'persona') return m;
     const consta = m.autor === 'camila' && (m.herramienta === SIN_DATOS || esTextoPublico(m.texto));
@@ -777,7 +777,7 @@ async function conModelo(deQuien: Contexto, tope: number): Promise<string | null
     c.sinCuenta || c.soloEsto
       ? [[], [], false]
       : c.sinDatos
-        ? [await historialSinDatos(c.db, c.persona.id), [], false]
+        ? [await historialSinDatos(c.db, deQuien.persona, c.canal ?? 'whatsapp'), [], false]
         : await Promise.all([
             ultimosMensajes(c.db, c.persona.id, undefined, canales),
             casosDeLaPersona(c.db, c.persona.id, canales),
@@ -1124,9 +1124,10 @@ export async function recibirMensaje(
   // apps corta (más abajo); fuera, `soloEsto`: al proveedor va solo lo que escribe ahora (el mensaje y su
   // ráfaga), y lo de su cuenta lo contesta el código.
   const soloEsto = canal !== 'app' && dijoQueNo(persona);
-  // Los datos de la cuenta (ficha, casos, resumen, herramientas) salen por esos canales solo con el permiso
-  // vigente dado en la app. Sin él: sus mensajes de WhatsApp y correo, y lo de su cuenta por código.
-  const sinDatos = !enPantalla && !soloEsto && sinPermisoDeDatos(persona);
+  // Los datos de la cuenta (ficha, casos, resumen, herramientas) salen por esos canales, y también por la web,
+  // solo con el permiso vigente dado en la app (regla final de Gerencia, 23 dic). Sin él: lo que escribió por
+  // esos medios, y lo de su cuenta por código.
+  const sinDatos = canal !== 'app' && !soloEsto && sinPermisoDeDatos(persona);
   if (porWhatsapp && soloAudios(escrito)) {
     const respuesta = formatoDeChat(segun(PIDE_ESCRITO, idioma));
     if (await yaLoDije(db, persona.id, respuesta, 60)) return callar('repetido');
@@ -1237,6 +1238,7 @@ export async function recibirMensaje(
     enChat,
     porCorreo,
     sinCuenta,
+    canal,
     soloEsto,
     sinDatos,
     // C-CAMILA-TONO: solo pasa a una persona si está molesta o si su intento anterior ya falló.
@@ -1287,12 +1289,12 @@ export async function recibirMensaje(
   /** Una vuelta del reporte de fallo: el modelo la conduce si hay IA; si no, las preguntas del código. */
   const vueltaDeReporte = async (r: Reporte): Promise<ResultadoTurno> => {
     if (adjunto) await ponerCaptura(db, r.id, adjunto);
-    const canales = sinDatos ? CANALES_DE_FUERA : canalesParaElModelo(persona);
+    const canales = canalesDelHilo(persona, canal);
     mezclado = r.turnos > 0 && (await escribioEnOtroCanal(db, persona.id, [canal], r.id));
     ajeno = soloEsto || (mezclado && (await escribioEnOtroCanal(db, persona.id, canales, r.id)));
     const conIa = !ajeno && (await hayIa());
     const historial = sinDatos
-      ? await historialSinDatos(db, persona.id, 11)
+      ? await historialSinDatos(db, persona, canal, 11)
       : await ultimosMensajes(db, persona.id, 11, canales);
     const vuelta = await turnoDeReporte(
       db,

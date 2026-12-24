@@ -331,7 +331,7 @@ export const dijoQueNo = (p: Persona) =>
   Number(p.permiso_ia ?? -1) === 0 || Number(p.permiso_app ?? -1) === 0;
 
 /**
- * ¿Hay que callar los datos de su cuenta al proveedor por WhatsApp y correo? Sí, si tiene cuenta y no hay
+ * ¿Hay que callar los datos de su cuenta al proveedor por WhatsApp, correo y la web? Sí, si tiene cuenta y no hay
  * un permiso VIGENTE dado en la app (nunca contestó, venció, o el «sí» fue solo en la web).
  */
 export const sinPermisoDeDatos = (p: Persona) =>
@@ -354,6 +354,13 @@ export function canalesParaElModelo(p: Persona): Canal[] {
   if (Number(p.permiso_app ?? -1) === 1) canales.push('app');
   return canales;
 }
+
+/**
+ * De qué canales puede salir el hilo cuando se contesta por `canal`. Sin el permiso vigente de la app, por
+ * WhatsApp y correo van solo los de fuera; en el chat de la web, también lo escrito en la web.
+ */
+export const canalesDelHilo = (p: Persona, canal: Canal): Canal[] =>
+  canal !== 'web' && sinPermisoDeDatos(p) ? CANALES_DE_FUERA : canalesParaElModelo(p);
 
 /**
  * La marca de una respuesta de Camila que puede repetir lo que la persona escribió en otro canal (el

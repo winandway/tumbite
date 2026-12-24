@@ -258,10 +258,10 @@ describe('C-PRIVACIDAD-REGALO-LINEAS · la política cuenta el regalo y las lín
   });
   it('C-CAMILA-IA-SIN-PREGUNTAR: lo que puede quedar en China nombra también los datos de la cuenta, con su condición', () => {
     expect(texto(PRIVACIDAD.es)).toContain(
-      'puede tratar y guardar en China lo que recibe (mensajes, capturas, fotos de verificación y de catálogo y, solo si diste tu permiso en la app o si escribes en el chat de la web, los datos de tu cuenta que explica la sección 2)',
+      'puede tratar y guardar en China lo que recibe (mensajes, capturas, fotos de verificación y de catálogo y, solo si diste tu permiso en la app, los datos de tu cuenta que explica la sección 2)',
     );
     expect(texto(PRIVACIDAD.en)).toContain(
-      'may process and store in China what it receives (messages, screenshots, verification and catalog photos and, only if you gave your permission in the app or if you write in the website chat, the account details explained in section 2)',
+      'may process and store in China what it receives (messages, screenshots, verification and catalog photos and, only if you gave your permission in the app, the account details explained in section 2)',
     );
   });
   it('C-CUENTA-UNICA: la política explica una cuenta con varios papeles, tratados por separado', () => {
@@ -407,9 +407,10 @@ describe('C-CAMILA-IA-SIN-PREGUNTAR: la ayuda por WhatsApp, web y correo se proc
       'sin pedirte un permiso aparte, también si dijiste que no en una app o antes en la web',
     );
     expect(es).toContain('sin permiso para ese servicio, solo el número y el estado');
-    // Los datos de la cuenta, por WhatsApp y correo, solo con el permiso dado en la app.
+    // Los datos de la cuenta, por cualquier canal, solo con el permiso dado en la app.
+    expect(es).not.toContain('o si escribes en el chat de la web, los datos');
     expect(es).toContain(
-      'Por WhatsApp, por correo y en el chat propio de las apps, eso se envía solo si diste tu permiso en la app',
+      'Por WhatsApp, por correo, en el chat de nuestra web y en el chat propio de las apps, eso se envía solo si diste tu permiso en la app.',
     );
     expect(es).toContain(
       'tu pregunta puede pasar por ese servicio, pero los datos de tu cuenta no',
@@ -456,11 +457,12 @@ describe('C-CAMILA-IA-SIN-PREGUNTAR: la ayuda por WhatsApp, web y correo se proc
     );
     expect(en).toContain('without permission for that service, only the number and the status');
     expect(en).toContain(
-      'On WhatsApp, by email, and in the apps’ own chat, this is sent only if you gave your permission in the app',
+      'On WhatsApp, by email, in the chat on our website, and in the apps’ own chat, this is sent only if you gave your permission in the app.',
     );
     expect(en).toContain(
       'your question may go through that service, but your account details do not',
     );
+    expect(en).not.toContain('or if you write in the website chat, the account');
     expect(en.match(/your starter gift/g)?.length).toBeGreaterThanOrEqual(2);
     expect(en).toContain(
       'If you said no, that service receives only the message you write at that moment in those places and any you send right after it: we do not send it your account details, what you wrote to us before, or your screenshots; what you ask about your account, we answer ourselves, without passing those details through that service.',

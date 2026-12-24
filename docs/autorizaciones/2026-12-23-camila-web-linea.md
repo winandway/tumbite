@@ -1,11 +1,11 @@
-# Autorización: camila · en la web contesta a todos y la página abierta desde una app sigue la regla de la app (commits 85ed55ad33, b6b99468d7, c8445ef78c y 2cb259d409)
+# Autorización: camila · en la web contesta a todos y la página abierta desde una app sigue la regla de la app (commits 85ed55ad33, b6b99468d7, c8445ef78c, 2cb259d409, 516e5732ac y efdb784746)
 
 Módulo: camila
 Tipo: normal
 Autor: sesión «youthful-wilson» (rama fase-camila-web-linea-23dic)
 Ordenó: Gerencia
 Cita: «en la web se quita "Prefiero que me atienda una persona", queda solo "Privacidad"; dentro del iPhone, "sí" explícito»; y después: «Aplica la misma regla en la web del navegador (paso B): se contesta a todos, también a quien dijo que no.»
-Commit: 2cb259d409
+Commit: efdb784746
 
 ## Qué se cambia
 
@@ -25,7 +25,7 @@ Se revierte la rama entera, junto con la política que va en el mismo cambio, y 
 
 ## Respuesta del dueño
 
-Revisó b6b99468d7 y lo aprobó con dos detalles menores. Lo posterior no pasó por su revisión: c8445ef78c corrige esos dos detalles y 2cb259d409 une la última versión del paso A.
+Revisó b6b99468d7 y lo aprobó con dos detalles menores. Lo posterior no pasó por su revisión: c8445ef78c corrige esos dos detalles y 2cb259d409 y 516e5732ac unen las últimas versiones del paso A; donde chocaban (la política, sus pruebas y las guías) se combinaron los dos textos. efdb784746 aplica la regla final de datos de Gerencia (23 dic): también en la web, los datos de la cuenta van al proveedor solo con el permiso vigente dado en la app, y la política lo dice.
 
 Contesta: revisor-calidad
 Qué gana: La página que abre una app se reconoce también en las versiones ya instaladas, así que ahí vuelven a valer el permiso del iPhone y el «no»; y quejarse de una foto, un viaje o un cobro ya no se toma como pedir una persona.
