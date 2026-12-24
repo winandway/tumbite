@@ -7049,6 +7049,26 @@ CREATE TABLE IF NOT EXISTS verificacion_caras (
   comparado_en TEXT NOT NULL DEFAULT (datetime('now'))
 );
 
+-- C-SEGUNDA-MIRADA (23 dic 2026): la segunda comparación de la cara, solo cuando la primera salió
+-- «dudoso» y lo demás está en verde. Una fila por cada par de fotos (cara y documento): la llave impide
+-- mirar dos veces lo mismo. No guarda rasgos ni imágenes, solo el veredicto y lo que costó. Lo que
+-- decidió el equipo sale de verificacion_fotos (por cara_id y doc_id). Sin REFERENCES a propósito: se
+-- borra con la cuenta en borrarCuenta.ts.
+CREATE TABLE IF NOT EXISTS verificacion_segunda_mirada (
+  conductor_id TEXT NOT NULL,
+  cara_id TEXT NOT NULL,
+  doc_id TEXT NOT NULL,
+  primera_confianza INTEGER,
+  resultado TEXT NOT NULL DEFAULT 'sin_ia' CHECK (resultado IN ('misma', 'distinta', 'dudoso', 'sin_ia')),
+  confianza INTEGER,
+  color TEXT NOT NULL DEFAULT 'sin_ia' CHECK (color IN ('verde', 'amarillo', 'rojo', 'sin_ia')),
+  -- Lo que costó esa mirada, en millonésimas de dólar.
+  microdolares INTEGER NOT NULL DEFAULT 0,
+  creado_en TEXT NOT NULL DEFAULT (datetime('now')),
+  PRIMARY KEY (conductor_id, cara_id, doc_id)
+);
+CREATE INDEX IF NOT EXISTS verificacion_segunda_mirada_dia ON verificacion_segunda_mirada(creado_en);
+
 -- C-VERIFICACION-IA-TOPE: lo gastado cada día en verificar fotos con IA, en millonésimas de dólar.
 -- Se mira ANTES de cada llamada; al llegar al tope del día las fotos pasan a revisión de una persona.
 -- C-PERMISO-IA (20 nov 2026): el permiso explícito del conductor para que sus fotos de verificación

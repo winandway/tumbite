@@ -10,6 +10,7 @@ import {
   type PlanAuto,
   TEXTO_PEDIR,
   planAuto,
+  soloFaltaLaCara,
 } from './kycAutoRegla';
 import { type DocKyc, type FichaKyc, fichaKyc } from './kycSimple';
 import { leerPapelesPendientes } from './lecturaPapeles';
@@ -20,6 +21,13 @@ import { ACCION_CORRIGE_ROBOT, ROBOT_ID, consultaPagina } from './rutas/kycBande
 import { crucesDePagina, decidirKyc } from './rutas/kyc';
 import { decidirDocumentoVehiculo } from './rutas/servicios';
 import { avisoCertificadoMedico, sqlIphoneSinSi } from './verificacionIa';
+import {
+  type ModoSegunda,
+  SEGUNDA,
+  SEGUNDAS_POR_VUELTA,
+  hacerSegundaMirada,
+  leerModoSegunda,
+} from './verificacionSegundaMirada';
 import { enviarUno } from './whatsappFalta';
 import { personaDe } from './rutas/whatsappFalta';
 
@@ -69,6 +77,8 @@ export type ConfigRobot = {
   avisosVencimiento: boolean;
   /** Le recuerda sus fotos a quien empezó y no envió nada (al día siguiente y a los 3 días). */
   recordatorios: boolean;
+  /** C-SEGUNDA-MIRADA: la segunda comparación de la cara. Nace en «observar»: mira y no aprueba. */
+  segundaMirada: ModoSegunda;
 };
 export const CONFIG_ROBOT_DEFECTO: ConfigRobot = {
   activo: false,
@@ -81,6 +91,7 @@ export const CONFIG_ROBOT_DEFECTO: ConfigRobot = {
   pedirFotos: true,
   avisosVencimiento: true,
   recordatorios: true,
+  segundaMirada: 'observar',
 };
 export const TOPE_HORA_MAXIMO = 200;
 export const TOPE_DIA_MAXIMO = 1000;
@@ -112,6 +123,7 @@ export function normalizarConfigRobot(o: Partial<ConfigRobot>): ConfigRobot {
     pedirFotos: o.pedirFotos !== false,
     avisosVencimiento: o.avisosVencimiento !== false,
     recordatorios: o.recordatorios !== false,
+    segundaMirada: leerModoSegunda(o.segundaMirada),
   };
 }
 
@@ -288,6 +300,7 @@ export function entradaDeFicha(
           }
         : null,
       fotos: d.lecturas ?? [],
+      segunda: d.segunda ?? null,
       placa: d.placa ?? null,
       titular: d.titular?.coincide ?? null,
       placaTitulo: d.placaTitulo ?? null,
@@ -355,8 +368,8 @@ export async function planDeConductor(
   env: Env,
   db: D1Database,
   id: string,
-  o: { cruces: number; conVehiculo: boolean },
-): Promise<{ ficha: FichaKyc; plan: PlanAuto }> {
+  o: { cruces: number; conVehiculo: boolean; segundaActiva?: boolean },
+): Promise<{ ficha: FichaKyc; plan: PlanAuto; soloCara: boolean }> {
   const ficha = await fichaKyc(db, id, env);
   const numero = ficha.documentos.find((d) => d.clave === 'cedula')?.ia?.numero ?? null;
   const [repetida, parecida, pedidos] = await Promise.all([
@@ -371,8 +384,10 @@ export async function planDeConductor(
     cruces: o.cruces,
     yaPedidos: pedidos,
     conVehiculo: o.conVehiculo,
+    segundaActiva: o.segundaActiva === true,
   });
   const plan = planAuto(entrada);
+  const soloCara = soloFaltaLaCara(entrada);
   // Solo consultar el historial si el único obstáculo de identidad es un papel aplazable.
   if (
     plan.aprobar.length ||
@@ -400,16 +415,16 @@ export async function planDeConductor(
       );
     })
   )
-    return { ficha, plan };
+    return { ficha, plan, soloCara };
   const g = await graciaDe(db, id);
-  if (!g.activa || !g.venceEn || g.pais !== ficha.pais) return { ficha, plan };
+  if (!g.activa || !g.venceEn || g.pais !== ficha.pais) return { ficha, plan, soloCara };
   const aplazables = (['licencia', 'seguro'] as const).filter(
     (p) => !g.politica.paraEmpezar.includes(p),
   );
   const alternativo = planAuto({ ...entrada, aplazables });
-  if (!alternativo.aprobar.some((a) => a.clave === 'cedula')) return { ficha, plan };
-  if (await historialCompatible(db, g.pais, id)) return { ficha, plan: alternativo };
-  return { ficha, plan };
+  if (!alternativo.aprobar.some((a) => a.clave === 'cedula')) return { ficha, plan, soloCara };
+  if (await historialCompatible(db, g.pais, id)) return { ficha, plan: alternativo, soloCara };
+  return { ficha, plan, soloCara };
 }
 
 const anotar = (db: D1Database, id: string, que: 'aprobo' | 'pidio', clave: string, d: string) =>
@@ -439,13 +454,15 @@ async function decidirDocumento(
 /**
  * Una vuelta del robot (al instante para una persona, o cada hora para todas las pendientes). Nunca
  * lanza: lo que falla con una persona se anota y sigue con la siguiente. Decide con lo guardado; la
- * única lectura de la IA que hace es la de los papeles que nadie leyó (C-LECTURA-PAPELES), con el tope
- * de gasto de siempre. Sin lectura de la IA (o con la IA caída) todo queda para el equipo.
+ * única lectura de la IA que hace es la de los papeles que nadie leyó (C-LECTURA-PAPELES) y la segunda
+ * mirada de una cara «dudoso» (C-SEGUNDA-MIRADA), con el tope de gasto de siempre. Sin lectura de la IA
+ * (o con la IA caída) todo queda para el equipo. `sinSegunda`: hay alguien esperando la respuesta (el
+ * conductor que sube su foto); la segunda mirada se deja para el trabajo de fondo.
  */
 export async function correrRobotIdentidad(
   env: Env,
   db: D1Database,
-  o: { soloId?: string } = {},
+  o: { soloId?: string; sinSegunda?: boolean } = {},
 ): Promise<ResultadoRobot> {
   const nada: ResultadoRobot = { aprobadas: [], pedidas: [], revisadas: 0, tope: false };
   const cfg = await leerConfigRobot(db);
@@ -502,13 +519,24 @@ export async function correrRobotIdentidad(
   ).catch((e: unknown) => console.error('robot de identidad: lectura de papeles', String(e)));
   const res: ResultadoRobot = { ...nada, revisadas: filas.length, tope: quedan <= 0 };
   if (ids.some((id) => !conMarca.has(id))) await asegurarCuentaRobot(db);
+  let segundas = o.sinSegunda || cfg.segundaMirada === 'apagado' ? 0 : SEGUNDAS_POR_VUELTA;
   for (const id of ids) {
     if (conMarca.has(id)) continue;
     try {
-      const { ficha, plan } = await planDeConductor(env, db, id, {
-        cruces: (cruces.get(id) ?? []).length,
-        conVehiculo: cfg.vehiculo,
-      });
+      const mirar = () =>
+        planDeConductor(env, db, id, {
+          cruces: (cruces.get(id) ?? []).length,
+          conVehiculo: cfg.vehiculo,
+          segundaActiva: cfg.segundaMirada === 'activo',
+        });
+      let visto = await mirar();
+      // C-SEGUNDA-MIRADA: lo único que la frena es una cara «dudoso»: se mira otra vez, una sola vez por
+      // foto. En «observar» queda guardado y el plan no cambia; en «activo» se vuelve a decidir con ella.
+      if (visto.soloCara && segundas > 0 && (await hacerSegundaMirada(env, db, id))) {
+        segundas -= 1;
+        if (cfg.segundaMirada === 'activo') visto = await mirar();
+      }
+      const { ficha, plan } = visto;
       const docDe = (c: ClaveAuto) =>
         c === 'licencia_otra'
           ? ficha.documentos.find(esOtraLicencia)
@@ -577,7 +605,9 @@ export async function correrRobotIdentidad(
         hechas.push(a.clave);
       }
       if (!hechas.length) continue;
-      await anotar(db, id, 'aprobo', '', hechas.join(','));
+      // C-SEGUNDA-MIRADA: si la cara pasó por la segunda mirada, el registro lo dice.
+      const porSegunda = identidad && docDe('cara')?.ia?.clase === 'dudoso' && visto.soloCara;
+      await anotar(db, id, 'aprobo', '', [...hechas, ...(porSegunda ? [SEGUNDA] : [])].join(','));
       if (identidad) quedan -= 1;
       res.aprobadas.push(id);
       if (identidad)
@@ -618,6 +648,7 @@ export async function motivosDeConductor(
   const { plan } = await planDeConductor(env, db, id, {
     cruces: cruces.length,
     conVehiculo: cfg.vehiculo,
+    segundaActiva: cfg.segundaMirada === 'activo',
   });
   return plan.motivos;
 }

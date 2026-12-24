@@ -42,6 +42,11 @@ export const MENSAJES_EN_OTRA_APP: [string, string][] = APPS_DE_CELULAR.flatMap(
  * asistente de verificación en inglés. Se suman a MENSAJES_EN (candado C-INGLES-PRINCIPAL).
  */
 export const MENSAJES_EN_PAPELES: [string, string][] = [
+  // C-SEGUNDA-MIRADA
+  [
+    'Que la segunda mirada apruebe lo enciende solo el dueño de Divoox. Mientras tanto déjala en «Solo observar».',
+    'Only the owner of Divoox can let the second look approve. Until then, leave it on “Observe only.”',
+  ],
   [
     'Para seguir como conductor, marca la casilla y toca «Aceptar y continuar».',
     'To continue as a driver, check the box and tap “Accept and continue.”',

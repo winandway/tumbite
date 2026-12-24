@@ -266,7 +266,11 @@ test.describe('C-CANDADO-VISUAL · Driver', () => {
     await quieta(page);
     const tarjeta = page.getByTestId('tarjeta-regalo').first();
     await expect(tarjeta).toBeVisible();
-    await tarjeta.scrollIntoViewIfNeeded();
+    // Si la tarjeta se vuelve a dibujar justo en este paso (23 dic 2026, rojo en la nube), se busca de
+    // nuevo. La comparación de la foto no cambia.
+    await expect(() => tarjeta.scrollIntoViewIfNeeded({ timeout: 2_000 })).toPass({
+      timeout: 15_000,
+    });
     await quieta(page);
     await expect(tarjeta).toHaveScreenshot('driver-tarjeta-regalo.png');
   });

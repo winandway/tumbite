@@ -23,6 +23,7 @@ import { graciaDe, papelesParaAprobar } from './plazoPapeles';
 import { estadoVerificacion, fotosDeOtrosCaminos, otraFotoDe } from './rutas/verificacionConductor';
 import { pedidosAbiertos } from './pedidosReemplazo';
 import type { FotoAuto } from './kycAutoRegla';
+import { type SegundaVigente, sqlSegundaVigente } from './verificacionSegundaMirada';
 import {
   type LecturaPapel,
   type TitularCoincide,
@@ -140,6 +141,8 @@ export type DocKyc = {
    * licencia, seguro), para la verificación automática. Solo lo que ya está guardado.
    */
   lecturas?: FotoAuto[];
+  /** C-SEGUNDA-MIRADA: solo en la cara, lo que vio la segunda comparación de estas mismas fotos. */
+  segunda?: SegundaVigente;
   motivo: string;
   accion: AccionDoc | null;
   /**
@@ -407,9 +410,17 @@ export async function fichaKyc(db: D1Database, id: string, env?: Env): Promise<F
       .bind(id)
       .first<{ estado: string; motivo: string; enviadoEn: string | null }>(),
     db
-      .prepare('SELECT resultado, confianza, color FROM verificacion_caras WHERE conductor_id = ?')
+      .prepare(
+        `SELECT vc.resultado, vc.confianza, vc.color, ${sqlSegundaVigente('vc')} AS segunda
+           FROM verificacion_caras vc WHERE vc.conductor_id = ?`,
+      )
       .bind(id)
-      .first<{ resultado: string; confianza: number | null; color: string }>(),
+      .first<{
+        resultado: string;
+        confianza: number | null;
+        color: string;
+        segunda: string | null;
+      }>(),
     fotosDeOtrosCaminos(db, id),
     graciaDe(db, id),
     // C-FOTO-CON-CAMISA: lo que vio la lectura en su foto de perfil ya aprobada.
@@ -598,6 +609,9 @@ export async function fichaKyc(db: D1Database, id: string, env?: Env): Promise<F
             : iaDe('cara')
           : iaDe('doc_frente'),
       lecturas: lecturasDe(pasos),
+      ...(clave === 'cara' && cara?.segunda
+        ? { segunda: JSON.parse(cara.segunda) as SegundaVigente }
+        : {}),
       motivo: pedida?.motivo || (estadoKyc === 'rechazado' ? kyc?.motivo || '' : ''),
       accion: estado === 'revision' || fotos.length ? { tipo: 'identidad', paso: principal } : null,
     });
