@@ -6733,7 +6733,7 @@ const es: SeccionDocs[] = [
         explicacion: [
           'En automático, el mapa de manejo de Divoox Driver cambia al amanecer y al anochecer según tu ubicación. Los demás mapas se mantienen claros, incluso si el teléfono está en modo oscuro.',
           'En Android, el mapa nocturno de Driver tiene fondo azul petróleo, calles claras y ruta en azul cian. En iPhone, Apple define los colores de las calles. Para usar el tema nocturno también de día, entra en Cuenta → Mis datos y vehículo → Colores del mapa y elige «Oscuro».',
-          'Durante el viaje en la app, toca + para acercar o − para alejar. El mapa sigue ajustándose a tu velocidad y a los giros. Diez segundos después del último toque vuelve a la distancia automática.',
+          'En la app, durante el viaje y mientras esperas una carrera, toca + para acercar o − para alejar. El mapa sigue ajustándose a tu velocidad y a los giros. Diez segundos después del último toque vuelve a la distancia automática.',
         ],
         capturas: [
           {
@@ -13723,7 +13723,7 @@ const en: SeccionDocs[] = [
         explicacion: [
           'In automatic mode, the Divoox Driver driving map switches at sunrise and sunset based on your location. Other maps stay light even when your phone is in dark mode.',
           'On Android, the Driver night map has a deep teal background, light streets and a cyan route. On iPhone, Apple sets the street colors. To keep the night theme during the day, go to Account → My details and vehicle → Map colors and choose “Dark”.',
-          'During a trip in the app, tap + to zoom in or − to zoom out. The map still adjusts to your speed and upcoming turns. It returns to automatic zoom ten seconds after your last tap.',
+          'In the app, during a trip and while you wait for one, tap + to zoom in or − to zoom out. The map still adjusts to your speed and upcoming turns. It returns to automatic zoom ten seconds after your last tap.',
         ],
         capturas: [
           {

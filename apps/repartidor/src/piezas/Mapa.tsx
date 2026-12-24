@@ -42,6 +42,7 @@ export function Mapa({
   centroInicial = null,
   ruta: rutaDada,
   manejando = null,
+  ajusteZoom = 0,
 }: {
   yo: Punto | null;
   restaurante?: Punto | null;
@@ -77,6 +78,8 @@ export function Mapa({
    * se ve. Si mueve el mapa con el dedo deja de seguir; `alSoltar` avisa para ofrecer «Centrar».
    */
   manejando?: { arriba: number; abajo: number; siguiendo: boolean; alSoltar: () => void } | null;
+  /** Desplazamiento temporal de los botones − y + sobre el acercamiento de la espera. */
+  ajusteZoom?: number;
 }) {
   const mapa = useRef<MapView>(null);
   const puntos = [yo, restaurante ?? null, casa ?? null].filter((p): p is Punto => p != null);
@@ -111,6 +114,7 @@ export function Mapa({
       rumbo: rumboDelConductor({ antes: nav.p, ahora: yo, linea: null, rumboAnterior: nav.rumbo }),
     });
   const sigue = enManejo && Boolean(manejando?.siguiendo);
+  const zoomEspera = ZOOM_ESPERANDO + ajusteZoom;
   const rellenoArriba = manejando?.arriba ?? 0;
   const rellenoAbajo = manejando?.abajo ?? 0;
   const relleno = useMemo(
@@ -126,8 +130,8 @@ export function Mapa({
           center: centro,
           heading: nav.rumbo,
           pitch: INCLINACION_MANEJANDO,
-          zoom: ZOOM_ESPERANDO,
-          altitude: altitudDeZoom(ZOOM_ESPERANDO),
+          zoom: zoomEspera,
+          altitude: altitudDeZoom(zoomEspera),
         },
         { duration: 700 },
       );
@@ -137,7 +141,7 @@ export function Mapa({
     // el mapa se quedaba lejos y plano. Se repite una vez, ya con los márgenes puestos.
     const otraVez = setTimeout(mover, 900);
     return () => clearTimeout(otraVez);
-  }, [listo, sigue, yo?.lat, yo?.lng, nav.rumbo, rellenoArriba, rellenoAbajo]);
+  }, [listo, sigue, yo?.lat, yo?.lng, nav.rumbo, zoomEspera, rellenoArriba, rellenoAbajo]);
   const soltar = () => {
     if (sigue) manejando?.alSoltar();
   };
