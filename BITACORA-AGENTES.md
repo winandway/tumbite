@@ -1,3 +1,5 @@
+2026-12-24 · revisor-calidad · Camila Driver APROBADO para el tren tras corregir el filtro de rechazos, 24 pruebas locales · ok · ec153f108ef
+
 2026-12-24 · revisor-calidad · Camila Driver DEVUELTO por fallos explícitos no excluidos del aprendizaje, comprobado en SQLite · falló · 04858e0cb1c
 
 2026-12-24 · Gerencia · Valencia · C-FONDO-PROPIO-GERENTE · 2b42004f54e · Tesorería y Calidad revisaron el aporte propio y el respaldo privado. El panel se probó con una carga simulada y Operaciones con seis retiros en una base aislada. La publicación por Trenes y la carga de producción requieren comprobación independiente.

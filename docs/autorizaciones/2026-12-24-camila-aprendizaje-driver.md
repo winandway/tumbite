@@ -5,7 +5,7 @@ Tipo: normal
 Autor: desarrollo de Camila
 Ordenó: Richard
 Cita: «Revisa qué está fallando, corrígelo, haz push y comprueba con casos reales que sí está aprendiendo y usando lo aprendido.»
-Commit: 04858e0cb1c98365bf385242d9868b543e19e5d1
+Commit: ec153f108ef5ce92b6651713a650fde8863fe207
 
 ## Qué se cambia
 
@@ -22,3 +22,12 @@ Una oferta generada no prueba recepción ni resolución. Solo se recomiendan pas
 ## Cómo se vuelve atrás
 
 Pausar la recuperación en Aprendizaje y conservar el historial. Corregir o revertir en un tren con pruebas completas. Revisar los contadores después del siguiente ciclo.
+
+## Respuesta del dueño
+
+Contesta: revisor-calidad
+Qué gana: Camila reutiliza guías de Driver en chat y tickets. Los cinco rechazos probados en español e inglés excluyen el tercer avance y abren un caso después de una guía.
+Qué puede romper: Un rechazo expresado de otra forma podría pasar inadvertido. Vigilar los casos derivados y mantener separados los avances técnicos y las soluciones confirmadas.
+¿Puede esperar a la 1.0?: No. El recuento anterior podía habilitar recomendaciones incluso cuando el conductor indicó que seguía con el problema.
+
+APROBADO para el tren de verificación. Revisé 04858e0cb1c98365bf385242d9868b543e19e5d1 y su corrección ec153f108ef5ce92b6651713a650fde8863fe207. Pasaron 24 pruebas locales del motor y el panel. Quedan fuera de este dictamen la verificación general y la medición en producción.
