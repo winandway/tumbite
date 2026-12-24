@@ -474,3 +474,63 @@ describe('C-AVISOS-ZONA-LOCALES: el aviso de una zona va a su gente, no al super
     expect([401, 403]).toContain(r.estado);
   });
 });
+
+it('seguimiento de registro: solo el responsable, vence y se reactiva por actividad', async () => {
+  const { m, a, op } = await escenario();
+  const id = await conductorReal(m, EL_VIGIA.id, { verificado: false });
+  await m.DB.prepare('UPDATE gerentes_operaciones SET puede_kyc=1').run();
+  const ruta = 'zone-tasks/follow-up';
+  const pedir = (cookie: string, dias: number) =>
+    m.como(cookie, 'POST', ruta, { id, dias, motivo: 'sin_respuesta' });
+  expect((await pedir(a.cookie, 1)).estado).toBe(403);
+  expect((await pedir(op, 2)).estado).toBe(400);
+  const aplazado = await pedir(op, 1);
+  expect(aplazado.estado).toBe(200);
+  // La tarea aplazada sigue disponible al cruzar el límite de dos semanas.
+  await m.DB.prepare("UPDATE usuarios SET creado_en=datetime('now','-15 days') WHERE id=?")
+    .bind(id)
+    .run();
+  expect(JSON.stringify(aplazado.datos.tareas)).not.toContain(id);
+  await m.DB.prepare(
+    "UPDATE agente_acciones SET creado_en=datetime('now','-2 days') WHERE objeto=?",
+  )
+    .bind(id)
+    .run();
+  expect(JSON.stringify((await m.como(op, 'GET', 'zone-tasks')).datos.tareas)).toContain(id);
+  expect((await pedir(op, 0)).estado).toBe(200);
+  await m.DB.prepare(
+    "UPDATE repartidores SET ubicacion_en=datetime('now','+1 minute') WHERE usuario_id=?",
+  )
+    .bind(id)
+    .run();
+  expect(JSON.stringify((await m.como(op, 'GET', 'zone-tasks')).datos.tareas)).toContain(id);
+});
+it('el resumen incluye al conductor 201 y distingue camión, moto y señal vencida', async () => {
+  const { resumirFlota } = await import('./flotaZona');
+  const filas = Array.from({ length: 201 }, (_, i) => ({
+    tipo: i ? 'moto' : 'carro',
+    carroceria: i ? '' : 'camion_350',
+    conectado: 1,
+    ubicacion_en: i === 200 ? '2020-01-01 00:00:00' : '2026-12-23 10:00:00',
+    ocupado: i === 0 ? 1 : 0,
+  }));
+  const r = resumirFlota(filas, Date.parse('2026-12-23T10:01:00Z'));
+  expect(r.camion).toEqual([1, 1, 1]);
+  expect(r.moto).toEqual([200, 199, 0]);
+});
+it('una van y una pickup de carga no se suman a los camiones', async () => {
+  const { resumirFlota } = await import('./flotaZona');
+  const r = resumirFlota(
+    ['van', 'pickup_doble', 'camion_cerrado', 'camioneta'].map((carroceria) => ({
+      tipo: 'carro',
+      carroceria,
+      conectado: 0,
+      ubicacion_en: null,
+      ocupado: 0,
+    })),
+  );
+  expect(r.camion).toEqual([1, 0, 0]);
+  expect(r.pickup_doble).toEqual([1, 0, 0]);
+  expect(r.van).toEqual([1, 0, 0]);
+  expect(r.camioneta).toEqual([1, 0, 0]);
+});

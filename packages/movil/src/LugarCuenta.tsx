@@ -192,6 +192,7 @@ export function PreguntaLugar({ rol }: { rol: 'cliente' | 'repartidor' }) {
             </Text>
             {despues.enEspera ? (
               <Text style={{ fontSize: 16 }} testID="pregunta-lugar-en-espera">
+                {despues.lugar ? `${t.primeros(despues.lugar.ciudad)} ` : ''}
                 {rol === 'repartidor' ? t.enEsperaConductor : t.enEsperaCliente}
               </Text>
             ) : null}
@@ -301,6 +302,7 @@ export function AvisoLugarCuenta({
       {datos.enEspera ? (
         <>
           <Text style={{ fontSize: 15, fontWeight: '600' }} testID="aviso-lugar-en-espera">
+            {datos.lugar ? `${t.primeros(datos.lugar.ciudad)} ` : ''}
             {rol === 'repartidor' ? t.enEsperaConductor : t.enEsperaCliente}
           </Text>
           {rol === 'repartidor' ? (

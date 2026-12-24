@@ -17,14 +17,14 @@ const T = {
     entrega: 'entrega',
     entregas: 'entregas',
     compartir: 'Compartir para mi contador (CSV)',
-    sin: 'Todavía no hay entregas este año.',
+    sin: 'Este resumen anual solo incluye entregas de pedidos. Las carreras aparecen en el informe de arriba.',
   },
   en: {
     titulo: 'Your year',
     entrega: 'delivery',
     entregas: 'deliveries',
     compartir: 'Share with my accountant (CSV)',
-    sin: 'No deliveries this year yet.',
+    sin: 'This annual summary only covers order deliveries. See the report above for rides.',
   },
 };
 

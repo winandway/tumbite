@@ -252,6 +252,7 @@ export function RecargaPagoMovil({
     };
   }, [cargar]);
   const en = idioma === 'en';
+  const faltaBanco = en ? 'Select the bank you paid from.' : 'Elige el banco desde donde pagaste.';
   if (falloLectura)
     return (
       <View>
@@ -341,9 +342,7 @@ export function RecargaPagoMovil({
                 ? 'Enter at least four reference characters.'
                 : 'Escribe al menos cuatro letras o números de la referencia.'
               : !banco
-                ? en
-                  ? 'Select the bank you paid from.'
-                  : 'Elige el banco desde donde pagaste.'
+                ? faltaBanco
                 : t.faltaCaptura,
       );
       return;
@@ -594,8 +593,8 @@ export function RecargaPagoMovil({
           <Text style={{ color: captura ? C.exito : '#666B73' }}>
             {subiendo
               ? en
-                ? 'Reading receipt…'
-                : 'Leyendo comprobante…'
+                ? 'Reading receipt… You can enter the details manually now.'
+                : 'Leyendo comprobante… Puedes escribir los datos a mano mientras tanto.'
               : captura
                 ? t.capturaLista
                 : borradorRecarga.restaurado
@@ -646,6 +645,7 @@ export function RecargaPagoMovil({
                   key={x.codigo}
                   onPress={() => {
                     setBanco(x.codigo);
+                    setError((anterior) => (anterior === faltaBanco ? '' : anterior));
                     setVerBancos(false);
                   }}
                   accessibilityRole="button"

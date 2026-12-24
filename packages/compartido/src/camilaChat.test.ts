@@ -78,3 +78,17 @@ describe('C-CAMILA-FALLOS: la captura antes de subirla', () => {
     expect(esMarcaDeCaptura('una captura enviada')).toBe(false);
   });
 });
+
+// C-CAMILA-IA-SIN-PREGUNTAR — todos los países: por WhatsApp y correo sí se contesta con el servicio, así
+// que el «no» de este permiso promete solo lo de este chat.
+describe('C-CAMILA-IA-SIN-PREGUNTAR: el «no» promete solo lo de este chat', () => {
+  it('lo dice en los dos idiomas', async () => {
+    const { textosPermisoIaChat } = await import('./camilaChat');
+    expect(textosPermisoIaChat('es').nota).toContain(
+      'nada de lo que escribas en este chat se envía a ese servicio',
+    );
+    expect(textosPermisoIaChat('en').nota).toContain(
+      'nothing you write in this chat is sent to that service',
+    );
+  });
+});

@@ -1,5 +1,10 @@
+2026-12-23 · Gerencia (Mac 2019) · tren de Driver (todos los países): billetera de Astra 6e002056514 y viaje sin internet b7a0677b1b unidos sobre 3e6bf90c09, 839 pruebas de Driver en verde y módulos en regla · en verificación, sin teléfono real · fase-tren-23dic-driver
 2026-12-23 · revisor-calidad · firmé camila, deja de tomar la postulación a Gerente (5e614cb183) · ok, APROBADO · firma 5728f6d6379
 2026-12-23 · revisor de calidad · fase-gerente-solo-pagina-23dic (C-GERENTE-SOLO-EN-LA-PAGINA): APROBADO, publicar junto con la rama de Driver · ok · 72bdf073ad
+2026-12-23 · revisor de calidad · fase-driver-senal-23dic (fila viaje por viaje): DEVUELTO, rechazo tardío perdido y cierre falso, ViajeActivo.tsx:844 [para: desarrollador] · falló · 8999c2f708
+2026-12-23 · revisor de calidad · fase-driver-senal-23dic (petición inmediata y Gerente fuera de las apps): APROBADO · ok · 096bcc6751
+2026-12-23 · revisor de calidad · fase-driver-senal-23dic (T10, cámara y color del botón): APROBADO, sin verlo en teléfono · ok · 4aea4eefdb
+2026-12-23 · revisor de calidad · fase-driver-senal-23dic (C-PASO-GUARDADO-ANTES), tercera vuelta: APROBADO · ok · eb3376cf23
 2026-12-23 · revisor-calidad · camila, prueba del camino de fallo corregida y candado (ace97b1005 y 1e88c29243, todos los países), 5 de 5 en verde y salida 0 · ok, APROBADO y firmado · 1e88c29243
 2026-12-23 · revisor-calidad · camila, prueba del camino de fallo (ace97b1005, todos los países): DEVUELTO sin firma, apps/servidor/src/camila/dondeFunciona.test.ts deja 2 rechazos sin atender (la base falsa lanza en prepare) y vitest sale con 1 aunque las 5 pruebas pasan [para: desarrollador] · falló · ace97b1005
 2026-12-23 · revisor-calidad · firmé el papel de camila, ciudades leídas de la base (7c37ea4e6a, todos los países), 155 pruebas focales en verde y las 4 nuevas en rojo con el código viejo · ok, APROBADO · firma e9ed26d87c
@@ -351,3 +356,4 @@
 - 2026-12-22 · desarrollador · C-CANARIO-DEL-EQUIPO (fase-canario-del-equipo) · canario rojo solo por lo del equipo; el plazo de papeles avisa lo que falta y por WhatsApp a 5/1/0 días (todos los países con plazo)
 - 2026-12-23 · revisor de calidad · C-CAMILA-IA-SIN-PREGUNTAR (módulos camila y web, fase-camila-sin-permiso-23dic) · APROBADO; auditor de tiendas: APTO para este paso · ac89427499
 - 2026-12-23 · desarrollador · C-CAMILA-IA-SIN-PREGUNTAR (fase-camila-sin-permiso-23dic) · WhatsApp y correo contestan con el modelo también a quien dijo que no, y a ese le sale al proveedor solo lo que escribe ahora; lo escrito en la app no sale por fallos, reportes ni formularios; política, Docs y candados al día · ok, sin publicar, falta la nueva revisión · a1866705d6 y e9a85bdf51
+- 2026-12-23 · desarrollador · C-CAMILA-IA-SIN-PREGUNTAR (fase-camila-sin-permiso-23dic) · por WhatsApp y correo los datos de la cuenta salen al proveedor solo con el permiso de la app; resueltos los cuatro motivos del revisor, el punto del auditor y las dos comprobaciones de Astra · ok, sin publicar, falta la nueva revisión · 4be160b728, 56bb51d638 y 2bb569a550

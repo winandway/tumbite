@@ -104,7 +104,7 @@ export async function crearViajeDeCotizacion(db: D1Database, v: NuevoViaje): Pro
            pasajeros, pin_recogida, metodo_pago, cotizacion_id, categoria, programado_para,
            conductor_preferido_id, rutina_id, menor_nombre, ref_tasa, ref_fecha,
            origen_direccion_id, saldo_divoox, pago_movil_parte, pasajero_nombre, pasajero_telefono,
-           ayudantes)
+           ayudantes, pin_requerido)
          SELECT ?1, ?6, 'cliente', cliente_id, ?3, origen_lat, origen_lng, origen_direccion,
                 destino_lat, destino_lng, destino_direccion, 1, ?4, ?5, id, categoria, ?7, ?8, ?9, ?10,
                 -- C-BS-EN-MANO: la tasa fijada al cotizar viaja con el viaje.
@@ -112,7 +112,7 @@ export async function crearViajeDeCotizacion(db: D1Database, v: NuevoViaje): Pro
                 -- C-FOTO-RECOGIDA: la dirección guardada de donde sale (o nada: punto suelto).
                 origen_direccion_id, ?11, ?12, ?13, ?14,
                 -- C-CARGA: los ayudantes pedidos (0 fuera de Carga).
-                ayudantes
+                ayudantes, ?15
            FROM cotizaciones_viaje WHERE id = ?2 AND operacion_id = ?1
             AND NOT EXISTS (SELECT 1 FROM viajes WHERE operacion_id = ?1)
             AND EXISTS (SELECT 1 FROM operaciones WHERE id = ?1)${conReserva}`,
@@ -134,6 +134,8 @@ export async function crearViajeDeCotizacion(db: D1Database, v: NuevoViaje): Pro
         // C-VIAJE-TERCERO: para quién es el viaje, si no es para quien lo pide.
         v.paraOtro?.nombre ?? null,
         v.paraOtro?.telefono ?? null,
+        // Misma escritura para las dos apps. Nunca hay un intervalo con el PIN equivocado.
+        v.tipo === 'viaje_pasajero' && (v.menor || v.paraOtro) ? 1 : 0,
       ),
     // C-VIAJE-PARADAS: las paradas de la cotización nacen con el viaje, en su orden.
     db

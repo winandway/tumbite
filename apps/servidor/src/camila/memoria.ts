@@ -150,7 +150,8 @@ export async function personaDeUsuario(db: D1Database, usuarioId: string) {
       )
       .bind(usuarioId, u.nombre, porCorreo.id)
       .run();
-    return { ...porCorreo, usuario_id: usuarioId, nombre: u.nombre };
+    // Se vuelve a leer: con la cuenta puesta cambian sus permisos (el «no» del aviso de Driver).
+    return (await personaPorId(db, porCorreo.id)) as Persona;
   }
   const tieneCorreo = await db
     .prepare('SELECT 1 FROM camila_personas WHERE correo = ?')
@@ -173,14 +174,18 @@ export async function personaDeCorreo(db: D1Database, correoCrudo: string, nombr
     .prepare(`SELECT ${COLUMNAS} FROM camila_personas WHERE correo = ?`)
     .bind(correo)
     .first<Persona>();
-  if (ya) return ya;
+  if (ya?.usuario_id) return ya;
   // Una cuenta de Divoox con ese correo: es esa persona.
   const u = await db
     .prepare('SELECT id FROM usuarios WHERE correo = ? OR correo_canonico = ? LIMIT 1')
     .bind(correoCrudo, correo)
     .first<{ id: string }>();
+  if (ya && !u) return ya;
   if (u) {
+    // Escribía antes de tener cuenta: la ficha pasa a ser la de su cuenta. Si la cuenta ya tenía otra,
+    // sigue en su hilo de siempre, pero el «no» de la cuenta también vale aquí.
     const p = await personaDeUsuario(db, u.id);
+    if (ya && p.id !== ya.id) return dijoQueNo(p) ? { ...ya, permiso_ia: 0, permiso_app: 0 } : ya;
     if (!p.correo) {
       await db
         .prepare('UPDATE camila_personas SET correo = ? WHERE id = ?')
@@ -228,7 +233,8 @@ export async function personaDeTelefono(db: D1Database, telefono: string) {
           )
           .bind(u.id, ya.id)
           .run();
-        return { ...ya, usuario_id: u.id };
+        // Se vuelve a leer: con la cuenta puesta cambian sus permisos (el «no» del aviso de Driver).
+        return (await personaPorId(db, ya.id)) as Persona;
       }
     }
     return personaDeUsuario(db, u.id);
@@ -314,6 +320,7 @@ export type MensajeHilo = {
   autor: 'persona' | 'camila' | 'equipo';
   texto: string;
   creado_en: string;
+  herramienta?: string | null;
 };
 
 /**
@@ -324,6 +331,17 @@ export const dijoQueNo = (p: Persona) =>
   Number(p.permiso_ia ?? -1) === 0 || Number(p.permiso_app ?? -1) === 0;
 
 /**
+ * ¿Hay que callar los datos de su cuenta al proveedor por WhatsApp y correo? Sí, si tiene cuenta y no hay
+ * un permiso VIGENTE dado en la app (nunca contestó, venció, o el «sí» fue solo en la web).
+ */
+export const sinPermisoDeDatos = (p: Persona) =>
+  Boolean(p.usuario_id) && Number(p.permiso_app ?? -1) !== 1;
+/** Los canales que no pasan por una pantalla nuestra. */
+export const CANALES_DE_FUERA: Canal[] = ['whatsapp', 'correo', 'sms'];
+/** La marca de una respuesta de Camila que consta que no lleva datos de la cuenta. */
+export const SIN_DATOS = 'sin_datos';
+
+/**
  * C-CAMILA-IA-SIN-PREGUNTAR (23 dic 2026): de qué canales puede salir al proveedor de IA lo que está en
  * el hilo de esta persona. WhatsApp, correo y mensajes de texto, siempre (con un «no» guardado no se usa: ver
  * `dijoQueNo`);
@@ -331,7 +349,7 @@ export const dijoQueNo = (p: Persona) =>
  * proveedor lo que la persona escribió dentro de la app sin dar su permiso.
  */
 export function canalesParaElModelo(p: Persona): Canal[] {
-  const canales: Canal[] = ['whatsapp', 'correo', 'sms'];
+  const canales = [...CANALES_DE_FUERA];
   if (Number(p.permiso_ia ?? -1) === 1) canales.push('web');
   if (Number(p.permiso_app ?? -1) === 1) canales.push('app');
   return canales;
@@ -351,11 +369,13 @@ export async function ultimosMensajes(
   personaId: string,
   n = HISTORIAL_AL_MODELO,
   canales?: Canal[],
+  /** Trae también las respuestas que repiten otro canal (quien llama las omite por su marca). */
+  op: { conCitas?: boolean } = {},
 ) {
-  const sinCitas = canales && !(canales.includes('web') && canales.includes('app'));
+  const sinCitas = !op.conCitas && canales && !(canales.includes('web') && canales.includes('app'));
   const { results } = await db
     .prepare(
-      `SELECT id, canal, autor, texto, creado_en FROM camila_mensajes
+      `SELECT id, canal, autor, texto, creado_en, herramienta FROM camila_mensajes
         WHERE persona_id = ? ${canales ? 'AND canal IN (SELECT value FROM json_each(?))' : ''}
           ${sinCitas ? `AND COALESCE(herramienta, '') NOT IN (${REPITEN_OTRO_CANAL})` : ''}
         ORDER BY creado_en DESC, rowid DESC LIMIT ?`,

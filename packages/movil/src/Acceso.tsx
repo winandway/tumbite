@@ -15,6 +15,7 @@ import {
   soloNumerosTelefono,
   textosRevisar,
   useBorrador,
+  CAMPOS_SOLOS_ACCESO,
   pistaDeEntrada,
   validarRegistro,
   accionDeError,
@@ -135,6 +136,8 @@ export function Acceso({
     inicial: INICIAL,
     almacen: almacenTelefono,
     sensibles: ['clave'],
+    // C-BORRADOR-ACCESO-SIN-AVISO: lo que la app llena sola (país del celular, paso) no es un borrador.
+    noBastan: [...CAMPOS_SOLOS_ACCESO],
     alSalir: alSalirTelefono,
   });
   const [otraApp, setOtraApp] = useState<ReturnType<typeof appDeLaCuenta>>(null);
@@ -337,7 +340,7 @@ export function Acceso({
   const accion = accionDeError(error?.codigo, modo);
   function hacerAccion() {
     if (accion === 'olvide') {
-      abrirPagina(`${URL_SERVIDOR}/forgot-password`);
+      abrirPagina(`${URL_SERVIDOR}${enIdiomaDireccion('/forgot-password', idioma)}`);
       return;
     }
     if ((accion === 'crear' && !rolRegistro) || !accion) return;
@@ -1059,7 +1062,9 @@ export function Acceso({
       {modo === 'entrar' ? (
         <Text
           style={e.enlace}
-          onPress={() => abrirPagina(`${URL_SERVIDOR}/forgot-password`)}
+          onPress={() =>
+            abrirPagina(`${URL_SERVIDOR}${enIdiomaDireccion('/forgot-password', idioma)}`)
+          }
           accessibilityRole="link"
         >
           {t.olvide}

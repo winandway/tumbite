@@ -182,6 +182,8 @@ const avisosDeFila = (z: FilaZona): AvisoZona[] => {
 export type QueFalta = 'identidad' | 'foto_pedida' | 'vehiculo';
 
 export type PorCompletar = {
+  telefono: string | null;
+  actividad: string | null;
   id: string;
   nombre: string;
   zonaId: string;
@@ -192,6 +194,9 @@ export type PorCompletar = {
 };
 
 type FilaPorCompletar = {
+  telefono: string | null;
+  pais: string;
+  actividad: string | null;
   id: string;
   nombre: string;
   zona_id: string;
@@ -215,6 +220,8 @@ export async function verificacionesPorCompletar(
   const { results } = await db
     .prepare(
       `SELECT u.id, u.nombre, z.id AS zona_id, z.nombre AS zona_nombre,
+              coalesce(nullif(u.telefono_canonico,''),u.telefono) telefono,z.pais,
+              nullif(max(coalesce(r.ubicacion_en,''),coalesce((SELECT MAX(d.visto_en) FROM dispositivos d WHERE d.usuario_id=u.id AND (d.app='repartidor' OR d.app IS NULL)),'')),'') actividad,
               COALESCE(k.estado, 'sin_enviar') AS kyc, k.revisado_en, u.creado_en,
               (SELECT MIN(p.creado_en) FROM pedidos_reemplazo p
                 WHERE p.conductor_id = u.id AND p.resuelto_en IS NULL) AS pedido_en,
@@ -224,7 +231,9 @@ export async function verificacionesPorCompletar(
          JOIN repartidores r ON r.usuario_id = u.id
          JOIN zonas z ON z.id = COALESCE(r.zona_id, u.zona_id)
          LEFT JOIN kyc k ON k.usuario_id = u.id
-        WHERE u.rol = 'repartidor' AND u.creado_en > datetime('now', ?3)
+        WHERE u.rol = 'repartidor' AND (u.creado_en > datetime('now', ?3)
+          OR (?2 IS NOT NULL AND u.id IN (SELECT objeto FROM agente_acciones
+          WHERE accion='registro:' || ?2 AND creado_en>datetime('now','-14 days'))))
           AND z.activa = 1 AND z.id <> ?1 AND (?2 IS NULL OR z.id = ?2)
           AND u.es_prueba = 0
           AND lower(u.correo) NOT LIKE '%@windoce.com'
@@ -252,6 +261,8 @@ export async function verificacionesPorCompletar(
       zonaId: f.zona_id,
       zonaNombre: f.zona_nombre,
       que,
+      telefono: telefonoE164(f.telefono, f.pais),
+      actividad: f.actividad,
       desde,
     });
   }
@@ -496,7 +507,14 @@ export type TareasDeZona = {
     horas: number;
     plazoHoras: number;
     /** Verificación: los conductores que esperan, el más antiguo primero (hasta 20). */
-    conductores?: { id: string; nombre: string; que: QueFalta; horas: number }[];
+    conductores?: {
+      id: string;
+      nombre: string;
+      que: QueFalta;
+      horas: number;
+      telefono: string | null;
+      inactivo: number | null;
+    }[];
     /** Comercios por aprobar: los negocios que esperan, el más antiguo primero (hasta 20). */
     comercios?: { id: string; nombre: string; telefono: string; faltan: string[]; horas: number }[];
     cuantos?: number;
@@ -548,7 +566,7 @@ export async function tareasDeZona(db: D1Database, a: QuienOpera, ahora = Date.n
     (x) => QUIEN_RESUELVE[x.tipo] === 'local',
   );
   const desde = await desdeDe(db, avisos);
-  const [{ results: ops }, gerente, porCompletar, comercios] = await Promise.all([
+  const [{ results: ops }, gerente, pendientes, comercios] = await Promise.all([
     db
       .prepare(
         `SELECT o.nombre, o.puede_kyc FROM gerentes_operaciones o JOIN agentes g ON g.id = o.agente_id
@@ -596,6 +614,26 @@ export async function tareasDeZona(db: D1Database, a: QuienOpera, ahora = Date.n
     horas: horasDesde(desde(x), ahora),
     plazoHoras: PLAZO_HORAS[x.tipo],
   }));
+  // El seguimiento solo ordena el inicio. No cambia el registro ni su escalamiento central.
+  const porCompletar = pendientes.slice();
+  if (pendientes.length && aCargo('verificacion_por_completar').mia) {
+    const { results } = await db
+      .prepare(
+        `SELECT objeto,detalle,creado_en FROM agente_acciones WHERE id IN (
+ SELECT MAX(id) FROM agente_acciones WHERE agente_id=? AND accion=? GROUP BY objeto)`,
+      )
+      .bind(a.id, 'registro:' + zona.id)
+      .all<{ objeto: string; detalle: string; creado_en: string }>();
+    const recientes = new Map(results.map((r) => [r.objeto, r]));
+    for (let i = porCompletar.length - 1; i >= 0; i--) {
+      const p = porCompletar.at(i)!;
+      const g = recientes.get(p.id);
+      if (!g || p.desde > g.creado_en || (p.actividad && p.actividad > g.creado_en)) continue;
+      const d = JSON.parse(g.detalle) as { dias: number; que: string };
+      if (d.que === p.que && (!d.dias || horasDesde(g.creado_en, ahora) < 24 * d.dias))
+        porCompletar.splice(i, 1);
+    }
+  }
   if (porCompletar.length) {
     const horas = porCompletar.map((p) => horasDesde(p.desde, ahora));
     filas.push({
@@ -608,6 +646,8 @@ export async function tareasDeZona(db: D1Database, a: QuienOpera, ahora = Date.n
         id: p.id,
         nombre: p.nombre,
         que: p.que,
+        telefono: p.telefono,
+        inactivo: p.actividad ? horasDesde(p.actividad, ahora) : null,
         horas: horas.at(i) ?? 0,
       })),
     });

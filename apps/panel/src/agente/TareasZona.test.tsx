@@ -284,3 +284,34 @@ describe('C-AVISOS-ZONA-LOCALES · panel del Gerente', () => {
     expect(container.textContent).toBe('');
   });
 });
+
+it('prepara el mensaje y guarda el seguimiento solo al confirmar', async () => {
+  respuesta = {
+    zona: ZONA,
+    tareas: [
+      {
+        tipo: 'verificacion_por_completar',
+        horas: 60,
+        conductores: [
+          { id: 'c1', nombre: 'Conductor', que: 'vehiculo', horas: 60, telefono: '+12025550100' },
+        ],
+      },
+    ],
+  };
+  render(<TareasZona idioma="es" />);
+  const item = await screen.findByTestId('tarea-zona-conductor');
+  expect(item.closest('details')?.open).toBe(false);
+  await userEvent.click(item.closest('details')!.querySelector('summary')!);
+  expect(decodeURIComponent(screen.getByText('WhatsApp').closest('a')!.href)).toContain(
+    'Agrega tu vehículo',
+  );
+  expect(screen.getByText('Llamar').closest('a')?.href).toBe('tel:+12025550100');
+  await userEvent.selectOptions(screen.getByLabelText('Motivo'), 'contactado');
+  await userEvent.selectOptions(screen.getByLabelText('Seguimiento'), '3');
+  await userEvent.click(screen.getByText('Guardar gestión'));
+  expect(envios.at(-1)).toEqual({
+    metodo: 'POST',
+    ruta: '/datos/agent/zone-tasks/follow-up',
+    cuerpo: { id: 'c1', dias: 3, motivo: 'contactado' },
+  });
+});

@@ -16,7 +16,7 @@ describe('Cobrar en efectivo en Divoox Driver', () => {
       inicio.indexOf('/>', inicio.indexOf('<CobrarEfectivo')),
     );
     expect(cobro).toMatch(
-      /alCambiar=\{\(\) => \{\s*void cargarPrepago\(\);\s*void cargar\(\);\s*actualizarRetiro\(/,
+      /alCambiar=\{\(\) => \{\s*void cargarPrepago\(\);\s*void cargarTrasMovimiento\(\);\s*actualizarRetiro\(/,
     );
   });
   it('sin el servicio en la ciudad y sin cobros anteriores no muestra nada', () => {

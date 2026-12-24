@@ -1,3 +1,4 @@
+import { claseFlota } from '../flotaZona';
 import { Hono } from 'hono';
 import { accesoDe, filtroAlcance, tienePermiso } from '../accesoInterno';
 import type { Env } from '../env';
@@ -110,6 +111,7 @@ type Fila = {
   ubicacion_en: string | null;
   visto_en: string | null;
   tipo: string | null;
+  carroceria: string | null;
   marca: string | null;
   modelo: string | null;
   color: string | null;
@@ -163,12 +165,11 @@ operacionCiudad.get('/admin/operacion-ciudad', async (c) => {
              LEFT JOIN repartidores r ON r.usuario_id = u.id
             WHERE u.rol = 'repartidor' AND u.activo = 1
               AND (r.zona_id = ?1 OR r.zona_base_id = ?1 OR u.zona_id = ?1)
-            LIMIT 1000
          )
          SELECT g.id, g.nombre, g.telefono, r.conectado, r.pausado, r.lat, r.lng, r.ubicacion_en,
            (SELECT MAX(d.visto_en) FROM dispositivos d WHERE d.usuario_id = g.id
                AND (d.app IS NULL OR d.app = 'repartidor')) AS visto_en,
-           v.tipo, v.marca, v.modelo, v.color, v.placa,
+           v.tipo,v.carroceria, v.marca, v.modelo, v.color, v.placa,
            COALESCE(v.estado = 'aprobado', 0) AS vehiculo_ok,
            EXISTS (SELECT 1 FROM habilitaciones h WHERE h.conductor_id = g.id
                AND h.estado = 'aprobada' AND h.servicio_id = v.tipo) AS habilitado,
@@ -183,8 +184,8 @@ operacionCiudad.get('/admin/operacion-ciudad', async (c) => {
          FROM g
          LEFT JOIN repartidores r ON r.usuario_id = g.id
          LEFT JOIN vehiculos v ON v.id = (
-           SELECT v2.id FROM vehiculos v2 WHERE v2.conductor_id = g.id
-            ORDER BY (v2.estado = 'aprobado') DESC, v2.creado_en DESC LIMIT 1)`,
+           SELECT v2.id FROM vehiculos v2 WHERE v2.conductor_id = g.id AND v2.estado NOT IN ('rechazado','retirado')
+            ORDER BY (v2.estado = 'aprobado') DESC, v2.creado_en DESC,v2.id LIMIT 1)`,
       )
       .bind(zona.id, ultima?.id ?? '')
       .all<Fila>(),
@@ -225,7 +226,7 @@ operacionCiudad.get('/admin/operacion-ciudad', async (c) => {
       telefono: f.telefono ?? '',
       vehiculo: f.tipo
         ? {
-            tipo: f.tipo,
+            tipo: claseFlota(f.tipo, f.carroceria),
             detalle: [f.marca, f.modelo, f.color].filter(Boolean).join(' '),
             placa: f.placa ?? '',
           }
@@ -270,6 +271,7 @@ operacionCiudad.get('/admin/operacion-ciudad', async (c) => {
       conectados: ahoraConectados.length,
       carros: cuenta('carro'),
       motos: cuenta('moto'),
+      camiones: cuenta('camion'),
       libres: conductores.filter((x) => x.estado === 'libre').length,
       enViaje: conductores.filter((x) => x.estado === 'en_viaje').length,
       enPausa: conductores.filter((x) => x.estado === 'pausa').length,

@@ -399,9 +399,18 @@ describe('C-CAMILA-IA-SIN-PREGUNTAR: la ayuda por WhatsApp, web y correo se proc
       'sin pedirte un permiso aparte, también si dijiste que no en una app o antes en la web',
     );
     expect(es).toContain('sin permiso para ese servicio, solo el número y el estado');
+    // Los datos de la cuenta, por WhatsApp y correo, solo con el permiso dado en la app.
+    expect(es).toContain(
+      'Por WhatsApp, por correo y en el chat propio de las apps, eso se envía solo si diste tu permiso en la app',
+    );
+    expect(es).toContain(
+      'tu pregunta puede pasar por ese servicio, pero los datos de tu cuenta no',
+    );
+    expect(es.match(/el estado de tu cuenta y (lo que|de tu vehículo)/g)).toHaveLength(2);
+    expect(es.match(/tu regalo de arranque/g)?.length).toBeGreaterThanOrEqual(2);
     // Con un «no» guardado: solo lo de ahora; lo de su cuenta, sin el servicio.
     expect(es).toContain(
-      'Si dijiste que no, ese servicio recibe solo el mensaje que escribes en ese momento por esos medios y los que mandes seguidos con él: no le enviamos los datos de tu cuenta (como tu nombre, tu país o tu saldo), ni lo que nos escribiste antes, ni tus capturas; lo que preguntes de tu cuenta te lo contestamos con sus datos sin pasarlos por ese servicio.',
+      'Si dijiste que no, ese servicio recibe solo el mensaje que escribes en ese momento por esos medios y los que mandes seguidos con él: no le enviamos los datos de tu cuenta, ni lo que nos escribiste antes, ni tus capturas; lo que preguntes de tu cuenta te lo contestamos nosotros, sin pasar esos datos por ese servicio.',
     );
     expect(es).toContain('en ese caso, solo lo que escribes en ese momento (sección 2)');
     expect(es).not.toMatch(/tampoco se envía lo que nos escribas|si dijiste que no con tu cuenta/i);
@@ -416,7 +425,7 @@ describe('C-CAMILA-IA-SIN-PREGUNTAR: la ayuda por WhatsApp, web y correo se proc
     expect(es).toContain('en la app de iPhone y iPad, en cambio, ese chat sigue la regla');
     // Qué más recibe el proveedor, y que pedir una persona no apaga a la asistente.
     expect(es).toContain(
-      'también puede recibir datos de tu cuenta: tu nombre, tu país y tu ciudad',
+      'también puede recibir los datos de tu cuenta (tu nombre, tu país y tu ciudad',
     );
     expect(es).toContain('nuestra asistente virtual puede seguir contestando lo que escribas');
     expect(es).not.toMatch(/deepseek|gemini|openai/i);
@@ -439,7 +448,14 @@ describe('C-CAMILA-IA-SIN-PREGUNTAR: la ayuda por WhatsApp, web y correo se proc
     );
     expect(en).toContain('without permission for that service, only the number and the status');
     expect(en).toContain(
-      'If you said no, that service receives only the message you write at that moment in those places and any you send right after it: we do not send it your account details (such as your name, your country, or your balance), what you wrote to us before, or your screenshots; when you ask about your account, we answer with its details without passing them through that service.',
+      'On WhatsApp, by email, and in the apps’ own chat, this is sent only if you gave your permission in the app',
+    );
+    expect(en).toContain(
+      'your question may go through that service, but your account details do not',
+    );
+    expect(en.match(/your starter gift/g)?.length).toBeGreaterThanOrEqual(2);
+    expect(en).toContain(
+      'If you said no, that service receives only the message you write at that moment in those places and any you send right after it: we do not send it your account details, what you wrote to us before, or your screenshots; what you ask about your account, we answer ourselves, without passing those details through that service.',
     );
     expect(en).toContain('in that case, only what you write at that moment (section 2)');
     expect(en).not.toMatch(/is not sent either|if you said no with your account/i);
@@ -451,7 +467,7 @@ describe('C-CAMILA-IA-SIN-PREGUNTAR: la ayuda por WhatsApp, web y correo se proc
     expect(en).toContain('we keep them with your account’s documents');
     expect(en).toContain('the chat on that page is the website chat');
     expect(en).toContain('in the iPhone and iPad app, however, that chat follows the rule');
-    expect(en).toContain('may also receive details from your account: your name, your country');
+    expect(en).toContain('may also receive your account details (your name, your country and city');
     expect(en).toContain('our virtual assistant may keep answering what you write');
     expect(en).not.toMatch(/deepseek|gemini|openai/i);
   });

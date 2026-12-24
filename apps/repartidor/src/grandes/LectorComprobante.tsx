@@ -129,7 +129,13 @@ export function useLectorComprobante() {
               const codigo = respuesta?.fallo;
               terminar(
                 imagen.id,
-                ['documento', 'motor-ausente', 'motor-error'].includes(codigo)
+                [
+                  'documento',
+                  'motor-ausente',
+                  'motor-error',
+                  'tiempo-lectura',
+                  'carga-motor',
+                ].includes(codigo)
                   ? codigo
                   : 'respuesta-invalida',
               );

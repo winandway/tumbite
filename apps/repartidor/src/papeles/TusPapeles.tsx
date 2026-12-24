@@ -1,6 +1,12 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Pressable, View } from 'react-native';
-import { type Api, ErrorApi, type Idioma, VERSION_AVISO_IA } from '@tumbite/compartido';
+import {
+  type Api,
+  ErrorApi,
+  type Idioma,
+  VERSION_AVISO_IA,
+  crearSondeo,
+} from '@tumbite/compartido';
 import { Boton, COLOR, FUENTE, Icono, Text } from '@tumbite/movil';
 import { textoCara } from '../piezas/esperaCiudadTextos';
 import { useMiniaturas } from './AsistentePapeles';
@@ -25,33 +31,72 @@ export function usePapeles(api: Api) {
   const [error, setError] = useState('');
   const [cargando, setCargando] = useState(true);
   const vivo = useRef(true);
-  const recargar = useCallback(async () => {
+  // C-PAPELES-SE-RECUPERAN: una lectura a la vez. «Reintentar», la relectura sola y la vuelta de la
+  // app comparten la que ya va en camino.
+  const enCamino = useRef<Promise<Verificacion | null> | null>(null);
+  const yaLeidos = useRef(false);
+  const leer = useCallback((): Promise<Verificacion | null> => {
+    if (enCamino.current) return enCamino.current;
     setCargando(true);
-    try {
-      const r = await api.pedir<Verificacion>(
-        'GET',
-        `/datos/conductor/verificacion?opcionales=1&aviso=${VERSION_AVISO_IA}`,
-      );
-      if (vivo.current) {
-        setV(r);
-        setError('');
+    const lectura = (async () => {
+      try {
+        const r = await api.pedir<Verificacion>(
+          'GET',
+          `/datos/conductor/verificacion?opcionales=1&aviso=${VERSION_AVISO_IA}`,
+        );
+        yaLeidos.current = true;
+        if (vivo.current) {
+          setV(r);
+          setError('');
+        }
+        return r;
+      } catch (x) {
+        // Si ya había papeles leídos se conservan y no se muestra el error (la próxima lectura
+        // los pone al día).
+        if (vivo.current && !yaLeidos.current)
+          setError(x instanceof ErrorApi && x.message ? x.message : String(x));
+        return null;
+      } finally {
+        enCamino.current = null;
+        if (vivo.current) setCargando(false);
       }
-      return r;
-    } catch (x) {
-      if (vivo.current) setError(x instanceof ErrorApi && x.message ? x.message : String(x));
-      return null;
-    } finally {
-      if (vivo.current) setCargando(false);
-    }
+    })();
+    enCamino.current = lectura;
+    return lectura;
   }, [api]);
+  // Tras una subida: la lectura que ya iba en camino salió antes del cambio y puede traer lo viejo. Al
+  // acabar esa se lee de nuevo (una sola vez, aunque lo pidan varios).
+  const siguiente = useRef<Promise<Verificacion | null> | null>(null);
+  const recargar = useCallback((): Promise<Verificacion | null> => {
+    if (!enCamino.current) return leer();
+    siguiente.current ??= enCamino.current.then(() => {
+      siguiente.current = null;
+      return vivo.current ? leer() : null;
+    });
+    return siguiente.current;
+  }, [leer]);
   useEffect(() => {
     vivo.current = true;
-    const primero = setTimeout(() => void recargar(), 0);
+    const primero = setTimeout(() => void leer(), 0);
     return () => {
       clearTimeout(primero);
       vivo.current = false;
     };
-  }, [recargar]);
+  }, [leer]);
+  // C-PAPELES-SE-RECUPERAN (T3, 23 dic 2026): con el error a la vista se relee sola, con espera
+  // creciente (5 s, 10 s… hasta 1 min), ya al volver la red y al volver a la app (los sondeos se
+  // despiertan solos). Antes solo «Reintentar» la quitaba y empujaba «Desliza para conectarte».
+  const conError = error !== '';
+  useEffect(() => {
+    if (!conError) return;
+    const s = crearSondeo({
+      fn: async () => (await leer()) !== null,
+      cadaMs: 5_000,
+      topeMs: 60_000,
+      primeraYa: false,
+    });
+    return () => s.detener();
+  }, [conError, leer]);
   const marcar = useCallback(
     (cambio: Partial<Verificacion>) => setV((x) => (x ? { ...x, ...cambio } : x)),
     [],
