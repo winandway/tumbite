@@ -5,7 +5,7 @@ Tipo: normal
 Autor: desarrollo de Camila
 Ordenó: Richard
 Cita: «Revisa qué está fallando, corrígelo, haz push y comprueba con casos reales que sí está aprendiendo y usando lo aprendido.»
-Commit: ec153f108ef5ce92b6651713a650fde8863fe207
+Commit: 54977dd52df4d10a635f5949f20d0991ac858887
 
 ## Qué se cambia
 
@@ -31,3 +31,5 @@ Qué puede romper: Un rechazo expresado de otra forma podría pasar inadvertido.
 ¿Puede esperar a la 1.0?: No. El recuento anterior podía habilitar recomendaciones incluso cuando el conductor indicó que seguía con el problema.
 
 APROBADO para el tren de verificación. Revisé 04858e0cb1c98365bf385242d9868b543e19e5d1 y su corrección ec153f108ef5ce92b6651713a650fde8863fe207. Pasaron 24 pruebas locales del motor y el panel. Quedan fuera de este dictamen la verificación general y la medición en producción.
+
+Revisión adicional APROBADA para el tren. El cambio 54977dd52df4d10a635f5949f20d0991ac858887 omite el recuento de avances de Driver sin historial de chat y consulta primero los mensajes conservando los vínculos por cuenta. Pasaron las 37 pruebas locales de lecturas por petición e inteligencia con TZ=UTC y CI=true, sin modificar los límites.

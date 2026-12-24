@@ -1,3 +1,5 @@
+2026-12-24 · revisor-calidad · Camila Driver APROBADO para el tren tras limitar las lecturas, 37 pruebas en UTC · ok · 54977dd52df
+
 2026-12-24 · revisor-calidad · Camila Driver APROBADO para el tren tras corregir el filtro de rechazos, 24 pruebas locales · ok · ec153f108ef
 
 2026-12-24 · revisor-calidad · Camila Driver DEVUELTO por fallos explícitos no excluidos del aprendizaje, comprobado en SQLite · falló · 04858e0cb1c
