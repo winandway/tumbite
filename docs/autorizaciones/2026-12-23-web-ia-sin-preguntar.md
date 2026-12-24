@@ -25,9 +25,7 @@ Se revierten los nueve commits juntos y se publica por el tren. La política y e
 
 ## Respuesta del dueño
 
-PENDIENTE DE NUEVA REVISIÓN: los cambios a1866705d6, e9a85bdf51, 4be160b728, 56bb51d638, 2bb569a550 y 600aa6eeff son posteriores a la revisión de ac89427499 y cambian qué datos salen al proveedor. La contesta el dueño del módulo o su suplente, no el autor.
-
-Contesta:
-Qué gana:
-Qué puede romper:
-¿Puede esperar a la 1.0?:
+Contesta: revisor-calidad
+Qué gana: La política (es/en) y Docs dicen lo que hace el código: qué datos salen, con qué permiso, qué pasa con un «no» y cómo pedir una persona.
+Qué puede romper: Es texto; el riesgo es que una frase quede inexacta si cambia el servidor, o que se publique la política sin el servidor o al revés.
+¿Puede esperar a la 1.0?: no. Tiene que salir junto con el cambio de Camila; si no, la política publicada deja de ser cierta.
