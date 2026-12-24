@@ -954,12 +954,16 @@
   padding-inline: max(5.5vw, calc((100vw - 1310px) / 2));
 }
 .web-publica .cabecera .boton-panel {
-  background: white;
-  color: #111;
-  border: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 40px;
+  padding: 0 14px;
+  border-radius: 10px;
   order: 1;
 }
 .web-publica .cabecera .cabecera-tienda {
+  min-height: 40px;
   order: 2;
 }
 .web-publica .cabecera .menu-hamburguesa {
@@ -977,19 +981,49 @@
     padding-inline: 4%;
   }
   .web-publica .cabecera .cabecera-tienda {
-    display: none;
+    font-size: 0;
+    gap: 0;
+    padding: 0;
+    width: 42px;
+    justify-content: center;
+  }
+  .web-publica .cabecera .cabecera-tienda svg {
+    width: 24px;
+    height: 24px;
   }
   .corporativa .ld-buscador .ld-buscar {
     padding: 0 13px;
   }
 }
-.web-publica .cabecera .boton-panel {
-  color: #101010 !important;
+@media (max-width: 520px) {
+  .web-publica .cabecera {
+    padding-inline: 10px;
+    gap: 6px;
+  }
+  .web-publica .cabecera .logo-marca {
+    width: clamp(74px, 25vw, 124px);
+    height: auto;
+  }
+  .web-publica .cabecera-derecha {
+    gap: 5px;
+  }
+  .web-publica .cabecera .boton-panel {
+    font-size: 13px;
+    padding: 0 9px;
+  }
+  .web-publica .cabecera .selector-idioma-boton {
+    padding: 0 2px;
+    min-height: 40px;
+    font-size: 13px;
+    gap: 3px;
+  }
 }
-.web-publica .cabecera .boton-panel:hover {
-  color: white !important;
+@media (max-width: 359px) {
+  .web-publica .cabecera .selector-idioma-boton span:first-child {
+    display: none;
+  }
 }
-@media (min-width: 961px) and (max-width: 1190px) {
+@media (min-width: 900px) and (max-width: 1190px) {
   .web-publica .cabecera .menu-movil {
     display: flex;
     flex-direction: column;
