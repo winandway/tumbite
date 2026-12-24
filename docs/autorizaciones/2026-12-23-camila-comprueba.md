@@ -1,11 +1,11 @@
-# Autorización: camila · mira la cuenta de quien escribe antes de contestar (commits ed76628245, 17041fe082, b728b0e3d2 y e45fe7848c)
+# Autorización: camila · mira la cuenta de quien escribe antes de contestar (commits ed76628245, 17041fe082, b728b0e3d2, e45fe7848c y 8569fde5eb)
 
 Módulo: camila
 Tipo: normal
 Autor: sesión «youthful-wilson» (rama fase-camila-comprueba-23dic)
 Ordenó: Richard
 Cita: «no tenemos la capacidad de atender esto… se tiene que automatizar… puede ver si lo que está preguntando el usuario es real o no»
-Commit: e45fe7848c
+Commit: 8569fde5eb
 
 ## Qué se cambia
 
