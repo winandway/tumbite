@@ -515,8 +515,13 @@ describe('C-CAMILA-CIUDADES-DE-LA-BASE: el hilo real de Valencia', () => {
         get: (db, k) =>
           k === 'prepare'
             ? (sql: string) => {
-                if (que.test(sql)) throw new Error('D1_ERROR: base ocupada');
-                return db.prepare(sql);
+                if (!que.test(sql)) return db.prepare(sql);
+                // Como la base de verdad: falla al leer, no al preparar.
+                const leer = async () => {
+                  throw new Error('D1_ERROR: base ocupada');
+                };
+                const consulta = { bind: () => consulta, all: leer, first: leer };
+                return consulta;
               }
             : Reflect.get(db, k),
       });
