@@ -9,7 +9,7 @@ Commit: 1582b8c114f78dac35078f9296dc4b9fde247ceb
 
 ## Qué se cambia
 
-Cuando la primera comparación de la cara queda en «dudoso» y es lo único que frena a un conductor, el robot de verificación pide una segunda comparación con una pregunta más precisa, al mismo proveedor y modelo, una sola vez por foto. El resultado se guarda aparte y el equipo lo ve junto al primero. Tiene tres estados: apagado, observar y activo. Nace en observar, que no aprueba a nadie. Cambian la regla del robot (kycAutoRegla.ts, robotIdentidad.ts), el lector (verificacionIa.ts), la ficha (kycSimple.ts), la tarjeta de Configuración, la tarjeta de la cara y la ayuda interna, en español e inglés. Países: todos los que tengan la verificación automática encendida; hoy, Venezuela.
+Cuando la primera comparación de la cara queda en «dudoso» y es lo único que frena a un conductor, el robot de verificación pide una segunda comparación con una pregunta más precisa, al mismo proveedor y modelo, una sola vez por cada par de foto de la cara y documento. El resultado se guarda aparte y el equipo lo ve junto al primero. Tiene tres estados: apagado, observar y activo. Nace en observar, que no aprueba a nadie. Cambian la regla del robot (kycAutoRegla.ts, robotIdentidad.ts), el lector (verificacionIa.ts), la ficha (kycSimple.ts), la tarjeta de Configuración, la tarjeta de la cara y la ayuda interna, en español e inglés. Países: todos los que tengan la verificación automática encendida; hoy, Venezuela.
 
 ## Por qué
 
@@ -25,9 +25,7 @@ En Verificaciones → Configuración, poner «Segunda mirada de la cara» en Apa
 
 ## Respuesta del dueño
 
-<!-- Pendiente: la escribe revisor-calidad (dueño) o guardia-produccion (suplente), nunca el autor. -->
-
-Contesta:
-Qué gana:
-Qué puede romper:
-¿Puede esperar a la 1.0?:
+Contesta: revisor-calidad (dueño de verificaciones). Visto bueno solo para «observar».
+Qué gana: datos reales para saber si una segunda comparación puede quitarle trabajo al equipo en las caras «dudoso». El equipo ve las dos miradas juntas y el panel cruza lo que se habría aprobado con lo que decidió una persona. En «observar» todavía no ahorra trabajo ni aprueba a nadie.
+Qué puede romper: en «observar» no cambia decisiones; las dos fotos salen una segunda vez al mismo proveedor, solo con permiso guardado, y suma gasto dentro del tope diario (el costo por mirada es estimado, sin medir). En «activo» puede aprobar a otra persona, por ejemplo un familiar parecido; el acierto con fotos reales no está medido. Cada foto repetida abre otra mirada. Al encenderlo se aprueban de una vez las miradas verdes ya guardadas que sigan pendientes. Un administrador que no sea el dueño no puede encenderlo, pero con él encendido sí puede cambiar países, zonas y topes. Si el almacén de fotos falla, cada caso que toque en esa vuelta (hasta 30) gasta su única mirada y lo decide una persona.
+¿Puede esperar a la 1.0?: Sí puede esperar: nada está roto. Entra ahora por orden de Gerencia, porque en «observar» no cambia decisiones y sin estar en vivo no se juntan datos. Pasar a «activo» es una decisión aparte de Richard, con la tabla delante y revisando una por una las que el equipo rechazó.

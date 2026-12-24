@@ -25,9 +25,7 @@ Primero, en Verificaciones → Configuración, poner la segunda mirada en Apagad
 
 ## Respuesta del dueño
 
-<!-- Pendiente: la escribe guardia-produccion (dueño) o revisor-calidad (suplente), nunca el autor. -->
-
-Contesta:
-Qué gana:
-Qué puede romper:
-¿Puede esperar a la 1.0?:
+Contesta: guardia-produccion (dueño de base). Visto bueno.
+Qué gana: la segunda mirada queda guardada aparte, sin pisar la primera, y sirve para decidir con datos si se activa. La llave por par de fotos evita mirar y pagar dos veces. La tabla nace sola, sin migración.
+Qué puede romper: nada de lo que existe; es una tabla nueva, con índice, unas 40 filas escritas al día, y se borra con la cuenta. El cuidado está en volver atrás: revertir sin conservar el DELETE de borrarCuenta.ts dejaría filas de cuentas borradas.
+¿Puede esperar a la 1.0?: Sí. Nada se rompe si espera; las caras dudosas las sigue decidiendo una persona, como hoy. Esperar solo retrasa juntar la medición. Entrar antes es decisión de quien lo ordenó.
