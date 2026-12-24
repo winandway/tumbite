@@ -1,9 +1,17 @@
 {
-  "actualizado": "2026-12-24T22:14:31Z",
+  "actualizado": "2026-12-24T22:28:43Z",
   "version": "3e6bf90",
   "ahora": "Driver 0.1.192 está enviado a Google Play y espera su revisión: lleva el arreglo del corte de ubicación con la pantalla apagada y el optimizador que Google exige. Merchant, con el pedido nuevo arriba y la confirmación al cancelar, está compilado y con el auditor de tiendas.",
   "proximo": "Subir Merchant a Google Play, corregir dos detalles de la billetera de Driver vistos en la prueba y construir la billetera de Merchant, empezando por Venezuela.",
   "esperando": [
+    {
+      "id": "optimizacion-integral-autorizar",
+      "prioridad": "alta",
+      "titulo": "Autorizar que la optimización integral entre a producción",
+      "para": "La rama trae la ficha del conductor más liviana, botones que responden en el mismo toque y cuatro arreglos de seguridad, todo con sus pruebas. Pediste que nada toque producción sin tu autorización. Si estás de acuerdo, responde a Claude: «autorizo la optimización integral a producción». El informe completo está en tu carpeta de Entregas.",
+      "numero": 59,
+      "destraba": "Que la rama entre en el próximo tren, y después compilar Driver y Merchant con los botones nuevos."
+    },
     {
       "id": "driver-tres-fotos-android",
       "numero": 56,
@@ -643,6 +651,11 @@
     }
   ],
   "bitacora": [
+    {
+      "fecha": "2026-12-24",
+      "titulo": "Optimización integral: diagnóstico medido y primeros arreglos en su rama",
+      "texto": "Se midió en producción la ficha de un conductor: bajaba casi diez megas, siete de ellos en fotos. En la rama, la cabecera usa la miniatura y las fotos cargan cuando se llega a ellas; los documentos se siguen abriendo en su original. Los botones de aceptar y rechazar ofertas en Driver y de aceptar pedidos en Merchant responden en el mismo toque y no mandan la orden dos veces. Una auditoría de seguridad no encontró fallos críticos; cuatro puntos quedaron arreglados con prueba. Nada está en producción: espera la autorización de Richard."
+    },
     {
       "fecha": "2026-12-24",
       "titulo": "Driver enviado a Google Play y Merchant probado en un teléfono real",
@@ -2099,5 +2112,5 @@
       ]
     }
   ],
-  "siguienteProgreso": 59
+  "siguienteProgreso": 60
 }
