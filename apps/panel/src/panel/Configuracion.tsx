@@ -237,6 +237,7 @@ export function Configuracion({
 
   async function cambiarClave(e: React.FormEvent) {
     e.preventDefault();
+    setEnvio('');
     setError(null);
     setAviso(null);
     if (nueva !== repetir) return setError({ mensaje: t.noCoinciden, campo: 'repetir' });
@@ -310,6 +311,7 @@ export function Configuracion({
   }
 
   async function reenviar() {
+    setEnvio('');
     try {
       await pedir('POST', '/datos/cuentas/confirmar/reenviar', {});
       setAviso({ donde: 'correo', texto: t.reenviado });
@@ -323,6 +325,7 @@ export function Configuracion({
   const [saldoBorrar, setSaldoBorrar] = useState<number | null>(null);
   const [aceptaSaldo, setAceptaSaldo] = useState(false);
   async function borrar() {
+    setEnvio('');
     if (saldoBorrar == null) {
       // Si no se pudo leer el saldo, se dice y no se sigue: nunca se borra a ciegas creyendo que es 0.
       let r: { disponible: number };

@@ -1114,6 +1114,14 @@ export const MENSAJES_EN = new Map<string, string>([
     'Cambiaste tu celular varias veces hoy. Inténtalo mañana o escribe a soporte.',
     'You changed your cell phone several times today. Try again tomorrow or contact support.',
   ],
+  [
+    'Hoy ya no podemos mandarte un código a ese número. Cambia tu celular mañana o escribe a soporte.',
+    'We can’t send a code to that number today. Change your cell phone tomorrow or contact support.',
+  ],
+  [
+    'Desconéctate antes de cambiar tu número de celular.',
+    'Go offline before changing your cell phone number.',
+  ],
   ['Escribe tu número de celular.', 'Enter your cell phone number.'],
   // C-CODIGO-CANALES
   [

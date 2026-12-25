@@ -117,8 +117,10 @@ import { ErrorDatos, leerCuerpo } from '../validar';
 import {
   CELULAR_CONFIRMADO_SE_CAMBIA_APARTE,
   avisarCelularCambiado,
-  escriturasDelCambio,
+  esElMismoCelular,
+  exigirConductorDesconectado,
   exigirCupoDeCambios,
+  hacerElCambio,
 } from '../cambiarCelular';
 import { guardarConsentimientoSms } from '../sms';
 import { TELEFONO_DIEZ } from '../esquema';
@@ -140,6 +142,7 @@ import { ciudadDelNegocio } from '../negocioCiudad';
 import {
   algunSmsEncendido,
   anularCodigoAnterior,
+  exigirCodigoAlcanzable,
   canalesPara,
   celularYaConfirmado,
   comprobarCodigo,
@@ -1917,7 +1920,7 @@ async function leerTelefonoNuevo(
   db: D1Database,
   u: { id: string; rol: string; idioma: string },
   d: { telefono: string; paisTelefono?: string | undefined },
-): Promise<{ telefono: string | null; canonico: string | null }> {
+): Promise<{ telefono: string | null; canonico: string | null; pais: string | null }> {
   const pais = paisParaTelefono(
     d.telefono,
     d.paisTelefono && datosPais(d.paisTelefono) ? d.paisTelefono : await paisDeCuenta(db, u.id),
@@ -1953,7 +1956,7 @@ async function leerTelefonoNuevo(
         409,
       );
   }
-  return tel;
+  return { ...tel, pais };
 }
 
 cuentas.put('/telefono', async (c) => {
@@ -1991,30 +1994,38 @@ cuentas.post('/telefono/cambiar', limiteIntentos(10, 60_000), async (c) => {
   const db = base(c);
   const d = await leerCuerpo(c, esquemaCambiarCelular);
   const f = await db
-    .prepare('SELECT rol, clave_hash, telefono FROM usuarios WHERE id = ?')
+    .prepare('SELECT rol, clave_hash, telefono, telefono_canonico FROM usuarios WHERE id = ?')
     .bind(u.id)
-    .first<{ rol: string; clave_hash: string; telefono: string | null }>();
+    .first<{
+      rol: string;
+      clave_hash: string;
+      telefono: string | null;
+      telefono_canonico: string | null;
+    }>();
   if (!f || !(await verificarClave(d.clave, f.clave_hash)))
     throw new ErrorDatos('La contraseña no es correcta.', 'clave', 403);
   const tel = await leerTelefonoNuevo(c, db, { ...u, rol: f.rol }, d);
   if (!tel.telefono) throw new ErrorDatos('Escribe tu número de celular.', 'telefono', 422);
   // El mismo número: no se pierde la confirmación ni se gasta un código.
-  if (tel.telefono === (f.telefono ?? ''))
+  // (También el mismo escrito de otra forma: las cuentas de antes lo guardan sin formato internacional.)
+  if (esElMismoCelular({ telefono: f.telefono, canonico: f.telefono_canonico }, tel, tel.pais))
     return c.json({
       cambiado: false,
       telefono: tel.telefono,
       puerta: await puertaTelefono(c.env, db, u.id),
     });
+  const ip = c.req.header('cf-connecting-ip') ?? null;
+  // Nada de esto toca el celular que la persona ya tiene: si algo frena, se queda como estaba.
+  await exigirConductorDesconectado(db, u.id, f.rol);
   await exigirCupoDeCambios(db, u.id);
-  await db.batch(
-    escriturasDelCambio(db, {
-      usuarioId: u.id,
-      anterior: f.telefono,
-      telefono: tel.telefono,
-      canonico: tel.canonico,
-      ip: c.req.header('cf-connecting-ip') ?? null,
-    }),
-  );
+  await exigirCodigoAlcanzable(c.env, db, u.id, tel.telefono, ip);
+  await hacerElCambio(db, {
+    usuarioId: u.id,
+    anterior: f.telefono,
+    telefono: tel.telefono,
+    canonico: tel.canonico,
+    ip,
+  });
   // C-BASE-POR-PAIS: el directorio central sigue al celular nuevo (entrar con él lo encuentra).
   await refrescarDirectorio(c.env, u.id);
   await anularCodigoAnterior(db, u.id);
@@ -2108,25 +2119,10 @@ cuentas.patch('/yo', async (c) => {
       'Las cuentas de nuestro equipo deben llevar «Soporte» en el nombre.',
       'nombre',
     );
-  // C-SMS-CONSENTIMIENTO: el permiso de SMS se dio para un número; si el número cambia, el permiso
-  // no pasa al nuevo (la persona vuelve a marcar la casilla si quiere).
-  // C-TELEFONO-E164: el celular nuevo se guarda en E.164 con el país de la cuenta, y su llave única
-  // se pone al día con él (antes quedaba la del número viejo).
-  let tel: { telefono: string | null; canonico: string | null };
-  try {
-    tel = telefonoParaGuardar(
-      d.telefono,
-      (await paisDeCuenta(base(c), u.id)) ??
-        paisParaTelefono(d.telefono, null, c.req.header('cf-ipcountry')),
-    );
-  } catch (e) {
-    if (e instanceof TelefonoInvalido)
-      throw new ErrorDatos(mensajeTelefono(e.motivo, d.idioma), 'telefono', 422);
-    throw e;
-  }
   // C-CAMBIAR-CELULAR: guardar el perfil no cambia un celular ya confirmado (antes lo cambiaba sin
   // código y lo dejaba como confirmado). Se cambia en «Cambiar número», con la contraseña y el código.
-  // Si la pantalla no manda el celular, se conserva el confirmado.
+  // Si la pantalla no manda el celular, o manda el mismo, se conserva el confirmado TAL COMO ESTÁ
+  // guardado (las cuentas de antes lo tienen sin formato internacional: no se vuelve a validar).
   const antes = await base(c)
     .prepare(
       'SELECT telefono, telefono_canonico, telefono_verificado_en FROM usuarios WHERE id = ?',
@@ -2137,11 +2133,39 @@ cuentas.patch('/yo', async (c) => {
       telefono_canonico: string | null;
       telefono_verificado_en: string | null;
     }>();
-  if (antes?.telefono_verificado_en && antes.telefono) {
-    if (tel.telefono && tel.telefono !== antes.telefono)
-      throw new ErrorDatos(CELULAR_CONFIRMADO_SE_CAMBIA_APARTE, 'telefono', 409);
-    tel = { telefono: antes.telefono, canonico: antes.telefono_canonico };
+  const guardado = {
+    telefono: antes?.telefono ?? null,
+    canonico: antes?.telefono_canonico ?? null,
+  };
+  const confirmado = Boolean(antes?.telefono_verificado_en && antes.telefono);
+  // C-SMS-CONSENTIMIENTO: el permiso de SMS se dio para un número; si el número cambia, el permiso
+  // no pasa al nuevo (la persona vuelve a marcar la casilla si quiere).
+  // C-TELEFONO-E164: el celular nuevo se guarda en E.164 con el país de la cuenta, y su llave única
+  // se pone al día con él (antes quedaba la del número viejo).
+  let tel: { telefono: string | null; canonico: string | null };
+  if (confirmado && (!d.telefono || d.telefono === guardado.telefono)) tel = guardado;
+  else {
+    const pais =
+      (await paisDeCuenta(base(c), u.id)) ??
+      paisParaTelefono(d.telefono, null, c.req.header('cf-ipcountry'));
+    try {
+      tel = telefonoParaGuardar(d.telefono, pais);
+    } catch (e) {
+      // Con el celular confirmado, lo que no se deja leer es un intento de cambiarlo.
+      if (e instanceof TelefonoInvalido)
+        throw confirmado
+          ? new ErrorDatos(CELULAR_CONFIRMADO_SE_CAMBIA_APARTE, 'telefono', 409)
+          : new ErrorDatos(mensajeTelefono(e.motivo, d.idioma), 'telefono', 422);
+      throw e;
+    }
+    if (confirmado) {
+      if (!esElMismoCelular(guardado, tel, pais))
+        throw new ErrorDatos(CELULAR_CONFIRMADO_SE_CAMBIA_APARTE, 'telefono', 409);
+      tel = guardado;
+    }
   }
+  // El número sin confirmar sí se edita aquí; el código que salió al de antes deja de servir.
+  const cambioSinConfirmar = !confirmado && (tel.telefono ?? '') !== (guardado.telefono ?? '');
   if (tel.canonico) {
     const otro = await base(c)
       .prepare('SELECT 1 FROM usuarios WHERE telefono_canonico = ? AND rol = ? AND id != ? LIMIT 1')
@@ -2162,6 +2186,7 @@ cuentas.patch('/yo', async (c) => {
     )
     .bind(d.nombre, tel.telefono, d.fechaNacimiento, d.idioma, u.id, tel.canonico)
     .run();
+  if (cambioSinConfirmar) await anularCodigoAnterior(base(c), u.id);
   if (u.rol === 'repartidor')
     await unirLineaQueEspera(base(c), u.id).catch((e: unknown) =>
       console.error('perfil: línea del líder invitado', e),

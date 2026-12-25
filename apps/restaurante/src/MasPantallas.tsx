@@ -91,7 +91,8 @@ const T = {
       'Escribe tu número nuevo y tu contraseña. Te mandamos un código a ese número para confirmarlo.',
     celularClave: 'Tu contraseña, para confirmar',
     cambiarCelular: 'Cambiar número',
-    celularCambiado: 'Número cambiado. Confírmalo con el código que te mandamos.',
+    celularCambiado:
+      'Número cambiado. Toca «Confirmar» en el aviso de arriba y te mandamos el código.',
     celularIgual: 'Ese ya es tu número.',
   },
   en: {
@@ -137,7 +138,8 @@ const T = {
       'Enter your new number and your password. We’ll send a code to that number to confirm it.',
     celularClave: 'Your password, to confirm',
     cambiarCelular: 'Change number',
-    celularCambiado: 'Number changed. Confirm it with the code we sent you.',
+    celularCambiado:
+      'Number changed. Tap “Confirm” on the notice above and we’ll send you the code.',
     celularIgual: 'That’s already your number.',
   },
 };

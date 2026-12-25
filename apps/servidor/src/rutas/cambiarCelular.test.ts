@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { mundo } from '../pruebas/ayuda';
+import { hacerElCambio } from '../cambiarCelular';
 import { olvidarErrorSmsMasivo } from '../smsMasivo';
 
 /**
@@ -277,5 +278,210 @@ describe('C-CAMBIAR-CELULAR · guardar el perfil ya no cambia un celular confirm
     const c = await cuentaConfirmada(m, sms, '+13055559876');
     const p = await m.llamar('GET', '/datos/cuentas/perfil', undefined, c.token);
     expect(p.datos.perfil.telefonoConfirmado).toBe(true);
+  });
+});
+
+describe('C-CAMBIAR-CELULAR · revisión de calidad (24 dic 2026)', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    olvidarErrorSmsMasivo();
+  });
+
+  it('el código que salió a un número no confirma OTRO número', async () => {
+    const sms = espiarSms();
+    const m = mundo(TWILIO);
+    const r = await m.llamar('POST', '/datos/cuentas/registro', {
+      nombre: 'Persona Nueva',
+      correo: `nueva-${Math.random().toString(36).slice(2)}@ejemplo.com`,
+      clave: CLAVE,
+      rol: 'cliente',
+      idioma: 'es',
+      telefono: '+13055559876',
+      verificaTelefono: true,
+    });
+    const token = r.datos.token as string;
+    const id = r.datos.usuario.id as string;
+    expect((await m.llamar('POST', '/datos/cuentas/telefono/codigo', {}, token)).estado).toBe(200);
+    const codigo = codigoDe(sms.at(-1)?.texto);
+    // Todavía sin confirmar, el perfil deja editar el número: el código de antes ya no vale.
+    const p = await m.llamar(
+      'PATCH',
+      '/datos/cuentas/yo',
+      { nombre: 'Persona Nueva', telefono: '+13055551234', idioma: 'es' },
+      token,
+    );
+    expect(p.estado, JSON.stringify(p.datos)).toBe(200);
+    const v = await m.llamar('POST', '/datos/cuentas/telefono/verificar', { codigo }, token);
+    expect(v.estado).toBe(409);
+    expect((await fila(m, id))?.telefono_verificado_en).toBeNull();
+  });
+
+  it('el código pedido para un número no sirve si el número de la cuenta ya es otro (aunque nadie lo anule)', async () => {
+    const sms = espiarSms();
+    const m = mundo(TWILIO);
+    const r = await m.llamar('POST', '/datos/cuentas/registro', {
+      nombre: 'Persona Nueva',
+      correo: `nueva-${Math.random().toString(36).slice(2)}@ejemplo.com`,
+      clave: CLAVE,
+      rol: 'cliente',
+      idioma: 'es',
+      telefono: '+13055559876',
+      verificaTelefono: true,
+    });
+    const token = r.datos.token as string;
+    const id = r.datos.usuario.id as string;
+    await m.llamar('POST', '/datos/cuentas/telefono/codigo', {}, token);
+    const codigo = codigoDe(sms.at(-1)?.texto);
+    await m.DB.prepare(
+      "UPDATE usuarios SET telefono = '+13055551234', telefono_canonico = '13055551234' WHERE id = ?",
+    )
+      .bind(id)
+      .run();
+    const v = await m.llamar('POST', '/datos/cuentas/telefono/verificar', { codigo }, token);
+    expect(v.estado).toBe(409);
+    expect((await fila(m, id))?.telefono_verificado_en).toBeNull();
+  });
+
+  it('cuenta de antes con el número guardado sin formato internacional: guarda su perfil y no pierde la confirmación', async () => {
+    const sms = espiarSms();
+    const m = mundo(TWILIO);
+    const c = await cuentaConfirmada(m, sms, '+13055559876');
+    await m.DB.prepare(
+      "UPDATE usuarios SET telefono = '(305) 555-9876', telefono_canonico = NULL WHERE id = ?",
+    )
+      .bind(c.id)
+      .run();
+    const perfil = await m.llamar(
+      'PATCH',
+      '/datos/cuentas/yo',
+      { nombre: 'Persona Renombrada', telefono: '(305) 555-9876', idioma: 'es' },
+      c.token,
+    );
+    expect(perfil.estado, JSON.stringify(perfil.datos)).toBe(200);
+    expect((await fila(m, c.id))?.telefono_verificado_en).not.toBeNull();
+    // Y «Cambiar número» con su mismo número, escrito de otra forma, no es un cambio.
+    const igual = await m.llamar(
+      'POST',
+      '/datos/cuentas/telefono/cambiar',
+      { telefono: '+13055559876', clave: CLAVE },
+      c.token,
+    );
+    expect(igual.estado, JSON.stringify(igual.datos)).toBe(200);
+    expect(igual.datos.cambiado).toBe(false);
+    expect((await fila(m, c.id))?.telefono_verificado_en).not.toBeNull();
+  });
+
+  it('si hoy ya no le puede salir un código, el cambio se rechaza y el número confirmado se queda', async () => {
+    const sms = espiarSms();
+    const m = mundo(TWILIO);
+    const c = await cuentaConfirmada(m, sms, '+13055559876');
+    // La cuenta ya gastó sus códigos de hoy.
+    await m.DB.prepare(
+      "UPDATE codigos_telefono SET enviados_hoy = 5, creado_en = datetime('now') WHERE usuario_id = ?",
+    )
+      .bind(c.id)
+      .run();
+    const r = await m.llamar(
+      'POST',
+      '/datos/cuentas/telefono/cambiar',
+      { telefono: '+13055551234', clave: CLAVE },
+      c.token,
+    );
+    expect(r.estado).toBe(429);
+    const f = await fila(m, c.id);
+    expect(f?.telefono).toBe('+13055559876');
+    expect(f?.telefono_verificado_en).not.toBeNull();
+    // Y cuando es el número nuevo el que ya recibió sus códigos de hoy, tampoco.
+    await m.DB.prepare('UPDATE codigos_telefono SET enviados_hoy = 1 WHERE usuario_id = ?')
+      .bind(c.id)
+      .run();
+    for (let i = 0; i < 5; i++)
+      await m.DB.prepare(
+        "INSERT INTO envios_codigo_telefono (id, usuario_id, telefono, ip) VALUES (?, 'otra', '+13055551234', NULL)",
+      )
+        .bind(`lleno-${i}`)
+        .run();
+    const r2 = await m.llamar(
+      'POST',
+      '/datos/cuentas/telefono/cambiar',
+      { telefono: '+13055551234', clave: CLAVE },
+      c.token,
+    );
+    expect(r2.estado).toBe(429);
+    expect((await fila(m, c.id))?.telefono_verificado_en).not.toBeNull();
+  });
+
+  it('dos cambios a la vez no pasan el tope del día: la anotación reserva el cupo', async () => {
+    const sms = espiarSms();
+    const m = mundo(TWILIO);
+    const c = await cuentaConfirmada(m, sms, '+13055559876');
+    for (let i = 0; i < 3; i++)
+      await m.DB.prepare(
+        "INSERT INTO cambios_telefono (id, usuario_id, anterior, nuevo) VALUES (?, ?, 'a', 'b')",
+      )
+        .bind(`previo-${i}`, c.id)
+        .run();
+    await expect(
+      hacerElCambio(m.DB, {
+        usuarioId: c.id,
+        anterior: '+13055559876',
+        telefono: '+13055551234',
+        canonico: '13055551234',
+        ip: null,
+      }),
+    ).rejects.toThrow(/varias veces/);
+    const f = await fila(m, c.id);
+    expect(f?.telefono).toBe('+13055559876');
+    expect(f?.telefono_verificado_en).not.toBeNull();
+  });
+
+  it('el conductor conectado se desconecta antes de cambiar su número', async () => {
+    const sms = espiarSms();
+    const m = mundo(TWILIO);
+    const c = await cuentaConfirmada(m, sms, '+13055559876', 'repartidor');
+    await m.DB.prepare(
+      'INSERT INTO repartidores (usuario_id, conectado) VALUES (?, 1) ON CONFLICT(usuario_id) DO UPDATE SET conectado = 1',
+    )
+      .bind(c.id)
+      .run();
+    const r = await m.llamar(
+      'POST',
+      '/datos/cuentas/telefono/cambiar',
+      { telefono: '+13055551234', clave: CLAVE },
+      c.token,
+      { 'x-idioma': 'es' },
+    );
+    expect(r.estado).toBe(409);
+    expect(String(r.datos.error)).toContain('Desconéctate');
+    expect((await fila(m, c.id))?.telefono).toBe('+13055559876');
+    await m.DB.prepare('UPDATE repartidores SET conectado = 0 WHERE usuario_id = ?')
+      .bind(c.id)
+      .run();
+    const ya = await m.llamar(
+      'POST',
+      '/datos/cuentas/telefono/cambiar',
+      { telefono: '+13055551234', clave: CLAVE },
+      c.token,
+    );
+    expect(ya.estado, JSON.stringify(ya.datos)).toBe(200);
+  });
+
+  it('el número nuevo sin confirmar no sirve para recuperar la cuenta (un número mal escrito no la entrega)', async () => {
+    const sms = espiarSms();
+    const m = mundo(TWILIO);
+    const c = await cuentaConfirmada(m, sms, '+13055559876');
+    const r = await m.llamar(
+      'POST',
+      '/datos/cuentas/telefono/cambiar',
+      { telefono: '+13055551234', clave: CLAVE },
+      c.token,
+    );
+    expect(r.estado, JSON.stringify(r.datos)).toBe(200);
+    const antes = sms.length;
+    await m.llamar('POST', '/datos/cuentas/recuperar/codigo', {
+      identificador: '+13055551234',
+      canal: 'sms',
+    });
+    expect(sms.slice(antes).filter((s) => s.para === '+13055551234')).toHaveLength(0);
   });
 });

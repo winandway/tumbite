@@ -1,5 +1,6 @@
 import { enviarCorreo, esCorreoDePrueba } from './correo';
 import { nuevoId } from './cripto';
+import { telefonoParaGuardar } from './cuentaPais';
 import type { Env } from './env';
 import { ErrorDatos } from './validar';
 
@@ -16,13 +17,55 @@ import { ErrorDatos } from './validar';
  *    sus topes); donde el código no tiene por dónde salir, la puerta se abre sola, como siempre;
  *  - el permiso de SMS no pasa al número nuevo (C-SMS-CONSENTIMIENTO);
  *  - cada cambio queda anotado (de qué número a cuál) y la persona recibe un aviso por correo;
- *  - no más de MAX_CAMBIOS_CELULAR_DIA al día por cuenta.
+ *  - no más de MAX_CAMBIOS_CELULAR_DIA al día por cuenta;
+ *  - el conductor conectado se desconecta primero, y si hoy ya no puede salir un código al número
+ *    nuevo, el cambio no se hace (nadie queda frente a un código que no puede recibir);
+ *  - el número nuevo, mientras no se confirme, no sirve para recuperar la cuenta (`recuperarCodigo.ts`).
  * Guardar el perfil (`PATCH /datos/cuentas/yo`) ya no cambia un celular confirmado.
  */
 export const MAX_CAMBIOS_CELULAR_DIA = 3;
 
 export const CELULAR_CONFIRMADO_SE_CAMBIA_APARTE =
   'Tu celular ya está confirmado. Para cambiarlo, entra a Configuración y toca «Cambiar número».';
+
+export const DEMASIADOS_CAMBIOS_HOY =
+  'Cambiaste tu celular varias veces hoy. Inténtalo mañana o escribe a soporte.';
+
+export const CONDUCTOR_CONECTADO_NO_CAMBIA = 'Desconéctate antes de cambiar tu número de celular.';
+
+type Celular = { telefono: string | null; canonico: string | null };
+
+/**
+ * ¿El número que escribió la persona es el que ya tiene? Las cuentas de antes pueden tener el celular
+ * guardado como lo escribieron (sin formato internacional y sin su llave): se compara también leyendo
+ * el guardado con el mismo país, para no tomar por «otro número» el mismo escrito de otra forma.
+ */
+export function esElMismoCelular(
+  guardado: Celular,
+  escrito: Celular,
+  pais: string | null,
+): boolean {
+  if (!guardado.telefono || !escrito.telefono) return false;
+  if (guardado.telefono === escrito.telefono) return true;
+  if (guardado.canonico && guardado.canonico === escrito.canonico) return true;
+  try {
+    return telefonoParaGuardar(guardado.telefono, pais).telefono === escrito.telefono;
+  } catch {
+    // El guardado no se deja leer como número: no es el mismo que uno bien escrito.
+    return false;
+  }
+}
+
+/** El conductor conectado (puede tener un viaje) no cambia su número: primero se desconecta. */
+export async function exigirConductorDesconectado(db: D1Database, usuarioId: string, rol: string) {
+  if (rol !== 'repartidor') return;
+  const f = await db
+    .prepare('SELECT conectado FROM repartidores WHERE usuario_id = ?')
+    .bind(usuarioId)
+    .first<{ conectado: number }>();
+  if (Number(f?.conectado ?? 0))
+    throw new ErrorDatos(CONDUCTOR_CONECTADO_NO_CAMBIA, 'telefono', 409);
+}
 
 export async function exigirCupoDeCambios(db: D1Database, usuarioId: string) {
   const f = await db
@@ -32,15 +75,14 @@ export async function exigirCupoDeCambios(db: D1Database, usuarioId: string) {
     .bind(usuarioId)
     .first<{ n: number }>();
   if (Number(f?.n ?? 0) >= MAX_CAMBIOS_CELULAR_DIA)
-    throw new ErrorDatos(
-      'Cambiaste tu celular varias veces hoy. Inténtalo mañana o escribe a soporte.',
-      'telefono',
-      429,
-    );
+    throw new ErrorDatos(DEMASIADOS_CAMBIOS_HOY, 'telefono', 429);
 }
 
-/** Las escrituras del cambio, para ir en un solo lote con las del código anterior. */
-export function escriturasDelCambio(
+/**
+ * El cambio, en un solo lote. La anotación reserva el cupo del día en la MISMA escritura que lo cuenta
+ * (dos pedidos a la vez no pasan el tope) y el celular solo cambia si esa anotación entró.
+ */
+export async function hacerElCambio(
   db: D1Database,
   d: {
     usuarioId: string;
@@ -50,19 +92,25 @@ export function escriturasDelCambio(
     ip: string | null;
   },
 ) {
-  return [
+  const id = nuevoId();
+  const r = await db.batch([
+    db
+      .prepare(
+        `INSERT INTO cambios_telefono (id, usuario_id, anterior, nuevo, ip)
+         SELECT ?1, ?2, ?3, ?4, ?5
+          WHERE (SELECT COUNT(*) FROM cambios_telefono
+                  WHERE usuario_id = ?2 AND creado_en >= datetime('now','-1 day')) < ?6`,
+      )
+      .bind(id, d.usuarioId, d.anterior ?? '', d.telefono, d.ip, MAX_CAMBIOS_CELULAR_DIA),
     db
       .prepare(
         `UPDATE usuarios SET telefono = ?1, telefono_canonico = ?2, telefono_verificado_en = NULL,
-           sms_consentido_en = NULL, telefono_exigido_en = datetime('now') WHERE id = ?3`,
+           sms_consentido_en = NULL, telefono_exigido_en = datetime('now')
+          WHERE id = ?3 AND EXISTS (SELECT 1 FROM cambios_telefono WHERE id = ?4)`,
       )
-      .bind(d.telefono, d.canonico, d.usuarioId),
-    db
-      .prepare(
-        'INSERT INTO cambios_telefono (id, usuario_id, anterior, nuevo, ip) VALUES (?, ?, ?, ?, ?)',
-      )
-      .bind(nuevoId(), d.usuarioId, d.anterior ?? '', d.telefono, d.ip),
-  ];
+      .bind(d.telefono, d.canonico, d.usuarioId, id),
+  ]);
+  if (!r[0]?.meta.changes) throw new ErrorDatos(DEMASIADOS_CAMBIOS_HOY, 'telefono', 429);
 }
 
 const AVISO = {
