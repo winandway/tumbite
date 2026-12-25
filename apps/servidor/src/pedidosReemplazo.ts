@@ -39,7 +39,7 @@ export const CUMPLE_PEDIDO: Readonly<Record<string, readonly string[]>> = {
   foto_equipo_frio: ['foto_equipo_frio'],
   permiso_sanitario: ['permiso_sanitario'],
   registro: ['registro'],
-  vehiculo: ['foto_frente', 'foto_placa'],
+  vehiculo: ['foto_frente', 'foto_placa', 'vehiculo'],
 };
 
 /** Los pedidos que cumple subir este paso o este documento. */
@@ -174,11 +174,16 @@ function cierre(db: D1Database, r: { id: string; bloqueo_id: string | null }) {
  * C-PEDIDO-SE-CIERRA: el pedido ya está cumplido aunque nadie lo cerró. Es más estricto que «subió
  * algo»: la pieza pedida llegó DESPUÉS del pedido (foto vigente del asistente, documento del vehículo
  * o licencia del perfil en revisión o aprobados), o el equipo aprobó la identidad después de pedirla.
- * Lo rechazado, lo que volvió a «repetir» y un envío de identidad sin decidir no cuentan.
+ * Lo rechazado, lo que volvió a «repetir» y un envío de identidad sin decidir no cuentan. Tampoco la
+ * foto vieja que el sistema copia o relee con fecha de hoy: solo la que el conductor subió por el
+ * asistente (`verificacion/…`) y que no existía antes.
  */
 const PEDIDO_YA_CUMPLIDO = `(
   EXISTS (SELECT 1 FROM verificacion_fotos f WHERE f.conductor_id = p.conductor_id
            AND f.estado = 'vigente' AND f.creado_en > p.creado_en
+           AND f.clave LIKE 'verificacion/%'
+           AND NOT EXISTS (SELECT 1 FROM verificacion_fotos g WHERE g.conductor_id = f.conductor_id
+                            AND g.clave = f.clave AND g.creado_en < f.creado_en)
            AND ((p.clave = 'cedula' AND f.paso IN ('doc_frente', 'doc_reverso'))
              OR (p.clave = 'cara' AND f.paso = 'cara')
              OR (p.clave = 'licencia' AND f.paso IN ('licencia_frente', 'licencia_reverso'))

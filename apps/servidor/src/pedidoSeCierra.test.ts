@@ -151,6 +151,46 @@ describe('C-PEDIDO-SE-CIERRA', () => {
     expect(await s.pausas()).toBe(0);
   });
 
+  it('el reloj no toma por nueva la foto vieja que el sistema copió con fecha de hoy', async () => {
+    const s = await escenario();
+    await s.pedir('cedula');
+    // La foto de la verificación vieja, copiada al asistente después del pedido (no es una subida).
+    await s.m.DB.prepare(
+      `INSERT INTO verificacion_fotos (id, conductor_id, paso, clave, estado, creado_en)
+       VALUES ('vf-copia', ?, 'doc_frente', 'kyc/vieja-doc_frente', 'vigente', datetime('now', '+1 minute'))`,
+    )
+      .bind(s.cond.id)
+      .run();
+    await vencerPedidos(s.env, s.m.DB);
+    expect(await s.abiertos()).toBe(1);
+    expect(await s.pausas()).toBe(1);
+    // La que el conductor sí subió por el asistente después del pedido cierra.
+    await s.m.DB.prepare(
+      `INSERT INTO verificacion_fotos (id, conductor_id, paso, clave, estado, creado_en)
+       VALUES ('vf-nueva', ?, 'doc_frente', 'verificacion/nueva-doc_frente', 'vigente', datetime('now', '+2 minutes'))`,
+    )
+      .bind(s.cond.id)
+      .run();
+    await vencerPedidos(s.env, s.m.DB);
+    expect(await s.abiertos()).toBe(0);
+    expect(await s.pausas()).toBe(0);
+  });
+
+  it('aprobar el vehículo entero cierra el «vehículo» pedido de nuevo', async () => {
+    const s = await escenario();
+    await s.pedir('vehiculo');
+    expect(await s.pausas()).toBe(1);
+    const r = await s.m.llamar(
+      'PUT',
+      `/datos/admin/vehiculos/${s.cond.vehiculo}`,
+      { estado: 'aprobado', motivo: '' },
+      s.admin.token,
+    );
+    expect(r.estado, JSON.stringify(r.datos)).toBe(200);
+    expect(await s.abiertos()).toBe(0);
+    expect(await s.pausas()).toBe(0);
+  });
+
   it('el reloj no cierra lo que nadie mandó', async () => {
     const s = await escenario();
     await s.pedir('registro');

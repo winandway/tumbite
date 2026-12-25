@@ -2783,6 +2783,8 @@ export async function decidirVehiculo(
     categoria,
     ...(antes.estado === 'registrado' ? { sinEnviar: true } : {}),
   });
+  // C-PEDIDO-SE-CIERRA: aprobado el vehículo entero, el «vehículo» pedido de nuevo queda cerrado.
+  if (d.estado === 'aprobado') await cumplirPedidos(db, antes.conductor_id, 'vehiculo');
   // C-VEHICULO-ACTIVO-SOLO: si no tiene otro activo y válido, el aprobado queda activo solo.
   const activo =
     d.estado === 'aprobado'
