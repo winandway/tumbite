@@ -193,23 +193,52 @@ export async function exigirPinOperador(
       'bloqueado',
       403,
     );
-  if (pin && /^\d{4}$/.test(pin) && (await verificarClave(`pin-op:${op.id}:${pin}`, f.pin_hash))) {
-    if (Number(f.pin_fallidos) > 0)
-      await db
-        .prepare('UPDATE gerentes_operaciones SET pin_fallidos = 0 WHERE id = ?')
-        .bind(op.id)
-        .run();
-    return;
-  }
+  // C-INTENTO-RESERVADO: el intento se reserva antes de comparar, en la misma sentencia que comprueba
+  // el tope y el bloqueo (una ráfaga de PIN a la vez ya no prueba más de cinco).
   const r = await db
     .prepare(
-      `UPDATE gerentes_operaciones SET pin_fallidos = pin_fallidos + 1,
-              bloqueado_en = CASE WHEN pin_fallidos + 1 >= ?2 THEN datetime('now') ELSE bloqueado_en END
-        WHERE id = ?1 RETURNING pin_fallidos`,
+      `UPDATE gerentes_operaciones SET pin_fallidos = pin_fallidos + 1
+        WHERE id = ?1 AND bloqueado_en IS NULL AND pin_fallidos < ?2
+        RETURNING pin_fallidos, datetime('now') AS reservado_en`,
     )
     .bind(op.id, MAX_PIN_FALLIDOS)
-    .first<{ pin_fallidos: number }>();
-  const n = Number(r?.pin_fallidos ?? 0);
+    .first<{ pin_fallidos: number; reservado_en: string }>();
+  if (!r) {
+    // Llegó al tope y la marca no quedó (la petición que reservó el quinto se cortó): se pone aquí,
+    // para que su Gerente lo vea bloqueado y lo pueda reactivar.
+    await db
+      .prepare(
+        `UPDATE gerentes_operaciones SET bloqueado_en = COALESCE(bloqueado_en, datetime('now'))
+          WHERE id = ?1 AND pin_fallidos >= ?2`,
+      )
+      .bind(op.id, MAX_PIN_FALLIDOS)
+      .run();
+    throw new ErrorDatos(
+      'Tu panel está bloqueado. Pídele a tu Gerente de Zona que lo reactive.',
+      'bloqueado',
+      403,
+    );
+  }
+  if (pin && /^\d{4}$/.test(pin) && (await verificarClave(`pin-op:${op.id}:${pin}`, f.pin_hash))) {
+    // El acierto borra la cuenta y quita una marca puesta desde esta misma reserva (doble envío).
+    await db
+      .prepare(
+        `UPDATE gerentes_operaciones SET pin_fallidos = 0,
+                bloqueado_en = CASE WHEN bloqueado_en >= ?2 THEN NULL ELSE bloqueado_en END
+          WHERE id = ?1`,
+      )
+      .bind(op.id, r.reservado_en)
+      .run();
+    return;
+  }
+  if (Number(r.pin_fallidos) >= MAX_PIN_FALLIDOS)
+    await db
+      .prepare(
+        "UPDATE gerentes_operaciones SET bloqueado_en = COALESCE(bloqueado_en, datetime('now')) WHERE id = ?",
+      )
+      .bind(op.id)
+      .run();
+  const n = Number(r.pin_fallidos);
   await anotarAccion(db, a.id, 'pin_fallido', op.id, `operaciones · intento ${n}`).catch(
     () => undefined,
   );
