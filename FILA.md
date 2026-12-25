@@ -17,6 +17,14 @@
 - [x] [para: desarrollador] C-VERSION-SOLA devuelto en 5e78726194 (todos los países): corte a pasajero sin token de avisos, programado vencido que traba la mínima, mínima manual revertida e instalación de cero que sí cuenta (`apps/servidor/src/rutas/versionesApp.ts`).
 - [x] [para: desarrollador] C-FLEX-NUMERO-VERAZ (todos los países · Docs) — hecho en 764c85026c: quitar «sin que ninguno vea el número del otro» / «without either of you seeing the other’s number» de las guías de Flex en guias.ts (líneas 328, 4151, 7409, 11189) y de docsPublicos.ts, y ampliar el candado para que esa frase salga en rojo.
 
+## Retiro con los datos mal escritos: corregir o devolver (25 dic 2026, C-RETIRO-CORREGIR-DATOS, Gerencia) — países donde el Gerente paga el retiro, hoy Venezuela · rama `fase-retiro-corregir-datos`
+
+- [ ] [para: revisor-calidad] Revisar la rama `fase-retiro-corregir-datos` (d275bc02115 servidor, 3f25a8f649e pantallas, app y Docs) antes del tren.
+- [ ] [para: tesorero] Contestar como dueño el papel `docs/autorizaciones/2026-12-25-billetera-retiro-corregir.md`.
+- [ ] [para: gerencia] Firmar en un commit aparte ese papel, con `Cambio: d275bc02115`.
+- [ ] [para: desarrollador] Al entrar a main: subir las ocho capturas nuevas con `node scripts/docs/subir-capturas-almacen.mjs` y las grandes con `node scripts/docs/subir-capturas-grandes.mjs`; la ayuda interna, con `node scripts/docs/subir-ayuda-interna.mjs`.
+- [ ] [para: tiendas-lanzamientos] Al entrar a main: compilar Driver con «Corregir mis datos» y mandarla a la tienda, con el APTO del auditor.
+
 ## Cupo de correo nacional devuelto (24 dic 2026, C-CORREO-CUPO-NACIONAL) — Venezuela · rama `fase-pendientes-corte-25dic`
 
 - [x] [para: desarrollador] `apps/servidor/src/correosPerdidos.ts:174`: leer el cupo del día en la central (`env.DB_CENTRAL ?? db`); hoy en un estado la lee vacía y reenvía aunque el país pase del 50 %. Con su prueba en rojo.
