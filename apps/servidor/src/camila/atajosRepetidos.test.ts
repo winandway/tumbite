@@ -97,6 +97,10 @@ describe('C-CAMILA-ATAJOS-REPETIDOS', () => {
     expect(es).toContain('cancel-a-ride');
     expect(es).toContain('cancelar es gratis');
     expect(es).toContain('«Sí, cancelar el viaje»');
+    expect(es).toContain('«Emergencia»');
+    const enCancelar = respuestaCancelarBusqueda('en');
+    expect(enCancelar).toContain('“Cancel ride”');
+    expect(enCancelar).toContain('“Emergency.”');
     expect(respuestaCancelarBusqueda('en')).toContain('cancel-a-ride');
   });
 
@@ -124,6 +128,14 @@ describe('C-CAMILA-ATAJOS-REPETIDOS: lo que el dueño devolvió (ningún atajo t
       'quiero cancelar mi solicitud de gerente',
       'donde veo por que cancelaron mi viaje',
       'necesito cancelar el viaje y que me regresen mi plata',
+      'como cancelo la carrera, el hombre tiene una pistola',
+      'quiero cancelar el viaje, el tipo me está siguiendo',
+      'quiero cancelar el viaje, me quiere secuestrar',
+      'i want to cancel my ride, he is drunk',
+      'quiero cancelar el viaje ya estoy montado y no para',
+      'como cancelo el viaje programado de mañana',
+      'como cancelo la reserva del viaje',
+      'quiero cancelar mi viaje fijo',
     ])
       expect(quiereCancelarBusqueda(t), t).toBe(false);
   });
@@ -138,6 +150,15 @@ describe('C-CAMILA-ATAJOS-REPETIDOS: lo que el dueño devolvió (ningún atajo t
       'the gift code is not working',
       'el código para recuperar mi contraseña no funciona',
       'el código que me llegó al correo está vencido',
+      'el código para iniciar está incorrecto',
+      'the code to start is wrong',
+      'el código que el señor me pide no coincide',
+      'el código de recogida no coincide',
+      'el codigo del cajero vencio',
+      'el código del restaurante es incorrecto',
+      'my zip code is invalid',
+      'el codigo de instagram no me funciona',
+      'no acepta el codigo para borrar mi cuenta',
       'Me llegó un código y yo no lo pedí, creo que alguien quiere entrar, no me deja tranquila',
     ])
       expect(codigoRechazado(t), t).toBe(false);
@@ -151,6 +172,7 @@ describe('C-CAMILA-ATAJOS-REPETIDOS: lo que el dueño devolvió (ningún atajo t
       'which is the fee for drivers',
       'mi app de comercio no me deja aceptar pedidos',
       'tengo un restaurante, cual es la app para recibir pedidos',
+      'cual es la app para recibir pedidos de mi farmacia',
     ])
       expect(buscaAppDeConductor(t), t).toBe(false);
   });
