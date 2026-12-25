@@ -4,10 +4,12 @@
 - **Causa real:** había dos listas a mano (las rutas privadas del servidor y las páginas sin medición) y ninguna cubría todas las páginas con código. La política de referente era la misma para todo el sitio.
 - **Qué se hizo:**
   - **Una sola lista**, `RUTAS_CON_ENLACE_SECRETO` en `apps/servidor/src/seguridad.ts`: ticket, viaje compartido, recibo de viaje, entrega, contrato, pedido compartido, ubicación del repartidor, las tres invitaciones personales de Driver y el voto de precios.
-  - De esa lista salen tres protecciones: `X-Robots-Tag: noindex` (`RUTAS_PRIVADAS` en `app.ts`), sin guion de medición ni píxel (`SIN_MEDICION` en `medicionMeta.ts`) y `Referrer-Policy: no-referrer` (`cabecerasSeguridad`).
+  - **Una segunda lista para el código después del «?»**, `PAGINAS_CON_CODIGO_EN_LA_CONSULTA`: cambiar la clave (`/reset-password`), confirmar el correo (`/confirm-email`), entrar al equipo interno (`/team-invite`) y crear la clave del Gerente (`/manager/password`, `/gerente/password`). También cargaban el píxel en producción.
+  - De las dos listas salen tres protecciones: `X-Robots-Tag: noindex` (`RUTAS_PRIVADAS` en `app.ts`), sin guion de medición ni píxel (`SIN_MEDICION` en `medicionMeta.ts`) y `Referrer-Policy: strict-origin` (`cabecerasSeguridad`): hacia cualquier lado solo viaja «https://divoox.com/», nunca la dirección con su código. Se deja el origen, y no «no-referrer», porque la verificación anti-robots de las páginas de clave e invitación necesita saber en qué sitio está.
   - `/join/<código>` NO está en la lista: es el código público de un equipo y se sigue midiendo.
-- **Cómo se comprueba:** `npx vitest run apps/servidor/src/seguridad.test.ts apps/servidor/src/medicionMeta.test.ts`. En vivo, la página `/order-status/<código inventado>` no trae `medicion.js` y responde `Referrer-Policy: no-referrer`. Pruebas vistas en rojo: diez al dejar la política normal y dos con la lista corta.
+- **Cómo se comprueba:** `npx vitest run apps/servidor/src/seguridad.test.ts apps/servidor/src/medicionMeta.test.ts`. En vivo, la página `/order-status/<código inventado>` no trae `medicion.js` y responde `Referrer-Policy: strict-origin`; igual `/reset-password`. Pruebas vistas en rojo: diez al dejar la política normal, dos con la lista corta y las de las páginas con «?» al quitar la segunda lista.
 - **Qué NO tocar:**
   - No volver a listas separadas ni sacar una ruta de la lista.
   - Una página nueva con código secreto en la dirección se agrega a la lista en el mismo trabajo.
+  - Las páginas públicas del Gerente (`/manager`, `/gerente`) se siguen midiendo: solo queda fuera su página de crear la clave.
   - No meter `/join/` en la lista: rompería la medición de los anuncios de conductores.

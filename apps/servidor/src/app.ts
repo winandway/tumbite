@@ -62,6 +62,7 @@ import {
   limiteIntentos,
   limiteIntentosPersistente,
   RUTAS_CON_ENLACE_SECRETO,
+  PAGINAS_CON_CODIGO_EN_LA_CONSULTA,
 } from './seguridad';
 import { type Ctx, SESION_TERMINADA, type Variables, cargarSesion } from './sesion';
 import { olvidarConductor } from './memoriaCorta';
@@ -537,6 +538,7 @@ export const RUTAS_PRIVADAS = [
   // C-ENLACE-SECRETO-NO-SALE: ticket, viaje compartido, recibo de viaje (C-RECIBO-VIAJE), entrega y
   // contrato (C-CONTRATO-FIRMA). La lista vive en seguridad.ts.
   ...RUTAS_CON_ENLACE_SECRETO,
+  ...PAGINAS_CON_CODIGO_EN_LA_CONSULTA,
   '/panel',
   '/agent',
   '/manager',
