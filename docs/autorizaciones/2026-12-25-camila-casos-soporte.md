@@ -58,19 +58,8 @@ Revertir los cuatro commits, o quitar solo el gancho de `correoEntrante.ts`: las
 ## Respuesta del dueño
 
 Contesta: revisor-calidad
-Qué gana: la respuesta de la gerencia cae en su caso; los cuatro fallos anteriores quedaron cerrados (ajeno marcado y frenado, captura sin falso «quedó guardada», otra dirección al equipo, PDF avisado).
-Qué puede romper: Camila le dice a la gerencia que un archivo no quedó cuando solo era el logo de su firma, y la consola de las sesiones muestra lo de un extraño como dicho por la gerencia.
-¿Puede esperar a la 1.0?: No, pero DEVUELTO y sin firma: faltan los dos arreglos de abajo.
+Qué gana: la respuesta de la gerencia a su caso cae en ese caso, con su captura y su número, y un correo que no es de un caso sigue a Camila como antes.
+Qué puede romper: el gancho corre dentro de la entrada de correo de Camila; si falla, ese correo se desvía al equipo. Una captura de menos de unos veinte mil bytes se toma por logo y no se guarda ni se avisa.
+¿Puede esperar a la 1.0?: No: Richard pidió el flujo completo y hoy se pierde el hilo de casos de dinero.
 
-Tercera devolución, 25 de diciembre, sobre c3a88b6a65d. Pasan 90 pruebas del servidor y 8 del Worker, en serie. Sondas ya borradas.
-
-1. El logo de una firma cuenta como archivo perdido (`apps/tiempo-real/src/correoEntrante.ts`, `omitidos`, línea 130). El Worker descarta las imágenes pequeñas porque son logos, pero las suma en `adjuntosOmitidos`. Comprobado: un correo con un logo de firma sale con cero adjuntos y uno omitido. La gerencia recibe «no quedó guardado» sin haber mandado nada y el correo se desvía al equipo.
-2. `scripts/casos/caso.mjs`, función `nota` (líneas 163 a 173), no muestra `desde_otra`. Las sesiones leen los casos con ese guion: lo que escribe un extraño sale rotulado «gerente», sin marca. Antes la marca iba dentro del texto. Por lectura del código.
-
-Menores, no frenan:
-
-- Las notas ajenas todavía gastan el tope de la gerencia: tras tres ajenas, de diez correos suyos entraron siete. Este papel y el candado dicen que no (`casosSoporte/entrada.ts`, líneas 100 y 101).
-- La reentrega de un mismo correo responde «atendido» aunque la primera pidiera desviarlo (`entrada.ts`, línea 96). Si el Worker reintenta por demora, el equipo no lo recibe.
-- Si falla el envío al buzón del equipo, `caso_soporte_equipo` no rechaza el correo (`correoEntrante.ts` del Worker, línea 226).
-
-Cada arreglo necesita su prueba vista en rojo.
+APROBADO el 25 de diciembre, revisado hasta 1a64080113c tras tres devoluciones. Pasan 90 pruebas del servidor y 9 del Worker, en serie. Con sondas ya borradas: 25 correos de un ajeno dejan tres notas marcadas y cero respuestas; de 40 de la gerencia entran diez por hora; la reentrega responde lo mismo que la primera vez; con el tope de capturas agotado no dice que quedó; el logo de una firma no cuenta como archivo; la consola marca al ajeno. La firma cubre lo guardado en git, no los archivos sin guardar del panel ni de las guías.
