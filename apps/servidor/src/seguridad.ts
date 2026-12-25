@@ -31,10 +31,25 @@ export const RUTAS_CON_ENLACE_SECRETO = [
   '/precios/encuesta/', // voto de precios de un conductor
 ];
 
+/**
+ * Páginas que reciben su código secreto después del «?» (cambiar la clave, confirmar el correo, entrar
+ * al equipo interno, crear la clave del Gerente). Rutas exactas, sin barra final.
+ */
+export const PAGINAS_CON_CODIGO_EN_LA_CONSULTA = [
+  '/reset-password',
+  '/confirm-email',
+  '/team-invite',
+  '/manager/password',
+  '/gerente/password',
+];
+
 /** ¿Esta dirección lleva un código secreto? En español («/es/…») o en inglés. */
 export function esEnlaceSecreto(ruta: string): boolean {
   const sinIdioma = ruta.startsWith('/es/') ? ruta.slice(3) : ruta;
-  return RUTAS_CON_ENLACE_SECRETO.some((p) => sinIdioma.startsWith(p));
+  return (
+    RUTAS_CON_ENLACE_SECRETO.some((p) => sinIdioma.startsWith(p)) ||
+    PAGINAS_CON_CODIGO_EN_LA_CONSULTA.some((p) => sinIdioma === p || sinIdioma === `${p}/`)
+  );
 }
 
 /** Cabeceras de seguridad en TODAS las respuestas. */
@@ -61,12 +76,14 @@ export const cabecerasSeguridad: MiddlewareHandler = async (c, next) => {
     h.set('Content-Security-Policy', CSP_DE_DATOS);
     return;
   }
-  // C-ENLACE-SECRETO-NO-SALE: desde una página con código secreto no viaja NINGÚN referente. Con la
-  // política normal, tocar un enlace del menú mandaba la dirección completa a la portada (mismo
-  // dominio), y de ahí la leía la medición.
+  // C-ENLACE-SECRETO-NO-SALE: desde una página con código secreto solo viaja el origen («https://
+  // divoox.com/»), nunca la dirección con su código. Con la política normal, tocar un enlace del menú
+  // mandaba la dirección completa a la portada (mismo dominio), y de ahí la leía la medición. Se deja
+  // el origen, y no «no-referrer», porque la verificación anti-robots de esas páginas lo necesita
+  // para saber en qué sitio está.
   h.set(
     'Referrer-Policy',
-    esEnlaceSecreto(c.req.path) ? 'no-referrer' : 'strict-origin-when-cross-origin',
+    esEnlaceSecreto(c.req.path) ? 'strict-origin' : 'strict-origin-when-cross-origin',
   );
   h.set('Permissions-Policy', 'camera=(), microphone=(), geolocation=(self), payment=(self)');
   h.set(

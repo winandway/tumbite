@@ -20,6 +20,7 @@
 
 ## Devuelto por revisor-calidad el 25 dic · C-ENLACE-SECRETO-NO-SALE (todos los países)
 
+- [ ] [para: desarrollador] apps/servidor/src/seguridad.ts, líneas 20 a 38: sumar las páginas con código después del «?» (/reset-password, /confirm-email, /team-invite, /manager/password y /gerente/password) a la privacidad (sin medición, «no-referrer», noindex), con prueba en rojo; hoy cargan el píxel de Meta en divoox.com. Ojo: medicionMeta.ts quita el último carácter de cada entrada de la lista actual.
 - [ ] [para: desarrollador] apps/servidor/src/seguridad.ts, línea 19: sumar a RUTAS_CON_ENLACE_SECRETO «/order-status/», «/driver-trip/», «/driver/join/», «/driver/fleet/», «/driver/lead/» y «/precios/encuesta/», con prueba en rojo; hoy cargan el píxel de Meta, que recibe la dirección secreta. «/join/<código>» se sigue midiendo.
 
 ## Sí llegó, con el monto que llegó de verdad (24 dic 2026, C-RECARGA-MONTO-RECIBIDO, Gerencia) — todos los países con pago móvil, hoy Venezuela · rama `fase-recarga-monto-recibido`

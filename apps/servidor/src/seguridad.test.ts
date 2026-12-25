@@ -2,6 +2,7 @@ import { Hono } from 'hono';
 import { describe, expect, it } from 'vitest';
 import {
   CSP_DE_DATOS,
+  PAGINAS_CON_CODIGO_EN_LA_CONSULTA,
   RUTAS_CON_ENLACE_SECRETO,
   cabecerasSeguridad,
   esRespuestaDeDatos,
@@ -51,17 +52,23 @@ describe('cabeceras de seguridad', () => {
     mini.get('*', (c) => c.html('<p>hola</p>'));
     const codigo = 'a'.repeat(43);
 
-    it.each(RUTAS_CON_ENLACE_SECRETO.flatMap((p) => [`${p}${codigo}`, `/es${p}${codigo}`]))(
-      '%s responde sin referente',
-      async (ruta) => {
-        const r = await mini.request(ruta);
-        expect(r.headers.get('Referrer-Policy')).toBe('no-referrer');
-      },
-    );
+    it.each([
+      ...RUTAS_CON_ENLACE_SECRETO.flatMap((p) => [`${p}${codigo}`, `/es${p}${codigo}`]),
+      // El código después del «?»: cambiar la clave, confirmar el correo, equipo interno, Gerente.
+      ...PAGINAS_CON_CODIGO_EN_LA_CONSULTA.flatMap((p) => [
+        `${p}?token=${codigo}`,
+        `/es${p}?code=${codigo}`,
+      ]),
+    ])('%s solo deja viajar el origen, nunca su dirección', async (ruta) => {
+      const r = await mini.request(ruta);
+      expect(r.headers.get('Referrer-Policy')).toBe('strict-origin');
+    });
 
     it('el recibo de viaje está en la lista y las demás páginas conservan su política', async () => {
       for (const p of ['/receipt/', '/order-status/', '/driver-trip/', '/driver/join/'])
         expect(RUTAS_CON_ENLACE_SECRETO).toContain(p);
+      for (const p of ['/reset-password', '/confirm-email', '/team-invite', '/gerente/password'])
+        expect(PAGINAS_CON_CODIGO_EN_LA_CONSULTA).toContain(p);
       // «/join/<código>» es el código público de un equipo: conserva su política y su medición.
       for (const ruta of [
         '/',
@@ -73,6 +80,9 @@ describe('cabeceras de seguridad', () => {
         '/join/EQUIPOYBH',
         '/es/join/EQUIPOYBH',
         '/driver',
+        '/manager',
+        '/es/gerente',
+        '/reset-password-ayuda',
       ])
         expect((await mini.request(ruta)).headers.get('Referrer-Policy')).toBe(
           'strict-origin-when-cross-origin',

@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { app } from './app';
 import { reiniciarEsquema } from './esquema';
 import { RUTAS_PRIVADAS } from './app';
-import { RUTAS_CON_ENLACE_SECRETO } from './seguridad';
+import { PAGINAS_CON_CODIGO_EN_LA_CONSULTA, RUTAS_CON_ENLACE_SECRETO } from './seguridad';
 import { conMedicion, cuerpoCapi, fbcDe, origenDeCadena, seMide } from './medicionMeta';
 import { mundo } from './pruebas/ayuda';
 
@@ -85,6 +85,19 @@ describe('C-META-MEDICION: el guion en las páginas', () => {
       [`${p}abc`, `/es${p}abc`].filter((r) => seMide(r)),
     );
     expect(medidas).toEqual([]);
+  });
+
+  it('tampoco se miden las páginas con el código después del «?» (cambiar la clave, confirmar el correo…)', () => {
+    for (const p of ['/reset-password', '/confirm-email', '/team-invite', '/manager/password'])
+      expect(PAGINAS_CON_CODIGO_EN_LA_CONSULTA).toContain(p);
+    for (const p of PAGINAS_CON_CODIGO_EN_LA_CONSULTA) {
+      expect(RUTAS_PRIVADAS).toContain(p);
+      expect(seMide(p)).toBe(false);
+      expect(seMide(`/es${p}`)).toBe(false);
+    }
+    // Las páginas públicas del Gerente sí se miden: solo su página de crear la clave queda fuera.
+    expect(seMide('/manager')).toBe(true);
+    expect(seMide('/es/gerente')).toBe(true);
   });
 
   it('con ID pone la etiqueta del píxel y el guion; sin ID, solo el guion', async () => {
