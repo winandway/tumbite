@@ -14,8 +14,8 @@
   },
   "restaurante": {
     "paquete": "com.windoce.tumbite.restaurants",
-    "version": "0.1.37 (37)",
-    "commit": "2be49497521d4838364d40736869add0151ba8e6",
-    "fecha": "2026-12-16T22:55:46.013Z"
+    "version": "0.1.47",
+    "commit": "83a8219f470a1e4882ef1bd9bf9cffb8a15d71b6",
+    "fecha": "2026-12-24T22:18:47.233Z"
   }
 }

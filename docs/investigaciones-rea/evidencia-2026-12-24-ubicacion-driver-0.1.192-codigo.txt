@@ -1,0 +1,34 @@
+# Extractos de jadx 1.5.7 sobre universal.apk de Driver 0.1.192 (sha256 548e3ba6eec1e42852ae8198988b459d72f3c72d081867ea4d179beabe27eff9)
+
+## Lb/w.java (LocationModule, startLocationUpdatesAsync)
+            boolean z10 = locationTaskOptions.getForegroundService() != null;
+            if (w.this.s0()) {
+                throw new C2220j();
+            }
+            if (!z10 && w.this.r0()) {
+                throw new C2220j();
+            }
+            if (!C2211a.f13442a.a() && locationTaskOptions.getForegroundService() != null) {
+                throw new C2215e();
+            }
+            if (z10 && !w.this.o0()) {
+                throw new C2214d();
+            }
+            w.this.k0().registerTask(str, LocationTaskConsumer.class, locationTaskOptions.toMutableMap$expo_location_release());
+            return p313tc.F.f69962a;
+
+## Lb/C2215e.java
+10:        super("Couldn't start the foreground service. Foreground service cannot be started when the application is in the background", null, 2, null);
+
+## expo/modules/taskManager/TaskManagerUtils.java (createJobInfo)
+    private JobInfo createJobInfo(int i10, ComponentName componentName, PersistableBundle persistableBundle) {
+        JobInfo.Builder requiresDeviceIdle = new JobInfo.Builder(i10, componentName).setExtras(persistableBundle).setPersisted(true).setRequiresDeviceIdle(false);
+        int i11 = Build.VERSION.SDK_INT;
+        if (i11 < 28) {
+            requiresDeviceIdle.setMinimumLatency(0L).setOverrideDeadline(60000L);
+        } else if (i11 < 31) {
+            requiresDeviceIdle.setImportantWhileForeground(true).setOverrideDeadline(60000L);
+        } else {
+            requiresDeviceIdle.setExpedited(true);
+        }
+        return requiresDeviceIdle.build();

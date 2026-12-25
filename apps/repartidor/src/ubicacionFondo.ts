@@ -496,11 +496,14 @@ export async function rearmarDesdeFondo(): Promise<boolean> {
     // guardado roto: la notificación sale con el nombre de la app
   }
   try {
-    if (await Location.hasStartedLocationUpdatesAsync(TAREA_UBICACION))
-      await Location.stopLocationUpdatesAsync(TAREA_UBICACION);
-    await Location.startLocationUpdatesAsync(TAREA_UBICACION, opcionesRastreo(textos));
-    armadaEnEsteProceso = true;
-    ultimaLecturaTarea = Date.now();
+    // C-DESPERTAR-NO-APAGA (24 dic 2026): desde atrás NUNCA se detiene la tarea. La librería no deja
+    // arrancarla de nuevo con la app detrás, y detenerla dejaba al conductor sin rastreo hasta abrir
+    // la app. Si sigue registrada, el servicio lo levantan el pulso y el arranque nativos.
+    if (!(await Location.hasStartedLocationUpdatesAsync(TAREA_UBICACION))) {
+      await Location.startLocationUpdatesAsync(TAREA_UBICACION, opcionesRastreo(textos));
+      armadaEnEsteProceso = true;
+      ultimaLecturaTarea = Date.now();
+    }
   } catch (e) {
     console.warn('despertar: no se pudo rearmar el servicio', e);
   }
