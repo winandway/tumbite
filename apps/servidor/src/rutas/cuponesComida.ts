@@ -35,7 +35,26 @@ const esquemaLote = z.object({
 
 cuponesComida.get('/admin/cupones-comida', async (c) => {
   exigir(c, 'admin');
-  return c.json({ topes: TOPES_CUPON_COMIDA, cupones: await listarCuponesComida(base(c)) });
+  const db = base(c);
+  // Para elegir: los comercios aprobados que ya tienen algo que vender, con su ciudad.
+  const { results } = await db
+    .prepare(
+      `SELECT r.id, r.nombre, z.nombre AS ciudad, z.moneda, z.pais
+       FROM restaurantes r JOIN zonas z ON z.id = r.zona_id
+       WHERE r.estado = 'aprobado' AND ${sqlTieneQueVender('r')}
+       ORDER BY z.nombre, r.nombre LIMIT 500`,
+    )
+    .all<{ id: string; nombre: string; ciudad: string; moneda: string; pais: string }>();
+  const directo = new Map<string, boolean>();
+  for (const r of results)
+    if (!directo.has(r.pais)) directo.set(r.pais, await usaPagoRestaurante(db, r.pais));
+  return c.json({
+    topes: TOPES_CUPON_COMIDA,
+    restaurantes: results
+      .filter((r) => directo.get(r.pais))
+      .map((r) => ({ id: r.id, nombre: r.nombre, ciudad: r.ciudad, moneda: r.moneda })),
+    cupones: await listarCuponesComida(db),
+  });
 });
 
 cuponesComida.post('/admin/cupones-comida', async (c) => {
