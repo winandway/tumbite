@@ -5,11 +5,11 @@ Tipo: normal
 Autor: sesión Cambiar celular (M5), rama fase-privacidad-cambio-celular-25dic
 Ordenó: Gerencia
 Cita: «Escribe el párrafo en español e inglés en legales.ts (qué se guarda, para qué, cuánto tiempo, que se borra con la cuenta), comprobado campo por campo contra tu ruta, con su prueba, y suma de paso lo que quedó anotado del cambio anterior (cuántos cortes de ubicación hubo y sus fechas)»
-Commit: a1c095ba04230b3d67550637075f8709a425e4d9
+Commit: e7dd14fc053eebd29f5c529336d69faaabdde2ed
 
 ## Qué se cambia
 
-Solo texto de la política de privacidad pública, en español e inglés, en `apps/panel/src/sitio/legales.ts`, sección 2. Entra una viñeta nueva, «Cambio de número de celular», que dice que al cambiar el celular de la cuenta se guardan el número anterior, el número nuevo, la fecha y la hora y la dirección IP; que se usa para proteger la cuenta, para el tope de tres cambios por día y para ayudar a recuperarla; que se avisa del cambio al correo; que lo ve solo el equipo de soporte, no se comparte ni se usa para publicidad; y que se guarda mientras la cuenta exista y se borra con ella. Además, la viñeta «Datos técnicos» suma que en Divoox Driver para Android se guarda cuántos cortes de ubicación lleva el teléfono y la fecha del último. La fecha de la política sigue siendo el 25 de diciembre de 2026. La prueba `legales.test.tsx` fija las dos cosas en los dos idiomas. No cambia ninguna ruta, pantalla, estilo ni comportamiento. Aplica a todos los países.
+Solo texto de la política de privacidad pública, en español e inglés, en `apps/panel/src/sitio/legales.ts`, sección 2. Entra una viñeta nueva, «Cambio de número de celular», que dice que al cambiar el celular de la cuenta con la opción «Cambiar número» se guardan el número anterior, el número nuevo, la fecha y la hora y la dirección IP; que se usa para proteger la cuenta, para el tope de tres cambios por día y para ayudar a recuperarla; que se avisa del cambio al correo; que solo lo puede consultar el equipo, no se comparte ni se usa para publicidad; que se guarda mientras la cuenta exista y se borra con ella; y que un número sin confirmar también se corrige en la pantalla del código o en «Mis datos», donde el número nuevo reemplaza al anterior (esas dos vías no anotan nada, y el texto no promete que lo hagan). Además, la viñeta «Datos técnicos» suma que en Divoox Driver para Android se guarda cuántos cortes de ubicación lleva el teléfono y la fecha del último. La fecha de la política sigue siendo el 25 de diciembre de 2026. La prueba `legales.test.tsx` fija las dos cosas en los dos idiomas. No cambia ninguna ruta, pantalla, estilo ni comportamiento. Aplica a todos los países.
 
 ## Por qué
 
@@ -21,6 +21,6 @@ Riesgo bajo de romper algo: es una viñeta nueva y media frase dentro de otra. L
 
 ## Cómo se vuelve atrás
 
-Revertir el commit a1c095ba042 por el tren; la política vuelve al texto anterior en la siguiente publicación (unos diez minutos). No se revierte sin apagar antes el cambio de número en el servidor, porque el dato se seguiría guardando sin estar contado.
+Revertir los commits a1c095ba042 y e7dd14fc053 por el tren; la política vuelve al texto anterior en la siguiente publicación (unos diez minutos). No se revierte sin apagar antes el cambio de número en el servidor, porque el dato se seguiría guardando sin estar contado.
 
 ## Respuesta del dueño
