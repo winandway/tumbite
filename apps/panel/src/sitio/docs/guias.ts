@@ -38,6 +38,10 @@ import { GUIAS_SEMANA } from './semana';
 import { GUIAS_DOCS } from './guiasDocs';
 import { FOTO_CARA_PUBLICADA, GUIAS_FOTO_CARA } from './fotoCara';
 import { GUIA_TIMBRE_BIENVENIDA, TIMBRE_BIENVENIDA_PUBLICADA } from './timbreBienvenida';
+import {
+  GUIA_PERMISOS_PARA_CONECTARSE,
+  PERMISOS_PARA_CONECTARSE_PUBLICADA,
+} from './permisosParaConectarse';
 import { GUIA_VOZ_BIENVENIDA, VOZ_BIENVENIDA_PUBLICADA } from './vozBienvenida';
 import { CUENTA_UNICA_PUBLICADA, GUIAS_CUENTA_UNICA } from './cuentaUnica';
 import { conRegistroCiudad } from './registroCiudad';
@@ -3201,7 +3205,7 @@ const es: SeccionDocs[] = [
           'Desde Inicio, toca «Recargar saldo» o «Ver mi saldo». En «Saldo para viajes», toca «Comprar saldo». También puedes entrar por Billetera. Las comisiones se descuentan de este saldo y no se puede retirar.',
           'Escribe el monto en dólares dentro de los límites de tu ciudad. Elige la moneda y verifica el total antes de transferir. En bolívares, usa el monto exacto que indica la app a la tasa BCV. Copia los datos de quien atiende tu zona. Si falta el pago móvil, no transfieras. Consulta el punto de venta o pregunta a soporte dónde comprar en persona.',
           'Después de pagar, toca «Ya pagué», adjunta la captura y compara la referencia, el banco de origen y el monto con tu comprobante. Corrige o completa los datos antes de enviar. La lectura de la imagen no confirma el pago. Envía una sola vez. Si pierdes la conexión, revisa «Mis recargas» antes de volver a enviar.',
-          'Tu solicitud queda en «Mis recargas» como «Enviado a tu Gerente». Cuando la confirma, cambia a «Aprobado, ya tienes tu saldo» y te llega el aviso. Si no encuentra el pago, verás «No se encontró el pago» con el motivo: corrige lo que haga falta y envíala de nuevo.',
+          'Tu solicitud queda en «Mis recargas» como «Enviado a tu Gerente». Cuando la confirma, cambia a «Aprobado, ya tienes tu saldo» y te llega el aviso. Si transferiste un monto distinto al que pediste, se te acredita lo que llegó, a la tasa BCV que quedó fija al pedir, y el aviso te lo explica. Si no encuentra el pago, verás «No se encontró el pago» con el motivo: corrige lo que haga falta y envíala de nuevo.',
           'Si tu Gerente no tiene saldo para vender en ese momento, no verás «Ya pagué»: verás un aviso para que no le pagues todavía.',
           'Si te atiende un Gerente de Operaciones de tu equipo con su pago móvil cargado, ves el suyo y le pagas a esa persona. Si todavía no hay ningún pago móvil cargado, en esa misma pantalla ves un aviso para que le escribas por WhatsApp.',
         ],
@@ -14206,6 +14210,10 @@ function conExtras(secciones: SeccionDocs[], idioma: Idioma): SeccionDocs[] {
   const timbreBienvenida = TIMBRE_BIENVENIDA_PUBLICADA
     ? [idioma === 'es' ? GUIA_TIMBRE_BIENVENIDA.es : GUIA_TIMBRE_BIENVENIDA.en]
     : [];
+  // C-CONEXION-CON-PERMISOS: los dos permisos de Android para conectarse.
+  const permisosParaConectarse = PERMISOS_PARA_CONECTARSE_PUBLICADA
+    ? [idioma === 'es' ? GUIA_PERMISOS_PARA_CONECTARSE.es : GUIA_PERMISOS_PARA_CONECTARSE.en]
+    : [];
   // C-VOZ-BIENVENIDA: la voz que saluda y despide al pasajero.
   const vozBienvenida = VOZ_BIENVENIDA_PUBLICADA
     ? [idioma === 'es' ? GUIA_VOZ_BIENVENIDA.es : GUIA_VOZ_BIENVENIDA.en]
@@ -14305,6 +14313,7 @@ function conExtras(secciones: SeccionDocs[], idioma: Idioma): SeccionDocs[] {
           ...s.guias,
           ...fotoCara,
           ...timbreBienvenida,
+          ...permisosParaConectarse,
           ...vozBienvenida,
           avisosActor.conductor,
           // C-AVISOS-GENERALES: las novedades de Divoox en «Avisos» de Driver.

@@ -1,8 +1,24 @@
+2026-12-25 · revisor-calidad · segunda vuelta de casos por correo, b3e25ef9f4e y 1abf0ea3403 (29 pruebas tocadas en verde) · DEVUELTO: el correo de la cuenta sin confirmar todavía abre casos · sin commit
 2026-12-25 · revisor-calidad · revisión de 3a8dd2b5072, 9cdd774b652 y 67fc3654f9a (casos de soporte) · DEVUELTO el tercero; los dos primeros sin objeción de fondo · sin papel
 2026-12-25 · revisor-calidad · «Casos» en el menú y pantallas de casos, segunda vuelta, revisado hasta f9023bd300e · APROBADO · firma en el papel superadmin-armazon
 2026-12-25 · revisor-calidad · revisión de «Casos» en el menú y de las pantallas (c3a341a8789) · DEVUELTO, sin firma · papel superadmin-armazon
 2026-12-25 · revisor-calidad · firma del dueño de camila al gancho de casos de soporte, revisado hasta 1a64080113c · APROBADO · cb50d63a818
 2026-12-25 · desarrollador · C-CASOS-SOPORTE, pantallas del panel en dos vueltas (capturas, casos de la ciudad, otra dirección; Casos, Lo aprendido, Mis casos del Gerente y del Fleet Partner, fichas y contador del menú), todos los países; pruebas puntuales, tipos y lint en verde, sin batería completa ni navegador · a medias: falta la revisión · sin commit
+2026-12-25 · revisor de calidad · revisé f0cb26856cc (C-PEDIDO-SE-CIERRA) como dueño: APROBADO; casos del robot repetidos con el robot entero y el reloj (pedido y pausa siguen); 6814 pruebas del servidor verdes y 2 omitidas, typecheck, lint y módulos congelados en verde; 4 pruebas en rojo con la lista vacía · ok · f0cb26856cc
+2026-12-25 · revisor de calidad · revisé 1c0e5de7dd3 (C-PEDIDO-SE-CIERRA) como dueño: DEVUELTO (el robot y el reloj cierran lo pedido sin que nadie mire: «vehículo» con las fotos viejas y «licencia» de moto con la otra licencia); 6810 pruebas verdes, typecheck, lint y módulos congelados en verde · falló · 1c0e5de7dd3
+2026-12-25 · revisor de calidad · revisé b7aa3f8e675 (C-PEDIDO-SE-CIERRA) como dueño: DEVUELTO (la aprobación sola del vehículo cierra el «vehículo» pedido y levanta la pausa sin nada nuevo; cambioFoto sin prueba); typecheck, lint y módulos congelados en verde; suite 6807 verdes y 1 por tiempo que pasa sola · ok · sin commit
+2026-12-25 · revisor de calidad · revisé C-PEDIDO-SE-CIERRA (40e7d836143): DEVUELTO (el reloj levanta pausas sin foto nueva; equipoEnLaBaseDeLaCuenta.test.ts en rojo) · ok · sin commit
+2026-12-24 · desarrollador · C-RECARGA-MONTO-RECIBIDO: la llave de una recarga no sirve para otra venta y el recibo tras una anulación no se repite · ok, falta firma de Gerencia · c045dacf2fb
+
+2026-12-24 · tesorero · reconfirma respuesta de dueño tras bc009add951 · ok · sin commit
+
+2026-12-24 · revisor-calidad · segunda pasada de fase-recarga-monto-recibido en bc009add951 · VISTO BUENO al código, un hallazgo menor (idem de recarga en venta normal) devuelto al desarrollador · sin commit
+
+2026-12-24 · desarrollador · C-RECARGA-MONTO-RECIBIDO, correcciones de la devolución: carreras, llegó menos con confirmación aparte, anular la venta devuelve la recarga, porcentaje con decimales · ok, espera segunda revisión y firma de Gerencia · rama fase-recarga-monto-recibido
+
+2026-12-24 · tesorero · respuesta de dueño sobre billetera (monto recibido), solo lectura · ok, falta firma de Gerencia · sin commit
+
+2026-12-24 · desarrollador · C-RECARGA-MONTO-RECIBIDO: «Sí llegó» acredita lo que llegó de verdad, a la tasa fijada (países con pago móvil) · ok, espera revisión y tren · rama fase-recarga-monto-recibido
 2026-12-25 · revisor-calidad · revisé 7735542076f (C-RECORDAR-LO-PEDIDO) como dueño · DEVUELTO: la primera prueba del grupo falla todos los días de 18:00 a 23:59 UTC (pedido de 50 horas en documentosEsperando.test.ts); 72 horas, plan de consulta, 54 pruebas, typecheck, lint y módulos congelados en verde a las 08:22 UTC · falló · 7735542076f
 2026-12-25 · revisor-calidad · revisé fbde6c54af3 (C-RECORDAR-LO-PEDIDO) como dueño · DEVUELTO: las pruebas con fecha fija fallan desde el 27 dic 04:00 UTC y el recordatorio puede repetirse a las 60 horas; 52 pruebas, typecheck, lint y módulos congelados hoy en verde · falló · fbde6c54af3
 2026-12-25 · revisor-calidad · revisé 5f9c19fc54c (C-RECORDAR-LO-PEDIDO) como dueño · DEVUELTO: texto «tu foto de tu cara» / «tu fotos», insiste a quien ya subió la licencia o por la vía vieja, y la prueba no cubre la llamada del robot; 51 pruebas, typecheck, lint y módulos congelados en verde · falló · 5f9c19fc54c
@@ -402,3 +418,4 @@
 - 2026-12-23 · revisor de calidad · C-CAMILA-IA-SIN-PREGUNTAR (módulos camila y web, fase-camila-sin-permiso-23dic) · APROBADO; auditor de tiendas: APTO para este paso · ac89427499
 - 2026-12-23 · desarrollador · C-CAMILA-IA-SIN-PREGUNTAR (fase-camila-sin-permiso-23dic) · WhatsApp y correo contestan con el modelo también a quien dijo que no, y a ese le sale al proveedor solo lo que escribe ahora; lo escrito en la app no sale por fallos, reportes ni formularios; política, Docs y candados al día · ok, sin publicar, falta la nueva revisión · a1866705d6 y e9a85bdf51
 - 2026-12-23 · desarrollador · C-CAMILA-IA-SIN-PREGUNTAR (fase-camila-sin-permiso-23dic) · por WhatsApp y correo los datos de la cuenta salen al proveedor solo con el permiso de la app; resueltos los cuatro motivos del revisor, el punto del auditor y las dos comprobaciones de Astra · ok, sin publicar, falta la nueva revisión · 4be160b728, 56bb51d638 y 2bb569a550
+  2026-12-25 · revisor-calidad · firmé como dueño de «web» el párrafo de privacidad de Driver (a6e3c7f23ee), APROBADO · ok · 132e792536f

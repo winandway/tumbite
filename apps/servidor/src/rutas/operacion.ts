@@ -4316,6 +4316,19 @@ export const TAREAS_RELOJ: readonly TareaReloj[] = [
       await recordarContactosComercios(env, db);
     },
   },
+  // C-COMERCIO-SIN-CARTA (25 dic 2026, Richard): al comercio aprobado que todavía no cargó nada que
+  // vender se le recuerda que suba sus primeros platos (app, correo y WhatsApp). Una lectura por
+  // vuelta; escribe solo cuando hay a quién recordar (10 por hora, uno cada 48 horas, cuatro en total).
+  {
+    nombre: 'comercio_sin_carta',
+    critica: false,
+    cada: 'hora',
+    escriturasEsperadas: 60,
+    correr: async (env, db) => {
+      const { recordarComerciosSinCarta } = await import('../comercioSinCarta');
+      await recordarComerciosSinCarta(env, db);
+    },
+  },
   {
     nombre: 'gerente_del_estado',
     critica: false,

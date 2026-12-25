@@ -51,8 +51,10 @@ test.beforeAll(() => {
   };
 });
 test.afterAll(() => {
-  for (const r of restaurantesTemporales)
+  for (const r of restaurantesTemporales) {
+    sqlLocalTexto(`DELETE FROM platos WHERE restaurante_id = '${r}'`);
     sqlLocalTexto(`DELETE FROM restaurantes WHERE id = '${r}'`);
+  }
   if (!antes) return;
   for (const s of antes.servicios)
     sqlLocalTexto(
@@ -98,12 +100,16 @@ for (const idioma of ['es', 'en'] as const)
     if (
       !process.env.RECORRIDO_URL &&
       !sqlLocal(
-        `SELECT 1 AS hay FROM restaurantes WHERE zona_id = '${ZONA}' AND estado = 'aprobado' LIMIT 1`,
+        // C-COMIDA-CON-CARTA: cuenta el restaurante aprobado que ya tiene algo que vender.
+        `SELECT 1 AS hay FROM restaurantes r WHERE r.zona_id = '${ZONA}' AND r.estado = 'aprobado'
+            AND EXISTS (SELECT 1 FROM platos p WHERE p.restaurante_id = r.id AND p.eliminado = 0) LIMIT 1`,
       ).length
     ) {
       const r = `rest-servicios-${idioma}-${id}`;
       sqlLocalTexto(`INSERT INTO restaurantes (id, dueno_id, nombre, telefono, direccion, lat, lng, estado, abierto, zona_id)
         VALUES ('${r}', '${admin.id}', 'Restaurante de Ejemplo', '+13055550100', 'Dirección de ejemplo', ${MIAMI.lat}, ${MIAMI.lng}, 'aprobado', 0, '${ZONA}')`);
+      sqlLocalTexto(`INSERT INTO platos (id, restaurante_id, nombre_es, precio_centavos)
+        VALUES ('${r}-plato', '${r}', 'Plato de ejemplo', 500)`);
       restaurantesTemporales.push(r);
     }
     const cond = await cuenta('repartidor', P.nombre);

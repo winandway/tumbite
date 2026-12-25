@@ -602,6 +602,20 @@ export const MENSAJES_EN_AGENTES: [string, string][] = [
     'Escribe por qué no llegó, para que el conductor lo corrija.',
     'Write why it did not arrive, so the driver can fix it.',
   ],
+  // C-RECARGA-MONTO-RECIBIDO (24 dic 2026).
+  ['Escribe el monto que llegó a tu banco.', 'Enter the amount that reached your bank.'],
+  [
+    'Esa llave es solo para recargas por pago móvil. Empieza una venta nueva.',
+    'That key is only for mobile payment top-ups. Start a new sale.',
+  ],
+  [
+    'Esa recarga tiene anotada una venta que no es de ese conductor. No se cambió nada: escríbele a Divoox para revisarla.',
+    'That top-up has a sale on record that is not for that driver. Nothing was changed: write to Divoox to review it.',
+  ],
+  [
+    'Esa recarga cambió. Actualiza la lista y revísala de nuevo.',
+    'That top-up changed. Refresh the list and check it again.',
+  ],
   ['Esa recarga no existe.', 'That top-up does not exist.'],
   ['Elige a un Gerente activo de esa ciudad.', 'Choose an active Manager in that city.'],
   ['Primero guarda el ajuste de esa ciudad.', 'Save that city’s settings first.'],

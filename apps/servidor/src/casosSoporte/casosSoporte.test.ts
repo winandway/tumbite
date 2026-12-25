@@ -370,7 +370,7 @@ describe('C-CASOS-SOPORTE-FRENO: la entrada por correo de un caso lleva sus prop
     expect(real.datos).toMatchObject({ atendido: true, motivo: 'caso_soporte' });
     expect((await e.puerta('GET', '/casos/C-1')).datos.caso.estado).toBe('en_proceso');
     e.enviados.length = 0;
-    // Tampoco reabre un caso cerrado ni abre uno nuevo, aunque lleve más de una semana cerrado.
+    // Tampoco reabre un caso cerrado ni abre uno nuevo, aunque lleve más de 72 horas cerrado.
     expect((await e.cerrar('C-1')).estado).toBe(200);
     await e.m.DB.prepare(
       "UPDATE casos_soporte SET cerrado_en = datetime('now', '-8 days') WHERE numero = 1",
@@ -413,7 +413,7 @@ describe('C-CASOS-SOPORTE-FRENO: la entrada por correo de un caso lleva sus prop
     expect(dia).toMatchObject({ atendidos: 10, ignorados: 1 });
   });
 
-  it('una fila de correos a un caso cerrado hace más de una semana abre UN caso nuevo, no uno por correo', async () => {
+  it('una fila de correos a un caso cerrado hace más de 72 horas abre UN caso nuevo, no uno por correo', async () => {
     const e = await escenario();
     const g = await e.gerente('Ana Gerente');
     await e.abrir(g.codigo);

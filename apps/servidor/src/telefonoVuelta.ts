@@ -816,11 +816,19 @@ export async function comprobarCodigo(
       `UPDATE codigos_telefono SET intentos = intentos + 1
         WHERE usuario_id = ? AND intentos < ?
           AND creado_en > datetime('now', '-${MINUTOS_VIGENCIA} minutes')
-        RETURNING codigo_hash`,
+        RETURNING codigo_hash, telefono AS enviado_a`,
     )
     .bind(usuarioId, MAX_INTENTOS)
-    .first<{ codigo_hash: string }>();
+    .first<{ codigo_hash: string; enviado_a: string }>();
   if (!f) throw new ErrorDatos('Ese código ya venció. Pide uno nuevo.', 'codigo', 409);
+  // C-CAMBIAR-CELULAR: el código vale solo para el número al que salió. Si el celular de la cuenta ya
+  // es otro, ese código no confirma el nuevo (lo mismo que hace la confirmación por WhatsApp).
+  const cuenta = await db
+    .prepare('SELECT telefono FROM usuarios WHERE id = ?')
+    .bind(usuarioId)
+    .first<{ telefono: string | null }>();
+  if (f.enviado_a !== (telefonoE164(cuenta?.telefono ?? null) ?? ''))
+    throw new ErrorDatos('Ese código ya venció. Pide uno nuevo.', 'codigo', 409);
   if ((await sha256(`${usuarioId}:${codigo}`)) !== f.codigo_hash)
     throw new ErrorDatos('El código no coincide. Revísalo e inténtalo otra vez.', 'codigo', 409);
   if (unico && (await numeroConfirmadoEnOtraCuenta(db, usuarioId))) {
@@ -840,6 +848,45 @@ export async function comprobarCodigo(
       .prepare("UPDATE codigos_telefono SET codigo_hash = '-', intentos = ? WHERE usuario_id = ?")
       .bind(MAX_INTENTOS, usuarioId),
   ]);
+}
+
+/**
+ * C-CAMBIAR-CELULAR: antes de soltar un celular confirmado, ¿le puede salir HOY un código al número
+ * nuevo? Si el código no se pide hoy para ese número (país apagado, sin canal), la puerta se abre sola
+ * y no hay nada que frenar. Si se pide pero los topes del día ya están llenos (los de la cuenta, los
+ * del número o los de la red), el cambio no se hace: la persona quedaría frente a la pantalla del
+ * código sin poder recibirlo hasta el día siguiente.
+ */
+export async function exigirCodigoAlcanzable(
+  env: Env,
+  db: D1Database,
+  usuarioId: string,
+  para: string,
+  ip?: string | null,
+) {
+  if (!algunSmsEncendido(env) || !(await codigoPosiblePara(env, db, para))) return;
+  const f = await db
+    .prepare(
+      `SELECT
+         (SELECT enviados_hoy FROM codigos_telefono
+           WHERE usuario_id = ?1 AND creado_en > datetime('now','-1 day')) AS cuenta,
+         (SELECT COUNT(*) FROM envios_codigo_telefono
+           WHERE telefono = ?2 AND creado_en >= datetime('now','-1 day')) AS numero,
+         (SELECT COUNT(*) FROM envios_codigo_telefono
+           WHERE ip = ?3 AND creado_en >= datetime('now','-1 day')) AS red`,
+    )
+    .bind(usuarioId, para, ip ?? '-')
+    .first<{ cuenta: number | null; numero: number; red: number }>();
+  if (
+    Number(f?.cuenta ?? 0) >= MAX_ENVIOS_DIA ||
+    Number(f?.numero ?? 0) >= MAX_POR_NUMERO_DIA ||
+    (ip && Number(f?.red ?? 0) >= MAX_POR_IP_DIA)
+  )
+    throw new ErrorDatos(
+      'Hoy ya no podemos mandarte un código a ese número. Cambia tu celular mañana o escribe a soporte.',
+      'telefono',
+      429,
+    );
 }
 
 /**

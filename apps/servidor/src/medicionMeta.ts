@@ -1,7 +1,12 @@
 import { Hono } from 'hono';
 import { z } from 'zod';
 import type { Env } from './env';
-import { limiteIntentos } from './seguridad';
+import {
+  limiteIntentos,
+  llevaCodigoSecreto,
+  PAGINAS_CON_CODIGO_EN_LA_CONSULTA,
+  RUTAS_CON_ENLACE_SECRETO,
+} from './seguridad';
 import type { Variables } from './sesion';
 
 /**
@@ -23,7 +28,16 @@ export const VERSION_GRAPH = 'v21.0';
 
 /** Las páginas que NO se miden: el panel del equipo y lo privado (tickets, viaje compartido). */
 // Las mismas que RUTAS_PRIVADAS de app.ts (el seguimiento de una entrega también es privado).
-const SIN_MEDICION = ['/panel', '/t', '/ride', '/deliver', '/agent', '/agente', '/contract'];
+// C-ENLACE-SECRETO-NO-SALE (25 dic 2026, hallazgo del dueño del módulo web): una página que se abre con
+// un enlace secreto (en la ruta o después del «?»: cambiar la clave, confirmar el correo…) nunca se mide:
+// medirla le entregaría ese enlace a Meta. Salen de la lista única de seguridad.ts.
+const SIN_MEDICION = [
+  '/panel',
+  '/agent',
+  '/agente',
+  ...RUTAS_CON_ENLACE_SECRETO.map((p) => p.slice(0, -1)),
+  ...PAGINAS_CON_CODIGO_EN_LA_CONSULTA,
+];
 
 export function seMide(ruta: string): boolean {
   const sinIdioma = ruta === '/es' || ruta.startsWith('/es/') ? ruta.slice(3) || '/' : ruta;
@@ -56,9 +70,14 @@ export function conMedicion(
   res: Response,
   ruta: string,
   env: Pick<Env, 'META_PIXEL_ID' | 'META_TEST_EVENT_CODE'>,
+  /** La dirección completa: con un código secreto en la consulta, la página tampoco se mide. */
+  url?: string,
 ): Response {
   if (!res.headers.get('content-type')?.includes('text/html')) return res;
   if (typeof HTMLRewriter === 'undefined' || !seMide(ruta)) return res;
+  // C-ENLACE-SECRETO-NO-SALE: «/driver/?invitacion=<código>» es una página que sí se mide, menos
+  // cuando llega con el código de una invitación personal.
+  if (url && llevaCodigoSecreto(url)) return res;
   const id =
     /^\d{10,20}$/.test(env.META_PIXEL_ID ?? '') && llevaPixel(ruta) ? env.META_PIXEL_ID : null;
   return new HTMLRewriter()

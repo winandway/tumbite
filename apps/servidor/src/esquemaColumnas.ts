@@ -3172,6 +3172,14 @@ export const COLUMNAS_DEL_ESQUEMA: Record<string, readonly string[]> = {
     "creado_en",
     "canal"
   ],
+  "cambios_telefono": [
+    "id",
+    "usuario_id",
+    "anterior",
+    "nuevo",
+    "ip",
+    "creado_en"
+  ],
   "invitaciones_conductor": [
     "id",
     "empresa_id",
@@ -4366,7 +4374,9 @@ export const COLUMNAS_DEL_ESQUEMA: Record<string, readonly string[]> = {
     "atendida_en",
     "recordada_en",
     "escalada_en",
-    "creado_en"
+    "creado_en",
+    "recibido",
+    "acreditado"
   ],
   "archivos_por_borrar": [
     "carpeta",

@@ -26,7 +26,12 @@ import { alActivarseConductor } from '../camila/bienvenida';
 import { guardarFoto } from '../fotoLimpia';
 import { Hono } from 'hono';
 import { TIPOS_DOCUMENTO_VEHICULO } from '../esquemaVehiculoDocumentos';
-import { CUMPLE_PEDIDO, cumplirPedidos, pedidosAbiertos } from '../pedidosReemplazo';
+import {
+  CUMPLE_PEDIDO,
+  cumplirPedidos,
+  cumplirPorAprobacion,
+  pedidosAbiertos,
+} from '../pedidosReemplazo';
 import { esConductorOcupado } from '../operaciones';
 import { z } from 'zod';
 import type { Env } from '../env';
@@ -2641,6 +2646,9 @@ export async function decidirDocumentoVehiculo(
     ...d,
     venceEn: vence,
   });
+  // C-PEDIDO-SE-CIERRA: aprobado el documento, lo pedido de nuevo queda cerrado y su pausa levantada.
+  if (d.estado === 'aprobado')
+    await cumplirPorAprobacion(db, antes.conductor_id, antes.tipo, adminId);
   // C-VERIFICACION-IA: la decisión de la persona queda al lado de lo que dijo la IA.
   if (antes.tipo === 'seguro')
     await anotarDecisionHumana(env, db, {
@@ -2781,6 +2789,10 @@ export async function decidirVehiculo(
     categoria,
     ...(antes.estado === 'registrado' ? { sinEnviar: true } : {}),
   });
+  // C-PEDIDO-SE-CIERRA: aprobado el vehículo entero POR UNA PERSONA, el «vehículo» pedido de nuevo
+  // queda cerrado. La aprobación sola no cierra nada: nadie miró lo que el equipo pidió.
+  if (d.estado === 'aprobado' && d.motivo !== MOTIVO_APRUEBA_SOLO)
+    await cumplirPorAprobacion(db, antes.conductor_id, 'vehiculo', adminId);
   // C-VEHICULO-ACTIVO-SOLO: si no tiene otro activo y válido, el aprobado queda activo solo.
   const activo =
     d.estado === 'aprobado'

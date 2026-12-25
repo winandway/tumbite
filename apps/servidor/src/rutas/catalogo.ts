@@ -1,7 +1,7 @@
 import { conPrioridad, idsConPublicidad } from '../prioridadComercio';
 import { comisionesFijasPorZona, fijaDeZona } from '../comisionComercio';
 import { anotarComercioDeGerente } from '../ciudadDeSuGerente';
-import { avisarComidaAbierta } from '../servicioSinOferta';
+import { avisarComidaAbierta, avisarSiAbreComida, sqlTieneQueVender } from '../servicioSinOferta';
 import { SQL_COMERCIO_PARA_PERSONA, revisarComercio } from '../revisorComercios';
 import { darRegaloComercioNuevo } from '../regaloComercio';
 import { repetidosDeComercios } from '../comercioRepetido';
@@ -427,6 +427,8 @@ catalogo.get('/restaurantes', async (c) => {
       `SELECT * FROM restaurantes WHERE zona_id = ? AND estado = 'aprobado'
        -- C-TIENDAS-CATALOGO: las tiendas (mercado, farmacia…) no salen entre los restaurantes.
        AND tipo_comercio = 'restaurante'
+       -- C-COMIDA-CON-CARTA: sin un plato cargado no se le muestra al cliente (nada que pedir).
+       AND ${sqlTieneQueVender('restaurantes')}
        AND (NOT EXISTS (SELECT 1 FROM areas WHERE zona_id = ?1 AND estado <> 'borrador')
             OR area_id IN (SELECT id FROM areas WHERE zona_id = ?1 AND estado = 'activa'))
        ORDER BY abierto DESC, nombre`,
@@ -1104,6 +1106,8 @@ catalogo.post('/mi-restaurante/platos', async (c) => {
   const f = await base(c).prepare('SELECT * FROM platos WHERE id = ?').bind(id).first<FilaRest>();
   // C-INGLES-SOLO: el inglés lo pone el servidor después de responder.
   await traducirDespues(c.env, base(c), rid);
+  // C-COMIDA-CON-CARTA: con su primer plato, un comercio aprobado abre la Comida de su zona.
+  await avisarSiAbreComida(c.env, base(c), rid);
   return c.json({ plato: aPlato(f as FilaRest) }, 201);
 });
 
@@ -1201,7 +1205,10 @@ catalogo.post('/mi-restaurante/platos/importar', async (c) => {
   const rid = await exigirMiRestaurante(c, 'manager');
   const d = await leerCuerpo(c, esquemaImportarMenu);
   const r = await importarMenu(base(c), rid, d.csv, d.confirmar, idiomaMensajes(c));
-  if (r.guardado) await traducirDespues(c.env, base(c), rid);
+  if (r.guardado) {
+    await traducirDespues(c.env, base(c), rid);
+    await avisarSiAbreComida(c.env, base(c), rid);
+  }
   return c.json(r);
 });
 
@@ -1227,6 +1234,7 @@ catalogo.post('/admin/restaurantes/:id/platos/importar', async (c) => {
         JSON.stringify({ nuevos: r.nuevos, actualizados: r.actualizados }),
       )
       .run();
+  if (r.guardado) await avisarSiAbreComida(c.env, db, rid);
   return c.json(r);
 });
 

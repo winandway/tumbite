@@ -18,7 +18,7 @@ En `apps/servidor/src/correo.ts`, una letra: la dirección de respuesta `support
 Lo que el dueño devolvió, ya corregido en aa25ca5dfd4 (fuera del módulo, en `casosSoporte/entrada.ts`, `casos.ts` y `adjuntos.ts`), cada pieza con su prueba vista en rojo:
 
 - Freno propio por caso. Quien no es la persona del caso (otra dirección, o un correo sin autenticar) solo deja su texto anotado: no mueve el caso, no lo reabre, no abre uno nuevo y nadie recibe respuesta; tres al día. La persona del caso: diez correos por hora y treinta al día; pasado eso el correo se desvía al buzón del equipo. Camila contesta como mucho tres veces en diez minutos por caso.
-- Una fila de correos a un caso cerrado hace más de siete días abre un solo caso nuevo, no uno por correo.
+- Una fila de correos a un caso cerrado hace más de 72 horas abre un solo caso nuevo, no uno por correo.
 - Las capturas se guardan con el caso (hasta dos imágenes de verdad por correo, que es lo que reenvía el Worker de correo; con el tope diario de capturas de soporte). Se ven solo con sesión.
 - El número se lee en cualquier corchete del asunto.
 

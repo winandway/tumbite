@@ -1639,7 +1639,7 @@ export const DOCS_PUBLICOS: readonly GuiaPublica[] = [
    "Toca «Ya pagué», escribe el saldo, la referencia y tu banco, y adjunta la captura.",
    "Toca «Enviar a mi Gerente» y espera el aviso de «Aprobado»."
   ],
-  "cuerpo": "Desde Inicio, toca «Recargar saldo» o «Ver mi saldo». En «Saldo para viajes», toca «Comprar saldo». También puedes entrar por Billetera. Las comisiones se descuentan de este saldo y no se puede retirar. Escribe el monto en dólares dentro de los límites de tu ciudad. Elige la moneda y verifica el total antes de transferir. En bolívares, usa el monto exacto que indica la app a la tasa BCV. Copia los datos de quien atiende tu zona. Si falta el pago móvil, no transfieras. Consulta el punto de venta o pregunta a soporte dónde comprar en persona. Después de pagar, toca «Ya pagué», adjunta la captura y compara la referencia, el banco de origen y el monto con tu comprobante. Corrige o completa los datos antes de enviar. La lectura de la imagen no confirma el pago. Envía una sola vez. Si pierdes la conexión, revisa «Mis recargas» antes de volver a enviar. Tu solicitud queda en «Mis recargas» como «Enviado a tu Gerente». Cuando la confirma, cambia a «Aprobado, ya tienes tu saldo» y te llega el aviso. Si no encuentra el pago, verás «No se encontró el pago» con el motivo: corrige lo que haga falta y envíala de nuevo. Si tu Gerente no tiene saldo para vender en ese momento, no verás «Ya pagué»: verás un aviso para que no le pagues todavía. Si te atiende un Gerente de Operaciones de tu equipo con su pago móvil cargado, ves el suyo y le pagas a esa persona. Si todavía no hay ningún pago móvil cargado, en esa misma pantalla ves un aviso para que le escribas por WhatsApp."
+  "cuerpo": "Desde Inicio, toca «Recargar saldo» o «Ver mi saldo». En «Saldo para viajes», toca «Comprar saldo». También puedes entrar por Billetera. Las comisiones se descuentan de este saldo y no se puede retirar. Escribe el monto en dólares dentro de los límites de tu ciudad. Elige la moneda y verifica el total antes de transferir. En bolívares, usa el monto exacto que indica la app a la tasa BCV. Copia los datos de quien atiende tu zona. Si falta el pago móvil, no transfieras. Consulta el punto de venta o pregunta a soporte dónde comprar en persona. Después de pagar, toca «Ya pagué», adjunta la captura y compara la referencia, el banco de origen y el monto con tu comprobante. Corrige o completa los datos antes de enviar. La lectura de la imagen no confirma el pago. Envía una sola vez. Si pierdes la conexión, revisa «Mis recargas» antes de volver a enviar. Tu solicitud queda en «Mis recargas» como «Enviado a tu Gerente». Cuando la confirma, cambia a «Aprobado, ya tienes tu saldo» y te llega el aviso. Si transferiste un monto distinto al que pediste, se te acredita lo que llegó, a la tasa BCV que quedó fija al pedir, y el aviso te lo explica. Si no encuentra el pago, verás «No se encontró el pago» con el motivo: corrige lo que haga falta y envíala de nuevo. Si tu Gerente no tiene saldo para vender en ese momento, no verás «Ya pagué»: verás un aviso para que no le pagues todavía. Si te atiende un Gerente de Operaciones de tu equipo con su pago móvil cargado, ves el suyo y le pagas a esa persona. Si todavía no hay ningún pago móvil cargado, en esa misma pantalla ves un aviso para que l…"
  },
  {
   "idioma": "es",
@@ -2381,6 +2381,27 @@ export const DOCS_PUBLICOS: readonly GuiaPublica[] = [
    "Si falló, sigue lo que dice la app y toca «Probar otra vez»."
   ],
   "cuerpo": "Cuando aprobamos tu cuenta te avisamos: «Tu cuenta está lista». Abre Divoox Driver y conéctate. Arriba del inicio aparece la tarjeta «Vamos a probar que te lleguen los viajes». La prueba solo se hace cuando estás conectado: si no, no podemos saber si te suena. Toca «Hacer la prueba». La app dice: «Te mandamos una oferta de prueba en 20 segundos. Deja la app abierta y el volumen alto». Toca «Empezar la cuenta» y verás una cuenta regresiva grande, 3, 2, 1. Cuando llega a cero te mandamos la oferta. La oferta de prueba llega igual que una real: con su aviso, su sonido y su pantalla de oferta, que dice «PRUEBA DE TIMBRE». Toca «Aceptar viaje» para confirmar que te llegó. No es un viaje real: no se crea ningún cobro, comisión ni bono, y no cuenta en tu contra si la ignoras. Si todo salió bien, la app dice «¡Te llegó!» y en cuántos segundos respondiste. Tu cuenta queda marcada como probada. Si algo falló, la app te dice qué pasó y qué revisar: activar las notificaciones de Divoox Driver, subir el volumen y quitar el modo silencio o «No molestar», dejar la app «sin restricciones» en la batería, o comprobar que tienes internet. Cuando lo arregles, toca «Probar otra vez». Si ahora no puedes, toca «Ahora no»: la tarjeta vuelve unas horas después. Puedes repetir la prueba cuando quieras desde Cuenta, en «Probar el timbre». Hasta 8 veces al día, con 20 segundos de espera entre una y otra. Si te aprobamos cuando estabas desconectado, no pasa nada: el aviso te dice «Abre Divoox Driver, conéctate y haz la prueba de timbre». Necesitas la versión más reciente de Divoox Driver; si no la tie…"
+ },
+ {
+  "idioma": "es",
+  "ruta": "drivers/permissions-to-go-online",
+  "titulo": "Los dos permisos que necesitas para conectarte (Android)",
+  "resumen": "Para que no dejes de recibir viajes con la pantalla apagada, Divoox Driver en Android te pide dos cosas antes de conectarte: la ubicación en «Permitir todo el tiempo» y quitarle el ahorro de batería a la app. Se hace una sola vez.",
+  "preguntas": [
+   "¿Por qué no me deja conectarme?",
+   "¿Por qué dejan de llegarme viajes con la pantalla apagada?",
+   "¿Qué es «Permitir todo el tiempo»?",
+   "¿Cómo le quito el ahorro de batería a Divoox Driver?",
+   "¿Divoox ve mi ubicación cuando estoy desconectado?"
+  ],
+  "pasos": [
+   "Abre Divoox Driver y desliza para conectarte.",
+   "Lee la explicación de la ubicación y toca «Continuar».",
+   "En la pantalla de tu teléfono, elige «Permitir todo el tiempo» y vuelve a la app.",
+   "En la hoja de batería, toca «Batería de Driver» y elige «Sin restricciones».",
+   "Vuelve a la app, toca «Ya lo hice» y desliza para conectarte."
+  ],
+  "cuerpo": "Muchos teléfonos cierran las apps cuando apagas la pantalla, para ahorrar batería. Si cierran Divoox Driver, deja de enviar tu ubicación, sigues viéndote conectado y no te llega ningún viaje. Con estos dos permisos, tu teléfono deja trabajar a la app. Primero, la ubicación. Al deslizar para conectarte, la app te explica para qué usa tu ubicación y cuándo: solo mientras estás conectado o con un viaje en curso. Toca «Continuar» y, en la pantalla de tu teléfono, elige «Permitir todo el tiempo» (en algunos teléfonos dice «Permitir siempre»). Segundo, la batería. La app te muestra los pasos de tu marca de teléfono. Toca «Batería de Driver» y elige «Sin restricciones» o «No optimizar». Si tu teléfono tiene «Inicio automático», actívalo para Divoox Driver. Vuelve a la app y toca «Ya lo hice». Si dices «Ahora no» o «Después», la app no te conecta y te deja el motivo a la vista, con un botón para hacerlo cuando quieras. Cuando termines, verás «Listo. Ahora desliza para conectarte». Si ya estabas conectado y aparece el aviso «Tu ubicación no se está actualizando», toca su botón: la app revisa estos dos permisos y tu GPS, y te dice cuál falta. En iPhone no hace falta nada de esto."
  },
  {
   "idioma": "es",
@@ -3736,6 +3757,7 @@ export const DOCS_PUBLICOS: readonly GuiaPublica[] = [
    "¿Qué hago si no me llega el código?",
    "¿Cómo confirmo mi celular por WhatsApp?",
    "¿Cómo cambio el número si lo escribí mal?",
+   "¿Cómo cambio mi número de celular si ya lo había confirmado?",
    "¿Tengo que confirmar mi celular si ya tenía cuenta?"
   ],
   "pasos": [
@@ -3743,9 +3765,10 @@ export const DOCS_PUBLICOS: readonly GuiaPublica[] = [
    "En «Confirma tu celular», abre el mensaje de Divoox en WhatsApp con tu código de 6 números.",
    "Toca «Copiar código» y pégalo en la app, o escríbelo. Se confirma solo al completar los 6 números.",
    "Si no llega, toca «Verificar por WhatsApp» y envía el mensaje tal cual, o «Enviármelo por SMS» cuando la app te lo permita, o cambia el número si estaba mal.",
-   "Cuando veas «Tu celular quedó confirmado», toca «Continuar» y sigue usando la app."
+   "Cuando veas «Tu celular quedó confirmado», toca «Continuar» y sigue usando la app.",
+   "Si más adelante cambias de número: menú de tu cuenta, «Configuración», «Cambiar número de celular». Escribe el número nuevo y tu contraseña, y confírmalo con el código que te llega."
   ],
-  "cuerpo": "Confirmar el celular protege tu cuenta: así sabemos que el número es tuyo, podemos avisarte de tus pedidos y viajes, y nadie puede crear cuentas a tu nombre. Apenas creas tu cuenta, la app te muestra «Confirma tu celular» y te envía el código por WhatsApp, desde la cuenta oficial de Divoox, al número que escribiste. En el mensaje toca «Copiar código» y pégalo en la app. Si WhatsApp no está disponible, el código te llega por SMS, y en muchos teléfonos aparece solo encima del teclado. El código vale 10 minutos. Si no te llega por WhatsApp, espera unos segundos y toca «Enviármelo por SMS»: la app te dice cuánto falta para poder pedirlo. Si escribiste mal el número, toca «¿Número equivocado? Cámbialo», corrígelo y te enviamos el código al número nuevo. ¿No te llega el código? Toca «Verificar por WhatsApp». Se abre WhatsApp con tu código ya escrito, dirigido a la cuenta oficial de Divoox: envía el mensaje tal cual, desde el mismo número de tu cuenta, y vuelve a la app. En unos segundos tu celular queda confirmado y la pantalla avanza sola. Funciona igual en la app de Divoox, en Divoox Driver y en divoox.com. Si después de varios intentos sigue sin llegar, en la misma pantalla tienes cómo escribirnos. Nunca te quedas sin salida. Cada número de celular se confirma en una sola cuenta. Si tu número ya está confirmado en otra cuenta de Divoox, entra con esa cuenta o escríbenos a Soporte. Si ya tenías tu cuenta de cliente o de conductor de antes, no tienes que hacer nada para seguir usándola. Puedes confirmar tu celular cuando quieras desde el aviso de arriba de la app. Si tienes un…"
+  "cuerpo": "Confirmar el celular protege tu cuenta: así sabemos que el número es tuyo, podemos avisarte de tus pedidos y viajes, y nadie puede crear cuentas a tu nombre. Apenas creas tu cuenta, la app te muestra «Confirma tu celular» y te envía el código por WhatsApp, desde la cuenta oficial de Divoox, al número que escribiste. En el mensaje toca «Copiar código» y pégalo en la app. Si WhatsApp no está disponible, el código te llega por SMS, y en muchos teléfonos aparece solo encima del teclado. El código vale 10 minutos. Si no te llega por WhatsApp, espera unos segundos y toca «Enviármelo por SMS»: la app te dice cuánto falta para poder pedirlo. Si escribiste mal el número, toca «¿Número equivocado? Cámbialo», corrígelo y te enviamos el código al número nuevo. ¿No te llega el código? Toca «Verificar por WhatsApp». Se abre WhatsApp con tu código ya escrito, dirigido a la cuenta oficial de Divoox: envía el mensaje tal cual, desde el mismo número de tu cuenta, y vuelve a la app. En unos segundos tu celular queda confirmado y la pantalla avanza sola. Funciona igual en la app de Divoox, en Divoox Driver y en divoox.com. Si después de varios intentos sigue sin llegar, en la misma pantalla tienes cómo escribirnos. Nunca te quedas sin salida. ¿Cambiaste de número? Lo actualizas tú mismo, también si ya lo habías confirmado. Abre el menú de tu cuenta y entra a «Configuración»; en «Cambiar número de celular» escribe tu número nuevo y tu contraseña, y toca «Cambiar número». Te enviamos un código al número nuevo para confirmarlo, igual que al crear tu cuenta. No necesitas tener a mano el número an…"
  },
  {
   "idioma": "es",
@@ -6173,6 +6196,27 @@ export const DOCS_PUBLICOS: readonly GuiaPublica[] = [
  },
  {
   "idioma": "en",
+  "ruta": "drivers/permissions-to-go-online",
+  "titulo": "The two permissions you need to go online (Android)",
+  "resumen": "So you keep getting requests with the screen off, Divoox Driver on Android asks for two things before you go online: location set to “Allow all the time” and battery saving turned off for the app. You do it once.",
+  "preguntas": [
+   "Why can’t I go online?",
+   "Why do requests stop arriving when my screen is off?",
+   "What is “Allow all the time”?",
+   "How do I turn off battery saving for Divoox Driver?",
+   "Does Divoox see my location when I am offline?"
+  ],
+  "pasos": [
+   "Open Divoox Driver and slide to go online.",
+   "Read the location explanation and tap “Continue.”",
+   "On your phone’s screen, choose “Allow all the time” and go back to the app.",
+   "On the battery sheet, tap “Driver battery” and choose “Unrestricted.”",
+   "Go back to the app, tap “I did it,” and slide to go online."
+  ],
+  "cuerpo": "Many phones close apps when you turn the screen off, to save battery. If they close Divoox Driver, it stops sending your location, you still look online, and no request reaches you. With these two permissions, your phone lets the app work. First, location. When you slide to go online, the app explains what it uses your location for and when: only while you are online or on a trip. Tap “Continue” and, on your phone’s screen, choose “Allow all the time.” Second, battery. The app shows the steps for your phone brand. Tap “Driver battery” and choose “Unrestricted” or “Don’t optimize.” If your phone has “Autostart,” turn it on for Divoox Driver. Go back to the app and tap “I did it.” If you tap “Not now” or “Later,” the app does not put you online and keeps the reason in view, with a button to do it whenever you want. When you finish, you will see “Done. Now slide to go online.” If you were already online and the notice “Your location isn’t updating” shows up, tap its button: the app checks these two permissions and your GPS, and tells you which one is missing. On iPhone none of this is needed."
+ },
+ {
+  "idioma": "en",
   "ruta": "drivers/welcome-voice",
   "titulo": "The welcome voice: your phone greets your rider",
   "resumen": "On Moto, Car and Motocarro rides, your phone greets the rider by name when you start the ride and says goodbye when you arrive, with the Divoox voice. It comes on by default and you can turn it off at any time.",
@@ -7520,6 +7564,7 @@ export const DOCS_PUBLICOS: readonly GuiaPublica[] = [
    "What do I do if the code doesn’t arrive?",
    "How do I confirm my cell phone with WhatsApp?",
    "How do I change the number if I typed it wrong?",
+   "How do I change my cell phone number after I already confirmed it?",
    "Do I have to confirm my cell phone if I already had an account?"
   ],
   "pasos": [
@@ -7527,9 +7572,10 @@ export const DOCS_PUBLICOS: readonly GuiaPublica[] = [
    "On “Confirm your cell phone,” open the Divoox message on WhatsApp with your 6-digit code.",
    "Tap “Copy code” and paste it in the app, or type it. It confirms on its own once all 6 digits are in.",
    "If it doesn’t arrive, tap “Verify with WhatsApp” and send the message as is, or “Text it to me instead” when the app lets you, or change the number if it was wrong.",
-   "When you see “Your cell phone is confirmed,” tap “Continue” and keep using the app."
+   "When you see “Your cell phone is confirmed,” tap “Continue” and keep using the app.",
+   "If you get a new number later: your account menu, “Settings,” “Change mobile number.” Enter the new number and your password, and confirm it with the code you receive."
   ],
-  "cuerpo": "Confirming your cell phone protects your account: it tells us the number is yours, lets us update you about your orders and rides, and keeps anyone from opening accounts in your name. Right after you create your account, the app shows “Confirm your cell phone” and sends the code on WhatsApp, from Divoox’s official account, to the number you entered. In the message, tap “Copy code” and paste it in the app. If WhatsApp isn’t available, the code comes by text, and on many phones it shows up above the keyboard. The code is good for 10 minutes. If it doesn’t arrive on WhatsApp, wait a few seconds and tap “Text it to me instead”: the app tells you how long until you can request it. If you mistyped your number, tap “Wrong number? Change it,” fix it, and we’ll send the code to the new number. Not getting the code? Tap “Verify with WhatsApp.” WhatsApp opens with your code already typed, addressed to Divoox’s official account: send the message as is, from the same number on your account, and come back to the app. In a few seconds your cell phone is confirmed and the screen moves on by itself. It works the same in the Divoox app, in Divoox Driver and on divoox.com. If it still doesn’t arrive after a few tries, the same screen shows you how to reach us. You’re never stuck. Each cell phone number is confirmed on one account only. If your number is already confirmed on another Divoox account, sign in with that account or contact Support. If you already had a customer or driver account, you don’t need to do anything to keep using it. You can confirm your cell phone anytime from the notic…"
+  "cuerpo": "Confirming your cell phone protects your account: it tells us the number is yours, lets us update you about your orders and rides, and keeps anyone from opening accounts in your name. Right after you create your account, the app shows “Confirm your cell phone” and sends the code on WhatsApp, from Divoox’s official account, to the number you entered. In the message, tap “Copy code” and paste it in the app. If WhatsApp isn’t available, the code comes by text, and on many phones it shows up above the keyboard. The code is good for 10 minutes. If it doesn’t arrive on WhatsApp, wait a few seconds and tap “Text it to me instead”: the app tells you how long until you can request it. If you mistyped your number, tap “Wrong number? Change it,” fix it, and we’ll send the code to the new number. Not getting the code? Tap “Verify with WhatsApp.” WhatsApp opens with your code already typed, addressed to Divoox’s official account: send the message as is, from the same number on your account, and come back to the app. In a few seconds your cell phone is confirmed and the screen moves on by itself. It works the same in the Divoox app, in Divoox Driver and on divoox.com. If it still doesn’t arrive after a few tries, the same screen shows you how to reach us. You’re never stuck. Got a new number? You update it yourself, even if you had already confirmed the old one. Open your account menu and go to “Settings”; under “Change mobile number,” enter your new number and your password, and tap “Change number.” We send a code to the new number to confirm it, just like when you created your account…"
  },
  {
   "idioma": "en",

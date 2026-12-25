@@ -1631,5 +1631,15 @@
   "gerente-casos-celular-en": [480, 1039, 750, 1624, "5d4997e5"],
   "gerente-casos-celular-es": [480, 1039, 750, 1624, "35c104a0"],
   "gerente-casos-lista-en": [1100, 773, 2000, 1406, "dc85ac26"],
-  "gerente-casos-lista-es": [1100, 773, 2000, 1406, "529ec38a"]
+  "gerente-casos-lista-es": [1100, 773, 2000, 1406, "529ec38a"],
+  "recorrido-celular-ajustes-en": [540, 715],
+  "recorrido-celular-ajustes-es": [540, 715],
+  "recorrido-celular-nuevo-en": [540, 1169],
+  "recorrido-celular-nuevo-es": [540, 1169],
+  "recorrido-permisos-conectarse-bateria-en": [720, 1600],
+  "recorrido-permisos-conectarse-bateria-es": [720, 1600],
+  "recorrido-permisos-conectarse-divulgacion-en": [720, 1600],
+  "recorrido-permisos-conectarse-divulgacion-es": [720, 1600],
+  "recorrido-permisos-conectarse-motivo-en": [720, 1600],
+  "recorrido-permisos-conectarse-motivo-es": [720, 1600]
 }

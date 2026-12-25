@@ -54,6 +54,11 @@ export const esquemaConfigPais = z.object({
    */
   recargaStripeMin: z.number().int().min(1).nullable().optional(),
   recargaMax: z.number().int().min(1),
+  /**
+   * C-RECARGA-MONTO-RECIBIDO (24 dic 2026): hasta cuánto de lo pedido puede confirmar un Gerente como
+   * «monto que llegó», en puntos base. Sin escribir = 20 000 (el doble).
+   */
+  recargaRecibidaMaxPb: z.number().int().min(10_000).max(100_000).optional(),
   recargasSemanaMax: z.number().int().min(1).max(200),
   /** Lo que gana el punto de venta por cada recarga vendida, en puntos base. */
   comisionPuntoPb: z.number().int().min(0).max(5000),

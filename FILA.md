@@ -19,9 +19,17 @@
 
 ## Casos de soporte para gerencias, pantallas del panel (25 dic 2026, C-CASOS-SOPORTE) — todos los países
 
-- [ ] [para: desarrollador] Casos por correo (67fc3654f9a), devuelto: abre casos a ex gerencias, un correo de casos puesto sin comprobar captura lo que escribe un tercero, y «escríbela aquí» sale en casos ajenos (`casosSoporte/codigos.ts:215`, `entrada.ts:66`, `MisCasos.tsx:549`).
+- [x] [para: desarrollador] (hecho en b3e25ef9f4e) Casos por correo (67fc3654f9a), devuelto: abre casos a ex gerencias, un correo de casos puesto sin comprobar captura lo que escribe un tercero, y «escríbela aquí» sale en casos ajenos (`casosSoporte/codigos.ts:215`, `entrada.ts:66`, `MisCasos.tsx:549`).
 - [x] [para: desarrollador] Casos de soporte: la guía manda al Fleet Partner a una pestaña que no tiene, promete reabrir después de siete días y «Mis casos» firma «Tú» notas ajenas (hallazgos en `docs/autorizaciones/2026-12-25-superadmin-armazon-casos-soporte.md`).
 - [x] [para: revisor-calidad] Revisar las pantallas del panel en `fase-casos-soporte-25dic` (Casos, Lo aprendido, Mis casos, fichas y contador del menú) antes de publicar.
+
+## Sí llegó, con el monto que llegó de verdad (24 dic 2026, C-RECARGA-MONTO-RECIBIDO, Gerencia) — todos los países con pago móvil, hoy Venezuela · rama `fase-recarga-monto-recibido`
+
+- [x] [para: revisor-calidad] Segunda revisión de la rama `fase-recarga-monto-recibido` — visto bueno al código en bc009add951.
+- [ ] [para: revisor-calidad] Mirar el arreglo del hallazgo menor en c045dacf2fb: la llave de una recarga no sirve para una venta normal, y el recibo de la venta que reemplaza a una anulada no se repite.
+- [x] [para: tesorero] Contestar como dueño el papel `docs/autorizaciones/2026-12-24-billetera-monto-recibido.md` — contestado el 24 dic: sí, con dudas; reconfirmado tras bc009add951.
+- [ ] [para: gerencia] Firmar en un commit aparte el papel `docs/autorizaciones/2026-12-24-billetera-monto-recibido.md` (con `Cambio: c045dacf2fb`, que cubre los tres commits).
+- [ ] [para: desarrollador] Al entrar a main: subir las cuatro capturas nuevas de la guía del Gerente con `node scripts/docs/subir-capturas-almacen.mjs`.
 
 ## Cupo de correo nacional devuelto (24 dic 2026, C-CORREO-CUPO-NACIONAL) — Venezuela · rama `fase-pendientes-corte-25dic`
 
@@ -31,7 +39,7 @@
 
 ## Lo pedido de nuevo que no se cierra (revisor de calidad, 25 dic) — todos los países
 
-- [ ] [para: desarrollador] Subir la licencia desde el perfil (`rutas/conductorPapeles.ts`, POST /conductor/papeles) y la cédula o la cara por la ruta vieja (`rutas/kyc.ts`, /kyc/foto/:pieza) no llaman a `cumplirPedidos`; tampoco lo cierran `decidirKyc` ni `decidirDocumentoVehiculo` al aprobar. El pedido queda abierto y el conductor puede quedar en pausa aunque ya cumplió. Además, tocar un aviso de tipo «papeles» en Driver (`apps/repartidor/src/Inicio.tsx`) no abre la pantalla de papeles. Módulos congelados: pasa por su dueño.
+- [x] (C-PEDIDO-SE-CIERRA, 25 dic; queda abierto solo lo de Driver: tocar el aviso «papeles» no abre la pantalla) [para: desarrollador] Subir la licencia desde el perfil (`rutas/conductorPapeles.ts`, POST /conductor/papeles) y la cédula o la cara por la ruta vieja (`rutas/kyc.ts`, /kyc/foto/:pieza) no llaman a `cumplirPedidos`; tampoco lo cierran `decidirKyc` ni `decidirDocumentoVehiculo` al aprobar. El pedido queda abierto y el conductor puede quedar en pausa aunque ya cumplió. Además, tocar un aviso de tipo «papeles» en Driver (`apps/repartidor/src/Inicio.tsx`) no abre la pantalla de papeles. Módulos congelados: pasa por su dueño.
 
 ## Devuelto por revisor-calidad el 24 dic · C-DOCUMENTOS-ESPERANDO (todos los países)
 
@@ -49,6 +57,7 @@ Detalle en `docs/investigaciones-rea/2026-12-24-ubicacion-que-no-se-pierde.md`, 
 - [x] Sesión ilegible no apaga el rastreo (distinguir «sin token» de «no pude leer»).
 - [x] `iniciarUbicacionFondo`: mirar `AppState` justo antes de detener, candado y reintento.
 - [x] Reloj adelantado: `lecturaVieja` no cuenta como enviado y a la tercera se usa la hora de recepción (C-RASTREO-FIRME).
+- [ ] Política de privacidad: en el próximo cambio, nombrar también que se guarda cuántos cortes hubo y la fecha del último (observación del dueño del módulo web, 25 dic; no frenó la firma). Todos los países.
 - [ ] Reloj adelantado: avisarle al conductor que la hora de su teléfono está mal, y probarlo en teléfono real.
 - [x] Tope del envío en fondo por debajo de 15 s. Hecho 25 dic (C-ENVIO-CABE-EN-EL-TRABAJO); falta tienda.
 - [ ] El pulso vuelve a pedir ubicaciones y guarda el resultado.
@@ -65,7 +74,7 @@ Detalle en `docs/investigaciones-rea/2026-12-24-ubicacion-que-no-se-pierde.md`, 
 - [ ] [para: investigador] Todos los países: un conductor sin ciudad elegida cambia de zona y de país solo por mandar ubicación desde otro lado (cuenta de pruebas de El Vigía pasó a Detroit).
 - [ ] [para: desarrollador] Merchant · Venezuela: la tarjeta dice «te quedaste sin saldo y no estás recibiendo pedidos» y el pedido entra igual; decidir cuál de las dos cosas manda.
 - [ ] [para: desarrollador] Tiendas: la comprobación previa a subir (`sin-franja`) eligió el teléfono conectado en vez del emulador y desinstaló la app de pruebas; debe elegir siempre un emulador.
-- [ ] [para: tiendas-lanzamientos] Driver 0.1.192: leer en Play Console ofuscación y «Optimization» (Google pide 25 % en febrero de 2027) y anotarlo en C-DRIVER-R8.md.
+- [x] HECHO 25 dic (Driver 84 %, Merchant 93 %, «Alta» los dos; anotado en C-DRIVER-R8 y C-MERCHANT-R8) [para: tiendas-lanzamientos] Driver 0.1.192: leer en Play Console ofuscación y «Optimization» (Google pide 25 % en febrero de 2027) y anotarlo en C-DRIVER-R8.md.
 
 ## El plazo vence y el conductor completo sigue trabajando (24 dic 2026, C-PLAZO-HABILITA-SOLO, Gerencia) — todos los países con plazo, hoy Venezuela · rama `fase-plazo-habilita-solo-24dic`
 

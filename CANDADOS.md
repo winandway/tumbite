@@ -162,6 +162,7 @@ commit regenera este índice solo (C-CANDADOS-UN-ARCHIVO).
 - [C-CAMARA-EN-TODA-SUBIDA](docs/candados/C-CAMARA-EN-TODA-SUBIDA.md) · C-CAMARA-EN-TODA-SUBIDA: toda casilla de subir imagen ofrece «Tomar foto» (regla global de Richard del 9 nov 2026, punto D8; hecho el 10 nov) — todos los países
 - [C-CAMARA-SIN-CAMARA](docs/candados/C-CAMARA-SIN-CAMARA.md) · C-CAMARA-SIN-CAMARA — un aparato sin cámara lo dice en palabras y deja los archivos (18 nov 2026) — todos los países
 - [C-CAMARA-WEB-NATIVA](docs/candados/C-CAMARA-WEB-NATIVA.md) · C-CAMARA-WEB-NATIVA: en Driver abierta en el navegador del celular, cada foto de verificación usa la cámara del teléfono (29 nov 2026, orden de Richard) — todos los países
+- [C-CAMBIAR-CELULAR](docs/candados/C-CAMBIAR-CELULAR.md) · C-CAMBIAR-CELULAR · La persona cambia su número de celular sola, con su contraseña, y el número nuevo se confirma con código (24 dic 2026, Richard) — todos los países · servidor y panel salen al publicar; Divoox Merchant necesita compilación nueva
 - [C-CAMBIAR-CIUDAD-ADMIN](docs/candados/C-CAMBIAR-CIUDAD-ADMIN.md) · C-CAMBIAR-CIUDAD-ADMIN · El equipo cambia la ciudad de un conductor desde su ficha (piloto, 18 nov 2026) — todos los países
 - [C-CAMBIAR-DESTINO](docs/candados/C-CAMBIAR-DESTINO.md) · C-CAMBIAR-DESTINO · El pasajero cambia el destino con el viaje en curso, ve el precio nuevo y confirma (2 dic 2026, orden de Richard por Gerencia) — todos los países · Moto y Carro · servidor, Divoox y Driver (las apps necesitan compilación nueva)
 - [C-CAMBIAR-FOTO-PERFIL](docs/candados/C-CAMBIAR-FOTO-PERFIL.md) · C-CAMBIAR-FOTO-PERFIL · El conductor cambia su foto de perfil, con revisión (10 dic 2026, Richard) — todos los países
@@ -309,8 +310,10 @@ commit regenera este índice solo (C-CANDADOS-UN-ARCHIVO).
 - [C-COMANDA-COMPLETA](docs/candados/C-COMANDA-COMPLETA.md) · C-COMANDA-COMPLETA: la comanda de cocina completa, en 58 u 80 mm (8 nov 2026, Richard) — todos los países
 - [C-COMANDA](docs/candados/C-COMANDA.md) · C-COMANDA (29 oct 2026) — todos los países
 - [C-COMERCIO-CONTACTOS](docs/candados/C-COMERCIO-CONTACTOS.md) · C-COMERCIO-CONTACTOS · el comercio confirma su celular (WhatsApp) y su correo antes de entrar a su panel (21 dic 2026, Richard) — todos los países · servidor, panel web y app Merchant
+- [C-COMERCIO-SIN-CARTA](docs/candados/C-COMERCIO-SIN-CARTA.md) · C-COMERCIO-SIN-CARTA · Al comercio aprobado sin platos se le recuerda que suba su carta (25 dic 2026, Richard) — todos los países
 - [C-COMERCIO-SIN-PRONTO](docs/candados/C-COMERCIO-SIN-PRONTO.md) · C-COMERCIO-SIN-PRONTO (14 dic 2026, orden de Gerencia) — todos los países · Merchant y panel del comercio
 - [C-COMERCIOS-REVISOR](docs/candados/C-COMERCIOS-REVISOR.md) · C-COMERCIOS-REVISOR · Un revisor automático aprueba los comercios completos y les pide lo que falta (2 dic 2026, Richard por Gerencia: «los comercios están como abandonados… que el bot revise los comercios y si todo está bien, que lo acepte… Si le falta algo, se lo pide al comercio») — todos los países
+- [C-COMIDA-CON-CARTA](docs/candados/C-COMIDA-CON-CARTA.md) · C-COMIDA-CON-CARTA · Comida solo se ofrece donde un comercio ya tiene algo que vender (25 dic 2026, Richard) — todos los países
 - [C-COMIDA-DEL-VISITANTE](docs/candados/C-COMIDA-DEL-VISITANTE.md) · C-COMIDA-DEL-VISITANTE · con un estado en su propia base, nadie ve el menú vacío: el catálogo se lee en la base del lugar y, al pedir, la cuenta viaja (18 dic 2026, Gerencia por orden de Richard: «una persona de Bolívar que pide comida en Valencia no puede recibir un error ni un menú vacío») — Venezuela y todos · servidor
 - [C-COMIDA-PAGO-RESTAURANTE](docs/candados/C-COMIDA-PAGO-RESTAURANTE.md) · C-COMIDA-PAGO-RESTAURANTE · El cliente le paga la comida directo al restaurante (22 nov 2026) — Venezuela y todo país con la bandera
 - [C-COMIDA-VE-CIRCUITO](docs/candados/C-COMIDA-VE-CIRCUITO.md) · C-COMIDA-VE-CIRCUITO · Comida en El Vigía de punta a punta: prepago, efectivo y pago móvil (13 nov 2026) — Venezuela
@@ -505,6 +508,7 @@ commit regenera este índice solo (C-CANDADOS-UN-ARCHIVO).
 - [C-ENLACE-EN-FRASE](docs/candados/C-ENLACE-EN-FRASE.md) · C-ENLACE-EN-FRASE · la frase con su dirección queda completa y el botón sale igual (22 dic 2026, Gerencia) — todos los países · servidor (plantilla de correos)
 - [C-ENLACE-INVITACION](docs/candados/C-ENLACE-INVITACION.md) · C-ENLACE-INVITACION: el enlace de invitación de un repartidor abre su página, no la app Driver (10 nov 2026) — todos los países
 - [C-ENLACE-MI-EQUIPO](docs/candados/C-ENLACE-MI-EQUIPO.md) · C-ENLACE-MI-EQUIPO · un clic directo a «Mi equipo» del Gerente de Zona (30 nov 2026, orden de Richard por Gerencia) — todos los países · compartido, servidor y Driver (celular y web)
+- [C-ENLACE-SECRETO-NO-SALE](docs/candados/C-ENLACE-SECRETO-NO-SALE.md) · C-ENLACE-SECRETO-NO-SALE · Una página que se abre con un código secreto no se mide, no deja referente y no se indexa (25 dic 2026, hallazgo del revisor de calidad) — todos los países · servidor
 - [C-ENLACES-ABREN-APP--2](docs/candados/C-ENLACES-ABREN-APP--2.md) · C-ENLACES-ABREN-APP · contraste del botón «Abrir» (29 nov 2026) — todos los países
 - [C-ENLACES-ABREN-APP](docs/candados/C-ENLACES-ABREN-APP.md) · C-ENLACES-ABREN-APP · Todo enlace de Divoox abre la app instalada en su pantalla; sin la app, la web en esa misma pantalla (29 nov 2026, orden de Richard por Gerencia) — todos los países · compartido, servidor, web y las tres apps
 - [C-ENLACES-SIN-PRUEBAS-EN-PRODUCCION](docs/candados/C-ENLACES-SIN-PRUEBAS-EN-PRODUCCION.md) · C-ENLACES-SIN-PRUEBAS-EN-PRODUCCION — la compilación de tienda solo declara divoox.com en sus enlaces (30 nov 2026) — todos los países
@@ -1063,6 +1067,7 @@ commit regenera este índice solo (C-CANDADOS-UN-ARCHIVO).
 - [C-PEDIDO-NUEVO-ARRIBA](docs/candados/C-PEDIDO-NUEVO-ARRIBA.md) · C-PEDIDO-NUEVO-ARRIBA.md
 - [C-PEDIDO-PROGRAMADO](docs/candados/C-PEDIDO-PROGRAMADO.md) · C-PEDIDO-PROGRAMADO (29 oct 2026) — todos los países
 - [C-PEDIDO-PRUEBA](docs/candados/C-PEDIDO-PRUEBA.md) · C-PEDIDO-PRUEBA (2 nov 2026, BRE-4) — todos los países
+- [C-PEDIDO-SE-CIERRA](docs/candados/C-PEDIDO-SE-CIERRA.md) · C-PEDIDO-SE-CIERRA.md
 - [C-PEDIDOS-FAVORITOS](docs/candados/C-PEDIDOS-FAVORITOS.md) · C-PEDIDOS-FAVORITOS: pestaña Pedidos real, Favoritos reales y recibo (puntos 12 y 13, 18 oct 2026)
 - [C-PEDIR-NO-QUITA-VERDE](docs/candados/C-PEDIR-NO-QUITA-VERDE.md) · C-PEDIR-NO-QUITA-VERDE — pedir de nuevo UNA foto no rechaza el vehículo ni quita el verde (30 nov 2026, EMERGENCIA, caso Victor VE-TUC-000008) — todos los países
 - [C-PEDIR-OTRA-VEZ](docs/candados/C-PEDIR-OTRA-VEZ.md) · C-PEDIR-OTRA-VEZ (29 oct 2026) — todos los países
@@ -1178,6 +1183,7 @@ commit regenera este índice solo (C-CANDADOS-UN-ARCHIVO).
 - [C-REABRIR-CIUDAD](docs/candados/C-REABRIR-CIUDAD.md) · C-REABRIR-CIUDAD · una ciudad apagada se vuelve a abrir sin error (7 dic 2026) — todos los países
 - [C-REACT-1](docs/candados/C-REACT-1.md) · C-REACT-1 · Una sola copia de React
 - [C-REBOTE-TEMPORAL](docs/candados/C-REBOTE-TEMPORAL.md) · C-REBOTE-TEMPORAL: un freno temporal del proveedor no es un buzón muerto (21 nov 2026, el primer líder de El Vigía) — todos los países
+- [C-RECARGA-MONTO-RECIBIDO](docs/candados/C-RECARGA-MONTO-RECIBIDO.md) · C-RECARGA-MONTO-RECIBIDO · se acredita lo que llegó de verdad, no lo que se pidió (24 dic 2026, Gerencia, caso real de Valencia) — todos los países con pago móvil, hoy Venezuela · servidor, paneles y Docs
 - [C-RECARGA-PAGO-MOVIL](docs/candados/C-RECARGA-PAGO-MOVIL.md) · C-RECARGA-PAGO-MOVIL (13 dic 2026, Richard por Gerencia) — Venezuela · servidor, paneles y app Driver
 - [C-RECARGA-TARJETA-MINIMO](docs/candados/C-RECARGA-TARJETA-MINIMO.md) · C-RECARGA-TARJETA-MINIMO y C-RECARGA-TARJETA-ALOJADA — recargar el saldo con tarjeta, con mínimo propio y en la página del procesador (19 nov 2026) — Perú; el mínimo sirve a cualquier país
 - [C-RECARGO-NOCHE](docs/candados/C-RECARGO-NOCHE.md) · C-RECARGO-NOCHE · Tarifa nocturna por ciudad y servicio (Richard, 25 nov 2026; corregido tras la devolución del revisor) — Venezuela (El Vigía, Moto, +30 %) y cualquier ciudad que la encienda · servidor, panel, Docs; la línea en la app de clientes necesita app nueva

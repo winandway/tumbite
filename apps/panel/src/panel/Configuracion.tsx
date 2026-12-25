@@ -35,6 +35,18 @@ const T = {
     noCoinciden: 'Las dos contraseñas nuevas no son iguales.',
     cambiarClave: 'Cambiar contraseña',
     claveCambiada: 'Contraseña cambiada. Las otras sesiones se cerraron.',
+    // C-CAMBIAR-CELULAR
+    celularTitulo: 'Cambiar número de celular',
+    celularActual: 'Tu número de hoy:',
+    celularConfirmado: 'Celular confirmado',
+    celularSinConfirmar: 'Sin confirmar',
+    celularNuevo: 'Número nuevo',
+    celularAyuda:
+      'Escribe tu número nuevo y tu contraseña. Te mandamos un código a ese número para confirmarlo.',
+    cambiarCelular: 'Cambiar número',
+    celularCambiado: 'Número cambiado.',
+    celularIgual: 'Ese ya es tu número.',
+    celularFijo: 'Para cambiarlo, usa «Cambiar número de celular», más abajo.',
     correo: 'Correo',
     correoNuevo: 'Correo nuevo',
     confirmaClave: 'Tu contraseña, para confirmar',
@@ -81,6 +93,18 @@ const T = {
     correoNuevo: 'New email',
     confirmaClave: 'Your password, to confirm',
     cambiarCorreo: 'Change email',
+    // C-CAMBIAR-CELULAR
+    celularTitulo: 'Change mobile number',
+    celularActual: 'Your number today:',
+    celularConfirmado: 'Mobile confirmed',
+    celularSinConfirmar: 'Not confirmed',
+    celularNuevo: 'New number',
+    celularAyuda:
+      'Enter your new number and your password. We’ll send a code to that number to confirm it.',
+    cambiarCelular: 'Change number',
+    celularCambiado: 'Number changed.',
+    celularIgual: 'That’s already your number.',
+    celularFijo: 'To change it, use “Change mobile number” below.',
     correoCambiado: 'Email changed. We sent you a link to confirm it.',
     sinConfirmar: 'Your email isn’t confirmed yet.',
     rebotado:
@@ -107,6 +131,8 @@ type Perfil = {
   nombre: string;
   correo: string;
   telefono: string;
+  /** C-CAMBIAR-CELULAR: confirmado con el código; se cambia en su propia tarjeta, con la contraseña. */
+  telefonoConfirmado?: boolean;
   fechaNacimiento: string | null;
   idioma: Idioma;
   correoConfirmado: boolean;
@@ -143,6 +169,7 @@ export function Configuracion({
       fecha: '',
       idioma: idioma as string,
       correoNuevo: '',
+      celularNuevo: '',
       sms: false,
     },
     almacen: almacenNavegador,
@@ -152,6 +179,10 @@ export function Configuracion({
   const [nueva, setNueva] = useState('');
   const [repetir, setRepetir] = useState('');
   const [claveCorreo, setClaveCorreo] = useState('');
+  // Las contraseñas nunca se guardan en el borrador (regla de formularios).
+  const [claveCelular, setClaveCelular] = useState('');
+  // Cuál de los formularios se envió: el error del celular sale debajo de SU casilla.
+  const [envio, setEnvio] = useState<'datos' | 'celular' | 'correo' | ''>('');
   const [aviso, setAviso] = useState<{ donde: string; texto: string } | null>(null);
   const [error, setError] = useState<{ mensaje: string; campo?: string } | null>(null);
 
@@ -165,6 +196,7 @@ export function Configuracion({
           fecha: r.perfil.fechaNacimiento ?? '',
           idioma: r.perfil.idioma,
           correoNuevo: '',
+          celularNuevo: '',
           sms: Boolean(r.perfil.smsConsentimiento),
         });
       })
@@ -180,6 +212,7 @@ export function Configuracion({
 
   async function guardarDatos(e: React.FormEvent) {
     e.preventDefault();
+    setEnvio('datos');
     setError(null);
     setAviso(null);
     try {
@@ -204,6 +237,7 @@ export function Configuracion({
 
   async function cambiarClave(e: React.FormEvent) {
     e.preventDefault();
+    setEnvio('');
     setError(null);
     setAviso(null);
     if (nueva !== repetir) return setError({ mensaje: t.noCoinciden, campo: 'repetir' });
@@ -220,6 +254,7 @@ export function Configuracion({
 
   async function cambiarCorreo(e: React.FormEvent) {
     e.preventDefault();
+    setEnvio('correo');
     setError(null);
     setAviso(null);
     try {
@@ -239,7 +274,44 @@ export function Configuracion({
     }
   }
 
+  /**
+   * C-CAMBIAR-CELULAR: el número nuevo, con la contraseña. Queda sin confirmar: si el código puede
+   * salir, la página se vuelve a cargar y la pantalla del código lo pide (la misma del registro).
+   */
+  async function cambiarCelular(e: React.FormEvent) {
+    e.preventDefault();
+    setEnvio('celular');
+    setError(null);
+    setAviso(null);
+    try {
+      const r = await pedir<{
+        cambiado: boolean;
+        telefono: string;
+        puerta: { obligatorio: boolean } | null;
+      }>('POST', '/datos/cuentas/telefono/cambiar', {
+        telefono: v.celularNuevo,
+        clave: claveCelular,
+      });
+      setClaveCelular('');
+      b.cargar({ ...v, telefono: r.telefono, celularNuevo: '', sms: r.cambiado ? false : v.sms });
+      if (r.cambiado && r.puerta) return window.location.reload();
+      setPerfil((p) =>
+        p
+          ? {
+              ...p,
+              telefono: r.telefono,
+              ...(r.cambiado ? { telefonoConfirmado: false, smsConsentimiento: false } : {}),
+            }
+          : p,
+      );
+      setAviso({ donde: 'celular', texto: r.cambiado ? t.celularCambiado : t.celularIgual });
+    } catch (x) {
+      falla(x);
+    }
+  }
+
   async function reenviar() {
+    setEnvio('');
     try {
       await pedir('POST', '/datos/cuentas/confirmar/reenviar', {});
       setAviso({ donde: 'correo', texto: t.reenviado });
@@ -253,6 +325,7 @@ export function Configuracion({
   const [saldoBorrar, setSaldoBorrar] = useState<number | null>(null);
   const [aceptaSaldo, setAceptaSaldo] = useState(false);
   async function borrar() {
+    setEnvio('');
     if (saldoBorrar == null) {
       // Si no se pudo leer el saldo, se dice y no se sigue: nunca se borra a ciegas creyendo que es 0.
       let r: { disponible: number };
@@ -327,15 +400,28 @@ export function Configuracion({
           autoComplete="name"
           error={errorDe('nombre')}
         />
-        <Campo
-          casilla="celular"
-          etiqueta={t.telefono}
-          tipo="tel"
-          valor={v.telefono}
-          cambiar={(x) => b.cambiar('telefono', x)}
-          autoComplete="tel"
-          placeholder={t.telefono}
-        />
+        {perfil.telefonoConfirmado ? (
+          // C-CAMBIAR-CELULAR: el confirmado no se edita aquí (antes se cambiaba sin código).
+          <div className="campo" data-testid="config-celular-fijo">
+            <span>{t.telefono}</span>
+            <p>
+              {perfil.telefono}{' '}
+              <span className="insignia insignia-aprobado">{t.celularConfirmado}</span>
+            </p>
+            <small>{t.celularFijo}</small>
+          </div>
+        ) : (
+          <Campo
+            casilla="celular"
+            etiqueta={t.telefono}
+            tipo="tel"
+            valor={v.telefono}
+            cambiar={(x) => b.cambiar('telefono', x)}
+            autoComplete="tel"
+            placeholder={t.telefono}
+            error={envio === 'datos' ? errorDe('telefono') : undefined}
+          />
+        )}
         <CasillaSms idioma={idioma} marcada={Boolean(v.sms)} cambiar={(x) => b.cambiar('sms', x)} />
         <Campo
           etiqueta={t.fecha}
@@ -400,6 +486,65 @@ export function Configuracion({
         </button>
       </form>
 
+      <form
+        onSubmit={cambiarCelular}
+        className="formulario tarjeta-form"
+        noValidate
+        data-testid="config-cambiar-celular"
+      >
+        <h2>{t.celularTitulo}</h2>
+        {perfil.telefono ? (
+          <p>
+            {t.celularActual} {perfil.telefono}{' '}
+            {perfil.telefonoConfirmado ? (
+              <span className="insignia insignia-aprobado">{t.celularConfirmado}</span>
+            ) : (
+              <Insignia tono="pendiente">{t.celularSinConfirmar}</Insignia>
+            )}
+          </p>
+        ) : null}
+        <p>{t.celularAyuda}</p>
+        <Campo
+          casilla="celular"
+          etiqueta={t.celularNuevo}
+          tipo="tel"
+          valor={v.celularNuevo}
+          cambiar={(x) => {
+            b.cambiar('celularNuevo', x);
+            // Al corregir, el aviso de antes se va (no se queda pegado bajo la casilla).
+            if (envio === 'celular') setError(null);
+          }}
+          autoComplete="tel"
+          placeholder={t.celularNuevo}
+          error={envio === 'celular' ? errorDe('telefono') : undefined}
+        />
+        <CampoClave
+          etiqueta={t.confirmaClave}
+          valor={claveCelular}
+          cambiar={(x) => {
+            setClaveCelular(x);
+            if (envio === 'celular') setError(null);
+          }}
+          textoVer={t.verClave}
+          textoOcultar={t.ocultarClave}
+          autoComplete="current-password"
+          error={envio === 'celular' ? errorDe('clave') : undefined}
+        />
+        {aviso?.donde === 'celular' && (
+          <p className="ok" role="status">
+            {aviso.texto}
+          </p>
+        )}
+        {envio === 'celular' && error && !error.campo && (
+          <p className="error-general" role="alert">
+            {error.mensaje}
+          </p>
+        )}
+        <button type="submit" className="boton" data-testid="config-cambiar-celular-boton">
+          {t.cambiarCelular}
+        </button>
+      </form>
+
       <form onSubmit={cambiarCorreo} className="formulario tarjeta-form" noValidate>
         <h2>{t.correo}</h2>
         <p>
@@ -437,14 +582,14 @@ export function Configuracion({
           textoVer={t.verClave}
           textoOcultar={t.ocultarClave}
           autoComplete="current-password"
-          error={errorDe('clave')}
+          error={envio === 'correo' ? errorDe('clave') : undefined}
         />
         {aviso?.donde === 'correo' && (
           <p className="ok" role="status">
             {aviso.texto}
           </p>
         )}
-        {error && !error.campo && (
+        {envio !== 'celular' && error && !error.campo && (
           <p className="error-general" role="alert">
             {error.mensaje}
           </p>
