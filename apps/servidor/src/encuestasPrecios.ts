@@ -8,6 +8,26 @@ import { olvidarLugaresDe } from './lugaresPropios';
 import { RADIO_SECTOR_KM, sentenciasAplicar, salidaDe, zonasDelGerente } from './tabuladorZona';
 import { SECTORES_GUAYANA } from './tabuladorGuayana';
 import { ROBOT_TABULADOR } from './semillaTabuladorGuayana';
+import { baseCentral } from './celdas';
+import { replicarGlobales } from './replicaGlobal';
+import { basesDeLosTopes } from './topesGlobales';
+
+/**
+ * C-ENCUESTA-DESDE-EL-ESTADO: el enlace público de votar entra sin sesión (por la central). La encuesta
+ * vive en la base del estado de su ciudad: se busca allí. Con los estados apagados, una sola lectura.
+ */
+export async function baseDeLaEncuesta(
+  env: Env | undefined,
+  db: D1Database,
+  token: string,
+): Promise<D1Database> {
+  const tiene = (b: D1Database) =>
+    b.prepare('SELECT 1 AS si FROM tabulador_encuestas WHERE token = ?').bind(token).first();
+  if (await tiene(db)) return db;
+  for (const b of await basesDeLosTopes(env, db))
+    if (b !== db && (await tiene(b).catch(() => null))) return b;
+  return db;
+}
 
 /**
  * C-TABULADOR-ENCUESTA (5 dic 2026, Richard: «el Gerente de Zona quiere manejar él mismo los precios: él
@@ -357,6 +377,9 @@ encuestasPrecios.post('/gerente-zona/tabulador/encuestas/:id/aprobar', async (c)
     throw new ErrorDatos('Esa encuesta no es de tu zona.', undefined, 403);
   const zona = await zonaDe(db, e.zona_id);
   const salida = await salidaDe(db, zona);
+  // C-ENCUESTA-DESDE-EL-ESTADO: el tabulador es catálogo del país. Se escribe en la central y la
+  // réplica lo trae al estado; escrito solo aquí, la réplica siguiente lo borraría.
+  const catalogo = baseCentral(c.env) ?? db;
   const elegidas = new Set(d.filas ?? []);
   const { results } = await db
     .prepare('SELECT * FROM tabulador_encuesta_filas WHERE encuesta_id = ? AND aplicada = 0')
@@ -375,7 +398,7 @@ encuestasPrecios.post('/gerente-zona/tabulador/encuestas/:id/aprobar', async (c)
       const precio = servicio === 'moto' ? f.precio_moto : f.precio_carro;
       if (!precio) continue;
       const ap = await sentenciasAplicar(
-        db,
+        catalogo,
         {
           id: f.id,
           zona_id: zona.id,
@@ -390,7 +413,8 @@ encuestasPrecios.post('/gerente-zona/tabulador/encuestas/:id/aprobar', async (c)
         salida,
         u.id,
       );
-      lote.push(...ap.sentencias);
+      if (catalogo === db) lote.push(...ap.sentencias);
+      else await catalogo.batch(ap.sentencias);
       lote.push(
         db
           .prepare(
@@ -421,6 +445,7 @@ encuestasPrecios.post('/gerente-zona/tabulador/encuestas/:id/aprobar', async (c)
     await db.batch(lote);
     aplicadas++;
   }
+  if (catalogo !== db && aplicadas) await replicarGlobales(catalogo, db);
   // Las propuestas viejas de Divoox para esa ciudad ya no mandan: el Gerente aprobó las suyas.
   await db
     .prepare(
@@ -450,7 +475,7 @@ encuestasPrecios.post('/gerente-zona/tabulador/encuestas/:id/aprobar', async (c)
 // ── El equipo: solo vota (público, con el enlace de la encuesta) ──────────────────────────────────
 
 encuestasPrecios.get('/tabulador/encuesta/:token', async (c) => {
-  const db = base(c);
+  const db = await baseDeLaEncuesta(c.env, base(c), c.req.param('token'));
   const e = await db
     .prepare('SELECT id, zona_id, titulo, estado FROM tabulador_encuestas WHERE token = ?')
     .bind(c.req.param('token'))
@@ -497,7 +522,7 @@ const esquemaVotos = z.object({
 });
 
 encuestasPrecios.post('/tabulador/encuesta/:token/votos', async (c) => {
-  const db = base(c);
+  const db = await baseDeLaEncuesta(c.env, base(c), c.req.param('token'));
   const d = await leerCuerpo(c, esquemaVotos);
   const e = await db
     .prepare('SELECT id, estado FROM tabulador_encuestas WHERE token = ?')

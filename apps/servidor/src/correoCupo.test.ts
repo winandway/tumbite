@@ -275,3 +275,97 @@ describe('C-AVISOS-DICE-LA-CAUSA: la salud dice por qué fallan los avisos al ce
     }
   });
 });
+
+describe('C-CORREO-CUPO-NACIONAL: el cupo del día es uno, aunque el estado tenga su base', () => {
+  afterEach(() => usarTransporteCorreo(null));
+
+  it('un correo normal pedido desde un estado se frena con el cupo de la central y espera allí', async () => {
+    const { m, env } = entorno();
+    const { crearBasePruebas } = await import('./pruebas/d1');
+    const delEstado = crearBasePruebas();
+    const salieron = proveedor({ enviadosHoy: 900 });
+    // El día ya va por 900 de 1000 en la central; la base del estado no sabe nada de eso.
+    await m.DB.prepare(
+      'INSERT INTO correo_cuentas (dia, tipo, enviados, incluidos) VALUES (?, ?, 900, 1000)',
+    )
+      .bind(diaUtc(), FILA_PROVEEDOR)
+      .run();
+    const envEstado = { ...env, DB: delEstado, DB_CENTRAL: m.DB } as unknown as Env;
+    const r = await enviarCorreo(envEstado, correo('Tu resumen de la semana'));
+    expect(r.ok, JSON.stringify(r)).toBe(false);
+    expect(salieron).toEqual([]);
+    const n = (db: D1Database) =>
+      db.prepare('SELECT count(*) AS n FROM correos_aplazados').first<number>('n');
+    expect(await n(m.DB)).toBe(1);
+    expect(await n(delEstado)).toBe(0);
+  });
+
+  it('lo que sale desde un estado se cuenta en la central, y el corte del proveedor (429) también aplaza allí', async () => {
+    const { m, env } = entorno();
+    const { crearBasePruebas } = await import('./pruebas/d1');
+    const { asegurarEsquema } = await import('./esquema');
+    const delEstado = crearBasePruebas();
+    await asegurarEsquema(delEstado, null, 'VE-CAR');
+    const envEstado = { ...env, DB: delEstado, DB_CENTRAL: m.DB } as unknown as Env;
+    const filas = (db: D1Database, tabla: string) =>
+      db.prepare(`SELECT count(*) AS n FROM ${tabla}`).first<number>('n');
+    const estado: { enviadosHoy: number; status?: number; codigo?: string } = { enviadosHoy: 10 };
+    proveedor(estado);
+    expect((await enviarCorreo(envEstado, correo('Tu resumen de la semana'))).ok).toBe(true);
+    expect(await filas(m.DB, 'correo_cuentas')).toBeGreaterThan(0);
+    expect(await filas(delEstado, 'correo_cuentas')).toBe(0);
+    // El proveedor corta: lo normal queda en la fila de la central, y allí se anota el cupo agotado.
+    estado.status = 429;
+    estado.codigo = 'limite_alcanzado';
+    expect((await enviarCorreo(envEstado, correo('Tu resumen del mes'))).ok).toBe(false);
+    expect(await filas(m.DB, 'correos_aplazados')).toBe(1);
+    // Lo indispensable cortado por el proveedor también espera en la central, nunca en la del estado.
+    const codigo = await enviarCorreo(
+      envEstado,
+      correo('Tu código', { prioridad: 'indispensable', tipo: 'codigo para recuperar' }),
+    );
+    expect(codigo).toMatchObject({ ok: false, porCupo: 'aplazado' });
+    expect(await filas(m.DB, 'correos_aplazados')).toBe(2);
+    expect(await filas(delEstado, 'correos_aplazados')).toBe(0);
+    expect(await filas(delEstado, 'correo_cuentas')).toBe(0);
+    // El reenvío de correos fallidos de un estado respeta el cupo del país, no uno vacío de su base.
+    const { TAREA_CORREOS_PERDIDOS } = await import('./correosPerdidos');
+    await m.DB.prepare('DELETE FROM correo_cuentas').run();
+    await m.DB.prepare(
+      'INSERT INTO correo_cuentas (dia, tipo, enviados, incluidos) VALUES (?, ?, 900, 1000)',
+    )
+      .bind(diaUtc(), FILA_PROVEEDOR)
+      .run();
+    expect(await TAREA_CORREOS_PERDIDOS.correr(envEstado, delEstado)).toMatchObject({ quedan: -1 });
+  });
+
+  it('al borrar una cuenta de un estado, sus correos en espera se van también de la central', async () => {
+    const { m } = entorno();
+    const { borrarCuenta } = await import('./borrarCuenta');
+    const { asegurarEsquema } = await import('./esquema');
+    const delEstado = mundo().DB;
+    await asegurarEsquema(delEstado, null, 'VE-CAR');
+    await asegurarEsquema(m.DB);
+    const u = { id: 'u-borrar-1', correo: 'se.va@ejemplo.com' };
+    await delEstado
+      .prepare(
+        "INSERT INTO usuarios (id, correo, nombre, rol, clave_hash) VALUES (?, ?, 'Persona', 'cliente', 'x')",
+      )
+      .bind(u.id, u.correo)
+      .run();
+    await m.DB.prepare(
+      "INSERT INTO correos_aplazados (para, tipo, correo_json) VALUES (?, 'aviso', '{}')",
+    )
+      .bind(u.correo)
+      .run();
+    await borrarCuenta(
+      { BUCKET: m.extra.BUCKET, DB: delEstado, DB_CENTRAL: m.DB } as unknown as Env,
+      delEstado,
+      u,
+      { saldoAceptado: true },
+    );
+    expect(
+      await m.DB.prepare('SELECT count(*) AS n FROM correos_aplazados').first<number>('n'),
+    ).toBe(0);
+  });
+});

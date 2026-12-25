@@ -1,3 +1,6 @@
+2026-12-24 · revisor-calidad · Cupo de correo nacional APROBADO y firmado en segunda revisión (ccee106eb3c, correcciones en 454bc7abc3f), 16 pruebas en verde · ok · 454bc7abc3f
+
+2026-12-24 · revisor-calidad · Cupo de correo nacional (ccee106eb3c, correo.ts) DEVUELTO: freno de correos perdidos sin efecto en los estados y dos caminos sin prueba; 77 pruebas en verde · falló · ccee106eb3c
 2026-12-24 · revisor-calidad · revisé bca88657b07 (C-DOCUMENTOS-ESPERANDO, tercera vuelta) como dueño · APROBADO: 52 pruebas, typecheck, lint y módulos congelados en verde; las 5 nuevas o cambiadas fallan con el código de 73d5c69c08a; falta la verificación completa en la nube · ok · bca88657b07
 2026-12-24 · revisor-calidad · revisé 73d5c69c08a (C-DOCUMENTOS-ESPERANDO, segunda vuelta) como dueño · DEVUELTO: el aviso al conductor se traba con 40 marcas viejas, se salta al que tiene algo de más de 30 días y dice «no envíes nada» con otra foto pedida · falló · 73d5c69c08a
 2026-12-24 · revisor-calidad · revisé 09feebf9f5e (C-DOCUMENTOS-ESPERANDO) · DEVUELTO (falló) · 09feebf9f5e
