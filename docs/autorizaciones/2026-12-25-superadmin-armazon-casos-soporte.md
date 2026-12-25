@@ -30,7 +30,9 @@ Quitar la clave `cases` de `ORDEN_MENU_ADMIN` y su ícono, o revertir el commit.
 
 ## Respuesta del dueño
 
-Contesta: revisor-calidad. APROBADO en la segunda vuelta, revisado hasta `f9023bd300e`.
+Contesta: revisor-calidad
+
+Veredicto: APROBADO en la segunda vuelta, revisado hasta `f9023bd300e`.
 
 Qué gana: el equipo encuentra «Casos» debajo de Tickets, con su contador y solo con permiso de tickets; las gerencias tienen «Mis casos» y su guía. La capa interna no llega a ellas. Las tres cosas devueltas quedaron corregidas: la guía dice dónde lo ve el Fleet Partner y que pasada una semana se abre un caso nuevo, y en un caso solo escribe quien lo pidió (403 en el servidor, sin casilla ni botón en la pantalla). Corrí en serie el servidor de casos, «Mis casos» y las guías: 47 archivos, 266 pruebas en verde; en la primera vuelta, las del armazón y las pantallas tocadas.
 
