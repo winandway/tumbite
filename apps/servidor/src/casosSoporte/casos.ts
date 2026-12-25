@@ -20,7 +20,11 @@ import {
  * de estado y se cierra dejando lo aprendido. Lo usan la puerta de las sesiones de trabajo, el
  * superadmin y la entrada de correo. Las lecturas para el Gerente y Camila viven en `publico.ts`.
  */
-export const DIAS_PARA_REABRIR = 7;
+/**
+ * Un caso resuelto sigue abierto 72 horas: una respuesta en ese plazo lo reabre. Pasado el plazo se
+ * cierra solo, y lo que llegue después abre un caso nuevo que sigue al anterior (Richard, 25 dic 2026).
+ */
+export const HORAS_PARA_CERRAR = 72;
 export const MAXIMO_NOTA = 1500;
 export const MAXIMO_RESUMEN = 140;
 
@@ -284,10 +288,10 @@ export type EntradaDeGerente =
 const cerradoHaceMucho = (caso: CasoPublico) =>
   caso.estado === 'resuelto' &&
   caso.cerrado_en !== null &&
-  Date.parse(`${caso.cerrado_en.replace(' ', 'T')}Z`) < Date.now() - DIAS_PARA_REABRIR * 86_400_000;
+  Date.parse(`${caso.cerrado_en.replace(' ', 'T')}Z`) < Date.now() - HORAS_PARA_CERRAR * 3_600_000;
 
 /**
- * El caso donde de verdad cae lo que escriben sobre este: él mismo, o —si lleva más de siete días
+ * El caso donde de verdad cae lo que escriben sobre este: él mismo, o —si lleva más de 72 horas
  * cerrado y ya se abrió uno que lo sigue— el último de esa cadena. Así una fila de correos a un caso
  * viejo no abre un caso por correo, y si el que lo siguió también se cerró, se reabre ese (o se abre
  * el siguiente a partir de ese), nunca otro suelto desde el primero.
@@ -362,7 +366,7 @@ export async function entradaDeGerente(
       quien: 'sistema',
       sigueA: caso.id,
       paso: { entendimos: texto.slice(0, MAXIMO_NOTA) },
-      interna: `Sigue al caso C-${caso.numero}, cerrado hace más de ${DIAS_PARA_REABRIR} días.`,
+      interna: `Sigue al caso C-${caso.numero}, cerrado hace más de ${HORAS_PARA_CERRAR} horas.`,
     });
     const notaId = await escribirPublica(db, nuevo.caso.id, {
       autor: 'gerente',

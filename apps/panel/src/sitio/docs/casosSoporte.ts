@@ -26,7 +26,7 @@ export const GUIA_CASOS_SOPORTE: Record<'es' | 'en', Guia> = {
       'También puedes preguntar cómo va algo sin buscar el número. En «Pregúntale a Camila» escribe, por ejemplo, «¿cómo va lo de Carlos?». Camila, del equipo de soporte, te contesta el punto real del caso. Si preguntas por un conductor, un cliente o un comercio de tu ciudad, te dice lo que se ve hoy en su cuenta.',
       'Por seguridad, Camila solo te da información de tu ciudad, nunca muestra una cédula completa ni una foto, y no mueve dinero. Lo que ella no puede resolver se lo pasa al equipo con todo anotado, y te da el número del caso.',
       'Si eres Gerente de Zona, debajo de tus casos ves «Casos de tu ciudad»: los que pidieron las otras gerencias de tu ciudad, para que sepas en qué va cada uno.',
-      'Cuando el caso se resuelve, te llega el correo con lo que se hizo. Si el problema vuelve, responde ese mismo correo: el caso se abre otra vez. Si ya pasó más de una semana desde que se resolvió, se abre un caso nuevo, con su número, que sigue al anterior.',
+      'Cuando el caso se resuelve, te llega el correo con lo que se hizo. Si el problema vuelve, responde ese mismo correo: el caso se abre otra vez. Un caso resuelto sigue abierto 72 horas; si no escribes en ese plazo, se cierra solo. Si el problema vuelve después, tu respuesta abre un caso nuevo, con su número, que sigue al anterior.',
     ],
     capturas: [
       {
@@ -86,7 +86,7 @@ export const GUIA_CASOS_SOPORTE: Record<'es' | 'en', Guia> = {
       'You can also ask how something is going without looking up the number. Under “Ask Camila,” type, for example, “How is Mike’s case going?” Camila, from the support team, tells you where the case really stands. If you ask about a driver, a customer or a business in your city, she tells you what their account shows today.',
       'For safety, Camila only gives you information about your city, never shows a full ID number or a photo, and never moves money. What she cannot solve she hands to the team with everything written down, and she gives you the case number.',
       'If you are a Zone Manager, below your cases you see “Cases in your city”: the ones other managers in your city asked for, so you know where each one stands.',
-      'When the case is solved, you get an email with what was done. If the problem comes back, reply to that same email: the case opens again. If more than a week has passed since it was solved, a new case opens, with its own number, that follows the earlier one.',
+      'When the case is solved, you get an email with what was done. If the problem comes back, reply to that same email: the case opens again. A solved case stays open for 72 hours; if you do not write in that time, it closes on its own. If the problem comes back later, your reply opens a new case, with its own number, that follows the earlier one.',
     ],
     capturas: [
       {

@@ -13,6 +13,9 @@ let casoDelMensaje = 7;
 let deLaCiudad: unknown[] = [];
 let adjuntos: unknown[] = [];
 let desdeOtra = '';
+let resueltoHace: number | null = null;
+const haceHoras = (h: number) =>
+  new Date(Date.now() - h * 3_600_000).toISOString().slice(0, 19).replace('T', ' ');
 const CASO = {
   id: 'c7',
   numero: 7,
@@ -49,6 +52,7 @@ beforeEach(() => {
   correo = null;
   casoDelMensaje = 7;
   deLaCiudad = [];
+  resueltoHace = null;
   adjuntos = [];
   desdeOtra = '';
   localStorage.clear();
@@ -63,7 +67,11 @@ beforeEach(() => {
           ? { ok: true }
           : /\/\d+$/.test(url)
             ? {
-                caso: url.endsWith('/8') ? deLaCiudad[0] : CASO,
+                caso: url.endsWith('/8')
+                  ? deLaCiudad[0]
+                  : resueltoHace === null
+                    ? CASO
+                    : { ...CASO, estado: 'resuelto', cerrado_en: haceHoras(resueltoHace) },
                 notas: desdeOtra
                   ? [{ ...NOTAS[0], autor: 'gerente', desde_otra: desdeOtra }]
                   : NOTAS,
@@ -171,6 +179,20 @@ describe('C-CASOS-SOPORTE: «Mis casos»', () => {
     expect(screen.queryByLabelText('Escribe sobre este caso')).toBeNull();
     expect(screen.queryByRole('button', { name: 'Enviar' })).toBeNull();
     expect(container).not.toHaveTextContent(/te toca|tu respuesta|SECRETO/i);
+  });
+
+  it('un caso resuelto dice hasta cuándo sigue abierto, y pasadas las 72 horas que ya se cerró', async () => {
+    resueltoHace = 10;
+    const { unmount } = pintar();
+    fireEvent.click(await screen.findByTestId('mi-caso-7'));
+    expect(await screen.findByTestId('mi-caso-cierre')).toHaveTextContent(
+      /Sigue abierto hasta el .+ si no, se cierra solo/,
+    );
+    unmount();
+    resueltoHace = 80;
+    pintar();
+    fireEvent.click(await screen.findByTestId('mi-caso-7'));
+    expect(await screen.findByTestId('mi-caso-cierre')).toHaveTextContent('Este caso ya se cerró');
   });
 
   it('dice si algo llegó desde otra dirección, sin la indicación del equipo ni firmarlo como «Tú»', async () => {

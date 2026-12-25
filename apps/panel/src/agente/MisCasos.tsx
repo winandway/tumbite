@@ -60,6 +60,10 @@ export const TEXTOS_MIS_CASOS = {
     ciudadAyuda: 'Los pidieron otras gerencias de tu ciudad.',
     pidio: (codigo: string) => `Lo pidió ${codigo}`,
     leToca: (codigo: string) => `Le toca a ${codigo}`,
+    sigueAbierto: (hasta: string) =>
+      `Sigue abierto hasta el ${hasta}. Si tienes otra pregunta, escríbela aquí o responde el correo; si no, se cierra solo.`,
+    cerrado:
+      'Este caso ya se cerró. Si el problema vuelve, escríbelo aquí y abrimos uno nuevo que sigue a este.',
     soloLee: (codigo: string) =>
       `En este caso solo escribe quien lo pidió (${codigo}). Tú lo sigues desde aquí.`,
     esperandoA: (codigo: string) => `Esperando a ${codigo}`,
@@ -97,6 +101,10 @@ export const TEXTOS_MIS_CASOS = {
     ciudadAyuda: 'Other managers in your city asked for these.',
     pidio: (codigo: string) => `Requested by ${codigo}`,
     leToca: (codigo: string) => `It’s ${codigo}’s turn`,
+    sigueAbierto: (hasta: string) =>
+      `It stays open until ${hasta}. If you have another question, write it here or reply to the email; if not, it closes on its own.`,
+    cerrado:
+      'This case is now closed. If the problem comes back, write it here and we will open a new one that follows it.',
     soloLee: (codigo: string) =>
       `Only the person who asked (${codigo}) can write in this case. You can follow it from here.`,
     esperandoA: (codigo: string) => `Waiting for ${codigo}`,
@@ -114,6 +122,11 @@ type Vista = {
 
 const mensajeDe = (x: unknown, t: Textos) =>
   x instanceof ErrorApi && x.message ? x.message : t.error;
+
+/** Un caso resuelto sigue abierto 72 horas (igual que en el servidor): cuándo se cierra solo. */
+const HORAS_PARA_CERRAR = 72;
+const cierraEn = (cerradoEn: string) =>
+  new Date(`${cerradoEn.replace(' ', 'T')}Z`).getTime() + HORAS_PARA_CERRAR * 3_600_000;
 
 /** La fecha del servidor (UTC) en la hora de quien mira. */
 function cuando(fecha: string, idioma: Idioma) {
@@ -472,6 +485,8 @@ function UnCaso({
   const [error, setError] = useState('');
   const [respuesta, setRespuesta] = useState<{ texto: string; caso: number } | null>(null);
   const [enviando, setEnviando] = useState(false);
+  // La hora en que se abrió el caso en pantalla: basta para saber si ya pasó su plazo de 72 horas.
+  const [ahora] = useState(() => Date.now());
   const leer = useCallback(
     () =>
       pedir<DetalleMio>('GET', `${ruta}/${numero}`)
@@ -531,6 +546,21 @@ function UnCaso({
                 .join(' · ')}
             </small>
           </p>
+          {d.caso.estado === 'resuelto' && d.caso.cerrado_en ? (
+            <p className="pista" data-testid="mi-caso-cierre">
+              {cierraEn(d.caso.cerrado_en) > ahora
+                ? t.sigueAbierto(
+                    cuando(
+                      new Date(cierraEn(d.caso.cerrado_en))
+                        .toISOString()
+                        .slice(0, 19)
+                        .replace('T', ' '),
+                      idioma,
+                    ),
+                  )
+                : t.cerrado}
+            </p>
+          ) : null}
           {esperado ? (
             <div className="casos-parte casos-te-toca" data-testid="mi-caso-te-toca">
               <span>{ajeno ? t.leToca(ajeno) : t.teToca}</span>

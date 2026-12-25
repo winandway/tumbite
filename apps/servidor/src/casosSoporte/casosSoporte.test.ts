@@ -274,18 +274,29 @@ describe('C-CASOS-SOPORTE: de punta a punta, con el número en cada correo', () 
     expect((await e.abrir(g.codigo)).datos.caso.numero).toBe(2);
   });
 
-  it('una respuesta a un caso resuelto lo reabre; pasada una semana abre uno nuevo enlazado', async () => {
+  it('el correo de resuelto avisa de las 72 horas; una respuesta a tiempo lo reabre y, pasado el plazo, abre uno nuevo enlazado', async () => {
     const e = await escenario();
     const g = await e.gerente('Ana Gerente');
     await e.abrir(g.codigo);
+    // El pie fijo: mientras el caso camina dice que sigue abierto; al resolverlo, avisa de las 72 horas.
+    expect(e.enviados[0]?.texto).toContain('Tu caso sigue abierto. Si tienes otra pregunta');
+    expect(e.enviados[0]?.texto).not.toContain('72 horas');
     expect((await e.cerrar('C-1')).estado).toBe(200);
+    expect(e.enviados.at(-1)?.texto).toContain(
+      'Si tienes otra pregunta, responde a este mismo correo y lo retomamos. Si no, se cierra solo en 72 horas.',
+    );
     const correo = e.enviados[0]?.para ?? '';
     const para = e.enviados[0]?.responderA;
+    // A las 71 horas todavía está abierto: la respuesta lo reabre.
+    await e.m.DB.prepare(
+      "UPDATE casos_soporte SET cerrado_en = datetime('now', '-71 hours') WHERE numero = 1",
+    ).run();
     await e.llega({ de: correo, para, texto: 'Sigue pasando lo mismo.' });
     expect((await e.puerta('GET', '/casos/C-1')).datos.caso.estado).toBe('en_proceso');
     expect((await e.cerrar('C-1')).estado).toBe(200);
+    // A las 73 ya se cerró solo: lo que llegue abre un caso nuevo que sigue a este.
     await e.m.DB.prepare(
-      "UPDATE casos_soporte SET cerrado_en = datetime('now', '-8 days') WHERE numero = 1",
+      "UPDATE casos_soporte SET cerrado_en = datetime('now', '-73 hours') WHERE numero = 1",
     ).run();
     await e.llega({ de: correo, para, texto: 'Volvió a pasar un mes después.' });
     expect((await e.puerta('GET', '/casos/C-1')).datos.caso.estado).toBe('resuelto');

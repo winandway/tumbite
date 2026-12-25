@@ -55,8 +55,11 @@ const T = {
     hicimos: 'Lo que hicimos',
     falta: 'Lo que falta',
     teToca: 'Lo que te toca a ti',
-    responde:
-      'Si quieres agregar algo o preguntar cómo va, responde este correo: tu respuesta llega directo a este caso.',
+    // El pie fijo de cada correo de un caso (Richard, 25 dic 2026).
+    pie: (resuelto: boolean) =>
+      resuelto
+        ? 'Tu caso sigue abierto 72 horas más. Si tienes otra pregunta, responde a este mismo correo y lo retomamos. Si no, se cierra solo en 72 horas.'
+        : 'Tu caso sigue abierto. Si tienes otra pregunta o quieres agregar algo, responde a este mismo correo: tu respuesta llega directo a este caso.',
     panel: (u: string) => `También lo ves en tu panel, en «Mis casos»: ${u}`,
     firma: 'Soporte Divoox',
   },
@@ -83,8 +86,10 @@ const T = {
     hicimos: 'What we did',
     falta: 'What is left',
     teToca: 'What you need to do',
-    responde:
-      'If you want to add something or ask how it is going, just reply to this email: your reply goes straight to this case.',
+    pie: (resuelto: boolean) =>
+      resuelto
+        ? 'Your case stays open for 72 more hours. If you have another question, reply to this same email and we will pick it up again. If not, it closes on its own in 72 hours.'
+        : 'Your case is still open. If you have another question or want to add something, reply to this same email: your reply goes straight to this case.',
     panel: (u: string) => `You can also see it in your panel, under “My cases”: ${u}`,
     firma: 'Divoox Support',
   },
@@ -129,7 +134,7 @@ export function textoDelPaso(
     ...parte(t.falta, nota.falta),
     ...parte(t.teToca, nota.te_toca),
     ...(nota.texto.trim() ? [nota.texto.trim()] : []),
-    t.responde,
+    t.pie(o.estado === 'resuelto'),
     t.panel(o.panel),
     t.firma,
   ].join('\n\n');

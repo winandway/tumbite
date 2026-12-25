@@ -37,7 +37,7 @@ Es nuestro, no del mercado: el formato `C-214`, el código de la persona por ciu
 
 Tabla `casos_soporte`: quién lo pidió (su código), ciudad y país, afectado (conductor, cliente o comercio), tipo (recarga, retiro, verificación, acceso, viaje, otro), urgencia (normal, alta), quién lo lleva, estado y resumen de una línea.
 
-Estados: **recibido → en proceso → esperando al Gerente → resuelto**. La respuesta del Gerente a un caso que lo esperaba lo devuelve a «en proceso». La respuesta a un caso resuelto hace menos de siete días lo reabre; pasado ese plazo abre uno nuevo enlazado.
+Estados: **recibido → en proceso → esperando al Gerente → resuelto**. La respuesta del Gerente a un caso que lo esperaba lo devuelve a «en proceso». Un caso resuelto sigue abierto 72 horas (agregado de Richard, 25 dic 2026): el correo de «resuelto» lo dice en su pie fijo, una respuesta en ese plazo lo reabre y, si no llega ninguna, se cierra solo. Lo que llegue después abre uno nuevo enlazado. Todo correo de un caso lleva el pie: que sigue abierto y que se responde a ese mismo correo.
 
 Bitácora en **dos tablas separadas**:
 
