@@ -6827,6 +6827,29 @@ CREATE TABLE IF NOT EXISTS retiros_pago_movil (
 CREATE UNIQUE INDEX IF NOT EXISTS retiros_pago_movil_vivo ON retiros_pago_movil(conductor_id) WHERE estado = 'pendiente';
 CREATE INDEX IF NOT EXISTS retiros_pago_movil_zona ON retiros_pago_movil(zona_id, estado, creado_en);
 CREATE INDEX IF NOT EXISTS retiros_pago_movil_conductor ON retiros_pago_movil(conductor_id, creado_en);
+-- C-RETIRO-CORREGIR-DATOS (25 dic 2026, Gerencia) — países donde el Gerente paga el retiro (hoy
+-- Venezuela). Cada corrección de los datos y cada devolución de un retiro por pagar: quién la hizo (el
+-- Gerente, su Gerente de Operaciones o el conductor), cuándo, el motivo y lo de antes y lo nuevo. Se
+-- escribe en la misma tanda que cambia el retiro. Al borrar la cuenta se vacían los datos personales.
+CREATE TABLE IF NOT EXISTS retiros_pago_movil_cambios (
+  id TEXT PRIMARY KEY,
+  retiro_id TEXT NOT NULL,
+  conductor_id TEXT NOT NULL,
+  accion TEXT NOT NULL CHECK (accion IN ('corregido', 'devuelto')),
+  hecho_por TEXT NOT NULL CHECK (hecho_por IN ('gerente', 'operaciones', 'conductor')),
+  agente_id TEXT,
+  operador_id TEXT,
+  motivo TEXT NOT NULL DEFAULT '',
+  banco_antes TEXT NOT NULL,
+  cedula_antes TEXT NOT NULL,
+  telefono_antes TEXT NOT NULL,
+  banco TEXT NOT NULL,
+  cedula TEXT NOT NULL,
+  telefono TEXT NOT NULL,
+  creado_en TEXT NOT NULL DEFAULT (datetime('now'))
+);
+CREATE INDEX IF NOT EXISTS retiros_pago_movil_cambios_retiro ON retiros_pago_movil_cambios(retiro_id, creado_en);
+CREATE INDEX IF NOT EXISTS retiros_pago_movil_cambios_conductor ON retiros_pago_movil_cambios(conductor_id);
 CREATE INDEX IF NOT EXISTS cobros_efectivo_conductor ON cobros_efectivo(conductor_id, creado_en);
 CREATE INDEX IF NOT EXISTS cobros_efectivo_agente ON cobros_efectivo(agente_id, pagado_en) WHERE estado = 'pagado';
 

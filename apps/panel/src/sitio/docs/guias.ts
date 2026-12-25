@@ -3909,7 +3909,8 @@ const es: SeccionDocs[] = [
           'Toca «Retirar». La app te dice: «Tu Gerente de Zona te transferirá el dinero a ese pago móvil en un plazo de 24 a 72 horas». Ese dinero queda apartado de tus ganancias para que no se use en otra cosa.',
           'Mientras esperas, ves tu retiro «En proceso», con el monto congelado y tus datos. Puedes tener un solo retiro en camino a la vez.',
           'Cuando tu Gerente de Zona te paga, te llega el aviso «Tu retiro fue pagado». En tu historial el retiro sale como pagado, y con «Ver la captura» ves el comprobante de la transferencia.',
-          'Revisa bien tus datos antes de tocar «Retirar»: tu Gerente transfiere a lo que escribiste. Si te equivocaste, escríbenos por Ayuda antes de que te paguen.',
+          'Revisa bien tus datos antes de tocar «Retirar»: tu Gerente transfiere a lo que escribiste. Si te equivocaste y el retiro sigue «En proceso», toca «Corregir mis datos» en tu billetera, cambia el banco, la cédula o el celular y guarda. El monto no cambia. Después de pagado ya no se puede cambiar.',
+          'Tu Gerente de Zona también puede corregir esos datos (te llega un aviso) o devolverte el retiro. Si te lo devuelve, el dinero vuelve a tus ganancias, ves el motivo en tu historial y puedes pedirlo otra vez. Si tus datos guardados son los mismos que te devolvieron, la app te avisa para que los revises antes de pedirlo.',
           'Si prefieres el efectivo, toca «Prefiero cobrar en la oficina de mi Gerente»: pides un código y lo cobras en persona. Ese dinero también queda «En proceso» hasta que lo cobres. No hace falta ir a ninguna oficina para retirar a tu pago móvil.',
         ],
         capturas: [
@@ -3929,6 +3930,16 @@ const es: SeccionDocs[] = [
             pie: 'El dinero queda apartado hasta que tu Gerente te paga.',
           },
           {
+            src: '/docs/retiro-pm-corregir-es.webp',
+            alt: 'El formulario «Corregir los datos de tu retiro» con el banco, la cédula y el celular de ejemplo ya escritos.',
+            pie: 'Si te equivocaste, corriges tus datos mientras sigue en proceso.',
+          },
+          {
+            src: '/docs/retiro-pm-devuelto-es.webp',
+            alt: 'El historial de retiros con uno devuelto por el Gerente y el motivo de ejemplo.',
+            pie: 'Si te lo devuelven, ves el motivo y lo pides otra vez.',
+          },
+          {
             src: '/docs/retiro-pm-pagado-es.webp',
             alt: 'El historial de retiros con un retiro pagado y el botón «Ver la captura» del comprobante.',
             pie: 'Lo pagado sale en tu historial con su captura.',
@@ -3938,6 +3949,7 @@ const es: SeccionDocs[] = [
           '¿Cómo retiro mis ganancias a mi pago móvil?',
           '¿Cuánto tarda en llegar mi retiro?',
           '¿Cómo sé que mi retiro ya se pagó?',
+          '¿Cómo corrijo la cédula o el celular de mi retiro?',
         ],
         pasos: [
           'Abre Ganancias, entra a tu billetera y toca «Retirar».',
@@ -5777,7 +5789,10 @@ const es: SeccionDocs[] = [
           'Toca «Marcar como pagado». Al conductor le llega el aviso «Tu retiro fue pagado» y ve tu captura en su historial.',
           'Un retiro se paga una sola vez. Si tocas dos veces, la app te avisa que ya se pagó para que no transfieras otra vez.',
           'Cada referencia vale para un solo retiro. Si escribes una que ya usaste en otro retiro, el retiro no se marca pagado y la pantalla te lo dice: revisa el número en el comprobante de este pago. Si de verdad es el número correcto (dos bancos a veces repiten un número corto), toca «El número es correcto»: el retiro queda pagado y el equipo de Divoox lo revisa antes de contarlo como válido.',
-          'Tienes un plazo de 24 a 72 horas para pagar. Los retiros que pasan de 72 horas los revisa el equipo de Divoox. Si los datos del conductor están mal, escríbenos por Ayuda antes de transferir.',
+          'Tienes un plazo de 24 a 72 horas para pagar. Los retiros que pasan de 72 horas los revisa el equipo de Divoox.',
+          'Si los datos del conductor están mal, arréglalos antes de transferir. Toca «Corregir datos», cambia el banco, la cédula o el celular, escribe tu PIN y guarda. El monto no cambia. Al conductor le llega un aviso, y en el retiro queda escrito quién lo corrigió y qué decía antes.',
+          'Si prefieres que él lo pida de nuevo, toca «Devolver al conductor», escribe el motivo y tu PIN. El dinero vuelve a sus ganancias y él lee tu motivo. Si ya le transferiste, no lo devuelvas: márcalo como pagado. Un retiro ya pagado o devuelto no se puede cambiar. Tu Gerente de Operaciones puede hacer lo mismo con su propio PIN, y te llega un aviso con quién fue, qué retiro y qué cambió.',
+          'Si los datos cambian mientras tienes el retiro abierto, «Marcar como pagado» no lo acepta: la pantalla te enseña los datos nuevos y los que tenías a la vista. Si todavía no transferiste, usa los nuevos. Si ya transferiste a los anteriores, no transfieras otra vez: pregúntale al conductor si le llegó. Si le llegó, vuelve a poner esos datos con «Corregir datos» y márcalo como pagado. Si no le llegó, guarda tu captura y escríbele a Divoox.',
         ],
         capturas: [
           {
@@ -5796,6 +5811,16 @@ const es: SeccionDocs[] = [
             pie: 'Sin la captura, «Marcar como pagado» no se habilita.',
           },
           {
+            src: '/docs/gerente-retiros-corregir-es.webp',
+            alt: 'El formulario «Corregir los datos del pago móvil» con el banco, la cédula y el celular ya escritos y la casilla del PIN, con datos de ejemplo.',
+            pie: 'Corriges los datos y confirmas con tu PIN.',
+          },
+          {
+            src: '/docs/gerente-retiros-devolver-es.webp',
+            alt: 'El formulario «Devolver el retiro al conductor» con el motivo de ejemplo escrito y la casilla del PIN.',
+            pie: 'O lo devuelves con el motivo, que el conductor lee.',
+          },
+          {
             src: '/docs/gerente-retiros-con-captura-es.webp',
             alt: 'El mismo retiro con la captura del pago subida, el monto transferido y la referencia escritos, con «Marcar como pagado» habilitado.',
             pie: 'Con la captura subida ya puedes marcarlo pagado.',
@@ -5810,6 +5835,7 @@ const es: SeccionDocs[] = [
           '¿Cómo pago el retiro de un conductor?',
           '¿Por qué no se habilita «Marcar como pagado»?',
           '¿Cuánto tiempo tengo para pagar un retiro?',
+          '¿Qué hago si los datos del pago móvil están mal?',
           '¿Cuánto dinero de Divoox tengo en la mano?',
         ],
         pasos: [
@@ -10916,7 +10942,8 @@ const en: SeccionDocs[] = [
           'Tap “Withdraw.” The app tells you that your Zone Manager will send the money to that account within 24 to 72 hours. That money is set aside from your earnings so it can’t be used for anything else.',
           'While you wait, you see your withdrawal “In process,” with the amount set aside and your details. You can have only one withdrawal on its way at a time.',
           'When your Zone Manager pays you, you get the notification “Your withdrawal was paid.” In your history the withdrawal shows as paid, and “See the screenshot” shows the transfer receipt.',
-          'Check your details before you tap “Withdraw”: your Zone Manager sends the money to what you entered. If you made a mistake, write to us through Help before you’re paid.',
+          'Check your details before you tap “Withdraw”: your Zone Manager sends the money to what you entered. If you made a mistake and the withdrawal is still “In process,” tap “Correct my details” in your wallet, change the bank, ID number, or phone number, and save. The amount stays the same. Once it’s paid, it can’t be changed.',
+          'Your Zone Manager can also correct those details (you get a notification) or return the withdrawal to you. If it’s returned, the money goes back to your earnings, you see the reason in your history, and you can request it again. If your saved details are the same ones that were returned, the app tells you to check them before you request it.',
           'If you prefer cash, tap “I’d rather collect at my Zone Manager’s office”: you get a code and collect in person. That money is also “In process” until you collect it.',
           'Only your earnings can be withdrawn: what you earned on your trips, including what the rider paid with a gift. The welcome bonus and promotional balance are for use in the app and can’t be withdrawn.',
           'In the United States, withdrawals go straight to your bank account through Divoox, without your Zone Manager.',
@@ -10938,6 +10965,16 @@ const en: SeccionDocs[] = [
             pie: 'The money stays set aside until your Zone Manager pays you.',
           },
           {
+            src: '/docs/retiro-pm-corregir-en.webp',
+            alt: 'The “Correct your withdrawal details” form with the sample bank, ID number, and phone number filled in.',
+            pie: 'If you made a mistake, correct your details while it’s in process.',
+          },
+          {
+            src: '/docs/retiro-pm-devuelto-en.webp',
+            alt: 'The withdrawal history with one returned by the Zone Manager and a sample reason.',
+            pie: 'If it’s returned, you see the reason and request it again.',
+          },
+          {
             src: '/docs/retiro-pm-pagado-en.webp',
             alt: 'The withdrawal history with a paid withdrawal and the “See the screenshot” button for the receipt.',
             pie: 'Paid withdrawals show in your history with their screenshot.',
@@ -10947,6 +10984,7 @@ const en: SeccionDocs[] = [
           'How do I withdraw my earnings through my Zone Manager?',
           'How long does my withdrawal take?',
           'How do I know my withdrawal was paid?',
+          'How do I correct the ID or phone number on my withdrawal?',
         ],
         pasos: [
           'Open Wallet and tap “Withdraw” under “My earnings.”',
@@ -12782,7 +12820,10 @@ const en: SeccionDocs[] = [
           'Tap “Mark as paid.” The driver gets the notification “Your withdrawal was paid” and sees your screenshot in their history.',
           'A payout is paid only once. If you tap twice, the app tells you it’s already paid so you don’t send the money again.',
           'Each reference counts for one payout only. If you enter one you already used on another payout, it isn’t marked as paid and the screen tells you: check the number on the receipt for this payment. If it really is the right number (two banks sometimes repeat a short number), tap “The number is correct”: the payout is marked as paid and the Divoox team reviews it before it counts as valid.',
-          'You have 24 to 72 hours to pay. Payouts older than 72 hours are reviewed by the Divoox team. If a driver’s details are wrong, write to us through Help before sending the transfer.',
+          'You have 24 to 72 hours to pay. Payouts older than 72 hours are reviewed by the Divoox team.',
+          'If a driver’s details are wrong, fix them before you send the transfer. Tap “Correct details,” change the bank, ID number, or phone number, enter your PIN, and save. The amount stays the same. The driver gets a notification, and the payout shows who corrected it and what it used to say.',
+          'If you’d rather have them request it again, tap “Return to the driver,” and enter the reason and your PIN. The money goes back to their earnings and they can read your reason. If you already sent the transfer, don’t return it: mark it as paid. A payout that was already paid or returned can’t be changed. Your Operations Manager can do the same with their own PIN, and you get a notification with who did it, which payout, and what changed.',
+          'If the details change while you have the payout open, “Mark as paid” won’t go through: the screen shows you the new details and the ones you were looking at. If you haven’t sent the transfer yet, use the new ones. If you already sent it to the previous details, don’t send it again: ask the driver if it arrived. If it did, put those details back with “Correct details” and mark it as paid. If it didn’t, keep your screenshot and write to Divoox.',
         ],
         capturas: [
           {
@@ -12801,6 +12842,16 @@ const en: SeccionDocs[] = [
             pie: 'Without the screenshot, “Mark as paid” stays disabled.',
           },
           {
+            src: '/docs/gerente-retiros-corregir-en.webp',
+            alt: 'The “Correct the payment details” form with the bank, ID number, and phone number filled in and the PIN box, with sample data.',
+            pie: 'You correct the details and confirm with your PIN.',
+          },
+          {
+            src: '/docs/gerente-retiros-devolver-en.webp',
+            alt: 'The “Return the payout to the driver” form with a sample reason and the PIN box.',
+            pie: 'Or you return it with a reason the driver can read.',
+          },
+          {
             src: '/docs/gerente-retiros-con-captura-en.webp',
             alt: 'The same payout with the payment screenshot uploaded and the amount sent and reference entered, with “Mark as paid” enabled.',
             pie: 'With the screenshot uploaded, you can mark it as paid.',
@@ -12815,6 +12866,7 @@ const en: SeccionDocs[] = [
           'How do I pay a driver’s withdrawal?',
           'Why is “Mark as paid” disabled?',
           'How long do I have to pay a withdrawal?',
+          'What do I do if the payment details are wrong?',
           'How much Divoox money do I have on hand?',
         ],
         pasos: [

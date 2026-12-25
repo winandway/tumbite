@@ -4450,6 +4450,23 @@ export const COLUMNAS_DEL_ESQUEMA: Record<string, readonly string[]> = {
     "revisado_por",
     "revisado_en"
   ],
+  "retiros_pago_movil_cambios": [
+    "id",
+    "retiro_id",
+    "conductor_id",
+    "accion",
+    "hecho_por",
+    "agente_id",
+    "operador_id",
+    "motivo",
+    "banco_antes",
+    "cedula_antes",
+    "telefono_antes",
+    "banco",
+    "cedula",
+    "telefono",
+    "creado_en"
+  ],
   "ventas_saldo_agente": [
     "id",
     "agente_id",
