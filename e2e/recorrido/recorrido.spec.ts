@@ -1378,6 +1378,10 @@ for (const idioma of ['en', 'es'] as const) {
       sql(
         `INSERT INTO horarios_restaurante (restaurante_id, dia, abre, cierra) SELECT '${otra}', dia, abre, cierra FROM horarios_restaurante WHERE restaurante_id = '${rest.id}'`,
       );
+      // C-COMIDA-CON-CARTA: con su carta, como todo comercio que el cliente puede ver.
+      sql(
+        `INSERT INTO platos (id, restaurante_id, nombre_es, nombre_en, precio_centavos) VALUES ('${otra}-p1', '${otra}', 'Pizza margarita', 'Margherita pizza', 900)`,
+      );
       // Los locales de otras pruebas llevan la corrida al final del nombre: en la foto, sin ella.
       sql(
         "UPDATE restaurantes SET nombre = 'Pizzería Estrellas' WHERE nombre LIKE 'Pizzería Estrellas %'",

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { FOTO_PRUEBA, RESTAURANTE_BASE, mundo } from '../pruebas/ayuda';
+import { FOTO_PRUEBA, RESTAURANTE_BASE, darCarta, mundo } from '../pruebas/ayuda';
 
 /**
  * Multiservicio, Fase 1: catálogo, vehículos, habilitaciones y preferencias. Candados
@@ -21,6 +21,8 @@ async function conRestaurante(m: ReturnType<typeof mundo>, zona = 'US-FL-MIAMI')
   await m.DB.prepare("UPDATE restaurantes SET estado = 'aprobado', zona_id = ? WHERE id = ?")
     .bind(zona, r.datos.restaurante.id)
     .run();
+  // C-COMIDA-CON-CARTA: «aprobado» no basta; cuenta cuando ya tiene algo que vender.
+  await darCarta(m.DB);
 }
 
 /** Sube un documento (bytes crudos) como lo haría la app. */

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { RESTAURANTE_BASE, mundo } from '../pruebas/ayuda';
+import { RESTAURANTE_BASE, darCarta, mundo } from '../pruebas/ayuda';
 import { serviciosPublicosEnZona } from './servicios';
 
 /**
@@ -52,6 +52,9 @@ describe('C-SERVICIO-SIN-OFERTA: Comida y tiendas al cliente solo donde hay come
       .run();
     expect(await estado(m, 'comida')).toMatchObject({ estado: 'no_disponible_zona' });
     await aprobar(m, id);
+    // C-COMIDA-CON-CARTA: aprobado con la carta vacía todavía no abre Comida; con su primer plato, sí.
+    expect(await estado(m, 'comida')).toMatchObject({ estado: 'no_disponible_zona' });
+    await darCarta(m.DB);
     expect(await estado(m, 'comida')).toMatchObject({ estado: 'disponible', accion: 'abrir' });
   });
 
