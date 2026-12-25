@@ -104,6 +104,10 @@ export const TABLAS_QUE_SE_CONSERVAN: Record<string, MotivoConservar> = {
   tutoriales_videos: 'equipo',
   tutoriales_vistas: 'sin_persona',
   camila_conocimiento: 'sin_persona',
+  // C-CAMILA-PROBLEMAS: problemas repetidos y sus soluciones escritas en general; la marca de cada
+  // caso mirado lleva una casilla numérica, no la cuenta.
+  camila_problemas: 'sin_persona',
+  camila_problema_casos: 'sin_persona',
   camila_correo_dia: 'sin_persona',
   camila_fallos: 'sin_persona',
   camila_gasto: 'sin_persona',

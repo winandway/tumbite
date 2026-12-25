@@ -17,6 +17,23 @@ export const MENSAJES_EN_CAMILA: [string, string][] = [
     'The answer needs both Spanish and English before you approve it.',
   ],
   ['No encontramos esa respuesta.', 'We couldn’t find that answer.'],
+  // C-CAMILA-PROBLEMAS
+  ['No encontramos ese problema.', 'We couldn’t find that problem.'],
+  [
+    'Esto toca dinero, identidad, seguridad o algo legal: siempre lo atiende una persona del equipo.',
+    'This involves money, identity, safety or something legal: a person on the team always handles it.',
+  ],
+  [
+    'Escríbela en general: sin nombres, celulares, correos, placas, direcciones, montos ni enlaces que no sean guías de Docs.',
+    'Write it in general terms: no names, phone numbers, emails, plates, addresses, amounts or links other than Docs guides.',
+  ],
+  [
+    'Escribe al menos dos frases con las que la gente describe este problema, separadas por coma.',
+    'Write at least two phrases people use to describe this problem, separated by commas.',
+  ],
+  ['Escribe el problema en español.', 'Write the problem in Spanish.'],
+  ['Escribe el problema en inglés.', 'Write the problem in English.'],
+  ['Escribe las frases del problema.', 'Write the phrases for the problem.'],
   ['Recarga la página para abrir el chat.', 'Reload the page to open the chat.'],
   [
     'Ese código no es correcto o ya venció. Pide uno nuevo.',

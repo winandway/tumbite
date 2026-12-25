@@ -1,0 +1,34 @@
+## C-CAMILA-PROBLEMAS · Camila descubre los problemas repetidos y solo usa la solución que el equipo aprobó (24 dic 2026, Richard) — todos los países, cada uno por separado · servidor, panel y ayuda interna
+
+- **Qué faltaba:** lo que el equipo ya había resuelto a mano por WhatsApp, correo y tickets no se reutilizaba, y no había lista de qué problemas se repiten, en qué país, a quién le pasan y si crecen. El motor de Camila 2 solo reconoce diez temas fijos y solo contesta con guías de Docs.
+- **Qué se hizo:** dos tablas nuevas (`camila_problemas` y `camila_problema_casos`), el módulo `apps/servidor/src/camila/problemas.ts`, la tarea del reloj `camila_problemas`, una consulta en `cerebro.ts` (después de las guías y antes del modelo), las rutas `/admin/camila/problemas` y la pestaña «Problemas repetidos» del buzón (`SuperCamilaProblemas.tsx`), con su guía interna `camila-repeated-problems`. Ficha: `docs/investigaciones-rea/2026-12-24-camila-problemas-repetidos.md`. Papel: `docs/autorizaciones/2026-12-24-camila-problemas.md`.
+- **Qué NO tocar (cada punto tiene su prueba, vista en rojo al quitarlo):**
+  1. Camila no usa ninguna solución sin la aprobación de una persona del equipo. Estado `propuesta` no contesta.
+  2. Solo enseña lo que la persona CONFIRMÓ que le funcionó, después de que contestó alguien del equipo. El silencio se cuenta como «presunto» y no propone nada.
+  3. Se cuentan CUENTAS distintas, no casos: tres casos de una persona no hacen un problema repetido. Umbral: tres cuentas para aparecer; cinco sin solución (ni propuesta ni aprobada, o apagada) para ir marcado como fallo del producto.
+  4. Dinero, reembolsos, saldos, ganancias, tarifas, efectivo, bonos, entrar a la cuenta, códigos, documentos, identidad, choques, seguridad y legales se cuentan pero nunca se aprenden ni se pueden aprobar (`esSensible`, la lista de raíces y `esCasoDeDinero`). Tampoco texto en chino, japonés o coreano, que el filtro no lee.
+  5. Lo guardado no lleva datos de nadie: `solucionLimpia`, los títulos y las frases rechazan nombres (también nombre y apellido de terceros y nombres de tres letras), contactos, placas, direcciones, montos, números y enlaces que no sean guías de Docs. Aprobar pasa por el mismo filtro. Antes de salir al proveedor, el texto pasa por `sinDatosPersonales` con el nombre del chat y el de la cuenta: tapa también placas en minúsculas, direcciones, nombres seguidos y lo que viene después de «mi clave es». Las dos tablas son `sin_persona`; la marca de cada caso guarda una casilla numérica, no la cuenta.
+  6. Quien dijo que no a la IA nunca sale al proveedor. Un ticket solo sale con el «sí» vigente de esa cuenta; sin él, solo se cuenta si encaja con un problema ya conocido por sus frases. Las respuestas que repiten lo escrito en otro canal tampoco salen.
+  7. En vivo, una solución solo va a personas de SU país y de SU tipo de usuario (una empresa de Flex lo es aunque escriba de otro tema). País sin anotar no recibe nada. Un ticket sin país toma el de la cuenta. Nunca sale por `buscarAprobadas` ni por la herramienta del modelo. Si la búsqueda falla, Camila contesta como siempre.
+  8. Lo que el equipo aprobó, corrigió o apagó no lo reescribe, no lo enciende ni lo marca como delicado el análisis: una conversación con enojo, con una queja o que además nombra dinero no enseña, pero tampoco apaga lo aprobado. Dos «sigue igual» apagan la solución sola; aprobar de nuevo reinicia los fallos.
+  9. Cada caso se mira y se paga una sola vez: la marca se consulta ANTES de llamar al modelo, va primero en el lote y, si otra pasada la puso mientras tanto, el lote entero se deshace. El cursor avanza con la fecha con que se leyó el caso, nunca con una releída.
+  10. El análisis gasta como mucho la mitad del tope diario de IA de Camila. Sin IA o con su parte gastada, espera sin avanzar. Si el modelo falla o contesta algo ilegible, ese caso se reintenta en la pasada siguiente; a la segunda queda sin clasificar, con aviso en el registro y en el contador, y la cola sigue.
+  11. El interruptor «Aprendizaje de soluciones» apaga el análisis y el uso en vivo a la vez.
+  12. La marca del mensaje es `solucion:<id>`, distinta de `aprendida:<ruta>` de las guías, para no alimentar el motor de Camila 2.
+  13. Una pasada declara al reloj 74 escrituras (doce por caso, contando índices) y su prueba mide una pasada entera con el contador de filas.
+  14. Una frase aprobada de tres palabras o más alcanza para reconocer el problema; una de dos necesita otra.
+- **Cómo comprobar:** `apps/servidor/src/camila/problemas.test.ts` (veinticuatro pruebas, incluida la conversación real por WhatsApp), `apps/panel/src/panel/SuperCamilaProblemas.test.tsx`, el recorrido `e2e/recorrido/camila-problemas.spec.ts` y el ensayo de punta a punta con el modelo real `scripts/staging/probar-camila-problemas.mjs` (solo en sitios de pruebas). Rojo visto reintroduciendo cada fallo, uno por uno: sin filtro de país, aprender del silencio, contar casos en vez de cuentas, nombre al proveedor, aprender dinero, ignorar el interruptor, no reiniciar fallos, quitar el enganche de `cerebro.ts`, y los trece de la revisión del dueño (cursor con fecha releída, marca después del modelo, raíces de cuenta y ganancias, aprobar sin filtro, ticket sin país, delicado que pisa lo aprobado, frase larga que no alcanza, placas en minúsculas, direcciones, sin reintento del modelo, presupuesto corto, nombres de tres letras y solo el principio de la conversación).
+- **Lo que no cubre el filtro:** un nombre de pila suelto de un tercero, sin apellido y que no sea el de la persona, puede pasar. Por eso nada se usa sin que una persona del equipo lo lea y lo apruebe.
+- **Cómo se apaga:** el interruptor de la pestaña (sin publicar nada) o el botón de apagar de cada solución. Las dos tablas pueden quedar vacías sin afectar nada.
+
+## Ensayo de punta a punta con el modelo real (24 dic 2026)
+
+`node scripts/staging/probar-camila-problemas.mjs` contra el servidor local del recorrido, con DeepSeek de verdad: trece comprobaciones en verde. Agrupó tres conversaciones en un problema con su país y su tipo de usuario; propuso la solución sin nombres, placa ni celular; contó el problema de dinero sin aprender nada; y, ya aprobada, Camila la usó por la web, por WhatsApp y por correo. No se la dio a un conductor de otro país ni a un mensaje que tocaba dinero.
+
+Tres cosas que el ensayo enseñó y quedaron con su prueba:
+
+- «Listo, ya me suena. Muchas gracias» cuenta como confirmación (`confirmaCierre`); «listo, voy a probar» o «ya probé pero sigue igual», no.
+- Las frases de un problema se suman sin repetirse.
+- Por correo, la solución es solo para el dueño confirmado de la cuenta; por la web, solo con la línea de aviso anotada. A los demás Camila los atiende como siempre.
+
+La vista previa de la rama no tiene proveedor de IA ni las llaves de WhatsApp y correo: allí el ensayo completo no corre.

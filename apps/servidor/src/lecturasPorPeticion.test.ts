@@ -534,7 +534,9 @@ describe('C-LECTURAS-VUELTA-RUTAS · las rutas de probar-staging.mjs con tope de
       // de «Código de viaje» (`codigo_viaje_cliente`, una lectura por cuenta, por su clave).
       // +7 (22 dic 2026, C-VERSION-SOLA): la tabla nueva `version_usuario` apunta a usuarios; el
       // borrado de las siete cuentas comprueba su clave (una lectura por cuenta).
-      ['migraciones-prueba', 3_226],
+      // +7 (24 dic 2026, C-CAMILA-PROBLEMAS): el índice nuevo de los tickets por cuenta
+      // (`tickets_usuario_creado`); el borrado de las siete cuentas lo consulta (una lectura por cuenta).
+      ['migraciones-prueba', 3_233],
       // +600 (9 dic 2026, C-AVISO-ANTES-DE-DESCONECTAR): la vuelta real del reloj da el aviso
       // «¿Sigues conectado?» a los conductores de volumen sin señal (cada uno mira si tiene trabajo y
       // anota su aviso con la versión de su app). En producción es una vez por conductor sin señal.

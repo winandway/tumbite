@@ -316,6 +316,12 @@ const LISTAS_DE_NUMEROS = [
   'GET /admin/camila/ajustes',
   'PUT /admin/camila/ajustes',
   'PUT /admin/camila/aprendizaje/modo',
+  // C-CAMILA-PROBLEMAS: los problemas repetidos y sus soluciones son de toda la empresa.
+  'GET /admin/camila/problemas',
+  'POST /admin/camila/problemas/analizar',
+  'PUT /admin/camila/problemas/interruptor',
+  'POST /admin/camila/problemas/:id/aprobar',
+  'POST /admin/camila/problemas/:id/apagar',
   // C-REZAGADOS: los recordatorios de registro son de toda la empresa.
   'GET /admin/camila/recordatorios',
   'PUT /admin/camila/recordatorios',
