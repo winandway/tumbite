@@ -17,22 +17,35 @@ import {
   retirosDeLaZona,
   retirosParaElEquipo,
 } from '../retirosPagoMovil';
+import {
+  corregirMiRetiro,
+  corregirRetiroDeZona,
+  devolverRetiroDeZona,
+} from '../retirosPagoMovilCambios';
 import { enManoDelGerente } from '../cajaGerente';
 import { avisarFondoBsBajo } from '../fondoBsGerente';
 import { limiteIntentos } from '../seguridad';
 import { type Variables, base, exigir } from '../sesion';
 import { ErrorDatos, leerCuerpo } from '../validar';
-import { exigirAgente } from './agentes';
+import { exigirAgente, exigirPinDeSesion, zPin } from './agentes';
 import { exigirTopeOperador, firmar, nombreCorto } from '../gerentesOperaciones';
 import { MAX_FOTO_BYTES, tipoReal } from './fotos';
 
 /**
  * C-RETIRO-PAGO-MOVIL (7 dic 2026): las rutas del retiro que paga el Gerente de Zona.
  * - `/repartidor/retiro-pago-movil`: el conductor mira, pide y ve la captura de lo pagado.
+ * - C-RETIRO-CORREGIR-DATOS: el conductor corrige su pago móvil (PATCH) mientras siga por pagar; el
+ *   Gerente lo corrige (`/fix`) o lo devuelve (`/return`), con su PIN.
  * - `/agent/withdrawals*`: «Retiros por pagar» del Gerente (sesión propia del agente, solo su zona).
  * - `/admin/retiros-pago-movil*`: el equipo ve todos, con su captura, y anula uno por pagar.
  */
 export const retirosPagoMovil = new Hono<{ Bindings: Env; Variables: Variables }>();
+
+const zDatosPagoMovil = {
+  banco: z.string().trim().min(1).max(60),
+  cedula: z.string().trim().min(1).max(20),
+  telefono: z.string().trim().min(1).max(20),
+};
 
 async function servirCaptura(env: Env, clave: string | null) {
   const archivo = clave && env.BUCKET ? await env.BUCKET.get(clave) : null;
@@ -58,13 +71,24 @@ retirosPagoMovil.post('/repartidor/retiro-pago-movil', limiteIntentos(20, 60_000
     c,
     z.object({
       monto: z.number().int().min(1).max(RETIRO_PAGO_MOVIL_MAXIMO),
-      banco: z.string().trim().min(1).max(60),
-      cedula: z.string().trim().min(1).max(20),
-      telefono: z.string().trim().min(1).max(20),
+      ...zDatosPagoMovil,
     }),
   );
   return c.json({ retiro: await pedirRetiroPagoMovil(base(c), u.id, d) }, 201);
 });
+
+/** C-RETIRO-CORREGIR-DATOS: corrige banco, cédula o celular de SU retiro por pagar (nunca el monto). */
+retirosPagoMovil.patch(
+  '/repartidor/retiro-pago-movil/:id',
+  limiteIntentos(20, 60_000),
+  async (c) => {
+    const u = exigir(c, 'repartidor');
+    const d = await leerCuerpo(c, z.object(zDatosPagoMovil));
+    const db = base(c);
+    await corregirMiRetiro(db, u.id, c.req.param('id'), d);
+    return c.json(await estadoRetiroPagoMovil(db, u.id));
+  },
+);
 
 retirosPagoMovil.get('/repartidor/retiro-pago-movil/:id/captura', async (c) => {
   const u = exigir(c, 'repartidor');
@@ -159,6 +183,31 @@ retirosPagoMovil.post('/agent/withdrawals/:id/pay', limiteIntentos(20, 60_000), 
     console.error('gerente: aviso de fondo bajo en bolívares', e),
   );
   return c.json({ retiro });
+});
+
+/**
+ * C-RETIRO-CORREGIR-DATOS: corregir a qué pago móvil se transfiere y devolver el retiro mueven dinero
+ * de otra persona: llevan el PIN de quien está en el panel, como pagar en efectivo.
+ */
+retirosPagoMovil.post('/agent/withdrawals/:id/fix', limiteIntentos(20, 60_000), async (c) => {
+  const a = await exigirAgente(c);
+  const { pin, ...d } = await leerCuerpo(c, z.object({ ...zDatosPagoMovil, pin: zPin }));
+  const db = base(c);
+  await exigirPinDeSesion(db, a, pin);
+  await corregirRetiroDeZona(c.env, db, a, c.req.param('id'), d);
+  return c.json({ ok: true });
+});
+
+retirosPagoMovil.post('/agent/withdrawals/:id/return', limiteIntentos(20, 60_000), async (c) => {
+  const a = await exigirAgente(c);
+  const { pin, motivo } = await leerCuerpo(
+    c,
+    z.object({ motivo: z.string().trim().min(5).max(200), pin: zPin }),
+  );
+  const db = base(c);
+  await exigirPinDeSesion(db, a, pin);
+  await devolverRetiroDeZona(c.env, db, a, c.req.param('id'), motivo);
+  return c.json({ ok: true });
 });
 
 retirosPagoMovil.get('/agent/withdrawals/:id/proof', async (c) => {

@@ -335,6 +335,14 @@ describe('C-GERENTE-OPERACIONES: ninguna ruta del Gerente le muestra su dinero',
       { headers: { 'content-type': 'image/webp' }, body: FOTO_PRUEBA as BodyInit },
     );
     expect(captura.estado, JSON.stringify(captura.datos)).toBe(201);
+    // C-RETIRO-CORREGIR-DATOS: corrige los datos del conductor (devolver, abajo, ya pagado: 409).
+    const corregido = await revisar(
+      'POST',
+      '/agent/withdrawals/:id/fix',
+      `withdrawals/${retiroId}/fix`,
+      { banco: '0105', cedula: 'V-12345678', telefono: '0414-0000001', pin: PIN_OP },
+    );
+    expect(corregido.estado, JSON.stringify(corregido.datos)).toBe(200);
     const retiro = await revisar(
       'POST',
       '/agent/withdrawals/:id/pay',
@@ -342,6 +350,13 @@ describe('C-GERENTE-OPERACIONES: ninguna ruta del Gerente le muestra su dinero',
       { captura: captura.datos.captura, referencia: '0001234', montoCaptura: 100_000 },
     );
     expect(retiro.estado, JSON.stringify(retiro.datos)).toBe(200);
+    const devuelto = await revisar(
+      'POST',
+      '/agent/withdrawals/:id/return',
+      `withdrawals/${retiroId}/return`,
+      { motivo: 'Datos equivocados', pin: PIN_OP },
+    );
+    expect(devuelto.estado, JSON.stringify(devuelto.datos)).toBe(409);
     const verCaptura = await m.e.m.crudo(`/datos/agent/withdrawals/${retiroId}/proof`, {
       headers: { cookie: op },
     });

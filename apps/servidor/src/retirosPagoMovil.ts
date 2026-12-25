@@ -18,6 +18,7 @@ import { tasaVigente } from './rutas/tasasReferencia';
 import { cuentaDeConductor } from './saldoConductores';
 import { ErrorDatos } from './validar';
 import type { Agente } from './agentes';
+import { type CambioRetiro, cambiosDeRetiros } from './retirosPagoMovilCambios';
 
 /**
  * C-RETIRO-PAGO-MOVIL (7 dic 2026, orden de Richard) — todos los países sin retiro por Stripe (hoy
@@ -225,6 +226,9 @@ async function enLocal(db: D1Database, pais: string, moneda: string) {
 const local = (monto: number, tasa: { tasa: number } | null) =>
   tasa ? equivalenteLocal(monto, tasa.tasa) : null;
 
+const devolucionDe = (cambios: CambioRetiro[] | undefined) =>
+  cambios?.find((c) => c.accion === 'devuelto');
+
 /** El Gerente de Zona (o agente activo) que atiende la zona; null si no hay. */
 async function gerenteDeZona(db: D1Database, zonaId: string) {
   return db
@@ -236,15 +240,11 @@ async function gerenteDeZona(db: D1Database, zonaId: string) {
     .first<{ nombre: string }>();
 }
 
-/** Lo último que el conductor escribió (o su cuenta de pago móvil), para no escribirlo otra vez. */
+/**
+ * Lo que sale ya escrito al pedir (C-RETIRO-CORREGIR-DATOS): primero su cuenta de pago móvil vigente y,
+ * si no tiene, su último retiro NO anulado. Uno devuelto por datos malos nunca se vuelve a proponer.
+ */
 async function guardadoDe(db: D1Database, conductorId: string) {
-  const ultimo = await db
-    .prepare(
-      'SELECT banco, cedula, telefono FROM retiros_pago_movil WHERE conductor_id = ? ORDER BY creado_en DESC LIMIT 1',
-    )
-    .bind(conductorId)
-    .first<{ banco: string; cedula: string; telefono: string }>();
-  if (ultimo?.telefono) return ultimo;
   const cuenta = await db
     .prepare(
       `SELECT banco, identificador FROM cuentas_cobro
@@ -252,10 +252,20 @@ async function guardadoDe(db: D1Database, conductorId: string) {
     )
     .bind(conductorId)
     .first<{ banco: string; identificador: string }>();
-  if (!cuenta) return null;
   // Se guarda como «0412-0000000 · V-00000000» (C-CUENTA-COBRO-VENEZUELA).
-  const [telefono = '', cedula = ''] = cuenta.identificador.split('·').map((x) => x.trim());
-  return { banco: cuenta.banco, cedula, telefono };
+  const [telefono = '', cedula = ''] = (cuenta?.identificador ?? '')
+    .split('·')
+    .map((x) => x.trim());
+  if (cuenta && telefono && cedula) return { banco: cuenta.banco, cedula, telefono };
+  const ultimo = await db
+    .prepare(
+      `SELECT banco, cedula, telefono FROM retiros_pago_movil
+        WHERE conductor_id = ? AND estado <> 'anulado' ORDER BY creado_en DESC LIMIT 1`,
+    )
+    .bind(conductorId)
+    .first<{ banco: string; cedula: string; telefono: string }>();
+  if (ultimo?.telefono) return ultimo;
+  return cuenta ? { banco: cuenta.banco, cedula, telefono } : null;
 }
 
 /** Lo que ve el conductor en su billetera. */
@@ -273,7 +283,16 @@ export async function estadoRetiroPagoMovil(db: D1Database, conductorId: string)
     )
     .bind(conductorId)
     .all<FilaRetiro>();
-  const lista = results.map(aRetiro);
+  // C-RETIRO-CORREGIR-DATOS: el motivo solo le llega si se lo devolvió su Gerente (se escribió para él).
+  // El de una anulación del equipo es una nota interna («lo verá el equipo»): no sale de aquí.
+  const cambios = await cambiosDeRetiros(
+    db,
+    results.map((r) => r.id),
+  );
+  const lista = results.map((f) => {
+    const devuelto = f.estado === 'anulado' ? devolucionDe(cambios.get(f.id)) : undefined;
+    return { ...aRetiro(f), devuelto: Boolean(devuelto), motivo: devuelto?.motivo ?? '' };
+  });
   const tasa = await enLocal(db, cuenta.pais, cuenta.moneda);
   return {
     disponible: retiraConGerente(cuenta.pais) && Boolean(gerente),
@@ -370,6 +389,10 @@ export async function retirosDeLaZona(db: D1Database, a: Agente, extra = '[]') {
     .bind(a.zona_id)
     .first<{ pais: string; moneda: string }>();
   const tasa = zona ? await enLocal(db, zona.pais, zona.moneda) : null;
+  const cambios = await cambiosDeRetiros(
+    db,
+    results.map((r) => r.id),
+  );
   return {
     horas: HORAS_RETIRO_PAGO_MOVIL,
     tasa,
@@ -380,6 +403,7 @@ export async function retirosDeLaZona(db: D1Database, a: Agente, extra = '[]') {
       gerente: f.gerente,
       // En bolívares, con la tasa de HOY (la que el Gerente usa al transferir).
       montoLocal: f.estado === 'pendiente' ? local(Number(f.monto), tasa) : null,
+      cambios: cambios.get(f.id) ?? [],
     })),
   };
 }
@@ -527,7 +551,11 @@ export async function pagarRetiroPagoMovil(
         409,
       );
     }
-    throw new ErrorDatos('Ese retiro fue anulado por Divoox. No transfieras.', undefined, 409);
+    throw new ErrorDatos(
+      'Ese retiro se anuló y el dinero volvió al conductor. No transfieras.',
+      undefined,
+      409,
+    );
   }
   const usd = (Number(ahora.monto) / 100).toFixed(2);
   await notificar(env, db, { id: ahora.conductor_id, app: 'repartidor' }, (i) =>
@@ -577,8 +605,13 @@ export async function retirosParaElEquipo(db: D1Database, estado?: string, extra
         de_revision: number;
       }
     >();
+  const cambios = await cambiosDeRetiros(
+    db,
+    results.map((r) => r.id),
+  );
   const lista = results.map((f) => ({
     ...aRetiro(f),
+    cambios: cambios.get(f.id) ?? [],
     // Apartado: ningún Gerente lo ve ni lo paga, así que nunca se pone en rojo.
     ...(Number(f.de_revision) === 1 ? { atrasado: false } : {}),
     deRevision: Number(f.de_revision) === 1,
@@ -594,16 +627,25 @@ export async function retirosParaElEquipo(db: D1Database, estado?: string, extra
   };
 }
 
-/** El equipo anula un retiro por pagar (datos equivocados): el monto vuelve, una sola vez. */
-export async function anularRetiroPagoMovil(db: D1Database, id: string, motivo: string) {
-  const r = await db
+/**
+ * El equipo anula un retiro por pagar (datos equivocados): el monto vuelve, una sola vez.
+ * C-RETIRO-CORREGIR-DATOS: el Gerente lo devuelve por aquí mismo, solo en su zona, con su registro
+ * (`antes`) en la misma tanda.
+ */
+export async function anularRetiroPagoMovil(
+  db: D1Database,
+  id: string,
+  motivo: string,
+  deZona?: { zonaId: string; antes: D1PreparedStatement },
+) {
+  const anular = db
     .prepare(
-      `UPDATE retiros_pago_movil SET estado = 'anulado', motivo = ?, cerrado_en = ${ahoraSql}
-        WHERE id = ? AND estado = 'pendiente'`,
+      `UPDATE retiros_pago_movil SET estado = 'anulado', motivo = ?1, cerrado_en = ${ahoraSql}
+        WHERE id = ?2 AND estado = 'pendiente' AND (?3 IS NULL OR zona_id = ?3)`,
     )
-    .bind(motivo.trim().slice(0, 200), id)
-    .run();
-  if (!r.meta.changes) throw new ErrorDatos('Ese retiro ya no está por pagar.', undefined, 409);
+    .bind(motivo.trim().slice(0, 200), id, deZona?.zonaId ?? null);
+  const r = (await db.batch(deZona ? [deZona.antes, anular] : [anular])).at(-1);
+  if (!r?.meta.changes) throw new ErrorDatos('Ese retiro ya no está por pagar.', undefined, 409);
 }
 
 /** La clave de la captura de un retiro (para servirla). null si no tiene. */

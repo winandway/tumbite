@@ -14,8 +14,8 @@ export const MENSAJES_EN_RETIROS_PAGO_MOVIL: [string, string][] = [
     'That amount is over the most you can withdraw at once.',
   ],
   [
-    'Ese retiro fue anulado por Divoox. No transfieras.',
-    'Divoox canceled that withdrawal. Don’t send the transfer.',
+    'Ese retiro se anuló y el dinero volvió al conductor. No transfieras.',
+    'That withdrawal was canceled and the money went back to the driver. Don’t send the transfer.',
   ],
   ['Ese retiro no es de tu zona.', 'That withdrawal isn’t from your zone.'],
   ['Ese retiro ya no está por pagar.', 'That withdrawal is no longer waiting to be paid.'],
@@ -31,6 +31,12 @@ export const MENSAJES_EN_RETIROS_PAGO_MOVIL: [string, string][] = [
     'Ese retiro ya se pagó. No transfieras otra vez.',
     'That withdrawal was already paid. Don’t send another transfer.',
   ],
+  // C-RETIRO-CORREGIR-DATOS (25 dic 2026)
+  [
+    'Ese retiro ya no está por pagar. No se cambió nada.',
+    'That withdrawal is no longer waiting to be paid. Nothing was changed.',
+  ],
+  ['No encontramos ese retiro.', 'We couldn’t find that withdrawal.'],
   ['Puedes retirar desde 1 dólar.', 'You can withdraw from $1.'],
   ['Revisa el celular del pago móvil.', 'Check the mobile payment phone number.'],
   [
