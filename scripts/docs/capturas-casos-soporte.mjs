@@ -676,6 +676,8 @@ async function sinPreguntaDeCiudad(p, idioma) {
 async function delFleetPartner(idioma, casos, flota) {
   const t = T[idioma];
   const sesion = [{ name: 'tumbite_sesion', value: flota.token }];
+  // C-CAPTURAS-POR-IDIOMA: la cuenta se llama como en su idioma (arriba a la derecha sale su nombre).
+  await sql(`UPDATE usuarios SET nombre = '${t.flota.nombre}' WHERE correo = '${CORREO_FLOTA}'`);
   const { ctx, p } = await pagina(idioma, 1280, sesion);
   await p.goto(`${PANEL}/panel/fleet`, { waitUntil: 'networkidle' });
   await sinPreguntaDeCiudad(p, idioma);
@@ -711,20 +713,30 @@ async function delFleetPartner(idioma, casos, flota) {
     await p.reload({ waitUntil: 'networkidle' });
     await sinPreguntaDeCiudad(p, idioma);
     await p.getByTestId('mis-casos-confirmar-correo').waitFor();
-    await arriba(p, 'mis-casos');
-    afirmar(
-      (await p.getByTestId('mis-casos-confirmar-correo').getByRole('button').count()) === 1,
-      `${idioma}: con el correo sin confirmar, «Mis casos» lo avisa con su botón`,
-    );
+    // «Mis casos» queda justo debajo de la barra de arriba, que es fija: así no tapa la tarjeta del
+    // código de soporte ni se cuela lo de encima (la dirección del servidor local).
+    const barra = await p.evaluate(() => {
+      const fija = [...document.querySelectorAll('header, [class*="barra"], [class*="topbar"]')]
+        .map((e) => ({
+          r: e.getBoundingClientRect(),
+          pos: document.defaultView.getComputedStyle(e).position,
+        }))
+        .filter((x) => (x.pos === 'sticky' || x.pos === 'fixed') && x.r.top <= 0 && x.r.width > 600)
+        .sort((a, b) => b.r.bottom - a.r.bottom)[0];
+      return fija ? Math.ceil(fija.r.bottom) : 0;
+    });
+    afirmar(barra > 0, `${idioma}: se midió la barra de arriba (${barra} px)`);
+    await p.getByTestId('mis-casos').evaluate((e, alto) => {
+      e.style.scrollMarginTop = `${alto + 12}px`;
+      e.scrollIntoView({ block: 'start' });
+    }, barra);
     await quieta(p);
-    const aviso = await p.getByTestId('mis-casos').boundingBox();
-    const tope = Math.max(0, Math.floor((aviso?.y ?? 0) - 24));
-    await guardar(
-      await p.screenshot({ clip: { x: 0, y: tope, width: 1280, height: 900 - tope } }),
-      'confirmar',
-      idioma,
-      true,
+    const caja = await p.getByTestId('mis-casos').boundingBox();
+    afirmar(
+      (caja?.y ?? 0) >= barra,
+      `${idioma}: la barra de arriba no tapa «Mis casos» en la captura del aviso`,
     );
+    await guardar(await p.screenshot(), 'confirmar', idioma, true);
   } finally {
     await sql(
       `UPDATE usuarios SET correo_confirmado_en = datetime('now') WHERE correo = '${CORREO_FLOTA}'`,
