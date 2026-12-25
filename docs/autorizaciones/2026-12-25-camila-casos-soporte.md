@@ -5,11 +5,11 @@ Tipo: normal
 Autor: sesión de casos de soporte para gerencias
 Ordenó: Richard
 Cita: «ya no aguanto más estar perdiendo el hilo de un tema… tiene que ser algo muy completo, no algo por la mitad»
-Commit: c3a88b6a65d
+Commit: 1a64080113c
 
 ## Qué se cambia
 
-Todos los países; arranca en Venezuela. Tres commits: 229524e6628 (el flujo de casos), aa25ca5dfd4 (lo que el dueño devolvió en su primera revisión) y c3a88b6a65d (lo de la segunda). Del módulo se tocan dos archivos, unas treinta líneas.
+Todos los países; arranca en Venezuela. Cuatro commits: 229524e6628 (el flujo de casos), aa25ca5dfd4 (lo que el dueño devolvió en su primera revisión) y c3a88b6a65d (lo de la segunda) y 1a64080113c (lo de la tercera). Del módulo se tocan dos archivos, unas treinta líneas.
 
 En `apps/servidor/src/camila/correoEntrante.ts`, un gancho de veinte líneas: si el correo que entra es la respuesta de una gerencia a su caso de soporte (la dirección `support+s…` o su número entre corchetes en el asunto), lo recibe `casosSoporte/entrada.ts`, cae en ese caso y se contesta con la capa pública del caso. Va DESPUÉS del filtro de rebotes y automáticos, del correo repetido y del tope diario del correo de Camila, y suma en sus cuentas del día. Le pasa los adjuntos. Si no es de un caso, el correo sigue por el camino de siempre, sin ningún cambio.
 
@@ -31,6 +31,14 @@ Lo que el dueño devolvió en su segunda revisión, corregido en el commit de ar
 
 Menores: la cadena de casos se sigue hasta el último (un correo al caso viejo reabre el caso nuevo si también se cerró, no abre otro); las capturas de los casos se borran cuando la cuenta afectada se borra; los topes se leen y después se escribe (dos entregas a la vez pueden pasarse por una: es freno de gasto, queda escrito en `entrada.ts`).
 
+Lo de la tercera revisión, corregido en el commit de arriba:
+
+- El Worker ya no cuenta el logo de una firma (una imagen chica) como archivo omitido: solo lo que alguien mandó de verdad y no viajó.
+- La consola de las sesiones (`scripts/casos/caso.mjs ver`) marca la nota que vino de otra dirección.
+- Las notas ajenas no gastan el tope de la gerencia (cada quien cuenta por su lado). Con prueba: tres ajenas y después diez correos de la gerencia, los diez entran.
+- La reentrega de un mismo correo responde lo mismo que la primera vez: si había que desviarlo al equipo, se desvía.
+- Si el desvío al buzón del equipo falla en un correo de caso, el Worker rechaza el correo (el remitente se entera), igual que con los demás fallos nuestros.
+
 Del módulo se tocan ahora, además: en `camila/correoEntrante.ts`, el dato `adjuntosOmitidos` y el motivo `caso_soporte_equipo`.
 
 No cambia lo que Camila dice en sus conversaciones, ni a quién le escribe, ni sus topes, ni el modelo. El módulo nuevo vive fuera, en `apps/servidor/src/casosSoporte/`, y de Camila solo importa funciones ya existentes, sin tocarlas. Candado C-CASOS-SOPORTE.
@@ -45,7 +53,7 @@ Si el gancho lanzara un error, ese correo no se atendería y el Worker de correo
 
 ## Cómo se vuelve atrás
 
-Revertir los tres commits, o quitar solo el gancho de `correoEntrante.ts`: las respuestas volverían a entrar como conversación normal de Camila. Un minuto. Las tablas nuevas pueden quedarse: nada más las lee.
+Revertir los cuatro commits, o quitar solo el gancho de `correoEntrante.ts`: las respuestas volverían a entrar como conversación normal de Camila. Un minuto. Las tablas nuevas pueden quedarse: nada más las lee.
 
 ## Respuesta del dueño
 
