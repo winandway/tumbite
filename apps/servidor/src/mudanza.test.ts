@@ -87,7 +87,7 @@ function mundo() {
       .prepare(sql)
       .bind(...v)
       .first<{ n: number }>())!.n;
-  return { env, DB, DB_VE_CARABOBO, llamar, cuenta, asiento, correr, contar };
+  return { bucket, env, DB, DB_VE_CARABOBO, llamar, cuenta, asiento, correr, contar };
 }
 
 describe('la mudanza de un estado (C-BASE-POR-PAIS fase 3)', { timeout: 60_000 }, () => {
@@ -367,3 +367,150 @@ describe('la mudanza de un estado (C-BASE-POR-PAIS fase 3)', { timeout: 60_000 }
     expect(resp.status).toBe(200);
   });
 });
+
+it('Carabobo bloquea el cambio si entra un movimiento durante la copia y permite reconciliar', async () => {
+  const m = mundo();
+  const ana = await m.cuenta('VE-CAR-VALENCIA');
+  await m.asiento(ana.id, 1200);
+  await m.correr('ida', 'plan');
+  await m.correr('ida', 'copiar');
+  await expect(m.correr('ida', 'directorio')).rejects.toThrow('verificación');
+  await m.asiento(ana.id, 300);
+  expect((await m.correr('ida', 'verificar')).saldosIguales).toBe(false);
+  for (const p of ['directorio', 'sesiones', 'quitar'] as const)
+    await expect(m.correr('ida', p)).rejects.toThrow('verificación');
+  expect(await m.contar(m.DB, 'SELECT COUNT(*) AS n FROM directorio_cuentas')).toBe(0);
+  expect(await m.contar(m.DB, 'SELECT SUM(monto) AS n FROM libro WHERE cuenta_id=?', ana.id)).toBe(
+    1500,
+  );
+  for (const p of ['plan', 'copiar', 'verificar'] as const) await m.correr('ida', p);
+  await m.correr('ida', 'copiar');
+  await expect(m.correr('ida', 'quitar')).rejects.toThrow('verificación');
+  expect((await m.correr('ida', 'verificar')).saldosIguales).toBe(true);
+  await m.correr('ida', 'directorio');
+  expect(
+    await m.contar(m.DB_VE_CARABOBO, 'SELECT SUM(monto) AS n FROM libro WHERE cuenta_id=?', ana.id),
+  ).toBe(1500);
+}, 60000);
+
+it('no cambia el directorio si hay nuevos movimientos aunque el saldo neto sea idéntico', async () => {
+  const m = mundo();
+  const ana = await m.cuenta('VE-CAR-VALENCIA');
+  await m.asiento(ana.id, 1200);
+  for (const p of ['plan', 'copiar', 'verificar'] as const) await m.correr('ida', p);
+  await m.asiento(ana.id, 300);
+  await m.asiento(ana.id, -300);
+  await expect(m.correr('ida', 'directorio')).rejects.toThrow('Cambios en los libros');
+  expect(await m.contar(m.DB, 'SELECT COUNT(*) AS n FROM directorio_cuentas')).toBe(0);
+}, 60000);
+
+it('no retira la cuenta si falla la lectura de un libro tras verificar', async () => {
+  const m = mundo();
+  const ana = await m.cuenta('VE-CAR-VALENCIA');
+  await m.asiento(ana.id, 1200);
+  for (const p of ['plan', 'copiar', 'verificar', 'directorio', 'sesiones'] as const)
+    await m.correr('ida', p);
+  const preparar = m.DB.prepare.bind(m.DB);
+  const espia = vi.spyOn(m.DB, 'prepare').mockImplementation((sql: string) => {
+    if (sql.includes('SUM(monto) AS s')) throw new Error('lectura interrumpida');
+    return preparar(sql);
+  });
+  try {
+    await expect(m.correr('ida', 'quitar')).rejects.toThrow('lectura interrumpida');
+  } finally {
+    espia.mockRestore();
+  }
+  expect(await m.contar(m.DB, 'SELECT SUM(monto) AS n FROM libro WHERE cuenta_id=?', ana.id)).toBe(
+    1200,
+  );
+}, 60000);
+
+it('rechaza asientos compensados aun con igual suma y cantidad en una segunda página', async () => {
+  const m = mundo();
+  const ana = await m.cuenta('VE-CAR-VALENCIA');
+  for (let i = 0; i < 100; i++) await m.asiento(ana.id, 100);
+  for (const p of ['plan', 'copiar', 'verificar'] as const) await m.correr('ida', p);
+  for (const db of [m.DB, m.DB_VE_CARABOBO]) {
+    const primero = db === m.DB ? 99 : 100;
+    for (const [i, monto] of [primero, 200 - primero].entries())
+      await db
+        .prepare(
+          "INSERT INTO libro (id,cuenta_id,bolsillo,pais,moneda,monto,concepto) VALUES (?,?,'prepago','VE','USD',?,'carga')",
+        )
+        .bind('zz-' + i, ana.id, monto)
+        .run();
+  }
+  expect(await m.contar(m.DB, 'SELECT SUM(monto) AS n FROM libro WHERE cuenta_id=?', ana.id)).toBe(
+    10200,
+  );
+  await expect(m.correr('ida', 'directorio')).rejects.toThrow('Cambios en los libros');
+  expect(await m.contar(m.DB, 'SELECT COUNT(*) AS n FROM directorio_cuentas')).toBe(0);
+}, 60000);
+
+it('exige directorio y sesiones aunque se repita verificar y no repite una retirada completa', async () => {
+  const m = mundo();
+  const ana = await m.cuenta('VE-CAR-VALENCIA');
+  await m.asiento(ana.id, 1200);
+  for (const p of ['plan', 'copiar', 'verificar'] as const) await m.correr('ida', p);
+  for (const p of ['sesiones', 'quitar'] as const)
+    await expect(m.correr('ida', p)).rejects.toThrow('directorio');
+  await m.correr('ida', 'directorio');
+  await m.correr('ida', 'verificar');
+  await expect(m.correr('ida', 'quitar')).rejects.toThrow('sesiones');
+  expect(await m.contar(m.DB, 'SELECT SUM(monto) AS n FROM libro WHERE cuenta_id=?', ana.id)).toBe(
+    1200,
+  );
+  await m.correr('ida', 'sesiones');
+  await m.correr('ida', 'verificar');
+  const fin = await m.correr('ida', 'quitar');
+  expect(await m.correr('ida', 'quitar')).toEqual(fin);
+  expect(
+    await m.contar(m.DB_VE_CARABOBO, 'SELECT SUM(monto) AS n FROM libro WHERE cuenta_id=?', ana.id),
+  ).toBe(1200);
+}, 60000);
+
+it.each([true, false])(
+  'cambio simultáneo %s, antes de reanudar una retirada parcial concilia el destino y las claves aún presentes',
+  async (cambio) => {
+    const m = mundo();
+    const ana = await m.cuenta('VE-CAR-VALENCIA');
+    for (let i = 0; i < 2001; i++) await m.asiento(ana.id, 100);
+    for (const p of ['plan', 'copiar', 'verificar', 'directorio', 'sesiones'] as const)
+      await m.correr('ida', p);
+    const a = await pasoDeMudanza(
+      { central: m.DB, celda: m.DB_VE_CARABOBO },
+      m.bucket,
+      'VE-CAR',
+      'ida',
+      'quitar',
+    );
+    expect(a.hecho).toBe(false);
+    const quedan = await m.contar(m.DB, 'SELECT COUNT(*) n FROM libro WHERE cuenta_id=?', ana.id);
+    expect(quedan).toBeGreaterThan(0);
+    expect(quedan).toBeLessThan(2001);
+    if (!cambio) {
+      expect((await m.correr('ida', 'quitar')).hecho).toBe(true);
+      expect(await m.contar(m.DB, 'SELECT COUNT(*) n FROM libro WHERE cuenta_id=?', ana.id)).toBe(
+        0,
+      );
+      expect(
+        await m.contar(
+          m.DB_VE_CARABOBO,
+          'SELECT SUM(monto) n FROM libro WHERE cuenta_id=?',
+          ana.id,
+        ),
+      ).toBe(200100);
+      return;
+    }
+    await m.asiento(ana.id, 300);
+    await m.asiento(ana.id, -300);
+    await expect(m.correr('ida', 'quitar')).rejects.toThrow('Conciliar');
+    expect(await m.contar(m.DB, 'SELECT COUNT(*) n FROM libro WHERE cuenta_id=?', ana.id)).toBe(
+      quedan + 2,
+    );
+    expect(
+      await m.contar(m.DB_VE_CARABOBO, 'SELECT COUNT(*) n FROM libro WHERE cuenta_id=?', ana.id),
+    ).toBe(2001);
+  },
+  60000,
+);

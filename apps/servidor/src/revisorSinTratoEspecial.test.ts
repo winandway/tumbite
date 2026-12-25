@@ -43,6 +43,8 @@ const PERMITIDOS: Record<string, string> = {
   'esquema.ts': 'Esquema: la columna existe en producción.',
   'esquemaColumnas.ts': 'Esquema: la tabla existe en producción.',
   'borradoEsquema.ts': 'Clasifica la tabla para el borrado de cuentas.',
+  'mudanza.ts':
+    'Réplica (C-CONFIG-LLEGA-AL-ESTADO): la lista llega igual a la base de cada estado; no decide nada.',
 };
 
 const NOMBRA = /\brevisores\b(?!-)|CORREOS_REVISOR|revision_sin_senal/;

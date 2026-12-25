@@ -1,3 +1,4 @@
+import { guiaDePedir } from './atajosRepetidos';
 import { enlaceDeGuia, guiaPorRuta, respuestaDeGuia } from './buscadorDocs';
 import { normalizar } from './conocimiento';
 import { type Celular, lineasInstalar } from './enlacesApps';
@@ -216,9 +217,16 @@ function unirse(
 }
 
 /** Cómo pedir ya está en su guía de Docs, con su enlace. */
-export const respuestaFrecuente = (tema: Tema, idioma: IdiomaCamila, celular: Celular = null) => {
+export const respuestaFrecuente = (
+  tema: Tema,
+  idioma: IdiomaCamila,
+  celular: Celular = null,
+  pregunta = '',
+) => {
   if (tema === 'pedir_viaje') {
-    const guia = guiaPorRuta('ordering/ride-moto', idioma);
+    // C-CAMILA-ATAJOS-REPETIDOS: quien pregunta por taxi o carro recibe la guía de carro.
+    const guia =
+      guiaPorRuta(guiaDePedir(pregunta), idioma) ?? guiaPorRuta('ordering/ride-moto', idioma);
     return guia ? respuestaDeGuia(guia, idioma) : '';
   }
   if (tema === 'trabajar' || tema === 'camion' || tema === 'comercio' || tema === 'usar_app')

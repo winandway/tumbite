@@ -441,3 +441,187 @@ describe('C-PAUSA-POR-ESTADO: el interruptor de cada estado', { timeout: 30_000 
     );
   });
 });
+
+/**
+ * C-CORTE-SIN-ESCRITORES (24 dic 2026) — Venezuela. Mientras un estado se muda (entre encenderlo y
+ * quitar sus filas de la central) sus cuentas pueden leer, pero no escribir en ninguna de las dos
+ * bases: así la copia final no pisa lo que alguien cambió en el estado ni deja dinero en las dos.
+ * Comprobado en ROJO: sin el corte en la entrada, la cuenta rezagada escribía en la central y la de
+ * Valencia en su estado durante la mudanza.
+ */
+describe(
+  'C-CORTE-SIN-ESCRITORES: nadie del estado escribe durante su corte',
+  { timeout: 30_000 },
+  () => {
+    it('Carabobo en corte: sus cuentas leen y no escriben, en la central y en el estado; los demás siguen', async () => {
+      const { olvidarPausa, CLAVE_CORTE } = await import('./pausaEstados');
+      olvidarPausa();
+      const m = mundoCeldas();
+      const jefe = await m.admin();
+      const valencia = await m.cuenta('VE-CAR-VALENCIA');
+      const maracay = await m.cuenta('VE-ARA-MARACAY');
+      // Una cuenta de Carabobo que todavía vive en la central con su sesión de antes (sin prefijo).
+      const rezagada = await m.cuenta(null);
+      await m.DB.prepare("UPDATE usuarios SET zona_id = 'VE-CAR-VALENCIA' WHERE id = ?")
+        .bind(rezagada.id)
+        .run();
+      const escribir = (c: { token: string; correo: string }) =>
+        m.llamar(
+          'POST',
+          '/datos/cuentas/correo',
+          {
+            correo: `n${Math.random().toString(36).slice(2)}-${c.correo}`,
+            clave: 'clave-segura-1',
+          },
+          c.token,
+        );
+      const corte = async (lista: string[]) => {
+        await m.DB.prepare(
+          `INSERT INTO config (clave, valor) VALUES (?, ?)
+         ON CONFLICT(clave) DO UPDATE SET valor = excluded.valor`,
+        )
+          .bind(CLAVE_CORTE, JSON.stringify(lista))
+          .run();
+        olvidarPausa();
+      };
+      await corte(['VE-CAR']);
+
+      for (const c of [rezagada, valencia]) {
+        const r = await escribir(c);
+        expect(r.estado, JSON.stringify(r.datos)).toBe(503);
+        expect(r.datos.codigo).toBe('estado_en_corte');
+        expect(r.res.headers.get('retry-after')).toBe('60');
+        // Leer sigue funcionando: la app no se queda en blanco.
+        expect((await m.llamar('GET', '/datos/cuentas/yo', undefined, c.token)).estado).toBe(200);
+      }
+      // Aragua y el equipo no se enteran.
+      expect((await escribir(maracay)).estado).toBeLessThan(300);
+      const p = await m.llamar(
+        'PUT',
+        '/datos/admin/estados-pausa/VE-ARA',
+        { pausa: false },
+        jefe.token,
+      );
+      expect(p.estado, JSON.stringify(p.datos)).toBe(200);
+      // El reloj de Carabobo no corre durante su corte.
+      const r = await m.llamar(
+        'POST',
+        '/datos/reloj',
+        undefined,
+        undefined,
+        { 'x-reloj-secreto': m.env.RELOJ_SECRETO! },
+        'http://localhost:8787',
+      );
+      expect(r.res.headers.get('x-divoox-celdas')).toBe('VE-ARA:200,VE-CAR:pausa');
+
+      // Termina el corte: las dos vuelven a escribir.
+      await corte([]);
+      for (const c of [rezagada, valencia]) expect((await escribir(c)).estado).toBeLessThan(300);
+    });
+  },
+);
+
+describe(
+  'C-REGION-CAIDA-NO-PARA-A-LAS-DEMAS: una base de estado caída no frena a nadie más',
+  { timeout: 30_000 },
+  () => {
+    it('Carabobo sin base: Aragua y la central leen y escriben, el reloj sigue y Carabobo recibe un error limpio', async () => {
+      const { olvidarPausa } = await import('./pausaEstados');
+      olvidarPausa();
+      const m = mundoCeldas();
+      const jefe = await m.admin();
+      const valencia = await m.cuenta('VE-CAR-VALENCIA');
+      const maracay = await m.cuenta('VE-ARA-MARACAY');
+      const central = await m.cuenta(null);
+      // La base de Carabobo deja de responder: toda consulta falla.
+      const caida = new Proxy(m.DB_VE_CARABOBO, {
+        get(_o, k) {
+          if (k === 'prepare' || k === 'batch' || k === 'exec')
+            return () => {
+              throw new Error('D1_ERROR: base no disponible (ensayo)');
+            };
+          return undefined;
+        },
+      });
+      m.env.DB_VE_CARABOBO = caida as D1Database;
+      const escribir = (c: { token: string; correo: string }) =>
+        m.llamar(
+          'POST',
+          '/datos/cuentas/correo',
+          {
+            correo: `n${Math.random().toString(36).slice(2)}-${c.correo}`,
+            clave: 'clave-segura-1',
+          },
+          c.token,
+        );
+      for (const c of [maracay, central]) {
+        expect((await m.llamar('GET', '/datos/cuentas/yo', undefined, c.token)).estado).toBe(200);
+        expect((await escribir(c)).estado).toBeLessThan(300);
+      }
+      // El equipo sigue trabajando en la central y mirando Aragua.
+      const p = await m.llamar(
+        'PUT',
+        '/datos/admin/estados-pausa/VE-ARA',
+        { pausa: false },
+        jefe.token,
+      );
+      expect(p.estado, JSON.stringify(p.datos)).toBe(200);
+      // Carabobo: error del servidor, nunca un 200 con datos de otra base ni una cuenta nueva en la central.
+      const v = await m.llamar('GET', '/datos/cuentas/yo', undefined, valencia.token);
+      expect(v.estado).toBeGreaterThanOrEqual(500);
+      expect(await contar(m.DB, valencia.correo)).toBe(0);
+      // El reloj atiende la central y Aragua aunque Carabobo falle.
+      const r = await m.llamar(
+        'POST',
+        '/datos/reloj',
+        undefined,
+        undefined,
+        { 'x-reloj-secreto': m.env.RELOJ_SECRETO! },
+        'http://localhost:8787',
+      );
+      expect(r.estado).toBe(200);
+      expect(r.res.headers.get('x-divoox-celdas')).toMatch(/VE-ARA:200/);
+      expect(r.res.headers.get('x-divoox-celdas')).not.toMatch(/VE-CAR:200/);
+    });
+  },
+);
+
+describe('C-ANUNCIOS-TOPE-NACIONAL: el interruptor y la meta de los anuncios son del país', () => {
+  it('el equipo apaga un anuncio en la central y deja de salir en Carabobo; lo visto en Carabobo cuenta en la central', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2026-12-20T15:00:00Z'));
+    try {
+      const { olvidarEstadoAnuncios } = await import('./rutas/anunciosInternos');
+      olvidarEstadoAnuncios();
+      const m = mundoCeldas();
+      const jefe = await m.admin();
+      const valencia = await m.cuenta('VE-CAR-VALENCIA');
+      const ID = 'restaurantes-divoox-2027';
+      const vivos = async () =>
+        (await m.llamar('GET', '/datos/anuncios-internos', undefined, valencia.token)).datos
+          .vivos as string[];
+      expect(await vivos()).toContain(ID);
+      const visto = await m.llamar(
+        'POST',
+        `/datos/anuncios-internos/${ID}/alcance`,
+        { persona: 'a1b2c3d4e5f6a7b8c9d0e1f2' },
+        valencia.token,
+      );
+      expect(visto.datos, JSON.stringify(visto.datos)).toEqual({ ok: true, contado: true });
+      const n = (db: D1Database) =>
+        db.prepare('SELECT count(*) AS n FROM anuncios_alcance').first<number>('n');
+      expect(await n(m.DB)).toBe(1);
+      expect(await n(m.DB_VE_CARABOBO)).toBe(0);
+      const apagar = await m.llamar(
+        'PUT',
+        `/datos/admin/anuncios-internos/${ID}`,
+        { apagado: true },
+        jefe.token,
+      );
+      expect(apagar.estado, JSON.stringify(apagar.datos)).toBe(200);
+      expect(await vivos()).not.toContain(ID);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+});

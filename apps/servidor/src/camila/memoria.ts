@@ -362,7 +362,7 @@ export function canalesParaElModelo(p: Persona): Canal[] {
  */
 export const CITA_OTRO_CANAL = 'cita_otro_canal';
 /** También el formulario: «Quedó guardado: …» puede repetir lo que llenó en la app y terminó por WhatsApp. */
-const REPITEN_OTRO_CANAL = `'${CITA_OTRO_CANAL}', 'formulario', 'ficha_lista', 'documentos_listos'`;
+export const REPITEN_OTRO_CANAL = `'${CITA_OTRO_CANAL}', 'formulario', 'ficha_lista', 'documentos_listos'`;
 
 export async function ultimosMensajes(
   db: D1Database,

@@ -14,6 +14,7 @@ import { AyudaAqui } from './AyudaAqui';
 import { Insignia } from './diseno/Insignia';
 import { FallosReportados, PreguntasDiagnostico } from './SuperCamilaFallos';
 import { BusquedasDocs } from './SuperDocsBusquedas';
+import { ProblemasRepetidos } from './SuperCamilaProblemas';
 import { pedir } from './api';
 import { palabra } from './diseno/palabras';
 
@@ -32,6 +33,7 @@ const T = {
     pestanas: {
       bandeja: 'Bandeja',
       conversacion: 'Conversación',
+      problemas: 'Problemas repetidos',
       aprendizaje: 'Aprendizaje',
       fallos: 'Fallos reportados',
       preguntas: 'Preguntas de diagnóstico',
@@ -153,6 +155,7 @@ const T = {
     pestanas: {
       bandeja: 'Inbox',
       conversacion: 'Conversation',
+      problemas: 'Repeated problems',
       aprendizaje: 'Learning',
       fallos: 'Reported issues',
       preguntas: 'Diagnostic questions',
@@ -264,10 +267,18 @@ const T = {
 type Textos = (typeof T)['es'];
 
 type Vista =
-  'bandeja' | 'conversacion' | 'aprendizaje' | 'fallos' | 'preguntas' | 'docs' | 'ajustes';
+  | 'bandeja'
+  | 'conversacion'
+  | 'problemas'
+  | 'aprendizaje'
+  | 'fallos'
+  | 'preguntas'
+  | 'docs'
+  | 'ajustes';
 const VISTAS: Vista[] = [
   'bandeja',
   'conversacion',
+  'problemas',
   'aprendizaje',
   'fallos',
   'preguntas',
@@ -441,6 +452,8 @@ export function SuperCamila({ idioma }: { idioma: Idioma }) {
           elegir={(p) => ir('conversacion', p)}
         />
       ) : null}
+      {/* C-CAMILA-PROBLEMAS: lo que se repite y la solución que el equipo aprobó. */}
+      {vista === 'problemas' ? <ProblemasRepetidos idioma={idioma} /> : null}
       {vista === 'aprendizaje' ? <Aprendizaje t={t} idioma={idioma} /> : null}
       {/* C-CAMILA-FALLOS: los fallos que reportaron los usuarios y las preguntas de diagnóstico. */}
       {vista === 'fallos' ? (

@@ -1,0 +1,26 @@
+{
+  "name": "divoox-co-pruebas",
+  "account_id": "0fa4bbfff567eadb6af1ba8f87e1e9f8",
+  "main": "../../../apps/servidor/src/piloto/colombia.worker.ts",
+  "compatibility_date": "2026-10-01",
+  "workers_dev": true,
+  "preview_urls": false,
+  "observability": {
+    "enabled": false
+  },
+  "vars": {
+    "ENTORNO": "ensayo-20dic"
+  },
+  "d1_databases": [
+    {
+      "binding": "CATALOGO",
+      "database_name": "divoox-co-catalogo-pruebas",
+      "database_id": "89fec387-7f84-4af2-b02c-0d2be3f4cfa0"
+    },
+    {
+      "binding": "MAGDALENA",
+      "database_name": "divoox-co-magdalena-pruebas",
+      "database_id": "641550f8-2e12-400c-b0ae-18ab486e9d65"
+    }
+  ]
+}

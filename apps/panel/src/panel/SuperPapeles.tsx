@@ -1,3 +1,4 @@
+import { FotoMiniDoc } from './FotoMiniDoc';
 import { Insignia } from './diseno/Insignia';
 import { palabra } from './diseno/palabras';
 import { EtiquetaEstado } from './diseno/EtiquetaEstado';
@@ -669,11 +670,10 @@ export function PapelesConductor({
                 return (
                   <figure key={f.paso} className="papeles-foto" data-testid={`otra-foto-${f.paso}`}>
                     <a href={f.otraFoto.url} target="_blank" rel="noopener noreferrer">
-                      <img
+                      <FotoMiniDoc
                         className={f.paso === 'cara' ? 'redonda' : undefined}
-                        src={f.otraFoto.url}
+                        url={f.otraFoto.url}
                         alt={nombre}
-                        loading="lazy"
                       />
                     </a>
                     <figcaption>
@@ -717,11 +717,10 @@ export function PapelesConductor({
                     target="_blank"
                     rel="noopener noreferrer"
                   >
-                    <img
+                    <FotoMiniDoc
                       className={f.paso === 'cara' ? 'redonda' : undefined}
-                      src={rutaAdmin(`/datos/admin/verificacion/${id}/foto/${foto.id}`)}
+                      url={rutaAdmin(`/datos/admin/verificacion/${id}/foto/${foto.id}`)}
                       alt={nombre}
-                      loading="lazy"
                     />
                   </a>
                   <figcaption>

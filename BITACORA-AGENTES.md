@@ -1,9 +1,16 @@
+2026-12-24 · revisor-calidad · Atajos repetidos de Camila APROBADO como dueño, 595 pruebas de Camila, typecheck y lint limpios; falta la verificación completa en la nube · ok · ad2c5a6f055
+
+2026-12-24 · revisor-calidad · Atajos repetidos de Camila, segunda revisión DEVUELTO por botón en inglés errado, código del viaje y seguridad sin línea de emergencia · falló · 4073f19d216
+
+2026-12-24 · revisor-calidad · Atajos repetidos de Camila DEVUELTO por falsos positivos (código, app de conductor, cancelar) y porque saltan el reporte de fallo · falló · 7cfd1a76df2
+
 2026-12-24 · revisor-calidad · Camila Driver APROBADO para el tren tras limitar las lecturas, 37 pruebas en UTC · ok · 54977dd52df
 
 2026-12-24 · revisor-calidad · Camila Driver APROBADO para el tren tras corregir el filtro de rechazos, 24 pruebas locales · ok · ec153f108ef
 
 2026-12-24 · revisor-calidad · Camila Driver DEVUELTO por fallos explícitos no excluidos del aprendizaje, comprobado en SQLite · falló · 04858e0cb1c
 
+2026-12-24 · Gerencia (Mac 2019) · C-TASA-FECHA-VALOR (Venezuela): los feriados bancarios no cuentan como atraso de la tasa; sin esto el 25 la salud quedaba en 503 y frenaba las publicaciones; visto en rojo · ok en las pruebas de la tasa, falta la verificación en la nube · rama fase-tren-24dic-tasa-feriado
 2026-12-24 · Gerencia · Valencia · C-FONDO-PROPIO-GERENTE · 2b42004f54e · Tesorería y Calidad revisaron el aporte propio y el respaldo privado. El panel se probó con una carga simulada y Operaciones con seis retiros en una base aislada. La publicación por Trenes y la carga de producción requieren comprobación independiente.
 
 2026-12-24 · revisor-calidad · APROBADO aislamiento de cabecera pública, 42 referencias públicas y 12 pruebas locales · ok · 19e9888d3d65441610930e9266312731d5891ded

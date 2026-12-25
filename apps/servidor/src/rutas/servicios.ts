@@ -1,3 +1,4 @@
+import { fotoPedida, guardarMiniDoc, pideMini } from '../miniDocumento';
 import { revisarSubida } from '../revisarSubida';
 import { avisarSiAbreLaCiudad } from '../ciudadSinAbrir';
 import { SERVICIO_PASAJEROS_DE, sqlElEnUsoNoDaTrabajo } from '../vehiculoQueDaTrabajo';
@@ -2316,7 +2317,8 @@ servicios.get('/admin/vehiculos/:id/documentos/:doc/archivo', async (c) => {
     .prepare('SELECT clave FROM vehiculo_documentos WHERE id = ? AND vehiculo_id = ?')
     .bind(c.req.param('doc'), c.req.param('id'))
     .first<{ clave: string }>();
-  const obj = d && c.env.BUCKET ? await c.env.BUCKET.get(d.clave) : null;
+  // C-FICHA-MINIATURAS: «?mini=1» entrega la copia de tarjeta, si ya existe.
+  const obj = await fotoPedida(c.env.BUCKET, d?.clave, pideMini(c));
   if (!obj) throw new ErrorDatos('No encontramos ese documento.', undefined, 404);
   return new Response(obj.body, {
     headers: {
@@ -2324,6 +2326,17 @@ servicios.get('/admin/vehiculos/:id/documentos/:doc/archivo', async (c) => {
       'cache-control': 'private, no-store',
     },
   });
+});
+
+/** C-FICHA-MINIATURAS: el navegador del equipo deja la copia de tarjeta de ese documento (una vez). */
+servicios.post('/admin/vehiculos/:id/documentos/:doc/miniatura', async (c) => {
+  exigir(c, 'admin');
+  const d = await base(c)
+    .prepare('SELECT clave FROM vehiculo_documentos WHERE id = ? AND vehiculo_id = ?')
+    .bind(c.req.param('doc'), c.req.param('id'))
+    .first<{ clave: string }>();
+  const bytes = new Uint8Array(await c.req.arrayBuffer());
+  return c.json(await guardarMiniDoc(c.env.BUCKET, d?.clave, bytes), 201);
 });
 
 /**
