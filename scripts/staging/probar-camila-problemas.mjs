@@ -15,6 +15,7 @@
 //     node scripts/staging/probar-camila-problemas.mjs
 // Sin META_APP_SECRET o sin GERENTE_SECRETO, ese canal se salta y se dice.
 import { readFileSync } from 'node:fs';
+import { pedirConReintento } from './pedirConReintento.mjs';
 import { createHash, createHmac } from 'node:crypto';
 
 const URL_PRUEBAS = (process.env.URL_PRUEBAS ?? '').replace(/\/$/, '');
@@ -39,7 +40,7 @@ const CENTRAL = String(200 + (Date.now() % 700));
 const q = (v) => (v === null || v === undefined ? 'NULL' : `'${String(v).replace(/'/g, "''")}'`);
 const dormir = (ms) => new Promise((r) => setTimeout(r, ms));
 async function pedir(ruta, { cuerpo, cabeceras = {}, crudo } = {}) {
-  const r = await fetch(`${URL_PRUEBAS}${ruta}`, {
+  const r = await pedirConReintento(`${URL_PRUEBAS}${ruta}`, {
     method: 'POST',
     headers: { 'content-type': 'application/json', 'x-idioma': 'es', ...cabeceras },
     body: crudo ?? JSON.stringify(cuerpo ?? {}),
