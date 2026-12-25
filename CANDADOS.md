@@ -399,6 +399,7 @@ commit regenera este índice solo (C-CANDADOS-UN-ARCHIVO).
 - [C-CUENTAS-1](docs/candados/C-CUENTAS-1.md) · C-CUENTAS-1 · Contraseñas, sesiones y administradores
 - [C-CUENTAS-COBRO](docs/candados/C-CUENTAS-COBRO.md) · C-CUENTAS-COBRO: cuentas del repartidor para las transferencias del cliente (B.5, 18 oct 2026)
 - [C-CUENTAS-TRABADAS](docs/candados/C-CUENTAS-TRABADAS.md) · C-CUENTAS-TRABADAS · «Cuentas trabadas»: quién puede trabajar y no trabaja, con el motivo, desde cuándo y el botón que lo arregla (8 dic 2026, emergencia de Richard) — todos los países · servidor y panel
+- [C-CUPON-COMIDA](docs/candados/C-CUPON-COMIDA.md) · C-CUPON-COMIDA · El cupón de comida paga la comida, no la carrera (25 dic 2026, Richard) — Venezuela y todo país con pago directo al restaurante
 - [C-CUPON-DIVOOX](docs/candados/C-CUPON-DIVOOX.md) · C-CUPON-DIVOOX · Regalos que paga Divoox, con presupuesto (17 nov 2026) — todos los países, piloto Venezuela
 - [C-CUPON-USOS](docs/candados/C-CUPON-USOS.md) · C-CUPON-USOS y C-PROMO-CONDICIONES (20 nov 2026, orden de Gerencia para El Vigía) — todos los países
 - [C-CUPONES-DIRECCIONES](docs/candados/C-CUPONES-DIRECCIONES.md) · C-CUPONES-DIRECCIONES: direcciones guardadas y cupones reales (puntos 14 y 15, 18 oct 2026)
@@ -1062,6 +1063,7 @@ commit regenera este índice solo (C-CANDADOS-UN-ARCHIVO).
 - [C-PASOS-DESLIZANDO](docs/candados/C-PASOS-DESLIZANDO.md) · C-PASOS-DESLIZANDO · Los pasos del trabajo en Driver se deslizan, no se tocan (paquete 12, 19 nov 2026) — todos los países
 - [C-PAUSA-POR-ESTADO](docs/candados/C-PAUSA-POR-ESTADO.md) · C-PAUSA-POR-ESTADO · el interruptor de cada estado en Configuración (16 dic 2026, Richard por Gerencia: «uno falla, quedan otros trabajando») — Venezuela · servidor y panel
 - [C-PEDIDO-A-LA-VISTA](docs/candados/C-PEDIDO-A-LA-VISTA.md) · C-PEDIDO-A-LA-VISTA · lo que el equipo pide de nuevo se ve en ámbar en el panel y «por corregir» en la app del conductor (7 dic 2026, Richard con la ficha de un conductor de Guayana) — todos los países · servidor y panel del superadmin
+- [C-PEDIDO-CON-BOTON](docs/candados/C-PEDIDO-CON-BOTON.md) · C-PEDIDO-CON-BOTON · Lo que el equipo pide de nuevo tiene su botón en Driver, y el aviso de papeles abre «Tus papeles» (25 dic 2026, Gerencia; incluye C-AVISO-DE-PAPELES-ABRE-PAPELES) — todos los países · Driver y servidor
 - [C-PEDIDO-CON-LIMITE](docs/candados/C-PEDIDO-CON-LIMITE.md) · C-PEDIDO-CON-LIMITE (27 oct 2026)
 - [C-PEDIDO-GRUPO](docs/candados/C-PEDIDO-GRUPO.md) · C-PEDIDO-GRUPO (29 oct 2026) — todos los países
 - [C-PEDIDO-NUEVO-ARRIBA](docs/candados/C-PEDIDO-NUEVO-ARRIBA.md) · C-PEDIDO-NUEVO-ARRIBA.md
@@ -1301,6 +1303,7 @@ commit regenera este índice solo (C-CANDADOS-UN-ARCHIVO).
 - [C-RESUMEN-ANUAL](docs/candados/C-RESUMEN-ANUAL.md) · C-RESUMEN-ANUAL (29 oct 2026) — EE. UU. primero; los demás países con su moneda
 - [C-RESUMEN-RAPIDO](docs/candados/C-RESUMEN-RAPIDO.md) · C-RESUMEN-RAPIDO — el Resumen del superadmin se ve al instante y no crece con las ciudades (30 nov 2026, Richard vía Gerencia, paquete B) — todos los países · panel
 - [C-RESUMEN-SALDO-DIVOOX](docs/candados/C-RESUMEN-SALDO-DIVOOX.md) · C-RESUMEN-SALDO-DIVOOX · el resumen dice quién pagó (9 dic 2026, Gerencia) — todos los países · Driver
+- [C-RETIRO-CORREGIR-DATOS](docs/candados/C-RETIRO-CORREGIR-DATOS.md) · C-RETIRO-CORREGIR-DATOS · un retiro con los datos mal escritos se corrige o se devuelve sin llamar a Divoox (25 dic 2026, Gerencia, caso real de Valencia) — países donde el Gerente paga el retiro, hoy Venezuela · servidor, paneles, app Driver y Docs
 - [C-RETIRO-PAGO-MOVIL](docs/candados/C-RETIRO-PAGO-MOVIL.md) · C-RETIRO-PAGO-MOVIL · el retiro por pago móvil lo paga el Gerente de Zona, con captura, una sola vez (7 dic 2026, orden de Richard) — Venezuela y todo país sin retiro por Stripe
 - [C-RETIRO-SOLO-GANANCIAS](docs/candados/C-RETIRO-SOLO-GANANCIAS.md) · C-RETIRO-SOLO-GANANCIAS · solo se retiran las ganancias de las carreras (7 dic 2026, Richard: «el bono de cinco dólares y el saldo promocional NUNCA se retiran… son para que los gaste en la app») — todos los países
 - [C-REVISA-TUS-DATOS](docs/candados/C-REVISA-TUS-DATOS.md) · C-REVISA-TUS-DATOS: la cuenta se crea solo después de «Revisa tus datos» y con el toque en «Crear mi cuenta» (19 nov 2026, orden de Richard) — todos los países

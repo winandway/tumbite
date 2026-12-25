@@ -17,18 +17,36 @@ export function centavosDe(texto: string): number | null {
   return Math.round(Number(limpio) * 100);
 }
 
-export function falloRetiro(
-  v: BorradorRetiro,
-  pais: string,
-  minimo: number,
-  maximo: number,
-): FalloRetiro | null {
+/** Los tres datos del pago móvil, sin el monto: la misma regla al pedir y al corregir. */
+export type DatosRetiro = Pick<BorradorRetiro, 'banco' | 'cedula' | 'telefono'>;
+export function falloDatos(v: DatosRetiro, pais: string): Exclude<FalloRetiro, 'monto'> | null {
   if (v.banco.trim().length < (pais === 'VE' ? 4 : 2)) return 'banco';
   if (!cedulaValida(v.cedula)) return 'cedula';
   if (
     pais === 'VE' ? !telefonoPagoMovilValido(v.telefono) : v.telefono.replace(/\D/g, '').length < 7
   )
     return 'telefono';
+  return null;
+}
+
+/** C-RETIRO-CORREGIR-DATOS: ¿cambió algo frente a lo que tiene el retiro? (sin eso no se guarda). */
+export const cambioDatos = (v: DatosRetiro, actual: DatosRetiro) =>
+  v.banco.trim() !== actual.banco ||
+  v.cedula.trim() !== actual.cedula ||
+  v.telefono.trim() !== actual.telefono;
+
+/** La casilla que señaló el servidor, si es una de las tres. */
+export const casillaDe = (campo: string | undefined) =>
+  campo === 'banco' || campo === 'cedula' || campo === 'telefono' ? campo : null;
+
+export function falloRetiro(
+  v: BorradorRetiro,
+  pais: string,
+  minimo: number,
+  maximo: number,
+): FalloRetiro | null {
+  const datos = falloDatos(v, pais);
+  if (datos) return datos;
   const m = centavosDe(v.monto);
   if (m == null || m < minimo || m > maximo) return 'monto';
   return null;

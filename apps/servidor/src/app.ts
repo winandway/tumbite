@@ -176,6 +176,7 @@ import { flex } from './flex';
 import { flexComprador } from './flexComprador';
 import { cupones } from './rutas/cupones';
 import { regalosDivoox } from './rutas/regalosDivoox';
+import { cuponesComida } from './rutas/cuponesComida';
 import { saldoConductores } from './rutas/saldoConductores';
 import { regaloTodas } from './rutas/regaloTodas';
 import { cuposCampanaRutas } from './rutas/cuposCampana';
@@ -1724,6 +1725,7 @@ app.route('/datos', internacional);
 app.route('/datos', favoritos);
 app.route('/datos', cupones);
 app.route('/datos', regalosDivoox);
+app.route('/datos', cuponesComida);
 app.route('/datos', saldoConductores);
 app.route('/datos', regaloTodas);
 // C-CUPOS-REGALO-ZONA: los cupos de regalo de campaña por zona (superadmin).

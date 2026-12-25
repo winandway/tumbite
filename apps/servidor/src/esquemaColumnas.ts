@@ -3589,6 +3589,22 @@ export const COLUMNAS_DEL_ESQUEMA: Record<string, readonly string[]> = {
     "codigo",
     "guardado_en"
   ],
+  "cupones_comida": [
+    "codigo",
+    "lote",
+    "restaurante_id",
+    "valor",
+    "moneda",
+    "nota",
+    "vence_en",
+    "estado",
+    "pedido_id",
+    "cliente_id",
+    "cubierto",
+    "apartado_en",
+    "creado_por",
+    "creado_en"
+  ],
   "usos_cupon_divoox": [
     "id",
     "codigo",
@@ -4433,6 +4449,23 @@ export const COLUMNAS_DEL_ESQUEMA: Record<string, readonly string[]> = {
     "revision",
     "revisado_por",
     "revisado_en"
+  ],
+  "retiros_pago_movil_cambios": [
+    "id",
+    "retiro_id",
+    "conductor_id",
+    "accion",
+    "hecho_por",
+    "agente_id",
+    "operador_id",
+    "motivo",
+    "banco_antes",
+    "cedula_antes",
+    "telefono_antes",
+    "banco",
+    "cedula",
+    "telefono",
+    "creado_en"
   ],
   "ventas_saldo_agente": [
     "id",

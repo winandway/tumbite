@@ -54,7 +54,7 @@ import { MAX_FOTO_BYTES, tipoReal } from './fotos';
 import { faltaSubirPapelDelReparto, sqlAptos } from '../aprobadosNoElegibles';
 import { habilitarConPapelesCompletos } from '../plazoPapelesHabilita';
 import { esServicioAlMomento, estadoDelConductor, vehiculosSoloARevision } from './servicios';
-import { cumplirPedidos } from '../pedidosReemplazo';
+import { cumplirPedidos, pedidosAbiertos, pedidosQueCumple } from '../pedidosReemplazo';
 
 /**
  * C-VERIFICACION-ASISTENTE (19 nov 2026, Richard: «un asistente que valga la pena») — todos los
@@ -231,6 +231,33 @@ export async function estadoVerificacion(db: D1Database, conductorId: string) {
     aprobados: papeles.filter((p) => p.estado === 'aprobado').length,
     subioTodo: papeles.every((p) => p.estado === 'en_revision' || p.estado === 'aprobado'),
   };
+}
+
+/** Qué papel del asistente toca cada pedido de reemplazo del equipo. */
+const PAPEL_DE_PEDIDO = new Map<string, PapelDelConductor>([
+  ['cedula', 'identidad'],
+  ['cara', 'cara'],
+  ['licencia', 'licencia'],
+  ['seguro', 'seguro'],
+]);
+
+/**
+ * C-PEDIDO-CON-BOTON (25 dic 2026, Gerencia) — todos los países. Lo que el equipo pidió de nuevo se
+ * ve «por repetir» en Driver aunque el papel siguiera aprobado. Antes solo pasaba si la foto estaba en
+ * el asistente (se marcaba esa foto); con la identidad aprobada por otro camino el papel seguía en
+ * verde, la tarjeta de «Tus papeles» no salía y el paso decía «ya está aprobado», sin botón para
+ * tomar la foto. Es la misma regla de C-PEDIDO-A-LA-VISTA, aquí para el asistente. Solo cambia lo que
+ * ve la app: la aprobación y lo que decide el servidor con ella no se tocan (C-PEDIR-NO-QUITA-VERDE).
+ */
+export function papelesConPedidos<P extends { papel: PapelDelConductor; estado: EstadoPapel }>(
+  papeles: readonly (P & { motivo: string })[],
+  pedidos: readonly { clave: string; motivo: string }[],
+): (P & { motivo: string })[] {
+  return papeles.map((p) => {
+    if (p.estado !== 'aprobado') return p;
+    const pedido = pedidos.find((x) => PAPEL_DE_PEDIDO.get(x.clave) === p.papel);
+    return pedido ? { ...p, estado: 'repetir', motivo: pedido.motivo } : p;
+  });
 }
 
 const ingles = (c: { req: { header: (n: string) => string | undefined } }, idioma: string) =>
@@ -453,12 +480,15 @@ verificacionConductor.get('/conductor/verificacion', async (c) => {
   await empezarPlazo(c.env, db, u.id, 'registro');
   // C-BASE-CARGA: las cuatro lecturas a la vez, en un lote (eran dos tandas y dos lecturas sueltas).
   const lote = agrupador(db);
-  const [g, e, permiso, avisoPendiente] = await Promise.all([
+  const [g, e, permiso, avisoPendiente, pedidos] = await Promise.all([
     graciaDe(lote, u.id),
     estadoVerificacion(lote, u.id),
     permisoIa(lote, u.id),
     avisoIaPendiente(lote, u.id, c.req.query('aviso')),
+    // C-PEDIDO-CON-BOTON: lo que el equipo pidió de nuevo (una lectura por índice, en el mismo lote).
+    pedidosAbiertos(lote, u.id),
   ]);
+  const papeles = papelesConPedidos(e.papeles, pedidos);
   // C-FOTO-CARA-A-LA-VISTA: Driver le pide la cara para empezar (la tarjeta del inicio le toca). Una
   // fila la primera vez; solo mientras falte (después ya no se intenta escribir).
   if (
@@ -503,10 +533,10 @@ verificacionConductor.get('/conductor/verificacion', async (c) => {
           : null,
       };
     }),
-    papeles: e.papeles,
-    listos: e.listos,
-    total: e.papeles.length,
-    puedeEnviar: e.papeles.some((p) => p.estado === 'por_enviar'),
+    papeles,
+    listos: papeles.filter((p) => p.estado !== 'pendiente' && p.estado !== 'repetir').length,
+    total: papeles.length,
+    puedeEnviar: papeles.some((p) => p.estado === 'por_enviar'),
   });
 });
 
@@ -631,7 +661,12 @@ async function subirFotoDePaso(c: Ctx, u: UsuarioSesion) {
   // como evidencia, SIN quitar la aprobación ni tocar lo que revisó el equipo, y la app la toma como
   // cumplida: ese paso queda hecho y el asistente avanza. Antes respondía 409 y la app, que seguía
   // pidiendo el paso, dejaba al conductor en «Reintentar» para siempre.
-  if (papel?.estado === 'aprobado') {
+  // C-PEDIDO-CON-BOTON: la foto que el equipo pidió de nuevo NO toma este atajo aunque el papel siga
+  // aprobado: entra como foto vigente (con su lectura), que es la que ve el equipo en la ficha.
+  const pedida =
+    papel?.estado === 'aprobado' &&
+    (await pedidosAbiertos(db, u.id)).some((x) => pedidosQueCumple(paso).includes(x.clave));
+  if (papel?.estado === 'aprobado' && !pedida) {
     const id = nuevoId();
     const clave = `verificacion/${u.id}/${paso}-${id}`;
     await guardarFoto(c.env.BUCKET, clave, bytes, tipo, {

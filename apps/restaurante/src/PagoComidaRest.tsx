@@ -119,6 +119,7 @@ export function PagoComidaPedido({
   }
 
   const devolucion = pago.devolucion;
+  const cubierto = pago.pagadoPorDivoox ?? 0;
   if ((pago.estado === 'cancelado' || pago.estado === 'vencido') && !devolucion) return null;
 
   return (
@@ -179,9 +180,17 @@ export function PagoComidaPedido({
         </>
       ) : null}
 
+      {/* C-CUPON-COMIDA: lo que Divoox ya pagó con un cupón no se le pide al cliente. */}
+      {cubierto > 0 && pago.comida > 0 && !devolucion ? (
+        <Text testID="pago-comida-cupon" style={{ color: C.exito, fontWeight: '700' }}>
+          {t.cuponCubre.replace('{monto}', formatearMonto(cubierto, pago.moneda, idioma))}
+        </Text>
+      ) : null}
       {pago.estado === 'confirmado' && !devolucion ? (
         <Text testID="pago-comida-ok" style={{ color: C.exito, fontWeight: '700' }}>
-          {t.confirmado}
+          {cubierto > 0 && pago.comida === 0
+            ? t.pagadoPorDivoox.replace('{monto}', formatearMonto(cubierto, pago.moneda, idioma))
+            : t.confirmado}
         </Text>
       ) : null}
 

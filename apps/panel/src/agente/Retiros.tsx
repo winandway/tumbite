@@ -12,6 +12,8 @@ import {
   referenciaPagoMovilCompleta,
 } from '@tumbite/compartido';
 import { BotonCamara } from '../panel/camara';
+import { CambiosRetiro, type CambioRetiro } from '../CambiosRetiro';
+import { CorregirRetiro } from './CorregirRetiro';
 import { pedir, subirFotoAgente, verFotoAgente } from './zonaPanel';
 
 /**
@@ -54,9 +56,16 @@ export const TEXTOS_RETIROS = {
     pagando: 'Guardando…',
     falta: 'Adjunta la captura del pago para poder marcarlo como pagado.',
     pagadoAviso: (n: string) => `Listo. A ${n} le llegó el aviso de que su retiro fue pagado.`,
-    recientes: 'Pagados en los últimos 30 días',
+    cambiaron: 'Los datos de este retiro cambiaron mientras lo tenías abierto',
+    cambiaronAntes: (d: string) => `Tú tenías a la vista: ${d}.`,
+    cambiaronSinTransferir: 'Si todavía no transferiste, usa los datos nuevos de arriba.',
+    cambiaronYaTransferi:
+      'Si ya transferiste a los datos anteriores, no transfieras otra vez. Pregúntale al conductor si le llegó. Si le llegó, toca «Corregir datos», vuelve a poner los anteriores y márcalo como pagado. Si no le llegó, guarda tu captura y escríbele a Divoox.',
+    cambiaronVisto: 'Ya vi los datos nuevos',
+    recientes: 'Cerrados en los últimos 30 días',
     pagadoPor: (g: string) => `Pagado por ${g}`,
     anulado: 'Anulado por Divoox',
+    devuelto: 'Devuelto al conductor',
     verCaptura: 'Ver captura',
     ocultar: 'Ocultar',
     // C-CAJA-GERENTE: solo vale lo que está en el sistema.
@@ -121,9 +130,16 @@ export const TEXTOS_RETIROS = {
     pagando: 'Saving…',
     falta: 'Attach the payment screenshot to mark it as paid.',
     pagadoAviso: (n: string) => `Done. ${n} was notified that the payout was paid.`,
-    recientes: 'Paid in the last 30 days',
+    cambiaron: 'The details of this payout changed while you had it open',
+    cambiaronAntes: (d: string) => `You were looking at: ${d}.`,
+    cambiaronSinTransferir: 'If you haven’t sent the transfer yet, use the new details above.',
+    cambiaronYaTransferi:
+      'If you already sent it to the previous details, don’t send it again. Ask the driver if it arrived. If it did, tap “Correct details,” put the previous ones back, and mark it as paid. If it didn’t, keep your screenshot and write to Divoox.',
+    cambiaronVisto: 'I’ve seen the new details',
+    recientes: 'Closed in the last 30 days',
     pagadoPor: (g: string) => `Paid by ${g}`,
     anulado: 'Canceled by Divoox',
+    devuelto: 'Returned to the driver',
     verCaptura: 'See screenshot',
     ocultar: 'Hide',
     enMano: 'Divoox money on hand',
@@ -177,6 +193,9 @@ type Retiro = {
   /** C-GERENTE-OPERACIONES: si lo pagó un Gerente de Operaciones, su nombre corto. */
   hechoPor?: string | null;
   montoLocal: number | null;
+  motivo?: string;
+  /** C-RETIRO-CORREGIR-DATOS: quién lo corrigió o lo devolvió, el más nuevo primero. */
+  cambios?: CambioRetiro[];
 };
 type Lista = {
   horas: number;
@@ -209,11 +228,39 @@ type Lista = {
   };
 };
 
+/**
+ * C-RETIRO-CORREGIR-DATOS: a dónde se transfiere. Al marcar pagado se manda lo que estaba A LA VISTA; si
+ * alguien lo corrigió mientras tanto, el servidor no lo marca y la tarjeta lo explica.
+ */
+type Destino = { banco: string; cedula: string; telefono: string };
+const destinoDe = (r: Destino): Destino => ({
+  banco: r.banco,
+  cedula: r.cedula,
+  telefono: r.telefono,
+});
+const otroDestino = (a: Destino, b: Destino) =>
+  a.banco !== b.banco || a.cedula !== b.cedula || a.telefono !== b.telefono;
+
 const mensaje = (x: unknown) => (x instanceof ErrorApi ? x.message : String(x));
+
+/**
+ * Lo que tenía A LA VISTA en cada retiro por pagar, por id: la primera vez que se le mostró, o la última
+ * que dijo «Ya vi los datos nuevos». Vive fuera de las tarjetas y releer la lista nunca lo pisa: si
+ * viviera dentro, remontar una tarjeta daría por vistos unos datos que nadie miró, y se marcaría pagado
+ * un dinero que salió a los de antes.
+ */
+type Vistos = ReadonlyMap<string, Destino>;
+type Memoria = [Vistos, (cambio: (m: Vistos) => Vistos) => void];
+const conLoNuevo = (m: Vistos, retiros: Retiro[]): Vistos =>
+  new Map([
+    ...retiros.filter((r) => r.estado === 'pendiente').map((r) => [r.id, destinoDe(r)] as const),
+    ...m,
+  ]);
 
 /** Los que esperan pago (para el número de la pestaña y la portada). */
 export function useRetirosPorPagar() {
   const [n, setN] = useState(0);
+  const [vistos, setVistos] = useState<Vistos>(new Map());
   const [vuelta, setVuelta] = useState(0);
   useEffect(() => {
     let vivo = true;
@@ -225,14 +272,21 @@ export function useRetirosPorPagar() {
     };
   }, [vuelta]);
   // Al pagar uno, el número de la pestaña baja (C-CAMPANA: los números del menú son tareas).
-  return { porPagar: n, releer: () => setVuelta((v) => v + 1) };
+  return {
+    porPagar: n,
+    releer: () => setVuelta((v) => v + 1),
+    memoria: [vistos, setVistos] as Memoria,
+  };
 }
 
 export function RetirosPorPagar({
   idioma,
   alCambiar,
+  memoria,
 }: {
   idioma: Idioma;
+  /** Lo visto, guardado en el panel: sobrevive a cambiar de pestaña. */
+  memoria?: Memoria;
   /** Se pagó uno: la pestaña actualiza su número. */
   alCambiar?: () => void;
 }) {
@@ -240,20 +294,31 @@ export function RetirosPorPagar({
   const [lista, setLista] = useState<Lista | null>(null);
   const [error, setError] = useState('');
   const [aviso, setAviso] = useState('');
+  const propia = useState<Vistos>(new Map());
+  const [vistos, setVistos] = memoria ?? propia;
+  // Cuántas veces corrigió o devolvió él CADA retiro: solo esa tarjeta empieza de nuevo.
+  const [propios, setPropios] = useState<ReadonlyMap<string, number>>(new Map());
+  const recibir = useCallback(
+    (d: Lista) => {
+      setVistos((m) => conLoNuevo(m, d.retiros));
+      setLista(d);
+    },
+    [setVistos],
+  );
   const leer = useCallback(async () => {
     try {
       setError('');
-      setLista(await pedir<Lista>('GET', '/datos/agent/withdrawals'));
+      recibir(await pedir<Lista>('GET', '/datos/agent/withdrawals'));
     } catch (x) {
       setLista(null);
       setError(mensaje(x));
     }
-  }, []);
+  }, [recibir]);
   useEffect(() => {
     let vivo = true;
     pedir<Lista>('GET', '/datos/agent/withdrawals')
       .then((d) => {
-        if (vivo) setLista(d);
+        if (vivo) recibir(d);
       })
       .catch((x: unknown) => {
         if (vivo) setError(mensaje(x));
@@ -261,7 +326,7 @@ export function RetirosPorPagar({
     return () => {
       vivo = false;
     };
-  }, []);
+  }, [recibir]);
   if (!lista)
     return error ? (
       <p className="error-general" role="alert">
@@ -370,11 +435,22 @@ export function RetirosPorPagar({
       {porPagar.length === 0 ? <p className="pista">{t.vacio}</p> : null}
       {porPagar.map((r) => (
         <PorPagar
-          key={r.id}
+          key={`${r.id}-${propios.get(r.id) ?? 0}`}
           r={r}
           idioma={idioma}
+          vistos={vistos.get(r.id) ?? destinoDe(r)}
+          alVerlos={() => setVistos((m) => new Map([...m, [r.id, destinoDe(r)]]))}
+          alReleer={() => void leer()}
           alPagar={(nombre, cuadra) => {
             setAviso(cuadra ? t.pagadoAviso(nombre) : `${t.pagadoAviso(nombre)} ${t.noCuadra}`);
+            void leer();
+            alCambiar?.();
+          }}
+          alCorregir={(texto) => {
+            setAviso(texto);
+            // Lo cambió él: ESTA tarjeta empieza de nuevo con lo que acaba de guardar. Las demás, intactas.
+            setVistos((m) => new Map([...m].filter(([id]) => id !== r.id)));
+            setPropios((m) => new Map([...m, [r.id, (m.get(r.id) ?? 0) + 1]]));
             void leer();
             alCambiar?.();
           }}
@@ -431,13 +507,23 @@ function Copiable({
 function PorPagar({
   r,
   idioma,
+  vistos,
+  alVerlos,
+  alReleer,
   alPagar,
+  alCorregir,
 }: {
   r: Retiro;
   idioma: Idioma;
+  /** Los datos que tenía a la vista: si `r` ya trae otros, se avisa y no se paga. */
+  vistos: Destino;
+  alVerlos: () => void;
+  alReleer: () => void;
   alPagar: (nombre: string, cuadra: boolean) => void;
+  alCorregir: (aviso: string) => void;
 }) {
   const t = enIdioma(TEXTOS_RETIROS, idioma);
+  const cambiaron = otroDestino(vistos, r);
   const [captura, setCaptura] = useState('');
   const [sugerencia, sugerir] = useState<Lectura>({});
   const monedaCaptura = r.montoLocal != null ? 'VES' : 'USD';
@@ -499,15 +585,22 @@ function PorPagar({
       const x = await pedir<{ retiro: { estadoCaptura: string | null } }>(
         'POST',
         `/datos/agent/withdrawals/${r.id}/pay`,
-        { captura, referencia, montoCaptura: centavos, confirmarReferencia },
+        { captura, referencia, montoCaptura: centavos, confirmarReferencia, vistos },
       );
       alPagar(r.conductor, x.retiro.estadoCaptura !== 'revisar');
     } catch (x) {
       setReferenciaRepetida(x instanceof ErrorApi && x.estado === 409 && x.campo === 'referencia');
       setError(mensaje(x));
+      if (x instanceof ErrorApi && x.datos?.codigo === 'datos_cambiaron') alReleer();
     } finally {
       setPagando(false);
     }
+  }
+  function quitarCaptura() {
+    setCaptura('');
+    setReferencia('');
+    setMontoCaptura('');
+    sugerir({});
   }
   return (
     <article
@@ -546,21 +639,34 @@ function PorPagar({
         <Copiable etiqueta={t.telefono} valor={r.telefono} idioma={idioma} />
         {bsNumero ? <Copiable etiqueta={t.montoBs} valor={bsNumero} idioma={idioma} /> : null}
       </dl>
+      {cambiaron ? (
+        <div className="agente-confirmar" role="alert" data-testid="agente-retiro-cambiaron">
+          <strong>{t.cambiaron}</strong>
+          <p>{t.cambiaronAntes([vistos.banco, vistos.cedula, vistos.telefono].join(' · '))}</p>
+          <p>{t.cambiaronSinTransferir}</p>
+          <p>{t.cambiaronYaTransferi}</p>
+          <button
+            type="button"
+            className="boton secundario"
+            onClick={() => {
+              // La captura era de los datos de antes: para pagar con los nuevos se adjunta la suya.
+              quitarCaptura();
+              setError('');
+              alVerlos();
+            }}
+          >
+            {t.cambiaronVisto}
+          </button>
+        </div>
+      ) : null}
+      <CambiosRetiro cambios={r.cambios} idioma={idioma} />
+      <CorregirRetiro r={r} idioma={idioma} alListo={alCorregir} />
       <div className="campo">
         <span className="etiqueta">{t.captura}</span>
         {captura ? (
           <p className="exito">
             {t.capturaLista}{' '}
-            <button
-              type="button"
-              className="enlace"
-              onClick={() => {
-                setCaptura('');
-                setReferencia('');
-                setMontoCaptura('');
-                sugerir({});
-              }}
-            >
+            <button type="button" className="enlace" onClick={quitarCaptura}>
               {t.quitar}
             </button>
           </p>
@@ -635,7 +741,7 @@ function PorPagar({
           {t.falta}
         </p>
       ) : null}
-      {error ? (
+      {error && !cambiaron ? (
         <p className="error-general" role="alert">
           {error}
         </p>
@@ -658,7 +764,7 @@ function PorPagar({
         type="button"
         className="boton exito"
         data-testid="agente-retiro-pagar"
-        disabled={!captura || !montoCaptura || pagando || subiendo}
+        disabled={!captura || !montoCaptura || pagando || subiendo || cambiaron}
         onClick={() => void pagar()}
       >
         {pagando ? t.pagando : t.pagar}
@@ -670,17 +776,26 @@ function PorPagar({
 function Cerrado({ r, idioma }: { r: Retiro; idioma: Idioma }) {
   const t = enIdioma(TEXTOS_RETIROS, idioma);
   const [imagen, setImagen] = useState('');
+  const devuelto = r.cambios?.some((c) => c.accion === 'devuelto');
   return (
     <li>
       <span>{r.conductor}</span>
       <em className={r.estado === 'pagado' ? 'ok' : 'pendiente'}>
         {r.estado !== 'pagado'
-          ? t.anulado
+          ? devuelto
+            ? t.devuelto
+            : t.anulado
           : r.hechoPor
             ? textosOperaciones(idioma).pagadoPorOperaciones(r.hechoPor)
             : t.pagadoPor(r.gerente ?? '')}
       </em>
       <strong>{formatearMonto(r.monto, r.moneda, idioma)}</strong>
+      {r.cambios?.length ? (
+        <div className="agente-retiro-cambios">
+          <CambiosRetiro cambios={r.cambios} idioma={idioma} />
+          {devuelto && r.motivo ? <small className="pista">{r.motivo}</small> : null}
+        </div>
+      ) : null}
       {r.conCaptura ? (
         <small>
           <button
