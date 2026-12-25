@@ -20,6 +20,15 @@ import { despertarTelefonos } from './notificaciones';
  * vuelta se salta, toca en la ventana siguiente. La consulta va por el índice parcial de los
  * conectados (`repartidores_conectados_ubicacion`) y lee solo a los que caen en una ventana.
  */
+/**
+ * C-DESPERTAR-NO-APAGA (24 dic 2026, emergencia; ficha
+ * docs/investigaciones-rea/2026-12-24-ubicacion-que-no-se-pierde.md) — todos los países · Driver Android.
+ * APAGADO: en las versiones de Driver hasta la 0.1.192, al recibir este aviso la app DETENÍA el
+ * servicio de ubicación y después no podía volver a arrancarlo con la app detrás (la librería lo
+ * prohíbe). El aviso que debía revivir el rastreo lo apagaba. No se enciende hasta que la versión
+ * mínima de Driver sea una que ya no detiene el servicio al despertar, con prueba en teléfono real.
+ */
+export const DESPERTAR_ENCENDIDO = false;
 export const MINUTOS_DESPERTAR = 5;
 export const CADA_MINUTOS = 15;
 /** Hasta aquí se insiste; a los 120 el reloj lo desconecta (C-SENAL-NO-DESCONECTA). */
@@ -49,8 +58,9 @@ export function sqlEnVentanaDespertar(): string {
 export async function despertarSinSenal(
   env: Env | undefined,
   db: D1Database,
+  encendido: boolean = DESPERTAR_ENCENDIDO,
 ): Promise<{ telefonos: number; enviados: number }> {
-  if (!env) return { telefonos: 0, enviados: 0 };
+  if (!env || !encendido) return { telefonos: 0, enviados: 0 };
   const { results } = await db
     .prepare(
       `SELECT dv.token FROM repartidores d
