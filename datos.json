@@ -1,5 +1,5 @@
 {
-  "actualizado": "2026-12-25T22:02:28Z",
+  "actualizado": "2026-12-25T22:07:57Z",
   "version": "3e6bf90",
   "ahora": "Ubicación de los conductores: ya está en el servidor y lista para la tienda la versión de Driver que no deja conectarse sin «Permitir todo el tiempo» ni con el ahorro de batería, anota cada corte de ubicación con su causa y lleva los arreglos de la auditoría. Medición de hoy por la tarde: 32 conductores conectados, 26 con ubicación al día.",
   "proximo": "Driver 0.1.194 a Google Play en cuanto el auditor de tiendas dé su visto bueno. Después, con los cortes anotados por marca de teléfono, atacar la causa que más se repita y probar en teléfono real con la pantalla apagada.",
@@ -62,15 +62,6 @@
       "hecho": false,
       "numero": 51,
       "id": "tarifa-navidad-decidir"
-    },
-    {
-      "prioridad": "alta",
-      "titulo": "Autorizar que Soporte confirme el celular de las dos cuentas de revisión de Divoox Merchant",
-      "para": "Todos los países, Merchant",
-      "destraba": "Con la versión nueva, el revisor de Google tiene que confirmar el WhatsApp antes de entrar, y no le puede llegar el código. Soporte confirma a mano el celular de esas dos cuentas nuestras (la de restaurante y la de tienda), como hace con cualquier persona a la que no le llega el SMS. Con eso se compila y se sube Merchant a Google Play.",
-      "hecho": false,
-      "numero": 50,
-      "id": "merchant-revision-celular"
     },
     {
       "prioridad": "media",
@@ -691,6 +682,11 @@
     }
   ],
   "bitacora": [
+    {
+      "fecha": "2026-12-25",
+      "titulo": "Divoox y Divoox Merchant, a Google Play con el cambio de número de celular",
+      "texto": "Todos los países. Se subieron a Google Play, a revisión de Google, Divoox 0.1.107 y Divoox Merchant 0.1.48, las dos con el cambio de número de celular, y Merchant además con lo último de comida. Con la autorización de Richard (Progreso 50), Soporte confirmó a mano el celular de las dos cuentas con las que Google revisa Merchant, que se quedaban trabadas en «Confirma tu celular»; quedó anotado en el registro del equipo. El auditor de tiendas dio el APTO a los dos paquetes y se abrió la pantalla de entrar de cada uno antes de subirlo. Driver lo sube su propia sesión con su versión nueva."
+    },
     {
       "fecha": "2026-12-25",
       "titulo": "Recargas: el Gerente ya anota el monto que llegó de verdad",
