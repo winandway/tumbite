@@ -23,6 +23,10 @@
 - [x] [para: desarrollador] `apps/servidor/src/correoCupo.test.ts:279`: faltan pruebas desde un estado para el envío contado (`correo.ts:518`) y el corte 429, indispensable y normal (`correo.ts:471`). Corregir además el «Por qué» del papel y de `docs/candados/C-CORREO-CUPO-NACIONAL.md` (el reloj de cada estado sí miraba su fila). Después, nueva revisión del dueño.
 - [x] [para: desarrollador] `apps/servidor/src/correoCupo.test.ts`: antes del primer corte, probar desde un estado el 429 de un correo indispensable (`correo.ts:484`); hoy solo se prueba el normal. No frena la firma.
 
+## Lo pedido de nuevo que no se cierra (revisor de calidad, 25 dic) — todos los países
+
+- [ ] [para: desarrollador] Subir la licencia desde el perfil (`rutas/conductorPapeles.ts`, POST /conductor/papeles) y la cédula o la cara por la ruta vieja (`rutas/kyc.ts`, /kyc/foto/:pieza) no llaman a `cumplirPedidos`; tampoco lo cierran `decidirKyc` ni `decidirDocumentoVehiculo` al aprobar. El pedido queda abierto y el conductor puede quedar en pausa aunque ya cumplió. Además, tocar un aviso de tipo «papeles» en Driver (`apps/repartidor/src/Inicio.tsx`) no abre la pantalla de papeles. Módulos congelados: pasa por su dueño.
+
 ## Devuelto por revisor-calidad el 24 dic · C-DOCUMENTOS-ESPERANDO (todos los países)
 
 - [x] [para: desarrollador] C-DOCUMENTOS-ESPERANDO devuelto (09feebf9f5e): documentosEsperando.ts debe contar y avisar con el mismo criterio de la cola (foto en «repetir», pedido por pieza, vehículo rechazado) y el correo debe mandar a la pestaña correcta («Cuentas nuevas» o «Documentos por revisar»), cada arreglo con su prueba en rojo.

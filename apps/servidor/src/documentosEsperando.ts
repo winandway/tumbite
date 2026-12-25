@@ -1,5 +1,7 @@
+import { momentoEn } from '@tumbite/compartido';
 import { correosEquipo } from './avisosEquipo';
 import { enviarCorreo } from './correo';
+import { zonaRealSql } from './cuentaPais';
 import type { Env } from './env';
 import { notificar } from './notificaciones';
 import { NUEVA_SQL, SUBIDAS_SQL } from './rutas/kycBandeja';
@@ -124,11 +126,6 @@ const NOMBRES: Record<string, { es: string; en: string }> = {
   foto_lado: { es: 'foto del lado', en: 'side photo' },
   foto_placa: { es: 'foto de la placa', en: 'plate photo' },
   foto_interior: { es: 'foto del interior', en: 'interior photo' },
-  // Lo que se pide de nuevo (las claves de los pedidos de reemplazo).
-  cedula: { es: 'documento de identidad', en: 'ID document' },
-  cara: { es: 'foto de tu cara', en: 'photo of your face' },
-  foto_equipo_frio: { es: 'foto del equipo de frío', en: 'cooling equipment photo' },
-  permiso_sanitario: { es: 'permiso sanitario', en: 'health permit' },
 };
 const nombreDe = (tipo: string, i: 'es' | 'en') =>
   // eslint-disable-next-line security/detect-object-injection -- se lee con `Object.hasOwn` antes
@@ -199,12 +196,29 @@ export const HORAS_PEDIDO_SIN_SUBIR = 48;
 export const DIAS_ENTRE_RECORDATORIOS = 3;
 /** Pasado este tiempo desde el pedido ya no se insiste: esa persona dejó de usar la app. */
 export const DIAS_RECORDAR_PEDIDO = 30;
+/** Solo de día, en la hora de la zona de cada conductor (la misma pieza de los recordatorios del registro). */
+export const HORAS_RECORDAR = { desde: 8, hasta: 21 } as const;
 const MARCA_RECORDATORIO = -3;
-/**
- * Solo de día. Sin leer la zona de cada conductor (sería una búsqueda más por persona): de las 13 a
- * la 1 UTC es de día en toda América, que es donde operamos (9 a 21 en Venezuela, 8 a 20 en Michigan).
- */
-const esDeDia = (ahora: Date) => ahora.getUTCHours() >= 13 || ahora.getUTCHours() < 1;
+const sqlFecha = (d: Date) => d.toISOString().slice(0, 19).replace('T', ' ');
+
+/** Cómo se nombra cada pedido en el recordatorio (va en una lista, después de dos puntos). */
+const PEDIDOS: Record<string, { es: string; en: string }> = {
+  cedula: { es: 'tu documento de identidad', en: 'your ID document' },
+  cara: { es: 'la foto de tu cara', en: 'the photo of your face' },
+  licencia: { es: 'tu licencia', en: 'your license' },
+  seguro: { es: 'tu seguro', en: 'your insurance' },
+  registro: { es: 'el título del vehículo', en: 'the vehicle registration' },
+  foto_frente: { es: 'la foto del frente del vehículo', en: 'the front photo of the vehicle' },
+  foto_placa: { es: 'la foto de la placa', en: 'the plate photo' },
+  foto_interior: { es: 'la foto del interior', en: 'the interior photo' },
+  foto_equipo_frio: { es: 'la foto del equipo de frío', en: 'the cooling equipment photo' },
+  permiso_sanitario: { es: 'el permiso sanitario', en: 'the health permit' },
+  // Este pedido se le anunció como «los datos de tu vehículo».
+  vehiculo: { es: 'los datos de tu vehículo', en: 'your vehicle details' },
+};
+const pedidoDe = (clave: string, i: 'es' | 'en') =>
+  // eslint-disable-next-line security/detect-object-injection -- se lee con `Object.hasOwn` antes
+  Object.hasOwn(PEDIDOS, clave) ? PEDIDOS[clave]![i] : i === 'en' ? 'a document' : 'un documento';
 
 const lista = (partes: string[], i: 'es' | 'en') =>
   partes.length <= 1
@@ -213,42 +227,52 @@ const lista = (partes: string[], i: 'es' | 'en') =>
 
 /** El recordatorio: qué le falta y dónde se sube. `enPausa` = ya se cumplió el plazo. Puro. */
 export function textoLoPedido(claves: string[], enPausa: boolean, i: 'es' | 'en') {
-  // El pedido «vehículo» son sus fotos (frente y placa).
-  const nombres = [
-    ...new Set(
-      [...claves]
-        .sort()
-        .map((c) =>
-          c === 'vehiculo'
-            ? i === 'en'
-              ? 'vehicle photos'
-              : 'fotos del vehículo'
-            : nombreDe(c, i),
-        ),
-    ),
-  ];
-  const que = lista(nombres, i);
+  const que = lista([...new Set([...claves].sort().map((c) => pedidoDe(c, i)))], i);
   if (i === 'en')
     return {
       titulo: 'You still need to send something',
-      cuerpo: `We asked you to send again your ${que}. Open Divoox Driver and send it from your account: ${
+      cuerpo: `We asked you to send this again: ${que}. Open Divoox Driver and send it from your account. ${
         enPausa
-          ? 'you can work again as soon as you do.'
-          : 'our team reviews it as soon as it arrives.'
+          ? 'You can work again as soon as you do.'
+          : 'Our team reviews it as soon as it arrives.'
       }`,
     };
   return {
     titulo: 'Te falta subir algo para seguir',
-    cuerpo: `Te pedimos que subas de nuevo tu ${que}. Abre Divoox Driver y mándalo desde tu cuenta: ${
-      enPausa ? 'vuelves a trabajar apenas lo mandes.' : 'el equipo lo revisa apenas llegue.'
+    cuerpo: `Te pedimos que subas de nuevo esto: ${que}. Abre Divoox Driver y mándalo desde tu cuenta. ${
+      enPausa ? 'Vuelves a trabajar apenas lo mandes.' : 'El equipo lo revisa apenas llegue.'
     }`,
   };
 }
 
 /**
+ * ¿Ya llegó (o ya se aprobó) lo pedido después de pedirlo? No todas las pantallas cierran el pedido
+ * al subir (la licencia desde el perfil, la cédula por la ruta vieja), y el equipo puede aprobar lo que
+ * había sin cerrarlo. A ese no se le insiste: ya cumplió, aunque el pedido siga abierto.
+ */
+const YA_LLEGO = `(
+  EXISTS (SELECT 1 FROM verificacion_fotos f WHERE f.conductor_id = p.conductor_id
+           AND f.estado = 'vigente' AND f.creado_en > p.creado_en
+           AND ((p.clave = 'cedula' AND f.paso IN ('doc_frente', 'doc_reverso'))
+             OR (p.clave = 'cara' AND f.paso = 'cara')
+             OR (p.clave = 'licencia' AND f.paso IN ('licencia_frente', 'licencia_reverso'))
+             OR (p.clave = 'seguro' AND f.paso = 'seguro')))
+  OR EXISTS (SELECT 1 FROM vehiculo_documentos d JOIN vehiculos v ON v.id = d.vehiculo_id
+              WHERE v.conductor_id = p.conductor_id AND d.estado IN ('pendiente', 'aprobado')
+                AND (d.tipo = p.clave OR (p.clave = 'vehiculo' AND d.tipo IN ('foto_frente', 'foto_placa')))
+                AND (d.creado_en > p.creado_en OR d.revisado_en > p.creado_en))
+  OR (p.clave = 'licencia' AND EXISTS (SELECT 1 FROM conductor_documentos c
+              WHERE c.conductor_id = p.conductor_id AND c.estado IN ('pendiente', 'aprobado')
+                AND c.tipo IN ('licencia_moto', 'licencia_conducir')
+                AND (c.creado_en > p.creado_en OR c.revisado_en > p.creado_en)))
+  OR (p.clave IN ('cedula', 'cara') AND EXISTS (SELECT 1 FROM kyc k
+              WHERE k.usuario_id = p.conductor_id AND k.estado IN ('pendiente', 'aprobado')
+                AND (k.enviado_en > p.creado_en OR k.revisado_en > p.creado_en))))`;
+
+/**
  * La vuelta de la hora: a cada conductor con algo pedido hace más de dos días y sin subir, un
- * recordatorio que nombra lo que falta. Uno cada tres días como mucho, solo de día y solo durante el
- * primer mes del pedido. Devuelve a cuántos se les avisó. No decide ni bloquea nada.
+ * recordatorio que nombra lo que falta. Uno cada tres días como mucho, solo de día en su zona y solo
+ * durante el primer mes del pedido. Devuelve a cuántos se les avisó. No decide ni bloquea nada.
  */
 export async function recordarLoPedido(
   env: Env,
@@ -256,44 +280,63 @@ export async function recordarLoPedido(
   o: { ahora?: Date; notificar?: typeof notificar } = {},
 ) {
   const ahora = o.ahora ?? new Date();
-  if (!esDeDia(ahora)) return 0;
   const hoy = ahora.toISOString().slice(0, 10);
+  // La marca lleva el día (`pedido|conductor|día`): se busca por la llave, sin recorrer la tabla.
+  const desde = new Date(ahora.getTime() - (DIAS_ENTRE_RECORDATORIOS - 1) * 86_400_000)
+    .toISOString()
+    .slice(0, 10);
   const { results } = await db
     .prepare(
-      `SELECT p.conductor_id AS id, group_concat(p.clave) AS claves,
-              MAX(p.bloqueo_id IS NOT NULL OR p.vence_en <= datetime('now')) AS pausa
+      `SELECT p.conductor_id AS id, p.clave,
+              (p.bloqueo_id IS NOT NULL OR p.vence_en <= ?1) AS pausa,
+              COALESCE(z.zona_horaria, 'America/Caracas') AS zona_horaria
          FROM pedidos_reemplazo p JOIN usuarios u ON u.id = p.conductor_id
+         LEFT JOIN repartidores r ON r.usuario_id = u.id
+         LEFT JOIN zonas z ON z.id = ${zonaRealSql()}
         WHERE p.resuelto_en IS NULL
-          AND p.creado_en <= datetime('now', '-${HORAS_PEDIDO_SIN_SUBIR} hours')
-          AND p.creado_en >= datetime('now', '-${DIAS_RECORDAR_PEDIDO} days')
+          AND p.creado_en <= datetime(?1, '-${HORAS_PEDIDO_SIN_SUBIR} hours')
+          AND p.creado_en >= datetime(?1, '-${DIAS_RECORDAR_PEDIDO} days')
           AND u.rol = 'repartidor' AND u.es_prueba = 0 AND u.activo = 1
+          AND NOT ${YA_LLEGO}
           AND NOT EXISTS (SELECT 1 FROM avisos_vencimiento a
-                           WHERE a.conductor_id = p.conductor_id AND a.dias = ${MARCA_RECORDATORIO}
-                             AND a.enviado_en > datetime('now', '-${DIAS_ENTRE_RECORDATORIOS} days'))
-        GROUP BY p.conductor_id ORDER BY MIN(p.creado_en) LIMIT ${LOTE_CONDUCTORES}`,
+                           WHERE a.dias = ${MARCA_RECORDATORIO}
+                             AND a.documento_id >= 'pedido|' || p.conductor_id || '|' || ?2
+                             AND a.documento_id <= 'pedido|' || p.conductor_id || '|9')
+        ORDER BY p.creado_en LIMIT 400`,
     )
-    .all<{ id: string; claves: string; pausa: number }>();
+    .bind(sqlFecha(ahora), desde)
+    .all<{ id: string; clave: string; pausa: number; zona_horaria: string }>();
+  // Un recordatorio por conductor, con todo lo que le falta; solo a quien le toca de día en su zona.
+  const porConductor = new Map<string, { claves: string[]; pausa: boolean }>();
+  for (const r of results) {
+    const local = momentoEn(r.zona_horaria, ahora).minutos;
+    if (local < HORAS_RECORDAR.desde * 60 || local >= HORAS_RECORDAR.hasta * 60) continue;
+    const c = porConductor.get(r.id) ?? { claves: [], pausa: false };
+    c.claves.push(r.clave);
+    c.pausa ||= Boolean(Number(r.pausa));
+    porConductor.set(r.id, c);
+  }
   const avisar = o.notificar ?? notificar;
   let enviados = 0;
-  for (const r of results) {
-    // Se aparta ANTES de avisar (la marca lleva el día): dos vueltas a la vez no avisan dos veces.
-    const marca = `pedido|${r.id}|${hoy}`;
+  for (const [id, c] of [...porConductor].slice(0, LOTE_CONDUCTORES)) {
+    // Se aparta ANTES de avisar: dos vueltas a la vez no avisan dos veces.
+    const marca = `pedido|${id}|${hoy}`;
     const aparto = await db
       .prepare(
         'INSERT OR IGNORE INTO avisos_vencimiento (documento_id, dias, conductor_id) VALUES (?, ?, ?)',
       )
-      .bind(marca, MARCA_RECORDATORIO, r.id)
+      .bind(marca, MARCA_RECORDATORIO, id)
       .run();
     if (!aparto.meta.changes) continue;
-    const claves = r.claves.split(',');
+    const claves = [...c.claves].sort();
     try {
-      await avisar(env, db, { id: r.id, app: 'repartidor' }, (i) => ({
-        ...textoLoPedido(claves, Boolean(Number(r.pausa)), i === 'en' ? 'en' : 'es'),
+      await avisar(env, db, { id, app: 'repartidor' }, (i) => ({
+        ...textoLoPedido(claves, c.pausa, i === 'en' ? 'en' : 'es'),
         datos: { tipo: 'papeles', documento: claves[0] ?? '' },
       }));
       enviados += 1;
     } catch (e) {
-      console.error('lo pedido: no se pudo recordar al conductor', r.id, String(e));
+      console.error('lo pedido: no se pudo recordar al conductor', id, String(e));
       await db
         .prepare('DELETE FROM avisos_vencimiento WHERE documento_id = ? AND dias = ?')
         .bind(marca, MARCA_RECORDATORIO)

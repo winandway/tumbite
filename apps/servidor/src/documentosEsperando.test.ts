@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { mundo } from './pruebas/ayuda';
 import { correrRobotIdentidad } from './robotIdentidad';
 import type { Env } from './env';
@@ -360,12 +360,9 @@ describe('C-RECORDAR-LO-PEDIDO', () => {
     const a = await recordatorios(e, c.id);
     expect(a).toHaveLength(1);
     expect(a[0]!.titulo_es).toBe('Te falta subir algo para seguir');
-    expect(a[0]!.cuerpo_es).toContain('título del vehículo y seguro');
+    expect(a[0]!.cuerpo_es).toContain('esto: el título del vehículo y tu seguro.');
     expect(a[0]!.cuerpo_es).toContain('Divoox Driver');
     // A los cuatro días sigue sin subirlo: otro recordatorio.
-    await e.m.DB.prepare(
-      "UPDATE avisos_vencimiento SET enviado_en = datetime('now', '-4 days') WHERE dias = -3",
-    ).run();
     expect(
       await recordarLoPedido(e.env, e.m.DB, { ahora: new Date(DE_DIA.getTime() + 4 * 86_400_000) }),
     ).toBe(1);
@@ -386,17 +383,45 @@ describe('C-RECORDAR-LO-PEDIDO', () => {
     expect(await recordarLoPedido(e.env, e.m.DB, { ahora: DE_DIA })).toBe(0);
   });
 
-  it('de noche no molesta a nadie', async () => {
+  it('de noche en su zona no molesta a nadie', async () => {
     const e = await escenario();
     const c = await e.m.cuenta('repartidor', 'Conductor Dormido');
     await pedir(e, c.id, 'seguro', 60);
+    // Las 7 UTC son las 3 de la mañana en Caracas.
     expect(await recordarLoPedido(e.env, e.m.DB, { ahora: new Date('2026-12-26T07:00:00Z') })).toBe(
       0,
     );
     expect(await recordarLoPedido(e.env, e.m.DB, { ahora: DE_DIA })).toBe(1);
   });
 
-  it('a quien ya quedó en pausa se le dice que vuelve a trabajar al subirlo, y sale en la vuelta del robot', async () => {
+  it('a quien ya lo subió o ya se lo aprobaron no se le insiste, aunque el pedido siga abierto', async () => {
+    const e = await escenario();
+    // Subió la licencia desde su perfil: esa pantalla no cierra el pedido.
+    const licencia = await e.m.cuenta('repartidor', 'Conductor Que Subió La Licencia');
+    await pedir(e, licencia.id, 'licencia', 90);
+    await e.m.DB.prepare(
+      "INSERT INTO conductor_documentos (id, conductor_id, tipo, clave, estado) VALUES ('cd-1', ?, 'licencia_conducir', 'x', 'pendiente')",
+    )
+      .bind(licencia.id)
+      .run();
+    // El equipo aprobó el seguro que ya tenía, sin cerrar el pedido.
+    const seguro = await e.documento('Conductor Con Seguro Aprobado', 'seguro', 200, 'aprobado');
+    await pedir(e, seguro.conductor, 'seguro', 90);
+    await e.m.DB.prepare(
+      "UPDATE vehiculo_documentos SET revisado_en = datetime('now', '-1 hours') WHERE id = ?",
+    )
+      .bind(seguro.doc)
+      .run();
+    // Este sí debe: se le pidió el seguro y lo único que tiene es anterior al pedido.
+    const debe = await e.documento('Conductor Que Debe', 'seguro', 200, 'rechazado');
+    await pedir(e, debe.conductor, 'seguro', 90);
+    expect(await recordarLoPedido(e.env, e.m.DB, { ahora: DE_DIA })).toBe(1);
+    expect(await recordatorios(e, debe.conductor)).toHaveLength(1);
+    expect(await recordatorios(e, licencia.id)).toHaveLength(0);
+    expect(await recordatorios(e, seguro.conductor)).toHaveLength(0);
+  });
+
+  it('sale solo en la vuelta de la hora del robot, y a quien quedó en pausa le dice que vuelve a trabajar', async () => {
     const e = await escenario();
     const c = await e.m.cuenta('repartidor', 'Conductor En Pausa');
     await pedir(e, c.id, 'foto_frente', 200);
@@ -405,21 +430,31 @@ describe('C-RECORDAR-LO-PEDIDO', () => {
     )
       .bind(c.id)
       .run();
-    // Sale solo, en la vuelta de la hora del robot (si es de día), o llamándolo directo.
-    await correrRobotIdentidad(e.env, e.m.DB);
-    await recordarLoPedido(e.env, e.m.DB, { ahora: DE_DIA });
+    // Solo el reloj de JS se fija a mediodía de Caracas: lo único que corre es la vuelta del robot.
+    vi.useFakeTimers({
+      toFake: ['Date'],
+      now: new Date(new Date().toISOString().slice(0, 10) + 'T16:00:00Z'),
+    });
+    try {
+      await correrRobotIdentidad(e.env, e.m.DB);
+    } finally {
+      vi.useRealTimers();
+    }
     const a = await recordatorios(e, c.id);
     expect(a).toHaveLength(1);
-    expect(a[0]!.cuerpo_es).toContain('vuelves a trabajar');
+    expect(a[0]!.cuerpo_es).toContain('Vuelves a trabajar');
   });
 
   it('los textos nombran cada pieza y no suenan a máquina', () => {
-    expect(textoLoPedido(['seguro'], false, 'es').cuerpo).toContain('tu seguro');
-    expect(textoLoPedido(['cedula', 'cara', 'vehiculo'], false, 'es').cuerpo).toContain(
-      'foto de tu cara, documento de identidad y fotos del vehículo',
+    // Frases enteras: cada pieza lleva su artículo y la lista se lee bien.
+    expect(textoLoPedido(['seguro'], false, 'es').cuerpo).toBe(
+      'Te pedimos que subas de nuevo esto: tu seguro. Abre Divoox Driver y mándalo desde tu cuenta. El equipo lo revisa apenas llegue.',
     );
-    expect(textoLoPedido(['seguro', 'registro'], true, 'en').cuerpo).toContain(
-      'vehicle registration and insurance',
+    expect(textoLoPedido(['cedula', 'cara', 'vehiculo'], true, 'es').cuerpo).toBe(
+      'Te pedimos que subas de nuevo esto: la foto de tu cara, tu documento de identidad y los datos de tu vehículo. Abre Divoox Driver y mándalo desde tu cuenta. Vuelves a trabajar apenas lo mandes.',
+    );
+    expect(textoLoPedido(['seguro', 'registro'], true, 'en').cuerpo).toBe(
+      'We asked you to send this again: the vehicle registration and your insurance. Open Divoox Driver and send it from your account. You can work again as soon as you do.',
     );
     for (const i of ['es', 'en'] as const)
       expect(JSON.stringify(textoLoPedido(['seguro', 'cosa_rara'], true, i))).not.toMatch(

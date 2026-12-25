@@ -1,3 +1,4 @@
+2026-12-25 · revisor-calidad · revisé 5f9c19fc54c (C-RECORDAR-LO-PEDIDO) como dueño · DEVUELTO: texto «tu foto de tu cara» / «tu fotos», insiste a quien ya subió la licencia o por la vía vieja, y la prueba no cubre la llamada del robot; 51 pruebas, typecheck, lint y módulos congelados en verde · falló · 5f9c19fc54c
 2026-12-24 · revisor-calidad · Cupo de correo nacional APROBADO y firmado en segunda revisión (ccee106eb3c, correcciones en 454bc7abc3f), 16 pruebas en verde · ok · 454bc7abc3f
 
 2026-12-24 · revisor-calidad · Cupo de correo nacional (ccee106eb3c, correo.ts) DEVUELTO: freno de correos perdidos sin efecto en los estados y dos caminos sin prueba; 77 pruebas en verde · falló · ccee106eb3c
