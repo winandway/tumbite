@@ -5592,6 +5592,27 @@ CREATE TABLE IF NOT EXISTS cupones_divoox_guardados (
   guardado_en TEXT NOT NULL DEFAULT (datetime('now')),
   PRIMARY KEY (cliente_id, codigo)
 ) WITHOUT ROWID;
+-- C-CUPON-COMIDA (25 dic 2026): vales de UN solo uso que pagan la COMIDA de un restaurante (Divoox
+-- ya se la compró), nunca la carrera. `apartado` + su pedido dice si está en curso, usado o libre
+-- otra vez (pedido cancelado); cliente_id es el número interno de quien lo usó.
+CREATE TABLE IF NOT EXISTS cupones_comida (
+  codigo TEXT PRIMARY KEY,
+  lote TEXT NOT NULL,
+  restaurante_id TEXT NOT NULL,
+  valor INTEGER NOT NULL CHECK (valor > 0),
+  moneda TEXT NOT NULL DEFAULT 'USD',
+  nota TEXT NOT NULL DEFAULT '',
+  vence_en TEXT,
+  estado TEXT NOT NULL DEFAULT 'libre' CHECK (estado IN ('libre', 'apartado', 'anulado')),
+  pedido_id TEXT,
+  cliente_id TEXT,
+  cubierto INTEGER,
+  apartado_en TEXT,
+  creado_por TEXT,
+  creado_en TEXT NOT NULL DEFAULT (datetime('now'))
+);
+CREATE INDEX IF NOT EXISTS cupones_comida_pedido ON cupones_comida(pedido_id) WHERE pedido_id IS NOT NULL;
+CREATE INDEX IF NOT EXISTS cupones_comida_lote ON cupones_comida(lote);
 -- Cada uso: apartado al pedir, cobrado al terminar (y acreditado al conductor) o liberado si no
 -- hubo viaje. telefono y aparato van en huella (sha-256), nunca en claro.
 CREATE TABLE IF NOT EXISTS usos_cupon_divoox (
@@ -6806,6 +6827,29 @@ CREATE TABLE IF NOT EXISTS retiros_pago_movil (
 CREATE UNIQUE INDEX IF NOT EXISTS retiros_pago_movil_vivo ON retiros_pago_movil(conductor_id) WHERE estado = 'pendiente';
 CREATE INDEX IF NOT EXISTS retiros_pago_movil_zona ON retiros_pago_movil(zona_id, estado, creado_en);
 CREATE INDEX IF NOT EXISTS retiros_pago_movil_conductor ON retiros_pago_movil(conductor_id, creado_en);
+-- C-RETIRO-CORREGIR-DATOS (25 dic 2026, Gerencia) — países donde el Gerente paga el retiro (hoy
+-- Venezuela). Cada corrección de los datos y cada devolución de un retiro por pagar: quién la hizo (el
+-- Gerente, su Gerente de Operaciones o el conductor), cuándo, el motivo y lo de antes y lo nuevo. Se
+-- escribe en la misma tanda que cambia el retiro. Al borrar la cuenta se vacían los datos personales.
+CREATE TABLE IF NOT EXISTS retiros_pago_movil_cambios (
+  id TEXT PRIMARY KEY,
+  retiro_id TEXT NOT NULL,
+  conductor_id TEXT NOT NULL,
+  accion TEXT NOT NULL CHECK (accion IN ('corregido', 'devuelto')),
+  hecho_por TEXT NOT NULL CHECK (hecho_por IN ('gerente', 'operaciones', 'conductor')),
+  agente_id TEXT,
+  operador_id TEXT,
+  motivo TEXT NOT NULL DEFAULT '',
+  banco_antes TEXT NOT NULL,
+  cedula_antes TEXT NOT NULL,
+  telefono_antes TEXT NOT NULL,
+  banco TEXT NOT NULL,
+  cedula TEXT NOT NULL,
+  telefono TEXT NOT NULL,
+  creado_en TEXT NOT NULL DEFAULT (datetime('now'))
+);
+CREATE INDEX IF NOT EXISTS retiros_pago_movil_cambios_retiro ON retiros_pago_movil_cambios(retiro_id, creado_en);
+CREATE INDEX IF NOT EXISTS retiros_pago_movil_cambios_conductor ON retiros_pago_movil_cambios(conductor_id);
 CREATE INDEX IF NOT EXISTS cobros_efectivo_conductor ON cobros_efectivo(conductor_id, creado_en);
 CREATE INDEX IF NOT EXISTS cobros_efectivo_agente ON cobros_efectivo(agente_id, pagado_en) WHERE estado = 'pagado';
 

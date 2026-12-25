@@ -275,7 +275,7 @@ function soloGerente(a: QuienOpera) {
 const esOperador = (a: QuienOpera): a is QuienOpera & { operador: Operador } => Boolean(a.operador);
 
 /** El PIN de quien está en el panel: el del Gerente o el del Gerente de Operaciones. */
-async function exigirPinDeSesion(db: D1Database, a: QuienOpera, pin: string | undefined) {
+export async function exigirPinDeSesion(db: D1Database, a: QuienOpera, pin: string | undefined) {
   if (esOperador(a)) return exigirPinOperador(db, a, pin);
   return exigirPin(db, a, pin);
 }
@@ -1228,7 +1228,7 @@ agentes.post('/agent/pin', limiteIntentos(10, 60_000), async (c) => {
   return c.json({ ok: true });
 });
 
-const zPin = z.string().max(4).optional();
+export const zPin = z.string().max(4).optional();
 
 agentes.post('/agent/payouts/:id/pay', limiteIntentos(20, 60_000), async (c) => {
   const a = await exigirAgente(c);

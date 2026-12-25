@@ -67,6 +67,8 @@ const FINANZAS = [
   'cupones',
   // C-CUPON-DIVOOX: los regalos que paga Divoox (presupuesto y pago al conductor) son de finanzas.
   'regalos-divoox',
+  // C-CUPON-COMIDA: los cupones de comida (Divoox compra la comida) también son de finanzas.
+  'cupones-comida',
   // C-GASTOS-ENVIOS (2 dic 2026): las tarifas del calculador de gastos de envíos son de finanzas.
   'gastos',
   // C-SALDO-CONDUCTOR: el saldo de los conductores y el regalo de arranque.

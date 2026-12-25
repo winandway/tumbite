@@ -10,6 +10,7 @@ import {
 import { AvisoBorrador } from './AvisoBorrador';
 import { AyudaAqui } from './AyudaAqui';
 import { pedir } from './api';
+import { CuponesComida } from './CuponesComida';
 import { PromocionesDivoox } from './PromocionesDivoox';
 import { ListaCasos, TarjetaCaso, useFiltroCiudad } from './armazon/Piezas';
 
@@ -543,6 +544,9 @@ export function SuperRegalosDivoox({ idioma }: { idioma: Idioma }) {
 
       {/* C-PROMOCIONES-PANEL: el regalo de bienvenida, la promo por carreras y los clientes de
           conductores, todo editable aquí (reemplaza la tarjeta vieja que solo cambiaba el tope). */}
+      {/* C-CUPON-COMIDA: vales de un solo uso que pagan la comida de un restaurante. */}
+      <CuponesComida idioma={idioma} />
+
       <PromocionesDivoox idioma={idioma} />
 
       <section data-testid="regalos-dinero">

@@ -454,6 +454,7 @@ export const PERMISOS_RUTAS_ADMIN: Readonly<Record<string, PermisoRuta>> = {
   'PATCH /admin/cupones/:codigo': 'dinero.configurar',
   // C-CUPON-DIVOOX: regalos que paga Divoox (presupuesto, reporte y pago al conductor).
   'GET /admin/regalos-divoox': 'dinero.ver',
+  'GET /admin/cupones-comida': 'dinero.ver',
   // C-SALDO-CONDUCTOR: conductores por ciudad, carga manual de saldo y regalo de arranque.
   // C-REFERIDOS-EQUIPOS: programas de referidos y equipos con su líder.
   'GET /admin/referidos-programas': 'dinero.ver',
@@ -650,6 +651,9 @@ export const PERMISOS_RUTAS_ADMIN: Readonly<Record<string, PermisoRuta>> = {
   'POST /admin/retiros-pago-movil/:id/revision': 'dinero.reembolsar',
   'POST /admin/agentes/:id/promo': 'dinero.reembolsar',
   'POST /admin/regalos-divoox': 'dinero.configurar',
+  // C-CUPON-COMIDA: cupones de un solo uso que pagan la comida de un restaurante.
+  'POST /admin/cupones-comida': 'dinero.configurar',
+  'POST /admin/cupones-comida/anular': 'dinero.configurar',
   'PATCH /admin/regalos-divoox/:codigo': 'dinero.configurar',
   'GET /admin/regalos-divoox/:codigo/usos': 'dinero.ver',
   'POST /admin/regalos-divoox/conductores/:id/pago-movil': 'dinero.conciliar',
@@ -1353,6 +1357,7 @@ export const ALCANCE_RUTAS_ADMIN: Readonly<Record<string, AlcanceRuta>> = {
   'POST /admin/cupones': DINERO,
   'PATCH /admin/cupones/:codigo': DINERO,
   'GET /admin/regalos-divoox': DINERO,
+  'GET /admin/cupones-comida': DINERO,
   'GET /admin/referidos-programas': DINERO,
   'PUT /admin/referidos-programas/:tipo/:ambito': DINERO,
   'GET /admin/equipos': DINERO,
@@ -1505,6 +1510,8 @@ export const ALCANCE_RUTAS_ADMIN: Readonly<Record<string, AlcanceRuta>> = {
   'POST /admin/retiros-pago-movil/:id/revision': DINERO,
   'POST /admin/agentes/:id/promo': DINERO,
   'POST /admin/regalos-divoox': DINERO,
+  'POST /admin/cupones-comida': DINERO,
+  'POST /admin/cupones-comida/anular': DINERO,
   'PATCH /admin/regalos-divoox/:codigo': DINERO,
   'GET /admin/regalos-divoox/:codigo/usos': DINERO,
   'POST /admin/regalos-divoox/conductores/:id/pago-movil': DINERO,

@@ -27,6 +27,17 @@
 - [x] [para: desarrollador] Casos de soporte: la guía manda al Fleet Partner a una pestaña que no tiene, promete reabrir después de siete días y «Mis casos» firma «Tú» notas ajenas (hallazgos en `docs/autorizaciones/2026-12-25-superadmin-armazon-casos-soporte.md`).
 - [x] [para: revisor-calidad] Revisar las pantallas del panel en `fase-casos-soporte-25dic` (Casos, Lo aprendido, Mis casos, fichas y contador del menú) antes de publicar.
 
+## Retiro con los datos mal escritos: corregir o devolver (25 dic 2026, C-RETIRO-CORREGIR-DATOS, Gerencia) — países donde el Gerente paga el retiro, hoy Venezuela · rama `fase-retiro-corregir-datos`
+
+- [x] [para: revisor-calidad] Revisar la rama `fase-retiro-corregir-datos` — DEVUELTO el 25 dic en 3b803e0ca6f: se podía marcar pagado con datos viejos; además, la precarga repetía lo malo, el mensaje se perdía en Driver y faltaban pruebas.
+- [x] [para: tesorero] Contestar como dueño el papel `docs/autorizaciones/2026-12-25-billetera-retiro-corregir.md` — sí, con dos condiciones (no pagar a datos viejos y avisar al Gerente).
+- [x] [para: desarrollador] Corregir lo devuelto y las dos condiciones del tesorero — hecho en 7e57dc7b87f, cada punto con su prueba en rojo.
+- [x] [para: revisor-calidad] Segunda revisión de la rama `fase-retiro-corregir-datos` — APROBADO en 2b9ea50810c, con un fallo bajo (cerrar un retiro daba por vistos los cambios de otro).
+- [x] [para: desarrollador] Cerrar ese fallo bajo en el panel del Gerente, con su prueba en rojo — hecho el 25 dic.
+- [ ] [para: gerencia] Firmar en un commit aparte ese papel, con `Cambio: 7e57dc7b87f` (después del visto bueno de calidad).
+- [ ] [para: desarrollador] Al entrar a main: subir las ocho capturas nuevas con `node scripts/docs/subir-capturas-almacen.mjs` y las grandes con `node scripts/docs/subir-capturas-grandes.mjs`; la ayuda interna, con `node scripts/docs/subir-ayuda-interna.mjs`.
+- [ ] [para: tiendas-lanzamientos] Al entrar a main: compilar Driver con «Corregir mis datos» y mandarla a la tienda, con el APTO del auditor.
+
 ## Sí llegó, con el monto que llegó de verdad (24 dic 2026, C-RECARGA-MONTO-RECIBIDO, Gerencia) — todos los países con pago móvil, hoy Venezuela · rama `fase-recarga-monto-recibido`
 
 - [x] [para: revisor-calidad] Segunda revisión de la rama `fase-recarga-monto-recibido` — visto bueno al código en bc009add951.
@@ -61,7 +72,7 @@ Detalle en `docs/investigaciones-rea/2026-12-24-ubicacion-que-no-se-pierde.md`, 
 - [x] Sesión ilegible no apaga el rastreo (distinguir «sin token» de «no pude leer»).
 - [x] `iniciarUbicacionFondo`: mirar `AppState` justo antes de detener, candado y reintento.
 - [x] Reloj adelantado: `lecturaVieja` no cuenta como enviado y a la tercera se usa la hora de recepción (C-RASTREO-FIRME).
-- [ ] Política de privacidad: en el próximo cambio, nombrar también que se guarda cuántos cortes hubo y la fecha del último (observación del dueño del módulo web, 25 dic; no frenó la firma). Todos los países.
+- [x] Política de privacidad: en el próximo cambio, nombrar también que se guarda cuántos cortes hubo y la fecha del último (observación del dueño del módulo web, 25 dic; no frenó la firma). Todos los países.
 - [ ] Reloj adelantado: avisarle al conductor que la hora de su teléfono está mal, y probarlo en teléfono real.
 - [x] Tope del envío en fondo por debajo de 15 s. Hecho 25 dic (C-ENVIO-CABE-EN-EL-TRABAJO); falta tienda.
 - [ ] El pulso vuelve a pedir ubicaciones y guarda el resultado.

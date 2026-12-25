@@ -1,3 +1,4 @@
+import { soltarCuponComida } from '../cuponesComida';
 import { comisionDelComercio } from '../comisionComercio';
 import {
   type ReglaComision,
@@ -77,6 +78,8 @@ export const tiemposDe = (cfg: ConfigPais): TiemposPagoComida => ({
 
 type FilaPago = {
   pedido_id: string;
+  /** C-CUPON-COMIDA: lo que un cupón de comida cubrió (Divoox ya se lo pagó al restaurante). */
+  cubierto_divoox?: number | null;
   /** C-PAGO-COMERCIO-PALABRAS: el tipo del comercio (los textos dicen «compra» y «comercio» en una tienda). */
   tipo_comercio?: string | null;
   restaurante_id: string;
@@ -118,7 +121,8 @@ type FilaPago = {
 
 const SELECT_PAGO = `SELECT pc.*, p.zona_id, p.estado AS pedido_estado, p.total, p.propina, p.repartidor_id, r.dueno_id, r.tipo_comercio,
     CAST((julianday(pc.vence_en) - julianday('now')) * 86400 AS INTEGER) AS segundos_vence,
-    (pc.no_llego_en > datetime('now', '-${MINUTOS_CORREGIR_PAGO_MOVIL} minutes')) AS a_tiempo_restaurante
+    (pc.no_llego_en > datetime('now', '-${MINUTOS_CORREGIR_PAGO_MOVIL} minutes')) AS a_tiempo_restaurante,
+    (SELECT cc.cubierto FROM cupones_comida cc WHERE cc.pedido_id = pc.pedido_id AND cc.estado = 'apartado') AS cubierto_divoox
   FROM pagos_comida pc JOIN pedidos p ON p.id = pc.pedido_id JOIN restaurantes r ON r.id = pc.restaurante_id`;
 
 export async function filaPagoComida(db: D1Database, pedidoId: string) {
@@ -493,6 +497,9 @@ async function devolverComisionRestaurante(db: D1Database, f: FilaPago, pais: st
 // ───────────────────────── El ciclo del pago ─────────────────────────
 
 /** Al crear el pedido (todavía en pago_pendiente): nace esperando a su conductor. */
+/** Quién confirmó un pago que cubrió entero un cupón de comida (C-CUPON-COMIDA). */
+export const PAGADO_POR_DIVOOX = 'divoox:cupon-comida';
+
 export async function abrirPagoComida(
   db: D1Database,
   p: {
@@ -505,8 +512,27 @@ export async function abrirPagoComida(
     comision: ComisionCongelada;
   },
 ) {
-  if (!Number.isSafeInteger(p.monto) || p.monto <= 0)
+  if (!Number.isSafeInteger(p.monto) || p.monto < 0)
     throw new Error(`pago de la comida: monto inválido (${p.monto})`);
+  // C-CUPON-COMIDA: un cupón de comida la cubrió entera. Divoox ya se la pagó al restaurante: el pago
+  // nace confirmado, al cliente no se le pide nada y el restaurante no tiene que tocar «Me llegó».
+  if (p.monto === 0) {
+    await db
+      .prepare(
+        `INSERT OR IGNORE INTO pagos_comida (pedido_id, restaurante_id, cliente_id, estado, moneda, monto, confirmado_en, confirmado_por, comision_regla_json)
+         VALUES (?, ?, ?, 'confirmado', ?, 0, datetime('now'), ?, ?)`,
+      )
+      .bind(
+        p.pedidoId,
+        p.restauranteId,
+        p.clienteId,
+        p.moneda,
+        PAGADO_POR_DIVOOX,
+        congelarComision(p.comision),
+      )
+      .run();
+    return;
+  }
   await db
     .prepare(
       `INSERT OR IGNORE INTO pagos_comida (pedido_id, restaurante_id, cliente_id, estado, moneda, monto, comision_regla_json)
@@ -520,10 +546,13 @@ export async function abrirPagoComida(
 export async function anularPagoComida(db: D1Database, pedidoId: string) {
   await db
     .prepare(
-      "UPDATE pagos_comida SET estado = 'cancelado' WHERE pedido_id = ? AND estado = 'esperando_conductor'",
+      `UPDATE pagos_comida SET estado = 'cancelado' WHERE pedido_id = ?1
+         AND (estado = 'esperando_conductor' OR (estado = 'confirmado' AND monto = 0 AND confirmado_por = ?2))`,
     )
-    .bind(pedidoId)
+    .bind(pedidoId, PAGADO_POR_DIVOOX)
     .run();
+  // C-CUPON-COMIDA: el pedido no salió; su cupón de comida queda libre de una vez.
+  await soltarCuponComida(db, pedidoId);
 }
 
 /**
@@ -1112,6 +1141,8 @@ export function vistaPagoComida(f: FilaPago, rol: RolVista) {
     tienda: !conMenu(f.tipo_comercio),
     moneda: f.moneda,
     comida: f.monto,
+    // C-CUPON-COMIDA: la parte de la comida que pagó Divoox con un cupón (0 si no hubo).
+    pagadoPorDivoox: Number(f.cubierto_divoox ?? 0),
     envioAlConductor: Math.max(0, enMano),
     montoLocal:
       f.moneda_ref && f.monto_ref != null && f.tasa

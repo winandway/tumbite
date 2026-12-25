@@ -928,6 +928,9 @@
   font-weight: 700;
   font-variant-numeric: tabular-nums;
 }
+.agente-retiro-cambios {
+  flex-basis: 100%;
+}
 .agente-retiro-captura {
   flex-basis: 100%;
   max-width: 100%;

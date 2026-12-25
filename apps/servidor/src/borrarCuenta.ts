@@ -557,6 +557,20 @@ export async function borrarCuenta(
         "UPDATE retiros_pago_movil SET banco = '', cedula = '', telefono = '' WHERE conductor_id = ?",
       )
       .bind(u.id),
+    // C-RETIRO-CORREGIR-DATOS: lo de antes y lo nuevo de cada corrección, y el motivo que escribió su
+    // Gerente (texto libre, también en el retiro devuelto); queda quién lo hizo y cuándo.
+    db
+      .prepare(
+        `UPDATE retiros_pago_movil SET motivo = '' WHERE conductor_id = ?1 AND id IN
+          (SELECT retiro_id FROM retiros_pago_movil_cambios WHERE conductor_id = ?1 AND accion = 'devuelto')`,
+      )
+      .bind(u.id),
+    db
+      .prepare(
+        `UPDATE retiros_pago_movil_cambios SET banco_antes = '', cedula_antes = '', telefono_antes = '',
+                banco = '', cedula = '', telefono = '', motivo = '' WHERE conductor_id = ?`,
+      )
+      .bind(u.id),
     // C-BORRADO-RECARGAS: el banco, la captura y el motivo escrito por quien la revisó (texto libre) de
     // sus compras de saldo; los datos contables y el estado se quedan, sin nombre.
     db

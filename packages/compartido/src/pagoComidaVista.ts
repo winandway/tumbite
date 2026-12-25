@@ -26,6 +26,8 @@ export type VistaPagoComida = {
   tienda?: boolean;
   moneda: string;
   comida: number;
+  /** C-CUPON-COMIDA: lo que un cupón de comida pagó (Divoox ya se lo pagó al restaurante). */
+  pagadoPorDivoox?: number;
   envioAlConductor: number;
   montoLocal: { moneda: string; monto: number; tasa: number; fecha: string } | null;
   venceEn: string | null;
@@ -95,6 +97,10 @@ const ES = {
   enviando: 'Enviando…',
   reportado: 'Recibimos tu referencia {ref}. El restaurante está revisando su banco.',
   confirmado: 'El restaurante confirmó tu pago. Ya está preparando tu pedido.',
+  // C-CUPON-COMIDA: el cupón pagó la comida; el cliente solo paga la carrera.
+  pagadoPorDivoox:
+    'Tu cupón pagó la comida ({monto}). Solo le pagas la carrera al conductor al recibir.',
+  cuponCubre: 'Tu cupón ya pagó {monto} de la comida. Aquí pagas solo la diferencia.',
   noLlego:
     'El restaurante dice que no le llegó el pago. Revisa la referencia en tu banco y corrígela aquí. Nuestro equipo ya lo está mirando.',
   noLlegoSinCorreccion:
@@ -135,6 +141,9 @@ const EN: typeof ES = {
   enviando: 'Sending…',
   reportado: 'We got your reference {ref}. The restaurant is checking its bank.',
   confirmado: 'The restaurant confirmed your payment. Your order is being prepared.',
+  pagadoPorDivoox:
+    'Your coupon paid for the food ({monto}). You only pay the delivery to the driver on arrival.',
+  cuponCubre: 'Your coupon already paid {monto} of the food. Here you pay only the difference.',
   noLlego:
     'The restaurant says the payment did not arrive. Check the reference in your bank and correct it here. Our team is already looking into it.',
   noLlegoSinCorreccion:
@@ -166,6 +175,11 @@ const REST_ES = {
   siNoLlego: 'Sí, no me llegó',
   volver: 'Volver',
   confirmado: 'Pago confirmado. Ya puedes preparar el pedido.',
+  // C-CUPON-COMIDA: Divoox ya le compró esta comida al restaurante.
+  pagadoPorDivoox:
+    'Pagado por Divoox ({monto}) con un cupón de comida. No esperes pago del cliente: prepara el pedido.',
+  cuponCubre:
+    'Divoox ya pagó {monto} de este pedido con un cupón de comida. El cliente te paga solo la diferencia.',
   noLlego: 'Dijiste que el pago no llegó. Nuestro equipo lo está revisando.',
   corregirSi: 'Ya lo vi en mi banco: sí me llegó',
   sinListo: 'Podrás marcarlo listo cuando confirmes el pago.',
@@ -239,6 +253,10 @@ const REST_EN: typeof REST_ES = {
   siNoLlego: 'Yes, it did not arrive',
   volver: 'Back',
   confirmado: 'Payment confirmed. You can prepare the order now.',
+  pagadoPorDivoox:
+    'Paid by Divoox ({monto}) with a food coupon. Do not wait for a customer payment: prepare the order.',
+  cuponCubre:
+    'Divoox already paid {monto} of this order with a food coupon. The customer pays you only the difference.',
   noLlego: 'You said the payment did not arrive. Our team is reviewing it.',
   corregirSi: 'I see it in my bank now: I got it',
   sinListo: 'You can mark it ready once you confirm the payment.',

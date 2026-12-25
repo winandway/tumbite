@@ -3688,6 +3688,16 @@ export const MENSAJES_EN_PATRONES: [RegExp, (m: RegExpExecArray) => string][] = 
   ],
   ...MENSAJES_EN_PATRONES_COPIA_BASE,
   ...MENSAJES_EN_PATRONES_VIAJE_DIRECTO,
+  // C-CUPON-COMIDA (25 dic 2026)
+  [/^Este cupón es para pedir en (.+)\.$/, (m) => `This coupon is for ordering from ${m[1]}.`],
+  [
+    /^Cada cupón cubre como mucho (\d+) dólares de comida\.$/,
+    (m) => `Each coupon covers at most ${m[1]} dollars of food.`,
+  ],
+  [
+    /^Un lote lleva entre 1 y (\d+) cupones\.$/,
+    (m) => `A batch has between 1 and ${m[1]} coupons.`,
+  ],
   // C-GERENTE-DEL-ESTADO (13 dic 2026)
   [
     /^(.+) ya tiene su Gerente de todo el estado\.$/,

@@ -73,7 +73,12 @@ import { aprobarVehiculosDe } from './servicios';
 import { accesoDe, alcanceObjetoSql, tienePermiso } from '../accesoInterno';
 import { flotaDeVerificaciones, leerGrupoFlota, leerZonaLugar } from '../flotaVerificaciones';
 import { marcasVerificadoSql, sinMarcasCrudas } from '../marcasVerificado';
-import { cumplirPedidos, cumplirPorAprobacion } from '../pedidosReemplazo';
+import {
+  cumplirPedidos,
+  cumplirPorAprobacion,
+  pedidosAbiertos,
+  pedidosQueCumple,
+} from '../pedidosReemplazo';
 import {
   type FilaBandeja,
   type FilaSinEnviar,
@@ -218,6 +223,15 @@ kyc.get('/kyc', async (c) => {
     // Con el motor, la app pide el consentimiento y las dos tomas girando la cabeza.
     motor: u.rol === 'repartidor' && motorEncendido(c.env),
     ...(u.rol === 'repartidor' ? await extrasRepartidor(db, u.id) : {}),
+    // C-PEDIDO-CON-BOTON: lo que el equipo pidió de nuevo de su identidad (la app le pone el botón de
+    // la foto aunque la verificación siga aprobada).
+    ...(u.rol === 'repartidor'
+      ? {
+          pedidos: (await pedidosAbiertos(db, u.id))
+            .filter((p) => p.clave === 'cedula' || p.clave === 'cara')
+            .map((p) => ({ clave: p.clave, motivo: p.motivo })),
+        }
+      : {}),
     // C-ANTECEDENTES-POR-PAIS: el bloque del proveedor de antecedentes solo donde el país lo usa
     // (EE. UU.); en Venezuela los antecedentes van con el certificado que revisa el equipo.
     antecedentesPorProveedor:
@@ -350,6 +364,7 @@ export async function subirPiezaKyc(
       cacheControl: 'private, no-store',
       conservarOriginal: 'evidencia',
     });
+    if (u.rol === 'repartidor') await registrarFotoPedida(db, u.id, pieza, clave);
     return clave;
   }
   // Identidad: es evidencia que se revisa; conserva el original (carpeta privada kyc/).
@@ -397,6 +412,46 @@ export async function subirPiezaKyc(
   if (u.rol === 'repartidor')
     await enviarSoloTrasSubir(env, db, u, { kycViejo: !motorEncendido(env) });
   return clave;
+}
+
+/** A qué foto de la ficha corresponde cada pieza de la identidad. */
+const PASO_DE_PIEZA = new Map<string, string>([
+  ['doc_frente', 'doc_frente'],
+  ['doc_reverso', 'doc_reverso'],
+  ['selfie', 'cara'],
+]);
+
+/**
+ * C-PEDIDO-CON-BOTON (25 dic 2026) — todos los países. Con la identidad aprobada, la foto que el
+ * equipo pidió de nuevo no se guarda de lado: queda como la foto vigente de la ficha (para que el
+ * equipo la vea, y la lectura automática la mire después) y cierra el pedido con su pausa. Sin pedido
+ * abierto no hace nada. La aprobación no se toca (C-PEDIR-NO-QUITA-VERDE).
+ */
+async function registrarFotoPedida(
+  db: D1Database,
+  conductorId: string,
+  pieza: string,
+  clave: string,
+) {
+  const paso = PASO_DE_PIEZA.get(pieza);
+  if (!paso) return;
+  const cumple = pedidosQueCumple(pieza);
+  if (!(await pedidosAbiertos(db, conductorId)).some((x) => cumple.includes(x.clave))) return;
+  const g = await graciaDe(db, conductorId);
+  await db.batch([
+    db
+      .prepare(
+        "UPDATE verificacion_fotos SET estado = 'reemplazada' WHERE conductor_id = ? AND paso = ? AND estado IN ('vigente', 'repetir')",
+      )
+      .bind(conductorId, paso),
+    db
+      .prepare(
+        `INSERT INTO verificacion_fotos (id, conductor_id, paso, clave, pais, ia_color, ia_clase, ia_confianza, ia_json, ia_motivo)
+         VALUES (?, ?, ?, ?, ?, 'sin_ia', '', NULL, '', 'pedido_de_nuevo')`,
+      )
+      .bind(nuevoId(), conductorId, paso, clave, g.pais),
+  ]);
+  await cumplirPedidos(db, conductorId, pieza);
 }
 
 /** Sube una pieza (foto) del KYC. Solo imágenes de verdad, máximo 3 MB. Va a la carpeta privada. */

@@ -209,13 +209,14 @@ const bolivares = (monto: number | null, tasa: number | null, idioma: Idioma) =>
 
 /**
  * C-ENLACE-BANDEJA (13 dic 2026): los avisos al Gerente (correo, celular) abren su panel directo en la
- * bandeja que toca: «?vista=soporte», «?vista=recargas» o «?vista=caja». Cualquier otro valor: el inicio.
+ * bandeja que toca: «?vista=soporte», «?vista=recargas», «?vista=retiros» o «?vista=caja». Cualquier otro valor: el inicio.
  */
 // C-PANICO-ALERTAS-ZONA: «?vista=panico» abre la pestaña «Pánico» (el enlace de la alerta).
 // C-CASOS-SOPORTE: «?vista=casos» abre «Mis casos».
 export const VISTAS_DE_ENLACE = [
   'soporte',
   'recargas',
+  'retiros',
   'caja',
   'registros',
   'panico',
@@ -1066,7 +1067,7 @@ function Dentro({
         <MiPerfil idioma={idioma} cuenta={yo.nombre} alCambiar={() => void recargar()} />
       ) : vista === 'retiros' ? (
         <>
-          <RetirosPorPagar idioma={idioma} alCambiar={retiros.releer} />
+          <RetirosPorPagar idioma={idioma} alCambiar={retiros.releer} memoria={retiros.memoria} />
           {/* C-CREDITO-CONDUCTOR: quién de su zona le debe a Divoox por comisiones. */}
           {!op && equipo.vista?.esGerente && <Deudores idioma={idioma} />}
         </>
