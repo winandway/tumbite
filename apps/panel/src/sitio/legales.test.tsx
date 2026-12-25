@@ -242,10 +242,10 @@ describe('C-PRIVACIDAD-REGALO-LINEAS · la política cuenta el regalo y las lín
     // C-CAMBIAR-CELULAR (25 dic 2026): lo que guarda `cambios_telefono` (anterior, nuevo, ip, creado_en),
     // para qué, quién lo ve, cuánto tiempo y que se borra con la cuenta (`borrarCuenta.ts`).
     expect(texto(PRIVACIDAD.es)).toMatch(
-      /Cambio de número de celular:.*número anterior.*número nuevo.*fecha y la hora.*dirección IP.*tres por día.*avisamos del cambio a tu correo.*no lo compartimos.*mientras tu cuenta exista.*se borra al borrar tu cuenta/,
+      /Cambio de número de celular:.*con la opción «Cambiar número».*número anterior.*número nuevo.*fecha y la hora.*dirección IP.*esos cambios a tres por día.*avisamos de ese cambio a tu correo.*Solo lo puede consultar nuestro equipo.*no lo compartimos.*mientras tu cuenta exista.*se borra al borrar tu cuenta.*Mientras tu número no esté confirmado.*«Mis datos»/,
     );
     expect(texto(PRIVACIDAD.en)).toMatch(
-      /Changing your phone number:.*previous number.*new number.*date and time.*IP address.*three per day.*notify you of the change by email.*we don’t share it.*as long as your account exists.*deleted when you delete your account/,
+      /Changing your phone number:.*with the “Change number” option.*previous number.*new number.*date and time.*IP address.*those changes to three per day.*notify you of that change by email.*Only our team can look it up.*we don’t share it.*as long as your account exists.*deleted when you delete your account.*While your number isn’t confirmed.*“My details”/,
     );
     // C-PERMISO-IA-COMERCIO (22 dic 2026): sin permiso, la foto del catálogo no se manda.
     expect(texto(PRIVACIDAD.es)).toMatch(
