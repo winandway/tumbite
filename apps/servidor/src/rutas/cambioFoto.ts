@@ -11,6 +11,7 @@ import { guardarFoto } from '../fotoLimpia';
 import { notificar } from '../notificaciones';
 import { accesoDe, alcanceObjetoSql } from '../accesoInterno';
 import { MAX_FOTO_BYTES, tipoReal } from './fotos';
+import { cumplirPedidos } from '../pedidosReemplazo';
 
 /**
  * C-CAMBIAR-FOTO-PERFIL (10 dic 2026, Richard) — todos los países. El conductor aprobado toma una foto
@@ -276,6 +277,8 @@ cambioFoto.post('/admin/kyc/:id/cambio-foto', async (c) => {
     auditar('foto_perfil_aprobada', 'aprobada'),
   ]);
   if (!r?.meta.changes) throw YA_DECIDIDA();
+  // C-PEDIDO-SE-CIERRA: la foto nueva aprobada atiende la cara que el equipo había pedido de nuevo.
+  await cumplirPedidos(db, id, 'selfie');
   await notificar(c.env, db, { id, app: 'repartidor' }, (i) => ({
     titulo: i === 'en' ? 'Your new profile photo is live' : 'Tu foto nueva ya es tu foto de perfil',
     cuerpo:

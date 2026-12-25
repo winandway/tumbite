@@ -10,11 +10,25 @@ import { notificar } from './notificaciones';
  * después restaurantes (cuando ya hay transporte) y al final los clientes. Comida aparece sola en
  * Driver cuando la zona tiene al menos un restaurante aprobado; antes no se ofrece ni deja conectarse
  * (un conductor quedó «conectado a Comida» esperando pedidos en un pueblo sin restaurantes).
+ *
+ * C-COMIDA-CON-CARTA (25 dic 2026, Richard) — todos los países. «Aprobado» no basta: en El Vigía había
+ * un restaurante aprobado sin un solo plato, Driver ofrecía Comida, los conductores se conectaban y
+ * nunca salía un pedido. Un comercio cuenta solo si ya tiene algo que vender (`sqlTieneQueVender`).
  */
+/**
+ * C-COMIDA-CON-CARTA: el comercio ya cargó algo que vender: un plato de su carta sin borrar (el
+ * «agotado por hoy» cuenta: la carta existe) o un producto con precio en su tienda. Las dos lecturas
+ * van por índice (`platos_restaurante` y la clave de `catalogo_ofertas`). Es la ÚNICA definición: la
+ * usan Driver, la lista de servicios del cliente y el listado de restaurantes.
+ */
+export const sqlTieneQueVender = (r = 'r') =>
+  `(EXISTS (SELECT 1 FROM platos pv WHERE pv.restaurante_id = ${r}.id AND pv.eliminado = 0)
+    OR EXISTS (SELECT 1 FROM catalogo_ofertas ov WHERE ov.comercio_id = ${r}.id))`;
+
 export const MENSAJE_SIN_RESTAURANTES =
   'Todavía no hay restaurantes en tu zona. Te avisamos cuando abra el primero.';
 
-/** ¿Hay algún restaurante aprobado en la zona del conductor? (una lectura por índice). */
+/** ¿Hay en la zona del conductor algún comercio aprobado que ya tenga algo que vender? */
 export async function hayRestaurantesDelConductor(db: D1Database, conductorId: string) {
   // C-DRIVER-LIVIANO: el «sí» sale de la memoria corta; el «no» se lee siempre, para que el primer
   // restaurante aprobado de la zona deje conectarse a Comida en el acto (nunca un minuto después).
@@ -25,7 +39,7 @@ export async function hayRestaurantesDelConductor(db: D1Database, conductorId: s
         await db
           .prepare(
             `SELECT 1 FROM restaurantes r JOIN repartidores d ON d.usuario_id = ?
-          WHERE r.zona_id = d.zona_id AND r.estado = 'aprobado' LIMIT 1`,
+          WHERE r.zona_id = d.zona_id AND r.estado = 'aprobado' AND ${sqlTieneQueVender('r')} LIMIT 1`,
           )
           .bind(conductorId)
           .first(),
@@ -36,16 +50,26 @@ export async function hayRestaurantesDelConductor(db: D1Database, conductorId: s
 }
 
 /**
- * El PRIMER restaurante aprobado de una zona: a los conductores de esa zona les llega un aviso (una
- * sola vez en la vida de la zona: solo si este es el único aprobado). Tope de 500 avisos.
+ * El PRIMER comercio aprobado de una zona que ya tiene algo que vender: a los conductores de esa zona
+ * les llega un aviso (solo si es el único que vende). Tope de 500 avisos. C-COMIDA-CON-CARTA: se
+ * llama al aprobar y al cargar un plato; un comercio aprobado con la carta vacía no avisa nada.
  */
 export async function avisarComidaAbierta(env: Env, db: D1Database, zonaId: string) {
   try {
-    const n = await db
-      .prepare("SELECT COUNT(*) AS n FROM restaurantes WHERE zona_id = ? AND estado = 'aprobado'")
+    const { results: venden } = await db
+      .prepare(
+        `SELECT r.id FROM restaurantes r WHERE r.zona_id = ? AND r.estado = 'aprobado'
+            AND ${sqlTieneQueVender('r')} LIMIT 2`,
+      )
       .bind(zonaId)
-      .first<{ n: number }>();
-    if (Number(n?.n) !== 1) return 0;
+      .all<{ id: string }>();
+    if (venden.length !== 1) return 0;
+    // Una sola vez por zona y por comercio que abre la Comida: guardar otro plato no repite el aviso.
+    const marca = await db
+      .prepare('INSERT OR IGNORE INTO config (clave, valor) VALUES (?, ?)')
+      .bind(`comida_abierta_avisada:${zonaId}`, String(venden[0]?.id))
+      .run();
+    if (!Number(marca.meta?.changes ?? 0)) return 0;
     const { results } = await db
       .prepare(
         `SELECT d.usuario_id AS id FROM repartidores d JOIN usuarios u ON u.id = d.usuario_id
@@ -67,6 +91,19 @@ export async function avisarComidaAbierta(env: Env, db: D1Database, zonaId: stri
     console.error('comida abierta', String(e));
     return 0;
   }
+}
+
+/**
+ * C-COMIDA-CON-CARTA: el comercio acaba de cargar algo que vender. Si ya está aprobado y con eso es
+ * el primero de su zona que vende, Comida aparece en Driver y se avisa a los conductores.
+ */
+export async function avisarSiAbreComida(env: Env, db: D1Database, comercioId: string) {
+  const f = await db
+    .prepare("SELECT zona_id FROM restaurantes WHERE id = ? AND estado = 'aprobado'")
+    .bind(comercioId)
+    .first<{ zona_id: string }>()
+    .catch(() => null);
+  return f ? avisarComidaAbierta(env, db, String(f.zona_id)) : 0;
 }
 
 /**
@@ -179,15 +216,16 @@ export const COMERCIOS_DE_SERVICIO: ReadonlyMap<string, readonly string[]> = new
   ['agua', ['agua']],
 ]);
 
-/** ¿Hay en la zona algún comercio aprobado de ese servicio? Una lectura por el índice de la zona. */
+/** ¿Hay en la zona algún comercio aprobado de ese servicio que ya tenga algo que vender? */
 export async function hayComerciosEnZona(db: D1Database, zonaId: string, servicioId: string) {
   const tipos = COMERCIOS_DE_SERVICIO.get(servicioId);
   if (!tipos) return true;
   return Boolean(
     await db
       .prepare(
-        `SELECT 1 FROM restaurantes WHERE zona_id = ? AND estado = 'aprobado'
-            AND tipo_comercio IN (${tipos.map(() => '?').join(', ')}) LIMIT 1`,
+        `SELECT 1 FROM restaurantes r WHERE r.zona_id = ? AND r.estado = 'aprobado'
+            AND r.tipo_comercio IN (${tipos.map(() => '?').join(', ')})
+            AND ${sqlTieneQueVender('r')} LIMIT 1`,
       )
       .bind(zonaId, ...tipos)
       .first(),

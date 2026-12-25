@@ -135,6 +135,7 @@ export * from './vehiculoSinEnviar';
 export * from './nacimientoLeido';
 export * from './crucesDocumento';
 export * from './tasaReferencia';
+export * from './recargaRecibida';
 export * from './regaloDivoox';
 export * from './saldoDivoox';
 export * from './sondeo';

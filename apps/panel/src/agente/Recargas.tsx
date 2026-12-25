@@ -1,4 +1,11 @@
 import { CapturaRecarga } from '../CapturaRecarga';
+import {
+  MontoRecibido,
+  type RecargaRecibida,
+  textoAcreditado,
+  textoPedidoYRecibido,
+  useMontoRecibido,
+} from '../MontoRecibido';
 import { ListaCasos, TarjetaCaso } from '../panel/armazon/Piezas';
 import { useCallback, useEffect, useState } from 'react';
 import { CircleCheck } from 'lucide-react';
@@ -12,12 +19,8 @@ import { CampoPin } from './Caja';
  * Gerente revisa su banco y toca «Sí llegó» (con su PIN: acredita el saldo una sola vez) o «No llegó»
  * con el motivo, que le llega al conductor para que lo corrija.
  */
-export type Recarga = {
+export type Recarga = RecargaRecibida & {
   id: string;
-  monto: number;
-  pagadoEn: 'USD' | 'VES';
-  tasa: number | null;
-  bs: number | null;
   referencia: string;
   bancoOrigen: string;
   bancoOrigenNombre: string;
@@ -41,7 +44,7 @@ export const TEXTOS_RECARGAS = {
     vacio:
       'No hay recargas esperando. Cuando un conductor te pague, aparece aquí y te llega el aviso.',
     saldo: 'Saldo a acreditar',
-    pago: 'Te pagó',
+    pago: 'Reportó que pagó',
     referencia: 'Referencia',
     banco: 'Desde el banco',
     telefono: (t: string) => `Teléfono terminado en ${t}`,
@@ -50,7 +53,6 @@ export const TEXTOS_RECARGAS = {
     verCaptura: 'Ver la captura',
     siLlego: (c: string) => `Sí llegó el pago de ${c}`,
     noLlego: (c: string) => `No llegó el pago de ${c}`,
-    confirmar: (m: string, n: string) => `Vas a acreditar ${m} de saldo a ${n}.`,
     pin: 'Escribe tu PIN para confirmar',
     acreditar: 'Acreditar el saldo',
     motivo: '¿Por qué no llegó?',
@@ -63,7 +65,7 @@ export const TEXTOS_RECARGAS = {
     otro: 'Otro motivo',
     enviarMotivo: 'Avisar al conductor',
     cancelar: 'Cancelar',
-    aprobada: 'Listo: el saldo ya está en la cuenta del conductor.',
+    aprobada: (m: string) => `${m}Listo: el saldo ya está en la cuenta del conductor.`,
     rechazada: 'Listo: el conductor ya sabe que no llegó y puede corregirlo.',
     atendidas: 'Últimas atendidas',
     estado: { aprobada: 'Aprobada', rechazada: 'No llegó', pendiente: 'Esperando' },
@@ -79,7 +81,7 @@ export const TEXTOS_RECARGAS = {
     vacio:
       'No top-ups waiting. When a driver pays you, it shows up here and you get a notification.',
     saldo: 'Balance to credit',
-    pago: 'They paid you',
+    pago: 'Reported paying',
     referencia: 'Reference',
     banco: 'From bank',
     telefono: (t: string) => `Phone ending in ${t}`,
@@ -88,7 +90,6 @@ export const TEXTOS_RECARGAS = {
     verCaptura: 'See the screenshot',
     siLlego: (c: string) => `${c}’s payment arrived`,
     noLlego: (c: string) => `${c}’s payment did not arrive`,
-    confirmar: (m: string, n: string) => `You are about to credit ${m} of balance to ${n}.`,
     pin: 'Enter your PIN to confirm',
     acreditar: 'Credit the balance',
     motivo: 'Why did it not arrive?',
@@ -101,7 +102,7 @@ export const TEXTOS_RECARGAS = {
     otro: 'Other reason',
     enviarMotivo: 'Tell the driver',
     cancelar: 'Cancel',
-    aprobada: 'Done: the balance is already in the driver’s account.',
+    aprobada: (m: string) => `${m}Done: the balance is already in the driver’s account.`,
     rechazada: 'Done: the driver knows it did not arrive and can fix it.',
     atendidas: 'Recently handled',
     estado: { aprobada: 'Approved', rechazada: 'Did not arrive', pendiente: 'Waiting' },
@@ -151,16 +152,21 @@ function Tarjeta({
   const t = TEXTOS_RECARGAS[idioma === 'en' ? 'en' : 'es'];
   const [modo, setModo] = useState<'ver' | 'si' | 'no'>('ver');
   const [pin, setPin] = useState('');
+  const llego = useMontoRecibido(r, idioma);
   const [motivo, setMotivo] = useState('');
   const [error, setError] = useState('');
   const [ocupado, setOcupado] = useState(false);
   async function aprobar() {
-    if (ocupado) return;
+    if (ocupado || !llego.cuerpo) return;
     setOcupado(true);
     setError('');
     try {
-      await pedir('POST', `/datos/agent/recharges/${encodeURIComponent(r.id)}/approve`, { pin });
-      alTerminar(t.aprobada);
+      const hecho = await pedir<{ recarga?: Recarga }>(
+        'POST',
+        `/datos/agent/recharges/${encodeURIComponent(r.id)}/approve`,
+        { pin, ...llego.cuerpo },
+      );
+      alTerminar(t.aprobada(textoAcreditado(hecho.recarga, idioma, dinero)));
     } catch (x) {
       setError(mensaje(x));
       setPin('');
@@ -235,14 +241,16 @@ function Tarjeta({
       </dl>
       {modo === 'si' ? (
         <div className="agente-confirmar">
-          <p>{t.confirmar(dinero(r.monto), r.conductor)}</p>
-          <CampoPin
-            id={`recarga-pin-${r.id}`}
-            etiqueta={t.pin}
-            valor={pin}
-            cambiar={setPin}
-            autoFocus
+          <MontoRecibido
+            id={`recarga-recibido-${r.id}`}
+            r={r}
+            idioma={idioma}
+            dinero={dinero}
+            monto={llego}
           />
+          {llego.cuerpo ? (
+            <CampoPin id={`recarga-pin-${r.id}`} etiqueta={t.pin} valor={pin} cambiar={setPin} />
+          ) : null}
           {error ? (
             <p className="error-general" role="alert">
               {error}
@@ -253,7 +261,7 @@ function Tarjeta({
               type="button"
               className="boton exito"
               data-testid="recarga-acreditar"
-              disabled={ocupado || pin.length !== 4}
+              disabled={ocupado || pin.length !== 4 || !llego.cuerpo}
               onClick={() => void aprobar()}
             >
               {ocupado ? t.trabajando : t.acreditar}
@@ -422,8 +430,9 @@ export function Recargas({
           <ul className="agente-recargas-hechas">
             {datos.atendidas.map((r) => (
               <li key={r.id}>
-                {r.conductor} · {dinero(r.monto)} · {r.referencia} ·{' '}
+                {r.conductor} · {dinero(r.acreditado ?? r.monto)} · {r.referencia} ·{' '}
                 <strong>{t.estado[r.estado]}</strong>
+                {textoPedidoYRecibido(r, idioma, dinero, ' · ')}
                 {r.motivo ? ` · ${r.motivo}` : ''}
               </li>
             ))}

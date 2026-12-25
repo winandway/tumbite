@@ -187,11 +187,11 @@ export async function correoEstadoRestaurante(
     aprobado: en
       ? [
           `${p.restaurante} is approved on Divoox`,
-          `Hi ${p.nombre},\n\n${p.restaurante} is approved. Open your panel, finish the activation list and tap “Open” to start taking orders:\n\n${panel}`,
+          `Hi ${p.nombre},\n\n${p.restaurante} is approved. Your next step: add your first dishes with their price (you can take a photo of your menu and we read it for you), set your hours and tap “Open” to start taking orders:\n\n${panel}`,
         ]
       : [
           `${p.restaurante} quedó aprobado en Divoox`,
-          `Hola, ${p.nombre}.\n\n${p.restaurante} quedó aprobado. Entra a tu panel, completa la lista de activación y toca «Abrir» para empezar a recibir pedidos:\n\n${panel}`,
+          `Hola, ${p.nombre}.\n\n${p.restaurante} quedó aprobado. Tu siguiente paso: sube tus primeros platos con su precio (puedes tomarle una foto a tu carta y la leemos por ti), pon tu horario y toca «Abrir» para empezar a recibir pedidos:\n\n${panel}`,
         ],
     pausado: en
       ? [
@@ -249,6 +249,29 @@ export async function correoComercioFalta(
     texto: en
       ? `Hi ${p.nombre},\n\nWe reviewed ${p.restaurante} and to approve it we only need: ${p.faltan}.\n\nAdd it in the Divoox Merchant app or in your panel and we will approve it right away:\n\n${panel}\n\nReply to this email if you need help.`
       : `Hola, ${p.nombre}.\n\nRevisamos ${p.restaurante} y para aprobarlo solo nos falta: ${p.faltan}.\n\nComplétalo en la app Divoox Merchant o en tu panel y lo aprobamos enseguida:\n\n${panel}\n\nResponde este correo si necesitas ayuda.`,
+    responderA: CORREOS_SOPORTE.restaurantes,
+  });
+}
+
+/**
+ * C-COMERCIO-SIN-CARTA: al comercio aprobado que todavía no cargó nada que vender. Le dice el paso
+ * exacto y las tres formas de hacerlo (a mano, con una foto de su carta o por planilla).
+ */
+export async function correoComercioSinCarta(
+  env: Env,
+  p: { correo: string; nombre: string; idioma: Idioma; restaurante: string; platos: number },
+) {
+  const en = p.idioma === 'en';
+  const panel = `${sitio(env)}/panel`;
+  return enviarCorreo(env, {
+    de: 'avisos',
+    para: p.correo,
+    asunto: en
+      ? `${p.restaurante}: add your first dishes to start selling`
+      : `${p.restaurante}: sube tus primeros platos para empezar a vender`,
+    texto: en
+      ? `Hi ${p.nombre},\n\n${p.restaurante} is approved on Divoox, and it still has nothing to sell. Customers only see your business once it has at least one dish with its price.\n\nAdd your first ${p.platos} dishes. It takes a few minutes, in the Divoox Merchant app or in your panel:\n\n1. Take a photo of your menu and we read the dishes for you.\n2. Or add them one by one: name, price and a photo.\n3. Then set your hours and tap “Open”.\n\n${panel}\n\nReply to this email if you want our team to load your menu for you.`
+      : `Hola, ${p.nombre}.\n\n${p.restaurante} ya está aprobado en Divoox, pero todavía no tiene nada para vender. Los clientes solo ven tu negocio cuando tiene al menos un plato con su precio.\n\nSube tus primeros ${p.platos} platos. Toma unos minutos, en la app Divoox Merchant o en tu panel:\n\n1. Tómale una foto a tu carta y nosotros leemos los platos por ti.\n2. O agrégalos uno por uno: nombre, precio y una foto.\n3. Después pon tu horario y toca «Abrir».\n\n${panel}\n\nResponde este correo si quieres que nuestro equipo cargue tu carta por ti.`,
     responderA: CORREOS_SOPORTE.restaurantes,
   });
 }

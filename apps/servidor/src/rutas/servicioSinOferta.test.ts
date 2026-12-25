@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { mundo } from '../pruebas/ayuda';
+import { darCarta, mundo } from '../pruebas/ayuda';
 import { conductorDeMoto } from '../pruebas/conductorMoto';
 
 /**
@@ -27,6 +27,8 @@ async function escenario() {
     )
       .bind(dueno.id)
       .run();
+    // C-COMIDA-CON-CARTA: el restaurante que abre la zona ya tiene su carta.
+    await darCarta(m.DB);
   };
   return { m, cond, yo, panel, abrirRestaurante };
 }

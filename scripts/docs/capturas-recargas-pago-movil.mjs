@@ -123,6 +123,8 @@ function datos(en) {
   return { me, pendientes, estadoConductor, ciudad };
 }
 
+// C-RECARGA-MONTO-RECIBIDO: pidió 10 dólares (Bs 4.000,00 a 400) y llegaron Bs 4.200,00.
+const APROBADA = { estado: 'aprobada', recibido: 420_000, acreditado: 1_050 };
 const navegador = await chromium.launch();
 async function pagina(idioma, ancho) {
   const ctx = await navegador.newContext({
@@ -176,15 +178,13 @@ async function gerente(idioma, ancho) {
       if (ruta === '/datos/agent/recharges')
         return responder(r, {
           pendientes: aprobada ? d.pendientes.slice(1) : d.pendientes,
-          atendidas: aprobada
-            ? [{ ...d.pendientes[0], estado: 'aprobada', atendidaEn: hace(0) }]
-            : [],
+          atendidas: aprobada ? [{ ...d.pendientes[0], ...APROBADA, atendidaEn: hace(0) }] : [],
         });
       if (ruta.endsWith('/photo'))
         return r.fulfill({ status: 200, contentType: 'image/webp', body: CAPTURA });
       if (ruta === '/datos/agent/recharges/r1/approve') {
         aprobada = true;
-        return responder(r, { recarga: { ...d.pendientes[0], estado: 'aprobada' } });
+        return responder(r, { recarga: { ...d.pendientes[0], ...APROBADA } });
       }
       if (ruta === '/datos/agent/team')
         return responder(r, { esGerente: true, puedeKyc: true, equipo: null, zona: null });
@@ -206,13 +206,21 @@ async function gerente(idioma, ancho) {
   await sinDesborde(p, `bandeja ${idioma} ${ancho}`);
   await guardar(await p.screenshot(), 'bandeja', idioma, ancho);
   await p.getByTestId('recarga-si').first().click();
+  await p.getByTestId('recarga-recibido').fill('4.200,00');
+  afirmar(
+    (await p.getByTestId('recarga-a-acreditar').textContent())?.includes('10.50') ||
+      (await p.getByTestId('recarga-a-acreditar').textContent())?.includes('10,50'),
+    `${idioma} ${ancho}: dice que se acreditan 10,50`,
+  );
   await p.locator('.agente-pin input').first().fill('1234');
   await p.getByTestId('recarga-acreditar').scrollIntoViewIfNeeded();
   await p.waitForTimeout(300);
   await guardar(await p.screenshot(), 'confirmar', idioma, ancho);
   await p.getByTestId('recarga-acreditar').click();
-  await p.getByRole('status').first().waitFor();
-  await p.evaluate(() => window.scrollTo(0, 0));
+  // «Últimas atendidas», al final: la recarga aprobada con lo pedido y lo que llegó.
+  await p.locator('.agente-aviso.exito').waitFor();
+  await p.locator('.agente-recargas-hechas').waitFor();
+  await p.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
   await p.waitForTimeout(300);
   await guardar(await p.screenshot(), 'aprobada', idioma, ancho);
   await p.getByTestId('recarga-no').first().click();

@@ -128,6 +128,16 @@ describe('C-BILLETERA-GERENTE: la billetera en dos monedas cuadra con el libro',
     expect(b.cuadre.descuadradas).toEqual([r.datos.recibo.ventaId]);
   });
 
+  it('C-RECARGA-MONTO-RECIBIDO: la venta de una recarga cuadra solo si lo recibido da exactamente ese saldo', () => {
+    const v = { monto: 210, paga_en: 'VES', ref_tasa: 948.9664, ref_monto: 200_000 };
+    expect(ventaCuadra({ ...v, recibido: 200_000 })).toBe(true);
+    for (const monto of [209, 211, 300])
+      expect(ventaCuadra({ ...v, monto, recibido: 200_000 })).toBe(false);
+    expect(ventaCuadra({ ...v, recibido: 199_999 })).toBe(false);
+    // Sin recarga rige la igualdad exacta de siempre.
+    expect(ventaCuadra(v)).toBe(false);
+  });
+
   it('una venta que el libro no anotó igual NO cuadra', async () => {
     const p = await listo();
     await p.vender(500, { cobradoEn: 'USD' });

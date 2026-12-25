@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { RESTAURANTE_BASE, mundo } from '../pruebas/ayuda';
+import { RESTAURANTE_BASE, darCarta, mundo } from '../pruebas/ayuda';
 
 const OCALA = {
   id: 'US-FL-OCALA',
@@ -34,6 +34,7 @@ describe('zonas: pueblo en pueblo', () => {
         { estado: 'aprobado' },
         admin.token,
       );
+    await darCarta(m.DB);
     const enMiami = await m.llamar('GET', '/datos/restaurantes?lat=25.77&lng=-80.19');
     expect(enMiami.datos.restaurantes.map((r: { nombre: string }) => r.nombre)).toEqual([
       'Sabor Prueba',

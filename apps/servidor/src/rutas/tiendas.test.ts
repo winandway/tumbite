@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { RESTAURANTE_BASE, mundo } from '../pruebas/ayuda';
+import { RESTAURANTE_BASE, darCarta, mundo } from '../pruebas/ayuda';
 import { jpegConGps } from '../pruebas/fotoConGps';
 
 // C-MERCHANT-SIN-DORMIDOS: en la computadora las tiendas se encienden con TIENDAS_LOCAL (como el recorrido).
@@ -145,6 +145,7 @@ describe('C-TIENDAS-CATALOGO · catálogo de tiendas', () => {
     expect(lista.datos.restaurantes).toHaveLength(0);
     // Volviendo a restaurante, sí sale.
     await m.llamar('PUT', '/datos/mi-restaurante/tipo', { tipo: 'restaurante' }, d.token);
+    await darCarta(m.DB);
     expect((await m.llamar('GET', '/datos/restaurantes')).datos.restaurantes).toHaveLength(1);
   });
 
