@@ -149,6 +149,49 @@ export async function casosDeAfectado(db: D1Database, usuarioId: string, max = 3
   return results;
 }
 
+/** Los cargos de gerencia que tiene una cuenta, cada uno con su código de soporte («VAL-2»). */
+const PERSONAS_DE_CUENTA = `
+  SELECT p.id FROM soporte_personas p WHERE
+    (p.cargo = 'gerente_zona' AND p.ref_id IN (SELECT id FROM gerentes_zona WHERE usuario_id = ?1))
+    OR (p.cargo = 'fleet_partner' AND p.ref_id IN (SELECT id FROM socios_flota WHERE usuario_id = ?1))
+    OR (p.cargo = 'gerente_operaciones' AND p.ref_id IN (
+      SELECT o.id FROM gerentes_operaciones o JOIN usuarios u
+        ON u.telefono_canonico = REPLACE(REPLACE(REPLACE(o.telefono, '+', ''), '-', ''), ' ', '')
+       WHERE u.id = ?1))`;
+
+export type CodigoDeCuenta = {
+  codigo: string;
+  cargo: 'gerente_zona' | 'gerente_operaciones' | 'fleet_partner';
+  zona_id: string;
+  ciudad: string;
+  pais: string;
+};
+
+/**
+ * Para la ficha del superadmin: el código de soporte de una cuenta que es gerencia (uno por cargo) y
+ * los casos que ella pidió. Una cuenta que no es gerencia devuelve las dos listas vacías. Solo lee.
+ */
+export async function gerenciaDeCuenta(db: D1Database, usuarioId: string, max = 30) {
+  const [codigos, pedidos] = await Promise.all([
+    db
+      .prepare(
+        `SELECT p.codigo, p.cargo, p.zona_id, COALESCE(z.nombre, '') AS ciudad, COALESCE(z.pais, '') AS pais
+           FROM soporte_personas p LEFT JOIN zonas z ON z.id = p.zona_id
+          WHERE p.id IN (${PERSONAS_DE_CUENTA}) ORDER BY p.creado_en`,
+      )
+      .bind(usuarioId)
+      .all<CodigoDeCuenta>(),
+    db
+      .prepare(
+        `SELECT ${CASO} ${DESDE} WHERE c.persona_id IN (${PERSONAS_DE_CUENTA})
+          ORDER BY c.creado_en DESC LIMIT ?2`,
+      )
+      .bind(usuarioId, max)
+      .all<CasoPublico>(),
+  ]);
+  return { codigos: codigos.results, pedidos: pedidos.results };
+}
+
 /** La última nota del equipo: el punto en que va el caso. */
 export function ultimaDelEquipo(notas: NotaPublica[]) {
   return [...notas].reverse().find((n) => n.autor === 'equipo') ?? null;

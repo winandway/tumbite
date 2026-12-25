@@ -792,6 +792,17 @@ describe('C-CASOS-SOPORTE-ZONA: cada gerencia ve solo lo de su ciudad, y nunca u
     expect(todo.casos[0]).toMatchObject({ persona_nombre: 'Ana Gerente', codigo: g.codigo });
     expect(todo.resumen).toEqual({ abiertos: 1, alarma: 0 });
     expect((await ver(admin, '/C-1')).datos.caso).toMatchObject({ persona_nombre: 'Ana Gerente' });
+    // La ficha de la cuenta de una gerencia dice su código de soporte y los casos que pidió; quien
+    // trabaja otra ciudad no ve ni el código.
+    const ficha = (await ver(admin, `/de/${g.usuarioId}`)).datos;
+    expect(ficha.codigos).toEqual([
+      { codigo: g.codigo, cargo: 'gerente_zona', ciudad: expect.any(String) },
+    ]);
+    expect(ficha.pedidos.map((x: { numero: number }) => x.numero)).toEqual([1]);
+    expect(ficha.casos).toEqual([]);
+    const fichaAjena = (await ver(deOtra, `/de/${g.usuarioId}`)).datos;
+    expect(fichaAjena.codigos).toEqual([]);
+    expect(fichaAjena.pedidos).toEqual([]);
     await e.m.DB.prepare(
       "UPDATE casos_soporte SET movido_en = datetime('now', '-30 hours') WHERE numero = 1",
     ).run();

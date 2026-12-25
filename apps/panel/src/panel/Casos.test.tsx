@@ -393,8 +393,30 @@ describe('C-CASOS-SOPORTE: lo aprendido, la ficha y el menú', () => {
       '/panel/x/cases/C-214',
     );
     unmount();
-    render(<CasosDeCuenta base="/panel/x" usuarioId="u8" idioma="es" />);
+    const vacia = render(<CasosDeCuenta base="/panel/x" usuarioId="u8" idioma="es" />);
     expect(await screen.findByText('Sin casos de soporte.')).toBeVisible();
+    expect(screen.queryByTestId('codigo-de-soporte')).toBeNull();
+    vacia.unmount();
+    // La cuenta de una gerencia: su código de soporte, con su cargo y su ciudad, y los casos que pidió.
+    respuestas = (url) =>
+      url.includes('/de/u7')
+        ? {
+            cuerpo: {
+              casos: [],
+              codigos: [
+                { codigo: 'EJE-2', cargo: 'gerente_operaciones', ciudad: 'Ciudad Ejemplo' },
+              ],
+              pedidos: [caso(215)],
+            },
+          }
+        : null;
+    render(<CasosDeCuenta base="/panel/x" usuarioId="u7" idioma="es" />);
+    expect(await screen.findByTestId('codigo-de-soporte')).toHaveTextContent(
+      'Código de soporte: EJE-2 · Gerente de Operaciones · Ciudad Ejemplo',
+    );
+    expect(screen.getByRole('heading', { name: 'Casos que pidió' })).toBeVisible();
+    expect(screen.getByRole('link', { name: 'C-215' })).toBeVisible();
+    expect(screen.queryByText('Sin casos de soporte.')).toBeNull();
   });
 
   it('el menú cuenta los abiertos y se pone urgente con la alarma; sin permiso no pregunta', async () => {

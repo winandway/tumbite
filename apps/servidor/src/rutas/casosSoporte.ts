@@ -44,6 +44,7 @@ import {
   casoPublicoPorNumero,
   casosDeAfectado,
   casosDeLaCiudad,
+  gerenciaDeCuenta,
   historialDePersona,
   notasPublicas,
 } from '../casosSoporte/publico';
@@ -458,8 +459,19 @@ casosSoporte.post('/admin/casos-soporte', (c) => abrir(c, delEquipo(c)));
 /** Los casos que ha tenido una cuenta, para su ficha. */
 casosSoporte.get('/admin/casos-soporte/de/:usuario', async (c) => {
   exigir(c, 'admin');
-  const casos = await casosDeAfectado(base(c), c.req.param('usuario'));
-  return c.json({ casos: casos.filter((x) => enAlcance(c, x)) });
+  const usuario = c.req.param('usuario');
+  const [casos, gerencia] = await Promise.all([
+    casosDeAfectado(base(c), usuario),
+    gerenciaDeCuenta(base(c), usuario),
+  ]);
+  // Si la cuenta es de una gerencia: su código de soporte y los casos que ella pidió.
+  return c.json({
+    casos: casos.filter((x) => enAlcance(c, x)),
+    codigos: gerencia.codigos
+      .filter((x) => enAlcance(c, x))
+      .map(({ codigo, cargo, ciudad }) => ({ codigo, cargo, ciudad })),
+    pedidos: gerencia.pedidos.filter((x) => enAlcance(c, x)),
+  });
 });
 casosSoporte.get('/admin/casos-soporte/:ref', (c) => {
   exigir(c, 'admin');
