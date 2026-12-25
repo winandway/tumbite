@@ -163,7 +163,7 @@ function pintar(orden, d) {
     const c = d.caso;
     const nota = (n) =>
       [
-        `  [${n.creado_en}] ${n.autor}${n.estado ? ` → ${n.estado}` : ''}${n.correo ? ` (correo: ${n.correo})` : ''}`,
+        `  [${n.creado_en}] ${n.autor}${n.desde_otra ? ` (OJO: escribió desde otra dirección, ${n.desde_otra}; no movió el caso)` : ''}${n.estado ? ` → ${n.estado}` : ''}${n.correo ? ` (correo: ${n.correo})` : ''}`,
         n.entendimos && `    Entendimos: ${n.entendimos}`,
         n.hicimos && `    Hicimos: ${n.hicimos}`,
         n.falta && `    Falta: ${n.falta}`,

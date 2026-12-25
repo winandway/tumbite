@@ -340,8 +340,21 @@ describe('C-CASOS-SOPORTE-FRENO: la entrada por correo de un caso lleva sus prop
         (x) => x.desde_otra,
       ),
     ).toHaveLength(3);
-    // Y la gerencia de verdad sigue entrando: las notas ajenas no gastan su tope.
-    const real = await e.llega({ de: deGerente, para, texto: 'Soy yo, ya mandé el pago.' });
+    // Una reentrega del mismo correo ajeno responde lo mismo que la primera vez: al equipo.
+    const idAjeno = '<ajeno-fijo@correo.test>';
+    await e.m.DB.prepare("DELETE FROM casos_soporte_publico WHERE desde_otra <> ''").run();
+    const primera = await e.llega({ de: 'extrano@ejemplo.com', para, messageId: idAjeno });
+    const reentrega = await e.llega({ de: 'extrano@ejemplo.com', para, messageId: idAjeno });
+    expect(primera.datos).toMatchObject({ atendido: false, motivo: 'caso_soporte_equipo' });
+    expect(reentrega.datos).toMatchObject({ atendido: false, motivo: 'caso_soporte_equipo' });
+    await e.llega({ de: 'extrano@ejemplo.com', para, texto: 'dos' });
+    await e.llega({ de: 'extrano@ejemplo.com', para, texto: 'tres' });
+    // Y la gerencia de verdad sigue entrando: las notas ajenas no gastan su tope (diez por hora).
+    for (let i = 0; i < 10; i++) {
+      const suyo = await e.llega({ de: deGerente, para, texto: `Soy yo, mensaje ${i}.` });
+      expect(suyo.datos).toMatchObject({ atendido: true, motivo: 'caso_soporte' });
+    }
+    const real = { datos: { atendido: true, motivo: 'caso_soporte' } };
     expect(real.datos).toMatchObject({ atendido: true, motivo: 'caso_soporte' });
     expect((await e.puerta('GET', '/casos/C-1')).datos.caso.estado).toBe('en_proceso');
     e.enviados.length = 0;

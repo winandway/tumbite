@@ -89,30 +89,41 @@ export async function recibirCorreoDeCaso(
   // Por el asunto solo entra la propia persona: el número se puede leer o copiar.
   if (!porHilo && !esLaPersona) return 'no';
   // Un correo que ya entró (el proveedor reintenta una entrega) no se anota ni se contesta otra vez.
+  const { imagenes, otros } = imagenesDe(d.adjuntos);
+  const noLlegaron = otros + Math.max(0, Math.trunc(d.adjuntosOmitidos ?? 0));
+  // Un correo que ya entró (el proveedor reintenta una entrega) no se anota ni se contesta otra vez,
+  // pero se responde lo mismo que la primera vez: si había que desviarlo al equipo, se desvía.
   const ya = await db
-    .prepare('SELECT 1 AS si FROM casos_soporte_publico WHERE message_id = ?')
+    .prepare(
+      `SELECT n.desde_otra,
+              (SELECT COUNT(*) FROM casos_soporte_adjuntos a WHERE a.nota_id = n.id) AS guardadas
+         FROM casos_soporte_publico n WHERE n.message_id = ?`,
+    )
     .bind(d.messageId)
-    .first<{ si: number }>();
-  if (ya) return 'atendido';
+    .first<{ desde_otra: string; guardadas: number }>();
+  if (ya)
+    return ya.desde_otra || noLlegaron > 0 || Number(ya.guardadas) < imagenes.length
+      ? 'desviar'
+      : 'atendido';
   const caso = await casoVivoDe(db, hallado);
   const cuenta = await db
     .prepare(
-      `SELECT COALESCE(SUM(autor = 'gerente' AND message_id IS NOT NULL), 0) AS dia,
-              COALESCE(SUM(autor = 'gerente' AND message_id IS NOT NULL AND creado_en > datetime('now', '-1 hour')), 0) AS hora,
+      `SELECT COALESCE(SUM(autor = 'gerente' AND message_id IS NOT NULL AND desde_otra = ''), 0) AS dia,
+              COALESCE(SUM(autor = 'gerente' AND message_id IS NOT NULL AND desde_otra = '' AND creado_en > datetime('now', '-1 hour')), 0) AS hora,
               COALESCE(SUM(autor = 'gerente' AND desde_otra <> ''), 0) AS ajenas,
               COALESCE(SUM(autor = 'camila' AND creado_en > datetime('now', '-10 minutes')), 0) AS respuestas
          FROM casos_soporte_publico WHERE caso_id = ? AND creado_en > datetime('now', '-1 day')`,
     )
     .bind(caso.id)
     .first<{ dia: number; hora: number; ajenas: number; respuestas: number }>();
+  // Cada quien gasta su propio tope: tres notas ajenas no le quitan sitio a la persona del caso.
   if (
-    Number(cuenta?.hora ?? 0) >= ENTRADAS_POR_CASO_HORA ||
-    Number(cuenta?.dia ?? 0) >= ENTRADAS_POR_CASO_DIA ||
-    (!esLaPersona && Number(cuenta?.ajenas ?? 0) >= AJENAS_POR_CASO_DIA)
+    esLaPersona
+      ? Number(cuenta?.hora ?? 0) >= ENTRADAS_POR_CASO_HORA ||
+        Number(cuenta?.dia ?? 0) >= ENTRADAS_POR_CASO_DIA
+      : Number(cuenta?.ajenas ?? 0) >= AJENAS_POR_CASO_DIA
   )
     return 'desviar';
-  const { imagenes, otros } = imagenesDe(d.adjuntos);
-  const noLlegaron = otros + Math.max(0, Math.trunc(d.adjuntosOmitidos ?? 0));
   // El texto se recorta ANTES de sumarle el aviso: un correo largo no se lo puede llevar.
   const cuerpo = d.texto.trim().slice(0, MAXIMO_TEXTO);
   const adjuntos = imagenes.length + noLlegaron;

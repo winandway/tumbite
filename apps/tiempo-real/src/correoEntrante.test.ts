@@ -105,7 +105,8 @@ describe('C-CAMILA-CORREO-HILO: el Worker de la entrada de correo', () => {
     // El logo de la firma (chico) y el PDF no viajan: solo la captura.
     expect((c.adjuntos as { nombre: string }[]).map((a) => a.nombre)).toEqual(['captura.png']);
     // C-CASOS-SOPORTE-CAPTURAS: lo que no viaja se cuenta, para que el servidor avise que no quedó.
-    expect(c.adjuntosOmitidos).toBe(2);
+    // El logo de la firma no cuenta (nadie lo mandó como archivo); el PDF sí.
+    expect(c.adjuntosOmitidos).toBe(1);
   });
 
   it('lo que Camila no toma se desvía al buzón del equipo con su motivo; lo repetido no se desvía', async () => {
@@ -163,6 +164,20 @@ describe('C-CAMILA-CORREO-HILO: el Worker de la entrada de correo', () => {
       throw new Error('destino sin verificar');
     };
     await atender(m, env, async () => new Response('', { status: 500 }));
+    expect(hechos.rechazo).toMatch(/try again later/);
+  });
+
+  it('C-CASOS-SOPORTE: si el correo de un caso es para el equipo y el desvío falla, también se rechaza', async () => {
+    const { m, hechos } = mensaje(crudo());
+    m.forward = async () => {
+      throw new Error('destino sin verificar');
+    };
+    await atender(
+      m,
+      env,
+      async () =>
+        new Response(JSON.stringify({ ok: true, atendido: false, motivo: 'caso_soporte_equipo' })),
+    );
     expect(hechos.rechazo).toMatch(/try again later/);
   });
 
