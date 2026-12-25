@@ -39,13 +39,18 @@ Revertir los dos commits, o quitar solo el gancho de `correoEntrante.ts`: las re
 ## Respuesta del dueño
 
 Contesta: revisor-calidad
-Qué gana: la respuesta de la gerencia cae en su caso y se contesta solo a ella; un extraño no lee nada y un correo normal con corchetes sigue a Camila.
-Qué puede romper: el gancho sale antes de los topes de Camila y bota los adjuntos; en una sonda, 25 correos seguidos produjeron 25 respuestas y la captura no se guardó.
+Qué gana: la respuesta de la gerencia cae en su caso; el freno ya para los 25 correos de un ajeno (tres notas, cero correos) y la captura normal se guarda.
+Qué puede romper: un extraño puede escribir como si fuera la gerencia y dejarla bloqueada; una captura puede perderse mientras Camila dice que quedó.
 ¿Puede esperar a la 1.0?: No, pero DEVUELTO y sin firma: no entra hasta corregir lo de abajo.
 
-Devuelto el 25 de diciembre. Las 83 pruebas de correo, casos y candidatos pasan, pero no cubren estos fallos:
+Segunda devolución, 25 de diciembre, sobre aa25ca5dfd4. Las 88 pruebas pasan corridas en serie. Comprobado con una sonda, ya borrada:
 
-1. Sin freno en la entrada de casos (`casosSoporte/entrada.ts`, `recibirCorreoDeCaso`). No hay tope por caso, por persona, por día ni de ráfaga. Un autorespondedor sin cabeceras, o cualquiera que tenga la dirección `support+s…`, hace salir un correo a la gerencia por cada mensaje y gasta el cupo de correo. Además, por lectura del código (`casosSoporte/casos.ts`, `entradaDeGerente`), cada correo a un caso cerrado hace más de siete días abre otro caso nuevo.
-2. Adjuntos perdidos en silencio (`camila/correoEntrante.ts`, el gancho). No pasa `d.adjuntos`; responde «atendido», así que el correo tampoco va al buzón del equipo. La captura que se le pide a la gerencia desaparece y Camila contesta que la anotó.
+1. La marca de «otra dirección» se corta (`casosSoporte/entrada.ts` la pone al final del texto y `casosSoporte/casos.ts`, `entradaDeGerente`, recorta a 3000 letras). Con un texto largo, un ajeno dejó diez notas como si fueran de la gerencia, sin marca y sin tope de tres. Después, el correo de la gerencia real salió frenado.
+2. «Quedó guardada» sin haberse guardado (`casosSoporte/respuestas.ts` contesta antes de que `entrada.ts` llame a `guardarCapturas`). Con el tope diario de capturas agotado: cero guardadas, Camila dice que quedó y el correo no va al buzón del equipo. Un fallo al guardar hace lo mismo.
+3. La gerencia que contesta desde otra dirección suya queda en silencio (`casosSoporte/entrada.ts`): el caso sigue esperándola, no sale respuesta, nadie del equipo se entera y el correo no va al buzón. En un caso cerrado, esa nota no la ve nadie por aviso alguno.
+
+Por lectura del código, sin sonda:
+
+4. El Worker (`apps/tiempo-real/src/correoEntrante.ts`, `armarCuerpo`) solo entrega dos imágenes y descarta los PDF antes de llegar al servidor. El aviso de «no lo pudimos guardar» no sale en producción para ellos, y este papel dice tres imágenes y que sí se avisa.
 
 Cada arreglo necesita su prueba vista en rojo.
