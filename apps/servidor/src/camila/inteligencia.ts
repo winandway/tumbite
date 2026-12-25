@@ -817,12 +817,13 @@ export async function confirmarDesdeChat(
   const token = nuevoToken();
   const r = await db
     .prepare(
-      `INSERT INTO confirmaciones(id,usuario_id,expira_en)
- SELECT ?,?,datetime('now','+2 days') WHERE EXISTS(SELECT 1 FROM usuarios WHERE id=? AND activo=1 AND correo=? AND correo_confirmado_en IS NULL)
- AND NOT EXISTS(SELECT 1 FROM confirmaciones WHERE usuario_id=? AND creada_en>datetime('now','-10 minutes'))
- AND (SELECT COUNT(*) FROM confirmaciones WHERE usuario_id=? AND creada_en>datetime('now','-24 hours'))<4`,
+      // C-ENLACE-CORREO-LIGADO: el enlace nace ligado al correo al que sale.
+      `INSERT INTO confirmaciones(id,usuario_id,expira_en,correo)
+ SELECT ?1,?2,datetime('now','+2 days'),lower(?3) WHERE EXISTS(SELECT 1 FROM usuarios WHERE id=?2 AND activo=1 AND correo=?3 AND correo_confirmado_en IS NULL)
+ AND NOT EXISTS(SELECT 1 FROM confirmaciones WHERE usuario_id=?2 AND creada_en>datetime('now','-10 minutes'))
+ AND (SELECT COUNT(*) FROM confirmaciones WHERE usuario_id=?2 AND creada_en>datetime('now','-24 hours'))<4`,
     )
-    .bind(await sha256(token), id, id, u.correo, id, id)
+    .bind(await sha256(token), id, u.correo)
     .run();
   if (!r.meta.changes)
     return en

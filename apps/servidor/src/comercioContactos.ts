@@ -1,6 +1,7 @@
 import type { Env } from './env';
 import { correoContactosComercio } from './avisos';
-import { nuevoId, nuevoToken, sha256 } from './cripto';
+import { crearEnlaceConfirmacion } from './enlaceConfirmacion';
+import { nuevoId } from './cripto';
 import { ZONA_REVISION_TIENDAS } from './panicoZona';
 import { mandarEnlaceVerificar } from './verificarCelularEnlace';
 
@@ -106,13 +107,8 @@ export async function recordarUnComercio(
     try {
       let token: string | null = null;
       if (faltaCorreo) {
-        token = nuevoToken();
-        await db
-          .prepare(
-            `INSERT INTO confirmaciones (id, usuario_id, expira_en) VALUES (?, ?, datetime('now', '+2 days'))`,
-          )
-          .bind(await sha256(token), f.id)
-          .run();
+        // C-ENLACE-CORREO-LIGADO: el enlace nace ligado al correo al que sale.
+        token = await crearEnlaceConfirmacion(db, f.id, f.correo);
       }
       const r = await correoContactosComercio(env, {
         correo: f.correo,

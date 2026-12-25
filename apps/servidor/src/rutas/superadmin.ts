@@ -55,6 +55,7 @@ import {
   mandarConfirmacion,
 } from './cuentas';
 import { ErrorDatos, leerCuerpo } from '../validar';
+import { anularEnlacesConfirmacion } from '../enlaceConfirmacion';
 import { sqlFiltroCuentas } from './cuentaPrueba';
 import { aprobadosNoElegibles } from '../aprobadosNoElegibles';
 import { accesoDe, alcanceObjetoSql, alcancePedidos, alcanceViajes } from '../accesoInterno';
@@ -1694,6 +1695,8 @@ superadmin.post('/admin/usuarios/:id/correo', async (c) => {
       .bind(d.correo, id)
       .run();
     if (!r.meta.changes) throw new ErrorDatos(CORREO_YA_CONFIRMADO, undefined, 409);
+    // C-ENLACE-CORREO-LIGADO: los enlaces del correo anterior dejan de servir.
+    await anularEnlacesConfirmacion(db, id).run();
     // C-BASE-POR-PAIS: el directorio central sigue al correo corregido (el equipo mira su celda).
     await refrescarDirectorio(c.env, id);
   } catch (e) {

@@ -1,0 +1,221 @@
+import { readdirSync, readFileSync, statSync } from 'node:fs';
+import { join } from 'node:path';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { mundo } from '../pruebas/ayuda';
+import { usarTransporteCorreo } from '../correo';
+import { usarConsultaDns } from '../dominioCorreo';
+import { MAX_REENVIOS_CONFIRMACION_DIA } from '../enlaceConfirmacion';
+
+/**
+ * C-ENLACE-CORREO-LIGADO (25 dic 2026, hallazgo del revisor de calidad; todos los países).
+ *
+ * 1. El enlace de confirmación iba ligado solo a la cuenta. Quien pedía un enlace para un correo suyo,
+ *    cambiaba el correo a uno ajeno y abría el enlace VIEJO dejaba confirmado el correo ajeno: se saltaba
+ *    la exigencia de correo confirmado de todo Divoox. Ahora cada enlace guarda el correo exacto para el
+ *    que salió y solo confirma ese; cambiar el correo (la persona o Soporte) anula los anteriores.
+ * 2. «Mandar el enlace otra vez» no tenía tope por cuenta (solo por red y por minuto): una cuenta podía
+ *    gastar el cupo de correo de todos. Ahora tiene tope diario por cuenta.
+ */
+const YAD = { YAD_TOKEN: 'token-de-prueba-'.padEnd(40, 'x') };
+const PRODUCCION = { host: 'divoox.com' };
+const CLAVE = 'clave-segura-1';
+const ES = { 'x-idioma': 'es' };
+type Mundo = ReturnType<typeof mundo>;
+
+function espiarCorreos() {
+  const correos: { para: string; cuerpo: string }[] = [];
+  usarTransporteCorreo(async (_url, init) => {
+    const cuerpo = String(init.body);
+    const para = (JSON.parse(cuerpo) as { to: { address: string }[] }).to[0]?.address ?? '';
+    correos.push({ para, cuerpo });
+    return new Response(
+      JSON.stringify({
+        success: true,
+        message_id: `m${correos.length}`,
+        rebotados: [],
+        enviados_hoy: 1,
+        incluidos_por_dia: 1000,
+      }),
+      { status: 200 },
+    );
+  });
+  return correos;
+}
+const enlace = (c: { cuerpo: string } | undefined) =>
+  /token=([A-Za-z0-9_-]{20,})/.exec(c?.cuerpo ?? '')?.[1] ?? '';
+
+async function registrar(m: Mundo, correo: string) {
+  const r = await m.llamar('POST', '/datos/cuentas/registro', {
+    nombre: 'Ana García',
+    correo,
+    clave: CLAVE,
+    rol: 'cliente',
+  });
+  expect(r.estado).toBe(201);
+  return { token: r.datos.token as string, id: r.datos.usuario.id as string };
+}
+const confirmado = async (m: Mundo, id: string) =>
+  Boolean(
+    (
+      await m.DB.prepare('SELECT correo_confirmado_en AS c FROM usuarios WHERE id = ?')
+        .bind(id)
+        .first<{ c: string | null }>()
+    )?.c,
+  );
+const confirmar = (m: Mundo, token: string) =>
+  m.llamar('POST', '/datos/cuentas/confirmar', { token });
+
+describe('C-ENLACE-CORREO-LIGADO · el enlace confirma solo el correo para el que salió', () => {
+  beforeEach(() => usarConsultaDns(async () => ({ estado: 0, datos: ['10 mx.correo-real.com.'] })));
+  afterEach(() => {
+    usarTransporteCorreo(null);
+    usarConsultaDns(null);
+  });
+
+  it('un enlace viejo no confirma el correo nuevo; el del correo nuevo sí', async () => {
+    const correos = espiarCorreos();
+    const m = mundo({ ...YAD }, PRODUCCION);
+    const u = await registrar(m, 'ana.propia@gmail.com');
+    const viejo = enlace(correos.at(-1));
+    expect(viejo).not.toBe('');
+    const cambio = await m.llamar(
+      'POST',
+      '/datos/cuentas/correo',
+      { correo: 'persona.ajena@gmail.com', clave: CLAVE },
+      u.token,
+    );
+    expect(cambio.estado).toBe(200);
+    expect(correos.at(-1)!.para).toBe('persona.ajena@gmail.com');
+    const nuevo = enlace(correos.at(-1));
+    expect(nuevo).not.toBe(viejo);
+
+    expect((await confirmar(m, viejo)).estado).toBe(410);
+    expect(await confirmado(m, u.id)).toBe(false);
+
+    expect((await confirmar(m, nuevo)).estado).toBe(200);
+    expect(await confirmado(m, u.id)).toBe(true);
+  });
+
+  it('aunque el enlace viejo siguiera vivo en la base, no confirma un correo distinto al suyo', async () => {
+    const correos = espiarCorreos();
+    const m = mundo({ ...YAD }, PRODUCCION);
+    const u = await registrar(m, 'ana.propia@gmail.com');
+    const viejo = enlace(correos.at(-1));
+    await m.llamar(
+      'POST',
+      '/datos/cuentas/correo',
+      { correo: 'persona.ajena@gmail.com', clave: CLAVE },
+      u.token,
+    );
+    // Se «revive» a mano (otro camino que cambiara el correo sin anular): el correo guardado manda.
+    await m.DB.prepare('UPDATE confirmaciones SET usada_en = NULL WHERE usuario_id = ?')
+      .bind(u.id)
+      .run();
+    expect((await confirmar(m, viejo)).estado).toBe(410);
+    expect(await confirmado(m, u.id)).toBe(false);
+  });
+
+  it('volver al correo de antes tampoco revive su enlace viejo', async () => {
+    const correos = espiarCorreos();
+    const m = mundo({ ...YAD }, PRODUCCION);
+    const u = await registrar(m, 'ana.propia@gmail.com');
+    const viejo = enlace(correos.at(-1));
+    for (const correo of ['persona.ajena@gmail.com', 'ana.propia@gmail.com'])
+      expect(
+        (await m.llamar('POST', '/datos/cuentas/correo', { correo, clave: CLAVE }, u.token)).estado,
+      ).toBe(200);
+    expect((await confirmar(m, viejo)).estado).toBe(410);
+    expect((await confirmar(m, enlace(correos.at(-1)))).estado).toBe(200);
+  });
+
+  it('un enlace de antes de este cambio (sin correo guardado) sirve solo si es el último de la cuenta', async () => {
+    const correos = espiarCorreos();
+    const m = mundo({ ...YAD }, PRODUCCION);
+    const u = await registrar(m, 'ana.propia@gmail.com');
+    const primero = enlace(correos.at(-1));
+    await m.DB.prepare('UPDATE confirmaciones SET correo = NULL WHERE usuario_id = ?')
+      .bind(u.id)
+      .run();
+    // Sale otro después: el de antes, que no sabe para qué correo era, deja de servir.
+    expect((await m.llamar('POST', '/datos/cuentas/confirmar/reenviar', {}, u.token)).estado).toBe(
+      200,
+    );
+    expect((await confirmar(m, primero)).estado).toBe(410);
+
+    const v = await registrar(m, 'luis.propio@gmail.com');
+    const unico = enlace(correos.at(-1));
+    await m.DB.prepare('UPDATE confirmaciones SET correo = NULL WHERE usuario_id = ?')
+      .bind(v.id)
+      .run();
+    expect((await confirmar(m, unico)).estado).toBe(200);
+  });
+
+  it('todo enlace que nace guarda su correo: ningún INSERT suelto sin la columna', () => {
+    const raiz = join(__dirname, '..');
+    const archivos: string[] = [];
+    const andar = (d: string) => {
+      for (const n of readdirSync(d)) {
+        const p = join(d, n);
+        if (statSync(p).isDirectory()) andar(p);
+        else if (/\.ts$/.test(n) && !/\.test\.ts$/.test(n)) archivos.push(p);
+      }
+    };
+    andar(raiz);
+    const sueltos: string[] = [];
+    for (const a of archivos) {
+      const t = readFileSync(a, 'utf8');
+      for (const mm of t.matchAll(/INSERT INTO confirmaciones\s*\(([^)]*)\)/g))
+        if (!/\bcorreo\b/.test(mm[1] ?? '')) sueltos.push(a.replace(raiz, ''));
+    }
+    expect(sueltos).toEqual([]);
+  });
+});
+
+describe('C-ENLACE-CORREO-LIGADO · el reenvío tiene tope diario por cuenta', () => {
+  beforeEach(() => usarConsultaDns(async () => ({ estado: 0, datos: ['10 mx.correo-real.com.'] })));
+  afterEach(() => {
+    usarTransporteCorreo(null);
+    usarConsultaDns(null);
+  });
+
+  it('pasado el tope no sale otro correo, se dice claro, y al día siguiente vuelve a salir', async () => {
+    const correos = espiarCorreos();
+    const m = mundo({ ...YAD }, PRODUCCION);
+    const u = await registrar(m, 'ana.propia@gmail.com');
+    const otra = await registrar(m, 'luis.propio@gmail.com');
+    const reenviar = (t: string) => m.llamar('POST', '/datos/cuentas/confirmar/reenviar', {}, t);
+    for (let i = 0; i < MAX_REENVIOS_CONFIRMACION_DIA; i += 1)
+      expect((await reenviar(u.token)).estado).toBe(200);
+    const antes = correos.length;
+    const tope = await m.llamar('POST', '/datos/cuentas/confirmar/reenviar', {}, u.token, ES);
+    expect(tope.estado).toBe(429);
+    expect(String(tope.datos.error)).toMatch(/varios enlaces hoy.*sigue sirviendo/);
+    // En inglés, el mismo aviso (candado de mensajes).
+    expect(String((await reenviar(u.token)).datos.error)).toMatch(/several links today/);
+    expect(correos.length).toBe(antes);
+    // Es por cuenta: otra persona sigue pudiendo pedir el suyo.
+    expect((await reenviar(otra.token)).estado).toBe(200);
+    // Pasa un día: vuelve a salir.
+    await m.DB.prepare(
+      "UPDATE confirmaciones SET creada_en = datetime('now', '-25 hours') WHERE usuario_id = ?",
+    )
+      .bind(u.id)
+      .run();
+    expect((await reenviar(u.token)).estado).toBe(200);
+  });
+
+  it('cambiar el correo no se frena por el tope del reenvío', async () => {
+    espiarCorreos();
+    const m = mundo({ ...YAD }, PRODUCCION);
+    const u = await registrar(m, 'ana.propia@gmail.com');
+    for (let i = 0; i < MAX_REENVIOS_CONFIRMACION_DIA; i += 1)
+      await m.llamar('POST', '/datos/cuentas/confirmar/reenviar', {}, u.token);
+    const cambio = await m.llamar(
+      'POST',
+      '/datos/cuentas/correo',
+      { correo: 'ana.corregida@gmail.com', clave: CLAVE },
+      u.token,
+    );
+    expect(cambio.estado).toBe(200);
+  });
+});
