@@ -1,8 +1,8 @@
 {
-  "actualizado": "2026-12-25T18:09:00Z",
+  "actualizado": "2026-12-25T20:05:00Z",
   "version": "3e6bf90",
-  "ahora": "Ubicación de los conductores: dos causas corregidas y en vivo, y el conductor ahora recibe un aviso con sonido a los cuatro minutos sin ubicación (antes a los diez). Una segunda auditoría del código halló ocho fallos más; cuatro ya están arreglados en el código de Driver y esperan versión de tienda.",
-  "proximo": "Versión nueva de Driver: no deja conectarse sin «Permitir todo el tiempo» y sin quitar el ahorro de batería, registra el motivo de cada corte y lleva los cuatro arreglos de la auditoría. Antes de la tienda, prueba en teléfono real.",
+  "ahora": "Ubicación de los conductores: ya está en el servidor y lista para la tienda la versión de Driver que no deja conectarse sin «Permitir todo el tiempo» ni con el ahorro de batería, anota cada corte de ubicación con su causa y lleva los arreglos de la auditoría. Medición de hoy por la tarde: 32 conductores conectados, 26 con ubicación al día.",
+  "proximo": "Driver 0.1.194 a Google Play en cuanto el auditor de tiendas dé su visto bueno. Después, con los cortes anotados por marca de teléfono, atacar la causa que más se repita y probar en teléfono real con la pantalla apagada.",
   "esperando": [
     {
       "id": "arquitectura-acceso-global-colombia",
@@ -675,6 +675,11 @@
     }
   ],
   "bitacora": [
+    {
+      "fecha": "2026-12-25",
+      "titulo": "Driver: no se conecta sin los permisos que mantienen viva la ubicación",
+      "texto": "En Android, Driver ahora pide dos cosas antes de conectar: la ubicación en «Permitir todo el tiempo» y quitarle el ahorro de batería a la app. Sin eso el teléfono cerraba Driver con la pantalla apagada y el conductor quedaba conectado sin recibir viajes. Cada corte de ubicación queda anotado con su duración y la marca del teléfono, para saber dónde atacar. El aviso «Tu ubicación no se está actualizando» ahora revisa la causa real. Probado en el emulador de punta a punta; el servidor ya está en vivo y la app espera el visto bueno para la tienda. Hay guía nueva para conductores con capturas, en español e inglés."
+    },
     {
       "fecha": "2026-12-25",
       "titulo": "Estudio del recibo de viaje para entregar al cliente",
