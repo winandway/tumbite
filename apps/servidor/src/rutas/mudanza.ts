@@ -4,6 +4,7 @@ import { LISTA_CELDAS, baseDeCelda, tieneCelda } from '../celdas';
 import type { Env } from '../env';
 import { leerAvance, pasoDeMudanza } from '../mudanza';
 import { NO_SE_RESPALDAN } from '../copiaBase';
+import { marcarCorte } from '../pausaEstados';
 import type { Variables } from '../sesion';
 import { ErrorDatos } from '../validar';
 
@@ -81,6 +82,9 @@ const pedido = z.object({
     'directorio',
     'sesiones',
     'quitar',
+    // C-CORTE-SIN-ESCRITORES: poner y quitar el corte del estado (sus cuentas leen, no escriben).
+    'corte',
+    'fin-corte',
   ]),
 });
 
@@ -101,6 +105,8 @@ mudanza.post('/interno/mudanza', async (c) => {
       503,
     );
   if (d.paso === 'estado') return c.json({ avance: await leerAvance(almacen, celda, d.sentido) });
+  if (d.paso === 'corte' || d.paso === 'fin-corte')
+    return c.json({ enCorte: await marcarCorte(central, celda, d.paso === 'corte') });
   if (d.paso === 'respaldo') {
     // Respaldo completo de las DOS bases antes de tocar nada, con su propio nombre (no pisa el diario).
     const hora = new Date().toISOString().slice(0, 16).replace(':', '');

@@ -240,14 +240,58 @@ export const HORAS_SIN_LECTURA = 48;
 /** Dos lecturas seguidas de una tasa nueva que no se apartan más que esto la confirman. */
 export const MARGEN_CONFIRMA_PCT = 2;
 
+/** Feriados nacionales de fecha fija en Venezuela (mes-día): los bancos cierran y no hay tasa nueva. */
+const FERIADOS_FIJOS_VE: ReadonlySet<string> = new Set([
+  '01-01',
+  '04-19',
+  '05-01',
+  '06-24',
+  '07-05',
+  '07-24',
+  '10-12',
+  '12-24',
+  '12-25',
+  '12-31',
+]);
+
+/** Domingo de Pascua del año (calendario gregoriano, cálculo de Meeus), en milisegundos UTC. */
+function domingoDePascua(anio: number): number {
+  const a = anio % 19;
+  const b = Math.floor(anio / 100);
+  const c = anio % 100;
+  const h =
+    (19 * a + b - Math.floor(b / 4) - Math.floor((b - Math.floor((b + 8) / 25) + 1) / 3) + 15) % 30;
+  const l = (32 + 2 * (b % 4) + 2 * Math.floor(c / 4) - h - (c % 4)) % 7;
+  const m = Math.floor((a + 11 * h + 22 * l) / 451);
+  const n = h + l - 7 * m + 114;
+  return Date.UTC(anio, Math.floor(n / 31) - 1, (n % 31) + 1);
+}
+
+/** Días desde el domingo de Pascua: lunes y martes de carnaval, jueves y viernes santos. */
+const FERIADOS_DE_PASCUA: ReadonlySet<number> = new Set([-48, -47, -3, -2]);
+
+/**
+ * C-TASA-FECHA-VALOR: ¿ese día los bancos de Venezuela cierran por feriado nacional? El Banco Central
+ * no publica tasa con esa fecha valor y la anterior sigue rigiendo.
+ */
+export function esFeriadoBancarioVE(fecha: string): boolean {
+  if (FERIADOS_FIJOS_VE.has(fecha.slice(5))) return true;
+  const dias = Date.parse(`${fecha}T00:00:00Z`) - domingoDePascua(Number(fecha.slice(0, 4)));
+  return FERIADOS_DE_PASCUA.has(Math.round(dias / 86_400_000));
+}
+
+/** Día en que el Banco Central publica tasa: de lunes a viernes y sin feriado. */
+const esHabil = (d: Date) =>
+  d.getUTCDay() !== 0 && d.getUTCDay() !== 6 && !esFeriadoBancarioVE(d.toISOString().slice(0, 10));
+
 /** C-TASA-FECHA-VALOR: la misma fecha si es día hábil; si cae en fin de semana, el viernes anterior. */
 export function ultimoDiaHabil(fecha: string): string {
   const d = new Date(`${fecha}T12:00:00Z`);
-  while (d.getUTCDay() === 0 || d.getUTCDay() === 6) d.setUTCDate(d.getUTCDate() - 1);
+  while (!esHabil(d)) d.setUTCDate(d.getUTCDate() - 1);
   return d.toISOString().slice(0, 10);
 }
 
-/** C-TASA-FECHA-VALOR: días hábiles (lunes a viernes) después de `desde` y hasta `hasta` incluido. */
+/** C-TASA-FECHA-VALOR: días hábiles (lunes a viernes, sin feriado) después de `desde` y hasta `hasta` incluido. */
 export function diasHabilesEntre(desde: string, hasta: string): number {
   const fin = Date.parse(`${hasta}T12:00:00Z`);
   const d = new Date(`${desde}T12:00:00Z`);
@@ -257,7 +301,7 @@ export function diasHabilesEntre(desde: string, hasta: string): number {
     d.getTime() <= fin && n < 60;
     d.setUTCDate(d.getUTCDate() + 1)
   )
-    if (d.getUTCDay() !== 0 && d.getUTCDay() !== 6) n++;
+    if (esHabil(d)) n++;
   return n;
 }
 

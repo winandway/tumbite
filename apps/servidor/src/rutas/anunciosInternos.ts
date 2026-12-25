@@ -7,6 +7,7 @@ import {
   anuncioVivo,
 } from '@tumbite/compartido';
 import type { Env } from '../env';
+import { baseCentral } from '../celdas';
 import { type Variables, base, exigir } from '../sesion';
 import { ErrorDatos, leerCuerpo } from '../validar';
 import { limiteIntentos } from '../seguridad';
@@ -27,6 +28,13 @@ import { limiteIntentos } from '../seguridad';
 export const anunciosInternosRutas = new Hono<{ Bindings: Env; Variables: Variables }>();
 
 type Estado = { id: string; apagado: number; alcanzados: number };
+
+/**
+ * C-ANUNCIOS-TOPE-NACIONAL (24 dic 2026) — Venezuela. El interruptor y la meta de alcance son UNO para
+ * todo el país: viven en la central. Con un estado en su propia base, leerlos de la base del estado
+ * dejaba el anuncio vivo aunque el equipo lo apagara, y contaba la meta por estado.
+ */
+const central = (c: { env: Env }): D1Database => baseCentral(c.env) ?? base(c as never);
 
 /** Lo leído de la base por un rato en cada copia del servidor: la portada lo pregunta en cada visita. */
 let memoria: { hasta: number; filas: Map<string, Estado> } | null = null;
@@ -56,7 +64,7 @@ const delCatalogo = (id: string): AnuncioInterno | undefined =>
 const ROBOT = /bot|crawl|spider|slurp|preview|headless|lighthouse|facebookexternalhit/i;
 
 anunciosInternosRutas.get('/anuncios-internos', async (c) => {
-  const e = await estados(base(c));
+  const e = await estados(central(c));
   const hoy = hoyUtc();
   c.header('cache-control', 'public, max-age=60');
   return c.json({
@@ -74,7 +82,7 @@ anunciosInternosRutas.post(
       c,
       z.object({ persona: z.string().regex(PERSONA_ANUNCIO_VALIDA) }),
     );
-    const db = base(c);
+    const db = central(c);
     // Nada se escribe si ya no está vivo, ni por un robot.
     const vivo = anuncioVivo(a, (await estados(db)).get(a.id), hoyUtc());
     if (!vivo || ROBOT.test(c.req.header('user-agent') ?? ''))
@@ -102,7 +110,7 @@ anunciosInternosRutas.post(
 anunciosInternosRutas.get('/admin/anuncios-internos', async (c) => {
   exigir(c, 'admin');
   olvidarEstadoAnuncios();
-  const e = await estados(base(c));
+  const e = await estados(central(c));
   const hoy = hoyUtc();
   return c.json({
     anuncios: ANUNCIOS_INTERNOS.map((a) => {
@@ -130,7 +138,7 @@ anunciosInternosRutas.put('/admin/anuncios-internos/:id', async (c) => {
   const a = delCatalogo(c.req.param('id'));
   if (!a) throw new ErrorDatos('Ese anuncio no existe.', 'id', 404);
   const { apagado } = await leerCuerpo(c, z.object({ apagado: z.boolean() }));
-  await base(c)
+  await central(c)
     .prepare(
       `INSERT INTO anuncios_estado (id, apagado, actualizado_por) VALUES (?, ?, ?)
        ON CONFLICT(id) DO UPDATE SET apagado = excluded.apagado,

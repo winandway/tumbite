@@ -3,7 +3,13 @@ import { conReintentoOcupada } from './baseOcupada';
 import { enIdiomaDePeticion, idiomaDeLaPeticion } from './mensajesEn';
 import { ErrorDatos } from './validar';
 import { TERRITORIOS_VE, type TerritorioVE, territorioDeRegion } from './territorios';
-import { celdasEnPausa, respuestaEnPausa, rutaSiempreAbierta } from './pausaEstados';
+import {
+  celdasEnCorte,
+  celdasEnPausa,
+  respuestaEnCorte,
+  respuestaEnPausa,
+  rutaSiempreAbierta,
+} from './pausaEstados';
 import type { Env } from './env';
 import { COOKIE_SESION, DIAS_RESCATE_SESION } from './sesion';
 
@@ -917,7 +923,9 @@ const EVIDENCIA_DE_PEDIDO = /^\/datos\/pedidos\/[^/]+\/(evidencia\/[^/]+|recarga
  * C-GASTOS-TODOS-LOS-ESTADOS: lecturas del equipo que ya leen cada estado encendido por su cuenta (y
  * dicen cuál falta). Se atienden una vez, en la central: juntarlas sumaría dos veces lo fijo.
  */
-const SE_SUMAN_SOLAS = /^\/datos\/admin\/gastos$/;
+// Las tarifas especiales nacionales viven SOLO en la central (un estado responde 403 a esa pantalla):
+// al mirar todos los estados la atiende la central una vez, igual que antes de mudar un estado.
+const SE_SUMAN_SOLAS = /^\/datos\/admin\/(gastos|tarifas-especiales)$/;
 /** C-COLAS-DE-TODOS-LOS-ESTADOS: el menú y la campana del panel (cada base cuenta lo suyo). */
 const AVISOS_DEL_PANEL = '/datos/panel/avisos';
 
@@ -1120,7 +1128,8 @@ async function relojEnCadaCelda(
   ctx: ExecutionContext,
 ): Promise<Response> {
   // C-PAUSA-POR-ESTADO: un estado en pausa no corre su reloj (nada se cobra ni se reparte a medias).
-  const pausa = await celdasEnPausa(env);
+  // C-CORTE-SIN-ESCRITORES: tampoco el de un estado que se está mudando en este momento.
+  const pausa = new Set([...(await celdasEnPausa(env)), ...(await celdasEnCorte(env))]);
   const enPausa = listaEncendidas(env).filter((c) => pausa.has(c));
   const copias = listaEncendidas(env)
     .filter((c) => !pausa.has(c))
@@ -1176,40 +1185,48 @@ export function conBasesConReintento(env: Env): Env {
   return r;
 }
 
-/**
- * C-SESION-VIAJA-CON-LA-CUENTA (V4, 17 dic 2026): el token viejo (sin prefijo) de una cuenta que se mudó
- * con su estado va a la base de ese estado, donde la mudanza dejó su sesión. Una lectura en la central
- * por token y por instancia (con memoria: 10 minutos si se mudó, 20 segundos si no); y ninguna mientras
- * no haya ninguna sesión mudada (eso se mira cada 15 segundos).
- */
-const SESIONES_MUDADAS = new Map<string, { celda: Celda | null | undefined; hasta: number }>();
-let haySesionesMudadas: { si: boolean; hasta: number } | null = null;
-const MS_SESION_MUDADA = 600_000;
-const MS_SESION_NO_MUDADA = 20_000;
-const MS_HAY_MUDADAS = 15_000;
-
+// Se conserva la interfaz de los ensayos anteriores. Ya no hay rutas en memoria.
 export function olvidarSesionesMudadas() {
-  SESIONES_MUDADAS.clear();
-  haySesionesMudadas = null;
+  return;
 }
 
-/**
- * Dónde vive la sesión de un token según la central: una celda, `null` (la central) o `undefined` (la
- * central no sabe nada: manda el prefijo del token). Un estado apagado no recibe a nadie: cae en la central.
- */
+// Una lectura por sesión con celdas activas. Solo la ausencia comprobada de fila
+// permite interpretar el prefijo. Nunca usar una ruta anterior tras una caída.
 async function sesionSegunLaCentral(
   env: Env,
   token: string,
-  sinMemoria = false,
-): Promise<Celda | null | undefined> {
-  try {
-    const r = await buscarSesionMudada(env, token, sinMemoria);
-    if (r === undefined) return undefined;
-    return r && celdasEncendidas(env).has(r) ? r : null;
-  } catch (e) {
-    console.error('celdas: no se pudo mirar la sesión mudada', e);
-    return undefined;
-  }
+): Promise<Celda | null | undefined | 'fallo'> {
+  if (!env.DB) return 'fallo';
+  const fila = await env.DB.prepare('SELECT celda FROM sesiones_en_celda WHERE id = ?')
+    .bind(await huellaDeToken(token))
+    .first<{ celda: string }>();
+  if (fila === null) return undefined;
+  if (fila.celda === EN_LA_CENTRAL) return null;
+  return tieneCelda(fila.celda) && celdasEncendidas(env).has(fila.celda) ? fila.celda : 'fallo';
+}
+
+const SOLO_LEEN: ReadonlySet<string> = new Set(['GET', 'HEAD', 'OPTIONS']);
+/** La ruta interna que conduce la mudanza: nunca se frena a sí misma. */
+const RUTA_MUDANZA = '/datos/interno/mudanza';
+
+/**
+ * C-CORTE-SIN-ESCRITORES: el estado de la cuenta (o del Gerente) cuya sesión sigue en la central. Solo
+ * se consulta con algún estado en corte. El equipo no tiene estado: nunca se frena. Si la central no
+ * contesta, la petición no se atiende (durante un corte, la duda no escribe).
+ */
+async function estadoDeLaSesionEnLaCentral(env: Env, token: string | null): Promise<Celda | null> {
+  if (!token || !env.DB) return null;
+  const fila = await env.DB.prepare(
+    `SELECT u.zona_id AS zona FROM sesiones s JOIN usuarios u ON u.id = s.usuario_id
+      WHERE s.id = ?1 AND u.rol <> 'admin'
+        AND NOT EXISTS (SELECT 1 FROM equipo_cuentas e WHERE e.usuario_id = u.id)
+     UNION ALL
+     SELECT a.zona_id FROM agentes_sesiones s JOIN agentes a ON a.id = s.agente_id WHERE s.id = ?1
+     LIMIT 1`,
+  )
+    .bind(await huellaDeToken(token))
+    .first<{ zona: string | null }>();
+  return fila?.zona ? await celdaDeZonaConCatalogo(env, fila.zona) : null;
 }
 
 const huellaDeToken = async (token: string) =>
@@ -1220,45 +1237,6 @@ const huellaDeToken = async (token: string) =>
 
 /** C-MODO-VISITANTE: la central anota 'CENTRAL' cuando una cuenta vuelve a la base principal. */
 const EN_LA_CENTRAL = 'CENTRAL';
-
-async function buscarSesionMudada(
-  env: Env,
-  token: string,
-  sinMemoria = false,
-): Promise<Celda | null | undefined> {
-  const db = env.DB;
-  if (!db) return undefined;
-  const ahora = Date.now();
-  if (sinMemoria || !haySesionesMudadas || haySesionesMudadas.hasta < ahora) {
-    const f = await db
-      .prepare('SELECT EXISTS(SELECT 1 FROM sesiones_en_celda) AS si')
-      .first<{ si: number }>()
-      .catch(() => null);
-    haySesionesMudadas = { si: Boolean(f?.si), hasta: ahora + MS_HAY_MUDADAS };
-  }
-  if (!haySesionesMudadas.si) return undefined;
-  const id = await huellaDeToken(token);
-  const guardada = SESIONES_MUDADAS.get(id);
-  if (!sinMemoria && guardada && guardada.hasta > ahora) return guardada.celda;
-  const f = await db
-    .prepare('SELECT celda FROM sesiones_en_celda WHERE id = ?')
-    .bind(id)
-    .first<{ celda: string }>()
-    .catch(() => null);
-  const celda: Celda | null | undefined = !f
-    ? undefined
-    : f.celda === EN_LA_CENTRAL
-      ? null
-      : tieneCelda(f.celda)
-        ? f.celda
-        : undefined;
-  if (SESIONES_MUDADAS.size > 50_000) SESIONES_MUDADAS.clear();
-  SESIONES_MUDADAS.set(id, {
-    celda,
-    hasta: ahora + (celda === undefined ? MS_SESION_NO_MUDADA : MS_SESION_MUDADA),
-  });
-  return celda;
-}
 
 /**
  * C-MODO-VISITANTE (18 dic 2026, orden de Richard): rutas donde la persona dice DÓNDE pide (el punto de
@@ -1534,8 +1512,6 @@ async function llevarLaCuenta(
   console.warn(
     `celdas: la cuenta viajó de ${desde ?? EN_LA_CENTRAL} a ${hacia ?? EN_LA_CENTRAL} (${r.filas} filas, ${r.sesiones} sesiones, ${r.ms} ms)`,
   );
-  SESIONES_MUDADAS.set(id, { celda: hacia, hasta: Date.now() + MS_SESION_MUDADA });
-  haySesionesMudadas = { si: true, hasta: Date.now() + MS_HAY_MUDADAS };
   return { celda: hacia };
 }
 
@@ -1625,7 +1601,8 @@ export function crearEntrada(app: AppFetch) {
         // C-SESION-VIAJA-CON-LA-CUENTA y C-MODO-VISITANTE: la central sabe dónde vive la sesión de una
         // cuenta mudada (por la mudanza de su estado o porque viajó); manda antes que el prefijo.
         const token = tokenDe(req)!;
-        const mudada = await sesionSegunLaCentral(env, token);
+        const mudada = await sesionSegunLaCentral(env, token).catch(() => 'fallo' as const);
+        if (mudada === 'fallo') return noDisponible();
         if (mudada !== undefined) {
           destino.sesion = mudada;
           if (!req.headers.get(CABECERA_CELDA)) destino.datos = mudada;
@@ -1745,6 +1722,18 @@ export function crearEntrada(app: AppFetch) {
         const suya = await baseDelGerentePorCelular(env, req);
         if (suya !== undefined) destino.sesion = destino.datos = suya;
       }
+      // C-CORTE-SIN-ESCRITORES: mientras un estado se muda, sus cuentas leen pero no escriben, ni en su
+      // base nueva ni en la central (la sesión de antes, sin prefijo, todavía llega a la central).
+      if (!SOLO_LEEN.has(req.method) && !rutaSiempreAbierta(ruta) && ruta !== RUTA_MUDANZA) {
+        const corte = await celdasEnCorte(env);
+        if (corte.size) {
+          const suyo =
+            destino.sesion ??
+            destino.datos ??
+            (await estadoDeLaSesionEnLaCentral(env, tokenDe(req)));
+          if (suyo && corte.has(suyo)) return respuestaEnCorte(req);
+        }
+      }
       // C-PAUSA-POR-ESTADO: quien vive en un estado en pausa recibe el aviso amable; el equipo (con su
       // sesión en la central) sigue mirándolo para arreglarlo.
       const suEstado = destino.sesion ?? (tokenDe(req) ? null : destino.datos);
@@ -1779,7 +1768,8 @@ export function crearEntrada(app: AppFetch) {
       // C-MODO-VISITANTE: la cuenta pudo viajar hace un momento y esta instancia recordaba la base vieja.
       // Un 401 con token mira la central sin memoria y, si la sesión vive en otra base, repite allí.
       if (res.status !== 401 || !copia || !token) return res;
-      const ahora = await sesionSegunLaCentral(env, token, true);
+      const ahora = await sesionSegunLaCentral(env, token).catch(() => 'fallo' as const);
+      if (ahora === 'fallo') return noDisponible();
       if (ahora === undefined || ahora === destino.sesion) return res;
       const otra = envDeDestino(env, {
         sesion: ahora,

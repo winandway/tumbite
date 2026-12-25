@@ -1,4 +1,4 @@
-import { ordenEspecial, especialDeServicio } from '../tarifasEspeciales';
+import { baseDeEspeciales, ordenEspecial, especialDeServicio } from '../tarifasEspeciales';
 import { Hono } from 'hono';
 import { z } from 'zod';
 import type { Env } from '../env';
@@ -68,7 +68,7 @@ lugares.get('/lugares/sugerencias', async (c) => {
   const ciudad = await ciudadDeLaPersona(db, c.get('usuario')?.id ?? null, q.lat, q.lng);
   // C-LUGARES-PROPIOS: los lugares propios de SU ciudad (y las rutas del tabulador sin lugar propio),
   // de la caché de la ciudad: buscar no escribe y casi nunca lee.
-  const delTabulador = ciudad ? await propiosDeLaCiudad(db, ciudad, q, idiomaDe(c)) : [];
+  const delTabulador = ciudad ? await propiosDeLaCiudad(db, ciudad, q, idiomaDe(c), c.env) : [];
   if (!c.env.GOOGLE_PLACES_KEY && delTabulador.length) return c.json({ sugerencias: delTabulador });
   const k = llave(c.env);
   // Con la ciudad de la persona, solo su país (la pantalla manda si trae el suyo: Flex).
@@ -267,12 +267,13 @@ async function propiosDeLaCiudad(
   ciudad: CiudadPersona,
   q: { q: string; lat?: number | undefined; lng?: number | undefined },
   idioma: 'es' | 'en',
+  env: Env,
 ) {
   const { lista, noche } = await lugaresDeLaCiudad(db, ciudad.id);
   const donde = q.lat != null && q.lng != null ? { lat: q.lat, lng: q.lng } : null;
   const lugares = buscarEnCiudad(lista, q.q);
   const especial = lugares.some((l) => l.precio)
-    ? await ordenEspecial(db, ciudad.id, new Date())
+    ? await ordenEspecial(baseDeEspeciales(env, db), ciudad.id, new Date())
     : null;
   return lugares.map((l) =>
     sugerenciaDeLugar(l, ciudad, noche, {
