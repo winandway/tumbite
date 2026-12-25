@@ -224,9 +224,10 @@ describe('C-PRIVACIDAD-REGALO-LINEAS · la política cuenta el regalo y las lín
     // C-PLACA-CON-PERMISO (6 dic 2026): la placa y el título del vehículo en la lista de la IA.
     // C-CAMILA-DEEPSEEK (10 dic 2026): el proveedor del texto del chat puede guardarlo en China.
     // C-BORRADO-RECARGAS (23 dic 2026): la compra de saldo con su comprobante.
-    // C-RECIBO-VIAJE y C-ESTADO-DEL-TELEFONO (25 dic 2026): el enlace del recibo y el estado del teléfono.
+    // C-CONEXION-CON-PERMISOS (25 dic 2026): el estado del teléfono y los cortes de ubicación en Driver.
     expect(PRIVACIDAD.es.actualizado).toContain('25 de diciembre de 2026');
     expect(PRIVACIDAD.en.actualizado).toContain('December 25, 2026');
+    // C-RECIBO-VIAJE (25 dic 2026): el enlace secreto del recibo de viaje.
     expect(texto(PRIVACIDAD.es)).toMatch(
       /enlace secreto que cualquier persona.*sin cuenta durante 90 días.*nunca un correo ni un teléfono/,
     );
@@ -234,10 +235,10 @@ describe('C-PRIVACIDAD-REGALO-LINEAS · la política cuenta el regalo y las lín
       /secret link that anyone.*without an account for 90 days.*never an email or a phone number/,
     );
     expect(texto(PRIVACIDAD.es)).toMatch(
-      /versión de Android.*«Permitir todo el tiempo».*ahorro de batería/,
+      /Divoox Driver para Android guardamos además.*versión de Android.*«todo el tiempo».*ahorro de batería.*cuánto duró el corte.*No lo compartimos.*se borra al borrar tu cuenta/,
     );
     expect(texto(PRIVACIDAD.en)).toMatch(
-      /Android version.*“Allow all the time,”.*battery or power saving/,
+      /Divoox Driver for Android we also store.*Android version.*“all the time,”.*battery optimization.*how long the gap lasted.*We don’t share it.*deleted when you delete your account/,
     );
     // C-PERMISO-IA-COMERCIO (22 dic 2026): sin permiso, la foto del catálogo no se manda.
     expect(texto(PRIVACIDAD.es)).toMatch(
