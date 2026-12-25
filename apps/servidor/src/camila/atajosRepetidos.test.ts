@@ -3,6 +3,7 @@ import { createHmac } from 'node:crypto';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { mundo } from '../pruebas/ayuda';
 import {
+  atajoRepetido,
   buscaAppDeConductor,
   codigoRechazado,
   guiaDePedir,
@@ -59,8 +60,8 @@ describe('C-CAMILA-ATAJOS-REPETIDOS', () => {
     for (const t of [
       'No encuentro la app para recibir pedidos',
       'cuál es la aplicación para recibir carreras',
-      'descargué la app pero no me deja recibir viajes, cuál es la de conductores',
-      'which app do I use to receive trips',
+      'cuál es la app de los conductores',
+      'which is the app to receive trips',
     ])
       expect(buscaAppDeConductor(t), t).toBe(true);
     for (const t of [
@@ -94,6 +95,8 @@ describe('C-CAMILA-ATAJOS-REPETIDOS', () => {
     const es = respuestaCancelarBusqueda('es');
     expect(es).toContain('/docs/');
     expect(es).toContain('cancel-a-ride');
+    expect(es).toContain('cancelar es gratis');
+    expect(es).toContain('«Sí, cancelar el viaje»');
     expect(respuestaCancelarBusqueda('en')).toContain('cancel-a-ride');
   });
 
@@ -106,6 +109,57 @@ describe('C-CAMILA-ATAJOS-REPETIDOS', () => {
       'ride-car',
     );
     expect(respuestaFrecuente('pedir_viaje', 'es')).toContain('ride-moto');
+  });
+});
+
+describe('C-CAMILA-ATAJOS-REPETIDOS: lo que el dueño devolvió (ningún atajo tapa otra cosa)', () => {
+  it('cancelar no contesta seguridad, dinero, Plus, comida ni solicitudes', () => {
+    for (const t of [
+      'quiero cancelar el viaje porque el conductor va por otro lado y tengo miedo',
+      'quiero cancelar el viaje, el motorizado me está acosando',
+      'quiero cancelar el viaje, me robaron el celular',
+      'quiero cancelar el servicio de Divoox Plus',
+      'necesito cancelar el servicio de anuncios',
+      'como cancelo el servicio de comida que pedi',
+      'quiero cancelar mi solicitud de gerente',
+      'donde veo por que cancelaron mi viaje',
+      'necesito cancelar el viaje y que me regresen mi plata',
+    ])
+      expect(quiereCancelarBusqueda(t), t).toBe(false);
+  });
+  it('el código de entrega, de recarga, QR, de Gerente, de regalo, de la contraseña o del correo no es este', () => {
+    for (const t of [
+      'el codigo de entrega no coincide, el repartidor no me quiere dar la comida',
+      'el pin code at the door doesn t work',
+      'the delivery code is wrong',
+      'mi codigo de recarga no sirve',
+      'el codigo QR de pago movil no funciona',
+      'El código de Gerente no funciona',
+      'the gift code is not working',
+      'el código para recuperar mi contraseña no funciona',
+      'el código que me llegó al correo está vencido',
+      'Me llegó un código y yo no lo pedí, creo que alguien quiere entrar, no me deja tranquila',
+    ])
+      expect(codigoRechazado(t), t).toBe(false);
+  });
+  it('un fallo, una comisión o la app de un comercio no son «la app de conductor»', () => {
+    for (const t of [
+      'la app no me deja aceptar pedidos',
+      'the app crashes when I accept rides',
+      'cual es el numero de los conductores',
+      'cual es la comisión para los repartidores',
+      'which is the fee for drivers',
+      'mi app de comercio no me deja aceptar pedidos',
+      'tengo un restaurante, cual es la app para recibir pedidos',
+    ])
+      expect(buscaAppDeConductor(t), t).toBe(false);
+  });
+  it('sin carro para pedir comida no es la guía de carro', () => {
+    expect(guiaDePedir('como pido comida, no tengo carro')).toBe('ordering/ride-moto');
+  });
+  it('al conductor no se le explica cómo cancelar como pasajero', () => {
+    expect(atajoRepetido('quiero cancelar el viaje', true)).toBeNull();
+    expect(atajoRepetido('quiero cancelar el viaje', false)).toBe('cancelar');
   });
 });
 
@@ -193,5 +247,14 @@ describe('C-CAMILA-ATAJOS-REPETIDOS por WhatsApp, de punta a punta', () => {
     const r = await porWhatsapp('cliente', 'Quiero cancelar la búsqueda del servicio');
     expect(r.salidas).toHaveLength(1);
     expect(r.salidas[0]).toContain('cancel-a-ride');
+  });
+  it('un fallo con esas palabras abre su reporte, no un atajo', async () => {
+    const r = await porWhatsapp('repartidor', 'la app no me deja aceptar pedidos');
+    expect(r.salidas.join(' ')).not.toContain('Para trabajar con Divoox');
+    const miedo = await porWhatsapp(
+      'cliente',
+      'quiero cancelar el viaje porque el conductor va por otro lado y tengo miedo',
+    );
+    expect(miedo.salidas.join(' ')).not.toContain('cancelar es gratis');
   });
 });

@@ -1,4 +1,4 @@
-import { conEnlacesDeGuia, guiaPorRuta, respuestaDeGuia } from './buscadorDocs';
+import { conEnlacesDeGuia } from './buscadorDocs';
 import { normalizar } from './conocimiento';
 import { esCasoDeDinero } from './dinero';
 import type { IdiomaCamila } from './identidad';
@@ -13,12 +13,22 @@ import type { IdiomaCamila } from './identidad';
 const GUIA_CODIGO = 'account/verify-your-phone';
 const GUIA_CANCELAR = 'ordering/cancel-a-ride';
 
+/** Un atajo solo contesta una consulta corta y simple; un mensaje largo trae algo más. */
+const corto = (t: string) => t.split(' ').length <= 18;
+/** Miedo, acoso, robo, accidente o alguien entrando a la cuenta: nunca una respuesta fija. */
+const DELICADO =
+  /\b(miedo|asust\w+|acos\w+|rob\w+|asalt\w+|amenaz\w+|peligr\w+|accident\w+|choc\w+|choque|emergencia|policia|hacke\w+|alguien|tranquil\w+|no lo pedi|sin pedirlo|scared|afraid|harass\w*|robbed|stolen|danger\w*|accident|crash\w*|emergency|police|hacked|someone|did not request|didn t request)\b/;
+/** Dinero dicho de cualquier forma: lo ve el equipo. */
+const CON_COBRO =
+  /\b(cobr\w+|reembols\w+|devuel\w+|devolv\w+|regres\w+|plata|dinero|pag\w+|recarg\w+|saldo|multa|penaliz\w+|comision\w*|tarifa\w*|charg\w+|refund\w*|fee|fees|money|pay\w*|balance)\b/;
+
 const ES_CODIGO = /\b(codigo|code)\b/;
-// El código de un cupón o el del viaje (el que se le dice al conductor) son otra cosa.
+// Solo el código que confirma el celular. Cupón, regalo, viaje, entrega, recarga, QR, Gerente,
+// contraseña o correo son otros códigos, con su propio flujo.
 const OTRO_CODIGO =
-  /\b(descuento|cupon(es)?|promo\w*|regalo|referid\w*|invitacion|conductor|chofer|pasajero|viaje|carrera|discount|coupon|referral|driver|rider|ride|trip)\b/;
+  /\b(descuento|cupon(es)?|promo\w*|regalo|gift|referid\w*|invitacion|conductor|chofer|motorizado|repartidor|pasajero|viaje|carrera|entrega|pedido|comida|puerta|pin|qr|gerente|equipo|zona|contrasena|clave|correo|email|recuperar|tarjeta|discount|coupon|referral|driver|courier|rider|ride|trip|delivery|door|order|password|card|manager)\b/;
 const RECHAZO = [
-  ...['no me acepta', 'no acepta', 'no lo acepta', 'no me lo acepta', 'no me deja', 'no coincide'],
+  ...['no me acepta', 'no acepta', 'no lo acepta', 'no me lo acepta', 'no coincide'],
   ...['incorrecto', 'invalido', 'erroneo', 'equivocado', 'no es valido', 'no sirve', 'no funciona'],
   ...['no me funciona', 'vencio', 'vencido', 'expiro', 'expirado', 'caduco', 'caducado'],
   ...['wrong', 'invalid', 'incorrect', 'not working', 'doesn t work', 'does not work', 'expired'],
@@ -28,8 +38,16 @@ const RECHAZO = [
 
 /** ¿La persona dice que la app no le acepta el código del celular (no que no le llega)? */
 export function codigoRechazado(texto: string): boolean {
-  const t = ` ${normalizar(texto)} `;
-  return ES_CODIGO.test(t) && !OTRO_CODIGO.test(t) && RECHAZO.some((f) => t.includes(` ${f} `));
+  const n = normalizar(texto);
+  const t = ` ${n} `;
+  return (
+    corto(n) &&
+    ES_CODIGO.test(t) &&
+    !OTRO_CODIGO.test(t) &&
+    !DELICADO.test(t) &&
+    !CON_COBRO.test(t) &&
+    RECHAZO.some((f) => t.includes(` ${f} `))
+  );
 }
 
 /** Solo sirve el último código: cada envío nuevo deja sin efecto el anterior. */
@@ -49,32 +67,76 @@ export function respuestaCodigoRechazado(idioma: IdiomaCamila): string {
   return conEnlacesDeGuia(texto, idioma, [GUIA_CODIGO]);
 }
 
+// Solo la pregunta «¿cuál es / dónde está la app para recibir carreras?». Un fallo («no me deja
+// aceptar») va a su reporte, y la app de un comercio es Divoox Merchant.
 const APP_PARA_RECIBIR =
-  /\b(app|aplicacion|apk)\b.{0,60}\b(recibir|aceptar|tomar|receive|accept)\b.{0,12}\b(pedidos|carreras|viajes|servicios|trips|rides|orders)\b|\b(cual es|which is|which app)\b.{0,30}\b(de|para|for) (los |las )?(conductor(es)?|chofer(es)?|repartidor(es)?|drivers?|couriers?)\b/;
+  /\b(cual es|cual seria|como se llama|donde (esta|consigo|descargo|bajo)|no (encuentro|consigo|se cual es)|which (is|app)|what (is|app)|can t find|cannot find|where is)\b.{0,25}\b(app|aplicacion|apk)\b.{0,25}\b(para|de|to|for)\b.{0,12}\b(recibir|aceptar|tomar|hacer|receive|accept|get|receiving|accepting)\b.{0,12}\b(pedidos|carreras|viajes|servicios|trips|rides|orders)\b|\b(cual es|como se llama|which is|what is)\b (la |the )?(app|aplicacion)\b.{0,12}\b(de|para|for) (los |las )?(conductor(es)?|chofer(es)?|repartidor(es)?|motorizados?|drivers?|couriers?)\b/;
+const NO_ES_DRIVER =
+  /\b(no me deja|no deja|se cierra|se cae|falla|error|crash\w*|restaurante?s?|comercios?|negocios?|tiendas?|local|merchant|business|store|restaurant)\b/;
 
 /** ¿Busca la app con la que se reciben carreras o pedidos? Es Divoox Driver, no la de clientes. */
-export const buscaAppDeConductor = (texto: string) => APP_PARA_RECIBIR.test(normalizar(texto));
-
-const CANCELAR =
-  /\b(quiero|quisiera|necesito|deseo|como|puedo|donde|how (do|can) i|i want to|want to|can i)\b.{0,25}\bcancel\w*\b.{0,25}\b(busqueda|viaje|carrera|servicio|solicitud|taxi|moto|carro|ride|trip|search|request)\b/;
-const CON_COBRO = /\b(cobr\w+|reembols\w+|devuel\w+|multa|penaliz\w+|charg\w+|refund\w*|fee)\b/;
-
-/** ¿Pregunta cómo cancelar el viaje que está pidiendo? Si habla de un cobro, lo ve el equipo. */
-export function quiereCancelarBusqueda(texto: string): boolean {
+export function buscaAppDeConductor(texto: string): boolean {
   const t = normalizar(texto);
-  return CANCELAR.test(t) && !CON_COBRO.test(t) && !esCasoDeDinero(texto);
+  return (
+    corto(t) &&
+    APP_PARA_RECIBIR.test(t) &&
+    !NO_ES_DRIVER.test(t) &&
+    !DELICADO.test(t) &&
+    !CON_COBRO.test(t)
+  );
 }
 
-/** Cómo se cancela, desde la guía pública (el botón, que es gratis mientras se busca, y su enlace). */
+// Solo el viaje que se está pidiendo. Plus, anuncios, comida, una solicitud o la cuenta son otra cosa.
+const CANCELAR =
+  /\b(quiero|quisiera|necesito|deseo|como|puedo|donde|how (do|can) i|i want to|want to|can i)\b.{0,20}\bcancel(ar|o|a|e|arl[oa])?\b.{0,20}\b(busqueda|viaje|carrera|taxi|moto|carro|ride|trip|search)\b/;
+const NO_ES_BUSQUEDA =
+  /\b(plus|anuncios?|comida|pedido|restaurante?|gerente|cuenta|suscripcion|membresia|solicitud|envio|paquete|por que|porque|cancelaron|cancelo el conductor|conductor|chofer|motorizado|driver|subscription|membership|account|food|order|package|why|because)\b/;
+
+/** ¿Pregunta cómo cancelar el viaje que está pidiendo? Con dinero o algo delicado, lo ve el equipo. */
+export function quiereCancelarBusqueda(texto: string): boolean {
+  const t = normalizar(texto);
+  return (
+    corto(t) &&
+    CANCELAR.test(t) &&
+    !NO_ES_BUSQUEDA.test(t) &&
+    !CON_COBRO.test(t) &&
+    !DELICADO.test(t) &&
+    !esCasoDeDinero(texto)
+  );
+}
+
+/** Cómo se cancela mientras se busca conductor, con los botones de la app y la guía completa. */
 export function respuestaCancelarBusqueda(idioma: IdiomaCamila): string {
-  const guia = guiaPorRuta(GUIA_CANCELAR, idioma);
-  return guia ? respuestaDeGuia(guia, idioma) : '';
+  const texto =
+    idioma === 'en'
+      ? [
+          'While we are still looking for your driver, canceling is free. On the search screen, tap “Cancel the ride” at the bottom and confirm with “Yes, cancel the ride.”',
+          'If nobody takes the ride, the search closes by itself after ten minutes.',
+          'If a driver already accepted, the guide explains how canceling works from there.',
+        ].join('\n\n')
+      : [
+          'Mientras todavía buscamos a tu conductor, cancelar es gratis. En la pantalla de búsqueda toca «Cancelar el viaje», abajo, y confirma con «Sí, cancelar el viaje».',
+          'Si nadie toma el viaje, la búsqueda se cierra sola a los diez minutos.',
+          'Si un conductor ya aceptó, la guía explica cómo queda la cancelación desde ahí.',
+        ].join('\n\n');
+  return conEnlacesDeGuia(texto, idioma, [GUIA_CANCELAR]);
+}
+
+export type AtajoRepetido = 'codigo' | 'driver' | 'cancelar';
+
+/** El atajo que le toca al mensaje, si alguno. Cancelar no es para el conductor. */
+export function atajoRepetido(texto: string, esConductor: boolean): AtajoRepetido | null {
+  if (codigoRechazado(texto)) return 'codigo';
+  if (buscaAppDeConductor(texto)) return 'driver';
+  if (!esConductor && quiereCancelarBusqueda(texto)) return 'cancelar';
+  return null;
 }
 
 /** La guía de «cómo pedir»: la de carro si pregunta por taxi o carro; si no, la de moto. */
 export const guiaDePedir = (texto: string) => {
   const t = normalizar(texto);
-  return /\b(taxi|taxis|carro|carros|auto|car|cab)\b/.test(t) && !/\bmoto/.test(t)
+  return /\b(taxi|taxis|carro|carros|auto|car|cab)\b/.test(t) &&
+    !/\b(moto\w*|comida|food|no tengo)\b/.test(t)
     ? 'ordering/ride-car'
     : 'ordering/ride-moto';
 };

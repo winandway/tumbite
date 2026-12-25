@@ -45,9 +45,7 @@ import {
   respuestaDeRedes,
 } from './redes';
 import {
-  buscaAppDeConductor,
-  codigoRechazado,
-  quiereCancelarBusqueda,
+  atajoRepetido,
   respuestaCancelarBusqueda,
   respuestaCodigoRechazado,
 } from './atajosRepetidos';
@@ -1316,17 +1314,14 @@ export async function recibirMensaje(
     !redes &&
     noLeLlegaElCodigo(escrito);
   // C-CAMILA-ATAJOS-REPETIDOS: lo que la bandeja de problemas repetidos mostró que no se reconocía.
+  // Ceden ante un reporte de fallo (en curso o que este mensaje abre), una captura y un «retomar».
   const libre =
     !regalo && !molesta && !dinero && !cupon && !suEstado && !papeles && !redes && !codigoNoLlega;
-  const codigoMal = libre && codigoRechazado(escrito);
-  const appDeConductor = libre && !codigoMal && buscaAppDeConductor(escrito);
-  const cancelarBusqueda =
-    libre &&
-    !codigoMal &&
-    !appDeConductor &&
-    papelDe(c) !== 'conductor' &&
-    quiereCancelarBusqueda(escrito) &&
-    Boolean(respuestaCancelarBusqueda(idioma));
+  const candidato =
+    libre && !adjunto && !retomar && !detectarFallo(escrito)
+      ? atajoRepetido(escrito, papelDe(c) === 'conductor')
+      : null;
+  const atajo = candidato && !(enChat && (await reporteEnCurso(db, persona.id))) ? candidato : null;
   // C-CAMILA-FRECUENTES: prendas y distintivos de la marca se contestan SIEMPRE desde el código (el
   // modelo llegó a inventar que no se entregan).
   const prendas =
@@ -1361,9 +1356,7 @@ export async function recibirMensaje(
     Boolean(papeles) ||
     redes ||
     codigoNoLlega ||
-    codigoMal ||
-    appDeConductor ||
-    cancelarBusqueda;
+    Boolean(atajo);
   const preguntaComoAdjuntar = enPantalla && !adjunto && quiereAdjuntar(escrito);
   // C-CAMILA-CORREO-HILO: un correo que pregunta «¿eres una persona?» Y además trae su consulta no se
   // queda en la frase fija (por correo no hay un «sigue contándome» inmediato): Camila dice la verdad
@@ -1448,11 +1441,11 @@ export async function recibirMensaje(
     respuesta = respuestaDeRedes(idioma);
   } else if (codigoNoLlega) {
     respuesta = respuestaCodigoNoLlega(idioma);
-  } else if (codigoMal) {
+  } else if (atajo === 'codigo') {
     respuesta = respuestaCodigoRechazado(idioma);
-  } else if (appDeConductor) {
+  } else if (atajo === 'driver') {
     respuesta = respuestaFrecuente('trabajar', idioma);
-  } else if (cancelarBusqueda) {
+  } else if (atajo === 'cancelar') {
     respuesta = respuestaCancelarBusqueda(idioma);
   } else if (molesta) {
     await abrirCaso(c, texto, 'molesta');
