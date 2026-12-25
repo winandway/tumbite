@@ -1,5 +1,5 @@
 {
-  "actualizado": "2026-12-25T23:09:55Z",
+  "actualizado": "2026-12-25T23:49:09Z",
   "version": "3e6bf90",
   "ahora": "Ubicación de los conductores: Driver 0.1.196 ya está en Google Play, en revisión de Google. No deja conectarse sin «Permitir todo el tiempo» ni con el ahorro de batería y anota cada corte de ubicación con su causa. El servidor que lo acompaña está en vivo.",
   "proximo": "Cuando Google apruebe Driver 0.1.196, leer los cortes anotados por marca de teléfono y atacar la causa que más se repita. Arreglar dos fallos de papeles en Driver (el aviso que no abre la pantalla y el botón de repetir que falta). Prueba en teléfono real con la pantalla apagada.",
@@ -682,6 +682,11 @@
     }
   ],
   "bitacora": [
+    {
+      "fecha": "2026-12-25",
+      "titulo": "La ubicación y la dirección que das en la portada ya no viajarán en la medición de anuncios",
+      "texto": "El buscador de la portada abría la app con la ubicación de la persona y la dirección que escribió dentro de la dirección de la página, y esa página se mide. Quedó construido el arreglo: esos datos pasan por la sesión del navegador, que no sale de Divoox y se borra al cerrar la pestaña. El dueño de la web lo revisó, lo firmó y contestó que no puede esperar a la versión estable. Pasó la verificación completa en la nube y está entregado a la sesión que lleva los trenes; todavía no está en producción. Se revisó además que ninguna otra página medida reciba ubicación, teléfono ni correo de esa forma."
+    },
     {
       "fecha": "2026-12-25",
       "titulo": "Los enlaces privados ya no viajan en la medición de anuncios",
