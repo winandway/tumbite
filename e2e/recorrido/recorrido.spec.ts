@@ -610,6 +610,10 @@ for (const idioma of ['en', 'es'] as const) {
     // 4. El repartidor se registra en su app y se conecta cerca del restaurante.
     const repCtx = await nuevoContexto('celular', MIAMI);
     const rep = await repCtx.newPage();
+    // C-COMPRA-EN-PRUEBAS (25 dic 2026): en el sitio de pruebas la ciudad ya tiene Gerente de Zona, y
+    // al conductor nuevo le sale la ventana de compartir su ubicación con el equipo encima del
+    // deslizador. El recorrido la cierra con «Ahora no», como haría una persona, y sigue.
+    await rep.addLocatorHandler(rep.getByTestId('permiso-ubicacion-ahora-no'), (b) => b.click());
     await rep.goto('/driver/');
     await rep.getByText(L.appCrear).click();
     await (await enPaso(rep, rep.getByLabel(L.nombreCompleto))).fill('Luis Pérez');
