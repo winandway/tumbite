@@ -1623,5 +1623,11 @@
   "flex-comprador-recorrido-en": [540, 1169],
   "flex-comprador-recorrido-es": [540, 1169],
   "flex-comprador-web-en": [540, 1169],
-  "flex-comprador-web-es": [540, 1169]
+  "flex-comprador-web-es": [540, 1169],
+  "recorrido-permisos-conectarse-bateria-en": [720, 1600],
+  "recorrido-permisos-conectarse-bateria-es": [720, 1600],
+  "recorrido-permisos-conectarse-divulgacion-en": [720, 1600],
+  "recorrido-permisos-conectarse-divulgacion-es": [720, 1600],
+  "recorrido-permisos-conectarse-motivo-en": [720, 1600],
+  "recorrido-permisos-conectarse-motivo-es": [720, 1600]
 }

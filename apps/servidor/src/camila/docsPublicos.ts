@@ -2384,6 +2384,27 @@ export const DOCS_PUBLICOS: readonly GuiaPublica[] = [
  },
  {
   "idioma": "es",
+  "ruta": "drivers/permissions-to-go-online",
+  "titulo": "Los dos permisos que necesitas para conectarte (Android)",
+  "resumen": "Para que no dejes de recibir viajes con la pantalla apagada, Divoox Driver en Android te pide dos cosas antes de conectarte: la ubicación en «Permitir todo el tiempo» y quitarle el ahorro de batería a la app. Se hace una sola vez.",
+  "preguntas": [
+   "¿Por qué no me deja conectarme?",
+   "¿Por qué dejan de llegarme viajes con la pantalla apagada?",
+   "¿Qué es «Permitir todo el tiempo»?",
+   "¿Cómo le quito el ahorro de batería a Divoox Driver?",
+   "¿Divoox ve mi ubicación cuando estoy desconectado?"
+  ],
+  "pasos": [
+   "Abre Divoox Driver y desliza para conectarte.",
+   "Lee la explicación de la ubicación y toca «Continuar».",
+   "En la pantalla de tu teléfono, elige «Permitir todo el tiempo» y vuelve a la app.",
+   "En la hoja de batería, toca «Batería de Driver» y elige «Sin restricciones».",
+   "Vuelve a la app, toca «Ya lo hice» y desliza para conectarte."
+  ],
+  "cuerpo": "Muchos teléfonos cierran las apps cuando apagas la pantalla, para ahorrar batería. Si cierran Divoox Driver, deja de enviar tu ubicación, sigues viéndote conectado y no te llega ningún viaje. Con estos dos permisos, tu teléfono deja trabajar a la app. Primero, la ubicación. Al deslizar para conectarte, la app te explica para qué usa tu ubicación y cuándo: solo mientras estás conectado o con un viaje en curso. Toca «Continuar» y, en la pantalla de tu teléfono, elige «Permitir todo el tiempo» (en algunos teléfonos dice «Permitir siempre»). Segundo, la batería. La app te muestra los pasos de tu marca de teléfono. Toca «Batería de Driver» y elige «Sin restricciones» o «No optimizar». Si tu teléfono tiene «Inicio automático», actívalo para Divoox Driver. Vuelve a la app y toca «Ya lo hice». Si dices «Ahora no» o «Después», la app no te conecta y te deja el motivo a la vista, con un botón para hacerlo cuando quieras. Cuando termines, verás «Listo. Ahora desliza para conectarte». Si ya estabas conectado y aparece el aviso «Tu ubicación no se está actualizando», toca su botón: la app revisa estos dos permisos y tu GPS, y te dice cuál falta. En iPhone no hace falta nada de esto."
+ },
+ {
+  "idioma": "es",
   "ruta": "drivers/welcome-voice",
   "titulo": "La voz de bienvenida: tu celular saluda a tu pasajero",
   "resumen": "En los viajes de Moto, Carro y Motocarro, tu celular saluda al pasajero por su nombre cuando inicias el viaje y lo despide al llegar, con la voz de Divoox. Viene encendida y la puedes apagar cuando quieras.",
@@ -6170,6 +6191,27 @@ export const DOCS_PUBLICOS: readonly GuiaPublica[] = [
    "If it failed, follow what the app says and tap “Try again.”"
   ],
   "cuerpo": "When we approve your account we let you know: “Your account is ready.” Open Divoox Driver and go online. At the top of the home screen you see the card “Let’s test that trips reach you.” The test only runs while you are online: otherwise we cannot know whether your phone rings. Tap “Do the test.” The app says: “We send you a test offer in 20 seconds. Keep the app open and the volume up.” Tap “Start the countdown” and you see a big countdown, 3, 2, 1. When it reaches zero we send you the offer. The test offer arrives just like a real one: with its alert, its sound and its offer screen, which says “RING TEST.” Tap “Accept ride” to confirm it reached you. It is not a real trip: no charge, commission or bonus is created, and it does not count against you if you ignore it. If everything went well, the app says “It reached you!” and how many seconds you took to answer. Your account is marked as tested. If something failed, the app tells you what happened and what to check: turn on Divoox Driver notifications, turn the volume up and turn off silent mode or “Do not disturb,” set the app to “Unrestricted” in your battery settings, or check that you have internet. When you have fixed it, tap “Try again.” If you cannot do it right now, tap “Not now”: the card comes back a few hours later. You can repeat the test any time from Account, in “Test the ring.” Up to 8 times a day, with 20 seconds between tries. If we approved you while you were offline, no problem: the notification says “Open Divoox Driver, go online and do the ring test.” You need the latest version of Divoox Driver; if y…"
+ },
+ {
+  "idioma": "en",
+  "ruta": "drivers/permissions-to-go-online",
+  "titulo": "The two permissions you need to go online (Android)",
+  "resumen": "So you keep getting requests with the screen off, Divoox Driver on Android asks for two things before you go online: location set to “Allow all the time” and battery saving turned off for the app. You do it once.",
+  "preguntas": [
+   "Why can’t I go online?",
+   "Why do requests stop arriving when my screen is off?",
+   "What is “Allow all the time”?",
+   "How do I turn off battery saving for Divoox Driver?",
+   "Does Divoox see my location when I am offline?"
+  ],
+  "pasos": [
+   "Open Divoox Driver and slide to go online.",
+   "Read the location explanation and tap “Continue.”",
+   "On your phone’s screen, choose “Allow all the time” and go back to the app.",
+   "On the battery sheet, tap “Driver battery” and choose “Unrestricted.”",
+   "Go back to the app, tap “I did it,” and slide to go online."
+  ],
+  "cuerpo": "Many phones close apps when you turn the screen off, to save battery. If they close Divoox Driver, it stops sending your location, you still look online, and no request reaches you. With these two permissions, your phone lets the app work. First, location. When you slide to go online, the app explains what it uses your location for and when: only while you are online or on a trip. Tap “Continue” and, on your phone’s screen, choose “Allow all the time.” Second, battery. The app shows the steps for your phone brand. Tap “Driver battery” and choose “Unrestricted” or “Don’t optimize.” If your phone has “Autostart,” turn it on for Divoox Driver. Go back to the app and tap “I did it.” If you tap “Not now” or “Later,” the app does not put you online and keeps the reason in view, with a button to do it whenever you want. When you finish, you will see “Done. Now slide to go online.” If you were already online and the notice “Your location isn’t updating” shows up, tap its button: the app checks these two permissions and your GPS, and tells you which one is missing. On iPhone none of this is needed."
  },
  {
   "idioma": "en",

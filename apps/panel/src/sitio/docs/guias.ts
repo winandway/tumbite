@@ -38,6 +38,10 @@ import { GUIAS_SEMANA } from './semana';
 import { GUIAS_DOCS } from './guiasDocs';
 import { FOTO_CARA_PUBLICADA, GUIAS_FOTO_CARA } from './fotoCara';
 import { GUIA_TIMBRE_BIENVENIDA, TIMBRE_BIENVENIDA_PUBLICADA } from './timbreBienvenida';
+import {
+  GUIA_PERMISOS_PARA_CONECTARSE,
+  PERMISOS_PARA_CONECTARSE_PUBLICADA,
+} from './permisosParaConectarse';
 import { GUIA_VOZ_BIENVENIDA, VOZ_BIENVENIDA_PUBLICADA } from './vozBienvenida';
 import { CUENTA_UNICA_PUBLICADA, GUIAS_CUENTA_UNICA } from './cuentaUnica';
 import { conRegistroCiudad } from './registroCiudad';
@@ -14205,6 +14209,10 @@ function conExtras(secciones: SeccionDocs[], idioma: Idioma): SeccionDocs[] {
   const timbreBienvenida = TIMBRE_BIENVENIDA_PUBLICADA
     ? [idioma === 'es' ? GUIA_TIMBRE_BIENVENIDA.es : GUIA_TIMBRE_BIENVENIDA.en]
     : [];
+  // C-CONEXION-CON-PERMISOS: los dos permisos de Android para conectarse.
+  const permisosParaConectarse = PERMISOS_PARA_CONECTARSE_PUBLICADA
+    ? [idioma === 'es' ? GUIA_PERMISOS_PARA_CONECTARSE.es : GUIA_PERMISOS_PARA_CONECTARSE.en]
+    : [];
   // C-VOZ-BIENVENIDA: la voz que saluda y despide al pasajero.
   const vozBienvenida = VOZ_BIENVENIDA_PUBLICADA
     ? [idioma === 'es' ? GUIA_VOZ_BIENVENIDA.es : GUIA_VOZ_BIENVENIDA.en]
@@ -14304,6 +14312,7 @@ function conExtras(secciones: SeccionDocs[], idioma: Idioma): SeccionDocs[] {
           ...s.guias,
           ...fotoCara,
           ...timbreBienvenida,
+          ...permisosParaConectarse,
           ...vozBienvenida,
           avisosActor.conductor,
           // C-AVISOS-GENERALES: las novedades de Divoox en «Avisos» de Driver.
