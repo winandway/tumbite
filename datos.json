@@ -1,5 +1,5 @@
 {
-  "actualizado": "2026-12-25T03:29:22Z",
+  "actualizado": "2026-12-25T04:19:48Z",
   "version": "3e6bf90",
   "ahora": "Ubicación de los conductores: se hallaron y corrigieron dos causas del corte. Una va en Driver 0.1.192, ya en Google Play. La otra era un aviso del servidor que apagaba el rastreo: quedó apagado y publicado. Merchant 0.1.47 espera la revisión de Google.",
   "proximo": "Medir cuántos conductores conectados siguen con la ubicación atrasada y preparar la versión de Driver que no deja conectarse sin los permisos de ubicación y batería, con registro del motivo de cada corte.",
@@ -675,6 +675,11 @@
     }
   ],
   "bitacora": [
+    {
+      "fecha": "2026-12-25",
+      "titulo": "Ficha del conductor: de 7 megas de fotos a menos de uno",
+      "texto": "Las tarjetas de documentos de la ficha ahora muestran una copia liviana y la lupa sigue abriendo el original completo. Medido en producción: las fotos de una ficha pasaron de 7 MB a 0,77 MB. La primera vez que el equipo abre una ficha se crean las copias; desde la segunda visita llega liviana. Los documentos originales no se tocan."
+    },
     {
       "fecha": "2026-12-24",
       "titulo": "Camila ya contesta sola cuatro de los problemas más repetidos",
