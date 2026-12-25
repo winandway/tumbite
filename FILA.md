@@ -19,9 +19,11 @@
 
 ## Retiro con los datos mal escritos: corregir o devolver (25 dic 2026, C-RETIRO-CORREGIR-DATOS, Gerencia) — países donde el Gerente paga el retiro, hoy Venezuela · rama `fase-retiro-corregir-datos`
 
-- [ ] [para: revisor-calidad] Revisar la rama `fase-retiro-corregir-datos` (d275bc02115 servidor, 3f25a8f649e pantallas, app y Docs) antes del tren.
-- [ ] [para: tesorero] Contestar como dueño el papel `docs/autorizaciones/2026-12-25-billetera-retiro-corregir.md`.
-- [ ] [para: gerencia] Firmar en un commit aparte ese papel, con `Cambio: d275bc02115`.
+- [x] [para: revisor-calidad] Revisar la rama `fase-retiro-corregir-datos` — DEVUELTO el 25 dic en 3b803e0ca6f: se podía marcar pagado con datos viejos; además, la precarga repetía lo malo, el mensaje se perdía en Driver y faltaban pruebas.
+- [x] [para: tesorero] Contestar como dueño el papel `docs/autorizaciones/2026-12-25-billetera-retiro-corregir.md` — sí, con dos condiciones (no pagar a datos viejos y avisar al Gerente).
+- [x] [para: desarrollador] Corregir lo devuelto y las dos condiciones del tesorero — hecho en 7e57dc7b87f, cada punto con su prueba en rojo.
+- [ ] [para: revisor-calidad] Segunda revisión de la rama `fase-retiro-corregir-datos` en 7e57dc7b87f.
+- [ ] [para: gerencia] Firmar en un commit aparte ese papel, con `Cambio: 7e57dc7b87f` (después del visto bueno de calidad).
 - [ ] [para: desarrollador] Al entrar a main: subir las ocho capturas nuevas con `node scripts/docs/subir-capturas-almacen.mjs` y las grandes con `node scripts/docs/subir-capturas-grandes.mjs`; la ayuda interna, con `node scripts/docs/subir-ayuda-interna.mjs`.
 - [ ] [para: tiendas-lanzamientos] Al entrar a main: compilar Driver con «Corregir mis datos» y mandarla a la tienda, con el APTO del auditor.
 
