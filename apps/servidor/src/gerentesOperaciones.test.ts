@@ -607,6 +607,34 @@ describe('C-GERENTE-OPERACIONES: ninguna ruta del Gerente le muestra su dinero',
     expect((await vender(1_500, 'tope-op-0003')).estado).toBe(201);
   });
 
+  it('C-RECARGA-MONTO-RECIBIDO: su tope del día se mide con lo que llegó, no con lo que se pidió', async () => {
+    const { m, a, c, op, opId } = await listo();
+    expect(
+      (
+        await m.como(a.cookie, 'PATCH', `operations/${opId}`, {
+          topeVentaDia: 3_000,
+          pin: PIN_PRUEBA,
+        })
+      ).estado,
+    ).toBe(200);
+    const id = 'rpm-00000000-0000-4000-8000-000000000001';
+    await m.DB.prepare(
+      `INSERT INTO recargas_pago_movil (id, conductor_id, zona_id, agente_id, monto, pagado_en, referencia, banco_origen, captura)
+       SELECT ?, ?, zona_id, id, 2000, 'USD', 'REF1', '0105', 'recarga-pm/x' FROM agentes WHERE id = ?`,
+    )
+      .bind(id, c.id, a.id)
+      .run();
+    const aprobar = (recibido: number) =>
+      m.como(op, 'POST', `recharges/${id}/approve`, { pin: PIN_OP, recibido });
+    const pasa = await aprobar(3_500);
+    expect(pasa.estado).toBe(409);
+    expect(pasa.datos.error).toMatch(/daily sales limit/);
+    expect((await m.como(op, 'GET', 'recharges')).datos.pendientes).toHaveLength(1);
+    const bien = await aprobar(2_500);
+    expect(bien.estado, JSON.stringify(bien.datos)).toBe(200);
+    expect(bien.datos.recarga.acreditado).toBe(2_500);
+  });
+
   it('su PIN es suyo: el del Gerente no le sirve, y entrar no cierra la sesión del Gerente', async () => {
     const { m, a, c, op } = await listo();
     await m.como(op, 'POST', 'drivers/find', { telefono: c.telefono });

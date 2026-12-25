@@ -6686,6 +6686,10 @@ CREATE TABLE IF NOT EXISTS recargas_pago_movil (
   recordada_en TEXT,
   escalada_en TEXT,
   creado_en TEXT NOT NULL DEFAULT (datetime('now')),
+  -- C-RECARGA-MONTO-RECIBIDO: lo que llegó de verdad al banco (en la moneda en que pagó, unidad menor)
+  -- y los centavos de saldo acreditados. Sin valor = de antes: llegó y se acreditó lo pedido.
+  recibido INTEGER,
+  acreditado INTEGER,
   CHECK (pagado_en = 'USD' OR (tasa IS NOT NULL AND bs IS NOT NULL))
 );
 -- Una referencia no se usa dos veces con el mismo responsable (salvo la que dijo «No llegó»).
@@ -6693,6 +6697,8 @@ CREATE UNIQUE INDEX IF NOT EXISTS recargas_pm_referencia ON recargas_pago_movil 
 CREATE INDEX IF NOT EXISTS recargas_pm_pendientes ON recargas_pago_movil (estado, creado_en);
 CREATE INDEX IF NOT EXISTS recargas_pm_agente ON recargas_pago_movil (agente_id, estado, creado_en);
 CREATE INDEX IF NOT EXISTS recargas_pm_conductor ON recargas_pago_movil (conductor_id, creado_en);
+-- C-RECARGA-MONTO-RECIBIDO: «Últimas atendidas» de Gerencia, sin recorrer la tabla.
+CREATE INDEX IF NOT EXISTS recargas_pm_atendidas ON recargas_pago_movil (atendida_en) WHERE atendida_en IS NOT NULL;
 
 -- C-BORRADO-RECARGAS: una carpeta del almacén que no se pudo borrar al borrar una cuenta queda aquí
 -- (sin datos de la persona) y la tarea «fotos» del reloj la reintenta cada hora hasta borrarla.

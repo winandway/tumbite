@@ -4357,7 +4357,9 @@ export const COLUMNAS_DEL_ESQUEMA: Record<string, readonly string[]> = {
     "atendida_en",
     "recordada_en",
     "escalada_en",
-    "creado_en"
+    "creado_en",
+    "recibido",
+    "acreditado"
   ],
   "archivos_por_borrar": [
     "carpeta",

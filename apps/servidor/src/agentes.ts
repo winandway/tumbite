@@ -795,6 +795,17 @@ export async function pagarCobro(
 
 export const numeroRecibo = (id: string) => id.replace(/-/g, '').slice(0, 8).toUpperCase();
 
+/**
+ * El número de recibo de una venta de saldo (`va-<8 del agente>-<llave>`). C-RECARGA-MONTO-RECIBIDO: la
+ * venta que reemplaza a una anulada (`…-rpm-<uuid>-2`) lleva ese número detrás: nunca repite el recibo.
+ */
+export function numeroReciboVenta(ventaId: string) {
+  const llave = ventaId.split('-').slice(2);
+  // rpm + las 5 partes del uuid = 6; la séptima es la vuelta.
+  const vuelta = llave[0] === 'rpm' && llave.length === 7 ? `-${llave[6]}` : '';
+  return `${numeroRecibo(llave.join(''))}${vuelta}`;
+}
+
 async function reciboPago(db: D1Database, agenteId: string, cobroId: string) {
   const f = await db
     .prepare(
@@ -1002,8 +1013,16 @@ export async function venderSaldo(
     /**
      * C-RECARGA-PAGO-MOVIL: la venta nace de una recarga por pago móvil que el conductor ya pagó. No
      * hace falta tenerlo delante (pagó a distancia) y en bolívares rige la tasa que quedó fijada al pedir.
+     * C-RECARGA-MONTO-RECIBIDO: `bs` son los bolívares que llegaron de verdad al banco; `nota` le explica
+     * al conductor por qué se acreditó algo distinto a lo que pidió.
      */
-    deRecarga?: { tasa: number | null; fecha: string | null };
+    deRecarga?: {
+      id: string;
+      tasa: number | null;
+      fecha: string | null;
+      bs: number | null;
+      nota?: { es: string; en: string };
+    };
   },
 ) {
   exigirOperando(a);
@@ -1022,11 +1041,20 @@ export async function venderSaldo(
     ventaMinimaDe(ciudad, cfg),
     Math.min(Number(a.tope_venta), cfg.recargaMax),
   );
+  // C-RECARGA-MONTO-RECIBIDO: la llave `rpm-…` es solo de las recargas. En una venta normal cerraría la
+  // recarga de otro conductor con una venta que no es suya.
+  if (!p.deRecarga && /^rpm-/i.test(p.idem))
+    throw new ErrorDatos(
+      'Esa llave es solo para recargas por pago móvil. Empieza una venta nueva.',
+      'idem',
+      422,
+    );
   const id = `va-${a.id.slice(0, 8)}-${p.idem}`;
   const ya = await reciboVenta(db, a.id, id);
   if (ya) {
     // La misma llave solo vale para la misma venta (mismo conductor y mismo monto).
-    if (ya.conductorId !== p.conductorId || ya.monto !== p.monto)
+    // La de una recarga lleva el id de la recarga: otro toque con otro monto recibe la que ya se hizo.
+    if (ya.conductorId !== p.conductorId || (!p.deRecarga && ya.monto !== p.monto))
       throw new ErrorDatos('Esa venta ya quedó hecha. Empieza una venta nueva.', undefined, 409);
     return sinConductor(ya);
   }
@@ -1040,7 +1068,7 @@ export async function venderSaldo(
       ? {
           tasa: p.deRecarga.tasa,
           fecha: p.deRecarga.fecha,
-          refMonto: equivalenteLocal(p.monto, p.deRecarga.tasa),
+          refMonto: p.deRecarga.bs ?? equivalenteLocal(p.monto, p.deRecarga.tasa),
         }
       : await enMano(db, ciudad.pais, cobradoEn, p.monto);
   // C-SALDO-PREPAGO-GERENTE: donde se paga en bolívares, su saldo para vender es prepago: la venta exige
@@ -1056,7 +1084,9 @@ export async function venderSaldo(
           AND EXISTS (SELECT 1 FROM usuarios u JOIN repartidores r ON r.usuario_id = u.id
                        WHERE u.id = ?3 AND u.rol = 'repartidor' AND u.activo = 1 AND r.zona_id = ?4)
           AND (SELECT COALESCE(SUM(l.monto), 0) FROM agente_libro l WHERE l.agente_id = ?2 AND l.cuenta = 'deuda') + ?7 <= ?12
-          AND (?15 = 0 OR (SELECT COALESCE(SUM(l.monto), 0) FROM agente_libro l WHERE l.agente_id = ?2 AND l.cuenta = 'fondo') >= ?7)`,
+          AND (?15 = 0 OR (SELECT COALESCE(SUM(l.monto), 0) FROM agente_libro l WHERE l.agente_id = ?2 AND l.cuenta = 'fondo') >= ?7)
+          -- C-RECARGA-MONTO-RECIBIDO: si alguien dijo «No llegó» mientras tanto, no se acredita.
+          AND (?16 IS NULL OR EXISTS (SELECT 1 FROM recargas_pago_movil rp WHERE rp.id = ?16 AND rp.estado = 'pendiente'))`,
     )
     .bind(
       id,
@@ -1074,6 +1104,7 @@ export async function venderSaldo(
       p.medio === 'pago_movil' ? 'pago_movil' : 'efectivo',
       topeVentaDia(a),
       prepago ? 1 : 0,
+      p.deRecarga?.id ?? null,
     );
   const [r] = await db.batch([
     venta,
@@ -1082,6 +1113,18 @@ export async function venderSaldo(
   if (!r?.meta.changes) {
     const repetido = await reciboVenta(db, a.id, id);
     if (repetido) return sinConductor(repetido);
+    if (
+      p.deRecarga &&
+      !(await db
+        .prepare("SELECT 1 FROM recargas_pago_movil WHERE id = ? AND estado = 'pendiente'")
+        .bind(p.deRecarga.id)
+        .first())
+    )
+      throw new ErrorDatos(
+        'Esa recarga cambió. Actualiza la lista y revísala de nuevo.',
+        undefined,
+        409,
+      );
     await anotarAccion(db, a.id, 'venta_rechazada', p.conductorId, String(p.monto), p.ip);
     if (a.bloqueado_en)
       throw new ErrorDatos(
@@ -1139,12 +1182,12 @@ export async function venderSaldo(
     i === 'es'
       ? {
           titulo: 'Recargaste tu saldo',
-          cuerpo: `${a.nombre} te acreditó $${usd} de saldo. Recibo ${recibo.numero}.`,
+          cuerpo: `${a.nombre} te acreditó $${usd} de saldo. Recibo ${recibo.numero}.${p.deRecarga?.nota ? ` ${p.deRecarga.nota.es}` : ''}`,
           canal: 'dinero',
         }
       : {
           titulo: 'Balance topped up',
-          cuerpo: `${a.nombre} added $${usd} to your balance. Receipt ${recibo.numero}.`,
+          cuerpo: `${a.nombre} added $${usd} to your balance. Receipt ${recibo.numero}.${p.deRecarga?.nota ? ` ${p.deRecarga.nota.en}` : ''}`,
           canal: 'dinero',
         },
   ).catch((e: unknown) => console.error('agente: aviso de venta', e));
@@ -1191,6 +1234,12 @@ function sinConductor<T extends { conductorId: string }>(r: T): Omit<T, 'conduct
   return copia as Omit<T, 'conductorId'>;
 }
 
+/** El recibo de una venta ya hecha, como lo ve el agente. */
+export async function reciboDeVenta(db: D1Database, agenteId: string, ventaId: string) {
+  const r = await reciboVenta(db, agenteId, ventaId);
+  return r && sinConductor(r);
+}
+
 async function reciboVenta(db: D1Database, agenteId: string, ventaId: string) {
   const f = await db
     .prepare(
@@ -1214,7 +1263,7 @@ async function reciboVenta(db: D1Database, agenteId: string, ventaId: string) {
   return {
     tipo: 'venta' as const,
     ventaId: f.id,
-    numero: numeroRecibo(f.id.split('-').slice(2).join('')),
+    numero: numeroReciboVenta(f.id),
     monto: Number(f.monto),
     moneda: f.moneda,
     pagaEn: f.paga_en,
@@ -1269,12 +1318,7 @@ export async function historialAgente(db: D1Database, agenteId: string, corto = 
     new Date(`${cuando.replace(' ', 'T')}Z`).getTime() + MINUTOS_DESHACER * 60_000;
   return results.map((r) => ({
     tipo: r.tipo,
-    numero:
-      r.tipo === 'pago'
-        ? numeroRecibo(r.id)
-        : esVenta(r.tipo)
-          ? numeroRecibo(r.id.split('-').slice(2).join(''))
-          : '',
+    numero: r.tipo === 'pago' ? numeroRecibo(r.id) : esVenta(r.tipo) ? numeroReciboVenta(r.id) : '',
     // C-AGENTE-DESHACER: la venta se puede anular desde el historial en sus primeros 10 minutos.
     ventaId: esVenta(r.tipo) ? r.id : null,
     anulable: r.tipo === 'venta' && vence(r.cuando) > ahora,

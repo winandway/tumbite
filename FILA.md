@@ -17,6 +17,14 @@
 - [x] [para: desarrollador] C-VERSION-SOLA devuelto en 5e78726194 (todos los países): corte a pasajero sin token de avisos, programado vencido que traba la mínima, mínima manual revertida e instalación de cero que sí cuenta (`apps/servidor/src/rutas/versionesApp.ts`).
 - [x] [para: desarrollador] C-FLEX-NUMERO-VERAZ (todos los países · Docs) — hecho en 764c85026c: quitar «sin que ninguno vea el número del otro» / «without either of you seeing the other’s number» de las guías de Flex en guias.ts (líneas 328, 4151, 7409, 11189) y de docsPublicos.ts, y ampliar el candado para que esa frase salga en rojo.
 
+## Sí llegó, con el monto que llegó de verdad (24 dic 2026, C-RECARGA-MONTO-RECIBIDO, Gerencia) — todos los países con pago móvil, hoy Venezuela · rama `fase-recarga-monto-recibido`
+
+- [x] [para: revisor-calidad] Segunda revisión de la rama `fase-recarga-monto-recibido` — visto bueno al código en bc009add951.
+- [ ] [para: revisor-calidad] Mirar el arreglo del hallazgo menor en c045dacf2fb: la llave de una recarga no sirve para una venta normal, y el recibo de la venta que reemplaza a una anulada no se repite.
+- [x] [para: tesorero] Contestar como dueño el papel `docs/autorizaciones/2026-12-24-billetera-monto-recibido.md` — contestado el 24 dic: sí, con dudas; reconfirmado tras bc009add951.
+- [ ] [para: gerencia] Firmar en un commit aparte el papel `docs/autorizaciones/2026-12-24-billetera-monto-recibido.md` (con `Cambio: c045dacf2fb`, que cubre los tres commits).
+- [ ] [para: desarrollador] Al entrar a main: subir las cuatro capturas nuevas de la guía del Gerente con `node scripts/docs/subir-capturas-almacen.mjs`.
+
 ## Cupo de correo nacional devuelto (24 dic 2026, C-CORREO-CUPO-NACIONAL) — Venezuela · rama `fase-pendientes-corte-25dic`
 
 - [x] [para: desarrollador] `apps/servidor/src/correosPerdidos.ts:174`: leer el cupo del día en la central (`env.DB_CENTRAL ?? db`); hoy en un estado la lee vacía y reenvía aunque el país pase del 50 %. Con su prueba en rojo.

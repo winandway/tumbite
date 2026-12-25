@@ -66,7 +66,7 @@ export const TEXTOS_CAJA = {
     anular: 'Anular',
     anularTitulo: 'Anular esta venta',
     anularAyuda:
-      'Solo en los primeros 10 minutos y si el conductor no usó ese saldo. Devuélvele su dinero en la mano.',
+      'Solo en los primeros 10 minutos y si el conductor no usó ese saldo. Devuélvele su dinero en la mano. Si la venta viene de un pago reportado en «Recargas», la recarga vuelve a esperar allí para que la confirmes con el monto correcto.',
     anularConfirma: 'Sí, anular la venta',
     anulando: 'Anulando…',
     anulada: 'Anulada',
@@ -156,7 +156,7 @@ export const TEXTOS_CAJA = {
     anular: 'Reverse',
     anularTitulo: 'Reverse this sale',
     anularAyuda:
-      'Only within the first 10 minutes and if the driver has not used that balance. Give the driver their money back.',
+      'Only within the first 10 minutes and if the driver has not used that balance. Give the driver their money back. If the sale comes from a payment reported in “Top-ups”, the top-up goes back there so you can confirm it with the right amount.',
     anularConfirma: 'Yes, reverse the sale',
     anulando: 'Reversing…',
     anulada: 'Reversed',
