@@ -166,6 +166,7 @@ commit regenera este índice solo (C-CANDADOS-UN-ARCHIVO).
 - [C-CAMBIAR-FOTO-PERFIL](docs/candados/C-CAMBIAR-FOTO-PERFIL.md) · C-CAMBIAR-FOTO-PERFIL · El conductor cambia su foto de perfil, con revisión (10 dic 2026, Richard) — todos los países
 - [C-CAMILA-2](docs/candados/C-CAMILA-2.md) · C-CAMILA-2 · Aprendizaje y seguimiento por resultado
 - [C-CAMILA-ADJUNTAR](docs/candados/C-CAMILA-ADJUNTAR.md) · C-CAMILA-ADJUNTAR — la captura se manda desde el mismo chat, sin esperar a que Camila la pida (18 nov 2026, Richard) — todos los países
+- [C-CAMILA-ATAJOS-REPETIDOS](docs/candados/C-CAMILA-ATAJOS-REPETIDOS.md) · C-CAMILA-ATAJOS-REPETIDOS · Camila reconoce los problemas que la bandeja de repetidos encontró (24 dic 2026, Richard) — todos los países · servidor (Camila)
 - [C-CAMILA-BIENVENIDA-GERENTE](docs/candados/C-CAMILA-BIENVENIDA-GERENTE.md) · C-CAMILA-BIENVENIDA-GERENTE (6 dic 2026, Richard por Gerencia) — todos los países
 - [C-CAMILA-CHINO](docs/candados/C-CAMILA-CHINO.md) · C-CAMILA-CHINO · Camila contesta en chino a quien le escribe en chino (22 dic 2026, Gerencia por orden de Richard) — todos los países · servidor (Camila: chat y correo)
 - [C-CAMILA-CIERRE-ROBOT](docs/candados/C-CAMILA-CIERRE-ROBOT.md) · C-CAMILA-CIERRE-ROBOT y C-CAMILA-ESPERANDO — el caso sin noticias se avisa y se cierra solo, y la lista de Camila · Soporte solo trae a quien hay que atender (29 nov 2026, orden de Richard por Gerencia) — todos los países
