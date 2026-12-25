@@ -876,9 +876,17 @@ diagnostico.post('/interno/diagnostico/f2', async (c) => {
   // Candado del reloj: dos llamadas a la vez con la misma ventana corren las tareas UNA vez.
   // LECT-3: con las tareas REALES pero con su propia marca («reloj-f2»): una ventana de
   // diagnóstico en la marca del reloj de verdad lo dejaría sin correr.
-  const ventana = new Date(Date.UTC(2020, 0, 1) + Math.floor(Math.random() * 1e6) * 60_000)
-    .toISOString()
-    .slice(0, 16);
+  // C-LECTURAS-RELOJ-FIJO (25 dic 2026): la ventana es al azar, y con ella el minuto de la hora. Las
+  // tareas pesadas van cada una en su minuto (C-RELOJ-ESCALONADO), así que el azar decidía cuáles
+  // corrían: la misma vuelta leía entre 74.000 y 81.500 filas. Quien mide puede pedir el minuto
+  // (`?minuto=`, de 0 a 59) y la hora sigue al azar; sin pedirlo, todo sigue como antes.
+  const azar = Math.floor(Math.random() * 1e6);
+  const minutoPedido = Number(c.req.query('minuto') ?? Number.NaN);
+  const minutos =
+    Number.isInteger(minutoPedido) && minutoPedido >= 0 && minutoPedido < 60
+      ? Math.floor(azar / 60) * 60 + minutoPedido
+      : azar;
+  const ventana = new Date(Date.UTC(2020, 0, 1) + minutos * 60_000).toISOString().slice(0, 16);
   const comoReloj = { tareas: TAREAS_RELOJ, tarea: 'reloj-f2' };
   await db.prepare('DELETE FROM config WHERE clave = ?').bind(claveMarca('reloj-f2')).run();
   const [a, b] = await Promise.all([

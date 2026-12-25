@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { app } from './app';
 import { conciliarPedidos } from './conciliacion';
 import { CLAVE_HUELLA_ESQUEMA, SQL_ARRANQUE, reiniciarEsquema } from './esquema';
@@ -380,10 +380,17 @@ describe('C-LECTURAS-CIUDAD · la pantalla en vivo de la ciudad de pruebas lee s
  * Tope de F2 (ver el detalle de cada suma en la lista de topes). C-AVISOS-EQUIPO-LECTURAS (15 dic
  * 2026): NO se subió por el vigilante de la tasa; lo que leía de más era la consulta de a quién avisar.
  */
+// C-LECTURAS-RELOJ-FIJO (25 dic 2026): F2 se mide en el minuto 56, el más pesado de los sesenta (medidos
+// uno por uno: 74.901 en los livianos, 80.5xx en la mayoría y 81.559 del 56 al 59). Con la hora y el
+// minuto fijos la medida es 81.559 en cada corrida; el tope deja 241 de margen para lo que se sume.
+// Para volver a medir los sesenta: MINUTO_F2=<n> MEDIR_LECTURAS=1 con esta prueba.
 // +1.250 (25 dic 2026, C-COMERCIO-SIN-CARTA): de 13 a 20 UTC la vuelta del reloj busca los comercios
 // aprobados sin nada que vender: su fila por el índice del estado y la de su dueño. En este escenario
 // los 600 comercios aprobados están sin carta (el peor caso): 1.208 filas medidas en la nube. Fuera de
 // ese horario no lee nada, y por eso la primera medida, hecha de noche, daba menos.
+/** Una hora con todas las tareas de horario de oficina activas (C-LECTURAS-RELOJ-FIJO). */
+const HORA_DE_OFICINA = '2026-12-15T15:30:00Z';
+const MINUTO_F2 = process.env.MINUTO_F2 ?? '56';
 const TOPE_F2 = 80_300 + 150 + 1_250 + 100;
 // +150 (21 dic 2026, C-COMERCIO-CONTACTOS): la vuelta REAL del reloj de F2 corre, de 13 a 20 UTC, el
 // recordatorio a los comercios que no confirmaron su celular o su correo. Lee por índice y, por cada
@@ -395,6 +402,18 @@ const TOPE_F2 = 80_300 + 150 + 1_250 + 100;
 // más alta; la cuenta baila sola varios miles hacia abajo entre corridas, nunca hacia arriba).
 
 describe('C-LECTURAS-VUELTA-RUTAS · las rutas de probar-staging.mjs con tope de filas', () => {
+  // C-LECTURAS-RELOJ-FIJO (25 dic 2026): la vuelta del reloj de F2 corre tareas que dependen de la hora
+  // (los recordatorios a comercios, de 13 a 20 UTC; el vigilante de la tasa, a las 12 y a las 21). Con
+  // la hora de verdad, la misma prueba leía varios miles de filas más o menos según cuándo corría, y
+  // con el margen justo tumbaba trenes a unas horas y a otras no. La hora se fija en una en que TODAS
+  // las tareas de horario de oficina están activas: el número es el mismo a cualquier hora del día.
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date(HORA_DE_OFICINA));
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+  });
   it('S2, S4, S11, S12, L1, F1, F2, F3, migraciones y reloj leen por debajo de su tope con volumen', async () => {
     const { m, medidor } = await escenario();
     // Stripe de mentira con las formas que piden L1 y el reloj (intentos, reembolsos, listas).
@@ -557,13 +576,14 @@ describe('C-LECTURAS-VUELTA-RUTAS · las rutas de probar-staging.mjs con tope de
       // cada aviso de zona (una vez por hora). Con esta base, la zona sin contacto de pánico recorre
       // sus 1.000 conductores de prueba buscando uno real (la misma búsqueda que la salud hace cada
       // minuto); en producción solo la pagan las zonas con algo pendiente.
-      ['f2', TOPE_F2],
+      [`f2?minuto=${MINUTO_F2}`, TOPE_F2],
       ['reloj', 25_500],
     ];
     const informe: string[] = [];
     for (const [ruta, tope, cuerpo] of topes) {
       const r = await pedir(ruta, cuerpo);
       informe.push(`${ruta}: ${r.total}`);
+      if (process.env.MEDIR_LECTURAS) process.stdout.write(`MEDIDA ${ruta}: ${r.total}\n`);
       expect(r.resultado.estado, ruta).toBe(200);
       expect(
         r.total,
@@ -632,7 +652,7 @@ describe('C-AVISOS-EQUIPO-LECTURAS · F2 a las horas del vigilante de la tasa', 
       for (const hora of ['2026-12-15T12:30:00Z', '2026-12-15T21:30:00Z']) {
         vi.setSystemTime(new Date(hora));
         const r = await medidor.medir(() =>
-          m.llamar('POST', '/datos/interno/diagnostico/f2', {}, undefined, {
+          m.llamar('POST', `/datos/interno/diagnostico/f2?minuto=${MINUTO_F2}`, {}, undefined, {
             'x-reloj-secreto': SEC,
           }),
         );
