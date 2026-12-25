@@ -501,9 +501,9 @@
       "id": "tren-pendientes-corte",
       "prioridad": "media",
       "titulo": "Autorizar el tren de los pendientes del corte",
-      "para": "La rama con los arreglos de la mudanza, el perfil de Colombia y el ensayo de Santa Marta está subida y probada. Falta tu sí para tres cosas, por separado: llevarla a main en el próximo tren, hacer el primer corte real de Carabobo, y abrir el piloto privado de Colombia.",
+      "para": "La rama con los pendientes antes del primer corte ya pasó su verificación completa. Con los estados apagados no cambia nada de lo que hoy funciona. Falta tu sí para subirla a producción.",
       "destraba": "Deja el motor de mudanza completo en producción, listo para el primer corte.",
-      "numero": 66
+      "numero": "66"
     }
   ],
   "terceros": [
