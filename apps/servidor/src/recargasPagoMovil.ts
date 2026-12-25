@@ -1,9 +1,17 @@
-import { BANCOS_VENEZUELA, equivalenteLocal, usaPagoMovil } from '@tumbite/compartido';
+import {
+  BANCOS_VENEZUELA,
+  RECARGA_RECIBIDA_MAX_PB,
+  acreditadoPorRecibido,
+  equivalenteLocal,
+  recibidoMaximo,
+  usaPagoMovil,
+} from '@tumbite/compartido';
 import {
   type Agente,
   COLUMNAS_AGENTE,
   ciudadAgentes,
   dolaresEnPalabras,
+  reciboDeVenta,
   saldoAgente,
   venderSaldo,
   ventaMinimaDe,
@@ -18,6 +26,7 @@ import { pagoMovilDeQuienAtiende } from './pagoMovilQuienAtiende';
 import { tasaVigente } from './rutas/tasasReferencia';
 import { saldoPrepago } from './saldoPrepagoGerente';
 import { ErrorDatos } from './validar';
+import { cerrarConVenta, rechazarSinVenta, ventaDeRecarga } from './ventaDeRecarga';
 
 /**
  * C-RECARGA-PAGO-MOVIL (13 dic 2026, Richard: «que las personas hagan el pago, adjunten la captura, lo
@@ -73,7 +82,17 @@ type FilaRecarga = {
   recordada_en: string | null;
   escalada_en: string | null;
   creado_en: string;
+  /** C-RECARGA-MONTO-RECIBIDO: lo que llegó (moneda en que pagó) y el saldo acreditado. */
+  recibido: number | null;
+  acreditado: number | null;
 };
+
+/** Lo pedido, en la moneda en que pagó y su unidad menor (la misma de `recibido`). */
+const pedidoEnSuMoneda = (r: Pick<FilaRecarga, 'pagado_en' | 'monto' | 'bs'>) =>
+  r.pagado_en === 'VES' ? Number(r.bs) : Number(r.monto);
+
+const bsEscritos = (centimos: number, idioma: 'es' | 'en' = 'es') =>
+  `Bs ${(centimos / 100).toLocaleString(idioma === 'en' ? 'en-US' : 'es-VE', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 
 const bancoNombre = (codigo: string) =>
   BANCOS_VENEZUELA.find((b) => b.codigo === codigo)?.nombre ?? codigo;
@@ -184,7 +203,27 @@ const vista = (r: FilaRecarga) => ({
   motivo: r.motivo,
   creadoEn: r.creado_en,
   atendidaEn: r.atendida_en,
+  // C-RECARGA-MONTO-RECIBIDO: `monto` y `bs` son lo PEDIDO. Las de antes de esta función: lo mismo.
+  recibido: r.estado === 'aprobada' ? Number(r.recibido ?? pedidoEnSuMoneda(r)) : null,
+  acreditado: r.estado === 'aprobada' ? Number(r.acreditado ?? r.monto) : null,
 });
+
+/**
+ * Lo que ve el conductor en «Mis recargas»: de una aprobada, lo que se le acreditó y lo que llegó de
+ * verdad. Se resuelve aquí para que salga bien también en la app que ya tiene instalada.
+ */
+const vistaConductor = (r: FilaRecarga) => {
+  const v = vista(r);
+  if (v.acreditado == null) return v;
+  return { ...v, monto: v.acreditado, bs: r.pagado_en === 'VES' ? v.recibido : v.bs };
+};
+
+/** Lo más que se puede confirmar como llegado en una recarga, según la configuración de su país. */
+const maximoRecibido = async (db: D1Database, pais: string) => {
+  const pb = (await leerConfigPais(db, pais)).recargaRecibidaMaxPb ?? RECARGA_RECIBIDA_MAX_PB;
+  return (r: Pick<FilaRecarga, 'pagado_en' | 'monto' | 'bs'>) =>
+    recibidoMaximo(pedidoEnSuMoneda(r), pb);
+};
 
 // ───────────────────────────── El conductor ─────────────────────────────
 
@@ -197,7 +236,7 @@ export async function recargaDelConductor(db: D1Database, conductorId: string) {
     )
     .bind(conductorId)
     .all<FilaRecarga>();
-  const recargas = results.map(vista);
+  const recargas = results.map(vistaConductor);
   const nada = (motivo: MotivoNoDisponible) => ({
     disponible: false as const,
     motivo,
@@ -415,8 +454,13 @@ export async function bandejaRecargas(db: D1Database, agenteId: string) {
     ciudad: r.ciudad ?? null,
   });
   type Con = FilaRecarga & { conductor: string; telefono: string | null; ciudad?: string | null };
+  const esperan = (pendientes?.results ?? []) as Con[];
+  // Todas son de la ciudad de este agente. Sin pendientes no se lee la configuración.
+  const maximo = esperan[0]
+    ? await maximoRecibido(db, (await ciudadAgentes(db, esperan[0].zona_id)).pais)
+    : null;
   return {
-    pendientes: ((pendientes?.results ?? []) as Con[]).map(conPersona),
+    pendientes: esperan.map((r) => ({ ...conPersona(r), recibidoMax: maximo?.(r) ?? null })),
     atendidas: ((atendidas?.results ?? []) as Con[]).map(conPersona),
   };
 }
@@ -434,19 +478,35 @@ export async function contarPendientes(db: D1Database, agenteId: string) {
 /**
  * «Sí llegó»: acredita con la venta de saldo de siempre. La venta lleva el id de la recarga: dos
  * toques (o el responsable y Gerencia a la vez) acreditan UNA sola vez.
+ *
+ * C-RECARGA-MONTO-RECIBIDO (24 dic 2026, caso real de Valencia): `recibido` es lo que llegó de verdad,
+ * en la moneda en que pagó (céntimos de bolívar o centavos de dólar); sin él, llegó lo pedido. Se
+ * acredita lo recibido a la tasa que quedó FIJADA al pedir, hacia abajo al centavo. En la recarga queda
+ * lo de la venta que de verdad se hizo, aunque dos personas confirmen montos distintos a la vez.
  */
 export async function aprobarRecarga(
   env: Env,
   db: D1Database,
   a: Agente,
   id: string,
-  p: { autorId: string; ip?: string },
+  p: {
+    autorId: string;
+    ip?: string;
+    recibido?: number;
+    /** Llegó menos de lo pedido y quien confirma lo aceptó aparte (un cero que falta no pasa solo). */
+    confirmaMenos?: boolean;
+    /** Los topes propios de quien confirma, con el saldo que de verdad se va a acreditar. */
+    revisarMonto?: (monto: number) => Promise<void>;
+  },
 ) {
   const r = await filaRecarga(db, id);
   if (!r || r.agente_id !== a.id)
     throw new ErrorDatos('Esa recarga no está en tu bandeja.', undefined, 404);
   if (r.estado === 'rechazada')
     throw new ErrorDatos('Esa recarga ya la marcaste como no llegó.', undefined, 409);
+  // La venta ya está hecha (otro toque, o el guardado de abajo falló): se termina de cerrar con ella.
+  const { viva, idem } = await ventaDeRecarga(db, r);
+  if (viva) return cerrar(db, a, r, (await reciboDeVenta(db, a.id, viva))!, p.autorId);
   // C-BORRADO-RECARGAS: nunca se acredita saldo a una cuenta que ya no existe.
   if (r.estado === 'pendiente' && (await cuentaBorrada(db, r.conductor_id)))
     throw new ErrorDatos(
@@ -454,24 +514,101 @@ export async function aprobarRecarga(
       undefined,
       409,
     );
+  const pedido = pedidoEnSuMoneda(r);
+  const { recibido, monto } = await montoRecibido(
+    db,
+    a,
+    r,
+    p.recibido ?? pedido,
+    p.confirmaMenos ?? false,
+  );
+  await p.revisarMonto?.(monto);
+  const enBs = r.pagado_en === 'VES';
+  const usd = (c: number) => `$${(c / 100).toFixed(2)}`;
   const recibo = await venderSaldo(env, db, a, {
     conductorId: r.conductor_id,
-    monto: Number(r.monto),
-    idem: r.id,
+    monto,
+    idem,
     medio: 'pago_movil',
     cobradoEn: r.pagado_en,
-    deRecarga: { tasa: r.tasa, fecha: r.tasa_fecha },
+    deRecarga: {
+      id: r.id,
+      tasa: r.tasa,
+      fecha: r.tasa_fecha,
+      bs: enBs ? recibido : null,
+      nota:
+        recibido === pedido
+          ? undefined
+          : {
+              es: `Pediste ${usd(Number(r.monto))} y llegaron ${enBs ? bsEscritos(recibido) : usd(recibido)}: se acreditó lo que llegó.`,
+              en: `You asked for ${usd(Number(r.monto))} and ${enBs ? bsEscritos(recibido, 'en') : usd(recibido)} arrived: we credited what arrived.`,
+            },
+    },
     ip: p.ip,
   });
-  const u = await db
-    .prepare(
-      `UPDATE recargas_pago_movil SET estado = 'aprobada', venta_id = ?, atendida_por = ?, atendida_en = datetime('now')
-        WHERE id = ? AND estado = 'pendiente'`,
-    )
-    .bind(recibo.ventaId, p.autorId, id)
-    .run();
+  return cerrar(db, a, r, recibo, p.autorId);
+}
+
+type Recibo = Awaited<ReturnType<typeof venderSaldo>>;
+
+/** Lo que se guarda sale de la venta hecha, no de este toque. */
+async function cerrar(db: D1Database, a: Agente, r: FilaRecarga, recibo: Recibo, autorId: string) {
   // `nueva`: este toque fue el que la aprobó (el segundo toque no firma ni avisa otra vez).
-  return { recarga: vista((await filaRecarga(db, id))!), recibo, nueva: Boolean(u.meta.changes) };
+  const nueva = await cerrarConVenta(db, r, recibo.ventaId, autorId);
+  const fila = (await filaRecarga(db, r.id))!;
+  // La venta se anuló mientras tanto: la recarga sigue esperando.
+  if (fila.estado !== 'aprobada')
+    throw new ErrorDatos(
+      'Esa recarga cambió. Actualiza la lista y revísala de nuevo.',
+      undefined,
+      409,
+    );
+  return { recarga: vista(fila), recibo, nueva };
+}
+
+/** Lo que llegó y el saldo que da, dentro del límite de desviación, la venta mínima y el máximo. */
+async function montoRecibido(
+  db: D1Database,
+  a: Agente,
+  r: FilaRecarga,
+  recibido: number,
+  confirmaMenos: boolean,
+) {
+  if (!Number.isSafeInteger(recibido) || recibido <= 0)
+    throw new ErrorDatos('Escribe el monto que llegó a tu banco.', 'recibido', 422);
+  const ciudad = await ciudadAgentes(db, a.zona_id);
+  const tope = (await maximoRecibido(db, ciudad.pais))(r);
+  if (recibido > tope)
+    throw new ErrorDatos(
+      `Ese monto es mucho más alto que el que reportó el conductor: lo más que puedes confirmar aquí es ${r.pagado_en === 'VES' ? bsEscritos(tope) : dolaresEnPalabras(tope)}. Revisa los ceros. Si de verdad llegó tanto, escríbele a Divoox.`,
+      'recibido',
+      409,
+    );
+  const monto = acreditadoPorRecibido({ pagadoEn: r.pagado_en, tasa: r.tasa }, recibido);
+  if (monto == null) throw new ErrorDatos('El monto no es válido.', 'recibido', 409);
+  const cfg = await leerConfigPais(db, ciudad.pais);
+  const minimo = ventaMinimaDe(ciudad, cfg);
+  if (monto < minimo)
+    throw new ErrorDatos(
+      `Lo que llegó alcanza para ${dolaresEnPalabras(monto)} de saldo y la recarga mínima en tu ciudad es de ${dolaresEnPalabras(minimo)}. No se acreditó nada: pídele al conductor que te mande lo que falta y confirma con el total que llegó.`,
+      'recibido',
+      409,
+    );
+  const maximo = Math.min(Number(a.tope_venta), cfg.recargaMax);
+  if (monto > maximo)
+    throw new ErrorDatos(
+      `Lo que llegó equivale a ${dolaresEnPalabras(monto)} de saldo y el máximo por venta es de ${dolaresEnPalabras(maximo)}. No se acreditó nada: escríbele a Divoox para que te suba el tope.`,
+      'recibido',
+      409,
+    );
+  // Menos de lo pedido puede ser un cero que falta: se confirma aparte.
+  if (monto < Number(r.monto) && !confirmaMenos)
+    throw new ErrorDatos(
+      `Llegó menos de lo pedido: se acreditan ${dolaresEnPalabras(monto)} en vez de ${dolaresEnPalabras(Number(r.monto))}. Revisa los ceros. Si es lo que llegó, marca que lo confirmas.`,
+      'confirmaMenos',
+      409,
+    );
+  return { recibido, monto };
 }
 
 /** La cuenta se borró: no recibe saldo. */
@@ -501,17 +638,17 @@ export async function rechazarRecarga(
   const r = await filaRecarga(db, id);
   if (!r || r.agente_id !== a.id)
     throw new ErrorDatos('Esa recarga no está en tu bandeja.', undefined, 404);
-  const u = await db
-    .prepare(
-      `UPDATE recargas_pago_movil SET estado = 'rechazada', motivo = ?, atendida_por = ?, atendida_en = datetime('now')
-        WHERE id = ? AND estado = 'pendiente'`,
-    )
-    .bind(motivo.slice(0, 200), p.autorId, id)
-    .run();
-  if (!u.meta.changes) {
-    if (r.estado === 'aprobada')
+  // «Sí llegó» a la vez: con la venta hecha no se rechaza, se termina de aprobar.
+  const yaAcreditada = async () => {
+    const { viva } = await ventaDeRecarga(db, r);
+    if (viva) await cerrarConVenta(db, r, viva);
+    if (viva || (await filaRecarga(db, id))?.estado === 'aprobada')
       throw new ErrorDatos('Esa recarga ya quedó aprobada y el saldo acreditado.', undefined, 409);
-    return vista(r);
+  };
+  await yaAcreditada();
+  if (!(await rechazarSinVenta(db, r, { motivo: motivo.slice(0, 200), autorId: p.autorId }))) {
+    await yaAcreditada();
+    return vista((await filaRecarga(db, id))!);
   }
   // C-MOTIVO-SIN-DOBLE-PUNTO: el motivo trae su punto; la frase no le suma otro.
   const enFrase = motivoEnFrase(motivo);
@@ -539,20 +676,41 @@ export async function capturaDeRecarga(db: D1Database, id: string, agenteId: str
 export async function recargasParaGerencia(db: D1Database) {
   const { results } = await db
     .prepare(
-      `SELECT r.*, u.nombre AS conductor, a.nombre AS responsable, z.nombre AS ciudad FROM recargas_pago_movil r
+      `SELECT r.*, u.nombre AS conductor, a.nombre AS responsable, z.nombre AS ciudad, z.pais FROM recargas_pago_movil r
          JOIN usuarios u ON u.id = r.conductor_id JOIN agentes a ON a.id = r.agente_id JOIN zonas z ON z.id = r.zona_id
         WHERE r.estado = 'pendiente' AND (r.escalada_en IS NOT NULL OR r.creado_en <= datetime('now', ?))
         ORDER BY r.creado_en LIMIT 100`,
     )
     .bind(`-${MINUTOS_ESCALAR} minutes`)
-    .all<FilaRecarga & { conductor: string; responsable: string; ciudad: string }>();
+    .all<DeGerencia & { pais: string }>();
+  const maximos = new Map<string, Awaited<ReturnType<typeof maximoRecibido>>>();
+  for (const pais of new Set(results.map((r) => r.pais)))
+    maximos.set(pais, await maximoRecibido(db, pais));
   return results.map((r) => ({
-    ...vista(r),
-    conductor: r.conductor,
-    responsable: r.responsable,
-    agenteId: r.agente_id,
-    ciudad: r.ciudad,
+    ...vistaGerencia(r),
+    recibidoMax: maximos.get(r.pais)?.(r) ?? null,
   }));
+}
+
+type DeGerencia = FilaRecarga & { conductor: string; responsable: string; ciudad: string };
+const vistaGerencia = (r: DeGerencia) => ({
+  ...vista(r),
+  conductor: r.conductor,
+  responsable: r.responsable,
+  agenteId: r.agente_id,
+  ciudad: r.ciudad,
+});
+
+/** «Últimas atendidas» de todas las ciudades, para Gerencia: lo pedido y lo que llegó. */
+export async function recargasAtendidas(db: D1Database) {
+  const { results } = await db
+    .prepare(
+      `SELECT r.*, u.nombre AS conductor, a.nombre AS responsable, z.nombre AS ciudad FROM recargas_pago_movil r
+         JOIN usuarios u ON u.id = r.conductor_id JOIN agentes a ON a.id = r.agente_id JOIN zonas z ON z.id = r.zona_id
+        WHERE r.atendida_en IS NOT NULL ORDER BY r.atendida_en DESC LIMIT 30`,
+    )
+    .all<DeGerencia>();
+  return results.map(vistaGerencia);
 }
 
 /** Gerencia confirma en nombre del responsable (con SU saldo para vender y su registro). */

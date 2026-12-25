@@ -106,6 +106,8 @@ export const AVISO = {
   operacionesBienvenida: 'divoox_operaciones_bienvenida',
   // C-COMERCIOS-REVISOR: al comercio en revisión, exactamente lo que le falta para aprobarlo.
   comercioFalta: 'divoox_comercio_falta',
+  // C-COMERCIO-SIN-CARTA: al comercio ya aprobado que todavía no cargó nada que vender.
+  comercioCarta: 'divoox_comercio_carta',
   // C-ESPERA-APERTURA: Divoox abrió en la ciudad donde pidió que le avisáramos.
   ciudadAbierta: 'divoox_ciudad_abierta',
   // C-CODIGO-LLEGA: a quien no confirmó su celular, el enlace que abre la pantalla de confirmarlo.
@@ -638,6 +640,21 @@ const PARES: readonly Par[] = [
       cuerpo:
         'Hi {{1}} 👋 We reviewed {{2}} on Divoox and to approve it we only need: {{3}}. Add it in the Divoox Merchant app or at divoox.com/panel and we will approve it right away.',
       ejemplos: ['Maria', 'Central Pizza', 'your cover photo'],
+    },
+  ),
+  // C-COMERCIO-SIN-CARTA (25 dic 2026): transaccional, sobre SU comercio ya aprobado. Sin promoción.
+  par(
+    AVISO.comercioCarta,
+    'comida',
+    {
+      cuerpo:
+        'Hola {{1}} 👋 {{2}} ya está aprobado en Divoox, pero todavía no tiene platos cargados y los clientes no lo pueden ver. Sube tus primeros platos con su precio en la app Divoox Merchant o en divoox.com/panel. Si quieres que carguemos tu carta por ti, responde este mensaje.',
+      ejemplos: ['María', 'Pizzería Central'],
+    },
+    {
+      cuerpo:
+        'Hi {{1}} 👋 {{2}} is approved on Divoox, but it has no dishes yet and customers cannot see it. Add your first dishes with their price in the Divoox Merchant app or at divoox.com/panel. If you want us to load your menu for you, reply to this message.',
+      ejemplos: ['Maria', 'Central Pizza'],
     },
   ),
   // ───────── La cuenta (C-CODIGO-LLEGA, 6 dic 2026)

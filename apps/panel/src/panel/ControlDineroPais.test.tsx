@@ -26,7 +26,7 @@ const config = (moneda: string, dias: number) => ({
   plazoPapeles: politica(dias),
 });
 
-function servidor() {
+function servidor(extra: Record<string, unknown> = {}) {
   const llamadas: { url: string; metodo: string; cuerpo: unknown }[] = [];
   let soltarVenezuela = () => {};
   const esperaVenezuela = new Promise<void>((listo) => {
@@ -46,7 +46,7 @@ function servidor() {
     if (url.includes('/admin/paises/US')) r = { config: config('USD', 0) };
     if (url.includes('/admin/paises/VE')) {
       if (metodo === 'GET') await esperaVenezuela;
-      r = { config: config('VES', 30) };
+      r = { config: { ...config('VES', 30), ...extra } };
     }
     return new Response(JSON.stringify(r), { status: 200 });
   });
@@ -75,5 +75,40 @@ describe('C-AJUSTES-PAIS-PROPIO: cada país enseña y guarda solo lo suyo', () =
       expect(guardado?.url).toContain('/admin/paises/VE');
       expect(guardado?.cuerpo).toMatchObject({ plazoPapeles: { dias: 30 } });
     });
+  });
+});
+
+describe('C-RECARGA-MONTO-RECIBIDO: el porcentaje máximo que puede llegar', () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it('entrar y salir de la casilla no cambia 105,5; acepta coma o punto; un texto deja lo que había', async () => {
+    const s = servidor({ recargaRecibidaMaxPb: 10_550 });
+    s.soltarVenezuela();
+    render(<ControlDinero idioma="es" />);
+    await userEvent.click(await screen.findByRole('tab', { name: 'VE' }));
+    const casilla = await screen.findByTestId('recarga-recibida-max');
+    expect(casilla).toHaveValue('105.5');
+    await userEvent.click(casilla);
+    await userEvent.tab();
+    expect(casilla).toHaveValue('105.5');
+    for (const [escrito, queda] of [
+      ['150,25', '150.25'],
+      ['doscientos', '150.25'],
+      ['', '150.25'],
+      ['5000', '1000'],
+      ['50', '100'],
+      ['120.5', '120.5'],
+    ] as const) {
+      await userEvent.clear(casilla);
+      if (escrito) await userEvent.type(casilla, escrito);
+      await userEvent.tab();
+      expect(casilla).toHaveValue(queda);
+    }
+    await userEvent.click(screen.getByRole('button', { name: /Guardar .*pa[ií]s|Guardar país/i }));
+    await waitFor(() =>
+      expect(s.llamadas.find((l) => l.metodo === 'PUT')?.cuerpo).toMatchObject({
+        recargaRecibidaMaxPb: 12_050,
+      }),
+    );
   });
 });
