@@ -357,7 +357,7 @@ describe('C-RECORDAR-LO-PEDIDO', () => {
     const e = await escenario();
     const c = await e.m.cuenta('repartidor', 'Conductor Con Pedidos');
     await pedir(e, c.id, 'seguro', 60);
-    await pedir(e, c.id, 'registro', 50);
+    await pedir(e, c.id, 'registro', 72);
     expect(await recordarLoPedido(e.env, e.m.DB, { ahora: DE_DIA })).toBe(1);
     expect(await recordarLoPedido(e.env, e.m.DB, { ahora: DE_DIA })).toBe(0);
     const a = await recordatorios(e, c.id);
