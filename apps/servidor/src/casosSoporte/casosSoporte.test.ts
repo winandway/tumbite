@@ -72,7 +72,12 @@ async function escenario() {
   const gerente = async (nombre: string, zonaId = EL_VIGIA.id) => {
     const a = await m.agente(nombre, zonaId);
     // Las cuentas de prueba nacen en inglés; esta gerencia habla español.
-    await m.DB.prepare("UPDATE usuarios SET idioma = 'es' WHERE id = ?").bind(a.usuarioId).run();
+    // …y, como un Gerente de verdad, ya confirmó el correo de su cuenta.
+    await m.DB.prepare(
+      "UPDATE usuarios SET idioma = 'es', correo_confirmado_en = datetime('now') WHERE id = ?",
+    )
+      .bind(a.usuarioId)
+      .run();
     expect((await puerta('GET', '/personas')).estado).toBe(200);
     const cargo = await m.DB.prepare(
       'SELECT id FROM gerentes_zona WHERE usuario_id = ? AND zona_id = ? AND fin_en IS NULL',
@@ -546,6 +551,47 @@ describe('C-CASOS-SOPORTE-FRENO: la entrada por correo de un caso lleva sus prop
     const nota = caso.publico.find((n) => n.texto.includes('Dime su saldo'));
     expect(nota?.desde_otra).toContain('su cargo ya no está vigente');
     expect(caso.publico.some((n) => n.autor === 'camila')).toBe(false);
+  });
+
+  it('un Gerente de Zona con dos ciudades no abre por correo en la del panel: lo decide el equipo; y con el correo sin confirmar no se abre nada', async () => {
+    const e = await escenario();
+    const g = await e.gerente('Ana Gerente');
+    await e.abrir(g.codigo);
+    const suCorreo = e.enviados[0]?.para ?? '';
+    const correo = {
+      de: suCorreo,
+      para: 'support@divoox.com',
+      asunto: 'Conductor sin viajes desde ayer',
+      texto: 'Un conductor del equipo está conectado desde ayer y no le llega ningún viaje.',
+    };
+    // El correo del panel es el de su cuenta: sin confirmar, no abre nada.
+    const confirmado = await e.m.DB.prepare(
+      'SELECT correo_confirmado_en AS en FROM usuarios WHERE id = ?',
+    )
+      .bind(g.usuarioId)
+      .first<{ en: string | null }>();
+    await e.m.DB.prepare('UPDATE usuarios SET correo_confirmado_en = NULL WHERE id = ?')
+      .bind(g.usuarioId)
+      .run();
+    expect((await e.llega(correo)).datos.motivo ?? '').not.toMatch(/^caso_soporte/);
+    expect((await e.puerta('GET', '/casos/C-2')).estado).toBe(404);
+    await e.m.DB.prepare('UPDATE usuarios SET correo_confirmado_en = ? WHERE id = ?')
+      .bind(confirmado?.en ?? '2026-01-01 00:00:00', g.usuarioId)
+      .run();
+    // Además dirige otra ciudad: el correo no dice de cuál habla.
+    const otra = await e.otraCiudad();
+    await e.m.DB.prepare(
+      `INSERT INTO gerentes_zona (id, usuario_id, zona_id, equipo_id, inicio_en)
+       VALUES ('gz-segunda', ?, ?, 'eq-x', date('now'))`,
+    )
+      .bind(g.usuarioId, otra)
+      .run();
+    expect((await e.llega(correo)).datos.motivo).toBe('caso_soporte_equipo');
+    expect((await e.puerta('GET', '/casos/C-2')).estado).toBe(404);
+    // Con una sola ciudad otra vez, abre su caso.
+    await e.m.DB.prepare("DELETE FROM gerentes_zona WHERE id = 'gz-segunda'").run();
+    expect((await e.llega(correo)).datos.motivo).toBe('caso_soporte');
+    expect((await e.puerta('GET', '/casos/C-2')).estado).toBe(200);
   });
 
   it('un Gerente de Zona sin panel abre por correo solo con el correo de su cuenta confirmado', async () => {

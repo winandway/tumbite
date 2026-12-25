@@ -6,6 +6,7 @@ import {
   type PersonaSoporte,
   contactoDe,
   personaPorId,
+  ciudadesDelGerente,
   gerenciaVigente,
   gerenciasVigentesPorCorreo,
 } from './codigos';
@@ -99,7 +100,12 @@ async function abrirPorCorreo(
   const resumen = (asunto.length >= 8 ? asunto : cuerpo.replace(/\s+/g, ' ')).slice(0, 140);
   // Con dos cargos no se adivina a cuál ciudad va, y un correo casi vacío no es un caso: lo ve una
   // persona del equipo. Lo mismo pasado el tope del día.
-  if (suyas.length > 1 || resumen.length < 8 || cuerpo.length < 12) return 'desviar';
+  // Dos cargos, o un Gerente de Zona con más de una ciudad: el correo no dice de cuál habla. No se
+  // abre en la ciudad del panel; lo ve una persona del equipo, que elige la ciudad al abrirlo.
+  const ambiguo =
+    suyas.length > 1 ||
+    (persona.cargo === 'gerente_zona' && (await ciudadesDelGerente(db, persona.ref_id)) > 1);
+  if (ambiguo || resumen.length < 8 || cuerpo.length < 12) return 'desviar';
   const hoy = await db
     .prepare(
       "SELECT COUNT(*) AS n FROM casos_soporte WHERE persona_id = ? AND creado_en > datetime('now', '-1 day')",

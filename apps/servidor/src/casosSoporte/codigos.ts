@@ -266,7 +266,8 @@ export async function personaPorId(db: D1Database, id: string) {
  * acabaría en los casos de la gerencia. Tampoco cuenta un cargo que ya terminó: quien dejó de ser
  * gerencia escribe a soporte como cualquier persona. Y el correo de la cuenta tiene que estar
  * CONFIRMADO: cualquiera puede cambiar el suyo a una dirección ajena, y sin confirmar no prueba nada
- * (el del panel del Gerente de Zona no lo cambia él solo).
+ * (el del panel del Gerente de Zona lo pone el equipo; si es el mismo de su cuenta, también tiene que
+ * estar confirmado). Con un correo sin confirmar nunca se abre nada solo.
  */
 export async function gerenciasVigentesPorCorreo(db: D1Database, correo: string) {
   const { results } = await db
@@ -277,7 +278,8 @@ export async function gerenciasVigentesPorCorreo(db: D1Database, correo: string)
                  SELECT g.id FROM gerentes_zona g JOIN usuarios u ON u.id = g.usuario_id
                    LEFT JOIN agentes a ON a.usuario_id = g.usuario_id AND a.zona_id = g.zona_id
                   WHERE g.fin_en IS NULL
-                    AND (a.correo = ?1 COLLATE NOCASE
+                    AND ((a.correo = ?1 COLLATE NOCASE
+                          AND (a.correo <> u.correo COLLATE NOCASE OR u.correo_confirmado_en IS NOT NULL))
                          OR (a.id IS NULL AND u.correo = ?1 COLLATE NOCASE AND u.correo_confirmado_en IS NOT NULL))))
            OR (p.cargo = 'fleet_partner' AND p.ref_id IN (
                  SELECT s.id FROM socios_flota s JOIN usuarios u ON u.id = s.usuario_id
@@ -291,6 +293,22 @@ export async function gerenciasVigentesPorCorreo(db: D1Database, correo: string)
     .bind(correo.trim().toLowerCase())
     .all<PersonaSoporte>();
   return results;
+}
+
+/**
+ * ¿En cuántas ciudades es Gerente de Zona, hoy, la persona detrás de ese cargo? Con más de una, un
+ * correo suyo no dice de cuál habla: no se abre en la del panel, lo decide una persona del equipo.
+ */
+export async function ciudadesDelGerente(db: D1Database, gerenteZonaId: string) {
+  const f = await db
+    .prepare(
+      `SELECT COUNT(DISTINCT g.zona_id) AS n FROM gerentes_zona g
+        WHERE g.fin_en IS NULL
+          AND g.usuario_id = (SELECT usuario_id FROM gerentes_zona WHERE id = ?)`,
+    )
+    .bind(gerenteZonaId)
+    .first<{ n: number }>();
+  return Number(f?.n ?? 0);
 }
 
 export type ContactoSoporte = {
