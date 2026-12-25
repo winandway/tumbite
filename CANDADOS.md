@@ -886,6 +886,7 @@ commit regenera este índice solo (C-CANDADOS-UN-ARCHIVO).
 - [C-MARCA-PUBLICA](docs/candados/C-MARCA-PUBLICA.md) · C-MARCA-PUBLICA (30 oct 2026) — todos los países
 - [C-MARCADOR-ANDROID--2](docs/candados/C-MARCADOR-ANDROID--2.md) · C-MARCADOR-ANDROID · Marcadores con vista propia que no se pintaban en Android (18 nov 2026) — todos los países
 - [C-MARCADOR-ANDROID](docs/candados/C-MARCADOR-ANDROID.md) · C-MARCADOR-ANDROID (segunda vuelta), C-MAPA-SIEMPRE-CLARO (sin 3D), C-MAPA-VISTA-PREVIA, C-CIERRE-VIAJE-QUEDA y C-HOJA-OFERTA · Cinco defectos de Driver vistos en el emulador de Android (paquete 13, 19 nov 2026) — todos los países
+- [C-MARCAS-VIAJAN-CON-LA-CUENTA](docs/candados/C-MARCAS-VIAJAN-CON-LA-CUENTA.md) · C-MARCAS-VIAJAN-CON-LA-CUENTA · las marcas de la bitácora que el código vuelve a leer viajan con la cuenta al mudar un estado (25 dic 2026, Richard: pendientes antes del primer corte) — Venezuela · servidor
 - [C-MARKETING-AVISOS](docs/candados/C-MARKETING-AVISOS.md) · C-MARKETING-AVISOS: los avisos al celular salen por grupos y solo desde plantillas verificadas (5 dic 2026, pedido de Richard para las pruebas y el lanzamiento del 12) — todos los países
 - [C-MAS-EN-LA-APP](docs/candados/C-MAS-EN-LA-APP.md) · C-MAS-EN-LA-APP (31 oct 2026, Richard grabando el video para Apple) — todos los países
 - [C-MAS-PEDIDOS](docs/candados/C-MAS-PEDIDOS.md) · C-MAS-PEDIDOS (2 nov 2026) — todos los países
@@ -946,6 +947,7 @@ commit regenera este índice solo (C-CANDADOS-UN-ARCHIVO).
 - [C-NOTAS-APPLE-SIN-CLAVES](docs/candados/C-NOTAS-APPLE-SIN-CLAVES.md) · C-NOTAS-APPLE-SIN-CLAVES · ninguna clave escrita en las notas para el revisor de Apple (22 dic 2026, auditor de tiendas, por orden de Gerencia) — todos los países · guion de notas de Apple de Divoox, Driver y Merchant
 - [C-NOTAS-CULPA](docs/candados/C-NOTAS-CULPA.md) · C-NOTAS-CULPA: las malas notas por culpa del restaurante no cuentan al repartidor (F18, 18 oct 2026)
 - [C-NOVEDADES-UN-ARCHIVO](docs/candados/C-NOVEDADES-UN-ARCHIVO.md) · C-NOVEDADES-UN-ARCHIVO · una novedad para conductores por archivo y su índice generado (16 dic 2026, sesión DevEx por orden de Gerencia: contrapropuesta CI/CD, fase 1 punto c) — todos los países · servidor y trenes
+- [C-NUMERACION-POR-ESTADO](docs/candados/C-NUMERACION-POR-ESTADO.md) · C-NUMERACION-POR-ESTADO · devolver un estado a la central no pisa filas numeradas de nadie (25 dic 2026, Richard: pendientes antes del primer corte) — Venezuela · servidor
 - [C-NUNCA-EN-BLANCO](docs/candados/C-NUNCA-EN-BLANCO.md) · C-NUNCA-EN-BLANCO y C-PUNTO-EXACTO (16 nov 2026) — todos los países
 - [C-NUNCA-MIAMI-POR-DEFECTO](docs/candados/C-NUNCA-MIAMI-POR-DEFECTO.md) · C-NUNCA-MIAMI-POR-DEFECTO · Un conductor con ciudad nunca queda en Miami (11 dic 2026, Richard) — todos los países · servidor
 - [C-OCHO-ICONOS-SIEMPRE](docs/candados/C-OCHO-ICONOS-SIEMPRE.md) · C-OCHO-ICONOS-SIEMPRE · El inicio del cliente pinta siempre los ocho servicios (Richard, 18 nov 2026) — todos los países
