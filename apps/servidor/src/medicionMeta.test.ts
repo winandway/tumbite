@@ -72,7 +72,14 @@ describe('C-META-MEDICION: el guion en las páginas', () => {
     expect(seMide(`/es/receipt/${codigo}`)).toBe(false);
   });
   it('ninguna página que se abre con un enlace secreto se mide', () => {
-    expect(RUTAS_CON_ENLACE_SECRETO).toContain('/receipt/');
+    for (const p of [
+      '/receipt/',
+      '/order-status/',
+      '/driver-trip/',
+      '/driver/join/',
+      '/precios/encuesta/',
+    ])
+      expect(RUTAS_CON_ENLACE_SECRETO).toContain(p);
     for (const p of RUTAS_CON_ENLACE_SECRETO) expect(RUTAS_PRIVADAS).toContain(p);
     const medidas = RUTAS_CON_ENLACE_SECRETO.flatMap((p) =>
       [`${p}abc`, `/es${p}abc`].filter((r) => seMide(r)),

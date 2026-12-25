@@ -60,8 +60,20 @@ describe('cabeceras de seguridad', () => {
     );
 
     it('el recibo de viaje está en la lista y las demás páginas conservan su política', async () => {
-      expect(RUTAS_CON_ENLACE_SECRETO).toContain('/receipt/');
-      for (const ruta of ['/', '/es', '/terms', '/es/docs/ordering', '/receipts', '/riders'])
+      for (const p of ['/receipt/', '/order-status/', '/driver-trip/', '/driver/join/'])
+        expect(RUTAS_CON_ENLACE_SECRETO).toContain(p);
+      // «/join/<código>» es el código público de un equipo: conserva su política y su medición.
+      for (const ruta of [
+        '/',
+        '/es',
+        '/terms',
+        '/es/docs/ordering',
+        '/receipts',
+        '/riders',
+        '/join/EQUIPOYBH',
+        '/es/join/EQUIPOYBH',
+        '/driver',
+      ])
         expect((await mini.request(ruta)).headers.get('Referrer-Policy')).toBe(
           'strict-origin-when-cross-origin',
         );

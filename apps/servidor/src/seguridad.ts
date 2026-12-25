@@ -11,12 +11,25 @@ export function esRespuestaDeDatos(ruta: string, tipo: string | null | undefined
 
 /**
  * C-ENLACE-SECRETO-NO-SALE (25 dic 2026, hallazgo del dueño del módulo web; todos los países): las
- * páginas que se abren con un código secreto en la dirección (ticket, viaje compartido, recibo de
- * viaje, entrega, contrato). Es la ÚNICA lista: de aquí salen las rutas privadas del servidor
+ * páginas que se abren con un código secreto en la dirección (ticket, viaje o pedido compartido,
+ * recibo de viaje, entrega, contrato, invitaciones personales, voto de precios). «/join/<código>» NO
+ * va aquí: es el código público de un equipo y sí se mide. Es la ÚNICA lista: de aquí salen las rutas privadas del servidor
  * (`RUTAS_PRIVADAS`), las páginas sin medición (`medicionMeta.ts`) y la política de referente de abajo.
  * Una página nueva con enlace secreto se agrega aquí y queda cubierta en los tres sitios.
  */
-export const RUTAS_CON_ENLACE_SECRETO = ['/t/', '/ride/', '/receipt/', '/deliver/', '/contract/'];
+export const RUTAS_CON_ENLACE_SECRETO = [
+  '/t/', // ticket de soporte
+  '/ride/', // viaje compartido en vivo
+  '/receipt/', // recibo de viaje
+  '/deliver/', // entrega de un paquete
+  '/contract/', // contrato para firmar
+  '/order-status/', // pedido compartido en vivo
+  '/driver-trip/', // ubicación en vivo del repartidor
+  '/driver/join/', // invitación personal de una empresa a su conductor
+  '/driver/lead/', // invitación personal de un líder
+  '/driver/fleet/', // invitación personal de un restaurante a su repartidor
+  '/precios/encuesta/', // voto de precios de un conductor
+];
 
 /** ¿Esta dirección lleva un código secreto? En español («/es/…») o en inglés. */
 export function esEnlaceSecreto(ruta: string): boolean {

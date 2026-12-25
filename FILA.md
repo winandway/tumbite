@@ -18,6 +18,10 @@
 - [x] [para: desarrollador] C-VERSION-SOLA devuelto en 5e78726194 (todos los países): corte a pasajero sin token de avisos, programado vencido que traba la mínima, mínima manual revertida e instalación de cero que sí cuenta (`apps/servidor/src/rutas/versionesApp.ts`).
 - [x] [para: desarrollador] C-FLEX-NUMERO-VERAZ (todos los países · Docs) — hecho en 764c85026c: quitar «sin que ninguno vea el número del otro» / «without either of you seeing the other’s number» de las guías de Flex en guias.ts (líneas 328, 4151, 7409, 11189) y de docsPublicos.ts, y ampliar el candado para que esa frase salga en rojo.
 
+## Devuelto por revisor-calidad el 25 dic · C-ENLACE-SECRETO-NO-SALE (todos los países)
+
+- [ ] [para: desarrollador] apps/servidor/src/seguridad.ts, línea 19: sumar a RUTAS_CON_ENLACE_SECRETO «/order-status/», «/driver-trip/», «/driver/join/», «/driver/fleet/», «/driver/lead/» y «/precios/encuesta/», con prueba en rojo; hoy cargan el píxel de Meta, que recibe la dirección secreta. «/join/<código>» se sigue midiendo.
+
 ## Sí llegó, con el monto que llegó de verdad (24 dic 2026, C-RECARGA-MONTO-RECIBIDO, Gerencia) — todos los países con pago móvil, hoy Venezuela · rama `fase-recarga-monto-recibido`
 
 - [x] [para: revisor-calidad] Segunda revisión de la rama `fase-recarga-monto-recibido` — visto bueno al código en bc009add951.
