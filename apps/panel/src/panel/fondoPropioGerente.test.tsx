@@ -146,6 +146,18 @@ describe('C-FONDO-PROPIO-GERENTE en el panel', () => {
     expect(llamadas.some((l) => l.ruta.includes('/captura'))).toBe(false);
   });
 
+  // 24 dic 2026, carga real de Valencia: una nota de 180 letras llegó al servidor y volvió con un
+  // aviso en inglés («Too big: expected string…»). La casilla no deja pasar del tope del servidor.
+  it('la nota no deja escribir más de las 120 letras que acepta el servidor', async () => {
+    servidor({ tope: 47_448_320 });
+    render(<SuperAgentes idioma="es" />);
+    const form = await abrir();
+    await userEvent.click(within(form).getByRole('radio', { name: /Lo pone el Gerente/ }));
+    const nota = within(form).getByLabelText(/Nota \(obligatoria\)/) as HTMLInputElement;
+    await userEvent.type(nota, 'a'.repeat(130));
+    expect(nota.value).toHaveLength(120);
+  });
+
   it('sube la constancia privada al confirmar y reintenta con el mismo archivo y la misma clave', async () => {
     const llamadas = servidor({ tope: 47_448_320 }, () => {
       throw new TypeError('respuesta perdida');

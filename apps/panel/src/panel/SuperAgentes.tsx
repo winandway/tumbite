@@ -1853,7 +1853,12 @@ function FormLibro({
           ) : null}
           <label className="campo">
             {propio ? tc.notaPropia : t.motivo}
-            <input value={v.motivo} onChange={(e) => b.cambiar('motivo', e.target.value)} />
+            {/* El servidor acepta 120 letras: la casilla no deja pasar de ahí (sin aviso en inglés). */}
+            <input
+              value={v.motivo}
+              maxLength={120}
+              onChange={(e) => b.cambiar('motivo', e.target.value)}
+            />
           </label>
           <div className="fila-botones">
             <button type="submit" className="boton">
