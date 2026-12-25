@@ -1,3 +1,9 @@
+2026-12-24 · revisor-calidad · Atajos repetidos de Camila APROBADO como dueño, 595 pruebas de Camila, typecheck y lint limpios; falta la verificación completa en la nube · ok · ad2c5a6f055
+
+2026-12-24 · revisor-calidad · Atajos repetidos de Camila, segunda revisión DEVUELTO por botón en inglés errado, código del viaje y seguridad sin línea de emergencia · falló · 4073f19d216
+
+2026-12-24 · revisor-calidad · Atajos repetidos de Camila DEVUELTO por falsos positivos (código, app de conductor, cancelar) y porque saltan el reporte de fallo · falló · 7cfd1a76df2
+
 2026-12-24 · revisor-calidad · Camila Driver APROBADO para el tren tras limitar las lecturas, 37 pruebas en UTC · ok · 54977dd52df
 
 2026-12-24 · revisor-calidad · Camila Driver APROBADO para el tren tras corregir el filtro de rechazos, 24 pruebas locales · ok · ec153f108ef
