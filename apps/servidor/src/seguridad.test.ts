@@ -74,6 +74,15 @@ describe('cabeceras de seguridad', () => {
       expect(await politica('/driver/')).toBe('strict-origin-when-cross-origin');
     });
 
+    it('C-DATOS-FUERA-DE-LA-CONSULTA: con la ubicación o la dirección de la persona en la consulta solo viaja el origen', async () => {
+      const politica = async (ruta: string) =>
+        (await mini.request(ruta)).headers.get('Referrer-Policy');
+      expect(await politica('/app/?lat=8.62&lng=-71.65')).toBe('strict-origin');
+      expect(await politica('/app/?direccion=Av.%2015')).toBe('strict-origin');
+      expect(await politica('/app/')).toBe('strict-origin-when-cross-origin');
+      expect(await politica('/app/?servicio=moto')).toBe('strict-origin-when-cross-origin');
+    });
+
     it('el recibo de viaje está en la lista y las demás páginas conservan su política', async () => {
       for (const p of ['/receipt/', '/order-status/', '/driver-trip/', '/driver/join/'])
         expect(RUTAS_CON_ENLACE_SECRETO).toContain(p);

@@ -1,7 +1,32 @@
 import { useState } from 'react';
 import { CampoDireccion } from './CampoDireccion';
 import { Icono } from './Icono';
-import { type Idioma, almacenNavegador, enIdioma, useBorrador } from '@tumbite/compartido';
+import {
+  type Idioma,
+  type LlegadaPortada,
+  almacenDeSesion,
+  almacenNavegador,
+  enIdioma,
+  guardarLlegadaPortada,
+  useBorrador,
+} from '@tumbite/compartido';
+
+/**
+ * C-DATOS-FUERA-DE-LA-CONSULTA: a la app se llega con «/app/» a secas. Dónde está la persona y la
+ * dirección que escribió van por la sesión del navegador, no por la dirección de la página (esa
+ * página se mide). Solo si el navegador no deja guardar se usa la consulta, como antes: el servidor
+ * no mide esa carga y la app la limpia de la barra al llegar.
+ */
+export function direccionDeLaApp(datos: LlegadaPortada): string {
+  if (guardarLlegadaPortada(almacenDeSesion(), datos)) return '/app/';
+  const q = new URLSearchParams();
+  if (datos.lat !== undefined && datos.lng !== undefined) {
+    q.set('lat', String(datos.lat));
+    q.set('lng', String(datos.lng));
+  }
+  if (datos.direccion) q.set('direccion', datos.direccion);
+  return `/app/?${q.toString()}`;
+}
 
 const T = {
   es: {
@@ -58,8 +83,7 @@ export function Buscador({ idioma, modo }: { idioma: Idioma; modo?: number }) {
       const d = (await r.json()) as { fueraDeZona?: boolean };
       if (!d.fueraDeZona) {
         // Dentro de la zona: directo a la app con la ubicación puesta.
-        const extra = direccion ? `&direccion=${encodeURIComponent(direccion)}` : '';
-        window.location.href = `/app/?lat=${lat}&lng=${lng}${extra}`;
+        window.location.href = direccionDeLaApp({ lat, lng, direccion });
         return;
       }
       // C-SIN-LISTA-DE-CIUDADES: se le invita a anotarse, sin enumerar dónde funciona.
@@ -90,7 +114,7 @@ export function Buscador({ idioma, modo }: { idioma: Idioma; modo?: number }) {
     e.preventDefault();
     if (!texto.trim()) return setMensaje(t.vacio);
     // La dirección escrita viaja a la app, que la deja puesta en el pedido.
-    window.location.href = `/app/?direccion=${encodeURIComponent(texto.trim())}`;
+    window.location.href = direccionDeLaApp({ direccion: texto.trim() });
   }
 
   return (

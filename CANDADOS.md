@@ -403,6 +403,7 @@ commit regenera este índice solo (C-CANDADOS-UN-ARCHIVO).
 - [C-CUPON-USOS](docs/candados/C-CUPON-USOS.md) · C-CUPON-USOS y C-PROMO-CONDICIONES (20 nov 2026, orden de Gerencia para El Vigía) — todos los países
 - [C-CUPONES-DIRECCIONES](docs/candados/C-CUPONES-DIRECCIONES.md) · C-CUPONES-DIRECCIONES: direcciones guardadas y cupones reales (puntos 14 y 15, 18 oct 2026)
 - [C-CUPOS-REGALO-ZONA](docs/candados/C-CUPOS-REGALO-ZONA.md) · C-CUPOS-REGALO-ZONA — cupos de regalo de campaña por zona, que nunca se pasan (6 dic 2026, apertura de Valencia, Richard por Gerencia) — todos los países, por zona
+- [C-DATOS-FUERA-DE-LA-CONSULTA](docs/candados/C-DATOS-FUERA-DE-LA-CONSULTA.md) · C-DATOS-FUERA-DE-LA-CONSULTA · Lo que la persona le dice a la portada no viaja en la dirección de la página (25 dic 2026, hallazgo del revisor de calidad, orden de Gerencia) — todos los países · web, app del cliente, servidor
 - [C-DATOS-PAIS](docs/candados/C-DATOS-PAIS.md) · C-DATOS-PAIS, C-TELEFONO-E164 y C-TERRITORIO-OFICIAL: una sola pieza de datos de país (21 nov 2026, pedido de Richard: «a la altura de Uber») — todos los países
 - [C-DECISIONES-MERCADO](docs/candados/C-DECISIONES-MERCADO.md) · C-DECISIONES-MERCADO · Retiro mínimo, tope del reembolso automático y comida de un pedido listo cancelado (13 nov 2026) — todos los países
 - [C-DELEGAR-GERENTE](docs/candados/C-DELEGAR-GERENTE.md) · C-DELEGAR-GERENTE · el Gerente de Zona da herramientas a su equipo (13 dic 2026, Richard por Gerencia) — todos los países · servidor y panel

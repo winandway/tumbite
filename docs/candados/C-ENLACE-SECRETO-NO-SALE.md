@@ -1,6 +1,7 @@
 ## C-ENLACE-SECRETO-NO-SALE · Una página que se abre con un código secreto no se mide, no deja referente y no se indexa (25 dic 2026, hallazgo del revisor de calidad) — todos los países · servidor
 
 - **Qué pasaba:** varias páginas se abren con un código secreto en la dirección. Dos de ellas, el pedido compartido en vivo (`/order-status/…`) y la ubicación del repartidor (`/driver-trip/…`), cargaban en producción el guion de medición y el píxel de Meta, que recibe la dirección completa. Además, desde cualquiera de esas páginas, tocar un enlace del menú mandaba la dirección secreta como referente a la portada, que sí se mide.
+- **Qué manda el píxel de verdad [OBS, 25 dic 2026]:** en una visita a la portada se capturó el `PageView`: lleva la dirección completa de la página (`dl`), la dirección completa de la página anterior (`rl`), el título, la descripción y textos de la página. Detalle en C-DATOS-FUERA-DE-LA-CONSULTA. Por eso una página con código no puede llevar el guion ni dejar su dirección como referente.
 - **Causa real:** había dos listas a mano (las rutas privadas del servidor y las páginas sin medición) y ninguna cubría todas las páginas con código. La política de referente era la misma para todo el sitio.
 - **Qué se hizo:**
   - **Una sola lista**, `RUTAS_CON_ENLACE_SECRETO` en `apps/servidor/src/seguridad.ts`: ticket, viaje compartido, recibo de viaje, entrega, contrato, pedido compartido, ubicación del repartidor, las tres invitaciones personales de Driver y el voto de precios.

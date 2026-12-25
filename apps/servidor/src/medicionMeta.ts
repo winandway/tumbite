@@ -3,7 +3,7 @@ import { z } from 'zod';
 import type { Env } from './env';
 import {
   limiteIntentos,
-  llevaCodigoSecreto,
+  noDebeSalir,
   PAGINAS_CON_CODIGO_EN_LA_CONSULTA,
   RUTAS_CON_ENLACE_SECRETO,
 } from './seguridad';
@@ -77,7 +77,8 @@ export function conMedicion(
   if (typeof HTMLRewriter === 'undefined' || !seMide(ruta)) return res;
   // C-ENLACE-SECRETO-NO-SALE: «/driver/?invitacion=<código>» es una página que sí se mide, menos
   // cuando llega con el código de una invitación personal.
-  if (url && llevaCodigoSecreto(url)) return res;
+  // C-DATOS-FUERA-DE-LA-CONSULTA: tampoco con la ubicación o la dirección de la persona.
+  if (url && noDebeSalir(url)) return res;
   const id =
     /^\d{10,20}$/.test(env.META_PIXEL_ID ?? '') && llevaPixel(ruta) ? env.META_PIXEL_ID : null;
   return new HTMLRewriter()

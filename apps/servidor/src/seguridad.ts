@@ -1,4 +1,5 @@
 import type { Context, MiddlewareHandler } from 'hono';
+import { PARAMETROS_DE_LLEGADA } from '@tumbite/compartido';
 import { enIdiomaDePeticion, idiomaDeLaPeticion } from './mensajesEn';
 
 /** C-DRIVER-POCOS-MEGAS: la política de una respuesta de datos (JSON): nada se carga y nadie la enmarca. */
@@ -50,6 +51,20 @@ export const PAGINAS_CON_CODIGO_EN_LA_CONSULTA = [
  */
 export const PARAMETROS_CON_CODIGO = ['invitacion'];
 
+/**
+ * C-DATOS-FUERA-DE-LA-CONSULTA: datos de la persona que un enlace viejo todavía puede traer en la
+ * consulta (dónde está y la dirección que escribió en la portada). La carga que llega con ellos no se
+ * mide y solo deja viajar el origen; la app los quita de la barra al llegar.
+ */
+export function llevaDatosDeLaPersona(url: string): boolean {
+  const u = new URL(url, 'https://divoox.com');
+  return PARAMETROS_DE_LLEGADA.some((p) => !!u.searchParams.get(p));
+}
+
+/** ¿La dirección completa de esta página lleva algo que no debe salir de Divoox? */
+export const noDebeSalir = (url: string): boolean =>
+  llevaCodigoSecreto(url) || llevaDatosDeLaPersona(url);
+
 /** ¿Esta dirección completa (ruta y consulta) lleva un código secreto? */
 export function llevaCodigoSecreto(url: string): boolean {
   const u = new URL(url, 'https://divoox.com');
@@ -96,7 +111,7 @@ export const cabecerasSeguridad: MiddlewareHandler = async (c, next) => {
   // para saber en qué sitio está.
   h.set(
     'Referrer-Policy',
-    llevaCodigoSecreto(c.req.url) ? 'strict-origin' : 'strict-origin-when-cross-origin',
+    noDebeSalir(c.req.url) ? 'strict-origin' : 'strict-origin-when-cross-origin',
   );
   h.set('Permissions-Policy', 'camera=(), microphone=(), geolocation=(self), payment=(self)');
   h.set(
