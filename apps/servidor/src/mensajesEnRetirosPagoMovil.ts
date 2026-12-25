@@ -78,6 +78,15 @@ export const MENSAJES_EN_RETIROS_PAGO_MOVIL: [string, string][] = [
     'La cuenta de ese conductor ya no existe. No se acreditó nada: escríbele a Gerencia para devolverle el pago.',
     'That driver’s account no longer exists. Nothing was credited: write to Management to return the payment.',
   ],
+  // C-RETIRO-CORREGIR-DATOS (25 dic 2026)
+  [
+    'Los datos de este retiro cambiaron mientras lo tenías abierto. No se marcó como pagado.',
+    'The details of this payout changed while you had it open. It wasn’t marked as paid.',
+  ],
+  [
+    'Recarga esta página para ver los datos vigentes de este retiro. No se marcó como pagado.',
+    'Reload this page to see the current details of this payout. It wasn’t marked as paid.',
+  ],
   // C-CAJA-GERENTE (8 dic 2026)
   [
     'Solo se revisa la captura de un retiro ya pagado.',

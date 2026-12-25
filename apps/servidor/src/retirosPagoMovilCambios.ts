@@ -1,4 +1,4 @@
-import { bancoVenezuela } from '@tumbite/compartido';
+import { bancoVenezuela, formatearMonto } from '@tumbite/compartido';
 import { nuevoId } from './cripto';
 import type { Env } from './env';
 import type { QuienOpera } from './gerentesOperaciones';
@@ -42,7 +42,7 @@ const estadoDe = (db: D1Database, id: string) =>
     .bind(id)
     .first<DatosPagoMovil & { estado: string }>();
 
-/** La corrección, ya sabiendo que quien la pide puede tocar ESE retiro. true si cambió algo. */
+/** La corrección, ya sabiendo que quien la pide puede tocar ESE retiro. Lo nuevo, o null si no cambió. */
 async function corregir(
   db: D1Database,
   f: { id: string; pais: string; estado: string; conductor_id: string; zona_id: string },
@@ -75,10 +75,63 @@ async function corregir(
       )
       .bind(...llaves),
   ]);
-  if (r[1]?.meta.changes) return true;
+  if (r[1]?.meta.changes) return d;
   // Sin cambio: o ya tenía esos mismos datos (un toque repetido) o se cerró mientras tanto.
-  if ((await estadoDe(db, f.id))?.estado === 'pendiente') return false;
+  if ((await estadoDe(db, f.id))?.estado === 'pendiente') return null;
   throw new ErrorDatos(YA_CERRADO, undefined, 409);
+}
+
+// Cédula y celular van tapados en los avisos: se leen en la pantalla bloqueada de un teléfono.
+const fin = (x: string) => `···${x.replace(/\D/g, '').slice(-3)}`;
+const loQueCambio = (pais: string, antes: DatosPagoMovil, d: DatosPagoMovil, i: 'es' | 'en') =>
+  [
+    antes.banco !== d.banco &&
+      `${i === 'es' ? 'banco' : 'bank'}: ${conNombre(pais, antes.banco)} → ${conNombre(pais, d.banco)}`,
+    antes.cedula !== d.cedula &&
+      `${i === 'es' ? 'cédula' : 'ID number'}: ${fin(antes.cedula)} → ${fin(d.cedula)}`,
+    antes.telefono !== d.telefono &&
+      `${i === 'es' ? 'celular' : 'phone'}: ${fin(antes.telefono)} → ${fin(d.telefono)}`,
+  ]
+    .filter(Boolean)
+    .join('; ');
+
+/**
+ * Condición del tesorero (25 dic 2026): cuando el cambio lo hace el Gerente de Operaciones, el Gerente
+ * de Zona lo sabe en el momento (el mismo aviso de las recargas, que abre su pestaña «Retiros»): quién,
+ * qué retiro y qué cambió. Si lo hace el propio Gerente no se le avisa a sí mismo.
+ */
+async function avisarAlGerente(
+  env: Env,
+  db: D1Database,
+  a: QuienOpera,
+  f: { conductor_id: string; monto: number; moneda: string },
+  accion: 'corregido' | 'devuelto',
+  detalle: (i: 'es' | 'en') => string,
+) {
+  if (!a.operador || !a.usuario_id) return;
+  const operador = a.operador.nombre;
+  const persona = await db
+    .prepare('SELECT nombre FROM usuarios WHERE id = ?')
+    .bind(f.conductor_id)
+    .first<{ nombre: string }>();
+  const conductor = persona?.nombre ?? '';
+  await notificar(env, db, a.usuario_id, (i) => {
+    const monto = formatearMonto(Number(f.monto), f.moneda, i);
+    const datos = { tipo: 'retiro_pago_movil', ruta: '/es/gerente?vista=retiros' };
+    return i === 'es'
+      ? {
+          titulo: accion === 'corregido' ? 'Corrigieron un retiro' : 'Devolvieron un retiro',
+          cuerpo: `${operador}, tu Gerente de Operaciones, ${accion === 'corregido' ? 'corrigió' : 'devolvió'} el retiro de ${monto} de ${conductor}. ${detalle(i)}`,
+          canal: 'dinero',
+          datos,
+        }
+      : {
+          titulo: accion === 'corregido' ? 'A payout was corrected' : 'A payout was returned',
+          cuerpo: `${operador}, your Operations Manager, ${accion === 'corregido' ? 'corrected' : 'returned'} ${conductor}’s ${monto} payout. ${detalle(i)}`,
+          canal: 'dinero',
+          datos,
+        };
+  }).catch((e: unknown) => console.error('retiro pago móvil: aviso al Gerente', e));
 }
 
 /** El Gerente de la zona (o su Gerente de Operaciones) corrige los datos y el conductor se entera. */
@@ -90,7 +143,13 @@ export async function corregirRetiroDeZona(
   p: DatosPagoMovil,
 ) {
   const f = await retiroDeZona(db, a, id, correosRevisorExtra(env));
-  if (!(await corregir(db, f, p, quienDelPanel(a)))) return;
+  const d = await corregir(db, f, p, quienDelPanel(a));
+  if (!d) return;
+  await avisarAlGerente(env, db, a, f, 'corregido', (i) =>
+    i === 'es'
+      ? `Cambió ${loQueCambio(f.pais, f, d, i)}.`
+      : `Changed ${loQueCambio(f.pais, f, d, i)}.`,
+  );
   await notificar(env, db, { id: f.conductor_id, app: 'repartidor' }, (i) =>
     i === 'es'
       ? {
@@ -151,6 +210,11 @@ export async function devolverRetiroDeZona(
       )
       .bind(nuevoId(), quien.por, a.id, a.operador?.id ?? null, limpio, id, a.zona_id, extra),
   });
+  // El motivo lo escribe una persona: si puso la cédula o el celular, en el aviso salen tapados.
+  const tapado = limpio.replace(/\d[\d.\s-]{4,}\d/g, fin);
+  await avisarAlGerente(env, db, a, f, 'devuelto', (i) =>
+    i === 'es' ? `Motivo: ${tapado}.` : `Reason: ${tapado}.`,
+  );
   const usd = (Number(f.monto) / 100).toFixed(2);
   await notificar(env, db, { id: f.conductor_id, app: 'repartidor' }, (i) =>
     i === 'es'

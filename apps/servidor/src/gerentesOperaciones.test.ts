@@ -347,7 +347,12 @@ describe('C-GERENTE-OPERACIONES: ninguna ruta del Gerente le muestra su dinero',
       'POST',
       '/agent/withdrawals/:id/pay',
       `withdrawals/${retiroId}/pay`,
-      { captura: captura.datos.captura, referencia: '0001234', montoCaptura: 100_000 },
+      {
+        captura: captura.datos.captura,
+        referencia: '0001234',
+        montoCaptura: 100_000,
+        vistos: { banco: '0105', cedula: 'V-12345678', telefono: '0414-0000001' },
+      },
     );
     expect(retiro.estado, JSON.stringify(retiro.datos)).toBe(200);
     const devuelto = await revisar(

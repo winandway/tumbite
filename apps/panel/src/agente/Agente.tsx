@@ -207,10 +207,17 @@ const bolivares = (monto: number | null, tasa: number | null, idioma: Idioma) =>
 
 /**
  * C-ENLACE-BANDEJA (13 dic 2026): los avisos al Gerente (correo, celular) abren su panel directo en la
- * bandeja que toca: «?vista=soporte», «?vista=recargas» o «?vista=caja». Cualquier otro valor: el inicio.
+ * bandeja que toca: «?vista=soporte», «?vista=recargas», «?vista=retiros» o «?vista=caja». Cualquier otro valor: el inicio.
  */
 // C-PANICO-ALERTAS-ZONA: «?vista=panico» abre la pestaña «Pánico» (el enlace de la alerta).
-export const VISTAS_DE_ENLACE = ['soporte', 'recargas', 'caja', 'registros', 'panico'] as const;
+export const VISTAS_DE_ENLACE = [
+  'soporte',
+  'recargas',
+  'retiros',
+  'caja',
+  'registros',
+  'panico',
+] as const;
 export function vistaDeEnlace(search: string): 'inicio' | (typeof VISTAS_DE_ENLACE)[number] {
   const v = new URLSearchParams(search).get('vista');
   return (VISTAS_DE_ENLACE as readonly string[]).includes(v ?? '')

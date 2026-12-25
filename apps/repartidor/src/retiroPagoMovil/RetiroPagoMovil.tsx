@@ -23,7 +23,14 @@ import {
 } from '@tumbite/movil';
 import { CorregirDatos } from './CorregirDatos';
 import { SelectorBanco } from './SelectorBanco';
-import { BORRADOR_RETIRO, type FalloRetiro, centavosDe, falloRetiro } from './logica';
+import {
+  BORRADOR_RETIRO,
+  type DatosRetiro,
+  type FalloRetiro,
+  cambioDatos,
+  centavosDe,
+  falloRetiro,
+} from './logica';
 
 /**
  * C-RETIRO-PAGO-MOVIL (7 dic 2026, orden de Richard) — todos los países sin retiro por Stripe (hoy
@@ -65,8 +72,10 @@ const T = {
     anulado: 'Anulado por Divoox: el dinero volvió a tu saldo',
     devuelto: 'Devuelto por tu Gerente: el dinero volvió a tus ganancias',
     motivo: (m: string) => `Motivo: ${m}`,
+    revisa:
+      'Te devolvieron un retiro con estos mismos datos. Revisa el banco, la cédula y el celular antes de pedirlo.',
     corregir: 'Corregir mis datos',
-    corregido: 'Listo. Tu Gerente de Zona ya ve tus datos nuevos.',
+    corregido: 'Listo. Tu retiro quedó con tus datos nuevos.',
     verCaptura: 'Ver la captura',
     ocultarCaptura: 'Ocultar la captura',
     sinCaptura: 'No pudimos abrir la captura. Intenta de nuevo.',
@@ -109,8 +118,10 @@ const T = {
     anulado: 'Canceled by Divoox: the money went back to your balance',
     devuelto: 'Returned by your Zone Manager: the money went back to your earnings',
     motivo: (m: string) => `Reason: ${m}`,
+    revisa:
+      'A withdrawal with these same details was returned to you. Check the bank, ID, and phone before you request it.',
     corregir: 'Correct my details',
-    corregido: 'Done. Your Zone Manager can see your new details.',
+    corregido: 'Done. Your withdrawal now has your new details.',
     verCaptura: 'See the screenshot',
     ocultarCaptura: 'Hide the screenshot',
     sinCaptura: 'We couldn’t open the screenshot. Try again.',
@@ -151,7 +162,9 @@ export type EstadoRetiroPagoMovil = {
   minimo: number;
   maximo: number;
   tasa: { tasa: number; fecha: string } | null;
-  guardado: { banco: string; cedula: string; telefono: string } | null;
+  guardado: DatosRetiro | null;
+  /** C-RETIRO-CORREGIR-DATOS: igual que un retiro que le devolvieron; se escribe CON su aviso. */
+  porRevisar?: DatosRetiro | null;
   pendiente: Retiro | null;
   historial: Retiro[];
 };
@@ -227,7 +240,7 @@ export function RetiroPagoMovil({
     setAviso('');
     setError('');
     // Lo guardado la vez pasada (o su cuenta de pago móvil) ya viene escrito.
-    const g = datos.guardado;
+    const g = datos.guardado ?? datos.porRevisar;
     if (g && !b.valores.telefono) {
       b.cambiar('banco', g.banco);
       b.cambiar('cedula', g.cedula);
@@ -483,7 +496,12 @@ export function RetiroPagoMovil({
                 setAviso(t.corregido);
                 reintentar((x) => x + 1);
               }}
-              alCambiarEstado={() => reintentar((x) => x + 1)}
+              alCambiarEstado={(mensaje) => {
+                // Se dice fuera del formulario: al releer, el retiro (y el formulario) puede irse.
+                setCorrigiendo(false);
+                setError(mensaje);
+                reintentar((x) => x + 1);
+              }}
             />
           ) : (
             <Boton
@@ -493,6 +511,7 @@ export function RetiroPagoMovil({
               alTocar={() => {
                 mostrarImportes?.();
                 setAviso('');
+                setError('');
                 setCorrigiendo(true);
               }}
             />
@@ -518,6 +537,15 @@ export function RetiroPagoMovil({
             idioma={idioma}
             empezar={() => void b.empezarDeNuevo()}
           />
+          {e.porRevisar && !cambioDatos(b.valores, e.porRevisar) ? (
+            <Text
+              accessibilityRole="alert"
+              testID="retiro-pm-revisa"
+              style={{ color: C.primario, fontWeight: '700' }}
+            >
+              {t.revisa}
+            </Text>
+          ) : null}
           {e.pais === 'VE' ? (
             <SelectorBanco
               etiqueta={t.banco}

@@ -352,6 +352,115 @@ describe('C-RETIRO-CORREGIR-DATOS en el panel del Gerente', () => {
     expect(screen.getByLabelText('Cédula del titular')).toHaveValue('V-1');
   });
 
+  /** El servidor de siempre, pero alguien corrige la cédula mientras el Gerente mira la lista. */
+  function servidorQueCambia(cuando: 'al pagar' | 'al releer') {
+    const pedidos = servidor();
+    const base = globalThis.fetch;
+    const nuevo = { ...RETIRO, cedula: 'V-87654321' };
+    const estado = { corregido: false, sinLista: false };
+    vi.stubGlobal('fetch', async (url: string, init?: RequestInit) => {
+      const ruta = String(url);
+      const r = await base(url, init);
+      if (ruta.endsWith('/pay')) {
+        const { vistos } = JSON.parse(String(init?.body));
+        if (cuando === 'al pagar') estado.corregido = true;
+        if (estado.corregido && vistos?.cedula !== nuevo.cedula)
+          return Response.json(
+            { error: 'Los datos cambiaron.', codigo: 'datos_cambiaron' },
+            { status: 409 },
+          );
+      }
+      if (!ruta.endsWith('/withdrawals')) return r;
+      if (estado.sinLista) return Response.json({ error: 'Sin lista.' }, { status: 500 });
+      return Response.json({
+        horas: 72,
+        tasa: null,
+        retiros: [estado.corregido ? nuevo : RETIRO, { ...RETIRO, id: 'r2', conductor: 'Otro' }],
+      });
+    });
+    return { pedidos, estado };
+  }
+  const adjuntar = async (n = 0) => {
+    await userEvent.upload(
+      (await screen.findAllByTestId('agente-retiro-subir'))[n]!,
+      new File([new Uint8Array([0xff, 0xd8, 0xff, 0xe0])], 'pago.jpg', { type: 'image/jpeg' }),
+    );
+    await screen.findByText(/Captura adjunta/);
+    await userEvent.type(screen.getAllByTestId('agente-retiro-monto')[n]!, '10000');
+    await userEvent.type(screen.getAllByLabelText('Número de referencia')[n]!, '00123456');
+  };
+  const pagos = (pedidos: Pedido[]) =>
+    pedidos.filter((p) => p.ruta.endsWith('/r1/pay')).map((p) => p.cuerpo);
+
+  it('paga con los datos que estaban a la vista; si cambiaron, relee y dice qué hacer si ya transfirió', async () => {
+    const { pedidos } = servidorQueCambia('al pagar');
+    render(<RetirosPorPagar idioma="es" />);
+    await adjuntar();
+    await userEvent.click(screen.getAllByTestId('agente-retiro-pagar')[0]!);
+    const aviso = await screen.findByTestId('agente-retiro-cambiaron');
+    expect(pagos(pedidos)).toEqual([
+      expect.objectContaining({
+        vistos: { banco: '0102', cedula: 'V-12345678', telefono: '0414-0000001' },
+      }),
+    ]);
+    // Los nuevos arriba, los que él tenía en el aviso, y el camino si ya transfirió.
+    expect(screen.getByText('V-87654321')).toBeTruthy();
+    expect(aviso.textContent).toContain('V-12345678');
+    expect(aviso.textContent).toContain('no transfieras otra vez');
+    expect(aviso.textContent).toContain('«Corregir datos»');
+    // Hasta que diga que los vio no puede pagar, y la captura de antes no sirve para los nuevos.
+    expect(screen.getAllByTestId('agente-retiro-pagar')[0]).toBeDisabled();
+    await userEvent.click(screen.getByRole('button', { name: 'Ya vi los datos nuevos' }));
+    expect(screen.queryByTestId('agente-retiro-cambiaron')).toBeNull();
+    expect(screen.queryByText(/Captura adjunta/)).toBeNull();
+    await adjuntar();
+    await userEvent.click(screen.getAllByTestId('agente-retiro-pagar')[0]!);
+    await waitFor(() =>
+      expect(pagos(pedidos).at(-1)).toMatchObject({ vistos: { cedula: 'V-87654321' } }),
+    );
+  });
+
+  it('si la lista se relee sola con datos nuevos, no los da por vistos', async () => {
+    const { pedidos, estado } = servidorQueCambia('al releer');
+    render(<RetirosPorPagar idioma="es" />);
+    await adjuntar(1);
+    estado.corregido = true;
+    // Paga el OTRO retiro: eso relee la lista y trae la cédula nueva de este.
+    await userEvent.click(screen.getAllByTestId('agente-retiro-pagar')[1]!);
+    const aviso = await screen.findByTestId('agente-retiro-cambiaron');
+    expect(aviso.textContent).toContain('V-12345678');
+    expect(screen.getAllByTestId('agente-retiro-pagar')[0]).toBeDisabled();
+    expect(pagos(pedidos)).toHaveLength(0);
+  });
+
+  it('si al releer falla la conexión, la explicación sigue ahí cuando vuelve la lista', async () => {
+    const { estado } = servidorQueCambia('al pagar');
+    render(<RetirosPorPagar idioma="es" />);
+    await adjuntar();
+    estado.sinLista = true;
+    await userEvent.click(screen.getAllByTestId('agente-retiro-pagar')[0]!);
+    const volver = await screen.findByRole('button', { name: 'Volver a consultar' });
+    estado.sinLista = false;
+    await userEvent.click(volver);
+    expect((await screen.findByTestId('agente-retiro-cambiaron')).textContent).toContain(
+      'V-12345678',
+    );
+  });
+
+  it('lo que corrige él mismo no le sale como un cambio ajeno', async () => {
+    const { estado } = servidorQueCambia('al releer');
+    render(<RetirosPorPagar idioma="es" />);
+    await userEvent.click((await screen.findAllByTestId('retiro-corregir'))[0]!);
+    const cedula = screen.getByLabelText('Cédula del titular');
+    await userEvent.clear(cedula);
+    await userEvent.type(cedula, 'V-87654321');
+    await userEvent.type(screen.getByLabelText(/PIN/), '2580');
+    estado.corregido = true;
+    await userEvent.click(screen.getByTestId('retiro-cambio-confirmar'));
+    expect(await screen.findByText('V-87654321')).toBeTruthy();
+    await waitFor(() => expect(screen.queryByTestId('agente-retiro-cambiaron')).toBeNull());
+  });
+
   it('se ve quién lo corrigió y qué decía antes, y lo devuelto con su motivo', async () => {
     const antes = { banco: 'Banco de Venezuela', cedula: 'V-123456789', telefono: '0414-0000001' };
     const cambio = {

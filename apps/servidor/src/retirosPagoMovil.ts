@@ -1,4 +1,5 @@
 import {
+  BANCOS_VENEZUELA,
   bancoVenezuela,
   equivalenteLocal,
   exigeReferenciaPagoMovil,
@@ -240,32 +241,83 @@ async function gerenteDeZona(db: D1Database, zonaId: string) {
     .first<{ nombre: string }>();
 }
 
+type Destino = { banco: string; cedula: string; telefono: string };
+const mismoDestino = (a: Destino, b: Destino) =>
+  soloCifras(a.cedula) === soloCifras(b.cedula) &&
+  soloCifras(a.telefono) === soloCifras(b.telefono) &&
+  // Sin código de banco (la cuenta lo guarda como texto libre) bastan la cédula y el celular.
+  (!a.banco || !b.banco || a.banco === b.banco);
+
+/** El banco de la cuenta de cobro es texto libre: aquí hace falta su código. Sin él, que lo elija. */
+const codigoDeBanco = (pais: string, banco: string) =>
+  pais !== 'VE'
+    ? banco
+    : ((
+        bancoVenezuela(banco.trim()) ??
+        BANCOS_VENEZUELA.find((b) => b.nombre.toLowerCase() === banco.trim().toLowerCase())
+      )?.codigo ?? '');
+
 /**
- * Lo que sale ya escrito al pedir (C-RETIRO-CORREGIR-DATOS): primero su cuenta de pago móvil vigente y,
- * si no tiene, su último retiro NO anulado. Uno devuelto por datos malos nunca se vuelve a proponer.
+ * Lo que sale ya escrito al pedir (C-RETIRO-CORREGIR-DATOS). Gana lo MÁS RECIENTE entre su cuenta de
+ * pago móvil activa y la última corrección de un retiro suyo; tras esa corrección, si pidió otro que no
+ * se anuló, los datos de ese. Sin cuenta ni correcciones, su último retiro no anulado.
+ * Si lo que toca proponer es igual a lo de un retiro que le devolvieron (y que nunca se le pagó después
+ * con esos datos), no sale como `guardado` sino como `porRevisar`: la app lo escribe CON el aviso de
+ * revisarlo, y una app vieja, que no sabe avisar, deja las casillas vacías.
  */
-async function guardadoDe(db: D1Database, conductorId: string) {
-  const cuenta = await db
+async function guardadoDe(
+  db: D1Database,
+  conductorId: string,
+): Promise<{ guardado: Destino | null; porRevisar: Destino | null }> {
+  const fila = await db
     .prepare(
-      `SELECT banco, identificador FROM cuentas_cobro
+      `SELECT pais, banco, identificador, datetime(creado_en) AS en FROM cuentas_cobro
         WHERE usuario_id = ? AND tipo = 'pago_movil' AND activa = 1 ORDER BY creado_en DESC LIMIT 1`,
     )
     .bind(conductorId)
-    .first<{ banco: string; identificador: string }>();
+    .first<{ pais: string; banco: string; identificador: string; en: string }>();
   // Se guarda como «0412-0000000 · V-00000000» (C-CUENTA-COBRO-VENEZUELA).
-  const [telefono = '', cedula = ''] = (cuenta?.identificador ?? '')
-    .split('·')
-    .map((x) => x.trim());
-  if (cuenta && telefono && cedula) return { banco: cuenta.banco, cedula, telefono };
-  const ultimo = await db
+  const [telefono = '', cedula = ''] = (fila?.identificador ?? '').split('·').map((x) => x.trim());
+  const cuenta = fila
+    ? { banco: codigoDeBanco(fila.pais, fila.banco), cedula, telefono, en: fila.en }
+    : null;
+  const corregido = await db
     .prepare(
-      `SELECT banco, cedula, telefono FROM retiros_pago_movil
-        WHERE conductor_id = ? AND estado <> 'anulado' ORDER BY creado_en DESC LIMIT 1`,
+      `SELECT banco, cedula, telefono, datetime(creado_en) AS en FROM retiros_pago_movil_cambios
+        WHERE conductor_id = ? AND accion = 'corregido' AND telefono <> ''
+        ORDER BY creado_en DESC, rowid DESC LIMIT 1`,
     )
     .bind(conductorId)
-    .first<{ banco: string; cedula: string; telefono: string }>();
-  if (ultimo?.telefono) return ultimo;
-  return cuenta ? { banco: cuenta.banco, cedula, telefono } : null;
+    .first<Destino & { en: string }>();
+  const ultimo = await db
+    .prepare(
+      `SELECT banco, cedula, telefono, datetime(creado_en) AS en FROM retiros_pago_movil
+        WHERE conductor_id = ? AND estado <> 'anulado' AND telefono <> ''
+        ORDER BY creado_en DESC, rowid DESC LIMIT 1`,
+    )
+    .bind(conductorId)
+    .first<Destino & { en: string }>();
+  const deRetiros = corregido && !(ultimo && ultimo.en > corregido.en) ? corregido : ultimo;
+  const completa = cuenta?.telefono && cuenta.cedula ? cuenta : null;
+  const elegido =
+    completa && !(corregido && corregido.en >= completa.en) ? completa : (deRetiros ?? cuenta);
+  if (!elegido) return { guardado: null, porRevisar: null };
+  const datos = { banco: elegido.banco, cedula: elegido.cedula, telefono: elegido.telefono };
+  const { results: devueltos } = await db
+    .prepare(
+      `SELECT c.banco, c.cedula, c.telefono FROM retiros_pago_movil_cambios c
+        WHERE c.conductor_id = ? AND c.accion = 'devuelto'
+          AND NOT EXISTS (SELECT 1 FROM retiros_pago_movil r
+                WHERE r.conductor_id = c.conductor_id AND r.estado = 'pagado'
+                  AND datetime(r.pagado_en) >= datetime(c.creado_en)
+                  AND r.banco = c.banco AND r.cedula = c.cedula AND r.telefono = c.telefono)
+        ORDER BY c.creado_en DESC LIMIT 20`,
+    )
+    .bind(conductorId)
+    .all<Destino>();
+  return devueltos.some((d) => mismoDestino(d, datos))
+    ? { guardado: null, porRevisar: datos }
+    : { guardado: datos, porRevisar: null };
 }
 
 /** Lo que ve el conductor en su billetera. */
@@ -305,7 +357,7 @@ export async function estadoRetiroPagoMovil(db: D1Database, conductorId: string)
     maximo: Math.min(ganancias, RETIRO_PAGO_MOVIL_MAXIMO),
     horas: HORAS_RETIRO_PAGO_MOVIL,
     tasa,
-    guardado: await guardadoDe(db, conductorId),
+    ...(await guardadoDe(db, conductorId)),
     pendiente: lista.find((r) => r.estado === 'pendiente') ?? null,
     historial: lista.filter((r) => r.estado !== 'pendiente'),
   };
@@ -431,6 +483,9 @@ export const prefijoCaptura = (id: string) => `retiro-pm/${id}/`;
  * C-REFERENCIA-UNICA-RETIRO: en esa misma sentencia, una referencia que el Gerente ya usó en otro retiro
  * pagado no lo marca pagado. Con `confirmarReferencia` («El número es correcto»: dos bancos pueden
  * repetir un número corto) sí se marca, pero queda en revisión del equipo y no cuenta como válido.
+ * C-RETIRO-CORREGIR-DATOS: también exige que el banco, la cédula y el celular sigan siendo los que quien
+ * paga tenía en pantalla (`vistos`). Si alguien los corrigió mientras tanto, no se marca pagado: el
+ * dinero pudo salir a los datos de antes.
  */
 export async function pagarRetiroPagoMovil(
   env: Env,
@@ -442,6 +497,7 @@ export async function pagarRetiroPagoMovil(
     referencia: string;
     montoCaptura: number;
     confirmarReferencia?: boolean;
+    vistos?: Destino;
   },
 ) {
   if (a.estado !== 'activo')
@@ -458,6 +514,15 @@ export async function pagarRetiroPagoMovil(
       'No encontramos la captura. Vuelve a subirla antes de marcarlo pagado.',
       'captura',
       422,
+    );
+  const { vistos } = p;
+  // Un panel abierto desde antes de este candado no dice qué datos mostró: que se recargue.
+  if (!vistos)
+    throw new ErrorDatos(
+      'Recarga esta página para ver los datos vigentes de este retiro. No se marcó como pagado.',
+      undefined,
+      409,
+      'pagina_vieja',
     );
   const extra = correosRevisorExtra(env);
   const f = await retiroDeZona(db, a, p.id, extra);
@@ -487,6 +552,7 @@ export async function pagarRetiroPagoMovil(
               revision = CASE WHEN ${repetida} THEN '${REVISION_REFERENCIA_REPETIDA}' ELSE revision END,
               pagado_en = ${ahoraSql}, cerrado_en = ${ahoraSql}
         WHERE id = ?6 AND zona_id = ?7 AND estado = 'pendiente'
+          AND banco = ?13 AND cedula = ?14 AND telefono = ?15
           AND EXISTS (SELECT 1 FROM agentes g WHERE g.id = ?1 AND g.estado = 'activo')
           AND NOT EXISTS (SELECT 1 FROM usuarios u WHERE u.id = retiros_pago_movil.conductor_id
                             AND ${sqlDeRevision('u', '?9')})
@@ -506,14 +572,28 @@ export async function pagarRetiroPagoMovil(
       conFondo ? 1 : 0,
       limpia,
       p.confirmarReferencia ? 1 : 0,
+      vistos.banco,
+      vistos.cedula,
+      vistos.telefono,
     )
     .run();
   const ahora = await retiroDeZona(db, a, p.id, extra);
   if (!r.meta.changes) {
+    const cambiaron =
+      ahora.banco !== vistos.banco ||
+      ahora.cedula !== vistos.cedula ||
+      ahora.telefono !== vistos.telefono;
     // El mismo Gerente repite el toque porque se le perdió la respuesta: el mismo retiro, sin mover nada.
-    if (ahora.estado === 'pagado' && ahora.agente_id === a.id) return aRetiro(ahora);
+    if (ahora.estado === 'pagado' && ahora.agente_id === a.id && !cambiaron) return aRetiro(ahora);
     if (ahora.estado === 'pagado')
       throw new ErrorDatos('Ese retiro ya se pagó. No transfieras otra vez.', undefined, 409);
+    if (ahora.estado === 'pendiente' && cambiaron)
+      throw new ErrorDatos(
+        'Los datos de este retiro cambiaron mientras lo tenías abierto. No se marcó como pagado.',
+        undefined,
+        409,
+        'datos_cambiaron',
+      );
     if (ahora.estado === 'pendiente' && !p.confirmarReferencia && limpia) {
       const usada = await db
         .prepare(

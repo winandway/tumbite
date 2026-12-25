@@ -154,6 +154,8 @@ retirosPagoMovil.post('/agent/withdrawals/:id/pay', limiteIntentos(20, 60_000), 
       montoCaptura: z.number().int().min(1).max(1_000_000_000_00),
       // C-REFERENCIA-UNICA-RETIRO: «El número es correcto» (paga, pero queda en revisión del equipo).
       confirmarReferencia: z.boolean().default(false),
+      // C-RETIRO-CORREGIR-DATOS: el banco, la cédula y el celular que tenía en pantalla al transferir.
+      vistos: z.object(zDatosPagoMovil).optional(),
     }),
   );
   const db = base(c);

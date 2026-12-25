@@ -65,8 +65,8 @@ export function CorregirDatos({
   retiro: DatosRetiro & { id: string };
   alCerrar: () => void;
   alGuardar: () => void;
-  /** El retiro ya no estaba en proceso (lo pagaron o lo devolvieron): se vuelve a leer. */
-  alCambiarEstado: () => void;
+  /** El retiro ya no estaba en proceso (lo pagaron o lo devolvieron): se dice y se vuelve a leer. */
+  alCambiarEstado: (mensaje: string) => void;
 }) {
   const t = enIdioma(T, idioma);
   const [v, setV] = useState<DatosRetiro>({
@@ -103,10 +103,8 @@ export function CorregirDatos({
       // Repetirlo es seguro: guardar otra vez los mismos datos no cambia nada.
       if (!(x instanceof ErrorApi) || x.sinConexion || x.estado >= 500)
         setFallo({ casilla: null, texto: t.sinConexion });
-      else {
-        setFallo({ casilla: casillaDe(x.campo), texto: x.message });
-        if (x.estado === 409 || x.estado === 404) alCambiarEstado();
-      }
+      else if (x.estado === 409 || x.estado === 404) alCambiarEstado(x.message);
+      else setFallo({ casilla: casillaDe(x.campo), texto: x.message });
     } finally {
       setOcupado(false);
     }

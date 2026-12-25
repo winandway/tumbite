@@ -56,6 +56,12 @@ export const TEXTOS_RETIROS = {
     pagando: 'Guardando…',
     falta: 'Adjunta la captura del pago para poder marcarlo como pagado.',
     pagadoAviso: (n: string) => `Listo. A ${n} le llegó el aviso de que su retiro fue pagado.`,
+    cambiaron: 'Los datos de este retiro cambiaron mientras lo tenías abierto',
+    cambiaronAntes: (d: string) => `Tú tenías a la vista: ${d}.`,
+    cambiaronSinTransferir: 'Si todavía no transferiste, usa los datos nuevos de arriba.',
+    cambiaronYaTransferi:
+      'Si ya transferiste a los datos anteriores, no transfieras otra vez. Pregúntale al conductor si le llegó. Si le llegó, toca «Corregir datos», vuelve a poner los anteriores y márcalo como pagado. Si no le llegó, guarda tu captura y escríbele a Divoox.',
+    cambiaronVisto: 'Ya vi los datos nuevos',
     recientes: 'Cerrados en los últimos 30 días',
     pagadoPor: (g: string) => `Pagado por ${g}`,
     anulado: 'Anulado por Divoox',
@@ -124,6 +130,12 @@ export const TEXTOS_RETIROS = {
     pagando: 'Saving…',
     falta: 'Attach the payment screenshot to mark it as paid.',
     pagadoAviso: (n: string) => `Done. ${n} was notified that the payout was paid.`,
+    cambiaron: 'The details of this payout changed while you had it open',
+    cambiaronAntes: (d: string) => `You were looking at: ${d}.`,
+    cambiaronSinTransferir: 'If you haven’t sent the transfer yet, use the new details above.',
+    cambiaronYaTransferi:
+      'If you already sent it to the previous details, don’t send it again. Ask the driver if it arrived. If it did, tap “Correct details,” put the previous ones back, and mark it as paid. If it didn’t, keep your screenshot and write to Divoox.',
+    cambiaronVisto: 'I’ve seen the new details',
     recientes: 'Closed in the last 30 days',
     pagadoPor: (g: string) => `Paid by ${g}`,
     anulado: 'Canceled by Divoox',
@@ -216,6 +228,19 @@ type Lista = {
   };
 };
 
+/**
+ * C-RETIRO-CORREGIR-DATOS: a dónde se transfiere. Al marcar pagado se manda lo que estaba A LA VISTA; si
+ * alguien lo corrigió mientras tanto, el servidor no lo marca y la tarjeta lo explica.
+ */
+type Destino = { banco: string; cedula: string; telefono: string };
+const destinoDe = (r: Destino): Destino => ({
+  banco: r.banco,
+  cedula: r.cedula,
+  telefono: r.telefono,
+});
+const otroDestino = (a: Destino, b: Destino) =>
+  a.banco !== b.banco || a.cedula !== b.cedula || a.telefono !== b.telefono;
+
 const mensaje = (x: unknown) => (x instanceof ErrorApi ? x.message : String(x));
 
 /** Los que esperan pago (para el número de la pestaña y la portada). */
@@ -247,6 +272,11 @@ export function RetirosPorPagar({
   const [lista, setLista] = useState<Lista | null>(null);
   const [error, setError] = useState('');
   const [aviso, setAviso] = useState('');
+  // Lo que tenía a la vista cuando cambió: vive aquí para que releer la lista no borre la explicación.
+  const [vistos, setVistos] = useState<ReadonlyMap<string, Destino>>(new Map());
+  const [vuelta, setVuelta] = useState(0);
+  const recordar = (id: string, d: Destino | null) =>
+    setVistos((m) => new Map([...m].filter(([k]) => k !== id).concat(d ? [[id, d]] : [])));
   const leer = useCallback(async () => {
     try {
       setError('');
@@ -377,9 +407,14 @@ export function RetirosPorPagar({
       {porPagar.length === 0 ? <p className="pista">{t.vacio}</p> : null}
       {porPagar.map((r) => (
         <PorPagar
-          key={r.id}
+          key={`${r.id}-${vuelta}`}
           r={r}
           idioma={idioma}
+          vistosAntes={vistos.get(r.id)}
+          alCambiaronDatos={(d) => {
+            recordar(r.id, d);
+            if (d) void leer();
+          }}
           alPagar={(nombre, cuadra) => {
             setAviso(cuadra ? t.pagadoAviso(nombre) : `${t.pagadoAviso(nombre)} ${t.noCuadra}`);
             void leer();
@@ -387,7 +422,9 @@ export function RetirosPorPagar({
           }}
           alCorregir={(texto) => {
             setAviso(texto);
-            void leer();
+            recordar(r.id, null);
+            // Lo cambió él: la tarjeta empieza de nuevo con los datos que acaba de guardar.
+            void leer().then(() => setVuelta((v) => v + 1));
             alCambiar?.();
           }}
         />
@@ -443,15 +480,23 @@ function Copiable({
 function PorPagar({
   r,
   idioma,
+  vistosAntes,
+  alCambiaronDatos,
   alPagar,
   alCorregir,
 }: {
   r: Retiro;
   idioma: Idioma;
+  /** Los datos que tenía a la vista cuando el servidor dijo que habían cambiado. */
+  vistosAntes?: Destino;
+  /** Cambiaron (con lo que él veía) o ya los vio (null). */
+  alCambiaronDatos: (vistos: Destino | null) => void;
   alPagar: (nombre: string, cuadra: boolean) => void;
   alCorregir: (aviso: string) => void;
 }) {
   const t = enIdioma(TEXTOS_RETIROS, idioma);
+  const [vistos, setVistos] = useState<Destino>(() => vistosAntes ?? destinoDe(r));
+  const cambiaron = otroDestino(vistos, r);
   const [captura, setCaptura] = useState('');
   const [sugerencia, sugerir] = useState<Lectura>({});
   const monedaCaptura = r.montoLocal != null ? 'VES' : 'USD';
@@ -513,15 +558,22 @@ function PorPagar({
       const x = await pedir<{ retiro: { estadoCaptura: string | null } }>(
         'POST',
         `/datos/agent/withdrawals/${r.id}/pay`,
-        { captura, referencia, montoCaptura: centavos, confirmarReferencia },
+        { captura, referencia, montoCaptura: centavos, confirmarReferencia, vistos },
       );
       alPagar(r.conductor, x.retiro.estadoCaptura !== 'revisar');
     } catch (x) {
       setReferenciaRepetida(x instanceof ErrorApi && x.estado === 409 && x.campo === 'referencia');
       setError(mensaje(x));
+      if (x instanceof ErrorApi && x.datos?.codigo === 'datos_cambiaron') alCambiaronDatos(vistos);
     } finally {
       setPagando(false);
     }
+  }
+  function quitarCaptura() {
+    setCaptura('');
+    setReferencia('');
+    setMontoCaptura('');
+    sugerir({});
   }
   return (
     <article
@@ -560,6 +612,27 @@ function PorPagar({
         <Copiable etiqueta={t.telefono} valor={r.telefono} idioma={idioma} />
         {bsNumero ? <Copiable etiqueta={t.montoBs} valor={bsNumero} idioma={idioma} /> : null}
       </dl>
+      {cambiaron ? (
+        <div className="agente-confirmar" role="alert" data-testid="agente-retiro-cambiaron">
+          <strong>{t.cambiaron}</strong>
+          <p>{t.cambiaronAntes([vistos.banco, vistos.cedula, vistos.telefono].join(' · '))}</p>
+          <p>{t.cambiaronSinTransferir}</p>
+          <p>{t.cambiaronYaTransferi}</p>
+          <button
+            type="button"
+            className="boton secundario"
+            onClick={() => {
+              // La captura era de los datos de antes: para pagar con los nuevos se adjunta la suya.
+              quitarCaptura();
+              setError('');
+              setVistos(destinoDe(r));
+              alCambiaronDatos(null);
+            }}
+          >
+            {t.cambiaronVisto}
+          </button>
+        </div>
+      ) : null}
       <CambiosRetiro cambios={r.cambios} idioma={idioma} />
       <CorregirRetiro r={r} idioma={idioma} alListo={alCorregir} />
       <div className="campo">
@@ -567,16 +640,7 @@ function PorPagar({
         {captura ? (
           <p className="exito">
             {t.capturaLista}{' '}
-            <button
-              type="button"
-              className="enlace"
-              onClick={() => {
-                setCaptura('');
-                setReferencia('');
-                setMontoCaptura('');
-                sugerir({});
-              }}
-            >
+            <button type="button" className="enlace" onClick={quitarCaptura}>
               {t.quitar}
             </button>
           </p>
@@ -651,7 +715,7 @@ function PorPagar({
           {t.falta}
         </p>
       ) : null}
-      {error ? (
+      {error && !cambiaron ? (
         <p className="error-general" role="alert">
           {error}
         </p>
@@ -674,7 +738,7 @@ function PorPagar({
         type="button"
         className="boton exito"
         data-testid="agente-retiro-pagar"
-        disabled={!captura || !montoCaptura || pagando || subiendo}
+        disabled={!captura || !montoCaptura || pagando || subiendo || cambiaron}
         onClick={() => void pagar()}
       >
         {pagando ? t.pagando : t.pagar}
