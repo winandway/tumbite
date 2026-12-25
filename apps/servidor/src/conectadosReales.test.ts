@@ -65,17 +65,27 @@ async function avisoHace(m: M, id: string, minutos: number) {
   ]);
 }
 
+describe('C-AVISO-SENAL-RAPIDO: el aviso sale a los 4 minutos, no a los 10', () => {
+  it('el tiempo del aviso es 4 minutos y sigue siendo uno por corte, máximo uno por hora', () => {
+    expect(MINUTOS_AVISO_SIN_SENAL).toBe(4);
+    expect(MINUTOS_ENTRE_AVISOS_SENAL).toBe(60);
+  });
+});
+
 describe('C-AVISO-ANTES-DE-DESCONECTAR: sin señal, primero «¿Sigues conectado?» y solo después se desconecta', () => {
-  it('sale al mapa unos minutos (Jefferson, 9 dic): sigue conectado, sin aviso', async () => {
+  // 24 dic 2026 (C-AVISO-SENAL-RAPIDO, Richard: «tenemos que estar sobrados con este problema»): el
+  // aviso bajó de 10 a 4 minutos porque es lo único que hoy recupera a un conductor con el rastreo
+  // muerto. Un rato corto sin ubicación (menos que el aviso) sigue sin molestar a nadie.
+  it('sale al mapa un momento (Jefferson, 9 dic): sigue conectado, sin aviso', async () => {
     const m = mundo();
-    const jefferson = await conductor(m, MINUTOS_CONECTADO_SIN_UBICACION + 2);
+    const jefferson = await conductor(m, MINUTOS_AVISO_SIN_SENAL - 1);
     const r = await desconectarSinUbicacion({ DB: m.DB } as never, m.DB);
     expect(r).toEqual({ avisados: 0, desconectados: 0 });
     expect(await conectado(m, jefferson)).toBe(1);
     expect(await historial(m, jefferson)).toEqual([]);
   });
 
-  it('con 10 minutos sin señal se le avisa al celular y SIGUE conectado', async () => {
+  it('con 4 minutos sin señal se le avisa al celular y SIGUE conectado', async () => {
     const m = mundo();
     const id = await conductor(m, MINUTOS_AVISO_SIN_SENAL + 1);
     const real = await conductor(m, 1);
