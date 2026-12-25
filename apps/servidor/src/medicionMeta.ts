@@ -3,6 +3,7 @@ import { z } from 'zod';
 import type { Env } from './env';
 import {
   limiteIntentos,
+  llevaCodigoSecreto,
   PAGINAS_CON_CODIGO_EN_LA_CONSULTA,
   RUTAS_CON_ENLACE_SECRETO,
 } from './seguridad';
@@ -69,9 +70,14 @@ export function conMedicion(
   res: Response,
   ruta: string,
   env: Pick<Env, 'META_PIXEL_ID' | 'META_TEST_EVENT_CODE'>,
+  /** La dirección completa: con un código secreto en la consulta, la página tampoco se mide. */
+  url?: string,
 ): Response {
   if (!res.headers.get('content-type')?.includes('text/html')) return res;
   if (typeof HTMLRewriter === 'undefined' || !seMide(ruta)) return res;
+  // C-ENLACE-SECRETO-NO-SALE: «/driver/?invitacion=<código>» es una página que sí se mide, menos
+  // cuando llega con el código de una invitación personal.
+  if (url && llevaCodigoSecreto(url)) return res;
   const id =
     /^\d{10,20}$/.test(env.META_PIXEL_ID ?? '') && llevaPixel(ruta) ? env.META_PIXEL_ID : null;
   return new HTMLRewriter()

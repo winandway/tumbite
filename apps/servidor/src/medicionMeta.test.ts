@@ -112,6 +112,19 @@ describe('C-META-MEDICION: el guion en las páginas', () => {
     expect(panel).not.toContain('medicion.js');
   });
 
+  it('una página que se mide deja de medirse cuando llega con el código de una invitación personal', async () => {
+    vi.stubGlobal('HTMLRewriter', RewriterFalso);
+    const env = { META_PIXEL_ID: PIXEL };
+    const pagina = (url: string) => conMedicion(html(), '/driver/', env, url).text();
+    const conCodigo = await pagina('https://divoox.com/driver/?invitacion=abcDEF123456789012345');
+    expect(conCodigo).not.toContain('medicion.js');
+    expect(conCodigo).not.toContain('divoox-meta-pixel');
+    // El código público de un equipo y la página sin consulta se siguen midiendo.
+    expect(await pagina('https://divoox.com/driver/?equipo=EQUIPOYBH')).toContain('medicion.js');
+    expect(await pagina('https://divoox.com/driver/')).toContain('medicion.js');
+    expect(await pagina('https://divoox.com/driver/?invitacion=')).toContain('medicion.js');
+  });
+
   it('C-META-SOLO-PRODUCCION: con código de prueba marca la página como de pruebas', async () => {
     vi.stubGlobal('HTMLRewriter', RewriterFalso);
     const pruebas = await conMedicion(html(), '/', {
