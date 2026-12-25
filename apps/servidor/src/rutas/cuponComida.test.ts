@@ -120,7 +120,8 @@ describe('C-CUPON-COMIDA: el cupón paga la comida y el cliente solo paga la car
     expect((await pedir(codigos[0]!)).estado).toBe(201);
     const otra = await pedir(codigos[0]!);
     expect(otra.estado).toBe(409);
-    expect(otra.datos.error).toBe('Ese cupón ya se usó.');
+    // La cuenta de prueba pide en inglés: el motivo llega traducido.
+    expect(otra.datos.error).toBe('That coupon has already been used.');
   });
 
   it('si pide de más, la diferencia de la comida se la paga al restaurante', async () => {
@@ -151,7 +152,7 @@ describe('C-CUPON-COMIDA: el cupón paga la comida y el cliente solo paga la car
       .run();
     const p = await pedir(codigos[0]!);
     expect(p.estado).toBe(409);
-    expect(p.datos.error).toBe('Este cupón es de otro restaurante.');
+    expect(p.datos.error).toBe('This coupon is for a different restaurant.');
     expect(r.rid).not.toBe('otro-restaurante');
   });
 });

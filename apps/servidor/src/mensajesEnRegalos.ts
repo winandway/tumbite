@@ -51,6 +51,24 @@ export const MENSAJES_EN_REGALOS: [string, string][] = [
     'Add your cell phone number to your account to use gift codes.',
   ],
   ['Ese regalo no aplica a este pedido.', 'That gift doesn’t apply to this order.'],
+  // C-CUPON-COMIDA: el cupón de comida (paga la comida, no la carrera).
+  [
+    'Este cupón de comida se usa pagando en efectivo o con pago móvil.',
+    'This food coupon is used when paying in cash or by mobile payment.',
+  ],
+  ['Ese cupón ya no está disponible.', 'That coupon is no longer available.'],
+  ['Este cupón es de otro restaurante.', 'This coupon is for a different restaurant.'],
+  ['Ese cupón no aplica a este pedido.', 'That coupon doesn’t apply to this order.'],
+  ['Ese cupón ya se usó.', 'That coupon has already been used.'],
+  ['Ese restaurante todavía no está aprobado.', 'That restaurant isn’t approved yet.'],
+  [
+    'Ese restaurante todavía no tiene platos en su carta. Primero sube su carta.',
+    'That restaurant has no dishes on its menu yet. Upload its menu first.',
+  ],
+  [
+    'En este país la comida no se le paga directo al restaurante: el cupón de comida no aplica.',
+    'In this country food isn’t paid directly to the restaurant: the food coupon doesn’t apply.',
+  ],
   ['Ese código no existe o ya no está activo.', 'That code doesn’t exist or is no longer active.'],
   [
     'Ese regalo ya se agotó. Gracias por tu interés.',
