@@ -19,6 +19,7 @@
 
 ## Casos de soporte para gerencias, pantallas del panel (25 dic 2026, C-CASOS-SOPORTE) — todos los países
 
+- [x] [para: desarrollador] (hecho: correo de la cuenta confirmado, con su prueba) Casos por correo, segunda devolución: el correo de la cuenta se cambia solo con la contraseña, queda sin confirmar y con él se capturan los correos de un tercero; exigir `correo_confirmado_en` (`casosSoporte/codigos.ts:218`, `rutas/cuentas.ts:2255`).
 - [x] [para: desarrollador] (hecho en b3e25ef9f4e) Casos por correo (67fc3654f9a), devuelto: abre casos a ex gerencias, un correo de casos puesto sin comprobar captura lo que escribe un tercero, y «escríbela aquí» sale en casos ajenos (`casosSoporte/codigos.ts:215`, `entrada.ts:66`, `MisCasos.tsx:549`).
 - [x] [para: desarrollador] Casos de soporte: la guía manda al Fleet Partner a una pestaña que no tiene, promete reabrir después de siete días y «Mis casos» firma «Tú» notas ajenas (hallazgos en `docs/autorizaciones/2026-12-25-superadmin-armazon-casos-soporte.md`).
 - [x] [para: revisor-calidad] Revisar las pantallas del panel en `fase-casos-soporte-25dic` (Casos, Lo aprendido, Mis casos, fichas y contador del menú) antes de publicar.

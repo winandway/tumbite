@@ -439,6 +439,39 @@ describe('C-CASOS-SOPORTE-FRENO: la entrada por correo de un caso lleva sus prop
     expect((await e.puerta('GET', '/casos/C-3')).estado).toBe(404);
   });
 
+  it('un Fleet Partner abre un caso por correo solo con el correo de su cuenta confirmado', async () => {
+    const e = await escenario();
+    // Cualquiera cambia el correo de su cuenta a una dirección ajena: sin confirmar no prueba nada.
+    await e.m.DB.prepare(
+      `INSERT INTO usuarios (id, correo, nombre, rol, clave_hash, idioma)
+       VALUES ('u-flota', 'flota@ejemplo.com', 'Flota Ejemplo', 'cliente', 'x', 'es')`,
+    ).run();
+    await e.m.DB.prepare(
+      `INSERT INTO socios_flota (id, nombre, zona_id, codigo, usuario_id)
+       VALUES ('sf-1', 'Flota Ejemplo', ?, 'FLOTA1', 'u-flota')`,
+    )
+      .bind(EL_VIGIA.id)
+      .run();
+    expect((await e.puerta('GET', '/personas')).estado).toBe(200);
+    const correo = {
+      de: 'flota@ejemplo.com',
+      para: 'support@divoox.com',
+      asunto: 'Conductor de mi flota sin viajes',
+      texto: 'Un conductor de mi flota está conectado desde ayer y no le llega ningún viaje.',
+    };
+    const sinConfirmar = await e.llega(correo);
+    expect(sinConfirmar.datos.motivo ?? '').not.toMatch(/^caso_soporte/);
+    expect((await e.puerta('GET', '/casos/C-1')).estado).toBe(404);
+    await e.m.DB.prepare(
+      "UPDATE usuarios SET correo_confirmado_en = datetime('now') WHERE id = 'u-flota'",
+    ).run();
+    expect((await e.llega(correo)).datos.motivo).toBe('caso_soporte');
+    expect((await e.puerta('GET', '/casos/C-1')).datos.caso).toMatchObject({
+      estado: 'recibido',
+      resumen: 'Conductor de mi flota sin viajes',
+    });
+  });
+
   it('una gerencia que escribe al correo de soporte abre su caso; la reentrega no abre otro y un extraño sigue a Camila', async () => {
     const e = await escenario();
     const g = await e.gerente('Ana Gerente');
