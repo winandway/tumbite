@@ -25,7 +25,7 @@ Revertir el commit por el tren: el buscador vuelve a mandar la dirección en la 
 
 ## Respuesta del dueño
 
-Contesta:
-Qué gana:
-Qué puede romper:
-¿Puede esperar a la 1.0?:
+Contesta: revisor-calidad
+Qué gana: la ubicación y la dirección que la persona da en la portada dejan de viajar en la dirección de una página medida; los enlaces viejos con esos datos se abren sin guion de medición ni píxel. Comprobé en producción el 25 dic que `/app/?lat=1&lng=2` (datos inventados) carga hoy el píxel y `medicion.js`. Pasan las 79 pruebas dirigidas, el typecheck de la app del cliente y eslint de los archivos revisados.
+Qué puede romper: el paso de la portada a la app. Al recargar la pestaña ya no queda el punto en la consulta: manda la dirección elegida a mano o el GPS. La dirección escrita ahora llega al carrito por la sesión y llena la casilla vacía. No corrí los recorridos de navegador; se verifican en la nube.
+¿Puede esperar a la 1.0?: No. Es una salida de datos de clientes que ya está en producción: en cada búsqueda desde la portada, dónde está la persona y lo que escribió van a la medición de anuncios, y la política de privacidad no lo dice.
