@@ -72,6 +72,19 @@ describe('C-CUPON-COMIDA: el cupón paga la comida y el cliente solo paga la car
     expect(usado).toMatchObject({ estado: 'apartado', pedidoId: id, cubierto: 900 });
   });
 
+  it('el carrito lo valida al escribirlo y dice cuánto cubre', async () => {
+    const { e, r, codigos } = await mundo();
+    const v = await e.m.llamar(
+      'POST',
+      '/datos/cupones/validar',
+      { codigo: codigos[0]!.toLowerCase(), restauranteId: r.rid, subtotal: 450, envio: 150 },
+      e.cliente.token,
+    );
+    expect(v.estado).toBe(200);
+    // Un plato de 450 con un cupón de 900: cubre solo lo que vale la comida.
+    expect(v.datos).toEqual({ codigo: codigos[0], descuento: 450, tipo: 'cupon_comida' });
+  });
+
   it('el mismo código no sirve dos veces', async () => {
     const { codigos, pedir } = await mundo();
     expect((await pedir(codigos[0]!)).estado).toBe(201);
