@@ -598,6 +598,15 @@ describe('C-CASOS-SOPORTE-FRENO: la entrada por correo de un caso lleva sus prop
     expect(alViejo.datos.motivo).toBe('caso_soporte_equipo');
     expect(e.enviados).toHaveLength(0);
     expect((await e.puerta('GET', '/casos/C-2')).estado).toBe(404);
+    // Tampoco con otra forma de escribir el mismo buzón (el «+algo»).
+    const conAlias = await e.llega({
+      de: suCorreo.replace('@', '+otro@'),
+      para: `support+s${hilo?.hilo ?? ''}@divoox.com`,
+      texto: 'Sigue pasando lo mismo con el conductor de ayer.',
+    });
+    expect(conAlias.datos.motivo).toBe('caso_soporte_equipo');
+    expect(e.enviados).toHaveLength(0);
+    expect((await e.puerta('GET', '/casos/C-2')).estado).toBe(404);
     // Mientras está sin confirmar, «Mis casos» se lo avisa y el botón le manda el enlace a su correo.
     await e.m.DB.prepare('UPDATE usuarios SET correo_confirmado_en = NULL WHERE id = ?')
       .bind(g.usuarioId)

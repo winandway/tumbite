@@ -23,7 +23,7 @@
   - sin exigir que el correo llegue autenticado, cae «una gerencia que escribe al correo de soporte abre su caso»: abre un caso con solo conocer la dirección;
   - quitando la vigencia del Gerente de Zona o el celular verificado de esas dos piezas, cae «un Gerente de Operaciones cuenta solo con su celular verificado y mientras su Gerente de Zona siga vigente» (visto en rojo las dos veces);
   - quitando la vigencia al responder cae «quien dejó de ser gerencia y responde a un caso viejo deja su nota, pero no abre casos ni recibe datos»; quitando el correo confirmado del Gerente de Operaciones, del Gerente de Zona sin panel o de `contactoDe`, caen sus pruebas (vistas en rojo las cuatro);
-  - quitando la regla de las dos ciudades o la confirmación del correo del panel, cae «un Gerente de Zona con dos ciudades no abre por correo en la del panel…» (vista en rojo las dos veces); quitando `esCorreoSinConfirmar` cae la misma prueba en la respuesta al caso viejo (vista en rojo);
+  - quitando la regla de las dos ciudades o la confirmación del correo del panel, cae «un Gerente de Zona con dos ciudades no abre por correo en la del panel…» (vista en rojo las dos veces); quitando `esCorreoSinConfirmar` cae la misma prueba en la respuesta al caso viejo (vista en rojo); comparando el texto exacto en vez del correo canónico (los puntos de Gmail y el «+algo») cae la misma prueba en la variante con alias (vista en rojo);
   - contando el correo guardado para los casos, o un cargo ya terminado, cae la misma prueba: el correo de un tercero o de una ex gerencia abre un caso;
   - con el plazo viejo de siete días, cae «el correo de resuelto avisa de las 72 horas»;
   - sin la letra «s» en la dirección que recibe `correo.ts`, caen las dos pruebas de punta a punta;

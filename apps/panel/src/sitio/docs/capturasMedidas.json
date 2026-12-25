@@ -1650,6 +1650,8 @@
   "recorrido-permisos-conectarse-divulgacion-es": [720, 1600],
   "recorrido-permisos-conectarse-motivo-en": [720, 1600],
   "recorrido-permisos-conectarse-motivo-es": [720, 1600],
+  "gerente-casos-confirmar-en": [1100, 773, 2000, 1406, "af9eee9c"],
+  "gerente-casos-confirmar-es": [1100, 773, 2000, 1406, "27481c93"],
   "gerente-casos-flota-en": [1100, 533, 2000, 969, "97a09e4f"],
   "gerente-casos-flota-es": [1100, 533, 2000, 969, "df0ecd26"]
 }

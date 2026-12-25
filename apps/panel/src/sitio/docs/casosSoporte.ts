@@ -50,6 +50,11 @@ export const GUIA_CASOS_SOPORTE: Record<'es' | 'en', Guia> = {
         pie: 'Si eres Fleet Partner, «Mis casos» está al final de tu pantalla «Fleet Partner».',
       },
       {
+        src: '/docs/gerente-casos-confirmar-es.webp',
+        alt: '«Mis casos» con el aviso «Falta confirmar el correo de tu cuenta» y el botón rojo «Confirmar mi correo», encima de la casilla «Pregúntale a Camila».',
+        pie: 'Si falta confirmar el correo de tu cuenta, «Mis casos» te avisa. Toca «Confirmar mi correo» y abre el enlace que te llega.',
+      },
+      {
         src: '/docs/gerente-casos-celular-es.webp',
         alt: 'La pestaña «Mis casos» en un celular, con el código de soporte, la casilla para preguntar y la lista de casos uno debajo del otro.',
         pie: 'En el celular se ve igual: tu código, la casilla y tus casos.',
@@ -113,6 +118,11 @@ export const GUIA_CASOS_SOPORTE: Record<'es' | 'en', Guia> = {
         src: '/docs/gerente-casos-flota-en.webp',
         alt: '“My cases” at the bottom of the “Fleet Partner” screen: the Fleet Partner’s support code, the “Ask Camila” box with the “Ask” and “Open a new case” buttons, and the “Your cases” list with one case waiting for a reply.',
         pie: 'If you are a Fleet Partner, “My cases” is at the bottom of your “Fleet Partner” screen.',
+      },
+      {
+        src: '/docs/gerente-casos-confirmar-en.webp',
+        alt: '“My cases” with the notice that the email on the account is not confirmed yet and the red “Confirm my email” button, above the “Ask Camila” box.',
+        pie: 'If the email on your account is not confirmed, “My cases” tells you. Tap “Confirm my email” and open the link you receive.',
       },
       {
         src: '/docs/gerente-casos-celular-en.webp',

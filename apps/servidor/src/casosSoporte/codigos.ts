@@ -1,3 +1,4 @@
+import { correoCanonico } from '@tumbite/compartido';
 import { nuevoId } from '../cripto';
 
 /**
@@ -323,13 +324,11 @@ export async function esCorreoSinConfirmar(
 ) {
   if (!usuarioId) return false;
   const f = await db
-    .prepare(
-      `SELECT 1 AS si FROM usuarios
-        WHERE id = ? AND correo = ? COLLATE NOCASE AND correo_confirmado_en IS NULL`,
-    )
-    .bind(usuarioId, correo.trim().toLowerCase())
-    .first<{ si: number }>();
-  return Boolean(f);
+    .prepare('SELECT correo FROM usuarios WHERE id = ? AND correo_confirmado_en IS NULL')
+    .bind(usuarioId)
+    .first<{ correo: string }>();
+  // Igual que se reconoce a quien escribe: sin los puntos de Gmail ni el «+algo».
+  return Boolean(f) && correoCanonico(f?.correo ?? '') === correoCanonico(correo);
 }
 
 export type ContactoSoporte = {

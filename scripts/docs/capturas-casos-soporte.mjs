@@ -705,6 +705,31 @@ async function delFleetPartner(idioma, casos, flota) {
     idioma,
     true,
   );
+  // El aviso de «Confirmar mi correo»: sale cuando el correo de la cuenta está sin confirmar.
+  await sql(`UPDATE usuarios SET correo_confirmado_en = NULL WHERE correo = '${CORREO_FLOTA}'`);
+  try {
+    await p.reload({ waitUntil: 'networkidle' });
+    await sinPreguntaDeCiudad(p, idioma);
+    await p.getByTestId('mis-casos-confirmar-correo').waitFor();
+    await arriba(p, 'mis-casos');
+    afirmar(
+      (await p.getByTestId('mis-casos-confirmar-correo').getByRole('button').count()) === 1,
+      `${idioma}: con el correo sin confirmar, «Mis casos» lo avisa con su botón`,
+    );
+    await quieta(p);
+    const aviso = await p.getByTestId('mis-casos').boundingBox();
+    const tope = Math.max(0, Math.floor((aviso?.y ?? 0) - 24));
+    await guardar(
+      await p.screenshot({ clip: { x: 0, y: tope, width: 1280, height: 900 - tope } }),
+      'confirmar',
+      idioma,
+      true,
+    );
+  } finally {
+    await sql(
+      `UPDATE usuarios SET correo_confirmado_en = datetime('now') WHERE correo = '${CORREO_FLOTA}'`,
+    );
+  }
   await ctx.close();
   const cel = await pagina(idioma, 375, sesion);
   await cel.p.goto(`${PANEL}/panel/fleet`, { waitUntil: 'networkidle' });
