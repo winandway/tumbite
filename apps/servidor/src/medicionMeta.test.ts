@@ -1,6 +1,8 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { app } from './app';
 import { reiniciarEsquema } from './esquema';
+import { RUTAS_PRIVADAS } from './app';
+import { RUTAS_CON_ENLACE_SECRETO } from './seguridad';
 import { conMedicion, cuerpoCapi, fbcDe, origenDeCadena, seMide } from './medicionMeta';
 import { mundo } from './pruebas/ayuda';
 
@@ -60,6 +62,29 @@ describe('C-META-MEDICION: el guion en las páginas', () => {
       '/agent',
     ])
       expect(seMide(r)).toBe(false);
+  });
+
+  // C-RECIBO-VIAJE (25 dic 2026): el enlace secreto del recibo nunca llega a Meta, y ninguna página
+  // privada del servidor (RUTAS_PRIVADAS) se mide, en español ni en inglés.
+  it('el recibo de un viaje no se mide: su enlace secreto no sale de Divoox', () => {
+    const codigo = 'a'.repeat(43);
+    expect(seMide(`/receipt/${codigo}`)).toBe(false);
+    expect(seMide(`/es/receipt/${codigo}`)).toBe(false);
+  });
+  it('ninguna página que se abre con un enlace secreto se mide', () => {
+    for (const p of [
+      '/receipt/',
+      '/order-status/',
+      '/driver-trip/',
+      '/driver/join/',
+      '/precios/encuesta/',
+    ])
+      expect(RUTAS_CON_ENLACE_SECRETO).toContain(p);
+    for (const p of RUTAS_CON_ENLACE_SECRETO) expect(RUTAS_PRIVADAS).toContain(p);
+    const medidas = RUTAS_CON_ENLACE_SECRETO.flatMap((p) =>
+      [`${p}abc`, `/es${p}abc`].filter((r) => seMide(r)),
+    );
+    expect(medidas).toEqual([]);
   });
 
   it('con ID pone la etiqueta del píxel y el guion; sin ID, solo el guion', async () => {
