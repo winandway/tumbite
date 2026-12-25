@@ -25,7 +25,7 @@ Revertir el commit de esta rama por el tren. Si solo molestara la regla de «rec
 
 ## Respuesta del dueño
 
-Contesta:
-Qué gana:
-Qué puede romper:
-¿Puede esperar a la 1.0?:
+Contesta: revisor-calidad
+Qué gana: Las preguntas sobre recibir carreras o viajes dejan de contestarse con la guía del recibo, las del recibo llegan a su guía y el botón del correo dice «Ver mi recibo».
+Qué puede romper: El buscador puede leer mal una frase rara («recibo efectivo» se toma como la nota); «¿dónde está mi recibo?», con esa sola palabra con significado, sigue sin guía, igual que antes: no es una regresión, pero conviene mejorarlo.
+¿Puede esperar a la 1.0?: Sí: este arreglo solo hace falta por las guías nuevas del recibo; si el recibo espera, espera con él, y si el recibo entra, tiene que entrar junto. Entra solo con la frase de Richard.
