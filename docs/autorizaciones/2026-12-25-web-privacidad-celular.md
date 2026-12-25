@@ -24,3 +24,8 @@ Riesgo bajo de romper algo: es una viñeta nueva y media frase dentro de otra. L
 Revertir los commits a1c095ba042 y e7dd14fc053 por el tren; la política vuelve al texto anterior en la siguiente publicación (unos diez minutos). No se revierte sin apagar antes el cambio de número en el servidor, porque el dato se seguiría guardando sin estar contado.
 
 ## Respuesta del dueño
+
+Contesta: revisor-calidad
+Qué gana: la política pública cuenta lo que el servidor guarda al usar «Cambiar número» (número anterior, número nuevo, fecha, hora e IP, como en `hacerElCambio`), con su tope de tres, su aviso al correo y su borrado en `borrarCuenta.ts`, en los dos idiomas. También nombra cuántos cortes de ubicación lleva el teléfono y la fecha del último, que quedó anotado en mi firma anterior. La primera versión la devolví porque prometía registro, tope y aviso también al corregir un número sin confirmar; el texto ya no lo promete. Pasan 80 de 80 en `legales.test.tsx` y `borrarConSaldo.test.ts`, y el typecheck del panel.
+Qué puede romper: poco, porque solo cambian una viñeta y media frase; no cambia rutas, pantallas ni comportamiento. El riesgo es que el texto deje de ser cierto si el dato se muestra o se comparte con alguien. No frena: hoy ninguna pantalla del equipo muestra `cambios_telefono`, solo se consulta en la base; y el hueco de recuperación al corregir un número sin confirmar es del código, no del texto, y va en rama aparte.
+¿Puede esperar a la 1.0?: No. El cambio de número ya está en producción y la política publicada no lo nombraba, con tres apps en revisión de Google.
