@@ -319,6 +319,13 @@ describe('C-CORREO-CUPO-NACIONAL: el cupo del día es uno, aunque el estado teng
     estado.codigo = 'limite_alcanzado';
     expect((await enviarCorreo(envEstado, correo('Tu resumen del mes'))).ok).toBe(false);
     expect(await filas(m.DB, 'correos_aplazados')).toBe(1);
+    // Lo indispensable cortado por el proveedor también espera en la central, nunca en la del estado.
+    const codigo = await enviarCorreo(
+      envEstado,
+      correo('Tu código', { prioridad: 'indispensable', tipo: 'codigo para recuperar' }),
+    );
+    expect(codigo).toMatchObject({ ok: false, porCupo: 'aplazado' });
+    expect(await filas(m.DB, 'correos_aplazados')).toBe(2);
     expect(await filas(delEstado, 'correos_aplazados')).toBe(0);
     expect(await filas(delEstado, 'correo_cuentas')).toBe(0);
     // El reenvío de correos fallidos de un estado respeta el cupo del país, no uno vacío de su base.
