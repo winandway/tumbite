@@ -50,18 +50,19 @@ Revertir los tres commits, o quitar solo el gancho de `correoEntrante.ts`: las r
 ## Respuesta del dueño
 
 Contesta: revisor-calidad
-Qué gana: la respuesta de la gerencia cae en su caso; el freno ya para los 25 correos de un ajeno (tres notas, cero correos) y la captura normal se guarda.
-Qué puede romper: un extraño puede escribir como si fuera la gerencia y dejarla bloqueada; una captura puede perderse mientras Camila dice que quedó.
-¿Puede esperar a la 1.0?: No, pero DEVUELTO y sin firma: no entra hasta corregir lo de abajo.
+Qué gana: la respuesta de la gerencia cae en su caso; los cuatro fallos anteriores quedaron cerrados (ajeno marcado y frenado, captura sin falso «quedó guardada», otra dirección al equipo, PDF avisado).
+Qué puede romper: Camila le dice a la gerencia que un archivo no quedó cuando solo era el logo de su firma, y la consola de las sesiones muestra lo de un extraño como dicho por la gerencia.
+¿Puede esperar a la 1.0?: No, pero DEVUELTO y sin firma: faltan los dos arreglos de abajo.
 
-Segunda devolución, 25 de diciembre, sobre aa25ca5dfd4. Las 88 pruebas pasan corridas en serie. Comprobado con una sonda, ya borrada:
+Tercera devolución, 25 de diciembre, sobre c3a88b6a65d. Pasan 90 pruebas del servidor y 8 del Worker, en serie. Sondas ya borradas.
 
-1. La marca de «otra dirección» se corta (`casosSoporte/entrada.ts` la pone al final del texto y `casosSoporte/casos.ts`, `entradaDeGerente`, recorta a 3000 letras). Con un texto largo, un ajeno dejó diez notas como si fueran de la gerencia, sin marca y sin tope de tres. Después, el correo de la gerencia real salió frenado.
-2. «Quedó guardada» sin haberse guardado (`casosSoporte/respuestas.ts` contesta antes de que `entrada.ts` llame a `guardarCapturas`). Con el tope diario de capturas agotado: cero guardadas, Camila dice que quedó y el correo no va al buzón del equipo. Un fallo al guardar hace lo mismo.
-3. La gerencia que contesta desde otra dirección suya queda en silencio (`casosSoporte/entrada.ts`): el caso sigue esperándola, no sale respuesta, nadie del equipo se entera y el correo no va al buzón. En un caso cerrado, esa nota no la ve nadie por aviso alguno.
+1. El logo de una firma cuenta como archivo perdido (`apps/tiempo-real/src/correoEntrante.ts`, `omitidos`, línea 130). El Worker descarta las imágenes pequeñas porque son logos, pero las suma en `adjuntosOmitidos`. Comprobado: un correo con un logo de firma sale con cero adjuntos y uno omitido. La gerencia recibe «no quedó guardado» sin haber mandado nada y el correo se desvía al equipo.
+2. `scripts/casos/caso.mjs`, función `nota` (líneas 163 a 173), no muestra `desde_otra`. Las sesiones leen los casos con ese guion: lo que escribe un extraño sale rotulado «gerente», sin marca. Antes la marca iba dentro del texto. Por lectura del código.
 
-Por lectura del código, sin sonda:
+Menores, no frenan:
 
-4. El Worker (`apps/tiempo-real/src/correoEntrante.ts`, `armarCuerpo`) solo entrega dos imágenes y descarta los PDF antes de llegar al servidor. El aviso de «no lo pudimos guardar» no sale en producción para ellos, y este papel dice tres imágenes y que sí se avisa.
+- Las notas ajenas todavía gastan el tope de la gerencia: tras tres ajenas, de diez correos suyos entraron siete. Este papel y el candado dicen que no (`casosSoporte/entrada.ts`, líneas 100 y 101).
+- La reentrega de un mismo correo responde «atendido» aunque la primera pidiera desviarlo (`entrada.ts`, línea 96). Si el Worker reintenta por demora, el equipo no lo recibe.
+- Si falla el envío al buzón del equipo, `caso_soporte_equipo` no rechaza el correo (`correoEntrante.ts` del Worker, línea 226).
 
 Cada arreglo necesita su prueba vista en rojo.
