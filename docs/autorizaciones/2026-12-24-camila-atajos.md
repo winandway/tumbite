@@ -34,6 +34,6 @@ Revertir el cambio en un tren. No deja datos.
 Contesta: revisor-calidad
 Qué gana: Camila contesta al instante, sin costo de modelo, tres consultas repetidas (código del celular, app de conductor y cancelar la búsqueda) y da la guía de carro a quien pide taxi.
 Qué puede romper: una frase no prevista puede recibir una respuesta fija en lugar de la del modelo o la del equipo, sin abrir caso.
-¿Puede esperar a la 1.0?: podría, pero Richard pidió automatizar estos problemas y autorizó romper el congelamiento de Camila; el riesgo es acotado y se revierte sin dejar datos.
+¿Puede esperar a la 1.0?: Sí. Podría esperar, pero Richard pidió automatizar estos problemas y autorizó romper el congelamiento de Camila; el riesgo es acotado y se revierte sin dejar datos.
 
 El dueño devolvió el cambio dos veces (falsos positivos de seguridad, dinero y otros códigos; reporte de fallo saltado; un botón mal nombrado) y lo aprobó a la tercera, con cada frase devuelta como prueba negativa.
