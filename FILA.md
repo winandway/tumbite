@@ -23,6 +23,11 @@
 - [x] [para: desarrollador] `apps/servidor/src/correoCupo.test.ts:279`: faltan pruebas desde un estado para el envío contado (`correo.ts:518`) y el corte 429, indispensable y normal (`correo.ts:471`). Corregir además el «Por qué» del papel y de `docs/candados/C-CORREO-CUPO-NACIONAL.md` (el reloj de cada estado sí miraba su fila). Después, nueva revisión del dueño.
 - [x] [para: desarrollador] `apps/servidor/src/correoCupo.test.ts`: antes del primer corte, probar desde un estado el 429 de un correo indispensable (`correo.ts:484`); hoy solo se prueba el normal. No frena la firma.
 
+## Devuelto por revisor-calidad el 24 dic · C-DOCUMENTOS-ESPERANDO (todos los países)
+
+- [x] [para: desarrollador] C-DOCUMENTOS-ESPERANDO devuelto (09feebf9f5e): documentosEsperando.ts debe contar y avisar con el mismo criterio de la cola (foto en «repetir», pedido por pieza, vehículo rechazado) y el correo debe mandar a la pestaña correcta («Cuentas nuevas» o «Documentos por revisar»), cada arreglo con su prueba en rojo.
+- [x] [para: desarrollador] C-DOCUMENTOS-ESPERANDO devuelto otra vez (73d5c69c08a), en apps/servidor/src/documentosEsperando.ts, cada uno con su prueba en rojo: (1) la marca `id|que|en` ya guardada vuelve a entrar al lote a los 7 días y 40 de ellas tapan a los demás (líneas 193-207); (2) `vistos` se marca antes de mirar los 30 días y quien tiene algo viejo y algo reciente nunca recibe aviso (líneas 193-197); (3) «No tienes que enviar nada más» sale aunque tenga otra pieza pedida o le falte algo (líneas 124-136 y 210).
+
 ## Devuelto por revisor-calidad el 24 dic (commit 7cfd1a76df2)
 
 - [x] (ad2c5a6f055) [para: desarrollador] Camila, atajos repetidos (todos los países): segunda vuelta (4073f19d216): botón en inglés «Cancel ride», línea de «Emergencia», código del viaje fuera del atajo, viaje programado o fijo fuera de cancelar.

@@ -467,6 +467,7 @@ commit regenera este índice solo (C-CANDADOS-UN-ARCHIVO).
 - [C-DOCS](docs/candados/C-DOCS.md) · C-DOCS — Sección Docs (11 oct 2026)
 - [C-DOCUMENTO-SIN-REVERSO](docs/candados/C-DOCUMENTO-SIN-REVERSO.md) · C-DOCUMENTO-SIN-REVERSO · En Venezuela la cédula se fotografía solo por delante (emergencia, conductor real trabado, 23 nov 2026) — Venezuela
 - [C-DOCUMENTO-VENCIDO-CLARO](docs/candados/C-DOCUMENTO-VENCIDO-CLARO.md) · C-DOCUMENTO-VENCIDO-CLARO y C-VEHICULO-SIN-ENVIAR · Camila pide el documento vigente y recuerda enviar el vehículo (Richard, 25 nov 2026) — todos los países · servidor y panel
+- [C-DOCUMENTOS-ESPERANDO](docs/candados/C-DOCUMENTOS-ESPERANDO.md) · C-DOCUMENTOS-ESPERANDO · un documento de vehículo con más de dos días sin decidir avisa al equipo y al conductor (24 dic 2026, Richard) — todos los países · servidor (verificaciones y avisos)
 - [C-DOMINIO-DIVISIONES](docs/candados/C-DOMINIO-DIVISIONES.md) · C-DOMINIO-DIVISIONES · El panel de Divoox Flex es software aparte en flex.divoox.com, y el sitio de divoox.com nunca sirve ese subdominio (21 dic 2026, cambiado el 22 dic por Richard vía Gerencia) — todos los países · servidor, compartido y panel
 - [C-DOMINIO-DIVOOX](docs/candados/C-DOMINIO-DIVOOX.md) · C-DOMINIO-DIVOOX: divoox.com es la dirección principal (23 oct 2026)
 - [C-DOMINIO-WEB-APPS](docs/candados/C-DOMINIO-WEB-APPS.md) · C-DOMINIO-WEB-APPS (27 oct 2026)
