@@ -43,6 +43,19 @@ export const PAGINAS_CON_CODIGO_EN_LA_CONSULTA = [
   '/gerente/password',
 ];
 
+/**
+ * Parámetros de la consulta que llevan un código secreto en CUALQUIER página. La invitación personal
+ * de un líder abre la web de Driver con «/driver/?invitacion=<código>». «?equipo=» y «?conductor=» son
+ * códigos públicos y no van aquí.
+ */
+export const PARAMETROS_CON_CODIGO = ['invitacion'];
+
+/** ¿Esta dirección completa (ruta y consulta) lleva un código secreto? */
+export function llevaCodigoSecreto(url: string): boolean {
+  const u = new URL(url, 'https://divoox.com');
+  return esEnlaceSecreto(u.pathname) || PARAMETROS_CON_CODIGO.some((p) => !!u.searchParams.get(p));
+}
+
 /** ¿Esta dirección lleva un código secreto? En español («/es/…») o en inglés. */
 export function esEnlaceSecreto(ruta: string): boolean {
   const sinIdioma = ruta.startsWith('/es/') ? ruta.slice(3) : ruta;
@@ -83,7 +96,7 @@ export const cabecerasSeguridad: MiddlewareHandler = async (c, next) => {
   // para saber en qué sitio está.
   h.set(
     'Referrer-Policy',
-    esEnlaceSecreto(c.req.path) ? 'strict-origin' : 'strict-origin-when-cross-origin',
+    llevaCodigoSecreto(c.req.url) ? 'strict-origin' : 'strict-origin-when-cross-origin',
   );
   h.set('Permissions-Policy', 'camera=(), microphone=(), geolocation=(self), payment=(self)');
   h.set(

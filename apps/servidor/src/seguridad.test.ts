@@ -64,6 +64,16 @@ describe('cabeceras de seguridad', () => {
       expect(r.headers.get('Referrer-Policy')).toBe('strict-origin');
     });
 
+    it('la invitación personal que llega en la consulta de una página pública tampoco deja su dirección', async () => {
+      const politica = async (ruta: string) =>
+        (await mini.request(ruta)).headers.get('Referrer-Policy');
+      expect(await politica(`/driver/?invitacion=${codigo}`)).toBe('strict-origin');
+      expect(await politica(`/es/driver/?invitacion=${codigo}`)).toBe('strict-origin');
+      // El código público de un equipo no es secreto.
+      expect(await politica('/driver/?equipo=EQUIPOYBH')).toBe('strict-origin-when-cross-origin');
+      expect(await politica('/driver/')).toBe('strict-origin-when-cross-origin');
+    });
+
     it('el recibo de viaje está en la lista y las demás páginas conservan su política', async () => {
       for (const p of ['/receipt/', '/order-status/', '/driver-trip/', '/driver/join/'])
         expect(RUTAS_CON_ENLACE_SECRETO).toContain(p);

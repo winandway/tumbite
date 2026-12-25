@@ -1530,7 +1530,7 @@ app.notFound(async (c) => {
   // C-ENLACES-ABREN-APP: en el celular, la página de un enlace de la app ofrece abrirla ahí mismo.
   if (res.ok) respuesta = conAbrirEnApp(respuesta, c.req.path, c.req.url);
   // C-META-MEDICION: el guion de medición (y el píxel de Meta, si está su ID) en cada página pública.
-  if (res.ok) respuesta = conMedicion(respuesta, c.req.path, c.env);
+  if (res.ok) respuesta = conMedicion(respuesta, c.req.path, c.env, c.req.url);
   // C-ESTADO-MEDIDO: la página de estado llega con sus datos (nunca se queda en «Cargando…»).
   if (res.ok && esPaginaEstado(c.req.path))
     respuesta = await conEstadoInicial(respuesta, c.req.path, c.env.DB);
