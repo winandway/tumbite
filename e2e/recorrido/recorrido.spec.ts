@@ -128,6 +128,14 @@ const FOTO_RECOGIDA = join(__dirname, 'fotos', 'bolsa-recogida.jpg');
 const FOTO_ENTREGA = join(__dirname, 'fotos', 'bolsa-entrega.jpg');
 const CASA = { latitude: 25.7725, longitude: -80.187 };
 
+/** El 25 de diciembre más cercano que quede a más de 30 días de hoy (año-mes-día). */
+function proximaNavidadLejana(hoy: Date = new Date()): string {
+  const limite = hoy.getTime() + 30 * 86_400_000;
+  let anio = hoy.getUTCFullYear();
+  while (Date.UTC(anio, 11, 25) <= limite) anio += 1;
+  return `${anio}-12-25`;
+}
+
 for (const idioma of ['en', 'es'] as const) {
   test(`recorrido completo de un pedido (${idioma})`, async ({ browser, request }) => {
     test.setTimeout(STAGING ? 900_000 : 600_000);
@@ -1416,10 +1424,14 @@ for (const idioma of ['en', 'es'] as const) {
       name: /^(Holidays and closures|Festivos y cierres)$/,
     });
     await expect(cierres).toBeVisible({ timeout: 20_000 });
-    await panel.getByLabel(/^(Date|Fecha)$/).fill('2026-12-25');
+    // C-FECHA-NO-ES-BOMBA: la próxima Navidad que quede a más de 30 días, nunca una fecha fija. Con
+    // «2026-12-25» escrito aquí, el 25 de diciembre de 2026 el restaurante quedó cerrado de verdad a
+    // mitad del recorrido y ningún tren pudo subir a main.
+    const navidad = proximaNavidadLejana();
+    await panel.getByLabel(/^(Date|Fecha)$/).fill(navidad);
     await panel.getByLabel(/^(Reason|Motivo)/).fill(idioma === 'en' ? 'Christmas' : 'Navidad');
     await panel.getByRole('button', { name: /^(Add closure|Agregar cierre)$/ }).click();
-    await expect(panel.getByText('2026-12-25')).toBeVisible({ timeout: 20_000 });
+    await expect(panel.getByText(navidad)).toBeVisible({ timeout: 20_000 });
     await cierres.scrollIntoViewIfNeeded();
     await foto(panel, 'restaurante-festivos');
     // Orden del menú: categorías y platos como los ve el cliente, con flechas.
