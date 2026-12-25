@@ -6177,6 +6177,50 @@ CREATE TABLE IF NOT EXISTS camila_conocimiento (
   decidido_en TEXT,
   creado_en TEXT NOT NULL DEFAULT (datetime('now'))
 ) WITHOUT ROWID;
+-- C-CAMILA-PROBLEMAS (24 dic 2026): los problemas que se repiten en los casos y tickets ya cerrados,
+-- por tema, país y tipo de usuario, y la solución que el equipo aprobó para cada uno. Sin persona:
+-- ni nombre, ni contacto, ni texto de nadie (los títulos y la solución pasan el filtro del código).
+CREATE TABLE IF NOT EXISTS camila_problemas (
+  id TEXT PRIMARY KEY,
+  tema TEXT NOT NULL,
+  pais TEXT NOT NULL DEFAULT '',
+  papel TEXT NOT NULL DEFAULT 'visitante' CHECK (papel IN ('cliente', 'conductor', 'comercio', 'empresa', 'visitante')),
+  titulo_es TEXT NOT NULL DEFAULT '',
+  titulo_en TEXT NOT NULL DEFAULT '',
+  frases TEXT NOT NULL DEFAULT '',
+  sensible INTEGER NOT NULL DEFAULT 0,
+  veces INTEGER NOT NULL DEFAULT 0,
+  cuentas INTEGER NOT NULL DEFAULT 0,
+  confirmados INTEGER NOT NULL DEFAULT 0,
+  presuntos INTEGER NOT NULL DEFAULT 0,
+  primera_vez TEXT NOT NULL,
+  ultima_vez TEXT NOT NULL,
+  estado TEXT NOT NULL DEFAULT 'sin' CHECK (estado IN ('sin', 'propuesta', 'aprobada', 'apagada')),
+  respuesta_es TEXT NOT NULL DEFAULT '',
+  respuesta_en TEXT NOT NULL DEFAULT '',
+  fuente TEXT NOT NULL DEFAULT '',
+  usos INTEGER NOT NULL DEFAULT 0,
+  fallos INTEGER NOT NULL DEFAULT 0,
+  decidido_por TEXT,
+  decidido_en TEXT,
+  creado_en TEXT NOT NULL DEFAULT (datetime('now'))
+) WITHOUT ROWID;
+CREATE UNIQUE INDEX IF NOT EXISTS camila_problemas_unico ON camila_problemas(tema, pais, papel);
+CREATE INDEX IF NOT EXISTS camila_problemas_veces ON camila_problemas(veces);
+CREATE INDEX IF NOT EXISTS camila_problemas_vivas ON camila_problemas(estado, papel, pais);
+-- Cada caso o ticket se mira UNA sola vez: su fila es la marca. `cuenta` es una casilla numérica de
+-- la cuenta (no su identificador), solo para contar cuentas distintas.
+CREATE TABLE IF NOT EXISTS camila_problema_casos (
+  fuente TEXT NOT NULL CHECK (fuente IN ('caso', 'ticket')),
+  origen_id TEXT NOT NULL,
+  problema_id TEXT,
+  cuenta INTEGER NOT NULL DEFAULT 0,
+  resuelto TEXT NOT NULL DEFAULT '' CHECK (resuelto IN ('', 'confirmado', 'presunto')),
+  dia TEXT NOT NULL,
+  creado_en TEXT NOT NULL DEFAULT (datetime('now')),
+  PRIMARY KEY (fuente, origen_id)
+) WITHOUT ROWID;
+CREATE INDEX IF NOT EXISTS camila_problema_casos_dia ON camila_problema_casos(problema_id, dia);
 -- El gasto de IA de cada día, en millonésimas de dólar: el tope diario se mira aquí antes de cada llamada.
 CREATE TABLE IF NOT EXISTS camila_gasto (
   dia TEXT PRIMARY KEY,

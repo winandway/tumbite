@@ -1,3 +1,11 @@
+import {
+  analizarProblemas,
+  apagarSolucion,
+  aprobarSolucion,
+  bandejaDeProblemas,
+  encenderProblemas,
+  LOTE_PROBLEMAS,
+} from '../camila/problemas';
 import { enmascararTelefono } from '@tumbite/compartido';
 import { marcasVerificadoSql } from '../marcasVerificado';
 import { Hono, type Context } from 'hono';
@@ -794,6 +802,51 @@ camila.post('/admin/camila/aprendizaje/:id/rechazar', async (c) => {
   const yo = exigir(c, 'admin');
   exigirAlcanceTotal(c);
   await decidirPropuesta(base(c), c.req.param('id'), { decision: 'rechazar', autorId: yo.id });
+  return c.json({ ok: true });
+});
+
+// C-CAMILA-PROBLEMAS: los problemas que se repiten y la solución que el equipo aprobó para cada uno.
+camila.get('/admin/camila/problemas', async (c) => {
+  exigir(c, 'admin');
+  return c.json(await bandejaDeProblemas(base(c)));
+});
+camila.post('/admin/camila/problemas/analizar', async (c) => {
+  exigir(c, 'admin');
+  exigirAlcanceTotal(c);
+  // A mano se mira el doble que en una vuelta del reloj.
+  return c.json(await analizarProblemas(c.env, base(c), LOTE_PROBLEMAS * 2));
+});
+camila.put('/admin/camila/problemas/interruptor', async (c) => {
+  exigir(c, 'admin');
+  exigirAlcanceTotal(c);
+  const { encendido } = await leerCuerpo(c, z.object({ encendido: z.boolean() }));
+  await encenderProblemas(base(c), encendido);
+  return c.json({ ok: true });
+});
+camila.post('/admin/camila/problemas/:id/aprobar', async (c) => {
+  const yo = exigir(c, 'admin');
+  exigirAlcanceTotal(c);
+  const d = await leerCuerpo(
+    c,
+    z.object({
+      tituloEs: z.string().trim().min(4, { error: 'Escribe el problema en español.' }).max(140),
+      tituloEn: z.string().trim().min(4, { error: 'Escribe el problema en inglés.' }).max(140),
+      respuestaEs: z
+        .string()
+        .trim()
+        .min(25, { error: 'Escribe la respuesta en español.' })
+        .max(900),
+      respuestaEn: z.string().trim().min(25, { error: 'Escribe la respuesta en inglés.' }).max(900),
+      frases: z.string().trim().min(4, { error: 'Escribe las frases del problema.' }).max(500),
+    }),
+  );
+  await aprobarSolucion(base(c), c.req.param('id'), { ...d, autorId: yo.id });
+  return c.json({ ok: true });
+});
+camila.post('/admin/camila/problemas/:id/apagar', async (c) => {
+  const yo = exigir(c, 'admin');
+  exigirAlcanceTotal(c);
+  await apagarSolucion(base(c), c.req.param('id'), yo.id);
   return c.json({ ok: true });
 });
 

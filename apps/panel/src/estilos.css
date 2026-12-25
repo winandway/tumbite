@@ -11251,3 +11251,19 @@ body.modo-tableta .cabecera {
 .pie-estado-mantenimiento .pie-estado-punto {
   background: #666b73;
 }
+
+/* C-BOTON-RESPONDE (24 dic 2026): todo botón se hunde al tocarlo, también en el celular, donde no hay
+   «hover». Sin esto el dedo no recibía ninguna señal hasta que contestaba el servidor. */
+button:not(:disabled):active,
+a.boton:active,
+[role='button']:not([aria-disabled='true']):active {
+  transform: scale(0.97);
+}
+@media (prefers-reduced-motion: reduce) {
+  button:not(:disabled):active,
+  a.boton:active,
+  [role='button']:not([aria-disabled='true']):active {
+    transform: none;
+    opacity: 0.8;
+  }
+}

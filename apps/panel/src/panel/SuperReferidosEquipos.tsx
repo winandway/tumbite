@@ -547,7 +547,16 @@ function FichaEquipo({ id, t, sitio }: { id: string; t: Textos; sitio: string })
     <div className="flex-tarjeta" data-testid="equipo-ficha">
       <h3>{datos.equipo.nombre}</h3>
       <div className="flex-inline" style={{ gap: 16, alignItems: 'center', flexWrap: 'wrap' }}>
-        {qr ? <img src={qr} alt={`QR ${datos.equipo.enlace}`} width={160} height={160} /> : null}
+        {qr ? (
+          <img
+            loading="lazy"
+            decoding="async"
+            src={qr}
+            alt={`QR ${datos.equipo.enlace}`}
+            width={160}
+            height={160}
+          />
+        ) : null}
         <div>
           <p>
             {t.codigo}: <strong>{datos.equipo.codigo}</strong>

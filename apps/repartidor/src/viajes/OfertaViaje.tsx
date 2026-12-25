@@ -26,6 +26,7 @@ import {
   RutaDriver,
   TOPE_LETRA_OFERTA,
   Text,
+  useRespuestaUnica,
 } from '@tumbite/movil';
 import { TEXTOS_VIAJE } from './textos';
 import { type SectorDelPunto, zonaDelPunto } from './sectorPunto';
@@ -134,8 +135,9 @@ export function OfertaViajeModal({
   pais?: string | null;
   /** C-MAPA-VIAJE-DRIVER: dónde está el conductor, para el mapa de la oferta. */
   yo?: { lat: number; lng: number } | null;
-  alAceptar: () => void;
-  alRechazar: () => void;
+  /** C-BOTON-RESPONDE: devuelven su promesa; la hoja muestra la espera hasta que terminan. */
+  alAceptar: () => unknown;
+  alRechazar: () => unknown;
   /** C-OFERTA-VENCIDA-SE-CIERRA: en 0 s la tarjeta se cierra sola. */
   alVencer: () => void;
 }) {
@@ -169,13 +171,15 @@ export function OfertaViajeModal({
   const [vence] = useState(() => venceOferta(oferta, Date.now()));
   // C-OFERTA-SUENA-EN-BUCLE: tono en bucle y vibración repetida hasta responder o vencer.
   const callar = useAlarmaOferta(oferta.operacionId, vence);
+  // C-BOTON-RESPONDE: el toque se ve en el mismo cuadro y no sale dos veces.
+  const { enCurso, correr } = useRespuestaUnica<'aceptar' | 'rechazar'>();
   const aceptar = () => {
     callar('aceptada');
-    alAceptar();
+    void correr('aceptar', alAceptar);
   };
   const rechazar = () => {
     callar('rechazada');
-    alRechazar();
+    void correr('rechazar', alRechazar);
   };
   const quedan = Math.max(0, Math.ceil((vence - ahora) / 1000));
   const tercero = lineasOfertaTercero(oferta.paraOtro, idioma, oferta.paraOtro?.pide ?? '');
@@ -352,10 +356,17 @@ export function OfertaViajeModal({
           <BotonDriver
             texto={t.aceptar}
             alTocar={aceptar}
+            cargando={enCurso === 'aceptar'}
+            deshabilitado={enCurso === 'rechazar'}
             variante={esEnvio ? 'petroleo' : 'negro'}
             testID="oferta-aceptar"
           />
-          <RechazarDriver texto={t.rechazar} alTocar={rechazar} testID="oferta-rechazar" />
+          <RechazarDriver
+            texto={t.rechazar}
+            alTocar={rechazar}
+            deshabilitado={enCurso !== null}
+            testID="oferta-rechazar"
+          />
           <Text style={{ color: '#6B7078', fontSize: 12, textAlign: 'center' }}>
             {t.sinCastigo}
           </Text>

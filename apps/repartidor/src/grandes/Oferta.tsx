@@ -20,6 +20,7 @@ import {
   RutaDriver,
   TOPE_LETRA_OFERTA,
   Text,
+  useRespuestaUnica,
 } from '@tumbite/movil';
 import { textosGrandes } from './textos';
 import { useAlarmaOferta } from '../sonidoOferta';
@@ -66,8 +67,9 @@ export function Oferta({
 }: {
   oferta: OfertaCompleta;
   idioma: Idioma;
-  alAceptar: () => void;
-  alRechazar: () => void;
+  /** C-BOTON-RESPONDE: devuelven su promesa; la hoja muestra la espera hasta que terminan. */
+  alAceptar: () => unknown;
+  alRechazar: () => unknown;
   /** C-OFERTA-VENCIDA-SE-CIERRA: en 0 s la tarjeta se cierra sola. */
   alVencer?: () => void;
 }) {
@@ -84,13 +86,15 @@ export function Oferta({
   // C-OFERTA-SUENA-EN-BUCLE: tono en bucle y vibración repetida hasta responder o vencer.
   const [vence] = useState(() => (desde ?? Date.now()) + total * 1000);
   const callar = useAlarmaOferta(oferta.id, vence);
+  // C-BOTON-RESPONDE: el toque se ve en el mismo cuadro y no sale dos veces.
+  const { enCurso, correr } = useRespuestaUnica<'aceptar' | 'rechazar'>();
   const aceptar = () => {
     callar('aceptada');
-    alAceptar();
+    void correr('aceptar', alAceptar);
   };
   const rechazar = () => {
     callar('rechazada');
-    alRechazar();
+    void correr('rechazar', alRechazar);
   };
   // Revisor (18 nov 2026): sin `ofertaEn`, cuenta desde que llegó (antes nunca llegaba a 0).
   const quedan = Math.max(0, Math.ceil((vence - ahora) / 1000));
@@ -187,10 +191,17 @@ export function Oferta({
           <BotonDriver
             texto={t.aceptar}
             alTocar={aceptar}
+            cargando={enCurso === 'aceptar'}
+            deshabilitado={enCurso === 'rechazar'}
             variante="negro"
             testID="oferta-aceptar"
           />
-          <RechazarDriver texto={t.rechazar} alTocar={rechazar} testID="oferta-rechazar" />
+          <RechazarDriver
+            texto={t.rechazar}
+            alTocar={rechazar}
+            deshabilitado={enCurso !== null}
+            testID="oferta-rechazar"
+          />
           <Text style={{ color: '#6B7078', fontSize: 12, textAlign: 'center' }}>
             {t.vence} {t.sinCastigo}
           </Text>

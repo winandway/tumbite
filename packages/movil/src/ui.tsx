@@ -416,7 +416,11 @@ export function Boton({
             borderColor: C.logisticaAccion,
             borderWidth: 1.5,
           },
-        pressed && (!plano || azul) && { opacity: 0.92 },
+        // C-BOTON-RESPONDE: el dedo ve la respuesta en el mismo cuadro. Las variantes verde y de
+        // logística pisaban el color «apretado» y quedaba un 0,92 que no se notaba: ahora todo botón
+        // se hunde un poco, y los que no cambian de color bajan a 0,8.
+        pressed && { transform: [{ scale: 0.97 }] },
+        pressed && (!plano || azul) && { opacity: 0.8 },
       ]}
     >
       {cargando ? (

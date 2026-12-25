@@ -164,7 +164,7 @@ import { hashClave, nuevoId, nuevoToken, sha256, verificarClave } from '../cript
 import { prefijoDeSesion } from '../celdas';
 import { entornoDe } from '../entorno';
 import type { Env } from '../env';
-import { limiteIntentos, limiteIntentosPersistente } from '../seguridad';
+import { contarIntento, limiteIntentos, limiteIntentosPersistente } from '../seguridad';
 import { type Variables, base, exigir } from '../sesion';
 import { pasaTurnstile } from '../turnstile';
 import { ErrorDatos, leerCuerpo } from '../validar';
@@ -186,6 +186,9 @@ export const COOKIE_AGENTE = 'divoox_agente';
 export const HORAS_SESION_AGENTE = 12;
 export const MINUTOS_INACTIVO_AGENTE = 30;
 const MINUTOS_CODIGO = 10;
+/** C-TOPE-POR-CUENTA: códigos de entrada que un Gerente puede pedir en una hora. */
+export const CODIGOS_GERENTE_POR_HORA = 8;
+const VENTANA_CODIGOS_GERENTE_S = 3600;
 const HORAS_ENLACE = 48;
 
 const cookie = (token: string, segundos: number) =>
@@ -348,6 +351,27 @@ async function abrirConCodigo(
   porCelular = false,
   operadorId: string | null = null,
 ) {
+  // C-TOPE-POR-CUENTA (24 dic 2026, auditoría): cada código trae cinco intentos; sin un tope de códigos
+  // por Gerente, pedir códigos sin parar desde muchas redes daba intentos sin fin (y le llenaba el
+  // WhatsApp). El tope va por Gerente (o por su Gerente de Operaciones), no por la red de quien llama.
+  const pedidos = await contarIntento(
+    db,
+    `codigo-gerente:${a.id}:${operadorId ?? ''}`,
+    VENTANA_CODIGOS_GERENTE_S,
+  );
+  if (pedidos > CODIGOS_GERENTE_POR_HORA) {
+    await anotarAccion(db, a.id, 'entrada_fallida', operadorId ?? '', 'tope_codigos', ipDe(c));
+    if (porCelular) {
+      // Igual que un número que no es de nadie: no se manda nada y nadie averigua quién es Gerente.
+      c.header('Set-Cookie', cookie(nuevoToken(), MINUTOS_CODIGO * 60));
+      return c.json({ paso: 'codigo', canal: 'whatsapp', pidePin: true });
+    }
+    throw new ErrorDatos(
+      'Pediste muchos códigos seguidos. Espera una hora y vuelve a intentar, o escríbele a Divoox.',
+      undefined,
+      429,
+    );
+  }
   // C-COLAS-DE-TODOS-LOS-ESTADOS: abierta en la base de un estado, la sesión lleva su prefijo (la entrada
   // la manda allí sin preguntarle a la central).
   const token = `${prefijoDeSesion(c.env)}${nuevoToken()}`;

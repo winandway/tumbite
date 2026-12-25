@@ -251,6 +251,9 @@ export async function vueltaMedidor(
   central: D1Database,
   ahora = Date.now(),
 ): Promise<{ bases: number; escrituras: number; estado: 'ok' | 'error' | 'igual' }> {
+  // C-MEDIDOR-SOLO-EN-LA-CENTRAL: la vuelta del reloj de un estado no vuelve a medirlas todas.
+  if (env.DB_CENTRAL && env.DB_CENTRAL !== central)
+    return { bases: 0, escrituras: 0, estado: 'igual' };
   const hora = horaDe(ahora);
   const [topes, cuentas] = await Promise.all([topesDe(central), ultimasCuentas(central, ahora)]);
   const lecturas = await Promise.all(basesAMedir(env, central).map((b) => medirBase(b.base, b.db)));
@@ -321,6 +324,7 @@ export async function cuentasMedidor(
   central: D1Database,
   ahora = Date.now(),
 ): Promise<{ bases: number; contadas: number; escrituras: number }> {
+  if (env.DB_CENTRAL && env.DB_CENTRAL !== central) return { bases: 0, contadas: 0, escrituras: 0 };
   const hora = horaDe(ahora);
   const conteos = await Promise.all(
     basesAMedir(env, central).map(async (b) => ({

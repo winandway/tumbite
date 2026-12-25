@@ -58,6 +58,17 @@ export async function leerTokenGuardado(): Promise<string | null> {
     return null;
   }
 }
+/**
+ * C-SESION-ILEGIBLE-NO-APAGA (25 dic 2026): «no hay sesión» y «no se pudo leer el llavero» no son lo
+ * mismo. Un fallo pasajero del llavero (Keystore) no puede leerse como «cerró sesión».
+ */
+export async function leerTokenConEstado(): Promise<{ token: string | null; ilegible: boolean }> {
+  try {
+    return { token: (await llavero.leer(LLAVE_TOKEN)) ?? null, ilegible: false };
+  } catch {
+    return { token: null, ilegible: true };
+  }
+}
 const LLAVE_IDIOMA = 'tumbite.idioma';
 // En la web, la app habla con el sitio que la sirvió (pruebas con pruebas, producción con
 // producción); en el celular, con la dirección fijada al construir (C-ENTORNOS-SEPARADOS).

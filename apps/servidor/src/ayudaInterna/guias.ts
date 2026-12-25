@@ -3047,6 +3047,115 @@ const camilaBuzon: Record<IdiomaAyuda, Guia> = {
   },
 };
 
+// ─────────────── Problemas repetidos de Camila (C-CAMILA-PROBLEMAS, 24 dic 2026) ───────────────
+
+const camilaProblemas: Record<IdiomaAyuda, Guia> = {
+  es: {
+    id: 'camila-repeated-problems',
+    titulo: 'Camila: problemas repetidos y las soluciones que aprende del equipo',
+    resumen:
+      'Cómo ver qué problemas se repiten por país y por tipo de usuario, aprobar o corregir la solución que el equipo ya dio para que Camila la use, apagarla y reconocer los fallos del producto.',
+    explicacion: [
+      'Qué es: Camila revisa las conversaciones de WhatsApp, del chat y del correo, y los tickets, cuando ya están cerrados y pasaron tres días. De cada una anota qué problema tenía la persona, de qué país es y qué tipo de usuario es (cliente, conductor, comercio o empresa de Flex). Cuando tres cuentas distintas del mismo país y del mismo tipo tuvieron el mismo problema, aparece en la pestaña «Problemas repetidos». Tres casos de la misma persona cuentan como una sola cuenta.',
+      'Qué dice cada tarjeta: el problema, el país y el tipo de usuario, cuántas cuentas lo tuvieron, desde cuándo, cuántas veces en los últimos siete días contra los siete anteriores, y si sigue creciendo. Debajo, cuántas personas confirmaron que se resolvió y cuántas solo dejaron de escribir.',
+      'De dónde sale la solución: de lo que contestó una persona del equipo en un caso donde la persona después dijo que le funcionó. Si solo dejó de escribir, eso se cuenta pero no enseña nada. La solución se guarda escrita en general: sin nombres, celulares, placas, direcciones ni montos de nadie. La tarjeta dice de qué canal y de qué fecha salió.',
+      'Camila no usa nada sin tu aprobación. Una solución nueva queda como «Solución por aprobar». Revisa el problema, las frases con las que la gente lo describe y la respuesta en español y en inglés, corrige lo que haga falta y toca el botón de aprobar de esa tarjeta. Desde ahí Camila la contesta sola, solo a personas de ese país y de ese tipo de usuario, cuando el mensaje trae esas frases. Al final siempre pregunta si le sirvió.',
+      'Si no le sirve: cuando la persona contesta «sigue igual», el caso pasa a una persona del equipo y se le cuenta un fallo a esa solución. Al segundo fallo se apaga sola y la tarjeta te lo dice, para que la corrijas y la apruebes de nuevo. Aprobarla otra vez empieza la cuenta de cero.',
+      'Lo que apagas o corriges se respeta: una solución apagada no se vuelve a encender sola, y el texto que escribiste tú no lo cambia la revisión aunque lleguen casos nuevos.',
+      'Lo que Camila nunca aprende: dinero, reembolsos, saldos, bonos, verificación de identidad, seguridad y temas legales. Esos problemas se cuentan y se muestran, porque son los que más importan, pero la tarjeta no trae casillas ni botones: siempre los atiende una persona del equipo.',
+      'El aviso de fallo del producto: un problema que tuvieron cinco cuentas o más y que Camila no tiene con qué resolver va arriba de la lista, marcado. Eso ya no es un tema de soporte: pásaselo al equipo de producto con el país y el tipo de usuario.',
+      'El interruptor «Aprendizaje de soluciones» apaga las dos cosas a la vez: deja de revisar conversaciones y Camila deja de usar las soluciones de esta lista. Las soluciones no se borran; al encenderlo vuelven como estaban.',
+      'Cuánto gasta: la revisión usa como mucho la mitad del tope diario de IA de Camila; la otra mitad es de las conversaciones en vivo. Si se gasta su parte, espera hasta el día siguiente sin perder ningún caso. «Revisar más conversaciones ahora» adelanta una tanda sin esperar al reloj. El texto de quien dijo que no quiere que la IA lea sus mensajes nunca sale de Divoox.',
+    ],
+    capturas: [
+      capCamila(
+        'problemas',
+        'es',
+        'Pestaña «Problemas repetidos» con el interruptor encendido, el resumen de conversaciones revisadas y las tarjetas de cada problema con su país y sus cuentas.',
+        'Cada problema en su tarjeta, con su país, su tipo de usuario y cuántas cuentas lo tuvieron.',
+      ),
+      capCamila(
+        'problemas-aprobar',
+        'es',
+        'Tarjeta de un problema con la solución por aprobar: las casillas del problema y de la respuesta en español y en inglés, las frases y el botón de aprobar con el nombre del problema.',
+        'Corriges en los dos idiomas y apruebas: desde ahí Camila la usa.',
+      ),
+      capCamila(
+        'problemas-rojo',
+        'es',
+        'Tarjeta de un problema muy repetido y sin solución, marcado como fallo del producto, sin casillas ni botones porque toca dinero.',
+        'Lo muy repetido sin solución va arriba: es un fallo del producto.',
+      ),
+    ],
+    preguntas: [
+      '¿Cuáles son los problemas que más se repiten?',
+      '¿Cómo le enseño a Camila una solución que ya dimos?',
+      '¿Por qué Camila no contesta sola un problema de pagos?',
+      '¿Cómo apago una solución que Camila está usando?',
+      '¿Qué significa que un problema salga marcado como fallo del producto?',
+    ],
+    pasos: [
+      'Abre «Camila · Soporte» en el menú de Operación y toca la pestaña «Problemas repetidos».',
+      'Empieza por las tarjetas marcadas como fallo del producto y pásalas al equipo de producto.',
+      'En cada tarjeta con «Solución por aprobar», corrige el problema, las frases y la respuesta en los dos idiomas.',
+      'Toca el botón de aprobar de esa tarjeta. Camila la usa desde ese momento.',
+      'Si una solución ya no sirve, toca el botón de apagar de su tarjeta.',
+    ],
+  },
+  en: {
+    id: 'camila-repeated-problems',
+    titulo: 'Camila: repeated problems and the solutions she learns from the team',
+    resumen:
+      'How to see which problems repeat by country and type of user, approve or fix the solution the team already gave so Camila can use it, turn it off, and spot product problems.',
+    explicacion: [
+      'What it is: Camila reviews WhatsApp, chat and email conversations, and tickets, once they are closed and three days have passed. For each one she notes what problem the person had, their country and what type of user they are (customer, driver, merchant or Flex business). When three different accounts from the same country and the same type had the same problem, it shows up in the “Repeated problems” tab. Three cases from the same person count as one account.',
+      'What each card says: the problem, the country and the type of user, how many accounts had it, since when, how many times in the last seven days against the seven before, and whether it is still growing. Below, how many people confirmed it was solved and how many simply stopped writing.',
+      'Where the solution comes from: from what someone on the team answered in a case where the person then said it worked. If they only stopped writing, that is counted but teaches nothing. The solution is kept in general terms: no names, phone numbers, plates, addresses or amounts of anyone. The card says which channel and date it came from.',
+      'Camila uses nothing without your approval. A new solution stays as “Solution to approve.” Review the problem, the phrases people use to describe it and the answer in Spanish and in English, fix what is needed and tap that card’s approve button. From then on Camila answers it on her own, only to people from that country and that type of user, when the message has those phrases. At the end she always asks whether it helped.',
+      'If it does not help: when the person answers “still the same,” the case goes to a person on the team and that solution gets one failure. On the second failure it turns itself off and the card tells you, so you can fix it and approve it again. Approving it again restarts the count.',
+      'What you turn off or fix is respected: a solution that is off never turns on by itself, and the text you wrote is not changed by the review even when new cases arrive.',
+      'What Camila never learns: money, refunds, balances, bonuses, identity verification, safety and legal matters. Those problems are counted and shown, because they matter the most, but the card has no fields or buttons: a person on the team always handles them.',
+      'The product problem flag: a problem that five or more accounts had and that Camila has nothing to solve with goes to the top of the list, flagged. That is no longer a support matter: pass it to the product team with the country and the type of user.',
+      'The “Solution learning” switch turns both things off at once: conversations stop being reviewed and Camila stops using the solutions in this list. Solutions are not deleted; when you turn it back on they return as they were.',
+      'What it spends: the review uses at most half of Camila’s daily AI limit; the other half belongs to live conversations. If its share runs out, it waits until the next day without losing any case. “Review more conversations now” runs one batch without waiting for the clock. The text of anyone who said they do not want AI to read their messages never leaves Divoox.',
+    ],
+    capturas: [
+      capCamila(
+        'problemas',
+        'en',
+        'The “Repeated problems” tab with the switch on, the summary of conversations reviewed and a card for each problem with its country and accounts.',
+        'Each problem on its own card, with its country, type of user and how many accounts had it.',
+      ),
+      capCamila(
+        'problemas-aprobar',
+        'en',
+        'A problem card with a solution to approve: the fields for the problem and the answer in Spanish and English, the phrases and the approve button naming the problem.',
+        'Fix it in both languages and approve: from then on Camila uses it.',
+      ),
+      capCamila(
+        'problemas-rojo',
+        'en',
+        'The card of a problem that repeats a lot and has no solution, flagged as a product problem, with no fields or buttons because it involves money.',
+        'What repeats a lot with no solution goes on top: it is a product problem.',
+      ),
+    ],
+    preguntas: [
+      'Which problems repeat the most?',
+      'How do I teach Camila a solution we already gave?',
+      'Why does Camila not answer a payment problem on her own?',
+      'How do I turn off a solution Camila is using?',
+      'What does it mean when a problem is flagged as a product problem?',
+    ],
+    pasos: [
+      'Open “Camila · Support” in the Operations menu and tap the “Repeated problems” tab.',
+      'Start with the cards flagged as a product problem and pass them to the product team.',
+      'On each card with “Solution to approve,” fix the problem, the phrases and the answer in both languages.',
+      'Tap that card’s approve button. Camila uses it from that moment.',
+      'If a solution no longer helps, tap its card’s turn-off button.',
+    ],
+  },
+};
+
 // ─────────────── Recordatorios de registro (C-REZAGADOS, 22 nov 2026) ───────────────
 
 const capRez = (nombre: string, idioma: IdiomaAyuda, alt: string, pie: string): CapturaAyuda => ({
@@ -4519,6 +4628,8 @@ function secciones(idioma: IdiomaAyuda): SeccionAyuda[] {
       titulo: esp ? 'Soporte' : 'Support',
       guias: [
         de(camilaBuzon),
+        // C-CAMILA-PROBLEMAS: los problemas repetidos y las soluciones que aprueba el equipo.
+        de(camilaProblemas),
         de(mensajesCuenta),
         // C-GASTOS-ENVIOS: cuánto cuestan los envíos.
         de(gastosEnvios),

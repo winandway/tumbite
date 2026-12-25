@@ -512,6 +512,8 @@ export function FotoEvidencia({ url, alt, idioma }: { url: string; alt: string; 
             </p>
           ) : (
             <img
+              loading="lazy"
+              decoding="async"
               src={url}
               alt={alt}
               className={
@@ -606,7 +608,14 @@ export function MapaFicha({
         {leyenda.map((r) => (
           <li key={r.texto}>
             {r.isotipo ? (
-              <img src={urlMarcaIsotipo()} alt="" width={22} height={22} />
+              <img
+                loading="lazy"
+                decoding="async"
+                src={urlMarcaIsotipo()}
+                alt=""
+                width={22}
+                height={22}
+              />
             ) : (
               <span
                 className="ficha-leyenda-punto"

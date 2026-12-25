@@ -780,6 +780,9 @@ const INDICES = [
   'CREATE INDEX IF NOT EXISTS pedidos_zona_estado ON pedidos(zona_id, estado, creado_en)',
   // C-SOPORTE-RESUELTO-QUEDA: la última vez que se resolvió la conversación de cada persona.
   'CREATE INDEX IF NOT EXISTS camila_casos_persona_estado ON camila_casos(persona_id, estado, cerrado_en)',
+  // C-CAMILA-PROBLEMAS: los casos y tickets cerrados se recorren en orden de cierre, por su índice.
+  'CREATE INDEX IF NOT EXISTS camila_casos_cerrados ON camila_casos(estado, cerrado_en, id)',
+  'CREATE INDEX IF NOT EXISTS tickets_usuario_creado ON tickets(usuario_id, creado_en) WHERE usuario_id IS NOT NULL',
   'CREATE INDEX IF NOT EXISTS pedidos_repartidor_estado ON pedidos(repartidor_id, estado)',
   'CREATE INDEX IF NOT EXISTS lista_espera_zona ON lista_espera(zona_id, tipo, creado_en)',
   // C-ESPERA-LUGAR-REAL: los anotados de cada ciudad del catálogo.

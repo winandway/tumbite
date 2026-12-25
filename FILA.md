@@ -25,6 +25,50 @@
 - [ ] [para: gerencia] Firmar en un commit aparte el papel `docs/autorizaciones/2026-12-24-billetera-monto-recibido.md` (con `Cambio: c045dacf2fb`, que cubre los tres commits).
 - [ ] [para: desarrollador] Al entrar a main: subir las cuatro capturas nuevas de la guía del Gerente con `node scripts/docs/subir-capturas-almacen.mjs`.
 
+## Cupo de correo nacional devuelto (24 dic 2026, C-CORREO-CUPO-NACIONAL) — Venezuela · rama `fase-pendientes-corte-25dic`
+
+- [x] [para: desarrollador] `apps/servidor/src/correosPerdidos.ts:174`: leer el cupo del día en la central (`env.DB_CENTRAL ?? db`); hoy en un estado la lee vacía y reenvía aunque el país pase del 50 %. Con su prueba en rojo.
+- [x] [para: desarrollador] `apps/servidor/src/correoCupo.test.ts:279`: faltan pruebas desde un estado para el envío contado (`correo.ts:518`) y el corte 429, indispensable y normal (`correo.ts:471`). Corregir además el «Por qué» del papel y de `docs/candados/C-CORREO-CUPO-NACIONAL.md` (el reloj de cada estado sí miraba su fila). Después, nueva revisión del dueño.
+- [x] [para: desarrollador] `apps/servidor/src/correoCupo.test.ts`: antes del primer corte, probar desde un estado el 429 de un correo indispensable (`correo.ts:484`); hoy solo se prueba el normal. No frena la firma.
+
+## Lo pedido de nuevo que no se cierra (revisor de calidad, 25 dic) — todos los países
+
+- [ ] [para: desarrollador] Subir la licencia desde el perfil (`rutas/conductorPapeles.ts`, POST /conductor/papeles) y la cédula o la cara por la ruta vieja (`rutas/kyc.ts`, /kyc/foto/:pieza) no llaman a `cumplirPedidos`; tampoco lo cierran `decidirKyc` ni `decidirDocumentoVehiculo` al aprobar. El pedido queda abierto y el conductor puede quedar en pausa aunque ya cumplió. Además, tocar un aviso de tipo «papeles» en Driver (`apps/repartidor/src/Inicio.tsx`) no abre la pantalla de papeles. Módulos congelados: pasa por su dueño.
+
+## Devuelto por revisor-calidad el 24 dic · C-DOCUMENTOS-ESPERANDO (todos los países)
+
+- [x] [para: desarrollador] C-DOCUMENTOS-ESPERANDO devuelto (09feebf9f5e): documentosEsperando.ts debe contar y avisar con el mismo criterio de la cola (foto en «repetir», pedido por pieza, vehículo rechazado) y el correo debe mandar a la pestaña correcta («Cuentas nuevas» o «Documentos por revisar»), cada arreglo con su prueba en rojo.
+- [x] [para: desarrollador] C-DOCUMENTOS-ESPERANDO devuelto otra vez (73d5c69c08a), en apps/servidor/src/documentosEsperando.ts, cada uno con su prueba en rojo: (1) la marca `id|que|en` ya guardada vuelve a entrar al lote a los 7 días y 40 de ellas tapan a los demás (líneas 193-207); (2) `vistos` se marca antes de mirar los 30 días y quien tiene algo viejo y algo reciente nunca recibe aviso (líneas 193-197); (3) «No tienes que enviar nada más» sale aunque tenga otra pieza pedida o le falte algo (líneas 124-136 y 210).
+
+## Devuelto por revisor-calidad el 24 dic (commit 7cfd1a76df2)
+
+- [x] (ad2c5a6f055) [para: desarrollador] Camila, atajos repetidos (todos los países): segunda vuelta (4073f19d216): botón en inglés «Cancel ride», línea de «Emergencia», código del viaje fuera del atajo, viaje programado o fijo fuera de cancelar.
+
+## Auditoría de ubicación del 25 dic 2026 (Driver Android, todos los países)
+
+Detalle en `docs/investigaciones-rea/2026-12-24-ubicacion-que-no-se-pierde.md`, sección 9. Van en la próxima versión de Driver, con prueba en rojo cada uno.
+
+- [x] Sesión ilegible no apaga el rastreo (distinguir «sin token» de «no pude leer»).
+- [x] `iniciarUbicacionFondo`: mirar `AppState` justo antes de detener, candado y reintento.
+- [x] Reloj adelantado: `lecturaVieja` no cuenta como enviado y a la tercera se usa la hora de recepción (C-RASTREO-FIRME).
+- [ ] Reloj adelantado: avisarle al conductor que la hora de su teléfono está mal, y probarlo en teléfono real.
+- [ ] Tope del envío en fondo por debajo de 15 s.
+- [ ] El pulso vuelve a pedir ubicaciones y guarda el resultado.
+- [x] La cola suelta el lote también con 400 y 413.
+- [ ] Cartel «Tu ubicación no se está actualizando»: decir la causa real (batería, permiso) y llevar al ajuste.
+- [ ] Conexión bloqueada sin «Permitir todo el tiempo» y sin exención de batería; telemetría de cada corte.
+
+## Prueba en teléfono real del 24 dic 2026 (Richard, Xiaomi de pruebas) — lo que quedó anotado [sesión: Driver R8]
+
+- [ ] [para: desarrollador] App del CLIENTE: repasarla en el teléfono real igual que Driver y Merchant (Richard, 24 dic: «no hemos revisado la aplicación de los clientes… lo dejamos pendiente para después»). Incluye apagar la copia de seguridad de Android si corta algo y medir R8.
+- [ ] [para: desarrollador] Billetera de Merchant (todos los tipos de comercio; Venezuela primero): pestaña propia con saldo y movimientos, recarga encendible desde el panel, aviso de saldo bajo con margen, y regalo de comida de Divoox acreditado al comercio. Análisis hecho el 24 dic.
+- [ ] [para: desarrollador] Billetera de Driver · Venezuela: la casilla del código de recarga se confunde con la referencia del pago (pierde su nombre al escribir y su botón rojo pesa más que «Enviar a mi Gerente»); el botón «Cerrar compra» sale antes de empezar.
+- [ ] [para: desarrollador] Billetera de Driver · Estados Unidos: pantalla previa que explique para qué es conectar el banco, y Stripe abierto dentro de la app.
+- [ ] [para: investigador] Todos los países: un conductor sin ciudad elegida cambia de zona y de país solo por mandar ubicación desde otro lado (cuenta de pruebas de El Vigía pasó a Detroit).
+- [ ] [para: desarrollador] Merchant · Venezuela: la tarjeta dice «te quedaste sin saldo y no estás recibiendo pedidos» y el pedido entra igual; decidir cuál de las dos cosas manda.
+- [ ] [para: desarrollador] Tiendas: la comprobación previa a subir (`sin-franja`) eligió el teléfono conectado en vez del emulador y desinstaló la app de pruebas; debe elegir siempre un emulador.
+- [ ] [para: tiendas-lanzamientos] Driver 0.1.192: leer en Play Console ofuscación y «Optimization» (Google pide 25 % en febrero de 2027) y anotarlo en C-DRIVER-R8.md.
+
 ## El plazo vence y el conductor completo sigue trabajando (24 dic 2026, C-PLAZO-HABILITA-SOLO, Gerencia) — todos los países con plazo, hoy Venezuela · rama `fase-plazo-habilita-solo-24dic`
 
 - [x] [para: revisor-calidad] Revisar la rama `fase-plazo-habilita-solo-24dic`: visto bueno de 7c5f8f5a07 el 24 dic, con la respuesta del dueño en su papel.

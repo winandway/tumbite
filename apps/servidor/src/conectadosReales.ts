@@ -34,8 +34,13 @@ import { notificar } from './notificaciones';
  */
 export const MINUTOS_CONECTADO_SIN_UBICACION = 5;
 
-/** Minutos sin ubicación hasta el aviso «¿Sigues conectado?». */
-export const MINUTOS_AVISO_SIN_SENAL = 10;
+/**
+ * Minutos sin ubicación hasta el aviso «¿Sigues conectado?». C-AVISO-SENAL-RAPIDO (24 dic 2026): 4, no
+ * 10. Con el despertar silencioso apagado (C-DESPERTAR-NO-APAGA), este aviso visible es lo único que
+ * recupera a un conductor con el rastreo muerto: tiene que salir pronto. Parado y sin viaje el
+ * teléfono manda un latido cada 2 minutos, así que 4 deja pasar un envío fallido sin molestar.
+ */
+export const MINUTOS_AVISO_SIN_SENAL = 4;
 /**
  * Minutos sin NINGUNA ubicación hasta desconectarlo (C-SENAL-NO-DESCONECTA). Dos horas: cubre un
  * apagón, una zona sin cobertura o el almuerzo, y no deja «conectados» de varios días.

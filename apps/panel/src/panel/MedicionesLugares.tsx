@@ -646,6 +646,8 @@ export function MedicionesLugares({
                       style={{ width: 120, textDecoration: 'none', color: 'inherit' }}
                     >
                       <img
+                        loading="lazy"
+                        decoding="async"
                         src={`/datos/admin/mediciones/fotos/${f.id}`}
                         alt={nombre}
                         style={{
@@ -704,6 +706,8 @@ export function MedicionesLugares({
             {publicas.map((f) => (
               <div key={f.id} style={{ width: 150 }} data-testid="foto-publica">
                 <img
+                  loading="lazy"
+                  decoding="async"
                   src={`/datos/admin/mediciones/fotos/${f.id}`}
                   alt={`${f.lugar}: ${nombreFotoMedicion(f.tipo, idioma === 'en' ? 'en' : 'es')}`}
                   style={{

@@ -1513,6 +1513,10 @@ export const MENSAJES_EN = new Map<string, string>([
     'Demasiados intentos. Espera una hora y vuelve a intentar.',
     'Too many attempts. Wait an hour and try again.',
   ],
+  [
+    'Pediste muchos códigos seguidos. Espera una hora y vuelve a intentar, o escríbele a Divoox.',
+    'You asked for too many codes in a row. Wait an hour and try again, or contact Divoox.',
+  ],
   ['Llegaste al máximo de recargas de esta semana.', 'You reached this week’s top-up limit.'],
   ['Ese código no sirve o ya se usó.', 'That code isn’t valid or was already used.'],
   [
@@ -3302,6 +3306,10 @@ export const MENSAJES_EN = new Map<string, string>([
   ],
   // C-MOTO-VENEZUELA (13 nov 2026).
   ['Escribe la tarifa del servicio para esta ciudad.', 'Enter the service fare for this city.'],
+  [
+    'Este país todavía no tiene su perfil de viajes. Hay que crearlo antes de abrir una ciudad.',
+    'This country does not have its ride profile yet. Create it before opening a city.',
+  ],
   ['El código de la ciudad va como VE-CCS-CENTRO.', 'The city code looks like VE-CCS-CENTRO.'],
   // C-COMIDA-CIUDAD y C-COMIDA-VENEZUELA (13 nov 2026).
   ['El código de la ciudad va como VE-MER-ELVIGIA.', 'The city code looks like VE-MER-ELVIGIA.'],

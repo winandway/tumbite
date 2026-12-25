@@ -417,7 +417,40 @@ async function frenar(db: D1Database, id: string, motivo: string) {
  * interruptor, la calidad del número y los fallidos; si algo está mal, la frena. Si no, manda como
  * mucho `porMinuto` (y nunca más del tope del día).
  */
+/**
+ * C-TANDA-LLEGA-AL-ESTADO: en la base de un estado, la tanda es la que el equipo lanzó en la central.
+ * Si allí corre una y aquí no existe, nace aquí con su mismo id (el cursor y las cuentas son de esta
+ * base). Si el equipo la paró o se frenó allí, aquí se para. Que la central TERMINE la suya no para a nadie.
+ */
+async function seguirTandaDeLaCentral(central: D1Database, db: D1Database) {
+  const t = await central
+    .prepare(
+      'SELECT id, rol, estado, creado_por FROM tandas_verificar_celular ORDER BY creado_en DESC, id DESC LIMIT 1',
+    )
+    .first<{ id: string; rol: RolVerificar; estado: string; creado_por: string | null }>();
+  if (!t) return;
+  if (t.estado === 'corriendo') {
+    const cuenta = await contarSinVerificar(db);
+    await db
+      .prepare(
+        `INSERT INTO tandas_verificar_celular (id, rol, estado, total, creado_por)
+         SELECT ?1, ?2, 'corriendo', ?3, ?4
+          WHERE NOT EXISTS (SELECT 1 FROM tandas_verificar_celular WHERE id = ?1)`,
+      )
+      .bind(t.id, t.rol, t.rol === 'repartidor' ? cuenta.repartidor : cuenta.cliente, t.creado_por)
+      .run();
+  } else if (t.estado === 'parada' || t.estado === 'frenada')
+    await db
+      .prepare(
+        `UPDATE tandas_verificar_celular SET estado = 'parada', motivo = 'parada_en_la_central',
+           actualizado_en = datetime('now') WHERE id = ? AND estado = 'corriendo'`,
+      )
+      .bind(t.id)
+      .run();
+}
+
 export async function vueltaTandaVerificar(env: Env, db: D1Database): Promise<number> {
+  if (env.DB_CENTRAL && env.DB_CENTRAL !== db) await seguirTandaDeLaCentral(env.DB_CENTRAL, db);
   const t = await db
     .prepare(
       "SELECT id, rol, ultimo_id FROM tandas_verificar_celular WHERE estado = 'corriendo' LIMIT 1",
