@@ -42,6 +42,14 @@ export const CUMPLE_PEDIDO: Readonly<Record<string, readonly string[]>> = {
   vehiculo: ['foto_frente', 'foto_placa', 'vehiculo'],
 };
 
+/**
+ * C-PEDIDO-SE-CIERRA: quién NO cierra un pedido al aprobar. El robot de verificación y el motor
+ * automático de identidad aprueban lo que ya había; lo que el equipo pidió de nuevo solo lo cierra
+ * el conductor al subirlo o una PERSONA del equipo al aprobarlo.
+ */
+export const APRUEBAN_SIN_MIRAR: readonly string[] = ['robot-verificacion', 'motor'];
+const SIN_MIRAR_SQL = APRUEBAN_SIN_MIRAR.map((x) => `'${x}'`).join(', ');
+
 /** Los pedidos que cumple subir este paso o este documento. */
 export function pedidosQueCumple(subido: string): string[] {
   return Object.entries(CUMPLE_PEDIDO)
@@ -150,6 +158,20 @@ export async function cumplirPedidos(
   return results.length;
 }
 
+/**
+ * Alguien aprobó un documento: cierra lo pedido de nuevo solo si quien aprobó es una persona. Una
+ * aprobación del robot o del motor no cierra nada (nadie miró lo que el equipo pidió).
+ */
+export async function cumplirPorAprobacion(
+  db: D1Database,
+  conductorId: string,
+  aprobado: string,
+  por: string,
+): Promise<number> {
+  if (APRUEBAN_SIN_MIRAR.includes(por)) return 0;
+  return cumplirPedidos(db, conductorId, aprobado);
+}
+
 /** Las escrituras que cierran un pedido y levantan su pausa, si la tenía. */
 function cierre(db: D1Database, r: { id: string; bloqueo_id: string | null }) {
   return [
@@ -174,6 +196,7 @@ function cierre(db: D1Database, r: { id: string; bloqueo_id: string | null }) {
  * C-PEDIDO-SE-CIERRA: el pedido ya está cumplido aunque nadie lo cerró. Es más estricto que «subió
  * algo»: la pieza pedida llegó DESPUÉS del pedido (foto vigente del asistente, documento del vehículo
  * o licencia del perfil en revisión o aprobados), o el equipo aprobó la identidad después de pedirla.
+ * Una aprobación solo cuenta si la hizo una persona (no el robot ni el motor automático).
  * Lo rechazado, lo que volvió a «repetir» y un envío de identidad sin decidir no cuentan. Tampoco la
  * foto vieja que el sistema copia o relee con fecha de hoy: solo la que el conductor subió por el
  * asistente (`verificacion/…`) y que no existía antes.
@@ -191,14 +214,17 @@ const PEDIDO_YA_CUMPLIDO = `(
   OR EXISTS (SELECT 1 FROM vehiculos v CROSS JOIN vehiculo_documentos d ON d.vehiculo_id = v.id
               WHERE v.conductor_id = p.conductor_id AND d.estado IN ('pendiente', 'aprobado')
                 AND (d.tipo = p.clave OR (p.clave = 'vehiculo' AND d.tipo IN ('foto_frente', 'foto_placa')))
-                AND (d.creado_en > p.creado_en OR (d.estado = 'aprobado' AND d.revisado_en > p.creado_en)))
+                AND (d.creado_en > p.creado_en OR (d.estado = 'aprobado' AND d.revisado_en > p.creado_en
+                     AND COALESCE(d.revisado_por, '') NOT IN (${SIN_MIRAR_SQL}))))
   OR (p.clave = 'licencia' AND EXISTS (SELECT 1 FROM conductor_documentos c
               WHERE c.conductor_id = p.conductor_id AND c.estado IN ('pendiente', 'aprobado')
                 AND c.tipo IN ('licencia_moto', 'licencia_conducir')
-                AND (c.creado_en > p.creado_en OR (c.estado = 'aprobado' AND c.revisado_en > p.creado_en))))
+                AND (c.creado_en > p.creado_en OR (c.estado = 'aprobado' AND c.revisado_en > p.creado_en
+                     AND COALESCE(c.revisado_por, '') NOT IN (${SIN_MIRAR_SQL})))))
   OR (p.clave IN ('cedula', 'cara') AND EXISTS (SELECT 1 FROM kyc k
               WHERE k.usuario_id = p.conductor_id AND k.estado = 'aprobado'
-                AND k.revisado_en > p.creado_en)))`;
+                AND k.revisado_en > p.creado_en
+                AND COALESCE(k.revisado_por, '') NOT IN (${SIN_MIRAR_SQL}))))`;
 /** Cuántos pedidos ya cumplidos cierra el reloj en una vuelta. */
 export const LOTE_CUMPLIDOS = 50;
 

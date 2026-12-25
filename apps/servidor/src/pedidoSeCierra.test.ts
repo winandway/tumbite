@@ -2,9 +2,11 @@ import { describe, expect, it } from 'vitest';
 import { mundo } from './pruebas/ayuda';
 import { conductorDeMoto } from './pruebas/conductorMoto';
 import { subirA } from './pruebas/motoVe';
-import { vencerPedidos } from './pedidosReemplazo';
+import { APRUEBAN_SIN_MIRAR, vencerPedidos } from './pedidosReemplazo';
+import { ROBOT_ID, asegurarCuentaRobot } from './robotIdentidad';
+import { decidirPapelConductor } from './rutas/conductorPapeles';
 import { decidirKyc } from './rutas/kyc';
-import { MOTIVO_APRUEBA_SOLO, decidirVehiculo } from './rutas/servicios';
+import { MOTIVO_APRUEBA_SOLO, decidirDocumentoVehiculo, decidirVehiculo } from './rutas/servicios';
 import type { Env } from './env';
 
 /**
@@ -202,6 +204,70 @@ describe('C-PEDIDO-SE-CIERRA', () => {
     expect('faltaParaAprobar' in r).toBe(false);
     expect(await s.abiertos()).toBe(1);
     expect(await s.pausas()).toBe(1);
+  });
+
+  it('el robot aprueba las fotos viejas del vehículo: lo pedido sigue abierto, también tras el reloj', async () => {
+    const s = await escenario();
+    await asegurarCuentaRobot(s.m.DB);
+    await s.m.DB.prepare(
+      "INSERT INTO vehiculo_documentos (id, vehiculo_id, tipo, clave, estado, creado_en) VALUES ('doc-fr', ?, 'foto_frente', 'x', 'pendiente', datetime('now', '-3 days'))",
+    )
+      .bind(s.cond.vehiculo)
+      .run();
+    await s.pedir('vehiculo');
+    await decidirDocumentoVehiculo(s.env, s.m.DB, ROBOT_ID, s.cond.vehiculo, 'doc-fr', {
+      estado: 'aprobado',
+      motivo: '',
+    });
+    expect(await s.abiertos()).toBe(1);
+    expect(await s.pausas()).toBe(1);
+    // La aprobación quedó con fecha posterior al pedido: el reloj tampoco la toma por cumplida.
+    await s.m.DB.prepare(
+      "UPDATE vehiculo_documentos SET revisado_en = datetime('now', '+1 minute') WHERE id = 'doc-fr'",
+    ).run();
+    await vencerPedidos(s.env, s.m.DB);
+    expect(await s.abiertos()).toBe(1);
+    expect(await s.pausas()).toBe(1);
+  });
+
+  it('el robot aprueba la otra licencia: la licencia pedida sigue abierta, también tras el reloj', async () => {
+    const s = await escenario();
+    await asegurarCuentaRobot(s.m.DB);
+    await s.m.DB.prepare(
+      "INSERT INTO conductor_documentos (id, conductor_id, tipo, clave, creado_en) VALUES ('pap-lic', ?, 'licencia_conducir', 'x', datetime('now', '-3 days'))",
+    )
+      .bind(s.cond.id)
+      .run();
+    await s.pedir('licencia');
+    await decidirPapelConductor(s.env, s.m.DB, ROBOT_ID, 'pap-lic', {
+      estado: 'aprobado',
+      motivo: '',
+    });
+    expect(await s.abiertos()).toBe(1);
+    await s.m.DB.prepare(
+      "UPDATE conductor_documentos SET revisado_en = datetime('now', '+1 minute') WHERE id = 'pap-lic'",
+    ).run();
+    await vencerPedidos(s.env, s.m.DB);
+    expect(await s.abiertos()).toBe(1);
+    expect(await s.pausas()).toBe(1);
+  });
+
+  it('la identidad que aprobó el motor automático no cierra la cédula pedida en el reloj', async () => {
+    const s = await escenario();
+    await s.pedir('cedula');
+    await s.m.DB.prepare(
+      `INSERT INTO kyc (usuario_id, estado, revisado_por, revisado_en) VALUES (?, 'aprobado', 'motor', datetime('now', '+1 minute'))
+       ON CONFLICT(usuario_id) DO UPDATE SET estado = 'aprobado', revisado_por = 'motor', revisado_en = datetime('now', '+1 minute')`,
+    )
+      .bind(s.cond.id)
+      .run();
+    await vencerPedidos(s.env, s.m.DB);
+    expect(await s.abiertos()).toBe(1);
+    expect(await s.pausas()).toBe(1);
+  });
+
+  it('la lista de quién no cierra nombra al robot de verificación', () => {
+    expect(APRUEBAN_SIN_MIRAR).toContain(ROBOT_ID);
   });
 
   it('el reloj no cierra lo que nadie mandó', async () => {

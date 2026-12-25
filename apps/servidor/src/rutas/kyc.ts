@@ -73,7 +73,7 @@ import { aprobarVehiculosDe } from './servicios';
 import { accesoDe, alcanceObjetoSql, tienePermiso } from '../accesoInterno';
 import { flotaDeVerificaciones, leerGrupoFlota, leerZonaLugar } from '../flotaVerificaciones';
 import { marcasVerificadoSql, sinMarcasCrudas } from '../marcasVerificado';
-import { cumplirPedidos } from '../pedidosReemplazo';
+import { cumplirPedidos, cumplirPorAprobacion } from '../pedidosReemplazo';
 import {
   type FilaBandeja,
   type FilaSinEnviar,
@@ -1770,8 +1770,8 @@ export async function decidirKyc(
   });
   // C-PEDIDO-SE-CIERRA: aprobada la identidad, la cédula y la cara pedidas de nuevo quedan cerradas.
   if (u.rol === 'repartidor' && d.estado === 'aprobado') {
-    await cumplirPedidos(db, id, 'doc_frente');
-    await cumplirPedidos(db, id, 'selfie');
+    await cumplirPorAprobacion(db, id, 'doc_frente', adminId);
+    await cumplirPorAprobacion(db, id, 'selfie', adminId);
   }
   // C-VERIFICACION-IA: la decisión de la persona queda al lado de lo que dijo la IA.
   if (u.rol === 'repartidor')

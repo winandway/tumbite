@@ -8,10 +8,10 @@
 
 - `CUMPLE_PEDIDO` (`apps/servidor/src/pedidosReemplazo.ts`) ahora conoce también las licencias del perfil y la selfie de la verificación de identidad.
 - Cierran el pedido al subir: `POST /conductor/papeles` y `subirPiezaKyc` (la foto que entra a revisión).
-- Cierran el pedido al aprobar: `decidirPapelConductor`, `decidirDocumentoVehiculo`, `decidirKyc`, `decidirVehiculo` (el vehículo entero) y la foto de perfil nueva (`rutas/cambioFoto.ts`). Rechazar no cierra nada, y la aprobación sola del vehículo (el robot) tampoco. La aprobación de una persona cierra el pedido aunque el documento sea anterior a él: es su decisión.
+- Cierran el pedido al aprobar: `decidirPapelConductor`, `decidirDocumentoVehiculo`, `decidirKyc`, `decidirVehiculo` (el vehículo entero) y la foto de perfil nueva (`rutas/cambioFoto.ts`). Rechazar no cierra nada. Tampoco cierra nada una aprobación del robot de verificación, del motor automático de identidad ni la aprobación sola del vehículo (`cumplirPorAprobacion`, `APRUEBAN_SIN_MIRAR`): ni en la ruta ni en el reloj. La aprobación de una persona cierra el pedido aunque el documento sea anterior a él: es su decisión.
 - Red de seguridad: `vencerPedidos` (el reloj de cada hora) llama primero a `cerrarPedidosCumplidos`, que cierra y levanta la pausa de los pedidos ya cumplidos que nadie cerró. Cubre los de antes de este arreglo salvo uno: quien mandó la cédula o la cara por la verificación de identidad vieja sigue hasta que el equipo apruebe su identidad o vuelva a subir la foto. Solo escribe cuando encuentra alguno.
 
-**Cómo comprobar.** `npx vitest run apps/servidor/src/pedidoSeCierra.test.ts` (once casos, más el de la foto de perfil en `rutas/cambioFotoPerfil.test.ts`; cinco se vieron en rojo antes del arreglo).
+**Cómo comprobar.** `npx vitest run apps/servidor/src/pedidoSeCierra.test.ts` (quince casos, más el de la foto de perfil en `rutas/cambioFotoPerfil.test.ts`; cinco se vieron en rojo antes del arreglo).
 
 **Qué NO tocar.**
 
