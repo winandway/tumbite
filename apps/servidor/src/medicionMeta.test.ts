@@ -1,6 +1,8 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { app } from './app';
 import { reiniciarEsquema } from './esquema';
+import { RUTAS_PRIVADAS } from './app';
+import { PAGINAS_CON_CODIGO_EN_LA_CONSULTA, RUTAS_CON_ENLACE_SECRETO } from './seguridad';
 import { conMedicion, cuerpoCapi, fbcDe, origenDeCadena, seMide } from './medicionMeta';
 import { mundo } from './pruebas/ayuda';
 
@@ -62,6 +64,42 @@ describe('C-META-MEDICION: el guion en las páginas', () => {
       expect(seMide(r)).toBe(false);
   });
 
+  // C-RECIBO-VIAJE (25 dic 2026): el enlace secreto del recibo nunca llega a Meta, y ninguna página
+  // privada del servidor (RUTAS_PRIVADAS) se mide, en español ni en inglés.
+  it('el recibo de un viaje no se mide: su enlace secreto no sale de Divoox', () => {
+    const codigo = 'a'.repeat(43);
+    expect(seMide(`/receipt/${codigo}`)).toBe(false);
+    expect(seMide(`/es/receipt/${codigo}`)).toBe(false);
+  });
+  it('ninguna página que se abre con un enlace secreto se mide', () => {
+    for (const p of [
+      '/receipt/',
+      '/order-status/',
+      '/driver-trip/',
+      '/driver/join/',
+      '/precios/encuesta/',
+    ])
+      expect(RUTAS_CON_ENLACE_SECRETO).toContain(p);
+    for (const p of RUTAS_CON_ENLACE_SECRETO) expect(RUTAS_PRIVADAS).toContain(p);
+    const medidas = RUTAS_CON_ENLACE_SECRETO.flatMap((p) =>
+      [`${p}abc`, `/es${p}abc`].filter((r) => seMide(r)),
+    );
+    expect(medidas).toEqual([]);
+  });
+
+  it('tampoco se miden las páginas con el código después del «?» (cambiar la clave, confirmar el correo…)', () => {
+    for (const p of ['/reset-password', '/confirm-email', '/team-invite', '/manager/password'])
+      expect(PAGINAS_CON_CODIGO_EN_LA_CONSULTA).toContain(p);
+    for (const p of PAGINAS_CON_CODIGO_EN_LA_CONSULTA) {
+      expect(RUTAS_PRIVADAS).toContain(p);
+      expect(seMide(p)).toBe(false);
+      expect(seMide(`/es${p}`)).toBe(false);
+    }
+    // Las páginas públicas del Gerente sí se miden: solo su página de crear la clave queda fuera.
+    expect(seMide('/manager')).toBe(true);
+    expect(seMide('/es/gerente')).toBe(true);
+  });
+
   it('con ID pone la etiqueta del píxel y el guion; sin ID, solo el guion', async () => {
     vi.stubGlobal('HTMLRewriter', RewriterFalso);
     const con = await conMedicion(html(), '/', { META_PIXEL_ID: PIXEL }).text();
@@ -72,6 +110,19 @@ describe('C-META-MEDICION: el guion en las páginas', () => {
     expect(sin).toContain('/medicion.js');
     const panel = await conMedicion(html(), '/panel', { META_PIXEL_ID: PIXEL }).text();
     expect(panel).not.toContain('medicion.js');
+  });
+
+  it('una página que se mide deja de medirse cuando llega con el código de una invitación personal', async () => {
+    vi.stubGlobal('HTMLRewriter', RewriterFalso);
+    const env = { META_PIXEL_ID: PIXEL };
+    const pagina = (url: string) => conMedicion(html(), '/driver/', env, url).text();
+    const conCodigo = await pagina('https://divoox.com/driver/?invitacion=abcDEF123456789012345');
+    expect(conCodigo).not.toContain('medicion.js');
+    expect(conCodigo).not.toContain('divoox-meta-pixel');
+    // El código público de un equipo y la página sin consulta se siguen midiendo.
+    expect(await pagina('https://divoox.com/driver/?equipo=EQUIPOYBH')).toContain('medicion.js');
+    expect(await pagina('https://divoox.com/driver/')).toContain('medicion.js');
+    expect(await pagina('https://divoox.com/driver/?invitacion=')).toContain('medicion.js');
   });
 
   it('C-META-SOLO-PRODUCCION: con código de prueba marca la página como de pruebas', async () => {

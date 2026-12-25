@@ -9,6 +9,62 @@ export function esRespuestaDeDatos(ruta: string, tipo: string | null | undefined
   return ruta.startsWith('/datos/') && (tipo ?? '').toLowerCase().startsWith('application/json');
 }
 
+/**
+ * C-ENLACE-SECRETO-NO-SALE (25 dic 2026, hallazgo del dueño del módulo web; todos los países): las
+ * páginas que se abren con un código secreto en la dirección (ticket, viaje o pedido compartido,
+ * recibo de viaje, entrega, contrato, invitaciones personales, voto de precios). «/join/<código>» NO
+ * va aquí: es el código público de un equipo y sí se mide. Es la ÚNICA lista: de aquí salen las rutas privadas del servidor
+ * (`RUTAS_PRIVADAS`), las páginas sin medición (`medicionMeta.ts`) y la política de referente de abajo.
+ * Una página nueva con enlace secreto se agrega aquí y queda cubierta en los tres sitios.
+ */
+export const RUTAS_CON_ENLACE_SECRETO = [
+  '/t/', // ticket de soporte
+  '/ride/', // viaje compartido en vivo
+  '/receipt/', // recibo de viaje
+  '/deliver/', // entrega de un paquete
+  '/contract/', // contrato para firmar
+  '/order-status/', // pedido compartido en vivo
+  '/driver-trip/', // ubicación en vivo del repartidor
+  '/driver/join/', // invitación personal de una empresa a su conductor
+  '/driver/lead/', // invitación personal de un líder
+  '/driver/fleet/', // invitación personal de un restaurante a su repartidor
+  '/precios/encuesta/', // voto de precios de un conductor
+];
+
+/**
+ * Páginas que reciben su código secreto después del «?» (cambiar la clave, confirmar el correo, entrar
+ * al equipo interno, crear la clave del Gerente). Rutas exactas, sin barra final.
+ */
+export const PAGINAS_CON_CODIGO_EN_LA_CONSULTA = [
+  '/reset-password',
+  '/confirm-email',
+  '/team-invite',
+  '/manager/password',
+  '/gerente/password',
+];
+
+/**
+ * Parámetros de la consulta que llevan un código secreto en CUALQUIER página. La invitación personal
+ * de un líder abre la web de Driver con «/driver/?invitacion=<código>». «?equipo=» y «?conductor=» son
+ * códigos públicos y no van aquí.
+ */
+export const PARAMETROS_CON_CODIGO = ['invitacion'];
+
+/** ¿Esta dirección completa (ruta y consulta) lleva un código secreto? */
+export function llevaCodigoSecreto(url: string): boolean {
+  const u = new URL(url, 'https://divoox.com');
+  return esEnlaceSecreto(u.pathname) || PARAMETROS_CON_CODIGO.some((p) => !!u.searchParams.get(p));
+}
+
+/** ¿Esta dirección lleva un código secreto? En español («/es/…») o en inglés. */
+export function esEnlaceSecreto(ruta: string): boolean {
+  const sinIdioma = ruta.startsWith('/es/') ? ruta.slice(3) : ruta;
+  return (
+    RUTAS_CON_ENLACE_SECRETO.some((p) => sinIdioma.startsWith(p)) ||
+    PAGINAS_CON_CODIGO_EN_LA_CONSULTA.some((p) => sinIdioma === p || sinIdioma === `${p}/`)
+  );
+}
+
 /** Cabeceras de seguridad en TODAS las respuestas. */
 export const cabecerasSeguridad: MiddlewareHandler = async (c, next) => {
   await next();
@@ -33,7 +89,15 @@ export const cabecerasSeguridad: MiddlewareHandler = async (c, next) => {
     h.set('Content-Security-Policy', CSP_DE_DATOS);
     return;
   }
-  h.set('Referrer-Policy', 'strict-origin-when-cross-origin');
+  // C-ENLACE-SECRETO-NO-SALE: desde una página con código secreto solo viaja el origen («https://
+  // divoox.com/»), nunca la dirección con su código. Con la política normal, tocar un enlace del menú
+  // mandaba la dirección completa a la portada (mismo dominio), y de ahí la leía la medición. Se deja
+  // el origen, y no «no-referrer», porque la verificación anti-robots de esas páginas lo necesita
+  // para saber en qué sitio está.
+  h.set(
+    'Referrer-Policy',
+    llevaCodigoSecreto(c.req.url) ? 'strict-origin' : 'strict-origin-when-cross-origin',
+  );
   h.set('Permissions-Policy', 'camera=(), microphone=(), geolocation=(self), payment=(self)');
   h.set(
     'Content-Security-Policy',
