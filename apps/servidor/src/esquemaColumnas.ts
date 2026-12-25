@@ -45,7 +45,16 @@ export const COLUMNAS_DEL_ESQUEMA: Record<string, readonly string[]> = {
     "aviso_version",
     "fabricante",
     "modelo",
-    "version_anterior"
+    "version_anterior",
+    "android",
+    "ubic_fondo",
+    "bat_optimizada",
+    "ahorro_energia",
+    "estado_en",
+    "corte_s",
+    "corte_origen",
+    "corte_en",
+    "cortes"
   ],
   "version_usuario": [
     "usuario_id",

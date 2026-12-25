@@ -64,7 +64,20 @@ CREATE TABLE IF NOT EXISTS dispositivos (
   -- C-VERSION-SOLA (22 dic 2026): la versión que tenía antes de la de ahora. Solo se llena cuando el
   -- MISMO teléfono cambia de versión (una actualización, lo que pasa desde Google Play); una
   -- instalación de cero (los revisores de Google) la deja vacía. También en COLUMNAS.
-  version_anterior TEXT
+  version_anterior TEXT,
+  -- C-ESTADO-DEL-TELEFONO (25 dic 2026; todos los países, Driver Android): con qué permisos trabaja el
+  -- teléfono (ubicación «todo el tiempo», ahorro de batería) y el último corte de la ubicación (cuántos
+  -- segundos sin enviar, quién lo revivió, cuándo y cuántos lleva). Para saber POR QUÉ un conductor queda
+  -- conectado sin ubicación. Una escritura al conectarse si algo cambió y una por corte. También en COLUMNAS.
+  android TEXT,
+  ubic_fondo INTEGER,
+  bat_optimizada INTEGER,
+  ahorro_energia INTEGER,
+  estado_en TEXT,
+  corte_s INTEGER,
+  corte_origen TEXT,
+  corte_en TEXT,
+  cortes INTEGER
 );
 CREATE INDEX IF NOT EXISTS dispositivos_usuario ON dispositivos(usuario_id, activo);
 

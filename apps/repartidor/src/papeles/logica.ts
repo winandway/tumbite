@@ -433,8 +433,13 @@ export function conFotosLocales(
  * Qué se le ofrece junto al motivo de «no te puedes conectar»: tomar la foto de la cara, ir a «Mis
  * datos y vehículo», o la tarjeta que ya está arriba (términos, celular, foto de control).
  */
-export function accionDeMotivo(campo: string | undefined): 'cara' | 'datos' | 'arriba' | null {
+export function accionDeMotivo(
+  campo: string | undefined,
+): 'cara' | 'datos' | 'arriba' | 'permiso' | 'bateria' | null {
   if (campo === 'cara') return 'cara';
+  // C-CONEXION-CON-PERMISOS: lo que le falta al teléfono se resuelve con un toque, ahí mismo.
+  if (campo === 'ubicacion_fondo') return 'permiso';
+  if (campo === 'bateria') return 'bateria';
   if (campo === 'kyc' || campo === 'papeles') return 'datos';
   if (
     campo === 'terminos' ||

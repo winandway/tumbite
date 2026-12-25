@@ -43,6 +43,26 @@ export function despuesDeYaLoHice(o: {
   return o.faltaAVista ? 'callar' : 'falta';
 }
 
+/**
+ * C-CONEXION-CON-PERMISOS (25 dic 2026, auditoría de la ubicación; todos los países, Android): no se
+ * conecta sin la ubicación en «Permitir todo el tiempo» ni con Driver bajo el ahorro de batería. Sin lo
+ * primero Android no deja revivir el servicio; sin lo segundo el teléfono lo cierra con la pantalla
+ * apagada. La batería tiene salida (C-BOTONES-SOBRE-LA-BARRA: nunca encierra): si el teléfono sigue
+ * diciendo «con ahorro» después de que el conductor insistió, pasa y queda anotado en el servidor.
+ */
+export type FaltaTelefono = 'ubicacion_fondo' | 'bateria';
+export function faltaParaConectar(o: {
+  plataforma: string;
+  /** El interruptor del servidor (`exigirPermisos`); un servidor viejo no lo manda y vale encendido. */
+  exigir: boolean | undefined;
+  ubicFondo: boolean;
+  bateriaLista: boolean;
+}): FaltaTelefono | null {
+  if (o.plataforma !== 'android' || o.exigir === false) return null;
+  if (!o.ubicFondo) return 'ubicacion_fondo';
+  return o.bateriaLista ? null : 'bateria';
+}
+
 export type MarcaTelefono =
   'xiaomi' | 'samsung' | 'tecno' | 'infinix' | 'huawei' | 'motorola' | 'otra';
 
@@ -108,6 +128,9 @@ type Textos = {
   inicio: string;
   listo: string;
   ahoraNo: string;
+  /** C-CONEXION-CON-PERMISOS: la hoja cuando es condición para conectarse. */
+  cuerpoObligatorio: string;
+  despues: string;
 };
 
 export const TEXTOS_BATERIA: { es: Textos; en: Textos } = {
@@ -157,6 +180,9 @@ export const TEXTOS_BATERIA: { es: Textos; en: Textos } = {
     inicio: 'Inicio automático',
     listo: 'Ya lo hice',
     ahoraNo: 'Ahora no',
+    cuerpoObligatorio:
+      'Para conectarte, Divoox Driver tiene que trabajar sin el ahorro de batería. Si no, tu teléfono lo cierra con la pantalla apagada, deja de enviar tu ubicación y no te llegan viajes. Haz estos pasos una sola vez y toca «Ya lo hice»:',
+    despues: 'Después',
   },
   en: {
     titulo: 'Keep your phone from closing Divoox Driver',
@@ -204,6 +230,9 @@ export const TEXTOS_BATERIA: { es: Textos; en: Textos } = {
     inicio: 'Autostart',
     listo: 'I did it',
     ahoraNo: 'Not now',
+    cuerpoObligatorio:
+      'To go online, Divoox Driver has to run without battery saving. Otherwise your phone closes it when the screen is off, it stops sending your location, and you don’t get requests. Do these steps once and tap “I did it”:',
+    despues: 'Later',
   },
 };
 
