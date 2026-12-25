@@ -25,7 +25,7 @@ Revertir el commit ccee106eb3c. Un minuto, sin migraciones ni datos que deshacer
 
 ## Respuesta del dueño
 
-Contesta:
-Qué gana:
-Qué puede romper:
-¿Puede esperar a la 1.0?:
+Contesta: revisor-calidad
+Qué gana: con un estado en su propia base, el cupo del día y la fila de correos en espera se leen y se escriben en la central, en vez de repartirse por base. Con los estados apagados, el correo de Camila y los indispensables salen igual que antes (leído en correo.ts; 77 pruebas en verde).
+Qué puede romper: DEVUELTO, sin firma. (1) El reloj corre también en cada estado (celdas.ts:1159) y correosPerdidos.ts:174 sigue leyendo el cupo en la base del estado, que con este cambio queda siempre vacía: el freno del 50 % deja de valer allí. (2) Las pruebas no cubren contar el envío (correo.ts:518) ni el corte 429 (correo.ts:471): devolver cualquiera a la base de la petición no las pone en rojo. (3) «Por qué» dice que ningún reloj miraba la fila del estado, y no es así: el reloj de cada estado la miraba.
+¿Puede esperar a la 1.0?: No. No es función nueva de Camila: es condición del primer corte que Richard mandó preparar, y sin él cada base llevaría su cuenta del cupo. Entra cuando se corrija lo de arriba; mientras ningún estado se encienda, no es urgente.
