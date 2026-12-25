@@ -116,7 +116,8 @@ const NOMBRES: Record<string, { es: string; en: string }> = {
   vehiculo: { es: 'vehículo', en: 'vehicle' },
   licencia: { es: 'licencia', en: 'license' },
   seguro: { es: 'seguro', en: 'insurance' },
-  seguro_pasajeros: { es: 'seguro de pasajeros', en: 'passenger insurance' },
+  // C-SEGURO-UNICO: hay un solo seguro para el conductor; el tipo viejo se nombra igual.
+  seguro_pasajeros: { es: 'seguro', en: 'insurance' },
   registro: { es: 'título del vehículo', en: 'vehicle registration' },
   inspeccion: { es: 'inspección', en: 'inspection' },
   foto_frente: { es: 'foto del frente', en: 'front photo' },
