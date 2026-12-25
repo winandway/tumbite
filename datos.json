@@ -1,5 +1,5 @@
 {
-  "actualizado": "2026-12-25T12:10:00Z",
+  "actualizado": "2026-12-25T18:09:00Z",
   "version": "3e6bf90",
   "ahora": "Ubicación de los conductores: dos causas corregidas y en vivo, y el conductor ahora recibe un aviso con sonido a los cuatro minutos sin ubicación (antes a los diez). Una segunda auditoría del código halló ocho fallos más; cuatro ya están arreglados en el código de Driver y esperan versión de tienda.",
   "proximo": "Versión nueva de Driver: no deja conectarse sin «Permitir todo el tiempo» y sin quitar el ahorro de batería, registra el motivo de cada corte y lleva los cuatro arreglos de la auditoría. Antes de la tienda, prueba en teléfono real.",
@@ -480,6 +480,22 @@
       "para": "La app decía que vencía el 6 de enero y se retiró el 13 de diciembre, cuando terminó esa promoción. Responde a Claude: «devuelve el regalo» o «déjalo así».",
       "numero": 55,
       "destraba": "Cerrar bien ese reclamo."
+    },
+    {
+      "id": "recibo-frase-legal-venezuela",
+      "prioridad": "media",
+      "titulo": "Preguntar al contador la frase legal del recibo de viaje",
+      "para": "Los clientes piden un recibo al terminar el viaje. Pregunta a tu contador si puede decir «Este recibo no es una factura fiscal» y si un viaje por app cuenta como transporte público de pasajeros en Venezuela.",
+      "numero": 67,
+      "destraba": "Dejar el texto legal definitivo del recibo en Venezuela."
+    },
+    {
+      "id": "recibo-impresora-termica",
+      "prioridad": "media",
+      "titulo": "Conseguir una impresora térmica Bluetooth de 58 milímetros",
+      "para": "Para que el conductor pueda imprimir el recibo en su carro hace falta probar con un aparato real. Dile a Claude cuál compraste o cuál usan los conductores.",
+      "numero": 68,
+      "destraba": "La impresión del recibo desde la app Driver."
     }
   ],
   "terceros": [
@@ -659,6 +675,11 @@
     }
   ],
   "bitacora": [
+    {
+      "fecha": "2026-12-25",
+      "titulo": "Estudio del recibo de viaje para entregar al cliente",
+      "texto": "Los clientes piden un recibo bonito al terminar la carrera. Se estudió cómo lo hacen las grandes: el recibo vive en el historial, sale por correo y se puede bajar en PDF; imprimirlo es cosa de taxis. Divoox ya tiene el recibo dentro de la app; falta entregarlo hacia afuera. Quedó decidido el diseño: el cliente elige correo, WhatsApp o nada, y se recuerda; el conductor lo entrega con un código QR o lo imprime si tiene impresora. La construcción está en la fila. Todos los países."
+    },
     {
       "fecha": "2026-12-25",
       "titulo": "Recordatorio a los conductores de lo que les falta subir",
@@ -2200,5 +2221,5 @@
       ]
     }
   ],
-  "siguienteProgreso": 67
+  "siguienteProgreso": 69
 }
