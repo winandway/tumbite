@@ -37,6 +37,12 @@ export const TEXTOS_MIS_CASOS = {
     correo: 'Tu correo para los casos',
     guardarCorreo: 'Guardar mi correo',
     correoListo: 'Listo. Tus casos te llegarán a ese correo.',
+    porConfirmar:
+      'Falta confirmar el correo de tu cuenta. Sin eso no puedes abrir casos escribiendo a soporte desde tu correo.',
+    confirmar: 'Confirmar mi correo',
+    confirmando: 'Enviando…',
+    enlaceEnviado:
+      'Te mandamos un enlace a tu correo. Ábrelo para confirmarlo. Si no lo ves, revisa la carpeta de correo no deseado.',
     correoMal: 'Escribe un correo completo.',
     preguntar: 'Pregúntale a Camila',
     preguntarAyuda: 'Por ejemplo: «¿cómo va lo de Carlos?» o «¿por qué Luis no recibe viajes?».',
@@ -81,6 +87,12 @@ export const TEXTOS_MIS_CASOS = {
     correo: 'Your email for cases',
     guardarCorreo: 'Save my email',
     correoListo: 'Done. Your cases will go to that email.',
+    porConfirmar:
+      'The email on your account is not confirmed yet. Until it is, you cannot open cases by writing to support from your email.',
+    confirmar: 'Confirm my email',
+    confirmando: 'Sending…',
+    enlaceEnviado:
+      'We sent a link to your email. Open it to confirm. If you do not see it, check your spam folder.',
     correoMal: 'Enter a complete email address.',
     preguntar: 'Ask Camila',
     preguntarAyuda: 'For example: “How is Mike’s case going?” or “Why isn’t Luke getting rides?”',
@@ -121,6 +133,8 @@ type Vista = {
   codigo: string;
   ciudad: string;
   correo: string | null;
+  /** El correo de su cuenta existe y está sin confirmar. */
+  correoSinConfirmar?: boolean;
   casos: Caso[];
   /** Solo el Gerente de Zona: lo que pidieron las otras gerencias de su ciudad. */
   deLaCiudad?: Caso[];
@@ -256,6 +270,7 @@ export function MisCasos({
           }}
         />
       ) : null}
+      {vista.correoSinConfirmar ? <ConfirmarMiCorreo t={t} ruta={ruta} /> : null}
       <Preguntar t={t} ruta={ruta} alAbrir={setAbierto} alCambiar={() => void leer()} />
       <h3>{t.lista}</h3>
       {vista.casos.length === 0 ? (
@@ -316,6 +331,47 @@ function ListaMia({
         </li>
       ))}
     </ul>
+  );
+}
+
+/** El correo de la cuenta está sin confirmar: el aviso y el botón que manda el enlace. */
+function ConfirmarMiCorreo({ t, ruta }: { t: Textos; ruta: string }) {
+  const [estado, setEstado] = useState<'quieto' | 'enviando' | 'enviado'>('quieto');
+  const [error, setError] = useState('');
+  async function mandar() {
+    setEstado('enviando');
+    setError('');
+    try {
+      await pedir('POST', `${ruta}/confirm-email`, {});
+      setEstado('enviado');
+    } catch (x) {
+      setError(mensajeDe(x, t));
+      setEstado('quieto');
+    }
+  }
+  if (estado === 'enviado')
+    return (
+      <p className="agente-aviso exito" role="status" data-testid="mis-casos-enlace-enviado">
+        {t.enlaceEnviado}
+      </p>
+    );
+  return (
+    <div className="agente-aviso" data-testid="mis-casos-confirmar-correo">
+      <p>{t.porConfirmar}</p>
+      {error ? (
+        <p className="error-general" role="alert">
+          {error}
+        </p>
+      ) : null}
+      <button
+        type="button"
+        className="boton"
+        disabled={estado === 'enviando'}
+        onClick={() => void mandar()}
+      >
+        {estado === 'enviando' ? t.confirmando : t.confirmar}
+      </button>
+    </div>
   );
 }
 

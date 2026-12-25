@@ -8,6 +8,7 @@ import { type Variables, base, exigir } from '../sesion';
 import { ErrorDatos, leerCuerpo } from '../validar';
 import { accesoDe, dentroDelAlcance } from '../accesoInterno';
 import { exigirAgente } from './agentes';
+import { exigirEnvio, mandarConfirmacion } from './cuentas';
 import {
   corregirSolucion,
   listaDeSoluciones,
@@ -553,6 +554,19 @@ async function suCaso(c: Ctx, persona: PersonaSoporte) {
   return caso;
 }
 
+/** La cuenta de la gerencia, si tiene un correo de verdad y todavía no lo confirmó. */
+async function cuentaSinConfirmar(db: D1Database, usuarioId: string | null) {
+  if (!usuarioId) return null;
+  const u = await db
+    .prepare(
+      `SELECT id, nombre, correo, idioma FROM usuarios
+        WHERE id = ? AND activo = 1 AND correo_confirmado_en IS NULL AND correo NOT LIKE '%.invalid'`,
+    )
+    .bind(usuarioId)
+    .first<{ id: string; nombre: string; correo: string; idioma: string }>();
+  return u ? { ...u, idioma: u.idioma === 'en' ? ('en' as const) : ('es' as const) } : null;
+}
+
 function misCasos(ruta: string, quien: (c: Ctx) => Promise<PersonaSoporte>) {
   casosSoporte.get(ruta, limiteIntentos(120, 60_000), async (c) => {
     const persona = await quien(c);
@@ -563,6 +577,8 @@ function misCasos(ruta: string, quien: (c: Ctx) => Promise<PersonaSoporte>) {
       codigo: persona.codigo,
       ciudad: contacto.ciudad,
       correo: contacto.correo,
+      // El correo de su cuenta está sin confirmar: así no puede abrir casos escribiendo a soporte.
+      correoSinConfirmar: Boolean(await cuentaSinConfirmar(db, contacto.usuarioId)),
       casos: await historialDePersona(db, persona.id),
       // El Gerente de Zona ve además lo que pidieron las otras gerencias de su ciudad.
       deLaCiudad:
@@ -570,6 +586,15 @@ function misCasos(ruta: string, quien: (c: Ctx) => Promise<PersonaSoporte>) {
           ? await casosDeLaCiudad(db, persona.zona_id, persona.id)
           : [],
     });
+  });
+  /** Le manda a su correo el enlace para confirmarlo (el mismo de cualquier cuenta de Divoox). */
+  casosSoporte.post(`${ruta}/confirm-email`, limiteIntentos(3, 60_000), async (c) => {
+    const persona = await quien(c);
+    const db = base(c);
+    const cuenta = await cuentaSinConfirmar(db, (await contactoDe(db, persona)).usuarioId);
+    if (!cuenta) return c.json({ ok: true, yaConfirmado: true });
+    exigirEnvio(await mandarConfirmacion(c.env, db, cuenta));
+    return c.json({ ok: true, yaConfirmado: false });
   });
   casosSoporte.put(`${ruta}/email`, limiteIntentos(10, 60_000), async (c) => {
     const persona = await quien(c);

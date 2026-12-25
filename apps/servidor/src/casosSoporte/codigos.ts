@@ -311,6 +311,27 @@ export async function ciudadesDelGerente(db: D1Database, gerenteZonaId: string) 
   return Number(f?.n ?? 0);
 }
 
+/**
+ * ¿Ese correo es el de la CUENTA de la persona y está sin confirmar? Pasa con el Gerente de Zona cuyo
+ * correo del panel es el mismo de su cuenta. Los avances le siguen llegando, pero lo que escriba desde
+ * ahí no abre ni reabre nada solo: lo ve una persona del equipo.
+ */
+export async function esCorreoSinConfirmar(
+  db: D1Database,
+  usuarioId: string | null,
+  correo: string,
+) {
+  if (!usuarioId) return false;
+  const f = await db
+    .prepare(
+      `SELECT 1 AS si FROM usuarios
+        WHERE id = ? AND correo = ? COLLATE NOCASE AND correo_confirmado_en IS NULL`,
+    )
+    .bind(usuarioId, correo.trim().toLowerCase())
+    .first<{ si: number }>();
+  return Boolean(f);
+}
+
 export type ContactoSoporte = {
   nombre: string;
   correo: string | null;

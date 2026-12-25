@@ -1,3 +1,4 @@
+2026-12-25 · revisor-calidad · pieza del Gerente con dos ciudades, revisado hasta 877704a46aa · DEVUELTO: con el correo sin confirmar aún se abría un caso respondiendo a uno viejo · sin commit
 2026-12-25 · revisor-calidad · confirmación de la tercera vuelta (casos por correo) · APROBADO, revisado hasta 5479ad854d8 · sin commit
 2026-12-25 · revisor-calidad · tercera vuelta sobre f512e31c9d1 (casos por correo) · DEVUELTO: una ex gerencia respondía a un caso viejo y recibía datos; faltaban pruebas del correo confirmado · sin commit
 2026-12-25 · revisor-calidad · segunda vuelta de casos por correo, b3e25ef9f4e y 1abf0ea3403 (29 pruebas tocadas en verde) · DEVUELTO: el correo de la cuenta sin confirmar todavía abre casos · sin commit

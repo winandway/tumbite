@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
-import { Agente } from './Agente';
+import { Agente, vistaDeEnlace } from './Agente';
 import { MisCasos } from './MisCasos';
 
 /**
@@ -14,6 +14,7 @@ let deLaCiudad: unknown[] = [];
 let adjuntos: unknown[] = [];
 let desdeOtra = '';
 let resueltoHace: number | null = null;
+let correoSinConfirmar = false;
 const haceHoras = (h: number) =>
   new Date(Date.now() - h * 3_600_000).toISOString().slice(0, 19).replace('T', ' ');
 const CASO = {
@@ -53,6 +54,7 @@ beforeEach(() => {
   casoDelMensaje = 7;
   deLaCiudad = [];
   resueltoHace = null;
+  correoSinConfirmar = false;
   adjuntos = [];
   desdeOtra = '';
   localStorage.clear();
@@ -63,7 +65,7 @@ beforeEach(() => {
       ? { respuesta: 'Tu caso va así', via: 'caso', caso: 7 }
       : url.endsWith('/message')
         ? { respuesta: 'Lo sumamos', caso: casoDelMensaje }
-        : url.endsWith('/email')
+        : url.endsWith('/email') || url.endsWith('/confirm-email')
           ? { ok: true }
           : /\/\d+$/.test(url)
             ? {
@@ -82,6 +84,7 @@ beforeEach(() => {
                 codigo: 'EJE-1',
                 ciudad: 'Ciudad Ejemplo',
                 correo,
+                correoSinConfirmar,
                 casos: [CASO],
                 deLaCiudad,
                 interno: 'SECRETO-RAIZ',
@@ -110,6 +113,32 @@ describe('C-CASOS-SOPORTE: «Mis casos»', () => {
       expect(screen.getByText(rotulo)).toBeVisible();
     expect(container).not.toHaveTextContent('SECRETO');
     expect(container).not.toHaveTextContent(/interna|El correo no salió/i);
+  });
+
+  it('con el correo de la cuenta confirmado no hay aviso de confirmarlo', async () => {
+    correo = 'gerente@ejemplo.test';
+    pintar();
+    await screen.findByTestId('mis-casos-codigo');
+    expect(screen.queryByTestId('mis-casos-confirmar-correo')).toBeNull();
+  });
+
+  it('el aviso de confirmar el correo sale solo cuando falta, con su botón', async () => {
+    correo = 'gerente@ejemplo.test';
+    correoSinConfirmar = true;
+    pintar();
+    const aviso = await screen.findByTestId('mis-casos-confirmar-correo');
+    expect(aviso).toHaveTextContent('Falta confirmar el correo de tu cuenta');
+    fireEvent.click(screen.getByRole('button', { name: 'Confirmar mi correo' }));
+    expect(await screen.findByTestId('mis-casos-enlace-enviado')).toHaveTextContent(
+      'Te mandamos un enlace a tu correo',
+    );
+    expect(
+      llamadas.some(
+        (l) => l.metodo === 'POST' && l.url.endsWith('/datos/agent/cases/confirm-email'),
+      ),
+    ).toBe(true);
+    // El enlace «?vista=casos» sigue abriendo «Mis casos» (una unión con main no lo puede quitar).
+    expect(vistaDeEnlace('?vista=casos')).toBe('casos');
   });
 
   it('sin correo lo pide y lo guarda; con correo no molesta', async () => {

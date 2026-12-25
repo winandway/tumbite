@@ -7,6 +7,7 @@ import {
   contactoDe,
   personaPorId,
   ciudadesDelGerente,
+  esCorreoSinConfirmar,
   gerenciaVigente,
   gerenciasVigentesPorCorreo,
 } from './codigos';
@@ -173,7 +174,10 @@ export async function recibirCorreoDeCaso(
     Boolean(contacto.correo) &&
     correoCanonico(contacto.correo ?? '') === correoCanonico(d.de);
   const sinCargo = escribeElla && !(await gerenciaVigente(db, persona));
-  const esLaPersona = escribeElla && !sinCargo;
+  // Tampoco con el correo de su cuenta sin confirmar: con eso nunca se abre ni se reabre nada solo.
+  const sinConfirmar =
+    escribeElla && !sinCargo && (await esCorreoSinConfirmar(db, contacto.usuarioId, d.de));
+  const esLaPersona = escribeElla && !sinCargo && !sinConfirmar;
   // Por el asunto solo entra la propia persona: el número se puede leer o copiar.
   if (!porHilo && !esLaPersona) return 'no';
   // Un correo que ya entró (el proveedor reintenta una entrega) no se anota ni se contesta otra vez.
@@ -228,7 +232,9 @@ export async function recibirCorreoDeCaso(
       : {
           desdeOtra: sinCargo
             ? `${d.de.trim().slice(0, 120)} (su cargo ya no está vigente)`
-            : d.de.trim().slice(0, 160) || 'sin dirección',
+            : sinConfirmar
+              ? `${d.de.trim().slice(0, 120)} (el correo de su cuenta está sin confirmar)`
+              : d.de.trim().slice(0, 160) || 'sin dirección',
         }),
     ...(Number(cuenta?.respuestas ?? 0) >= RESPUESTAS_POR_CASO_10_MIN ? { responder: false } : {}),
     alAnotar: async (casoId, notaId) => {

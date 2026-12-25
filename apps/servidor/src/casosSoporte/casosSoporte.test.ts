@@ -578,6 +578,57 @@ describe('C-CASOS-SOPORTE-FRENO: la entrada por correo de un caso lleva sus prop
     await e.m.DB.prepare('UPDATE usuarios SET correo_confirmado_en = ? WHERE id = ?')
       .bind(confirmado?.en ?? '2026-01-01 00:00:00', g.usuarioId)
       .run();
+    // Tampoco respondiendo a un caso viejo: deja su nota y lo ve el equipo, sin caso nuevo.
+    await e.m.DB.prepare('UPDATE usuarios SET correo_confirmado_en = NULL WHERE id = ?')
+      .bind(g.usuarioId)
+      .run();
+    expect((await e.cerrar('C-1')).estado).toBe(200);
+    await e.m.DB.prepare(
+      "UPDATE casos_soporte SET cerrado_en = datetime('now', '-10 days') WHERE numero = 1",
+    ).run();
+    const hilo = await e.m.DB.prepare('SELECT hilo FROM casos_soporte WHERE numero = 1').first<{
+      hilo: string;
+    }>();
+    e.enviados.length = 0;
+    const alViejo = await e.llega({
+      de: suCorreo,
+      para: `support+s${hilo?.hilo ?? ''}@divoox.com`,
+      texto: 'Volvió a pasar lo mismo con el conductor.',
+    });
+    expect(alViejo.datos.motivo).toBe('caso_soporte_equipo');
+    expect(e.enviados).toHaveLength(0);
+    expect((await e.puerta('GET', '/casos/C-2')).estado).toBe(404);
+    // Mientras está sin confirmar, «Mis casos» se lo avisa y el botón le manda el enlace a su correo.
+    await e.m.DB.prepare('UPDATE usuarios SET correo_confirmado_en = NULL WHERE id = ?')
+      .bind(g.usuarioId)
+      .run();
+    expect((await e.m.como(g.cookie, 'GET', 'cases')).datos.correoSinConfirmar).toBe(true);
+    e.enviados.length = 0;
+    const enlacesDe = async () =>
+      Number(
+        (
+          await e.m.DB.prepare('SELECT COUNT(*) AS n FROM confirmaciones WHERE usuario_id = ?')
+            .bind(g.usuarioId)
+            .first<{ n: number }>()
+        )?.n,
+      );
+    const enlacesAntes = await enlacesDe();
+    const enlace = await e.m.como(g.cookie, 'POST', 'cases/confirm-email', {});
+    expect(enlace.datos).toMatchObject({ ok: true, yaConfirmado: false });
+    expect(e.enviados).toHaveLength(1);
+    expect(e.enviados[0]?.para).toBe(suCorreo);
+    // Queda guardado un enlace nuevo para esa cuenta.
+    expect(await enlacesDe()).toBe(enlacesAntes + 1);
+    await e.m.DB.prepare('UPDATE usuarios SET correo_confirmado_en = ? WHERE id = ?')
+      .bind(confirmado?.en ?? '2026-01-01 00:00:00', g.usuarioId)
+      .run();
+    // Ya confirmado: no hay aviso y el botón no manda nada.
+    expect((await e.m.como(g.cookie, 'GET', 'cases')).datos.correoSinConfirmar).toBe(false);
+    e.enviados.length = 0;
+    expect((await e.m.como(g.cookie, 'POST', 'cases/confirm-email', {})).datos).toMatchObject({
+      yaConfirmado: true,
+    });
+    expect(e.enviados).toHaveLength(0);
     // Además dirige otra ciudad: el correo no dice de cuál habla.
     const otra = await e.otraCiudad();
     await e.m.DB.prepare(
