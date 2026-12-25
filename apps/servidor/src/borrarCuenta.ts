@@ -618,6 +618,8 @@ export async function borrarCuenta(
     db.prepare('DELETE FROM codigos_telefono WHERE usuario_id = ?').bind(u.id),
     // C-TELEFONO-TOPES: el celular y la red de cada código enviado también son datos de la persona.
     db.prepare('DELETE FROM envios_codigo_telefono WHERE usuario_id = ?').bind(u.id),
+    // C-CAMBIAR-CELULAR: su historial de números también es dato de la persona.
+    db.prepare('DELETE FROM cambios_telefono WHERE usuario_id = ?').bind(u.id),
     db.prepare('DELETE FROM confirmaciones WHERE usuario_id = ?').bind(u.id),
     db.prepare('DELETE FROM recuperaciones WHERE usuario_id = ?').bind(u.id),
     // C-RECUPERAR-WHATSAPP: sus códigos para recuperar la cuenta y su rastro de recuperaciones.

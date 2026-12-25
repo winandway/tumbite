@@ -114,6 +114,12 @@ import { exigirCorreoQueRecibe } from '../dominioCorreo';
 import { correoDeConfirmacion } from '../avisos';
 import { borrarCuenta } from '../borrarCuenta';
 import { ErrorDatos, leerCuerpo } from '../validar';
+import {
+  CELULAR_CONFIRMADO_SE_CAMBIA_APARTE,
+  avisarCelularCambiado,
+  escriturasDelCambio,
+  exigirCupoDeCambios,
+} from '../cambiarCelular';
 import { guardarConsentimientoSms } from '../sms';
 import { TELEFONO_DIEZ } from '../esquema';
 import { pedirCodigoWhatsapp, whatsappEntranteDisponible } from '../verificarWhatsapp';
@@ -1785,6 +1791,9 @@ const esquemaCambiarTelefono = z.object({
   ),
   paisTelefono: z.string().trim().toUpperCase().length(2).optional(),
 });
+const esquemaCambiarCelular = esquemaCambiarTelefono.extend({
+  clave: z.string().min(1, { error: 'Escribe tu contraseña para confirmar.' }).max(200),
+});
 
 /** Qué toca con el celular de esta cuenta: confirmarlo (obligatorio), sugerirlo, o nada. */
 cuentas.get('/telefono', async (c) => {
@@ -1899,22 +1908,16 @@ cuentas.post('/telefono/whatsapp', async (c) => {
  * Un número mal escrito no deja a nadie atrapado: mientras no esté confirmado, se cambia aquí, con la
  * misma lectura por país y la misma regla de «un teléfono, una cuenta de cada tipo» del registro.
  */
-cuentas.put('/telefono', async (c) => {
-  const u = exigir(c);
-  const db = base(c);
-  if (!algunSmsEncendido(c.env))
-    throw new ErrorDatos('No hace falta confirmar tu teléfono ahora.', undefined, 409);
-  const d = await leerCuerpo(c, esquemaCambiarTelefono);
-  const f = await db
-    .prepare('SELECT rol, telefono_verificado_en FROM usuarios WHERE id = ?')
-    .bind(u.id)
-    .first<{ rol: string; telefono_verificado_en: string | null }>();
-  if (f?.telefono_verificado_en)
-    throw new ErrorDatos(
-      'Tu celular ya está confirmado. Para cambiarlo, escribe a soporte.',
-      'telefono',
-      409,
-    );
+/**
+ * El número que escribió la persona, leído con su país y con la regla de «un teléfono, una cuenta de
+ * cada tipo» del registro. Lo usan la pantalla del código y «Cambiar número» (C-CAMBIAR-CELULAR).
+ */
+async function leerTelefonoNuevo(
+  c: Parameters<typeof exigir>[0],
+  db: D1Database,
+  u: { id: string; rol: string; idioma: string },
+  d: { telefono: string; paisTelefono?: string | undefined },
+): Promise<{ telefono: string | null; canonico: string | null }> {
   const pais = paisParaTelefono(
     d.telefono,
     d.paisTelefono && datosPais(d.paisTelefono) ? d.paisTelefono : await paisDeCuenta(db, u.id),
@@ -1941,7 +1944,7 @@ cuentas.put('/telefono', async (c) => {
            AND telefono_canonico IS NULL AND telefono IS NOT NULL AND telefono != '' AND rol = ?1 AND id != ?3
          LIMIT 1`,
       )
-      .bind(f?.rol ?? u.rol, tel.canonico, u.id)
+      .bind(u.rol, tel.canonico, u.id)
       .first();
     if (otro)
       throw new ErrorDatos(
@@ -1950,6 +1953,23 @@ cuentas.put('/telefono', async (c) => {
         409,
       );
   }
+  return tel;
+}
+
+cuentas.put('/telefono', async (c) => {
+  const u = exigir(c);
+  const db = base(c);
+  if (!algunSmsEncendido(c.env))
+    throw new ErrorDatos('No hace falta confirmar tu teléfono ahora.', undefined, 409);
+  const d = await leerCuerpo(c, esquemaCambiarTelefono);
+  const f = await db
+    .prepare('SELECT rol, telefono_verificado_en FROM usuarios WHERE id = ?')
+    .bind(u.id)
+    .first<{ rol: string; telefono_verificado_en: string | null }>();
+  // C-CAMBIAR-CELULAR: el confirmado se cambia en Configuración, con la contraseña.
+  if (f?.telefono_verificado_en)
+    throw new ErrorDatos(CELULAR_CONFIRMADO_SE_CAMBIA_APARTE, 'telefono', 409);
+  const tel = await leerTelefonoNuevo(c, db, { ...u, rol: f?.rol ?? u.rol }, d);
   await db
     .prepare('UPDATE usuarios SET telefono = ?, telefono_canonico = ? WHERE id = ?')
     .bind(tel.telefono, tel.canonico, u.id)
@@ -1959,6 +1979,51 @@ cuentas.put('/telefono', async (c) => {
   await anularCodigoAnterior(db, u.id);
   const p = await puertaTelefono(c.env, db, u.id);
   return c.json({ puerta: p });
+});
+
+/**
+ * C-CAMBIAR-CELULAR (24 dic 2026, Richard): cambiar el número de celular de la cuenta, también cuando
+ * ya estaba confirmado. Con la contraseña, como el correo. El número nuevo queda sin confirmar y la
+ * pantalla del código lo pide enseguida. Detalle en `cambiarCelular.ts`.
+ */
+cuentas.post('/telefono/cambiar', limiteIntentos(10, 60_000), async (c) => {
+  const u = exigir(c);
+  const db = base(c);
+  const d = await leerCuerpo(c, esquemaCambiarCelular);
+  const f = await db
+    .prepare('SELECT rol, clave_hash, telefono FROM usuarios WHERE id = ?')
+    .bind(u.id)
+    .first<{ rol: string; clave_hash: string; telefono: string | null }>();
+  if (!f || !(await verificarClave(d.clave, f.clave_hash)))
+    throw new ErrorDatos('La contraseña no es correcta.', 'clave', 403);
+  const tel = await leerTelefonoNuevo(c, db, { ...u, rol: f.rol }, d);
+  if (!tel.telefono) throw new ErrorDatos('Escribe tu número de celular.', 'telefono', 422);
+  // El mismo número: no se pierde la confirmación ni se gasta un código.
+  if (tel.telefono === (f.telefono ?? ''))
+    return c.json({
+      cambiado: false,
+      telefono: tel.telefono,
+      puerta: await puertaTelefono(c.env, db, u.id),
+    });
+  await exigirCupoDeCambios(db, u.id);
+  await db.batch(
+    escriturasDelCambio(db, {
+      usuarioId: u.id,
+      anterior: f.telefono,
+      telefono: tel.telefono,
+      canonico: tel.canonico,
+      ip: c.req.header('cf-connecting-ip') ?? null,
+    }),
+  );
+  // C-BASE-POR-PAIS: el directorio central sigue al celular nuevo (entrar con él lo encuentra).
+  await refrescarDirectorio(c.env, u.id);
+  await anularCodigoAnterior(db, u.id);
+  await avisarCelularCambiado(c.env, u, tel.telefono);
+  return c.json({
+    cambiado: true,
+    telefono: tel.telefono,
+    puerta: await puertaTelefono(c.env, db, u.id),
+  });
 });
 
 // ---------- Configuración de la cuenta ----------
@@ -1981,6 +2046,8 @@ cuentas.get('/perfil', async (c) => {
       nombre: String(f?.nombre ?? ''),
       correo: String(f?.correo ?? ''),
       telefono: String(f?.telefono ?? ''),
+      // C-CAMBIAR-CELULAR: con el celular confirmado, la pantalla lo muestra fijo con «Cambiar número».
+      telefonoConfirmado: Boolean(f?.telefono_verificado_en),
       fechaNacimiento: (f?.fecha_nacimiento as string | null) ?? null,
       idioma: f?.idioma === 'en' ? 'en' : 'es',
       correoConfirmado: Boolean(f?.correo_confirmado_en),
@@ -2056,6 +2123,24 @@ cuentas.patch('/yo', async (c) => {
     if (e instanceof TelefonoInvalido)
       throw new ErrorDatos(mensajeTelefono(e.motivo, d.idioma), 'telefono', 422);
     throw e;
+  }
+  // C-CAMBIAR-CELULAR: guardar el perfil no cambia un celular ya confirmado (antes lo cambiaba sin
+  // código y lo dejaba como confirmado). Se cambia en «Cambiar número», con la contraseña y el código.
+  // Si la pantalla no manda el celular, se conserva el confirmado.
+  const antes = await base(c)
+    .prepare(
+      'SELECT telefono, telefono_canonico, telefono_verificado_en FROM usuarios WHERE id = ?',
+    )
+    .bind(u.id)
+    .first<{
+      telefono: string | null;
+      telefono_canonico: string | null;
+      telefono_verificado_en: string | null;
+    }>();
+  if (antes?.telefono_verificado_en && antes.telefono) {
+    if (tel.telefono && tel.telefono !== antes.telefono)
+      throw new ErrorDatos(CELULAR_CONFIRMADO_SE_CAMBIA_APARTE, 'telefono', 409);
+    tel = { telefono: antes.telefono, canonico: antes.telefono_canonico };
   }
   if (tel.canonico) {
     const otro = await base(c)
