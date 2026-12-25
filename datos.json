@@ -1,9 +1,17 @@
 {
-  "actualizado": "2026-12-25T01:33:45Z",
+  "actualizado": "2026-12-25T02:19:14Z",
   "version": "3e6bf90",
   "ahora": "Ubicación de los conductores: se hallaron y corrigieron dos causas del corte. Una va en Driver 0.1.192, ya en Google Play. La otra era un aviso del servidor que apagaba el rastreo: quedó apagado y publicado. Merchant 0.1.47 espera la revisión de Google.",
   "proximo": "Medir cuántos conductores conectados siguen con la ubicación atrasada y preparar la versión de Driver que no deja conectarse sin los permisos de ubicación y batería, con registro del motivo de cada corte.",
   "esperando": [
+    {
+      "id": "documentos-vehiculo-48-horas",
+      "prioridad": "alta",
+      "numero": 65,
+      "titulo": "Documentos de vehículo que esperan días: falta tu frase para construir el aviso",
+      "para": "El análisis de Camila mostró que el problema más repetido es el conductor que espera días por la revisión de un documento de su vehículo. En producción había diez pólizas de seguro esperando hace más de dos días. El aviso automático cae en dos módulos congelados. Responde a Claude con estas palabras exactas: «autorizo romper el congelamiento de verificaciones» y «autorizo romper el congelamiento de avisos».",
+      "destraba": "Un aviso repetido al equipo por cada documento con más de dos días sin decidir, un «seguimos revisando» al conductor y la cola con lo más viejo a la vista."
+    },
     {
       "id": "arquitectura-acceso-global-colombia",
       "prioridad": "alta",
@@ -482,14 +490,6 @@
       "destraba": "Cerrar bien ese reclamo."
     },
     {
-      "id": "camila-problemas-repetidos",
-      "prioridad": "alta",
-      "titulo": "Camila, problemas repetidos: falta tu frase completa y la firma para subirlo",
-      "para": "Ya está construido y probado de punta a punta en pruebas. Para subirlo a producción, la compuerta del congelamiento exige tu frase completa. Responde a Claude con estas palabras exactas: «autorizo romper el congelamiento de camila». Con eso se firma el cambio y entra en el próximo tren.",
-      "numero": 58,
-      "destraba": "Que entre a producción, que Camila empiece a usar las soluciones aprobadas y el reporte de los cinco problemas más repetidos de las conversaciones reales."
-    },
-    {
       "id": "pin-gerente-firma-billetera",
       "prioridad": "alta",
       "numero": 63,
@@ -683,6 +683,11 @@
     }
   ],
   "bitacora": [
+    {
+      "fecha": "2026-12-24",
+      "titulo": "Camila, problemas repetidos: en vivo y analizando las conversaciones reales",
+      "texto": "Entró a producción con tu frase. Camila revisa sola las conversaciones cerradas de WhatsApp, correo y tickets, de a seis cada cinco minutos, y arma la lista de problemas repetidos por país y tipo de usuario en la pestaña nueva del panel. Primer resultado: lo que más se repite es el conductor que espera días por un documento de su vehículo. Le siguen: no saber pedir un taxi, el código que la app no acepta, cómo se paga la moto y no encontrar la app para recibir pedidos. Camila ya tiene construidos los atajos para contestar cuatro de esos casos; van en el próximo tren. Todos los países."
+    },
     {
       "fecha": "2026-12-24",
       "titulo": "Cambiar el número de celular: construido y revisado, espera su lugar en el tren",
@@ -2179,5 +2184,5 @@
       ]
     }
   ],
-  "siguienteProgreso": 65
+  "siguienteProgreso": 66
 }
