@@ -478,6 +478,22 @@ describe('C-CASOS-SOPORTE-FRENO: la entrada por correo de un caso lleva sus prop
       expect((await e.llega(otro)).datos.motivo ?? '').not.toMatch(/^caso_soporte/);
       expect((await e.puerta('GET', '/casos/C-3')).estado).toBe(404);
     }
+    // El correo que la gerencia guarda para recibir sus casos no abre casos: nadie lo confirmó, y con
+    // él lo que un tercero escriba a soporte quedaría a la vista en «Mis casos» de la gerencia.
+    expect(
+      (await e.m.como(g.cookie, 'PUT', 'cases/email', { correo: 'tercero@ejemplo.com' })).estado,
+    ).toBe(200);
+    const deTercero = await e.llega({
+      ...nuevo,
+      de: 'tercero@ejemplo.com',
+      texto: 'Soy cliente y no puedo pedir un viaje desde ayer.',
+      messageId: '<de-un-tercero@buzon.test>',
+    });
+    expect(deTercero.datos.motivo ?? '').not.toMatch(/^caso_soporte/);
+    expect((await e.puerta('GET', '/casos/C-3')).estado).toBe(404);
+    expect(JSON.stringify((await e.m.como(g.cookie, 'GET', 'cases')).datos)).not.toContain(
+      'no puedo pedir un viaje',
+    );
     // La entrada, llamada directo: sin autenticar no abre aunque la dirección sea la de la gerencia.
     expect(
       await recibirCorreoDeCaso(e.env(), e.m.DB, {
@@ -498,6 +514,16 @@ describe('C-CASOS-SOPORTE-FRENO: la entrada por correo de un caso lleva sus prop
     ).run();
     const pasado = await e.llega({ ...nuevo, messageId: '<pasado-el-tope@buzon.test>' });
     expect(pasado.datos.motivo).toBe('caso_soporte_equipo');
+    // Quien dejó de ser gerencia escribe a soporte como cualquier persona: no abre casos.
+    await e.m.DB.prepare("DELETE FROM casos_soporte WHERE id LIKE 'relleno-%'").run();
+    await e.m.DB.prepare(
+      "UPDATE gerentes_zona SET fin_en = datetime('now'), motivo_fin = 'prueba' WHERE usuario_id = ?",
+    )
+      .bind(g.usuarioId)
+      .run();
+    const exGerente = await e.llega({ ...nuevo, messageId: '<ya-no-es-gerente@buzon.test>' });
+    expect(exGerente.datos.motivo ?? '').not.toMatch(/^caso_soporte/);
+    expect((await e.puerta('GET', '/casos/C-3')).estado).toBe(404);
   });
 
   it('el número del asunto se lee aunque venga detrás de otra etiqueta entre corchetes', async () => {

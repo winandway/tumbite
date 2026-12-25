@@ -195,6 +195,24 @@ describe('C-CASOS-SOPORTE: «Mis casos»', () => {
     expect(await screen.findByTestId('mi-caso-cierre')).toHaveTextContent('Este caso ya se cerró');
   });
 
+  it('en un caso resuelto de otra persona no invita a escribir: ahí no hay casilla', async () => {
+    deLaCiudad = [
+      {
+        ...CASO,
+        id: 'c8',
+        numero: 8,
+        codigo: 'EJE-2',
+        estado: 'resuelto',
+        cerrado_en: haceHoras(5),
+      },
+    ];
+    pintar();
+    fireEvent.click(await screen.findByTestId('mi-caso-8'));
+    const cierre = await screen.findByTestId('mi-caso-cierre');
+    expect(cierre).toHaveTextContent('Si quien lo pidió no escribe antes, se cierra solo.');
+    expect(cierre).not.toHaveTextContent(/escríbela aquí|responde el correo/);
+  });
+
   it('dice si algo llegó desde otra dirección, sin la indicación del equipo ni firmarlo como «Tú»', async () => {
     desdeOtra = 'otra@ejemplo.test';
     pintar();

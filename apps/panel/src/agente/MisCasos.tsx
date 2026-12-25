@@ -64,6 +64,9 @@ export const TEXTOS_MIS_CASOS = {
       `Sigue abierto hasta el ${hasta}. Si tienes otra pregunta, escríbela aquí o responde el correo; si no, se cierra solo.`,
     cerrado:
       'Este caso ya se cerró. Si el problema vuelve, escríbelo aquí y abrimos uno nuevo que sigue a este.',
+    sigueAbiertoAjeno: (hasta: string) =>
+      `Sigue abierto hasta el ${hasta}. Si quien lo pidió no escribe antes, se cierra solo.`,
+    cerradoAjeno: 'Este caso ya se cerró.',
     soloLee: (codigo: string) =>
       `En este caso solo escribe quien lo pidió (${codigo}). Tú lo sigues desde aquí.`,
     esperandoA: (codigo: string) => `Esperando a ${codigo}`,
@@ -105,6 +108,9 @@ export const TEXTOS_MIS_CASOS = {
       `It stays open until ${hasta}. If you have another question, write it here or reply to the email; if not, it closes on its own.`,
     cerrado:
       'This case is now closed. If the problem comes back, write it here and we will open a new one that follows it.',
+    sigueAbiertoAjeno: (hasta: string) =>
+      `It stays open until ${hasta}. If the person who asked does not write before then, it closes on its own.`,
+    cerradoAjeno: 'This case is now closed.',
     soloLee: (codigo: string) =>
       `Only the person who asked (${codigo}) can write in this case. You can follow it from here.`,
     esperandoA: (codigo: string) => `Waiting for ${codigo}`,
@@ -549,7 +555,7 @@ function UnCaso({
           {d.caso.estado === 'resuelto' && d.caso.cerrado_en ? (
             <p className="pista" data-testid="mi-caso-cierre">
               {cierraEn(d.caso.cerrado_en) > ahora
-                ? t.sigueAbierto(
+                ? (ajeno ? t.sigueAbiertoAjeno : t.sigueAbierto)(
                     cuando(
                       new Date(cierraEn(d.caso.cerrado_en))
                         .toISOString()
@@ -558,7 +564,9 @@ function UnCaso({
                       idioma,
                     ),
                   )
-                : t.cerrado}
+                : ajeno
+                  ? t.cerradoAjeno
+                  : t.cerrado}
             </p>
           ) : null}
           {esperado ? (

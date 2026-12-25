@@ -315,7 +315,7 @@ export async function casoVivoDe(db: D1Database, caso: CasoPublico): Promise<Cas
 /**
  * Lo que escribe quien pidió el caso (por correo o desde su panel). Queda en la capa pública; si el
  * caso lo esperaba, vuelve a «en proceso»; si estaba resuelto hace poco, se reabre; y si lleva más de
- * siete días cerrado, abre uno nuevo enlazado. Un mismo correo no entra dos veces.
+ * 72 horas cerrado, abre uno nuevo enlazado. Un mismo correo no entra dos veces.
  */
 export async function entradaDeGerente(
   env: Env,

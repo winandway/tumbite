@@ -2,7 +2,12 @@ import type { Env } from '../env';
 import { correoCanonico } from '@tumbite/compartido';
 import { type AdjuntoQueEntra, guardarCapturas, imagenesDe } from './adjuntos';
 import { abrirCaso, casoVivoDe, entradaDeGerente } from './casos';
-import { type PersonaSoporte, contactoDe, personaPorId, personasPorCorreo } from './codigos';
+import {
+  type PersonaSoporte,
+  contactoDe,
+  personaPorId,
+  gerenciasVigentesPorCorreo,
+} from './codigos';
 import { casoPublicoPorHilo, casoPublicoPorNumero } from './publico';
 import { type QuienPregunta, contestarEnCaso } from './respuestas';
 
@@ -60,7 +65,8 @@ const ES_AUTOMATICO =
 /**
  * Una gerencia escribe al correo de soporte sin hablar de un caso que ya exista: eso abre su caso
  * (Richard, 25 dic 2026: «el Gerente también abre casos por su cuenta»). Solo si el correo llegó
- * autenticado y sale de la dirección donde esa gerencia recibe sus casos. El correo «Recibimos tu
+ * autenticado y sale del correo de la CUENTA de una gerencia vigente (no del que ella guardó para
+ * recibir sus casos, que nadie confirmó). El correo «Recibimos tu
  * caso», con su número, es la respuesta. Quien no es gerencia sigue su camino a Camila.
  */
 async function abrirPorCorreo(
@@ -69,20 +75,21 @@ async function abrirPorCorreo(
   d: Parameters<typeof recibirCorreoDeCaso>[2],
 ): Promise<CorreoDeCaso> {
   if (!d.autenticado || !d.de.trim() || ES_AUTOMATICO.test(d.asunto)) return 'no';
-  const candidatas = await personasPorCorreo(db, d.de);
-  const suyas: PersonaSoporte[] = [];
-  for (const p of candidatas) {
-    const contacto = await contactoDe(db, p);
-    if (contacto.correo && correoCanonico(contacto.correo) === correoCanonico(d.de)) suyas.push(p);
-  }
+  const suyas = await gerenciasVigentesPorCorreo(db, d.de);
   const persona = suyas[0];
   if (!persona) return 'no';
-  // El mismo correo entregado dos veces no abre dos casos.
+  const { imagenes, otros } = imagenesDe(d.adjuntos);
+  const noLlegaron = otros + Math.max(0, Math.trunc(d.adjuntosOmitidos ?? 0));
+  // El mismo correo entregado dos veces no abre dos casos, y se responde lo mismo que la primera vez:
+  // si un adjunto no quedó guardado, lo ve el equipo.
   const ya = await db
-    .prepare('SELECT 1 AS si FROM casos_soporte_publico WHERE message_id = ?')
+    .prepare(
+      `SELECT (SELECT COUNT(*) FROM casos_soporte_adjuntos a WHERE a.nota_id = n.id) AS guardadas
+         FROM casos_soporte_publico n WHERE n.message_id = ?`,
+    )
     .bind(d.messageId)
-    .first();
-  if (ya) return 'atendido';
+    .first<{ guardadas: number }>();
+  if (ya) return noLlegaron > 0 || Number(ya.guardadas) < imagenes.length ? 'desviar' : 'atendido';
   const cuerpo = d.texto.trim().slice(0, MAXIMO_TEXTO);
   // Sin los «Re:» y «Fwd:» del principio, uno por uno.
   let asunto = d.asunto.replace(/\s+/g, ' ').trim();
@@ -113,8 +120,6 @@ async function abrirPorCorreo(
   });
   const caso = nuevo.caso;
   // Lo que escribió queda en el caso con sus palabras, y sus capturas debajo.
-  const { imagenes, otros } = imagenesDe(d.adjuntos);
-  const noLlegaron = otros + Math.max(0, Math.trunc(d.adjuntosOmitidos ?? 0));
   const nota = await entradaDeGerente(env, db, caso, { texto: cuerpo, messageId: d.messageId });
   const guardadas =
     nota.hecho !== 'repetido' && imagenes.length

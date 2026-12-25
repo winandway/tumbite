@@ -209,27 +209,28 @@ export async function personaPorId(db: D1Database, id: string) {
 }
 
 /**
- * Las gerencias que reciben sus casos en ese correo: el que guardaron para sus casos o, si no
- * guardaron ninguno, el de su cuenta. Solo lee. Casi siempre es una; alguien con dos cargos da dos.
+ * Las gerencias VIGENTES cuya CUENTA tiene ese correo. Solo lee. Casi siempre es una; alguien con dos
+ * cargos da dos. A propósito no mira el correo que la persona guardó para recibir sus casos: ese lo
+ * escribe ella misma, sin confirmar, y con él lo que un tercero mande a soporte desde esa dirección
+ * acabaría en los casos de la gerencia. Tampoco cuenta un cargo que ya terminó: quien dejó de ser
+ * gerencia escribe a soporte como cualquier persona.
  */
-export async function personasPorCorreo(db: D1Database, correo: string) {
+export async function gerenciasVigentesPorCorreo(db: D1Database, correo: string) {
   const { results } = await db
     .prepare(
       `SELECT p.id, p.cargo, p.ref_id, p.zona_id, p.codigo, p.correo, p.idioma, p.creado_en
          FROM soporte_personas p
-        WHERE p.correo = ?1 COLLATE NOCASE
-           OR (p.correo IS NULL AND (
-                (p.cargo = 'gerente_zona' AND p.ref_id IN (
-                   SELECT g.id FROM gerentes_zona g JOIN usuarios u ON u.id = g.usuario_id
-                     LEFT JOIN agentes a ON a.usuario_id = g.usuario_id AND a.zona_id = g.zona_id
-                    WHERE COALESCE(a.correo, u.correo) = ?1 COLLATE NOCASE))
-             OR (p.cargo = 'fleet_partner' AND p.ref_id IN (
-                   SELECT s.id FROM socios_flota s JOIN usuarios u ON u.id = s.usuario_id
-                    WHERE u.correo = ?1 COLLATE NOCASE))
-             OR (p.cargo = 'gerente_operaciones' AND p.ref_id IN (
-                   SELECT o.id FROM gerentes_operaciones o JOIN usuarios u
-                     ON u.telefono_canonico = REPLACE(REPLACE(REPLACE(o.telefono, '+', ''), '-', ''), ' ', '')
-                    WHERE u.correo = ?1 COLLATE NOCASE))))
+        WHERE (p.cargo = 'gerente_zona' AND p.ref_id IN (
+                 SELECT g.id FROM gerentes_zona g JOIN usuarios u ON u.id = g.usuario_id
+                   LEFT JOIN agentes a ON a.usuario_id = g.usuario_id AND a.zona_id = g.zona_id
+                  WHERE g.fin_en IS NULL AND COALESCE(a.correo, u.correo) = ?1 COLLATE NOCASE))
+           OR (p.cargo = 'fleet_partner' AND p.ref_id IN (
+                 SELECT s.id FROM socios_flota s JOIN usuarios u ON u.id = s.usuario_id
+                  WHERE s.activo = 1 AND u.correo = ?1 COLLATE NOCASE))
+           OR (p.cargo = 'gerente_operaciones' AND p.ref_id IN (
+                 SELECT o.id FROM gerentes_operaciones o JOIN usuarios u
+                   ON u.telefono_canonico = REPLACE(REPLACE(REPLACE(o.telefono, '+', ''), '-', ''), ' ', '')
+                  WHERE o.estado = 'activo' AND u.correo = ?1 COLLATE NOCASE))
         ORDER BY p.creado_en LIMIT 5`,
     )
     .bind(correo.trim().toLowerCase())
