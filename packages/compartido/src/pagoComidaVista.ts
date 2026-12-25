@@ -99,7 +99,7 @@ const ES = {
   confirmado: 'El restaurante confirmó tu pago. Ya está preparando tu pedido.',
   // C-CUPON-COMIDA: el cupón pagó la comida; el cliente solo paga la carrera.
   pagadoPorDivoox:
-    'Tu cupón pagó la comida ({monto}). Solo le pagas la carrera al repartidor al recibir.',
+    'Tu cupón pagó la comida ({monto}). Solo le pagas la carrera al conductor al recibir.',
   cuponCubre: 'Tu cupón ya pagó {monto} de la comida. Aquí pagas solo la diferencia.',
   noLlego:
     'El restaurante dice que no le llegó el pago. Revisa la referencia en tu banco y corrígela aquí. Nuestro equipo ya lo está mirando.',
@@ -142,7 +142,7 @@ const EN: typeof ES = {
   reportado: 'We got your reference {ref}. The restaurant is checking its bank.',
   confirmado: 'The restaurant confirmed your payment. Your order is being prepared.',
   pagadoPorDivoox:
-    'Your coupon paid for the food ({monto}). You only pay the delivery to the courier on arrival.',
+    'Your coupon paid for the food ({monto}). You only pay the delivery to the driver on arrival.',
   cuponCubre: 'Your coupon already paid {monto} of the food. Here you pay only the difference.',
   noLlego:
     'The restaurant says the payment did not arrive. Check the reference in your bank and correct it here. Our team is already looking into it.',

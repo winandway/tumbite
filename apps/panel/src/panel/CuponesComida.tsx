@@ -20,7 +20,7 @@ const T = {
   es: {
     titulo: 'Cupones de comida',
     ayuda:
-      'Vales de un solo uso que pagan la comida de un restaurante (Divoox ya se la compró). El cliente escribe el código al pagar: la comida no se le cobra y solo le paga la carrera al repartidor. Si pide de más, la diferencia se la paga al restaurante.',
+      'Vales de un solo uso que pagan la comida de un restaurante (Divoox ya se la compró). El cliente escribe el código al pagar: la comida no se le cobra y solo le paga la carrera al conductor. Si pide de más, la diferencia se la paga al restaurante.',
     restaurante: 'Restaurante',
     elige: 'Elige un restaurante',
     sinRestaurantes:
@@ -63,7 +63,7 @@ const T = {
         'Cómo usarlo:',
         `1. Abre la app Divoox y pide en ${r}.`,
         '2. En tu carrito, escribe el código en «Cupón».',
-        '3. La comida va por cuenta de Divoox. Solo le pagas la carrera al repartidor.',
+        '3. La comida va por cuenta de Divoox. Solo le pagas la carrera al conductor.',
         '',
         vence ? `Sirve una sola vez, hasta el ${vence}.` : 'Sirve una sola vez.',
       ].join('\n'),
@@ -71,7 +71,7 @@ const T = {
   en: {
     titulo: 'Food coupons',
     ayuda:
-      'Single-use vouchers that pay for the food at one restaurant (Divoox already bought it). The customer enters the code at checkout: the food is not charged and they only pay the delivery to the courier. If they order more, they pay the difference to the restaurant.',
+      'Single-use vouchers that pay for the food at one restaurant (Divoox already bought it). The customer enters the code at checkout: the food is not charged and they only pay the delivery to the driver. If they order more, they pay the difference to the restaurant.',
     restaurante: 'Restaurant',
     elige: 'Choose a restaurant',
     sinRestaurantes:
@@ -114,7 +114,7 @@ const T = {
         'How to use it:',
         `1. Open the Divoox app and order from ${r}.`,
         '2. In your cart, enter the code under "Coupon".',
-        '3. The food is on Divoox. You only pay the delivery to the courier.',
+        '3. The food is on Divoox. You only pay the delivery to the driver.',
         '',
         vence ? `It works once, until ${vence}.` : 'It works once.',
       ].join('\n'),
