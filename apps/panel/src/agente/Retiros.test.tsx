@@ -2,7 +2,8 @@ import * as lector from '@tumbite/compartido/src/lecturaWeb';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { RetirosPorPagar } from './Retiros';
+import { useState } from 'react';
+import { RetirosPorPagar, useRetirosPorPagar } from './Retiros';
 
 /**
  * C-RETIRO-PAGO-MOVIL (7 dic 2026) en el panel del Gerente: el retiro por pagar con el monto en
@@ -442,6 +443,56 @@ describe('C-RETIRO-CORREGIR-DATOS en el panel del Gerente', () => {
     const volver = await screen.findByRole('button', { name: 'Volver a consultar' });
     estado.sinLista = false;
     await userEvent.click(volver);
+    expect((await screen.findByTestId('agente-retiro-cambiaron')).textContent).toContain(
+      'V-12345678',
+    );
+  });
+
+  // El recorrido que encontró calidad (25 dic): transfiere A, alguien corrige A, y él cierra B.
+  it.each(['corregir', 'devolver'] as const)(
+    '%s OTRO retiro no da por vistos los datos que cambiaron en este, ni le quita la captura',
+    async (accion) => {
+      const { pedidos, estado } = servidorQueCambia('al releer');
+      render(<RetirosPorPagar idioma="es" />);
+      await adjuntar();
+      estado.corregido = true;
+      await userEvent.click(screen.getAllByTestId(`retiro-${accion}`)[1]!);
+      if (accion === 'corregir') {
+        const cedula = screen.getByLabelText('Cédula del titular');
+        await userEvent.clear(cedula);
+        await userEvent.type(cedula, 'V-11111111');
+      } else await userEvent.type(screen.getByLabelText(/Motivo/), 'Datos equivocados');
+      await userEvent.type(screen.getByLabelText(/PIN/), '2580');
+      await userEvent.click(screen.getByTestId('retiro-cambio-confirmar'));
+      await screen.findByText('V-87654321');
+      // Con la lista ya releída y todo asentado, A sigue avisando y no se puede pagar.
+      await new Promise((r) => setTimeout(r, 50));
+      expect(screen.getByTestId('agente-retiro-cambiaron').textContent).toContain('V-12345678');
+      expect(screen.getByText(/Captura adjunta/)).toBeTruthy();
+      expect(screen.getAllByTestId('agente-retiro-pagar')[0]).toBeDisabled();
+      expect(pagos(pedidos)).toHaveLength(0);
+    },
+  );
+
+  it('si cambia de pestaña y vuelve, lo que tenía a la vista no se olvida', async () => {
+    const { estado } = servidorQueCambia('al releer');
+    function Panel() {
+      const { memoria } = useRetirosPorPagar();
+      const [ver, setVer] = useState(true);
+      return (
+        <>
+          <button type="button" onClick={() => setVer(!ver)}>
+            pestaña
+          </button>
+          {ver ? <RetirosPorPagar idioma="es" memoria={memoria} /> : null}
+        </>
+      );
+    }
+    render(<Panel />);
+    await screen.findAllByText('V-12345678');
+    await userEvent.click(screen.getByText('pestaña'));
+    estado.corregido = true;
+    await userEvent.click(screen.getByText('pestaña'));
     expect((await screen.findByTestId('agente-retiro-cambiaron')).textContent).toContain(
       'V-12345678',
     );

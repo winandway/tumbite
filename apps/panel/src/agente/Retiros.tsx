@@ -243,9 +243,24 @@ const otroDestino = (a: Destino, b: Destino) =>
 
 const mensaje = (x: unknown) => (x instanceof ErrorApi ? x.message : String(x));
 
+/**
+ * Lo que tenía A LA VISTA en cada retiro por pagar, por id: la primera vez que se le mostró, o la última
+ * que dijo «Ya vi los datos nuevos». Vive fuera de las tarjetas y releer la lista nunca lo pisa: si
+ * viviera dentro, remontar una tarjeta daría por vistos unos datos que nadie miró, y se marcaría pagado
+ * un dinero que salió a los de antes.
+ */
+type Vistos = ReadonlyMap<string, Destino>;
+type Memoria = [Vistos, (cambio: (m: Vistos) => Vistos) => void];
+const conLoNuevo = (m: Vistos, retiros: Retiro[]): Vistos =>
+  new Map([
+    ...retiros.filter((r) => r.estado === 'pendiente').map((r) => [r.id, destinoDe(r)] as const),
+    ...m,
+  ]);
+
 /** Los que esperan pago (para el número de la pestaña y la portada). */
 export function useRetirosPorPagar() {
   const [n, setN] = useState(0);
+  const [vistos, setVistos] = useState<Vistos>(new Map());
   const [vuelta, setVuelta] = useState(0);
   useEffect(() => {
     let vivo = true;
@@ -257,14 +272,21 @@ export function useRetirosPorPagar() {
     };
   }, [vuelta]);
   // Al pagar uno, el número de la pestaña baja (C-CAMPANA: los números del menú son tareas).
-  return { porPagar: n, releer: () => setVuelta((v) => v + 1) };
+  return {
+    porPagar: n,
+    releer: () => setVuelta((v) => v + 1),
+    memoria: [vistos, setVistos] as Memoria,
+  };
 }
 
 export function RetirosPorPagar({
   idioma,
   alCambiar,
+  memoria,
 }: {
   idioma: Idioma;
+  /** Lo visto, guardado en el panel: sobrevive a cambiar de pestaña. */
+  memoria?: Memoria;
   /** Se pagó uno: la pestaña actualiza su número. */
   alCambiar?: () => void;
 }) {
@@ -272,25 +294,31 @@ export function RetirosPorPagar({
   const [lista, setLista] = useState<Lista | null>(null);
   const [error, setError] = useState('');
   const [aviso, setAviso] = useState('');
-  // Lo que tenía a la vista cuando cambió: vive aquí para que releer la lista no borre la explicación.
-  const [vistos, setVistos] = useState<ReadonlyMap<string, Destino>>(new Map());
-  const [vuelta, setVuelta] = useState(0);
-  const recordar = (id: string, d: Destino | null) =>
-    setVistos((m) => new Map([...m].filter(([k]) => k !== id).concat(d ? [[id, d]] : [])));
+  const propia = useState<Vistos>(new Map());
+  const [vistos, setVistos] = memoria ?? propia;
+  // Cuántas veces corrigió o devolvió él CADA retiro: solo esa tarjeta empieza de nuevo.
+  const [propios, setPropios] = useState<ReadonlyMap<string, number>>(new Map());
+  const recibir = useCallback(
+    (d: Lista) => {
+      setVistos((m) => conLoNuevo(m, d.retiros));
+      setLista(d);
+    },
+    [setVistos],
+  );
   const leer = useCallback(async () => {
     try {
       setError('');
-      setLista(await pedir<Lista>('GET', '/datos/agent/withdrawals'));
+      recibir(await pedir<Lista>('GET', '/datos/agent/withdrawals'));
     } catch (x) {
       setLista(null);
       setError(mensaje(x));
     }
-  }, []);
+  }, [recibir]);
   useEffect(() => {
     let vivo = true;
     pedir<Lista>('GET', '/datos/agent/withdrawals')
       .then((d) => {
-        if (vivo) setLista(d);
+        if (vivo) recibir(d);
       })
       .catch((x: unknown) => {
         if (vivo) setError(mensaje(x));
@@ -298,7 +326,7 @@ export function RetirosPorPagar({
     return () => {
       vivo = false;
     };
-  }, []);
+  }, [recibir]);
   if (!lista)
     return error ? (
       <p className="error-general" role="alert">
@@ -407,14 +435,12 @@ export function RetirosPorPagar({
       {porPagar.length === 0 ? <p className="pista">{t.vacio}</p> : null}
       {porPagar.map((r) => (
         <PorPagar
-          key={`${r.id}-${vuelta}`}
+          key={`${r.id}-${propios.get(r.id) ?? 0}`}
           r={r}
           idioma={idioma}
-          vistosAntes={vistos.get(r.id)}
-          alCambiaronDatos={(d) => {
-            recordar(r.id, d);
-            if (d) void leer();
-          }}
+          vistos={vistos.get(r.id) ?? destinoDe(r)}
+          alVerlos={() => setVistos((m) => new Map([...m, [r.id, destinoDe(r)]]))}
+          alReleer={() => void leer()}
           alPagar={(nombre, cuadra) => {
             setAviso(cuadra ? t.pagadoAviso(nombre) : `${t.pagadoAviso(nombre)} ${t.noCuadra}`);
             void leer();
@@ -422,9 +448,10 @@ export function RetirosPorPagar({
           }}
           alCorregir={(texto) => {
             setAviso(texto);
-            recordar(r.id, null);
-            // Lo cambió él: la tarjeta empieza de nuevo con los datos que acaba de guardar.
-            void leer().then(() => setVuelta((v) => v + 1));
+            // Lo cambió él: ESTA tarjeta empieza de nuevo con lo que acaba de guardar. Las demás, intactas.
+            setVistos((m) => new Map([...m].filter(([id]) => id !== r.id)));
+            setPropios((m) => new Map([...m, [r.id, (m.get(r.id) ?? 0) + 1]]));
+            void leer();
             alCambiar?.();
           }}
         />
@@ -480,22 +507,22 @@ function Copiable({
 function PorPagar({
   r,
   idioma,
-  vistosAntes,
-  alCambiaronDatos,
+  vistos,
+  alVerlos,
+  alReleer,
   alPagar,
   alCorregir,
 }: {
   r: Retiro;
   idioma: Idioma;
-  /** Los datos que tenía a la vista cuando el servidor dijo que habían cambiado. */
-  vistosAntes?: Destino;
-  /** Cambiaron (con lo que él veía) o ya los vio (null). */
-  alCambiaronDatos: (vistos: Destino | null) => void;
+  /** Los datos que tenía a la vista: si `r` ya trae otros, se avisa y no se paga. */
+  vistos: Destino;
+  alVerlos: () => void;
+  alReleer: () => void;
   alPagar: (nombre: string, cuadra: boolean) => void;
   alCorregir: (aviso: string) => void;
 }) {
   const t = enIdioma(TEXTOS_RETIROS, idioma);
-  const [vistos, setVistos] = useState<Destino>(() => vistosAntes ?? destinoDe(r));
   const cambiaron = otroDestino(vistos, r);
   const [captura, setCaptura] = useState('');
   const [sugerencia, sugerir] = useState<Lectura>({});
@@ -564,7 +591,7 @@ function PorPagar({
     } catch (x) {
       setReferenciaRepetida(x instanceof ErrorApi && x.estado === 409 && x.campo === 'referencia');
       setError(mensaje(x));
-      if (x instanceof ErrorApi && x.datos?.codigo === 'datos_cambiaron') alCambiaronDatos(vistos);
+      if (x instanceof ErrorApi && x.datos?.codigo === 'datos_cambiaron') alReleer();
     } finally {
       setPagando(false);
     }
@@ -625,8 +652,7 @@ function PorPagar({
               // La captura era de los datos de antes: para pagar con los nuevos se adjunta la suya.
               quitarCaptura();
               setError('');
-              setVistos(destinoDe(r));
-              alCambiaronDatos(null);
+              alVerlos();
             }}
           >
             {t.cambiaronVisto}

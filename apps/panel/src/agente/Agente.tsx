@@ -1058,7 +1058,7 @@ function Dentro({
         <MiPerfil idioma={idioma} cuenta={yo.nombre} alCambiar={() => void recargar()} />
       ) : vista === 'retiros' ? (
         <>
-          <RetirosPorPagar idioma={idioma} alCambiar={retiros.releer} />
+          <RetirosPorPagar idioma={idioma} alCambiar={retiros.releer} memoria={retiros.memoria} />
           {/* C-CREDITO-CONDUCTOR: quién de su zona le debe a Divoox por comisiones. */}
           {!op && equipo.vista?.esGerente && <Deudores idioma={idioma} />}
         </>
