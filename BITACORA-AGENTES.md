@@ -1,3 +1,4 @@
+2026-12-25 · revisor de calidad · revisé 2bf14771225 (C-DATOS-FUERA-DE-LA-CONSULTA) y firmé como dueño de web: APROBADO; 79 pruebas dirigidas, typecheck del cliente, eslint y módulos congelados en verde · ok · 67ffbeef825
 2026-12-25 · revisor de calidad · revisé e7dd14fc053 (política: cambio de celular) como dueño de web: APROBADO y firmado, tras devolver a1c095ba042 · ok · e7dd14fc053
 2026-12-25 · desarrollador · C-RETIRO-CORREGIR-DATOS: cerrar un retiro ya no da por vistos los datos que cambiaron en otro; lo visto vive fuera de las tarjetas (Venezuela, panel del Gerente) · ok, falta firma de Gerencia
 2026-12-25 · revisor de calidad · segunda revisión de C-RETIRO-CORREGIR-DATOS, APROBADO con un fallo BAJO anotado; falta firma de Gerencia · ok · 2b9ea50810c
