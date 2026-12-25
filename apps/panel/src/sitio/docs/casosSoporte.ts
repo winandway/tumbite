@@ -45,6 +45,11 @@ export const GUIA_CASOS_SOPORTE: Record<'es' | 'en', Guia> = {
         pie: 'Pregunta cómo va algo y Camila te contesta el punto real del caso.',
       },
       {
+        src: '/docs/gerente-casos-flota-es.webp',
+        alt: '«Mis casos» al final de la pantalla «Fleet Partner»: el código de soporte del Fleet Partner, la casilla «Pregúntale a Camila» con los botones «Preguntar» y «Abrir un caso nuevo», y la lista «Tus casos» con un caso que espera su respuesta.',
+        pie: 'Si eres Fleet Partner, «Mis casos» está al final de tu pantalla «Fleet Partner».',
+      },
+      {
         src: '/docs/gerente-casos-celular-es.webp',
         alt: 'La pestaña «Mis casos» en un celular, con el código de soporte, la casilla para preguntar y la lista de casos uno debajo del otro.',
         pie: 'En el celular se ve igual: tu código, la casilla y tus casos.',
@@ -103,6 +108,11 @@ export const GUIA_CASOS_SOPORTE: Record<'es' | 'en', Guia> = {
         src: '/docs/gerente-casos-camila-en.webp',
         alt: 'The “Ask Camila” box with a question about a sample driver and, below it, the reply from Camila, from the support team, with where the case stands and the button to view the case.',
         pie: 'Ask how something is going and Camila tells you where the case really stands.',
+      },
+      {
+        src: '/docs/gerente-casos-flota-en.webp',
+        alt: '“My cases” at the bottom of the “Fleet Partner” screen: the Fleet Partner’s support code, the “Ask Camila” box with the “Ask” and “Open a new case” buttons, and the “Your cases” list with one case waiting for a reply.',
+        pie: 'If you are a Fleet Partner, “My cases” is at the bottom of your “Fleet Partner” screen.',
       },
       {
         src: '/docs/gerente-casos-celular-en.webp',

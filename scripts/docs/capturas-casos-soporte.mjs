@@ -105,6 +105,45 @@ const CORREO_GERENTE = 'gerente.casos@recorrido.test';
 const ZONA = 'US-FL-MIAMI';
 const PIN_DE_PRUEBA = '4826';
 
+/** El Fleet Partner de prueba: su cuenta, su flota en la misma ciudad y la sesión de su panel. */
+const CORREO_FLOTA = 'flota.casos@recorrido.test';
+async function flotaDePrueba() {
+  const reg = await llamar('POST', '/datos/cuentas/registro', {
+    nombre: 'Flota Ejemplo',
+    correo: CORREO_FLOTA,
+    clave: datos.clave,
+    rol: 'repartidor',
+    idioma: 'es',
+    telefono: '+1 305 555 0168',
+  });
+  const entrar = () =>
+    llamar('POST', '/datos/cuentas/entrar', { correo: CORREO_FLOTA, clave: datos.clave });
+  const token = reg.estado === 201 ? reg.datos.token : exigir(await entrar(), 'entrar flota').token;
+  // La cuenta ya con su ciudad y su celular confirmados: el panel no le pregunta nada antes.
+  await sql(
+    `UPDATE usuarios SET zona_id = '${ZONA}', telefono_verificado_en = datetime('now'),
+            correo_confirmado_en = datetime('now') WHERE correo = '${CORREO_FLOTA}'`,
+  );
+  const [ya] = (
+    await sql("SELECT id FROM socios_flota WHERE nombre IN ('Flota Ejemplo', 'Sample Fleet')")
+  ).results;
+  const id =
+    ya?.id ??
+    exigir(
+      await llamar(
+        'POST',
+        '/datos/admin/socios-flota',
+        { nombre: 'Flota Ejemplo', zonaId: ZONA },
+        dueno,
+      ),
+      'crear la flota',
+    ).socio.id;
+  exigir(
+    await llamar('PUT', `/datos/admin/socios-flota/${id}`, { cuenta: CORREO_FLOTA }, dueno),
+    'unir la cuenta a la flota',
+  );
+  return { id, token };
+}
 async function gerenteDePrueba() {
   const reg = await llamar('POST', '/datos/cuentas/registro', {
     nombre: 'Gerente Ejemplo',
@@ -164,6 +203,19 @@ const T = {
   es: {
     gerente: 'Ana Pérez',
     codigo: 'EJE-1',
+    flota: {
+      nombre: 'Flota Ejemplo',
+      codigo: 'EJE-3',
+      resumen: 'Conductor de la flota con un documento por revisar',
+      tipo: 'verificacion',
+      afectado: 'Pedro Salas',
+      entendimos:
+        'El conductor Pedro Salas, de tu flota, subió su licencia y sigue sin poder conectarse.',
+      hicimos: 'Revisamos su licencia. La foto salió cortada y no se lee la fecha de vencimiento.',
+      falta: 'Recibir la foto nueva de la licencia para aprobarla.',
+      teToca: 'Pídele que suba otra foto de la licencia, completa y sin reflejos.',
+      interna: 'La foto de la licencia tiene la fecha cortada. Aprobar apenas suba la nueva.',
+    },
     primerNumero: 211,
     pregunta: '¿Cómo va lo de Luis Gómez?',
     mensaje: 'Ya revisé con el conductor: el banco le confirmó el pago.',
@@ -214,6 +266,21 @@ const T = {
   en: {
     gerente: 'Alex Carter',
     codigo: 'SAM-1',
+    flota: {
+      nombre: 'Sample Fleet',
+      codigo: 'SAM-3',
+      resumen: 'Fleet driver with a document under review',
+      tipo: 'verificacion',
+      afectado: 'Peter Hall',
+      entendimos:
+        'The driver Peter Hall, from your fleet, uploaded his license and still cannot go online.',
+      hicimos:
+        'We checked his license. The photo is cropped and the expiration date cannot be read.',
+      falta: 'Getting the new license photo so we can approve it.',
+      teToca: 'Ask him to upload another photo of the license, complete and without glare.',
+      interna:
+        'The license photo has the date cut off. Approve as soon as the new one is uploaded.',
+    },
     primerNumero: 311,
     pregunta: 'How is Jamie Brooks’s case going?',
     mensaje: 'I checked with the driver: the bank confirmed the payment.',
@@ -264,7 +331,7 @@ const T = {
 };
 
 /** Deja la base local con la ciudad neutra, la persona en su idioma y los cuatro casos de ejemplo. */
-async function sembrar(idioma, usuarioId) {
+async function sembrar(idioma, usuarioId, flota) {
   const t = T[idioma];
   const restaurar = await ciudadNeutra(sql, ZONA, idioma);
   for (const tabla of [
@@ -286,10 +353,19 @@ async function sembrar(idioma, usuarioId) {
     `UPDATE soporte_personas SET codigo = '${t.codigo}', idioma = '${idioma}'
       WHERE cargo = 'gerente_zona' AND zona_id = '${ZONA}'`,
   );
-  const abrir = async (c) => {
+  if (flota) {
+    await sql(
+      `UPDATE socios_flota SET nombre = '${comillas(t.flota.nombre)}' WHERE id = '${flota.id}'`,
+    );
+    await sql(
+      `UPDATE soporte_personas SET codigo = '${t.flota.codigo}', idioma = '${idioma}'
+        WHERE cargo = 'fleet_partner' AND ref_id = '${flota.id}'`,
+    );
+  }
+  const abrir = async (c, persona = t.codigo) => {
     const r = exigir(
       await admin('POST', '', {
-        persona: t.codigo,
+        persona,
         resumen: c.resumen,
         tipo: c.tipo,
         afectado: { tipo: 'conductor', nombre: c.afectado },
@@ -331,6 +407,19 @@ async function sembrar(idioma, usuarioId) {
     }),
     'paso esperando',
   );
+  let deFlota = null;
+  if (flota) {
+    deFlota = await abrir(t.flota, t.flota.codigo);
+    exigir(
+      await admin('POST', `/${deFlota}/paso`, {
+        estado: 'esperando_gerente',
+        hicimos: t.flota.hicimos,
+        falta: t.flota.falta,
+        teToca: t.flota.teToca,
+      }),
+      'paso de la flota',
+    );
+  }
   // El caso que nadie ha movido en más de un día: sale marcado en rojo (C-CASOS-SOPORTE-ALARMA).
   const n = Number(quieto.slice(2));
   await sql(
@@ -344,7 +433,7 @@ async function sembrar(idioma, usuarioId) {
   await sql(
     "UPDATE casos_soporte_publico SET correo = 'enviado' WHERE correo IN ('fallido', 'aplazado')",
   );
-  return { restaurar, casos: { quieto, resuelto, proceso, espera } };
+  return { restaurar, casos: { quieto, resuelto, proceso, espera, deFlota } };
 }
 
 // ───────────────────────── El navegador ─────────────────────────────────────────────────────────────
@@ -575,13 +664,64 @@ async function delSuperadmin(idioma, casos) {
   await cel.ctx.close();
 }
 
+// ───────────────────────── «Mis casos» del Fleet Partner: al final de su pantalla «Fleet Partner» ─────
+/** La cuenta de prueba no ha dicho dónde vive: la pregunta del panel se deja para después. */
+async function sinPreguntaDeCiudad(p, idioma) {
+  const ahoraNo = p.getByRole('button', {
+    name: idioma === 'en' ? 'Not now' : 'Ahora no',
+    exact: true,
+  });
+  if (await ahoraNo.isVisible().catch(() => false)) await ahoraNo.click();
+}
+async function delFleetPartner(idioma, casos, flota) {
+  const t = T[idioma];
+  const sesion = [{ name: 'tumbite_sesion', value: flota.token }];
+  const { ctx, p } = await pagina(idioma, 1280, sesion);
+  await p.goto(`${PANEL}/panel/fleet`, { waitUntil: 'networkidle' });
+  await sinPreguntaDeCiudad(p, idioma);
+  await p.getByTestId(`mi-caso-${Number(casos.deFlota.slice(2))}`).waitFor();
+  const texto = await p.getByTestId('mis-casos').innerText();
+  afirmar(
+    (await p.getByTestId('mis-casos-codigo').innerText()).includes(t.flota.codigo),
+    `${idioma}: el Fleet Partner ve su código de soporte ${t.flota.codigo}`,
+  );
+  afirmar(
+    texto.includes(casos.deFlota) && !texto.includes(casos.espera),
+    `${idioma}: el Fleet Partner ve su caso (${casos.deFlota}) y no los del Gerente`,
+  );
+  afirmar(
+    !texto.includes(t.flota.interna.slice(0, 30)),
+    `${idioma}: la nota interna no aparece en «Mis casos» del Fleet Partner`,
+  );
+  await arriba(p, 'mis-casos');
+  await quieta(p);
+  // La pantalla es corta y «Mis casos» no llega arriba: la foto empieza en su título (lo de encima es
+  // el código de la flota con la dirección del servidor local, que no va en una captura pública).
+  const caja = await p.getByTestId('mis-casos').boundingBox();
+  const desde = Math.max(0, Math.floor((caja?.y ?? 0) - 24));
+  await guardar(
+    await p.screenshot({ clip: { x: 0, y: desde, width: 1280, height: 900 - desde } }),
+    'flota',
+    idioma,
+    true,
+  );
+  await ctx.close();
+  const cel = await pagina(idioma, 375, sesion);
+  await cel.p.goto(`${PANEL}/panel/fleet`, { waitUntil: 'networkidle' });
+  await sinPreguntaDeCiudad(cel.p, idioma);
+  await cel.p.getByTestId('mis-casos').waitFor();
+  await sinDesborde(cel.p, `«Mis casos» del Fleet Partner a 375 px (${idioma})`);
+  await cel.ctx.close();
+}
+
 let restaurar = async () => {};
 try {
   const usuarioId = await gerenteDePrueba();
   const galleta = await sesionGerente();
+  const flota = await flotaDePrueba();
   for (const idioma of ['es', 'en']) {
     console.log(`Casos de soporte (${idioma})`);
-    const s = await sembrar(idioma, usuarioId);
+    const s = await sembrar(idioma, usuarioId, flota);
     restaurar = s.restaurar;
     // Otra ciudad no ve nada: sin sesión, la ruta responde 401.
     afirmar(
@@ -589,6 +729,7 @@ try {
       `${idioma}: sin sesión, «Mis casos» responde 401`,
     );
     await delGerente(idioma, s.casos, galleta);
+    await delFleetPartner(idioma, s.casos, flota);
     await delSuperadmin(idioma, s.casos);
     await gerenteContesta(idioma, s.casos, galleta);
     await restaurar();
