@@ -5,11 +5,11 @@ Tipo: normal
 Autor: sesión de casos de soporte para gerencias
 Ordenó: Richard
 Cita: «ya no aguanto más estar perdiendo el hilo de un tema… tiene que ser algo muy completo, no algo por la mitad»
-Commit: aa25ca5dfd4
+Commit: c3a88b6a65d
 
 ## Qué se cambia
 
-Todos los países; arranca en Venezuela. Dos commits: 229524e6628 (el flujo de casos) y aa25ca5dfd4 (lo que el dueño devolvió en su primera revisión). Del módulo se tocan dos archivos, veintitrés líneas.
+Todos los países; arranca en Venezuela. Tres commits: 229524e6628 (el flujo de casos), aa25ca5dfd4 (lo que el dueño devolvió en su primera revisión) y c3a88b6a65d (lo de la segunda). Del módulo se tocan dos archivos, unas treinta líneas.
 
 En `apps/servidor/src/camila/correoEntrante.ts`, un gancho de veinte líneas: si el correo que entra es la respuesta de una gerencia a su caso de soporte (la dirección `support+s…` o su número entre corchetes en el asunto), lo recibe `casosSoporte/entrada.ts`, cae en ese caso y se contesta con la capa pública del caso. Va DESPUÉS del filtro de rebotes y automáticos, del correo repetido y del tope diario del correo de Camila, y suma en sus cuentas del día. Le pasa los adjuntos. Si no es de un caso, el correo sigue por el camino de siempre, sin ningún cambio.
 
@@ -19,8 +19,19 @@ Lo que el dueño devolvió, ya corregido en aa25ca5dfd4 (fuera del módulo, en `
 
 - Freno propio por caso. Quien no es la persona del caso (otra dirección, o un correo sin autenticar) solo deja su texto anotado: no mueve el caso, no lo reabre, no abre uno nuevo y nadie recibe respuesta; tres al día. La persona del caso: diez correos por hora y treinta al día; pasado eso el correo se desvía al buzón del equipo. Camila contesta como mucho tres veces en diez minutos por caso.
 - Una fila de correos a un caso cerrado hace más de siete días abre un solo caso nuevo, no uno por correo.
-- Las capturas se guardan con el caso (hasta tres imágenes de verdad por correo, con el tope diario de capturas de soporte). Camila le dice a la gerencia que quedaron, y si un archivo no se pudo guardar también se lo dice. Se ven solo con sesión.
+- Las capturas se guardan con el caso (hasta dos imágenes de verdad por correo, que es lo que reenvía el Worker de correo; con el tope diario de capturas de soporte). Se ven solo con sesión.
 - El número se lee en cualquier corchete del asunto.
+
+Lo que el dueño devolvió en su segunda revisión, corregido en el commit de arriba, cada pieza con su prueba vista en rojo:
+
+1. La dirección de quien no es la persona del caso va en una columna aparte (`casos_soporte_publico.desde_otra`), no al final del texto: un texto largo ya no la tapa, y el tope de tres al día cuenta por esa columna. El texto del correo se recorta antes de sumarle cualquier aviso. Las notas ajenas no gastan el tope de la gerencia.
+2. Las capturas se guardan antes de armar la respuesta. Camila solo dice «quedó guardada» de lo que quedó; si no quedó (tope del día agotado, fallo del almacén), dice que no quedó y el correo se desvía al buzón del equipo.
+3. Un correo desde otra dirección queda anotado en el caso y además se desvía siempre al buzón del equipo (`atendido: false`, motivo `caso_soporte_equipo`): si era la gerencia desde otro correo suyo, una persona lo ve.
+4. El Worker de correo sigue reenviando dos imágenes, y ahora cuenta lo que no reenvía (`adjuntosOmitidos`: un PDF, una tercera imagen). Con ese dato el servidor le dice a la gerencia que ese archivo no quedó y desvía el correo al equipo, que lo recibe completo. Papel y guías dicen dos imágenes.
+
+Menores: la cadena de casos se sigue hasta el último (un correo al caso viejo reabre el caso nuevo si también se cerró, no abre otro); las capturas de los casos se borran cuando la cuenta afectada se borra; los topes se leen y después se escribe (dos entregas a la vez pueden pasarse por una: es freno de gasto, queda escrito en `entrada.ts`).
+
+Del módulo se tocan ahora, además: en `camila/correoEntrante.ts`, el dato `adjuntosOmitidos` y el motivo `caso_soporte_equipo`.
 
 No cambia lo que Camila dice en sus conversaciones, ni a quién le escribe, ni sus topes, ni el modelo. El módulo nuevo vive fuera, en `apps/servidor/src/casosSoporte/`, y de Camila solo importa funciones ya existentes, sin tocarlas. Candado C-CASOS-SOPORTE.
 
@@ -34,7 +45,7 @@ Si el gancho lanzara un error, ese correo no se atendería y el Worker de correo
 
 ## Cómo se vuelve atrás
 
-Revertir los dos commits, o quitar solo el gancho de `correoEntrante.ts`: las respuestas volverían a entrar como conversación normal de Camila. Un minuto. Las tablas nuevas pueden quedarse: nada más las lee.
+Revertir los tres commits, o quitar solo el gancho de `correoEntrante.ts`: las respuestas volverían a entrar como conversación normal de Camila. Un minuto. Las tablas nuevas pueden quedarse: nada más las lee.
 
 ## Respuesta del dueño
 
