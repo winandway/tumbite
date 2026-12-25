@@ -39,6 +39,10 @@ Tabla `casos_soporte`: quién lo pidió (su código), ciudad y país, afectado (
 
 Estados: **recibido → en proceso → esperando al Gerente → resuelto**. La respuesta del Gerente a un caso que lo esperaba lo devuelve a «en proceso». Un caso resuelto sigue abierto 72 horas (agregado de Richard, 25 dic 2026): el correo de «resuelto» lo dice en su pie fijo, una respuesta en ese plazo lo reabre y, si no llega ninguna, se cierra solo. Lo que llegue después abre uno nuevo enlazado. Todo correo de un caso lleva el pie: que sigue abierto y que se responde a ese mismo correo.
 
+La gerencia abre casos por su cuenta (agregado de Richard, 25 dic 2026): con el botón «Abrir un caso nuevo» de su panel, o escribiendo al correo de soporte desde la dirección donde recibe sus casos. Ese correo tiene que llegar autenticado; la respuesta es el correo del caso con su número. Varios casos van en paralelo por persona y por ciudad; por correo, hasta cinco nuevos al día.
+
+El código de cada persona se ve en su panel («Mis casos») y en la ficha de su cuenta en el superadmin.
+
 Bitácora en **dos tablas separadas**:
 
 - `casos_soporte_publico`: lo que el Gerente ve, en palabras sencillas. Cada nota lleva cuatro partes: qué entendimos, qué se hizo, qué falta y qué debe hacer él.

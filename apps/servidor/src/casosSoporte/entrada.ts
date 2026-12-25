@@ -1,8 +1,8 @@
 import type { Env } from '../env';
 import { correoCanonico } from '@tumbite/compartido';
 import { type AdjuntoQueEntra, guardarCapturas, imagenesDe } from './adjuntos';
-import { casoVivoDe } from './casos';
-import { type PersonaSoporte, contactoDe, personaPorId } from './codigos';
+import { abrirCaso, casoVivoDe, entradaDeGerente } from './casos';
+import { type PersonaSoporte, contactoDe, personaPorId, personasPorCorreo } from './codigos';
 import { casoPublicoPorHilo, casoPublicoPorNumero } from './publico';
 import { type QuienPregunta, contestarEnCaso } from './respuestas';
 
@@ -34,6 +34,8 @@ export const ENTRADAS_POR_CASO_HORA = 10;
 export const ENTRADAS_POR_CASO_DIA = 30;
 export const AJENAS_POR_CASO_DIA = 3;
 export const RESPUESTAS_POR_CASO_10_MIN = 3;
+/** Los casos que una gerencia puede abrir por correo en un día; pasado eso lo ve una persona. */
+export const CASOS_POR_CORREO_DIA = 5;
 /** Lo que cabe del texto del correo: deja sitio para los avisos que se le agregan al final. */
 const MAXIMO_TEXTO = 2400;
 
@@ -50,6 +52,75 @@ export function numeroEnAsunto(asunto: string): number | null {
     if (Number.isInteger(n) && n > 0) return n;
   }
   return null;
+}
+
+const ES_AUTOMATICO =
+  /^\s*(auto(matic)?[\s:-]|respuesta autom|out of office|fuera de (la )?oficina|undeliverable|delivery status)/i;
+
+/**
+ * Una gerencia escribe al correo de soporte sin hablar de un caso que ya exista: eso abre su caso
+ * (Richard, 25 dic 2026: «el Gerente también abre casos por su cuenta»). Solo si el correo llegó
+ * autenticado y sale de la dirección donde esa gerencia recibe sus casos. El correo «Recibimos tu
+ * caso», con su número, es la respuesta. Quien no es gerencia sigue su camino a Camila.
+ */
+async function abrirPorCorreo(
+  env: Env,
+  db: D1Database,
+  d: Parameters<typeof recibirCorreoDeCaso>[2],
+): Promise<CorreoDeCaso> {
+  if (!d.autenticado || !d.de.trim() || ES_AUTOMATICO.test(d.asunto)) return 'no';
+  const candidatas = await personasPorCorreo(db, d.de);
+  const suyas: PersonaSoporte[] = [];
+  for (const p of candidatas) {
+    const contacto = await contactoDe(db, p);
+    if (contacto.correo && correoCanonico(contacto.correo) === correoCanonico(d.de)) suyas.push(p);
+  }
+  const persona = suyas[0];
+  if (!persona) return 'no';
+  // El mismo correo entregado dos veces no abre dos casos.
+  const ya = await db
+    .prepare('SELECT 1 AS si FROM casos_soporte_publico WHERE message_id = ?')
+    .bind(d.messageId)
+    .first();
+  if (ya) return 'atendido';
+  const cuerpo = d.texto.trim().slice(0, MAXIMO_TEXTO);
+  // Sin los «Re:» y «Fwd:» del principio, uno por uno.
+  let asunto = d.asunto.replace(/\s+/g, ' ').trim();
+  for (let k = 0; k < 6 && /^(re|rv|fw|fwd):/i.test(asunto); k++)
+    asunto = asunto.replace(/^(re|rv|fw|fwd):\s*/i, '');
+  const resumen = (asunto.length >= 8 ? asunto : cuerpo.replace(/\s+/g, ' ')).slice(0, 140);
+  // Con dos cargos no se adivina a cuál ciudad va, y un correo casi vacío no es un caso: lo ve una
+  // persona del equipo. Lo mismo pasado el tope del día.
+  if (suyas.length > 1 || resumen.length < 8 || cuerpo.length < 12) return 'desviar';
+  const hoy = await db
+    .prepare(
+      "SELECT COUNT(*) AS n FROM casos_soporte WHERE persona_id = ? AND creado_en > datetime('now', '-1 day')",
+    )
+    .bind(persona.id)
+    .first<{ n: number }>();
+  if (Number(hoy?.n ?? 0) >= CASOS_POR_CORREO_DIA) return 'desviar';
+  const nuevo = await abrirCaso(env, db, {
+    persona,
+    resumen,
+    quien: 'sistema',
+    paso: {
+      falta:
+        persona.idioma === 'en'
+          ? 'The team will review it and write to you with the next step.'
+          : 'El equipo lo revisa y te escribe con el siguiente paso.',
+    },
+    interna: 'Lo abrió la gerencia escribiendo al correo de soporte.',
+  });
+  const caso = nuevo.caso;
+  // Lo que escribió queda en el caso con sus palabras, y sus capturas debajo.
+  const { imagenes, otros } = imagenesDe(d.adjuntos);
+  const noLlegaron = otros + Math.max(0, Math.trunc(d.adjuntosOmitidos ?? 0));
+  const nota = await entradaDeGerente(env, db, caso, { texto: cuerpo, messageId: d.messageId });
+  const guardadas =
+    nota.hecho !== 'repetido' && imagenes.length
+      ? await guardarCapturas(env, db, caso.id, nota.notaId, imagenes)
+      : 0;
+  return guardadas < imagenes.length || noLlegaron > 0 ? 'desviar' : 'atendido';
 }
 
 /**
@@ -77,7 +148,7 @@ export async function recibirCorreoDeCaso(
   const porHilo = marca?.[1] ? await casoPublicoPorHilo(db, marca[1].toLowerCase()) : null;
   const numero = porHilo ? null : numeroEnAsunto(d.asunto);
   const hallado = porHilo ?? (numero ? await casoPublicoPorNumero(db, numero) : null);
-  if (!hallado) return 'no';
+  if (!hallado) return abrirPorCorreo(env, db, d);
   const persona = await personaPorId(db, hallado.persona_id);
   if (!persona) return 'no';
   const contacto = await contactoDe(db, persona);

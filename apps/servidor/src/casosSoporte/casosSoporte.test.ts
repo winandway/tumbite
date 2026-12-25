@@ -8,6 +8,7 @@ import { EL_VIGIA } from '../pruebas/comidaVe';
 import { olvidarSegundoFactor } from '../segundoFactor';
 import { pasadaDeCasos } from './alarma';
 import { prefijosPosibles } from './codigos';
+import { recibirCorreoDeCaso } from './entrada';
 
 /**
  * C-CASOS-SOPORTE (25 dic 2026, Richard: «ya no aguanto más estar perdiendo el hilo de un tema») —
@@ -436,6 +437,67 @@ describe('C-CASOS-SOPORTE-FRENO: la entrada por correo de un caso lleva sus prop
     await e.llega({ de, para, texto: 'Otra vez lo mismo.' });
     expect((await e.puerta('GET', '/casos/C-2')).datos.caso.estado).toBe('en_proceso');
     expect((await e.puerta('GET', '/casos/C-3')).estado).toBe(404);
+  });
+
+  it('una gerencia que escribe al correo de soporte abre su caso; la reentrega no abre otro y un extraño sigue a Camila', async () => {
+    const e = await escenario();
+    const g = await e.gerente('Ana Gerente');
+    // Su dirección sale del primer correo de un caso suyo, que después queda cerrado.
+    await e.abrir(g.codigo);
+    const suCorreo = e.enviados[0]?.para ?? '';
+    expect(suCorreo).toContain('@');
+    e.enviados.length = 0;
+    const nuevo = {
+      de: suCorreo,
+      para: 'support@divoox.com',
+      asunto: 'Conductor sin viajes desde ayer',
+      texto: 'Carlos Ruiz está conectado desde ayer y no le llega ningún viaje.',
+      messageId: '<nuevo-por-correo@buzon.test>',
+    };
+    expect((await e.llega(nuevo)).datos.motivo).toBe('caso_soporte');
+    const caso = await e.puerta('GET', '/casos/C-2');
+    expect(caso.estado).toBe(200);
+    expect(caso.datos.caso).toMatchObject({
+      estado: 'recibido',
+      codigo: g.codigo,
+      resumen: 'Conductor sin viajes desde ayer',
+    });
+    expect(JSON.stringify(caso.datos.publico)).toContain('no le llega ningún viaje');
+    // La respuesta es el correo del caso, con su número y su dirección para contestar.
+    expect(e.enviados).toHaveLength(1);
+    expect(e.enviados[0]?.asunto).toContain('[C-2]');
+    expect(e.enviados[0]?.responderA).toMatch(/\+s[0-9a-f]{20}@/);
+    // El proveedor entrega el mismo correo otra vez: no hay C-3.
+    expect((await e.llega(nuevo)).datos.motivo).toBe('caso_soporte');
+    expect((await e.puerta('GET', '/casos/C-3')).estado).toBe(404);
+    // Sin autenticar, o desde una dirección que no es de una gerencia, no abre nada: sigue a Camila.
+    for (const otro of [
+      { ...nuevo, messageId: '<sin-autenticar@buzon.test>', autenticado: false },
+      { ...nuevo, messageId: '<extrano@buzon.test>', de: 'extrano@ejemplo.com' },
+    ]) {
+      expect((await e.llega(otro)).datos.motivo ?? '').not.toMatch(/^caso_soporte/);
+      expect((await e.puerta('GET', '/casos/C-3')).estado).toBe(404);
+    }
+    // La entrada, llamada directo: sin autenticar no abre aunque la dirección sea la de la gerencia.
+    expect(
+      await recibirCorreoDeCaso(e.env(), e.m.DB, {
+        de: suCorreo,
+        para: 'support@divoox.com',
+        asunto: nuevo.asunto,
+        texto: nuevo.texto,
+        messageId: '<directo-sin-autenticar@buzon.test>',
+        autenticado: false,
+      }),
+    ).toBe('no');
+    expect((await e.puerta('GET', '/casos/C-3')).estado).toBe(404);
+    // Pasado el tope del día lo ve una persona del equipo, sin abrir más casos.
+    await e.m.DB.prepare(
+      `INSERT INTO casos_soporte (id, numero, persona_id, zona_id, pais, tipo, urgencia, lleva, estado, resumen, hilo)
+       SELECT 'relleno-' || value, 100 + value, persona_id, zona_id, pais, tipo, urgencia, lleva, 'recibido', resumen, 'hilo-relleno-' || value
+         FROM casos_soporte, json_each('[1,2,3]') WHERE numero = 2`,
+    ).run();
+    const pasado = await e.llega({ ...nuevo, messageId: '<pasado-el-tope@buzon.test>' });
+    expect(pasado.datos.motivo).toBe('caso_soporte_equipo');
   });
 
   it('el número del asunto se lee aunque venga detrás de otra etiqueta entre corchetes', async () => {
