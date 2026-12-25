@@ -1,5 +1,5 @@
 {
-  "actualizado": "2026-12-25T23:49:09Z",
+  "actualizado": "2026-12-25T23:54:12Z",
   "version": "3e6bf90",
   "ahora": "Ubicación de los conductores: Driver 0.1.196 ya está en Google Play, en revisión de Google. No deja conectarse sin «Permitir todo el tiempo» ni con el ahorro de batería y anota cada corte de ubicación con su causa. El servidor que lo acompaña está en vivo.",
   "proximo": "Cuando Google apruebe Driver 0.1.196, leer los cortes anotados por marca de teléfono y atacar la causa que más se repita. Arreglar dos fallos de papeles en Driver (el aviso que no abre la pantalla y el botón de repetir que falta). Prueba en teléfono real con la pantalla apagada.",
@@ -682,6 +682,16 @@
     }
   ],
   "bitacora": [
+    {
+      "fecha": "2026-12-25",
+      "titulo": "Tres trenes más en un día: privacidad, retiros y papeles de Driver",
+      "texto": "Entraron a producción la política de privacidad con lo que se guarda al cambiar el celular, un arreglo de seguridad al recuperar la cuenta, la herramienta para que el Gerente de Zona corrija o devuelva un retiro pendiente y los dos arreglos de papeles de Driver (el aviso abre «Tus papeles» y lo que el equipo pide de nuevo tiene su botón). Detrás va el arreglo que saca la ubicación y la dirección de la medición de anuncios. Los arreglos de Driver llegan a los teléfonos con su próxima versión en la tienda."
+    },
+    {
+      "fecha": "2026-12-25",
+      "titulo": "Cupón de comida: Divoox compra la comida y el cliente la pide con un código",
+      "texto": "Ya está en producción el cupón de comida para las pruebas con restaurantes. El equipo lo genera en el panel, dentro de Regalos Divoox: elige el restaurante, cuánto cubre y cuántos cupones. Cada cupón sirve una sola vez y trae su ticket para mandarlo por WhatsApp o por correo. El cliente lo escribe en la casilla de cupón que la app ya tiene. La comida la paga Divoox: al cliente no se le pide pago móvil y el restaurante no tiene que confirmar nada. El cliente solo le paga la carrera al conductor, y si pide de más paga la diferencia. Si el pedido se cancela, el cupón vuelve a servir. Falta: el rótulo «Pagado por Divoox» llega con la próxima versión de las apps, y falta elegir el restaurante y el tamaño de la primera prueba."
+    },
     {
       "fecha": "2026-12-25",
       "titulo": "La ubicación y la dirección que das en la portada ya no viajarán en la medición de anuncios",
