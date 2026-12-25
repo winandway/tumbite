@@ -50,11 +50,19 @@ export function ReciboViaje({ codigo, idioma }: { codigo: string; idioma: Idioma
   const [falla, setFalla] = useState<'' | 'vencido' | 'caido'>('');
   const [intento, setIntento] = useState(0);
   useEffect(() => {
-    const meta = document.createElement('meta');
-    meta.name = 'robots';
-    meta.content = 'noindex, nofollow';
-    document.head.appendChild(meta);
-    return () => meta.remove();
+    // Sin indexar, y C-ENLACE-SECRETO-NO-SALE: desde esta página no viaja referente (el servidor ya
+    // lo manda en su cabecera; esto cubre una copia vieja de la página guardada en el navegador).
+    const metas = [
+      ['robots', 'noindex, nofollow'],
+      ['referrer', 'no-referrer'],
+    ].map(([nombre, contenido]) => {
+      const meta = document.createElement('meta');
+      meta.name = nombre ?? '';
+      meta.content = contenido ?? '';
+      document.head.appendChild(meta);
+      return meta;
+    });
+    return () => metas.forEach((meta) => meta.remove());
   }, []);
   useEffect(() => {
     let vivo = true;

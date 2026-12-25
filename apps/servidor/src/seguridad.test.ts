@@ -1,6 +1,11 @@
 import { Hono } from 'hono';
 import { describe, expect, it } from 'vitest';
-import { CSP_DE_DATOS, cabecerasSeguridad, esRespuestaDeDatos } from './seguridad';
+import {
+  CSP_DE_DATOS,
+  RUTAS_CON_ENLACE_SECRETO,
+  cabecerasSeguridad,
+  esRespuestaDeDatos,
+} from './seguridad';
 
 describe('cabeceras de seguridad', () => {
   it('no revientan con respuestas de cabeceras de solo lectura (como las de los estáticos)', async () => {
@@ -39,6 +44,30 @@ describe('cabeceras de seguridad', () => {
   });
 
   // C-DRIVER-POCOS-MEGAS (17 dic 2026): los datos viajan con cabeceras cortas; las páginas, completas.
+  // C-ENLACE-SECRETO-NO-SALE (25 dic 2026): desde una página con código secreto no viaja referente.
+  describe('C-ENLACE-SECRETO-NO-SALE · el código secreto no viaja como referente', () => {
+    const mini = new Hono();
+    mini.use('*', cabecerasSeguridad);
+    mini.get('*', (c) => c.html('<p>hola</p>'));
+    const codigo = 'a'.repeat(43);
+
+    it.each(RUTAS_CON_ENLACE_SECRETO.flatMap((p) => [`${p}${codigo}`, `/es${p}${codigo}`]))(
+      '%s responde sin referente',
+      async (ruta) => {
+        const r = await mini.request(ruta);
+        expect(r.headers.get('Referrer-Policy')).toBe('no-referrer');
+      },
+    );
+
+    it('el recibo de viaje está en la lista y las demás páginas conservan su política', async () => {
+      expect(RUTAS_CON_ENLACE_SECRETO).toContain('/receipt/');
+      for (const ruta of ['/', '/es', '/terms', '/es/docs/ordering', '/receipts', '/riders'])
+        expect((await mini.request(ruta)).headers.get('Referrer-Policy')).toBe(
+          'strict-origin-when-cross-origin',
+        );
+    });
+  });
+
   describe('C-DRIVER-POCOS-MEGAS · cabeceras cortas en los datos', () => {
     const mini = new Hono();
     mini.use('*', cabecerasSeguridad);

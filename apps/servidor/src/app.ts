@@ -61,6 +61,7 @@ import {
   limiteFotosComercio,
   limiteIntentos,
   limiteIntentosPersistente,
+  RUTAS_CON_ENLACE_SECRETO,
 } from './seguridad';
 import { type Ctx, SESION_TERMINADA, type Variables, cargarSesion } from './sesion';
 import { olvidarConductor } from './memoriaCorta';
@@ -534,13 +535,9 @@ app.use(
 // C-AYUDA-INTERNA: el panel (y la ayuda del equipo que vive en el superadmin) tampoco se indexa.
 // C-AGENTE-DIVOOX: el panel del agente tampoco se indexa.
 export const RUTAS_PRIVADAS = [
-  '/t/',
-  '/ride/',
-  // C-RECIBO-VIAJE: el recibo de un viaje por su enlace secreto.
-  '/receipt/',
-  '/deliver/',
-  // C-CONTRATO-FIRMA: el enlace privado de un contrato.
-  '/contract/',
+  // C-ENLACE-SECRETO-NO-SALE: ticket, viaje compartido, recibo de viaje (C-RECIBO-VIAJE), entrega y
+  // contrato (C-CONTRATO-FIRMA). La lista vive en seguridad.ts.
+  ...RUTAS_CON_ENLACE_SECRETO,
   '/panel',
   '/agent',
   '/manager',

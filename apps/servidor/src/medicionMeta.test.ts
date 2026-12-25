@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { app } from './app';
 import { reiniciarEsquema } from './esquema';
 import { RUTAS_PRIVADAS } from './app';
+import { RUTAS_CON_ENLACE_SECRETO } from './seguridad';
 import { conMedicion, cuerpoCapi, fbcDe, origenDeCadena, seMide } from './medicionMeta';
 import { mundo } from './pruebas/ayuda';
 
@@ -71,11 +72,11 @@ describe('C-META-MEDICION: el guion en las páginas', () => {
     expect(seMide(`/es/receipt/${codigo}`)).toBe(false);
   });
   it('ninguna página que se abre con un enlace secreto se mide', () => {
-    // Las de RUTAS_PRIVADAS que terminan en «/» llevan un código secreto detrás (ticket, viaje
-    // compartido, recibo, entrega, contrato). «/manager» y «/gerente» son páginas sin código.
-    const conCodigo = RUTAS_PRIVADAS.filter((p) => p.endsWith('/'));
-    expect(conCodigo).toContain('/receipt/');
-    const medidas = conCodigo.flatMap((p) => [`${p}abc`, `/es${p}abc`].filter((r) => seMide(r)));
+    expect(RUTAS_CON_ENLACE_SECRETO).toContain('/receipt/');
+    for (const p of RUTAS_CON_ENLACE_SECRETO) expect(RUTAS_PRIVADAS).toContain(p);
+    const medidas = RUTAS_CON_ENLACE_SECRETO.flatMap((p) =>
+      [`${p}abc`, `/es${p}abc`].filter((r) => seMide(r)),
+    );
     expect(medidas).toEqual([]);
   });
 

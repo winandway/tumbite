@@ -89,6 +89,19 @@ describe('C-RECIBO-VIAJE: la página del recibo por su enlace', () => {
     expect(await screen.findByTestId('recibo-viaje')).toBeTruthy();
   });
 
+  it('la página no se indexa ni deja viajar su dirección secreta como referente', async () => {
+    servidor(200);
+    const { unmount } = render(<ReciboViaje codigo={CODIGO} idioma="es" />);
+    await screen.findByTestId('recibo-viaje');
+    const meta = (nombre: string) =>
+      document.head.querySelector<HTMLMetaElement>(`meta[name="${nombre}"]`)?.content;
+    expect(meta('robots')).toBe('noindex, nofollow');
+    expect(meta('referrer')).toBe('no-referrer');
+    // Al salir del recibo, el resto del sitio recupera su política normal.
+    unmount();
+    expect(meta('referrer')).toBeUndefined();
+  });
+
   it('un enlace vencido o inventado lo dice claro', async () => {
     servidor(404);
     render(<ReciboViaje codigo={CODIGO} idioma="es" />);

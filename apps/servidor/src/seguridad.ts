@@ -9,6 +9,21 @@ export function esRespuestaDeDatos(ruta: string, tipo: string | null | undefined
   return ruta.startsWith('/datos/') && (tipo ?? '').toLowerCase().startsWith('application/json');
 }
 
+/**
+ * C-ENLACE-SECRETO-NO-SALE (25 dic 2026, hallazgo del dueño del módulo web; todos los países): las
+ * páginas que se abren con un código secreto en la dirección (ticket, viaje compartido, recibo de
+ * viaje, entrega, contrato). Es la ÚNICA lista: de aquí salen las rutas privadas del servidor
+ * (`RUTAS_PRIVADAS`), las páginas sin medición (`medicionMeta.ts`) y la política de referente de abajo.
+ * Una página nueva con enlace secreto se agrega aquí y queda cubierta en los tres sitios.
+ */
+export const RUTAS_CON_ENLACE_SECRETO = ['/t/', '/ride/', '/receipt/', '/deliver/', '/contract/'];
+
+/** ¿Esta dirección lleva un código secreto? En español («/es/…») o en inglés. */
+export function esEnlaceSecreto(ruta: string): boolean {
+  const sinIdioma = ruta.startsWith('/es/') ? ruta.slice(3) : ruta;
+  return RUTAS_CON_ENLACE_SECRETO.some((p) => sinIdioma.startsWith(p));
+}
+
 /** Cabeceras de seguridad en TODAS las respuestas. */
 export const cabecerasSeguridad: MiddlewareHandler = async (c, next) => {
   await next();
@@ -33,7 +48,13 @@ export const cabecerasSeguridad: MiddlewareHandler = async (c, next) => {
     h.set('Content-Security-Policy', CSP_DE_DATOS);
     return;
   }
-  h.set('Referrer-Policy', 'strict-origin-when-cross-origin');
+  // C-ENLACE-SECRETO-NO-SALE: desde una página con código secreto no viaja NINGÚN referente. Con la
+  // política normal, tocar un enlace del menú mandaba la dirección completa a la portada (mismo
+  // dominio), y de ahí la leía la medición.
+  h.set(
+    'Referrer-Policy',
+    esEnlaceSecreto(c.req.path) ? 'no-referrer' : 'strict-origin-when-cross-origin',
+  );
   h.set('Permissions-Policy', 'camera=(), microphone=(), geolocation=(self), payment=(self)');
   h.set(
     'Content-Security-Policy',
