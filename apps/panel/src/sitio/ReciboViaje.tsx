@@ -18,6 +18,8 @@ const T = {
   es: {
     cargando: 'Cargando el recibo…',
     noExiste: 'Este recibo no existe o su enlace ya venció.',
+    sinCargar: 'No pudimos cargar el recibo. Revisa tu conexión e inténtalo de nuevo.',
+    reintentar: 'Intentar de nuevo',
     recogida: 'Recogida',
     destino: 'Destino',
     viaje: 'Viaje',
@@ -28,6 +30,8 @@ const T = {
   en: {
     cargando: 'Loading the receipt…',
     noExiste: 'This receipt doesn’t exist or its link has expired.',
+    sinCargar: 'We couldn’t load the receipt. Check your connection and try again.',
+    reintentar: 'Try again',
     recogida: 'Pickup',
     destino: 'Drop-off',
     viaje: 'Ride',
@@ -41,7 +45,10 @@ export function ReciboViaje({ codigo, idioma }: { codigo: string; idioma: Idioma
   const i = idioma === 'en' ? 'en' : 'es';
   const t = i === 'en' ? T.en : T.es;
   const [r, setR] = useState<Recibo | null>(null);
-  const [falla, setFalla] = useState('');
+  // «vencido»: el enlace no existe (no hay nada que reintentar). «caido»: falló la carga; se ofrece
+  // intentar otra vez y nunca se muestra el texto crudo del error.
+  const [falla, setFalla] = useState<'' | 'vencido' | 'caido'>('');
+  const [intento, setIntento] = useState(0);
   useEffect(() => {
     const meta = document.createElement('meta');
     meta.name = 'robots';
@@ -57,17 +64,31 @@ export function ReciboViaje({ codigo, idioma }: { codigo: string; idioma: Idioma
         if (vivo) setR(x.recibo);
       })
       .catch((x: unknown) => {
-        if (vivo) setFalla(x instanceof ErrorApi && x.estado === 404 ? t.noExiste : String(x));
+        if (vivo) setFalla(x instanceof ErrorApi && x.estado === 404 ? 'vencido' : 'caido');
       });
     return () => {
       vivo = false;
     };
-  }, [codigo, t.noExiste]);
+  }, [codigo, intento]);
 
   if (!r)
     return (
       <main className="ticket">
-        <p role={falla ? 'alert' : 'status'}>{falla || t.cargando}</p>
+        <p role={falla ? 'alert' : 'status'}>
+          {falla === 'vencido' ? t.noExiste : falla === 'caido' ? t.sinCargar : t.cargando}
+        </p>
+        {falla === 'caido' ? (
+          <button
+            type="button"
+            className="boton"
+            onClick={() => {
+              setFalla('');
+              setIntento((n) => n + 1);
+            }}
+          >
+            {t.reintentar}
+          </button>
+        ) : null}
         <Enlace a="/" className="docs-volver">
           {t.volver}
         </Enlace>

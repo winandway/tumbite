@@ -1159,6 +1159,8 @@ export const DOCS_PUBLICOS: readonly GuiaPublica[] = [
   "resumen": "Al terminar cada viaje puedes tener tu recibo por correo, descargarlo en PDF, compartirlo o imprimirlo. Tú decides si lo quieres, y siempre queda guardado en «Mis viajes».",
   "preguntas": [
    "¿Cómo recibo el recibo de mi viaje?",
+   "¿Dónde está el recibo de mi viaje?",
+   "¿Por qué no me llega el recibo de mi viaje al correo?",
    "¿Puedo descargar el recibo de un viaje en PDF?",
    "¿Cómo hago para que no me lleguen recibos por correo?",
    "¿Puedo imprimir el recibo de mi viaje?",
@@ -5018,6 +5020,8 @@ export const DOCS_PUBLICOS: readonly GuiaPublica[] = [
   "resumen": "After every ride you can get your receipt by email, download it as a PDF, share it or print it. Your receipt is always saved in “My rides.”",
   "preguntas": [
    "How do I get a receipt for my ride?",
+   "Where is my ride receipt?",
+   "Why didn’t I get my ride receipt by email?",
    "Can I download my ride receipt as a PDF?",
    "How do I stop getting receipts by email?",
    "Can I print my ride receipt?",

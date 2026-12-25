@@ -352,6 +352,8 @@ function tronco(w: string): string {
  * «el», «mi», «un»…; es el verbo cuando lleva delante «no», «ya», «cómo»… o detrás lo que se recibe.
  */
 const RECIBO_NOTA = 'recibonota';
+// Es palabra del oficio, como «saldo» o «cupón»: «¿dónde está mi recibo?» basta para elegir la guía.
+DEL_OFICIO.add(RECIBO_NOTA);
 const ANTES_DE_LA_NOTA = new Set(
   'el mi un del tu su al este ese cada otro mismo ningun algun'.split(' '),
 );

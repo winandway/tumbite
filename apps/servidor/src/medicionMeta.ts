@@ -23,7 +23,19 @@ export const VERSION_GRAPH = 'v21.0';
 
 /** Las páginas que NO se miden: el panel del equipo y lo privado (tickets, viaje compartido). */
 // Las mismas que RUTAS_PRIVADAS de app.ts (el seguimiento de una entrega también es privado).
-const SIN_MEDICION = ['/panel', '/t', '/ride', '/deliver', '/agent', '/agente', '/contract'];
+// C-RECIBO-VIAJE (25 dic 2026, hallazgo del dueño del módulo web): el recibo de un viaje se abre con un
+// enlace secreto; medirlo le entregaría ese enlace a Meta. Una prueba recorre las
+// páginas con enlace secreto de RUTAS_PRIVADAS para que ninguna nueva se quede fuera de esta lista.
+const SIN_MEDICION = [
+  '/panel',
+  '/t',
+  '/ride',
+  '/receipt',
+  '/deliver',
+  '/agent',
+  '/agente',
+  '/contract',
+];
 
 export function seMide(ruta: string): boolean {
   const sinIdioma = ruta === '/es' || ruta.startsWith('/es/') ? ruta.slice(3) || '/' : ruta;

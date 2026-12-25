@@ -9,7 +9,7 @@ Commit:
 
 ## Qué se cambia
 
-Dos cosas. Primero, en `apps/servidor/src/camila/buscadorDocs.ts`, la función que saca la raíz de cada palabra separa «recibo» la nota («mi recibo del viaje», «el recibo», «recibos») de «recibo» del verbo recibir («no recibo carreras», «ya no recibo viajes»). `tono.test.ts` suma siete preguntas que lo comprueban. Segundo, en `apps/servidor/src/correo.ts` (dependencia del módulo), el botón de un enlace `/receipt/…` dice «Ver mi recibo» en español, inglés y chino; son tres líneas y no cambian ningún otro enlace.
+Dos cosas. Primero, en `apps/servidor/src/camila/buscadorDocs.ts`, la función que saca la raíz de cada palabra separa «recibo» la nota («mi recibo del viaje», «el recibo», «recibos») de «recibo» del verbo recibir («no recibo carreras», «ya no recibo viajes»). «Recibo» la nota cuenta como palabra del oficio (como «saldo» o «cupón»), para que una pregunta corta sobre el recibo encuentre guía. `tono.test.ts` suma nueve preguntas que lo comprueban. Segundo, en `apps/servidor/src/correo.ts` (dependencia del módulo), el botón de un enlace `/receipt/…` dice «Ver mi recibo» en español, inglés y chino; son tres líneas y no cambian ningún otro enlace.
 
 ## Por qué
 

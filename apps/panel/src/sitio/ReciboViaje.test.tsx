@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import { ReciboViaje } from './ReciboViaje';
 
 /**
@@ -69,6 +69,24 @@ describe('C-RECIBO-VIAJE: la página del recibo por su enlace', () => {
     expect(screen.getByText('$3.14')).toBeTruthy();
     expect(screen.getByText('This receipt is not a tax invoice.')).toBeTruthy();
     expect(screen.getByRole('link', { name: 'Download PDF' })).toBeTruthy();
+  });
+
+  it('si la carga falla, lo dice sin texto técnico y deja intentar de nuevo', async () => {
+    let veces = 0;
+    vi.stubGlobal('fetch', async () => {
+      veces++;
+      return veces === 1
+        ? new Response(JSON.stringify({ error: 'D1_ERROR: overloaded' }), { status: 503 })
+        : new Response(JSON.stringify({ recibo: RECIBO }), { status: 200 });
+    });
+    render(<ReciboViaje codigo={CODIGO} idioma="es" />);
+    const aviso = await screen.findByRole('alert');
+    expect(aviso.textContent).toBe(
+      'No pudimos cargar el recibo. Revisa tu conexión e inténtalo de nuevo.',
+    );
+    expect(document.body.textContent).not.toMatch(/D1_ERROR|Error:/);
+    fireEvent.click(screen.getByRole('button', { name: 'Intentar de nuevo' }));
+    expect(await screen.findByTestId('recibo-viaje')).toBeTruthy();
   });
 
   it('un enlace vencido o inventado lo dice claro', async () => {

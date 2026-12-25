@@ -13,11 +13,15 @@ Incluye C-RECIBO-UNA-SOLA-PIEZA y C-RECIBO-SOLO-SI-LO-PIDE. Estudio: `docs/inves
   - **El correo sale con las cuentas cerradas.** `reciboAlTerminar` corre al final del cierre (total final, regalo, saldo y lo cobrado en bolívares ya definitivos) y en segundo plano; si «terminar» se repite, se reintenta. Si el envío falla, la marca se quita y la app lo vuelve a pedir donde el recibo es obligatorio.
   - **El enlace nunca queda muerto.** Vence a los 90 días de creado; al pedirlo otra vez se renueva con un código nuevo. Lo público lleva solo el número corto del viaje, sin el id interno ni el código del regalo.
   - **Un solo correo por viaje, dicho con verdad.** El segundo toque de «Enviar a mi correo» responde «ya te lo enviamos», no promete otro envío.
+  - **El enlace secreto no sale de Divoox.** `/receipt` está en la lista de páginas sin medición (`apps/servidor/src/medicionMeta.ts`): la página no carga el píxel de Meta, que mandaría la dirección con el código. Una prueba recorre las páginas con enlace secreto de `RUTAS_PRIVADAS` para que ninguna nueva se quede fuera. Lo halló el dueño del módulo web.
+  - **Camila no confunde «recibo» con «recibir».** El buscador de guías separa «mi recibo del viaje» (la nota) de «no recibo carreras» (el verbo). Sin eso, la guía del recibo le ganaba a las preguntas de conexión de los conductores.
+  - **La página dice la verdad cuando falla.** Enlace vencido: lo dice. Carga caída: «No pudimos cargar el recibo» con «Intentar de nuevo», nunca el texto crudo del error.
 - **Hallazgos del revisor de calidad (25 dic), ya corregidos:** total cotizado en vez del final; correo antes de cerrar cuentas; enlace muerto en viajes de más de 90 días; «enviado» falso en el segundo toque; la preferencia ofrecía «No recibirlo» donde es obligatorio.
 - **Cómo comprobar (vistas en ROJO):** `npx vitest run apps/servidor/src/rutas/reciboViaje.test.ts packages/compartido/src/reciboViaje.test.ts apps/panel/src/sitio/ReciboViaje.test.tsx --coverage.enabled=false`. En rojo al quitar el filtro de «solo si lo pidió» (sale correo sin pedirlo), al quitar la marca de un solo envío (dos correos), al poner lo pagado en el renglón del total, al mandar el correo antes de cerrar las cuentas (falta lo cobrado en bolívares) y al usar el precio cotizado como total (falta la espera). Pantallas: candado visual, casos «Recibo de viaje».
 - **Qué NO tocar:**
   - No mandar el recibo por ningún canal sin que el pasajero lo haya elegido, salvo el país que lo exige por ley en su perfil.
   - No volver a usar el precio cotizado como total de un viaje terminado, ni mandar el correo antes del cierre de cuentas.
+  - No quitar `/receipt` de la lista sin medición ni la regla de «recibo» del buscador de Camila.
   - No armar el recibo en otra parte (ni el PDF, ni el correo, ni la impresora): todo pasa por `reciboParaMostrar`.
   - No darle al conductor el contacto del pasajero. No adjuntar archivos al correo (va el botón al enlace).
   - No cambiar la leyenda sin la respuesta del contador para Venezuela (Progreso 67). No llamarlo «factura».

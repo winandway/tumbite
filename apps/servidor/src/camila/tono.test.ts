@@ -136,6 +136,8 @@ describe('C-CAMILA-CONOCIMIENTO: Camila sabe lo básico de Divoox', () => {
   });
   it.each([
     ['¿dónde veo mi recibo del viaje?', 'cliente', 'ordering/ride-receipt'],
+    ['¿Dónde está el recibo de mi viaje?', 'cliente', 'ordering/ride-receipt'],
+    ['no me llega el recibo', 'cliente', 'ordering/ride-receipt'],
     ['quiero el recibo de mi viaje por correo', 'cliente', 'ordering/ride-receipt'],
     ['¿cómo le entrego el recibo al pasajero?', 'conductor', 'drivers/drive-give-receipt'],
   ] as const)('«%s» (%s) lleva a la guía del recibo', (pregunta, quien, ruta) => {
