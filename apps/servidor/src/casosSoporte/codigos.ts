@@ -174,6 +174,13 @@ export const CUENTA_DE_OPERACIONES = `usuarios u
   ON u.telefono_canonico = REPLACE(REPLACE(REPLACE(o.telefono, '+', ''), '-', ''), ' ', '')
  AND u.telefono_verificado_en IS NOT NULL`;
 
+/**
+ * El correo de la CUENTA solo cuenta si está confirmado: cualquiera cambia el suyo, y uno mal escrito
+ * mandaría los avances de un caso a un desconocido. Sin confirmar, la persona sale «sin correo». (El
+ * del panel del Gerente de Zona es aparte: lo pone el equipo al nombrarlo y él no lo cambia solo.)
+ */
+const CORREO_CONFIRMADO = 'CASE WHEN u.correo_confirmado_en IS NOT NULL THEN u.correo END';
+
 /** ¿Sigue vigente ese Gerente de Operaciones para los casos de soporte? (activo y con su Gerente). */
 export async function operacionesVigente(db: D1Database, operadorId: string) {
   const f = await db
@@ -182,6 +189,20 @@ export async function operacionesVigente(db: D1Database, operadorId: string) {
         WHERE o.id = ? AND o.estado = 'activo' AND ${OPERACIONES_CON_GERENTE}`,
     )
     .bind(operadorId)
+    .first<{ si: number }>();
+  return Boolean(f);
+}
+
+/** ¿Sigue vigente el cargo detrás de esa persona de soporte? Vale para los tres cargos. */
+export async function gerenciaVigente(db: D1Database, p: Pick<PersonaSoporte, 'cargo' | 'ref_id'>) {
+  if (p.cargo === 'gerente_operaciones') return operacionesVigente(db, p.ref_id);
+  const f = await db
+    .prepare(
+      p.cargo === 'gerente_zona'
+        ? 'SELECT 1 AS si FROM gerentes_zona WHERE id = ? AND fin_en IS NULL'
+        : 'SELECT 1 AS si FROM socios_flota WHERE id = ? AND activo = 1',
+    )
+    .bind(p.ref_id)
     .first<{ si: number }>();
   return Boolean(f);
 }
@@ -291,15 +312,15 @@ export async function contactoDe(db: D1Database, p: PersonaSoporte): Promise<Con
     .first<{ nombre: string; pais: string }>();
   const consulta =
     p.cargo === 'gerente_zona'
-      ? `SELECT u.nombre, COALESCE(a.correo, u.correo) AS correo, u.id AS usuario_id
+      ? `SELECT u.nombre, COALESCE(a.correo, ${CORREO_CONFIRMADO}) AS correo, u.id AS usuario_id
            FROM gerentes_zona g JOIN usuarios u ON u.id = g.usuario_id
            LEFT JOIN agentes a ON a.usuario_id = g.usuario_id AND a.zona_id = g.zona_id
           WHERE g.id = ?`
       : p.cargo === 'gerente_operaciones'
-        ? `SELECT o.nombre, u.correo, u.id AS usuario_id
+        ? `SELECT o.nombre, ${CORREO_CONFIRMADO} AS correo, u.id AS usuario_id
              FROM gerentes_operaciones o LEFT JOIN ${CUENTA_DE_OPERACIONES}
             WHERE o.id = ?`
-        : `SELECT s.nombre, u.correo, u.id AS usuario_id
+        : `SELECT s.nombre, ${CORREO_CONFIRMADO} AS correo, u.id AS usuario_id
              FROM socios_flota s LEFT JOIN usuarios u ON u.id = s.usuario_id WHERE s.id = ?`;
   const f = await db
     .prepare(consulta)

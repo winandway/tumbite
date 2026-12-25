@@ -1,3 +1,4 @@
+2026-12-25 · revisor-calidad · tercera vuelta sobre f512e31c9d1 (casos por correo) · DEVUELTO: una ex gerencia respondía a un caso viejo y recibía datos; faltaban pruebas del correo confirmado · sin commit
 2026-12-25 · revisor-calidad · segunda vuelta de casos por correo, b3e25ef9f4e y 1abf0ea3403 (29 pruebas tocadas en verde) · DEVUELTO: el correo de la cuenta sin confirmar todavía abre casos · sin commit
 2026-12-25 · revisor-calidad · revisión de 3a8dd2b5072, 9cdd774b652 y 67fc3654f9a (casos de soporte) · DEVUELTO el tercero; los dos primeros sin objeción de fondo · sin papel
 2026-12-25 · revisor-calidad · «Casos» en el menú y pantallas de casos, segunda vuelta, revisado hasta f9023bd300e · APROBADO · firma en el papel superadmin-armazon

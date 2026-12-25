@@ -6,8 +6,8 @@ import {
   type PersonaSoporte,
   contactoDe,
   personaPorId,
+  gerenciaVigente,
   gerenciasVigentesPorCorreo,
-  operacionesVigente,
 } from './codigos';
 import { casoPublicoPorHilo, casoPublicoPorNumero } from './publico';
 import { type QuienPregunta, contestarEnCaso } from './respuestas';
@@ -159,10 +159,15 @@ export async function recibirCorreoDeCaso(
   if (!persona) return 'no';
   const contacto = await contactoDe(db, persona);
   // Es la persona del caso solo si escribe desde su correo Y el correo llegó autenticado.
-  const esLaPersona =
+  // Y solo mientras su cargo siga vigente: quien dejó de ser gerencia (o el Gerente de Operaciones de
+  // un Gerente que ya no está) todavía deja su nota en el caso, pero Camila no le contesta ni le
+  // consulta cuentas, no se reabre ni se abre otro caso, y lo ve una persona del equipo.
+  const escribeElla =
     d.autenticado &&
     Boolean(contacto.correo) &&
     correoCanonico(contacto.correo ?? '') === correoCanonico(d.de);
+  const sinCargo = escribeElla && !(await gerenciaVigente(db, persona));
+  const esLaPersona = escribeElla && !sinCargo;
   // Por el asunto solo entra la propia persona: el número se puede leer o copiar.
   if (!porHilo && !esLaPersona) return 'no';
   // Un correo que ya entró (el proveedor reintenta una entrega) no se anota ni se contesta otra vez.
@@ -208,16 +213,17 @@ export async function recibirCorreoDeCaso(
     ? `${cuerpo}\n\n(${adjuntos === 1 ? 'Traía un archivo adjunto.' : `Traía ${adjuntos} archivos adjuntos.`})`
     : cuerpo;
   // La respuesta sale siempre al correo de la persona del caso, nunca a quien escribió desde otro lado.
-  // Un Gerente de Operaciones que ya no está vigente (él o su Gerente de Zona) todavía puede escribir
-  // en su caso, pero Camila ya no le consulta las cuentas de la ciudad.
-  const sinCiudad =
-    persona.cargo === 'gerente_operaciones' && !(await operacionesVigente(db, persona.ref_id));
-  const quien = quienPregunta(persona);
-  const r = await contestarEnCaso(env, db, sinCiudad ? { ...quien, zonas: [] } : quien, caso, {
+  const r = await contestarEnCaso(env, db, quienPregunta(persona), caso, {
     texto,
     messageId: d.messageId,
     porCorreo: true,
-    ...(esLaPersona ? {} : { desdeOtra: d.de.trim().slice(0, 160) || 'sin dirección' }),
+    ...(esLaPersona
+      ? {}
+      : {
+          desdeOtra: sinCargo
+            ? `${d.de.trim().slice(0, 120)} (su cargo ya no está vigente)`
+            : d.de.trim().slice(0, 160) || 'sin dirección',
+        }),
     ...(Number(cuenta?.respuestas ?? 0) >= RESPUESTAS_POR_CASO_10_MIN ? { responder: false } : {}),
     alAnotar: async (casoId, notaId) => {
       const guardadas = imagenes.length
